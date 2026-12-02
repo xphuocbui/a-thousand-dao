@@ -216,7 +216,7 @@ func test_darkens_centre_dim_scrim_when_opened() -> void:
 
 
 func test_720p_viewport_containment_and_antique_brass_scrollbar() -> void:
-	var gd := GameData.load_from("res://assets/data")
+	var gd: GameData = game_data()
 	var built: Dictionary = RosewoodTheme.build(gd.file("ui_hud").get("theme", {}), {}, "paper")
 	var fc := _comparison()
 	fc.theme = built.theme
@@ -260,7 +260,7 @@ func test_720p_viewport_containment_and_antique_brass_scrollbar() -> void:
 
 
 func test_720p_centered_modal_rect_stays_strictly_within_z1_z4_corridor() -> void:
-	var gd := GameData.load_from("res://assets/data")
+	var gd: GameData = game_data()
 	var built: Dictionary = RosewoodTheme.build(gd.file("ui_hud").get("theme", {}), {}, "paper")
 	var stage: CenterContainer = auto_free(CenterContainer.new())
 	stage.position = Vector2.ZERO

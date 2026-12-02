@@ -93,13 +93,16 @@ func test_the_chronicle_and_annals_are_the_event_log_in_order() -> void:
 
 
 func test_the_fixed_cast_is_the_same_in_every_game() -> void:
-	var r2 := RandomNumberGenerator.new()
-	r2.seed = 99
-	var other := WorldBuilder.new(game_data(), TestFixtures.tree())
-	var odb: WorldDB = other.generate(r2, "99")
+	var odb: WorldDB = TestFixtures.cached_world(7)
+	var other_by_key := {}
+	for rec in odb.all("people"):
+		var ck: String = str(rec.get("cast_key", ""))
+		if ck != "":
+			other_by_key[ck] = rec
 	for p in _hist().people:
 		var a: Dictionary = _db.get_record("people", _b.person_ids[str(p.key)])
-		var b: Dictionary = odb.get_record("people", other.person_ids[str(p.key)])
+		var b: Dictionary = other_by_key.get(str(p.key), {})
+		assert_false(b.is_empty(), "%s exists in another game" % p.key)
 		assert_eq(str(a.name), str(p.name), "%s by name" % p.key)
 		assert_eq(bool(a.alive), bool(p.alive), "%s alive as authored" % p.key)
 		if bool(p.alive):

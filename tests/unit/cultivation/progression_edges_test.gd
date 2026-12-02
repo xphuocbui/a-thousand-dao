@@ -4,14 +4,10 @@ extends DaoTestSuite
 
 
 func _session(edge: bool = true, perk: String = "") -> GameSession:
-	var gd := game_data()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
 	var spec := {"mode": "roll", "name": "Mệnh", "gender": "male", "origin": "tan_tu", "edge": edge}
 	if perk != "":
 		spec["perk"] = perk
-	s.new_game(4242, spec)
+	var s := TestFixtures.cached_session(4242, spec)
 	s.pending_event = {}
 	return s
 

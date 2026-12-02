@@ -7,12 +7,14 @@ static var _s: GameSession
 
 
 func before() -> void:
-	var gd := game_data()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	_s = GameSession.new(gd, llm, TestFixtures.tree())
-	_s.new_game(4242, {"mode": "roll", "name": "Thợ Đất", "gender": "male", "origin": "tan_tu"})
+	_s = TestFixtures.cached_session(4242, {"mode": "roll", "gender": "male", "origin": "tan_tu"})
 	_s.pending_event = {}
+
+
+func after() -> void:
+	if _s != null:
+		_s.shutdown()
+		_s = null
 
 
 static func _cast(key: String) -> Dictionary:
@@ -63,12 +65,18 @@ func test_the_casts_gained_traits_are_read() -> void:
 
 func test_a_save_with_another_world_data_version_is_refused() -> void:
 	var gd := game_data()
-	var d: Dictionary = JSON.parse_string(JSON.stringify(_s.to_dict()))
+	var d: Dictionary = _s.to_dict()
 	var llm := LlmService.new(gd)
 	llm.enabled = false
-	assert_true(GameSession.new(gd, llm, TestFixtures.tree()).load_dict(d).ok, "a save of this version loads")
+	var s_ok := GameSession.new(gd, llm, TestFixtures.tree())
+	s_ok.ratings_background = false
+	assert_true(s_ok.load_dict(d).ok, "a save of this version loads")
+	s_ok.shutdown()
 	d.db.tables.world.w_meta["world_data_version"] = 99
-	var r: Dictionary = GameSession.new(gd, llm, TestFixtures.tree()).load_dict(d)
+	var s_bad := GameSession.new(gd, llm, TestFixtures.tree())
+	s_bad.ratings_background = false
+	var r: Dictionary = s_bad.load_dict(d)
+	s_bad.shutdown()
 	assert_false(r.ok, "a save of another world data version is refused")
 	assert_true(str(r.lines).contains("world data version"), "and says why")
 

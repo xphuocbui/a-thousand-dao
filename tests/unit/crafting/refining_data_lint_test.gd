@@ -59,10 +59,24 @@ static func _int_array(raw: Variant) -> Array:
 	return out
 
 
+static var _full_load_ok: bool = false
+static var _full_frozen_gd: GameData = null
+
+
+static func _full_frozen_data() -> GameData:
+	if _full_frozen_gd == null:
+		var reg := DataRegistry.new()
+		_full_load_ok = reg.load_dir("res://assets/data")
+		var gd := GameData.new()
+		gd.setup(reg)
+		gd.freeze()
+		_full_frozen_gd = gd
+	return _full_frozen_gd
+
+
 func test_ac1_refining_v2_and_supporting_config_schemas() -> void:
-	var gd := GameData.load_from("res://assets/data")
+	var gd := _full_frozen_data()
 	assert_true(gd.registry.errors.is_empty(), "DataRegistry loaded cleanly: %s" % str(gd.registry.errors))
-	gd.freeze()
 	assert_true(gd.is_frozen(), "GameData frozen")
 	assert_true(gd.registry.is_frozen(), "DataRegistry frozen")
 
@@ -188,7 +202,7 @@ func test_ac1_refining_v2_and_supporting_config_schemas() -> void:
 
 
 func test_ac2_r2_r4_materials_beast2_and_continent_11_supply() -> void:
-	var gd := game_data()
+	var gd := _full_frozen_data()
 	var mats: Array = gd.materials()
 	var seen_ids := {}
 	for m in mats:
@@ -240,11 +254,25 @@ func test_ac2_r2_r4_materials_beast2_and_continent_11_supply() -> void:
 	assert_eq(int(lava_parts.get("dia_hoa_tinh", 0)), 200, "dia_hoa_tinh 2/3 share")
 	assert_eq(int(lava_parts.get("thien_hoa_tinh", 0)), 100, "thien_hoa_tinh 1/3 share")
 
-	# Continent 11 seasonal supply S_own > 0 for all 8 new rows
+	# Continent 11 seasonal supply S_own > 0 for all 8 new rows (MapProduction.season production_value
+	# depends on Continent 11 geography/sites/provinces/sects, not cast/random cultivators).
+	var files_copy: Dictionary = gd.registry.files().duplicate()
+	var wg_copy: Dictionary = gd.world_gen().duplicate(true)
+	wg_copy["people"]["world_cultivators"] = 0
+	wg_copy["people"]["world_cultivators_min"] = 0
+	files_copy["world_generation"] = wg_copy
+	var hist_copy: Dictionary = gd.file(WorldBuilder.HISTORY_FILE).duplicate(false)
+	hist_copy["people"] = []
+	hist_copy["beasts"] = []
+	hist_copy["ties"] = []
+	hist_copy["cast_builds"] = {}
+	files_copy[WorldBuilder.HISTORY_FILE] = hist_copy
+	var geo_gd := GameData.new()
+	geo_gd.setup(DataRegistry.from_files(files_copy))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	var db: WorldDB = WorldBuilder.new(gd, TestFixtures.tree()).generate(rng, "7")
-	MapProduction.season(gd, db, true)
+	var db: WorldDB = WorldBuilder.new(geo_gd, DaoDoTree.new()).generate(rng, "7")
+	MapProduction.season(geo_gd, db, true)
 	var s_own := {}
 	for reg in db.all("regions"):
 		var pv: Dictionary = reg.get("production_value", {})
@@ -256,7 +284,7 @@ func test_ac2_r2_r4_materials_beast2_and_continent_11_supply() -> void:
 
 
 func test_ac3_shelf_cap_reachability() -> void:
-	var gd := game_data()
+	var gd := _full_frozen_data()
 	var cr: Dictionary = gd.file("crafting_refining")
 	var shelf_max: int = int(gd.file("economy").shelf.material_max)
 	assert_eq(shelf_max, 20, "shelf.material_max == 20")
@@ -303,7 +331,7 @@ func test_ac3_shelf_cap_reachability() -> void:
 
 
 func test_ac3_named_templates_uniqueness_boundary_and_synthetic_rejection() -> void:
-	var gd := game_data()
+	var gd := _full_frozen_data()
 	var art_named: Dictionary = gd.file("items_artifacts").named
 	var rarity_offset: int = int(art_named.rarity_offset)
 	var unique_rarity_min: int = int(art_named.unique_rarity_min)
@@ -366,7 +394,7 @@ func test_ac3_named_templates_uniqueness_boundary_and_synthetic_rejection() -> v
 
 
 func test_ac3_formula_j_margin_bounds_and_telescoping_parity() -> void:
-	var gd := game_data()
+	var gd := _full_frozen_data()
 	var cr: Dictionary = gd.file("crafting_refining")
 	var af: Dictionary = gd.file("items_artifacts")
 	var eco: Dictionary = gd.file("economy")
@@ -399,54 +427,77 @@ func test_ac3_formula_j_margin_bounds_and_telescoping_parity() -> void:
 	var max_margin_retail: float = 0.0
 	var max_margin_city: float = 0.0
 
+	var n_grades: int = grades.size()
+	var g_weights := PackedFloat64Array()
+	var g_vm := PackedFloat64Array()
+	var g_vm_crit := PackedFloat64Array()
+	g_weights.resize(n_grades)
+	g_vm.resize(n_grades)
+	g_vm_crit.resize(n_grades)
+	for g in n_grades:
+		g_weights[g] = float(grades[g].weight)
+		g_vm[g] = float(grades[g].value_mult)
+		g_vm_crit[g] = float(grades[mini(4, g + 1)].value_mult)
+
+	var furn_lvs := [0, 5, 20]
+	var fcut_by_furn := {}
+	for flv in furn_lvs:
+		var fcut_raw: float = 100.0 * hoa_cut_k + float(flv) * furn_cut_k
+		fcut_by_furn[flv] = cut_asym * (fcut_raw / (fcut_raw + cut_half))
+
 	for t in tiers.size():
 		var t_scale: float = float(tiers[t].value_scale)
 		var v_req: float = float(v_mat[t])
 		var mr: float = float(min_rarity[t])
 		var l_lo: int = maxi(0, int(min_level[t]) - 1)
-		for bv in base_vals:
-			for lv in [l_lo, mini(9, l_lo + 2), 9]:
-				for avg_r in [mr, minf(4.0, mr + 0.4999), 4.0]:
-					for rgc in [0.0, 9.9999, 10.0, 20.0]:
-						var gcap: int = clampi(
-							1 + lv / levels_per_grade + int(floor(avg_r - mr + 0.5)) + int(floor(maxf(0.0, rgc) / pts_per_cap)),
-							0, mini(4, t + 2)
-						)
-						for rho in [1.0, 2.0, 4.0]:
-							for furn_lv in [0, 5, 20]:
-								var s: float = 1.0 + rho_grade_k * log(maxf(rho, 1.0)) + rarity_heat_k * maxf(0.0, avg_r - mr) + grade_mod_k * maxf(0.0, rgc) + float(furn_lv) * furnace_heat
-								var w_sum: float = 0.0
-								var w_arr := PackedFloat64Array()
-								w_arr.resize(gcap + 1)
+		for lv in [l_lo, mini(9, l_lo + 2), 9]:
+			for avg_r in [mr, minf(4.0, mr + 0.4999), 4.0]:
+				var r_excess: float = maxf(0.0, avg_r - mr)
+				for rgc in [0.0, 9.9999, 10.0, 20.0]:
+					var gcap: int = clampi(
+						1 + lv / levels_per_grade + int(floor(avg_r - mr + 0.5)) + int(floor(maxf(0.0, rgc) / pts_per_cap)),
+						0, mini(4, t + 2)
+					)
+					var base_s: float = 1.0 + rarity_heat_k * r_excess + grade_mod_k * maxf(0.0, rgc)
+					for rho in [1.0, 2.0, 4.0]:
+						var rho_s: float = base_s + rho_grade_k * log(maxf(rho, 1.0))
+						var mat_cost: float = bm_raw * (v_req * rho)
+						for furn_lv in furn_lvs:
+							var s: float = rho_s + float(furn_lv) * furnace_heat
+							var w_sum: float = 0.0
+							var w_arr := PackedFloat64Array()
+							w_arr.resize(gcap + 1)
+							var spow: float = 1.0
+							for g in gcap + 1:
+								var wg: float = g_weights[g] * spow
+								w_arr[g] = wg
+								w_sum += wg
+								spow *= s
+							var inv_w_sum: float = 1.0 / w_sum
+							var raw_p := PackedFloat64Array()
+							raw_p.resize(gcap + 1)
+							for g in gcap + 1:
+								raw_p[g] = w_arr[g] * inv_w_sum
+							var fuel_factor: float = base_fuel_rate * (1.0 - float(fcut_by_furn[furn_lv]))
+							for scarred in [false, true]:
+								var e_mult_pre: float = 0.0
+								var e_mult_post: float = 0.0
 								for g in gcap + 1:
-									var wg: float = float(grades[g].weight) * pow(s, float(g))
-									w_arr[g] = wg
-									w_sum += wg
-								var raw_p := PackedFloat64Array()
-								raw_p.resize(gcap + 1)
-								for g in gcap + 1:
-									raw_p[g] = w_arr[g] / w_sum
-								var fcut_raw: float = 100.0 * hoa_cut_k + float(furn_lv) * furn_cut_k
-								var fcut: float = cut_asym * (fcut_raw / (fcut_raw + cut_half))
-								for scarred in [false, true]:
-									var pre_p := PackedFloat64Array()
-									pre_p.resize(gcap + 1)
-									for g in gcap + 1:
-										pre_p[g] = raw_p[g]
+									var pg: float = raw_p[g]
 									if scarred and gcap >= 1:
-										pre_p[1] += pre_p[0]
-										pre_p[0] = 0.0
-									var e_mult_pre: float = 0.0
-									var e_mult_post: float = 0.0
-									for g in gcap + 1:
-										var pg: float = pre_p[g]
-										var vm_g: float = float(grades[g].value_mult)
-										var vm_crit: float = float(grades[mini(4, g + 1)].value_mult)
-										e_mult_pre += pg * vm_g
-										e_mult_post += pg * ((1.0 - p_crit_max) * vm_g + p_crit_max * vm_crit)
-									var fuel: float = maxf(1.0, ceil(bv * t_scale * e_mult_pre * base_fuel_rate * (1.0 - fcut) - 1e-6))
-									var cost: float = bm_raw * (v_req * rho) + fuel
-									var e_out: float = bv * t_scale * e_mult_post * p_succ
+										if g == 0:
+											continue
+										elif g == 1:
+											pg += raw_p[0]
+									var vm_g: float = g_vm[g]
+									var vm_crit: float = g_vm_crit[g]
+									e_mult_pre += pg * vm_g
+									e_mult_post += pg * ((1.0 - p_crit_max) * vm_g + p_crit_max * vm_crit)
+								for bv in base_vals:
+									var bv_scale: float = bv * t_scale
+									var fuel: float = maxf(1.0, ceil(bv_scale * e_mult_pre * fuel_factor - 1e-6))
+									var cost: float = mat_cost + fuel
+									var e_out: float = bv_scale * e_mult_post * p_succ
 									max_margin_retail = maxf(max_margin_retail, (sr_fin * e_out) / cost)
 									max_margin_city = maxf(max_margin_city, (sr_city_max * e_out) / cost)
 
@@ -471,8 +522,9 @@ func test_ac3_data_registry_freeze_and_validation_budget() -> void:
 	# ADR-0012 performance guardrails:
 	# - load_dir() directory sort + schema_version envelope check < 0.5 ms (on touched/refining data dir)
 	# - recursive freeze() + validate_json_value() < 5 ms on refining config set and clean full-data validation
-	var reg := DataRegistry.new()
-	assert_true(reg.load_dir("res://assets/data"), "full res://assets/data loads cleanly")
+	var gd := _full_frozen_data()
+	var reg: DataRegistry = gd.registry
+	assert_true(_full_load_ok, "full res://assets/data loads cleanly")
 	assert_true(reg.errors.is_empty(), "zero DataRegistry errors: %s" % str(reg.errors))
 
 	# Verify 0 bytes from assets/data/l10n/ entered _files
@@ -491,7 +543,4 @@ func test_ac3_data_registry_freeze_and_validation_budget() -> void:
 	assert_true(elapsed_ms < 5.0, "Story 001 validate + recursive freeze %.3f ms < 5.0 ms" % elapsed_ms)
 
 	# Full registry freeze must also succeed cleanly and seal every file read-only
-	var gd := GameData.new()
-	gd.setup(reg)
-	gd.freeze()
 	assert_true(gd.is_frozen() and reg.is_frozen(), "full GameData & DataRegistry frozen cleanly")

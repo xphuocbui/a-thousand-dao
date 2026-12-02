@@ -24,12 +24,49 @@ var _db: WorldDB
 var _builds: BuildGenerator
 var _npc_capable_cache: Array = []
 var _npc_capable_built: bool = false
+var _npc_bucket_cache: Dictionary = {}
+var _npc_bucket_meta_cache: Dictionary = {}
+var _npc_fill_meta_cache: Dictionary = {}
+var _npc_tpl_arr_ref: Variant = null
+var _npc_tpl_arr_size: int = -1
+var _npc_hook_arr_ref: Variant = null
+var _npc_hook_arr_size: int = -1
+var _template_by_id: Dictionary = {}
+var _template_by_id_built: bool = false
+var _tpl_id_t_ref: Variant = null
+var _tpl_id_t_size: int = -1
+var _tpl_id_h_ref: Variant = null
+var _tpl_id_h_size: int = -1
+var _tpl_id_s_ref: Variant = null
+var _tpl_id_s_size: int = -1
+var _story_by_id: Dictionary = {}
+var _story_by_id_built: bool = false
+var _story_arr_ref: Variant = null
+var _story_arr_size: int = -1
+var _min_choices_cached: int = -1
+var _default_cd_cached: int = -1
 var _season_cache_active: bool = false
 var _season_by_sect_built: bool = false
 var _season_known_built: bool = false
+var _season_known_frozen: bool = false
 var _season_by_sect: Dictionary = {}
+var _season_sect_lazy: Dictionary = {}
+var _season_ord_map: Dictionary = {}
+var _season_ord_next: int = 0
+var _season_met_att_recs: Array = []
 var _season_known: Array = []
+var _season_known_ords: Array = []
+var _season_known_set: Dictionary = {}
+var _season_living_snap: Array = []
+var _season_extra_ord: int = 0
 var _season_cast_by_key: Dictionary = {}
+var _kn_cache_db_id: int = 0
+var _kn_cache_ev_tbl_ref: Variant = null
+var _kn_cache_ev_diff: int = -1
+var _kn_cache_ev_idx_size: int = -1
+var _kn_ev_recs: Array = []
+var _kn_ev_ords: PackedInt32Array = PackedInt32Array()
+var _kn_ev_set: Dictionary = {}
 
 
 func _init(gd: GameData, db: WorldDB, builds: BuildGenerator) -> void:
@@ -42,9 +79,14 @@ func _init(gd: GameData, db: WorldDB, builds: BuildGenerator) -> void:
 func begin_npc_season_cache() -> void:
 	_season_by_sect = {}
 	_season_known = []
+	_season_known_ords = []
+	_season_known_set = {}
+	_season_living_snap = []
+	_season_extra_ord = 0
 	_season_cast_by_key = {}
 	_season_by_sect_built = true
 	_season_known_built = true
+	_season_known_frozen = true
 	if _db == null:
 		_season_cache_active = true
 		return
@@ -68,13 +110,184 @@ func begin_npc_season_cache() -> void:
 
 
 ## Sets prebuilt seasonal lookup indexes (passing empty by_sect/known defers building them lazily until first needed).
-func set_npc_season_cache(by_sect: Dictionary, known: Array, cast_by_key: Dictionary, lazy_sect_known: bool = false) -> void:
+func set_npc_season_cache(
+	by_sect: Dictionary,
+	known: Array,
+	cast_by_key: Dictionary,
+	lazy_sect_known: bool = false,
+	known_ords: Array = [],
+	known_set: Dictionary = {},
+	living_snap: Array = []
+) -> void:
 	_season_by_sect = by_sect
+	_season_sect_lazy = {}
+	_season_ord_map = {}
+	_season_ord_next = 0
+	_season_met_att_recs = []
 	_season_known = known
+	_season_known_ords = known_ords
+	_season_known_set = known_set
+	_season_living_snap = living_snap
+	_season_extra_ord = 0
 	_season_cast_by_key = cast_by_key
 	_season_by_sect_built = not lazy_sect_known
 	_season_known_built = not lazy_sect_known
+	_season_known_frozen = false
 	_season_cache_active = true
+
+
+## Activates lazy ordinal-indexed seasonal NPC lookup caches so sect-mate and known-NPC pools
+## are built strictly on demand in exact [method WorldDB.living_raw] order without scanning 5,000+ people.
+func set_npc_season_ord_cache(ord_map: Dictionary, ord_next: int, met_att_recs: Array) -> void:
+	_season_by_sect = {}
+	_season_sect_lazy = {}
+	_season_ord_map = ord_map
+	_season_ord_next = ord_next
+	_season_met_att_recs = met_att_recs
+	_season_known = []
+	_season_known_ords = []
+	_season_known_set = {}
+	_season_living_snap = []
+	_season_extra_ord = 0
+	_season_cast_by_key = {}
+	_season_by_sect_built = false
+	_season_known_built = false
+	_season_known_frozen = false
+	_season_cache_active = true
+
+
+func _sort_recs_by_ord(recs: Array) -> Array:
+	var n: int = recs.size()
+	if n <= 1:
+		return recs
+	var packed := PackedInt64Array()
+	packed.resize(n)
+	for i in n:
+		var p: Dictionary = recs[i]
+		var pid: String = str(p["id"])
+		var ov: Variant = _season_ord_map.get(pid)
+		var oi: int
+		if ov == null:
+			oi = _season_ord_next
+			_season_ord_next += 1
+			_season_ord_map[pid] = oi
+		else:
+			oi = int(ov)
+		packed[i] = (oi << 24) | i
+	packed.sort()
+	var out: Array = []
+	out.resize(n)
+	for i in n:
+		out[i] = recs[packed[i] & 0xFFFFFF]
+	return out
+
+
+func _season_sect_members(sect_id: String) -> Array:
+	if _season_by_sect_built:
+		var hit_e: Variant = _season_by_sect.get(sect_id)
+		return hit_e as Array if hit_e is Array else []
+	var hit_l: Variant = _season_sect_lazy.get(sect_id)
+	if hit_l is Array:
+		return hit_l as Array
+	if _db != null and _db._inh_on and not _season_ord_map.is_empty():
+		var raw: Array = []
+		var packed := PackedInt64Array()
+		var ord_m: Dictionary = _season_ord_map
+		var bucket_v: Variant = _db._inh_by_sect.get(sect_id)
+		if bucket_v is Array:
+			var barr: Array = bucket_v as Array
+			var bn: int = barr.size()
+			raw.resize(bn)
+			packed.resize(bn)
+			var cnt: int = 0
+			for i in bn:
+				var p: Dictionary = barr[i]
+				if p["alive"] and not p.get("is_beast", false) and p.get("sect_id") == sect_id:
+					var pid: Variant = p["id"]
+					var ov: Variant = ord_m.get(pid)
+					var oi: int
+					if ov == null:
+						oi = _season_ord_next
+						_season_ord_next += 1
+						ord_m[pid] = oi
+					else:
+						oi = int(ov)
+					raw[cnt] = p
+					packed[cnt] = (oi << 24) | cnt
+					cnt += 1
+			if cnt != bn:
+				raw.resize(cnt)
+				packed.resize(cnt)
+		var pl_id: String = _db.player_id()
+		if pl_id != "":
+			var pl: Dictionary = _db.get_record("people", pl_id)
+			if not pl.is_empty() and pl.get("alive", false) and not pl.get("is_beast", false) and pl.get("sect_id") == sect_id:
+				var ov_p: Variant = ord_m.get(pl_id)
+				var oi_p: int
+				if ov_p == null:
+					oi_p = _season_ord_next
+					_season_ord_next += 1
+					ord_m[pl_id] = oi_p
+				else:
+					oi_p = int(ov_p)
+				var idx_p: int = raw.size()
+				raw.append(pl)
+				packed.append((oi_p << 24) | idx_p)
+		var rn: int = raw.size()
+		var sorted: Array
+		if rn <= 1:
+			sorted = raw
+		else:
+			packed.sort()
+			sorted = []
+			sorted.resize(rn)
+			for i in rn:
+				sorted[i] = raw[packed[i] & 0xFFFFFF]
+		_season_sect_lazy[sect_id] = sorted
+		return sorted
+	_ensure_season_by_sect()
+	var hit_f: Variant = _season_by_sect.get(sect_id)
+	return hit_f as Array if hit_f is Array else []
+
+
+## True once [member _season_known] has been read (frozen) during the active NPC season pass.
+func is_season_known_frozen() -> bool:
+	return _season_known_frozen
+
+
+## Keeps prebuilt [member _season_known] bit-identical with lazy scan order if an NPC gains its first
+## WorldDB event earlier in the same season before any [code]known[/code]/[code]existing_any[/code] lookup runs.
+func note_season_event_people(person_ids: Array) -> void:
+	if not _season_cache_active or not _season_known_built or _season_known_frozen or _db == null:
+		return
+	for raw_pid in person_ids:
+		var pid: String = str(raw_pid)
+		if pid == "":
+			continue
+		var prec: Dictionary = _db.get_record("people", pid)
+		if prec.is_empty() or not bool(prec.get("alive", false)) or bool(prec.get("is_beast", false)):
+			continue
+		if _season_known.find(prec) >= 0:
+			continue
+		var ord_i: int = _season_living_snap.find(prec) if not _season_living_snap.is_empty() else -1
+		if ord_i < 0:
+			ord_i = _season_living_snap.size() + _season_extra_ord
+			_season_extra_ord += 1
+		var n_k: int = _season_known_ords.size()
+		if n_k == 0 or ord_i >= int(_season_known_ords[n_k - 1]):
+			_season_known.append(prec)
+			_season_known_ords.append(ord_i)
+		else:
+			var lo: int = 0
+			var hi: int = n_k
+			while lo < hi:
+				var mid: int = (lo + hi) >> 1
+				if int(_season_known_ords[mid]) < ord_i:
+					lo = mid + 1
+				else:
+					hi = mid
+			_season_known.insert(lo, prec)
+			_season_known_ords.insert(lo, ord_i)
 
 
 func _ensure_season_by_sect() -> void:
@@ -100,13 +313,151 @@ func _ensure_season_known() -> void:
 		return
 	_season_known = []
 	if _db != null:
-		for p in _db.living_raw():
-			if not bool(p.get("alive", false)) or bool(p.get("is_beast", false)):
-				continue
-			var pid: String = str(p.id)
-			if bool(p.get("met_player", false)) or int(p.get("attitude", 0)) != 0 or _db.has_events(pid):
-				_season_known.append(p)
+		if not _season_ord_map.is_empty() and _db._living_ok:
+			_sync_known_event_cache()
+			if _season_met_att_recs.is_empty():
+				_season_known = _kn_ev_recs
+			else:
+				var extra: Array = []
+				var seen_ex := {}
+				for p_v in _season_met_att_recs:
+					var p: Dictionary = p_v as Dictionary
+					if p.get("alive", false) and not p.get("is_beast", false):
+						var pid: String = str(p["id"])
+						if not _kn_ev_set.has(pid) and not seen_ex.has(pid):
+							seen_ex[pid] = true
+							extra.append(p)
+				if extra.is_empty():
+					_season_known = _kn_ev_recs
+				else:
+					var merged: Array = _kn_ev_recs.duplicate()
+					merged.append_array(extra)
+					_season_known = _sort_recs_by_ord(merged)
+		else:
+			for p in _db.living_raw():
+				if not bool(p.get("alive", false)) or bool(p.get("is_beast", false)):
+					continue
+				var pid: String = str(p.id)
+				if bool(p.get("met_player", false)) or int(p.get("attitude", 0)) != 0 or _db.has_events(pid):
+					_season_known.append(p)
 	_season_known_built = true
+
+
+func _sync_known_event_cache() -> void:
+	var db_id: int = _db.get_instance_id()
+	var ev_tbl: Dictionary = _db._tables["events"]
+	var cur_ev_total: int = ev_tbl.size()
+	var cur_next_id: int = int(_db._next_id.get("events", 0))
+	var cur_diff: int = cur_next_id - cur_ev_total
+	var ev_idx: Dictionary = _db._event_index
+	var cur_idx_size: int = ev_idx.size()
+	var living_d: Dictionary = _db._living
+	if _kn_cache_db_id != db_id or not is_same(_kn_cache_ev_tbl_ref, ev_tbl) \
+			or cur_diff != _kn_cache_ev_diff or cur_idx_size < _kn_cache_ev_idx_size \
+			or cur_idx_size <= 128 or _kn_cache_ev_idx_size < 0:
+		_kn_cache_db_id = db_id
+		_kn_cache_ev_tbl_ref = ev_tbl
+		_kn_cache_ev_diff = cur_diff
+		_kn_cache_ev_idx_size = cur_idx_size
+		var raw: Array = []
+		var packed := PackedInt64Array()
+		var kset := {}
+		var ord_m: Dictionary = _season_ord_map
+		for k in ev_idx:
+			var p_v: Variant = living_d.get(k)
+			if p_v == null:
+				continue
+			var p: Dictionary = p_v as Dictionary
+			if not p["alive"] or p.get("is_beast"):
+				continue
+			var eb: Variant = ev_idx[k]
+			if eb is Array and not (eb as Array).is_empty():
+				kset[k] = true
+				var ov: Variant = ord_m.get(k)
+				var oi: int
+				if ov == null:
+					oi = _season_ord_next
+					_season_ord_next += 1
+					ord_m[k] = oi
+				else:
+					oi = int(ov)
+				packed.append((oi << 24) | raw.size())
+				raw.append(p)
+		var n_s: int = raw.size()
+		var sorted: Array = []
+		var ords := PackedInt32Array()
+		if n_s > 0:
+			packed.sort()
+			sorted.resize(n_s)
+			ords.resize(n_s)
+			for i in n_s:
+				var pk: int = packed[i]
+				sorted[i] = raw[pk & 0xFFFFFF]
+				ords[i] = pk >> 24
+		_kn_ev_recs = sorted
+		_kn_ev_ords = ords
+		_kn_ev_set = kset
+		return
+	# Incremental path: compact dead entries from _kn_ev_recs, then insert only newly added ev_idx tail keys.
+	var recs: Array = _kn_ev_recs
+	var ords: PackedInt32Array = _kn_ev_ords
+	var kset: Dictionary = _kn_ev_set
+	var w: int = 0
+	var n_r: int = recs.size()
+	for i in n_r:
+		var p: Dictionary = recs[i]
+		if p["alive"]:
+			if w != i:
+				recs[w] = p
+				ords[w] = ords[i]
+			w += 1
+		else:
+			kset.erase(p["id"])
+	if w != n_r:
+		recs.resize(w)
+		ords.resize(w)
+	if cur_idx_size > _kn_cache_ev_idx_size:
+		var ev_keys: Array = ev_idx.keys()
+		var ord_m: Dictionary = _season_ord_map
+		for i in range(_kn_cache_ev_idx_size, cur_idx_size):
+			var k: Variant = ev_keys[i]
+			if kset.has(k):
+				continue
+			var p_v: Variant = living_d.get(k)
+			if p_v == null:
+				continue
+			var p: Dictionary = p_v as Dictionary
+			if not p.get("alive", false) or p.get("is_beast", false):
+				continue
+			var eb: Variant = ev_idx[k]
+			if not (eb is Array) or (eb as Array).is_empty():
+				continue
+			kset[k] = true
+			var ov: Variant = ord_m.get(k)
+			var oi: int
+			if ov == null:
+				oi = _season_ord_next
+				_season_ord_next += 1
+				ord_m[k] = oi
+			else:
+				oi = int(ov)
+			var cur_n: int = recs.size()
+			if cur_n == 0 or oi > ords[cur_n - 1]:
+				recs.append(p)
+				ords.append(oi)
+			else:
+				var lo: int = 0
+				var hi: int = cur_n
+				while lo < hi:
+					var mid: int = (lo + hi) >> 1
+					if ords[mid] < oi:
+						lo = mid + 1
+					else:
+						hi = mid
+				recs.insert(lo, p)
+				ords.insert(lo, oi)
+		_kn_cache_ev_idx_size = cur_idx_size
+		_kn_ev_ords = ords
 
 
 ## Clears the seasonal NPC lookup cache at the end of run_npc_season.
@@ -114,8 +465,17 @@ func end_npc_season_cache() -> void:
 	_season_cache_active = false
 	_season_by_sect_built = false
 	_season_known_built = false
+	_season_known_frozen = false
 	_season_by_sect = {}
+	_season_sect_lazy = {}
+	_season_ord_map = {}
+	_season_ord_next = 0
+	_season_met_att_recs = []
 	_season_known = []
+	_season_known_ords = []
+	_season_known_set = {}
+	_season_living_snap = []
+	_season_extra_ord = 0
 	_season_cast_by_key = {}
 
 
@@ -133,14 +493,38 @@ func all_templates() -> Array:
 	return out
 
 
+func _ensure_template_by_id() -> void:
+	var t_arr: Array = Array(_gd.event_templates().get("templates", []))
+	var h_arr: Array = Array(_gd.file("events_hooks").get("templates", []))
+	var s_arr: Array = Array(_gd.file("events_stories").get("events", []))
+	if _template_by_id_built \
+			and is_same(_tpl_id_t_ref, t_arr) and _tpl_id_t_size == t_arr.size() \
+			and is_same(_tpl_id_h_ref, h_arr) and _tpl_id_h_size == h_arr.size() \
+			and is_same(_tpl_id_s_ref, s_arr) and _tpl_id_s_size == s_arr.size():
+		return
+	_template_by_id = {}
+	for src_arr in [t_arr, h_arr, s_arr]:
+		for t in src_arr:
+			if t is Dictionary:
+				var tid: String = str((t as Dictionary).get("id", ""))
+				if tid != "" and not _template_by_id.has(tid):
+					_template_by_id[tid] = t
+	_tpl_id_t_ref = t_arr
+	_tpl_id_t_size = t_arr.size()
+	_tpl_id_h_ref = h_arr
+	_tpl_id_h_size = h_arr.size()
+	_tpl_id_s_ref = s_arr
+	_tpl_id_s_size = s_arr.size()
+	_template_by_id_built = true
+
+
 ## Finds one template or story event record by [param template_id] across all three event files, or {}.
 func get_template(template_id: String) -> Dictionary:
 	if template_id == "":
 		return {}
-	for t in all_templates():
-		if t is Dictionary and str((t as Dictionary).get("id", "")) == template_id:
-			return t as Dictionary
-	return {}
+	_ensure_template_by_id()
+	var hit: Variant = _template_by_id.get(template_id)
+	return hit as Dictionary if hit is Dictionary else {}
 
 
 ## Returns the hook registry config entry for [param hook_id] from [code]events_hooks.json[/code], or {}.
@@ -159,10 +543,19 @@ func all_stories() -> Array:
 func get_story(story_id: String) -> Dictionary:
 	if story_id == "":
 		return {}
-	for st in all_stories():
-		if st is Dictionary and str((st as Dictionary).get("id", "")) == story_id:
-			return st as Dictionary
-	return {}
+	var s_arr: Array = all_stories()
+	if not _story_by_id_built or not is_same(_story_arr_ref, s_arr) or _story_arr_size != s_arr.size():
+		_story_by_id = {}
+		for st in s_arr:
+			if st is Dictionary:
+				var sid: String = str((st as Dictionary).get("id", ""))
+				if sid != "" and not _story_by_id.has(sid):
+					_story_by_id[sid] = st
+		_story_arr_ref = s_arr
+		_story_arr_size = s_arr.size()
+		_story_by_id_built = true
+	var hit: Variant = _story_by_id.get(story_id)
+	return hit as Dictionary if hit is Dictionary else {}
 
 
 ## Returns all [code]kind == "pulse"[/code] templates (excluding hooks, follow-up-only, and story events).
@@ -195,32 +588,254 @@ func hook_templates(hook_id: String, include_templates_file: bool = true) -> Arr
 
 ## Returns all NPC-capable pulse templates ([code]npc_capable == true[/code], [code]kind == "pulse"[/code]).
 func npc_capable_templates() -> Array:
-	if _npc_capable_built:
+	var t_arr: Array = Array(_gd.event_templates().get("templates", []))
+	var h_arr: Array = Array(_gd.file("events_hooks").get("templates", []))
+	if _npc_capable_built \
+			and is_same(_npc_tpl_arr_ref, t_arr) and _npc_tpl_arr_size == t_arr.size() \
+			and is_same(_npc_hook_arr_ref, h_arr) and _npc_hook_arr_size == h_arr.size():
 		return _npc_capable_cache
 	var out: Array = []
 	for t in pulse_templates(true):
 		if bool(t.get("npc_capable", false)) or (typeof(t.get("npc")) == TYPE_BOOL and bool(t.get("npc"))):
 			out.append(t)
 	_npc_capable_cache = out
+	_npc_bucket_cache = {}
+	_npc_bucket_meta_cache = {}
+	_npc_fill_meta_cache = {}
+	_npc_tpl_arr_ref = t_arr
+	_npc_tpl_arr_size = t_arr.size()
+	_npc_hook_arr_ref = h_arr
+	_npc_hook_arr_size = h_arr.size()
 	_npc_capable_built = true
 	return _npc_capable_cache
 
 
+## Pre-compiled NPC-capable bucket metadata for fast zero-allocation seasonal evaluation.
+## Returns [code]{items: Array, has_co_duyen: bool, needs_env: bool}[/code].
+func npc_capable_bucket_meta(pkind: String, ptype: String, has_sect: bool, realm_idx: int, skip_pool_check: bool = false) -> Dictionary:
+	if not skip_pool_check:
+		var pool: Array = npc_capable_templates()
+		if pool.is_empty():
+			return {"items": pool, "has_co_duyen": false, "needs_env": false}
+	var key: String = pkind + "|" + ptype + "|" + ("1" if has_sect else "0") + "|" + str(realm_idx)
+	var hit: Variant = _npc_bucket_meta_cache.get(key)
+	if hit is Dictionary:
+		return hit as Dictionary
+	if _min_choices_cached < 0:
+		var b_cfg: Dictionary = _gd.budgets()
+		_min_choices_cached = int(b_cfg.get("min_choices", 2))
+		_default_cd_cached = int(Dictionary(b_cfg.get("pacing", {})).get("default_cooldown_seasons", 8))
+	var bucket: Array = npc_capable_bucket(pkind, ptype, has_sect, realm_idx)
+	var out: Array = []
+	out.resize(bucket.size())
+	var any_cd: bool = false
+	var any_env: bool = false
+	for bi in bucket.size():
+		var t: Dictionary = bucket[bi] as Dictionary
+		var tid: String = str(t.get("id", ""))
+		var once_world: bool = bool(t.get("once_per_world", false))
+		var once_life: bool = bool(t.get("once_per_life", false)) or bool(t.get("once", false))
+		var cd: int = int(t.get("cooldown_seasons", _default_cd_cached))
+		var req_tm: float = float(t.get("requires_tam_ma", 0.0)) if t.has("requires_tam_ma") else -1.0
+		var cond_kind: int = 0
+		var cond_want: bool = true
+		var cond_d: Dictionary = {}
+		if t.has("conditions"):
+			var cv: Variant = t["conditions"]
+			if cv is Dictionary and not (cv as Dictionary).is_empty():
+				var c: Dictionary = cv as Dictionary
+				var ct: String = str(c.get("type", ""))
+				if ct == "has_sect" or ct == "realm_min" or ct == "realm_max":
+					var cs: String = str(c.get("scope", "root"))
+					if cs == "root" or cs == "player":
+						cond_kind = 0   # already guaranteed true by npc_capable_bucket
+					else:
+						cond_kind = 3
+						cond_d = c
+				elif ct == "has_want":
+					var cs_w: String = str(c.get("scope", "root"))
+					if cs_w == "root" or cs_w == "player":
+						cond_kind = 1
+						cond_want = bool(c.get("value", true))
+					else:
+						cond_kind = 3
+						cond_d = c
+				elif ct == "has_secret":
+					var cs_s: String = str(c.get("scope", "other"))
+					if cs_s == "root" or cs_s == "player":
+						cond_kind = 2
+						cond_want = bool(c.get("value", true))
+					else:
+						cond_kind = 3
+						cond_d = c
+				else:
+					cond_kind = 3
+					cond_d = c
+		var w_base: float = float(t.get("weight", 1.0))
+		var has_wmods: bool = false
+		if t.has("weight_mods"):
+			var wmv: Variant = t["weight_mods"]
+			has_wmods = wmv is Array and not (wmv as Array).is_empty()
+		var is_co_duyen: bool = false
+		if t.has("tags"):
+			var tv: Variant = t["tags"]
+			if tv is Array and (tv as Array).has("co_duyen") and str(t.get("kind", "pulse")) == "pulse" and str(t.get("hook", "")) == "":
+				is_co_duyen = true
+				any_cd = true
+		var has_show_cond: bool = false
+		for ch_v in Array(t.get("choices", [])):
+			if ch_v is Dictionary and (ch_v as Dictionary).has("show_conditions"):
+				var sc_v: Variant = (ch_v as Dictionary)["show_conditions"]
+				if sc_v is Dictionary and not (sc_v as Dictionary).is_empty():
+					has_show_cond = true
+					break
+		if cond_kind == 3 or has_wmods or is_co_duyen or has_show_cond:
+			any_env = true
+		var spec: Dictionary = {}
+		var raw_scopes: Variant = t.get("scopes", null)
+		if raw_scopes is Dictionary and (raw_scopes as Dictionary).get("other") is Dictionary:
+			spec = (raw_scopes as Dictionary).other as Dictionary
+		elif t.get("npc") is Dictionary:
+			spec = t.npc as Dictionary
+		var mode_s: String = str(spec.get("mode", "none")) if not spec.is_empty() else "none"
+		out[bi] = {
+			"rec": t,
+			"id": tid,
+			"once_world": once_world,
+			"once_life": once_life,
+			"cd": cd,
+			"req_tam_ma": req_tm,
+			"cond_kind": cond_kind,
+			"cond_want": cond_want,
+			"cond": cond_d,
+			"w_base": w_base,
+			"has_wmods": has_wmods,
+			"is_co_duyen": is_co_duyen,
+			"has_show_cond": has_show_cond,
+			"npc_spec": spec,
+			"npc_none": mode_s == "none" or mode_s == "",
+		}
+	var pack := {"items": out, "has_co_duyen": any_cd, "needs_env": any_env}
+	_npc_bucket_meta_cache[key] = pack
+	return pack
+
+
+## Pre-bucketed NPC-capable pulse templates matching ([param pkind], [param ptype], [param has_sect], [param realm_idx]),
+## strictly preserving the exact iteration order of [method npc_capable_templates] for deterministic [method RngUtils.weighted_pick].
+func npc_capable_bucket(pkind: String, ptype: String, has_sect: bool, realm_idx: int) -> Array:
+	var pool: Array = npc_capable_templates()
+	if pool.is_empty():
+		return pool
+	var key: String = "%s|%s|%d|%d" % [pkind, ptype, 1 if has_sect else 0, realm_idx]
+	var hit: Variant = _npc_bucket_cache.get(key)
+	if hit is Array:
+		return hit as Array
+	var out: Array = []
+	for raw_t in pool:
+		var t: Dictionary = raw_t as Dictionary
+		if t.has("place_kinds") and t.place_kinds is Array and not (t.place_kinds as Array).is_empty():
+			var pks: Array = t.place_kinds as Array
+			if not (pks.has("any") or pks.has(pkind) or (ptype != "" and pks.has(ptype))):
+				continue
+		elif t.has("place_types") and t.place_types is Array and not (t.place_types as Array).is_empty():
+			var pts: Array = t.place_types as Array
+			if not (pts.has("any") or pts.has(ptype) or pts.has(pkind)):
+				continue
+		if bool(t.get("requires_sect", false)) and not has_sect:
+			continue
+		if int(t.get("requires_realm_min", 0)) > realm_idx:
+			continue
+		if bool(t.get("requires_edge", false)) or bool(t.get("requires_bottleneck", false)) or bool(t.get("requires_past_ties", false)):
+			continue
+		if t.has("conditions") and t.conditions is Dictionary:
+			var c: Dictionary = t.conditions as Dictionary
+			var ctype: String = str(c.get("type", ""))
+			var cscope: String = str(c.get("scope", "root"))
+			if cscope == "root" or cscope == "player":
+				if ctype == "has_sect" and has_sect != bool(c.get("value", true)):
+					continue
+				elif ctype == "realm_min" and realm_idx < _EventConditions._realm_idx(_gd, c.get("value", 0)):
+					continue
+				elif ctype == "realm_max" and realm_idx > _EventConditions._realm_idx(_gd, c.get("value", 99)):
+					continue
+		out.append(t)
+	_npc_bucket_cache[key] = out
+	return out
+
+
+## Zero-copy read-only [EventConditions] environment for off-screen NPC evaluation (avoids [code]duplicate()[/code]).
+func env_from_npc(
+	npc_rec: Dictionary,
+	place_rec: Dictionary,
+	sect_rec: Dictionary,
+	year: int,
+	season: int,
+	now_season: int,
+	co_duyen_pct: float,
+	other: Dictionary = {}
+) -> Dictionary:
+	var biome_v: String = str(place_rec.get("biome", ""))
+	if biome_v == "" and place_rec.has("qi") and place_rec.qi is Dictionary:
+		biome_v = str((place_rec.qi as Dictionary).get("part_biome", ""))
+	return {
+		"root": npc_rec,
+		"other": other,
+		"place": place_rec,
+		"sect": sect_rec,
+		"story": {},
+		"now_season": now_season,
+		"year": year,
+		"season": season,
+		"edge": false,
+		"co_duyen_left": 0,
+		"co_duyen_pct": co_duyen_pct,
+		"biome": biome_v,
+		"travel_mode": "",
+		"extra": {
+			"at_bottleneck": false,
+			"talisman_used": bool(npc_rec.get("talisman_used", false)),
+			"has_insight": bool(npc_rec.get("has_insight", false)),
+		},
+	}
+
+
+## Fast eligibility + effective weight check for a template already filtered by [method npc_capable_bucket].
+func eligible_weight_npc(t: Dictionary, env: Dictionary, npc_rec: Dictionary) -> float:
+	if t.has("requires_tam_ma") and float(t["requires_tam_ma"]) > float(npc_rec.get("tam_ma", 0.0)):
+		return 0.0
+	if t.has("conditions"):
+		var cond_v: Variant = t["conditions"]
+		if cond_v is Dictionary and not (cond_v as Dictionary).is_empty():
+			if not _EventConditions.evaluate(cond_v as Dictionary, env, _gd, _db):
+				return 0.0
+	var w: float = _EventConditions.effective_weight(t, env, _gd, _db)
+	return w if w > 0.0 else 0.0
+
+
 ## Builds an [EventConditions] evaluation environment dictionary from an [EventContext] [param ctx]
 ## and optional bound [param other] / [param story] records.
-func env_from_ctx(ctx: Dictionary, other: Dictionary = {}, story: Dictionary = {}) -> Dictionary:
+## When [param read_only] is true, reuses live WorldDB records without [code]duplicate()[/code].
+func env_from_ctx(ctx: Dictionary, other: Dictionary = {}, story: Dictionary = {}, read_only: bool = false) -> Dictionary:
 	var pid: String = str(Dictionary(ctx.get("player", {})).get("id", ""))
 	var root_rec: Dictionary = _db.get_record("people", pid) if (_db != null and pid != "") else {}
-	var root_merged: Dictionary = root_rec.duplicate()
-	for k in Dictionary(ctx.get("player", {})):
-		if not root_merged.has(k) or k in ["at_bottleneck", "tam_ma", "linh_thach", "realm_index", "talisman_used", "has_insight", "needs_breakthrough_herb"]:
-			root_merged[k] = ctx.player[k]
+	var root_merged: Dictionary
+	if read_only and not root_rec.is_empty():
+		root_merged = root_rec
+	else:
+		root_merged = root_rec.duplicate()
+		for k in Dictionary(ctx.get("player", {})):
+			if not root_merged.has(k) or k in ["at_bottleneck", "tam_ma", "linh_thach", "realm_index", "talisman_used", "has_insight", "needs_breakthrough_herb"]:
+				root_merged[k] = ctx.player[k]
 	var place_id: String = str(Dictionary(ctx.get("place", {})).get("id", ""))
 	var place_rec: Dictionary = _db.get_record("places", place_id) if (_db != null and place_id != "") else {}
-	var place_merged: Dictionary = place_rec.duplicate()
-	for k in Dictionary(ctx.get("place", {})):
-		if not place_merged.has(k):
-			place_merged[k] = ctx.place[k]
+	var place_merged: Dictionary
+	if read_only and not place_rec.is_empty():
+		place_merged = place_rec
+	else:
+		place_merged = place_rec.duplicate()
+		for k in Dictionary(ctx.get("place", {})):
+			if not place_merged.has(k):
+				place_merged[k] = ctx.place[k]
 	var sect_id: String = str(Dictionary(ctx.get("sect", {})).get("id", root_merged.get("sect_id", "")))
 	var sect_rec: Dictionary = _db.get_record("sects", sect_id) if (_db != null and sect_id != "") else {}
 	var spy: int = int(_gd.cultivation_rules().get("seasons_per_year", 4)) if _gd != null else 4
@@ -397,6 +1012,8 @@ func bind_other_scope(t: Dictionary, ctx: Dictionary, rng: RandomNumberGenerator
 ## Fills a template record [param t] into a raw event Dictionary with all Rule 22 placeholders,
 ## variant selection, show_conditions filtering, and budget_frac expansion.
 ## Returns {} if fewer than [code]min_choices[/code] options survive [code]show_conditions[/code].
+## When [param npc_mode] is true, renders only [code]title[/code] and [code]log[/code] while preserving
+## exact [method _amounts] RNG consumption and choice structure for [method EventResolver.resolve_npc].
 func fill_template(
 	t: Dictionary,
 	ctx: Dictionary,
@@ -404,81 +1021,225 @@ func fill_template(
 	rng: RandomNumberGenerator,
 	extra_subs: Dictionary = {},
 	story_rec: Dictionary = {},
-	env_opt: Dictionary = {}
+	env_opt: Dictionary = {},
+	npc_mode: bool = false
 ) -> Dictionary:
 	var npc: Dictionary = _db.get_record("people", npc_id) if (_db != null and npc_id != "") else {}
-	var env: Dictionary = env_opt if not env_opt.is_empty() else env_from_ctx(ctx, npc, story_rec)
-	var root_id: String = str(Dictionary(ctx.get("player", {})).get("id", ""))
-	var root_name: String = str(Dictionary(ctx.get("player", {})).get("name", ""))
-	var root_realm: String = str(Dictionary(ctx.get("player", {})).get("realm", ""))
-	var place_name: String = str(Dictionary(ctx.get("place", {})).get("name", ""))
-	var region_name: String = str(Dictionary(ctx.get("place", {})).get("region", ""))
-	var sect_name: String = str(Dictionary(ctx.get("sect", {})).get("name", ""))
-	var npc_name: String = str(npc.get("name", ""))
-	var npc_realm: String = _gd.realm_label(int(npc.get("realm_index", 0)), int(npc.get("stage", 0))) if not npc.is_empty() else ""
-	var hist_line: String = _history_line(npc_id)
-	var subs := {
-		"player": root_name,
-		"root": root_name,
-		"root_realm": root_realm,
-		"place": place_name,
-		"region": region_name,
-		"sect": sect_name,
-		"npc": npc_name,
-		"other": npc_name,
-		"npc_realm": npc_realm,
-		"other_realm": npc_realm,
-		"npc_history": hist_line,
-		"other_history": hist_line,
-		"story_name": str(story_rec.get("name", "")),
-	}
-	if not story_rec.is_empty():
-		var svars: Dictionary = Dictionary(story_rec.get("variables", {}))
-		for vk in svars:
-			subs["var:%s" % str(vk)] = str(svars[vk])
-	for ek in extra_subs:
-		subs[str(ek)] = str(extra_subs[ek])
-
 	var tid: String = str(t.get("id", ""))
+	if _min_choices_cached < 0:
+		var b_cfg: Dictionary = _gd.budgets()
+		_min_choices_cached = int(b_cfg.get("min_choices", 2))
+		_default_cd_cached = int(Dictionary(b_cfg.get("pacing", {})).get("default_cooldown_seasons", 8))
+
+	var title: String
+	var body: String
+	var log_line: String
+	var subs: Dictionary = {}
+	if npc_mode and extra_subs.is_empty() and story_rec.is_empty():
+		var fm: Dictionary = _get_npc_fill_meta(t, tid)
+		var env_f: Dictionary = env_opt
+		if env_f.is_empty() and fm.static_choices == null:
+			for cm_chk in fm.choices as Array:
+				if bool((cm_chk as Dictionary).has_show_cond):
+					env_f = env_from_ctx(ctx, npc, story_rec, true)
+					break
+		var root_id_f: String = str((ctx["player"] as Dictionary)["id"])
+		var abs_s_f: int = int(ctx.get("now_season", env_f.get("now_season", 0)))
+		if bool(fm.title_is_str):
+			title = fm.title_str
+			var tmask: int = int(fm.title_sub_mask)
+			if tmask != 0:
+				title = _render_npc_text_masked(title, tmask, ctx, npc, npc_id)
+		else:
+			title = _pick_raw_text(t.get("title", ""), "ev_text:%s:%s:%d:title" % [tid, root_id_f, abs_s_f])
+			if title.contains("{"):
+				title = _render_npc_text_fast(title, ctx, npc, npc_id)
+		if bool(fm.log_is_str):
+			log_line = fm.log_str
+			var lmask: int = int(fm.log_sub_mask)
+			if lmask != 0:
+				log_line = _render_npc_text_masked(log_line, lmask, ctx, npc, npc_id)
+		else:
+			log_line = _pick_raw_text(t.get("log", ""), "ev_text:%s:%s:%d:log" % [tid, root_id_f, abs_s_f])
+			if log_line.contains("{"):
+				log_line = _render_npc_text_fast(log_line, ctx, npc, npc_id)
+		var raw_choices_fast: Array
+		if fm.static_choices != null:
+			raw_choices_fast = fm.static_choices as Array
+		else:
+			raw_choices_fast = []
+			var cm_list: Array = fm.choices
+			for cm_v in cm_list:
+				var cm: Dictionary = cm_v as Dictionary
+				if bool(cm.has_show_cond):
+					if not _EventConditions.evaluate(cm.show_cond as Dictionary, env_f, _gd, _db):
+						continue
+				if cm.static_choice != null:
+					raw_choices_fast.append(cm.static_choice)
+					continue
+				var always_fx_f: Array = _amounts(cm.always_arr as Array, ctx, rng, true) if bool(cm.always_has_bf) else (cm.always_arr as Array)
+				var suc_fx_f: Array = _amounts(cm.suc_arr as Array, ctx, rng, true) if bool(cm.suc_has_bf) else (cm.suc_arr as Array)
+				var fail_fx_f: Array = _amounts(cm.fail_arr as Array, ctx, rng, true) if bool(cm.fail_has_bf) else (cm.fail_arr as Array)
+				raw_choices_fast.append({
+					"label": "",
+					"tags": cm.tags,
+					"trait_badge": "",
+					"check": cm.check,
+					"always": always_fx_f,
+					"success": {
+						"text": "",
+						"empty_text": "",
+						"hidden": cm.suc_hidden,
+						"deadly": cm.suc_deadly,
+						"effects": suc_fx_f,
+					},
+					"failure": {
+						"text": "",
+						"empty_text": "",
+						"hidden": cm.fail_hidden,
+						"deadly": cm.fail_deadly,
+						"effects": fail_fx_f,
+					},
+				})
+		if raw_choices_fast.size() < _min_choices_cached:
+			return {}
+		var sect_v_f: Variant = ctx.get("sect")
+		var sect_id_f: String = str((sect_v_f as Dictionary).get("id", "")) if sect_v_f is Dictionary else ""
+		return {
+			"source": fm.source,
+			"template_id": tid,
+			"kind": fm.kind,
+			"hook": fm.hook,
+			"story_id": fm.story_id,
+			"story_instance_id": "",
+			"story_name": "",
+			"story_stage": "",
+			"chain_id": str(ctx.get("chain_id", "")),
+			"followup_of": str(ctx.get("followup_of", "")),
+			"once": fm.once,
+			"once_per_life": fm.once_per_life,
+			"once_per_world": fm.once_per_world,
+			"cooldown_seasons": fm.cooldown_seasons,
+			"requires_edge": fm.requires_edge,
+			"npc_capable": fm.npc_capable,
+			"newsworthy": fm.newsworthy,
+			"situation": fm.situation,
+			"ground_tags": fm.ground_tags,
+			"no_heal": fm.no_heal,
+			"mercy_choice": fm.mercy_choice,
+			"illustration": fm.illustration,
+			"title": title,
+			"text": fm.body_str,
+			"log": log_line,
+			"npc": {"id_resolved": npc_id} if npc_id != "" else null,
+			"sect_id": sect_id_f,
+			"choices": raw_choices_fast,
+		}
+
+	var env: Dictionary = env_opt if not env_opt.is_empty() else env_from_ctx(ctx, npc, story_rec, npc_mode)
+	var root_id: String = str(Dictionary(ctx.get("player", {})).get("id", ""))
 	var abs_s: int = int(env.get("now_season", 0))
-	var title: String = _EventConditions.render_text(t.get("title", ""), subs, "ev_text:%s:%s:%d:title" % [tid, root_id, abs_s])
-	var body: String = _EventConditions.render_text(t.get("text", ""), subs, "ev_text:%s:%s:%d:text" % [tid, root_id, abs_s])
-	var log_line: String = _EventConditions.render_text(t.get("log", ""), subs, "ev_text:%s:%s:%d:log" % [tid, root_id, abs_s])
+	if npc_mode:
+		var raw_title_v: Variant = t.get("title", "")
+		var raw_log_v: Variant = t.get("log", "")
+		var chosen_title: String = raw_title_v as String if raw_title_v is String else _pick_raw_text(raw_title_v, "ev_text:%s:%s:%d:title" % [tid, root_id, abs_s])
+		var chosen_log: String = raw_log_v as String if raw_log_v is String else _pick_raw_text(raw_log_v, "ev_text:%s:%s:%d:log" % [tid, root_id, abs_s])
+		title = chosen_title
+		log_line = chosen_log
+		var title_has_sub: bool = chosen_title.contains("{")
+		var log_has_sub: bool = chosen_log.contains("{")
+		if title_has_sub or log_has_sub:
+			if extra_subs.is_empty() and story_rec.is_empty():
+				if title_has_sub:
+					title = _render_npc_text_fast(chosen_title, ctx, npc, npc_id)
+				if log_has_sub:
+					log_line = _render_npc_text_fast(chosen_log, ctx, npc, npc_id)
+			else:
+				var need_hist: bool = chosen_title.contains("history}") or chosen_log.contains("history}")
+				var need_realm: bool = chosen_title.contains("realm}") or chosen_log.contains("realm}")
+				subs = _build_subs(ctx, npc, npc_id, story_rec, extra_subs, need_hist, need_realm)
+				if title_has_sub:
+					title = _EventConditions.render_text(chosen_title, subs)
+				if log_has_sub:
+					log_line = _EventConditions.render_text(chosen_log, subs)
+		var raw_text_v: Variant = t.get("text", "")
+		body = ""
+		if raw_text_v is String:
+			if not (raw_text_v as String).strip_edges().is_empty():
+				body = "_"
+		elif raw_text_v is Array:
+			if not (raw_text_v as Array).is_empty():
+				body = "_"
+		elif raw_text_v != null and not str(raw_text_v).strip_edges().is_empty():
+			body = "_"
+	else:
+		subs = _build_subs(ctx, npc, npc_id, story_rec, extra_subs, true, true)
+		title = _EventConditions.render_text(t.get("title", ""), subs, "ev_text:%s:%s:%d:title" % [tid, root_id, abs_s])
+		body = _EventConditions.render_text(t.get("text", ""), subs, "ev_text:%s:%s:%d:text" % [tid, root_id, abs_s])
+		log_line = _EventConditions.render_text(t.get("log", ""), subs, "ev_text:%s:%s:%d:log" % [tid, root_id, abs_s])
 
 	var raw_choices: Array = []
 	var ch_list: Array = Array(t.get("choices", []))
 	for ci in ch_list.size():
 		var c: Dictionary = ch_list[ci]
-		if c.has("show_conditions") and c.show_conditions is Dictionary and not (c.show_conditions as Dictionary).is_empty():
-			if not _EventConditions.evaluate(c.show_conditions as Dictionary, env, _gd, _db):
-				continue
+		if c.has("show_conditions"):
+			var sc_v: Variant = c["show_conditions"]
+			if sc_v is Dictionary and not (sc_v as Dictionary).is_empty():
+				if not _EventConditions.evaluate(sc_v as Dictionary, env, _gd, _db):
+					continue
 		var suc_src: Dictionary = Dictionary(c.get("success", {}))
 		var fail_src: Dictionary = Dictionary(c.get("failure", suc_src))
-		var ch_out := {
-			"label": _EventConditions.render_text(c.get("label", ""), subs, "ev_text:%s:%s:%d:ch%d_lbl" % [tid, root_id, abs_s, ci]),
-			"tags": Array(c.get("tags", [])).duplicate(),
-			"trait_badge": str(c.get("trait_badge", "")),
-			"check": Dictionary(c.get("check", {"type": "none"})).duplicate(true),
-			"always": _amounts(Array(c.get("always", [])), ctx, rng),
-			"success": {
-				"text": _EventConditions.render_text(suc_src.get("text", ""), subs, "ev_text:%s:%s:%d:ch%d_suc" % [tid, root_id, abs_s, ci]),
-				"empty_text": _EventConditions.render_text(suc_src.get("empty_text", ""), subs, "ev_text:%s:%s:%d:ch%d_sempty" % [tid, root_id, abs_s, ci]),
-				"hidden": bool(suc_src.get("hidden", false)),
-				"deadly": bool(suc_src.get("deadly", false)),
-				"effects": _amounts(Array(suc_src.get("effects", [])), ctx, rng),
-			},
-			"failure": {
-				"text": _EventConditions.render_text(fail_src.get("text", ""), subs, "ev_text:%s:%s:%d:ch%d_fail" % [tid, root_id, abs_s, ci]),
-				"empty_text": _EventConditions.render_text(fail_src.get("empty_text", ""), subs, "ev_text:%s:%s:%d:ch%d_fempty" % [tid, root_id, abs_s, ci]),
-				"hidden": bool(fail_src.get("hidden", false)),
-				"deadly": bool(fail_src.get("deadly", false)),
-				"effects": _amounts(Array(fail_src.get("effects", [])), ctx, rng),
-			},
-		}
+		var always_fx: Array = _amounts(Array(c.get("always", [])), ctx, rng, npc_mode)
+		var suc_fx: Array = _amounts(Array(suc_src.get("effects", [])), ctx, rng, npc_mode)
+		var fail_fx: Array = _amounts(Array(fail_src.get("effects", [])), ctx, rng, npc_mode)
+		var ch_out: Dictionary
+		if npc_mode:
+			ch_out = {
+				"label": "",
+				"tags": c.get("tags", []),
+				"trait_badge": "",
+				"check": c.get("check", {"type": "none"}),
+				"always": always_fx,
+				"success": {
+					"text": "",
+					"empty_text": "",
+					"hidden": bool(suc_src.get("hidden", false)),
+					"deadly": bool(suc_src.get("deadly", false)),
+					"effects": suc_fx,
+				},
+				"failure": {
+					"text": "",
+					"empty_text": "",
+					"hidden": bool(fail_src.get("hidden", false)),
+					"deadly": bool(fail_src.get("deadly", false)),
+					"effects": fail_fx,
+				},
+			}
+		else:
+			ch_out = {
+				"label": _EventConditions.render_text(c.get("label", ""), subs, "ev_text:%s:%s:%d:ch%d_lbl" % [tid, root_id, abs_s, ci]),
+				"tags": Array(c.get("tags", [])).duplicate(),
+				"trait_badge": str(c.get("trait_badge", "")),
+				"check": Dictionary(c.get("check", {"type": "none"})).duplicate(true),
+				"always": always_fx,
+				"success": {
+					"text": _EventConditions.render_text(suc_src.get("text", ""), subs, "ev_text:%s:%s:%d:ch%d_suc" % [tid, root_id, abs_s, ci]),
+					"empty_text": _EventConditions.render_text(suc_src.get("empty_text", ""), subs, "ev_text:%s:%s:%d:ch%d_sempty" % [tid, root_id, abs_s, ci]),
+					"hidden": bool(suc_src.get("hidden", false)),
+					"deadly": bool(suc_src.get("deadly", false)),
+					"effects": suc_fx,
+				},
+				"failure": {
+					"text": _EventConditions.render_text(fail_src.get("text", ""), subs, "ev_text:%s:%s:%d:ch%d_fail" % [tid, root_id, abs_s, ci]),
+					"empty_text": _EventConditions.render_text(fail_src.get("empty_text", ""), subs, "ev_text:%s:%s:%d:ch%d_fempty" % [tid, root_id, abs_s, ci]),
+					"hidden": bool(fail_src.get("hidden", false)),
+					"deadly": bool(fail_src.get("deadly", false)),
+					"effects": fail_fx,
+				},
+			}
 		raw_choices.append(ch_out)
 
-	var min_ch: int = int(_gd.budgets().get("min_choices", 2))
-	if raw_choices.size() < min_ch:
+	if raw_choices.size() < _min_choices_cached:
 		return {}
 
 	var raw := {
@@ -495,12 +1256,12 @@ func fill_template(
 		"once": bool(t.get("once", false)),
 		"once_per_life": bool(t.get("once_per_life", t.get("once", false))),
 		"once_per_world": bool(t.get("once_per_world", false)),
-		"cooldown_seasons": int(t.get("cooldown_seasons", _gd.budgets().get("pacing", {}).get("default_cooldown_seasons", 8))),
+		"cooldown_seasons": int(t.get("cooldown_seasons", _default_cd_cached)),
 		"requires_edge": bool(t.get("requires_edge", false)),
 		"npc_capable": bool(t.get("npc_capable", false)),
 		"newsworthy": bool(t.get("newsworthy", false)),
 		"situation": str(t.get("situation", "")),
-		"ground_tags": Array(t.get("ground_tags", [])).duplicate(),
+		"ground_tags": t.get("ground_tags", []) if npc_mode else Array(t.get("ground_tags", [])).duplicate(),
 		"no_heal": bool(t.get("no_heal", false)),
 		"mercy_choice": bool(t.get("mercy_choice", false)),
 		"illustration": str(t.get("illustration", "")),
@@ -512,6 +1273,271 @@ func fill_template(
 		"choices": raw_choices,
 	}
 	return raw
+
+
+static func _npc_sub_mask(s: String) -> int:
+	if not s.contains("{"):
+		return 0
+	var m: int = 0
+	if s.contains("{root}"):
+		m |= 1
+	if s.contains("{player}"):
+		m |= 2
+	if s.contains("{other}"):
+		m |= 4
+	if s.contains("{npc}"):
+		m |= 8
+	if s.contains("{place}"):
+		m |= 16
+	if s.contains("{sect}"):
+		m |= 32
+	if s.contains("{region}") or s.contains("realm}") or s.contains("history}") or s.contains("{story_name}"):
+		m |= 64
+	return m
+
+
+func _render_npc_text_masked(text: String, mask: int, ctx: Dictionary, npc: Dictionary, npc_id: String) -> String:
+	if (mask & 64) != 0:
+		return _render_npc_text_fast(text, ctx, npc, npc_id)
+	var out: String = text
+	if (mask & 3) != 0:
+		var root_name: String = str((ctx["player"] as Dictionary).get("name", ""))
+		if (mask & 1) != 0:
+			out = out.replace("{root}", root_name)
+		if (mask & 2) != 0:
+			out = out.replace("{player}", root_name)
+	if (mask & 12) != 0:
+		var npc_name: String = str(npc.get("name", ""))
+		if (mask & 4) != 0:
+			out = out.replace("{other}", npc_name)
+		if (mask & 8) != 0:
+			out = out.replace("{npc}", npc_name)
+	if (mask & 16) != 0:
+		out = out.replace("{place}", str((ctx["place"] as Dictionary).get("name", "")))
+	if (mask & 32) != 0:
+		out = out.replace("{sect}", str((ctx["sect"] as Dictionary).get("name", "")))
+	return out
+
+
+static func _effects_have_budget_frac(arr: Array) -> bool:
+	for fx in arr:
+		if fx is Dictionary and (fx as Dictionary).has("budget_frac"):
+			return true
+	return false
+
+
+func _get_npc_fill_meta(t: Dictionary, tid: String) -> Dictionary:
+	var hit: Variant = _npc_fill_meta_cache.get(tid)
+	if hit is Dictionary and is_same((hit as Dictionary).rec, t):
+		return hit as Dictionary
+	var raw_title_v: Variant = t.get("title", "")
+	var title_is_str: bool = raw_title_v is String
+	var title_str: String = raw_title_v as String if title_is_str else ""
+	var raw_log_v: Variant = t.get("log", "")
+	var log_is_str: bool = raw_log_v is String
+	var log_str: String = raw_log_v as String if log_is_str else ""
+	var raw_text_v: Variant = t.get("text", "")
+	var body_str: String = ""
+	if raw_text_v is String:
+		if not (raw_text_v as String).strip_edges().is_empty():
+			body_str = "_"
+	elif raw_text_v is Array:
+		if not (raw_text_v as Array).is_empty():
+			body_str = "_"
+	elif raw_text_v != null and not str(raw_text_v).strip_edges().is_empty():
+		body_str = "_"
+	var ch_list: Array = Array(t.get("choices", []))
+	var choices_meta: Array = []
+	choices_meta.resize(ch_list.size())
+	var all_static: bool = true
+	var static_list: Array = []
+	for ci in ch_list.size():
+		var c: Dictionary = ch_list[ci]
+		var sc_v: Variant = c.get("show_conditions", null)
+		var has_sc: bool = sc_v is Dictionary and not (sc_v as Dictionary).is_empty()
+		var suc_src: Dictionary = Dictionary(c.get("success", {}))
+		var fail_src: Dictionary = Dictionary(c.get("failure", suc_src))
+		var alw_arr: Array = Array(c.get("always", []))
+		var suc_arr: Array = Array(suc_src.get("effects", []))
+		var fail_arr: Array = Array(fail_src.get("effects", []))
+		var alw_bf: bool = _effects_have_budget_frac(alw_arr)
+		var suc_bf: bool = _effects_have_budget_frac(suc_arr)
+		var fail_bf: bool = _effects_have_budget_frac(fail_arr)
+		var static_ch: Variant = null
+		if not alw_bf and not suc_bf and not fail_bf:
+			static_ch = {
+				"label": "",
+				"tags": c.get("tags", []),
+				"trait_badge": "",
+				"check": c.get("check", {"type": "none"}),
+				"always": alw_arr,
+				"success": {
+					"text": "",
+					"empty_text": "",
+					"hidden": bool(suc_src.get("hidden", false)),
+					"deadly": bool(suc_src.get("deadly", false)),
+					"effects": suc_arr,
+				},
+				"failure": {
+					"text": "",
+					"empty_text": "",
+					"hidden": bool(fail_src.get("hidden", false)),
+					"deadly": bool(fail_src.get("deadly", false)),
+					"effects": fail_arr,
+				},
+			}
+		if has_sc or static_ch == null:
+			all_static = false
+		else:
+			static_list.append(static_ch)
+		choices_meta[ci] = {
+			"has_show_cond": has_sc,
+			"show_cond": sc_v as Dictionary if has_sc else {},
+			"tags": c.get("tags", []),
+			"check": c.get("check", {"type": "none"}),
+			"always_arr": alw_arr,
+			"always_has_bf": alw_bf,
+			"suc_arr": suc_arr,
+			"suc_has_bf": suc_bf,
+			"suc_hidden": bool(suc_src.get("hidden", false)),
+			"suc_deadly": bool(suc_src.get("deadly", false)),
+			"fail_arr": fail_arr,
+			"fail_has_bf": fail_bf,
+			"fail_hidden": bool(fail_src.get("hidden", false)),
+			"fail_deadly": bool(fail_src.get("deadly", false)),
+			"static_choice": static_ch,
+		}
+	var hook_s: String = str(t.get("hook", ""))
+	var fm := {
+		"rec": t,
+		"source": "template:%s" % tid,
+		"kind": str(t.get("kind", "hook" if hook_s != "" else "pulse")),
+		"hook": hook_s,
+		"story_id": str(t.get("story_id", "")),
+		"once": bool(t.get("once", false)),
+		"once_per_life": bool(t.get("once_per_life", t.get("once", false))),
+		"once_per_world": bool(t.get("once_per_world", false)),
+		"cooldown_seasons": int(t.get("cooldown_seasons", _default_cd_cached)),
+		"requires_edge": bool(t.get("requires_edge", false)),
+		"npc_capable": bool(t.get("npc_capable", false)),
+		"newsworthy": bool(t.get("newsworthy", false)),
+		"situation": str(t.get("situation", "")),
+		"ground_tags": t.get("ground_tags", []),
+		"no_heal": bool(t.get("no_heal", false)),
+		"mercy_choice": bool(t.get("mercy_choice", false)),
+		"illustration": str(t.get("illustration", "")),
+		"title_is_str": title_is_str,
+		"title_str": title_str,
+		"title_sub_mask": _npc_sub_mask(title_str) if title_is_str else 0,
+		"log_is_str": log_is_str,
+		"log_str": log_str,
+		"log_sub_mask": _npc_sub_mask(log_str) if log_is_str else 0,
+		"body_str": body_str,
+		"choices": choices_meta,
+		"static_choices": static_list if all_static else null,
+	}
+	if tid != "":
+		_npc_fill_meta_cache[tid] = fm
+	return fm
+
+
+static func _pick_raw_text(raw_text: Variant, seed_key: String) -> String:
+	if raw_text is Array:
+		var arr: Array = raw_text as Array
+		if arr.is_empty():
+			return ""
+		var idx: int = RngUtils.keyed_index(seed_key, arr.size()) if seed_key != "" else 0
+		return str(arr[idx])
+	return str(raw_text) if raw_text != null else ""
+
+
+func _render_npc_text_fast(text: String, ctx: Dictionary, npc: Dictionary, npc_id: String) -> String:
+	var out: String = text
+	var pl_d: Dictionary = Dictionary(ctx.get("player", {}))
+	var root_name: String = str(pl_d.get("name", ""))
+	if out.contains("{root}"):
+		out = out.replace("{root}", root_name)
+	if out.contains("{player}"):
+		out = out.replace("{player}", root_name)
+	if out.contains("{other}") or out.contains("{npc}"):
+		var npc_name: String = str(npc.get("name", ""))
+		out = out.replace("{other}", npc_name).replace("{npc}", npc_name)
+	if out.contains("{place}"):
+		out = out.replace("{place}", str(Dictionary(ctx.get("place", {})).get("name", "")))
+	if out.contains("{sect}"):
+		out = out.replace("{sect}", str(Dictionary(ctx.get("sect", {})).get("name", "")))
+	if not out.contains("{"):
+		return out
+	if out.contains("{region}"):
+		var place_d: Dictionary = Dictionary(ctx.get("place", {}))
+		var reg_name: String = str(place_d.get("region", ""))
+		if reg_name == "" and _db != null:
+			var reg_id: String = str(place_d.get("region_id", ""))
+			if reg_id != "":
+				reg_name = str(_db.get_record("regions", reg_id).get("name", ""))
+		out = out.replace("{region}", reg_name)
+	if out.contains("realm}"):
+		var root_realm: String = str(pl_d.get("realm", ""))
+		if root_realm == "" and _gd != null:
+			root_realm = _gd.realm_label(int(pl_d.get("realm_index", 0)), int(pl_d.get("stage", 0)))
+		var npc_realm: String = _gd.realm_label(int(npc.get("realm_index", 0)), int(npc.get("stage", 0))) if not npc.is_empty() else ""
+		out = out.replace("{root_realm}", root_realm).replace("{npc_realm}", npc_realm).replace("{other_realm}", npc_realm)
+	if out.contains("history}"):
+		var hist_line: String = _history_line(npc_id)
+		out = out.replace("{npc_history}", hist_line).replace("{other_history}", hist_line)
+	if out.contains("{story_name}"):
+		out = out.replace("{story_name}", "")
+	return out
+
+
+func _build_subs(
+	ctx: Dictionary,
+	npc: Dictionary,
+	npc_id: String,
+	story_rec: Dictionary,
+	extra_subs: Dictionary,
+	need_history: bool,
+	need_realm: bool
+) -> Dictionary:
+	var pl_d: Dictionary = Dictionary(ctx.get("player", {}))
+	var place_d: Dictionary = Dictionary(ctx.get("place", {}))
+	var sect_d: Dictionary = Dictionary(ctx.get("sect", {}))
+	var root_name: String = str(pl_d.get("name", ""))
+	var npc_name: String = str(npc.get("name", ""))
+	var reg_name: String = str(place_d.get("region", ""))
+	if reg_name == "" and _db != null and place_d.has("region_id"):
+		var reg_id: String = str(place_d["region_id"])
+		if reg_id != "":
+			reg_name = str(_db.get_record("regions", reg_id).get("name", ""))
+	var subs := {
+		"player": root_name,
+		"root": root_name,
+		"place": str(place_d.get("name", "")),
+		"region": reg_name,
+		"sect": str(sect_d.get("name", "")),
+		"npc": npc_name,
+		"other": npc_name,
+		"story_name": str(story_rec.get("name", "")),
+	}
+	if need_realm:
+		var root_realm: String = str(pl_d.get("realm", ""))
+		if root_realm == "" and _gd != null:
+			root_realm = _gd.realm_label(int(pl_d.get("realm_index", 0)), int(pl_d.get("stage", 0)))
+		var npc_realm: String = _gd.realm_label(int(npc.get("realm_index", 0)), int(npc.get("stage", 0))) if not npc.is_empty() else ""
+		subs["root_realm"] = root_realm
+		subs["npc_realm"] = npc_realm
+		subs["other_realm"] = npc_realm
+	if need_history:
+		var hist_line: String = _history_line(npc_id)
+		subs["npc_history"] = hist_line
+		subs["other_history"] = hist_line
+	if not story_rec.is_empty():
+		var svars: Dictionary = Dictionary(story_rec.get("variables", {}))
+		for vk in svars:
+			subs["var:%s" % str(vk)] = str(svars[vk])
+	for ek in extra_subs:
+		subs[str(ek)] = str(extra_subs[ek])
+	return subs
 
 
 # --- Internal Helpers ----------------------------------------------------------------------------
@@ -571,21 +1597,59 @@ func _bind_npc(spec: Dictionary, ctx: Dictionary, rng: RandomNumberGenerator, bo
 		"existing_sect", "sect_mate":
 			if sect_id == "":
 				return "!"
-			var mates: Array = []
 			if _season_cache_active:
-				_ensure_season_by_sect()
-				for p in _season_by_sect.get(sect_id, []):
+				var slist: Array = _season_sect_members(sect_id)
+				var sn: int = slist.size()
+				if sn == 0:
+					return "!"
+				var root_idx: int = -1
+				if root_id != "":
+					if not _season_ord_map.is_empty() and _season_sect_lazy.has(sect_id):
+						var r_ov: Variant = _season_ord_map.get(root_id)
+						if r_ov != null:
+							var r_ord: int = int(r_ov)
+							var lo: int = 0
+							var hi: int = sn - 1
+							while lo <= hi:
+								var mid: int = (lo + hi) >> 1
+								var m_id: String = str((slist[mid] as Dictionary)["id"])
+								var m_ord: int = int(_season_ord_map.get(m_id, -1))
+								if m_ord == r_ord:
+									if m_id == root_id:
+										root_idx = mid
+									break
+								elif m_ord < r_ord:
+									lo = mid + 1
+								else:
+									hi = mid - 1
+					else:
+						for ki in sn:
+							if str((slist[ki] as Dictionary)["id"]) == root_id:
+								root_idx = ki
+								break
+				var eff_n: int = (sn - 1) if root_idx >= 0 else sn
+				if eff_n <= 0:
+					return "!"
+				var k_pick: int = rng.randi_range(0, eff_n - 1)
+				var pick_idx: int = (k_pick + 1) if (root_idx >= 0 and k_pick >= root_idx) else k_pick
+				var cand_m: Dictionary = slist[pick_idx]
+				if bool(cand_m.get("alive", false)) and str(cand_m.get("id", "")) != root_id:
+					return str(cand_m.id)
+				var mates_f: Array = []
+				for p in slist:
 					if bool(p.get("alive", false)) and str(p.get("id", "")) != root_id:
-						mates.append(p)
-			else:
-				for p in _db.living():
-					if bool(p.get("alive", false)) and str(p.get("id", "")) != root_id and not bool(p.get("is_beast", false)) and str(p.get("sect_id", "")) == sect_id:
-						mates.append(p)
+						mates_f.append(p)
+				return str(RngUtils.pick(rng, mates_f).id) if not mates_f.is_empty() else "!"
+			var mates: Array = []
+			for p in _db.living():
+				if bool(p.get("alive", false)) and str(p.get("id", "")) != root_id and not bool(p.get("is_beast", false)) and str(p.get("sect_id", "")) == sect_id:
+					mates.append(p)
 			return str(RngUtils.pick(rng, mates).id) if not mates.is_empty() else "!"
 		"existing_any", "known":
 			var pick: Dictionary = {}
 			if _season_cache_active:
 				_ensure_season_known()
+				_season_known_frozen = true
 				var kn_n: int = _season_known.size()
 				if kn_n == 0:
 					return "!"
@@ -629,14 +1693,14 @@ func _bind_npc(spec: Dictionary, ctx: Dictionary, rng: RandomNumberGenerator, bo
 			var ck: String = str(spec.get("key", spec.get("cast_key", "")))
 			if ck == "":
 				return "!"
-			if _season_cache_active:
+			if _season_cache_active and not _season_cast_by_key.is_empty():
 				var cp: Variant = _season_cast_by_key.get(ck)
 				if cp is Dictionary and bool((cp as Dictionary).get("alive", false)) and str((cp as Dictionary).get("id", "")) != root_id:
 					return str((cp as Dictionary).id)
 				return "!"
-			for p in _db.living():
-				if str(p.get("cast_key", "")) == ck and bool(p.get("alive", false)) and str(p.get("id", "")) != root_id:
-					return str(p.id)
+			var cp_db: Dictionary = _EventConditions._person_by_cast_key(_db, ck)
+			if not cp_db.is_empty() and bool(cp_db.get("alive", false)) and str(cp_db.get("id", "")) != root_id:
+				return str(cp_db.id)
 			return "!"
 		"flag":
 			var fname: String = str(spec.get("flag", ""))
@@ -673,22 +1737,38 @@ func _living_past_ties(ctx: Dictionary) -> Array:
 
 
 ## Converts budget_frac ranges into amounts using the context budget.
-func _amounts(effects: Array, ctx: Dictionary, rng: RandomNumberGenerator) -> Array:
+func _amounts(effects: Array, ctx: Dictionary, rng: RandomNumberGenerator, read_only: bool = false) -> Array:
+	if effects.is_empty():
+		return []
 	var b: Dictionary = Dictionary(ctx.get("budget", {}))
 	var out: Array = []
 	for fx in effects:
 		if not (fx is Dictionary):
 			continue
-		var e: Dictionary = (fx as Dictionary).duplicate(true)
-		if e.has("budget_frac"):
-			var frac: float = RngUtils.range_f(rng, e.budget_frac)
-			match str(e.get("type", "")):
-				"linh_thach":
-					e["amount"] = roundf(frac * float(b.get("linh_thach_max", 80)))
-				"tu_vi":
-					e["amount"] = roundf(frac * float(b.get("tu_vi_max", 100)))
-			e.erase("budget_frac")
-		out.append(e)
+		var fxd: Dictionary = fx as Dictionary
+		if fxd.has("budget_frac"):
+			var frac: float = RngUtils.range_f(rng, fxd["budget_frac"])
+			var fx_type: String = str(fxd.get("type", ""))
+			if read_only and fxd.size() == 2:
+				if fx_type == "linh_thach":
+					out.append({"type": fx_type, "amount": roundf(frac * float(b.get("linh_thach_max", 80)))})
+				elif fx_type == "tu_vi":
+					out.append({"type": fx_type, "amount": roundf(frac * float(b.get("tu_vi_max", 100)))})
+				else:
+					out.append({"type": fx_type})
+			else:
+				var e: Dictionary = fxd.duplicate(true)
+				match fx_type:
+					"linh_thach":
+						e["amount"] = roundf(frac * float(b.get("linh_thach_max", 80)))
+					"tu_vi":
+						e["amount"] = roundf(frac * float(b.get("tu_vi_max", 100)))
+				e.erase("budget_frac")
+				out.append(e)
+		elif read_only:
+			out.append(fxd)
+		else:
+			out.append(fxd.duplicate(true))
 	return out
 
 

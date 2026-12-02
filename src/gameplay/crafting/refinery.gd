@@ -2989,7 +2989,7 @@ func check_attune_natal(c: Character, item_id: String, sheet: StatSheet = null, 
 		return {"ok": false, "code": "not_equipped", "reason": "artifact '%s' must be equipped before attuning" % item_id}
 	if float(item.get("attack", 0.0)) <= 0.0 and float(item.get("defense", 0.0)) <= 0.0:
 		return {"ok": false, "code": "zero_combat_stats", "reason": "this artifact has no base attack or defense to nourish"}
-	var sh: StatSheet = sheet if sheet != null else StatSheet.build(c, _gd, _db, null)
+	var sh: StatSheet = sheet if sheet != null else StatSheet.build_combat(c, _gd, _db, null)
 	var slots: Dictionary = EquipSlots.assign(c, _gd, _db, sh)
 	if not (slots.slot_of as Dictionary).has(item_id) or (slots.unslotted as Array).has(item_id):
 		return {"ok": false, "code": "unslotted_item", "reason": "artifact '%s' is past your active extra slots and cannot be attuned" % item_id}
@@ -3125,7 +3125,7 @@ static func step_natal_nourishment(gd: GameData, db: WorldDB, c: Character, shee
 			"natal_paused": false,
 			"heart_demon_added": 0.0,
 		}
-	var sh: StatSheet = sheet if sheet != null else StatSheet.build(c, gd, db, null)
+	var sh: StatSheet = sheet if sheet != null else StatSheet.build_combat(c, gd, db, null)
 	var slots: Dictionary = EquipSlots.assign(c, gd, db, sh)
 	if not (slots.slot_of as Dictionary).has(c.natal_item_id) or (slots.unslotted as Array).has(c.natal_item_id):
 		c.natal_paused = true

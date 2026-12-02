@@ -203,7 +203,7 @@ static func _parsed_kinds(gd: GameData) -> Dictionary:
 ## The candidate building levels for [param sect] (Provinces rule 9): in the provinces it pays for, each live kind's next
 ## level (its lowest standing instance, or a new one in a free slot), at its track's price, with no highest level:
 ## [{province, building (id or ""), kind, level, cost, value, score}], best value per linh thach first.
-static func candidates(gd: GameData, db: WorldDB, sect: Dictionary, members_opt: int = -1, payer_provs: Variant = null, max_cost: float = INF, out_best: Variant = null, max_pick: int = -1) -> Array:
+static func candidates(gd: GameData, db: WorldDB, sect: Dictionary, members_opt: int = -1, payer_provs: Variant = null, max_cost: float = INF, out_best: Variant = null, max_pick: int = -1, free_by_track_opt: Variant = null) -> Array:
 	var out: Array = []
 	var sid: String = str(sect.id)
 	var seat: String = str(sect.get("hq_place_id", ""))
@@ -222,7 +222,7 @@ static func candidates(gd: GameData, db: WorldDB, sect: Dictionary, members_opt:
 	var track_surcharge: float = float(pk.track_surcharge)
 	var acc_share: float = float(pk.acc_share)
 	var units: Dictionary = gd.file(MapProduction.DATA_FILE).unit_value
-	var free_by_track: Dictionary = SectEconomy.free_levels_all(gd, db, sect)
+	var free_by_track: Dictionary = free_by_track_opt as Dictionary if (free_by_track_opt is Dictionary and not (free_by_track_opt as Dictionary).is_empty()) else SectEconomy.free_levels_all(gd, db, sect)
 	var empty_dict: Dictionary = {}
 	var best_box: Array = [-1.0, "", "", null]   # [score, vid, kind, cand_dict]
 	var filter_cost: bool = max_cost < INF
@@ -770,7 +770,7 @@ static func _eval_candidate(gd: GameData, db: WorldDB, sect: Dictionary, free_by
 ## Spends up to [param budget] of the Holdings investment on the best building levels (whole levels only; the budget not
 ## spent raises the Holdings level as before). A level is paid now and built over its build seasons. Returns what this
 ## season's budget paid.
-static func build_best(gd: GameData, db: WorldDB, sect: Dictionary, budget: float, year: int = 0, season_i: int = 0, members_opt: int = -1, payer_provs: Variant = null) -> float:
+static func build_best(gd: GameData, db: WorldDB, sect: Dictionary, budget: float, year: int = 0, season_i: int = 0, members_opt: int = -1, payer_provs: Variant = null, free_by_track_opt: Variant = null) -> float:
 	if payer_provs is Array and (payer_provs as Array).is_empty():
 		return 0.0
 	var spent: float = 0.0
@@ -781,7 +781,7 @@ static func build_best(gd: GameData, db: WorldDB, sect: Dictionary, budget: floa
 	if budget + saved <= 0.0:
 		return 0.0
 	var best_arr: Array = []
-	var cands: Array = candidates(gd, db, sect, members_opt, payer_provs, budget + saved, best_arr, max_builds)
+	var cands: Array = candidates(gd, db, sect, members_opt, payer_provs, budget + saved, best_arr, max_builds, free_by_track_opt)
 	# saving (2026-11-24): when the best level costs more than this season's budget but at most save_seasons_max seasons
 	# of it, and pays back within save_payback_max seasons (cost / value), the sect sets this season's budget aside for it
 	if not best_arr.is_empty():
@@ -852,7 +852,9 @@ static func upkeep(gd: GameData, db: WorldDB, money: MoneyLedger, out_provs_by_p
 	var gf: float = float(gd.file(WorldEconomy.FILE).demand.goods_frac)
 	var cash_frac: float = 1.0 - gf
 	var cached: Dictionary = ProvinceBuildings.cached_world_totals(gd, db)
-	if out_provs_by_payer is Dictionary:
+	if out_provs_by_payer is Array:
+		(out_provs_by_payer as Array).append(cached.provs)
+	elif out_provs_by_payer is Dictionary:
 		var dest: Dictionary = out_provs_by_payer as Dictionary
 		var src_p: Dictionary = cached.provs
 		for k in src_p:

@@ -31,11 +31,33 @@ const _CATEGORY_ORDER: Array[String] = [
 ]
 
 static var _pool_cache: Dictionary = {}   # gd_instance_id -> Dictionary of static sorted candidate arrays
+static var _cached_items: ItemFactory = null
+static var _cached_mkt: Market = null
 
 
-## Clears cached static Showcase candidate pools (useful in tests building fresh GameData instances).
+## Clears cached static Showcase candidate pools and helper instances (useful in tests building fresh GameData/WorldDB instances).
 static func clear_cache() -> void:
 	_pool_cache.clear()
+	_cached_items = null
+	_cached_mkt = null
+
+
+static func _helper_items(gd: GameData, items_opt: ItemFactory = null) -> ItemFactory:
+	if items_opt != null:
+		return items_opt
+	if _cached_items != null and is_same(_cached_items._gd, gd):
+		return _cached_items
+	_cached_items = ItemFactory.new(gd)
+	return _cached_items
+
+
+static func _helper_market(gd: GameData, db: WorldDB, items: ItemFactory, mkt_opt: Market = null) -> Market:
+	if mkt_opt != null:
+		return mkt_opt
+	if _cached_mkt != null and is_same(_cached_mkt._gd, gd) and is_same(_cached_mkt._db, db) and is_same(_cached_mkt._items, items):
+		return _cached_mkt
+	_cached_mkt = Market.new(gd, db, items)
+	return _cached_mkt
 
 
 ## Owner id used for a settlement's *Vạn Bảo Lâu* Showcase pedestals.
@@ -243,10 +265,12 @@ static func pawn_quote(
 	db: WorldDB,
 	c: Character,
 	place_id: String,
-	item_id: String
+	item_id: String,
+	mkt_opt: Market = null,
+	items_opt: ItemFactory = null
 ) -> Dictionary:
-	var items := ItemFactory.new(gd)
-	var mkt := Market.new(gd, db, items)
+	var items: ItemFactory = _helper_items(gd, items_opt)
+	var mkt: Market = _helper_market(gd, db, items, mkt_opt)
 	var vchk: Dictionary = mkt.validate_outbound_item(c, place_id, item_id, true)
 	if not bool(vchk.ok):
 		return {
@@ -290,7 +314,7 @@ static func pawn_quote(
 		}
 	# Phù Bảo delegates to F4 3-branch private collector contract (pure-peek variant avoids MoneyLedger._init writes).
 	if bool(item.get("is_phu_bao", false)):
-		var pbq: Dictionary = _pure_phu_bao_quote(gd, db, c, mkt, item, place_id)
+		var pbq: Dictionary = _pure_phu_bao_quote(gd, db, c, mkt, items, item, place_id)
 		var pb_warns: Array[String] = []
 		if bool(vchk.get("is_natal", false)):
 			pb_warns.append("natal_treasure")
@@ -428,11 +452,13 @@ static func pawn_breakdown(
 	db: WorldDB,
 	c: Character,
 	place_id: String,
-	item_id: String
+	item_id: String,
+	mkt_opt: Market = null,
+	items_opt: ItemFactory = null
 ) -> Breakdown:
 	var item: Dictionary = db.get_record("items", item_id) if db != null else {}
 	if bool(item.get("is_phu_bao", false)):
-		var pbq: Dictionary = pawn_quote(gd, db, c, place_id, item_id)
+		var pbq: Dictionary = pawn_quote(gd, db, c, place_id, item_id, mkt_opt, items_opt)
 		var b_pb := Breakdown.new("Phù Bảo collector offer")
 		var v_pb: int = int(pbq.get("v_appraised", 0))
 		if v_pb <= 0:
@@ -451,7 +477,7 @@ static func pawn_breakdown(
 			b_pb.clamp_to(-INF, float(int(pbq.get("capped_offer", 0))), "Pool liquidity cap", "ceil")
 		return b_pb
 
-	var q: Dictionary = pawn_quote(gd, db, c, place_id, item_id)
+	var q: Dictionary = pawn_quote(gd, db, c, place_id, item_id, mkt_opt, items_opt)
 	var b := Breakdown.new("Pavilion Pawn offer")
 	var v_app: int = int(q.get("v_appraised", 0))
 	if v_app <= 0:
@@ -505,14 +531,14 @@ static func pawn_item(
 	confirmed_flags: Dictionary = {},
 	season: int = 0
 ) -> Dictionary:
-	var q: Dictionary = pawn_quote(gd, db, c, place_id, item_id)
+	var items: ItemFactory = _helper_items(gd)
+	var mkt: Market = _helper_market(gd, db, items)
+	var q: Dictionary = pawn_quote(gd, db, c, place_id, item_id, mkt, items)
 	if not bool(q.ok):
 		var fail := q.duplicate(true)
 		fail["paid"] = 0
 		return fail
 
-	var items := ItemFactory.new(gd)
-	var mkt := Market.new(gd, db, items)
 	if bool(q.get("is_phu_bao", false)):
 		var pb_opts: Dictionary = confirmed_flags.duplicate()
 		if bool(confirmed_flags.get("confirmed", false)) or bool(confirmed_flags.get("confirm_all", false)):
@@ -675,8 +701,8 @@ static func buy_showcase(
 	item_id: String,
 	confirmed: Variant = true
 ) -> Dictionary:
-	var items := ItemFactory.new(gd)
-	var mkt := Market.new(gd, db, items)
+	var items: ItemFactory = _helper_items(gd)
+	var mkt: Market = _helper_market(gd, db, items)
 	var acc: Dictionary = mkt.market_access_check(place_id, c.sect_id)
 	if not bool(acc.ok):
 		return {"ok": false, "reason": str(acc.reason), "code": str(acc.reason), "message": str(acc.message)}
@@ -850,7 +876,7 @@ static func refresh_showcase(
 
 	var open_slots: int = maxi(0, target_slots - cur_count)
 	if open_slots > 0:
-		var items := ItemFactory.new(gd)
+		var items: ItemFactory = _helper_items(gd)
 		var pools: Dictionary = _static_showcase_pools(gd, items)
 		var cat_weights_cfg: Dictionary = sc_cfg.get("category_weights", {}) as Dictionary if sc_cfg.get("category_weights", null) is Dictionary else {}
 		var active_cats: Array[String] = []
@@ -1308,6 +1334,7 @@ static func _pure_phu_bao_quote(
 	db: WorldDB,
 	c: Character,
 	mkt: Market,
+	items: ItemFactory,
 	item: Dictionary,
 	place_id: String
 ) -> Dictionary:
@@ -1317,7 +1344,7 @@ static func _pure_phu_bao_quote(
 		return {"ok": false, "reason": "spent_phu_bao", "branch": 0, "value_of": 0, "slip_eff": 1.0, "offer_raw": 0, "capped_offer": 0, "pool_avail": 0, "is_capped": false, "shortfall": 0}
 	var eff_pid: String = place_id if place_id != "" else (c.location_id if c != null else "")
 	var place: Dictionary = db.get_record("places", eff_pid)
-	var v_pb: int = ItemFactory.new(gd).value_of(item)
+	var v_pb: int = items.value_of(item)
 	if v_pb <= 0:
 		return {"ok": false, "reason": "spent_phu_bao", "branch": 0, "value_of": 0, "slip_eff": 1.0, "offer_raw": 0, "capped_offer": 0, "pool_avail": 0, "is_capped": false, "shortfall": 0}
 	if db.count(WorldEconomy.TABLE) == 0:

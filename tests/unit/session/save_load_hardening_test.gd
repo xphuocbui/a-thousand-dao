@@ -8,25 +8,50 @@ extends DaoTestSuite
 
 static var _small_gd_off: GameData
 static var _small_gd_on: GameData
-static var _cached_off_json: String = ""
 
 
 static func _base_off_session(codex_store: CodexStore = null) -> GameSession:
-	var gd := _gd_small(false)
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree(), codex_store)
-	s.ratings_background = false
-	if _cached_off_json == "":
-		s.new_game(7700, {
-			"mode": "roll", "name": "Hàn Lập Thử", "gender": "male", "origin": "tan_tu",
-			"playthrough_mode": "one_life",
-		})
-		s.pending_event = {}
-		_cached_off_json = JSON.stringify(s.to_dict(), "", false, true)
-	else:
-		s.load_dict(JSON.parse_string(_cached_off_json))
+	var s := TestFixtures.cached_session(7700, {
+		"mode": "roll", "name": "Hàn Lập Thử", "gender": "male", "origin": "tan_tu",
+		"playthrough_mode": "one_life",
+	}, _gd_small(false), null, codex_store)
+	s.pending_event = {}
 	return s
+
+
+static func _base_on_session() -> GameSession:
+	var s := TestFixtures.cached_session(7701, {
+		"mode": "roll", "name": "Hàn Lập Thử", "gender": "male", "origin": "tan_tu",
+		"playthrough_mode": "one_life",
+	}, _gd_small(true))
+	s.pending_event = {}
+	return s
+
+
+static func _shallow_world_copy(valid: Dictionary) -> Dictionary:
+	var d: Dictionary = valid.duplicate(false)
+	var db_d: Dictionary = (valid["db"] as Dictionary).duplicate(false)
+	var tables_d: Dictionary = (db_d["tables"] as Dictionary).duplicate(false)
+	var world_d: Dictionary = (tables_d["world"] as Dictionary).duplicate(false)
+	if world_d.has("w_meta") and world_d["w_meta"] is Dictionary:
+		world_d["w_meta"] = (world_d["w_meta"] as Dictionary).duplicate(false)
+	tables_d["world"] = world_d
+	db_d["tables"] = tables_d
+	d["db"] = db_d
+	return d
+
+
+static func _shallow_player_copy(valid: Dictionary) -> Dictionary:
+	var d: Dictionary = valid.duplicate(false)
+	var db_d: Dictionary = (valid["db"] as Dictionary).duplicate(false)
+	var tables_d: Dictionary = (db_d["tables"] as Dictionary).duplicate(false)
+	var people_d: Dictionary = (tables_d["people"] as Dictionary).duplicate(false)
+	var pid: String = str(valid["player_id"])
+	people_d[pid] = (people_d[pid] as Dictionary).duplicate(false)
+	tables_d["people"] = people_d
+	db_d["tables"] = tables_d
+	d["db"] = db_d
+	return d
 
 
 static func _gd_small(ratings_enabled: bool = false) -> GameData:
@@ -34,7 +59,7 @@ static func _gd_small(ratings_enabled: bool = false) -> GameData:
 		return _small_gd_off
 	if ratings_enabled and _small_gd_on != null:
 		return _small_gd_on
-	var base := GameData.load_from("res://assets/data")
+	var base := game_data()
 	var files_copy: Dictionary = base.registry.files().duplicate()
 	var wg: Dictionary = base.file("world_generation").duplicate(true)
 	var cast: int = 0
@@ -103,7 +128,7 @@ func _assert_unmutated(s: GameSession, before: Dictionary, label: String) -> voi
 
 
 func test_pre_mutation_version_and_envelope_gates_leave_session_untouched() -> void:
-	var s := _session(7701, true)
+	var s := _base_on_session()
 	var valid: Dictionary = JSON.parse_string(JSON.stringify(s.to_dict(), "", false, true))
 	var before: Dictionary = _snapshot_session(s)
 
@@ -115,7 +140,7 @@ func test_pre_mutation_version_and_envelope_gates_leave_session_untouched() -> v
 
 	# Exact-int version checks: null, float 1.5, string "3", bool true, retired v1, retired v2, future v99
 	for bad_ver in [null, 1.5, "3", true, 1, 99]:
-		var d: Dictionary = valid.duplicate(true)
+		var d: Dictionary = valid.duplicate(false)
 		d["version"] = bad_ver
 		var r: Dictionary = s.load_dict(d)
 		assert_false(bool(r.ok), "bad version %s refused" % str(bad_ver))
@@ -123,7 +148,7 @@ func test_pre_mutation_version_and_envelope_gates_leave_session_untouched() -> v
 		_assert_unmutated(s, before, "version=%s" % str(bad_ver))
 
 	# Retired version 2 dedicated 300-level ladder message
-	var d_v2: Dictionary = valid.duplicate(true)
+	var d_v2: Dictionary = valid.duplicate(false)
 	d_v2["version"] = 2
 	var r_v2: Dictionary = s.load_dict(d_v2)
 	assert_false(bool(r_v2.ok), "version 2 refused")
@@ -131,25 +156,25 @@ func test_pre_mutation_version_and_envelope_gates_leave_session_untouched() -> v
 	_assert_unmutated(s, before, "version=2")
 
 	# Missing version key
-	var d_nover: Dictionary = valid.duplicate(true)
+	var d_nover: Dictionary = valid.duplicate(false)
 	d_nover.erase("version")
 	assert_false(bool(s.load_dict(d_nover).ok), "missing version refused")
 	_assert_unmutated(s, before, "missing version")
 
 	# Invalid 64-bit integer strings / overflow / non-int
 	for bad_int in ["abc", "3.5", " 42 ", "", "99999999999999999999999999", null, 1.5]:
-		var d_seed: Dictionary = valid.duplicate(true)
+		var d_seed: Dictionary = valid.duplicate(false)
 		d_seed["seed"] = bad_int
 		assert_false(bool(s.load_dict(d_seed).ok), "bad seed %s refused" % str(bad_int))
 		_assert_unmutated(s, before, "bad seed=%s" % str(bad_int))
 
-		var d_rng: Dictionary = valid.duplicate(true)
+		var d_rng: Dictionary = valid.duplicate(false)
 		d_rng["rng_state"] = bad_int
 		assert_false(bool(s.load_dict(d_rng).ok), "bad rng_state %s refused" % str(bad_int))
 		_assert_unmutated(s, before, "bad rng_state=%s" % str(bad_int))
 
 	# Missing required envelope key
-	var d_no_pid: Dictionary = valid.duplicate(true)
+	var d_no_pid: Dictionary = valid.duplicate(false)
 	d_no_pid.erase("player_id")
 	assert_false(bool(s.load_dict(d_no_pid).ok), "missing player_id refused")
 	_assert_unmutated(s, before, "missing player_id")
@@ -163,7 +188,7 @@ func test_fail_closed_w_meta_gates_and_observational_data_version() -> void:
 	var before: Dictionary = _snapshot_session(s)
 
 	# Missing w_meta MUST be refused (fail-closed, no if-not-empty bypass!)
-	var d_nometa: Dictionary = valid.duplicate(true)
+	var d_nometa: Dictionary = _shallow_world_copy(valid)
 	d_nometa["db"]["tables"]["world"].erase("w_meta")
 	var r_nometa: Dictionary = s.load_dict(d_nometa)
 	assert_false(bool(r_nometa.ok), "missing w_meta refused fail-closed")
@@ -171,13 +196,13 @@ func test_fail_closed_w_meta_gates_and_observational_data_version() -> void:
 	_assert_unmutated(s, before, "missing w_meta")
 
 	# Empty w_meta {} MUST be refused
-	var d_empty: Dictionary = valid.duplicate(true)
+	var d_empty: Dictionary = _shallow_world_copy(valid)
 	d_empty["db"]["tables"]["world"]["w_meta"] = {}
 	assert_false(bool(s.load_dict(d_empty).ok), "empty w_meta refused fail-closed")
 	_assert_unmutated(s, before, "empty w_meta")
 
 	# Bad map_version refused
-	var d_map: Dictionary = valid.duplicate(true)
+	var d_map: Dictionary = _shallow_world_copy(valid)
 	d_map["db"]["tables"]["world"]["w_meta"]["map_version"] = "bad_map_hash"
 	var r_map: Dictionary = s.load_dict(d_map)
 	assert_false(bool(r_map.ok), "wrong map_version refused")
@@ -185,7 +210,7 @@ func test_fail_closed_w_meta_gates_and_observational_data_version() -> void:
 	_assert_unmutated(s, before, "wrong map_version")
 
 	# Bad provinces_version refused (non-int and wrong int)
-	var d_prov: Dictionary = valid.duplicate(true)
+	var d_prov: Dictionary = _shallow_world_copy(valid)
 	d_prov["db"]["tables"]["world"]["w_meta"]["provinces_version"] = 999
 	var r_prov: Dictionary = s.load_dict(d_prov)
 	assert_false(bool(r_prov.ok), "wrong provinces_version refused")
@@ -193,7 +218,7 @@ func test_fail_closed_w_meta_gates_and_observational_data_version() -> void:
 	_assert_unmutated(s, before, "wrong provinces_version")
 
 	# Bad world_data_version refused
-	var d_wdv: Dictionary = valid.duplicate(true)
+	var d_wdv: Dictionary = _shallow_world_copy(valid)
 	d_wdv["db"]["tables"]["world"]["w_meta"]["world_data_version"] = 999
 	var r_wdv: Dictionary = s.load_dict(d_wdv)
 	assert_false(bool(r_wdv.ok), "wrong world_data_version refused")
@@ -201,7 +226,7 @@ func test_fail_closed_w_meta_gates_and_observational_data_version() -> void:
 	_assert_unmutated(s, before, "wrong world_data_version")
 
 	# Fast-path w_meta check must refuse BEFORE WorldDB.from_dict() even if another table is corrupt
-	var d_fast: Dictionary = valid.duplicate(true)
+	var d_fast: Dictionary = _shallow_world_copy(valid)
 	d_fast["db"]["tables"]["world"]["w_meta"]["world_data_version"] = 999
 	d_fast["db"]["tables"]["events"] = "corrupt_non_dict"
 	var r_fast: Dictionary = s.load_dict(d_fast)
@@ -210,7 +235,7 @@ func test_fail_closed_w_meta_gates_and_observational_data_version() -> void:
 	_assert_unmutated(s, before, "fast-path w_meta")
 
 	# Observational data_version MUST NEVER cause refusal (ADR-0009 Alternative 3)
-	var d_obs: Dictionary = valid.duplicate(true)
+	var d_obs: Dictionary = _shallow_world_copy(valid)
 	d_obs["db"]["tables"]["world"]["w_meta"]["data_version"] = "different_content_hash_1234"
 	var t := GameSession.new(_gd_small(false), LlmService.new(_gd_small(false)), TestFixtures.tree())
 	t.ratings_background = false
@@ -229,26 +254,28 @@ func test_map_knowledge_hardening_base64_and_bounds() -> void:
 	# Corrupt base64 charset and bad length rejected WITHOUT calling Marshalls.base64_to_raw()
 	for bad_b64 in ["!!!not-base64!!!", "ABC", "AB=C", "AAAA\n"]:
 		assert_false(MapKnowledge.is_valid_base64(bad_b64), "is_valid_base64 rejects '%s'" % bad_b64)
-		var d: Dictionary = valid.duplicate(true)
+		var d: Dictionary = valid.duplicate(false)
+		d["knowledge"] = (valid["knowledge"] as Dictionary).duplicate(false)
 		d["knowledge"]["known"] = bad_b64
 		var r: Dictionary = s.load_dict(d)
 		assert_false(bool(r.ok), "corrupt MapKnowledge base64 '%s' refused" % bad_b64)
 		_assert_unmutated(s, before, "corrupt base64")
 
 	# Truncated bitset (valid base64 "AAAA" = 3 bytes, far smaller than 540*360/8 = 24300 bytes)
-	var d_trunc: Dictionary = valid.duplicate(true)
+	var d_trunc: Dictionary = valid.duplicate(false)
+	d_trunc["knowledge"] = (valid["knowledge"] as Dictionary).duplicate(false)
 	d_trunc["knowledge"]["known"] = "AAAA"
 	assert_false(bool(s.load_dict(d_trunc).ok), "truncated MapKnowledge bitset refused")
 	_assert_unmutated(s, before, "truncated bitset")
 
 	# Mismatched zero dimension (w > 0, h == 0)
-	var d_dim: Dictionary = valid.duplicate(true)
+	var d_dim: Dictionary = valid.duplicate(false)
 	d_dim["knowledge"] = {"w": 10, "h": 0, "known": "", "crossed": "", "places": [], "clues": [], "found": {}}
 	assert_false(bool(s.load_dict(d_dim).ok), "(w == 0) != (h == 0) refused")
 	_assert_unmutated(s, before, "mismatched zero dim")
 
 	# Out-of-bounds dimensions (exceeds continent grid)
-	var d_big: Dictionary = valid.duplicate(true)
+	var d_big: Dictionary = valid.duplicate(false)
 	d_big["knowledge"] = {"w": 99999, "h": 99999, "known": "", "crossed": "", "places": [], "clues": [], "found": {}}
 	assert_false(bool(s.load_dict(d_big).ok), "oversized MapKnowledge dimensions refused")
 	_assert_unmutated(s, before, "oversized dim")
@@ -308,7 +335,7 @@ func test_64bit_seed_and_negative_int64_rng_state_round_trip() -> void:
 	assert_eq(back_batch.game_seed, big_seed, "SeasonBatch 64-bit game_seed > 2^53 exact")
 
 	# Backward compatibility: legacy JSON float seed <= 2^53 still accepted
-	var legacy: Dictionary = parsed.duplicate(true)
+	var legacy: Dictionary = parsed.duplicate(false)
 	legacy["seed"] = 4242.0
 	var t_leg := GameSession.new(_gd_small(false), LlmService.new(_gd_small(false)), TestFixtures.tree())
 	t_leg.ratings_background = false
@@ -321,7 +348,7 @@ func test_64bit_seed_and_negative_int64_rng_state_round_trip() -> void:
 
 
 func test_mid_season_rating_current_round_trip_determinism() -> void:
-	var a := _session(7704, true)
+	var a := _base_on_session()
 	a.cultivate(1)
 	# Mid-season mutation BEFORE saving: raise player level/stats so re-planning would diverge!
 	a.player.linh_thach += 500
@@ -360,7 +387,7 @@ func test_mid_season_rating_current_round_trip_determinism() -> void:
 	assert_eq(b.rng.state, a.rng.state, "mid-season reloaded RNG state matches unsaved run")
 
 	# Legacy save omitting rating_current still loads and re-plans _rating_batch.
-	var legacy: Dictionary = saved.duplicate(true)
+	var legacy: Dictionary = saved.duplicate(false)
 	legacy.erase("rating_current")
 	var c := GameSession.new(_gd_small(true), LlmService.new(_gd_small(true)), TestFixtures.tree())
 	c.ratings_background = false
@@ -391,7 +418,7 @@ func test_os_entropy_playthrough_id_zero_rng_draws_and_death_reloaded_latching()
 
 	# Inject CodexStore with death record -> loading pre-death One Life save latches death_reloaded = true
 	var codex_store := CodexStore.new("")
-	var s_live := _session(7706, false, codex_store)
+	var s_live := _base_off_session(codex_store)
 	var pre_death: Dictionary = JSON.parse_string(JSON.stringify(s_live.to_dict(), "", false, true))
 	s_live._end_life("Slain in battle", "", "duel")
 	assert_true(codex_store.has_life_for_playthrough(s_live.playthrough_id), "Codex recorded death")
@@ -403,7 +430,7 @@ func test_os_entropy_playthrough_id_zero_rng_draws_and_death_reloaded_latching()
 	assert_false(Achievements.one_life_eligible(s_reload), "one_life prestige denied after reload")
 
 	# Empty playthrough_id == "" on One Life save MUST deny one_life prestige (never bypass reload detection!)
-	var empty_id_save: Dictionary = pre_death.duplicate(true)
+	var empty_id_save: Dictionary = pre_death.duplicate(false)
 	empty_id_save["playthrough_id"] = ""
 	var s_empty := GameSession.new(_gd_small(false), LlmService.new(_gd_small(false)), TestFixtures.tree(), CodexStore.new(""))
 	s_empty.ratings_background = false
@@ -425,25 +452,25 @@ func test_state_tuple_validation_and_ended_read_only_enforcement() -> void:
 	var before: Dictionary = _snapshot_session(s)
 
 	# Unrecognized playthrough_mode refused
-	var d_mode: Dictionary = valid.duplicate(true)
+	var d_mode: Dictionary = valid.duplicate(false)
 	d_mode["playthrough_mode"] = "hardcore"
 	assert_false(bool(s.load_dict(d_mode).ok), "unrecognized playthrough_mode refused")
 	_assert_unmutated(s, before, "bad mode")
 
 	# Unrecognized playthrough_status ("awaiting_succession") refused
-	var d_st: Dictionary = valid.duplicate(true)
+	var d_st: Dictionary = valid.duplicate(false)
 	d_st["playthrough_status"] = "awaiting_succession"
 	assert_false(bool(s.load_dict(d_st).ok), "legacy awaiting_succession status refused")
 	_assert_unmutated(s, before, "awaiting_succession")
 
 	# Contradictory tuples refused
-	var d_act_dead: Dictionary = valid.duplicate(true)
+	var d_act_dead: Dictionary = valid.duplicate(false)
 	d_act_dead["life_over"] = true
 	d_act_dead["playthrough_status"] = "active"
 	assert_false(bool(s.load_dict(d_act_dead).ok), "active + life_over=true refused")
 	_assert_unmutated(s, before, "active+life_over")
 
-	var d_suc_ol: Dictionary = valid.duplicate(true)
+	var d_suc_ol: Dictionary = _shallow_player_copy(valid)
 	d_suc_ol["life_over"] = true
 	d_suc_ol["playthrough_mode"] = "one_life"
 	d_suc_ol["playthrough_status"] = "succession"
@@ -451,7 +478,7 @@ func test_state_tuple_validation_and_ended_read_only_enforcement() -> void:
 	assert_false(bool(s.load_dict(d_suc_ol).ok), "succession + one_life refused")
 	_assert_unmutated(s, before, "succession+one_life")
 
-	var d_end_alive: Dictionary = valid.duplicate(true)
+	var d_end_alive: Dictionary = _shallow_player_copy(valid)
 	d_end_alive["life_over"] = true
 	d_end_alive["playthrough_status"] = "ended"
 	d_end_alive["db"]["tables"]["people"][d_end_alive["player_id"]]["alive"] = true
@@ -460,7 +487,7 @@ func test_state_tuple_validation_and_ended_read_only_enforcement() -> void:
 
 	# Non-empty pending_perk_offer on non-active save or unknown perk id refused
 	var first_perk_id: String = str(ProgressionEdges.perks(s.gd)[0].id)
-	var d_perk_dead: Dictionary = valid.duplicate(true)
+	var d_perk_dead: Dictionary = _shallow_player_copy(valid)
 	d_perk_dead["life_over"] = true
 	d_perk_dead["playthrough_status"] = "ended"
 	d_perk_dead["db"]["tables"]["people"][d_perk_dead["player_id"]]["alive"] = false
@@ -468,12 +495,12 @@ func test_state_tuple_validation_and_ended_read_only_enforcement() -> void:
 	assert_false(bool(s.load_dict(d_perk_dead).ok), "non-empty pending_perk_offer on ended save refused")
 	_assert_unmutated(s, before, "perk_offer on ended")
 
-	var d_perk_bad: Dictionary = valid.duplicate(true)
+	var d_perk_bad: Dictionary = valid.duplicate(false)
 	d_perk_bad["pending_perk_offer"] = ["nonexistent_perk_xyz"]
 	assert_false(bool(s.load_dict(d_perk_bad).ok), "unknown perk id refused")
 	_assert_unmutated(s, before, "unknown perk id")
 
-	var d_pctx_bad: Dictionary = valid.duplicate(true)
+	var d_pctx_bad: Dictionary = valid.duplicate(false)
 	d_pctx_bad["pending_perk_context"] = "invalid_ctx"
 	assert_false(bool(s.load_dict(d_pctx_bad).ok), "invalid pending_perk_context refused")
 	_assert_unmutated(s, before, "invalid perk context")
@@ -618,3 +645,53 @@ func test_rule8_prune_removed_tree_nodes_guards_beasts_dedups_and_reanchors_star
 	assert_eq(s.prune_removed_tree_nodes(rec), 0, "second pass is idempotent (0 mutations)")
 
 	s.shutdown()
+
+
+func test_cached_session_and_cached_world_isolate_mutations_between_restores() -> void:
+	var a := _base_off_session()
+	var b := _base_off_session()
+	var orig_lt: int = b.player.linh_thach
+	var orig_name: String = b.player.name
+	var orig_rng_state: int = b.rng.state
+	var orig_people_count: int = b.db.count("people")
+	var orig_clues_count: int = b.knowledge.clues.size()
+
+	# Heavily mutate session A across player, WorldDB, nested session dicts, MapKnowledge, and RNG.
+	a.player.linh_thach = orig_lt + 999999
+	a.player.name = "MUTATED_A"
+	a.sync_player()
+	a.db.get_record("places", a.player.location_id)["name"] = "MUTATED_PLACE"
+	a.db.add("people", {"name": "Injected NPC", "alive": true})
+	a.pending_event = {"id": "mutated_ev", "nested": {"v": 42}}
+	a.co_duyen_used[0] = 77
+	a.knowledge.clues.append({"slot": "S-MUT", "kind": "rumour", "region": "r0", "quality": 0.5, "false": true})
+	a.rng.randi()
+
+	# Session B (already restored) and session C (restored AFTER A's mutations) must be completely untouched.
+	var c := _base_off_session()
+	for label_sess in [["B", b], ["C", c]]:
+		var lbl: String = str(label_sess[0])
+		var x: GameSession = label_sess[1] as GameSession
+		assert_eq(x.player.linh_thach, orig_lt, "cached_session %s linh_thach isolated" % lbl)
+		assert_eq(x.player.name, orig_name, "cached_session %s player.name isolated" % lbl)
+		assert_eq(x.rng.state, orig_rng_state, "cached_session %s rng.state isolated" % lbl)
+		assert_eq(x.db.count("people"), orig_people_count, "cached_session %s db.people count isolated" % lbl)
+		assert_true(str(x.db.get_record("places", x.player.location_id).get("name", "")) != "MUTATED_PLACE", "cached_session %s place record isolated" % lbl)
+		assert_true(x.pending_event.is_empty(), "cached_session %s pending_event isolated" % lbl)
+		assert_true(x.co_duyen_used.is_empty(), "cached_session %s co_duyen_used isolated" % lbl)
+		assert_eq(x.knowledge.clues.size(), orig_clues_count, "cached_session %s MapKnowledge clues isolated" % lbl)
+
+	# Verify TestFixtures.cached_world isolation as well.
+	var w1 := TestFixtures.cached_world(7709, _gd_small(false))
+	var w_orig_places: int = w1.count("places")
+	var first_place_id: String = str(w1.all("places")[0].id)
+	var first_place_name: String = str(w1.get_record("places", first_place_id).name)
+	w1.get_record("places", first_place_id)["name"] = "MUTATED_WORLD_PLACE"
+	w1.add("places", {"name": "Extra Place"})
+	var w2 := TestFixtures.cached_world(7709, _gd_small(false))
+	assert_eq(w2.count("places"), w_orig_places, "cached_world place count isolated")
+	assert_eq(str(w2.get_record("places", first_place_id).name), first_place_name, "cached_world place name isolated")
+
+	a.shutdown()
+	b.shutdown()
+	c.shutdown()

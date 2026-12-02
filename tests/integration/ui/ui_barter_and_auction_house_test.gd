@@ -3,22 +3,17 @@ extends DaoTestSuite
 ## CharacterWindow Trade -> BarterWindow 2-level nesting, non-blocking BackgroundCall appraisal lifecycle,
 ## dark-recessed-trough Fairness Meter, ADR-0005/0006/0010/0013, AC-1..AC-4).
 
-const _WIN_CFG := "res://assets/data/ui_windows.json"
 const _BARTER_SRC := "res://src/ui/windows/barter_window.gd"
 const _AUCTION_SRC := "res://src/ui/windows/auction_house.gd"
 
 
-static func _load_json(path: String) -> Dictionary:
-	var f := FileAccess.open(path, FileAccess.READ)
-	if f == null:
-		return {}
-	var parsed: Variant = JSON.parse_string(f.get_as_text())
-	return parsed as Dictionary if parsed is Dictionary else {}
+static func _win_cfg() -> Dictionary:
+	return game_data().file("ui_windows")
 
 
 func _make_barter(v: Dictionary, is_compact: bool = false, is_locked: bool = false, section: String = "") -> BarterWindow:
 	var w: BarterWindow = auto_free(BarterWindow.new())
-	w.cfg = _load_json(_WIN_CFG)
+	w.cfg = _win_cfg()
 	w.compact = is_compact
 	add_child(w)
 	w.show_view(v, section, is_locked)
@@ -27,7 +22,7 @@ func _make_barter(v: Dictionary, is_compact: bool = false, is_locked: bool = fal
 
 func _make_auction(v: Dictionary, is_compact: bool = false, is_locked: bool = false, section: String = "") -> AuctionHouse:
 	var w: AuctionHouse = auto_free(AuctionHouse.new())
-	w.cfg = _load_json(_WIN_CFG)
+	w.cfg = _win_cfg()
 	w.compact = is_compact
 	add_child(w)
 	w.show_view(v, section, is_locked)
@@ -35,7 +30,7 @@ func _make_auction(v: Dictionary, is_compact: bool = false, is_locked: bool = fa
 
 
 func test_ac1_character_window_trade_launches_barter_window_2_level_max() -> void:
-	var wcfg: Dictionary = _load_json(_WIN_CFG)
+	var wcfg: Dictionary = _win_cfg()
 	assert_eq(float(Dictionary(wcfg.get("widths", {})).get("barter", 0.0)), 0.62, "barter window width share is 0.62")
 
 	var host: WindowHost = auto_free(WindowHost.new())
@@ -211,9 +206,7 @@ func test_ac1_barter_tier2_live_boot_stale_tray_recessed_trough_and_confirm() ->
 
 
 func test_ac1_ac4_non_blocking_background_call_reap_and_discard_frame_budget() -> void:
-	var gd: GameData = GameData.load_from("res://assets/data")
-	var s := GameSession.new(gd, LlmService.new(gd))
-	s.new_game(7, {"name": "Lâm Phong", "origin": "tan_tu", "mode": "roll", "ratings_enabled": false})
+	var s: GameSession = cached_session(7, {"name": "Lâm Phong", "origin": "tan_tu", "mode": "roll", "ratings_enabled": false})
 	var before_dict: String = JSON.stringify(s.to_dict())
 	var before_rng: int = s.rng.state
 
@@ -228,7 +221,7 @@ func test_ac1_ac4_non_blocking_background_call_reap_and_discard_frame_budget() -
 	var bv: Dictionary = GameQuery.barter_view(s, target_npc)
 	var host: WindowHost = auto_free(WindowHost.new())
 	var bw: BarterWindow = BarterWindow.new()
-	bw.cfg = _load_json(_WIN_CFG)
+	bw.cfg = _win_cfg()
 	host.register(bw)
 	add_child(host)
 	host.reader = func(_k: String, _sub: String) -> Dictionary: return bv
@@ -266,7 +259,7 @@ func test_ac1_ac4_non_blocking_background_call_reap_and_discard_frame_budget() -
 func test_ac2_auction_house_live_bidding_all_in_spectator_rivals_settled_summary_and_ask_leave() -> void:
 	var fhost: FullScreenHost = auto_free(FullScreenHost.new())
 	var ah: AuctionHouse = AuctionHouse.new()
-	ah.cfg = _load_json(_WIN_CFG)
+	ah.cfg = _win_cfg()
 	fhost.register(ah)
 	add_child(fhost)
 

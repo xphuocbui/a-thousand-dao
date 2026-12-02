@@ -35,7 +35,7 @@ func after_test() -> void:
 static func _small_gd(ratings_enabled: bool = false) -> GameData:
 	if ratings_enabled:
 		if _gd_small_on == null:
-			var base := GameData.load_from("res://assets/data")
+			var base := game_data()
 			var files_copy: Dictionary = base.registry.files().duplicate()
 			var wg: Dictionary = base.world_gen().duplicate(true)
 			wg["people"]["world_cultivators"] = 80
@@ -48,10 +48,9 @@ static func _small_gd(ratings_enabled: bool = false) -> GameData:
 			files_copy["combat_rankings"] = rk
 			_gd_small_on = GameData.new()
 			_gd_small_on.setup(DataRegistry.from_files(files_copy))
-			_gd_small_on.freeze()
 		return _gd_small_on
 	if _gd_small_off == null:
-		var base := GameData.load_from("res://assets/data")
+		var base := game_data()
 		var files_copy: Dictionary = base.registry.files().duplicate()
 		var wg: Dictionary = base.world_gen().duplicate(true)
 		wg["people"]["world_cultivators"] = 80
@@ -62,7 +61,6 @@ static func _small_gd(ratings_enabled: bool = false) -> GameData:
 		files_copy["combat_rankings"] = rk
 		_gd_small_off = GameData.new()
 		_gd_small_off.setup(DataRegistry.from_files(files_copy))
-		_gd_small_off.freeze()
 	return _gd_small_off
 
 
@@ -79,6 +77,27 @@ func _make_session(ratings_enabled: bool = false) -> GameSession:
 	s.ratings_background = false
 	s.tribulation_enabled = false
 	return s
+
+
+func _cached(seed_v: int, spec: Dictionary, ratings_enabled: bool = false) -> GameSession:
+	var s := _track(cached_session(seed_v, spec, _small_gd(ratings_enabled)))
+	s.tribulation_enabled = false
+	return s
+
+
+static func _tamper_player_dead(saved_dict: Dictionary) -> Dictionary:
+	var out: Dictionary = saved_dict.duplicate()
+	var db_d: Dictionary = (saved_dict["db"] as Dictionary).duplicate()
+	var tbls: Dictionary = (db_d["tables"] as Dictionary).duplicate()
+	var ppl: Dictionary = (tbls["people"] as Dictionary).duplicate()
+	var pid: String = str(saved_dict["player_id"])
+	var prec: Dictionary = (ppl[pid] as Dictionary).duplicate()
+	prec["alive"] = false
+	ppl[pid] = prec
+	tbls["people"] = ppl
+	db_d["tables"] = tbls
+	out["db"] = db_d
+	return out
 
 
 static func _state_json(s: GameSession) -> String:
@@ -234,15 +253,13 @@ func test_ac1_roll_perk_choices_modes_defer_guard_turn_controller_and_default() 
 	s_fated.pending_mercy = {}
 
 	# (c) Backwards-compatible default (defer_perk_pick omitted) applies 1 perk immediately.
-	var s_def := _make_session(false)
-	s_def.new_game(4242, {"mode": "roll", "name": "Mặc Định", "gender": "male", "origin": "tan_tu", "edge": true})
+	var s_def := _cached(4242, {"mode": "roll", "name": "Mặc Định", "gender": "male", "origin": "tan_tu", "edge": true})
 	assert_eq(s_def.player.perks.size(), 1, "default defer_perk_pick=false applies 1 perk immediately")
 	assert_eq(s_def.pending_perk_offer, [], "default pending_perk_offer == []")
 	assert_eq(s_def.pending_perk_context, "", "default pending_perk_context == ''")
 
 	# Explicit valid spec.perk alongside defer_perk_pick: true also applies immediately in one step.
-	var s_explicit := _make_session(false)
-	s_explicit.new_game(4242, {
+	var s_explicit := _cached(4242, {
 		"mode": "roll", "name": "Chỉ Định", "gender": "male", "origin": "tan_tu",
 		"edge": true, "perk": "dao_cot", "defer_perk_pick": true,
 	})
@@ -250,8 +267,7 @@ func test_ac1_roll_perk_choices_modes_defer_guard_turn_controller_and_default() 
 	assert_eq(s_explicit.pending_perk_offer, [], "explicit perk leaves pending_perk_offer empty")
 
 	# Edge case: edge == false with defer_perk_pick: true leaves both pending_perk_offer and player.perks empty.
-	var s_plain := _make_session(false)
-	s_plain.new_game(4242, {
+	var s_plain := _cached(4242, {
 		"mode": "roll", "name": "Phàm Nhân", "gender": "male", "origin": "tan_tu",
 		"edge": false, "defer_perk_pick": true,
 	})
@@ -265,11 +281,10 @@ func test_ac1_roll_perk_choices_modes_defer_guard_turn_controller_and_default() 
 # ==============================================================================
 
 func test_ac2_commit_perk_ratings_achievements_reload_safety_and_tampered_refusal() -> void:
-	var s := _make_session(true)
-	s.new_game(5151, {
+	var s := _cached(5151, {
 		"mode": "roll", "name": "Hồ Điệp", "gender": "female", "origin": "tan_tu",
 		"edge": true, "birth_mode": "thien_dinh", "defer_perk_pick": true,
-	})
+	}, true)
 	assert_eq(s.pending_perk_offer.size(), 3, "precondition: 3 offered birth perks")
 	var offer0: Array = s.pending_perk_offer.duplicate(true)
 	var chosen: String = str(offer0[1])
@@ -335,30 +350,27 @@ func test_ac2_commit_perk_ratings_achievements_reload_safety_and_tampered_refusa
 	assert_eq(_state_json(loaded), before_dup, "second commit_perk causes 0 state mutation")
 
 	# (4) Tampered saves with non-empty pending_perk_offer + life_over/ended refused pre-mutation.
-	var target := _make_session(false)
-	target.new_game(9001, {"mode": "roll", "name": "Bảo Toàn", "gender": "male", "origin": "tan_tu"})
+	var target := _cached(9001, {"mode": "roll", "name": "Bảo Toàn", "gender": "male", "origin": "tan_tu"})
 	var target_before: String = _state_json(target)
 
-	var t_life_over: Dictionary = saved_dict.duplicate(true)
+	var t_life_over: Dictionary = saved_dict.duplicate()
 	t_life_over["life_over"] = true
 	t_life_over["playthrough_status"] = KarmicRules.STATUS_ACTIVE
 	t_life_over["pending_perk_offer"] = [chosen]
 	assert_false(bool(target.load_dict(t_life_over).ok), "non-empty offer + life_over=true refused")
 	assert_eq(_state_json(target), target_before, "target session unmutated after life_over tamper")
 
-	var t_ended: Dictionary = saved_dict.duplicate(true)
+	var t_ended: Dictionary = _tamper_player_dead(saved_dict)
 	t_ended["life_over"] = true
 	t_ended["playthrough_status"] = KarmicRules.STATUS_ENDED
-	t_ended["db"]["tables"]["people"][t_ended["player_id"]]["alive"] = false
 	t_ended["pending_perk_offer"] = [chosen]
 	assert_false(bool(target.load_dict(t_ended).ok), "non-empty offer + playthrough_status=ended refused")
 	assert_eq(_state_json(target), target_before, "target session unmutated after ended tamper")
 
-	var t_succ: Dictionary = saved_dict.duplicate(true)
+	var t_succ: Dictionary = _tamper_player_dead(saved_dict)
 	t_succ["life_over"] = true
 	t_succ["playthrough_mode"] = KarmicRules.MODE_CONTINUE
 	t_succ["playthrough_status"] = KarmicRules.STATUS_SUCCESSION
-	t_succ["db"]["tables"]["people"][t_succ["player_id"]]["alive"] = false
 	t_succ["pending_perk_offer"] = [chosen]
 	assert_false(bool(target.load_dict(t_succ).ok), "non-empty offer + playthrough_status=succession refused")
 	assert_eq(_state_json(target), target_before, "target session unmutated after succession tamper")
@@ -369,8 +381,7 @@ func test_ac2_commit_perk_ratings_achievements_reload_safety_and_tampered_refusa
 # ==============================================================================
 
 func test_ac3_continue_heir_and_rebirth_two_step_perk_extra_and_unheld_zero() -> void:
-	var s := _make_session(false)
-	s.new_game(6161, {
+	var s := _cached(6161, {
 		"mode": "roll", "name": "Tổ Sư", "gender": "male", "origin": "tan_tu",
 		"edge": true, "playthrough_mode": KarmicRules.MODE_CONTINUE,
 	})
@@ -382,11 +393,11 @@ func test_ac3_continue_heir_and_rebirth_two_step_perk_extra_and_unheld_zero() ->
 	s.karma = 5
 	s._end_life("Old age", "", "old_age")
 	assert_eq(s.playthrough_status, KarmicRules.STATUS_SUCCESSION, "Continue mode enters succession")
-	var succ_snap: Dictionary = JSON.parse_string(JSON.stringify(s.to_dict(), "", false, true))
+	var succ_snap: Dictionary = s.to_dict()
 
 	# 1. Heir with ["dao_cot"] (unheld == 7) + perk_extra: 2 + defer_perk_pick: true -> 5 distinct unheld offers.
 	var s_heir := _make_session(false)
-	assert_true(bool(s_heir.load_dict(succ_snap.duplicate(true)).ok))
+	assert_true(bool(s_heir.load_dict(succ_snap).ok))
 	var hr: Dictionary = s_heir.succeed_heir(heir_one_perk, {"perk_extra": 2, "defer_perk_pick": true})
 	assert_true(bool(hr.ok), "deferred succeed_heir succeeds: %s" % str(hr))
 	assert_eq(s_heir.pending_perk_offer.size(), 5, "heir receives 3 + 2 = 5 perk offers")
@@ -412,7 +423,7 @@ func test_ac3_continue_heir_and_rebirth_two_step_perk_extra_and_unheld_zero() ->
 
 	# 2. Rebirth with perk_extra: 3 + defer_perk_pick: true -> 6 distinct offers + 2 starting Phá Cảnh Phù.
 	var s_reb := _make_session(false)
-	assert_true(bool(s_reb.load_dict(succ_snap.duplicate(true)).ok))
+	assert_true(bool(s_reb.load_dict(succ_snap).ok))
 	var rr: Dictionary = s_reb.succeed_rebirth({
 		"name": "Tái Sinh Giả", "origin": "tan_tu", "perk_extra": 3, "defer_perk_pick": true,
 	})
@@ -435,7 +446,7 @@ func test_ac3_continue_heir_and_rebirth_two_step_perk_extra_and_unheld_zero() ->
 
 	# 3. Synthetic 8-perk heir (unheld == 0) skips picking cleanly with pending_perk_offer == [].
 	var s_full := _make_session(false)
-	assert_true(bool(s_full.load_dict(succ_snap.duplicate(true)).ok))
+	assert_true(bool(s_full.load_dict(succ_snap).ok))
 	var fr: Dictionary = s_full.succeed_heir(heir_all_perks, {"defer_perk_pick": true})
 	assert_true(bool(fr.ok), "8-perk heir succession succeeds: %s" % str(fr))
 	assert_eq(s_full.pending_perk_offer, [], "unheld == 0 skips picking cleanly")
@@ -444,7 +455,7 @@ func test_ac3_continue_heir_and_rebirth_two_step_perk_extra_and_unheld_zero() ->
 
 	# 4. Edge case: passing explicit opts.perk alongside defer_perk_pick: true applies immediately in one step.
 	var s_exp := _make_session(false)
-	assert_true(bool(s_exp.load_dict(succ_snap.duplicate(true)).ok))
+	assert_true(bool(s_exp.load_dict(succ_snap).ok))
 	var er: Dictionary = s_exp.succeed_heir(heir_explicit, {"perk": "tho_nguyen", "defer_perk_pick": true})
 	assert_true(bool(er.ok), "explicit opts.perk + defer_perk_pick succeeds: %s" % str(er))
 	assert_eq(s_exp.pending_perk_offer, [], "explicit opts.perk bypasses deferred offer")
@@ -457,8 +468,7 @@ func test_ac3_continue_heir_and_rebirth_two_step_perk_extra_and_unheld_zero() ->
 # ==============================================================================
 
 func test_ac4_succession_views_and_game_query_character_fate_pure_peek() -> void:
-	var s := _make_session(false)
-	s.new_game(7171, {
+	var s := _cached(7171, {
 		"mode": "roll", "name": "Thiên Vận", "gender": "male", "origin": "tan_tu",
 		"edge": true, "playthrough_mode": KarmicRules.MODE_CONTINUE, "defer_perk_pick": true,
 	})
@@ -519,8 +529,7 @@ func test_ac4_succession_views_and_game_query_character_fate_pure_peek() -> void
 	assert_eq(int(dt_fate.get("co_duyen_limit", -1)), 0, "DT protagonist co_duyen_limit == 0")
 
 	# Check edge == false protagonist emits edge_on == false and all zeros.
-	var s_off := _make_session(false)
-	s_off.new_game(7171, {"mode": "roll", "name": "Vô Mệnh", "gender": "male", "origin": "tan_tu", "edge": false})
+	var s_off := _cached(7171, {"mode": "roll", "name": "Vô Mệnh", "gender": "male", "origin": "tan_tu", "edge": false})
 	var off_before: String = _state_json(s_off)
 	var off_fate: Dictionary = Dictionary(GameQuery.character(s_off).get("fate", {}))
 	assert_eq(_state_json(s_off), off_before, "edge=false GameQuery.character is pure-peek")

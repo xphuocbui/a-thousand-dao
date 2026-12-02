@@ -44,6 +44,18 @@ var last_diagram_lines: Array = []
 ## Optional callback [code]Callable(npc_id: String, cause: String) -> void[/code] set by GameSession
 ## so mercy/kill post-duel choices can resolve an NPC death through WorldTicker without a cyclic reference.
 var kill_npc_fn: Callable
+var _cached_cfg: Dictionary = {}
+var _player_only_set: Dictionary = {}
+var _tmp_npc_rng: RandomNumberGenerator = null
+
+
+func _ensure_cfg_sets(cfg: Dictionary) -> void:
+	if is_same(_cached_cfg, cfg):
+		return
+	_cached_cfg = cfg
+	_player_only_set = {}
+	for t in Array(cfg.get("player_only_effects", [])):
+		_player_only_set[str(t)] = true
 
 
 func _init(gd: GameData, db: WorldDB, builds: BuildGenerator, items: ItemFactory) -> void:
@@ -902,54 +914,68 @@ func resolve_npc(
 	met_set_opt: Variant = null
 ) -> Dictionary:
 	var cfg: Dictionary = _gd.budgets()
+	_ensure_cfg_sets(cfg)
 	var spy: int = int(_gd.cultivation_rules().get("seasons_per_year", 4))
 	var abs_season: int = year * spy + season
 	var pid: String = str(npc_rec.get("id", ""))
 	var eid: String = str(event.get("template_id", event.get("id", "npc_ev")))
-	var choices: Array = Array(event.get("choices", []))
-	if choices.is_empty():
+	var choices_v: Variant = event.get("choices")
+	if not (choices_v is Array) or (choices_v as Array).is_empty():
 		return {"ok": false, "choice_index": -1, "event_log_id": ""}
+	var choices: Array = choices_v as Array
 
 	# Filter affordable choices for the NPC.
 	_db.sync_purse(pid)
 	var purse: float = float(npc_rec.get("linh_thach", 0.0))
 	var pick_list: Array = []
-	var index_map: Array = []
-	for i in choices.size():
-		var ch: Dictionary = choices[i]
+	var index_map: PackedInt32Array = PackedInt32Array()
+	var n_ch: int = choices.size()
+	for i in n_ch:
+		var ch: Dictionary = choices[i] as Dictionary
 		var can_pay: bool = true
-		for fx in Array(ch.get("always", [])):
-			if str(fx.get("type", "")) == "linh_thach" and float(fx.get("amount", 0.0)) < 0.0:
-				if purse < -float(fx.get("amount", 0.0)):
-					can_pay = false
-					break
+		var alw_v: Variant = ch.get("always")
+		if alw_v is Array and not (alw_v as Array).is_empty():
+			for fx in alw_v as Array:
+				var fxd: Dictionary = fx as Dictionary
+				if str(fxd.get("type", "")) == "linh_thach" and float(fxd.get("amount", 0.0)) < 0.0:
+					if purse < -float(fxd.get("amount", 0.0)):
+						can_pay = false
+						break
 		if can_pay:
-			pick_list.append({"base": float(ch.get("base", 1.0)), "tags": Array(ch.get("tags", []))})
+			var t_v: Variant = ch.get("tags")
+			pick_list.append({"base": float(ch.get("base", 1.0)), "tags": t_v as Array if t_v is Array else []})
 			index_map.append(i)
 	if pick_list.is_empty():
-		pick_list.append({"base": 1.0, "tags": Array(choices[0].get("tags", []))})
+		var t0_v: Variant = (choices[0] as Dictionary).get("tags")
+		pick_list.append({"base": 1.0, "tags": t0_v as Array if t0_v is Array else []})
 		index_map.append(0)
 
 	var picked_local: int = NpcTraits.pick_choice(_gd, npc_rec, pick_list, eid, abs_season, game_seed)
-	var choice_idx: int = int(index_map[clampi(picked_local, 0, index_map.size() - 1)])
-	var choice: Dictionary = choices[choice_idx]
+	var choice_idx: int = index_map[clampi(picked_local, 0, index_map.size() - 1)]
+	var choice: Dictionary = choices[choice_idx] as Dictionary
 
-	var keyed_rng := RandomNumberGenerator.new()
+	if _tmp_npc_rng == null:
+		_tmp_npc_rng = RandomNumberGenerator.new()
+	var keyed_rng: RandomNumberGenerator = _tmp_npc_rng
 	keyed_rng.seed = RngUtils.stable_hash("npc_ev:%d:%s:%d:%s" % [game_seed, pid, abs_season, eid])
 
-	var player_only: Array = Array(cfg.get("player_only_effects", []))
 	var scheduled_followups: Array = []
 	var warnings: Array = []
 
-	for fx in Array(choice.get("always", [])):
-		_apply_npc_effect(npc_rec, event, fx, keyed_rng, abs_season, player_only, player_id, scheduled_followups, warnings)
+	var ch_always_v: Variant = choice.get("always")
+	if ch_always_v is Array and not (ch_always_v as Array).is_empty():
+		for fx in ch_always_v as Array:
+			_apply_npc_effect(npc_rec, event, fx as Dictionary, keyed_rng, abs_season, _player_only_set, player_id, scheduled_followups, warnings)
 
 	var success: bool = true
-	var chk: Dictionary = Dictionary(choice.get("check", {"type": "none"}))
-	match str(chk.get("type", "none")):
-		"stat":
+	var chk_v: Variant = choice.get("check")
+	if chk_v is Dictionary:
+		var chk: Dictionary = chk_v as Dictionary
+		var chk_t: String = str(chk.get("type", "none"))
+		if chk_t == "stat":
 			var stat_k: String = str(chk.get("stat", "khi_van"))
-			var tp: Dictionary = Dictionary(npc_rec.get("thien_phu", {}))
+			var tp_v: Variant = npc_rec.get("thien_phu")
+			var tp: Dictionary = tp_v as Dictionary if tp_v is Dictionary else {}
 			var sv: float = float(tp.get(stat_k, 50.0))
 			var kv: float = float(tp.get("khi_van", 50.0))
 			var cc: Dictionary = cfg.check
@@ -958,7 +984,7 @@ func resolve_npc(
 				chance += (kv - float(cc.khi_van_neutral)) * float(cc.khi_van_per_point)
 			chance = clampf(chance, float(cc.min), float(cc.max))
 			success = keyed_rng.randf() < chance
-		"combat":
+		elif chk_t == "combat":
 			var enemy_id: String = str(chk.get("enemy", event.get("npc_id", "")))
 			var enemy_rec: Dictionary = _db.get_record("people", enemy_id)
 			if not enemy_rec.is_empty():
@@ -968,19 +994,22 @@ func resolve_npc(
 				else:
 					var pa: float = float(npc_rec.get("power", 1.0))
 					var pb: float = float(enemy_rec.get("power", 1.0))
-					var ka: float = float(Dictionary(npc_rec.get("thien_phu", {})).get("khi_van", 50.0))
-					var kb: float = float(Dictionary(enemy_rec.get("thien_phu", {})).get("khi_van", 50.0))
+					var tpa_v: Variant = npc_rec.get("thien_phu")
+					var tpb_v: Variant = enemy_rec.get("thien_phu")
+					var ka: float = float((tpa_v as Dictionary).get("khi_van", 50.0)) if tpa_v is Dictionary else 50.0
+					var kb: float = float((tpb_v as Dictionary).get("khi_van", 50.0)) if tpb_v is Dictionary else 50.0
 					success = bool(CombatPower.duel(pa, pb, ka, kb, _gd, keyed_rng).win)
 
-	var outcome: Dictionary = Dictionary(choice.get("success", {})) if success else Dictionary(choice.get("failure", choice.get("success", {})))
-	for fx in Array(outcome.get("effects", [])):
-		_apply_npc_effect(npc_rec, event, fx, keyed_rng, abs_season, player_only, player_id, scheduled_followups, warnings)
+	var out_v: Variant = choice.get("success") if success else choice.get("failure", choice.get("success"))
+	if out_v is Dictionary:
+		var fx_v: Variant = (out_v as Dictionary).get("effects")
+		if fx_v is Array and not (fx_v as Array).is_empty():
+			for fx in fx_v as Array:
+				_apply_npc_effect(npc_rec, event, fx as Dictionary, keyed_rng, abs_season, _player_only_set, player_id, scheduled_followups, warnings)
 
 	# Write one WorldDB record using the event's log line (Rule 20, Rule 22, AC-EV-36, AC-EV-40).
 	var other_id: String = str(event.get("npc_id", ""))
-	var people: Array = [pid]
-	if other_id != "" and other_id != pid:
-		people.append(other_id)
+	var people: Array = [pid, other_id] if (other_id != "" and other_id != pid) else [pid]
 	var place_id: String = str(event.get("place_id", npc_rec.get("location_id", "")))
 	var places: Array = [place_id] if place_id != "" else []
 	var log_text: String = str(event.get("log", "")).strip_edges()
@@ -1585,16 +1614,26 @@ func _apply_npc_effect(
 	fx: Dictionary,
 	rng: RandomNumberGenerator,
 	abs_season: int,
-	player_only: Array,
+	player_only: Variant,
 	player_id: String,
 	scheduled_followups: Array,
 	warnings: Array
 ) -> void:
 	var ftype: String = str(fx.get("type", ""))
 	var po_key: String = ftype if ftype != "talisman" else ("talisman:" + str(fx.get("talisman", "")))
-	if ftype == "dao_glimpse" or player_only.has(ftype) or player_only.has(po_key):
+	if ftype == "dao_glimpse":
 		warnings.append("npc_mode skipped player-only effect '%s'" % po_key)
 		return
+	if player_only is Dictionary:
+		var po_d: Dictionary = player_only as Dictionary
+		if po_d.has(ftype) or po_d.has(po_key):
+			warnings.append("npc_mode skipped player-only effect '%s'" % po_key)
+			return
+	elif player_only is Array:
+		var po_a: Array = player_only as Array
+		if po_a.has(ftype) or po_a.has(po_key):
+			warnings.append("npc_mode skipped player-only effect '%s'" % po_key)
+			return
 	var pid: String = str(npc_rec.get("id", ""))
 	var other_id: String = str(event.get("npc_id", ""))
 	match ftype:

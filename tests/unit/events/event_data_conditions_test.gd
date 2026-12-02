@@ -380,11 +380,7 @@ func test_event_budget_ceilings_chain_spending_items_and_realm_carryover_ac_ev_2
 # --- AC-EV-01 & AC-EV-38: EventValidator Normalization & Safety Clamps ---------------------------
 
 func test_event_validator_normalize_fallback_and_clamps_ac_ev_01_ac_ev_38() -> void:
-	var gd := game_data()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.new_game(6101, {"mode": "roll", "name": "Hàn", "gender": "male", "origin": "tan_tu"})
+	var s := cached_session(4242, {"mode": "roll", "gender": "male", "origin": "tan_tu"})
 	s.pending_event = {}
 	var ctx: Dictionary = EventContext.build(s.player, s.gd, s.db, s.sheet(), s.year, s.season, "vi")
 

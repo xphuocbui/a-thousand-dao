@@ -68,6 +68,9 @@ var _planning := false
 var _spy: float = 4.0
 var _natal_sig_step: float = 0.5
 var _hash_core: Object = null
+var _active_ids: Dictionary = {}   # person id -> true for rating records not yet confirmed GONE
+var _active_synced: bool = false
+var _tracked_table_count: int = -1
 
 
 ## [param db] holds the ratings table; the ladder and knobs come from [param gd].
@@ -107,6 +110,9 @@ func _ensure(id: String, realm: int, stage: int) -> Dictionary:
 		rec = {"id": id, "base": _snap(ladder.provisional(r, stage, _gd)), "offset": 0.0, "n": 0, "state": PROVISIONAL,
 			"realm": r, "version": str(_knobs.get("data_version", "")), "sig": "", "seeds": {"season": -1, "counts": {}}}
 		_db.put(TABLE, rec)
+		_active_ids[id] = true
+		if _active_synced:
+			_tracked_table_count = _db.count(TABLE)
 	return rec
 
 
@@ -418,10 +424,45 @@ static func _norm_dict(d: Dictionary) -> Dictionary:
 ## Provisional; a dead one Gone; one at a new realm Provisional there, its offset carried (Edge Cases); a Rated one
 ## whose build signature or data version changed Stale; a Provisional one's base follows its stage (Formulas G).
 func refresh(season_key: int = -1) -> void:
-	for p in _db.all("people"):
+	if not _active_synced or _db.count(TABLE) != _tracked_table_count:
+		_active_ids.clear()
+		for rec: Dictionary in _db.all(TABLE):
+			var rid: String = str(rec.get("id", ""))
+			if rid != "" and rid != SEASON_RECORD and str(rec.get("state", "")) != GONE:
+				_active_ids[rid] = true
+		_active_synced = true
+	var liv: Array = _db.living_raw()
+	for p: Dictionary in liv:
 		if season_key >= 0 and int(p.get("joined_season", -1)) == season_key:
 			continue   # created by an event after this season's plan: it joins the next one (AC-PR-48)
-		refresh_person(p)
+		var r_p: Dictionary = refresh_person(p)
+		if r_p.is_empty() or str(r_p.get("state", "")) == GONE:
+			_active_ids.erase(str(p.id))
+	var liv_dict: Dictionary = _db._living
+	var dead_active: Array = []
+	for aid_v in _active_ids:
+		if not liv_dict.has(aid_v):
+			var aid: String = str(aid_v)
+			var p_d: Dictionary = _db.get_record("people", aid)
+			if p_d.is_empty():
+				continue
+			if season_key >= 0 and int(p_d.get("joined_season", -1)) == season_key:
+				continue
+			var gone_rec: Dictionary = refresh_person(p_d)
+			if gone_rec.is_empty() or str(gone_rec.get("state", "")) == GONE:
+				dead_active.append(aid_v)
+	for aid_v in dead_active:
+		_active_ids.erase(aid_v)
+	if not _compiled.is_empty():
+		var dead_comp: Array = []
+		for cid_v in _compiled:
+			if not liv_dict.has(cid_v):
+				var p_c: Dictionary = _db.get_record("people", str(cid_v))
+				if not p_c.is_empty() and not (season_key >= 0 and int(p_c.get("joined_season", -1)) == season_key) and not bool(p_c.get("alive", true)):
+					dead_comp.append(cid_v)
+		for cid_v in dead_comp:
+			refresh_person(_db.get_record("people", str(cid_v)))
+	_tracked_table_count = _db.count(TABLE)
 
 
 ## [method refresh] for one person record; returns its rating record (empty for a dead person never rated).
@@ -658,7 +699,7 @@ func _plan(game_seed: int, season_key: int, year: int, season_in_year: int, play
 	var by_realm: Array = [[], [], [], [], []]
 	var top: Array = []
 	var kd_fighters: Array = []
-	for x in _db.all("people"):
+	for x: Dictionary in _db.living_raw():
 		if not bool(x.get("alive", true)) or bool(x.get("is_player", false)) or int(x.get("joined_season", -1)) == season_key:
 			continue
 		var id: String = str(x.id)
@@ -872,7 +913,7 @@ func _apply_precomputed_cast() -> int:
 		return 0
 	var entries: Dictionary = entries_v as Dictionary
 	var applied := 0
-	for p in _db.all("people"):
+	for p: Dictionary in _db.living_raw():
 		if not bool(p.get("alive", true)) or bool(p.get("is_player", false)):
 			continue
 		var ck: String = str(p.get("cast_key", ""))
@@ -900,6 +941,7 @@ func _apply_precomputed_cast() -> int:
 		rec["sig"] = sig
 		rec["panels"] = 1
 		rec["seeds"] = {"season": -1, "counts": {}}
+		_active_ids[str(p.id)] = true
 		applied += 1
 	return applied
 
@@ -916,7 +958,7 @@ func worldgen(game_seed: int, player: Character, player_sheet: StatSheet, start_
 	if player != null:
 		var done: Dictionary = run_panel(player, player_sheet, game_seed, 0)
 		out.player_fights = int(done.get("fights", 0))
-	var living: Array = _db.all("people").filter(func(x):
+	var living: Array = _db.living_raw().filter(func(x):
 		if not bool(x.get("alive", true)) or bool(x.get("is_player", false)):
 			return false
 		return str(_db.get_record(TABLE, str(x.id)).get("state", "")) != RATED)
@@ -993,7 +1035,7 @@ func world_fight(a: Dictionary, b: Dictionary, rng: RandomNumberGenerator) -> Di
 ## listed. Each row: {id, rating, power, state, n}.
 func ranking(realms: Array, player_id: String = "") -> Array:
 	var rows: Array = []
-	for p in _db.all("people"):
+	for p: Dictionary in _db.living_raw():
 		if not bool(p.get("alive", true)) or bool(p.get("is_beast", false)):
 			continue
 		if not realms.has(int(p.get("realm_index", 0))):
@@ -1102,13 +1144,49 @@ func _compile_bf(build: Dictionary, errors: Array = []) -> RefCounted:
 	return FighterCompiler.from_build_file(build, _gd, [], errors)
 
 
+## Fast compile-cache invalidation key for FighterCompiler inputs intentionally excluded from (or quantized in)
+## [method build_sig] (exact Natal tenure `natal_seasons_eff`, traits, ties, sect halls, buffs, formations,
+## side-tree ranks, sealing exhaustion, `tran_phap` level). Keeps `_compiled` bit-exact across save/load boundaries
+## without altering [method build_sig] or `STALE` transitions.
+func _compile_ephemeral_key(person: Dictionary) -> String:
+	var nat_id: String = str(person.get("natal_item_id", ""))
+	var nat_eff: int = BuildGenerator.natal_seasons_eff(person, Ties.now(_db)) if (nat_id != "" and _db != null) else 0
+	var sid: String = str(person.get("sect_id", ""))
+	var halls: Variant = _db.get_record("sects", sid).get("halls", null) if (sid != "" and _db != null) else null
+	var tp_lv: int = 0
+	var sk_v: Variant = person.get("skills", null)
+	if sk_v is Dictionary:
+		var tp_v: Variant = (sk_v as Dictionary).get("tran_phap", null)
+		if tp_v is Dictionary:
+			tp_lv = int((tp_v as Dictionary).get("level", 0))
+		elif tp_v is int or tp_v is float:
+			tp_lv = int(tp_v)
+	var parts: Array = [
+		nat_eff,
+		sid,
+		int(person.get("sealing_exhaustion_seasons", 0)),
+		bool(person.get("has_edge", false)),
+		tp_lv,
+	]
+	for k in ["npc_traits", "tie_rows", "tribulation_buffs", "quest_boons", "interaction_buffs", "formations", "side_tree_ranks"]:
+		var v: Variant = person.get(k, null)
+		if v is Dictionary and not (v as Dictionary).is_empty():
+			parts.append([k, _norm_dict(v as Dictionary)])
+		elif v is Array and not (v as Array).is_empty():
+			parts.append([k, _norm_array(v as Array)])
+	if halls is Dictionary and not (halls as Dictionary).is_empty():
+		parts.append(["halls", _norm_dict(halls as Dictionary)])
+	return str(_stable_hash(JSON.stringify(parts, "", true)))
+
+
 ## An NPC's compiled fighter ([code]NativeProfile[/code] when native is loaded, else [FighterProfile]), cached while
-## its build signature holds; null (logged) when the compiler refuses it.
+## its build signature and ephemeral compile inputs hold; null (logged) when the compiler refuses it.
 func _profile(person: Dictionary) -> RefCounted:
 	var id: String = str(person.id)
 	var sig: String = build_sig(person)
+	var eph: String = _compile_ephemeral_key(person)
 	var hit: Dictionary = _compiled.get(id, {})
-	if not hit.is_empty() and str(hit.sig) == sig:
+	if not hit.is_empty() and str(hit.sig) == sig and str(hit.get("eph", "")) == eph:
 		return hit.profile
 	var c := Character.from_dict(person)
 	var errors: Array = []
@@ -1122,7 +1200,7 @@ func _profile(person: Dictionary) -> RefCounted:
 		log_lines.append("cannot compile %s: %s" % [id, "; ".join(errors.map(func(e): return str(e)))])
 		_compiled.erase(id)
 		return null
-	_compiled[id] = {"sig": sig, "profile": p, "build": build}
+	_compiled[id] = {"sig": sig, "eph": eph, "profile": p, "build": build}
 	return p
 
 

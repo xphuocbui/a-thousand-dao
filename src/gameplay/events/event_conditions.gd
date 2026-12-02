@@ -14,6 +14,69 @@ const _RANK_LADDER := ["ngoai_mon", "noi_mon", "truong_lao", "tong_chu"]
 
 static var _cast_cache_id: int = 0
 static var _cast_by_key: Dictionary = {}
+static var _cast_has_want: Dictionary = {}
+static var _cast_has_secret: Dictionary = {}
+static var _db_cast_season_db_id: int = 0
+static var _db_cast_season_map: Dictionary = {}
+static var _db_cast_season_active: bool = false
+static var _db_cast_cache_id: int = 0
+static var _db_cast_people_count: int = -1
+static var _db_cast_pid_by_key: Dictionary = {}
+static var _weights_gd_id: int = 0
+static var _weights_f_lo: float = 0.1
+static var _weights_f_hi: float = 10.0
+static var _place_kind_gd_id: int = 0
+static var _place_kind_legacy_map: Dictionary = {}
+
+
+## Activates a season-scoped O(1) cast_key -> person record cache for [param db] during NPC season passes.
+static func set_season_cast_cache(db: WorldDB, cast_by_key: Dictionary) -> void:
+	_db_cast_season_db_id = db.get_instance_id() if db != null else 0
+	_db_cast_season_map = cast_by_key
+	_db_cast_season_active = db != null
+
+
+## Clears the season-scoped cast_key cache at the end of an NPC season pass.
+static func clear_season_cast_cache() -> void:
+	_db_cast_season_active = false
+	_db_cast_season_db_id = 0
+	_db_cast_season_map = {}
+
+
+static func _person_by_cast_key(db: WorldDB, ck: String) -> Dictionary:
+	if db == null or ck == "":
+		return {}
+	var db_id: int = db.get_instance_id()
+	if _db_cast_season_active and _db_cast_season_db_id == db_id:
+		var hit: Variant = _db_cast_season_map.get(ck)
+		return hit as Dictionary if hit is Dictionary else {}
+	var pcount: int = db.count("people")
+	if _db_cast_cache_id != db_id or _db_cast_people_count != pcount:
+		_rebuild_db_cast_index(db, db_id, pcount)
+	var pid_v: Variant = _db_cast_pid_by_key.get(ck)
+	if pid_v != null:
+		var rec: Dictionary = db.get_record("people", str(pid_v))
+		if not rec.is_empty() and str(rec.get("cast_key", "")) == ck:
+			return rec
+		_rebuild_db_cast_index(db, db_id, pcount)
+		pid_v = _db_cast_pid_by_key.get(ck)
+		if pid_v != null:
+			var rec2: Dictionary = db.get_record("people", str(pid_v))
+			if not rec2.is_empty() and str(rec2.get("cast_key", "")) == ck:
+				return rec2
+	return {}
+
+
+static func _rebuild_db_cast_index(db: WorldDB, db_id: int, pcount: int) -> void:
+	_db_cast_cache_id = db_id
+	_db_cast_people_count = pcount
+	_db_cast_pid_by_key = {}
+	for rec in db.all("people"):
+		var ck_v: Variant = rec.get("cast_key", null)
+		if ck_v is String and not (ck_v as String).is_empty():
+			var cks: String = ck_v as String
+			if not _db_cast_pid_by_key.has(cks):
+				_db_cast_pid_by_key[cks] = str(rec.get("id", ""))
 
 
 ## Evaluates a condition AST node [param cond] against [param env], [param gd], and [param db].
@@ -241,11 +304,7 @@ static func evaluate(cond: Dictionary, env: Dictionary, gd: GameData, db: WorldD
 			var want_alive: bool = bool(cond.get("value", true))
 			var p: Dictionary = _person(cond, env, db, "other")
 			if p.is_empty() and str(cond.get("cast_key", "")) != "" and db != null:
-				var ck: String = str(cond.cast_key)
-				for rec in db.all("people"):
-					if str(rec.get("cast_key", "")) == ck:
-						p = rec
-						break
+				p = _person_by_cast_key(db, str(cond.cast_key))
 			return (not p.is_empty() and bool(p.get("alive", false))) == want_alive
 		"has_edge":
 			return bool(env.get("edge", false)) == bool(cond.get("value", true))
@@ -368,47 +427,133 @@ static func effective_weight(rec: Dictionary, env: Dictionary, gd: GameData, db:
 	if w_base <= 0.0:
 		return 0.0
 	var prod: float = 1.0
-	for mod in Array(rec.get("weight_mods", [])):
-		if not (mod is Dictionary):
-			continue
-		var md: Dictionary = mod as Dictionary
-		var mcond: Dictionary = Dictionary(md.get("conditions", {}))
-		if not mcond.is_empty() and not evaluate(mcond, env, gd, db):
-			continue
-		var f: float = float(md.get("factor", 1.0))
-		if f <= 0.0:
-			return 0.0
-		prod *= f
-	var extra_factors: Variant = Dictionary(env.get("extra", {})).get("weight_factors", [])
-	if extra_factors is Array:
-		for f_val in (extra_factors as Array):
-			var fv: float = float(f_val)
-			if fv <= 0.0:
-				return 0.0
-			prod *= fv
-	var w_cfg: Dictionary = gd.budgets().get("weights", {}) if gd != null else {}
-	var f_lo: float = float(w_cfg.get("f_lo", 0.1))
-	var f_hi: float = float(w_cfg.get("f_hi", 10.0))
-	if str(rec.get("kind", "pulse")) == "pulse" and str(rec.get("hook", "")) == "" and Array(rec.get("tags", [])).has("co_duyen"):
-		var cd_pct: float = float(env.get("co_duyen_pct", 0.0))
-		var f_cd: float = clampf(1.0 + cd_pct / 100.0, f_lo, f_hi)
-		prod *= f_cd
+	if rec.has("weight_mods"):
+		var wmods_v: Variant = rec["weight_mods"]
+		if wmods_v is Array and not (wmods_v as Array).is_empty():
+			for mod in (wmods_v as Array):
+				if not (mod is Dictionary):
+					continue
+				var md: Dictionary = mod as Dictionary
+				var mcond_v: Variant = md.get("conditions", null)
+				if mcond_v is Dictionary and not (mcond_v as Dictionary).is_empty() and not evaluate(mcond_v as Dictionary, env, gd, db):
+					continue
+				var f: float = float(md.get("factor", 1.0))
+				if f <= 0.0:
+					return 0.0
+				prod *= f
+	var extra_v: Variant = env.get("extra", null)
+	if extra_v is Dictionary and (extra_v as Dictionary).has("weight_factors"):
+		var extra_factors: Variant = (extra_v as Dictionary)["weight_factors"]
+		if extra_factors is Array:
+			for f_val in (extra_factors as Array):
+				var fv: float = float(f_val)
+				if fv <= 0.0:
+					return 0.0
+				prod *= fv
+	var f_lo: float = 0.1
+	var f_hi: float = 10.0
+	if gd != null:
+		var gid: int = gd.get_instance_id()
+		if _weights_gd_id != gid:
+			_weights_gd_id = gid
+			var w_cfg: Dictionary = gd.budgets().get("weights", {})
+			_weights_f_lo = float(w_cfg.get("f_lo", 0.1))
+			_weights_f_hi = float(w_cfg.get("f_hi", 10.0))
+		f_lo = _weights_f_lo
+		f_hi = _weights_f_hi
+	if rec.has("tags"):
+		var tags_v: Variant = rec["tags"]
+		if tags_v is Array and (tags_v as Array).has("co_duyen") and str(rec.get("kind", "pulse")) == "pulse" and str(rec.get("hook", "")) == "":
+			var cd_pct: float = float(env.get("co_duyen_pct", 0.0))
+			var f_cd: float = clampf(1.0 + cd_pct / 100.0, f_lo, f_hi)
+			prod *= f_cd
 	return w_base * clampf(prod, f_lo, f_hi)
+
+
+## Returns cached [code](f_lo, f_hi)[/code] effective-weight clamp bounds for [param gd] (Formulas B).
+static func weight_bounds(gd: GameData) -> Vector2:
+	if gd == null:
+		return Vector2(0.1, 10.0)
+	var gid: int = gd.get_instance_id()
+	if _weights_gd_id != gid:
+		_weights_gd_id = gid
+		var w_cfg: Dictionary = gd.budgets().get("weights", {})
+		_weights_f_lo = float(w_cfg.get("f_lo", 0.1))
+		_weights_f_hi = float(w_cfg.get("f_hi", 10.0))
+	return Vector2(_weights_f_lo, _weights_f_hi)
+
+
+## Fast boolean check matching [code]_cast_field(p, field, gd) != ""[/code] with early-out for non-cast NPCs.
+static func has_cast_field(p: Dictionary, field: String, gd: GameData) -> bool:
+	if p.is_empty():
+		return false
+	if p.has(field):
+		var dv: Variant = p[field]
+		if dv != null and not str(dv).strip_edges().is_empty():
+			return true
+	if field == "secret" and p.has("secrets"):
+		var av: Variant = p["secrets"]
+		if av != null and not str(av).strip_edges().is_empty():
+			return true
+	if not p.has("cast_key") or gd == null:
+		return false
+	var ck_v: Variant = p["cast_key"]
+	if ck_v == null:
+		return false
+	var ck: String = ck_v as String if ck_v is String else str(ck_v)
+	if ck.is_empty():
+		return false
+	var gid: int = gd.get_instance_id()
+	if _cast_cache_id != gid:
+		_rebuild_cast_cache(gd, gid)
+	if field == "wants":
+		return _cast_has_want.has(ck)
+	if field == "secret":
+		return _cast_has_secret.has(ck)
+	var crec: Variant = _cast_by_key.get(ck, null)
+	if crec is Dictionary:
+		var cv: Variant = (crec as Dictionary).get(field, null)
+		return cv != null and not str(cv).strip_edges().is_empty()
+	return false
+
+
+static func _rebuild_cast_cache(gd: GameData, gid: int) -> void:
+	_cast_cache_id = gid
+	_cast_by_key = {}
+	_cast_has_want = {}
+	_cast_has_secret = {}
+	for cp in Array(gd.file("world_history").get("people", [])):
+		if cp is Dictionary:
+			var cpd: Dictionary = cp as Dictionary
+			var ck_s: String = str(cpd.get("key", ""))
+			if ck_s != "":
+				_cast_by_key[ck_s] = cpd
+				var wv: Variant = cpd.get("wants", null)
+				if wv != null and not str(wv).strip_edges().is_empty():
+					_cast_has_want[ck_s] = true
+				var sv: Variant = cpd.get("secret", null)
+				if sv != null and not str(sv).strip_edges().is_empty():
+					_cast_has_secret[ck_s] = true
 
 
 ## Resolves a place's canonical fixed-world kind (falling back from legacy [code]type[/code] if absent).
 static func place_kind_of(place: Dictionary, gd: GameData) -> String:
-	var pk: String = str(place.get("kind", ""))
-	if pk != "":
-		return pk
+	var pk_v: Variant = place.get("kind", null)
+	if pk_v is String and not (pk_v as String).is_empty():
+		return pk_v as String
 	var legacy: String = str(place.get("type", ""))
 	if legacy == "" or gd == null:
 		return legacy
-	var kinds: Dictionary = Dictionary(gd.world_gen().get("continent", {})).get("kinds", {})
-	for k in kinds:
-		if str(Dictionary(kinds[k]).get("type", "")) == legacy:
-			return str(k)
-	return legacy
+	var gid: int = gd.get_instance_id()
+	if _place_kind_gd_id != gid:
+		_place_kind_gd_id = gid
+		_place_kind_legacy_map = {}
+		var kinds: Dictionary = Dictionary(gd.world_gen().get("continent", {})).get("kinds", {})
+		for k in kinds:
+			var t_str: String = str(Dictionary(kinds[k]).get("type", ""))
+			if t_str != "" and not _place_kind_legacy_map.has(t_str):
+				_place_kind_legacy_map[t_str] = str(k)
+	return str(_place_kind_legacy_map.get(legacy, legacy))
 
 
 ## Renders a Vietnamese text string or variant array using keyed selection and placeholder substitution
@@ -551,25 +696,30 @@ static func _matches_biome(actual: String, expected: Variant) -> bool:
 static func _cast_field(p: Dictionary, field: String, gd: GameData) -> String:
 	if p.is_empty():
 		return ""
-	var direct: String = str(p.get(field, "")).strip_edges()
-	if direct != "":
-		return direct
+	var direct_v: Variant = p.get(field, null)
+	if direct_v != null:
+		var direct: String = str(direct_v).strip_edges()
+		if direct != "":
+			return direct
 	if field == "secret":
-		var alt: String = str(p.get("secrets", "")).strip_edges()
-		if alt != "":
-			return alt
-	var ck: String = str(p.get("cast_key", ""))
-	if ck == "" or gd == null:
+		var alt_v: Variant = p.get("secrets", null)
+		if alt_v != null:
+			var alt: String = str(alt_v).strip_edges()
+			if alt != "":
+				return alt
+	var ck_v: Variant = p.get("cast_key", null)
+	if ck_v == null or gd == null:
+		return ""
+	var ck: String = str(ck_v)
+	if ck == "":
 		return ""
 	var gid: int = gd.get_instance_id()
 	if _cast_cache_id != gid:
-		_cast_cache_id = gid
-		_cast_by_key = {}
-		for cp in Array(gd.file("world_history").get("people", [])):
-			if cp is Dictionary and str((cp as Dictionary).get("key", "")) != "":
-				_cast_by_key[str((cp as Dictionary).key)] = cp
-	var crec: Dictionary = _cast_by_key.get(ck, {})
-	return str(crec.get(field, "")).strip_edges()
+		_rebuild_cast_cache(gd, gid)
+	var crec: Variant = _cast_by_key.get(ck, null)
+	if crec is Dictionary:
+		return str((crec as Dictionary).get(field, "")).strip_edges()
+	return ""
 
 
 static func _is_chronicle_hidden(db: WorldDB, cid: String) -> bool:

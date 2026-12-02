@@ -3,18 +3,9 @@ extends DaoTestSuite
 ## at the bulk spread and the region's local price, money through the market's commons pool, sell slippage, and the
 ## player's trades entering the market's books. One world is built for the suite; each test works on its own copy.
 
-var _base: Dictionary = {}
-
-
-func before() -> void:
-	var r := RandomNumberGenerator.new()
-	r.seed = 7
-	_base = WorldBuilder.new(game_data(), TestFixtures.tree()).generate(r, "7").to_dict()
-
-
 func _setup() -> Dictionary:
 	var gd := game_data()
-	var db := WorldDB.from_dict(_base.duplicate(true))
+	var db := TestFixtures.cached_world(7)
 	MapProduction.season(gd, db, true)
 	WorldEconomy.season(gd, db)
 	var place: Dictionary = db.find("places", func(p): return bool(p.get("market", false)) and str(p.get("kind", "")) == "city")[0]
@@ -106,7 +97,7 @@ func test_the_first_sale_of_a_new_world_has_almost_no_slippage() -> void:
 	# a regression: before the first season ticked, a region's own demand was unknown, so Dp was 1 and the first small
 	# sale lost most of its price to slippage (a 5-stone herb sold for 1)
 	var gd := game_data()
-	var db := WorldDB.from_dict(_base.duplicate(true))
+	var db := TestFixtures.cached_world(7)
 	var place: Dictionary = db.find("places", func(p): return bool(p.get("market", false)) and str(p.get("kind", "")) == "city")[0]
 	var items := ItemFactory.new(gd)
 	var market := Market.new(gd, db, items)

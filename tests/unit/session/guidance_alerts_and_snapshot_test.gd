@@ -15,7 +15,6 @@ const COMPAT_ALERT_KEYS := ["text", "command", "action"]
 const CANONICAL_DIFF_KEYS := ["key", "from", "to", "delta", "label_key", "params", "tone", "text"]
 
 static var _gd_light: GameData
-static var _base_saves: Dictionary = {}
 
 
 static func _light_gd() -> GameData:
@@ -29,23 +28,11 @@ static func _light_gd() -> GameData:
 
 
 func _session(seed_v: int = 4401, origin: String = "gia_toc") -> GameSession:
-	var gd := _light_gd()
-	var key: String = "%d:%s" % [seed_v, origin]
-	if not _base_saves.has(key):
-		var llm0 := LlmService.new(gd)
-		llm0.enabled = false
-		var s0 := GameSession.new(gd, llm0, TestFixtures.tree())
-		s0.ratings_background = false
-		s0.new_game(seed_v, {"mode": "roll", "name": "Chỉ Dẫn B3", "gender": "male", "origin": origin})
-		s0.pending_event = {}
-		_base_saves[key] = JSON.stringify(s0.to_dict(), "", false, true)
-		s0.shutdown()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.ratings_background = false
-	var lr: Dictionary = s.load_dict(JSON.parse_string(str(_base_saves[key])))
-	assert_true(bool(lr.ok), "cached fixture load succeeds")
+	var s := TestFixtures.cached_session(
+		seed_v,
+		{"mode": "roll", "name": "Chỉ Dẫn B3", "gender": "male", "origin": origin},
+		_light_gd()
+	)
 	s.pending_event = {}
 	return s
 
@@ -160,7 +147,7 @@ func test_ac1_f1_z1a_folding_arithmetic_including_slot_cap_zero() -> void:
 # --- AC-1: Modern System Migrations (#20, #19, #11, #22, #7, #21, #39, #47, #16/#18, #26) ---
 
 func test_ac1_market_migration_bans_t1_breakthrough_scans_adds_auctions_claim_box_and_regional_price() -> void:
-	var s := _session(4402, "tan_tu")
+	var s := _session(4401, "tan_tu")
 	var c: Character = s.player
 	var markets: Array = s.db.find("places", func(pl): return bool(pl.get("market", false)))
 	assert_true(markets.size() >= 2, "world has at least 2 market places")
@@ -251,7 +238,7 @@ func test_ac1_spirit_beasts_and_insects_v2_migration() -> void:
 		var code: String = line.split("#")[0]
 		assert_false(code.contains("feed_cost("), "advisor.gd must never call retired v1 feed_cost()")
 
-	var s := _session(4403, "tan_tu")
+	var s := _session(4401, "tan_tu")
 	var c: Character = s.player
 	var cfg_b: Dictionary = s.beasts.config()
 	var max_st: int = int(cfg_b.get("max_stage", 3))
@@ -323,7 +310,7 @@ func test_ac1_spirit_beasts_and_insects_v2_migration() -> void:
 
 
 func test_ac1_edges_tribulation_stats_ac_cs_50_and_combat_zero_qi_ehp() -> void:
-	var s := _session(4404, "gia_toc")
+	var s := _session(4401, "gia_toc")
 	var c: Character = s.player
 	c.realm_index = 0
 	c.level = Ladder.band(s.gd, 0)[1]
@@ -469,7 +456,7 @@ func test_ac1_edges_tribulation_stats_ac_cs_50_and_combat_zero_qi_ehp() -> void:
 
 
 func test_ac1_the_way_cave_abode_refining_and_sects_migrations() -> void:
-	var s := _session(4405, "tan_tu")
+	var s := _session(4401, "tan_tu")
 	var c: Character = s.player
 
 	# #39 The Way: safe no-op when absent; curved marginal gain & dead-end preview when given a node_def.
@@ -547,13 +534,9 @@ func test_ac1_the_way_cave_abode_refining_and_sects_migrations() -> void:
 
 func test_ac1_autoplay_20_year_smoke_check() -> void:
 	var gd := _light_gd()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.ratings_background = false
-	s.new_game(4499, {"mode": "roll", "name": "Autoplay Smoke", "gender": "male", "origin": "tan_tu"})
+	var s := _session(4401, "tan_tu")
 	var bot = _Autoplay.Runner.new(gd, TestFixtures.tree(), {"max_turns": 80})
-	var st: Dictionary = _Autoplay.Runner.make_state(4499, "tan_tu")
+	var st: Dictionary = _Autoplay.Runner.make_state(4401, "tan_tu")
 	for _step in 80:
 		if s.life_over or not s.player.alive:
 			break
@@ -567,7 +550,7 @@ func test_ac1_autoplay_20_year_smoke_check() -> void:
 # --- AC-2: Extended StateSnapshot & Structured Flicker-Free diff(..., mode) ---
 
 func test_ac2_extended_snapshot_and_structured_flicker_free_diff() -> void:
-	var s := _session(4406, "tan_tu")
+	var s := _session(4401, "tan_tu")
 	var c: Character = s.player
 	c.age = 80.0
 	c.tu_vi = 14.1

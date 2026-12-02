@@ -13,7 +13,6 @@ extends DaoTestSuite
 const _TalismanScreen := preload("res://src/ui/windows/talisman_screen.gd")
 
 static var _small_gd: GameData = null
-static var _base_save_json: String = ""
 var _pat_id: String = ""
 var _pb_id: String = ""
 
@@ -21,7 +20,7 @@ var _pb_id: String = ""
 static func _gd_fast() -> GameData:
 	if _small_gd != null:
 		return _small_gd
-	var base := GameData.load_from("res://assets/data")
+	var base := game_data()
 	var files_copy: Dictionary = base.registry.files().duplicate()
 	var wg: Dictionary = base.file("world_generation").duplicate(true)
 	var cast: int = 0
@@ -42,21 +41,10 @@ static func _gd_fast() -> GameData:
 
 func _make_session(seed_val: int = 7071) -> GameSession:
 	var gd: GameData = _gd_fast()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.ratings_background = false
-	if _base_save_json == "":
-		s.new_game(7071, {
-			"mode": "roll", "name": "Lâm Phù", "gender": "male", "origin": "tan_tu",
-			"playthrough_mode": "one_life",
-		})
-		s.pending_event = {}
-		s.pending_mercy = {}
-		s.pending_perk_offer = []
-		_base_save_json = JSON.stringify(s.to_dict(), "", false, true)
-	else:
-		s.load_dict(JSON.parse_string(_base_save_json))
+	var s := TestFixtures.cached_session(7071, {
+		"mode": "roll", "name": "Lâm Phù", "gender": "male", "origin": "tan_tu",
+		"playthrough_mode": "one_life",
+	}, gd)
 	s.seed_value = seed_val
 	s.rng.seed = seed_val
 	s.pending_event = {}

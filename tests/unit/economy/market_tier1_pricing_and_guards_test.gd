@@ -18,20 +18,25 @@ const ALL_7_KINDS: Array[String] = [
 ]
 
 
+static var _small_gd_cache: GameData = null
+
+
 func _make_small_gd() -> GameData:
-	var reg := DataRegistry.new()
-	reg.load_dir("res://assets/data")
-	var wg: Dictionary = reg.get_file("world_generation").duplicate(true)
+	if _small_gd_cache != null:
+		return _small_gd_cache
+	var base := game_data()
+	var files_copy: Dictionary = base.registry.files().duplicate()
+	var wg: Dictionary = base.file("world_generation").duplicate(true)
 	wg["people"]["world_cultivators"] = 20
 	wg["people"]["world_cultivators_min"] = 0
-	reg.set_file("world_generation", wg)
-	var cr: Dictionary = reg.get_file("combat_rankings").duplicate(true)
+	files_copy["world_generation"] = wg
+	var cr: Dictionary = base.file("combat_rankings").duplicate(true)
 	cr["enabled"] = false
-	reg.set_file("combat_rankings", cr)
+	files_copy["combat_rankings"] = cr
 	var gd := GameData.new()
-	gd.setup(reg)
-	gd.freeze()
-	return gd
+	gd.setup(DataRegistry.from_files(files_copy))
+	_small_gd_cache = gd
+	return _small_gd_cache
 
 
 ## Builds a minimal, deterministic single-market continent fixture with exact controlled parameters
@@ -427,12 +432,8 @@ func test_ac2_buy_bulk_sell_bulk_crafted_slippage_artifact1_guard_and_shortfall_
 
 func test_ac2_game_session_buy_bulk_codex_note_post_merge_id() -> void:
 	var gd := _make_small_gd()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
 	var codex := CodexStore.new()
-	var sess := GameSession.new(gd, llm, TestFixtures.tree(), codex)
-	sess.ratings_background = false
-	sess.new_game(202612, {"mode": "roll", "name": "Mặc Thương", "gender": "male", "origin": "tan_tu"})
+	var sess := TestFixtures.cached_session(202612, {"mode": "roll", "name": "Mặc Thương", "gender": "male", "origin": "tan_tu"}, gd, null, codex)
 	sess.pending_event = {}
 	sess.player.linh_thach = 50000
 
@@ -733,11 +734,7 @@ func test_ac4_embargo_closed_cargo_cap_raw_predraw_and_forbidden_manual() -> voi
 
 func test_ac4_guard_mutating_look_only_exec_trade_and_perf_budget() -> void:
 	var gd := _make_small_gd()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var sess := GameSession.new(gd, llm, TestFixtures.tree())
-	sess.ratings_background = false
-	sess.new_game(202613, {"mode": "roll", "name": "Cấm Vệ", "gender": "male", "origin": "tan_tu"})
+	var sess := TestFixtures.cached_session(202613, {"mode": "roll", "name": "Cấm Vệ", "gender": "male", "origin": "tan_tu"}, gd)
 	sess.pending_event = {}
 	sess.player.linh_thach = 50000
 

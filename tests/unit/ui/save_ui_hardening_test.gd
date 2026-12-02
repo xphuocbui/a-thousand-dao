@@ -6,13 +6,45 @@ const _MapScreenScript := preload("res://src/ui/greybox/map_screen.gd")
 const _TerminalAppScript := preload("res://src/debug_terminal/terminal_app.gd")
 
 var _tmp_dirs: Array[String] = []
+var _map_screens: Array[Control] = []
 var _seq: int = 0
 
 
+static func _collect_unparented_nodes(obj: Object, visited: Dictionary, out: Array[Node]) -> void:
+	if obj == null or not is_instance_valid(obj):
+		return
+	var oid: int = obj.get_instance_id()
+	if visited.has(oid):
+		return
+	visited[oid] = true
+	for prop in obj.get_property_list():
+		var v: Variant = obj.get(str(prop.name))
+		if v is Node and is_instance_valid(v):
+			var n := v as Node
+			_collect_unparented_nodes(n, visited, out)
+			if n.get_parent() == null:
+				out.append(n)
+
+
 func after_test() -> void:
+	for ms in _map_screens:
+		if is_instance_valid(ms):
+			var visited: Dictionary = {}
+			var orphans: Array[Node] = []
+			_collect_unparented_nodes(ms, visited, orphans)
+			for n in orphans:
+				if is_instance_valid(n) and n != ms and n.get_parent() == null:
+					n.free()
+	_map_screens.clear()
 	for dir_path in _tmp_dirs:
 		_rm_tree(dir_path)
 	_tmp_dirs.clear()
+
+
+func _make_map_screen() -> Control:
+	var ms: Control = auto_free(_MapScreenScript.new())
+	_map_screens.append(ms)
+	return ms
 
 
 func _make_tmp_dir(tag: String) -> String:
@@ -249,7 +281,7 @@ func test_frontend_block_typed_load_guards_and_malformed_fallbacks_adr_0007() ->
 	assert_false(bool(mixed_b.once_per_lifespan))
 
 	# Verify live OutlinerPins stays untouched when MapScreen restores malformed outliner_pins
-	var ms: Control = auto_free(_MapScreenScript.new())
+	var ms: Control = _make_map_screen()
 	ms._pins = OutlinerPins.new("", 12)
 	ms._pins.pin("7:p0", "keep_me")
 	ms._restore_frontend_block("7:p0", {"outliner_pins": 999, "once_per_lifespan": true})
@@ -423,7 +455,7 @@ func test_map_screen_startup_data_error_guard_and_quarantine_notice_alert() -> v
 	var broken_gd: GameData = GameData.load_from(broken_dir)
 	assert_false(broken_gd.registry.errors.is_empty(), "broken dir records registry errors")
 
-	var ms: Control = auto_free(_MapScreenScript.new())
+	var ms: Control = _make_map_screen()
 	var halted: bool = ms._handle_startup_data_errors(broken_gd, false)
 	assert_true(halted, "startup guard halts on non-empty gd.registry.errors")
 	assert_true(ms.session == null and ms._job_kind == "", "session stays null and no job starts")
@@ -486,8 +518,7 @@ func test_terminal_app_save_removes_stale_sidecar_and_load_shuts_down_old_sessio
 	llm.enabled = false
 	var app := _TerminalAppScript.new(gd, llm, io)
 	app.store = SaveStore.new(dir)
-	var s := GameSession.new(gd, llm, null, CodexStore.new(""))
-	s.new_game(7, {"mode": "roll", "name": "Test", "gender": "male", "origin": "tan_tu"})
+	var s: GameSession = TestFixtures.cached_session(7, {"mode": "roll", "name": "Test", "gender": "male", "origin": "tan_tu"}, gd, llm, CodexStore.new(""))
 	app.session = s
 
 	app._save(["term_slot"])

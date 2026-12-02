@@ -7,8 +7,7 @@ const _TerminalMain := preload("res://src/debug_terminal/terminal_main.gd")
 var _tmp_dirs: Array[String] = []
 var _sessions: Array[GameSession] = []
 var _seq: int = 0
-static var _cached_save_one_life: Dictionary = {}
-static var _cached_save_continue: Dictionary = {}
+static var _cached_save_base: Dictionary = {}
 
 
 func after_test() -> void:
@@ -56,21 +55,18 @@ func _make_app(gd: GameData = null) -> TerminalApp:
 
 
 func _start_session(app: TerminalApp, seed_v: int = 77, mode: String = "one_life") -> GameSession:
-	var s := GameSession.new(app.gd, app.llm, null, app.codex_store)
+	var s := GameSession.new(app.gd, app.llm, TestFixtures.tree(), app.codex_store)
 	s.ratings_background = false
 	var use_default_gd: bool = app.gd == TestFixtures.game_data()
-	if use_default_gd and mode == KarmicRules.MODE_ONE_LIFE and not _cached_save_one_life.is_empty():
-		var lr: Dictionary = s.load_dict(_cached_save_one_life.duplicate(true))
-		assert_true(bool(lr.get("ok", false)), "cached one_life session loads cleanly")
-	elif use_default_gd and mode == KarmicRules.MODE_CONTINUE and not _cached_save_continue.is_empty():
-		var lr2: Dictionary = s.load_dict(_cached_save_continue.duplicate(true))
-		assert_true(bool(lr2.get("ok", false)), "cached continue session loads cleanly")
+	if use_default_gd and not _cached_save_base.is_empty():
+		var lr: Dictionary = s.load_dict(_cached_save_base)
+		assert_true(bool(lr.get("ok", false)), "cached session loads cleanly")
+		s.playthrough_mode = mode
 	else:
-		s.new_game(seed_v, {"mode": "roll", "name": "Tester", "gender": "male", "origin": "tan_tu", "playthrough_mode": mode})
-		if use_default_gd and mode == KarmicRules.MODE_ONE_LIFE:
-			_cached_save_one_life = s.to_dict().duplicate(true)
-		elif use_default_gd and mode == KarmicRules.MODE_CONTINUE:
-			_cached_save_continue = s.to_dict().duplicate(true)
+		s.new_game(seed_v, {"mode": "roll", "name": "Tester", "gender": "male", "origin": "tan_tu", "playthrough_mode": KarmicRules.MODE_ONE_LIFE})
+		if use_default_gd:
+			_cached_save_base = s.to_dict()
+		s.playthrough_mode = mode
 	app.session = s
 	_sessions.append(s)
 	return s
@@ -284,17 +280,22 @@ func test_session_shutdown_on_new_load_quit_and_eof() -> void:
 
 func test_readonly_purity_views_and_market() -> void:
 	# Dedicated GameData with Power Rankings ENABLED (so power_lines & rankings run their full read paths!).
-	var gd_rank := GameData.load_from("res://assets/data")
+	var base := TestFixtures.game_data()
+	var files_copy: Dictionary = base.registry.files().duplicate()
+	var wg: Dictionary = base.file("world_generation").duplicate(true)
 	var cast: int = 0
-	for n in Dictionary(gd_rank.file("world_history").get("living_cast_by_realm", {})).values():
+	for n in Dictionary(base.file("world_history").get("living_cast_by_realm", {})).values():
 		cast += int(n)
-	gd_rank.world_gen().people.world_cultivators = cast + 20
-	gd_rank.world_gen().people.world_cultivators_min = 0
-	gd_rank.file("combat_rankings")["enabled"] = true
-	gd_rank.file("combat_rankings")["worldgen_fight_budget"] = 0
-	gd_rank.file("combat_rankings")["season_fight_budget"] = 0
-	gd_rank.setup(gd_rank.registry)
-	gd_rank.freeze()
+	wg["people"]["world_cultivators"] = cast + 20
+	wg["people"]["world_cultivators_min"] = 0
+	files_copy["world_generation"] = wg
+	var rk: Dictionary = base.file("combat_rankings").duplicate(true)
+	rk["enabled"] = true
+	rk["worldgen_fight_budget"] = 0
+	rk["season_fight_budget"] = 0
+	files_copy["combat_rankings"] = rk
+	var gd_rank := GameData.new()
+	gd_rank.setup(DataRegistry.from_files(files_copy))
 
 	var app := _make_app(gd_rank)
 	var s := _start_session(app, 303)

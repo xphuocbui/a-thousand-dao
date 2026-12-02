@@ -1361,6 +1361,38 @@ func _exec_trait_verb(session: GameSession, npc: Dictionary, verb: Dictionary, s
 
 static var _dirty_interaction_seeded: Dictionary = {}   # db_id -> true
 static var _dirty_interaction_ids: Dictionary = {}      # db_id -> {pid: true}
+static var _open_loans_seeded: Dictionary = {}          # db_id -> int (items.size() when synced)
+static var _open_loans_cache: Dictionary = {}           # db_id -> Array of open loan dicts
+static var _active_loans_seeded: Dictionary = {}        # db_id -> int (items.size() when synced)
+static var _active_loans_cache: Dictionary = {}         # db_id -> Array of open/overdue loan dicts
+
+
+static func _get_open_loans(db_id: int, items: Array) -> Array:
+	var n: int = items.size()
+	if _open_loans_seeded.has(db_id) and int(_open_loans_seeded[db_id]) == n:
+		return _open_loans_cache[db_id] as Array
+	var open_list: Array = []
+	for raw_loan in items:
+		if raw_loan is Dictionary and str((raw_loan as Dictionary).get("status", "")) == "open":
+			open_list.append(raw_loan)
+	_open_loans_cache[db_id] = open_list
+	_open_loans_seeded[db_id] = n
+	return open_list
+
+
+static func _get_active_loans(db_id: int, items: Array) -> Array:
+	var n: int = items.size()
+	if _active_loans_seeded.has(db_id) and int(_active_loans_seeded[db_id]) == n:
+		return _active_loans_cache[db_id] as Array
+	var active_list: Array = []
+	for raw_loan in items:
+		if raw_loan is Dictionary:
+			var st: String = str((raw_loan as Dictionary).get("status", ""))
+			if st == "open" or st == "overdue":
+				active_list.append(raw_loan)
+	_active_loans_cache[db_id] = active_list
+	_active_loans_seeded[db_id] = n
+	return active_list
 
 
 static func _tick_person_interaction_fields(p: Dictionary, abs_season: int) -> bool:
@@ -1390,46 +1422,50 @@ static func tick_world_season(gd: GameData, db: WorldDB, abs_season: int, year_n
 	var lo: int = int(k.get("relationship_min", -100))
 	var hi: int = int(k.get("relationship_max", 100))
 
+	var db_id: int = db.get_instance_id()
 	var rec: Dictionary = db.get_record("world", LOANS_REC)
 	if not rec.is_empty():
 		var items: Array = Array(rec.get("items", []))
-		for raw_loan in items:
-			if not (raw_loan is Dictionary):
-				continue
-			var loan: Dictionary = raw_loan as Dictionary
-			if str(loan.get("status", "")) != "open":
-				continue
-			if abs_season < int(loan.get("due_season", 0)):
-				continue
-			var lender_id: String = str(loan.get("lender_id", ""))
-			var borrower_id: String = str(loan.get("borrower_id", ""))
-			var lender: Dictionary = db.get_record("people", lender_id)
-			var borrower: Dictionary = db.get_record("people", borrower_id)
-			if lender.is_empty() or not bool(lender.get("alive", false)) or borrower.is_empty() or not bool(borrower.get("alive", false)):
-				loan["status"] = "written_off"
-				continue
-			loan["status"] = "overdue"
-			lender["attitude"] = clampi(int(lender.get("attitude", 0)) - overdue_pen, lo, hi)
-			set_npc_flag(lender, "owes_loan", true)
-			set_npc_flag(lender, "owes_loan_overdue", true)
-			if not bool(loan.get("follow_up_scheduled", false)):
-				loan["follow_up_scheduled"] = true
-				schedule_followup(db, {
-					"template_id": "loan_collection",
-					"npc_id": lender_id,
-					"due_season": abs_season,
-					"loan_id": str(loan.get("id", "")),
-					"meta": {"amount": int(loan.get("amount", 0))},
-				})
-			var eid: String = db.log_event(
-				year_now, season_in_year, "loan_overdue",
-				"Khoản vay %d linh thạch của %s với %s đã quá hạn." % [int(loan.get("amount", 0)), str(borrower.get("name", borrower_id)), str(lender.get("name", lender_id))],
-				[borrower_id, lender_id], [], [], {"loan_id": str(loan.get("id", "")), "amount": int(loan.get("amount", 0))}
-			)
-			news.append(eid)
+		if not items.is_empty():
+			var open_loans: Array = _get_open_loans(db_id, items)
+			if not open_loans.is_empty():
+				var next_open: Array = []
+				for raw_loan in open_loans:
+					var loan: Dictionary = raw_loan as Dictionary
+					if str(loan.get("status", "")) != "open":
+						continue
+					if abs_season < int(loan.get("due_season", 0)):
+						next_open.append(loan)
+						continue
+					var lender_id: String = str(loan.get("lender_id", ""))
+					var borrower_id: String = str(loan.get("borrower_id", ""))
+					var lender: Dictionary = db.get_record("people", lender_id)
+					var borrower: Dictionary = db.get_record("people", borrower_id)
+					if lender.is_empty() or not bool(lender.get("alive", false)) or borrower.is_empty() or not bool(borrower.get("alive", false)):
+						loan["status"] = "written_off"
+						continue
+					loan["status"] = "overdue"
+					lender["attitude"] = clampi(int(lender.get("attitude", 0)) - overdue_pen, lo, hi)
+					set_npc_flag(lender, "owes_loan", true)
+					set_npc_flag(lender, "owes_loan_overdue", true)
+					if not bool(loan.get("follow_up_scheduled", false)):
+						loan["follow_up_scheduled"] = true
+						schedule_followup(db, {
+							"template_id": "loan_collection",
+							"npc_id": lender_id,
+							"due_season": abs_season,
+							"loan_id": str(loan.get("id", "")),
+							"meta": {"amount": int(loan.get("amount", 0))},
+						})
+					var eid: String = db.log_event(
+						year_now, season_in_year, "loan_overdue",
+						"Khoản vay %d linh thạch của %s với %s đã quá hạn." % [int(loan.get("amount", 0)), str(borrower.get("name", borrower_id)), str(lender.get("name", lender_id))],
+						[borrower_id, lender_id], [], [], {"loan_id": str(loan.get("id", "")), "amount": int(loan.get("amount", 0))}
+					)
+					news.append(eid)
+				_open_loans_cache[db_id] = next_open
 
 	# Expire temporary interaction buffs on stored records (O(k) at world scale; full scan for small test DBs).
-	var db_id: int = db.get_instance_id()
 	if db.count("people") <= 250 or not _dirty_interaction_seeded.has(db_id):
 		var dirty: Dictionary = {}
 		for p in db.living_raw():
@@ -1470,11 +1506,18 @@ static func on_npc_death(db: WorldDB, dead_id: String, year_now: int, season_in_
 	var rec: Dictionary = db.get_record("world", LOANS_REC)
 	if rec.is_empty():
 		return
-	for raw_loan in Array(rec.get("items", [])):
-		if not (raw_loan is Dictionary):
-			continue
+	var items: Array = Array(rec.get("items", []))
+	if items.is_empty():
+		return
+	var db_id: int = db.get_instance_id()
+	var active_loans: Array = _get_active_loans(db_id, items)
+	if active_loans.is_empty():
+		return
+	var next_active: Array = []
+	for raw_loan in active_loans:
 		var loan: Dictionary = raw_loan as Dictionary
-		if not (str(loan.get("status", "")) in ["open", "overdue"]):
+		var st: String = str(loan.get("status", ""))
+		if st != "open" and st != "overdue":
 			continue
 		var lid: String = str(loan.get("lender_id", ""))
 		var bid: String = str(loan.get("borrower_id", ""))
@@ -1483,6 +1526,9 @@ static func on_npc_death(db: WorldDB, dead_id: String, year_now: int, season_in_
 			loan["written_off_reason"] = "lender_died" if lid == dead_id else "borrower_died"
 			_refresh_loan_flags(db, bid, lid)
 			db.log_event(year_now, season_in_year, "loan_written_off", "Khoản vay %d linh thạch được xóa sổ do có người tử nạn." % int(loan.get("amount", 0)), [lid, bid], [], [], {"loan_id": str(loan.get("id", ""))})
+		else:
+			next_active.append(loan)
+	_active_loans_cache[db_id] = next_active
 
 
 ## Writes off the player's open loans on death without touching lenders' purses (GDD Edge Cases).
@@ -1985,7 +2031,16 @@ func _add_loan(lender_id: String, borrower_id: String, amount: int, taken_season
 		"status": "open",
 		"follow_up_scheduled": false,
 	}
-	(rec.items as Array).append(loan)
+	var items: Array = rec.items as Array
+	items.append(loan)
+	var db_id: int = _db.get_instance_id()
+	var n: int = items.size()
+	if _open_loans_seeded.has(db_id) and int(_open_loans_seeded[db_id]) == n - 1:
+		(_open_loans_cache[db_id] as Array).append(loan)
+		_open_loans_seeded[db_id] = n
+	if _active_loans_seeded.has(db_id) and int(_active_loans_seeded[db_id]) == n - 1:
+		(_active_loans_cache[db_id] as Array).append(loan)
+		_active_loans_seeded[db_id] = n
 	return loan
 
 

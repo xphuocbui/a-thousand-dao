@@ -48,6 +48,44 @@ const _HOUSE_CATS: Array[String] = [
 	"insect_brood",
 ]
 
+## Cached per-WorldDB static venue list (`great_seat`/`city` with `market == true`, pre-sorted by `id`
+## with precomputed `RngUtils.stable_hash(pid)`) and `place_id -> region_id` map.
+## Keyed by `(db_id, place_count)` with `is_same(instance_from_id(db_id), db)` validation (zero WeakRef / RefCounted leaks).
+static var _place_cache_db_id: int = 0
+static var _place_cache_count: int = -1
+static var _place_cache_venue_ids := PackedStringArray()
+static var _place_cache_venue_hashes := PackedInt64Array()
+static var _place_cache_region_map: Dictionary = {}        # place_id -> region_id
+static var _place_cache_places_by_region: Dictionary = {}  # region_id -> Array[String] of place_id
+
+## Cached per-WorldDB set of active (`"announced"` / `"open"`) auction IDs plus `(place_id, fire_season)`
+## lookup so settled/cancelled historical auctions are not linearly scanned on every tick/death.
+## Invalidates automatically if `db` or `db.count(TABLE)` changes.
+static var _active_auc_db_id: int = 0
+static var _active_auc_total_count: int = -1
+static var _active_auc_ids: Dictionary = {}        # auc_id -> true
+static var _auc_by_place_fire: Dictionary = {}     # "place_id|fire_season" -> auc_id
+
+## Cached per-GameData sorted House-lot candidate pools (validated by `instance_from_id`; zero strong refs).
+static var _house_gd_id: int = 0
+static var _house_cache: Dictionary = {}
+
+
+## Clears cached per-WorldDB venue and active-auction indices (primarily for test isolation).
+static func clear_caches() -> void:
+	_place_cache_db_id = 0
+	_place_cache_count = -1
+	_place_cache_venue_ids.clear()
+	_place_cache_venue_hashes.clear()
+	_place_cache_region_map.clear()
+	_place_cache_places_by_region.clear()
+	_active_auc_db_id = 0
+	_active_auc_total_count = -1
+	_active_auc_ids.clear()
+	_auc_by_place_fire.clear()
+	_house_gd_id = 0
+	_house_cache.clear()
+
 
 # --- Config & Pure Formula Helpers ------------------------------------------------
 
@@ -123,10 +161,7 @@ static func s_spend_paused_regions(db: WorldDB) -> Dictionary:
 	var out: Dictionary = {}
 	if db == null or db.count(TABLE) == 0:
 		return out
-	for raw_a in db.all(TABLE):
-		if not (raw_a is Dictionary):
-			continue
-		var auc: Dictionary = raw_a as Dictionary
+	for auc in _active_auctions(db):
 		if str(auc.get("status", "")) != "announced":
 			continue
 		var is_gs: bool = bool(auc.get("is_great_seat", false))
@@ -137,7 +172,8 @@ static func s_spend_paused_regions(db: WorldDB) -> Dictionary:
 			continue
 		var rid: String = str(auc.get("region_id", ""))
 		if rid == "" and pid != "":
-			rid = str(db.get_record("places", pid).get("region_id", ""))
+			_ensure_place_cache(db)
+			rid = str(_place_cache_region_map.get(pid, ""))
 		if rid != "":
 			out[rid] = true
 	return out
@@ -480,9 +516,17 @@ static func select_stage2a_finalists(
 	lot: Dictionary,
 	item: Dictionary,
 	builds: BuildGenerator = null,
-	sect_budgets_rem: Variant = null
+	sect_budgets_rem: Variant = null,
+	pre_pool: Variant = null,
+	reserve_arr_override: Variant = null,
+	item_tags_override: Variant = null,
+	npc_tags_cache: Variant = null,
+	npc_combat_cache: Variant = null,
+	budget_idx: Variant = null
 ) -> Array:
 	if gd == null or db == null or auc.is_empty() or lot.is_empty() or item.is_empty():
+		return []
+	if Market.is_npc_trade_banned(item):
 		return []
 	var cfg: Dictionary = config(gd)
 	var k_max: int = maxi(1, int(cfg.get("K_bidders", 8)))
@@ -492,28 +536,23 @@ static func select_stage2a_finalists(
 	var v_app: int = int(lot.get("v_appraised", _MarketAppraisal.v_appraised(gd, item)))
 	var reserve: int = maxi(1, int(lot.get("reserve", 1)))
 	var afford_floor: int = int(floor(0.90 * float(maxi(reserve, int(floor(0.55 * float(v_app)))))))
+	var reserve_arr: Array = reserve_arr_override as Array \
+		if (reserve_arr_override is Array and not (reserve_arr_override as Array).is_empty()) \
+		else _MarketEval.reserve_by_realm(gd)
+	var item_tags: Array = item_tags_override as Array \
+		if item_tags_override is Array \
+		else _MarketEval.extract_item_tags(gd, item)
+	var is_artifact: bool = (str(item.get("kind", "")) == "artifact")
+	var item_tier: int = int(item.get("tier", 0))
+	var eff_sect_budgets: Variant = sect_budgets_rem
+	if is_gs and not (sect_budgets_rem is Dictionary):
+		eff_sect_budgets = init_sect_auction_budgets(gd, db, true)
 
-	var cands: Array = []
-	for npc in _regional_bidder_pool(db, auc, consignor_id):
-		var s1: Dictionary = _MarketEval.stage1_usability_and_fit(gd, db, npc, item, builds)
-		if not bool(s1.get("eligible", false)):
-			continue
-		var cash_max: int = _MarketEval.npc_cash_max(gd, db, npc)
-		var s_est: int = sect_support_est_of(gd, db, npc, is_gs, consignor_sect_id, sect_budgets_rem)
-		var total_budget: int = cash_max + s_est
-		if total_budget < afford_floor:
-			continue
-		cands.append({
-			"npc": npc,
-			"npc_id": str(npc.id),
-			"fit_raw": float(s1.get("fit_raw", 0.0)),
-			"cash_max": cash_max,
-			"sect_support_est": s_est,
-			"budget": total_budget,
-			"target_slot": str(s1.get("target_slot", "")),
-			"displaced_id": str(s1.get("displaced_id", "")),
-		})
-	cands.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+	var use_bidx: bool = budget_idx is Dictionary and int((budget_idx as Dictionary).get("min_thresh", 999999999)) <= afford_floor
+	var pool: Array = []
+	if not use_bidx:
+		pool = pre_pool as Array if pre_pool is Array else _regional_bidder_pool(db, auc, consignor_id)
+	var sort_cands := func(a: Dictionary, b: Dictionary) -> bool:
 		var fa: float = float(a.fit_raw)
 		var fb: float = float(b.fit_raw)
 		if absf(fa - fb) > 1e-9:
@@ -523,7 +562,139 @@ static func select_stage2a_finalists(
 		if ba != bb:
 			return ba > bb
 		return str(a.npc_id) < str(b.npc_id)
-	)
+
+	if is_artifact:
+		# Exact Top-K lazy slot evaluation: fit_raw, budget, and npc_id are independent of
+		# _pick_artifact_slot_target(), so sort all affordable fit_raw >= 0 candidates FIRST and
+		# only run slot targeting until k_max finalists pass.
+		var item_named_id: String = str(item.get("named", ""))
+		var item_set_id: String = _MarketEval._ItemSets.set_of(gd, item_named_id) if item_named_id != "" else ""
+		var item_id_s: String = str(item.get("id", ""))
+		var pre_cands: Array = []
+		if use_bidx:
+			var bidx: Dictionary = budget_idx as Dictionary
+			var sb_dict: Dictionary = eff_sect_budgets as Dictionary if eff_sect_budgets is Dictionary else {}
+			for e in (bidx["cash_entries"] as Array):
+				var cash_max: int = int(e["cash_max"])
+				if cash_max < afford_floor:
+					break
+				if item_tier > int(e["realm"]):
+					continue
+				var nid: String = str(e["nid"])
+				if consignor_id != "" and nid == consignor_id:
+					continue
+				var s_est: int = 0
+				if is_gs and bool(e["is_elder"]):
+					var sid_e: String = str(e["sect_id"])
+					if sid_e != "" and sid_e != consignor_sect_id:
+						s_est = maxi(0, int(sb_dict.get(sid_e, 0)))
+				var npc: Dictionary = e["npc"] as Dictionary
+				var fit_raw: float = _MarketEval.stage1_artifact_fit_raw(
+					gd, db, npc, item, item_tags, item_named_id, item_set_id, item_id_s, npc_tags_cache
+				)
+				if fit_raw < 0.0:
+					continue
+				pre_cands.append({
+					"npc": npc,
+					"npc_id": nid,
+					"fit_raw": fit_raw,
+					"cash_max": cash_max,
+					"sect_support_est": s_est,
+					"budget": cash_max + s_est,
+				})
+			if is_gs:
+				for e in (bidx["elders"] as Array):
+					var cash_max: int = int(e["cash_max"])
+					if cash_max >= afford_floor:
+						continue
+					if item_tier > int(e["realm"]):
+						continue
+					var nid: String = str(e["nid"])
+					if consignor_id != "" and nid == consignor_id:
+						continue
+					var sid_e: String = str(e["sect_id"])
+					if sid_e == "" or sid_e == consignor_sect_id:
+						continue
+					var s_est: int = maxi(0, int(sb_dict.get(sid_e, 0)))
+					var total_budget: int = cash_max + s_est
+					if total_budget < afford_floor:
+						continue
+					var npc: Dictionary = e["npc"] as Dictionary
+					var fit_raw: float = _MarketEval.stage1_artifact_fit_raw(
+						gd, db, npc, item, item_tags, item_named_id, item_set_id, item_id_s, npc_tags_cache
+					)
+					if fit_raw < 0.0:
+						continue
+					pre_cands.append({
+						"npc": npc,
+						"npc_id": nid,
+						"fit_raw": fit_raw,
+						"cash_max": cash_max,
+						"sect_support_est": s_est,
+						"budget": total_budget,
+					})
+		else:
+			for npc in pool:
+				var nid: String = str(npc.id)
+				if consignor_id != "" and nid == consignor_id:
+					continue
+				if item_tier > int(npc.get("realm_index", 0)):
+					continue
+				var cash_max: int = _MarketEval.npc_cash_max(gd, db, npc, reserve_arr)
+				var s_est: int = sect_support_est_of(gd, db, npc, is_gs, consignor_sect_id, eff_sect_budgets)
+				var total_budget: int = cash_max + s_est
+				if total_budget < afford_floor:
+					continue
+				var fit_raw: float = _MarketEval.stage1_artifact_fit_raw(
+					gd, db, npc, item, item_tags, item_named_id, item_set_id, item_id_s, npc_tags_cache
+				)
+				if fit_raw < 0.0:
+					continue
+				pre_cands.append({
+					"npc": npc,
+					"npc_id": nid,
+					"fit_raw": fit_raw,
+					"cash_max": cash_max,
+					"sect_support_est": s_est,
+					"budget": total_budget,
+				})
+		pre_cands.sort_custom(sort_cands)
+		var out_art: Array = []
+		for pc in pre_cands:
+			var slot_res: Dictionary = _MarketEval.pick_artifact_slot_target(gd, db, pc.npc as Dictionary, item, builds, npc_combat_cache)
+			if not bool(slot_res.ok):
+				continue
+			pc["target_slot"] = str(slot_res.target_slot)
+			pc["displaced_id"] = str(slot_res.displaced_id)
+			out_art.append(pc)
+			if out_art.size() >= k_max:
+				break
+		return out_art
+
+	var cands: Array = []
+	for npc in pool:
+		var nid: String = str(npc.id)
+		if consignor_id != "" and nid == consignor_id:
+			continue
+		var cash_max: int = _MarketEval.npc_cash_max(gd, db, npc, reserve_arr)
+		var s_est: int = sect_support_est_of(gd, db, npc, is_gs, consignor_sect_id, eff_sect_budgets)
+		var total_budget: int = cash_max + s_est
+		if total_budget < afford_floor:
+			continue
+		var s1: Dictionary = _MarketEval.stage1_usability_and_fit(gd, db, npc, item, builds, item_tags, true, npc_tags_cache, npc_combat_cache)
+		if not bool(s1.get("eligible", false)):
+			continue
+		cands.append({
+			"npc": npc,
+			"npc_id": nid,
+			"fit_raw": float(s1.get("fit_raw", 0.0)),
+			"cash_max": cash_max,
+			"sect_support_est": s_est,
+			"budget": total_budget,
+			"target_slot": str(s1.get("target_slot", "")),
+			"displaced_id": str(s1.get("displaced_id", "")),
+		})
+	cands.sort_custom(sort_cands)
 	if cands.size() > k_max:
 		return cands.slice(0, k_max)
 	return cands
@@ -547,19 +718,23 @@ static func plan_batch_mirrors(
 	var added: int = 0
 
 	var aucs: Array = []
-	for raw_a in db.all(TABLE):
-		if raw_a is Dictionary:
-			var a: Dictionary = raw_a as Dictionary
-			if str(a.get("status", "")) == "announced" and int(a.get("fire_season", -1)) == target_fire:
-				aucs.append(a)
+	for a in _active_auctions(db):
+		if str(a.get("status", "")) == "announced" and int(a.get("fire_season", -1)) == target_fire:
+			aucs.append(a)
 	if aucs.is_empty():
 		return 0
 	aucs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.get("id", "")) < str(b.get("id", "")))
 
 	var baseline_cache: Dictionary = {}   # npc_id -> {baseline, build_a, prof_a} reused across lots & auctions
+	var pool_ctx: Dictionary = {}
+	var npc_tags_cache: Dictionary = {}
+	var reserve_arr: Array = _MarketEval.reserve_by_realm(gd)
+	var gs_budgets: Variant = null
 	for auc in aucs:
 		var auc_id: String = str(auc.get("id", ""))
 		var eval_cache: Dictionary = auc.get("eval_cache", {}) as Dictionary if auc.get("eval_cache", null) is Dictionary else {}
+		var auc_pool: Variant = null
+		var is_gs_a: bool = bool(auc.get("is_great_seat", false))
 		for raw_lot in Array(auc.get("lots", [])):
 			if not (raw_lot is Dictionary):
 				continue
@@ -570,7 +745,13 @@ static func plan_batch_mirrors(
 			var item: Dictionary = db.get_record("items", item_id)
 			if item.is_empty() or str(item.get("kind", "")) != "artifact":
 				continue
-			var finalists: Array = select_stage2a_finalists(gd, db, auc, lot, item)
+			if auc_pool == null:
+				auc_pool = _regional_bidder_pool_ctx(db, auc, pool_ctx)
+			if is_gs_a and gs_budgets == null:
+				gs_budgets = init_sect_auction_budgets(gd, db, true)
+			var finalists: Array = select_stage2a_finalists(
+				gd, db, auc, lot, item, null, gs_budgets if is_gs_a else null, auc_pool, reserve_arr, null, npc_tags_cache
+			)
 			for fin in finalists:
 				var npc: Dictionary = fin.npc
 				var npc_id: String = str(fin.npc_id)
@@ -763,7 +944,12 @@ static func select_lot_finalists(
 	lot: Dictionary,
 	s_abs: int,
 	sect_budgets_rem: Dictionary,
-	builds: BuildGenerator = null
+	builds: BuildGenerator = null,
+	pre_pool: Variant = null,
+	reserve_arr_override: Variant = null,
+	npc_tags_cache: Variant = null,
+	npc_combat_cache: Variant = null,
+	budget_idx: Variant = null
 ) -> Array:
 	if gd == null or db == null or auc.is_empty() or lot.is_empty():
 		return []
@@ -779,104 +965,387 @@ static func select_lot_finalists(
 	var reserve: int = maxi(1, int(lot.get("reserve", 1)))
 	var kind: String = str(item.get("kind", ""))
 	var eval_cache: Dictionary = auc.get("eval_cache", {}) as Dictionary if auc.get("eval_cache", null) is Dictionary else {}
-	var use_rankings: bool = _MarketEval.rankings_enabled(gd)
+
+	# Hoist item-invariant appraisal, WTP bounds, reserve table, and item tags outside per-NPC loops.
+	var v_app: int = _MarketAppraisal.v_appraised(gd, item)
+	var app_cfg: Dictionary = _MarketAppraisal.config(gd)
+	var fodder_base: float = float(app_cfg.get("fodder_mult_base", 0.55))
+	var collector_bonus: float = float(app_cfg.get("fodder_mult_collector_bonus", 0.25))
+	var auction_cap: float = float(app_cfg.get("auction_bid_cap", 1.35))
+	var max_uses_cap: float = float(app_cfg.get("max_uses_upgrade_cap", 0.79))
+	var eval_half: float = maxf(1e-6, float(app_cfg.get("eval_half", 0.35)))
+	var prov_cap: float = float(app_cfg.get("provenance_resale_cap", 0.55))
+	var is_max_uses: bool = _MarketAppraisal.is_permanent_max_uses_pill(gd, item)
+	var upgrade_cap: float = max_uses_cap if (is_max_uses and consignor_id != "") else auction_cap
+	var is_prov_clamped: bool = bool(item.get("shelf_origin", false)) or (kind == "cong_phap" and bool(item.get("market_bought", false)))
+	var max_upgrade_mult: float = prov_cap if is_prov_clamped else upgrade_cap
+	var max_possible_v_npc: int = 0 if v_app <= 0 else maxi(1, int(floor(float(v_app) * max_upgrade_mult)))
+	if max_possible_v_npc < reserve:
+		return []
+	var max_fodder_mult: float = maxf(fodder_base, fodder_base + collector_bonus)
+	var max_non_upgrade_mult: float = prov_cap if is_prov_clamped else minf(upgrade_cap, max_fodder_mult)
+	var max_non_upgrade_v_npc: int = 0 if v_app <= 0 else maxi(1, int(floor(float(v_app) * max_non_upgrade_mult)))
+	var non_upgrade_can_pass: bool = (max_non_upgrade_v_npc >= reserve)
+
+	var reserve_arr: Array = reserve_arr_override as Array \
+		if (reserve_arr_override is Array and not (reserve_arr_override as Array).is_empty()) \
+		else _MarketEval.reserve_by_realm(gd)
+	var item_tags: Array[String] = _MarketEval.extract_item_tags(gd, item)
 
 	var entries: Array = []
-	var pool: Array = _regional_bidder_pool(db, auc, consignor_id)
+	var use_bidx: bool = budget_idx is Dictionary and int((budget_idx as Dictionary).get("min_thresh", 999999999)) <= reserve
+	var pool: Array = []
+	if not use_bidx or (kind == "artifact" and not eval_cache.is_empty()):
+		pool = pre_pool as Array if pre_pool is Array else _regional_bidder_pool(db, auc, consignor_id)
 
 	if kind == "artifact":
 		# Stage-2A fire-time evaluation with O(1) Stage-1 slot-dominance re-gate (zero live mirror re-runs).
-		var cached_npcs: Dictionary = {}
-		for npc in pool:
-			var nid: String = str(npc.id)
-			var ck: String = "%s|%s" % [nid, item_id]
-			if eval_cache.has(ck):
-				cached_npcs[nid] = npc
-		var candidates: Array = []
+		var cached_npcs: Array = []
+		if not eval_cache.is_empty():
+			for npc in pool:
+				var nid_c: String = str(npc.id)
+				if consignor_id != "" and nid_c == consignor_id:
+					continue
+				var ck_c: String = "%s|%s" % [nid_c, item_id]
+				if eval_cache.has(ck_c):
+					cached_npcs.append(npc)
+
 		if not cached_npcs.is_empty():
-			for nid in cached_npcs:
-				candidates.append(cached_npcs[nid])
-		else:
-			# Off-screen / rankings-off fallback: select Stage-2A finalists with proxy g_eval.
-			for fin in select_stage2a_finalists(gd, db, auc, lot, item, builds, sect_budgets_rem):
-				candidates.append(fin.npc)
-		for npc in candidates:
-			var nid: String = str(npc.id)
-			var s1: Dictionary = _MarketEval.stage1_usability_and_fit(gd, db, npc, item, builds)
-			var fit_raw: float = float(s1.get("fit_raw", 0.0))
-			var g_eval: float = 0.0
-			var dominated: bool = not bool(s1.get("eligible", false))
-			if not dominated:
-				var ck: String = "%s|%s" % [nid, item_id]
-				if eval_cache.has(ck) and eval_cache[ck] is Dictionary:
-					g_eval = float((eval_cache[ck] as Dictionary).get("g_eval", 0.0))
-				elif not use_rankings:
-					g_eval = clampf(fit_raw * 0.50, 0.0, 0.70)
+			for npc in cached_npcs:
+				var nid: String = str(npc.id)
+				var cash_max: int = _MarketEval.npc_cash_max(gd, db, npc, reserve_arr)
+				var s_est: int = sect_support_est_of(gd, db, npc, is_gs, consignor_sect_id, sect_budgets_rem)
+				if cash_max + s_est < reserve:
+					continue
+				var s1: Dictionary = _MarketEval.stage1_usability_and_fit(gd, db, npc, item, builds, item_tags, not non_upgrade_can_pass, npc_tags_cache, npc_combat_cache)
+				var fit_raw: float = float(s1.get("fit_raw", 0.0))
+				var g_eval: float = 0.0
+				var dominated: bool = not bool(s1.get("eligible", false))
+				if not dominated:
+					var ck: String = "%s|%s" % [nid, item_id]
+					if eval_cache.has(ck) and eval_cache[ck] is Dictionary:
+						g_eval = float((eval_cache[ck] as Dictionary).get("g_eval", 0.0))
+					else:
+						g_eval = clampf(fit_raw * 0.50, 0.0, 0.70)
 				else:
-					g_eval = clampf(fit_raw * 0.50, 0.0, 0.70)
-			else:
-				# O(1) Stage-1 slot-dominance re-gate sets g_eval = 0.0 with zero mirror duels (R3-R7).
-				g_eval = 0.0
-			var wtp: Dictionary = _MarketEval.compute_wtp(gd, db, npc, item, "auction", s_abs, g_eval, fit_raw, consignor_id)
-			var v_npc: int = int(wtp.get("v_npc", 0))
-			var cash_max: int = _MarketEval.npc_cash_max(gd, db, npc)
-			var s_sup: int = sect_support_gated(gd, db, npc, is_gs, consignor_sect_id, g_eval, fit_raw, v_npc, cash_max, sect_budgets_rem)
-			var wtp_eff: int = mini(v_npc, cash_max + s_sup)
-			if wtp_eff < reserve:
-				continue
-			entries.append({
-				"npc_id": nid,
-				"name": str(npc.get("name", nid)),
-				"sect_id": str(npc.get("sect_id", "")),
-				"sect_rank": str(npc.get("sect_rank", "")),
-				"wtp_eff": wtp_eff,
-				"v_npc": v_npc,
-				"cash_max": cash_max,
-				"sect_support": s_sup,
-				"g_eval": g_eval,
-				"fit_raw": fit_raw,
-				"dominated": dominated,
-				"target_slot": str(s1.get("target_slot", "")),
-				"displaced_id": str(s1.get("displaced_id", "")),
-				"passed": false,
-			})
+					# O(1) Stage-1 slot-dominance re-gate sets g_eval = 0.0 with zero mirror duels (R3-R7).
+					g_eval = 0.0
+				if (g_eval <= 0.0 or fit_raw < 0.0) and (not non_upgrade_can_pass or cash_max < reserve):
+					continue
+				var wtp: Dictionary = _MarketEval.compute_wtp(gd, db, npc, item, "auction", s_abs, g_eval, fit_raw, consignor_id, false, v_app, item_tags, npc_tags_cache, npc_combat_cache)
+				var v_npc: int = int(wtp.get("v_npc", 0))
+				var s_sup: int = 0 if (g_eval <= 0.0 or fit_raw < 0.0 or s_est <= 0) else mini(s_est, maxi(0, v_npc - cash_max))
+				var wtp_eff: int = mini(v_npc, cash_max + s_sup)
+				if wtp_eff < reserve:
+					continue
+				entries.append({
+					"npc_id": nid,
+					"name": str(npc.get("name", nid)),
+					"sect_id": str(npc.get("sect_id", "")),
+					"sect_rank": str(npc.get("sect_rank", "")),
+					"wtp_eff": wtp_eff,
+					"v_npc": v_npc,
+					"cash_max": cash_max,
+					"sect_support": s_sup,
+					"g_eval": g_eval,
+					"fit_raw": fit_raw,
+					"dominated": dominated,
+					"target_slot": str(s1.get("target_slot", "")),
+					"displaced_id": str(s1.get("displaced_id", "")),
+					"passed": false,
+				})
+		else:
+			# Off-screen / rankings-off fallback: select Stage-2A finalists and reuse their exact Stage-1 output
+			# directly (no second stage1_usability_and_fit pass on the same finalists).
+			var fins: Array = select_stage2a_finalists(gd, db, auc, lot, item, builds, sect_budgets_rem, pre_pool if pre_pool is Array else pool, reserve_arr, item_tags, npc_tags_cache, npc_combat_cache, budget_idx)
+			for fin in fins:
+				var npc: Dictionary = fin.npc
+				var nid: String = str(fin.npc_id)
+				var cash_max: int = int(fin.cash_max)
+				var s_est: int = int(fin.sect_support_est)
+				if cash_max + s_est < reserve:
+					continue
+				var fit_raw: float = float(fin.fit_raw)
+				var g_eval: float = clampf(fit_raw * 0.50, 0.0, 0.70)
+				if (g_eval <= 0.0 or fit_raw < 0.0) and (not non_upgrade_can_pass or cash_max < reserve):
+					continue
+				var wtp: Dictionary = _MarketEval.compute_wtp(gd, db, npc, item, "auction", s_abs, g_eval, fit_raw, consignor_id, false, v_app, item_tags, npc_tags_cache, npc_combat_cache)
+				var v_npc: int = int(wtp.get("v_npc", 0))
+				var s_sup: int = 0 if (g_eval <= 0.0 or fit_raw < 0.0 or s_est <= 0) else mini(s_est, maxi(0, v_npc - cash_max))
+				var wtp_eff: int = mini(v_npc, cash_max + s_sup)
+				if wtp_eff < reserve:
+					continue
+				entries.append({
+					"npc_id": nid,
+					"name": str(npc.get("name", nid)),
+					"sect_id": str(npc.get("sect_id", "")),
+					"sect_rank": str(npc.get("sect_rank", "")),
+					"wtp_eff": wtp_eff,
+					"v_npc": v_npc,
+					"cash_max": cash_max,
+					"sect_support": s_sup,
+					"g_eval": g_eval,
+					"fit_raw": fit_raw,
+					"dominated": false,
+					"target_slot": str(fin.target_slot),
+					"displaced_id": str(fin.displaced_id),
+					"passed": false,
+				})
 	else:
 		# Stage-2B O(1) fire-time evaluation over ALL regional candidates, strictly filtering
 		# WTP_eff >= lot.reserve with exact g_eval > 0.0 AND fit_raw >= 0.0-gated sect_support_2b
 		# BEFORE K_bidders = 8 truncation (R4-B2, R5-B1).
-		for npc in pool:
-			var nid: String = str(npc.id)
-			var s1: Dictionary = _MarketEval.stage1_usability_and_fit(gd, db, npc, item, builds)
-			var fit_raw: float = float(s1.get("fit_raw", 0.0))
-			var g_eval: float = 0.0
-			if bool(s1.get("eligible", false)):
-				if s1.has("companion_g_eval"):
-					g_eval = float(s1.get("companion_g_eval", 0.0))
-				else:
-					g_eval = _MarketEval.eval_stage2b(gd, db, npc, item, fit_raw, builds)
-			var wtp: Dictionary = _MarketEval.compute_wtp(gd, db, npc, item, "auction", s_abs, g_eval, fit_raw, consignor_id)
-			var v_npc: int = int(wtp.get("v_npc", 0))
-			var cash_max: int = _MarketEval.npc_cash_max(gd, db, npc)
-			var s_sup_2b: int = sect_support_gated(gd, db, npc, is_gs, consignor_sect_id, g_eval, fit_raw, v_npc, cash_max, sect_budgets_rem)
-			var wtp_eff: int = mini(v_npc, cash_max + s_sup_2b)
-			if wtp_eff < reserve:
-				continue
-			entries.append({
-				"npc_id": nid,
-				"name": str(npc.get("name", nid)),
-				"sect_id": str(npc.get("sect_id", "")),
-				"sect_rank": str(npc.get("sect_rank", "")),
-				"wtp_eff": wtp_eff,
-				"v_npc": v_npc,
-				"cash_max": cash_max,
-				"sect_support": s_sup_2b,
-				"g_eval": g_eval,
-				"fit_raw": fit_raw,
-				"dominated": false,
-				"target_slot": "",
-				"displaced_id": "",
-				"passed": false,
-			})
+		# Exact mathematical pre-gate: since s_sup_2b <= s_est always, wtp_eff <= cash_max + s_est;
+		# any NPC with cash_max + s_est < reserve can never pass wtp_eff >= reserve.
+		if not non_upgrade_can_pass and Market.is_npc_trade_banned(item):
+			return []
+		var d_id: String = ""
+		var d_realm_min: int = 0
+		var d_skill_min: int = 0
+		var bp_tpl: String = ""
+		var bp_req_lv: int = 0
+		var bp_req_t: int = 0
+		var tp_pat_key: String = ""
+		var tp_min_r: int = 0
+		var tp_min_l: int = 0
+		var cp_tier: int = 0
+		var cp_tech_id: String = ""
+		var pb_tier: int = 0
+		var pill_tpl: String = ""
+		var pill_max_u: int = 0
+		var egg_realm: int = 0
+		var brood_tier: int = 0
+		if not non_upgrade_can_pass:
+			match kind:
+				"diagram_manual":
+					d_id = str(item.get("diagram_id", ""))
+					var d_rec: Dictionary = _MarketEval._diagram_record_of(gd, d_id)
+					if d_rec.is_empty():
+						return []
+					d_realm_min = int(d_rec.get("realm_min", 0))
+					d_skill_min = int(d_rec.get("skill_min", 0))
+				"artifact_blueprint":
+					bp_tpl = str(item.get("template", ""))
+					var ref_cfg: Dictionary = gd.file("crafting_refining") if (gd.registry != null and gd.registry.has_file("crafting_refining")) else {}
+					var min_lvs_v: Variant = ref_cfg.get("blueprint_min_level", null)
+					var min_lvs: Array = min_lvs_v as Array if min_lvs_v is Array else [0, 1, 3, 5]
+					var min_ts_v: Variant = ref_cfg.get("blueprint_min_tier", null)
+					var min_ts: Array = min_ts_v as Array if min_ts_v is Array else [0, 0, 1, 2]
+					var bp_g: int = int(item.get("grade", 0))
+					bp_req_lv = int(min_lvs[clampi(bp_g, 0, maxi(0, min_lvs.size() - 1))]) if not min_lvs.is_empty() else 0
+					bp_req_t = int(min_ts[clampi(bp_g, 0, maxi(0, min_ts.size() - 1))]) if not min_ts.is_empty() else 0
+				"talisman_pattern":
+					var tid_p: String = str(item.get("template_id", item.get("template", "")))
+					var is_pb_p: bool = bool(item.get("is_phu_bao_pattern", false))
+					var th_p: int = int(item.get("tier_hint", 2))
+					tp_pat_key = tid_p if tid_p != "" else ("phu_bao_t%d" % th_p if is_pb_p else "")
+					var t_cfg: Dictionary = gd.file("crafting_talismans") if (gd.registry != null and gd.registry.has_file("crafting_talismans")) else {}
+					if is_pb_p:
+						var ml_v: Variant = t_cfg.get("min_level_by_tier", null)
+						var ml_arr: Array = ml_v as Array if ml_v is Array else [0, 2, 4, 6, 8]
+						var ml_t: int = int(ml_arr[clampi(th_p, 0, maxi(0, ml_arr.size() - 1))]) if not ml_arr.is_empty() else 4
+						var pb_cfg: Dictionary = t_cfg.get("phu_bao", {}) as Dictionary if t_cfg.get("phu_bao", null) is Dictionary else {}
+						tp_min_r = maxi(int(pb_cfg.get("min_realm", 2)), th_p)
+						tp_min_l = maxi(int(pb_cfg.get("min_level", 5)), ml_t)
+					else:
+						var tdef_p: Dictionary = Talismans.def_of(gd, tid_p)
+						if tdef_p.is_empty():
+							return []
+						tp_min_r = 0
+						tp_min_l = int(tdef_p.get("min_level", 0))
+				"cong_phap":
+					cp_tier = int(item.get("tier", 0))
+					cp_tech_id = str(item.get("tech_id", ""))
+				"talisman":
+					if not bool(item.get("is_phu_bao", false)) or int(item.get("charges", 0)) <= 0:
+						return []
+					pb_tier = int(item.get("tier", 0))
+				"pill":
+					if not is_max_uses:
+						return []
+					pill_tpl = str(item.get("template", ""))
+					var rec_p: Dictionary = gd.recipe(pill_tpl)
+					var eff_p: Dictionary = rec_p.get("effect", {}) as Dictionary if rec_p.get("effect", null) is Dictionary else {}
+					pill_max_u = int(eff_p.get("max_uses", 0))
+					if pill_max_u <= 0:
+						return []
+				"beast_egg":
+					egg_realm = int(item.get("realm_index", 0))
+				"insect_brood":
+					brood_tier = int(item.get("tier", 0))
+
+		var affordable: Array
+		if use_bidx:
+			affordable = _affordable_from_budget_idx(budget_idx as Dictionary, reserve, is_gs, consignor_id, consignor_sect_id, sect_budgets_rem)
+		else:
+			affordable = []
+			for npc in pool:
+				var nid_a: String = str(npc.id)
+				if consignor_id != "" and nid_a == consignor_id:
+					continue
+				var cm_a: int = _MarketEval.npc_cash_max(gd, db, npc, reserve_arr)
+				var se_a: int = sect_support_est_of(gd, db, npc, is_gs, consignor_sect_id, sect_budgets_rem)
+				if cm_a + se_a < reserve:
+					continue
+				affordable.append([npc, nid_a, cm_a, se_a, int(npc.get("realm_index", 0))])
+
+		if kind == "diagram_manual" and not non_upgrade_can_pass:
+			# Exact branch-and-bound Top-K screening for diagram_manual: sort eligible candidates by
+			# upper_wtp = min(max_possible_v_npc, cash_max + s_est) desc and stop once upper_wtp < kth_wtp.
+			var diag_cands: Array = []
+			for row in affordable:
+				var npc: Dictionary = row[0] as Dictionary
+				var nid: String = str(row[1])
+				var cash_max: int = int(row[2])
+				var s_est: int = int(row[3])
+				var npc_r: int = int(row[4])
+				if npc_r < d_realm_min or _MarketEval._skill_level(npc, "tran_phap") < d_skill_min or _MarketEval._npc_knows_diagram(npc, d_id):
+					continue
+				var s1: Dictionary = _MarketEval.stage1_usability_and_fit(gd, db, npc, item, builds, item_tags, true, npc_tags_cache, npc_combat_cache)
+				if not bool(s1.get("eligible", false)):
+					continue
+				diag_cands.append({
+					"npc": npc,
+					"nid": nid,
+					"cash_max": cash_max,
+					"s_est": s_est,
+					"fit_raw": float(s1.get("fit_raw", 0.0)),
+					"upper_wtp": mini(max_possible_v_npc, cash_max + s_est),
+				})
+			diag_cands.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+				return int(a.upper_wtp) > int(b.upper_wtp)
+			)
+			var top_wtps: Array[int] = []
+			var kth_wtp: int = -1
+			for dc in diag_cands:
+				if kth_wtp >= 0 and int(dc.upper_wtp) < kth_wtp:
+					break
+				var npc: Dictionary = dc.npc as Dictionary
+				var nid: String = str(dc.nid)
+				var cash_max: int = int(dc.cash_max)
+				var s_est: int = int(dc.s_est)
+				var fit_raw: float = float(dc.fit_raw)
+				var g_eval: float = _MarketEval.eval_stage2b(gd, db, npc, item, fit_raw, builds, npc_combat_cache)
+				if g_eval <= 0.0 or fit_raw < 0.0:
+					continue
+				var wtp: Dictionary = _MarketEval.compute_wtp(gd, db, npc, item, "auction", s_abs, g_eval, fit_raw, consignor_id, false, v_app, item_tags, npc_tags_cache, npc_combat_cache)
+				var v_npc: int = int(wtp.get("v_npc", 0))
+				var s_sup_2b: int = 0 if s_est <= 0 else mini(s_est, maxi(0, v_npc - cash_max))
+				var wtp_eff: int = mini(v_npc, cash_max + s_sup_2b)
+				if wtp_eff < reserve:
+					continue
+				entries.append({
+					"npc_id": nid,
+					"name": str(npc.get("name", nid)),
+					"sect_id": str(npc.get("sect_id", "")),
+					"sect_rank": str(npc.get("sect_rank", "")),
+					"wtp_eff": wtp_eff,
+					"v_npc": v_npc,
+					"cash_max": cash_max,
+					"sect_support": s_sup_2b,
+					"g_eval": g_eval,
+					"fit_raw": fit_raw,
+					"dominated": false,
+					"target_slot": "",
+					"displaced_id": "",
+					"passed": false,
+				})
+				if top_wtps.size() < k_max or wtp_eff > kth_wtp:
+					top_wtps.append(wtp_eff)
+					top_wtps.sort()
+					if top_wtps.size() > k_max:
+						top_wtps.remove_at(0)
+					if top_wtps.size() == k_max:
+						kth_wtp = top_wtps[0]
+		else:
+			for row in affordable:
+				var npc: Dictionary = row[0] as Dictionary
+				var nid: String = str(row[1])
+				var cash_max: int = int(row[2])
+				var s_est: int = int(row[3])
+				if not non_upgrade_can_pass:
+					var npc_r: int = int(row[4])
+					match kind:
+						"diagram_manual":
+							if npc_r < d_realm_min or _MarketEval._skill_level(npc, "tran_phap") < d_skill_min or _MarketEval._npc_knows_diagram(npc, d_id):
+								continue
+						"artifact_blueprint":
+							if bp_req_t > npc_r + 1 or _MarketEval._skill_level(npc, "luyen_khi") < bp_req_lv:
+								continue
+							if bp_tpl != "":
+								var kbps_v: Variant = npc.get("known_blueprints", null)
+								if kbps_v is Array and (kbps_v as Array).has(bp_tpl):
+									continue
+						"talisman_pattern":
+							if npc_r < tp_min_r or _MarketEval._skill_level(npc, "phu_luc") < tp_min_l:
+								continue
+							if tp_pat_key != "":
+								var kpats_v: Variant = npc.get("known_talisman_patterns", null)
+								if kpats_v is Array and (kpats_v as Array).has(tp_pat_key):
+									continue
+						"cong_phap":
+							if cp_tier > npc_r + 1:
+								continue
+							if cp_tech_id != "":
+								var techs_v: Variant = npc.get("techniques", null)
+								if techs_v is Dictionary and (techs_v as Dictionary).has(cp_tech_id):
+									continue
+						"talisman":
+							if pb_tier < npc_r or pb_tier > npc_r + 2:
+								continue
+						"pill":
+							var pu_v: Variant = npc.get("pill_uses", null)
+							if pu_v is Dictionary and int((pu_v as Dictionary).get(pill_tpl, 0)) >= pill_max_u:
+								continue
+						"beast_egg":
+							if egg_realm > npc_r:
+								continue
+						"insect_brood":
+							if brood_tier > npc_r:
+								continue
+				var s1: Dictionary = _MarketEval.stage1_usability_and_fit(gd, db, npc, item, builds, item_tags, not non_upgrade_can_pass, npc_tags_cache, npc_combat_cache)
+				var is_elig: bool = bool(s1.get("eligible", false))
+				if not is_elig and not non_upgrade_can_pass:
+					continue
+				var fit_raw: float = float(s1.get("fit_raw", 0.0))
+				var g_eval: float = 0.0
+				if is_elig:
+					if s1.has("companion_g_eval"):
+						g_eval = float(s1.get("companion_g_eval", 0.0))
+					elif kind == "storage" or (kind == "pill" and is_max_uses):
+						g_eval = 0.65
+					else:
+						g_eval = _MarketEval.eval_stage2b(gd, db, npc, item, fit_raw, builds, npc_combat_cache)
+				var is_upg_2b: bool = (g_eval > 0.0 and fit_raw >= 0.0)
+				if not is_upg_2b and (not non_upgrade_can_pass or cash_max < reserve):
+					continue
+				if is_upg_2b and not is_prov_clamped:
+					var u_hi: float = (1.0 + eval_half) * g_eval / (g_eval + eval_half)
+					var hi_mult: float = minf(upgrade_cap, max_fodder_mult + maxf(0.0, upgrade_cap - max_fodder_mult) * u_hi)
+					if maxi(1, int(floor(float(v_app) * hi_mult))) < reserve:
+						continue
+				var wtp: Dictionary = _MarketEval.compute_wtp(gd, db, npc, item, "auction", s_abs, g_eval, fit_raw, consignor_id, false, v_app, item_tags, npc_tags_cache, npc_combat_cache)
+				var v_npc: int = int(wtp.get("v_npc", 0))
+				var s_sup_2b: int = 0 if (g_eval <= 0.0 or fit_raw < 0.0 or s_est <= 0) else mini(s_est, maxi(0, v_npc - cash_max))
+				var wtp_eff: int = mini(v_npc, cash_max + s_sup_2b)
+				if wtp_eff < reserve:
+					continue
+				entries.append({
+					"npc_id": nid,
+					"name": str(npc.get("name", nid)),
+					"sect_id": str(npc.get("sect_id", "")),
+					"sect_rank": str(npc.get("sect_rank", "")),
+					"wtp_eff": wtp_eff,
+					"v_npc": v_npc,
+					"cash_max": cash_max,
+					"sect_support": s_sup_2b,
+					"g_eval": g_eval,
+					"fit_raw": fit_raw,
+					"dominated": false,
+					"target_slot": "",
+					"displaced_id": "",
+					"passed": false,
+				})
 
 	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		var wa: int = int(a.wtp_eff)
@@ -922,14 +1391,10 @@ static func tick_world_season(
 	var announce_lead: int = maxi(1, int(cfg.get("auction_announce_seasons", 4)))
 	var s_abs: int = MapChange.abs_season(year, season)
 
+	var pool_ctx: Dictionary = {}
+
 	# 1. Pre-fire sweep: cancel fallen-sect auctions & dead NPC consignor lots.
-	for raw_a in db.all(TABLE).duplicate():
-		if not (raw_a is Dictionary):
-			continue
-		var auc: Dictionary = raw_a as Dictionary
-		var st: String = str(auc.get("status", ""))
-		if st != "announced" and st != "open":
-			continue
+	for auc in _active_auctions(db):
 		if _is_venue_closed(db, str(auc.get("place_id", ""))):
 			cancel_auction(db, str(auc.id), null, "sect_fallen")
 			news.append(_log_auction_news(db, year, season, "auction_cancelled", auc,
@@ -937,28 +1402,45 @@ static func tick_world_season(
 		else:
 			_sweep_dead_npc_lots(db, auc)
 
-	# 2. Announce staggered auctions `announce_lead` (4) seasons ahead.
+	# 2. Identify staggered auctions announcing `announce_lead` (4) seasons ahead AND auctions opening at `s_abs`,
+	#    then build one fused per-region summary pass (top-48 smallest IDs for announcing regions + rich/elder
+	#    lists for opening regions) so `living_raw()` is scanned at most once per season.
 	var target_fire: int = s_abs + announce_lead
+	_ensure_place_cache(db)
 	var venues: Array = []
-	for p in db.all("places"):
-		if not bool(p.get("market", false)):
+	var n_venues: int = _place_cache_venue_ids.size()
+	for i in n_venues:
+		if posmod(target_fire + _place_cache_venue_hashes[i], stagger_mod) != 0:
 			continue
-		var pk: String = str(p.get("kind", ""))
-		if pk != "great_seat" and pk != "city":
+		var pid: String = _place_cache_venue_ids[i]
+		if _is_venue_closed(db, pid):
 			continue
-		var pid: String = str(p.get("id", ""))
-		if pid == "" or _is_venue_closed(db, pid):
-			continue
-		if is_scheduled_season(pid, target_fire, stagger_mod):
-			venues.append(p)
-	venues.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.id) < str(b.id))
-
-	var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4)))
-	for p in venues:
-		var pid: String = str(p.id)
 		if _find_auction(db, pid, target_fire) != "":
 			continue
-		var auc_id: String = _create_announced_auction(gd, db, p, s_abs, target_fire, spy, game_seed, builds)
+		var p: Dictionary = db.get_record("places", pid)
+		if not p.is_empty():
+			venues.append(p)
+
+	var to_open: Array = []
+	for auc in _active_auctions(db):
+		if str(auc.get("status", "")) == "announced" and int(auc.get("fire_season", -1)) == s_abs:
+			to_open.append(auc)
+	to_open.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.id) < str(b.id))
+
+	if not venues.is_empty() or (player_id == "" and money != null and not to_open.is_empty()):
+		var reserve_arr_s: Array = _MarketEval.reserve_by_realm(gd)
+		pool_ctx["_reserve_arr"] = reserve_arr_s
+		pool_ctx["season_sold_consignors"] = {}
+		var season_idx: Dictionary = _build_season_region_index(gd, db, venues, to_open, player_id, money != null, reserve_arr_s)
+		if not season_idx.is_empty():
+			pool_ctx["season_idx"] = season_idx
+
+	var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4)))
+	if not venues.is_empty():
+		pool_ctx["_item_factory"] = ItemFactory.new(gd)
+	for p in venues:
+		var pid: String = str(p.id)
+		var auc_id: String = _create_announced_auction(gd, db, p, s_abs, target_fire, spy, game_seed, builds, pool_ctx)
 		if auc_id != "":
 			var auc: Dictionary = db.get_record(TABLE, auc_id)
 			news.append(_log_auction_news(db, year, season, "auction_announced", auc,
@@ -967,13 +1449,6 @@ static func tick_world_season(
 				]))
 
 	# 3. Transition scheduled `"announced"` auctions with `fire_season == s_abs` to `"open"`.
-	var to_open: Array = []
-	for raw_a in db.all(TABLE):
-		if raw_a is Dictionary:
-			var auc: Dictionary = raw_a as Dictionary
-			if str(auc.get("status", "")) == "announced" and int(auc.get("fire_season", -1)) == s_abs:
-				to_open.append(auc)
-	to_open.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.id) < str(b.id))
 	for auc in to_open:
 		_sweep_dead_npc_lots(db, auc)
 		auc["status"] = "open"
@@ -985,7 +1460,7 @@ static func tick_world_season(
 		# (ADR-0014, R3-B2): GameSession._pass_season() resolves still-"open" auctions at end of T
 		# via MoneyLedger.new(db, player).
 		if player_id == "" and money != null and not _auction_has_player_lot(auc, player_id):
-			resolve_auction_npc_only(gd, db, money, null, auc, s_abs, false, builds)
+			resolve_auction_npc_only(gd, db, money, null, auc, s_abs, false, builds, pool_ctx)
 
 	return news
 
@@ -1007,17 +1482,16 @@ static func auto_resolve_open_auctions(
 	if gd == null or db == null or money == null or db.count(TABLE) == 0:
 		return out
 	var open_aucs: Array = []
-	for raw_a in db.all(TABLE):
-		if raw_a is Dictionary:
-			var a: Dictionary = raw_a as Dictionary
-			if str(a.get("status", "")) == "open" and int(a.get("fire_season", 999999)) <= s_abs:
-				open_aucs.append(a)
+	for a in _active_auctions(db):
+		if str(a.get("status", "")) == "open" and int(a.get("fire_season", 999999)) <= s_abs:
+			open_aucs.append(a)
 	open_aucs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.id) < str(b.id))
+	var pool_ctx: Dictionary = {}
 	for auc in open_aucs:
 		if _is_venue_closed(db, str(auc.get("place_id", ""))):
 			cancel_auction(db, str(auc.id), player, "sect_fallen")
 			continue
-		var res: Dictionary = resolve_auction_npc_only(gd, db, money, player, auc, s_abs, false, builds)
+		var res: Dictionary = resolve_auction_npc_only(gd, db, money, player, auc, s_abs, false, builds, pool_ctx)
 		out.resolved_count = int(out.resolved_count) + 1
 		(out.auction_ids as Array).append(str(auc.id))
 		(out.results as Array).append(res)
@@ -1273,7 +1747,7 @@ static func cancel_auction(db: WorldDB, auction_id: String, player: Character = 
 				else:
 					db.remove("items", iid)
 			else:
-				var crec: Dictionary = db.get_record("people", cid)
+				var crec: Dictionary = db.peek_record("people", cid)
 				var is_player_c: bool = (player != null and cid == player.id) or bool(crec.get("is_player", false))
 				if is_player_c:
 					var at_venue: bool = (player != null and player.location_id == place_id) or str(crec.get("location_id", "")) == place_id
@@ -1288,6 +1762,7 @@ static func cancel_auction(db: WorldDB, auction_id: String, player: Character = 
 	auc["status"] = "cancelled"
 	auc["cancel_reason"] = reason
 	auc["live_state"] = {}
+	_mark_auction_inactive(db, auction_id)
 	return {"ok": true, "refunded": total_refund, "returned_items": returned}
 
 
@@ -1544,7 +2019,8 @@ static func resolve_auction_npc_only(
 	auc: Dictionary,
 	s_abs: int,
 	player_present: bool = false,
-	builds: BuildGenerator = null
+	builds: BuildGenerator = null,
+	pool_ctx: Variant = null
 ) -> Dictionary:
 	_sweep_dead_npc_lots(db, auc)
 	var ls: Dictionary = auc.get("live_state", {}) as Dictionary if auc.get("live_state", null) is Dictionary else {}
@@ -1559,6 +2035,22 @@ static func resolve_auction_npc_only(
 	var settled_lots: Array = []
 	var notices: Array = []
 	var active_lot_idx: int = int(ls.get("lot_idx", -1)) if bool(ls.get("active", false)) else -1
+	var auc_pool: Variant = null
+	var budget_idx: Variant = null
+	var reserve_arr: Array = _MarketEval.reserve_by_realm(gd)
+	var npc_tags_cache: Dictionary
+	var npc_combat_cache: Dictionary
+	if pool_ctx is Dictionary:
+		var pcd: Dictionary = pool_ctx as Dictionary
+		if not pcd.has("npc_tags"):
+			pcd["npc_tags"] = {}
+		if not pcd.has("npc_combat"):
+			pcd["npc_combat"] = {}
+		npc_tags_cache = pcd["npc_tags"] as Dictionary
+		npc_combat_cache = pcd["npc_combat"] as Dictionary
+	else:
+		npc_tags_cache = {}
+		npc_combat_cache = {}
 
 	for i in lots.size():
 		if not (lots[i] is Dictionary):
@@ -1567,6 +2059,7 @@ static func resolve_auction_npc_only(
 		if str(lot.get("status", "pending")) != "pending":
 			continue
 		var reserve: int = maxi(1, int(lot.get("reserve", 1)))
+		var had_rfee: bool = int(lot.get("reserved_listing_fee", 0)) > 0
 		var finalists: Array
 		var winner_info: Dictionary = {}
 		var hammer: int = 0
@@ -1588,12 +2081,40 @@ static func resolve_auction_npc_only(
 						winner_info = b
 						break
 		else:
-			finalists = select_lot_finalists(gd, db, auc, lot, s_abs, sect_budgets_rem, builds)
+			if budget_idx == null:
+				if pool_ctx is Dictionary and (pool_ctx as Dictionary).has("season_idx"):
+					budget_idx = _build_auction_budget_idx_from_season(gd, db, auc, lots, i, pool_ctx as Dictionary, reserve_arr)
+				if budget_idx == null:
+					auc_pool = _regional_bidder_pool_ctx(db, auc, pool_ctx as Dictionary, false) if pool_ctx is Dictionary else _regional_bidder_pool(db, auc, "")
+					budget_idx = _build_auction_budget_idx(gd, db, auc, lots, i, auc_pool as Array, reserve_arr)
+			finalists = select_lot_finalists(gd, db, auc, lot, s_abs, sect_budgets_rem, builds, auc_pool, reserve_arr, npc_tags_cache, npc_combat_cache, budget_idx)
 			var clr: Dictionary = _clear_npc_only(gd, finalists, reserve)
 			winner_info = clr.winner
 			hammer = int(clr.hammer)
 
 		var sres: Dictionary = _settle_lot(gd, db, money, player, auc, lot, winner_info, hammer, s_abs, sect_budgets_rem, player_present)
+		if str(sres.get("status", "")) == "sold":
+			var wid_s: String = str(sres.get("winner_id", ""))
+			if wid_s != "":
+				npc_tags_cache.erase(wid_s)
+				npc_combat_cache.erase(wid_s)
+				if budget_idx is Dictionary and (player == null or wid_s != player.id):
+					_update_auction_budget_idx(budget_idx as Dictionary, db, wid_s, reserve_arr)
+			var cid_s: String = str(lot.get("consignor_id", ""))
+			if cid_s != "" and (player == null or cid_s != player.id):
+				if pool_ctx is Dictionary and (pool_ctx as Dictionary).has("season_sold_consignors"):
+					((pool_ctx as Dictionary)["season_sold_consignors"] as Dictionary)[cid_s] = true
+				if budget_idx is Dictionary:
+					_update_auction_budget_idx(budget_idx as Dictionary, db, cid_s, reserve_arr)
+		else:
+			var cid_u: String = str(lot.get("consignor_id", ""))
+			if cid_u != "" and (player == null or cid_u != player.id):
+				npc_combat_cache.erase(cid_u)
+				if had_rfee:
+					if pool_ctx is Dictionary and (pool_ctx as Dictionary).has("season_sold_consignors"):
+						((pool_ctx as Dictionary)["season_sold_consignors"] as Dictionary)[cid_u] = true
+					if budget_idx is Dictionary:
+						_update_auction_budget_idx(budget_idx as Dictionary, db, cid_u, reserve_arr)
 		settled_lots.append(sres)
 		if str(sres.get("notice", "")) != "":
 			notices.append(str(sres.notice))
@@ -1601,6 +2122,7 @@ static func resolve_auction_npc_only(
 	auc["status"] = "settled"
 	auc["settled_season"] = s_abs
 	auc["live_state"] = {"active": false, "sect_budgets_rem": sect_budgets_rem}
+	_mark_auction_inactive(db, str(auc.get("id", "")))
 	return {
 		"auction_id": str(auc.get("id", "")),
 		"place_id": str(auc.get("place_id", "")),
@@ -1627,11 +2149,13 @@ static func all_claim_boxes_for(db: WorldDB, person_id: String) -> Dictionary:
 	var out: Dictionary = {}
 	if db == null or person_id == "":
 		return out
-	# Ensure WorldDB._owner_ix is built before scanning keys.
-	if not db._ix_on:
-		db.items_of("")
+	# O(1) short-circuit via WorldDB's claim-box index (eliminates O(N_owners) scan on every NPC death).
+	if not db.has_claim_items(person_id):
+		return out
+	var claim_keys_v: Variant = db._claim_by_person.get(person_id, null)
+	var iter_keys: Array = (claim_keys_v as Dictionary).keys() if claim_keys_v is Dictionary else db._owner_ix.keys()
 	var suffix: String = ":" + person_id
-	for raw_owner in db._owner_ix.keys():
+	for raw_owner in iter_keys:
 		var owner_s: String = str(raw_owner)
 		if not owner_s.begins_with(CLAIM_OWNER_PREFIX) or not owner_s.ends_with(suffix):
 			continue
@@ -1717,13 +2241,7 @@ static func on_person_death(db: WorldDB, person_id: String, player: Character = 
 		return out
 
 	# 1 & 2. Cancel pending lots across BOTH "announced" and "open" auctions.
-	for raw_a in db.all(TABLE):
-		if not (raw_a is Dictionary):
-			continue
-		var auc: Dictionary = raw_a as Dictionary
-		var st: String = str(auc.get("status", ""))
-		if st != "announced" and st != "open":
-			continue
+	for auc in _active_auctions(db):
 		var lots_v: Variant = auc.get("lots", null)
 		if not (lots_v is Array):
 			continue
@@ -1770,13 +2288,8 @@ static func consigned_lots_of(db: WorldDB, person_id: String) -> Array:
 	var out: Array = []
 	if db == null or person_id == "" or db.count(TABLE) == 0:
 		return out
-	for raw_a in db.all(TABLE):
-		if not (raw_a is Dictionary):
-			continue
-		var auc: Dictionary = raw_a as Dictionary
+	for auc in _active_auctions(db):
 		var st: String = str(auc.get("status", ""))
-		if st != "announced" and st != "open":
-			continue
 		for raw_l in Array(auc.get("lots", [])):
 			if not (raw_l is Dictionary):
 				continue
@@ -1923,6 +2436,7 @@ static func _advance_to_next_pending_lot(
 		ls["leader_id"] = ""
 		ls["current_bid"] = 0
 		ls["bidders"] = []
+		_mark_auction_inactive(db, str(auc.get("id", "")))
 		return
 	var lot: Dictionary = lots[idx] as Dictionary
 	ls["lot_idx"] = idx
@@ -2003,7 +2517,7 @@ static func _settle_lot(
 					db.set_owner(item, claim_owner(place_id, player.id))
 					delivery = "claim_box"
 			else:
-				var crec: Dictionary = db.get_record("people", consignor_id)
+				var crec: Dictionary = db.peek_record("people", consignor_id)
 				if not crec.is_empty() and bool(crec.get("alive", false)):
 					db.set_owner(item, consignor_id)
 					delivery = "npc_inventory"
@@ -2203,7 +2717,8 @@ static func _create_announced_auction(
 	fire_s: int,
 	spy: int,
 	game_seed: int,
-	builds: BuildGenerator
+	builds: BuildGenerator,
+	pool_ctx: Variant = null
 ) -> String:
 	var place_id: String = str(place.get("id", ""))
 	var pkind: String = str(place.get("kind", ""))
@@ -2231,6 +2746,7 @@ static func _create_announced_auction(
 		"live_state": {},
 		"_next_lot_seq": 0,
 	})
+	_register_active_auction(db, auc_id, place_id, fire_s)
 	var auc: Dictionary = db.get_record(TABLE, auc_id)
 	var cfg: Dictionary = config(gd)
 	var min_lots: int = maxi(1, int(cfg.get("min_lots", 4)))
@@ -2276,45 +2792,101 @@ static func _create_announced_auction(
 
 	# (b) Regional NPC surplus consignments (up to 2; strictly banning max_uses pills & T2 g<=1 junk; R3-B8).
 	# Fast O(1) scan (zero Character/StatSheet allocations inside WorldTicker S7; ADR-0014).
+	var items: ItemFactory
+	if pool_ctx is Dictionary and (pool_ctx as Dictionary).get("_item_factory", null) is ItemFactory:
+		items = (pool_ctx as Dictionary)["_item_factory"] as ItemFactory
+	else:
+		items = ItemFactory.new(gd)
+	var house_res_mult: float = float(cfg.get("house_reserve_mult", 1.15))
+	var npc_res_mult: float = float(cfg.get("npc_reserve_mult", 0.90))
 	var npc_cap: int = mini(lots.size() + 2, target_lots - 1)
 	if lots.size() < npc_cap:
-		var reg_npcs: Array = _regional_bidder_pool(db, auc, "")
-		var checked_npcs: int = 0
-		for npc in reg_npcs:
-			if lots.size() >= npc_cap or checked_npcs >= 48:
+		var reg_npcs: Array = _top_k_npcs_for_auction(db, auc, pool_ctx, 48)
+		var ix_ready: bool = db._ix_on
+		var owner_ix: Dictionary = db._owner_ix
+		var items_tbl: Dictionary = db._tables.items if ix_ready else {}
+		var ord_map: Dictionary = db._ord if ix_ready else {}
+		for npc_v in reg_npcs:
+			if lots.size() >= npc_cap:
 				break
-			checked_npcs += 1
+			var npc: Dictionary = npc_v as Dictionary
 			var nid: String = str(npc.id)
-			var eq_arr: Array = Array(npc.get("equipped", []))
+			var eq_v: Variant = npc.get("equipped", null)
+			var eq_arr: Array = eq_v as Array if eq_v is Array else []
 			var nat_id: String = str(npc.get("natal_item_id", npc.get("nurtured_id", "")))
-			for it in db.items_of(nid).duplicate():
-				if lots.size() >= npc_cap:
+			var npc_realm_i: int = int(npc.get("realm_index", 0))
+			var chosen_it: Dictionary = {}
+			var need_fallback: bool = not ix_ready
+			if ix_ready:
+				var omap_v: Variant = owner_ix.get(nid, null)
+				if not (omap_v is Dictionary) or (omap_v as Dictionary).is_empty():
+					continue
+				var best_ord: int = 2147483647
+				for k_iid in (omap_v as Dictionary):
+					if eq_arr.has(k_iid) or k_iid == nat_id:
+						continue
+					var it_v: Variant = items_tbl.get(k_iid, null)
+					if not (it_v is Dictionary):
+						need_fallback = true
+						break
+					var it_d: Dictionary = it_v as Dictionary
+					if str(it_d.get("owner_id", "")) != nid:
+						need_fallback = true
+						break
+					var it_kind: String = str(it_d.get("kind", ""))
+					if it_kind == "herb" or it_kind == "material":
+						continue
+					if bool(it_d.get("bound", false)) or bool(it_d.get("reserved", false)) or bool(it_d.get("consigned", false)) or bool(it_d.get("shelf_protected", false)):
+						continue
+					if str(it_d.get("sect_owner_id", "")) != "":
+						continue
+					if not _MarketAppraisal.is_non_fungible(gd, it_d):
+						continue
+					if _MarketPavilion.is_t2_low_grade_junk(gd, it_d):
+						continue
+					if it_kind == "pill" and _MarketAppraisal.is_permanent_max_uses_pill(gd, it_d):
+						continue
+					var off_build: bool = _MarketEval.element_match(gd, npc, it_d) < 0.0
+					if not off_build and it_kind == "artifact" and int(it_d.get("tier", 0)) > npc_realm_i:
+						off_build = true
+					if not off_build:
+						continue
+					var o_val: int = int(ord_map.get(k_iid, 0))
+					if chosen_it.is_empty() or o_val < best_ord:
+						chosen_it = it_d
+						best_ord = o_val
+			if need_fallback:
+				chosen_it = {}
+				for it in db.items_of(nid):
+					var iid: String = str(it.get("id", ""))
+					if iid == "" or eq_arr.has(iid) or iid == nat_id:
+						continue
+					if bool(it.get("bound", false)) or bool(it.get("reserved", false)) or bool(it.get("consigned", false)):
+						continue
+					if bool(it.get("shelf_protected", false)):
+						continue
+					var it_kind: String = str(it.get("kind", ""))
+					if it_kind == "herb" or it_kind == "material":
+						continue
+					if not _MarketAppraisal.is_non_fungible(gd, it):
+						continue
+					if _MarketPavilion.is_t2_low_grade_junk(gd, it):
+						continue
+					if it_kind == "pill" and _MarketAppraisal.is_permanent_max_uses_pill(gd, it):
+						continue
+					if str(it.get("sect_owner_id", "")) != "":
+						continue
+					var off_build: bool = _MarketEval.element_match(gd, npc, it) < 0.0
+					if not off_build and it_kind == "artifact" and int(it.get("tier", 0)) > npc_realm_i:
+						off_build = true
+					if not off_build:
+						continue
+					chosen_it = it
 					break
-				var iid: String = str(it.get("id", ""))
-				if iid == "" or eq_arr.has(iid) or iid == nat_id:
-					continue
-				if bool(it.get("bound", false)) or bool(it.get("reserved", false)) or bool(it.get("consigned", false)):
-					continue
-				if Market.is_npc_trade_banned(it):
-					continue
-				if not _MarketAppraisal.is_non_fungible(gd, it):
-					continue
-				if _MarketPavilion.is_t2_low_grade_junk(gd, it):
-					continue
-				# Strictly ban permanent max_uses pills from NPC consignment (R3-B8).
-				if _MarketAppraisal.is_permanent_max_uses_pill(gd, it):
-					continue
-				if str(it.get("sect_owner_id", "")) != "":
-					continue
-				# O(1) off-build check (realm mismatch or off-element) without Character/StatSheet allocation.
-				var off_build: bool = _MarketEval.element_match(gd, npc, it) < 0.0
-				if not off_build and str(it.get("kind", "")) == "artifact" and int(it.get("tier", 0)) > int(npc.get("realm_index", 0)):
-					off_build = true
-				if not off_build:
-					continue
-				var single_it: Dictionary = _MarketAppraisal.split_single_unit(db, it)
+			if not chosen_it.is_empty():
+				var single_it: Dictionary = _MarketAppraisal.split_single_unit(db, chosen_it)
 				var sid_it: String = str(single_it.id)
-				var v_app: int = _MarketAppraisal.v_appraised(gd, single_it)
+				var v_app: int = _v_appraised_fast(gd, items, single_it)
 				db.set_owner(single_it, auc_owner_id)
 				single_it["consigned"] = true
 				single_it["consignor_id"] = nid
@@ -2327,20 +2899,19 @@ static func _create_announced_auction(
 					"consignor_sect_id": str(npc.get("sect_id", "")),
 					"source": "npc",
 					"v_appraised": v_app,
-					"reserve": npc_reserve_of(gd, v_app),
+					"reserve": maxi(1, int(ceil(npc_res_mult * float(maxi(1, v_app)) - 1e-6))),
 					"listing_fee": 0,
 					"reserved_listing_fee": 0,
 					"hammer": 0,
 					"winner_id": "",
 					"status": "pending",
 				})
-				break
 
 	# (c) Pavilion/sect House lots (`consignor_id == ""`) filling up to target_lots (4..8).
-	var items := ItemFactory.new(gd)
+	var house_pools: Dictionary = _house_pool_for(gd, items)
 	var spawned_max_uses: bool = false
 	if is_gs and lots.size() < target_lots and arng.randf() < 0.65:
-		var elixir: Dictionary = _spawn_house_max_uses_pill(gd, items, arng)
+		var elixir: Dictionary = _spawn_house_max_uses_pill(gd, items, arng, house_pools)
 		if not elixir.is_empty():
 			elixir["owner_id"] = auc_owner_id
 			elixir["consigned"] = true
@@ -2348,7 +2919,7 @@ static func _create_announced_auction(
 			elixir["consigned_auction_id"] = auc_id
 			var eid: String = db.add("items", elixir)
 			var erec: Dictionary = db.get_record("items", eid)
-			var v_app_e: int = _MarketAppraisal.v_appraised(gd, erec)
+			var v_app_e: int = _v_appraised_fast(gd, items, erec)
 			lot_seq += 1
 			lots.append({
 				"lot_id": "lot_%d" % lot_seq,
@@ -2357,7 +2928,7 @@ static func _create_announced_auction(
 				"consignor_sect_id": "",
 				"source": "house",
 				"v_appraised": v_app_e,
-				"reserve": house_reserve_of(gd, v_app_e),
+				"reserve": maxi(1, int(ceil(house_res_mult * float(maxi(1, v_app_e)) - 1e-6))),
 				"listing_fee": 0,
 				"reserved_listing_fee": 0,
 				"hammer": 0,
@@ -2370,7 +2941,7 @@ static func _create_announced_auction(
 	var guard: int = 0
 	while lots.size() < target_lots and guard < 32:
 		guard += 1
-		var hit: Dictionary = _spawn_house_lot_item(gd, items, arng, is_gs)
+		var hit: Dictionary = _spawn_house_lot_item(gd, items, arng, is_gs, house_pools)
 		if hit.is_empty():
 			continue
 		hit["owner_id"] = auc_owner_id
@@ -2379,7 +2950,7 @@ static func _create_announced_auction(
 		hit["consigned_auction_id"] = auc_id
 		var hid: String = db.add("items", hit)
 		var hrec: Dictionary = db.get_record("items", hid)
-		var v_app_h: int = _MarketAppraisal.v_appraised(gd, hrec)
+		var v_app_h: int = _v_appraised_fast(gd, items, hrec)
 		lot_seq += 1
 		lots.append({
 			"lot_id": "lot_%d" % lot_seq,
@@ -2388,7 +2959,7 @@ static func _create_announced_auction(
 			"consignor_sect_id": "",
 			"source": "house",
 			"v_appraised": v_app_h,
-			"reserve": house_reserve_of(gd, v_app_h),
+			"reserve": maxi(1, int(ceil(house_res_mult * float(maxi(1, v_app_h)) - 1e-6))),
 			"listing_fee": 0,
 			"reserved_listing_fee": 0,
 			"hammer": 0,
@@ -2401,8 +2972,13 @@ static func _create_announced_auction(
 	return auc_id
 
 
-static func _spawn_house_max_uses_pill(gd: GameData, items: ItemFactory, arng: RandomNumberGenerator) -> Dictionary:
-	var cands: Array[String] = []
+static func _house_pool_for(gd: GameData, items: ItemFactory) -> Dictionary:
+	if gd == null:
+		return {}
+	var gid: int = gd.get_instance_id()
+	if _house_gd_id == gid and is_instance_id_valid(_house_gd_id) and is_same(instance_from_id(_house_gd_id), gd):
+		return _house_cache
+	var max_uses_pills: Array[String] = []
 	for r in gd.recipes():
 		if not (r is Dictionary):
 			continue
@@ -2410,15 +2986,79 @@ static func _spawn_house_max_uses_pill(gd: GameData, items: ItemFactory, arng: R
 		if eff_v is Dictionary and int((eff_v as Dictionary).get("max_uses", 0)) > 0:
 			var rid: String = str(r.get("id", ""))
 			if rid != "":
-				cands.append(rid)
+				max_uses_pills.append(rid)
+	max_uses_pills.sort()
+
+	var bp_g2: Array[String] = []
+	var bp_g23: Array[String] = []
+	if gd.registry != null and gd.registry.has_file("items_named"):
+		for nv in Array(gd.file("items_named").get("named", [])):
+			if nv is Dictionary:
+				var nd: Dictionary = nv as Dictionary
+				var g: int = int(nd.get("grade", -1))
+				var nid: String = str(nd.get("id", ""))
+				if nid != "" and (g == 2 or g == 3) and items.is_craftable_named(nid):
+					if g == 2:
+						bp_g2.append(nid)
+					bp_g23.append(nid)
+	bp_g2.sort()
+	bp_g23.sort()
+
+	var dm_g2: Array[String] = []
+	var dm_g23: Array[String] = []
+	if gd.registry != null and gd.registry.has_file("crafting_diagrams"):
+		for dv in Array(gd.file("crafting_diagrams").get("diagrams", [])):
+			if dv is Dictionary:
+				var dd: Dictionary = dv as Dictionary
+				var g: int = int(dd.get("grade", -1))
+				var did: String = str(dd.get("id", ""))
+				if did != "" and did != "truong_xa" and (g == 2 or g == 3):
+					if g == 2:
+						dm_g2.append(did)
+					dm_g23.append(did)
+	dm_g2.sort()
+	dm_g23.sort()
+
+	var fams: Array[String] = []
+	if gd.registry != null and gd.registry.has_file("creatures_linh_thu"):
+		var fm: Variant = gd.file("creatures_linh_thu").get("beast_families", null)
+		if fm is Dictionary:
+			for k in (fm as Dictionary).keys():
+				fams.append(str(k))
+	fams.sort()
+
+	var sps: Array[String] = []
+	if gd.registry != null and gd.registry.has_file("creatures_linh_trung"):
+		var sm: Variant = gd.file("creatures_linh_trung").get("species", null)
+		if sm is Dictionary:
+			for k in (sm as Dictionary).keys():
+				sps.append(str(k))
+	sps.sort()
+
+	_house_gd_id = gid
+	_house_cache = {
+		"max_uses_pills": max_uses_pills,
+		"bp_g2": bp_g2,
+		"bp_g23": bp_g23,
+		"dm_g2": dm_g2,
+		"dm_g23": dm_g23,
+		"beast_fams": fams,
+		"insect_sps": sps,
+	}
+	return _house_cache
+
+
+static func _spawn_house_max_uses_pill(gd: GameData, items: ItemFactory, arng: RandomNumberGenerator, house_pools: Dictionary = {}) -> Dictionary:
+	var pools: Dictionary = house_pools if not house_pools.is_empty() else _house_pool_for(gd, items)
+	var cands: Array = pools.get("max_uses_pills", []) as Array
 	if cands.is_empty():
 		return {}
-	cands.sort()
-	var chosen: String = cands[arng.randi_range(0, cands.size() - 1)]
+	var chosen: String = str(cands[arng.randi_range(0, cands.size() - 1)])
 	return items.pill(chosen, 1, 1)
 
 
-static func _spawn_house_lot_item(gd: GameData, items: ItemFactory, arng: RandomNumberGenerator, is_great_seat: bool) -> Dictionary:
+static func _spawn_house_lot_item(gd: GameData, items: ItemFactory, arng: RandomNumberGenerator, is_great_seat: bool, house_pools: Dictionary = {}) -> Dictionary:
+	var pools: Dictionary = house_pools if not house_pools.is_empty() else _house_pool_for(gd, items)
 	var cat: String = _HOUSE_CATS[arng.randi_range(0, _HOUSE_CATS.size() - 1)]
 	match cat:
 		"artifact":
@@ -2445,33 +3085,15 @@ static func _spawn_house_lot_item(gd: GameData, items: ItemFactory, arng: Random
 				"qty": 1,
 			}
 		"artifact_blueprint":
-			var bps: Array[String] = []
-			if gd.registry != null and gd.registry.has_file("items_named"):
-				for nv in Array(gd.file("items_named").get("named", [])):
-					if nv is Dictionary:
-						var nd: Dictionary = nv as Dictionary
-						var g: int = int(nd.get("grade", -1))
-						var nid: String = str(nd.get("id", ""))
-						if nid != "" and (g == 2 or (is_great_seat and g == 3)) and items.is_craftable_named(nid):
-							bps.append(nid)
+			var bps: Array = (pools.get("bp_g23", []) if is_great_seat else pools.get("bp_g2", [])) as Array
 			if bps.is_empty():
 				return items.artifact(arng, 2, 2)
-			bps.sort()
-			return items.artifact_blueprint(bps[arng.randi_range(0, bps.size() - 1)], 1)
+			return items.artifact_blueprint(str(bps[arng.randi_range(0, bps.size() - 1)]), 1)
 		"diagram_manual":
-			var dms: Array[String] = []
-			if gd.registry != null and gd.registry.has_file("crafting_diagrams"):
-				for dv in Array(gd.file("crafting_diagrams").get("diagrams", [])):
-					if dv is Dictionary:
-						var dd: Dictionary = dv as Dictionary
-						var g: int = int(dd.get("grade", -1))
-						var did: String = str(dd.get("id", ""))
-						if did != "" and did != "truong_xa" and (g == 2 or (is_great_seat and g == 3)):
-							dms.append(did)
+			var dms: Array = (pools.get("dm_g23", []) if is_great_seat else pools.get("dm_g2", [])) as Array
 			if dms.is_empty():
 				return items.artifact(arng, 2, 2)
-			dms.sort()
-			return items.diagram_manual(dms[arng.randi_range(0, dms.size() - 1)])
+			return items.diagram_manual(str(dms[arng.randi_range(0, dms.size() - 1)]))
 		"talisman_pattern":
 			var pb_tier_p: int = 3 if (is_great_seat and arng.randf() < 0.4) else 2
 			return items.talisman_pattern("phu_bao_t%d" % pb_tier_p, pb_tier_p, true)
@@ -2479,40 +3101,145 @@ static func _spawn_house_lot_item(gd: GameData, items: ItemFactory, arng: Random
 			var sr: int = arng.randi_range(3, 5) if is_great_seat else arng.randi_range(3, 4)
 			return items.storage(sr)
 		"beast_egg":
-			var fams: Array[String] = []
-			if gd.registry != null and gd.registry.has_file("creatures_linh_thu"):
-				var fm: Variant = gd.file("creatures_linh_thu").get("beast_families", null)
-				if fm is Dictionary:
-					for k in (fm as Dictionary).keys():
-						fams.append(str(k))
+			var fams: Array = pools.get("beast_fams", []) as Array
 			if fams.is_empty():
 				return items.storage(3)
-			fams.sort()
 			var er: int = arng.randi_range(3, 4) if is_great_seat else 3
-			return items.beast_egg(fams[arng.randi_range(0, fams.size() - 1)], er)
+			return items.beast_egg(str(fams[arng.randi_range(0, fams.size() - 1)]), er)
 		"insect_brood":
-			var sps: Array[String] = []
-			if gd.registry != null and gd.registry.has_file("creatures_linh_trung"):
-				var sm: Variant = gd.file("creatures_linh_trung").get("species", null)
-				if sm is Dictionary:
-					for k in (sm as Dictionary).keys():
-						sps.append(str(k))
+			var sps: Array = pools.get("insect_sps", []) as Array
 			if sps.is_empty():
 				return items.storage(3)
-			sps.sort()
-			return items.insect_brood(sps[arng.randi_range(0, sps.size() - 1)], 1)
+			return items.insect_brood(str(sps[arng.randi_range(0, sps.size() - 1)]), 1)
 	return items.artifact(arng, 2, 2)
 
 
 # --- Internal Helpers -------------------------------------------------------------
 
-static func _find_auction(db: WorldDB, place_id: String, fire_season: int) -> String:
+static func _ensure_place_cache(db: WorldDB) -> void:
+	if db == null:
+		return
+	var db_id: int = db.get_instance_id()
+	var pcount: int = db.count("places")
+	if _place_cache_db_id == db_id and _place_cache_count == pcount \
+			and is_instance_id_valid(_place_cache_db_id) \
+			and is_same(instance_from_id(_place_cache_db_id), db):
+		return
+	_place_cache_db_id = db_id
+	_place_cache_count = pcount
+	_place_cache_venue_ids.clear()
+	_place_cache_venue_hashes.clear()
+	_place_cache_region_map.clear()
+	_place_cache_places_by_region.clear()
+	var vids: Array[String] = []
+	for p in db.all("places"):
+		var pid: String = str(p.get("id", ""))
+		if pid == "":
+			continue
+		var rid: String = str(p.get("region_id", ""))
+		_place_cache_region_map[pid] = rid
+		if rid != "":
+			if not _place_cache_places_by_region.has(rid):
+				_place_cache_places_by_region[rid] = []
+			(_place_cache_places_by_region[rid] as Array).append(pid)
+		if not bool(p.get("market", false)):
+			continue
+		var pk: String = str(p.get("kind", ""))
+		if pk == "great_seat" or pk == "city":
+			vids.append(pid)
+	vids.sort()
+	var n: int = vids.size()
+	_place_cache_venue_ids.resize(n)
+	_place_cache_venue_hashes.resize(n)
+	for i in n:
+		var vid: String = vids[i]
+		_place_cache_venue_ids[i] = vid
+		_place_cache_venue_hashes[i] = int(RngUtils.stable_hash(vid))
+
+
+static func _ensure_active_auctions(db: WorldDB) -> void:
+	if db == null:
+		return
+	var db_id: int = db.get_instance_id()
+	var acount: int = db.count(TABLE)
+	if _active_auc_db_id == db_id and _active_auc_total_count == acount \
+			and is_instance_id_valid(_active_auc_db_id) \
+			and is_same(instance_from_id(_active_auc_db_id), db):
+		return
+	_active_auc_db_id = db_id
+	_active_auc_total_count = acount
+	_active_auc_ids.clear()
+	_auc_by_place_fire.clear()
+	if acount == 0:
+		return
 	for raw_a in db.all(TABLE):
-		if raw_a is Dictionary:
-			var a: Dictionary = raw_a as Dictionary
-			if str(a.get("place_id", "")) == place_id and int(a.get("fire_season", -1)) == fire_season:
-				return str(a.get("id", ""))
-	return ""
+		if not (raw_a is Dictionary):
+			continue
+		var a: Dictionary = raw_a as Dictionary
+		var aid: String = str(a.get("id", ""))
+		if aid == "":
+			continue
+		var st: String = str(a.get("status", ""))
+		if st == "announced" or st == "open":
+			_active_auc_ids[aid] = true
+		var pfk: String = "%s|%d" % [str(a.get("place_id", "")), int(a.get("fire_season", -1))]
+		if not _auc_by_place_fire.has(pfk):
+			_auc_by_place_fire[pfk] = aid
+
+
+static func _active_auctions(db: WorldDB) -> Array:
+	var out: Array = []
+	if db == null or db.count(TABLE) == 0:
+		return out
+	_ensure_active_auctions(db)
+	var stale: Array = []
+	for aid_v in _active_auc_ids:
+		var aid: String = str(aid_v)
+		var auc: Dictionary = db.get_record(TABLE, aid)
+		if auc.is_empty():
+			stale.append(aid)
+			continue
+		var st: String = str(auc.get("status", ""))
+		if st != "announced" and st != "open":
+			stale.append(aid)
+			continue
+		out.append(auc)
+	for sid in stale:
+		_active_auc_ids.erase(sid)
+	return out
+
+
+static func _register_active_auction(db: WorldDB, auc_id: String, place_id: String, fire_season: int) -> void:
+	if db == null or auc_id == "":
+		return
+	var db_id: int = db.get_instance_id()
+	var acount: int = db.count(TABLE)
+	if _active_auc_db_id == db_id and _active_auc_total_count == acount - 1 \
+			and is_instance_id_valid(_active_auc_db_id) \
+			and is_same(instance_from_id(_active_auc_db_id), db):
+		_active_auc_total_count = acount
+		_active_auc_ids[auc_id] = true
+		var pfk: String = "%s|%d" % [place_id, fire_season]
+		if not _auc_by_place_fire.has(pfk):
+			_auc_by_place_fire[pfk] = auc_id
+	else:
+		_active_auc_total_count = -1
+
+
+static func _mark_auction_inactive(db: WorldDB, auc_id: String) -> void:
+	if db == null or auc_id == "":
+		return
+	if _active_auc_db_id == db.get_instance_id() \
+			and is_instance_id_valid(_active_auc_db_id) \
+			and is_same(instance_from_id(_active_auc_db_id), db):
+		_active_auc_ids.erase(auc_id)
+
+
+static func _find_auction(db: WorldDB, place_id: String, fire_season: int) -> String:
+	if db == null or db.count(TABLE) == 0:
+		return ""
+	_ensure_active_auctions(db)
+	return str(_auc_by_place_fire.get("%s|%d" % [place_id, fire_season], ""))
 
 
 static func _active_holder_sect_id(db: WorldDB, place_id: String) -> String:
@@ -2559,7 +3286,7 @@ static func _consignor_sect_of(db: WorldDB, lot: Dictionary) -> String:
 	if stored != "":
 		return stored
 	if db != null:
-		return str(db.get_record("people", cid).get("sect_id", ""))
+		return str(db.peek_record("people", cid).get("sect_id", ""))
 	return ""
 
 
@@ -2572,14 +3299,732 @@ static func _auction_has_player_lot(auc: Dictionary, player_id: String) -> bool:
 	return false
 
 
-static func _regional_bidder_pool(db: WorldDB, auc: Dictionary, exclude_id: String) -> Array:
+static func _sort_npcs_by_id(arr: Array) -> void:
+	var n: int = arr.size()
+	if n <= 1:
+		return
+	var id_map: Dictionary = {}
+	var ids := PackedStringArray()
+	ids.resize(n)
+	for i in n:
+		var p: Dictionary = arr[i] as Dictionary
+		var pid: String = str(p.id)
+		ids[i] = pid
+		id_map[pid] = p
+	ids.sort()
+	for i in n:
+		arr[i] = id_map[ids[i]]
+
+
+static func _collect_allowed_regions(db: WorldDB, place_id: String, reg_id: String, market_sect_id: String, out_regs: Dictionary) -> bool:
+	var eff_reg: String = reg_id
+	if eff_reg == "" and place_id != "":
+		eff_reg = str(_place_cache_region_map.get(place_id, ""))
+	var place_reg: String = str(_place_cache_region_map.get(place_id, "")) if place_id != "" else ""
+	var local_regs: Dictionary = {}
+	if eff_reg != "":
+		local_regs[eff_reg] = true
+	if market_sect_id != "":
+		var mrec: Dictionary = db.get_record(WorldEconomy.TABLE, WorldEconomy.market_id(market_sect_id))
+		var mregs: Variant = mrec.get("regions", null)
+		if mregs is Dictionary:
+			for rk in (mregs as Dictionary):
+				var rks: String = str(rk)
+				if rks != "":
+					local_regs[rks] = true
+	if local_regs.is_empty():
+		return false
+	if place_id != "" and (place_reg == "" or not local_regs.has(place_reg)):
+		return false
+	for rk in local_regs:
+		out_regs[rk] = true
+	return true
+
+
+static func _top_k_npcs_by_id(arr: Array, k: int) -> Array:
+	var n: int = arr.size()
+	if n <= 1 or k <= 0:
+		return arr.slice(0, maxi(0, k)) if n > 0 and k > 0 else []
+	if n <= k * 2:
+		var cp: Array = arr.duplicate()
+		_sort_npcs_by_id(cp)
+		return cp if n <= k else cp.slice(0, k)
+	var top_ids: Array[String] = []
+	var id_map: Dictionary = {}
+	var cutoff: String = ""
+	for raw_p in arr:
+		var p: Dictionary = raw_p as Dictionary
+		var pid: String = str(p.id)
+		if top_ids.size() < k:
+			top_ids.append(pid)
+			id_map[pid] = p
+			if top_ids.size() == k:
+				top_ids.sort()
+				cutoff = top_ids[k - 1]
+		elif pid < cutoff:
+			var evicted: String = top_ids[k - 1]
+			id_map.erase(evicted)
+			id_map[pid] = p
+			var ins: int = k - 2
+			while ins >= 0 and top_ids[ins] > pid:
+				top_ids[ins + 1] = top_ids[ins]
+				ins -= 1
+			top_ids[ins + 1] = pid
+			cutoff = top_ids[k - 1]
+	if top_ids.size() < k:
+		top_ids.sort()
 	var out: Array = []
+	out.resize(top_ids.size())
+	for i in top_ids.size():
+		out[i] = id_map[top_ids[i]]
+	return out
+
+
+static func _v_appraised_fast(gd: GameData, items: ItemFactory, item: Dictionary) -> int:
+	if gd == null or item.is_empty():
+		return 1
+	var kind: String = str(item.get("kind", ""))
+	if kind == "artifact":
+		return _MarketAppraisal.v_appraised(gd, item)
+	if kind == "talisman":
+		if bool(item.get("is_phu_bao", false)):
+			return items.phu_bao_value(item)
+		return maxi(1, items.talisman_value(item))
+	return maxi(1, items.value_of(item))
+
+
+static func _build_season_region_index(
+	gd: GameData,
+	db: WorldDB,
+	venues: Array,
+	to_open: Array,
+	player_id: String,
+	has_money: bool,
+	reserve_arr: Array
+) -> Dictionary:
+	_ensure_place_cache(db)
+	var ann_k: int = 48
+	var ann_regs: Dictionary = {}
+	for p in venues:
+		var pd: Dictionary = p as Dictionary
+		var pid: String = str(pd.get("id", ""))
+		_collect_allowed_regions(db, pid, str(pd.get("region_id", "")), MoneyLedger.market_sect_of(db, pid), ann_regs)
+
+	var open_regs: Dictionary = {}
+	var reg_min_thresh_map: Dictionary = {}
+	var reg_need_gs_map: Dictionary = {}
+	var auc_open_meta: Dictionary = {}
+	if player_id == "" and has_money:
+		for auc_v in to_open:
+			var auc: Dictionary = auc_v as Dictionary
+			if _auction_has_player_lot(auc, player_id):
+				continue
+			var aid: String = str(auc.get("id", ""))
+			if aid == "":
+				continue
+			var local_regs: Dictionary = {}
+			if not _collect_allowed_regions(db, str(auc.get("place_id", "")), str(auc.get("region_id", "")), str(auc.get("market_sect_id", "")), local_regs):
+				continue
+			var is_gs: bool = bool(auc.get("is_great_seat", false))
+			var eval_cache_v: Variant = auc.get("eval_cache", null)
+			var eval_cache_empty: bool = not (eval_cache_v is Dictionary) or (eval_cache_v as Dictionary).is_empty()
+			var lots_v: Variant = auc.get("lots", null)
+			var lots_arr: Array = lots_v as Array if lots_v is Array else []
+			var min_thresh: int = 999999999
+			var lot_consignors: Dictionary = {}
+			for lj_v in lots_arr:
+				if not (lj_v is Dictionary):
+					continue
+				var lj: Dictionary = lj_v as Dictionary
+				if str(lj.get("status", "pending")) != "pending":
+					continue
+				var rj: int = maxi(1, int(lj.get("reserve", 1)))
+				if rj < min_thresh:
+					min_thresh = rj
+				var cid_j: String = str(lj.get("consignor_id", ""))
+				if cid_j != "":
+					lot_consignors[cid_j] = true
+				if eval_cache_empty:
+					var it_j: Dictionary = db.get_record("items", str(lj.get("item_id", "")))
+					if not it_j.is_empty() and str(it_j.get("kind", "")) == "artifact":
+						var vj: int = int(lj.get("v_appraised", _MarketAppraisal.v_appraised(gd, it_j)))
+						var af_j: int = int(floor(0.90 * float(maxi(rj, int(floor(0.55 * float(vj)))))))
+						if af_j < min_thresh:
+							min_thresh = af_j
+			if min_thresh == 999999999:
+				min_thresh = 1
+			auc_open_meta[aid] = {
+				"regs": local_regs.keys(),
+				"allowed_regs": local_regs,
+				"min_thresh": min_thresh,
+				"is_gs": is_gs,
+				"lot_consignors": lot_consignors,
+			}
+			for rk in local_regs:
+				open_regs[rk] = true
+				if not reg_min_thresh_map.has(rk) or min_thresh < int(reg_min_thresh_map[rk]):
+					reg_min_thresh_map[rk] = min_thresh
+				if is_gs:
+					reg_need_gs_map[rk] = true
+
+	var reg_to_idx: Dictionary = {}
+	var reg_list: Array[String] = []
+	for rk in ann_regs:
+		var rks: String = str(rk)
+		if not reg_to_idx.has(rks):
+			reg_to_idx[rks] = reg_list.size()
+			reg_list.append(rks)
+	for rk in open_regs:
+		var rks: String = str(rk)
+		if not reg_to_idx.has(rks):
+			reg_to_idx[rks] = reg_list.size()
+			reg_list.append(rks)
+
+	var n_regs: int = reg_list.size()
+	if n_regs == 0:
+		return {}
+
+	var r_sz: int = reserve_arr.size()
+	var r_max: int = r_sz - 1
+	var res_f := PackedFloat64Array()
+	res_f.resize(r_sz)
+	var min_res_f: float = 0.0
+	for ri in r_sz:
+		var rv: float = float(reserve_arr[ri])
+		res_f[ri] = rv
+		if ri == 0 or rv < min_res_f:
+			min_res_f = rv
+
+	var place_to_ridx: Dictionary = {}
+	var reg_flags := PackedByteArray()   # bit 1: ann, bit 2: open, bit 4: gs
+	reg_flags.resize(n_regs)
+	var reg_min_thresh := PackedInt32Array()
+	reg_min_thresh.resize(n_regs)
+	var reg_min_purse := PackedFloat64Array()
+	reg_min_purse.resize(n_regs)
+	var reg_top_ids: Array = []
+	reg_top_ids.resize(n_regs)
+	var reg_top_map: Array = []
+	reg_top_map.resize(n_regs)
+	var reg_top_cut: Array[String] = []
+	reg_top_cut.resize(n_regs)
+	var reg_rich: Array = []
+	reg_rich.resize(n_regs)
+	var reg_elders: Array = []
+	reg_elders.resize(n_regs)
+
+	for i in n_regs:
+		var rk: String = reg_list[i]
+		var plist_v: Variant = _place_cache_places_by_region.get(rk, null)
+		if plist_v is Array:
+			for pid_w in (plist_v as Array):
+				place_to_ridx[pid_w] = i
+		var fl: int = 0
+		if ann_regs.has(rk):
+			fl |= 1
+			var empty_ids: Array[String] = []
+			reg_top_ids[i] = empty_ids
+			reg_top_map[i] = {}
+			reg_top_cut[i] = "\uffff"
+		if open_regs.has(rk):
+			fl |= 2
+			var mt: int = int(reg_min_thresh_map[rk])
+			reg_min_thresh[i] = mt
+			reg_min_purse[i] = float(mt) + min_res_f - 1e-6
+			reg_rich[i] = []
+			if reg_need_gs_map.has(rk):
+				fl |= 4
+				reg_elders[i] = []
+		reg_flags[i] = fl
+
+	var liv: Array = db.living_raw()
+	for p: Dictionary in liv:
+		var ridx: int = int(place_to_ridx.get(p.get("location_id"), -1))
+		if ridx < 0:
+			continue
+		var fl: int = reg_flags[ridx]
+		var valid_checked: bool = false
+		if (fl & 1) != 0:
+			var pid_v: Variant = p.get("id")
+			if pid_v is String:
+				var pid_s: String = pid_v as String
+				if pid_s != "" and pid_s < reg_top_cut[ridx]:
+					if not bool(p.get("alive", false)) or bool(p.get("is_player", false)) or bool(p.get("is_beast", false)):
+						continue
+					valid_checked = true
+					var tids: Array[String] = reg_top_ids[ridx] as Array[String]
+					tids.append(pid_s)
+					(reg_top_map[ridx] as Dictionary)[pid_s] = p
+					var tsz: int = tids.size()
+					if tsz == ann_k and reg_top_cut[ridx] == "\uffff":
+						tids.sort()
+						reg_top_cut[ridx] = tids[ann_k - 1]
+					elif tsz >= 128:
+						tids.sort()
+						tids.resize(ann_k)
+						reg_top_cut[ridx] = tids[ann_k - 1]
+		if (fl & 2) != 0:
+			var lt_v: Variant = p.get("linh_thach")
+			var purse: float = float(lt_v) if lt_v != null else 0.0
+			var rich_cand: bool = purse >= reg_min_purse[ridx]
+			var elder_cand: bool = false
+			if (fl & 4) != 0:
+				var rk_v: Variant = p.get("sect_rank")
+				if rk_v == "truong_lao" or rk_v == "tong_chu":
+					elder_cand = true
+			if rich_cand or elder_cand:
+				if not valid_checked:
+					if not bool(p.get("alive", false)) or bool(p.get("is_player", false)) or bool(p.get("is_beast", false)):
+						continue
+				if str(p.get("id", "")) == "":
+					continue
+				if rich_cand:
+					var r_idx: int = int(p.get("realm_index", 0))
+					var r_clamped: int = 0 if r_idx < 0 else (r_max if r_idx > r_max else r_idx)
+					if int(floor(purse - res_f[r_clamped])) >= reg_min_thresh[ridx]:
+						(reg_rich[ridx] as Array).append(p)
+				if elder_cand:
+					(reg_elders[ridx] as Array).append(p)
+
+	var reg_top_npcs: Array = []
+	reg_top_npcs.resize(n_regs)
+	for i in n_regs:
+		if (reg_flags[i] & 1) != 0:
+			var tids: Array[String] = reg_top_ids[i] as Array[String]
+			tids.sort()
+			var take_n: int = mini(ann_k, tids.size())
+			var tmap: Dictionary = reg_top_map[i] as Dictionary
+			var top_npcs: Array = []
+			top_npcs.resize(take_n)
+			for ti in take_n:
+				top_npcs[ti] = tmap[tids[ti]]
+			reg_top_npcs[i] = top_npcs
+
+	return {
+		"ann_top_k": ann_k,
+		"reg_to_idx": reg_to_idx,
+		"ann_regs": ann_regs,
+		"open_regs": open_regs,
+		"reg_top_npcs": reg_top_npcs,
+		"reg_rich": reg_rich,
+		"reg_elders": reg_elders,
+		"auc_open_meta": auc_open_meta,
+	}
+
+
+static func _top_k_npcs_for_auction(db: WorldDB, auc: Dictionary, pool_ctx: Variant, k: int) -> Array:
+	if pool_ctx is Dictionary and (pool_ctx as Dictionary).has("season_idx"):
+		var sidx: Dictionary = (pool_ctx as Dictionary)["season_idx"] as Dictionary
+		if k <= int(sidx.get("ann_top_k", 0)):
+			_ensure_place_cache(db)
+			var local_regs: Dictionary = {}
+			if _collect_allowed_regions(db, str(auc.get("place_id", "")), str(auc.get("region_id", "")), str(auc.get("market_sect_id", "")), local_regs):
+				var ann_regs: Dictionary = sidx["ann_regs"] as Dictionary
+				var all_ok: bool = true
+				for rk in local_regs:
+					if not ann_regs.has(rk):
+						all_ok = false
+						break
+				if all_ok:
+					var reg_to_idx: Dictionary = sidx["reg_to_idx"] as Dictionary
+					var reg_top_npcs: Array = sidx["reg_top_npcs"] as Array
+					if local_regs.size() == 1:
+						var only_rk: String = str(local_regs.keys()[0])
+						var bucket: Array = reg_top_npcs[int(reg_to_idx[only_rk])] as Array
+						return bucket if bucket.size() <= k else bucket.slice(0, k)
+					var merged: Array = []
+					for rk in local_regs:
+						merged.append_array(reg_top_npcs[int(reg_to_idx[rk])] as Array)
+					return _top_k_npcs_by_id(merged, k)
+	var pool: Array = _regional_bidder_pool_ctx(db, auc, pool_ctx as Dictionary, false) if pool_ctx is Dictionary else _regional_bidder_pool(db, auc, "")
+	return _top_k_npcs_by_id(pool, k)
+
+
+static func _build_auction_budget_idx_from_season(
+	_gd: GameData,
+	db: WorldDB,
+	auc: Dictionary,
+	_lots: Array,
+	_start_idx: int,
+	pool_ctx: Dictionary,
+	reserve_arr: Array
+) -> Variant:
+	var sidx: Dictionary = pool_ctx["season_idx"] as Dictionary
+	var aid: String = str(auc.get("id", ""))
+	var auc_meta_map: Dictionary = sidx["auc_open_meta"] as Dictionary
+	if not auc_meta_map.has(aid):
+		return null
+	var meta: Dictionary = auc_meta_map[aid] as Dictionary
+	var allowed_regs: Dictionary = meta["allowed_regs"] as Dictionary
+	var regs: Array = meta["regs"] as Array
+	var is_gs: bool = bool(meta["is_gs"])
+	var min_thresh: int = int(meta["min_thresh"])
+	var lot_consignors: Dictionary = meta["lot_consignors"] as Dictionary
+	var reg_to_idx: Dictionary = sidx["reg_to_idx"] as Dictionary
+	var reg_rich: Array = sidx["reg_rich"] as Array
+	var reg_elders: Array = sidx["reg_elders"] as Array
+
+	var r_sz: int = reserve_arr.size()
+	var r_max: int = r_sz - 1
+	var res_f := PackedFloat64Array()
+	res_f.resize(r_sz)
+	for ri in r_sz:
+		res_f[ri] = float(reserve_arr[ri])
+
+	var cash_entries: Array = []
+	var elders: Array = []
+	var entry_by_id: Dictionary = {}
+	var consignor_npcs: Dictionary = {}
+
+	for rk in regs:
+		var ridx: int = int(reg_to_idx[rk])
+		for raw_npc in (reg_rich[ridx] as Array):
+			var npc: Dictionary = raw_npc as Dictionary
+			var nid: String = str(npc.id)
+			var r_idx: int = int(npc.get("realm_index", 0))
+			var r_clamped: int = 0 if r_idx < 0 else (r_max if r_idx > r_max else r_idx)
+			var cm: int = int(floor(float(npc.get("linh_thach", 0.0)) - res_f[r_clamped]))
+			if cm < 0:
+				cm = 0
+			var is_elder: bool = false
+			var sid: String = ""
+			if is_gs:
+				var rk_v: Variant = npc.get("sect_rank", "")
+				if rk_v == "truong_lao" or rk_v == "tong_chu":
+					is_elder = true
+					sid = str(npc.get("sect_id", ""))
+			if cm >= min_thresh:
+				var ent := {
+					"npc": npc,
+					"nid": nid,
+					"cash_max": cm,
+					"realm": r_idx,
+					"is_elder": is_elder,
+					"sect_id": sid,
+					"in_cash": true,
+				}
+				cash_entries.append(ent)
+				entry_by_id[nid] = ent
+				if is_elder:
+					elders.append(ent)
+			elif is_elder:
+				var e_ent := {
+					"npc": npc,
+					"nid": nid,
+					"cash_max": cm,
+					"realm": r_idx,
+					"is_elder": true,
+					"sect_id": sid,
+					"in_cash": false,
+				}
+				elders.append(e_ent)
+				entry_by_id[nid] = e_ent
+		if is_gs:
+			var elist_v: Variant = reg_elders[ridx]
+			if elist_v is Array:
+				for raw_npc in (elist_v as Array):
+					var npc: Dictionary = raw_npc as Dictionary
+					var nid: String = str(npc.id)
+					if entry_by_id.has(nid):
+						continue
+					var r_idx: int = int(npc.get("realm_index", 0))
+					var r_clamped: int = 0 if r_idx < 0 else (r_max if r_idx > r_max else r_idx)
+					var cm: int = int(floor(float(npc.get("linh_thach", 0.0)) - res_f[r_clamped]))
+					if cm < 0:
+						cm = 0
+					var in_c: bool = cm >= min_thresh
+					var e_ent := {
+						"npc": npc,
+						"nid": nid,
+						"cash_max": cm,
+						"realm": r_idx,
+						"is_elder": true,
+						"sect_id": str(npc.get("sect_id", "")),
+						"in_cash": in_c,
+					}
+					elders.append(e_ent)
+					entry_by_id[nid] = e_ent
+					if in_c:
+						cash_entries.append(e_ent)
+
+	# Any NPC consignor whose purse grew from an earlier auction settlement in this same season.
+	var sold_c_v: Variant = pool_ctx.get("season_sold_consignors", null)
+	if sold_c_v is Dictionary and not (sold_c_v as Dictionary).is_empty():
+		for cid_k in (sold_c_v as Dictionary):
+			var cid: String = str(cid_k)
+			if entry_by_id.has(cid):
+				continue
+			var npc: Dictionary = db.peek_record("people", cid)
+			if npc.is_empty() or not bool(npc.get("alive", false)) or bool(npc.get("is_player", false)) or bool(npc.get("is_beast", false)):
+				continue
+			var pr: String = str(_place_cache_region_map.get(str(npc.get("location_id", "")), ""))
+			if not allowed_regs.has(pr):
+				continue
+			var r_idx: int = int(npc.get("realm_index", 0))
+			var r_clamped: int = 0 if r_idx < 0 else (r_max if r_idx > r_max else r_idx)
+			var cm: int = int(floor(float(npc.get("linh_thach", 0.0)) - res_f[r_clamped]))
+			if cm < min_thresh:
+				continue
+			var is_elder: bool = false
+			var sid: String = ""
+			if is_gs:
+				var rk_v: Variant = npc.get("sect_rank", "")
+				if rk_v == "truong_lao" or rk_v == "tong_chu":
+					is_elder = true
+					sid = str(npc.get("sect_id", ""))
+			var ent := {
+				"npc": npc,
+				"nid": cid,
+				"cash_max": cm,
+				"realm": r_idx,
+				"is_elder": is_elder,
+				"sect_id": sid,
+				"in_cash": true,
+			}
+			cash_entries.append(ent)
+			entry_by_id[cid] = ent
+			if is_elder:
+				elders.append(ent)
+
+	# Track regional consignors of this auction's pending lots so selling Lot k can promote them for Lot k+1.
+	if not lot_consignors.is_empty():
+		for cid_k in lot_consignors:
+			var cid: String = str(cid_k)
+			if entry_by_id.has(cid):
+				continue
+			var npc: Dictionary = db.peek_record("people", cid)
+			if npc.is_empty() or not bool(npc.get("alive", false)) or bool(npc.get("is_player", false)) or bool(npc.get("is_beast", false)):
+				continue
+			var pr: String = str(_place_cache_region_map.get(str(npc.get("location_id", "")), ""))
+			if allowed_regs.has(pr):
+				consignor_npcs[cid] = npc
+
+	cash_entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a["cash_max"]) > int(b["cash_max"])
+	)
+	return {
+		"min_thresh": min_thresh,
+		"is_gs": is_gs,
+		"cash_entries": cash_entries,
+		"elders": elders,
+		"entry_by_id": entry_by_id,
+		"consignor_npcs": consignor_npcs,
+	}
+
+
+static func _build_auction_budget_idx(
+	gd: GameData,
+	db: WorldDB,
+	auc: Dictionary,
+	lots: Array,
+	start_idx: int,
+	pool: Array,
+	reserve_arr: Array
+) -> Dictionary:
+	var is_gs: bool = bool(auc.get("is_great_seat", false))
+	var eval_cache_v: Variant = auc.get("eval_cache", null)
+	var eval_cache_empty: bool = not (eval_cache_v is Dictionary) or (eval_cache_v as Dictionary).is_empty()
+	var min_thresh: int = 999999999
+	var lot_consignors: Dictionary = {}
+	for j in range(start_idx, lots.size()):
+		if not (lots[j] is Dictionary):
+			continue
+		var lj: Dictionary = lots[j] as Dictionary
+		if str(lj.get("status", "pending")) != "pending":
+			continue
+		var rj: int = maxi(1, int(lj.get("reserve", 1)))
+		if rj < min_thresh:
+			min_thresh = rj
+		var cid_j: String = str(lj.get("consignor_id", ""))
+		if cid_j != "":
+			lot_consignors[cid_j] = true
+		if eval_cache_empty:
+			var it_j: Dictionary = db.get_record("items", str(lj.get("item_id", "")))
+			if not it_j.is_empty() and str(it_j.get("kind", "")) == "artifact":
+				var vj: int = int(lj.get("v_appraised", _MarketAppraisal.v_appraised(gd, it_j)))
+				var af_j: int = int(floor(0.90 * float(maxi(rj, int(floor(0.55 * float(vj)))))))
+				if af_j < min_thresh:
+					min_thresh = af_j
+	if min_thresh == 999999999:
+		min_thresh = 1
+
+	var r_sz: int = reserve_arr.size()
+	var r_max: int = r_sz - 1
+	var res_f := PackedFloat64Array()
+	res_f.resize(r_sz)
+	for ri in r_sz:
+		res_f[ri] = float(reserve_arr[ri])
+
+	var cash_entries: Array = []
+	var elders: Array = []
+	var entry_by_id: Dictionary = {}
+	var consignor_npcs: Dictionary = {}
+	var has_consignors: bool = not lot_consignors.is_empty()
+
+	for raw_npc in pool:
+		var npc: Dictionary = raw_npc as Dictionary
+		var nid: String = str(npc.id)
+		if has_consignors and lot_consignors.has(nid):
+			consignor_npcs[nid] = npc
+		var r_idx: int = int(npc.get("realm_index", 0))
+		var r_clamped: int = 0 if r_idx < 0 else (r_max if r_idx > r_max else r_idx)
+		var purse: float = float(npc.get("linh_thach", 0.0))
+		var cm: int = int(floor(purse - res_f[r_clamped]))
+		if cm < 0:
+			cm = 0
+		var is_elder: bool = false
+		var sid: String = ""
+		if is_gs:
+			var rk_s: String = str(npc.get("sect_rank", ""))
+			if rk_s == "truong_lao" or rk_s == "tong_chu":
+				is_elder = true
+				sid = str(npc.get("sect_id", ""))
+		if cm >= min_thresh:
+			var ent := {
+				"npc": npc,
+				"nid": nid,
+				"cash_max": cm,
+				"realm": r_idx,
+				"is_elder": is_elder,
+				"sect_id": sid,
+				"in_cash": true,
+			}
+			cash_entries.append(ent)
+			entry_by_id[nid] = ent
+			if is_elder:
+				elders.append(ent)
+		elif is_elder:
+			var e_ent := {
+				"npc": npc,
+				"nid": nid,
+				"cash_max": cm,
+				"realm": r_idx,
+				"is_elder": true,
+				"sect_id": sid,
+				"in_cash": false,
+			}
+			elders.append(e_ent)
+			entry_by_id[nid] = e_ent
+
+	cash_entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a["cash_max"]) > int(b["cash_max"])
+	)
+	return {
+		"min_thresh": min_thresh,
+		"is_gs": is_gs,
+		"cash_entries": cash_entries,
+		"elders": elders,
+		"entry_by_id": entry_by_id,
+		"consignor_npcs": consignor_npcs,
+	}
+
+
+static func _update_auction_budget_idx(bidx: Dictionary, db: WorldDB, npc_id: String, reserve_arr: Array) -> void:
+	if npc_id == "":
+		return
+	var entry_by_id: Dictionary = bidx["entry_by_id"] as Dictionary
+	var cash_entries: Array = bidx["cash_entries"] as Array
+	var min_thresh: int = int(bidx["min_thresh"])
+	var npc: Dictionary
+	var ent: Dictionary
+	if entry_by_id.has(npc_id):
+		ent = entry_by_id[npc_id] as Dictionary
+		npc = ent["npc"] as Dictionary
+	else:
+		var cons_npcs: Dictionary = bidx["consignor_npcs"] as Dictionary
+		if not cons_npcs.has(npc_id):
+			return
+		npc = cons_npcs[npc_id] as Dictionary
+	var r_idx: int = int(npc.get("realm_index", 0))
+	var r_clamped: int = clampi(r_idx, 0, reserve_arr.size() - 1)
+	var new_cm: int = maxi(0, int(floor(float(npc.get("linh_thach", 0.0)) - float(reserve_arr[r_clamped]))))
+	if entry_by_id.has(npc_id):
+		var old_cm: int = int(ent["cash_max"])
+		if new_cm == old_cm:
+			return
+		ent["cash_max"] = new_cm
+		if not bool(ent["in_cash"]) and new_cm >= min_thresh:
+			ent["in_cash"] = true
+			cash_entries.append(ent)
+		if bool(ent["in_cash"]):
+			cash_entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+				return int(a["cash_max"]) > int(b["cash_max"])
+			)
+	elif new_cm >= min_thresh:
+		var is_gs: bool = bool(bidx["is_gs"])
+		var is_elder: bool = false
+		var sid: String = ""
+		if is_gs:
+			var rk_s: String = str(npc.get("sect_rank", ""))
+			if rk_s == "truong_lao" or rk_s == "tong_chu":
+				is_elder = true
+				sid = str(npc.get("sect_id", ""))
+		var new_ent := {
+			"npc": npc,
+			"nid": npc_id,
+			"cash_max": new_cm,
+			"realm": r_idx,
+			"is_elder": is_elder,
+			"sect_id": sid,
+			"in_cash": true,
+		}
+		entry_by_id[npc_id] = new_ent
+		cash_entries.append(new_ent)
+		if is_elder:
+			(bidx["elders"] as Array).append(new_ent)
+		cash_entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			return int(a["cash_max"]) > int(b["cash_max"])
+		)
+
+
+static func _affordable_from_budget_idx(
+	bidx: Dictionary,
+	thresh: int,
+	is_gs: bool,
+	consignor_id: String,
+	consignor_sect_id: String,
+	sect_budgets_rem: Dictionary
+) -> Array:
+	var out: Array = []
+	for e in (bidx["cash_entries"] as Array):
+		var cash_max: int = int(e["cash_max"])
+		if cash_max < thresh:
+			break
+		var nid: String = str(e["nid"])
+		if consignor_id != "" and nid == consignor_id:
+			continue
+		var s_est: int = 0
+		if is_gs and bool(e["is_elder"]):
+			var sid_e: String = str(e["sect_id"])
+			if sid_e != "" and sid_e != consignor_sect_id:
+				s_est = maxi(0, int(sect_budgets_rem.get(sid_e, 0)))
+		out.append([e["npc"], nid, cash_max, s_est, int(e["realm"])])
+	if is_gs:
+		for e in (bidx["elders"] as Array):
+			var cash_max: int = int(e["cash_max"])
+			if cash_max >= thresh:
+				continue
+			var nid: String = str(e["nid"])
+			if consignor_id != "" and nid == consignor_id:
+				continue
+			var sid_e: String = str(e["sect_id"])
+			if sid_e == "" or sid_e == consignor_sect_id:
+				continue
+			var s_est: int = maxi(0, int(sect_budgets_rem.get(sid_e, 0)))
+			if cash_max + s_est < thresh:
+				continue
+			out.append([e["npc"], nid, cash_max, s_est, int(e["realm"])])
+	return out
+
+
+static func _regional_bidder_pool_ctx(db: WorldDB, auc: Dictionary, pool_ctx: Dictionary, sorted_by_id: bool = true) -> Array:
 	if db == null:
-		return out
+		return []
+	_ensure_place_cache(db)
 	var place_id: String = str(auc.get("place_id", ""))
 	var reg_id: String = str(auc.get("region_id", ""))
 	if reg_id == "" and place_id != "":
-		reg_id = str(db.get_record("places", place_id).get("region_id", ""))
+		reg_id = str(_place_cache_region_map.get(place_id, ""))
 	var allowed_regs: Dictionary = {}
 	if reg_id != "":
 		allowed_regs[reg_id] = true
@@ -2590,7 +4035,148 @@ static func _regional_bidder_pool(db: WorldDB, auc: Dictionary, exclude_id: Stri
 		if mregs is Dictionary:
 			for rk in (mregs as Dictionary):
 				allowed_regs[str(rk)] = true
-	var place_reg_cache: Dictionary = {}
+	var place_reg: String = str(_place_cache_region_map.get(place_id, ""))
+
+	# Verify whether a partial wanted_regs build covers this auction; if not, upgrade to full build.
+	var need_full: bool = allowed_regs.is_empty() or (place_id != "" and not allowed_regs.has(place_reg))
+	if not need_full and bool(pool_ctx.get("built", false)) and bool(pool_ctx.get("partial", false)):
+		var covered: Dictionary = pool_ctx.get("wanted_regs", {}) as Dictionary
+		for rk in allowed_regs:
+			if not covered.has(rk):
+				need_full = true
+				break
+
+	if not bool(pool_ctx.get("built", false)) or (need_full and bool(pool_ctx.get("partial", false))):
+		var wanted_v: Variant = pool_ctx.get("wanted_regs", null) if not need_full else null
+		if wanted_v is Dictionary and not (wanted_v as Dictionary).is_empty():
+			var wregs: Dictionary = wanted_v as Dictionary
+			var wanted_place_to_reg: Dictionary = {}
+			var by_region_p: Dictionary = {}
+			for rk in wregs:
+				by_region_p[rk] = []
+				var plist_v: Variant = _place_cache_places_by_region.get(rk, null)
+				if plist_v is Array:
+					for pid_w in (plist_v as Array):
+						wanted_place_to_reg[pid_w] = rk
+			for p in db.living_raw():
+				var pr_v: Variant = wanted_place_to_reg.get(p.get("location_id", ""), null)
+				if pr_v == null:
+					continue
+				if not bool(p.get("alive", false)) or bool(p.get("is_player", false)) or bool(p.get("is_beast", false)):
+					continue
+				if str(p.get("id", "")) == "":
+					continue
+				(by_region_p[pr_v] as Array).append(p)
+			pool_ctx["built"] = true
+			pool_ctx["partial"] = true
+			pool_ctx["by_region"] = by_region_p
+			pool_ctx["sorted_regions"] = {}
+			pool_ctx["auc_pools"] = {}
+			pool_ctx["auc_pools_raw"] = {}
+		else:
+			var by_region: Dictionary = {}
+			var by_place: Dictionary = {}
+			var all_living: Array = []
+			for p in db.living_raw():
+				if not bool(p.get("alive", false)) or bool(p.get("is_player", false)) or bool(p.get("is_beast", false)):
+					continue
+				var pid: String = str(p.get("id", ""))
+				if pid == "":
+					continue
+				all_living.append(p)
+				var loc: String = str(p.get("location_id", ""))
+				var pr: String = str(_place_cache_region_map.get(loc, ""))
+				if not by_region.has(pr):
+					by_region[pr] = []
+				(by_region[pr] as Array).append(p)
+				if loc != "":
+					if not by_place.has(loc):
+						by_place[loc] = []
+					(by_place[loc] as Array).append(p)
+			pool_ctx["built"] = true
+			pool_ctx["partial"] = false
+			pool_ctx["all_living"] = all_living
+			pool_ctx["all_sorted"] = false
+			pool_ctx["by_region"] = by_region
+			pool_ctx["sorted_regions"] = {}
+			pool_ctx["by_place"] = by_place
+			pool_ctx["auc_pools"] = {}
+			pool_ctx["auc_pools_raw"] = {}
+
+	if allowed_regs.is_empty():
+		var all_l: Array = pool_ctx["all_living"] as Array
+		if sorted_by_id and not bool(pool_ctx["all_sorted"]):
+			_sort_npcs_by_id(all_l)
+			pool_ctx["all_sorted"] = true
+		return all_l
+
+	var by_region_cur: Dictionary = pool_ctx["by_region"] as Dictionary
+	if allowed_regs.size() == 1:
+		var only_reg: String = str(allowed_regs.keys()[0])
+		if place_id == "" or place_reg == only_reg:
+			var bucket_v: Variant = by_region_cur.get(only_reg, null)
+			if not (bucket_v is Array):
+				return []
+			var bucket: Array = bucket_v as Array
+			if sorted_by_id:
+				var sorted_regs: Dictionary = pool_ctx["sorted_regions"] as Dictionary
+				if not sorted_regs.has(only_reg):
+					_sort_npcs_by_id(bucket)
+					sorted_regs[only_reg] = true
+			return bucket
+
+	var regs_arr: Array[String] = []
+	for rk in allowed_regs:
+		regs_arr.append(str(rk))
+	regs_arr.sort()
+	var ckey: String = "%s|%s" % [place_id, ",".join(regs_arr)]
+	if sorted_by_id:
+		var auc_pools: Dictionary = pool_ctx["auc_pools"] as Dictionary
+		var cached_v: Variant = auc_pools.get(ckey, null)
+		if cached_v is Array:
+			return cached_v as Array
+	else:
+		var auc_pools_raw: Dictionary = pool_ctx["auc_pools_raw"] as Dictionary
+		var cached_raw: Variant = auc_pools_raw.get(ckey, null)
+		if cached_raw is Array:
+			return cached_raw as Array
+
+	var out: Array = []
+	for rk in regs_arr:
+		var b_v: Variant = by_region_cur.get(rk, null)
+		if b_v is Array:
+			out.append_array(b_v as Array)
+	if place_id != "" and not allowed_regs.has(place_reg):
+		var bp_v: Variant = (pool_ctx["by_place"] as Dictionary).get(place_id, null)
+		if bp_v is Array:
+			out.append_array(bp_v as Array)
+	if sorted_by_id:
+		_sort_npcs_by_id(out)
+		(pool_ctx["auc_pools"] as Dictionary)[ckey] = out
+	else:
+		(pool_ctx["auc_pools_raw"] as Dictionary)[ckey] = out
+	return out
+
+
+static func _regional_bidder_pool(db: WorldDB, auc: Dictionary, exclude_id: String) -> Array:
+	var out: Array = []
+	if db == null:
+		return out
+	_ensure_place_cache(db)
+	var place_id: String = str(auc.get("place_id", ""))
+	var reg_id: String = str(auc.get("region_id", ""))
+	if reg_id == "" and place_id != "":
+		reg_id = str(_place_cache_region_map.get(place_id, ""))
+	var allowed_regs: Dictionary = {}
+	if reg_id != "":
+		allowed_regs[reg_id] = true
+	var msid: String = str(auc.get("market_sect_id", ""))
+	if msid != "":
+		var mrec: Dictionary = db.get_record(WorldEconomy.TABLE, WorldEconomy.market_id(msid))
+		var mregs: Variant = mrec.get("regions", null)
+		if mregs is Dictionary:
+			for rk in (mregs as Dictionary):
+				allowed_regs[str(rk)] = true
 	for p in db.living_raw():
 		if not bool(p.get("alive", false)) or bool(p.get("is_player", false)) or bool(p.get("is_beast", false)):
 			continue
@@ -2600,17 +4186,11 @@ static func _regional_bidder_pool(db: WorldDB, auc: Dictionary, exclude_id: Stri
 		if not allowed_regs.is_empty():
 			var loc: String = str(p.get("location_id", ""))
 			if loc != place_id:
-				var pr_v: Variant = place_reg_cache.get(loc, null)
-				var pr: String
-				if pr_v != null:
-					pr = str(pr_v)
-				else:
-					pr = str(db.get_record("places", loc).get("region_id", ""))
-					place_reg_cache[loc] = pr
+				var pr: String = str(_place_cache_region_map.get(loc, ""))
 				if not allowed_regs.has(pr):
 					continue
 		out.append(p)
-	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.id) < str(b.id))
+	_sort_npcs_by_id(out)
 	return out
 
 
@@ -2630,7 +4210,7 @@ static func _sweep_dead_npc_lots(db: WorldDB, auc: Dictionary) -> void:
 		var cid: String = str(lot.get("consignor_id", ""))
 		if cid == "":
 			continue
-		var crec: Dictionary = db.get_record("people", cid)
+		var crec: Dictionary = db.peek_record("people", cid)
 		if crec.is_empty() or not bool(crec.get("alive", false)):
 			lot["status"] = "cancelled"
 			lot["reserved_listing_fee"] = 0

@@ -27,6 +27,13 @@ const _EventConditions = preload("res://src/gameplay/events/event_conditions.gd"
 var _gd: GameData
 var _db: WorldDB
 var _builds: BuildGenerator
+var _cached_cfg: Dictionary = {}
+var _allowed_effects_set: Dictionary = {}
+var _player_only_set: Dictionary = {}
+var _item_types_set: Dictionary = {}
+var _allowed_tags_set: Dictionary = {}
+var _allowed_stats_set: Dictionary = {}
+var _co_duyen_set: Dictionary = {}
 
 
 func _init(gd: GameData, db: WorldDB, builds: BuildGenerator) -> void:
@@ -35,25 +42,54 @@ func _init(gd: GameData, db: WorldDB, builds: BuildGenerator) -> void:
 	_builds = builds
 
 
+func _ensure_cfg_sets(cfg: Dictionary) -> void:
+	if is_same(_cached_cfg, cfg):
+		return
+	_cached_cfg = cfg
+	_allowed_effects_set = {}
+	for t in Array(cfg.get("allowed_effect_types", [])):
+		_allowed_effects_set[str(t)] = true
+	_player_only_set = {}
+	for t in Array(cfg.get("player_only_effects", [])):
+		_player_only_set[str(t)] = true
+	_item_types_set = {}
+	for t in Array(cfg.get("item_effect_types", ["herb", "material", "artifact", "cong_phap", "pill", "talisman", "treasure"])):
+		_item_types_set[str(t)] = true
+	_allowed_tags_set = {}
+	for t in Array(cfg.get("allowed_choice_tags", [])):
+		_allowed_tags_set[str(t)] = true
+	_allowed_stats_set = {}
+	for t in Array(cfg.get("allowed_check_stats", [])):
+		_allowed_stats_set[str(t)] = true
+	_co_duyen_set = {}
+	for t in Array(cfg.get("co_duyen_effects", [])):
+		_co_duyen_set[str(t)] = true
+
+
 ## Normalizes [param raw] into an engine event. Returns [code]{ok, event, warnings, error}[/code].
 ## Optional [param opts]: [code]{chain_id, max_effects_override, rarity_bonus, env, npc_mode}[/code].
 func normalize(raw: Variant, ctx: Dictionary, rng: RandomNumberGenerator, source: String, opts: Dictionary = {}) -> Dictionary:
 	var cfg: Dictionary = _gd.budgets()
+	_ensure_cfg_sets(cfg)
 	var warnings: Array = []
 	if typeof(raw) != TYPE_DICTIONARY:
 		return {"ok": false, "error": "event is not an object", "warnings": warnings}
 	var rd: Dictionary = raw as Dictionary
-	var title: String = _text(rd.get("title", ""), int(cfg.max_title_chars))
-	var text: String = _text(rd.get("text", ""), int(cfg.max_text_chars))
+	var max_title: int = int(cfg.max_title_chars)
+	var max_text: int = int(cfg.max_text_chars)
+	var title: String = _text(rd.get("title", ""), max_title)
+	var text: String = _text(rd.get("text", ""), max_text)
 	if title == "" or text == "":
 		return {"ok": false, "error": "missing title or text", "warnings": warnings}
 	var raw_choices: Variant = rd.get("choices", [])
-	if typeof(raw_choices) != TYPE_ARRAY or (raw_choices as Array).size() < int(cfg.min_choices):
-		return {"ok": false, "error": "needs at least %d choices" % int(cfg.min_choices), "warnings": warnings}
+	var min_choices: int = int(cfg.min_choices)
+	if typeof(raw_choices) != TYPE_ARRAY or (raw_choices as Array).size() < min_choices:
+		return {"ok": false, "error": "needs at least %d choices" % min_choices, "warnings": warnings}
 
 	var chain_id: String = str(opts.get("chain_id", rd.get("chain_id", "")))
 	var chain_rec: Dictionary = _EventStore.get_chain_budget(_db, chain_id) if (_db != null and chain_id != "") else {}
-	var env: Dictionary = Dictionary(opts.get("env", {}))
+	var env_v: Variant = opts.get("env")
+	var env: Dictionary = env_v as Dictionary if env_v is Dictionary else {}
 	var max_fx: int = int(opts.get("max_effects_override", rd.get("max_effects_override", int(cfg.max_effects_per_outcome))))
 	if max_fx <= 0:
 		max_fx = int(cfg.max_effects_per_outcome)
@@ -61,23 +97,27 @@ func normalize(raw: Variant, ctx: Dictionary, rng: RandomNumberGenerator, source
 	var npc_mode: bool = bool(opts.get("npc_mode", false))
 
 	var filtered_raw: Array = []
+	var has_env: bool = not env.is_empty()
 	for rc in (raw_choices as Array):
 		if typeof(rc) != TYPE_DICTIONARY:
 			warnings.append("dropped a non-object choice")
 			continue
 		var rcd: Dictionary = rc as Dictionary
-		if not env.is_empty() and rcd.has("show_conditions") and rcd.show_conditions is Dictionary and not (rcd.show_conditions as Dictionary).is_empty():
-			if not _EventConditions.evaluate(rcd.show_conditions as Dictionary, env, _gd, _db):
-				continue
+		if has_env:
+			var sc_v: Variant = rcd.get("show_conditions")
+			if sc_v is Dictionary and not (sc_v as Dictionary).is_empty():
+				if not _EventConditions.evaluate(sc_v as Dictionary, env, _gd, _db):
+					continue
 		filtered_raw.append(rcd)
 
-	if filtered_raw.size() < int(cfg.min_choices):
+	if filtered_raw.size() < min_choices:
 		return {"ok": false, "error": "too few valid choices", "warnings": warnings}
-	if filtered_raw.size() > int(cfg.max_choices):
-		warnings.append("choices truncated to %d" % int(cfg.max_choices))
-		filtered_raw = filtered_raw.slice(0, int(cfg.max_choices))
+	var max_choices: int = int(cfg.max_choices)
+	if filtered_raw.size() > max_choices:
+		warnings.append("choices truncated to %d" % max_choices)
+		filtered_raw = filtered_raw.slice(0, max_choices)
 
-	var npc_id: String = _resolve_npc(rd.get("npc"), ctx, rng, warnings)
+	var npc_id: String = _resolve_npc(rd.get("npc"), ctx, rng, warnings, cfg)
 	var choices: Array = []
 	var fx_opts := {
 		"chain_id": chain_id,
@@ -86,28 +126,38 @@ func normalize(raw: Variant, ctx: Dictionary, rng: RandomNumberGenerator, source
 		"rarity_bonus": rarity_bonus,
 		"npc_mode": npc_mode,
 	}
+	var free_exists: bool = false
 	for rcd in filtered_raw:
-		var check: Dictionary = _check(rcd.get("check", {}), npc_id, rd, warnings)
-		var suc_raw: Variant = rcd.get("success", {})
+		var check: Dictionary = _check(rcd.get("check"), npc_id, rd, warnings, cfg)
+		var suc_raw: Variant = rcd.get("success")
 		var fail_raw: Variant = rcd.get("failure", suc_raw)
+		var always_fx: Array = _effects(rcd.get("always"), ctx, warnings, "always", fx_opts, cfg)
+		if not free_exists:
+			var has_cost: bool = false
+			for afx in always_fx:
+				if (afx as Dictionary).type == "linh_thach" and float((afx as Dictionary).amount) < 0.0:
+					has_cost = true
+					break
+			if not has_cost:
+				free_exists = true
 		var ch_out := {
-			"label": _text(rcd.get("label", "?"), int(cfg.max_title_chars)),
-			"tags": _choice_tags(rcd.get("tags", []), cfg),
+			"label": _text(rcd.get("label", "?"), max_title),
+			"tags": _choice_tags(rcd.get("tags")),
 			"trait_badge": str(rcd.get("trait_badge", "")),
 			"check": check,
-			"always": _effects(rcd.get("always", []), ctx, warnings, "always", fx_opts),
-			"success": _outcome(suc_raw, ctx, warnings, "success", fx_opts),
-			"failure": _outcome(fail_raw, ctx, warnings, "failure", fx_opts),
+			"always": always_fx,
+			"success": _outcome(suc_raw, ctx, warnings, "success", fx_opts, cfg, max_text),
+			"failure": _outcome(fail_raw, ctx, warnings, "failure", fx_opts, cfg, max_text),
 		}
-		if rcd.has("show_conditions") and rcd.show_conditions is Dictionary:
-			ch_out["show_conditions"] = (rcd.show_conditions as Dictionary).duplicate(true)
+		var sc_v2: Variant = rcd.get("show_conditions")
+		if sc_v2 is Dictionary:
+			ch_out["show_conditions"] = {} if (sc_v2 as Dictionary).is_empty() else (sc_v2 as Dictionary).duplicate(true)
 		choices.append(ch_out)
-	if choices.size() < int(cfg.min_choices):
+	if choices.size() < min_choices:
 		return {"ok": false, "error": "too few valid choices", "warnings": warnings}
 
 	# Every event must be answerable by a player with no linh thạch, or it would block
 	# all time-consuming actions forever (softlock).
-	var free_exists: bool = choices.any(func(ch): return not ch.always.any(func(fx): return fx.type == "linh_thach" and float(fx.amount) < 0.0))
 	if not free_exists:
 		var exit: Dictionary = cfg.free_exit_choice
 		choices.append({
@@ -121,17 +171,30 @@ func normalize(raw: Variant, ctx: Dictionary, rng: RandomNumberGenerator, source
 		})
 		warnings.append("every choice had a cost; added a free exit")
 
+	var place_v: Variant = ctx.get("place")
+	var place_id: String = str((place_v as Dictionary).get("id", "")) if place_v is Dictionary else ""
+	var sect_id: String = str(rd.get("sect_id", ""))
+	if sect_id == "":
+		var sect_v: Variant = ctx.get("sect")
+		if sect_v is Dictionary:
+			sect_id = str((sect_v as Dictionary).get("id", ""))
+	var hook_s: String = str(rd.get("hook", ""))
+	var gt_v: Variant = rd.get("ground_tags")
+	var gtags: Array = (gt_v as Array).duplicate() if (gt_v is Array and not (gt_v as Array).is_empty()) else []
+	var pacing_v: Variant = cfg.get("pacing")
+	var def_cd: int = int((pacing_v as Dictionary).get("default_cooldown_seasons", 8)) if pacing_v is Dictionary else 8
+	var once_b: bool = bool(rd.get("once", false))
 	var event := {
 		"title": title,
 		"text": text,
-		"log": _text(rd.get("log", ""), int(cfg.max_text_chars)),
+		"log": _text(rd.get("log", ""), max_text),
 		"npc_id": npc_id,
-		"place_id": str(Dictionary(ctx.get("place", {})).get("id", "")),
-		"sect_id": str(rd.get("sect_id", Dictionary(ctx.get("sect", {})).get("id", ""))),
+		"place_id": place_id,
+		"sect_id": sect_id,
 		"source": source,
 		"template_id": str(rd.get("template_id", rd.get("id", ""))),
-		"kind": str(rd.get("kind", "hook" if str(rd.get("hook", "")) != "" else "pulse")),
-		"hook": str(rd.get("hook", "")),
+		"kind": str(rd.get("kind", "hook" if hook_s != "" else "pulse")),
+		"hook": hook_s,
 		"story_id": str(rd.get("story_id", "")),
 		"story_instance_id": str(rd.get("story_instance_id", "")),
 		"story_name": str(rd.get("story_name", "")),
@@ -140,13 +203,13 @@ func normalize(raw: Variant, ctx: Dictionary, rng: RandomNumberGenerator, source
 		"followup_of": str(rd.get("followup_of", "")),
 		"illustration": str(rd.get("illustration", "")),
 		"situation": str(rd.get("situation", "")),
-		"ground_tags": Array(rd.get("ground_tags", [])).duplicate(),
+		"ground_tags": gtags,
 		"no_heal": bool(rd.get("no_heal", false)),
 		"mercy_choice": bool(rd.get("mercy_choice", false)),
-		"once": bool(rd.get("once", false)),
-		"once_per_life": bool(rd.get("once_per_life", rd.get("once", false))),
+		"once": once_b,
+		"once_per_life": bool(rd.get("once_per_life", once_b)),
 		"once_per_world": bool(rd.get("once_per_world", false)),
-		"cooldown_seasons": int(rd.get("cooldown_seasons", cfg.get("pacing", {}).get("default_cooldown_seasons", 8))),
+		"cooldown_seasons": int(rd.get("cooldown_seasons", def_cd)),
 		"requires_edge": bool(rd.get("requires_edge", false)),
 		"npc_capable": bool(rd.get("npc_capable", false)),
 		"newsworthy": bool(rd.get("newsworthy", false)),
@@ -155,7 +218,7 @@ func normalize(raw: Variant, ctx: Dictionary, rng: RandomNumberGenerator, source
 	return {"ok": true, "event": event, "warnings": warnings, "error": ""}
 
 
-func _resolve_npc(npc: Variant, ctx: Dictionary, rng: RandomNumberGenerator, warnings: Array) -> String:
+func _resolve_npc(npc: Variant, ctx: Dictionary, rng: RandomNumberGenerator, warnings: Array, cfg: Dictionary = {}) -> String:
 	if typeof(npc) != TYPE_DICTIONARY:
 		return ""
 	var nd: Dictionary = npc as Dictionary
@@ -169,8 +232,9 @@ func _resolve_npc(npc: Variant, ctx: Dictionary, rng: RandomNumberGenerator, war
 	if nd.has("id_resolved"):
 		return str(nd.id_resolved)
 	if nd.has("new") and typeof(nd.new) == TYPE_DICTIONARY:
+		var eff_cfg: Dictionary = cfg if not cfg.is_empty() else _gd.budgets()
 		var spec: Dictionary = nd.new
-		var off_cfg: Dictionary = _gd.budgets().npc_realm_offset
+		var off_cfg: Dictionary = eff_cfg.npc_realm_offset
 		var offset: int = clampi(int(spec.get("realm_offset", 0)), int(off_cfg.min), int(off_cfg.max))
 		if offset != int(spec.get("realm_offset", 0)):
 			warnings.append("npc realm_offset clamped to %d" % offset)
@@ -185,7 +249,7 @@ func _resolve_npc(npc: Variant, ctx: Dictionary, rng: RandomNumberGenerator, war
 		}
 		if arch != "":
 			opts["archetype"] = arch
-		var nm: String = _text(spec.get("name", ""), int(_gd.budgets().max_name_chars))
+		var nm: String = _text(spec.get("name", ""), int(eff_cfg.max_name_chars))
 		if nm != "":
 			opts["name"] = nm
 		var pid2: String = _builds.create_person(rng, opts)
@@ -194,19 +258,24 @@ func _resolve_npc(npc: Variant, ctx: Dictionary, rng: RandomNumberGenerator, war
 	return ""
 
 
-func _check(raw: Variant, npc_id: String, event_raw: Dictionary, warnings: Array) -> Dictionary:
-	var cfg: Dictionary = _gd.budgets()
+func _check(raw: Variant, npc_id: String, event_raw: Dictionary, warnings: Array, cfg: Dictionary = {}) -> Dictionary:
 	if typeof(raw) != TYPE_DICTIONARY:
 		return {"type": "none"}
 	var cd: Dictionary = raw as Dictionary
-	match str(cd.get("type", "none")):
+	var ctype: String = str(cd.get("type", "none"))
+	if ctype == "none":
+		return {"type": "none"}
+	var eff_cfg: Dictionary = cfg if not cfg.is_empty() else _gd.budgets()
+	_ensure_cfg_sets(eff_cfg)
+	match ctype:
 		"stat":
 			var stat: String = str(cd.get("stat", ""))
-			if not Array(cfg.allowed_check_stats).has(stat):
+			if not _allowed_stats_set.has(stat):
 				warnings.append("unknown check stat '%s' -> khi_van" % stat)
 				stat = "khi_van"
 			var d: float = float(cd.get("difficulty", 50))
-			var dc: float = clampf(d, float(cfg.difficulty.min), float(cfg.difficulty.max))
+			var diff_cfg: Dictionary = eff_cfg.difficulty
+			var dc: float = clampf(d, float(diff_cfg.min), float(diff_cfg.max))
 			if dc != d:
 				warnings.append("difficulty %s clamped to %s" % [str(d), str(dc)])
 			return {"type": "stat", "stat": stat, "difficulty": dc, "evade": bool(cd.get("evade", false))}
@@ -218,11 +287,12 @@ func _check(raw: Variant, npc_id: String, event_raw: Dictionary, warnings: Array
 			if enemy_id == "":
 				warnings.append("combat check without an opponent -> Căn cốt check")
 				return {"type": "stat", "stat": "can_cot", "difficulty": 50.0}
+			var gt_raw: Variant = cd.get("ground_tags", event_raw.get("ground_tags"))
 			var out_c := {
 				"type": "combat",
 				"enemy": enemy_id,
 				"situation": str(cd.get("situation", event_raw.get("situation", "foreseen"))),
-				"ground_tags": Array(cd.get("ground_tags", event_raw.get("ground_tags", []))).duplicate(),
+				"ground_tags": (gt_raw as Array).duplicate() if (gt_raw is Array and not (gt_raw as Array).is_empty()) else [],
 				"no_heal": bool(cd.get("no_heal", event_raw.get("no_heal", false))),
 				"mercy_allowed": bool(cd.get("mercy_allowed", event_raw.get("mercy_choice", false))),
 			}
@@ -230,37 +300,39 @@ func _check(raw: Variant, npc_id: String, event_raw: Dictionary, warnings: Array
 	return {"type": "none"}
 
 
-func _outcome(raw: Variant, ctx: Dictionary, warnings: Array, label: String, fx_opts: Dictionary) -> Dictionary:
+func _outcome(raw: Variant, ctx: Dictionary, warnings: Array, label: String, fx_opts: Dictionary, cfg: Dictionary = {}, max_t: int = -1) -> Dictionary:
 	if typeof(raw) != TYPE_DICTIONARY:
 		return {"text": "", "empty_text": "", "hidden": false, "deadly": false, "effects": []}
 	var rd: Dictionary = raw as Dictionary
-	var max_t: int = int(_gd.budgets().max_text_chars)
+	var eff_cfg: Dictionary = cfg if not cfg.is_empty() else _gd.budgets()
+	var mt: int = max_t if max_t >= 0 else int(eff_cfg.max_text_chars)
 	return {
-		"text": _text(rd.get("text", ""), max_t),
-		"empty_text": _text(rd.get("empty_text", ""), max_t),
+		"text": _text(rd.get("text", ""), mt),
+		"empty_text": _text(rd.get("empty_text", ""), mt),
 		"hidden": bool(rd.get("hidden", false)),
 		"deadly": bool(rd.get("deadly", false)),
-		"effects": _effects(rd.get("effects", []), ctx, warnings, label, fx_opts),
+		"effects": _effects(rd.get("effects"), ctx, warnings, label, fx_opts, eff_cfg),
 	}
 
 
-func _effects(raw: Variant, ctx: Dictionary, warnings: Array, label: String, fx_opts: Dictionary = {}) -> Array:
-	var cfg: Dictionary = _gd.budgets()
+func _effects(raw: Variant, ctx: Dictionary, warnings: Array, label: String, fx_opts: Dictionary = {}, cfg_opt: Dictionary = {}) -> Array:
+	if typeof(raw) != TYPE_ARRAY or (raw as Array).is_empty():
+		return []
+	var cfg: Dictionary = cfg_opt if not cfg_opt.is_empty() else _gd.budgets()
+	_ensure_cfg_sets(cfg)
 	var b: Dictionary = ctx.budget
 	var out: Array = []
-	if typeof(raw) != TYPE_ARRAY:
-		return out
 	var max_fx: int = int(fx_opts.get("max_effects", int(cfg.max_effects_per_outcome)))
-	var chain_rec: Dictionary = Dictionary(fx_opts.get("chain_rec", {}))
-	var chain_left: Dictionary = Dictionary(chain_rec.get("left", {}))
-	var chain_items_used: int = int(chain_rec.get("items_used", 0))
-	var chain_items_max: int = int(chain_rec.get("items_max", 999))
-	var item_types: Array = Array(cfg.get("item_effect_types", ["herb", "material", "artifact", "cong_phap", "pill", "talisman", "treasure"]))
-	var player_only: Array = Array(cfg.get("player_only_effects", []))
+	var chain_v: Variant = fx_opts.get("chain_rec")
+	var chain_rec: Dictionary = chain_v as Dictionary if chain_v is Dictionary else {}
+	var has_chain: bool = not chain_rec.is_empty()
+	var chain_left: Dictionary = chain_rec.get("left", {}) as Dictionary if has_chain else {}
+	var chain_items_used: int = int(chain_rec.get("items_used", 0)) if has_chain else 0
+	var chain_items_max: int = int(chain_rec.get("items_max", 999)) if has_chain else 999
 	var npc_mode: bool = bool(fx_opts.get("npc_mode", false))
 	var rarity_bonus_base: int = int(fx_opts.get("rarity_bonus", 0))
 
-	for fx in raw:
+	for fx in raw as Array:
 		if out.size() >= max_fx:
 			warnings.append("%s: extra effects dropped" % label)
 			break
@@ -268,15 +340,15 @@ func _effects(raw: Variant, ctx: Dictionary, warnings: Array, label: String, fx_
 			continue
 		var fxd: Dictionary = fx as Dictionary
 		var t: String = str(fxd.get("type", ""))
-		if t != "dao_glimpse" and not Array(cfg.allowed_effect_types).has(t):
+		if t != "dao_glimpse" and not _allowed_effects_set.has(t):
 			warnings.append("%s: unknown effect '%s' dropped" % [label, t])
 			continue
 		if npc_mode:
 			var po_key: String = t if t != "talisman" else ("talisman:" + str(fxd.get("talisman", "")))
-			if t == "dao_glimpse" or player_only.has(t) or player_only.has(po_key):
+			if t == "dao_glimpse" or _player_only_set.has(t) or _player_only_set.has(po_key):
 				warnings.append("%s: player-only effect '%s' dropped in NPC mode" % [label, po_key])
 				continue
-		if not chain_rec.is_empty() and item_types.has(t) and chain_items_used >= chain_items_max:
+		if has_chain and _item_types_set.has(t) and chain_items_used >= chain_items_max:
 			warnings.append("%s: item effect '%s' dropped (chain item cap %d reached)" % [label, t, chain_items_max])
 			continue
 
@@ -348,7 +420,7 @@ func _effects(raw: Variant, ctx: Dictionary, warnings: Array, label: String, fx_
 				if t == "talisman" and Talismans.def_of(_gd, str(fxd.get("talisman", ""))).is_empty():
 					warnings.append("%s: unknown talisman dropped" % label)
 					continue
-				if Array(cfg.get("co_duyen_effects", [])).has(key) and not _co_duyen_allowed(ctx):
+				if _co_duyen_set.has(key) and not _co_duyen_allowed(ctx):
 					warnings.append("%s: %s is a cơ duyên gift (requires edge, bottleneck, and remaining realm allowance); dropped" % [label, key])
 					continue
 				if t == "talisman":
@@ -504,14 +576,14 @@ func _co_duyen_allowed(ctx: Dictionary) -> bool:
 	return bool(ctx.get("edge", false)) and int(ctx.get("co_duyen_left", 0)) > 0 and bool(ctx.player.get("at_bottleneck", false))
 
 
-func _choice_tags(raw: Variant, cfg: Dictionary) -> Array:
+func _choice_tags(raw: Variant) -> Array:
+	if not (raw is Array) or (raw as Array).is_empty():
+		return []
 	var out: Array = []
-	if not (raw is Array):
-		return out
-	var allowed: Array = Array(cfg.get("allowed_choice_tags", []))
+	var check_allowed: bool = not _allowed_tags_set.is_empty()
 	for tag in (raw as Array):
-		var ts: String = str(tag)
-		if allowed.is_empty() or allowed.has(ts):
+		var ts: String = tag if tag is String else str(tag)
+		if not check_allowed or _allowed_tags_set.has(ts):
 			out.append(ts)
 	return out
 
@@ -526,10 +598,18 @@ func _clamp_num(v: float, lo: float, hi: float, what: String, warnings: Array, r
 
 
 func _element(v: Variant) -> String:
-	var s: String = str(v)
-	return s if not _gd.element(s).is_empty() else ""
+	var s: String = v if v is String else str(v)
+	return s if (s != "" and not _gd.element(s).is_empty()) else ""
 
 
 static func _text(v: Variant, max_chars: int) -> String:
-	var s: String = str(v).strip_edges() if v != null else ""
-	return s.substr(0, max_chars)
+	if v == null:
+		return ""
+	if v is String:
+		var sv: String = v as String
+		if sv.is_empty():
+			return ""
+		var trimmed: String = sv.strip_edges()
+		return trimmed.substr(0, max_chars) if trimmed.length() > max_chars else trimmed
+	var s: String = str(v).strip_edges()
+	return s.substr(0, max_chars) if s.length() > max_chars else s

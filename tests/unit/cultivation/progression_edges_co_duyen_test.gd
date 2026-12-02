@@ -16,20 +16,38 @@ func _session(edge: bool = true, perk: String = "tho_nguyen", seed_v: int = 4242
 	var s := GameSession.new(gd, llm, TestFixtures.tree())
 	s.ratings_background = false
 	s.tribulation_enabled = false
-	var cache_key: String = "%s:%s:%d" % [str(edge), perk if edge else "", seed_v]
-	if gd_override == null and _cached_snaps.has(cache_key):
-		s.load_dict((_cached_snaps[cache_key] as Dictionary).duplicate(true))
-		s.pending_event = {}
-		s.pending_meta = {}
-		return s
-	var spec := {"mode": "roll", "name": "Duyên", "gender": "male", "origin": "tan_tu", "edge": edge}
-	if edge and perk != "":
-		spec["perk"] = perk
-	s.new_game(seed_v, spec)
+	if not _cached_snaps.has(seed_v):
+		var base_gd := game_data()
+		var llm0 := LlmService.new(base_gd)
+		llm0.enabled = false
+		var s0 := GameSession.new(base_gd, llm0, TestFixtures.tree())
+		s0.ratings_background = false
+		s0.tribulation_enabled = false
+		s0.new_game(seed_v, {
+			"mode": "roll", "name": "Duyên", "gender": "male", "origin": "tan_tu",
+			"edge": true, "perk": "tho_nguyen", "tribulation_enabled": false,
+		})
+		s0.pending_event = {}
+		s0.pending_meta = {}
+		_cached_snaps[seed_v] = s0.to_dict()
+		s0.shutdown()
+	s.load_dict(_cached_snaps[seed_v] as Dictionary)
+	s.tribulation_enabled = false
 	s.pending_event = {}
 	s.pending_meta = {}
-	if gd_override == null:
-		_cached_snaps[cache_key] = s.to_dict()
+	if not edge:
+		s.edge = false
+		s.player.has_edge = false
+		s.player.perks = []
+		for it in s.db.items_of(s.player.id).duplicate():
+			if str(it.get("kind", "")) == "talisman" and str(it.get("template", "")) == "pha_canh":
+				s.db.remove("items", str(it.id))
+		s.sync_player()
+	elif perk != "tho_nguyen":
+		s.player.perks = []
+		if perk != "":
+			ProgressionEdges.apply_birth(s.player, s.gd, perk)
+		s.sync_player()
 	return s
 
 
@@ -53,14 +71,12 @@ func _count_player_co_duyen_logs(s: GameSession) -> int:
 
 func _mutable_game_data_with_edges_override(patch_fn: Callable) -> GameData:
 	var base := game_data()
-	var reg := DataRegistry.new()
-	for k in base.registry._files.keys():
-		reg.set_file(str(k), base.registry._files[k].duplicate(true))
-	var edges_doc: Dictionary = reg.get_file("character_edges")
+	var files_copy: Dictionary = base.registry.files().duplicate()
+	var edges_doc: Dictionary = base.file("character_edges").duplicate(true)
 	patch_fn.call(edges_doc)
-	reg.set_file("character_edges", edges_doc)
+	files_copy["character_edges"] = edges_doc
 	var gd := GameData.new()
-	gd.setup(reg)
+	gd.setup(DataRegistry.from_files(files_copy))
 	return gd
 
 
@@ -141,7 +157,8 @@ func test_ac1_co_duyen_ngo_dao_charges_realm3_on_insight_flip_and_becomes_inelig
 
 func test_ac1_ordinary_don_ngo_retains_insight_and_never_charges_co_duyen_used() -> void:
 	for edge_flag in [false, true]:
-		var s := _session(edge_flag, "tho_nguyen", 4300 + (1 if edge_flag else 0))
+		var s := _session(edge_flag, "tho_nguyen", 4242)
+		s.rng.seed = 4301
 		_to_bottleneck(s, 3)
 		s.player.has_insight = false
 		s.player.thien_phu["ngo_tinh"] = 120

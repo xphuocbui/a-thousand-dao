@@ -6,7 +6,13 @@ extends DaoTestSuite
 ## - Non-real fights (spar, fight_odds, practice_fight, RatingService panels/pairs) NEVER write back.
 
 
+static var _gd_cache: Dictionary = {}
+
+
 func _gd_meter_test(rankings_on: bool = false, force_breakthrough: bool = false) -> GameData:
+	var key: String = "%s|%s" % [str(rankings_on), str(force_breakthrough)]
+	if _gd_cache.has(key):
+		return _gd_cache[key] as GameData
 	var base := game_data()
 	var files_copy: Dictionary = base.registry.files().duplicate()
 	var patched_eff: Dictionary = base.file("combat_effects").duplicate(true)
@@ -37,19 +43,16 @@ func _gd_meter_test(rankings_on: bool = false, force_breakthrough: bool = false)
 	files_copy["combat_rankings"] = rk
 	var gd := GameData.new()
 	gd.setup(DataRegistry.from_files(files_copy))
+	_gd_cache[key] = gd
 	return gd
 
 
 func _session(gd: GameData, seed_v: int = 8401) -> GameSession:
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.ratings_background = false
-	s.new_game(seed_v, {
+	var s := cached_session(seed_v, {
 		"mode": "custom", "name": "Huyền Cầm", "gender": "male", "origin": "tan_tu",
 		"thien_phu": {"than_hon": 80, "khi_van": 40, "can_cot": 70, "dao_tam": 70, "ngo_tinh": 70, "mi_luc": 50},
 		"purities": {"hoa": 80, "kim": 50}, "variants": [], "edge": false,
-	})
+	}, gd)
 	s.pending_event = {}
 	s.pending_meta = {}
 	s.pending_mercy = {}
@@ -110,7 +113,10 @@ func test_event_fight_check_writes_back_player_and_npc_meters_and_persists_acros
 	# Save/reload preserves player.fight_meters.
 	s.sync_player()
 	var saved_json: String = JSON.stringify(s.to_dict())
-	var s2 := _session(gd, 8402)
+	var llm2 := LlmService.new(gd)
+	llm2.enabled = false
+	var s2 := GameSession.new(gd, llm2, TestFixtures.tree())
+	s2.ratings_background = false
 	assert_true(bool(s2.load_dict(JSON.parse_string(saved_json)).ok), "reload ok")
 	assert_near(float(s2.player.fight_meters.get("playing_past_the_break", -1.0)), 0.3, 1e-6, "player meter 0.3 survives save/reload")
 

@@ -20,6 +20,104 @@ extends RefCounted
 
 
 ## The tier record of a definition.
+static var _cfg_mutex: Mutex = Mutex.new()
+static var _cfg_cache: Dictionary = {}
+static var _last_gd_id: int = 0
+static var _last_cfg: Dictionary = {}
+static var _last_frozen: bool = false
+
+
+static func _cfg(gd: GameData) -> Dictionary:
+	var gid: int = gd.get_instance_id()
+	var is_frz: bool = gd.is_frozen()
+	_cfg_mutex.lock()
+	if gid == _last_gd_id and is_instance_id_valid(gid) and is_same(instance_from_id(gid), gd) and not _last_cfg.is_empty():
+		if _last_frozen and is_frz:
+			var fast_frz: Dictionary = _last_cfg
+			_cfg_mutex.unlock()
+			return fast_frz
+		if is_same(_last_cfg.reg, gd.registry) and is_same(_last_cfg.cp_file, gd.cong_phap_file()):
+			_last_frozen = is_frz
+			var fast: Dictionary = _last_cfg
+			_cfg_mutex.unlock()
+			return fast
+	var cp_f: Dictionary = gd.cong_phap_file()
+	var hit: Variant = _cfg_cache.get(gid)
+	if hit is Dictionary and is_instance_id_valid(gid) and is_same(instance_from_id(gid), gd):
+		var hd: Dictionary = hit as Dictionary
+		if is_same(hd.reg, gd.registry) and is_same(hd.cp_file, cp_f):
+			_last_gd_id = gid
+			_last_cfg = hd
+			_last_frozen = is_frz
+			_cfg_mutex.unlock()
+			return hd
+	_cfg_mutex.unlock()
+
+	var el_f: Dictionary = gd.elements_file()
+
+	var tiers_raw: Array = Array(cp_f.get("tiers", []))
+	var tier_power_mult := PackedFloat64Array()
+	tier_power_mult.resize(tiers_raw.size())
+	for i in tiers_raw.size():
+		var td: Dictionary = tiers_raw[i] as Dictionary
+		tier_power_mult[i] = float(td.get("power_mult", 1.0))
+
+	var harm: Dictionary = cp_f.get("harmony", {})
+	var cycle: Array = Array(el_f.get("cycle", []))
+	var cycle_len: int = cycle.size()
+	var harmony_idx := {}
+	var els_d: Dictionary = el_f.get("elements", {})
+	for ek in els_d:
+		var es: String = str(ek)
+		var arr := PackedInt32Array()
+		arr.append(cycle.find(es))
+		harmony_idx[es] = arr
+	for v_raw in Array(el_f.get("variants", [])):
+		if v_raw is Dictionary:
+			var vd: Dictionary = v_raw as Dictionary
+			var vid: String = str(vd.get("id", ""))
+			if vid != "" and not harmony_idx.has(vid):
+				var reqs: Array = Array(vd.get("requires", []))
+				var arr := PackedInt32Array()
+				for r in reqs:
+					arr.append(cycle.find(str(r)))
+				harmony_idx[vid] = arr
+
+	var out := {
+		"reg": gd.registry,
+		"cp_file": cp_f,
+		"strength_comp_mean": float(cp_f.get("strength_comp_mean", 50.0)),
+		"strength_comp_divisor": float(cp_f.get("strength_comp_divisor", 100.0)),
+		"strength_comp_body_share": float(cp_f.get("strength_comp_body_share", 0.5)),
+		"bonus_layer_floor": float(cp_f.get("bonus_layer_floor", 0.5)),
+		"body_factor_cap": float(cp_f.get("body_factor_cap", 2.0)),
+		"no_tech_power": float(cp_f.get("no_tech_power", 0.5)),
+		"power_layer_floor": float(cp_f.get("power_layer_floor", 0.5)),
+		"tier_power_mult": tier_power_mult,
+		"harmony_neutral": float(harm.get("neutral", 1.0)),
+		"harmony_gen": float(harm.get("main_generates", 1.0)),
+		"harmony_over": float(harm.get("overcoming", 1.0)),
+		"cycle_len": cycle_len,
+		"harmony_idx": harmony_idx,
+	}
+	_cfg_mutex.lock()
+	if _cfg_cache.size() >= 16:
+		var dead: Array = []
+		for k_old in _cfg_cache:
+			if not is_instance_id_valid(int(k_old)) or instance_from_id(int(k_old)) == null:
+				dead.append(k_old)
+		for k_old in dead:
+			_cfg_cache.erase(k_old)
+		if _cfg_cache.size() >= 16:
+			_cfg_cache.clear()
+	_cfg_cache[gid] = out
+	_last_gd_id = gid
+	_last_cfg = out
+	_last_frozen = is_frz
+	_cfg_mutex.unlock()
+	return out
+
+
 static func tier_of(gd: GameData, def: Dictionary) -> Dictionary:
 	return gd.cong_phap_tier(int(def.tier))
 
@@ -217,17 +315,26 @@ static func body_comp_strength(gd: GameData, comp: float) -> float:
 	return 1.0 + (comp_strength(gd, comp) - 1.0) * float(gd.cong_phap_file().strength_comp_body_share)
 
 
+## Formulas C: tech_power for an already-resolved [param main_e] (empty dict when no usable main method).
+static func tech_power_for_main(gd: GameData, main_e: Dictionary, comp: float) -> float:
+	var cfg: Dictionary = _cfg(gd)
+	var no_tp: float = float(cfg.no_tech_power)
+	if main_e.is_empty():
+		return no_tp
+	var def: Dictionary = main_e.def
+	var t_mults: PackedFloat64Array = cfg.tier_power_mult
+	var t_mult: float = t_mults[clampi(int(def.tier), 0, t_mults.size() - 1)] if not t_mults.is_empty() else 1.0
+	var p_floor: float = float(cfg.power_layer_floor)
+	var depth: float = float(int(main_e.layer) - 1) / float(int(def.layers) - 1)
+	var power: float = t_mult * (p_floor + (1.0 - p_floor) * depth)
+	var c_str: float = 1.0 + (comp - float(cfg.strength_comp_mean)) / float(cfg.strength_comp_divisor)
+	return maxf(no_tp, power * c_str)
+
+
 ## Formulas C: tech_power, read by spiritual power and Combat. [param comp] is effective ngộ
 ## tính. A method never gives less than having none.
 static func tech_power(c: Character, gd: GameData, comp: float) -> float:
-	var cfg: Dictionary = gd.cong_phap_file()
-	var e: Dictionary = main_entry(c)
-	if e.is_empty():
-		return float(cfg.no_tech_power)
-	var p_floor: float = float(cfg.power_layer_floor)
-	var depth: float = float(int(e.layer) - 1) / float(int(e.def.layers) - 1)
-	var power: float = float(tier_of(gd, e.def).power_mult) * (p_floor + (1.0 - p_floor) * depth)
-	return maxf(float(cfg.no_tech_power), power * comp_strength(gd, comp))
+	return tech_power_for_main(gd, main_entry(c), comp)
 
 
 ## The base elements a name counts as for harmony: itself, a derived variant's required
@@ -283,6 +390,197 @@ static func bonus_lines(c: Character, gd: GameData, physique: float, comp: float
 		for bonus in def.get("bonuses", []):
 			out.append({"source": "Công pháp: %s" % def.name, "stat": str(bonus.stat), "value": float(bonus.value) * b * f * h * (body_strength if is_body else art_strength)})
 	return out
+
+
+static func _avg_purity_fast(lc: LinhCan, def: Dictionary, is_body: bool) -> float:
+	var names_v: Variant = def.get("names")
+	if not (names_v is Array) or (names_v as Array).is_empty():
+		if is_body:
+			return 0.0
+		var el_d: Dictionary = lc.elements
+		if el_d.is_empty():
+			return lc.purity("")
+		var rd_d: Dictionary = lc.road
+		var best_p: float = -1.0
+		for e in el_d:
+			var p: float = float(el_d[e]) + float(rd_d.get(e, 0.0))
+			if p > best_p:
+				best_p = p
+		return best_p
+	var total_p: float = 0.0
+	var cnt: int = 0
+	var el_d2: Dictionary = lc.elements
+	var var_d: Dictionary = lc.variants
+	var rd_d2: Dictionary = lc.road
+	for id in names_v as Array:
+		var sid: String = id if id is String else str(id)
+		if el_d2.has(sid):
+			total_p += float(el_d2[sid]) + float(rd_d2.get(sid, 0.0))
+			cnt += 1
+		elif var_d.has(sid):
+			total_p += float(var_d[sid]) + float(rd_d2.get(sid, 0.0))
+			cnt += 1
+	return total_p / float(cnt) if cnt > 0 else 0.0
+
+
+static func _harmony_fast(cfg: Dictionary, art_names: Array, main_names: Array) -> float:
+	var clen: int = int(cfg.cycle_len)
+	var h_neutral: float = float(cfg.harmony_neutral)
+	if clen <= 0 or art_names.is_empty() or main_names.is_empty():
+		return h_neutral
+	var h_idx: Dictionary = cfg.harmony_idx
+	var h_gen: float = float(cfg.harmony_gen)
+	var h_over: float = float(cfg.harmony_over)
+	var worst: float = INF
+	for a_id in art_names:
+		var a_arr_v: Variant = h_idx.get(a_id if a_id is String else str(a_id))
+		if a_arr_v == null:
+			continue
+		var a_arr: PackedInt32Array = a_arr_v as PackedInt32Array
+		if a_arr.is_empty():
+			continue
+		for m_id in main_names:
+			var m_arr_v: Variant = h_idx.get(m_id if m_id is String else str(m_id))
+			if m_arr_v == null:
+				continue
+			var m_arr: PackedInt32Array = m_arr_v as PackedInt32Array
+			if m_arr.is_empty():
+				continue
+			for ai in a_arr:
+				for mi in m_arr:
+					var d: int = posmod(ai - mi, clen)
+					var h: float = h_neutral
+					if d == 1:
+						h = h_gen
+					elif d == 2 or d == 3:
+						h = h_over
+					if h < worst:
+						worst = h
+	return h_neutral if worst == INF else worst
+
+
+static func _apply_entry_bonuses_numeric(e: Dictionary, lc: LinhCan, cfg: Dictionary, main_names: Array,
+		physique: float, art_strength: float, body_strength: float, sheet: StatSheet, gd: GameData,
+		fast_sum: bool, sums: Dictionary, ucache: Dictionary) -> void:
+	var def: Dictionary = e.def
+	var bonuses_v: Variant = def.get("bonuses")
+	if not (bonuses_v is Array) or (bonuses_v as Array).is_empty():
+		return
+	var tkind: String = str(def.tech_kind)
+	var is_body: bool = tkind == "body"
+	var depth: float = float(int(e.layer) - 1) / float(int(def.layers) - 1)
+	var b_floor: float = float(cfg.bonus_layer_floor)
+	var b: float = b_floor + (1.0 - b_floor) * depth
+	var f: float = minf(float(cfg.body_factor_cap), 0.5 + physique / 100.0) if is_body else (0.5 + _avg_purity_fast(lc, def, false) / 100.0)
+	var h: float = 1.0
+	if tkind == "secret":
+		var a_names_v: Variant = def.get("names")
+		if a_names_v is Array and not (a_names_v as Array).is_empty() and not main_names.is_empty():
+			h = _harmony_fast(cfg, a_names_v as Array, main_names)
+		else:
+			h = float(cfg.harmony_neutral)
+	var strength: float = body_strength if is_body else art_strength
+	var bonuses: Array = bonuses_v as Array
+	if fast_sum:
+		for bonus in bonuses:
+			var bd: Dictionary = bonus as Dictionary
+			var st: String = bd.stat if bd.stat is String else str(bd.stat)
+			var val: float = float(bd.value) * b * f * h * strength
+			var u_v: Variant = ucache.get(st)
+			var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(st))
+			sums[st] = int(sums.get(st, 0)) + int(floorf(val * u + 1e-6))
+	elif sheet._numeric:
+		for bonus in bonuses:
+			var bd: Dictionary = bonus as Dictionary
+			sheet.add_mod_num(str(bd.stat), float(bd.value) * b * f * h * strength)
+	else:
+		for bonus in bonuses:
+			var bd: Dictionary = bonus as Dictionary
+			sheet.add_mod("", str(bd.stat), float(bd.value) * b * f * h * strength)
+
+
+## Fast numeric-only Công Pháp bonus application directly into [param sheet] (zero `"Công pháp: %s"` strings,
+## zero row Dictionaries, zero [method slotted] / duplicate [method main_entry] allocations).
+static func add_bonus_mods_numeric(c: Character, gd: GameData, physique: float, comp: float, sheet: StatSheet) -> void:
+	if sheet == null or c == null:
+		return
+	var techs: Dictionary = c.techniques
+	if techs.is_empty():
+		return
+	var main_key: String = c.main_tech
+	var aux_arr: Array = c.aux_tech
+	if main_key == "" and aux_arr.is_empty():
+		return
+
+	var lc: LinhCan = c.linh_can
+	var main_e: Dictionary = {}
+	var main_usable: bool = false
+	var main_names: Array = []
+	var main_has_bonuses: bool = false
+	if main_key != "":
+		var mv: Variant = techs.get(main_key)
+		if mv is Dictionary and not (mv as Dictionary).is_empty():
+			var md: Dictionary = mv as Dictionary
+			var mdef: Dictionary = md.def
+			var m_names_v: Variant = mdef.get("names")
+			var ok_m: bool = true
+			if m_names_v is Array and not (m_names_v as Array).is_empty():
+				ok_m = false
+				var el_d: Dictionary = lc.elements
+				var var_d: Dictionary = lc.variants
+				for id in m_names_v as Array:
+					if el_d.has(id) or var_d.has(id):
+						ok_m = true
+						break
+			if ok_m:
+				main_e = md
+				main_usable = true
+				if m_names_v is Array:
+					main_names = m_names_v as Array
+				var mb_v: Variant = mdef.get("bonuses")
+				main_has_bonuses = mb_v is Array and not (mb_v as Array).is_empty()
+
+	# Fast exit when only main_tech is present and it has zero bonuses (common for Hoàng-tier NPCs).
+	var sec_key: String = c.second_tech if main_usable else ""
+	if not main_has_bonuses and sec_key == "":
+		var any_aux: bool = false
+		for raw_k in aux_arr:
+			if raw_k is String and (raw_k as String) != "":
+				any_aux = true
+				break
+			elif not (raw_k is String) and str(raw_k) != "":
+				any_aux = true
+				break
+		if not any_aux:
+			return
+
+	var cfg: Dictionary = _cfg(gd)
+	var art_strength: float = 1.0 + (comp - float(cfg.strength_comp_mean)) / float(cfg.strength_comp_divisor)
+	var body_strength: float = 1.0 + (art_strength - 1.0) * float(cfg.strength_comp_body_share)
+	var fast_sum: bool = sheet._numeric and sheet._building and not sheet._split_item_sums
+	var sums: Dictionary = sheet._num_sums
+	var ucache: Dictionary = sheet._units_cache
+
+	if main_has_bonuses:
+		_apply_entry_bonuses_numeric(main_e, lc, cfg, main_names, physique, art_strength, body_strength, sheet, gd, fast_sum, sums, ucache)
+	if sec_key != "":
+		var sv: Variant = techs.get(sec_key)
+		if sv is Dictionary and not (sv as Dictionary).is_empty():
+			var sd: Dictionary = sv as Dictionary
+			var sb_v: Variant = sd.def.get("bonuses")
+			if sb_v is Array and not (sb_v as Array).is_empty() and usable(c, sd.def):
+				_apply_entry_bonuses_numeric(sd, lc, cfg, main_names, physique, art_strength, body_strength, sheet, gd, fast_sum, sums, ucache)
+
+	for raw_k in aux_arr:
+		var ak: String = raw_k if raw_k is String else str(raw_k)
+		if ak == "":
+			continue
+		var av: Variant = techs.get(ak)
+		if av is Dictionary and not (av as Dictionary).is_empty():
+			var ad: Dictionary = av as Dictionary
+			var ab_v: Variant = ad.def.get("bonuses")
+			if ab_v is Array and not (ab_v as Array).is_empty() and usable(c, ad.def):
+				_apply_entry_bonuses_numeric(ad, lc, cfg, main_names, physique, art_strength, body_strength, sheet, gd, fast_sum, sums, ucache)
 
 
 ## Formulas B: the cost of mastering layer [param k] of a definition at the current realm.

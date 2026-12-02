@@ -175,30 +175,12 @@ static func notable(gd: GameData, db: WorldDB, pid: String) -> bool:
 	return met_list(db).has(pid)
 
 
-static var _player_db: int = 0
-static var _player_id: String = ""
-static var _player_n: int = -1
-
-
-## The player's met list (rule 6), most recent first ([] when there is no player record). The player's id is cached
-## per World DB (a scan of the people only when the cache misses).
+## The player's met list (rule 6), most recent first ([] when there is no player record). Reads WorldDB's O(1) player index.
 static func met_list(db: WorldDB) -> Array:
-	var rec: Dictionary = {}
-	var same: bool = _player_db == db.get_instance_id() and _player_n == db.count("people")
-	if same and _player_id == "":
-		return []   # no player in this world (a simulation), until someone is added
-	if same:
-		rec = db.get_record("people", _player_id)
-	if rec.is_empty() or not bool(rec.get("is_player", false)):
-		rec = {}
-		_player_db = db.get_instance_id()
-		_player_n = db.count("people")
-		_player_id = ""
-		for p in db.living():
-			if bool(p.get("is_player", false)):
-				rec = p
-				_player_id = str(p.id)
-				break
+	var pid: String = db.player_id()
+	if pid == "":
+		return []
+	var rec: Dictionary = db.get_record("people", pid)
 	return rec.get("met_list", [])
 
 
@@ -221,14 +203,23 @@ static func cap(gd: GameData, db: WorldDB, pid: String) -> int:
 ## Rule 5: [param pid]'s soft-only limit, max(soft_reserve, cap − pinned records).
 static func soft_limit(gd: GameData, db: WorldDB, pid: String) -> int:
 	var c: Dictionary = cfg(gd)
-	var cls: String = "notable" if notable(gd, db, pid) else "ordinary"
-	var pinned: int = db.ties_of(pid).filter(func(r): return is_pinned(r)).size()
-	return maxi(int(c.soft_reserve[cls]), cap(gd, db, pid) - pinned)
+	var is_not: bool = notable(gd, db, pid)
+	var cls: String = "notable" if is_not else "ordinary"
+	var cap_v: int = int(c.cap_notable if is_not else c.cap_ordinary)
+	var pinned: int = 0
+	for r in db.ties_of_any(pid):
+		if is_pinned(r):
+			pinned += 1
+	return maxi(int(c.soft_reserve[cls]), cap_v - pinned)
 
 
 ## The soft-only records that count on [param pid]'s side (an outside_cap record does not count there, rule 7).
 static func soft_only(db: WorldDB, pid: String) -> Array:
-	return db.ties_of(pid).filter(func(r): return not is_pinned(r) and str(r.get("outside_cap", "")) != pid)
+	var out: Array = []
+	for r in db.ties_of_any(pid):
+		if not is_pinned(r) and str(r.get("outside_cap", "")) != pid:
+			out.append(r)
+	return out
 
 
 ## Rule 7's eviction strength of a soft-only record: the larger of its soft kind's and debt's current strengths.
@@ -241,11 +232,25 @@ static func evict_s(c: Dictionary, rec: Dictionary, season: int) -> int:
 ## make room. [] when there is a free slot.
 static func room(gd: GameData, db: WorldDB, pid: String, entry: int, season: int) -> Variant:
 	var c: Dictionary = cfg(gd)
-	var mine: Array = soft_only(db, pid)
-	var need: int = mine.size() - (soft_limit(gd, db, pid) - 1)
+	var mine: Array = []
+	var pinned: int = 0
+	for r in db.ties_of_any(pid):
+		if is_pinned(r):
+			pinned += 1
+		elif str(r.get("outside_cap", "")) != pid:
+			mine.append(r)
+	var is_not: bool = notable(gd, db, pid)
+	var cls: String = "notable" if is_not else "ordinary"
+	var cap_v: int = int(c.cap_notable if is_not else c.cap_ordinary)
+	var lim: int = maxi(int(c.soft_reserve[cls]), cap_v - pinned)
+	var need: int = mine.size() - (lim - 1)
 	if need <= 0:
 		return []
-	var cands: Array = mine.map(func(r): return [evict_s(c, r, season), _set_of(r), _other(r, pid), r])
+	var cands: Array = []
+	cands.resize(mine.size())
+	for i in mine.size():
+		var r: Dictionary = mine[i]
+		cands[i] = [evict_s(c, r, season), _set_of(r), _other(r, pid), r]
 	cands.sort_custom(func(x, y): return x[0] < y[0] or (x[0] == y[0] and (x[1] < y[1] or (x[1] == y[1] and str(x[2]) < str(y[2])))))
 	var out: Array = []
 	for cd in cands:

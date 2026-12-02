@@ -15,10 +15,100 @@ extends RefCounted
 ## [/codeblock]
 
 var _gd: GameData
+static var _gd_cache: Dictionary = {}   # gd_instance_id -> cached tables
+var _local_cache: Dictionary = {}
 
 
 func _init(gd: GameData) -> void:
 	_gd = gd
+
+
+func _caches() -> Dictionary:
+	if _gd == null:
+		return {}
+	if _gd.is_frozen():
+		var gid: int = _gd.get_instance_id()
+		var hit: Variant = _gd_cache.get(gid)
+		if hit is Dictionary:
+			return hit as Dictionary
+		var built: Dictionary = _build_caches()
+		_gd_cache[gid] = built
+		return built
+	if _local_cache.is_empty():
+		_local_cache = _build_caches()
+	return _local_cache
+
+
+func _build_caches() -> Dictionary:
+	var arts: Dictionary = _gd.file("combat_library").get("arts", {})
+	var to_engine: Dictionary = _gd.file("combat_engine").get("CHARACTER_MODS", {}).get("scope_element", {})
+	var common_by_elem: Dictionary = {}
+	for id in arts:
+		var a: Dictionary = arts[id]
+		if str(a.get("source", "")) == "part_common":
+			var el: String = str(a.get("element", ""))
+			var b: Variant = common_by_elem.get(el)
+			if b == null:
+				common_by_elem[el] = [str(id)]
+			else:
+				(b as Array).append(str(id))
+	for el_k in common_by_elem:
+		(common_by_elem[el_k] as Array).sort()
+
+	var art_cfg: Dictionary = _gd.artifacts_file()
+	var affix_by_base: Dictionary = {}
+	var all_affixes: Array = art_cfg.get("affixes", [])
+	for base_v in art_cfg.get("bases", []):
+		if base_v is Dictionary:
+			var bd: Dictionary = base_v as Dictionary
+			var bid: String = str(bd.get("id", ""))
+			var base_roles: Array = bd.get("roles", [])
+			var pool: Array = []
+			for a in all_affixes:
+				var excl: Array = a.get("exclude_roles", [])
+				var blocked: bool = false
+				for r in excl:
+					if base_roles.has(r):
+						blocked = true
+						break
+				if not blocked:
+					pool.append(a)
+			affix_by_base[bid] = pool
+	var grades_le: Dictionary = {}
+	var all_grades: Array = art_cfg.get("grades", [])
+	for gm in 6:
+		var g_arr: Array = []
+		for g in all_grades:
+			if int(g.rank) <= gm:
+				g_arr.append(g)
+		grades_le[gm] = g_arr
+
+	var cp_cfg: Dictionary = _gd.cong_phap_file()
+	var commons_set: Dictionary = {}
+	for t in cp_cfg.get("commons_tiers", []):
+		commons_set[int(t)] = true
+	var gen_bonus_pool: Array = []
+	for b in cp_cfg.get("bonus_pool", []):
+		if not bool(b.get("authored_only", false)):
+			gen_bonus_pool.append(b)
+	var cp_by_tk: Dictionary = {}
+	for tpl in cp_cfg.get("templates", []):
+		var tk: String = "%d|%s" % [int(tpl.tier), str(tpl.tech_kind)]
+		var arr: Variant = cp_by_tk.get(tk)
+		if arr == null:
+			cp_by_tk[tk] = [tpl]
+		else:
+			(arr as Array).append(tpl)
+
+	return {
+		"common_by_elem": common_by_elem,
+		"to_engine": to_engine,
+		"affix_by_base": affix_by_base,
+		"grades_le": grades_le,
+		"commons_set": commons_set,
+		"gen_bonus_pool": gen_bonus_pool,
+		"cp_by_tk": cp_by_tk,
+	}
 
 
 ## Half-up integer rounding (`floor(x + 0.5)`) shared across artifact valuation and Tier-2 appraisal
@@ -134,23 +224,38 @@ func artifact(rng: RandomNumberGenerator, realm_tier: int, grade: int, element: 
 	var scale: float = float(g.power_mult) * float(tier.power_scale)
 	var affixes: Array = []
 	# A ring or necklace has no attack or defence, so it never rolls Liệt or Kiên (Formulas D, `exclude_roles`).
-	var base_roles: Array = base.get("roles", [])
-	var pool: Array = cfg.affixes.filter(func(a): return not Array(a.get("exclude_roles", [])).any(func(r): return base_roles.has(r)))
 	if not affix_weights.is_empty():
 		affixes = roll_weighted_affixes(rng, str(base.id), elem, int(g.affixes), affix_weights)
 	else:
-		for i in int(g.affixes):
-			if pool.is_empty():
-				break
-			var a: Dictionary = RngUtils.weighted_pick(rng, pool)
-			pool.erase(a)
-			if bool(a.get("element_bound", false)) and elem == "":
-				continue
-			var v: float = snappedf(rng.randf_range(float(a.min), float(a.max)), 0.1)
-			var affix := {"id": a.id, "word": a.word, "stat": a.stat, "value": v}
-			if a.has("scope"):
-				affix["scope"] = Array(a.scope).duplicate()
-			affixes.append(affix)
+		var n_aff: int = int(g.affixes)
+		if n_aff > 0:
+			var cached_aff: Variant = (_caches().affix_by_base as Dictionary).get(str(base.id))
+			var pool: Array
+			if cached_aff is Array:
+				pool = (cached_aff as Array).duplicate()
+			else:
+				var base_roles: Array = base.get("roles", [])
+				pool = []
+				for a_cand in cfg.affixes:
+					var blocked: bool = false
+					for r_ex in a_cand.get("exclude_roles", []):
+						if base_roles.has(r_ex):
+							blocked = true
+							break
+					if not blocked:
+						pool.append(a_cand)
+			for i in n_aff:
+				if pool.is_empty():
+					break
+				var a: Dictionary = RngUtils.weighted_pick(rng, pool)
+				pool.erase(a)
+				if bool(a.get("element_bound", false)) and elem == "":
+					continue
+				var v: float = snappedf(rng.randf_range(float(a.min), float(a.max)), 0.1)
+				var affix := {"id": a.id, "word": a.word, "stat": a.stat, "value": v}
+				if a.has("scope"):
+					affix["scope"] = Array(a.scope).duplicate()
+				affixes.append(affix)
 	var item := {
 		"kind": "artifact", "base": base.id, "grade": int(g.rank), "tier": realm_tier,
 		"element": elem, "attack": float(base.attack) * scale, "defense": float(base.defense) * scale,
@@ -262,10 +367,11 @@ func named_artifact(named_id: String, realm_tier: int, db: WorldDB = null, year:
 ## Whether a named template is unique: marked `unique` (a signature item, rule 20f), or its rarity (artifact grade +
 ## `rarity_offset`) at or above `unique_rarity_min`.
 func is_unique(named_id: String) -> bool:
-	var cfg: Dictionary = _gd.artifacts_file().named
-	if bool(_gd.named_item(named_id).get("unique", false)):   # a signature item, whatever its grade (rule 20f, 2026-11-26)
+	var t: Dictionary = _gd.named_item(named_id)
+	if bool(t.get("unique", false)):   # a signature item, whatever its grade (rule 20f, 2026-11-26)
 		return true
-	return int(_gd.named_item(named_id).get("grade", 0)) + int(cfg.rarity_offset) >= int(cfg.unique_rarity_min)
+	var cfg: Dictionary = _gd.artifacts_file().named
+	return int(t.get("grade", 0)) + int(cfg.rarity_offset) >= int(cfg.unique_rarity_min)
 
 
 ## True iff [param named_id] is a repeatable, craftable named template (present in items_named.json,
@@ -376,12 +482,19 @@ static func can_stack(a: Dictionary, b: Dictionary) -> bool:
 ## no record of it exists, and not until `unique_return_years` after a record of it was destroyed (a record kept
 ## with `destroyed_year` set by the system that destroyed it).
 func named_available(db: WorldDB, named_id: String, year: int = 0) -> bool:
-	if _gd.named_item(named_id).is_empty():
+	var t: Dictionary = _gd.named_item(named_id)
+	if t.is_empty():
 		return false
-	if not is_unique(named_id) or db == null:
+	var cfg: Dictionary = _gd.artifacts_file().named
+	var uniq: bool = bool(t.get("unique", false)) or (int(t.get("grade", 0)) + int(cfg.rarity_offset) >= int(cfg.unique_rarity_min))
+	if not uniq or db == null:
 		return true
-	var wait: int = int(_gd.artifacts_file().named.unique_return_years)
-	for it in db.find("items", func(r): return str(r.get("named", "")) == named_id):
+	var matches: Array = db.named_items(named_id)
+	if matches.is_empty():
+		return true
+	var wait: int = int(cfg.unique_return_years)
+	for raw_it in matches:
+		var it: Dictionary = raw_it as Dictionary
 		if not it.has("destroyed_year"):
 			return false
 		if year - int(it.destroyed_year) < wait:
@@ -391,7 +504,8 @@ func named_available(db: WorldDB, named_id: String, year: int = 0) -> bool:
 
 ## Grade rank rolled by data weights, clamped to [param grade_max].
 func roll_grade(rng: RandomNumberGenerator, grade_max: int) -> int:
-	var grades: Array = _gd.artifacts_file().grades.filter(func(g): return int(g.rank) <= grade_max)
+	var cached_g: Variant = (_caches().grades_le as Dictionary).get(grade_max)
+	var grades: Array = cached_g as Array if cached_g is Array else _gd.artifacts_file().grades.filter(func(g): return int(g.rank) <= grade_max)
 	return int(RngUtils.weighted_pick(rng, grades).rank)
 
 
@@ -415,8 +529,9 @@ func _artifact_name(base: Dictionary, elem: String, affixes: Array) -> String:
 ## leans toward).
 func cong_phap(rng: RandomNumberGenerator, tier_rank: int, names: Array = [], flavor_name: String = "", opts: Dictionary = {}) -> Dictionary:
 	var cfg: Dictionary = _gd.cong_phap_file()
+	var caches: Dictionary = _caches()
 	var kind: String = str(opts.get("kind", "main"))
-	if not Array(cfg.commons_tiers).map(func(t): return int(t)).has(tier_rank):
+	if not (caches.commons_set as Dictionary).has(tier_rank):
 		var t: Dictionary = _catalogue_pick(rng, tier_rank, kind, names)
 		if not t.is_empty():
 			return manual_from_template(t)
@@ -434,7 +549,7 @@ func cong_phap(rng: RandomNumberGenerator, tier_rank: int, names: Array = [], fl
 	if name == "":
 		name = "%s %s" % [RngUtils.pick(rng, cfg.element_prefixes[prefix_key]), RngUtils.pick(rng, cfg.suffixes)]
 	var bonuses: Array = []
-	var pool: Array = cfg.bonus_pool.filter(func(b): return not bool(b.get("authored_only", false)))
+	var pool: Array = (caches.gen_bonus_pool as Array).duplicate()
 	var q_sum: float = 0.0
 	var n: int = int(tier.bonus_count) + (int(cfg.secret_art_bonus_extra) if kind == "secret" else 0)
 	for i in n:
@@ -458,17 +573,38 @@ func cong_phap(rng: RandomNumberGenerator, tier_rank: int, names: Array = [], fl
 ## [param tech_id] (ADR-0002 decision 4), so it is the technique's own and takes no draw from the session stream.
 ## Returns [{ability_id, unlock_layer}], or [] when the pool has no art for its elements.
 func common_ability(tech_id: String, elems: Array, kind: String) -> Array:
-	var arts: Dictionary = _gd.file("combat_library").get("arts", {})
-	var to_engine: Dictionary = _gd.file("combat_engine").get("CHARACTER_MODS", {}).get("scope_element", {})
-	var want: Array = [""] if kind == "body" else elems.map(func(e): return str(to_engine.get(str(e), "?")))
-	var pool: Array = []
-	for id in arts:
-		var a: Dictionary = arts[id]
-		if str(a.get("source", "")) == "part_common" and str(a.get("element", "")) in want:
-			pool.append(str(id))
-	if pool.is_empty():
-		return []
-	pool.sort()
+	var caches: Dictionary = _caches()
+	var by_elem: Dictionary = caches.common_by_elem as Dictionary
+	var pool: Array
+	if kind == "body":
+		var bv: Variant = by_elem.get("")
+		if not (bv is Array) or (bv as Array).is_empty():
+			return []
+		pool = bv as Array
+	elif elems.size() == 1:
+		var to_engine: Dictionary = caches.to_engine as Dictionary
+		var eng_e: String = str(to_engine.get(str(elems[0]), "?"))
+		var ev: Variant = by_elem.get(eng_e)
+		if not (ev is Array) or (ev as Array).is_empty():
+			return []
+		pool = ev as Array
+	else:
+		if elems.is_empty():
+			return []
+		var to_engine2: Dictionary = caches.to_engine as Dictionary
+		pool = []
+		var seen_eng := {}
+		for e in elems:
+			var eng_s: String = str(to_engine2.get(str(e), "?"))
+			if seen_eng.has(eng_s):
+				continue
+			seen_eng[eng_s] = true
+			var bkt: Variant = by_elem.get(eng_s)
+			if bkt is Array:
+				pool.append_array(bkt as Array)
+		if pool.is_empty():
+			return []
+		pool.sort()
 	var r := RandomNumberGenerator.new()
 	r.seed = RngUtils.stable_hash("ability:" + tech_id)
 	return [{"ability_id": pool[r.randi_range(0, pool.size() - 1)], "unlock_layer": 1}]
@@ -527,23 +663,40 @@ func manual_from_template(t: Dictionary) -> Dictionary:
 
 
 func _catalogue_pick(rng: RandomNumberGenerator, tier_rank: int, kind: String, names: Array) -> Dictionary:
-	var all: Array = _gd.cong_phap_file().get("templates", []).filter(func(t): return int(t.tier) == tier_rank and str(t.tech_kind) == kind)
-	var fit: Array = all.filter(func(t): return not names.is_empty() and Array(t.names).any(func(e): return names.has(str(e))))
+	var tk: String = "%d|%s" % [tier_rank, kind]
+	var all_v: Variant = (_caches().cp_by_tk as Dictionary).get(tk)
+	if not (all_v is Array) or (all_v as Array).is_empty():
+		return {}
+	var all: Array = all_v as Array
+	if names.is_empty():
+		return RngUtils.pick(rng, all)
+	var fit: Array = []
+	for t in all:
+		for e in (t as Dictionary).names:
+			if names.has(str(e)):
+				fit.append(t)
+				break
 	# a request naming elements takes any template sharing at least one named id, so the technique is usable
 	# (rule 8, amended 2026-11-27); with none the caller generates a common instead
-	var from: Array = fit if not fit.is_empty() else (all if names.is_empty() else [])
-	return RngUtils.pick(rng, from) if not from.is_empty() else {}
+	return RngUtils.pick(rng, fit) if not fit.is_empty() else {}
 
 
 ## Formulas E: 1 or 2 elements, each leaning toward [param root] on a player offer.
 func _roll_names(rng: RandomNumberGenerator, cfg: Dictionary, root: Variant) -> Array:
 	var n: int = int(cfg.multi_element_count[0]) if rng.randf() < float(cfg.multi_element_chance) else 1
 	var out: Array = []
+	var cycle: Array = _gd.element_cycle()
 	for i in n:
-		var left: Array = _gd.element_cycle().filter(func(e): return not out.has(e))
+		var left: Array = []
+		for e in cycle:
+			if not out.has(e):
+				left.append(e)
 		var from: Array = left
 		if root != null and rng.randf() < float(cfg.root_bias):
-			var own: Array = left.filter(func(e): return root.elements.has(e))
+			var own: Array = []
+			for e in left:
+				if root.elements.has(e):
+					own.append(e)
 			if not own.is_empty():
 				from = own
 		out.append(RngUtils.pick(rng, from))

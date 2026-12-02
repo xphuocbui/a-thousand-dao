@@ -4,11 +4,7 @@ extends DaoTestSuite
 
 
 func _session() -> GameSession:
-	var gd := game_data()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.new_game(4242, {"mode": "roll", "name": "Phù", "gender": "male", "origin": "tan_tu"})
+	var s := cached_session(4242, {"mode": "roll", "name": "Phù", "gender": "male", "origin": "tan_tu"})
 	s.pending_event = {}
 	return s
 

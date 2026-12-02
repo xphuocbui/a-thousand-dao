@@ -16,6 +16,11 @@ extends RefCounted
 
 const _QuestRules := preload("res://src/gameplay/quests/quest_rules.gd")
 const _QuestValidator := preload("res://src/gameplay/quests/quest_validator.gd")
+const _SETTLED_KIND_SET := {
+	"great_seat": true, "minor_seat": true, "sect_hall": true, "city": true,
+	"market": true, "town": true, "village": true, "thanh": true,
+	"tran": true, "phuong_thi": true, "thon": true,
+}
 
 var _gd: GameData
 var _db: WorldDB
@@ -184,6 +189,22 @@ func generate_offer(
 	var spent_pairs: Dictionary = Dictionary(opts.get("spent_board_pairs", {}))
 	var leg_min: int = _QuestRules.legendary_min_realm_index(_gd, rules_override)
 
+	# Shared per-offer lookup context (hoists Travel.distances_from and sorted candidate lists out of template loop).
+	var bind_ctx: Dictionary = {
+		"from_place": place_id,
+		"dists": opts.get("_travel_dists", null),
+		"region_places": opts.get("_region_places", null),
+		"calling_cache": {},
+		"region_cache": {},
+		"cast_key_cache": {},
+		"continent_cache": {},
+		"living_ready": false,
+		"living_by_calling": {},
+		"living_all": [],
+		"living_sorted_callings": {},
+		"living_all_sorted": false,
+	}
+
 	var by_tier: Dictionary = {}
 	for raw_t in raw_templates:
 		if not (raw_t is Dictionary):
@@ -210,7 +231,7 @@ func generate_offer(
 		if player.realm_index < r_min or player.realm_index > r_max:
 			continue
 
-		var bind_res: Dictionary = _bind_slots(tpl, player, offer_kind, offerer_root_id, offerer_sect_id, place_id, fact)
+		var bind_res: Dictionary = _bind_slots(tpl, player, offer_kind, offerer_root_id, offerer_sect_id, place_id, fact, bind_ctx)
 		if not bool(bind_res.ok):
 			continue
 		if not by_tier.has(tier):
@@ -260,7 +281,7 @@ func generate_offer(
 		# Build candidate plan without mutating WorldDB first.
 		var built: Dictionary = _build_plan(
 			tpl, bound, drawn_params, player, sheet, offer_kind,
-			offerer_id, offerer_root_id, offerer_sect_id, place_id, fact, opts
+			offerer_id, offerer_root_id, offerer_sect_id, place_id, fact, opts, bind_ctx
 		)
 		var plan: Dictionary = built.plan
 
@@ -407,6 +428,39 @@ func _pick_sect_speaker(sect: Dictionary, place_id: String) -> String:
 
 # --- Role-slot binding --------------------------------------------------------------------------------------------
 
+## Precomputes sorted same-region settled/wilderness place ID lists for [param from_place]
+## so batch callers (e.g. [method QuestBoard.refresh_place]) avoid repeating full-table sorts across offers.
+func build_region_places_cache(from_place: String) -> Dictionary:
+	var cur: Dictionary = _db.get_record("places", from_place)
+	var reg: String = str(cur.get("region_id", ""))
+	var settled_ids: Array[String] = []
+	var wild_ids: Array[String] = []
+	for pl in _db.all("places"):
+		var pid: String = str(pl.get("id", ""))
+		if pid == "" or pid == from_place:
+			continue
+		if reg != "" and str(pl.get("region_id", "")) != reg:
+			continue
+		var kind: String = str(pl.get("kind", pl.get("type", "")))
+		if _SETTLED_KIND_SET.has(kind):
+			settled_ids.append(pid)
+		else:
+			wild_ids.append(pid)
+	settled_ids.sort()
+	wild_ids.sort()
+	return {"settled": settled_ids, "wild": wild_ids}
+
+
+func _dists_for(bind_ctx: Dictionary) -> Dictionary:
+	var existing: Variant = bind_ctx.get("dists", null)
+	if existing is Dictionary:
+		return existing as Dictionary
+	var from_place: String = str(bind_ctx.get("from_place", ""))
+	var dists: Dictionary = Travel.distances_from(_db, from_place, 1.0)
+	bind_ctx["dists"] = dists
+	return dists
+
+
 func _bind_slots(
 	tpl: Dictionary,
 	player: Character,
@@ -414,7 +468,8 @@ func _bind_slots(
 	offerer_root_id: String,
 	offerer_sect_id: String,
 	place_id: String,
-	fact: Dictionary
+	fact: Dictionary,
+	bind_ctx: Dictionary = {}
 ) -> Dictionary:
 	var slots_out: Dictionary = {
 		"offerer": offerer_root_id,
@@ -443,7 +498,7 @@ func _bind_slots(
 			"offer_place":
 				resolved = place_id
 			"nearest_living_calling":
-				resolved = _find_nearest_living_calling(str(sdef.get("calling", "")), place_id, player.id, offerer_root_id)
+				resolved = _find_nearest_living_calling(str(sdef.get("calling", "")), place_id, player.id, offerer_root_id, bind_ctx)
 			"sect_mate":
 				resolved = _find_sect_mate(offerer_sect_id, player.id, offerer_root_id)
 			"fact_person", "fact_other":
@@ -454,7 +509,7 @@ func _bind_slots(
 			"fact_place":
 				resolved = _find_fact_place(fact, place_id)
 			"cast_key":
-				resolved = _find_cast_key(str(sdef.get("key", "")))
+				resolved = _find_cast_key(str(sdef.get("key", "")), bind_ctx)
 			"new_person":
 				var placeholder_id: String = "__new_person_%s__" % s_name
 				resolved = placeholder_id
@@ -467,9 +522,9 @@ func _bind_slots(
 					"sect_id": offerer_sect_id if bool(sdef.get("same_sect", false)) else "",
 				})
 			"same_region_settled":
-				resolved = _find_region_place(place_id, true, int(sdef.get("max_travel", 4)))
+				resolved = _find_region_place(place_id, true, int(sdef.get("max_travel", 4)), bind_ctx)
 			"same_region_wild":
-				resolved = _find_region_place(place_id, false, int(sdef.get("max_travel", 4)))
+				resolved = _find_region_place(place_id, false, int(sdef.get("max_travel", 4)), bind_ctx)
 			"slot_person_place":
 				var ref_slot: String = str(sdef.get("person_slot", "target_person"))
 				var pid: String = str(slots_out.get(ref_slot, ""))
@@ -478,7 +533,7 @@ func _bind_slots(
 				if resolved == "":
 					resolved = place_id
 			"named_continent_id":
-				resolved = _find_continent_place(int(sdef.get("continent_id", -1)))
+				resolved = _find_continent_place(int(sdef.get("continent_id", -1)), bind_ctx)
 
 		if resolved == "" and not optional and bind_kind != "none":
 			return {"ok": false, "reason": "slot_unbound:%s" % s_name}
@@ -488,9 +543,68 @@ func _bind_slots(
 	return {"ok": true, "slots": slots_out, "pending_new_people": pending_new}
 
 
-func _find_nearest_living_calling(calling: String, from_place: String, player_id: String, offerer_id: String) -> String:
-	var best_id: String = ""
-	var best_dist: float = INF
+func _find_nearest_living_calling(calling: String, from_place: String, player_id: String, offerer_id: String, bind_ctx: Dictionary = {}) -> String:
+	var has_ctx: bool = not bind_ctx.is_empty() and str(bind_ctx.get("from_place", "")) == from_place
+	if has_ctx:
+		var c_cache: Dictionary = bind_ctx["calling_cache"]
+		if c_cache.has(calling):
+			return str(c_cache[calling])
+		if not bool(bind_ctx["living_ready"]):
+			var by_call: Dictionary = {}
+			var all_elig: Array = []
+			for p in _db.living():
+				var pid: String = str(p.get("id", ""))
+				if pid == "" or pid == player_id or pid == offerer_id or bool(p.get("is_player", false)) or bool(p.get("is_beast", false)):
+					continue
+				var loc: String = str(p.get("location_id", ""))
+				var entry: Array = [pid, loc]
+				all_elig.append(entry)
+				var p_call: String = str(Dictionary(p.get("npc_traits", {})).get("calling", p.get("calling", "")))
+				if not by_call.has(p_call):
+					by_call[p_call] = [entry]
+				else:
+					(by_call[p_call] as Array).append(entry)
+			bind_ctx["living_by_calling"] = by_call
+			bind_ctx["living_all"] = all_elig
+			bind_ctx["living_ready"] = true
+		var cands: Array
+		if calling == "":
+			cands = bind_ctx["living_all"]
+			if not bool(bind_ctx["living_all_sorted"]):
+				cands.sort_custom(func(a, b): return str(a[0]) < str(b[0]))
+				bind_ctx["living_all_sorted"] = true
+		else:
+			var by_call_map: Dictionary = bind_ctx["living_by_calling"]
+			if not by_call_map.has(calling):
+				c_cache[calling] = ""
+				return ""
+			cands = by_call_map[calling]
+			var sorted_set: Dictionary = bind_ctx["living_sorted_callings"]
+			if not sorted_set.has(calling):
+				cands.sort_custom(func(a, b): return str(a[0]) < str(b[0]))
+				sorted_set[calling] = true
+		var dists: Dictionary = _dists_for(bind_ctx)
+		var best_id: String = ""
+		var best_dist: float = INF
+		for entry in cands:
+			var pid: String = str(entry[0])
+			var loc: String = str(entry[1])
+			var dist: float
+			if loc == from_place or from_place == "" or loc == "":
+				dist = 0.0
+			elif dists.has(loc):
+				dist = float(dists[loc])
+			else:
+				dist = 1.0
+			if dist < best_dist - 1e-6:
+				best_dist = dist
+				best_id = pid
+		c_cache[calling] = best_id
+		return best_id
+
+	var best_id_fb: String = ""
+	var best_dist_fb: float = INF
+	var dists_fb: Dictionary = Travel.distances_from(_db, from_place, 1.0)
 	var living: Array = _db.living()
 	living.sort_custom(func(a, b): return str(a.get("id", "")) < str(b.get("id", "")))
 	for p in living:
@@ -501,11 +615,11 @@ func _find_nearest_living_calling(calling: String, from_place: String, player_id
 		if calling != "" and p_call != calling:
 			continue
 		var loc: String = str(p.get("location_id", ""))
-		var dist: float = 0.0 if loc == from_place else _travel_dist(from_place, loc)
-		if dist < best_dist - 1e-6:
-			best_dist = dist
-			best_id = pid
-	return best_id
+		var dist: float = 0.0 if loc == from_place else _travel_dist(from_place, loc, dists_fb)
+		if dist < best_dist_fb - 1e-6:
+			best_dist_fb = dist
+			best_id_fb = pid
+	return best_id_fb
 
 
 func _find_sect_mate(sect_id: String, player_id: String, offerer_id: String) -> String:
@@ -581,52 +695,90 @@ func _find_fact_place(fact: Dictionary, fallback_place: String) -> String:
 	return fallback_place
 
 
-func _find_cast_key(cast_key: String) -> String:
+func _find_cast_key(cast_key: String, bind_ctx: Dictionary = {}) -> String:
 	if cast_key == "":
 		return ""
+	var has_ctx: bool = bind_ctx.has("cast_key_cache")
+	if has_ctx and (bind_ctx["cast_key_cache"] as Dictionary).has(cast_key):
+		return str((bind_ctx["cast_key_cache"] as Dictionary)[cast_key])
 	for p in _db.living():
 		if str(p.get("cast_key", "")) == cast_key:
-			return str(p.get("id", ""))
+			var found: String = str(p.get("id", ""))
+			if has_ctx:
+				(bind_ctx["cast_key_cache"] as Dictionary)[cast_key] = found
+			return found
+	if has_ctx:
+		(bind_ctx["cast_key_cache"] as Dictionary)[cast_key] = ""
 	return ""
 
 
-func _find_region_place(from_place: String, settled: bool, max_travel: int) -> String:
-	var cur: Dictionary = _db.get_record("places", from_place)
-	var reg: String = str(cur.get("region_id", ""))
-	var settled_kinds := ["great_seat", "minor_seat", "sect_hall", "city", "market", "town", "village", "thanh", "tran", "phuong_thi", "thon"]
-	var places: Array = _db.all("places")
-	places.sort_custom(func(a, b): return str(a.get("id", "")) < str(b.get("id", "")))
-	var best_id: String = ""
-	var best_d: float = INF
-	for pl in places:
-		var pid: String = str(pl.get("id", ""))
-		if pid == "" or pid == from_place:
-			continue
-		if reg != "" and str(pl.get("region_id", "")) != reg:
-			continue
-		var kind: String = str(pl.get("kind", pl.get("type", "")))
-		var is_set: bool = settled_kinds.has(kind)
-		if is_set != settled:
-			continue
-		var d: float = _travel_dist(from_place, pid)
-		if d <= float(max_travel) + 1e-6 and d < best_d - 1e-6:
-			best_d = d
-			best_id = pid
-	return best_id if best_id != "" else from_place
+func _find_region_place(from_place: String, settled: bool, max_travel: int, bind_ctx: Dictionary = {}) -> String:
+	var has_ctx: bool = not bind_ctx.is_empty() and str(bind_ctx.get("from_place", "")) == from_place
+	var rkey: String = "%d|%d" % [1 if settled else 0, max_travel]
+	if has_ctx:
+		var rcache: Dictionary = bind_ctx["region_cache"]
+		if rcache.has(rkey):
+			return str(rcache[rkey])
+		var rp_v: Variant = bind_ctx.get("region_places", null)
+		var rp: Dictionary
+		if rp_v is Dictionary:
+			rp = rp_v as Dictionary
+		else:
+			rp = build_region_places_cache(from_place)
+			bind_ctx["region_places"] = rp
+		var dists: Dictionary = _dists_for(bind_ctx)
+		var ids: Array = rp["settled"] if settled else rp["wild"]
+		var best_id: String = ""
+		var best_d: float = INF
+		var limit: float = float(max_travel) + 1e-6
+		for pid_raw in ids:
+			var pid: String = str(pid_raw)
+			var d: float = float(dists[pid]) if dists.has(pid) else 1.0
+			if d <= limit and d < best_d - 1e-6:
+				best_d = d
+				best_id = pid
+		var result: String = best_id if best_id != "" else from_place
+		rcache[rkey] = result
+		return result
+
+	var rp_fb: Dictionary = build_region_places_cache(from_place)
+	var dists_fb: Dictionary = Travel.distances_from(_db, from_place, 1.0)
+	var ids_fb: Array = rp_fb["settled"] if settled else rp_fb["wild"]
+	var best_id_fb: String = ""
+	var best_d_fb: float = INF
+	var limit_fb: float = float(max_travel) + 1e-6
+	for pid_raw in ids_fb:
+		var pid: String = str(pid_raw)
+		var d: float = float(dists_fb[pid]) if dists_fb.has(pid) else 1.0
+		if d <= limit_fb and d < best_d_fb - 1e-6:
+			best_d_fb = d
+			best_id_fb = pid
+	return best_id_fb if best_id_fb != "" else from_place
 
 
-func _find_continent_place(continent_id: int) -> String:
+func _find_continent_place(continent_id: int, bind_ctx: Dictionary = {}) -> String:
 	if continent_id < 0:
 		return ""
+	var has_ctx: bool = bind_ctx.has("continent_cache")
+	if has_ctx and (bind_ctx["continent_cache"] as Dictionary).has(continent_id):
+		return str((bind_ctx["continent_cache"] as Dictionary)[continent_id])
 	for pl in _db.all("places"):
 		if int(pl.get("continent_id", -1)) == continent_id:
-			return str(pl.get("id", ""))
+			var found: String = str(pl.get("id", ""))
+			if has_ctx:
+				(bind_ctx["continent_cache"] as Dictionary)[continent_id] = found
+			return found
+	if has_ctx:
+		(bind_ctx["continent_cache"] as Dictionary)[continent_id] = ""
 	return ""
 
 
-func _travel_dist(from_id: String, to_id: String) -> float:
+func _travel_dist(from_id: String, to_id: String, dists_from_origin: Variant = null) -> float:
 	if from_id == to_id or from_id == "" or to_id == "":
 		return 0.0
+	if dists_from_origin is Dictionary:
+		var dmap: Dictionary = dists_from_origin as Dictionary
+		return float(dmap[to_id]) if dmap.has(to_id) else 1.0
 	var r: Dictionary = Travel.quickest(_db, from_id, to_id, 1.0)
 	if r.is_empty():
 		return 1.0
@@ -668,7 +820,8 @@ func _build_plan(
 	offerer_sect_id: String,
 	place_id: String,
 	fact: Dictionary,
-	opts: Dictionary
+	opts: Dictionary,
+	bind_ctx: Dictionary = {}
 ) -> Dictionary:
 	var rules_override: Dictionary = Dictionary(opts.get("rules_override", {}))
 	var cfg: Dictionary = _QuestRules.config(_gd, rules_override)
@@ -704,9 +857,14 @@ func _build_plan(
 			st_place = place_id
 		st["place_id"] = st_place
 		if st_place != prev_place and _db.has_record("places", st_place) and _db.has_record("places", prev_place):
-			var leg: Dictionary = Travel.quickest(_db, prev_place, st_place, speed_f)
-			if not leg.is_empty():
-				travel_total += float(leg.seasons)
+			if prev_place == place_id and not bind_ctx.is_empty():
+				var origin_dists: Dictionary = _dists_for(bind_ctx)
+				if origin_dists.has(st_place):
+					travel_total += float(origin_dists[st_place]) / maxf(speed_f, 0.0001)
+			else:
+				var leg: Dictionary = Travel.quickest(_db, prev_place, st_place, speed_f)
+				if not leg.is_empty():
+					travel_total += float(leg.seasons)
 			prev_place = st_place
 
 		var t_slot: String = str(st.get("target_slot", ""))

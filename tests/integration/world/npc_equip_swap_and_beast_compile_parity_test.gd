@@ -13,6 +13,8 @@ extends DaoTestSuite
 
 const _MarketEval := preload("res://src/gameplay/economy/market_eval.gd")
 
+static var _gd_zero_cult: GameData = null
+
 
 func _cloned_gd(patch_fn: Callable = Callable()) -> GameData:
 	var base := game_data()
@@ -23,8 +25,18 @@ func _cloned_gd(patch_fn: Callable = Callable()) -> GameData:
 		patch_fn.call(files)
 	var gd := GameData.new()
 	gd.setup(DataRegistry.from_files(files))
-	gd.freeze()
 	return gd
+
+
+func _zero_cult_gd() -> GameData:
+	if _gd_zero_cult == null:
+		_gd_zero_cult = _cloned_gd(func(files: Dictionary) -> void:
+			var wg: Dictionary = (files["world_generation"] as Dictionary).duplicate(true)
+			wg["people"]["world_cultivators"] = 0
+			wg["people"]["world_cultivators_min"] = 0
+			files["world_generation"] = wg
+		)
+	return _gd_zero_cult
 
 
 func _make_npc(db: WorldDB, gd: GameData, label: String, realm: int = 2, age: float = 240.0, lt: float = 456.78) -> Dictionary:
@@ -317,16 +329,8 @@ func test_ac1_step_named_items_natal_reselection_and_sync_natal_pause() -> void:
 # ================================================================================================
 
 func test_ac2_rule9_trade_consignment_protection_and_rule18_shelf_protected_ban() -> void:
-	var gd := _cloned_gd(func(files: Dictionary) -> void:
-		var rk: Dictionary = (files["combat_rankings"] as Dictionary).duplicate(true)
-		rk["enabled"] = false
-		files["combat_rankings"] = rk
-	)
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var session := GameSession.new(gd, llm, TestFixtures.tree())
-	session.ratings_background = false
-	session.new_game(404, {"mode": "roll", "name": "Đạo Hữu Thử", "gender": "male", "origin": "tan_tu"})
+	var gd := game_data()
+	var session := TestFixtures.cached_session(404, {"mode": "roll", "name": "Đạo Hữu Thử", "gender": "male", "origin": "tan_tu"})
 	var db: WorldDB = session.db
 	var items := ItemFactory.new(gd)
 	var mkt := Market.new(gd, db, items)
@@ -467,19 +471,8 @@ func test_ac2_rule9_trade_consignment_protection_and_rule18_shelf_protected_ban(
 # ================================================================================================
 
 func test_ac3_option_a_standalone_beast_compile_all_21_beasts_and_parity() -> void:
-	var gd := _cloned_gd(func(files: Dictionary) -> void:
-		var wg: Dictionary = (files["world_generation"] as Dictionary).duplicate(true)
-		wg["people"]["world_cultivators"] = 0
-		wg["people"]["world_cultivators_min"] = 0
-		files["world_generation"] = wg
-		var rk: Dictionary = (files["combat_rankings"] as Dictionary).duplicate(true)
-		rk["enabled"] = false
-		files["combat_rankings"] = rk
-	)
-	var tree := TestFixtures.tree()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 2026
-	var db: WorldDB = WorldBuilder.new(gd, tree).generate(rng, "2026")
+	var gd := _zero_cult_gd()
+	var db: WorldDB = TestFixtures.cached_world(2026, gd)
 
 	var allowed_keys := {}
 	for k in BuildFileCompiler.KEYS:

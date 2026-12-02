@@ -33,9 +33,7 @@ func test_the_plan_follows_formula_f() -> void:
 func test_workshops_never_draw_more_than_the_shelves_hold() -> void:
 	# a season on the built world: every good's specific draw (the player's and the workshops') is within its pre-draw value
 	var gd := game_data()
-	var r := RandomNumberGenerator.new()
-	r.seed = 7
-	var db: WorldDB = WorldBuilder.new(gd, TestFixtures.tree()).generate(r, "7")
+	var db: WorldDB = cached_world(7)
 	MapProduction.season(gd, db, true)
 	WorldEconomy.season(gd, db)
 	var ms: Array = db.find(WorldEconomy.TABLE, func(x): return str(x.id).begins_with("mk:"))

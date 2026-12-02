@@ -5,11 +5,11 @@ extends DaoTestSuite
 
 
 func _session(edge: bool) -> GameSession:
-	var gd := game_data()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.new_game(4242, {"mode": "roll", "name": "Thử", "gender": "male", "origin": "tan_tu", "edge": edge})
+	var spec: Dictionary = {"mode": "roll", "gender": "male", "origin": "tan_tu"} if edge else {"mode": "roll", "gender": "male", "origin": "tan_tu", "edge": false}
+	var s := TestFixtures.cached_session(4242, spec)
+	if s.player.name != "Thử":
+		s.player.name = "Thử"
+		s.sync_player()
 	s.pending_event = {}
 	s.player.perks.clear()   # isolate the protagonist line from a rolled destiny perk
 	return s

@@ -13,9 +13,10 @@ extends DaoTestSuite
 const _Achievements := preload("res://src/gameplay/meta/achievements.gd")
 const _AchievementStore := preload("res://src/gameplay/meta/achievement_store.gd")
 
+const _BASE_SPEC: Dictionary = {"mode": "roll", "name": "Truy Vấn", "gender": "male", "origin": "tan_tu", "playthrough_mode": "one_life"}
+
 var _tmp_dir: String = ""
 var _seq: int = 0
-var _cached_world_dump: Dictionary = {}
 var _sessions_to_shutdown: Array[GameSession] = []
 
 
@@ -55,30 +56,8 @@ func _track(s: GameSession) -> GameSession:
 	return s
 
 
-func _make_llm(gd: GameData) -> LlmService:
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	return llm
-
-
-func _base_world_dump() -> Dictionary:
-	if _cached_world_dump.is_empty():
-		var gd: GameData = game_data()
-		var s := GameSession.new(gd, _make_llm(gd), TestFixtures.tree())
-		s.ratings_background = false
-		s.new_game(6262, {"mode": "roll", "name": "Truy Vấn", "gender": "male", "origin": "tan_tu", "playthrough_mode": "one_life"})
-		_cached_world_dump = s.to_dict()
-		s.shutdown()
-	return _cached_world_dump.duplicate(true)
-
-
 func _load_session(ach_inst: Variant = null, codex_inst: Variant = null) -> GameSession:
-	var gd: GameData = game_data()
-	var s := _track(GameSession.new(gd, _make_llm(gd), TestFixtures.tree(), codex_inst, ach_inst))
-	s.ratings_background = false
-	var res: Dictionary = s.load_dict(_base_world_dump())
-	assert_bool(bool(res.get("ok", false))).is_true()
-	return s
+	return _track(TestFixtures.cached_session(6262, _BASE_SPEC, null, null, codex_inst, ach_inst))
 
 
 static func _find_entry(view: Dictionary, ach_id: String) -> Dictionary:

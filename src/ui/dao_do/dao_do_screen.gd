@@ -371,14 +371,6 @@ func _set_up_layout() -> void:
 	if tree != null:
 		_canvas.setup(tree)
 		_canvas.load_icons(str(cfg.get("icons", "res://assets/icons/dao_do/game/icons.json")))
-		for id in tree.nodes:
-			var nd: Dictionary = tree.nodes[id]
-			var words: String = str(nd.get("name", ""))
-			for m in Array(nd.get("mods", [])):
-				words += " " + str(m.get("stat", "")).replace("_", " ")
-			if str(nd.get("effect", "")) != "":
-				words += " " + str(nd.get("effect", ""))
-			_names[int(id)] = TextNorm.fold(words)
 	_canvas.hovered.connect(_on_hover)
 	_canvas.selected.connect(_on_click)
 	_canvas.gui_input.connect(_canvas_keys)
@@ -1179,6 +1171,19 @@ func _area_words(area: String) -> String:
 	return area_label(area)
 
 
+func _ensure_search_names() -> void:
+	if not _names.is_empty() or tree == null:
+		return
+	for id in tree.nodes:
+		var nd: Dictionary = tree.nodes[id]
+		var words: String = str(nd.get("name", ""))
+		for m in Array(nd.get("mods", [])):
+			words += " " + str(m.get("stat", "")).replace("_", " ")
+		if str(nd.get("effect", "")) != "":
+			words += " " + str(nd.get("effect", ""))
+		_names[int(id)] = TextNorm.fold(words)
+
+
 func _on_search(text: String) -> void:
 	if _active_tab == TAB_THE_WAY:
 		var wq: String = text.strip_edges()
@@ -1189,6 +1194,7 @@ func _on_search(text: String) -> void:
 	var q: String = TextNorm.fold(text.strip_edges())
 	_matches = []
 	if q.length() >= 2:
+		_ensure_search_names()
 		for id in _names:
 			if str(_names[id]).contains(q):
 				_matches.append(int(id))

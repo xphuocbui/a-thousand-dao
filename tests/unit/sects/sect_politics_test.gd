@@ -53,10 +53,7 @@ func test_loyalty_states_follow_the_lines() -> void:
 
 
 func test_the_built_world_starts_with_attitudes_grudges_and_peace() -> void:
-	var gd := game_data()
-	var r := RandomNumberGenerator.new()
-	r.seed = 7
-	var db: WorldDB = WorldBuilder.new(gd, TestFixtures.tree()).generate(r, "7")
+	var db: WorldDB = TestFixtures.cached_world(7)
 	var tx: Dictionary = db.find("sects", func(s): return str(s.get("key", "")) == "thien_xu")[0]
 	var tv: Dictionary = db.find("sects", func(s): return str(s.get("key", "")) == "thinh_vu")[0]
 	assert_eq(float(tx.grudge.get(str(tv.id), 0.0)), -15.0, "the authored grudge (broken halberds, cinnabar vein)")
@@ -73,7 +70,7 @@ func test_a_long_run_keeps_money_conserved_through_wars() -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = 7
 	var tree := TestFixtures.tree()
-	var db: WorldDB = WorldBuilder.new(gd, tree).generate(r, "7")
+	var db: WorldDB = TestFixtures.cached_world(7)
 	for s in db.all("sects"):   # every great sect spoiling for a fight: wars come sooner
 		if str(s.get("kind", "")) == "great":
 			s.dials["war_readiness"] = 4
@@ -92,9 +89,7 @@ func test_a_defiant_vassal_with_a_backer_rebels_and_new_sects_fill_a_thinned_ter
 	# F5b check 2 and rule 30 on the built world: a vassal pushed to defiance with a strong backer goes to war on its
 	# lord; a territory that lost a vassal sees a new sect founded by a loose cultivator, paid from their purse
 	var gd := game_data()
-	var r := RandomNumberGenerator.new()
-	r.seed = 7
-	var db: WorldDB = WorldBuilder.new(gd, TestFixtures.tree()).generate(r, "7")
+	var db: WorldDB = TestFixtures.cached_world(7)
 	var money := MoneyLedger.new(db)
 	var v: Dictionary = db.find("sects", func(s): return str(s.get("kind", "")) == "minor" and str(s.get("status", "")) == "active")[0]
 	var lord: Dictionary = db.get_record("sects", str(v.lord_id))
@@ -112,10 +107,14 @@ func test_a_defiant_vassal_with_a_backer_rebels_and_new_sects_fill_a_thinned_ter
 	var g: Dictionary = lord
 	var other: Array = SectEconomy.vassals(db, g)
 	other[0]["status"] = "fallen"
-	gd.file("sects_members").politics["found_chance"] = 1.0
+	var files_found: Dictionary = gd.registry.files().duplicate()
+	var sm_copy: Dictionary = gd.file("sects_members").duplicate(true)
+	sm_copy["politics"]["found_chance"] = 1.0
+	files_found["sects_members"] = sm_copy
+	var gd_found := GameData.new()
+	gd_found.setup(DataRegistry.from_files(files_found))
 	var m_before: float = money.money_in_world()
-	var born := SectPolitics._found_sects(gd, db, money, 1200, 1, "7")
-	gd.file("sects_members").politics["found_chance"] = 0.02
+	var born := SectPolitics._found_sects(gd_found, db, money, 1200, 1, "7")
 	assert_false(born.is_empty(), "a new sect is founded")
 	assert_eq(SectEconomy.vassals(db, g).size(), int(g.minor_start), "the territory is whole again")
 	assert_near(money.money_in_world(), m_before, 1e-6, "the founder paid the treasury: no money made")

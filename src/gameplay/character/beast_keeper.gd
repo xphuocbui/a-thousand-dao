@@ -1815,20 +1815,59 @@ func player_season(c: Character, sheet: StatSheet, _ctx: Dictionary = {}) -> Dic
 ## taking solely from disposable surplus above `reserve_by_realm[owner_r]` via a single batched
 ## `money.burn_many(takes, "craft_fuel")` call (Formula H `|gap| == 0`).
 ## Optional [param beasts_opt] supplies the pre-filtered Array of living NPC-owned beast records from S2.
-static func npc_season(gd: GameData, db: WorldDB, money: MoneyLedger, beasts_opt: Variant = null) -> float:
-	if gd == null or db == null or money == null:
-		return 0.0
+static var _npc_upkeep_gd_id: int = 0
+static var _npc_upkeep_cache: Dictionary = {}
+
+
+static func _npc_upkeep_cfg(gd: GameData) -> Dictionary:
+	var gid: int = gd.get_instance_id()
+	if _npc_upkeep_gd_id == gid and is_instance_id_valid(_npc_upkeep_gd_id) and is_same(instance_from_id(_npc_upkeep_gd_id), gd):
+		return _npc_upkeep_cache
 	if gd.registry == null or not gd.registry.has_file("creatures_linh_thu"):
-		return 0.0
+		_npc_upkeep_cache = {"ok": false}
+		_npc_upkeep_gd_id = gid
+		return _npc_upkeep_cache
 	var cfg: Dictionary = gd.file("creatures_linh_thu")
 	var feed_arr: Array = Array(cfg.get("feed_lt_by_season", [2, 10, 75, 500, 3750]))
 	if feed_arr.is_empty():
-		return 0.0
-	var feed_max_i: int = feed_arr.size() - 1
-	var cross_mult: float = float(cfg.get("cross_realm_feed_mult", 2.0))
+		_npc_upkeep_cache = {"ok": false}
+		_npc_upkeep_gd_id = gid
+		return _npc_upkeep_cache
+	var feed_vals := PackedFloat64Array()
+	feed_vals.resize(feed_arr.size())
+	for i in feed_arr.size():
+		feed_vals[i] = float(feed_arr[i])
 	var econ_money: Dictionary = gd.file("economy").get("money", {}) if gd.registry.has_file("economy") else {}
 	var res_arr: Array = Array(econ_money.get("reserve_by_realm", [20, 160, 1200, 8000, 60000]))
-	var res_max_i: int = res_arr.size() - 1
+	var res_vals := PackedFloat64Array()
+	res_vals.resize(res_arr.size())
+	for i in res_arr.size():
+		res_vals[i] = float(res_arr[i])
+	_npc_upkeep_cache = {
+		"ok": true,
+		"feed_vals": feed_vals,
+		"feed_max_i": feed_vals.size() - 1,
+		"cross_mult": float(cfg.get("cross_realm_feed_mult", 2.0)),
+		"res_vals": res_vals,
+		"res_max_i": res_vals.size() - 1,
+	}
+	_npc_upkeep_gd_id = gid
+	return _npc_upkeep_cache
+
+
+static func npc_season(gd: GameData, db: WorldDB, money: MoneyLedger, beasts_opt: Variant = null) -> float:
+	if gd == null or db == null or money == null:
+		return 0.0
+	if beasts_opt is Array and (beasts_opt as Array).is_empty():
+		return 0.0
+	var ucfg: Dictionary = _npc_upkeep_cfg(gd)
+	if not bool(ucfg.get("ok", false)):
+		return 0.0
+	var feed_vals: PackedFloat64Array = ucfg.feed_vals
+	var feed_max_i: int = int(ucfg.feed_max_i)
+	var cross_mult: float = float(ucfg.cross_mult)
+	var res_vals: PackedFloat64Array = ucfg.res_vals
+	var res_max_i: int = int(ucfg.res_max_i)
 
 	var due_by_owner: Dictionary = {}
 	var owner_recs: Dictionary = {}
@@ -1844,75 +1883,80 @@ static func npc_season(gd: GameData, db: WorldDB, money: MoneyLedger, beasts_opt
 		if owner_recs.has(oid):
 			owner = owner_recs[oid]
 		else:
-			owner = db.get_record("people", oid)
+			owner = db.peek_record("people", oid)
 			if owner.is_empty() or not bool(owner.get("alive", false)) or bool(owner.get("is_player", false)):
 				continue
 			owner_recs[oid] = owner
 		var r_b: int = clampi(int(b.get("realm_index", 0)), 0, feed_max_i)
 		var owner_r: int = int(owner.get("realm_index", 0))
-		var bill: float = float(feed_arr[r_b]) * (cross_mult if r_b > owner_r else 1.0)
+		var bill: float = feed_vals[r_b] * (cross_mult if r_b > owner_r else 1.0)
 		due_by_owner[oid] = float(due_by_owner.get(oid, 0.0)) + bill
 
 	# Conserved NPC Spirit Insect Colony seasonal upkeep (npc-builds.md Rule 9c, AC-NB-23; zero Character allocs).
 	if gd.registry.has_file("creatures_linh_trung"):
-		var icfg: Dictionary = gd.file("creatures_linh_trung")
-		var fpr: Array = Array(icfg.get("feed_per_ref", [3, 15, 110, 750, 5500]))
-		var nref: Array = Array(icfg.get("n_ref", [50, 120, 300, 750, 1800]))
-		var ic_max_i: int = mini(fpr.size(), nref.size()) - 1
-		if ic_max_i >= 0:
-			var ic_cross: float = float(icfg.get("cross_realm_feed_mult", 2.0))
-			var maint_frac: float = float(icfg.get("maintain_feed_frac", 0.35))
-			for raw_p in db.living_raw():
-				var p: Dictionary = raw_p
-				if not bool(p.get("alive", false)) or bool(p.get("is_player", false)) or bool(p.get("is_beast", false)):
-					continue
-				var cols_v: Variant = p.get("insect_colonies", null)
-				if not (cols_v is Array) or (cols_v as Array).is_empty():
-					continue
-				var pid: String = str(p.get("id", ""))
-				if pid == "":
-					continue
-				var owner_r_c: int = int(p.get("realm_index", 0))
-				var col_due: float = 0.0
-				for raw_col in cols_v as Array:
-					if not (raw_col is Dictionary):
+		var colony_holders: Array = db.living_colony_holders()
+		if not colony_holders.is_empty():
+			var icfg: Dictionary = gd.file("creatures_linh_trung")
+			var fpr: Array = Array(icfg.get("feed_per_ref", [3, 15, 110, 750, 5500]))
+			var nref: Array = Array(icfg.get("n_ref", [50, 120, 300, 750, 1800]))
+			var ic_max_i: int = mini(fpr.size(), nref.size()) - 1
+			if ic_max_i >= 0:
+				var ic_cross: float = float(icfg.get("cross_realm_feed_mult", 2.0))
+				var maint_frac: float = float(icfg.get("maintain_feed_frac", 0.35))
+				for raw_p in colony_holders:
+					var p: Dictionary = raw_p
+					if not bool(p.get("alive", false)) or bool(p.get("is_player", false)) or bool(p.get("is_beast", false)):
 						continue
-					var col: Dictionary = raw_col as Dictionary
-					var mode_s: String = str(col.get("mode", "maintain"))
-					if mode_s == "dormant":
+					var cols_v: Variant = p.get("insect_colonies", null)
+					if not (cols_v is Array) or (cols_v as Array).is_empty():
 						continue
-					var t_c: int = clampi(int(col.get("tier", 0)), 0, ic_max_i)
-					var cnt_c: float = float(maxi(1, int(col.get("count", 1))))
-					var raw_c: float = float(fpr[t_c]) * (cnt_c / maxf(1.0, float(nref[t_c]))) * (ic_cross if t_c > owner_r_c else 1.0)
-					var full_c: float = maxf(1.0, ceil(raw_c - 1e-9))
-					var eff_c: float = maxf(1.0, ceil(full_c * maint_frac - 1e-9)) if mode_s == "maintain" else full_c
-					col_due += eff_c
-				if col_due > 0.0:
-					owner_recs[pid] = p
-					due_by_owner[pid] = float(due_by_owner.get(pid, 0.0)) + col_due
+					var pid: String = str(p.get("id", ""))
+					if pid == "":
+						continue
+					var owner_r_c: int = int(p.get("realm_index", 0))
+					var col_due: float = 0.0
+					for raw_col in cols_v as Array:
+						if not (raw_col is Dictionary):
+							continue
+						var col: Dictionary = raw_col as Dictionary
+						var mode_s: String = str(col.get("mode", "maintain"))
+						if mode_s == "dormant":
+							continue
+						var t_c: int = clampi(int(col.get("tier", 0)), 0, ic_max_i)
+						var cnt_c: float = float(maxi(1, int(col.get("count", 1))))
+						var raw_c: float = float(fpr[t_c]) * (cnt_c / maxf(1.0, float(nref[t_c]))) * (ic_cross if t_c > owner_r_c else 1.0)
+						var full_c: float = maxf(1.0, ceil(raw_c - 1e-9))
+						var eff_c: float = maxf(1.0, ceil(full_c * maint_frac - 1e-9)) if mode_s == "maintain" else full_c
+						col_due += eff_c
+					if col_due > 0.0:
+						owner_recs[pid] = p
+						due_by_owner[pid] = float(due_by_owner.get(pid, 0.0)) + col_due
 
 	if due_by_owner.is_empty():
 		return 0.0
 
 	var owner_ids: Array = due_by_owner.keys()
-	owner_ids.sort()
-	var takes: Array = []
+	if owner_ids.size() > 1:
+		owner_ids.sort()
+	var any_dirty: bool = db._any_purse_dirty
+	var total: float = 0.0
 	for raw_oid in owner_ids:
 		var oid: String = str(raw_oid)
 		var owner: Dictionary = owner_recs[oid]
-		if db._any_purse_dirty:
+		if any_dirty:
 			db.sync_purse(oid)
 		var purse: float = float(owner.get("linh_thach", 0.0))
 		var owner_r: int = clampi(int(owner.get("realm_index", 0)), 0, maxi(0, res_max_i))
-		var reserve: float = float(res_arr[owner_r]) if res_max_i >= 0 else 0.0
+		var reserve: float = res_vals[owner_r] if res_max_i >= 0 else 0.0
 		var surplus: float = maxf(0.0, floor(purse - reserve))
-		var take: float = minf(float(due_by_owner[oid]), surplus)
+		var take: float = minf(minf(float(due_by_owner[oid]), surplus), purse)
 		if take > 0.0:
-			takes.append(["npc:" + oid, take])
+			owner["linh_thach"] = purse - take
+			total += take
 
-	if takes.is_empty():
-		return 0.0
-	return money.burn_many(takes, "craft_fuel")
+	if total > 0.0:
+		money.book_burned("craft_fuel", total)
+	return total
 
 
 ## Spawns a deterministic procedural Spirit Beast owned by [param owner_rec] at [param beast_realm]

@@ -71,8 +71,7 @@ func test_random_flows_conserve_money_every_season() -> void:
 
 func test_the_built_world_starts_with_purses_pools_and_open_books() -> void:
 	var gd := game_data()
-	var r := rng(7)
-	var db: WorldDB = WorldBuilder.new(gd, TestFixtures.tree()).generate(r, "7")
+	var db: WorldDB = cached_world(7)
 	var cfg: Dictionary = gd.file("economy").money
 	var money := MoneyLedger.new(db)
 	var people: Array = db.find("people", func(p): return p.alive and not p.get("is_beast", false))

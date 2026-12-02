@@ -59,19 +59,48 @@ static func here(s: GameSession) -> Dictionary:
 
 
 ## Every place the player knows (not hidden, on the map), as [method place] copies.
+## Memoized ephemerally in [member GameSession._read_cache] keyed by `(state_revision, location_id)` (ADR-0006);
+## always returns fresh deep copies so callers cannot mutate cached dicts.
 static func known_places(s: GameSession) -> Array:
+	var c: Character = s.player
+	var loc_id: String = str(c.location_id) if c != null else ""
+	var known_n: int = s.knowledge.places.size() if s.knowledge != null else -1
+	var cache_key: Array = [s.state_revision, loc_id, s.db.count("places"), known_n]
+	var cached_v: Variant = s._read_cache.get("known_places", null)
+	if cached_v is Dictionary and (cached_v as Dictionary).get("key", null) == cache_key:
+		return ((cached_v as Dictionary)["data"] as Array).duplicate(true)
+	var reg_names: Dictionary = {}
+	for reg in s.db.all("regions"):
+		reg_names[str(reg.id)] = str(reg.get("name", ""))
+	var sect_names: Dictionary = {}
+	for sec in s.db.all("sects"):
+		sect_names[str(sec.id)] = str(sec.get("name", ""))
+	var mctx: Dictionary = LandQi.prepare_match_context(c, s.gd) if c != null else {}
 	var out: Array = []
 	for p in s.db.all("places"):
 		if p.has("tile") and _shown(s, p):
-			out.append(_place_view(s, p))
-	return out
+			var v: Dictionary = p.duplicate(true)
+			var rid: String = str(p.get("region_id", ""))
+			v["region_name"] = str(reg_names.get(rid, ""))
+			var holder: String = str(p.get("holder", ""))
+			v["holder_name"] = str(sect_names.get(holder, holder)) if holder != "" else ""
+			var qi: Dictionary = p.get("qi", {})
+			v["land_match"] = LandQi.land_match_total_ctx(mctx, c, s.gd, qi) if (not qi.is_empty() and c != null) else 0.0
+			v["here"] = str(p.id) == loc_id
+			v["known"] = true
+			out.append(v)
+	s.cache_put("known_places", {"key": cache_key, "data": out})
+	return out.duplicate(true)
 
 
 ## People the player has met who are at [param place_id] now: [{id, name, realm_label, line}] (line: one display line).
 static func people_met_at(s: GameSession, place_id: String) -> Array:
 	var out: Array = []
-	for x in s.db.find("people", func(q): return bool(q.get("alive", true)) and not bool(q.get("is_player", false)) \
-			and bool(q.get("met_player", false)) and str(q.get("location_id", "")) == place_id):
+	for x in s.db.living_raw():
+		if not bool(x.get("alive", true)) or bool(x.get("is_player", false)):
+			continue
+		if not bool(x.get("met_player", false)) or str(x.get("location_id", "")) != place_id:
+			continue
 		out.append({"id": str(x.id), "name": str(x.get("name", "")),
 			"realm_label": s.gd.realm_label(int(x.get("realm_index", 0)), int(x.get("stage", 0))),
 			"line": _person_summary_line(s, x)})
@@ -106,8 +135,11 @@ static func _person_summary_line(s: GameSession, p: Dictionary) -> String:
 ## [{id, name, realm_label, met}], strongest realm first.
 static func people_at(s: GameSession, place_id: String) -> Array:
 	var out: Array = []
-	for x in s.db.find("people", func(q): return bool(q.get("alive", true)) and not bool(q.get("is_player", false)) \
-			and not bool(q.get("is_beast", false)) and str(q.get("location_id", "")) == place_id):
+	for x in s.db.living_raw():
+		if not bool(x.get("alive", true)) or bool(x.get("is_player", false)) or bool(x.get("is_beast", false)):
+			continue
+		if str(x.get("location_id", "")) != place_id:
+			continue
 		out.append({"id": str(x.id), "name": str(x.get("name", "")), "realm_index": int(x.get("realm_index", 0)),
 			"realm_label": s.gd.realm_label(int(x.get("realm_index", 0)), int(x.get("stage", 0))), "met": bool(x.get("met_player", false))})
 	out.sort_custom(func(a, b): return int(a.realm_index) > int(b.realm_index))
@@ -254,18 +286,20 @@ static func market_items(s: GameSession, place_id: String) -> Array:
 		var sl: String = str(placed.slot_of[iid])
 		if holders.has(sl):
 			holders[sl].append(str(iid))
+	var icon_cache: Dictionary = _icon_cache(s)
+	var art_icon_fn := func(aid: String) -> String: return GameQuery.art_icon(aid, icon_cache)
 	var out: Array = []
 	for it in s.market.stock(place_id):
 		var kind: String = str(it.get("kind", ""))
 		var text: String = s.items.describe(it)
 		var gd_info: Dictionary = _market_item_grade_detail(gd, s.items, it, text)
-		var icon_path: String = item_icon(it)
+		var icon_path: String = item_icon(it, icon_cache)
 		var card_ctx: Dictionary = {
 			"linh_can": c.linh_can,
 			"equipped_named_ids": equipped_named_ids,
 			"value": s.items.value_of(it),
 			"icon": icon_path,
-			"art_icon_fn": Callable(GameQuery, "art_icon"),
+			"art_icon_fn": art_icon_fn,
 		}
 		if kind == "artifact":
 			for slot in EquipSlots.base_slot_names(gd):
@@ -326,14 +360,17 @@ static func market_view(s: GameSession, place_id: String = "") -> Dictionary:
 	var cargo_cap: int = Market.cargo_capacity(gd, db, c.id)
 	var pstat: Dictionary = _MarketPavilion.pawn_pool_status(gd, db, eff_pid)
 
+	var icon_cache: Dictionary = _icon_cache(s)
+	var art_icon_fn := func(aid: String) -> String: return GameQuery.art_icon(aid, icon_cache)
+
 	# 1. Tier-1 Buy shelf rows
 	var buy_rows: Array = []
 	for it in s.market.stock(eff_pid):
 		var kind: String = str(it.get("kind", ""))
 		var text: String = s.items.describe(it)
 		var gd_info: Dictionary = _market_item_grade_detail(gd, s.items, it, text)
-		var icon_path: String = item_icon(it)
-		var card_ctx: Dictionary = _market_card_ctx(gd, db, s.items, c, it, equipped_named_ids, holders, icon_path)
+		var icon_path: String = item_icon(it, icon_cache)
+		var card_ctx: Dictionary = _market_card_ctx(gd, db, s.items, c, it, equipped_named_ids, holders, icon_path, art_icon_fn)
 		var ic: Dictionary = s.market.item_class(it)
 		var bd_buy: Breakdown = s.market.buy_price_breakdown(c, sh, it, eff_pid)
 		buy_rows.append({
@@ -344,7 +381,7 @@ static func market_view(s: GameSession, place_id: String = "") -> Dictionary:
 			"tier": _market_item_tier(gd, it),
 			"grade_rank": int(it.get("grade", 0)),
 			"qty": maxi(1, int(it.get("qty", 1))),
-			"price": s.market.buy_price(c, sh, it, eff_pid),
+			"price": int(roundi(bd_buy.total)),
 			"breakdown": bd_buy.to_dict(),
 			"is_raw": bool(ic.get("raw", false)),
 			"shelf_protected": bool(it.get("shelf_protected", false)),
@@ -368,8 +405,8 @@ static func market_view(s: GameSession, place_id: String = "") -> Dictionary:
 		var kind: String = str(it.get("kind", ""))
 		var text: String = s.items.describe(it)
 		var gd_info: Dictionary = _market_item_grade_detail(gd, s.items, it, text)
-		var icon_path: String = item_icon(it)
-		var card_ctx: Dictionary = _market_card_ctx(gd, db, s.items, c, it, equipped_named_ids, holders, icon_path)
+		var icon_path: String = item_icon(it, icon_cache)
+		var card_ctx: Dictionary = _market_card_ctx(gd, db, s.items, c, it, equipped_named_ids, holders, icon_path, art_icon_fn)
 		var is_t2: bool = _MarketAppraisal.is_non_fungible(gd, it)
 		var is_pb: bool = bool(it.get("is_phu_bao", false))
 		var vchk: Dictionary = s.market.validate_outbound_item(c, eff_pid, iid, true)
@@ -382,7 +419,7 @@ static func market_view(s: GameSession, place_id: String = "") -> Dictionary:
 			"tier": _market_item_tier(gd, it),
 			"grade_rank": int(it.get("grade", 0)),
 			"qty": maxi(1, int(it.get("qty", 1))),
-			"price": s.market.sell_price(c, sh, it, eff_pid),
+			"price": int(roundi(bd_sell.total)),
 			"breakdown": bd_sell.to_dict(),
 			"is_non_fungible": is_t2,
 			"is_phu_bao": is_pb,
@@ -401,7 +438,7 @@ static func market_view(s: GameSession, place_id: String = "") -> Dictionary:
 		})
 		if is_t2:
 			var pq: Dictionary = _MarketPavilion.pawn_quote(gd, db, c, eff_pid, iid)
-			var bd_pawn: Breakdown = _MarketPavilion.pawn_breakdown(gd, db, c, eff_pid, iid)
+			var bd_pawn: Breakdown = _pawn_breakdown_from_quote(gd, it, pq)
 			pawn_rows.append({
 				"id": iid,
 				"name": str(it.get("name", "")),
@@ -437,12 +474,12 @@ static func market_view(s: GameSession, place_id: String = "") -> Dictionary:
 		var kind: String = str(it.get("kind", ""))
 		var text: String = s.items.describe(it)
 		var gd_info: Dictionary = _market_item_grade_detail(gd, s.items, it, text)
-		var icon_path: String = item_icon(it)
-		var card_ctx: Dictionary = _market_card_ctx(gd, db, s.items, c, it, equipped_named_ids, holders, icon_path)
+		var icon_path: String = item_icon(it, icon_cache)
+		var card_ctx: Dictionary = _market_card_ctx(gd, db, s.items, c, it, equipped_named_ids, holders, icon_path, art_icon_fn)
 		var v_app: int = _MarketAppraisal.v_appraised(gd, it)
-		var sc_price: int = _MarketAppraisal.showcase_buy_price(gd, it)
 		var w_unit: int = Market.item_weight_unit(gd, it)
 		var bd_sc: Breakdown = _MarketPavilion.showcase_price_breakdown(gd, it)
+		var sc_price: int = int(roundi(bd_sc.total))
 		showcase_rows.append({
 			"id": str(it.get("id", "")),
 			"name": str(it.get("name", "")),
@@ -557,6 +594,7 @@ static func auction_view(s: GameSession, auction_id: String) -> Dictionary:
 	var cfg: Dictionary = _MarketAuctions.config(gd)
 	var max_consign: int = maxi(1, int(cfg.get("consign_max_lots", 2)))
 
+	var icon_cache: Dictionary = _icon_cache(s)
 	var lot_rows: Array = []
 	var player_consigned: int = 0
 	for raw_l in Array(auc.get("lots", [])):
@@ -578,7 +616,7 @@ static func auction_view(s: GameSession, auction_id: String) -> Dictionary:
 			"rarity": ItemRarity.of(gd, it) if not it.is_empty() else 1,
 			"tier": _market_item_tier(gd, it) if not it.is_empty() else 0,
 			"text": s.items.describe(it) if (s.items != null and not it.is_empty()) else "",
-			"icon": item_icon(it) if not it.is_empty() else "",
+			"icon": item_icon(it, icon_cache) if not it.is_empty() else "",
 			"consignor_id": cid,
 			"is_player_consignor": cid == c.id,
 			"source": str(lot.get("source", "")),
@@ -630,6 +668,7 @@ static func claim_box(s: GameSession, place_id: String = "") -> Dictionary:
 	var eff_pid: String = place_id if place_id != "" else c.location_id
 	var place: Dictionary = db.get_record("places", eff_pid)
 	var raw_items: Array = _MarketAuctions.claim_box_items(db, eff_pid, c.id)
+	var icon_cache: Dictionary = _icon_cache(s)
 	var rows: Array = []
 	var total_wt: int = 0
 	for it in raw_items:
@@ -645,7 +684,7 @@ static func claim_box(s: GameSession, place_id: String = "") -> Dictionary:
 			"qty": q,
 			"weight_unit": w_u,
 			"text": s.items.describe(it) if s.items != null else "",
-			"icon": item_icon(it),
+			"icon": item_icon(it, icon_cache),
 			"item": it.duplicate(true),
 		})
 	return {
@@ -821,6 +860,46 @@ static func appraise_barter(
 	return res.duplicate(true)
 
 
+static func _pawn_breakdown_from_quote(gd: GameData, item: Dictionary, q: Dictionary) -> Breakdown:
+	if bool(item.get("is_phu_bao", false)):
+		var b_pb := Breakdown.new("Phù Bảo collector offer")
+		var v_pb: int = int(q.get("v_appraised", 0))
+		if v_pb <= 0:
+			b_pb.base("Unavailable", 0.0)
+			return b_pb
+		var ratio: float = float(gd.file(WorldEconomy.FILE).get("shop", {}).get("phu_bao_collector_ratio", 0.6))
+		b_pb.base("Charge-prorated value", float(v_pb))
+		b_pb.mul("Collector ratio", ratio)
+		var sl: float = float(q.get("slip_eff", 1.0))
+		if sl < 1.0 - 1e-9:
+			b_pb.mul("Tier-4 talisman slippage (read-only)", sl)
+		var raw_pb: int = int(q.get("offer_raw", 0))
+		if absf(float(raw_pb) - b_pb.total) > 1e-9:
+			b_pb.add("Rounding (floor)", float(raw_pb) - b_pb.total)
+		if bool(q.get("is_capped", false)):
+			b_pb.clamp_to(-INF, float(int(q.get("capped_offer", 0))), "Pool liquidity cap", "ceil")
+		return b_pb
+	var b := Breakdown.new("Pavilion Pawn offer")
+	var v_app: int = int(q.get("v_appraised", 0))
+	if v_app <= 0:
+		b.base("Unavailable", 0.0)
+		return b
+	var app_cfg: Dictionary = _MarketAppraisal.config(gd)
+	var rate: float = float(app_cfg.get("pawn_rate", 0.55))
+	b.base("Appraised value (V_appraised)", float(v_app))
+	b.mul("Pavilion Pawn rate", rate)
+	if bool(q.get("is_forbidden_outside", false)):
+		if not bool(item.get("shelf_origin", false)) and not bool(item.get("market_bought", false)):
+			b.mul("Outside-territory black-market bonus", float(app_cfg.get("pawn_forbidden_mult", 1.5)))
+	var offer_raw: int = int(q.get("offer_raw", 0))
+	if absf(float(offer_raw) - b.total) > 1e-9:
+		b.add("Rounding (floor)", float(offer_raw) - b.total)
+	if bool(q.get("is_capped", false)):
+		var cap_to: int = int(q.get("capped_offer", 0))
+		b.clamp_to(-INF, float(cap_to), "Seasonal Pawn / pool liquidity cap", "ceil")
+	return b
+
+
 static func _market_card_ctx(
 	gd: GameData,
 	db: WorldDB,
@@ -829,14 +908,15 @@ static func _market_card_ctx(
 	it: Dictionary,
 	equipped_named_ids: Array,
 	holders: Dictionary,
-	icon_path: String
+	icon_path: String,
+	art_icon_fn: Variant = null
 ) -> Dictionary:
 	var card_ctx: Dictionary = {
 		"linh_can": c.linh_can,
 		"equipped_named_ids": equipped_named_ids,
 		"value": items.value_of(it),
 		"icon": icon_path,
-		"art_icon_fn": Callable(GameQuery, "art_icon"),
+		"art_icon_fn": art_icon_fn if art_icon_fn is Callable else Callable(GameQuery, "art_icon"),
 	}
 	if str(it.get("kind", "")) == "artifact":
 		for slot in EquipSlots.base_slot_names(gd):
@@ -1020,7 +1100,7 @@ static func place_lines(s: GameSession, place_id: String) -> Array:
 		float(st.get("total", p_dens)),
 		p_dens,
 		(", " + ", ".join(PackedStringArray(st_lines))) if not st_lines.is_empty() else "",
-		LandQi.land_match(s.player, s.gd, qi).total,
+		LandQi.land_match_total(s.player, s.gd, qi),
 	])
 	var site: Dictionary = Dictionary(p.get("site", {}))
 	if not site.is_empty():
@@ -1107,24 +1187,45 @@ static func _live_numbers(st: Dictionary, live: Dictionary) -> void:
 ## rule 2), place_ids ({continent id: session place id} for the places the player knows, the links) and art_order
 ## (continent ids, seat first, to look for a painting). {} for an unknown id. A copy.
 static func province(s: GameSession, province_id: int) -> Dictionary:
-	var rec: Dictionary = {}
-	for r in provinces(s):
-		if int(r.get("id", -1)) == province_id:
-			rec = Dictionary(r).duplicate(true)
-			break
-	if rec.is_empty():
+	var shapes: Array = s.gd.file("world_provinces").get("provinces", [])
+	var shape: Dictionary = {}
+	if province_id >= 1 and province_id <= shapes.size() and int((shapes[province_id - 1] as Dictionary).get("id", -1)) == province_id:
+		shape = shapes[province_id - 1] as Dictionary
+	else:
+		for r in shapes:
+			if int((r as Dictionary).get("id", -1)) == province_id:
+				shape = r as Dictionary
+				break
+	if shape.is_empty():
 		return {}
+	var rec: Dictionary = shape.duplicate(true)
+	var live: Dictionary = s.db.get_record(Provinces.TABLE, Provinces.rid(province_id)) if s.db != null else {}
 	var region: Dictionary = {}
-	for r in s.db.all("regions"):
-		if int(r.get("continent_id", -1)) == int(rec.get("region", 0)):
-			region = r
-			break
+	if not live.is_empty() and str(live.get("region_id", "")) != "":
+		region = s.db.get_record("regions", str(live.region_id))
+	if region.is_empty():
+		var want_reg: int = int(rec.get("region", 0))
+		for r in s.db.all("regions"):
+			if int(r.get("continent_id", -1)) == want_reg:
+				region = r
+				break
 	rec["region_name"] = str(region.get("name", ""))
 	var holder: String = str(region.get("holder", ""))
 	rec["holder_name"] = str(s.db.get_record("sects", holder).get("name", "")) if holder != "" else ""
 	var by_cid: Dictionary = {}
-	for p in s.db.all("places"):
-		by_cid[int(p.get("continent_id", -1))] = p
+	if not live.is_empty() and live.has("places"):
+		for pid in Array(live["places"]):
+			var p: Dictionary = s.db.get_record("places", str(pid))
+			if not p.is_empty():
+				by_cid[int(p.get("continent_id", -1))] = p
+		var sp_id: String = str(live.get("seat_place", ""))
+		if sp_id != "":
+			var sp: Dictionary = s.db.get_record("places", sp_id)
+			if not sp.is_empty():
+				by_cid[int(sp.get("continent_id", -1))] = sp
+	else:
+		for p in s.db.all("places"):
+			by_cid[int(p.get("continent_id", -1))] = p
 	var ids: Dictionary = {}
 	var order: Array = []
 	if rec.get("seat_place") != null:
@@ -1146,7 +1247,6 @@ static func province(s: GameSession, province_id: int) -> Dictionary:
 	rec["art_order"] = order
 	# ADR-0008 Stage 1: the live province record replaces the bake for what is live (production by class, goods,
 	# population, slots); buildings, infrastructure and access stay the bake's start values until Stages 2 and 6
-	var live: Dictionary = s.db.get_record(Provinces.TABLE, Provinces.rid(province_id))
 	if not live.is_empty():
 		Provinces.flush_values(s.db)
 		var st: Dictionary = rec.get("stats", {})
@@ -1566,7 +1666,9 @@ static func known_people(s: GameSession) -> Array:
 		if sid != "" and sid != s.player.id and not seen.has(sid):
 			seen[sid] = true
 			ids.append(sid)
-	for rec in s.db.all("people"):
+	for rec in s.db.living_raw():
+		if not bool(rec.get("alive", true)):
+			continue
 		var sid: String = str(rec.get("id", ""))
 		if sid == "" or sid == s.player.id or seen.has(sid):
 			continue
@@ -1680,6 +1782,8 @@ static func character(s: GameSession, person_id: String = "") -> Dictionary:
 		c = Character.from_dict(rec0.duplicate(true))
 		sh = s.builds.sheet_of(c)
 	var gd: GameData = s.gd
+	var icon_cache: Dictionary = _icon_cache(s)
+	var art_icon_fn := func(aid: String) -> String: return GameQuery.art_icon(aid, icon_cache)
 	var bd := func(b: Breakdown) -> Dictionary: return {"total": b.total, "lines": Array(b.lines())}
 	var life: Breakdown = CultivationRules.lifespan(c, gd, sh)
 	var sect: Dictionary = s.db.get_record("sects", c.sect_id)
@@ -1699,7 +1803,7 @@ static func character(s: GameSession, person_id: String = "") -> Dictionary:
 		# the record's cast_key (Character.to_dict drops it): a named character wears their own painting, never a type
 		# face (fixed 2026-11-26, world-depth Stage 7 screenshots)
 		"portrait": portrait_of(s, c.to_dict().merged({"cast_key": str(s.db.get_record("people", c.id).get("cast_key", ""))}, true)),
-		"gender": c.gender, "traits": traits_view(gd, c.npc_traits),
+		"gender": c.gender, "traits": traits_view(gd, c.npc_traits, icon_cache),
 		"sect": str(sect.get("name", "")), "rank": s.sect_members.rank_name(c.sect_rank) if s.sect_members != null and c.sect_rank != "" else "",
 		"age": c.age, "lifespan": life.total, "power": int(res.get("power", -1)), "provisional": bool(res.get("provisional", false)),
 		"event_waiting": s.has_pending_event(),
@@ -1796,7 +1900,7 @@ static func character(s: GameSession, person_id: String = "") -> Dictionary:
 			"mastery": float(e.get("mastery", 0.0)), "next_cost": CongPhap.layer_cost(gd, d, nxt, c.realm_index) if nxt <= int(d.get("layers", 0)) else -1.0,
 			"gated": nxt <= int(d.get("layers", 0)) and CongPhap.gated(c, nxt), "usable": CongPhap.usable(c, d),
 			"elements": Array(d.get("elements", d.get("names", []))).duplicate(), "id": str(d.get("tech_id", d.get("id", ""))),
-			"icon": tech_icon(d)}
+			"icon": tech_icon(d, icon_cache)}
 	for row in slot_rows:
 		out.slots.append({"slot": row[0], "index": row[1], "tech": tech_view.call(str(row[2]))})
 	for key in c.techniques:
@@ -1823,7 +1927,7 @@ static func character(s: GameSession, person_id: String = "") -> Dictionary:
 			else:
 				nat_eff = c.natal_base_seasons if c.natal_paused else BuildGenerator.natal_seasons_eff(c, now_s)
 		var nurture_yrs: int = int(nat_eff / spy) if is_natal else 0
-		var icon_path: String = item_icon(it)
+		var icon_path: String = item_icon(it, icon_cache)
 		var card: Dictionary = ItemCard.build(gd, it, {
 			"linh_can": c.linh_can,
 			"equipped": true,
@@ -1836,7 +1940,7 @@ static func character(s: GameSession, person_id: String = "") -> Dictionary:
 			"equipped_named_ids": equipped_named_ids,
 			"value": s.items.value_of(it),
 			"icon": icon_path,
-			"art_icon_fn": Callable(GameQuery, "art_icon"),
+			"art_icon_fn": art_icon_fn,
 		})
 		out.gear.append({
 			"id": str(iid),
@@ -1892,6 +1996,8 @@ static func inventory(s: GameSession) -> Dictionary:
 		var sl: String = str(placed.slot_of[iid])
 		if holders.has(sl):
 			holders[sl].append(str(iid))
+	var icon_cache: Dictionary = _icon_cache(s)
+	var art_icon_fn := func(aid: String) -> String: return GameQuery.art_icon(aid, icon_cache)
 	var out := {"stones": c.linh_thach, "items": [],
 		"gear": {"base_used": Array(placed.base).size(), "base_total": base_total, "extra_used": Array(placed.extra).size(),
 			"extra_limit": int(placed.limit), "unslotted": Array(placed.unslotted).size()}}
@@ -1906,7 +2012,7 @@ static func inventory(s: GameSession) -> Dictionary:
 		var compare_slot: String = ""
 		var row := {"id": iid, "kind": kind, "name": str(it.get("name", iid)), "rarity": ItemRarity.of(gd, it),
 			"text": s.items.describe(it), "qty": int(it.get("qty", 1)), "equipped": equipped, "slot": "", "known": false,
-			"fact": "", "fits": [], "displaces": {}, "compare": [], "verbs": [], "icon": item_icon(it)}
+			"fact": "", "fits": [], "displaces": {}, "compare": [], "verbs": [], "icon": item_icon(it, icon_cache)}
 		match kind:
 			"artifact":
 				row.fact = "ATK %d · DEF %d" % [int(float(it.get("attack", 0.0))), int(float(it.get("defense", 0.0)))]
@@ -1966,7 +2072,7 @@ static func inventory(s: GameSession) -> Dictionary:
 			"equipped_named_ids": equipped_named_ids,
 			"value": s.items.value_of(it),
 			"icon": str(row.icon),
-			"art_icon_fn": Callable(GameQuery, "art_icon"),
+			"art_icon_fn": art_icon_fn,
 		}
 		if not compare_other.is_empty():
 			card_ctx["compare_against"] = compare_other
@@ -1980,7 +2086,7 @@ static func inventory(s: GameSession) -> Dictionary:
 		var cit: Dictionary = cl.item
 		var ciid: String = str(cl.item_id)
 		var ckind: String = str(cit.get("kind", ""))
-		var cicon: String = item_icon(cit)
+		var cicon: String = item_icon(cit, icon_cache)
 		var crow := {
 			"id": ciid,
 			"kind": ckind,
@@ -2014,7 +2120,7 @@ static func inventory(s: GameSession) -> Dictionary:
 				"equipped_named_ids": equipped_named_ids,
 				"value": s.items.value_of(cit),
 				"icon": cicon,
-				"art_icon_fn": Callable(GameQuery, "art_icon"),
+				"art_icon_fn": art_icon_fn,
 			}),
 		}
 		out.items.append(crow)
@@ -2028,7 +2134,7 @@ static func inventory(s: GameSession) -> Dictionary:
 			if str(placed.slot_of[iid]) == str(slot):
 				var it2: Dictionary = s.db.get_record("items", str(iid))
 				var is_unslotted2: bool = Array(placed.unslotted).has(iid)
-				var icon2: String = item_icon(it2)
+				var icon2: String = item_icon(it2, icon_cache)
 				var is_natal2: bool = str(iid) == c.natal_item_id
 				var card2: Dictionary = ItemCard.build(gd, it2, {
 					"linh_can": c.linh_can,
@@ -2042,7 +2148,7 @@ static func inventory(s: GameSession) -> Dictionary:
 					"equipped_named_ids": equipped_named_ids,
 					"value": s.items.value_of(it2),
 					"icon": icon2,
-					"art_icon_fn": Callable(GameQuery, "art_icon"),
+					"art_icon_fn": art_icon_fn,
 				})
 				held.append({
 					"id": str(iid),
@@ -2159,73 +2265,232 @@ static func rankings(s: GameSession, which: Variant) -> Dictionary:
 		return {}
 	if not s.ratings_on():
 		return {"on": false, "realm": c.realm_index, "player_realm": c.realm_index}
+	var which_s: String = str(which)
+	var is_top: bool = which_s == "top"
+	var target_realm: int = -1 if is_top else clampi(int(which), 0, 4)
+	var db: WorldDB = s.db
+	var b: Dictionary = s.last_rating_batch
+	var ratings_sum: float = 0.0
+	var ratings_prev_cnt: int = 0
+	for rrec in db.all(RatingService.TABLE):
+		ratings_sum += float(rrec.get("base", 0.0)) + float(rrec.get("offset", 0.0))
+		if rrec.has("prev"):
+			ratings_prev_cnt += 1
+			ratings_sum += float(rrec["prev"])
+	var cache_slot: String = "rankings:" + which_s
+	var cache_key: Array = [
+		s.state_revision,
+		which_s,
+		s.season_index(),
+		c.realm_index,
+		c.level,
+		c.stage,
+		db.count(RatingService.TABLE),
+		ratings_prev_cnt,
+		ratings_sum,
+		int(b.get("panels", 0)),
+		int(b.get("pair_fights", 0)),
+	]
+	var cached_v: Variant = s._read_cache.get(cache_slot, null)
+	if cached_v is Dictionary and (cached_v as Dictionary).get("key", null) == cache_key:
+		return ((cached_v as Dictionary)["data"] as Dictionary).duplicate(true)
+
 	var gd: GameData = s.gd
-	var realms: Array = RatingService.TOP_REALMS.duplicate() if str(which) == "top" else [clampi(int(which), 0, 4)]
-	var title: String = "Vấn Đỉnh Bảng" if str(which) == "top" else str(gd.realm(int(realms[0])).get("name", ""))
-	var rows: Array = []
+	var realms: Array = RatingService.TOP_REALMS.duplicate() if is_top else [target_realm]
+	var title: String = "Vấn Đỉnh Bảng" if is_top else str(gd.realm(target_realm).get("name", ""))
+	var ratings_svc: RatingService = s.ratings
+	var ladder: RatingLadder = ratings_svc.ladder
+
+	# Pre-cache sect name + portrait dress for all ~61 sects, realm names/lifespans/labels, and provisional (base, power).
+	var sect_name_map: Dictionary = {}
+	var sect_dress_map: Dictionary = {}
+	for sec in db.all("sects"):
+		var sid: String = str(sec.id)
+		sect_name_map[sid] = str(sec.get("name", ""))
+		sect_dress_map[sid] = str(sec.get("key", "")) if str(sec.get("kind", "")) == "great" else "minor_" + str(sec.get("alignment", "trung"))
+	var realm_names: PackedStringArray = PackedStringArray()
+	var realm_lifespans: PackedFloat64Array = PackedFloat64Array()
+	realm_names.resize(5)
+	realm_lifespans.resize(5)
+	for ri_i in 5:
+		var rd: Dictionary = gd.realm(ri_i)
+		realm_names[ri_i] = str(rd.get("name", ""))
+		realm_lifespans[ri_i] = maxf(1.0, float(rd.get("lifespan", 120.0)))
+	var stage_labels: Dictionary = {}
+	var prov_cache: Dictionary = {}   # ri * 16 + stage -> [base, power]
+
 	var me: Dictionary = c.to_dict()
-	for p in s.db.all("people"):
+	var cid: String = c.id
+	var sort_tuples: Array = []   # [rating, n, age, id_len, id_str, row_dict]
+	var any_prev: bool = false
+	var any_prev_diff: bool = false
+	for p in db.living_raw():
 		if not bool(p.get("alive", true)) or bool(p.get("is_beast", false)):
 			continue
-		var is_me: bool = str(p.id) == c.id
+		var pid: String = str(p.id)
+		var is_me: bool = pid == cid
 		if bool(p.get("is_player", false)) and not is_me:
 			continue
 		var src: Dictionary = me if is_me else p   # the player as they are now (GameSession.power_of_person)
-		if not realms.has(int(src.get("realm_index", 0))):
+		var ri: int = int(src.get("realm_index", 0))
+		if is_top:
+			if ri != 3 and ri != 4:
+				continue
+		elif ri != target_realm:
 			continue
-		var rec: Dictionary = s.ratings.peek_person(src)
-		if str(rec.state) == RatingService.GONE:
-			continue
-		var stored: Dictionary = s.db.get_record(RatingService.TABLE, str(p.id))
-		var r: float = float(rec.base) + float(rec.offset)
-		if is_me and not stored.is_empty():
-			r = s.ratings.rating_of(c.id)   # the same applied value the top bar's rating box shows (hud.md element 33)
-		var sect: Dictionary = s.db.get_record("sects", str(src.get("sect_id", "")))
-		rows.append({"id": str(p.id), "name": str(src.get("name", p.id)), "sect": str(sect.get("name", "")),
-			"stage": gd.realm_label(int(src.get("realm_index", 0)), int(src.get("stage", 0))), "rating": r,
-			"realm": str(gd.realm(int(src.get("realm_index", 0))).get("name", "")),
-			"base": float(rec.base), "offset": float(rec.offset), "power": s.ratings.ladder.power_number(r), "state": str(rec.state),
-			"n": int(stored.get("n", 0)), "age": float(src.get("age", 0.0)), "you": is_me,
-			"prev": float(stored.get("prev", r)), "prev_realm": int(stored.get("prev_realm", -1)), "has_prev": stored.has("prev"),
-			"portrait": portrait_of(s, {"id": str(p.id), "cast_key": str(p.get("cast_key", "")), "gender": str(src.get("gender", "male")),
-				"age": float(src.get("age", 0.0)), "realm_index": int(src.get("realm_index", 0)), "sect_id": str(src.get("sect_id", ""))})})
-	rows.sort_custom(func(x, y):   # rule 9 (2026-11-24): one order by rating, provisional rows mixed in by their estimate
-		if x.rating != y.rating:
-			return x.rating > y.rating
-		if x.n != y.n:
-			return x.n > y.n
-		if x.age != y.age:
-			return x.age > y.age
-		return RatingService.id_less(x.id, y.id))
+		var stored: Dictionary = db.get_record(RatingService.TABLE, pid)
+		var st_i: int = int(src.get("stage", 0))
+		var r: float
+		var base_v: float
+		var off_v: float
+		var pwr_v: int
+		var state_s: String
+		if stored.is_empty():
+			var pk: int = ri * 16 + st_i
+			var pc_v: Variant = prov_cache.get(pk)
+			if pc_v != null:
+				base_v = float((pc_v as Array)[0])
+				pwr_v = int((pc_v as Array)[1])
+			else:
+				base_v = snappedf(ladder.provisional(ri, st_i, gd), 0.1)
+				pwr_v = ladder.power_number(base_v)
+				prov_cache[pk] = [base_v, pwr_v]
+			off_v = 0.0
+			r = base_v
+			state_s = RatingService.PROVISIONAL
+		else:
+			var st_raw: String = str(stored.state)
+			if st_raw == RatingService.GONE:
+				continue
+			if st_raw == RatingService.PROVISIONAL or int(stored.realm) != ri:
+				var pk2: int = ri * 16 + st_i
+				var pc_v2: Variant = prov_cache.get(pk2)
+				if pc_v2 != null:
+					base_v = float((pc_v2 as Array)[0])
+				else:
+					base_v = snappedf(ladder.provisional(ri, st_i, gd), 0.1)
+					prov_cache[pk2] = [base_v, ladder.power_number(base_v)]
+				off_v = float(stored.offset)
+				state_s = RatingService.PROVISIONAL
+				if is_me:
+					r = float(stored.base) + off_v
+					pwr_v = ladder.power_number(r)
+				elif off_v == 0.0:
+					r = base_v
+					pwr_v = int((prov_cache[pk2] as Array)[1])
+				else:
+					r = base_v + off_v
+					pwr_v = ladder.power_number(r)
+			else:
+				var rec: Dictionary = ratings_svc.peek_person(src)
+				state_s = str(rec.state)
+				if state_s == RatingService.GONE:
+					continue
+				base_v = float(rec.base)
+				off_v = float(rec.offset)
+				r = (float(stored.base) + float(stored.offset)) if is_me else (base_v + off_v)
+				pwr_v = ladder.power_number(r)
+		var sect_id: String = str(src.get("sect_id", ""))
+		var stage_k: int = ri * 16 + st_i
+		var stage_lbl: Variant = stage_labels.get(stage_k)
+		if stage_lbl == null:
+			stage_lbl = gd.realm_label(ri, st_i)
+			stage_labels[stage_k] = stage_lbl
+		var ri_c: int = clampi(ri, 0, 4)
+		var age_v: float = float(src.get("age", 0.0))
+		var frac: float = age_v / realm_lifespans[ri_c]
+		var look: String = "youth" if frac < 0.3 else ("elder" if frac > 0.75 else "prime")
+		var dress: String = str(sect_dress_map.get(sect_id, "loose")) if sect_id != "" else "loose"
+		var n_v: int = int(stored.get("n", 0)) if not stored.is_empty() else 0
+		var has_p: bool = (not stored.is_empty()) and stored.has("prev")
+		if has_p:
+			any_prev = true
+		var prev_v: float = float(stored["prev"]) if has_p else r
+		if prev_v != r:
+			any_prev_diff = true
+		var prev_r: int = int(stored.get("prev_realm", -1)) if not stored.is_empty() else -1
+		var row: Dictionary = {
+			"id": pid, "name": str(src.get("name", pid)), "sect": str(sect_name_map.get(sect_id, "")),
+			"stage": str(stage_lbl), "rating": r,
+			"realm": realm_names[ri_c],
+			"base": base_v, "offset": off_v, "power": pwr_v, "state": state_s,
+			"n": n_v, "age": age_v, "you": is_me,
+			"prev": prev_v, "prev_realm": prev_r, "has_prev": has_p,
+			"portrait": {
+				"id": pid, "cast": str(p.get("cast_key", "")),
+				"sex": "f" if str(src.get("gender", "male")) == "female" else "m",
+				"look": look, "dress": dress, "tier": "high" if ri >= 2 else "low", "alive": true,
+			},
+		}
+		sort_tuples.append([r, n_v, age_v, pid.length(), pid, row])
+
+	sort_tuples.sort_custom(func(x: Array, y: Array) -> bool:
+		if x[0] != y[0]:
+			return x[0] > y[0]
+		if x[1] != y[1]:
+			return x[1] > y[1]
+		if x[2] != y[2]:
+			return x[2] > y[2]
+		if x[3] != y[3]:
+			return x[3] < y[3]
+		return x[4] < y[4])
+
+	var n_rows: int = sort_tuples.size()
+	var rows: Array = []
+	rows.resize(n_rows)
 	var mine: int = 0
-	for i in rows.size():
-		rows[i]["rank"] = i + 1
-		if bool(rows[i].you):
+	for i in n_rows:
+		var row: Dictionary = sort_tuples[i][5]
+		row["rank"] = i + 1
+		if bool(row.you):
 			mine = i + 1
-	# the change since last season (rankings.md): the same list ranked by each row's rating before the latest results
-	# (RatingService.snapshot_prev); "move" > 0 climbed; "new" for a record that was in another realm then; "move" 0
-	# and no "new" before any season's results
-	var before: Array = rows.duplicate()
-	before.sort_custom(func(x, y):
-		if x.prev != y.prev:
-			return x.prev > y.prev
-		if x.n != y.n:
-			return x.n > y.n
-		if x.age != y.age:
-			return x.age > y.age
-		return RatingService.id_less(x.id, y.id))
-	var any_prev: bool = rows.any(func(x): return bool(x.has_prev))
-	for i in before.size():
-		var x: Dictionary = before[i]
-		# new: a record that was in another realm then (a breakthrough); a person with no record yet ranks at today's
-		# estimate (no record = provisional, unchanged), so they are not "new" every season
-		x["new"] = any_prev and bool(x.has_prev) and not realms.has(int(x.prev_realm))
-		x["move"] = 0 if bool(x.new) or not any_prev else (i + 1) - int(x.rank)
-	var b: Dictionary = s.last_rating_batch
-	return {"on": true, "which": str(which), "title": title, "realms": realms, "player_realm": c.realm_index, "total": rows.size(),
+		rows[i] = row
+
+	if not any_prev:
+		for i in n_rows:
+			var row: Dictionary = rows[i]
+			row["new"] = false
+			row["move"] = 0
+	elif not any_prev_diff:
+		for i in n_rows:
+			var x: Dictionary = rows[i]
+			var pr: int = int(x.prev_realm)
+			var in_r: bool = (pr == 3 or pr == 4) if is_top else (pr == target_realm)
+			x["new"] = bool(x.has_prev) and not in_r
+			x["move"] = 0
+	else:
+		var before_tuples: Array = []
+		before_tuples.resize(n_rows)
+		for i in n_rows:
+			var t: Array = sort_tuples[i]
+			var row: Dictionary = t[5]
+			before_tuples[i] = [float(row.prev), t[1], t[2], t[3], t[4], row]
+		before_tuples.sort_custom(func(x: Array, y: Array) -> bool:
+			if x[0] != y[0]:
+				return x[0] > y[0]
+			if x[1] != y[1]:
+				return x[1] > y[1]
+			if x[2] != y[2]:
+				return x[2] > y[2]
+			if x[3] != y[3]:
+				return x[3] < y[3]
+			return x[4] < y[4])
+		for i in n_rows:
+			var x: Dictionary = before_tuples[i][5]
+			var pr: int = int(x.prev_realm)
+			var in_r: bool = (pr == 3 or pr == 4) if is_top else (pr == target_realm)
+			var is_new: bool = bool(x.has_prev) and not in_r
+			x["new"] = is_new
+			x["move"] = 0 if is_new else (i + 1) - int(x.rank)
+
+	var out: Dictionary = {
+		"on": true, "which": which_s, "title": title, "realms": realms, "player_realm": c.realm_index, "total": n_rows,
 		"player_rank": mine, "rows": rows,
 		"last_batch": {} if b.is_empty() else {"panels": int(b.get("panels", 0)), "queued": int(b.get("queued", 0)),
-			"panel_fights": int(b.get("panel_fights", 0)), "pair_fights": int(b.get("pair_fights", 0))}}
+			"panel_fights": int(b.get("panel_fights", 0)), "pair_fights": int(b.get("pair_fights", 0))},
+	}
+	s.cache_put(cache_slot, {"key": cache_key, "data": out})
+	return out.duplicate(true)
 
 
 ## The sect window's view (design/ux/sect-window.md; sects.md rules 19-22): [param sect_id] "" for the player's sect,
@@ -2314,10 +2579,22 @@ static func sect(s: GameSession, sect_id: String = "") -> Dictionary:
 	if c.sect_id == "":
 		for rec in db.all("sects"):
 			if str(rec.get("kind", "")) == "great" and str(rec.get("status", "active")) == "active":
-				var v: Dictionary = view_sect.call(rec)
-				out.great.append({"id": v.id, "name": v.name, "seat": v.seat.name, "region": v.region, "alignment": v.alignment_name,
-					"seat_id": v.seat.id, "seat_art": v.seat_art, "name_han": v.name_han, "specialty_name": v.specialty_name,
-					"members": v.members, "here": str(v.seat.id) == c.location_id})
+				var seat: Dictionary = db.get_record("places", str(rec.get("hq_place_id", "")))
+				var seat_id: String = str(seat.get("id", ""))
+				var spec: String = str(rec.get("specialty", ""))
+				out.great.append({
+					"id": str(rec.id),
+					"name": str(rec.get("name", "")),
+					"seat": str(seat.get("name", "")),
+					"region": str(db.get_record("regions", str(rec.get("region_id", ""))).get("name", "")),
+					"alignment": str(rec.get("alignment_name", "")),
+					"seat_id": seat_id,
+					"seat_art": int(seat.get("continent_id", -1)),
+					"name_han": str(rec.get("name_han", "")),
+					"specialty_name": str(gd.archetype(spec).get("name", spec)),
+					"members": Array(rec.get("members", [])).size(),
+					"here": seat_id == c.location_id,
+				})
 	return out
 
 
@@ -3158,13 +3435,35 @@ static func formations(s: GameSession) -> Dictionary:
 		}}
 
 
+## Session-scoped ephemeral `ResourceLoader.exists()` memo stored inside non-serialized [member GameSession._read_cache]
+## (zero `static var` on GameQuery per ADR-0006 & AC-GL-30).
+static func _icon_cache(s: GameSession) -> Dictionary:
+	if s == null:
+		return {}
+	var ic_v: Variant = s._read_cache.get("_icon_exists", null)
+	if ic_v is Dictionary:
+		return ic_v as Dictionary
+	var ic: Dictionary = {}
+	s.cache_put("_icon_exists", ic)
+	return ic
+
+
+static func _res_exists(path: String, icon_cache: Dictionary, check_file: bool = false) -> bool:
+	var hit: Variant = icon_cache.get(path, null)
+	if hit != null:
+		return bool(hit)
+	var ok: bool = ResourceLoader.exists(path) or (check_file and FileAccess.file_exists(path))
+	icon_cache[path] = ok
+	return ok
+
+
 ## The painted icon of combat art [param art_id] (assets/icons/arts/art_<slug>.png), or "" when none is installed.
-static func art_icon(art_id: String) -> String:
+static func art_icon(art_id: String, icon_cache: Dictionary = {}) -> String:
 	var slug: String = art_id.strip_edges().replace("-", "_").to_lower()
 	if slug == "":
 		return ""
 	var path: String = "res://assets/icons/arts/art_%s.png" % slug
-	if ResourceLoader.exists(path) or FileAccess.file_exists(path):
+	if _res_exists(path, icon_cache, true):
 		return path
 	return ""
 
@@ -3212,17 +3511,38 @@ static func effect_of(gd: GameData, record_id: String) -> Dictionary:
 ## A sect's notable members for its window (the round-3 mock-up): the head, then the elders and the highest ranks after,
 ## up to [code]ui_windows.json sect.notables[/code] (default 4), each with rank, realm and portrait fields.
 static func _sect_notables(s: GameSession, rec: Dictionary) -> Array:
+	var n: int = int(s.gd.file("ui_windows").get("sect", {}).get("notables", 4))
+	if n <= 0:
+		return []
 	var ladder: Array = Array(s.gd.world_gen().sects.rank_ladder)
-	var rows: Array = []
+	var rank_idx: Dictionary = {}
+	for i in ladder.size():
+		rank_idx[str(ladder[i])] = i
+	var top_p: Array = []
+	var top_k: PackedInt32Array = PackedInt32Array()
+	var db: WorldDB = s.db
 	for pid in Array(rec.get("members", [])):
-		var p: Dictionary = s.db.get_record("people", str(pid))
+		var p: Dictionary = db.get_record("people", str(pid))
 		if p.is_empty() or not bool(p.get("alive", true)):
 			continue
-		rows.append(p)
-	rows.sort_custom(func(a, b): return ladder.find(str(a.get("sect_rank", ""))) > ladder.find(str(b.get("sect_rank", ""))) 		or (ladder.find(str(a.get("sect_rank", ""))) == ladder.find(str(b.get("sect_rank", ""))) and int(a.get("realm_index", 0)) > int(b.get("realm_index", 0))))
-	var n: int = int(s.gd.file("ui_windows").get("sect", {}).get("notables", 4))
+		var rk: int = int(rank_idx.get(str(p.get("sect_rank", "")), -1))
+		var key: int = (rk + 1) * 16 + clampi(int(p.get("realm_index", 0)), 0, 15)
+		var cur_sz: int = top_p.size()
+		if cur_sz >= n and key <= top_k[n - 1]:
+			continue
+		var pos: int = cur_sz
+		while pos > 0 and key > top_k[pos - 1]:
+			pos -= 1
+		if cur_sz < n:
+			top_p.insert(pos, p)
+			top_k.insert(pos, key)
+		else:
+			top_p.insert(pos, p)
+			top_p.resize(n)
+			top_k.insert(pos, key)
+			top_k.resize(n)
 	var out: Array = []
-	for p in rows.slice(0, n):
+	for p in top_p:
 		out.append({"id": str(p.id), "name": str(p.get("name", "")), "rank": s.sect_members.rank_name(str(p.get("sect_rank", ""))) if s.sect_members != null else "",
 			"realm_label": s.gd.realm_label(int(p.get("realm_index", 0)), int(p.get("stage", 0))), "portrait": portrait_of(s, p)})
 	return out
@@ -3232,11 +3552,11 @@ static func _sect_notables(s: GameSession, rec: Dictionary) -> Array:
 ## assets/icons/techniques/tech_<tech_id>.png when one was painted for it, else the type's
 ## tech_<kind>_<element>_<band>.png (kind main / secret / body; element the one it names, "multi" for several; band low
 ## for Hoàng and Huyền giai, high for Địa and Thiên). "" when neither exists.
-static func tech_icon(d: Dictionary) -> String:
+static func tech_icon(d: Dictionary, icon_cache: Dictionary = {}) -> String:
 	var tid: String = str(d.get("tech_id", d.get("id", ""))).replace("-", "_").to_lower()
 	if tid != "":
 		var own: String = "res://assets/icons/techniques/tech_%s.png" % tid
-		if ResourceLoader.exists(own):
+		if _res_exists(own, icon_cache):
 			return own
 	var kind: String = str(d.get("tech_kind", "main"))
 	var els: Array = Array(d.get("names", d.get("elements", [])))
@@ -3245,24 +3565,25 @@ static func tech_icon(d: Dictionary) -> String:
 		el = "multi"
 	var band: String = "high" if int(d.get("tier", 0)) >= 2 else "low"
 	var path: String = "res://assets/icons/techniques/tech_%s_%s_%s.png" % [kind if kind in ["main", "secret", "body"] else "main", el, band]
-	return path if ResourceLoader.exists(path) else ""
+	return path if _res_exists(path, icon_cache) else ""
 
 
 ## The painted icon of item record [param it] (tools/asset-pipeline/icons/gen_item_icons.py): res:// path of
 ## assets/icons/items/<kind>_<template>.png (an artifact by its base, or a named legendary one by its own
 ## named_<id>.png; a công pháp manual by its first element), or "" when the template has none yet.
-static func item_icon(it: Dictionary) -> String:
+static func item_icon(it: Dictionary, icon_cache: Dictionary = {}) -> String:
 	var k: String = str(it.get("kind", ""))
 	var key: String = ""
 	match k:
 		"artifact":
 			key = "artifact_" + str(it.get("base", ""))
-			var named: String = "res://assets/icons/items/named_%s.png" % str(it.get("named", ""))
-			if str(it.get("named", "")) != "":   # a named item's own icon, or none yet: the placeholder, never its base's
-				return named if ResourceLoader.exists(named) else ""
+			var named_id: String = str(it.get("named", ""))
+			if named_id != "":   # a named item's own icon, or none yet: the placeholder, never its base's
+				var named: String = "res://assets/icons/items/named_%s.png" % named_id
+				return named if _res_exists(named, icon_cache) else ""
 		"cong_phap":
 			if str(it.get("tech_id", "")) != "":
-				var ticon: String = tech_icon(it)
+				var ticon: String = tech_icon(it, icon_cache)
 				if ticon != "":
 					return ticon
 			var els: Array = Array(it.get("elements", it.get("names", [])))
@@ -3273,9 +3594,9 @@ static func item_icon(it: Dictionary) -> String:
 		_:
 			key = "%s_%s" % [k, str(it.get("template", ""))]
 	var path: String = "res://assets/icons/items/%s.png" % key
-	if ResourceLoader.exists(path):
+	if _res_exists(path, icon_cache):
 		return path
-	return "res://assets/icons/items/cong_phap_.png" if k == "cong_phap" and ResourceLoader.exists("res://assets/icons/items/cong_phap_.png") else ""
+	return "res://assets/icons/items/cong_phap_.png" if k == "cong_phap" and _res_exists("res://assets/icons/items/cong_phap_.png", icon_cache) else ""
 
 
 ## Formats a talent's C3 grade display (Character Stats rule 5, amended 2026-11-25; AC-NT-39):
@@ -3295,7 +3616,7 @@ static func format_talent_grade(eff_grade: String, base_grade: String, talent_ti
 ## (personality, calling, upbringing, talent, path, lifestyle, health, coping, fate, gained), each
 ## {group, id, name, name_vi, icon (res:// path of its medallion, "" when none), lines (stat lines with
 ## optional [scope] suffix), leans}. [param nt] is a record's npc_traits. A copy.
-static func traits_view(gd: GameData, nt: Dictionary) -> Array:
+static func traits_view(gd: GameData, nt: Dictionary, icon_cache: Dictionary = {}) -> Array:
 	var tr_data: Dictionary = gd.file("traits")
 	var out: Array = []
 	var fmt_row := func(m: Dictionary) -> String:
@@ -3365,7 +3686,7 @@ static func traits_view(gd: GameData, nt: Dictionary) -> Array:
 				leans += ("; " if leans != "" else "") + "less: " + ", ".join(less)
 			out.append({
 				"group": group, "id": tid, "name": name_str, "name_vi": name_vi_str, "tier": tier_val,
-				"icon": icon if ResourceLoader.exists(icon) else "", "lines": lines, "leans": leans,
+				"icon": icon if _res_exists(icon, icon_cache) else "", "lines": lines, "leans": leans,
 			})
 	return out
 
@@ -3442,7 +3763,7 @@ static func _place_view(s: GameSession, p: Dictionary) -> Dictionary:
 	var holder: String = str(p.get("holder", ""))
 	v["holder_name"] = str(s.db.get_record("sects", holder).get("name", holder)) if holder != "" else ""
 	var qi: Dictionary = p.get("qi", {})
-	v["land_match"] = float(LandQi.land_match(s.player, s.gd, qi).total) if not qi.is_empty() else 0.0
+	v["land_match"] = LandQi.land_match_total(s.player, s.gd, qi) if not qi.is_empty() else 0.0
 	v["here"] = str(p.id) == str(s.player.location_id)
 	v["known"] = true
 	return v
@@ -4166,6 +4487,8 @@ static func refining_view(s: GameSession) -> Dictionary:
 	var rf: Refinery = s.refinery
 	var rcfg: Dictionary = rf.config()
 	var sh: StatSheet = s.sheet()
+	var icon_cache: Dictionary = _icon_cache(s)
+	var art_icon_fn := func(aid: String) -> String: return GameQuery.art_icon(aid, icon_cache)
 
 	# 1. Context & active Earth-Fire Furnace (Rule 4 pre-guards -> CaveAbode.eff_level)
 	var place: Dictionary = db.get_record("places", c.location_id)
@@ -4262,7 +4585,7 @@ static func refining_view(s: GameSession) -> Dictionary:
 			"name": str(b.get("name", bid)),
 			"role": str(roles_a[0]) if not roles_a.is_empty() else "",
 			"roles": roles_a,
-			"icon_path": item_icon({"kind": "artifact", "base": bid}),
+			"icon_path": item_icon({"kind": "artifact", "base": bid}, icon_cache),
 			"base_value": int(b.get("base_value", 0)),
 			"attack": atk_b,
 			"defense": def_b,
@@ -4294,7 +4617,7 @@ static func refining_view(s: GameSession) -> Dictionary:
 			"name": str(nt.get("name", nid)),
 			"base_id": b_id,
 			"role": str(b_roles[0]) if not b_roles.is_empty() else "",
-			"icon_path": item_icon({"kind": "artifact", "base": b_id, "named": nid}),
+			"icon_path": item_icon({"kind": "artifact", "base": b_id, "named": nid}, icon_cache),
 			"base_value": int(b_def.get("base_value", 0)),
 			"attack": b_atk,
 			"defense": b_def_v,
@@ -4344,7 +4667,7 @@ static func refining_view(s: GameSession) -> Dictionary:
 				"origin_market": str(it.get("origin_market", "")),
 				"bound": bool(it.get("bound", false)),
 				"reserved": bool(it.get("reserved", false)),
-				"icon_path": item_icon(it),
+				"icon_path": item_icon(it, icon_cache),
 				"eligible": not forbidden,
 				"refusal_key": "err.refining.forbidden_material" if tpl == Refinery.FORBIDDEN_MATERIAL_ID else ("" if not forbidden else "err.refining.unknown_material"),
 			})
@@ -4394,7 +4717,7 @@ static func refining_view(s: GameSession) -> Dictionary:
 				"equipped": is_eq,
 				"active_slot": active_sl,
 				"is_natal": is_natal,
-				"icon_path": item_icon(it),
+				"icon_path": item_icon(it, icon_cache),
 				"is_zero_stat": is_zero,
 				"can_tier_raise": can_tr,
 				"can_temper_a": can_ta,
@@ -4469,8 +4792,8 @@ static func refining_view(s: GameSession) -> Dictionary:
 				"nurtured_years": int(nat_eff / spy),
 				"equipped_named_ids": _equipped_named_ids(db, placed),
 				"value": s.items.value_of(nit),
-				"icon": item_icon(nit),
-				"art_icon_fn": Callable(GameQuery, "art_icon"),
+				"icon": item_icon(nit, icon_cache),
+				"art_icon_fn": art_icon_fn,
 			})
 	var has_cap3: bool = c.has_capability(3)
 	var natal_view := {

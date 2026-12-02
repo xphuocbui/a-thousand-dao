@@ -237,6 +237,154 @@ static func allocate(gd: GameData, tree: DaoDoTree, c: Character, rng: RandomNum
 	return true
 
 
+## Executes the native Đạo Đồ greedy frontier allocator directly on a WorldDB person record [param rec]
+## in place with zero [Character] or [LinhCan] object allocations. Reads `tree_nodes`, `tree_points`,
+## `realm_index`, `capabilities`, and `linh_can` from [param rec] and writes allocated `tree_nodes`,
+## `tree_points`, `capabilities`, and `linh_can` (`road` + recomputed derived `variants`) back in place.
+## Returns [code]true[/code] on success; returns [code]false[/code] without mutating [param rec] or
+## [param rng] if the native allocator is unavailable or refuses the inputs.
+static func allocate_record(rec: Dictionary, gd: GameData, rng: RandomNumberGenerator, focus: Array,
+		stats: Dictionary = {}, tree_override: DaoDoTree = null, budget_ms_override: float = NAN) -> bool:
+	if rec.is_empty() or gd == null or rng == null:
+		return false
+	var tree: DaoDoTree = tree_override if tree_override != null else DaoDoTree.load_map(gd)
+	if tree == null:
+		return false
+	var core: RefCounted = get_allocator()
+	if core == null:
+		return false
+	var ngraph: RefCounted = pack_graph_cached(tree)
+	if ngraph == null:
+		return false
+	var ncfg: RefCounted = pack_config_cached(gd)
+	if ncfg == null:
+		return false
+	var focus_arr := PackedStringArray()
+	for f in focus:
+		if f is String or f is StringName:
+			focus_arr.append(String(f))
+	return allocate_record_packed(core, ngraph, ncfg, rec, gd, rng, focus_arr, stats, budget_ms_override)
+
+
+## Fast pre-packed entry point for [BuildGenerator.on_stage_up] when `core`, `ngraph`, `ncfg`, and `focus_arr`
+## are already cached on the generator (zero per-call Mutex locks or GameData file lookups).
+static func allocate_record_packed(core: RefCounted, ngraph: RefCounted, ncfg: RefCounted, rec: Dictionary,
+		gd: GameData, rng: RandomNumberGenerator, focus_arr: PackedStringArray,
+		stats: Dictionary = {}, budget_ms_override: float = NAN) -> bool:
+	if core == null or ngraph == null or ncfg == null or rec.is_empty() or gd == null or rng == null:
+		return false
+
+	var tn_v: Variant = rec.get("tree_nodes", null)
+	var tn_arr: Array = tn_v as Array if tn_v is Array else []
+	var initial_open: PackedInt32Array = PackedInt32Array(tn_arr) if not tn_arr.is_empty() else PackedInt32Array()
+
+	var cap_v: Variant = rec.get("capabilities", null)
+	var cap_arr: Array = cap_v as Array if cap_v is Array else []
+	var initial_caps: PackedInt32Array = PackedInt32Array(cap_arr) if not cap_arr.is_empty() else PackedInt32Array()
+
+	var lc_v: Variant = rec.get("linh_can", null)
+	var lc: Dictionary = lc_v as Dictionary if lc_v is Dictionary else {}
+	var els_v: Variant = lc.get("elements", null)
+	var lc_elements: Dictionary = els_v as Dictionary if els_v is Dictionary else {}
+	var vars_v: Variant = lc.get("variants", null)
+	var lc_variants: Dictionary = vars_v as Dictionary if vars_v is Dictionary else {}
+	var road_v: Variant = lc.get("road", null)
+	var lc_road: Dictionary = road_v as Dictionary if road_v is Dictionary else {}
+
+	var tree_points: int = int(rec.get("tree_points", 0))
+	var realm_index: int = int(rec.get("realm_index", 0))
+	var res_v: Variant = core.call(&"allocate", ngraph, ncfg, initial_open, tree_points, realm_index,
+			initial_caps, lc_elements, lc_variants, lc_road, focus_arr, rng, budget_ms_override)
+	if not (res_v is Dictionary):
+		return false
+	var res: Dictionary = res_v as Dictionary
+	if not res.has("opened"):
+		return false
+
+	var opened: PackedInt32Array = res["opened"]
+	if not (tn_v is Array):
+		tn_arr = []
+		rec["tree_nodes"] = tn_arr
+	for nid in opened:
+		tn_arr.append(nid)
+	rec["tree_points"] = tree_points - opened.size()
+
+	var road_final: Dictionary = res["road_final"]
+	if not road_final.is_empty():
+		if not (lc_v is Dictionary):
+			lc = {"elements": {}, "variants": {}, "road": {}, "rolled": [], "declined": []}
+			rec["linh_can"] = lc
+			lc_elements = lc["elements"] as Dictionary
+			lc_variants = lc["variants"] as Dictionary
+			lc_road = lc["road"] as Dictionary
+		elif not (road_v is Dictionary):
+			lc_road = {}
+			lc["road"] = lc_road
+		for k in road_final:
+			lc_road[k] = float(road_final[k])
+		if not lc_variants.is_empty():
+			_recompute_lc_derived_dict(lc_elements, lc_variants, lc_road, gd)
+
+	var new_caps: PackedInt32Array = res["new_caps"]
+	if not new_caps.is_empty():
+		if not (cap_v is Array):
+			cap_arr = []
+			rec["capabilities"] = cap_arr
+		for cap_id in new_caps:
+			if not cap_arr.has(cap_id):
+				cap_arr.append(cap_id)
+
+	stats["pushes"] = int(res["pushes"])
+	stats["pops"] = int(res["pops"])
+	stats["scans"] = 0
+	stats["budget_exceeded"] = bool(res["budget_exceeded"])
+	return true
+
+
+static func _lc_purity_dict(elements: Dictionary, variants: Dictionary, road: Dictionary, id: String) -> float:
+	var r: float = float(road.get(id, 0.0))
+	if elements.has(id):
+		return float(elements[id]) + r
+	return float(variants.get(id, 0.0)) + r
+
+
+static func _lc_parent_purity_dict(elements: Dictionary, variants: Dictionary, road: Dictionary,
+		variant_parents: Dictionary, variant_id: String) -> float:
+	var parents: Array = variant_parents.get(variant_id, [])
+	if parents.is_empty():
+		return 0.0
+	if parents.size() == 1:
+		return _lc_purity_dict(elements, variants, road, str(parents[0]))
+	var product: float = 1.0
+	for e in parents:
+		product *= _lc_purity_dict(elements, variants, road, str(e))
+	return roundf(pow(product, 1.0 / float(parents.size())))
+
+
+static func _recompute_lc_derived_dict(elements: Dictionary, variants: Dictionary, road: Dictionary, gd: GameData) -> void:
+	var lc_cfg: Dictionary = gd.attributes().linh_can
+	var variant_parents: Dictionary = lc_cfg.get("variant_parents", {})
+	var purity_factor: float = float(lc_cfg.variant_purity_factor)
+	for id in variants.keys():
+		var id_s: String = str(id)
+		var vdef: Dictionary = gd.variant(id_s)
+		if str(vdef.get("origin", "")) != "innate":
+			if variant_parents.has(id_s):
+				variants[id] = maxf(_lc_parent_purity_dict(elements, variants, road, variant_parents, id_s), 1.0)
+			else:
+				var req: Array = vdef.get("requires", [])
+				if req.is_empty():
+					variants[id] = 0.0
+				else:
+					var product: float = 1.0
+					for e in req:
+						product *= _lc_purity_dict(elements, variants, road, str(e))
+					var mean: float = pow(product, 1.0 / float(req.size()))
+					variants[id] = maxf(roundf(purity_factor * mean), 1.0)
+		else:
+			variants[id] = maxf(float(variants[id]), _lc_parent_purity_dict(elements, variants, road, variant_parents, id_s))
+
+
 static func _count_edges(tree: DaoDoTree) -> int:
 	var total: int = 0
 	for nid in tree.nodes:

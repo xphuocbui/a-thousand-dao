@@ -4,11 +4,10 @@ extends DaoTestSuite
 
 
 func _session(purities: Dictionary = {"hoa": 86, "kim": 40}, perkless: bool = true) -> GameSession:
-	var gd := game_data()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.new_game(4242, {"mode": "custom", "name": "Thử", "gender": "male", "origin": "tan_tu", "thien_phu": {}, "purities": purities, "variants": [], "edge": not perkless})
+	var s := TestFixtures.cached_session(4242, {
+		"mode": "custom", "name": "Thử", "gender": "male", "origin": "tan_tu",
+		"thien_phu": {}, "purities": purities, "variants": [], "edge": not perkless,
+	})
 	s.pending_event = {}
 	return s
 

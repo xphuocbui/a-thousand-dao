@@ -3,8 +3,25 @@ extends DaoTestSuite
 ## odds, replacing the dead, the world's minimum, and archetypes that never change a root.
 
 
+static var _world_200_snap: Dictionary = {}
+
+
 func _world(seed_v: int) -> WorldDB:
 	return WorldGenerator.new(game_data(), TestFixtures.tree()).generate(rng(seed_v))
+
+
+func _cached_world_200() -> WorldDB:
+	if _world_200_snap.is_empty():
+		var people: Dictionary = game_data().world_gen().people
+		var size_was: int = int(people.world_cultivators)
+		var floor_was: int = int(people.world_cultivators_min)
+		people.world_cultivators = 200
+		people.world_cultivators_min = 0
+		var db := _world(11)
+		people.world_cultivators = size_was
+		people.world_cultivators_min = floor_was
+		_world_200_snap = db.to_dict()
+	return WorldDB.from_dict(_world_200_snap, true)
 
 
 func _alive(db: WorldDB) -> int:
@@ -44,16 +61,18 @@ func test_the_world_starts_at_its_configured_size() -> void:
 	var people: Dictionary = game_data().world_gen().people
 	var size_was: int = int(people.world_cultivators)
 	people.world_cultivators = 200
-	var alive: int = _alive(_world(11))
+	var db := _world(11)
 	people.world_cultivators = size_was
-	assert_eq(alive, 200, "cultivators")
+	if _world_200_snap.is_empty():
+		_world_200_snap = db.to_dict()
+	assert_eq(_alive(db), 200, "cultivators")
 
 
 func test_the_dead_are_replaced_by_new_qi_refining_cultivators_ac69() -> void:
 	var people: Dictionary = game_data().world_gen().people
 	var size_was: int = int(people.world_cultivators)
 	people.world_cultivators = 200
-	var db := _world(12)
+	var db := _cached_world_200()
 	var before: Array = db.all("people").map(func(p): return p.id)
 	var victims: Array = db.find("people", func(p): return p.alive and not p.get("is_beast", false)).slice(0, 30)
 	for p in victims:
@@ -117,7 +136,7 @@ func test_the_world_is_back_at_its_size_the_season_its_dead_die_ac69() -> void:
 	var people: Dictionary = game_data().world_gen().people
 	var size_was: int = int(people.world_cultivators)
 	people.world_cultivators = 200
-	var db := _world(21)
+	var db := _cached_world_200()
 	_age_out(db, 10)
 	_tick_season(db, 22)
 	people.world_cultivators = size_was
@@ -130,7 +149,7 @@ func test_the_intake_refills_to_the_minimum_over_a_smaller_size() -> void:
 	var floor_was: int = int(people.world_cultivators_min)
 	people.world_cultivators = 100
 	people.world_cultivators_min = 200
-	var db := _world(23)
+	var db := _cached_world_200()
 	_age_out(db, 10)
 	_tick_season(db, 24)
 	people.world_cultivators = size_was

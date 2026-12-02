@@ -13,27 +13,8 @@ extends DaoTestSuite
 ## Spec: design/gdd/artifact-refining.md (Rules 2, 5-11, AC-AR-13b, AC-AR-15, AC-AR-16).
 
 
-var _base_save: String = ""
-
-
-func before() -> void:
-	var gd := game_data()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.ratings_background = false
-	s.new_game(6061, {"mode": "roll", "name": "LuyệnKhíSư", "gender": "male", "origin": "tan_tu"})
-	_base_save = JSON.stringify(s.to_dict(), "", false, true)
-	s.shutdown()
-
-
 func _make_session(seed_val: int = 6061) -> GameSession:
-	var gd := game_data()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.ratings_background = false
-	s.load_dict(JSON.parse_string(_base_save))
+	var s := cached_session(6061, {"mode": "roll", "name": "LuyệnKhíSư", "gender": "male", "origin": "tan_tu"})
 	s.rng.seed = seed_val
 	s.pending_event = {}
 	s.pending_mercy = {}
@@ -491,8 +472,7 @@ func test_ac2_money_ledger_conservation_player_fuel_commissions_furnace_and_off_
 
 func test_ac2_world_money_step4b_workshop_fuel_pool_clamp_and_ac_re_51_calibration() -> void:
 	var gd := game_data()
-	var r := rng(7)
-	var db: WorldDB = WorldBuilder.new(gd, TestFixtures.tree()).generate(r, "7")
+	var db: WorldDB = cached_world(7)
 
 	# Verify CraftEconomy._build_specs() reads v_mat[ti] and min_rarity[ti] from crafting_refining.json v2
 	var specs: Dictionary = CraftEconomy.specs(gd)
@@ -766,11 +746,10 @@ func test_ac3_save_version_3_roundtrip_both_paused_states_and_legacy_migration()
 	assert_eq(s_mig2.player.natal_seasons, 40, "second reload is idempotent (still 40)")
 
 	# 3. Corrupted negative nurture_years = -3 clamps safely to 0
-	var d_neg: Dictionary = d_leg.duplicate(true)
-	d_neg.db.tables.people[s_leg.player.id]["nurture_years"] = -3
+	d_leg.db.tables.people[s_leg.player.id]["nurture_years"] = -3
 	var s_neg := GameSession.new(gd, LlmService.new(gd), TestFixtures.tree())
 	s_neg.ratings_background = false
-	assert_true(bool(s_neg.load_dict(d_neg).ok), "negative nurture_years loads cleanly")
+	assert_true(bool(s_neg.load_dict(d_leg).ok), "negative nurture_years loads cleanly")
 	assert_eq(s_neg.player.natal_seasons, 0, "negative nurture_years clamps to 0")
 
 	# 4. Orphaned nurtured_id AND orphaned natal_item_id sanitize cleanly with +0 heart_demon and load warning

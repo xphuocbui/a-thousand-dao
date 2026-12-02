@@ -107,10 +107,7 @@ func test_a_sect_mission_pays_contribution_and_standing_f12_f10() -> void:
 
 func test_in_a_session_a_member_earns_contribution_on_sect_missions() -> void:
 	var gd := game_data()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.new_game(91, {"mode": "roll", "name": "Đệ Tử", "gender": "male", "origin": "tan_tu"})
+	var s := TestFixtures.cached_session(91, {"mode": "roll", "name": "Đệ Tử", "gender": "male", "origin": "tan_tu"})
 	var sect: Dictionary = s.db.find("sects", func(x): return x.status == "active")[0]
 	for b in SectAdmission.base_elements_of(gd, sect):
 		s.player.linh_can.elements[str(b)] = maxf(s.player.linh_can.purity(str(b)), 60.0)
@@ -127,14 +124,12 @@ func test_in_a_session_a_member_earns_contribution_on_sect_missions() -> void:
 	assert_true(s.sect_members.standing(sect.id, s.player.id) > 0.0, "standing rose")
 	var st: Dictionary = s.sect_status()
 	assert_true(str(st.lines).contains(str(sect.name)), "the status names the sect: %s" % str(st.lines))
+	s.shutdown()
 
 
 func test_the_advisor_points_to_joining_and_to_a_promotion() -> void:
 	var gd := game_data()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.new_game(92, {"mode": "roll", "name": "Đệ Tử", "gender": "male", "origin": "tan_tu"})
+	var s := TestFixtures.cached_session(92, {"mode": "roll", "name": "Đệ Tử", "gender": "male", "origin": "tan_tu"})
 	var sect: Dictionary = s.db.find("sects", func(x): return x.status == "active")[0]
 	for b in SectAdmission.base_elements_of(gd, sect):
 		s.player.linh_can.elements[str(b)] = maxf(s.player.linh_can.purity(str(b)), 60.0)
@@ -150,6 +145,7 @@ func test_the_advisor_points_to_joining_and_to_a_promotion() -> void:
 	var g: Array = Advisor.goals(s).filter(func(x): return str(x.id) == "sect_promote")
 	assert_eq(g.size(), 1, "a met gate suggests promotion")
 	assert_eq(str(g[0].command), "promote", "with the command")
+	s.shutdown()
 
 
 func test_the_player_is_never_made_head_by_succession_rule_28() -> void:

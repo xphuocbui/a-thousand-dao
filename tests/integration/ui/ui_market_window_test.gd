@@ -2,21 +2,16 @@ extends DaoTestSuite
 ## Integration tests for Story m1-mk-009 (MarketWindow, InventoryWindow Consigned rows, ADR-0005/0006/0010/0013,
 ## AC-2, AC-3, AC-4 performance budget, 5-step Esc stack, and Art Bible contrast/button-tier invariants).
 
-const _WIN_CFG := "res://assets/data/ui_windows.json"
 const _MARKET_WIN_SRC := "res://src/ui/windows/market_window.gd"
 
 
-static func _load_json(path: String) -> Dictionary:
-	var f := FileAccess.open(path, FileAccess.READ)
-	if f == null:
-		return {}
-	var parsed: Variant = JSON.parse_string(f.get_as_text())
-	return parsed as Dictionary if parsed is Dictionary else {}
+static func _win_cfg() -> Dictionary:
+	return game_data().file("ui_windows")
 
 
 func _make_window(v: Dictionary, is_compact: bool = false, is_locked: bool = false, section: String = "") -> MarketWindow:
 	var w: MarketWindow = auto_free(MarketWindow.new())
-	w.cfg = _load_json(_WIN_CFG)
+	w.cfg = _win_cfg()
 	w.compact = is_compact
 	add_child(w)
 	w.show_view(v, section, is_locked)
@@ -24,9 +19,7 @@ func _make_window(v: Dictionary, is_compact: bool = false, is_locked: bool = fal
 
 
 func test_adr0006_purity_and_real_session_market_view_roundtrip() -> void:
-	var gd: GameData = GameData.load_from("res://assets/data")
-	var s := GameSession.new(gd, LlmService.new(gd))
-	s.new_game(7, {"name": "Lâm Phong", "origin": "tan_tu", "mode": "roll", "ratings_enabled": false})
+	var s: GameSession = cached_session(7, {"name": "Lâm Phong", "origin": "tan_tu", "mode": "roll", "ratings_enabled": false})
 	var before_dict: Dictionary = s.to_dict()
 	var before_rng: int = s.rng.state
 
@@ -217,7 +210,7 @@ func test_ac2_merged_confirm_in_place_embargo_look_only_and_auctions() -> void:
 
 func test_ac2_inventory_window_consigned_rows_zero_wt_readonly() -> void:
 	var iw: InventoryWindow = auto_free(InventoryWindow.new())
-	iw.cfg = _load_json(_WIN_CFG)
+	iw.cfg = _win_cfg()
 	add_child(iw)
 	var iv: Dictionary = InventoryWindow.sample_view(false)
 	iv["consigned_count"] = 1

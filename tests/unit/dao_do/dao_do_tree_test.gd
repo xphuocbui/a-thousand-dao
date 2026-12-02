@@ -109,10 +109,7 @@ func test_opening_costs_one_point_and_checks_every_rule_ac_kmd_13() -> void:
 
 func test_paths_are_all_or_nothing_ac_kmd_14() -> void:
 	var gd := game_data()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, _t())
-	s.new_game(4242, {"mode": "custom", "name": "Thử", "gender": "male", "origin": "tan_tu", "thien_phu": {},
+	var s := cached_session(4242, {"mode": "custom", "name": "Thử", "gender": "male", "origin": "tan_tu", "thien_phu": {},
 		"purities": {"hoa": 70}, "variants": [], "edge": false})
 	s.pending_event = {}
 	var target: int = -1
@@ -132,6 +129,7 @@ func test_paths_are_all_or_nothing_ac_kmd_14() -> void:
 	for id in route:
 		assert_true(s.player.tree_nodes.has(id), "#%d open" % int(id))
 	assert_eq(s.player.tree_points, 0, "all spent")
+	s.shutdown()
 
 
 func test_the_route_preview_equals_the_route_opened_ac_kmd_14() -> void:

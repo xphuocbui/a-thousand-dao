@@ -3,20 +3,38 @@ extends DaoTestSuite
 ## Covers AC-TT-21, AC-TT-22, AC-TT-23, AC-TT-24, AC-TT-25, AC-TT-26, AC-TT-29, AC-TT-32, and ADR-0002 _gather_herbs.
 
 static var _gd_cached: GameData
-static var _base_save: String = ""
+static var _base_snap: Dictionary = {}
 
 
 static func _shared_gd() -> GameData:
 	if _gd_cached == null:
-		_gd_cached = GameData.load_from("res://assets/data")
-		_gd_cached.world_gen().people.world_cultivators = 60
-		_gd_cached.world_gen().people.world_cultivators_min = 0
-		_gd_cached.file("combat_rankings")["enabled"] = false
+		var base := TestFixtures.game_data()
+		var files_copy: Dictionary = base.registry.files().duplicate()
+		var wg: Dictionary = base.file("world_generation").duplicate(true)
+		wg["people"]["world_cultivators"] = 60
+		wg["people"]["world_cultivators_min"] = 0
+		files_copy["world_generation"] = wg
+		var rk: Dictionary = base.file("combat_rankings").duplicate(true)
+		rk["enabled"] = false
+		files_copy["combat_rankings"] = rk
+		_gd_cached = GameData.new()
+		_gd_cached.setup(DataRegistry.from_files(files_copy))
 	return _gd_cached
 
 
-static func _cached_save_json() -> String:
-	if _base_save == "":
+static func _gd_copy_mutating(stems: Array) -> GameData:
+	var base := _shared_gd()
+	var files_copy: Dictionary = base.registry.files().duplicate()
+	for stem in stems:
+		var key: String = str(stem)
+		files_copy[key] = base.file(key).duplicate(true)
+	var gd := GameData.new()
+	gd.setup(DataRegistry.from_files(files_copy))
+	return gd
+
+
+static func _cached_snap() -> Dictionary:
+	if _base_snap.is_empty():
 		var gd := _shared_gd()
 		var llm := LlmService.new(gd)
 		llm.enabled = false
@@ -25,22 +43,18 @@ static func _cached_save_json() -> String:
 		s.new_game(4404, {"mode": "roll", "name": "Thời Gian", "gender": "male", "origin": "tan_tu"})
 		s.pending_event = {}
 		s.pending_mercy = {}
-		_base_save = JSON.stringify(s.to_dict())
+		_base_snap = s.to_dict()
 		s.shutdown()
-	return _base_save
+	return _base_snap
 
 
-func _session(fresh_gd: bool = false) -> GameSession:
-	var gd: GameData = GameData.load_from("res://assets/data") if fresh_gd else _shared_gd()
-	if fresh_gd:
-		gd.world_gen().people.world_cultivators = 60
-		gd.world_gen().people.world_cultivators_min = 0
-		gd.file("combat_rankings")["enabled"] = false
+func _session(gd_override: GameData = null) -> GameSession:
+	var gd: GameData = gd_override if gd_override != null else _shared_gd()
 	var llm := LlmService.new(gd)
 	llm.enabled = false
 	var s := GameSession.new(gd, llm, TestFixtures.tree())
 	s.ratings_background = false
-	s.load_dict(JSON.parse_string(_cached_save_json()))
+	s.load_dict(_cached_snap())
 	s.pending_event = {}
 	s.pending_mercy = {}
 	return s
@@ -362,7 +376,7 @@ func test_cap10_atomic_craft_and_legacy_10_brew_cleanup_ac_tt_25() -> void:
 # --- 6. teleport focus-tax / negative-remainder / beast-relocation fixes (AC-TT-26) -----------------------------------
 
 func test_teleport_focus_tax_split_no_negative_remainder_and_beast_relocation_ac_tt_26() -> void:
-	var s := _session(true)   # fresh GameData so we can safely test jump_seasons = 1.50
+	var s := _session(_gd_copy_mutating([Travel.RULES_FILE]))   # own Travel rules copy so we can safely test jump_seasons = 1.50
 	var arrays: Array = s.db.find("places", func(p): return bool(p.get("array", false)))
 	assert_true(arrays.size() >= 2, "at least 2 array cities")
 	var a0: Dictionary = arrays[0]
@@ -482,17 +496,16 @@ func test_four_previously_unguarded_actions_and_mercy_blocks_interactions_ac_tt_
 # --- 8. _gather_herbs uses RngUtils.keyed_rng & RngUtils.weighted_index (ADR-0002) ------------------------------------
 
 func test_gather_herbs_uses_keyed_rng_and_weighted_index_deterministic_adr_0002() -> void:
-	var s1 := _session(true)
-	var s2 := _session(true)
-	# Force 100% gather chance and high q so age exponent j varies across seeds deterministically.
-	for sess in [s1, s2]:
-		var hg: Dictionary = sess.gd.file(MapProduction.DATA_FILE).get("herb_ground", {})
-		hg["gather_chance"] = 1.0
-		hg["units_min"] = 3
-		hg["units_max"] = 3
-		hg["q_base"] = 0.8
-		hg["q_max"] = 0.75
-		hg["access_default"] = 0.0
+	var gd_herbs: GameData = _gd_copy_mutating([MapProduction.DATA_FILE])
+	var hg1: Dictionary = gd_herbs.file(MapProduction.DATA_FILE).get("herb_ground", {})
+	hg1["gather_chance"] = 1.0
+	hg1["units_min"] = 3
+	hg1["units_max"] = 3
+	hg1["q_base"] = 0.8
+	hg1["q_max"] = 0.75
+	hg1["access_default"] = 0.0
+	var s1 := _session(gd_herbs)
+	var s2 := _session(gd_herbs)
 
 	var place := {
 		"id": "p_herb_probe",
@@ -528,16 +541,17 @@ func test_gather_herbs_uses_keyed_rng_and_weighted_index_deterministic_adr_0002(
 	assert_eq(s1._gather_herbs(zero_place), [], "ADR-0002: all-zero fit weights return [] safely via weighted_index")
 
 	# Different game_seed diverges on keyed herb-age rolls (proving seed_value is embedded in RngUtils.keyed_rng).
+	var gd_herbs_loop: GameData = _gd_copy_mutating([MapProduction.DATA_FILE])
+	var hg_loop: Dictionary = gd_herbs_loop.file(MapProduction.DATA_FILE).get("herb_ground", {})
+	hg_loop["gather_chance"] = 1.0
+	hg_loop["units_min"] = 4
+	hg_loop["units_max"] = 4
+	hg_loop["q_base"] = 0.7
+	hg_loop["q_max"] = 0.7
+	hg_loop["access_default"] = 0.0
 	var ages_by_seed := {}
 	for sv in [101, 202, 303, 404, 505, 606]:
-		var sp := _session(true)
-		var hg: Dictionary = sp.gd.file(MapProduction.DATA_FILE).get("herb_ground", {})
-		hg["gather_chance"] = 1.0
-		hg["units_min"] = 4
-		hg["units_max"] = 4
-		hg["q_base"] = 0.7
-		hg["q_max"] = 0.7
-		hg["access_default"] = 0.0
+		var sp := _session(gd_herbs_loop)
 		sp.seed_value = sv
 		sp.rng.seed = 9999   # pin session rng identically so ONLY keyed_rng(seed_value) differs!
 		var lines: Array = sp._gather_herbs({"id": "p_herb_probe", "density": 2.0, "region_id": "", "herb_grounds": [{"herb": "ngung_khi_thao", "fit": 1.0}]})

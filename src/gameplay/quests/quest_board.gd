@@ -109,9 +109,23 @@ func refresh_place(
 		open_tpl_ids.append(str((q as Dictionary).get("template_id", "")))
 
 	var needed: int = board_size - slots.size()
+	var shared_dists: Variant = opts.get("_travel_dists", null)
+	var shared_region_places: Variant = opts.get("_region_places", null)
+	if needed > 0:
+		if not (shared_dists is Dictionary):
+			shared_dists = Travel.distances_from(_db, place_id, 1.0)
+		if not (shared_region_places is Dictionary):
+			shared_region_places = _generator.build_region_places_cache(place_id)
 	for _slot_attempt in range(needed):
-		var gen_opts: Dictionary = opts.duplicate(true)
+		var gen_opts: Dictionary = {}
+		for k in opts.keys():
+			if k == "_travel_dists" or k == "_region_places":
+				continue
+			var v: Variant = opts[k]
+			gen_opts[k] = v.duplicate(true) if (v is Dictionary or v is Array) else v
 		gen_opts["spent_board_pairs"] = spent_pairs
+		gen_opts["_travel_dists"] = shared_dists
+		gen_opts["_region_places"] = shared_region_places
 		if not gen_opts.has("exclude_template_ids"):
 			gen_opts["exclude_template_ids"] = open_tpl_ids.duplicate()
 

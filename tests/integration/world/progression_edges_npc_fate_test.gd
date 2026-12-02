@@ -16,7 +16,6 @@ func _cloned_gd(patch_fn: Callable = Callable()) -> GameData:
 		patch_fn.call(files)
 	var gd := GameData.new()
 	gd.setup(DataRegistry.from_files(files))
-	gd.freeze()
 	return gd
 
 
@@ -33,8 +32,13 @@ func _minimal_ticker_world(gd: GameData) -> Dictionary:
 	return {"db": db, "place_id": pid, "region_id": rid, "builds": builds, "ticker": ticker}
 
 
+static var _gd_no_intake: GameData
+
+
 func _no_intake_gd(extra_patch: Callable = Callable()) -> GameData:
-	return _cloned_gd(func(files: Dictionary) -> void:
+	if not extra_patch.is_valid() and _gd_no_intake != null:
+		return _gd_no_intake
+	var gd := _cloned_gd(func(files: Dictionary) -> void:
 		var wg: Dictionary = (files["world_generation"] as Dictionary).duplicate(true)
 		wg["people"]["world_cultivators"] = 0
 		wg["people"]["world_cultivators_min"] = 0
@@ -46,6 +50,9 @@ func _no_intake_gd(extra_patch: Callable = Callable()) -> GameData:
 		if extra_patch.is_valid():
 			extra_patch.call(files)
 	)
+	if not extra_patch.is_valid():
+		_gd_no_intake = gd
+	return gd
 
 
 # ================================================================================================
@@ -340,11 +347,7 @@ func test_ac2_npc_perk_lifespan_pct_and_world_ticker_tho_nguyen_parity() -> void
 
 func test_ac3_consistent_db_passing_caps_meditation_chamber_and_callers() -> void:
 	var gd := _no_intake_gd()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.ratings_background = false
-	s.new_game(4242, {"mode": "roll", "name": "Kiểm", "gender": "male", "origin": "tan_tu", "edge": false})
+	var s := cached_session(4242, {"mode": "roll", "name": "Kiểm", "gender": "male", "origin": "tan_tu", "edge": false}, gd)
 
 	# Create a sect with a Level-4 meditation_chamber (+0.02)
 	var sect_id: String = s.db.add("sects", {

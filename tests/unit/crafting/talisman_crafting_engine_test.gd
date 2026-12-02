@@ -6,11 +6,9 @@ extends DaoTestSuite
 
 
 func _session(seed_val: int = 18002) -> GameSession:
-	var gd := game_data()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.new_game(seed_val, {"mode": "roll", "name": "Phù Sư", "gender": "male", "origin": "tan_tu"})
+	var s := cached_session(seed_val, {"mode": "roll", "gender": "male", "origin": "tan_tu"})
+	s.player.name = "Phù Sư"
+	s.sync_player()
 	s.pending_event = {}
 	s.pending_mercy = {}
 	s.pending_perk_offer = []

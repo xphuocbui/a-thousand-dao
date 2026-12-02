@@ -141,7 +141,7 @@ func test_menu_shortcut_hints_are_right_aligned_and_not_glued_to_labels() -> voi
 
 
 func test_all_six_main_menu_buttons_fit_unclipped_at_1080p_and_720p() -> void:
-	var gd := GameData.load_from("res://assets/data")
+	var gd: GameData = game_data()
 	var built: Dictionary = RosewoodTheme.build(gd.file("ui_hud").get("theme", {}), {}, "paper")
 	var m := _menu()
 	m.theme = built.theme
@@ -185,7 +185,7 @@ func test_menu_darkens_modal_dim_scrim_to_60_percent_alpha() -> void:
 
 
 func test_settings_and_fight_settings_keep_sticky_back_and_unclipped_note_at_1080p_and_720p() -> void:
-	var gd := GameData.load_from("res://assets/data")
+	var gd: GameData = game_data()
 	var built: Dictionary = RosewoodTheme.build(gd.file("ui_hud").get("theme", {}), {}, "paper")
 	var full_defs: Dictionary = gd.file("ui_windows").get("settings", {})
 	var stage: CenterContainer = auto_free(CenterContainer.new())
@@ -261,7 +261,7 @@ func test_settings_and_fight_settings_keep_sticky_back_and_unclipped_note_at_108
 
 
 func test_save_and_load_trim_excess_void_and_center_slot_action_buttons() -> void:
-	var gd := GameData.load_from("res://assets/data")
+	var gd: GameData = game_data()
 	var built: Dictionary = RosewoodTheme.build(gd.file("ui_hud").get("theme", {}), {}, "paper")
 	var m := _menu()
 	m.theme = built.theme
@@ -293,7 +293,7 @@ func test_save_and_load_trim_excess_void_and_center_slot_action_buttons() -> voi
 
 
 func test_settings_modal_stays_within_safe_720p_corridor_with_styled_scrollbar() -> void:
-	var gd := GameData.load_from("res://assets/data")
+	var gd: GameData = game_data()
 	var built: Dictionary = RosewoodTheme.build(gd.file("ui_hud").get("theme", {}), {}, "paper")
 	var full_defs: Dictionary = gd.file("ui_windows").get("settings", {})
 	var stage: CenterContainer = auto_free(CenterContainer.new())
@@ -339,7 +339,7 @@ func test_settings_modal_stays_within_safe_720p_corridor_with_styled_scrollbar()
 
 
 func test_main_menu_720p_clears_z1_top_bar_with_all_six_buttons_unclipped() -> void:
-	var gd := GameData.load_from("res://assets/data")
+	var gd: GameData = game_data()
 	var built: Dictionary = RosewoodTheme.build(gd.file("ui_hud").get("theme", {}), {}, "paper")
 	var stage: CenterContainer = auto_free(CenterContainer.new())
 	stage.position = Vector2.ZERO

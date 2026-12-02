@@ -7,37 +7,26 @@ extends DaoTestSuite
 const _MapScreen := preload("res://src/ui/greybox/map_screen.gd")
 
 static var _gd_light: GameData
-static var _base_saves: Dictionary = {}
 
 
 static func _light_gd() -> GameData:
 	if _gd_light == null:
-		_gd_light = GameData.load_from("res://assets/data")
-		_gd_light.world_gen().people.world_cultivators = 80
-		_gd_light.world_gen().people.world_cultivators_min = 0
-		var rk: Dictionary = _gd_light.file("combat_rankings")
+		var base := game_data()
+		var files_copy: Dictionary = base.registry.files().duplicate()
+		var wg: Dictionary = base.world_gen().duplicate(true)
+		wg["people"]["world_cultivators"] = 80
+		wg["people"]["world_cultivators_min"] = 0
+		files_copy["world_generation"] = wg
+		var rk: Dictionary = base.file("combat_rankings").duplicate(true)
 		rk["enabled"] = false
+		files_copy["combat_rankings"] = rk
+		_gd_light = GameData.new()
+		_gd_light.setup(DataRegistry.from_files(files_copy))
 	return _gd_light
 
 
 func _session(seed_v: int = 4242, origin: String = "gia_toc") -> GameSession:
-	var gd := _light_gd()
-	var key: String = "%d:%s" % [seed_v, origin]
-	if not _base_saves.has(key):
-		var llm0 := LlmService.new(gd)
-		llm0.enabled = false
-		var s0 := GameSession.new(gd, llm0, TestFixtures.tree())
-		s0.ratings_background = false
-		s0.new_game(seed_v, {"mode": "roll", "name": "Cố Vấn B1", "gender": "male", "origin": origin})
-		s0.pending_event = {}
-		_base_saves[key] = JSON.stringify(s0.to_dict(), "", false, true)
-		s0.shutdown()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.ratings_background = false
-	var lr: Dictionary = s.load_dict(JSON.parse_string(str(_base_saves[key])))
-	assert_true(bool(lr.ok), "cached fixture load succeeds")
+	var s := cached_session(seed_v, {"mode": "roll", "name": "Cố Vấn B1", "gender": "male", "origin": origin}, _light_gd())
 	s.pending_event = {}
 	return s
 

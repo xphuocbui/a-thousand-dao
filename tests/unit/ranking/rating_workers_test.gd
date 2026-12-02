@@ -14,27 +14,23 @@ static var _on: GameData
 
 static func _gd_on() -> GameData:
 	if _on == null:
-		_on = GameData.load_from("res://assets/data")
-		var cast: int = 0
-		for n in Dictionary(_on.file("world_history").get("living_cast_by_realm", {})).values():
-			cast += int(n)
-		_on.world_gen().people.world_cultivators = cast + 80
-		_on.world_gen().people.world_cultivators_min = 0
-		var k: Dictionary = _on.file("combat_rankings")
+		var base := TestFixtures.game_data()
+		var files_copy: Dictionary = base.registry.files().duplicate()
+		var k: Dictionary = base.file("combat_rankings").duplicate(true)
 		k["enabled"] = true
 		k["season_fight_budget"] = BUDGET
 		k["worldgen_fight_budget"] = 120
-		_on.file(RatingService.WORKERS_FILE)["rating_workers"] = 0   # the session itself on threads; the test adds a pool
+		files_copy["combat_rankings"] = k
+		var wk: Dictionary = base.file(RatingService.WORKERS_FILE).duplicate(true)
+		wk["rating_workers"] = 0   # the session itself on threads; the test adds a pool
+		files_copy[RatingService.WORKERS_FILE] = wk
+		_on = GameData.new()
+		_on.setup(DataRegistry.from_files(files_copy))
 	return _on
 
 
 func _session(seed: int) -> GameSession:
-	var llm := LlmService.new(_gd_on())
-	llm.enabled = false
-	var s := GameSession.new(_gd_on(), llm, TestFixtures.tree())
-	s.ratings_background = false
-	s.new_game(seed, {"mode": "roll", "name": "Thí Sinh", "gender": "male", "origin": "tan_tu"})
-	return s
+	return TestFixtures.cached_session(seed, {"mode": "roll", "name": "Thí Sinh", "gender": "male", "origin": "tan_tu"}, _gd_on())
 
 
 ## Two identical plans of the season's batch (planning reads the same state twice), with the build files the workers
@@ -75,7 +71,7 @@ func test_a_batch_in_worker_processes_matches_threads_exactly() -> void:
 
 
 func test_a_failed_worker_falls_back_to_threads_with_the_same_results() -> void:
-	var s := _session(42)
+	var s := _session(41)
 	var plans: Array = _two_plans(s)
 	var threads: SeasonBatch = plans[0]
 	var broken: SeasonBatch = plans[1]
@@ -190,7 +186,7 @@ func test_rating_worker_parse_args_and_bootstrap_dispatch() -> void:
 
 
 func test_recursion_guard_falls_back_to_worker_thread_pool_with_identical_results() -> void:
-	var s := _session(43)
+	var s := _session(41)
 	var plans: Array = _two_plans(s)
 	var threads: SeasonBatch = plans[0]
 	var guarded: SeasonBatch = plans[1]

@@ -14,8 +14,13 @@ const _MarketPavilion := preload("res://src/gameplay/economy/market_pavilion.gd"
 ## Spec: design/gdd/market.md (Rules 3, 7, 10 Ch. 2A, Formula F6, AC-MK-08c, AC-MK-12b, AC-MK-14).
 
 
+static var _small_gd_cache: GameData = null
+
+
 func _make_small_gd() -> GameData:
-	var base := GameData.load_from("res://assets/data")
+	if _small_gd_cache != null:
+		return _small_gd_cache
+	var base := game_data()
 	var files_copy: Dictionary = base.registry.files().duplicate()
 	var wg: Dictionary = base.file("world_generation").duplicate(true)
 	var cast: int = 0
@@ -29,8 +34,8 @@ func _make_small_gd() -> GameData:
 	files_copy["combat_rankings"] = cr
 	var gd := GameData.new()
 	gd.setup(DataRegistry.from_files(files_copy))
-	gd.freeze()
-	return gd
+	_small_gd_cache = gd
+	return _small_gd_cache
 
 
 func _pavilion_fixture(pool_balance: float = 40000.0, pool_start: float = 40000.0, openness: int = 2) -> Dictionary:
@@ -197,9 +202,7 @@ func _unique_t3_g4_phi_kiem(owner_id: String) -> Dictionary:
 func test_ac1_turn1_pool_start_25pct_cap_reset_forbidden_manuals_and_off_continent() -> void:
 	# 1. Newly built continent world has pool_start_of_season > 0 on EVERY market on Turn 1
 	var gd_small := _make_small_gd()
-	var r_wb := RandomNumberGenerator.new()
-	r_wb.seed = 7
-	var world_db: WorldDB = WorldBuilder.new(gd_small, TestFixtures.tree()).generate(r_wb, "7")
+	var world_db: WorldDB = TestFixtures.cached_world(7, gd_small)
 	var built_markets: Array = world_db.find(WorldEconomy.TABLE, func(x): return str(x.id).begins_with("mk:"))
 	assert_eq(built_markets.size(), 7, "newly built continent world has all 7 great-sect markets")
 	for m_rec in built_markets:
@@ -561,14 +564,10 @@ func test_ac2_showcase_buy_50_keyed_seeds_exclusions_vault_fifo_and_2yr_expiry()
 
 func test_ac3_village_vs_great_seat_contrast_game_session_and_perf_budget() -> void:
 	var gd := _make_small_gd()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var sess := GameSession.new(gd, llm, TestFixtures.tree())
-	sess.ratings_background = false
-	sess.new_game(20261201, {
+	var sess := TestFixtures.cached_session(20261201, {
 		"mode": "roll", "name": "Bảo Giám", "gender": "male", "origin": "tan_tu",
 		"playthrough_mode": "one_life",
-	})
+	}, gd)
 	sess.pending_event = {}
 	# Promote player to Core Formation (realm_index = 2) with plenty of stones
 	sess.player.realm_index = 2

@@ -234,26 +234,67 @@ static func _pacing_rec(db: WorldDB) -> Dictionary:
 	return rec
 
 
+## Fetches and bundles pacing config and WorldDB pacing ledger once for batch checks (e.g. [method EventEngine.run_npc_season]).
+static func fetch_pacing_context(db: WorldDB, gd: GameData) -> Dictionary:
+	var pacing_cfg: Dictionary = gd.budgets().get("pacing", {}) if gd != null else {}
+	var rec: Dictionary = _pacing_rec(db) if db != null else {}
+	return {
+		"rec": rec,
+		"last_fired": rec.get("last_fired", {}),
+		"fired_life": rec.get("fired_life", {}),
+		"fired_world": rec.get("fired_world", {}),
+		"season_counts": rec.get("season_counts", {}),
+		"cap": int(pacing_cfg.get("player_events_per_season_max", 2)),
+		"default_cd": int(pacing_cfg.get("default_cooldown_seasons", 8)),
+	}
+
+
 ## Records that [param event_id] fired for [param root_id] at [param now_season], updating cooldown
 ## and [code]once_per_life[/code] / [code]once_per_world[/code] ledgers (Rule 9, AC-EV-13).
-static func mark_fired(db: WorldDB, event_id: String, root_id: String, now_season: int, once_life: bool, once_world: bool) -> void:
+## Optional [param pacing_ctx] (from [method fetch_pacing_context]) avoids repeated WorldDB lookups.
+static func mark_fired(db: WorldDB, event_id: String, root_id: String, now_season: int, once_life: bool, once_world: bool, pacing_ctx: Dictionary = {}) -> void:
 	if db == null or event_id == "":
 		return
-	var rec: Dictionary = _pacing_rec(db)
+	var rec: Dictionary = pacing_ctx.get("rec", {}) if not pacing_ctx.is_empty() else {}
+	var used_ctx: bool = not rec.is_empty()
+	if not used_ctx:
+		rec = _pacing_rec(db)
 	var rk: String = "%s|%s" % [root_id, event_id]
 	rec.last_fired[rk] = now_season
 	if once_life:
 		rec.fired_life[rk] = true
 	if once_world:
 		rec.fired_world[event_id] = true
-	_put_rec(db, TABLE_META, rec)
+	if not used_ctx:
+		_put_rec(db, TABLE_META, rec)
 
 
 ## True when [param event_rec] may fire for [param root_id] at [param now_season] under Formulas E
 ## (season cap, per-root cooldown, once_per_life, once_per_world).
-static func can_fire_pacing(db: WorldDB, gd: GameData, event_rec: Dictionary, root_id: String, now_season: int, check_season_cap: bool = true) -> bool:
+## Optional [param pacing_ctx] (from [method fetch_pacing_context]) avoids per-call GameData/WorldDB lookups.
+static func can_fire_pacing(db: WorldDB, gd: GameData, event_rec: Dictionary, root_id: String, now_season: int, check_season_cap: bool = true, pacing_ctx: Dictionary = {}) -> bool:
 	if db == null or event_rec.is_empty():
 		return false
+	if not pacing_ctx.is_empty():
+		if check_season_cap and int((pacing_ctx["season_counts"] as Dictionary).get(str(now_season), 0)) >= int(pacing_ctx["cap"]):
+			return false
+		var eid_f: String = str(event_rec.get("id", ""))
+		if eid_f == "":
+			return true
+		if bool(event_rec.get("once_per_world", false)) and bool((pacing_ctx["fired_world"] as Dictionary).get(eid_f, false)):
+			return false
+		var need_life: bool = bool(event_rec.get("once_per_life", false)) or bool(event_rec.get("once", false))
+		var cd_f: int = int(event_rec.get("cooldown_seasons", int(pacing_ctx["default_cd"])))
+		if not need_life and cd_f <= 0:
+			return true
+		var rk_f: String = "%s|%s" % [root_id, eid_f]
+		if need_life and bool((pacing_ctx["fired_life"] as Dictionary).get(rk_f, false)):
+			return false
+		if cd_f > 0:
+			var lf: Dictionary = pacing_ctx["last_fired"] as Dictionary
+			if lf.has(rk_f) and (now_season - int(lf[rk_f])) < cd_f:
+				return false
+		return true
 	var pacing_cfg: Dictionary = gd.budgets().get("pacing", {}) if gd != null else {}
 	var cap: int = int(pacing_cfg.get("player_events_per_season_max", 2))
 	if check_season_cap and season_events_count(db, now_season) >= cap:

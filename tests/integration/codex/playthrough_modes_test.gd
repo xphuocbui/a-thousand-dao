@@ -5,7 +5,12 @@ extends DaoTestSuite
 ## AC-CK-03 (loading pre-death save resumes play while Codex keeps death Lives entry).
 
 
+static var _gd_small: GameData
+
+
 func _small_gd() -> GameData:
+	if _gd_small != null:
+		return _gd_small
 	var base := game_data()
 	var files_copy: Dictionary = base.registry.files().duplicate()
 	var wg: Dictionary = base.file("world_generation").duplicate(true)
@@ -17,18 +22,15 @@ func _small_gd() -> GameData:
 	files_copy["combat_rankings"] = rk
 	var gd := GameData.new()
 	gd.setup(DataRegistry.from_files(files_copy))
-	return gd
+	_gd_small = gd
+	return _gd_small
 
 
 func _session(gd: GameData, store: CodexStore, mode: String, seed_v: int = 8101) -> GameSession:
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree(), store)
-	s.ratings_background = false
-	s.new_game(seed_v, {
+	var s := TestFixtures.cached_session(seed_v, {
 		"mode": "roll", "name": "Nhất Sinh Giả", "gender": "male", "origin": "tan_tu",
 		"playthrough_mode": mode,
-	})
+	}, gd, null, store)
 	s.pending_event = {}
 	return s
 

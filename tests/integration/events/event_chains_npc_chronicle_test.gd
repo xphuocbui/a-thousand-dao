@@ -8,34 +8,29 @@ const _EventEngine = preload("res://src/gameplay/events/event_engine.gd")
 
 
 static var _gd_cached: GameData
-static var _world_snap: String = ""
 
 
 static func _shared_gd() -> GameData:
 	if _gd_cached == null:
-		_gd_cached = GameData.load_from("res://assets/data")
-		_gd_cached.world_gen().people.world_cultivators = 80
-		_gd_cached.world_gen().people.world_cultivators_min = 0
-		_gd_cached.file("combat_rankings")["enabled"] = false
+		var base := TestFixtures.game_data()
+		var files: Dictionary = base.registry.files().duplicate()
+		var wg: Dictionary = base.file("world_generation").duplicate(true)
+		wg["people"]["world_cultivators"] = 80
+		wg["people"]["world_cultivators_min"] = 0
+		files["world_generation"] = wg
+		var rk: Dictionary = base.file("combat_rankings").duplicate(true)
+		rk["enabled"] = false
+		files["combat_rankings"] = rk
+		var cr: Dictionary = base.file("combat_rules").duplicate(true)
+		files["combat_rules"] = cr
+		var gd := GameData.new()
+		gd.setup(DataRegistry.from_files(files))
+		_gd_cached = gd
 	return _gd_cached
 
 
 static func _session_fresh() -> GameSession:
-	var gd := _shared_gd()
-	if _world_snap == "":
-		var llm0 := LlmService.new(gd)
-		llm0.enabled = false
-		var s0 := GameSession.new(gd, llm0, TestFixtures.tree())
-		s0.ratings_background = false
-		s0.new_game(4401, {"mode": "roll", "name": "Trần Mặc", "gender": "male", "origin": "tan_tu"})
-		s0.pending_event = {}
-		_world_snap = JSON.stringify(s0.to_dict())
-		s0.shutdown()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.ratings_background = false
-	s.load_dict(JSON.parse_string(_world_snap))
+	var s := TestFixtures.cached_session(4401, {"mode": "roll", "name": "Trần Mặc", "gender": "male", "origin": "tan_tu"}, _shared_gd())
 	s.pending_event = {}
 	return s
 
@@ -121,6 +116,7 @@ func test_combat_situation_ground_tags_and_cultivator_mercy_ac_ev_29_ac_ev_30() 
 			"failure": {"text": "Ngươi bị đẩy lui.", "effects": []},
 		}],
 	}
+	var prev_fe: bool = bool(s.gd.combat()["fight_engine"]["enabled"])
 	s.gd.combat()["fight_engine"]["enabled"] = true
 	var res: Dictionary = s.resolver.resolve(s.player, s.sheet(), s.rng, ev, 0, {"year": s.year, "season": s.season})
 	assert_eq(int(s.resolver.last_fight_request.situation_raw), FightRequest.Situation.AMBUSH, "AC-EV-29: ambush passed to Combat")
@@ -149,6 +145,7 @@ func test_combat_situation_ground_tags_and_cultivator_mercy_ac_ev_29_ac_ev_30() 
 	ev_b.choices[0].check["enemy"] = beast_id
 	var rb: Dictionary = s.resolver.resolve(s.player, s.sheet(), s.rng, ev_b, 0, {"year": s.year, "season": s.season})
 	assert_false(bool(rb.mercy_pending), "AC-EV-30: beast fight never offers cultivator mercy")
+	s.gd.combat()["fight_engine"]["enabled"] = prev_fe
 	s.shutdown()
 
 
@@ -228,7 +225,10 @@ func test_save_reload_preserves_event_state_and_next_20_draws_ac_ev_46() -> void
 	for _i in 20:
 		draws_orig.append(s.rng.randi())
 
-	var s2 := _session_fresh()
+	var llm2 := LlmService.new(s.gd)
+	llm2.enabled = false
+	var s2 := GameSession.new(s.gd, llm2, TestFixtures.tree())
+	s2.ratings_background = false
 	assert_true(bool(s2.load_dict(saved).ok), "AC-EV-46: reload ok")
 	var draws_reloaded: Array = []
 	for _i in 20:

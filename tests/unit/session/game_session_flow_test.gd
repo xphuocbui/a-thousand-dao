@@ -4,10 +4,15 @@ extends DaoTestSuite
 
 
 func _session(seed_v: int = 4242) -> GameSession:
+	return TestFixtures.cached_session(seed_v, {"mode": "roll", "name": "Thử Nghiệm", "gender": "male", "origin": "gia_toc"})
+
+
+func _fresh_session(seed_v: int) -> GameSession:
 	var gd := game_data()
 	var llm := LlmService.new(gd)
 	llm.enabled = false
 	var s := GameSession.new(gd, llm, TestFixtures.tree())
+	s.ratings_background = false
 	s.new_game(seed_v, {"mode": "roll", "name": "Thử Nghiệm", "gender": "male", "origin": "gia_toc"})
 	return s
 
@@ -22,8 +27,8 @@ func test_new_game_registers_player_and_world() -> void:
 
 
 func test_same_seed_same_world() -> void:
-	var a := _session(99)
-	var b := _session(99)
+	var a := _fresh_session(99)
+	var b := _fresh_session(99)
 	assert_eq(a.db.count("people"), b.db.count("people"), "people")
 	assert_eq(a.db.count("events"), b.db.count("events"), "events")
 	assert_eq(a.player.linh_can.to_dict(), b.player.linh_can.to_dict(), "player root")

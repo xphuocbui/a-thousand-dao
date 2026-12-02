@@ -11,7 +11,12 @@ extends DaoTestSuite
 ##   `AC-TG-33` zero-mutation isolation, `Slotted` auto-unslot into terminal `"Sold"`, and `reserved: true` refusal.
 
 
-func _gd_tk_forced() -> GameData:
+static var _tk_gd: GameData = null
+
+
+static func _gd_tk_forced() -> GameData:
+	if _tk_gd != null:
+		return _tk_gd
 	var base := game_data()
 	var files_copy: Dictionary = base.registry.files().duplicate()
 	var tk_rules: Dictionary = base.file("tribulation_rules").duplicate(true)
@@ -31,25 +36,25 @@ func _gd_tk_forced() -> GameData:
 	var gd := GameData.new()
 	gd.setup(DataRegistry.from_files(files_copy))
 	gd.freeze()
+	_tk_gd = gd
 	return gd
 
 
 func _make_session(gd: GameData, seed_v: int, mode: String = "continue") -> GameSession:
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.ratings_background = false
-	s.new_game(seed_v, {
+	var s := TestFixtures.cached_session(8101, {
 		"mode": "custom",
 		"name": "Phù Kiếp",
 		"gender": "male",
 		"origin": "tan_tu",
-		"playthrough_mode": mode,
+		"playthrough_mode": "continue",
 		"thien_phu": {"ngo_tinh": 95, "dao_tam": 95, "can_cot": 90, "than_hon": 90, "khi_van": 80, "mi_luc": 60},
 		"purities": {"hoa": 90, "kim": 80, "thuy": 60},
 		"variants": [],
 		"edge": true,
-	})
+	}, gd)
+	s.seed_value = seed_v
+	s.rng.seed = seed_v
+	s.playthrough_mode = KarmicRules.normalize_mode(mode)
 	s.pending_event = {}
 	return s
 
@@ -470,8 +475,7 @@ func test_ac2_trade_goods_formula_e_formula_i_and_calibrate() -> void:
 	], ""), "mkt_east", "held herb potency tie resolves identically")
 
 	# 4. WorldEconomy._calibrate() succeeds cleanly with talisman1..4 wired
-	var r := rng(7)
-	var db_w: WorldDB = WorldBuilder.new(gd, TestFixtures.tree()).generate(r, "7")
+	var db_w: WorldDB = cached_world(7)
 	WorldEconomy._calibrate(gd, db_w)
 	var mkts: Array = WorldEconomy._sorted_markets(db_w)
 	assert_true(mkts.size() > 0, "continent markets calibrated")
@@ -575,8 +579,7 @@ func test_ac3_world_money_npc_talisman_ink_burn_and_treasury_rule() -> void:
 
 	# Verify full S7 conservation with talisman NPC ink burn on a generated continent world
 	var gd := game_data()
-	var r := rng(7)
-	var db_w: WorldDB = WorldBuilder.new(gd, TestFixtures.tree()).generate(r, "7")
+	var db_w: WorldDB = cached_world(7)
 	MapProduction.season(gd, db_w, true)
 	var money_w := MoneyLedger.new(db_w)
 	money_w.open_season()

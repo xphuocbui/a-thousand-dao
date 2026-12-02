@@ -37,15 +37,97 @@ const _ENV_SCOPES := [
 const _HOOK_PREFIXES := ["event:", "verb:", "policy:", "stance:", "craft:"]
 
 static var _cache: Dictionary = {}
+static var _cache_mutex: Mutex = Mutex.new()
+static var _last_gd_id: int = 0
+static var _last_cat: Dictionary = {}
+static var _last_frozen: bool = false
+static var _hash_ready: bool = false
+static var _h_traits_pfx: int = 0
+static var _h_traits_v2_pfx: int = 0
+static var _b_upbringing := PackedByteArray()
+static var _b_talent := PackedByteArray()
+static var _b_path := PackedByteArray()
+static var _b_health := PackedByteArray()
+static var _b_lifestyle := PackedByteArray()
+static var _b_coping := PackedByteArray()
+
+
+static func _ensure_hash_constants() -> void:
+	if _hash_ready:
+		return
+	_h_traits_pfx = RngUtils.stable_hash("traits:")
+	_h_traits_v2_pfx = RngUtils.stable_hash("traits_v2:")
+	_b_upbringing = ":upbringing".to_utf8_buffer()
+	_b_talent = ":talent".to_utf8_buffer()
+	_b_path = ":path".to_utf8_buffer()
+	_b_health = ":health".to_utf8_buffer()
+	_b_lifestyle = ":lifestyle".to_utf8_buffer()
+	_b_coping = ":coping".to_utf8_buffer()
+	_hash_ready = true
+
+
+static func _build_calling_entry(base_cw: Dictionary, sect_cw: Dictionary, add_sect: bool) -> Dictionary:
+	var cw: Dictionary = base_cw.duplicate()
+	if add_sect:
+		for c in sect_cw:
+			cw[c] = float(cw.get(c, 0.0)) + float(sect_cw[c])
+	if cw.is_empty():
+		return {"ids": PackedStringArray(), "weights": PackedFloat64Array(), "total": 0.0, "last_pos": -1, "valid": false}
+	var keys: Array = cw.keys()
+	keys.sort()
+	var n: int = keys.size()
+	var ids := PackedStringArray()
+	var weights := PackedFloat64Array()
+	ids.resize(n)
+	weights.resize(n)
+	var total: float = 0.0
+	var last_pos: int = -1
+	var valid: bool = true
+	for i in n:
+		var ck: Variant = keys[i]
+		ids[i] = str(ck)
+		var raw: float = float(cw[ck])
+		if not is_finite(raw):
+			valid = false
+			weights[i] = 0.0
+			continue
+		var w: float = maxf(raw, 0.0)
+		weights[i] = w
+		total += w
+		if w > 0.0:
+			last_pos = i
+	if total <= 0.0 or not is_finite(total) or last_pos < 0:
+		valid = false
+	return {"ids": ids, "weights": weights, "total": total, "last_pos": last_pos, "valid": valid}
 
 
 ## The catalogue indexed across all ten kinds: {by_id, kind, by_name, retired_fates, opposed_map, policy_hooks,
-## verb_hooks, verb_side, file}.
+## verb_hooks, verb_side, file}, plus pre-cached roll tables keyed safely by `is_same(instance_from_id(id), gd)`.
 static func catalogue(gd: GameData) -> Dictionary:
 	var key: int = gd.get_instance_id()
-	if _cache.has(key):
-		return _cache[key]
+	var is_frz: bool = gd.is_frozen()
+	_cache_mutex.lock()
+	if key == _last_gd_id and is_instance_id_valid(key) and is_same(instance_from_id(key), gd) and not _last_cat.is_empty():
+		if _last_frozen and is_frz:
+			var fast_frz: Dictionary = _last_cat
+			_cache_mutex.unlock()
+			return fast_frz
+		var f_chk: Dictionary = gd.file(FILE)
+		if is_same(_last_cat.file, f_chk):
+			_last_frozen = is_frz
+			var fast_cat: Dictionary = _last_cat
+			_cache_mutex.unlock()
+			return fast_cat
 	var f: Dictionary = gd.file(FILE)
+	var hit: Variant = _cache.get(key, null)
+	if hit is Dictionary and is_instance_id_valid(key) and is_same(instance_from_id(key), gd) and is_same((hit as Dictionary).file, f):
+		_last_gd_id = key
+		_last_cat = hit as Dictionary
+		_last_frozen = is_frz
+		var hit_cat: Dictionary = _last_cat
+		_cache_mutex.unlock()
+		return hit_cat
+	_cache_mutex.unlock()
 	var by_id := {}
 	var kind := {}
 	var by_name := {}
@@ -74,35 +156,367 @@ static func catalogue(gd: GameData) -> Dictionary:
 		retired_fates[low.replace("_", "-")] = conv
 		retired_fates[low.replace("_", " ")] = conv
 	var opposed_map := {}
+	var opposed_set := {}
 	for pair in f.get("opposed_v2", []):
 		if pair is Array and pair.size() >= 2:
 			var a: String = str(pair[0])
 			var b: String = str(pair[1])
 			if not opposed_map.has(a):
 				opposed_map[a] = []
+				opposed_set[a] = {}
 			if not (opposed_map[a] as Array).has(b):
 				(opposed_map[a] as Array).append(b)
+				(opposed_set[a] as Dictionary)[b] = true
 			if not opposed_map.has(b):
 				opposed_map[b] = []
+				opposed_set[b] = {}
 			if not (opposed_map[b] as Array).has(a):
 				(opposed_map[b] as Array).append(a)
+				(opposed_set[b] as Dictionary)[a] = true
 	var verb_hooks: Array = Array(f.get("verb_hooks", []))
 	var verb_side := {}
 	for vh in verb_hooks:
 		if vh is Dictionary and str(vh.get("id", "")) != "":
 			verb_side[str(vh.id)] = str(vh.get("side", "self"))
+	var slot_stats := {"artifact_slots": true, "single_artifact": true, "than_thuc_pct": true, "than_thuc": true, "than_hon": true}
+	var slot_traits := {}
+	var has_neg_art_slots: bool = false
+	for tid_k in by_id:
+		var t_rec: Dictionary = by_id[tid_k]
+		var touches: bool = false
+		var top_st: String = str(t_rec.get("stat", ""))
+		if slot_stats.has(top_st):
+			touches = true
+			if top_st == "artifact_slots" and float(t_rec.get("value", 0.0)) < 0.0:
+				has_neg_art_slots = true
+		for group_key in ["boon", "cost", "rows"]:
+			var gv: Variant = t_rec.get(group_key)
+			if gv is Array:
+				for row in gv as Array:
+					if row is Dictionary:
+						var rst: String = str((row as Dictionary).get("stat", ""))
+						if slot_stats.has(rst):
+							touches = true
+							if rst == "artifact_slots" and float((row as Dictionary).get("value", 0.0)) < 0.0:
+								has_neg_art_slots = true
+		var tv: Variant = t_rec.get("tiers")
+		if tv is Array:
+			for tier in tv as Array:
+				if tier is Dictionary:
+					var trv: Variant = (tier as Dictionary).get("rows")
+					if trv is Array:
+						for row in trv as Array:
+							if row is Dictionary:
+								var rst2: String = str((row as Dictionary).get("stat", ""))
+								if slot_stats.has(rst2):
+									touches = true
+									if rst2 == "artifact_slots" and float((row as Dictionary).get("value", 0.0)) < 0.0:
+										has_neg_art_slots = true
+		if touches:
+			slot_traits[tid_k] = true
+
+	# Pre-cached flat numeric stat LUTs (zero string formatting or row dict churn in add_mods_numeric()).
+	var plain_lut := {}
+	var scoped_lut := {}
+	var talent_lut := {}
+	for tid_k in by_id:
+		var t_rec: Dictionary = by_id[tid_k]
+		var tk: String = str(kind.get(tid_k, ""))
+		if tk == "talent":
+			var tiers_raw: Array = Array(t_rec.get("tiers", []))
+			if not tiers_raw.is_empty():
+				var tiers_lut: Array = []
+				tiers_lut.resize(tiers_raw.size())
+				for ti in tiers_raw.size():
+					var td: Dictionary = tiers_raw[ti] as Dictionary
+					var p_stats := PackedStringArray()
+					var p_vals := PackedFloat64Array()
+					var s_rows: Array = []
+					var t_adds_v: Variant = td.get("talent")
+					if t_adds_v is Dictionary:
+						for stat_k in (t_adds_v as Dictionary):
+							p_stats.append(str(stat_k))
+							p_vals.append(float((t_adds_v as Dictionary)[stat_k]))
+					var tr_v: Variant = td.get("rows")
+					if tr_v is Array:
+						for r_raw in tr_v as Array:
+							var r_d: Dictionary = r_raw as Dictionary
+							var r_sc_v: Variant = r_d.get("scope")
+							if r_sc_v is Array and not (r_sc_v as Array).is_empty():
+								var sc_strs: Array = []
+								var has_top: bool = false
+								for sc_el in r_sc_v as Array:
+									var ss: String = str(sc_el)
+									if ss == "own_top_element":
+										has_top = true
+									sc_strs.append(ss)
+								s_rows.append([str(r_d.stat), float(r_d.value), sc_strs, has_top])
+							else:
+								p_stats.append(str(r_d.stat))
+								p_vals.append(float(r_d.value))
+					tiers_lut[ti] = [p_stats, p_vals, s_rows]
+				talent_lut[tid_k] = tiers_lut
+		else:
+			var p_stats := PackedStringArray()
+			var p_vals := PackedFloat64Array()
+			var s_rows: Array = []
+			for group_key in ["boon", "cost", "rows"]:
+				var gv: Variant = t_rec.get(group_key)
+				if gv is Array:
+					for r_raw in gv as Array:
+						var r_d: Dictionary = r_raw as Dictionary
+						var r_sc_v: Variant = r_d.get("scope")
+						if r_sc_v is Array and not (r_sc_v as Array).is_empty():
+							var sc_strs: Array = []
+							var has_top: bool = false
+							for sc_el in r_sc_v as Array:
+								var ss: String = str(sc_el)
+								if ss == "own_top_element":
+									has_top = true
+								sc_strs.append(ss)
+							s_rows.append([str(r_d.stat), float(r_d.value), sc_strs, has_top])
+						else:
+							p_stats.append(str(r_d.stat))
+							p_vals.append(float(r_d.value))
+			if not p_stats.is_empty():
+				plain_lut[tid_k] = [p_stats, p_vals]
+			if not s_rows.is_empty():
+				scoped_lut[tid_k] = s_rows
+
+	# Pre-cached roll tables (zero per-NPC dict/array churn in roll()).
+	var raw_pers: Array = Array(f.get("personality", []))
+	var n_pers: int = raw_pers.size()
+	var pers_ids := PackedStringArray()
+	var pers_weights := PackedFloat64Array()
+	var pers_sets := PackedInt32Array()
+	var pers_idx := {}
+	pers_ids.resize(n_pers)
+	pers_weights.resize(n_pers)
+	pers_sets.resize(n_pers)
+	for i in n_pers:
+		var pe: Dictionary = raw_pers[i]
+		var pid: String = str(pe.id)
+		pers_ids[i] = pid
+		pers_weights[i] = float(pe.get("weight", 1.0))
+		pers_sets[i] = int(pe.get("set", -1))
+		pers_idx[pid] = i
+	var pers_block_mask := PackedInt64Array()
+	var pers_block_lists: Array = []
+	if n_pers <= 62:
+		pers_block_mask.resize(n_pers)
+		for i in n_pers:
+			var mask: int = 1 << i
+			var ai: String = pers_ids[i]
+			var sa: int = pers_sets[i]
+			if sa >= 0:
+				for j in n_pers:
+					if i == j:
+						continue
+					var bj: String = pers_ids[j]
+					if (ai == "callous" and bj == "cruel") or (ai == "cruel" and bj == "callous"):
+						continue
+					if sa == pers_sets[j]:
+						mask |= (1 << j)
+			pers_block_mask[i] = mask
+	else:
+		pers_block_lists.resize(n_pers)
+		for i in n_pers:
+			var bl := PackedInt32Array()
+			bl.append(i)
+			var ai: String = pers_ids[i]
+			var sa: int = pers_sets[i]
+			if sa >= 0:
+				for j in n_pers:
+					if i == j:
+						continue
+					var bj: String = pers_ids[j]
+					if (ai == "callous" and bj == "cruel") or (ai == "cruel" and bj == "callous"):
+						continue
+					if sa == pers_sets[j]:
+						bl.append(j)
+			pers_block_lists[i] = bl
+
+	var cw_all: Dictionary = f.get("calling_weights", {})
+	var cw_sect: Dictionary = cw_all.get("sect_member", {})
+	var cw_tan_tu: Dictionary = cw_all.get("tan_tu", {})
+	var calling_cache := {}
+	for arch in cw_all:
+		var base_cw: Dictionary = cw_all[arch] if cw_all[arch] is Dictionary else {}
+		calling_cache[str(arch)] = [
+			_build_calling_entry(base_cw, cw_sect, false),
+			_build_calling_entry(base_cw, cw_sect, true),
+		]
+	var calling_default: Array = calling_cache.get("tan_tu", [
+		_build_calling_entry(cw_tan_tu, cw_sect, false),
+		_build_calling_entry(cw_tan_tu, cw_sect, true),
+	])
+
+	var raw_fate: Array = Array(f.get("fate", []))
+	var n_fate_pool: int = raw_fate.size()
+	var fate_ids := PackedStringArray()
+	var fate_pairs := PackedStringArray()
+	var fate_stat := PackedStringArray()
+	var fate_inv := PackedByteArray()
+	fate_ids.resize(n_fate_pool)
+	fate_pairs.resize(n_fate_pool)
+	fate_stat.resize(n_fate_pool)
+	fate_inv.resize(n_fate_pool)
+	for i in n_fate_pool:
+		var fe: Dictionary = raw_fate[i]
+		fate_ids[i] = str(fe.id)
+		fate_pairs[i] = str(fe.get("pair", ""))
+		var f_reads: String = str(fe.get("reads", ""))
+		fate_stat[i] = f_reads.split(" ")[0]
+		fate_inv[i] = 1 if f_reads.contains("inverse") else 0
+
+	var raw_up: Array = Array(f.get("upbringing", []))
+	var up_ids := PackedStringArray()
+	up_ids.resize(raw_up.size())
+	for i in raw_up.size():
+		up_ids[i] = str(raw_up[i].id)
+
+	var wild_kinds_set := {"ruin": true, "secret_realm": true, "abode": true, "blessed_land": true}
+	if gd.registry != null and gd.registry.has_file("world_generation"):
+		for wk in Array(gd.world_gen().get("continent", {}).get("wild_kinds", [])):
+			wild_kinds_set[str(wk)] = true
+
+	var raw_tal: Array = Array(f.get("talent", []))
+	var n_tal_fams: int = raw_tal.size()
+	var talent_ids := PackedStringArray()
+	var talent_stat := PackedStringArray()
+	var talent_inv := PackedByteArray()
+	talent_ids.resize(n_tal_fams)
+	talent_stat.resize(n_tal_fams)
+	talent_inv.resize(n_tal_fams)
+	for i in n_tal_fams:
+		var te: Dictionary = raw_tal[i]
+		talent_ids[i] = str(te.id)
+		var sk: String = str(te.get("stat", ""))
+		talent_stat[i] = sk.split(" ")[0]
+		talent_inv[i] = 0 if int(te.get("direction", 1)) > 0 else 1
+
+	var raw_path: Array = Array(f.get("path", []))
+	var raw_bonds: Dictionary = f.get("path_root_bonds", {})
+	var path_ids := PackedStringArray()
+	var path_bonds: Array = []
+	var path_ids_no_lc := PackedStringArray()
+	path_ids.resize(raw_path.size())
+	path_bonds.resize(raw_path.size())
+	for i in raw_path.size():
+		var pid: String = str(raw_path[i].id)
+		path_ids[i] = pid
+		var bd: Variant = raw_bonds.get(pid, null)
+		if bd is Dictionary and not (bd as Dictionary).is_empty():
+			path_bonds[i] = bd
+		else:
+			path_bonds[i] = null
+			path_ids_no_lc.append(pid)
+
+	var health_no_waning := PackedStringArray()
+	for he in Array(f.get("health", [])):
+		var hid: String = str(he.id)
+		if hid != "waning_years":
+			health_no_waning.append(hid)
+
+	var raw_life: Array = Array(f.get("lifestyle", []))
+	var lifestyle_ids := PackedStringArray()
+	lifestyle_ids.resize(raw_life.size())
+	for i in raw_life.size():
+		lifestyle_ids[i] = str(raw_life[i].id)
+
+	var raw_cop: Array = Array(f.get("coping", []))
+	var coping_ids := PackedStringArray()
+	coping_ids.resize(raw_cop.size())
+	for i in raw_cop.size():
+		coping_ids[i] = str(raw_cop[i].id)
+
+	var inh_d: Dictionary = f.get("inherit", {})
+	var rc_d: Dictionary = f.get("roll", {})
+	var rv2_d: Dictionary = f.get("roll_v2", {})
+	var p_any_v: float = float(rc_d.get("p_any", 0.04))
+	var p_sec_v: float = float(rc_d.get("p_second", 0.10))
+	var pt_arr: Array = Array(rv2_d.get("p_talent", [0.75, 0.22, 0.03]))
+	var pti_arr: Array = Array(rv2_d.get("p_tier", [0.70, 0.24, 0.06]))
+	var pp_raw: Array = Array(rv2_d.get("p_path", [0.05, 0.20, 0.40, 0.60, 0.60]))
+	var p_path_arr := PackedFloat64Array()
+	p_path_arr.resize(pp_raw.size())
+	for i in pp_raw.size():
+		p_path_arr[i] = float(pp_raw[i])
+
 	var out := {
 		"by_id": by_id,
 		"kind": kind,
 		"by_name": by_name,
 		"retired_fates": retired_fates,
 		"opposed_map": opposed_map,
+		"opposed_set": opposed_set,
 		"policy_hooks": f.get("policy_hooks", {}),
 		"verb_hooks": verb_hooks,
 		"verb_side": verb_side,
+		"slot_traits": slot_traits,
+		"has_neg_artifact_slots": has_neg_art_slots,
+		"plain_lut": plain_lut,
+		"scoped_lut": scoped_lut,
+		"talent_lut": talent_lut,
 		"file": f,
+		"pers_ids": pers_ids,
+		"pers_weights": pers_weights,
+		"pers_idx": pers_idx,
+		"pers_block_mask": pers_block_mask,
+		"pers_block_lists": pers_block_lists,
+		"calling_cache": calling_cache,
+		"calling_default": calling_default,
+		"fate_ids": fate_ids,
+		"fate_pairs": fate_pairs,
+		"fate_stat": fate_stat,
+		"fate_inv": fate_inv,
+		"up_ids": up_ids,
+		"wild_kinds_set": wild_kinds_set,
+		"birth_leans": rv2_d.get("birth_leans", {}),
+		"family_leans": rv2_d.get("family_leans", {}),
+		"upbringing_cache": {},
+		"talent_ids": talent_ids,
+		"talent_stat": talent_stat,
+		"talent_inv": talent_inv,
+		"path_ids": path_ids,
+		"path_bonds": path_bonds,
+		"path_ids_no_lc": path_ids_no_lc,
+		"health_no_waning": health_no_waning,
+		"lifestyle_ids": lifestyle_ids,
+		"coping_ids": coping_ids,
+		"inh_h": float(inh_d.get("h", 0.5)),
+		"inh_m_master": float(inh_d.get("m_master", 3.0)),
+		"roll_p_any": p_any_v,
+		"roll_p2": p_any_v * p_sec_v,
+		"roll_g_ref": float(rc_d.get("g_ref", 45.0)),
+		"roll_g_lo": float(rc_d.get("g_lo", 0.25)),
+		"roll_g_hi": float(rc_d.get("g_hi", 3.0)),
+		"n_create_max": int(rv2_d.get("n_create_max", 6)),
+		"pt0": float(pt_arr[0]) if pt_arr.size() > 0 else 0.75,
+		"pt1": float(pt_arr[1]) if pt_arr.size() > 1 else 0.22,
+		"pti0": float(pti_arr[0]) if pti_arr.size() > 0 else 0.70,
+		"pti1": float(pti_arr[1]) if pti_arr.size() > 1 else 0.24,
+		"p_path": p_path_arr,
+		"p_health": float(rv2_d.get("p_health", 0.08)),
+		"p_lifestyle": float(rv2_d.get("p_lifestyle", 0.35)),
+		"p_coping": float(rv2_d.get("p_coping", 0.03)),
+		"coping_fade_seasons": int(rv2_d.get("coping_fade_seasons", 20)),
 	}
+	_cache_mutex.lock()
+	if _cache.size() >= 16:
+		var dead: Array = []
+		for k_old in _cache:
+			if not is_instance_id_valid(int(k_old)) or instance_from_id(int(k_old)) == null:
+				dead.append(k_old)
+		for k_old in dead:
+			_cache.erase(k_old)
+		if _cache.size() >= 16:
+			_cache.clear()
 	_cache[key] = out
+	_last_gd_id = key
+	_last_cat = out
+	_last_frozen = is_frz
+	_cache_mutex.unlock()
 	return out
 
 
@@ -226,6 +640,10 @@ static func path_bond_met(gd: GameData, path_id: String, linh_can: Variant) -> b
 	var bond: Dictionary = catalogue(gd).file.get("path_root_bonds", {}).get(path_id, {})
 	if bond.is_empty():
 		return true
+	return _path_bond_dict_met(bond, linh_can)
+
+
+static func _path_bond_dict_met(bond: Dictionary, linh_can: Variant) -> bool:
 	if linh_can == null:
 		return false
 	if bond.has("any"):
@@ -309,7 +727,12 @@ static func own_top_element(linh_can: Variant) -> String:
 static func inherit_talents(gd: GameData, key: String, parents: Array, held_fates: Array = []) -> Array:
 	if parents.is_empty():
 		return []
-	var cat := catalogue(gd)
+	return _inherit_talents_inner(catalogue(gd), key, parents, held_fates, RandomNumberGenerator.new())
+
+
+static func _inherit_talents_inner(cat: Dictionary, key: String, parents: Array, held_fates: Array, r: RandomNumberGenerator) -> Array:
+	if parents.is_empty():
+		return []
 	var f: Dictionary = cat.file
 	var inh: Dictionary = f.get("inherit", {})
 	var p_one: float = float(inh.get("talent_one", 0.35))
@@ -336,22 +759,20 @@ static func inherit_talents(gd: GameData, key: String, parents: Array, held_fate
 			p_best[fid] = maxi(int(p_best.get(fid, 0)), tier)
 	if p_count.is_empty():
 		return []
-	var fams: Array = Array(f.get("talent", []))
+	var fams: PackedStringArray = cat.talent_ids
 	var inherited: Array = []
 	for idx in fams.size():
-		var fid: String = str(fams[idx].id)
+		var fid: String = fams[idx]
 		var cnt: int = int(p_count.get(fid, 0))
 		if cnt <= 0:
 			continue
 		var p_inh: float = p_both if cnt >= 2 else p_one
-		var r_inh := RandomNumberGenerator.new()
-		r_inh.seed = RngUtils.stable_hash("inherit_talent:%s:%s" % [key, fid])
-		if r_inh.randf() >= p_inh:
+		r.seed = RngUtils.stable_hash("inherit_talent:%s:%s" % [key, fid])
+		if r.randf() >= p_inh:
 			continue
 		var k0: int = int(p_best[fid])
-		var r_dr := RandomNumberGenerator.new()
-		r_dr.seed = RngUtils.stable_hash("talent_drift:%s:%s" % [key, fid])
-		var u_dr: float = r_dr.randf()
+		r.seed = RngUtils.stable_hash("talent_drift:%s:%s" % [key, fid])
+		var u_dr: float = r.randf()
 		var delta: int = -1 if u_dr < w_neg else (0 if u_dr < w_neg + w_zero else 1)
 		var k: int = mini(3, k0 + delta)
 		if k >= 1:
@@ -391,6 +812,17 @@ static func inherit_talents(gd: GameData, key: String, parents: Array, held_fate
 	return out
 
 
+static func _g_f_fast(stat_k: String, is_inv: bool, talents: Dictionary, g_ref: float, g_lo: float, g_hi: float) -> float:
+	if stat_k == "":
+		return 1.0
+	var tv: Variant = talents.get(stat_k, null)
+	if tv == null:
+		return 1.0
+	var t: float = maxf(float(tv), 1e-6)
+	var v: float = g_ref / t if is_inv else t / g_ref
+	return clampf(v, g_lo, g_hi)
+
+
 ## F4 + F5 + F5b + F4b: rolls a person's traits from keyed streams on [param key] (world seed + person id):
 ## 3 non-opposed personality traits (F5 parent inheritance + F4 weighted fill with m_master on
 ## [param master_personality]), 1 calling, 0-2 kept fate-given traits, F5b inherited talents, and F4b v2 kinds
@@ -398,180 +830,362 @@ static func inherit_talents(gd: GameData, key: String, parents: Array, held_fate
 ## [param opts] keys (all optional): realm_index, linh_can, birthplace_kind, family_kind, parents, now.
 static func roll(gd: GameData, key: String, archetype: String, sect_member: bool, master_personality: Array = [],
 		talents: Dictionary = {}, opts: Dictionary = {}) -> Dictionary:
+	_ensure_hash_constants()
 	var cat := catalogue(gd)
-	var f: Dictionary = cat.file
-	var inh: Dictionary = f.get("inherit", {})
-	var pool: Array = Array(f.get("personality", [])).duplicate()
+	var pers_ids: PackedStringArray = cat.pers_ids
+	var pers_weights: PackedFloat64Array = cat.pers_weights
+	var pers_idx: Dictionary = cat.pers_idx
+	var n_pers: int = pers_ids.size()
+	var use_bitmask: bool = n_pers <= 62
+	var avail_mask: int = (1 << n_pers) - 1 if use_bitmask else 0
+	var pers_block_mask: PackedInt64Array = cat.pers_block_mask
+	var avail_bytes := PackedByteArray()
+	var pers_block_lists: Array = cat.pers_block_lists
+	if not use_bitmask:
+		avail_bytes.resize(n_pers)
+		avail_bytes.fill(1)
+
 	var pers: Array = []
-	var parents: Array = Array(opts.get("parents", []))
-	var h_pers: float = float(inh.get("h", 0.5))
-	# F5: personality inheritance per known parent on keyed stream inherit:<key>:<pi>
-	for pi in parents.size():
-		if pers.size() >= 3:
-			break
-		var p_nt: Dictionary = _unwrap_traits(parents[pi])
-		var p_pers: Array = Array(p_nt.get("personality", []))
-		if p_pers.is_empty():
-			continue
-		var r_inh := RandomNumberGenerator.new()
-		r_inh.seed = RngUtils.stable_hash("inherit:%s:%d" % [key, pi])
-		if r_inh.randf() >= h_pers:
-			continue
-		var cands: Array = []
-		for pid in p_pers:
-			var s_pid: String = str(pid)
-			if not cat.by_id.has(s_pid) or pers.has(s_pid):
-				continue
-			var opp: bool = false
-			for held_p in pers:
-				if _personality_opposed(cat, s_pid, str(held_p)):
-					opp = true
-					break
-			if not opp:
-				cands.append(s_pid)
-		if not cands.is_empty():
-			var chosen: String = str(cands[r_inh.randi_range(0, cands.size() - 1)])
-			pers.append(chosen)
-			pool = pool.filter(func(x): return str(x.id) != chosen and not _personality_opposed(cat, chosen, str(x.id)))
+	var parents_v: Variant = opts.get("parents", null)
+	var parents: Array = parents_v as Array if parents_v is Array else []
 	var r := RandomNumberGenerator.new()
-	r.seed = RngUtils.stable_hash("traits:" + key)
-	var m_master: float = float(inh.get("m_master", 3.0))   # F5: a master known at creation
-	while pers.size() < 3 and not pool.is_empty():
-		var t: Dictionary = RngUtils.weighted_pick(r, pool.map(func(x): return {"id": str(x.id), "set": int(x.set),
-			"weight": float(x.get("weight", 1.0)) * (m_master if master_personality.has(str(x.id)) else 1.0)}))
-		var tid: String = str(t.id)
-		pers.append(tid)
-		pool = pool.filter(func(x): return str(x.id) != tid and not _personality_opposed(cat, tid, str(x.id)))
-	var cw: Dictionary = Dictionary(f.get("calling_weights", {}).get(archetype, f.get("calling_weights", {}).get("tan_tu", {}))).duplicate()
-	if sect_member:
-		for c in f.get("calling_weights", {}).get("sect_member", {}):
-			cw[c] = float(cw.get(c, 0.0)) + float(f.calling_weights.sect_member[c])
+
+	# F5: personality inheritance per known parent on keyed stream inherit:<key>:<pi>
+	if not parents.is_empty():
+		var h_pers: float = float(cat.inh_h)
+		var by_id: Dictionary = cat.by_id
+		for pi in parents.size():
+			if pers.size() >= 3:
+				break
+			var p_nt: Dictionary = _unwrap_traits(parents[pi])
+			var p_pers_v: Variant = p_nt.get("personality", null)
+			if not (p_pers_v is Array) or (p_pers_v as Array).is_empty():
+				continue
+			r.seed = RngUtils.stable_hash("inherit:%s:%d" % [key, pi])
+			if r.randf() >= h_pers:
+				continue
+			var cands: Array = []
+			for pid in p_pers_v as Array:
+				var s_pid: String = str(pid)
+				if not by_id.has(s_pid) or pers.has(s_pid):
+					continue
+				var opp: bool = false
+				for held_p in pers:
+					if _personality_opposed(cat, s_pid, str(held_p)):
+						opp = true
+						break
+				if not opp:
+					cands.append(s_pid)
+			if not cands.is_empty():
+				var chosen: String = str(cands[r.randi_range(0, cands.size() - 1)])
+				pers.append(chosen)
+				var c_idx_v: Variant = pers_idx.get(chosen, null)
+				if c_idx_v != null:
+					var ci: int = int(c_idx_v)
+					if use_bitmask:
+						avail_mask &= ~pers_block_mask[ci]
+					else:
+						for bi in (pers_block_lists[ci] as PackedInt32Array):
+							avail_bytes[bi] = 0
+
+	var key_bytes: PackedByteArray = key.to_utf8_buffer()
+	r.seed = RngUtils.stable_hash_bytes(_h_traits_pfx, key_bytes)
+	var m_master: float = float(cat.inh_m_master)   # F5: a master known at creation
+	if pers.size() < 3 and n_pers > 0:
+		if use_bitmask:
+			var master_mask: int = 0
+			for mp in master_personality:
+				var mi_v: Variant = pers_idx.get(str(mp), null)
+				if mi_v != null:
+					master_mask |= (1 << int(mi_v))
+			while pers.size() < 3 and avail_mask != 0:
+				var total: float = 0.0
+				var last_pos: int = -1
+				var has_bad: bool = false
+				if master_mask == 0:
+					for i in n_pers:
+						if (avail_mask & (1 << i)) == 0:
+							continue
+						var raw_w: float = pers_weights[i]
+						if not is_finite(raw_w):
+							has_bad = true
+							break
+						var w: float = raw_w if raw_w > 0.0 else 0.0
+						total += w
+						if w > 0.0:
+							last_pos = i
+				else:
+					for i in n_pers:
+						if (avail_mask & (1 << i)) == 0:
+							continue
+						var raw_w: float = pers_weights[i] * m_master if (master_mask & (1 << i)) != 0 else pers_weights[i]
+						if not is_finite(raw_w):
+							has_bad = true
+							break
+						var w: float = raw_w if raw_w > 0.0 else 0.0
+						total += w
+						if w > 0.0:
+							last_pos = i
+				if has_bad or total <= 0.0 or not is_finite(total) or last_pos < 0:
+					break
+				var roll_v: float = r.randf() * total
+				var picked_i: int = last_pos
+				if master_mask == 0:
+					for i in n_pers:
+						if (avail_mask & (1 << i)) == 0:
+							continue
+						var raw_w: float = pers_weights[i]
+						roll_v -= raw_w if raw_w > 0.0 else 0.0
+						if roll_v < 0.0:
+							picked_i = i
+							break
+				else:
+					for i in n_pers:
+						if (avail_mask & (1 << i)) == 0:
+							continue
+						var raw_w: float = pers_weights[i] * m_master if (master_mask & (1 << i)) != 0 else pers_weights[i]
+						roll_v -= raw_w if raw_w > 0.0 else 0.0
+						if roll_v < 0.0:
+							picked_i = i
+							break
+				pers.append(pers_ids[picked_i])
+				avail_mask &= ~pers_block_mask[picked_i]
+		else:
+			var master_bytes := PackedByteArray()
+			master_bytes.resize(n_pers)
+			master_bytes.fill(0)
+			for mp in master_personality:
+				var mi_v: Variant = pers_idx.get(str(mp), null)
+				if mi_v != null:
+					master_bytes[int(mi_v)] = 1
+			while pers.size() < 3:
+				var total: float = 0.0
+				var last_pos: int = -1
+				var has_bad: bool = false
+				for i in n_pers:
+					if avail_bytes[i] == 0:
+						continue
+					var raw_w: float = pers_weights[i] * m_master if master_bytes[i] != 0 else pers_weights[i]
+					if not is_finite(raw_w):
+						has_bad = true
+						break
+					var w: float = raw_w if raw_w > 0.0 else 0.0
+					total += w
+					if w > 0.0:
+						last_pos = i
+				if has_bad or total <= 0.0 or not is_finite(total) or last_pos < 0:
+					break
+				var roll_v: float = r.randf() * total
+				var picked_i: int = last_pos
+				for i in n_pers:
+					if avail_bytes[i] == 0:
+						continue
+					var raw_w: float = pers_weights[i] * m_master if master_bytes[i] != 0 else pers_weights[i]
+					roll_v -= raw_w if raw_w > 0.0 else 0.0
+					if roll_v < 0.0:
+						picked_i = i
+						break
+				pers.append(pers_ids[picked_i])
+				for bi in (pers_block_lists[picked_i] as PackedInt32Array):
+					avail_bytes[bi] = 0
+
 	var calling: String = ""
-	if not cw.is_empty():
-		var c_opts: Array = []
-		var keys: Array = cw.keys()
-		keys.sort()
-		for c in keys:
-			c_opts.append({"id": str(c), "weight": float(cw[c])})
-		calling = str(RngUtils.weighted_pick(r, c_opts).id)
+	var c_pair: Array = cat.calling_cache.get(archetype, cat.calling_default) as Array
+	var c_ent: Dictionary = c_pair[1 if sect_member else 0]
+	if bool(c_ent.valid):
+		var cw_arr: PackedFloat64Array = c_ent.weights
+		var roll_c: float = r.randf() * float(c_ent.total)
+		var c_idx: int = int(c_ent.last_pos)
+		for i in cw_arr.size():
+			roll_c -= cw_arr[i]
+			if roll_c < 0.0:
+				c_idx = i
+				break
+		calling = (c_ent.ids as PackedStringArray)[c_idx]
+
 	var fate: Array = []
-	var rc: Dictionary = f.get("roll", {})
-	var p_any: float = float(rc.get("p_any", 0.04))
-	var p_sec: float = float(rc.get("p_second", 0.10))
+	var g_ref: float = float(cat.roll_g_ref)
+	var g_lo: float = float(cat.roll_g_lo)
+	var g_hi: float = float(cat.roll_g_hi)
 	var u: float = r.randf()
-	var p2: float = p_any * p_sec
-	var n_fate: int = 2 if u < p2 else (1 if u < p_any else 0)
-	var fpool: Array = Array(f.get("fate", [])).duplicate()
-	for i in n_fate:
-		if fpool.is_empty():
-			break
-		var ft: Dictionary = RngUtils.weighted_pick(r, fpool.map(func(x): return {"id": str(x.id), "pair": str(x.pair),
-			"weight": g_f(rc, str(x.get("reads", "")), talents)}))
-		fate.append(str(ft.id))
-		fpool = fpool.filter(func(x): return str(x.pair) != str(ft.pair))
+	var n_fate: int = 2 if u < float(cat.roll_p2) else (1 if u < float(cat.roll_p_any) else 0)
+	if n_fate > 0:
+		var fate_ids: PackedStringArray = cat.fate_ids
+		var n_f_pool: int = fate_ids.size()
+		if n_f_pool > 0:
+			var fate_pairs: PackedStringArray = cat.fate_pairs
+			var fate_stat: PackedStringArray = cat.fate_stat
+			var fate_inv: PackedByteArray = cat.fate_inv
+			var used_pair: String = ""
+			var has_used_pair: bool = false
+			var f_weights := PackedFloat64Array()
+			f_weights.resize(n_f_pool)
+			for _fi in n_fate:
+				var total_f: float = 0.0
+				var last_f: int = -1
+				var has_bad_f: bool = false
+				for j in n_f_pool:
+					if has_used_pair and fate_pairs[j] == used_pair:
+						f_weights[j] = -1.0
+						continue
+					var raw_fw: float = _g_f_fast(fate_stat[j], fate_inv[j] != 0, talents, g_ref, g_lo, g_hi)
+					if not is_finite(raw_fw):
+						has_bad_f = true
+						break
+					var fw: float = raw_fw if raw_fw > 0.0 else 0.0
+					f_weights[j] = fw
+					total_f += fw
+					if fw > 0.0:
+						last_f = j
+				if has_bad_f or total_f <= 0.0 or not is_finite(total_f) or last_f < 0:
+					break
+				var roll_f: float = r.randf() * total_f
+				var pick_fi: int = last_f
+				for j in n_f_pool:
+					var fw2: float = f_weights[j]
+					if fw2 < 0.0:
+						continue
+					roll_f -= fw2
+					if roll_f < 0.0:
+						pick_fi = j
+						break
+				fate.append(fate_ids[pick_fi])
+				used_pair = fate_pairs[pick_fi]
+				has_used_pair = true
+
 	# F5b: inherited talents (never skipped by n_create_max)
-	var talent: Array = inherit_talents(gd, key, parents, fate)
+	var talent: Array = [] if parents.is_empty() else _inherit_talents_inner(cat, key, parents, fate, r)
 	var n_inh: int = talent.size()
-	# F4b: v2 creation roll on separate keyed stream per kind
-	var rv2: Dictionary = f.get("roll_v2", {})
-	var upbringing: String = _roll_upbringing(gd, cat, rv2, key, opts, parents)
-	var n_now: int = pers.size() + (1 if calling != "" else 0) + (1 if upbringing != "" else 0) + fate.size() + talent.size()
-	var n_max: int = int(rv2.get("n_create_max", 6))
+
+	# F4b: v2 creation roll on separate keyed stream per kind (sharing pre-hashed traits_v2:<key> prefix)
+	var h_v2_base: int = RngUtils.stable_hash_bytes(_h_traits_v2_pfx, key_bytes)
+	var upbringing: String = _roll_upbringing(cat, h_v2_base, opts, parents, r)
+	var n_now: int = pers.size() + (1 if calling != "" else 0) + (1 if upbringing != "" else 0) + fate.size() + n_inh
+	var n_max: int = int(cat.n_create_max)
+
 	# Talent roll
-	var r_t := RandomNumberGenerator.new()
-	r_t.seed = RngUtils.stable_hash("traits_v2:%s:talent" % key)
-	var pt: Array = Array(rv2.get("p_talent", [0.75, 0.22, 0.03]))
-	var ut: float = r_t.randf()
-	var pt0: float = float(pt[0]) if pt.size() > 0 else 0.75
-	var pt1: float = float(pt[1]) if pt.size() > 1 else 0.22
-	var n_t: int = 0 if ut < pt0 else (1 if ut < pt0 + pt1 else 2)
+	r.seed = RngUtils.stable_hash_bytes(h_v2_base, _b_talent)
+	var ut: float = r.randf()
+	var pt0: float = float(cat.pt0)
+	var n_t: int = 0 if ut < pt0 else (1 if ut < pt0 + float(cat.pt1) else 2)
 	var want_t: int = maxi(n_t, n_inh)
-	var pti: Array = Array(rv2.get("p_tier", [0.70, 0.24, 0.06]))
-	var pti0: float = float(pti[0]) if pti.size() > 0 else 0.70
-	var pti1: float = float(pti[1]) if pti.size() > 1 else 0.24
-	while talent.size() < want_t and n_now < n_max:
-		var t_cands: Array = []
-		for fam in f.get("talent", []):
-			var fid: String = str(fam.id)
-			var blocked: bool = false
-			for held_t in talent:
-				var hfid: String = str(held_t.id)
-				if hfid == fid or _is_opposed(cat, fid, hfid):
-					blocked = true
+	if talent.size() < want_t and n_now < n_max:
+		var talent_ids: PackedStringArray = cat.talent_ids
+		var n_tal_fams: int = talent_ids.size()
+		if n_tal_fams > 0:
+			var pti0: float = float(cat.pti0)
+			var pti01: float = pti0 + float(cat.pti1)
+			var talent_stat: PackedStringArray = cat.talent_stat
+			var talent_inv: PackedByteArray = cat.talent_inv
+			var opp_set: Dictionary = cat.opposed_set
+			var t_weights := PackedFloat64Array()
+			t_weights.resize(n_tal_fams)
+			var t_elig := PackedByteArray()
+			t_elig.resize(n_tal_fams)
+			while talent.size() < want_t and n_now < n_max:
+				var total_t: float = 0.0
+				var last_t: int = -1
+				var has_bad_t: bool = false
+				for ti in n_tal_fams:
+					var fid: String = talent_ids[ti]
+					var blocked: bool = false
+					var f_opp: Variant = opp_set.get(fid, null)
+					for held_t in talent:
+						var hfid: String = str(held_t.id)
+						if hfid == fid or (f_opp != null and (f_opp as Dictionary).has(hfid)):
+							blocked = true
+							break
+					if not blocked and not fate.is_empty() and f_opp != null:
+						var f_opp_d: Dictionary = f_opp as Dictionary
+						for hf in fate:
+							if f_opp_d.has(str(hf)):
+								blocked = true
+								break
+					if blocked:
+						t_elig[ti] = 0
+						continue
+					t_elig[ti] = 1
+					var raw_tw: float = _g_f_fast(talent_stat[ti], talent_inv[ti] != 0, talents, g_ref, g_lo, g_hi)
+					if not is_finite(raw_tw):
+						has_bad_t = true
+						break
+					var tw: float = raw_tw if raw_tw > 0.0 else 0.0
+					t_weights[ti] = tw
+					total_t += tw
+					if tw > 0.0:
+						last_t = ti
+				if has_bad_t or total_t <= 0.0 or not is_finite(total_t) or last_t < 0:
 					break
-			if blocked:
-				continue
-			for hf in fate:
-				if _is_opposed(cat, fid, str(hf)):
-					blocked = true
-					break
-			if blocked:
-				continue
-			var stat_k: String = str(fam.get("stat", ""))
-			var reads: String = stat_k if int(fam.get("direction", 1)) > 0 else ("%s (inverse)" % stat_k)
-			t_cands.append({"id": fid, "weight": g_f(rc, reads, talents)})
-		if t_cands.is_empty():
-			break
-		var pick_t: Dictionary = RngUtils.weighted_pick(r_t, t_cands)
-		var uti: float = r_t.randf()
-		var tier: int = 1 if uti < pti0 else (2 if uti < pti0 + pti1 else 3)
-		talent.append({"id": str(pick_t.id), "tier": tier})
-		n_now += 1
+				var roll_t: float = r.randf() * total_t
+				var pick_ti: int = last_t
+				for ti in n_tal_fams:
+					if t_elig[ti] == 0:
+						continue
+					roll_t -= t_weights[ti]
+					if roll_t < 0.0:
+						pick_ti = ti
+						break
+				var uti: float = r.randf()
+				var tier: int = 1 if uti < pti0 else (2 if uti < pti01 else 3)
+				talent.append({"id": talent_ids[pick_ti], "tier": tier})
+				n_now += 1
+
 	# Path roll
 	var paths: Array = []
 	if n_now < n_max:
-		var r_p := RandomNumberGenerator.new()
-		r_p.seed = RngUtils.stable_hash("traits_v2:%s:path" % key)
-		var pp: Array = Array(rv2.get("p_path", [0.05, 0.20, 0.40, 0.60, 0.60]))
-		var ri: int = clampi(int(opts.get("realm_index", 0)), 0, maxi(pp.size() - 1, 0))
-		var p_chance: float = float(pp[ri]) if not pp.is_empty() else 0.0
-		if r_p.randf() < p_chance:
+		r.seed = RngUtils.stable_hash_bytes(h_v2_base, _b_path)
+		var pp: PackedFloat64Array = cat.p_path
+		var p_chance: float = pp[clampi(int(opts.get("realm_index", 0)), 0, pp.size() - 1)] if not pp.is_empty() else 0.0
+		if r.randf() < p_chance:
 			var lc: Variant = opts.get("linh_can", null)
-			var p_cands: Array = []
-			for pt_entry in f.get("path", []):
-				var pid: String = str(pt_entry.id)
-				if path_bond_met(gd, pid, lc):
-					p_cands.append(pid)
-			if not p_cands.is_empty():
-				paths.append(str(p_cands[r_p.randi_range(0, p_cands.size() - 1)]))
-				n_now += 1
+			if lc == null:
+				var p_no_lc: PackedStringArray = cat.path_ids_no_lc
+				if not p_no_lc.is_empty():
+					paths.append(p_no_lc[r.randi_range(0, p_no_lc.size() - 1)])
+					n_now += 1
+			else:
+				var path_ids: PackedStringArray = cat.path_ids
+				var path_bonds: Array = cat.path_bonds
+				var p_cands := PackedStringArray()
+				for i in path_ids.size():
+					var bd: Variant = path_bonds[i]
+					if bd == null or _path_bond_dict_met(bd as Dictionary, lc):
+						p_cands.append(path_ids[i])
+				if not p_cands.is_empty():
+					paths.append(p_cands[r.randi_range(0, p_cands.size() - 1)])
+					n_now += 1
+
 	# Health roll (excluding waning_years)
 	var health: Array = []
 	if n_now < n_max:
-		var r_h := RandomNumberGenerator.new()
-		r_h.seed = RngUtils.stable_hash("traits_v2:%s:health" % key)
-		if r_h.randf() < float(rv2.get("p_health", 0.08)):
-			var h_cands: Array = []
-			for h_entry in f.get("health", []):
-				var hid: String = str(h_entry.id)
-				if hid != "waning_years":
-					h_cands.append(hid)
+		r.seed = RngUtils.stable_hash_bytes(h_v2_base, _b_health)
+		if r.randf() < float(cat.p_health):
+			var h_cands: PackedStringArray = cat.health_no_waning
 			if not h_cands.is_empty():
-				health.append(str(h_cands[r_h.randi_range(0, h_cands.size() - 1)]))
+				health.append(h_cands[r.randi_range(0, h_cands.size() - 1)])
 				n_now += 1
+
 	# Lifestyle roll
 	var lifestyle: String = ""
 	if n_now < n_max:
-		var r_l := RandomNumberGenerator.new()
-		r_l.seed = RngUtils.stable_hash("traits_v2:%s:lifestyle" % key)
-		if r_l.randf() < float(rv2.get("p_lifestyle", 0.35)):
-			var l_cands: Array = Array(f.get("lifestyle", []))
+		r.seed = RngUtils.stable_hash_bytes(h_v2_base, _b_lifestyle)
+		if r.randf() < float(cat.p_lifestyle):
+			var l_cands: PackedStringArray = cat.lifestyle_ids
 			if not l_cands.is_empty():
-				lifestyle = str(l_cands[r_l.randi_range(0, l_cands.size() - 1)].id)
+				lifestyle = l_cands[r.randi_range(0, l_cands.size() - 1)]
 				n_now += 1
+
 	# Coping roll
 	var coping: Dictionary = {}
 	if n_now < n_max:
-		var r_c := RandomNumberGenerator.new()
-		r_c.seed = RngUtils.stable_hash("traits_v2:%s:coping" % key)
-		if r_c.randf() < float(rv2.get("p_coping", 0.03)):
-			var c_cands: Array = Array(f.get("coping", []))
+		r.seed = RngUtils.stable_hash_bytes(h_v2_base, _b_coping)
+		if r.randf() < float(cat.p_coping):
+			var c_cands: PackedStringArray = cat.coping_ids
 			if not c_cands.is_empty():
-				var cid: String = str(c_cands[r_c.randi_range(0, c_cands.size() - 1)].id)
-				var now_s: int = int(opts.get("now", 0))
-				var fade_c: int = int(rv2.get("coping_fade_seasons", 20))
-				coping = {"id": cid, "expires": now_s + fade_c, "refreshes": 0, "hardened": false}
+				var cid: String = c_cands[r.randi_range(0, c_cands.size() - 1)]
+				coping = {"id": cid, "expires": int(opts.get("now", 0)) + int(cat.coping_fade_seasons), "refreshes": 0, "hardened": false}
 				n_now += 1
+
 	return {
 		"personality": pers,
 		"calling": calling,
@@ -586,29 +1200,63 @@ static func roll(gd: GameData, key: String, archetype: String, sect_member: bool
 	}
 
 
-static func _roll_upbringing(gd: GameData, cat: Dictionary, rv2: Dictionary, key: String, opts: Dictionary, parents: Array) -> String:
-	var up_list: Array = Array(cat.file.get("upbringing", []))
-	if up_list.is_empty():
+static func _roll_upbringing(cat: Dictionary, h_v2_base: int, opts: Dictionary, parents: Array, r: RandomNumberGenerator) -> String:
+	var up_ids: PackedStringArray = cat.up_ids
+	var n_up: int = up_ids.size()
+	if n_up == 0:
 		return ""
-	var r_u := RandomNumberGenerator.new()
-	r_u.seed = RngUtils.stable_hash("traits_v2:%s:upbringing" % key)
-	var birth_leans_all: Dictionary = rv2.get("birth_leans", {})
+	r.seed = RngUtils.stable_hash_bytes(h_v2_base, _b_upbringing)
+	var birth_leans_all: Dictionary = cat.birth_leans
 	var bp_kind: String = str(opts.get("birthplace_kind", ""))
 	if bp_kind != "" and not birth_leans_all.has(bp_kind):
-		var wild_kinds: Array = Array(gd.world_gen().get("continent", {}).get("wild_kinds", []))
-		if wild_kinds.has(bp_kind) or bp_kind in ["ruin", "secret_realm", "abode", "blessed_land"]:
+		if (cat.wild_kinds_set as Dictionary).has(bp_kind):
 			bp_kind = "wild"
-	var b_leans: Dictionary = birth_leans_all.get(bp_kind, {})
 	var fam_kind: String = str(opts.get("family_kind", ""))
 	if fam_kind == "" and not parents.is_empty():
 		fam_kind = "cultivating"
-	var f_leans: Dictionary = rv2.get("family_leans", {}).get(fam_kind, {})
-	var weighted: Array = []
-	for u in up_list:
-		var uid: String = str(u.id)
-		var w: float = float(b_leans.get(uid, 1.0)) * float(f_leans.get(uid, 1.0))
-		weighted.append({"id": uid, "weight": maxf(w, 0.0)})
-	return str(RngUtils.weighted_pick(r_u, weighted).id)
+	var fam_leans_all: Dictionary = cat.family_leans
+	var bp_key: String = bp_kind if birth_leans_all.has(bp_kind) else "__none__"
+	var fam_key: String = fam_kind if fam_leans_all.has(fam_kind) else "__none__"
+	var ckey: String = bp_key + "|" + fam_key
+	var up_cache: Dictionary = cat.upbringing_cache
+	var ent_v: Variant = up_cache.get(ckey, null)
+	var ent: Dictionary
+	if ent_v is Dictionary:
+		ent = ent_v as Dictionary
+	else:
+		var b_leans: Dictionary = birth_leans_all.get(bp_kind, {})
+		var f_leans: Dictionary = fam_leans_all.get(fam_kind, {})
+		var weights := PackedFloat64Array()
+		weights.resize(n_up)
+		var total: float = 0.0
+		var last_pos: int = -1
+		var valid: bool = true
+		for i in n_up:
+			var uid: String = up_ids[i]
+			var raw: float = maxf(float(b_leans.get(uid, 1.0)) * float(f_leans.get(uid, 1.0)), 0.0)
+			if not is_finite(raw):
+				valid = false
+				weights[i] = 0.0
+				continue
+			weights[i] = raw
+			total += raw
+			if raw > 0.0:
+				last_pos = i
+		if total <= 0.0 or not is_finite(total) or last_pos < 0:
+			valid = false
+		ent = {"weights": weights, "total": total, "last_pos": last_pos, "valid": valid}
+		up_cache[ckey] = ent
+	if not bool(ent.valid):
+		return ""
+	var w_arr: PackedFloat64Array = ent.weights
+	var roll_u: float = r.randf() * float(ent.total)
+	var pick_i: int = int(ent.last_pos)
+	for i in n_up:
+		roll_u -= w_arr[i]
+		if roll_u < 0.0:
+			pick_i = i
+			break
+	return up_ids[pick_i]
 
 
 ## F4's g_f of a fate-given trait or talent family whose catalogue "reads" is [param reads] ("khi_van" or
@@ -794,18 +1442,173 @@ static func choice_alignment(gd: GameData, person: Dictionary, tags: Array) -> D
 	return {"with": n_with, "against": n_against}
 
 
+static func _collect_tag_dicts(by_id: Dictionary, person: Dictionary) -> Array:
+	var out: Array = []
+	var nt_v: Variant = person.get("npc_traits")
+	if not (nt_v is Dictionary) or (nt_v as Dictionary).is_empty():
+		return out
+	var nt: Dictionary = nt_v as Dictionary
+	var pv: Variant = nt.get("personality")
+	if pv is Array:
+		for raw_id in pv as Array:
+			var t_v: Variant = by_id.get(str(raw_id))
+			if t_v is Dictionary:
+				var tw_v: Variant = (t_v as Dictionary).get("tags")
+				if tw_v is Dictionary and not (tw_v as Dictionary).is_empty():
+					out.append(tw_v)
+	var cal_v: Variant = nt.get("calling")
+	if cal_v != null:
+		var cal: String = str(cal_v)
+		if cal != "":
+			var tc: Variant = by_id.get(cal)
+			if tc is Dictionary:
+				var twc: Variant = (tc as Dictionary).get("tags")
+				if twc is Dictionary and not (twc as Dictionary).is_empty():
+					out.append(twc)
+	var fv: Variant = nt.get("fate")
+	if fv is Array:
+		for raw_f in fv as Array:
+			var tf: Variant = by_id.get(str(raw_f))
+			if tf is Dictionary:
+				var twf: Variant = (tf as Dictionary).get("tags")
+				if twf is Dictionary and not (twf as Dictionary).is_empty():
+					out.append(twf)
+	var gv: Variant = nt.get("gained")
+	if gv is Array:
+		for raw_g in gv as Array:
+			var gid: String = str((raw_g as Dictionary).get("id", "")) if raw_g is Dictionary else str(raw_g)
+			if gid != "":
+				var tg: Variant = by_id.get(gid)
+				if tg is Dictionary:
+					var twg: Variant = (tg as Dictionary).get("tags")
+					if twg is Dictionary and not (twg as Dictionary).is_empty():
+						out.append(twg)
+	var up_v: Variant = nt.get("upbringing")
+	if up_v != null:
+		var up: String = str(up_v)
+		if up != "":
+			var tu: Variant = by_id.get(up)
+			if tu is Dictionary:
+				var twu: Variant = (tu as Dictionary).get("tags")
+				if twu is Dictionary and not (twu as Dictionary).is_empty():
+					out.append(twu)
+	var tal_v: Variant = nt.get("talent")
+	if tal_v is Array:
+		for entry in tal_v as Array:
+			var tid: String = str((entry as Dictionary).get("id", "")) if entry is Dictionary else str(entry)
+			if tid != "":
+				var tt: Variant = by_id.get(tid)
+				if tt is Dictionary:
+					var twt: Variant = (tt as Dictionary).get("tags")
+					if twt is Dictionary and not (twt as Dictionary).is_empty():
+						out.append(twt)
+	var path_v: Variant = nt.get("path")
+	if path_v is Array:
+		for raw_p in path_v as Array:
+			var ps: String = str(raw_p).strip_edges()
+			if ps != "":
+				var tp: Variant = by_id.get(ps)
+				if tp is Dictionary:
+					var twp: Variant = (tp as Dictionary).get("tags")
+					if twp is Dictionary and not (twp as Dictionary).is_empty():
+						out.append(twp)
+	elif path_v is String:
+		var ps2: String = (path_v as String).strip_edges()
+		if ps2 != "":
+			var tp2: Variant = by_id.get(ps2)
+			if tp2 is Dictionary:
+				var twp2: Variant = (tp2 as Dictionary).get("tags")
+				if twp2 is Dictionary and not (twp2 as Dictionary).is_empty():
+					out.append(twp2)
+	var ls_v: Variant = nt.get("lifestyle")
+	if ls_v != null:
+		var ls: String = str(ls_v)
+		if ls != "":
+			var tl: Variant = by_id.get(ls)
+			if tl is Dictionary:
+				var twl: Variant = (tl as Dictionary).get("tags")
+				if twl is Dictionary and not (twl as Dictionary).is_empty():
+					out.append(twl)
+	var hv: Variant = nt.get("health")
+	if hv is Array:
+		for raw_h in hv as Array:
+			var hs: String = str(raw_h).strip_edges()
+			if hs != "":
+				var th: Variant = by_id.get(hs)
+				if th is Dictionary:
+					var twh: Variant = (th as Dictionary).get("tags")
+					if twh is Dictionary and not (twh as Dictionary).is_empty():
+						out.append(twh)
+	elif hv is String:
+		var hs2: String = (hv as String).strip_edges()
+		if hs2 != "":
+			var th2: Variant = by_id.get(hs2)
+			if th2 is Dictionary:
+				var twh2: Variant = (th2 as Dictionary).get("tags")
+				if twh2 is Dictionary and not (twh2 as Dictionary).is_empty():
+					out.append(twh2)
+	var cop: Variant = nt.get("coping")
+	if cop is Dictionary:
+		var cid: String = str((cop as Dictionary).get("id", ""))
+		if cid != "":
+			var tcop: Variant = by_id.get(cid)
+			if tcop is Dictionary:
+				var twcop: Variant = (tcop as Dictionary).get("tags")
+				if twcop is Dictionary and not (twcop as Dictionary).is_empty():
+					out.append(twcop)
+	elif cop is String and (cop as String) != "":
+		var tcop2: Variant = by_id.get(cop as String)
+		if tcop2 is Dictionary:
+			var twcop2: Variant = (tcop2 as Dictionary).get("tags")
+			if twcop2 is Dictionary and not (twcop2 as Dictionary).is_empty():
+				out.append(twcop2)
+	return out
+
+
 ## F2's pick among [param choices] ([{base, tags}]) for [param person], keyed on ("choice", game_seed, event id,
 ## person id, season): weighted selection via [method RngUtils.weighted_index]; falls back to base weights when
 ## every trait-adjusted weight is 0. Returns its index (or -1 if [param choices] is empty).
 static func pick_choice(gd: GameData, person: Dictionary, choices: Array, event_id: String, season: int, game_seed: int = 0) -> int:
-	if choices.is_empty():
+	var n: int = choices.size()
+	if n == 0:
 		return -1
-	var w: Array = choices.map(func(ch): return choice_weight(gd, person, Array(ch.get("tags", [])), float(ch.get("base", 1.0))))
+	var cat: Dictionary = catalogue(gd)
+	var c_cfg: Dictionary = cat.file.get("choice", {})
+	var m_lo: float = float(c_cfg.get("m_lo", 0.1))
+	var m_hi: float = float(c_cfg.get("m_hi", 5.0))
+	var tag_dicts: Array = _collect_tag_dicts(cat.by_id as Dictionary, person)
+	var w: Array = []
+	w.resize(n)
+	for i in n:
+		var ch: Dictionary = choices[i] as Dictionary
+		var base_v: float = float(ch.get("base", 1.0))
+		var tags_v: Variant = ch.get("tags")
+		var m: float = 1.0
+		var blocked: bool = false
+		if tags_v is Array and not (tags_v as Array).is_empty() and not tag_dicts.is_empty():
+			var tags_arr: Array = tags_v as Array
+			for td_raw in tag_dicts:
+				var tw: Dictionary = td_raw as Dictionary
+				for g in tags_arr:
+					var gs: String = g if g is String else str(g)
+					var wv: Variant = tw.get(gs)
+					if wv != null:
+						var wf: float = float(wv)
+						if wf <= 0.0:
+							blocked = true
+							break
+						m *= wf
+				if blocked:
+					break
+		w[i] = 0.0 if blocked else (base_v * clampf(m, m_lo, m_hi))
 	var r: RandomNumberGenerator = RngUtils.keyed_rng("choice:%d:%s:%s:%d" % [game_seed, event_id, str(person.get("id", "")), season])
 	var idx: int = RngUtils.weighted_index(r, w)
 	if idx >= 0:
 		return idx
-	var base_w: Array = choices.map(func(ch): return float(ch.get("base", 1.0)))
+	var base_w: Array = []
+	base_w.resize(n)
+	for i in n:
+		base_w[i] = float((choices[i] as Dictionary).get("base", 1.0))
 	idx = RngUtils.weighted_index(r, base_w)
 	return idx if idx >= 0 else 0
 
@@ -934,23 +1737,7 @@ static func att0(gd: GameData, db: WorldDB, npc: Dictionary, player: Dictionary,
 static func trait_touches_artifact_slots(gd: GameData, trait_id: String) -> bool:
 	if gd == null or trait_id == "" or not gd.registry.has_file(FILE):
 		return false
-	var cat := catalogue(gd)
-	var t: Dictionary = cat.by_id.get(trait_id, {})
-	if t.is_empty():
-		return false
-	var slot_stats := ["artifact_slots", "single_artifact", "than_thuc_pct", "than_thuc", "than_hon"]
-	if slot_stats.has(str(t.get("stat", ""))):
-		return true
-	for group_key in ["boon", "cost", "rows"]:
-		for row in Array(t.get(group_key, [])):
-			if row is Dictionary and slot_stats.has(str((row as Dictionary).get("stat", ""))):
-				return true
-	for tier in Array(t.get("tiers", [])):
-		if tier is Dictionary:
-			for row in Array((tier as Dictionary).get("rows", [])):
-				if row is Dictionary and slot_stats.has(str((row as Dictionary).get("stat", ""))):
-					return true
-	return false
+	return (catalogue(gd).slot_traits as Dictionary).has(trait_id)
 
 
 static func _maybe_sync_natal(gd: GameData, db: WorldDB, person: Dictionary, trait_ids: Array, now: int) -> void:
@@ -1175,24 +1962,32 @@ static func grant_authored(gd: GameData, person: Dictionary, names: Array, now: 
 ## When [param gd] and [param db] are provided and any expired trait touches artifact slots on a CF+ NPC with a Natal
 ## artifact, triggers targeted `BuildGenerator.sync_natal_pause`.
 static func fade(person: Dictionary, now: int, gd: GameData = null, db: WorldDB = null) -> void:
-	if not person.has("npc_traits") or not (person.npc_traits is Dictionary):
+	var nt_v: Variant = person.get("npc_traits")
+	if not (nt_v is Dictionary):
 		return
-	var nt: Dictionary = person.npc_traits
+	var nt: Dictionary = nt_v as Dictionary
 	var removed_ids: Array = []
-	if nt.has("gained"):
-		var g: Array = nt.get("gained", [])
-		var kept: Array = []
+	var gv: Variant = nt.get("gained")
+	if gv is Array and not (gv as Array).is_empty():
+		var g: Array = gv as Array
+		var any_exp: bool = false
 		for e in g:
-			if int(e.get("expires", 0)) > now:
-				kept.append(e)
-			else:
-				var eid: String = str(e.get("id", "")) if e is Dictionary else str(e)
-				if eid != "":
-					removed_ids.append(eid)
-		nt["gained"] = kept
-	var cop: Variant = nt.get("coping", {})
+			if int((e as Dictionary).get("expires", 0)) <= now:
+				any_exp = true
+				break
+		if any_exp:
+			var kept: Array = []
+			for e in g:
+				if int((e as Dictionary).get("expires", 0)) > now:
+					kept.append(e)
+				else:
+					var eid: String = str((e as Dictionary).get("id", "")) if e is Dictionary else str(e)
+					if eid != "":
+						removed_ids.append(eid)
+			nt["gained"] = kept
+	var cop: Variant = nt.get("coping")
 	if cop is Dictionary and not (cop as Dictionary).is_empty():
-		var cd: Dictionary = cop
+		var cd: Dictionary = cop as Dictionary
 		if not bool(cd.get("hardened", false)) and cd.has("expires") and int(cd.expires) <= now:
 			var cid: String = str(cd.get("id", ""))
 			if cid != "":
@@ -1207,20 +2002,34 @@ static func fade(person: Dictionary, now: int, gd: GameData = null, db: WorldDB 
 static func update_waning(gd: GameData, person: Dictionary, age: float, lifespan: float) -> bool:
 	if lifespan <= 0.0:
 		return false
-	var w_s: float = float(catalogue(gd).file.get("roll_v2", {}).get("waning_share", 0.10))
+	var cat: Dictionary = catalogue(gd)
+	var w_s: float = float(cat.file.get("roll_v2", {}).get("waning_share", 0.10))
 	var should_have: bool = (lifespan - age) <= w_s * lifespan + 1e-6
-	var nt: Dictionary = person.get("npc_traits", {})
-	var raw_h: Variant = nt.get("health", [])
+	var nt_v: Variant = person.get("npc_traits")
+	var nt: Dictionary = nt_v as Dictionary if nt_v is Dictionary else {}
+	var raw_h: Variant = nt.get("health")
 	var has_waning: bool = false
 	if raw_h is Array:
-		has_waning = (raw_h as Array).has("waning_years")
+		if not (raw_h as Array).is_empty():
+			has_waning = (raw_h as Array).has("waning_years")
 	elif raw_h is String:
-		has_waning = str(raw_h) == "waning_years"
+		has_waning = (raw_h as String) == "waning_years"
 	if should_have == has_waning:
 		return false
 	if should_have:
-		var res: String = grant_v2(gd, person, "waning_years")
-		return res == "granted" or res == "replaced"
+		if not (nt_v is Dictionary) or not (raw_h is Array):
+			var res: String = grant_v2(gd, person, "waning_years")
+			return res == "granted" or res == "replaced"
+		if str(cat.kind.get("waning_years", "")) != "health":
+			return false
+		var hs: Array = raw_h as Array
+		if hs.size() >= 2:
+			hs.remove_at(0)
+		hs.append("waning_years")
+		return true
+	if nt_v is Dictionary and raw_h is Array:
+		(raw_h as Array).erase("waning_years")
+		return true
 	return remove_v2(gd, person, "waning_years")
 
 
@@ -1347,6 +2156,349 @@ static func _append_resolved_row(out: Array, src: String, row: Dictionary, linh_
 		else:
 			scope.append(ss)
 	out.append({"source": src, "stat": str(row.stat), "value": float(row.value), "scope": scope})
+
+
+static func _apply_plain_pack(pack: Array, sheet: StatSheet, gd: GameData, fast_sum: bool, sums: Dictionary, ucache: Dictionary) -> void:
+	var stats: PackedStringArray = pack[0]
+	var vals: PackedFloat64Array = pack[1]
+	var n: int = stats.size()
+	if fast_sum:
+		for i in n:
+			var st: String = stats[i]
+			var u_v: Variant = ucache.get(st)
+			var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(st))
+			sums[st] = int(sums.get(st, 0)) + int(floorf(vals[i] * u + 1e-6))
+	elif sheet._numeric:
+		for i in n:
+			sheet.add_mod_num(stats[i], vals[i])
+	else:
+		for i in n:
+			sheet.add_mod("", stats[i], vals[i])
+
+
+static func _apply_scoped_pack(srows: Array, linh_can: Variant, sheet: StatSheet) -> void:
+	for sr in srows:
+		var sr_a: Array = sr as Array
+		var st: String = sr_a[0]
+		var val: float = float(sr_a[1])
+		var raw_sc: Array = sr_a[2] as Array
+		var sc_out: Array
+		if bool(sr_a[3]):
+			var top_el: String = own_top_element(linh_can)
+			if top_el == "":
+				continue   # pure Wind or missing root: omit row (rule 7, AC-NT-54)
+			sc_out = []
+			for s in raw_sc:
+				var ss: String = s as String
+				sc_out.append(top_el if ss == "own_top_element" else ss)
+		else:
+			sc_out = raw_sc
+		if sheet._combat_mode:
+			sheet._add_scoped_combat(st, val, sc_out)
+		else:
+			sheet.add_mod("", st, val, "", sc_out)
+
+
+static func _apply_plain_id_numeric(sid: String, plain_lut: Dictionary, scoped_lut: Dictionary, want_scoped: bool,
+		linh_can: Variant, sheet: StatSheet, gd: GameData, fast_sum: bool, sums: Dictionary, ucache: Dictionary) -> void:
+	var pk: Variant = plain_lut.get(sid)
+	if pk != null:
+		_apply_plain_pack(pk as Array, sheet, gd, fast_sum, sums, ucache)
+	if want_scoped:
+		var spk: Variant = scoped_lut.get(sid)
+		if spk != null:
+			_apply_scoped_pack(spk as Array, linh_can, sheet)
+
+
+## Fast numeric-only trait modifier application directly into [param sheet] using per-GameData flat LUTs
+## (zero `"%s: %s"` string formatting or temporary row Dictionaries). Handles plain rows on numeric sheets
+## and both plain + scoped rows (including `own_top_element` resolution against [param linh_can]) on combat/full sheets.
+static func add_mods_numeric(gd: GameData, nt: Dictionary, sheet: StatSheet, linh_can: Variant = null) -> void:
+	if nt.is_empty() or sheet == null or gd == null or gd.registry == null or not gd.registry.has_file(FILE):
+		return
+	var cat: Dictionary = catalogue(gd)
+	var plain_lut: Dictionary = cat.plain_lut
+	var talent_lut: Dictionary = cat.talent_lut
+	var want_scoped: bool = sheet._combat_mode or not sheet._numeric
+	var fast_sum: bool = sheet._numeric and sheet._building and not sheet._split_item_sums
+	var sums: Dictionary = sheet._num_sums
+	var ucache: Dictionary = sheet._units_cache
+
+	if fast_sum and not want_scoped:
+		var pers_v: Variant = nt.get("personality")
+		if pers_v is Array and not (pers_v as Array).is_empty():
+			for raw_id in pers_v as Array:
+				var pk: Variant = plain_lut.get(raw_id)
+				if pk != null:
+					var stats: PackedStringArray = (pk as Array)[0]
+					var vals: PackedFloat64Array = (pk as Array)[1]
+					for i in stats.size():
+						var st: String = stats[i]
+						var u_v: Variant = ucache.get(st)
+						var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(st))
+						sums[st] = int(sums.get(st, 0)) + int(floorf(vals[i] * u + 1e-6))
+		var cal_v: Variant = nt.get("calling")
+		if cal_v != null:
+			var pk_c: Variant = plain_lut.get(cal_v)
+			if pk_c != null:
+				var stats: PackedStringArray = (pk_c as Array)[0]
+				var vals: PackedFloat64Array = (pk_c as Array)[1]
+				for i in stats.size():
+					var st: String = stats[i]
+					var u_v: Variant = ucache.get(st)
+					var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(st))
+					sums[st] = int(sums.get(st, 0)) + int(floorf(vals[i] * u + 1e-6))
+		var fate_v: Variant = nt.get("fate")
+		if fate_v is Array and not (fate_v as Array).is_empty():
+			for raw_f in fate_v as Array:
+				var pk_f: Variant = plain_lut.get(raw_f)
+				if pk_f != null:
+					var stats: PackedStringArray = (pk_f as Array)[0]
+					var vals: PackedFloat64Array = (pk_f as Array)[1]
+					for i in stats.size():
+						var st: String = stats[i]
+						var u_v: Variant = ucache.get(st)
+						var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(st))
+						sums[st] = int(sums.get(st, 0)) + int(floorf(vals[i] * u + 1e-6))
+		var gained_v: Variant = nt.get("gained")
+		if gained_v is Array and not (gained_v as Array).is_empty():
+			for raw_g in gained_v as Array:
+				var gid: Variant = (raw_g as Dictionary).get("id") if raw_g is Dictionary else raw_g
+				var pk_g: Variant = plain_lut.get(gid)
+				if pk_g != null:
+					var stats: PackedStringArray = (pk_g as Array)[0]
+					var vals: PackedFloat64Array = (pk_g as Array)[1]
+					for i in stats.size():
+						var st: String = stats[i]
+						var u_v: Variant = ucache.get(st)
+						var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(st))
+						sums[st] = int(sums.get(st, 0)) + int(floorf(vals[i] * u + 1e-6))
+		var up_v: Variant = nt.get("upbringing")
+		if up_v != null:
+			var pk_u: Variant = plain_lut.get(up_v)
+			if pk_u != null:
+				var stats: PackedStringArray = (pk_u as Array)[0]
+				var vals: PackedFloat64Array = (pk_u as Array)[1]
+				for i in stats.size():
+					var st: String = stats[i]
+					var u_v: Variant = ucache.get(st)
+					var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(st))
+					sums[st] = int(sums.get(st, 0)) + int(floorf(vals[i] * u + 1e-6))
+		var path_v: Variant = nt.get("path")
+		if path_v is Array:
+			if not (path_v as Array).is_empty():
+				for raw_p in path_v as Array:
+					var pk_p: Variant = plain_lut.get(raw_p)
+					if pk_p == null and raw_p is String:
+						pk_p = plain_lut.get((raw_p as String).strip_edges())
+					if pk_p != null:
+						var stats: PackedStringArray = (pk_p as Array)[0]
+						var vals: PackedFloat64Array = (pk_p as Array)[1]
+						for i in stats.size():
+							var st: String = stats[i]
+							var u_v: Variant = ucache.get(st)
+							var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(st))
+							sums[st] = int(sums.get(st, 0)) + int(floorf(vals[i] * u + 1e-6))
+		elif path_v is String and (path_v as String) != "":
+			var pk_p2: Variant = plain_lut.get(path_v)
+			if pk_p2 == null:
+				pk_p2 = plain_lut.get((path_v as String).strip_edges())
+			if pk_p2 != null:
+				var stats: PackedStringArray = (pk_p2 as Array)[0]
+				var vals: PackedFloat64Array = (pk_p2 as Array)[1]
+				for i in stats.size():
+					var st: String = stats[i]
+					var u_v: Variant = ucache.get(st)
+					var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(st))
+					sums[st] = int(sums.get(st, 0)) + int(floorf(vals[i] * u + 1e-6))
+		var ls_v: Variant = nt.get("lifestyle")
+		if ls_v != null:
+			var pk_l: Variant = plain_lut.get(ls_v)
+			if pk_l != null:
+				var stats: PackedStringArray = (pk_l as Array)[0]
+				var vals: PackedFloat64Array = (pk_l as Array)[1]
+				for i in stats.size():
+					var st: String = stats[i]
+					var u_v: Variant = ucache.get(st)
+					var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(st))
+					sums[st] = int(sums.get(st, 0)) + int(floorf(vals[i] * u + 1e-6))
+		var health_v: Variant = nt.get("health")
+		if health_v is Array:
+			if not (health_v as Array).is_empty():
+				for raw_h in health_v as Array:
+					var pk_h: Variant = plain_lut.get(raw_h)
+					if pk_h == null and raw_h is String:
+						pk_h = plain_lut.get((raw_h as String).strip_edges())
+					if pk_h != null:
+						var stats: PackedStringArray = (pk_h as Array)[0]
+						var vals: PackedFloat64Array = (pk_h as Array)[1]
+						for i in stats.size():
+							var st: String = stats[i]
+							var u_v: Variant = ucache.get(st)
+							var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(st))
+							sums[st] = int(sums.get(st, 0)) + int(floorf(vals[i] * u + 1e-6))
+		elif health_v is String and (health_v as String) != "":
+			var pk_h2: Variant = plain_lut.get(health_v)
+			if pk_h2 == null:
+				pk_h2 = plain_lut.get((health_v as String).strip_edges())
+			if pk_h2 != null:
+				var stats: PackedStringArray = (pk_h2 as Array)[0]
+				var vals: PackedFloat64Array = (pk_h2 as Array)[1]
+				for i in stats.size():
+					var st: String = stats[i]
+					var u_v: Variant = ucache.get(st)
+					var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(st))
+					sums[st] = int(sums.get(st, 0)) + int(floorf(vals[i] * u + 1e-6))
+		var cop_v: Variant = nt.get("coping")
+		if cop_v is Dictionary:
+			if not (cop_v as Dictionary).is_empty():
+				var pk_cop: Variant = plain_lut.get((cop_v as Dictionary).get("id"))
+				if pk_cop != null:
+					var stats: PackedStringArray = (pk_cop as Array)[0]
+					var vals: PackedFloat64Array = (pk_cop as Array)[1]
+					for i in stats.size():
+						var st: String = stats[i]
+						var u_v: Variant = ucache.get(st)
+						var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(st))
+						sums[st] = int(sums.get(st, 0)) + int(floorf(vals[i] * u + 1e-6))
+		elif cop_v is String and (cop_v as String) != "":
+			var pk_cop2: Variant = plain_lut.get(cop_v)
+			if pk_cop2 != null:
+				var stats: PackedStringArray = (pk_cop2 as Array)[0]
+				var vals: PackedFloat64Array = (pk_cop2 as Array)[1]
+				for i in stats.size():
+					var st: String = stats[i]
+					var u_v: Variant = ucache.get(st)
+					var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(st))
+					sums[st] = int(sums.get(st, 0)) + int(floorf(vals[i] * u + 1e-6))
+		var tal_v: Variant = nt.get("talent")
+		if tal_v is Array and not (tal_v as Array).is_empty():
+			for entry in tal_v as Array:
+				if not (entry is Dictionary):
+					continue
+				var ed: Dictionary = entry as Dictionary
+				var tiers_v: Variant = talent_lut.get(ed.get("id"))
+				if tiers_v == null:
+					continue
+				var tiers_lut: Array = tiers_v as Array
+				var t_pack: Array = tiers_lut[clampi(int(ed.get("tier", 1)), 1, tiers_lut.size()) - 1] as Array
+				var stats: PackedStringArray = t_pack[0]
+				var vals: PackedFloat64Array = t_pack[1]
+				for i in stats.size():
+					var st: String = stats[i]
+					var u_v: Variant = ucache.get(st)
+					var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(st))
+					sums[st] = int(sums.get(st, 0)) + int(floorf(vals[i] * u + 1e-6))
+		return
+
+	var scoped_lut: Dictionary = cat.scoped_lut
+	var pers_v2: Variant = nt.get("personality")
+	if pers_v2 is Array:
+		for raw_id in pers_v2 as Array:
+			var sid: String = raw_id if raw_id is String else str(raw_id)
+			if sid != "":
+				_apply_plain_id_numeric(sid, plain_lut, scoped_lut, want_scoped, linh_can, sheet, gd, fast_sum, sums, ucache)
+
+	var cal_v2: Variant = nt.get("calling")
+	if cal_v2 != null:
+		var cal: String = cal_v2 if cal_v2 is String else str(cal_v2)
+		if cal != "":
+			_apply_plain_id_numeric(cal, plain_lut, scoped_lut, want_scoped, linh_can, sheet, gd, fast_sum, sums, ucache)
+
+	var fate_v2: Variant = nt.get("fate")
+	if fate_v2 is Array:
+		for raw_f in fate_v2 as Array:
+			var fid: String = raw_f if raw_f is String else str(raw_f)
+			if fid != "":
+				_apply_plain_id_numeric(fid, plain_lut, scoped_lut, want_scoped, linh_can, sheet, gd, fast_sum, sums, ucache)
+
+	var gained_v2: Variant = nt.get("gained")
+	if gained_v2 is Array:
+		for raw_g in gained_v2 as Array:
+			var gid: String = str((raw_g as Dictionary).get("id", "")) if raw_g is Dictionary else (raw_g if raw_g is String else str(raw_g))
+			if gid != "":
+				_apply_plain_id_numeric(gid, plain_lut, scoped_lut, want_scoped, linh_can, sheet, gd, fast_sum, sums, ucache)
+
+	var up_v2: Variant = nt.get("upbringing")
+	if up_v2 != null:
+		var up: String = up_v2 if up_v2 is String else str(up_v2)
+		if up != "":
+			_apply_plain_id_numeric(up, plain_lut, scoped_lut, want_scoped, linh_can, sheet, gd, fast_sum, sums, ucache)
+
+	var path_v2: Variant = nt.get("path")
+	if path_v2 is Array:
+		for raw_p in path_v2 as Array:
+			var ps: String = raw_p if raw_p is String else str(raw_p)
+			if ps != "":
+				if not plain_lut.has(ps) and (not want_scoped or not scoped_lut.has(ps)):
+					ps = ps.strip_edges()
+				if ps != "":
+					_apply_plain_id_numeric(ps, plain_lut, scoped_lut, want_scoped, linh_can, sheet, gd, fast_sum, sums, ucache)
+	elif path_v2 is String:
+		var ps2: String = path_v2 as String
+		if ps2 != "":
+			if not plain_lut.has(ps2) and (not want_scoped or not scoped_lut.has(ps2)):
+				ps2 = ps2.strip_edges()
+			if ps2 != "":
+				_apply_plain_id_numeric(ps2, plain_lut, scoped_lut, want_scoped, linh_can, sheet, gd, fast_sum, sums, ucache)
+
+	var ls_v2: Variant = nt.get("lifestyle")
+	if ls_v2 != null:
+		var ls: String = ls_v2 if ls_v2 is String else str(ls_v2)
+		if ls != "":
+			_apply_plain_id_numeric(ls, plain_lut, scoped_lut, want_scoped, linh_can, sheet, gd, fast_sum, sums, ucache)
+
+	var health_v2: Variant = nt.get("health")
+	if health_v2 is Array:
+		for raw_h in health_v2 as Array:
+			var hs: String = raw_h if raw_h is String else str(raw_h)
+			if hs != "":
+				if not plain_lut.has(hs) and (not want_scoped or not scoped_lut.has(hs)):
+					hs = hs.strip_edges()
+				if hs != "":
+					_apply_plain_id_numeric(hs, plain_lut, scoped_lut, want_scoped, linh_can, sheet, gd, fast_sum, sums, ucache)
+	elif health_v2 is String:
+		var hs2: String = health_v2 as String
+		if hs2 != "":
+			if not plain_lut.has(hs2) and (not want_scoped or not scoped_lut.has(hs2)):
+				hs2 = hs2.strip_edges()
+			if hs2 != "":
+				_apply_plain_id_numeric(hs2, plain_lut, scoped_lut, want_scoped, linh_can, sheet, gd, fast_sum, sums, ucache)
+
+	var cop_v2: Variant = nt.get("coping")
+	if cop_v2 is Dictionary:
+		var cid_v: Variant = (cop_v2 as Dictionary).get("id")
+		if cid_v != null:
+			var cid: String = cid_v if cid_v is String else str(cid_v)
+			if cid != "":
+				_apply_plain_id_numeric(cid, plain_lut, scoped_lut, want_scoped, linh_can, sheet, gd, fast_sum, sums, ucache)
+	elif cop_v2 is String:
+		var cid2: String = cop_v2 as String
+		if cid2 != "":
+			_apply_plain_id_numeric(cid2, plain_lut, scoped_lut, want_scoped, linh_can, sheet, gd, fast_sum, sums, ucache)
+
+	var tal_v2: Variant = nt.get("talent")
+	if tal_v2 is Array:
+		for entry in tal_v2 as Array:
+			if not (entry is Dictionary):
+				continue
+			var ed: Dictionary = entry as Dictionary
+			var tid_v: Variant = ed.get("id")
+			if tid_v == null:
+				continue
+			var tid: String = tid_v if tid_v is String else str(tid_v)
+			var tiers_v: Variant = talent_lut.get(tid)
+			if tiers_v == null:
+				continue
+			var tiers_lut: Array = tiers_v as Array
+			var tier_idx: int = clampi(int(ed.get("tier", 1)), 1, tiers_lut.size()) - 1
+			var t_pack: Array = tiers_lut[tier_idx] as Array
+			if not (t_pack[0] as PackedStringArray).is_empty():
+				_apply_plain_pack(t_pack, sheet, gd, fast_sum, sums, ucache)
+			if want_scoped:
+				var ts_rows: Array = t_pack[2] as Array
+				if not ts_rows.is_empty():
+					_apply_scoped_pack(ts_rows, linh_can, sheet)
 
 
 ## Talent-tier sources affecting [param talent_id] (e.g. "ngo_tinh") for [param person], for Breakdown and grade

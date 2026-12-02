@@ -120,6 +120,8 @@ static func unit_value(gd: GameData, good_id: String) -> float:
 ## purchases {good: value}, [param draw] the class's shared draw (exports first, then spoilage, the rest of demand and
 ## the overflow; #43 Formulas D and F) and [param exports] the exported value, both in base value. [param v] {good:
 ## V_g}. Returns {pool: {good: X'}, shelved: Σ X' of goods at one unit or more, ex: {good: export share}}.
+const _WorldSimBackend := preload("res://src/gameplay/world/world_sim_backend.gd")
+
 static var _cmp_xpre := PackedFloat64Array()
 static var _cmp_x := PackedFloat64Array()
 static var _cmp_v := PackedFloat64Array()
@@ -128,127 +130,363 @@ static var _cmp_imp := PackedFloat64Array()
 static var _cmp_sh := PackedByteArray()
 
 
-static func compose(cfg: Dictionary, pool: Dictionary, own: Dictionary, imports: Dictionary, sold: Dictionary,
-		bought: Dictionary, draw: float, exports: float, v: Dictionary, need_ex: bool = true) -> Dictionary:
-	var dust: float = float(cfg.goods.dust)
+static func _compose_native(dust: float, pool: Dictionary, own: Dictionary, imports: Dictionary, sold: Dictionary,
+		bought: Dictionary, draw: float, exports: float, v: Dictionary, need_ex: bool,
+		cached_keys: Variant) -> Dictionary:
 	var has_sold: bool = not sold.is_empty()
 	var has_bought: bool = not bought.is_empty()
 	var has_imports: bool = not imports.is_empty()
 	var goods: Array
-	var fast_keys: bool = not has_sold and not pool.is_empty()
-	if fast_keys:
-		for g in own:
-			if not pool.has(g):
-				fast_keys = false
-				break
-		if fast_keys and has_imports:
-			for g in imports:
+	var use_cached: bool = false
+	if cached_keys is Array and not has_sold:
+		var ck_arr: Array = cached_keys as Array
+		if not ck_arr.is_empty() and ck_arr.size() == pool.size():
+			use_cached = true
+			for g in own:
+				if not pool.has(g):
+					use_cached = false
+					break
+			if use_cached and has_imports:
+				for g in imports:
+					if not pool.has(g):
+						use_cached = false
+						break
+			if use_cached and has_bought:
+				for g in bought:
+					if not pool.has(g):
+						use_cached = false
+						break
+			if use_cached:
+				for g in ck_arr:
+					if not pool.has(g):
+						use_cached = false
+						break
+		if use_cached:
+			goods = ck_arr
+	if not use_cached:
+		var fast_keys: bool = not has_sold and not pool.is_empty()
+		if fast_keys:
+			for g in own:
 				if not pool.has(g):
 					fast_keys = false
 					break
-		if fast_keys and has_bought:
-			for g in bought:
-				if not pool.has(g):
-					fast_keys = false
-					break
-	if fast_keys:
-		goods = pool.keys()
-	else:
-		var seen: Dictionary = {}
-		for g in pool: seen[g] = true
-		for g in own: seen[g] = true
-		if has_imports:
-			for g in imports: seen[g] = true
-		if has_sold:
-			for g in sold: seen[g] = true
-		if has_bought:
-			for g in bought: seen[g] = true
-		goods = seen.keys()
-	var n: int = goods.size()
-	if n == 0:
-		return {"pool": {}, "shelved": 0.0, "total": 0.0, "ex": {}}
-	if n > 1:
-		var is_sorted: bool = true
-		for si_k in range(1, n):
-			if str(goods[si_k - 1]) > str(goods[si_k]):
-				is_sorted = false
-				break
-		if not is_sorted:
-			goods.sort()
-	if _cmp_xpre.size() < n:
-		_cmp_xpre.resize(n)
-		_cmp_x.resize(n)
-		_cmp_v.resize(n)
-		_cmp_inf.resize(n)
-		_cmp_imp.resize(n)
-		_cmp_sh.resize(n)
-	var sh_pre: float = 0.0
-	if not has_sold and not has_imports:
-		for i in n:
-			var g: Variant = goods[i]
-			var pv: float = float(pool.get(g, 0.0))
-			var ov: float = float(own.get(g, 0.0))
-			var vg: float = pv + ov
-			var xp: float
+			if fast_keys and has_imports:
+				for g in imports:
+					if not pool.has(g):
+						fast_keys = false
+						break
+			if fast_keys and has_bought:
+				for g in bought:
+					if not pool.has(g):
+						fast_keys = false
+						break
+		if fast_keys:
+			goods = pool.keys()
+		else:
+			var seen: Dictionary = {}
+			for g in pool: seen[g] = true
+			for g in own: seen[g] = true
+			if has_imports:
+				for g in imports: seen[g] = true
+			if has_sold:
+				for g in sold: seen[g] = true
 			if has_bought:
-				var bv: float = float(bought.get(g, 0.0))
-				xp = maxf(0.0, vg - minf(bv, vg))
-			else:
-				xp = maxf(0.0, vg)
-			var uv: float = float(v.get(g, 1.0))
-			_cmp_xpre[i] = xp
-			_cmp_v[i] = uv
-			_cmp_inf[i] = ov
-			_cmp_imp[i] = 0.0
-			if pv >= uv:
-				_cmp_sh[i] = 1
-				sh_pre += xp
-			else:
-				_cmp_sh[i] = 0
-	else:
+				for g in bought: seen[g] = true
+			goods = seen.keys()
+		var n_chk: int = goods.size()
+		if n_chk == 0:
+			if cached_keys is Array:
+				(cached_keys as Array).clear()
+			return {"pool": {}, "shelved": 0.0, "total": 0.0, "ex": {}}
+		if n_chk > 1:
+			var is_sorted: bool = true
+			for si_k in range(1, n_chk):
+				if str(goods[si_k - 1]) > str(goods[si_k]):
+					is_sorted = false
+					break
+			if not is_sorted:
+				goods.sort()
+	var n: int = goods.size()
+	var pool_in := PackedFloat64Array(); pool_in.resize(n)
+	var own_in := PackedFloat64Array(); own_in.resize(n)
+	var uval_in := PackedFloat64Array(); uval_in.resize(n)
+	var imp_in := PackedFloat64Array()
+	var sold_in := PackedFloat64Array()
+	var bought_in := PackedFloat64Array()
+	if has_imports:
+		imp_in.resize(n)
+	if has_sold:
+		sold_in.resize(n)
+	if has_bought:
+		bought_in.resize(n)
+	for i in n:
+		var g: Variant = goods[i]
+		pool_in[i] = float(pool.get(g, 0.0))
+		own_in[i] = float(own.get(g, 0.0))
+		uval_in[i] = float(v.get(g, 1.0))
+		if has_imports:
+			imp_in[i] = float(imports.get(g, 0.0))
+		if has_sold:
+			sold_in[i] = float(sold.get(g, 0.0))
+		if has_bought:
+			var bv: float = float(bought.get(g, 0.0))
+			if bv < 0.0:
+				return {}
+			bought_in[i] = bv
+	var res: Dictionary = _WorldSimBackend.step_trade_compose(
+		pool_in, own_in, imp_in, sold_in, bought_in, uval_in, draw, exports, dust, need_ex
+	)
+	if res.is_empty():
+		return {}
+	var res_pool: PackedFloat64Array = res.pool
+	var out := {}
+	var dropped_any: bool = false
+	for i in n:
+		var pv: float = res_pool[i]
+		if pv > 0.0:
+			out[goods[i]] = pv
+		else:
+			dropped_any = true
+	var ex := {}
+	if need_ex:
+		var res_ex: PackedFloat64Array = res.ex
 		for i in n:
-			var g: Variant = goods[i]
-			var pv: float = float(pool.get(g, 0.0))
-			var ov: float = float(own.get(g, 0.0))
-			var sv: float = float(sold.get(g, 0.0)) if has_sold else 0.0
-			var bv: float = float(bought.get(g, 0.0)) if has_bought else 0.0
-			var iv: float = float(imports.get(g, 0.0)) if has_imports else 0.0
-			var uv: float = float(v.get(g, 1.0))
-			var vg: float = pv + ov + sv
-			var xp: float = maxf(0.0, vg - minf(bv, vg)) if has_bought else maxf(0.0, vg)
-			_cmp_xpre[i] = xp
-			_cmp_v[i] = uv
-			_cmp_inf[i] = ov + iv + sv
-			_cmp_imp[i] = iv
-			if pv >= uv:
-				_cmp_sh[i] = 1
-				sh_pre += xp
+			ex[goods[i]] = res_ex[i]
+	if cached_keys is Array and (not use_cached or dropped_any):
+		var ck_out: Array = cached_keys as Array
+		ck_out.clear()
+		for g_ok in out:
+			ck_out.append(g_ok)
+	return {"pool": out, "shelved": float(res.shelved), "total": float(res.total), "ex": ex}
+
+
+static func compose(cfg: Dictionary, pool: Dictionary, own: Dictionary, imports: Dictionary, sold: Dictionary,
+		bought: Dictionary, draw: float, exports: float, v: Dictionary, need_ex: bool = true,
+		cached_keys: Variant = null) -> Dictionary:
+	var dust: float = float(cfg.goods.dust)
+	if _WorldSimBackend.is_native_available():
+		var native_out: Dictionary = _compose_native(dust, pool, own, imports, sold, bought, draw, exports, v, need_ex, cached_keys)
+		if not native_out.is_empty():
+			return native_out
+	var has_sold: bool = not sold.is_empty()
+	var has_bought: bool = not bought.is_empty()
+	var has_imports: bool = not imports.is_empty()
+	var goods: Array
+	var n: int = 0
+	var sh_pre: float = 0.0
+	var use_cached: bool = false
+	var cmp_xpre: PackedFloat64Array = _cmp_xpre
+	_cmp_xpre = PackedFloat64Array()
+	var cmp_x: PackedFloat64Array = _cmp_x
+	_cmp_x = PackedFloat64Array()
+	var cmp_v: PackedFloat64Array = _cmp_v
+	_cmp_v = PackedFloat64Array()
+	var cmp_inf: PackedFloat64Array = _cmp_inf
+	_cmp_inf = PackedFloat64Array()
+	var cmp_imp: PackedFloat64Array = _cmp_imp
+	_cmp_imp = PackedFloat64Array()
+	var cmp_sh: PackedByteArray = _cmp_sh
+	_cmp_sh = PackedByteArray()
+	if cached_keys is Array and not has_sold:
+		var ck_arr: Array = cached_keys as Array
+		if not ck_arr.is_empty() and ck_arr.size() == pool.size():
+			use_cached = true
+			for g in own:
+				if not pool.has(g):
+					use_cached = false
+					break
+			if use_cached and has_imports:
+				for g in imports:
+					if not pool.has(g):
+						use_cached = false
+						break
+			if use_cached and has_bought:
+				for g in bought:
+					if not pool.has(g):
+						use_cached = false
+						break
+		if use_cached:
+			goods = ck_arr
+			n = goods.size()
+			if cmp_xpre.size() < n:
+				cmp_xpre.resize(n)
+				cmp_x.resize(n)
+				cmp_v.resize(n)
+				cmp_inf.resize(n)
+				cmp_imp.resize(n)
+				cmp_sh.resize(n)
+			if not has_imports:
+				for i in n:
+					var g: Variant = goods[i]
+					var pv_v: Variant = pool.get(g)
+					if pv_v == null:
+						use_cached = false
+						break
+					var pv: float = float(pv_v)
+					var ov: float = float(own.get(g, 0.0))
+					var vg: float = pv + ov
+					var xp: float
+					if has_bought:
+						var bv: float = float(bought.get(g, 0.0))
+						xp = maxf(0.0, vg - minf(bv, vg))
+					else:
+						xp = maxf(0.0, vg)
+					var uv: float = float(v.get(g, 1.0))
+					cmp_xpre[i] = xp
+					cmp_v[i] = uv
+					cmp_inf[i] = ov
+					cmp_imp[i] = 0.0
+					if pv >= uv:
+						cmp_sh[i] = 1
+						sh_pre += xp
+					else:
+						cmp_sh[i] = 0
 			else:
-				_cmp_sh[i] = 0
+				for i in n:
+					var g: Variant = goods[i]
+					var pv_v: Variant = pool.get(g)
+					if pv_v == null:
+						use_cached = false
+						break
+					var pv: float = float(pv_v)
+					var ov: float = float(own.get(g, 0.0))
+					var bv: float = float(bought.get(g, 0.0)) if has_bought else 0.0
+					var iv: float = float(imports.get(g, 0.0))
+					var uv: float = float(v.get(g, 1.0))
+					var vg: float = pv + ov
+					var xp: float = maxf(0.0, vg - minf(bv, vg)) if has_bought else maxf(0.0, vg)
+					cmp_xpre[i] = xp
+					cmp_v[i] = uv
+					cmp_inf[i] = ov + iv
+					cmp_imp[i] = iv
+					if pv >= uv:
+						cmp_sh[i] = 1
+						sh_pre += xp
+					else:
+						cmp_sh[i] = 0
+	if not use_cached:
+		sh_pre = 0.0
+		var fast_keys: bool = not has_sold and not pool.is_empty()
+		if fast_keys:
+			for g in own:
+				if not pool.has(g):
+					fast_keys = false
+					break
+			if fast_keys and has_imports:
+				for g in imports:
+					if not pool.has(g):
+						fast_keys = false
+						break
+			if fast_keys and has_bought:
+				for g in bought:
+					if not pool.has(g):
+						fast_keys = false
+						break
+		if fast_keys:
+			goods = pool.keys()
+		else:
+			var seen: Dictionary = {}
+			for g in pool: seen[g] = true
+			for g in own: seen[g] = true
+			if has_imports:
+				for g in imports: seen[g] = true
+			if has_sold:
+				for g in sold: seen[g] = true
+			if has_bought:
+				for g in bought: seen[g] = true
+			goods = seen.keys()
+		n = goods.size()
+		if n == 0:
+			_cmp_xpre = cmp_xpre
+			_cmp_x = cmp_x
+			_cmp_v = cmp_v
+			_cmp_inf = cmp_inf
+			_cmp_imp = cmp_imp
+			_cmp_sh = cmp_sh
+			if cached_keys is Array:
+				(cached_keys as Array).clear()
+			return {"pool": {}, "shelved": 0.0, "total": 0.0, "ex": {}}
+		if n > 1:
+			var is_sorted: bool = true
+			for si_k in range(1, n):
+				if str(goods[si_k - 1]) > str(goods[si_k]):
+					is_sorted = false
+					break
+			if not is_sorted:
+				goods.sort()
+		if cmp_xpre.size() < n:
+			cmp_xpre.resize(n)
+			cmp_x.resize(n)
+			cmp_v.resize(n)
+			cmp_inf.resize(n)
+			cmp_imp.resize(n)
+			cmp_sh.resize(n)
+		if not has_sold and not has_imports:
+			for i in n:
+				var g: Variant = goods[i]
+				var pv: float = float(pool.get(g, 0.0))
+				var ov: float = float(own.get(g, 0.0))
+				var vg: float = pv + ov
+				var xp: float
+				if has_bought:
+					var bv: float = float(bought.get(g, 0.0))
+					xp = maxf(0.0, vg - minf(bv, vg))
+				else:
+					xp = maxf(0.0, vg)
+				var uv: float = float(v.get(g, 1.0))
+				cmp_xpre[i] = xp
+				cmp_v[i] = uv
+				cmp_inf[i] = ov
+				cmp_imp[i] = 0.0
+				if pv >= uv:
+					cmp_sh[i] = 1
+					sh_pre += xp
+				else:
+					cmp_sh[i] = 0
+		else:
+			for i in n:
+				var g: Variant = goods[i]
+				var pv: float = float(pool.get(g, 0.0))
+				var ov: float = float(own.get(g, 0.0))
+				var sv: float = float(sold.get(g, 0.0)) if has_sold else 0.0
+				var bv: float = float(bought.get(g, 0.0)) if has_bought else 0.0
+				var iv: float = float(imports.get(g, 0.0)) if has_imports else 0.0
+				var uv: float = float(v.get(g, 1.0))
+				var vg: float = pv + ov + sv
+				var xp: float = maxf(0.0, vg - minf(bv, vg)) if has_bought else maxf(0.0, vg)
+				cmp_xpre[i] = xp
+				cmp_v[i] = uv
+				cmp_inf[i] = ov + iv + sv
+				cmp_imp[i] = iv
+				if pv >= uv:
+					cmp_sh[i] = 1
+					sh_pre += xp
+				else:
+					cmp_sh[i] = 0
 	var ex := {}
 	var sh_x: float = 0.0
 	if not need_ex and exports == 0.0:
 		if has_imports:
 			for i in n:
-				var xi: float = _cmp_xpre[i] + _cmp_imp[i]
-				_cmp_x[i] = xi
-				if _cmp_sh[i] == 1 and xi > 0.0:
+				var xi: float = cmp_xpre[i] + cmp_imp[i]
+				cmp_x[i] = xi
+				if cmp_sh[i] == 1 and xi > 0.0:
 					sh_x += xi
 		else:
 			for i in n:
-				var xi: float = _cmp_xpre[i]
-				_cmp_x[i] = xi
-				if _cmp_sh[i] == 1 and xi > 0.0:
+				var xi: float = cmp_xpre[i]
+				cmp_x[i] = xi
+				if cmp_sh[i] == 1 and xi > 0.0:
 					sh_x += xi
 	else:
 		var inv_sh_pre: float = 1.0 / sh_pre if sh_pre > 0.0 else 0.0
 		for i in n:
-			var ex_i: float = _cmp_xpre[i] * inv_sh_pre if _cmp_sh[i] == 1 and sh_pre > 0.0 else 0.0
+			var ex_i: float = cmp_xpre[i] * inv_sh_pre if cmp_sh[i] == 1 and sh_pre > 0.0 else 0.0
 			if need_ex:
 				ex[goods[i]] = ex_i
-			var xi: float = _cmp_xpre[i] + _cmp_imp[i] - exports * ex_i
-			_cmp_x[i] = xi
-			if _cmp_sh[i] == 1 and xi > 0.0:
+			var xi: float = cmp_xpre[i] + cmp_imp[i] - exports * ex_i
+			cmp_x[i] = xi
+			if cmp_sh[i] == 1 and xi > 0.0:
 				sh_x += xi
 	var rest: float = maxf(0.0, draw - exports)
 	var take: float = minf(rest, sh_x)   # the shared draw is capped at the shelved value
@@ -256,19 +494,33 @@ static func compose(cfg: Dictionary, pool: Dictionary, own: Dictionary, imports:
 	var out := {}
 	var stock_sh: float = 0.0
 	var stock_tot: float = 0.0
+	var dropped_any: bool = false
 	for i in n:
-		var e: float = _cmp_x[i]
-		if _cmp_sh[i] == 1 and sh_x > 0.0 and e > 0.0:
+		var e: float = cmp_x[i]
+		if cmp_sh[i] == 1 and sh_x > 0.0 and e > 0.0:
 			e -= e * take_ratio
 		if e <= 0.0:
+			dropped_any = true
 			continue
-		var uv: float = _cmp_v[i]
-		if _cmp_inf[i] <= 0.0 and e < dust * uv:
+		var uv: float = cmp_v[i]
+		if cmp_inf[i] <= 0.0 and e < dust * uv:
+			dropped_any = true
 			continue
 		out[goods[i]] = e
 		stock_tot += e
 		if e >= uv:
 			stock_sh += e
+	_cmp_xpre = cmp_xpre
+	_cmp_x = cmp_x
+	_cmp_v = cmp_v
+	_cmp_inf = cmp_inf
+	_cmp_imp = cmp_imp
+	_cmp_sh = cmp_sh
+	if cached_keys is Array and (not use_cached or dropped_any):
+		var ck_out: Array = cached_keys as Array
+		ck_out.clear()
+		for g_ok in out:
+			ck_out.append(g_ok)
 	return {"pool": out, "shelved": stock_sh, "total": stock_tot, "ex": ex}
 
 

@@ -7,17 +7,8 @@ extends DaoTestSuite
 ## BeastKeeper split pen reads, and S6 / Provinces.season() tick budget.
 ## Spec: design/gdd/spirit-beasts.md (Rules 4, 6, 8; AC-SB-12, AC-SB-16, AC-SB-24b).
 
-var _base_world: Dictionary = {}
-
-
-func before() -> void:
-	var r := RandomNumberGenerator.new()
-	r.seed = 7
-	_base_world = WorldBuilder.new(game_data(), TestFixtures.tree()).generate(r, "7").to_dict()
-
-
 func _fresh_world() -> WorldDB:
-	return WorldDB.from_dict(_base_world.duplicate(true))
+	return cached_world(7)
 
 
 func _sum_dict_ints(d: Dictionary) -> int:

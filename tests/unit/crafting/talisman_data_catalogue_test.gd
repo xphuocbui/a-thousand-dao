@@ -14,6 +14,18 @@ const _EPS_0 := 3.05
 const _ALPHA_CAST := 1.25
 const _T_REF := 45.0
 
+static var _frozen_gd: GameData = null
+
+
+func _frozen_game_data() -> GameData:
+	if _frozen_gd == null:
+		var gd := GameData.load_from("res://assets/data")
+		assert_true(gd.registry.errors.is_empty(), "DataRegistry loaded cleanly: %s" % str(gd.registry.errors))
+		gd.file("combat_rankings")["enabled"] = false
+		gd.freeze()
+		_frozen_gd = gd
+	return _frozen_gd
+
 
 static func _assert_all_read_only(v: Variant, path: String, errors: PackedStringArray) -> void:
 	if v is Dictionary:
@@ -87,9 +99,7 @@ static func lint_talisman_ward(art_spec: Dictionary, kappa_equiv: float, qi_unit
 
 
 func test_ac1_schema_12_templates_and_freeze_integrity() -> void:
-	var gd := GameData.load_from("res://assets/data")
-	assert_true(gd.registry.errors.is_empty(), "DataRegistry loaded cleanly: %s" % str(gd.registry.errors))
-	gd.freeze()
+	var gd := _frozen_game_data()
 	assert_true(gd.is_frozen(), "GameData frozen")
 	assert_true(gd.registry.is_frozen(), "DataRegistry frozen")
 
@@ -556,8 +566,7 @@ func test_ac2_item_factory_talisman_pattern_phu_bao_and_stack_keys() -> void:
 
 
 func test_ac3_five_modifier_keys_capability_13_and_stat_sheet_perf() -> void:
-	var gd := GameData.load_from("res://assets/data")
-	gd.freeze()
+	var gd := _frozen_game_data()
 	var labels: Dictionary = gd.file("character_stat_labels").labels
 	var five_keys := [
 		"talisman_power_pct",

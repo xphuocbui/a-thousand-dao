@@ -36,15 +36,42 @@ static func quickest(db: WorldDB, from_id: String, to_id: String, f: float = 1.0
 	var dist := {from_id: 0.0}
 	var prev := {}
 	var done := {}
-	var frontier: Array = [[0.0, from_id]]
-	while not frontier.is_empty():
-		var best: int = 0
-		for i in frontier.size():
-			if float(frontier[i][0]) < float(frontier[best][0]):
-				best = i
-		var cur: Array = frontier[best]
-		frontier.remove_at(best)
-		var id: String = str(cur[1])
+	var heap_d := PackedFloat64Array([0.0])
+	var heap_seq := PackedInt32Array([0])
+	var heap_id := PackedStringArray([from_id])
+	var heap_size: int = 1
+	var seq_next: int = 1
+	while heap_size > 0:
+		var cur_d: float = heap_d[0]
+		var id: String = heap_id[0]
+		heap_size -= 1
+		if heap_size > 0:
+			var last_d: float = heap_d[heap_size]
+			var last_seq: int = heap_seq[heap_size]
+			var last_id: String = heap_id[heap_size]
+			var idx: int = 0
+			while true:
+				var left: int = (idx << 1) + 1
+				if left >= heap_size:
+					break
+				var best: int = left
+				var right: int = left + 1
+				if right < heap_size:
+					var rd: float = heap_d[right]
+					var ld: float = heap_d[left]
+					if rd < ld or (rd == ld and heap_seq[right] < heap_seq[left]):
+						best = right
+				var bd: float = heap_d[best]
+				if bd < last_d or (bd == last_d and heap_seq[best] < last_seq):
+					heap_d[idx] = bd
+					heap_seq[idx] = heap_seq[best]
+					heap_id[idx] = heap_id[best]
+					idx = best
+				else:
+					break
+			heap_d[idx] = last_d
+			heap_seq[idx] = last_seq
+			heap_id[idx] = last_id
 		if done.has(id):
 			continue
 		done[id] = true
@@ -52,17 +79,119 @@ static func quickest(db: WorldDB, from_id: String, to_id: String, f: float = 1.0
 			break
 		for l in db.get_record("places", id).get("links", []):
 			var to: String = str(l.to)
-			var d: float = float(cur[0]) + float(l.seasons)
+			var d: float = cur_d + float(l.seasons)
 			if not dist.has(to) or d < float(dist[to]) - 1e-9:
 				dist[to] = d
 				prev[to] = id
-				frontier.append([d, to])
+				var s: int = seq_next
+				seq_next += 1
+				if heap_size >= heap_d.size():
+					var new_cap: int = maxi(16, heap_d.size() * 2)
+					heap_d.resize(new_cap)
+					heap_seq.resize(new_cap)
+					heap_id.resize(new_cap)
+				var pos: int = heap_size
+				heap_size += 1
+				while pos > 0:
+					var parent: int = (pos - 1) >> 1
+					var pd: float = heap_d[parent]
+					if d < pd or (d == pd and s < heap_seq[parent]):
+						heap_d[pos] = pd
+						heap_seq[pos] = heap_seq[parent]
+						heap_id[pos] = heap_id[parent]
+						pos = parent
+					else:
+						break
+				heap_d[pos] = d
+				heap_seq[pos] = s
+				heap_id[pos] = to
 	if not dist.has(to_id):
 		return {}
 	var path: Array = [to_id]
 	while path[0] != from_id:
 		path.push_front(prev[path[0]])
 	return {"path": path, "seasons": float(dist[to_id]) / maxf(f, 0.0001), "hops": path.size() - 1}
+
+
+## Single-source Dijkstra from [param from_id] over all places' links at speed factor [param f].
+## Returns {place_id: seasons} for every reachable place (including [param from_id]: 0.0),
+## matching [method quickest]'s exact edge weights and tie-breaking. Returns {} if [param from_id] is unknown.
+static func distances_from(db: WorldDB, from_id: String, f: float = 1.0) -> Dictionary:
+	if db == null or from_id == "" or not db.has_record("places", from_id):
+		return {}
+	var dist := {from_id: 0.0}
+	var done := {}
+	var heap_d := PackedFloat64Array([0.0])
+	var heap_seq := PackedInt32Array([0])
+	var heap_id := PackedStringArray([from_id])
+	var heap_size: int = 1
+	var seq_next: int = 1
+	while heap_size > 0:
+		var cur_d: float = heap_d[0]
+		var id: String = heap_id[0]
+		heap_size -= 1
+		if heap_size > 0:
+			var last_d: float = heap_d[heap_size]
+			var last_seq: int = heap_seq[heap_size]
+			var last_id: String = heap_id[heap_size]
+			var idx: int = 0
+			while true:
+				var left: int = (idx << 1) + 1
+				if left >= heap_size:
+					break
+				var best: int = left
+				var right: int = left + 1
+				if right < heap_size:
+					var rd: float = heap_d[right]
+					var ld: float = heap_d[left]
+					if rd < ld or (rd == ld and heap_seq[right] < heap_seq[left]):
+						best = right
+				var bd: float = heap_d[best]
+				if bd < last_d or (bd == last_d and heap_seq[best] < last_seq):
+					heap_d[idx] = bd
+					heap_seq[idx] = heap_seq[best]
+					heap_id[idx] = heap_id[best]
+					idx = best
+				else:
+					break
+			heap_d[idx] = last_d
+			heap_seq[idx] = last_seq
+			heap_id[idx] = last_id
+		if done.has(id):
+			continue
+		done[id] = true
+		for l in db.get_record("places", id).get("links", []):
+			var to: String = str(l.to)
+			var d: float = cur_d + float(l.seasons)
+			if not dist.has(to) or d < float(dist[to]) - 1e-9:
+				dist[to] = d
+				var s: int = seq_next
+				seq_next += 1
+				if heap_size >= heap_d.size():
+					var new_cap: int = maxi(16, heap_d.size() * 2)
+					heap_d.resize(new_cap)
+					heap_seq.resize(new_cap)
+					heap_id.resize(new_cap)
+				var pos: int = heap_size
+				heap_size += 1
+				while pos > 0:
+					var parent: int = (pos - 1) >> 1
+					var pd: float = heap_d[parent]
+					if d < pd or (d == pd and s < heap_seq[parent]):
+						heap_d[pos] = pd
+						heap_seq[pos] = heap_seq[parent]
+						heap_id[pos] = heap_id[parent]
+						pos = parent
+					else:
+						break
+				heap_d[pos] = d
+				heap_seq[pos] = s
+				heap_id[pos] = to
+	if f != 1.0:
+		var denom: float = maxf(f, 0.0001)
+		for k in dist.keys():
+			dist[k] = float(dist[k]) / denom
+	return dist
 
 
 ## Seasons a trip of [param t] seasons spends (at least one), and the share u of the last season spent travelling.

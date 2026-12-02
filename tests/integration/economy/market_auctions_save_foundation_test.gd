@@ -47,25 +47,6 @@ static func _json_norm_eq(a: Variant, b: Variant) -> bool:
 	return a == b
 
 
-func _make_small_gd() -> GameData:
-	var base := GameData.load_from("res://assets/data")
-	var files_copy: Dictionary = base.registry.files().duplicate()
-	var wg: Dictionary = base.file("world_generation").duplicate(true)
-	var cast: int = 0
-	for n in Dictionary(base.file("world_history").get("living_cast_by_realm", {})).values():
-		cast += int(n)
-	wg["people"]["world_cultivators"] = cast + 20
-	wg["people"]["world_cultivators_min"] = 0
-	files_copy["world_generation"] = wg
-	var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-	rk["enabled"] = false
-	files_copy["combat_rankings"] = rk
-	var gd := GameData.new()
-	gd.setup(DataRegistry.from_files(files_copy))
-	gd.freeze()
-	return gd
-
-
 func _make_5k_gd() -> GameData:
 	var base := GameData.load_from("res://assets/data")
 	var files_copy: Dictionary = base.registry.files().duplicate()
@@ -104,15 +85,9 @@ func test_ac1_worlddb_auctions_table_save_v3_roundtrip_and_non_decay_prefixes() 
 		seen_prefixes[pref] = t
 
 	# 2) Build a live session, populate auctions, w_meta["par_manual_ids"], and prefixed custody items
-	var gd := _make_small_gd()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var sess := GameSession.new(gd, llm, TestFixtures.tree())
-	sess.ratings_background = false
-	sess.new_game(912345678901234, {
-		"mode": "roll", "name": "Hàn Thử", "gender": "male", "origin": "tan_tu",
-		"playthrough_mode": "one_life",
-	})
+	var gd := game_data()
+	var sess := TestFixtures.cached_session(4242, {"mode": "roll", "gender": "male", "origin": "tan_tu"})
+	sess.seed_value = 912345678901234
 	sess.pending_event = {}
 
 	var db: WorldDB = sess.db
@@ -231,9 +206,15 @@ func test_ac1_worlddb_auctions_table_save_v3_roundtrip_and_non_decay_prefixes() 
 	assert_eq(sess2.db.items_of("auction:%s" % auc1_id).size(), 1, "auction: owner index rebuilt")
 
 	# 4) Legacy 20-table SAVE_VERSION = 3 save without "auctions" loads cleanly via additive migration
-	var legacy_v3: Dictionary = JSON.parse_string(JSON.stringify(snap_before, "", false, true))
-	(legacy_v3["db"]["tables"] as Dictionary).erase("auctions")
-	(legacy_v3["db"]["next_id"] as Dictionary).erase("auctions")
+	var legacy_v3: Dictionary = (parsed as Dictionary).duplicate()
+	var leg_db: Dictionary = (legacy_v3["db"] as Dictionary).duplicate()
+	var leg_tables: Dictionary = (leg_db["tables"] as Dictionary).duplicate()
+	var leg_next: Dictionary = (leg_db["next_id"] as Dictionary).duplicate()
+	leg_tables.erase("auctions")
+	leg_next.erase("auctions")
+	leg_db["tables"] = leg_tables
+	leg_db["next_id"] = leg_next
+	legacy_v3["db"] = leg_db
 	var llm3 := LlmService.new(gd)
 	llm3.enabled = false
 	var sess3 := GameSession.new(gd, llm3, TestFixtures.tree())
@@ -245,7 +226,7 @@ func test_ac1_worlddb_auctions_table_save_v3_roundtrip_and_non_decay_prefixes() 
 	assert_eq(first_new_auc, "c1", "legacy load initializes auctions next_id counter to 1 -> c1")
 
 	# 5) Retired SAVE_VERSION = 2 still refused
-	var retired_v2: Dictionary = JSON.parse_string(JSON.stringify(snap_before, "", false, true))
+	var retired_v2: Dictionary = (parsed as Dictionary).duplicate()
 	retired_v2["version"] = 2
 	var lr_v2: Dictionary = sess3.load_dict(retired_v2)
 	assert_false(bool(lr_v2.ok), "retired SAVE_VERSION = 2 still refused")

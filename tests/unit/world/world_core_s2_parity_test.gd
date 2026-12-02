@@ -1,0 +1,595 @@
+extends DaoTestSuite
+## Tier 2C Wave 2 / Wiring Lane A: End-to-end parity tests for Kernel 5 (WorldTicker S2_people)
+## and Kernel 6 (TalentPlace.recompute) comparing `WorldSimBackend.force_gdscript = true` vs `false`.
+##
+## Coverage:
+##   1. 24-season full 5,000-cultivator (`seed=101`, `ratings=on`) bit-identical parity:
+##      rng.state every season, _world_digest(), w_talent (<=1e-12), event/death/stage/bt counts,
+##      and full WorldDB.to_dict() save snapshot (verifying flush_all_ages/purses/econ).
+##   2. 12-season 500-NPC (`ratings=off`) bit-identical parity.
+##   3. Edge case (a): Beast owner dies earlier (i < j) and later (i > j) in living_list.
+##   4. Edge case (b): Sect leader dies mid-S2 and successor rolls fresh bt_fate later (resume_idx).
+##   5. Edge case (c): Authored p.fates ("will", "won't", bool, Array & Dictionary forms) with 0 RNG draws.
+##   6. Edge case (d): Direct in-place mutation via db.get_record("people", pid)["age"] = 999.0 without db.put().
+##   7. Edge case (e): Gained trait expiry, unhardened vs hardened coping expiry, waning_years add/remove + Natal pause sync.
+
+const _WorldSimBackend := preload("res://src/gameplay/world/world_sim_backend.gd")
+const _Profiler := preload("res://src/core/perf/world_ticker_profiler.gd")
+
+static var _suite_base_gd: GameData = null
+
+
+func before_test() -> void:
+	_WorldSimBackend.force_gdscript = false
+
+
+func after_test() -> void:
+	_WorldSimBackend.force_gdscript = false
+
+
+func _make_gd(world_cultivators: int, ratings_on: bool, event_chance: float = -1.0) -> GameData:
+	if _suite_base_gd == null:
+		_suite_base_gd = GameData.load_from("res://assets/data")
+	var base := _suite_base_gd
+	var files: Dictionary = {}
+	for k in base.registry.files().keys():
+		files[str(k)] = base.registry.files()[k]
+	var wg: Dictionary = (files["world_generation"] as Dictionary).duplicate(true)
+	wg["people"]["world_cultivators"] = world_cultivators
+	wg["people"]["world_cultivators_min"] = world_cultivators
+	if event_chance >= 0.0:
+		wg["tick"]["event_chance_per_season"] = event_chance
+	files["world_generation"] = wg
+	var rk: Dictionary = (files["combat_rankings"] as Dictionary).duplicate(true)
+	rk["enabled"] = ratings_on
+	files["combat_rankings"] = rk
+	var gd := GameData.new()
+	gd.setup(DataRegistry.from_files(files))
+	gd.freeze()
+	return gd
+
+
+func _no_intake_gd(ratings_on: bool = false) -> GameData:
+	return _make_gd(0, ratings_on, 0.0)
+
+
+func _minimal_world(gd: GameData) -> Dictionary:
+	var db := WorldDB.new()
+	var rid: String = db.add("regions", {"name": "Thử Vực", "places": []})
+	var pid: String = db.add("places", {
+		"name": "Thử Thành",
+		"type": "thanh",
+		"kind": "thanh",
+		"region_id": rid,
+		"density": 1.2,
+		"danger": 1,
+		"market": true,
+		"bounties": false,
+		"links": [],
+		"sect_id": "",
+	})
+	db.get_record("regions", rid).places.append(pid)
+	var builds := BuildGenerator.new(gd, TestFixtures.tree(), db)
+	var ticker := WorldTicker.new(gd, db, builds)
+	return {"db": db, "place_id": pid, "region_id": rid, "builds": builds, "ticker": ticker}
+
+
+func _clone_ticker_world(gd: GameData, src_db: WorldDB, ratings_on: bool = false) -> Dictionary:
+	var db: WorldDB = WorldDB.from_dict(src_db.to_dict(true), true)
+	var tree := TestFixtures.tree()
+	var builds := BuildGenerator.new(gd, tree, db)
+	var ticker := WorldTicker.new(gd, db, builds)
+	if ratings_on:
+		var ratings := RatingService.new(gd, db)
+		ratings.sheet_fn = builds.sheet_of
+		ticker.ratings = ratings
+	return {"db": db, "builds": builds, "ticker": ticker}
+
+
+func _is_map_prod_cache_key(path: String, ks: String) -> bool:
+	# Tier 2A MapProduction native lazy_pv path intentionally omits cosmetic
+	# `local.last_herbs` / `herb_site.by_good` dict writes (map_production.gd:681-724)
+	# and keeps `settle_w` inside NativeWorldGeo rather than mutating place dicts (1132, 1216).
+	if ks == "last_herbs" and path.ends_with(".local"):
+		return true
+	if ks == "by_good" and path.ends_with(".herb_site"):
+		return true
+	if ks == "settle_w" and (path.ends_with(".site") or path.ends_with(".herb_site")):
+		return true
+	return false
+
+
+func _find_first_diff(a: Variant, b: Variant, path: String, float_tol: float) -> String:
+	if a is Dictionary and b is Dictionary:
+		var da: Dictionary = a as Dictionary
+		var db_d: Dictionary = b as Dictionary
+		for k in da:
+			var ks: String = str(k)
+			if _is_map_prod_cache_key(path, ks):
+				continue
+			if not db_d.has(k):
+				return "%s: missing key '%s' in native (gd_sz=%d nat_sz=%d)" % [path, ks, da.size(), db_d.size()]
+			var sub: String = _find_first_diff(da[k], db_d[k], "%s.%s" % [path, ks], float_tol)
+			if sub != "":
+				return sub
+		for k in db_d:
+			var ks: String = str(k)
+			if _is_map_prod_cache_key(path, ks):
+				continue
+			if not da.has(k):
+				return "%s: extra key '%s' in native (gd_sz=%d nat_sz=%d)" % [path, ks, da.size(), db_d.size()]
+		return ""
+	if a is Array and b is Array:
+		var aa: Array = a as Array
+		var ab: Array = b as Array
+		if aa.size() != ab.size():
+			return "%s: array size %d vs %d" % [path, aa.size(), ab.size()]
+		for i in aa.size():
+			var sub: String = _find_first_diff(aa[i], ab[i], "%s[%d]" % [path, i], float_tol)
+			if sub != "":
+				return sub
+		return ""
+	if (a is int or a is float) and (b is int or b is float):
+		var fa: float = float(a)
+		var fb: float = float(b)
+		if absf(fa - fb) > float_tol:
+			return "%s: numeric diff %.12f vs %.12f (delta=%s)" % [path, fa, fb, str(absf(fa - fb))]
+		return ""
+	if a != b:
+		return "%s: value diff <%s> vs <%s>" % [path, str(a), str(b)]
+	return ""
+
+
+func _assert_snapshots_equal(snap_gd: Dictionary, snap_nat: Dictionary, label: String, float_tol: float = 1e-9) -> void:
+	var diff: String = _find_first_diff(snap_gd, snap_nat, label, float_tol)
+	assert_eq(diff, "", "%s: full WorldDB.to_dict() parity" % label)
+
+
+func _run_full_sim(gd: GameData, tree: DaoDoTree, seed_v: int, seasons: int, ratings_on: bool, force_gd: bool) -> Dictionary:
+	_WorldSimBackend.force_gdscript = force_gd
+	_WorldSimBackend.clear_caches()
+	var r := RandomNumberGenerator.new()
+	r.seed = seed_v
+	var builder := WorldBuilder.new(gd, tree)
+	var db: WorldDB = builder.generate(r, str(seed_v))
+	var ticker: WorldTicker = _Profiler._wire_ticker(gd, db, tree, ratings_on)
+	var y: int = builder.current_year
+	var s: int = 0
+	var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4)))
+
+	var rng_states: Array = []
+	var w_talents: Array = []
+	var news_counts: Array = []
+	var news_total: int = 0
+	var death_events: int = 0
+	var bt_events: int = 0
+
+	for _i in seasons:
+		var evs: Array = ticker.tick(r, y, s)
+		news_total += evs.size()
+		rng_states.append(r.state)
+		news_counts.append(evs.size())
+		w_talents.append(db.get_record("world", TalentPlace.RECORD).duplicate(true))
+		for raw_eid in evs:
+			var ev: Dictionary = db.get_record("events", str(raw_eid))
+			var et: String = str(ev.get("type", ""))
+			if et == "tick_death" or et == "tick_duel_kill":
+				death_events += 1
+			elif et == "tick_breakthrough":
+				bt_events += 1
+		s += 1
+		if s >= spy:
+			s = 0
+			y += 1
+
+	var digest: String = _Profiler._world_digest(db, news_total)
+	var living: Array = db.living()
+	var sum_stage: int = 0
+	var sum_realm: int = 0
+	for p in living:
+		sum_stage += int(p.get("stage", 0))
+		sum_realm += int(p.get("realm_index", 0))
+
+	var snap: Dictionary = db.to_dict(true)
+	var dirty_after_dump := {
+		"age": db._any_age_dirty,
+		"purse": db._any_purse_dirty,
+		"econ": db._econ_dirty,
+	}
+	return {
+		"rng_states": rng_states,
+		"w_talents": w_talents,
+		"news_counts": news_counts,
+		"news_total": news_total,
+		"death_events": death_events,
+		"bt_events": bt_events,
+		"sum_stage": sum_stage,
+		"sum_realm": sum_realm,
+		"living_count": living.size(),
+		"digest": digest,
+		"snap": snap,
+		"dirty_after_dump": dirty_after_dump,
+		"full_builds": db._s2_full_builds,
+	}
+
+
+# =================================================================================================
+# Test 1: 24-season full 5,000-cultivator (seed=101, ratings=on) bit-identical parity
+# =================================================================================================
+
+func test_1_24_seasons_5000_cultivators_ratings_on_bit_identical_parity() -> void:
+	assert_true(_WorldSimBackend.is_native_available(), "native world_core extension must be available")
+	var gd: GameData = _make_gd(5000, true)
+	var tree := TestFixtures.tree()
+
+	var res_gd: Dictionary = _run_full_sim(gd, tree, 101, 24, true, true)
+	var res_nat: Dictionary = _run_full_sim(gd, tree, 101, 24, true, false)
+
+	assert_true(int(res_nat.full_builds) >= 1, "native path populated WorldDB People SoA")
+	assert_eq(res_nat.digest, res_gd.digest, "24-season 5000-NPC ratings=on _world_digest() matches identically")
+	assert_eq(res_nat.news_total, res_gd.news_total, "total news event count matches")
+	assert_eq(res_nat.death_events, res_gd.death_events, "death event count matches")
+	assert_eq(res_nat.bt_events, res_gd.bt_events, "breakthrough event count matches")
+	assert_eq(res_nat.sum_stage, res_gd.sum_stage, "living sum(stage) matches")
+	assert_eq(res_nat.sum_realm, res_gd.sum_realm, "living sum(realm_index) matches")
+	assert_eq(res_nat.living_count, res_gd.living_count, "living count matches")
+
+	for i in 24:
+		assert_eq(res_nat.rng_states[i], res_gd.rng_states[i], "season %d: bit-identical rng.state" % i)
+		assert_eq(res_nat.news_counts[i], res_gd.news_counts[i], "season %d: identical news count" % i)
+		var wt_g: Dictionary = res_gd.w_talents[i]
+		var wt_n: Dictionary = res_nat.w_talents[i]
+		assert_eq(int(wt_n.get("n", -1)), int(wt_g.get("n", -2)), "season %d: w_talent.n exact" % i)
+		assert_near(float(wt_n.get("mean_raw", 0.0)), float(wt_g.get("mean_raw", 0.0)), 1e-12, "season %d: w_talent.mean_raw <= 1e-12" % i)
+		assert_near(float(wt_n.get("mean_s", 0.0)), float(wt_g.get("mean_s", 0.0)), 1e-12, "season %d: w_talent.mean_s <= 1e-12" % i)
+
+	assert_false(bool(res_nat.dirty_after_dump.age), "to_dict() flushed all deferred ages")
+	assert_false(bool(res_nat.dirty_after_dump.purse), "to_dict() flushed all deferred purses")
+	assert_false(bool(res_nat.dirty_after_dump.econ), "to_dict() flushed all deferred econ fields")
+	_assert_snapshots_equal(res_gd.snap, res_nat.snap, "5000_ratings_on_24s", 1e-9)
+
+
+# =================================================================================================
+# Test 2: 12-season 500-NPC (ratings=off) bit-identical parity
+# =================================================================================================
+
+func test_2_12_seasons_500_npcs_ratings_off_parity() -> void:
+	assert_true(_WorldSimBackend.is_native_available(), "native world_core extension must be available")
+	var gd: GameData = _make_gd(500, false)
+	var tree := TestFixtures.tree()
+
+	var res_gd: Dictionary = _run_full_sim(gd, tree, 202, 12, false, true)
+	var res_nat: Dictionary = _run_full_sim(gd, tree, 202, 12, false, false)
+
+	assert_eq(res_nat.digest, res_gd.digest, "12-season 500-NPC ratings=off _world_digest() matches identically")
+	assert_eq(res_nat.news_total, res_gd.news_total, "ratings=off news count matches")
+	assert_eq(res_nat.death_events, res_gd.death_events, "ratings=off death count matches")
+	assert_eq(res_nat.bt_events, res_gd.bt_events, "ratings=off breakthrough count matches")
+	assert_eq(res_nat.sum_stage, res_gd.sum_stage, "ratings=off sum(stage) matches")
+	assert_eq(res_nat.sum_realm, res_gd.sum_realm, "ratings=off sum(realm_index) matches")
+	for i in 12:
+		assert_eq(res_nat.rng_states[i], res_gd.rng_states[i], "ratings=off season %d: bit-identical rng.state" % i)
+		var wt_g: Dictionary = res_gd.w_talents[i]
+		var wt_n: Dictionary = res_nat.w_talents[i]
+		assert_eq(int(wt_n.get("n", -1)), int(wt_g.get("n", -2)), "ratings=off season %d: w_talent.n exact" % i)
+		assert_near(float(wt_n.get("mean_raw", 0.0)), float(wt_g.get("mean_raw", 0.0)), 1e-12, "ratings=off season %d: w_talent.mean_raw <= 1e-12" % i)
+		assert_near(float(wt_n.get("mean_s", 0.0)), float(wt_g.get("mean_s", 0.0)), 1e-12, "ratings=off season %d: w_talent.mean_s <= 1e-12" % i)
+	_assert_snapshots_equal(res_gd.snap, res_nat.snap, "500_ratings_off_12s", 1e-9)
+
+
+# =================================================================================================
+# Test 3 (Edge Case a): Beast owner dies earlier (i < j) AND later (i > j) in living_list
+# =================================================================================================
+
+func test_3_edge_a_beast_owner_dies_earlier_and_later_parity() -> void:
+	var gd: GameData = _no_intake_gd(false)
+	var qr_life: float = float(gd.realm(0).lifespan)
+
+	# Case 1 (i < j): Owner appears BEFORE owned beasts (both listed in owner.beasts and unlisted orphan).
+	var w_a := _minimal_world(gd)
+	var db_a: WorldDB = w_a.db
+	var pl_a: String = str(w_a.place_id)
+	var owner_a: String = w_a.builds.create_person(rng(301), {"realm_index": 0, "stage": 0, "age": qr_life - 0.1, "location_id": pl_a})
+	var beast_listed: String = db_a.add("people", {
+		"name": "Liệt Hạc", "alive": true, "is_beast": true, "owner_id": owner_a, "is_natal": true,
+		"bond_years": 5.0, "age": 10.0, "realm_index": 0, "stage": 0, "location_id": pl_a, "loyalty": 80,
+	})
+	var beast_unlisted: String = db_a.add("people", {
+		"name": "Cô Hạc", "alive": true, "is_beast": true, "owner_id": owner_a, "is_natal": false,
+		"bond_years": 2.0, "age": 12.0, "realm_index": 0, "stage": 0, "location_id": pl_a, "loyalty": 70,
+	})
+	var o_rec_a: Dictionary = db_a.get_record("people", owner_a)
+	o_rec_a["perks"] = []
+	o_rec_a["lifespan_bonus"] = 0.0
+	o_rec_a["beasts"] = [beast_listed]
+
+	var gd_a := _clone_ticker_world(gd, db_a, false)
+	var nat_a := _clone_ticker_world(gd, db_a, false)
+	var rg_a := rng(9101)
+	var rn_a := rng(9101)
+	_WorldSimBackend.force_gdscript = true
+	var ev_ga: Array = gd_a.ticker.tick(rg_a, 1200, 0)
+	_WorldSimBackend.force_gdscript = false
+	var ev_na: Array = nat_a.ticker.tick(rn_a, 1200, 0)
+
+	assert_eq(rn_a.state, rg_a.state, "i < j: bit-identical rng.state")
+	assert_eq(ev_na.size(), ev_ga.size(), "i < j: event count matches")
+	assert_false(bool(nat_a.db.get_record("people", owner_a).alive), "i < j: owner died of old age")
+	assert_eq(str(nat_a.db.get_record("people", beast_listed).get("owner_id", "")), "", "i < j: listed beast released")
+	assert_eq(str(nat_a.db.get_record("people", beast_unlisted).get("owner_id", "")), "", "i < j: unlisted beast orphaned cleanly")
+	assert_near(float(nat_a.db.get_record("people", beast_unlisted).age), 12.25, 1e-9, "i < j: unlisted beast still aged +0.25 before orphan continue")
+	_assert_snapshots_equal(gd_a.db.to_dict(true), nat_a.db.to_dict(true), "edge_a_i_lt_j", 1e-12)
+
+	# Case 2 (i > j): Owned beast appears BEFORE owner in living_list (beast grows in S2 before owner dies later in S2).
+	var w_b := _minimal_world(gd)
+	var db_b: WorldDB = w_b.db
+	var pl_b: String = str(w_b.place_id)
+	var beast_early: String = db_b.add("people", {
+		"name": "Tiền Hạc", "alive": true, "is_beast": true, "owner_id": "", "is_natal": true,
+		"bond_years": 4.0, "age": 15.0, "realm_index": 0, "stage": 0, "location_id": pl_b, "loyalty": 80,
+	})
+	var owner_late: String = w_b.builds.create_person(rng(302), {"realm_index": 0, "stage": 0, "age": qr_life - 0.1, "location_id": pl_b})
+	db_b.get_record("people", beast_early)["owner_id"] = owner_late
+	var o_rec_b: Dictionary = db_b.get_record("people", owner_late)
+	o_rec_b["perks"] = []
+	o_rec_b["lifespan_bonus"] = 0.0
+	o_rec_b["beasts"] = [beast_early]
+
+	var gd_b := _clone_ticker_world(gd, db_b, false)
+	var nat_b := _clone_ticker_world(gd, db_b, false)
+	var rg_b := rng(9102)
+	var rn_b := rng(9102)
+	_WorldSimBackend.force_gdscript = true
+	gd_b.ticker.tick(rg_b, 1200, 0)
+	_WorldSimBackend.force_gdscript = false
+	nat_b.ticker.tick(rn_b, 1200, 0)
+
+	assert_eq(rn_b.state, rg_b.state, "i > j: bit-identical rng.state (beast rolled before owner died)")
+	assert_false(bool(nat_b.db.get_record("people", owner_late).alive), "i > j: owner died later in same S2")
+	assert_eq(str(nat_b.db.get_record("people", beast_early).get("owner_id", "")), "", "i > j: beast released when owner died")
+	assert_eq(int(nat_b.db.get_record("people", beast_early).stage), int(gd_b.db.get_record("people", beast_early).stage), "i > j: beast stage matches")
+	_assert_snapshots_equal(gd_b.db.to_dict(true), nat_b.db.to_dict(true), "edge_a_i_gt_j", 1e-12)
+
+
+# =================================================================================================
+# Test 4 (Edge Case b): Sect leader dies mid-S2 & successor rolls fresh bt_fate later (resume_idx)
+# =================================================================================================
+
+func test_4_edge_b_sect_leader_death_resume_idx_checkpoint_parity() -> void:
+	var gd: GameData = _no_intake_gd(false)
+	var w := _minimal_world(gd)
+	var db: WorldDB = w.db
+	var pl_id: String = str(w.place_id)
+	var peak_fe: int = gd.stage_count(1) - 1
+	var cf_life: float = float(gd.realm(2).lifespan)
+
+	var sid: String = db.add("sects", {
+		"name": "Thanh Phong Tông", "key": "test_cp_sect", "kind": "great", "status": "active",
+		"hq_place_id": pl_id, "region_id": str(w.region_id), "leader_id": "", "members": [],
+	})
+	# Order in living_list: p_early -> p_leader (dies!) -> p_heir (rolls fresh bt_fate!) -> p_tail.
+	var p_early: String = w.builds.create_person(rng(401), {"realm_index": 0, "stage": 0, "age": 25.0, "sect_id": sid, "sect_rank": "ngoai_mon", "location_id": pl_id})
+	var p_leader: String = w.builds.create_person(rng(402), {"realm_index": 2, "stage": 0, "age": cf_life - 0.1, "sect_id": sid, "sect_rank": "tong_chu", "location_id": pl_id})
+	var p_heir: String = w.builds.create_person(rng(403), {"realm_index": 1, "stage": peak_fe, "age": 60.0, "sect_id": sid, "sect_rank": "ngoai_mon", "location_id": pl_id})
+	var p_tail: String = w.builds.create_person(rng(404), {"realm_index": 0, "stage": 0, "age": 30.0, "sect_id": sid, "sect_rank": "ngoai_mon", "location_id": pl_id})
+
+	db.get_record("sects", sid)["leader_id"] = p_leader
+	db.get_record("sects", sid)["members"] = [p_early, p_leader, p_heir, p_tail]
+	var r_lead: Dictionary = db.get_record("people", p_leader)
+	r_lead["perks"] = []
+	r_lead["lifespan_bonus"] = 0.0
+	var r_heir: Dictionary = db.get_record("people", p_heir)
+	r_heir["linh_can"] = {"elements": {"kim": 85.0}, "variants": {}, "road": {}}
+	r_heir["background"] = "rich_family"
+	r_heir["perks"] = []
+	r_heir["capabilities"] = []
+	r_heir["bt_fate"] = {}
+
+	# Find a deterministic seed where the draw for p_heir falls strictly between ngoai_mon and tong_chu odds
+	# so a broken resume_idx checkpoint (stale edge_score_base) would flip p_heir's bt_fate.ok!
+	var p_old: float = ProgressionEdges.npc_step_chance(r_heir, gd, db).total
+	var heir_copy: Dictionary = r_heir.duplicate(true)
+	heir_copy["sect_rank"] = "tong_chu"
+	var p_new: float = ProgressionEdges.npc_step_chance(heir_copy, gd, db).total
+	assert_true(p_new > p_old + 0.02, "tong_chu promotion materially raises Gate 1 odds (%.4f -> %.4f)" % [p_old, p_new])
+
+	var chosen_seed: int = -1
+	for cand in range(1, 500):
+		var rt := rng(cand)
+		rt.randf() # p_early stage draw
+		var u_heir: float = rt.randf()
+		if u_heir > p_old and u_heir < p_new:
+			chosen_seed = cand
+			break
+	assert_true(chosen_seed > 0, "found deterministic seed in (p_old, p_new) window")
+
+	var gd_w := _clone_ticker_world(gd, db, false)
+	var nat_w := _clone_ticker_world(gd, db, false)
+	var rg := rng(chosen_seed)
+	var rn := rng(chosen_seed)
+	_WorldSimBackend.force_gdscript = true
+	var ev_g: Array = gd_w.ticker.tick(rg, 1200, 0)
+	_WorldSimBackend.force_gdscript = false
+	var ev_n: Array = nat_w.ticker.tick(rn, 1200, 0)
+
+	assert_eq(rn.state, rg.state, "resume_idx checkpoint: bit-identical rng.state")
+	assert_eq(ev_n.size(), ev_g.size(), "resume_idx checkpoint: identical event count")
+	assert_eq(str(nat_w.db.get_record("sects", sid).leader_id), p_heir, "p_heir promoted to sect leader mid-S2")
+	assert_eq(str(nat_w.db.get_record("people", p_heir).sect_rank), "tong_chu", "p_heir sect_rank updated to tong_chu")
+	assert_true(bool(nat_w.db.get_record("people", p_heir).bt_fate.get("ok", false)), "p_heir rolled bt_fate=true using POST-promotion tong_chu odds")
+	assert_near(float(nat_w.db.get_record("people", p_tail).age), 30.25, 1e-9, "p_tail aged strictly once after resume_idx")
+	_assert_snapshots_equal(gd_w.db.to_dict(true), nat_w.db.to_dict(true), "edge_b_resume_idx", 1e-12)
+
+
+# =================================================================================================
+# Test 5 (Edge Case c): Authored p.fates ("will", "won't", bool, Array & Dict) with 0 RNG draws
+# =================================================================================================
+
+func test_5_edge_c_authored_fates_all_forms_and_zero_rng_draws() -> void:
+	var gd: GameData = _no_intake_gd(false)
+	var w := _minimal_world(gd)
+	var db: WorldDB = w.db
+	var pl_id: String = str(w.place_id)
+	var peak0: int = gd.stage_count(0) - 1
+	var peak1: int = gd.stage_count(1) - 1
+
+	var p_dict_will: String = w.builds.create_person(rng(501), {"realm_index": 0, "stage": peak0, "age": 30.0, "location_id": pl_id})
+	var p_dict_wont: String = w.builds.create_person(rng(502), {"realm_index": 0, "stage": peak0, "age": 30.0, "location_id": pl_id})
+	var p_dict_bool: String = w.builds.create_person(rng(503), {"realm_index": 0, "stage": peak0, "age": 30.0, "location_id": pl_id})
+	var p_arr_will: String = w.builds.create_person(rng(504), {"realm_index": 1, "stage": peak1, "age": 60.0, "location_id": pl_id})
+	var p_arr_wont: String = w.builds.create_person(rng(505), {"realm_index": 1, "stage": peak1, "age": 60.0, "location_id": pl_id})
+
+	db.get_record("people", p_dict_will)["bt_fate"] = {}
+	db.get_record("people", p_dict_will)["fates"] = {"0": "will"}
+	db.get_record("people", p_dict_wont)["bt_fate"] = {}
+	db.get_record("people", p_dict_wont)["fates"] = {"0": "won't"}
+	db.get_record("people", p_dict_bool)["bt_fate"] = {}
+	db.get_record("people", p_dict_bool)["fates"] = {0: false}
+	db.get_record("people", p_arr_will)["bt_fate"] = {}
+	db.get_record("people", p_arr_will)["fates"] = ["won't", "will"]
+	db.get_record("people", p_arr_wont)["bt_fate"] = {}
+	db.get_record("people", p_arr_wont)["fates"] = [true, false]
+
+	# Also build a pre-fated twin world to verify 0 RNG draws are consumed for authored bt_fate assignment.
+	var twin_db: WorldDB = WorldDB.from_dict(db.to_dict(true), true)
+	twin_db.get_record("people", p_dict_will)["bt_fate"] = {"realm": 0, "ok": true, "authored": true}
+	twin_db.get_record("people", p_dict_wont)["bt_fate"] = {"realm": 0, "ok": false, "authored": true}
+	twin_db.get_record("people", p_dict_bool)["bt_fate"] = {"realm": 0, "ok": false, "authored": true}
+	twin_db.get_record("people", p_arr_will)["bt_fate"] = {"realm": 1, "ok": true, "authored": true}
+	twin_db.get_record("people", p_arr_wont)["bt_fate"] = {"realm": 1, "ok": false, "authored": true}
+
+	var gd_w := _clone_ticker_world(gd, db, false)
+	var nat_w := _clone_ticker_world(gd, db, false)
+	var twin_w := _clone_ticker_world(gd, twin_db, false)
+	var rg := rng(5555)
+	var rn := rng(5555)
+	var rt := rng(5555)
+
+	for s_i in 4:
+		_WorldSimBackend.force_gdscript = true
+		gd_w.ticker.tick(rg, 1200, s_i)
+		_WorldSimBackend.force_gdscript = false
+		nat_w.ticker.tick(rn, 1200, s_i)
+		twin_w.ticker.tick(rt, 1200, s_i)
+		assert_eq(rn.state, rg.state, "authored fates season %d: bit-identical rng.state vs GDScript" % s_i)
+		if s_i == 0:
+			assert_eq(rn.state, rt.state, "authored fates season 0: 0 RNG draws consumed for authored bt_fate")
+
+	assert_eq(nat_w.db.get_record("people", p_dict_wont).get("bt_fate", {}), {"realm": 0, "ok": false, "authored": true}, "Dict 'won't' -> ok=false, authored=true")
+	assert_eq(nat_w.db.get_record("people", p_dict_bool).get("bt_fate", {}), {"realm": 0, "ok": false, "authored": true}, "Dict bool false -> ok=false, authored=true")
+	assert_eq(nat_w.db.get_record("people", p_arr_wont).get("bt_fate", {}), {"realm": 1, "ok": false, "authored": true}, "Array bool false -> ok=false, authored=true")
+	_assert_snapshots_equal(gd_w.db.to_dict(true), nat_w.db.to_dict(true), "edge_c_authored_fates", 1e-12)
+
+
+# =================================================================================================
+# Test 6 (Edge Case d): Direct in-place test mutation via get_record("people", pid)["age"] = 999.0
+# =================================================================================================
+
+func test_6_edge_d_inplace_get_record_age_mutation_without_put() -> void:
+	var gd: GameData = _no_intake_gd(false)
+	var w := _minimal_world(gd)
+	var db: WorldDB = w.db
+	var pl_id: String = str(w.place_id)
+	var pid_mut: String = w.builds.create_person(rng(601), {"realm_index": 0, "stage": 0, "age": 25.0, "location_id": pl_id})
+	var pid_ok: String = w.builds.create_person(rng(602), {"realm_index": 0, "stage": 0, "age": 25.0, "location_id": pl_id})
+
+	var gd_w := _clone_ticker_world(gd, db, false)
+	var nat_w := _clone_ticker_world(gd, db, false)
+	var rg := rng(6666)
+	var rn := rng(6666)
+
+	# Tick 0 warms People SoA and leaves deferred ages dirty on native path.
+	_WorldSimBackend.force_gdscript = true
+	gd_w.ticker.tick(rg, 1200, 0)
+	_WorldSimBackend.force_gdscript = false
+	nat_w.ticker.tick(rn, 1200, 0)
+	assert_true(nat_w.db._s2_soa_ready, "People SoA warmed on Tick 0")
+	assert_true(nat_w.db._any_age_dirty, "deferred ages active after Tick 0")
+	assert_eq(rn.state, rg.state, "Tick 0 bit-identical rng.state")
+
+	# Direct in-place mutation WITHOUT db.put()!
+	gd_w.db.get_record("people", pid_mut)["age"] = 999.0
+	nat_w.db.get_record("people", pid_mut)["age"] = 999.0
+
+	_WorldSimBackend.force_gdscript = true
+	gd_w.ticker.tick(rg, 1200, 1)
+	_WorldSimBackend.force_gdscript = false
+	nat_w.ticker.tick(rn, 1200, 1)
+
+	assert_eq(rn.state, rg.state, "Tick 1 after in-place age=999.0: bit-identical rng.state")
+	assert_false(bool(nat_w.db.get_record("people", pid_mut).alive), "dirty-slot resync caught in-place age=999.0 -> died of old age")
+	assert_near(float(nat_w.db.get_record("people", pid_mut).age), 999.25, 1e-9, "dying age synced accurately")
+	assert_true(bool(nat_w.db.get_record("people", pid_ok).alive), "untouched NPC survived")
+	assert_near(float(nat_w.db.get_record("people", pid_ok).age), 25.5, 1e-9, "untouched NPC aged +0.5 across 2 ticks")
+	_assert_snapshots_equal(gd_w.db.to_dict(true), nat_w.db.to_dict(true), "edge_d_inplace_age", 1e-12)
+
+
+# =================================================================================================
+# Test 7 (Edge Case e): Gained expiry, unhardened vs hardened coping, waning_years + Natal pause sync
+# =================================================================================================
+
+func test_7_edge_e_trait_fades_coping_waning_and_natal_pause_parity() -> void:
+	var gd: GameData = _no_intake_gd(false)
+	var w := _minimal_world(gd)
+	var db: WorldDB = w.db
+	var pl_id: String = str(w.place_id)
+	var year: int = 1200
+	var season: int = 0
+	var abs_s: int = MapChange.abs_season(year, season)
+	var cf_life: float = float(gd.realm(2).lifespan)
+	var w_share: float = float(NpcTraits.catalogue(gd).file.get("roll_v2", {}).get("waning_share", 0.10))
+
+	# 1. Gained trait expiry (one expires now, one later)
+	var p_gain: String = w.builds.create_person(rng(701), {"realm_index": 0, "stage": 0, "age": 30.0, "location_id": pl_id})
+	db.get_record("people", p_gain)["npc_traits"]["gained"] = [
+		{"id": "humbled", "expires": abs_s, "target": ""},
+		{"id": "grieving", "expires": abs_s + 5, "target": ""},
+	]
+	# 2. Unhardened coping expiry (fades now)
+	var p_cop_u: String = w.builds.create_person(rng(702), {"realm_index": 0, "stage": 0, "age": 30.0, "location_id": pl_id})
+	db.get_record("people", p_cop_u)["npc_traits"]["coping"] = {"id": "guarded", "hardened": false, "expires": abs_s, "refreshes": 0}
+	# 3. Hardened coping (expires <= abs_s MUST NOT fade)
+	var p_cop_h: String = w.builds.create_person(rng(703), {"realm_index": 0, "stage": 0, "age": 30.0, "location_id": pl_id})
+	db.get_record("people", p_cop_h)["npc_traits"]["coping"] = {"id": "guarded", "hardened": true, "expires": abs_s - 2, "refreshes": 2}
+	# 4. CF NPC with Natal artifact crossing into waning_years (add waning + sync_natal_pause)
+	var p_wane_add: String = w.builds.create_person(rng(704), {"realm_index": 2, "stage": 0, "age": cf_life * (1.0 - w_share) - 0.1, "location_id": pl_id})
+	var r_wa: Dictionary = db.get_record("people", p_wane_add)
+	r_wa["perks"] = []
+	r_wa["lifespan_bonus"] = 0.0
+	r_wa["npc_traits"]["health"] = []
+	var nat_item_id: String = db.add("items", {
+		"name": "Bản Mệnh Kiếm", "kind": "artifact", "category": "weapon", "grade": 3,
+		"owner_id": p_wane_add, "bound": true, "natal": true,
+	})
+	r_wa["natal_item_id"] = nat_item_id
+	r_wa["natal_paused"] = false
+	r_wa["natal_anchor_season"] = abs_s - 4
+	r_wa["natal_base_seasons"] = 10
+	var eq_wa: Array = Array(r_wa.get("equipped", []))
+	if not eq_wa.has(nat_item_id):
+		eq_wa.append(nat_item_id)
+	r_wa["equipped"] = eq_wa
+	# 5. Young NPC holding stale waning_years -> must be removed
+	var p_wane_rem: String = w.builds.create_person(rng(705), {"realm_index": 0, "stage": 0, "age": 25.0, "location_id": pl_id})
+	db.get_record("people", p_wane_rem)["npc_traits"]["health"] = ["waning_years"]
+
+	var gd_w := _clone_ticker_world(gd, db, false)
+	var nat_w := _clone_ticker_world(gd, db, false)
+	var rg := rng(7777)
+	var rn := rng(7777)
+
+	for step in 2:
+		_WorldSimBackend.force_gdscript = true
+		gd_w.ticker.tick(rg, year, season + step)
+		_WorldSimBackend.force_gdscript = false
+		nat_w.ticker.tick(rn, year, season + step)
+		assert_eq(rn.state, rg.state, "edge_e step %d: bit-identical rng.state" % step)
+
+	var nt_gain: Array = Array(nat_w.db.get_record("people", p_gain).npc_traits.get("gained", []))
+	assert_eq(nt_gain.size(), 1, "expired gained trait removed, future gained trait kept")
+	assert_eq(str((nt_gain[0] as Dictionary).get("id", "")), "grieving", "kept gained trait is grieving")
+	assert_true(Dictionary(nat_w.db.get_record("people", p_cop_u).npc_traits.get("coping", {})).is_empty(), "unhardened coping expired")
+	assert_eq(str(Dictionary(nat_w.db.get_record("people", p_cop_h).npc_traits.get("coping", {})).get("id", "")), "guarded", "hardened coping preserved")
+	assert_true(Array(nat_w.db.get_record("people", p_wane_add).npc_traits.get("health", [])).has("waning_years"), "waning_years granted on threshold cross")
+	assert_false(Array(nat_w.db.get_record("people", p_wane_rem).npc_traits.get("health", [])).has("waning_years"), "waning_years removed when outside threshold")
+	_assert_snapshots_equal(gd_w.db.to_dict(true), nat_w.db.to_dict(true), "edge_e_traits_waning_natal", 1e-12)

@@ -4,53 +4,49 @@ extends DaoTestSuite
 ## RatingService, plus full JSON save/load round-trip and backwards compatibility with pre-#30 saves.
 
 static var _gd_off: GameData
-static var _base_save_off: String = ""
+static var _gd_on: GameData
+
+
+static func _cloned_60_gd(ratings_on: bool) -> GameData:
+	var base := TestFixtures.game_data()
+	var files: Dictionary = base.registry.files().duplicate()
+	var wg: Dictionary = base.file("world_generation").duplicate(true)
+	wg["people"]["world_cultivators"] = 60
+	wg["people"]["world_cultivators_min"] = 0
+	files["world_generation"] = wg
+	var rk: Dictionary = base.file("combat_rankings").duplicate(true)
+	rk["enabled"] = ratings_on
+	files["combat_rankings"] = rk
+	var gd := GameData.new()
+	gd.setup(DataRegistry.from_files(files))
+	return gd
 
 
 static func _shared_gd_off() -> GameData:
 	if _gd_off == null:
-		_gd_off = GameData.load_from("res://assets/data")
-		_gd_off.world_gen().people.world_cultivators = 60
-		_gd_off.world_gen().people.world_cultivators_min = 0
-		_gd_off.file("combat_rankings")["enabled"] = false
+		_gd_off = _cloned_60_gd(false)
 	return _gd_off
 
 
-static func _cached_save_off() -> String:
-	if _base_save_off == "":
-		var gd := _shared_gd_off()
-		var llm := LlmService.new(gd)
-		llm.enabled = false
-		var s := GameSession.new(gd, llm, TestFixtures.tree())
-		s.ratings_background = false
-		s.new_game(4040, {"mode": "roll", "name": "Hàn Lập", "gender": "male", "origin": "tan_tu"})
-		s.pending_event = {}
-		_base_save_off = JSON.stringify(s.to_dict())
-		s.shutdown()
-	return _base_save_off
+static func _shared_gd_on() -> GameData:
+	if _gd_on == null:
+		_gd_on = _cloned_60_gd(true)
+	return _gd_on
 
 
 func _session(seed_v: int = 4040, ratings_on: bool = false) -> GameSession:
-	if seed_v == 4040 and not ratings_on:
-		var gd := _shared_gd_off()
-		var llm := LlmService.new(gd)
-		llm.enabled = false
-		var s := GameSession.new(gd, llm, TestFixtures.tree())
-		s.ratings_background = false
-		s.load_dict(JSON.parse_string(_cached_save_off()))
-		s.pending_event = {}
-		return s
-	var gd2 := GameData.load_from("res://assets/data")
-	gd2.world_gen().people.world_cultivators = 60
-	gd2.world_gen().people.world_cultivators_min = 0
-	gd2.file("combat_rankings")["enabled"] = ratings_on
-	var llm2 := LlmService.new(gd2)
-	llm2.enabled = false
-	var s2 := GameSession.new(gd2, llm2, TestFixtures.tree())
-	s2.ratings_background = false
-	s2.new_game(seed_v, {"mode": "roll", "name": "Hàn Lập", "gender": "male", "origin": "tan_tu"})
-	s2.pending_event = {}
-	return s2
+	var gd := _shared_gd_on() if ratings_on else _shared_gd_off()
+	var s := TestFixtures.cached_session(seed_v, {"mode": "roll", "name": "Hàn Lập", "gender": "male", "origin": "tan_tu"}, gd)
+	s.pending_event = {}
+	return s
+
+
+func _empty_session(gd: GameData) -> GameSession:
+	var llm := LlmService.new(gd)
+	llm.enabled = false
+	var s := GameSession.new(gd, llm, TestFixtures.tree())
+	s.ratings_background = false
+	return s
 
 
 func _spawn_here(s: GameSession, opts: Dictionary = {}) -> Dictionary:
@@ -206,9 +202,9 @@ func test_teach_quarter_season_focus_tax_75_pct_yield_and_buff_lifecycle() -> vo
 	var teacher: Dictionary = _spawn_here(s, {"realm_index": 2, "attitude": 65, "met_player": true})
 
 	# Clone identical baseline session to compare 100% vs 75% cultivation yield cleanly.
-	var snap: String = JSON.stringify(s.to_dict())
-	var s_base := _session()
-	s_base.load_dict(JSON.parse_string(snap))
+	var snap: Dictionary = s.to_dict()
+	var s_base := _empty_session(s.gd)
+	s_base.load_dict(snap)
 	var tu_base0: float = s_base.player.tu_vi
 	s_base._pass_season("cultivate")
 	var gain_base: float = s_base.player.tu_vi - tu_base0
@@ -479,7 +475,7 @@ func test_save_load_preserves_loans_flags_cooldowns_focus_tax_and_buffs_and_load
 	# Full JSON stringify -> parse -> load_dict round-trip.
 	var json_blob: String = JSON.stringify(s.to_dict())
 	var parsed: Dictionary = JSON.parse_string(json_blob)
-	var s2 := _session()
+	var s2 := _empty_session(s.gd)
 	var lr: Dictionary = s2.load_dict(parsed)
 	assert_true(bool(lr.ok), "JSON round-trip load_dict ok")
 
@@ -512,7 +508,7 @@ func test_save_load_preserves_loans_flags_cooldowns_focus_tax_and_buffs_and_load
 				for k in ["season_time_used", "interaction_buffs", "heart_demon_used", "active_visits", "interaction_flags", "flags", "interact_meta"]:
 					prec.erase(k)
 
-	var s3 := _session()
+	var s3 := _empty_session(s.gd)
 	var lr_old: Dictionary = s3.load_dict(legacy)
 	assert_true(bool(lr_old.ok), "legacy save missing all #30 keys loads cleanly")
 	assert_near(s3.season_time_used, 0.0, 1e-6, "legacy default season_time_used == 0.0")

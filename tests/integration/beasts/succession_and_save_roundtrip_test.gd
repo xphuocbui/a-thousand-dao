@@ -9,14 +9,12 @@ extends DaoTestSuite
 ## Spec: design/gdd/spirit-beasts.md (Rules 6, 8, 10; Edge Cases; AC-SB-14b, AC-SB-14c, AC-SB-22).
 
 static var _small_gd: GameData
-static var _small_world_dump: Dictionary = {}
-static var _small_world_year: int = 0
 
 
 static func _gd_small() -> GameData:
 	if _small_gd != null:
 		return _small_gd
-	var base := GameData.load_from("res://assets/data")
+	var base := game_data()
 	var files_copy: Dictionary = base.registry.files().duplicate()
 	var wg: Dictionary = base.file("world_generation").duplicate(true)
 	var cast: int = 0
@@ -41,14 +39,8 @@ func _make_session(seed_v: int = 7001, mode: String = "continue", store: CodexSt
 	llm.enabled = false
 	var s := GameSession.new(gd, llm, TestFixtures.tree(), store)
 	s.ratings_background = false
-	if _small_world_dump.is_empty():
-		var wr := rng(7001)
-		var wb := WorldBuilder.new(gd, TestFixtures.tree())
-		var wdb: WorldDB = wb.generate(wr, "7001")
-		_small_world_dump = wdb.to_dict()
-		_small_world_year = wb.current_year
-	s.db = WorldDB.from_dict(_small_world_dump, true)
-	s.year = _small_world_year
+	s.db = TestFixtures.cached_world(7001, gd)
+	s.year = int(gd.file(WorldBuilder.HISTORY_FILE).start_year)
 	s.season = 0
 	s.seed_value = seed_v
 	s.rng.seed = seed_v

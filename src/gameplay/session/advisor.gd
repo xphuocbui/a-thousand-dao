@@ -673,47 +673,65 @@ static func _market_alerts(s: GameSession, c: Character, gd: GameData, rem_esc: 
 						"escalate_seasons": rem_esc if (s_left <= 1 and (has_consign or watched)) else 0,
 					}
 				))
-	# Place Claim Box lots: scan known / current / home market places using O(1) WorldDB owner index.
-	var checked_claim: Dictionary = {}
-	var claim_places: Array = []
-	if c.location_id != "":
-		claim_places.append(c.location_id)
-	if c.home_id != "" and c.home_id != c.location_id:
-		claim_places.append(c.home_id)
-	for pl in s.db.all("places"):
-		if pl is Dictionary and bool((pl as Dictionary).get("market", false)):
-			var plid: String = str((pl as Dictionary).get("id", ""))
-			if plid != "" and not checked_claim.has(plid):
-				claim_places.append(plid)
-	for pid in claim_places:
-		var pid_s: String = str(pid)
-		if pid_s == "" or checked_claim.has(pid_s):
-			continue
-		checked_claim[pid_s] = true
-		var claim_owner_id: String = _MarketAuctions.claim_owner(pid_s, c.id)
-		var lots: Array = s.db.items_of(claim_owner_id)
-		if lots.is_empty():
-			continue
-		var pname: String = str(s.db.get_record("places", pid_s).get("name", pid_s))
-		out.append(_g(
-			"claim_box:" + pid_s,
-			"goal",
-			"%d unclaimed item(s) waiting in your Claim Box at %s." % [lots.size(), pname],
-			"market",
-			"Collect Claim Box at %s" % pname,
-			"opportunity",
-			true,
-			{
-				"kind": "claim_box",
-				"title_key": "alert.claim_box.title",
-				"body_key": "alert.claim_box.body",
-				"params": {"place_id": pid_s, "place_name": pname, "count": lots.size()},
-				"icon_key": "claim_box",
-				"target_window": "market",
-				"target_subject": pid_s,
-				"escalate_seasons": 0,
-			}
-		))
+	# Place Claim Box lots: O(1) lookup via WorldDB's secondary claim index instead of scanning all places.
+	if s.db.has_claim_items(c.id):
+		var claim_map: Dictionary = s.db._claim_by_person.get(c.id, {})
+		var prefix: String = _MarketAuctions.CLAIM_OWNER_PREFIX
+		var suffix: String = ":" + c.id
+		var pref_len: int = prefix.length()
+		var suf_len: int = suffix.length()
+		var has_loc: bool = false
+		var has_home: bool = false
+		var other_pids: Array = []
+		var seen_pid: Dictionary = {}
+		for raw_k in claim_map:
+			var k: String = str(raw_k)
+			if not k.begins_with(prefix) or not k.ends_with(suffix) or k.length() <= pref_len + suf_len:
+				continue
+			var pid_s: String = k.substr(pref_len, k.length() - pref_len - suf_len)
+			if pid_s == "" or seen_pid.has(pid_s):
+				continue
+			seen_pid[pid_s] = true
+			if pid_s == c.location_id:
+				has_loc = true
+			elif pid_s == c.home_id:
+				has_home = true
+			else:
+				var pl_rec: Dictionary = s.db.get_record("places", pid_s)
+				if bool(pl_rec.get("market", false)):
+					other_pids.append(pid_s)
+		var claim_places: Array = []
+		if has_loc:
+			claim_places.append(c.location_id)
+		if has_home:
+			claim_places.append(c.home_id)
+		claim_places.append_array(other_pids)
+		for pid in claim_places:
+			var pid_s: String = str(pid)
+			var claim_owner_id: String = _MarketAuctions.claim_owner(pid_s, c.id)
+			var lots: Array = s.db.items_of(claim_owner_id)
+			if lots.is_empty():
+				continue
+			var pname: String = str(s.db.get_record("places", pid_s).get("name", pid_s))
+			out.append(_g(
+				"claim_box:" + pid_s,
+				"goal",
+				"%d unclaimed item(s) waiting in your Claim Box at %s." % [lots.size(), pname],
+				"market",
+				"Collect Claim Box at %s" % pname,
+				"opportunity",
+				true,
+				{
+					"kind": "claim_box",
+					"title_key": "alert.claim_box.title",
+					"body_key": "alert.claim_box.body",
+					"params": {"place_id": pid_s, "place_name": pname, "count": lots.size()},
+					"icon_key": "claim_box",
+					"target_window": "market",
+					"target_subject": pid_s,
+					"escalate_seasons": 0,
+				}
+			))
 	return out
 
 
@@ -3520,9 +3538,13 @@ static func actions(s: GameSession) -> Array:
 		std.append({"label": "Formations (trận pháp)", "command": "formation", "group": "home"})
 	if bool(place.get("market", false)):
 		std.append({"label": "Market", "command": "market", "group": "place"})
-	var people: Array = s.db.find("people", func(p): return p.alive and not p.get("is_player", false) and not p.get("is_beast", false) and str(p.location_id) == c.location_id)
-	if not people.is_empty():
-		std.append({"label": "Talk to someone… (%d here)" % people.size(), "command": "talk", "group": "place"})
+	var people_count: int = 0
+	var cur_loc: String = c.location_id
+	for p in s.db.living_raw():
+		if bool(p.get("alive", true)) and not bool(p.get("is_player", false)) and not bool(p.get("is_beast", false)) and str(p.get("location_id", "")) == cur_loc:
+			people_count += 1
+	if people_count > 0:
+		std.append({"label": "Talk to someone… (%d here)" % people_count, "command": "talk", "group": "place"})
 	if not c.beasts.is_empty() or not c.insect_colonies.is_empty():
 		var comp_total: int = c.beasts.size() + c.insect_colonies.size()
 		std.append({"label": "Linh thú & Linh trùng (%d)" % comp_total, "command": "beasts", "group": "self"})

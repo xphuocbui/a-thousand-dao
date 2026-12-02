@@ -11,12 +11,10 @@ const _QuestValidator := preload("res://src/gameplay/quests/quest_validator.gd")
 
 
 func _session(seed_v: int = 7331) -> GameSession:
-	var gd := game_data()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.ratings_background = false
-	s.new_game(seed_v, {"mode": "custom", "name": "Lâm Thử", "gender": "male", "origin": "tan_tu", "thien_phu": {}, "purities": {"hoa": 80, "kim": 40}, "variants": [], "edge": true})
+	var s := TestFixtures.cached_session(seed_v, {
+		"mode": "custom", "name": "Lâm Thử", "gender": "male", "origin": "tan_tu",
+		"thien_phu": {}, "purities": {"hoa": 80, "kim": 40}, "variants": [], "edge": true,
+	})
 	s.pending_event = {}
 	s.pending_meta = {}
 	s.pending_mercy = {}
@@ -87,7 +85,7 @@ func _assert_money_conserved(ledger: MoneyLedger, label: String) -> void:
 # --- AC-QS-151, AC-QS-152, AC-QS-153: Event Engine Story Bridge ----------------------------------------------------
 
 func test_event_engine_story_bridge_budget_logging_and_coexistence_ac_qs_151_152_153() -> void:
-	var s := _session(7301)
+	var s := _session()
 	var npc: Dictionary = _pick_living_npc_here(s, 30)
 	assert_false(npc.is_empty(), "living NPC available at start place")
 	var npc_id: String = str(npc.id)
@@ -154,7 +152,7 @@ func test_event_engine_story_bridge_budget_logging_and_coexistence_ac_qs_151_152
 # --- AC-QS-154 & AC-NI-12: Dialogue #30 work + greet bridge -------------------------------------------------------
 
 func test_dialogue_work_offer_no_work_voice_and_greet_visit_ac_qs_154_ac_ni_12() -> void:
-	var s := _session(7302)
+	var s := _session()
 	var npc: Dictionary = _pick_living_npc_here(s, 45)
 	assert_false(npc.is_empty())
 	var npc_id: String = str(npc.id)
@@ -207,7 +205,7 @@ func test_dialogue_work_offer_no_work_voice_and_greet_visit_ac_qs_154_ac_ni_12()
 # --- AC-QS-69, AC-QS-70, AC-QS-74: Mission 0 Income, Reach-before-Deliver (4,9,0,47), 4-Season Abandon (18) --------
 
 func test_mission_zero_income_four_season_abandon_18_and_reach_before_deliver_4_9_0_47() -> void:
-	var s := _session(7303)
+	var s := _session()
 	var npc: Dictionary = _pick_living_npc_here(s, 30)
 	var npc_id: String = str(npc.id)
 	npc["linh_thach"] = 500
@@ -267,7 +265,7 @@ func test_mission_zero_income_four_season_abandon_18_and_reach_before_deliver_4_
 # --- AC-QS-71, AC-QS-72, AC-QS-73: Save/Reload Boon & Stage-2 Plan, Narration Swap Invariance ---------------------
 
 func test_boon_and_stage2_plan_survive_save_reload_and_narration_swap_preserves_numbers_ac_qs_71_72_73() -> void:
-	var s := _session(7304)
+	var s := _session()
 	var npc: Dictionary = _pick_living_npc_here(s, 30)
 	var npc_id: String = str(npc.id)
 	npc["linh_thach"] = 500
@@ -330,7 +328,7 @@ func test_boon_and_stage2_plan_survive_save_reload_and_narration_swap_preserves_
 # --- AC-QS-146..150: Slot Unbind, 1000-Seed Params, QR Legendary->Major, Reach+Defeat vs 2 Reach, new_person ------
 
 func test_generator_and_validator_edge_contracts_ac_qs_146_to_150() -> void:
-	var s := _session(7305)
+	var s := _session()
 	var npc: Dictionary = _pick_living_npc_here(s, 30)
 	var npc_id: String = str(npc.id)
 	var gen := _QuestGenerator.new(s.gd, s.db, s.builds)
@@ -446,7 +444,7 @@ func test_generator_and_validator_edge_contracts_ac_qs_146_to_150() -> void:
 # --- Event Engine Mercy Guard, Hidden Chronicles Codex Sync & Crafting Provenance ---------------------------------
 
 func test_pending_mercy_guard_hidden_chronicle_codex_sync_and_craft_provenance() -> void:
-	var s := _session(7306)
+	var s := _session()
 	var npc: Dictionary = _pick_living_npc_here(s, 0)
 	var npc_id: String = str(npc.id)
 	var ledger := _open_ledger(s)

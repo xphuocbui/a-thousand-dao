@@ -37,10 +37,7 @@ func test_pulls_follow_sects_f15() -> void:
 
 
 func test_the_built_world_gives_every_person_traits() -> void:
-	var gd := game_data()
-	var r := RandomNumberGenerator.new()
-	r.seed = 7
-	var db: WorldDB = WorldBuilder.new(gd, TestFixtures.tree()).generate(r, "7")
+	var db: WorldDB = cached_world(7)
 	var people: Array = db.find("people", func(p): return bool(p.get("alive", false)) and not bool(p.get("is_beast", false)))
 	for p in people:
 		assert_eq(Array(p.get("npc_traits", {}).get("personality", [])).size(), 3, "%s has three personality traits" % p.id)

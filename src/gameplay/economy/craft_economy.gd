@@ -100,6 +100,31 @@ static func specs(gd: GameData) -> Dictionary:
 
 static var _specs_cache: Dictionary = {}
 static var _recipe_meta_cache: Dictionary = {}   # gd_id -> {cids_sorted, goods_rc: {g: rc}, hk_by_kind: {kind: hk}}
+static var _native_meta_cache: Dictionary = {}   # gd_id -> packed CSR bundle for WorldSimCore.step_economy_markets
+static var _di_avail := PackedFloat64Array()
+static var _di_raw := PackedFloat64Array()
+static var _di_ratio := PackedFloat64Array()
+static var _di_bought := PackedFloat64Array()
+static var _di_ci := PackedFloat64Array()
+static var _di_grp_tot := PackedFloat64Array()
+static var _di_grp_sc := PackedFloat64Array()
+static var _di_grp_bs := PackedFloat64Array()
+static var _di_grp_cs := PackedFloat64Array()
+static var _di_grp_rn := PackedFloat64Array()
+static var _di_nu_ci := PackedInt32Array()
+static var _di_nu_share := PackedFloat64Array()
+static var _di_nu_need := PackedFloat64Array()
+static var _di_nu_f := PackedFloat64Array()
+static var _di_gu_ci := PackedInt32Array()
+static var _di_gu_share := PackedFloat64Array()
+static var _di_gu_gidx := PackedInt32Array()
+static var _di_gu_need := PackedFloat64Array()
+static var _di_gu_f := PackedFloat64Array()
+static var _di_out_c := PackedFloat64Array()
+static var _di_c_fill := PackedFloat64Array()
+static var _st_psf := PackedFloat64Array()
+static var _st_grp_psf := PackedFloat64Array()
+static var _st_hb := PackedFloat64Array()
 
 
 static func _recipe_meta(gd: GameData) -> Dictionary:
@@ -205,6 +230,14 @@ static func _recipe_meta(gd: GameData) -> Dictionary:
 			var pa2: PackedInt32Array = arr_v as PackedInt32Array
 			pa2.append(gi_r)
 			rc_to_gis[rcs] = pa2
+	var max_nu: int = 0
+	var max_gu: int = 0
+	for cid_s in cids_sorted:
+		for cr in class_recipes[cid_s] as Array:
+			if bool(cr[0]):
+				max_nu += 1
+			else:
+				max_gu += 1
 	var out := {
 		"cids_sorted": cids_sorted,
 		"goods_rc": goods_rc,
@@ -218,9 +251,125 @@ static func _recipe_meta(gd: GameData) -> Dictionary:
 		"groups_inv_n": groups_inv_n,
 		"class_recipes": class_recipes,
 		"hk_by_kind": hk_by_kind,
+		"max_nu": max_nu,
+		"max_gu": max_gu,
 	}
 	_recipe_meta_cache[key] = out
 	return out
+
+
+## Returns a cached static CSR recipe/group topology bundle for [method WorldSimBackend.step_economy_markets]
+## remapped onto [param good_to_gi], or `{}` if any recipe good or crafted kind is outside the dense schema.
+static func native_settle_meta(gd: GameData, good_to_gi: Dictionary) -> Dictionary:
+	var gid: int = gd.get_instance_id()
+	var g_count: int = good_to_gi.size()
+	var hit: Variant = _native_meta_cache.get(gid)
+	if hit is Dictionary and is_instance_id_valid(gid) and is_same(instance_from_id(gid), gd):
+		var hd: Dictionary = hit as Dictionary
+		if int(hd.get("good_count", -1)) == g_count:
+			return hd
+	var sp: Dictionary = specs(gd)
+	var rmeta: Dictionary = _recipe_meta(gd)
+	var rmeta_goods: PackedStringArray = rmeta.all_goods
+	var n_rg: int = rmeta_goods.size()
+	var rgi_to_gi := PackedInt32Array()
+	rgi_to_gi.resize(n_rg)
+	for rgi in n_rg:
+		var gi_v: Variant = good_to_gi.get(rmeta_goods[rgi])
+		if gi_v == null:
+			return {}
+		rgi_to_gi[rgi] = int(gi_v)
+	var ck_names := PackedStringArray(KINDS)
+	var n_ck: int = ck_names.size()
+	var ck_has_classes := PackedByteArray()
+	ck_has_classes.resize(n_ck)
+	ck_has_classes.fill(0)
+	var cc_list: Array = rmeta.cids_sorted
+	var n_cc: int = cc_list.size()
+	if n_cc == 0:
+		return {}
+	var groups_gi_raw: Array = rmeta.groups_gi
+	var n_grp: int = groups_gi_raw.size()
+	var grp_offsets := PackedInt32Array()
+	var grp_gi := PackedInt32Array()
+	var grp_inv_n: PackedFloat64Array = rmeta.groups_inv_n
+	for gidx in n_grp:
+		grp_offsets.append(grp_gi.size())
+		for rgi in groups_gi_raw[gidx] as PackedInt32Array:
+			grp_gi.append(rgi_to_gi[rgi])
+	grp_offsets.append(grp_gi.size())
+
+	var cc_kind := PackedInt32Array(); cc_kind.resize(n_cc)
+	var cc_tier := PackedInt32Array(); cc_tier.resize(n_cc)
+	var cc_realm := PackedInt32Array(); cc_realm.resize(n_cc)
+	var cc_rec_offsets := PackedInt32Array()
+	var rec_is_named := PackedByteArray()
+	var rec_share := PackedFloat64Array()
+	var rec_grp_idx := PackedInt32Array()
+	var rec_ing_offsets := PackedInt32Array()
+	var rec_ing_gi := PackedInt32Array()
+	var rec_ing_a := PackedFloat64Array()
+	for cci in n_cc:
+		var cid: String = str(cc_list[cci])
+		var spec: Dictionary = sp[cid]
+		var ck_i: int = KINDS.find(str(spec.kind))
+		if ck_i < 0:
+			return {}
+		cc_kind[cci] = ck_i
+		ck_has_classes[ck_i] = 1
+		cc_tier[cci] = int(spec.tier)
+		cc_realm[cci] = int(spec.realm)
+		cc_rec_offsets.append(rec_is_named.size())
+		for cr in rmeta.class_recipes[cid] as Array:
+			var is_n: bool = bool(cr[0])
+			rec_is_named.append(1 if is_n else 0)
+			rec_share.append(float(cr[1]))
+			rec_ing_offsets.append(rec_ing_gi.size())
+			if is_n:
+				rec_grp_idx.append(-1)
+				var gi_arr: PackedInt32Array = cr[3]
+				var a_arr: PackedFloat64Array = cr[4]
+				for k in gi_arr.size():
+					rec_ing_gi.append(rgi_to_gi[gi_arr[k]])
+					rec_ing_a.append(a_arr[k])
+			else:
+				rec_grp_idx.append(int(cr[3]))
+	cc_rec_offsets.append(rec_is_named.size())
+	rec_ing_offsets.append(rec_ing_gi.size())
+
+	var built := {
+		"good_count": g_count,
+		"ck_names": ck_names,
+		"ck_has_classes": ck_has_classes,
+		"cc_list": cc_list,
+		"n_craft_classes": n_cc,
+		"n_craft_kinds": n_ck,
+		"n_groups": n_grp,
+		"grp_offsets": grp_offsets,
+		"grp_gi": grp_gi,
+		"grp_inv_n": grp_inv_n,
+		"cc_kind": cc_kind,
+		"cc_tier": cc_tier,
+		"cc_realm": cc_realm,
+		"cc_rec_offsets": cc_rec_offsets,
+		"rec_is_named": rec_is_named,
+		"rec_share": rec_share,
+		"rec_grp_idx": rec_grp_idx,
+		"rec_ing_offsets": rec_ing_offsets,
+		"rec_ing_gi": rec_ing_gi,
+		"rec_ing_a": rec_ing_a,
+	}
+	if _native_meta_cache.size() >= 16:
+		var dead: Array = []
+		for k in _native_meta_cache:
+			if not is_instance_id_valid(int(k)):
+				dead.append(k)
+		for k in dead:
+			_native_meta_cache.erase(k)
+		if _native_meta_cache.size() >= 16:
+			_native_meta_cache.clear()
+	_native_meta_cache[gid] = built
+	return built
 
 
 static func _build_specs(gd: GameData) -> Dictionary:
@@ -427,59 +576,63 @@ static func draw_inputs(gd: GameData, db: WorldDB, pre: Dictionary, markets: Arr
 	var ps: float = float(cfg.crafted.ps)
 	var ps_k: float = float(ProvinceBuildings.cfg(gd).get("market_ps_k", 0.1))
 
-	var avail_a := PackedFloat64Array()
-	var raw_a := PackedFloat64Array()
-	var ratio_a := PackedFloat64Array()
-	var bought_a := PackedFloat64Array()
-	var ci_a := PackedFloat64Array()
-	avail_a.resize(n_goods)
-	raw_a.resize(n_goods)
-	ratio_a.resize(n_goods)
-	bought_a.resize(n_goods)
-	ci_a.resize(n_goods)
-	var group_tot := PackedFloat64Array()
-	var group_sc := PackedFloat64Array()
-	var group_bought_sum := PackedFloat64Array()
-	var group_ci_sum := PackedFloat64Array()
-	var group_raw_need := PackedFloat64Array()
-	group_tot.resize(n_groups)
-	group_sc.resize(n_groups)
-	group_bought_sum.resize(n_groups)
-	group_ci_sum.resize(n_groups)
-	group_raw_need.resize(n_groups)
+	var avail_a: PackedFloat64Array = _di_avail; _di_avail = PackedFloat64Array()
+	var raw_a: PackedFloat64Array = _di_raw; _di_raw = PackedFloat64Array()
+	var ratio_a: PackedFloat64Array = _di_ratio; _di_ratio = PackedFloat64Array()
+	var bought_a: PackedFloat64Array = _di_bought; _di_bought = PackedFloat64Array()
+	var ci_a: PackedFloat64Array = _di_ci; _di_ci = PackedFloat64Array()
+	if avail_a.size() < n_goods:
+		avail_a.resize(n_goods)
+		raw_a.resize(n_goods)
+		ratio_a.resize(n_goods)
+		bought_a.resize(n_goods)
+		ci_a.resize(n_goods)
+	var group_tot: PackedFloat64Array = _di_grp_tot; _di_grp_tot = PackedFloat64Array()
+	var group_sc: PackedFloat64Array = _di_grp_sc; _di_grp_sc = PackedFloat64Array()
+	var group_bought_sum: PackedFloat64Array = _di_grp_bs; _di_grp_bs = PackedFloat64Array()
+	var group_ci_sum: PackedFloat64Array = _di_grp_cs; _di_grp_cs = PackedFloat64Array()
+	var group_raw_need: PackedFloat64Array = _di_grp_rn; _di_grp_rn = PackedFloat64Array()
+	if group_tot.size() < n_groups:
+		group_tot.resize(n_groups)
+		group_sc.resize(n_groups)
+		group_bought_sum.resize(n_groups)
+		group_ci_sum.resize(n_groups)
+		group_raw_need.resize(n_groups)
 	var r_by_rci: Array = []
 	r_by_rci.resize(n_rc)
-	var r_ex_by_rci: Array = []
-	r_ex_by_rci.resize(n_rc)
-	var r_xp_by_rci: Array = []
-	r_xp_by_rci.resize(n_rc)
 	var r_bt_by_rci: Array = []
 	r_bt_by_rci.resize(n_rc)
-	var r_has_bt := PackedByteArray()
-	r_has_bt.resize(n_rc)
-	var max_nu: int = 0
-	var max_gu: int = 0
-	for cid_s in cids_sorted:
-		for cr in class_recipes[cid_s] as Array:
-			if bool(cr[0]):
-				max_nu += 1
-			else:
-				max_gu += 1
-	var nu_ci := PackedInt32Array(); nu_ci.resize(max_nu)
-	var nu_share := PackedFloat64Array(); nu_share.resize(max_nu)
-	var nu_gi: Array = []; nu_gi.resize(max_nu)
-	var nu_a: Array = []; nu_a.resize(max_nu)
-	var nu_need := PackedFloat64Array(); nu_need.resize(max_nu)
-	var nu_f := PackedFloat64Array(); nu_f.resize(max_nu)
-	var gu_ci := PackedInt32Array(); gu_ci.resize(max_gu)
-	var gu_share := PackedFloat64Array(); gu_share.resize(max_gu)
-	var gu_gidx := PackedInt32Array(); gu_gidx.resize(max_gu)
-	var gu_need := PackedFloat64Array(); gu_need.resize(max_gu)
-	var gu_f := PackedFloat64Array(); gu_f.resize(max_gu)
-	var out_c := PackedFloat64Array()
-	var c_fill_a := PackedFloat64Array()
-	out_c.resize(cids_sorted.size())
-	c_fill_a.resize(cids_sorted.size())
+	var max_nu: int = int(rmeta.max_nu)
+	var max_gu: int = int(rmeta.max_gu)
+	var nu_ci: PackedInt32Array = _di_nu_ci; _di_nu_ci = PackedInt32Array()
+	var nu_share: PackedFloat64Array = _di_nu_share; _di_nu_share = PackedFloat64Array()
+	var nu_need: PackedFloat64Array = _di_nu_need; _di_nu_need = PackedFloat64Array()
+	var nu_f: PackedFloat64Array = _di_nu_f; _di_nu_f = PackedFloat64Array()
+	if nu_ci.size() < max_nu:
+		nu_ci.resize(max_nu)
+		nu_share.resize(max_nu)
+		nu_need.resize(max_nu)
+		nu_f.resize(max_nu)
+	var nu_gi: Array = []
+	nu_gi.resize(max_nu)
+	var nu_a: Array = []
+	nu_a.resize(max_nu)
+	var gu_ci: PackedInt32Array = _di_gu_ci; _di_gu_ci = PackedInt32Array()
+	var gu_share: PackedFloat64Array = _di_gu_share; _di_gu_share = PackedFloat64Array()
+	var gu_gidx: PackedInt32Array = _di_gu_gidx; _di_gu_gidx = PackedInt32Array()
+	var gu_need: PackedFloat64Array = _di_gu_need; _di_gu_need = PackedFloat64Array()
+	var gu_f: PackedFloat64Array = _di_gu_f; _di_gu_f = PackedFloat64Array()
+	if gu_ci.size() < max_gu:
+		gu_ci.resize(max_gu)
+		gu_share.resize(max_gu)
+		gu_gidx.resize(max_gu)
+		gu_need.resize(max_gu)
+		gu_f.resize(max_gu)
+	var out_c: PackedFloat64Array = _di_out_c; _di_out_c = PackedFloat64Array()
+	var c_fill_a: PackedFloat64Array = _di_c_fill; _di_c_fill = PackedFloat64Array()
+	if out_c.size() < cids_sorted.size():
+		out_c.resize(cids_sorted.size())
+		c_fill_a.resize(cids_sorted.size())
 
 	for m in markets:
 		if not m.has("crafted"):
@@ -712,6 +865,12 @@ static func draw_inputs(gd: GameData, db: WorldDB, pre: Dictionary, markets: Arr
 			c["fill_now"] = fn   # the class's fill: its recipes' fills by output share
 			c["out"] = float(c.plan) * fn
 
+	_di_avail = avail_a; _di_raw = raw_a; _di_ratio = ratio_a; _di_bought = bought_a; _di_ci = ci_a
+	_di_grp_tot = group_tot; _di_grp_sc = group_sc; _di_grp_bs = group_bought_sum; _di_grp_cs = group_ci_sum; _di_grp_rn = group_raw_need
+	_di_nu_ci = nu_ci; _di_nu_share = nu_share; _di_nu_need = nu_need; _di_nu_f = nu_f
+	_di_gu_ci = gu_ci; _di_gu_share = gu_share; _di_gu_gidx = gu_gidx; _di_gu_need = gu_need; _di_gu_f = gu_f
+	_di_out_c = out_c; _di_c_fill = c_fill_a
+
 
 ## Provinces Stage 4: market [param m]'s success rate for crafted [param kind]: the halls of that kind over its regions
 ## (region["halls"]) divide the miss, ps' = 1 - (1 - ps) / (1 + market_ps_k x levels); [param ps] with none.
@@ -742,14 +901,13 @@ static func _avail(gd: GameData, rows: Dictionary, good: String) -> float:
 
 
 ## After the raw classes' prices (step (e)): each crafted class's demand, price, stock and next plan (Formulas E, F, H).
-static func settle(gd: GameData, db: WorldDB, heads_by_market: Dictionary, markets: Array = []) -> void:
+static func settle(gd: GameData, db: WorldDB, heads_by_market: Dictionary, markets: Array = [], mil_by_great_opt: Variant = null) -> void:
 	if markets.is_empty():
 		markets = WorldEconomy._sorted_markets(db)
 	var cfg: Dictionary = _cfg(gd)
 	var sp := specs(gd)
 	var rmeta: Dictionary = _recipe_meta(gd)
 	var all_goods: PackedStringArray = rmeta.all_goods
-	var gi_to_rcid: PackedStringArray = rmeta.gi_to_rcid
 	var groups_gi: Array = rmeta.groups_gi
 	var groups_inv_n: PackedFloat64Array = rmeta.groups_inv_n
 	var class_recipes: Dictionary = rmeta.class_recipes
@@ -757,19 +915,23 @@ static func settle(gd: GameData, db: WorldDB, heads_by_market: Dictionary, marke
 	var n_groups: int = groups_gi.size()
 	var wsh_rec: Dictionary = db.get_record(WorldEconomy.TABLE, "mk_world_shares")
 	var uval_map: Dictionary = TradeGoods.unit_value_map(gd)
-	# Precompute military_spend per great sect in ONE pass over all sects (instead of 11 x 61)
-	var mil_by_great: Dictionary = {}
-	for s in db.all("sects"):
-		if str(s.get("status", "")) != "active":
-			continue
-		var ms: float = SectEconomy.mil_spend_mean(s)
-		if ms == 0.0:
-			continue
-		var sid: String = str(s.id)
-		var lord: String = str(s.get("lord_id", ""))
-		mil_by_great[sid] = float(mil_by_great.get(sid, 0.0)) + ms
-		if lord != "" and lord != sid:
-			mil_by_great[lord] = float(mil_by_great.get(lord, 0.0)) + ms
+	# Reuse precomputed military_spend per great sect from WorldEconomy.season() when passed, else compute in ONE pass.
+	var mil_by_great: Dictionary
+	if mil_by_great_opt is Dictionary:
+		mil_by_great = mil_by_great_opt as Dictionary
+	else:
+		mil_by_great = {}
+		for s: Dictionary in db.all("sects"):
+			if str(s.get("status", "")) != "active":
+				continue
+			var ms: float = SectEconomy.mil_spend_mean(s)
+			if ms == 0.0:
+				continue
+			var sid: String = str(s.id)
+			var lord: String = str(s.get("lord_id", ""))
+			mil_by_great[sid] = float(mil_by_great.get(sid, 0.0)) + ms
+			if lord != "" and lord != sid:
+				mil_by_great[lord] = float(mil_by_great.get(lord, 0.0)) + ms
 	var basket: Array = cfg.demand.basket
 	var tp_by_realm: Array = cfg.crafted.tp_by_realm
 	var bmix_pill: float = float(cfg.classes.bmix.get("pill", 0.0))
@@ -797,10 +959,10 @@ static func settle(gd: GameData, db: WorldDB, heads_by_market: Dictionary, marke
 	var cr_inv_deltap: float = 1.0 / cr_deltap
 	var cr_fill_tol: float = float(cr_cfg.fill_tol)
 	var cr_rho_ref: float = float(cr_cfg.get("rho_ref", 0.0))
-	var psf_a := PackedFloat64Array()
-	psf_a.resize(n_goods)
-	var grp_mean_psf := PackedFloat64Array()
-	grp_mean_psf.resize(n_groups)
+	if _st_psf.size() < n_goods:
+		_st_psf.resize(n_goods)
+	if _st_grp_psf.size() < n_groups:
+		_st_grp_psf.resize(n_groups)
 
 	for m in markets:
 		if not m.has("crafted"):
@@ -814,17 +976,17 @@ static func settle(gd: GameData, db: WorldDB, heads_by_market: Dictionary, marke
 		var m_fill: Array = m.fill
 		var n_hb: int = mini(heads.size(), basket.size())
 		var w_all_by_kind: Dictionary = {}
-		var hb_arr := PackedFloat64Array()
-		hb_arr.resize(n_hb)
+		if _st_hb.size() < n_hb:
+			_st_hb.resize(n_hb)
 		for rl in n_hb:
-			hb_arr[rl] = float(heads[rl]) * float(basket[rl])
+			_st_hb[rl] = float(heads[rl]) * float(basket[rl])
 		for scid in sp:
 			var sspec: Dictionary = sp[scid]
 			var sk: String = str(sspec.kind)
 			if sk == "pill":
 				continue
 			var rl: int = clampi(int(sspec.realm), 0, n_hb - 1)
-			w_all_by_kind[sk] = float(w_all_by_kind.get(sk, 0.0)) + hb_arr[rl]
+			w_all_by_kind[sk] = float(w_all_by_kind.get(sk, 0.0)) + _st_hb[rl]
 		var m_classes: Dictionary = m.classes
 		var gcfg: Dictionary = cfg.goods
 		var sc_sigma: float = float(gcfg.sigma)
@@ -832,7 +994,7 @@ static func settle(gd: GameData, db: WorldDB, heads_by_market: Dictionary, marke
 		var sc_wmin: float = float(gcfg.wsh_min)
 		var sc_one_p_sig: float = 1.0 + sc_sigma
 		var rc_to_gis: Dictionary = rmeta.rc_to_gis
-		psf_a.fill(1.0)
+		_st_psf.fill(1.0)
 		for rc in m_classes:
 			var rc_s: String = str(rc)
 			var mc_rc: Dictionary = m_classes[rc_s]
@@ -844,7 +1006,7 @@ static func settle(gd: GameData, db: WorldDB, heads_by_market: Dictionary, marke
 			var gis_rc: PackedInt32Array = gis_v as PackedInt32Array
 			if not (wsh_rc_v is Dictionary) or (wsh_rc_v as Dictionary).is_empty():
 				for gi_u in gis_rc:
-					psf_a[gi_u] = p_rc
+					_st_psf[gi_u] = p_rc
 				continue
 			var wsh_d: Dictionary = wsh_rc_v as Dictionary
 			var pool_d: Dictionary = mc_rc.pool
@@ -869,7 +1031,7 @@ static func settle(gd: GameData, db: WorldDB, heads_by_market: Dictionary, marke
 				var g_u: String = all_goods[gi_u]
 				var wg_v_u: Variant = wsh_d.get(g_u)
 				if wg_v_u == null:
-					psf_a[gi_u] = p_rc
+					_st_psf[gi_u] = p_rc
 				else:
 					var wg_f: float = float(wg_v_u)
 					var rv_hit: Variant = sc_rv_map.get(g_u)
@@ -881,13 +1043,13 @@ static func settle(gd: GameData, db: WorldDB, heads_by_market: Dictionary, marke
 						var pv_u: float = float(pool_d.get(g_u, 0.0))
 						rv_u = pow((pv_u * inv_tot_c + sc_sigma * w_eff_u) / (sc_one_p_sig * w_eff_u), sc_neg_eta)
 					var sf_u: float = (rv_u * inv_mean) if (use_norm and wg_f > 0.0) else rv_u
-					psf_a[gi_u] = p_rc * sf_u
+					_st_psf[gi_u] = p_rc * sf_u
 		for gidx in n_groups:
 			var grp: PackedInt32Array = groups_gi[gidx]
 			var gsum: float = 0.0
 			for gi in grp:
-				gsum += psf_a[gi]
-			grp_mean_psf[gidx] = gsum * groups_inv_n[gidx]
+				gsum += _st_psf[gi]
+			_st_grp_psf[gidx] = gsum * groups_inv_n[gidx]
 
 		var m_crafted: Dictionary = m.crafted
 		for cid in m_crafted:
@@ -902,12 +1064,12 @@ static func settle(gd: GameData, db: WorldDB, heads_by_market: Dictionary, marke
 				var tier_i: int = int(spec.tier)
 				for rl in n_hb:
 					if int(tp_by_realm[rl]) == tier_i:
-						d_pre += hb_arr[rl] * bmix_pill * (float(m_fill[rl]) if rl < m_fill.size() else 1.0)
+						d_pre += _st_hb[rl] * bmix_pill * (float(m_fill[rl]) if rl < m_fill.size() else 1.0)
 			else:
 				var w_all: float = float(w_all_by_kind.get(kind, 0.0))
 				if w_all > 0.0:
 					var rl: int = clampi(int(spec.realm), 0, n_hb - 1)
-					d_pre = goods_frac * mil * float(mil_mix.get(kind, 0.0)) * (hb_arr[rl] / w_all)
+					d_pre = goods_frac * mil * float(mil_mix.get(kind, 0.0)) * (_st_hb[rl] / w_all)
 			var d: float = maxf(0.0, d_pre)
 			var s: float = float(c.get("out", 0.0))
 			if has_pl:
@@ -939,9 +1101,9 @@ static func settle(gd: GameData, db: WorldDB, heads_by_market: Dictionary, marke
 					var gi_arr: PackedInt32Array = cr[3]
 					var a_arr: PackedFloat64Array = cr[4]
 					for k in gi_arr.size():
-						rc_cost += a_arr[k] * psf_a[gi_arr[k]]
+						rc_cost += a_arr[k] * _st_psf[gi_arr[k]]
 				else:
-					rc_cost = grp_mean_psf[int(cr[3])]
+					rc_cost = _st_grp_psf[int(cr[3])]
 				cost += float(cr[1]) * rc_cost
 			var plan_now: float = float(c.plan)
 			var plan_ref_now: float = float(c.plan_ref)
