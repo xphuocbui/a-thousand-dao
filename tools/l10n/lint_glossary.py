@@ -36,9 +36,9 @@ REPO_ROOT = SCRIPT_DIR.parents[1]
 DEFAULT_DATA_DIR = REPO_ROOT / "assets" / "data"
 DEFAULT_PO_DIR = REPO_ROOT / "assets" / "l10n" / "ui"
 
-# Exact baseline key immutability fingerprints (474 combat_effects.json keys, 168 effect_icons keys).
-BASELINE_COMBAT_EFFECTS_COUNT = 474
-BASELINE_COMBAT_EFFECTS_SHA256 = "30c67480a857eda13ccf45dcbd0e907e9dffd9d710d2820a871a2d8184adc84c"
+# Exact baseline key immutability fingerprints (695 combat_effects.json keys: 474 original + 221 #39 The Way; 168 effect_icons keys).
+BASELINE_COMBAT_EFFECTS_COUNT = 695
+BASELINE_COMBAT_EFFECTS_SHA256 = "54057a5eb88f941c07bcd173b7d2c591717824cb5a39f104a3484d6529bf6992"
 BASELINE_EFFECT_ICONS_COUNT = 168
 BASELINE_EFFECT_ICONS_SHA256 = "8cd5114877ab684a9f2a471fc9496a2024726eaf36bc29e650ffc219e6efc3af"
 
@@ -631,7 +631,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(v.format_line(), file=sys.stderr)
             print(f"FAIL: K_collision = {len(violations)}", file=sys.stderr)
         else:
-            print("OK: K_collision = 0 (glossary SSOT, C1-C10, ui_terms links, and 474+168 key immutability passed).")
+            print(f"OK: K_collision = 0 (glossary SSOT, C1-C10, ui_terms links, and {BASELINE_COMBAT_EFFECTS_COUNT}+{BASELINE_EFFECT_ICONS_COUNT} key immutability passed).")
 
     return 0 if not violations else 1
 

@@ -183,6 +183,11 @@ func create_person(rng: RandomNumberGenerator, opts: Dictionary = {}) -> String:
 	var exception: String = str(opts.get("exception", ""))
 	if not c.is_beast:
 		_learn_techniques(c, rng, arch_id, exception)
+		if not c.is_player:
+			if opts.has("ways_unlocked"):
+				c.ways_unlocked = Character.normalize_ways_unlocked(opts["ways_unlocked"])
+			elif c.realm_index >= 2 and created_by != "cast" and bool(opts.get("roll_dao_way", true)):
+				DaoWay.npc_roll_way(c, _gd, _db, _resolve_grow_seed(str(opts.get("game_seed", ""))))
 		var alloc_budget_ms: float = float(opts.get("tree_alloc_budget_ms", NAN))
 		_allocate_tree(c, rng, arch_id, alloc_budget_ms, exception)
 		_equip_build(c, rng, arch_id)
@@ -306,6 +311,9 @@ func _power_fp_matches(cd: Dictionary, rec: Dictionary) -> bool:
 		return false
 	if bool(cd.get("nat_p", false)) != bool(rec.get("natal_paused", false)):
 		return false
+	var wu_v: Variant = rec.get("ways_unlocked")
+	if int(cd.get("wu_n", 0)) != ((wu_v as Array).size() if wu_v is Array else 0):
+		return false
 	var ch_keys: Array = _combat_hall_keys(_gd)
 	if ch_keys.is_empty():
 		return true
@@ -383,6 +391,7 @@ func _make_power_entry(rec: Dictionary, prof: Dictionary, cap_mult: float) -> Di
 		"ic_n": (ic_v as Array).size() if ic_v is Array else 0,
 		"nat_id": str(rec.get("natal_item_id", "")),
 		"nat_p": bool(rec.get("natal_paused", false)),
+		"wu_n": (rec.get("ways_unlocked") as Array).size() if rec.get("ways_unlocked") is Array else 0,
 		"prof": prof,
 		"cap_mult": cap_mult,
 	}
@@ -397,6 +406,7 @@ func _power_and_cache(c: Character, rec: Dictionary) -> float:
 			var fx: Dictionary = _gd.capability(int(id)).get("npc_effect", {})
 			if str(fx.get("type", "")) == "chien_luc_mult":
 				cap_mult *= float(fx.value)
+		cap_mult *= DaoWay.npc_power_mult(c, _gd)
 	var prof: Dictionary = res.profile
 	if not prof.is_empty() and c.id != "" and _db != null:
 		_db_power_cache(_db)[c.id] = _make_power_entry(rec, prof, cap_mult)
@@ -431,11 +441,13 @@ func sheet_of(c: Character) -> StatSheet:
 func power_of(c: Character) -> float:
 	var sheet := StatSheet.build_numeric(c, _gd, _db, _tree)
 	var power: float = CombatPower.compute_total(c, _gd, _db, sheet)
-	# An NPC's capabilities act through their simplified npc_effect (Formulas G).
+	# An NPC's capabilities and abstract Way act through their simplified multipliers (Formulas G, D3).
 	for id in c.capabilities:
 		var fx: Dictionary = _gd.capability(int(id)).get("npc_effect", {})
 		if str(fx.get("type", "")) == "chien_luc_mult" and not c.is_player:
 			power *= float(fx.value)
+	if not c.is_player:
+		power *= DaoWay.npc_power_mult(c, _gd)
 	return power
 
 
@@ -864,7 +876,9 @@ func _equip_build(c: Character, rng: RandomNumberGenerator, arch_id: String) -> 
 func _allocate_tree(c: Character, rng: RandomNumberGenerator, arch_id: String, budget_ms_override: float = NAN, exception: String = "") -> void:
 	var start: int = _tree.npc_start(c.linh_can, _gd)
 	c.tree_nodes = [start] if start >= 0 else []
-	c.tree_points = tree_points_for(c.realm_index, c.stage)
+	var pts_total: int = tree_points_for(c.realm_index, c.stage)
+	var split: Dictionary = DaoWay.npc_point_split(c, _gd, pts_total)
+	c.tree_points = int(split.map_points)
 	if c.tree_points <= 0:
 		return
 	var lineage: Dictionary = _sect_lineage_for(c, exception)
@@ -1310,6 +1324,8 @@ func _write_build_fields(rec: Dictionary, c: Character, update_power: bool, extr
 	rec["tree_nodes"] = c.tree_nodes.duplicate()
 	rec["tree_points"] = c.tree_points
 	rec["tree_baseline"] = c.tree_baseline
+	rec["ways_unlocked"] = Character.normalize_ways_unlocked(c.ways_unlocked)
+	rec["way_nodes_open"] = Character.normalize_way_nodes_open(c.way_nodes_open)
 	rec["capabilities"] = c.capabilities.duplicate()
 	rec["linh_can"] = c.linh_can.to_dict()
 	rec["techniques"] = c.techniques.duplicate(true)
@@ -1362,14 +1378,19 @@ func _apply_stage_up_steps(
 	step_rng: RandomNumberGenerator,
 	now_season: int,
 	budget_ms_override: float,
-	extra_fields: Dictionary
+	extra_fields: Dictionary,
+	had_way_before: bool = true
 ) -> int:
 	var had_cap3: bool = c.has_capability(3)
 	var new_level: int = Ladder.stage_first_level(_gd, c.realm_index, c.stage)
 	c.level = new_level
 	var delta_pts: int = 0
 	if new_level > c.level_peak:
-		delta_pts = maxi(0, Ladder.points_total(_gd, new_level) - Ladder.points_total(_gd, c.level_peak))
+		var new_total: int = Ladder.points_total(_gd, new_level)
+		var prev_total: int = Ladder.points_total(_gd, c.level_peak)
+		var new_map: int = int(DaoWay.npc_point_split(c, _gd, new_total).map_points)
+		var prev_map: int = int(DaoWay.npc_point_split(c, _gd, prev_total).map_points) if had_way_before else prev_total
+		delta_pts = maxi(0, new_map - prev_map)
 		c.tree_points += delta_pts
 		c.level_peak = new_level
 	if c.tree_points > 0 and _tree != null:
@@ -1459,8 +1480,14 @@ func on_breakthrough(
 	var bt_rng := RandomNumberGenerator.new()
 	bt_rng.seed = RngUtils.stable_hash("%s:npc_grow:%s:%d:0" % [eff_seed, person_id, c.realm_index])
 	var extra_fields := {}
-	# (1) Incremental Đạo Đồ points & technique layer step at (r', 0) (unlocks cap_realm_min = 2 at Core Formation).
-	var delta_pts: int = _apply_stage_up_steps(c, rec, bt_rng, now_season, budget_ms_override, extra_fields)
+	# (0) Core Formation+ NPC Way roll once per eligible realm while holding no Way (`dao.md` Rule 11, AC-DAO-12, 25).
+	var had_way_before: bool = not c.ways_unlocked.is_empty()
+	if c.realm_index >= 2 and not had_way_before:
+		var bt_year: int = now_season / 4 if now_season > 0 else 0
+		var bt_season: int = now_season % 4 if now_season > 0 else 0
+		DaoWay.npc_roll_way(c, _gd, _db, eff_seed, null, bt_year, bt_season)
+	# (1) Incremental Đạo Đồ points (deducting P_npc via Formulas D3) & technique layer step at (r', 0).
+	var delta_pts: int = _apply_stage_up_steps(c, rec, bt_rng, now_season, budget_ms_override, extra_fields, had_way_before)
 	# (2) Prioritized held-gear equip pass (closing #13 OQ #30 & AC-ID-102; uncapped Rule 11 slots #13 OQ #26).
 	var held_res: Dictionary = _equip_held_gear_on_breakthrough(c)
 	var sheet: StatSheet = held_res.sheet as StatSheet

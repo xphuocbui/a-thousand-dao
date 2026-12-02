@@ -250,6 +250,24 @@ func build_sig(person: Dictionary) -> String:
 	var comp_sig: Array = _companion_sig(person)
 	if not comp_sig.is_empty():
 		parts.append(comp_sig)
+	# System #39 The Way (ADR-0016 Decision 5): append normalized ways_unlocked & way_nodes_open when non-empty
+	# so pre-M3 cast_ratings.json signatures remain bit-identical while any Way glimpse or node buy invalidates cache.
+	var raw_ways_u: Variant = person.get("ways_unlocked", null)
+	var raw_way_nodes: Variant = person.get("way_nodes_open", null)
+	var has_ways_u: bool = raw_ways_u is Array and not (raw_ways_u as Array).is_empty()
+	var has_way_nodes: bool = raw_way_nodes is Dictionary and not (raw_way_nodes as Dictionary).is_empty()
+	if has_ways_u or has_way_nodes:
+		var norm_ways_u: Array = Character.normalize_ways_unlocked(raw_ways_u) if has_ways_u else []
+		var norm_way_nodes: Dictionary = {}
+		if has_way_nodes:
+			var clean_wn: Dictionary = Character.normalize_way_nodes_open(raw_way_nodes)
+			var wkeys: Array = clean_wn.keys()
+			wkeys.sort()
+			for wk in wkeys:
+				var arr_i: Array = Array(clean_wn[wk]).duplicate()
+				arr_i.sort()
+				norm_way_nodes[str(wk)] = arr_i
+		parts.append(["ways", norm_ways_u, norm_way_nodes])
 	var sig := str(_stable_hash(JSON.stringify(parts, "", true)))
 	if _planning:
 		_plan_sigs[pid] = sig

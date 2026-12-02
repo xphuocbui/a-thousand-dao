@@ -1685,6 +1685,128 @@ static func held_arts(c: Character, gd: GameData) -> Array:
 	return out
 
 
+## Formulas D3 (`design/gdd/dao.md`, `AC-DAO-11`, `ADR-0016` Decision 5):
+## Splits [param points_total] for an NPC holding a Way into:
+## - `p_npc = min(C_dao, floor(npc_dao_share * points_total))` (at defaults `C_dao = 298`, `share = 0.25`)
+## - `map_points = points_total - p_npc`
+## - `power_mult = (map_points + dao_premium * p_npc) / map_points` (`1.330-1.333` at `dao_premium = 1.0`).
+## Returns `{p_npc: 0, map_points: points_total, power_mult: 1.0}` for players, beasts, or NPCs without a Way.
+static func npc_point_split(c: Character, gd: GameData, points_total: int) -> Dictionary:
+	var pts: int = maxi(0, points_total)
+	if c == null or c.is_player or c.is_beast or c.ways_unlocked.is_empty() or pts <= 0:
+		return {"p_npc": 0, "map_points": pts, "power_mult": 1.0}
+	var consts: Dictionary = constants(gd) if gd != null else {}
+	var c_cost: int = maxi(1, int(consts.get("dao_node_cost", 2)))
+	var n_count: int = maxi(2, int(consts.get("dao_node_count", 150)))
+	var c_dao: int = (n_count - 1) * c_cost
+	var dao_premium: float = float(consts.get("dao_premium", 1.0))
+	var share: float = clampf(float(consts.get("npc_dao_share", 0.25)), 0.0, 0.99)
+	var p_npc: int = mini(c_dao, int(floorf(share * float(pts))))
+	var map_points: int = pts - p_npc
+	if map_points <= 0:
+		p_npc = maxi(0, pts - 1)
+		map_points = pts - p_npc
+	var power_mult: float = (float(map_points) + dao_premium * float(p_npc)) / float(map_points) if map_points > 0 else 1.0
+	return {
+		"p_npc": p_npc,
+		"map_points": map_points,
+		"power_mult": power_mult,
+	}
+
+
+## Returns the Formulas D3 `power_mult` for a non-player, non-beast NPC holding an abstract Way
+## (`not c.ways_unlocked.is_empty()` and `c.way_nodes_open.is_empty()`), or `1.0` otherwise (`AC-DAO-16`).
+static func npc_power_mult(c: Character, gd: GameData) -> float:
+	if c == null or gd == null or c.is_player or c.is_beast \
+			or c.ways_unlocked.is_empty() or not c.way_nodes_open.is_empty():
+		return 1.0
+	var lv: int = c.level if c.level > 0 else Ladder.stage_first_level(gd, c.realm_index, c.stage)
+	var pts_total: int = Ladder.points_total(gd, lv)
+	if pts_total <= 0:
+		return 1.0
+	return float(npc_point_split(c, gd, pts_total).get("power_mult", 1.0))
+
+
+## Deterministic Core Formation+ NPC Way assignment (`dao.md` Rule 11, Formulas D3, `AC-DAO-12`, `AC-DAO-25`).
+## Rolls once per eligible realm (`realm_index >= 2`) while `c.ways_unlocked` is empty, using keyed RNG
+## `"npc_dao:<seed>:<npc_id>:<realm>"` (or caller-supplied [param rng] when [param game_seed_str] is empty).
+## On success, picks uniformly from [method eligible_ways] in canonical `dao.json` id order, sets
+## `c.ways_unlocked = [way_id]`, writes **one** WorldDB `"npc_dao_way"` fact, and returns `way_id`.
+## If the roll fails or `|E| == 0`, returns `""` and leaves `c.ways_unlocked` empty so later realms may retry.
+static func npc_roll_way(
+	c: Character,
+	gd: GameData,
+	db: WorldDB,
+	game_seed_str: String,
+	rng: RandomNumberGenerator = null,
+	year: int = 0,
+	season: int = 0
+) -> String:
+	if c == null or gd == null or c.is_player or c.is_beast:
+		return ""
+	if c.realm_index < 2:
+		return ""
+	if not c.ways_unlocked.is_empty():
+		return ""
+	if gd.file(DATA_FILE).is_empty():
+		return ""
+	var chance: float = clampf(float(constants(gd).get("npc_dao_chance", 0.5)), 0.0, 1.0)
+	var r: RandomNumberGenerator
+	if rng != null and game_seed_str == "":
+		r = rng
+	else:
+		r = RandomNumberGenerator.new()
+		r.seed = RngUtils.stable_hash("npc_dao:%s:%s:%d" % [game_seed_str, c.id, c.realm_index])
+	if not RngUtils.chance(r, chance):
+		return ""
+	var elig: PackedStringArray = eligible_ways(c, gd)
+	if elig.is_empty():
+		return ""
+	var pick_idx: int = r.randi_range(0, elig.size() - 1)
+	var way_id: String = elig[pick_idx]
+	c.ways_unlocked = [way_id]
+	if db != null and c.id != "":
+		var eff_year: int = year
+		var eff_season: int = season
+		if eff_year == 0 and eff_season == 0:
+			var now_s: int = Ties.now(db)
+			if now_s > 0:
+				eff_year = now_s / 4
+				eff_season = now_s % 4
+		var w: Dictionary = way(gd, way_id)
+		var wname: String = str(w.get("name", way_id))
+		var wgloss: String = str(w.get("gloss", ""))
+		var places_arr: Array = [c.location_id] if c.location_id != "" else []
+		db.log_event(
+			eff_year,
+			eff_season,
+			"npc_dao_way",
+			"%s comprehends %s." % [c.name if c.name != "" else c.id, wname],
+			[c.id],
+			places_arr,
+			[],
+			{
+				"way_id": way_id,
+				"way_name": wname,
+				"way_gloss": wgloss,
+				"realm": c.realm_index,
+				"fact": true,
+			}
+		)
+	return way_id
+
+
+## Returns all WorldDB `"npc_dao_way"` fact records referencing [param person_id] (`AC-DAO-25`).
+static func npc_way_facts(db: WorldDB, person_id: String) -> Array:
+	var out: Array = []
+	if db == null or person_id == "":
+		return out
+	for ev in db.events_of(person_id):
+		if ev is Dictionary and str((ev as Dictionary).get("type", "")) == "npc_dao_way":
+			out.append(ev)
+	return out
+
+
 ## Canonical StatSheet Breakdown source string for a Way node: `"The Way: <way> — <node>"`.
 static func source_name(way_name: String, node_name: String) -> String:
 	return "The Way: %s — %s" % [way_name, node_name]

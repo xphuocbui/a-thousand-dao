@@ -1,7 +1,7 @@
 # Story 003: Way Combat Effects, Capstones, Single C++17 `FightCore` & `RatingService` Parity, and Core Formation+ NPC Way Assignment
 
 > **Epic**: The Way — Scoped Alpha Subset (Đạo)
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Core
 > **Type**: Integration
 > **Estimate**: M
@@ -33,14 +33,14 @@
 
 *From GDD `design/gdd/dao.md` (Rules 3, 4, 10, 11; Formulas D3; `AC-DAO-11`, `12`, `16`, `22`, `25`, `29`), `ADR-0015`, and `ADR-0016` Decision 5:*
 
-- [ ] **12 Flagship Ways Combat Effects & Capstones in `combat_effects.json` + Single C++17 `FightCore` Compilation (`TR-effects-001`, `TR-combat-001`, `TR-combat-002`, `AC-DAO-22`)**:
+- [x] **12 Flagship Ways Combat Effects & Capstones in `combat_effects.json` + Single C++17 `FightCore` Compilation (`TR-effects-001`, `TR-combat-001`, `TR-combat-002`, `AC-DAO-22`)**:
   - Every combat Effect (`minor`, `major`) and capstone (`keystone`, `enabler`) across all 12 flagship Ways in `assets/data/dao.json` has a validated entry in `assets/data/combat_effects.json` (passing `EffectCompiler` in Godot, `NativeLibrary` in C++, and `engine.py` validation in Python; out-of-fight Effects explicitly flagged `"not_run": true` with their domain hook wired where applicable, e.g., herb ageing / risky breakthrough odds per `AC-DAO-29`), and any rare Way art (`node.art`) resolves cleanly from `assets/data/combat_library.json` with typed damage parts.
   - `FighterCompiler.character_build_file()` merges `DaoWay.held_effects(c, gd)` (deduplicated, sorted, omitting suppressed duplicate shared minors) into `d["tree_effects"]` (with `tree_lines_on_sheet = true`) and exposes owned Way arts respecting realm art-slot caps (never forcing a slot).
   - Flagship capstones (including *One Sword* / *Ten Thousand Swords* / *Called Blow* / *Unmoving Heart* / *Body Is the Sword* / *Winter Never Ends* on `kiem` plus representative capstones across elemental/archetype Ways) execute measurably in real `FightCore` fights via both Godot (`FightBackend.compile_build_file()` + `FightBackend.run()`) and Python (`fight.py` / `test_engine.py`), with `parity_export.py --check --quick`, `export_combat_library.py --check`, and `tests/unit/combat` all passing.
-- [ ] **`RatingService.build_sig(p)` Parity & Synchronous Player Re-Rating (`TR-power-001`, `TR-power-002`, `ADR-0003`)**:
+- [x] **`RatingService.build_sig(p)` Parity & Synchronous Player Re-Rating (`TR-power-001`, `TR-power-002`, `ADR-0003`)**:
   - `RatingService.build_sig(person)` incorporates normalized `ways_unlocked` and `way_nodes_open` (JSON float/int normalized so save/load leaves `build_sig` identical), invalidating stale ratings immediately when a Way is glimpsed or a Way node is applied via `GameSession.way_apply()`.
   - `RatingService.run_panel()` compiles Way-bearing characters cleanly through `FightBackend.compile_build_file()` and `run_panels_batch()` within existing `<= 200 ms` player-panel budgets and `0` packing refusals.
-- [ ] **Deterministic Core Formation+ NPC Way Assignment (`Formulas D3`, `AC-DAO-11`, `12`, `16`, `25`)**:
+- [x] **Deterministic Core Formation+ NPC Way Assignment (`Formulas D3`, `AC-DAO-11`, `12`, `16`, `25`)**:
   - `DaoWay.npc_point_split(c, gd, points_total)` implements Formulas D3 exactly: at `dao_full_points = 298`, `dao_premium = 1.0`, `npc_dao_share = 0.25`, stage totals `161 -> (40, 121, 1.331)`, `216 -> (54, 162, 1.333)`, `278 -> (69, 209, 1.330)`, `458 -> (114, 344, 1.331)`, `566 -> (141, 425, 1.332)` (each `±0.001`; `1.000` with no Way; `AC-DAO-11`).
   - `BuildGenerator` (at Core Formation+ generation) and `WorldTicker` (on NPC breakthrough to a new realm `>= 2`) call `DaoWay.npc_roll_way()` once per eligible realm using keyed RNG `"npc_dao:<seed>:<npc_id>:<realm>"` at `npc_dao_chance = 0.5`: over `16,000` trials `50% ± 1.6 pp` succeed; an NPC generated at Core Formation rolls once for its current realm only; an NPC holding a Way never rolls again; empty eligibility leaves it with none so it rolls again next realm (`AC-DAO-12`).
   - Assigned NPCs store `ways_unlocked = [way_id]` on their WorldDB person record, write **one** WorldDB fact (`AC-DAO-25`, surviving save/load round-trips), pass `map_points` (not `points_total`) to `BuildGenerator.allocate()` / `DaoDoAllocator`, and apply `power_mult` to compiled NPC combat power (`AC-DAO-16`).
@@ -69,16 +69,17 @@
 
 ## Files
 
-*Expected code, data, and test files:*
+*Implemented code, data, and test files (0 C++ / DLL edits required — all 221 new Way Effects express cleanly in existing `pack_common.hpp` / `EffectCompiler` primitives):*
 
-- `assets/data/combat_effects.json` (add validated runtime Effect & capstone entries for the 12 flagship Ways)
-- `tools/design/dao/lint_dao.py` (enable cross-file `combat_effects.json` & `combat_library.json` validation)
-- `src/gameplay/dao/dao_way.gd` (add `held_effects`, `held_arts`, `npc_roll_way`, `npc_point_split`)
-- `src/gameplay/combat/fight/fighter_compiler.gd` (merge Way `held_effects` into `d["tree_effects"]`, expose Way arts, apply NPC Formulas D3 `power_mult`)
-- `src/gameplay/combat/ranking/rating_service.gd` (include normalized `ways_unlocked` & `way_nodes_open` in `build_sig(person)`)
-- `src/gameplay/build/build_generator.gd` & `src/gameplay/world/world_ticker.gd` (Core Formation+ NPC Way roll, WorldDB fact, `map_points` deduction)
-- *(Only if a flagship capstone requires a new generic combat op)* `native/fight_core/src/*`, `src/gameplay/combat/fight/native/native_pack.gd`, `tools/design/combat_sim/_native_pack.py`
-- `tests/integration/dao/dao_way_combat_and_npc_test.gd` (new — GdUnit4 suite verifying `AC-DAO-11`, `12`, `16`, `22`, `25`, capstone execution in `FightCore`, `NativeLibrary.compile_build_file()`, and `RatingService.build_sig(p)`)
+- `assets/data/combat_effects.json` (purely additive: +221 Way Effect & capstone entries across the 12 flagship Ways, `474 -> 695` keys; 203 active combat + 18 out-of-fight `not_run: true`; all 474 original keys preserved verbatim)
+- `tools/l10n/lint_glossary.py` (updated `BASELINE_COMBAT_EFFECTS_COUNT = 695` & `BASELINE_COMBAT_EFFECTS_SHA256` after purely additive `#39` Way Effects)
+- `tools/design/dao/lint_dao.py` (cross-file `combat_effects.json` Effect validation + selftest #21 `dangling_effect`, 23 fixtures total)
+- `src/gameplay/dao/dao_way.gd` (`npc_point_split`, `npc_power_mult`, `npc_roll_way`, `npc_way_facts` implementing Formulas D3 + deterministic Core Formation+ NPC Way rolls)
+- `src/gameplay/combat/fight/fighter_compiler.gd` (merge `DaoWay.held_effects` into `d["tree_effects"]` in `character_build_file` & swap path, expose Way arts respecting slot cap, apply NPC Formulas D3 `power_mult`)
+- `src/gameplay/combat/ranking/rating_service.gd` (include normalized `ways_unlocked` & `way_nodes_open` in `build_sig(person)` when non-empty; preserves pre-M3 `cast_ratings.json` signatures bit-for-bit)
+- `src/gameplay/build/build_generator.gd` (Core Formation+ NPC Way roll at generation & breakthrough, `map_points` deduction via `npc_point_split`, `power_mult` scaling, persistence of `ways_unlocked` / `way_nodes_open`)
+- `src/gameplay/world/world_ticker.gd` (protect `fact: true` & `"npc_dao_way"` / `"dao_glimpse"` / `"dao_capstone"` events from Spring S11 pruning)
+- `tests/integration/dao/dao_way_combat_and_npc_test.gd` (new — 7 GdUnit4 integration cases covering AC-1, AC-2, AC-3, all 230 Way Effects in `EffectCompiler` & C++ `NativeLibrary`, 17 flagship capstones across all 12 Ways in real `FightCore` fights, `RatingService.build_sig` + `run_panel` <= 200 ms, Formulas D3 exact split, 16,000-trial roll rate, WorldDB fact save/load)
 
 ---
 
@@ -105,14 +106,24 @@
 
 **Story Type**: Integration
 **Required evidence**:
-- Automated GdUnit4 suites:
-  - `python -I tools/run-tests-balanced.py tests/integration/dao/dao_way_combat_and_npc_test.gd tests/unit/combat/native_compile_parity_test.gd tests/parity/combat_parity_test.gd` (exit code 0, 0 failures, 0 orphans)
-- Python combat & linter verification:
-  - `python -I tools/design/combat_sim/test_engine.py`
-  - `python -I tools/design/combat_sim/parity_export.py --check --quick`
-  - `python -I tools/design/dao/lint_dao.py --check`
+- Automated GdUnit4 suites (`python -I tools/run-tests-balanced.py --jobs 4`):
+  - `tests/integration/dao/dao_way_combat_and_npc_test.gd` — 7/7 PASS
+  - `tests/integration/dao/dao_way_session_test.gd` — 5/5 PASS
+  - `tests/unit/dao/dao_way_loader_test.gd` — 4/4 PASS
+  - `tests/parity/native_compile_parity_test.gd` — 7/7 PASS
+  - `tests/parity/combat_parity_test.gd` — 36/36 PASS (4 shards)
+  - `tests/unit/ranking/rating_service_test.gd` — 7/7 PASS
+  - `tests/unit/l10n/glossary_lint_test.gd` — 4/4 PASS
+  - `tests/integration/world/cast_ratings_digest_and_census_gate_test.gd` — 3/3 PASS
+  - Total: **73/73 PASS** across 11 units in 7 buckets (`wall 41.8s`, exit code `0`, `0` failures, `0` errors, `0` orphans)
+- Python combat & linter verification (all exit code `0`):
+  - `python -I tools/design/dao/lint_dao.py --check --selftest` — PASS (`12 Ways (6 open), 1792 nodes, 52 capstones, 0 errors`; 23/23 selftests PASS)
+  - `python -I tools/l10n/lint_glossary.py` — OK (`K_collision = 0`, `695+168` key immutability passed)
+  - `python -I tools/design/combat_sim/export_combat_library.py --check` — `same`
+  - `python -I tools/design/combat_sim/test_engine.py` — PASS
+  - `python -I tools/design/combat_sim/parity_export.py --check --quick` — PASS (all 62 golden snapshots `same`)
 
-**Status**: [ ] Pending implementation
+**Status**: [x] Verified (2026-12-02)
 
 ---
 
