@@ -248,7 +248,7 @@ func kind() -> String:
 
 
 func window_title(_v: Dictionary) -> String:
-	return "Artifact Refining (Luyện Bảo)"
+	return _t_dyn("Artifact Refining (Luyện Bảo)")
 
 
 func column_width() -> int:
@@ -1041,7 +1041,7 @@ func _build_r1_and_r2() -> void:
 	]
 	for td in tab_defs:
 		var idx: int = int(td[0])
-		var lbl: String = str(td[1])
+		var lbl: String = _t_dyn(str(td[1]))
 		var b := Button.new()
 		b.name = "Tab_%d" % idx
 		b.text = lbl
@@ -1411,8 +1411,8 @@ func _update_preview_only() -> void:
 # --- R3 Tab 1: Custom Forging ---------------------------------------------------------------------------------
 
 func _build_r3_forge() -> void:
-	var sec_target: VBoxContainer = _make_section(_r3_col, "TARGET & MODE", true)
-	_add_search_box(sec_target, "Search bases… (Ctrl+F)")
+	var sec_target: VBoxContainer = _make_section(_r3_col, _t_dyn("TARGET & MODE"), true)
+	_add_search_box(sec_target, _t_dyn("Search bases… (Ctrl+F)"))
 
 	# 5 Role filter chips + All
 	var chips := HFlowContainer.new()
@@ -1422,7 +1422,7 @@ func _build_r3_forge() -> void:
 	sec_target.add_child(chips)
 	for rc in ROLE_CHIPS:
 		var rk: String = str(rc[0])
-		var rl: String = str(rc[1])
+		var rl: String = _t_dyn(str(rc[1]))
 		var b := Button.new()
 		b.name = "RoleChip_" + rk
 		b.text = rl

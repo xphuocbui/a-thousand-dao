@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "locale": "vi",
+  "domain": "province_buildings",
+  "records": {
+    "mine_works": {
+      "name": "Khai khoáng"
+    },
+    "hunting_lodge": {
+      "name": "Săn thú quán"
+    },
+    "spirit_fields": {
+      "name": "Linh điền"
+    },
+    "vein_dressing": {
+      "name": "Tu mạch"
+    },
+    "road": {
+      "name": "Quan lộ"
+    },
+    "caravan_post": {
+      "name": "Dịch trạm"
+    },
+    "landing": {
+      "name": "Bến"
+    },
+    "storehouse": {
+      "name": "Kho"
+    },
+    "market_hall": {
+      "name": "Thị đường"
+    },
+    "granary": {
+      "name": "Kho lương"
+    },
+    "warding_wall": {
+      "name": "Hộ tường"
+    },
+    "gathering_array": {
+      "name": "Đại tụ linh trận"
+    },
+    "spirit_grove": {
+      "name": "Linh lâm"
+    },
+    "qi_channel": {
+      "name": "Dẫn linh cừ"
+    },
+    "alchemy_hall": {
+      "name": "Đan phòng"
+    },
+    "artifact_forge": {
+      "name": "Luyện khí phòng"
+    },
+    "talisman_hall": {
+      "name": "Phù lục đường"
+    },
+    "formation_hall": {
+      "name": "Trận pháp đường"
+    },
+    "scripture_pavilion": {
+      "name": "Tàng kinh các"
+    },
+    "meditation_chamber": {
+      "name": "Tĩnh thất"
+    },
+    "recruitment_hall": {
+      "name": "Chiêu sinh điện"
+    }
+  }
+}

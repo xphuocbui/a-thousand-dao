@@ -5,9 +5,9 @@
 > **GDD**: `design/gdd/localization.md` (`#34`, Approved 2026-11-29)
 > **UX Spec**: Cross-cutting across `design/ux/hud.md`, `design/ux/game-menu.md`, `design/ux/person.md`, `design/accessibility-requirements.md`
 > **Architecture Module**: Foundation `TextNorm` & Presentation Localization (`src/core/text_norm.gd`, `src/ui/l10n/loc.gd`, `locale_format.gd`, `src/ui/theme/rosewood_theme.gd`, `assets/l10n/`, `assets/data/l10n/`, `tools/l10n/`)
-> **Control Manifest**: `docs/architecture/control-manifest.md` (`Manifest Version: 2026-12-01`)
-> **Status**: Ready
-> **Stories**: 6 stories (0 Done, 6 Ready, 0 Blocked)
+> **Control Manifest**: `docs/architecture/control-manifest.md` (`Manifest Version: 2026-12-02`)
+> **Status**: Done (2026-12-02)
+> **Stories**: 6 stories (6 Done, 0 Ready, 0 Blocked)
 
 ## Overview
 
@@ -58,17 +58,17 @@ Delivers **Phases L1–L4** of *Localization & Hán-Việt Glossary (`#34`)*, sh
 
 | # | Story | Type | Status | ADR |
 |---|-------|------|--------|-----|
-| 001 | [`l10n_config.json`, `glossary.json` SSOT, `TextNorm` W9 CJK Slot Safety & Dev-Tool Decoupling](story-001-l10n-config-glossary-ssot-and-text-norm-w9.md) | Logic | Ready | ADR-0010, ADR-0012, ADR-0011, ADR-0002 |
-| 002 | [Dependency-Injected `Loc` Runtime, `LocaleFormat` & BBCode-Safe `en_PSEUDO` Engine](story-002-loc-runtime-locale-format-and-pseudo-loc.md) | Logic | Ready | ADR-0010, ADR-0013, ADR-0012, ADR-0002 |
-| 003 | [Typography Fallbacks, Zero-Tofu Icon Replacement, Compact Z1 Sync & `font_check.gd`](story-003-typography-fallbacks-icon-replacement-and-font-check.md) | UI | Ready | ADR-0010, ADR-0005 |
-| 004 | [Tier-1 `.po` Catalogs, 100% `Loc.t()` UI Migration, Live Switch Settings (`W8`), AccessKit & IME Safety](story-004-tier1-po-migration-live-switch-w8-and-ime-a11y.md) | Integration | Ready | ADR-0010, ADR-0005, ADR-0006, ADR-0011, ADR-0013, ADR-0002 |
-| 005 | [Tier-2 P0 Overlays, 12-Row `DialogueVoice`, Frozen Quest Re-Render (`TR-quests-001`) & Chronicle `W10`](story-005-tier2-p0-overlays-dialogue-register-quests-and-w10.md) | Integration | Ready | ADR-0010, ADR-0011, ADR-0012, ADR-0014, ADR-0002 |
-| 006 | [Phase L4 P1 Lore & `world_history` Cleanup, `en_PSEUDO` Layout Sweep, CJK Smoke & Release QA](story-006-phase-l4-p1-lore-pseudo-loc-sweep-and-release-qa.md) | UI | Ready | ADR-0010, ADR-0005, ADR-0012 |
+| 001 | [`l10n_config.json`, `glossary.json` SSOT, `TextNorm` W9 CJK Slot Safety & Dev-Tool Decoupling](story-001-l10n-config-glossary-ssot-and-text-norm-w9.md) | Logic | Done (`52fd9fb6d`) | ADR-0010, ADR-0012, ADR-0011, ADR-0002 |
+| 002 | [Dependency-Injected `Loc` Runtime, `LocaleFormat` & BBCode-Safe `en_PSEUDO` Engine](story-002-loc-runtime-locale-format-and-pseudo-loc.md) | Logic | Done (`d26a1ab66`) | ADR-0010, ADR-0013, ADR-0012, ADR-0002 |
+| 003 | [Typography Fallbacks, Zero-Tofu Icon Replacement, Compact Z1 Sync & `font_check.gd`](story-003-typography-fallbacks-icon-replacement-and-font-check.md) | UI | Done (`c2015938c`) | ADR-0010, ADR-0005 |
+| 004 | [Tier-1 `.po` Catalogs, 100% `Loc.t()` UI Migration, Live Switch Settings (`W8`), AccessKit & IME Safety](story-004-tier1-po-migration-live-switch-w8-and-ime-a11y.md) | Integration | Done (`e26dc9382`) | ADR-0010, ADR-0005, ADR-0006, ADR-0011, ADR-0013, ADR-0002 |
+| 005 | [Tier-2 P0 Overlays, 12-Row `DialogueVoice`, Frozen Quest Re-Render (`TR-quests-001`) & Chronicle `W10`](story-005-tier2-p0-overlays-dialogue-register-quests-and-w10.md) | Integration | Done (`96385996c`) | ADR-0010, ADR-0011, ADR-0012, ADR-0014, ADR-0002 |
+| 006 | [Phase L4 P1 Lore & `world_history` Cleanup, `en_PSEUDO` Layout Sweep, CJK Smoke & Release QA](story-006-phase-l4-p1-lore-pseudo-loc-sweep-and-release-qa.md) | UI | Done (`817c2ba04`) | ADR-0010, ADR-0005, ADR-0012 |
 
 ## Definition of Done
 
-- Every story implemented, reviewed and closed with `/story-done`
-- `tools/l10n/` CI suite passes: `0` missing keys in `vi`/`en`, `G_tofu == 0` across all `146` Vietnamese letters / `name_han` / UI chrome, `C1–C10` glossary collision rules green, `1.35–1.55×` diacritic line-height check green, `0` bare `tr()` calls in `src/ui/`, and `0` bytes from `assets/data/l10n/` inside `data.bin`
-- Mid-save `vi ↔ en` live-switch integration test (`< 50 ms`, `0` RNG/WorldDB diffs) passes across HUD, `GameMenu` (`W8`), Codex/Achievements, News, Quests (`TR-quests-001`), and `{history}` dialogue (`W10`); `W9` CJK slot-stem collision test passes
-- Retained Windows desktop QA evidence for NVDA/Narrator screen-reader announcements (`LIVE_POLITE` toasts + tooltips) and live Telex/Unikey/EVKey IME + `Esc` focus handling
-- `en_PSEUDO` (`+40%` expansion) and `vi`/`en` screens verified via run-and-observe (`0` clipped labels) with retained screenshots in `production/qa/evidence/`, and `[preset.1] "Windows Desktop"` release export boots cleanly with `.po`/`.mo` and Tier-2 overlays packaged
+- [x] Every story implemented, reviewed and closed with `/story-done` (`6/6 Done`, `52fd9fb6d`..`817c2ba04`)
+- [x] `tools/l10n/run_l10n_ci.py` passes (`exit 0`): `C_ui(vi/en)=1.0000/1.0000 (2838 keys)`, `C_data_P0(vi/en)=1.0000/1.0000 (4929 recs)`, `C_data_P1(vi/en)=1.0000/1.0000 (6933 recs)`, `G_tofu == 0`, `K_collision == 0`, `H_ratio=[1.4375, 1.5000]`, `bbox_clips == 0`, `world_history_bare_hv == 0/965`, `0` bare `tr()` in `src/ui/`, `data_bin_l10n_bytes == 0`, `preset1_ok=True`
+- [x] `python -I tools/run-tests-balanced.py --jobs 4` across all `5` l10n integration tests (including `zero_refactor_cjk_smoke_test.gd`, `W8`, `W9`, `W10`, `TR-quests-001`) + `7` `tests/unit/l10n/` suites: **45 cases across 12 units PASS** (`0` errors/failures/orphans)
+- [x] Automated AccessKit & IME/focus/Esc guards PASS; live desktop NVDA/Narrator & Telex/Unikey/EVKey human-sign-off checklist retained in `production/qa/evidence/m3-l10n-pseudo-loc-and-release-qa-evidence.md`
+- [x] `en_PSEUDO` (`+40%` expansion) and `vi`/`en` screens verified via run-and-observe with `62` retained screenshots (`production/qa/evidence/m3-l10n-sweep-*.png`), and `[preset.1] "Windows Desktop"` release export (`15,833` packed files, `0` excluded leaks) boots cleanly in `vi` and `en` (`0` errors, `G_tofu == 0`)

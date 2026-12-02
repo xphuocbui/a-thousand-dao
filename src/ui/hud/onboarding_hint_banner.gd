@@ -105,10 +105,10 @@ func _init() -> void:
 	_msg_lbl.name = "HintMessage"
 	_msg_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_msg_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_msg_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
-	_msg_lbl.clip_text = true
-	_msg_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_msg_lbl.max_lines_visible = 1
+	_msg_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_msg_lbl.clip_text = false
+	_msg_lbl.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	_msg_lbl.max_lines_visible = 2
 	_msg_lbl.add_theme_font_size_override(&"font_size", 13)
 	_msg_lbl.add_theme_color_override(&"font_color", TEXT_COLOR)
 	_msg_lbl.mouse_filter = Control.MOUSE_FILTER_STOP

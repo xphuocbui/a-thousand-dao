@@ -1,0 +1,7828 @@
+{
+  "schema_version": 1,
+  "locale": "vi",
+  "domain": "world_continent",
+  "records": {
+    "region.1": {
+      "name": "Lãnh Nguyệt Lâm",
+      "name_han": "冷月林",
+      "gloss": "Forest of the Cold Moon"
+    },
+    "region.2": {
+      "name": "Tuyết Hỏa Giác",
+      "name_han": "雪火角",
+      "gloss": "Cape of Snow and Fire"
+    },
+    "region.3": {
+      "name": "Thanh Loan Lĩnh",
+      "name_han": "青巒嶺",
+      "gloss": "Ridges of the Blue Peaks"
+    },
+    "region.4": {
+      "name": "Thâm Tùng Hải",
+      "name_han": "深松海",
+      "gloss": "Deep Sea of Pines"
+    },
+    "region.5": {
+      "name": "Cửu Khúc Xuyên",
+      "name_han": "九曲川",
+      "gloss": "Land of the Nine-Bend River"
+    },
+    "region.6": {
+      "name": "Dao Quang Lĩnh",
+      "name_han": "瑤光嶺",
+      "gloss": "Ridge of the Jade Light"
+    },
+    "region.7": {
+      "name": "Ngọc Hồ Sơn",
+      "name_han": "玉壺山",
+      "gloss": "Mountains of the Jade Vessel"
+    },
+    "region.8": {
+      "name": "Cô Yên Mạc",
+      "name_han": "孤煙漠",
+      "gloss": "Desert of the Lone Smoke"
+    },
+    "region.9": {
+      "name": "Hàn Sương Châu",
+      "name_han": "寒霜洲",
+      "gloss": "Land of Cold Frost"
+    },
+    "region.10": {
+      "name": "Cô Vụ Đảo",
+      "name_han": "孤鶩島",
+      "gloss": "Isle of the Lone Wild Duck"
+    },
+    "region.11": {
+      "name": "Trường Thiên Nguyên",
+      "name_han": "長天原",
+      "gloss": "Plain of the Endless Sky"
+    },
+    "region.12": {
+      "name": "Thu Thủy Loan",
+      "name_han": "秋水灣",
+      "gloss": "Bay of Autumn Water"
+    },
+    "region.13": {
+      "name": "Ngư Ca Xuyên",
+      "name_han": "漁歌川",
+      "gloss": "River Land of the Fishermen's Songs"
+    },
+    "region.14": {
+      "name": "Thiên Tuyền Nguyên",
+      "name_han": "天璇原",
+      "gloss": "Plain of the Heavenly Jade Wheel"
+    },
+    "region.15": {
+      "name": "Ngọc Hành Sơn",
+      "name_han": "玉衡山",
+      "gloss": "Mountains of the Jade Balance"
+    },
+    "region.16": {
+      "name": "Thê Ngô Lĩnh",
+      "name_han": "棲梧嶺",
+      "gloss": "Ridge Where the Phoenix Roosts"
+    },
+    "region.17": {
+      "name": "Triêu Dương Nguyên",
+      "name_han": "朝陽原",
+      "gloss": "Plain of the Morning Sun"
+    },
+    "region.18": {
+      "name": "Tiêu Vũ Lâm",
+      "name_han": "蕉雨林",
+      "gloss": "Forest of Rain on Banana Leaves"
+    },
+    "region.19": {
+      "name": "Kinh Trập Sơn",
+      "name_han": "驚蟄山",
+      "gloss": "Mountains of the Waking Thunder"
+    },
+    "region.20": {
+      "name": "Đan Huyệt Châu",
+      "name_han": "丹穴洲",
+      "gloss": "Coast of the Vermilion Caves"
+    },
+    "place.1": {
+      "name": "Thúy Vi Nhai Đường",
+      "gloss": "the Cliff Hall"
+    },
+    "place.2": {
+      "name": "Tùng Đào Cung",
+      "name_han": "松濤宮"
+    },
+    "place.3": {
+      "name": "Cựu Các",
+      "gloss": "the Desert Pavilion"
+    },
+    "place.4": {
+      "name": "Cựu Hà Viện",
+      "gloss": "the Old Glow Court"
+    },
+    "place.5": {
+      "name": "Thiên Xu Tông",
+      "name_han": "天樞宗"
+    },
+    "place.6": {
+      "name": "Ngô Đồng Đình",
+      "gloss": "the Wutong Court"
+    },
+    "place.7": {
+      "name": "Vũ Lâu",
+      "gloss": "the Rain Tower"
+    },
+    "place.8": {
+      "name": "Ngạn Đường",
+      "gloss": "the Shore House"
+    },
+    "place.9": {
+      "name": "Hồng Lô Cốc",
+      "name_han": "紅爐谷"
+    },
+    "place.10": {
+      "name": "Vân Khởi Quán",
+      "name_han": "雲起觀"
+    },
+    "place.11": {
+      "name": "Vạn Hác Viện",
+      "name_han": "萬壑院"
+    },
+    "place.12": {
+      "name": "Thải Chi Cốc",
+      "name_han": "採芝谷"
+    },
+    "place.13": {
+      "name": "Lãng Đào Môn",
+      "name_han": "浪淘門"
+    },
+    "place.14": {
+      "name": "Cửu Cao Phái",
+      "name_han": "九皋派"
+    },
+    "place.15": {
+      "name": "Môn Am",
+      "gloss": "the Gate Hermitage"
+    },
+    "place.16": {
+      "name": "Dạ Quang Môn",
+      "name_han": "夜光門"
+    },
+    "place.17": {
+      "name": "Trạc Anh Đài",
+      "name_han": "濯纓臺"
+    },
+    "place.18": {
+      "name": "Khách Tương Đường",
+      "gloss": "the Strangers' Hall"
+    },
+    "place.19": {
+      "name": "Mục Vân Trang",
+      "name_han": "牧雲莊"
+    },
+    "place.20": {
+      "name": "Thiên Bảo Trai",
+      "name_han": "天寶齋"
+    },
+    "place.21": {
+      "name": "Nam Phố Đường",
+      "name_han": "南浦堂"
+    },
+    "place.22": {
+      "name": "Củng Tinh Quán",
+      "name_han": "拱星觀"
+    },
+    "place.23": {
+      "name": "Thối Tinh Môn",
+      "name_han": "淬星門"
+    },
+    "place.24": {
+      "name": "Phất Y Cốc",
+      "name_han": "拂衣谷"
+    },
+    "place.25": {
+      "name": "Trúc Thực Viên",
+      "name_han": "竹實園"
+    },
+    "place.26": {
+      "name": "Tuyền Phòng",
+      "gloss": "the Spring House"
+    },
+    "place.27": {
+      "name": "Nhã Môn",
+      "gloss": "the Gracious Door"
+    },
+    "place.28": {
+      "name": "Xuyên Lâm Môn",
+      "name_han": "穿林門"
+    },
+    "place.29": {
+      "name": "Phần Vũ Đường",
+      "name_han": "焚羽堂"
+    },
+    "place.30": {
+      "name": "Yên Ba Thành",
+      "name_han": "煙波城",
+      "gloss": "City of the Misty Waves"
+    },
+    "place.31": {
+      "name": "Hàn Tân Thành",
+      "name_han": "寒津城",
+      "gloss": "City of the Cold Ford"
+    },
+    "place.32": {
+      "name": "Tùng Gian Thành",
+      "name_han": "松間城",
+      "gloss": "City Among the Pines"
+    },
+    "place.33": {
+      "name": "Đào Thanh Thành",
+      "name_han": "濤聲城",
+      "gloss": "City of the Wave Sound"
+    },
+    "place.34": {
+      "name": "Khai Dương Thành",
+      "name_han": "開陽城",
+      "gloss": "City Opening to the Sun"
+    },
+    "place.35": {
+      "name": "Trường Vân Thành",
+      "name_han": "長雲城",
+      "gloss": "City of the Long Clouds"
+    },
+    "place.36": {
+      "name": "Liên Giang Thành",
+      "name_han": "連江城",
+      "gloss": "City Where the Rain Meets the River"
+    },
+    "place.37": {
+      "name": "Đàm Ảnh Thành",
+      "name_han": "潭影城",
+      "gloss": "City of the Pool's Reflections"
+    },
+    "place.38": {
+      "name": "Nhạn Thanh Thành",
+      "name_han": "雁聲城",
+      "gloss": "City of the Wild Geese's Cry"
+    },
+    "place.39": {
+      "name": "Tử Điện Thành",
+      "name_han": "紫電城",
+      "gloss": "City of the Purple Lightning"
+    },
+    "place.40": {
+      "name": "Tinh Hán Thành",
+      "name_han": "星漢城",
+      "gloss": "City of the Star River"
+    },
+    "place.41": {
+      "name": "Lai Nghi Thành",
+      "name_han": "來儀城",
+      "gloss": "City Where the Phoenix Comes"
+    },
+    "place.42": {
+      "name": "Thu Trì Thành",
+      "name_han": "秋池城",
+      "gloss": "City of the Autumn Pools"
+    },
+    "place.43": {
+      "name": "Không Mông Thành",
+      "name_han": "空濛城",
+      "gloss": "City of the Hazy Rain"
+    },
+    "place.44": {
+      "name": "Ngũ Thải Thành",
+      "name_han": "五采城",
+      "gloss": "City of the Five Colours"
+    },
+    "place.45": {
+      "name": "Lam Yên Thị",
+      "name_han": "嵐煙市",
+      "gloss": "Market of the Mountain Mist"
+    },
+    "place.46": {
+      "name": "Tùng Hạ Thị",
+      "name_han": "松下市",
+      "gloss": "Market Beneath the Pines"
+    },
+    "place.47": {
+      "name": "Đào Sa Thị",
+      "name_han": "淘沙市",
+      "gloss": "Market of the Washed Sands"
+    },
+    "place.48": {
+      "name": "Tống Khách Thị",
+      "name_han": "送客市",
+      "gloss": "Market of Farewells"
+    },
+    "place.49": {
+      "name": "Tương Phùng Thị",
+      "name_han": "相逢市",
+      "gloss": "Market of Chance Meetings"
+    },
+    "place.50": {
+      "name": "Vật Hoa Thị",
+      "name_han": "物華市",
+      "gloss": "Market of the Land's Riches"
+    },
+    "place.51": {
+      "name": "Hạc Đinh Thị",
+      "name_han": "鶴汀市",
+      "gloss": "Market of the Crane Shoal"
+    },
+    "place.52": {
+      "name": "Thiên Quyền Thị",
+      "name_han": "天權市",
+      "gloss": "Market of the Heavenly Balance"
+    },
+    "place.53": {
+      "name": "Thiều Âm Thị",
+      "name_han": "韶音市",
+      "gloss": "Market of the Shao Music"
+    },
+    "place.54": {
+      "name": "Hạnh Hoa Thị",
+      "name_han": "杏花市",
+      "gloss": "Market of the Apricot Blossom"
+    },
+    "place.55": {
+      "name": "Quy Điểu Trấn",
+      "name_han": "歸鳥鎮",
+      "gloss": "Homing Birds Town"
+    },
+    "place.56": {
+      "name": "Mục Ca Thành",
+      "name_han": "牧歌城",
+      "gloss": "Herders' Song City"
+    },
+    "place.57": {
+      "name": "Bạch Sa Trấn",
+      "name_han": "白沙鎮",
+      "gloss": "White Sands Town"
+    },
+    "place.58": {
+      "name": "Bách Diệp Trấn",
+      "name_han": "柏葉鎮",
+      "gloss": "Cypress Leaf Town"
+    },
+    "place.59": {
+      "name": "Tiều Ca Trấn",
+      "name_han": "樵歌鎮",
+      "gloss": "Woodcutters' Song Town"
+    },
+    "place.60": {
+      "name": "Lộc Minh Trấn",
+      "name_han": "鹿鳴鎮",
+      "gloss": "Deer Call Town"
+    },
+    "place.61": {
+      "name": "Cổ Độ Thành",
+      "name_han": "古渡城",
+      "gloss": "Old Ferry City"
+    },
+    "place.62": {
+      "name": "Hà Bạn Trấn",
+      "name_han": "河畔鎮",
+      "gloss": "Riverside Town"
+    },
+    "place.63": {
+      "name": "Lâm Hạ Trấn",
+      "name_han": "林下鎮",
+      "gloss": "Under the Trees Town"
+    },
+    "place.64": {
+      "name": "Bích Khê Trấn",
+      "name_han": "碧溪鎮",
+      "gloss": "Jade Brook Town"
+    },
+    "place.65": {
+      "name": "Thanh Bách Thành",
+      "name_han": "青柏城",
+      "gloss": "Green Cypress City"
+    },
+    "place.66": {
+      "name": "Hòe Âm Trấn",
+      "name_han": "槐蔭鎮",
+      "gloss": "Locust Shade Town"
+    },
+    "place.67": {
+      "name": "Hồi Lan Thành",
+      "name_han": "迴瀾城",
+      "gloss": "Turning Waves City"
+    },
+    "place.68": {
+      "name": "Mộc Lan Thành",
+      "name_han": "木蘭城",
+      "gloss": "Magnolia City"
+    },
+    "place.69": {
+      "name": "Kê Minh Trấn",
+      "name_han": "雞鳴鎮",
+      "gloss": "Cockcrow Town"
+    },
+    "place.70": {
+      "name": "Xích Ngạn Trấn",
+      "name_han": "赤岸鎮",
+      "gloss": "Red Shore Town"
+    },
+    "place.71": {
+      "name": "Hải Yến Trấn",
+      "name_han": "海燕鎮",
+      "gloss": "Sea Swallow Town"
+    },
+    "place.72": {
+      "name": "Triều Âm Thành",
+      "name_han": "潮音城",
+      "gloss": "Tide Song City"
+    },
+    "place.73": {
+      "name": "Thanh Điền Trấn",
+      "name_han": "青田鎮",
+      "gloss": "Green Fields Town"
+    },
+    "place.74": {
+      "name": "Thảo Đường Thành",
+      "name_han": "草塘城",
+      "gloss": "Grass Pond City"
+    },
+    "place.75": {
+      "name": "Ngư Lương Trấn",
+      "name_han": "漁梁鎮",
+      "gloss": "Fish Weir Town"
+    },
+    "place.76": {
+      "name": "Liễu Ngạn Trấn",
+      "name_han": "柳岸鎮",
+      "gloss": "Willow Bank Town"
+    },
+    "place.77": {
+      "name": "Hòa Phong Trấn",
+      "name_han": "和風鎮",
+      "gloss": "Gentle Breeze Town"
+    },
+    "place.78": {
+      "name": "Ngũ Cốc Thành",
+      "name_han": "五穀城",
+      "gloss": "Five Grains City"
+    },
+    "place.79": {
+      "name": "Phong Lâm Trấn",
+      "name_han": "楓林鎮",
+      "gloss": "Maple Wood Town"
+    },
+    "place.80": {
+      "name": "Tang Ma Thành",
+      "name_han": "桑麻城",
+      "gloss": "Mulberry and Hemp City"
+    },
+    "place.81": {
+      "name": "Thạch Kiều Thành",
+      "name_han": "石橋城",
+      "gloss": "Stone Bridge City"
+    },
+    "place.82": {
+      "name": "Song Kiều Trấn",
+      "name_han": "雙橋鎮",
+      "gloss": "Twin Bridges Town"
+    },
+    "place.83": {
+      "name": "Mạch Điền Trấn",
+      "name_han": "麥田鎮",
+      "gloss": "Wheat Fields Town"
+    },
+    "place.84": {
+      "name": "Thanh Khê Thành",
+      "name_han": "清溪城",
+      "gloss": "Clear Brook City"
+    },
+    "place.85": {
+      "name": "Hoàng Vân Thành",
+      "name_han": "黃雲城",
+      "gloss": "Yellow Clouds of Grain City"
+    },
+    "place.86": {
+      "name": "Đạo Hương Trấn",
+      "name_han": "稻香鎮",
+      "gloss": "Rice Scent Town"
+    },
+    "place.87": {
+      "name": "Lục Dã Trấn",
+      "name_han": "綠野鎮",
+      "gloss": "Green Meadows Town"
+    },
+    "place.88": {
+      "name": "Bình Dã Trấn",
+      "name_han": "平野鎮",
+      "gloss": "Open Plain Town"
+    },
+    "place.89": {
+      "name": "Xuân Thảo Thành",
+      "name_han": "春草城",
+      "gloss": "Spring Grass City"
+    },
+    "place.90": {
+      "name": "Lãng Hoa Thành",
+      "name_han": "浪花城",
+      "gloss": "Spray Flowers City"
+    },
+    "place.91": {
+      "name": "Vọng Hải Trấn",
+      "name_han": "望海鎮",
+      "gloss": "Sea Watch Town"
+    },
+    "place.92": {
+      "name": "Phong Đăng Trấn",
+      "name_han": "豐登鎮",
+      "gloss": "Rich Harvest Town"
+    },
+    "place.93": {
+      "name": "Thạch Cơ Thành",
+      "name_han": "石磯城",
+      "gloss": "Stone Jetty City"
+    },
+    "place.94": {
+      "name": "Tang Điền Trấn",
+      "name_han": "桑田鎮",
+      "gloss": "Mulberry Fields Town"
+    },
+    "place.95": {
+      "name": "Tuyết Lộc Thôn",
+      "name_han": "雪鹿村",
+      "gloss": "Snow Deer Village"
+    },
+    "place.96": {
+      "name": "Hàn Yên Thôn",
+      "name_han": "寒煙村",
+      "gloss": "Cold Smoke Village"
+    },
+    "place.97": {
+      "name": "Noãn Ốc Thôn",
+      "name_han": "暖屋村",
+      "gloss": "Warm Houses Village"
+    },
+    "place.98": {
+      "name": "Mạch Lãng Thôn",
+      "name_han": "麥浪村",
+      "gloss": "Wheat Waves Village"
+    },
+    "place.99": {
+      "name": "Phong Phàm Thôn",
+      "name_han": "風帆村",
+      "gloss": "Wind in the Sails Village"
+    },
+    "place.100": {
+      "name": "Hòa Thử Thôn",
+      "name_han": "禾黍村",
+      "gloss": "Grain and Millet Village"
+    },
+    "place.101": {
+      "name": "Ẩn Loan Thôn",
+      "name_han": "隱灣村",
+      "gloss": "Hidden Cove Village"
+    },
+    "place.102": {
+      "name": "Ô Đề Thôn",
+      "name_han": "烏啼村",
+      "gloss": "Crows' Cry Village"
+    },
+    "place.103": {
+      "name": "Lâm Tuyền Thôn",
+      "name_han": "林泉村",
+      "gloss": "Woods and Springs Village"
+    },
+    "place.104": {
+      "name": "Thu Diệp Thôn",
+      "name_han": "秋葉村",
+      "gloss": "Autumn Leaves Village"
+    },
+    "place.105": {
+      "name": "Bạch Hoa Thôn",
+      "name_han": "白樺村",
+      "gloss": "White Birch Village"
+    },
+    "place.106": {
+      "name": "Thanh Tùng Thôn",
+      "name_han": "青松村",
+      "gloss": "Green Pine Village"
+    },
+    "place.107": {
+      "name": "Tùng Phong Thôn",
+      "name_han": "松風村",
+      "gloss": "Pine Wind Village"
+    },
+    "place.108": {
+      "name": "Tuyết Ốc Thôn",
+      "name_han": "雪屋村",
+      "gloss": "Snow Houses Village"
+    },
+    "place.109": {
+      "name": "Hàn Mai Thôn",
+      "name_han": "寒梅村",
+      "gloss": "Winter Plum Village"
+    },
+    "place.110": {
+      "name": "Bạch Lang Thôn",
+      "name_han": "白狼村",
+      "gloss": "White Wolf Village"
+    },
+    "place.111": {
+      "name": "Ba Quang Thôn",
+      "name_han": "波光村",
+      "gloss": "Glinting Waves Village"
+    },
+    "place.112": {
+      "name": "Hạc Quy Thôn",
+      "name_han": "鶴歸村",
+      "gloss": "Crane's Return Village"
+    },
+    "place.113": {
+      "name": "Lộc Uyển Thôn",
+      "name_han": "鹿苑村",
+      "gloss": "Deer Park Village"
+    },
+    "place.114": {
+      "name": "Đỗ Quyên Thôn",
+      "name_han": "杜鵑村",
+      "gloss": "Azalea Village"
+    },
+    "place.115": {
+      "name": "Hoàng Oanh Thôn",
+      "name_han": "黃鶯村",
+      "gloss": "Oriole Village"
+    },
+    "place.116": {
+      "name": "Ngư Đàm Thôn",
+      "name_han": "魚潭村",
+      "gloss": "Fish Pool Village"
+    },
+    "place.117": {
+      "name": "Liên Đường Thôn",
+      "name_han": "蓮塘村",
+      "gloss": "Lotus Pond Village"
+    },
+    "place.118": {
+      "name": "Mã Minh Thôn",
+      "name_han": "馬鳴村",
+      "gloss": "Neighing Horses Village"
+    },
+    "place.119": {
+      "name": "Tiều Lộ Thôn",
+      "name_han": "樵路村",
+      "gloss": "Woodcutters' Path Village"
+    },
+    "place.120": {
+      "name": "Lâm Ẩn Thôn",
+      "name_han": "林隱村",
+      "gloss": "Hidden in the Woods Village"
+    },
+    "place.121": {
+      "name": "Lô Hoa Thôn",
+      "name_han": "蘆花村",
+      "gloss": "Reed Flowers Village"
+    },
+    "place.122": {
+      "name": "Bối Sa Thôn",
+      "name_han": "貝沙村",
+      "gloss": "Shell Sands Village"
+    },
+    "place.123": {
+      "name": "Lãng Thạch Thôn",
+      "name_han": "浪石村",
+      "gloss": "Wave Rock Village"
+    },
+    "place.124": {
+      "name": "Dương Liễu Thôn",
+      "name_han": "楊柳村",
+      "gloss": "Willows Village"
+    },
+    "place.125": {
+      "name": "Tình Sa Thôn",
+      "name_han": "晴沙村",
+      "gloss": "Sunlit Sands Village"
+    },
+    "place.126": {
+      "name": "Nguyệt Loan Thôn",
+      "name_han": "月灣村",
+      "gloss": "Moon Cove Village"
+    },
+    "place.127": {
+      "name": "Điền Viên Thôn",
+      "name_han": "田園村",
+      "gloss": "Fields and Gardens Village"
+    },
+    "place.128": {
+      "name": "Yến Quy Thôn",
+      "name_han": "燕歸村",
+      "gloss": "Swallows' Return Village"
+    },
+    "place.129": {
+      "name": "Chu Tân Thôn",
+      "name_han": "舟津村",
+      "gloss": "Boat Ford Village"
+    },
+    "place.130": {
+      "name": "Lô Cảng Thôn",
+      "name_han": "蘆港村",
+      "gloss": "Reed Harbour Village"
+    },
+    "place.131": {
+      "name": "Diêm Điền Thôn",
+      "name_han": "鹽田村",
+      "gloss": "Salt Pans Village"
+    },
+    "place.132": {
+      "name": "Khê Thanh Thôn",
+      "name_han": "溪聲村",
+      "gloss": "Brook Sound Village"
+    },
+    "place.133": {
+      "name": "Khê Đầu Thôn",
+      "name_han": "溪頭村",
+      "gloss": "Brook Head Village"
+    },
+    "place.134": {
+      "name": "Hải Môn Thôn",
+      "name_han": "海門村",
+      "gloss": "Sea Gate Village"
+    },
+    "place.135": {
+      "name": "Tân Khẩu Thôn",
+      "name_han": "津口村",
+      "gloss": "Harbour Mouth Village"
+    },
+    "place.136": {
+      "name": "Hoa Khê Thôn",
+      "name_han": "花溪村",
+      "gloss": "Flower Brook Village"
+    },
+    "place.137": {
+      "name": "Ngân Than Thôn",
+      "name_han": "銀灘村",
+      "gloss": "Silver Shoal Village"
+    },
+    "place.138": {
+      "name": "Phương Thảo Thôn",
+      "name_han": "芳草村",
+      "gloss": "Fragrant Grass Village"
+    },
+    "place.139": {
+      "name": "Thủy Khẩu Thôn",
+      "name_han": "水口村",
+      "gloss": "Water's Mouth Village"
+    },
+    "place.140": {
+      "name": "Mộc Hương Thôn",
+      "name_han": "木香村",
+      "gloss": "Wood Scent Village"
+    },
+    "place.141": {
+      "name": "Thụ Âm Thôn",
+      "name_han": "樹陰村",
+      "gloss": "Tree Shade Village"
+    },
+    "place.142": {
+      "name": "Thủy Đối Thôn",
+      "name_han": "水碓村",
+      "gloss": "Water Mill Village"
+    },
+    "place.143": {
+      "name": "Thanh Mạch Thôn",
+      "name_han": "青麥村",
+      "gloss": "Green Wheat Village"
+    },
+    "place.144": {
+      "name": "Châu Bạng Thôn",
+      "name_han": "珠蚌村",
+      "gloss": "Pearl Oyster Village"
+    },
+    "place.145": {
+      "name": "Đào Khê Thôn",
+      "name_han": "桃溪村",
+      "gloss": "Peach Brook Village"
+    },
+    "place.146": {
+      "name": "Hà Loan Thôn",
+      "name_han": "河灣村",
+      "gloss": "River Bend Village"
+    },
+    "place.147": {
+      "name": "Bích Lãng Thôn",
+      "name_han": "碧浪村",
+      "gloss": "Jade Waves Village"
+    },
+    "place.148": {
+      "name": "Thủy Điền Thôn",
+      "name_han": "水田村",
+      "gloss": "Paddy Fields Village"
+    },
+    "place.149": {
+      "name": "Âu Lộ Thôn",
+      "name_han": "鷗鷺村",
+      "gloss": "Gulls and Herons Village"
+    },
+    "place.150": {
+      "name": "Ngân Hạnh Thôn",
+      "name_han": "銀杏村",
+      "gloss": "Ginkgo Village"
+    },
+    "place.151": {
+      "name": "Lý Hoa Thôn",
+      "name_han": "李花村",
+      "gloss": "Plum Blossom Village"
+    },
+    "place.152": {
+      "name": "Hoàng Ngưu Thôn",
+      "name_han": "黃牛村",
+      "gloss": "Yellow Ox Village"
+    },
+    "place.153": {
+      "name": "Kiều Bạn Thôn",
+      "name_han": "橋畔村",
+      "gloss": "Bridgeside Village"
+    },
+    "place.154": {
+      "name": "Bình Độ Thôn",
+      "name_han": "平渡村",
+      "gloss": "Calm Ferry Village"
+    },
+    "place.155": {
+      "name": "Hoa Điền Thôn",
+      "name_han": "花田村",
+      "gloss": "Flower Fields Village"
+    },
+    "place.156": {
+      "name": "Yên Kiều Thôn",
+      "name_han": "煙橋村",
+      "gloss": "Misty Bridge Village"
+    },
+    "place.157": {
+      "name": "Ương Ca Thôn",
+      "name_han": "秧歌村",
+      "gloss": "Planting Song Village"
+    },
+    "place.158": {
+      "name": "Song Khê Thôn",
+      "name_han": "雙溪村",
+      "gloss": "Twin Brooks Village"
+    },
+    "place.159": {
+      "name": "Thượng Độ Thôn",
+      "name_han": "上渡村",
+      "gloss": "Upper Ferry Village"
+    },
+    "place.160": {
+      "name": "Hà Châu Thôn",
+      "name_han": "河洲村",
+      "gloss": "River Isle Village"
+    },
+    "place.161": {
+      "name": "Cúc Viên Thôn",
+      "name_han": "菊園村",
+      "gloss": "Chrysanthemum Garden Village"
+    },
+    "place.162": {
+      "name": "Tang Âm Thôn",
+      "name_han": "桑陰村",
+      "gloss": "Mulberry Shade Village"
+    },
+    "place.163": {
+      "name": "Hồ Tâm Thôn",
+      "name_han": "湖心村",
+      "gloss": "Lake Heart Village"
+    },
+    "place.164": {
+      "name": "Lô Châu Thôn",
+      "name_han": "蘆洲村",
+      "gloss": "Reed Isle Village"
+    },
+    "place.165": {
+      "name": "Bích Ngọc Khoáng",
+      "name_han": "碧玉礦",
+      "gloss": "Green Jade Mine"
+    },
+    "place.166": {
+      "name": "Vân Mẫu Khoáng",
+      "name_han": "雲母礦",
+      "gloss": "Mica Mine"
+    },
+    "place.167": {
+      "name": "Thạch Lục Khoáng",
+      "name_han": "石綠礦",
+      "gloss": "Malachite Mine"
+    },
+    "place.168": {
+      "name": "Băng Lăng Khoáng",
+      "name_han": "冰稜礦",
+      "gloss": "Icicle Mine"
+    },
+    "place.169": {
+      "name": "Xích Kim Khoáng",
+      "name_han": "赤金礦",
+      "gloss": "Red Gold Mine"
+    },
+    "place.170": {
+      "name": "Thần Sa Khoáng",
+      "name_han": "辰砂礦",
+      "gloss": "Cinnabar Mine"
+    },
+    "place.171": {
+      "name": "Lưu Hoàng Khoáng",
+      "name_han": "硫黃礦",
+      "gloss": "Sulphur Mine"
+    },
+    "place.172": {
+      "name": "Vẫn Tinh Khoáng",
+      "name_han": "隕星礦",
+      "gloss": "Fallen Star Mine"
+    },
+    "place.173": {
+      "name": "Thiên Ngoại Khoáng",
+      "name_han": "天外礦",
+      "gloss": "Mine of the Iron from Beyond the Sky"
+    },
+    "place.174": {
+      "name": "Huyền Thiết Khoáng",
+      "name_han": "玄鐵礦",
+      "gloss": "Black Iron Mine"
+    },
+    "place.175": {
+      "name": "Can Tương Khoáng",
+      "name_han": "干將礦",
+      "gloss": "Gan Jiang's Mine"
+    },
+    "place.176": {
+      "name": "Bạch Ngân Khoáng",
+      "name_han": "白銀礦",
+      "gloss": "Silver Mine"
+    },
+    "place.177": {
+      "name": "Kinh Điện Khoáng",
+      "name_han": "驚電礦",
+      "gloss": "Startling Lightning Mine"
+    },
+    "place.178": {
+      "name": "Tử Kim Khoáng",
+      "name_han": "紫金礦",
+      "gloss": "Purple Gold Mine"
+    },
+    "place.179": {
+      "name": "Vũ Hoa Khoáng",
+      "name_han": "雨花礦",
+      "gloss": "Rain Flower Mine"
+    },
+    "place.180": {
+      "name": "Đan Thạch Khoáng",
+      "name_han": "丹石礦",
+      "gloss": "Red Stone Mine"
+    },
+    "place.181": {
+      "name": "Phụ Tinh Phong",
+      "name_han": "輔星峰",
+      "gloss": "Peak of the Companion Star"
+    },
+    "place.182": {
+      "name": "Trích Tinh Phong",
+      "name_han": "摘星峰",
+      "gloss": "Peak Where One Picks the Stars"
+    },
+    "place.183": {
+      "name": "Hồi Lộ Phong",
+      "name_han": "迴路峰",
+      "gloss": "Peak of the Winding Road"
+    },
+    "place.184": {
+      "name": "Lê Hoa Am",
+      "name_han": "梨花庵"
+    },
+    "place.185": {
+      "name": "Thanh Ải Phong",
+      "name_han": "青靄峰",
+      "gloss": "Peak of the Blue Haze"
+    },
+    "place.186": {
+      "name": "Cùng Mục Phong",
+      "name_han": "窮目峰",
+      "gloss": "Peak of the Farthest Sight"
+    },
+    "place.187": {
+      "name": "Liệt Khuyết Phong",
+      "name_han": "列缺峰",
+      "gloss": "Peak of the Lightning Rift"
+    },
+    "place.188": {
+      "name": "Chúc Long Sơn",
+      "name_han": "燭龍山",
+      "gloss": "Mountain of the Torch Dragon"
+    },
+    "place.189": {
+      "name": "Sương Diễm Sơn",
+      "name_han": "霜焰山",
+      "gloss": "Mountain of Frost and Flame"
+    },
+    "place.190": {
+      "name": "Hạo Nguyệt Hồ",
+      "name_han": "皓月湖",
+      "gloss": "Lake of the Bright Moon"
+    },
+    "place.191": {
+      "name": "Phiến Băng Hồ",
+      "name_han": "片冰湖",
+      "gloss": "Lake of the Piece of Ice"
+    },
+    "place.192": {
+      "name": "Tinh Lạc Hồ",
+      "name_han": "星落湖",
+      "gloss": "Lake Where the Stars Fall"
+    },
+    "place.193": {
+      "name": "Lễ Tuyền Phái",
+      "name_han": "醴泉派"
+    },
+    "place.194": {
+      "name": "Tàn Hà Hồ",
+      "name_han": "殘荷湖",
+      "gloss": "Lake of the Last Lotus"
+    },
+    "place.195": {
+      "name": "Phù Chử Đảo",
+      "name_han": "鳧渚島",
+      "gloss": "Isle of the Wild Ducks"
+    },
+    "place.196": {
+      "name": "Tịch Chiếu Đảo",
+      "name_han": "夕照島",
+      "gloss": "Isle of the Evening Glow"
+    },
+    "place.197": {
+      "name": "Tương Phi Đảo",
+      "name_han": "湘妃島",
+      "gloss": "Isle of the Xiang Consorts"
+    },
+    "place.198": {
+      "name": "Dục Nhật Đảo",
+      "name_han": "浴日島",
+      "gloss": "Isle Where the Sun Bathes"
+    },
+    "place.199": {
+      "name": "Đồ Nam Đảo",
+      "name_han": "圖南島",
+      "gloss": "Isle of the Southward Flight"
+    },
+    "place.200": {
+      "name": "Phản Cảnh Lâm",
+      "name_han": "返景林",
+      "gloss": "Forest of the Returning Light"
+    },
+    "place.201": {
+      "name": "Vô Tung Lâm",
+      "name_han": "無蹤林",
+      "gloss": "Forest Without Tracks"
+    },
+    "place.202": {
+      "name": "Đả Diệp Lâm",
+      "name_han": "打葉林",
+      "gloss": "Forest of the Beaten Leaves"
+    },
+    "place.203": {
+      "name": "Viên Đề Hạp",
+      "name_han": "猿啼峽",
+      "gloss": "Gorge of the Crying Gibbons"
+    },
+    "place.204": {
+      "name": "Vạn Trùng Hạp",
+      "name_han": "萬重峽",
+      "gloss": "Gorge of Ten Thousand Mountains"
+    },
+    "place.205": {
+      "name": "Tinh Tủy Mạch",
+      "name_han": "星髓脈",
+      "gloss": "Star Marrow Vein"
+    },
+    "place.206": {
+      "name": "Thương Tùng Mạch",
+      "name_han": "蒼松脈",
+      "gloss": "Vein of the Grey Pines"
+    },
+    "place.207": {
+      "name": "Trường Hà Mạch",
+      "name_han": "長河脈",
+      "gloss": "Vein of the Long River"
+    },
+    "place.208": {
+      "name": "Kinh Lôi Mạch",
+      "name_han": "驚雷脈",
+      "gloss": "Vein of the Startling Thunder"
+    },
+    "place.209": {
+      "name": "Băng Phách Mạch",
+      "name_han": "冰魄脈",
+      "gloss": "Vein of the Ice Soul"
+    },
+    "place.210": {
+      "name": "Hỏa Ngọc Mạch",
+      "name_han": "火玉脈",
+      "gloss": "Fire Jade Vein"
+    },
+    "place.211": {
+      "name": "Đan Sơn Mạch",
+      "name_han": "丹山脈",
+      "gloss": "Vein of the Cinnabar Mountain"
+    },
+    "place.212": {
+      "name": "Cao Cương Phong",
+      "name_han": "高岡峰",
+      "gloss": "Peak of the High Ridge"
+    },
+    "place.213": {
+      "name": "Không Sơn Viện",
+      "name_han": "空山院",
+      "gloss": "Academy of the Empty Mountain"
+    },
+    "place.214": {
+      "name": "Băng Tâm Các",
+      "name_han": "冰心閣"
+    },
+    "place.215": {
+      "name": "Xích Thành Môn",
+      "name_han": "赤城門",
+      "gloss": "Gate of the Red Wall"
+    },
+    "place.216": {
+      "name": "Hàn Giang Môn",
+      "name_han": "寒江門",
+      "gloss": "Gate of the Cold River"
+    },
+    "place.217": {
+      "name": "Thôn Hải Môn",
+      "name_han": "吞海門",
+      "gloss": "Gate That Swallows the Sea"
+    },
+    "place.218": {
+      "name": "Phá Quân Môn",
+      "name_han": "破軍門",
+      "gloss": "Gate of the Army-Breaker Star"
+    },
+    "place.219": {
+      "name": "Kim Cốc Thành",
+      "name_han": "金谷城",
+      "gloss": "City of the Golden Valley"
+    },
+    "place.220": {
+      "name": "Vân Môn Thành",
+      "name_han": "雲門城",
+      "gloss": "City of the Cloud Gate"
+    },
+    "place.221": {
+      "name": "Lôi Trạch Thành",
+      "name_han": "雷澤城",
+      "gloss": "City of the Thunder Marsh"
+    },
+    "place.222": {
+      "name": "Hồng Vũ Thành",
+      "name_han": "紅雨城",
+      "gloss": "City of the Red Rain"
+    },
+    "place.223": {
+      "name": "Vô Định Thành",
+      "name_han": "無定城",
+      "gloss": "City of the Vô Định River"
+    },
+    "place.224": {
+      "name": "Đông Lưu Thành",
+      "name_han": "東流城",
+      "gloss": "City Where All Flows East"
+    },
+    "place.225": {
+      "name": "Hổ Khiếu Trấn",
+      "name_han": "虎嘯鎮",
+      "gloss": "Town of the Tiger's Roar"
+    },
+    "place.226": {
+      "name": "Bích Không Cảng",
+      "name_han": "碧空港",
+      "gloss": "Harbour of the Blue Sky"
+    },
+    "place.227": {
+      "name": "Cô Thành",
+      "name_han": "孤城",
+      "gloss": "The Lone Fortress"
+    },
+    "place.228": {
+      "name": "Châu Lệ Cảng",
+      "name_han": "珠淚港",
+      "gloss": "Harbour of Pearl Tears"
+    },
+    "place.229": {
+      "name": "Thiết Tỏa Quan",
+      "name_han": "鐵鎖關",
+      "gloss": "Fort of the Iron Chain"
+    },
+    "place.230": {
+      "name": "Thu Phần Các",
+      "name_han": "秋墳閣",
+      "gloss": "Pavilion of the Autumn Graves"
+    },
+    "place.231": {
+      "name": "Phục Hổ Cương",
+      "name_han": "伏虎岡",
+      "gloss": "Crouching Tiger Ridge"
+    },
+    "place.232": {
+      "name": "Vạn Xà Lâm",
+      "name_han": "萬蛇林",
+      "gloss": "Forest of Ten Thousand Snakes"
+    },
+    "place.233": {
+      "name": "Tuyết Lang Nguyên",
+      "name_han": "雪狼原",
+      "gloss": "Snow Wolf Plain"
+    },
+    "place.234": {
+      "name": "Bằng Sào Nhai",
+      "name_han": "鵬巢崖",
+      "gloss": "Roc's Nest Cliff"
+    },
+    "place.235": {
+      "name": "Huyền Viên Lâm",
+      "name_han": "玄猿林",
+      "gloss": "Dark Ape Forest"
+    },
+    "place.236": {
+      "name": "Thương Ưng Đài",
+      "name_han": "蒼鷹臺",
+      "gloss": "Grey Hawk Terrace"
+    },
+    "place.237": {
+      "name": "Hắc Hùng Lĩnh",
+      "name_han": "黑熊嶺",
+      "gloss": "Black Bear Ridge"
+    },
+    "place.238": {
+      "name": "Thiết Bối Cốc",
+      "name_han": "鐵背谷",
+      "gloss": "Iron-Back Valley"
+    },
+    "place.239": {
+      "name": "Hàn Giao Chử",
+      "name_han": "寒蛟渚",
+      "gloss": "Islet of the Cold Flood-Dragon"
+    },
+    "place.240": {
+      "name": "Băng Tê Nguyên",
+      "name_han": "冰犀原",
+      "gloss": "Ice Rhinoceros Plain"
+    },
+    "place.241": {
+      "name": "Vụ Báo Lâm",
+      "name_han": "霧豹林",
+      "gloss": "Mist Leopard Forest"
+    },
+    "place.242": {
+      "name": "Hổ Khiếu Cương",
+      "name_han": "虎嘯岡",
+      "gloss": "Tiger's Roar Ridge"
+    },
+    "place.243": {
+      "name": "Thiên Chu Lâm",
+      "name_han": "千蛛林",
+      "gloss": "Thousand Spider Wood"
+    },
+    "place.244": {
+      "name": "Hỏa Hồ Nguyên",
+      "name_han": "火狐原",
+      "gloss": "Fire Fox Plain"
+    },
+    "place.245": {
+      "name": "Tuyết Để Tuyền",
+      "name_han": "雪底泉",
+      "gloss": "Spring Under the Snow"
+    },
+    "place.246": {
+      "name": "Noãn Ngọc Tuyền",
+      "name_han": "暖玉泉",
+      "gloss": "Warm Jade Spring"
+    },
+    "place.247": {
+      "name": "Hồ Tâm Thang",
+      "name_han": "湖心湯",
+      "gloss": "Hot Water at the Lake's Heart"
+    },
+    "place.248": {
+      "name": "Chu Sa Tuyền",
+      "name_han": "朱砂泉",
+      "gloss": "Cinnabar Spring"
+    },
+    "place.249": {
+      "name": "Ngọc Nhũ Tuyền",
+      "name_han": "玉乳泉",
+      "gloss": "Jade Milk Spring"
+    },
+    "place.250": {
+      "name": "Xích Viêm Khẩu",
+      "name_han": "赤炎口",
+      "gloss": "Red Flame Mouth"
+    },
+    "place.251": {
+      "name": "Niết Hỏa Khẩu",
+      "name_han": "涅火口",
+      "gloss": "Nirvana Fire Vent"
+    },
+    "place.252": {
+      "name": "Hàn Diễm Khẩu",
+      "name_han": "寒焰口",
+      "gloss": "Cold Flame Vent"
+    },
+    "place.253": {
+      "name": "Chúc Dung Khẩu",
+      "name_han": "祝融口",
+      "gloss": "Zhurong's Mouth"
+    },
+    "place.254": {
+      "name": "Lôi Ngô Lâm",
+      "name_han": "雷梧林",
+      "gloss": "Thunder-Struck Wutong Wood"
+    },
+    "place.255": {
+      "name": "Tẩy Kiếm Tuyền",
+      "name_han": "洗劍泉",
+      "gloss": "Sword-Washing Spring"
+    },
+    "place.256": {
+      "name": "Tha Hương Tuyền",
+      "name_han": "他鄉泉",
+      "gloss": "Spring of the Far-Off Home"
+    },
+    "place.257": {
+      "name": "Phong Văn Hồ",
+      "name_han": "風紋湖",
+      "gloss": "Lake of the Wind Ripples"
+    },
+    "place.258": {
+      "name": "Hạc Tê Lâm",
+      "name_han": "鶴棲林",
+      "gloss": "Forest Where the Cranes Roost"
+    },
+    "place.259": {
+      "name": "Xích Sa Mạch",
+      "name_han": "赤沙脈",
+      "gloss": "Red Sand Vein"
+    },
+    "place.260": {
+      "name": "Hàm Nguyệt Trang",
+      "name_han": "含月莊"
+    },
+    "place.261": {
+      "name": "Cựu Châu Trấn",
+      "name_han": "舊珠鎮",
+      "gloss": "Old Pearl Town"
+    },
+    "place.262": {
+      "name": "Lan Tân Trấn",
+      "name_han": "蘭津鎮",
+      "gloss": "Orchid Ford Town"
+    },
+    "place.263": {
+      "name": "Hồng Đậu Trang",
+      "name_han": "紅豆莊"
+    },
+    "place.264": {
+      "name": "Kê Quan Khoáng",
+      "name_han": "雞冠礦",
+      "gloss": "Cockscomb Mine"
+    },
+    "place.265": {
+      "name": "Tề Phi Mạch",
+      "name_han": "齊飛脈",
+      "gloss": "Vein Where They Fly Together"
+    },
+    "place.266": {
+      "name": "Phá Chu Trấn",
+      "name_han": "破舟鎮",
+      "gloss": "Broken Boat Town"
+    },
+    "place.267": {
+      "name": "Tẩy Sa Tuyền",
+      "name_han": "洗沙泉",
+      "gloss": "Sand-Washing Spring"
+    },
+    "place.268": {
+      "name": "Hàn Ngọc Khoáng",
+      "name_han": "寒玉礦",
+      "gloss": "Cold Jade Mine"
+    },
+    "place.269": {
+      "name": "Cam Lộ Thang",
+      "name_han": "甘露湯",
+      "gloss": "Sweet Dew Bath"
+    },
+    "place.270": {
+      "name": "Trì Vân Mạch",
+      "name_han": "馳雲脈",
+      "gloss": "Vein of the Galloping Clouds"
+    },
+    "place.271": {
+      "name": "Cẩm Kê Nguyên",
+      "name_han": "錦雞原",
+      "gloss": "Golden Pheasant Meadow"
+    },
+    "place.272": {
+      "name": "Thúy Bình Phong",
+      "name_han": "翠屏峰",
+      "gloss": "Emerald Screen Peak"
+    },
+    "place.273": {
+      "name": "Phương Phỉ Nhãn",
+      "name_han": "芳菲眼",
+      "gloss": "Eye of Fragrant Grass"
+    },
+    "place.274": {
+      "name": "Lão Tượng Lâm",
+      "name_han": "老橡林",
+      "gloss": "Forest of Old Oaks"
+    },
+    "place.275": {
+      "name": "Song Tỉnh Trấn",
+      "name_han": "雙井鎮",
+      "gloss": "Town of the Twin Wells"
+    },
+    "place.276": {
+      "name": "Thiền Minh Lâm",
+      "name_han": "蟬鳴林",
+      "gloss": "Forest of Singing Cicadas"
+    },
+    "place.277": {
+      "name": "Hồng Phong Đỉnh",
+      "name_han": "紅楓頂",
+      "gloss": "Summit of the Red Maples"
+    },
+    "place.278": {
+      "name": "Ngân Hồ Cương",
+      "name_han": "銀狐岡",
+      "gloss": "Silver Fox Knoll"
+    },
+    "place.279": {
+      "name": "Hỏa Tẫn Trấn",
+      "name_han": "火燼鎮",
+      "gloss": "Town of Embers"
+    },
+    "place.280": {
+      "name": "Cổ Cái Lâm",
+      "name_han": "古蓋林",
+      "gloss": "Forest of the Old Canopies"
+    },
+    "place.281": {
+      "name": "Ban Hổ Lĩnh",
+      "name_han": "斑虎嶺",
+      "gloss": "Striped Tiger Ridge"
+    },
+    "place.282": {
+      "name": "Thâm Tuyết Lâm",
+      "name_han": "深雪林",
+      "gloss": "Deep Snow Forest"
+    },
+    "place.283": {
+      "name": "Dã Mai Lâm",
+      "name_han": "野梅林",
+      "gloss": "Wild Plum Wood"
+    },
+    "place.284": {
+      "name": "Mai Môn",
+      "gloss": "the Plum Gate"
+    },
+    "place.285": {
+      "name": "Lang Hồi Cương",
+      "name_han": "狼回岡",
+      "gloss": "Knoll Where the Wolves Return"
+    },
+    "place.286": {
+      "name": "Kiêu Minh Lâm",
+      "name_han": "梟鳴林",
+      "gloss": "Forest of the Hooting Owls"
+    },
+    "place.287": {
+      "name": "Cựu Tân Trấn",
+      "name_han": "舊津鎮",
+      "gloss": "Old Ferry Town"
+    },
+    "place.288": {
+      "name": "Hạc Tức Mạch",
+      "name_han": "鶴息脈",
+      "gloss": "Crane's Rest Vein"
+    },
+    "place.289": {
+      "name": "Lão Du Lâm",
+      "name_han": "老榆林",
+      "gloss": "Old Elm Grove"
+    },
+    "place.290": {
+      "name": "Bạch Lộc Quán",
+      "name_han": "白鹿觀",
+      "gloss": "Abbey of the White Deer"
+    },
+    "place.291": {
+      "name": "Hàn Sam Lâm",
+      "name_han": "寒杉林",
+      "gloss": "Cold Fir Wood"
+    },
+    "place.292": {
+      "name": "Dã Liễu Lâm",
+      "name_han": "野柳林",
+      "gloss": "Wild Willow Wood"
+    },
+    "place.293": {
+      "name": "Hoàng Thổ Mạch",
+      "name_han": "黃土脈",
+      "gloss": "Yellow Earth Vein"
+    },
+    "place.294": {
+      "name": "Lục Ba Đàm",
+      "name_han": "綠波潭",
+      "gloss": "Green Ripple Pool"
+    },
+    "place.295": {
+      "name": "Mục Thảo Mạch",
+      "name_han": "牧草脈",
+      "gloss": "Pasture Vein"
+    },
+    "place.296": {
+      "name": "Ngân Hùng Cương",
+      "name_han": "銀熊岡",
+      "gloss": "Silver Bear Rise"
+    },
+    "place.297": {
+      "name": "Thoa Lạp Trấn",
+      "name_han": "蓑笠鎮",
+      "gloss": "Rain Cape Town"
+    },
+    "place.298": {
+      "name": "Lão Sam Lâm",
+      "name_han": "老杉林",
+      "gloss": "Old Fir Wood"
+    },
+    "place.299": {
+      "name": "Tầm Tung Viện",
+      "name_han": "尋蹤院",
+      "gloss": "Academy of Track Seekers"
+    },
+    "place.300": {
+      "name": "Thanh Ly Lâm",
+      "name_han": "青貍林",
+      "gloss": "Blue Lynx Wood"
+    },
+    "place.301": {
+      "name": "Ôn Bối Trì",
+      "name_han": "溫貝池",
+      "gloss": "Warm Shell Pool"
+    },
+    "place.302": {
+      "name": "Bình Thủy Môn",
+      "name_han": "萍水門"
+    },
+    "place.303": {
+      "name": "Phục Mãng Cương",
+      "name_han": "伏蟒岡",
+      "gloss": "Ridge of the Lurking Pythons"
+    },
+    "place.304": {
+      "name": "Vũ Tễ Tuyền",
+      "name_han": "雨霽泉",
+      "gloss": "Spring of the Cleared Rain"
+    },
+    "place.305": {
+      "name": "Quế Ảnh Mạch",
+      "name_han": "桂影脈",
+      "gloss": "Vein of the Cassia Shadow"
+    },
+    "place.306": {
+      "name": "Ẩn Canh Mạch",
+      "name_han": "隱耕脈",
+      "gloss": "Vein of the Hidden Ploughman"
+    },
+    "place.307": {
+      "name": "Yến Ngữ Thang",
+      "name_han": "燕語湯",
+      "gloss": "Spring of Swallow Chatter"
+    },
+    "place.308": {
+      "name": "Ôn Tân Trì",
+      "name_han": "溫津池",
+      "gloss": "Warm Ford Pool"
+    },
+    "place.309": {
+      "name": "Hàn Thú Thang",
+      "name_han": "寒戍湯",
+      "gloss": "Spring of the Cold Watch"
+    },
+    "place.310": {
+      "name": "Hàm Thủy Thang",
+      "name_han": "鹹水湯",
+      "gloss": "Brine Spring"
+    },
+    "place.311": {
+      "name": "Triều Một Trấn",
+      "name_han": "潮沒鎮",
+      "gloss": "Town the Tide Took"
+    },
+    "place.312": {
+      "name": "Hoa Ổ Viện",
+      "name_han": "花塢院",
+      "gloss": "Academy of the Flower Hollow"
+    },
+    "place.313": {
+      "name": "Chu Hoa Mạch",
+      "name_han": "朱華脈",
+      "gloss": "Vein of the Vermilion Bloom"
+    },
+    "place.314": {
+      "name": "Độc Phong Nguyên",
+      "name_han": "毒蜂原",
+      "gloss": "Poison Hornet Plain"
+    },
+    "place.315": {
+      "name": "Quần Hầu Lĩnh",
+      "name_han": "群猴嶺",
+      "gloss": "Ridge of the Monkey Troops"
+    },
+    "place.316": {
+      "name": "Vong Ưu Tuyền",
+      "name_han": "忘憂泉",
+      "gloss": "Spring of Forgetting"
+    },
+    "place.317": {
+      "name": "Lạc Mai Lâm",
+      "name_han": "落梅林",
+      "gloss": "Wood of the Falling Plums"
+    },
+    "place.318": {
+      "name": "Sảng Lại Lâm",
+      "name_han": "爽籟林",
+      "gloss": "Forest of the Clear Pipes"
+    },
+    "place.319": {
+      "name": "Yển Tùng Lâm",
+      "name_han": "偃松林",
+      "gloss": "Wood of the Bowed Pines"
+    },
+    "place.320": {
+      "name": "Cam Lộ Tuyền",
+      "name_han": "甘露泉",
+      "gloss": "Sweet Dew Spring"
+    },
+    "place.321": {
+      "name": "Thiết Đề Nguyên",
+      "name_han": "鐵蹄原",
+      "gloss": "Plain of the Iron Hooves"
+    },
+    "place.322": {
+      "name": "Khô Tỉnh Trấn",
+      "name_han": "枯井鎮",
+      "gloss": "Dry Well Town"
+    },
+    "place.323": {
+      "name": "Bàn Căn Mạch",
+      "name_han": "盤根脈",
+      "gloss": "Vein of the Coiled Roots"
+    },
+    "place.324": {
+      "name": "Thanh Lưu Mạch",
+      "name_han": "清流脈",
+      "gloss": "Clear Stream Vein"
+    },
+    "place.325": {
+      "name": "Kim Tuệ Mạch",
+      "name_han": "金穗脈",
+      "gloss": "Golden Ear Vein"
+    },
+    "place.326": {
+      "name": "Thạch Hôi Khoáng",
+      "name_han": "石灰礦",
+      "gloss": "Lime Mine"
+    },
+    "place.327": {
+      "name": "Quy Bối Sơn",
+      "name_han": "龜背山",
+      "gloss": "Turtle-Back Hill"
+    },
+    "place.328": {
+      "name": "Đào Hoa Thang",
+      "name_han": "桃花湯",
+      "gloss": "Peach Blossom Bath"
+    },
+    "place.329": {
+      "name": "Noãn Ba Tuyền",
+      "name_han": "暖波泉",
+      "gloss": "Warm Ripple Spring"
+    },
+    "place.330": {
+      "name": "Bách Vũ Các",
+      "name_han": "百羽閣",
+      "gloss": "Pavilion of the Hundred Feathers"
+    },
+    "place.331": {
+      "name": "Tử Trúc Lâm",
+      "name_han": "紫竹林",
+      "gloss": "Purple Bamboo Forest"
+    },
+    "place.332": {
+      "name": "Trúc Địch Viện",
+      "name_han": "竹笛院",
+      "gloss": "Academy of the Bamboo Flute"
+    },
+    "place.333": {
+      "name": "Hòa Miêu Mạch",
+      "name_han": "禾苗脈",
+      "gloss": "Vein of the Rice Shoots"
+    },
+    "place.334": {
+      "name": "Thanh Âu Nhãn",
+      "name_han": "青鷗眼",
+      "gloss": "Eye of the Grey Gull"
+    },
+    "place.335": {
+      "name": "Ngọc Quản Trấn",
+      "name_han": "玉管鎮",
+      "gloss": "Jade Pipe Town"
+    },
+    "place.336": {
+      "name": "Kim Diệp Mạch",
+      "name_han": "金葉脈",
+      "gloss": "Vein of the Golden Leaves"
+    },
+    "place.337": {
+      "name": "Vọng Triều Đường",
+      "name_han": "望潮堂",
+      "gloss": "Hall Watching the Tide"
+    },
+    "place.338": {
+      "name": "Bạch Nhạn Huyệt",
+      "name_han": "白雁穴",
+      "gloss": "Node of the White Geese"
+    },
+    "place.339": {
+      "name": "Ngưu Dục Trì",
+      "name_han": "牛浴池",
+      "gloss": "Ox Bath Pool"
+    },
+    "place.340": {
+      "name": "Thảo Tâm Nhãn",
+      "name_han": "草心眼",
+      "gloss": "Eye in the Heart of the Grass"
+    },
+    "place.341": {
+      "name": "Long Nhãn Lâm",
+      "name_han": "龍眼林",
+      "gloss": "Longan Grove"
+    },
+    "place.342": {
+      "name": "Ôn Vũ Thang",
+      "name_han": "溫雨湯",
+      "gloss": "Warm Rain Spring"
+    },
+    "place.343": {
+      "name": "Tân Lang Lâm",
+      "name_han": "檳榔林",
+      "gloss": "Areca Grove"
+    },
+    "place.344": {
+      "name": "Tiêu Đồng Lâm",
+      "name_han": "焦桐林",
+      "gloss": "Wood of the Scorched Paulownia"
+    },
+    "place.345": {
+      "name": "Hoàng Phong Cốc",
+      "name_han": "黃蜂谷",
+      "gloss": "Hornet Valley"
+    },
+    "place.346": {
+      "name": "Kích Cổ Đường",
+      "name_han": "擊鼓堂",
+      "gloss": "Hall of the Beaten Drum"
+    },
+    "place.347": {
+      "name": "Địch Trúc Lâm",
+      "name_han": "笛竹林",
+      "gloss": "Flute Bamboo Grove"
+    },
+    "place.348": {
+      "name": "Hắc Đàn Mộc",
+      "name_han": "黑檀木",
+      "gloss": "Ebony Wood"
+    },
+    "place.349": {
+      "name": "Hoàng Cúc Thang",
+      "name_han": "黃菊湯",
+      "gloss": "Yellow Chrysanthemum Bath"
+    },
+    "place.350": {
+      "name": "Tang Căn Mạch",
+      "name_han": "桑根脈",
+      "gloss": "Vein of the Mulberry Roots"
+    },
+    "place.351": {
+      "name": "Cự Giải Chử",
+      "name_han": "巨蟹渚",
+      "gloss": "Shore of the Giant Crabs"
+    },
+    "place.352": {
+      "name": "Thủy Tùng Lâm",
+      "name_han": "水松林",
+      "gloss": "Water Pine Forest"
+    },
+    "place.353": {
+      "name": "Lục Âm Lâm",
+      "name_han": "綠蔭林",
+      "gloss": "Forest of Green Shade"
+    },
+    "place.354": {
+      "name": "Lãnh Sam Lâm",
+      "name_han": "冷杉林",
+      "gloss": "Forest of the Cold Firs"
+    },
+    "place.355": {
+      "name": "Lô Khẩu Trấn",
+      "name_han": "蘆口鎮",
+      "gloss": "Town at the Reed Mouth"
+    },
+    "place.356": {
+      "name": "Thạch Thượng Tuyền",
+      "name_han": "石上泉",
+      "gloss": "Spring Over the Stones"
+    },
+    "place.357": {
+      "name": "Đào Âm Mạch",
+      "name_han": "濤音脈",
+      "gloss": "Vein of the Wave Sound"
+    },
+    "place.358": {
+      "name": "Thần Hi Lâm",
+      "name_han": "晨曦林",
+      "gloss": "Dawnlight Forest"
+    },
+    "place.359": {
+      "name": "Trấn Sa Đường",
+      "name_han": "鎮沙堂",
+      "gloss": "Hall That Holds the Sand"
+    },
+    "place.360": {
+      "name": "Quy Vân Mạch",
+      "name_han": "歸雲脈",
+      "gloss": "Vein of the Returning Clouds"
+    },
+    "place.361": {
+      "name": "Lãnh Giang Phái",
+      "name_han": "冷江派",
+      "gloss": "School of the Chill River"
+    },
+    "place.362": {
+      "name": "Bạch Âu Đường",
+      "name_han": "白鷗堂",
+      "gloss": "Hall of the White Gull"
+    },
+    "place.363": {
+      "name": "Dạ Vũ Tuyền",
+      "name_han": "夜雨泉",
+      "gloss": "Night Rain Spring"
+    },
+    "place.364": {
+      "name": "Nhàn Vân Quán",
+      "name_han": "閑雲觀",
+      "gloss": "Abbey of the Idle Clouds"
+    },
+    "place.365": {
+      "name": "Tinh Di Mạch",
+      "name_han": "星移脈",
+      "gloss": "Vein of the Moving Stars"
+    },
+    "place.366": {
+      "name": "Lạc Nhạn Hồ",
+      "name_han": "落雁湖",
+      "gloss": "Lake Where the Geese Alight"
+    },
+    "place.367": {
+      "name": "Nhạn Trận Môn",
+      "name_han": "雁陣門",
+      "gloss": "Gate of the Goose Formation"
+    },
+    "place.368": {
+      "name": "Tử Trúc Mạch",
+      "name_han": "紫竹脈",
+      "gloss": "Purple Bamboo Vein"
+    },
+    "place.369": {
+      "name": "Triều Tịch Mạch",
+      "name_han": "潮汐脈",
+      "gloss": "Tide Vein"
+    },
+    "place.370": {
+      "name": "Cửu Tấu Mạch",
+      "name_han": "九奏脈",
+      "gloss": "Vein of the Nine Performances"
+    },
+    "place.371": {
+      "name": "Quế Hương Thang",
+      "name_han": "桂香湯",
+      "gloss": "Cinnamon-Scented Spring"
+    },
+    "place.372": {
+      "name": "Vũ Linh Đường",
+      "name_han": "雨鈴堂",
+      "gloss": "Hall of the Rain Bells"
+    },
+    "place.373": {
+      "name": "Vi Vũ Tuyền",
+      "name_han": "微雨泉",
+      "gloss": "Spring of the Drizzle"
+    },
+    "place.374": {
+      "name": "Thải Vũ Mạch",
+      "name_han": "彩羽脈",
+      "gloss": "Vein of the Coloured Feathers"
+    },
+    "place.375": {
+      "name": "Dưỡng Mộc Tuyền",
+      "name_han": "養木泉",
+      "gloss": "Spring That Feeds the Trees"
+    },
+    "place.376": {
+      "name": "Tuần Tùng Đường",
+      "name_han": "巡松堂",
+      "gloss": "Hall of the Pine Wardens"
+    },
+    "place.377": {
+      "name": "Tùng Âm Mạch",
+      "name_han": "松音脈",
+      "gloss": "Vein of the Pine Voice"
+    },
+    "place.378": {
+      "name": "Bạch Dương Lâm",
+      "name_han": "白楊林",
+      "gloss": "Poplar Forest"
+    },
+    "place.379": {
+      "name": "Bình Minh Hồ",
+      "name_han": "平明湖",
+      "gloss": "Dawn Lake"
+    },
+    "place.380": {
+      "name": "Phiêu Bồng Quán",
+      "name_han": "飄蓬觀",
+      "gloss": "Abbey of the Drifting Tumbleweed"
+    },
+    "place.381": {
+      "name": "Bình Tung Mạch",
+      "name_han": "萍蹤脈",
+      "gloss": "Vein of the Duckweed's Drift"
+    },
+    "place.382": {
+      "name": "Hạt Vĩ Cương",
+      "name_han": "蠍尾岡",
+      "gloss": "Scorpion-Tail Ridge"
+    },
+    "place.383": {
+      "name": "Trường Châu Mạch",
+      "name_han": "長洲脈",
+      "gloss": "Vein of the Long Isle"
+    },
+    "place.384": {
+      "name": "Hoàng Đồng Khoáng",
+      "name_han": "黃銅礦",
+      "gloss": "Yellow Copper Mine"
+    },
+    "place.385": {
+      "name": "Thạch Quyền Phong",
+      "name_han": "石權峰",
+      "gloss": "Stone Weight Peak"
+    },
+    "place.386": {
+      "name": "Minh Cầm Phong",
+      "name_han": "鳴琴峰",
+      "gloss": "Peak of the Sounding Zither"
+    },
+    "place.387": {
+      "name": "Hắc Tích Khoáng",
+      "name_han": "黑錫礦",
+      "gloss": "Black Tin Mine"
+    },
+    "place.388": {
+      "name": "Quy Nhạn Phong",
+      "name_han": "歸雁峰",
+      "gloss": "Peak of the Returning Geese"
+    },
+    "place.389": {
+      "name": "Thạch Môn Trại",
+      "name_han": "石門寨",
+      "gloss": "Stone Gate Stockade"
+    },
+    "place.390": {
+      "name": "Bách Điểu Lâm",
+      "name_han": "百鳥林",
+      "gloss": "Forest of a Hundred Birds"
+    },
+    "place.391": {
+      "name": "Địch Thanh Viện",
+      "name_han": "笛聲院",
+      "gloss": "Academy of the Flute's Voice"
+    },
+    "place.392": {
+      "name": "Bàn Căn Huyệt",
+      "name_han": "盤根穴",
+      "gloss": "Hollow of the Coiled Roots"
+    },
+    "place.393": {
+      "name": "Sam Ảnh Lâm",
+      "name_han": "杉影林",
+      "gloss": "Forest of Fir Shadows"
+    },
+    "place.394": {
+      "name": "Kỳ Bàn Phong",
+      "name_han": "棋盤峰",
+      "gloss": "Chessboard Peak"
+    },
+    "place.395": {
+      "name": "Hồi Âm Cốc",
+      "name_han": "回音谷",
+      "gloss": "Valley of the Echo"
+    },
+    "place.396": {
+      "name": "Phàn Thạch Khoáng",
+      "name_han": "礬石礦",
+      "gloss": "Alum Mine"
+    },
+    "place.397": {
+      "name": "Cự Thát Chử",
+      "name_han": "巨獺渚",
+      "gloss": "Giant Otter Shoals"
+    },
+    "place.398": {
+      "name": "Luyện Thiết Trấn",
+      "name_han": "煉鐵鎮",
+      "gloss": "Iron-Smelting Town"
+    },
+    "place.399": {
+      "name": "Trúc Căn Mạch",
+      "name_han": "竹根脈",
+      "gloss": "Vein of the Bamboo Roots"
+    },
+    "place.400": {
+      "name": "Cự Miết Chử",
+      "name_han": "巨鱉渚",
+      "gloss": "Giant Softshell Shoals"
+    },
+    "place.401": {
+      "name": "Cựu Hà Trấn",
+      "name_han": "舊河鎮",
+      "gloss": "Old River Town"
+    },
+    "place.402": {
+      "name": "Thử Vương Cương",
+      "name_han": "鼠王岡",
+      "gloss": "Rat King Knoll"
+    },
+    "place.403": {
+      "name": "Khê Sam Lâm",
+      "name_han": "溪杉林",
+      "gloss": "Brook Fir Forest"
+    },
+    "place.404": {
+      "name": "Cổ Bách Lâm",
+      "name_han": "古柏林",
+      "gloss": "Old Cypress Forest"
+    },
+    "place.405": {
+      "name": "Hào Trư Cương",
+      "name_han": "豪豬岡",
+      "gloss": "Porcupine Rise"
+    },
+    "place.406": {
+      "name": "Tầm Kiếm Đường",
+      "name_han": "尋劍堂",
+      "gloss": "Hall of the Sword Seekers"
+    },
+    "place.407": {
+      "name": "Ôn Thạch Thang",
+      "name_han": "溫石湯",
+      "gloss": "Warm Stone Bath"
+    },
+    "place.408": {
+      "name": "Xuân Hàn Lâm",
+      "name_han": "春寒林",
+      "gloss": "Wood of the Spring Chill"
+    },
+    "place.409": {
+      "name": "Hiểu Lộ Mạch",
+      "name_han": "曉露脈",
+      "gloss": "Vein of the Morning Dew"
+    },
+    "place.410": {
+      "name": "Sài Quần Nguyên",
+      "name_han": "豺群原",
+      "gloss": "Plain of the Dhole Packs"
+    },
+    "place.411": {
+      "name": "Vọng Phàm Quán",
+      "name_han": "望帆觀",
+      "gloss": "Abbey of the Watch for Sails"
+    },
+    "place.412": {
+      "name": "Lục Âm Mạch",
+      "name_han": "綠蔭脈",
+      "gloss": "Vein of the Green Shade"
+    },
+    "place.413": {
+      "name": "Ngạc Bối Chử",
+      "name_han": "鱷背渚",
+      "gloss": "Shoal of the Crocodile Backs"
+    },
+    "place.414": {
+      "name": "Di Hà Trấn",
+      "name_han": "移河鎮",
+      "gloss": "Town of the Moved River"
+    },
+    "place.415": {
+      "name": "Thanh Miêu Mạch",
+      "name_han": "青苗脈",
+      "gloss": "Vein of the Green Sprouts"
+    },
+    "place.416": {
+      "name": "Bảo Thụ Lâm",
+      "name_han": "寶樹林",
+      "gloss": "Wood of the Jewel Trees"
+    },
+    "place.417": {
+      "name": "Dã Độ Trấn",
+      "name_han": "野渡鎮",
+      "gloss": "Town of the Untended Ferry"
+    },
+    "place.418": {
+      "name": "Bạch Du Lâm",
+      "name_han": "白榆林",
+      "gloss": "White Elm Wood"
+    },
+    "place.419": {
+      "name": "Bạch Miết Chử",
+      "name_han": "白鱉渚",
+      "gloss": "White Turtle Shoal"
+    },
+    "place.420": {
+      "name": "Huệ Phong Mạch",
+      "name_han": "蕙風脈",
+      "gloss": "Orchid-Breeze Vein"
+    },
+    "place.421": {
+      "name": "Thạc Thử Cương",
+      "name_han": "碩鼠岡",
+      "gloss": "Ridge of the Great Rats"
+    },
+    "place.422": {
+      "name": "Phong Kiêu Lâm",
+      "name_han": "楓梟林",
+      "gloss": "Maple Owl Wood"
+    },
+    "place.423": {
+      "name": "Yên Quang Các",
+      "name_han": "煙光閣",
+      "gloss": "Pavilion of the Hazy Light"
+    },
+    "place.424": {
+      "name": "Minh Sa Các",
+      "name_han": "鳴沙閣",
+      "gloss": "Pavilion of the Singing Sands"
+    },
+    "place.425": {
+      "name": "Kiều Cơ Mạch",
+      "name_han": "橋基脈",
+      "gloss": "Bridge-Foot Vein"
+    },
+    "place.426": {
+      "name": "Xuân Thủy Thang",
+      "name_han": "春水湯",
+      "gloss": "Spring-Water Bath"
+    },
+    "place.427": {
+      "name": "Chân Kim Các",
+      "name_han": "真金閣",
+      "gloss": "Pavilion of True Gold"
+    },
+    "place.428": {
+      "name": "Hải Ôn Tuyền",
+      "name_han": "海溫泉",
+      "gloss": "Warm Sea Spring"
+    },
+    "place.429": {
+      "name": "Kim Trúc Lâm",
+      "name_han": "金竹林",
+      "gloss": "Golden Bamboo Forest"
+    },
+    "place.430": {
+      "name": "Cựu Khê Trấn",
+      "name_han": "舊溪鎮",
+      "gloss": "Old Brook Town"
+    },
+    "place.431": {
+      "name": "Dã Trư Lâm",
+      "name_han": "野豬林",
+      "gloss": "Wild Boar Forest"
+    },
+    "place.432": {
+      "name": "Minh Kính Hồ",
+      "name_han": "明鏡湖",
+      "gloss": "Bright Mirror Lake"
+    },
+    "place.433": {
+      "name": "Bạc Hà Đàm",
+      "name_han": "薄荷潭",
+      "gloss": "Mint Pool"
+    },
+    "place.434": {
+      "name": "Thạch Ma Trấn",
+      "name_han": "石磨鎮",
+      "gloss": "Millstone Town"
+    },
+    "place.435": {
+      "name": "Mãng Đằng Lâm",
+      "name_han": "蟒藤林",
+      "gloss": "Python Vine Wood"
+    },
+    "place.436": {
+      "name": "Trúc Ẩn Viện",
+      "name_han": "竹隱院",
+      "gloss": "Academy Hidden in the Bamboo"
+    },
+    "place.437": {
+      "name": "Thanh Hoàng Lâm",
+      "name_han": "青篁林",
+      "gloss": "Green Bamboo Grove"
+    },
+    "place.438": {
+      "name": "Hải Khí Nhãn",
+      "name_han": "海氣眼",
+      "gloss": "Eye of the Sea Air"
+    },
+    "place.439": {
+      "name": "Lân Giáp Cốc",
+      "name_han": "鱗甲谷",
+      "gloss": "Valley of the Scaled Ones"
+    },
+    "place.440": {
+      "name": "Lôi Trúc Lâm",
+      "name_han": "雷竹林",
+      "gloss": "Thunder Bamboo Grove"
+    },
+    "place.441": {
+      "name": "Cốc Vũ Quán",
+      "name_han": "穀雨觀",
+      "gloss": "Abbey of the Grain Rain"
+    },
+    "place.442": {
+      "name": "Bàn Thạch Huyệt",
+      "name_han": "磐石穴",
+      "gloss": "Node of the Bedrock"
+    },
+    "place.443": {
+      "name": "Xích Nhưỡng Mạch",
+      "name_han": "赤壤脈",
+      "gloss": "Vein of the Red Soil"
+    },
+    "place.444": {
+      "name": "Tuyết Báo Cương",
+      "name_han": "雪豹岡",
+      "gloss": "Snow Leopard Knoll"
+    },
+    "place.445": {
+      "name": "Ngưng Yên Nhãn",
+      "name_han": "凝煙眼",
+      "gloss": "Eye of the Frozen Smoke"
+    },
+    "place.446": {
+      "name": "Ôn Thủy Mạch",
+      "name_han": "溫水脈",
+      "gloss": "Vein of Warm Water"
+    },
+    "place.447": {
+      "name": "Hải Tùng Lâm",
+      "name_han": "海松林",
+      "gloss": "Forest of Sea Pines"
+    },
+    "place.448": {
+      "name": "Khuynh Mộc Lâm",
+      "name_han": "傾木林",
+      "gloss": "Forest of Leaning Trees"
+    },
+    "place.449": {
+      "name": "Phượng Minh Cung",
+      "name_han": "鳳鳴宮"
+    },
+    "place.450": {
+      "name": "Lệ Thạch Khoáng",
+      "name_han": "礪石礦",
+      "gloss": "Whetstone Mine"
+    },
+    "place.451": {
+      "name": "Triều Phượng Đỉnh",
+      "name_han": "朝鳳頂",
+      "gloss": "Summit Where the Birds Pay Homage to the Phoenix"
+    },
+    "place.452": {
+      "name": "Minh Cổ Bảo",
+      "name_han": "鳴鼓堡",
+      "gloss": "Fort of the Sounding Drum"
+    },
+    "place.453": {
+      "name": "Long Tu Lâm",
+      "name_han": "龍鬚林",
+      "gloss": "Forest of the Dragon's Whiskers"
+    },
+    "place.454": {
+      "name": "Thanh Đằng Thôn",
+      "name_han": "青藤村",
+      "gloss": "Green Rattan Village"
+    },
+    "place.455": {
+      "name": "Kỳ Nam Lâm",
+      "name_han": "奇楠林",
+      "gloss": "Forest of the Kỳ Nam Agarwood"
+    },
+    "place.456": {
+      "name": "Trầm Hương Trấn",
+      "name_han": "沉香鎮",
+      "gloss": "Agarwood Town"
+    },
+    "place.457": {
+      "name": "Ba Tiêu Lâm",
+      "name_han": "芭蕉林",
+      "gloss": "Plantain Grove"
+    },
+    "place.458": {
+      "name": "Xướng Vãn Thôn",
+      "name_han": "唱晚村",
+      "gloss": "Evening Song Village"
+    },
+    "place.459": {
+      "name": "Phi Hồ Lâm",
+      "name_han": "飛狐林",
+      "gloss": "Flying Fox Wood"
+    },
+    "place.460": {
+      "name": "Hồng Thụ Thôn",
+      "name_han": "紅樹村",
+      "gloss": "Mangrove Village"
+    },
+    "place.461": {
+      "name": "Nịch Tùng Lâm",
+      "name_han": "溺松林",
+      "gloss": "Wood of the Drowned Pines"
+    },
+    "place.462": {
+      "name": "Phương Lân Thôn",
+      "name_han": "芳鄰村",
+      "gloss": "Village of Good Neighbours"
+    },
+    "place.463": {
+      "name": "Nam Minh Thôn",
+      "name_han": "南溟村",
+      "gloss": "Village of the Southern Deep"
+    },
+    "place.464": {
+      "name": "Hải Khúc Trấn",
+      "name_han": "海曲鎮",
+      "gloss": "Sea-Bend Town"
+    },
+    "place.465": {
+      "name": "Tà Dương Mạch",
+      "name_han": "斜陽脈",
+      "gloss": "Vein of the Slanting Sun"
+    },
+    "place.466": {
+      "name": "Tang Du Thôn",
+      "name_han": "桑榆村",
+      "gloss": "Mulberry and Elm Village"
+    },
+    "place.467": {
+      "name": "Hào Trư Lĩnh",
+      "name_han": "豪豬嶺",
+      "gloss": "Porcupine Ridge"
+    },
+    "place.468": {
+      "name": "Ngưu Đẩu Thôn",
+      "name_han": "牛斗村",
+      "gloss": "Ox and Dipper Village"
+    },
+    "place.469": {
+      "name": "Tham Tuyền",
+      "name_han": "貪泉",
+      "gloss": "Spring of Greed"
+    },
+    "place.470": {
+      "name": "Mộ Sơn Thôn",
+      "name_han": "暮山村",
+      "gloss": "Evening Hill Village"
+    },
+    "place.471": {
+      "name": "Tẩy Trần Tuyền",
+      "name_han": "洗塵泉",
+      "gloss": "Spring that Washes off the Dust"
+    },
+    "place.472": {
+      "name": "Vọng Hương Thôn",
+      "name_han": "望鄉村",
+      "gloss": "Village of the Homeward Gaze"
+    },
+    "place.473": {
+      "name": "Bích Lân Lâm",
+      "name_han": "碧鱗林",
+      "gloss": "Wood of the Jade Scales"
+    },
+    "place.474": {
+      "name": "Lục Trúc Thôn",
+      "name_han": "綠竹村",
+      "gloss": "Green Bamboo Village"
+    },
+    "place.475": {
+      "name": "Vạn Can Lâm",
+      "name_han": "萬竿林",
+      "gloss": "Forest of Ten Thousand Canes"
+    },
+    "place.476": {
+      "name": "Phù Can Thôn",
+      "name_han": "浮竿村",
+      "gloss": "Floating Canes Village"
+    },
+    "place.477": {
+      "name": "Bạo Ngưu Nguyên",
+      "name_han": "暴牛原",
+      "gloss": "Plain of the Raging Buffalo"
+    },
+    "place.478": {
+      "name": "Lan Chu Trấn",
+      "name_han": "蘭舟鎮",
+      "gloss": "Town of the Orchid Boats"
+    },
+    "place.479": {
+      "name": "Hải Quy Chử",
+      "name_han": "海龜渚",
+      "gloss": "Sea Turtle Shoal"
+    },
+    "place.480": {
+      "name": "Đê Hạ Thôn",
+      "name_han": "堤下村",
+      "gloss": "Below-the-Dyke Village"
+    },
+    "place.481": {
+      "name": "Phong Vương Mạch",
+      "name_han": "蜂王脈",
+      "gloss": "Vein of the Queen Bee"
+    },
+    "place.482": {
+      "name": "Phong Sào Thôn",
+      "name_han": "蜂巢村",
+      "gloss": "Beehive Village"
+    },
+    "place.483": {
+      "name": "Ẩm Câu Tuyền",
+      "name_han": "飲駒泉",
+      "gloss": "Spring of the Drinking Colts"
+    },
+    "place.484": {
+      "name": "Bạch Thảo Thôn",
+      "name_han": "白草村",
+      "gloss": "White Grass Village"
+    },
+    "place.485": {
+      "name": "Nhất Sắc Mạch",
+      "name_han": "一色脈",
+      "gloss": "Vein of the One Colour"
+    },
+    "place.486": {
+      "name": "Thanh Phong Trấn",
+      "name_han": "清風鎮",
+      "gloss": "Clear Breeze Town"
+    },
+    "place.487": {
+      "name": "Khoáng Dã Mạch",
+      "name_han": "曠野脈",
+      "gloss": "Vein of the Open Wilds"
+    },
+    "place.488": {
+      "name": "Song Tỉnh Thôn",
+      "name_han": "雙井村",
+      "gloss": "Twin Wells Village"
+    },
+    "place.489": {
+      "name": "Hắc Thứu Đài",
+      "name_han": "黑鷲臺",
+      "gloss": "Black Vulture Terrace"
+    },
+    "place.490": {
+      "name": "Vãn Chu Thôn",
+      "name_han": "晚舟村",
+      "gloss": "Evening Boat Village"
+    },
+    "place.491": {
+      "name": "Chung Phàm Trấn",
+      "name_han": "終帆鎮",
+      "gloss": "Town of the Last Sail"
+    },
+    "place.492": {
+      "name": "Liệt Mã Cương",
+      "name_han": "烈馬岡",
+      "gloss": "Ridge of the Wild Stallions"
+    },
+    "place.493": {
+      "name": "Bình Sa Thôn",
+      "name_han": "平沙村",
+      "gloss": "Level Sands Village"
+    },
+    "place.494": {
+      "name": "Bình Vu Mạch",
+      "name_han": "平蕪脈",
+      "gloss": "Vein of the Level Grass"
+    },
+    "place.495": {
+      "name": "Hòa Lũng Thôn",
+      "name_han": "禾壠村",
+      "gloss": "Rice Ridge Village"
+    },
+    "place.496": {
+      "name": "Phù Dao Quán",
+      "name_han": "扶搖觀",
+      "gloss": "Abbey of the Whirlwind"
+    },
+    "place.497": {
+      "name": "Thiên Cao Mạch",
+      "name_han": "天高脈",
+      "gloss": "Vein of the High Heaven"
+    },
+    "place.498": {
+      "name": "Thán Ổ Thôn",
+      "name_han": "炭塢村",
+      "gloss": "Charcoal Hollow Village"
+    },
+    "place.499": {
+      "name": "Ngư Hỏa Trấn",
+      "name_han": "漁火鎮",
+      "gloss": "Town of the Fishing Lights"
+    },
+    "place.500": {
+      "name": "Thanh Vân Mạch",
+      "name_han": "青雲脈",
+      "gloss": "Vein of the Blue Clouds"
+    },
+    "place.501": {
+      "name": "Di Tân Trấn",
+      "name_han": "彌津鎮",
+      "gloss": "Town of the Crowded Ford"
+    },
+    "place.502": {
+      "name": "Thảo Lang Nguyên",
+      "name_han": "草狼原",
+      "gloss": "Grass Wolf Plain"
+    },
+    "place.503": {
+      "name": "Mục Địch Thôn",
+      "name_han": "牧笛村",
+      "gloss": "Herdsman's Flute Village"
+    },
+    "place.504": {
+      "name": "Trường Phong Mạch",
+      "name_han": "長風脈",
+      "gloss": "Vein of the Long Wind"
+    },
+    "place.505": {
+      "name": "Phùng Nghênh Trấn",
+      "name_han": "逢迎鎮",
+      "gloss": "Town of Welcomes"
+    },
+    "place.506": {
+      "name": "Vụ Liệt Mạch",
+      "name_han": "霧列脈",
+      "gloss": "Vein of the Ranked Mists"
+    },
+    "place.507": {
+      "name": "Thu Tân Thôn",
+      "name_han": "秋津村",
+      "gloss": "Autumn Ford Village"
+    },
+    "place.508": {
+      "name": "Thúy Bình Mạch",
+      "name_han": "翠屏脈",
+      "gloss": "Green Screen Vein"
+    },
+    "place.509": {
+      "name": "Đào Ẩn Thôn",
+      "name_han": "桃隱村",
+      "gloss": "Village of the Hidden Peaches"
+    },
+    "place.510": {
+      "name": "Ngư Võng Thôn",
+      "name_han": "漁網村",
+      "gloss": "Fishing Net Village"
+    },
+    "place.511": {
+      "name": "Lưu Thủy Mạch",
+      "name_han": "流水脈",
+      "gloss": "Vein of the Flowing Water"
+    },
+    "place.512": {
+      "name": "Hoàng Long Trấn",
+      "name_han": "黃龍鎮",
+      "gloss": "Yellow Dragon Town"
+    },
+    "place.513": {
+      "name": "Ngọc Lộ Thang",
+      "name_han": "玉露湯",
+      "gloss": "Jade Dew Spring"
+    },
+    "place.514": {
+      "name": "Châu Liêm Trấn",
+      "name_han": "珠簾鎮",
+      "gloss": "Pearl Curtain Town"
+    },
+    "place.515": {
+      "name": "Ốc Thổ Mạch",
+      "name_han": "沃土脈",
+      "gloss": "Vein of the Rich Soil"
+    },
+    "place.516": {
+      "name": "Mặc Thiết Khoáng",
+      "name_han": "墨鐵礦",
+      "gloss": "Ink-Iron Mine"
+    },
+    "place.517": {
+      "name": "Trùng Tiêu Phong",
+      "name_han": "重霄峰",
+      "gloss": "Peak of the Layered Heavens"
+    },
+    "place.518": {
+      "name": "Lam Ngọc Khoáng",
+      "name_han": "藍玉礦",
+      "gloss": "Blue Jade Mine"
+    },
+    "place.519": {
+      "name": "Minh Loan Các",
+      "name_han": "鳴鸞閣",
+      "gloss": "Pavilion of the Singing Bells"
+    },
+    "place.520": {
+      "name": "Hoàng Tích Cương",
+      "name_han": "黃蜥岡",
+      "gloss": "Yellow Lizard Ridge"
+    },
+    "place.521": {
+      "name": "Liên Chu Thôn",
+      "name_han": "連舟村",
+      "gloss": "Linked Boats Village"
+    },
+    "place.522": {
+      "name": "Dã Lư Nguyên",
+      "name_han": "野驢原",
+      "gloss": "Wild Ass Plain"
+    },
+    "place.523": {
+      "name": "Mã Độ Thôn",
+      "name_han": "馬渡村",
+      "gloss": "Horse Ford Village"
+    },
+    "place.524": {
+      "name": "Lưu Đan Trì",
+      "name_han": "流丹池",
+      "gloss": "Pool of the Flowing Vermilion"
+    },
+    "place.525": {
+      "name": "Hàm Phong Thôn",
+      "name_han": "鹹風村",
+      "gloss": "Salt Wind Village"
+    },
+    "place.526": {
+      "name": "Kim Sa Tuyền",
+      "name_han": "金沙泉",
+      "gloss": "Gold Sand Spring"
+    },
+    "place.527": {
+      "name": "Chung Bến",
+      "gloss": "the Bell Wharf"
+    },
+    "place.528": {
+      "name": "Bạch Dương Thôn",
+      "name_han": "白羊村",
+      "gloss": "White Sheep Village"
+    },
+    "place.529": {
+      "name": "Hoàng Điêu Đài",
+      "name_han": "黃鵰臺",
+      "gloss": "Tawny Eagle Terrace"
+    },
+    "place.530": {
+      "name": "Hà Khúc Thôn",
+      "name_han": "河曲村",
+      "gloss": "River Bend Village"
+    },
+    "place.531": {
+      "name": "Bạch Lỗ Hồ",
+      "name_han": "白鹵湖",
+      "gloss": "White Brine Lake"
+    },
+    "place.532": {
+      "name": "Xích Thổ Thôn",
+      "name_han": "赤土村",
+      "gloss": "Red Earth Village"
+    },
+    "place.533": {
+      "name": "Thiết Cốt Mạch",
+      "name_han": "鐵骨脈",
+      "gloss": "Iron Bone Vein"
+    },
+    "place.534": {
+      "name": "Than Đầu Thôn",
+      "name_han": "灘頭村",
+      "gloss": "Rapids Head Village"
+    },
+    "place.535": {
+      "name": "Sơn Tiêu Nhai",
+      "name_han": "山魈崖",
+      "gloss": "Cliff of the Mountain Apes"
+    },
+    "place.536": {
+      "name": "Hà Quang Tuyền",
+      "name_han": "霞光泉",
+      "gloss": "Spring of the Evening Glow"
+    },
+    "place.537": {
+      "name": "Vãn Điền",
+      "gloss": "the Dusk Field"
+    },
+    "place.538": {
+      "name": "Lô Địch Thôn",
+      "name_han": "蘆笛村",
+      "gloss": "Reed Flute Village"
+    },
+    "place.539": {
+      "name": "Ngưng Tử Mạch",
+      "name_han": "凝紫脈",
+      "gloss": "Vein of the Gathered Purple"
+    },
+    "place.540": {
+      "name": "Phí Thạch Tuyền",
+      "name_han": "沸石泉",
+      "gloss": "Boiling Stone Spring"
+    },
+    "place.541": {
+      "name": "Tử Đồng Khoáng",
+      "name_han": "紫銅礦",
+      "gloss": "Purple Copper Mine"
+    },
+    "place.542": {
+      "name": "Chung Nhũ Quật",
+      "name_han": "鐘乳窟",
+      "gloss": "Stalactite Cave"
+    },
+    "place.543": {
+      "name": "Oanh Hồi Hạp",
+      "name_han": "縈回峽",
+      "gloss": "Winding Gorge"
+    },
+    "place.544": {
+      "name": "Bạch Cao Động",
+      "name_han": "白膏洞",
+      "gloss": "White Plaster Cave"
+    },
+    "place.545": {
+      "name": "Cuồng Trư Lâm",
+      "name_han": "狂豬林",
+      "gloss": "Wood of the Raging Boars"
+    },
+    "place.546": {
+      "name": "Hầu Đầu Thôn",
+      "name_han": "猴頭村",
+      "gloss": "Monkey-Head Mushroom Village"
+    },
+    "place.547": {
+      "name": "U Lan Cốc",
+      "name_han": "幽蘭谷",
+      "gloss": "Valley of Hidden Orchids"
+    },
+    "place.548": {
+      "name": "Hãm Thạch Trấn",
+      "name_han": "陷石鎮",
+      "gloss": "Sunken Stone Town"
+    },
+    "place.549": {
+      "name": "Hôi Diêu Thôn",
+      "name_han": "灰窯村",
+      "gloss": "Limekiln Village"
+    },
+    "place.550": {
+      "name": "Tằng Thúy Lâm",
+      "name_han": "層翠林",
+      "gloss": "Forest of Layered Green"
+    },
+    "place.551": {
+      "name": "Phóng Mộc Thôn",
+      "name_han": "放木村",
+      "gloss": "Log Drivers' Village"
+    },
+    "place.552": {
+      "name": "Quần Lang Lĩnh",
+      "name_han": "群狼嶺",
+      "gloss": "Ridge of the Wolf Packs"
+    },
+    "place.553": {
+      "name": "Sơn Trà Thôn",
+      "name_han": "山茶村",
+      "gloss": "Camellia Village"
+    },
+    "place.554": {
+      "name": "Vân Tiêu Mạch",
+      "name_han": "雲銷脈",
+      "gloss": "Vein Where the Clouds Melt"
+    },
+    "place.555": {
+      "name": "Vãn Đăng Thôn",
+      "name_han": "晚燈村",
+      "gloss": "Evening Lamp Village"
+    },
+    "place.556": {
+      "name": "Phong Ảnh Mạch",
+      "name_han": "楓影脈",
+      "gloss": "Maple Shadow Vein"
+    },
+    "place.557": {
+      "name": "Lăng Hoa Thôn",
+      "name_han": "菱花村",
+      "gloss": "Water Chestnut Village"
+    },
+    "place.558": {
+      "name": "Lạc Hà Tông",
+      "name_han": "落霞宗"
+    },
+    "place.559": {
+      "name": "Cổ Bách Mạch",
+      "name_han": "古柏脈",
+      "gloss": "Old Cypress Vein"
+    },
+    "place.560": {
+      "name": "Vân Gian Thôn",
+      "name_han": "雲間村",
+      "gloss": "Among-the-Clouds Village"
+    },
+    "place.561": {
+      "name": "Địa Hỏa Mạch",
+      "name_han": "地火脈",
+      "gloss": "Earth Fire Vein"
+    },
+    "place.562": {
+      "name": "Đan Nhũ Thang",
+      "name_han": "丹乳湯",
+      "gloss": "Cinnabar Milk Spring"
+    },
+    "place.563": {
+      "name": "Bán Nguyệt Hồ",
+      "name_han": "半月湖",
+      "gloss": "Half-Moon Lake"
+    },
+    "place.564": {
+      "name": "Tinh Kính Khoáng",
+      "name_han": "晶鏡礦",
+      "gloss": "Crystal Lens Mine"
+    },
+    "place.565": {
+      "name": "Hoa Cái Đường",
+      "name_han": "華蓋堂",
+      "gloss": "Hall of the Canopy Star"
+    },
+    "place.566": {
+      "name": "Tây Quan Bảo",
+      "name_han": "西關堡",
+      "gloss": "West Pass Fort"
+    },
+    "place.567": {
+      "name": "Thanh Khoa Thôn",
+      "name_han": "青稞村",
+      "gloss": "Highland Barley Village"
+    },
+    "place.568": {
+      "name": "Dương Hòa Tuyền",
+      "name_han": "陽和泉",
+      "gloss": "Spring of Gentle Warmth"
+    },
+    "place.569": {
+      "name": "Khuy Thiên Các",
+      "name_han": "窺天閣",
+      "gloss": "Pavilion That Peers at Heaven"
+    },
+    "place.570": {
+      "name": "Khung Lư Thôn",
+      "name_han": "穹廬村",
+      "gloss": "Yurt Village"
+    },
+    "place.571": {
+      "name": "Kim Sa Khoáng",
+      "name_han": "金沙礦",
+      "gloss": "Gold Sand Mine"
+    },
+    "place.572": {
+      "name": "Tùng Ảnh Phong",
+      "name_han": "松影峰",
+      "gloss": "Pine Shadow Peak"
+    },
+    "place.573": {
+      "name": "Thiết Sa Khoáng",
+      "name_han": "鐵砂礦",
+      "gloss": "Iron Sand Mine"
+    },
+    "place.574": {
+      "name": "Cửu Diệu Phong",
+      "name_han": "九曜峰",
+      "gloss": "Peak of the Nine Luminaries"
+    },
+    "place.575": {
+      "name": "Câu Trần Phong",
+      "name_han": "勾陳峰",
+      "gloss": "Peak of the Hooked Array"
+    },
+    "place.576": {
+      "name": "Phong Toại Bảo",
+      "name_han": "烽燧堡",
+      "gloss": "Beacon Fort"
+    },
+    "place.577": {
+      "name": "Mã An Phong",
+      "name_han": "馬鞍峰",
+      "gloss": "Saddle Peak"
+    },
+    "place.578": {
+      "name": "Đới Văn Khoáng",
+      "name_han": "帶紋礦",
+      "gloss": "Banded Stone Mine"
+    },
+    "place.579": {
+      "name": "Xa Luân Phong",
+      "name_han": "車輪峰",
+      "gloss": "Wheel Peak"
+    },
+    "place.580": {
+      "name": "Đồn Điền Trại",
+      "name_han": "屯田寨",
+      "gloss": "Garrison Farm Stockade"
+    },
+    "place.581": {
+      "name": "Hồi Thủ Phong",
+      "name_han": "回首峰",
+      "gloss": "Peak of the Backward Glance"
+    },
+    "place.582": {
+      "name": "Lang Yên Trại",
+      "name_han": "狼煙寨",
+      "gloss": "Wolf-Smoke Stockade"
+    },
+    "place.583": {
+      "name": "Thái Bạch Mạch",
+      "name_han": "太白脈",
+      "gloss": "Vein of the Great White Star"
+    },
+    "place.584": {
+      "name": "Hồng Quả Thôn",
+      "name_han": "紅果村",
+      "gloss": "Red Berry Village"
+    },
+    "place.585": {
+      "name": "Bạch Phàn Khoáng",
+      "name_han": "白礬礦",
+      "gloss": "Alum Mine"
+    },
+    "place.586": {
+      "name": "Tê Mã Phong",
+      "name_han": "嘶馬峰",
+      "gloss": "Peak of the Neighing Horses"
+    },
+    "place.587": {
+      "name": "Tẩy Giáp Trì",
+      "name_han": "洗甲池",
+      "gloss": "Pool Where Armour Was Washed"
+    },
+    "place.588": {
+      "name": "Mao Ngưu Thôn",
+      "name_han": "牦牛村",
+      "gloss": "Yak Village"
+    },
+    "place.589": {
+      "name": "Thanh Kim Khoáng",
+      "name_han": "青金礦",
+      "gloss": "Lapis Mine"
+    },
+    "place.590": {
+      "name": "Lão Mã Bảo",
+      "name_han": "老馬堡",
+      "gloss": "Old Horse Fort"
+    },
+    "place.591": {
+      "name": "Thổ Long Mạch",
+      "name_han": "土龍脈",
+      "gloss": "Earth Dragon Vein"
+    },
+    "place.592": {
+      "name": "Tô Du Thôn",
+      "name_han": "酥油村",
+      "gloss": "Butter Village"
+    },
+    "place.593": {
+      "name": "Đại Giả Khoáng",
+      "name_han": "代赭礦",
+      "gloss": "Red Ochre Mine"
+    },
+    "place.594": {
+      "name": "Lưu Tinh Mạch",
+      "name_han": "流星脈",
+      "gloss": "Meteor Vein"
+    },
+    "place.595": {
+      "name": "Thạch Ốc Thôn",
+      "name_han": "石屋村",
+      "gloss": "Stone House Village"
+    },
+    "place.596": {
+      "name": "Tử Thạch Khoáng",
+      "name_han": "紫石礦",
+      "gloss": "Amethyst Mine"
+    },
+    "place.597": {
+      "name": "Cương Phong Mạch",
+      "name_han": "罡風脈",
+      "gloss": "Vein of the High Winds"
+    },
+    "place.598": {
+      "name": "Xa Ngưu Thôn",
+      "name_han": "車牛村",
+      "gloss": "Cart Ox Village"
+    },
+    "place.599": {
+      "name": "Bạch Diêm Tuyền",
+      "name_han": "白鹽泉",
+      "gloss": "White Salt Spring"
+    },
+    "place.600": {
+      "name": "Hồ Dương Thôn",
+      "name_han": "胡楊村",
+      "gloss": "Desert Poplar Village"
+    },
+    "place.601": {
+      "name": "Thủ Linh Phong",
+      "name_han": "守靈峰",
+      "gloss": "Peak of the Vigil for the Dead"
+    },
+    "place.602": {
+      "name": "Hoàng Yên Tuyền",
+      "name_han": "黃煙泉",
+      "gloss": "Yellow Smoke Spring"
+    },
+    "place.603": {
+      "name": "Tập Trận Khoáng",
+      "name_han": "習陣礦",
+      "gloss": "Practice Array Mine"
+    },
+    "place.604": {
+      "name": "Thạch Điền Thôn",
+      "name_han": "石田村",
+      "gloss": "Stone Field Village"
+    },
+    "place.605": {
+      "name": "Ngân Sa Khoáng",
+      "name_han": "銀砂礦",
+      "gloss": "Silver Sand Mine"
+    },
+    "place.606": {
+      "name": "Tảo Xuân Mạch",
+      "name_han": "早春脈",
+      "gloss": "Early Spring Vein"
+    },
+    "place.607": {
+      "name": "Bách Linh Thôn",
+      "name_han": "百靈村",
+      "gloss": "Skylark Village"
+    },
+    "place.608": {
+      "name": "Lục Ngọc Khoáng",
+      "name_han": "綠玉礦",
+      "gloss": "Green Jade Mine"
+    },
+    "place.609": {
+      "name": "Thạch Dương Thôn",
+      "name_han": "石羊村",
+      "gloss": "Rock Goat Village"
+    },
+    "place.610": {
+      "name": "Thứu Chủy Phong",
+      "name_han": "鷲嘴峰",
+      "gloss": "Vulture-Beak Peak"
+    },
+    "place.611": {
+      "name": "Quảng Dã Mạch",
+      "name_han": "廣野脈",
+      "gloss": "Vein of the Wide Wilds"
+    },
+    "place.612": {
+      "name": "Mã Nãi Thôn",
+      "name_han": "馬奶村",
+      "gloss": "Mare's Milk Village"
+    },
+    "place.613": {
+      "name": "Thạch Chung Phong",
+      "name_han": "石鐘峰",
+      "gloss": "Stone Bell Peak"
+    },
+    "place.614": {
+      "name": "Lục Hợp Thành",
+      "name_han": "六合城",
+      "gloss": "City of the Six Directions"
+    },
+    "place.615": {
+      "name": "Kim Hạt Cốc",
+      "name_han": "金蠍谷",
+      "gloss": "Golden Scorpion Valley"
+    },
+    "place.616": {
+      "name": "Đông Noãn Tuyền",
+      "name_han": "冬暖泉",
+      "gloss": "Winter-Warm Spring"
+    },
+    "place.617": {
+      "name": "Tiêu Thạch Khoáng",
+      "name_han": "硝石礦",
+      "gloss": "Saltpetre Mine"
+    },
+    "place.618": {
+      "name": "Du Mục Thôn",
+      "name_han": "遊牧村",
+      "gloss": "Nomads' Village"
+    },
+    "place.619": {
+      "name": "Sương Đầu Phong",
+      "name_han": "霜頭峰",
+      "gloss": "Frost-Head Peak"
+    },
+    "place.620": {
+      "name": "Liệp Ưng Thôn",
+      "name_han": "獵鷹村",
+      "gloss": "Falconers' Village"
+    },
+    "place.621": {
+      "name": "Hồng Ngọc Khoáng",
+      "name_han": "紅玉礦",
+      "gloss": "Ruby Mine"
+    },
+    "place.622": {
+      "name": "Thọ Tinh Phong",
+      "name_han": "壽星峰",
+      "gloss": "Peak of the Longevity Star"
+    },
+    "place.623": {
+      "name": "Hải Lam Khoáng",
+      "name_han": "海藍礦",
+      "gloss": "Sea-Blue Mine"
+    },
+    "place.624": {
+      "name": "Lục Bình Phong",
+      "name_han": "綠屏峰",
+      "gloss": "Green Screen Peak"
+    },
+    "place.625": {
+      "name": "Bạch Trâm Phong",
+      "name_han": "白簪峰",
+      "gloss": "White Hairpin Peak"
+    },
+    "place.626": {
+      "name": "Liên Hoa Phong",
+      "name_han": "蓮花峰",
+      "gloss": "Lotus Peak"
+    },
+    "place.627": {
+      "name": "Tùng Nhân Thôn",
+      "name_han": "松仁村",
+      "gloss": "Pine Nut Village"
+    },
+    "place.628": {
+      "name": "Huyền Cương Khoáng",
+      "name_han": "玄鋼礦",
+      "gloss": "Dark Steel Mine"
+    },
+    "place.629": {
+      "name": "Tiên Nhân Phong",
+      "name_han": "仙人峰",
+      "gloss": "Immortal's Peak"
+    },
+    "place.630": {
+      "name": "Đương Quy Thôn",
+      "name_han": "當歸村",
+      "gloss": "Angelica Village"
+    },
+    "place.631": {
+      "name": "Kim Tinh Khoáng",
+      "name_han": "金精礦",
+      "gloss": "Gold Essence Mine"
+    },
+    "place.632": {
+      "name": "Thái Nhất Phong",
+      "name_han": "太一峰",
+      "gloss": "Peak of the Great One"
+    },
+    "place.633": {
+      "name": "Cam Lộ Mạch",
+      "name_han": "甘露脈",
+      "gloss": "Sweet Dew Vein"
+    },
+    "place.634": {
+      "name": "Hoàng Kỳ Thôn",
+      "name_han": "黃芪村",
+      "gloss": "Milkvetch Village"
+    },
+    "place.635": {
+      "name": "Tị Xà Khoáng",
+      "name_han": "避蛇礦",
+      "gloss": "Snake-Ward Mine"
+    },
+    "place.636": {
+      "name": "Bách Tuế Mạch",
+      "name_han": "百歲脈",
+      "gloss": "Vein of a Hundred Years"
+    },
+    "place.637": {
+      "name": "Tầm Dược Thôn",
+      "name_han": "尋藥村",
+      "gloss": "Herb Seekers' Village"
+    },
+    "place.638": {
+      "name": "Tẩy Tâm Tuyền",
+      "name_han": "洗心泉",
+      "gloss": "Heart-Washing Spring"
+    },
+    "place.639": {
+      "name": "Xảo Tượng Thôn",
+      "name_han": "巧匠村",
+      "gloss": "Skilled Carpenters' Village"
+    },
+    "place.640": {
+      "name": "Thập Giáp Thôn",
+      "name_han": "拾甲村",
+      "gloss": "Plate Pickers' Village"
+    },
+    "place.641": {
+      "name": "Phi Hoàng Cương",
+      "name_han": "飛蝗崗",
+      "gloss": "Locust Ridge"
+    },
+    "place.642": {
+      "name": "Lục Đồng Khoáng",
+      "name_han": "綠銅礦",
+      "gloss": "Green Copper Mine"
+    },
+    "place.643": {
+      "name": "Đồng Trụ Phong",
+      "name_han": "銅柱峰",
+      "gloss": "Bronze Pillar Peak"
+    },
+    "place.644": {
+      "name": "Thủ Hỏa Bảo",
+      "name_han": "守火堡",
+      "gloss": "Fire-Warden Fort"
+    },
+    "place.645": {
+      "name": "Sa Nhãn Tuyền",
+      "name_han": "沙眼泉",
+      "gloss": "Sand Eye Spring"
+    },
+    "place.646": {
+      "name": "Khổ Tu Viện",
+      "name_han": "苦修院",
+      "gloss": "Academy of Austerities"
+    },
+    "place.647": {
+      "name": "Liệt Nhật Mạch",
+      "name_han": "烈日脈",
+      "gloss": "Blazing Sun Vein"
+    },
+    "place.648": {
+      "name": "Hôi Mãng Cương",
+      "name_han": "灰蟒崗",
+      "gloss": "Ridge of the Grey Pythons"
+    },
+    "place.649": {
+      "name": "Thanh Đăng Tự",
+      "name_han": "青燈寺",
+      "gloss": "Temple of the Blue Lamp"
+    },
+    "place.650": {
+      "name": "Ô Ngân Khoáng",
+      "name_han": "烏銀礦",
+      "gloss": "Black Silver Mine"
+    },
+    "place.651": {
+      "name": "Ỷ Thiên Phong",
+      "name_han": "倚天峰",
+      "gloss": "Peak Leaning on Heaven"
+    },
+    "place.652": {
+      "name": "Bạch Kim Khoáng",
+      "name_han": "白金礦",
+      "gloss": "Platinum Mine"
+    },
+    "place.653": {
+      "name": "Thiên Môn Phong",
+      "name_han": "天門峰",
+      "gloss": "Heaven's Gate Peak"
+    },
+    "place.654": {
+      "name": "Thiết Môn Bảo",
+      "name_han": "鐵門堡",
+      "gloss": "Iron Gate Fort"
+    },
+    "place.655": {
+      "name": "Hoàng Thiết Khoáng",
+      "name_han": "黃鐵礦",
+      "gloss": "Pyrite Mine"
+    },
+    "place.656": {
+      "name": "Thạch Kính Phong",
+      "name_han": "石鏡峰",
+      "gloss": "Stone Mirror Peak"
+    },
+    "place.657": {
+      "name": "Lô Cam Khoáng",
+      "name_han": "爐甘礦",
+      "gloss": "Calamine Mine"
+    },
+    "place.658": {
+      "name": "Ngân Giáp Phong",
+      "name_han": "銀甲峰",
+      "gloss": "Silver Armour Peak"
+    },
+    "place.659": {
+      "name": "Huân Yên Phong",
+      "name_han": "熏煙峰",
+      "gloss": "Smoke-Stained Peak"
+    },
+    "place.660": {
+      "name": "Tuần Hải Bảo",
+      "name_han": "巡海堡",
+      "gloss": "Sea Patrol Fort"
+    },
+    "place.661": {
+      "name": "Hùng Điêu Nhai",
+      "name_han": "雄鵰崖",
+      "gloss": "Cliffs of the Great Eagles"
+    },
+    "place.662": {
+      "name": "Đà Đội Thôn",
+      "name_han": "駝隊村",
+      "gloss": "Camel Train Village"
+    },
+    "place.663": {
+      "name": "Nham Diêm Khoáng",
+      "name_han": "岩鹽礦",
+      "gloss": "Rock Salt Mine"
+    },
+    "place.664": {
+      "name": "Lạc Đà Phong",
+      "name_han": "駱駝峰",
+      "gloss": "Camel-Hump Peak"
+    },
+    "place.665": {
+      "name": "Tích Lương Trại",
+      "name_han": "積糧寨",
+      "gloss": "Grain Store Stockade"
+    },
+    "place.666": {
+      "name": "Mã Ẩm Tuyền",
+      "name_han": "馬飲泉",
+      "gloss": "Horses' Drinking Spring"
+    },
+    "place.667": {
+      "name": "Ải Ngọc Khoáng",
+      "name_han": "靄玉礦",
+      "gloss": "Haze Jade Mine"
+    },
+    "place.668": {
+      "name": "Hành Vân Phong",
+      "name_han": "行雲峰",
+      "gloss": "Drifting Cloud Peak"
+    },
+    "place.669": {
+      "name": "Giới Bi Phong",
+      "name_han": "界碑峰",
+      "gloss": "Boundary Stone Peak"
+    },
+    "place.670": {
+      "name": "Ngân Thuyền Bảo",
+      "name_han": "銀船堡",
+      "gloss": "Silver Ship Fort"
+    },
+    "place.671": {
+      "name": "Mục Đồng Phong",
+      "name_han": "牧童峰",
+      "gloss": "Herd-Boy Peak"
+    },
+    "place.672": {
+      "name": "Bạch Thạch Phong",
+      "name_han": "白石峰",
+      "gloss": "White Stone Peak"
+    },
+    "place.673": {
+      "name": "Vọng Phàm Phong",
+      "name_han": "望帆峰",
+      "gloss": "Sail-Watching Peak"
+    },
+    "place.674": {
+      "name": "Quải Vân Phong",
+      "name_han": "掛雲峰",
+      "gloss": "Peak Where Clouds Hang"
+    },
+    "place.675": {
+      "name": "Hắc Sa Khoáng",
+      "name_han": "黑砂礦",
+      "gloss": "Black Sand Mine"
+    },
+    "place.676": {
+      "name": "Quân Tử Phong",
+      "name_han": "君子峰",
+      "gloss": "Gentleman's Peak"
+    },
+    "place.677": {
+      "name": "Lục Nhung Mạch",
+      "name_han": "綠茸脈",
+      "gloss": "Green Velvet Vein"
+    },
+    "place.678": {
+      "name": "Hoàng Hoa Thôn",
+      "name_han": "黃花村",
+      "gloss": "Yellow Flower Village"
+    },
+    "place.679": {
+      "name": "Cô Tháp Phong",
+      "name_han": "孤塔峰",
+      "gloss": "Lone Tower Peak"
+    },
+    "place.680": {
+      "name": "Lựu Thạch Khoáng",
+      "name_han": "榴石礦",
+      "gloss": "Garnet Mine"
+    },
+    "place.681": {
+      "name": "Thạch Căn Mạch",
+      "name_han": "石根脈",
+      "gloss": "Stone Root Vein"
+    },
+    "place.682": {
+      "name": "Mục Khuyển Thôn",
+      "name_han": "牧犬村",
+      "gloss": "Sheepdog Village"
+    },
+    "place.683": {
+      "name": "Ngân Ti Khoáng",
+      "name_han": "銀絲礦",
+      "gloss": "Silver Thread Mine"
+    },
+    "place.684": {
+      "name": "Ngọc Lâu Phong",
+      "name_han": "玉樓峰",
+      "gloss": "Jade Tower Peak"
+    },
+    "place.685": {
+      "name": "Cẩm Thạch Khoáng",
+      "name_han": "錦石礦",
+      "gloss": "Brocade Stone Mine"
+    },
+    "place.686": {
+      "name": "Hồng Nhạn Phong",
+      "name_han": "鴻雁峰",
+      "gloss": "Wild Goose Peak"
+    },
+    "place.687": {
+      "name": "Đồng Tỉnh Khoáng",
+      "name_han": "銅井礦",
+      "gloss": "Copper Well Mine"
+    },
+    "place.688": {
+      "name": "Thanh Loa Phong",
+      "name_han": "青螺峰",
+      "gloss": "Green Conch Peak"
+    },
+    "place.689": {
+      "name": "Lam Lục Khoáng",
+      "name_han": "藍綠礦",
+      "gloss": "Blue-Green Ore Mine"
+    },
+    "place.690": {
+      "name": "Xích Dực Phong",
+      "name_han": "赤翼峰",
+      "gloss": "Red Wing Peak"
+    },
+    "place.691": {
+      "name": "Cửu Tiêu Phong",
+      "name_han": "九霄峰",
+      "gloss": "Peak of the Ninth Heaven"
+    },
+    "place.692": {
+      "name": "Thủ Bi Trại",
+      "name_han": "守碑寨",
+      "gloss": "Stockade of the Boundary Stele"
+    },
+    "place.693": {
+      "name": "Hoàng Ngọc Khoáng",
+      "name_han": "黃玉礦",
+      "gloss": "Topaz Mine"
+    },
+    "place.694": {
+      "name": "Tử Cái Phong",
+      "name_han": "紫蓋峰",
+      "gloss": "Purple Canopy Peak"
+    },
+    "place.695": {
+      "name": "Hắc Ưng Phong",
+      "name_han": "黑鷹峰",
+      "gloss": "Black Hawk Peak"
+    },
+    "place.696": {
+      "name": "Tử Ngọc Khoáng",
+      "name_han": "紫玉礦",
+      "gloss": "Purple Jade Mine"
+    },
+    "place.697": {
+      "name": "Tuyệt Bích Phong",
+      "name_han": "絕壁峰",
+      "gloss": "Sheer Wall Peak"
+    },
+    "place.698": {
+      "name": "Nam Vọng Bảo",
+      "name_han": "南望堡",
+      "gloss": "South-Watching Fort"
+    },
+    "place.699": {
+      "name": "Xích Ngân Khoáng",
+      "name_han": "赤銀礦",
+      "gloss": "Red Silver Mine"
+    },
+    "place.700": {
+      "name": "Ưng Sào Phong",
+      "name_han": "鷹巢峰",
+      "gloss": "Hawk's Nest Peak"
+    },
+    "place.701": {
+      "name": "Hạp Khẩu Trại",
+      "name_han": "峽口寨",
+      "gloss": "Gorge-Mouth Stockade"
+    },
+    "place.702": {
+      "name": "Hắc Phong Trại",
+      "name_han": "黑風寨",
+      "gloss": "Black Wind Stockade"
+    },
+    "place.703": {
+      "name": "Lưu Kim Khoáng",
+      "name_han": "流金礦",
+      "gloss": "Flowing Gold Mine"
+    },
+    "place.704": {
+      "name": "Ngọc Nữ Phong",
+      "name_han": "玉女峰",
+      "gloss": "Jade Maiden Peak"
+    },
+    "place.705": {
+      "name": "Phù Dung Phong",
+      "name_han": "芙蓉峰",
+      "gloss": "Hibiscus Peak"
+    },
+    "place.706": {
+      "name": "Trấn Sơn Phong",
+      "name_han": "鎮山峰",
+      "gloss": "Mountain-Pinning Peak"
+    },
+    "place.707": {
+      "name": "Lục Ấm Mạch",
+      "name_han": "綠蔭脈",
+      "gloss": "Green Shade Vein"
+    },
+    "place.708": {
+      "name": "Thằng Ma Thôn",
+      "name_han": "繩麻村",
+      "gloss": "Rope Hemp Village"
+    },
+    "place.709": {
+      "name": "Thư Hoàng Khoáng",
+      "name_han": "雌黃礦",
+      "gloss": "Orpiment Mine"
+    },
+    "place.710": {
+      "name": "Xích Long Mạch",
+      "name_han": "赤龍脈",
+      "gloss": "Red Dragon Vein"
+    },
+    "place.711": {
+      "name": "Hắc Ngưu Cương",
+      "name_han": "黑牛崗",
+      "gloss": "Ridge of the Black Bulls"
+    },
+    "place.712": {
+      "name": "Hoành Đao Môn",
+      "name_han": "橫刀門",
+      "gloss": "Gate of the Levelled Blade"
+    },
+    "place.713": {
+      "name": "Mã Đầu Thôn",
+      "name_han": "碼頭村",
+      "gloss": "River Landing Village"
+    },
+    "place.714": {
+      "name": "Thanh Thiết Khoáng",
+      "name_han": "青鐵礦",
+      "gloss": "Blue Iron Mine"
+    },
+    "place.715": {
+      "name": "Ngư Ông Phong",
+      "name_han": "漁翁峰",
+      "gloss": "Old Fisherman Peak"
+    },
+    "place.716": {
+      "name": "Ô Thiết Khoáng",
+      "name_han": "烏鐵礦",
+      "gloss": "Black Iron Mine"
+    },
+    "place.717": {
+      "name": "Xích Tiêu Phong",
+      "name_han": "赤霄峰",
+      "gloss": "Peak of the Crimson Sky"
+    },
+    "place.718": {
+      "name": "Phượng Dực Phong",
+      "name_han": "鳳翼峰",
+      "gloss": "Phoenix Wing Peak"
+    },
+    "place.719": {
+      "name": "Vân Trúc Lâm",
+      "name_han": "雲竹林",
+      "gloss": "Cloud Bamboo Forest"
+    },
+    "place.720": {
+      "name": "Trúc Ly Thôn",
+      "name_han": "竹籬村",
+      "gloss": "Bamboo Fence Village"
+    },
+    "place.721": {
+      "name": "Nguyệt Ngân Khoáng",
+      "name_han": "月銀礦",
+      "gloss": "Moon Silver Mine"
+    },
+    "place.722": {
+      "name": "Thê Hoàng Phong",
+      "name_han": "棲凰峰",
+      "gloss": "Peak Where the Hen-Phoenix Roosts"
+    },
+    "place.723": {
+      "name": "Thực Thiết Cốc",
+      "name_han": "食鐵谷",
+      "gloss": "Valley of the Iron-Eaters"
+    },
+    "place.724": {
+      "name": "Kích Khánh Đường",
+      "name_han": "擊磬堂",
+      "gloss": "Hall of the Struck Chime"
+    },
+    "place.725": {
+      "name": "Cầm Huyền Hương",
+      "name_han": "琴弦鄉",
+      "gloss": "Zither String Hamlet"
+    },
+    "place.726": {
+      "name": "Vịnh Trúc Lĩnh",
+      "name_han": "詠竹嶺",
+      "gloss": "Ridge of the Bamboo Ode"
+    },
+    "place.727": {
+      "name": "Trúc Phiệt Thôn",
+      "name_han": "竹筏村",
+      "gloss": "Bamboo Raft Village"
+    },
+    "place.728": {
+      "name": "Xích Đồng Khoáng",
+      "name_han": "赤銅礦",
+      "gloss": "Red Copper Mine"
+    },
+    "place.729": {
+      "name": "Vọng Dương Phong",
+      "name_han": "望陽峰",
+      "gloss": "Peak Watching the Sun"
+    },
+    "place.730": {
+      "name": "Hàm Đan Phong",
+      "name_han": "含丹峰",
+      "gloss": "Peak That Holds the Cinnabar"
+    },
+    "place.731": {
+      "name": "Thạch Thanh Khoáng",
+      "name_han": "石青礦",
+      "gloss": "Stone-Blue Mine"
+    },
+    "place.732": {
+      "name": "Lâm Hải Nhai",
+      "name_han": "臨海崖",
+      "gloss": "Cliff Above the Sea"
+    },
+    "place.733": {
+      "name": "Ngưng Hà Lĩnh",
+      "name_han": "凝霞嶺",
+      "gloss": "Ridge of the Gathered Clouds"
+    },
+    "place.734": {
+      "name": "Sa Trúc Thôn",
+      "name_han": "沙竹村",
+      "gloss": "Sand Bamboo Village"
+    },
+    "place.735": {
+      "name": "Quy Vũ Lĩnh",
+      "name_han": "歸羽嶺",
+      "gloss": "Ridge of the Returning Feathers"
+    },
+    "place.736": {
+      "name": "Kiều Mạch Thôn",
+      "name_han": "蕎麥村",
+      "gloss": "Buckwheat Village"
+    },
+    "place.737": {
+      "name": "Chung Nhũ Động",
+      "name_han": "鍾乳洞",
+      "gloss": "Stalactite Cave"
+    },
+    "place.738": {
+      "name": "Lôi Hậu Thôn",
+      "name_han": "雷後村",
+      "gloss": "Village After the Thunder"
+    },
+    "place.739": {
+      "name": "Đan Hoàng Quật",
+      "name_han": "丹黃窟",
+      "gloss": "Grotto of Red and Yellow"
+    },
+    "place.740": {
+      "name": "Thanh Hòa Mạch",
+      "name_han": "青禾脈",
+      "gloss": "Vein of the Green Rice"
+    },
+    "place.741": {
+      "name": "Tiêu Giang Thôn",
+      "name_han": "蕉江村",
+      "gloss": "Banana River Village"
+    },
+    "place.742": {
+      "name": "Cuồng Tượng Nguyên",
+      "name_han": "狂象原",
+      "gloss": "Plain of the Mad Elephants"
+    },
+    "place.743": {
+      "name": "Bạch Lộ Thôn",
+      "name_han": "白鷺村",
+      "gloss": "White Egret Village"
+    },
+    "place.744": {
+      "name": "Long Não Lâm",
+      "name_han": "龍腦林",
+      "gloss": "Camphor Forest"
+    },
+    "place.745": {
+      "name": "Đằng Khê Thôn",
+      "name_han": "藤溪村",
+      "gloss": "Rattan Brook Village"
+    },
+    "place.746": {
+      "name": "Ẩn Phàm Trại",
+      "name_han": "隱帆寨",
+      "gloss": "Stockade of the Hidden Sails"
+    },
+    "place.747": {
+      "name": "Ngô Căn Mạch",
+      "name_han": "梧根脈",
+      "gloss": "Vein of the Wutong Roots"
+    },
+    "place.748": {
+      "name": "Ô Mộc Thôn",
+      "name_han": "烏木村",
+      "gloss": "Ebony Village"
+    },
+    "place.749": {
+      "name": "Hắc Ngạc Chử",
+      "name_han": "黑鱷渚",
+      "gloss": "Black Crocodile Shore"
+    },
+    "place.750": {
+      "name": "Khổng Tước Thôn",
+      "name_han": "孔雀村",
+      "gloss": "Peacock Village"
+    },
+    "place.751": {
+      "name": "Kê Huyết Khoáng",
+      "name_han": "雞血礦",
+      "gloss": "Chicken-Blood Stone Mine"
+    },
+    "place.752": {
+      "name": "Ngô Diệp Trì",
+      "name_han": "梧葉池",
+      "gloss": "Pool of Wutong Leaves"
+    },
+    "place.753": {
+      "name": "Trà Pha Thôn",
+      "name_han": "茶坡村",
+      "gloss": "Tea Slope Village"
+    },
+    "place.754": {
+      "name": "Triều Tịch Nhãn",
+      "name_han": "潮汐眼",
+      "gloss": "Eye of the Tides"
+    },
+    "place.755": {
+      "name": "Hải Giác Thôn",
+      "name_han": "海角村",
+      "gloss": "Cape Village"
+    },
+    "place.756": {
+      "name": "Đan Hà Huyệt",
+      "name_han": "丹霞穴",
+      "gloss": "Node of the Cinnabar Clouds"
+    },
+    "place.757": {
+      "name": "Thạch Lựu Thôn",
+      "name_han": "石榴村",
+      "gloss": "Pomegranate Village"
+    },
+    "place.758": {
+      "name": "Xích Thổ Thang",
+      "name_han": "赤土湯",
+      "gloss": "Red Earth Bath"
+    },
+    "place.759": {
+      "name": "Đan Kiều Trấn",
+      "name_han": "丹橋鎮",
+      "gloss": "Vermilion Bridge Town"
+    },
+    "place.760": {
+      "name": "Hồng Lang Cương",
+      "name_han": "紅狼岡",
+      "gloss": "Red Wolf Ridge"
+    },
+    "place.761": {
+      "name": "Mục Dương Thôn",
+      "name_han": "牧羊村",
+      "gloss": "Shepherd Village"
+    },
+    "place.762": {
+      "name": "Thanh Minh Lĩnh",
+      "name_han": "清鳴嶺",
+      "gloss": "Ridge of the Clear Cry"
+    },
+    "place.763": {
+      "name": "Ngô Miêu Thôn",
+      "name_han": "梧苗村",
+      "gloss": "Wutong Seedling Village"
+    },
+    "place.764": {
+      "name": "Huyền Tiêu Phong",
+      "name_han": "懸簫峰",
+      "gloss": "Peak of the Hanging Flute"
+    },
+    "place.765": {
+      "name": "Xích Ngọc Khoáng",
+      "name_han": "赤玉礦",
+      "gloss": "Red Jade Mine"
+    },
+    "place.766": {
+      "name": "Lạc Vũ Phong",
+      "name_han": "落羽峰",
+      "gloss": "Peak of the Fallen Feather"
+    },
+    "place.767": {
+      "name": "Hồng Bích Nhai",
+      "name_han": "紅壁崖",
+      "gloss": "Red Wall Cliff"
+    },
+    "place.768": {
+      "name": "Tiêu Sơn Thị",
+      "name_han": "簫山市",
+      "gloss": "Flute Mountain Market"
+    },
+    "place.769": {
+      "name": "Nhục Quế Thôn",
+      "name_han": "肉桂村",
+      "gloss": "Cinnamon Village"
+    },
+    "place.770": {
+      "name": "Quần Sài Cương",
+      "name_han": "群豺岡",
+      "gloss": "Ridge of the Jackal Packs"
+    },
+    "place.771": {
+      "name": "Hoàng Lương Thôn",
+      "name_han": "黃粱村",
+      "gloss": "Yellow Millet Village"
+    },
+    "place.772": {
+      "name": "Đan Sa Quật",
+      "name_han": "丹砂窟",
+      "gloss": "Cinnabar Grotto"
+    },
+    "place.773": {
+      "name": "Liệp Điêu Nhai",
+      "name_han": "獵鵰崖",
+      "gloss": "Cliff of the Hunting Eagles"
+    },
+    "place.774": {
+      "name": "Phong Mật Thôn",
+      "name_han": "蜂蜜村",
+      "gloss": "Honey Village"
+    },
+    "place.775": {
+      "name": "Hàm Ôn Tuyền",
+      "name_han": "鹹溫泉",
+      "gloss": "Salt-Warm Spring"
+    },
+    "place.776": {
+      "name": "Hải Diêm Trấn",
+      "name_han": "海鹽鎮",
+      "gloss": "Sea Salt Town"
+    },
+    "place.777": {
+      "name": "Tử Thái Thôn",
+      "name_han": "紫菜村",
+      "gloss": "Laver Village"
+    },
+    "place.778": {
+      "name": "Xích Nghĩ Nguyên",
+      "name_han": "赤蟻原",
+      "gloss": "Plain of the Red Ants"
+    },
+    "place.779": {
+      "name": "Hàm Trạch Thôn",
+      "name_han": "鹹澤村",
+      "gloss": "Salt Marsh Village"
+    },
+    "place.780": {
+      "name": "Chu Đồng Khoáng",
+      "name_han": "朱銅礦",
+      "gloss": "Vermilion Copper Mine"
+    },
+    "place.781": {
+      "name": "Xích Vũ Phong",
+      "name_han": "赤羽峰",
+      "gloss": "Red Feather Peak"
+    },
+    "place.782": {
+      "name": "Ô Ngọc Khoáng",
+      "name_han": "烏玉礦",
+      "gloss": "Crow-Black Jade Mine"
+    },
+    "place.783": {
+      "name": "Bích Tiêu Phong",
+      "name_han": "碧霄峰",
+      "gloss": "Peak of the Azure Heaven"
+    },
+    "place.784": {
+      "name": "Vân Thạch Khoáng",
+      "name_han": "雲石礦",
+      "gloss": "Cloud Stone Quarry"
+    },
+    "place.785": {
+      "name": "Ngọa Ngưu Sơn",
+      "name_han": "臥牛山",
+      "gloss": "Mount of the Lying Ox"
+    },
+    "place.786": {
+      "name": "Thần Chung Phong",
+      "name_han": "晨鐘峰",
+      "gloss": "Peak of the Morning Bell"
+    },
+    "place.787": {
+      "name": "Đông Thăng Nhãn",
+      "name_han": "東昇眼",
+      "gloss": "Eye of the Rising Sun"
+    },
+    "place.788": {
+      "name": "Nhật Xuất Thôn",
+      "name_han": "日出村",
+      "gloss": "Sunrise Village"
+    },
+    "place.789": {
+      "name": "Kim Ô Phong",
+      "name_han": "金烏峰",
+      "gloss": "Peak of the Golden Crow"
+    },
+    "place.790": {
+      "name": "Thiết Giác Nguyên",
+      "name_han": "鐵角原",
+      "gloss": "Plain of the Iron Horns"
+    },
+    "place.791": {
+      "name": "Hải Mục Thôn",
+      "name_han": "海牧村",
+      "gloss": "Sea Pasture Village"
+    },
+    "place.792": {
+      "name": "Hậu Thổ Huyệt",
+      "name_han": "后土穴",
+      "gloss": "Node of the Earth Sovereign"
+    },
+    "place.793": {
+      "name": "Thâm Tỉnh Thôn",
+      "name_han": "深井村",
+      "gloss": "Deep Well Village"
+    },
+    "place.794": {
+      "name": "Phủ Điền Lĩnh",
+      "name_han": "俯田嶺",
+      "gloss": "Ridge Bowing Over the Fields"
+    },
+    "place.795": {
+      "name": "Liệu Phàm Bảo",
+      "name_han": "瞭帆堡",
+      "gloss": "Fort Watching for Sails"
+    },
+    "place.796": {
+      "name": "Ngân Lộ Khoáng",
+      "name_han": "銀露礦",
+      "gloss": "Silver Dew Mine"
+    },
+    "place.797": {
+      "name": "Vọng Vũ Phong",
+      "name_han": "望雨峰",
+      "gloss": "Peak Watching for Rain"
+    },
+    "place.798": {
+      "name": "Hưởng Lôi Bảo",
+      "name_han": "響雷堡",
+      "gloss": "Fort of the Answering Thunder"
+    },
+    "place.799": {
+      "name": "Thạch Nhân Phong",
+      "name_han": "石人峰",
+      "gloss": "Stone Man Peak"
+    },
+    "place.800": {
+      "name": "Hoàng Sa Đỉnh",
+      "name_han": "黃沙頂",
+      "gloss": "Yellow Sand Summit"
+    },
+    "place.801": {
+      "name": "Kính Thủy Đàm",
+      "name_han": "鏡水潭",
+      "gloss": "Mirror Water Pool"
+    },
+    "place.802": {
+      "name": "Thảo Lư Thôn",
+      "name_han": "草廬村",
+      "gloss": "Grass Hut Village"
+    },
+    "place.803": {
+      "name": "Bích Thảo Mạch",
+      "name_han": "碧草脈",
+      "gloss": "Vein of the Blue-Green Grass"
+    },
+    "place.804": {
+      "name": "Chương Thụ Thôn",
+      "name_han": "樟樹村",
+      "gloss": "Camphor Tree Village"
+    },
+    "place.805": {
+      "name": "Dã Trư Cương",
+      "name_han": "野豬岡",
+      "gloss": "Wild Boar Ridge"
+    },
+    "place.806": {
+      "name": "Phi Anh Quán",
+      "name_han": "飛英觀",
+      "gloss": "Abbey of the Flying Petals"
+    },
+    "place.807": {
+      "name": "Trúc Chỉ Thôn",
+      "name_han": "竹紙村",
+      "gloss": "Bamboo Paper Village"
+    },
+    "place.808": {
+      "name": "Mai Vũ Tuyền",
+      "name_han": "梅雨泉",
+      "gloss": "Spring of the Plum Rains"
+    },
+    "place.809": {
+      "name": "Mộc Miên Thôn",
+      "name_han": "木棉村",
+      "gloss": "Kapok Village"
+    },
+    "place.810": {
+      "name": "Thanh Đăng Trấn",
+      "name_han": "青燈鎮",
+      "gloss": "Town of the Blue Lamps"
+    },
+    "place.811": {
+      "name": "Xuân Nha Nhãn",
+      "name_han": "春芽眼",
+      "gloss": "Eye of the Spring Buds"
+    },
+    "place.812": {
+      "name": "Vũ Tiền Thôn",
+      "name_han": "雨前村",
+      "gloss": "Before-the-Rain Village"
+    },
+    "place.813": {
+      "name": "Trúc Căn Huyệt",
+      "name_han": "竹根穴",
+      "gloss": "Bamboo Root Hollow"
+    },
+    "place.814": {
+      "name": "Tượng Lộ Thôn",
+      "name_han": "象路村",
+      "gloss": "Elephant Road Village"
+    },
+    "place.815": {
+      "name": "Thiết Vũ Khoáng",
+      "name_han": "鐵雨礦",
+      "gloss": "Iron Rain Mine"
+    },
+    "place.816": {
+      "name": "Chu Nham Đỉnh",
+      "name_han": "朱巖頂",
+      "gloss": "Vermilion Crag Summit"
+    },
+    "place.817": {
+      "name": "Dung Thụ Lâm",
+      "name_han": "榕樹林",
+      "gloss": "Banyan Wood"
+    },
+    "place.818": {
+      "name": "Lạc Triều Thôn",
+      "name_han": "落潮村",
+      "gloss": "Ebb Tide Village"
+    },
+    "place.819": {
+      "name": "Hương Lệ Lâm",
+      "name_han": "香淚林",
+      "gloss": "Forest of the Fragrant Tears"
+    },
+    "place.820": {
+      "name": "Da Âm Thôn",
+      "name_han": "椰陰村",
+      "gloss": "Coconut Shade Village"
+    },
+    "place.821": {
+      "name": "Độc Thiềm Lâm",
+      "name_han": "毒蟾林",
+      "gloss": "Poison Toad Wood"
+    },
+    "place.822": {
+      "name": "Lăng Đường Thôn",
+      "name_han": "菱塘村",
+      "gloss": "Water Chestnut Pond Village"
+    },
+    "place.823": {
+      "name": "Ủng Vân Phong",
+      "name_han": "擁雲峰",
+      "gloss": "Cloud-Hugging Peak"
+    },
+    "place.824": {
+      "name": "Thiết Tú Trì",
+      "name_han": "鐵銹池",
+      "gloss": "Rust Pool"
+    },
+    "place.825": {
+      "name": "Lục Vũ Khoáng",
+      "name_han": "綠羽礦",
+      "gloss": "Green Feather Mine"
+    },
+    "place.826": {
+      "name": "Lôi Cốt Phong",
+      "name_han": "雷骨峰",
+      "gloss": "Thunder Bone Peak"
+    },
+    "place.827": {
+      "name": "Hồi Lôi Phong",
+      "name_han": "回雷峰",
+      "gloss": "Peak of the Echoing Thunder"
+    },
+    "place.828": {
+      "name": "Hôi Lang Cương",
+      "name_han": "灰狼岡",
+      "gloss": "Grey Wolf Ridge"
+    },
+    "place.829": {
+      "name": "Mã Lan Thôn",
+      "name_han": "馬欄村",
+      "gloss": "Horse Pen Village"
+    },
+    "place.830": {
+      "name": "Vũ Giác Phong",
+      "name_han": "雨角峰",
+      "gloss": "Rain Horn Peak"
+    },
+    "place.831": {
+      "name": "Vũ Đồng Khoáng",
+      "name_han": "雨銅礦",
+      "gloss": "Rain Copper Mine"
+    },
+    "place.832": {
+      "name": "Thụ Lôi Đỉnh",
+      "name_han": "受雷頂",
+      "gloss": "Summit That Takes the Thunder"
+    },
+    "place.833": {
+      "name": "Dạ Ngọc Khoáng",
+      "name_han": "夜玉礦",
+      "gloss": "Night Jade Mine"
+    },
+    "place.834": {
+      "name": "Thụy Ngưu Sơn",
+      "name_han": "睡牛山",
+      "gloss": "Sleeping Ox Mountain"
+    },
+    "place.835": {
+      "name": "Hạn Tỉnh Thôn",
+      "name_han": "旱井村",
+      "gloss": "Drought Well Village"
+    },
+    "place.836": {
+      "name": "Hồng Văn Khoáng",
+      "name_han": "紅紋礦",
+      "gloss": "Red-Vein Mine"
+    },
+    "place.837": {
+      "name": "Hắc Diệu Phong",
+      "name_han": "黑曜峰",
+      "gloss": "Black Gleam Peak"
+    },
+    "place.838": {
+      "name": "Lôi Ngân Khoáng",
+      "name_han": "雷銀礦",
+      "gloss": "Thunder Silver Mine"
+    },
+    "place.839": {
+      "name": "Lôi Chủy Phong",
+      "name_han": "雷嘴峰",
+      "gloss": "Thunder Beak Peak"
+    },
+    "place.840": {
+      "name": "Hạ Lôi Thành",
+      "name_han": "夏雷城",
+      "gloss": "City of the Summer Thunder"
+    },
+    "place.841": {
+      "name": "Hậu Thổ Nhãn",
+      "name_han": "厚土眼",
+      "gloss": "Eye of the Deep Earth"
+    },
+    "place.842": {
+      "name": "Thanh Minh Phong",
+      "name_han": "清明峰",
+      "gloss": "Peak of Clear Brightness"
+    },
+    "place.843": {
+      "name": "Lập Xuân Phong",
+      "name_han": "立春峰",
+      "gloss": "Peak of Spring's Beginning"
+    },
+    "place.844": {
+      "name": "Thanh Hoạt Khoáng",
+      "name_han": "青滑礦",
+      "gloss": "Green Soapstone Mine"
+    },
+    "place.845": {
+      "name": "Vũ Bút Phong",
+      "name_han": "雨筆峰",
+      "gloss": "Rain Brush Peak"
+    },
+    "place.846": {
+      "name": "Ám Thiết Khoáng",
+      "name_han": "暗鐵礦",
+      "gloss": "Dark Iron Mine"
+    },
+    "place.847": {
+      "name": "Thùy Liêm Phong",
+      "name_han": "垂簾峰",
+      "gloss": "Peak of the Hanging Curtains"
+    },
+    "place.848": {
+      "name": "Ban Văn Khoáng",
+      "name_han": "斑紋礦",
+      "gloss": "Banded Stripe Mine"
+    },
+    "place.849": {
+      "name": "Thanh Thạch Bảo",
+      "name_han": "青石堡",
+      "gloss": "Bluestone Fort"
+    },
+    "place.850": {
+      "name": "Dẫn Lôi Phong",
+      "name_han": "引雷峰",
+      "gloss": "Peak That Draws the Lightning"
+    },
+    "place.851": {
+      "name": "Vân Hải Đỉnh",
+      "name_han": "雲海頂",
+      "gloss": "Summit Above the Sea of Clouds"
+    },
+    "place.852": {
+      "name": "Thủ Động Trại",
+      "name_han": "守洞寨",
+      "gloss": "Stockade of the Cave Watch"
+    },
+    "place.853": {
+      "name": "Hấp Thiết Khoáng",
+      "name_han": "吸鐵礦",
+      "gloss": "Iron-Drawing Mine"
+    },
+    "place.854": {
+      "name": "Ngưng Lôi Phong",
+      "name_han": "凝雷峰",
+      "gloss": "Peak of the Gathered Thunder"
+    },
+    "place.855": {
+      "name": "Thủy Tinh Khoáng",
+      "name_han": "水晶礦",
+      "gloss": "Rock Crystal Mine"
+    },
+    "place.856": {
+      "name": "Vọng Triều Phong",
+      "name_han": "望潮峰",
+      "gloss": "Tide-Watch Peak"
+    },
+    "place.857": {
+      "name": "Hải Giác Phong",
+      "name_han": "海角峰",
+      "gloss": "Sea Cape Peak"
+    },
+    "place.858": {
+      "name": "Giảng Đạo Phong",
+      "name_han": "講道峰",
+      "gloss": "Peak of the Sermon"
+    },
+    "place.859": {
+      "name": "Hộ Khoáng Bảo",
+      "name_han": "護礦堡",
+      "gloss": "Fort of the Mine Guard"
+    },
+    "place.860": {
+      "name": "Phi Lôi Phong",
+      "name_han": "飛雷峰",
+      "gloss": "Peak of the Flying Thunder"
+    },
+    "place.861": {
+      "name": "Lôi Tinh Khoáng",
+      "name_han": "雷晶礦",
+      "gloss": "Thunder Crystal Mine"
+    },
+    "place.862": {
+      "name": "Nghênh Lôi Trại",
+      "name_han": "迎雷寨",
+      "gloss": "Stockade Where the Lightning Is Welcomed"
+    },
+    "place.863": {
+      "name": "Tử Tinh Khoáng",
+      "name_han": "紫晶礦",
+      "gloss": "Amethyst Mine"
+    },
+    "place.864": {
+      "name": "Tân Lục Mạch",
+      "name_han": "新綠脈",
+      "gloss": "Vein of the New Green"
+    },
+    "place.865": {
+      "name": "Đấu Lạp Thôn",
+      "name_han": "斗笠村",
+      "gloss": "Rain Hat Village"
+    },
+    "place.866": {
+      "name": "Lạc Nhật Phong",
+      "name_han": "落日峰",
+      "gloss": "Sunset Peak"
+    },
+    "place.867": {
+      "name": "Vọng Phàm Bảo",
+      "name_han": "望帆堡",
+      "gloss": "Sail-Watch Fort"
+    },
+    "place.868": {
+      "name": "Lôi Trụ Phong",
+      "name_han": "雷柱峰",
+      "gloss": "Thunder Pillar Peak"
+    },
+    "place.869": {
+      "name": "Sơn Khẩu Trại",
+      "name_han": "山口寨",
+      "gloss": "Pass-Mouth Stockade"
+    },
+    "place.870": {
+      "name": "Tình Tiêu Phong",
+      "name_han": "晴霄峰",
+      "gloss": "Peak of the Clear Sky"
+    },
+    "place.871": {
+      "name": "Đảm Phàn Khoáng",
+      "name_han": "膽礬礦",
+      "gloss": "Blue Vitriol Mine"
+    },
+    "place.872": {
+      "name": "Hạc Đầu Phong",
+      "name_han": "鶴頭峰",
+      "gloss": "Crane-Head Peak"
+    },
+    "place.873": {
+      "name": "Sa Kim Khoáng",
+      "name_han": "沙金礦",
+      "gloss": "Gold Sand Mine"
+    },
+    "place.874": {
+      "name": "Thính Vũ Lâu",
+      "name_han": "聽雨樓"
+    },
+    "place.875": {
+      "name": "Thủ Lôi Bảo",
+      "name_han": "守雷堡",
+      "gloss": "Fort That Guards the Thunder"
+    },
+    "place.876": {
+      "name": "Vũ Hoàn Khoáng",
+      "name_han": "雨環礦",
+      "gloss": "Rain Ring Mine"
+    },
+    "place.877": {
+      "name": "Bích Loa Phong",
+      "name_han": "碧螺峰",
+      "gloss": "Green Conch Peak"
+    },
+    "place.878": {
+      "name": "Huyết Thiết Khoáng",
+      "name_han": "血鐵礦",
+      "gloss": "Blood Iron Mine"
+    },
+    "place.879": {
+      "name": "Hỏa Quan Phong",
+      "name_han": "火冠峰",
+      "gloss": "Fire Crown Peak"
+    },
+    "place.880": {
+      "name": "Ô Diêu Thôn",
+      "name_han": "烏窯村",
+      "gloss": "Black Kiln Village"
+    },
+    "place.881": {
+      "name": "Mộ Vũ Phong",
+      "name_han": "暮雨峰",
+      "gloss": "Peak of the Evening Rain"
+    },
+    "place.882": {
+      "name": "Nam Mộc Lâm",
+      "name_han": "楠木林",
+      "gloss": "Nanmu Forest"
+    },
+    "place.883": {
+      "name": "Xuân Duẩn Thôn",
+      "name_han": "春筍村",
+      "gloss": "Spring Shoot Village"
+    },
+    "place.884": {
+      "name": "Xích Túc Cốc",
+      "name_han": "赤足谷",
+      "gloss": "Red-Legged Valley"
+    },
+    "place.885": {
+      "name": "Dẫn Lộ Thôn",
+      "name_han": "引路村",
+      "gloss": "Guide's Road Village"
+    },
+    "place.886": {
+      "name": "Phạt Trúc Thôn",
+      "name_han": "伐竹村",
+      "gloss": "Bamboo Cutters' Village"
+    },
+    "place.887": {
+      "name": "Hải Trúc Lâm",
+      "name_han": "海竹林",
+      "gloss": "Sea Bamboo Grove"
+    },
+    "place.888": {
+      "name": "Cố Trạch Thôn",
+      "name_han": "故澤村",
+      "gloss": "Old Marsh Village"
+    },
+    "place.889": {
+      "name": "Triều Tịch Tuyền",
+      "name_han": "潮汐泉",
+      "gloss": "Tidal Spring"
+    },
+    "place.890": {
+      "name": "Tảo Điền Thôn",
+      "name_han": "藻田村",
+      "gloss": "Seaweed Field Village"
+    },
+    "place.891": {
+      "name": "Lệ Chi Lâm",
+      "name_han": "荔枝林",
+      "gloss": "Lychee Grove"
+    },
+    "place.892": {
+      "name": "Tiêu Viên Thôn",
+      "name_han": "蕉園村",
+      "gloss": "Banana Garden Village"
+    },
+    "place.893": {
+      "name": "Lão Lộc Phong",
+      "name_han": "老鹿峰",
+      "gloss": "Old Deer Peak"
+    },
+    "place.894": {
+      "name": "Đằng La Lâm",
+      "name_han": "藤蘿林",
+      "gloss": "Forest of Hanging Vines"
+    },
+    "place.895": {
+      "name": "Đạo Hoa Thôn",
+      "name_han": "稻花村",
+      "gloss": "Rice Blossom Village"
+    },
+    "place.896": {
+      "name": "Hoàng Diễm Trấn",
+      "name_han": "黃焰鎮",
+      "gloss": "Town of the Yellow Flames"
+    },
+    "place.897": {
+      "name": "Địa Hỏa Huyệt",
+      "name_han": "地火穴",
+      "gloss": "Hollow of the Earth Fire"
+    },
+    "place.898": {
+      "name": "Ôn Sa Thôn",
+      "name_han": "溫沙村",
+      "gloss": "Warm Sand Village"
+    },
+    "place.899": {
+      "name": "Tượng Trủng Cương",
+      "name_han": "象塚岡",
+      "gloss": "Elephant Barrow Ridge"
+    },
+    "place.900": {
+      "name": "Tống Mộc Thôn",
+      "name_han": "送木村",
+      "gloss": "Timber-Sending Village"
+    },
+    "place.901": {
+      "name": "Tử Đằng Nhãn",
+      "name_han": "紫藤眼",
+      "gloss": "Eye of the Wisteria"
+    },
+    "place.902": {
+      "name": "Phù Ốc Thôn",
+      "name_han": "浮屋村",
+      "gloss": "Floating House Village"
+    },
+    "place.903": {
+      "name": "Cự Giác Nguyên",
+      "name_han": "巨角原",
+      "gloss": "Plain of the Great Horns"
+    },
+    "place.904": {
+      "name": "Yên Vũ Trấn",
+      "name_han": "煙雨鎮",
+      "gloss": "Town of Misty Rain"
+    },
+    "place.905": {
+      "name": "Lão Ngạc Chử",
+      "name_han": "老鱷渚",
+      "gloss": "Old Crocodile Shoals"
+    },
+    "place.906": {
+      "name": "Mãn Võng Thôn",
+      "name_han": "滿網村",
+      "gloss": "Full Net Village"
+    },
+    "place.907": {
+      "name": "Dạ Bức Lâm",
+      "name_han": "夜蝠林",
+      "gloss": "Night Bat Wood"
+    },
+    "place.908": {
+      "name": "Dạ Chúc Thôn",
+      "name_han": "夜燭村",
+      "gloss": "Night Torch Village"
+    },
+    "place.909": {
+      "name": "Vũ Ngọc Khoáng",
+      "name_han": "雨玉礦",
+      "gloss": "Rain Jade Mine"
+    },
+    "place.910": {
+      "name": "Thiên Đăng Phong",
+      "name_han": "天燈峰",
+      "gloss": "Sky Lantern Peak"
+    },
+    "place.911": {
+      "name": "Khu Xà Khoáng",
+      "name_han": "驅蛇礦",
+      "gloss": "Snake-Driving Mine"
+    },
+    "place.912": {
+      "name": "Lang Yên Phong",
+      "name_han": "狼煙峰",
+      "gloss": "Wolf-Smoke Peak"
+    },
+    "place.913": {
+      "name": "Tây Vọng Bảo",
+      "name_han": "西望堡",
+      "gloss": "West-Watch Fort"
+    },
+    "place.914": {
+      "name": "Vô Tú Khoáng",
+      "name_han": "無銹礦",
+      "gloss": "Rustless Mine"
+    },
+    "place.915": {
+      "name": "Kình Thiên Phong",
+      "name_han": "擎天峰",
+      "gloss": "Sky-Bearing Peak"
+    },
+    "place.916": {
+      "name": "Thiên Thanh Khoáng",
+      "name_han": "天青礦",
+      "gloss": "Sky Blue Mine"
+    },
+    "place.917": {
+      "name": "Muộn Lôi Phong",
+      "name_han": "悶雷峰",
+      "gloss": "Peak of the Muffled Thunder"
+    },
+    "place.918": {
+      "name": "Thiên Bộc Phong",
+      "name_han": "天瀑峰",
+      "gloss": "Sky Falls Peak"
+    },
+    "place.919": {
+      "name": "Tinh Kỳ Phong",
+      "name_han": "旌旗峰",
+      "gloss": "Banner Peak"
+    },
+    "place.920": {
+      "name": "Vọng Xu Bảo",
+      "name_han": "望樞堡",
+      "gloss": "Fort Watching the Pivot"
+    },
+    "place.921": {
+      "name": "Quần Lang Lâm",
+      "name_han": "群狼林",
+      "gloss": "Forest of the Wolf Packs"
+    },
+    "place.922": {
+      "name": "Điêu Bì Trấn",
+      "name_han": "貂皮鎮",
+      "gloss": "Sable Fur Town"
+    },
+    "place.923": {
+      "name": "Lão Căn Mạch",
+      "name_han": "老根脈",
+      "gloss": "Vein of the Old Roots"
+    },
+    "place.924": {
+      "name": "Tùng Chi Thôn",
+      "name_han": "松脂村",
+      "gloss": "Pine Resin Village"
+    },
+    "place.925": {
+      "name": "Dạ Kiêu Lâm",
+      "name_han": "夜梟林",
+      "gloss": "Night Owl Forest"
+    },
+    "place.926": {
+      "name": "Ngư Đăng Thôn",
+      "name_han": "漁燈村",
+      "gloss": "Fishing Lantern Village"
+    },
+    "place.927": {
+      "name": "Vạn Tùng Lâm",
+      "name_han": "萬松林",
+      "gloss": "Forest of Ten Thousand Pines"
+    },
+    "place.928": {
+      "name": "Tùng Than Thôn",
+      "name_han": "松灘村",
+      "gloss": "Pine Beach Village"
+    },
+    "place.929": {
+      "name": "Tố Hoa Lâm",
+      "name_han": "素樺林",
+      "gloss": "Plain Birch Wood"
+    },
+    "place.930": {
+      "name": "Hồi Lưu Thôn",
+      "name_han": "回流村",
+      "gloss": "Backwater Village"
+    },
+    "place.931": {
+      "name": "Lạc Diệp Lâm",
+      "name_han": "落葉林",
+      "gloss": "Forest of Falling Needles"
+    },
+    "place.932": {
+      "name": "Thán Diêu Thôn",
+      "name_han": "炭窯村",
+      "gloss": "Charcoal Kiln Village"
+    },
+    "place.933": {
+      "name": "Tẩy Nguyệt Đàm",
+      "name_han": "洗月潭",
+      "gloss": "Moon-Washing Pool"
+    },
+    "place.934": {
+      "name": "Nguyệt Tân Trấn",
+      "name_han": "月津鎮",
+      "gloss": "Moon Ferry Town"
+    },
+    "place.935": {
+      "name": "Hàn Kính Hồ",
+      "name_han": "寒鏡湖",
+      "gloss": "Cold Mirror Lake"
+    },
+    "place.936": {
+      "name": "Sái Võng Thôn",
+      "name_han": "曬網村",
+      "gloss": "Net-Drying Village"
+    },
+    "place.937": {
+      "name": "Thúy Cái Mạch",
+      "name_han": "翠蓋脈",
+      "gloss": "Vein of the Green Canopy"
+    },
+    "place.938": {
+      "name": "Liệp Hộ Thôn",
+      "name_han": "獵戶村",
+      "gloss": "Hunters' Village"
+    },
+    "place.939": {
+      "name": "Tàng Châu Đàm",
+      "name_han": "藏珠潭",
+      "gloss": "Pool of Hidden Pearls"
+    },
+    "place.940": {
+      "name": "Phóng Phiệt Thôn",
+      "name_han": "放筏村",
+      "gloss": "Raft-Launch Village"
+    },
+    "place.941": {
+      "name": "Bạch Hùng Nguyên",
+      "name_han": "白熊原",
+      "gloss": "White Bear Plain"
+    },
+    "place.942": {
+      "name": "Sơn Miêu Cương",
+      "name_han": "山貓岡",
+      "gloss": "Lynx Knoll"
+    },
+    "place.943": {
+      "name": "Nghênh Nguyệt Trấn",
+      "name_han": "迎月鎮",
+      "gloss": "Town That Greets the Moon"
+    },
+    "place.944": {
+      "name": "Tịch Ba Thôn",
+      "name_han": "夕波村",
+      "gloss": "Evening Wave Village"
+    },
+    "place.945": {
+      "name": "Tuyết Tùng Lâm",
+      "name_han": "雪松林",
+      "gloss": "Snow Cedar Forest"
+    },
+    "place.946": {
+      "name": "Tạc Băng Thôn",
+      "name_han": "鑿冰村",
+      "gloss": "Ice-Cutting Village"
+    },
+    "place.947": {
+      "name": "Thính Tùng Lâm",
+      "name_han": "聽松林",
+      "gloss": "Wood Where One Listens to the Pines"
+    },
+    "place.948": {
+      "name": "Sương Tùng Các",
+      "name_han": "霜松閣",
+      "gloss": "Pavilion of the Frosted Pines"
+    },
+    "place.949": {
+      "name": "Tùng Kiều Thôn",
+      "name_han": "松橋村",
+      "gloss": "Pine Bridge Village"
+    },
+    "place.950": {
+      "name": "Vân Sam Lâm",
+      "name_han": "雲杉林",
+      "gloss": "Spruce Forest"
+    },
+    "place.951": {
+      "name": "Thạch Than Thôn",
+      "name_han": "石灘村",
+      "gloss": "Stony Shallows Village"
+    },
+    "place.952": {
+      "name": "Hồng Tùng Lâm",
+      "name_han": "紅松林",
+      "gloss": "Red Pine Forest"
+    },
+    "place.953": {
+      "name": "Hồ Khẩu Thôn",
+      "name_han": "湖口村",
+      "gloss": "Lake Mouth Village"
+    },
+    "place.954": {
+      "name": "Cổ Mộc Nhãn",
+      "name_han": "古木眼",
+      "gloss": "Eye of the Ancient Tree"
+    },
+    "place.955": {
+      "name": "Tùng Tử Thôn",
+      "name_han": "松子村",
+      "gloss": "Pine Nut Village"
+    },
+    "place.956": {
+      "name": "Bàn Căn Lâm",
+      "name_han": "盤根林",
+      "gloss": "Forest of Coiled Roots"
+    },
+    "place.957": {
+      "name": "Tà Dương Trấn",
+      "name_han": "斜陽鎮",
+      "gloss": "Slanting Sun Town"
+    },
+    "place.958": {
+      "name": "Sơn Ổ Thôn",
+      "name_han": "山塢村",
+      "gloss": "Hill Hollow Village"
+    },
+    "place.959": {
+      "name": "Hệ Bì Thôn",
+      "name_han": "繫皮村",
+      "gloss": "Bark-Tying Village"
+    },
+    "place.960": {
+      "name": "U Thúy Lâm",
+      "name_han": "幽翠林",
+      "gloss": "Shadowed Green Forest"
+    },
+    "place.961": {
+      "name": "Lãnh Hương Viện",
+      "name_han": "冷香院",
+      "gloss": "Academy of the Cold Fragrance"
+    },
+    "place.962": {
+      "name": "Song Thụ Thôn",
+      "name_han": "雙樹村",
+      "gloss": "Twin Trees Village"
+    },
+    "place.963": {
+      "name": "Tông Hùng Nhai",
+      "name_han": "棕熊崖",
+      "gloss": "Brown Bear Crag"
+    },
+    "place.964": {
+      "name": "Dịch Lộ Trấn",
+      "name_han": "驛路鎮",
+      "gloss": "Post Road Town"
+    },
+    "place.965": {
+      "name": "Phong Khẩu Thôn",
+      "name_han": "風口村",
+      "gloss": "Wind Gap Village"
+    },
+    "place.966": {
+      "name": "Hàn Lộ Huyệt",
+      "name_han": "寒露穴",
+      "gloss": "Cold Dew Hollow"
+    },
+    "place.967": {
+      "name": "Vĩnh Đống Huyệt",
+      "name_han": "永凍穴",
+      "gloss": "Hollow of the Endless Frost"
+    },
+    "place.968": {
+      "name": "Bắc Minh Quán",
+      "name_han": "北冥觀",
+      "gloss": "Abbey of the Northern Dark"
+    },
+    "place.969": {
+      "name": "Bạch Dạ Tuyền",
+      "name_han": "白夜泉",
+      "gloss": "Spring of the White Nights"
+    },
+    "place.970": {
+      "name": "Ngưng Sương Mạch",
+      "name_han": "凝霜脈",
+      "gloss": "Vein of Gathered Frost"
+    },
+    "place.971": {
+      "name": "Tuyết Áp Lâm",
+      "name_han": "雪壓林",
+      "gloss": "Snow-Bowed Forest"
+    },
+    "place.972": {
+      "name": "Mục Lộc Thôn",
+      "name_han": "牧鹿村",
+      "gloss": "Deer Herders' Village"
+    },
+    "place.973": {
+      "name": "Cự Thỉ Cương",
+      "name_han": "巨豕岡",
+      "gloss": "Giant Boar Knoll"
+    },
+    "place.974": {
+      "name": "Bắc Ngạn Thôn",
+      "name_han": "北岸村",
+      "gloss": "North Shore Village"
+    },
+    "place.975": {
+      "name": "Kim Điêu Đài",
+      "name_han": "金鵰臺",
+      "gloss": "Golden Eagle Terrace"
+    },
+    "place.976": {
+      "name": "Băng Võng Thôn",
+      "name_han": "冰網村",
+      "gloss": "Ice Net Village"
+    },
+    "place.977": {
+      "name": "Độc Thiềm Chử",
+      "name_han": "毒蟾渚",
+      "gloss": "Poison Toad Shoals"
+    },
+    "place.978": {
+      "name": "Đan Mộc Lâm",
+      "name_han": "丹木林",
+      "gloss": "Vermilion Wood Forest"
+    },
+    "place.979": {
+      "name": "Tạc Thạch Trấn",
+      "name_han": "鑿石鎮",
+      "gloss": "Stonecutters' Town"
+    },
+    "place.980": {
+      "name": "Thạch Tượng Thôn",
+      "name_han": "石匠村",
+      "gloss": "Stonemason Village"
+    },
+    "place.981": {
+      "name": "Trầm Hương Lâm",
+      "name_han": "沉香林",
+      "gloss": "Agarwood Forest"
+    },
+    "place.982": {
+      "name": "Thu Võng Thôn",
+      "name_han": "收網村",
+      "gloss": "Net-Hauling Village"
+    },
+    "place.983": {
+      "name": "Đại Mãng Cốc",
+      "name_han": "大蟒谷",
+      "gloss": "Valley of the Great Python"
+    },
+    "place.984": {
+      "name": "Hải Sâm Thôn",
+      "name_han": "海參村",
+      "gloss": "Sea Cucumber Village"
+    },
+    "place.985": {
+      "name": "Thâm Lục Mạch",
+      "name_han": "深綠脈",
+      "gloss": "Deep Green Vein"
+    },
+    "place.986": {
+      "name": "Tân Lang Thôn",
+      "name_han": "檳榔村",
+      "gloss": "Areca Village"
+    },
+    "place.987": {
+      "name": "Cổ Dung Lâm",
+      "name_han": "古榕林",
+      "gloss": "Old Banyan Forest"
+    },
+    "place.988": {
+      "name": "Hương Liệu Thị",
+      "name_han": "香料市",
+      "gloss": "Spice Market"
+    },
+    "place.989": {
+      "name": "Viêm Hải Quán",
+      "name_han": "炎海觀",
+      "gloss": "Abbey of the Burning Sea"
+    },
+    "place.990": {
+      "name": "Tử Đàn Huyệt",
+      "name_han": "紫檀穴",
+      "gloss": "Rosewood Node"
+    },
+    "place.991": {
+      "name": "Sa Nhân Thôn",
+      "name_han": "砂仁村",
+      "gloss": "Cardamom Village"
+    },
+    "place.992": {
+      "name": "Mộc Miên Lâm",
+      "name_han": "木棉林",
+      "gloss": "Kapok Forest"
+    },
+    "place.993": {
+      "name": "Nam Tân Trấn",
+      "name_han": "南津鎮",
+      "gloss": "Southern Ford Town"
+    },
+    "place.994": {
+      "name": "Hương Phàm Trấn",
+      "name_han": "香帆鎮",
+      "gloss": "Spice Sail Town"
+    },
+    "place.995": {
+      "name": "Huyết Đằng Mạch",
+      "name_han": "血藤脈",
+      "gloss": "Blood-Vine Vein"
+    },
+    "place.996": {
+      "name": "Đậu Khấu Thôn",
+      "name_han": "豆蔻村",
+      "gloss": "Nutmeg Village"
+    },
+    "place.997": {
+      "name": "Nam Minh Mạch",
+      "name_han": "南溟脈",
+      "gloss": "Vein of the Southern Deep"
+    },
+    "place.998": {
+      "name": "Bằng Trình Thôn",
+      "name_han": "鵬程村",
+      "gloss": "Village of the Roc's Journey"
+    },
+    "place.999": {
+      "name": "Long Huyết Lâm",
+      "name_han": "龍血林",
+      "gloss": "Dragon's Blood Forest"
+    },
+    "place.1000": {
+      "name": "Hồ Tiêu Thôn",
+      "name_han": "胡椒村",
+      "gloss": "Pepper Village"
+    },
+    "place.1001": {
+      "name": "Tàn Hỏa Mạch",
+      "name_han": "殘火脈",
+      "gloss": "Vein of the Lingering Fire"
+    },
+    "place.1002": {
+      "name": "Tân Sinh Thôn",
+      "name_han": "新生村",
+      "gloss": "New Life Village"
+    },
+    "place.1003": {
+      "name": "Lãng Ôn Trì",
+      "name_han": "浪溫池",
+      "gloss": "Wave-Warmed Pool"
+    },
+    "place.1004": {
+      "name": "Hồng Sa Thôn",
+      "name_han": "紅沙村",
+      "gloss": "Red Sand Village"
+    },
+    "place.1005": {
+      "name": "Hỏa Tích Nhai",
+      "name_han": "火蜥崖",
+      "gloss": "Fire Lizard Cliff"
+    },
+    "place.1006": {
+      "name": "Thiên Nhai Trấn",
+      "name_han": "天涯鎮",
+      "gloss": "Town at the Edge of the Sky"
+    },
+    "place.1007": {
+      "name": "Luyện Vũ Huyệt",
+      "name_han": "煉羽穴",
+      "gloss": "Feather-Forging Vent"
+    },
+    "place.1008": {
+      "name": "Lưu Hỏa Các",
+      "name_han": "流火閣",
+      "gloss": "Pavilion of Flowing Fire"
+    },
+    "place.1009": {
+      "name": "Thanh Da Lâm",
+      "name_han": "青椰林",
+      "gloss": "Green Palm Forest"
+    },
+    "place.1010": {
+      "name": "Phá Lãng Thôn",
+      "name_han": "破浪村",
+      "gloss": "Wave-Breaker Village"
+    },
+    "place.1011": {
+      "name": "Dư Ôn Mạch",
+      "name_han": "餘溫脈",
+      "gloss": "Vein of the Remaining Warmth"
+    },
+    "place.1012": {
+      "name": "Lô Hội Thôn",
+      "name_han": "蘆薈村",
+      "gloss": "Aloe Village"
+    },
+    "place.1013": {
+      "name": "Chức Hà Các",
+      "name_han": "織霞閣",
+      "gloss": "Pavilion of the Woven Clouds"
+    },
+    "place.1014": {
+      "name": "Thanh Can Mạch",
+      "name_han": "青竿脈",
+      "gloss": "Vein of the Green Canes"
+    },
+    "place.1015": {
+      "name": "Trúc Lâu Thôn",
+      "name_han": "竹樓村",
+      "gloss": "Bamboo House Village"
+    },
+    "place.1016": {
+      "name": "Phí Thạch Thang",
+      "name_han": "沸石湯",
+      "gloss": "Boiling Stone Bath"
+    },
+    "place.1017": {
+      "name": "Cam Giá Thôn",
+      "name_han": "甘蔗村",
+      "gloss": "Sugarcane Village"
+    },
+    "place.1018": {
+      "name": "Lục Phàn Trì",
+      "name_han": "綠礬池",
+      "gloss": "Green Vitriol Pool"
+    },
+    "place.1019": {
+      "name": "Kim Sa Trấn",
+      "name_han": "金沙鎮",
+      "gloss": "Golden Sand Town"
+    },
+    "place.1020": {
+      "name": "Lam Điện Thôn",
+      "name_han": "藍靛村",
+      "gloss": "Indigo Village"
+    },
+    "place.1021": {
+      "name": "Phượng Vĩ Lâm",
+      "name_han": "鳳尾林",
+      "gloss": "Flame Tree Forest"
+    },
+    "place.1022": {
+      "name": "Lệ Chi Thôn",
+      "name_han": "荔枝村",
+      "gloss": "Lychee Village"
+    },
+    "place.1023": {
+      "name": "Phi Hồ Cốc",
+      "name_han": "飛狐谷",
+      "gloss": "Valley of the Flying Foxes"
+    },
+    "place.1024": {
+      "name": "Bàn Căn Trấn",
+      "name_han": "盤根鎮",
+      "gloss": "Coiled-Root Town"
+    },
+    "place.1025": {
+      "name": "Quế Viên Thôn",
+      "name_han": "桂圓村",
+      "gloss": "Longan Village"
+    },
+    "place.1026": {
+      "name": "Triều Căn Nhãn",
+      "name_han": "潮根眼",
+      "gloss": "Eye of the Tide Roots"
+    },
+    "place.1027": {
+      "name": "Bạch Diêm Thôn",
+      "name_han": "白鹽村",
+      "gloss": "White Salt Village"
+    },
+    "place.1028": {
+      "name": "Thải Phượng Phong",
+      "name_han": "彩鳳峰",
+      "gloss": "Peak of the Many-Coloured Phoenix"
+    },
+    "place.1029": {
+      "name": "Đại Thát Chử",
+      "name_han": "大獺渚",
+      "gloss": "Shoal of the Great Otters"
+    },
+    "place.1030": {
+      "name": "Bồ Diệp Thôn",
+      "name_han": "蒲葉村",
+      "gloss": "Village of Cattail Leaves"
+    },
+    "place.1031": {
+      "name": "Thâm Bích Lâm",
+      "name_han": "深碧林",
+      "gloss": "Forest of Deep Green"
+    },
+    "place.1032": {
+      "name": "Tùng Chi Trấn",
+      "name_han": "松脂鎮",
+      "gloss": "Town of the Pine Resin"
+    },
+    "place.1033": {
+      "name": "Thiêu Thán Thôn",
+      "name_han": "燒炭村",
+      "gloss": "Charcoal-Burners' Village"
+    },
+    "place.1034": {
+      "name": "Bách Niên Lâm",
+      "name_han": "百年林",
+      "gloss": "Forest of a Hundred Years"
+    },
+    "place.1035": {
+      "name": "Hoàng Bá Trấn",
+      "name_han": "黃檗鎮",
+      "gloss": "Town of the Cork Tree"
+    },
+    "place.1036": {
+      "name": "Bích Tân Trấn",
+      "name_han": "碧津鎮",
+      "gloss": "Town of the Green Landing"
+    },
+    "place.1037": {
+      "name": "Mật Hùng Lâm",
+      "name_han": "蜜熊林",
+      "gloss": "Forest of the Honey Bears"
+    },
+    "place.1038": {
+      "name": "Dã Mật Thôn",
+      "name_han": "野蜜村",
+      "gloss": "Wild-Honey Village"
+    },
+    "place.1039": {
+      "name": "Hoa Thụ Lâm",
+      "name_han": "樺樹林",
+      "gloss": "Birch Forest"
+    },
+    "place.1040": {
+      "name": "Hàn Loan Thôn",
+      "name_han": "寒灣村",
+      "gloss": "Village of the Cold Bay"
+    },
+    "place.1041": {
+      "name": "Du Thụ Lâm",
+      "name_han": "榆樹林",
+      "gloss": "Elm Forest"
+    },
+    "place.1042": {
+      "name": "Hải Đới Thôn",
+      "name_han": "海帶村",
+      "gloss": "Kelp Village"
+    },
+    "place.1043": {
+      "name": "Đoản Vĩ Cương",
+      "name_han": "短尾岡",
+      "gloss": "Ridge of the Bobtails"
+    },
+    "place.1044": {
+      "name": "Thái Dược Thôn",
+      "name_han": "採藥村",
+      "gloss": "Herb-Gatherers' Village"
+    },
+    "place.1045": {
+      "name": "Lão Tùng Lâm",
+      "name_han": "老松林",
+      "gloss": "Forest of Old Pines"
+    },
+    "place.1046": {
+      "name": "Lam Triều Các",
+      "name_han": "藍潮閣",
+      "gloss": "Pavilion of the Blue Tide"
+    },
+    "place.1047": {
+      "name": "Thuyền Ổ Thôn",
+      "name_han": "船塢村",
+      "gloss": "Shipyard Village"
+    },
+    "place.1048": {
+      "name": "Ngân Điêu Đài",
+      "name_han": "銀貂臺",
+      "gloss": "Terrace of the Silver Martens"
+    },
+    "place.1049": {
+      "name": "Tùng Nhung Thôn",
+      "name_han": "松茸村",
+      "gloss": "Matsutake Village"
+    },
+    "place.1050": {
+      "name": "Mê Vụ Lâm",
+      "name_han": "迷霧林",
+      "gloss": "Forest of Lost Mist"
+    },
+    "place.1051": {
+      "name": "Tất Thụ Thôn",
+      "name_han": "漆樹村",
+      "gloss": "Lacquer-Tree Village"
+    },
+    "place.1052": {
+      "name": "Hàn Tượng Nguyên",
+      "name_han": "寒象原",
+      "gloss": "Plain of the Frost Elephants"
+    },
+    "place.1053": {
+      "name": "Thủy Hủy Chử",
+      "name_han": "水虺渚",
+      "gloss": "Shoal of the Water Vipers"
+    },
+    "place.1054": {
+      "name": "Man Ngư Thôn",
+      "name_han": "鰻魚村",
+      "gloss": "Eel Village"
+    },
+    "place.1055": {
+      "name": "Thúy Cái Lâm",
+      "name_han": "翠蓋林",
+      "gloss": "Forest of the Emerald Canopy"
+    },
+    "place.1056": {
+      "name": "Đồng Sơn Trấn",
+      "name_han": "銅山鎮",
+      "gloss": "Copper Hill Town"
+    },
+    "place.1057": {
+      "name": "Thạch Công Thôn",
+      "name_han": "石工村",
+      "gloss": "Stonecutters' Village"
+    },
+    "place.1058": {
+      "name": "Mãn Diệp Lâm",
+      "name_han": "滿葉林",
+      "gloss": "Forest of Heaped Leaves"
+    },
+    "place.1059": {
+      "name": "Hải Thúy Trấn",
+      "name_han": "海翠鎮",
+      "gloss": "Town of the Green Sea"
+    },
+    "place.1060": {
+      "name": "Tĩnh Mộc Lâm",
+      "name_han": "靜木林",
+      "gloss": "Forest of Still Trees"
+    },
+    "place.1061": {
+      "name": "Thằng Tác Thôn",
+      "name_han": "繩索村",
+      "gloss": "Rope Village"
+    },
+    "place.1062": {
+      "name": "Hắc Tùng Lâm",
+      "name_han": "黑松林",
+      "gloss": "Forest of Black Pines"
+    },
+    "place.1063": {
+      "name": "Vụ Ẩn Môn",
+      "name_han": "霧隱門",
+      "gloss": "Gate Hidden in Mist"
+    },
+    "place.1064": {
+      "name": "Phù Kiều Trấn",
+      "name_han": "浮橋鎮",
+      "gloss": "Town of the Floating Bridge"
+    },
+    "place.1065": {
+      "name": "Hải Điêu Nhai",
+      "name_han": "海雕崖",
+      "gloss": "Cliff of the Sea Eagles"
+    },
+    "place.1066": {
+      "name": "Mẫu Lệ Thôn",
+      "name_han": "牡蠣村",
+      "gloss": "Oyster Village"
+    },
+    "place.1067": {
+      "name": "Tùng La Lâm",
+      "name_han": "松蘿林",
+      "gloss": "Forest of Hanging Lichen"
+    },
+    "place.1068": {
+      "name": "Thanh Nang Đường",
+      "name_han": "青囊堂",
+      "gloss": "Hall of the Green Satchel"
+    },
+    "place.1069": {
+      "name": "Hàm Ngư Thôn",
+      "name_han": "鹹魚村",
+      "gloss": "Salt-Fish Village"
+    },
+    "place.1070": {
+      "name": "Thiết Trư Lâm",
+      "name_han": "鐵豬林",
+      "gloss": "Forest of the Iron Boars"
+    },
+    "place.1071": {
+      "name": "Lô Từ Thôn",
+      "name_han": "鸕鶿村",
+      "gloss": "Cormorant Village"
+    },
+    "place.1072": {
+      "name": "Cổ Đằng Lâm",
+      "name_han": "古藤林",
+      "gloss": "Forest of Old Vines"
+    },
+    "place.1073": {
+      "name": "Lăng Giác Thôn",
+      "name_han": "菱角村",
+      "gloss": "Water-Chestnut Village"
+    },
+    "place.1074": {
+      "name": "Ngưng Lục Lâm",
+      "name_han": "凝綠林",
+      "gloss": "Forest of Gathered Green"
+    },
+    "place.1075": {
+      "name": "Trà Viên Thôn",
+      "name_han": "茶園村",
+      "gloss": "Tea-Garden Village"
+    },
+    "place.1076": {
+      "name": "Huyền Băng Nhãn",
+      "name_han": "玄冰眼",
+      "gloss": "Eye of Black Ice"
+    },
+    "place.1077": {
+      "name": "Hắc Diệu Khoáng",
+      "name_han": "黑曜礦",
+      "gloss": "Obsidian Mine"
+    },
+    "place.1078": {
+      "name": "Cự Yết Nhai",
+      "name_han": "巨蠍崖",
+      "gloss": "Cliff of the Giant Scorpions"
+    },
+    "place.1079": {
+      "name": "Nhũ Lạc Thôn",
+      "name_han": "乳酪村",
+      "gloss": "Cheese Village"
+    },
+    "place.1080": {
+      "name": "Lưu Hỏa Khẩu",
+      "name_han": "流火口",
+      "gloss": "Mouth of Flowing Fire"
+    },
+    "place.1081": {
+      "name": "Hải Báo Chử",
+      "name_han": "海豹渚",
+      "gloss": "Shoal of the Seals"
+    },
+    "place.1082": {
+      "name": "Lật Thụ Thôn",
+      "name_han": "栗樹村",
+      "gloss": "Chestnut Village"
+    },
+    "place.1083": {
+      "name": "Hải Lăng Trấn",
+      "name_han": "海陵鎮",
+      "gloss": "Town of the Sea Mound"
+    },
+    "place.1084": {
+      "name": "Sơn Lam Huyệt",
+      "name_han": "山嵐穴",
+      "gloss": "Hollow of the Mountain Haze"
+    },
+    "place.1085": {
+      "name": "Tận Giác Trấn",
+      "name_han": "盡角鎮",
+      "gloss": "Town at the Cape's End"
+    },
+    "place.1086": {
+      "name": "Dương Quyển Thôn",
+      "name_han": "羊圈村",
+      "gloss": "Sheepfold Village"
+    },
+    "place.1087": {
+      "name": "Hoàng Thổ Nhãn",
+      "name_han": "黃土眼",
+      "gloss": "Eye of Yellow Earth"
+    },
+    "place.1088": {
+      "name": "Vân Tước Thôn",
+      "name_han": "雲雀村",
+      "gloss": "Skylark Village"
+    },
+    "place.1089": {
+      "name": "Sương Kiếm Môn",
+      "name_han": "霜劍門",
+      "gloss": "Gate of the Frost Sword"
+    },
+    "place.1090": {
+      "name": "Hàn Lộ Tuyền",
+      "name_han": "寒露泉",
+      "gloss": "Spring of Cold Dew"
+    },
+    "place.1091": {
+      "name": "Tuyết Hiêu Đài",
+      "name_han": "雪鴞臺",
+      "gloss": "Terrace of the Snow Owls"
+    },
+    "place.1092": {
+      "name": "Kình Cốt Đường",
+      "name_han": "鯨骨堂",
+      "gloss": "Hall of Whale Bones"
+    },
+    "place.1093": {
+      "name": "Bạch Hùng Cương",
+      "name_han": "白熊岡",
+      "gloss": "Ridge of the White Bears"
+    },
+    "place.1094": {
+      "name": "Lôi Điểu Nguyên",
+      "name_han": "雷鳥原",
+      "gloss": "Plain of the Ptarmigans"
+    },
+    "place.1095": {
+      "name": "Thiết Cốt Phong",
+      "name_han": "鐵骨峰",
+      "gloss": "Iron-Bone Peak"
+    },
+    "place.1096": {
+      "name": "Cự Mi Lâm",
+      "name_han": "巨麋林",
+      "gloss": "Forest of the Great Elk"
+    },
+    "place.1097": {
+      "name": "Liệp Hải Thôn",
+      "name_han": "獵海村",
+      "gloss": "Sea-Hunters' Village"
+    },
+    "place.1098": {
+      "name": "Hà Ly Chử",
+      "name_han": "河狸渚",
+      "gloss": "Shoal of the Beavers"
+    },
+    "place.1099": {
+      "name": "Phiệt Công Thôn",
+      "name_han": "筏工村",
+      "gloss": "Raftsmen's Village"
+    },
+    "place.1100": {
+      "name": "Vô Thanh Lâm",
+      "name_han": "無聲林",
+      "gloss": "Silent Forest"
+    },
+    "place.1101": {
+      "name": "Tân Cư Thôn",
+      "name_han": "新居村",
+      "gloss": "Village of New Homes"
+    },
+    "place.1102": {
+      "name": "Phấn Điệp Lâm",
+      "name_han": "粉蝶林",
+      "gloss": "Forest of the White Butterflies"
+    },
+    "place.1103": {
+      "name": "Hồ Đào Thôn",
+      "name_han": "胡桃村",
+      "gloss": "Walnut Village"
+    },
+    "place.1104": {
+      "name": "Độc Phong Cốc",
+      "name_han": "毒蜂谷",
+      "gloss": "Valley of the Poison Hornets"
+    },
+    "place.1105": {
+      "name": "Hộ Lâm Đường",
+      "name_han": "護林堂",
+      "gloss": "Hall of the Forest Wardens"
+    },
+    "place.1106": {
+      "name": "Thủy Ma Thôn",
+      "name_han": "水磨村",
+      "gloss": "Watermill Village"
+    },
+    "place.1107": {
+      "name": "Tông Hùng Lâm",
+      "name_han": "棕熊林",
+      "gloss": "Forest of the Brown Bears"
+    },
+    "place.1108": {
+      "name": "Tạo Chỉ Thôn",
+      "name_han": "造紙村",
+      "gloss": "Papermakers' Village"
+    },
+    "place.1109": {
+      "name": "Thương Thúy Lâm",
+      "name_han": "蒼翠林",
+      "gloss": "Forest of Hoary Green"
+    },
+    "place.1110": {
+      "name": "Thúy Vi Tông",
+      "name_han": "翠微宗"
+    },
+    "place.1111": {
+      "name": "Phục Linh Thôn",
+      "name_han": "茯苓村",
+      "gloss": "Poria Village"
+    },
+    "place.1112": {
+      "name": "Sơ Hiểu Lâm",
+      "name_han": "初曉林",
+      "gloss": "Forest of First Light"
+    },
+    "place.1113": {
+      "name": "Bạch Lạp Thôn",
+      "name_han": "白蠟村",
+      "gloss": "White-Wax Village"
+    },
+    "place.1114": {
+      "name": "Thanh Mộc Mạch",
+      "name_han": "青木脈",
+      "gloss": "Vein of the Green Wood"
+    },
+    "place.1115": {
+      "name": "Bối Độ Thôn",
+      "name_han": "背渡村",
+      "gloss": "Village of the Carried Crossing"
+    },
+    "place.1116": {
+      "name": "Bách Thảo Viện",
+      "name_han": "百草院",
+      "gloss": "Academy of a Hundred Herbs"
+    },
+    "place.1117": {
+      "name": "Linh Lộ Tuyền",
+      "name_han": "靈露泉",
+      "gloss": "Spring of Spirit Dew"
+    },
+    "place.1118": {
+      "name": "Tử Tô Thôn",
+      "name_han": "紫蘇村",
+      "gloss": "Perilla Village"
+    },
+    "place.1119": {
+      "name": "Ngọc Trụ Phong",
+      "name_han": "玉柱峰",
+      "gloss": "Jade Pillar Peak"
+    },
+    "place.1120": {
+      "name": "Hàn Uyên Nhãn",
+      "name_han": "寒淵眼",
+      "gloss": "Eye of the Cold Deep"
+    },
+    "place.1121": {
+      "name": "Bạch Tinh Khoáng",
+      "name_han": "白晶礦",
+      "gloss": "White Crystal Mine"
+    },
+    "place.1122": {
+      "name": "Tê Hạc Phong",
+      "name_han": "棲鶴峰",
+      "gloss": "Peak Where the Cranes Roost"
+    },
+    "place.1123": {
+      "name": "Vọng Bắc Bảo",
+      "name_han": "望北堡",
+      "gloss": "Fort That Watches the North"
+    },
+    "place.1124": {
+      "name": "Thụ Tâm Nhãn",
+      "name_han": "樹心眼",
+      "gloss": "Eye at the Tree's Heart"
+    },
+    "place.1125": {
+      "name": "Hoa Mạch Thôn",
+      "name_han": "花麥村",
+      "gloss": "Village of the Flowering Wheat"
+    },
+    "place.1126": {
+      "name": "Thâm U Lâm",
+      "name_han": "深幽林",
+      "gloss": "Forest of Deep Shade"
+    },
+    "place.1127": {
+      "name": "Minh Kính Đường",
+      "name_han": "明鏡堂",
+      "gloss": "Hall of the Bright Mirror"
+    },
+    "place.1128": {
+      "name": "Lãm Thúy Trấn",
+      "name_han": "攬翠鎮",
+      "gloss": "Town That Gathers the Green"
+    },
+    "place.1129": {
+      "name": "Nhạn Hồi Phong",
+      "name_han": "雁回峰",
+      "gloss": "Peak Where the Geese Turn Back"
+    },
+    "place.1130": {
+      "name": "Vân Gian Trấn",
+      "name_han": "雲間鎮",
+      "gloss": "Town Among the Clouds"
+    },
+    "place.1131": {
+      "name": "Thương Ngọc Khoáng",
+      "name_han": "蒼玉礦",
+      "gloss": "Grey-Green Jade Mine"
+    },
+    "place.1132": {
+      "name": "Đoạn Vân Nhai",
+      "name_han": "斷雲崖",
+      "gloss": "Cliff That Cuts the Clouds"
+    },
+    "place.1133": {
+      "name": "Lãnh Thiết Khoáng",
+      "name_han": "冷鐵礦",
+      "gloss": "Cold Iron Mine"
+    },
+    "place.1134": {
+      "name": "Lăng Không Đỉnh",
+      "name_han": "凌空頂",
+      "gloss": "Summit Above the Void"
+    },
+    "place.1135": {
+      "name": "Nghiên Thạch Khoáng",
+      "name_han": "硯石礦",
+      "gloss": "Inkstone Mine"
+    },
+    "place.1136": {
+      "name": "Hàm Vân Phong",
+      "name_han": "含雲峰",
+      "gloss": "Peak That Holds the Clouds"
+    },
+    "place.1137": {
+      "name": "Ngưu Bối Phong",
+      "name_han": "牛背峰",
+      "gloss": "Ox-Back Peak"
+    },
+    "place.1138": {
+      "name": "Nhuyễn Thạch Khoáng",
+      "name_han": "軟石礦",
+      "gloss": "Softstone Mine"
+    },
+    "place.1139": {
+      "name": "Độc Tọa Phong",
+      "name_han": "獨坐峰",
+      "gloss": "Peak of Sitting Alone"
+    },
+    "place.1140": {
+      "name": "Quan Nhật Phong",
+      "name_han": "觀日峰",
+      "gloss": "Sunrise-Watching Peak"
+    },
+    "place.1141": {
+      "name": "Tuyết Thố Nguyên",
+      "name_han": "雪兔原",
+      "gloss": "Plain of the Snow Hares"
+    },
+    "place.1142": {
+      "name": "Vạn Tùng Phong",
+      "name_han": "萬松峰",
+      "gloss": "Peak of Ten Thousand Pines"
+    },
+    "place.1143": {
+      "name": "Tùng Yên Thôn",
+      "name_han": "松煙村",
+      "gloss": "Pine-Soot Village"
+    },
+    "place.1144": {
+      "name": "Ngô Công Cốc",
+      "name_han": "蜈蚣谷",
+      "gloss": "Valley of the Centipedes"
+    },
+    "place.1145": {
+      "name": "Hải Đường Thôn",
+      "name_han": "海棠村",
+      "gloss": "Crabapple Village"
+    },
+    "place.1146": {
+      "name": "Thanh Lang Lĩnh",
+      "name_han": "青狼嶺",
+      "gloss": "Ridge of the Grey Wolves"
+    },
+    "place.1147": {
+      "name": "Đồng Du Thôn",
+      "name_han": "桐油村",
+      "gloss": "Tung-Oil Village"
+    },
+    "place.1148": {
+      "name": "Tuyến Thiên Hạp",
+      "name_han": "線天峽",
+      "gloss": "Gorge of the Thread of Sky"
+    },
+    "place.1149": {
+      "name": "Thiêu Hôi Thôn",
+      "name_han": "燒灰村",
+      "gloss": "Lime-Burning Village"
+    },
+    "place.1150": {
+      "name": "Thận Lâu Các",
+      "name_han": "蜃樓閣",
+      "gloss": "Pavilion of the Mirage"
+    },
+    "place.1151": {
+      "name": "Lăng Hàn Huyệt",
+      "name_han": "凌寒穴",
+      "gloss": "Hollow That Defies the Cold"
+    },
+    "place.1152": {
+      "name": "Hàn Thiềm Chử",
+      "name_han": "寒蟾渚",
+      "gloss": "Shoal of the Frost Toads"
+    },
+    "place.1153": {
+      "name": "Dã Ngưu Chử",
+      "name_han": "野牛渚",
+      "gloss": "Shoal of the Wild Bison"
+    },
+    "place.1154": {
+      "name": "Tĩnh Tuyết Tự",
+      "name_han": "靜雪寺",
+      "gloss": "Temple of Still Snow"
+    },
+    "place.1155": {
+      "name": "Nghịch Triều Thôn",
+      "name_han": "逆潮村",
+      "gloss": "Village of the Backward Tide"
+    },
+    "place.1156": {
+      "name": "Tuyết Bào Nguyên",
+      "name_han": "雪麅原",
+      "gloss": "Plain of the Snow Roe"
+    },
+    "place.1157": {
+      "name": "Bão Nhất Quán",
+      "name_han": "抱一觀",
+      "gloss": "Abbey of Embracing the One"
+    },
+    "place.1158": {
+      "name": "Tùng Linh Mạch",
+      "name_han": "松靈脈",
+      "gloss": "Vein of the Pine Spirit"
+    },
+    "place.1159": {
+      "name": "Phi Thử Lâm",
+      "name_han": "飛鼠林",
+      "gloss": "Forest of the Flying Squirrels"
+    },
+    "place.1160": {
+      "name": "Hoành Kiều Trấn",
+      "name_han": "橫橋鎮",
+      "gloss": "Town of the Crossing Bridge"
+    },
+    "place.1161": {
+      "name": "Việt Quất Thôn",
+      "name_han": "越橘村",
+      "gloss": "Lingonberry Village"
+    },
+    "place.1162": {
+      "name": "U Lam Lâm",
+      "name_han": "幽嵐林",
+      "gloss": "Forest of the Dim Mists"
+    },
+    "place.1163": {
+      "name": "Tùng Mặc Thôn",
+      "name_han": "松墨村",
+      "gloss": "Pine Ink Village"
+    },
+    "place.1164": {
+      "name": "Manh Nha Mạch",
+      "name_han": "萌芽脈",
+      "gloss": "Vein of the Sprouting Buds"
+    },
+    "place.1165": {
+      "name": "Phạt Mộc Thôn",
+      "name_han": "伐木村",
+      "gloss": "Woodcutting Village"
+    },
+    "place.1166": {
+      "name": "Lăng Vân Lâm",
+      "name_han": "凌雲林",
+      "gloss": "Cloud-Piercing Forest"
+    },
+    "place.1167": {
+      "name": "Tùng Mật Thôn",
+      "name_han": "松蜜村",
+      "gloss": "Pine Honey Village"
+    },
+    "place.1168": {
+      "name": "Huyền Báo Nhai",
+      "name_han": "玄豹崖",
+      "gloss": "Black Leopard Crag"
+    },
+    "place.1169": {
+      "name": "Hương Khuẩn Thôn",
+      "name_han": "香菌村",
+      "gloss": "Fragrant Mushroom Village"
+    },
+    "place.1170": {
+      "name": "Hậu Thổ Mạch",
+      "name_han": "厚土脈",
+      "gloss": "Vein of the Deep Earth"
+    },
+    "place.1171": {
+      "name": "Cát Chi Thôn",
+      "name_han": "割脂村",
+      "gloss": "Resin-Cutters' Village"
+    },
+    "place.1172": {
+      "name": "Hải Vận Lâm",
+      "name_han": "海韻林",
+      "gloss": "Forest of the Sea's Rhythm"
+    },
+    "place.1173": {
+      "name": "Hương Khách Thôn",
+      "name_han": "香客村",
+      "gloss": "Pilgrims' Village"
+    },
+    "place.1174": {
+      "name": "Bạch Viên Lĩnh",
+      "name_han": "白猿嶺",
+      "gloss": "White Ape Ridge"
+    },
+    "place.1175": {
+      "name": "Thải Sâm Trấn",
+      "name_han": "採參鎮",
+      "gloss": "Ginseng-Diggers' Town"
+    },
+    "place.1176": {
+      "name": "Tiều Phu Thôn",
+      "name_han": "樵夫村",
+      "gloss": "Woodsmen's Village"
+    },
+    "place.1177": {
+      "name": "Ải Tùng Lâm",
+      "name_han": "矮松林",
+      "gloss": "Dwarf Pine Wood"
+    },
+    "place.1178": {
+      "name": "Dương Lan Thôn",
+      "name_han": "羊欄村",
+      "gloss": "Sheepfold Village"
+    },
+    "place.1179": {
+      "name": "Xích Bì Lâm",
+      "name_han": "赤皮林",
+      "gloss": "Red-Bark Forest"
+    },
+    "place.1180": {
+      "name": "Phù Mộc Thôn",
+      "name_han": "浮木村",
+      "gloss": "Floating Wood Village"
+    },
+    "place.1181": {
+      "name": "Thanh Hư Mạch",
+      "name_han": "青虛脈",
+      "gloss": "Vein of the Green Void"
+    },
+    "place.1182": {
+      "name": "Biên Trúc Thôn",
+      "name_han": "編竹村",
+      "gloss": "Bamboo-Weaving Village"
+    },
+    "place.1183": {
+      "name": "Vọng Triều Các",
+      "name_han": "望潮閣",
+      "gloss": "Pavilion That Watches the Tide"
+    },
+    "place.1184": {
+      "name": "Lãnh Triều Tuyền",
+      "name_han": "冷潮泉",
+      "gloss": "Spring of the Cold Tide"
+    },
+    "place.1185": {
+      "name": "Bích Lạc Phong",
+      "name_han": "碧落峰",
+      "gloss": "Peak of the Blue Heaven"
+    },
+    "place.1186": {
+      "name": "Bán Sơn Thôn",
+      "name_han": "半山村",
+      "gloss": "Half-Mountain Village"
+    },
+    "place.1187": {
+      "name": "Thúy Trâm Phong",
+      "name_han": "翠簪峰",
+      "gloss": "Green Hairpin Peak"
+    },
+    "place.1188": {
+      "name": "Vân Ổ Thôn",
+      "name_han": "雲塢村",
+      "gloss": "Cloud Hollow Village"
+    },
+    "place.1189": {
+      "name": "Thâm Vụ Lâm",
+      "name_han": "深霧林",
+      "gloss": "Deep Mist Forest"
+    },
+    "place.1190": {
+      "name": "Hàn Thạch Trấn",
+      "name_han": "寒石鎮",
+      "gloss": "Cold Stone Town"
+    },
+    "place.1191": {
+      "name": "Lạc Thạch Thôn",
+      "name_han": "落石村",
+      "gloss": "Fallen Stone Village"
+    },
+    "place.1192": {
+      "name": "Tử Sam Lâm",
+      "name_han": "紫杉林",
+      "gloss": "Yew Forest"
+    },
+    "place.1193": {
+      "name": "Thảo Pha Thôn",
+      "name_han": "草坡村",
+      "gloss": "Grassy Slope Village"
+    },
+    "place.1194": {
+      "name": "Phi Thử Nhai",
+      "name_han": "飛鼠崖",
+      "gloss": "Flying Squirrel Crag"
+    },
+    "place.1195": {
+      "name": "Thạch Tỉnh Thôn",
+      "name_han": "石井村",
+      "gloss": "Stone Well Village"
+    },
+    "place.1196": {
+      "name": "Hôi Thiết Khoáng",
+      "name_han": "灰鐵礦",
+      "gloss": "Grey Iron Mine"
+    },
+    "place.1197": {
+      "name": "Độc Phong Lâm",
+      "name_han": "毒蜂林",
+      "gloss": "Forest of Venom Hornets"
+    },
+    "place.1198": {
+      "name": "Tửu Phường Thôn",
+      "name_han": "酒坊村",
+      "gloss": "Brewery Village"
+    },
+    "place.1199": {
+      "name": "Tỏa Thiết Khoáng",
+      "name_han": "鎖鐵礦",
+      "gloss": "Chain Iron Mine"
+    },
+    "place.1200": {
+      "name": "Đoạn Liên Phong",
+      "name_han": "斷鏈峰",
+      "gloss": "Peak of the Broken Chain"
+    },
+    "place.1201": {
+      "name": "Quan Hạ Thôn",
+      "name_han": "關下村",
+      "gloss": "Below-the-Fort Village"
+    },
+    "place.1202": {
+      "name": "Thương Lang Cương",
+      "name_han": "蒼狼岡",
+      "gloss": "Grey Wolf Knoll"
+    },
+    "place.1203": {
+      "name": "Liệp Hồ Thôn",
+      "name_han": "獵狐村",
+      "gloss": "Fox Hunters' Village"
+    },
+    "place.1204": {
+      "name": "Tịch Tĩnh Lâm",
+      "name_han": "寂靜林",
+      "gloss": "Silent Forest"
+    },
+    "place.1205": {
+      "name": "Khô Mộc Tự",
+      "name_han": "枯木寺",
+      "gloss": "Temple of the Withered Tree"
+    },
+    "place.1206": {
+      "name": "Thủ Mộ Thôn",
+      "name_han": "守墓村",
+      "gloss": "Grave-Keepers' Village"
+    },
+    "place.1207": {
+      "name": "Lục Vân Lâm",
+      "name_han": "綠雲林",
+      "gloss": "Green Cloud Forest"
+    },
+    "place.1208": {
+      "name": "Hắc Nhĩ Thôn",
+      "name_han": "黑耳村",
+      "gloss": "Black Ear Village"
+    },
+    "place.1209": {
+      "name": "Thúy Ba Mạch",
+      "name_han": "翠波脈",
+      "gloss": "Vein of Green Waves"
+    },
+    "place.1210": {
+      "name": "Tùng Hoa Thôn",
+      "name_han": "松花村",
+      "gloss": "Pine Pollen Village"
+    },
+    "place.1211": {
+      "name": "Thủy Sam Lâm",
+      "name_han": "水杉林",
+      "gloss": "Dawn Redwood Forest"
+    },
+    "place.1212": {
+      "name": "Mộc Tập Trấn",
+      "name_han": "木集鎮",
+      "gloss": "Timber Fair Town"
+    },
+    "place.1213": {
+      "name": "Trực Cán Lâm",
+      "name_han": "直幹林",
+      "gloss": "Straight-Trunk Forest"
+    },
+    "place.1214": {
+      "name": "Lâu Thuyền Trấn",
+      "name_han": "樓船鎮",
+      "gloss": "Tower-Ship Town"
+    },
+    "place.1215": {
+      "name": "Tạp Mộc Lâm",
+      "name_han": "雜木林",
+      "gloss": "Mixed Wood"
+    },
+    "place.1216": {
+      "name": "Thải Tân Thôn",
+      "name_han": "採薪村",
+      "gloss": "Firewood Village"
+    },
+    "place.1217": {
+      "name": "Hải Phong Lâm",
+      "name_han": "海風林",
+      "gloss": "Sea Wind Forest"
+    },
+    "place.1218": {
+      "name": "Triều Thanh Thôn",
+      "name_han": "潮聲村",
+      "gloss": "Tide Sound Village"
+    },
+    "place.1219": {
+      "name": "Tĩnh Thủy Quán",
+      "name_han": "靜水觀",
+      "gloss": "Abbey of Still Water"
+    },
+    "place.1220": {
+      "name": "Nhu Thủy Mạch",
+      "name_han": "柔水脈",
+      "gloss": "Vein of Soft Water"
+    },
+    "place.1221": {
+      "name": "Điếu Đài Thôn",
+      "name_han": "釣臺村",
+      "gloss": "Fishing Terrace Village"
+    },
+    "place.1222": {
+      "name": "Phong Thụ Lâm",
+      "name_han": "楓樹林",
+      "gloss": "Maple Forest"
+    },
+    "place.1223": {
+      "name": "Lô Chu Thôn",
+      "name_han": "鸕舟村",
+      "gloss": "Cormorant-Boat Village"
+    },
+    "place.1224": {
+      "name": "Dã Ngưu Nguyên",
+      "name_han": "野牛原",
+      "gloss": "Wild Ox Plain"
+    },
+    "place.1225": {
+      "name": "Phủ Tạc Thôn",
+      "name_han": "斧鑿村",
+      "gloss": "Axe-and-Chisel Village"
+    },
+    "place.1226": {
+      "name": "Du Âm Lâm",
+      "name_han": "榆蔭林",
+      "gloss": "Elm Shade Wood"
+    },
+    "place.1227": {
+      "name": "Mạch Hương Thôn",
+      "name_han": "麥香村",
+      "gloss": "Wheat Scent Village"
+    },
+    "place.1228": {
+      "name": "Hắc Hoa Lâm",
+      "name_han": "黑樺林",
+      "gloss": "Black Birch Wood"
+    },
+    "place.1229": {
+      "name": "Hoành Độ Thôn",
+      "name_han": "橫渡村",
+      "gloss": "Crossing Village"
+    },
+    "place.1230": {
+      "name": "Cự Hoan Cương",
+      "name_han": "巨獾岡",
+      "gloss": "Giant Badger Knoll"
+    },
+    "place.1231": {
+      "name": "Giá Ngưu Thôn",
+      "name_han": "駕牛村",
+      "gloss": "Ox-Driving Village"
+    },
+    "place.1232": {
+      "name": "Bích Lưu Mạch",
+      "name_han": "碧流脈",
+      "gloss": "Vein of the Green Current"
+    },
+    "place.1233": {
+      "name": "Hà Đê Thôn",
+      "name_han": "河堤村",
+      "gloss": "Levee Village"
+    },
+    "place.1234": {
+      "name": "Sương Diệp Lâm",
+      "name_han": "霜葉林",
+      "gloss": "Frost Leaf Forest"
+    },
+    "place.1235": {
+      "name": "Thủy Xa Thôn",
+      "name_han": "水車村",
+      "gloss": "Waterwheel Village"
+    },
+    "place.1236": {
+      "name": "Bách Thảo Mạch",
+      "name_han": "百草脈",
+      "gloss": "Vein of a Hundred Herbs"
+    },
+    "place.1237": {
+      "name": "Bối Dược Thôn",
+      "name_han": "背藥村",
+      "gloss": "Herb-Carriers' Village"
+    },
+    "place.1238": {
+      "name": "Thương Bách Lâm",
+      "name_han": "蒼柏林",
+      "gloss": "Grey Cypress Forest"
+    },
+    "place.1239": {
+      "name": "Thạch Lũy Thôn",
+      "name_han": "石壘村",
+      "gloss": "Stone Wall Village"
+    },
+    "place.1240": {
+      "name": "Hàn Tinh Tuyền",
+      "name_han": "寒星泉",
+      "gloss": "Spring of the Cold Stars"
+    },
+    "place.1241": {
+      "name": "Cựu Đạo Lâm",
+      "name_han": "舊道林",
+      "gloss": "Old Bed Forest"
+    },
+    "place.1242": {
+      "name": "Tân Lưu Trấn",
+      "name_han": "新流鎮",
+      "gloss": "New Current Town"
+    },
+    "place.1243": {
+      "name": "Ngư Ưng Đài",
+      "name_han": "魚鷹臺",
+      "gloss": "Osprey Terrace"
+    },
+    "place.1244": {
+      "name": "Độc Mộc Thôn",
+      "name_han": "獨木村",
+      "gloss": "Single-Log Village"
+    },
+    "place.1245": {
+      "name": "Vân Tùng Lâm",
+      "name_han": "雲松林",
+      "gloss": "Cloud Pine Forest"
+    },
+    "place.1246": {
+      "name": "Sài Môn Thôn",
+      "name_han": "柴門村",
+      "gloss": "Brushwood Gate Village"
+    },
+    "place.1247": {
+      "name": "Thiên Trụ Lâm",
+      "name_han": "千柱林",
+      "gloss": "Forest of a Thousand Pillars"
+    },
+    "place.1248": {
+      "name": "Tùng Lộ Thôn",
+      "name_han": "松露村",
+      "gloss": "Pine Truffle Village"
+    },
+    "place.1249": {
+      "name": "Thần Mộc Lâm",
+      "name_han": "神木林",
+      "gloss": "Forest of the Sacred Trees"
+    },
+    "place.1250": {
+      "name": "Cung Tiễn Thôn",
+      "name_han": "弓箭村",
+      "gloss": "Bowyers' Village"
+    },
+    "place.1251": {
+      "name": "Thanh Ngưu Cốc",
+      "name_han": "青牛谷",
+      "gloss": "Green Ox Valley"
+    },
+    "place.1252": {
+      "name": "Lăng Tiêu Các",
+      "name_han": "凌霄閣",
+      "gloss": "Pavilion That Rises to the Sky"
+    },
+    "place.1253": {
+      "name": "Thạch Lâu Thôn",
+      "name_han": "石樓村",
+      "gloss": "Stone Tower Village"
+    },
+    "place.1254": {
+      "name": "Thiết Sam Lâm",
+      "name_han": "鐵杉林",
+      "gloss": "Hemlock Forest"
+    },
+    "place.1255": {
+      "name": "Ma Bố Thôn",
+      "name_han": "麻布村",
+      "gloss": "Hemp Cloth Village"
+    },
+    "place.1256": {
+      "name": "Kiếm Xỉ Lĩnh",
+      "name_han": "劍齒嶺",
+      "gloss": "Sabre-Tooth Ridge"
+    },
+    "place.1257": {
+      "name": "Lâm Khẩu Thôn",
+      "name_han": "林口村",
+      "gloss": "Forest Mouth Village"
+    },
+    "place.1258": {
+      "name": "Ưng Sào Nhai",
+      "name_han": "鷹巢崖",
+      "gloss": "Hawk Nest Crag"
+    },
+    "place.1259": {
+      "name": "Đoạn Vân Viện",
+      "name_han": "斷雲院",
+      "gloss": "Academy of the Broken Clouds"
+    },
+    "place.1260": {
+      "name": "Vân Biên Thôn",
+      "name_han": "雲邊村",
+      "gloss": "Cloud's Edge Village"
+    },
+    "place.1261": {
+      "name": "Hổ Văn Khoáng",
+      "name_han": "虎紋礦",
+      "gloss": "Tiger-Stripe Mine"
+    },
+    "place.1262": {
+      "name": "Ngạo Tuyết Phái",
+      "name_han": "傲雪派",
+      "gloss": "School That Defies the Snow"
+    },
+    "place.1263": {
+      "name": "Bắc Hoa Lâm",
+      "name_han": "北樺林",
+      "gloss": "Northern Birch Forest"
+    },
+    "place.1264": {
+      "name": "Tuyết Thiền Tự",
+      "name_han": "雪禪寺",
+      "gloss": "Temple of Snow Meditation"
+    },
+    "place.1265": {
+      "name": "Quải Đài Lâm",
+      "name_han": "掛苔林",
+      "gloss": "Hanging Moss Forest"
+    },
+    "place.1266": {
+      "name": "Cô Hạc Quán",
+      "name_han": "孤鶴觀",
+      "gloss": "Abbey of the Lone Crane"
+    },
+    "place.1267": {
+      "name": "Tầng Điền Thôn",
+      "name_han": "層田村",
+      "gloss": "Terrace Field Village"
+    },
+    "place.1268": {
+      "name": "Ngân Tuyết Khoáng",
+      "name_han": "銀雪礦",
+      "gloss": "Silver Snow Mine"
+    },
+    "place.1269": {
+      "name": "Vọng Xuyên Phong",
+      "name_han": "望川峰",
+      "gloss": "Peak That Overlooks the River"
+    },
+    "place.1270": {
+      "name": "Nê Giao Chử",
+      "name_han": "泥蛟渚",
+      "gloss": "Mud Dragon Shoals"
+    },
+    "place.1271": {
+      "name": "Tiễn Trư Lâm",
+      "name_han": "箭豬林",
+      "gloss": "Porcupine Wood"
+    },
+    "place.1272": {
+      "name": "Tùng Tâm Thôn",
+      "name_han": "松心村",
+      "gloss": "Pine Heart Village"
+    },
+    "place.1273": {
+      "name": "Tẩm Thủy Lâm",
+      "name_han": "浸水林",
+      "gloss": "Flooded Wood"
+    },
+    "place.1274": {
+      "name": "Ô Bồng Thôn",
+      "name_han": "烏篷村",
+      "gloss": "Black Awning Village"
+    },
+    "place.1275": {
+      "name": "Băng Lưu Huyệt",
+      "name_han": "冰流穴",
+      "gloss": "Hollow of the Ice Flow"
+    },
+    "place.1276": {
+      "name": "Thanh Điêu Lâm",
+      "name_han": "青貂林",
+      "gloss": "Blue Marten Wood"
+    },
+    "place.1277": {
+      "name": "Bạch Thạch Thôn",
+      "name_han": "白石村",
+      "gloss": "White Stone Village"
+    },
+    "place.1278": {
+      "name": "Thùy Dương Lâm",
+      "name_han": "垂楊林",
+      "gloss": "Weeping Willow Wood"
+    },
+    "place.1279": {
+      "name": "Đà Công Thôn",
+      "name_han": "舵工村",
+      "gloss": "Helmsmen's Village"
+    },
+    "place.1280": {
+      "name": "Hồi Thanh Lâm",
+      "name_han": "回聲林",
+      "gloss": "Echo Forest"
+    },
+    "place.1281": {
+      "name": "Phân Thủy Môn",
+      "name_han": "分水門",
+      "gloss": "Gate That Parts the Water"
+    },
+    "place.1282": {
+      "name": "Ngọa Ngưu Thôn",
+      "name_han": "臥牛村",
+      "gloss": "Resting Ox Village"
+    },
+    "place.1283": {
+      "name": "Tức Ngưu Sơn",
+      "name_han": "息牛山",
+      "gloss": "Resting Ox Mountain"
+    },
+    "place.1284": {
+      "name": "Cao Mục Thôn",
+      "name_han": "高牧村",
+      "gloss": "High Pasture Village"
+    },
+    "place.1285": {
+      "name": "Sơn Trư Cương",
+      "name_han": "山豬崗",
+      "gloss": "Ridge of the Mountain Boars"
+    },
+    "place.1286": {
+      "name": "Chi Hương Trấn",
+      "name_han": "脂香鎮",
+      "gloss": "Resin Scent Town"
+    },
+    "place.1287": {
+      "name": "Lâm Biên Thôn",
+      "name_han": "林邊村",
+      "gloss": "Forest Edge Village"
+    },
+    "place.1288": {
+      "name": "Cung Sam Lâm",
+      "name_han": "弓杉林",
+      "gloss": "Bow Fir Forest"
+    },
+    "place.1289": {
+      "name": "Nhân Sâm Thôn",
+      "name_han": "人參村",
+      "gloss": "Ginseng Village"
+    },
+    "place.1290": {
+      "name": "Ẩn Tinh Phong",
+      "name_han": "隱星峰",
+      "gloss": "Peak of the Hidden Star"
+    },
+    "place.1291": {
+      "name": "Quần Lang Cương",
+      "name_han": "群狼崗",
+      "gloss": "Ridge of the Wolf Packs"
+    },
+    "place.1292": {
+      "name": "Phóng Mã Thôn",
+      "name_han": "放馬村",
+      "gloss": "Horse Pasture Village"
+    },
+    "place.1293": {
+      "name": "Đại Hùng Lâm",
+      "name_han": "大熊林",
+      "gloss": "Forest of the Great Bears"
+    },
+    "place.1294": {
+      "name": "Mặc Yên Thôn",
+      "name_han": "墨煙村",
+      "gloss": "Ink Smoke Village"
+    },
+    "place.1295": {
+      "name": "Thiết Mộc Mạch",
+      "name_han": "鐵木脈",
+      "gloss": "Ironwood Vein"
+    },
+    "place.1296": {
+      "name": "Lý Ngư Thôn",
+      "name_han": "鯉魚村",
+      "gloss": "Carp Village"
+    },
+    "place.1297": {
+      "name": "Giả Thiết Khoáng",
+      "name_han": "赭鐵礦",
+      "gloss": "Ochre Iron Mine"
+    },
+    "place.1298": {
+      "name": "Xích Quan Phong",
+      "name_han": "赤冠峰",
+      "gloss": "Red Crest Peak"
+    },
+    "place.1299": {
+      "name": "Mật Tùng Lâm",
+      "name_han": "密松林",
+      "gloss": "Dense Pine Forest"
+    },
+    "place.1300": {
+      "name": "Hải Tùng Thôn",
+      "name_han": "海松村",
+      "gloss": "Sea Pine Village"
+    },
+    "place.1301": {
+      "name": "Noãn Thổ Mạch",
+      "name_han": "暖土脈",
+      "gloss": "Warm Earth Vein"
+    },
+    "place.1302": {
+      "name": "Chiên Mao Thôn",
+      "name_han": "氈毛村",
+      "gloss": "Felt Village"
+    },
+    "place.1303": {
+      "name": "Tàng Kim Mạch",
+      "name_han": "藏金脈",
+      "gloss": "Hidden Gold Vein"
+    },
+    "place.1304": {
+      "name": "Xích Sam Phong",
+      "name_han": "赤杉峰",
+      "gloss": "Red Fir Peak"
+    },
+    "place.1305": {
+      "name": "Vọng Tinh Bảo",
+      "name_han": "望星堡",
+      "gloss": "Star-Watch Fort"
+    },
+    "place.1306": {
+      "name": "Duyên Ngân Khoáng",
+      "name_han": "鉛銀礦",
+      "gloss": "Lead-Silver Mine"
+    },
+    "place.1307": {
+      "name": "Khiếu Lang Phong",
+      "name_han": "嘯狼峰",
+      "gloss": "Howling Wolf Peak"
+    },
+    "place.1308": {
+      "name": "Vi Thành Trại",
+      "name_han": "圍城寨",
+      "gloss": "Siege Stockade"
+    },
+    "place.1309": {
+      "name": "Bạch Tích Khoáng",
+      "name_han": "白錫礦",
+      "gloss": "White Tin Mine"
+    },
+    "place.1310": {
+      "name": "Chấp Bút Phong",
+      "name_han": "執筆峰",
+      "gloss": "Peak of the Held Brush"
+    },
+    "place.1311": {
+      "name": "Tuyết Ngọc Khoáng",
+      "name_han": "雪玉礦",
+      "gloss": "Snow Jade Mine"
+    },
+    "place.1312": {
+      "name": "Thị Tinh Phong",
+      "name_han": "侍星峰",
+      "gloss": "Peak That Attends the Stars"
+    },
+    "place.1313": {
+      "name": "Hồng Câu Khoáng",
+      "name_han": "紅溝礦",
+      "gloss": "Red Gully Copper Mine"
+    },
+    "place.1314": {
+      "name": "Chu Bình Phong",
+      "name_han": "朱屏峰",
+      "gloss": "Vermilion Screen Peak"
+    },
+    "place.1315": {
+      "name": "Chỉ Nam Khoáng",
+      "name_han": "指南礦",
+      "gloss": "South-Pointing Mine"
+    },
+    "place.1316": {
+      "name": "Thạch Cổ Phong",
+      "name_han": "石鼓峰",
+      "gloss": "Stone Drum Peak"
+    },
+    "place.1317": {
+      "name": "Hồ Đào Lâm",
+      "name_han": "胡桃林",
+      "gloss": "Walnut Forest"
+    },
+    "place.1318": {
+      "name": "Mộc Phiệt Thôn",
+      "name_han": "木筏村",
+      "gloss": "Log Raft Village"
+    },
+    "place.1319": {
+      "name": "Mặc Nghiên Khoáng",
+      "name_han": "墨硯礦",
+      "gloss": "Inkstone Mine"
+    },
+    "place.1320": {
+      "name": "Huyền Vũ Phong",
+      "name_han": "玄武峰",
+      "gloss": "Peak of the Black Warrior"
+    },
+    "place.1321": {
+      "name": "Thạch Tích Đài",
+      "name_han": "石蜥臺",
+      "gloss": "Terrace of the Stone Lizards"
+    },
+    "place.1322": {
+      "name": "Hàn Mạch Thôn",
+      "name_han": "寒麥村",
+      "gloss": "Cold Grain Village"
+    },
+    "place.1323": {
+      "name": "Bích Lăng Khoáng",
+      "name_han": "碧稜礦",
+      "gloss": "Mine of the Blue Ridges"
+    },
+    "place.1324": {
+      "name": "Hồng Nha Phong",
+      "name_han": "紅牙峰",
+      "gloss": "Red Tooth Peak"
+    },
+    "place.1325": {
+      "name": "Hợp Giác Phong",
+      "name_han": "合角峰",
+      "gloss": "Peak of the Joining Horns"
+    },
+    "place.1326": {
+      "name": "Lộc Giác Phong",
+      "name_han": "鹿角峰",
+      "gloss": "Antler Peak"
+    },
+    "place.1327": {
+      "name": "Chu Tùng Lâm",
+      "name_han": "朱松林",
+      "gloss": "Vermilion Pine Forest"
+    },
+    "place.1328": {
+      "name": "Họa Tinh Đường",
+      "name_han": "畫星堂",
+      "gloss": "Hall of the Painted Stars"
+    },
+    "place.1329": {
+      "name": "Huyền Chi Thôn",
+      "name_han": "玄芝村",
+      "gloss": "Dark Fungus Village"
+    },
+    "place.1330": {
+      "name": "Phục Tùng Lâm",
+      "name_han": "伏松林",
+      "gloss": "Forest of the Crouching Pines"
+    },
+    "place.1331": {
+      "name": "Hải Đê Thôn",
+      "name_han": "海堤村",
+      "gloss": "Sea Dike Village"
+    },
+    "place.1332": {
+      "name": "Long Cốt Lâm",
+      "name_han": "龍骨林",
+      "gloss": "Keel Forest"
+    },
+    "place.1333": {
+      "name": "Tạo Chu Trấn",
+      "name_han": "造舟鎮",
+      "gloss": "Boatbuilders' Town"
+    },
+    "place.1334": {
+      "name": "Thanh Đằng Mạch",
+      "name_han": "青藤脈",
+      "gloss": "Vein of the Green Vines"
+    },
+    "place.1335": {
+      "name": "Mật Phong Thôn",
+      "name_han": "蜜蜂村",
+      "gloss": "Honeybee Village"
+    },
+    "place.1336": {
+      "name": "Ngân Dương Lâm",
+      "name_han": "銀楊林",
+      "gloss": "Silver Poplar Forest"
+    },
+    "place.1337": {
+      "name": "Tích Thán Thôn",
+      "name_han": "積炭村",
+      "gloss": "Charcoal Stack Village"
+    },
+    "place.1338": {
+      "name": "Hắc Thạch Trấn",
+      "name_han": "黑石鎮",
+      "gloss": "Black Stone Town"
+    },
+    "place.1339": {
+      "name": "Hải Vụ Mạch",
+      "name_han": "海霧脈",
+      "gloss": "Sea Fog Vein"
+    },
+    "place.1340": {
+      "name": "Cự Môn Trấn",
+      "name_han": "巨門鎮",
+      "gloss": "Great Gate Town"
+    },
+    "place.1341": {
+      "name": "Quan Triều Phong",
+      "name_han": "觀潮峰",
+      "gloss": "Tide-Watching Peak"
+    },
+    "place.1342": {
+      "name": "Thụ Tâm Mạch",
+      "name_han": "樹心脈",
+      "gloss": "Tree-Heart Vein"
+    },
+    "place.1343": {
+      "name": "Lịch Thanh Thôn",
+      "name_han": "瀝青村",
+      "gloss": "Pitch Village"
+    },
+    "place.1344": {
+      "name": "Mặc Sam Lâm",
+      "name_han": "墨杉林",
+      "gloss": "Ink Fir Wood"
+    },
+    "place.1345": {
+      "name": "Tuyết Ẩn Quán",
+      "name_han": "雪隱觀",
+      "gloss": "Abbey of the Snow Recluse"
+    },
+    "place.1346": {
+      "name": "Băng Khổng Thôn",
+      "name_han": "冰孔村",
+      "gloss": "Ice Hole Village"
+    },
+    "place.1347": {
+      "name": "Hoa Bì Lâm",
+      "name_han": "樺皮林",
+      "gloss": "Birch Bark Wood"
+    },
+    "place.1348": {
+      "name": "Điêu Cừu Trấn",
+      "name_han": "貂裘鎮",
+      "gloss": "Sable Coat Town"
+    },
+    "place.1349": {
+      "name": "Ngọa Tùng Lâm",
+      "name_han": "臥松林",
+      "gloss": "Wood of the Lying Pines"
+    },
+    "place.1350": {
+      "name": "Hải Báo Thôn",
+      "name_han": "海豹村",
+      "gloss": "Seal Village"
+    },
+    "place.1351": {
+      "name": "Trầm Mộc Lâm",
+      "name_han": "沉木林",
+      "gloss": "Drowned Wood"
+    },
+    "place.1352": {
+      "name": "Côn Bố Thôn",
+      "name_han": "昆布村",
+      "gloss": "Kelp Village"
+    },
+    "place.1353": {
+      "name": "Trầm Vụ Lâm",
+      "name_han": "沉霧林",
+      "gloss": "Wood of Sunken Fog"
+    },
+    "place.1354": {
+      "name": "Bộc Ngư Thôn",
+      "name_han": "曝魚村",
+      "gloss": "Fish-Drying Village"
+    },
+    "place.1355": {
+      "name": "Mi Lộc Lâm",
+      "name_han": "麋鹿林",
+      "gloss": "Elk Wood"
+    },
+    "place.1356": {
+      "name": "Phiệt Mộc Thôn",
+      "name_han": "筏木村",
+      "gloss": "Raft Timber Village"
+    },
+    "place.1357": {
+      "name": "Hải Thiết Khoáng",
+      "name_han": "海鐵礦",
+      "gloss": "Sea Iron Mine"
+    },
+    "place.1358": {
+      "name": "Kình Bối Phong",
+      "name_han": "鯨背峰",
+      "gloss": "Whale-Back Peak"
+    },
+    "place.1359": {
+      "name": "Vọng Triều Bảo",
+      "name_han": "望潮堡",
+      "gloss": "Tide-Watching Fort"
+    },
+    "place.1360": {
+      "name": "Khô Tùng Nhai",
+      "name_han": "枯松崖",
+      "gloss": "Dead Pine Cliff"
+    },
+    "place.1361": {
+      "name": "Nguyệt Thạch Khoáng",
+      "name_han": "月石礦",
+      "gloss": "Moonstone Mine"
+    },
+    "place.1362": {
+      "name": "Băng Trụ Phong",
+      "name_han": "冰柱峰",
+      "gloss": "Ice Pillar Peak"
+    },
+    "place.1363": {
+      "name": "Hàn Thiết Khoáng",
+      "name_han": "寒鐵礦",
+      "gloss": "Cold Iron Mine"
+    },
+    "place.1364": {
+      "name": "Hàn Ưng Phong",
+      "name_han": "寒鷹峰",
+      "gloss": "Cold Eagle Peak"
+    },
+    "place.1365": {
+      "name": "Bão Tuyết Phong",
+      "name_han": "抱雪峰",
+      "gloss": "Snow-Embracing Peak"
+    },
+    "place.1366": {
+      "name": "Lũng Đầu Trại",
+      "name_han": "隴頭寨",
+      "gloss": "Stockade at the Ridge Head"
+    },
+    "place.1367": {
+      "name": "Phong Diệp Lâm",
+      "name_han": "楓葉林",
+      "gloss": "Maple Wood"
+    },
+    "place.1368": {
+      "name": "Hàn Khê Thôn",
+      "name_han": "寒溪村",
+      "gloss": "Cold Brook Village"
+    },
+    "place.1369": {
+      "name": "Ngân Lũ Khoáng",
+      "name_han": "銀縷礦",
+      "gloss": "Silver Thread Mine"
+    },
+    "place.1370": {
+      "name": "Kiếm Tích Phong",
+      "name_han": "劍脊峰",
+      "gloss": "Sword-Spine Peak"
+    },
+    "place.1371": {
+      "name": "Bích Trâm Phong",
+      "name_han": "碧簪峰",
+      "gloss": "Green Hairpin Peak"
+    },
+    "place.1372": {
+      "name": "Thủ Tuyết Bảo",
+      "name_han": "守雪堡",
+      "gloss": "Snow Watch Fort"
+    },
+    "place.1373": {
+      "name": "Băng Tinh Quật",
+      "name_han": "冰晶窟",
+      "gloss": "Ice Crystal Cavern"
+    },
+    "place.1374": {
+      "name": "Băng Kỳ Phong",
+      "name_han": "冰旗峰",
+      "gloss": "Ice Banner Peak"
+    },
+    "place.1375": {
+      "name": "Tích Thạch Khoáng",
+      "name_han": "錫石礦",
+      "gloss": "Tinstone Mine"
+    },
+    "place.1376": {
+      "name": "Thùy Thiên Phong",
+      "name_han": "垂天峰",
+      "gloss": "Peak That Hangs from Heaven"
+    },
+    "place.1377": {
+      "name": "Hàn Ngân Khoáng",
+      "name_han": "寒銀礦",
+      "gloss": "Cold Silver Mine"
+    },
+    "place.1378": {
+      "name": "Kim Quan Phong",
+      "name_han": "金冠峰",
+      "gloss": "Golden Crown Peak"
+    },
+    "place.1379": {
+      "name": "Từ Thạch Khoáng",
+      "name_han": "磁石礦",
+      "gloss": "Lodestone Mine"
+    },
+    "place.1380": {
+      "name": "Huyền Băng Phong",
+      "name_han": "玄冰峰",
+      "gloss": "Black Ice Peak"
+    },
+    "place.1381": {
+      "name": "Bạch Thủ Phong",
+      "name_han": "白首峰",
+      "gloss": "Peak of the White Head"
+    },
+    "place.1382": {
+      "name": "Hàn Kim Quật",
+      "name_han": "寒金窟",
+      "gloss": "Cold Gold Cavern"
+    },
+    "place.1383": {
+      "name": "Vô Điểu Phong",
+      "name_han": "無鳥峰",
+      "gloss": "Birdless Peak"
+    },
+    "place.1384": {
+      "name": "Đoạn Tuyết Quan",
+      "name_han": "斷雪關",
+      "gloss": "Snowbreak Pass Fort"
+    },
+    "place.1385": {
+      "name": "Mã Não Quật",
+      "name_han": "瑪瑙窟",
+      "gloss": "Agate Cavern"
+    },
+    "place.1386": {
+      "name": "Hàn Tinh Phong",
+      "name_han": "寒星峰",
+      "gloss": "Cold Star Peak"
+    },
+    "place.1387": {
+      "name": "Khuy Tinh Bảo",
+      "name_han": "窺星堡",
+      "gloss": "Star-Peering Fort"
+    },
+    "place.1388": {
+      "name": "Đồng Lục Quật",
+      "name_han": "銅綠窟",
+      "gloss": "Verdigris Cavern"
+    },
+    "place.1389": {
+      "name": "Túc Nhạn Phong",
+      "name_han": "宿雁峰",
+      "gloss": "Peak Where the Geese Rest"
+    },
+    "place.1390": {
+      "name": "Lang Yên Bảo",
+      "name_han": "狼煙堡",
+      "gloss": "Wolf-Smoke Fort"
+    },
+    "place.1391": {
+      "name": "Ngân Bình Phong",
+      "name_han": "銀屏峰",
+      "gloss": "Silver Screen Peak"
+    },
+    "place.1392": {
+      "name": "Phong Tuyết Đỉnh",
+      "name_han": "風雪頂",
+      "gloss": "Summit of Wind and Snow"
+    },
+    "place.1393": {
+      "name": "Băng Bích Nhai",
+      "name_han": "冰壁崖",
+      "gloss": "Ice Wall Cliff"
+    },
+    "place.1394": {
+      "name": "Bắc Đình Thành",
+      "name_han": "北庭城",
+      "gloss": "City of the Northern Court"
+    },
+    "place.1395": {
+      "name": "Đống Thủy Nhãn",
+      "name_han": "凍水眼",
+      "gloss": "Eye of the Frozen Water"
+    },
+    "place.1396": {
+      "name": "Tuyết Hiêu Nguyên",
+      "name_han": "雪鴞原",
+      "gloss": "Snow Owl Plain"
+    },
+    "place.1397": {
+      "name": "Hoàng Tùng Lâm",
+      "name_han": "黃松林",
+      "gloss": "Yellow Larch Wood"
+    },
+    "place.1398": {
+      "name": "Hàn Trạch Thôn",
+      "name_han": "寒澤村",
+      "gloss": "Cold Marsh Village"
+    },
+    "place.1399": {
+      "name": "Tùng Tuyết Mạch",
+      "name_han": "松雪脈",
+      "gloss": "Vein of Snow and Pine"
+    },
+    "place.1400": {
+      "name": "Kim Hạt Cương",
+      "name_han": "金蠍岡",
+      "gloss": "Golden Scorpion Dunes"
+    },
+    "place.1401": {
+      "name": "Phí Sa Thang",
+      "name_han": "沸沙湯",
+      "gloss": "Boiling Sand Spring"
+    },
+    "place.1402": {
+      "name": "Dã Đà Nguyên",
+      "name_han": "野駝原",
+      "gloss": "Wild Camel Plain"
+    },
+    "place.1403": {
+      "name": "Liệt Dương Huyệt",
+      "name_han": "烈陽穴",
+      "gloss": "Hollow of the Fierce Sun"
+    },
+    "place.1404": {
+      "name": "Chiên Trướng Thôn",
+      "name_han": "氈帳村",
+      "gloss": "Felt Tent Village"
+    },
+    "place.1405": {
+      "name": "Khổ Thủy Trì",
+      "name_han": "苦水池",
+      "gloss": "Bitter Water Pool"
+    },
+    "place.1406": {
+      "name": "Chử Diêm Thôn",
+      "name_han": "煮鹽村",
+      "gloss": "Salt-Boiling Village"
+    },
+    "place.1407": {
+      "name": "Tùng Thạch Khoáng",
+      "name_han": "松石礦",
+      "gloss": "Turquoise Mine"
+    },
+    "place.1408": {
+      "name": "Thạch Kiếm Phong",
+      "name_han": "石劍峰",
+      "gloss": "Stone Sword Peak"
+    },
+    "place.1409": {
+      "name": "Huyết Đao Trại",
+      "name_han": "血刀寨",
+      "gloss": "Blood Sabre Stockade"
+    },
+    "place.1410": {
+      "name": "Hắc Môi Khoáng",
+      "name_han": "黑煤礦",
+      "gloss": "Black Coal Mine"
+    },
+    "place.1411": {
+      "name": "Hạc Lập Phong",
+      "name_han": "鶴立峰",
+      "gloss": "Standing Crane Peak"
+    },
+    "place.1412": {
+      "name": "Lãnh Hương Các",
+      "name_han": "冷香閣",
+      "gloss": "Pavilion of Cold Fragrance"
+    },
+    "place.1413": {
+      "name": "Ngân Hồ Lâm",
+      "name_han": "銀狐林",
+      "gloss": "Silver Fox Wood"
+    },
+    "place.1414": {
+      "name": "Mộc Kiều Thôn",
+      "name_han": "木橋村",
+      "gloss": "Timber Bridge Village"
+    },
+    "place.1415": {
+      "name": "Dương Chi Khoáng",
+      "name_han": "羊脂礦",
+      "gloss": "Mutton-Fat Jade Mine"
+    },
+    "place.1416": {
+      "name": "Tuyết Tôn Phong",
+      "name_han": "雪尊峰",
+      "gloss": "Snow Lord Peak"
+    },
+    "place.1417": {
+      "name": "Phong Sa Nhãn",
+      "name_han": "風沙眼",
+      "gloss": "Eye of the Sandstorm"
+    },
+    "place.1418": {
+      "name": "Đà Linh Trấn",
+      "name_han": "駝鈴鎮",
+      "gloss": "Camel Bell Town"
+    },
+    "place.1419": {
+      "name": "Viên Nhật Huyệt",
+      "name_han": "圓日穴",
+      "gloss": "Hollow of the Round Sun"
+    },
+    "place.1420": {
+      "name": "Thạch Tháp Mạch",
+      "name_han": "石榻脈",
+      "gloss": "Stone Couch Vein"
+    },
+    "place.1421": {
+      "name": "Dương Bằng Thôn",
+      "name_han": "羊棚村",
+      "gloss": "Sheep-Shed Village"
+    },
+    "place.1422": {
+      "name": "Băng Quan Phong",
+      "name_han": "冰冠峰",
+      "gloss": "Ice Crown Peak"
+    },
+    "place.1423": {
+      "name": "Ngưng Băng Bảo",
+      "name_han": "凝冰堡",
+      "gloss": "Fort of Set Ice"
+    },
+    "place.1424": {
+      "name": "Hồng Thạch Phong",
+      "name_han": "紅石峰",
+      "gloss": "Red Stone Peak"
+    },
+    "place.1425": {
+      "name": "Mai Sa Bảo",
+      "name_han": "埋沙堡",
+      "gloss": "Sand-Buried Fort"
+    },
+    "place.1426": {
+      "name": "Noãn Thạch Khoáng",
+      "name_han": "暖石礦",
+      "gloss": "Warm Stone Mine"
+    },
+    "place.1427": {
+      "name": "Đoạn Băng Nhai",
+      "name_han": "斷冰崖",
+      "gloss": "Broken Ice Cliff"
+    },
+    "place.1428": {
+      "name": "Lẫm Đông Thành",
+      "name_han": "凜冬城",
+      "gloss": "City of Bitter Winter"
+    },
+    "place.1429": {
+      "name": "Thùy Băng Lâm",
+      "name_han": "垂冰林",
+      "gloss": "Wood of Hanging Ice"
+    },
+    "place.1430": {
+      "name": "Băng Hỏa Môn",
+      "name_han": "冰火門",
+      "gloss": "Gate of Ice and Fire"
+    },
+    "place.1431": {
+      "name": "Ngân Ngư Thôn",
+      "name_han": "銀魚村",
+      "gloss": "Silverfish Village"
+    },
+    "place.1432": {
+      "name": "Quả Tùng Lâm",
+      "name_han": "果松林",
+      "gloss": "Nut Pine Wood"
+    },
+    "place.1433": {
+      "name": "Mộc Thán Thôn",
+      "name_han": "木炭村",
+      "gloss": "Charcoal Village"
+    },
+    "place.1434": {
+      "name": "Mê Tung Trấn",
+      "name_han": "迷蹤鎮",
+      "gloss": "Lost Track Town"
+    },
+    "place.1435": {
+      "name": "Bì Thuyền Thôn",
+      "name_han": "皮船村",
+      "gloss": "Hide Boat Village"
+    },
+    "place.1436": {
+      "name": "Tuyết Báo Nhai",
+      "name_han": "雪豹崖",
+      "gloss": "Snow Leopard Cliff"
+    },
+    "place.1437": {
+      "name": "Hải Vụ Lâm",
+      "name_han": "海霧林",
+      "gloss": "Sea Fog Wood"
+    },
+    "place.1438": {
+      "name": "Lãnh Ngạn Thôn",
+      "name_han": "冷岸村",
+      "gloss": "Cold Shore Village"
+    },
+    "place.1439": {
+      "name": "Lạp Mai Lâm",
+      "name_han": "臘梅林",
+      "gloss": "Winter Plum Wood"
+    },
+    "place.1440": {
+      "name": "Tuyết Đăng Trấn",
+      "name_han": "雪燈鎮",
+      "gloss": "Snow Lantern Town"
+    },
+    "place.1441": {
+      "name": "Tuyết Điêu Lĩnh",
+      "name_han": "雪鵰嶺",
+      "gloss": "Snow Eagle Ridge"
+    },
+    "place.1442": {
+      "name": "Hắc Ngạn Trấn",
+      "name_han": "黑岸鎮",
+      "gloss": "Black Shore Town"
+    },
+    "place.1443": {
+      "name": "Vọng Phàm Thôn",
+      "name_han": "望帆村",
+      "gloss": "Sail-Watching Village"
+    },
+    "place.1444": {
+      "name": "Cực Quang Phong",
+      "name_han": "極光峰",
+      "gloss": "Aurora Peak"
+    },
+    "place.1445": {
+      "name": "Sóc Phương Thành",
+      "name_han": "朔方城",
+      "gloss": "City of the North Quarter"
+    },
+    "place.1446": {
+      "name": "Xuân Manh Huyệt",
+      "name_han": "春萌穴",
+      "gloss": "Hollow of Spring Shoots"
+    },
+    "place.1447": {
+      "name": "Thái Cô Thôn",
+      "name_han": "採菇村",
+      "gloss": "Mushroom Pickers' Village"
+    },
+    "place.1448": {
+      "name": "Chiết Liễu Phố",
+      "name_han": "折柳浦",
+      "gloss": "Willow-Breaking Shore Town"
+    },
+    "place.1449": {
+      "name": "Sam Âm Mạch",
+      "name_han": "杉蔭脈",
+      "gloss": "Fir Shade Vein"
+    },
+    "place.1450": {
+      "name": "Triều Bình Thôn",
+      "name_han": "潮平村",
+      "gloss": "Calm Tide Village"
+    },
+    "place.1451": {
+      "name": "Hàn Lục Lâm",
+      "name_han": "寒綠林",
+      "gloss": "Cold Green Wood"
+    },
+    "place.1452": {
+      "name": "Lư Ngư Thôn",
+      "name_han": "鱸魚村",
+      "gloss": "Perch Village"
+    },
+    "place.1453": {
+      "name": "Cổ Căn Huyệt",
+      "name_han": "古根穴",
+      "gloss": "Hollow of the Old Roots"
+    },
+    "place.1454": {
+      "name": "Tàng Sâm Thôn",
+      "name_han": "藏參村",
+      "gloss": "Hidden Ginseng Village"
+    },
+    "place.1455": {
+      "name": "Thùy Lăng Phong",
+      "name_han": "垂稜峰",
+      "gloss": "Peak of Hanging Icicles"
+    },
+    "place.1456": {
+      "name": "Thiết Chùy Thôn",
+      "name_han": "鐵錘村",
+      "gloss": "Hammer Village"
+    },
+    "place.1457": {
+      "name": "Không Thanh Khoáng",
+      "name_han": "空青礦",
+      "gloss": "Hollow-Blue Mine"
+    },
+    "place.1458": {
+      "name": "Hàn Nha Phong",
+      "name_han": "寒鴉峰",
+      "gloss": "Cold Crow Peak"
+    },
+    "place.1459": {
+      "name": "Chiến Diệp Lâm",
+      "name_han": "顫葉林",
+      "gloss": "Trembling Leaf Wood"
+    },
+    "place.1460": {
+      "name": "Xích Quả Thôn",
+      "name_han": "赤果村",
+      "gloss": "Red Fruit Village"
+    },
+    "place.1461": {
+      "name": "Nham Bách Lâm",
+      "name_han": "巖柏林",
+      "gloss": "Rock Juniper Wood"
+    },
+    "place.1462": {
+      "name": "Ôn Khê Thôn",
+      "name_han": "溫溪村",
+      "gloss": "Warm Brook Village"
+    },
+    "place.1463": {
+      "name": "Hồng Nê Mạch",
+      "name_han": "紅泥脈",
+      "gloss": "Red Clay Vein"
+    },
+    "place.1464": {
+      "name": "Hoàng Dương Thôn",
+      "name_han": "黃羊村",
+      "gloss": "Gazelle Village"
+    },
+    "place.1465": {
+      "name": "Bắc Minh Nhãn",
+      "name_han": "北冥眼",
+      "gloss": "Eye of the Northern Deep"
+    },
+    "place.1466": {
+      "name": "Sương Hoa Tuyền",
+      "name_han": "霜花泉",
+      "gloss": "Frost Flower Spring"
+    },
+    "place.1467": {
+      "name": "Huyền Ngọc Khoáng",
+      "name_han": "玄玉礦",
+      "gloss": "Dark Jade Mine"
+    },
+    "place.1468": {
+      "name": "Lang Nha Phong",
+      "name_han": "狼牙峰",
+      "gloss": "Wolf-Fang Peak"
+    },
+    "place.1469": {
+      "name": "Mao Ngưu Nguyên",
+      "name_han": "牦牛原",
+      "gloss": "Yak Plain"
+    },
+    "place.1470": {
+      "name": "Cố Ngạn Bảo",
+      "name_han": "固岸堡",
+      "gloss": "Shore-Holding Fort"
+    },
+    "place.1471": {
+      "name": "Kính Băng Nhãn",
+      "name_han": "鏡冰眼",
+      "gloss": "Mirror Ice Eye"
+    },
+    "place.1472": {
+      "name": "Điêu Thử Lâm",
+      "name_han": "貂鼠林",
+      "gloss": "Sable Wood"
+    },
+    "place.1473": {
+      "name": "Vụ Trạch Phái",
+      "name_han": "霧澤派",
+      "gloss": "School of the Misty Marsh"
+    },
+    "place.1474": {
+      "name": "Bộ Điêu Thôn",
+      "name_han": "捕貂村",
+      "gloss": "Sable-Trapping Village"
+    },
+    "place.1475": {
+      "name": "Đông Thanh Lâm",
+      "name_han": "冬青林",
+      "gloss": "Holly Wood"
+    },
+    "place.1476": {
+      "name": "Tê Nhạn Quán",
+      "name_han": "棲雁觀",
+      "gloss": "Abbey of the Roosting Geese"
+    },
+    "place.1477": {
+      "name": "Kình Cốt Thôn",
+      "name_han": "鯨骨村",
+      "gloss": "Whalebone Village"
+    },
+    "place.1478": {
+      "name": "Độc Điệt Trạch",
+      "name_han": "毒蛭澤",
+      "gloss": "Poison Leech Marsh"
+    },
+    "place.1479": {
+      "name": "Long Quang Mạch",
+      "name_han": "龍光脈",
+      "gloss": "Vein of the Dragon Light"
+    },
+    "place.1480": {
+      "name": "Trận Thạch Khoáng",
+      "name_han": "陣石礦",
+      "gloss": "Array Stone Mine"
+    },
+    "place.1481": {
+      "name": "Xu Trụ Phong",
+      "name_han": "樞柱峰",
+      "gloss": "Pivot Pillar Peak"
+    },
+    "place.1482": {
+      "name": "Lâm Linh Đỉnh",
+      "name_han": "霖鈴頂",
+      "gloss": "Summit of the Long-Rain Bell"
+    },
+    "place.1483": {
+      "name": "Thạch Thán Khoáng",
+      "name_han": "石炭礦",
+      "gloss": "Coal Mine"
+    },
+    "place.1484": {
+      "name": "Thiết Châm Phong",
+      "name_han": "鐵砧峰",
+      "gloss": "Anvil Peak"
+    },
+    "place.1485": {
+      "name": "Kiếp Trúc Lâm",
+      "name_han": "劫竹林",
+      "gloss": "Grove of the Tribulation Bamboo"
+    },
+    "place.1486": {
+      "name": "Quy Tịch Phong",
+      "name_han": "歸寂峰",
+      "gloss": "Peak of Returning to Stillness"
+    },
+    "place.1487": {
+      "name": "Thương Lãng Lâm",
+      "name_han": "滄浪林",
+      "gloss": "Canglang Wood"
+    },
+    "place.1488": {
+      "name": "Trúc Thử Nguyên",
+      "name_han": "竹鼠原",
+      "gloss": "Plain of the Bamboo Rats"
+    },
+    "place.1489": {
+      "name": "Thính Đào Nhãn",
+      "name_han": "聽濤眼",
+      "gloss": "Eye Where One Hears the Waves"
+    },
+    "place.1490": {
+      "name": "Bích Hác Sâm",
+      "name_han": "碧壑森",
+      "gloss": "Green Ravine Forest"
+    },
+    "place.1491": {
+      "name": "Cầm Tượng Trấn",
+      "name_han": "琴匠鎮",
+      "gloss": "Zither-Makers' Town"
+    },
+    "place.1492": {
+      "name": "Thủy Cùng Phong",
+      "name_han": "水窮峰",
+      "gloss": "Peak Where the Water Ends"
+    },
+    "place.1493": {
+      "name": "Quan Lan Bảo",
+      "name_han": "觀瀾堡",
+      "gloss": "Fort That Watches the Waves"
+    },
+    "place.1494": {
+      "name": "Thiết Trượng Phong",
+      "name_han": "鐵杖峰",
+      "gloss": "Iron Staff Peak"
+    },
+    "sect.thien_xu": {
+      "name": "Thiên Xu Tông",
+      "name_han": "天樞宗",
+      "gloss": "Sect of the Heavenly Pivot"
+    },
+    "sect.tung_dao": {
+      "name": "Tùng Đào Cung",
+      "name_han": "松濤宮",
+      "gloss": "Palace of the Pine Waves"
+    },
+    "sect.lac_ha": {
+      "name": "Lạc Hà Tông",
+      "name_han": "落霞宗",
+      "gloss": "Sect of the Drifting Sunset Clouds"
+    },
+    "sect.thinh_vu": {
+      "name": "Thính Vũ Lâu",
+      "name_han": "聽雨樓",
+      "gloss": "Tower Where One Listens to the Rain"
+    },
+    "sect.bang_tam": {
+      "name": "Băng Tâm Các",
+      "name_han": "冰心閣",
+      "gloss": "Pavilion of the Ice Heart"
+    },
+    "sect.thuy_vi": {
+      "name": "Thúy Vi Tông",
+      "name_han": "翠微宗",
+      "gloss": "Sect of the Emerald Haze"
+    },
+    "sect.phuong_minh": {
+      "name": "Phượng Minh Cung",
+      "name_han": "鳳鳴宮",
+      "gloss": "Palace of the Phoenix's Call"
+    },
+    "sect.thoi_tinh": {
+      "name": "Thối Tinh Môn",
+      "name_han": "淬星門",
+      "gloss": "Gate of the Quenched Stars",
+      "craft": "weapon forging (Luyện Bảo) from star iron"
+    },
+    "sect.phat_y": {
+      "name": "Phất Y Cốc",
+      "name_han": "拂衣谷",
+      "gloss": "Valley of the Brushed Sleeve",
+      "craft": "sword cultivation; wandering swordsmen for hire"
+    },
+    "sect.cung_tinh": {
+      "name": "Củng Tinh Quán",
+      "name_han": "拱星觀",
+      "gloss": "Abbey of the Bowing Stars",
+      "craft": "formations (trận pháp) and star divination"
+    },
+    "sect.cuu_cao": {
+      "name": "Cửu Cao Phái",
+      "name_han": "九皋派",
+      "gloss": "School of the Nine Marshes",
+      "craft": "spirit beasts: crane riders and beast tamers"
+    },
+    "sect.ham_nguyet": {
+      "name": "Hàm Nguyệt Trang",
+      "name_han": "含月莊",
+      "gloss": "Manor That Holds the Moon",
+      "craft": "water arts; spirit fish and lake pearls"
+    },
+    "sect.van_hac": {
+      "name": "Vạn Hác Viện",
+      "name_han": "萬壑院",
+      "gloss": "Academy of the Ten Thousand Ravines",
+      "craft": "sound cultivation: the zither (cầm) and its arts"
+    },
+    "sect.thai_chi": {
+      "name": "Thải Chi Cốc",
+      "name_han": "採芝谷",
+      "gloss": "Valley of the Lingzhi Pickers",
+      "craft": "herb fields and alchemy (luyện đan)"
+    },
+    "sect.lang_dao": {
+      "name": "Lãng Đào Môn",
+      "name_han": "浪淘門",
+      "gloss": "Gate of the Washing Waves",
+      "craft": "river fleets, ferries and river trade"
+    },
+    "sect.binh_thuy": {
+      "name": "Bình Thủy Môn",
+      "name_han": "萍水門",
+      "gloss": "Gate of Duckweed and Water",
+      "craft": "sea trade, ships and the strait crossing"
+    },
+    "sect.muc_van": {
+      "name": "Mục Vân Trang",
+      "name_han": "牧雲莊",
+      "gloss": "Manor of the Cloud Herders",
+      "craft": "spirit horses and herd beasts of the open plain"
+    },
+    "sect.thien_bao": {
+      "name": "Thiên Bảo Trai",
+      "name_han": "天寶齋",
+      "gloss": "Studio of Heaven's Treasures",
+      "craft": "artifact refining and a treasure market"
+    },
+    "sect.nam_pho": {
+      "name": "Nam Phố Đường",
+      "name_han": "南浦堂",
+      "gloss": "Hall of the Southern Shore",
+      "craft": "talismans (phù lục) and scribes"
+    },
+    "sect.xuyen_lam": {
+      "name": "Xuyên Lâm Môn",
+      "name_han": "穿林門",
+      "gloss": "Gate Through the Forest",
+      "craft": "staff and footwork; guides through the rain forest"
+    },
+    "sect.hong_dau": {
+      "name": "Hồng Đậu Trang",
+      "name_han": "紅豆莊",
+      "gloss": "Manor of the Red Beans",
+      "craft": "poisons and charms behind a gracious door"
+    },
+    "sect.le_hoa": {
+      "name": "Lê Hoa Am",
+      "name_han": "梨花庵",
+      "gloss": "Hermitage of the Pear Blossom",
+      "craft": "ice cultivation; a hermitage near the ice fields"
+    },
+    "sect.trac_anh": {
+      "name": "Trạc Anh Đài",
+      "name_han": "濯纓臺",
+      "gloss": "Terrace Where the Hat Strings Are Washed",
+      "craft": "fishers and sea hunters of the frost coast"
+    },
+    "sect.da_quang": {
+      "name": "Dạ Quang Môn",
+      "name_han": "夜光門",
+      "gloss": "Gate of the Night-Glowing Cup",
+      "craft": "blood sabres and caravan raiding in the desert"
+    },
+    "sect.hong_lo": {
+      "name": "Hồng Lô Cốc",
+      "name_han": "紅爐谷",
+      "gloss": "Valley of the Red Furnace",
+      "craft": "alchemy over volcanic fire"
+    },
+    "sect.van_khoi": {
+      "name": "Vân Khởi Quán",
+      "name_han": "雲起觀",
+      "gloss": "Abbey Where the Clouds Rise",
+      "craft": "a Daoist abbey of mountain hermits and teachers"
+    },
+    "sect.truc_thuc": {
+      "name": "Trúc Thực Viên",
+      "name_han": "竹實園",
+      "gloss": "Garden of the Bamboo Seed",
+      "craft": "spirit farming: spirit grain and beast feed"
+    },
+    "sect.le_tuyen": {
+      "name": "Lễ Tuyền Phái",
+      "name_han": "醴泉派",
+      "gloss": "School of the Sweet Spring",
+      "craft": "healing, spirit wine and the lake springs"
+    },
+    "sect.phan_vu": {
+      "name": "Phần Vũ Đường",
+      "name_han": "焚羽堂",
+      "gloss": "Hall of the Burning Feathers",
+      "craft": "body tempering in the volcanic vents"
+    },
+    "sect.thu_phan": {
+      "name": "Thu Phần Các",
+      "name_han": "秋墳閣",
+      "gloss": "Pavilion of the Autumn Graves",
+      "craft": "soul arts and grave wards"
+    },
+    "sect.ngao_tuyet": {
+      "name": "Ngạo Tuyết Phái",
+      "name_han": "傲雪派",
+      "gloss": "School That Defies the Snow",
+      "craft": "sword cultivation (kiếm tu); plum-blossom sword forms"
+    },
+    "sect.bach_vu": {
+      "name": "Bách Vũ Các",
+      "name_han": "百羽閣",
+      "gloss": "Pavilion of the Hundred Feathers",
+      "craft": "spirit birds: messenger birds and feather fans"
+    },
+    "sect.vong_trieu": {
+      "name": "Vọng Triều Đường",
+      "name_han": "望潮堂",
+      "gloss": "Hall Watching the Tide",
+      "craft": "coastal watch and sea-ward formations"
+    },
+    "sect.tran_sa": {
+      "name": "Trấn Sa Đường",
+      "name_han": "鎮沙堂",
+      "gloss": "Hall That Holds the Sand",
+      "craft": "caravan guards and desert sabre arts"
+    },
+    "sect.lanh_giang": {
+      "name": "Lãnh Giang Phái",
+      "name_han": "冷江派",
+      "gloss": "School of the Chill River",
+      "craft": "ice-hole cultivation and escorts for the ice-fish boats"
+    },
+    "sect.nhan_van": {
+      "name": "Nhàn Vân Quán",
+      "name_han": "閑雲觀",
+      "gloss": "Abbey of the Idle Clouds",
+      "craft": "painting cultivation: living scrolls and mirror images"
+    },
+    "sect.nhan_tran": {
+      "name": "Nhạn Trận Môn",
+      "name_han": "雁陣門",
+      "gloss": "Gate of the Goose Formation",
+      "craft": "battle formations (chiến trận) for disciple squads; drills the plain's levies"
+    },
+    "sect.vu_linh": {
+      "name": "Vũ Linh Đường",
+      "name_han": "雨鈴堂",
+      "gloss": "Hall of the Rain Bells",
+      "craft": "rain-bell warning arrays and bronze casting"
+    },
+    "sect.tuan_tung": {
+      "name": "Tuần Tùng Đường",
+      "name_han": "巡松堂",
+      "gloss": "Hall of the Pine Wardens",
+      "craft": "road wardens and caravan guards; staff and bow arts"
+    },
+    "sect.tam_kiem": {
+      "name": "Tầm Kiếm Đường",
+      "name_han": "尋劍堂",
+      "gloss": "Hall of the Sword Seekers",
+      "craft": "mountain hunters and guides who seek a lost sword cave"
+    },
+    "sect.chan_kim": {
+      "name": "Chân Kim Các",
+      "name_han": "真金閣",
+      "gloss": "Pavilion of True Gold",
+      "craft": "assaying and refining spirit ores"
+    },
+    "sect.coc_vu": {
+      "name": "Cốc Vũ Quán",
+      "name_han": "穀雨觀",
+      "gloss": "Abbey of the Grain Rain",
+      "craft": "rain-calling rites and spirit-rice fields"
+    },
+    "sect.minh_loan": {
+      "name": "Minh Loan Các",
+      "name_han": "鳴鸞閣",
+      "gloss": "Pavilion of the Singing Bells",
+      "craft": "bell casting and sound arts; ward bells for ships and caravans"
+    },
+    "sect.yen_quang": {
+      "name": "Yên Quang Các",
+      "name_han": "煙光閣",
+      "gloss": "Pavilion of the Hazy Light",
+      "craft": "alchemy (luyện đan) from steppe herbs picked at dusk"
+    },
+    "sect.hoa_cai": {
+      "name": "Hoa Cái Đường",
+      "name_han": "華蓋堂",
+      "gloss": "Hall of the Canopy Star",
+      "craft": "pill refining (luyện đan) from badland cinnabar and sulphur"
+    },
+    "sect.suong_tung": {
+      "name": "Sương Tùng Các",
+      "name_han": "霜松閣",
+      "gloss": "Pavilion of the Frosted Pines",
+      "craft": "talismans (phù lục) on pine-resin paper; ward lanterns"
+    },
+    "sect.chuc_ha": {
+      "name": "Chức Hà Các",
+      "name_han": "織霞閣",
+      "gloss": "Pavilion of the Woven Clouds",
+      "craft": "fire-silk weaving: robes and banners"
+    },
+    "sect.vu_an": {
+      "name": "Vụ Ẩn Môn",
+      "name_han": "霧隱門",
+      "gloss": "Gate Hidden in Mist",
+      "craft": "mist formations, road wardens and concealment arrays"
+    },
+    "sect.ho_lam": {
+      "name": "Hộ Lâm Đường",
+      "name_han": "護林堂",
+      "gloss": "Hall of the Forest Wardens",
+      "craft": "forest wardens; herb and spirit-wood gatherers for Thúy Vi's furnaces"
+    },
+    "sect.hoa_tinh": {
+      "name": "Họa Tinh Đường",
+      "name_han": "畫星堂",
+      "gloss": "Hall of the Painted Stars",
+      "craft": "talismans (phù lục) painted with the Dipper"
+    }
+  }
+}

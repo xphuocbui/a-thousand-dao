@@ -9798,7 +9798,7 @@ msgid "ui.way.canvas_a11y"
 msgstr "Đồ hình Đại Đạo. Di chuột hoặc dùng Shift+mũi tên để xem nút; nhấp hoặc nhấn Enter để lập lộ trình ngắn nhất với 2 điểm mỗi nút."
 
 msgid "ui.way.capstones_info"
-msgstr "Đỉnh Đạo ⓘ"
+msgstr "Đỉnh Đạo ◈"
 
 msgid "ui.way.capstones_summary"
 msgstr "Đỉnh Đạo cách nút khởi đầu ít nhất 10 nút ({cost} điểm/nút) và định hình lối đánh kèm đánh đổi. Các Đỉnh Đạo đối nghịch không thể chọn cùng lúc."
@@ -9852,7 +9852,7 @@ msgid "ui.way.err.unknown_node"
 msgstr "Nút Đạo không xác định."
 
 msgid "ui.way.facet.root"
-msgstr "Khởi nguyên"
+msgstr "Đạo nguyên"
 
 msgid "ui.way.facets_prefix"
 msgstr "Ngũ Diện: {facets}"
@@ -10039,3 +10039,75 @@ msgstr "Đại Đạo (Đạo): đồ hình 110–170 nút dùng chung quỹ đi
 
 msgid "ui.way.whole_way"
 msgstr "Toàn Đạo"
+
+msgid "ui.dyn.terrain"
+msgstr "Địa hình"
+
+msgid "ui.dyn.development"
+msgstr "Phát triển"
+
+msgid "ui.dyn.goods"
+msgstr "Sản vật"
+
+msgid "ui.dyn.interact"
+msgstr "Giao tiếp"
+
+msgid "ui.dyn.overview"
+msgstr "Tổng quan"
+
+msgid "ui.dyn.combat"
+msgstr "Chiến đấu"
+
+msgid "ui.dyn.equipment"
+msgstr "Trang bị"
+
+msgid "ui.dyn.fate_life"
+msgstr "Vận mệnh & Thọ nguyên"
+
+msgid "ui.dyn.weapon"
+msgstr "Binh khí"
+
+msgid "ui.dyn.armour"
+msgstr "Hộ giáp"
+
+msgid "ui.dyn.ward_gear"
+msgstr "Phòng cụ"
+
+msgid "ui.dyn.jewellery"
+msgstr "Ngọc sức"
+
+msgid "ui.dyn.utility"
+msgstr "Phụ trợ"
+
+msgid "ui.dyn.all"
+msgstr "Tất cả"
+
+msgid "ui.dyn.artifact_refining_luyen_bao"
+msgstr "Luyện Bảo"
+
+msgid "ui.dyn.1_forge"
+msgstr "1. Luyện Chế"
+
+msgid "ui.dyn.1_forge_luyen_che"
+msgstr "1. Luyện Chế"
+
+msgid "ui.dyn.2_blueprints"
+msgstr "2. Đồ Phổ"
+
+msgid "ui.dyn.2_blueprints_do_pho"
+msgstr "2. Đồ Phổ"
+
+msgid "ui.dyn.3_upgrade"
+msgstr "3. Nâng Cấp"
+
+msgid "ui.dyn.3_upgrade_temper"
+msgstr "3. Nâng Cấp & Tôi Luyện"
+
+msgid "ui.dyn.4_natal_bond"
+msgstr "4. Bản Mệnh Pháp Bảo"
+
+msgid "ui.dyn.target_mode"
+msgstr "MỤC TIÊU & CHẾ ĐỘ"
+
+msgid "ui.dyn.search_bases_ctrl_f"
+msgstr "Tìm phôi khí… (Ctrl+F)"

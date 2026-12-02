@@ -1,0 +1,671 @@
+{
+  "schema_version": 1,
+  "locale": "vi",
+  "domain": "items_sets",
+  "records": {
+    "bt-black-and-white": {
+      "name": "Hắc Bạch Tử",
+      "story": "Made and won by her own hands, never issued by the Pavilion. A go player's pair: the white side shown, the black side kept."
+    },
+    "bt-clear-glaze": {
+      "name": "Lưu Ly Tam Bảo",
+      "story": "The sword and ring are the Keeper's gifts at her disciple's Kết Đan; the robe is Khương's own. She wears the set as an heir would, and asks every year why it is not the Regalia."
+    },
+    "bt-fishers-heirs": {
+      "name": "Ngư Gia Song Kiện",
+      "story": "One piece from his master and one from his grandmother, the Pavilion and the fallen sect. Liễu wears both and has told neither giver about the other."
+    },
+    "bt-glacier-vigil": {
+      "name": "Băng Bích Thủ Tịch",
+      "story": "Two pieces from Tần Ngưng Sương, the banner from the Array's laying and the seal from her deathbed, and one Cố cut from her own cave wall. Cố has worn all three since 1010 and has not come down. Whoever she gives the seal to will learn the last order."
+    },
+    "bt-ice-fishers-three": {
+      "name": "Băng Ngư Tam Kiện",
+      "story": "Made by the coast for its own man: the blade forged at Trấn Sa from a fisher's ice-cutter, the coat from Đoàn's family, the gourd refilled by the villages. Thẩm wears all three in the Hall of Cold Law so the inner halls see what the coast pays."
+    },
+    "bt-lid-keeper": {
+      "name": "Thủ Cái Song Bảo",
+      "story": "Both cut from one locust tree of Hòe Âm, the wood sent by her childhood friend Thái Lê Tuyết when Tiết laid the Array's last nodes. She wears them with the Clear-Heart Mirror, which is the Keeper's, not hers."
+    },
+    "bt-plum-pair": {
+      "name": "Hồng Bạch Song Mai",
+      "story": "Lãnh Hương Các's two plum swords and the cape of its last swordsman, Phó Thanh Mai. The red was lost at Cô Thành in 726. Phó Ám Hương wears the white and his father's cape, and the set is whole only if he takes the red back from Phượng Minh."
+    },
+    "bt-regalia": {
+      "name": "Băng Tâm Tam Bảo",
+      "story": "Tần held all three. The Mirror went to Tiết Hàn Mai in 820 for the Array's last nodes, and Sở Ngọc Hồ has never asked for it back. The Regalia is whole only in one pair of hands, so succession and Tiết's death decide who holds it."
+    },
+    "bt-step-for-step": {
+      "name": "Bộ Bộ Tương Tùy",
+      "story": "The robe she was found in and her master's first sword: the two things the Keeper has given anyone along with her surname."
+    },
+    "bth-slack-water": {
+      "name": "Triều Đình Tam Bảo",
+      "story": "The crab he killed for her, the abbey's mirror and her village's robe. Lương Bạch Tần holds all three. The set's name is the hour the crab died, and the hour she meets the head on the shoal."
+    },
+    "bth-the-crossing": {
+      "name": "Độ Hải Tam Bảo",
+      "story": "The fan, the token and the coat of the first ferry, gathered by the man who has crossed every day since 1110. Bùi Phiêu Bình holds all three."
+    },
+    "bvc-bird-mother": {
+      "name": "Điểu Mẫu",
+      "story": "The whistle from the bird she took her name from and the fan of her flock's feathers. She wears both. The pavilion says the set is the flock's and she only carries it."
+    },
+    "cc-green-field-riders": {
+      "name": "Thanh Điền Kỵ Cụ",
+      "story": "The founder's bell, which the king wears on its leg, and the robe of the marsh's down. Whole only while the king lets her ride: if Thanh Điền chooses another rider, the bell goes with him. She fights with the catalogue's Heron Fan with them."
+    },
+    "chc-unbroken-thread": {
+      "name": "Bất Đoạn Ti",
+      "story": "The shuttle and the robe it wove. She wears both. The set will be whole for a season at a time, until she weaves silk that lasts."
+    },
+    "ck-assayer-tools": {
+      "name": "Thí Kim Tam Khí",
+      "story": "Crucible, stamp and robe of the house's founder, made in its first decade. They are the house; whoever holds all three is its head, whatever the house's book says."
+    },
+    "ck-scale-pair": {
+      "name": "Thủ Chỉ Áp Cân",
+      "story": "The founder's House Weight and the counterweight its keeper cast for it in 1160. Tưởng Ngọc Cân keeps both on the house's side of the square, and never lets them be weighed apart."
+    },
+    "cl-granary": {
+      "name": "Thương Lẫm Tam Kiện",
+      "story": "The bell rung at the first sheaf, the granary seal and the seed gourd: the Lục harvest, which the Tower counts before anyone else's."
+    },
+    "cl-ho-fleet": {
+      "name": "Hỗ Gia Thuyền Đội",
+      "story": "His father's ring, his mother's sailcloth and the mirror the house reads the weather in: the marriage that made the white sands a trading town, worn by its son."
+    },
+    "cl-locust-shade": {
+      "name": "Hòe Âm Tam Kiện",
+      "story": "The locust seal of the clan, the knot from his father's rope and the dye works' robe: everything the Tiêu kept while they waited eighty years for the cave."
+    },
+    "cl-reeling-thread": {
+      "name": "Trừu Ti Song Kiện",
+      "story": "The house's needle and the thimble of its first head: they pass together to the best reeler, never to the eldest child."
+    },
+    "cl-set-old-hall": {
+      "name": "Cựu Đường Tam Bảo",
+      "story": "The three things the Tạ carried out of their old hall in 470: the fan, the ink jade and the hall's seal. The head holds the fan and the seal, his elder son the jade; the set is whole only in one pair of hands, which by custom means the next head. Tạ Cựu Đường has not given his son the fan, and his son has not asked."
+    },
+    "cl-twin-bridges": {
+      "name": "Song Kiều Tam Kiện",
+      "story": "The toll seal his father cut in 900, the pillar face and the flood coat: the Ôn bridges as one man wears them."
+    },
+    "ct-armillary-rings": {
+      "name": "Tuyền Cơ Tam Hoàn",
+      "story": "The armillary's spare circle, the ecliptic flag cut from the same bronze in 180, and the keeper's robe. They go to whoever keeps Tuyền Cơ Nghi, not to the prioress as such."
+    },
+    "ct-pole-star-court": {
+      "name": "Bắc Thần Tinh Đình",
+      "story": "The lake mirror of 160 and the flag the head made for himself in 560, the year he took the abbey's centre. Whole in his hands for six centuries; the Mountain-Pressing Seal presses what the field has gathered."
+    },
+    "cv-grain-rain": {
+      "name": "Cốc Vũ Tam Bảo",
+      "story": "The founder's banner and seed gourd and the abbess's own robe, worn together at every Grain Rain since 1000. She wore them nine days running in the drought of 1150, and her meridians have not been right since."
+    },
+    "dm-set-blood-ink-study": {
+      "name": "Huyết Mặc Văn Phòng",
+      "story": "Mặc Huyết Sinh's robe, needle and seal. The brush that wrote with them, Huyết Mặc Bút, is not part of the set: it is the hand, not the study. Triệu Huyết Y wears two pieces. The third is in the hound's keeping at the Pivot's seat, taken from the dead man's belt by the hunter who let her past him in the smoke. She would need the seal to open the door and the brush to finish the canon. The set is whole only if she robs the Pivot's hound."
+    },
+    "dm-soul-pedlar": {
+      "name": "Hồn Thương Tam Bảo",
+      "story": "His father's cracked bell, the Tower's nine-wick lamp and the robe with the ledger in it. He holds all three. Hám says the set is honest because every breath in it is written down, all but one."
+    },
+    "dm-u-lan-keeper": {
+      "name": "U Lan Tam Bảo",
+      "story": "The orchid stone, the lamp at the gorge mouth and the robe from the hall that sent her away. All three are hers. She made the set to need no one's breath, and it holds for a fight. It does not hold for a night."
+    },
+    "dq-night-raider": {
+      "name": "Dạ Quang Tặc",
+      "story": "The sabre and the cup from the first raid in 970, and the tally of the silver that started it. Hạng wears the three and carries the Blood Kindling ring besides; the set is the raid, and the knee he bent in 1121 is not in it."
+    },
+    "dq-red-band": {
+      "name": "Xích Đội",
+      "story": "Everything here she took: a rider's sabre, his mail under her felt, a ring won at dice. Đồ wears them as the band's colours, and the band is hers, not her husband's."
+    },
+    "hc-blind-founder": {
+      "name": "Phong Thất Tam Bảo",
+      "story": "What the founder kept when he gave the Hall away: his gourd, his robe, and the censer lit the day he went blind. He has not let the Mistress take any of it out of the room."
+    },
+    "hc-canopy-and-lid": {
+      "name": "Hoa Cái Song Bảo",
+      "story": "The founder's furnace and the fan the Mistress took up the year he went blind. She says the two were always meant to be used together; he says he never had a fan."
+    },
+    "hd-back-garden": {
+      "name": "Hậu Viên Tam Bảo",
+      "story": "The gourd over Hàn Tư Quân's grave, the trellis pins and the ring of her father's tree. She made the set herself in the garden, and none of it has ever been through the front door."
+    },
+    "hd-tea-at-the-manor": {
+      "name": "Trang Trà Song Bảo",
+      "story": "The robe and the pot are the mistress's own, made for the gracious door. She wears them beside Phi Hồng, which is half of another pair, Lạc Anh's twin swords. That pair waits on Tàn Hồng and is not part of this set."
+    },
+    "hlm-first-light": {
+      "name": "Sơ Hiểu Tam Kiện",
+      "story": "The axe he has felled with since 910, the Grandmother Fir's heartwood and his father's white wax: the warden's whole life, worn in the forest he keeps."
+    },
+    "hlo-ky-te": {
+      "name": "Thủy Hỏa Ký Tế",
+      "story": "The censer holds the fire and the gourd holds the water, and the canon says an alchemist needs both; the founder's coal ring is the hand that tends them. Đồng carries the ember and the ring, Tần carries the gourd. The valley says the next head will be whoever wears all three. Đồng has not offered the ember, and Tần has not asked for it."
+    },
+    "hlo-snow-hearth": {
+      "name": "Tuyết Lô Song Bảo",
+      "story": "The Snow Hearth Primer in two things: the jacket and the censer she made for the Water half of her root. She wears them beside the Snow-Melt Gourd of Water Over Fire."
+    },
+    "hn-moon-over-pearl": {
+      "name": "Nguyệt Châu Tam Bảo",
+      "story": "The pearl of 470, the mistresses' robe and the grandmother's pin. Kiều Nguyệt Châu holds all three; the Moon-Well Pendant stays in her keeping, unworn. She means the pin for her grand-niece, which would split the set."
+    },
+    "hs-lone-crane-things": {
+      "name": "Cô Hạc Tam Vật",
+      "story": "The sword and the bone came to him together from his master at dawn in 900; the robe is his own. No one made them a set: he found that with the bone on his chest the sword half-wakes, and he has never taken it off."
+    },
+    "hs-still-pool": {
+      "name": "Đàm Ảnh Tam Vật",
+      "story": "His master's robe, the mirror that took the bolt, and the bell he sank in the pool after he went blind. Gathered by grief, not made; whole while he sits by the water."
+    },
+    "hs-what-the-old-man-kept": {
+      "name": "Quy Khư Di Vật",
+      "story": "Not made together: a vase from the year 0 and a bead from 400, kept by one man, which have learned to work as one because nothing else has stayed with him that long. Hermits make no regalia; this is what a life leaves. He wears the Primordial Mirror beside them."
+    },
+    "ht-lamp-ink-brush": {
+      "name": "Chúc Mặc Song Bảo",
+      "story": "The founder's candle and the ink gourd Kỷ Ngân Chúc made when she took the hall in 1137. The candle stays in the hall; she carries it out only to fight, and the hall does not like it. She wears them beside the Talisman-Bearer's Ring."
+    },
+    "ld-nine-landings": {
+      "name": "Cửu Độ Tam Bảo",
+      "story": "The founder's seal and anchor, and his Dao partner's coat. Giang Cửu Khúc holds all three. The Drowned Anchor of the catalogue stays aboard his boat."
+    },
+    "lg-heap-of-snow": {
+      "name": "Tuyết Đôi",
+      "story": "The straw cape, the old men's gourd and a stone from under the ice: the river's own set, made by no smith. Bồ means them to go to the first disciple who reaches the ninth layer."
+    },
+    "lg-lone-line": {
+      "name": "Cô Tuyến",
+      "story": "The bone hook that was the school's first made thing and the robe he wore while he pieced the method back together."
+    },
+    "lh-armoury-twins": {
+      "name": "Võ Khố Song Kiếm",
+      "story": "Forged by Thiệu Song Phong in 360 (C083) and parted at Chiết Kích Nguyên in 803 (C159). Held together, either sword would wake for a head with no Thunder and no Ice. This is why Tô Vãn Chiếu wants Thanh Sương back, and why Cảnh Trường Thiên is afraid she will ask him to fetch it."
+    },
+    "lh-cloud-bridge-works": {
+      "name": "Vân Kiều Tam Cụ",
+      "story": "The flags, the anchor-pin and the lamp of the miners: everything Quách Tiếp Vân took from Vân Kiều to build the bridge. All three are his."
+    },
+    "lh-debt-and-wall": {
+      "name": "Trái Bích Tam Bảo",
+      "story": "His wife's tally, his father's copper and the old treasury's door: what Trầm Tịch Dương has counted on for five centuries. All three are his. The Mirror of the Second Seat stays in the treasury hall, unworn while he wears the wall."
+    },
+    "lh-envoys-errand": {
+      "name": "Sứ Giả Tam Bảo",
+      "story": "Her master's fan, her own fare and the vassals' stitches: Hách Ánh Hà's whole errand. All three are hers."
+    },
+    "lh-miasma-watch": {
+      "name": "Thủ Chướng Tam Bảo",
+      "story": "The warden's lantern, anchor and coat, all made in 806 and handed from warden to warden. Hình Trọng Sơn holds all three; whoever keeps the Watch after him inherits the set."
+    },
+    "lh-nails-of-dao-sa": {
+      "name": "Đào Sa Đinh",
+      "story": "What the river gave back after 1173: the nails and the coat on the peg. Both are Lữ Tẫn Chu's."
+    },
+    "lh-off-the-field": {
+      "name": "Chiết Kích Di Vật",
+      "story": "A sword from the dead's halberds, an empty scabbard and his master's coat: the three things Cảnh Trường Thiên carried off Chiết Kích Nguyên. He holds all three. The share-the-damage half is the closest line until targets-tl/geese-line exists."
+    },
+    "lh-pear-blossom-vigil": {
+      "name": "Lê Hoa Thủ Tịch",
+      "story": "The abbess's three for the sit against the seal: the bell cast from the frozen tribulation's ice, the robe, and the Moonrime sword (the catalogue's ice-moonrime-sword, which carries no set field of its own). Thái wears all three; in 1202 she means to walk to the cave in them with the nun she chooses."
+    },
+    "lh-prize-and-brush": {
+      "name": "Ấn Bút Song Bảo",
+      "story": "The brush the head gave her at birth and the prize it won at fourteen. Tô Mộ Vân holds both but, at Luyện Khí, can wear only one: she wears the seal, and the set waits for her foundation."
+    },
+    "lh-sunset-regalia": {
+      "name": "Lạc Hà Tam Bảo",
+      "story": "The founder held all three. In 1179 Tô Vãn Chiếu pledged the Lone Duck Ring to Phan Vật Hoa for the loan that built the Cloud Bridge. The Regalia will be whole again when the loan is paid. The sect believes the ring is in the treasury vault."
+    },
+    "lh-the-gate": {
+      "name": "Sơn Môn Tam Kiện",
+      "story": "The prioress's grey sword, the coat she was found in and the beads of the sisters who raised her: everything she owns, worn at the gate she has never left."
+    },
+    "lh-three-hundred-paces": {
+      "name": "Tam Bách Bộ",
+      "story": "The veil she walked in with and the sword her father gave her when she walked out, both steeped by Tào Mộ Tử's hand. Hình Lạc Nhạn holds both."
+    },
+    "ln-bobtail-gear": {
+      "name": "Đoản Vĩ Tam Kiện",
+      "story": "One lynx made the axe and the armour; the ring came with the band. Whole since 1150; Triều Ngũ Lang knows where Khấu would leave them."
+    },
+    "ln-digger-kit": {
+      "name": "Quật Phu Tam Cụ",
+      "story": "Lamp, seal and coat of the boss of the ruin-diggers, gathered over eighty years of dead halls. She means to leave them to whoever outlives her on the coast."
+    },
+    "ln-thaw-girl-fire": {
+      "name": "Giải Băng Song Hỏa",
+      "story": "The brazier Phàn Cổ Đăng bought her in 1195 and the coal the lamp-boss sealed from it a year later. A Luyện Khí wears one thing, so the pendant waits on a cord in her pack until her Trúc Cơ."
+    },
+    "ln-woodcutter-pair": {
+      "name": "Tiều Phu Song Bảo",
+      "story": "His father's axe and his mother's vest. Tuần Tùng Đường offered him a sword for the axe; he has not answered."
+    },
+    "ls-free-crossing": {
+      "name": "Nghĩa Độ Song Vật",
+      "story": "His stern lamp, lit since 1174, and the crossing's stone anchor, older than any ferryman there. They will pass with the boat."
+    },
+    "ls-hac-phong-hooks": {
+      "name": "Hắc Phong Song Câu",
+      "story": "The chief of Hắc Phong carried both. Since 940 one has been in the south with the daughter who got away and one in the Pivot's service with the son who was taken. The pair is whole only if the two meet, and one of them gives up a blade."
+    },
+    "ls-miasma-walker": {
+      "name": "Chướng Hành Tam Vật",
+      "story": "A goat's bell he came out of the miasma with, and the clay-soaked robe and cellar door he has carried back in since. Quý Thủ Lũy has asked twice what he would leave them to."
+    },
+    "ls-night-rain-stall": {
+      "name": "Dạ Vũ Song Vật",
+      "story": "The false seal he carved the winter he was turned out of Nam Phố, and the robe of wrong maps he lined at Thu Trì."
+    },
+    "ls-stockade-pair": {
+      "name": "Thạch Môn Song Bảo",
+      "story": "What she took from the ridge besides the Black Wind Hook: her mail and the lightning sand. She wears them beside the hook, whose twin is with her brother."
+    },
+    "ltp-hundred-jars": {
+      "name": "Bách Úng Tam Bảo",
+      "story": "The cellar's seal, the cask and the apron. The wine-master holds all three. They are worth more to Kim Vạn Lý than to the school, and he knows it."
+    },
+    "ltp-sweet-spring": {
+      "name": "Cam Tuyền Tam Bảo",
+      "story": "The founder's needles, the gourd of the true spring and the robe of the red dawn. The head holds all three. It is the healers' set, not the cellars', and she means the school to remember the difference."
+    },
+    "mf-apricot-clinic": {
+      "name": "Hạnh Hoa Y Cụ",
+      "story": "Her old master Mẫn Tế Thế's needles, and the gourd and jade she added to them. Her heir Nhiêu Tử Uyển uses the needles when she is away, and gives them back."
+    },
+    "mf-bao-hull": {
+      "name": "Bào Gia Thuyền Cụ",
+      "story": "Anchor, armour and bell of the Bào ship-house, made from its first hull and its breakwater. They pass to the master of the house; his daughter would take them to sea with Diêm Hải Tảo."
+    },
+    "mf-carried-array": {
+      "name": "Huề Trận Tam Bảo",
+      "story": "Seal, flag and shield of a runaway formation master: the seal he cut the year he left the abbey, the flag he copied from its pattern, the shield he bought with his first fee. Củng Tinh wants the flag back more than it wants him."
+    },
+    "mf-collected-in-full": {
+      "name": "Thu Túc Song Bảo",
+      "story": "Her own pair: a coin from her first collection and the jade she bought back. The Golden Valley seal she holds as surety stays in its box: it is a pledge, not hers to wear."
+    },
+    "mf-fair-weights": {
+      "name": "Công Xứng Song Bảo",
+      "story": "The Từ house's ring and robe of office, which pass to its head. She wears them beside the Golden Valley coin, whose suite is not hers to complete."
+    },
+    "mf-golden-valley-suite": {
+      "name": "Kim Cốc Tam Bảo",
+      "story": "Kim Cốc Viên's three treasures, split by its fall: the coin sold to the Từ house in 1004, the seal kept by the Quản as surety, the pearl lost in the ash. Quản Phục Thu wants all three, and Từ Bỉnh Quyền will not sell."
+    },
+    "mf-losing-hand": {
+      "name": "Thua Thủ Song Bảo",
+      "story": "Ring and robe of a man who bets badly on purpose, made for himself three centuries apart; he throws the Heaven-Minted Coin from inside them."
+    },
+    "mf-vermilion-azure": {
+      "name": "Đan Thanh Tam Bảo",
+      "story": "The two colours of his father's trade and the censer he made his name with. He calls it a joke; it is the only thing he owns that he will not sell."
+    },
+    "ml-bridge-bells": {
+      "name": "Kiều Linh Song Bảo",
+      "story": "The hand bell and the jade from home. Thẩm Hưởng Nhi holds both; since 1191 both have answered on nights with no wind."
+    },
+    "ml-pendant-and-bell": {
+      "name": "Bội Ngọc Minh Loan",
+      "story": "Cast and carved together for the founders' Dao-partner rite in 960, when the bell rang against the jade. In Vương Bột's line the jade pendants and the luan bells fall silent when the feast is over. Yến Bội Ngọc wears both, and the set is whole. The rite robe she wore that day is the third piece; she had it rewoven with a thread of the Winter Crack in 1121, and wears all three."
+    },
+    "mv-horse-lord": {
+      "name": "Mã Chủ Tam Bảo",
+      "story": "The founder's lance, the foal's bridle ring and the armour of thirty-one races. Khấu Mục Vân holds all three; the Packmate Collar is Đạp Vân's to wear, not his, and the set's last line does its work."
+    },
+    "mv-phu-dao-last": {
+      "name": "Phù Dao Di Vật",
+      "story": "The abbey's pennant and habit, and her father's stone. Thôi Dương Giác holds all three, and means to hand the first two to whoever lights the abbey after her."
+    },
+    "ngt-plum-and-snow": {
+      "name": "Mai Tuyết Song Bảo",
+      "story": "His sworn brother's sword and his village's cloak. Lăng Đạp Tuyết holds both."
+    },
+    "np-dawn-half": {
+      "name": "Triêu Phi Bán Bích",
+      "story": "The founder's seal and brush and a robe from home. Châu Phi Vân holds all three; the set pays for paper the way the Talisman-Bearer's Ring did, and the ring stays in her keeping, unworn. The founders' art had two halves; so does the hall's treasure, and the dusk half is Kha's."
+    },
+    "np-dusk-half": {
+      "name": "Mộ Quyển Bán Bích",
+      "story": "Ôn Châu Liêm's banner and seal, and the robe of a failed scholar. Kha Triêu Phi holds all three. The hall says the whole Painted Beams talisman needs both halves in one room."
+    },
+    "nt-out-of-the-grey": {
+      "name": "Xuất Hôi Tam Bảo",
+      "story": "The banner, the cloth and the shield of the file of forty. Mục Hàn Nhạn holds all three. The shared-damage half is the closest line until targets-tl/geese-line exists."
+    },
+    "nt-point-of-file": {
+      "name": "Hàng Đầu Song Bảo",
+      "story": "The sword and the coat of the point, handed to each holder in turn. Mục Tân Vũ is the tenth to hold both."
+    },
+    "nv-idle-cloud": {
+      "name": "Nhàn Vân Tam Bảo",
+      "story": "Her own silk, her master's brush and her own robe. Diệp Tố Quyên holds all three. The founder's half sky is not a piece, and she will not let anyone make it one."
+    },
+    "nv-mothers-sky": {
+      "name": "Mẫu Thiên Song Bảo",
+      "story": "Her mother's last scroll and her mother's brush. Tần Đảo Ảnh holds both."
+    },
+    "pm-ash-seat": {
+      "name": "Tro Tọa Tam Bảo",
+      "story": "The fan from the siege of 724, the censer lit in 952 and the robe that has lain in the vent's ash since. The grand elder has held all three for two hundred years, and the palace's breakthroughs happen beside them."
+    },
+    "pm-dawn-call": {
+      "name": "Điểu Tịch Chi Triêu",
+      "story": "Her brother's flute and the head's robe: what she was left, and what she was given. She wears both. Only Light can open the set, and she is the only Light in the palace."
+    },
+    "pm-five-virtue": {
+      "name": "Ngũ Đức Nghi",
+      "story": "The founder made the robe in 505 and the seal in 485, and in 1100 the fan to go with them. The fan and robe went to the Fire Court with the head in 1162 (N-phuong_minh-12); the seal stayed on the ridge with Vu Ngô Đồng, because the founder said it stays with the tree. The Regalia is whole only if the head takes the seal from the Wutong Court, which the ridge would call a theft, or goes back up the ridge to wear it."
+    },
+    "pm-hall-stands": {
+      "name": "Nghĩa Đường Song Bảo",
+      "story": "What Sử Hoành Dực carries in place of the fan that was taken: the mail he had made after the pass and her pendant. He wears them beside the left wing, and the Twin Wings stay parted until the Tower gives the right one back."
+    },
+    "pm-nest-array": {
+      "name": "Sào Trận Tam Bảo",
+      "story": "The Tang family's keeping since 592: the robe, the banner hemmed with the founder's strand, and the seal Tang Kế Ti cut herself. The set passes with the Nest Array, not with the family, though it has never yet left the family."
+    },
+    "pm-seven-movements": {
+      "name": "Thất Chương",
+      "story": "The zither of 760, the drum it was played with and the robe that holds the score. Liên Thiều Nghi holds all three at the Wutong Court. The eighth string has never been restrung, and the set's rule is that it never will be."
+    },
+    "pm-small-morning": {
+      "name": "Tiểu Triêu Tam Bảo",
+      "story": "The head gave all three to her chief disciple, a smaller copy of her own Five-Virtue Regalia. The palace reads it as a promise of succession, and so does he."
+    },
+    "pm-twin-wings": {
+      "name": "Song Dực Phiến",
+      "story": "Made for Sử Hoành Dực and Dụ Đan Huỳnh in 1100; parted at Đan Sơn Mạch in 1154."
+    },
+    "pm-wutong-court": {
+      "name": "Ngô Đồng Đình",
+      "story": "The first elder made both for the ridge after the court left it in 1162. They are the Wutong Court's, not the palace's, and he fights in them with the Ashen Phoenix fan. The Seal of the Wutong belongs to the Five-Virtue Regalia; it stays on the tree's altar at the Court, not on his belt."
+    },
+    "pm-yellow-chrysanthemum": {
+      "name": "Hoàng Cúc",
+      "story": "His mother painted the fan and stitched the jerkin, both for the day he went up to the palace. He wears both to every duel."
+    },
+    "pvd-sitting-master": {
+      "name": "Tọa Sư Tam Bảo",
+      "story": "The ring from the day he became an elder, the mail of the sitting stones and the board shield from the Fire Court's steps. He holds all three, and the hall reads the board as a sign of where his friends are."
+    },
+    "pvd-standing-fire": {
+      "name": "Lập Hỏa Tam Bảo",
+      "story": "Two pieces are his own, from the day in 1020 he stood in the vent. The third is the Xích Hà Kỳ, which is not his: Phượng Minh lent it out of the Hall of Spoils, and Xích Thành wove it. The set is whole only while the palace's loan stands."
+    },
+    "py-grey-seal": {
+      "name": "Phất Y Khế Ấn",
+      "story": "The founder's robe and a sleeve of the dead. The robe passes head to head; the sleeve is chosen from the beams by each new head, and no head says whose. He fights with the Thousand-Cut Sword beside them."
+    },
+    "py-hired-pair": {
+      "name": "Dung Kiếm Song Bảo",
+      "story": "The contract keeper's seal and sword: one signs the hire, the other keeps it. They pass with the post."
+    },
+    "st-lamp-and-brush": {
+      "name": "Đăng Bút Song Bảo",
+      "story": "The first lantern and the brush that wrote it, both from the shop at Hồ Khẩu Thôn. Văn Hàn Đăng holds both."
+    },
+    "ta-old-ivory-hunt": {
+      "name": "Lão Nha Liệp",
+      "story": "The founder's harpoon, the coat cut from the strip of hide the Old Ivory left on it, and his sworn brother's ring. Đoàn wears all three on every hunt; he says he will take them off when the whale is dead."
+    },
+    "tb-hammer-pearl-eye": {
+      "name": "Chùy Châu Tiền",
+      "story": "The auction's seal, the pearl grown in her and the coin that buys fate. Phan Vật Hoa holds all three. The coin is a catalogue piece (general-heaven-purchasing-coin) with no set field of its own; this set names it as the third piece, and her master's Mirror of the Third Price stays in her keeping, unworn. A set that cannot be sold is the studio's only joke."
+    },
+    "tb-xich-kim-furnace": {
+      "name": "Xích Kim Lô Cụ",
+      "story": "Three generations' apron, the lid he cracked and the sword he would not sell. Khang Thiên Chùy holds all three, and they are the one set in Thiên Bảo Trai that has never been in the auction book."
+    },
+    "tc-herb-terraces": {
+      "name": "Dược Điền Tam Bảo",
+      "story": "The founder's gourd, her master's fan and the valley's bell. Nghiêm Linh Chi holds all three; they go to the next valley-mistress together, or the terraces say the year's harvest fails."
+    },
+    "td-cold-ford-charge": {
+      "name": "Thủ Tân Song Bảo",
+      "story": "The seal and the lantern of the Cold Ford governor, made in 672. Nhiếp Cô Tân has the seal; the lantern was left on the quay at Hàn Tân in 905. He would give a great deal for it, and more for the war that would let him walk onto that quay and look. The governor's coat, made with them, came off Giáp Tùng Chi's body in Nhiếp's hands that day, so he wears two of the three; the Charge is whole only with the lantern from under the quay stones."
+    },
+    "td-cut-bridges": {
+      "name": "Đoạn Kiều Song Bảo",
+      "story": "Her father's blade and the rope of the bridge he died on, which came home together in 1174. Nhiếp Vãn Đào holds both."
+    },
+    "td-ferryman-remedy": {
+      "name": "Độ Gia Song Bảo",
+      "story": "A gourd from the ferry and needles wound in its rope: Bồ Hạnh Lâm made the second piece in 1185 to match the first. Both are Đàm Thanh Giang's, and the set is whole."
+    },
+    "td-goose-and-dragon": {
+      "name": "Kinh Hồng Du Long",
+      "story": "Not made together: the founder's sash of 200, the wolf king's tooth of 455 and the pin she cut in 900. She bound them with one cord the morning she retired, and they have answered one another since. All three are hers; the Thousand Roots Banner stays furled at Thính Đào Nhãn."
+    },
+    "td-ice-breaker-array": {
+      "name": "Phá Băng Trận Cụ",
+      "story": "The nine flags of 904, a seal for the ward-songs and his father's keel. Cận Tùng Hàn holds all three, and the flags are still rolled; the set has not been worn whole since that winter."
+    },
+    "td-pine-regalia": {
+      "name": "Tùng Đào Tam Bảo",
+      "story": "Kỳ Tùng Ẩn made all three in the palace's first thirty years. Unlike the regalia of Băng Tâm and Thúy Vi, Tùng Đào's has never been split: Thôi Khinh Hồng handed all three to Đàm Tùng Lại in one morning in 900. The Coiled Root Hall says a head who gave up the Cold Ford should not wear them, and Đàm, who agrees more than he says, wears only the robe except at the new year."
+    },
+    "td-rain-over-long-lake": {
+      "name": "Trường Hồ Vũ",
+      "story": "The teaching fan, the pearl from home and the robe of the Hall of Voices, gathered over three centuries. All are Hồ Tùng Nguyệt's, and the hall expects them to pass to whoever keeps it after her."
+    },
+    "td-still-water-relics": {
+      "name": "Tĩnh Thủy Tam Di",
+      "story": "The abbey's lamp, her mother's habit and the River Hall's ring: two relics of the flood of 700 and the hand of the man who sent it. Dụ Tĩnh Lưu wears all three, and only she knows why that is a penance."
+    },
+    "td-unwritten-score": {
+      "name": "Vô Tự Cầm Phổ",
+      "story": "A zither from Vạn Hác's head, a pendant from Vạn Hác's head and a robe from her own master. Vi Thanh Âm holds all three. The set's name is the palace's joke for the canon that is never written down; she does not laugh at it."
+    },
+    "tht-fallen-star-forge": {
+      "name": "Tinh Lạc Lô Cụ",
+      "story": "Made in his first years as head: the star sword of 1050, the brand that marked it, and the robe the quench-keeper sewed for him in 1060. Whole since then."
+    },
+    "tk-map-wall": {
+      "name": "Đồ Bích",
+      "story": "The hunter's sword with its 412 notches and the coat that carries the map wall's caves: what the Tiêu son took with him when the hermitage turned him away."
+    },
+    "tp-autumn-graves": {
+      "name": "Thu Phần Tam Bảo",
+      "story": "The bell Ân Thanh Linh cast in 1062, the seal of the first grave jade, and the robe of the barred door. The head holds all three. The Pavilion says the set is not hers but the graves', lent to whoever hears them."
+    },
+    "tp-second-copy": {
+      "name": "Phó Bản",
+      "story": "The drum and the robe that hides the second copy. The head does not know they make a set, because she does not know what is in the lining."
+    },
+    "ts-fathers-road": {
+      "name": "Phụ Lộ",
+      "story": "Both made from what was left on the road below Viên Đề Hạp in 1100: her father's sabre and his wagon. She wears them on every caravan."
+    },
+    "ttg-three-nights": {
+      "name": "Tam Dạ Đạo Thượng",
+      "story": "The bow and the coat of the wolf winter. Hứa Vãn Cung holds both."
+    },
+    "ttv-rain-record": {
+      "name": "Vũ Ký Tam Bảo",
+      "story": "The gauge, the terrace fan and the coast oilskin, all of the Water Fields. She holds all three and carries them to Tử Trúc Lâm and back, which the head has not noticed."
+    },
+    "ttv-yearly-seed": {
+      "name": "Niên Chủng Tam Bảo",
+      "story": "The censer, the bell that stopped ringing and the ring of the seed-picker who bore him. The head holds all three and wears them into the grove every spring. The bell is silent because he has not let the grove flower, and he hopes no one asks why."
+    },
+    "tv-cliff-hall-champion": {
+      "name": "Nhai Đường Tam Kiện",
+      "story": "The ridge's champion's set: the cypress banner, his father's jade block and the Cliff Hall coat Cù gave him. He wears it at the new seat to remind them where it came from."
+    },
+    "tv-cliff-pine": {
+      "name": "Nhai Tùng",
+      "story": "Bark from the founder's pine and an axe from her father's workshop: the ridge's two crafts, wood and jade. Cù wears them beside the founder's Seed Gourd, which belongs to the Regalia and not to her."
+    },
+    "tv-cold-ford-watch": {
+      "name": "Hàn Tân Canh",
+      "story": "The lamp found unbroken in 905, a spear from the quay's own iron and the warden's winter coat. The Cold Ford Hall's warden has worn the three since 940 and means his daughter to wear them after him."
+    },
+    "tv-evening-ferry": {
+      "name": "Vãn Độ",
+      "story": "The quay's pole and the marsh's reeds: the coast girl who chose to grow rice where her father wanted war."
+    },
+    "tv-far-ambition": {
+      "name": "Viễn Chí",
+      "story": "The cloth he was left in and the needle he made too fast: who he was and who he is in a hurry to be."
+    },
+    "tv-field-and-garden": {
+      "name": "Điền Viên Tam Kiện",
+      "story": "The first elder's seal and jacket and his Dao partner's gourd. Each refuses to keep the other's piece. Each spring at the planting, whoever finished sowing first is handed the other's: in his years the set is whole for one season; in hers she wears the seal beside her gourd."
+    },
+    "tv-green-fire": {
+      "name": "Thanh Hỏa Tam Kiện",
+      "story": "The Furnace Hall's master's three: the green furnace he keeps, the needle he reads pulses with, and the clamp-cloth of his home village. Úy says the set will be whole only when the Purple Smoke Furnace sits beside it."
+    },
+    "tv-haze-regalia": {
+      "name": "Thúy Vi Tam Bảo",
+      "story": "Phùng Yên Hà held all three. The seal and the robe went down to Cổ Dịch Trấn with Ngu Lam Sơn in 1006. The gourd stayed on the ridge with Cù Thúy Bách, who says the founder's seeds belong beside the founder's tree. The Regalia has not been whole for 194 years, and Cù will trade the gourd only for the sect's return, or for the heir she chooses."
+    },
+    "tv-poria-under-pine": {
+      "name": "Tùng Hạ Phục Linh",
+      "story": "Her mirror, her village's gourd and her master's robe: a support's set, made for the quiet sect she wants to keep."
+    },
+    "tv-salt-chest": {
+      "name": "Diêm Rương Tam Kiện",
+      "story": "Everything the pirates left in the cove with a three-year-old girl: the lock, a fan under the salt and the cloth around it. Diêm has never learned whether the chest was meant for her."
+    },
+    "tvl-cone-thunder": {
+      "name": "Sơn Hỏa Lôi",
+      "story": "One piece from the outer gate and one from the old tower. At Luyện Khí she can wear only the sword; the ring waits in her box for the day she reaches Trúc Cơ, by the inner gate's rule or against it."
+    },
+    "tvl-dalan-suite": {
+      "name": "Bất Bại Song Kiện",
+      "story": "Both come from Kinh Điện: the sword her father forged in 656 and the mail the Tower forged her in 1166 from the same mine. She wears them with the catalogue's Unbroken Edge ring, which keeps her drawn-out cut whole between strikes. Phượng Minh's right wing fan hangs in her room as a trophy and is not part of it."
+    },
+    "tvl-gate-drum": {
+      "name": "Lôi Môn Cổ Bảo",
+      "story": "Stick, drum and sword are all of one peach tree on Tử Tinh, if the Hầu family is right. Hầu Vọng Xuân holds all three. He says the Xuân Lôi Cổ would make it four, and his master hears him say it."
+    },
+    "tvl-glass-storm": {
+      "name": "Lưu Ly Phong Lôi",
+      "story": "Made around her by the two people who raised her: the forge master's glass sword, Quan's robe and the rod she cut herself. She keeps all three, and the Tower watches what she does with them."
+    },
+    "tvl-gold-sand-pair": {
+      "name": "Sa Kim Lôi",
+      "story": "Both come from Sa Kim Khoáng: her mother's leather and her father's ore. She wears both, and she does not ask how the forge was paid."
+    },
+    "tvl-hall-of-echoes": {
+      "name": "Hồi Âm Tam Bảo",
+      "story": "The bell Ân Thanh Linh cast in 1030, the mirror of the Hall's founder and the robe of the trade. All three belong to the Hall of Echoes, not to the Tower, and pass with the Hall from mother to daughter."
+    },
+    "tvl-night-rain-regalia": {
+      "name": "Dạ Vũ Tam Bảo",
+      "story": "The founder held all three, and so did Mạnh Dạ Vũ until 1166. When the halls moved to Thần Cổ Phong, the chain stayed on the eaves of the old tower over Tàn Hà Hồ, because nobody would take it down, and Quan Vũ Thanh keeps it there. The Regalia has not been whole since. The head says a chain is not a thing one carries. Mạnh Lưu Ly says a head who cannot take it down is not the founder's heir."
+    },
+    "tvl-old-tower-pair": {
+      "name": "Cựu Lâu Thủ",
+      "story": "The sword and the half-tally are both from 803, the year of the truce, and Quan has carried them together since the founder died. She wears them beside the founder's rain-chain, which belongs to the Night Rain Regalia, not to her. The pair is whole on her; the Regalia is not."
+    },
+    "tvl-soul-vault-pair": {
+      "name": "Hồn Khố Song Bảo",
+      "story": "By the vault law of 1010, a life lamp can be put out from afar only by the master lamp and the shears together, in two hands. Lệ Tiêu Hồn holds the lamp and gave the shears to his niece Ninh Tịch Đăng, so that he could never do it alone. She has refused him once."
+    },
+    "tvl-spring-rain-pair": {
+      "name": "Thính Xuân Vũ",
+      "story": "The head gave him both in 1186, the year he took him, the first gift he had made a disciple in a century. The Tower reads more into it than the boy does."
+    },
+    "tvl-vein-keeper": {
+      "name": "Kinh Lôi Mạch Thủ",
+      "story": "Cast together in 1170, when Lệ moved the vaults into the vein. The master lamp is not part of it: by the vault law of 1010 the lamp is half of a pair kept in two hands, and it stays burning in the vaults while he goes out with the brand, the bell and the Ninth Tribulation seal. He made this pair so as to have something whole of his own."
+    },
+    "tx-archive-desk": {
+      "name": "Tàng Ước Tam Bảo",
+      "story": "The founder's key, the Compact's inkstone and the keeper's own robe. The key and stone pass with the archive; the robe is hers, and the Pivot will have to make another."
+    },
+    "tx-breaker-harness": {
+      "name": "Phá Quân Tam Kiện",
+      "story": "Spear, coat and stone are what Đỗ Tinh Hà brought back from Phá Quân Môn in 874: the rebel's weapon, the rebel's armour, and the pebble he held while he waited at the gate. They have never been apart; the set dies with him or passes whole."
+    },
+    "tx-bridge-court-pair": {
+      "name": "Kiều Đình Song Bảo",
+      "story": "The court's own robe and jade, which go with the bench and not the person. She wears them beside the Weight, so the judge stands whole even when the Regalia is not."
+    },
+    "tx-copyist-pair": {
+      "name": "Sao Lục Song Bảo",
+      "story": "The archive's issue to its copyists, returned when they leave the second door. The ink of a copy no one should have made is still in the left sleeve of Thích Minh Thư's."
+    },
+    "tx-dao-quang-kit": {
+      "name": "Cổ Kỳ Thương",
+      "story": "The Dao Quang Hall's war kit, made piece by piece for its masters over four centuries. Ngũ Trấn Bắc holds all three, and wants the Armoured Horse to go with them."
+    },
+    "tx-dawn-pair": {
+      "name": "Hi Hòa Song Bảo",
+      "story": "Doãn Ngọc Hành had Chân Kim Các refine the sword for her Trúc Cơ in 1168 and gave her the flag twelve years later, so that she would carry the ward as well as the edge."
+    },
+    "tx-envoy-credentials": {
+      "name": "Sứ Tiết Tam Bảo",
+      "story": "Tally, robe and fan are issued to the master of the Khai Dương Hall and handed back when he leaves the post. Mâu Tri Viễn has held them since 1150."
+    },
+    "tx-iron-horse": {
+      "name": "Thiết Mã Song Bảo",
+      "story": "Made in 785 for the war marshal (C154), parted at Chiết Kích in 803: the banner went into hiding with Lôi Vô Danh, the tally's halves into the realm and out of the archive. Đỗ Tinh Hà has looked for both for four hundred years. Ngũ Trấn Bắc wants them found; Doãn Ngọc Hành would prefer they were not."
+    },
+    "tx-pivot-regalia": {
+      "name": "Thiên Xu Tam Bảo",
+      "story": "The founder's rule since 510: the one who seals does not weigh. The head holds the Seal and the Flag; the Chief Judge holds the Weight. The set has been whole twice: in Chung Hoài Cực's hands before he gave the Weight away, and for one day in 1188, when Doãn Ngọc Hành asked Phương Trực Ngôn for the Weight and judged Băng Tâm's petition himself (N-thien_xu-09). He returned it the next morning. She has not forgiven it."
+    },
+    "tx-steward-rule": {
+      "name": "Chuẩn Thằng Quy Củ",
+      "story": "His master's tools of the seat: the sword that sets a line, the level that sets a floor, and the plate the steward wears. Given one at a time as he earned them; the elders read the third as a promise."
+    },
+    "va-road-mist": {
+      "name": "Lộ Vụ",
+      "story": "The lantern found burning on the road in 1146 and the flag he painted that night: the cape roads' mist in two things a carrier can hold."
+    },
+    "vh-monks-things": {
+      "name": "Không Hạc Di Vật",
+      "story": "Everything the monk left in the ravine in 620: the zither, the beads and the robe. Hà Thính Tùng holds all three, and the academy rule is that only a player of the twelfth movement may."
+    },
+    "vk-empty-mountain": {
+      "name": "Không Sơn Tam Kiện",
+      "story": "His master's censer, the robe he walked out of Thúy Vi in and the seal he cut that year: the empty mountain's teaching and its last student. Tống wears them and keeps the Heart-Lamp lit on the altar instead."
+    },
+    "vk-readers-pair": {
+      "name": "Độc Giả Song Kiện",
+      "story": "The academy's door bell and a robe from her own mine: what the abbey gave the one who reads the Sutra aloud."
+    },
+    "vl-bell-lines": {
+      "name": "Đạo Linh Tam Bảo",
+      "story": "The Clear Bell of 1128, the map of every line and the apron she cast them all in. The mistress holds all three. The line of bells inside Thu Trì's walls that no one knows of is on the banner too, and the set is how she hears it."
+    },
+    "vtd-breakwater": {
+      "name": "Phá Lãng Tam Bảo",
+      "story": "The basalt seal, the shield she made for a wall no one built and the shard of the wall that cracked. All three are hers, and none of them is the hall's. That is the argument she has with Ôn Thủ Đăng."
+    },
+    "vtd-lamp-chain": {
+      "name": "Đăng Liên Tam Bảo",
+      "story": "The lamp he lit the night Kim Sa drowned, the drowned tower's seal the divers brought up in 920, and a diver's robe like the one his sworn brother wore. The hall believes the set was the founder's. Only the seal was, and all three are about one night."
+    },
+    "xl-calm-wind-and-waves": {
+      "name": "Định Phong Ba",
+      "story": "The founder's staff and cape, named for the song the guides sing on the road: bamboo staff and straw sandals, lighter than a horse; who is afraid? One straw cape in the misty rain, and let it be all my life. Nhậm Bình Sinh split them in 1169, the staff to the head and the cape to the Road Mother. The Gate reads the split as a division. Phí Thoa Y reads it as a balance. The set is whole only in one pair of hands."
+    },
+    "xl-lamp-and-road": {
+      "name": "Đăng Lộ Song Bảo",
+      "story": "Her lamp and her beads, the Road Mother's own. She wears them beside the founder's straw cape, which is half of Calming the Wind and Waves. The guides say a Road Mother needs only these two. The founder's pair is a head's business."
+    },
+    "xl-thunder-fort": {
+      "name": "Lôi Bảo Song Bảo",
+      "story": "His father's jacket and his brother's token: the fort that burned and the pass that was lost. He wears them beside the founder's staff, which is half of Calming the Wind and Waves and whole only when the cape comes back to it."
+    },
+    "yq-dusk-field": {
+      "name": "Mộ Điền Tam Bảo",
+      "story": "The furnace he will not light, the seed she gave him and the robe of her grave. Diêm Tử Tô holds all three."
+    },
+    "yq-evening-glow": {
+      "name": "Mộ Quang Song Bảo",
+      "story": "The founder's furnace and gourd, the one carried lit across the steppe, the other stoppered with his swaddling cloth. Tào Mộ Tử holds both."
+    }
+  }
+}

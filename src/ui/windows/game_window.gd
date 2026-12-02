@@ -121,7 +121,7 @@ func _init() -> void:
 	var rrow := HBoxContainer.new()
 	_reply_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_reply_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_reply_text.max_lines_visible = 3
+	_reply_text.max_lines_visible = 6
 	rrow.add_child(_reply_text)
 	var dismiss := Button.new()
 	dismiss.text = "×"

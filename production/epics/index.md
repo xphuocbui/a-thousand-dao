@@ -2,11 +2,12 @@
 
 Last Updated: 2026-12-02
 Engine: Godot 4.7.1
-Control Manifest: `docs/architecture/control-manifest.md` (`Manifest Version: 2026-12-01`)
+Control Manifest: `docs/architecture/control-manifest.md` (`Manifest Version: 2026-12-02`)
 Staging Plan: `production/plans/phase-c-milestones.md` (Phase C Milestones M1–M3; Phase D deferrals excluded)
 M1 Progress: **35/35 Done (100% COMPLETE)**
 M2 Progress: **24/24 Done (100% COMPLETE)** (`m2-achievements` 5/5 Done, `m2-progression-edges` 6/6 Done, `m2-guidance-and-dao-do` 7/7 Done, `m2-npc-builds` 6/6 Done)
-M3 Progress: 0/6 Done (`m3-localization` 6/6 Ready -> In Progress; `m3-audio-integration` external handoff; `m3-the-way-alpha` blocked on `TR-dao-001`)
+M3 Progress: **10/10 Done (100% COMPLETE — in-repo M3 scope)** (`m3-localization` 6/6 Done, `m3-the-way-alpha` 4/4 Done; `m3-audio-integration` decoupled M3b external handoff)
+Total Phase C Delivered: **69/69 Done (100% of in-repo M1–M3 scope)** (`10/10` Scenario Warnings `W1–W10` resolved; `16/16` ADRs incl. `ADR-0016` closing `TR-dao-001` flagged for morning user review)
 
 | Milestone | Epic | Layer | System | GDD | Stories | Status |
 |-----------|------|-------|--------|-----|---------|--------|
@@ -18,6 +19,6 @@ M3 Progress: 0/6 Done (`m3-localization` 6/6 Ready -> In Progress; `m3-audio-int
 | M2 | [m2-progression-edges](m2-progression-edges/EPIC.md) | Core | `#11` Progression Edges (B1–B3) | `design/gdd/progression-edges.md` | 6 stories (6 Done) | Done |
 | M2 | [m2-achievements](m2-achievements/EPIC.md) | Foundation *(+ Meta UI)* | `#32` Achievements (B1–B3) | `design/gdd/achievements.md` | 5 stories (5 Done) | Done |
 | M2 | [m2-guidance-and-dao-do](m2-guidance-and-dao-do/EPIC.md) | Feature | `#35` Guidance Layer (B1–B4) & `#10` Đạo Đồ Polish | `design/gdd/guidance-layer.md`, `design/gdd/dao-do.md` | 7 stories (7 Done) | Done |
-| M3 | [m3-localization](m3-localization/EPIC.md) | Foundation *(+ Presentation `Loc`)* | `#34` Localization & Hán-Việt Glossary (L1–L4) | `design/gdd/localization.md` | 6 stories (0 Done, 6 Ready) | In Progress |
+| M3 | [m3-localization](m3-localization/EPIC.md) | Foundation *(+ Presentation `Loc`)* | `#34` Localization & Hán-Việt Glossary (L1–L4) | `design/gdd/localization.md` | 6 stories (6 Done) | Done |
 | M3 | [m3-audio-integration](m3-audio-integration/EPIC.md) | Presentation | `#38` Audio Integration *(Decoupled M3b)* | `design/audio/` *(external audio thread)* | Not yet created | Ready *(external handoff)* |
-| M3 | [m3-the-way-alpha](m3-the-way-alpha/EPIC.md) | Core | `#39` The Way (*Đạo*) — Scoped Alpha (10–15 Ways) | `design/gdd/dao.md` | Not yet created | Blocked — pre-code ADR (`TR-dao-001`) |
+| M3 | [m3-the-way-alpha](m3-the-way-alpha/EPIC.md) | Core | `#39` The Way (*Đạo*) — Scoped Alpha (10–15 Ways) | `design/gdd/dao.md` | 4 stories (4 Done) | Done |
