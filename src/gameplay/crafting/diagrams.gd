@@ -46,9 +46,10 @@ const _RANK_ALIASES := {
 	"founder": "tong_chu",
 	"last_head": "tong_chu",
 }
-## Thread-safe O(1) lookup cache for `crafting_diagrams.json:diagrams` by `GameData` instance id (m2-nb-005).
+## Thread-safe O(1) lookup + per-level static node-plan cache for `crafting_diagrams.json:diagrams`
+## keyed by `GameData` instance id (`is_same(instance_from_id(gid), gd)`, zero WeakRef leaks; m2-nb-005).
 static var _record_mutex: Mutex = Mutex.new()
-static var _record_cache: Dictionary = {}   # gid -> {"cfg": Dictionary, "by_id": Dictionary}
+static var _record_cache: Dictionary = {}   # gid -> {"cfg": Dictionary, "diag_count": int, "by_id": Dictionary, "plans": Dictionary}
 const _MAX_RECORD_CACHE: int = 64
 
 
@@ -93,26 +94,36 @@ static func manual_pick(gd: GameData, rng: RandomNumberGenerator, realm: int) ->
 	return "" if idx < 0 else str(ids[idx])
 
 
-static func _record_index(gd: GameData) -> Dictionary:
+static func _gd_entry(gd: GameData) -> Dictionary:
 	if gd == null:
 		return {}
 	var c_dict: Dictionary = cfg(gd)
+	var raw_diags_v: Variant = c_dict.get("diagrams", null)
+	var diag_count: int = (raw_diags_v as Array).size() if raw_diags_v is Array else 0
 	var gid: int = gd.get_instance_id()
 	_record_mutex.lock()
 	var entry: Variant = _record_cache.get(gid, null)
 	if entry is Dictionary:
 		var ed: Dictionary = entry as Dictionary
-		if is_same(ed.get("cfg", null), c_dict):
-			var by_id_cached: Dictionary = ed["by_id"] as Dictionary
+		if is_instance_id_valid(gid) and is_same(instance_from_id(gid), gd) \
+				and is_same(ed.get("cfg", null), c_dict) \
+				and int(ed.get("diag_count", -1)) == diag_count:
 			_record_mutex.unlock()
-			return by_id_cached
+			return ed
 	_record_mutex.unlock()
 	var by_id: Dictionary = {}
-	for raw_d in Array(c_dict.get("diagrams", [])):
-		if raw_d is Dictionary:
-			var did: String = str((raw_d as Dictionary).get("id", ""))
-			if did != "" and not by_id.has(did):
-				by_id[did] = raw_d
+	if raw_diags_v is Array:
+		for raw_d in raw_diags_v as Array:
+			if raw_d is Dictionary:
+				var did: String = str((raw_d as Dictionary).get("id", ""))
+				if did != "" and not by_id.has(did):
+					by_id[did] = raw_d
+	var new_entry := {
+		"cfg": c_dict,
+		"diag_count": diag_count,
+		"by_id": by_id,
+		"plans": {},
+	}
 	_record_mutex.lock()
 	if _record_cache.size() >= _MAX_RECORD_CACHE:
 		var dead: Array = []
@@ -123,9 +134,14 @@ static func _record_index(gd: GameData) -> Dictionary:
 			_record_cache.erase(cid)
 		if _record_cache.size() >= _MAX_RECORD_CACHE:
 			_record_cache.clear()
-	_record_cache[gid] = {"cfg": c_dict, "by_id": by_id}
+	_record_cache[gid] = new_entry
 	_record_mutex.unlock()
-	return by_id
+	return new_entry
+
+
+static func _record_index(gd: GameData) -> Dictionary:
+	var ed: Dictionary = _gd_entry(gd)
+	return ed["by_id"] as Dictionary if ed.has("by_id") else {}
 
 
 ## The catalogue record of [param id] in O(1) ({} when unknown; the default line has no record).
@@ -143,7 +159,14 @@ static func is_open(entry: Dictionary, level: int) -> bool:
 
 ## The number of nodes of [param diagram] open at [param level] (rule 3's N).
 static func open_count(diagram: Dictionary, level: int) -> int:
-	return Array(diagram.get("nodes", [])).filter(func(n): return is_open(n, level)).size()
+	var nodes_v: Variant = diagram.get("nodes", null)
+	if not (nodes_v is Array):
+		return 0
+	var cnt: int = 0
+	for n in nodes_v as Array:
+		if int((n as Dictionary).get("unlock", 1)) <= level:
+			cnt += 1
+	return cnt
 
 
 ## F1: diagram strength S = clamp(grade_mult[g] × level_growth^(L−1) × (1 + formation_power_pct / 100), S_min, S_max).
@@ -221,54 +244,304 @@ static func _matches(node: Dictionary, tags: Array) -> bool:
 	return true
 
 
+static func _build_plan(diagram: Dictionary, level: int) -> Dictionary:
+	var nodes_v: Variant = diagram.get("nodes", null)
+	var nodes: Array = nodes_v as Array if nodes_v is Array else []
+	var n_nodes: int = nodes.size()
+	var open_cnt: int = 0
+	var pos_indices := PackedInt32Array()
+	var pos_scores := PackedFloat64Array()
+	var pos_scopes: Array = []
+	var max_fit: float = 0.0
+	for i in n_nodes:
+		var nd: Dictionary = nodes[i] as Dictionary
+		if int(nd.get("unlock", 1)) > level:
+			continue
+		open_cnt += 1
+		var sc: float = float(nd.get("node_score", 0.0))
+		if sc <= 0.0:
+			continue
+		max_fit += sc
+		var rule_v: Variant = nd.get("rule", null)
+		var scope_packed := PackedStringArray()
+		if rule_v is Dictionary:
+			var sc_v: Variant = (rule_v as Dictionary).get("scope", null)
+			if sc_v is Array:
+				var sc_arr: Array = sc_v as Array
+				if not sc_arr.is_empty():
+					scope_packed.resize(sc_arr.size())
+					for si in sc_arr.size():
+						scope_packed[si] = str(sc_arr[si])
+			elif sc_v is PackedStringArray:
+				scope_packed = sc_v as PackedStringArray
+		# Insertion sort by (node_score DESC, node index ASC); i increases monotonically so ties stay in index order.
+		var ins: int = pos_indices.size()
+		pos_indices.append(i)
+		pos_scores.append(sc)
+		pos_scopes.append(scope_packed)
+		while ins > 0 and sc > pos_scores[ins - 1]:
+			pos_indices[ins] = pos_indices[ins - 1]
+			pos_scores[ins] = pos_scores[ins - 1]
+			pos_scopes[ins] = pos_scopes[ins - 1]
+			ins -= 1
+		pos_indices[ins] = i
+		pos_scores[ins] = sc
+		pos_scopes[ins] = scope_packed
+	return {
+		"rec": diagram,
+		"id": str(diagram.get("id", "")),
+		"node_count": n_nodes,
+		"open_count": open_cnt,
+		"pos_indices": pos_indices,
+		"pos_scores": pos_scores,
+		"pos_scopes": pos_scopes,
+		"max_fit": max_fit,
+	}
+
+
+static func _plans_for_level(gd: GameData, level: int) -> Dictionary:
+	var ed: Dictionary = _gd_entry(gd)
+	if ed.is_empty():
+		return {}
+	var plans_by_lv: Dictionary = ed["plans"] as Dictionary
+	_record_mutex.lock()
+	var lv_v: Variant = plans_by_lv.get(level, null)
+	if lv_v is Dictionary:
+		_record_mutex.unlock()
+		return lv_v as Dictionary
+	_record_mutex.unlock()
+	var built: Dictionary = {}
+	var by_id: Dictionary = ed["by_id"] as Dictionary
+	for did in by_id:
+		built[did] = _build_plan(by_id[did] as Dictionary, level)
+	_record_mutex.lock()
+	if not plans_by_lv.has(level):
+		plans_by_lv[level] = built
+	else:
+		built = plans_by_lv[level] as Dictionary
+	_record_mutex.unlock()
+	return built
+
+
+## Returns the cached static node plan for [param diagram] at [param level] under [param gd] (or builds one on the fly
+## when [param diagram] is not the exact catalogue record instance).
+static func plan_for(gd: GameData, diagram: Dictionary, level: int) -> Dictionary:
+	if gd != null:
+		var did: String = str(diagram.get("id", ""))
+		if did != "":
+			var lv_plans: Dictionary = _plans_for_level(gd, level)
+			var hit_v: Variant = lv_plans.get(did, null)
+			if hit_v is Dictionary and is_same((hit_v as Dictionary)["rec"], diagram):
+				return hit_v as Dictionary
+	return _build_plan(diagram, level)
+
+
+static func _build_tag_masks(arts: Array) -> Dictionary:
+	var tag_mask: Dictionary = {}
+	for ai in arts.size():
+		var a_dict: Dictionary = arts[ai] as Dictionary
+		var tags_v: Variant = a_dict.get("tags", null)
+		if tags_v == null:
+			continue
+		var bit: int = 1 << ai
+		if tags_v is Array:
+			for t in tags_v as Array:
+				var ts: String = t if t is String else str(t)
+				tag_mask[ts] = int(tag_mask.get(ts, 0)) | bit
+		elif tags_v is PackedStringArray:
+			for t in tags_v as PackedStringArray:
+				tag_mask[t] = int(tag_mask.get(t, 0)) | bit
+	return tag_mask
+
+
+static func _eval_fit_bitmask(plan: Dictionary, all_mask: int, tag_mask: Dictionary) -> float:
+	if all_mask == 0:
+		return 0.0
+	var pos_scores: PackedFloat64Array = plan["pos_scores"] as PackedFloat64Array
+	var n_pos: int = pos_scores.size()
+	if n_pos == 0:
+		return 0.0
+	var pos_scopes: Array = plan["pos_scopes"] as Array
+	var avail: int = all_mask
+	var fit: float = 0.0
+	for k in n_pos:
+		if avail == 0:
+			break
+		var scope: PackedStringArray = pos_scopes[k] as PackedStringArray
+		var sn: int = scope.size()
+		var cand: int = avail
+		if sn == 1:
+			cand &= int(tag_mask.get(scope[0], 0))
+		elif sn > 1:
+			for si in sn:
+				cand &= int(tag_mask.get(scope[si], 0))
+				if cand == 0:
+					break
+		if cand != 0:
+			avail &= ~(cand & -cand)
+			fit += pos_scores[k]
+	return fit
+
+
+static func _place_bitmask(plan: Dictionary, arts: Array, all_mask: int, tag_mask: Dictionary) -> Dictionary:
+	var placement: Array = []
+	placement.resize(int(plan["node_count"]))
+	placement.fill("")
+	if all_mask == 0:
+		return {"fit": 0.0, "placement": placement}
+	var pos_indices: PackedInt32Array = plan["pos_indices"] as PackedInt32Array
+	var pos_scores: PackedFloat64Array = plan["pos_scores"] as PackedFloat64Array
+	var pos_scopes: Array = plan["pos_scopes"] as Array
+	var n_pos: int = pos_scores.size()
+	var avail: int = all_mask
+	var fit: float = 0.0
+	for k in n_pos:
+		if avail == 0:
+			break
+		var scope: PackedStringArray = pos_scopes[k] as PackedStringArray
+		var sn: int = scope.size()
+		var cand: int = avail
+		if sn == 1:
+			cand &= int(tag_mask.get(scope[0], 0))
+		elif sn > 1:
+			for si in sn:
+				cand &= int(tag_mask.get(scope[si], 0))
+				if cand == 0:
+					break
+		if cand != 0:
+			var low_bit: int = cand & -cand
+			avail &= ~low_bit
+			var ai: int = 0
+			var m: int = low_bit
+			while (m & 1) == 0:
+				m >>= 1
+				ai += 1
+			placement[pos_indices[k]] = str((arts[ai] as Dictionary).id)
+			fit += pos_scores[k]
+	return {"fit": fit, "placement": placement}
+
+
+static func _place_general(plan: Dictionary, arts: Array) -> Dictionary:
+	var placement: Array = []
+	placement.resize(int(plan["node_count"]))
+	placement.fill("")
+	var n_arts: int = arts.size()
+	if n_arts == 0:
+		return {"fit": 0.0, "placement": placement}
+	var pos_indices: PackedInt32Array = plan["pos_indices"] as PackedInt32Array
+	var pos_scores: PackedFloat64Array = plan["pos_scores"] as PackedFloat64Array
+	var pos_scopes: Array = plan["pos_scopes"] as Array
+	var art_tags: Array = []
+	art_tags.resize(n_arts)
+	for ai in n_arts:
+		var tv: Variant = (arts[ai] as Dictionary).get("tags", null)
+		art_tags[ai] = tv as Array if tv is Array else (Array(tv) if tv != null else [])
+	var used := PackedByteArray()
+	used.resize(n_arts)
+	used.fill(0)
+	var fit: float = 0.0
+	for k in pos_scores.size():
+		var scope: PackedStringArray = pos_scopes[k] as PackedStringArray
+		var sn: int = scope.size()
+		for ai in n_arts:
+			if used[ai] != 0:
+				continue
+			var ok: bool = true
+			if sn > 0:
+				var t_arr: Array = art_tags[ai] as Array
+				for si in sn:
+					if not t_arr.has(scope[si]):
+						ok = false
+						break
+			if ok:
+				used[ai] = 1
+				placement[pos_indices[k]] = str((arts[ai] as Dictionary).id)
+				fit += pos_scores[k]
+				break
+	return {"fit": fit, "placement": placement}
+
+
 ## F4: places arts [param arts] ([{id, tags}], pool order) in [param diagram]'s nodes greedily (nodes by descending
 ## |node_score|, ties by index; each takes the unplaced art with the highest node_score × m, ties by pool order).
 ## Returns {fit, placement: [art id or "" per node]}.
 static func place(diagram: Dictionary, arts: Array, level: int = 99) -> Dictionary:
-	var nodes: Array = diagram.get("nodes", [])
-	var order: Array = range(nodes.size()).filter(func(i): return is_open(nodes[i], level))   # closed nodes stay empty
-	order.sort_custom(func(x, y):
-		var ax: float = absf(float(nodes[x].get("node_score", 0.0)))
-		var ay: float = absf(float(nodes[y].get("node_score", 0.0)))
-		return ax > ay or (ax == ay and x < y))
-	var placement: Array = []
-	placement.resize(nodes.size())
-	placement.fill("")
-	var used := {}
-	var fit: float = 0.0
-	for ni in order:
-		var best: int = -1
-		var best_v: float = -INF
-		for ai in arts.size():
-			if used.has(ai):
-				continue
-			var v: float = float(nodes[ni].get("node_score", 0.0)) * (1.0 if _matches(nodes[ni], Array(arts[ai].get("tags", []))) else 0.0)
-			if v > best_v:
-				best_v = v
-				best = ai
-		if best >= 0 and best_v > 0.0:   # an art goes only where it gains: a node whose scope no art meets stays empty,
-			used[best] = true            # and a drawback node is never filled by fit (2026-11-24: the starter's one art
-			placement[ni] = str(arts[best].id)   # sat inert in a heavy-arts node)
-			fit += best_v
-	return {"fit": fit, "placement": placement}
+	var plan: Dictionary = _build_plan(diagram, level)
+	var n_arts: int = arts.size()
+	if n_arts <= 62:
+		var all_mask: int = (1 << n_arts) - 1 if n_arts > 0 else 0
+		var tag_mask: Dictionary = _build_tag_masks(arts) if n_arts > 0 else {}
+		return _place_bitmask(plan, arts, all_mask, tag_mask)
+	return _place_general(plan, arts)
+
+
+## [method place] using [param gd]'s cached static node plan for catalogue diagrams (100% bit-identical to [method place]).
+static func place_for(gd: GameData, diagram: Dictionary, arts: Array, level: int = 99) -> Dictionary:
+	var plan: Dictionary = plan_for(gd, diagram, level)
+	var n_arts: int = arts.size()
+	if n_arts <= 62:
+		var all_mask: int = (1 << n_arts) - 1 if n_arts > 0 else 0
+		var tag_mask: Dictionary = _build_tag_masks(arts) if n_arts > 0 else {}
+		return _place_bitmask(plan, arts, all_mask, tag_mask)
+	return _place_general(plan, arts)
 
 
 ## Rule 12 and F4: the diagram an NPC takes from [param allowed] for its arts: the highest fit, ties to fewer nodes
 ## then the lower id; none (the default line) when the best fit is at or below fit_min. {diagram, placement, fit}.
 static func choose(gd: GameData, allowed: Array, arts: Array) -> Dictionary:
-	var best := {}
-	for d in allowed:
-		var r: Dictionary = place(d, arts, 1)   # an NPC's diagram is at level 1
-		var better: bool = best.is_empty() or float(r.fit) > float(best.fit) + 1e-9
-		if not better and absf(float(r.fit) - float(best.fit)) <= 1e-9:
-			var nd: int = Array(d.nodes).size()
-			var nb: int = Array(best.diagram.nodes).size()
-			better = nd < nb or (nd == nb and str(d.id) < str(best.diagram.id))
-		if better:
-			best = {"diagram": d, "placement": r.placement, "fit": float(r.fit)}
-	if best.is_empty() or float(best.fit) <= float(cfg(gd).fit_min):
+	if allowed.is_empty():
 		return {"diagram": {}, "placement": [], "fit": 0.0}
-	return best
+	var lv1_plans: Dictionary = _plans_for_level(gd, 1) if gd != null else {}
+	var n_arts: int = arts.size()
+	var use_mask: bool = n_arts <= 62
+	var all_mask: int = (1 << n_arts) - 1 if (use_mask and n_arts > 0) else 0
+	var tag_mask: Dictionary = _build_tag_masks(arts) if (use_mask and n_arts > 0) else {}
+
+	var has_best: bool = false
+	var best_d: Dictionary = {}
+	var best_plan: Dictionary = {}
+	var best_placement: Array = []
+	var best_fit: float = -INF
+	var best_nd: int = 0
+	var best_id: String = ""
+
+	for raw_d in allowed:
+		var d: Dictionary = raw_d as Dictionary
+		var did: String = str(d.get("id", ""))
+		var plan: Dictionary
+		var hit_v: Variant = lv1_plans.get(did, null)
+		if hit_v is Dictionary and is_same((hit_v as Dictionary)["rec"], d):
+			plan = hit_v as Dictionary
+		else:
+			plan = _build_plan(d, 1)
+		if has_best and float(plan["max_fit"]) < best_fit - 1e-6:
+			continue
+		var fit: float
+		var pl_opt: Array = []
+		if use_mask:
+			fit = _eval_fit_bitmask(plan, all_mask, tag_mask)
+		else:
+			var r: Dictionary = _place_general(plan, arts)
+			fit = float(r.fit)
+			pl_opt = r.placement as Array
+		var nd: int = int(plan["node_count"])
+		var better: bool = not has_best or fit > best_fit + 1e-9
+		if not better and absf(fit - best_fit) <= 1e-9:
+			better = nd < best_nd or (nd == best_nd and did < best_id)
+		if better:
+			has_best = true
+			best_d = d
+			best_plan = plan
+			best_fit = fit
+			best_nd = nd
+			best_id = did
+			if not use_mask:
+				best_placement = pl_opt
+
+	if not has_best or best_fit <= float(cfg(gd).fit_min):
+		return {"diagram": {}, "placement": [], "fit": 0.0}
+	if use_mask:
+		best_placement = _place_bitmask(best_plan, arts, all_mask, tag_mask)["placement"] as Array
+	return {"diagram": best_d, "placement": best_placement, "fit": best_fit}
 
 
 # --- Compiling into the loadout (Combat owns the fight; Formations owns the record) ------------------------------

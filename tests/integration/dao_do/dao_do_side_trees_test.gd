@@ -14,36 +14,34 @@ const CAP_16_NODE := 6580
 const CAP_17_NODE := 6542
 
 static var _gd_light: GameData
-static var _base_save_json: String = ""
 
 
 static func _light_gd() -> GameData:
 	if _gd_light == null:
-		_gd_light = GameData.load_from("res://assets/data")
-		_gd_light.world_gen().people.world_cultivators = 12
-		_gd_light.world_gen().people.world_cultivators_min = 0
-		var rk: Dictionary = _gd_light.file("combat_rankings")
+		var base: GameData = TestFixtures.game_data()
+		var files: Dictionary = {}
+		for k in base.registry.files().keys():
+			files[str(k)] = base.registry.files()[k]
+		var wg: Dictionary = (files["world_generation"] as Dictionary).duplicate(true)
+		wg["people"]["world_cultivators"] = 12
+		wg["people"]["world_cultivators_min"] = 0
+		files["world_generation"] = wg
+		var rk: Dictionary = (files["combat_rankings"] as Dictionary).duplicate(true)
 		rk["enabled"] = false
+		files["combat_rankings"] = rk
+		var gd := GameData.new()
+		gd.setup(DataRegistry.from_files(files))
+		_gd_light = gd
 	return _gd_light
 
 
 func _session() -> GameSession:
-	var gd: GameData = _light_gd()
-	if _base_save_json == "":
-		var llm0 := LlmService.new(gd)
-		llm0.enabled = false
-		var s0 := GameSession.new(gd, llm0, TestFixtures.tree())
-		s0.ratings_background = false
-		s0.new_game(7007, {"mode": "roll", "name": "SideTree Tester", "gender": "male", "origin": "tan_tu"})
-		s0.pending_event = {}
-		_base_save_json = JSON.stringify(s0.to_dict(), "", false, true)
-		s0.shutdown()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.ratings_background = false
-	var lr: Dictionary = s.load_dict(JSON.parse_string(_base_save_json))
-	assert_true(bool(lr.ok), "cached session load succeeds")
+	var s: GameSession = TestFixtures.cached_session(
+		7007,
+		{"mode": "roll", "name": "SideTree Tester", "gender": "male", "origin": "tan_tu"},
+		_light_gd()
+	)
+	assert_true(s != null and s.player != null, "cached session load succeeds")
 	s.pending_event = {}
 	return s
 
@@ -96,7 +94,7 @@ func _grant_tech_and_item(s: GameSession) -> Dictionary:
 # ==============================================================================
 
 func test_ac1_data_contract_and_frozen_v5_map_untouched() -> void:
-	var gd: GameData = _light_gd()
+	var gd: GameData = TestFixtures.game_data()
 	assert_true(gd.registry.has_file(SideTree.DATA_FILE), "DataRegistry loads assets/data/dao_do_side_trees.json")
 	var raw: Dictionary = SideTree.data(gd)
 	assert_eq(int(raw.get("schema_version", 0)), 1, "dao_do_side_trees.json has schema_version: 1")

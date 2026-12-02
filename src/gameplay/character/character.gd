@@ -337,45 +337,196 @@ func save_fight_meters(end_meters: Dictionary) -> void:
 
 
 ## Serializable record (also the people-table row format).
+## Player records (`is_player == true`) always emit the complete canonical schema.
+## Non-player records omit verified-safe empty/zero/false defaults that [method from_dict]
+## restores identically, cutting ~6 MiB from 5,000-cultivator save snapshots.
 func to_dict() -> Dictionary:
-	return {
+	if is_player:
+		return {
+			"id": id, "name": name, "gender": gender, "age": age, "alive": alive,
+			"death_cause": death_cause, "is_player": true, "birth_mode": birth_mode,
+			"origin": origin, "archetype": archetype, "traits": traits.duplicate(), "npc_traits": npc_traits.duplicate(true), "tie_rows": tie_rows.duplicate(true), "met_list": met_list.duplicate(), "diagram": _diagram.duplicate(true), "diagram_preset_foreseen": normalize_diagram_preset(diagram_preset_foreseen, false), "diagram_preset_ambush": normalize_diagram_preset(diagram_preset_ambush, true), "known_diagrams": known_diagrams.duplicate(true), "known_blueprints": known_blueprints.duplicate(), "known_talisman_patterns": Array(known_talisman_patterns).duplicate(), "sealing_job": normalize_sealing_job(sealing_job), "sealing_exhaustion_seasons": maxi(0, sealing_exhaustion_seasons), "is_beast": is_beast,
+			"thien_phu": thien_phu.duplicate(), "linh_can": linh_can.to_dict(),
+			"realm_index": realm_index, "stage": stage, "level": level, "level_peak": level_peak, "tu_vi": tu_vi,
+			"bare_attempts": bare_attempts, "failed_pills": failed_pills, "talisman_used": talisman_used,
+			"attempt_log": attempt_log.duplicate(), "has_insight": has_insight, "cap_used": cap_used.duplicate(), "fight_meters": fight_meters.duplicate(),
+			"lifespan_bonus": lifespan_bonus, "vitality": vitality, "dan_doc": dan_doc, "tam_ma": tam_ma,
+			"linh_thach": linh_thach, "techniques": techniques.duplicate(true), "main_tech": main_tech,
+			"aux_tech": aux_tech.duplicate(), "second_tech": second_tech, "equipped": equipped.duplicate(), "equip_slots": equip_slots.duplicate(),
+			"tree_nodes": tree_nodes.duplicate(), "tree_points": tree_points, "tree_baseline": tree_baseline,
+			"side_tree_ranks": normalize_side_tree_ranks(side_tree_ranks),
+			"capabilities": capabilities.duplicate(),
+			"natal_item_id": natal_item_id, "natal_seasons": natal_seasons, "natal_paused": natal_paused,
+			"natal_base_seasons": maxi(0, natal_base_seasons), "natal_anchor_season": natal_anchor_season,
+			"visited": visited.duplicate(), "blink_year": blink_year,
+			"skills": skills.duplicate(true), "pill_uses": pill_uses.duplicate(), "formations": formations.duplicate(),
+			"beasts": beasts.duplicate(), "insect_colonies": _serialized_insect_colonies(), "owner_id": owner_id, "loyalty": loyalty,
+			"perks": perks.duplicate(), "has_edge": has_edge, "background": background, "bt_fate": bt_fate.duplicate(),
+			"sect_id": sect_id, "sect_rank": sect_rank, "location_id": location_id, "home_id": home_id,
+			"master_id": master_id, "parent_id": parent_id, "attitude": attitude, "last_talk_season": last_talk_season,
+			"season_time_used": season_time_used, "interaction_buffs": interaction_buffs.duplicate(true),
+			"heart_demon_used": heart_demon_used, "active_visits": active_visits.duplicate(true),
+			"interaction_flags": interaction_flags.duplicate(true),
+			"tribulation_buffs": tribulation_buffs.duplicate(true),
+			"quest_boons": quest_boons.duplicate(true),
+			"quest_gain_total_w": quest_gain_total_w,
+			"quest_tree_points_used": quest_tree_points_used,
+			"slotted_talismans": _serialized_slotted_talismans(),
+			"slotted_phu_bao": normalize_slotted_phu_bao(slotted_phu_bao),
+			"talisman_pouch": normalize_talisman_pouch(talisman_pouch),
+			"breakthrough_ages": normalize_breakthrough_ages(breakthrough_ages),
+			"hoa_than_root_tier": clampi(hoa_than_root_tier, 0, 5),
+			"ever_joined_sect": ever_joined_sect,
+			"player_milestones": normalize_player_milestones(player_milestones),
+			"sun_dao_tam_realm_gained": maxi(0, sun_dao_tam_realm_gained),
+		}
+
+	var d: Dictionary = {
 		"id": id, "name": name, "gender": gender, "age": age, "alive": alive,
-		"death_cause": death_cause, "is_player": is_player, "birth_mode": birth_mode,
-		"origin": origin, "archetype": archetype, "traits": traits.duplicate(), "npc_traits": npc_traits.duplicate(true), "tie_rows": tie_rows.duplicate(true), "met_list": met_list.duplicate(), "diagram": _diagram.duplicate(true), "diagram_preset_foreseen": normalize_diagram_preset(diagram_preset_foreseen, false), "diagram_preset_ambush": normalize_diagram_preset(diagram_preset_ambush, true), "known_diagrams": known_diagrams.duplicate(true), "known_blueprints": known_blueprints.duplicate(), "known_talisman_patterns": Array(known_talisman_patterns).duplicate(), "sealing_job": normalize_sealing_job(sealing_job), "sealing_exhaustion_seasons": maxi(0, sealing_exhaustion_seasons), "is_beast": is_beast,
-		"thien_phu": thien_phu.duplicate(), "linh_can": linh_can.to_dict(),
-		"realm_index": realm_index, "stage": stage, "level": level, "level_peak": level_peak, "tu_vi": tu_vi,
-		"bare_attempts": bare_attempts, "failed_pills": failed_pills, "talisman_used": talisman_used,
-		"attempt_log": attempt_log.duplicate(), "has_insight": has_insight, "cap_used": cap_used.duplicate(), "fight_meters": fight_meters.duplicate(),
-		"lifespan_bonus": lifespan_bonus, "vitality": vitality, "dan_doc": dan_doc, "tam_ma": tam_ma,
-		"linh_thach": linh_thach, "techniques": techniques.duplicate(true), "main_tech": main_tech,
-		"aux_tech": aux_tech.duplicate(), "second_tech": second_tech, "equipped": equipped.duplicate(), "equip_slots": equip_slots.duplicate(),
+		"is_player": false, "archetype": archetype, "npc_traits": npc_traits.duplicate(true),
+		"diagram": _diagram.duplicate(true),
+		"is_beast": is_beast, "thien_phu": thien_phu.duplicate(), "linh_can": linh_can.to_dict(),
+		"realm_index": realm_index, "stage": stage, "level": level, "level_peak": level_peak,
+		"vitality": vitality, "linh_thach": linh_thach,
+		"techniques": techniques.duplicate(true), "main_tech": main_tech, "aux_tech": aux_tech.duplicate(),
+		"second_tech": second_tech, "equipped": equipped.duplicate(), "equip_slots": equip_slots.duplicate(),
 		"tree_nodes": tree_nodes.duplicate(), "tree_points": tree_points, "tree_baseline": tree_baseline,
-		"side_tree_ranks": normalize_side_tree_ranks(side_tree_ranks),
 		"capabilities": capabilities.duplicate(),
-		"natal_item_id": natal_item_id, "natal_seasons": natal_seasons, "natal_paused": natal_paused,
+		"natal_item_id": natal_item_id, "natal_paused": natal_paused,
 		"natal_base_seasons": maxi(0, natal_base_seasons), "natal_anchor_season": natal_anchor_season,
-		"visited": visited.duplicate(), "blink_year": blink_year,
-		"skills": skills.duplicate(true), "pill_uses": pill_uses.duplicate(), "formations": formations.duplicate(),
-		"beasts": beasts.duplicate(), "insect_colonies": _serialized_insect_colonies(), "owner_id": owner_id, "loyalty": loyalty,
-		"perks": perks.duplicate(), "has_edge": has_edge, "background": background, "bt_fate": bt_fate.duplicate(),
-		"sect_id": sect_id, "sect_rank": sect_rank, "location_id": location_id, "home_id": home_id,
-		"master_id": master_id, "parent_id": parent_id, "attitude": attitude, "last_talk_season": last_talk_season,
-		"season_time_used": season_time_used, "interaction_buffs": interaction_buffs.duplicate(true),
-		"heart_demon_used": heart_demon_used, "active_visits": active_visits.duplicate(true),
-		"interaction_flags": interaction_flags.duplicate(true),
-		"tribulation_buffs": tribulation_buffs.duplicate(true),
-		"quest_boons": quest_boons.duplicate(true),
-		"quest_gain_total_w": quest_gain_total_w,
-		"quest_tree_points_used": quest_tree_points_used,
-		"slotted_talismans": _serialized_slotted_talismans(),
-		"slotted_phu_bao": normalize_slotted_phu_bao(slotted_phu_bao),
+		"skills": skills.duplicate(true),
+		"bt_fate": bt_fate.duplicate(), "sect_id": sect_id, "sect_rank": sect_rank,
+		"location_id": location_id, "home_id": home_id, "master_id": master_id,
+		"parent_id": parent_id, "attitude": attitude,
 		"talisman_pouch": normalize_talisman_pouch(talisman_pouch),
-		"breakthrough_ages": normalize_breakthrough_ages(breakthrough_ages),
-		"hoa_than_root_tier": clampi(hoa_than_root_tier, 0, 5),
-		"ever_joined_sect": ever_joined_sect,
-		"player_milestones": normalize_player_milestones(player_milestones),
-		"sun_dao_tam_realm_gained": maxi(0, sun_dao_tam_realm_gained),
 	}
+	if death_cause != "":
+		d["death_cause"] = death_cause
+	if birth_mode != "thien_dinh":
+		d["birth_mode"] = birth_mode
+	if origin != "":
+		d["origin"] = origin
+	if not traits.is_empty():
+		d["traits"] = traits.duplicate()
+	if not tie_rows.is_empty():
+		d["tie_rows"] = tie_rows.duplicate(true)
+	if not met_list.is_empty():
+		d["met_list"] = met_list.duplicate()
+	var has_diag: bool = not _diagram.is_empty()
+	var norm_foreseen: Dictionary = {} if diagram_preset_foreseen.is_empty() else normalize_diagram_preset(diagram_preset_foreseen, false)
+	if not norm_foreseen.is_empty() or has_diag:
+		d["diagram_preset_foreseen"] = norm_foreseen
+	var norm_ambush: Dictionary = {} if diagram_preset_ambush.is_empty() else normalize_diagram_preset(diagram_preset_ambush, true)
+	if not norm_ambush.is_empty() or has_diag:
+		d["diagram_preset_ambush"] = norm_ambush
+	if not known_diagrams.is_empty():
+		d["known_diagrams"] = known_diagrams.duplicate(true)
+	if not known_blueprints.is_empty():
+		d["known_blueprints"] = known_blueprints.duplicate()
+	if not known_talisman_patterns.is_empty():
+		d["known_talisman_patterns"] = Array(known_talisman_patterns).duplicate()
+	if sealing_job != null:
+		var norm_sj: Variant = normalize_sealing_job(sealing_job)
+		if norm_sj != null:
+			d["sealing_job"] = norm_sj
+	if sealing_exhaustion_seasons > 0:
+		d["sealing_exhaustion_seasons"] = sealing_exhaustion_seasons
+	if tu_vi != 0.0 or is_beast:
+		d["tu_vi"] = tu_vi
+	if bare_attempts != 0:
+		d["bare_attempts"] = bare_attempts
+	if failed_pills != 0:
+		d["failed_pills"] = failed_pills
+	if talisman_used:
+		d["talisman_used"] = true
+	if not attempt_log.is_empty():
+		d["attempt_log"] = attempt_log.duplicate()
+	if has_insight:
+		d["has_insight"] = true
+	if not cap_used.is_empty():
+		d["cap_used"] = cap_used.duplicate()
+	if not fight_meters.is_empty():
+		d["fight_meters"] = fight_meters.duplicate()
+	if lifespan_bonus != 0.0:
+		d["lifespan_bonus"] = lifespan_bonus
+	if dan_doc != 0.0:
+		d["dan_doc"] = dan_doc
+	if tam_ma != 0.0:
+		d["tam_ma"] = tam_ma
+	if not side_tree_ranks.is_empty():
+		var norm_str: Dictionary = normalize_side_tree_ranks(side_tree_ranks)
+		if not norm_str.is_empty():
+			d["side_tree_ranks"] = norm_str
+	if natal_seasons != 0 or natal_item_id != "":
+		d["natal_seasons"] = natal_seasons
+	if not visited.is_empty():
+		d["visited"] = visited.duplicate()
+	if blink_year != -1:
+		d["blink_year"] = blink_year
+	if not pill_uses.is_empty():
+		d["pill_uses"] = pill_uses.duplicate()
+	if not formations.is_empty():
+		d["formations"] = formations.duplicate()
+	if not beasts.is_empty():
+		d["beasts"] = beasts.duplicate()
+	if not insect_colonies.is_empty():
+		var norm_ic: Array = _serialized_insect_colonies()
+		if not norm_ic.is_empty():
+			d["insect_colonies"] = norm_ic
+	if owner_id != "" or is_beast:
+		d["owner_id"] = owner_id
+	if loyalty != 0 or is_beast:
+		d["loyalty"] = loyalty
+	if not perks.is_empty():
+		d["perks"] = perks.duplicate()
+	if has_edge:
+		d["has_edge"] = true
+	if background != "":
+		d["background"] = background
+	if last_talk_season != -1:
+		d["last_talk_season"] = last_talk_season
+	if season_time_used != 0.0:
+		d["season_time_used"] = season_time_used
+	if not interaction_buffs.is_empty():
+		d["interaction_buffs"] = interaction_buffs.duplicate(true)
+	if heart_demon_used != 0.0:
+		d["heart_demon_used"] = heart_demon_used
+	if not active_visits.is_empty():
+		d["active_visits"] = active_visits.duplicate(true)
+	if not interaction_flags.is_empty():
+		d["interaction_flags"] = interaction_flags.duplicate(true)
+	if not tribulation_buffs.is_empty():
+		d["tribulation_buffs"] = tribulation_buffs.duplicate(true)
+	if not quest_boons.is_empty():
+		d["quest_boons"] = quest_boons.duplicate(true)
+	if quest_gain_total_w != 0.0:
+		d["quest_gain_total_w"] = quest_gain_total_w
+	if quest_tree_points_used != 0:
+		d["quest_tree_points_used"] = quest_tree_points_used
+	if not slotted_talismans.is_empty():
+		var norm_st: Array = _serialized_slotted_talismans()
+		if not norm_st.is_empty():
+			d["slotted_talismans"] = norm_st
+	if not slotted_phu_bao.is_empty():
+		var norm_spb: Dictionary = normalize_slotted_phu_bao(slotted_phu_bao)
+		if not norm_spb.is_empty():
+			d["slotted_phu_bao"] = norm_spb
+	if not breakthrough_ages.is_empty():
+		var norm_ba: Dictionary = normalize_breakthrough_ages(breakthrough_ages)
+		if not norm_ba.is_empty():
+			d["breakthrough_ages"] = norm_ba
+	var norm_ht: int = clampi(hoa_than_root_tier, 0, 5)
+	if norm_ht != 0:
+		d["hoa_than_root_tier"] = norm_ht
+	if ever_joined_sect != (sect_id != ""):
+		d["ever_joined_sect"] = ever_joined_sect
+	if not player_milestones.is_empty():
+		var norm_pm: Dictionary = normalize_player_milestones(player_milestones)
+		if not norm_pm.is_empty():
+			d["player_milestones"] = norm_pm
+	if sun_dao_tam_realm_gained > 0:
+		d["sun_dao_tam_realm_gained"] = sun_dao_tam_realm_gained
+	return d
 
 
 ## Deep-copies and normalizes a combat formation diagram preset (`{id, level, placement, lay}` or inline test

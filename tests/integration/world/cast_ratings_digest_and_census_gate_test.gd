@@ -15,7 +15,10 @@ extends DaoTestSuite
 ##         5,000-NPC worldgen <= 30 s, living cultivators >= 5,000, and synchronous player rating panel <= 200 ms.
 
 
-func _clone_gd(base: GameData, patch_fn: Callable = Callable()) -> GameData:
+static var _gd_shipped: GameData = null
+
+
+static func _clone_gd(base: GameData, patch_fn: Callable = Callable()) -> GameData:
 	var files: Dictionary = {}
 	for k in base.registry.files().keys():
 		files[str(k)] = base.registry.files()[k]
@@ -23,8 +26,23 @@ func _clone_gd(base: GameData, patch_fn: Callable = Callable()) -> GameData:
 		patch_fn.call(files)
 	var gd := GameData.new()
 	gd.setup(DataRegistry.from_files(files))
-	gd.freeze()
 	return gd
+
+
+## Shallow-clones TestFixtures.game_data() while restoring the only two files TestFixtures mutates
+## (world_generation.json and combat_rankings.json) directly from disk, avoiding redundant full
+## GameData.load_from("res://assets/data") disk reloads while preserving genuine 5,000-NPC shipped data.
+static func _shipped_gd() -> GameData:
+	if _gd_shipped == null:
+		var wg_raw: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/data/world_generation.json"))
+		var rk_raw: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/data/combat_rankings.json"))
+		_gd_shipped = _clone_gd(TestFixtures.game_data(), func(files: Dictionary) -> void:
+			if wg_raw is Dictionary:
+				files["world_generation"] = wg_raw
+			if rk_raw is Dictionary:
+				files["combat_rankings"] = rk_raw
+		)
+	return _gd_shipped
 
 
 # ================================================================================================
@@ -32,7 +50,7 @@ func _clone_gd(base: GameData, patch_fn: Callable = Callable()) -> GameData:
 # ================================================================================================
 
 func test_ac1_selective_cast_asset_digest_and_tamper_invalidation() -> void:
-	var shipped := GameData.load_from("res://assets/data")
+	var shipped := TestFixtures.game_data()
 
 	# 1. CAST_ASSET_FILES registers creatures_linh_thu and creatures_linh_trung; conditional diagram files gate on npc_use.
 	assert_true(RatingService.CAST_ASSET_FILES.has("creatures_linh_thu"), "CAST_ASSET_FILES includes creatures_linh_thu")
@@ -243,7 +261,7 @@ func test_ac1_selective_cast_asset_digest_and_tamper_invalidation() -> void:
 # ================================================================================================
 
 func test_ac2_and_ac3_shipped_cast_ratings_5000_npc_census_and_budgets() -> void:
-	var shipped := GameData.load_from("res://assets/data")
+	var shipped := _shipped_gd()
 	var pre: Dictionary = shipped.file(RatingService.CAST_RATINGS_FILE)
 	var hist: Dictionary = shipped.file(WorldBuilder.HISTORY_FILE)
 
@@ -384,7 +402,7 @@ func test_ac2_and_ac3_shipped_cast_ratings_5000_npc_census_and_budgets() -> void
 
 
 func test_ac3_allocator_budgets_at_120_and_566_points() -> void:
-	var shipped := GameData.load_from("res://assets/data")
+	var shipped := TestFixtures.game_data()
 	var tree := TestFixtures.tree()
 	var db := WorldDB.new()
 	var bg := BuildGenerator.new(shipped, tree, db)

@@ -104,11 +104,6 @@ static func make(gd: GameData, tree: DaoDoTree, db: WorldDB, items: ItemFactory,
 			var fate_rng := RandomNumberGenerator.new()
 			fate_rng.seed = RngUtils.stable_hash("%s:cast_fate:%s" % [game_seed, str(p.key)])
 			c.bt_fate = {"realm": c.realm_index, "ok": fate_rng.randf() < float(q0[c.realm_index])}
-	var rec: Dictionary = c.to_dict()
-	rec["created_by"] = "cast"
-	if p.has("fates") and p.fates != null:
-		rec["fates"] = p.fates.duplicate(true) if (p.fates is Dictionary or p.fates is Array) else p.fates
-	db.put("people", rec)
 	# Step 2: Cultivation techniques
 	var main: Dictionary = b.get("main", {})
 	_learn(gd, db, items, c, str(main.get("tech", "")), int(main.get("layer", 1)), true)
@@ -137,10 +132,19 @@ static func make(gd: GameData, tree: DaoDoTree, db: WorldDB, items: ItemFactory,
 	if c.tree_points > 0:
 		# Wall-clock budget disabled (0.0) for deterministic cast/export/CI builds (ADR-0014, Rule 5c).
 		builds.allocate(c, rng, leftover_focus(gd, c, start_id), {}, 0.0)
-	# Step 4: Gear (fresh StatSheet now includes Đạo Đồ + traits + techniques; AC-NB-18 QR 1-worn / 2nd-held)
+	# Step 4: Gear (base-slot fast path + lazy combat pre-item StatSheet; AC-NB-18 QR 1-worn / 2nd-held)
 	var nb_cfg: Dictionary = gd.world_gen().get("npc_builds", {})
 	var qr_equip_cap: int = mini(int(nb_cfg.get("artifacts_base", 1)), int(nb_cfg.get("artifacts_max", 3)))
-	var sheet := StatSheet.build(c, gd, db, tree)
+	var eq_cfg: Dictionary = gd.artifacts_file().equip
+	var base_slots: Dictionary = eq_cfg.base_slots
+	var slot_roles: Dictionary = eq_cfg.slot_roles
+	var base_names: Array = base_slots.keys()
+	var by_realm: Array = eq_cfg.extra_slots_by_realm
+	var realm_extra: int = int(by_realm[clampi(c.realm_index, 0, by_realm.size() - 1)])
+	var no_neg_slots: bool = not bool(BuildGenerator._gd_slot_risks(gd)["has_neg"]) and BuildGenerator._tree_slot_flags(tree)[1].is_empty()
+	var extra_used: int = 0
+	var used_base := {}
+	var pre_sheet: StatSheet = null
 	for g in b.get("gear", []):
 		var art: Dictionary = _make_gear_item(gd, db, items, rng, c, g, year)
 		if art.is_empty():
@@ -151,8 +155,23 @@ static func make(gd: GameData, tree: DaoDoTree, db: WorldDB, items: ItemFactory,
 		# piece at world start; extra pieces remain in WorldDB as unequipped Held inventory until FE breakthrough.
 		if c.realm_index == 0 and c.equipped.size() >= qr_equip_cap:
 			continue
-		var slot: String = EquipSlots.slot_for(c, gd, db, sheet, art)
+		var slot: String = ""
+		for bslot in base_names:
+			var bsn: String = str(bslot)
+			if int(used_base.get(bsn, 0)) < int(base_slots[bslot]) and BuildGenerator._art_fits_base_slot(gd, slot_roles, art, bsn):
+				slot = bsn
+				used_base[bsn] = int(used_base.get(bsn, 0)) + 1
+				break
+		if slot == "":
+			if no_neg_slots and extra_used < realm_extra:
+				slot = EquipSlots.EXTRA
+			else:
+				if pre_sheet == null:
+					pre_sheet = StatSheet.build_combat_pre_item(c, gd, db, tree)
+				slot = EquipSlots.slot_for(c, gd, db, pre_sheet, art)
 		if slot != "":
+			if slot == EquipSlots.EXTRA:
+				extra_used += 1
 			c.equipped.append(aid)
 			c.equip_slots[aid] = slot
 	for hg in b.get("held_gear", []):
@@ -177,13 +196,14 @@ static func make(gd: GameData, tree: DaoDoTree, db: WorldDB, items: ItemFactory,
 	# and Phase B4 flag-gated Combat Formation Diagram (#17) + Talisman Pouch (#18) (Rules 9a-b, AC-NB-21..22)
 	var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4)))
 	var now_s: int = Ties.now(db) if db.has_record("world", "w_clock") else year * spy
-	BuildGenerator.attune_npc_natal(c, gd, db, tree, now_s, false, sheet)
+	BuildGenerator.attune_npc_natal(c, gd, db, tree, now_s, false, pre_sheet)
+	var post_sheet: StatSheet = null
 	var authored_diag: Variant = b.get("diagram", null)
 	if authored_diag is Dictionary and not (authored_diag as Dictionary).is_empty():
 		c.diagram = (authored_diag as Dictionary).duplicate(true)
 	elif gd.registry != null and gd.registry.has_file(Diagrams.FILE) and bool(Diagrams.cfg(gd).get("npc_use", false)):
-		var b4_sheet := StatSheet.build(c, gd, db, tree)
-		c.diagram = BuildGenerator.select_npc_diagram(c, gd, db, b4_sheet, tree)
+		post_sheet = pre_sheet.clone_and_apply_items(c, gd, db) if pre_sheet != null else StatSheet.build_combat(c, gd, db, tree)
+		c.diagram = BuildGenerator.select_npc_diagram(c, gd, db, post_sheet, tree)
 	BuildGenerator.populate_talisman_pouch(c, gd, db, items, game_seed, false)
 	var fresh: Dictionary = c.to_dict()
 	fresh["created_by"] = "cast"
@@ -191,7 +211,9 @@ static func make(gd: GameData, tree: DaoDoTree, db: WorldDB, items: ItemFactory,
 		fresh["exception"] = exception
 	if p.has("fates") and p.fates != null:
 		fresh["fates"] = p.fates.duplicate(true) if (p.fates is Dictionary or p.fates is Array) else p.fates
-	fresh["power"] = builds.power_of(c)
+	if post_sheet == null and pre_sheet != null:
+		post_sheet = pre_sheet.clone_and_apply_items(c, gd, db)
+	fresh["power"] = builds._power_and_cache(c, fresh, post_sheet)
 	db.put("people", fresh)
 	return c
 
@@ -219,15 +241,30 @@ static var _tpl_cache: Dictionary = {}
 
 
 static func _templates(gd: GameData) -> Dictionary:
+	if gd == null:
+		return {}
 	var key: int = gd.get_instance_id()
-	if _tpl_cache.has(key):
-		return _tpl_cache[key]
+	var cp_file: Dictionary = gd.cong_phap_file()
+	var hit: Variant = _tpl_cache.get(key, null)
+	if hit is Dictionary:
+		var hd: Dictionary = hit as Dictionary
+		if is_instance_id_valid(key) and is_same(instance_from_id(key), gd) and is_same(hd.get("src", null), cp_file):
+			return hd["by_id"] as Dictionary
 	var by_id: Dictionary = {}
-	for t in gd.cong_phap_file().get("templates", []):
+	for t in cp_file.get("templates", []):
 		var tid: String = str(t.id)
 		if not by_id.has(tid):
 			by_id[tid] = t
-	_tpl_cache[key] = by_id
+	if _tpl_cache.size() >= 64:
+		var dead: Array = []
+		for cid in _tpl_cache:
+			if not is_instance_id_valid(int(cid)):
+				dead.append(cid)
+		for cid in dead:
+			_tpl_cache.erase(cid)
+		if _tpl_cache.size() >= 64:
+			_tpl_cache.clear()
+	_tpl_cache[key] = {"src": cp_file, "by_id": by_id}
 	return by_id
 
 
