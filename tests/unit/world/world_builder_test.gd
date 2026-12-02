@@ -82,14 +82,28 @@ func test_the_fifty_sects_start_as_authored_with_their_leaders() -> void:
 
 func test_the_chronicle_and_annals_are_the_event_log_in_order() -> void:
 	var events: Array = _db.all("events")
-	assert_eq(events.size(), _hist().events.size(), "every landmark and annal, nothing generated")
-	var last: int = -1
+	var chronicle: Array = []
+	var way_facts: Array = []
 	for e in events:
+		if str(e.get("type", "")) == "npc_dao_way":
+			way_facts.append(e)
+		else:
+			chronicle.append(e)
+	assert_eq(chronicle.size(), _hist().events.size(), "every landmark and annal, nothing generated")
+	var last: int = -1
+	for e in chronicle:
 		assert_true(int(e.year) >= last, "ordered by year")
 		last = int(e.year)
 		assert_true(bool(e.data.get("authored", false)), "authored")
-	var c001: Array = events.filter(func(e): return str(e.data.id) == "C001")
+	var c001: Array = chronicle.filter(func(e): return str(Dictionary(e.get("data", {})).get("id", "")) == "C001")
+	assert_eq(c001.size(), 1, "C001 landmark present")
 	assert_eq(str(c001[0].text), str(_hist().events.filter(func(e): return str(e.id) == "C001")[0].text_vi), "canon Vietnamese text")
+	# AC-DAO-25 (dao.md Rule 11): each living Way-bearing NPC logs exactly one WorldDB npc_dao_way fact at start year.
+	var way_holders: int = _db.find("people", func(p): return bool(p.get("alive", false)) and not Array(p.get("ways_unlocked", [])).is_empty()).size()
+	assert_eq(way_facts.size(), way_holders, "exactly one npc_dao_way fact per living Way-bearing NPC")
+	for wf in way_facts:
+		assert_true(bool(Dictionary(wf.get("data", {})).get("fact", false)), "npc_dao_way marked as WorldDB fact")
+		assert_eq(int(wf.year), 1200, "npc_dao_way fact stamped at start year 1200")
 
 
 func test_the_fixed_cast_is_the_same_in_every_game() -> void:

@@ -6777,7 +6777,7 @@ func _free_unparented_member_nodes() -> void:
 		_alert_row, _hint_banner, _reminder_pip, _reminder_pip_lbl, _z3, _z4, _z5, _mode_legend,
 		_toast_stack, _stones, _box_life, _box_cult, _box_power, _box_renown, _box_sect, _season,
 		_focus, _zoom_button, _comparison, _end_turn, _turn_note, _sheet_button, _portrait, _panel,
-		_province, _fight, _people_list, _places, _win, _menu, _full, _dao_do_screen, _tribulation_screen,
+		_province, _fight, _people_list, _places, _win, _menu, _audio, _full, _dao_do_screen, _tribulation_screen,
 		_succession_screen, _refining_screen, _talisman_screen, _sealing_strip, _sealing_label,
 		_sealing_bar, _sealing_stop_btn, _sealing_step_btn, _sealing_inspect_btn, _sealing_cancel_btn,
 		_multi_strip, _multi_label, _multi_bar, _multi_stop_btn, _multi_step_btn, _multi_end_btn,

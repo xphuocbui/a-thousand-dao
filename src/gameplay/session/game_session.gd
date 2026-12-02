@@ -4740,6 +4740,9 @@ func _multi_step_retreat_until_ripe(opts: Dictionary) -> Dictionary:
 		_multi_run["paused"] = true
 		_multi_run["stop_reason"] = stop_reason
 		var digest_p: Dictionary = _compile_seclusion_digest(digest_ids) if elapsed_now >= 2 else {}
+		lines.append("Retreat paused (%s) after %d season(s)." % [stop_reason, elapsed_now])
+		if not digest_p.is_empty():
+			lines.append_array(Array(digest_p.get("lines", [])))
 		sync_player()
 		_bump_state_revision()
 		return {
