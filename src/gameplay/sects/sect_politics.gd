@@ -360,7 +360,7 @@ static func _sorted_war_members(db: WorldDB, sid: String) -> Array:
 		var pruned: bool = false
 		for pid in mem_ids:
 			var spid: String = str(pid)
-			var p: Dictionary = db.get_record("people", spid)
+			var p: Dictionary = db.peek_record("people", spid)
 			if p.is_empty() or not bool(p.get("alive", false)) or str(p.get("sect_id", "")) != sid:
 				pruned = true
 				continue
@@ -521,7 +521,7 @@ static func pulls_of(gd: GameData, db: WorldDB, s: Dictionary) -> Dictionary:
 		if cached is Array:
 			var ca: Array = cached as Array
 			if str(ca[0]) == lid:
-				var head: Dictionary = db.get_record("people", lid) if lid != "" else {}
+				var head: Dictionary = db.peek_record("people", lid) if lid != "" else {}
 				var nt: Dictionary = head.get("npc_traits", {})
 				var gv: Variant = nt.get("gained", null)
 				var gn: int = (gv as Array).size() if gv is Array else 0
@@ -534,7 +534,7 @@ static func pulls_of(gd: GameData, db: WorldDB, s: Dictionary) -> Dictionary:
 					return res_c
 	var p := NpcTraits.leader_pulls(gd, db, s) if gd.registry.has_file(NpcTraits.FILE) else {}
 	if same_db:
-		var head2: Dictionary = db.get_record("people", lid) if lid != "" else {}
+		var head2: Dictionary = db.peek_record("people", lid) if lid != "" else {}
 		var nt2: Dictionary = head2.get("npc_traits", {})
 		var gv2: Variant = nt2.get("gained", null)
 		var gn2: int = (gv2 as Array).size() if gv2 is Array else 0
@@ -632,11 +632,18 @@ static func season(gd: GameData, db: WorldDB, money: MoneyLedger, year: int, sea
 	for s in active:
 		if str(s.get("kind", "")) == "great":
 			greats.append(s)
-		var head: Dictionary = db.get_record("people", str(s.get("leader_id", "")))
+		var head_id: String = str(s.get("leader_id", ""))
+		var head: Dictionary = db.peek_record("people", head_id) if head_id != "" else {}
 		if not head.is_empty():
 			var nt: Dictionary = head.get("npc_traits", {})
 			if not nt.is_empty():
+				var had_g: int = (nt.get("gained") as Array).size() if nt.get("gained") is Array else 0
+				var had_c: bool = nt.get("coping") is Dictionary and not (nt.get("coping") as Dictionary).is_empty()
 				NpcTraits.fade(head, _season_key)
+				var now_g: int = (nt.get("gained") as Array).size() if nt.get("gained") is Array else 0
+				var now_c: bool = nt.get("coping") is Dictionary and not (nt.get("coping") as Dictionary).is_empty()
+				if now_g != had_g or now_c != had_c:
+					db.mark_s2_dirty(head_id)
 	var wars_rec: Dictionary = db.get_record("world", WARS)
 	var pre_war_sects := {}
 	for w in wars_rec.get("wars", []):

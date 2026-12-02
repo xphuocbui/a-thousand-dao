@@ -1747,7 +1747,7 @@ static func cancel_auction(db: WorldDB, auction_id: String, player: Character = 
 				else:
 					db.remove("items", iid)
 			else:
-				var crec: Dictionary = db.get_record("people", cid)
+				var crec: Dictionary = db.peek_record("people", cid)
 				var is_player_c: bool = (player != null and cid == player.id) or bool(crec.get("is_player", false))
 				if is_player_c:
 					var at_venue: bool = (player != null and player.location_id == place_id) or str(crec.get("location_id", "")) == place_id
@@ -2517,7 +2517,7 @@ static func _settle_lot(
 					db.set_owner(item, claim_owner(place_id, player.id))
 					delivery = "claim_box"
 			else:
-				var crec: Dictionary = db.get_record("people", consignor_id)
+				var crec: Dictionary = db.peek_record("people", consignor_id)
 				if not crec.is_empty() and bool(crec.get("alive", false)):
 					db.set_owner(item, consignor_id)
 					delivery = "npc_inventory"
@@ -3286,7 +3286,7 @@ static func _consignor_sect_of(db: WorldDB, lot: Dictionary) -> String:
 	if stored != "":
 		return stored
 	if db != null:
-		return str(db.get_record("people", cid).get("sect_id", ""))
+		return str(db.peek_record("people", cid).get("sect_id", ""))
 	return ""
 
 
@@ -3754,7 +3754,7 @@ static func _build_auction_budget_idx_from_season(
 			var cid: String = str(cid_k)
 			if entry_by_id.has(cid):
 				continue
-			var npc: Dictionary = db.get_record("people", cid)
+			var npc: Dictionary = db.peek_record("people", cid)
 			if npc.is_empty() or not bool(npc.get("alive", false)) or bool(npc.get("is_player", false)) or bool(npc.get("is_beast", false)):
 				continue
 			var pr: String = str(_place_cache_region_map.get(str(npc.get("location_id", "")), ""))
@@ -3792,7 +3792,7 @@ static func _build_auction_budget_idx_from_season(
 			var cid: String = str(cid_k)
 			if entry_by_id.has(cid):
 				continue
-			var npc: Dictionary = db.get_record("people", cid)
+			var npc: Dictionary = db.peek_record("people", cid)
 			if npc.is_empty() or not bool(npc.get("alive", false)) or bool(npc.get("is_player", false)) or bool(npc.get("is_beast", false)):
 				continue
 			var pr: String = str(_place_cache_region_map.get(str(npc.get("location_id", "")), ""))
@@ -4210,7 +4210,7 @@ static func _sweep_dead_npc_lots(db: WorldDB, auc: Dictionary) -> void:
 		var cid: String = str(lot.get("consignor_id", ""))
 		if cid == "":
 			continue
-		var crec: Dictionary = db.get_record("people", cid)
+		var crec: Dictionary = db.peek_record("people", cid)
 		if crec.is_empty() or not bool(crec.get("alive", false)):
 			lot["status"] = "cancelled"
 			lot["reserved_listing_fee"] = 0

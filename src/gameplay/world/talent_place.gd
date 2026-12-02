@@ -17,6 +17,7 @@ extends RefCounted
 ## [/codeblock]
 
 const RECORD := "w_talent"
+const _WorldSimBackend := preload("res://src/gameplay/world/world_sim_backend.gd")
 const _MAX_CACHE_WORLDS: int = 64
 ## Per-world cache of each person's n_eff (base elements + innate variants, clamped to n_cap; immutable after birth).
 static var _n_eff_cache: Dictionary = {}   # db_id -> {pid: int}
@@ -26,6 +27,8 @@ static var _n_eff_slots_cache: Dictionary = {}   # db_id -> PackedInt32Array
 static var _curve_lut_cache: Dictionary = {}
 ## Per-world place stacked-density cache: db_id -> {place_id: float}, invalidated when ProvinceBuildings.project runs.
 static var _place_q_world: Dictionary = {}
+## Per-world packed place stacked-density cache for Kernel 5/6: db_id -> {gd_id, n_places, place_to_idx, arr, dirty_pids}.
+static var _place_q_arr_world: Dictionary = {}
 
 
 static func _prune_dead_worlds(cache: Dictionary) -> void:
@@ -53,10 +56,112 @@ static func invalidate_place_q(db: WorldDB, place_id: String = "") -> void:
 	var db_id: int = db.get_instance_id()
 	if place_id == "":
 		_place_q_world.erase(db_id)
+		_place_q_arr_world.erase(db_id)
 	else:
 		var sub: Variant = _place_q_world.get(db_id)
 		if sub is Dictionary:
 			(sub as Dictionary).erase(place_id)
+		var arr_entry: Variant = _place_q_arr_world.get(db_id)
+		if arr_entry is Dictionary:
+			((arr_entry as Dictionary)["dirty_pids"] as Dictionary)[place_id] = true
+
+
+static func _compute_place_q_rec(gd: GameData, place: Dictionary) -> float:
+	var d4: float = float(place.get("density", 1.0))
+	var qi_v: Variant = place.get("qi", null)
+	if qi_v is Dictionary and not (qi_v as Dictionary).is_empty():
+		return float(LandQi.stacked_density(gd, null, qi_v as Dictionary, d4, 0.0).total)
+	return d4
+
+
+## Returns a cached [PackedFloat64Array] of place stacked densities aligned to [member WorldDB._s2_ctx_place_to_idx],
+## refreshing only entries invalidated via [method invalidate_place_q]. Caller must have called [method WorldDB.ensure_people_soa].
+static func place_q_packed(gd: GameData, db: WorldDB, q_cache: Dictionary) -> PackedFloat64Array:
+	var places_tbl: Dictionary = db._tables.places
+	var n_places: int = places_tbl.size()
+	if n_places == 0:
+		return PackedFloat64Array()
+	var db_id: int = db.get_instance_id()
+	var gd_id: int = gd.get_instance_id()
+	var place_to_idx: Dictionary = db._s2_ctx_place_to_idx
+	var hit: Variant = _place_q_arr_world.get(db_id)
+	if hit is Dictionary:
+		var hd: Dictionary = hit as Dictionary
+		if int(hd.gd_id) == gd_id and int(hd.n_places) == n_places and is_same(hd.place_to_idx, place_to_idx):
+			var arr: PackedFloat64Array = hd.arr as PackedFloat64Array
+			var dirty: Dictionary = hd.dirty_pids as Dictionary
+			if not dirty.is_empty():
+				for raw_pid in dirty:
+					var dpid: String = str(raw_pid)
+					var pidx: int = int(place_to_idx.get(dpid, -1))
+					if pidx >= 0 and pidx < n_places:
+						var prec: Variant = places_tbl.get(dpid)
+						var qf: float = _compute_place_q_rec(gd, prec as Dictionary) if prec is Dictionary else 1.0
+						arr[pidx] = qf
+						q_cache[dpid] = qf
+				dirty.clear()
+				hd["arr"] = arr
+			return arr
+	var arr_new := PackedFloat64Array()
+	arr_new.resize(n_places)
+	arr_new.fill(1.0)
+	for pk in places_tbl:
+		var pk_s: String = pk if pk is String else str(pk)
+		var pidx_v: Variant = place_to_idx.get(pk_s)
+		if pidx_v == null:
+			continue
+		var pidx: int = int(pidx_v)
+		if pidx < 0 or pidx >= n_places:
+			continue
+		var q_hit: Variant = q_cache.get(pk_s)
+		var qf: float
+		if q_hit != null:
+			qf = float(q_hit)
+		else:
+			var prec: Variant = places_tbl[pk]
+			qf = _compute_place_q_rec(gd, prec as Dictionary) if prec is Dictionary else 1.0
+			q_cache[pk_s] = qf
+		arr_new[pidx] = qf
+	_prune_dead_worlds(_place_q_arr_world)
+	_place_q_arr_world[db_id] = {
+		"gd_id": gd_id,
+		"n_places": n_places,
+		"place_to_idx": place_to_idx,
+		"arr": arr_new,
+		"dirty_pids": {},
+	}
+	return arr_new
+
+
+## Builds a [PackedFloat64Array] of clamped sect-seat densities aligned to [member WorldDB._s2_ctx_sid_to_idx]
+## ([code]-1.0[/code] when a sect has no [code]hq_place_id[/code], signaling fallback to [param place_q_arr]).
+static func sect_seat_q_packed(db: WorldDB, place_q_arr: PackedFloat64Array) -> PackedFloat64Array:
+	var sects_tbl: Dictionary = db._tables.sects
+	var n_sects: int = sects_tbl.size()
+	var out := PackedFloat64Array()
+	if n_sects == 0:
+		return out
+	out.resize(n_sects)
+	out.fill(-1.0)
+	var sid_to_idx: Dictionary = db._s2_ctx_sid_to_idx
+	var place_to_idx: Dictionary = db._s2_ctx_place_to_idx
+	var n_pl: int = place_q_arr.size()
+	for sk in sects_tbl:
+		var s_v: Variant = sects_tbl[sk]
+		if not (s_v is Dictionary):
+			continue
+		var seat_v: Variant = (s_v as Dictionary).get("hq_place_id")
+		var seat_pid: String = seat_v if seat_v is String else ("" if seat_v == null else str(seat_v))
+		if seat_pid == "":
+			continue
+		var sk_s: String = sk if sk is String else str(sk)
+		var s_idx: int = int(sid_to_idx.get(sk_s, -1))
+		if s_idx < 0 or s_idx >= n_sects:
+			continue
+		var seat_pidx: int = int(place_to_idx.get(seat_pid, -1))
+		var qf: float = place_q_arr[seat_pidx] if (seat_pidx >= 0 and seat_pidx < n_pl) else 1.0
+		out[s_idx] = qf if qf > 0.1 else 0.1
+	return out
 
 
 static func _cfg(gd: GameData) -> Dictionary:
@@ -258,6 +363,50 @@ static func _place_q_ctx(ctx: Dictionary, p: Dictionary) -> float:
 ## Optional [param ctx_opt] reuses a prebuilt [method season_ctx] and updates its mean fields in place.
 static func recompute(gd: GameData, db: WorldDB, cache: Dictionary, living_list: Variant = null, ctx_opt: Dictionary = {}) -> Dictionary:
 	var ctx: Dictionary = ctx_opt if not ctx_opt.is_empty() else season_ctx(gd, db, cache)
+	if _WorldSimBackend.is_native_available() and (living_list == null or bool(ctx_opt.get("use_soa_living", false))):
+		if db._s2_soa_ready and db._s2_gd_id == gd.get_instance_id() \
+				and db._s2_age.size() == db._slot_recs.size() \
+				and db._s2_last_counts[0] == db._tables.places.size() \
+				and db._s2_last_counts[1] == db._tables.sects.size() \
+				and db._s2_last_counts[2] == db._tables.regions.size():
+			db.ensure_people_soa()
+		else:
+			db.ensure_people_soa({"gd": gd})
+		var place_q_arr: PackedFloat64Array = place_q_packed(gd, db, ctx.q_cache)
+		var sect_seat_q_arr: PackedFloat64Array = sect_seat_q_packed(db, place_q_arr)
+		var tp_res: Dictionary = _WorldSimBackend.recompute_talent_place({
+			"living_slots": db._living_slots,
+			"flags": db._s2_flags,
+			"n_eff": db._s2_n_eff,
+			"realm": db._s2_realm,
+			"stage": db._s2_stage,
+			"sect_idx": db._s2_sect_idx,
+			"place_idx": db._s2_place_idx,
+			"curve_lut": ctx.curve_lut,
+			"sect_seat_q": sect_seat_q_arr,
+			"place_q": place_q_arr,
+			"r_count": int(ctx.r_count),
+			"gamma": float(ctx.gamma),
+			"m_lo": float(ctx.m_lo),
+			"m_hi": float(ctx.m_hi),
+		})
+		if not tp_res.is_empty():
+			var out_n := {
+				"id": RECORD,
+				"mean_raw": float(tp_res.mean_raw),
+				"mean_s": float(tp_res.mean_s),
+				"n": int(tp_res.n),
+			}
+			db.put("world", out_n)
+			if not ctx_opt.is_empty():
+				ctx["place_q_arr"] = place_q_arr
+				ctx["sect_seat_q_arr"] = sect_seat_q_arr
+				ctx["has_means"] = true
+				ctx["mean_raw"] = float(out_n.mean_raw)
+				ctx["inv_mean_raw"] = 1.0 / float(out_n.mean_raw) if float(out_n.mean_raw) > 0.0 else 1.0
+				ctx["mean_s"] = float(out_n.mean_s)
+				ctx["inv_mean_s"] = 1.0 / float(out_n.mean_s) if float(out_n.mean_s) > 0.0 else 1.0
+			return out_n
 	var people: Array = living_list if living_list is Array else db.living()
 	var n_people: int = people.size()
 	var raws := PackedFloat64Array()

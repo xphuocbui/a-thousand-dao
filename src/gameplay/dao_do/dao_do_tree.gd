@@ -21,6 +21,7 @@ extends RefCounted
 
 ## The data file the map is read from.
 const MAP_FILE := "dao_do_map"
+const _WorldSimBackend := preload("res://src/gameplay/world/world_sim_backend.gd")
 ## The id baseline a save's tree state belongs to (rule 19). Saves without it come from the generated map.
 const BASELINE := "v5"
 ## Area kinds (rule 4).
@@ -76,6 +77,31 @@ var _node_area_idx := PackedInt32Array()
 var _area_defs: Array = []   # area_idx -> [area_kind: int, id0: String, id1: String]
 var _grant_off := PackedInt32Array()
 var _grant_val := PackedFloat64Array()
+## Dense CSR plain-mod tables, effect masks, and compact area-scale metadata (built once in [method _build_csr]).
+var _mod_off := PackedInt32Array()
+var _mod_stat_idx := PackedInt32Array()
+var _mod_val := PackedFloat64Array()
+var _plain_stat_names := PackedStringArray()
+var _node_has_effect := PackedByteArray()
+var _id_has_effect := PackedByteArray()
+var _area_kind := PackedInt32Array()
+var _area_arg0 := PackedInt32Array()
+var _area_arg1 := PackedInt32Array()
+var _area_el_names := PackedStringArray()
+var _area_var_names := PackedStringArray()
+var _has_chaos_area: bool = false
+## Lazy persistent native [code]NativeDaoDoTree[/code] handle (baked once per instance when available).
+var _native_tree: RefCounted = null
+var _native_bake_attempted: bool = false
+## Per-GameData cached [code]units_by_stat_idx[/code] array for native [method add_mods_numeric].
+var _units_arr_gd_id: int = 0
+var _units_arr_frozen: bool = false
+var _units_arr_reg: Variant = null
+var _units_arr_labels: Variant = null
+var _units_arr_dict: Dictionary = {}
+var _units_arr_dict_size: int = -1
+var _units_arr_all_cached: bool = false
+var _units_arr := PackedFloat64Array()
 ## Reusable generation-stamped scratch buffers for bidirectional [method path_to] (main-thread only).
 var _path_gen: int = 0
 var _bfs_stamp := PackedInt32Array()
@@ -153,20 +179,40 @@ func _read(d: Dictionary) -> void:
 
 
 func _build_csr() -> void:
+	_native_tree = null
+	_native_bake_attempted = false
+	_units_arr_gd_id = 0
+	_units_arr_frozen = false
+	_units_arr_reg = null
+	_units_arr_labels = null
+	_units_arr_dict = {}
+	_units_arr_dict_size = -1
+	_units_arr_all_cached = false
+	_units_arr.resize(0)
 	var n_nodes: int = nodes.size()
 	_node_count = n_nodes
 	_idx_to_id.resize(n_nodes)
 	_node_flags.resize(n_nodes)
 	_node_mod_w.resize(n_nodes)
 	_node_area_idx.resize(n_nodes)
+	_node_has_effect.resize(n_nodes)
 	_area_defs.clear()
 	_id_to_idx_dict.clear()
+	_has_chaos_area = false
 	var area_map: Dictionary = {}
+	var area_el_map: Dictionary = {}
+	var area_var_map: Dictionary = {}
+	var area_el_names := PackedStringArray()
+	var area_var_names := PackedStringArray()
+	var area_kinds := PackedInt32Array()
+	var area_arg0 := PackedInt32Array()
+	var area_arg1 := PackedInt32Array()
 	var min_id: int = 1 << 30
 	var max_id: int = -1
 	var idx: int = 0
 	var total_edges: int = 0
 	var total_grants: int = 0
+	var total_plain_mods: int = 0
 	for raw_id in nodes:
 		var id: int = int(raw_id)
 		if id < min_id:
@@ -177,10 +223,11 @@ func _build_csr() -> void:
 		var rec: Dictionary = nodes[id]
 		var fl: int = (1 if bool(rec.get("gated", false)) else 0) | (2 if (rec.has("cap") and int(rec["cap"]) > 0) else 0)
 		_node_flags[idx] = fl
+		_node_has_effect[idx] = 1 if _effect_nodes.has(id) else 0
 		var mw: float = 0.0
 		if rec.has("mods"):
 			for m in rec.mods:
-				mw += float(m.w)
+				mw += float(m.get("w", 0.0))
 		_node_mod_w[idx] = mw
 		var ak: String = str(rec.get("area", "exact"))
 		var ai_v: Variant = area_map.get(ak)
@@ -195,33 +242,89 @@ func _build_csr() -> void:
 			var s0: String = str(aids[0]) if aids.size() >= 1 else ""
 			var s1: String = str(aids[1]) if aids.size() >= 2 else ""
 			_area_defs.append([akind, s0, s1])
+			area_kinds.append(akind)
+			if akind == AREA_ELEMENT:
+				var e0i: int = int(area_el_map.get(s0, -1))
+				if e0i < 0:
+					e0i = area_el_names.size()
+					area_el_map[s0] = e0i
+					area_el_names.append(s0)
+				area_arg0.append(e0i)
+				area_arg1.append(-1)
+			elif akind == AREA_BORDER:
+				var b0i: int = int(area_el_map.get(s0, -1))
+				if b0i < 0:
+					b0i = area_el_names.size()
+					area_el_map[s0] = b0i
+					area_el_names.append(s0)
+				var b1i: int = int(area_el_map.get(s1, -1))
+				if b1i < 0:
+					b1i = area_el_names.size()
+					area_el_map[s1] = b1i
+					area_el_names.append(s1)
+				area_arg0.append(b0i)
+				area_arg1.append(b1i)
+			elif akind == AREA_VARIANT:
+				var vi: int = int(area_var_map.get(s0, -1))
+				if vi < 0:
+					vi = area_var_names.size()
+					area_var_map[s0] = vi
+					area_var_names.append(s0)
+				area_arg0.append(vi)
+				area_arg1.append(-1)
+			else:
+				if akind == AREA_CHAOS:
+					_has_chaos_area = true
+				area_arg0.append(-1)
+				area_arg1.append(-1)
 		_node_area_idx[idx] = ai
 		total_edges += (rec.links as Array).size()
 		if rec.has("grants"):
 			total_grants += (rec.grants as Dictionary).size()
+		var pm_v: Variant = _fast_plain_mods.get(id)
+		if pm_v != null:
+			total_plain_mods += ((pm_v as Array)[2] as PackedStringArray).size()
 		idx += 1
+	_area_kind = area_kinds
+	_area_arg0 = area_arg0
+	_area_arg1 = area_arg1
+	_area_el_names = area_el_names
+	_area_var_names = area_var_names
 	if n_nodes > 0 and min_id >= 0 and max_id <= 65536:
 		_use_dense_id = true
 		_max_id = max_id
 		_id_to_idx.resize(max_id + 1)
 		_id_to_idx.fill(-1)
+		_id_has_effect.resize(max_id + 1)
+		_id_has_effect.fill(0)
 		for i in n_nodes:
-			_id_to_idx[_idx_to_id[i]] = i
+			var nid_i: int = _idx_to_id[i]
+			_id_to_idx[nid_i] = i
+			if _node_has_effect[i] != 0:
+				_id_has_effect[nid_i] = 1
 	else:
 		_use_dense_id = false
 		_max_id = -1
 		_id_to_idx.resize(0)
+		_id_has_effect.resize(0)
 		for i in n_nodes:
 			_id_to_idx_dict[_idx_to_id[i]] = i
 	_adj_off.resize(n_nodes + 1)
 	_adj_dst.resize(total_edges)
 	_grant_off.resize(n_nodes + 1)
 	_grant_val.resize(total_grants)
+	_mod_off.resize(n_nodes + 1)
+	_mod_stat_idx.resize(total_plain_mods)
+	_mod_val.resize(total_plain_mods)
+	var stat_to_idx: Dictionary = {}
+	var stat_names := PackedStringArray()
 	var e_pos: int = 0
 	var g_pos: int = 0
+	var m_pos: int = 0
 	for i in n_nodes:
+		var nid: int = _idx_to_id[i]
 		_adj_off[i] = e_pos
-		var rec: Dictionary = nodes[_idx_to_id[i]]
+		var rec: Dictionary = nodes[nid]
 		for nb in rec.links:
 			var nbi: int = int(nb)
 			var nb_idx: int = _id_to_idx[nbi] if (_use_dense_id and nbi >= 0 and nbi <= _max_id) else int(_id_to_idx_dict.get(nbi, -1))
@@ -234,10 +337,30 @@ func _build_csr() -> void:
 			for gid in gr:
 				_grant_val[g_pos] = float(gr[gid])
 				g_pos += 1
+		_mod_off[i] = m_pos
+		var pm_v: Variant = _fast_plain_mods.get(nid)
+		if pm_v != null:
+			var pk: Array = pm_v as Array
+			var p_stats: PackedStringArray = pk[2]
+			var p_vals: PackedFloat64Array = pk[3]
+			for k in p_stats.size():
+				var st: String = p_stats[k]
+				var sidx: int = int(stat_to_idx.get(st, -1))
+				if sidx < 0:
+					sidx = stat_names.size()
+					stat_to_idx[st] = sidx
+					stat_names.append(st)
+				_mod_stat_idx[m_pos] = sidx
+				_mod_val[m_pos] = p_vals[k]
+				m_pos += 1
 	_adj_off[n_nodes] = e_pos
 	_adj_dst.resize(e_pos)
 	_grant_off[n_nodes] = g_pos
 	_grant_val.resize(g_pos)
+	_mod_off[n_nodes] = m_pos
+	_mod_stat_idx.resize(m_pos)
+	_mod_val.resize(m_pos)
+	_plain_stat_names = stat_names
 	_path_gen = 0
 	_bfs_stamp.resize(n_nodes)
 	_bfs_stamp.fill(0)
@@ -253,6 +376,150 @@ func _build_csr() -> void:
 	_dag_nodes.resize(n_nodes)
 	_dp_val.resize(n_nodes)
 	_dp_parent.resize(n_nodes)
+
+
+## Lazily bakes and returns this tree's persistent [code]NativeDaoDoTree[/code] handle, or [code]null[/code]
+## when native execution is disabled/unavailable or baking failed.
+func _get_native_tree() -> RefCounted:
+	if not _WorldSimBackend.is_native_dao_do_tree_available():
+		return null
+	if _native_tree != null:
+		return _native_tree
+	if _native_bake_attempted or _node_count <= 0:
+		return null
+	_native_bake_attempted = true
+	var nt: RefCounted = _WorldSimBackend.new_dao_do_tree()
+	if nt == null:
+		return null
+	var desc := {
+		"node_count": _node_count,
+		"area_count": _area_defs.size(),
+		"stat_count": _plain_stat_names.size(),
+		"idx_to_id": _idx_to_id,
+		"adj_off": _adj_off,
+		"adj_dst": _adj_dst,
+		"node_flags": _node_flags,
+		"node_mod_w": _node_mod_w,
+		"node_area_idx": _node_area_idx,
+		"grant_off": _grant_off,
+		"grant_val": _grant_val,
+		"mod_off": _mod_off,
+		"mod_stat_idx": _mod_stat_idx,
+		"mod_val": _mod_val,
+		"node_has_effect": _node_has_effect,
+	}
+	if not _WorldSimBackend.dao_do_bake(nt, desc):
+		push_error("DaoDoTree: NativeDaoDoTree.bake failed: %s" % str(nt.call(&"get_error")))
+		return null
+	_native_tree = nt
+	return _native_tree
+
+
+## Computes the dense area-scale vector matching [method _area_scale_by_idx] bit-for-bit across all tree areas.
+func _compute_area_scales(lc: LinhCan, gd: GameData, gate: bool) -> PackedFloat64Array:
+	var n_areas: int = _area_kind.size()
+	var scales := PackedFloat64Array()
+	scales.resize(n_areas)
+	if n_areas == 0:
+		return scales
+	var fx: Dictionary = gd.element_effects()
+	var base_owned: float = float(fx.tree_scale_base)
+	var base_absent: float = float(fx.absent_element_tree_scale)
+	var els: Dictionary = lc.elements
+	var vars: Dictionary = lc.variants
+	var has_vars: bool = not vars.is_empty()
+	var road: Dictionary = lc.road
+	var has_road: bool = not road.is_empty()
+
+	var n_el: int = _area_el_names.size()
+	var el_scales := PackedFloat64Array()
+	el_scales.resize(n_el)
+	var el_names: PackedStringArray = _area_el_names
+	if not has_vars and not has_road:
+		for ei in n_el:
+			var e: String = el_names[ei]
+			var ev: Variant = els.get(e)
+			el_scales[ei] = (base_owned + float(ev) / 100.0) if ev != null else base_absent
+	else:
+		var parents: Dictionary = gd.attributes().linh_can.get("variant_parents", {}) if has_vars else {}
+		for ei in n_el:
+			var e: String = el_names[ei]
+			var owned: bool = els.has(e)
+			var best: float = (float(els[e]) if owned else float(vars.get(e, 0.0))) + (float(road.get(e, 0.0)) if has_road else 0.0)
+			if has_vars:
+				for v in vars:
+					var vp: Variant = parents.get(v)
+					if vp is Array and (vp as Array).has(e):
+						owned = true
+						var vs: String = v if v is String else str(v)
+						var vp_val: float = (float(els[vs]) if els.has(vs) else float(vars.get(vs, 0.0))) + (float(road.get(vs, 0.0)) if has_road else 0.0)
+						if vp_val > best:
+							best = vp_val
+			el_scales[ei] = (base_owned if owned else base_absent) + best / 100.0
+
+	var akinds: PackedInt32Array = _area_kind
+	var arg0: PackedInt32Array = _area_arg0
+	var arg1: PackedInt32Array = _area_arg1
+	var var_names: PackedStringArray = _area_var_names
+	for ai in n_areas:
+		var k: int = akinds[ai]
+		if k == AREA_ELEMENT:
+			scales[ai] = el_scales[arg0[ai]]
+		elif k == AREA_BORDER:
+			scales[ai] = (el_scales[arg0[ai]] + el_scales[arg1[ai]]) / 2.0
+		elif k == AREA_VARIANT:
+			if not has_vars and not has_road:
+				var vid_s: String = var_names[arg0[ai]]
+				var ev_v: Variant = els.get(vid_s)
+				scales[ai] = base_absent + (float(ev_v) / 100.0 if ev_v != null else 0.0)
+			else:
+				var vid: String = var_names[arg0[ai]]
+				var v_owned: bool = vars.has(vid)
+				var v_pur: float = (float(els[vid]) if els.has(vid) else float(vars.get(vid, 0.0))) + (float(road.get(vid, 0.0)) if has_road else 0.0)
+				scales[ai] = (base_owned if v_owned else base_absent) + v_pur / 100.0
+		elif k == AREA_CHAOS:
+			if has_vars and vars.has(CHAOS):
+				scales[ai] = base_owned + lc.purity(CHAOS) / 100.0
+			elif gate:
+				scales[ai] = base_owned + lc.purity(lc.weakest_element(gd)) / 100.0
+			elif not has_vars and not has_road and not els.has(CHAOS):
+				scales[ai] = base_absent
+			else:
+				scales[ai] = base_absent + lc.purity(CHAOS) / 100.0
+		else:
+			scales[ai] = 1.0
+	return scales
+
+
+## Returns the cached [code]units_by_stat_idx[/code] vector for [param gd] / [param ucache].
+func _units_for_plain_stats(gd: GameData, ucache: Dictionary) -> PackedFloat64Array:
+	var n_stats: int = _plain_stat_names.size()
+	var gid: int = gd.get_instance_id()
+	var is_frz: bool = gd.is_frozen()
+	if gid == _units_arr_gd_id and is_same(ucache, _units_arr_dict) and ucache.size() == _units_arr_dict_size:
+		if (_units_arr_frozen and is_frz) or (is_same(_units_arr_reg, gd.registry) and is_same(_units_arr_labels, gd.file("character_stat_labels"))):
+			return _units_arr
+	var arr := PackedFloat64Array()
+	arr.resize(n_stats)
+	var names: PackedStringArray = _plain_stat_names
+	var all_cached: bool = true
+	for i in n_stats:
+		var st: String = names[i]
+		var u_v: Variant = ucache.get(st)
+		if u_v != null:
+			arr[i] = float(u_v)
+		else:
+			all_cached = false
+			arr[i] = 1.0 / gd.stat_precision(st)
+	_units_arr_gd_id = gid
+	_units_arr_frozen = is_frz
+	_units_arr_reg = gd.registry
+	_units_arr_labels = gd.file("character_stat_labels")
+	_units_arr_dict = ucache
+	_units_arr_dict_size = ucache.size()
+	_units_arr_all_cached = all_cached
+	_units_arr = arr
+	return arr
 
 
 ## The node record, or {}.
@@ -433,6 +700,18 @@ func path_to(c: Character, gd: GameData, target: int) -> Array:
 	var node_flags: PackedByteArray = _node_flags
 	if (node_flags[target_idx] & block_mask) != 0:
 		return []
+	if c.tree_nodes.is_empty():
+		return []
+
+	var nt: RefCounted = _get_native_tree()
+	if nt != null:
+		var open_arr := PackedInt32Array(c.tree_nodes)
+		var area_scales: PackedFloat64Array = _compute_area_scales(c.linh_can, gd, gate)
+		var native_path: PackedInt32Array = _WorldSimBackend.dao_do_path_to(
+			nt, open_arr, target, block_mask, area_scales,
+			float(cfg.road_purity), float(cfg.purity_price)
+		)
+		return Array(native_path)
 
 	_path_gen += 1
 	if _path_gen >= 0x7FFFFFF0:
@@ -948,6 +1227,38 @@ func source_name(node_id: int) -> String:
 
 ## Direct fast path adding scaled plain tree modifiers straight into numeric [param sheet] (zero dict/string allocs).
 func add_mods_numeric(c: Character, gd: GameData, sheet: StatSheet) -> void:
+	if c.tree_nodes.is_empty():
+		return
+	var nt: RefCounted = _get_native_tree()
+	if nt != null:
+		if _plain_stat_names.is_empty():
+			return
+		var lc_n: LinhCan = c.linh_can
+		var gate_n: bool = false
+		if _has_chaos_area and not lc_n.variants.has(CHAOS) and lc_n.elements.size() >= 5:
+			gate_n = gate_open(lc_n, gd)
+		var area_scales: PackedFloat64Array = _compute_area_scales(lc_n, gd, gate_n)
+		var ucache_n: Dictionary = sheet._units_cache
+		var units_arr: PackedFloat64Array = _units_for_plain_stats(gd, ucache_n)
+		var open_arr := PackedInt32Array(c.tree_nodes)
+		var res: Dictionary = _WorldSimBackend.dao_do_sum_plain_mods(nt, open_arr, area_scales, units_arr)
+		if not res.is_empty():
+			var stat_idx_list: PackedInt32Array = res.stat_idx_list
+			var q_sums: PackedInt64Array = res.q_sums
+			var stat_names: PackedStringArray = _plain_stat_names
+			var sums_n: Dictionary = sheet._num_sums
+			if _units_arr_all_cached:
+				for i in stat_idx_list.size():
+					var st: String = stat_names[stat_idx_list[i]]
+					sums_n[st] = int(sums_n.get(st, 0)) + q_sums[i]
+			else:
+				for i in stat_idx_list.size():
+					var sidx: int = stat_idx_list[i]
+					var st: String = stat_names[sidx]
+					sums_n[st] = int(sums_n.get(st, 0)) + q_sums[i]
+					if not ucache_n.has(st):
+						ucache_n[st] = units_arr[sidx]
+			return
 	var scales := {}
 	var lc: LinhCan = c.linh_can
 	var fx: Dictionary = gd.element_effects()
@@ -989,20 +1300,31 @@ func add_mods_numeric(c: Character, gd: GameData, sheet: StatSheet) -> void:
 
 ## The held Effects of the character's open nodes (keystones and crown notables), by effects.md name, in id order.
 func held_effects(c: Character) -> Array:
-	var hits: Array = []
-	var eff_map: Dictionary = _effect_nodes
-	for a in c.tree_nodes:
-		var nid: int = int(a)
-		var e: Variant = eff_map.get(nid)
-		if e != null:
-			hits.append([nid, str(e)])
-	if hits.is_empty():
+	if _effect_nodes.is_empty() or c.tree_nodes.is_empty():
 		return []
-	if hits.size() > 1:
-		hits.sort_custom(func(x: Array, y: Array) -> bool: return int(x[0]) < int(y[0]))
+	var hit_ids := PackedInt32Array()
+	if _use_dense_id:
+		var eff_flags: PackedByteArray = _id_has_effect
+		var max_id: int = _max_id
+		for a in c.tree_nodes:
+			var nid: int = int(a)
+			if nid >= 0 and nid <= max_id and eff_flags[nid] != 0:
+				hit_ids.append(nid)
+	else:
+		var eff_map: Dictionary = _effect_nodes
+		for a in c.tree_nodes:
+			var nid: int = int(a)
+			if eff_map.has(nid):
+				hit_ids.append(nid)
+	if hit_ids.is_empty():
+		return []
+	var eff_names: Dictionary = _effect_nodes
+	if hit_ids.size() == 1:
+		return [eff_names[hit_ids[0]]]
+	hit_ids.sort()
 	var out: Array = []
-	for h in hits:
-		var es: String = h[1]
+	for nid in hit_ids:
+		var es: String = eff_names[nid]
 		if not out.has(es):
 			out.append(es)
 	return out

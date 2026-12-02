@@ -1330,7 +1330,7 @@ static func _heads_draw(gd: GameData, db: WorldDB, money: MoneyLedger, deferred_
 	for s in db.all("sects"):
 		if str(s.get("status", "")) != "active":
 			continue
-		var head: Dictionary = db.get_record("people", str(s.get("leader_id", "")))
+		var head: Dictionary = db.peek_record("people", str(s.get("leader_id", "")))
 		if head.is_empty() or not bool(head.get("alive", false)) or bool(head.get("is_player", false)):
 			continue
 		var mult: float = float(SectPolitics.pulls_of(gd, db, s).get("draw_mult", 1.0))
@@ -2173,7 +2173,7 @@ static func settle_death(gd: GameData, db: WorldDB, money: MoneyLedger, dead: Di
 	if purse <= 0.0:
 		return
 	var who: String = "npc:%s" % str(dead.id)   # called before the record is marked dead, while the purse counts in M
-	if heir_id != "" and db.has_record("people", heir_id) and bool(db.get_record("people", heir_id).get("alive", false)):
+	if heir_id != "" and db.has_record("people", heir_id) and bool(db.peek_record("people", heir_id).get("alive", false)):
 		money.transfer(who, "npc:%s" % heir_id, purse, "inheritance")
 		return
 	var sid: String = str(dead.get("sect_id", ""))

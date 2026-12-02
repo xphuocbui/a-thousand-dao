@@ -154,7 +154,7 @@ func raise_hook(hook_id: String, root: Character, sheet: StatSheet, rng: RandomN
 	var now_season: int = _abs_season(year, season, payload)
 	var ctx: Dictionary = _build_ctx(root, sheet, year, season, payload)
 	var bound_other_id: String = str(payload.get("other_id", payload.get("npc_id", "")))
-	var bound_other: Dictionary = _db.get_record("people", bound_other_id) if bound_other_id != "" else {}
+	var bound_other: Dictionary = _db.peek_record("people", bound_other_id) if bound_other_id != "" else {}
 	var env: Dictionary = _templates.env_from_ctx(ctx, bound_other)
 
 	# 1. Hook-keyed follow-ups (Rule 11, AC-EV-17)
@@ -251,7 +251,7 @@ func on_season_start(player: Character, sheet: StatSheet, _rng: RandomNumberGene
 			_EventStore.remove_followup(_db, str(fu.id))
 			continue
 		var other_id: String = str(Dictionary(fu.get("scopes", {})).get("other", ""))
-		var other_rec: Dictionary = _db.get_record("people", other_id) if other_id != "" else {}
+		var other_rec: Dictionary = _db.peek_record("people", other_id) if other_id != "" else {}
 		var env: Dictionary = _templates.env_from_ctx(ctx, other_rec)
 		var cond: Dictionary = Dictionary(t.get("conditions", {}))
 		if not cond.is_empty() and not _EventConditions.evaluate(cond, env, _gd, _db):
@@ -288,7 +288,7 @@ func on_season_start(player: Character, sheet: StatSheet, _rng: RandomNumberGene
 		for req_sc in Array(st_def.get("required_living_scopes", [])):
 			var sc_pid: String = str(s_scopes.get(str(req_sc), ""))
 			if sc_pid != "":
-				var p_rec: Dictionary = _db.get_record("people", sc_pid)
+				var p_rec: Dictionary = _db.peek_record("people", sc_pid)
 				if p_rec.is_empty() or not bool(p_rec.get("alive", false)):
 					var death_stage: String = str(Dictionary(st_def.get("on_scope_death", {})).get(str(req_sc), ""))
 					if death_stage != "":
@@ -314,7 +314,7 @@ func on_season_start(player: Character, sheet: StatSheet, _rng: RandomNumberGene
 		if stg.is_empty():
 			continue
 		var other_id_s: String = str(s_scopes.get("other", ""))
-		var other_rec_s: Dictionary = _db.get_record("people", other_id_s) if other_id_s != "" else {}
+		var other_rec_s: Dictionary = _db.peek_record("people", other_id_s) if other_id_s != "" else {}
 		var env_s: Dictionary = _templates.env_from_ctx(ctx, other_rec_s, srec)
 		var stg_cond: Dictionary = Dictionary(stg.get("conditions", {}))
 		if not stg_cond.is_empty() and not _EventConditions.evaluate(stg_cond, env_s, _gd, _db):
@@ -481,7 +481,7 @@ func start_story(
 		last_warnings.append(w_o)
 		return {"ok": false, "reason": "once_per_world", "warning": w_o}
 
-	var root_rec: Dictionary = _db.get_record("people", root_id)
+	var root_rec: Dictionary = _db.peek_record("people", root_id)
 	var is_player: bool = bool(root_rec.get("is_player", c_opt != null))
 	var pacing_cfg: Dictionary = _gd.budgets().get("pacing", {})
 	var max_st: int = int(pacing_cfg.get("stories_active_max_player", 3)) if is_player else int(pacing_cfg.get("stories_active_max_npc", 1))
@@ -569,7 +569,7 @@ func end_story(story_instance_id: String, status: String, year: int, season: int
 		var st_def: Dictionary = _templates.get_story(str(rec.get("story_id", "")))
 		var lk: String = "log_done" if status == "done" else ("log_timeout" if status == "timed_out" else "log_failed")
 		var raw_log: String = str(st_def.get(lk, "Câu chuyện '%s' kết thúc (%s)." % [str(rec.get("name", "")), status]))
-		var root_rec: Dictionary = _db.get_record("people", str(rec.get("root_id", "")))
+		var root_rec: Dictionary = _db.peek_record("people", str(rec.get("root_id", "")))
 		var rendered: String = _EventConditions.render_text(raw_log, {
 			"player": str(root_rec.get("name", "")),
 			"root": str(root_rec.get("name", "")),
@@ -637,7 +637,7 @@ static func is_news_for_player(db: WorldDB, event_rec: Dictionary, player_id: St
 	var data: Dictionary = Dictionary(event_rec.get("data", {}))
 	if bool(data.get("newsworthy", false)):
 		return true
-	var pl: Dictionary = db.get_record("people", player_id) if (db != null and player_id != "") else {}
+	var pl: Dictionary = db.peek_record("people", player_id) if (db != null and player_id != "") else {}
 	var met_list: Array = Array(pl.get("met_list", []))
 	for pid_v in Array(event_rec.get("people", [])):
 		var pid: String = str(pid_v)
@@ -645,7 +645,7 @@ static func is_news_for_player(db: WorldDB, event_rec: Dictionary, player_id: St
 			continue
 		if met_list.has(pid):
 			return true
-		var rec: Dictionary = db.get_record("people", pid)
+		var rec: Dictionary = db.peek_record("people", pid)
 		if bool(rec.get("met_player", false)) or int(rec.get("attitude", 0)) != 0:
 			return true
 	return false
@@ -671,7 +671,7 @@ func run_npc_season(_rng: RandomNumberGenerator, year: int, season: int, game_se
 	if pool_templates.is_empty() or cap_n <= 0:
 		return news
 
-	var pl_rec: Dictionary = _db.get_record("people", player_id) if player_id != "" else {}
+	var pl_rec: Dictionary = _db.peek_record("people", player_id) if player_id != "" else {}
 	var met_set := {}
 	if not pl_rec.is_empty():
 		for mid in Array(pl_rec.get("met_list", [])):
@@ -693,7 +693,7 @@ func run_npc_season(_rng: RandomNumberGenerator, year: int, season: int, game_se
 		and not _npc_had_met_att_at_build and not has_met and _npc_idx_people_total > 256
 	if not skip_full_scan:
 		if pl_id_chk != "":
-			var pl_chk: Dictionary = _db.get_record("people", pl_id_chk)
+			var pl_chk: Dictionary = _db.peek_record("people", pl_id_chk)
 			if not pl_chk.is_empty() and pl_chk.get("alive", false) and not pl_chk.get("is_beast", false):
 				if pl_chk.get("attitude") or pl_chk.get("met_player"):
 					met_att_recs.append(pl_chk)
@@ -966,7 +966,7 @@ static func _insert_sorted_pid(pids: Array[String], pid: String) -> void:
 ## living fixed cast + living player-known (deduped) + keyed sample of [param sample_n] others,
 ## sorted canonically by person id so visitation order never affects outcomes (AC-EV-11, AC-EV-34).
 func select_npc_candidates(game_seed: int, abs_season: int, sample_n: int, player_id: String = "") -> Array:
-	var pl_rec: Dictionary = _db.get_record("people", player_id) if player_id != "" else {}
+	var pl_rec: Dictionary = _db.peek_record("people", player_id) if player_id != "" else {}
 	var met_set := {}
 	for mid in Array(pl_rec.get("met_list", [])):
 		met_set[str(mid)] = true
@@ -1131,7 +1131,7 @@ func _fire_hook_now(hook_id: String, root: Character, sheet: StatSheet, rng: Ran
 
 	var ctx: Dictionary = _build_ctx(root, sheet, year, season, payload)
 	var bound_other_id: String = str(payload.get("other_id", payload.get("npc_id", "")))
-	var bound_other: Dictionary = _db.get_record("people", bound_other_id) if bound_other_id != "" else {}
+	var bound_other: Dictionary = _db.peek_record("people", bound_other_id) if bound_other_id != "" else {}
 	var env: Dictionary = _templates.env_from_ctx(ctx, bound_other)
 	var ptype: String = str(Dictionary(ctx.get("place", {})).get("type", ""))
 	var pkind: String = _EventConditions.place_kind_of(env.place, _gd)
@@ -1218,7 +1218,7 @@ func _materialize_followup(fu: Dictionary, player: Character, sheet: StatSheet, 
 		npc_id = _templates.bind_other_scope(t, ctx, rng, "")
 		if npc_id == "!":
 			return {}
-	var other_rec: Dictionary = _db.get_record("people", npc_id) if npc_id != "" else {}
+	var other_rec: Dictionary = _db.peek_record("people", npc_id) if npc_id != "" else {}
 	var env: Dictionary = _templates.env_from_ctx(ctx, other_rec)
 	var raw_ev: Dictionary = _templates.fill_template(t, ctx, npc_id, rng)
 	if raw_ev.is_empty():
@@ -1244,7 +1244,7 @@ func _materialize_story_stage(srec: Dictionary, event_id: String, player: Charac
 		npc_id = _templates.bind_other_scope(t, ctx, rng, "")
 		if npc_id == "!":
 			return {}
-	var other_rec: Dictionary = _db.get_record("people", npc_id) if npc_id != "" else {}
+	var other_rec: Dictionary = _db.peek_record("people", npc_id) if npc_id != "" else {}
 	var env: Dictionary = _templates.env_from_ctx(ctx, other_rec, srec)
 	var raw_ev: Dictionary = _templates.fill_template(t, ctx, npc_id, rng, {}, srec)
 	if raw_ev.is_empty():
@@ -1284,7 +1284,7 @@ func _pick_and_fill_from_pool(pool: Array, ctx: Dictionary, env: Dictionary, rng
 		var swapped_other: bool = false
 		if npc_id != "":
 			if npc_mode:
-				env["other"] = _db.get_record("people", npc_id)
+				env["other"] = _db.peek_record("people", npc_id)
 				swapped_other = true
 			else:
 				fill_env = {}
@@ -1698,7 +1698,7 @@ func _run_single_npc_event(
 				continue
 			var swapped_other: bool = false
 			if needs_env and npc_id != "":
-				env["other"] = _db.get_record("people", npc_id)
+				env["other"] = _db.peek_record("people", npc_id)
 				swapped_other = true
 			var filled: Dictionary = _templates.fill_template(em.rec as Dictionary, ctx, npc_id, r_pick, {}, {}, env, true)
 			if swapped_other:

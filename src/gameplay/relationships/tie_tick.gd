@@ -299,7 +299,7 @@ static func _eldest_first(db: WorldDB, ids: Array) -> Array:
 	pairs.resize(n)
 	for i in n:
 		var s: String = str(ids[i])
-		var by: int = int(db.get_record("people", s).get("born_year", 0))
+		var by: int = int(db.peek_record("people", s).get("born_year", 0))
 		pairs[i] = [by, _id_key(s), s]
 	pairs.sort_custom(func(x: Array, y: Array) -> bool:
 		var bx: int = int(x[0])
@@ -543,13 +543,14 @@ static func hook_pass(gd: GameData, db: WorldDB, season: int, full: bool = false
 	var d_pct: float = float(c.daolu_cult_pct)
 	for pid in todo:
 		var spid: String = str(pid)
-		var p: Dictionary = db.get_record("people", spid)
+		var p: Dictionary = db.peek_record("people", spid)
 		if p.is_empty():
 			holders.erase(pid)
 			continue
 		if not bool(p.get("alive", false)):
 			if p.has("tie_rows"):
 				p.erase("tie_rows")
+				db.set_s2_tie_cult_pct(spid, 0.0)
 			holders.erase(pid)
 			continue
 		var prev_rows: Variant = p.get("tie_rows", null)
@@ -557,6 +558,7 @@ static func hook_pass(gd: GameData, db: WorldDB, season: int, full: bool = false
 		if p_hooks.is_empty():
 			if p.has("tie_rows"):
 				p.erase("tie_rows")
+				db.set_s2_tie_cult_pct(spid, 0.0)
 				_maybe_sync_natal_for_tie_rows(gd, db, p, spid, prev_rows, null, season)
 			holders.erase(pid)
 			continue
@@ -577,7 +579,7 @@ static func hook_pass(gd: GameData, db: WorldDB, season: int, full: bool = false
 			var want_d: bool = has_loc and pin.has("dao_lu")
 			if not want_m and not want_d:
 				continue
-			var o: Dictionary = db.get_record("people", oid)
+			var o: Dictionary = db.peek_record("people", oid)
 			if not bool(o.get("alive", false)):
 				continue
 			if want_m and int(o.get("realm_index", 0)) > p_realm:
@@ -600,6 +602,7 @@ static func hook_pass(gd: GameData, db: WorldDB, season: int, full: bool = false
 		if tot == 0:
 			if p.has("tie_rows"):
 				p.erase("tie_rows")
+				db.set_s2_tie_cult_pct(spid, 0.0)
 				_maybe_sync_natal_for_tie_rows(gd, db, p, spid, prev_rows, null, season)
 			holders.erase(pid)
 		elif tot == 1:
@@ -615,6 +618,7 @@ static func hook_pass(gd: GameData, db: WorldDB, season: int, full: bool = false
 			if changed:
 				var rows: Array = [{"stat": "cultivation_speed_pct", "value": want_val, "source": want_src, "with": want_with}]
 				p["tie_rows"] = rows
+				db.set_s2_tie_cult_pct(spid, want_val)
 				_maybe_sync_natal_for_tie_rows(gd, db, p, spid, prev_rows, rows, season)
 			holders[pid] = true
 		elif tot == 2 and d_cnt == 1:
@@ -632,6 +636,7 @@ static func hook_pass(gd: GameData, db: WorldDB, season: int, full: bool = false
 					{"stat": "cultivation_speed_pct", "value": m_pct, "source": "master", "with": m0},
 				]
 				p["tie_rows"] = rows
+				db.set_s2_tie_cult_pct(spid, d_pct + m_pct)
 				_maybe_sync_natal_for_tie_rows(gd, db, p, spid, prev_rows, rows, season)
 			holders[pid] = true
 		else:
@@ -671,17 +676,23 @@ static func hook_pass(gd: GameData, db: WorldDB, season: int, full: bool = false
 								idx_r += 1
 			if changed:
 				var rows: Array = []
+				var tie_pct_sum: float = 0.0
 				if d_cnt == 1:
 					rows.append({"stat": "cultivation_speed_pct", "value": d_pct, "source": "dao_lu", "with": d0})
+					tie_pct_sum += d_pct
 				else:
 					for di in d_cnt:
 						rows.append({"stat": "cultivation_speed_pct", "value": d_pct, "source": "dao_lu", "with": d_all[di]})
+						tie_pct_sum += d_pct
 				if m_cnt == 1:
 					rows.append({"stat": "cultivation_speed_pct", "value": m_pct, "source": "master", "with": m0})
+					tie_pct_sum += m_pct
 				else:
 					for mi in m_cnt:
 						rows.append({"stat": "cultivation_speed_pct", "value": m_pct, "source": "master", "with": m_all[mi]})
+						tie_pct_sum += m_pct
 				p["tie_rows"] = rows
+				db.set_s2_tie_cult_pct(spid, tie_pct_sum)
 				_maybe_sync_natal_for_tie_rows(gd, db, p, spid, prev_rows, rows, season)
 			holders[pid] = true
 	meta["holders"] = holders
@@ -723,7 +734,7 @@ static func rows_for(c: Dictionary, db: WorldDB, p: Dictionary) -> Array:
 	for rec in hooks:
 		var pin: Dictionary = rec.get("pin", {})
 		var oid: String = Ties._other(rec, pid)
-		var o: Dictionary = db.get_record("people", oid)
+		var o: Dictionary = db.peek_record("people", oid)
 		if not bool(o.get("alive", false)):
 			continue
 		if pin.has("su_do") and str(pin.su_do) == oid and int(o.get("realm_index", 0)) > p_realm:

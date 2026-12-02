@@ -411,7 +411,7 @@ static func pick_master(gd: GameData, db: WorldDB, sect: Dictionary, realm: int,
 			var held := {}
 			var living_m: Array = []   # [id, realm_index, weight]
 			for mid in sect.get("members", []):
-				var m: Dictionary = db.get_record("people", str(mid))
+				var m: Dictionary = db.peek_record("people", str(mid))
 				if m.is_empty() or not bool(m.get("alive", true)):
 					continue
 				var mm: String = str(m.get("master_id", ""))
@@ -437,7 +437,7 @@ static func pick_master(gd: GameData, db: WorldDB, sect: Dictionary, realm: int,
 	var members: Array = []
 	var held := {}
 	for mid in sect.get("members", []):
-		var m: Dictionary = db.get_record("people", str(mid))
+		var m: Dictionary = db.peek_record("people", str(mid))
 		if m.is_empty() or not bool(m.get("alive", true)):
 			continue
 		members.append(m)

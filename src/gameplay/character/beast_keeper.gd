@@ -1883,7 +1883,7 @@ static func npc_season(gd: GameData, db: WorldDB, money: MoneyLedger, beasts_opt
 		if owner_recs.has(oid):
 			owner = owner_recs[oid]
 		else:
-			owner = db.get_record("people", oid)
+			owner = db.peek_record("people", oid)
 			if owner.is_empty() or not bool(owner.get("alive", false)) or bool(owner.get("is_player", false)):
 				continue
 			owner_recs[oid] = owner
@@ -1894,41 +1894,43 @@ static func npc_season(gd: GameData, db: WorldDB, money: MoneyLedger, beasts_opt
 
 	# Conserved NPC Spirit Insect Colony seasonal upkeep (npc-builds.md Rule 9c, AC-NB-23; zero Character allocs).
 	if gd.registry.has_file("creatures_linh_trung"):
-		var icfg: Dictionary = gd.file("creatures_linh_trung")
-		var fpr: Array = Array(icfg.get("feed_per_ref", [3, 15, 110, 750, 5500]))
-		var nref: Array = Array(icfg.get("n_ref", [50, 120, 300, 750, 1800]))
-		var ic_max_i: int = mini(fpr.size(), nref.size()) - 1
-		if ic_max_i >= 0:
-			var ic_cross: float = float(icfg.get("cross_realm_feed_mult", 2.0))
-			var maint_frac: float = float(icfg.get("maintain_feed_frac", 0.35))
-			for raw_p in db.living_raw():
-				var p: Dictionary = raw_p
-				if not bool(p.get("alive", false)) or bool(p.get("is_player", false)) or bool(p.get("is_beast", false)):
-					continue
-				var cols_v: Variant = p.get("insect_colonies", null)
-				if not (cols_v is Array) or (cols_v as Array).is_empty():
-					continue
-				var pid: String = str(p.get("id", ""))
-				if pid == "":
-					continue
-				var owner_r_c: int = int(p.get("realm_index", 0))
-				var col_due: float = 0.0
-				for raw_col in cols_v as Array:
-					if not (raw_col is Dictionary):
+		var colony_holders: Array = db.living_colony_holders()
+		if not colony_holders.is_empty():
+			var icfg: Dictionary = gd.file("creatures_linh_trung")
+			var fpr: Array = Array(icfg.get("feed_per_ref", [3, 15, 110, 750, 5500]))
+			var nref: Array = Array(icfg.get("n_ref", [50, 120, 300, 750, 1800]))
+			var ic_max_i: int = mini(fpr.size(), nref.size()) - 1
+			if ic_max_i >= 0:
+				var ic_cross: float = float(icfg.get("cross_realm_feed_mult", 2.0))
+				var maint_frac: float = float(icfg.get("maintain_feed_frac", 0.35))
+				for raw_p in colony_holders:
+					var p: Dictionary = raw_p
+					if not bool(p.get("alive", false)) or bool(p.get("is_player", false)) or bool(p.get("is_beast", false)):
 						continue
-					var col: Dictionary = raw_col as Dictionary
-					var mode_s: String = str(col.get("mode", "maintain"))
-					if mode_s == "dormant":
+					var cols_v: Variant = p.get("insect_colonies", null)
+					if not (cols_v is Array) or (cols_v as Array).is_empty():
 						continue
-					var t_c: int = clampi(int(col.get("tier", 0)), 0, ic_max_i)
-					var cnt_c: float = float(maxi(1, int(col.get("count", 1))))
-					var raw_c: float = float(fpr[t_c]) * (cnt_c / maxf(1.0, float(nref[t_c]))) * (ic_cross if t_c > owner_r_c else 1.0)
-					var full_c: float = maxf(1.0, ceil(raw_c - 1e-9))
-					var eff_c: float = maxf(1.0, ceil(full_c * maint_frac - 1e-9)) if mode_s == "maintain" else full_c
-					col_due += eff_c
-				if col_due > 0.0:
-					owner_recs[pid] = p
-					due_by_owner[pid] = float(due_by_owner.get(pid, 0.0)) + col_due
+					var pid: String = str(p.get("id", ""))
+					if pid == "":
+						continue
+					var owner_r_c: int = int(p.get("realm_index", 0))
+					var col_due: float = 0.0
+					for raw_col in cols_v as Array:
+						if not (raw_col is Dictionary):
+							continue
+						var col: Dictionary = raw_col as Dictionary
+						var mode_s: String = str(col.get("mode", "maintain"))
+						if mode_s == "dormant":
+							continue
+						var t_c: int = clampi(int(col.get("tier", 0)), 0, ic_max_i)
+						var cnt_c: float = float(maxi(1, int(col.get("count", 1))))
+						var raw_c: float = float(fpr[t_c]) * (cnt_c / maxf(1.0, float(nref[t_c]))) * (ic_cross if t_c > owner_r_c else 1.0)
+						var full_c: float = maxf(1.0, ceil(raw_c - 1e-9))
+						var eff_c: float = maxf(1.0, ceil(full_c * maint_frac - 1e-9)) if mode_s == "maintain" else full_c
+						col_due += eff_c
+					if col_due > 0.0:
+						owner_recs[pid] = p
+						due_by_owner[pid] = float(due_by_owner.get(pid, 0.0)) + col_due
 
 	if due_by_owner.is_empty():
 		return 0.0
