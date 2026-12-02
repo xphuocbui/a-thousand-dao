@@ -37,6 +37,10 @@ func llm_service() -> LlmService:
 func last_locale_switch_ms() -> float:
 	return _last_locale_switch_ms
 
+## Returns the Presentation-layer [AudioManager] facade owned by this screen.
+func audio_manager() -> AudioManager:
+	return _audio
+
 func _loc() -> Loc:
 	return loc if loc != null else HudReadouts.default_loc()
 
@@ -136,6 +140,7 @@ var _win_action: String = ""            # the window action whose job runs
 var _win_args: Array = []
 var _last_action_line: String = ""      # the last window action's first answer line (the actions smoke)
 var _menu := GameMenu.new()             # design/ux/game-menu.md
+var _audio := AudioManager.new()        # System #38 Audio (src/ui/audio/, ADR-0006)
 var _full := FullScreenHost.new()       # full screens (hud.md Layout Zones): the abode, Đạo Đồ, tribulation, succession
 var _dao_do_screen := DaoDoScreen.new()  # design/ux/dao-do-view.md
 var _tribulation_screen := TribulationScreen.new()   # design/gdd/thien-kiep.md (AC-TK-80..83)
@@ -300,6 +305,8 @@ func _ready() -> void:
 		turn.loc = _loc()
 		_loading.visible = false
 		_refresh()
+		_audio.set_ambience("map_default")
+		_sync_music_context()
 		return
 	# Power Rankings runs (rule 13 one season late and worker processes, 2026-11-22); --ratings-off switches its fights
 	# off for this run. Test runs (--demo, --shot-and-quit) default to off, since they press through seasons with no
@@ -1807,6 +1814,8 @@ func _on_world_ready(out: Dictionary) -> void:
 		_map.setup(grid, _greybox(), float(_bubble_cfg().get("region_zoom", 4.0)))
 	_loading.visible = false
 	_refresh()
+	_audio.set_ambience("map_default")
+	_sync_music_context()
 	_end_turn.grab_focus()
 	_season_earned_achievements.clear()
 	consume_newly_earned_achievements(Dictionary(out.get("result", {})))
@@ -2467,8 +2476,12 @@ func _build_layout() -> void:
 	_full.action_requested.connect(_on_window_action)
 	_full.open_requested.connect(_on_full_open)
 	_full.visibility_changed.connect(_sync_toast_deferral)
+	_full.visibility_changed.connect(_sync_music_context)
 	add_child(_fight)   # configured in _ready once ui_hud.json is loaded
 	_fight.visibility_changed.connect(_sync_toast_deferral)
+	_fight.visibility_changed.connect(_sync_music_context)
+	_audio.name = "AudioManager"
+	add_child(_audio)
 	_fight.fight_prep_changed.connect(_on_fight_prep_changed)
 	_fight.closed.connect(func():
 		if _return_to_tribulation:
@@ -3709,6 +3722,8 @@ func _on_turn_done(result: Dictionary) -> void:
 	turn.after_turn(result, _here_id())
 	_rebuild_places()
 	_refresh()
+	_audio.on_action_result("end_season", result)
+	_sync_music_context()
 	consume_newly_earned_achievements(result)
 	if _needs_succession():
 		_open_full("succession")
@@ -3756,6 +3771,7 @@ func _show_event() -> void:
 	_current_event_view = ev.duplicate(true)
 	_current_event_odds = odds.duplicate(true)
 	_centre.show_event(ev, odds)
+	_audio.play_sfx("event_open")
 	if session.has_pending_event():
 		_apply_guidance_event_card(ev, odds)
 		_attach_event_talisman_bar(ev, GameQuery.talisman_pouch(session))
@@ -3858,6 +3874,8 @@ func _on_choice_done(result: Dictionary) -> void:
 	turn.window_open = false
 	_rebuild_places()
 	_refresh()
+	_audio.on_action_result("choose", result)
+	_sync_music_context()
 	consume_newly_earned_achievements(result)
 	if _needs_succession():
 		_open_full("succession")
@@ -3969,6 +3987,10 @@ func _setup_windows() -> void:
 	_menu.loc = loc
 	_menu.settings = _settings
 	_menu.refresh_locale()
+	var audio_cfg: Dictionary = gd.file("audio_config") if (gd != null and gd.registry != null and gd.registry.has_file("audio_config")) else {}
+	_audio.configure(audio_cfg, _settings)
+	if not _audio.music_track_started.is_connected(_on_music_track_started):
+		_audio.music_track_started.connect(_on_music_track_started)
 	_full.refresh_locale()
 	_win.refresh_locale()
 	_hint_banner.refresh_locale()
@@ -4651,6 +4673,9 @@ func _on_window_action_done(result: Dictionary) -> void:
 		done_action = ""
 		_win_action = ""
 	_win_action = ""
+	_audio.on_action_result(done_action, result)
+	if not bool(result.get("ok", false)):
+		_audio.play_ui("refusal")
 	if _refining_screen != null and is_instance_valid(_refining_screen):
 		_refining_screen.set_busy(false)
 	if _talisman_screen != null and is_instance_valid(_talisman_screen):
@@ -4684,11 +4709,15 @@ func _on_window_action_done(result: Dictionary) -> void:
 		if cur_sidx == _pre_action_season_idx:
 			var after_snap: Dictionary = StateSnapshot.take(session)
 			var act_deltas: Array = StateSnapshot.diff(_pre_action_snap, after_snap, gd, "action")
+			var pushed_toast: bool = false
 			for ad in act_deltas:
 				if ad is Dictionary:
 					var dl: String = str((ad as Dictionary).get("line", ""))
 					if dl != "":
 						_toast_stack.push_toast({"text": dl, "kind": "action"})
+						pushed_toast = true
+			if pushed_toast:
+				_audio.play_ui("toast_notify")
 		_pre_action_snap = {}
 		_pre_action_season_idx = -1
 	else:
@@ -4756,6 +4785,7 @@ func _on_window_action_done(result: Dictionary) -> void:
 		_centre_summary(_t("ui.map.this_life_has_ended") if ended else _t("alert.breakthrough.title"), lines)
 	elif session.has_pending_event() or session.has_pending_mercy():
 		_show_event()
+	_sync_music_context()
 
 
 func _on_window_visibility() -> void:
@@ -4830,6 +4860,7 @@ func _on_window_navigating_away(from_kind: String, _from_subject: String) -> voi
 
 ## Syncs the map's selected-province border highlight whenever a Z6 window activates via open, back, or forward.
 func _on_window_shown(kind: String, subject: String) -> void:
+	_audio.play_ui("window_open")
 	if kind != "barter" or subject != _barter_appraisal_npc:
 		_invalidate_barter_appraisal(false)
 	if kind == "provinces":
@@ -4843,6 +4874,7 @@ func _on_window_shown(kind: String, subject: String) -> void:
 
 ## Clears the selected-province map highlight when the Z6 window host closes.
 func _on_window_closed() -> void:
+	_audio.play_ui("window_close")
 	_invalidate_barter_appraisal(false)
 	_map.set_selected_province(0)
 	_sync_map_blocked_rects()
@@ -5235,6 +5267,8 @@ func _style_z5_end_turn() -> void:
 func _toast_or_note(text: String) -> void:
 	_turn_note.text = text
 	_turn_note.visible = text != ""
+	if text != "":
+		_audio.play_ui("refusal")
 
 
 # --- Game menu, saves and settings (design/ux/game-menu.md) --------------------------------------------------------
@@ -5401,6 +5435,7 @@ func _on_locale_changed(new_locale: String) -> void:
 func _apply_settings() -> void:
 	if _settings == null:
 		return
+	_audio.apply_settings(_settings)
 	if _arg_value("--ui-scale", "") == "":   # a launch argument wins (test runs)
 		_ui_scale_pct = int(float(_settings.value("ui_scale")))
 		_apply_scale()
@@ -5506,6 +5541,8 @@ func _open_menu(page: String, opener: Control, settings_only: bool = false) -> v
 func _on_menu_visibility() -> void:
 	_menu_dim.visible = _menu.visible
 	_sync_toast_deferral()
+	_audio.play_ui("window_open" if _menu.visible else "window_close")
+	_sync_music_context()
 
 
 func _on_menu_wiki() -> void:
@@ -5949,11 +5986,13 @@ func _on_save_done(out: Dictionary) -> void:
 		_menu.saves = _save_rows()
 	var msg: String = ""
 	if err == OK:
+		_audio.play_ui("save_ok")
 		if meta_err != OK:
 			msg = _t("ui.map.saved_as_file_json_but_save_details_could_no", {"p0": display_name, "p1": slot})
 		else:
 			msg = _t("ui.map.saved_as_file_json", {"p0": display_name, "p1": slot})
 	else:
+		_audio.play_ui("refusal")
 		msg = _t("ui.map.the_save_failed_error_is_the_disk_full", {"p0": err})
 	_save_target = {}
 	if is_autosave and not _menu.visible:
@@ -6023,7 +6062,51 @@ func consume_newly_earned_achievements(payload: Dictionary) -> Array[Dictionary]
 			if bid != "":
 				seen_season[bid] = true
 			_season_earned_achievements.append(badge)
+	if not added.is_empty():
+		_audio.play_sfx("achievement_unlock")
 	return added
+
+
+## Updates the Presentation-only [AudioManager] music context strictly from UI state and read-only [GameQuery] views.
+func _sync_music_context() -> void:
+	if _audio == null:
+		return
+	var in_fight: bool = _fight != null and _fight.visible
+	var in_trib: bool = _full != null and _full.visible and _tribulation_screen != null and _tribulation_screen.visible
+	var in_special: bool = _full != null and _full.visible and _succession_screen != null and _succession_screen.visible
+	var in_menu: bool = _menu != null and _menu.visible and not in_fight and not in_trib
+	var at_war: bool = in_fight
+	var in_calamity: bool = false
+	var sect_key: String = ""
+	if session != null and not _busy() and not GameQuery.player(session).is_empty():
+		var sv: Dictionary = GameQuery.sect(session)
+		if not sv.is_empty():
+			var cur_sect: Variant = sv.get("sect", null)
+			if cur_sect is Dictionary:
+				sect_key = str((cur_sect as Dictionary).get("id", ""))
+			if bool(sv.get("at_war", false)):
+				at_war = true
+	_audio.update_music_context({
+		"in_menu": in_menu,
+		"special_event": in_special,
+		"in_tribulation": in_trib,
+		"in_calamity": in_calamity,
+		"at_war": at_war,
+		"sect_key": sect_key,
+	})
+
+
+## Surfaces a subtle localized "Now Playing" toast only when an actual track starts playing in live desktop play.
+func _on_music_track_started(track: Dictionary) -> void:
+	if _is_test_run() or DisplayServer.get_name() == "headless" or _toast_stack == null:
+		return
+	var title: String = str(track.get("title", "")).strip_edges()
+	if title == "":
+		return
+	_toast_stack.push_toast({
+		"key": "ui.audio.now_playing",
+		"params": {"title": title},
+	})
 
 
 ## Appends every newly earned achievement from the current season under "This season" in [param lines]

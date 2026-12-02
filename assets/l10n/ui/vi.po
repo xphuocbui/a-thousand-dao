@@ -1637,6 +1637,9 @@ msgstr "You already hold the highest bid."
 msgid "ui.auction.your_consigned_lot_consignor_spectator_mode"
 msgstr "Your Consigned Lot — Consignor Spectator Mode (self-bidding disabled)."
 
+msgid "ui.audio.now_playing"
+msgstr "Đang phát: {title}"
+
 msgid "ui.barter.appraisal_fresh"
 msgstr "Appraisal: ✓ Fresh ({p0})"
 
@@ -7649,6 +7652,24 @@ msgstr "Val {p0}"
 
 msgid "ui.menu.a_save_file_already_exists_overwrite_it"
 msgstr "A save file \"{p0}\" already exists: overwrite it?"
+
+msgid "ui.menu.audio_ambience"
+msgstr "Âm lượng môi trường"
+
+msgid "ui.menu.audio_master"
+msgstr "Âm lượng tổng"
+
+msgid "ui.menu.audio_music"
+msgstr "Âm lượng nhạc nền"
+
+msgid "ui.menu.audio_mute"
+msgstr "Tắt toàn bộ âm thanh"
+
+msgid "ui.menu.audio_sfx"
+msgstr "Âm lượng hiệu ứng"
+
+msgid "ui.menu.audio_ui"
+msgstr "Âm lượng giao diện"
 
 msgid "ui.menu.back"
 msgstr "Quay lại"

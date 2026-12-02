@@ -1,0 +1,132 @@
+{
+  "schema_version": 1,
+  "_doc": "Drop-in audio configuration (System #38 Audio, design/audio/music-direction.md, ADR-0012). Pure JSON loaded via DataRegistry/GameData. Audio files dropped into the configured folders under assets/audio/ are auto-discovered at runtime (supporting both editor files and exported .pck .import entries).",
+  "buses": ["Master", "Music", "Ambience", "SFX", "UI"],
+  "supported_extensions": [".ogg", ".mp3", ".wav"],
+  "music": {
+    "gap_min_sec": 4.0,
+    "gap_max_sec": 12.0,
+    "fade_sec": 4.0,
+    "long_remaining_sec": 60.0,
+    "default_min_repeat_gap": 5,
+    "sect_folder_root": "res://assets/audio/music/sects",
+    "pools": {
+      "menu": {
+        "priority": 100,
+        "interrupts": true,
+        "condition": "in_menu",
+        "min_repeat_gap": 2,
+        "folder": "res://assets/audio/music/menu"
+      },
+      "event_special": {
+        "priority": 50,
+        "interrupts": true,
+        "condition": "special_event",
+        "min_repeat_gap": 2,
+        "folder": "res://assets/audio/music/event_special"
+      },
+      "tribulation": {
+        "priority": 40,
+        "interrupts": true,
+        "condition": "in_tribulation",
+        "min_repeat_gap": 1,
+        "folder": "res://assets/audio/music/tribulation"
+      },
+      "calamity": {
+        "priority": 30,
+        "interrupts": false,
+        "condition": "in_calamity",
+        "min_repeat_gap": 3,
+        "folder": "res://assets/audio/music/calamity"
+      },
+      "war": {
+        "priority": 20,
+        "interrupts": false,
+        "condition": "at_war",
+        "min_repeat_gap": 3,
+        "folder": "res://assets/audio/music/war"
+      },
+      "sect_theme": {
+        "priority": 5,
+        "interrupts": false,
+        "condition": "sect_has_tracks",
+        "min_repeat_gap": 3,
+        "folder": "res://assets/audio/music/sects"
+      },
+      "map_peace": {
+        "priority": 0,
+        "interrupts": false,
+        "condition": "always",
+        "weight": 1.0,
+        "min_repeat_gap": 5,
+        "folder": "res://assets/audio/music/map_peace"
+      },
+      "map_peace_solo": {
+        "priority": 0,
+        "interrupts": false,
+        "condition": "always",
+        "weight": 0.45,
+        "min_repeat_gap": 5,
+        "folder": "res://assets/audio/music/map_peace_solo"
+      },
+      "map_peace_medieval": {
+        "priority": 0,
+        "interrupts": false,
+        "condition": "always",
+        "weight": 0.35,
+        "min_repeat_gap": 5,
+        "folder": "res://assets/audio/music/map_peace_medieval"
+      }
+    },
+    "tracks": []
+  },
+  "ambience": {
+    "fade_sec": 2.5,
+    "pools": {
+      "map_default": {
+        "folder": "res://assets/audio/ambience/map_default"
+      }
+    }
+  },
+  "sfx": {
+    "pool_size": 8,
+    "folder": "res://assets/audio/sfx",
+    "cues": {
+      "turn_settle": {"volume_db": 0.0, "pitch_jitter": 0.0},
+      "breakthrough_success": {"volume_db": 0.0, "pitch_jitter": 0.0},
+      "breakthrough_fail": {"volume_db": 0.0, "pitch_jitter": 0.0},
+      "tribulation_start": {"volume_db": 0.0, "pitch_jitter": 0.0},
+      "tribulation_wave": {"volume_db": 0.0, "pitch_jitter": 0.0},
+      "tribulation_pass": {"volume_db": 0.0, "pitch_jitter": 0.0},
+      "tribulation_fail": {"volume_db": 0.0, "pitch_jitter": 0.0},
+      "combat_start": {"volume_db": 0.0, "pitch_jitter": 0.0},
+      "combat_hit": {"volume_db": 0.0, "pitch_jitter": 0.0},
+      "combat_crit": {"volume_db": 0.0, "pitch_jitter": 0.0},
+      "combat_win": {"volume_db": 0.0, "pitch_jitter": 0.0},
+      "combat_loss": {"volume_db": 0.0, "pitch_jitter": 0.0},
+      "craft_forge": {"volume_db": 0.0, "pitch_jitter": 0.0},
+      "craft_pill": {"volume_db": 0.0, "pitch_jitter": 0.0},
+      "craft_talisman": {"volume_db": 0.0, "pitch_jitter": 0.0},
+      "auction_bid": {"volume_db": 0.0, "pitch_jitter": 0.0},
+      "auction_won": {"volume_db": 0.0, "pitch_jitter": 0.0},
+      "beast_tame": {"volume_db": 0.0, "pitch_jitter": 0.0},
+      "achievement_unlock": {"volume_db": 0.0, "pitch_jitter": 0.0},
+      "event_open": {"volume_db": 0.0, "pitch_jitter": 0.0}
+    }
+  },
+  "ui": {
+    "pool_size": 4,
+    "folder": "res://assets/audio/ui",
+    "cues": {
+      "button_click": {"volume_db": 0.0, "pitch_jitter": 0.0},
+      "window_open": {"volume_db": 0.0, "pitch_jitter": 0.0},
+      "window_close": {"volume_db": 0.0, "pitch_jitter": 0.0},
+      "tab_switch": {"volume_db": 0.0, "pitch_jitter": 0.0},
+      "toast_notify": {"volume_db": 0.0, "pitch_jitter": 0.0},
+      "alert_warn": {"volume_db": 0.0, "pitch_jitter": 0.0},
+      "refusal": {"volume_db": 0.0, "pitch_jitter": 0.0},
+      "save_ok": {"volume_db": 0.0, "pitch_jitter": 0.0},
+      "slider_tick": {"volume_db": 0.0, "pitch_jitter": 0.0}
+    }
+  }
+}

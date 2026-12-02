@@ -1640,6 +1640,9 @@ msgstr "You already hold the highest bid."
 msgid "ui.auction.your_consigned_lot_consignor_spectator_mode"
 msgstr "Your Consigned Lot — Consignor Spectator Mode (self-bidding disabled)."
 
+msgid "ui.audio.now_playing"
+msgstr "Now playing: {title}"
+
 msgid "ui.barter.appraisal_fresh"
 msgstr "Appraisal: ✓ Fresh ({p0})"
 
@@ -7653,6 +7656,24 @@ msgstr "Val {p0}"
 
 msgid "ui.menu.a_save_file_already_exists_overwrite_it"
 msgstr "A save file \"{p0}\" already exists: overwrite it?"
+
+msgid "ui.menu.audio_ambience"
+msgstr "Ambience volume"
+
+msgid "ui.menu.audio_master"
+msgstr "Master volume"
+
+msgid "ui.menu.audio_music"
+msgstr "Music volume"
+
+msgid "ui.menu.audio_mute"
+msgstr "Mute all audio"
+
+msgid "ui.menu.audio_sfx"
+msgstr "SFX volume"
+
+msgid "ui.menu.audio_ui"
+msgstr "UI volume"
 
 msgid "ui.menu.back"
 msgstr "Back"

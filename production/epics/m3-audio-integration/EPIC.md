@@ -4,10 +4,14 @@
 > **Layer**: Presentation
 > **GDD**: `design/audio/` *(external audio thread handoff — `design/audio/music-direction.md`, `design/audio/music-generation-process.md`, plus `prototypes/audio/`)*
 > **UX Spec**: `design/ux/game-menu.md` (Settings audio controls), `design/accessibility-requirements.md`
-> **Architecture Module**: Presentation — Audio Bus/Mixer & Playback (`src/ui/audio/`, `src/ui/settings/player_settings.gd`, `default_bus_layout.tres`)
-> **Control Manifest**: `docs/architecture/control-manifest.md` (`Manifest Version: 2026-11-29`)
-> **Status**: Ready *(decoupled M3b — gated on separate audio thread handoff; does not block `m3-localization` or `m3-the-way-alpha`)*
-> **Stories**: Not yet created — run `/create-stories m3-audio-integration`
+> **Architecture Module**: Presentation — Audio Bus/Mixer & Playback (`src/ui/audio/`, `src/ui/settings/player_settings.gd`, `default_bus_layout.tres`, `assets/data/audio_config.json`)
+> **Control Manifest**: `docs/architecture/control-manifest.md` (`Manifest Version: 2026-12-02`)
+> **Status**: In Progress — Infrastructure Ready; Awaiting Final Audio File Drop-In
+> **Stories**: 4 stories (3 Done, 1 Ready):
+> - `story-001-audio-bus-layout-and-dropin-catalog.md` — **Done** (5-bus layout, `export_presets.cfg`, `audio_config.json`, `assets/audio/` drop-in layout & `AudioBusController` + `AudioCatalog`)
+> - `story-002-music-director-and-cue-router.md` — **Done** (Paradox-style `MusicDirector`, pooled `AudioCueRouter`, and `AudioManager` facade)
+> - `story-003-settings-audio-controls-and-mapscreen-wiring.md` — **Done** (`ui_windows.json` audio settings, `GameMenu` percentage sliders, `en`/`vi` `.po` l10n, and `MapScreen` presentation hooks)
+> - `story-004-final-track-dropin-and-mix-verification.md` — **Ready** (External handoff: drop finalized `-18 LUFS` OGG files into `assets/audio/`, live mix check & Windows Desktop `.pck` verification)
 
 ## Overview
 

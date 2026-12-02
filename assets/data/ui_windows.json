@@ -32,6 +32,12 @@
     "outliner_open": {"default": true},
     "spirit_stone_format": {"default": "plain", "options": ["plain", "graded"]},
     "new_player_hints": {"default": true},
+    "audio_mute": {"default": false},
+    "audio_master": {"default": 80, "min": 0, "max": 100},
+    "audio_music": {"default": 80, "min": 0, "max": 100},
+    "audio_ambience": {"default": 80, "min": 0, "max": 100},
+    "audio_sfx": {"default": 80, "min": 0, "max": 100},
+    "audio_ui": {"default": 80, "min": 0, "max": 100},
     "locale": {"default": "en"}
   },
   "rarity_words": {"_doc": "The six rarity ranks' words (design/gdd/item-database.md Formulas A; Open Question 13 closed 2026-11-12); the art bible: the word always shows beside the rarity colour.", "1": "Phàm", "2": "Hạ", "3": "Trung", "4": "Thượng", "5": "Cực", "6": "Thánh"},

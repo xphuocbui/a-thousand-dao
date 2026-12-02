@@ -259,8 +259,8 @@ func fit_height(layout_h: float = 0.0) -> void:
 		var content_h: float = _body.get_combined_minimum_size().y + (6.0 if compact else 12.0)
 		_scroll.custom_minimum_size.y = clampf(content_h, 280.0, minf(max_h, 580.0))
 	elif _page == "settings":
-		var reserve: float = COMPACT_SUBPAGE_RESERVE if compact else 200.0
-		var max_h: float = clampf(_layout_h - reserve, 220.0, 780.0)
+		var reserve: float = COMPACT_SUBPAGE_RESERVE if compact else 140.0
+		var max_h: float = clampf(_layout_h - reserve, 220.0, 910.0)
 		var content_h: float = _body.get_combined_minimum_size().y + 16.0
 		_scroll.custom_minimum_size.y = clampf(content_h, 200.0, max_h)
 	else:
@@ -989,7 +989,11 @@ func _build_settings() -> void:
 		"lock_timer": _t("ui.menu.tooltips_lock_after_the_delay"), "lock_middle": _t("ui.menu.tooltips_lock_on_a_middle_click"),
 		"lock_click": _t("ui.menu.tooltips_lock_on_a_click"), "letter_hotkeys": _t("ui.menu.single_letter_window_hotkeys_q_and_v_stay_on"),
 		"borders": _t("ui.menu.region_and_province_borders_on_the_map"), "fight_formation_diagram": _t("ui.menu.show_formation_diagram_in_fights"), "outliner_open": _t("ui.menu.outliner_shown"),
-		"spirit_stone_format": _t("ui.menu.spirit_stone_display"), "new_player_hints": _t("ui.menu.new_player_hints"), "locale": _t("ui.settings.locale")}
+		"spirit_stone_format": _t("ui.menu.spirit_stone_display"), "new_player_hints": _t("ui.menu.new_player_hints"),
+		"audio_mute": _t("ui.menu.audio_mute"), "audio_master": _t("ui.menu.audio_master"),
+		"audio_music": _t("ui.menu.audio_music"), "audio_ambience": _t("ui.menu.audio_ambience"),
+		"audio_sfx": _t("ui.menu.audio_sfx"), "audio_ui": _t("ui.menu.audio_ui"),
+		"locale": _t("ui.settings.locale")}
 	var words := {"off": _t("ui.menu.off"), "red_green": _t("ui.menu.red_green"), "plain": _t("ui.menu.plain_integers"), "graded": _t("ui.barter.graded_100_tiers")}
 	var has_hints_key: bool = false
 	for key in settings.keys():
@@ -1019,6 +1023,8 @@ func _build_settings() -> void:
 			t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			t.accessibility_name = "%s, %s" % [l.text, t.text]
 			t.toggled.connect(_on_toggle.bind(key, t, l.text))
+			if key == "audio_mute":
+				TooltipLayer.set_tip(t, {"id": "setting_audio_mute", "title": l.text, "summary": "%s: %s" % [l.text, t.text]})
 			r.add_child(t)
 			if key == "new_player_hints":
 				TooltipLayer.set_tip(t, {
@@ -1076,18 +1082,23 @@ func _build_settings() -> void:
 			o.item_selected.connect(func(i: int): settings.set_value(key, opts[i]))
 			r.add_child(o)
 		else:
+			var is_pct: bool = _is_percent_slider(key, d)
 			var s := HSlider.new()
 			s.min_value = float(d.get("min", 0.0))
-			s.max_value = float(d.get("max", 1.0))
-			s.step = 0.05
+			s.max_value = float(d.get("max", 100.0 if is_pct else 1.0))
+			s.step = 5.0 if is_pct else 0.05
 			s.value = float(v)
 			s.custom_minimum_size = Vector2(160, 0)
 			s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			var n := Label.new()
-			n.text = "%.2f s" % float(v)
+			n.text = _format_slider_value(float(v), is_pct)
+			if is_pct:
+				n.custom_minimum_size = Vector2(44, 0)
+				n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			s.accessibility_name = "%s, %s" % [l.text, n.text]
-			s.value_changed.connect(_on_slider.bind(key, s, n, l.text))
+			TooltipLayer.set_tip(s, {"id": "setting_" + key, "title": l.text, "summary": "%s: %s" % [l.text, n.text]})
+			s.value_changed.connect(_on_slider.bind(key, s, n, l.text, is_pct))
 			r.add_child(s)
 			r.add_child(n)
 	if not has_hints_key and settings != null:
@@ -1225,12 +1236,23 @@ func _on_toggle(on: bool, key: String, t: CheckButton, label: String) -> void:
 	settings.set_value(key, on)
 	t.text = _t("ui.fight.on_4") if on else _t("ui.menu.off")
 	t.accessibility_name = "%s, %s" % [label, t.text]
+	if key == "audio_mute":
+		TooltipLayer.set_tip(t, {"id": "setting_audio_mute", "title": label, "summary": "%s: %s" % [label, t.text]})
 
 
-func _on_slider(x: float, key: String, sl: HSlider, n: Label, label: String) -> void:
+static func _is_percent_slider(key: String, d: Dictionary) -> bool:
+	return key.begins_with("audio_") and is_equal_approx(float(d.get("min", -1.0)), 0.0) and is_equal_approx(float(d.get("max", -1.0)), 100.0)
+
+
+static func _format_slider_value(v: float, is_pct: bool) -> String:
+	return ("%d%%" % roundi(v)) if is_pct else ("%.2f s" % v)
+
+
+func _on_slider(x: float, key: String, sl: HSlider, n: Label, label: String, is_pct: bool = false) -> void:
 	var stored: Variant = settings.set_value(key, x)
-	n.text = "%.2f s" % float(stored)
+	n.text = _format_slider_value(float(stored), is_pct)
 	sl.accessibility_name = "%s, %s" % [label, n.text]
+	TooltipLayer.set_tip(sl, {"id": "setting_" + key, "title": label, "summary": "%s: %s" % [label, n.text]})
 
 
 func _copy_seed() -> void:
