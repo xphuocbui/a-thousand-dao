@@ -268,12 +268,12 @@ func _effects(raw: Variant, ctx: Dictionary, warnings: Array, label: String, fx_
 			continue
 		var fxd: Dictionary = fx as Dictionary
 		var t: String = str(fxd.get("type", ""))
-		if not Array(cfg.allowed_effect_types).has(t):
+		if t != "dao_glimpse" and not Array(cfg.allowed_effect_types).has(t):
 			warnings.append("%s: unknown effect '%s' dropped" % [label, t])
 			continue
 		if npc_mode:
 			var po_key: String = t if t != "talisman" else ("talisman:" + str(fxd.get("talisman", "")))
-			if player_only.has(t) or player_only.has(po_key):
+			if t == "dao_glimpse" or player_only.has(t) or player_only.has(po_key):
 				warnings.append("%s: player-only effect '%s' dropped in NPC mode" % [label, po_key])
 				continue
 		if not chain_rec.is_empty() and item_types.has(t) and chain_items_used >= chain_items_max:
@@ -474,6 +474,28 @@ func _effects(raw: Variant, ctx: Dictionary, warnings: Array, label: String, fx_
 			"access":
 				e["key"] = str(fxd.get("key", fxd.get("target", fxd.get("place_id", ""))))
 				e["expires_seasons"] = int(fxd.get("expires_seasons", -1))
+			"dao_glimpse":
+				var realm_min: int = DaoWay.glimpse_realm_min(_gd)
+				var p_ctx: Dictionary = Dictionary(ctx.get("player", {}))
+				var p_realm: int = int(p_ctx.get("realm_index", 0))
+				if p_realm < realm_min:
+					warnings.append("%s: dao_glimpse refused below realm %d; dropped" % [label, realm_min])
+					continue
+				var used_map: Dictionary = {}
+				if ctx.has("way_glimpses_used") and ctx["way_glimpses_used"] is Dictionary:
+					used_map = ctx["way_glimpses_used"] as Dictionary
+				elif p_ctx.has("way_glimpses_used") and p_ctx["way_glimpses_used"] is Dictionary:
+					used_map = p_ctx["way_glimpses_used"] as Dictionary
+				elif _db != null and str(p_ctx.get("id", "")) != "":
+					var prec_g: Dictionary = _db.get_record("people", str(p_ctx.get("id", "")))
+					if prec_g.get("way_glimpses_used", null) is Dictionary:
+						used_map = prec_g["way_glimpses_used"] as Dictionary
+				if bool(used_map.get(str(p_realm), false)) or bool(used_map.get(p_realm, false)):
+					warnings.append("%s: dao_glimpse allowance already used for realm %d; dropped" % [label, p_realm])
+					continue
+				var ob: int = maxi(0, int(fxd.get("offer_bonus", 0)))
+				if ob > 0:
+					e["offer_bonus"] = ob
 		out.append(e)
 	return out
 

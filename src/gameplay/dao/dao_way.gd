@@ -949,6 +949,919 @@ static func validate_catalog(gd: GameData, raw_override: Variant = null) -> Pack
 	return errors
 
 
+# ---- Story 002 Runtime API: Constants, Shared Pool, Eligibility, Glimpse, Allocation, Reconciliation & StatSheet ----
+
+## Flat skill-point cost per Way node (`dao_node_cost`, default 2; Locked Ruling A1).
+static func node_cost(gd: GameData = null) -> int:
+	if gd == null:
+		return 2
+	return maxi(1, int(constants(gd).get("dao_node_cost", 2)))
+
+
+## Minimum realm index that allows a Way glimpse (`dao_glimpse_realm_min`, default 1 = Foundation Establishment).
+static func glimpse_realm_min(gd: GameData = null) -> int:
+	if gd == null:
+		return 1
+	return int(constants(gd).get("dao_glimpse_realm_min", 1))
+
+
+## Glimpse allowance per realm (`dao_glimpses_per_realm`, default 1).
+static func glimpses_per_realm(gd: GameData = null) -> int:
+	if gd == null:
+		return 1
+	return maxi(0, int(constants(gd).get("dao_glimpses_per_realm", 1)))
+
+
+## Base number of Ways offered per glimpse (`dao_offer_size`, default 3).
+static func offer_size(gd: GameData = null) -> int:
+	if gd == null:
+		return 3
+	return maxi(1, int(constants(gd).get("dao_offer_size", 3)))
+
+
+## Minimum element/variant purity required by Way requirements (`dao_req_purity_min`, default 30).
+static func req_purity_min(gd: GameData = null) -> float:
+	if gd == null:
+		return 30.0
+	return float(constants(gd).get("dao_req_purity_min", 30.0))
+
+
+## Total skill points spent inside one Way [param way_id] on [param c] (excludes free start_id).
+static func points_spent_in(c: Character, gd: GameData, way_id: String) -> int:
+	if c == null or c.way_nodes_open.is_empty() or not c.way_nodes_open.has(way_id):
+		return 0
+	var raw_arr: Variant = c.way_nodes_open.get(way_id, null)
+	if not (raw_arr is Array) or (raw_arr as Array).is_empty():
+		return 0
+	var start_id: int = int(way(gd, way_id).get("start_id", 0)) if gd != null else 0
+	var seen: Dictionary = {}
+	var bought: int = 0
+	for raw_nid in raw_arr as Array:
+		var nid: int = int(raw_nid)
+		if nid != start_id and not seen.has(nid):
+			seen[nid] = true
+			bought += 1
+	return bought * node_cost(gd)
+
+
+## Total skill points spent across all Ways on [param c] (O(1) fast-exit when empty; AC-DAO-08).
+static func points_spent_total(c: Character, gd: GameData = null) -> int:
+	if c == null or c.way_nodes_open.is_empty():
+		return 0
+	var cost: int = node_cost(gd)
+	var total: int = 0
+	for raw_wid in c.way_nodes_open.keys():
+		var wid: String = str(raw_wid)
+		var raw_arr: Variant = c.way_nodes_open.get(raw_wid, null)
+		if not (raw_arr is Array) or (raw_arr as Array).is_empty():
+			continue
+		var start_id: int = int(way(gd, wid).get("start_id", 0)) if gd != null else 0
+		var seen: Dictionary = {}
+		var bought: int = 0
+		for raw_nid in raw_arr as Array:
+			var nid: int = int(raw_nid)
+			if nid != start_id and not seen.has(nid):
+				seen[nid] = true
+				bought += 1
+		total += bought * cost
+	return total
+
+
+## Derives the current state of [param way_id] for [param c]:
+## `"unknown"` | `"glimpsed"` | `"keystoned"` | `"mastered"` (never stored; AC-DAO-14, AC-DAO-24).
+static func way_state(c: Character, gd: GameData, way_id: String) -> String:
+	if c == null or not c.ways_unlocked.has(way_id):
+		return "unknown"
+	var nodes_arr: Array = way_nodes(gd, way_id)
+	if nodes_arr.is_empty():
+		return "glimpsed"
+	var w: Dictionary = way(gd, way_id)
+	var start_id: int = int(w.get("start_id", 0))
+	var open_set: Dictionary = _open_set_for(c, way_id, start_id)
+	var held_caps: Dictionary = held_capstones(c, gd)
+	var by_ref: Dictionary = held_caps["by_ref"] as Dictionary
+	var by_eff: Dictionary = held_caps["by_effect"] as Dictionary
+	var has_capstone: bool = false
+	var all_buyable_open: bool = true
+	for nv in nodes_arr:
+		if not (nv is Dictionary):
+			continue
+		var nd: Dictionary = nv as Dictionary
+		var nid: int = int(nd.get("id", -1))
+		if open_set.has(nid):
+			if str(nd.get("kind", "")) == "capstone":
+				has_capstone = true
+		else:
+			if str(nd.get("kind", "")) == "capstone" and not _rival_conflict_with(way_id, nd, by_ref, by_eff).is_empty():
+				continue
+			all_buyable_open = false
+	if all_buyable_open:
+		return "mastered"
+	if has_capstone:
+		return "keystoned"
+	return "glimpsed"
+
+
+## True iff [param c] may receive a Way glimpse in their current realm (`r >= dao_glimpse_realm_min`
+## and this realm's allowance has not been used; AC-DAO-05).
+static func can_glimpse(c: Character, gd: GameData) -> bool:
+	if c == null or gd == null:
+		return false
+	if c.realm_index < glimpse_realm_min(gd):
+		return false
+	if glimpses_per_realm(gd) <= 0:
+		return false
+	var rkey: String = str(c.realm_index)
+	return not bool(c.way_glimpses_used.get(rkey, false))
+
+
+## True iff [param c] currently satisfies [param way_dict]'s root/technique requirement
+## (`dao_req_purity_min = 30`; checked once at glimpse, AC-DAO-06).
+static func meets_requirement(c: Character, gd: GameData, way_dict: Dictionary) -> bool:
+	if c == null or way_dict.is_empty():
+		return false
+	var req_v: Variant = way_dict.get("req", null)
+	if not (req_v is Dictionary) or (req_v as Dictionary).is_empty():
+		return true
+	var req: Dictionary = req_v as Dictionary
+	var pmin_default: float = req_purity_min(gd)
+
+	var elems_v: Variant = req.get("elements", null)
+	if elems_v is Dictionary:
+		for ek in (elems_v as Dictionary):
+			var need: float = maxf(pmin_default, float((elems_v as Dictionary)[ek]))
+			if c.linh_can == null or c.linh_can.purity(str(ek)) < need - 1e-6:
+				return false
+
+	var vars_v: Variant = req.get("variants", null)
+	if vars_v is Dictionary:
+		for vk in (vars_v as Dictionary):
+			var vks: String = str(vk)
+			var need_v: float = maxf(pmin_default, float((vars_v as Dictionary)[vk]))
+			if c.linh_can == null or not c.linh_can.variants.has(vks) or c.linh_can.purity(vks) < need_v - 1e-6:
+				return false
+	elif vars_v is Array:
+		for vk in (vars_v as Array):
+			var vks: String = str(vk)
+			if c.linh_can == null or not c.linh_can.variants.has(vks) or c.linh_can.purity(vks) < pmin_default - 1e-6:
+				return false
+
+	var min_base: int = int(req.get("min_base_elements", 0))
+	if min_base > 0:
+		if c.linh_can == null:
+			return false
+		var base_ok: int = 0
+		var cycle: Array = gd.element_cycle() if gd != null else ["kim", "moc", "thuy", "hoa", "tho"]
+		for el in cycle:
+			if c.linh_can.purity(str(el)) >= pmin_default - 1e-6:
+				base_ok += 1
+		if base_ok < min_base:
+			return false
+
+	var tks_v: Variant = req.get("tech_kinds", null)
+	if tks_v is Array and not (tks_v as Array).is_empty():
+		var wanted: Array = tks_v as Array
+		var matched_tk: bool = false
+		for tk_key in c.techniques:
+			var entry: Variant = c.techniques[tk_key]
+			if entry is Dictionary:
+				var def_d: Dictionary = Dictionary((entry as Dictionary).get("def", {}))
+				var tk_val: String = str(def_d.get("tech_kind", def_d.get("kind", "")))
+				if wanted.has(tk_val):
+					matched_tk = true
+					break
+		if not matched_tk:
+			return false
+	return true
+
+
+## Returns all Ways [param c] qualifies for and has not yet glimpsed, in canonical sorted `dao.json` ID order.
+static func eligible_ways(c: Character, gd: GameData) -> Array:
+	var out: Array = []
+	if c == null or gd == null:
+		return out
+	var unlocked_set: Dictionary = {}
+	for wid in c.ways_unlocked:
+		unlocked_set[str(wid)] = true
+	for wid_s in way_ids(gd):
+		var wid: String = str(wid_s)
+		if unlocked_set.has(wid):
+			continue
+		var w: Dictionary = way(gd, wid)
+		if meets_requirement(c, gd, w):
+			out.append(wid)
+	return out
+
+
+## Performs exact `k = min(dao_offer_size + offer_bonus, |E|)` Fisher-Yates draws over [method eligible_ways]
+## using keyed RNG stream `"dao_offer:<seed>:<cid>:<realm>"` (0 `session.rng` draws, never `stable_hash % N`;
+## ADR-0002, ADR-0016 Decision 3, AC-DAO-04).
+static func roll_glimpse_offer(c: Character, gd: GameData, game_seed_str: String, offer_bonus: int = 0) -> Array:
+	if c == null or gd == null:
+		return []
+	var pool: Array = eligible_ways(c, gd)
+	if pool.is_empty():
+		return []
+	var sz: int = maxi(1, offer_size(gd) + maxi(0, offer_bonus))
+	var k: int = mini(sz, pool.size())
+	var offer_rng := RandomNumberGenerator.new()
+	offer_rng.seed = RngUtils.stable_hash("dao_offer:%s:%s:%d" % [game_seed_str, c.id, c.realm_index])
+	for i in k:
+		var j: int = i + offer_rng.randi_range(0, pool.size() - 1 - i)
+		var tmp: Variant = pool[i]
+		pool[i] = pool[j]
+		pool[j] = tmp
+	return pool.slice(0, k)
+
+
+## Returns all capstones currently held by [param c] across all unlocked Ways:
+## `{by_ref: {"way:id" -> info}, by_effect: {"Effect Name" -> info}}`.
+static func held_capstones(c: Character, gd: GameData) -> Dictionary:
+	var by_ref: Dictionary = {}
+	var by_eff: Dictionary = {}
+	if c == null or gd == null or c.way_nodes_open.is_empty():
+		return {"by_ref": by_ref, "by_effect": by_eff}
+	for raw_wid in c.way_nodes_open.keys():
+		var wid: String = str(raw_wid)
+		var w: Dictionary = way(gd, wid)
+		if w.is_empty():
+			continue
+		var wname: String = str(w.get("name", wid))
+		var arr_v: Variant = c.way_nodes_open.get(raw_wid, null)
+		if not (arr_v is Array):
+			continue
+		for raw_nid in arr_v as Array:
+			var nid: int = int(raw_nid)
+			var nd: Dictionary = node(gd, wid, nid)
+			if nd.is_empty() or str(nd.get("kind", "")) != "capstone":
+				continue
+			var ref_s: String = "%s:%d" % [wid, nid]
+			var eff_s: String = str(nd.get("effect", ""))
+			var info := {
+				"ref": ref_s,
+				"way_id": wid,
+				"way_name": wname,
+				"node_id": nid,
+				"node_name": str(nd.get("name", "#%d" % nid)),
+				"effect": eff_s,
+				"rivals": Array(nd.get("rivals", [])),
+			}
+			by_ref[ref_s] = info
+			if eff_s != "":
+				by_eff[eff_s] = info
+	return {"by_ref": by_ref, "by_effect": by_eff}
+
+
+## Returns all held `minor` Way Effects mapped to the first Way that granted each:
+## `effect_name -> {way_id, way_name, node_id, node_name}`.
+static func held_shared_minors(c: Character, gd: GameData) -> Dictionary:
+	var out: Dictionary = {}
+	if c == null or gd == null or c.way_nodes_open.is_empty():
+		return out
+	var order: Array = []
+	for wid in c.ways_unlocked:
+		order.append(str(wid))
+	for raw_wid in c.way_nodes_open.keys():
+		var ws: String = str(raw_wid)
+		if not order.has(ws):
+			order.append(ws)
+	for wid in order:
+		var w: Dictionary = way(gd, wid)
+		if w.is_empty():
+			continue
+		var wname: String = str(w.get("name", wid))
+		var arr_v: Variant = c.way_nodes_open.get(wid, null)
+		if not (arr_v is Array):
+			continue
+		for raw_nid in arr_v as Array:
+			var nid: int = int(raw_nid)
+			var nd: Dictionary = node(gd, wid, nid)
+			if nd.is_empty():
+				continue
+			var eff: String = str(nd.get("effect", ""))
+			if eff == "" or str(nd.get("effect_tier", "")) != "minor":
+				continue
+			if not out.has(eff):
+				out[eff] = {
+					"way_id": wid,
+					"way_name": wname,
+					"node_id": nid,
+					"node_name": str(nd.get("name", "#%d" % nid)),
+				}
+	return out
+
+
+## Returns `{way_id, way_name, node_id, node_name}` if [param c] already holds minor Effect [param effect_name]
+## in a Way other than [param exclude_way_id], else `{}`.
+static func shared_minor_owner(c: Character, gd: GameData, effect_name: String, exclude_way_id: String = "") -> Dictionary:
+	if effect_name == "" or c == null or gd == null or c.way_nodes_open.is_empty():
+		return {}
+	var owners: Dictionary = held_shared_minors(c, gd)
+	if not owners.has(effect_name):
+		return {}
+	var info: Dictionary = owners[effect_name] as Dictionary
+	if exclude_way_id != "" and str(info.get("way_id", "")) == exclude_way_id:
+		return {}
+	return info
+
+
+## Returns rival conflict metadata `{ref, way_id, way_name, node_id, node_name, effect}` if buying
+## [param nd] in [param way_id] conflicts with any held capstone (intra- or cross-Way), else `{}`.
+static func rival_conflict(c: Character, gd: GameData, way_id: String, nd: Dictionary) -> Dictionary:
+	if str(nd.get("kind", "")) != "capstone":
+		return {}
+	var caps: Dictionary = held_capstones(c, gd)
+	return _rival_conflict_with(way_id, nd, caps["by_ref"] as Dictionary, caps["by_effect"] as Dictionary)
+
+
+## Finds the nearest open node ID in [param open_set] to [param target_id] via BFS, or `-1`.
+static func nearest_open_node(gd: GameData, way_id: String, open_set: Dictionary, target_id: int) -> int:
+	if open_set.is_empty():
+		return -1
+	if open_set.has(target_id):
+		return target_id
+	var g: Dictionary = _graph_for(gd, way_id)
+	if g.is_empty():
+		return -1
+	var visited: Dictionary = {target_id: true}
+	var queue: Array[int] = [target_id]
+	var head: int = 0
+	while head < queue.size():
+		var u: int = queue[head]
+		head += 1
+		for v in neighbors(gd, way_id, u):
+			if open_set.has(v):
+				return v
+			if not visited.has(v):
+				visited[v] = true
+				queue.append(v)
+	return -1
+
+
+## Validates an ordered batch of Way node IDs all-or-nothing against unlock status, node existence,
+## adjacency from opened nodes, intra-/cross-Way capstone rivals, shared-minor deduplication, and
+## flat `dao_node_cost` (2 pts/node) shortfall (ADR-0016 Decision 2, AC-DAO-07, 08, 23). Pure read-only.
+static func validate_allocations(c: Character, gd: GameData, way_id: String, node_ids: Array) -> Dictionary:
+	if c == null or gd == null:
+		return {"ok": false, "reason_code": "invalid_args", "reason": "No character or data available.", "lines": ["No character or data available."]}
+	if node_ids.is_empty():
+		return {"ok": false, "reason_code": "empty_plan", "reason": "No Way nodes specified.", "lines": ["No Way nodes specified."]}
+	if not c.ways_unlocked.has(way_id):
+		var msg_u: String = "Way '%s' has not been glimpsed." % way_id
+		return {"ok": false, "reason_code": "not_glimpsed", "reason": msg_u, "lines": [msg_u]}
+	var w: Dictionary = way(gd, way_id)
+	if w.is_empty():
+		var msg_w: String = "Unknown Way '%s'." % way_id
+		return {"ok": false, "reason_code": "unknown_way", "reason": msg_w, "lines": [msg_w]}
+
+	var start_id: int = int(w.get("start_id", 0))
+	var sim_open: Dictionary = _open_set_for(c, way_id, start_id)
+	var caps: Dictionary = held_capstones(c, gd)
+	var sim_cap_refs: Dictionary = (caps["by_ref"] as Dictionary).duplicate(true)
+	var sim_cap_effs: Dictionary = (caps["by_effect"] as Dictionary).duplicate(true)
+	var held_minors: Dictionary = held_shared_minors(c, gd)
+	var wname: String = str(w.get("name", way_id))
+
+	var steps: Array = []
+	var clean_ids: Array = []
+	for raw_nid in node_ids:
+		if not DataRegistry.is_json_int(raw_nid):
+			var msg_i: String = "Invalid Way node id '%s'." % str(raw_nid)
+			return {"ok": false, "reason_code": "invalid_node", "reason": msg_i, "lines": [msg_i]}
+		var nid: int = int(raw_nid)
+		var nd: Dictionary = node(gd, way_id, nid)
+		if nd.is_empty():
+			var msg_m: String = "Unknown node #%d in %s." % [nid, wname]
+			return {"ok": false, "reason_code": "unknown_node", "failed_node": nid, "reason": msg_m, "lines": [msg_m]}
+		if sim_open.has(nid):
+			var msg_o: String = "Node #%d (%s) is already open." % [nid, str(nd.get("name", "#%d" % nid))]
+			return {"ok": false, "reason_code": "already_open", "failed_node": nid, "reason": msg_o, "lines": [msg_o]}
+		# Adjacency check
+		var adj_ok: bool = false
+		for nb in neighbors(gd, way_id, nid):
+			if sim_open.has(nb):
+				adj_ok = true
+				break
+		if not adj_ok:
+			var near_id: int = nearest_open_node(gd, way_id, sim_open, nid)
+			var near_nd: Dictionary = node(gd, way_id, near_id) if near_id >= 0 else {}
+			var near_lbl: String = str(near_nd.get("name", "#%d" % near_id)) if near_id >= 0 else "start"
+			var msg_a: String = "Node #%d (%s) is not adjacent to an open node (nearest bought: #%d %s)." % [
+				nid, str(nd.get("name", "#%d" % nid)), near_id, near_lbl
+			]
+			return {
+				"ok": false, "reason_code": "not_adjacent", "failed_node": nid,
+				"nearest_open_id": near_id, "reason": msg_a, "lines": [msg_a],
+			}
+		# Capstone rival exclusion (intra- and cross-Way)
+		var kind: String = str(nd.get("kind", ""))
+		if kind == "capstone":
+			var rc: Dictionary = _rival_conflict_with(way_id, nd, sim_cap_refs, sim_cap_effs)
+			if not rc.is_empty():
+				var msg_r: String = "Capstone %s is rival to %s (%s)." % [
+					str(nd.get("name", "#%d" % nid)), str(rc.get("node_name", rc.get("ref", ""))), str(rc.get("way_name", rc.get("way_id", "")))
+				]
+				return {
+					"ok": false, "reason_code": "rival_locked", "failed_node": nid,
+					"rival": rc.duplicate(true), "reason": msg_r, "lines": [msg_r],
+				}
+		# Shared minor deduplication (AC-DAO-23)
+		var eff_s: String = str(nd.get("effect", ""))
+		var eff_tier: String = str(nd.get("effect_tier", ""))
+		var suppressed_eff: String = ""
+		if eff_s != "" and eff_tier == "minor":
+			if held_minors.has(eff_s):
+				var owner_d: Dictionary = held_minors[eff_s] as Dictionary
+				if str(owner_d.get("way_id", "")) != way_id:
+					var mods_arr: Array = Array(nd.get("mods", []))
+					if mods_arr.is_empty():
+						var msg_sm: String = "Shared minor Effect '%s' is already held through %s (%s)." % [
+							eff_s, str(owner_d.get("way_name", owner_d.get("way_id", ""))), str(owner_d.get("way_id", ""))
+						]
+						return {
+							"ok": false, "reason_code": "duplicate_shared_minor", "failed_node": nid,
+							"source_way_id": str(owner_d.get("way_id", "")),
+							"source_way_name": str(owner_d.get("way_name", "")),
+							"effect": eff_s, "reason": msg_sm, "lines": [msg_sm],
+						}
+					suppressed_eff = eff_s
+			else:
+				held_minors[eff_s] = {
+					"way_id": way_id, "way_name": wname, "node_id": nid, "node_name": str(nd.get("name", "#%d" % nid)),
+				}
+
+		sim_open[nid] = true
+		if kind == "capstone":
+			var ref_s: String = "%s:%d" % [way_id, nid]
+			var cinfo := {
+				"ref": ref_s, "way_id": way_id, "way_name": wname,
+				"node_id": nid, "node_name": str(nd.get("name", "#%d" % nid)),
+				"effect": eff_s, "rivals": Array(nd.get("rivals", [])),
+			}
+			sim_cap_refs[ref_s] = cinfo
+			if eff_s != "":
+				sim_cap_effs[eff_s] = cinfo
+		clean_ids.append(nid)
+		steps.append({
+			"node_id": nid,
+			"name": str(nd.get("name", "#%d" % nid)),
+			"kind": kind,
+			"effect": eff_s,
+			"suppressed_effect": suppressed_eff,
+		})
+
+	var cost_per: int = node_cost(gd)
+	var total_cost: int = clean_ids.size() * cost_per
+	if total_cost > c.tree_points:
+		var shortfall: int = total_cost - c.tree_points
+		var msg_p: String = "Way plan costs %d points (%d node(s) x %d); you have %d (shortfall: %d)." % [
+			total_cost, clean_ids.size(), cost_per, c.tree_points, shortfall
+		]
+		return {
+			"ok": false, "reason_code": "insufficient_points", "cost": total_cost,
+			"available": c.tree_points, "shortfall": shortfall, "reason": msg_p, "lines": [msg_p],
+		}
+
+	return {
+		"ok": true,
+		"reason_code": "",
+		"reason": "",
+		"way_id": way_id,
+		"cost": total_cost,
+		"cost_per_node": cost_per,
+		"node_ids": clean_ids,
+		"steps": steps,
+	}
+
+
+## Applies [param node_ids] atomically (all-or-nothing) on [param c], deducting `dao_node_cost` (2 pts/node)
+## from the shared Đạo Đồ skill-point pool (`c.tree_points`) with zero respec, and writes exactly one
+## WorldDB event per capstone purchased (and zero for completing the last non-capstone node; AC-DAO-14).
+static func apply_allocations(
+	c: Character,
+	gd: GameData,
+	db: WorldDB,
+	way_id: String,
+	node_ids: Array,
+	year: int = 0,
+	season: int = 0
+) -> Dictionary:
+	var v: Dictionary = validate_allocations(c, gd, way_id, node_ids)
+	if not bool(v.get("ok", false)):
+		return v
+	var w: Dictionary = way(gd, way_id)
+	var wname: String = str(w.get("name", way_id))
+	var start_id: int = int(w.get("start_id", 0))
+	var cost: int = int(v["cost"])
+	var cost_per: int = int(v["cost_per_node"])
+	var clean_ids: Array = v["node_ids"] as Array
+	var steps: Array = v["steps"] as Array
+
+	var open_arr: Array = []
+	if c.way_nodes_open.has(way_id) and c.way_nodes_open[way_id] is Array:
+		for raw_x in c.way_nodes_open[way_id] as Array:
+			var xi: int = int(raw_x)
+			if not open_arr.has(xi):
+				open_arr.append(xi)
+	if not open_arr.has(start_id):
+		open_arr.push_front(start_id)
+
+	c.tree_points -= cost
+	for nid in clean_ids:
+		open_arr.append(int(nid))
+	c.way_nodes_open[way_id] = open_arr
+
+	var new_state: String = way_state(c, gd, way_id)
+	var lines: Array = []
+	var capstones_bought: Array = []
+	var world_events: Array = []
+	var places_arr: Array = [c.location_id] if c.location_id != "" else []
+
+	for st_v in steps:
+		var sd: Dictionary = st_v as Dictionary
+		var nid: int = int(sd["node_id"])
+		var nname: String = str(sd["name"])
+		lines.append("The Way %s: %s (#%d, -%d pts)." % [wname, nname, nid, cost_per])
+		if str(sd["kind"]) == "capstone":
+			capstones_bought.append(nid)
+			if db != null:
+				var eid: String = db.log_event(
+					year, season, "dao_capstone",
+					"%s comprehended %s in %s." % [c.name, nname, wname],
+					[c.id], places_arr, [],
+					{
+						"way_id": way_id,
+						"way_name": wname,
+						"node_id": nid,
+						"node_name": nname,
+						"effect": str(sd["effect"]),
+						"state": new_state,
+					}
+				)
+				world_events.append(eid)
+
+	return {
+		"ok": true,
+		"reason_code": "",
+		"reason": "",
+		"way_id": way_id,
+		"spent": cost,
+		"points_left": c.tree_points,
+		"state": new_state,
+		"nodes_opened": clean_ids,
+		"capstones_bought": capstones_bought,
+		"world_events": world_events,
+		"steps": steps,
+		"lines": lines,
+	}
+
+
+## Idempotent load-time reconciliation for data-removal migrations (AC-DAO-13, 19, 24; ADR-0016 Decision 4):
+## - Deleted Way: refunds `bought_non_start_count * dao_node_cost` into `c.tree_points` and drops the Way.
+## - Removed node(s) in a surviving Way: refunds `dao_node_cost` per removed bought node into `c.tree_points`
+##   while keeping all surviving bought nodes open (even if their prerequisite node was removed).
+## - Added node(s) in a Mastered Way: revokes nothing and writes no WorldDB event; [method way_state] reads `"keystoned"`.
+static func reconcile_character(c: Character, gd: GameData) -> Dictionary:
+	var out := {
+		"refunded_points": 0,
+		"removed_ways": [],
+		"removed_nodes": {},
+	}
+	if c == null or gd == null:
+		return out
+	if gd.file(DATA_FILE).is_empty():
+		return out
+	var cost_per: int = node_cost(gd)
+	var refunded: int = 0
+	var removed_ways: Array = []
+	var removed_nodes: Dictionary = {}
+
+	c.ways_unlocked = Character.normalize_ways_unlocked(c.ways_unlocked)
+	c.way_nodes_open = Character.normalize_way_nodes_open(c.way_nodes_open)
+
+	var all_wids: Array = []
+	for wid in c.ways_unlocked:
+		all_wids.append(str(wid))
+	for raw_wid in c.way_nodes_open.keys():
+		var ws: String = str(raw_wid)
+		if not all_wids.has(ws):
+			all_wids.append(ws)
+
+	var kept_unlocked: Array = []
+	var kept_open: Dictionary = {}
+
+	for wid in all_wids:
+		var w: Dictionary = way(gd, wid)
+		var open_arr: Array = Array(c.way_nodes_open.get(wid, []))
+		if w.is_empty():
+			# Entire Way was deleted from dao.json: refund every bought non-start node (start_id == 0).
+			var seen_del: Dictionary = {}
+			var bought_del: int = 0
+			for raw_nid in open_arr:
+				var nid: int = int(raw_nid)
+				if nid != 0 and not seen_del.has(nid):
+					seen_del[nid] = true
+					bought_del += 1
+			refunded += bought_del * cost_per
+			removed_ways.append(wid)
+			continue
+
+		var start_id: int = int(w.get("start_id", 0))
+		var surviving: Array = []
+		var missing: Array = []
+		var seen_ok: Dictionary = {}
+		for raw_nid in open_arr:
+			var nid: int = int(raw_nid)
+			if seen_ok.has(nid):
+				continue
+			seen_ok[nid] = true
+			if node(gd, wid, nid).is_empty():
+				if nid != start_id:
+					refunded += cost_per
+				missing.append(nid)
+			else:
+				surviving.append(nid)
+		if not missing.is_empty():
+			removed_nodes[wid] = missing
+		if c.ways_unlocked.has(wid):
+			kept_unlocked.append(wid)
+			if not surviving.has(start_id) and not node(gd, wid, start_id).is_empty():
+				surviving.push_front(start_id)
+			kept_open[wid] = surviving
+		elif not surviving.is_empty():
+			# Stray open nodes for a non-unlocked Way: preserve without duplicating unlock.
+			kept_open[wid] = surviving
+
+	c.ways_unlocked = kept_unlocked
+	c.way_nodes_open = kept_open
+	if refunded > 0:
+		c.tree_points += refunded
+
+	out["refunded_points"] = refunded
+	out["removed_ways"] = removed_ways
+	out["removed_nodes"] = removed_nodes
+	return out
+
+
+## Returns deduplicated combat/rule Effect names held across all open Way nodes on [param c], sorted ascending.
+## O(1) fast-exit with zero allocations when `c.way_nodes_open` is empty.
+static func held_effects(c: Character, gd: GameData) -> Array:
+	if c == null or gd == null or c.way_nodes_open.is_empty():
+		return []
+	var seen: Dictionary = {}
+	for raw_wid in c.way_nodes_open.keys():
+		var wid: String = str(raw_wid)
+		var g: Dictionary = _graph_for(gd, wid)
+		if g.is_empty():
+			continue
+		var arr_v: Variant = c.way_nodes_open.get(raw_wid, null)
+		if not (arr_v is Array):
+			continue
+		var nodes_arr: Array = g["nodes"] as Array
+		var is_dense: bool = bool(g["dense"])
+		var n_map: Dictionary = g["node_by_id"] as Dictionary
+		var n_count: int = nodes_arr.size()
+		for raw_nid in arr_v as Array:
+			var nid: int = int(raw_nid)
+			var nd: Dictionary
+			if is_dense:
+				if nid < 0 or nid >= n_count:
+					continue
+				nd = nodes_arr[nid] as Dictionary
+			else:
+				var mv: Variant = n_map.get(nid, null)
+				if not (mv is Dictionary):
+					continue
+				nd = mv as Dictionary
+			if nd.has("effect"):
+				var eff: String = str(nd["effect"])
+				if eff != "":
+					seen[eff] = true
+	if seen.is_empty():
+		return []
+	var out: Array = seen.keys()
+	out.sort()
+	return out
+
+
+## Returns deduplicated rare Way art IDs owned across all open Way nodes on [param c], sorted ascending.
+static func held_arts(c: Character, gd: GameData) -> Array:
+	if c == null or gd == null or c.way_nodes_open.is_empty():
+		return []
+	var seen: Dictionary = {}
+	for raw_wid in c.way_nodes_open.keys():
+		var wid: String = str(raw_wid)
+		var g: Dictionary = _graph_for(gd, wid)
+		if g.is_empty():
+			continue
+		var arr_v: Variant = c.way_nodes_open.get(raw_wid, null)
+		if not (arr_v is Array):
+			continue
+		var nodes_arr: Array = g["nodes"] as Array
+		var is_dense: bool = bool(g["dense"])
+		var n_map: Dictionary = g["node_by_id"] as Dictionary
+		var n_count: int = nodes_arr.size()
+		for raw_nid in arr_v as Array:
+			var nid: int = int(raw_nid)
+			var nd: Dictionary
+			if is_dense:
+				if nid < 0 or nid >= n_count:
+					continue
+				nd = nodes_arr[nid] as Dictionary
+			else:
+				var mv: Variant = n_map.get(nid, null)
+				if not (mv is Dictionary):
+					continue
+				nd = mv as Dictionary
+			if nd.has("art") and nd["art"] != null:
+				var av: Variant = nd["art"]
+				var aid: String = str((av as Dictionary).get("id", "")) if av is Dictionary else str(av)
+				if aid != "":
+					seen[aid] = true
+	if seen.is_empty():
+		return []
+	var out: Array = seen.keys()
+	out.sort()
+	return out
+
+
+## Canonical StatSheet Breakdown source string for a Way node: `"The Way: <way> — <node>"`.
+static func source_name(way_name: String, node_name: String) -> String:
+	return "The Way: %s — %s" % [way_name, node_name]
+
+
+## Injects all open Way stat lines for [param c] straight into [param sheet] under `StatSheet.KIND_WAY`.
+## O(1) zero-allocation fast-exit when `c.way_nodes_open` is empty (`ADR-0016` Decision 5).
+static func add_mods_to_sheet(c: Character, gd: GameData, sheet: StatSheet) -> void:
+	if c == null or sheet == null or gd == null or c.way_nodes_open.is_empty():
+		return
+	var wids: Array = c.way_nodes_open.keys()
+	if wids.size() > 1:
+		wids.sort()
+	for raw_wid in wids:
+		var wid: String = str(raw_wid)
+		var arr_v: Variant = c.way_nodes_open.get(raw_wid, null)
+		if not (arr_v is Array) or (arr_v as Array).is_empty():
+			continue
+		var w: Dictionary = way(gd, wid)
+		var g: Dictionary = _graph_for(gd, wid)
+		if w.is_empty() or g.is_empty():
+			continue
+		var way_name: String = str(w.get("name", wid))
+		var nodes_arr: Array = g["nodes"] as Array
+		var is_dense: bool = bool(g["dense"])
+		var n_map: Dictionary = g["node_by_id"] as Dictionary
+		var n_count: int = nodes_arr.size()
+		for raw_nid in arr_v as Array:
+			var nid: int = int(raw_nid)
+			var nd: Dictionary
+			if is_dense:
+				if nid < 0 or nid >= n_count:
+					continue
+				nd = nodes_arr[nid] as Dictionary
+			else:
+				var mv: Variant = n_map.get(nid, null)
+				if not (mv is Dictionary):
+					continue
+				nd = mv as Dictionary
+			var mods_v: Variant = nd.get("mods", null)
+			if not (mods_v is Array) or (mods_v as Array).is_empty():
+				continue
+			var src: String = source_name(way_name, str(nd.get("name", "#%d" % nid)))
+			for m_item in mods_v as Array:
+				var m: Dictionary = m_item as Dictionary
+				var st: String = str(m.get("stat", ""))
+				var val: float = float(m.get("value", 0.0))
+				if st == "" or val == 0.0:
+					continue
+				var sc_v: Variant = m.get("scope", null)
+				if sc_v is Array and not (sc_v as Array).is_empty():
+					sheet.add_mod(src, st, val, StatSheet.KIND_WAY, sc_v as Array)
+				else:
+					sheet.add_mod(src, st, val, StatSheet.KIND_WAY)
+
+
+## Fast numeric-only Way modifier injection for [method StatSheet.build_numeric] (zero source String allocations).
+static func add_mods_numeric(c: Character, gd: GameData, sheet: StatSheet) -> void:
+	if c == null or sheet == null or gd == null or c.way_nodes_open.is_empty():
+		return
+	for raw_wid in c.way_nodes_open.keys():
+		var wid: String = str(raw_wid)
+		var arr_v: Variant = c.way_nodes_open.get(raw_wid, null)
+		if not (arr_v is Array) or (arr_v as Array).is_empty():
+			continue
+		var g: Dictionary = _graph_for(gd, wid)
+		if g.is_empty():
+			continue
+		var nodes_arr: Array = g["nodes"] as Array
+		var is_dense: bool = bool(g["dense"])
+		var n_map: Dictionary = g["node_by_id"] as Dictionary
+		var n_count: int = nodes_arr.size()
+		for raw_nid in arr_v as Array:
+			var nid: int = int(raw_nid)
+			var nd: Dictionary
+			if is_dense:
+				if nid < 0 or nid >= n_count:
+					continue
+				nd = nodes_arr[nid] as Dictionary
+			else:
+				var mv: Variant = n_map.get(nid, null)
+				if not (mv is Dictionary):
+					continue
+				nd = mv as Dictionary
+			var mods_v: Variant = nd.get("mods", null)
+			if not (mods_v is Array) or (mods_v as Array).is_empty():
+				continue
+			for m_item in mods_v as Array:
+				var m: Dictionary = m_item as Dictionary
+				var sc_v: Variant = m.get("scope", null)
+				if sc_v is Array and not (sc_v as Array).is_empty():
+					continue
+				var st: String = str(m.get("stat", ""))
+				var val: float = float(m.get("value", 0.0))
+				if st != "" and val != 0.0:
+					sheet.add_mod_num(st, val)
+
+
+## Fast combat-mode Way modifier injection for [method StatSheet._build_combat_pre_item_into]
+## (zero source String allocations; routes plain lines to `add_mod_num` and scoped lines to `_add_scoped_combat`).
+static func add_mods_combat(c: Character, gd: GameData, sheet: StatSheet) -> void:
+	if c == null or sheet == null or gd == null or c.way_nodes_open.is_empty():
+		return
+	for raw_wid in c.way_nodes_open.keys():
+		var wid: String = str(raw_wid)
+		var arr_v: Variant = c.way_nodes_open.get(raw_wid, null)
+		if not (arr_v is Array) or (arr_v as Array).is_empty():
+			continue
+		var g: Dictionary = _graph_for(gd, wid)
+		if g.is_empty():
+			continue
+		var nodes_arr: Array = g["nodes"] as Array
+		var is_dense: bool = bool(g["dense"])
+		var n_map: Dictionary = g["node_by_id"] as Dictionary
+		var n_count: int = nodes_arr.size()
+		for raw_nid in arr_v as Array:
+			var nid: int = int(raw_nid)
+			var nd: Dictionary
+			if is_dense:
+				if nid < 0 or nid >= n_count:
+					continue
+				nd = nodes_arr[nid] as Dictionary
+			else:
+				var mv: Variant = n_map.get(nid, null)
+				if not (mv is Dictionary):
+					continue
+				nd = mv as Dictionary
+			var mods_v: Variant = nd.get("mods", null)
+			if not (mods_v is Array) or (mods_v as Array).is_empty():
+				continue
+			for m_item in mods_v as Array:
+				var m: Dictionary = m_item as Dictionary
+				var st: String = str(m.get("stat", ""))
+				var val: float = float(m.get("value", 0.0))
+				if st == "" or val == 0.0:
+					continue
+				var sc_v: Variant = m.get("scope", null)
+				if sc_v is Array and not (sc_v as Array).is_empty():
+					sheet._add_scoped_combat(st, val, sc_v as Array)
+				else:
+					sheet.add_mod_num(st, val)
+
+
+static func _open_set_for(c: Character, way_id: String, start_id: int) -> Dictionary:
+	var out: Dictionary = {}
+	if c == null:
+		return out
+	if c.ways_unlocked.has(way_id):
+		out[start_id] = true
+	var arr_v: Variant = c.way_nodes_open.get(way_id, null)
+	if arr_v is Array:
+		for raw_nid in arr_v as Array:
+			out[int(raw_nid)] = true
+	return out
+
+
+static func _rival_conflict_with(way_id: String, nd: Dictionary, by_ref: Dictionary, by_eff: Dictionary) -> Dictionary:
+	var nid: int = int(nd.get("id", -1))
+	var my_ref: String = "%s:%d" % [way_id, nid]
+	var my_eff: String = str(nd.get("effect", ""))
+	var rivals_v: Variant = nd.get("rivals", [])
+	if rivals_v is Array:
+		for rv in rivals_v as Array:
+			var rs: String = str(rv)
+			if by_ref.has(rs):
+				return by_ref[rs] as Dictionary
+			if by_eff.has(rs):
+				return by_eff[rs] as Dictionary
+	# Symmetric safety check if a held capstone lists us as a rival
+	for held_ref in by_ref.keys():
+		var info: Dictionary = by_ref[held_ref] as Dictionary
+		var hr: Array = Array(info.get("rivals", []))
+		if hr.has(my_ref) or (my_eff != "" and hr.has(my_eff)):
+			return info
+	return {}
+
+
 # ---- Internal index building & helpers ----------------------------------------------------------
 
 static func _empty_catalog() -> Dictionary:

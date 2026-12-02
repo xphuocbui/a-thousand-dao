@@ -45,6 +45,9 @@ const KIND_INTERACTION := "interaction"
 const KIND_TRIBULATION := "tribulation"
 ## Template Quests (#31): lasting stat boon granted on completing a Major or Legendary quest.
 const KIND_QUEST_BOON := "quest_boon"
+## The Way (#39, ADR-0016 Decision 5): Way node stat lines & held Way Effect lines.
+## Distinct from KIND_TREE so Way breakthrough_chance enters other_breakthrough() under the 10 pp q-extras ceiling (AC-DAO-18).
+const KIND_WAY := "way"
 
 ## stat -> Array of {source, value, kind}
 var _mods: Dictionary = {}
@@ -176,6 +179,26 @@ static func build_numeric(c: Character, gd: GameData, db: WorldDB, tree: DaoDoTr
 						sheet.add_mod_num(str(ln.key), float(ln.value))
 	if not c.side_tree_ranks.is_empty():
 		SideTree.add_mods_to_sheet(c, gd, db, sheet)
+	# The Way (#39, ADR-0016 Decision 5): O(1) empty fast-exit. Plain Way stat lines (including
+	# than_thuc_pct on Kiếm/Hồn/Càn Khôn) & static Way Effect lines run before Phase 7 CombatPower.controlled()
+	# so artifact control stays 100% acyclic; Way Effect `sheet_from` post-pass runs in Phase 8 below.
+	var way_fx: Array = []
+	if not c.way_nodes_open.is_empty():
+		DaoWay.add_mods_numeric(c, gd, sheet)
+		way_fx = DaoWay.held_effects(c, gd)
+		if not way_fx.is_empty():
+			for wname in way_fx:
+				if not sheet._held_effects.has(wname):
+					sheet._held_effects.append(wname)
+			var lib_w: Dictionary = gd.file("combat_effects").get("effects", {})
+			for ename in way_fx:
+				var ew: Dictionary = lib_w.get(str(ename).split(" (")[0], {})
+				if ew.is_empty() or ew.get("not_run"):
+					continue
+				for ln in ew.get("lines", []):
+					var sc: Variant = ln.get("scope", null)
+					if sc == null or (sc is Array and (sc as Array).is_empty()):
+						sheet.add_mod_num(str(ln.key), float(ln.value))
 	ProgressionEdges.add_perk_mods(c, gd, sheet)
 	if c.has_edge:
 		ProgressionEdges.add_protagonist_mods(c, gd, sheet)
@@ -220,6 +243,8 @@ static func build_numeric(c: Character, gd: GameData, db: WorldDB, tree: DaoDoTr
 		sheet._add_sealing_exhaustion_mod(c)
 	if not held_fx.is_empty():
 		sheet._add_tree_effect_from_list(held_fx)
+	if not way_fx.is_empty():
+		sheet._add_way_effect_from_list(way_fx)
 	sheet._building = false
 	return sheet
 
@@ -307,6 +332,26 @@ static func _build_combat_pre_item_into(sheet: StatSheet, c: Character, gd: Game
 						sheet._add_scoped_combat(str(ln.key), float(ln.value), sc as Array)
 	if not c.side_tree_ranks.is_empty():
 		SideTree.add_mods_to_sheet(c, gd, db, sheet, SideTree.KIND_TECHNIQUE)
+	# The Way (#39, ADR-0016 Decision 5): O(1) empty fast-exit before Phase 7 CombatPower.controlled().
+	# Way held effects join _held_effects so Phase 8 `sheet_from` in _apply_items_and_post_combat runs acyclically.
+	if not c.way_nodes_open.is_empty():
+		DaoWay.add_mods_combat(c, gd, sheet)
+		var way_fx_c: Array = DaoWay.held_effects(c, gd)
+		if not way_fx_c.is_empty():
+			for wname in way_fx_c:
+				if not sheet._held_effects.has(wname):
+					sheet._held_effects.append(wname)
+			var lib_wc: Dictionary = gd.file("combat_effects").get("effects", {})
+			for ename in way_fx_c:
+				var ewc: Dictionary = lib_wc.get(str(ename).split(" (")[0], {})
+				if ewc.is_empty() or ewc.get("not_run"):
+					continue
+				for ln in ewc.get("lines", []):
+					var sc: Variant = ln.get("scope", null)
+					if sc == null or (sc is Array and (sc as Array).is_empty()):
+						sheet.add_mod_num(str(ln.key), float(ln.value))
+					else:
+						sheet._add_scoped_combat(str(ln.key), float(ln.value), sc as Array)
 	if not c.perks.is_empty():
 		ProgressionEdges.add_perk_mods(c, gd, sheet)
 	var edge_on: bool = c.has_edge if edge_override == null else bool(edge_override)
@@ -509,6 +554,18 @@ static func build(c: Character, gd: GameData, db: WorldDB, tree: DaoDoTree, edge
 			sheet._add_tree_effect_lines_list(held_fx)
 	if not c.side_tree_ranks.is_empty():
 		SideTree.add_mods_to_sheet(c, gd, db, sheet)
+	# The Way (#39, ADR-0016 Decision 5): O(1) empty fast-exit. Plain Way stat lines (including
+	# than_thuc_pct on Kiếm/Hồn/Càn Khôn) & static Way Effect lines run before Phase 7 CombatPower.controlled()
+	# so artifact control stays 100% acyclic; Way Effect `sheet_from` post-pass runs in Phase 8 below.
+	var way_fx: Array = []
+	if not c.way_nodes_open.is_empty():
+		DaoWay.add_mods_to_sheet(c, gd, sheet)
+		way_fx = DaoWay.held_effects(c, gd)
+		if not way_fx.is_empty():
+			for wname in way_fx:
+				if not sheet._held_effects.has(wname):
+					sheet._held_effects.append(wname)
+			sheet._add_way_effect_lines_list(way_fx)
 	ProgressionEdges.add_perk_mods(c, gd, sheet)
 	var edge_on: bool = c.has_edge if edge_override == null else bool(edge_override)
 	if edge_on:
@@ -551,6 +608,8 @@ static func build(c: Character, gd: GameData, db: WorldDB, tree: DaoDoTree, edge
 		sheet._add_sealing_exhaustion_mod(c)
 	if not held_fx.is_empty():
 		sheet._add_tree_effect_from_list(held_fx)
+	if not way_fx.is_empty():
+		sheet._add_way_effect_from_list(way_fx)
 	sheet._building = false
 	return sheet
 
@@ -698,6 +757,28 @@ func _add_tree_effect_from_list(held_fx: Array) -> void:
 		var e: Dictionary = lib.get(str(name).split(" (")[0], {})
 		for f in e.get("sheet_from", []):
 			add_mod("Đạo Đồ: %s" % name, str(f.key), total(str(f.from)) * float(f.factor), KIND_TREE)
+
+
+## Static "lines" of held Way Effects in combat_effects.json (ADR-0016 Decision 5, KIND_WAY).
+func _add_way_effect_lines_list(way_fx: Array) -> void:
+	var lib: Dictionary = _gd.file("combat_effects").get("effects", {})
+	for name in way_fx:
+		var e: Dictionary = lib.get(str(name).split(" (")[0], {})
+		if e.is_empty() or e.get("not_run"):
+			continue
+		for ln in e.get("lines", []):
+			add_mod("The Way: %s" % name, str(ln.key), float(ln.value), KIND_WAY, Array(ln.get("scope", [])))
+
+
+## Phase 8 post-item `sheet_from` lines of held Way Effects (ADR-0016 Decision 5, KIND_WAY).
+func _add_way_effect_from_list(way_fx: Array) -> void:
+	var lib: Dictionary = _gd.file("combat_effects").get("effects", {})
+	for name in way_fx:
+		var e: Dictionary = lib.get(str(name).split(" (")[0], {})
+		if e.is_empty() or e.get("not_run"):
+			continue
+		for f in e.get("sheet_from", []):
+			add_mod("The Way: %s" % name, str(f.key), total(str(f.from)) * float(f.factor), KIND_WAY)
 
 
 ## Capabilities hosted by this sheet: #2, #4, #13, #17, and #25 (rules 17-18; talismans.md Rule 7; spirit-beasts.md Rule 11).

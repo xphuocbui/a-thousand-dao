@@ -145,6 +145,13 @@ var tree_baseline: String = DaoDoTree.BASELINE
 ## Đạo Đồ Side-Trees (m2-gd-007, additive under SAVE_VERSION = 3):
 ## tree_id ("tech:<key>" or "item:<id>") -> {node_id: int rank (>= 1)}.
 var side_tree_ranks: Dictionary = {}
+## The Way (#39, m3-way-002, ADR-0016 Decision 4, additive under SAVE_VERSION = 3):
+## Unlocked Way IDs in unlock order (player: 0..4; NPCs at Core Formation+: 0..1).
+var ways_unlocked: Array = []
+## Opened node IDs per Way: way_id (String) -> Array of int node IDs (includes free start_id = 0).
+var way_nodes_open: Dictionary = {}
+## Per-realm Way glimpse allowance tracker: str(realm_index) -> true (string keys for JSON fidelity).
+var way_glimpses_used: Dictionary = {}
 ## Capability ids held (Character Stats rule 16). Only the Đạo Đồ adds to it.
 var capabilities: Array = []
 ## Artifact Refining rule 9: equipped artifact item id attuned as Natal Treasure (Bản Mệnh Pháp Bảo), or "".
@@ -351,6 +358,9 @@ func to_dict() -> Dictionary:
 		"aux_tech": aux_tech.duplicate(), "second_tech": second_tech, "equipped": equipped.duplicate(), "equip_slots": equip_slots.duplicate(),
 		"tree_nodes": tree_nodes.duplicate(), "tree_points": tree_points, "tree_baseline": tree_baseline,
 		"side_tree_ranks": normalize_side_tree_ranks(side_tree_ranks),
+		"ways_unlocked": normalize_ways_unlocked(ways_unlocked),
+		"way_nodes_open": normalize_way_nodes_open(way_nodes_open),
+		"way_glimpses_used": normalize_way_glimpses_used(way_glimpses_used),
 		"capabilities": capabilities.duplicate(),
 		"natal_item_id": natal_item_id, "natal_seasons": natal_seasons, "natal_paused": natal_paused,
 		"natal_base_seasons": maxi(0, natal_base_seasons), "natal_anchor_season": natal_anchor_season,
@@ -463,6 +473,75 @@ static func normalize_side_tree_ranks(raw: Variant) -> Dictionary:
 				clean_rm[nid] = rk
 		if not clean_rm.is_empty():
 			out[tid] = clean_rm
+	return out
+
+
+## Deep-copies and normalizes [member ways_unlocked] (Array of unique non-empty String Way IDs
+## preserving unlock order; ADR-0016 Decision 4, SAVE_VERSION = 3).
+static func normalize_ways_unlocked(raw: Variant) -> Array:
+	var out: Array = []
+	if not (raw is Array):
+		return out
+	var seen: Dictionary = {}
+	for entry in raw as Array:
+		if entry is String:
+			var wid: String = (entry as String).strip_edges()
+			if wid != "" and not seen.has(wid):
+				seen[wid] = true
+				out.append(wid)
+	return out
+
+
+## Deep-copies and normalizes [member way_nodes_open] (`way_id: String -> Array[int]`),
+## explicitly casting JSON floats back to `int` so save/load round-trips stay exact (`TR-save-001`).
+static func normalize_way_nodes_open(raw: Variant) -> Dictionary:
+	var out: Dictionary = {}
+	if not (raw is Dictionary):
+		return out
+	var src: Dictionary = raw as Dictionary
+	for raw_wid in src.keys():
+		var wid: String = str(raw_wid).strip_edges()
+		if wid == "":
+			continue
+		var arr_v: Variant = src[raw_wid]
+		if not (arr_v is Array):
+			continue
+		var clean_ids: Array = []
+		var seen: Dictionary = {}
+		for nv in arr_v as Array:
+			var nid: int = -1
+			if nv is int:
+				nid = int(nv)
+			elif nv is float and is_finite(float(nv)) and float(nv) == floor(float(nv)):
+				nid = int(nv)
+			elif nv is String and (nv as String).strip_edges().is_valid_int():
+				nid = (nv as String).strip_edges().to_int()
+			if nid >= 0 and not seen.has(nid):
+				seen[nid] = true
+				clean_ids.append(nid)
+		out[wid] = clean_ids
+	return out
+
+
+## Deep-copies and normalizes [member way_glimpses_used] (`str(realm_index): String -> true`),
+## converting int/whole-float keys to canonical JSON strings (`ADR-0016` Decision 4).
+static func normalize_way_glimpses_used(raw: Variant) -> Dictionary:
+	var out: Dictionary = {}
+	if not (raw is Dictionary):
+		return out
+	var src: Dictionary = raw as Dictionary
+	for k in src.keys():
+		if not bool(src[k]):
+			continue
+		var rk: String = ""
+		if k is int and int(k) >= 0:
+			rk = str(int(k))
+		elif k is float and is_finite(float(k)) and float(k) == floor(float(k)) and int(k) >= 0:
+			rk = str(int(k))
+		elif k is String and (k as String).strip_edges().is_valid_int() and (k as String).strip_edges().to_int() >= 0:
+			rk = str((k as String).strip_edges().to_int())
+		if rk != "":
+			out[rk] = true
 	return out
 
 
@@ -622,9 +701,22 @@ static func validate_dict(d: Variant) -> String:
 		return "Character 'alive' must be a bool."
 	for k in ["npc_traits", "diagram", "diagram_preset_foreseen", "diagram_preset_ambush", "thien_phu", "linh_can", "cap_used", "fight_meters",
 			"techniques", "equip_slots", "skills", "pill_uses", "bt_fate", "formations", "interaction_flags", "slotted_phu_bao",
-			"breakthrough_ages", "player_milestones", "side_tree_ranks"]:
+			"breakthrough_ages", "player_milestones", "side_tree_ranks", "way_nodes_open", "way_glimpses_used"]:
 		if data.has(k) and not (data[k] is Dictionary):
 			return "Character '%s' must be a Dictionary." % k
+	if data.has("way_nodes_open"):
+		var wno_d: Dictionary = data["way_nodes_open"] as Dictionary
+		for w_wid in wno_d.keys():
+			if not (wno_d[w_wid] is Array):
+				return "Character 'way_nodes_open.%s' must be an Array." % str(w_wid)
+			for w_nid in wno_d[w_wid] as Array:
+				if not DataRegistry.is_json_int(w_nid) or int(w_nid) < 0:
+					return "Character 'way_nodes_open.%s' contains non-integer or negative node id." % str(w_wid)
+	if data.has("way_glimpses_used"):
+		var wgu_d: Dictionary = data["way_glimpses_used"] as Dictionary
+		for wg_k in wgu_d.keys():
+			if not (wgu_d[wg_k] is bool):
+				return "Character 'way_glimpses_used.%s' must be a bool." % str(wg_k)
 	if data.has("side_tree_ranks"):
 		var str_d: Dictionary = data["side_tree_ranks"] as Dictionary
 		for st_tid in str_d.keys():
@@ -653,9 +745,14 @@ static func validate_dict(d: Variant) -> String:
 				return "Character 'breakthrough_ages' entry '%s' must be a finite number." % str(bk)
 	for k in ["traits", "tie_rows", "met_list", "known_diagrams", "known_blueprints", "known_talisman_patterns", "attempt_log", "aux_tech",
 			"equipped", "tree_nodes", "capabilities", "visited", "beasts", "insect_colonies", "perks",
-			"interaction_buffs", "active_visits", "tribulation_buffs", "quest_boons", "slotted_talismans", "talisman_pouch"]:
+			"interaction_buffs", "active_visits", "tribulation_buffs", "quest_boons", "slotted_talismans", "talisman_pouch",
+			"ways_unlocked"]:
 		if data.has(k) and not (data[k] is Array):
 			return "Character '%s' must be an Array." % k
+	if data.has("ways_unlocked"):
+		for wu_v in data["ways_unlocked"] as Array:
+			if not (wu_v is String) or (wu_v as String).strip_edges() == "":
+				return "Character 'ways_unlocked' entries must be non-empty Strings."
 	if data.has("sealing_job") and data["sealing_job"] != null:
 		if not (data["sealing_job"] is Dictionary):
 			return "Character 'sealing_job' must be null or a Dictionary."
@@ -823,6 +920,9 @@ static func from_dict(d: Dictionary) -> Character:
 	c.tree_points = _as_int(d, "tree_points", 0)
 	c.tree_baseline = _as_str(d, "tree_baseline", "")
 	c.side_tree_ranks = normalize_side_tree_ranks(d.get("side_tree_ranks", {}))
+	c.ways_unlocked = normalize_ways_unlocked(d.get("ways_unlocked", []))
+	c.way_nodes_open = normalize_way_nodes_open(d.get("way_nodes_open", {}))
+	c.way_glimpses_used = normalize_way_glimpses_used(d.get("way_glimpses_used", {}))
 	c.capabilities = []
 	for cap_v in _as_arr(d, "capabilities"):
 		if cap_v is int or cap_v is float:

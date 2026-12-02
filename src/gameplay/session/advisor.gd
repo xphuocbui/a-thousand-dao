@@ -215,14 +215,22 @@ static func alerts(s: GameSession) -> Array:
 	var sh: StatSheet = s.sheet()
 	var cfg: Dictionary = gd.file("session_advisor")
 	var rem_esc: int = int(cfg.get("reminder_escalate_seasons", 2))
-	# Blocking modal alerts in strict GameSession._guard() precedence order (Rule 11):
-	# 1. pending_perk_offer -> 2. pending_event -> 3. pending_mercy
+	# Blocking modal alerts in strict GameSession._guard() precedence order (Rule 11, ADR-0016):
+	# 1. pending_perk_offer -> 2. pending_way_glimpse -> 3. pending_event -> 4. pending_mercy
 	if not s.pending_perk_offer.is_empty():
 		var first_perk: String = str(s.pending_perk_offer[0])
 		out.append(_g("perk_pick", "urgent", "A Destiny Perk (Thiên mệnh) offer is waiting for your choice.", "commit_perk %s" % first_perk, "Choose your Destiny Perk", "blocking", false, {
 			"kind": "modal", "title_key": "alert.perk_pick.title", "body_key": "alert.perk_pick.body",
 			"params": {"first_perk": first_perk, "count": s.pending_perk_offer.size()},
 			"icon_key": "perk", "target_window": "character", "target_subject": first_perk, "escalate_seasons": 0,
+		}))
+	if s.has_pending_way_glimpse():
+		var offer_arr: Array = Array(s.pending_way_glimpse.get("offer", []))
+		var first_way: String = str(offer_arr[0]) if not offer_arr.is_empty() else ""
+		out.append(_g("way_glimpse", "urgent", "A Way Glimpse (Ngộ Đạo) offer is waiting for your choice.", "way_pick %s" % first_way, "Choose your Way", "blocking", false, {
+			"kind": "modal", "title_key": "alert.way_glimpse.title", "body_key": "alert.way_glimpse.body",
+			"params": {"first_way": first_way, "count": offer_arr.size(), "realm": int(s.pending_way_glimpse.get("realm", c.realm_index))},
+			"icon_key": "dao", "target_window": "dao_do", "target_subject": first_way, "escalate_seasons": 0,
 		}))
 	if s.has_pending_event():
 		var ev_title: String = str(s.pending_event.get("title", "event"))
@@ -976,30 +984,49 @@ static func _abode_alerts(s: GameSession, c: Character, gd: GameData, rem_esc: i
 	return out
 
 
-## The Way (#39, AC-GL-20a): safe read-only stub returning [] when #39 data is absent in M2,
-## while emitting `dao_glimpse_unused` when a realm >= 1 character holds unused Dao glimpses.
+## The Way (#39, AC-DAO-15, AC-GL-20a): emits `dao_glimpse_unused` heads-up from Foundation Establishment
+## (`r >= dao_glimpse_realm_min`) while this realm's glimpse is unused (showing unspent points and noting
+## 110–170 nodes / 20 pts to first capstone; absent once used or while a glimpse modal is pending).
 static func _dao_way_goals(s: GameSession, c: Character, gd: GameData, _sh: StatSheet) -> Array:
 	var out: Array = []
-	if c == null or c.realm_index < 1 or gd == null:
+	if c == null or gd == null:
+		return out
+	if s != null and s.has_pending_way_glimpse():
 		return out
 	var glimpses_left: int = 0
-	var raw_g: Variant = c.get("dao_glimpses_left")
-	if raw_g is int or raw_g is float:
-		glimpses_left = maxi(0, int(raw_g))
-	elif raw_g is Dictionary:
-		glimpses_left = maxi(0, int((raw_g as Dictionary).get(c.realm_index, (raw_g as Dictionary).get(str(c.realm_index), 0))))
-	elif gd.registry != null and gd.registry.has_file("dao_ways"):
-		var dw: Dictionary = gd.file("dao_ways")
-		var per_r: Array = Array(dw.get("glimpses_per_realm", []))
-		if c.realm_index < per_r.size():
-			var used_g: Variant = c.get("dao_glimpses_used")
-			var used_n: int = int((used_g as Dictionary).get(c.realm_index, 0)) if used_g is Dictionary else 0
-			glimpses_left = maxi(0, int(per_r[c.realm_index]) - used_n)
+	var cost_per: int = DaoWay.node_cost(gd)
+	var n_min: int = 110
+	var n_max: int = 170
+	var cap_pts: int = 20
+	if gd.registry != null and gd.registry.has_file(DaoWay.DATA_FILE):
+		if DaoWay.can_glimpse(c, gd):
+			var consts: Dictionary = DaoWay.constants(gd)
+			glimpses_left = DaoWay.glimpses_per_realm(gd)
+			n_min = int(consts.get("dao_node_min", 110))
+			n_max = int(consts.get("dao_node_max", 170))
+			cap_pts = int(consts.get("dao_capstone_depth", 10)) * cost_per
+	elif c.realm_index >= 1:
+		var raw_g: Variant = c.get("dao_glimpses_left")
+		if raw_g is int or raw_g is float:
+			glimpses_left = maxi(0, int(raw_g))
+		elif raw_g is Dictionary:
+			glimpses_left = maxi(0, int((raw_g as Dictionary).get(c.realm_index, (raw_g as Dictionary).get(str(c.realm_index), 0))))
+		elif gd.registry != null and gd.registry.has_file("dao_ways"):
+			var dw: Dictionary = gd.file("dao_ways")
+			var per_r: Array = Array(dw.get("glimpses_per_realm", []))
+			if c.realm_index < per_r.size():
+				var used_g: Variant = c.get("dao_glimpses_used")
+				var used_n: int = int((used_g as Dictionary).get(c.realm_index, 0)) if used_g is Dictionary else 0
+				glimpses_left = maxi(0, int(per_r[c.realm_index]) - used_n)
 	if glimpses_left > 0:
+		var unspent: int = maxi(0, c.tree_points)
+		var body: String = "This realm's Dao Glimpse is unused (%d unspent pt(s)). A Way graph holds %d–%d nodes (%d pts/node; %d pts to first capstone)." % [
+			unspent, n_min, n_max, cost_per, cap_pts
+		]
 		out.append(_g(
 			"dao_glimpse_unused",
 			"goal",
-			"%d Dao Glimpse(s) available to awaken a Way." % glimpses_left,
+			body,
 			"",
 			"Use Dao Glimpse",
 			"opportunity",
@@ -1008,26 +1035,39 @@ static func _dao_way_goals(s: GameSession, c: Character, gd: GameData, _sh: Stat
 				"kind": "dao",
 				"title_key": "alert.dao_glimpse_unused.title",
 				"body_key": "alert.dao_glimpse_unused.body",
-				"params": {"glimpses_left": glimpses_left, "realm_index": c.realm_index},
+				"params": {
+					"glimpses_left": glimpses_left,
+					"realm_index": c.realm_index,
+					"unspent_points": unspent,
+					"node_min": n_min,
+					"node_max": n_max,
+					"node_cost": cost_per,
+					"first_capstone_pts": cap_pts,
+				},
 				"icon_key": "dao",
-				"target_window": "dao",
-				"target_subject": "",
+				"target_window": "dao_do",
+				"target_subject": "the_way",
 				"escalate_seasons": 0,
 			}
 		))
 	return out
 
 
-## The Way (#39, AC-GL-20a) node purchase preview: computes exact post-curve marginal gain on curved
-## stats (`lifespan_years`, `herb_growth_pct`, `alchemy_success`, etc.) and flags shared `minor` Effect
-## nodes already held via another Dao with no stat line as `dao_node_dead_end`. Safe no-op when empty.
-static func dao_node_preview(s: GameSession, node_def: Dictionary) -> Dictionary:
+## The Way (#39, AC-DAO-15, AC-DAO-23, AC-GL-20a) node purchase preview: computes exact post-curve
+## marginal gain on curved stats (`herb_growth_pct`, `lifespan_years`/`lifespan`, `bonus_curves`),
+## warns when `breakthrough_chance` would exceed `q_extras_ceiling_pp`, and flags shared `minor`
+## Effect nodes already held via another Way with no stat line as `dao_node_dead_end`. Pure read-only.
+static func dao_node_preview(s: GameSession, node_def: Dictionary, prebuilt_sheet: StatSheet = null) -> Dictionary:
 	if s == null or s.player == null or s.gd == null or node_def.is_empty():
-		return {"ok": false, "available": false, "marginal_gains": [], "dead_end": false, "warning_id": "", "text": ""}
-	var sh: StatSheet = s.sheet()
-	var curves: Dictionary = Dictionary(s.gd.attributes().get("bonus_curves", {}))
+		return {"ok": false, "available": false, "marginal_gains": [], "dead_end": false, "cap_warning": false, "warning_id": "", "text": ""}
+	var c: Character = s.player
+	var gd: GameData = s.gd
+	var sh: StatSheet = prebuilt_sheet if prebuilt_sheet != null else s.sheet()
+	var curves: Dictionary = Dictionary(gd.attributes().get("bonus_curves", {}))
+	var bt_ceiling: float = float(gd.breakthrough_rules().get("q_extras_ceiling_pp", 10.0))
 	var mods: Array = Array(node_def.get("mods", []))
 	var gains: Array = []
+	var cap_warning: bool = false
 	for raw_m in mods:
 		if not (raw_m is Dictionary):
 			continue
@@ -1038,40 +1078,90 @@ static func dao_node_preview(s: GameSession, node_def: Dictionary) -> Dictionary
 			continue
 		var marginal: float = val
 		var curved: bool = false
-		if curves.has(stat) and val > 0.0:
+		var above_cap: bool = false
+		if (stat == "lifespan_years" or stat == "lifespan") and val > 0.0:
+			curved = true
+			var life_pos: float = maxf(0.0, c.lifespan_bonus + sh.positive("lifespan_years"))
+			marginal = CultivationRules.lifespan_bonus_curved(gd, c.realm_index, life_pos + val) \
+				- CultivationRules.lifespan_bonus_curved(gd, c.realm_index, life_pos)
+		elif curves.has(stat) and val > 0.0:
 			curved = true
 			var k_c: float = maxf(1e-6, float(curves[stat]))
 			var sig_pos: float = maxf(0.0, sh.positive(stat))
 			marginal = k_c * log(1.0 + (sig_pos + val) / k_c) - k_c * log(1.0 + sig_pos / k_c)
-		gains.append({"stat": stat, "raw": val, "marginal": marginal, "curved": curved})
+		elif stat == "breakthrough_chance" and val > 0.0:
+			var cur_extras: float = sh.tree_breakthrough() + sh.other_breakthrough()
+			if cur_extras + val > bt_ceiling + 1e-6:
+				above_cap = true
+				cap_warning = true
+				marginal = maxf(0.0, bt_ceiling - cur_extras)
+		gains.append({"stat": stat, "raw": val, "marginal": marginal, "curved": curved, "above_cap": above_cap})
+
 	var dead_end: bool = false
-	var effs: Array = Array(node_def.get("effects", []))
-	var tier_s: String = str(node_def.get("tier", ""))
+	var source_way_id: String = ""
+	var source_way_name: String = ""
+	var effs: Array = []
+	var single_eff: String = str(node_def.get("effect", ""))
+	if single_eff != "":
+		effs.append(single_eff)
+	for raw_e in Array(node_def.get("effects", [])):
+		var es: String = str(raw_e)
+		if es != "" and not effs.has(es):
+			effs.append(es)
+	var tier_s: String = str(node_def.get("effect_tier", node_def.get("tier", "")))
+	var node_way_id: String = str(node_def.get("way_id", ""))
 	if mods.is_empty() and not effs.is_empty() and (tier_s == "minor" or bool(node_def.get("shared_minor", false))):
 		var held_effects: Dictionary = {}
+		var owner_by_eff: Dictionary = {}
 		var raw_held: Variant = node_def.get("held_effects", null)
 		if raw_held is Array:
 			for he in raw_held as Array:
 				held_effects[str(he)] = true
-		var c_effs: Variant = s.player.get("dao_effects")
+		var c_effs: Variant = c.get("dao_effects")
 		if c_effs is Array:
 			for ce in c_effs as Array:
 				held_effects[str(ce)] = true
+		if gd.registry != null and gd.registry.has_file(DaoWay.DATA_FILE):
+			for e_chk in effs:
+				var own_d: Dictionary = DaoWay.shared_minor_owner(c, gd, str(e_chk), node_way_id)
+				if not own_d.is_empty():
+					held_effects[str(e_chk)] = true
+					owner_by_eff[str(e_chk)] = own_d
 		var all_dup: bool = true
 		for e in effs:
 			if not held_effects.has(str(e)):
 				all_dup = false
 				break
+			if source_way_id == "" and owner_by_eff.has(str(e)):
+				var od: Dictionary = owner_by_eff[str(e)] as Dictionary
+				source_way_id = str(od.get("way_id", ""))
+				source_way_name = str(od.get("way_name", source_way_id))
 		dead_end = all_dup
-	var wid: String = "dao_node_dead_end" if dead_end else ("dao_node_marginal" if gains.any(func(g): return bool(g.curved)) else "")
+
+	var wid: String = "dao_node_dead_end" if dead_end else (
+		"dao_node_cap" if cap_warning else (
+			"dao_node_marginal" if gains.any(func(g): return bool(g.curved)) else ""
+		)
+	)
+	var txt: String = ""
+	if dead_end:
+		if source_way_name != "":
+			txt = "Dead-end node: shared minor Effect already held through %s with no stat gain." % source_way_name
+		else:
+			txt = "Dead-end node: shared minor Effect already held with no stat gain."
+	elif cap_warning:
+		txt = "Above q-extras ceiling (%.0f pp): excess breakthrough chance will be clamped." % bt_ceiling
 	return {
 		"ok": true,
 		"available": true,
 		"node_id": str(node_def.get("id", "")),
 		"marginal_gains": gains,
 		"dead_end": dead_end,
+		"source_way_id": source_way_id,
+		"source_way_name": source_way_name,
+		"cap_warning": cap_warning,
 		"warning_id": wid,
-		"text": "Dead-end node: shared minor Effect already held with no stat gain." if dead_end else "",
+		"text": txt,
 	}
 
 

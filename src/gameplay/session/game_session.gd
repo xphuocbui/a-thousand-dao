@@ -114,6 +114,9 @@ var pending_mercy: Dictionary = {}
 var pending_perk_offer: Array = []
 ## Origin of [member pending_perk_offer]: "" | "birth" | "heir" | "rebirth".
 var pending_perk_context: String = ""
+## Pending The Way (Đạo) glimpse offer waiting for pick or decline
+## ({realm: int, offer: [way_id, ...], source_event: String}; {} when none; ADR-0016 Decisions 3-4).
+var pending_way_glimpse: Dictionary = {}
 var life_over: bool = false
 ## Set when debug commands touched this life: it can no longer earn achievements.
 var cheated: bool = false
@@ -304,6 +307,7 @@ func new_game(seed_v: int, spec: Dictionary) -> Dictionary:
 	pending_mercy = {}
 	pending_perk_offer = []
 	pending_perk_context = ""
+	pending_way_glimpse = {}
 	epitaph_text = ""
 	pending_tribulation_reward = {}
 	last_tribulation = {}
@@ -412,12 +416,14 @@ func event_context() -> Dictionary:
 	var left: int = maxi(0, per - int(co_duyen_used.get(player.realm_index, 0))) if edge else 0
 	var rec_max: int = KarmicRules.recognition_max(gd)
 	var rec_left: int = maxi(0, rec_max - recognition_used)
-	return EventContext.build(player, gd, db, sheet(), year, season, llm.language, {
+	var ctx: Dictionary = EventContext.build(player, gd, db, sheet(), year, season, llm.language, {
 		"edge": edge,
 		"co_duyen_left": left,
 		"past_ties": past_ties,
 		"recognition_left": rec_left,
 	})
+	ctx["way_glimpses_used"] = player.way_glimpses_used.duplicate()
+	return ctx
 
 
 ## Rebuilds services around the current database (after new_game or load).
@@ -649,8 +655,14 @@ func has_pending_mercy() -> bool:
 	return not pending_mercy.is_empty()
 
 
+## True while a Way Glimpse (Ngộ Đạo) offer waits for selection or decline (ADR-0016 Decision 3).
+## Read-only. Never changes the world (ADR-0006 decision 1).
+func has_pending_way_glimpse() -> bool:
+	return not pending_way_glimpse.is_empty()
+
+
 ## Returns the highest-priority blocking decision waiting for the player (`life_over`, `perk_pick`,
-## `event`, `mercy`, or `none`). Used by Look-only lock guards and TurnController.
+## `way_glimpse`, `event`, `mercy`, or `none`). Used by Look-only lock guards and TurnController.
 ## Read-only. Never changes the world (ADR-0006 decision 1).
 func pending_blocker() -> Dictionary:
 	if life_over or playthrough_status == KarmicRules.STATUS_ENDED or (player != null and not player.alive):
@@ -664,6 +676,12 @@ func pending_blocker() -> Dictionary:
 			"kind": "perk_pick",
 			"title": pending_perk_context,
 			"reason": "A destiny perk offer is waiting for your choice.",
+		}
+	if has_pending_way_glimpse():
+		return {
+			"kind": "way_glimpse",
+			"title": str(pending_way_glimpse.get("source_event", "")),
+			"reason": "A Way Glimpse (Ngộ Đạo) offer is waiting for your choice.",
 		}
 	if has_pending_event():
 		return {
@@ -692,6 +710,12 @@ func _guard(needs_time: bool) -> Dictionary:
 			"ok": false,
 			"reason": "perk_pick_waiting",
 			"lines": ["Choose your Destiny Perk (Thiên mệnh) first."],
+		}
+	if has_pending_way_glimpse():
+		return {
+			"ok": false,
+			"reason": "way_glimpse_waiting",
+			"lines": ["Choose or decline your Way Glimpse (Ngộ Đạo) offer first."],
 		}
 	if needs_time and has_pending_event():
 		return {"ok": false, "reason": "event_waiting", "lines": ["An event is waiting: '%s'. Use 'event' to read it and 'choose <n>'." % str(pending_event.get("title", "event"))]}
@@ -1155,7 +1179,7 @@ func _legacy_pulse_chance(bonus: float = 0.0) -> float:
 ## Rolls for a random event at the current place via [EventEngine]. Returns lines describing it, or [].
 ## At a bình cảnh a life with the edge is likelier to meet one (cơ duyên).
 func _maybe_event(bonus: float, mode: String = "cultivate") -> Array:
-	if has_pending_event() or has_pending_mercy():
+	if has_pending_event() or has_pending_mercy() or has_pending_way_glimpse():
 		return []
 	# NPC Interaction & Dialogue (#30): fire scheduled follow-up events (e.g. overdue loan collection) first.
 	var fu: Dictionary = InteractionService.pop_due_followup(db, season_index())
@@ -1197,6 +1221,15 @@ func _maybe_event(bonus: float, mode: String = "cultivate") -> Array:
 ## Internal: a frontend never calls it (ADR-0006 decision 2).
 func start_event(template_id: String) -> Array:
 	var ctx: Dictionary = event_context()
+	if template_id != "" and gd != null and gd.registry != null and gd.registry.has_file("events_cultivation"):
+		for raw_t in Array(gd.file("events_cultivation").get("templates", [])):
+			if raw_t is Dictionary and str((raw_t as Dictionary).get("id", "")) == template_id:
+				var norm_c: Dictionary = validator.normalize((raw_t as Dictionary).duplicate(true), ctx, rng, "template:" + template_id)
+				if bool(norm_c.ok):
+					pending_event = norm_c.event
+					pending_meta = {"source": "template:" + template_id, "warnings": norm_c.warnings, "llm_error": ""}
+					return ["", "*** EVENT: %s ***  (type 'event' to read, 'choose <n>' to act)" % pending_event.title]
+				return ["(Event '%s' failed validation: %s)" % [template_id, str(norm_c.get("error", ""))]]
 	var res: Dictionary = narrator.generate_event(ctx, rng, template_id)
 	if not res.ok:
 		return ["(No event fits here.%s)" % ((" " + res.llm_error) if res.llm_error != "" else "")]
@@ -4128,7 +4161,7 @@ func _evaluate_multi_boundary_stops(realm_before: int, opts: Dictionary) -> Dict
 	# 1. death (handled before calling) -> 2. blocking_event -> 3. fight -> 4. breakthrough ->
 	# 5. bottleneck (edge; suppressed when already at bottleneck in retreat_until_ripe) ->
 	# 6. lifespan_warning (edge) -> 7. health_below_half (hysteresis) -> 8. player_stop.
-	if has_pending_event() or has_pending_mercy() or not pending_perk_offer.is_empty():
+	if has_pending_event() or has_pending_mercy() or not pending_perk_offer.is_empty() or has_pending_way_glimpse():
 		stop_reason = "blocking_event"
 	elif bool(opts.get("fight_triggered", false)):
 		stop_reason = "fight"
@@ -7519,6 +7552,90 @@ func side_tree_apply(tree_id: String, allocations: Array) -> Dictionary:
 	return res
 
 
+## Commits a Way Glimpse pick (or `""` to decline) from [member pending_way_glimpse]
+## (design/gdd/dao.md Rules 5-6, Edge Cases, AC-DAO-14, AC-DAO-17; ADR-0016 Decision 3).
+## Validates active life and pending offer directly (bypassing `_guard`), opens the chosen Way with
+## free `start_id = 0` and writes one WorldDB event, or declines on `""` consuming the realm's
+## allowance while leaving offered Ways eligible in future realms.
+## Action. Returns {ok, way_id, declined, realm, lines, events, ...}; a frontend calls it through run() (ADR-0006).
+func way_pick_glimpse(way_id: String) -> Dictionary:
+	if db == null or player == null:
+		return {"ok": false, "reason": "no_game", "lines": ["No game in progress. Use 'new'."]}
+	if life_over or playthrough_status != KarmicRules.STATUS_ACTIVE or not player.alive:
+		return {"ok": false, "reason": "life_ended", "lines": ["This life has ended. Use 'new' to begin another."]}
+	if pending_way_glimpse.is_empty():
+		return {"ok": false, "reason": "no_pending_way_glimpse", "lines": ["No Way Glimpse offer is waiting."]}
+	var realm_i: int = int(pending_way_glimpse.get("realm", player.realm_index))
+	var offer: Array = Array(pending_way_glimpse.get("offer", []))
+	if way_id == "":
+		player.way_glimpses_used[str(realm_i)] = true
+		pending_way_glimpse = {}
+		_sync_and_rate()
+		var dec_ev := {"kind": "way_glimpse_declined", "realm": realm_i}
+		_events.append(dec_ev)
+		return {
+			"ok": true,
+			"way_id": "",
+			"declined": true,
+			"realm": realm_i,
+			"lines": ["You let the glimpse of The Way fade (this realm's glimpse is spent)."],
+			"events": [dec_ev],
+		}
+	if not offer.has(way_id):
+		return {"ok": false, "reason": "invalid_way", "lines": ["'%s' is not among the offered Ways." % way_id]}
+	var w: Dictionary = DaoWay.way(gd, way_id)
+	if w.is_empty():
+		return {"ok": false, "reason": "unknown_way", "lines": ["Unknown Way '%s'." % way_id]}
+	if player.ways_unlocked.has(way_id):
+		return {"ok": false, "reason": "already_unlocked", "lines": ["You have already glimpsed %s." % str(w.get("name", way_id))]}
+	var start_id: int = int(w.get("start_id", 0))
+	player.ways_unlocked.append(way_id)
+	player.way_nodes_open[way_id] = [start_id]
+	player.way_glimpses_used[str(realm_i)] = true
+	pending_way_glimpse = {}
+	var way_name: String = str(w.get("name", way_id))
+	var places_arr: Array = [player.location_id] if player.location_id != "" else []
+	var eid: String = db.log_event(
+		year, season, "dao_glimpse",
+		"%s glimpsed %s." % [player.name, way_name],
+		[player.id], places_arr, [],
+		{"way_id": way_id, "way_name": way_name, "realm": realm_i}
+	)
+	_sync_and_rate()
+	var pick_ev := {"kind": "way_glimpsed", "way_id": way_id, "realm": realm_i, "world_event_id": eid}
+	_events.append(pick_ev)
+	var title_s: String = str(w.get("title", ""))
+	var line: String = "You glimpsed %s (%s)." % [way_name, title_s] if title_s != "" else "You glimpsed %s." % way_name
+	return {
+		"ok": true,
+		"way_id": way_id,
+		"declined": false,
+		"realm": realm_i,
+		"world_event_id": eid,
+		"lines": [line],
+		"events": [pick_ev],
+	}
+
+
+## Allocates ordered Way nodes all-or-nothing at `dao_node_cost` (2 pts/node) from the shared
+## Đạo Đồ skill-point pool (ADR-0016 Decision 2, AC-DAO-07, 08, 14, 23).
+## Enforces blocking-modal guard (`_guard_mutating`), adjacency, rival exclusion, shared-minor
+## deduplication, WorldDB capstone logging (1 per capstone, 0 for last non-capstone), `_sync_and_rate()`,
+## and `state_revision` bump.
+## Action. Returns {ok, way_id, spent, points_left, state, nodes_opened, capstones_bought, world_events, lines};
+## a frontend calls it through run() (ADR-0006).
+func way_apply(way_id: String, node_ids: Array) -> Dictionary:
+	var g: Dictionary = _guard_mutating()
+	if not g.ok:
+		return g
+	var res: Dictionary = DaoWay.apply_allocations(player, gd, db, way_id, node_ids, year, season)
+	if not bool(res.get("ok", false)):
+		return res
+	_sync_and_rate()
+	res["points_left"] = player.tree_points
+	return res
+
+
 ## Sets the player's start: [param key]'s if the root holds it, else the strongest element's (rule 3).
 func _choose_start(key: String) -> void:
 	var sid: int = int(tree.starts.get(key, -1))
@@ -7976,6 +8093,7 @@ func choose(index: int) -> Dictionary:
 			"emit_fight_end_hook": emit_fe,
 			"event_talisman_toggles": ev_toggles,
 			"fight_prep": _fight_prep_talismans.duplicate(true),
+			"game_seed": str(seed_value),
 		})
 		story = narrator.narrate(event, index, result)
 		var log_id: String = str(result.get("event_log_id", ""))
@@ -7991,6 +8109,7 @@ func choose(index: int) -> Dictionary:
 		result = resolver.resolve(player, sh, rng, event, index, {
 			"event_talisman_toggles": ev_toggles,
 			"fight_prep": _fight_prep_talismans.duplicate(true),
+			"game_seed": str(seed_value),
 		})
 		story = narrator.narrate(event, index, result)
 		var people: Array = [player.id]
@@ -8065,12 +8184,19 @@ func choose(index: int) -> Dictionary:
 		pending_event = {}
 		pending_meta = {}
 	_event_talisman_toggles = {}
+	# The Way (#39, ADR-0016 Decision 3): surface pending_way_glimpse if dao_glimpse resolved cleanly.
+	var glimpse_res: Dictionary = Dictionary(result.get("dao_glimpse", {}))
+	if not glimpse_res.is_empty() and not bool(result.died):
+		pending_way_glimpse = glimpse_res.duplicate(true)
+		for rev_ev in Array(result.get("events", [])):
+			if rev_ev is Dictionary:
+				_events.append((rev_ev as Dictionary).duplicate(true))
 	if result.died:
 		var killer_id: String = str(event.get("npc_id", "")) if str(event.choices[index].check.type) == "combat" else ""
 		var ckey: String = "duel" if killer_id != "" else "event"
 		_end_life(player.death_cause, killer_id, ckey)
 		lines.append_array(death_lines())
-	elif not has_pending_event() and not has_pending_mercy() and event_engine != null:
+	elif not has_pending_event() and not has_pending_mercy() and not has_pending_way_glimpse() and event_engine != null:
 		# AC-EV-43: drain any queued hook/follow-up under the season pacing cap after resolution.
 		var next_ev: Dictionary = event_engine.drain_queue(player, sheet(), rng, year, season, _event_extras())
 		if not next_ev.is_empty():
@@ -8079,6 +8205,7 @@ func choose(index: int) -> Dictionary:
 	return {
 		"ok": true,
 		"lines": lines,
+		"dao_glimpse": pending_way_glimpse.duplicate(true),
 		"talisman_used": Array(result.get("talisman_used", [])),
 		"talisman_unslotted": Array(result.get("talisman_unslotted", [])),
 	}
@@ -8445,6 +8572,7 @@ func _end_life(cause: String, killer_id: String = "", cause_key: String = "") ->
 	pending_mercy = {}
 	pending_perk_offer = []
 	pending_perk_context = ""
+	pending_way_glimpse = {}
 	if not is_continue or killer_id != "":
 		db.items_on_death(player.id, player.location_id, killer_id, estate_heir)
 		player.equipped = []
@@ -8664,6 +8792,7 @@ func succeed_heir(heir_id: String, opts: Dictionary = {}) -> Dictionary:
 	pending_mercy = {}
 	pending_perk_offer = next_perk_offer
 	pending_perk_context = next_perk_context
+	pending_way_glimpse = {}
 	pending_tribulation_reward = {}
 	last_tribulation = {}
 	tribulation_prep = {}
@@ -8818,6 +8947,7 @@ func succeed_rebirth(opts: Dictionary = {}) -> Dictionary:
 	pending_mercy = {}
 	pending_perk_offer = next_perk_offer
 	pending_perk_context = next_perk_context
+	pending_way_glimpse = {}
 	pending_tribulation_reward = {}
 	last_tribulation = {}
 	tribulation_prep = {}
@@ -9242,6 +9372,7 @@ func to_dict() -> Dictionary:
 		"pending_mercy": pending_mercy.duplicate(true),
 		"pending_perk_offer": pending_perk_offer.duplicate(true),
 		"pending_perk_context": pending_perk_context,
+		"pending_way_glimpse": pending_way_glimpse.duplicate(true),
 		"life_over": life_over, "epitaph": epitaph_text, "cheated": cheated,
 		"edge": edge, "co_duyen_used": co_duyen_used.duplicate(true),
 		"season_time_used": season_time_used,
@@ -9425,7 +9556,7 @@ func load_dict(d: Variant) -> Dictionary:
 	if char_err != "":
 		return {"ok": false, "lines": ["Save has invalid player record: %s" % char_err]}
 
-	for dict_key in ["pending_event", "pending_meta", "pending_mercy", "pending_tribulation_reward", "last_death", "knowledge", "rating_pending", "rating_current", "co_duyen_used", "heir_baselines"]:
+	for dict_key in ["pending_event", "pending_meta", "pending_mercy", "pending_way_glimpse", "pending_tribulation_reward", "last_death", "knowledge", "rating_pending", "rating_current", "co_duyen_used", "heir_baselines"]:
 		if data.has(dict_key) and not (data[dict_key] is Dictionary):
 			return {"ok": false, "lines": ["Save field '%s' must be a Dictionary." % dict_key]}
 	if data.has("heir_baselines"):
@@ -9518,6 +9649,37 @@ func load_dict(d: Variant) -> Dictionary:
 		if next_perk_context != "" and next_perk_context != "birth" and next_perk_context != "heir" and next_perk_context != "rebirth":
 			return {"ok": false, "lines": ["Save has unrecognized 'pending_perk_context' '%s'." % next_perk_context]}
 
+	# The Way (#39, ADR-0016 Decision 4): pre-mutation validation of additive pending_way_glimpse.
+	var next_way_glimpse: Dictionary = {}
+	if data.has("pending_way_glimpse"):
+		var raw_wg: Dictionary = data["pending_way_glimpse"] as Dictionary
+		if not raw_wg.is_empty():
+			if next_life_over or next_status != KarmicRules.STATUS_ACTIVE:
+				return {"ok": false, "lines": ["Save has non-empty 'pending_way_glimpse' on a non-active playthrough."]}
+			var wg_realm_v: Variant = raw_wg.get("realm", null)
+			if not DataRegistry.is_json_int(wg_realm_v) or int(wg_realm_v) < 0:
+				return {"ok": false, "lines": ["Save field 'pending_way_glimpse.realm' must be a non-negative integer."]}
+			var wg_offer_v: Variant = raw_wg.get("offer", null)
+			if not (wg_offer_v is Array) or (wg_offer_v as Array).is_empty():
+				return {"ok": false, "lines": ["Save field 'pending_way_glimpse.offer' must be a non-empty Array."]}
+			var has_dao_file: bool = has_reg and gd.registry.has_file(DaoWay.DATA_FILE)
+			var clean_wg_offer: Array = []
+			for w_item in wg_offer_v as Array:
+				if not (w_item is String) or (w_item as String).strip_edges() == "":
+					return {"ok": false, "lines": ["Save field 'pending_way_glimpse.offer' contains an invalid Way id."]}
+				var w_id: String = (w_item as String).strip_edges()
+				if has_dao_file and DaoWay.way(gd, w_id).is_empty():
+					return {"ok": false, "lines": ["Save field 'pending_way_glimpse.offer' references unknown Way '%s'." % w_id]}
+				clean_wg_offer.append(w_id)
+			var wg_src_v: Variant = raw_wg.get("source_event", "")
+			if not (wg_src_v is String):
+				return {"ok": false, "lines": ["Save field 'pending_way_glimpse.source_event' must be a String."]}
+			next_way_glimpse = {
+				"realm": int(wg_realm_v),
+				"offer": clean_wg_offer,
+				"source_event": str(wg_src_v),
+			}
+
 	# MapKnowledge validation & decode pre-mutation (bounds against continent grid when loaded).
 	var loaded_knowledge: MapKnowledge = null
 	var kd: Dictionary = Dictionary(data.get("knowledge", {}))
@@ -9609,6 +9771,7 @@ func load_dict(d: Variant) -> Dictionary:
 	pending_mercy = Dictionary(data.get("pending_mercy", {})).duplicate(true)
 	pending_perk_offer = next_perk_offer.duplicate(true)
 	pending_perk_context = next_perk_context
+	pending_way_glimpse = next_way_glimpse.duplicate(true)
 	cheated = bool(data.get("cheated", false)) or force_cheated
 	edge = bool(data.get("edge", true))
 	if not raw_player_rec.has("has_edge"):
@@ -9658,6 +9821,9 @@ func load_dict(d: Variant) -> Dictionary:
 				home_l.qi.abode["grade"] = CaveAbode.grade_to_hold(gd, home_l.qi, player)   # grandfathered (user, 2026-11-21)
 			start_residence()
 			CaveAbode.reconcile(gd, home_l.qi, player)
+		var way_rec: Dictionary = DaoWay.reconcile_character(player, gd)
+		if int(way_rec.get("refunded_points", 0)) > 0:
+			load_warnings.append("The Way reconciled removed data: refunded %d point(s)." % int(way_rec.refunded_points))
 		sync_player()
 
 	# Restore EventEngine non-nesting busy guard so hooks cannot overwrite pending events on resume.
