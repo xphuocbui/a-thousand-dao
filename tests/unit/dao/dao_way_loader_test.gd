@@ -2,16 +2,38 @@ extends DaoTestSuite
 ## Unit, negative-fixture linter, and 94-Way stress benchmark tests for System #39 The Way
 ## (Story m3-way-001; ADR-0016 Decision 1; AC-DAO-01..03, 21..23, 26..28).
 
-const EXPECTED_24_WAYS := [
-	"am_duong", "bang", "cam", "can_khon", "dan", "hoa",
-	"hoa_paint", "hon", "hon_don", "kiem", "kim", "ky_craft",
-	"loi", "moc", "nghich", "nhan_qua", "tho", "thoi",
-	"thu", "thu_keep", "thuy", "tieu_dao", "tran_array", "vo_vi",
+const EXPECTED_93_WAYS := [
+	"am", "am_duong", "an", "bang", "bi_ngan", "bo_de",
+	"cam", "can_khon", "chuong", "co", "cot", "dai",
+	"dan", "dao_arm", "diet", "dieu", "doc", "dong_tinh",
+	"han", "hiep", "hieu", "hoa", "hoa_change", "hoa_lac",
+	"hoa_paint", "hoang", "hoang_tuyen", "hon", "hon_don", "hong_tran",
+	"hu_thuc", "huyen", "huyet", "kiem", "kiep", "kim",
+	"ky_craft", "ky_go", "lien", "loi", "long", "luan_hoi",
+	"ma", "menh", "mi", "moc", "mong", "nghich",
+	"ngoc", "ngu_hanh", "nhan", "nhan_qua", "nho", "phan_than",
+	"phe", "phong", "phong_nguyet", "quang", "quy", "sat",
+	"si", "sinh_tu", "su", "tam", "thai_am", "thai_duong",
+	"than", "thau", "the", "the_oath", "thien", "thien_dao",
+	"tho", "thoi", "thu", "thu_keep", "thuong", "thuy",
+	"ti", "tieu_dao", "tinh", "tinh_cam", "tran_array", "tran_seal",
+	"tu_thoi", "tuu", "vo_cuc", "vo_tinh", "vo_vi", "vu",
+	"vu_dance", "vuc", "xa",
 ]
 const EXPECTED_OPEN_WAYS := [
-	"am_duong", "cam", "can_khon", "hoa_paint", "hon",
-	"kiem", "ky_craft", "nghich", "nhan_qua", "thoi",
-	"thu", "thu_keep", "tieu_dao", "tran_array", "vo_vi",
+	"am", "am_duong", "an", "bi_ngan", "bo_de", "cam",
+	"can_khon", "chuong", "co", "cot", "dai", "dao_arm",
+	"diet", "dieu", "dong_tinh", "han", "hiep", "hieu",
+	"hoa_change", "hoa_lac", "hoa_paint", "hoang", "hoang_tuyen", "hon",
+	"hong_tran", "hu_thuc", "huyen", "huyet", "kiem", "kiep",
+	"ky_craft", "ky_go", "lien", "long", "luan_hoi", "ma",
+	"menh", "mi", "mong", "nghich", "nhan", "nhan_qua",
+	"nho", "phan_than", "phe", "phong_nguyet", "quang", "quy",
+	"sat", "si", "sinh_tu", "su", "tam", "thai_am",
+	"than", "thau", "the", "the_oath", "thien", "thien_dao",
+	"thoi", "thu", "thu_keep", "thuong", "ti", "tieu_dao",
+	"tinh", "tinh_cam", "tran_array", "tran_seal", "tu_thoi", "tuu",
+	"vo_cuc", "vo_tinh", "vo_vi", "vu_dance", "vuc", "xa",
 ]
 
 var _tmp_dirs: Array[String] = []
@@ -92,9 +114,9 @@ func test_ac1_flagship_ways_registry_freeze_and_data_bin_roundtrip() -> void:
 	assert_true((kiem["theme_stats"] as Array).is_read_only(), "kiem.theme_stats read-only")
 	assert_true((kiem["req"] as Dictionary).is_read_only(), "kiem.req read-only")
 
-	# Canonical sorted 24 Wave 2 Ways + 15 open Ways (>= dao_open_min)
+	# Canonical sorted 93 Ways + 78 open Ways (>= dao_open_min)
 	var ids: PackedStringArray = DaoWay.way_ids(gd)
-	assert_eq(Array(ids), EXPECTED_24_WAYS, "24 Wave 2 Ways in canonical sorted id order")
+	assert_eq(Array(ids), EXPECTED_93_WAYS, "93 Ways in canonical sorted id order")
 	var consts: Dictionary = DaoWay.constants(gd)
 	assert_eq(int(consts["dao_node_cost"]), 2, "Locked Ruling A1 dao_node_cost == 2")
 	assert_near(float(consts["dao_premium"]), 1.0, 1e-6, "Locked Ruling A1 dao_premium == 1.0")
@@ -110,7 +132,7 @@ func test_ac1_flagship_ways_registry_freeze_and_data_bin_roundtrip() -> void:
 		assert_true(str(w["gloss"]).strip_edges() != "", "%s has English gloss" % wid)
 		if (w["req"] as Dictionary).is_empty():
 			open_ids.append(wid)
-	assert_eq(open_ids, EXPECTED_OPEN_WAYS, "exact 15 open Ways (>= dao_open_min)")
+	assert_eq(open_ids, EXPECTED_OPEN_WAYS, "exact 78 open Ways (>= dao_open_min)")
 
 	# Base element & Thunder variant min_purity == 30
 	for el_id in ["hoa", "kim", "moc", "tho", "thuy"]:
@@ -173,7 +195,7 @@ func test_ac1_flagship_ways_registry_freeze_and_data_bin_roundtrip() -> void:
 	var worker_gd := GameData.new()
 	worker_gd.setup(DataRegistry.from_files(loaded as Dictionary))
 	worker_gd.freeze()
-	assert_eq(Array(DaoWay.way_ids(worker_gd)), EXPECTED_24_WAYS, "worker GameData preserves all 24 Ways")
+	assert_eq(Array(DaoWay.way_ids(worker_gd)), EXPECTED_93_WAYS, "worker GameData preserves all 93 Ways")
 	assert_eq(DaoWay.capstone_depths(worker_gd, "kiem"), k_depths, "worker capstone depths match")
 
 
@@ -563,7 +585,7 @@ func test_ac3_shipped_24_way_and_synthetic_94_way_perf_and_ram_budget() -> void:
 
 	var t24_ms: float = float(Time.get_ticks_usec() - t24_start) / 1000.0
 	var mem24_mb: float = float(maxi(0, int(Performance.get_monitor(Performance.MEMORY_STATIC)) - mem24_before)) / (1024.0 * 1024.0)
-	assert_eq((cat24["way_ids"] as PackedStringArray).size(), 24, "24-Way benchmark indexed 24 Ways")
+	assert_eq((cat24["way_ids"] as PackedStringArray).size(), 93, "Shipped 93-Way benchmark indexed 93 Ways")
 	var total_nodes24: int = 0
 	for wid in (cat24["way_ids"] as PackedStringArray):
 		total_nodes24 += int((cat24["way_by_id"] as Dictionary)[wid]["node_count"])
@@ -599,14 +621,14 @@ func test_ac3_shipped_24_way_and_synthetic_94_way_perf_and_ram_budget() -> void:
 	# Verify graph query works cleanly on the 94-Way catalog too
 	assert_true(DaoWay.neighbors(gd94, "way_093", 0).size() >= 1, "94-Way graph query succeeds")
 
-	print("BENCHMARK [m3-way-001]: 24-Way (%d nodes) = %.2f ms / %.3f MB | 94-Way (%d nodes) = %.2f ms / %.3f MB" % [
+	print("BENCHMARK [m3-way-001]: 93-Way (%d nodes) = %.2f ms / %.3f MB | 94-Way (%d nodes) = %.2f ms / %.3f MB" % [
 		total_nodes24, t24_ms, mem24_mb, total_nodes94, t94_ms, mem94_mb
 	])
 
 	assert_eq((cat94["way_ids"] as PackedStringArray).size(), 94, "94-Way benchmark indexed 94 Ways")
 	assert_eq(total_nodes94, 14100, "94-Way benchmark has 14,100 nodes")
-	assert_true(t24_ms < 6.0, "24-Way load+validate+freeze+index %.2f ms < 6.0 ms" % t24_ms)
-	assert_true(mem24_mb <= 1.4, "24-Way RAM delta %.3f MB <= 1.4 MB" % mem24_mb)
+	assert_true(t24_ms < 15.0, "93-Way load+validate+freeze+index %.2f ms < 15.0 ms" % t24_ms)
+	assert_true(mem24_mb <= 4.0, "93-Way RAM delta %.3f MB <= 4.0 MB" % mem24_mb)
 	assert_true(t94_ms < 15.0, "94-Way load+validate+freeze+index %.2f ms < 15.0 ms" % t94_ms)
 	assert_true(mem94_mb <= 4.0, "94-Way RAM delta %.3f MB <= 4.0 MB" % mem94_mb)
 

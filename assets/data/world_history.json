@@ -93248,7 +93248,7 @@
    "canonical_dao": "hoang",
    "dao_facet": "Thánh Chỉ (Decrees) / Long Ỷ (the Throne)",
    "ways_unlocked": [
-    "tho"
+    "hoang"
    ],
    "roll_dao_way": false
   },
@@ -93315,7 +93315,7 @@
    "canonical_dao": "thuong",
    "dao_facet": "Xuyên Thấu (Piercing) / Trường Thương (Reach)",
    "ways_unlocked": [
-    "kim"
+    "thuong"
    ],
    "roll_dao_way": false
   },
@@ -93488,7 +93488,7 @@
    "canonical_dao": "su",
    "dao_facet": "Giảng Đạo (Teaching) / Đạo Thống (Lineage)",
    "ways_unlocked": [
-    "moc"
+    "su"
    ],
    "roll_dao_way": false
   },
@@ -93552,7 +93552,7 @@
    "canonical_dao": "mong",
    "dao_facet": "Mộng (Dream) / Tỉnh (Waking)",
    "ways_unlocked": [
-    "thuy"
+    "mong"
    ],
    "roll_dao_way": false
   },
@@ -93666,7 +93666,7 @@
    "canonical_dao": "ky_go",
    "dao_facet": "Khí Tử (Sacrifice: Give Up to Gain)",
    "ways_unlocked": [
-    "tho"
+    "ky_go"
    ],
    "roll_dao_way": false
   },
@@ -93837,7 +93837,7 @@
    "canonical_dao": "am",
    "dao_facet": "Đêm Sâu (Deep Night) / Ẩn (Hiding)",
    "ways_unlocked": [
-    "thuy"
+    "am"
    ],
    "roll_dao_way": false
   },
@@ -93894,7 +93894,7 @@
    "canonical_dao": "vu",
    "dao_facet": "Màn Sương (Veil) / Sương Mai (Dew)",
    "ways_unlocked": [
-    "thuy"
+    "vu"
    ],
    "roll_dao_way": false
   },
@@ -94328,7 +94328,7 @@
    "canonical_dao": "sinh_tu",
    "dao_facet": "Sinh (Life: Healing & Preservation)",
    "ways_unlocked": [
-    "moc"
+    "sinh_tu"
    ],
    "roll_dao_way": false
   },
@@ -94455,7 +94455,7 @@
    "canonical_dao": "thai_duong",
    "dao_facet": "Bình Minh (Sunrise) / Nhật Miện (Corona)",
    "ways_unlocked": [
-    "hoa"
+    "thai_duong"
    ],
    "roll_dao_way": false
   },
@@ -94577,7 +94577,7 @@
    "canonical_dao": "tinh",
    "dao_facet": "Tinh Trận (Star Arrays) / Bắc Đẩu (the Dipper)",
    "ways_unlocked": [
-    "tho"
+    "tinh"
    ],
    "roll_dao_way": false
   },
@@ -94639,7 +94639,7 @@
    "canonical_dao": "thien",
    "dao_facet": "Tĩnh Tọa (Stillness) / Không (Emptiness)",
    "ways_unlocked": [
-    "tho"
+    "thien"
    ],
    "roll_dao_way": false
   },
@@ -94839,7 +94839,7 @@
    "canonical_dao": "dong_tinh",
    "dao_facet": "Tĩnh Cực Sinh Động (Stillness Bursting into Motion)",
    "ways_unlocked": [
-    "kiem"
+    "dong_tinh"
    ],
    "roll_dao_way": false
   },
@@ -94970,7 +94970,7 @@
    "canonical_dao": "thai_am",
    "dao_facet": "Kính Nguyệt (Borrowed Light) / Triều Tịch (Tides)",
    "ways_unlocked": [
-    "thuy"
+    "thai_am"
    ],
    "roll_dao_way": false
   },
@@ -95227,7 +95227,7 @@
    "canonical_dao": "phong",
    "dao_facet": "Phiêu (Drift) / Lãng Du (Wanderer)",
    "ways_unlocked": [
-    "thuy"
+    "phong"
    ],
    "roll_dao_way": false
   },
@@ -95357,7 +95357,7 @@
    "canonical_dao": "an",
    "dao_facet": "Hộ Ấn (Seal Wards) / Pháp Ấn (Dharma Seals)",
    "ways_unlocked": [
-    "moc"
+    "an"
    ],
    "roll_dao_way": false
   },
@@ -95492,7 +95492,7 @@
    "canonical_dao": "mi",
    "dao_facet": "Mị Lực (Allure) / Mê Hoặc (Enthral)",
    "ways_unlocked": [
-    "moc"
+    "mi"
    ],
    "roll_dao_way": false
   },
@@ -95559,7 +95559,7 @@
    "canonical_dao": "tran_seal",
    "dao_facet": "Phong Thuật (Seal Arts) / Lao Ngục (Prison)",
    "ways_unlocked": [
-    "thuy"
+    "tran_seal"
    ],
    "roll_dao_way": false
   },
@@ -95624,7 +95624,7 @@
    "canonical_dao": "hiep",
    "dao_facet": "Phù Nhược (Protecting the Weak) / Chính Nghĩa (Justice)",
    "ways_unlocked": [
-    "thuy"
+    "hiep"
    ],
    "roll_dao_way": false
   },
@@ -95690,7 +95690,7 @@
    "canonical_dao": "dao_arm",
    "dao_facet": "Huyết Đao (Blood Saber) / Cuồng Đao (Mad Saber)",
    "ways_unlocked": [
-    "kim"
+    "dao_arm"
    ],
    "roll_dao_way": false
   },
@@ -95813,7 +95813,7 @@
    "canonical_dao": "tuu",
    "dao_facet": "Ủ Rượu (Brewing) / Cuồng Hoan (Revelry)",
    "ways_unlocked": [
-    "thuy"
+    "tuu"
    ],
    "roll_dao_way": false
   },
@@ -95875,7 +95875,7 @@
    "canonical_dao": "tu_thoi",
    "dao_facet": "Luân Niên (the Turning Year) / Xuân (Spring)",
    "ways_unlocked": [
-    "moc"
+    "tu_thoi"
    ],
    "roll_dao_way": false
   },
@@ -95940,7 +95940,7 @@
    "canonical_dao": "the",
    "dao_facet": "Ngọc Tủy (Jade Marrow) / Bất Diệt Thể (Undying Body)",
    "ways_unlocked": [
-    "hoa"
+    "the"
    ],
    "roll_dao_way": false
   },
@@ -96004,7 +96004,7 @@
    "canonical_dao": "quy",
    "dao_facet": "Oán Hồn (Haunting) / Quỷ Môn (Ghost Gate)",
    "ways_unlocked": [
-    "hon"
+    "quy"
    ],
    "roll_dao_way": false
   },
@@ -96206,7 +96206,7 @@
    "canonical_dao": "huyet",
    "dao_facet": "Huyết Giá (Blood Price) / Xuất Huyết (Bleeding)",
    "ways_unlocked": [
-    "hon"
+    "huyet"
    ],
    "roll_dao_way": false
   },
@@ -96329,7 +96329,7 @@
    "canonical_dao": "sinh_tu",
    "dao_facet": "Sinh (Life) / Ranh Giới (the Threshold)",
    "ways_unlocked": [
-    "moc"
+    "sinh_tu"
    ],
    "roll_dao_way": false
   },
@@ -96390,7 +96390,7 @@
    "canonical_dao": "hong_tran",
    "dao_facet": "Thế Gian (the Mortal World) / Duyên Phận (Bonds)",
    "ways_unlocked": [
-    "kim"
+    "hong_tran"
    ],
    "roll_dao_way": false
   },
@@ -96453,7 +96453,7 @@
    "canonical_dao": "kiep",
    "dao_facet": "Kiếp Hậu (After the Calamity) / Kiếp Khí",
    "ways_unlocked": [
-    "loi"
+    "kiep"
    ],
    "roll_dao_way": false
   },
@@ -97176,7 +97176,7 @@
    "canonical_dao": "thai_am",
    "dao_facet": "Nguyệt Quang (Moonlight)",
    "ways_unlocked": [
-    "thuy"
+    "thai_am"
    ],
    "roll_dao_way": false
   },
@@ -100141,7 +100141,7 @@
    "canonical_dao": "hong_tran",
    "dao_facet": "Hồng Trần Luyện Tâm (Tempered by the World)",
    "ways_unlocked": [
-    "thuy"
+    "hong_tran"
    ],
    "roll_dao_way": false
   },
@@ -100205,7 +100205,7 @@
    "canonical_dao": "hoa_lac",
    "dao_facet": "Tàn Hoa (Fading) / Hương Tàn (Lingering Scent)",
    "ways_unlocked": [
-    "kiem"
+    "hoa_lac"
    ],
    "roll_dao_way": false
   },
@@ -101168,7 +101168,7 @@
    "canonical_dao": "vo_tinh",
    "dao_facet": "Lạnh Lùng (Cold Heart) / Cô Độc (Alone)",
    "ways_unlocked": [
-    "thuy"
+    "vo_tinh"
    ],
    "roll_dao_way": false
   },
@@ -104271,7 +104271,7 @@
    "canonical_dao": "mong",
    "dao_facet": "Thực Mộng (Dream into Real) / Mộng Cảnh (Dreamscape)",
    "ways_unlocked": [
-    "moc"
+    "mong"
    ],
    "roll_dao_way": false
   },
@@ -104716,7 +104716,7 @@
    "canonical_dao": "tu_thoi",
    "dao_facet": "Xuân (Spring: Growth & Healing)",
    "ways_unlocked": [
-    "moc"
+    "tu_thoi"
    ],
    "roll_dao_way": false
   },
@@ -105415,7 +105415,7 @@
    "canonical_dao": "tinh",
    "dao_facet": "Tinh Quang (Starlight) / Tinh Trận (Star Arrays)",
    "ways_unlocked": [
-    "tho"
+    "tinh"
    ],
    "roll_dao_way": false
   },
@@ -106584,7 +106584,7 @@
    "canonical_dao": "huyet",
    "dao_facet": "Huyết Giá (Blood Price)",
    "ways_unlocked": [
-    "hoa"
+    "huyet"
    ],
    "roll_dao_way": false
   },
@@ -107659,7 +107659,7 @@
    "canonical_dao": "hoang_tuyen",
    "dao_facet": "Di Ngôn (Last Words) / Dẫn Hồn (Leading Souls)",
    "ways_unlocked": [
-    "hon"
+    "hoang_tuyen"
    ],
    "roll_dao_way": false
   },
@@ -107725,7 +107725,7 @@
    "canonical_dao": "am",
    "dao_facet": "Ẩn (Hiding) / Bóng Tối (Darkness)",
    "ways_unlocked": [
-    "hon"
+    "am"
    ],
    "roll_dao_way": false
   },
@@ -107790,7 +107790,7 @@
    "canonical_dao": "sat",
    "dao_facet": "Chiến Liên (Battle Streak) / Huyết Hải Tu La",
    "ways_unlocked": [
-    "kim"
+    "sat"
    ],
    "roll_dao_way": false
   },
@@ -107855,7 +107855,7 @@
    "canonical_dao": "phe",
    "dao_facet": "Thôn (Swallow: Drain Linh Lực) / Đói (Hunger)",
    "ways_unlocked": [
-    "thuy"
+    "phe"
    ],
    "roll_dao_way": false
   },
@@ -108647,7 +108647,7 @@
    "canonical_dao": "phong_nguyet",
    "dao_facet": "Phong (Wind) / Tuyết (Snow)",
    "ways_unlocked": [
-    "thoi"
+    "phong_nguyet"
    ],
    "roll_dao_way": false
   },
@@ -111187,7 +111187,7 @@
    "canonical_dao": "doc",
    "dao_facet": "Nọc (Venom) / Giải Độc (Antidote)",
    "ways_unlocked": [
-    "moc"
+    "doc"
    ],
    "roll_dao_way": false
   },
@@ -115342,7 +115342,7 @@
    "canonical_dao": "the_oath",
    "dao_facet": "Tự Thệ (Self-Oaths) / Nợ Ân (Debts of Honour)",
    "ways_unlocked": [
-    "kiem"
+    "the_oath"
    ],
    "roll_dao_way": false
   },
@@ -115403,7 +115403,7 @@
    "canonical_dao": "ky_go",
    "dao_facet": "Bố Cục (the Opening) / Khí Tử (Sacrifice)",
    "ways_unlocked": [
-    "tho"
+    "ky_go"
    ],
    "roll_dao_way": false
   },
@@ -115528,7 +115528,7 @@
    "canonical_dao": "han",
    "dao_facet": "Ghi Hận (Grudges) / Hận Ý",
    "ways_unlocked": [
-    "tho"
+    "han"
    ],
    "roll_dao_way": false
   },
@@ -115793,7 +115793,7 @@
    "canonical_dao": "bi_ngan",
    "dao_facet": "Độ (Crossing) / Giác Ngộ (Enlightenment)",
    "ways_unlocked": [
-    "tho"
+    "bi_ngan"
    ],
    "roll_dao_way": false
   },
@@ -117022,7 +117022,7 @@
    "canonical_dao": "dieu",
    "dao_facet": "Chờ (Patience) / Hồ Lặng (Calm Lake)",
    "ways_unlocked": [
-    "thuy"
+    "dieu"
    ],
    "roll_dao_way": false
   },
@@ -117560,7 +117560,7 @@
    "canonical_dao": "tam",
    "dao_facet": "Tâm Ma (Heart Demons) / Tự Vấn (Self-Questioning)",
    "ways_unlocked": [
-    "kiem"
+    "tam"
    ],
    "roll_dao_way": false
   },
@@ -120184,7 +120184,7 @@
    "canonical_dao": "co",
    "dao_facet": "Độc Hành (Walking Alone) / Vô Môn Phái (No Sect)",
    "ways_unlocked": [
-    "tho"
+    "co"
    ],
    "roll_dao_way": false
   },
@@ -122909,7 +122909,7 @@
    "canonical_dao": "phong",
    "dao_facet": "Cuồng Phong (Gale) / Phiêu (Drift)",
    "ways_unlocked": [
-    "can_khon"
+    "phong"
    ],
    "roll_dao_way": false
   },
@@ -126132,7 +126132,7 @@
    "canonical_dao": "nhan",
    "dao_facet": "Chịu Đựng (Bear It) / Kiên Nhẫn (Patience)",
    "ways_unlocked": [
-    "hoa"
+    "nhan"
    ],
    "roll_dao_way": false
   },
@@ -130053,7 +130053,7 @@
    "canonical_dao": "han",
    "dao_facet": "Kẻ Thù (the Nemesis) / Huyết Thệ (Blood Oath)",
    "ways_unlocked": [
-    "hoa"
+    "han"
    ],
    "roll_dao_way": false
   },
@@ -130115,7 +130115,7 @@
    "canonical_dao": "ti",
    "dao_facet": "Mạng Nhện (the Web) / Trói (Binding)",
    "ways_unlocked": [
-    "hoa"
+    "ti"
    ],
    "roll_dao_way": false
   },
@@ -130654,7 +130654,7 @@
    "canonical_dao": "tinh_cam",
    "dao_facet": "Ai (Sorrow)",
    "ways_unlocked": [
-    "kiem"
+    "tinh_cam"
    ],
    "roll_dao_way": false
   },
@@ -133622,7 +133622,7 @@
    "canonical_dao": "hieu",
    "dao_facet": "Tổ Tiên (Ancestors) / Truyền Thừa (Inheritance)",
    "ways_unlocked": [
-    "tho"
+    "hieu"
    ],
    "roll_dao_way": false
   },
@@ -133822,7 +133822,7 @@
    "canonical_dao": "sat",
    "dao_facet": "Sát Ý (Killing Intent) / Đao Phủ (Executioner)",
    "ways_unlocked": [
-    "loi"
+    "sat"
    ],
    "roll_dao_way": false
   },
@@ -136999,7 +136999,7 @@
    "canonical_dao": "thien_dao",
    "dao_facet": "Công Bằng (Impartial) / Thiên Quy (Heaven's Rules)",
    "ways_unlocked": [
-    "tho"
+    "thien_dao"
    ],
    "roll_dao_way": false
   },
@@ -137068,7 +137068,7 @@
    "canonical_dao": "tran_seal",
    "dao_facet": "Trấn Thiên (Suppressing Heaven) / Khóa Khí",
    "ways_unlocked": [
-    "kim"
+    "tran_seal"
    ],
    "roll_dao_way": false
   },
@@ -137130,7 +137130,7 @@
    "canonical_dao": "hu_thuc",
    "dao_facet": "Ẩn Thực (Hidden Strength) / Hư Chiêu (Feints)",
    "ways_unlocked": [
-    "kim"
+    "hu_thuc"
    ],
    "roll_dao_way": false
   },
@@ -137192,7 +137192,7 @@
    "canonical_dao": "an",
    "dao_facet": "Phược Ấn (Binding Seals) / Hộ Ấn (Seal Wards)",
    "ways_unlocked": [
-    "kim"
+    "an"
    ],
    "roll_dao_way": false
   },
@@ -140537,7 +140537,7 @@
    "canonical_dao": "menh",
    "dao_facet": "Bói Toán (Divination) / Thiên Cơ (Heaven's Secret)",
    "ways_unlocked": [
-    "hon"
+    "menh"
    ],
    "roll_dao_way": false
   },
@@ -141005,7 +141005,7 @@
    "canonical_dao": "lien",
    "dao_facet": "Xuất Bùn (Out of the Mud) / Hương Liên (Lotus Scent)",
    "ways_unlocked": [
-    "thuy"
+    "lien"
    ],
    "roll_dao_way": false
   },
@@ -141071,7 +141071,7 @@
    "canonical_dao": "doc",
    "dao_facet": "Đan Độc (Pill Toxin) / Nọc (Venom)",
    "ways_unlocked": [
-    "moc"
+    "doc"
    ],
    "roll_dao_way": false
   },
@@ -145722,7 +145722,7 @@
    "canonical_dao": "quang",
    "dao_facet": "Phán Xét (Judgement) / Quang (Radiance)",
    "ways_unlocked": [
-    "moc"
+    "quang"
    ],
    "roll_dao_way": false
   },
@@ -145847,7 +145847,7 @@
    "canonical_dao": "bo_de",
    "dao_facet": "Từ Bi (Compassion) / Thiện Hạnh (Good Deeds)",
    "ways_unlocked": [
-    "moc"
+    "bo_de"
    ],
    "roll_dao_way": false
   },
@@ -145910,7 +145910,7 @@
    "canonical_dao": "the",
    "dao_facet": "Thiết Cốt (Iron Bones) / Cự Nhân (the Giant)",
    "ways_unlocked": [
-    "moc"
+    "the"
    ],
    "roll_dao_way": false
   },
@@ -145977,7 +145977,7 @@
    "canonical_dao": "vu",
    "dao_facet": "Màn Sương (Veil) / Mây (Clouds)",
    "ways_unlocked": [
-    "moc"
+    "vu"
    ],
    "roll_dao_way": false
   },
@@ -146327,7 +146327,7 @@
    "canonical_dao": "ngoc",
    "dao_facet": "Điêu Khắc (Carving) / Thuần Khiết (Purity)",
    "ways_unlocked": [
-    "kim"
+    "ngoc"
    ],
    "roll_dao_way": false
   },
@@ -146704,7 +146704,7 @@
    "canonical_dao": "chuong",
    "dao_facet": "Thiên Chưởng (Thousand Palms) / Nội Kình",
    "ways_unlocked": [
-    "thuy"
+    "chuong"
    ],
    "roll_dao_way": false
   },
@@ -151979,7 +151979,7 @@
    "canonical_dao": "si",
    "dao_facet": "Nhất Niệm (One Thought) / Si Mê (Obsession)",
    "ways_unlocked": [
-    "moc"
+    "si"
    ],
    "roll_dao_way": false
   },
@@ -152228,7 +152228,7 @@
    "canonical_dao": "dong_tinh",
    "dao_facet": "Động (Motion) / Chuyển Thế (Switching Stances)",
    "ways_unlocked": [
-    "thuy"
+    "dong_tinh"
    ],
    "roll_dao_way": false
   },
@@ -152428,7 +152428,7 @@
    "canonical_dao": "thai_am",
    "dao_facet": "Triều Tịch (Tides) / Nguyệt Tướng (Phases)",
    "ways_unlocked": [
-    "thuy"
+    "thai_am"
    ],
    "roll_dao_way": false
   },
@@ -155586,7 +155586,7 @@
    "canonical_dao": "vuc",
    "dao_facet": "Triển Vực (Unfolding) / Vực Áp (Domain Pressure)",
    "ways_unlocked": [
-    "moc"
+    "vuc"
    ],
    "roll_dao_way": false
   },
@@ -156261,7 +156261,7 @@
    "canonical_dao": "nhan",
    "dao_facet": "Kiên Nhẫn (Patience) / Âm Ỉ (Slow Burn)",
    "ways_unlocked": [
-    "moc"
+    "nhan"
    ],
    "roll_dao_way": false
   },

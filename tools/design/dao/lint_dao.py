@@ -95,7 +95,7 @@ def _is_open_way(way: dict[str, Any]) -> bool:
     req = way.get("req", {})
     if not isinstance(req, dict) or not req:
         return True
-    for k in ("elements", "elements_any", "variants", "tech_kinds"):
+    for k in ("elements", "elements_any", "elements_at_least", "variants", "variant", "tech_kinds"):
         v = req.get(k)
         if v:
             return False
@@ -425,7 +425,7 @@ def lint_catalog(
             open_count += 1
         else:
             req = way.get("req", {})
-            for grp in ("elements", "elements_any", "variants"):
+            for grp in ("elements", "elements_any", "variants", "variant"):
                 if grp in req and req[grp] is not None:
                     if not isinstance(req[grp], dict):
                         errors.append(f"{wid}: req.{grp} must be an object")
@@ -433,6 +433,17 @@ def lint_catalog(
                         for ek, pv in req[grp].items():
                             if not _is_num(pv) or float(pv) < req_purity_min:
                                 errors.append(f"{wid}: req.{grp}.{ek} ({pv}) < dao_req_purity_min ({req_purity_min})")
+            if "elements_at_least" in req and req["elements_at_least"] is not None:
+                eal = req["elements_at_least"]
+                if not isinstance(eal, dict):
+                    errors.append(f"{wid}: req.elements_at_least must be an object")
+                else:
+                    cnt = eal.get("count")
+                    pur = eal.get("purity")
+                    if not _is_int(cnt) or cnt < 1 or cnt > 5:
+                        errors.append(f"{wid}: req.elements_at_least.count ({cnt!r}) must be integer in [1, 5]")
+                    if not _is_num(pur) or float(pur) < req_purity_min:
+                        errors.append(f"{wid}: req.elements_at_least.purity ({pur!r}) < dao_req_purity_min ({req_purity_min})")
 
         facets = way.get("facets")
         facet_ids: set[str] = set()
@@ -1082,6 +1093,28 @@ def run_selftest(base_catalog: dict[str, Any]) -> list[str]:
     kiem_of(c)["req"] = {"elements_any": {"moc": 15, "hoa": 30}}
     expect_fail("elements_any_low_purity", c, "req.elements_any.moc")
 
+    # 19c. req.elements_at_least validation (valid passes, low purity / bad count fail)
+    c = copy.deepcopy(base_catalog)
+    kiem_of(c)["req"] = {"elements_at_least": {"count": 3, "purity": 30}}
+    expect_pass("elements_at_least_valid", c)
+
+    c = copy.deepcopy(base_catalog)
+    kiem_of(c)["req"] = {"elements_at_least": {"count": 3, "purity": 15}}
+    expect_fail("elements_at_least_low_purity", c, "req.elements_at_least.purity")
+
+    c = copy.deepcopy(base_catalog)
+    kiem_of(c)["req"] = {"elements_at_least": {"count": 6, "purity": 30}}
+    expect_fail("elements_at_least_bad_count", c, "req.elements_at_least.count")
+
+    # 19d. req.variant / req.variants validation for phong / bang / loi
+    c = copy.deepcopy(base_catalog)
+    kiem_of(c)["req"] = {"variant": {"phong": 30}}
+    expect_pass("variant_phong_valid", c)
+
+    c = copy.deepcopy(base_catalog)
+    kiem_of(c)["req"] = {"variant": {"phong": 15}}
+    expect_fail("variant_phong_low_purity", c, "req.variant.phong")
+
     # 20. > 20% Ways with arts or 2 arts without exception fails (AC-DAO-28)
     c = copy.deepcopy(base_catalog)
     kw = kiem_of(c)
@@ -1145,7 +1178,7 @@ def main() -> int:
                 print(f"SELFTEST FAIL: {f}", file=sys.stderr)
             exit_code = 1
         else:
-            print("SELFTEST PASS: all 24 negative & positive fixtures behaved as expected.")
+            print("SELFTEST PASS: all 29 negative & positive fixtures behaved as expected.")
 
     return exit_code
 

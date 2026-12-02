@@ -13,22 +13,32 @@ Modifier System Formulas C exact W pricing (Locked Ruling A1: `dao_node_cost = 2
 `W_small = 2.4 W ± 20%`, `W_notable = 16.0 W ± 20%`, priced mean >= 1.86 W/pt), and zero crossings.
 
 Usage:
-  python -I tools/design/dao/export_dao.py          # write assets/data/dao.json and lint it
-  python -I tools/design/dao/export_dao.py --check  # verify assets/data/dao.json matches deterministically + lint
+  python -I tools/design/dao/export_dao.py                          # write assets/data/dao.json and lint it
+  python -I tools/design/dao/export_dao.py --check                  # verify assets/data/dao.json matches deterministically + lint
+  python -I tools/design/dao/export_dao.py --only-module wave3_foo  # dry-run build + lint one wave module (no write)
 """
 from __future__ import annotations
 
 import argparse
 import collections
+from contextlib import contextmanager
+import glob
+import importlib.util
+import inspect
 import json
 import math
 import os
 import sys
-from typing import Any
+from typing import Any, Callable, Iterator
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 OUT_PATH = os.path.join(ROOT, "assets", "data", "dao.json")
+WAVES_DIR = os.path.join(HERE, "waves")
+
+import silhouette_lib  # noqa: E402
 
 SCHEMA_VERSION = 1
 BASELINE = "m3-alpha-1"
@@ -149,6 +159,43 @@ STAT_PRICES: dict[str, tuple[float, float, int, str | None]] = {
     "khi_van": (5.0, 0.01, 1, None),
     "dao_tam": (3.0, 0.01, 1, None),
 }
+_BASE_TIER: dict[str, str] = dict(TIER)
+_BASE_STAT_PRICES: dict[str, tuple[float, float, int, str | None]] = dict(STAT_PRICES)
+
+
+@contextmanager
+def _with_extra_pricing(
+    stat_prices_extra: dict[str, tuple[float, float, int, str | None]] | None = None,
+    tier_extra: dict[str, str] | None = None,
+) -> Iterator[None]:
+    """Temporarily merge additive wave STAT_PRICES_EXTRA / TIER_EXTRA and restore cleanly."""
+    if not stat_prices_extra and not tier_extra:
+        yield
+        return
+    saved_tier = dict(TIER)
+    saved_prices = dict(STAT_PRICES)
+    try:
+        if tier_extra:
+            for tag, tier_val in tier_extra.items():
+                if tier_val not in MULT:
+                    raise ValueError(f"TIER_EXTRA[{tag!r}]: unknown tier {tier_val!r} (valid: {sorted(MULT)})")
+                if tag in TIER and TIER[tag] != tier_val:
+                    raise ValueError(f"TIER_EXTRA[{tag!r}]: conflicts with existing tier {TIER[tag]!r} != {tier_val!r}")
+                TIER[tag] = tier_val
+        if stat_prices_extra:
+            for stat, spec_val in stat_prices_extra.items():
+                norm = tuple(spec_val)
+                if len(norm) != 4:
+                    raise ValueError(f"STAT_PRICES_EXTRA[{stat!r}]: expected 4-tuple (price, grid, direction, implied_tag)")
+                if stat in STAT_PRICES and STAT_PRICES[stat] != norm:
+                    raise ValueError(f"STAT_PRICES_EXTRA[{stat!r}]: conflicts with existing pricing {STAT_PRICES[stat]!r} != {norm!r}")
+                STAT_PRICES[stat] = norm  # type: ignore[assignment]
+        yield
+    finally:
+        TIER.clear()
+        TIER.update(saved_tier)
+        STAT_PRICES.clear()
+        STAT_PRICES.update(saved_prices)
 
 
 def scope_tier(stat: str, scope: list[str]) -> str:
@@ -532,6 +579,13 @@ def _eff(name: str, key: str, tier: str, rule: str, host_dao: list[str] | None =
 
 def _cap(facet: str, name: str, key: str, tier: str, rule: str, closes: str) -> dict[str, Any]:
     return {"facet": facet, "name": name, "effect": key, "tier": tier, "rule": rule, "closes": closes}
+
+
+# Public aliases for wave modules under tools/design/dao/waves/
+eff = _eff
+cap = _cap
+rot = _rot
+place_local = _place_local
 
 
 # ---- The 12 Flagship Alpha Ways (from design/dao-ways/*.md + dao_sword.py) ----
@@ -3334,7 +3388,37 @@ RIVAL_PAIRS: list[tuple[tuple[str, str], tuple[str, str]]] = [
 ]
 
 
-def _build_way(spec: dict[str, Any]) -> dict[str, Any]:
+def _silhouette_helpers() -> dict[str, Any]:
+    """Bundle of planar construction helpers passed to custom SILHOUETTES generators."""
+    return {
+        "WayBuilder": WayBuilder,
+        "SHAPES": SHAPES,
+        "price_spec": price_spec,
+        "price_mod": price_mod,
+        "W_SMALL_TARGET": W_SMALL_TARGET,
+        "W_NOTABLE_TARGET": W_NOTABLE_TARGET,
+        "rot": _rot,
+        "place_local": _place_local,
+        "build_way_from_layout": build_way_from_layout,
+        "silhouette_lib": silhouette_lib,
+    }
+
+
+def _invoke_silhouette_generator(fn: Callable[..., dict[str, Any]], spec: dict[str, Any]) -> dict[str, Any]:
+    """Invoke a custom silhouette callable supporting both `fn(spec)` and `fn(spec, helpers)`."""
+    sig = inspect.signature(fn)
+    params = [
+        p for p in sig.parameters.values()
+        if p.kind in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)
+    ]
+    has_varargs = any(p.kind == inspect.Parameter.VAR_POSITIONAL for p in sig.parameters.values())
+    if has_varargs or len(params) >= 2:
+        return fn(spec, _silhouette_helpers())
+    return fn(spec)
+
+
+def build_way_from_layout(spec: dict[str, Any]) -> dict[str, Any]:
+    """Build one planar Way graph from a declarative Way spec (exact geometry for baseline 24 Ways)."""
     wid = spec["id"]
     wb = WayBuilder(wid, min_spacing=0.68, graze=0.33)
     ox, oy = spec["origin"]
@@ -3344,13 +3428,17 @@ def _build_way(spec: dict[str, Any]) -> dict[str, Any]:
     j1_ids: list[int] = []
     j2_ids: list[int] = []
     road_mods = price_spec(spec["road_spec"], W_SMALL_TARGET)
-    r1 = float(spec["j1_r"])
-    r2 = float(spec["j2_r"])
+    r1_default = float(spec["j1_r"])
+    r2_default = float(spec["j2_r"])
+    r1_per_facet = spec.get("r1_per_facet")
+    r2_per_facet = spec.get("r2_per_facet")
     bends = spec["j2_bend"]
     facets = spec["facets"]
 
     for idx, f in enumerate(facets):
         ang = float(f["angle_deg"])
+        r1 = float(r1_per_facet[idx]) if r1_per_facet is not None else r1_default
+        r2 = float(r2_per_facet[idx]) if r2_per_facet is not None else r2_default
         p1 = _place_local((ox, oy), ang, 0.0, r1, 1.0)
         j1 = wb.add_node(p1[0], p1[1], "road", f["id"], spec["road_name"], [dict(m) for m in road_mods])
         wb.add_edge(start_id, j1)
@@ -3443,17 +3531,17 @@ def _build_way(spec: dict[str, Any]) -> dict[str, Any]:
 
     # 5. Place capstones on short stems beyond outer_tips
     caps_by_facet: dict[str, list[dict[str, Any]]] = collections.defaultdict(list)
-    for cap in spec["capstones"]:
-        caps_by_facet[cap["facet"]].append(cap)
+    for cap_item in spec["capstones"]:
+        caps_by_facet[cap_item["facet"]].append(cap_item)
     for fid, cap_list in caps_by_facet.items():
         tip, ang = outer_tips[fid]
         if len(cap_list) == 1:
             wb.place_capstone(tip, ang, fid, cap_list[0], dist=1.65)
         else:
             spread = 22.0
-            for k, cap in enumerate(cap_list):
+            for k, cap_item in enumerate(cap_list):
                 offset = -spread + (2.0 * spread * k / max(1, len(cap_list) - 1))
-                wb.place_capstone(tip, ang + offset, fid, cap, dist=1.8)
+                wb.place_capstone(tip, ang + offset, fid, cap_item, dist=1.8)
 
     return {
         "id": wid,
@@ -3473,6 +3561,208 @@ def _build_way(spec: dict[str, Any]) -> dict[str, Any]:
         "start_id": 0,
         "nodes": wb.nodes,
         "edges": [[u, v] for u, v in wb.edges],
+    }
+
+
+def _build_way(
+    spec: dict[str, Any],
+    silhouettes: dict[str, Callable[..., dict[str, Any]]] | None = None,
+) -> dict[str, Any]:
+    """Dispatch a Way spec through custom SILHOUETTES, silhouette_archetype, or direct layout."""
+    sil_name = str(spec.get("silhouette", ""))
+    if silhouettes and sil_name in silhouettes:
+        res = _invoke_silhouette_generator(silhouettes[sil_name], spec)
+        if isinstance(res, dict) and "nodes" in res and "edges" in res:
+            return res
+        if isinstance(res, dict):
+            spec = silhouette_lib.apply_layout(spec, res)
+        else:
+            raise TypeError(f"{spec.get('id', '?')}: silhouette generator '{sil_name}' returned {type(res).__name__}")
+    elif "silhouette_archetype" in spec or "layout" in spec:
+        spec = silhouette_lib.resolve_layout(spec)
+    return build_way_from_layout(spec)
+
+
+# ---- Modular wave discovery & normalization (tools/design/dao/waves/wave*.py) ----
+def discover_wave_paths(waves_dir: str = WAVES_DIR) -> list[str]:
+    """Return sorted absolute paths of all wave modules (`wave*.py`) under `waves_dir`."""
+    if not os.path.isdir(waves_dir):
+        return []
+    pattern = os.path.join(waves_dir, "wave*.py")
+    return sorted(os.path.abspath(p) for p in glob.glob(pattern) if os.path.isfile(p))
+
+
+def resolve_wave_module_path(module_arg: str, waves_dir: str = WAVES_DIR) -> str:
+    """Resolve a module name (`wave3_elements`), filename (`wave3_elements.py`), or path."""
+    if os.path.isfile(module_arg):
+        return os.path.abspath(module_arg)
+    cand = module_arg if module_arg.endswith(".py") else f"{module_arg}.py"
+    in_waves = os.path.join(waves_dir, cand)
+    if os.path.isfile(in_waves):
+        return os.path.abspath(in_waves)
+    raise FileNotFoundError(f"Wave module {module_arg!r} not found (checked {module_arg!r} and {in_waves!r})")
+
+
+def load_wave_module(path: str) -> Any:
+    """Dynamically load a wave module while ensuring `import export_dao` resolves to this module."""
+    sys.modules.setdefault("export_dao", sys.modules[__name__])
+    mod_stem = os.path.splitext(os.path.basename(path))[0]
+    mod_name = f"_dao_wave_{mod_stem}"
+    spec = importlib.util.spec_from_file_location(mod_name, path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"Could not create module spec for {path}")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _parse_cap_endpoint(
+    item: Any,
+    effect_to_way: dict[str, str],
+) -> tuple[str, str] | None:
+    """Normalize a rival/capstone endpoint to `(way_id, effect_name)`.
+
+    Accepts:
+      - `(way_id, effect_name)` tuple/list
+      - `"way_id:effect_name"` string
+      - `"effect_name"` string (resolved via unique capstone effect map)
+    """
+    if isinstance(item, (tuple, list)) and len(item) == 2:
+        return (str(item[0]), str(item[1]))
+    if isinstance(item, str):
+        if ":" in item:
+            wid, eff_name = item.split(":", 1)
+            return (wid.strip(), eff_name.strip())
+        eff_name = item.strip()
+        if eff_name in effect_to_way:
+            return (effect_to_way[eff_name], eff_name)
+        return None
+    raise ValueError(f"Unsupported capstone endpoint format: {item!r}")
+
+
+def _normalize_capstone_tags(
+    raw_entries: list[tuple[str, dict[Any, Any]]],
+    effect_to_way: dict[str, str],
+) -> dict[tuple[str, str], tuple[list[str], list[str]]]:
+    """Merge baseline CAPSTONE_TAGS with wave module CAPSTONE_TAGS dicts."""
+    merged: dict[tuple[str, str], tuple[list[str], list[str]]] = {
+        k: (list(v[0]), list(v[1])) for k, v in CAPSTONE_TAGS.items()
+    }
+    for src_label, raw_map in raw_entries:
+        if not raw_map:
+            continue
+        if not isinstance(raw_map, dict):
+            raise TypeError(f"{src_label}: CAPSTONE_TAGS must be a dict")
+        for key, val in raw_map.items():
+            ep = _parse_cap_endpoint(key, effect_to_way)
+            if ep is None:
+                continue
+            if isinstance(val, dict):
+                c_tags = [str(t) for t in val.get("closes", [])]
+                r_tags = [str(t) for t in val.get("requires", [])]
+            elif isinstance(val, tuple) and len(val) == 2 and isinstance(val[0], (list, tuple)) and isinstance(val[1], (list, tuple)):
+                c_tags = [str(t) for t in val[0]]
+                r_tags = [str(t) for t in val[1]]
+            elif isinstance(val, list):
+                if len(val) == 2 and isinstance(val[0], (list, tuple)) and isinstance(val[1], (list, tuple)):
+                    c_tags = [str(t) for t in val[0]]
+                    r_tags = [str(t) for t in val[1]]
+                else:
+                    c_tags = [str(t) for t in val]
+                    r_tags = []
+            else:
+                raise ValueError(f"{src_label}: CAPSTONE_TAGS[{key!r}] invalid value {val!r}")
+            prev_c, prev_r = merged.get(ep, ([], []))
+            for t in c_tags:
+                if t not in prev_c:
+                    prev_c.append(t)
+            for t in r_tags:
+                if t not in prev_r:
+                    prev_r.append(t)
+            merged[ep] = (prev_c, prev_r)
+    return merged
+
+
+def _collect_wave_inputs(
+    wave_paths: list[str],
+) -> dict[str, Any]:
+    """Load wave modules and validate zero ID/silhouette/generator collisions."""
+    base_ids = {s["id"] for s in WAY_SPECS}
+    base_sils = {s["silhouette"]: s["id"] for s in WAY_SPECS}
+
+    extra_ways: list[dict[str, Any]] = []
+    extra_rivals: list[tuple[str, Any]] = []
+    extra_cap_tags: list[tuple[str, dict[Any, Any]]] = []
+    stat_prices_extra: dict[str, tuple[float, float, int, str | None]] = {}
+    tier_extra: dict[str, str] = {}
+    silhouettes: dict[str, Callable[..., dict[str, Any]]] = dict(silhouette_lib.SILHOUETTES)
+    mod_effects: dict[str, Any] = {}
+
+    seen_ids: dict[str, str] = {wid: "export_dao.py" for wid in base_ids}
+    seen_sils: dict[str, str] = dict(base_sils)
+    seen_sil_gens: dict[str, str] = {k: "silhouette_lib.py" for k in silhouettes}
+
+    for path in wave_paths:
+        label = os.path.basename(path)
+        mod = load_wave_module(path)
+
+        m_tiers = getattr(mod, "TIER_EXTRA", None) or {}
+        for tag, tval in m_tiers.items():
+            if tag in tier_extra and tier_extra[tag] != tval:
+                raise ValueError(f"{label}: TIER_EXTRA[{tag!r}] conflicts across waves")
+            tier_extra[tag] = tval
+
+        m_prices = getattr(mod, "STAT_PRICES_EXTRA", None) or {}
+        for stat, pval in m_prices.items():
+            norm = tuple(pval)
+            if stat in stat_prices_extra and stat_prices_extra[stat] != norm:
+                raise ValueError(f"{label}: STAT_PRICES_EXTRA[{stat!r}] conflicts across waves")
+            stat_prices_extra[stat] = norm  # type: ignore[assignment]
+
+        m_sils = getattr(mod, "SILHOUETTES", None) or {}
+        for sname, sfn in m_sils.items():
+            if not callable(sfn):
+                raise TypeError(f"{label}: SILHOUETTES[{sname!r}] must be callable")
+            if sname in seen_sil_gens:
+                raise ValueError(f"{label}: duplicate silhouette generator {sname!r} (already in {seen_sil_gens[sname]})")
+            silhouettes[sname] = sfn
+            seen_sil_gens[sname] = label
+
+        m_ways = getattr(mod, "WAYS", None) or []
+        for wspec in m_ways:
+            wid = str(wspec.get("id", ""))
+            if not wid:
+                raise ValueError(f"{label}: Way spec missing 'id'")
+            if wid in seen_ids:
+                raise ValueError(f"{label}: duplicate Way id {wid!r} (already in {seen_ids[wid]})")
+            seen_ids[wid] = label
+            sil = str(wspec.get("silhouette", "")).strip()
+            if sil:
+                if sil in seen_sils:
+                    raise ValueError(f"{label}: Way {wid!r} reuses silhouette {sil!r} (already on {seen_sils[sil]!r})")
+                seen_sils[sil] = wid
+            extra_ways.append(wspec)
+
+        m_rivals = getattr(mod, "RIVAL_PAIRS", None) or []
+        for rp in m_rivals:
+            extra_rivals.append((label, rp))
+
+        m_ctags = getattr(mod, "CAPSTONE_TAGS", None) or {}
+        if m_ctags:
+            extra_cap_tags.append((label, m_ctags))
+
+        m_effs = getattr(mod, "EFFECTS", None) or {}
+        if isinstance(m_effs, dict):
+            mod_effects.update(m_effs)
+
+    return {
+        "extra_ways": extra_ways,
+        "extra_rivals": extra_rivals,
+        "extra_cap_tags": extra_cap_tags,
+        "stat_prices_extra": stat_prices_extra,
+        "tier_extra": tier_extra,
+        "silhouettes": silhouettes,
+        "mod_effects": mod_effects,
     }
 
 
@@ -3510,10 +3800,14 @@ CAPSTONE_TAGS: dict[tuple[str, str], tuple[list[str], list[str]]] = {
 }
 
 
-def pack_way(w: dict[str, Any]) -> dict[str, Any]:
+def pack_way(
+    w: dict[str, Any],
+    capstone_tags: dict[tuple[str, str], tuple[list[str], list[str]]] | None = None,
+) -> dict[str, Any]:
     """Pack a built Way into flat-indexed pure-JSON strings (`mods_pack`, `nodes_pack`, `edges_pack`)
     so 94-Way (~14,100-node) parse + validate + freeze + index stays < 15 ms and <= 4 MB RAM in Godot 4.7."""
     wid = w["id"]
+    ctags_map = CAPSTONE_TAGS if capstone_tags is None else capstone_tags
     facets_in = w["facets"]
     facet_idx = {"root": -1}
     f_small_names: dict[str, str] = {}
@@ -3561,8 +3855,8 @@ def pack_way(w: dict[str, Any]) -> dict[str, Any]:
                 mod_pal.append(mkey)
             m_s = str(mod_pal_idx[mkey])
         head = f"{_fmt_coord(n['x'])},{_fmt_coord(n['y'])},{kc},{fi_s},{m_s}"
-        eff = n.get("effect", "")
-        if not eff:
+        eff_name = n.get("effect", "")
+        if not eff_name:
             nrows.append(head if not nm else f"{head}\t{nm}")
         else:
             tc = _TIER_CODE[n["effect_tier"]]
@@ -3570,14 +3864,14 @@ def pack_way(w: dict[str, Any]) -> dict[str, Any]:
             hdao_s = "" if hdao_list == [wid] else ",".join(hdao_list)
             closes = n.get("closes", "")
             rivals = ",".join(n.get("rivals", []))
-            c_tags, r_tags = CAPSTONE_TAGS.get((wid, eff), ([], []))
+            c_tags, r_tags = ctags_map.get((wid, eff_name), ([], []))
             tag_s = "" if (not c_tags and not r_tags) else f"{','.join(c_tags)}|{','.join(r_tags)}"
             if tag_s:
-                nrows.append(f"{head}\t{nm}\t{eff}\t{tc}\t{hdao_s}\t{closes}\t{rivals}\t{tag_s}")
+                nrows.append(f"{head}\t{nm}\t{eff_name}\t{tc}\t{hdao_s}\t{closes}\t{rivals}\t{tag_s}")
             elif closes or rivals or hdao_s:
-                nrows.append(f"{head}\t{nm}\t{eff}\t{tc}\t{hdao_s}\t{closes}\t{rivals}")
+                nrows.append(f"{head}\t{nm}\t{eff_name}\t{tc}\t{hdao_s}\t{closes}\t{rivals}")
             else:
-                nrows.append(f"{head}\t{nm}\t{eff}\t{tc}")
+                nrows.append(f"{head}\t{nm}\t{eff_name}\t{tc}")
 
     nc = len(w["nodes"])
     fwd: list[list[str]] = [[] for _ in range(nc)]
@@ -3608,15 +3902,50 @@ def pack_way(w: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def build_catalog() -> dict[str, Any]:
-    ways = [_build_way(spec) for spec in sorted(WAY_SPECS, key=lambda s: s["id"])]
-    # Wire symmetric rival references ("<way_id>:<node_id>")
+def _wire_rivals(
+    ways: list[dict[str, Any]],
+    extra_rivals: list[tuple[str, Any]],
+    *,
+    allow_deferred_external: bool = False,
+) -> list[str]:
+    """Wire symmetric rival references (`<way_id>:<node_id>`) on capstone nodes.
+
+    Returns a list of deferred cross-wave rival descriptions (non-empty only when
+    `allow_deferred_external=True`, e.g. in `--only-module` dry-run mode).
+    """
+    loaded_way_ids = {w["id"] for w in ways}
     cap_lookup: dict[tuple[str, str], dict[str, Any]] = {}
+    effect_to_way: dict[str, str] = {}
     for w in ways:
         for n in w["nodes"]:
             if n["kind"] == "capstone":
                 cap_lookup[(w["id"], n["effect"])] = n
-    for (wa, ea), (wb, eb) in RIVAL_PAIRS:
+                effect_to_way[n["effect"]] = w["id"]
+
+    all_pairs: list[tuple[str, tuple[str, str], tuple[str, str]]] = [
+        ("export_dao.py", a, b) for a, b in RIVAL_PAIRS
+    ]
+    deferred: list[str] = []
+    for src_label, raw_pair in extra_rivals:
+        if not isinstance(raw_pair, (tuple, list)) or len(raw_pair) != 2:
+            raise ValueError(f"{src_label}: invalid RIVAL_PAIRS entry {raw_pair!r}")
+        ep_a = _parse_cap_endpoint(raw_pair[0], effect_to_way)
+        ep_b = _parse_cap_endpoint(raw_pair[1], effect_to_way)
+        if ep_a is None or ep_b is None:
+            if allow_deferred_external:
+                deferred.append(f"{src_label}: {raw_pair!r}")
+                continue
+            raise KeyError(f"{src_label}: unresolved RIVAL_PAIRS entry {raw_pair!r}")
+        if (ep_a[0] not in loaded_way_ids or ep_b[0] not in loaded_way_ids) and allow_deferred_external:
+            deferred.append(f"{src_label}: {ep_a} <-> {ep_b}")
+            continue
+        all_pairs.append((src_label, ep_a, ep_b))
+
+    for src_label, (wa, ea), (wb, eb) in all_pairs:
+        if (wa, ea) not in cap_lookup:
+            raise KeyError(f"{src_label}: rival capstone ({wa!r}, {ea!r}) not found")
+        if (wb, eb) not in cap_lookup:
+            raise KeyError(f"{src_label}: rival capstone ({wb!r}, {eb!r}) not found")
         na = cap_lookup[(wa, ea)]
         nb = cap_lookup[(wb, eb)]
         ref_b = f"{wb}:{nb['id']}"
@@ -3627,15 +3956,53 @@ def build_catalog() -> dict[str, Any]:
             na["rivals"].append(ref_b)
         if ref_a not in nb["rivals"]:
             nb["rivals"].append(ref_a)
+
     for w in ways:
         for n in w["nodes"]:
             if "rivals" in n:
                 n["rivals"].sort()
+    return deferred
+
+
+def build_catalog(
+    wave_paths: list[str] | None = None,
+    *,
+    allow_deferred_external_rivals: bool = False,
+) -> dict[str, Any]:
+    """Build the full packed catalog from baseline 24 Ways + discovered (or explicit) wave modules."""
+    paths = discover_wave_paths() if wave_paths is None else list(wave_paths)
+    if not paths:
+        # Fast exact baseline path (zero extra work, byte-identical on 24 live Ways)
+        ways = [_build_way(spec) for spec in sorted(WAY_SPECS, key=lambda s: s["id"])]
+        _wire_rivals(ways, [])
+        return {
+            "schema_version": SCHEMA_VERSION,
+            "baseline": BASELINE,
+            "constants": CONSTANTS,
+            "ways": [pack_way(w) for w in ways],
+        }
+
+    bundle = _collect_wave_inputs(paths)
+    all_specs = list(WAY_SPECS) + bundle["extra_ways"]
+    with _with_extra_pricing(bundle["stat_prices_extra"], bundle["tier_extra"]):
+        ways = [
+            _build_way(spec, silhouettes=bundle["silhouettes"])
+            for spec in sorted(all_specs, key=lambda s: s["id"])
+        ]
+
+    _wire_rivals(ways, bundle["extra_rivals"], allow_deferred_external=allow_deferred_external_rivals)
+    effect_to_way = {
+        n["effect"]: w["id"]
+        for w in ways
+        for n in w["nodes"]
+        if n["kind"] == "capstone"
+    }
+    ctags_map = _normalize_capstone_tags(bundle["extra_cap_tags"], effect_to_way)
     return {
         "schema_version": SCHEMA_VERSION,
         "baseline": BASELINE,
         "constants": CONSTANTS,
-        "ways": [pack_way(w) for w in ways],
+        "ways": [pack_way(w, capstone_tags=ctags_map) for w in ways],
     }
 
 
@@ -3666,11 +4033,99 @@ def serialize_catalog(data: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _run_only_module(module_arg: str) -> int:
+    """Dry-run build + inline planarity/budget/lint verification of one wave module (never writes dao.json)."""
+    path = resolve_wave_module_path(module_arg)
+    bundle = _collect_wave_inputs([path])
+    mod_way_ids = {s["id"] for s in bundle["extra_ways"]}
+    if not mod_way_ids:
+        print(f"DRY-RUN OK: {path} defines 0 Ways.")
+        return 0
+
+    all_specs = list(WAY_SPECS) + bundle["extra_ways"]
+    with _with_extra_pricing(bundle["stat_prices_extra"], bundle["tier_extra"]):
+        ways_unpacked = [
+            _build_way(spec, silhouettes=bundle["silhouettes"])
+            for spec in sorted(all_specs, key=lambda s: s["id"])
+        ]
+
+    deferred = _wire_rivals(ways_unpacked, bundle["extra_rivals"], allow_deferred_external=True)
+    effect_to_way = {
+        n["effect"]: w["id"]
+        for w in ways_unpacked
+        for n in w["nodes"]
+        if n["kind"] == "capstone"
+    }
+    ctags_map = _normalize_capstone_tags(bundle["extra_cap_tags"], effect_to_way)
+    catalog = {
+        "schema_version": SCHEMA_VERSION,
+        "baseline": BASELINE,
+        "constants": CONSTANTS,
+        "ways": [pack_way(w, capstone_tags=ctags_map) for w in ways_unpacked],
+    }
+
+    # Print concise per-Way build metrics for this module's Ways
+    c_cost = int(CONSTANTS["dao_node_cost"])
+    for w in ways_unpacked:
+        if w["id"] not in mod_way_ids:
+            continue
+        adj: dict[int, list[int]] = collections.defaultdict(list)
+        for u, v in w["edges"]:
+            adj[u].append(v)
+            adj[v].append(u)
+        dist = {0: 0}
+        q = collections.deque([0])
+        while q:
+            u = q.popleft()
+            for v in adj[u]:
+                if v not in dist:
+                    dist[v] = dist[u] + 1
+                    q.append(v)
+        cap_depths = [dist.get(n["id"], -1) for n in w["nodes"] if n["kind"] == "capstone"]
+        priced = [
+            sum(float(m["w"]) for m in n.get("mods", []))
+            for n in w["nodes"]
+            if n["kind"] in ("road", "small") or (n["kind"] == "notable" and not n.get("effect") and not n.get("art"))
+        ]
+        mean_wpt = (sum(priced) / float(c_cost)) / max(1, len(priced))
+        print(
+            f"  {w['id']:16s} sil={w['silhouette']:24s} nodes={len(w['nodes']):3d} "
+            f"edges={len(w['edges']):3d} caps={len(cap_depths)} min_depth={min(cap_depths) if cap_depths else -1:2d} "
+            f"mean={mean_wpt:.3f} W/pt"
+        )
+    for note in deferred:
+        print(f"  DEFERRED cross-wave rival: {note}")
+
+    lint_path = os.path.join(HERE, "lint_dao.py")
+    if os.path.exists(lint_path):
+        import lint_dao  # type: ignore
+        known_stats = lint_dao._load_known_stats()
+        library_arts = lint_dao._load_library_arts()
+        base_effects = lint_dao._load_combat_effects()
+        known_effects = (base_effects | set(bundle["mod_effects"].keys())) if base_effects is not None else None
+        errors, summary = lint_dao.lint_catalog(
+            catalog,
+            known_stats=known_stats,
+            library_arts=library_arts,
+            known_effects=known_effects,
+        )
+        if errors:
+            for err in errors:
+                print(f"LINT ERROR: {err}", file=sys.stderr)
+            return 1
+        print(f"DRY-RUN PASS ({os.path.basename(path)}: {len(mod_way_ids)} Ways): {summary}")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Export assets/data/dao.json deterministically.")
     parser.add_argument("--check", action="store_true", help="Verify assets/data/dao.json matches generated output without writing.")
+    parser.add_argument("--only-module", default=None, help="Dry-run build + inline planarity/budget lint of a single wave module without writing dao.json.")
     parser.add_argument("--out", default=OUT_PATH, help="Output path (default: assets/data/dao.json).")
     args = parser.parse_args()
+
+    if args.only_module:
+        return _run_only_module(args.only_module)
 
     catalog = build_catalog()
     text = serialize_catalog(catalog)
@@ -3694,7 +4149,6 @@ def main() -> int:
     # Run lint_dao.py if present alongside export_dao.py
     lint_path = os.path.join(HERE, "lint_dao.py")
     if os.path.exists(lint_path):
-        sys.path.insert(0, HERE)
         import lint_dao  # type: ignore
         errors, summary = lint_dao.lint_catalog(catalog)
         if errors:

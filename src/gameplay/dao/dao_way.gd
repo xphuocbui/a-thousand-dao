@@ -505,13 +505,25 @@ static func validate_catalog(gd: GameData, raw_override: Variant = null) -> Pack
 			var req_v: Variant = w.get("req", {})
 			if req_v is Dictionary:
 				var req_d: Dictionary = req_v as Dictionary
-				for grp in ["elements", "elements_any", "variants"]:
+				for grp in ["elements", "elements_any", "variants", "variant"]:
 					var gv: Variant = req_d.get(grp, null)
 					if gv is Dictionary:
 						for ek in (gv as Dictionary):
 							var pv: Variant = (gv as Dictionary)[ek]
 							if not _is_finite_num(pv) or float(pv) < float(req_purity_min):
 								errors.append("%s: req.%s.%s (%s) < dao_req_purity_min (%d)" % [wid, grp, str(ek), str(pv), req_purity_min])
+				if req_d.has("elements_at_least") and req_d["elements_at_least"] != null:
+					var eal_v: Variant = req_d["elements_at_least"]
+					if not (eal_v is Dictionary):
+						errors.append("%s: req.elements_at_least must be a Dictionary" % wid)
+					else:
+						var eal_d: Dictionary = eal_v as Dictionary
+						var cnt_v: Variant = eal_d.get("count", null)
+						var pur_v: Variant = eal_d.get("purity", null)
+						if not DataRegistry.is_json_int(cnt_v) or int(cnt_v) < 1 or int(cnt_v) > 5:
+							errors.append("%s: req.elements_at_least.count (%s) must be integer in [1, 5]" % [wid, str(cnt_v)])
+						if not _is_finite_num(pur_v) or float(pur_v) < float(req_purity_min):
+							errors.append("%s: req.elements_at_least.purity (%s) < dao_req_purity_min (%d)" % [wid, str(pur_v), req_purity_min])
 
 		var facet_ids: Dictionary = {}
 		var facets_v: Variant = w.get("facets", null)
@@ -1130,17 +1142,34 @@ static func meets_requirement(c: Character, gd: GameData, way_dict: Dictionary) 
 		if not matched_any:
 			return false
 
-	var vars_v: Variant = req.get("variants", null)
-	if vars_v is Dictionary:
-		for vk in (vars_v as Dictionary):
-			var vks: String = str(vk)
-			var need_v: float = maxf(pmin_default, float((vars_v as Dictionary)[vk]))
-			if c.linh_can == null or not c.linh_can.variants.has(vks) or c.linh_can.purity(vks) < need_v - 1e-6:
+	for v_key in ["variants", "variant"]:
+		var vars_v: Variant = req.get(v_key, null)
+		if vars_v is Dictionary:
+			for vk in (vars_v as Dictionary):
+				var vks: String = str(vk)
+				var need_v: float = maxf(pmin_default, float((vars_v as Dictionary)[vk]))
+				if c.linh_can == null or not c.linh_can.variants.has(vks) or c.linh_can.purity(vks) < need_v - 1e-6:
+					return false
+		elif vars_v is Array:
+			for vk in (vars_v as Array):
+				var vks: String = str(vk)
+				if c.linh_can == null or not c.linh_can.variants.has(vks) or c.linh_can.purity(vks) < pmin_default - 1e-6:
+					return false
+
+	var eal_v: Variant = req.get("elements_at_least", null)
+	if eal_v is Dictionary and not (eal_v as Dictionary).is_empty():
+		var eal_d: Dictionary = eal_v as Dictionary
+		var need_cnt: int = int(eal_d.get("count", 0))
+		var need_pur: float = maxf(pmin_default, float(eal_d.get("purity", pmin_default)))
+		if need_cnt > 0:
+			if c.linh_can == null:
 				return false
-	elif vars_v is Array:
-		for vk in (vars_v as Array):
-			var vks: String = str(vk)
-			if c.linh_can == null or not c.linh_can.variants.has(vks) or c.linh_can.purity(vks) < pmin_default - 1e-6:
+			var eal_ok: int = 0
+			var eal_cycle: Array = gd.element_cycle() if gd != null else ["kim", "moc", "thuy", "hoa", "tho"]
+			for el in eal_cycle:
+				if c.linh_can.purity(str(el)) >= need_pur - 1e-6:
+					eal_ok += 1
+			if eal_ok < need_cnt:
 				return false
 
 	var min_base: int = int(req.get("min_base_elements", 0))
@@ -2676,7 +2705,7 @@ static func _is_open_way(w: Dictionary) -> bool:
 	if not (req_v is Dictionary) or (req_v as Dictionary).is_empty():
 		return true
 	var req: Dictionary = req_v as Dictionary
-	for k in ["elements", "elements_any", "variants", "tech_kinds"]:
+	for k in ["elements", "elements_any", "elements_at_least", "variants", "variant", "tech_kinds"]:
 		var v: Variant = req.get(k, null)
 		if v is Dictionary and not (v as Dictionary).is_empty():
 			return false

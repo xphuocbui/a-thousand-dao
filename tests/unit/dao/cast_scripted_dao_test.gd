@@ -448,3 +448,89 @@ func test_event_condition_effect_and_validator_for_scripted_dao() -> void:
 	# Re-evaluating npc_has_scripted_dao now returns false (reads live WorldDB record)
 	assert_false(_EventConditions.evaluate({"type": "npc_has_scripted_dao"}, env, gd, db),
 		"npc_has_scripted_dao becomes false immediately after awakening")
+
+
+# --- 8. DaoWay.meets_requirement with elements_at_least & variant (phong/bang/loi) --------------
+
+func test_elements_at_least_requirement_and_catalog_validation() -> void:
+	var gd := game_data()
+	var ngu_hanh_way := {
+		"id": "synthetic_ngu_hanh",
+		"req": {"elements_at_least": {"count": 3, "purity": 30}},
+	}
+	assert_false(DaoWay._is_open_way(ngu_hanh_way), "elements_at_least Way must not be classified as open")
+
+	var tri_exact := TestFixtures.character({"kim": 40.0, "moc": 35.0, "thuy": 30.0}, 50, 2, 0)
+	assert_true(DaoWay.meets_requirement(tri_exact, gd, ngu_hanh_way),
+		"3 base elements >= 30 satisfies elements_at_least {count: 3, purity: 30}")
+
+	var five_elem := TestFixtures.character({"kim": 35.0, "moc": 35.0, "thuy": 35.0, "hoa": 35.0, "tho": 35.0}, 50, 2, 0)
+	assert_true(DaoWay.meets_requirement(five_elem, gd, ngu_hanh_way),
+		"5 base elements >= 30 satisfies elements_at_least {count: 3, purity: 30}")
+
+	var two_plus_low := TestFixtures.character({"kim": 60.0, "moc": 45.0, "thuy": 29.0}, 50, 2, 0)
+	assert_false(DaoWay.meets_requirement(two_plus_low, gd, ngu_hanh_way),
+		"2 base elements >= 30 and 1 at 29 fails elements_at_least {count: 3, purity: 30}")
+
+	# Variant roots must not count toward the 5 base elements
+	var two_plus_variant := TestFixtures.character({"kim": 60.0, "moc": 45.0}, 50, 2, 0)
+	two_plus_variant.linh_can.variants["phong"] = 80.0
+	assert_false(DaoWay.meets_requirement(two_plus_variant, gd, ngu_hanh_way),
+		"Variant root does not count as a 3rd base element for elements_at_least")
+
+	# Negative validate_catalog check: elements_at_least purity < dao_req_purity_min or count out of [1, 5] rejected
+	var raw_base: Dictionary = gd.file("dao")
+	var mutated_ways: Array = []
+	for wv in raw_base["ways"]:
+		var uw: Dictionary = DaoWay.unpack_way(wv as Dictionary).duplicate(true)
+		if str(uw.get("id", "")) == "hoa":
+			uw["req"] = {"elements_at_least": {"count": 6, "purity": 15}}
+		mutated_ways.append(uw)
+	var bad_cat := {
+		"schema_version": raw_base["schema_version"],
+		"baseline": raw_base["baseline"],
+		"constants": (raw_base["constants"] as Dictionary).duplicate(true),
+		"ways": mutated_ways,
+	}
+	var bad_errs: PackedStringArray = DaoWay.validate_catalog(gd, bad_cat)
+	var hit_cnt: bool = false
+	var hit_pur: bool = false
+	for e in bad_errs:
+		if e.contains("req.elements_at_least.count"):
+			hit_cnt = true
+		if e.contains("req.elements_at_least.purity"):
+			hit_pur = true
+	assert_true(hit_cnt, "validate_catalog rejects req.elements_at_least.count outside [1, 5]: %s" % str(bad_errs))
+	assert_true(hit_pur, "validate_catalog rejects req.elements_at_least.purity < dao_req_purity_min: %s" % str(bad_errs))
+
+
+func test_variant_requirement_phong_bang_loi() -> void:
+	var gd := game_data()
+	var phong_singular := {"id": "synthetic_phong_s", "req": {"variant": {"phong": 30}}}
+	var phong_plural := {"id": "synthetic_phong_p", "req": {"variants": {"phong": 30}}}
+	var bang_way := {"id": "synthetic_bang", "req": {"variants": {"bang": 30}}}
+	var loi_way := {"id": "synthetic_loi", "req": {"variants": {"loi": 30}}}
+
+	assert_false(DaoWay._is_open_way(phong_singular), "req.variant Way is non-open")
+	assert_false(DaoWay._is_open_way(phong_plural), "req.variants Way is non-open")
+
+	var wind_ok := TestFixtures.character({"moc": 50.0, "thuy": 50.0}, 50, 2, 0)
+	wind_ok.linh_can.variants["phong"] = 30.0
+	assert_true(DaoWay.meets_requirement(wind_ok, gd, phong_singular), "phong == 30 passes req.variant {phong: 30}")
+	assert_true(DaoWay.meets_requirement(wind_ok, gd, phong_plural), "phong == 30 passes req.variants {phong: 30}")
+	assert_false(DaoWay.meets_requirement(wind_ok, gd, bang_way), "phong-only fails bang variant req")
+	assert_false(DaoWay.meets_requirement(wind_ok, gd, loi_way), "phong-only fails loi variant req")
+
+	var wind_low := TestFixtures.character({"moc": 50.0, "thuy": 50.0}, 50, 2, 0)
+	wind_low.linh_can.variants["phong"] = 29.0
+	assert_false(DaoWay.meets_requirement(wind_low, gd, phong_singular), "phong 29 < 30 fails req.variant {phong: 30}")
+
+	var no_variant := TestFixtures.character({"moc": 80.0, "thuy": 80.0}, 50, 2, 0)
+	assert_false(DaoWay.meets_requirement(no_variant, gd, phong_singular), "missing phong variant fails req.variant {phong: 30}")
+
+	var ice_and_thunder := TestFixtures.character({"kim": 60.0, "thuy": 60.0}, 50, 2, 0)
+	ice_and_thunder.linh_can.variants["bang"] = 45.0
+	ice_and_thunder.linh_can.variants["loi"] = 50.0
+	assert_true(DaoWay.meets_requirement(ice_and_thunder, gd, bang_way), "bang == 45 passes req.variants {bang: 30}")
+	assert_true(DaoWay.meets_requirement(ice_and_thunder, gd, loi_way), "loi == 50 passes req.variants {loi: 30}")
+	assert_false(DaoWay.meets_requirement(ice_and_thunder, gd, phong_singular), "bang+loi without phong fails phong req")

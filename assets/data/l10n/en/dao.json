@@ -146,6 +146,420 @@
       "title": "Vô Vi Nhi Trị",
       "gloss": "Non-Action — Rule by Not Acting",
       "summary": "Stillness stacks from not casting, non-art passive amplification, yielding Force returns, soft dampening, and trigger immunity."
+    },
+    "am": {
+      "name": "Ám Đạo",
+      "title": "Dạ Hành",
+      "gloss": "Darkness — Night Walker",
+      "summary": "First-strike assassination crits, blinding Chaos darkness, escalating deep-night power, and shade-step ambushes."
+    },
+    "an": {
+      "name": "Ấn Đạo",
+      "title": "Pháp Ấn",
+      "gloss": "Seals — Dharma Seals",
+      "summary": "Stacking Seal Marks detonated by heaven seals, tempo curses that bind meridians, rapid finger signs, and marking cast wards."
+    },
+    "bi_ngan": {
+      "name": "Bỉ Ngạn Đạo",
+      "title": "Bỉ Ngạn Hoa Khai",
+      "gloss": "The Other Shore — the Far-Shore Flower Blooms",
+      "summary": "Fire-and-Chaos spider lily bursts, Red Petals grown from lost health, River of Forgetting Silences, and sure escapes."
+    },
+    "bo_de": {
+      "name": "Bồ Đề Đạo",
+      "title": "Bồ Đề Bản Vô Thụ",
+      "gloss": "Bodhi — Bodhi Was Never a Tree",
+      "summary": "World merit turned into golden body shields, compassionate over-healing barriers, righteous good deeds, and Light exorcism."
+    },
+    "chuong": {
+      "name": "Chưởng Đạo",
+      "title": "Thiên Thủ",
+      "gloss": "Palm — a Thousand Hands",
+      "summary": "Shield-bypassing Internal Injury, rapid Palm Wind strikes, block-ignoring Force palms, and Burn-accelerated hands."
+    },
+    "co": {
+      "name": "Cô Đạo",
+      "title": "Thiên Sát Cô Tinh",
+      "gloss": "Solitude — the Lone Star of Calamity",
+      "summary": "Power priced from walking alone: no companion, no sect, a single bonded weapon, and a cold heart immune to mind games."
+    },
+    "cot": {
+      "name": "Cốt Đạo",
+      "title": "Bạch Cốt",
+      "gloss": "Bone — White Bones",
+      "summary": "Regrowing Bone Plate body shields, max-health-fueled Bone Spears, marrow healing, soaking Bone Servants, and Skull Wards against Soul."
+    },
+    "dai": {
+      "name": "Đại Đạo",
+      "title": "Đại Đạo Chí Giản",
+      "gloss": "The Great Way — Simplicity",
+      "summary": "Power from empty art slots, a single art paired with a single ward, letting go of excess gear, dampen-piercing hits, and formless basic attacks."
+    },
+    "dao_arm": {
+      "name": "Đao Đạo",
+      "title": "Cuồng Đao",
+      "gloss": "The Saber — the Mad Saber",
+      "summary": "Momentum-building Fury stacks, ward-splitting sweeping cuts, blood-paid Bleed sabers, and blocking return strokes."
+    },
+    "diet": {
+      "name": "Diệt Đạo",
+      "title": "Tịch Diệt",
+      "gloss": "Destruction — Silent Extinction",
+      "summary": "Multi-type Sundered resistance shred, missing-health Chaos annihilation, double-shield collapse bursts, and self-cost Calamity fuel."
+    },
+    "dieu": {
+      "name": "Điếu Đạo",
+      "title": "Hàn Giang Độc Điếu",
+      "gloss": "Angling — Lone Angler on the Cold River",
+      "summary": "Guard-timed Line weight bursts, opening Lure tempo traps, river fortune catches, Hooked locks, and calm-lake sustain."
+    },
+    "doc": {
+      "name": "Độc Đạo",
+      "title": "Vạn Độc",
+      "gloss": "Poison — Ten Thousand Poisons",
+      "summary": "Cleanse-resistant Venom batches, toxic pills and blade coatings, venomous Gu companions, rebounding Plague, and poison-turning Antidotes."
+    },
+    "dong_tinh": {
+      "name": "Động Tĩnh Đạo",
+      "title": "Tĩnh Như Xử Nữ, Động Như Thoát Thố",
+      "gloss": "Motion and Stillness — Still as a Maiden, Swift as a Fleeing Hare",
+      "summary": "Alternating Motion and Stillness stances, coiled-spring L5 bursts, unmoving basic-attack scaling, and pure-stance keystones."
+    },
+    "han": {
+      "name": "Hận Đạo",
+      "title": "Hận Hải Nan Điền",
+      "gloss": "Hatred — a Sea of Hatred No One Can Fill",
+      "summary": "Sworn Nemesis hunts, World Database grudge lists, retaliatory Vengeance scaling, deadly Blood Oaths, and heart-demon fueled qi."
+    },
+    "hiep": {
+      "name": "Hiệp Đạo",
+      "title": "Hiệp Cốt",
+      "gloss": "Chivalry — Bones of a Hero",
+      "summary": "Formal challenge duels without pills or talismans, defending mortals and weak NPCs, heroic wandering quests, and intimidating renown."
+    },
+    "hieu": {
+      "name": "Hiếu Đạo",
+      "title": "Ẩm Thủy Tư Nguyên",
+      "gloss": "Filial Piety — Drinking Water, Remember the Source",
+      "summary": "Ancestral shrine blessings, house rules, loyal sect backing, master inheritances, and permanent power from repaying kindness."
+    },
+    "hoa_change": {
+      "name": "Hóa Đạo",
+      "title": "Vạn Hóa",
+      "gloss": "Transformation — Ten Thousand Changes",
+      "summary": "Guard-switched combat Forms rewriting your stat profile: Beast claws, towering Giant health, evasive Small speed, and pure Elemental bodies."
+    },
+    "hoa_lac": {
+      "name": "Hoa Đạo",
+      "title": "Lạc Hoa",
+      "gloss": "Falling Petals — Petals with Intent",
+      "summary": "Swirling Petal Rain trigger hits, phase-shifting Intent and Indifference, Fading Bloom buff payouts, and Lingering Scents."
+    },
+    "hoang": {
+      "name": "Hoàng Đạo",
+      "title": "Nhân Hoàng",
+      "gloss": "Sovereignty — Emperor of Men",
+      "summary": "Imperial majesty that weakens lesser rivals, pre-fight Decrees, a growing treasury, regional tributes, and the Dragon Throne."
+    },
+    "hoang_tuyen": {
+      "name": "Hoàng Tuyền Đạo",
+      "title": "Hoàng Tuyền Lộ",
+      "gloss": "The Yellow Springs — the Road to the Yellow Springs",
+      "summary": "Voluntary Nine Springs max-health gambits, health-paid Last Words casts, carried Soul Lantern charges, and Cold-Chaos Dark Water."
+    },
+    "hong_tran": {
+      "name": "Hồng Trần Đạo",
+      "title": "Vạn Trượng Hồng Trần",
+      "gloss": "Red Dust — Ten Thousand Fathoms of Red Dust",
+      "summary": "Spirit-stone preparation power, mortal NPC bonds, comprehension tempered by sorrow, and town-life heart-demon calm."
+    },
+    "hu_thuc": {
+      "name": "Hư Thực Đạo",
+      "title": "Hư Hư Thực Thực",
+      "gloss": "Empty and Full — Empty and Full, Full and Empty",
+      "summary": "Cheap Feints that drain per-hit wards and bait counters, loaded true strikes, evasive afterimages, concealed display power, and feints turning real."
+    },
+    "huyen": {
+      "name": "Huyễn Đạo",
+      "title": "Kính Hoa Thủy Nguyệt",
+      "gloss": "Illusion — Flowers in a Mirror, Moon in Water",
+      "summary": "Thần thức mirages, art-reflecting mirrors, in-fight heart demon sowing, blinding Earth dust, and hit-absorbing Moon-in-Water decoys."
+    },
+    "huyet": {
+      "name": "Huyết Đạo",
+      "title": "Huyết Hải",
+      "gloss": "Blood — Sea of Blood",
+      "summary": "Health-paid art economy, uncapped healing Bleed stacks, Blood Shields forged from spent life, and Bloodline Purity."
+    },
+    "kiep": {
+      "name": "Kiếp Đạo",
+      "title": "Độ Kiếp",
+      "gloss": "Calamity — Crossing the Calamity",
+      "summary": "Self-imposed combat Trials, high-stakes breakthrough gambles, permanent Calamity Marks, and Calamity Qi forged from surviving disasters."
+    },
+    "ky_go": {
+      "name": "Kỳ Đạo",
+      "title": "Nhất Cục Thiên Hạ",
+      "gloss": "Go — the World in One Game",
+      "summary": "Sequenced Opening Book bursts, reactive Answer Move foresight, strategic art sacrifices, feint punishes, and endgame counting."
+    },
+    "lien": {
+      "name": "Liên Đạo",
+      "title": "Thanh Liên",
+      "gloss": "Lotus — Blue Lotus",
+      "summary": "Cleansing debuffs into L5 power, a patient Lotus Throne ward of petals, stored Lotus Seed heals, and calming lotus scent."
+    },
+    "long": {
+      "name": "Long Đạo",
+      "title": "Chân Long",
+      "gloss": "Dragon — The True Dragon",
+      "summary": "Health-scaled Dragon Blood power, elemental Dragon Scales, silencing Roars, treasure-fueled Hoard artifacts, and Cold-Lightning Rain-Calling."
+    },
+    "luan_hoi": {
+      "name": "Luân Hồi Đạo",
+      "title": "Lục Đạo Luân Hồi",
+      "gloss": "Reincarnation — The Six Paths Wheel",
+      "summary": "Rotating Six-Path combat buffs, mid-fight Rebirth loadout swaps on Down refusal, past-life Dao memory, soul executes, and cycling stacks."
+    },
+    "ma": {
+      "name": "Ma Đạo",
+      "title": "Thiên Ma",
+      "gloss": "Demon — The Heavenly Demon",
+      "summary": "Heart demon as a second casting pool, pre-fight Blood Sacrifices, Chaos Corruption with Sundered/Withering crits, Forbidden Arts, and leeching Demon Body."
+    },
+    "menh": {
+      "name": "Mệnh Đạo",
+      "title": "Thiên Cơ",
+      "gloss": "Fate — Heaven's Secret",
+      "summary": "Deterministic counted crits and dodges, amplified khí vận fortune shifts, omen divination, star signs, and Ill Star hexes."
+    },
+    "mi": {
+      "name": "Mị Đạo",
+      "title": "Khuynh Thành",
+      "gloss": "Charm — City-Toppling Beauty",
+      "summary": "Enthralling soul control, hybrid Fire-and-Soul Fox Fire, opening-glance hesitation, allure dampening, and silver-tongued persuasion."
+    },
+    "mong": {
+      "name": "Mộng Đạo",
+      "title": "Hồ Điệp Mộng",
+      "gloss": "Dream — the Butterfly Dream",
+      "summary": "An opening 6-second Dream that rewinds half the damage taken, butterfly evade scaling, dreamscape grounds, health-loss swaps, and clean waking."
+    },
+    "ngoc": {
+      "name": "Ngọc Đạo",
+      "title": "Ngọc Thanh",
+      "gloss": "Jade — Jade Purity",
+      "summary": "Chaos-stopping jade body shells, high-purity root payoffs, prismatic hit refraction, insight-recording jade slips, and carved jade vessels."
+    },
+    "ngu_hanh": {
+      "name": "Ngũ Hành Đạo",
+      "title": "Ngũ Hành Luân Chuyển",
+      "gloss": "Five Phases — The Five Turning",
+      "summary": "Generating-cycle art chains, overcoming-cycle buff stripping, five-pile Balance scaling, rotating-element arts, and paired-phase Harmony."
+    },
+    "nhan": {
+      "name": "Nhẫn Đạo",
+      "title": "Nhẫn Nhất Thời, Phong Bình Lãng Tĩnh",
+      "gloss": "Forbearance — Endure a Moment, and Wind and Waves Fall Still",
+      "summary": "Damage-taken Endured Strength stores, uncapped Patience late-fight scaling, Iron Will curse fueling, and Slow Burn regeneration."
+    },
+    "nho": {
+      "name": "Nho Đạo",
+      "title": "Hạo Nhiên",
+      "gloss": "Confucianism — Vast Righteousness",
+      "summary": "Righteousness-fueled Light and Force, pre-inscribed Calligraphy arts, foreseen-duel Rites, scholarly Learning, and timing-delaying Words of Power."
+    },
+    "phan_than": {
+      "name": "Phân Thân Đạo",
+      "title": "Nhất Khí Hóa Tam",
+      "gloss": "Clones — One Breath, Three Bodies",
+      "summary": "Art-copying Clone companions, blow-splitting Mirror Images, home-cultivating Avatars, separate Soul-lockout Shared Minds, and Many Hands extra slots."
+    },
+    "phe": {
+      "name": "Phệ Đạo",
+      "title": "Thôn Thiên",
+      "gloss": "Devouring — Swallowing Heaven",
+      "summary": "Linh lực drains that starve enemy wards, starve-and-gorge Hunger bursts, pill toxicity turned to fuel, and soul-devouring maws."
+    },
+    "phong": {
+      "name": "Phong Đạo",
+      "title": "Thanh Phong",
+      "gloss": "Wind — Clear Breeze",
+      "summary": "Speed past cooldown_min converted to damage, evade-fuelled Wind stacks, rapid Bleed wind blades, Thunder-crit tempests, and instant escape."
+    },
+    "phong_nguyet": {
+      "name": "Phong Nguyệt Đạo",
+      "title": "Phong Hoa Tuyết Nguyệt",
+      "gloss": "Wind, Flowers, Snow, Moon",
+      "summary": "Four-Beauty breadth set bonuses, healing crits, wind-to-petal tempo chains, and snow-calm Cold/Light grace."
+    },
+    "quang": {
+      "name": "Quang Đạo",
+      "title": "Quang Minh",
+      "gloss": "Radiance — Light Laid Bare",
+      "summary": "Extended Exposed uptime, buff-stripping Light dispels, Chaos/Soul-stopping Halos, and curse-punishing Judgement."
+    },
+    "quy": {
+      "name": "Quỷ Đạo",
+      "title": "U Minh",
+      "gloss": "Ghosts — the Netherworld",
+      "summary": "Soul-striking ghost companions, Possession that turns enemy arts on themselves, lingering Haunts, Ghost Fire, and the Ghost Gate."
+    },
+    "sat": {
+      "name": "Sát Đạo",
+      "title": "Tu La",
+      "gloss": "Killing — the Asura Way",
+      "summary": "Executioner culls, consecutive battle streaks, blood-sea mutual ruin, and cold-blooded killing intent."
+    },
+    "si": {
+      "name": "Si Đạo",
+      "title": "Si",
+      "gloss": "Obsession — One Thought Above All",
+      "summary": "Single-tag devotion, resetting Infatuation stacks, heart-demon fueled madness, and a lifelong Peerless Art."
+    },
+    "sinh_tu": {
+      "name": "Sinh Tử Đạo",
+      "title": "Sinh Diệt",
+      "gloss": "Life and Death — Arising and Passing",
+      "summary": "Overflow healing turned into Light damage, anti-heal Withering, Down-step threshold walking, Corpse Rot, and longevity."
+    },
+    "su": {
+      "name": "Sư Đạo",
+      "title": "Truyền Đăng",
+      "gloss": "Teaching — Passing the Lamp",
+      "summary": "NPC pupils in the world, comprehension through teaching, lineage-boosted arts, breakthrough mentoring, and lasting legacy."
+    },
+    "tam": {
+      "name": "Tâm Đạo",
+      "title": "Vấn Tâm",
+      "gloss": "The Heart — Questioning the Heart",
+      "summary": "Turning heart-demon trials into permanent strength, forging an unshakable Dao Heart, seclusion clarity, and iron combat resolve."
+    },
+    "thai_am": {
+      "name": "Thái Âm Đạo",
+      "title": "Quảng Hàn",
+      "gloss": "Great Moon — the Moon Palace",
+      "summary": "Four-phase 24-second lunar cycles, Cold-and-Light Moonlight synergy, Water tide amplification, night blooms, and borrowed enemy buffs."
+    },
+    "thai_duong": {
+      "name": "Thái Dương Đạo",
+      "title": "Kim Ô",
+      "gloss": "The Great Sun — the Golden Crow",
+      "summary": "The arc of the solar day (Sunrise burst, High Noon peak, Sunset blaze), Fire-on-Light Exposed synergies, and the burning Corona aura."
+    },
+    "than": {
+      "name": "Thần Đạo",
+      "title": "Hương Hỏa Thành Thần",
+      "gloss": "Divinity — A God Made of Incense Smoke",
+      "summary": "Shrine-harvested Incense offerings, Divine Tablet pre-fight power, Holy Ground wards, renown-scaled Divine Majesty, and answering mortal prayers."
+    },
+    "thau": {
+      "name": "Thâu Đạo",
+      "title": "Diệu Thủ",
+      "gloss": "Theft — the Wondrous Hand",
+      "summary": "Stealing enemy buff stacks and linh lực, copying fired arts into empty slots, quick hands, and guaranteed escapes."
+    },
+    "the": {
+      "name": "Thể Đạo",
+      "title": "Bất Diệt Thể",
+      "gloss": "Body — the Undying Body",
+      "summary": "Double-blocking Bronze Skin, regenerating Iron Bones, poison-purging Jade Marrow, max-health Giant strikes, and gearless Bare-Hand mastery."
+    },
+    "the_oath": {
+      "name": "Thệ Đạo",
+      "title": "Thiên Thệ",
+      "gloss": "Oaths — Oath to Heaven",
+      "summary": "Lifelong self-oaths granting permanent power, heaven-enforced NPC contracts, sworn siblings, debts called in, and wrath on oath-breakers."
+    },
+    "thien": {
+      "name": "Thiền Đạo",
+      "title": "Minh Tâm",
+      "gloss": "Zen — the Bright Heart",
+      "summary": "Pre-fight Vows that turn self-restriction into power, Chaos-stopping Diamond Body, Emptiness against curses, and seclusion insight."
+    },
+    "thien_dao": {
+      "name": "Thiên Đạo",
+      "title": "Thiên Đạo Vô Thân",
+      "gloss": "Heaven's Law — Heaven Has No Favourites",
+      "summary": "Mutual pre-fight Heaven's Rules, impartial outlier clipping, Thunder-and-Light punishment for rule-breakers, cleanse-locked Laws, and acting for Heaven."
+    },
+    "thuong": {
+      "name": "Thương Đạo",
+      "title": "Phá Quân",
+      "gloss": "The Spear — the Army-Breaker",
+      "summary": "Ward-bypassing thrusts, first-strike opening haste, ward-crushing charges, counter-thrust Spear Walls, and Dragon Combo strings."
+    },
+    "ti": {
+      "name": "Ti Đạo",
+      "title": "Hồng Tuyến",
+      "gloss": "Threads — the Red Thread",
+      "summary": "Prepared Web traps firing on enemy arts, stacking Bound threads, puppet-string counter strikes, silk body shields, and red threads of fate."
+    },
+    "tinh": {
+      "name": "Tinh Đạo",
+      "title": "Tinh Hà",
+      "gloss": "Stars — River of Stars",
+      "summary": "Carried sky formations that hold in ambushes, seven-hit Falling Star meteors, anti-evade starlight precision, and Dipper navigation."
+    },
+    "tinh_cam": {
+      "name": "Tình Đạo",
+      "title": "Thất Tình",
+      "gloss": "Feeling — the Seven Feelings",
+      "summary": "Swinging emotional moods — Joy haste on crits/heals, stacking Anger when struck, Sorrow curses, protective Love, and Fear hesitation."
+    },
+    "tran_seal": {
+      "name": "Trấn Đạo",
+      "title": "Trấn Thiên",
+      "gloss": "Sealing — Suppressing Heaven",
+      "summary": "Lockout-free Silence chains, qi-spending suppression, beast binding, inescapable prisons, and coiled Self-Seal release."
+    },
+    "tu_thoi": {
+      "name": "Tứ Thời Đạo",
+      "title": "Xuân Hạ Thu Đông",
+      "gloss": "Four Seasons — Spring, Summer, Autumn, Winter",
+      "summary": "Calendar-driven seasonal power across Spring growth, Summer fury, Autumn harvest executes, Winter stillness, and years lived."
+    },
+    "tuu": {
+      "name": "Tửu Đạo",
+      "title": "Túy Tiên",
+      "gloss": "Wine — the Drunken Immortal",
+      "summary": "Tipsiness-fueled Drunken Fist evasion and counters, brewed spirit wines, Fire-breathing liquor burns, carefree revelry, and heavy-drinking power."
+    },
+    "vo_cuc": {
+      "name": "Vô Cực Đạo",
+      "title": "Vô Cực Sinh Thái Cực",
+      "gloss": "The Limitless — Giving Birth to Taiji",
+      "summary": "Unbounded per-second Boundless growth, Formless curse immunity, layer-unifying Return to One, empty-pool Emptiness power, and First Breath openers."
+    },
+    "vo_tinh": {
+      "name": "Vô Tình Đạo",
+      "title": "Thái Thượng Vong Tình",
+      "gloss": "Heartless — the Highest Forget Feeling",
+      "summary": "Unwavering flat Steady Power immune to combat swings, total immunity to heart demons and mind games, solitary strength, and stone resolve."
+    },
+    "vu": {
+      "name": "Vụ Đạo",
+      "title": "Yên Vũ",
+      "gloss": "Mist — Misty Rain",
+      "summary": "Re-veiling ambush shrouds, blinding Cold Mist fog, cloud-walking escapes, untouched Dew regeneration, and linh lực-draining Drowning."
+    },
+    "vu_dance": {
+      "name": "Vũ Đạo",
+      "title": "Nghê Thường",
+      "gloss": "Dance — The Rainbow Robe",
+      "summary": "Pulse-timed On the Beat strikes, alternating-art Spin streaks, evade-refunding Grace, evasive Sword Dance, and varied Never the Same Dance combos."
+    },
+    "vuc": {
+      "name": "Vực Đạo",
+      "title": "Lĩnh Vực",
+      "gloss": "Domain — the Unfolded Realm",
+      "summary": "Mid-fight unfolded Domains bringing L4 ground anywhere, sovereign Domain Rules, crushing Slowed Time/Sundered pressure, and Sanctuary wards."
+    },
+    "xa": {
+      "name": "Xạ Đạo",
+      "title": "Xạ Nhật",
+      "gloss": "Archery — Shooting the Suns",
+      "summary": "Guard-held Full Draw slow arrows, multi-hit Rain of Arrows volleys, spare-accuracy Hawk's Eye crits, thần thức-paid Spirit Arrows, and creature Tracking."
     }
   }
 }

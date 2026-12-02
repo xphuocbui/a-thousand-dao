@@ -146,6 +146,420 @@
       "title": "Vô Vi Nhi Trị",
       "gloss": "Non-Action — Rule by Not Acting",
       "summary": "Tích tầng Tĩnh khi chưa xuất chiêu, khuếch đại sát thương ngoài chiêu thức, Thuận Thế Hoàn Lực, nhu năng khắc cương và miễn nhiễm phản đòn."
+    },
+    "am": {
+      "name": "Ám Đạo",
+      "title": "Dạ Hành",
+      "gloss": "Ám — Dạ Hành",
+      "summary": "Ám sát bạo kích phủ đầu, bóng tối Hỗn Độn làm mù đối thủ, uy lực Đêm Sâu tăng dần theo thời gian và Ảnh Bộ thoát thân phục kích."
+    },
+    "an": {
+      "name": "Ấn Đạo",
+      "title": "Pháp Ấn",
+      "gloss": "Ấn — Pháp Ấn",
+      "summary": "Đóng Ấn Ký rồi kích nổ bằng Thiên Ấn, phong ấn kinh mạch theo nhịp, liên hoàn Khoái Ấn và hộ thuẫn Hộ Ấn phản dấu."
+    },
+    "bi_ngan": {
+      "name": "Bỉ Ngạn Đạo",
+      "title": "Bỉ Ngạn Hoa Khai",
+      "gloss": "Bờ Bên Kia — Bỉ Ngạn Hoa Nở",
+      "summary": "Hoa bỉ ngạn Hỏa và Hỗn Độn, Hồng Hoa tích cánh theo sinh lực đã mất, Vong Xuyên khóa chiêu và Độ Bỉ Ngạn thoát hiểm chắc chắn."
+    },
+    "bo_de": {
+      "name": "Bồ Đề Đạo",
+      "title": "Bồ Đề Bản Vô Thụ",
+      "gloss": "Bồ Đề — Bồ Đề Bản Vô Thụ",
+      "summary": "Tích lũy công đức hóa thành Nghiệp Thuẫn và Kim Thân, hồi phục tràn chuyển hóa hộ thuẫn Từ Bi, hành thiện tích phúc và Quang trừ tà ma."
+    },
+    "chuong": {
+      "name": "Chưởng Đạo",
+      "title": "Thiên Thủ",
+      "gloss": "Chưởng Pháp — Ngàn Tay",
+      "summary": "Nội Thương xuyên hộ thuẫn bùng nổ theo chu kỳ, Chưởng Phong tích tốc độ, Trọng Chưởng xuyên đỡ đòn và Liệt Hỏa Chưởng tăng tốc theo Thiêu Đốt."
+    },
+    "co": {
+      "name": "Cô Đạo",
+      "title": "Thiên Sát Cô Tinh",
+      "gloss": "Cô Độc — Sao Lẻ Độc Hành",
+      "summary": "Sức mạnh từ bước đi đơn độc: không linh thú, không tông môn, một thanh Cô Kiếm duy nhất và Lãnh Tâm miễn nhiễm tâm ma."
+    },
+    "cot": {
+      "name": "Cốt Đạo",
+      "title": "Bạch Cốt",
+      "gloss": "Cốt — Bạch Cốt",
+      "summary": "Hộ thân Cốt Phiến tách mảnh tự mọc lại, Cốt Thương đổi khí huyết lấy sát thương Vật lý, Tủy Tuyền hồi phục, Cốt Nô gánh đòn và Sọ Hộ chống Thần Hồn."
+    },
+    "dai": {
+      "name": "Đại Đạo",
+      "title": "Đại Đạo Chí Giản",
+      "gloss": "Đại Đạo — Đại Đạo Chí Giản",
+      "summary": "Uy lực từ ô chiêu trống, Nhất Chiêu Nhất Hộ tinh giản, Xả Bỏ thừa thãi, Quy Chân xuyên giảm thương và Vô Chiêu đánh thường hóa thành tất cả."
+    },
+    "dao_arm": {
+      "name": "Đao Đạo",
+      "title": "Cuồng Đao",
+      "gloss": "Đao — Cuồng Đao",
+      "summary": "Tích Cuồng Ý theo đà chém, Hoành Tảo phá mọi hộ thuẫn, Huyết Đao trả máu hồi sinh từ Chảy Máu và Hồi Đao phản kích khi đỡ đòn."
+    },
+    "diet": {
+      "name": "Diệt Đạo",
+      "title": "Tịch Diệt",
+      "gloss": "Diệt — Tịch Diệt",
+      "summary": "Phá Vạn Giáp bào mòn kháng đa hệ, Diệt Tuyệt sát thương Hỗn Độn theo máu đã mất, Sụp Đổ vỡ liên hoàn hộ thuẫn và Tai Kiếp đổi máu lấy uy lực."
+    },
+    "dieu": {
+      "name": "Điếu Đạo",
+      "title": "Hàn Giang Độc Điếu",
+      "gloss": "Câu cá — Hàn Giang Độc Điếu",
+      "summary": "Thả Câu tích trọng lượng chờ thời điểm giật cần, Cắn Câu bẫy nhịp mở đầu, cơ duyên sông nước, Mắc Câu khóa chân và tĩnh dưỡng bên hồ."
+    },
+    "doc": {
+      "name": "Độc Đạo",
+      "title": "Vạn Độc",
+      "gloss": "Độc — Vạn Độc",
+      "summary": "Nọc Độc khó thanh tẩy, luyện Đan Độc và tẩm độc vũ khí, nuôi Cổ trùng gieo độc, Ôn Dịch phản hồi khi bị giải và lấy độc công độc."
+    },
+    "dong_tinh": {
+      "name": "Động Tĩnh Đạo",
+      "title": "Tĩnh Như Xử Nữ, Động Như Thoát Thố",
+      "gloss": "Động Tĩnh — Tĩnh Như Xử Nữ, Động Như Thoát Thố",
+      "summary": "Chuyển hóa hai thế Động và Tĩnh theo điều kiện đặt trước, tích lực trong Tĩnh bùng nổ khi Động và phát huy đòn đánh thường bất động."
+    },
+    "han": {
+      "name": "Hận Đạo",
+      "title": "Hận Hải Nan Điền",
+      "gloss": "Hận — Hận Hải Nan Điền",
+      "summary": "Truy sát Túc Địch ghi trong sổ thù, khuếch đại Báo Thù theo thương tích đã chịu, lập Huyết Thệ đoạt mạng và chuyển tâm ma thành linh lực."
+    },
+    "hiep": {
+      "name": "Hiệp Đạo",
+      "title": "Hiệp Cốt",
+      "gloss": "Hiệp — Hiệp Cốt",
+      "summary": "Quyết Đấu công bằng khóa đan phù, bảo vệ kẻ yếu hành hiệp trượng nghĩa, du hành tích lũy chiến tích và dùng danh tiếng áp đảo khí thế."
+    },
+    "hieu": {
+      "name": "Hiếu Đạo",
+      "title": "Ẩm Thủy Tư Nguyên",
+      "gloss": "Hiếu — Ẩm Thủy Tư Nguyên",
+      "summary": "Phúc ấm tổ tiên theo mùa, gia phong lập nền, trung thành tông môn, kế thừa công pháp từ sư phụ và báo ân tích lũy sức mạnh bền lâu."
+    },
+    "hoa_change": {
+      "name": "Hóa Đạo",
+      "title": "Vạn Hóa",
+      "gloss": "Hóa — Vạn Hóa",
+      "summary": "Biến chuyển Hình thái theo điều kiện giữa trận: Thú Hình nhanh mạnh, Cự Hình máu dày, Tiểu Hình né tránh và Nguyên Tố Hình đồng hóa linh căn."
+    },
+    "hoa_lac": {
+      "name": "Hoa Đạo",
+      "title": "Lạc Hoa",
+      "gloss": "Hoa Rơi — Lạc Hoa Hữu Ý",
+      "summary": "Mưa cánh Hoa Vũ kích hoạt đa đòn, chuyển nhịp Hữu Ý và Lưu Thủy Vô Tình, Tàn Hoa chuyển tầng phai thành uy lực và Dư Hương kéo dài."
+    },
+    "hoang": {
+      "name": "Hoàng Đạo",
+      "title": "Nhân Hoàng",
+      "gloss": "Đế Vương — Nhân Hoàng Tại Thế",
+      "summary": "Đế Uy áp chế kẻ kém danh vọng, Thánh Chỉ mở trận trói nhịp, Quốc Khố sinh lợi, Thu Cống khắp vùng và Long Ỷ hộ vệ động phủ."
+    },
+    "hoang_tuyen": {
+      "name": "Hoàng Tuyền Đạo",
+      "title": "Hoàng Tuyền Lộ",
+      "gloss": "Hoàng Tuyền — Đường Xuống Hoàng Tuyền",
+      "summary": "Hạ Tuyền đánh đổi khí huyết lấy uy lực, Di Ngôn xuất chiêu bằng máu, Dẫn Hồn Đăng tích hồn lực và Âm Thủy kết hợp Băng cùng Độc."
+    },
+    "hong_tran": {
+      "name": "Hồng Trần Đạo",
+      "title": "Vạn Trượng Hồng Trần",
+      "gloss": "Hồng Trần — Vạn Trượng Hồng Trần",
+      "summary": "Lấy linh thạch đổi uy lực trước trận, duyên phận phàm nhân bảo hộ khí huyết, ngộ đạo từ thất khổ và Phàm Tâm tĩnh hóa tâm ma nơi thị thành."
+    },
+    "hu_thuc": {
+      "name": "Hư Thực Đạo",
+      "title": "Hư Hư Thực Thực",
+      "gloss": "Hư Thực — Hư Hư Thực Thực",
+      "summary": "Hư Chiêu ít hao mòn câu phản đòn và bào hộ thuẫn, dồn lực vào Thực Kích, phân thân Tàn Ảnh né tránh, Tàng Phong giấu thực lực và hư hóa thực."
+    },
+    "huyen": {
+      "name": "Huyễn Đạo",
+      "title": "Kính Hoa Thủy Nguyệt",
+      "gloss": "Huyễn — Kính Hoa Thủy Nguyệt",
+      "summary": "Ảo Ảnh né tránh theo thần thức, Kính Phản phản chiếu chiêu thức, Gieo Tâm Ma, Bụi Trần làm mù và Thủy Trung Nguyệt dùng thế thân gánh đòn lớn."
+    },
+    "huyet": {
+      "name": "Huyết Đạo",
+      "title": "Huyết Hải",
+      "gloss": "Huyết — Huyết Hải",
+      "summary": "Huyết Giá xuất chiêu bằng khí huyết, Băng Huyết phá trần Chảy Máu kiêm hồi phục, Huyết Thuẫn hóa máu đã chi thành giáp và thức tỉnh Huyết Mạch."
+    },
+    "kiep": {
+      "name": "Kiếp Đạo",
+      "title": "Độ Kiếp",
+      "gloss": "Kiếp Nạn — Vượt Qua Thiên Kiếp",
+      "summary": "Tự Chuốc thử thách trước trận, Hiểm Phá đánh cược đột phá, Vạn Kiếp tích dấu ấn vĩnh viễn và Kiếp Khí chuyển sinh tử thành lực đánh."
+    },
+    "ky_go": {
+      "name": "Kỳ Đạo",
+      "title": "Nhất Cục Thiên Hạ",
+      "gloss": "Cờ Vây — Nhất Cục Thiên Hạ",
+      "summary": "Bố Cục xuất chuỗi khai cuộc chính xác, Ứng Thủ đánh chặn chiêu thức đối thủ, Khí Tử thí chiêu lấy nhịp, thăm dò phản phạt và tính toán tàn cục."
+    },
+    "lien": {
+      "name": "Liên Đạo",
+      "title": "Thanh Liên",
+      "gloss": "Hoa Sen — Thanh Liên Xuất Bùn",
+      "summary": "Xuất Bùn biến thanh tẩy thành uy lực, Liên Đài kết cánh hộ thuẫn, Liên Tử trữ trị liệu khi nguy cấp và Hương Liên định tâm địch."
+    },
+    "long": {
+      "name": "Long Đạo",
+      "title": "Chân Long",
+      "gloss": "Long — Chân Long",
+      "summary": "Long Huyết chuyển khí huyết thành sát thương, Long Lân tách vảy chống từng hệ, Long Ngâm áp chế khóa chiêu, Long Tàng tích bảo và Hô Phong Hoán Vũ."
+    },
+    "luan_hoi": {
+      "name": "Luân Hồi Đạo",
+      "title": "Lục Đạo Luân Hồi",
+      "gloss": "Luân Hồi — Lục Đạo Luân Hồi",
+      "summary": "Bánh Xe xoay chuyển Lục Đạo theo nhịp, Tái Sinh từ chối gục ngã để đổi bộ chiêu, Túc Tuệ kế thừa tiền kiếp, Vãng Sinh kết liễu hồn và tầng tuần hoàn."
+    },
+    "ma": {
+      "name": "Ma Đạo",
+      "title": "Thiên Ma",
+      "gloss": "Ma — Thiên Ma",
+      "summary": "Dùng tâm ma thay linh lực xuất chiêu, Huyết Tế trước trận, Ma Hóa chuyển Hỗn Độn gây bào mòn, Cấm Thuật uy lực cao và Ma Thân hút máu cực mạnh."
+    },
+    "menh": {
+      "name": "Mệnh Đạo",
+      "title": "Thiên Cơ",
+      "gloss": "Mệnh — Thiên Cơ",
+      "summary": "Biến tỉ lệ bạo kích và né tránh thành nhịp đếm xác định, khuếch đại khí vận, xem quẻ tránh hung, Bản Mệnh Tinh và nguyền rủa Hung Tinh."
+    },
+    "mi": {
+      "name": "Mị Đạo",
+      "title": "Khuynh Thành",
+      "gloss": "Mị — Khuynh Thành",
+      "summary": "Mê Hoặc kiềm chế thần hồn đối thủ, Hồ Hỏa kết hợp Hỏa và Hồn, Nhất Cố Khuynh Thành đoạt tiên cơ, Mị Lực giảm sát thương và thuyết phục hóa địch."
+    },
+    "mong": {
+      "name": "Mộng Đạo",
+      "title": "Hồ Điệp Mộng",
+      "gloss": "Mộng — Hồ Điệp Mộng",
+      "summary": "Mở trận bằng 6 giây Nhập Mộng hoàn trả nửa sát thương đã chịu, né tránh Hồ Điệp tích lũy, Mộng Cảnh trận địa, hoán đổi thương tích và Tỉnh Mộng thanh tẩy."
+    },
+    "ngoc": {
+      "name": "Ngọc Đạo",
+      "title": "Ngọc Thanh",
+      "gloss": "Ngọc — Ngọc Thanh",
+      "summary": "Ngọc Thể chặn cả sát thương Hỗn Độn, uy lực Vô Hà theo độ thuần linh căn, Khúc Xạ tách tia Quang, Ngọc Giản ghi đạo và điêu khắc Ngọc Khí."
+    },
+    "ngu_hanh": {
+      "name": "Ngũ Hành Đạo",
+      "title": "Ngũ Hành Luân Chuyển",
+      "gloss": "Ngũ Hành — Ngũ Hành Luân Chuyển",
+      "summary": "Chuỗi Tương Sinh nối tiếp giảm tiêu hao, Tương Khắc xóa tầng địch, Quân Bình hưởng lợi theo ngũ hành đồng đều, Luân Chuyển đổi hệ chiêu và Hòa Hợp."
+    },
+    "nhan": {
+      "name": "Nhẫn Đạo",
+      "title": "Nhẫn Nhất Thời, Phong Bình Lãng Tĩnh",
+      "gloss": "Nhẫn — Nhẫn Nhất Thời, Phong Bình Lãng Tĩnh",
+      "summary": "Nhẫn Lực tích sát thương chịu đựng thành đòn trả, Kiên Nhẫn càng đánh lâu càng mạnh, Ý Chí Sắt hóa nguyền thành lực và Âm Ỉ tăng hồi phục theo nhịp."
+    },
+    "nho": {
+      "name": "Nho Đạo",
+      "title": "Hạo Nhiên",
+      "gloss": "Nho — Hạo Nhiên Chính Khí",
+      "summary": "Chính Khí cường hóa Quang và Lực, Thư Pháp khắc chiêu trước trận, Lễ Chiến cường hóa tỉ thí, Học Vô Bờ Bến tăng ngộ tính và Ngôn Linh trì hoãn chiêu địch."
+    },
+    "phan_than": {
+      "name": "Phân Thân Đạo",
+      "title": "Nhất Khí Hóa Tam",
+      "gloss": "Phân Thân — Nhất Khí Hóa Tam",
+      "summary": "Phân Thân sao chép chiêu thức chiến đấu, Kính Ảnh chia nhỏ sát thương nhận vào, Hóa Thân tu luyện tại gia, Đồng Tâm tách khóa hồn và Thiên Thủ thêm ô chiêu."
+    },
+    "phe": {
+      "name": "Phệ Đạo",
+      "title": "Thôn Thiên",
+      "gloss": "Thôn Phệ — Nuốt Trời",
+      "summary": "Thôn Thiên hút cạn linh lực phá hộ thuẫn, Cơn Đói tích dồn rồi bùng nổ hút huyết, Độc Là Thực hóa đan độc thành lực và Phệ Hồn đoạt thần."
+    },
+    "phong": {
+      "name": "Phong Đạo",
+      "title": "Thanh Phong",
+      "gloss": "Phong — Thanh Phong",
+      "summary": "Quá Hạn biến tốc độ vượt ngưỡng thành sát thương, Diệp Tùy Phong né đòn tích tầng Phong, Thiên Đao Vạn Quả chém chảy máu, Tốc Tức Lôi và thoát thân tức thì."
+    },
+    "phong_nguyet": {
+      "name": "Phong Nguyệt Đạo",
+      "title": "Phong Hoa Tuyết Nguyệt",
+      "gloss": "Wind, Flowers, Snow, Moon",
+      "summary": "Bộ cộng hưởng Tứ Cảnh, bạo kích hồi máu, chuỗi Phong Tống Hoa luân chuyển tốc độ với hồi phục và Tuyết Lạc tĩnh tâm."
+    },
+    "quang": {
+      "name": "Quang Đạo",
+      "title": "Quang Minh",
+      "gloss": "Radiance — Light Laid Bare",
+      "summary": "Duy trì Hiển Lộ trừ kháng, Tịnh Trừ bóc tầng cường hóa, Hào Quang chặn sát thương Hỗn Độn và Thần Hồn, Phán Xét trừng phạt nguyền rủa."
+    },
+    "quy": {
+      "name": "Quỷ Đạo",
+      "title": "U Minh",
+      "gloss": "Quỷ Hồn — Cõi U Minh",
+      "summary": "Quỷ Bộc công kích trực tiếp Thần Hồn, Nhập Xác khiến chiêu địch phản ngược tự thương, Ám Hồn đeo bám, Quỷ Hỏa và Khai Quỷ Môn."
+    },
+    "sat": {
+      "name": "Sát Đạo",
+      "title": "Tu La",
+      "gloss": "Killing — the Asura Way",
+      "summary": "Trảm Sát kết liễu địch thấp máu, chuỗi thắng Chiến Liên, Lưỡng Bại Câu Thương tăng uy lực theo máu đã mất và Sát Ý áp chế khai trận."
+    },
+    "si": {
+      "name": "Si Đạo",
+      "title": "Si",
+      "gloss": "Obsession — One Thought Above All",
+      "summary": "Chuyên chú Nhất Niệm vào một hệ duy nhất, tầng Si Mê tăng dần, lấy tâm ma làm nhiên liệu Si Cuồng và luyện Tuyệt Kỹ để đời."
+    },
+    "sinh_tu": {
+      "name": "Sinh Tử Đạo",
+      "title": "Sinh Diệt",
+      "gloss": "Life and Death — Arising and Passing",
+      "summary": "Chuyển hóa hồi máu tràn thành sát thương Quang, Khô Thủ khắc chế hồi phục, Hành Ranh vượt cửa tử, Thi Khí và dưỡng thọ Trường Sinh."
+    },
+    "su": {
+      "name": "Sư Đạo",
+      "title": "Truyền Đăng",
+      "gloss": "Teaching — Passing the Lamp",
+      "summary": "Thu nhận đệ tử trong thiên hạ, Giáo Học Tương Trưởng tăng ngộ tính, khuếch đại chiêu thức đã truyền thụ, chỉ điểm đột phá và lưu truyền di sản."
+    },
+    "tam": {
+      "name": "Tâm Đạo",
+      "title": "Vấn Tâm",
+      "gloss": "Tâm Cảnh — Tự Vấn Bản Tâm",
+      "summary": "Chuyển Ma biến tâm ma thành thực lực vĩnh viễn, rèn Đạo Tâm vững vàng, Vấn Tâm trong bế quan, Kiên Định kháng nguyền và Đốn Minh ngộ đạo."
+    },
+    "thai_am": {
+      "name": "Thái Âm Đạo",
+      "title": "Quảng Hàn",
+      "gloss": "Thái Âm — Quảng Hàn",
+      "summary": "Chu kỳ Nguyệt Tướng bốn pha biến hóa, Nguyệt Quang kết hợp Hàn và Quang, dẫn Triều Tịch hệ Thủy, Dạ Hoa nở về đêm và Tá Quang mượn tầng đối thủ."
+    },
+    "thai_duong": {
+      "name": "Thái Dương Đạo",
+      "title": "Kim Ô",
+      "gloss": "Thái Dương — Thần Điểu Kim Ô",
+      "summary": "Nhịp ngày Bình Minh — Chính Ngọ — Hoàng Hôn, song hệ Hỏa Quang phối hợp Liệt Nhật và vòng lửa Nhật Miện tự thiêu đốt địch."
+    },
+    "than": {
+      "name": "Thần Đạo",
+      "title": "Hương Hỏa Thành Thần",
+      "gloss": "Thần — Hương Hỏa Thành Thần",
+      "summary": "Thu gom Hương Hỏa từ hệ thống miếu thờ, Thắp Hương trước trận tăng mạnh uy lực, Thánh Địa bảo hộ, Thần Uy theo danh vọng và Hiển Linh ứng cầu."
+    },
+    "thau": {
+      "name": "Thâu Đạo",
+      "title": "Diệu Thủ",
+      "gloss": "Theft — the Wondrous Hand",
+      "summary": "Thâu Khí đoạt tầng cường hóa, Thâu Thuật sao chép chiêu thức vào ô trống, Khoái Thủ né đòn đầu và Biến Mất thoát thân chắc chắn."
+    },
+    "the": {
+      "name": "Thể Đạo",
+      "title": "Bất Diệt Thể",
+      "gloss": "Thể — Bất Diệt Thể",
+      "summary": "Đồng Bì chặn đòn hai lần, Thiết Cốt tự hồi hộ thể, Ngọc Tủy thanh tẩy kịch độc, Cự Nhân hóa khí huyết thành quyền lực và Không Thủ thắng pháp bảo."
+    },
+    "the_oath": {
+      "name": "Thệ Đạo",
+      "title": "Thiên Thệ",
+      "gloss": "Lời Thề — Thiên Địa Chứng Giám",
+      "summary": "Tự Thệ trọn đời đổi lấy uy lực vĩnh viễn, Thiên Khế ràng buộc nhân vật, Kết Nghĩa đồng hành, Đòi Ân và trừng phạt kẻ bội thề."
+    },
+    "thien": {
+      "name": "Thiền Đạo",
+      "title": "Minh Tâm",
+      "gloss": "Zen — the Bright Heart",
+      "summary": "Lập Thệ Nguyện tự ước thúc để đổi lấy uy lực, Kim Cương Bất Hoại chặn Hỗn Độn, tâm Không trôi mọi nguyền rủa và bế quan Đốn Ngộ."
+    },
+    "thien_dao": {
+      "name": "Thiên Đạo",
+      "title": "Thiên Đạo Vô Thân",
+      "gloss": "Thiên Đạo — Thiên Đạo Vô Thân",
+      "summary": "Đặt Thiên Quy trói buộc song phương, cắt bằng chỉ số vượt trội, giáng Thiên Phạt Lôi Quang lên kẻ nghịch luật, khóa thanh tẩy và thay trời hành đạo."
+    },
+    "thuong": {
+      "name": "Thương Đạo",
+      "title": "Phá Quân",
+      "gloss": "The Spear — the Army-Breaker",
+      "summary": "Xuyên Hộ bỏ qua hộ thuẫn, Tiên Phát xuất chiêu trước, Phá Quân phá phòng tuyến, Thương Trận phản đâm và chuỗi Long Liên theo thứ tự ô chiêu."
+    },
+    "ti": {
+      "name": "Ti Đạo",
+      "title": "Hồng Tuyến",
+      "gloss": "Tơ Lụa — Hồng Tuyến Duyên Định",
+      "summary": "Giăng Mạng đón đánh chiêu địch, Trói hãm nhịp và khóa thoát, Dây Rối kéo đòn phản công, Thiên Y dệt hộ thân và Hồng Tuyến định duyên."
+    },
+    "tinh": {
+      "name": "Tinh Đạo",
+      "title": "Tinh Hà",
+      "gloss": "Stars — River of Stars",
+      "summary": "Thiên Trận mang trận pháp theo người ngay cả khi bị phục kích, bảy đòn giáng sao Lưu Tinh, Tinh Quang khắc né tránh và Bắc Đẩu dẫn lối."
+    },
+    "tinh_cam": {
+      "name": "Tình Đạo",
+      "title": "Thất Tình",
+      "gloss": "Tình Cảm — Bảy Cung Bậc Tình",
+      "summary": "Chuyển hóa tâm trạng trong trận: Hỷ tăng tốc khi bạo kích và hồi phục, Nộ tích uy lực khi chịu đòn, Ai kéo dài nguyền, Ái hộ linh thú và Cụ gây sợ."
+    },
+    "tran_seal": {
+      "name": "Trấn Đạo",
+      "title": "Trấn Thiên",
+      "gloss": "Sealing — Suppressing Heaven",
+      "summary": "Vĩnh Cấm khóa chiêu liên hoàn, Phong Khí ép chi phí linh lực, thu phục linh thú, Lao Ngục khóa đường thoát và Tự Phong tích lực bùng nổ."
+    },
+    "tu_thoi": {
+      "name": "Tứ Thời Đạo",
+      "title": "Xuân Hạ Thu Đông",
+      "gloss": "Four Seasons — Spring, Summer, Autumn, Winter",
+      "summary": "Thuận theo lịch bốn mùa: Xuân dưỡng sinh linh điền, Hạ bùng hỏa nộ, Thu thu hoạch kết liễu, Đông tĩnh tọa hộ thân và Luân Niên tích lũy theo năm tháng."
+    },
+    "tuu": {
+      "name": "Tửu Đạo",
+      "title": "Túy Tiên",
+      "gloss": "Tửu — Túy Tiên",
+      "summary": "Say men tăng né tránh và phản quyền Túy Quyền, ủ Linh Tửu bồi bổ, Hỏa Tửu phun lửa thiêu đốt, Cuồng Hoan tiêu tâm ma và Say Khướt đánh đổi uy lực."
+    },
+    "vo_cuc": {
+      "name": "Vô Cực Đạo",
+      "title": "Vô Cực Sinh Thái Cực",
+      "gloss": "Vô Cực — Vô Cực Sinh Thái Cực",
+      "summary": "Tích tầng Vô Hạn không giới hạn theo thời gian, Vô Tướng miễn nhiễm nguyền rủa, Quy Nhất cân bằng tầng sát thương, Hư Vô mạnh khi cạn linh lực và Sơ Tức mở màn."
+    },
+    "vo_tinh": {
+      "name": "Vô Tình Đạo",
+      "title": "Thái Thượng Vong Tình",
+      "gloss": "Vô Tình — Thái Thượng Vong Tình",
+      "summary": "Bình Ổn Chi Lực ổn định suốt trận, Trảm Tình miễn nhiễm tâm ma và mị hoặc, Vô Tình Lực đơn độc mạnh mẽ và Tâm Như Thạch kháng khóa chiêu."
+    },
+    "vu": {
+      "name": "Vụ Đạo",
+      "title": "Yên Vũ",
+      "gloss": "Vụ — Yên Vũ",
+      "summary": "Ẩn mình trong Màn Sương tái hiện, Hàn Vụ làm mù và tích Băng, Đạp Vân thoát thân khó cản, Tụ Lộ hồi phục khi bất động và Nhấn Chìm rút cạn linh lực."
+    },
+    "vu_dance": {
+      "name": "Vũ Đạo",
+      "title": "Nghê Thường",
+      "gloss": "Vũ — Nghê Thường",
+      "summary": "Hợp Tiết đánh trúng nhịp đập, Toàn tích tầng khi luân phiên chiêu, Uyển Chuyển né tránh hoàn linh lực, Kiếm Vũ rút nhịp kiếm và Biến Tấu đa dạng chiêu thức."
+    },
+    "vuc": {
+      "name": "Vực Đạo",
+      "title": "Lĩnh Vực",
+      "gloss": "Lĩnh Vực — Mở Cõi Làm Chủ",
+      "summary": "Triển Khai Lĩnh Vực mang địa thế L4 vào mọi trận chiến, đặt Vực Quy áp luật, Vực Áp đè chậm và phá giáp cùng Vực Hộ giảm thương hồi phục."
+    },
+    "xa": {
+      "name": "Xạ Đạo",
+      "title": "Xạ Nhật",
+      "gloss": "Xạ — Xạ Nhật",
+      "summary": "Mãn Cung giương cung tích lực, Tiễn Vũ bắn liên hoàn đa mũi, Ưng Nhãn chuyển chính xác dư thành bạo kích, Linh Tiễn tiêu hao thần thức và Truy Tung săn thú."
     }
   }
 }
