@@ -6,8 +6,8 @@
 > **UX Spec**: `design/ux/dao-do-view.md` (Approved 2026-11-30; `D1` Tab bar reservation for `#39` The Way)
 > **Architecture Module**: Core/Feature/Presentation — The Way 94-Way Graph Loader, Shared-Point Pool, Combat/Rating Parity & UI (`assets/data/dao.json`, `src/gameplay/dao/dao_way.gd`, `src/gameplay/character/stat_sheet.gd`, `src/gameplay/combat/fight/`, `tools/design/combat_sim/`, `src/ui/dao_do/`)
 > **Control Manifest**: `docs/architecture/control-manifest.md` (`Manifest Version: 2026-12-02`)
-> **Status**: Ready — pre-code ADR gate cleared (`ADR-0016` Accepted 2026-12-02, closing `TR-dao-001`; flagged for morning user review)
-> **Stories**: 4 sequential stories (`story-001` through `story-004`)
+> **Status**: Done (2026-12-02 — pre-code ADR gate `ADR-0016` Accepted `390e7b6d9`, closing `TR-dao-001`, flagged for morning user review)
+> **Stories**: 4 sequential stories (`4/4 Done`, `story-001` through `story-004`)
 
 ## Overview
 
@@ -27,10 +27,10 @@ Implements across 4 clean sequential stories:
 
 | # | Story | Layer | Type | Status | Depends On |
 |---|---|---|---|---|---|
-| 001 | [`story-001-dao-graph-schema-loader-and-12-flagship-ways.md`](story-001-dao-graph-schema-loader-and-12-flagship-ways.md) | Feature | Config/Data | Ready | `ADR-0016` |
-| 002 | [`story-002-shared-point-pool-glimpse-persistence-and-statsheet.md`](story-002-shared-point-pool-glimpse-persistence-and-statsheet.md) | Core | Integration | Ready | `story-001` |
-| 003 | [`story-003-way-combat-effects-capstones-rating-and-npc-assignment.md`](story-003-way-combat-effects-capstones-rating-and-npc-assignment.md) | Core | Integration | Ready | `story-002` |
-| 004 | [`story-004-the-way-tab-glimpse-ui-and-visual-verification.md`](story-004-the-way-tab-glimpse-ui-and-visual-verification.md) | Presentation | UI | Ready | `story-003` |
+| 001 | [`story-001-dao-graph-schema-loader-and-12-flagship-ways.md`](story-001-dao-graph-schema-loader-and-12-flagship-ways.md) | Feature | Config/Data | Done (`9eea5aa42`) | `ADR-0016` |
+| 002 | [`story-002-shared-point-pool-glimpse-persistence-and-statsheet.md`](story-002-shared-point-pool-glimpse-persistence-and-statsheet.md) | Core | Integration | Done (`1b0f82686`) | `story-001` |
+| 003 | [`story-003-way-combat-effects-capstones-rating-and-npc-assignment.md`](story-003-way-combat-effects-capstones-rating-and-npc-assignment.md) | Core | Integration | Done (`127e3c6ba`) | `story-002` |
+| 004 | [`story-004-the-way-tab-glimpse-ui-and-visual-verification.md`](story-004-the-way-tab-glimpse-ui-and-visual-verification.md) | Presentation | UI | Done (`ae49508fb`) | `story-003` |
 
 ## Governing ADRs
 
@@ -73,8 +73,8 @@ None directly owned in `W1–W10`.
 
 ## Definition of Done
 
-- **Pre-Code Gate Cleared:** `ADR-0016` (`docs/architecture/adr-0016-the-way-94-way-graph-loader.md`) is `Accepted`, closing `TR-dao-001`, and `docs/architecture/control-manifest.md` is updated (`2026-12-02`) — **Done**
-- Every story (`story-001` through `story-004`) implemented, reviewed and closed with `/story-done`
-- **12 flagship Ways** (Sword pilot + 1 per 5 base elements + 6 variant/utility/capstone archetypes; `>= 6` open Ways) pass `dao.json` schema validation, **Locked Ruling A1** (`dao_node_cost = 2`, `dao_premium = 1.0` exact W/pt parity), and 94-Way `< 15 ms` / `<= 4 MB` stress checks
-- Automated GdUnit4 unit/integration tests and Python `test_engine.py` / `parity_export.py --check --quick` pass for Way selection, shared-point unlocks, `StatSheet` Phase 8 aggregation, Way capstones in single C++17 `FightCore`, `RatingService.build_sig(p)`, Core Formation+ NPC assignment, and `SAVE_VERSION = 3` save/load round-trips
-- `DaoDoScreen` 3rd `D1` `The Way` tab and `WayGlimpseModal` verified via run-and-observe with 4 visually inspected retained screenshots in `production/qa/evidence/` (`1280×720` & `1920×1080`) and `0` frontend-rule / built-in-tooltip violations
+- [x] **Pre-Code Gate Cleared:** `ADR-0016` (`docs/architecture/adr-0016-the-way-94-way-graph-loader.md`, `390e7b6d9`) is `Accepted`, closing `TR-dao-001`, and `docs/architecture/control-manifest.md` is updated (`2026-12-02`; flagged for morning user review) — **Done**
+- [x] Every story (`story-001` through `story-004`) implemented, reviewed and closed with `/story-done` (`9eea5aa42`, `1b0f82686`, `127e3c6ba`, `ae49508fb`)
+- [x] **12 flagship Ways** (Sword pilot + 1 per 5 base elements + 6 variant/utility/capstone archetypes; `>= 6` open Ways) pass `dao.json` schema validation, **Locked Ruling A1** (`dao_node_cost = 2`, `dao_premium = 1.0` exact W/pt parity), and 94-Way `< 15 ms` / `<= 4 MB` stress checks
+- [x] Automated GdUnit4 unit/integration tests and Python `test_engine.py` / `parity_export.py --check --quick` pass for Way selection, shared-point unlocks, `StatSheet` Phase 8 aggregation, Way capstones in single C++17 `FightCore`, `RatingService.build_sig(p)`, Core Formation+ NPC assignment, and `SAVE_VERSION = 3` save/load round-trips
+- [x] `DaoDoScreen` 3rd `D1` `The Way` tab and `WayGlimpseModal` verified via run-and-observe (`25/25` cases PASS across `ui_the_way_test.gd`, `ui_frontend_rule_test.gd`, `ui_no_builtin_tooltips_test.gd`, `ui_dao_do_test.gd`; `lint_strings.py` `0` violations) with 4 visually inspected retained screenshots in `production/qa/evidence/` (`the-way-tab-{1280x720,1920x1080}.png`, `the-way-glimpse-modal-{1280x720,1920x1080}.png`)
