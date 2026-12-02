@@ -1,0 +1,1852 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "combat_library",
+  "records": {
+    "a-branch-in-spring": {
+      "name": "A Branch in Spring (Xuân Phát Chi)"
+    },
+    "a-breath-of-road-mist": {
+      "name": "A Breath of Road Mist (Lộ Vụ Nhất Tức)"
+    },
+    "a-thousand-sleeves": {
+      "name": "A Thousand Sleeves (Thiên Tụ)"
+    },
+    "a-thousand-washings": {
+      "name": "A Thousand Washings (Thiên Đào)"
+    },
+    "a-thousand-years": {
+      "name": "A Thousand Years (Thiên Niên)"
+    },
+    "add-a-voice": {
+      "name": "Add a Voice (Thêm Thanh)"
+    },
+    "aftershock-slam": {
+      "name": "Aftershock Slam (Dư Chấn Kích)"
+    },
+    "alarm-line": {
+      "name": "Alarm Line (Cảnh Tuyến)"
+    },
+    "ambush-talisman": {
+      "name": "Ambush Talisman (Phục Kích Phù)"
+    },
+    "anchor-drop": {
+      "name": "Anchor Drop (Mao Trầm)"
+    },
+    "answering-cut": {
+      "name": "Answering Cut (Ứng Đao)"
+    },
+    "answering-palm": {
+      "name": "Answering Palm (Ứng Hưởng Chưởng)"
+    },
+    "answering-peal": {
+      "name": "Answering Peal (Hồi Lôi)"
+    },
+    "anvil-blow": {
+      "name": "Anvil Blow (Châm Chùy Kích)"
+    },
+    "apricot-second-spring": {
+      "name": "Second Spring (Hồi Xuân)"
+    },
+    "ash-feather-gale": {
+      "name": "Ash-Feather Gale (Tro Vũ Cuồng Phong)"
+    },
+    "ash-of-the-effigy": {
+      "name": "Ash of the Effigy (Hình Nhân Tro)"
+    },
+    "ash-rebirth": {
+      "name": "Ash Rebirth (Tro Tàn Tái Sinh)"
+    },
+    "ash-sweep-palm": {
+      "name": "Ash-Sweep Palm (Tảo Hôi Chưởng)"
+    },
+    "ask": {
+      "name": "Ask (Vấn)"
+    },
+    "assay": {
+      "name": "Assay (Thí Kim)"
+    },
+    "assay-the-ore": {
+      "name": "Assay the Ore (Thí Khoáng)"
+    },
+    "autumn-comes": {
+      "name": "Autumn Comes (Thu Lai)"
+    },
+    "backwash-seal": {
+      "name": "Backwash Seal (Hồi Lưu Ấn)"
+    },
+    "balance-the-books": {
+      "name": "Balance the Books (Bình Trướng)"
+    },
+    "bank-the-coal": {
+      "name": "Bank the Coal (Ủ Than)"
+    },
+    "bank-the-furnace": {
+      "name": "Bank the Furnace (Phong Lô)"
+    },
+    "bank-the-kiln": {
+      "name": "Bank the Kiln (Phong Diêu)"
+    },
+    "bank-the-kiln-stance": {
+      "name": "Bank the Kiln (Ủ Lò)"
+    },
+    "banyan-shade": {
+      "name": "Banyan Shade (Dung Âm)"
+    },
+    "bar-the-gate": {
+      "name": "Bar the Gate (Bế Môn)"
+    },
+    "bare-winter": {
+      "name": "Bare Winter (Đông Lõa)"
+    },
+    "bark-closes": {
+      "name": "Bark Closes (Bì Hợp)"
+    },
+    "bark-mantle": {
+      "name": "Bark Mantle (Bì Giáp)"
+    },
+    "bastion-reprisal": {
+      "name": "Bastion Reprisal (Bích Lũy Báo)"
+    },
+    "bedrock-breath": {
+      "name": "Bedrock Breath (Nham Tức)"
+    },
+    "bell-of-waking": {
+      "name": "Bell of Waking (Tỉnh Hồn Chung)"
+    },
+    "bell-struck-palm": {
+      "name": "Bell-Struck Palm (Kích Chung Chưởng)"
+    },
+    "bend-not-break": {
+      "name": "Bend, Not Break (Khuất Nhi Bất Chiết)"
+    },
+    "bind-the-flame": {
+      "name": "Bind the Flame (Phược Diễm)"
+    },
+    "binding-seal": {
+      "name": "Binding Seal (Phong Mạch Ấn)"
+    },
+    "binding-thrust": {
+      "name": "Binding Thrust (Phược Thích)"
+    },
+    "bitter-root": {
+      "name": "Bitter Root (Khổ Căn)"
+    },
+    "bitter-tasting-draught": {
+      "name": "Bitter Tasting Draught (Khổ Dược Thử Thang)"
+    },
+    "black-frost-seal": {
+      "name": "Black Frost Seal (Hắc Sương Ấn)"
+    },
+    "black-ice-glaze": {
+      "name": "Black Ice Glaze (Huyền Băng Ấn)"
+    },
+    "blade-mirror-trace-cut": {
+      "name": "Mirror-Trace Cut (Kính Ngấn Trảm)"
+    },
+    "blade-sword-rain": {
+      "name": "Sword Rain Descends (Kiếm Vũ Giáng)"
+    },
+    "blade-thousand-cut-return": {
+      "name": "Thousand-Cut Return (Thiên Trảm Hồi)"
+    },
+    "blade-thread-edge-cut": {
+      "name": "Thread-Edge Cut (Ti Nhận Trảm)"
+    },
+    "blade-twin-edge-return": {
+      "name": "Twin-Edge Return (Song Nhận Hồi)"
+    },
+    "bleeding-slash": {
+      "name": "Bleeding Slash (Xuất Huyết Trảm)"
+    },
+    "blight-canker": {
+      "name": "Blight Canker (Hủ Căn)"
+    },
+    "blood-fed-pyre": {
+      "name": "Blood-Fed Pyre (Huyết Dưỡng Hỏa)"
+    },
+    "blood-ink-writ": {
+      "name": "Blood-Ink Writ (Huyết Mặc Phù)"
+    },
+    "blood-quench-blade": {
+      "name": "Blood-Quench Blade (Huyết Thối Nhận)"
+    },
+    "bloodletting-rite": {
+      "name": "Bloodletting Rite (Phóng Huyết Nghi)"
+    },
+    "bloodroot-pact": {
+      "name": "Bloodroot Pact (Huyết Căn Khế)"
+    },
+    "bloom-in-the-snow": {
+      "name": "Bloom in the Snow (Tuyết Trung Khai)"
+    },
+    "blotting-paper": {
+      "name": "Blotting Paper (Hấp Mặc Chỉ)"
+    },
+    "body-bone-splitting-chop": {
+      "name": "Bone-Splitting Chop (Phách Cốt Trảm)"
+    },
+    "body-flesh-seal-slam": {
+      "name": "Flesh-Seal Slam (Nhục Ấn Áp)"
+    },
+    "body-pledge-drop": {
+      "name": "Pledge Drop (Thệ Cốt Trầm)"
+    },
+    "body-splitting-the-mountain": {
+      "name": "Splitting the Mountain (Phích Sơn)"
+    },
+    "bone-turning-palm": {
+      "name": "Bone-Turning Palm (Chuyển Cốt Chưởng)"
+    },
+    "borrowed-sleep": {
+      "name": "Borrowed Sleep (Tá Miên)"
+    },
+    "branding-seal": {
+      "name": "Branding Seal (Lạc Ấn)"
+    },
+    "brazier-form": {
+      "name": "Brazier Form (Lô Hỏa Thế)"
+    },
+    "bridle-hand": {
+      "name": "Bridle Hand (Khống Bí)"
+    },
+    "brimming-cup": {
+      "name": "Brimming Cup (Doanh Bôi)"
+    },
+    "broad-saber-sweep": {
+      "name": "Broad Saber Sweep (Khoan Đao Tảo)"
+    },
+    "broken-sleeve-stroke": {
+      "name": "Broken-Sleeve Stroke (Đoạn Tụ Nhất Kiếm)"
+    },
+    "bronze-answers": {
+      "name": "Bronze Answers (Đồng Ứng)"
+    },
+    "brook-rinse": {
+      "name": "Brook Rinse (Khê Thủy Tẩy Trần)"
+    },
+    "brush-the-sleeve": {
+      "name": "Brush the Sleeve (Phất Y)"
+    },
+    "bulwark-knuckle": {
+      "name": "Bulwark Knuckle (Thuẫn Quyền)"
+    },
+    "burning-reply": {
+      "name": "Burning Reply (Hỏa Báo)"
+    },
+    "burning-thread": {
+      "name": "Burning Thread (Phần Ti)"
+    },
+    "call-down": {
+      "name": "Call Down (Hô Hạ)"
+    },
+    "call-the-debt": {
+      "name": "Call the Debt (Thu Trái)"
+    },
+    "call-the-grain-rain": {
+      "name": "Call the Grain Rain (Đảo Cốc Vũ)"
+    },
+    "capacitor-palm": {
+      "name": "Capacitor Palm (Tụ Lôi Chưởng)"
+    },
+    "carriage-bell": {
+      "name": "Carriage Bell (Loan Linh)"
+    },
+    "cast-the-pearl": {
+      "name": "Cast the Pearl (Phát Châu)"
+    },
+    "catch-the-morning-cloud": {
+      "name": "Catch the Morning Cloud (Thủ Triêu Vân)"
+    },
+    "chaff-needle": {
+      "name": "Chaff Needle (Khang Châm)"
+    },
+    "chain-arc": {
+      "name": "Chain Arc (Liên Hoàn Lôi)"
+    },
+    "chain-sword": {
+      "name": "Chain Sword (Liên Hoàn Kiếm)"
+    },
+    "chance-meeting": {
+      "name": "Chance Meeting (Tương Phùng)"
+    },
+    "chaos-bolt": {
+      "name": "Chaos Bolt (Hỗn Độn Tiễn)"
+    },
+    "cinder-cloak": {
+      "name": "Cinder Cloak (Tẫn Y)"
+    },
+    "cistern-draw": {
+      "name": "Cistern Draw (Vũ Trì Dẫn Tức)"
+    },
+    "clear-heart-mirror": {
+      "name": "Clear-Heart Mirror (Băng Tâm Kính)"
+    },
+    "clock-breath": {
+      "name": "Clock Breath (Khắc Tức)"
+    },
+    "close-over-the-stone": {
+      "name": "Close Over the Stone (Bình Hợp)"
+    },
+    "close-the-file": {
+      "name": "Close the File (Hợp Hàng)"
+    },
+    "closing-palm": {
+      "name": "Closing Palm (Hợp Chưởng)"
+    },
+    "cloud-in-the-pane": {
+      "name": "Cloud in the Pane (Song Trung Vân)"
+    },
+    "cloud-in-the-pool": {
+      "name": "Cloud in the Pool (Đàm Trung Vân)"
+    },
+    "cloud-splitting-bolt": {
+      "name": "Cloud-Splitting Bolt (Phá Vân Lôi)"
+    },
+    "clouds-rise": {
+      "name": "Clouds Rise (Vân Khởi)"
+    },
+    "coiling-thrust": {
+      "name": "Coiling Thrust (Triền Thương Đột)"
+    },
+    "coin-shot": {
+      "name": "Coin Shot (Tiền Tiêu Kích)"
+    },
+    "cold-ledger": {
+      "name": "Cold Ledger (Hàn Trướng)"
+    },
+    "cold-light-on-iron-mail": {
+      "name": "Cold Light on Iron Mail (Hàn Quang Chiếu Thiết Y)"
+    },
+    "cold-night-lamp": {
+      "name": "Cold Night Lamp (Hàn Dạ Đăng)"
+    },
+    "coming-home-at-dusk": {
+      "name": "Coming Home at Dusk (Vãn Quy)"
+    },
+    "counterweight-palm": {
+      "name": "Counterweight Palm (Đối Trọng Chưởng)"
+    },
+    "crane-descends": {
+      "name": "Crane Descends (Hạc Giáng)"
+    },
+    "crane-edge-draw": {
+      "name": "Crane-Edge Draw (Hạc Nhận Trảm)"
+    },
+    "crescent-of-red-sand": {
+      "name": "Crescent of Red Sand (Xích Sa Nguyệt)"
+    },
+    "crucible-guard": {
+      "name": "Crucible Guard (Dã Lô Thủ)"
+    },
+    "cry-in-the-nine-marshes": {
+      "name": "Cry in the Nine Marshes (Cửu Cao Minh)"
+    },
+    "cut-the-horse": {
+      "name": "Cut the Horse (Trảm Mã)"
+    },
+    "dawn-call": {
+      "name": "Dawn Call (Thần Khiếu)"
+    },
+    "dawn-call-palm": {
+      "name": "Dawn Call (Triêu Minh Chưởng)"
+    },
+    "dawn-clouds-take-the-colour": {
+      "name": "Dawn Clouds Take the Colour (Triêu Hà Nhiễm Sắc)"
+    },
+    "dawn-flight": {
+      "name": "Dawn Flight (Triêu Phi)"
+    },
+    "deaf-verdict": {
+      "name": "Deaf Verdict (Tuyệt Thính Phán)"
+    },
+    "debt-blade": {
+      "name": "Debt Blade (Huyết Trái Kiếm)"
+    },
+    "deep-lake-stance": {
+      "name": "Deep Lake Stance (Thâm Hồ Thế)"
+    },
+    "deep-winter-form": {
+      "name": "Deep Winter Form (Thâm Đông Thế)"
+    },
+    "delaying-gong": {
+      "name": "Delaying Gong (Hoãn Chung)"
+    },
+    "door-guardian": {
+      "name": "Door Guardian (Môn Thần Quyển)"
+    },
+    "drag-of-the-deep": {
+      "name": "Drag of the Deep (Thâm Uyên Kéo)"
+    },
+    "dragging-moment": {
+      "name": "Dragging Moment (Duyên Thời)"
+    },
+    "draw-the-poison": {
+      "name": "Draw the Poison (Bạt Độc)"
+    },
+    "drawing-breath": {
+      "name": "Drawing Breath (Hấp Triều)"
+    },
+    "drink-within-a-breath": {
+      "name": "Drink Within a Breath (Nhất Tức Ẩm)"
+    },
+    "drowning-palm": {
+      "name": "Drowning Palm (Nịch Thủy Chưởng)"
+    },
+    "dusk-curtain": {
+      "name": "Dusk Curtain (Mộ Quyển)"
+    },
+    "dusk-haze": {
+      "name": "Dusk Haze (Vãn Yên)"
+    },
+    "dust-in-the-last-light": {
+      "name": "Dust in the Last Light (Tàn Chiếu Trần)"
+    },
+    "earth-mooring-drop": {
+      "name": "Mooring Drop (Mao Trầm Địa)"
+    },
+    "earth-mountain-presses-sky": {
+      "name": "Mountain Presses the Sky (Sơn Áp Thiên)"
+    },
+    "earth-pick-fall": {
+      "name": "Pick Fall (Thạch Phủ Trụy)"
+    },
+    "earth-sand-needle-prick": {
+      "name": "Sand Needle Prick (Sa Châm Thích)"
+    },
+    "ebb-and-flow": {
+      "name": "Ebb and Flow (Triều Tịch)"
+    },
+    "echo-of-the-dodge": {
+      "name": "Echo of the Dodge (Hồi Phong Ảnh)"
+    },
+    "echo-wall": {
+      "name": "Echo Wall (Hồi Hưởng Bích)"
+    },
+    "eighth-month-snow": {
+      "name": "Eighth-Month Snow (Bát Nguyệt Tuyết)"
+    },
+    "ember-rain": {
+      "name": "Ember Rain (Tàn Hỏa Vũ)"
+    },
+    "empty-green-wets-the-robe": {
+      "name": "Empty Green Wets the Robe (Không Thúy Thấp Y)"
+    },
+    "empty-husk-gust": {
+      "name": "Empty-Husk Gust (Không Xác Phong)"
+    },
+    "empty-lungs": {
+      "name": "Empty Lungs (Không Phế)"
+    },
+    "empty-ravine": {
+      "name": "Empty Ravine (Không Hác)"
+    },
+    "exposing-thread": {
+      "name": "Exposing Thread (Hiển Tuyến)"
+    },
+    "falling-leaf": {
+      "name": "Falling Leaf (Điệp Lạc)"
+    },
+    "falling-locust-flowers": {
+      "name": "Falling Locust Flowers (Hòe Hoa Lạc)"
+    },
+    "fan-gust": {
+      "name": "Fan Gust (Phiến Phong)"
+    },
+    "fanning-embers": {
+      "name": "Fanning Embers (Quạt Tàn Hỏa)"
+    },
+    "far-flash": {
+      "name": "Far Flash (Viễn Thiểm)"
+    },
+    "far-watch": {
+      "name": "Far Watch (Viễn Vọng)"
+    },
+    "feathers-burn": {
+      "name": "Feathers Burn (Vũ Phần)"
+    },
+    "feed-the-fire": {
+      "name": "Feed the Fire (Đầu Hỏa)"
+    },
+    "ferry-breath": {
+      "name": "Ferry Breath (Độ Tức)"
+    },
+    "ferryman-step": {
+      "name": "Ferryman Step (Độ Đầu Bộ)"
+    },
+    "final-count": {
+      "name": "Final Count (Tận Số)"
+    },
+    "fire-bolt": {
+      "name": "Fire Bolt (Hỏa Tiễn)"
+    },
+    "fire-silk-weave": {
+      "name": "Fire-Silk Weave (Hỏa Cẩm)"
+    },
+    "fired-mould": {
+      "name": "Fired Mould (Thiêu Phạm)"
+    },
+    "first-petal": {
+      "name": "First Petal (Sơ Biện)"
+    },
+    "five-colour-plumage": {
+      "name": "Five-Colour Plumage (Ngũ Thải Vũ)"
+    },
+    "five-petals": {
+      "name": "Five Petals (Ngũ Biện)"
+    },
+    "five-petals-of-cold": {
+      "name": "Five Petals of Cold (Ngũ Biện Hàn)"
+    },
+    "fixed-pole": {
+      "name": "Fixed Pole (Định Cực)"
+    },
+    "flame-lance": {
+      "name": "Flame Lance (Liệt Diễm Thương)"
+    },
+    "flare-up": {
+      "name": "Flare Up (Bạo Diễm)"
+    },
+    "flint-volley": {
+      "name": "Flint Volley (Đả Thạch Liên Hỏa)"
+    },
+    "flurry-stance": {
+      "name": "Flurry Stance (Loạn Đao Thế)"
+    },
+    "flying-blade-retinue": {
+      "name": "Flying Blade Retinue (Phi Nhận Trận)"
+    },
+    "flying-sword": {
+      "name": "Flying Sword (Phi Kiếm)"
+    },
+    "flying-sword-strike": {
+      "name": "Flying Sword Strike (Phi Kiếm Trảm)"
+    },
+    "follows-the-wind-into-the-night": {
+      "name": "Follows the Wind Into the Night (Tùy Phong Nhập Dạ)"
+    },
+    "force-chaos-foreclose": {
+      "name": "Foreclose (Tịch Biên)"
+    },
+    "force-chaos-resonant-shockwave": {
+      "name": "Resonant Shockwave (Cộng Chấn Ba)"
+    },
+    "force-chaos-settle-the-account": {
+      "name": "Settle the Account (Kết Toán)"
+    },
+    "force-wave": {
+      "name": "Shockwave (Chấn Ba)"
+    },
+    "forked-light": {
+      "name": "Forked Light (Xoa Điện)"
+    },
+    "forking-verdict": {
+      "name": "Forking Verdict (Phân Lôi Phán)"
+    },
+    "fraying-thread": {
+      "name": "Fraying Thread (Tơ Rã)"
+    },
+    "frost-breath-palm": {
+      "name": "Frost-Breath Palm (Sương Tức Chưởng)"
+    },
+    "frost-on-the-pine": {
+      "name": "Frost on the Pine (Tùng Thượng Sương)"
+    },
+    "frost-seal": {
+      "name": "Frost Seal (Sương Ấn)"
+    },
+    "frost-sheet": {
+      "name": "Frost Sheet (Sương Chỉ)"
+    },
+    "frostbound-toll": {
+      "name": "Frostbound Toll (Hàn Toán Tỏa)"
+    },
+    "frozen-hour-seal": {
+      "name": "Frozen Hour Seal (Đình Thời Ấn)"
+    },
+    "frozen-marrow-pact": {
+      "name": "Frozen Marrow Pact (Cốt Băng Khế)"
+    },
+    "full-pool": {
+      "name": "Full Pool (Mãn Đàm)"
+    },
+    "furnace-heart": {
+      "name": "Furnace Heart (Lô Tâm Tích Nhiệt)"
+    },
+    "furrow-palm": {
+      "name": "Furrow Palm (Lũng Chưởng)"
+    },
+    "gale-crown": {
+      "name": "Gale Crown (Cuồng Phong Quán)"
+    },
+    "gale-sprite": {
+      "name": "Gale Sprite (Phong Linh Đồng)"
+    },
+    "gale-veil": {
+      "name": "Gale Veil (Phong Mạc)"
+    },
+    "gate-hammer": {
+      "name": "Gate Hammer (Quan Chùy)"
+    },
+    "gather-more": {
+      "name": "Gather More (Đa Thải Hiệt)"
+    },
+    "gathered-ruin-verdict": {
+      "name": "Gathered Ruin Verdict (Tụ Phế Phán)"
+    },
+    "gathering-wave": {
+      "name": "Gathering Wave (Tụ Ba)"
+    },
+    "geese-stance": {
+      "name": "Geese Stance (Nhạn Thế)"
+    },
+    "geese-startled-by-the-cold": {
+      "name": "Geese Startled by the Cold (Nhạn Trận Kinh Hàn)"
+    },
+    "general-last-coin-flick": {
+      "name": "Last Coin Flick (Tuyệt Tiền Kích)"
+    },
+    "general-threading-rain": {
+      "name": "Threading Rain (Xuyên Châm Vũ)"
+    },
+    "general-wayfarer-cut": {
+      "name": "Wayfarer's Cut (Hành Lữ Trảm)"
+    },
+    "ghosts-sing-old-poems": {
+      "name": "Ghosts Sing Old Poems (Quỷ Xướng)"
+    },
+    "glacier-bastion": {
+      "name": "Glacier Bastion (Băng Xuyên Lũy)"
+    },
+    "gold-buys-the-blow": {
+      "name": "Gold Buys the Blow (Kim Mãi Kích)"
+    },
+    "gourd-spout": {
+      "name": "Gourd Spout (Hồ Lô Phún)"
+    },
+    "gourd-swallows-flame": {
+      "name": "Gourd Swallows the Flame (Hồ Lô Thôn Diễm)"
+    },
+    "grain-rain": {
+      "name": "Grain Rain (Cốc Vũ)"
+    },
+    "gravel-strike": {
+      "name": "Gravel Strike (Sạn Kích)"
+    },
+    "green-fire-eats-dead-wood": {
+      "name": "Green Fire Eats Dead Wood (Thanh Hỏa Thực Khô)"
+    },
+    "green-poultice": {
+      "name": "Green Poultice (Thanh Cao)"
+    },
+    "haft-sweep": {
+      "name": "Haft Sweep (Côn Tảo)"
+    },
+    "hammer-price": {
+      "name": "Hammer Price (Lạc Chùy)"
+    },
+    "handle-points": {
+      "name": "Handle Points (Bính Chỉ)"
+    },
+    "hang-a-bell": {
+      "name": "Hang a Bell (Quải Linh)"
+    },
+    "hang-the-bells": {
+      "name": "Hang the Bells (Huyền Linh)"
+    },
+    "hard-as-a-bell": {
+      "name": "Hard as a Bell (Kiên Như Chung)"
+    },
+    "harvest-bloom": {
+      "name": "Harvest Bloom (Thu Hoạch Khai Hoa)"
+    },
+    "haul-in": {
+      "name": "Haul In (Kéo Tác)"
+    },
+    "haze-on-the-path": {
+      "name": "Haze on the Path (Vụ Tỏa Kính)"
+    },
+    "heart-in-the-jade-vessel": {
+      "name": "Heart in the Jade Vessel (Tâm Tại Ngọc Hồ)"
+    },
+    "heart-lamp-lance": {
+      "name": "Heart-Lamp Lance (Tâm Đăng Thương)"
+    },
+    "hearth-ember-breath": {
+      "name": "Hearth-Ember Breath (Táo Dư Tức)"
+    },
+    "hearth-mending": {
+      "name": "Hearth Mending (Noãn Dưỡng)"
+    },
+    "heartwood-spear": {
+      "name": "Heartwood Spear (Tâm Mộc Thương)"
+    },
+    "heat-haze": {
+      "name": "Heat Haze (Nhiệt Phù Chướng)"
+    },
+    "heavy-breath-mark": {
+      "name": "Heavy Breath Mark (Trọng Tức Ấn)"
+    },
+    "held-breath": {
+      "name": "Held Breath (Bế Tức Phong)"
+    },
+    "hidden-fragrance": {
+      "name": "Hidden Fragrance (Ám Hương)"
+    },
+    "hold-it-down": {
+      "name": "Hold It Down (Trấn Hận)"
+    },
+    "hold-the-fume": {
+      "name": "Hold the Fume (Bế Khí)"
+    },
+    "hold-the-line": {
+      "name": "Hold the Line (Thủ Tuyến)"
+    },
+    "hold-the-sand": {
+      "name": "Hold the Sand (Trấn Sa)"
+    },
+    "hollow-husk-stance": {
+      "name": "Hollow Husk Stance (Không Xác Thế)"
+    },
+    "hollow-step": {
+      "name": "Hollow Step (Hư Bộ)"
+    },
+    "hollowing-strike": {
+      "name": "Hollowing Strike (Khoét Rỗng Kích)"
+    },
+    "hot-rock": {
+      "name": "Hot Rock (Nhiệt Thạch)"
+    },
+    "hundred-feather-flurry": {
+      "name": "Hundred-Feather Flurry (Bách Vũ Loạn Phong)"
+    },
+    "hundred-herb-draught": {
+      "name": "Hundred-Herb Draught (Bách Thảo Thang)"
+    },
+    "hundred-plumes": {
+      "name": "Hundred Plumes (Bách Vũ)"
+    },
+    "ice-breaking-peal": {
+      "name": "Ice-Breaking Peal (Phá Lăng Lôi)"
+    },
+    "ice-frost-tithe-gust": {
+      "name": "Frost-Tithe Gust (Sương Thuế Phong)"
+    },
+    "ice-hoarfrost-prick": {
+      "name": "Hoarfrost Prick (Sương Châm Thích)"
+    },
+    "ice-moon-stills-tide": {
+      "name": "Moon Stills the Tide (Nguyệt Đình Triều)"
+    },
+    "ice-stilled-thread-prick": {
+      "name": "Stilled Thread Prick (Đình Tuyến Thích)"
+    },
+    "ice-toll-stamp": {
+      "name": "Toll Stamp (Toán Ấn Áp)"
+    },
+    "indigo-steep": {
+      "name": "Indigo Steep (Thanh Tẩm)"
+    },
+    "ink-rain": {
+      "name": "Ink Rain (Mặc Vũ)"
+    },
+    "ink-sediment": {
+      "name": "Ink Sediment (Mặc Trầm)"
+    },
+    "into-the-vent": {
+      "name": "Into the Vent (Nhập Huyệt)"
+    },
+    "iron-fist": {
+      "name": "Iron Fist (Thiết Quyền)"
+    },
+    "iron-hide-stance": {
+      "name": "Iron Hide Stance (Thiết Bì Thế)"
+    },
+    "iron-mountain-shield": {
+      "name": "Iron Mountain Shield (Thiết Sơn Thuẫn)"
+    },
+    "iron-nail": {
+      "name": "Iron Nail (Thiết Đinh)"
+    },
+    "iron-spark": {
+      "name": "Iron Spark (Thiết Tinh)"
+    },
+    "it-rings-for-you": {
+      "name": "It Rings for You (Vị Quân Minh)"
+    },
+    "kindle-palm": {
+      "name": "Kindle Palm (Dẫn Hỏa Chưởng)"
+    },
+    "laid-ward": {
+      "name": "Laid Ward (Bố Phù)"
+    },
+    "lamp-oil-lance": {
+      "name": "Lamp-Oil Lance (Đăng Du Thương)"
+    },
+    "lamp-threading-needle": {
+      "name": "Lamp-Threading Needle (Xuyên Đăng Châm)"
+    },
+    "landing-the-fish": {
+      "name": "Landing the Fish (Thu Tuyến)"
+    },
+    "landslide": {
+      "name": "Landslide (Băng Nham)"
+    },
+    "lantern-out": {
+      "name": "Lantern Out (Đăng Tắt)"
+    },
+    "lantern-stone": {
+      "name": "Lantern-Stone (Đăng Thạch)"
+    },
+    "last-blossom": {
+      "name": "Last Blossom (Tàn Mai)"
+    },
+    "last-breath-fist": {
+      "name": "Last Breath Fist (Tàn Tức Quyền)"
+    },
+    "last-cup": {
+      "name": "Last Cup (Tàn Bôi)"
+    },
+    "last-light-on-the-field": {
+      "name": "Last Light on the Field (Tàn Chiếu Điền)"
+    },
+    "last-stitch": {
+      "name": "Last Stitch (Mạt Tuyến)"
+    },
+    "lay-the-seal": {
+      "name": "Lay the Seal (Hạ Ấn)"
+    },
+    "leaf-basket-guard": {
+      "name": "Leaf-Basket Palm (Tang Lũng Chưởng)"
+    },
+    "leaf-drip": {
+      "name": "Leaf-Drip (Diệp Tích)"
+    },
+    "leaking-seal": {
+      "name": "Leaking Seal (Lậu Ấn)"
+    },
+    "ledger-reckoning": {
+      "name": "Ledger Reckoning (Tính Sổ)"
+    },
+    "lift-the-lid": {
+      "name": "Lift the Lid (Khải Lô)"
+    },
+    "lighter-than-a-horse": {
+      "name": "Lighter Than a Horse (Khinh Thắng Mã)"
+    },
+    "lightning-step": {
+      "name": "Lightning Step (Lôi Độn)"
+    },
+    "line-of-lamps": {
+      "name": "Line of Lamps (Đăng Tuyến)"
+    },
+    "line-on-the-whale": {
+      "name": "Line on the Whale (Kình Tác)"
+    },
+    "line-through-the-ice": {
+      "name": "Line Through the Ice (Xuyên Băng Tuyến)"
+    },
+    "lingzhi-spores": {
+      "name": "Lingzhi Spores (Chi Bào)"
+    },
+    "lock-the-road": {
+      "name": "Lock the Road (Tỏa Lộ)"
+    },
+    "log-on-the-current": {
+      "name": "Log on the Current (Mộc Tùy Lưu)"
+    },
+    "long-oar-stroke": {
+      "name": "Long Oar Stroke (Trường Trạo)"
+    },
+    "loose-the-flock": {
+      "name": "Loose the Flock (Phóng Quần)"
+    },
+    "lotus-seal-ground": {
+      "name": "Lotus Seal Ground (Liên Ấn Địa)"
+    },
+    "lustral-bell": {
+      "name": "Lustral Bell (Tẩy Chung)"
+    },
+    "lustral-toll": {
+      "name": "Lustral Toll (Tẩy Chung)"
+    },
+    "marching-dirge": {
+      "name": "Marching Dirge (Hành Quân Khúc)"
+    },
+    "marrow-siphon-palm": {
+      "name": "Marrow-Siphon Palm (Tủy Hấp Chưởng)"
+    },
+    "marrow-tithe-strike": {
+      "name": "Marrow Tithe Strike (Tủy Cống Quyền)"
+    },
+    "marrow-to-dew": {
+      "name": "Marrow to Dew (Tủy Hóa Lộ)"
+    },
+    "mending-breath": {
+      "name": "Mending Breath (Hồi Khí Tức)"
+    },
+    "metal-black-nail-prick": {
+      "name": "Black-Nail Prick (Hắc Đinh Thích)"
+    },
+    "metal-copper-flick": {
+      "name": "Copper Flick (Đồng Tiền Đạn Chỉ)"
+    },
+    "metal-earthbind-drop": {
+      "name": "Earthbind Drop (Phược Địa Trầm)"
+    },
+    "metal-golden-coin-rain": {
+      "name": "Golden Coin Rain (Kim Tiền Vũ)"
+    },
+    "metal-hundred-edge-flight": {
+      "name": "Hundred-Edge Flight (Bách Nhận Phi Hành)"
+    },
+    "metal-splitting-chop": {
+      "name": "Splitting Chop (Phách Liệt Phủ)"
+    },
+    "millstone-palm": {
+      "name": "Millstone Palm (Ma Thạch Chưởng)"
+    },
+    "mind-thorn": {
+      "name": "Mind Thorn (Tâm Thích)"
+    },
+    "mordant-fix": {
+      "name": "Mordant Fix (Cố Sắc)"
+    },
+    "morning-dew": {
+      "name": "Morning Dew (Triêu Lộ)"
+    },
+    "moss-in-the-returning-light": {
+      "name": "Moss in the Returning Light (Phản Cảnh Thanh Đài)"
+    },
+    "mountain-cleave": {
+      "name": "Mountain Cleave (Khai Sơn Phủ)"
+    },
+    "mountain-press-seal": {
+      "name": "Mountain-Press Seal (Áp Sơn Ấn)"
+    },
+    "mountain-root-stance": {
+      "name": "Mountain Root Stance (Sơn Căn Thế)"
+    },
+    "mountain-splitting-thought": {
+      "name": "Mountain-Splitting Thought (Phá Sơn Niệm)"
+    },
+    "mountain-stance": {
+      "name": "Mountain Stance (Trấn Sơn Thế)"
+    },
+    "move-the-sickness": {
+      "name": "Move the Sickness (Di Bệnh)"
+    },
+    "name-the-flaw": {
+      "name": "Name the Flaw (Chỉ Hà)"
+    },
+    "needle-rain": {
+      "name": "Needle Rain (Châm Vũ)"
+    },
+    "neither-wind-nor-rain": {
+      "name": "Neither Wind Nor Rain (Vô Phong Vũ)"
+    },
+    "night-moth-ink": {
+      "name": "Night Moth Ink (Dạ Nga Mặc)"
+    },
+    "nine-shao-eighth-movement": {
+      "name": "Eighth Movement: The Phoenix Is Near (Phượng Cận)"
+    },
+    "nine-shao-fifth-movement": {
+      "name": "Fifth Movement: The Hundred Beasts Dance (Bách Thú Suất Vũ)"
+    },
+    "nine-shao-first-movement": {
+      "name": "First Movement: The Pipes Wake (Tiêu Tỉnh)"
+    },
+    "nine-shao-next-movement": {
+      "name": "The Next Movement (Tấu Tiếp)"
+    },
+    "nine-shao-ninth-movement": {
+      "name": "Ninth Movement: The Phoenix Comes (Phượng Hoàng Lai Nghi)"
+    },
+    "ninth-bend": {
+      "name": "Ninth Bend (Cửu Khúc)"
+    },
+    "ninth-blow": {
+      "name": "Ninth Blow (Cửu Kích)"
+    },
+    "ninth-fathom": {
+      "name": "Ninth Fathom (Cửu Tầm)"
+    },
+    "ninth-weight-lance": {
+      "name": "Ninth-Weight Lance (Cửu Quân Thương)"
+    },
+    "nirvana-of-the-red-wall": {
+      "name": "Nirvana of the Red Wall (Xích Thành Niết Bàn)"
+    },
+    "no-crossing-the-line": {
+      "name": "No Crossing the Line (Bất Việt Giới)"
+    },
+    "no-one-is-seen": {
+      "name": "No One Is Seen (Bất Kiến Nhân)"
+    },
+    "nocked-arrow": {
+      "name": "Nocked Arrow (Nhập Huyền Tiễn)"
+    },
+    "noon-guard": {
+      "name": "Noon Guard (Ngọ Vệ)"
+    },
+    "north-star-writ": {
+      "name": "North Star Writ (Bắc Thần Hịch)"
+    },
+    "not-counting-the-steps": {
+      "name": "Not Counting the Steps (Bất Kế Bộ)"
+    },
+    "notch-the-foe": {
+      "name": "Notch the Foe (Khắc Ngân)"
+    },
+    "oar-stroke": {
+      "name": "Oar Stroke (Trạo Kích)"
+    },
+    "oars-together": {
+      "name": "Oars Together (Tề Trạo)"
+    },
+    "one-branch-of-pear": {
+      "name": "One Branch of Pear (Nhất Chi Lê)"
+    },
+    "one-breath-down-the-file": {
+      "name": "One Breath Down the File (Nhất Tức Truyền Hàng)"
+    },
+    "one-colour": {
+      "name": "One Colour (Nhất Sắc)"
+    },
+    "one-in-three": {
+      "name": "One in Three (Thủ Nhất)"
+    },
+    "one-straw-cape": {
+      "name": "One Straw Cape (Nhất Thoa)"
+    },
+    "open-the-cask": {
+      "name": "Open the Cask (Khai Úng)"
+    },
+    "open-the-sky": {
+      "name": "Open the Sky (Khai Thiên)"
+    },
+    "open-the-sluice": {
+      "name": "Open the Sluice (Khai Áp)"
+    },
+    "opened-granary": {
+      "name": "Opened Granary (Khai Thương)"
+    },
+    "overload-form": {
+      "name": "Overload Form (Quá Tải Thể)"
+    },
+    "packed-earth-stance": {
+      "name": "Packed Earth Stance (Hậu Thổ Trụ Thế)"
+    },
+    "paddy-mud": {
+      "name": "Paddy Mud (Điền Nê)"
+    },
+    "painted-rain": {
+      "name": "Painted Rain (Họa Vũ)"
+    },
+    "pan-the-grains": {
+      "name": "Pan the Grains (Đào Sa)"
+    },
+    "paper-beam": {
+      "name": "Paper Beam (Chỉ Đống)"
+    },
+    "part-the-dross": {
+      "name": "Part the Dross (Phân Tra)"
+    },
+    "pawn-the-pearl": {
+      "name": "Pawn the Pearl (Điển Châu)"
+    },
+    "pay-in-blood": {
+      "name": "Pay in Blood (Huyết Thường)"
+    },
+    "peg-line-cut": {
+      "name": "Peg-Line Cut (Đinh Tuyến Trảm)"
+    },
+    "perch-on-the-wutong": {
+      "name": "Perch on the Wutong (Thê Ngô Đồng)"
+    },
+    "phantom-sword": {
+      "name": "Phantom Sword (Huyễn Ảnh Kiếm)"
+    },
+    "phoenix-sings-high-ridge": {
+      "name": "The Phoenix Sings on the High Ridge (Minh Ư Cao Cương)"
+    },
+    "pill-smoke": {
+      "name": "Pill Smoke (Đan Yên)"
+    },
+    "pill-smoke-ward": {
+      "name": "Pill Smoke Ward (Đan Yên Hộ)"
+    },
+    "pillar-in-the-current": {
+      "name": "Pillar in the Current (Trụ Lập Lưu)"
+    },
+    "pine-against-the-wind": {
+      "name": "Pine Against the Wind (Tùng Kháng Phong)"
+    },
+    "pine-needle-rain": {
+      "name": "Needle Rain (Châm Vũ)"
+    },
+    "pinning-arrow": {
+      "name": "Pinning Arrow (Đinh Tiễn)"
+    },
+    "plain-sword-cut": {
+      "name": "Plain Sword Cut (Bình Kiếm Trảm)"
+    },
+    "plant-the-seedling": {
+      "name": "Plant the Seedling (Cấy Ương)"
+    },
+    "plant-the-stele": {
+      "name": "Plant the Stele (Lập Bi)"
+    },
+    "plucked-pitch": {
+      "name": "Plucked Pitch (Câu Huyền)"
+    },
+    "plum-falls-between-notes": {
+      "name": "Plum Falls Between Notes (Mai Lạc Gian Âm)"
+    },
+    "plum-falls-on-snow": {
+      "name": "Plum Falls on Snow (Mai Lạc Tuyết)"
+    },
+    "pole-vault": {
+      "name": "Pole Vault (Sanh Khiêu)"
+    },
+    "pour-molten-bronze": {
+      "name": "Pour (Rót Đồng)"
+    },
+    "qi-shaking-palm": {
+      "name": "Qi-Shaking Palm (Chấn Khí Chưởng)"
+    },
+    "quarry-offering": {
+      "name": "Quarry Offering (Thạch Tế)"
+    },
+    "quench": {
+      "name": "Quench (Tôi Thiết)"
+    },
+    "quench-strike": {
+      "name": "Quench (Thối)"
+    },
+    "quick-draw-cut": {
+      "name": "Quick Draw Cut (Tật Xuất Kiếm Trảm)"
+    },
+    "quicksilver": {
+      "name": "Quicksilver (Thủy Ngân)"
+    },
+    "rain-before-the-peal": {
+      "name": "Rain Before the Peal (Lôi Tiền Vũ)"
+    },
+    "rain-on-the-withered-lotus": {
+      "name": "Rain on the Withered Lotus (Khô Hà Thính Vũ)"
+    },
+    "rain-through-the-needles": {
+      "name": "Rain Through the Needles (Vũ Xuyên Châm)"
+    },
+    "re-temper": {
+      "name": "Re-Temper (Hồi Tôi)"
+    },
+    "read-the-swell": {
+      "name": "Read the Swell (Độc Lãng)"
+    },
+    "read-the-water": {
+      "name": "Read the Water (Độc Thủy)"
+    },
+    "reaping-saber": {
+      "name": "Reaping Saber (Cát Đao)"
+    },
+    "reckless-gale": {
+      "name": "Reckless Gale (Mệnh Phong Bộ)"
+    },
+    "red-lotus-ring": {
+      "name": "Red Lotus Ring (Xích Liên Ấn)"
+    },
+    "red-sun-descends": {
+      "name": "Red Sun Descends (Hồng Nhật Giáng)"
+    },
+    "reed-bed": {
+      "name": "Reed Bed (Lô Sàng)"
+    },
+    "reed-cutting-breeze": {
+      "name": "Reed-Cutting Breeze (Tước Phong Nhận)"
+    },
+    "reel-in": {
+      "name": "Reel In (Trừu Ti)"
+    },
+    "rekindle": {
+      "name": "Rekindle (Phục Hỏa)"
+    },
+    "relay-the-grid": {
+      "name": "Relay the Grid (Trùng Bố)"
+    },
+    "remnant-next-movement": {
+      "name": "The Next Movement, Remnant Score (Tàn Phổ Tấu Tiếp)"
+    },
+    "returning-light": {
+      "name": "Returning Light (Phản Cảnh)"
+    },
+    "riding-the-gust": {
+      "name": "Riding the Gust (Thừa Phong)"
+    },
+    "rime-brand": {
+      "name": "Rime Brand (Băng Ấn)"
+    },
+    "rime-lock-seal": {
+      "name": "Rime-Lock Seal (Sương Tỏa Ấn)"
+    },
+    "rime-lotus": {
+      "name": "Rime Lotus (Sương Liên)"
+    },
+    "rime-mantle": {
+      "name": "Rime Mantle (Sương Giáp)"
+    },
+    "rime-needle": {
+      "name": "Rime Needle (Sương Châm)"
+    },
+    "ring-of-the-hour": {
+      "name": "Ring of the Hour (Thời Hoàn)"
+    },
+    "ring-the-flaw": {
+      "name": "Ring the Flaw (Khấu Khuyết)"
+    },
+    "ripening-curse": {
+      "name": "Ripening Curse (Thục Chú)"
+    },
+    "rolling-barrage-fist": {
+      "name": "Rolling Barrage Fist (Cổn Liên Quyền)"
+    },
+    "rolling-peal": {
+      "name": "Rolling Peal (Cổn Lôi)"
+    },
+    "rolling-thunder": {
+      "name": "Rolling Thunder (Hậu Lôi)"
+    },
+    "root-in-the-crack": {
+      "name": "Root in the Crack (Căn Nhập Khích)"
+    },
+    "rooted-form": {
+      "name": "Rooted Form (Cắm Rễ Thế)"
+    },
+    "rot-seed": {
+      "name": "Rot Seed (Hủ Chủng)"
+    },
+    "run-with-the-herd": {
+      "name": "Run With the Herd (Đồng Bôn)"
+    },
+    "scatter-beans": {
+      "name": "Scatter Beans (Tán Đậu)"
+    },
+    "scatter-gale": {
+      "name": "Scatter Gale (Tán Phong)"
+    },
+    "scorch-fist": {
+      "name": "Scorch Fist (Chước Hỏa Quyền)"
+    },
+    "seal-slam": {
+      "name": "Seal Slam (Ấn Áp)"
+    },
+    "second-brewing": {
+      "name": "Second Brewing (Nhị Độ Luyện)"
+    },
+    "second-night": {
+      "name": "Second Night (Đệ Nhị Dạ)"
+    },
+    "second-spring": {
+      "name": "Second Spring (Tái Xuân)"
+    },
+    "second-wind": {
+      "name": "Second Wind (Hồi Khí)"
+    },
+    "seed-of-spring": {
+      "name": "Seed of Spring (Xuân Chủng)"
+    },
+    "seep-through-palm": {
+      "name": "Seep-Through Palm (Thấm Cốt Chưởng)"
+    },
+    "set-the-lamp": {
+      "name": "Set the Lamp (Thiết Đăng)"
+    },
+    "seven-star-talisman": {
+      "name": "Seven-Star Talisman (Thất Tinh Phù)"
+    },
+    "seven-steps": {
+      "name": "Seven Steps (Thất Bộ)"
+    },
+    "shade-of-the-road": {
+      "name": "Shade of the Road (Lộ Âm)"
+    },
+    "shake-off-the-ash": {
+      "name": "Shake Off the Ash (Phất Tro)"
+    },
+    "shatter-edge-cleave": {
+      "name": "Shatter-Edge Cleave (Toái Nhận Trảm)"
+    },
+    "shatter-palm": {
+      "name": "Shatter Palm (Toái Băng Chưởng)"
+    },
+    "shattering-fist": {
+      "name": "Shattering Fist (Toái Quyền)"
+    },
+    "shattering-mantle": {
+      "name": "Shattering Mantle (Toái Băng Giáp)"
+    },
+    "shearing-palm": {
+      "name": "Shearing Palm (Cắt Xé Chưởng)"
+    },
+    "sheathe-and-breathe": {
+      "name": "Sheathe and Breathe (Thu Kiếm Điều Tức)"
+    },
+    "sheathed-edge": {
+      "name": "Sheathed Edge (Nhập Sao Nhận)"
+    },
+    "shed-feathers-burn": {
+      "name": "Shed Feathers Burn (Thoái Vũ Phần)"
+    },
+    "shedding-bark": {
+      "name": "Shedding Bark (Thoát Bì)"
+    },
+    "shoot-after-rain": {
+      "name": "Shoot After Rain (Vũ Hậu Xuân Duẩn)"
+    },
+    "shoulder-the-yoke": {
+      "name": "Shoulder the Yoke (Kiên Đảm)"
+    },
+    "sieve-palm": {
+      "name": "Sieve Palm (Sàng Chưởng)"
+    },
+    "silencing-seal": {
+      "name": "Silencing Seal (Cấm Ngôn Ấn)"
+    },
+    "simmered-broth": {
+      "name": "Simmered Broth (Văn Hỏa Dưỡng Canh)"
+    },
+    "sinking-weight": {
+      "name": "Sinking Weight (Trầm Trọng Ấn)"
+    },
+    "sit-against-the-door": {
+      "name": "Sit Against the Door (Tọa Môn)"
+    },
+    "sitting-in-the-snow": {
+      "name": "Sitting in the Snow (Tọa Tuyết)"
+    },
+    "skimming-the-broth": {
+      "name": "Skimming the Broth (Phiết Thang Thủ)"
+    },
+    "sky-of-a-moment-ago": {
+      "name": "The Sky of a Moment Ago (Tiền Khắc Thiên)"
+    },
+    "sleet-volley": {
+      "name": "Sleet Volley (Tuyết Vũ Tiễn)"
+    },
+    "slow-rot": {
+      "name": "Slow Rot (Hủ Hoa)"
+    },
+    "smoke-over-the-burner": {
+      "name": "Smoke over the Burner (Tử Yên Phiêu)"
+    },
+    "soul-ledger-chime": {
+      "name": "Soul-Ledger Chime (Hoàng Tuyền Chung Thanh)"
+    },
+    "soul-song-seal-ledger-stamp": {
+      "name": "Ledger Stamp (Lục Ấn Áp)"
+    },
+    "soul-song-seal-raindrop-pluck": {
+      "name": "Raindrop Pluck (Vũ Lạc Huyền)"
+    },
+    "soul-song-seal-thousand-string-dirge": {
+      "name": "Thousand-String Dirge (Thiên Huyền Điếu)"
+    },
+    "soul-song-seal-tolled-prick": {
+      "name": "Tolled Prick (Chung Điểm Thích)"
+    },
+    "spear-thrust": {
+      "name": "Spear Thrust (Thương Đột)"
+    },
+    "spin-a-strand": {
+      "name": "Spin a Strand (Thổ Ti)"
+    },
+    "spread-the-canopy": {
+      "name": "Spread the Canopy (Khai Cái)"
+    },
+    "spring-quench": {
+      "name": "Quench (Thối)"
+    },
+    "spring-sap": {
+      "name": "Spring Sap (Xuân Dịch)"
+    },
+    "stagnant-qi-seal": {
+      "name": "Stagnant Qi Seal (Trệ Khí Ấn)"
+    },
+    "stand-in-the-ash": {
+      "name": "Stand in the Ash (Lập Tro)"
+    },
+    "static-charge": {
+      "name": "Static Charge (Tĩnh Điện)"
+    },
+    "static-veil": {
+      "name": "Static Veil (Điện Mạc)"
+    },
+    "steady-shoulder": {
+      "name": "Steady Shoulder (Kiên Phụ Trọng)"
+    },
+    "steam-from-the-jacket": {
+      "name": "Steam from the Jacket (Lô Giáp Chưng Khí)"
+    },
+    "step-back": {
+      "name": "Step Back (Thoái Bộ)"
+    },
+    "step-into-the-green": {
+      "name": "Step into the Green (Nhập Thúy Bộ)"
+    },
+    "still-on-the-branch": {
+      "name": "Still on the Branch (Chi Thượng Tĩnh)"
+    },
+    "still-pool-mending": {
+      "name": "Still Pool Mending (Tĩnh Trì Hồi Khí)"
+    },
+    "still-water-palm": {
+      "name": "Still Water Palm (Tĩnh Thủy Chưởng)"
+    },
+    "stilled-instant": {
+      "name": "Stilled Instant (Đình Thời Ấn)"
+    },
+    "stoke-the-embers": {
+      "name": "Stoke the Embers (Táo Tức Thủ Hỏa)"
+    },
+    "stone-rebuke": {
+      "name": "Stone Rebuke (Thạch Báo)"
+    },
+    "stone-skin-seal": {
+      "name": "Stone-Skin Seal (Thạch Bì Ấn)"
+    },
+    "stone-warden-call": {
+      "name": "Stone Warden Call (Thạch Vệ Triệu)"
+    },
+    "store-the-culm": {
+      "name": "Store the Culm (Tàng Tiết)"
+    },
+    "storm-bank": {
+      "name": "Storm Bank (Tích Lôi Ngân)"
+    },
+    "stormcloud-familiar": {
+      "name": "Stormcloud Familiar (Lôi Vân Linh)"
+    },
+    "strata-hammer": {
+      "name": "Strata Hammer (Tầng Nham Chùy)"
+    },
+    "streak-on-the-stone": {
+      "name": "Streak on the Stone (Hoa Thạch)"
+    },
+    "string-cut": {
+      "name": "String Cut (Cầm Huyền Trảm)"
+    },
+    "struck-it-answers": {
+      "name": "Struck, It Answers (Kích Tắc Ứng)"
+    },
+    "sundering-cut": {
+      "name": "Sundering Cut (Phá Giáp Trảm)"
+    },
+    "sundering-wedge": {
+      "name": "Sundering Wedge (Liệt Thạch Tiết)"
+    },
+    "swallow-stance": {
+      "name": "Swallow Stance (Yến Hành Thế)"
+    },
+    "swallows-return": {
+      "name": "Swallow's Return (Yến Hồi)"
+    },
+    "sweep-the-stones": {
+      "name": "Sweep the Stones (Tảo Thạch)"
+    },
+    "sweeping-the-floor": {
+      "name": "Sweeping the Floor (Tảo Trường)"
+    },
+    "swelling-tide-palm": {
+      "name": "Swelling Tide Palm (Doanh Triều Chưởng)"
+    },
+    "sword-raised-to-the-cloud": {
+      "name": "Sword Raised to the Cloud (Cử Kiếm Dẫn Vân)"
+    },
+    "taste-and-name": {
+      "name": "Taste and Name (Thường Danh)"
+    },
+    "ten-thousand-pines-answer": {
+      "name": "Ten Thousand Pines Answer (Vạn Tùng Ứng)"
+    },
+    "ten-thousand-ravines": {
+      "name": "Ten Thousand Ravines (Vạn Hác)"
+    },
+    "the-bell-that-rings-itself": {
+      "name": "The Bell That Rings Itself (Tự Minh)"
+    },
+    "the-blade-answers": {
+      "name": "The Blade Answers (Phong Ứng)"
+    },
+    "the-chain-carries-it-down": {
+      "name": "The Chain Carries It Down (Liên Dẫn Lôi)"
+    },
+    "the-fifth-month-tune": {
+      "name": "The Fifth-Month Tune (Ngũ Nguyệt Khúc)"
+    },
+    "the-flood-takes-it": {
+      "name": "The Flood Takes It (Lũ Quyển)"
+    },
+    "the-flowering": {
+      "name": "The Flowering (Khai Hoa)"
+    },
+    "the-forest-listens": {
+      "name": "The Forest Listens (Lâm Thính)"
+    },
+    "the-furnace-shows": {
+      "name": "The Furnace Shows (Lô Hiện)"
+    },
+    "the-gate-is-not-there": {
+      "name": "The Gate Is Not There (Môn Bất Tại)"
+    },
+    "the-goose-rises-from-the-reeds": {
+      "name": "The Goose Rises from the Reeds (Hồng Khởi Lô Trung)"
+    },
+    "the-handle-points-east": {
+      "name": "The Handle Points East (Đẩu Bính Chỉ Đông)"
+    },
+    "the-handle-turns": {
+      "name": "The Handle Turns (Bính Chuyển)"
+    },
+    "the-haze-gathers": {
+      "name": "The Haze Gathers (Yên Ngưng)"
+    },
+    "the-held-rest": {
+      "name": "The Held Rest (Đình Âm)"
+    },
+    "the-herd-turns": {
+      "name": "The Herd Turns (Quần Chuyển)"
+    },
+    "the-lake-shows-the-moon": {
+      "name": "The Lake Shows the Moon (Hồ Trung Kiến Nguyệt)"
+    },
+    "the-lamp-stays-lit": {
+      "name": "The Lamp Stays Lit (Đăng Bất Diệt)"
+    },
+    "the-leader-first": {
+      "name": "The Leader First (Tiên Xạ Đầu Lang)"
+    },
+    "the-line-rings": {
+      "name": "The Line Rings (Tuyến Hưởng)"
+    },
+    "the-long-ride": {
+      "name": "The Long Ride (Trường Khu)"
+    },
+    "the-makers-fold": {
+      "name": "The Maker's Fold (Tượng Chiết)"
+    },
+    "the-moon-in-the-water": {
+      "name": "The Moon in the Water (Thủy Trung Nguyệt)"
+    },
+    "the-night-is-long": {
+      "name": "The Night Is Long (Dạ Vũ Miên Miên)"
+    },
+    "the-ninth-verse": {
+      "name": "The Ninth Verse (Đệ Cửu Khúc)"
+    },
+    "the-pivot-does-not-turn": {
+      "name": "The Pivot Does Not Turn (Xu Bất Chuyển)"
+    },
+    "the-pot-is-finished": {
+      "name": "The Pot Is Finished (Ký Tế)"
+    },
+    "the-rain-does-not-take-it": {
+      "name": "The Rain Does Not Take It (Vũ Bất Hóa)"
+    },
+    "the-rear-guard-faces-back": {
+      "name": "The Rear Guard Faces Back (Hậu Vệ Hồi Thân)"
+    },
+    "the-road-in-a-dream": {
+      "name": "The Road in a Dream (Mộng Lộ)"
+    },
+    "the-second-cup": {
+      "name": "The Second Cup (Đệ Nhị Bôi)"
+    },
+    "the-seventh-star-falls": {
+      "name": "The Seventh Star Falls (Dao Quang Lạc)"
+    },
+    "the-silent-place": {
+      "name": "The Silent Place (Tịch Xứ)"
+    },
+    "the-star-goes-out": {
+      "name": "The Star Goes Out (Tinh Diệt)"
+    },
+    "the-stars-bow": {
+      "name": "The Stars Bow (Chúng Tinh Củng)"
+    },
+    "the-sunset-clouds-fly-with-the-lone-duck": {
+      "name": "The Sunset Clouds Fly with the Lone Duck (Lạc Hà Cô Vụ Tề Phi)"
+    },
+    "the-treasure-answers": {
+      "name": "The Treasure Answers (Bảo Ứng)"
+    },
+    "the-water-has-ended": {
+      "name": "The Water Has Ended (Thủy Cùng)"
+    },
+    "the-wave-comes-back": {
+      "name": "The Wave Comes Back (Đào Hồi)"
+    },
+    "the-white-wolf-falls": {
+      "name": "The White Wolf Falls (Bạch Lang Lạc)"
+    },
+    "third-price": {
+      "name": "Third Price (Đệ Tam Giá)"
+    },
+    "thorn-chorus": {
+      "name": "Thorn Chorus (Kinh Hợp Xướng)"
+    },
+    "thorn-lullaby": {
+      "name": "Thorn Lullaby (Cức Mộng Ru)"
+    },
+    "thorn-rain": {
+      "name": "Thorn Rain (Thích Vũ)"
+    },
+    "thornling-grove": {
+      "name": "Thornling Grove (Thích Linh Lâm)"
+    },
+    "thread-lightning-brand": {
+      "name": "Thread-Lightning Brand (Lôi Ấn)"
+    },
+    "three-step-chase": {
+      "name": "Three-Step Chase (Tam Bộ Truy Phong)"
+    },
+    "three-wet-sheets": {
+      "name": "Three Wet Sheets (Tam Thấp Chỉ)"
+    },
+    "threshing-rain": {
+      "name": "Threshing Rain (Đả Cốc Vũ)"
+    },
+    "through-the-mountain": {
+      "name": "Through the Mountain (Xuyên Sơn)"
+    },
+    "throw-the-iron": {
+      "name": "Throw the Iron (Phóng Lao)"
+    },
+    "thunder-forked-slash": {
+      "name": "Forked Slash (Phân Lôi Trảm)"
+    },
+    "thunder-needle": {
+      "name": "Thunder Needle (Lôi Châm)"
+    },
+    "thunder-ninth-verdict": {
+      "name": "Ninth Verdict (Cửu Kiếp Phán)"
+    },
+    "thunder-quench": {
+      "name": "Thunder Quench (Lôi Thối)"
+    },
+    "thunder-spark-prick": {
+      "name": "Spark Prick (Lôi Tinh Thích)"
+    },
+    "thunderclap-bind": {
+      "name": "Thunderclap Bind (Lôi Phược)"
+    },
+    "tide-pulse": {
+      "name": "Tide Pulse (Triều Xung)"
+    },
+    "toad-venom-mist": {
+      "name": "Toad Venom Mist (Ô Thiềm Độc Vụ)"
+    },
+    "tolling-bell-requiem": {
+      "name": "Tolling Bell Requiem (Điếu Chung Khúc)"
+    },
+    "trading-the-point": {
+      "name": "Trading the Point (Hoán Đầu)"
+    },
+    "trailing-gale": {
+      "name": "Trailing Gale (Lưu Phong Chướng)"
+    },
+    "tremor-palm": {
+      "name": "Tremor Palm (Chấn Thổ Chưởng)"
+    },
+    "tribulation-seal": {
+      "name": "Tribulation Seal (Kiếp Lôi Ấn)"
+    },
+    "triple-draw": {
+      "name": "Triple Draw (Tam Bạt Đao)"
+    },
+    "turn-the-furrow": {
+      "name": "Turn the Furrow (Khởi Lũng)"
+    },
+    "twin-flame-echo": {
+      "name": "Twin Flame Echo (Song Diễm Hưởng)"
+    },
+    "twin-shadow-fist": {
+      "name": "Twin Shadow Fist (Song Ảnh Quyền)"
+    },
+    "two-bucket-haul": {
+      "name": "Two-Bucket Haul (Song Dũng Bàng)"
+    },
+    "unbroken-thread": {
+      "name": "Unbroken Thread (Bất Đoạn Ti)"
+    },
+    "under-the-wing": {
+      "name": "Under the Wing (Dực Hạ)"
+    },
+    "underground-spring": {
+      "name": "Underground Spring (Ám Tuyền)"
+    },
+    "undertow": {
+      "name": "Undertow (Ám Lưu)"
+    },
+    "unravelling-seal": {
+      "name": "Unravelling Seal (Hỗn Giải Ấn)"
+    },
+    "upside-down-sky": {
+      "name": "Upside-Down Sky (Đảo Thiên)"
+    },
+    "vat-rinse": {
+      "name": "Vat Rinse (Tẩy Đỉnh)"
+    },
+    "vault-coin-toss": {
+      "name": "Vault Coin Toss (Trệ Kim Tiền)"
+    },
+    "venom-drinking-root": {
+      "name": "Venom-Drinking Root (Hấp Độc Căn)"
+    },
+    "venom-tithe": {
+      "name": "Venom Tithe (Độc Thuế)"
+    },
+    "vine-lash": {
+      "name": "Vine Lash (Đằng Tiên)"
+    },
+    "voices-on-the-empty-mountain": {
+      "name": "Voices on the Empty Mountain (Không Sơn Nhân Ngữ)"
+    },
+    "walk-slowly": {
+      "name": "Walk Slowly (Từ Hành)"
+    },
+    "walking-on-still-water": {
+      "name": "Walking on Still Water (Bộ Chỉ Thủy)"
+    },
+    "walking-ward": {
+      "name": "Walking Ward (Hành Trận)"
+    },
+    "wall-of-red-rock": {
+      "name": "Wall of Red Rock (Xích Nham Bích)"
+    },
+    "ward-peal": {
+      "name": "Ward Peal (Hộ Hưởng)"
+    },
+    "warm-hands": {
+      "name": "Warm Hands (Noãn Thủ)"
+    },
+    "warm-shed": {
+      "name": "Warm Shed (Ôn Xá)"
+    },
+    "warm-the-hearth": {
+      "name": "Warm the Hearth (Noãn Lô Quyết)"
+    },
+    "warp-and-weft": {
+      "name": "Warp and Weft (Kinh Vĩ)"
+    },
+    "wash-the-feet": {
+      "name": "Wash the Feet (Trạc Túc)"
+    },
+    "wash-the-hat-strings": {
+      "name": "Wash the Hat Strings (Trạc Anh)"
+    },
+    "watchmans-gong": {
+      "name": "Watchman's Gong (Kim Thác Truyền Hàn)"
+    },
+    "water-abyss-seal-descends": {
+      "name": "Abyss Seal Descends (Uyên Ấn Trụy)"
+    },
+    "water-anchor-falls-on-the-tide": {
+      "name": "Anchor Falls on the Tide (Mao Trầm Triều)"
+    },
+    "water-curtain": {
+      "name": "Water Curtain (Thủy Liêm Chướng)"
+    },
+    "water-dew-prick": {
+      "name": "Dew Prick (Lộ Châm Thích)"
+    },
+    "water-gourd-pours-the-pool": {
+      "name": "Gourd Pours the Pool (Hồ Lô Khuynh Trì)"
+    },
+    "weeding-hand": {
+      "name": "Weeding Hand (Sừ Thảo Thủ)"
+    },
+    "weeping-sap": {
+      "name": "Weeping Sap (Khấp Dịch)"
+    },
+    "weigh-the-heart": {
+      "name": "Weigh the Heart (Quyền Tâm)"
+    },
+    "weighed-palm": {
+      "name": "Weighed Palm (Xứng Chưởng)"
+    },
+    "well-mouth-spring": {
+      "name": "Spring at the Well's Mouth (Tỉnh Khẩu Tuyền)"
+    },
+    "wet-ink": {
+      "name": "Wet Ink (Thấp Mặc)"
+    },
+    "wet-stroke": {
+      "name": "Wet Stroke (Thấp Bút)"
+    },
+    "when-the-season-comes": {
+      "name": "When the Season Comes (Đương Xuân)"
+    },
+    "where-it-will-be": {
+      "name": "Where It Will Be (Tiên Tri Kiếm)"
+    },
+    "where-the-drop-falls": {
+      "name": "Where the Drop Falls (Trích Lạc Kiếm)"
+    },
+    "whetstone-pass": {
+      "name": "Whetstone Pass (Mài Phong Chưởng)"
+    },
+    "whistle-home": {
+      "name": "Whistle Home (Hô Quy)"
+    },
+    "whistle-in": {
+      "name": "Whistle In (Hô Hổ)"
+    },
+    "white-heat": {
+      "name": "White Heat (Bạch Nhiệt)"
+    },
+    "who-is-afraid": {
+      "name": "Who Is Afraid (Thùy Phạ)"
+    },
+    "wind-fanning-gust": {
+      "name": "Fanning Gust (Quạt Phong Trận)"
+    },
+    "wind-heron-takes-wing": {
+      "name": "Heron Takes Wing (Lộ Khởi Phong)"
+    },
+    "wind-stitch-the-hour": {
+      "name": "Stitch the Hour (Phùng Thời)"
+    },
+    "wing-screen": {
+      "name": "Wing Screen (Dực Bình)"
+    },
+    "winnings": {
+      "name": "Winnings (Thắng Lợi)"
+    },
+    "wire-snare-needle": {
+      "name": "Wire Snare Needle (Lung Ti Châm)"
+    },
+    "withering-touch": {
+      "name": "Withering Touch (Khô Thủ)"
+    },
+    "wolf-ring": {
+      "name": "Wolf Ring (Lang Hoàn)"
+    },
+    "wood-bramble-flick": {
+      "name": "Bramble Flick (Kinh Cức Đạn)"
+    },
+    "wood-fell-the-rotting": {
+      "name": "Fell the Rotting Tree (Phạt Hủ Mộc)"
+    },
+    "wood-seal-of-turning-seasons": {
+      "name": "Seal of the Turning Season (Chuyển Quý Ấn)"
+    },
+    "wrap-the-grain": {
+      "name": "Wrap the Grain (Bao Sa)"
+    },
+    "writ-of-reckoning": {
+      "name": "Writ of Reckoning (Thúc Nợ Trạng)"
+    }
+  }
+}

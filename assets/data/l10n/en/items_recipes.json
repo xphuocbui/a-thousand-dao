@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "items_recipes",
+  "records": {
+    "tu_khi_dan": {
+      "name": "Qi-Gathering Pill",
+      "desc": "Accelerates Qi Refining cultivation base."
+    },
+    "thanh_doc_dan": {
+      "name": "Detoxifying Pill",
+      "desc": "Purges accumulated Pill Toxicity."
+    },
+    "hoi_xuan_dan": {
+      "name": "Spring-Returning Pill",
+      "desc": "Restores lost Vitality and heals wounds."
+    },
+    "hoang_long_dan": {
+      "name": "Yellow Dragon Pill",
+      "desc": "Aids late Qi Refining cultivation."
+    },
+    "tinh_tam_dan": {
+      "name": "Calm-Mind Pill",
+      "desc": "Soothes Heart Demons and stabilizes the Dao Heart."
+    },
+    "truc_co_dan": {
+      "name": "Foundation Pill",
+      "desc": "Crucial breakthrough pill for Foundation Establishment."
+    },
+    "huyet_khi_dan": {
+      "name": "Blood-Qi Pill",
+      "desc": "Nourishes Vitality and strengthens Physique."
+    },
+    "ngung_nguyen_dan": {
+      "name": "Core-Condensing Pill",
+      "desc": "Crucial breakthrough pill for Core Formation."
+    },
+    "tay_tuy_dan": {
+      "name": "Marrow-Cleansing Pill",
+      "desc": "Tempers bone marrow and refines bodily impurities."
+    },
+    "dien_tho_dan": {
+      "name": "Longevity Pill",
+      "desc": "Extends a cultivator's natural lifespan."
+    },
+    "hoa_anh_dan": {
+      "name": "Nascent-Soul Pill",
+      "desc": "Crucial breakthrough pill for Nascent Soul."
+    },
+    "hoa_than_dan": {
+      "name": "Deity-Transformation Pill",
+      "desc": "Crucial breakthrough pill for Deity Transformation."
+    }
+  }
+}

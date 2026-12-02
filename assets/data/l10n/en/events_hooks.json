@@ -1,0 +1,457 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "events_hooks",
+  "records": {
+    "ev_trait_ancient_text": {
+      "title": "Bút tích cổ thư thất lạc",
+      "text": "Trong hiệu sách cũ ở {place}, một tập cổ thư viết bằng lối chữ cổ khiến ngươi dừng bước; nhờ gia học thư hương, ngươi nhận ra ẩn ý tu hành giữa những dòng ghi chép phàm tục.",
+      "log": "{root} nhận ra bí điển ẩn trong tập cổ thư tại {place}."
+    },
+    "ev_trait_beast_sign": {
+      "title": "Dấu chân linh thú giữa rừng sâu",
+      "text": "Lớn lên nơi sơn dã giúp ngươi lập tức nhận ra vết cào và hương cỏ lạ ven suối ở {place}: một đàn linh thú vừa đi qua và để lại ổ dược thảo.",
+      "log": "{root} lần theo dấu thú rừng tại {place}."
+    },
+    "ev_trait_clan_summons": {
+      "title": "Truyền âm triệu tập của thế gia",
+      "text": "Vừa đặt chân tới {place}, miếng ngọc bội gia tộc trong tay áo ngươi chợt ấm lên: trưởng lão trong họ nhắn tin dò hỏi tung tích gia sản và sự im lặng kéo dài ở Phong Lâm.",
+      "log": "{root} nhận được thư triệu tập của thế gia tại {place}."
+    },
+    "ev_trait_hermit_returns": {
+      "title": "Tin tức từ vị ẩn sĩ năm xưa",
+      "text": "Một cánh hạc giấy đậu xuống vai ngươi tại {place}, mang theo nét bút quen thuộc của vị ẩn sĩ từng khai tâm cho ngươi ngày trước.",
+      "log": "{root} nhận được thư hạc giấy từ vị ẩn sĩ cũ tại {place}."
+    },
+    "ev_trait_mortal_court": {
+      "title": "Người cũ chốn triều đường phàm trần",
+      "text": "Giữa phố lớn {place}, một đoàn xe kiệu dán cờ quen thuộc đi qua; vị quan văn cũ từng phục vụ nhà ngươi nhận ra gương mặt không đổi theo năm tháng của tu sĩ.",
+      "log": "{root} chạm mặt người cũ chốn phàm trần tại {place}."
+    },
+    "ev_trait_old_war_grudge": {
+      "title": "Bóng dáng chiến loạn năm xưa",
+      "text": "Đi ngang tấm bia cũ ở {place}, một cái tên khắc trên đá khiến ký ức khói lửa thuở nhỏ ùa về; có kẻ từng góp phần trong trận cướp phá năm ấy vẫn còn sống trong vùng.",
+      "log": "{root} chạm phải ký ức chiến loạn xưa tại {place}."
+    },
+    "ev_trait_rite": {
+      "title": "Nghi lễ cầu an đầu mùa",
+      "text": "Tiếng chuông cổ từ ngôi viện nhỏ bên {place} vang lên đúng nhịp kinh sáng ngươi từng tụng thuở nhỏ.",
+      "log": "{root} dự nghi lễ tụng kinh thanh tâm tại {place}."
+    },
+    "ev_trait_sect_loyalty_test": {
+      "title": "Thử thách lòng trung với tông môn",
+      "text": "Một chấp sự tại {place} kéo ngươi sang bên, bóng gió rủ ngươi giấu bớt sổ sách tài nguyên để chia riêng, thử xem đệ tử lớn lên trong tông có giữ đúng môn quy không.",
+      "log": "{root} đối mặt phép thử môn quy tại {place}."
+    },
+    "ev_trait_servants_whisper": {
+      "title": "Lời thì thầm nơi hậu viện",
+      "text": "Nhờ quen cách giao tiếp với tạp dịch từ thuở nhỏ, ngươi nhanh chóng nghe được chuyện kín mà giới cao tầng ở {place} không hay biết.",
+      "log": "{root} nghe lỏm được tin kín từ giới tạp dịch tại {place}."
+    },
+    "ev_trait_underworld_contact": {
+      "title": "Ám hiệu chốn chợ đen",
+      "text": "Vệt phấn mờ trên cột gỗ gần {place} là ám hiệu cũ của đám đầu đường năm nào: có mối hàng lậu đang cần người kín miệng tiếp tay.",
+      "log": "{root} nhận ra ám hiệu chợ đen tại {place}."
+    },
+    "ev_trait_village_plea": {
+      "title": "Lời cầu cứu của thôn dân",
+      "text": "Bô lão một thôn nhỏ ven {place} nhận ra chất giọng quê quen thuộc của ngươi, quỳ xuống khẩn cầu tiên sư xua đuổi đàn thú hoang đang phá ruộng.",
+      "log": "Thôn dân gần {place} cầu cứu {root}."
+    },
+    "ev_trait_chance_meeting": {
+      "title": "Kỳ ngộ bất ngờ trên đường",
+      "text": "Khí vận hội tụ khiến ngươi rẽ nhầm một lối nhỏ tại {place}, lại vừa khéo gặp một mảnh linh thạch mạch lộ thiên chưa ai để ý.",
+      "log": "{root} gặp kỳ ngộ bất ngờ tại {place}."
+    },
+    "ev_trait_heart_demon_resist": {
+      "title": "Đạo tâm vững như bàn thạch",
+      "text": "Giữa khoảnh khắc linh khí chấn động tại {place}, ảo ảnh tâm ma trỗi dậy nhưng gặp phải đạo tâm kiên cố của ngươi liền tự rạn nứt.",
+      "log": "Đạo tâm của {root} hóa giải ảo ảnh tâm ma tại {place}."
+    },
+    "ev_trait_insight_flash": {
+      "title": "Tia linh quang chợt lóe",
+      "text": "Chỉ một cái liếc mắt nhìn lá rơi hay gợn nước ở {place}, tư chất thông tuệ của ngươi bỗng nối liền hai đoạn pháp quyết vốn khó hiểu bấy lâu.",
+      "log": "{root} chợt lóe tia linh quang cảm ngộ tại {place}."
+    },
+    "ev_trait_misfortune": {
+      "title": "Vận rủi bất ngờ ập tới",
+      "text": "Trời quang mây tạnh ở {place}, một tảng đá mục từ vách cao bất ngờ lăn xuống trúng ngay chỗ ngươi dừng chân, kèm theo trận gió quẩn làm vỡ lọ thuốc mang theo.",
+      "log": "{root} gặp vận rủi bất ngờ tại {place}."
+    },
+    "ev_trait_sense_hidden": {
+      "title": "Thần thức chạm phải cấm chế ẩn",
+      "text": "Thần hồn linh mẫn của ngươi chợt rung lên khi đi qua một vách rêu bình thường ở {place}: đằng sau lớp đá là khoang rỗng ẩn chứa linh khí cổ xưa.",
+      "log": "Thần thức của {root} phát hiện nơi ẩn giấu tại {place}."
+    },
+    "ev_trait_suitors": {
+      "title": "Khách ái mộ gửi lễ vấn an",
+      "text": "Dung mạo xuất chúng khiến ngươi vừa lộ diện tại {place} đã có kẻ phong lưu sai người mang hộp quà và thiếp mời dự tiệc trà.",
+      "log": "{root} nhận được thiếp mời ái mộ tại {place}."
+    },
+    "ev_trait_array_breach": {
+      "title": "Vết rạn nơi trận khế cổ",
+      "text": "Là người kết khế với trận đạo, ngươi lập tức cảm nhận một mắt trận tại {place} đang rò rỉ linh khí bất thường.",
+      "log": "{root} phát hiện vết rạn mắt trận tại {place}."
+    },
+    "ev_trait_array_puzzle": {
+      "title": "Tàn trận bí ẩn ven đường",
+      "text": "Một bố cục đá xếp rời rạc ở {place} trong mắt người thường chỉ là đá vụn, nhưng với Trận Tâm của ngươi lại hiện rõ như bàn cờ cấm chế mang âm hưởng Trận Đường Tùng Đào.",
+      "log": "{root} nghiên cứu tàn trận bí ẩn tại {place}."
+    },
+    "ev_trait_beast_bond": {
+      "title": "Tiếng gọi đồng cảm của linh thú",
+      "text": "Khế ước thú đạo trên người ngươi khẽ ấm lên khi một con linh thú nhỏ bị thương tìm tới nấp gần chỗ ngươi trú tại {place}.",
+      "log": "{root} gặp linh thú tìm đến nương nhờ tại {place}."
+    },
+    "ev_trait_bloodline_call": {
+      "title": "Huyết mạch cộng hưởng giữa linh địa",
+      "text": "Linh khí tại {place} bất ngờ đánh thức luồng nhiệt cổ xưa chảy trong huyết mạch ngươi, từng hồi trống vô hình vang lên trong lồng ngực.",
+      "log": "Huyết mạch của {root} cộng hưởng tại {place}."
+    },
+    "ev_trait_cold_presence": {
+      "title": "Hàn khí hội tụ theo băng mạch",
+      "text": "Sương giá phủ trắng quanh chỗ ngươi ngồi tại {place}; băng mạch trong cơ thể tự hút lấy hơi lạnh đất trời, tạo nên tinh thể băng linh hiếm thấy.",
+      "log": "Băng mạch của {root} ngưng tụ hàn tinh tại {place}."
+    },
+    "ev_trait_element_shrine": {
+      "title": "Đàn tế đơn hệ cổ xưa",
+      "text": "Giữa {place}, một bệ đá cổ chỉ phản hồi với linh căn thuần nhất chợt phát sáng khi ngươi bước qua.",
+      "log": "{root} đánh thức đàn tế đơn hệ cổ tại {place}."
+    },
+    "ev_trait_emerges_from_seclusion": {
+      "title": "Xuất quan nhìn thế sự đổi thay",
+      "text": "Sau nhiều năm bế quan dài đằng đẵng, khi ngươi xuất hiện tại {place}, thế sự và giá cả phường thị đã khác xưa, còn tu sĩ trẻ nhìn ngươi với ánh mắt kính sợ pha lẫn tò mò.",
+      "log": "{root} xuất quan trở lại nhân gian tại {place}."
+    },
+    "ev_trait_envied_foundation": {
+      "title": "Đạo cơ hoàn mỹ sinh lòng đố kỵ",
+      "text": "Khí tượng hoàn mỹ khi ngươi ổn định cảnh giới tại {place} thu hút ánh mắt ghen ghét của một tu sĩ cùng bậc; hắn lớn tiếng mỉa mai muốn thử bản lĩnh của ngươi.",
+      "log": "Khí tượng hoàn mỹ của {root} gây đố kỵ tại {place}."
+    },
+    "ev_trait_partner_in_danger": {
+      "title": "Linh khí song tu truyền tin nguy cấp",
+      "text": "Ấn ký song tu trong thức hải ngươi đột nhiên nhói lên: người cùng ngươi tu luyện đang bị vây khốn bởi sát khí ngoại giới, cần ngươi chia sức hóa giải.",
+      "log": "{root} cảm nhận đạo lữ song tu gặp nguy từ xa."
+    },
+    "ev_trait_past_life_memory": {
+      "title": "Mảnh ký ức tiền kiếp chợt hiện",
+      "text": "Cảnh sắc tại {place} bất giác trùng khớp với một đoạn ký ức mơ hồ từ kiếp trước của linh hồn chuyển thế, gợi nhớ một chỗ cất đồ hoặc khẩu quyết cũ.",
+      "log": "Mảnh ký ức tiền kiếp hiện về với {root} tại {place}."
+    },
+    "ev_trait_pill_debt": {
+      "title": "Nợ đan dược và dư độc tích tụ",
+      "text": "Thói quen ỷ vào đan dược để tiến cảnh khiến ngươi vừa cảm thấy đan độc âm ỉ nơi kinh mạch, vừa bị chủ dược phường ở {place} nhắc khéo chuyện thanh toán lô thuốc cũ.",
+      "log": "{root} đối diện hệ lụy từ đan dược tại {place}."
+    },
+    "ev_trait_poisoned_cup": {
+      "title": "Chén trà pha độc nơi tửu lâu",
+      "text": "Trong tửu lâu ở {place}, một kẻ lạ mặt lén rắc bột không màu vào chén trà của ngươi, nào ngờ thể chất bách độc bất xâm khiến ngươi nhận ra mùi vị ngay từ ngụm đầu.",
+      "log": "{root} phát hiện chén trà pha độc tại {place}."
+    },
+    "ev_trait_righteous_hunt": {
+      "title": "Đội tuần tra chính đạo truy tung",
+      "text": "Khí tức ma đạo trên người ngươi bị một nhóm tu sĩ chính đạo tuần tra gần {place} phát giác; tiếng phi kiếm xé gió áp sát từ phía đông.",
+      "log": "Tu sĩ chính đạo truy tung {root} gần {place}."
+    },
+    "ev_trait_sword_challenge": {
+      "title": "Kiếm khách mời luận kiếm",
+      "text": "Kiếm ý thuần túy quanh thân ngươi thu hút một vị tán tu kiếm khách tại {place}; đối phương chắp tay ngang kiếm, xin được so vài chiêu không phân sinh tử.",
+      "log": "Kiếm khách mời {root} luận kiếm tại {place}."
+    },
+    "ev_trait_temper_flare": {
+      "title": "Hỏa khí bốc cao dễ sinh xung đột",
+      "text": "Thân mang hỏa luyện chi tính, chỉ một lời nói châm chọc ở {place} cũng khiến hỏa khí trong lồng ngực ngươi bùng lên nóng rực.",
+      "log": "Hỏa khí của {root} bùng phát tại {place}."
+    },
+    "ev_trait_tribulation_echo": {
+      "title": "Dư âm thiên lôi trong thức hải",
+      "text": "Tiếng sấm từng khắc vào cốt tủy ngươi nay lại ngân vang như tiếng chuông đồng giữa bầu trời {place}, gợi mở huyền cơ giữa sinh và diệt.",
+      "log": "Dư âm thiên lôi cộng hưởng cùng {root} tại {place}."
+    },
+    "ev_trait_vow_tested": {
+      "title": "Lời nguyện tu hành bị thử thách",
+      "text": "Tại {place}, một cơ hội chiếm lợi lớn bày ra ngay trước mắt nhưng lại trái với giới nguyện ngươi từng lập trước trời đất.",
+      "log": "Giới nguyện của {root} gặp thử thách tại {place}."
+    },
+    "ev_trait_challenger_arrives": {
+      "title": "Kẻ hiếu chiến gửi chiến thư",
+      "text": "Tiếng tăm ưa tỷ thí của ngươi bay xa; vừa đến {place} đã có một tu sĩ cầm chiến thư chặn ở cửa dịch trạm, hẹn giao đấu phân cao thấp.",
+      "log": "Có kẻ gửi chiến thư khiêu chiến {root} tại {place}."
+    },
+    "ev_trait_drunken_word": {
+      "title": "Lời thật sau ba tuần rượu",
+      "text": "Hương rượu ngon ở tửu quán {place} kéo chân ngươi lại; bên bàn rượu ngà ngà say, một lão tu sĩ lỡ miệng kể chuyện kín về dòng người qua lại trong vùng.",
+      "log": "{root} uống rượu nghe chuyện kín tại {place}."
+    },
+    "ev_trait_gambling_debt": {
+      "title": "Sòng cược linh thạch ở phường thị",
+      "text": "Tiếng reo hò từ sới cược đá linh thạch ở {place} làm ngón tay ngươi ngứa ngáy; chủ sới cười chào mời ngươi thử vận tay một ván.",
+      "log": "{root} ghé qua sới cược ở {place}."
+    },
+    "ev_trait_great_hunt": {
+      "title": "Cuộc săn lớn giữa hoang dã",
+      "text": "Bản năng liệp nhân mách bảo ngươi một con dị thú quý hiếm đang lảng vảng ven đường qua {place}; lông da và yêu đan của nó cực kỳ giá trị.",
+      "log": "{root} lần theo dấu cuộc săn lớn gần {place}."
+    },
+    "ev_trait_old_record": {
+      "title": "Sổ sách cũ bị xé mất trang",
+      "text": "Thói quen sưu tầm sử liệu giúp ngươi phát hiện một cuốn sổ thuế thuyền cũ tại {place} có mấy trang bị xé vội, nét mực ghi tên bến Ngư Ca và Lãng Đào Môn.",
+      "log": "{root} phát hiện trang sổ cũ về bến Ngư Ca tại {place}."
+    },
+    "ev_trait_pilgrim_road": {
+      "title": "Đồng hành trên đường hành hương",
+      "text": "Dọc lối mòn gần {place}, ngươi gặp vài hành giả tu hành khắc khổ đang đi bộ qua ngàn dặm để rèn đạo tâm.",
+      "log": "{root} gặp đoàn hành giả trên đường gần {place}."
+    },
+    "ev_trait_poem_spreads": {
+      "title": "Vần thơ lan truyền khắp trà lâu",
+      "text": "Mấy câu thơ ngươi tiện tay đề tặng mùa trước bất ngờ được chép treo tại trà lâu ở {place}; nhiều văn nhân tu sĩ bàn tán khen ngợi.",
+      "log": "Thơ của {root} lan truyền khắp trà lâu tại {place}."
+    },
+    "ev_trait_rare_find": {
+      "title": "Món cổ vật lẫn giữa sạp đồ cũ",
+      "text": "Con mắt tàng gia của ngươi lập tức bị hút vào một món đồ phủ đầy bụi gỉ nằm ở góc sạp hàng tại {place}.",
+      "log": "{root} phát hiện món đồ lạ giữa sạp cũ tại {place}."
+    },
+    "ev_trait_choose_heir": {
+      "title": "Thọ nguyên cạn dần: nghĩ chuyện truyền thừa",
+      "text": "Tóc mai điểm bạc, khí huyết không còn sung mãn như xưa; giữa đêm tĩnh ở {place}, ngươi tự hỏi nên để lại tâm đắc đời mình cho ai.",
+      "log": "{root} suy tính chuyện truyền thừa khi thọ nguyên dần cạn."
+    },
+    "ev_trait_last_gamble": {
+      "title": "Canh bạc cuối trước ngưỡng đại hạn",
+      "text": "Đại hạn đang đến gần khiến ngươi nghe phong phanh một phương pháp kích phát tiềm lực cực đoan có thể ép tu vi tiến mạnh trong thời gian ngắn.",
+      "log": "{root} cân nhắc canh bạc cuối khi thọ nguyên sắp tận."
+    },
+    "ev_trait_poison_flare": {
+      "title": "Dư độc tái phát trong kinh mạch",
+      "text": "Trở trời tại {place}, luồng dư độc ẩn náu bấy lâu đột ngột phát tác, khiến đầu ngón tay tím tái và linh lực tắc nghẽn.",
+      "log": "Dư độc trong người {root} tái phát tại {place}."
+    },
+    "ev_trait_regrow_limb": {
+      "title": "Tin tức về phương thuốc tái tạo gân cốt",
+      "text": "Một vị y tu du phương ghé qua {place} nghe nói có bí phương nối lại gân cốt cho kẻ tàn tật, nhưng đòi hỏi chi phí và sức chịu đựng phi thường.",
+      "log": "{root} gặp y tu có bí phương tái tạo gân cốt tại {place}."
+    },
+    "ev_trait_seek_antidote": {
+      "title": "Cơ hội tìm thuốc giải dư độc",
+      "text": "Tại {place}, ngươi ngửi thấy hương vị thanh mát của một loại giải độc thảo hiếm chuyên khắc chế chứng dư độc âm ỉ trong cơ thể.",
+      "log": "{root} tìm thấy phương thuốc giải dư độc tại {place}."
+    },
+    "ev_trait_seek_cold_cure": {
+      "title": "Hàn tuyền giải hỏa độc",
+      "text": "Giữa {place}, một mạch suối lạnh thấu xương bốc hơi sương trắng; chỉ đứng gần thôi cũng khiến chứng hỏa độc trong kinh mạch ngươi dịu xuống rõ rệt.",
+      "log": "{root} tìm thấy mạch hàn tuyền khắc chế hỏa độc tại {place}."
+    },
+    "ev_trait_seek_fire_cure": {
+      "title": "Địa hỏa ôn tuyền trừ hàn độc",
+      "text": "Hơi ấm thuần dương bốc lên từ mạch địa hỏa ở {place} làm tan bớt lớp băng khí tích tụ trong xương tủy của người trúng hàn độc.",
+      "log": "{root} tìm thấy mạch địa hỏa khắc chế hàn độc tại {place}."
+    },
+    "ev_trait_seek_healing": {
+      "title": "Lương y trị cựu thương",
+      "text": "Một vị đan y tại {place} nhìn sắc mặt ngươi liền đoán ra vết thương cũ ăn sâu vào phế phủ; ông còn nhắc tới ánh đèn chữa thương bí mật ở ruộng dưới Thải Chi Cốc.",
+      "log": "{root} gặp lương y xem mạch trị cựu thương tại {place}."
+    },
+    "ev_trait_seek_mending": {
+      "title": "Phương pháp tu bổ đạo cơ và kinh mạch",
+      "text": "Tại {place}, ngươi tìm thấy ghi chép về phép dùng linh khí thuần hậu để hàn gắn vết nứt đạo cơ, đan điền và kinh mạch tổn thương.",
+      "log": "{root} thử phép tu bổ kinh mạch và đan điền tại {place}."
+    },
+    "ev_trait_soul_mending": {
+      "title": "Hương định thần dưỡng thương thần hồn",
+      "text": "Giữa cảnh tĩnh mịch tại {place}, một làn hương mộc cổ thanh khiết thấm thẳng vào thức hải, xoa dịu vết nứt thần hồn đau nhức bấy lâu.",
+      "log": "{root} gặp cơ hội dưỡng lành thần hồn tại {place}."
+    },
+    "ev_trait_rage_incident": {
+      "title": "Cơn nộ hỏa công tâm nơi đông người",
+      "text": "Một kẻ vô lễ va mạnh vào vai ngươi giữa {place} mà không thèm ngoái lại; cơn nộ hỏa tích tụ bấy lâu đột ngột xộc thẳng lên đỉnh đầu.",
+      "log": "{root} bộc phát cơn nộ hỏa tại {place}."
+    },
+    "ev_trait_vengeance_lead": {
+      "title": "Đầu mối về kẻ thù năm xưa",
+      "text": "Trong lúc chuyện trò tại {place}, một cái tên vô tình được nhắc tới khiến lời thề báo thù trong lòng ngươi bùng cháy: có người vừa thấy kẻ thù ngươi tìm kiếm xuất hiện gần vùng này.",
+      "log": "{root} nghe được đầu mối về kẻ thù tại {place}."
+    },
+    "ev_hook_arrive_market_buzz": {
+      "title": "Tin tức phường thị mới tới",
+      "text": "Vừa bước qua cổng {place}, tiếng rao hàng và chuyện phiếm của tu sĩ tứ phương đã dội vào tai; dường như giá vật tư trong vùng đang có biến động.",
+      "log": "{root} nghe ngóng tin tức phường thị khi vừa tới {place}."
+    },
+    "ev_travel_desert_mirage": {
+      "title": "Ảo ảnh bão cát sa mạc",
+      "text": "Gió nóng cuộn cát vàng mù trời giữa vùng sa mạc gần {place}; phía trước thấp thoáng bóng một di tích nửa vùi dưới đụn cát.",
+      "log": "{root} gặp bão cát và ảo ảnh sa mạc gần {place}."
+    },
+    "ev_travel_forest_mist": {
+      "title": "Sương độc rừng rậm",
+      "text": "Màn sương dày đặc phủ kín tán cây dọc đường gần {place}, hương ngọt lạ lùng lẫn trong chướng khí khiến linh lực chảy chậm lại.",
+      "log": "{root} đi qua màn sương độc rừng rậm gần {place}."
+    },
+    "ev_travel_mountain_ridge": {
+      "title": "Hẻm đá gió rét trên đường núi",
+      "text": "Đường qua sườn núi gần {place} bị đá lở chắn ngang; gió lùa qua khe đá mang theo linh khí thanh冽 từ đỉnh cao.",
+      "log": "{root} vượt qua hẻm đá hiểm trở gần {place}."
+    },
+    "ev_travel_water_flight_generic": {
+      "title": "Khách đồng hành dọc đường thiên lý",
+      "text": "Giữa chặng đường qua {place}, một vị tu sĩ đi ngang dừng lại hỏi thăm phương hướng và trao đổi đôi điều về thời tiết vùng trước mặt.",
+      "log": "{root} gặp khách đồng hành trên chặng đường gần {place}."
+    },
+    "ev_hook_discover_hidden_site": {
+      "title": "Khám phá bí địa bị lãng quên",
+      "text": "Lớp cấm chế che giấu {place} tan ra trước thần thức ngươi; mùi cổ xưa ngàn năm phả ra từ lối vào chưa từng in dấu chân người đời nay.",
+      "log": "{root} khám phá ra bí địa {place}."
+    },
+    "ev_hook_breakthrough_resonance": {
+      "title": "Linh khí giao cảm sau cơn phá cảnh",
+      "text": "Dư ba từ lần xung kích bình cảnh tại {place} vẫn còn ngân vang trong kinh mạch; đây là lúc nhạy cảm nhất để củng cố căn cơ.",
+      "log": "{root} điều hòa linh khí sau lần phá cảnh tại {place}."
+    },
+    "ev_hook_realm_enter_milestone": {
+      "title": "Tầm nhìn mới ở cảnh giới cao hơn",
+      "text": "Bước vào đại cảnh giới mới tại {place}, trời đất trong mắt ngươi như sáng rõ thêm một tầng; những mạch linh khí trước kia mờ ảo nay hiện lên rành mạch.",
+      "log": "{root} cảm nhận tầm nhìn mới sau khi tấn cấp cảnh giới tại {place}."
+    },
+    "ev_hook_join_sect_welcome": {
+      "title": "Lễ nhập môn tại {sect}",
+      "text": "Cầm lệnh bài mới của {sect} trong tay tại {place}, ngươi được chấp sự dẫn qua đại điện đọc môn quy và nhắc nhở giữ lễ với đồng môn.",
+      "log": "{root} hoàn tất lễ nhập môn tại {sect}."
+    },
+    "ev_hook_leave_sect_parting": {
+      "title": "Rời khỏi sơn môn",
+      "text": "Đứng ngoài sơn môn tại {place} ngoái nhìn lại lần cuối, dây ràng buộc tông môn đã dứt; trước mặt ngươi là giang hồ rộng lớn tự do nhưng cũng đầy gió bụi.",
+      "log": "{root} rời khỏi sơn môn tại {place}, tự lập hành tẩu."
+    },
+    "ev_hook_rank_change_ceremony": {
+      "title": "Thay đổi địa vị trong {sect}",
+      "text": "Lệnh bổ nhiệm mới của {sect} được truyền khắp {place}; ánh mắt đồng môn nhìn ngươi nay đã khác hẳn ngày trước.",
+      "log": "Địa vị của {root} trong {sect} thay đổi tại {place}."
+    },
+    "ev_hook_known_death_tidings": {
+      "title": "Hung tin người quen vẫn lạc",
+      "text": "Tin dữ truyền tới {place}: {other} đã vẫn lạc. Đời tu tiên vốn dài nhưng vô thường luôn chực chờ ngay bên cạnh.",
+      "log": "{root} nghe tin {other} đã vẫn lạc."
+    },
+    "ev_hook_fight_end_reflection": {
+      "title": "Dư âm sau trận giao phong",
+      "text": "Khói bụi trận đấu tại {place} vừa lắng xuống; từng chiêu thức sống còn vừa qua vẫn còn hiển hiện rõ mồn một trong tâm trí ngươi.",
+      "log": "{root} chiêm nghiệm chiêu thức sau trận chiến tại {place}."
+    },
+    "ev_hook_tribulation_end_aftermath": {
+      "title": "Trời quang sau kiếp vân",
+      "text": "Mây đen trên bầu trời {place} tản dần, để lộ tia nắng thanh khiết chiếu xuống mảnh đất còn vương mùi lôi hỏa.",
+      "log": "{root} đứng giữa trời quang sau khi Thiên Kiếp tan tại {place}."
+    },
+    "ev_hook_season_start_qi_tide": {
+      "title": "Triều linh khí đầu xuân",
+      "text": "Đầu xuân vạn vật hồi sinh, linh khí tại {place} dâng lên theo một nhịp triều ngắn ngủi.",
+      "log": "{root} đón nhịp triều linh khí đầu xuân tại {place}."
+    },
+    "ev_hook_year_start_reflection": {
+      "title": "Tuế nguyệt sang năm mới",
+      "text": "Một năm nữa lại qua đi tại {place}. Ngồi nhìn đèn khuya, ngươi điểm lại được mất trên con đường cầu đạo.",
+      "log": "{root} tĩnh tâm nhìn lại một năm tu hành tại {place}."
+    },
+    "ev_sr_close_thiet_ma": {
+      "title": "Thiết Mã Cảnh khép cổng",
+      "text": "Tiếng vó ngựa sắt và gió băng ầm ầm dội khắp bầu trời Thiết Mã Cảnh; khe nứt không gian dẫn về Chiết Kích Nguyên đang thu hẹp nhanh chóng.",
+      "log": "{root} rời khỏi Thiết Mã Cảnh trước khi cổng bí cảnh khép lại."
+    },
+    "ev_sr_close_phu_tang": {
+      "title": "Phù Tang Cảnh khép cổng",
+      "text": "Ánh dương chói lòa trên tán cổ thụ Phù Tang thu rút về tâm đảo; màn nước nóng bỏng đẩy mọi tu sĩ còn nán lại hướng về cổng ra Dục Nhật Đảo.",
+      "log": "{root} thoát ra khỏi Phù Tang Cảnh lúc bí cảnh khép cổng."
+    },
+    "ev_sr_close_dao_nguyen": {
+      "title": "Đào Nguyên Cảnh khép cổng",
+      "text": "Cánh hoa đào bay rợp trời theo dòng suối chảy ngược; sương trắng dâng lên che mờ thung lũng, báo hiệu Đào Nguyên Cảnh sắp ẩn mình khỏi nhân gian.",
+      "log": "{root} theo dòng hoa đào rời khỏi Đào Nguyên Cảnh khi bí cảnh đóng cửa."
+    },
+    "ev_sr_close_r1": {
+      "title": "Cổ bí cảnh hàn sơn khép lại",
+      "text": "Băng phong và kim khí trong bí cảnh ẩn R-1 đột ngột co rút; lối ra không gian rung chuyển dữ dội.",
+      "log": "{root} thoát ra khỏi bí cảnh ẩn R-1 trước khi không gian đóng kín."
+    },
+    "ev_sr_close_r2": {
+      "title": "Bí cảnh thủy lâm khép lại",
+      "text": "Sóng linh khí thủy mộc dâng ngập tầng sâu bí cảnh ẩn R-2, đẩy mọi khách ngoài trời về phía cửa truyền tống.",
+      "log": "{root} rời khỏi bí cảnh ẩn R-2 lúc cổng khép lại."
+    },
+    "ev_sr_close_r3": {
+      "title": "Bí cảnh lôi âm khép lại",
+      "text": "Sấm tím và ám vụ cuộn kín bầu trời bí cảnh ẩn R-3; trận pháp cổ khởi động lực bài xích đẩy người ngoài ra cổng.",
+      "log": "{root} thoát khỏi bí cảnh ẩn R-3 khi lực bài xích khởi động."
+    },
+    "ev_sr_announced_rumour": {
+      "title": "Dị tượng báo hiệu bí cảnh sắp mở",
+      "text": "Trên chân trời xa xuất hiện ráng màu ngũ sắc; tin tức về một bí cảnh sắp đến kỳ khai mở lan truyền nhanh chóng khắp {place}.",
+      "log": "{root} nghe tin dị tượng bí cảnh sắp mở tại {place}."
+    },
+    "ev_fu_spared_bandit_returns": {
+      "title": "Kẻ cướp năm xưa trở lại",
+      "text": "Giữa lối vắng tại {place}, {other} ({other_realm}) — kẻ cướp ngươi từng tha mạng năm trước — bất ngờ bước ra chắn lối, ánh mắt khó dò.",
+      "log": "Kẻ cướp năm xưa {other} tìm gặp lại {root} tại {place}."
+    },
+    "ev_fu_merchant_gratitude": {
+      "title": "Lễ tạ ơn của thương nhân năm xưa",
+      "text": "Một tiểu nhị tìm thấy ngươi ở {place}, trao hộp quà niêm phong từ thương nhân {other} ngươi từng cứu giúp: \"Ân cứu mạng chưa dám quên, nay làm ăn phát đạt xin gửi chút lễ mọn.\"",
+      "log": "Thương nhân {other} gửi lễ tạ ơn tới {root} tại {place}."
+    },
+    "ev_fu_debt_collector_arrives": {
+      "title": "Kỳ hạn món nợ đã điểm",
+      "text": "{other} ({other_realm}) xuất hiện đúng hẹn tại {place}, đưa ra tờ khế ước đã quá kỳ hạn.",
+      "log": "{other} tìm tới {root} tại {place} đòi món nợ đến hạn."
+    },
+    "ev_fu_rival_revenge_call": {
+      "title": "Đối thủ tìm tới rửa hận",
+      "text": "Sau những biến cố ngoài giang hồ, {other} ({other_realm}) đã dò ra hành tung của ngươi tại {place}, ánh mắt tràn đầy sát ý muốn tính sổ cũ.",
+      "log": "Đối thủ {other} tìm tới {root} tại {place} để rửa hận."
+    },
+    "ev_fu_friend_request": {
+      "title": "Thư nhờ cậy của bằng hữu",
+      "text": "{other} gửi truyền âm phù tới {place}, nói bản thân đang gặp khó khăn về dược liệu và mong ngươi giúp đỡ một tay.",
+      "log": "{other} gửi thư nhờ {root} giúp đỡ tại {place}."
+    },
+    "ev_npc_training_rivalry": {
+      "title": "Tỷ thí tu luyện giữa đồng đạo",
+      "text": "{root} cùng {other} so chiêu rèn luyện pháp quyết tại {place}.",
+      "log": "{root} và {other} tỷ thí tu luyện tại {place}."
+    },
+    "ev_npc_sect_dispute": {
+      "title": "Tranh chấp lợi ích trong tông môn",
+      "text": "{root} vướng vào cuộc tranh luận gay gắt về phân bổ tài nguyên của {sect} tại {place}.",
+      "log": "{root} tham gia cuộc tranh chấp phân bổ tài nguyên của {sect} tại {place}."
+    },
+    "ev_npc_secret_trade": {
+      "title": "Giao dịch kín tại phường thị",
+      "text": "{root} nhận được lời mời mua bán kín một lô vật tư tại {place}.",
+      "log": "{root} thực hiện một vụ giao dịch kín tại {place}."
+    },
+    "ev_npc_grudge_escalation": {
+      "title": "Hiềm khích cũ bùng phát",
+      "text": "Mâu thuẫn âm ỉ giữa {root} và {other} tại {place} bị khơi lại trước mặt nhiều tu sĩ.",
+      "log": "Hiềm khích giữa {root} và {other} bùng phát tại {place}."
+    },
+    "ev_npc_pursue_want": {
+      "title": "Âm thầm mưu tính tâm nguyện",
+      "text": "{root} nhân thời thế chuyển biến tại {place} mà bước thêm một nước cờ vì tâm nguyện ấp ủ bấy lâu.",
+      "log": "{root} có động thái mới nhằm thực hiện tâm nguyện tại {place}."
+    },
+    "ev_npc_guard_secret": {
+      "title": "Che giấu bí mật xưa",
+      "text": "Một lời đồn phong phanh tại {place} suýt chạm tới bí mật mà {root} giấu kín nhiều năm.",
+      "log": "{root} âm thầm dập tắt một lời đồn cũ tại {place}."
+    },
+    "ev_hook_cast_secret_glimpse": {
+      "title": "Nét ẩn khuất sau lời nói của {other}",
+      "text": "Giữa cuộc đàm đạo tại {place}, ánh mắt {other} ({other_realm}) thoáng khựng lại khi nhắc chuyện cũ — rõ ràng trong lòng đối phương đang giấu một bí mật lớn.",
+      "log": "{root} nhận ra nét ẩn khuất trong lời nói của {other} tại {place}."
+    },
+    "ev_hook_cast_want_aid": {
+      "title": "Tâm nguyện gửi gắm của {other}",
+      "text": "Nhìn ngươi một hồi lâu tại {place}, {other} ({other_realm}) trầm giọng hỏi: \"Nếu có một việc khó cần người ngoài cuộc kín tiếng, đạo hữu có nguyện góp sức chăng?\"",
+      "log": "{other} thăm dò ý định hợp tác của {root} tại {place}."
+    }
+  }
+}

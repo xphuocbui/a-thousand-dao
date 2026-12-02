@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "locale": "vi",
+  "domain": "creatures_linh_thu",
+  "records": {
+    "crane_raptor": {
+      "name": "Hạc Ưng"
+    },
+    "spirit_bird": {
+      "name": "Linh Điểu"
+    },
+    "wolf_hound": {
+      "name": "Lang Khuyển"
+    },
+    "spirit_steed": {
+      "name": "Linh Mã"
+    },
+    "sable_marten": {
+      "name": "Điêu Thử"
+    },
+    "lynx_tiger": {
+      "name": "Báo Hổ"
+    },
+    "cattle_turtle": {
+      "name": "Linh Ngưu / Huyền Quy"
+    },
+    "seal_aquatic": {
+      "name": "Thủy Thú"
+    }
+  }
+}

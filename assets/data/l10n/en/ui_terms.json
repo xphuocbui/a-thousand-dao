@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "ui_terms",
+  "records": {
+    "linh_thach": {
+      "title": "Spirit stones (linh thạch)",
+      "summary": "The only money of the cultivation world.",
+      "body": "Stones holding condensed [[linh_khi|spiritual qi]]. Markets, sect services and teleport arrays price in them; they also fuel formations and a [[dong_phu|cave abode]]."
+    },
+    "linh_khi": {
+      "title": "Spiritual qi (linh khí)",
+      "summary": "The world's energy that cultivators draw in.",
+      "body": "Its density differs from place to place and decides how fast your [[tu_vi|cultivation base]] grows there. Your [[linh_can|spiritual root]] decides which elements you draw best."
+    },
+    "dong_phu": {
+      "title": "Cave abode (động phủ)",
+      "summary": "Your home: a room where you cultivate and keep things.",
+      "body": "A spirit-gathering array there raises the [[linh_khi|spiritual qi]] density of your room. It is paid for in [[linh_thach|spirit stones]]."
+    },
+    "tu_vi": {
+      "title": "Cultivation base (tu vi)",
+      "summary": "How far you have cultivated in your current level.",
+      "body": "It grows each season you cultivate. When it is full, you attempt a [[dot_pha|breakthrough]] to the next level of your [[canh_gioi|realm]]."
+    },
+    "dot_pha": {
+      "title": "Breakthrough (đột phá)",
+      "summary": "The attempt to rise to the next level or realm.",
+      "body": "A failed attempt costs time and can hurt you. A [[binh_canh|bottleneck]] holds you at a realm's last level until a breakthrough succeeds."
+    },
+    "binh_canh": {
+      "title": "Bottleneck (bình cảnh)",
+      "summary": "The wall at the end of a realm.",
+      "body": "Only a successful [[dot_pha|breakthrough]] passes it; until then your [[tu_vi|cultivation base]] stops growing."
+    },
+    "canh_gioi": {
+      "title": "Realm (cảnh giới)",
+      "summary": "The great stages of cultivation.",
+      "body": "From [[luyen_khi|Qi Refining (Luyện Khí)]] through Foundation Establishment (Trúc Cơ), Core Formation (Kết Đan) and Nascent Soul (Nguyên Anh) to Deity Transformation (Hóa Thần). Each realm adds [[tho_nguyen|lifespan]]."
+    },
+    "luyen_khi": {
+      "title": "Qi Refining (Luyện Khí)",
+      "summary": "The first realm: ten layers (tầng).",
+      "body": "You start here, far weaker than most cultivators of the same realm. Each layer needs a fuller [[tu_vi|cultivation base]]; the stages are early, middle and late (sơ kỳ, trung kỳ, hậu kỳ)."
+    },
+    "tho_nguyen": {
+      "title": "Lifespan (thọ nguyên)",
+      "summary": "How long you can live; when age reaches it, your life ends.",
+      "body": "Each [[canh_gioi|realm]] you reach adds lifespan. Every [[mua|season]] you spend uses a quarter of a year."
+    },
+    "mua": {
+      "title": "Season (mùa)",
+      "summary": "One turn: a quarter of a year.",
+      "body": "You choose one season focus, do any free actions, then end the turn. Each season costs [[tho_nguyen|lifespan]]."
+    },
+    "linh_can": {
+      "title": "Spiritual root (linh căn)",
+      "summary": "Your affinity for the five elements, set at birth.",
+      "body": "Its purity per element decides how well you draw each element's [[linh_khi|spiritual qi]] and which arts suit you."
+    },
+    "wiki.tooltips": {
+      "title": "Tooltips & Pinning",
+      "summary": "Rest 1s, middle-click, or press Q to pin a tooltip and follow underlined term links.",
+      "body": "Hovering any number or term opens a live breakdown. Rest for 1 second, middle-click, or press Q from the keyboard to pin the tooltip in place, then follow highlighted links like [[linh_khi|spiritual qi]] or [[tu_vi|cultivation base]] to inspect nested rules."
+    },
+    "wiki.seasons": {
+      "title": "Seasons & Focuses",
+      "summary": "Pick one Season Focus each quarter-year, take free actions around it, then press End Turn.",
+      "body": "Every [[mua|season]] advances time by a quarter of a year and spends [[tho_nguyen|lifespan]]. Choose a Season Focus in the bottom-right, perform free actions around it, and end the turn. Timed free actions trim the remaining focus share for that season."
+    },
+    "wiki.breakthroughs": {
+      "title": "Breakthroughs & Bottlenecks",
+      "summary": "At a realm bottleneck, cultivation pauses until a breakthrough succeeds.",
+      "body": "Reaching the end of a [[canh_gioi|realm]] triggers a [[binh_canh|bottleneck]]. Your [[tu_vi|cultivation base]] stops growing until you attempt a [[dot_pha|breakthrough]] with a breakthrough pill or a bare attempt. Failed attempts raise heart demon and can trigger qi deviation."
+    },
+    "wiki.herbs_alchemy": {
+      "title": "Spirit Herbs & Alchemy",
+      "summary": "Spirit herbs age only while planted; use the Plant Plan to maximize breakthrough brews.",
+      "body": "Spirit herbs planted in your [[dong_phu|cave abode]] Spirit Field age each [[mua|season]] according to climate fit and herb growth. Use the staggered Plant Plan to align main and companion herbs before your [[tho_nguyen|lifespan]] runs out."
+    },
+    "wiki.dao_do": {
+      "title": "Đạo Đồ (Dao Diagram)",
+      "summary": "Spend Đạo Đồ points on connected Dao marks to shape your build.",
+      "body": "Advancing levels and [[canh_gioi|realms]] grants Đạo Đồ points. Spend them on connected Dao marks radiating from your chosen start; hover any distant node to preview the shortest route and cumulative stat gains."
+    },
+    "wiki.combat_formations": {
+      "title": "Combat & Formation Diagrams",
+      "summary": "Configure separate Foreseen and Ambush Formation Diagrams and watch zero-qi defence.",
+      "body": "Foreseen fights let you lay a full combat formation diagram for [[linh_thach|spirit stones]] fuel, while sudden Ambushes and Blind fights snap to your carried Ambush preset. Standing wards consume spiritual power on hits, so balance ward efficiency with body defence."
+    },
+    "wiki.market_auctions": {
+      "title": "Markets, Barter & Auctions",
+      "summary": "Stalls carry common goods; rare Tier 2+ treasures move through Barter, Pavilions, and Auctions.",
+      "body": "Tier-1 market stalls trade common goods priced in [[linh_thach|spirit stones]]. Rare Tier-2+ gear, manuals, and elixirs trade via direct NPC Barter, sect Pavilions, and staggered quadrennial Great-Seat or Trade-City Auctions, with won lots held safely in each place's Claim Box."
+    },
+    "wiki.cave_abode": {
+      "title": "Cave Abode & Works",
+      "summary": "Abode grade sets work slots and free levels; unpaid upkeep fades works and lowers grade.",
+      "body": "Your [[dong_phu|cave abode]] houses spirit-gathering arrays, Spirit Fields, and crafting works. Raising grade unlocks more slots and free work levels up to your [[canh_gioi|realm]] cap; unpaid upkeep fades upkept works and lowers Grade 2+ abodes after four unpaid seasons."
+    }
+  }
+}

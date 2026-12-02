@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "dao_do_capabilities",
+  "records": {
+    "1": {
+      "name": "Twin Arms in Harmony",
+      "desc": "Two magic treasures of the same kind work as a pair: +15% attack for the pair."
+    },
+    "2": {
+      "name": "Divided Divine Sense",
+      "desc": "+1 magic treasure slot and +20% divine sense."
+    },
+    "3": {
+      "name": "Treasure Nurtured Within",
+      "desc": "One chosen treasure is nurtured within the body: +1 extra item slot, and it grows +1% per year, up to +50%."
+    },
+    "4": {
+      "name": "Blood Commands Spirit",
+      "desc": "20% of vitality counts as spiritual power; below 30% vitality, -20% attack."
+    },
+    "5": {
+      "name": "Soul Leaves the Body",
+      "desc": "Once per realm, survive a death in an event at 5% vitality, losing one stage."
+    },
+    "6": {
+      "name": "Twin Technique Cultivation",
+      "desc": "A second main method at 50% speed with its full bonuses."
+    },
+    "7": {
+      "name": "Embryonic Breath",
+      "desc": "Age at three-quarters speed during closed-door cultivation."
+    },
+    "8": {
+      "name": "Dao in Dreams",
+      "desc": "Seasons spent travelling also cultivate, at 50% rate."
+    },
+    "9": {
+      "name": "Great Essence-Draining Art",
+      "desc": "Defeating a cultivator gives cultivation base worth 5% of the current stage; heart demon +2."
+    },
+    "10": {
+      "name": "Divided Furnace Flame",
+      "desc": "Brew two recipes in one season."
+    },
+    "11": {
+      "name": "Strange Pill Reborn",
+      "desc": "A failed brew has a 30% chance of a random lesser pill instead of ash."
+    },
+    "12": {
+      "name": "Hundred Herbs Kept Alive",
+      "desc": "Harvested herbs keep aging in the bag at half speed."
+    },
+    "13": {
+      "name": "Endless Talismans",
+      "desc": "+30 talisman preservation (dampened chance a used talisman is not consumed)."
+    },
+    "14": {
+      "name": "Portable Cave Abode",
+      "desc": "Formations and spirit fields work wherever you are; the field can be tended anywhere."
+    },
+    "15": {
+      "name": "Formation Within a Formation",
+      "desc": "Formations may exceed their maximum by 2 levels; upkeep for those levels x2."
+    },
+    "16": {
+      "name": "Ten Thousand Beasts, One Heart",
+      "desc": "+2 spirit beasts kept, loyalty floor 30, +50% swarm control budget, +1 insect colony slot. Closes: -15% non-companion art/basic damage-more and +15% art linh lực cost; mutually exclusive with Beast Soul Union."
+    },
+    "17": {
+      "name": "Beast Soul Union",
+      "desc": "Doubles your sole deployed companion's base strike share (and unlocks +1 realm advancement, or +20% compile-time power & speed if Natal). Closes: -1 art slot and only 1 companion fights with you; mutually exclusive with Ten Thousand Beasts, One Heart."
+    },
+    "18": {
+      "name": "Reading Heaven's Secrets",
+      "desc": "See every choice's success and failure outcomes before choosing."
+    },
+    "19": {
+      "name": "Child of Fortune",
+      "desc": "Once per realm, reroll a failed event check."
+    },
+    "20": {
+      "name": "Concealed Breath",
+      "desc": "Others see you two stages lower; hostile events -30% frequency."
+    },
+    "21": {
+      "name": "Blink Mark",
+      "desc": "Once a year, travel instantly to any visited place."
+    },
+    "22": {
+      "name": "Last Radiance",
+      "desc": "With under 5 years of lifespan left, one pill attempt per realm is up to x2, capped."
+    },
+    "23": {
+      "name": "Burning Life to Break Through",
+      "desc": "After a failed pill attempt, burn 10 years (5% of the realm's lifespan if more) to retry at once."
+    },
+    "24": {
+      "name": "Mutation Awakening",
+      "desc": "Each completed realm breakthrough gives one more roll to every unowned, non-declined derived variant whose requirement is met."
+    },
+    "25": {
+      "name": "Heart Demon Turned to Strength",
+      "desc": "Heart demon above 50 adds attack; qi deviation chance x2."
+    }
+  }
+}

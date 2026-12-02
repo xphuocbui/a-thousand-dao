@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "locale": "vi",
+  "domain": "items_treasures",
+  "records": {
+    "linh_can_qua": {
+      "name": "Linh Căn Quả",
+      "desc": "Kỳ quả ngàn năm mới chín một lần; dùng vào có thể kết thêm linh căn mới."
+    },
+    "dao_an": {
+      "name": "Đạo Ấn",
+      "desc": "Chìa khóa Đạo Ấn: dùng một lần để khai mở một cụm đạo văn ẩn trên Đạo Đồ."
+    }
+  }
+}

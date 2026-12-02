@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "locale": "vi",
+  "domain": "ui_terms",
+  "records": {
+    "linh_thach": {
+      "title": "Linh thạch",
+      "summary": "Đồng tiền duy nhất của thế giới tu tiên.",
+      "body": "Đá chứa [[linh_khi|linh khí]] cô đọng. Phường thị, tông môn và truyền tống trận đều tính bằng linh thạch; nó còn cấp năng lượng cho trận pháp và [[dong_phu|động phủ]]."
+    },
+    "linh_khi": {
+      "title": "Linh khí",
+      "summary": "Nguồn linh năng thiên địa mà tu sĩ hấp thu để tu luyện.",
+      "body": "Mật độ linh khí thay đổi theo địa điểm và quyết định tốc độ tăng [[tu_vi|tu vi]]. [[linh_can|Linh căn]] quyết định hệ linh khí ngươi hấp thu tốt nhất."
+    },
+    "dong_phu": {
+      "title": "Động phủ",
+      "summary": "Nơi cư ngụ để tĩnh tu, trồng linh điền và bày trận pháp.",
+      "body": "Tụ Linh Trận trong động phủ nâng mật độ [[linh_khi|linh khí]] nơi tu luyện, duy trì bằng [[linh_thach|linh thạch]]."
+    },
+    "tu_vi": {
+      "title": "Tu vi",
+      "summary": "Độ sâu tích lũy linh lực ở tầng cảnh giới hiện tại.",
+      "body": "Tăng lên qua mỗi mùa tu luyện. Khi đầy, ngươi có thể [[dot_pha|đột phá]] lên tầng hoặc [[canh_gioi|cảnh giới]] kế tiếp."
+    },
+    "dot_pha": {
+      "title": "Đột phá",
+      "summary": "Lần xung kích tiến lên tầng hoặc cảnh giới cao hơn.",
+      "body": "Thất bại sẽ tốn thời gian và có thể gây thương tổn. [[binh_canh|Bình cảnh]] giữ chân tu sĩ ở cuối cảnh giới cho đến khi đột phá thành công."
+    },
+    "binh_canh": {
+      "title": "Bình cảnh",
+      "summary": "Bức tường ngăn cản ở cuối mỗi đại cảnh giới.",
+      "body": "Chỉ có [[dot_pha|đột phá]] thành công mới vượt qua được; trước đó [[tu_vi|tu vi]] không thể tăng thêm."
+    },
+    "canh_gioi": {
+      "title": "Cảnh giới",
+      "summary": "Năm đại bậc tu hành của tu sĩ.",
+      "body": "Từ [[luyen_khi|Luyện Khí]] qua Trúc Cơ, Kết Đan, Nguyên Anh đến Hóa Thần. Mỗi đại cảnh giới gia tăng [[tho_nguyen|thọ nguyên]] và thực lực vượt bậc."
+    },
+    "luyen_khi": {
+      "title": "Luyện Khí",
+      "summary": "Cảnh giới khởi đầu gồm mười tầng.",
+      "body": "Giai đoạn đầu tiên trên con đường tu tiên trước khi xung kích Trúc Cơ."
+    },
+    "tho_nguyen": {
+      "title": "Thọ nguyên",
+      "summary": "Giới hạn tuổi thọ tự nhiên của tu sĩ.",
+      "body": "Mỗi lần vượt qua đại [[canh_gioi|cảnh giới]] sẽ gia tăng thọ nguyên đáng kể."
+    },
+    "mua": {
+      "title": "Season (mùa)",
+      "summary": "One turn: a quarter of a year.",
+      "body": "You choose one season focus, do any free actions, then end the turn. Each season costs [[tho_nguyen|lifespan]]."
+    },
+    "linh_can": {
+      "title": "Linh căn",
+      "summary": "Tư chất thiên phú quyết định sự hòa hợp với ngũ hành và biến dị.",
+      "body": "Càng ít hệ linh căn cơ bản thì tốc độ hấp thu [[linh_khi|linh khí]] càng thuần khiết."
+    },
+    "wiki.tooltips": {
+      "title": "Tooltips & Pinning",
+      "summary": "Rest 1s, middle-click, or press Q to pin a tooltip and follow underlined term links.",
+      "body": "Hovering any number or term opens a live breakdown. Rest for 1 second, middle-click, or press Q from the keyboard to pin the tooltip in place, then follow highlighted links like [[linh_khi|spiritual qi]] or [[tu_vi|cultivation base]] to inspect nested rules."
+    },
+    "wiki.seasons": {
+      "title": "Seasons & Focuses",
+      "summary": "Pick one Season Focus each quarter-year, take free actions around it, then press End Turn.",
+      "body": "Every [[mua|season]] advances time by a quarter of a year and spends [[tho_nguyen|lifespan]]. Choose a Season Focus in the bottom-right, perform free actions around it, and end the turn. Timed free actions trim the remaining focus share for that season."
+    },
+    "wiki.breakthroughs": {
+      "title": "Breakthroughs & Bottlenecks",
+      "summary": "At a realm bottleneck, cultivation pauses until a breakthrough succeeds.",
+      "body": "Reaching the end of a [[canh_gioi|realm]] triggers a [[binh_canh|bottleneck]]. Your [[tu_vi|cultivation base]] stops growing until you attempt a [[dot_pha|breakthrough]] with a breakthrough pill or a bare attempt. Failed attempts raise heart demon and can trigger qi deviation."
+    },
+    "wiki.herbs_alchemy": {
+      "title": "Spirit Herbs & Alchemy",
+      "summary": "Spirit herbs age only while planted; use the Plant Plan to maximize breakthrough brews.",
+      "body": "Spirit herbs planted in your [[dong_phu|cave abode]] Spirit Field age each [[mua|season]] according to climate fit and herb growth. Use the staggered Plant Plan to align main and companion herbs before your [[tho_nguyen|lifespan]] runs out."
+    },
+    "wiki.dao_do": {
+      "title": "Đạo Đồ (Dao Diagram)",
+      "summary": "Spend Đạo Đồ points on connected Dao marks to shape your build.",
+      "body": "Advancing levels and [[canh_gioi|realms]] grants Đạo Đồ points. Spend them on connected Dao marks radiating from your chosen start; hover any distant node to preview the shortest route and cumulative stat gains."
+    },
+    "wiki.combat_formations": {
+      "title": "Combat & Formation Diagrams",
+      "summary": "Configure separate Foreseen and Ambush Formation Diagrams and watch zero-qi defence.",
+      "body": "Foreseen fights let you lay a full combat formation diagram for [[linh_thach|spirit stones]] fuel, while sudden Ambushes and Blind fights snap to your carried Ambush preset. Standing wards consume spiritual power on hits, so balance ward efficiency with body defence."
+    },
+    "wiki.market_auctions": {
+      "title": "Markets, Barter & Auctions",
+      "summary": "Stalls carry common goods; rare Tier 2+ treasures move through Barter, Pavilions, and Auctions.",
+      "body": "Tier-1 market stalls trade common goods priced in [[linh_thach|spirit stones]]. Rare Tier-2+ gear, manuals, and elixirs trade via direct NPC Barter, sect Pavilions, and staggered quadrennial Great-Seat or Trade-City Auctions, with won lots held safely in each place's Claim Box."
+    },
+    "wiki.cave_abode": {
+      "title": "Cave Abode & Works",
+      "summary": "Abode grade sets work slots and free levels; unpaid upkeep fades works and lowers grade.",
+      "body": "Your [[dong_phu|cave abode]] houses spirit-gathering arrays, Spirit Fields, and crafting works. Raising grade unlocks more slots and free work levels up to your [[canh_gioi|realm]] cap; unpaid upkeep fades upkept works and lowers Grade 2+ abodes after four unpaid seasons."
+    }
+  }
+}

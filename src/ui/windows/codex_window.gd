@@ -220,6 +220,9 @@ func _build_book_nav(parent: Control, books: Array) -> void:
 func _make_book_button(b: Dictionary, is_compact: bool) -> Button:
 	var bid: String = str(b.get("id", ""))
 	var bname: String = str(b.get("name", bid))
+	var nk: String = str(b.get("name_key", ""))
+	if not nk.is_empty() and _loc().has_key(nk):
+		bname = _loc().t(nk)
 	var seen_n: int = int(b.get("seen", 0))
 	var known_n: int = int(b.get("known", 0))
 	var earned_n: int = int(b.get("earned", 0))
@@ -622,7 +625,7 @@ func _build_achievements_view(parent: Control, av: Dictionary) -> void:
 			continue
 		var cat: Dictionary = raw_cat as Dictionary
 		var cid: String = str(cat.get("id", ""))
-		var cname: String = str(cat.get("name", cid))
+		var cname: String = _resolve_ach_field("cat." + cid, "name", cat, "en", str(cat.get("name", cid)))
 		var cearned: int = int(cat.get("earned_count", 0))
 		var ctotal: int = int(cat.get("total", 0))
 		var cat_box: VBoxContainer = section_in(parent, "ach_cat_" + cid, "%s  (%d / %d)" % [cname, cearned, ctotal])
@@ -766,8 +769,8 @@ func _build_achievement_card(
 	can_trib: bool
 ) -> void:
 	var aid: String = str(e.get("id", ""))
-	var ename: String = str(e.get("name", aid))
-	var edesc: String = str(e.get("desc", ""))
+	var ename: String = _resolve_ach_field(aid, "name", e, "vi", str(e.get("name", aid)))
+	var edesc: String = _resolve_ach_field(aid, "desc", e, "en", str(e.get("desc", "")))
 	var is_earned: bool = bool(e.get("earned", false))
 	var is_one_life: bool = bool(e.get("one_life", false))
 	var req_trib: bool = bool(e.get("requires_tribulation", false))
@@ -1055,6 +1058,15 @@ static func _map_reason_key(reason_key: String, params: Dictionary, fallback: St
 	if UI_STRINGS.has(reason_key):
 		return _ui_text(reason_key, params)
 	return fallback if fallback != "" else reason_key
+
+
+func _resolve_ach_field(record_id: String, field: String, base_rec: Dictionary, base_locale: String, fallback: String) -> String:
+	var l: Loc = _loc()
+	if l != null and not record_id.is_empty():
+		var resolved: String = l.resolve_data("meta_achievements", record_id, field, base_rec, base_locale)
+		if not resolved.is_empty() and not resolved.begins_with("[MISSING:"):
+			return resolved
+	return fallback
 
 
 static func _ui_text(key: String, params: Dictionary = {}) -> String:

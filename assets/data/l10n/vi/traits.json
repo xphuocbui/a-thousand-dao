@@ -1,0 +1,671 @@
+{
+  "schema_version": 1,
+  "locale": "vi",
+  "domain": "traits",
+  "records": {
+    "brave": {
+      "name": "dũng mãnh",
+      "summary": "dũng mãnh — Brave"
+    },
+    "cautious": {
+      "name": "thận trọng",
+      "summary": "thận trọng — Cautious"
+    },
+    "calm": {
+      "name": "trầm tĩnh",
+      "summary": "trầm tĩnh — Calm"
+    },
+    "wrathful": {
+      "name": "nóng nảy",
+      "summary": "nóng nảy — Wrathful"
+    },
+    "content": {
+      "name": "an phận",
+      "summary": "an phận — Content"
+    },
+    "ambitious": {
+      "name": "dã tâm",
+      "summary": "dã tâm — Ambitious"
+    },
+    "diligent": {
+      "name": "cần mẫn",
+      "summary": "cần mẫn — Diligent"
+    },
+    "lazy": {
+      "name": "biếng nhác",
+      "summary": "biếng nhác — Lazy"
+    },
+    "forgiving": {
+      "name": "khoan dung",
+      "summary": "khoan dung — Forgiving"
+    },
+    "vengeful": {
+      "name": "thù dai",
+      "summary": "thù dai — Vengeful"
+    },
+    "generous": {
+      "name": "khoan hậu",
+      "summary": "khoan hậu — Generous"
+    },
+    "greedy": {
+      "name": "tham lam",
+      "summary": "tham lam — Greedy"
+    },
+    "gregarious": {
+      "name": "hào sảng",
+      "summary": "hào sảng — Gregarious"
+    },
+    "reclusive": {
+      "name": "ẩn dật",
+      "summary": "ẩn dật — Reclusive"
+    },
+    "honest": {
+      "name": "chân thật",
+      "summary": "chân thật — Honest"
+    },
+    "deceitful": {
+      "name": "gian trá",
+      "summary": "gian trá — Deceitful"
+    },
+    "humble": {
+      "name": "khiêm tốn",
+      "summary": "khiêm tốn — Humble"
+    },
+    "arrogant": {
+      "name": "kiêu ngạo",
+      "summary": "kiêu ngạo — Arrogant"
+    },
+    "just": {
+      "name": "công chính",
+      "summary": "công chính — Just"
+    },
+    "arbitrary": {
+      "name": "độc đoán",
+      "summary": "độc đoán — Arbitrary"
+    },
+    "patient": {
+      "name": "nhẫn nại",
+      "summary": "nhẫn nại — Patient"
+    },
+    "impatient": {
+      "name": "nóng vội",
+      "summary": "nóng vội — Impatient"
+    },
+    "temperate": {
+      "name": "điều độ",
+      "summary": "điều độ — Temperate"
+    },
+    "indulgent": {
+      "name": "hưởng lạc",
+      "summary": "hưởng lạc — Indulgent"
+    },
+    "trusting": {
+      "name": "cả tin",
+      "summary": "cả tin — Trusting"
+    },
+    "paranoid": {
+      "name": "đa nghi",
+      "summary": "đa nghi — Paranoid"
+    },
+    "devout": {
+      "name": "mộ đạo",
+      "summary": "mộ đạo — Devout"
+    },
+    "pragmatic": {
+      "name": "thực dụng",
+      "summary": "thực dụng — Pragmatic"
+    },
+    "stubborn": {
+      "name": "cố chấp",
+      "summary": "cố chấp — Stubborn"
+    },
+    "fickle": {
+      "name": "thất thường",
+      "summary": "thất thường — Fickle"
+    },
+    "compassionate": {
+      "name": "từ bi",
+      "summary": "từ bi — Compassionate"
+    },
+    "callous": {
+      "name": "lạnh lùng",
+      "summary": "lạnh lùng — Callous"
+    },
+    "cruel": {
+      "name": "tàn nhẫn",
+      "summary": "tàn nhẫn — Cruel"
+    },
+    "warlike": {
+      "name": "hiếu chiến",
+      "summary": "hiếu chiến — Warlike"
+    },
+    "peaceable": {
+      "name": "ôn hòa",
+      "summary": "ôn hòa — Peaceable"
+    },
+    "loyal": {
+      "name": "trung thành",
+      "summary": "trung thành — Loyal"
+    },
+    "faithless": {
+      "name": "bạc nghĩa",
+      "summary": "bạc nghĩa — Faithless"
+    },
+    "strategist": {
+      "name": "binh gia",
+      "summary": "binh gia — Strategist"
+    },
+    "steward": {
+      "name": "chưởng quỹ",
+      "summary": "chưởng quỹ — Steward"
+    },
+    "diplomat": {
+      "name": "thuyết khách",
+      "summary": "thuyết khách — Diplomat"
+    },
+    "merchant": {
+      "name": "thương gia",
+      "summary": "thương gia — Merchant"
+    },
+    "teacher": {
+      "name": "truyền đạo",
+      "summary": "truyền đạo — Teacher"
+    },
+    "schemer": {
+      "name": "mưu sĩ",
+      "summary": "mưu sĩ — Schemer"
+    },
+    "alchemist": {
+      "name": "đan sư",
+      "summary": "đan sư — Alchemist"
+    },
+    "refiner": {
+      "name": "luyện khí sư",
+      "summary": "luyện khí sư — Refiner"
+    },
+    "formation_master": {
+      "name": "trận sư",
+      "summary": "trận sư — Formation master"
+    },
+    "talisman_maker": {
+      "name": "phù sư",
+      "summary": "phù sư — Talisman maker"
+    },
+    "beast_tamer": {
+      "name": "ngự thú sư",
+      "summary": "ngự thú sư — Beast tamer"
+    },
+    "herbalist": {
+      "name": "linh thực sư",
+      "summary": "linh thực sư — Herbalist"
+    },
+    "duelist": {
+      "name": "đấu sĩ",
+      "summary": "đấu sĩ — Duelist"
+    },
+    "wanderer": {
+      "name": "du hiệp",
+      "summary": "du hiệp — Wanderer"
+    },
+    "spirit_eyed": {
+      "name": "linh nhãn",
+      "summary": "linh nhãn — Spirit-eyed"
+    },
+    "hollow_souled": {
+      "name": "hồn khuyết",
+      "summary": "hồn khuyết — Hollow-souled"
+    },
+    "pure_hearted": {
+      "name": "xích tử tâm",
+      "summary": "xích tử tâm — Pure-hearted"
+    },
+    "demon_seeded": {
+      "name": "ma chủng",
+      "summary": "ma chủng — Demon-seeded"
+    },
+    "scarred": {
+      "name": "chiến thương",
+      "summary": "chiến thương — Scarred"
+    },
+    "battle_hardened": {
+      "name": "bách chiến",
+      "summary": "bách chiến — Battle-hardened"
+    },
+    "shaken": {
+      "name": "kinh hồn",
+      "summary": "kinh hồn — Shaken"
+    },
+    "renowned": {
+      "name": "thành danh",
+      "summary": "thành danh — Renowned"
+    },
+    "disgraced": {
+      "name": "ô danh",
+      "summary": "ô danh — Disgraced"
+    },
+    "humbled": {
+      "name": "khuất phục",
+      "summary": "khuất phục — Humbled"
+    },
+    "embittered": {
+      "name": "oán hận",
+      "summary": "oán hận — Embittered"
+    },
+    "grudge": {
+      "name": "thù hận",
+      "summary": "thù hận — Grudge"
+    },
+    "lovestruck": {
+      "name": "si tình",
+      "summary": "si tình — Lovestruck"
+    },
+    "grieving": {
+      "name": "tang thương",
+      "summary": "tang thương — Grieving"
+    },
+    "sworn_sibling": {
+      "name": "kết nghĩa",
+      "summary": "kết nghĩa — Sworn sibling"
+    },
+    "life_debt": {
+      "name": "ân cứu mạng",
+      "summary": "ân cứu mạng — Life-debt"
+    },
+    "hunted": {
+      "name": "bị truy sát",
+      "summary": "bị truy sát — Hunted"
+    },
+    "enlightened": {
+      "name": "đốn ngộ",
+      "summary": "đốn ngộ — Enlightened"
+    },
+    "oath_bound": {
+      "name": "lập thệ",
+      "summary": "lập thệ — Oath-bound"
+    },
+    "demon_tainted": {
+      "name": "nhiễm ma",
+      "summary": "nhiễm ma — Demon-tainted"
+    },
+    "sect_raised": {
+      "name": "tông môn dưỡng",
+      "summary": "tông môn dưỡng — Sect-raised"
+    },
+    "clan_heir": {
+      "name": "thế gia tử",
+      "summary": "thế gia tử — Clan heir"
+    },
+    "mortal_noble": {
+      "name": "quý tộc phàm trần",
+      "summary": "quý tộc phàm trần — Mortal noble"
+    },
+    "scholar_family": {
+      "name": "thư hương môn đệ",
+      "summary": "thư hương môn đệ — Scholar's child"
+    },
+    "street_orphan": {
+      "name": "cô nhi đầu đường",
+      "summary": "cô nhi đầu đường — Street orphan"
+    },
+    "village_born": {
+      "name": "thôn dã",
+      "summary": "thôn dã — Village-born"
+    },
+    "merchant_child": {
+      "name": "thương gia tử",
+      "summary": "thương gia tử — Merchant's child"
+    },
+    "temple_raised": {
+      "name": "tự viện dưỡng",
+      "summary": "tự viện dưỡng — Temple-raised"
+    },
+    "wild_raised": {
+      "name": "sơn dã",
+      "summary": "sơn dã — Wild-raised"
+    },
+    "war_orphan": {
+      "name": "chiến loạn cô nhi",
+      "summary": "chiến loạn cô nhi — War orphan"
+    },
+    "servant_born": {
+      "name": "nô bộc xuất thân",
+      "summary": "nô bộc xuất thân — Servant-born"
+    },
+    "hermit_taught": {
+      "name": "ẩn sĩ truyền",
+      "summary": "ẩn sĩ truyền — Hermit-taught"
+    },
+    "quick_minded": {
+      "name": "thông tuệ / tuệ căn / thiên tài",
+      "summary": "thông tuệ / tuệ căn / thiên tài — Quick-minded / Brilliant / Genius",
+      "tier_names": [
+        "thông tuệ",
+        "tuệ căn",
+        "thiên tài"
+      ]
+    },
+    "slow_witted": {
+      "name": "trì độn / ngu muội / đần độn",
+      "summary": "trì độn / ngu muội / đần độn — Slow / Dim / Dull-witted",
+      "tier_names": [
+        "trì độn",
+        "ngu muội",
+        "đần độn"
+      ]
+    },
+    "sturdy_frame": {
+      "name": "tráng kiện / cường tráng / thiết cốt",
+      "summary": "tráng kiện / cường tráng / thiết cốt — Sturdy / Robust / Iron-framed",
+      "tier_names": [
+        "tráng kiện",
+        "cường tráng",
+        "thiết cốt"
+      ]
+    },
+    "frail_frame": {
+      "name": "yếu ớt / bệnh nhược / phế cốt",
+      "summary": "yếu ớt / bệnh nhược / phế cốt — Frail / Sickly / Broken-framed",
+      "tier_names": [
+        "yếu ớt",
+        "bệnh nhược",
+        "phế cốt"
+      ]
+    },
+    "keen_soul": {
+      "name": "linh mẫn / thâm hồn / hải hồn",
+      "summary": "linh mẫn / thâm hồn / hải hồn — Keen / Deep / Vast-souled",
+      "tier_names": [
+        "linh mẫn",
+        "thâm hồn",
+        "hải hồn"
+      ]
+    },
+    "thin_soul": {
+      "name": "hồn bạc / hồn mê / hồn rỗng",
+      "summary": "hồn bạc / hồn mê / hồn rỗng — Thin / Clouded / Empty-souled",
+      "tier_names": [
+        "hồn bạc",
+        "hồn mê",
+        "hồn rỗng"
+      ]
+    },
+    "comely": {
+      "name": "thanh tú / mỹ mạo / khuynh thành",
+      "summary": "thanh tú / mỹ mạo / khuynh thành — Comely / Beautiful / Peerless",
+      "tier_names": [
+        "thanh tú",
+        "mỹ mạo",
+        "khuynh thành"
+      ]
+    },
+    "homely": {
+      "name": "tầm thường / xấu xí / mặt sẹo",
+      "summary": "tầm thường / xấu xí / mặt sẹo — Plain / Homely / Scarred-faced",
+      "tier_names": [
+        "tầm thường",
+        "xấu xí",
+        "mặt sẹo"
+      ]
+    },
+    "lucky": {
+      "name": "hữu phúc / phúc hậu / mệnh quý",
+      "summary": "hữu phúc / phúc hậu / mệnh quý — Lucky / Blessed / Fate-touched",
+      "tier_names": [
+        "hữu phúc",
+        "phúc hậu",
+        "mệnh quý"
+      ]
+    },
+    "unlucky": {
+      "name": "bạc phúc / mệnh khổ / tinh sát",
+      "summary": "bạc phúc / mệnh khổ / tinh sát — Unlucky / Ill-fated / Star-cursed",
+      "tier_names": [
+        "bạc phúc",
+        "mệnh khổ",
+        "tinh sát"
+      ]
+    },
+    "steady_heart": {
+      "name": "tâm định / tâm kiên / đạo tâm",
+      "summary": "tâm định / tâm kiên / đạo tâm — Steady / Unshaken / Dao-hearted",
+      "tier_names": [
+        "tâm định",
+        "tâm kiên",
+        "đạo tâm"
+      ]
+    },
+    "restless_heart": {
+      "name": "tâm loạn / tâm dao / tâm liệt",
+      "summary": "tâm loạn / tâm dao / tâm liệt — Restless / Wavering / Heart-cracked",
+      "tier_names": [
+        "tâm loạn",
+        "tâm dao",
+        "tâm liệt"
+      ]
+    },
+    "sword_heart": {
+      "name": "kiếm tâm",
+      "summary": "kiếm tâm — Sword heart"
+    },
+    "pill_fed": {
+      "name": "đan dược đôi",
+      "summary": "đan dược đôi — Pill-fed"
+    },
+    "perfect_foundation": {
+      "name": "hoàn mỹ đạo cơ",
+      "summary": "hoàn mỹ đạo cơ — Flawless foundation"
+    },
+    "flawed_foundation": {
+      "name": "đạo cơ hữu tì",
+      "summary": "đạo cơ hữu tì — Cracked foundation"
+    },
+    "body_tempered": {
+      "name": "luyện thể",
+      "summary": "luyện thể — Body-tempered"
+    },
+    "formation_mind": {
+      "name": "trận tâm",
+      "summary": "trận tâm — Array mind"
+    },
+    "beast_bonded": {
+      "name": "thú khế",
+      "summary": "thú khế — Beast-bonded"
+    },
+    "frost_veined": {
+      "name": "băng mạch",
+      "summary": "băng mạch — Frost-veined"
+    },
+    "fire_tempered": {
+      "name": "hỏa luyện",
+      "summary": "hỏa luyện — Fire-tempered"
+    },
+    "thunder_struck": {
+      "name": "lôi kích",
+      "summary": "lôi kích — Lightning-scarred"
+    },
+    "poison_proof": {
+      "name": "bách độc bất xâm",
+      "summary": "bách độc bất xâm — Poison-proofed"
+    },
+    "deviation_survivor": {
+      "name": "tẩu hỏa dư sinh",
+      "summary": "tẩu hỏa dư sinh — Deviation survivor"
+    },
+    "heart_demon_victor": {
+      "name": "trảm tâm ma",
+      "summary": "trảm tâm ma — Heart-demon victor"
+    },
+    "long_seclusion": {
+      "name": "bế quan lâu năm",
+      "summary": "bế quan lâu năm — Long-secluded"
+    },
+    "dual_cultivator": {
+      "name": "song tu",
+      "summary": "song tu — Dual cultivator"
+    },
+    "demonic_path": {
+      "name": "ma đạo",
+      "summary": "ma đạo — Demonic path"
+    },
+    "buddhist_path": {
+      "name": "phật tu",
+      "summary": "phật tu — Buddha's path"
+    },
+    "tribulation_survivor": {
+      "name": "độ kiếp dư sinh",
+      "summary": "độ kiếp dư sinh — Tribulation survivor"
+    },
+    "bloodline_awakened": {
+      "name": "huyết mạch thức tỉnh",
+      "summary": "huyết mạch thức tỉnh — Awakened bloodline"
+    },
+    "reborn_soul": {
+      "name": "chuyển thế",
+      "summary": "chuyển thế — Reborn soul"
+    },
+    "pure_root_devotee": {
+      "name": "đơn hệ chuyên tu",
+      "summary": "đơn hệ chuyên tu — One-element devotee"
+    },
+    "array_bound": {
+      "name": "trận khế",
+      "summary": "trận khế — Array-bound"
+    },
+    "pill_master_tongue": {
+      "name": "thường đan thiệt",
+      "summary": "thường đan thiệt — Pill-taster"
+    },
+    "forge_scarred": {
+      "name": "lò luyện thương",
+      "summary": "lò luyện thương — Forge-scarred"
+    },
+    "tea_master": {
+      "name": "trà nhân",
+      "summary": "trà nhân — Tea master"
+    },
+    "poet": {
+      "name": "thi nhân",
+      "summary": "thi nhân — Poet"
+    },
+    "calligrapher": {
+      "name": "thư gia",
+      "summary": "thư gia — Calligrapher"
+    },
+    "qin_player": {
+      "name": "cầm sư",
+      "summary": "cầm sư — Qin player"
+    },
+    "go_player": {
+      "name": "kỳ thủ",
+      "summary": "kỳ thủ — Go player"
+    },
+    "collector": {
+      "name": "tàng gia",
+      "summary": "tàng gia — Collector"
+    },
+    "gambler": {
+      "name": "đổ đồ",
+      "summary": "đổ đồ — Gambler"
+    },
+    "hunter": {
+      "name": "liệp nhân",
+      "summary": "liệp nhân — Hunter"
+    },
+    "gardener": {
+      "name": "viên đinh",
+      "summary": "viên đinh — Gardener"
+    },
+    "drinker": {
+      "name": "tửu đồ",
+      "summary": "tửu đồ — Drinker"
+    },
+    "chronicler": {
+      "name": "sử gia",
+      "summary": "sử gia — Chronicler"
+    },
+    "duel_seeker": {
+      "name": "khiêu chiến cuồng",
+      "summary": "khiêu chiến cuồng — Duel-seeker"
+    },
+    "teacher_at_heart": {
+      "name": "hảo vi sư",
+      "summary": "hảo vi sư — Born teacher"
+    },
+    "pilgrim": {
+      "name": "hành giả",
+      "summary": "hành giả — Pilgrim"
+    },
+    "old_wound": {
+      "name": "cựu thương",
+      "summary": "cựu thương — Old wound"
+    },
+    "cracked_dantian": {
+      "name": "đan điền liệt",
+      "summary": "đan điền liệt — Cracked dantian"
+    },
+    "meridian_scar": {
+      "name": "kinh mạch tổn",
+      "summary": "kinh mạch tổn — Scarred meridians"
+    },
+    "lingering_poison": {
+      "name": "dư độc",
+      "summary": "dư độc — Lingering poison"
+    },
+    "cold_toxin": {
+      "name": "hàn độc",
+      "summary": "hàn độc — Cold toxin"
+    },
+    "fire_poison": {
+      "name": "hỏa độc",
+      "summary": "hỏa độc — Fire poison"
+    },
+    "soul_wound": {
+      "name": "thần hồn tổn",
+      "summary": "thần hồn tổn — Soul wound"
+    },
+    "maimed": {
+      "name": "tàn tật",
+      "summary": "tàn tật — Maimed"
+    },
+    "blind": {
+      "name": "mù lòa",
+      "summary": "mù lòa — Blind"
+    },
+    "waning_years": {
+      "name": "thọ nguyên tương tận",
+      "summary": "thọ nguyên tương tận — Waning years"
+    },
+    "drowns_in_wine": {
+      "name": "mượn rượu",
+      "summary": "mượn rượu — Drowns in wine"
+    },
+    "buried_in_seclusion": {
+      "name": "trốn bế quan",
+      "summary": "trốn bế quan — Hides in seclusion"
+    },
+    "rage_flares": {
+      "name": "nộ hỏa công tâm",
+      "summary": "nộ hỏa công tâm — Rage flares"
+    },
+    "obsessive_training": {
+      "name": "khổ tu cuồng",
+      "summary": "khổ tu cuồng — Obsessive training"
+    },
+    "cold_detachment": {
+      "name": "tâm như chỉ thủy",
+      "summary": "tâm như chỉ thủy — Cold detachment"
+    },
+    "vengeance_vow": {
+      "name": "thề báo thù",
+      "summary": "thề báo thù — Vow of vengeance"
+    },
+    "faith_found": {
+      "name": "quy y",
+      "summary": "quy y — Found faith"
+    },
+    "hoarding": {
+      "name": "tích trữ cuồng",
+      "summary": "tích trữ cuồng — Hoarding"
+    }
+  }
+}

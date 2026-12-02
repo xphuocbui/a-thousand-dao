@@ -466,6 +466,10 @@ def run_repo_lint(repo_root: pathlib.Path, src_dir: pathlib.Path, ui_dir: pathli
     c_ui_en = (len(req_keys) - len(missing_en)) / total_req if req_keys else 1.0
     c_ui_vi = (len(req_keys) - len(missing_vi)) / total_req if req_keys else 1.0
 
+    # 4: Tier-2 P0 sidecar overlay coverage C_data(vi, "P0") & C_data(en, "P0")
+    p0_stats = lint_p0_overlays(data_dir)
+    violations.extend(p0_stats["violations"])
+
     return {
         "ok": len(violations) == 0,
         "required_ui_keys": len(req_keys),
@@ -473,6 +477,246 @@ def run_repo_lint(repo_root: pathlib.Path, src_dir: pathlib.Path, ui_dir: pathli
         "vi_catalog_entries": len(vi_entries),
         "C_ui_en": c_ui_en,
         "C_ui_vi": c_ui_vi,
+        "required_p0_records": p0_stats["required_p0_records"],
+        "C_data_vi_p0": p0_stats["C_data_vi_p0"],
+        "C_data_en_p0": p0_stats["C_data_en_p0"],
+        "violations": violations,
+    }
+
+
+def _expected_p0_record_ids(data_dir: pathlib.Path) -> dict[str, set[str]]:
+    """Computes required P0 Tier-2 overlay record IDs directly from base assets/data/*.json."""
+    expected: dict[str, set[str]] = {}
+
+    def _load(name: str) -> dict[str, Any] | None:
+        p = data_dir / f"{name}.json"
+        if not p.exists():
+            return None
+        return json.loads(p.read_text(encoding="utf-8"))
+
+    d = _load("cultivation_realms")
+    if d:
+        expected["cultivation_realms"] = {str(r["id"]) for r in d.get("realms", []) if isinstance(r, dict) and r.get("id")}
+
+    d = _load("character_attributes")
+    if d:
+        ids = {str(x["id"]) for x in d.get("thien_phu", []) if isinstance(x, dict) and x.get("id")}
+        ids |= {"grade_ha", "grade_trung", "grade_thuong", "grade_cuc_pham", "grade_thien"}
+        ids |= {str(x["id"]) for x in d.get("origins", []) if isinstance(x, dict) and x.get("id")}
+        expected["character_attributes"] = ids
+
+    d = _load("character_stat_labels")
+    if d and isinstance(d.get("labels"), dict):
+        expected["character_stat_labels"] = {str(k) for k in d["labels"].keys()}
+
+    d = _load("character_elements")
+    if d:
+        ids = {str(k) for k in d.get("elements", {}).keys()}
+        ids |= {str(v["id"]) for v in d.get("variants", []) if isinstance(v, dict) and v.get("id")}
+        ids |= {f"tier_{k}" for k in d.get("tiers", {}).keys()}
+        expected["character_elements"] = ids
+
+    d = _load("traits")
+    if d:
+        ids: set[str] = set()
+        for grp in ("personality", "callings", "fate", "gained", "upbringing", "talent", "path", "lifestyle", "health", "coping"):
+            for item in d.get(grp, []):
+                if isinstance(item, dict) and item.get("id"):
+                    ids.add(str(item["id"]))
+        expected["traits"] = ids
+
+    d = _load("meta_achievements")
+    if d:
+        ids = set()
+        for c in d.get("categories", []):
+            if isinstance(c, dict) and c.get("id"):
+                cid = str(c["id"])
+                ids.add(cid)
+                ids.add(f"cat.{cid}")
+        for a in d.get("achievements", []):
+            if isinstance(a, dict) and a.get("id"):
+                ids.add(str(a["id"]))
+        expected["meta_achievements"] = ids
+
+    d = _load("combat_effects")
+    if d and isinstance(d.get("effects"), dict):
+        expected["combat_effects"] = {str(k) for k in d["effects"].keys()}
+
+    for dom, list_key in (
+        ("items_herbs", "herbs"),
+        ("items_recipes", "recipes"),
+        ("items_materials", "materials"),
+        ("items_named", "named"),
+        ("items_treasures", "treasures"),
+        ("crafting_talismans", "talismans"),
+        ("crafting_diagrams", "diagrams"),
+        ("crafting_formations", "formations"),
+        ("dao_do_capabilities", "capabilities"),
+        ("dao", "ways"),
+        ("events_cultivation", "templates"),
+        ("events_hooks", "templates"),
+        ("events_templates", "templates"),
+        ("quest_templates", "templates"),
+    ):
+        d = _load(dom)
+        if d:
+            expected[dom] = {str(x["id"]) for x in d.get(list_key, []) if isinstance(x, dict) and x.get("id") is not None}
+
+    d = _load("items_artifacts")
+    if d:
+        ids = {f"grade.{x['id']}" for x in d.get("grades", []) if isinstance(x, dict) and x.get("id")}
+        ids |= {f"tier.{x['realm']}" for x in d.get("tiers", []) if isinstance(x, dict) and x.get("realm")}
+        ids |= {str(x["id"]) for x in d.get("bases", []) if isinstance(x, dict) and x.get("id")}
+        ids |= {f"affix.{x['id']}" for x in d.get("affixes", []) if isinstance(x, dict) and x.get("id")}
+        expected["items_artifacts"] = ids
+
+    d = _load("items_cong_phap")
+    if d:
+        ids = {f"tier.{x['id']}" for x in d.get("tiers", []) if isinstance(x, dict) and x.get("id")}
+        ids |= {str(x["id"]) for x in d.get("templates", []) if isinstance(x, dict) and x.get("id")}
+        expected["items_cong_phap"] = ids
+
+    for dom, dict_key in (
+        ("creatures_linh_thu", "beast_families"),
+        ("creatures_linh_trung", "species"),
+        ("combat_library", "arts"),
+        ("dao_do_side_trees", "templates"),
+    ):
+        d = _load(dom)
+        if d and isinstance(d.get(dict_key), dict):
+            expected[dom] = {str(k) for k in d[dict_key].keys()}
+
+    d = _load("dao_do_map")
+    if d:
+        expected["dao_do_map"] = {str(n["id"]) for n in d.get("nodes", []) if isinstance(n, dict) and n.get("name")}
+
+    d = _load("events_stories")
+    if d:
+        ids = {str(x["id"]) for x in d.get("stories", []) if isinstance(x, dict) and x.get("id")}
+        ids |= {str(x["id"]) for x in d.get("events", []) if isinstance(x, dict) and x.get("id")}
+        expected["events_stories"] = ids
+
+    d = _load("ui_terms")
+    if d:
+        ids = {str(k) for k in d.get("terms", {}).keys()}
+        ids |= {f"wiki.{k}" for k in d.get("wiki", {}).keys()}
+        expected["ui_terms"] = ids
+
+    d = _load("npc_dialogue_lines")
+    if d:
+        ids = {"default_tokens", "fallback_empty"}
+        ids |= {f"address.{k}" for k in d.get("address_table", {}).keys()}
+        expected["npc_dialogue_lines"] = ids
+
+    d = _load("world_generation")
+    if d and isinstance(d.get("history", {}).get("texts"), dict):
+        ids = set()
+        for k in list(d["history"]["texts"].keys()) + ["mercy_spare", "mercy_kill", "npc_event", "story_end"]:
+            ids.add(str(k))
+            ids.add(f"history.{k}")
+        expected["world_generation"] = ids
+
+    return expected
+
+
+def _walk_overlay_printf(obj: Any, path_str: str, violations: list[dict[str, Any]]) -> None:
+    if isinstance(obj, str):
+        m = PRINTF_RE.search(obj)
+        if m:
+            violations.append({
+                "file": path_str,
+                "line": 1,
+                "rule": "OVERLAY_PRINTF_SPEC",
+                "message": f"Positional printf specifier {m.group(0)!r} forbidden in Tier-2 overlay; use named {{token}}.",
+            })
+    elif isinstance(obj, list):
+        for item in obj:
+            _walk_overlay_printf(item, path_str, violations)
+    elif isinstance(obj, dict):
+        for val in obj.values():
+            _walk_overlay_printf(val, path_str, violations)
+
+
+def lint_p0_overlays(data_dir: pathlib.Path) -> dict[str, Any]:
+    """Validates P0 Tier-2 overlays under assets/data/l10n/{vi,en}/ and computes C_data(L, 'P0')."""
+    expected = _expected_p0_record_ids(data_dir)
+    if not expected:
+        return {"required_p0_records": 0, "C_data_vi_p0": 1.0, "C_data_en_p0": 1.0, "violations": []}
+
+    violations: list[dict[str, Any]] = []
+    total_req = sum(len(ids) for ids in expected.values())
+    covered: dict[str, int] = {"vi": 0, "en": 0}
+    l10n_root = data_dir / "l10n"
+
+    for loc_code in ("vi", "en"):
+        loc_dir = l10n_root / loc_code
+        for domain, req_ids in sorted(expected.items()):
+            fpath = loc_dir / f"{domain}.json"
+            if not fpath.exists():
+                violations.append({
+                    "file": fpath.as_posix(),
+                    "line": 1,
+                    "rule": "P0_OVERLAY_MISSING",
+                    "message": f"Missing P0 Tier-2 overlay for locale={loc_code!r} domain={domain!r}.",
+                })
+                continue
+            try:
+                doc = json.loads(fpath.read_text(encoding="utf-8"))
+            except Exception as exc:
+                violations.append({
+                    "file": fpath.as_posix(),
+                    "line": 1,
+                    "rule": "P0_OVERLAY_JSON_ERROR",
+                    "message": f"Failed to parse overlay JSON: {exc}",
+                })
+                continue
+            if not isinstance(doc, dict) or not isinstance(doc.get("schema_version"), int) or isinstance(doc.get("schema_version"), bool) or doc["schema_version"] < 1:
+                violations.append({
+                    "file": fpath.as_posix(),
+                    "line": 1,
+                    "rule": "P0_OVERLAY_SCHEMA",
+                    "message": "Overlay must declare integer schema_version >= 1.",
+                })
+                continue
+            if doc.get("locale") != loc_code or doc.get("domain") != domain:
+                violations.append({
+                    "file": fpath.as_posix(),
+                    "line": 1,
+                    "rule": "P0_OVERLAY_META",
+                    "message": f"Overlay locale/domain mismatch (got locale={doc.get('locale')!r}, domain={doc.get('domain')!r}).",
+                })
+            records = doc.get("records")
+            if not isinstance(records, dict):
+                violations.append({
+                    "file": fpath.as_posix(),
+                    "line": 1,
+                    "rule": "P0_OVERLAY_RECORDS",
+                    "message": "Overlay missing 'records' dictionary.",
+                })
+                continue
+            _walk_overlay_printf(doc, fpath.as_posix(), violations)
+            missing = sorted(req_ids - set(records.keys()))
+            covered[loc_code] += len(req_ids) - len(missing)
+            for mid in missing[:20]:
+                violations.append({
+                    "file": fpath.as_posix(),
+                    "line": 1,
+                    "rule": "P0_OVERLAY_MISSING_RECORD",
+                    "message": f"Missing P0 record {mid!r} in {loc_code}/{domain}.json.",
+                })
+            if len(missing) > 20:
+                violations.append({
+                    "file": fpath.as_posix(),
+                    "line": 1,
+                    "rule": "P0_OVERLAY_MISSING_RECORD",
+                    "message": f"... and {len(missing) - 20} more missing records in {loc_code}/{domain}.json.",
+                })
+
+    denom = max(1, total_req)
+    return {
+        "required_p0_records": total_req,
+        "C_data_vi_p0": covered["vi"] / denom,
+        "C_data_en_p0": covered["en"] / denom,
         "violations": violations,
     }
 
@@ -525,7 +769,8 @@ def main(argv: list[str] | None = None) -> int:
         print(
             f"lint_strings: ok={report['ok']} "
             f"C_ui(vi)={report['C_ui_vi']:.4f} C_ui(en)={report['C_ui_en']:.4f} "
-            f"required_keys={report['required_ui_keys']} "
+            f"C_data(vi,P0)={report['C_data_vi_p0']:.4f} C_data(en,P0)={report['C_data_en_p0']:.4f} "
+            f"required_keys={report['required_ui_keys']} required_p0={report['required_p0_records']} "
             f"catalogs(en={report['en_catalog_entries']}, vi={report['vi_catalog_entries']}) "
             f"violations={len(report['violations'])}"
         )

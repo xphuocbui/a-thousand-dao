@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "creatures_linh_trung",
+  "records": {
+    "thiet_khai": {
+      "name": "Iron-Shell Beetle"
+    },
+    "han_tam": {
+      "name": "Frost-Silk Worm"
+    },
+    "huyet_sat": {
+      "name": "Crimson-Leech Gnat"
+    },
+    "xich_diem": {
+      "name": "Ember-Wing Moth"
+    },
+    "loi_cham": {
+      "name": "Thunder-Needle Hornet"
+    },
+    "thon_linh": {
+      "name": "Spirit-Siphon Cicada"
+    },
+    "bich_doc": {
+      "name": "Venom-Jade Scarab"
+    },
+    "u_anh": {
+      "name": "Shadow-Veil Moth"
+    }
+  }
+}

@@ -1,0 +1,157 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "crafting_diagrams",
+  "records": {
+    "truong_xa": {
+      "name": "Long Serpent Line"
+    },
+    "luong_nghi": {
+      "name": "Two Poles"
+    },
+    "tam_tai": {
+      "name": "Three Talents"
+    },
+    "quy_giap": {
+      "name": "Turtle Shell"
+    },
+    "tu_tuong": {
+      "name": "Four Symbols"
+    },
+    "ngu_hanh": {
+      "name": "Five Phases"
+    },
+    "nhat_nguyet": {
+      "name": "Sun and Moons"
+    },
+    "boi_thuy": {
+      "name": "Back to the River"
+    },
+    "me_hon": {
+      "name": "Soul Maze"
+    },
+    "song_long": {
+      "name": "Twin Dragons and the Pearl"
+    },
+    "that_tinh": {
+      "name": "Seven Stars of the Northern Dipper"
+    },
+    "bat_quai": {
+      "name": "Eight Trigrams"
+    },
+    "ba_hoa": {
+      "name": "Three Flowers at the Crown"
+    },
+    "phong_hoa_luan": {
+      "name": "Wind and Fire Wheels"
+    },
+    "thanh_phong_kiem": {
+      "name": "Clear Breeze Sword"
+    },
+    "hoi_xuan": {
+      "name": "Spring Return"
+    },
+    "loi_dinh": {
+      "name": "Thunderclap"
+    },
+    "tho_bich": {
+      "name": "Earth Wall"
+    },
+    "tu_mon": {
+      "name": "Four Gates"
+    },
+    "thuy_liem": {
+      "name": "Water Curtain"
+    },
+    "hoa_long_quyen": {
+      "name": "Fire Dragon Coil"
+    },
+    "bang_phong": {
+      "name": "Ice Seal"
+    },
+    "khon_tien_vong": {
+      "name": "Immortal-Binding Net"
+    },
+    "hac_sat": {
+      "name": "Black Fiend Wind"
+    },
+    "kim_chung": {
+      "name": "Golden Bell Cover"
+    },
+    "lien_hoa": {
+      "name": "Lotus Throne"
+    },
+    "cam_am": {
+      "name": "Seven-String Zither"
+    },
+    "pha_quan": {
+      "name": "Army-Breaker Wedge"
+    },
+    "nguyet_anh": {
+      "name": "Moon Shadow"
+    },
+    "van_kiem": {
+      "name": "Myriad Swords Return"
+    },
+    "cuu_cung": {
+      "name": "Nine Palaces"
+    },
+    "thien_la": {
+      "name": "Heaven's Net, Earth's Snare"
+    },
+    "huyet_hai": {
+      "name": "Sea of Blood"
+    },
+    "tinh_ha": {
+      "name": "River of Stars"
+    },
+    "phong_loi": {
+      "name": "Wind and Thunder"
+    },
+    "kim_cuong": {
+      "name": "Vajra Demon-Subduing"
+    },
+    "bach_quy": {
+      "name": "Night Parade of a Hundred Ghosts"
+    },
+    "doc_long": {
+      "name": "Poison Dragon Drill"
+    },
+    "con_bang": {
+      "name": "Kun Becomes Peng"
+    },
+    "luc_hop": {
+      "name": "Six Harmonies"
+    },
+    "thap_phuong": {
+      "name": "Ten Directions Annihilation"
+    },
+    "thai_cuc_vo_cuc": {
+      "name": "Taiji Returns to Wuji"
+    },
+    "van_thu": {
+      "name": "Myriad Beasts Pay Homage"
+    },
+    "ky_mon": {
+      "name": "Strange Gates Hidden Stems"
+    },
+    "lo_luyen": {
+      "name": "Furnace of Heaven and Earth"
+    },
+    "chu_thien": {
+      "name": "Great Celestial Star Wheel"
+    },
+    "tu_thien_kiem": {
+      "name": "Four Heavenly Swords"
+    },
+    "hon_don": {
+      "name": "Primordial Chaos"
+    },
+    "luan_hoi": {
+      "name": "Wheel of Rebirth"
+    },
+    "van_tuong": {
+      "name": "Myriad Phenomena Return to One"
+    }
+  }
+}

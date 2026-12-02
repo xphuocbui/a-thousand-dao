@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "character_attributes",
+  "records": {
+    "ngo_tinh": {
+      "name": "Comprehension",
+      "desc": "Governs learning and mastering cultivation techniques, sudden insights, recipe discovery, and breaking bottlenecks."
+    },
+    "can_cot": {
+      "name": "Physique",
+      "desc": "Governs Vitality, Pill Toxicity resistance, and body-tempering prowess."
+    },
+    "than_hon": {
+      "name": "Soul Strength",
+      "desc": "Foundation of Divine Sense for controlling Magic Treasures and sensing danger."
+    },
+    "khi_van": {
+      "name": "Fortune",
+      "desc": "Governs Lucky Encounters, rare finds, and crafting criticals."
+    },
+    "dao_tam": {
+      "name": "Dao Heart",
+      "desc": "Steadfastness of mind: resists Heart Demons, qi deviation, and illusions."
+    },
+    "mi_luc": {
+      "name": "Presence",
+      "desc": "Bearing and charm: shapes NPC attitude, trade prices, and willingness to share news."
+    },
+    "grade_ha": {
+      "name": "Lower"
+    },
+    "grade_trung": {
+      "name": "Mid"
+    },
+    "grade_thuong": {
+      "name": "High"
+    },
+    "grade_cuc_pham": {
+      "name": "Supreme"
+    },
+    "grade_thien": {
+      "name": "Heavenly"
+    },
+    "tan_tu": {
+      "name": "Rogue Cultivator",
+      "desc": "Walk the cultivation path unbound by any sect."
+    },
+    "tong_mon": {
+      "name": "Sect Disciple",
+      "desc": "Begin inside a cultivation sect with mentors, halls, and duties."
+    },
+    "gia_toc": {
+      "name": "Cultivator Clan",
+      "desc": "Born into a cultivation clan with modest Spirit Stones and family backing."
+    }
+  }
+}

@@ -1,0 +1,1150 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "npc_dialogue_lines",
+  "address_mode": "vocative_en",
+  "tone_by_trait": {
+    "brave": "wild",
+    "cautious": "cold",
+    "calm": "courteous",
+    "wrathful": "wild",
+    "content": "gentle",
+    "ambitious": "haughty",
+    "diligent": "courteous",
+    "lazy": "blunt",
+    "forgiving": "gentle",
+    "vengeful": "cold",
+    "generous": "gentle",
+    "greedy": "sly",
+    "gregarious": "courteous",
+    "reclusive": "cold",
+    "honest": "blunt",
+    "deceitful": "sly",
+    "humble": "courteous",
+    "arrogant": "haughty",
+    "just": "pious",
+    "arbitrary": "haughty",
+    "patient": "gentle",
+    "impatient": "blunt",
+    "temperate": "pious",
+    "indulgent": "wild",
+    "trusting": "gentle",
+    "paranoid": "cold",
+    "devout": "pious",
+    "pragmatic": "blunt",
+    "stubborn": "blunt",
+    "fickle": "sly",
+    "compassionate": "gentle",
+    "callous": "cold",
+    "cruel": "cold",
+    "warlike": "wild",
+    "peaceable": "gentle",
+    "loyal": "courteous",
+    "faithless": "sly"
+  },
+  "address_table": {
+    "hostile_or_haughty": {
+      "vocative": "",
+      "you": "you",
+      "self": "I"
+    },
+    "master_to_disciple": {
+      "vocative": "Đồ nhi",
+      "you": "you",
+      "self": "I"
+    },
+    "disciple_to_master": {
+      "vocative": "Sư phụ",
+      "you": "you",
+      "self": "I"
+    },
+    "dao_lu": {
+      "vocative": "Đạo lữ",
+      "you": "you",
+      "self": "I"
+    },
+    "ket_nghia_senior": {
+      "vocative_m": "Hiền đệ",
+      "vocative_f": "Hiền muội",
+      "you": "you",
+      "self": "I"
+    },
+    "ket_nghia_junior": {
+      "vocative_m": "Huynh trưởng",
+      "vocative_f": "Tỷ tỷ",
+      "you": "you",
+      "self": "I"
+    },
+    "same_sect_senior": {
+      "vocative_m": "Sư đệ",
+      "vocative_f": "Sư muội",
+      "you": "you",
+      "self": "I"
+    },
+    "same_sect_junior": {
+      "vocative_m": "Sư huynh",
+      "vocative_f": "Sư tỷ",
+      "you": "you",
+      "self": "I"
+    },
+    "same_sect_peer": {
+      "vocative": "Đồng môn",
+      "you": "you",
+      "self": "I"
+    },
+    "senior": {
+      "vocative": "Tiểu hữu",
+      "you": "you",
+      "self": "I"
+    },
+    "junior": {
+      "vocative": "Tiền bối",
+      "you": "you",
+      "self": "I"
+    },
+    "peer": {
+      "vocative": "Đạo hữu",
+      "you": "you",
+      "self": "I"
+    }
+  },
+  "default_tokens": {
+    "history": "cultivating in quiet seclusion",
+    "place": "this place",
+    "sect": "a rogue cultivator",
+    "you": "you",
+    "self": "I",
+    "vocative": "Đạo hữu",
+    "npc": "The other party",
+    "player": "Cultivator",
+    "realm": "Qi Refining",
+    "rumour": "a few recent rumours",
+    "target": "that person",
+    "item": "this item",
+    "amount": "0",
+    "lesson": "a passage of cultivation insight"
+  },
+  "fallback_empty": "{npc} gives a quiet nod.",
+  "person_lines": {
+    "mac_quy_khu": {
+      "greet": {
+        "first_meeting": [
+          "The Eastern Sea has shifted color many times, yet someone still makes their way to Dục Nhật Đảo to find me. {vocative_lead}do you come asking of the past or the years ahead?"
+        ],
+        "accept": [
+          "The ocean waves stay the same; only mortal hearts hurry. {vocative_lead}sit and rest your feet awhile.",
+          "Meeting you again across this fleeting century—it seems the sea winds have not blown our paths apart."
+        ]
+      }
+    },
+    "thoi_khinh_hong": {
+      "greet": {
+        "first_meeting": [
+          "The winds of Tùng Đào have blown for centuries since I withdrew to quiet seclusion. {vocative_lead}what brings you to pay a call?"
+        ],
+        "accept": [
+          "{vocative_lead}your aura is steadier than before. Hold fast to your Dao Heart and do not chase haste."
+        ]
+      }
+    },
+    "doan_ngoc_hanh": {
+      "greet": {
+        "first_meeting": [
+          "The Northern Dipper turns by law, and Thiên Xu acts by rule. {vocative_lead}since you stand before me, speak plainly."
+        ],
+        "accept": [
+          "Affairs under heaven are countless as night stars. {vocative_lead}what news do you bring?"
+        ]
+      }
+    },
+    "dam_tung_lai": {
+      "greet": {
+        "first_meeting": [
+          "Tùng Đào Cung always opens its gate to courteous guests. I am Đàm Tùng Lại—{vocative_lead}may I ask your esteemed name?"
+        ],
+        "accept": [
+          "{vocative_lead}your visit gladdens me. Have your recent travels along the road been smooth?"
+        ]
+      }
+    },
+    "to_van_chieu": {
+      "greet": {
+        "first_meeting": [
+          "In Lạc Hà Tông, time is as precious as Spirit Stones. {vocative_lead}I trust your errand is worth hearing."
+        ],
+        "accept": [
+          "{vocative_lead}if you have worthwhile trade or news, speak it straightaway."
+        ]
+      }
+    },
+    "so_ngoc_ho": {
+      "greet": {
+        "first_meeting": [
+          "A jade vessel keeps an icy heart; idle words cloud the water. {vocative_lead}for what cause do you seek me?"
+        ],
+        "accept": [
+          "{vocative_lead}steady your breath a beat before speaking. I am listening."
+        ]
+      }
+    },
+    "hoa_trieu_duong": {
+      "greet": {
+        "first_meeting": [
+          "Phượng Minh Cung has no shortage of ordinary callers. {vocative_lead}what prowess do you have that merits my remembering your name?"
+        ],
+        "accept": [
+          "It seems you still have some backbone. {vocative_lead}speak—what brings you here today?"
+        ]
+      }
+    },
+    "phan_vat_hoa": {
+      "greet": {
+        "first_meeting": [
+          "Thiên Bảo Trai welcomes guests from all four quarters, fearing only a dull eye. {vocative_lead}do you wish to buy, sell, or strike a bargain?"
+        ],
+        "accept": [
+          "{vocative_lead}my ledgers always keep a page open for an honored guest."
+        ]
+      }
+    }
+  },
+  "lines": {
+    "greet": {
+      "first_meeting": {
+        "generic": [
+          "{vocative_lead}I am {npc}, of the {realm} realm. Fate brings us together at {place}; well met.",
+          "{vocative_lead}meeting for the first time at {place}, I cup my hands in greeting."
+        ],
+        "hostile": [
+          "{vocative_lead}hmph—who are you to block my path at {place}?",
+          "{vocative_lead}do not think a polite bow makes me forget old grievances. Speak quickly!"
+        ],
+        "cold": [
+          "I am {npc}. Knowing each other's names is enough; spare the pleasantries.",
+          "A passing encounter at {place} means little. {vocative_lead}what do you want?"
+        ],
+        "neutral": [
+          "{vocative_lead}I am {npc}, meeting you for the first time at {place}. Please speak.",
+          "{vocative_lead}greetings. I keep mostly to myself, yet crossing paths at {place} is still fate."
+        ],
+        "warm": [
+          "{vocative_lead}meeting you at {place} puts my mind at ease. I am {npc}, pleased to make your acquaintance.",
+          "{vocative_lead}I have heard of you before; well met at last. I offer my salute."
+        ],
+        "friendly": [
+          "Ha! {vocative_lead}we hit it off at first glance! I am {npc}—seek me out anytime at {place}.",
+          "{vocative_lead}your bearing is admirable. I hope we soon have time to discuss the Dao at length."
+        ],
+        "close": [
+          "{vocative_lead}the moment I saw you at {place}, it felt like reuniting with an old confidant.",
+          "{vocative_lead}true kindred spirits are rare on the cultivation road. I will remember today's meeting."
+        ],
+        "haughty:friendly:senior": [
+          "{vocative_lead}few juniors know proper restraint like you. I shall remember the name {player}.",
+          "{vocative_lead}not bad—you have a keen eye. Rise and speak with me."
+        ],
+        "haughty:neutral": [
+          "I seldom bother remembering nameless passersby, yet since we meet at {place}, state your name.",
+          "Your manners are passable enough. {vocative_lead}what business brings you before me?"
+        ],
+        "gentle:warm": [
+          "The breeze at {place} is mild today. {vocative_lead}I am {npc}; welcome to stay and talk.",
+          "{vocative_lead}meeting someone so gentle warms the heart. Please, take a seat."
+        ],
+        "courteous:neutral": [
+          "{vocative_lead}meeting you at {place} is a pleasure. I offer my salute and wish your Dao path smooth sailing.",
+          "{vocative_lead}well met. I am {npc}, and I hope we may discuss the Dao together."
+        ],
+        "blunt:neutral": [
+          "I am {npc}. I dislike beating around the bush—{vocative_lead}say whatever you came to say.",
+          "{vocative_lead}we know each other's faces now. If you need something, speak up."
+        ],
+        "sly:neutral": [
+          "Oh, a new face at {place}? {vocative_lead}I am {npc}—perhaps we will soon have profitable business.",
+          "A polite salute costs not a single Spirit Stone, right? {vocative_lead}I appreciate someone who reads the room."
+        ],
+        "pious:neutral": [
+          "Good karma led our steps together at {place}. {vocative_lead}may we both keep a tranquil mind.",
+          "All dharmas arise from affinity. {vocative_lead}I bow in greeting."
+        ],
+        "wild:neutral": [
+          "Ha! {vocative_lead}your Vitality looks lively! I am {npc}—meeting at {place} is refreshing!",
+          "Drop the stiff formalities! {vocative_lead}did you come to {place} hunting Fortuitous Encounters or worthy foes?"
+        ],
+        "cold:cold": [
+          "{vocative_lead}one glance suffices. I have no habit of making small talk with strangers.",
+          "I have noted your face. {vocative_lead}unless the matter is urgent, do not disturb me."
+        ]
+      },
+      "accept": {
+        "generic": [
+          "{vocative_lead}you arrive at a good moment. I have been cultivating steadily here at {place}.",
+          "{vocative_lead}seeing you again at {place}, it appears your cultivation has grown further still."
+        ],
+        "hostile": [
+          "{vocative_lead}you still dare step before me? Say your piece and begone.",
+          "{npc}'s gaze turns ice-cold: \"{vocative_lead}unless it is grave business, stay out of my sight.\""
+        ],
+        "cold": [
+          "{vocative_lead}you again? I am busy—keep it brief.",
+          "{npc} gives only a curt nod: \"{vocative_lead}what do you want?\""
+        ],
+        "neutral": [
+          "{vocative_lead}greetings. Things around {place} have been quiet of late.",
+          "{vocative_lead}I return your salute. What brings you by today?"
+        ],
+        "warm": [
+          "{vocative_lead}good to see you again. Lately I was busy with {history}, and now have a moment to spare.",
+          "{vocative_lead}please stay and chat awhile. Has your cultivation path gone smoothly of late?"
+        ],
+        "friendly": [
+          "Ha! {vocative_lead}you are here! I was just recalling old tales and needed good company.",
+          "{vocative_lead}seeing you brightens my mood. Sit down and share a warm cup here at {place}."
+        ],
+        "close": [
+          "{vocative_lead}my door is always open whenever you call. How fare your body and Dao Heart?",
+          "{vocative_lead}amid the storms of the cultivation world, seeing you safe gladdens me most."
+        ],
+        "haughty:friendly": [
+          "{vocative_lead}you have not disappointed my eye—your bearing grows more impressive by the season.",
+          "{vocative_lead}few can make me pause for conversation. Speak—what have you gained of late?"
+        ],
+        "haughty:cold": [
+          "{vocative_lead}do you think a few empty pleasantries earn my regard?",
+          "Hmph, I have no time to entertain someone lacking weight."
+        ],
+        "gentle:warm": [
+          "{vocative_lead}you look well-rested today. I am glad for you.",
+          "{vocative_lead}chatting with you washes away the weariness of closed-door cultivation."
+        ],
+        "gentle:friendly": [
+          "{vocative_lead}you came at just the right time—I just brewed fresh tea. Have a cup to warm yourself.",
+          "{vocative_lead}every time we meet, my heart feels a measure calmer."
+        ],
+        "courteous:friendly": [
+          "{vocative_lead}reuniting at {place} is a fine occasion. Have you gained any fresh insights of late?",
+          "I cup my hands with a smile: \"{vocative_lead}having a companion like you on the Dao road is precious.\""
+        ],
+        "blunt:neutral": [
+          "{vocative_lead}we meet again. Keeping well? If you have business, say it straight.",
+          "{vocative_lead}no need to stand on ceremony. I am listening."
+        ],
+        "blunt:friendly": [
+          "{vocative_lead}well done—you look sturdier than last season. Got a moment to talk?",
+          "{vocative_lead}long time no see! Tell me anything interesting you've run into."
+        ],
+        "sly:neutral": [
+          "{vocative_lead}dropping by at such a neat moment—surely not just for idle greetings?",
+          "{vocative_lead}greetings. Someone as sharp as you rarely walks anywhere without a plan."
+        ],
+        "sly:friendly": [
+          "Well now, a welcome guest! {vocative_lead}your visit must mean good fortune is coming.",
+          "{vocative_lead}whenever we meet, luck smiles. Sit down and let us talk over something interesting."
+        ],
+        "pious:friendly": [
+          "{vocative_lead}your Dao Heart shines ever clearer—truly heartening. Let us sit in quiet discourse.",
+          "{vocative_lead}meeting again in peace is a shared blessing for us both."
+        ],
+        "wild:warm": [
+          "Ha ha! {vocative_lead}you showed up just as I was getting restless! Let's talk and shake off the boredom!",
+          "{vocative_lead}looking sharp! Just finished a round of training, eh?"
+        ],
+        "cold:cold": [
+          "{vocative_lead}a nod in passing is enough. No need for extra words.",
+          "Understood. {vocative_lead}if it is only small talk, excuse me—I have other matters."
+        ],
+        "cold:hostile": [
+          "{vocative_lead}the mere sight of you grates on my nerves. Do not test my patience.",
+          "{vocative_lead}I have not forgotten the grudge between us."
+        ]
+      }
+    },
+    "news": {
+      "accept": {
+        "generic": [
+          "{vocative_lead}I caught wind of this: {rumour}. Keep it in mind as you plan your path.",
+          "{vocative_lead}there is noteworthy word circulating nearby: {rumour}."
+        ],
+        "warm": [
+          "{vocative_lead}since it is you asking, I will tell you straight: {rumour}.",
+          "{vocative_lead}I just heard this: {rumour}. May it help you along your road."
+        ],
+        "friendly": [
+          "{vocative_lead}I hide nothing from you: {rumour}. Stay on your guard!",
+          "{vocative_lead}good thing you asked early—I just learned that {rumour}."
+        ],
+        "sly:neutral": [
+          "Word like this isn't cheap on the street, yet for you I'll share it: {rumour}.",
+          "{vocative_lead}don't tell anyone you heard it from me: {rumour}."
+        ],
+        "haughty:neutral": [
+          "My ears are sharper than ordinary folk's. {vocative_lead}listen closely: {rumour}.",
+          "{vocative_lead}had you paid closer attention, you would already know: {rumour}."
+        ]
+      },
+      "refuse": {
+        "generic": [
+          "{vocative_lead}rumours in the cultivation world are not lightly shared without trust. Forgive me.",
+          "{vocative_lead}I have nothing to share with you at present."
+        ],
+        "hostile": [
+          "{vocative_lead}dream on! I would rather let news rot in my belly than tell you.",
+          "{vocative_lead}what standing do you have to question me?"
+        ],
+        "cold": [
+          "Why should world affairs concern me enough to recount them to you?",
+          "A closed mouth keeps one safe. {vocative_lead}go find out yourself."
+        ],
+        "sly:cold": [
+          "Expecting intelligence from me for nothing? {vocative_lead}you jest.",
+          "{vocative_lead}our ties are not deep enough to trade secrets yet."
+        ]
+      },
+      "nothing_new": {
+        "generic": [
+          "{vocative_lead}I have heard nothing new beyond what you already know.",
+          "{vocative_lead}all four quarters have been quiet; I have no fresh news to report."
+        ],
+        "gentle:warm": [
+          "{vocative_lead}a pity—I searched my memory and have nothing new right now. I will tell you as soon as word arrives."
+        ]
+      }
+    },
+    "about": {
+      "accept": {
+        "generic": [
+          "Asking about {target}? {vocative_lead}I know a little of their affairs and will tell you.",
+          "{target} is no stranger to me. {vocative_lead}listen if you wish to know more."
+        ],
+        "friendly": [
+          "{vocative_lead}you asked the right person about {target}. I will tell you all I know."
+        ],
+        "sly:neutral": [
+          "Inquiring so carefully about {target}? {vocative_lead}very well—I'll tell you what I've seen and heard."
+        ]
+      },
+      "refuse": {
+        "generic": [
+          "Speaking of others behind their backs is not my way. {vocative_lead}ask {target} yourself.",
+          "{vocative_lead}I have no wish to discuss {target} with you."
+        ],
+        "hostile": [
+          "{vocative_lead}prying into others right in front of me? Get lost!"
+        ]
+      }
+    },
+    "gift": {
+      "accept": {
+        "generic": [
+          "{vocative_lead}this {item} is most thoughtful. I thank you for your kindness.",
+          "{vocative_lead}how considerate of you to bring {item}. I gladly accept."
+        ],
+        "warm": [
+          "{vocative_lead}such a fine {item}—you are too generous! I will treasure it.",
+          "{vocative_lead}receiving {item} from your hands warms my heart."
+        ],
+        "friendly": [
+          "{vocative_lead}you know my taste well! This {item} is just what I needed.",
+          "{vocative_lead}many thanks—I will remember this kindness."
+        ],
+        "close": [
+          "{vocative_lead}there is no need for formalities between us, yet I gladly accept your heartfelt gift."
+        ],
+        "sly:neutral": [
+          "Oh, {item} is not bad at all! {vocative_lead}you know how to conduct yourself—I accept without hesitation.",
+          "One glance shows this {item} holds real value. {vocative_lead}you certainly know how to please."
+        ],
+        "haughty:neutral": [
+          "This {item} is passable enough to meet my eye. {vocative_lead}I acknowledge your sincerity.",
+          "Very well. {vocative_lead}I accept your token of respect."
+        ],
+        "gentle:warm": [
+          "{vocative_lead}I truly appreciate the trouble you took to bring {item} in person."
+        ]
+      },
+      "refuse": {
+        "generic": [
+          "{vocative_lead}I cannot accept your gift. Take it back.",
+          "{vocative_lead}without merit one does not take reward; keep your {item}."
+        ],
+        "hostile": [
+          "{vocative_lead}do not imagine a trinket can buy me! Take your rubbish out of my sight!"
+        ]
+      },
+      "worthless": {
+        "generic": [
+          "{vocative_lead}this is worth very little; I accept out of courtesy, not as a weighty gift.",
+          "{npc} glances at {item} and shakes their head: \"I accept the gesture, though the item itself is plain.\""
+        ],
+        "haughty:neutral": [
+          "Bringing such an ordinary trifle to me—{vocative_lead}do you look down on me?"
+        ]
+      }
+    },
+    "work": {
+      "accept": {
+        "generic": [
+          "{vocative_lead}as it happens, I have a task needing a trustworthy hand. Hear me out.",
+          "{vocative_lead}if you are willing to take it on, I will gladly entrust this commission to you."
+        ]
+      },
+      "refuse": {
+        "generic": [
+          "{vocative_lead}I cannot hand my affairs to someone I do not yet trust enough. Forgive me.",
+          "{vocative_lead}I can handle my own affairs without troubling you."
+        ],
+        "hostile": [
+          "{vocative_lead}entrust work to you and invite disaster? Never!"
+        ]
+      },
+      "no_work": {
+        "generic": [
+          "{vocative_lead}I have no tasks requiring help right now. Should a good commission arise, I will let you know.",
+          "{vocative_lead}matters around {place} are settled for now; I have no errands to offer."
+        ]
+      }
+    },
+    "teach": {
+      "accept": {
+        "generic": [
+          "{vocative_lead}seeing your sincere pursuit of the Dao, I will gladly instruct you in {lesson}. Listen closely.",
+          "{vocative_lead}spending part of this season expounding {lesson} is worthwhile. Let us begin."
+        ],
+        "friendly": [
+          "{vocative_lead}your aptitude is promising—I will impart {lesson} in full. Do not miss a word.",
+          "{vocative_lead}with you I hold nothing back. Today we delve deeply into {lesson}."
+        ],
+        "haughty:friendly:senior": [
+          "I rarely spend effort guiding juniors. {vocative_lead}pay close attention to {lesson}—I say it only once."
+        ],
+        "pious:warm": [
+          "Passing on the Dao and resolving doubts is virtuous work. {vocative_lead}calm your mind and receive {lesson}."
+        ]
+      },
+      "refuse": {
+        "generic": [
+          "{vocative_lead}true teachings are not imparted lightly. Our ties are not yet deep enough.",
+          "{vocative_lead}I am not ready to share my insights with you. Cultivate further first."
+        ],
+        "hostile": [
+          "{vocative_lead}teach you only for you to turn it against me later? Laughable!"
+        ],
+        "cold": [
+          "{vocative_lead}I have no interest in playing teacher to you. Ask elsewhere."
+        ]
+      }
+    },
+    "help": {
+      "accept": {
+        "generic": [
+          "{vocative_lead}as acquaintances, I will lend you a hand here. Do not betray my trust.",
+          "{vocative_lead}agreed—fellow cultivators ought to aid one another in need."
+        ],
+        "friendly": [
+          "{vocative_lead}how could I refuse when you ask? Leave it to me.",
+          "{vocative_lead}no need to stand on ceremony—I am glad to assist you this time."
+        ],
+        "sly:neutral": [
+          "{vocative_lead}consider this favor a debt of trust. Mind you repay it in full."
+        ]
+      },
+      "refuse": {
+        "generic": [
+          "{vocative_lead}my hands are tied; I cannot help you with this.",
+          "{vocative_lead}your request goes beyond what I am willing to shoulder right now."
+        ],
+        "hostile": [
+          "{vocative_lead}you still have the nerve to beg my help? Fend for yourself!"
+        ],
+        "cold": [
+          "Inconvenient. {vocative_lead}find someone else to ask."
+        ]
+      }
+    },
+    "trade": {
+      "accept": {
+        "generic": [
+          "{vocative_lead}I have a few spare items—take a look. Fair trade at market rates.",
+          "{vocative_lead}feel free to browse my spare pouch and name your pick."
+        ],
+        "friendly": [
+          "{vocative_lead}for you, I will open my finer reserve as well. See if anything suits your hand."
+        ],
+        "close": [
+          "{vocative_lead}even my closely kept treasures are laid out for you. Take whatever you need."
+        ],
+        "sly:neutral": [
+          "Genuine goods at honest prices! {vocative_lead}with a sharp eye, pick quickly before they're gone."
+        ]
+      },
+      "refuse": {
+        "generic": [
+          "{vocative_lead}I am not in the mood to trade with you today.",
+          "{vocative_lead}my goods are not for sale to you. Look elsewhere."
+        ],
+        "hostile": [
+          "{vocative_lead}even if you piled Spirit Stones to the sky, I would not sell you a blade of grass!"
+        ]
+      }
+    },
+    "spar": {
+      "accept": {
+        "generic": [
+          "{vocative_lead}a friendly exchange—stop at first touch, no mortal harm. Show me your moves!",
+          "{vocative_lead}splendid, I have been eager to test your skill. Please instruct me!"
+        ],
+        "wild:neutral": [
+          "Ha ha! {vocative_lead}fists and sword qi make the best conversation! Come on!"
+        ],
+        "haughty:neutral": [
+          "Wishing to test yourself against me? {vocative_lead}very well, let me see how far you have come."
+        ]
+      },
+      "refuse": {
+        "generic": [
+          "{vocative_lead}I have no wish to spar at present.",
+          "{vocative_lead}an unnecessary drain of energy—I must decline your spar."
+        ],
+        "cold": [
+          "No time. {vocative_lead}find someone else to trade blows with."
+        ]
+      },
+      "win": {
+        "generic": [
+          "{vocative_lead}your technique is razor-sharp! I concede this bout wholeheartedly.",
+          "{npc} lowers their stance and exhales: \"{vocative_lead}you win. Well fought!\""
+        ],
+        "haughty:neutral": [
+          "Hmph... a momentary slip, nothing more. Still, I cannot deny you have real skill."
+        ],
+        "wild:warm": [
+          "Exhilarating! That's how a fight should feel! {vocative_lead}next time I'll win it back—just you wait!"
+        ]
+      },
+      "lose": {
+        "generic": [
+          "{vocative_lead}stopped at the mark. Your form is sound—it needs only a bit more polish.",
+          "{npc} draws back their Spiritual Power: \"{vocative_lead}thank you for the bout; it was instructive.\""
+        ],
+        "haughty:neutral": [
+          "{vocative_lead}the gap remains clear. Cultivate a few more years before seeking me again."
+        ]
+      }
+    },
+    "threaten": {
+      "accept": {
+        "generic": [
+          "Enough! Hold your hand... I will give you {amount} Spirit Stones. I will not forget this!",
+          "{npc} grits their teeth and tosses a pouch of {amount} Spirit Stones down: \"Take it, and remember today's debt!\""
+        ],
+        "cold": [
+          "I yield this time. Take the {amount} Spirit Stones and get out of my sight."
+        ]
+      },
+      "refuse": {
+        "generic": [
+          "{vocative_lead}trying to cow me with empty threats? You picked the wrong opponent!",
+          "{npc} laughs coldly: \"{vocative_lead}if you want what is mine, you lack the strength to take it!\""
+        ]
+      },
+      "ambush": {
+        "generic": [
+          "{vocative_lead}you dare threaten me right here at {place}?! Die!",
+          "Killing intent erupts from {npc}: \"Since you chose robbery, do not blame me for striking without mercy!\""
+        ]
+      }
+    },
+    "provoke": {
+      "accept": {
+        "generic": [
+          "{vocative_lead}you court death! Today at {place}, only one of us walks away!",
+          "{npc} draws their weapon, eyes blazing: \"Provoke me to my face and expect no whole corpse!\""
+        ],
+        "wild:neutral": [
+          "Ha ha ha! My hands were itching and a fool walks straight into battle! Come!"
+        ]
+      },
+      "refuse": {
+        "generic": [
+          "{vocative_lead}I will not fall for childish taunts.",
+          "{vocative_lead}save it for another day—I have no time to bicker with you."
+        ]
+      }
+    },
+    "declare_enmity": {
+      "accept": {
+        "generic": [
+          "Good! From this day all ties are severed—wherever we next meet, blood shall speak!",
+          "I cut my sleeve and sever all bonds! {vocative_lead}we are sworn foes under heaven!"
+        ]
+      },
+      "refuse": {
+        "generic": [
+          "Severed or not, there is nothing left to say between us."
+        ]
+      }
+    },
+    "companion": {
+      "accept": {
+        "generic": [
+          "{vocative_lead}walking the Dao alone is bleak. I gladly travel alongside you awhile!",
+          "{vocative_lead}journeying with you will be both livelier and safer. I agree!"
+        ],
+        "friendly": [
+          "{vocative_lead}say no more—I will follow your lead! We share fortune and peril alike."
+        ]
+      },
+      "refuse": {
+        "generic": [
+          "{vocative_lead}each cultivator walks their own road; I cannot set aside my current affairs to travel with you.",
+          "{vocative_lead}our bond is not yet deep enough for me to entrust my journey to you."
+        ]
+      }
+    },
+    "disciple": {
+      "accept": {
+        "generic": [
+          "This disciple bows before Sư phụ! From this day I vow to train diligently and honor your guidance.",
+          "{npc} kneels in salute: \"Thank you for taking me in! I will devote myself wholly to the Dao.\""
+        ]
+      },
+      "refuse": {
+        "generic": [
+          "{vocative_lead}I thank you for your regard, yet I do not intend to take a master right now.",
+          "{vocative_lead}my path has its own course; allow me to decline becoming your disciple."
+        ]
+      }
+    },
+    "brotherhood": {
+      "accept": {
+        "generic": [
+          "Heaven and earth bear witness! {vocative_lead}from today we swear sworn kinship through life and death!",
+          "{vocative_lead}where else could I find a spirit so matched to mine? Raise our cups to sworn kinship!"
+        ]
+      },
+      "refuse": {
+        "generic": [
+          "{vocative_lead}sworn kinship is a lifelong oath; I cannot nod hastily.",
+          "{vocative_lead}our friendship still needs the test of time—please forgive me."
+        ]
+      }
+    },
+    "dao_lu": {
+      "accept": {
+        "generic": [
+          "A confidant is rare in a century, and rarer still one to walk toward immortality beside. {vocative_lead}I agree to become your Dao Companion.",
+          "{npc}'s gaze softens: \"If it is you, I will gladly walk hand in hand through every storm of the immortal road.\""
+        ]
+      },
+      "refuse": {
+        "generic": [
+          "{vocative_lead}binding oneself as Dao Companions is a lifelong vow; my heart is not yet settled enough to accept.",
+          "{vocative_lead}forgive me—our fate as Dao Companions has not yet arrived."
+        ]
+      }
+    },
+    "repay": {
+      "accept": {
+        "generic": [
+          "A debt borrowed, a debt repaid. {vocative_lead}your fidelity earns my deep respect.",
+          "{vocative_lead}the old debt is now settled. Thank you for keeping your word."
+        ],
+        "friendly": [
+          "{vocative_lead}how thorough of you! That settles the slate and strengthens the bond between us."
+        ]
+      },
+      "refuse": {
+        "generic": [
+          "{vocative_lead}there is no outstanding debt between us to settle right now."
+        ]
+      }
+    },
+    "invoke_clan": {
+      "accept": {
+        "generic": [
+          "{vocative_lead}so you hail from a renowned cultivation clan! Forgive my oversight—I shall certainly look out for you.",
+          "{vocative_lead}everyone in these parts knows your clan's prestige. I am glad to forge goodwill."
+        ],
+        "sly:neutral": [
+          "Oh, of noble clan lineage? {vocative_lead}that makes our future dealings much easier to arrange!"
+        ]
+      },
+      "refuse": {
+        "generic": [
+          "No matter how grand a clan's name, strength rules the immortal road. I do not bow to pedigree.",
+          "{vocative_lead}waving your family crest carries no weight with me."
+        ]
+      }
+    },
+    "command_mortals": {
+      "accept": {
+        "generic": [
+          "The stewards and runners of {place} immediately scatter at your word, soon returning with news: {rumour}.",
+          "Noble bearing still carries weight in {place}. Local attendants swiftly report: {rumour}."
+        ]
+      },
+      "refuse": {
+        "generic": [
+          "This is no mortal estate—few here heed worldly commands.",
+          "Secular authority holds little sway over the people of {place} right now."
+        ]
+      }
+    },
+    "haggle": {
+      "accept": {
+        "generic": [
+          "{vocative_lead}your tongue is sharp as a merchant's abacus! Very well—I'll trim my prices for you this season.",
+          "A seasoned trader indeed! {vocative_lead}out of respect for your wit, I'll shave off a margin this season."
+        ]
+      },
+      "refuse": {
+        "generic": [
+          "Prices follow fixed custom; {vocative_lead}even silver words won't shave a single Spirit Stone off.",
+          "Save your breath—no discount!"
+        ]
+      }
+    },
+    "charm": {
+      "accept": {
+        "generic": [
+          "{vocative_lead}your grace is hard to look away from... I feel my guard softening despite myself.",
+          "{vocative_lead}hearing such gentle words from you makes me forget my usual reserve."
+        ],
+        "gentle:warm": [
+          "{vocative_lead}being near you is effortless; every word and glance carries quiet warmth."
+        ]
+      },
+      "refuse": {
+        "generic": [
+          "My Dao Heart stands firm as bedrock; {vocative_lead}fair looks and sweet words will not sway me.",
+          "{vocative_lead}put away that charm—I am not so easily ensnared."
+        ]
+      }
+    },
+    "tempt": {
+      "accept": {
+        "generic": [
+          "The orthodox path truly is too slow... {vocative_lead}your words stir my ambition. Lower your voice and tell me more.",
+          "Ambition flickers in {npc}'s eyes: \"If it truly breaks the shackles so fast, I am willing to hear you out.\""
+        ]
+      },
+      "refuse": {
+        "generic": [
+          "Heretical whispers! {vocative_lead}you dare peddle demonic arts to me right here in {place}?!",
+          "Silence! I would rather advance slowly than sink into your demonic mire!"
+        ]
+      }
+    },
+    "exhort": {
+      "accept": {
+        "generic": [
+          "{vocative_lead}hearing your compassionate counsel, my stray thoughts settle and old resentment fades.",
+          "{vocative_lead}your timely reminder awakens me from stubborn attachment."
+        ]
+      },
+      "refuse": {
+        "generic": [
+          "Your scriptures soar too high for my worldly heart; {vocative_lead}I cannot swallow such sermons.",
+          "{vocative_lead}spare me empty preaching—keep those sutras for yourself!"
+        ]
+      }
+    },
+    "propose_dual_cultivation": {
+      "accept": {
+        "generic": [
+          "Yin and Yang in harmony, Spiritual Power sustaining both. {vocative_lead}with trust this deep, I agree to cultivate together.",
+          "{vocative_lead}a rare chance for dual cultivation—working in accord will advance us both. Let us begin."
+        ]
+      },
+      "refuse": {
+        "generic": [
+          "Dual cultivation touches one's very foundation; {vocative_lead}I cannot entrust myself to you so lightly.",
+          "{vocative_lead}your proposal is far too abrupt—I must decline."
+        ]
+      }
+    },
+    "challenge": {
+      "accept": {
+        "generic": [
+          "{vocative_lead}I accept your challenge! No mortal blows—only to see who stands higher!",
+          "Now that is fighting spirit worth answering! {vocative_lead}make your first move!"
+        ]
+      },
+      "refuse": {
+        "generic": [
+          "{vocative_lead}I have no time to indulge your thirst for battle. Another day.",
+          "Take back your challenge letter; I am not taking bouts today."
+        ]
+      },
+      "win": {
+        "generic": [
+          "{vocative_lead}a clean victory! Your skill lives up to a seeker of worthy rivals!",
+          "A thrilling bout! I lost, yet my spirit feels wholly invigorated."
+        ]
+      },
+      "lose": {
+        "generic": [
+          "{vocative_lead}you fought fiercely, though victory is mine today. Sharpen your blade and come find me again!",
+          "{vocative_lead}your fighting will is admirable, though today I held the edge."
+        ]
+      }
+    },
+    "take_disciple": {
+      "accept": {
+        "generic": [
+          "Seeing your stern yet sincere devotion, I know I have found a true teacher! This disciple bows to Sư phụ!",
+          "To be guided by someone who truly cherishes teaching—I gladly bow as your disciple!"
+        ]
+      },
+      "refuse": {
+        "generic": [
+          "{vocative_lead}your generosity as a mentor is admirable, yet I am not looking to take a master now.",
+          "{vocative_lead}thank you for your kindness, though I still wish to explore on my own awhile."
+        ]
+      }
+    },
+    "counsel": {
+      "accept": {
+        "generic": [
+          "{vocative_lead}sit and listen to the quiet bell of the mind. Let me help clear away stray thoughts and Heart Demons.",
+          "{vocative_lead}when the mind churns, return to one serene breath. Let us meditate together awhile."
+        ]
+      },
+      "refuse": {
+        "generic": [
+          "{vocative_lead}your thoughts are still too restless for my counsel to take root right now.",
+          "{vocative_lead}my own mind is not serene enough to offer guidance today; let us meet another time."
+        ]
+      }
+    },
+    "counsel_deviation": {
+      "accept": {
+        "generic": [
+          "I once walked back from the brink of qi deviation and know every warning sign. {vocative_lead}remember this breathing method so your next season stays steady.",
+          "When Spiritual Qi runs backward, never force it down—channel it gently out. {vocative_lead}I pass this hard-won lesson to you."
+        ]
+      },
+      "refuse": {
+        "generic": [
+          "{vocative_lead}that old ordeal is not something I share with anyone outside close trust. Forgive me.",
+          "{vocative_lead}the secret to surviving qi deviation is not lightly passed around."
+        ]
+      }
+    },
+    "ask_history": {
+      "accept": {
+        "generic": [
+          "{vocative_lead}when it comes to the annals, I remember every line: {rumour}.",
+          "I open my old chronicle and recount slowly: {rumour}."
+        ]
+      },
+      "refuse": {
+        "generic": [
+          "{vocative_lead}ancient annals are not read aloud to careless ears. I will keep my notebook closed today.",
+          "I am in the middle of compiling records and cannot discuss history right now."
+        ]
+      },
+      "nothing_new": {
+        "generic": [
+          "{vocative_lead}you have already heard every chronicle of this region; I have recorded no new events yet.",
+          "{vocative_lead}there are no fresh entries in my chronicle of {place} for you right now."
+        ]
+      }
+    },
+    "share_tea": {
+      "accept": {
+        "generic": [
+          "The water just came to a simmer and spirit-tea fragrance fills the room. {vocative_lead}share a cup with me to calm the spirit.",
+          "{vocative_lead}tea is not merely for thirst, but for stillness of mind. Sharing a pot with you is a refined pleasure."
+        ]
+      },
+      "refuse": {
+        "generic": [
+          "Fine tea calls for the right mood; {vocative_lead}I am not inclined to brew a pot today.",
+          "{vocative_lead}forgive me—now is not a convenient moment for tea."
+        ]
+      }
+    },
+    "exchange_poems": {
+      "accept": {
+        "generic": [
+          "{vocative_lead}your verse has a crisp, airy elegance! Allow me to answer with a matching poem.",
+          "{vocative_lead}trading verses amid the scenery of {place} makes one forget the passing years."
+        ]
+      },
+      "refuse": {
+        "generic": [
+          "Inspiration has not arrived, and forced words spoil the view. {vocative_lead}another time.",
+          "{vocative_lead}I am not in the mood for trading verses just now."
+        ]
+      }
+    },
+    "play_for": {
+      "accept": {
+        "generic": [
+          "The ancient zither resounds slowly, harmonizing the Spiritual Qi around us. As we listen in silence, Heart Demons dissolve.",
+          "{vocative_lead}I play this melody for a discerning ear. May it leave your mind serene."
+        ]
+      },
+      "refuse": {
+        "generic": [
+          "Zither strings snap easily when hearts are out of tune. {vocative_lead}I will not play today.",
+          "{vocative_lead}this is not the right moment for music."
+        ]
+      }
+    },
+    "play_go": {
+      "accept": {
+        "generic": [
+          "Black and white clash across nineteen lines—{vocative_lead}this game of Go sheds fresh light on the Dao for us both.",
+          "{vocative_lead}that last move carried real depth! My mind feels far clearer after this match."
+        ]
+      },
+      "refuse": {
+        "generic": [
+          "A full game of Go demands deep focus; {vocative_lead}I do not wish to set the board today.",
+          "{vocative_lead}another time—my mind is elsewhere today."
+        ]
+      }
+    },
+    "trade_curio": {
+      "accept": {
+        "generic": [
+          "{vocative_lead}this curio {item} is rare indeed! I add it to my collection and owe you a weighty favor.",
+          "{vocative_lead}I never expected you to hold {item}! I accept this rarity and remember this favor."
+        ]
+      },
+      "refuse": {
+        "generic": [
+          "{vocative_lead}that {item} is not unusual enough to trade for a favor from me.",
+          "I have no need for that piece in my collection right now."
+        ]
+      }
+    },
+    "wager": {
+      "accept": {
+        "generic": [
+          "Wagering {amount} Spirit Stones? {vocative_lead}done—let's see whose Fortune runs stronger!",
+          "The clink of Spirit Stones makes my hands itch! {amount} Spirit Stones on the table—{vocative_lead}begin!"
+        ]
+      },
+      "refuse": {
+        "generic": [
+          "{vocative_lead}I have no appetite for games of chance today.",
+          "Insufficient stakes or interest—I pass on this round."
+        ]
+      },
+      "win": {
+        "generic": [
+          "{vocative_lead}your Fortune shines bright today! The {amount} Spirit Stones are yours—I concede!",
+          "Well played—{vocative_lead}you took all {amount} Spirit Stones! Next time I'll win them back."
+        ]
+      },
+      "lose": {
+        "generic": [
+          "Ha ha! {vocative_lead}I'll gladly collect these {amount} Spirit Stones! Better luck next round.",
+          "Fortune favored me today! {vocative_lead}my thanks for the generous {amount} Spirit Stones."
+        ]
+      }
+    },
+    "drink_with": {
+      "accept": {
+        "generic": [
+          "Fragrant spirit wine! {vocative_lead}sharing a cup with you loosens my tongue—by the way, {rumour}.",
+          "One cup dissolves care, two cups seal friendship! {vocative_lead}drinking with you today is pure joy!"
+        ]
+      },
+      "refuse": {
+        "generic": [
+          "Good wine is wasted when the mood isn't right. {vocative_lead}forgive me, I will not drink today.",
+          "I am keeping a clear head right now and must decline your cup."
+        ]
+      }
+    }
+  },
+  "records": {
+    "default_tokens": {
+      "history": "cultivating in quiet seclusion",
+      "place": "this place",
+      "sect": "a rogue cultivator",
+      "you": "you",
+      "self": "I",
+      "vocative": "Đạo hữu",
+      "npc": "The other party",
+      "player": "Cultivator",
+      "realm": "Qi Refining",
+      "rumour": "a few recent rumours",
+      "target": "that person",
+      "item": "this item",
+      "amount": "0",
+      "lesson": "a passage of cultivation insight"
+    },
+    "fallback_empty": {
+      "text": "{npc} gives a quiet nod."
+    },
+    "address.hostile_or_haughty": {
+      "vocative": "",
+      "you": "you",
+      "self": "I"
+    },
+    "address.master_to_disciple": {
+      "vocative": "Đồ nhi",
+      "you": "you",
+      "self": "I"
+    },
+    "address.disciple_to_master": {
+      "vocative": "Sư phụ",
+      "you": "you",
+      "self": "I"
+    },
+    "address.dao_lu": {
+      "vocative": "Đạo lữ",
+      "you": "you",
+      "self": "I"
+    },
+    "address.ket_nghia_senior": {
+      "vocative_m": "Hiền đệ",
+      "vocative_f": "Hiền muội",
+      "you": "you",
+      "self": "I"
+    },
+    "address.ket_nghia_junior": {
+      "vocative_m": "Huynh trưởng",
+      "vocative_f": "Tỷ tỷ",
+      "you": "you",
+      "self": "I"
+    },
+    "address.same_sect_senior": {
+      "vocative_m": "Sư đệ",
+      "vocative_f": "Sư muội",
+      "you": "you",
+      "self": "I"
+    },
+    "address.same_sect_junior": {
+      "vocative_m": "Sư huynh",
+      "vocative_f": "Sư tỷ",
+      "you": "you",
+      "self": "I"
+    },
+    "address.same_sect_peer": {
+      "vocative": "Đồng môn",
+      "you": "you",
+      "self": "I"
+    },
+    "address.senior": {
+      "vocative": "Tiểu hữu",
+      "you": "you",
+      "self": "I"
+    },
+    "address.junior": {
+      "vocative": "Tiền bối",
+      "you": "you",
+      "self": "I"
+    },
+    "address.peer": {
+      "vocative": "Đạo hữu",
+      "you": "you",
+      "self": "I"
+    }
+  }
+}

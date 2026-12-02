@@ -1,0 +1,203 @@
+{
+  "schema_version": 1,
+  "locale": "vi",
+  "domain": "meta_achievements",
+  "records": {
+    "realms_roots": {
+      "name": "Cảnh Giới & Linh Căn"
+    },
+    "cat.realms_roots": {
+      "name": "Cảnh Giới & Linh Căn"
+    },
+    "crafts_abode": {
+      "name": "Đạo Nghệ & Động Phủ"
+    },
+    "cat.crafts_abode": {
+      "name": "Đạo Nghệ & Động Phủ"
+    },
+    "combat_rankings": {
+      "name": "Chiến Đấu, Thiên Kiếp & Bảng Xếp Hạng"
+    },
+    "cat.combat_rankings": {
+      "name": "Chiến Đấu, Thiên Kiếp & Bảng Xếp Hạng"
+    },
+    "world_ties": {
+      "name": "Thế Giới, Tông Môn, Ủy Thác & Nhân Duyên"
+    },
+    "cat.world_ties": {
+      "name": "Thế Giới, Tông Môn, Ủy Thác & Nhân Duyên"
+    },
+    "dao_do_builds": {
+      "name": "Đạo Đồ & Kết Cấu"
+    },
+    "cat.dao_do_builds": {
+      "name": "Đạo Đồ & Kết Cấu"
+    },
+    "one_life_prestige": {
+      "name": "Nhất Sinh Vinh Dự"
+    },
+    "cat.one_life_prestige": {
+      "name": "Nhất Sinh Vinh Dự"
+    },
+    "truc_co": {
+      "name": "Trúc Cơ Thành Công",
+      "desc": "Đột phá cảnh giới Trúc Cơ."
+    },
+    "ket_dan": {
+      "name": "Kết Đan Thành Đạo",
+      "desc": "Đột phá cảnh giới Kết Đan."
+    },
+    "nguyen_anh": {
+      "name": "Nguyên Anh Xuất Thế",
+      "desc": "Đột phá cảnh giới Nguyên Anh."
+    },
+    "hoa_than": {
+      "name": "Hóa Thần Đăng Đỉnh",
+      "desc": "Đột phá cảnh giới Hóa Thần."
+    },
+    "thieu_nien_truc_co": {
+      "name": "Thiếu Niên Trúc Cơ",
+      "desc": "Đột phá Trúc Cơ trước tuổi 45."
+    },
+    "ngu_hanh_ket_dan": {
+      "name": "Ngũ Hành Viên Mãn",
+      "desc": "Đạt cảnh giới Kết Đan với đủ năm hệ ngũ hành."
+    },
+    "truong_tho": {
+      "name": "Trường Thọ",
+      "desc": "Sống đến tuổi 300."
+    },
+    "song_di_can": {
+      "name": "Song Dị Linh Căn",
+      "desc": "Sở hữu đồng thời hai biến dị linh căn."
+    },
+    "di_linh_can": {
+      "name": "Tam Dị Linh Căn",
+      "desc": "Sở hữu đồng thời ba biến dị linh căn."
+    },
+    "thay_can": {
+      "name": "Thay Căn Đổi Cốt",
+      "desc": "Dùng kỳ trân biến đổi linh căn của bản thân."
+    },
+    "ngu_can_hoa_than": {
+      "name": "Ngũ Phẩm Hóa Thần",
+      "desc": "Đạt Hóa Thần qua các kiếp riêng biệt với từng bậc linh căn (1 đến 5 hệ)."
+    },
+    "dan_su": {
+      "name": "Đan Sư",
+      "desc": "Đạt Đan Đạo cấp 6."
+    },
+    "luyen_khi_su": {
+      "name": "Luyện Bảo Sư",
+      "desc": "Đạt Khí Đạo cấp 5."
+    },
+    "phu_su": {
+      "name": "Phù Sư",
+      "desc": "Đạt Phù Lục cấp 5."
+    },
+    "tran_dao": {
+      "name": "Trận Đạo Đại Sư",
+      "desc": "Nâng một hộ trận động phủ hoặc chiến trận đồ lên cấp 5."
+    },
+    "ngu_thu": {
+      "name": "Ngự Thú Sư",
+      "desc": "Thu phục và nuôi dưỡng một linh thú."
+    },
+    "ban_menh_phap_bao": {
+      "name": "Bản Mệnh Pháp Bảo",
+      "desc": "Tế luyện thành công một kiện Bản Mệnh Pháp Bảo."
+    },
+    "than_bao_xuat_lo": {
+      "name": "Thần Bảo Xuất Lò",
+      "desc": "Luyện chế hoặc nâng bậc thành công một kiện Thần Bảo bậc 4."
+    },
+    "phu_bao_phong_an": {
+      "name": "Phù Bảo Phong Ấn",
+      "desc": "Phong ấn thành công một lá Phù Bảo."
+    },
+    "linh_trung_dan": {
+      "name": "Ngự Trùng Sư",
+      "desc": "Nuôi dưỡng và sở hữu một đàn linh trùng."
+    },
+    "huyet_khe_ban_menh": {
+      "name": "Huyết Khế Bản Mệnh",
+      "desc": "Lập Huyết Khế bản mệnh với một linh thú."
+    },
+    "thien_phu_ngu_giai": {
+      "name": "Ngũ Giai Động Phủ",
+      "desc": "Sở hữu hoặc nâng cấp một Động Phủ ngũ giai."
+    },
+    "vuot_cap_chien_thang": {
+      "name": "Vượt Cấp Nghịch Chiến",
+      "desc": "Thắng một trận thực chiến trước đối thủ cao hơn ít nhất một đại cảnh giới."
+    },
+    "do_kiep_thanh_cong": {
+      "name": "Độ Kiếp Thành Công",
+      "desc": "Vượt qua một lần Thiên Kiếp."
+    },
+    "van_dinh_thap_cuong": {
+      "name": "Vấn Đỉnh Thập Cường",
+      "desc": "Lọt vào tốp 10 trên Vấn Đỉnh Bảng khi đã định hạng."
+    },
+    "van_dinh_de_nhat": {
+      "name": "Thiên Hạ Đệ Nhất",
+      "desc": "Đạt hạng nhất trên Vấn Đỉnh Bảng khi đã định hạng."
+    },
+    "tan_tu_ket_dan": {
+      "name": "Tán Tu Thành Đan",
+      "desc": "Đạt cảnh giới Kết Đan mà chưa từng gia nhập tông môn."
+    },
+    "tong_chu_chi_vi": {
+      "name": "Nhất Tông Chi Chủ",
+      "desc": "Trở thành Tông Chủ hoặc tự khai sáng một tông môn."
+    },
+    "dau_gia_doat_bao": {
+      "name": "Đấu Giá Đoạt Bảo",
+      "desc": "Thắng một phiên đấu giá tại đại tông."
+    },
+    "truyen_thuyet_ky_duyen": {
+      "name": "Truyền Thuyết Lưu Danh",
+      "desc": "Hoàn thành một ủy thác cấp Truyền Kỳ."
+    },
+    "ke_thua_tam_dai": {
+      "name": "Tam Thế Truyền Thừa",
+      "desc": "Đạt ba đời tu sĩ Thiên Định trong cùng một hành trình Kế Thừa."
+    },
+    "hong_tran_huu_ban": {
+      "name": "Hồng Trần Hữu Bạn",
+      "desc": "Kết duyên Đạo Lữ hoặc thu nhận đệ tử thân truyền."
+    },
+    "khai_mo_dao_an": {
+      "name": "Khai Mở Đạo Ấn",
+      "desc": "Khắc mở một Đạo Ấn chủ chốt trên Đạo Đồ."
+    },
+    "pha_cua_hon_don": {
+      "name": "Khai Môn Hỗn Độn",
+      "desc": "Mở một đạo văn mang ấn Hỗn Độn ngoài điểm khởi đầu trên Đạo Đồ."
+    },
+    "bach_van_dao_do": {
+      "name": "Bách Văn Đạo Đồ",
+      "desc": "Khắc 100 đạo văn trên Đạo Đồ trong một kiếp tu hành."
+    },
+    "bo_phap_bao_hoan_chinh": {
+      "name": "Đồng Bộ Pháp Bảo",
+      "desc": "Trang bị trọn bộ một bộ pháp bảo nhiều món."
+    },
+    "one_life_truc_co": {
+      "name": "Nhất Sinh Trúc Cơ",
+      "desc": "Đạt Trúc Cơ trong một hành trình Nhất Sinh nguyên vẹn."
+    },
+    "one_life_ket_dan": {
+      "name": "Nhất Sinh Kết Đan",
+      "desc": "Đạt Kết Đan trong một hành trình Nhất Sinh nguyên vẹn."
+    },
+    "one_life_nguyen_anh": {
+      "name": "Nhất Sinh Nguyên Anh",
+      "desc": "Đạt Nguyên Anh trong một hành trình Nhất Sinh nguyên vẹn."
+    },
+    "one_life_hoa_than": {
+      "name": "Nhất Sinh Hóa Thần",
+      "desc": "Đạt Hóa Thần trong một hành trình Nhất Sinh nguyên vẹn khi bật Thiên Kiếp."
+    }
+  }
+}

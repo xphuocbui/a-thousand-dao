@@ -53,6 +53,7 @@ var _overlay_root: String = DEFAULT_OVERLAY_ROOT
 var _catalogs: Dictionary = {}        # locale_code -> Translation
 var _attempted_catalogs: Dictionary = {}  # locale_code -> true
 var _overlay_cache: Dictionary = {}   # locale_code -> { domain -> records_dict }
+var _overlay_doc_cache: Dictionary = {} # locale_code -> { domain -> full_doc_dict }
 var _warned_missing: Dictionary = {}  # sentinel -> true
 var _token_re: RegEx = null
 var _pseudo_re: RegEx = null
@@ -179,6 +180,7 @@ func set_locale(locale: String) -> String:
 	_ensure_catalog_loaded(backing)
 	_domain.set_locale_override(backing)
 	_overlay_cache.clear()
+	_overlay_doc_cache.clear()
 	if fmt != null:
 		fmt.set_locale(_active_locale)
 	locale_changed.emit(_active_locale)
@@ -371,53 +373,184 @@ func pseudo_transform(s: String) -> String:
 	return "".join(out_parts)
 
 
-## Ready hook for Story 005 frozen quest brief re-rendering ([code]TR-quests-001[/code]).
-## Preserves retained pre-rendered fallback fields when no Tier-2 quest overlay is installed.
-func render_quest(quest_rec: Dictionary, _resolver: Callable = Callable()) -> Dictionary:
+const _REALM_IDS: Array[String] = ["luyen_khi", "truc_co", "ket_dan", "nguyen_anh", "hoa_than"]
+
+
+## Returns the lazy-cached full Tier-2 overlay JSON document for [param domain] in the active
+## backing locale (falling back to [code]default_fallback_locale[/code] when absent).
+## Used by presentation callers passing [code]npc_dialogue_lines[/code] into [DialogueVoice].
+func load_overlay_document(domain: String, locale_override: String = "") -> Dictionary:
+	var loc_code: String = locale_override if not locale_override.is_empty() else _backing_locale()
+	var doc: Dictionary = _load_overlay_doc(loc_code, domain)
+	if doc.is_empty() and loc_code != _default_fallback:
+		doc = _load_overlay_doc(_default_fallback, domain)
+	return doc
+
+
+## Builds pure-data [param locale_opts] for [method DialogueVoice.pick_line] in the active locale
+## (keeping [code]src/gameplay/[/code] strictly free of [Loc] imports per ADR-0006 Decision 4).
+func dialogue_locale_opts(chronicle_param_resolver: Callable = Callable()) -> Dictionary:
+	var backing: String = _backing_locale()
+	var prof: Dictionary = _profile_for(backing)
+	var doc: Dictionary = _load_overlay_doc(backing, "npc_dialogue_lines")
+	if doc.is_empty() and backing != _default_fallback:
+		doc = _load_overlay_doc(_default_fallback, "npc_dialogue_lines")
+	var opts: Dictionary = {
+		"locale": _active_locale,
+		"address_mode": str(prof.get("address_mode", doc.get("address_mode", "relational"))),
+		"default_tokens": Dictionary(doc.get("default_tokens", {})),
+		"fallback_empty": str(doc.get("fallback_empty", "")),
+		"history_resolver": func(ev: Dictionary) -> String:
+			return render_chronicle(ev, chronicle_param_resolver),
+		"realm_resolver": func(realm_idx: int, _stage: int) -> String:
+			return _realm_display_name(realm_idx),
+	}
+	return opts
+
+
+## Multi-stage frozen quest brief re-renderer ([code]TR-quests-001[/code], AC-L10N-14).
+## Re-renders quest title, stake text, offer text ([code]offer_variant_idx[/code]), every stage's
+## title and body ([code]stages[i].text_variant_idx[/code]), and [code]source_fact[/code] in the
+## active locale while keeping bound entity IDs, deadline, stage index, and reward budgets bitwise
+## identical. Legacy pre-#34 saves (no [code]template_id[/code]) and retired templates return their
+## retained fallback strings cleanly with zero errors.
+func render_quest(quest_rec: Dictionary, resolver: Callable = Callable()) -> Dictionary:
 	var out: Dictionary = quest_rec.duplicate(true)
-	var tid: String = str(quest_rec.get("template_id", ""))
+	var is_pseudo: bool = (_active_locale == PSEUDO_LOCALE)
+	var backing: String = _backing_locale()
+
+	# Explicitly normalize integer variant indices after JSON reload (TYPE_FLOAT -> int).
+	var plan_ref: Dictionary = out["plan"] as Dictionary if out.get("plan") is Dictionary else {}
+	var raw_offer_idx: Variant = out.get("offer_variant_idx", plan_ref.get("offer_variant_idx", 0))
+	var offer_idx: int = int(raw_offer_idx) if (raw_offer_idx is int or raw_offer_idx is float) else 0
+	if out.has("offer_variant_idx"):
+		out["offer_variant_idx"] = offer_idx
+	if not plan_ref.is_empty() and plan_ref.has("offer_variant_idx"):
+		plan_ref["offer_variant_idx"] = offer_idx
+
+	# Always re-render snapshotted source_fact if present (even on legacy/retired templates).
+	var sf_param_resolver := Callable()
+	if out.get("source_fact") is Dictionary and not (out["source_fact"] as Dictionary).is_empty():
+		var sf: Dictionary = out["source_fact"] as Dictionary
+		var sf_text: String = render_chronicle(sf, sf_param_resolver)
+		if not sf_text.is_empty():
+			sf["text"] = sf_text
+		if not plan_ref.is_empty() and plan_ref.get("source_fact") is Dictionary:
+			(plan_ref["source_fact"] as Dictionary)["text"] = sf_text
+
+	var tid: String = str(out.get("template_id", plan_ref.get("template_id", "")))
 	if tid.is_empty():
 		return out
-	var params: Dictionary = {}
-	if quest_rec.get("params") is Dictionary:
-		params = (quest_rec["params"] as Dictionary).duplicate()
-	if _resolver.is_valid() and quest_rec.get("slots") is Dictionary:
-		var resolved_slots: Variant = _resolver.call(quest_rec)
-		if resolved_slots is Dictionary:
-			for k in (resolved_slots as Dictionary):
-				params[k] = (resolved_slots as Dictionary)[k]
-	var ov_name: String = _lookup_overlay_field(_backing_locale(), "quest_templates", tid, "name")
+
+	var tpl_ov: Dictionary = _lookup_overlay_record(backing, "quest_templates", tid)
+	if tpl_ov.is_empty() and backing != _default_fallback:
+		tpl_ov = _lookup_overlay_record(_default_fallback, "quest_templates", tid)
+	if tpl_ov.is_empty():
+		# Retired or unknown template_id: preserve retained fallback strings verbatim with 0 errors.
+		return out
+
+	var subs: Dictionary = _build_quest_subs(out, resolver)
+
+	# 1. Quest name
+	var ov_name: String = _non_empty_str(tpl_ov.get("name"))
 	if not ov_name.is_empty():
-		var nm: String = pseudo_transform(ov_name) if _active_locale == PSEUDO_LOCALE else ov_name
-		out["name"] = substitute_tokens(nm, params)
-	var ov_stake: String = _lookup_overlay_field(_backing_locale(), "quest_templates", tid, "stake_text")
+		var nm_tpl: String = pseudo_transform(ov_name) if is_pseudo else ov_name
+		var nm_rendered: String = substitute_tokens(nm_tpl, subs)
+		out["name"] = nm_rendered
+		subs["name"] = nm_rendered
+		if not plan_ref.is_empty():
+			plan_ref["name"] = nm_rendered
+
+	# 2. Stake text
+	var ov_stake: String = _non_empty_str(tpl_ov.get("stake_text"))
 	if not ov_stake.is_empty():
-		var st: String = pseudo_transform(ov_stake) if _active_locale == PSEUDO_LOCALE else ov_stake
-		out["stake_text"] = substitute_tokens(st, params)
+		var st_tpl: String = pseudo_transform(ov_stake) if is_pseudo else ov_stake
+		var st_rendered: String = substitute_tokens(st_tpl, subs)
+		out["stake_text"] = st_rendered
+		if not plan_ref.is_empty():
+			plan_ref["stake_text"] = st_rendered
+
+	# 3. Offer text (indexed by offer_variant_idx with safe out-of-bounds clamping)
+	var ov_offers_v: Variant = tpl_ov.get("offer_text", [])
+	if ov_offers_v is Array and not (ov_offers_v as Array).is_empty():
+		var ov_offers: Array = ov_offers_v as Array
+		var safe_offer_idx: int = clampi(offer_idx, 0, ov_offers.size() - 1)
+		var raw_offer: String = _non_empty_str(ov_offers[safe_offer_idx])
+		if not raw_offer.is_empty():
+			var of_tpl: String = pseudo_transform(raw_offer) if is_pseudo else raw_offer
+			var of_rendered: String = substitute_tokens(of_tpl, subs)
+			if out.get("offer_text") is Array:
+				out["offer_text"] = [of_rendered]
+			else:
+				out["offer_text"] = of_rendered
+			if not plan_ref.is_empty():
+				plan_ref["offer_text"] = of_rendered
+
+	# 4. Multi-stage title & body (plan.stages[], top-level stages[], current_stage, stage_1)
+	var ov_stages_v: Variant = tpl_ov.get("stages", [])
+	if ov_stages_v is Array and not (ov_stages_v as Array).is_empty():
+		var ov_stages: Array = ov_stages_v as Array
+		if not plan_ref.is_empty() and plan_ref.get("stages") is Array:
+			_apply_quest_stages(plan_ref["stages"] as Array, ov_stages, subs, is_pseudo)
+		if out.get("stages") is Array:
+			_apply_quest_stages(out["stages"] as Array, ov_stages, subs, is_pseudo)
+		# GameQuery view shapes: stage_1 (index 0) and current_stage (index stage - 1)
+		if out.get("stage_1") is Dictionary and not (out["stage_1"] as Dictionary).is_empty():
+			_apply_single_quest_stage(out["stage_1"] as Dictionary, ov_stages, 0, subs, is_pseudo)
+		if out.get("current_stage") is Dictionary and not (out["current_stage"] as Dictionary).is_empty():
+			var cur_idx: int = clampi(int(out.get("stage", 1)) - 1, 0, ov_stages.size() - 1)
+			_apply_single_quest_stage(out["current_stage"] as Dictionary, ov_stages, cur_idx, subs, is_pseudo)
+
 	return out
 
 
-## Ready hook for Story 005 World Chronicle & epitaph re-rendering.
-## Resolves [code]text_key[/code]+[code]text_params[/code], then authored [code]data.id[/code]
-## via [code]world_history[/code], falling back verbatim to retained [code]event_rec.text[/code].
-func render_chronicle(event_rec: Dictionary, _resolver: Callable = Callable()) -> String:
-	var text_key: String = str(event_rec.get("text_key", ""))
-	if not text_key.is_empty():
-		var raw_params: Variant = event_rec.get("text_params", {})
-		var params: Dictionary = raw_params as Dictionary if raw_params is Dictionary else {}
-		if _resolver.is_valid():
-			var resolved: Variant = _resolver.call(params)
-			if resolved is Dictionary:
-				params = resolved as Dictionary
-		return t(text_key, params)
+## World Chronicle & epitaph re-renderer (W10, AC-L10N-14).
+## Resolution order:
+## 1. Runtime W10 [code](text_key, text_params)[/code] (top-level or inside [code]data[/code]) via
+##    Tier-1 [code].po[/code] or Tier-2 [code]world_generation[/code] overlay;
+## 2. Authored [code]world_history.json[/code] event by [code]event.data.id[/code] (resolving
+##    [code]world_history[/code] overlay, [code]data.text_en[/code], or [code]event.text[/code]);
+## 3. Legacy pre-#34 event fallback returning [code]event_rec.text[/code] verbatim.
+func render_chronicle(event_rec: Dictionary, resolver: Callable = Callable()) -> String:
 	var data_v: Variant = event_rec.get("data", {})
-	if data_v is Dictionary:
-		var data_d: Dictionary = data_v as Dictionary
-		var authored_id: String = str(data_d.get("id", ""))
-		if not authored_id.is_empty():
-			var resolved_hist: String = resolve_data("world_history", authored_id, "text", data_d, "vi")
-			if not resolved_hist.begins_with("[MISSING:"):
-				return resolved_hist
+	var data_d: Dictionary = data_v as Dictionary if data_v is Dictionary else {}
+
+	# Path 1: Runtime W10 (text_key, text_params)
+	var text_key: String = str(event_rec.get("text_key", data_d.get("text_key", ""))).strip_edges()
+	if not text_key.is_empty():
+		var raw_params_v: Variant = event_rec.get("text_params", data_d.get("text_params", {}))
+		var params: Dictionary = (raw_params_v as Dictionary).duplicate(true) if raw_params_v is Dictionary else {}
+		params = _enrich_chronicle_params(params, resolver)
+		if has_key(text_key):
+			return t(text_key, params)
+		var backing: String = _backing_locale()
+		var tpl: String = _lookup_overlay_field(backing, "world_generation", text_key, "text")
+		if tpl.is_empty() and text_key.begins_with("history."):
+			tpl = _lookup_overlay_field(backing, "world_generation", text_key.substr(8), "text")
+		if tpl.is_empty() and backing != _default_fallback:
+			tpl = _lookup_overlay_field(_default_fallback, "world_generation", text_key, "text")
+			if tpl.is_empty() and text_key.begins_with("history."):
+				tpl = _lookup_overlay_field(_default_fallback, "world_generation", text_key.substr(8), "text")
+		if not tpl.is_empty():
+			if _active_locale == PSEUDO_LOCALE:
+				tpl = pseudo_transform(tpl)
+			return substitute_tokens(tpl, params)
+
+	# Path 2: Authored world_history.json event via event.data.id
+	var authored_id: String = str(data_d.get("id", "")).strip_edges()
+	if not authored_id.is_empty():
+		var base_hist: Dictionary = data_d.duplicate()
+		var raw_ev_txt: String = str(event_rec.get("text", ""))
+		if not raw_ev_txt.is_empty():
+			if not base_hist.has("text"):
+				base_hist["text"] = raw_ev_txt
+			if not base_hist.has("text_vi"):
+				base_hist["text_vi"] = raw_ev_txt
+		var resolved_hist: String = resolve_data("world_history", authored_id, "text", base_hist, "vi")
+		if not resolved_hist.begins_with("[MISSING:"):
+			return resolved_hist
+
+	# Path 3: Legacy pre-#34 fallback
 	return str(event_rec.get("text", ""))
 
 
@@ -514,14 +647,46 @@ func _resolve_ui_plural_template(key: String, plural_key: String, n: Variant, ct
 	return sentinel
 
 
-func _lookup_overlay_field(locale_code: String, domain: String, record_id: String, field: String) -> String:
+func _lookup_overlay_record(locale_code: String, domain: String, record_id: String) -> Dictionary:
 	var records: Dictionary = _load_overlay_domain(locale_code, domain)
 	if records.is_empty() or not records.has(record_id):
-		return ""
+		return {}
 	var rec: Variant = records[record_id]
-	if not (rec is Dictionary):
+	return rec as Dictionary if rec is Dictionary else {}
+
+
+func _lookup_overlay_field(locale_code: String, domain: String, record_id: String, field: String) -> String:
+	var rec: Dictionary = _lookup_overlay_record(locale_code, domain, record_id)
+	if rec.is_empty():
 		return ""
-	return _non_empty_str((rec as Dictionary).get(field))
+	return _non_empty_str(rec.get(field))
+
+
+func _load_overlay_doc(locale_code: String, domain: String) -> Dictionary:
+	if locale_code.is_empty() or domain.is_empty() or _overlay_root.is_empty():
+		return {}
+	if not _overlay_doc_cache.has(locale_code):
+		_overlay_doc_cache[locale_code] = {}
+	var loc_map: Dictionary = _overlay_doc_cache[locale_code] as Dictionary
+	if loc_map.has(domain):
+		return loc_map[domain] as Dictionary
+
+	var path: String = _overlay_root.path_join(locale_code).path_join(domain + ".json")
+	var doc: Dictionary = {}
+	if FileAccess.file_exists(path):
+		var raw: String = FileAccess.get_file_as_string(path)
+		var parsed: Variant = JSON.parse_string(raw)
+		if parsed is Dictionary:
+			var pd: Dictionary = parsed as Dictionary
+			var sv: Variant = pd.get("schema_version")
+			if DataRegistry.is_json_int(sv) and float(sv) >= 1.0 and pd.get("records") is Dictionary:
+				doc = pd
+			else:
+				push_warning("Loc: invalid Tier-2 overlay schema at %s" % path)
+		else:
+			push_warning("Loc: failed to parse Tier-2 overlay JSON at %s" % path)
+	loc_map[domain] = doc
+	return doc
 
 
 func _load_overlay_domain(locale_code: String, domain: String) -> Dictionary:
@@ -533,22 +698,158 @@ func _load_overlay_domain(locale_code: String, domain: String) -> Dictionary:
 	if loc_map.has(domain):
 		return loc_map[domain] as Dictionary
 
-	var path: String = _overlay_root.path_join(locale_code).path_join(domain + ".json")
-	var records: Dictionary = {}
-	if FileAccess.file_exists(path):
-		var raw: String = FileAccess.get_file_as_string(path)
-		var parsed: Variant = JSON.parse_string(raw)
-		if parsed is Dictionary:
-			var pd: Dictionary = parsed as Dictionary
-			var sv: Variant = pd.get("schema_version")
-			if DataRegistry.is_json_int(sv) and float(sv) >= 1.0 and pd.get("records") is Dictionary:
-				records = pd["records"] as Dictionary
-			else:
-				push_warning("Loc: invalid Tier-2 overlay schema at %s" % path)
-		else:
-			push_warning("Loc: failed to parse Tier-2 overlay JSON at %s" % path)
+	var doc: Dictionary = _load_overlay_doc(locale_code, domain)
+	var records: Dictionary = doc["records"] as Dictionary if doc.get("records") is Dictionary else {}
 	loc_map[domain] = records
 	return records
+
+
+func _realm_display_name(realm_idx: int) -> String:
+	var idx: int = clampi(realm_idx, 0, _REALM_IDS.size() - 1)
+	var rid: String = _REALM_IDS[idx]
+	var resolved: String = resolve_data("cultivation_realms", rid, "name", {}, "vi")
+	if not resolved.begins_with("[MISSING:") and not resolved.is_empty():
+		return resolved
+	return rid
+
+
+func _build_quest_subs(quest_rec: Dictionary, resolver: Callable) -> Dictionary:
+	var subs: Dictionary = {}
+	if quest_rec.get("params") is Dictionary:
+		for k in (quest_rec["params"] as Dictionary):
+			subs[str(k)] = (quest_rec["params"] as Dictionary)[k]
+	var offerer_nm: String = str(quest_rec.get("offerer_name", ""))
+	var place_nm: String = str(quest_rec.get("place_name", ""))
+	var adv_nm: String = str(quest_rec.get("adversary_name", ""))
+	if not offerer_nm.is_empty():
+		subs["offerer"] = offerer_nm
+	if not place_nm.is_empty():
+		subs["place"] = place_nm
+		subs["target_place"] = place_nm
+	if not adv_nm.is_empty():
+		subs["adversary"] = adv_nm
+	if quest_rec.get("current_stage") is Dictionary:
+		var csp: String = str((quest_rec["current_stage"] as Dictionary).get("place_name", ""))
+		if not csp.is_empty():
+			subs["target_place"] = csp
+	if quest_rec.get("stage_1") is Dictionary:
+		var s1p: String = str((quest_rec["stage_1"] as Dictionary).get("place_name", ""))
+		if not s1p.is_empty() and not subs.has("target_place"):
+			subs["target_place"] = s1p
+	if resolver.is_valid():
+		var resolved_v: Variant = resolver.call(quest_rec)
+		if resolved_v is Dictionary:
+			for k in (resolved_v as Dictionary):
+				var v_str: String = str((resolved_v as Dictionary)[k])
+				if not v_str.is_empty():
+					subs[str(k)] = v_str
+	var fallback_person: String = _lookup_overlay_field(_backing_locale(), "npc_dialogue_lines", "default_tokens", "target")
+	if fallback_person.is_empty():
+		fallback_person = "that person"
+	for req_slot in ["offerer", "place", "target_person", "target_place", "adversary", "sect"]:
+		if not subs.has(req_slot) or str(subs[req_slot]).is_empty() or str(subs[req_slot]).begins_with("__new_person_"):
+			if req_slot == "target_place" and subs.has("place") and not str(subs["place"]).is_empty():
+				subs["target_place"] = subs["place"]
+			else:
+				subs[req_slot] = fallback_person
+	return subs
+
+
+func _apply_quest_stages(stages_arr: Array, ov_stages: Array, subs: Dictionary, is_pseudo: bool) -> void:
+	for i in stages_arr.size():
+		if stages_arr[i] is Dictionary:
+			_apply_single_quest_stage(stages_arr[i] as Dictionary, ov_stages, i, subs, is_pseudo)
+
+
+func _apply_single_quest_stage(st: Dictionary, ov_stages: Array, stage_idx: int, subs: Dictionary, is_pseudo: bool) -> void:
+	var raw_tv: Variant = st.get("text_variant_idx", 0)
+	var tv_idx: int = int(raw_tv) if (raw_tv is int or raw_tv is float) else 0
+	if st.has("text_variant_idx"):
+		st["text_variant_idx"] = tv_idx
+	if stage_idx < 0 or stage_idx >= ov_stages.size() or not (ov_stages[stage_idx] is Dictionary):
+		return
+	var ov_st: Dictionary = ov_stages[stage_idx] as Dictionary
+	var ov_title: String = _non_empty_str(ov_st.get("title"))
+	if not ov_title.is_empty():
+		var t_tpl: String = pseudo_transform(ov_title) if is_pseudo else ov_title
+		st["title"] = substitute_tokens(t_tpl, subs)
+	var ov_texts_v: Variant = ov_st.get("text", [])
+	if ov_texts_v is Array and not (ov_texts_v as Array).is_empty():
+		var ov_texts: Array = ov_texts_v as Array
+		var safe_tv: int = clampi(tv_idx, 0, ov_texts.size() - 1)
+		var raw_body: String = _non_empty_str(ov_texts[safe_tv])
+		if not raw_body.is_empty():
+			var b_tpl: String = pseudo_transform(raw_body) if is_pseudo else raw_body
+			var rendered_body: String = substitute_tokens(b_tpl, subs)
+			st["text_rendered"] = rendered_body
+			if st.has("description"):
+				st["description"] = rendered_body
+			if st.get("text") is Array:
+				st["text"] = [rendered_body]
+			elif st.has("text"):
+				st["text"] = rendered_body
+
+
+func _enrich_chronicle_params(raw_params: Dictionary, resolver: Callable) -> Dictionary:
+	var params: Dictionary = raw_params.duplicate(true)
+	# Normalize numeric fields explicitly (JSON.parse_string parses ints as TYPE_FLOAT).
+	for int_k in ["year", "season", "realm_index", "waves", "wave", "choice_index"]:
+		if params.has(int_k) and (params[int_k] is int or params[int_k] is float):
+			params[int_k] = int(params[int_k])
+
+	# Resolve localized realm name when realm_index is present.
+	if params.has("realm_index"):
+		params["realm"] = _realm_display_name(int(params["realm_index"]))
+
+	# Resolve localized story name / event title when IDs are present.
+	var backing: String = _backing_locale()
+	if params.has("story_id") and not str(params["story_id"]).is_empty():
+		var st_nm: String = _lookup_overlay_field(backing, "events_stories", str(params["story_id"]), "name")
+		if not st_nm.is_empty():
+			params["story_name"] = st_nm
+	if params.has("template_id") and not str(params["template_id"]).is_empty():
+		var et_id: String = str(params["template_id"])
+		for ev_dom in ["events_templates", "events_hooks", "events_stories", "events_cultivation"]:
+			var ev_t: String = _lookup_overlay_field(backing, ev_dom, et_id, "title")
+			if not ev_t.is_empty():
+				params["title"] = ev_t
+				break
+
+	# Caller-supplied entity ID resolver (e.g. WorldDB or GameQuery name lookup).
+	if resolver.is_valid():
+		var resolved: Variant = resolver.call(params)
+		if resolved is Dictionary:
+			for k in (resolved as Dictionary):
+				params[k] = (resolved as Dictionary)[k]
+
+	# Populate display name aliases from stored pure-JSON *_name fallbacks when entity IDs remain unresolved.
+	var alias_pairs := [
+		["actor", "actor_name"],
+		["target", "target_name"],
+		["a", "a_name"],
+		["b", "b_name"],
+		["winner", "winner_name"],
+		["place", "place_name"],
+		["s1", "s1_name"],
+		["s2", "s2_name"],
+	]
+	for pair in alias_pairs:
+		var slot_k: String = pair[0]
+		var name_k: String = pair[1]
+		if params.has(name_k) and not str(params[name_k]).is_empty():
+			var cur_val: String = str(params.get(slot_k, ""))
+			if cur_val.is_empty() or _looks_like_entity_id(cur_val):
+				params[slot_k] = str(params[name_k])
+	return params
+
+
+static func _looks_like_entity_id(s: String) -> bool:
+	if s.length() < 2:
+		return false
+	var pref: String = s.substr(0, 1)
+	if not (pref in ["p", "s", "l", "r", "i", "e"]):
+		return false
+	return s.substr(1).is_valid_int()
 
 
 func _warn_missing_once(sentinel: String) -> void:

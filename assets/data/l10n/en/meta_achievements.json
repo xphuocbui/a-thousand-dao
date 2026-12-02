@@ -1,0 +1,203 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "meta_achievements",
+  "records": {
+    "realms_roots": {
+      "name": "Realms & Spiritual Roots"
+    },
+    "cat.realms_roots": {
+      "name": "Realms & Spiritual Roots"
+    },
+    "crafts_abode": {
+      "name": "Crafts & Cave Abode"
+    },
+    "cat.crafts_abode": {
+      "name": "Crafts & Cave Abode"
+    },
+    "combat_rankings": {
+      "name": "Combat, Tribulation & Power Rankings"
+    },
+    "cat.combat_rankings": {
+      "name": "Combat, Tribulation & Power Rankings"
+    },
+    "world_ties": {
+      "name": "World, Sects, Quests & Ties"
+    },
+    "cat.world_ties": {
+      "name": "World, Sects, Quests & Ties"
+    },
+    "dao_do_builds": {
+      "name": "Đạo Đồ & Builds"
+    },
+    "cat.dao_do_builds": {
+      "name": "Đạo Đồ & Builds"
+    },
+    "one_life_prestige": {
+      "name": "One Life Prestige"
+    },
+    "cat.one_life_prestige": {
+      "name": "One Life Prestige"
+    },
+    "truc_co": {
+      "name": "Foundation Established",
+      "desc": "Reach Foundation Establishment (Trúc Cơ)."
+    },
+    "ket_dan": {
+      "name": "Core Formed",
+      "desc": "Reach Core Formation (Kết Đan)."
+    },
+    "nguyen_anh": {
+      "name": "Nascent Soul Awakened",
+      "desc": "Reach Nascent Soul (Nguyên Anh)."
+    },
+    "hoa_than": {
+      "name": "Deity Transformation Ascended",
+      "desc": "Reach Deity Transformation (Hóa Thần)."
+    },
+    "thieu_nien_truc_co": {
+      "name": "Youthful Foundation",
+      "desc": "Reach Foundation Establishment (Trúc Cơ) by age 45."
+    },
+    "ngu_hanh_ket_dan": {
+      "name": "Five Elements Perfected",
+      "desc": "Reach Core Formation (Kết Đan) with all five basic elements."
+    },
+    "truong_tho": {
+      "name": "Longevity",
+      "desc": "Live to age 300."
+    },
+    "song_di_can": {
+      "name": "Twin Variant Roots",
+      "desc": "Hold two variant Spiritual Roots at once."
+    },
+    "di_linh_can": {
+      "name": "Triple Variant Roots",
+      "desc": "Hold three variant Spiritual Roots at once."
+    },
+    "thay_can": {
+      "name": "Root Transformed",
+      "desc": "Transform your Spiritual Root with a rare treasure."
+    },
+    "ngu_can_hoa_than": {
+      "name": "Five-Tier Deity Transformation",
+      "desc": "Reach Deity Transformation (Hóa Thần) across separate lives with each Spiritual Root tier (1 to 5 elements)."
+    },
+    "dan_su": {
+      "name": "Master Alchemist",
+      "desc": "Reach Alchemy (Đan Đạo) level 6."
+    },
+    "luyen_khi_su": {
+      "name": "Master Artificer",
+      "desc": "Reach Way of Artifacts (Khí Đạo) level 5."
+    },
+    "phu_su": {
+      "name": "Master Talismanist",
+      "desc": "Reach Talismans (Phù Lục) level 5."
+    },
+    "tran_dao": {
+      "name": "Formation Grandmaster",
+      "desc": "Raise a standing home array or combat formation diagram to level 5."
+    },
+    "ngu_thu": {
+      "name": "Beast Tamer",
+      "desc": "Tame and keep a Spirit Beast (linh thú)."
+    },
+    "ban_menh_phap_bao": {
+      "name": "Natal Treasure",
+      "desc": "Attune a Natal Treasure (Bản Mệnh Pháp Bảo)."
+    },
+    "than_bao_xuat_lo": {
+      "name": "Divine Treasure Forged",
+      "desc": "Forge or tier-raise a Tier-4 Divine Treasure (Thần Bảo)."
+    },
+    "phu_bao_phong_an": {
+      "name": "Treasure Talisman Sealed",
+      "desc": "Seal a Treasure Talisman (Phù Bảo)."
+    },
+    "linh_trung_dan": {
+      "name": "Swarm Keeper",
+      "desc": "Raise and own a bred Spirit Insect Colony (linh trùng)."
+    },
+    "huyet_khe_ban_menh": {
+      "name": "Blood-Soul Contract",
+      "desc": "Bind a Natal Spirit Beast through a Blood-Soul Contract (Huyết Khế)."
+    },
+    "thien_phu_ngu_giai": {
+      "name": "Grade-5 Cave Abode",
+      "desc": "Hold or raise a Grade-5 Cave Abode (Động Phủ)."
+    },
+    "vuot_cap_chien_thang": {
+      "name": "Cross-Realm Victory",
+      "desc": "Win a real combat encounter against an opponent at least one major realm above you."
+    },
+    "do_kiep_thanh_cong": {
+      "name": "Tribulation Survived",
+      "desc": "Survive a Heavenly Tribulation (Thiên Kiếp)."
+    },
+    "van_dinh_thap_cuong": {
+      "name": "Top Ten of Vấn Đỉnh",
+      "desc": "Reach Top 10 on the Vấn Đỉnh Bảng rankings while rated."
+    },
+    "van_dinh_de_nhat": {
+      "name": "First Under Heaven",
+      "desc": "Claim Rank #1 on the Vấn Đỉnh Bảng rankings while rated."
+    },
+    "tan_tu_ket_dan": {
+      "name": "Sectless Core Formation",
+      "desc": "Reach Core Formation (Kết Đan) without ever joining a sect."
+    },
+    "tong_chu_chi_vi": {
+      "name": "Sect Head",
+      "desc": "Become a Sect Head (Tông Chủ) or found your own sect."
+    },
+    "dau_gia_doat_bao": {
+      "name": "Auction Victor",
+      "desc": "Win a Great Seat Auction lot."
+    },
+    "truyen_thuyet_ky_duyen": {
+      "name": "Legendary Renown",
+      "desc": "Complete a Legendary Quest."
+    },
+    "ke_thua_tam_dai": {
+      "name": "Three-Generation Legacy",
+      "desc": "Reach three Fated generations in one Continue playthrough."
+    },
+    "hong_tran_huu_ban": {
+      "name": "Kindred on the Dao",
+      "desc": "Form a Dao Companion bond (Đạo Lữ) or take a personal disciple as master."
+    },
+    "khai_mo_dao_an": {
+      "name": "Dao Seal Inscribed",
+      "desc": "Inscribe any Keystone Dao Seal (Đạo Ấn) on the Đạo Đồ."
+    },
+    "pha_cua_hon_don": {
+      "name": "Threshold of Primordial Chaos",
+      "desc": "Open a non-starting Chaos-gated Dao mark on the Đạo Đồ."
+    },
+    "bach_van_dao_do": {
+      "name": "Hundred Dao Marks",
+      "desc": "Inscribe 100 Dao marks (đạo văn) on the Đạo Đồ in a single life."
+    },
+    "bo_phap_bao_hoan_chinh": {
+      "name": "Complete Treasure Set",
+      "desc": "Equip every piece of a complete multi-piece Artifact Set."
+    },
+    "one_life_truc_co": {
+      "name": "One Life: Foundation",
+      "desc": "Reach Foundation Establishment (Trúc Cơ) in an unbroken One Life."
+    },
+    "one_life_ket_dan": {
+      "name": "One Life: Core Formation",
+      "desc": "Reach Core Formation (Kết Đan) in an unbroken One Life."
+    },
+    "one_life_nguyen_anh": {
+      "name": "One Life: Nascent Soul",
+      "desc": "Reach Nascent Soul (Nguyên Anh) in an unbroken One Life."
+    },
+    "one_life_hoa_than": {
+      "name": "One Life: Deity Transformation",
+      "desc": "Reach Deity Transformation (Hóa Thần) in an unbroken One Life with Heavenly Tribulation enabled."
+    }
+  }
+}

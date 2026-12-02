@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "locale": "vi",
+  "domain": "crafting_talismans",
+  "records": {
+    "hoa_cau": {
+      "name": "Hỏa Cầu Phù",
+      "desc": "Slotted Fireball Talisman: launches a 0-spiritual-power Fire hit scaled on U_r[tier]."
+    },
+    "kim_cuong": {
+      "name": "Kim Cương Phù",
+      "desc": "Slotted Diamond-Body Talisman: casts a 0-spiritual-power tier-anchored shield ward (W4_tal)."
+    },
+    "thanh_tam": {
+      "name": "Thanh Tâm Phù",
+      "desc": "Slotted Clear-Mind Talisman: removes 1 cleansable curse and strips half of cleansable debuff stacks."
+    },
+    "liet_hoa_phu": {
+      "name": "Liệt Hỏa Chuẩn Bị Phù",
+      "desc": "Opt-in Fight-Start Offense Prep: grants L4 damage_more to Fire attacks."
+    },
+    "canh_kim_phu": {
+      "name": "Canh Kim Chuẩn Bị Phù",
+      "desc": "Opt-in Fight-Start Offense Prep: grants L4 damage_more to Metal attacks."
+    },
+    "doc_sat_phu": {
+      "name": "Độc Sát Chuẩn Bị Phù",
+      "desc": "Opt-in Fight-Start Offense Prep: grants L4 damage_more to over-time effects."
+    },
+    "thiet_cot_phu": {
+      "name": "Thiết Cốt Chuẩn Bị Phù",
+      "desc": "Opt-in Fight-Start Defense Prep: grants B4 body_more for body cultivators."
+    },
+    "huyen_thuan_phu": {
+      "name": "Huyền Thuẫn Chuẩn Bị Phù",
+      "desc": "Opt-in Fight-Start Defense Prep: grants W4_shield/W4_tal ward_more to shield-payload wards only."
+    },
+    "than_hanh": {
+      "name": "Thần Hành Phù",
+      "desc": "Dual-use Swift-Step Talisman: +20 flee_score on an event flee check or slotted 0-qi combat escape art."
+    },
+    "an_than": {
+      "name": "Ẩn Thân Phù",
+      "desc": "Concealment Talisman: +25 stealth on event hide checks or 0.50x travel hazard for the first 3 stretches."
+    },
+    "suc_dia": {
+      "name": "Súc Địa Phù",
+      "desc": "Rare Earth-Shrinking Talisman: +100 travel_speed_pct on non-teleport journeys up to 2.0 compressed seasons."
+    },
+    "pha_canh": {
+      "name": "Phá Cảnh Phù",
+      "desc": "Realm-Breaking Talisman: +5 pp (tau = 0.05) on a pill breakthrough attempt, 1 per realm step, unshelved."
+    }
+  }
+}

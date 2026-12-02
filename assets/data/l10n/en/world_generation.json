@@ -1,0 +1,259 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "world_generation",
+  "records": {
+    "breakthrough": {
+      "text": "{a} broke through to {realm}."
+    },
+    "history.breakthrough": {
+      "text": "{a} broke through to {realm}."
+    },
+    "death_age": {
+      "text": "{a} ({realm}) reached the end of their lifespan and passed away at {place}."
+    },
+    "history.death_age": {
+      "text": "{a} ({realm}) reached the end of their lifespan and passed away at {place}."
+    },
+    "duel_win": {
+      "text": "{a} and {b} dueled at {place}; {a} prevailed."
+    },
+    "history.duel_win": {
+      "text": "{a} and {b} dueled at {place}; {a} prevailed."
+    },
+    "duel_kill": {
+      "text": "{a} slew {b} ({realm}) at {place}."
+    },
+    "history.duel_kill": {
+      "text": "{a} slew {b} ({realm}) at {place}."
+    },
+    "sect_war": {
+      "text": "{s1} and {s2} went to war; {s1} gained the upper hand."
+    },
+    "history.sect_war": {
+      "text": "{s1} and {s2} went to war; {s1} gained the upper hand."
+    },
+    "sect_war_fall": {
+      "text": "{s1} razed {s2}. {s2} vanished from the world."
+    },
+    "history.sect_war_fall": {
+      "text": "{s1} razed {s2}. {s2} vanished from the world."
+    },
+    "treasure_found": {
+      "text": "{a} discovered {item} at {place}."
+    },
+    "history.treasure_found": {
+      "text": "{a} discovered {item} at {place}."
+    },
+    "treasure_lost": {
+      "text": "{a}'s {item} was lost at {place}."
+    },
+    "history.treasure_lost": {
+      "text": "{a}'s {item} was lost at {place}."
+    },
+    "disciple": {
+      "text": "{a} accepted {b} as a personal disciple."
+    },
+    "history.disciple": {
+      "text": "{a} accepted {b} as a personal disciple."
+    },
+    "betrayal": {
+      "text": "{a} betrayed {s1} and joined {s2}."
+    },
+    "history.betrayal": {
+      "text": "{a} betrayed {s1} and joined {s2}."
+    },
+    "betrayal_rogue": {
+      "text": "{a} betrayed {s1} and became a rogue cultivator."
+    },
+    "history.betrayal_rogue": {
+      "text": "{a} betrayed {s1} and became a rogue cultivator."
+    },
+    "secret_realm": {
+      "text": "{place} opened; {a} was the first to step inside."
+    },
+    "history.secret_realm": {
+      "text": "{place} opened; {a} was the first to step inside."
+    },
+    "newcomer": {
+      "text": "{a} embarked upon the cultivation path at {place}."
+    },
+    "history.newcomer": {
+      "text": "{a} embarked upon the cultivation path at {place}."
+    },
+    "sect_founded": {
+      "text": "{a} founded {s1} at {place}."
+    },
+    "history.sect_founded": {
+      "text": "{a} founded {s1} at {place}."
+    },
+    "player_fund_building": {
+      "text": "{a} contributed Spirit Stones to construct a sect hall."
+    },
+    "history.player_fund_building": {
+      "text": "{a} contributed Spirit Stones to construct a sect hall."
+    },
+    "tick_breakthrough": {
+      "text": "Rumour: {a} has broken through to {realm}."
+    },
+    "history.tick_breakthrough": {
+      "text": "Rumour: {a} has broken through to {realm}."
+    },
+    "tick_death": {
+      "text": "{a} ({realm}) passed away peacefully."
+    },
+    "history.tick_death": {
+      "text": "{a} ({realm}) passed away peacefully."
+    },
+    "tick_succession": {
+      "text": "{a} succeeded {b} as Sect Head."
+    },
+    "history.tick_succession": {
+      "text": "{a} succeeded {b} as Sect Head."
+    },
+    "tick_item_decay": {
+      "text": "{item} lost at {place} decayed with the passing years."
+    },
+    "history.tick_item_decay": {
+      "text": "{item} lost at {place} decayed with the passing years."
+    },
+    "tick_duel": {
+      "text": "{a} and {b} clashed at {place}; {winner} emerged victorious."
+    },
+    "history.tick_duel": {
+      "text": "{a} and {b} clashed at {place}; {winner} emerged victorious."
+    },
+    "tick_duel_kill": {
+      "text": "{a} slew {b} in a fierce battle at {place}."
+    },
+    "history.tick_duel_kill": {
+      "text": "{a} slew {b} in a fierce battle at {place}."
+    },
+    "player_born": {
+      "text": "{a} stepped onto the cultivation path at {place}."
+    },
+    "history.player_born": {
+      "text": "{a} stepped onto the cultivation path at {place}."
+    },
+    "player_breakthrough": {
+      "text": "{a} succeeded in breaking through to {realm}."
+    },
+    "history.player_breakthrough": {
+      "text": "{a} succeeded in breaking through to {realm}."
+    },
+    "player_breakthrough_fail": {
+      "text": "{a} failed to break through to {realm}."
+    },
+    "history.player_breakthrough_fail": {
+      "text": "{a} failed to break through to {realm}."
+    },
+    "player_death": {
+      "text": "{a} perished: {cause}."
+    },
+    "history.player_death": {
+      "text": "{a} perished: {cause}."
+    },
+    "player_found_lost": {
+      "text": "{a} recovered the lost {item} at {place}."
+    },
+    "history.player_found_lost": {
+      "text": "{a} recovered the lost {item} at {place}."
+    },
+    "player_refined": {
+      "text": "{a} successfully crafted {item}."
+    },
+    "history.player_refined": {
+      "text": "{a} successfully crafted {item}."
+    },
+    "player_co_duyen": {
+      "text": "{a} encountered a Fortuitous Encounter at {place}."
+    },
+    "history.player_co_duyen": {
+      "text": "{a} encountered a Fortuitous Encounter at {place}."
+    },
+    "player_linh_can_changed": {
+      "text": "{a}'s Spiritual Root was transformed."
+    },
+    "history.player_linh_can_changed": {
+      "text": "{a}'s Spiritual Root was transformed."
+    },
+    "player_root_purified": {
+      "text": "{a}'s Spiritual Root was purified."
+    },
+    "history.player_root_purified": {
+      "text": "{a}'s Spiritual Root was purified."
+    },
+    "player_variant_awakened": {
+      "text": "{a} awakened a variant Spiritual Root."
+    },
+    "history.player_variant_awakened": {
+      "text": "{a} awakened a variant Spiritual Root."
+    },
+    "player_formation": {
+      "text": "{a} raised a formation at their Cave Abode in {place}."
+    },
+    "history.player_formation": {
+      "text": "{a} raised a formation at their Cave Abode in {place}."
+    },
+    "player_formation_decay": {
+      "text": "The formation at {a}'s Cave Abode weakened for lack of Spirit Stones."
+    },
+    "history.player_formation_decay": {
+      "text": "The formation at {a}'s Cave Abode weakened for lack of Spirit Stones."
+    },
+    "player_joined_sect": {
+      "text": "{a} joined {s1}."
+    },
+    "history.player_joined_sect": {
+      "text": "{a} joined {s1}."
+    },
+    "player_tribulation_survived": {
+      "text": "{a} survived the Heavenly Tribulation ({waves} waves) and ascended to {realm}."
+    },
+    "history.player_tribulation_survived": {
+      "text": "{a} survived the Heavenly Tribulation ({waves} waves) and ascended to {realm}."
+    },
+    "player_tribulation_failed": {
+      "text": "{a} fell during wave {wave} of the Heavenly Tribulation against {boss}."
+    },
+    "history.player_tribulation_failed": {
+      "text": "{a} fell during wave {wave} of the Heavenly Tribulation against {boss}."
+    },
+    "player_heir_succeeded": {
+      "text": "{a} inherited the mantle of {b} and continued the cultivation path."
+    },
+    "history.player_heir_succeeded": {
+      "text": "{a} inherited the mantle of {b} and continued the cultivation path."
+    },
+    "player_reborn": {
+      "text": "{a} was reborn onto the cultivation path at {place}."
+    },
+    "history.player_reborn": {
+      "text": "{a} was reborn onto the cultivation path at {place}."
+    },
+    "mercy_spare": {
+      "text": "{actor} spared the life of {target}."
+    },
+    "history.mercy_spare": {
+      "text": "{actor} spared the life of {target}."
+    },
+    "mercy_kill": {
+      "text": "{actor} struck down {target}."
+    },
+    "history.mercy_kill": {
+      "text": "{actor} struck down {target}."
+    },
+    "npc_event": {
+      "text": "{actor}: {title}."
+    },
+    "history.npc_event": {
+      "text": "{actor}: {title}."
+    },
+    "story_end": {
+      "text": "Story '{story_name}' concluded ({status})."
+    },
+    "history.story_end": {
+      "text": "Story '{story_name}' concluded ({status})."
+    }
+  }
+}

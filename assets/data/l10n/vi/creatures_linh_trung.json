@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "locale": "vi",
+  "domain": "creatures_linh_trung",
+  "records": {
+    "thiet_khai": {
+      "name": "Thiết Khải Giáp Trùng"
+    },
+    "han_tam": {
+      "name": "Hàn Tằm"
+    },
+    "huyet_sat": {
+      "name": "Huyết Sát Duệ"
+    },
+    "xich_diem": {
+      "name": "Xích Diệm Nga"
+    },
+    "loi_cham": {
+      "name": "Lôi Châm Phong"
+    },
+    "thon_linh": {
+      "name": "Thôn Linh Thiền"
+    },
+    "bich_doc": {
+      "name": "Bích Độc Trùng"
+    },
+    "u_anh": {
+      "name": "U Ảnh Điệp"
+    }
+  }
+}

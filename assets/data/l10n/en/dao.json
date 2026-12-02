@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "dao",
+  "records": {
+    "am_duong": {
+      "name": "Âm Dương Đạo",
+      "title": "Lưỡng Nghi",
+      "gloss": "Yin and Yang — the Two Forms",
+      "summary": "Balanced Cold/Chaos and Fire/Light strikes, day-night rhythm, and paired Burn-Ice stacks."
+    },
+    "can_khon": {
+      "name": "Càn Khôn Đạo",
+      "title": "Tụ Lý Càn Khôn",
+      "gloss": "Space — Heaven and Earth in a Sleeve",
+      "summary": "Spatial blinks, Force rifts that crack wards, sleeve storage, earth-folding travel, and sealed duels."
+    },
+    "hoa": {
+      "name": "Hỏa Đạo",
+      "title": "Phần Thiên",
+      "gloss": "Fire — Burning Heaven",
+      "summary": "Unbounded Burn stacks, Lava conversion, Pill Fire alchemy, Ash bursts, and Phoenix rebirth."
+    },
+    "hon": {
+      "name": "Hồn Đạo",
+      "title": "Nguyên Thần",
+      "gloss": "Soul — the Primordial Spirit",
+      "summary": "Thần thức supremacy, soul-strike sniping, soul reflection wards, spirit servants, and puppetry."
+    },
+    "kiem": {
+      "name": "Kiếm Đạo",
+      "title": "Kiếm Tâm Thông Minh",
+      "gloss": "The Sword — a Sword Heart, Clear and Bright",
+      "summary": "Precision blades, flying swords, cold steel, edge body, and unmoving sword intent."
+    },
+    "kim": {
+      "name": "Kim Đạo",
+      "title": "Bách Luyện",
+      "gloss": "Metal — Hundred Temperings",
+      "summary": "Refined Physical penetration, anvil body shields, forge artifact scaling, and Metal edge stacks."
+    },
+    "loi": {
+      "name": "Lôi Đạo",
+      "title": "Cửu Thiên Lôi",
+      "gloss": "Thunder — Thunder of the Nine Heavens",
+      "summary": "Crit-storm Lightning speed, self-carried tribulation bolts, Thunder Body, and purging cleanses."
+    },
+    "moc": {
+      "name": "Mộc Đạo",
+      "title": "Khô Vinh",
+      "gloss": "Wood — Wither and Bloom",
+      "summary": "Growing regeneration and Poison stacks, thorny retaliation, forest companions, and Blossom bursts."
+    },
+    "nghich": {
+      "name": "Nghịch Đạo",
+      "title": "Nghịch Thiên Cải Mệnh",
+      "gloss": "Defying Heaven — Defy Heaven, Change Fate",
+      "summary": "Power from fighting behind or upward against higher realms, single-hit caps, and fate rerolls."
+    },
+    "tho": {
+      "name": "Thổ Đạo",
+      "title": "Bất Động Sơn",
+      "gloss": "Earth — Unmoving Mountain",
+      "summary": "Gravity health-scaled Force, mountain block, timer-delaying quakes, Dust Wall stacks, and Deep Roots."
+    },
+    "thoi": {
+      "name": "Thời Đạo",
+      "title": "Quang Âm",
+      "gloss": "Time — Passing Light",
+      "summary": "Herb ageing, lifespan, art-speed haste, Slowed Time control, and combat Rewind."
+    },
+    "thuy": {
+      "name": "Thủy Đạo",
+      "title": "Nhược Thủy",
+      "gloss": "Water — Like Water",
+      "summary": "Deep linh lực pools, art-chain flows, 12-second tidal waves, monsoon healing, and river travel."
+    }
+  }
+}

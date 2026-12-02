@@ -120,12 +120,68 @@ static func parse_body(text: String) -> Array:
 
 
 ## Builds tooltip content for the authored term [param key] of [param terms] (ui_terms.json "terms"); {} when unknown.
-static func term_content(terms: Dictionary, key: String) -> Dictionary:
+## Resolves localized [code]title[/code], [code]fact[/code], [code]summary[/code], and [code]body[/code]
+## via Tier-2 [code]ui_terms[/code] overlay when [param loc_ref] (or default [Loc]) is active.
+static func term_content(terms: Dictionary, key: String, loc_ref: Loc = null) -> Dictionary:
 	var t: Dictionary = terms.get(key, {})
 	if t.is_empty():
 		return {}
-	return {"id": key, "title": str(t.get("title", key)), "fact": str(t.get("fact", "")), "summary": str(t.get("summary", "")),
-		"body": parse_body(str(t.get("body", ""))), "wiki": key}
+	var l: Loc = loc_ref if loc_ref != null else HudReadouts.default_loc()
+	var title_s: String = str(t.get("title", key))
+	var fact_s: String = str(t.get("fact", ""))
+	var summary_s: String = str(t.get("summary", ""))
+	var body_s: String = str(t.get("body", ""))
+	if l != null:
+		var rt: String = l.resolve_data("ui_terms", key, "title", t, "en")
+		if not rt.is_empty() and not rt.begins_with("[MISSING:"):
+			title_s = rt
+		var rs: String = l.resolve_data("ui_terms", key, "summary", t, "en")
+		if not rs.is_empty() and not rs.begins_with("[MISSING:"):
+			summary_s = rs
+		var rb: String = l.resolve_data("ui_terms", key, "body", t, "en")
+		if not rb.is_empty() and not rb.begins_with("[MISSING:"):
+			body_s = rb
+		if not fact_s.is_empty():
+			var rf: String = l.resolve_data("ui_terms", key, "fact", t, "en")
+			if not rf.is_empty() and not rf.begins_with("[MISSING:"):
+				fact_s = rf
+	return {"id": key, "title": title_s, "fact": fact_s, "summary": summary_s,
+		"body": parse_body(body_s), "wiki": key}
+
+
+## Builds tooltip content for a Combat Effect keyed strictly by its immutable canonical English key
+## via the Tier-2 [code]combat_effects[/code] overlay (never mutating internal combat keys).
+static func effect_content(effect_key: String, base_rec: Dictionary = {}, loc_ref: Loc = null) -> Dictionary:
+	if effect_key.is_empty():
+		return {}
+	var l: Loc = loc_ref if loc_ref != null else HudReadouts.default_loc()
+	var title_s: String = effect_key
+	var summary_s: String = str(base_rec.get("rule", base_rec.get("summary", "")))
+	if l != null:
+		var rt: String = l.resolve_data("combat_effects", effect_key, "name", base_rec, "en")
+		if not rt.is_empty() and not rt.begins_with("[MISSING:"):
+			title_s = rt
+		var rs: String = l.resolve_data("combat_effects", effect_key, "summary", base_rec, "en")
+		if not rs.is_empty() and not rs.begins_with("[MISSING:"):
+			summary_s = rs
+	return {"id": effect_key, "title": title_s, "summary": summary_s}
+
+
+## Builds tooltip content for a trait record via the Tier-2 [code]traits[/code] overlay.
+static func trait_content(trait_id: String, base_rec: Dictionary = {}, loc_ref: Loc = null) -> Dictionary:
+	if trait_id.is_empty():
+		return {}
+	var l: Loc = loc_ref if loc_ref != null else HudReadouts.default_loc()
+	var title_s: String = str(base_rec.get("name", trait_id))
+	var summary_s: String = str(base_rec.get("summary", base_rec.get("meaning", "")))
+	if l != null:
+		var rt: String = l.resolve_data("traits", trait_id, "name", base_rec, "en")
+		if not rt.is_empty() and not rt.begins_with("[MISSING:"):
+			title_s = rt
+		var rs: String = l.resolve_data("traits", trait_id, "summary", base_rec, "en")
+		if not rs.is_empty() and not rs.begins_with("[MISSING:"):
+			summary_s = rs
+	return {"id": trait_id, "title": title_s, "summary": summary_s}
 
 
 func _init() -> void:

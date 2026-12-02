@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "dao_do_side_trees",
+  "records": {
+    "tech_kim": {
+      "title": "Metal Edge Meridian (Canh Kim Mạch)",
+      "subtitle": "Cultivation Technique Tree · Metal & Sword Mastery"
+    },
+    "tech_moc": {
+      "title": "Evergreen Vitality Meridian (Thanh Mộc Mạch)",
+      "subtitle": "Cultivation Technique Tree · Life, Growth & Longevity"
+    },
+    "tech_thuy": {
+      "title": "Deep Current Meridian (Huyền Thủy Mạch)",
+      "subtitle": "Cultivation Technique Tree · Linh Lực Flow & Ward Mastery"
+    },
+    "tech_hoa": {
+      "title": "Crimson Furnace Meridian (Xích Diễm Mạch)",
+      "subtitle": "Cultivation Technique Tree · Flame Burst & Alchemy Mastery"
+    },
+    "tech_tho": {
+      "title": "Thick Earth Meridian (Hậu Thổ Mạch)",
+      "subtitle": "Cultivation Technique Tree · Bastion, Formations & Steadfastness"
+    },
+    "tech_body": {
+      "title": "Vajra Flesh Meridian (Kim Thân Mạch)",
+      "subtitle": "Body Tempering Technique Tree · Physique, Shields & Endurance"
+    },
+    "tech_general": {
+      "title": "Primordial Method Meridian (Hỗn Nguyên Mạch)",
+      "subtitle": "Cultivation Technique Tree · Balanced Cultivation & Dao Comprehension"
+    },
+    "item_blade": {
+      "title": "Spirit Blade Resonance (Phi Kiếm Khí Linh)",
+      "subtitle": "Item Side-Tree · Weapon Spirit & Edge Awakening"
+    },
+    "item_defence": {
+      "title": "Aegis Spirit Resonance (Hộ Giáp Khí Linh)",
+      "subtitle": "Item Side-Tree · Armour, Shield & Ward Awakening"
+    },
+    "item_vessel": {
+      "title": "Treasure Spirit Resonance (Bảo Khí Linh Mạch)",
+      "subtitle": "Item Side-Tree · Spirit Conduit & Relic Awakening"
+    }
+  }
+}

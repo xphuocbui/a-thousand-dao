@@ -280,6 +280,7 @@ func generate_offer(
 			var quest_rec := {
 				"id": qid,
 				"template_id": str(tpl.id),
+				"offer_variant_idx": int(frozen_plan.get("offer_variant_idx", 0)),
 				"name": str(frozen_plan.get("name", tpl.name)),
 				"tier": str(frozen_plan.tier),
 				"offer_kind": offer_kind,
@@ -716,7 +717,9 @@ func _build_plan(
 
 		st["title"] = _render_text(str(st.get("title", "")), slots, tpl)
 		var texts: Array = Array(st.get("text", []))
-		st["text_rendered"] = _render_text(str(texts[0]) if not texts.is_empty() else "", slots, tpl)
+		var st_text_idx: int = 0
+		st["text_variant_idx"] = st_text_idx
+		st["text_rendered"] = _render_text(str(texts[st_text_idx]) if not texts.is_empty() else "", slots, tpl)
 		stages.append(st)
 
 	var travel_seasons: int = int(opts["travel_override"]) if opts.has("travel_override") else int(ceil(travel_total - 1e-9)) if travel_total > 1e-9 else 0
@@ -768,10 +771,12 @@ func _build_plan(
 		rare_out = rd
 
 	var offer_texts: Array = Array(tpl.get("offer_text", []))
-	var offer_line: String = _render_text(str(offer_texts[0]) if not offer_texts.is_empty() else "", slots, tpl)
+	var offer_variant_idx: int = 0
+	var offer_line: String = _render_text(str(offer_texts[offer_variant_idx]) if not offer_texts.is_empty() else "", slots, tpl)
 
 	var plan := {
 		"template_id": str(tpl.id),
+		"offer_variant_idx": offer_variant_idx,
 		"name": _render_text(str(tpl.get("name", "")), slots, tpl),
 		"tier": tier,
 		"realm_index": player.realm_index,

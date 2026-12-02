@@ -1,0 +1,301 @@
+{
+  "schema_version": 1,
+  "locale": "vi",
+  "domain": "character_stat_labels",
+  "records": {
+    "cultivation_speed_pct": {
+      "name": "Tốc độ tu luyện"
+    },
+    "cultivation_speed_per_element_pct": {
+      "name": "Tốc độ tu luyện mỗi hệ linh căn"
+    },
+    "attack_pct": {
+      "name": "Công kích"
+    },
+    "defense_pct": {
+      "name": "Phòng ngự"
+    },
+    "khi_huyet_pct": {
+      "name": "Khí huyết"
+    },
+    "linh_luc_pct": {
+      "name": "Linh lực"
+    },
+    "than_thuc_pct": {
+      "name": "Thần thức"
+    },
+    "tam_ma_resist_pct": {
+      "name": "Kháng tâm ma"
+    },
+    "dan_doc_resist_pct": {
+      "name": "Kháng đan độc"
+    },
+    "dan_doc_decay": {
+      "name": "Tiêu tán đan độc mỗi mùa"
+    },
+    "dan_doc_no_penalty": {
+      "name": "Đan độc không làm giảm dược lực"
+    },
+    "pill_effect_pct": {
+      "name": "Hiệu quả đan dược"
+    },
+    "herb_growth_pct": {
+      "name": "Tốc độ sinh trưởng linh thảo"
+    },
+    "field_plots": {
+      "name": "Số thửa linh điền"
+    },
+    "alchemy_success": {
+      "name": "Tỉ lệ luyện đan"
+    },
+    "alchemy_yield": {
+      "name": "Số đan mỗi lò"
+    },
+    "breakthrough_chance": {
+      "name": "Tỉ lệ đột phá"
+    },
+    "lifespan_years": {
+      "name": "Thọ nguyên"
+    },
+    "lifespan_pct": {
+      "name": "Thọ nguyên"
+    },
+    "density_bonus": {
+      "name": "Mật độ linh khí"
+    },
+    "artifact_power_pct": {
+      "name": "Uy lực pháp bảo"
+    },
+    "artifact_attack_pct": {
+      "name": "Công kích pháp bảo"
+    },
+    "artifact_defense_pct": {
+      "name": "Phòng ngự pháp bảo"
+    },
+    "element_affinity_pct": {
+      "name": "Thưởng đồng hệ ngũ hành"
+    },
+    "than_thuc_cost_pct": {
+      "name": "Tiêu hao thần thức"
+    },
+    "single_artifact": {
+      "name": "Chuyên nhất một kiện pháp bảo"
+    },
+    "artifact_slots": {
+      "name": "Ô trang bị pháp bảo"
+    },
+    "mission_income_pct": {
+      "name": "Thu nhập nhiệm vụ"
+    },
+    "travel_speed_pct": {
+      "name": "Tốc độ du hành"
+    },
+    "stealth": {
+      "name": "Ẩn thân (chạy trốn hoặc ẩn nấp)"
+    },
+    "refining_success": {
+      "name": "Tỉ lệ luyện bảo"
+    },
+    "refining_furnace": {
+      "name": "Cấp địa hỏa lò"
+    },
+    "formation_power_pct": {
+      "name": "Uy lực trận pháp"
+    },
+    "safe_failure": {
+      "name": "Đột phá thất bại không hao tu vi, giảm nửa tâm ma"
+    },
+    "co_duyen_pct": {
+      "name": "Tần suất cơ duyên"
+    },
+    "qi_deviation_pct": {
+      "name": "Nguy cơ tẩu hỏa nhập ma"
+    },
+    "ngo_tinh": {
+      "name": "Ngộ tính"
+    },
+    "can_cot": {
+      "name": "Căn cốt"
+    },
+    "than_hon": {
+      "name": "Thần hồn"
+    },
+    "khi_van": {
+      "name": "Khí vận"
+    },
+    "dao_tam": {
+      "name": "Đạo tâm"
+    },
+    "mi_luc": {
+      "name": "Mị lực"
+    },
+    "accuracy_pct": {
+      "name": "Độ chính xác"
+    },
+    "art_cost_health_pct": {
+      "name": "Tiêu hao khí huyết chiêu thức"
+    },
+    "art_cost_pct": {
+      "name": "Tiêu hao linh lực chiêu thức"
+    },
+    "art_speed_pct": {
+      "name": "Tốc độ xuất chiêu"
+    },
+    "basic_speed_pct": {
+      "name": "Tốc độ đánh thường"
+    },
+    "beast_slots": {
+      "name": "Số ô linh thú"
+    },
+    "block_rating": {
+      "name": "Chỉ số đỡ đòn"
+    },
+    "body_shield_pct": {
+      "name": "Hộ thể cương khí"
+    },
+    "bonus_slots": {
+      "name": "Ô chiêu thức phụ"
+    },
+    "cast_ward_duration_pct": {
+      "name": "Thời gian hộ thuẫn"
+    },
+    "companion_health_pct": {
+      "name": "Thể lực linh thú"
+    },
+    "companion_power_pct": {
+      "name": "Uy lực linh thú"
+    },
+    "companion_speed_pct": {
+      "name": "Tốc độ linh thú"
+    },
+    "convert_pct": {
+      "name": "Chuyển hóa sát thương"
+    },
+    "crit_chance_pct": {
+      "name": "Tỉ lệ chí mạng"
+    },
+    "crit_damage_pct": {
+      "name": "Sát thương chí mạng"
+    },
+    "curse_effect_pct": {
+      "name": "Hiệu lực chú thuật"
+    },
+    "escape_pct": {
+      "name": "Khả năng thoát thân"
+    },
+    "evade_pct": {
+      "name": "Né tránh"
+    },
+    "formation_upkeep_pct": {
+      "name": "Phí duy trì trận pháp"
+    },
+    "free_slots": {
+      "name": "Ô trống chiêu thức"
+    },
+    "healing_pct": {
+      "name": "Hiệu quả hồi phục"
+    },
+    "healing_taken_pct": {
+      "name": "Hồi phục nhận vào"
+    },
+    "health_regen_inc_pct": {
+      "name": "Tăng hồi khí huyết"
+    },
+    "health_regen_pct": {
+      "name": "Hồi phục khí huyết"
+    },
+    "leech_health_pct": {
+      "name": "Hút khí huyết"
+    },
+    "leech_linh_luc_pct": {
+      "name": "Hút linh lực"
+    },
+    "linh_luc_on_crit_pct": {
+      "name": "Hồi linh lực khi chí mạng"
+    },
+    "linh_luc_on_hit_pct": {
+      "name": "Hồi linh lực khi trúng đòn"
+    },
+    "linh_luc_regen_inc_pct": {
+      "name": "Tăng hồi linh lực"
+    },
+    "linh_luc_regen_pct": {
+      "name": "Hồi phục linh lực"
+    },
+    "pierce_pct": {
+      "name": "Xuyên phá"
+    },
+    "pill_quality_chance": {
+      "name": "Tỉ lệ đan phẩm cao"
+    },
+    "recharge_delay_pct": {
+      "name": "Trễ hồi phục hộ thuẫn"
+    },
+    "refine_grade_chance": {
+      "name": "Tỉ lệ nâng phẩm luyện bảo"
+    },
+    "reserve_eff_pct": {
+      "name": "Hiệu suất bảo lưu linh lực"
+    },
+    "resist_pct": {
+      "name": "Kháng tính"
+    },
+    "resist_pen_pct": {
+      "name": "Xuyên kháng"
+    },
+    "soul_res_pct": {
+      "name": "Kháng thần hồn"
+    },
+    "stack_duration_pct": {
+      "name": "Thời gian tầng hiệu ứng"
+    },
+    "stack_effect_pct": {
+      "name": "Uy lực tầng hiệu ứng"
+    },
+    "stack_grant": {
+      "name": "Tầng hiệu ứng cộng thêm"
+    },
+    "status_duration_pct": {
+      "name": "Thời gian trạng thái"
+    },
+    "status_resist_pct": {
+      "name": "Kháng trạng thái"
+    },
+    "swarm_control_pct": {
+      "name": "Giới hạn khống trùng"
+    },
+    "talisman_altar": {
+      "name": "Cấp phù án"
+    },
+    "talisman_ink_pct": {
+      "name": "Tiêu hao chu sa vẽ phù"
+    },
+    "talisman_keep_pct": {
+      "name": "Tỉ lệ giữ lại phù lục"
+    },
+    "talisman_power_pct": {
+      "name": "Uy lực phù lục"
+    },
+    "talisman_stock": {
+      "name": "Số phù mang vào trận"
+    },
+    "talisman_success": {
+      "name": "Tỉ lệ vẽ phù"
+    },
+    "taming_chance": {
+      "name": "Tỉ lệ thu phục linh thú"
+    },
+    "timer_resist_pct": {
+      "name": "Kháng hiệu ứng hẹn giờ"
+    },
+    "ward_bill_pct": {
+      "name": "Tiêu hao duy trì hộ thuẫn"
+    },
+    "ward_efficiency_pct": {
+      "name": "Hiệu suất hộ thuẫn"
+    },
+    "x_soul": {
+      "name": "Hệ số sát thương thần hồn"
+    }
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "locale": "vi",
+  "domain": "items_recipes",
+  "records": {
+    "tu_khi_dan": {
+      "name": "Tụ Khí Đan",
+      "desc": "Gathers qi; small tu vi."
+    },
+    "thanh_doc_dan": {
+      "name": "Thanh Độc Đan",
+      "desc": "Washes out đan độc."
+    },
+    "hoi_xuan_dan": {
+      "name": "Hồi Xuân Đan",
+      "desc": "Restores khí huyết."
+    },
+    "hoang_long_dan": {
+      "name": "Hoàng Long Đan",
+      "desc": "Trúc Cơ-grade cultivation pill."
+    },
+    "tinh_tam_dan": {
+      "name": "Tĩnh Tâm Đan",
+      "desc": "Stills the heart; reduces tâm ma."
+    },
+    "truc_co_dan": {
+      "name": "Trúc Cơ Đan",
+      "desc": "Foundation pill: needed to break into Trúc Cơ."
+    },
+    "huyet_khi_dan": {
+      "name": "Huyết Khí Đan",
+      "desc": "Permanently strengthens căn cốt (3 uses per life)."
+    },
+    "ngung_nguyen_dan": {
+      "name": "Ngưng Nguyên Đan",
+      "desc": "Core-condensing pill: needed to break into Kết Đan."
+    },
+    "tay_tuy_dan": {
+      "name": "Tẩy Tủy Đan",
+      "desc": "Marrow-washing pill: purifies the weakest spiritual root (+purity), three times a life."
+    },
+    "dien_tho_dan": {
+      "name": "Diên Thọ Đan",
+      "desc": "Extends thọ nguyên by 15 years (2 uses per life)."
+    },
+    "hoa_anh_dan": {
+      "name": "Hóa Anh Đan",
+      "desc": "Infant-forming pill: needed to break into Nguyên Anh."
+    },
+    "hoa_than_dan": {
+      "name": "Hóa Thần Đan",
+      "desc": "Spirit-changing pill: needed to break into Hóa Thần."
+    }
+  }
+}

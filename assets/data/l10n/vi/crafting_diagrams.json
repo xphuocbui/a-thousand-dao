@@ -1,0 +1,157 @@
+{
+  "schema_version": 1,
+  "locale": "vi",
+  "domain": "crafting_diagrams",
+  "records": {
+    "truong_xa": {
+      "name": "Trường Xà Trận"
+    },
+    "luong_nghi": {
+      "name": "Lưỡng Nghi Trận"
+    },
+    "tam_tai": {
+      "name": "Tam Tài Trận"
+    },
+    "quy_giap": {
+      "name": "Quy Giáp Trận"
+    },
+    "tu_tuong": {
+      "name": "Tứ Tượng Trận"
+    },
+    "ngu_hanh": {
+      "name": "Ngũ Hành Trận"
+    },
+    "nhat_nguyet": {
+      "name": "Nhật Nguyệt Trận"
+    },
+    "boi_thuy": {
+      "name": "Bối Thủy Trận"
+    },
+    "me_hon": {
+      "name": "Mê Hồn Trận"
+    },
+    "song_long": {
+      "name": "Song Long Hí Châu Trận"
+    },
+    "that_tinh": {
+      "name": "Thất Tinh Bắc Đẩu Trận"
+    },
+    "bat_quai": {
+      "name": "Bát Quái Trận"
+    },
+    "ba_hoa": {
+      "name": "Tam Hoa Tụ Đỉnh Trận"
+    },
+    "phong_hoa_luan": {
+      "name": "Phong Hỏa Luân Trận"
+    },
+    "thanh_phong_kiem": {
+      "name": "Thanh Phong Kiếm Trận"
+    },
+    "hoi_xuan": {
+      "name": "Hồi Xuân Trận"
+    },
+    "loi_dinh": {
+      "name": "Lôi Đình Nhất Kích Trận"
+    },
+    "tho_bich": {
+      "name": "Thổ Độn Bích Trận"
+    },
+    "tu_mon": {
+      "name": "Tứ Môn Trận"
+    },
+    "thuy_liem": {
+      "name": "Thủy Liêm Trận"
+    },
+    "hoa_long_quyen": {
+      "name": "Hỏa Long Quyển Trận"
+    },
+    "bang_phong": {
+      "name": "Băng Phong Vạn Lý Trận"
+    },
+    "khon_tien_vong": {
+      "name": "Khốn Tiên Võng Trận"
+    },
+    "hac_sat": {
+      "name": "Hắc Sát Âm Phong Trận"
+    },
+    "kim_chung": {
+      "name": "Kim Chung Tráo Trận"
+    },
+    "lien_hoa": {
+      "name": "Liên Hoa Tọa Trận"
+    },
+    "cam_am": {
+      "name": "Thất Huyền Cầm Âm Trận"
+    },
+    "pha_quan": {
+      "name": "Phá Quân Trận"
+    },
+    "nguyet_anh": {
+      "name": "Nguyệt Ảnh Trận"
+    },
+    "van_kiem": {
+      "name": "Vạn Kiếm Quy Tông Trận"
+    },
+    "cuu_cung": {
+      "name": "Cửu Cung Trận"
+    },
+    "thien_la": {
+      "name": "Thiên La Địa Võng Trận"
+    },
+    "huyet_hai": {
+      "name": "Huyết Hải Trận"
+    },
+    "tinh_ha": {
+      "name": "Tinh Hà Trận"
+    },
+    "phong_loi": {
+      "name": "Phong Lôi Trận"
+    },
+    "kim_cuong": {
+      "name": "Kim Cương Phục Ma Trận"
+    },
+    "bach_quy": {
+      "name": "Bách Quỷ Dạ Hành Trận"
+    },
+    "doc_long": {
+      "name": "Độc Long Toản Trận"
+    },
+    "con_bang": {
+      "name": "Côn Bằng Trận"
+    },
+    "luc_hop": {
+      "name": "Lục Hợp Trận"
+    },
+    "thap_phuong": {
+      "name": "Thập Phương Câu Diệt Trận"
+    },
+    "thai_cuc_vo_cuc": {
+      "name": "Thái Cực Vô Cực Trận"
+    },
+    "van_thu": {
+      "name": "Vạn Thú Triều Tông Trận"
+    },
+    "ky_mon": {
+      "name": "Kỳ Môn Độn Giáp Trận"
+    },
+    "lo_luyen": {
+      "name": "Thiên Địa Hồng Lô Trận"
+    },
+    "chu_thien": {
+      "name": "Chu Thiên Tinh Đấu Đại Trận"
+    },
+    "tu_thien_kiem": {
+      "name": "Tứ Thiên Kiếm Trận"
+    },
+    "hon_don": {
+      "name": "Hỗn Độn Trận"
+    },
+    "luan_hoi": {
+      "name": "Luân Hồi Trận"
+    },
+    "van_tuong": {
+      "name": "Vạn Tượng Quy Nhất Trận"
+    }
+  }
+}

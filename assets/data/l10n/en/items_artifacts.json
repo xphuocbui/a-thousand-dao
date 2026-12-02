@@ -1,0 +1,133 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "items_artifacts",
+  "records": {
+    "grade.pham": {
+      "name": "Mortal Grade"
+    },
+    "grade.ha": {
+      "name": "Lower Grade"
+    },
+    "grade.trung": {
+      "name": "Mid Grade"
+    },
+    "grade.thuong": {
+      "name": "High Grade"
+    },
+    "grade.cuc": {
+      "name": "Supreme Grade"
+    },
+    "tier.luyen_khi": {
+      "name": "Spirit Tool"
+    },
+    "tier.truc_co": {
+      "name": "Magic Treasure"
+    },
+    "tier.ket_dan": {
+      "name": "Spirit Treasure"
+    },
+    "tier.nguyen_anh": {
+      "name": "Heaven-Piercing Spirit Treasure"
+    },
+    "tier.hoa_than": {
+      "name": "Imitation Immortal Artifact"
+    },
+    "phi_kiem": {
+      "name": "Flying Sword"
+    },
+    "an": {
+      "name": "Seal"
+    },
+    "chuong": {
+      "name": "Bell"
+    },
+    "ho_lo": {
+      "name": "Gourd"
+    },
+    "thuan": {
+      "name": "Shield"
+    },
+    "giap": {
+      "name": "Armour"
+    },
+    "phien": {
+      "name": "Fan"
+    },
+    "cham": {
+      "name": "Needle"
+    },
+    "ky": {
+      "name": "Banner"
+    },
+    "phu": {
+      "name": "Axe"
+    },
+    "tien_tieu": {
+      "name": "Flute"
+    },
+    "cam": {
+      "name": "Zither"
+    },
+    "mao": {
+      "name": "Spear"
+    },
+    "co": {
+      "name": "Drum"
+    },
+    "kinh": {
+      "name": "Mirror"
+    },
+    "huong_lo": {
+      "name": "Censer"
+    },
+    "dang": {
+      "name": "Lantern"
+    },
+    "lac_thiet": {
+      "name": "Iron Rod"
+    },
+    "loi_truong": {
+      "name": "Thunder Staff"
+    },
+    "nhan": {
+      "name": "Ring"
+    },
+    "ngoc_boi": {
+      "name": "Jade Pendant"
+    },
+    "dao_bao": {
+      "name": "Daoist Robe"
+    },
+    "affix.liet": {
+      "word": "Fierce"
+    },
+    "affix.kien": {
+      "word": "Stalwart"
+    },
+    "affix.linh": {
+      "word": "Spirit"
+    },
+    "affix.tu_khi": {
+      "word": "Qi-Gathering"
+    },
+    "affix.ho_than": {
+      "word": "Body-Guarding"
+    },
+    "affix.duong_sinh": {
+      "word": "Vital"
+    },
+    "affix.tinh_tam": {
+      "word": "Calm-Heart"
+    },
+    "affix.phuc_duyen": {
+      "word": "Fortunate"
+    },
+    "affix.nguyen_to": {
+      "word": "Elemental"
+    },
+    "affix.thiet_bich": {
+      "word": "Iron-Wall"
+    }
+  }
+}

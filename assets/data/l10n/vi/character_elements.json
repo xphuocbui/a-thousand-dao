@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "locale": "vi",
+  "domain": "character_elements",
+  "records": {
+    "kim": {
+      "name": "Kim",
+      "role_desc": "Tăng thu nhập nhiệm vụ và năng lực luyện bảo."
+    },
+    "moc": {
+      "name": "Mộc",
+      "role_desc": "Linh thảo sinh trưởng nhanh hơn trong linh điền."
+    },
+    "thuy": {
+      "name": "Thủy",
+      "role_desc": "Đan độc tiêu tán nhanh hơn và giảm tiêu hao vẽ phù."
+    },
+    "hoa": {
+      "name": "Hỏa",
+      "role_desc": "Tăng tỉ lệ thành công và phẩm chất khi luyện đan."
+    },
+    "tho": {
+      "name": "Thổ",
+      "role_desc": "Mở rộng thêm thửa linh điền và giảm phí duy trì trận pháp."
+    },
+    "phong": {
+      "name": "Phong",
+      "desc": "Du hành: đường xa thu ngắn dưới bước chân."
+    },
+    "huyet": {
+      "name": "Huyết",
+      "desc": "Khí huyết: dòng máu bền bỉ khó cạn kiệt."
+    },
+    "hu_khong": {
+      "name": "Hư Không",
+      "desc": "Bí Cảnh và cơ duyên tự tìm tới bước chân ngươi."
+    },
+    "loi": {
+      "name": "Lôi",
+      "desc": "Sát phạt: lôi đình mạnh mẽ, thiên kiếp dễ khơi dậy."
+    },
+    "am": {
+      "name": "Ám",
+      "desc": "Ẩn giấu: bước đi vô thanh, khó bị dò xét."
+    },
+    "hon_don": {
+      "name": "Hỗn Độn",
+      "desc": "Hỗn Độn sơ khai: tương dung vạn pháp, mở lối đạo văn tối cổ."
+    },
+    "quang": {
+      "name": "Quang",
+      "desc": "Chiếu rọi: phá trừ huyễn thuật và tà niệm."
+    },
+    "bang": {
+      "name": "Băng",
+      "desc": "Thanh tĩnh: tâm ma lắng dịu, tinh thần băng thanh."
+    },
+    "tier_1": {
+      "name": "Thiên linh căn (đơn hệ)"
+    },
+    "tier_2": {
+      "name": "Song linh căn"
+    },
+    "tier_3": {
+      "name": "Tam linh căn"
+    },
+    "tier_4": {
+      "name": "Tứ linh căn"
+    },
+    "tier_5": {
+      "name": "Ngũ hành tạp linh căn"
+    }
+  }
+}

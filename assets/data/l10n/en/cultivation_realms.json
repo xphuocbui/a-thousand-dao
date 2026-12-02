@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "cultivation_realms",
+  "records": {
+    "luyen_khi": {
+      "name": "Qi Refining",
+      "stage_names": [
+        "Early",
+        "Mid",
+        "Late",
+        "Peak"
+      ]
+    },
+    "truc_co": {
+      "name": "Foundation Establishment",
+      "stage_names": [
+        "Early",
+        "Mid",
+        "Late",
+        "Peak"
+      ]
+    },
+    "ket_dan": {
+      "name": "Core Formation",
+      "stage_names": [
+        "Early",
+        "Mid",
+        "Late",
+        "Peak"
+      ]
+    },
+    "nguyen_anh": {
+      "name": "Nascent Soul",
+      "stage_names": [
+        "Early",
+        "Mid",
+        "Late",
+        "Peak"
+      ]
+    },
+    "hoa_than": {
+      "name": "Deity Transformation",
+      "stage_names": [
+        "Early",
+        "Mid",
+        "Late",
+        "Peak"
+      ]
+    }
+  }
+}

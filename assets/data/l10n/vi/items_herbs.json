@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "locale": "vi",
+  "domain": "items_herbs",
+  "records": {
+    "ngung_khi_thao": {
+      "name": "Ngưng Khí Thảo"
+    },
+    "thiet_tuyen_thao": {
+      "name": "Thiết Tuyến Thảo"
+    },
+    "thanh_tam_lien": {
+      "name": "Thanh Tâm Liên"
+    },
+    "hoa_linh_chi": {
+      "name": "Hỏa Linh Chi"
+    },
+    "hoang_tinh_sam": {
+      "name": "Hoàng Tinh Sâm"
+    },
+    "xich_huyet_dang": {
+      "name": "Xích Huyết Đằng"
+    },
+    "bang_tam_thao": {
+      "name": "Băng Tâm Thảo"
+    },
+    "kim_tuy_qua": {
+      "name": "Kim Tủy Quả"
+    },
+    "van_nien_moc_linh": {
+      "name": "Vạn Niên Mộc Linh"
+    },
+    "anh_tam_lien": {
+      "name": "Anh Tâm Liên"
+    },
+    "hoa_than_qua": {
+      "name": "Hóa Thần Quả"
+    }
+  }
+}

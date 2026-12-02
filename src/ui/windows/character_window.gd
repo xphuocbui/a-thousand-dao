@@ -1967,7 +1967,26 @@ func _build_traits(v: Dictionary, parent: Control) -> void:
 	flow.add_theme_constant_override("v_separation", 4 if mid_h else 6)
 	box.add_child(flow)
 	for t in ts:   # icons only; hover (or Q) shows the trait (user 2026-11-24: "much like in ck")
-		flow.add_child(_trait_chip(t, 36.0 if compact else (38.0 if mid_h else 44.0)))
+		flow.add_child(_trait_chip(_localize_trait_row(t), 36.0 if compact else (38.0 if mid_h else 44.0)))
+
+
+func _localize_trait_row(raw_t: Variant) -> Dictionary:
+	if not (raw_t is Dictionary):
+		return {}
+	var t: Dictionary = (raw_t as Dictionary).duplicate(true)
+	var tid: String = str(t.get("id", ""))
+	if tid.is_empty():
+		return t
+	var l: Loc = _loc()
+	var nm: String = l.resolve_data("traits", tid, "name", t, "en")
+	if not nm.is_empty() and not nm.begins_with("[MISSING:"):
+		t["name"] = nm
+	var sm: String = l.resolve_data("traits", tid, "summary", t, "en")
+	if not sm.is_empty() and not sm.begins_with("[MISSING:"):
+		t["summary"] = sm
+		if t.has("meaning"):
+			t["meaning"] = sm
+	return t
 
 
 ## Injects a precomputed talent tier-name lookup map ({trait_id: {tier_name_lower: tier_int}}) from
