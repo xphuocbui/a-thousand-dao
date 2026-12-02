@@ -55,7 +55,7 @@
 #   in any other shape is reported as unsupported layout, with its number.
 
 version: 1
-last_updated: "2026-12-01"
+last_updated: "2026-12-02"
 
 # ─── ENTITIES ────────────────────────────────────────────────────────────────
 # Named game-world objects: enemies, NPCs, characters, factions, bosses.
@@ -1533,6 +1533,7 @@ formulas:
     referenced_by:
       - design/gdd/travel-map.md
       - design/gdd/canh-gioi.md
+      - design/gdd/great-projects.md
     variables:
       - D4
       - layer_density_adds
@@ -1562,6 +1563,7 @@ formulas:
     referenced_by:
       - design/gdd/travel-map.md
       - design/gdd/quests.md
+      - design/gdd/great-projects.md
     variables:
       - c_t
       - v_mode
@@ -1576,6 +1578,7 @@ formulas:
     source: design/gdd/travel-map.md
     referenced_by:
       - design/gdd/travel-map.md
+      - design/gdd/great-projects.md
     variables:
       - f_e
       - f_T
@@ -1624,6 +1627,7 @@ formulas:
     source: design/gdd/sects.md
     referenced_by:
       - design/gdd/sects.md
+      - design/gdd/great-projects.md
     variables:
       - c0_T
       - g
@@ -1655,6 +1659,7 @@ formulas:
     referenced_by:
       - design/gdd/sects.md
       - design/gdd/regional-economy-trade.md
+      - design/gdd/great-projects.md
     variables:
       - Inc_mine
       - Inc_goods
@@ -1709,6 +1714,7 @@ formulas:
     source: design/gdd/sects.md
     referenced_by:
       - design/gdd/sects.md
+      - design/gdd/great-projects.md
     variables:
       - mil_mult
       - def
@@ -1727,6 +1733,7 @@ formulas:
     referenced_by:
       - design/gdd/sects.md
       - design/gdd/regional-economy-trade.md
+      - design/gdd/great-projects.md
     variables:
       - sect_standing
       - rank_m
@@ -1872,6 +1879,7 @@ formulas:
       - design/gdd/regional-economy-trade.md
       - design/gdd/sects.md
       - design/gdd/provinces.md
+      - design/gdd/great-projects.md
     variables:
       - inf_v
       - road_danger
@@ -1908,6 +1916,7 @@ formulas:
       - design/gdd/regional-economy-trade.md
       - design/gdd/sects.md
       - design/gdd/trade-goods.md
+      - design/gdd/great-projects.md
     variables:
       - pop_cultivators
       - basket
@@ -1973,6 +1982,7 @@ formulas:
       - design/gdd/regional-economy-trade.md
       - design/gdd/sects.md
       - design/gdd/trade-goods.md
+      - design/gdd/great-projects.md
     variables:
       - P_A
       - P_B
@@ -1999,6 +2009,7 @@ formulas:
       - design/gdd/item-database.md
       - design/gdd/trade-goods.md
       - design/gdd/market.md
+      - design/gdd/great-projects.md
     variables:
       - V
       - P
@@ -2023,6 +2034,7 @@ formulas:
       - design/gdd/regional-economy-trade.md
       - design/gdd/sects.md
       - design/gdd/trade-goods.md
+      - design/gdd/great-projects.md
     variables:
       - collect
       - value_lt
@@ -2606,6 +2618,7 @@ formulas:
     referenced_by:
       - design/gdd/cave-abode.md
       - design/gdd/regional-economy-trade.md
+      - design/gdd/great-projects.md
     variables:
       - upkeep_frac
       - linh_thach_max
@@ -2622,6 +2635,7 @@ formulas:
     referenced_by:
       - design/gdd/cave-abode.md
       - design/gdd/formations.md
+      - design/gdd/great-projects.md
     variables:
       - slots_by_grade
       - level_margin
@@ -2704,6 +2718,7 @@ formulas:
     referenced_by:
       - design/gdd/spirit-herbs.md
       - design/gdd/canh-gioi.md
+      - design/gdd/great-projects.md
     variables:
       - seasons_per_year
       - wood_purity
@@ -2755,6 +2770,7 @@ formulas:
       - design/gdd/alchemy.md
       - design/gdd/canh-gioi.md
       - design/gdd/character-stats.md
+      - design/gdd/great-projects.md
     variables:
       - difficulty
       - dan_dao_level
@@ -2772,6 +2788,7 @@ formulas:
     referenced_by:
       - design/gdd/alchemy.md
       - design/gdd/regional-economy-trade.md
+      - design/gdd/great-projects.md
     variables:
       - fuel_frac
       - price
@@ -2832,6 +2849,7 @@ formulas:
     referenced_by:
       - design/gdd/provinces.md
       - design/gdd/regional-economy-trade.md
+      - design/gdd/great-projects.md
     variables:
       - P_set
       - cap0
@@ -2853,6 +2871,7 @@ formulas:
     referenced_by:
       - design/gdd/provinces.md
       - design/gdd/regional-economy-trade.md
+      - design/gdd/great-projects.md
     variables:
       - out_H
       - share
@@ -2871,6 +2890,7 @@ formulas:
     source: design/gdd/provinces.md
     referenced_by:
       - design/gdd/provinces.md
+      - design/gdd/great-projects.md
     variables:
       - base_slots
       - slot_pop_step
@@ -2886,6 +2906,7 @@ formulas:
     referenced_by:
       - design/gdd/provinces.md
       - design/gdd/regional-economy-trade.md
+      - design/gdd/great-projects.md
     variables:
       - infra0
       - i_road
@@ -2910,6 +2931,7 @@ formulas:
       - design/gdd/character-stats.md
       - design/gdd/provinces.md
       - design/gdd/npc-traits.md
+      - design/gdd/great-projects.md
     variables:
       - diff_eff
       - L
@@ -2930,6 +2952,7 @@ formulas:
       - design/gdd/artifact-refining.md
       - design/gdd/regional-economy-trade.md
       - design/gdd/trade-goods.md
+      - design/gdd/great-projects.md
     variables:
       - base_value
       - value_scale
@@ -2953,6 +2976,7 @@ formulas:
       - design/gdd/artifact-refining.md
       - design/gdd/item-database.md
       - design/gdd/npc-traits.md
+      - design/gdd/great-projects.md
     variables:
       - L
       - avg_rarity
@@ -3970,6 +3994,146 @@ formulas:
     notes: "Localization F6 (tools/l10n/ CI gate): enforces 100% UI + P0/P1 overlay coverage (P0 Tier-2 overlays include meta_achievements [40 achievement names/descriptions] per localization.md:123), 0 bare tr() calls in src/ui/, 0 tofu glyphs across name_han and 24 src/ui/ symbols, 0 glossary collisions C1-C10, rendered_glyph_bbox_h <= effective_line_height, and two-sided 1.35 <= H_diacritic_ratio <= 1.55 line-height invariant."
     added: 2026-11-29
     revised: "2026-11-29"
+  - name: project_stage_cost
+    status: active
+    source: design/gdd/great-projects.md
+    referenced_by:
+      - design/gdd/great-projects.md
+      - design/gdd/provinces.md
+      - design/gdd/sects.md
+      - design/gdd/cave-abode.md
+    variables:
+      - k
+      - N_k
+      - e
+      - c0
+      - g_stage
+      - g_refine
+      - free_lvl
+      - track_surcharge
+      - seas0
+      - cost_int_guard
+    output_range: [8000, 1000000000000000]
+    expression: "raw_cost = base_cost(k,e)*track_surcharge^max(0, e-free_lvl); stage_cost = cost_int_guard if is_nan(raw_cost) or is_inf(raw_cost) or raw_cost>=float(cost_int_guard) else round_half_up(raw_cost); build_seasons = seas0[k]+e-1 if e<=N_k else seas0[k]+N_k-1+floor((e-N_k+1)/2)"
+    notes: "Great Projects F1 (great_projects.json schema_version 1): prices named stages 1..N_k and uncapped Refinement Tiers R>=1 (e=N_k+R) against holder free_lvl (ceil(I/2) for sects, g+2 for Phase-2 abode, 3 unheld), pre-clamped in float64 BEFORE round_half_up against cost_int_guard=10^15 to prevent int64 overflow at e=25+."
+    added: 2026-12-02
+    revised: "2026-12-02"
+  - name: project_upkeep
+    status: active
+    source: design/gdd/great-projects.md
+    referenced_by:
+      - design/gdd/great-projects.md
+      - design/gdd/provinces.md
+      - design/gdd/sects.md
+      - design/gdd/cave-abode.md
+      - design/gdd/regional-economy-trade.md
+    variables:
+      - maintenance
+      - s
+      - R
+      - C_base
+      - u_gp
+      - ruin_seasons
+      - tho_cut
+      - cost_int_guard
+    output_range: [0, 1000000000000000]
+    expression: "0 for 6 Permanent kinds or s==0; raw_u = u_gp*C_base(k,s,R); upkeep_season = cost_int_guard if is_nan(raw_u) or is_inf(raw_u) or raw_u>=float(cost_int_guard) else round_half_up(raw_u) (cash_amt=round_half_up(upkeep_season*(1-goods_frac)), kind_amt=upkeep_season-cash_amt); upkeep_player_ground = cost_int_guard if raw_pg>=float(cost_int_guard) else max(1, ceil(round(raw_u*(1-tho_cut), 6)))"
+    notes: "Great Projects F2: billed last via SectWorks.upkeep (ADR-0008 D7 priority, splitting cash_amt into burn_great_project vs works_upkeep while preserving s[works_due]/s[cash_costs]/s[kind_due]); both sect and player-ground upkeep pre-clamp in float64 at cost_int_guard=10^15; missed payment sets standing_state='unpaid' (effective stage 0) and decays 1 R (or 1 stage if R==0) after ruin_seasons=4 consecutive unpaid seasons."
+    added: 2026-12-02
+    revised: "2026-12-02"
+  - name: project_pool_advance
+    status: active
+    source: design/gdd/great-projects.md
+    referenced_by:
+      - design/gdd/great-projects.md
+      - design/gdd/sects.md
+      - design/gdd/regional-economy-trade.md
+    variables:
+      - target_cost
+      - pool_lt
+      - invest
+      - inv_miss
+      - gp_invest_share
+      - pledge
+      - gp_cp_per_lt
+      - gp_st_lt_unit
+      - gp_st_cap_season
+      - gp_patron_threshold_frac
+      - gp_patron_lt_abs
+    output_range: [0, "target_cost"]
+    expression: "funded_track = min(t.track, burned/(1-goods_frac)); npc_alloc_raw = min(rem_lt, floor(gp_invest_share*funded_track)); gp_cash = min(floor(burned), round_half_up(npc_alloc_raw*(1-goods_frac))); npc_alloc = min(npc_alloc_raw, floor(gp_cash/(1-goods_frac))); pool_lt' = min(target_cost, pool_lt + npc_alloc + sum(pledge)); cp_gain = floor(pledge*gp_cp_per_lt) if player.sect_id==holder_id else 0; latch patron_ids[pid]=true if pledges_total[pid]>=gp_patron_lt_abs or player_pledged_stage>=ceil(gp_patron_threshold_frac*target_cost)"
+    notes: "Great Projects F3: Shared Construction Pool escrow; splits WorldMoney._treasury_rule's already-clamped burned into gp_cash (burn_great_project) + (burned-gp_cash) (works) with zero double-burn and zero unbacked pool_lt; player pledges burn 100% via burn_great_project, grant 0.5 cp/LT to members only (0 non-members) + standing (persisted gp_st_raw_used cap 10 raw/season), and latch permanent patron_ids[pid]=true surviving stage completion."
+    added: 2026-12-02
+    revised: "2026-12-02"
+  - name: project_lever_scaling
+    status: active
+    source: design/gdd/great-projects.md
+    referenced_by:
+      - design/gdd/great-projects.md
+      - design/gdd/travel-map.md
+      - design/gdd/provinces.md
+      - design/gdd/sects.md
+      - design/gdd/regional-economy-trade.md
+      - design/gdd/market.md
+      - design/gdd/canh-gioi.md
+      - design/gdd/cong-phap.md
+      - design/gdd/alchemy.md
+      - design/gdd/artifact-refining.md
+      - design/gdd/spirit-herbs.md
+    variables:
+      - s
+      - R
+      - E
+      - per_stage
+      - c
+      - c_a
+      - c_m
+      - M_asym
+    output_range: [0, "no maximum (bounded sub-forms)"]
+    expression: "L_eff = per_stage[k]*(s + ln(1+R)); H_red = 1/(1+c*x) in (0,1]; A_cap = [s==N_k]*M_asym*(1 - 1/(1+c_a*(1+R))) in [0,M_asym); D_miss = 1 - (1-p)/(1+c_m*x) in [p,1]; thuong_hoi_quan buy_factor_eff = max(0.84, bm_eff*(1-ch)*stp*m_buy) before market.md Rule 6 P_buy_floor_universal"
+    notes: "Great Projects F4: four canonical scaling forms with deterministic multi-project aggregation (max per region/sect, min multiplier per province/link, sum for additive province flows); thuong_hoi_quan bm_eff routes strictly BEFORE market.md Rule 6 0.84 floor (zero arbitrage at f_buy_mod=0.56 + haggle_prices + mg_buy/mg_sell) and scales Dp_eff = Dp*(1+0.35*(1+R)); linh_dien multiplies spirit-herbs F1 delta_age directly by (1+A_cap); dan_lo stacks fuel_mult_gp>=0.70 with (1-fuel_cut) (<58% off, telescoping parity) on bound/Mode-A while Unbound stays <0.40; ho_thanh_dai_tran lifts sects F8 def 1.20-><1.28 seat / 1.00-><1.08 non-seat; excludes linh_thach (growth_skip_kinds)."
+    added: 2026-12-02
+    revised: "2026-12-02"
+  - name: project_access_fee
+    status: active
+    source: design/gdd/great-projects.md
+    referenced_by:
+      - design/gdd/great-projects.md
+      - design/gdd/sects.md
+      - design/gdd/regional-economy-trade.md
+    variables:
+      - holder_id
+      - is_member
+      - is_patron
+      - O
+      - St
+      - fee_base
+      - realm_fee_scale
+      - openness_fee_mult
+    output_range: [0, 47700]
+    expression: "refused if holder_id!='' and (St<=-30 or at_war); 0 if holder_id=='' or is_member or is_patron or (O>=1 and St>=75); refused if O==0; else (-30 < St < 75) max(1, round_half_up(fee_base[k]*realm_fee_scale[r]*openness_fee_mult[O]*(0.5 if St>=40 else 1-0.002*St)))"
+    notes: "Great Projects F5: active Signature Landmark Perk gate using gp_holder (wild unheld landmarks resolve to '' for fee=0); -30 < St < 75 covers all float standings; positive fees range 8..47,700 LT (QR Friendly O=4 -> 8 LT; DT tinh_that O=1 St->-30+ -> <=47,700 LT); paid outsider fees route as conserved MoneyLedger transfer great_project_fee to sect:<holder_id> (|gap| == 0, not a burn); thuong_hoi_quan is a per-season pass; continuous toggles auto-pause cleanly on departure/shortfall/refusal/unpaid."
+    added: 2026-12-02
+    revised: "2026-12-02"
+  - name: project_setback_repair
+    status: active
+    source: design/gdd/great-projects.md
+    referenced_by:
+      - design/gdd/great-projects.md
+      - design/gdd/provinces.md
+      - design/gdd/living-world-tick.md
+    variables:
+      - p_base
+      - wall_lvl
+      - R_ward
+      - repair_frac
+      - damaged_stage
+      - free_lvl
+    output_range: [0, 0.40]
+    expression: "p_setback = p_base[cause]*(1/(1+0.20*wall_lvl))*(min(1/(1+0.50*(1+R_ward))) if intact completed ho_thanh_dai_tran in province else 1.0); raw_rep = repair_frac*project_stage_cost(k, damaged_stage, free_lvl); repair_cost = cost_int_guard if raw_rep>=float(cost_int_guard) else round_half_up(raw_rep); repair_seasons = max(1, ceil(build_seasons/2))"
+    notes: "Great Projects F6: deterministic keyed war/beast-tide setback roll; R>0 drops 1 R; R==0 drops 1 stage on Upkept or sets standing_state='damaged' on Permanent (second setback on damaged drops stage permanently; repairable via Shared Construction Pool at repair_frac=0.5); concurrent work_phase in {funding, building} cancels if player_pledged_stage==0 or preserves/retargets pool_lt if player_pledged_stage>0."
+    added: 2026-12-02
+    revised: "2026-12-02"
 constants:
   - name: root_count_weights
     status: active
@@ -4288,6 +4452,7 @@ constants:
       - design/gdd/canh-gioi.md
       - design/gdd/dao-do.md
       - design/gdd/dao.md
+      - design/gdd/great-projects.md
     value: 10
     unit: percentage points
     notes: "Character-wide ceiling on the summed per-attempt extras (pill quality, comprehension, Dao heart, the tree breakthrough_chance, a Dao node's breakthrough_chance, the Chaos variant's line, item and event bonuses); destiny perks, the talisman and failure insight are outside it; the tree's share follows its own curve (tree_breakthrough_k 8 pp, since 2026-11-10). Sized so a fully built life without an edge stays at or below 0.55. User decision 2026-11-04 (cross-GDD review 04g F14; answers Realms Open Question 13)."
@@ -4311,6 +4476,7 @@ constants:
       - design/gdd/canh-gioi.md
       - design/gdd/character-stats.md
       - design/gdd/progression-edges.md
+      - design/gdd/great-projects.md
     value: 15
     unit: heart demon per failed attempt
     notes: "Lands before the qi deviation roll; bare failures too."
@@ -6730,6 +6896,7 @@ constants:
     source: design/gdd/travel-map.md
     referenced_by:
       - design/gdd/travel-map.md
+      - design/gdd/great-projects.md
     value: [1.8, 1.3]
     unit: density, match
     notes: "A rented or bought home in a settlement or sect ground never beats an own base or a blessed land (Travel & Map rule 34). The match cap (1.3) was removed 2026-11-13; the density cap 1.8 is kept (user decision 2026-11-24), and own bases have no cap since then."
@@ -9123,3 +9290,88 @@ constants:
     notes: "Formations Rule 14, F3 (registered 2026-11-29): Alarm Array (Canh Gioi Tran) gated by CaveAbode.eff_level > 0; when fight occurs at own home (player.location_id == player.home_id), passed via Side A combat preparation (zero retired 'own_abode' ground tag) and steps Side A situation up one tier (BLIND->AMBUSH->FORESEEN) while keeping Side B at raw_sit."
     added: 2026-11-29
     revised: ""
+  - name: gp_stage_growth
+    status: active
+    source: design/gdd/great-projects.md
+    referenced_by:
+      - design/gdd/great-projects.md
+    value: 2.2
+    unit: cost multiplier per named stage
+    notes: "Great Projects F1 (g_stage[k] default; guess): multiplicative base_cost growth across named visual stages 1..N_k."
+    added: 2026-12-02
+    revised: ""
+  - name: gp_refine_growth
+    status: active
+    source: design/gdd/great-projects.md
+    referenced_by:
+      - design/gdd/great-projects.md
+    value: 2.5
+    unit: cost multiplier per refinement tier
+    notes: "Great Projects F1 (g_refine; locked A4): steep base_cost growth per uncapped Refinement Tier R >= 1 beyond Stage N_k."
+    added: 2026-12-02
+    revised: ""
+  - name: gp_upkeep_rate
+    status: active
+    source: design/gdd/great-projects.md
+    referenced_by:
+      - design/gdd/great-projects.md
+      - design/gdd/sects.md
+      - design/gdd/provinces.md
+    value: 0.005
+    unit: seasonal fraction of C_base
+    notes: "Great Projects F2 (u_gp; guess): 0.5% per season upkeep on 4 Upkept project kinds (half of Sects F1 track upkeep 0.01); routed via SectWorks.upkeep with exact integer cash_amt = round_half_up(amt*(1-goods_frac)) burned as burn_great_project and kind_amt = amt - cash_amt in-kind."
+    added: 2026-12-02
+    revised: "2026-12-02"
+  - name: gp_invest_share
+    status: active
+    source: design/gdd/great-projects.md
+    referenced_by:
+      - design/gdd/great-projects.md
+      - design/gdd/sects.md
+    value: 0.25
+    unit: share of non-mission sect invest
+    notes: "Great Projects F3 (guess): max share of funded_track = min(t.track, burned/(1-goods_frac)) split out of WorldMoney._treasury_rule's already-clamped burned into the sect's active Great Project Shared Construction Pool (zero double-burn, zero unbacked pool_lt)."
+    added: 2026-12-02
+    revised: "2026-12-02"
+  - name: gp_patron_threshold_frac
+    status: active
+    source: design/gdd/great-projects.md
+    referenced_by:
+      - design/gdd/great-projects.md
+    value: 0.25
+    unit: share of target_cost for stage Patron
+    notes: "Great Projects F3 (patron_threshold_frac; locked Q2): pledging >= ceil(0.25 * target_cost) on the current stage or repair latches permanent patron_ids[pid]=true (survives stage completion when player_pledged_stage resets to 0)."
+    added: 2026-12-02
+    revised: "2026-12-02"
+  - name: gp_patron_lt_abs
+    status: active
+    source: design/gdd/great-projects.md
+    referenced_by:
+      - design/gdd/great-projects.md
+    value: 10000
+    unit: linh thach cumulative for Patron
+    notes: "Great Projects F3 (patron_lt_abs; locked Q2): cumulative player pledges >= 10,000 LT on a project latch permanent patron_ids[pid]=true."
+    added: 2026-12-02
+    revised: "2026-12-02"
+  - name: gp_bm_floor
+    status: active
+    source: design/gdd/great-projects.md
+    referenced_by:
+      - design/gdd/great-projects.md
+      - design/gdd/regional-economy-trade.md
+      - design/gdd/market.md
+    value: 1.30
+    unit: finished-goods buy markup asymptote
+    notes: "Great Projects F4 (bm_floor): strict lower bound on thuong_hoi_quan VIP Broker finished-goods buy markup bm_eff = 1.30 + 0.20 / (1 + 0.25*(1+R)), routed strictly BEFORE market.md Rule 6 universal buy-price floor (buy_factor_eff = max(0.84, bm_eff*(1-ch)*stp*m_buy) / P_buy_floor_universal), guaranteeing >= 0.84*mg_buy > 0.792*mg_sell under f_buy_mod=0.56, haggle_prices, and all settlement margins (zero arbitrage at any R >= 0)."
+    added: 2026-12-02
+    revised: "2026-12-02"
+  - name: gp_cost_int_guard
+    status: active
+    source: design/gdd/great-projects.md
+    referenced_by:
+      - design/gdd/great-projects.md
+    value: 1000000000000000
+    unit: linh thach int64 overflow ceiling
+    notes: "Great Projects F1/F2/F6 (cost_int_guard = 10^15): deterministic float64 pre-clamp (with is_nan/is_inf guard BEFORE round_half_up/ceil) preventing int64 overflow on stage_cost, upkeep_season, upkeep_player_ground, and repair_cost at extreme uncapped Refinement Tiers (R = 20+)."
+    added: 2026-12-02
+    revised: "2026-12-02"
