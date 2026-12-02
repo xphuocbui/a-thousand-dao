@@ -33,6 +33,7 @@ extends RefCounted
 
 
 const _MarketAuctions := preload("res://src/gameplay/economy/market_auctions.gd")
+const _WorldSimBackend := preload("res://src/gameplay/world/world_sim_backend.gd")
 
 static var _mine_places_cache: Dictionary = {}   # db_id -> [count_places, [place records]]
 static var _site_places_cache: Dictionary = {}   # db_id -> [count_places, {p, ridx, n_regs, reg_ids, sd, hd, uv, n}]
@@ -40,6 +41,8 @@ static var _wf_hall_meta_cache: Dictionary = {}  # gd_id -> [hk_pill, hk_art, hk
 static var _soa_purses_buf := PackedFloat64Array()
 static var _soa_old_purses_buf := PackedFloat64Array()
 static var _soa_mult_buf := PackedFloat64Array()
+static var _soa_alive_buf := PackedByteArray()
+static var _scb_insolv_left_buf := PackedFloat64Array()
 static var _r5_mi := PackedInt32Array()
 static var _r5_fidx := PackedInt32Array()
 static var _r5_cost := PackedFloat64Array()
@@ -178,57 +181,71 @@ static func season(gd: GameData, db: WorldDB, money: MoneyLedger, year: int = 0,
 		var check_dead_f: bool = bool(idx.get("soa_has_deaths", false))
 		var skip_unchanged: bool = bool(idx.get("soa_has_lt_key", false)) and idx.has("soa_old_purses")
 		var s_old_purses: PackedFloat64Array = idx.soa_old_purses if skip_unchanged else PackedFloat64Array()
-		if idx.has("miss_pay_s5"):
-			var mp_s5: PackedFloat64Array = idx.miss_pay_s5
-			var s_s5: PackedInt32Array = idx.soa_s5
-			if check_dead_f:
-				if skip_unchanged:
-					for i in s_recs.size():
-						var pv: float = s_purses[i]
-						if pv > -1e29:
-							var np: float = pv + mp_s5[s_s5[i]]
+		var used_native_flush: bool = false
+		if _WorldSimBackend.is_native_available() and not s_recs.is_empty():
+			var mp_s5_n: PackedFloat64Array = idx.miss_pay_s5 if idx.has("miss_pay_s5") else PackedFloat64Array()
+			var s_s5_n: PackedInt32Array = idx.soa_s5 if (not mp_s5_n.is_empty() and idx.has("soa_s5")) else PackedInt32Array()
+			var s_alive_n: PackedByteArray = idx.get("soa_alive_mask", PackedByteArray()) if check_dead_f else PackedByteArray()
+			var miss_res: Dictionary = _WorldSimBackend.apply_mission_payouts_and_sum(s_purses, s_old_purses, s_s5_n, mp_s5_n, s_alive_n)
+			if not miss_res.is_empty():
+				used_native_flush = true
+				var final_purses: PackedFloat64Array = miss_res.purses
+				var changed_idx: PackedInt32Array = miss_res.changed_indices
+				for ci in changed_idx:
+					(s_recs[ci] as Dictionary)["linh_thach"] = final_purses[ci]
+		if not used_native_flush:
+			if idx.has("miss_pay_s5"):
+				var mp_s5: PackedFloat64Array = idx.miss_pay_s5
+				var s_s5: PackedInt32Array = idx.soa_s5
+				if check_dead_f:
+					if skip_unchanged:
+						for i in s_recs.size():
+							var pv: float = s_purses[i]
+							if pv > -1e29:
+								var np: float = pv + mp_s5[s_s5[i]]
+								if np != s_old_purses[i]:
+									(s_recs[i] as Dictionary)["linh_thach"] = np
+					else:
+						for i in s_recs.size():
+							var pv: float = s_purses[i]
+							if pv > -1e29:
+								(s_recs[i] as Dictionary)["linh_thach"] = pv + mp_s5[s_s5[i]]
+				else:
+					if skip_unchanged:
+						for i in s_recs.size():
+							var np: float = s_purses[i] + mp_s5[s_s5[i]]
 							if np != s_old_purses[i]:
 								(s_recs[i] as Dictionary)["linh_thach"] = np
-				else:
-					for i in s_recs.size():
-						var pv: float = s_purses[i]
-						if pv > -1e29:
-							(s_recs[i] as Dictionary)["linh_thach"] = pv + mp_s5[s_s5[i]]
+					else:
+						for i in s_recs.size():
+							(s_recs[i] as Dictionary)["linh_thach"] = s_purses[i] + mp_s5[s_s5[i]]
 			else:
-				if skip_unchanged:
-					for i in s_recs.size():
-						var np: float = s_purses[i] + mp_s5[s_s5[i]]
-						if np != s_old_purses[i]:
-							(s_recs[i] as Dictionary)["linh_thach"] = np
+				if check_dead_f:
+					if skip_unchanged:
+						for i in s_recs.size():
+							var pv: float = s_purses[i]
+							if pv > -1e29 and pv != s_old_purses[i]:
+								(s_recs[i] as Dictionary)["linh_thach"] = pv
+					else:
+						for i in s_recs.size():
+							var pv: float = s_purses[i]
+							if pv > -1e29:
+								(s_recs[i] as Dictionary)["linh_thach"] = pv
 				else:
-					for i in s_recs.size():
-						(s_recs[i] as Dictionary)["linh_thach"] = s_purses[i] + mp_s5[s_s5[i]]
-		else:
-			if check_dead_f:
-				if skip_unchanged:
-					for i in s_recs.size():
-						var pv: float = s_purses[i]
-						if pv > -1e29 and pv != s_old_purses[i]:
-							(s_recs[i] as Dictionary)["linh_thach"] = pv
-				else:
-					for i in s_recs.size():
-						var pv: float = s_purses[i]
-						if pv > -1e29:
-							(s_recs[i] as Dictionary)["linh_thach"] = pv
-			else:
-				if skip_unchanged:
-					for i in s_recs.size():
-						var pv: float = s_purses[i]
-						if pv != s_old_purses[i]:
-							(s_recs[i] as Dictionary)["linh_thach"] = pv
-				else:
-					for i in s_recs.size():
-						(s_recs[i] as Dictionary)["linh_thach"] = s_purses[i]
+					if skip_unchanged:
+						for i in s_recs.size():
+							var pv: float = s_purses[i]
+							if pv != s_old_purses[i]:
+								(s_recs[i] as Dictionary)["linh_thach"] = pv
+					else:
+						for i in s_recs.size():
+							(s_recs[i] as Dictionary)["linh_thach"] = s_purses[i]
 		for hp in deferred_head_pays as Array:
 			var h_rec: Dictionary = hp[0]
 			h_rec["linh_thach"] = float(h_rec.get("linh_thach", 0.0)) + float(hp[1])
 		idx.erase("soa_purses")
 		idx.erase("soa_old_purses")
+		idx.erase("soa_alive_mask")
 		idx.erase("miss_pay_s5")
 	WorldEconomy.snapshot_pool_starts(db, money, markets)
 	return out
@@ -557,6 +574,7 @@ static func _stipends_commons_baskets(gd: GameData, db: WorldDB, money: MoneyLed
 					_r5_cap_mult[idx5] = one_p_prov_max * (1.0 + cap_v * ispt_v)
 		idx.erase("soa_purses")
 		idx.erase("soa_old_purses")
+		idx.erase("soa_alive_mask")
 		if _soa_purses_buf.size() != n_npc:
 			_soa_purses_buf.resize(n_npc)
 		if _soa_old_purses_buf.size() != n_npc:
@@ -617,7 +635,125 @@ static func _stipends_commons_baskets(gd: GameData, db: WorldDB, money: MoneyLed
 		var safe_fast_math: bool = not any_zero_cost and s_spend <= 1.0 and res_f_ro[0] >= 0.0 and res_f_ro[1] >= 0.0 and res_f_ro[2] >= 0.0 and res_f_ro[3] >= 0.0 and res_f_ro[4] >= 0.0
 		var has_lt_key: bool = n_npc > 0 and (soa_recs[0] as Dictionary).has("linh_thach")
 		var tracked_old_purses: bool = false
-		if m_comm_abundant and safe_fast_math:
+		var used_native_money: bool = false
+		if _WorldSimBackend.is_native_available() and n_npc > 0:
+			var alive_mask := PackedByteArray()
+			if check_dead:
+				alive_mask = _soa_alive_buf
+				_soa_alive_buf = PackedByteArray()
+				if alive_mask.size() != n_npc:
+					alive_mask.resize(n_npc)
+				if has_lt_key:
+					for i in n_npc:
+						var p_al: Dictionary = soa_recs[i]
+						if bool(p_al.alive):
+							alive_mask[i] = 1
+							soa_old_purses[i] = float(p_al["linh_thach"])
+						else:
+							alive_mask[i] = 0
+							soa_old_purses[i] = -1e30
+				else:
+					for i in n_npc:
+						var p_al: Dictionary = soa_recs[i]
+						if bool(p_al.alive):
+							alive_mask[i] = 1
+							soa_old_purses[i] = float(p_al.get("linh_thach", 0.0))
+						else:
+							alive_mask[i] = 0
+							soa_old_purses[i] = -1e30
+			else:
+				if has_lt_key:
+					for i in n_npc:
+						soa_old_purses[i] = float((soa_recs[i] as Dictionary)["linh_thach"])
+				else:
+					for i in n_npc:
+						soa_old_purses[i] = float((soa_recs[i] as Dictionary).get("linh_thach", 0.0))
+			var insolv_left_arr := PackedFloat64Array()
+			if has_insolvent:
+				if _scb_insolv_left_buf.size() != n_sects:
+					_scb_insolv_left_buf.resize(n_sects)
+				_scb_insolv_left_buf.fill(0.0)
+				for si in n_sects:
+					var sid_in: String = sect_ids[si]
+					if insolvent_left.has(sid_in):
+						_scb_insolv_left_buf[si] = float(insolvent_left[sid_in])
+				insolv_left_arr = _scb_insolv_left_buf
+			var use_econ_cache_native: bool = use_econ_soa and m_comm_abundant and safe_fast_math
+			var cpp_res: Dictionary = _WorldSimBackend.step_money_npcs({
+				"n_sects": n_sects,
+				"n_regs": n_regs,
+				"n_markets": n_markets,
+				"purses": soa_old_purses,
+				"alive_mask": alive_mask,
+				"soa_rl": soa_rl,
+				"soa_sect": soa_sect,
+				"soa_s5": soa_s5,
+				"soa_r5": soa_r5,
+				"sect_pay_1": sect_pay_1,
+				"stip_cash": stip_cash_ro,
+				"insolvent_left": insolv_left_arr,
+				"r5_mi": r5_mi,
+				"r5_fidx": r5_fidx,
+				"r5_cost": r5_cost,
+				"r5_comm": r5_comm,
+				"r5_res": r5_res,
+				"r5_cap": r5_cap,
+				"r5_inv_spt": r5_inv_spt,
+				"r5_sspend": r5_sspend,
+				"m_comm_left": m_comm_left,
+				"m_comm_paid": m_comm_paid,
+				"m_fill_n": m_fill_n,
+				"prov_max": prov_max,
+				"s_spend": s_spend,
+				"m_comm_abundant": m_comm_abundant,
+				"safe_fast_math": safe_fast_math,
+				"compute_prov_sb": not use_econ_cache_native,
+			})
+			if not cpp_res.is_empty():
+				used_native_money = true
+				tracked_old_purses = has_lt_key
+				soa_purses = cpp_res.purses
+				soa_mult = cpp_res.soa_mult
+				m_turnover = cpp_res.m_turnover
+				m_burned = cpp_res.m_burned
+				m_fill_sum = cpp_res.m_fill_sum
+				m_fill_n = cpp_res.m_fill_n
+				m_comm_left = cpp_res.m_comm_left
+				m_comm_paid = cpp_res.m_comm_paid
+				if use_econ_cache_native:
+					db.set_econ_cache(soa_recs, soa_mult, prov_max, idx.get("soa_slot", PackedInt32Array()))
+				else:
+					if use_econ_soa:
+						db._econ_dirty = false
+					var cpp_prov: PackedFloat64Array = cpp_res.soa_prov
+					var cpp_sb: PackedFloat64Array = cpp_res.soa_stone_boost
+					for i in n_npc:
+						if soa_mult[i] >= 0.0:
+							var p_w: Dictionary = soa_recs[i]
+							p_w["prov"] = cpp_prov[i]
+							p_w["stone_boost"] = cpp_sb[i]
+				if has_insolvent:
+					var out_il: PackedFloat64Array = cpp_res.insolvent_left
+					var out_ip: PackedFloat64Array = cpp_res.insolvent_paid
+					for si in n_sects:
+						var sid_o: String = sect_ids[si]
+						if insolvent_left.has(sid_o):
+							insolvent_left[sid_o] = out_il[si]
+							insolvent_paid[sid_o] = out_ip[si]
+					var in_idxs: PackedInt32Array = cpp_res.insolvent_npc_indices
+					for ni in in_idxs:
+						var sid_n: String = sect_ids[soa_sect[ni]]
+						(insolvent_mems[sid_n] as Array).append(soa_recs[ni])
+				if check_dead:
+					idx["soa_alive_mask"] = alive_mask
+					_soa_alive_buf = alive_mask
+				else:
+					idx.erase("soa_alive_mask")
+			elif check_dead:
+				_soa_alive_buf = alive_mask
+		if used_native_money:
+			pass
+		elif m_comm_abundant and safe_fast_math:
 			if use_econ_soa and not check_dead and not has_insolvent and has_lt_key and all_regs_in_market:
 				tracked_old_purses = true
 				for i in n_npc:

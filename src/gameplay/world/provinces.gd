@@ -23,6 +23,8 @@ extends RefCounted
 
 const FILE := "provinces"
 const TABLE := "provinces"
+const _WorldSimBackend := preload("res://src/gameplay/world/world_sim_backend.gd")
+const _MAX_OWN_FLAT_CACHE_ENTRIES: int = 16
 
 static var _ids: PackedByteArray = PackedByteArray()
 static var _ids_path: String = ""
@@ -323,7 +325,9 @@ static func add_value(gd: GameData, db: WorldDB, place: Dictionary, good: String
 	v.own_value[good] = float(v.own_value.get(good, 0.0)) + value
 	var of_v: Variant = _own_flat_cache.get(db.get_instance_id())
 	if of_v is Dictionary:
-		(of_v as Dictionary)["ready"] = false
+		var of_d: Dictionary = of_v as Dictionary
+		of_d["ready"] = false
+		of_d["native_geo_ready"] = false
 
 
 ## Clears every province's own value before MapProduction's season fills it.
@@ -332,7 +336,78 @@ static func clear_values(db: WorldDB) -> void:
 		v["own_value"] = {}
 	var of_v: Variant = _own_flat_cache.get(db.get_instance_id())
 	if of_v is Dictionary:
-		(of_v as Dictionary)["ready"] = false
+		var of_d: Dictionary = of_v as Dictionary
+		of_d["ready"] = false
+		of_d["native_geo_ready"] = false
+
+
+## Commits native `NativeWorldGeo.step_map_production` outputs into Provinces' flat cache,
+## materializing `own_value` dicts immediately when `lazy_pv` is false.
+static func commit_native_map_production(gd: GameData, db: WorldDB, geo_bundle: Dictionary, mp_res: Dictionary, lazy_pv: bool = false) -> Dictionary:
+	var db_id: int = db.get_instance_id()
+	var bundle: Dictionary = _prov_meta_bundle(gd, db)
+	var gm: Dictionary = _good_meta_map(gd)
+	var all_v: Array = bundle.all_v
+	var n_pv: int = all_v.size()
+	var n_set: int = int(bundle.n_settled)
+	var n_goods: int = int(geo_bundle.n_goods)
+	var own_flat: PackedFloat64Array = mp_res.own_flat
+	var own_nz_off: PackedInt32Array = mp_res.own_nz_offsets
+	var own_nz_gi: PackedInt32Array = mp_res.own_nz_gi
+	var gi_to_good: PackedStringArray = geo_bundle.gi_to_good
+	if not lazy_pv:
+		for pidx in n_pv:
+			var v: Dictionary = all_v[pidx]
+			var o0: int = own_nz_off[pidx]
+			var o1: int = own_nz_off[pidx + 1]
+			if o0 >= o1:
+				v["own_value"] = {}
+			else:
+				var ov := {}
+				var base: int = pidx * n_goods
+				for k in range(o0, o1):
+					var gi: int = own_nz_gi[k]
+					var gv: float = own_flat[base + gi]
+					if gv != 0.0:
+						ov[gi_to_good[gi]] = gv
+				v["own_value"] = ov
+	if _own_flat_cache.size() >= _MAX_OWN_FLAT_CACHE_ENTRIES and not _own_flat_cache.has(db_id):
+		var dead: Array = []
+		for k in _own_flat_cache:
+			if not is_instance_id_valid(int(k)):
+				dead.append(k)
+		for k in dead:
+			_own_flat_cache.erase(k)
+		if _own_flat_cache.size() >= _MAX_OWN_FLAT_CACHE_ENTRIES:
+			_own_flat_cache.clear()
+	var d := {
+		"n_pv": n_pv,
+		"n_set": n_set,
+		"n_wild": int(bundle.n_wild),
+		"n_goods": n_goods,
+		"flat": own_flat,
+		"own_nz_offsets": own_nz_off,
+		"own_nz_gi": own_nz_gi,
+		"native_own_csr": true,
+		"native_prod_csr": false,
+		"native_geo_ready": true,
+		"geo_id": (geo_bundle.geo as RefCounted).get_instance_id(),
+		"all_v": all_v,
+		"set_v": bundle.set_v,
+		"set_pidx": bundle.set_pidx,
+		"wild_v": bundle.wild_v,
+		"wild_pidx": bundle.wild_pidx,
+		"gi_to_good": gi_to_good,
+		"gi_to_ci": gm.gi_to_ci,
+		"cls_names": gm.cls_names,
+		"vid_to_pidx": bundle.vid_to_pidx,
+		"good_gi": gm.good_gi,
+		"ready": true,
+		"dirty_dicts": lazy_pv,
+		"dirty_cls": false,
+	}
+	_own_flat_cache[db_id] = d
+	return d
 
 
 ## Fast MapProduction hook: clears own_value and resets sparse integer-indexed province buffers in O(active_goods).
@@ -348,7 +423,7 @@ static func begin_map_production(gd: GameData, db: WorldDB, lazy_pv: bool = fals
 	var n_goods: int = (gm.gi_to_good as PackedStringArray).size()
 	var entry: Variant = _own_flat_cache.get(db_id)
 	var d: Dictionary
-	if entry is Dictionary and int((entry as Dictionary).n_pv) == n_pv and int((entry as Dictionary).n_goods) == n_goods and int((entry as Dictionary).n_set) == n_set:
+	if entry is Dictionary and not bool((entry as Dictionary).get("native_own_csr", false)) and int((entry as Dictionary).n_pv) == n_pv and int((entry as Dictionary).n_goods) == n_goods and int((entry as Dictionary).n_set) == n_set:
 		d = entry as Dictionary
 		var flat: PackedFloat64Array = d.flat
 		var nz: Array = d.nz
@@ -399,6 +474,9 @@ static func begin_map_production(gd: GameData, db: WorldDB, lazy_pv: bool = fals
 			"prod_flat": p_flat,
 			"prod_nz": p_nz,
 			"prod_used": p_used,
+			"native_own_csr": false,
+			"native_prod_csr": false,
+			"native_geo_ready": false,
 			"all_v": all_v,
 			"set_v": bundle.set_v,
 			"set_pidx": bundle.set_pidx,
@@ -415,6 +493,7 @@ static func begin_map_production(gd: GameData, db: WorldDB, lazy_pv: bool = fals
 		}
 		_own_flat_cache[db_id] = d
 	d["ready"] = true
+	d["native_geo_ready"] = false
 	d["dirty_dicts"] = lazy_pv
 	d["dirty_cls"] = false
 	return d
@@ -435,10 +514,6 @@ static func flush_values(db: WorldDB) -> void:
 	var n_wild: int = int(d.n_wild)
 	var n_goods: int = int(d.n_goods)
 	var flat: PackedFloat64Array = d.flat
-	var nz: Array = d.nz
-	var p_flat: PackedFloat64Array = d.prod_flat
-	var p_nz: Array = d.prod_nz
-	var p_used: PackedByteArray = d.prod_used
 	var all_v: Array = d.all_v
 	var set_v: Array = d.set_v
 	var set_pidx: PackedInt32Array = d.set_pidx
@@ -448,84 +523,147 @@ static func flush_values(db: WorldDB) -> void:
 	var gi_to_ci: PackedInt32Array = d.gi_to_ci
 	var cls_names: PackedStringArray = d.cls_names
 	var n_cls: int = cls_names.size()
+	var is_own_csr: bool = bool(d.get("native_own_csr", false))
+	var is_prod_csr: bool = bool(d.get("native_prod_csr", false))
 	if need_dicts:
-		for pidx in n_pv:
-			var v: Dictionary = all_v[pidx]
-			var nzp: Array = nz[pidx]
-			if nzp.is_empty():
-				v["own_value"] = {}
+		if is_own_csr:
+			var own_off: PackedInt32Array = d.own_nz_offsets
+			var own_gi: PackedInt32Array = d.own_nz_gi
+			for pidx in n_pv:
+				var v: Dictionary = all_v[pidx]
+				var o0: int = own_off[pidx]
+				var o1: int = own_off[pidx + 1]
+				if o0 >= o1:
+					v["own_value"] = {}
+				else:
+					var ov := {}
+					var base: int = pidx * n_goods
+					for k in range(o0, o1):
+						var gi: int = own_gi[k]
+						var gv: float = flat[base + gi]
+						if gv != 0.0:
+							ov[gi_to_good[gi]] = gv
+					v["own_value"] = ov
+		else:
+			var nz: Array = d.nz
+			for pidx in n_pv:
+				var v: Dictionary = all_v[pidx]
+				var nzp: Array = nz[pidx]
+				if nzp.is_empty():
+					v["own_value"] = {}
+				else:
+					var ov := {}
+					var base: int = pidx * n_goods
+					for gi_v in nzp:
+						var gi: int = int(gi_v)
+						var gv: float = flat[base + gi]
+						if gv != 0.0:
+							ov[gi_to_good[gi]] = gv
+					v["own_value"] = ov
+		if d.has("prod_used") and d.has("prod_flat"):
+			var p_used: PackedByteArray = d.prod_used
+			var p_flat: PackedFloat64Array = d.prod_flat
+			if is_prod_csr:
+				var p_off: PackedInt32Array = d.prod_nz_offsets
+				var p_gi: PackedInt32Array = d.prod_nz_gi
+				for si in n_set:
+					var v: Dictionary = set_v[si]
+					if p_used[si] == 1:
+						var pv := {}
+						var pbase: int = si * n_goods
+						var po0: int = p_off[si]
+						var po1: int = p_off[si + 1]
+						for k in range(po0, po1):
+							var gi: int = p_gi[k]
+							var gv: float = p_flat[pbase + gi]
+							if gv != 0.0:
+								pv[gi_to_good[gi]] = gv
+						v["production_value"] = pv
+					else:
+						v["production_value"] = v.own_value
 			else:
-				var ov := {}
-				var base: int = pidx * n_goods
-				for gi_v in nzp:
-					var gi: int = int(gi_v)
-					var gv: float = flat[base + gi]
-					if gv != 0.0:
-						ov[gi_to_good[gi]] = gv
-				v["own_value"] = ov
-		for si in n_set:
-			var v: Dictionary = set_v[si]
-			if p_used[si] == 1:
-				var pv := {}
-				var pnz: Array = p_nz[si]
-				var pbase: int = si * n_goods
-				for gi_v in pnz:
-					var gi: int = int(gi_v)
-					var gv: float = p_flat[pbase + gi]
-					if gv != 0.0:
-						pv[gi_to_good[gi]] = gv
-				v["production_value"] = pv
-			else:
-				v["production_value"] = v.own_value
+				var p_nz: Array = d.prod_nz
+				for si in n_set:
+					var v: Dictionary = set_v[si]
+					if p_used[si] == 1:
+						var pv := {}
+						var pnz: Array = p_nz[si]
+						var pbase: int = si * n_goods
+						for gi_v in pnz:
+							var gi: int = int(gi_v)
+							var gv: float = p_flat[pbase + gi]
+							if gv != 0.0:
+								pv[gi_to_good[gi]] = gv
+						v["production_value"] = pv
+					else:
+						v["production_value"] = v.own_value
 	if need_cls:
-		var f_cls := PackedFloat64Array()
-		f_cls.resize(n_cls)
-		for wi in n_wild:
-			var v: Dictionary = wild_v[wi]
-			var wpidx: int = wild_pidx[wi]
-			var nzw: Array = nz[wpidx]
-			var by_c: Dictionary = v.production_class as Dictionary
-			by_c.clear()
-			if not nzw.is_empty():
-				var wbase: int = wpidx * n_goods
-				for gi_v in nzw:
-					var gi: int = int(gi_v)
-					var gv: float = flat[wbase + gi]
-					if gv != 0.0:
-						f_cls[gi_to_ci[gi]] += gv
+		var cls_flat_v: Variant = d.get("cls_flat", null)
+		if cls_flat_v is PackedFloat64Array and (cls_flat_v as PackedFloat64Array).size() == n_pv * n_cls:
+			var cls_flat: PackedFloat64Array = cls_flat_v as PackedFloat64Array
+			for pidx in n_pv:
+				var v: Dictionary = all_v[pidx]
+				var by_c: Dictionary = v.production_class as Dictionary
+				by_c.clear()
+				var cbase: int = pidx * n_cls
+				for ci in n_cls:
+					var cv: float = cls_flat[cbase + ci]
+					if cv != 0.0:
+						by_c[cls_names[ci]] = cv
+				v["potential"] = by_c
+		else:
+			var nz: Array = d.nz
+			var p_flat: PackedFloat64Array = d.prod_flat
+			var p_nz: Array = d.prod_nz
+			var p_used: PackedByteArray = d.prod_used
+			var f_cls := PackedFloat64Array()
+			f_cls.resize(n_cls)
+			for wi in n_wild:
+				var v: Dictionary = wild_v[wi]
+				var wpidx: int = wild_pidx[wi]
+				var nzw: Array = nz[wpidx]
+				var by_c: Dictionary = v.production_class as Dictionary
+				by_c.clear()
+				if not nzw.is_empty():
+					var wbase: int = wpidx * n_goods
+					for gi_v in nzw:
+						var gi: int = int(gi_v)
+						var gv: float = flat[wbase + gi]
+						if gv != 0.0:
+							f_cls[gi_to_ci[gi]] += gv
+					for ci in n_cls:
+						var cv: float = f_cls[ci]
+						if cv != 0.0:
+							f_cls[ci] = 0.0
+							by_c[cls_names[ci]] = cv
+				v["potential"] = by_c
+			for si in n_set:
+				var v: Dictionary = set_v[si]
+				var by_c: Dictionary = v.production_class as Dictionary
+				by_c.clear()
+				if p_used[si] == 1:
+					var pnz: Array = p_nz[si]
+					var pbase: int = si * n_goods
+					for gi_v in pnz:
+						var gi: int = int(gi_v)
+						var gv: float = p_flat[pbase + gi]
+						if gv != 0.0:
+							f_cls[gi_to_ci[gi]] += gv
+				else:
+					var spidx: int = set_pidx[si]
+					var nzs: Array = nz[spidx]
+					var sbase: int = spidx * n_goods
+					for gi_v in nzs:
+						var gi: int = int(gi_v)
+						var gv: float = flat[sbase + gi]
+						if gv != 0.0:
+							f_cls[gi_to_ci[gi]] += gv
 				for ci in n_cls:
 					var cv: float = f_cls[ci]
 					if cv != 0.0:
 						f_cls[ci] = 0.0
 						by_c[cls_names[ci]] = cv
-			v["potential"] = by_c
-		for si in n_set:
-			var v: Dictionary = set_v[si]
-			var by_c: Dictionary = v.production_class as Dictionary
-			by_c.clear()
-			if p_used[si] == 1:
-				var pnz: Array = p_nz[si]
-				var pbase: int = si * n_goods
-				for gi_v in pnz:
-					var gi: int = int(gi_v)
-					var gv: float = p_flat[pbase + gi]
-					if gv != 0.0:
-						f_cls[gi_to_ci[gi]] += gv
-			else:
-				var spidx: int = set_pidx[si]
-				var nzs: Array = nz[spidx]
-				var sbase: int = spidx * n_goods
-				for gi_v in nzs:
-					var gi: int = int(gi_v)
-					var gv: float = flat[sbase + gi]
-					if gv != 0.0:
-						f_cls[gi_to_ci[gi]] += gv
-			for ci in n_cls:
-				var cv: float = f_cls[ci]
-				if cv != 0.0:
-					f_cls[ci] = 0.0
-					by_c[cls_names[ci]] = cv
-			v["potential"] = by_c
+				v["potential"] = by_c
 	d["dirty_dicts"] = false
 	d["dirty_cls"] = false
 
@@ -635,6 +773,7 @@ static func _prov_meta_bundle(gd: GameData, db: WorldDB) -> Dictionary:
 		pidx += 1
 	var n_set: int = set_v.size()
 	var n_wild: int = wild_v.size()
+	var n_all_b: int = all_v.size()
 	var set_inf_old := PackedFloat64Array(); set_inf_old.resize(n_set); set_inf_old.fill(-1.0)
 	var set_prev_infra := PackedFloat64Array(); set_prev_infra.resize(n_set); set_prev_infra.fill(-1.0)
 	var set_prev_acc := PackedFloat64Array(); set_prev_acc.resize(n_set); set_prev_acc.fill(-1.0)
@@ -642,20 +781,34 @@ static func _prov_meta_bundle(gd: GameData, db: WorldDB) -> Dictionary:
 	var set_prev_ptot := PackedFloat64Array(); set_prev_ptot.resize(n_set); set_prev_ptot.fill(-1.0)
 	var set_prev_slots := PackedInt32Array(); set_prev_slots.resize(n_set); set_prev_slots.fill(-1)
 	var set_prev_norm := PackedByteArray(); set_prev_norm.resize(n_set)
+	var set_prev_smask := PackedByteArray(); set_prev_smask.resize(n_set); set_prev_smask.fill(255)
 	var set_gfixed := PackedByteArray(); set_gfixed.resize(n_set)
 	var wild_prev_slots := PackedInt32Array(); wild_prev_slots.resize(n_wild); wild_prev_slots.fill(-1)
 	var wild_prev_norm := PackedByteArray(); wild_prev_norm.resize(n_wild)
+	var wild_prev_smask := PackedByteArray(); wild_prev_smask.resize(n_wild); wild_prev_smask.fill(255)
 	var wild_gfixed := PackedByteArray(); wild_gfixed.resize(n_wild)
 	var mod_flags := PackedByteArray()
-	mod_flags.resize(all_v.size())
+	mod_flags.resize(n_all_b)
+	var ev_active_mask := PackedByteArray()
+	ev_active_mask.resize(n_all_b)
+	var pv_pidx_to_sidx := PackedInt32Array()
+	pv_pidx_to_sidx.resize(n_all_b)
+	pv_pidx_to_sidx.fill(-1)
+	for si_map in n_set:
+		pv_pidx_to_sidx[set_pidx[si_map]] = si_map
+	var pv_mod_has := PackedByteArray(); pv_mod_has.resize(n_all_b)
+	var pv_mod_struck := PackedByteArray(); pv_mod_struck.resize(n_all_b)
+	var pv_mod_prod_mult := PackedFloat64Array(); pv_mod_prod_mult.resize(n_all_b * 4); pv_mod_prod_mult.fill(1.0)
+	var pv_set_infra_mult := PackedFloat64Array(); pv_set_infra_mult.resize(n_set); pv_set_infra_mult.fill(1.0)
+	var pv_set_pop := PackedFloat64Array(); pv_set_pop.resize(n_set)
 	var b_standing := PackedInt32Array()
 	var b_infra := PackedFloat64Array()
 	var b_capb := PackedFloat64Array()
 	var b_work := PackedByteArray()
-	b_standing.resize(all_v.size())
-	b_infra.resize(all_v.size())
-	b_capb.resize(all_v.size())
-	b_work.resize(all_v.size())
+	b_standing.resize(n_all_b)
+	b_infra.resize(n_all_b)
+	b_capb.resize(n_all_b)
+	b_work.resize(n_all_b)
 	var n_regs_b: int = reg_ids.size()
 	var sc_war_ridx := PackedByteArray(); sc_war_ridx.resize(n_regs_b)
 	var sc_dl_has := PackedByteArray(); sc_dl_has.resize(n_regs_b)
@@ -688,6 +841,7 @@ static func _prov_meta_bundle(gd: GameData, db: WorldDB) -> Dictionary:
 		"set_prev_ptot": set_prev_ptot,
 		"set_prev_slots": set_prev_slots,
 		"set_prev_norm": set_prev_norm,
+		"set_prev_smask": set_prev_smask,
 		"set_gfixed": set_gfixed,
 		"wild_v": wild_v,
 		"wild_vid": wild_vid,
@@ -696,6 +850,7 @@ static func _prov_meta_bundle(gd: GameData, db: WorldDB) -> Dictionary:
 		"wild_pidx": wild_pidx,
 		"wild_prev_slots": wild_prev_slots,
 		"wild_prev_norm": wild_prev_norm,
+		"wild_prev_smask": wild_prev_smask,
 		"wild_gfixed": wild_gfixed,
 		"vid_to_sidx": vid_to_sidx,
 		"vid_to_pidx": vid_to_pidx,
@@ -707,6 +862,16 @@ static func _prov_meta_bundle(gd: GameData, db: WorldDB) -> Dictionary:
 		"n_regs": n_regs_b,
 		"pop_units_ready": false,
 		"mod_flags": mod_flags,
+		"ev_active_mask": ev_active_mask,
+		"mod_active_list": [],
+		"ev_native_seeded": false,
+		"pv_pidx_to_sidx": pv_pidx_to_sidx,
+		"pv_mod_has": pv_mod_has,
+		"pv_mod_struck": pv_mod_struck,
+		"pv_mod_prod_mult": pv_mod_prod_mult,
+		"pv_set_infra_mult": pv_set_infra_mult,
+		"pv_mod_dirty_pidx": [],
+		"pv_set_pop": pv_set_pop,
 		"mod_flags_valid": false,
 		"mod_flags_seeded": false,
 		"last_ev_abs": -999999,
@@ -761,6 +926,415 @@ static func _sync_bstats_packed(gd: GameData, db: WorldDB, bundle: Dictionary) -
 	bundle["b_ver"] = ver
 
 
+static func _decode_state_mask(sm: int) -> Array:
+	if sm == 0:
+		return ["normal"]
+	var out: Array = []
+	if (sm & 1) != 0:
+		out.append("under_connected")
+	if (sm & 2) != 0:
+		out.append("struck")
+	if (sm & 4) != 0:
+		out.append("war_touched")
+	return out
+
+
+static func _season_native(
+		gd: GameData,
+		db: WorldDB,
+		bundle: Dictionary,
+		geo_bundle: Dictionary,
+		of_d: Dictionary,
+		use_mod_flags: bool,
+		lazy_pv: bool) -> bool:
+	var geo: RefCounted = geo_bundle.geo
+	var all_v: Array = bundle.all_v
+	var n_pv: int = all_v.size()
+	var n_settled: int = int(bundle.n_settled)
+	var n_wild: int = int(bundle.n_wild)
+	var n_regs: int = int(bundle.n_regs)
+	var n_goods: int = int(geo_bundle.n_goods)
+	var n_cls: int = int(geo_bundle.n_cls)
+	var gi_to_good: PackedStringArray = geo_bundle.gi_to_good
+	var cls_names: PackedStringArray = geo_bundle.cls_names
+
+	var cs: Dictionary = cfg(gd)
+	_sync_bstats_packed(gd, db, bundle)
+	var b_standing: PackedInt32Array = bundle.b_standing
+	var b_infra: PackedFloat64Array = bundle.b_infra
+	var b_work: PackedByteArray = bundle.b_work
+	var proj_done: Dictionary = ProvinceBuildings.proj_done_map(db)
+	var all_proj_done: bool = proj_done.size() >= n_pv
+
+	# Reset only previously-dirty modifier slots in O(active_mods).
+	var pv_mod_has: PackedByteArray = bundle.pv_mod_has
+	var pv_mod_struck: PackedByteArray = bundle.pv_mod_struck
+	var pv_mod_prod_mult: PackedFloat64Array = bundle.pv_mod_prod_mult
+	var pv_set_infra_mult: PackedFloat64Array = bundle.pv_set_infra_mult
+	var pv_pidx_to_sidx: PackedInt32Array = bundle.pv_pidx_to_sidx
+	var dirty_pidx: Array = bundle.pv_mod_dirty_pidx
+	for dp_v in dirty_pidx:
+		var dpi: int = int(dp_v)
+		pv_mod_has[dpi] = 0
+		pv_mod_struck[dpi] = 0
+		var mb_z: int = dpi * 4
+		pv_mod_prod_mult[mb_z] = 1.0
+		pv_mod_prod_mult[mb_z + 1] = 1.0
+		pv_mod_prod_mult[mb_z + 2] = 1.0
+		pv_mod_prod_mult[mb_z + 3] = 1.0
+		var dsi: int = pv_pidx_to_sidx[dpi]
+		if dsi >= 0:
+			pv_set_infra_mult[dsi] = 1.0
+	dirty_pidx.clear()
+
+	if use_mod_flags and bool(bundle.get("ev_native_seeded", false)):
+		for pi_v in bundle.mod_active_list as Array:
+			var pi: int = int(pi_v)
+			var v: Dictionary = all_v[pi]
+			var mods_v: Variant = v.get("modifiers")
+			if mods_v is Array and not (mods_v as Array).is_empty():
+				pv_mod_has[pi] = 1
+				var mb: int = pi * 4
+				pv_mod_prod_mult[mb] = mult_of(v, "production", "herb")
+				pv_mod_prod_mult[mb + 1] = mult_of(v, "production", "ore")
+				pv_mod_prod_mult[mb + 2] = mult_of(v, "production", "beast")
+				pv_mod_prod_mult[mb + 3] = mult_of(v, "production", "special")
+				for m in mods_v as Array:
+					if str((m as Dictionary).get("event", "")) != "":
+						pv_mod_struck[pi] = 1
+						break
+				var si_m: int = pv_pidx_to_sidx[pi]
+				if si_m >= 0:
+					pv_set_infra_mult[si_m] = mult_of(v, "infra", "")
+				dirty_pidx.append(pi)
+	else:
+		for pi in n_pv:
+			var v: Dictionary = all_v[pi]
+			var mods_v: Variant = v.get("modifiers")
+			if mods_v is Array and not (mods_v as Array).is_empty():
+				pv_mod_has[pi] = 1
+				var mb: int = pi * 4
+				pv_mod_prod_mult[mb] = mult_of(v, "production", "herb")
+				pv_mod_prod_mult[mb + 1] = mult_of(v, "production", "ore")
+				pv_mod_prod_mult[mb + 2] = mult_of(v, "production", "beast")
+				pv_mod_prod_mult[mb + 3] = mult_of(v, "production", "special")
+				for m in mods_v as Array:
+					if str((m as Dictionary).get("event", "")) != "":
+						pv_mod_struck[pi] = 1
+						break
+				var si_m: int = pv_pidx_to_sidx[pi]
+				if si_m >= 0:
+					pv_set_infra_mult[si_m] = mult_of(v, "infra", "")
+				dirty_pidx.append(pi)
+
+	# Per-region war status and d_loc/pop_units (~40 regions).
+	var rid_to_ridx: Dictionary = bundle.rid_to_ridx
+	var war_ridx: PackedByteArray = bundle.sc_war_ridx
+	var dl_has: PackedByteArray = bundle.sc_dl_has
+	var dl_herb: PackedFloat64Array = bundle.sc_dl_herb
+	var dl_ore: PackedFloat64Array = bundle.sc_dl_ore
+	var dl_beast: PackedFloat64Array = bundle.sc_dl_beast
+	var dl_spec: PackedFloat64Array = bundle.sc_dl_spec
+	war_ridx.fill(0)
+	dl_has.fill(0)
+	var reg_recs: Array = bundle.reg_recs
+	if reg_recs.size() == n_regs and db.count("regions") == n_regs:
+		for ridx in n_regs:
+			var r: Dictionary = reg_recs[ridx]
+			var hs: String = str(r.get("holder", ""))
+			if hs != "":
+				var srec: Dictionary = db.get_record("sects", hs)
+				if not srec.is_empty():
+					var wv_s: Variant = srec.get("wars")
+					if wv_s is Array and not (wv_s as Array).is_empty():
+						war_ridx[ridx] = 1
+			var need_v: Variant = r.get("d_loc")
+			if need_v is Dictionary and not (need_v as Dictionary).is_empty():
+				var need: Dictionary = need_v as Dictionary
+				var inv_pu: float = 1.0 / maxf(float(r.get("pop_units", 0.0)), 1e-9)
+				dl_has[ridx] = 1
+				dl_herb[ridx] = inv_pu * float(need.get("herb", 0.0))
+				dl_ore[ridx] = inv_pu * float(need.get("ore", 0.0))
+				dl_beast[ridx] = inv_pu * float(need.get("beast", 0.0))
+				dl_spec[ridx] = inv_pu * float(need.get("special", 0.0))
+	else:
+		for r in db.all("regions"):
+			var ridx_v: Variant = rid_to_ridx.get(str(r.id))
+			if ridx_v == null:
+				continue
+			var ridx: int = int(ridx_v)
+			var hs: String = str(r.get("holder", ""))
+			if hs != "":
+				var srec: Dictionary = db.get_record("sects", hs)
+				if not srec.is_empty():
+					var wv_s: Variant = srec.get("wars")
+					if wv_s is Array and not (wv_s as Array).is_empty():
+						war_ridx[ridx] = 1
+			var need_v: Variant = r.get("d_loc")
+			if need_v is Dictionary and not (need_v as Dictionary).is_empty():
+				var need: Dictionary = need_v as Dictionary
+				var inv_pu: float = 1.0 / maxf(float(r.get("pop_units", 0.0)), 1e-9)
+				dl_has[ridx] = 1
+				dl_herb[ridx] = inv_pu * float(need.get("herb", 0.0))
+				dl_ore[ridx] = inv_pu * float(need.get("ore", 0.0))
+				dl_beast[ridx] = inv_pu * float(need.get("beast", 0.0))
+				dl_spec[ridx] = inv_pu * float(need.get("special", 0.0))
+
+	var set_v: Array = bundle.set_v
+	var set_pop: PackedFloat64Array = bundle.pv_set_pop
+	var set_inf_old: PackedFloat64Array = bundle.set_inf_old
+	var unset_inf_old: Array = []
+	for si in n_settled:
+		var v: Dictionary = set_v[si]
+		set_pop[si] = float(v.population)
+		if set_inf_old[si] < 0.0:
+			var io_v: float = float(v.get("infra_old", -1.0))
+			if io_v < 0.0:
+				unset_inf_old.append(si)
+			else:
+				set_inf_old[si] = io_v
+
+	var pv_params := {
+		"prov_mod_prod_mult": pv_mod_prod_mult,
+		"prov_mod_has": pv_mod_has,
+		"prov_mod_struck": pv_mod_struck,
+		"set_mod_infra_mult": pv_set_infra_mult,
+		"reg_war": war_ridx,
+		"reg_dl_has": dl_has,
+		"reg_dl_herb": dl_herb,
+		"reg_dl_ore": dl_ore,
+		"reg_dl_beast": dl_beast,
+		"reg_dl_spec": dl_spec,
+		"set_pop": set_pop,
+		"set_inf_old": set_inf_old,
+		"b_standing": b_standing,
+		"b_infra": b_infra,
+	}
+	var use_zero_copy: bool = bool(of_d.get("native_geo_ready", false)) and int(of_d.get("geo_id", 0)) == geo.get_instance_id()
+	if not use_zero_copy:
+		pv_params["own_flat"] = of_d.flat
+		if bool(of_d.get("native_own_csr", false)):
+			pv_params["own_nz_offsets"] = of_d.own_nz_offsets
+			pv_params["own_nz_gi"] = of_d.own_nz_gi
+
+	var pv_res: Dictionary = _WorldSimBackend.step_provinces(geo, pv_params)
+	if pv_res.is_empty():
+		return false
+
+	var cls_flat: PackedFloat64Array = pv_res.cls_flat
+	var prod_flat: PackedFloat64Array = pv_res.prod_flat
+	var prod_used: PackedByteArray = pv_res.prod_used
+	var prod_nz_off: PackedInt32Array = pv_res.prod_nz_offsets
+	var prod_nz_gi: PackedInt32Array = pv_res.prod_nz_gi
+	var set_ptot: PackedFloat64Array = pv_res.set_prod_total
+	var set_usage: PackedFloat64Array = pv_res.set_usage
+	var set_infra: PackedFloat64Array = pv_res.set_infra
+	var out_inf_old: PackedFloat64Array = pv_res.set_inf_old
+	var set_acc: PackedFloat64Array = pv_res.set_access
+	var set_slots: PackedInt32Array = pv_res.set_slots
+	var set_smask: PackedByteArray = pv_res.set_state_mask
+	var wild_slots: PackedInt32Array = pv_res.wild_slots
+	var wild_smask: PackedByteArray = pv_res.wild_state_mask
+
+	for si_u in unset_inf_old:
+		var si_i: int = int(si_u)
+		var io_new: float = out_inf_old[si_i]
+		(set_v[si_i] as Dictionary)["infra_old"] = io_new
+		set_inf_old[si_i] = io_new
+
+	var skip_pv_dict: bool = lazy_pv
+	if skip_pv_dict:
+		of_d["prod_flat"] = prod_flat
+		of_d["prod_used"] = prod_used
+		of_d["prod_nz_offsets"] = prod_nz_off
+		of_d["prod_nz_gi"] = prod_nz_gi
+		of_d["cls_flat"] = cls_flat
+		of_d["native_prod_csr"] = true
+		of_d["dirty_cls"] = true
+
+	# 1. Wilderness provinces sparse write-back.
+	var wild_v: Array = bundle.wild_v
+	var wild_vid: PackedStringArray = bundle.wild_vid
+	var wild_pidx: PackedInt32Array = bundle.wild_pidx
+	var wild_prev_slots: PackedInt32Array = bundle.wild_prev_slots
+	var wild_prev_norm: PackedByteArray = bundle.wild_prev_norm
+	var wild_prev_smask: PackedByteArray = bundle.wild_prev_smask
+	var wild_gfixed: PackedByteArray = bundle.wild_gfixed
+	for wi in n_wild:
+		var wpidx: int = wild_pidx[wi]
+		var v: Dictionary
+		var v_loaded: bool = false
+		if not skip_pv_dict or wild_gfixed[wi] == 0:
+			v = wild_v[wi]
+			v_loaded = true
+			var need_w_cls: bool = not skip_pv_dict or not bool(v.goods_fixed)
+			if need_w_cls:
+				var by_class_w: Dictionary = v.production_class as Dictionary
+				by_class_w.clear()
+				var cbase_w: int = wpidx * n_cls
+				for ci in n_cls:
+					var cv: float = cls_flat[cbase_w + ci]
+					if cv != 0.0:
+						by_class_w[cls_names[ci]] = cv
+				v["potential"] = by_class_w
+				if wild_gfixed[wi] == 0:
+					if not bool(v.goods_fixed):
+						_fix_goods(cs, v, by_class_w)
+					if bool(v.goods_fixed):
+						wild_gfixed[wi] = 1
+			elif bool(v.goods_fixed):
+				wild_gfixed[wi] = 1
+		var sm_w: int = wild_smask[wi]
+		if wild_prev_smask[wi] != sm_w:
+			if not v_loaded:
+				v = wild_v[wi]
+				v_loaded = true
+			v["states"] = _decode_state_mask(sm_w)
+			wild_prev_smask[wi] = sm_w
+			wild_prev_norm[wi] = 1 if sm_w == 0 else 0
+		var new_slots_w: int = wild_slots[wi]
+		if wild_prev_slots[wi] != new_slots_w:
+			if not v_loaded:
+				v = wild_v[wi]
+				v_loaded = true
+			v["slots"] = new_slots_w
+			wild_prev_slots[wi] = new_slots_w
+		if b_work[wpidx] == 1 or (not all_proj_done and not proj_done.has(wild_vid[wi])):
+			if not v_loaded:
+				v = wild_v[wi]
+			ProvinceBuildings.season(gd, db, v)
+
+	# 2. Settlement provinces sparse write-back.
+	var set_vid: PackedStringArray = bundle.set_vid
+	var set_pidx: PackedInt32Array = bundle.set_pidx
+	var set_prev_infra: PackedFloat64Array = bundle.set_prev_infra
+	var set_prev_acc: PackedFloat64Array = bundle.set_prev_acc
+	var set_prev_usage: PackedFloat64Array = bundle.set_prev_usage
+	var set_prev_ptot: PackedFloat64Array = bundle.set_prev_ptot
+	var set_prev_slots: PackedInt32Array = bundle.set_prev_slots
+	var set_prev_norm: PackedByteArray = bundle.set_prev_norm
+	var set_prev_smask: PackedByteArray = bundle.set_prev_smask
+	var set_gfixed: PackedByteArray = bundle.set_gfixed
+	var under_acc: Dictionary = {}
+	for si in n_settled:
+		var spidx: int = set_pidx[si]
+		var v: Dictionary
+		var v_loaded: bool = false
+		if not skip_pv_dict:
+			v = set_v[si]
+			v_loaded = true
+			if prod_used[si] == 1:
+				var pv_d := {}
+				var pbase: int = si * n_goods
+				var po0: int = prod_nz_off[si]
+				var po1: int = prod_nz_off[si + 1]
+				for k in range(po0, po1):
+					var gi: int = prod_nz_gi[k]
+					var gv: float = prod_flat[pbase + gi]
+					if gv != 0.0:
+						pv_d[gi_to_good[gi]] = gv
+				v["production_value"] = pv_d
+			else:
+				v["production_value"] = v.own_value
+		if not skip_pv_dict or set_gfixed[si] == 0:
+			if not v_loaded:
+				v = set_v[si]
+				v_loaded = true
+			var need_s_cls: bool = not skip_pv_dict or not bool(v.goods_fixed)
+			if need_s_cls:
+				var by_class_s: Dictionary = v.production_class as Dictionary
+				by_class_s.clear()
+				var cbase_s: int = spidx * n_cls
+				for ci in n_cls:
+					var cv: float = cls_flat[cbase_s + ci]
+					if cv != 0.0:
+						by_class_s[cls_names[ci]] = cv
+				v["potential"] = by_class_s
+				if set_gfixed[si] == 0:
+					if not bool(v.goods_fixed):
+						_fix_goods(cs, v, by_class_s)
+					if bool(v.goods_fixed):
+						set_gfixed[si] = 1
+			elif bool(v.goods_fixed):
+				set_gfixed[si] = 1
+		var v_tot: float = set_ptot[si]
+		if set_prev_ptot[si] != v_tot:
+			if not v_loaded:
+				v = set_v[si]
+				v_loaded = true
+			v["production_total"] = v_tot
+			set_prev_ptot[si] = v_tot
+		var inf_v: float = set_infra[si]
+		if set_prev_infra[si] != inf_v:
+			if not v_loaded:
+				v = set_v[si]
+				v_loaded = true
+			v["infra"] = inf_v
+			set_prev_infra[si] = inf_v
+		var usg_v: float = set_usage[si]
+		if set_prev_usage[si] != usg_v:
+			if not v_loaded:
+				v = set_v[si]
+				v_loaded = true
+			v["usage"] = usg_v
+			set_prev_usage[si] = usg_v
+		var acc_v: float = set_acc[si]
+		if set_prev_acc[si] != acc_v:
+			if not v_loaded:
+				v = set_v[si]
+				v_loaded = true
+			v["access"] = acc_v
+			set_prev_acc[si] = acc_v
+		if acc_v < 1.0:
+			if not v_loaded:
+				v = set_v[si]
+				v_loaded = true
+			under_acc[set_vid[si]] = v
+		var sm_s: int = set_smask[si]
+		if set_prev_smask[si] != sm_s:
+			if not v_loaded:
+				v = set_v[si]
+				v_loaded = true
+			v["states"] = _decode_state_mask(sm_s)
+			set_prev_smask[si] = sm_s
+			set_prev_norm[si] = 1 if sm_s == 0 else 0
+		var new_slots_s: int = set_slots[si]
+		if set_prev_slots[si] != new_slots_s:
+			if not v_loaded:
+				v = set_v[si]
+				v_loaded = true
+			v["slots"] = new_slots_s
+			set_prev_slots[si] = new_slots_s
+		if b_work[spidx] == 1 or (not all_proj_done and not proj_done.has(set_vid[si])):
+			if not v_loaded:
+				v = set_v[si]
+			ProvinceBuildings.season(gd, db, v)
+
+	var db_id: int = db.get_instance_id()
+	_under_access[db_id] = under_acc
+	var reg_nz_goods: Array = bundle.sc_reg_nz_goods
+	var r_off: PackedInt32Array = pv_res.reg_nz_offsets
+	var r_gi: PackedInt32Array = pv_res.reg_nz_gi
+	for ri in n_regs:
+		var rnz: Array = reg_nz_goods[ri]
+		rnz.clear()
+		var ro0: int = r_off[ri]
+		var ro1: int = r_off[ri + 1]
+		for k in range(ro0, ro1):
+			rnz.append(r_gi[k])
+	_econ_cache[db_id] = {
+		"rid_to_ridx": rid_to_ridx,
+		"n_goods": n_goods,
+		"n_cls": n_cls,
+		"reg_acc_goods": pv_res.reg_acc_goods,
+		"reg_nz_goods": reg_nz_goods,
+		"reg_lost_c": pv_res.reg_lost_c,
+		"reg_wsum": pv_res.reg_wsum,
+		"reg_asum": pv_res.reg_asum,
+	}
+	return true
+
+
 static func _season(gd: GameData, db: WorldDB, lazy_pv: bool = false) -> void:
 	var bundle: Dictionary = _prov_meta_bundle(gd, db)
 	var use_mod_flags: bool = bool(bundle.get("mod_flags_valid", false))
@@ -778,7 +1352,21 @@ static func _season(gd: GameData, db: WorldDB, lazy_pv: bool = false) -> void:
 	var n_cls: int = cls_names.size()
 	var n_goods: int = gi_to_good.size()
 	var of_v: Variant = _own_flat_cache.get(db_id)
-	var use_flat: bool = of_v is Dictionary and bool((of_v as Dictionary).get("ready", false)) and int((of_v as Dictionary).n_goods) == n_goods and int((of_v as Dictionary).n_pv) == (bundle.all_v as Array).size()
+	var has_flat: bool = of_v is Dictionary and bool((of_v as Dictionary).get("ready", false)) and int((of_v as Dictionary).n_goods) == n_goods and int((of_v as Dictionary).n_pv) == (bundle.all_v as Array).size()
+	if has_flat and _WorldSimBackend.is_native_available():
+		var geo_bundle: Dictionary = _WorldSimBackend.pack_world_geo_cached(gd, db)
+		if not geo_bundle.is_empty() and int(geo_bundle.n_provs) == (bundle.all_v as Array).size() \
+				and int(geo_bundle.n_goods) == n_goods and int(geo_bundle.n_cls) == n_cls \
+				and int(geo_bundle.n_regs) == int(bundle.n_regs):
+			var of_d: Dictionary = of_v as Dictionary
+			var ran_native: bool = _season_native(gd, db, bundle, geo_bundle, of_d, use_mod_flags, lazy_pv)
+			of_d["ready"] = false
+			of_d["native_geo_ready"] = false
+			if ran_native:
+				return
+	if of_v is Dictionary and bool((of_v as Dictionary).get("native_own_csr", false)) and bool((of_v as Dictionary).get("dirty_dicts", false)):
+		flush_values(db)
+	var use_flat: bool = has_flat and not bool((of_v as Dictionary).get("native_own_csr", false))
 	var own_flat: PackedFloat64Array = (of_v as Dictionary).flat if use_flat else PackedFloat64Array()
 	var own_nz: Array = (of_v as Dictionary).nz if use_flat else []
 	var prod_flat: PackedFloat64Array = (of_v as Dictionary).prod_flat if use_flat else PackedFloat64Array()
@@ -786,6 +1374,7 @@ static func _season(gd: GameData, db: WorldDB, lazy_pv: bool = false) -> void:
 	var prod_used: PackedByteArray = (of_v as Dictionary).prod_used if use_flat else PackedByteArray()
 	if of_v is Dictionary:
 		(of_v as Dictionary)["ready"] = false
+		(of_v as Dictionary)["native_geo_ready"] = false
 	var skip_pv_dict: bool = lazy_pv and use_flat
 	if skip_pv_dict:
 		(of_v as Dictionary)["dirty_cls"] = true
@@ -1899,6 +2488,10 @@ static func _ev_cfg_bundle(gd: GameData) -> Dictionary:
 	var ev_all_bytes: Array = []
 	var ev_all_lens := PackedInt32Array()
 	var ev_any_idx := PackedInt32Array()
+	var ev_names_utf8 := PackedByteArray()
+	var ev_offsets := PackedInt32Array()
+	var ev_wild_mask := PackedByteArray()
+	var ev_name_to_idx: Dictionary = {}
 	for ev in ev_kinds:
 		var e: Dictionary = ev_kinds[ev]
 		var ev_s_k: String = str(ev)
@@ -1922,8 +2515,13 @@ static func _ev_cfg_bundle(gd: GameData) -> Dictionary:
 		ev_all_chances.append(float(e.get("chance", 0.0)))
 		ev_all_bytes.append(ev_bytes)
 		ev_all_lens.append(ev_bytes.size())
+		ev_offsets.append(ev_names_utf8.size())
+		ev_names_utf8.append_array(ev_bytes)
+		ev_wild_mask.append(0 if is_set_ev else 1)
+		ev_name_to_idx[ev_s_k] = idx_e
 		if not is_set_ev:
 			ev_any_idx.append(idx_e)
+	ev_offsets.append(ev_names_utf8.size())
 	var n_ev_all: int = ev_all.size()
 	var fast3: bool = n_ev_all == 3 and ev_all_lens[0] == 6 and ev_all_lens[1] == 4 and ev_all_lens[2] == 10 and not bool(ev_all[0][1]) and bool(ev_all[1][1]) and bool(ev_all[2][1])
 	var e0_b := PackedInt32Array()
@@ -1943,6 +2541,10 @@ static func _ev_cfg_bundle(gd: GameData) -> Dictionary:
 		"ev_all_chances": ev_all_chances,
 		"ev_all_bytes": ev_all_bytes,
 		"ev_any_idx": ev_any_idx,
+		"ev_names_utf8": ev_names_utf8,
+		"ev_offsets": ev_offsets,
+		"ev_wild_mask": ev_wild_mask,
+		"ev_name_to_idx": ev_name_to_idx,
 		"n_ev_all": n_ev_all,
 		"n_ev_any": ev_any_idx.size(),
 		"fast3": fast3,
@@ -1954,11 +2556,82 @@ static func _ev_cfg_bundle(gd: GameData) -> Dictionary:
 	return _ev_cfg_cache
 
 
+static func _apply_event_hits(
+		gd: GameData,
+		db: WorldDB,
+		year: int,
+		season_i: int,
+		abs_s: int,
+		seed_s: String,
+		evc: Dictionary,
+		bundle: Dictionary,
+		ev_rng: RandomNumberGenerator,
+		hits_i: PackedInt32Array,
+		hits_e: PackedInt32Array,
+		track_native_masks: bool) -> void:
+	var log_ev: bool = bool(evc.log_ev)
+	var ev_all: Array = evc.ev_all
+	var ev_all_names: PackedStringArray = evc.ev_all_names
+	var all_v: Array = bundle.all_v
+	var all_vid: PackedStringArray = bundle.all_vid
+	var mod_flags: PackedByteArray = bundle.mod_flags
+	var ev_active_mask: PackedByteArray = bundle.ev_active_mask
+	var mod_active_list: Array = bundle.mod_active_list
+	for k in hits_i.size():
+		var hi: int = hits_i[k]
+		var ei: int = hits_e[k]
+		var v: Dictionary = all_v[hi]
+		var vid: String = all_vid[hi]
+		var ev_s: String = ev_all_names[ei]
+		var mods: Array = v.get("modifiers", []) as Array
+		var dup: bool = false
+		for m in mods:
+			if str((m as Dictionary).get("event", "")) == ev_s:
+				dup = true
+				break
+		if dup:
+			continue
+		var row: Array = ev_all[ei]
+		var walls: int = 0
+		var bv_e: Variant = v.get("buildings")
+		if bv_e is Array:
+			for b in bv_e as Array:
+				if str((b as Dictionary).kind) == "warding_wall":
+					walls += ProvinceBuildings.effective(gd, b as Dictionary)
+		var soften: float = 1.0 / (1.0 + float(row[3]) * float(walls))
+		var val: float = float(row[4]) * soften
+		mods.append({"stat": row[5], "scope": row[6], "kind": "inc",
+			"value": val, "seasons": int(row[7]), "event": ev_s, "source": row[8]})
+		v["modifiers"] = mods
+		if track_native_masks:
+			if mod_flags[hi] == 0:
+				mod_active_list.append(hi)
+			if ei < 8:
+				ev_active_mask[hi] = ev_active_mask[hi] | (1 << ei)
+		mod_flags[hi] = 1
+		var ruin_ch: float = float(row[9])
+		if ruin_ch > 0.0:   # a tide may wreck a building; walls lower the chance
+			ev_rng.seed = RngUtils.stable_hash("%s|%s|%d|%s|ruin" % [seed_s, vid, abs_s, ev_s])
+			var r2: float = ev_rng.randf()
+			if r2 < ruin_ch * soften:
+				var live: Array = []
+				if bv_e is Array:
+					for b in bv_e as Array:
+						if str((b as Dictionary).state) == "active" and str((b as Dictionary).kind) != "warding_wall":
+							live.append(b)
+				if not live.is_empty():
+					var ruined_b: Dictionary = live[RngUtils.keyed_index("%s|%s|%d|pick" % [seed_s, vid, abs_s], live.size())]
+					ruined_b["state"] = "ruined"
+					ProvinceBuildings.invalidate_proj(db, vid)
+					ProvinceBuildings.on_province_buildings_changed(gd, db, v, ProvinceBuildings.kind(gd, str(ruined_b.kind)).has("value_per_member"))
+		if log_ev:
+			db.log_event(year, season_i, "province_" + ev_s, str(row[10]) % [str(v.get("name", vid)), row[8]], [], [], [])
+
+
 static func events(gd: GameData, db: WorldDB, year: int, season_i: int, trusted_mod_flags: bool = false) -> void:
 	var evc: Dictionary = _ev_cfg_bundle(gd)
 	var seed_s: String = str(db.get_record("world", "w_meta").get("seed", ""))
 	var abs_s: int = year * 4 + season_i
-	var log_ev: bool = bool(evc.log_ev)
 	var ev_all: Array = evc.ev_all
 	var ev_all_names: PackedStringArray = evc.ev_all_names
 	var ev_all_chances: PackedFloat64Array = evc.ev_all_chances
@@ -1978,6 +2651,96 @@ static func events(gd: GameData, db: WorldDB, year: int, season_i: int, trusted_
 	var n_all: int = all_v.size()
 	var mod_flags: PackedByteArray = bundle.mod_flags
 	var skip_clean_mods: bool = trusted_mod_flags and bool(bundle.get("mod_flags_seeded", false)) and int(bundle.get("last_ev_abs", -999999)) + 1 == abs_s
+
+	# Native C++17 fast path via NativeWorldGeo.roll_province_events (bit-identical FNV-1a + PCG32).
+	if n_all > 0 and n_ev_all > 0 and n_ev_all <= 8 and _WorldSimBackend.is_native_available():
+		var geo_bundle: Dictionary = _WorldSimBackend.pack_world_geo_cached(gd, db)
+		if not geo_bundle.is_empty() and int(geo_bundle.n_provs) == n_all:
+			var ev_active_mask: PackedByteArray = bundle.ev_active_mask
+			var mod_active_list: Array = bundle.mod_active_list
+			var ev_name_to_idx: Dictionary = evc.ev_name_to_idx
+			var use_sparse_aging: bool = skip_clean_mods and bool(bundle.get("ev_native_seeded", false))
+			if use_sparse_aging:
+				var next_active: Array = []
+				for pi_v in mod_active_list:
+					var i: int = int(pi_v)
+					var v: Dictionary = all_v[i]
+					var mods_v: Variant = v.get("modifiers")
+					var mask: int = 0
+					var has_mods_e: bool = false
+					if mods_v is Array and not (mods_v as Array).is_empty():
+						var keep: Array = []
+						for m in mods_v as Array:
+							var md: Dictionary = m as Dictionary
+							var ms: int = int(md.get("seasons", -1))
+							if ms < 0:
+								keep.append(md)
+								var eiv: Variant = ev_name_to_idx.get(str(md.get("event", "")))
+								if eiv != null:
+									mask |= (1 << int(eiv))
+							elif ms > 1:
+								md["seasons"] = ms - 1
+								keep.append(md)
+								var eiv2: Variant = ev_name_to_idx.get(str(md.get("event", "")))
+								if eiv2 != null:
+									mask |= (1 << int(eiv2))
+						v["modifiers"] = keep
+						has_mods_e = not keep.is_empty()
+					ev_active_mask[i] = mask
+					mod_flags[i] = 1 if has_mods_e else 0
+					if has_mods_e:
+						next_active.append(i)
+				bundle["mod_active_list"] = next_active
+			else:
+				ev_active_mask.fill(0)
+				mod_active_list.clear()
+				for i in n_all:
+					var v: Dictionary = all_v[i]
+					var mods_v: Variant = v.get("modifiers")
+					var mask: int = 0
+					var has_mods_e: bool = false
+					if mods_v is Array and not (mods_v as Array).is_empty():
+						var keep: Array = []
+						for m in mods_v as Array:
+							var md: Dictionary = m as Dictionary
+							var ms: int = int(md.get("seasons", -1))
+							if ms < 0:
+								keep.append(md)
+								var eiv: Variant = ev_name_to_idx.get(str(md.get("event", "")))
+								if eiv != null:
+									mask |= (1 << int(eiv))
+							elif ms > 1:
+								md["seasons"] = ms - 1
+								keep.append(md)
+								var eiv2: Variant = ev_name_to_idx.get(str(md.get("event", "")))
+								if eiv2 != null:
+									mask |= (1 << int(eiv2))
+						v["modifiers"] = keep
+						has_mods_e = not keep.is_empty()
+					ev_active_mask[i] = mask
+					mod_flags[i] = 1 if has_mods_e else 0
+					if has_mods_e:
+						mod_active_list.append(i)
+			var native_hits: PackedInt32Array = _WorldSimBackend.roll_province_events(
+				geo_bundle.geo, abs_s, ev_active_mask, evc.ev_names_utf8, evc.ev_offsets, ev_all_chances, evc.ev_wild_mask
+			)
+			var n_hits: int = native_hits.size() >> 1
+			if n_hits > 0:
+				var hi_arr := PackedInt32Array()
+				var he_arr := PackedInt32Array()
+				hi_arr.resize(n_hits)
+				he_arr.resize(n_hits)
+				for k in n_hits:
+					hi_arr[k] = native_hits[k * 2]
+					he_arr[k] = native_hits[k * 2 + 1]
+				_apply_event_hits(gd, db, year, season_i, abs_s, seed_s, evc, bundle, ev_rng, hi_arr, he_arr, true)
+			bundle["mod_flags_valid"] = true
+			bundle["mod_flags_seeded"] = true
+			bundle["ev_native_seeded"] = true
+			bundle["last_ev_abs"] = abs_s
+			return
+
+	bundle["ev_native_seeded"] = false
 	var ph_entry: Variant = _prov_hash_cache.get(db_id)
 	var prov_h_arr: PackedInt64Array
 	if ph_entry is Array and str((ph_entry as Array)[0]) == seed_s and int((ph_entry as Array)[1]) == n_pv:
@@ -2013,7 +2776,8 @@ static func events(gd: GameData, db: WorldDB, year: int, season_i: int, trusted_
 		e2_b0 = eb2[0]; e2_b1 = eb2[1]; e2_b2 = eb2[2]; e2_b3 = eb2[3]; e2_b4 = eb2[4]
 		e2_b5 = eb2[5]; e2_b6 = eb2[6]; e2_b7 = eb2[7]; e2_b8 = eb2[8]; e2_b9 = eb2[9]
 		e0_ch = ev_all_chances[0]; e1_ch = ev_all_chances[1]; e2_ch = ev_all_chances[2]
-	var hits: Array = []   # [i, ei] — typically 0-4 strikes per season across all 705 provinces
+	var hits_i := PackedInt32Array()
+	var hits_e := PackedInt32Array()
 	for i in n_all:
 		var is_set: bool = all_is_set[i] == 1
 		var has_mods_e: bool = false
@@ -2050,20 +2814,23 @@ static func events(gd: GameData, db: WorldDB, year: int, season_i: int, trusted_
 			h0 = ((((((((h0 ^ e0_b3) * 16777619) & 0xFFFFFFFF) ^ e0_b4) * 16777619) & 0xFFFFFFFF) ^ e0_b5) * 16777619) & 0xFFFFFFFF
 			ev_rng.seed = h0
 			if ev_rng.randf() < e0_ch:
-				hits.append([i, 0])
+				hits_i.append(i)
+				hits_e.append(0)
 			if is_set:
 				var h1: int = ((((((((h_prov ^ e1_b0) * 16777619) & 0xFFFFFFFF) ^ e1_b1) * 16777619) & 0xFFFFFFFF) ^ e1_b2) * 16777619) & 0xFFFFFFFF
 				h1 = ((h1 ^ e1_b3) * 16777619) & 0xFFFFFFFF
 				ev_rng.seed = h1
 				if ev_rng.randf() < e1_ch:
-					hits.append([i, 1])
+					hits_i.append(i)
+					hits_e.append(1)
 				var h2: int = ((((((((h_prov ^ e2_b0) * 16777619) & 0xFFFFFFFF) ^ e2_b1) * 16777619) & 0xFFFFFFFF) ^ e2_b2) * 16777619) & 0xFFFFFFFF
 				h2 = ((((((((h2 ^ e2_b3) * 16777619) & 0xFFFFFFFF) ^ e2_b4) * 16777619) & 0xFFFFFFFF) ^ e2_b5) * 16777619) & 0xFFFFFFFF
 				h2 = ((((((((h2 ^ e2_b6) * 16777619) & 0xFFFFFFFF) ^ e2_b7) * 16777619) & 0xFFFFFFFF) ^ e2_b8) * 16777619) & 0xFFFFFFFF
 				h2 = ((h2 ^ e2_b9) * 16777619) & 0xFFFFFFFF
 				ev_rng.seed = h2
 				if ev_rng.randf() < e2_ch:
-					hits.append([i, 2])
+					hits_i.append(i)
+					hits_e.append(2)
 		else:
 			var v_m: Dictionary = all_v[i] if has_mods_e else {}
 			var n_chk: int = n_ev_all if is_set else n_ev_any
@@ -2081,51 +2848,10 @@ static func events(gd: GameData, db: WorldDB, year: int, season_i: int, trusted_
 				var h_ev: int = _fnv_bytes_fast(h_prov, ev_all_bytes[ei] as PackedByteArray)
 				ev_rng.seed = h_ev
 				if ev_rng.randf() < ev_all_chances[ei]:
-					hits.append([i, ei])
-	for hit in hits:
-		var hi: int = int(hit[0])
-		var ei: int = int(hit[1])
-		var v: Dictionary = all_v[hi]
-		var vid: String = all_vid[hi]
-		var ev_s: String = ev_all_names[ei]
-		var mods: Array = v.get("modifiers", []) as Array
-		var dup: bool = false
-		for m in mods:
-			if str((m as Dictionary).get("event", "")) == ev_s:
-				dup = true
-				break
-		if dup:
-			continue
-		var row: Array = ev_all[ei]
-		var walls: int = 0
-		var bv_e: Variant = v.get("buildings")
-		if bv_e is Array:
-			for b in bv_e as Array:
-				if str((b as Dictionary).kind) == "warding_wall":
-					walls += ProvinceBuildings.effective(gd, b as Dictionary)
-		var soften: float = 1.0 / (1.0 + float(row[3]) * float(walls))
-		var val: float = float(row[4]) * soften
-		mods.append({"stat": row[5], "scope": row[6], "kind": "inc",
-			"value": val, "seasons": int(row[7]), "event": ev_s, "source": row[8]})
-		v["modifiers"] = mods
-		mod_flags[hi] = 1
-		var ruin_ch: float = float(row[9])
-		if ruin_ch > 0.0:   # a tide may wreck a building; walls lower the chance
-			ev_rng.seed = RngUtils.stable_hash("%s|%s|%d|%s|ruin" % [seed_s, vid, abs_s, ev_s])
-			var r2: float = ev_rng.randf()
-			if r2 < ruin_ch * soften:
-				var live: Array = []
-				if bv_e is Array:
-					for b in bv_e as Array:
-						if str((b as Dictionary).state) == "active" and str((b as Dictionary).kind) != "warding_wall":
-							live.append(b)
-				if not live.is_empty():
-					var ruined_b: Dictionary = live[RngUtils.keyed_index("%s|%s|%d|pick" % [seed_s, vid, abs_s], live.size())]
-					ruined_b["state"] = "ruined"
-					ProvinceBuildings.invalidate_proj(db, vid)
-					ProvinceBuildings.on_province_buildings_changed(gd, db, v, ProvinceBuildings.kind(gd, str(ruined_b.kind)).has("value_per_member"))
-		if log_ev:
-			db.log_event(year, season_i, "province_" + ev_s, str(row[10]) % [str(v.get("name", vid)), row[8]], [], [], [])
+					hits_i.append(i)
+					hits_e.append(ei)
+	if not hits_i.is_empty():
+		_apply_event_hits(gd, db, year, season_i, abs_s, seed_s, evc, bundle, ev_rng, hits_i, hits_e, false)
 	bundle["mod_flags_valid"] = true
 	bundle["mod_flags_seeded"] = true
 	bundle["last_ev_abs"] = abs_s

@@ -120,6 +120,8 @@ static func unit_value(gd: GameData, good_id: String) -> float:
 ## purchases {good: value}, [param draw] the class's shared draw (exports first, then spoilage, the rest of demand and
 ## the overflow; #43 Formulas D and F) and [param exports] the exported value, both in base value. [param v] {good:
 ## V_g}. Returns {pool: {good: X'}, shelved: Σ X' of goods at one unit or more, ex: {good: export share}}.
+const _WorldSimBackend := preload("res://src/gameplay/world/world_sim_backend.gd")
+
 static var _cmp_xpre := PackedFloat64Array()
 static var _cmp_x := PackedFloat64Array()
 static var _cmp_v := PackedFloat64Array()
@@ -128,10 +130,144 @@ static var _cmp_imp := PackedFloat64Array()
 static var _cmp_sh := PackedByteArray()
 
 
+static func _compose_native(dust: float, pool: Dictionary, own: Dictionary, imports: Dictionary, sold: Dictionary,
+		bought: Dictionary, draw: float, exports: float, v: Dictionary, need_ex: bool,
+		cached_keys: Variant) -> Dictionary:
+	var has_sold: bool = not sold.is_empty()
+	var has_bought: bool = not bought.is_empty()
+	var has_imports: bool = not imports.is_empty()
+	var goods: Array
+	var use_cached: bool = false
+	if cached_keys is Array and not has_sold:
+		var ck_arr: Array = cached_keys as Array
+		if not ck_arr.is_empty() and ck_arr.size() == pool.size():
+			use_cached = true
+			for g in own:
+				if not pool.has(g):
+					use_cached = false
+					break
+			if use_cached and has_imports:
+				for g in imports:
+					if not pool.has(g):
+						use_cached = false
+						break
+			if use_cached and has_bought:
+				for g in bought:
+					if not pool.has(g):
+						use_cached = false
+						break
+			if use_cached:
+				for g in ck_arr:
+					if not pool.has(g):
+						use_cached = false
+						break
+		if use_cached:
+			goods = ck_arr
+	if not use_cached:
+		var fast_keys: bool = not has_sold and not pool.is_empty()
+		if fast_keys:
+			for g in own:
+				if not pool.has(g):
+					fast_keys = false
+					break
+			if fast_keys and has_imports:
+				for g in imports:
+					if not pool.has(g):
+						fast_keys = false
+						break
+			if fast_keys and has_bought:
+				for g in bought:
+					if not pool.has(g):
+						fast_keys = false
+						break
+		if fast_keys:
+			goods = pool.keys()
+		else:
+			var seen: Dictionary = {}
+			for g in pool: seen[g] = true
+			for g in own: seen[g] = true
+			if has_imports:
+				for g in imports: seen[g] = true
+			if has_sold:
+				for g in sold: seen[g] = true
+			if has_bought:
+				for g in bought: seen[g] = true
+			goods = seen.keys()
+		var n_chk: int = goods.size()
+		if n_chk == 0:
+			if cached_keys is Array:
+				(cached_keys as Array).clear()
+			return {"pool": {}, "shelved": 0.0, "total": 0.0, "ex": {}}
+		if n_chk > 1:
+			var is_sorted: bool = true
+			for si_k in range(1, n_chk):
+				if str(goods[si_k - 1]) > str(goods[si_k]):
+					is_sorted = false
+					break
+			if not is_sorted:
+				goods.sort()
+	var n: int = goods.size()
+	var pool_in := PackedFloat64Array(); pool_in.resize(n)
+	var own_in := PackedFloat64Array(); own_in.resize(n)
+	var uval_in := PackedFloat64Array(); uval_in.resize(n)
+	var imp_in := PackedFloat64Array()
+	var sold_in := PackedFloat64Array()
+	var bought_in := PackedFloat64Array()
+	if has_imports:
+		imp_in.resize(n)
+	if has_sold:
+		sold_in.resize(n)
+	if has_bought:
+		bought_in.resize(n)
+	for i in n:
+		var g: Variant = goods[i]
+		pool_in[i] = float(pool.get(g, 0.0))
+		own_in[i] = float(own.get(g, 0.0))
+		uval_in[i] = float(v.get(g, 1.0))
+		if has_imports:
+			imp_in[i] = float(imports.get(g, 0.0))
+		if has_sold:
+			sold_in[i] = float(sold.get(g, 0.0))
+		if has_bought:
+			var bv: float = float(bought.get(g, 0.0))
+			if bv < 0.0:
+				return {}
+			bought_in[i] = bv
+	var res: Dictionary = _WorldSimBackend.step_trade_compose(
+		pool_in, own_in, imp_in, sold_in, bought_in, uval_in, draw, exports, dust, need_ex
+	)
+	if res.is_empty():
+		return {}
+	var res_pool: PackedFloat64Array = res.pool
+	var out := {}
+	var dropped_any: bool = false
+	for i in n:
+		var pv: float = res_pool[i]
+		if pv > 0.0:
+			out[goods[i]] = pv
+		else:
+			dropped_any = true
+	var ex := {}
+	if need_ex:
+		var res_ex: PackedFloat64Array = res.ex
+		for i in n:
+			ex[goods[i]] = res_ex[i]
+	if cached_keys is Array and (not use_cached or dropped_any):
+		var ck_out: Array = cached_keys as Array
+		ck_out.clear()
+		for g_ok in out:
+			ck_out.append(g_ok)
+	return {"pool": out, "shelved": float(res.shelved), "total": float(res.total), "ex": ex}
+
+
 static func compose(cfg: Dictionary, pool: Dictionary, own: Dictionary, imports: Dictionary, sold: Dictionary,
 		bought: Dictionary, draw: float, exports: float, v: Dictionary, need_ex: bool = true,
 		cached_keys: Variant = null) -> Dictionary:
 	var dust: float = float(cfg.goods.dust)
+	if _WorldSimBackend.is_native_available():
+		var native_out: Dictionary = _compose_native(dust, pool, own, imports, sold, bought, draw, exports, v, need_ex, cached_keys)
+		if not native_out.is_empty():
+			return native_out
 	var has_sold: bool = not sold.is_empty()
 	var has_bought: bool = not bought.is_empty()
 	var has_imports: bool = not imports.is_empty()

@@ -21,6 +21,13 @@ extends RefCounted
 ## [/codeblock]
 
 const WARS := "w_wars"
+const _WorldSimBackend := preload("res://src/gameplay/world/world_sim_backend.gd")
+const _REL_NAMES: PackedStringArray = ["peace", "pact", "feud", "war", "truce"]
+
+static var _att_mat_buf := PackedFloat64Array()
+static var _rel_mat_buf := PackedByteArray()
+static var _grudge_mat_buf := PackedFloat64Array()
+static var _truce_mat_buf := PackedInt32Array()
 
 # The season's map facts, built once by [method _begin] (region adjacency by continent id, and each sect's held
 # regions), so the pairwise formulas do not re-read the continent.
@@ -939,6 +946,158 @@ static func _attitudes(gd: GameData, db: WorldDB, strength: Dictionary, year: in
 		pact_lines[i] = pact_line_def if pline == INF else pline
 		s_atts.append(s.attitude)
 		s_rels.append(s.get("relation", {}))
+
+	# Native C++17 dense N x N matrix drift + sparse relation transition fast path.
+	if _WorldSimBackend.is_native_available():
+		var nn: int = n * n
+		if _att_mat_buf.size() != nn:
+			_att_mat_buf.resize(nn)
+		if _rel_mat_buf.size() != nn:
+			_rel_mat_buf.resize(nn)
+		var has_any_grudge: bool = false
+		var has_any_truce: bool = false
+		for i in n:
+			var s: Dictionary = sects[i]
+			var sg_v: Variant = s.get("grudge")
+			if sg_v is Dictionary and not (sg_v as Dictionary).is_empty():
+				has_any_grudge = true
+			var st_v: Variant = s.get("truce")
+			if st_v is Dictionary and not (st_v as Dictionary).is_empty():
+				has_any_truce = true
+			var s_att: Dictionary = s_atts[i]
+			var s_rel: Dictionary = s_rels[i]
+			var row_off: int = i * n
+			for j in n:
+				if j == i:
+					continue
+				var oid: String = ids[j]
+				var slot: int = row_off + j
+				var av: Variant = s_att.get(oid)
+				_att_mat_buf[slot] = float(av) if av != null else 0.0
+				var rv: Variant = s_rel.get(oid)
+				if rv == null or rv == "peace":
+					_rel_mat_buf[slot] = 0
+				elif rv == "pact":
+					_rel_mat_buf[slot] = 1
+				elif rv == "feud":
+					_rel_mat_buf[slot] = 2
+				elif rv == "war":
+					_rel_mat_buf[slot] = 3
+				elif rv == "truce":
+					_rel_mat_buf[slot] = 4
+				else:
+					_rel_mat_buf[slot] = 0
+		var grudge_arg: PackedFloat64Array
+		var truce_arg: PackedInt32Array
+		if has_any_grudge or has_any_truce:
+			var id_to_idx: Dictionary = {}
+			for i in n:
+				id_to_idx[ids[i]] = i
+			if has_any_grudge:
+				if _grudge_mat_buf.size() != nn:
+					_grudge_mat_buf.resize(nn)
+				_grudge_mat_buf.fill(0.0)
+				for i in n:
+					var sg_v: Variant = (sects[i] as Dictionary).get("grudge")
+					if sg_v is Dictionary and not (sg_v as Dictionary).is_empty():
+						var row_off: int = i * n
+						var sg_d: Dictionary = sg_v as Dictionary
+						for oid in sg_d:
+							var j_v: Variant = id_to_idx.get(oid)
+							if j_v != null:
+								_grudge_mat_buf[row_off + int(j_v)] = float(sg_d[oid])
+				grudge_arg = _grudge_mat_buf
+			else:
+				grudge_arg = PackedFloat64Array()
+			if has_any_truce:
+				if _truce_mat_buf.size() != nn:
+					_truce_mat_buf.resize(nn)
+				_truce_mat_buf.fill(0)
+				for i in n:
+					var st_v: Variant = (sects[i] as Dictionary).get("truce")
+					if st_v is Dictionary and not (st_v as Dictionary).is_empty():
+						var row_off: int = i * n
+						var st_d: Dictionary = st_v as Dictionary
+						for oid in st_d:
+							var j_v: Variant = id_to_idx.get(oid)
+							if j_v != null:
+								_truce_mat_buf[row_off + int(j_v)] = int(st_d[oid])
+				truce_arg = _truce_mat_buf
+			else:
+				truce_arg = PackedInt32Array()
+		else:
+			grudge_arg = PackedFloat64Array()
+			truce_arg = PackedInt32Array()
+
+		var sect_params := {
+			"n": n,
+			"g_n": g_n,
+			"align_code": align_code,
+			"great_gidx": great_gidx,
+			"align_factors": align_factors,
+			"bias_all": bias_all,
+			"bias_rivals": bias_rivals,
+			"bias_opp": bias_opp,
+			"bias_from_right": bias_from_right,
+			"spd_hostile": spd_hostile,
+			"spd_friendly": spd_friendly,
+			"bp_vals": bp_vals,
+			"pact_lines": pact_lines,
+			"borders_mat": b_mat,
+			"fr_mat": f_mat,
+			"att_mat": _att_mat_buf,
+			"rel_mat": _rel_mat_buf,
+			"grudge_mat": grudge_arg,
+			"truce_mat": truce_arg,
+			"align_same": align_same,
+			"align_opposed": align_opposed,
+			"p_k": p_k,
+			"b_k": b_k,
+			"k_a": k_a,
+			"pact_drop": pact_drop,
+			"feud_line": feud_line,
+			"feud_end": feud_end,
+			"grudge_fade": float(c.grudge_fade),
+			"is_spring": season_i == 0,
+		}
+		var res: Dictionary = _WorldSimBackend.step_sect_attitudes(sect_params)
+		if not res.is_empty():
+			var ci_arr: PackedInt32Array = res.att_changed_i
+			var cj_arr: PackedInt32Array = res.att_changed_j
+			var cv_arr: PackedFloat64Array = res.att_changed_val
+			for k in ci_arr.size():
+				(s_atts[ci_arr[k]] as Dictionary)[ids[cj_arr[k]]] = cv_arr[k]
+			if season_i == 0 and has_any_grudge:
+				var g_fade: float = float(c.grudge_fade)
+				for s in sects:
+					var sg: Dictionary = s.get("grudge", {})
+					for oid in sg.keys():
+						sg[oid] = minf(0.0, float(sg[oid]) + g_fade)
+			var tri_arr: PackedInt32Array = res.truce_i
+			var trj_arr: PackedInt32Array = res.truce_j
+			var trl_arr: PackedInt32Array = res.truce_left
+			for k in tri_arr.size():
+				var ii: int = tri_arr[k]
+				var jj: int = trj_arr[k]
+				var left: int = trl_arr[k]
+				(sects[ii] as Dictionary).truce[ids[jj]] = left
+				(sects[jj] as Dictionary).truce[ids[ii]] = left
+			var t_i: PackedInt32Array = res.trans_i
+			var t_j: PackedInt32Array = res.trans_j
+			var t_rel: PackedByteArray = res.trans_new_rel
+			var t_news: PackedByteArray = res.trans_news_kind
+			for k in t_i.size():
+				var ii: int = t_i[k]
+				var jj: int = t_j[k]
+				var a: Dictionary = sects[ii]
+				var b: Dictionary = sects[jj]
+				_set_relation(a, b, _REL_NAMES[t_rel[k]])
+				var nk: int = t_news[k]
+				if nk == 1:
+					news.append(db.log_event(year, season_i, "sect_pact", "%s và %s kết minh ước." % [a.name, b.name], [ids[ii], ids[jj]], [], []))
+				elif nk == 2:
+					news.append(db.log_event(year, season_i, "sect_feud", "%s và %s trở mặt thành thù." % [a.name, b.name], [ids[ii], ids[jj]], [], []))
+			return news
 
 	for i in n:
 		var s: Dictionary = sects[i]

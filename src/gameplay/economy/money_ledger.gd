@@ -25,6 +25,7 @@ extends RefCounted
 const TABLE := "money"
 const BOOKS := "m_books"
 const PLAYER := "player"
+const _WorldSimBackend := preload("res://src/gameplay/world/world_sim_backend.gd")
 
 var db: WorldDB
 var player: Character
@@ -358,41 +359,102 @@ static func market_sect_of(db: WorldDB, place_id: String) -> String:
 	return "" if mid == "" else str(db.get_record(WorldEconomy.TABLE, mid).get("sect_id", ""))
 
 
+## Sums living non-sentinel purses from a packed buffer via native [code]WorldSimCore.sum_living_purses[/code]
+## when available, falling back to exact GDScript summation.
+static func sum_living_purses_packed(purses: PackedFloat64Array, alive_mask: PackedByteArray = PackedByteArray()) -> float:
+	if purses.is_empty():
+		return 0.0
+	if _WorldSimBackend.is_native_available():
+		var s: float = _WorldSimBackend.sum_living_purses(purses, alive_mask)
+		if not is_nan(s):
+			return s
+	var total: float = 0.0
+	var n: int = purses.size()
+	if not alive_mask.is_empty() and alive_mask.size() >= n:
+		for i in n:
+			if alive_mask[i] != 0:
+				var pv: float = purses[i]
+				if pv > -1e29:
+					total += pv
+	else:
+		for i in n:
+			var pv: float = purses[i]
+			if pv > -1e29:
+				total += pv
+	return total
+
+
 ## M: the money in the world, every holder but the player (Formula H).
-func money_in_world() -> float:
+## When [param packed_purses] is supplied as a verified, up-to-date living non-player purse buffer (matching
+## [param alive_mask] if provided), delegates NPC purse summation to C++ [method WorldSimBackend.sum_living_purses].
+func money_in_world(packed_purses: PackedFloat64Array = PackedFloat64Array(), alive_mask: PackedByteArray = PackedByteArray()) -> float:
 	var m: float = 0.0
 	for s: Dictionary in db.all("sects"):
 		var tr_v: Variant = s.get("treasury")
 		if tr_v != null:
 			m += float(tr_v)
-	var liv: Array = db.living_raw()
-	if db._any_purse_dirty:
+	if not packed_purses.is_empty():
+		m += sum_living_purses_packed(packed_purses, alive_mask)
+	elif db._any_purse_dirty:
+		var liv: Array = db.living_raw()
 		var pslot: Dictionary = db._person_slot
 		var pbuf: PackedFloat64Array = db._purse_buf
 		var pdirty: PackedByteArray = db._purse_dirty
-		for p: Dictionary in liv:
-			var al: Variant = p.get("alive")
-			if al != null and not bool(al):
-				continue
-			if p.get("is_player"):
-				continue
-			var sl_v: Variant = pslot.get(p["id"])
-			if sl_v != null:
-				var sl: int = int(sl_v)
-				if pdirty[sl] == 1:
-					m += pbuf[sl]
+		var pdirty_n: int = pdirty.size()
+		var all_dirty_slots: bool = db._slots_on and pbuf.size() == pdirty_n and liv.size() > 0
+		if all_dirty_slots and _WorldSimBackend.is_native_available():
+			var sum_dirty_mask := PackedByteArray()
+			sum_dirty_mask.resize(pdirty_n)
+			sum_dirty_mask.fill(0)
+			for p: Dictionary in liv:
+				var al: Variant = p.get("alive")
+				if al != null and not bool(al):
 					continue
-			var lt: Variant = p.get("linh_thach")
-			if lt != null:
-				m += float(lt)
+				if p.get("is_player"):
+					continue
+				var sl_v: Variant = pslot.get(p["id"])
+				if sl_v != null:
+					var sl: int = int(sl_v)
+					if sl < pdirty_n and pdirty[sl] == 1:
+						sum_dirty_mask[sl] = 1
+						continue
+				var lt_c: Variant = p.get("linh_thach")
+				if lt_c != null:
+					m += float(lt_c)
+			m += sum_living_purses_packed(pbuf, sum_dirty_mask)
+		else:
+			for p: Dictionary in liv:
+				var al: Variant = p.get("alive")
+				if al != null and not bool(al):
+					continue
+				if p.get("is_player"):
+					continue
+				var sl_v: Variant = pslot.get(p["id"])
+				if sl_v != null:
+					var sl: int = int(sl_v)
+					if sl < pdirty_n and pdirty[sl] == 1:
+						m += pbuf[sl]
+						continue
+				var lt: Variant = p.get("linh_thach")
+				if lt != null:
+					m += float(lt)
 	else:
-		for p: Dictionary in liv:
-			var lt: Variant = p.get("linh_thach")
-			if lt != null:
-				if not p.get("is_player"):
+		var liv: Array = db.living_raw()
+		if db.player_id() == "":
+			for p: Dictionary in liv:
+				var lt: Variant = p.get("linh_thach")
+				if lt != null:
 					var al: Variant = p.get("alive")
-					if al == true or al == null or bool(al):   # the player's own record is outside M
+					if al == true or al == null or bool(al):
 						m += float(lt)
+		else:
+			for p: Dictionary in liv:
+				var lt: Variant = p.get("linh_thach")
+				if lt != null:
+					if not p.get("is_player"):
+						var al: Variant = p.get("alive")
+						if al == true or al == null or bool(al):   # the player's own record is outside M
+							m += float(lt)
 	for r: Dictionary in db.all(TABLE):
 		if r["id"] != BOOKS:
 			var bal_v: Variant = r.get("balance")
@@ -402,13 +464,13 @@ func money_in_world() -> float:
 
 
 ## Opens a season's books: notes M and clears the season's flows.
-func open_season() -> void:
+func open_season(packed_purses: PackedFloat64Array = PackedFloat64Array(), alive_mask: PackedByteArray = PackedByteArray()) -> void:
 	var b: Dictionary = _books()
 	b.minted = {}
 	b.burned = {}
 	b.moved = {}
 	b.player_net = 0.0
-	b.season_start_m = money_in_world()
+	b.season_start_m = money_in_world(packed_purses, alive_mask)
 
 
 ## The season so far: {m_start, m_now, minted, burned, player_net, gap}; gap = ΔM − (minted − burned − player_net),

@@ -12,6 +12,14 @@ extends RefCounted
 ## [/codeblock]
 
 const FILE := "cave_abode"
+const _WorldSimBackend := preload("res://src/gameplay/world/world_sim_backend.gd")
+
+static var _ca_purses := PackedFloat64Array()
+static var _ca_grades := PackedInt32Array()
+static var _ca_unpaid := PackedInt32Array()
+static var _ca_realms := PackedInt32Array()
+static var _ca_tho := PackedFloat64Array()
+static var _ca_offsets := PackedInt32Array()
 
 
 static func cfg(gd: GameData) -> Dictionary:
@@ -560,13 +568,6 @@ static func npc_season(gd: GameData, db: WorldDB, money: MoneyLedger, seed_s: St
 			elif str(dp.get("sect_id", "")) != "" or bool(dp.get("is_player", false)) or bool(dp.get("is_beast", false)):
 				tracked.erase(pid)
 
-	var total: float = 0.0
-	var booked_total: float = 0.0
-	if _npc_rng == null:
-		_npc_rng = RandomNumberGenerator.new()
-	var rng: RandomNumberGenerator = _npc_rng
-	var h_pref: int = RngUtils.stable_hash("abode:%s:" % seed_s)
-	var suf_bytes: PackedByteArray = (":%d" % abs_season).to_utf8_buffer()
 	var any_dirty: bool = db._any_purse_dirty
 	var pslot: Dictionary = db._person_slot if any_dirty else {}
 	var pbuf: PackedFloat64Array = db._purse_buf if any_dirty else PackedFloat64Array()
@@ -574,6 +575,170 @@ static func npc_season(gd: GameData, db: WorldDB, money: MoneyLedger, seed_s: St
 	var pdirty_n: int = pdirty.size()
 	var cand_list: Array = loose_recs_opt as Array if loose_recs_opt is Array else db.living_raw()
 	var has_money: bool = money != null
+
+	# Native C++17 FNV-1a + PCG32 loose-NPC abode upkeep/upgrade batch fast path.
+	if _WorldSimBackend.is_native_available():
+		var cap_n: int = cand_list.size()
+		var valid_recs: Array = []
+		valid_recs.resize(cap_n)
+		var valid_pids := PackedStringArray()
+		valid_pids.resize(cap_n)
+		_ca_purses.resize(cap_n)
+		_ca_grades.resize(cap_n)
+		_ca_unpaid.resize(cap_n)
+		_ca_realms.resize(cap_n)
+		_ca_tho.resize(cap_n)
+		_ca_offsets.resize(cap_n + 1)
+		var n_valid: int = 0
+		var char_off: int = 0
+		var filter_all: bool = loose_recs_opt == null
+		for p_v in cand_list:
+			var p: Dictionary = p_v as Dictionary
+			if not p.get("alive", true):
+				continue
+			var sid_v: Variant = p.get("sect_id")
+			if (sid_v is String and not (sid_v as String).is_empty()) or (sid_v != null and not (sid_v is String) and str(sid_v) != ""):
+				continue
+			if filter_all and (bool(p.get("is_player", false)) or bool(p.get("is_beast", false))):
+				continue
+			if not filter_all and (p.get("is_player") or p.get("is_beast")):
+				continue
+			var pid_v: Variant = p["id"]
+			var pid_s: String = pid_v if pid_v is String else str(pid_v)
+			var purse: float
+			if any_dirty:
+				var sl_v: Variant = pslot.get(pid_s)
+				if sl_v != null:
+					var sl: int = int(sl_v)
+					if sl < pdirty_n and pdirty[sl] == 1:
+						purse = pbuf[sl]
+						pdirty[sl] = 0
+						p["linh_thach"] = purse
+					else:
+						purse = float(p.get("linh_thach", 0.0))
+				else:
+					purse = float(p.get("linh_thach", 0.0))
+			else:
+				purse = float(p.get("linh_thach", 0.0))
+			var prev_g_v: Variant = p.get("abode_grade")
+			var g_v: int
+			if prev_g_v != null:
+				g_v = int(prev_g_v)
+			else:
+				g_v = 1
+				p["abode_grade"] = 1
+			var prev_u_v: Variant = p.get("abode_unpaid")
+			var u_v: int
+			if prev_u_v != null:
+				u_v = int(prev_u_v)
+			else:
+				u_v = 0
+				p["abode_unpaid"] = 0
+			var tho_v: float = 0.0
+			var lc_v: Variant = p.get("linh_can")
+			if lc_v is Dictionary:
+				var lc: Dictionary = lc_v as Dictionary
+				var rd_v: Variant = lc.get("road")
+				if rd_v is Dictionary:
+					var rtv: Variant = (rd_v as Dictionary).get("tho")
+					if rtv != null:
+						tho_v = float(rtv)
+				var el_v: Variant = lc.get("elements")
+				if el_v is Dictionary and (el_v as Dictionary).has("tho"):
+					tho_v += float((el_v as Dictionary)["tho"])
+				else:
+					var vr_v: Variant = lc.get("variants")
+					if vr_v is Dictionary:
+						var vtv: Variant = (vr_v as Dictionary).get("tho")
+						if vtv != null:
+							tho_v += float(vtv)
+			valid_recs[n_valid] = p
+			valid_pids[n_valid] = pid_s
+			_ca_offsets[n_valid] = char_off
+			char_off += pid_s.length()
+			_ca_purses[n_valid] = purse
+			_ca_grades[n_valid] = g_v
+			_ca_unpaid[n_valid] = u_v
+			_ca_realms[n_valid] = int(p.get("realm_index", 0))
+			_ca_tho[n_valid] = tho_v
+			n_valid += 1
+		if n_valid == 0:
+			return 0.0
+		if n_valid != cap_n:
+			valid_recs.resize(n_valid)
+			valid_pids.resize(n_valid)
+			_ca_purses.resize(n_valid)
+			_ca_grades.resize(n_valid)
+			_ca_unpaid.resize(n_valid)
+			_ca_realms.resize(n_valid)
+			_ca_tho.resize(n_valid)
+			_ca_offsets.resize(n_valid + 1)
+		_ca_offsets[n_valid] = char_off
+		var pid_utf8: PackedByteArray = "".join(valid_pids).to_utf8_buffer()
+		if pid_utf8.size() != char_off:
+			var boff: int = 0
+			for i in n_valid:
+				_ca_offsets[i] = boff
+				boff += valid_pids[i].to_utf8_buffer().size()
+			_ca_offsets[n_valid] = boff
+		var abode_params := {
+			"seed_s": seed_s,
+			"abs_season": abs_season,
+			"pid_utf8": pid_utf8,
+			"pid_offsets": _ca_offsets,
+			"purses": _ca_purses,
+			"grades": _ca_grades,
+			"unpaid": _ca_unpaid,
+			"realms": _ca_realms,
+			"tho_purities": _ca_tho,
+			"budgets": budgets,
+			"top_g": top_g,
+			"up_f": up_f,
+			"gc_f": gc_f,
+			"fade": fade,
+			"min_g": min_g,
+			"res_mult": res_mult,
+			"raise_p": raise_p,
+			"tho_cut_k": tho_cut_k,
+			"has_money": has_money,
+		}
+		var res: Dictionary = _WorldSimBackend.step_cave_abode(abode_params)
+		if not res.is_empty():
+			var out_purses: PackedFloat64Array = res.purses
+			var out_grades: PackedInt32Array = res.grades
+			var out_unpaid: PackedInt32Array = res.unpaid
+			var changed_idx: PackedInt32Array = res.changed_indices
+			var tracked_idx: PackedInt32Array = res.tracked_indices
+			var has_tracked: bool = not tracked.is_empty()
+			for k in changed_idx.size():
+				var ci: int = changed_idx[k]
+				var p: Dictionary = valid_recs[ci]
+				var np: float = out_purses[ci]
+				if np != _ca_purses[ci]:
+					p["linh_thach"] = np
+				var ng: int = out_grades[ci]
+				if ng != _ca_grades[ci]:
+					p["abode_grade"] = ng
+					if ng < min_g and has_tracked:
+						tracked.erase(valid_pids[ci])
+				var nu: int = out_unpaid[ci]
+				if nu != _ca_unpaid[ci]:
+					p["abode_unpaid"] = nu
+			for k in tracked_idx.size():
+				var ti: int = tracked_idx[k]
+				tracked[valid_pids[ti]] = out_grades[ti]
+			var booked_total_n: float = float(res.booked_total)
+			if has_money and booked_total_n > 0.0:
+				money.book_burned("abode", booked_total_n)
+			return float(res.total)
+
+	var total: float = 0.0
+	var booked_total: float = 0.0
+	if _npc_rng == null:
+		_npc_rng = RandomNumberGenerator.new()
+	var rng: RandomNumberGenerator = _npc_rng
+	var h_pref: int = RngUtils.stable_hash("abode:%s:" % seed_s)
+	var suf_bytes: PackedByteArray = (":%d" % abs_season).to_utf8_buffer()
 	for p in cand_list:
 		if not bool(p.get("alive", true)):
 			continue

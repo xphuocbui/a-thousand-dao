@@ -100,6 +100,7 @@ static func specs(gd: GameData) -> Dictionary:
 
 static var _specs_cache: Dictionary = {}
 static var _recipe_meta_cache: Dictionary = {}   # gd_id -> {cids_sorted, goods_rc: {g: rc}, hk_by_kind: {kind: hk}}
+static var _native_meta_cache: Dictionary = {}   # gd_id -> packed CSR bundle for WorldSimCore.step_economy_markets
 static var _di_avail := PackedFloat64Array()
 static var _di_raw := PackedFloat64Array()
 static var _di_ratio := PackedFloat64Array()
@@ -255,6 +256,120 @@ static func _recipe_meta(gd: GameData) -> Dictionary:
 	}
 	_recipe_meta_cache[key] = out
 	return out
+
+
+## Returns a cached static CSR recipe/group topology bundle for [method WorldSimBackend.step_economy_markets]
+## remapped onto [param good_to_gi], or `{}` if any recipe good or crafted kind is outside the dense schema.
+static func native_settle_meta(gd: GameData, good_to_gi: Dictionary) -> Dictionary:
+	var gid: int = gd.get_instance_id()
+	var g_count: int = good_to_gi.size()
+	var hit: Variant = _native_meta_cache.get(gid)
+	if hit is Dictionary and is_instance_id_valid(gid) and is_same(instance_from_id(gid), gd):
+		var hd: Dictionary = hit as Dictionary
+		if int(hd.get("good_count", -1)) == g_count:
+			return hd
+	var sp: Dictionary = specs(gd)
+	var rmeta: Dictionary = _recipe_meta(gd)
+	var rmeta_goods: PackedStringArray = rmeta.all_goods
+	var n_rg: int = rmeta_goods.size()
+	var rgi_to_gi := PackedInt32Array()
+	rgi_to_gi.resize(n_rg)
+	for rgi in n_rg:
+		var gi_v: Variant = good_to_gi.get(rmeta_goods[rgi])
+		if gi_v == null:
+			return {}
+		rgi_to_gi[rgi] = int(gi_v)
+	var ck_names := PackedStringArray(KINDS)
+	var n_ck: int = ck_names.size()
+	var ck_has_classes := PackedByteArray()
+	ck_has_classes.resize(n_ck)
+	ck_has_classes.fill(0)
+	var cc_list: Array = rmeta.cids_sorted
+	var n_cc: int = cc_list.size()
+	if n_cc == 0:
+		return {}
+	var groups_gi_raw: Array = rmeta.groups_gi
+	var n_grp: int = groups_gi_raw.size()
+	var grp_offsets := PackedInt32Array()
+	var grp_gi := PackedInt32Array()
+	var grp_inv_n: PackedFloat64Array = rmeta.groups_inv_n
+	for gidx in n_grp:
+		grp_offsets.append(grp_gi.size())
+		for rgi in groups_gi_raw[gidx] as PackedInt32Array:
+			grp_gi.append(rgi_to_gi[rgi])
+	grp_offsets.append(grp_gi.size())
+
+	var cc_kind := PackedInt32Array(); cc_kind.resize(n_cc)
+	var cc_tier := PackedInt32Array(); cc_tier.resize(n_cc)
+	var cc_realm := PackedInt32Array(); cc_realm.resize(n_cc)
+	var cc_rec_offsets := PackedInt32Array()
+	var rec_is_named := PackedByteArray()
+	var rec_share := PackedFloat64Array()
+	var rec_grp_idx := PackedInt32Array()
+	var rec_ing_offsets := PackedInt32Array()
+	var rec_ing_gi := PackedInt32Array()
+	var rec_ing_a := PackedFloat64Array()
+	for cci in n_cc:
+		var cid: String = str(cc_list[cci])
+		var spec: Dictionary = sp[cid]
+		var ck_i: int = KINDS.find(str(spec.kind))
+		if ck_i < 0:
+			return {}
+		cc_kind[cci] = ck_i
+		ck_has_classes[ck_i] = 1
+		cc_tier[cci] = int(spec.tier)
+		cc_realm[cci] = int(spec.realm)
+		cc_rec_offsets.append(rec_is_named.size())
+		for cr in rmeta.class_recipes[cid] as Array:
+			var is_n: bool = bool(cr[0])
+			rec_is_named.append(1 if is_n else 0)
+			rec_share.append(float(cr[1]))
+			rec_ing_offsets.append(rec_ing_gi.size())
+			if is_n:
+				rec_grp_idx.append(-1)
+				var gi_arr: PackedInt32Array = cr[3]
+				var a_arr: PackedFloat64Array = cr[4]
+				for k in gi_arr.size():
+					rec_ing_gi.append(rgi_to_gi[gi_arr[k]])
+					rec_ing_a.append(a_arr[k])
+			else:
+				rec_grp_idx.append(int(cr[3]))
+	cc_rec_offsets.append(rec_is_named.size())
+	rec_ing_offsets.append(rec_ing_gi.size())
+
+	var built := {
+		"good_count": g_count,
+		"ck_names": ck_names,
+		"ck_has_classes": ck_has_classes,
+		"cc_list": cc_list,
+		"n_craft_classes": n_cc,
+		"n_craft_kinds": n_ck,
+		"n_groups": n_grp,
+		"grp_offsets": grp_offsets,
+		"grp_gi": grp_gi,
+		"grp_inv_n": grp_inv_n,
+		"cc_kind": cc_kind,
+		"cc_tier": cc_tier,
+		"cc_realm": cc_realm,
+		"cc_rec_offsets": cc_rec_offsets,
+		"rec_is_named": rec_is_named,
+		"rec_share": rec_share,
+		"rec_grp_idx": rec_grp_idx,
+		"rec_ing_offsets": rec_ing_offsets,
+		"rec_ing_gi": rec_ing_gi,
+		"rec_ing_a": rec_ing_a,
+	}
+	if _native_meta_cache.size() >= 16:
+		var dead: Array = []
+		for k in _native_meta_cache:
+			if not is_instance_id_valid(int(k)):
+				dead.append(k)
+		for k in dead:
+			_native_meta_cache.erase(k)
+		if _native_meta_cache.size() >= 16:
+			_native_meta_cache.clear()
+	_native_meta_cache[gid] = built
+	return built
 
 
 static func _build_specs(gd: GameData) -> Dictionary:

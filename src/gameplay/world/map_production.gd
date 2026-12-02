@@ -15,6 +15,23 @@ extends RefCounted
 ## [/codeblock]
 
 const DATA_FILE := "map_resources"
+const _WorldSimBackend := preload("res://src/gameplay/world/world_sim_backend.gd")
+
+static var _mp_pi_herb := PackedFloat64Array()
+static var _mp_pi_ore := PackedFloat64Array()
+static var _mp_pi_beast := PackedFloat64Array()
+static var _mp_pi_spec := PackedFloat64Array()
+static var _mp_loc_pop := PackedFloat64Array()
+static var _mp_hs_reserve := PackedFloat64Array()
+static var _mp_hs_holder := PackedByteArray()
+static var _mp_hs_scar := PackedFloat64Array()
+static var _mp_hs_wprod := PackedFloat64Array()
+static var _mp_hs_spoils := PackedInt32Array()
+static var _mp_site_reserve := PackedFloat64Array()
+static var _mp_site_holder := PackedByteArray()
+static var _mp_site_scar := PackedFloat64Array()
+static var _mp_site_wprod := PackedFloat64Array()
+static var _mp_site_spoils := PackedInt32Array()
 
 static var _herb_rw_cache: Dictionary = {}   # gd_id -> {herb_id: [rw_normal, rw_blessed]}
 static var _beast_ws_cache: Dictionary = {}  # gd_id -> [ws, total]
@@ -479,17 +496,342 @@ static func settle_weight(gd: GameData, db: WorldDB, place: Dictionary) -> float
 	return best
 
 
+static func _prepare_native_geo_meta(gd: GameData, geo_bundle: Dictionary) -> bool:
+	if geo_bundle.has("mp_native_ok"):
+		return bool(geo_bundle["mp_native_ok"])
+	var good_gi: Dictionary = geo_bundle.good_gi
+	var loc_places: Array = geo_bundle.loc_places
+	var hs_places: Array = geo_bundle.hs_places
+	var site_places: Array = geo_bundle.site_places
+	var sp_raw: Dictionary = _site_split_map(gd)
+	var beast_tot: int = int(_beast_ws_entry(gd)[1])
+	var ok: bool = int(geo_bundle.n_provs) > 0 and int(geo_bundle.n_goods) > 0
+	var loc_dicts: Array = []
+	loc_dicts.resize(loc_places.size())
+	var hs_dicts: Array = []
+	hs_dicts.resize(hs_places.size())
+	var site_dicts: Array = []
+	site_dicts.resize(site_places.size())
+	for i in loc_places.size():
+		var p: Dictionary = loc_places[i]
+		var loc: Dictionary = p.local
+		loc_dicts[i] = loc
+		if not good_gi.has(str(loc.ore)):
+			ok = false
+			break
+		for g in loc.get("herbs", []):
+			if not good_gi.has(str((g as Dictionary).herb)):
+				ok = false
+				break
+		if not ok:
+			break
+	if ok:
+		for i in hs_places.size():
+			var p: Dictionary = hs_places[i]
+			hs_dicts[i] = p.herb_site
+			for g in p.get("herb_grounds", []):
+				if not good_gi.has(str((g as Dictionary).herb)):
+					ok = false
+					break
+			if not ok:
+				break
+	if ok:
+		for i in site_places.size():
+			var p: Dictionary = site_places[i]
+			var s: Dictionary = p.site
+			site_dicts[i] = s
+			var sk: String = str(s.kind)
+			if sk != "linh_thach" and sk != "ore" and sk != "beast" and sk != "special" and sk != "herb":
+				ok = false
+				break
+			if sk != "linh_thach":
+				var sr: String = str(s.resource)
+				var has_split: bool = (sk == "beast" and beast_tot > 0) or sp_raw.has(sr)
+				if not has_split and not good_gi.has(sr):
+					ok = false
+					break
+	geo_bundle["mp_native_ok"] = ok
+	if ok:
+		geo_bundle["mp_loc_dicts"] = loc_dicts
+		geo_bundle["mp_hs_dicts"] = hs_dicts
+		geo_bundle["mp_site_dicts"] = site_dicts
+	return ok
+
+
+static func _season_native(
+		gd: GameData,
+		db: WorldDB,
+		geo_bundle: Dictionary,
+		count_people: bool,
+		advance: bool,
+		heads_by_region_opt: Variant,
+		lazy_pv: bool) -> bool:
+	var geo: RefCounted = geo_bundle.geo
+	var reg_recs: Array = geo_bundle.reg_recs
+	var n_regs: int = reg_recs.size()
+	if _mp_pi_herb.size() != n_regs:
+		_mp_pi_herb.resize(n_regs)
+		_mp_pi_ore.resize(n_regs)
+		_mp_pi_beast.resize(n_regs)
+		_mp_pi_spec.resize(n_regs)
+	for ri in n_regs:
+		var rpi_v: Variant = (reg_recs[ri] as Dictionary).get("price_index")
+		if rpi_v is Dictionary and not (rpi_v as Dictionary).is_empty():
+			var rpi: Dictionary = rpi_v as Dictionary
+			_mp_pi_herb[ri] = float(rpi.get("herb", 1.0))
+			_mp_pi_ore[ri] = float(rpi.get("ore", 1.0))
+			_mp_pi_beast[ri] = float(rpi.get("beast", 1.0))
+			_mp_pi_spec[ri] = float(rpi.get("special", 1.0))
+		else:
+			_mp_pi_herb[ri] = 1.0
+			_mp_pi_ore[ri] = 1.0
+			_mp_pi_beast[ri] = 1.0
+			_mp_pi_spec[ri] = 1.0
+
+	var loc_dicts: Array = geo_bundle.mp_loc_dicts
+	var n_loc: int = loc_dicts.size()
+	if _mp_loc_pop.size() != n_loc:
+		_mp_loc_pop.resize(n_loc)
+	for i in n_loc:
+		_mp_loc_pop[i] = float((loc_dicts[i] as Dictionary).get("pop", 0.0))
+
+	var hs_places: Array = geo_bundle.hs_places
+	var hs_dicts: Array = geo_bundle.mp_hs_dicts
+	var n_hs: int = hs_dicts.size()
+	if _mp_hs_reserve.size() != n_hs:
+		_mp_hs_reserve.resize(n_hs)
+		_mp_hs_holder.resize(n_hs)
+		_mp_hs_scar.resize(n_hs)
+		_mp_hs_wprod.resize(n_hs)
+		_mp_hs_spoils.resize(n_hs)
+	for i in n_hs:
+		var p: Dictionary = hs_places[i]
+		var hsite: Dictionary = hs_dicts[i]
+		_mp_hs_reserve[i] = float(hsite["reserve"])
+		var h_v: Variant = p.get("holder")
+		var has_h: bool = (h_v is String and not (h_v as String).is_empty()) or (h_v != null and not (h_v is String) and str(h_v) != "")
+		if has_h:
+			var wk_v: Variant = hsite.get("worked")
+			_mp_hs_holder[i] = 2 if (wk_v == null or bool(wk_v)) else 1
+		else:
+			_mp_hs_holder[i] = 0
+		var sc_v: Variant = hsite.get("scar")
+		_mp_hs_scar[i] = 1.0 if sc_v == null else float(sc_v)
+		var wp_v: Variant = hsite.get("works_prod")
+		_mp_hs_wprod[i] = 0.0 if wp_v == null else float(wp_v)
+		var sp_v: Variant = hsite.get("spoils")
+		_mp_hs_spoils[i] = 0 if sp_v == null else int(sp_v)
+
+	var site_places: Array = geo_bundle.site_places
+	var site_dicts: Array = geo_bundle.mp_site_dicts
+	var n_sites: int = site_dicts.size()
+	if _mp_site_reserve.size() != n_sites:
+		_mp_site_reserve.resize(n_sites)
+		_mp_site_holder.resize(n_sites)
+		_mp_site_scar.resize(n_sites)
+		_mp_site_wprod.resize(n_sites)
+		_mp_site_spoils.resize(n_sites)
+	for i in n_sites:
+		var p: Dictionary = site_places[i]
+		var s: Dictionary = site_dicts[i]
+		_mp_site_reserve[i] = float(s["reserve"])
+		var h_v: Variant = p.get("holder")
+		var has_h: bool = (h_v is String and not (h_v as String).is_empty()) or (h_v != null and not (h_v is String) and str(h_v) != "")
+		if has_h:
+			var wk_v: Variant = s.get("worked")
+			_mp_site_holder[i] = 2 if (wk_v == null or bool(wk_v)) else 1
+		else:
+			_mp_site_holder[i] = 0
+		var sc_v: Variant = s.get("scar")
+		_mp_site_scar[i] = 1.0 if sc_v == null else float(sc_v)
+		var wp_v: Variant = s.get("works_prod")
+		_mp_site_wprod[i] = 0.0 if wp_v == null else float(wp_v)
+		var sp_v: Variant = s.get("spoils")
+		_mp_site_spoils[i] = 0 if sp_v == null else int(sp_v)
+
+	var mp_params := {
+		"advance": advance,
+		"reg_pi_herb": _mp_pi_herb,
+		"reg_pi_ore": _mp_pi_ore,
+		"reg_pi_beast": _mp_pi_beast,
+		"reg_pi_spec": _mp_pi_spec,
+		"loc_pop": _mp_loc_pop,
+		"hs_reserve": _mp_hs_reserve,
+		"hs_holder_state": _mp_hs_holder,
+		"hs_scar": _mp_hs_scar,
+		"hs_works_prod": _mp_hs_wprod,
+		"hs_spoils": _mp_hs_spoils,
+		"site_reserve": _mp_site_reserve,
+		"site_holder_state": _mp_site_holder,
+		"site_scar": _mp_site_scar,
+		"site_works_prod": _mp_site_wprod,
+		"site_spoils": _mp_site_spoils,
+	}
+	var mp_res: Dictionary = _WorldSimBackend.step_map_production(geo, mp_params)
+	if mp_res.is_empty():
+		return false
+
+	var loc_ore_out: PackedFloat64Array = mp_res.local_last_ore
+	var hs_out: PackedFloat64Array = mp_res.herb_last_output
+	var hs_res_out: PackedFloat64Array = mp_res.herb_reserve
+	var s_out: PackedFloat64Array = mp_res.site_last_output
+	var s_res_out: PackedFloat64Array = mp_res.site_reserve
+	var s_sp_out: PackedInt32Array = mp_res.site_spoils
+
+	if lazy_pv:
+		var prev_lo: PackedFloat64Array
+		var prev_hs: PackedFloat64Array
+		var prev_so: PackedFloat64Array
+		if geo_bundle.has("mp_prev_loc_ore"):
+			prev_lo = geo_bundle.mp_prev_loc_ore
+			prev_hs = geo_bundle.mp_prev_hs_out
+			prev_so = geo_bundle.mp_prev_s_out
+		else:
+			prev_lo = PackedFloat64Array(); prev_lo.resize(n_loc); prev_lo.fill(-1.0)
+			prev_hs = PackedFloat64Array(); prev_hs.resize(n_hs); prev_hs.fill(-1.0)
+			prev_so = PackedFloat64Array(); prev_so.resize(n_sites); prev_so.fill(-1.0)
+			geo_bundle["mp_prev_loc_ore"] = prev_lo
+			geo_bundle["mp_prev_hs_out"] = prev_hs
+			geo_bundle["mp_prev_s_out"] = prev_so
+		for i in n_loc:
+			var lo_v: float = loc_ore_out[i]
+			if prev_lo[i] != lo_v:
+				(loc_dicts[i] as Dictionary)["last_ore"] = lo_v
+				prev_lo[i] = lo_v
+		for i in n_hs:
+			var ho_v: float = hs_out[i]
+			var res_chg: bool = advance and hs_res_out[i] != _mp_hs_reserve[i]
+			if prev_hs[i] != ho_v or res_chg:
+				var hsite: Dictionary = hs_dicts[i]
+				if prev_hs[i] != ho_v:
+					hsite["last_output"] = ho_v
+					prev_hs[i] = ho_v
+				if res_chg:
+					hsite["reserve"] = hs_res_out[i]
+		for i in n_sites:
+			var so_v: float = s_out[i]
+			var res_chg: bool = advance and s_res_out[i] != _mp_site_reserve[i]
+			var sp_chg: bool = advance and _mp_site_spoils[i] > 0
+			if prev_so[i] != so_v or res_chg or sp_chg:
+				var s: Dictionary = site_dicts[i]
+				if prev_so[i] != so_v:
+					s["last_output"] = so_v
+					prev_so[i] = so_v
+				if res_chg:
+					s["reserve"] = s_res_out[i]
+				if sp_chg:
+					s["spoils"] = s_sp_out[i]
+	else:
+		geo_bundle.erase("mp_prev_loc_ore")
+		var loc_herb_out: PackedFloat64Array = mp_res.local_last_herb
+		var rare_kinds: Array = Array(_cfg(gd).get("rare_ground", {}).get("kinds", []))
+		for i in n_loc:
+			var loc: Dictionary = loc_dicts[i]
+			loc["last_herbs"] = herb_split(gd, loc.get("herbs", []), int(loc_herb_out[i]), false)
+			loc["last_ore"] = loc_ore_out[i]
+		for i in n_hs:
+			var p: Dictionary = hs_places[i]
+			var hsite: Dictionary = hs_dicts[i]
+			hsite["last_output"] = hs_out[i]
+			if advance:
+				hsite["reserve"] = hs_res_out[i]
+			hsite["by_good"] = herb_split(gd, p.get("herb_grounds", []), int(hs_out[i]), str(p.get("kind", "")) in rare_kinds)
+		for i in n_sites:
+			var s: Dictionary = site_dicts[i]
+			s["last_output"] = s_out[i]
+			if advance:
+				s["reserve"] = s_res_out[i]
+				if _mp_site_spoils[i] > 0:
+					s["spoils"] = s_sp_out[i]
+
+	Provinces.commit_native_map_production(gd, db, geo_bundle, mp_res, lazy_pv)
+
+	var n_goods: int = int(geo_bundle.n_goods)
+	var gi_to_good: PackedStringArray = geo_bundle.gi_to_good
+	var res_names: PackedStringArray = geo_bundle.res_names
+	var n_res: int = res_names.size()
+	var terr_names: PackedStringArray = geo_bundle.terr_names
+	var n_terrs: int = terr_names.size()
+	var reg_v_flat: PackedFloat64Array = mp_res.reg_v_flat
+	var reg_v_off: PackedInt32Array = mp_res.reg_v_nz_offsets
+	var reg_v_nz: PackedInt32Array = mp_res.reg_v_nz
+	var reg_prod_res: PackedFloat64Array = mp_res.reg_prod_res
+	var terr_prod_res: PackedFloat64Array = mp_res.terr_prod_res
+
+	var pop := {}
+	if count_people:
+		if heads_by_region_opt is Dictionary:
+			pop = heads_by_region_opt as Dictionary
+		else:
+			for person in db.living_raw():
+				if bool(person.get("alive", false)) and not bool(person.get("is_beast", false)):
+					var rid_p: String = str(db.get_record("places", str(person.get("location_id", ""))).get("region_id", ""))
+					pop[rid_p] = int(pop.get(rid_p, 0)) + 1
+
+	for ri in n_regs:
+		var r: Dictionary = reg_recs[ri]
+		var pr_d: Dictionary
+		if lazy_pv and r.get("production") is Dictionary:
+			pr_d = r["production"] as Dictionary
+			pr_d.clear()
+		else:
+			pr_d = {}
+			r["production"] = pr_d
+		var pr_base: int = ri * n_res
+		for rk in n_res:
+			var rv_u: float = reg_prod_res[pr_base + rk]
+			if rv_u != 0.0:
+				pr_d[res_names[rk]] = rv_u
+		var pv_d: Dictionary
+		if lazy_pv and r.get("production_value") is Dictionary:
+			pv_d = r["production_value"] as Dictionary
+			pv_d.clear()
+		else:
+			pv_d = {}
+			r["production_value"] = pv_d
+		var vo0: int = reg_v_off[ri]
+		var vo1: int = reg_v_off[ri + 1]
+		var vg_base: int = ri * n_goods
+		for k in range(vo0, vo1):
+			var gi: int = reg_v_nz[k]
+			var gv: float = reg_v_flat[vg_base + gi]
+			if gv != 0.0:
+				pv_d[gi_to_good[gi]] = gv
+		if count_people:
+			r["population"] = int(pop.get(str(r.id), 0))
+
+	var meta: Dictionary = db.get_record("world", "w_meta")
+	if not meta.is_empty():
+		var by_territory := {}
+		for ti in n_terrs:
+			var tr_d := {}
+			var tb: int = ti * n_res
+			for rk in n_res:
+				var tv_u: float = terr_prod_res[tb + rk]
+				if tv_u != 0.0:
+					tr_d[res_names[rk]] = tv_u
+			if not tr_d.is_empty():
+				by_territory[terr_names[ti]] = tr_d
+		meta["territory_production"] = by_territory
+	return true
+
+
 ## One season of the map's production (rules 21-22, 25): every site produces and its reserve moves; the contract per
 ## region and territory is published on the region records ("production": {resource: units} of the sites' resources;
 ## "production_value": {good: base value} of every non-money good, herbs included, Formula L's value_lt; with
 ## [param advance] false the contract is published without moving the reserves (world generation's preview); and with
 ## [param count_people] the "population", counted once a year by the tick).
 static func season(gd: GameData, db: WorldDB, count_people: bool = true, advance: bool = true, heads_by_region_opt: Variant = null, lazy_pv: bool = false) -> void:
+	var per_province: bool = db.count(Provinces.TABLE) > 0   # ADR-0008: the same values, by province too
+	if per_province and _WorldSimBackend.is_native_available():
+		var geo_bundle: Dictionary = _WorldSimBackend.pack_world_geo_cached(gd, db)
+		if not geo_bundle.is_empty() and _prepare_native_geo_meta(gd, geo_bundle):
+			if _season_native(gd, db, geo_bundle, count_people, advance, heads_by_region_opt, lazy_pv):
+				return
 	var cfg: Dictionary = _cfg(gd)
 	var by_region := {}
 	var by_territory := {}
 	var value_by_region := {}
-	var per_province: bool = db.count(Provinces.TABLE) > 0   # ADR-0008: the same values, by province too
 	var pf: Dictionary = {}
 	var pf_flat := PackedFloat64Array()
 	var pf_nz: Array = []

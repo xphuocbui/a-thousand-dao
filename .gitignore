@@ -54,8 +54,10 @@ bin/
 !/bin/
 /bin/*
 !/bin/fight_core.gdextension
+!/bin/world_core.gdextension
 *.sconsign.dblite
 *.o
+*.os
 *.obj
 obj/
 out/

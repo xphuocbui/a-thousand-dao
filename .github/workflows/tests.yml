@@ -136,6 +136,16 @@ jobs:
           test -f bin/linux/libfight_core.linux.template_debug.x86_64.so
           ls -lh bin/linux/libfight_core.linux.template_debug.x86_64.so
 
+      - name: Build Native WorldCore (.so template_debug)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p bin/linux "$HOME/.cache/scons-godot-cpp"
+          SCONS_CACHE="$HOME/.cache/scons-godot-cpp" \
+            python3 -m SCons -C native/world_core platform=linux target=template_debug -j"$(nproc)"
+          test -f bin/linux/libworld_core.linux.template_debug.x86_64.so
+          ls -lh bin/linux/libworld_core.linux.template_debug.x86_64.so
+
       - name: Cache Godot 4.7.1 Linux Binary
         id: cache-godot
         uses: actions/cache@v4
@@ -183,6 +193,7 @@ jobs:
           "$GODOT_CONSOLE" --headless --path . --import --quit
           test -f .godot/extension_list.cfg
           grep -F "res://bin/fight_core.gdextension" .godot/extension_list.cfg
+          grep -F "res://bin/world_core.gdextension" .godot/extension_list.cfg
 
       - name: Assert Native FightCore Loads (Slice 0 RNG Probe)
         shell: bash
@@ -201,6 +212,15 @@ jobs:
         run: |
           set -euo pipefail
           "$GODOT_CONSOLE" --headless --path . -s res://tools/perf/native_slice_gate.gd -- --slice=5 --mode=parity
+
+      - name: Run Native WorldCore Parity Gate
+        shell: bash
+        env:
+          ONLY: "tests/unit/world/world_core_native_parity_test.gd"
+          JOBS: "1"
+        run: |
+          set -euo pipefail
+          bash tools/run-tests-parallel.sh
 
       # Runs the committed addons/gdUnit4 copy in parallel across tests/unit,
       # tests/integration, and tests/parity (including ## test-shards: N files).
@@ -239,7 +259,7 @@ jobs:
           retention-days: 14
 
   build-native-windows:
-    name: Build Native FightCore (Windows MinGW)
+    name: Build Native FightCore & WorldCore (Windows MinGW)
     runs-on: windows-latest
     timeout-minutes: 45
 
@@ -309,6 +329,16 @@ jobs:
           test -f bin/windows/fight_core_py.dll
           ls -lh bin/windows/fight_core_py.dll
 
+      - name: Build Native WorldCore Windows DLLs (template_debug & template_release)
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash native/world_core/build.sh debug
+          bash native/world_core/build.sh release
+          test -f bin/windows/world_core.windows.template_debug.x86_64.dll
+          test -f bin/windows/world_core.windows.template_release.x86_64.dll
+          ls -lh bin/windows/world_core.windows.*.dll
+
       - name: Verify Zero MinGW Runtime DLL Dependencies
         shell: bash
         run: |
@@ -316,7 +346,9 @@ jobs:
           for dll in \
             bin/windows/fight_core.windows.template_debug.x86_64.dll \
             bin/windows/fight_core.windows.template_release.x86_64.dll \
-            bin/windows/fight_core_py.dll; do
+            bin/windows/fight_core_py.dll \
+            bin/windows/world_core.windows.template_debug.x86_64.dll \
+            bin/windows/world_core.windows.template_release.x86_64.dll; do
             echo "== DLL imports for ${dll} =="
             imports="$(objdump -p "$dll" | grep -i "DLL Name:")"
             printf '%s\n' "$imports"
@@ -327,7 +359,7 @@ jobs:
           done
 
   native-asan-ubsan:
-    name: Native FightCore ASan + UBSan Parity Smoke (Linux)
+    name: Native FightCore & WorldCore ASan + UBSan Smoke (Linux)
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -559,3 +591,18 @@ jobs:
           ASAN_OPTIONS="detect_leaks=1:halt_on_error=1:abort_on_error=1" \
           UBSAN_OPTIONS="print_stacktrace=1:halt_on_error=1" \
             "${rb_dir}/rating_batch_asan" "$rb_dir"
+
+      - name: Run WorldCore ASan + UBSan Solver Smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          wc_dir="${RUNNER_TEMP}/wc_smoke"
+          mkdir -p "$wc_dir"
+          g++ -std=c++17 -fno-exceptions -ffp-contract=off -Wall -Wextra -Werror \
+            -O1 -g -fno-omit-frame-pointer \
+            -fsanitize=address,undefined -fno-sanitize-recover=all \
+            -Inative/world_core/src \
+            native/world_core/test_smoke.cpp -o "${wc_dir}/world_core_smoke"
+          ASAN_OPTIONS="detect_leaks=1:halt_on_error=1:abort_on_error=1" \
+          UBSAN_OPTIONS="print_stacktrace=1:halt_on_error=1" \
+            "${wc_dir}/world_core_smoke"
