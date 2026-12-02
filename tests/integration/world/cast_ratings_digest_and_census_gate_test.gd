@@ -320,6 +320,7 @@ func test_ac2_and_ac3_shipped_cast_ratings_5000_npc_census_and_budgets() -> void
 	var bad_owner := 0
 	var cast_by_r := [0, 0, 0, 0, 0]
 	var cast_way_by_r := [0, 0, 0, 0, 0]
+	var cast_scripted_r2_plus := 0
 	var cast_way_bad_facts := 0
 	var cast_way_non_abstract := 0
 	for p in db.all("people"):
@@ -351,6 +352,8 @@ func test_ac2_and_ac3_shipped_cast_ratings_5000_npc_census_and_budgets() -> void
 					cast_way_non_abstract += 1
 				if DaoWay.npc_way_facts(db, str(p.id)).size() != 1:
 					cast_way_bad_facts += 1
+			elif cr >= 2 and not Dictionary(p.get("scripted_dao", {})).is_empty():
+				cast_scripted_r2_plus += 1
 		var cols: Array = Array(p.get("insect_colonies", []))
 		if not cols.is_empty():
 			proc_colonies += cols.size()
@@ -374,10 +377,12 @@ func test_ac2_and_ac3_shipped_cast_ratings_5000_npc_census_and_budgets() -> void
 	var cast_r2_plus_total: int = int(cast_by_r[2]) + int(cast_by_r[3]) + int(cast_by_r[4])
 	var cast_r2_plus_ways: int = int(cast_way_by_r[2]) + int(cast_way_by_r[3]) + int(cast_way_by_r[4])
 	assert_eq(cast_r2_plus_total, 202, "202 living authored R2-R4 cast elders")
-	assert_true(cast_r2_plus_ways >= 80 and cast_r2_plus_ways <= 125,
-		"R2-R4 authored cast Way holders %d/%d inside [80..125] (~50%% npc_dao_chance)" % [cast_r2_plus_ways, cast_r2_plus_total])
-	assert_true(int(cast_way_by_r[2]) > 0 and int(cast_way_by_r[3]) > 0 and int(cast_way_by_r[4]) > 0,
-		"R2 (%d), R3 (%d), and R4 (%d) authored cast all have Day-1 Way holders" % [int(cast_way_by_r[2]), int(cast_way_by_r[3]), int(cast_way_by_r[4])])
+	assert_eq(cast_r2_plus_ways, 133,
+		"canonical Cast Dao spec: 133/202 living R2-R4 authored cast hold a Way at Year 0 (got %d/%d)" % [cast_r2_plus_ways, cast_r2_plus_total])
+	assert_eq(int(cast_way_by_r[2]), 104, "104/173 R2 Ket Dan authored cast hold a Way at Year 0")
+	assert_eq(int(cast_way_by_r[3]), 27, "27/27 R3 Nguyen Anh authored cast hold a Way at Year 0")
+	assert_eq(int(cast_way_by_r[4]), 2, "2/2 R4 Hoa Than authored cast hold a Way at Year 0")
+	assert_eq(cast_scripted_r2_plus, 69, "69/202 living R2-R4 authored cast have scripted future Dao awakenings")
 	assert_eq(cast_way_non_abstract, 0, "all cast Way holders carry exactly 1 abstract Way")
 	assert_eq(cast_way_bad_facts, 0, "every cast Way holder has exactly 1 WorldDB npc_dao_way fact")
 

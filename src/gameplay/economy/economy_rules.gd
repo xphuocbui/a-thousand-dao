@@ -15,8 +15,8 @@ extends RefCounted
 
 
 ## Formula A: a region's market access from its distance [param d_r] (tiles to the hub), the holder's Trade and
-## Military levels and whether war touches it. {reach, safe, acc}.
-static func access(cfg: Dictionary, d_r: float, trade_level: int, military_level: int, war: bool) -> Dictionary:
+## Military levels (including fractional Great Projects equivalents) and whether war touches it. {reach, safe, acc}.
+static func access(cfg: Dictionary, d_r: float, trade_level: float, military_level: float, war: bool) -> Dictionary:
 	var a: Dictionary = cfg.access
 	var tm: float = trade_mult(cfg, trade_level)
 	var reach: float = exp(-d_r / (float(a.d_reach) * tm))

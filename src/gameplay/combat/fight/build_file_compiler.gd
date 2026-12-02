@@ -835,6 +835,8 @@ func _to_build(d: Dictionary, r: int, who: String) -> Dictionary:
 		b["tags"] = Array(d.tags).duplicate()
 	if d.get("life") is Dictionary and not (d.life as Dictionary).is_empty():
 		b["life"] = (d.life as Dictionary).duplicate()
+	else:
+		b.erase("life")   # late build field: absent while empty, matching fight.py / LATE_BUILD_FIELDS
 	b["states"] = Array(d.get("states", [])).duplicate(true)
 	if d.has("divine_sense"):
 		b["divine_sense"] = float(d.divine_sense)

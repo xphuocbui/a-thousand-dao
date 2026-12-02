@@ -1246,7 +1246,7 @@ func _gp_stage_pips(stage: int, max_stages: int, eff_stage: int, standing_state:
 		if standing_state == "damaged" and i == damaged_stage:
 			out += "◈"
 		elif standing_state == "unpaid" and i <= stage:
-			out += "◌"
+			out += "◇"
 		elif i <= eff_stage:
 			out += "●"
 		else:
@@ -1469,7 +1469,7 @@ func _build_gp_card(gp: Dictionary, parent: Control) -> void:
 
 	var jump_btn := Button.new()
 	jump_btn.name = "GpCameraJump_" + pid
-	jump_btn.text = "⌖"
+	jump_btn.text = "◈"
 	jump_btn.custom_minimum_size = Vector2(32, 32)
 	jump_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	jump_btn.accessibility_name = "%s: %s" % [place_nm, title_s]
@@ -1478,7 +1478,7 @@ func _build_gp_card(gp: Dictionary, parent: Control) -> void:
 	meta_flow.add_child(jump_btn)
 
 	if maint == "upkept":
-		var mp := _badge("⚙ " + _t("gp.maintenance.upkept"), Color("#5E4316"), Illustrated.BONE, compact)
+		var mp := _badge("❖ " + _t("gp.maintenance.upkept"), Color("#5E4316"), Illustrated.BONE, compact)
 		mp.name = "GpMaintPill_" + pid
 		TooltipLayer.set_tip(mp, {"title": _t("gp.maintenance.upkept"), "summary": _t("ui.province.gp.upkeep_priority_note")})
 		meta_flow.add_child(mp)
@@ -1489,7 +1489,7 @@ func _build_gp_card(gp: Dictionary, parent: Control) -> void:
 		meta_flow.add_child(mp)
 
 	if is_patron:
-		var pat := _badge("★ " + _t("ui.province.gp.patron.badge"), Illustrated.CINNABAR, Illustrated.BONE, compact)
+		var pat := _badge("✦ " + _t("ui.province.gp.patron.badge"), Illustrated.CINNABAR, Illustrated.BONE, compact)
 		pat.name = "GpPatronSeal_" + pid
 		TooltipLayer.set_tip(pat, {"title": _t("ui.province.gp.patron.badge"), "summary": _t("ui.province.gp.patron.tooltip")})
 		meta_flow.add_child(pat)
@@ -1549,7 +1549,7 @@ func _build_gp_card(gp: Dictionary, parent: Control) -> void:
 			pills.add_child(_badge("✓ " + _t("gp.state.intact"), Color("#14523B"), Illustrated.BONE, compact))
 		"unpaid":
 			var ubg: Color = Illustrated.CINNABAR if unpaid_s >= maxi(1, ruin_s - 1) else Color("#5E4316")
-			var up_pill := _badge("⚠ %s (%d/%d)" % [_t("gp.state.unpaid"), unpaid_s, ruin_s], ubg, Illustrated.BONE, compact)
+			var up_pill := _badge("[!] %s (%d/%d)" % [_t("gp.state.unpaid"), unpaid_s, ruin_s], ubg, Illustrated.BONE, compact)
 			up_pill.name = "GpUnpaidPill_" + pid
 			TooltipLayer.set_tip(up_pill, {"title": _t("gp.state.unpaid"), "summary": _t("ui.province.gp.stage_paused_unpaid")})
 			pills.add_child(up_pill)
@@ -1573,7 +1573,7 @@ func _build_gp_card(gp: Dictionary, parent: Control) -> void:
 		pills.add_child(fp)
 	elif wp == "building":
 		var paused_u: bool = bool(gp.get("work_paused_unpaid", false)) or ss == "unpaid"
-		var b_text: String = ("⚠ %s (%s, %d)" % [_t("gp.work.building"), _t("gp.state.unpaid"), seas_left]) if paused_u else ("⚒ %s (%d)" % [_t("gp.work.building"), seas_left])
+		var b_text: String = ("[!] %s (%s, %d)" % [_t("gp.work.building"), _t("gp.state.unpaid"), seas_left]) if paused_u else ("▸ %s (%d)" % [_t("gp.work.building"), seas_left])
 		var bp := _badge(b_text, Color("#5E4316") if paused_u else Color("#14523B"), Illustrated.BONE, compact)
 		bp.name = "GpWorkPill_" + pid
 		pills.add_child(bp)
@@ -1622,7 +1622,7 @@ func _build_gp_card(gp: Dictionary, parent: Control) -> void:
 		perk_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		perk_lbl.add_theme_font_size_override(&"font_size", sub_fs)
 		if perk_unlocked:
-			perk_lbl.text = "★ %s — %s" % [perk_nm, perk_desc]
+			perk_lbl.text = "✦ %s — %s" % [perk_nm, perk_desc]
 			perk_lbl.add_theme_color_override(&"font_color", Color("#14523B"))
 		else:
 			perk_lbl.text = "◈ " + _t("ui.province.gp.perk_locked", {"max_stages": max_stages, "perk_name": perk_nm})
@@ -1717,7 +1717,7 @@ func _build_gp_card(gp: Dictionary, parent: Control) -> void:
 				ptr_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				ptr_lbl.add_theme_font_size_override(&"font_size", sub_fs)
 				if is_patron:
-					ptr_lbl.text = "★ " + _t("ui.province.gp.patron.earned") + " ✓"
+					ptr_lbl.text = "✦ " + _t("ui.province.gp.patron.earned") + " ✓"
 					ptr_lbl.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
 				else:
 					ptr_lbl.text = _t("ui.province.gp.patron.tracker", {"needed": _fmt_int(int(gp.get("patron_needed_lt", 0)))})
@@ -1782,7 +1782,7 @@ func _build_gp_pledge_stepper(gp: Dictionary, parent: Control, look_locked: bool
 	parent.add_child(toggle_row)
 	var pbtn := Button.new()
 	pbtn.name = "GpPledgeToggle_" + pid
-	pbtn.text = _t("ui.province.gp.pledge.btn") + (" ▴" if is_open else " ▾")
+	pbtn.text = _t("ui.province.gp.pledge.btn") + (" ▲" if is_open else " ▾")
 	pbtn.custom_minimum_size = Vector2(96, 32)
 	pbtn.add_theme_font_size_override(&"font_size", sub_fs)
 	pbtn.disabled = not can_pledge
@@ -2030,7 +2030,7 @@ func _build_gp_pledge_stepper(gp: Dictionary, parent: Control, look_locked: bool
 			grants_patron = (pledged_total + amt >= patron_abs) or (pledged_stage + amt >= thr_stage)
 		pat_callout.visible = grants_patron
 		if grants_patron:
-			pat_callout.text = "★ " + _t("ui.province.gp.patron.grants") + " ✓"
+			pat_callout.text = "✦ " + _t("ui.province.gp.patron.grants") + " ✓"
 		fill_lbl.visible = amt >= rem_lt
 		if fill_lbl.visible:
 			fill_lbl.text = _t("ui.province.gp.pledge.fills_pool", {"seasons": build_seas})
@@ -2076,7 +2076,7 @@ func _build_gp_work_controls(gp: Dictionary, parent: Control, look_locked: bool)
 		parent.add_child(row_w)
 		var cbtn := Button.new()
 		cbtn.name = "GpCommissionToggle_" + pid
-		cbtn.text = _t("ui.province.gp.work_start.commission") + (" ▴" if is_open else " ▾")
+		cbtn.text = _t("ui.province.gp.work_start.commission") + (" ▲" if is_open else " ▾")
 		cbtn.custom_minimum_size = Vector2(120, 32)
 		cbtn.add_theme_font_size_override(&"font_size", sub_fs)
 		cbtn.disabled = not can_start
@@ -2258,7 +2258,7 @@ func _build_place_perk_banner(v: Dictionary, pid: String, parent: Control) -> vo
 		ppill.name = "GpPassivePerkPill_" + pid
 		bcol.add_child(ppill)
 		var pinfo := Label.new()
-		pinfo.text = "★ %s — %s" % [perk_nm, perk_desc]
+		pinfo.text = "✦ %s — %s" % [perk_nm, perk_desc]
 		pinfo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		pinfo.focus_mode = Control.FOCUS_ALL
 		pinfo.add_theme_font_size_override(&"font_size", sub_fs)
@@ -2269,7 +2269,7 @@ func _build_place_perk_banner(v: Dictionary, pid: String, parent: Control) -> vo
 
 	# Active Signature Landmark Perk Banner
 	var hdr := Label.new()
-	hdr.text = "★ %s" % perk_nm
+	hdr.text = "✦ %s" % perk_nm
 	hdr.focus_mode = Control.FOCUS_ALL
 	hdr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hdr.add_theme_font_size_override(&"font_size", 13 if compact else 14)
@@ -2287,7 +2287,7 @@ func _build_place_perk_banner(v: Dictionary, pid: String, parent: Control) -> vo
 			pill_text = "✓ " + _t("gp.access.free_member")
 			pill_bg = Color("#14523B")
 		"free_patron":
-			pill_text = "★ " + _t("gp.access.free_patron")
+			pill_text = "✦ " + _t("gp.access.free_patron")
 			pill_bg = Illustrated.CINNABAR
 			pill_tip = {"title": _t("gp.access.free_patron"), "summary": _t("ui.province.gp.patron.tooltip")}
 		"free_unheld":
@@ -2398,7 +2398,7 @@ func _build_place_perk_banner(v: Dictionary, pid: String, parent: Control) -> vo
 			var ap_reason_k: String = str(acc.get("auto_pause_reason", ""))
 			var ap_banner := Label.new()
 			ap_banner.name = "GpAutoPauseBanner_" + pid
-			ap_banner.text = "⚠ " + _t("ui.province.gp.access.auto_pause_banner", {"reason": _gp_resolve(ap_reason_k, ap_reason_k)})
+			ap_banner.text = "[!] " + _t("ui.province.gp.access.auto_pause_banner", {"reason": _gp_resolve(ap_reason_k, ap_reason_k)})
 			ap_banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			ap_banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			ap_banner.add_theme_font_size_override(&"font_size", sub_fs)

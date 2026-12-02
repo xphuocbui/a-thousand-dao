@@ -1157,7 +1157,7 @@ static func _gp_stage_pips(stage: int, max_stages: int, eff_stage: int, standing
 		if standing_state == "damaged" and i == damaged_stage:
 			out += "◈"
 		elif standing_state == "unpaid" and i <= stage:
-			out += "◌"
+			out += "◇"
 		elif i <= eff_stage:
 			out += "●"
 		else:
@@ -1301,7 +1301,7 @@ func _build_tu_linh_gp_cut(w: Dictionary, cut: Dictionary, parent: Control) -> v
 		if auto_paused:
 			var ap_ban := Label.new()
 			ap_ban.name = "TuLinhAutoPauseBanner"
-			ap_ban.text = "⚠ " + _t("ui.province.gp.access.auto_pause_banner", {"reason": _gp_resolve(ap_reason, ap_reason)})
+			ap_ban.text = "[!] " + _t("ui.province.gp.access.auto_pause_banner", {"reason": _gp_resolve(ap_reason, ap_reason)})
 			ap_ban.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			ap_ban.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			ap_ban.add_theme_font_size_override(&"font_size", 13)
@@ -1368,7 +1368,7 @@ func _build_monument(v: Dictionary, gp: Dictionary) -> void:
 		gd_card.add_theme_stylebox_override(&"panel", Illustrated.recess(Color("#F2E4C2"), Color("#6E4600"), 1, 7.0, 3))
 		_into.add_child(gd_card)
 		var gdl := Label.new()
-		gdl.text = "⚠ " + _t("ui.abode.monument.grade_drop_banner")
+		gdl.text = "[!] " + _t("ui.abode.monument.grade_drop_banner")
 		gdl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		gdl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		gdl.add_theme_font_size_override(&"font_size", 13)
@@ -1486,7 +1486,7 @@ func _build_monument_unlocked(gp: Dictionary, away_locked: bool, look_locked: bo
 
 	var toggle_btn := Button.new()
 	toggle_btn.name = "MonumentPickerToggle"
-	toggle_btn.text = _t("ui.abode.monument.btn_commission") + (" ▴" if _monument_picker_open else " ▾")
+	toggle_btn.text = _t("ui.abode.monument.btn_commission") + (" ▲" if _monument_picker_open else " ▾")
 	toggle_btn.custom_minimum_size = Vector2(0, 32)
 	toggle_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	toggle_btn.pressed.connect(func():
@@ -1546,7 +1546,7 @@ func _build_monument_unlocked(gp: Dictionary, away_locked: bool, look_locked: bo
 		nm_lbl.add_theme_color_override(&"font_color", Illustrated.INK)
 		head_flow.add_child(nm_lbl)
 		if maint == "upkept":
-			head_flow.add_child(_gp_pill("⚙ " + _t("gp.maintenance.upkept"), Color("#5E4316")))
+			head_flow.add_child(_gp_pill("❖ " + _t("gp.maintenance.upkept"), Color("#5E4316")))
 		else:
 			head_flow.add_child(_gp_pill("◆ " + _t("gp.maintenance.permanent"), Color("#14523B")))
 
@@ -1564,7 +1564,7 @@ func _build_monument_unlocked(gp: Dictionary, away_locked: bool, look_locked: bo
 			var pk_lbl := Label.new()
 			pk_lbl.focus_mode = Control.FOCUS_ALL
 			pk_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			pk_lbl.text = "★ %s — %s" % [perk_nm, perk_desc]
+			pk_lbl.text = "✦ %s — %s" % [perk_nm, perk_desc]
 			pk_lbl.add_theme_font_size_override(&"font_size", 12)
 			pk_lbl.add_theme_color_override(&"font_color", Color(Illustrated.INK, 0.84))
 			TooltipLayer.set_tip(pk_lbl, structured_breakdown_tip(perk_nm, cd.get("perk_breakdown", {}), perk_desc, _loc()))
@@ -1654,7 +1654,7 @@ func _build_monument_active(gp: Dictionary, rec: Dictionary, away_locked: bool, 
 	tlbl.add_theme_color_override(&"font_color", Illustrated.INK)
 	hflow.add_child(tlbl)
 	if maint == "upkept":
-		hflow.add_child(_gp_pill("⚙ " + _t("gp.maintenance.upkept"), Color("#5E4316")))
+		hflow.add_child(_gp_pill("❖ " + _t("gp.maintenance.upkept"), Color("#5E4316")))
 	else:
 		hflow.add_child(_gp_pill("◆ " + _t("gp.maintenance.permanent"), Color("#14523B")))
 	var hlbl := Label.new()
@@ -1678,15 +1678,15 @@ func _build_monument_active(gp: Dictionary, rec: Dictionary, away_locked: bool, 
 			srow.add_child(_gp_pill("✓ " + _t("gp.state.intact"), Color("#14523B")))
 		"unpaid":
 			var ubg: Color = Illustrated.CINNABAR if unpaid_s >= maxi(1, ruin_s - 1) else Color("#5E4316")
-			srow.add_child(_gp_pill("⚠ %s (%d/%d)" % [_t("gp.state.unpaid"), unpaid_s, ruin_s], ubg))
+			srow.add_child(_gp_pill("[!] %s (%d/%d)" % [_t("gp.state.unpaid"), unpaid_s, ruin_s], ubg))
 		"damaged":
-			srow.add_child(_gp_pill("⚡ %s (%d)" % [_t("gp.state.damaged"), damaged_s], Illustrated.CINNABAR))
+			srow.add_child(_gp_pill("✗ %s (%d)" % [_t("gp.state.damaged"), damaged_s], Illustrated.CINNABAR))
 	if wp == "funding":
 		var wtxt: String = "◆ %s: %s" % [_t("gp.work.funding"), _t("gp.work." + (wm if wm != "" else "stage"))]
 		srow.add_child(_gp_pill(wtxt, Color("#1F4580")))
 	elif wp == "building":
 		var paused_u: bool = bool(rec.get("work_paused_unpaid", false)) or ss == "unpaid"
-		var btxt: String = ("⚠ %s (%s, %d)" % [_t("gp.work.building"), _t("gp.state.unpaid"), seas_left]) if paused_u else ("⚒ %s (%d)" % [_t("gp.work.building"), seas_left])
+		var btxt: String = ("[!] %s (%s, %d)" % [_t("gp.work.building"), _t("gp.state.unpaid"), seas_left]) if paused_u else ("▸ %s (%d)" % [_t("gp.work.building"), seas_left])
 		srow.add_child(_gp_pill(btxt, Color("#5E4316") if paused_u else Color("#14523B")))
 	else:
 		srow.add_child(_gp_pill("— " + _t("gp.work.idle"), Color("#2A1A12")))
@@ -1708,7 +1708,7 @@ func _build_monument_active(gp: Dictionary, rec: Dictionary, away_locked: bool, 
 		ucard.add_theme_stylebox_override(&"panel", Illustrated.recess(Color("#F5E2BC"), Illustrated.CINNABAR, 1, 6.0, 3))
 		col.add_child(ucard)
 		var ulbl := Label.new()
-		ulbl.text = "⚠ " + _t("ui.abode.monument.unpaid_banner", {"unpaid": unpaid_s, "ruin": ruin_s})
+		ulbl.text = "[!] " + _t("ui.abode.monument.unpaid_banner", {"unpaid": unpaid_s, "ruin": ruin_s})
 		ulbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		ulbl.add_theme_font_size_override(&"font_size", 12)
 		ulbl.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
@@ -1740,7 +1740,7 @@ func _build_monument_active(gp: Dictionary, rec: Dictionary, away_locked: bool, 
 		pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		pl.add_theme_font_size_override(&"font_size", 13)
 		if bool(rec.get("perk_unlocked", false)):
-			pl.text = "★ %s — %s" % [pnm, pdesc]
+			pl.text = "✦ %s — %s" % [pnm, pdesc]
 			pl.add_theme_color_override(&"font_color", Color("#14523B"))
 		else:
 			pl.text = "◈ " + _t("ui.province.gp.perk_locked", {"max_stages": max_stages, "perk_name": pnm})
@@ -1811,7 +1811,7 @@ func _build_monument_pledge_stepper(rec: Dictionary, parent: Control, away_locke
 
 	var tog_btn := Button.new()
 	tog_btn.name = "MonumentPledgeToggle"
-	tog_btn.text = _t("ui.province.gp.pledge.btn") + (" ▴" if _monument_pledge_open else " ▾")
+	tog_btn.text = _t("ui.province.gp.pledge.btn") + (" ▲" if _monument_pledge_open else " ▾")
 	tog_btn.custom_minimum_size = Vector2(96, 32)
 	tog_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	tog_btn.pressed.connect(func():

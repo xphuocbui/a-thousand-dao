@@ -1,7 +1,7 @@
 extends DaoTestSuite
 ## Story 005 (AC-1 / AC-L10N-06, AC-L10N-11):
 ## - Complete P0 Tier-2 overlays under assets/data/l10n/{vi,en}/ (meta_achievements 40 badges +
-##   6 categories, combat_effects 695 immutable canonical keys, traits 151 traits, ui_terms, etc.).
+##   6 categories, combat_effects 2,188 immutable canonical keys, traits 151 traits, ui_terms, etc.).
 ## - DataRegistry.load_dir("res://assets/data") contains 0 l10n/ entries and data.bin byte delta is 0.
 ## - Lazy Tier-2 locale swap completes in < 50 ms.
 ## - CodexWindow 11th Achievements tab & TooltipLayer resolve Tier-2 overlays across vi <-> en.
@@ -110,10 +110,10 @@ func test_meta_achievements_40_badges_and_6_categories_resolve_in_vi_and_en() ->
 	cw.free()
 
 
-func test_combat_effects_695_keys_traits_151_tooltip_and_swap_speed() -> void:
+func test_combat_effects_2188_keys_traits_151_tooltip_and_swap_speed() -> void:
 	var gd := game_data()
 	var ce: Dictionary = gd.file("combat_effects").get("effects", {})
-	assert_eq(ce.size(), 695, "all 695 canonical combat_effects.json keys intact (474 base + 221 #39 Way)")
+	assert_eq(ce.size(), 2188, "all 2188 canonical combat_effects.json keys intact (474 base + 1,714 #39 Way across all 93 Ways)")
 
 	var effect_icons: Dictionary = gd.file("ui_hud").get("fight_screen", {}).get("effect_icons", {})
 	var icon_count: int = 0
@@ -125,7 +125,7 @@ func test_combat_effects_695_keys_traits_151_tooltip_and_swap_speed() -> void:
 	var loc := _make_loc("en")
 	loc.set_strict_missing_markers(true)
 
-	# Verify every single one of the 695 combat_effects keys resolves in both en & vi
+	# Verify every single one of the 2,188 combat_effects keys resolves in both en & vi
 	for loc_code in ["en", "vi"]:
 		loc.set_locale(loc_code)
 		for ek in ce.keys():

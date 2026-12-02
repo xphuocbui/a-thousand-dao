@@ -72,10 +72,13 @@ func test_the_economy_takes_each_provinces_production_at_its_access() -> void:
 	var cfg: Dictionary = gd.file(WorldEconomy.FILE)
 	var sect: Dictionary = _db.get_record("sects", str(m.sect_id))
 	var lv: Dictionary = sect.get("levels", {})
+	var tr_lv: float = float(lv.get("trade", 0)) + GreatProjects.market_trade_equiv(gd, _db, m)
+	var mil_lv: float = float(lv.get("military", 0))
 	var want := {}
 	for rid in m.regions:
 		var r: Dictionary = _db.get_record("regions", rid)
-		var safe: float = float(EconomyRules.access(cfg, float(m.regions[rid].d), int(lv.get("trade", 0)), int(lv.get("military", 0)), bool(r.get("war", false))).safe)
+		var mil_r: float = mil_lv + GreatProjects.region_military_safe_equiv(gd, _db, str(rid))
+		var safe: float = float(EconomyRules.access(cfg, float(m.regions[rid].d), tr_lv, mil_r, bool(r.get("war", false))).safe)
 		for v in _db.all(Provinces.TABLE):
 			if str(v.kind) != "settlement" or str(v.region_id) != str(rid):
 				continue
