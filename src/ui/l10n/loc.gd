@@ -168,9 +168,18 @@ func is_strict_missing_markers() -> bool:
 	return _strict_missing
 
 
+const _MAX_CACHED_OVERLAY_LOCALES: int = 4
+
+## Clears the lazy Tier-2 overlay caches (normally retained per locale across [method set_locale]
+## switches to avoid re-parsing large JSON overlays such as [code]world_history.json[/code]).
+func clear_overlay_cache() -> void:
+	_overlay_cache.clear()
+	_overlay_doc_cache.clear()
+
+
 ## Switches the active locale, clamping unsupported codes to [code]default_fallback_locale[/code],
-## updating the [TranslationDomain], clearing the lazy Tier-2 overlay cache (< 50 ms), rebinding
-## [member fmt], and emitting [signal locale_changed].
+## updating the [TranslationDomain], preserving locale-keyed lazy Tier-2 overlay caches (< 50 ms),
+## rebinding [member fmt], and emitting [signal locale_changed].
 func set_locale(locale: String) -> String:
 	var req: String = locale.strip_edges()
 	var next: String = req if (req == PSEUDO_LOCALE or _enabled.has(req)) else _default_fallback
@@ -179,8 +188,6 @@ func set_locale(locale: String) -> String:
 	_ensure_catalog_loaded(_default_fallback)
 	_ensure_catalog_loaded(backing)
 	_domain.set_locale_override(backing)
-	_overlay_cache.clear()
-	_overlay_doc_cache.clear()
 	if fmt != null:
 		fmt.set_locale(_active_locale)
 	locale_changed.emit(_active_locale)
@@ -519,10 +526,12 @@ func render_chronicle(event_rec: Dictionary, resolver: Callable = Callable()) ->
 	var text_key: String = str(event_rec.get("text_key", data_d.get("text_key", ""))).strip_edges()
 	if not text_key.is_empty():
 		var raw_params_v: Variant = event_rec.get("text_params", data_d.get("text_params", {}))
-		var params: Dictionary = (raw_params_v as Dictionary).duplicate(true) if raw_params_v is Dictionary else {}
-		params = _enrich_chronicle_params(params, resolver)
-		if has_key(text_key):
-			return t(text_key, params)
+		var params: Dictionary = _enrich_chronicle_params(raw_params_v as Dictionary if raw_params_v is Dictionary else {}, resolver)
+		var ui_tpl: String = _try_ui_template(text_key, "")
+		if not ui_tpl.is_empty():
+			if _active_locale == PSEUDO_LOCALE:
+				ui_tpl = pseudo_transform(ui_tpl)
+			return substitute_tokens(ui_tpl, params)
 		var backing: String = _backing_locale()
 		var tpl: String = _lookup_overlay_field(backing, "world_generation", text_key, "text")
 		if tpl.is_empty() and text_key.begins_with("history."):
@@ -587,6 +596,28 @@ func _ensure_catalog_loaded(locale_code: String) -> void:
 				return
 
 
+func _try_ui_template(key: String, ctx: String) -> String:
+	var backing: String = _backing_locale()
+	_ensure_catalog_loaded(backing)
+	var k_sn := StringName(key)
+	var ctx_sn := StringName(ctx)
+
+	var tr_eff: Translation = _catalogs.get(backing) as Translation
+	if tr_eff != null:
+		var eff_msg: StringName = tr_eff.get_message(k_sn, ctx_sn)
+		if eff_msg != &"":
+			return String(eff_msg)
+
+	if backing != _default_fallback:
+		_ensure_catalog_loaded(_default_fallback)
+		var tr_fb: Translation = _catalogs.get(_default_fallback) as Translation
+		if tr_fb != null:
+			var fb_msg: StringName = tr_fb.get_message(k_sn, ctx_sn)
+			if fb_msg != &"":
+				return String(fb_msg)
+	return ""
+
+
 func _resolve_ui_template(key: String, ctx: String) -> String:
 	var backing: String = _backing_locale()
 	_ensure_catalog_loaded(backing)
@@ -594,8 +625,10 @@ func _resolve_ui_template(key: String, ctx: String) -> String:
 	var ctx_sn := StringName(ctx)
 
 	var tr_eff: Translation = _catalogs.get(backing) as Translation
-	if tr_eff != null and tr_eff.get_message(k_sn, ctx_sn) != &"":
-		return String(_domain.translate(k_sn, ctx_sn))
+	if tr_eff != null:
+		var eff_msg: StringName = tr_eff.get_message(k_sn, ctx_sn)
+		if eff_msg != &"":
+			return String(eff_msg)
 
 	if backing != _default_fallback:
 		_ensure_catalog_loaded(_default_fallback)
@@ -625,8 +658,10 @@ func _resolve_ui_plural_template(key: String, plural_key: String, n: Variant, ct
 	var i_pl: int = plural_index(backing, n)
 	var int_n: int = 1 if i_pl == 0 else 2
 	var tr_eff: Translation = _catalogs.get(backing) as Translation
-	if tr_eff != null and tr_eff.get_plural_message(k_sn, pk_sn, int_n, ctx_sn) != &"":
-		return String(_domain.translate_plural(k_sn, pk_sn, int_n, ctx_sn))
+	if tr_eff != null:
+		var eff_msg: StringName = tr_eff.get_plural_message(k_sn, pk_sn, int_n, ctx_sn)
+		if eff_msg != &"":
+			return String(eff_msg)
 
 	if backing != _default_fallback:
 		_ensure_catalog_loaded(_default_fallback)
@@ -662,10 +697,25 @@ func _lookup_overlay_field(locale_code: String, domain: String, record_id: Strin
 	return _non_empty_str(rec.get(field))
 
 
+func _evict_overlay_locales_if_needed(keep_locale: String) -> void:
+	if _overlay_doc_cache.size() < _MAX_CACHED_OVERLAY_LOCALES:
+		return
+	var active_backing: String = _backing_locale()
+	var to_drop: Array[String] = []
+	for k in _overlay_doc_cache:
+		var ks: String = str(k)
+		if ks != keep_locale and ks != active_backing and ks != _default_fallback:
+			to_drop.append(ks)
+	for ks in to_drop:
+		_overlay_doc_cache.erase(ks)
+		_overlay_cache.erase(ks)
+
+
 func _load_overlay_doc(locale_code: String, domain: String) -> Dictionary:
 	if locale_code.is_empty() or domain.is_empty() or _overlay_root.is_empty():
 		return {}
 	if not _overlay_doc_cache.has(locale_code):
+		_evict_overlay_locales_if_needed(locale_code)
 		_overlay_doc_cache[locale_code] = {}
 	var loc_map: Dictionary = _overlay_doc_cache[locale_code] as Dictionary
 	if loc_map.has(domain):

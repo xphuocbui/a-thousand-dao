@@ -28,6 +28,8 @@ const ITEM_GROUPS := [["artifact", "items_artifacts", "bases", "Artifacts"], ["p
 
 static var _trait_index_loaded: bool = false
 static var _trait_index: Dictionary = {}
+static var _item_icon_cache: Dictionary = {}   # "kind|id" -> res:// path or "placeholder" (locale-independent)
+static var _trait_icon_cache: Dictionary = {}  # trait_id -> res:// path or "placeholder" (locale-independent)
 static var _cache_locale: String = ""
 static var _categories_cache: Array = []
 static var _view_cache: Dictionary = {}
@@ -94,13 +96,22 @@ static func _load_trait_index() -> Dictionary:
 ## The painted icon of item template [param kind]_[param id], or "placeholder" when its file is missing (the window
 ## then shows PlaceholderArt; entries that never have art, like terms and realms, carry "").
 static func item_icon(kind: String, id: String) -> String:
+	var cache_key: String = kind + "|" + id
+	var cached: Variant = _item_icon_cache.get(cache_key)
+	if cached is String:
+		return cached as String
 	var p: String = "res://assets/icons/items/%s_%s.png" % [kind, id]
-	return p if ResourceLoader.exists(p) else "placeholder"   # should have art: the window shows the stripes
+	var res: String = p if ResourceLoader.exists(p) else "placeholder"   # should have art: the window shows the stripes
+	_item_icon_cache[cache_key] = res
+	return res
 
 
 ## The trait medallion of [param id] resolved via assets/icons/traits/index.json (falling back to traits/<id>.png),
 ## or "placeholder" when its file is missing.
 static func trait_icon(id: String) -> String:
+	var cached: Variant = _trait_icon_cache.get(id)
+	if cached is String:
+		return cached as String
 	var idx: Dictionary = _load_trait_index()
 	if idx.has(id):
 		var rec: Variant = idx[id]
@@ -109,9 +120,12 @@ static func trait_icon(id: String) -> String:
 			if rel != "":
 				var p_idx: String = "res://assets/icons/" + rel
 				if ResourceLoader.exists(p_idx):
+					_trait_icon_cache[id] = p_idx
 					return p_idx
 	var p: String = "res://assets/icons/traits/%s.png" % id
-	return p if ResourceLoader.exists(p) else "placeholder"
+	var res: String = p if ResourceLoader.exists(p) else "placeholder"
+	_trait_icon_cache[id] = res
+	return res
 
 
 ## The view for [param key]: "" (the index) -> {index: true, categories}; an entry -> {key, category, title, name_vi,

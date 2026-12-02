@@ -62,14 +62,20 @@ const _REQUIRED_CONSTANTS := [
 ]
 
 static var _cache_mutex: Mutex = Mutex.new()
-## gd.get_instance_id() -> {src, schema_version, baseline, constants, way_ids, way_by_id, graphs}
+## gd.get_instance_id() -> {src, realms_src, frozen, schema_version, baseline, constants, c_cost, c_dao, dao_premium, npc_dao_share, way_ids, way_by_id, graphs, pts_by_lv, stage_first}
 static var _cache: Dictionary = {}
+static var _last_gd_id: int = 0
+static var _last_cat: Dictionary = {}
+static var _last_frozen: bool = false
 
 
 ## Clears the internal weak catalog cache (useful for cold-load benchmarks and isolated tests).
 static func clear_cache() -> void:
 	_cache_mutex.lock()
 	_cache.clear()
+	_last_gd_id = 0
+	_last_cat = {}
+	_last_frozen = false
 	_cache_mutex.unlock()
 
 
@@ -78,20 +84,36 @@ static func clear_cache() -> void:
 static func catalog(gd: GameData) -> Dictionary:
 	if gd == null:
 		return _empty_catalog()
+	var gid: int = gd.get_instance_id()
+	var is_frz: bool = gd.is_frozen()
+	_cache_mutex.lock()
+	if gid == _last_gd_id and _last_frozen and is_frz and not _last_cat.is_empty() \
+			and is_instance_id_valid(gid) and is_same(instance_from_id(gid), gd):
+		var fast_cat: Dictionary = _last_cat
+		_cache_mutex.unlock()
+		return fast_cat
+	_cache_mutex.unlock()
+
 	var src: Dictionary = gd.file(DATA_FILE)
 	if src.is_empty():
 		return _empty_catalog()
-	var gid: int = gd.get_instance_id()
+	var realms_src: Dictionary = gd.file("cultivation_realms") if (gd.registry != null and gd.registry.has_file("cultivation_realms")) else {}
 	_cache_mutex.lock()
 	var existing: Variant = _cache.get(gid, null)
 	if existing is Dictionary:
 		var ed: Dictionary = existing as Dictionary
-		if is_same(ed.get("src", null), src):
+		if is_same(ed.get("src", null), src) and is_same(ed.get("realms_src", null), realms_src):
+			if is_frz and not bool(ed.get("frozen", false)):
+				_refresh_catalog_scalars(ed, src)
+				ed["frozen"] = true
+			_last_gd_id = gid
+			_last_cat = ed
+			_last_frozen = is_frz
 			_cache_mutex.unlock()
 			return ed
 	_cache_mutex.unlock()
 
-	var built: Dictionary = _build_catalog_index(src)
+	var built: Dictionary = _build_catalog_index(src, realms_src, is_frz)
 	_cache_mutex.lock()
 	if _cache.size() >= _MAX_CACHE:
 		var dead_ids: Array = []
@@ -103,6 +125,9 @@ static func catalog(gd: GameData) -> Dictionary:
 		if _cache.size() >= _MAX_CACHE:
 			_cache.clear()
 	_cache[gid] = built
+	_last_gd_id = gid
+	_last_cat = built
+	_last_frozen = is_frz
 	_cache_mutex.unlock()
 	return built
 
@@ -1608,39 +1633,29 @@ static func reconcile_character(c: Character, gd: GameData) -> Dictionary:
 static func held_effects(c: Character, gd: GameData) -> Array:
 	if c == null or gd == null or c.way_nodes_open.is_empty():
 		return []
+	var cat: Dictionary = catalog(gd)
 	var seen: Dictionary = {}
-	for raw_wid in c.way_nodes_open.keys():
-		var wid: String = str(raw_wid)
-		var g: Dictionary = _graph_for(gd, wid)
+	for raw_wid in c.way_nodes_open:
+		var arr_v: Variant = c.way_nodes_open[raw_wid]
+		if not (arr_v is Array) or (arr_v as Array).is_empty():
+			continue
+		var wid: String = raw_wid if raw_wid is String else str(raw_wid)
+		var g: Dictionary = _graph_for_cat(cat, wid)
 		if g.is_empty():
 			continue
-		var arr_v: Variant = c.way_nodes_open.get(raw_wid, null)
-		if not (arr_v is Array):
+		var fx_map: Dictionary = g["effect_by_id"] as Dictionary
+		if fx_map.is_empty():
 			continue
-		var nodes_arr: Array = g["nodes"] as Array
-		var is_dense: bool = bool(g["dense"])
-		var n_map: Dictionary = g["node_by_id"] as Dictionary
-		var n_count: int = nodes_arr.size()
 		for raw_nid in arr_v as Array:
 			var nid: int = int(raw_nid)
-			var nd: Dictionary
-			if is_dense:
-				if nid < 0 or nid >= n_count:
-					continue
-				nd = nodes_arr[nid] as Dictionary
-			else:
-				var mv: Variant = n_map.get(nid, null)
-				if not (mv is Dictionary):
-					continue
-				nd = mv as Dictionary
-			if nd.has("effect"):
-				var eff: String = str(nd["effect"])
-				if eff != "":
-					seen[eff] = true
+			var eff_v: Variant = fx_map.get(nid, null)
+			if eff_v != null:
+				seen[eff_v] = true
 	if seen.is_empty():
 		return []
 	var out: Array = seen.keys()
-	out.sort()
+	if out.size() > 1:
+		out.sort()
 	return out
 
 
@@ -1695,12 +1710,22 @@ static func npc_point_split(c: Character, gd: GameData, points_total: int) -> Di
 	var pts: int = maxi(0, points_total)
 	if c == null or c.is_player or c.is_beast or c.ways_unlocked.is_empty() or pts <= 0:
 		return {"p_npc": 0, "map_points": pts, "power_mult": 1.0}
-	var consts: Dictionary = constants(gd) if gd != null else {}
-	var c_cost: int = maxi(1, int(consts.get("dao_node_cost", 2)))
-	var n_count: int = maxi(2, int(consts.get("dao_node_count", 150)))
-	var c_dao: int = (n_count - 1) * c_cost
-	var dao_premium: float = float(consts.get("dao_premium", 1.0))
-	var share: float = clampf(float(consts.get("npc_dao_share", 0.25)), 0.0, 0.99)
+	var c_dao: int = 298
+	var dao_premium: float = 1.0
+	var share: float = 0.25
+	if gd != null:
+		var cat: Dictionary = catalog(gd)
+		if bool(cat.get("frozen", false)):
+			c_dao = int(cat["c_dao"])
+			dao_premium = float(cat["dao_premium"])
+			share = float(cat["npc_dao_share"])
+		else:
+			var consts: Dictionary = cat["constants"] as Dictionary
+			var c_cost: int = maxi(1, int(consts.get("dao_node_cost", 2)))
+			var n_count: int = maxi(2, int(consts.get("dao_node_count", 150)))
+			c_dao = (n_count - 1) * c_cost
+			dao_premium = float(consts.get("dao_premium", 1.0))
+			share = clampf(float(consts.get("npc_dao_share", 0.25)), 0.0, 0.99)
 	var p_npc: int = mini(c_dao, int(floorf(share * float(pts))))
 	var map_points: int = pts - p_npc
 	if map_points <= 0:
@@ -1720,11 +1745,41 @@ static func npc_power_mult(c: Character, gd: GameData) -> float:
 	if c == null or gd == null or c.is_player or c.is_beast \
 			or c.ways_unlocked.is_empty() or not c.way_nodes_open.is_empty():
 		return 1.0
-	var lv: int = c.level if c.level > 0 else Ladder.stage_first_level(gd, c.realm_index, c.stage)
-	var pts_total: int = Ladder.points_total(gd, lv)
+	var cat: Dictionary = catalog(gd)
+	var pts_by_lv: PackedInt32Array = _ensure_ladder_lut(cat, gd)
+	var lv: int = c.level
+	if lv <= 0:
+		var sfl: PackedInt32Array = cat["stage_first"] as PackedInt32Array
+		var r_cnt: int = sfl.size() / 4
+		if r_cnt > 0:
+			var ri: int = clampi(c.realm_index, 0, r_cnt - 1)
+			var st: int = clampi(c.stage, 0, 3)
+			lv = sfl[ri * 4 + st]
+		else:
+			lv = Ladder.stage_first_level(gd, c.realm_index, c.stage)
+	var pts_total: int = pts_by_lv[lv] if (lv >= 0 and lv < pts_by_lv.size()) else Ladder.points_total(gd, lv)
 	if pts_total <= 0:
 		return 1.0
-	return float(npc_point_split(c, gd, pts_total).get("power_mult", 1.0))
+	var c_dao: int
+	var dao_premium: float
+	var share: float
+	if bool(cat.get("frozen", false)):
+		c_dao = int(cat["c_dao"])
+		dao_premium = float(cat["dao_premium"])
+		share = float(cat["npc_dao_share"])
+	else:
+		var consts: Dictionary = cat["constants"] as Dictionary
+		var c_cost: int = maxi(1, int(consts.get("dao_node_cost", 2)))
+		var n_count: int = maxi(2, int(consts.get("dao_node_count", 150)))
+		c_dao = (n_count - 1) * c_cost
+		dao_premium = float(consts.get("dao_premium", 1.0))
+		share = clampf(float(consts.get("npc_dao_share", 0.25)), 0.0, 0.99)
+	var p_npc: int = mini(c_dao, int(floorf(share * float(pts_total))))
+	var map_points: int = pts_total - p_npc
+	if map_points <= 0:
+		p_npc = maxi(0, pts_total - 1)
+		map_points = pts_total - p_npc
+	return (float(map_points) + dao_premium * float(p_npc)) / float(map_points) if map_points > 0 else 1.0
 
 
 ## Deterministic Core Formation+ NPC Way assignment (`dao.md` Rule 11, Formulas D3, `AC-DAO-12`, `AC-DAO-25`).
@@ -1867,31 +1922,51 @@ static func add_mods_to_sheet(c: Character, gd: GameData, sheet: StatSheet) -> v
 static func add_mods_numeric(c: Character, gd: GameData, sheet: StatSheet) -> void:
 	if c == null or sheet == null or gd == null or c.way_nodes_open.is_empty():
 		return
-	for raw_wid in c.way_nodes_open.keys():
-		var wid: String = str(raw_wid)
-		var arr_v: Variant = c.way_nodes_open.get(raw_wid, null)
+	var cat: Dictionary = catalog(gd)
+	var fast_direct: bool = sheet._numeric and not sheet._split_item_sums and sheet._building
+	var sums: Dictionary = sheet._num_sums
+	var ucache: Dictionary = sheet._units_cache
+	for raw_wid in c.way_nodes_open:
+		var arr_v: Variant = c.way_nodes_open[raw_wid]
 		if not (arr_v is Array) or (arr_v as Array).is_empty():
 			continue
-		var g: Dictionary = _graph_for(gd, wid)
+		var wid: String = raw_wid if raw_wid is String else str(raw_wid)
+		var g: Dictionary = _graph_for_cat(cat, wid)
 		if g.is_empty():
 			continue
-		var nodes_arr: Array = g["nodes"] as Array
-		var is_dense: bool = bool(g["dense"])
-		var n_map: Dictionary = g["node_by_id"] as Dictionary
-		var n_count: int = nodes_arr.size()
-		for raw_nid in arr_v as Array:
-			var nid: int = int(raw_nid)
-			var nd: Dictionary
-			if is_dense:
-				if nid < 0 or nid >= n_count:
-					continue
-				nd = nodes_arr[nid] as Dictionary
+		if bool(g["dense"]):
+			var p_off: PackedInt32Array = g["plain_off"] as PackedInt32Array
+			var p_stat: PackedStringArray = g["plain_stat"] as PackedStringArray
+			var p_val: PackedFloat64Array = g["plain_val"] as PackedFloat64Array
+			var n_count: int = p_off.size() - 1
+			if fast_direct:
+				for raw_nid in arr_v as Array:
+					var nid: int = int(raw_nid)
+					if nid < 0 or nid >= n_count:
+						continue
+					var lo: int = p_off[nid]
+					var hi: int = p_off[nid + 1]
+					for idx in range(lo, hi):
+						var st: String = p_stat[idx]
+						var u_v: Variant = ucache.get(st)
+						var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(st))
+						sums[st] = int(sums.get(st, 0)) + int(floorf(p_val[idx] * u + 1e-6))
 			else:
-				var mv: Variant = n_map.get(nid, null)
-				if not (mv is Dictionary):
-					continue
-				nd = mv as Dictionary
-			var mods_v: Variant = nd.get("mods", null)
+				for raw_nid in arr_v as Array:
+					var nid: int = int(raw_nid)
+					if nid < 0 or nid >= n_count:
+						continue
+					var lo: int = p_off[nid]
+					var hi: int = p_off[nid + 1]
+					for idx in range(lo, hi):
+						sheet.add_mod_num(p_stat[idx], p_val[idx])
+			continue
+		var n_map: Dictionary = g["node_by_id"] as Dictionary
+		for raw_nid in arr_v as Array:
+			var mv: Variant = n_map.get(int(raw_nid), null)
+			if not (mv is Dictionary):
+				continue
+			var mods_v: Variant = (mv as Dictionary).get("mods", null)
 			if not (mods_v is Array) or (mods_v as Array).is_empty():
 				continue
 			for m_item in mods_v as Array:
@@ -1910,31 +1985,55 @@ static func add_mods_numeric(c: Character, gd: GameData, sheet: StatSheet) -> vo
 static func add_mods_combat(c: Character, gd: GameData, sheet: StatSheet) -> void:
 	if c == null or sheet == null or gd == null or c.way_nodes_open.is_empty():
 		return
-	for raw_wid in c.way_nodes_open.keys():
-		var wid: String = str(raw_wid)
-		var arr_v: Variant = c.way_nodes_open.get(raw_wid, null)
+	var cat: Dictionary = catalog(gd)
+	var fast_direct: bool = sheet._numeric and not sheet._split_item_sums and sheet._building
+	var sums: Dictionary = sheet._num_sums
+	var ucache: Dictionary = sheet._units_cache
+	for raw_wid in c.way_nodes_open:
+		var arr_v: Variant = c.way_nodes_open[raw_wid]
 		if not (arr_v is Array) or (arr_v as Array).is_empty():
 			continue
-		var g: Dictionary = _graph_for(gd, wid)
+		var wid: String = raw_wid if raw_wid is String else str(raw_wid)
+		var g: Dictionary = _graph_for_cat(cat, wid)
 		if g.is_empty():
 			continue
-		var nodes_arr: Array = g["nodes"] as Array
-		var is_dense: bool = bool(g["dense"])
-		var n_map: Dictionary = g["node_by_id"] as Dictionary
-		var n_count: int = nodes_arr.size()
-		for raw_nid in arr_v as Array:
-			var nid: int = int(raw_nid)
-			var nd: Dictionary
-			if is_dense:
+		if bool(g["dense"]):
+			var p_off: PackedInt32Array = g["plain_off"] as PackedInt32Array
+			var p_stat: PackedStringArray = g["plain_stat"] as PackedStringArray
+			var p_val: PackedFloat64Array = g["plain_val"] as PackedFloat64Array
+			var s_off: PackedInt32Array = g["scoped_off"] as PackedInt32Array
+			var s_stat: PackedStringArray = g["scoped_stat"] as PackedStringArray
+			var s_val: PackedFloat64Array = g["scoped_val"] as PackedFloat64Array
+			var s_scopes: Array = g["scoped_scopes"] as Array
+			var has_scoped: bool = not s_stat.is_empty()
+			var n_count: int = p_off.size() - 1
+			for raw_nid in arr_v as Array:
+				var nid: int = int(raw_nid)
 				if nid < 0 or nid >= n_count:
 					continue
-				nd = nodes_arr[nid] as Dictionary
-			else:
-				var mv: Variant = n_map.get(nid, null)
-				if not (mv is Dictionary):
-					continue
-				nd = mv as Dictionary
-			var mods_v: Variant = nd.get("mods", null)
+				var lo: int = p_off[nid]
+				var hi: int = p_off[nid + 1]
+				if fast_direct:
+					for idx in range(lo, hi):
+						var st: String = p_stat[idx]
+						var u_v: Variant = ucache.get(st)
+						var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(st))
+						sums[st] = int(sums.get(st, 0)) + int(floorf(p_val[idx] * u + 1e-6))
+				else:
+					for idx in range(lo, hi):
+						sheet.add_mod_num(p_stat[idx], p_val[idx])
+				if has_scoped:
+					var slo: int = s_off[nid]
+					var shi: int = s_off[nid + 1]
+					for sidx in range(slo, shi):
+						sheet._add_scoped_combat(s_stat[sidx], s_val[sidx], s_scopes[sidx] as Array)
+			continue
+		var n_map: Dictionary = g["node_by_id"] as Dictionary
+		for raw_nid in arr_v as Array:
+			var mv: Variant = n_map.get(int(raw_nid), null)
+			if not (mv is Dictionary):
+				continue
+			var mods_v: Variant = (mv as Dictionary).get("mods", null)
 			if not (mods_v is Array) or (mods_v as Array).is_empty():
 				continue
 			for m_item in mods_v as Array:
@@ -1989,16 +2088,37 @@ static func _rival_conflict_with(way_id: String, nd: Dictionary, by_ref: Diction
 static func _empty_catalog() -> Dictionary:
 	return {
 		"src": {},
+		"realms_src": {},
+		"frozen": false,
 		"schema_version": 0,
 		"baseline": "",
 		"constants": {},
+		"c_cost": 2,
+		"c_dao": 298,
+		"dao_premium": 1.0,
+		"npc_dao_share": 0.25,
 		"way_ids": PackedStringArray(),
 		"way_by_id": {},
 		"graphs": {},
+		"ladder_ready": false,
+		"pts_by_lv": PackedInt32Array(),
+		"stage_first": PackedInt32Array(),
 	}
 
 
-static func _build_catalog_index(src: Dictionary) -> Dictionary:
+static func _refresh_catalog_scalars(cat: Dictionary, src: Dictionary) -> void:
+	var consts_v: Variant = src.get("constants", {})
+	var consts: Dictionary = consts_v as Dictionary if consts_v is Dictionary else {}
+	var c_cost: int = maxi(1, int(consts.get("dao_node_cost", 2)))
+	var n_count: int = maxi(2, int(consts.get("dao_node_count", 150)))
+	cat["constants"] = consts
+	cat["c_cost"] = c_cost
+	cat["c_dao"] = (n_count - 1) * c_cost
+	cat["dao_premium"] = float(consts.get("dao_premium", 1.0))
+	cat["npc_dao_share"] = clampf(float(consts.get("npc_dao_share", 0.25)), 0.0, 0.99)
+
+
+static func _build_catalog_index(src: Dictionary, realms_src: Dictionary, is_frz: bool) -> Dictionary:
 	var way_ids_arr := PackedStringArray()
 	var way_by_id: Dictionary = {}
 	var ways_v: Variant = src.get("ways", [])
@@ -2018,16 +2138,87 @@ static func _build_catalog_index(src: Dictionary) -> Dictionary:
 			way_by_id[wid] = w
 		if count < way_ids_arr.size():
 			way_ids_arr.resize(count)
-	var consts_v: Variant = src.get("constants", {})
-	return {
+	var cat := {
 		"src": src,
+		"realms_src": realms_src,
+		"frozen": is_frz,
 		"schema_version": int(src.get("schema_version", 0)),
 		"baseline": str(src.get("baseline", "")),
-		"constants": consts_v as Dictionary if consts_v is Dictionary else {},
+		"constants": {},
+		"c_cost": 2,
+		"c_dao": 298,
+		"dao_premium": 1.0,
+		"npc_dao_share": 0.25,
 		"way_ids": way_ids_arr,
 		"way_by_id": way_by_id,
 		"graphs": {},
+		"ladder_ready": false,
+		"pts_by_lv": PackedInt32Array(),
+		"stage_first": PackedInt32Array(),
 	}
+	_refresh_catalog_scalars(cat, src)
+	return cat
+
+
+static func _ensure_ladder_lut(cat: Dictionary, gd: GameData) -> PackedInt32Array:
+	if bool(cat.get("ladder_ready", false)):
+		return cat["pts_by_lv"] as PackedInt32Array
+	var pts_by_lv := PackedInt32Array()
+	var stage_first := PackedInt32Array()
+	if gd != null and gd.registry != null and gd.registry.has_file("cultivation_realms"):
+		var rfile: Dictionary = gd.file("cultivation_realms")
+		var cfg_v: Variant = rfile.get("ladder", null)
+		var realms_v: Variant = rfile.get("realms", null)
+		if cfg_v is Dictionary and realms_v is Array and not (realms_v as Array).is_empty():
+			var cfg: Dictionary = cfg_v as Dictionary
+			var realms_arr: Array = realms_v as Array
+			var r_cnt: int = realms_arr.size()
+			var lcap: int = maxi(1, int(cfg.get("level_cap", 110)))
+			var pts_birth: int = int(cfg.get("pts_birth", 0))
+			var great_v: Variant = cfg.get("great_breakthrough_bonus", [])
+			var small_v: Variant = cfg.get("small_breakthrough_bonus", [])
+			var great: Array = great_v as Array if great_v is Array else []
+			var small: Array = small_v as Array if small_v is Array else []
+			var delta_at_lv := PackedInt32Array()
+			delta_at_lv.resize(lcap + 2)
+			delta_at_lv.fill(0)
+			stage_first.resize(r_cnt * 4)
+			for i in r_cnt:
+				var rd: Dictionary = realms_arr[i] as Dictionary
+				var lv_pair: Array = rd.get("levels", [1, 1]) as Array
+				var lo: int = int(lv_pair[0])
+				var hi: int = int(lv_pair[1])
+				var span: int = hi - lo + 1
+				var s0: int = lo + span / 3
+				var s1: int = lo + (2 * span) / 3
+				var s2: int = hi
+				stage_first[i * 4] = lo
+				stage_first[i * 4 + 1] = s0
+				stage_first[i * 4 + 2] = s1
+				stage_first[i * 4 + 3] = s2
+				if i > 0 and i - 1 < great.size() and lo >= 1 and lo <= lcap:
+					delta_at_lv[lo] += int(great[i - 1])
+				if i < small.size() and small[i] is Array:
+					var sm_row: Array = small[i] as Array
+					var st_arr: PackedInt32Array = PackedInt32Array([s0, s1, s2])
+					for si in mini(3, sm_row.size()):
+						var slv: int = st_arr[si]
+						if slv >= 1 and slv <= lcap:
+							delta_at_lv[slv] += int(sm_row[si])
+			pts_by_lv.resize(lcap + 1)
+			pts_by_lv[0] = 0
+			var acc_bonus: int = 0
+			for lv in range(1, lcap + 1):
+				acc_bonus += delta_at_lv[lv]
+				pts_by_lv[lv] = pts_birth + lv - 1 + acc_bonus
+	_cache_mutex.lock()
+	if not bool(cat.get("ladder_ready", false)):
+		cat["pts_by_lv"] = pts_by_lv
+		cat["stage_first"] = stage_first
+		cat["ladder_ready"] = true
+	var out_pts: PackedInt32Array = cat["pts_by_lv"] as PackedInt32Array
+	_cache_mutex.unlock()
+	return out_pts
 
 
 static func _decode_packed_way(w: Dictionary) -> Dictionary:
@@ -2185,6 +2376,47 @@ static func _build_way_graph(w: Dictionary) -> Dictionary:
 				var pv: int = cursor[v]
 				targets[pv] = u
 				cursor[v] = pv + 1
+
+		# Pack flat CSR plain/scoped mod tables & sparse effect map once per Way
+		var plain_off := PackedInt32Array()
+		plain_off.resize(n_count + 1)
+		var plain_stat := PackedStringArray()
+		var plain_val := PackedFloat64Array()
+		var scoped_off := PackedInt32Array()
+		scoped_off.resize(n_count + 1)
+		var scoped_stat := PackedStringArray()
+		var scoped_val := PackedFloat64Array()
+		var scoped_scopes: Array = []
+		var effect_by_id: Dictionary = {}
+		for i in n_count:
+			plain_off[i] = plain_stat.size()
+			scoped_off[i] = scoped_stat.size()
+			var nd: Dictionary = nodes_arr[i] as Dictionary
+			if nd.has("effect"):
+				var eff_s: String = str(nd["effect"])
+				if eff_s != "":
+					effect_by_id[i] = eff_s
+			var mods_v: Variant = nd.get("mods", null)
+			if mods_v is Array and not (mods_v as Array).is_empty():
+				for m_item in mods_v as Array:
+					if not (m_item is Dictionary):
+						continue
+					var md: Dictionary = m_item as Dictionary
+					var st: String = str(md.get("stat", ""))
+					var val: float = float(md.get("value", 0.0))
+					if st == "" or val == 0.0:
+						continue
+					var sc_v: Variant = md.get("scope", null)
+					if sc_v is Array and not (sc_v as Array).is_empty():
+						scoped_stat.append(st)
+						scoped_val.append(val)
+						scoped_scopes.append(sc_v as Array)
+					else:
+						plain_stat.append(st)
+						plain_val.append(val)
+		plain_off[n_count] = plain_stat.size()
+		scoped_off[n_count] = scoped_stat.size()
+
 		return {
 			"start_id": start_id,
 			"nodes": nodes_arr,
@@ -2194,16 +2426,30 @@ static func _build_way_graph(w: Dictionary) -> Dictionary:
 			"adj_offsets": offsets,
 			"adj_targets": targets,
 			"adj_map": {},
+			"plain_off": plain_off,
+			"plain_stat": plain_stat,
+			"plain_val": plain_val,
+			"scoped_off": scoped_off,
+			"scoped_stat": scoped_stat,
+			"scoped_val": scoped_val,
+			"scoped_scopes": scoped_scopes,
+			"effect_by_id": effect_by_id,
 		}
 
 	# Sparse fallback (if future Phase D edits deprecate an ID)
 	var node_by_id: Dictionary = {}
 	var tmp_adj: Dictionary = {}
+	var sp_effect_by_id: Dictionary = {}
 	for nv in nodes_arr:
 		if nv is Dictionary:
-			var nid: int = int((nv as Dictionary).get("id", -1))
-			node_by_id[nid] = nv
+			var nd_s: Dictionary = nv as Dictionary
+			var nid: int = int(nd_s.get("id", -1))
+			node_by_id[nid] = nd_s
 			tmp_adj[nid] = PackedInt32Array()
+			if nd_s.has("effect"):
+				var eff_s: String = str(nd_s["effect"])
+				if eff_s != "":
+					sp_effect_by_id[nid] = eff_s
 	for e_item in edges_arr:
 		if e_item is Array and (e_item as Array).size() == 2:
 			var u: int = int((e_item as Array)[0])
@@ -2224,11 +2470,18 @@ static func _build_way_graph(w: Dictionary) -> Dictionary:
 		"adj_offsets": PackedInt32Array(),
 		"adj_targets": PackedInt32Array(),
 		"adj_map": tmp_adj,
+		"plain_off": PackedInt32Array(),
+		"plain_stat": PackedStringArray(),
+		"plain_val": PackedFloat64Array(),
+		"scoped_off": PackedInt32Array(),
+		"scoped_stat": PackedStringArray(),
+		"scoped_val": PackedFloat64Array(),
+		"scoped_scopes": [],
+		"effect_by_id": sp_effect_by_id,
 	}
 
 
-static func _graph_for(gd: GameData, way_id: String) -> Dictionary:
-	var cat: Dictionary = catalog(gd)
+static func _graph_for_cat(cat: Dictionary, way_id: String) -> Dictionary:
 	var graphs: Dictionary = cat["graphs"] as Dictionary
 	_cache_mutex.lock()
 	var existing: Variant = graphs.get(way_id, null)
@@ -2246,6 +2499,10 @@ static func _graph_for(gd: GameData, way_id: String) -> Dictionary:
 	graphs[way_id] = built
 	_cache_mutex.unlock()
 	return built
+
+
+static func _graph_for(gd: GameData, way_id: String) -> Dictionary:
+	return _graph_for_cat(catalog(gd), way_id)
 
 
 static func _is_finite_num(v: Variant) -> bool:
