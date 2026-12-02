@@ -316,6 +316,12 @@ func _build_card(rec: Dictionary, seq: int) -> PanelContainer:
 	col.add_child(title_l)
 
 	var desc_text: String = str(params.get("desc", badge.get("desc", ""))).strip_edges()
+	var desc_id: String = str(params.get("name_id", badge.get("id", ""))).strip_edges()
+	var desc_dom: String = str(params.get("name_domain", "meta_achievements" if not badge.is_empty() else "")).strip_edges()
+	if desc_id != "" and desc_dom != "" and _loc() != null:
+		var resolved_desc: String = _loc().resolve_data(desc_dom, desc_id, "desc", {"desc": desc_text}, "en")
+		if not resolved_desc.is_empty() and not resolved_desc.begins_with("[MISSING:"):
+			desc_text = resolved_desc
 	if desc_text != "":
 		var desc_l := Label.new()
 		desc_l.name = "ToastDesc"

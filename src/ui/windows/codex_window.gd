@@ -241,7 +241,7 @@ func _make_book_button(b: Dictionary, is_compact: bool) -> Button:
 	else:
 		count_str = "%d/%d" % [known_n, total_n]
 	if is_compact:
-		btn.text = "%s (%s)" % [bname.split(" (")[0], count_str]
+		btn.text = "%s (%s)" % [bname, count_str]
 		btn.add_theme_font_size_override(&"font_size", 13)
 		btn.custom_minimum_size = Vector2(0, 26)
 	else:

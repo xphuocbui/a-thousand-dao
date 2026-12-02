@@ -9802,7 +9802,7 @@ msgid "ui.way.canvas_a11y"
 msgstr "The Way planar graph canvas. Hover or use Shift+arrows to inspect nodes; click or press Enter to plan shortest route at 2 points per node."
 
 msgid "ui.way.capstones_info"
-msgstr "Capstones ⓘ"
+msgstr "Capstones ◈"
 
 msgid "ui.way.capstones_summary"
 msgstr "Capstones sit at least 10 nodes from start ({cost} pts/node) and reshape your build at a closing price. Rival capstones cannot be held together."
@@ -10043,3 +10043,75 @@ msgstr "The Way (Đạo): authored 110–170 node planar graphs sharing the Đ�
 
 msgid "ui.way.whole_way"
 msgstr "Whole Way"
+
+msgid "ui.dyn.terrain"
+msgstr "Terrain"
+
+msgid "ui.dyn.development"
+msgstr "Development"
+
+msgid "ui.dyn.goods"
+msgstr "Goods"
+
+msgid "ui.dyn.interact"
+msgstr "Interact"
+
+msgid "ui.dyn.overview"
+msgstr "Overview"
+
+msgid "ui.dyn.combat"
+msgstr "Combat"
+
+msgid "ui.dyn.equipment"
+msgstr "Equipment"
+
+msgid "ui.dyn.fate_life"
+msgstr "Fate & life"
+
+msgid "ui.dyn.weapon"
+msgstr "Weapon"
+
+msgid "ui.dyn.armour"
+msgstr "Armour"
+
+msgid "ui.dyn.ward_gear"
+msgstr "Ward Gear"
+
+msgid "ui.dyn.jewellery"
+msgstr "Jewellery"
+
+msgid "ui.dyn.utility"
+msgstr "Utility"
+
+msgid "ui.dyn.all"
+msgstr "All"
+
+msgid "ui.dyn.artifact_refining_luyen_bao"
+msgstr "Artifact Refining (Luyện Bảo)"
+
+msgid "ui.dyn.1_forge"
+msgstr "1. Forge"
+
+msgid "ui.dyn.1_forge_luyen_che"
+msgstr "1. Forge (Luyện Chế)"
+
+msgid "ui.dyn.2_blueprints"
+msgstr "2. Blueprints"
+
+msgid "ui.dyn.2_blueprints_do_pho"
+msgstr "2. Blueprints (Đồ Phổ)"
+
+msgid "ui.dyn.3_upgrade"
+msgstr "3. Upgrade"
+
+msgid "ui.dyn.3_upgrade_temper"
+msgstr "3. Upgrade & Temper"
+
+msgid "ui.dyn.4_natal_bond"
+msgstr "4. Natal Bond"
+
+msgid "ui.dyn.target_mode"
+msgstr "TARGET & MODE"
+
+msgid "ui.dyn.search_bases_ctrl_f"
+msgstr "Search bases… (Ctrl+F)"

@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "province_buildings",
+  "records": {
+    "mine_works": {
+      "name": "Mine works"
+    },
+    "hunting_lodge": {
+      "name": "Hunting lodge"
+    },
+    "spirit_fields": {
+      "name": "Spirit fields"
+    },
+    "vein_dressing": {
+      "name": "Vein dressing"
+    },
+    "road": {
+      "name": "Road"
+    },
+    "caravan_post": {
+      "name": "Caravan post"
+    },
+    "landing": {
+      "name": "Landing"
+    },
+    "storehouse": {
+      "name": "Storehouse"
+    },
+    "market_hall": {
+      "name": "Market hall"
+    },
+    "granary": {
+      "name": "Granary"
+    },
+    "warding_wall": {
+      "name": "Warding wall"
+    },
+    "gathering_array": {
+      "name": "Gathering array"
+    },
+    "spirit_grove": {
+      "name": "Spirit grove"
+    },
+    "qi_channel": {
+      "name": "Qi channel"
+    },
+    "alchemy_hall": {
+      "name": "Alchemy hall"
+    },
+    "artifact_forge": {
+      "name": "Artifact forge"
+    },
+    "talisman_hall": {
+      "name": "Talisman hall"
+    },
+    "formation_hall": {
+      "name": "Formation hall"
+    },
+    "scripture_pavilion": {
+      "name": "Scripture pavilion"
+    },
+    "meditation_chamber": {
+      "name": "Meditation chamber"
+    },
+    "recruitment_hall": {
+      "name": "Recruitment hall"
+    }
+  }
+}

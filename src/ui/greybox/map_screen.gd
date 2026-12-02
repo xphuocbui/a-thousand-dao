@@ -211,6 +211,8 @@ var _profile_notice_panel: PanelContainer = null # non-auto-dismissing quarantin
 var _profile_notices_shown: Array[String] = []   # notices drained from CodexStore / AchievementStore at startup
 var _menu_button: Button = null
 var _borders_button := Button.new()
+var _names_button := Button.new()
+var _mode_btn_raw: Dictionary = {}    # mode key -> canonical mode name for locale sync
 var _outliner := OutlinerPanel.new()     # design/ux/outliner.md (Z2, under the window buttons)
 var _pins: OutlinerPins = null
 var _tips := TooltipLayer.new()
@@ -754,6 +756,7 @@ func _shot_and_quit(path: String) -> void:
 			var tag_k: String = entry.substr(0, eq).strip_edges()
 			var out_p: String = entry.substr(eq + 1).strip_edges()
 			_close_full()
+			_menu.close_menu()
 			_win.close_panel()
 			_panel.close_panel()
 			_places.close_panel()
@@ -1380,6 +1383,84 @@ func _shot_and_quit(path: String) -> void:
 					for _lvl in 4:
 						await _key(KEY_ENTER)
 					await _frames(3)
+				"l10n_sweep_map":
+					_box_sect.visible = true
+					_box_sect.show_value(_loc().fmt.format_int(1240), "▲", _t("ui.hud.box.sect"))
+					_hint_banner.clear_hint()
+				"l10n_sweep_menu_settings":
+					_open_menu("settings", _end_turn)
+					await _frames(3)
+					var sc_m: ScrollContainer = _menu.find_children("*", "ScrollContainer", true, false)[0] as ScrollContainer if not _menu.find_children("*", "ScrollContainer", true, false).is_empty() else null
+					if sc_m != null:
+						sc_m.scroll_vertical = 9999
+				"l10n_sweep_menu_load":
+					_open_menu("load", _end_turn)
+					_menu.saves = [
+						{
+							"slot": "slot_w8_sweep",
+							"name": "Lâm Phong — Xuân 1204",
+							"player": "Lâm Phong",
+							"realm": "Core Formation",
+							"date": "Year 1204, Spring",
+							"year": 1204,
+							"season": 0,
+							"realm_index": 2,
+							"stage": 1,
+							"saved_at": "2026-12-02 09:00",
+							"mismatch": false,
+						},
+						{
+							"slot": "slot_legacy_sweep",
+							"name": "Cố Nhân",
+							"player": "Cố Nhân",
+							"realm": "Trúc Cơ",
+							"date": "Thiên Nguyên 1201 · Thu",
+							"saved_at": "2026-11-20 18:30",
+							"mismatch": false,
+						},
+					]
+					_menu.open_menu("load", _end_turn)
+				"l10n_sweep_person":
+					var near_p: Array = GameQuery.people_at(session, _here_id())
+					if not near_p.is_empty():
+						var target_id: String = str((near_p[0] as Dictionary).get("id", ""))
+						if target_id != "":
+							_open_person(target_id, _end_turn)
+							await _frames(3)
+							_win.show_reply([
+								_t("ui.map.a_rival_foundation_disciple_blocks_the_mount"),
+								_t("ui.way.capstones_summary", {"cost": 2}),
+							])
+					else:
+						_open_window("character", "", "", _end_turn)
+				"l10n_sweep_inventory":
+					_open_window("inventory", "", "", _end_turn)
+				"l10n_sweep_quests":
+					_open_window("quests", "", "journal", _end_turn)
+				"l10n_sweep_rankings":
+					_open_window("rankings", "", "", _end_turn)
+				"l10n_sweep_wiki":
+					_open_wiki("linh_thach")
+				"l10n_sweep_refining":
+					_refining_screen.preview_reader = Callable()
+					_refining_screen.autofill_reader = Callable()
+					_refining_screen.dismiss_result_card()
+					_refining_screen.tab_idx = _RefiningWindow.TAB_FORGE
+					_open_full_fixture("refining", _RefiningWindow.sample_view())
+				"l10n_sweep_codex":
+					_open_window("codex", "achievements", "", _end_turn)
+					await _frames(2)
+					var cw_s: CodexWindow = _win.window("codex") as CodexWindow
+					if cw_s != null:
+						cw_s.show_view(_codex_fixture("achievements"), "achievements", false)
+						_win.sync_title()
+					_toast_stack.clear_all()
+					_toast_stack.set_deferred_mode(false)
+					var toasts_s: Array = _achievement_toast_fixture()
+					if not toasts_s.is_empty():
+						_toast_stack.push_achievement(toasts_s[0])
+					_toast_stack.tick(0.25)
+					_layout_bottom_toolbar()
 				_:
 					continue
 			await _frames(8)
@@ -1973,6 +2054,7 @@ func _build_layout() -> void:
 			b.button_group = modes
 			var mode: String = m[2]
 			_mode_buttons[mode] = b
+			_mode_btn_raw[mode] = str(m[0])
 			b.pressed.connect(func(): _set_province_mode(mode))
 		var tips := {"Terrain": "Map mode", "Development": "Map mode: provinces by development (built levels and people)",
 			"Goods": "Map mode: provinces by their main good"}
@@ -2012,13 +2094,12 @@ func _build_layout() -> void:
 	_borders_button.toggled.connect(func(on: bool): if _settings != null: _settings.set_value("borders", on))
 	_z4.add_child(_borders_button)
 	# the Names toggle (user 2026-11-24): every village's name on the map; off, a village is named only on hover
-	var names_button := Button.new()
-	names_button.text = _t("ui.map.names")
-	names_button.toggle_mode = true
-	_style_z4_button(names_button, true)
-	TooltipLayer.set_tip(names_button, _t("ui.map.show_every_village_s_name_on_the_map_off_a_v"))
-	names_button.toggled.connect(func(on: bool): _map.set_all_names(on))
-	_z4.add_child(names_button)
+	_names_button.text = _t("ui.map.names")
+	_names_button.toggle_mode = true
+	_style_z4_button(_names_button, true)
+	TooltipLayer.set_tip(_names_button, _t("ui.map.show_every_village_s_name_on_the_map_off_a_v"))
+	_names_button.toggled.connect(func(on: bool): _map.set_all_names(on))
+	_z4.add_child(_names_button)
 
 	# Compact Rosewood & Brass map-mode legend micro-pill positioned just above Z4 (development / goods modes only).
 	_mode_legend.name = "MapModeLegend"
@@ -3887,6 +3968,12 @@ func _setup_windows() -> void:
 	_menu.configure(_wcfg)
 	_menu.loc = loc
 	_menu.settings = _settings
+	_menu.refresh_locale()
+	_full.refresh_locale()
+	_win.refresh_locale()
+	_hint_banner.refresh_locale()
+	_alert_row.refresh_locale()
+	_toast_stack.refresh_locale()
 	_apply_settings.call_deferred()
 	for c in _z2_box.get_children():
 		if c != _sheet_button:
@@ -5235,6 +5322,13 @@ func _sync_hud_chrome_locale() -> void:
 	var borders_on: bool = _borders_button.button_pressed
 	_borders_button.accessibility_name = _t("ui.map.borders_on") if borders_on else _t("ui.map.borders_off")
 	TooltipLayer.set_tip(_borders_button, _t("ui.map.region_and_province_borders_on_the_map_a_set"))
+	_names_button.text = _t("ui.map.names")
+	TooltipLayer.set_tip(_names_button, _t("ui.map.show_every_village_s_name_on_the_map_off_a_v"))
+	_zoom_button.text = _t("ui.map.region_view")
+	for mk in _mode_buttons:
+		var mb: Button = _mode_buttons[mk] as Button
+		if mb != null and is_instance_valid(mb):
+			mb.text = _t_dyn(str(_mode_btn_raw.get(mk, mk)))
 	for w in Array(_wcfg.get("window_buttons", {}).get("list", [])):
 		var kind: String = str(w.get("kind", ""))
 		var label: String = _t_dyn(str(w.get("label", kind)))
@@ -5253,7 +5347,7 @@ func _sync_hud_chrome_locale() -> void:
 		var clock: Dictionary = GameQuery.clock(session)
 		var season_lbl: String = _loc().fmt.season_name(int(clock.get("season", 0)))
 		_season.text = _t("ui.map.year", {"p0": season_lbl, "p1": int(clock.year)})
-		_cartouche.custom_minimum_size.x = maxf(170.0, _season.get_minimum_size().x + 28.0 + 6.0 + 44.0 + 16.0)
+		_cartouche.custom_minimum_size.x = maxf(160.0, _season.get_minimum_size().x + 28.0 + 6.0 + 28.0 + 12.0)
 		if turn != null:
 			_refresh_focus()
 			_refresh_turn_button()

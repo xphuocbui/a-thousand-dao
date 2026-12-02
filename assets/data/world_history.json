@@ -1,7 +1,7 @@
 {
  "schema_version": 1,
  "_doc": "The authored world's history (design/gdd/world-generation.md), exported by tools/design/world/export_world.py from design/world/*.json and design/map/continent-11; do not edit by hand. start_year: every game starts here (Core Rule 11). sects: the 30 living sects with their authored start (alignment chinh | ma | trung, the four development levels, treasury, a minor sect's lord and loyalty), seat (place id), founded year, specialty (the sect archetype NPC Builds reads) and leader (a cast key). fallen_sects: sects that fell before the start. people: the fixed cast (alive: realm, home place id, traits; dead: records with peak_realm, died, cause), with master, vassal_of, served_under and abode_slot where authored. events: the landmark chronicle and the annals, ordered by year then id; place is a place id, famous a famous site's name, feature a named feature with its tile; secret events are hidden until discovered. legendary_items: the 34 unique items, held by a living cast member or lost at a place or slot. territory: eras, land changes, wars, vassal changes, grudges. hidden_slots: the 28 hidden places with their 2-3 candidate tiles and origin event; tile_secrets: the 80 with their candidates; famous_sites and features: named sites and features. data_version: a hash of the inputs, recorded in each save (Core Rule 13).",
- "data_version": "4432ac322ad70dc8",
+ "data_version": "e1011eb08e698582",
  "start_year": 1200,
  "sects": [
   {
@@ -70334,7 +70334,7 @@
    ],
    "sects": [],
    "text_vi": "Mạc Quy Khư, khi ấy là tu sĩ Kết Đan hai trăm bốn mươi tuổi, bước vào cổng Phù Tang Cảnh trên Dục Nhật Đảo vào lần khai mở đầu tiên được ghi lại; Thiên Nguyên lịch tính năm từ ngày ấy.",
-   "text_en": "Mạc Quy Khư, a Kết Đan cultivator of 240, enters the gate of Phù Tang Cảnh on Dục Nhật Đảo at its first recorded opening; the Thiên Nguyên calendar counts its years from that day.",
+   "text_en": "Mạc Quy Khư, a Core Formation cultivator of 240, enters the gate of Phù Tang Cảnh on Dục Nhật Đảo at its first recorded opening; the Thiên Nguyên calendar counts its years from that day.",
    "place": 198,
    "famous": "Phù Tang Cảnh"
   },
@@ -70395,7 +70395,7 @@
    ],
    "sects": [],
    "text_vi": "Một vị Hóa Thần tinh thông thủy pháp, nay không ai còn nhớ danh tính, rời bỏ nhân gian từ bên hồ dài phương bắc trong khi Mạc Quy Khư khi ấy còn trẻ đứng nhìn; động phủ cũ cùng linh khí thâm hàn của người ở lại thành một phúc địa.",
-   "text_en": "A Hóa Thần master of water, whose name no one remembers, leaves the world from the long northern lake while a young Mạc Quy Khư watches; his old home and its cold, deep qi stay behind as a blessed land.",
+   "text_en": "A Deity Transformation master of water, whose name no one remembers, leaves the world from the long northern lake while a young Mạc Quy Khư watches; his old home and its cold, deep qi stay behind as a blessed land.",
    "slot": "L-1"
   },
   {
@@ -71237,7 +71237,7 @@
    ],
    "sects": [],
    "text_vi": "Năm trăm tuổi, Mạc Quy Khư vượt qua thiên kiếp Hóa Thần; lôi kiếp xé mở một tiểu bí cảnh của lửa và tuyết nơi nó giáng xuống, mở ra mỗi khi mùa chuyển.",
-   "text_en": "At 500, Mạc Quy Khư survives his Hóa Thần tribulation; the lightning tears open a pocket realm of fire and snow where it struck, which opens when the seasons turn.",
+   "text_en": "At 500, Mạc Quy Khư survives his Deity Transformation tribulation; the lightning tears open a pocket realm of fire and snow where it struck, which opens when the seasons turn.",
    "slot": "R-2"
   },
   {
@@ -75149,7 +75149,7 @@
    ],
    "sects": [],
    "text_vi": "Kiếm sĩ băng Hoắc Hàn Quang hỏi Mạc Quy Khư làm sao sống sót qua thiên kiếp Hóa Thần, và được đáp: bằng đôi tay trắng. Ông đặt kiếm lên tảng đá trong hang rồi đi về phía bắc.",
-   "text_en": "The ice swordsman Hoắc Hàn Quang asks Mạc Quy Khư how the Hóa Thần tribulation is lived through, and is told: with empty hands. He lays his sword on the stone of his cave and goes north."
+   "text_en": "The ice swordsman Hoắc Hàn Quang asks Mạc Quy Khư how the Deity Transformation tribulation is lived through, and is told: with empty hands. He lays his sword on the stone of his cave and goes north."
   },
   {
    "id": "A057",
@@ -75293,7 +75293,7 @@
    ],
    "sects": [],
    "text_vi": "Hoắc Hàn Quang, băng kiếm khách lang bạt, vẫn lạc trong thiên kiếp Hóa Thần thất bại; động phủ của ông vẫn niêm phong trên núi.",
-   "text_en": "Hoắc Hàn Quang, the wandering ice swordsman, dies in a failed Hóa Thần tribulation; his cave abode stays sealed on the mountain.",
+   "text_en": "Hoắc Hàn Quang, the wandering ice swordsman, dies in a failed Deity Transformation tribulation; his cave abode stays sealed on the mountain.",
    "slot": "A-1"
   },
   {
@@ -79331,7 +79331,7 @@
     "thinh_vu"
    ],
    "text_vi": "Lệ Tiêu Hồn đột phá Nguyên Anh trong hồn khố của Thính Vũ Lâu; Mạnh Dạ Vũ giao cho y trấn giữ Kinh Lôi Mạch.",
-   "text_en": "Lệ Tiêu Hồn reaches Nguyên Anh in the Tower's soul vaults; Mạnh Dạ Vũ makes him keeper of Kinh Lôi Mạch.",
+   "text_en": "Lệ Tiêu Hồn reaches Nascent Soul in the Tower's soul vaults; Mạnh Dạ Vũ makes him keeper of Kinh Lôi Mạch.",
    "place": 208
   },
   {
@@ -80129,7 +80129,7 @@
    ],
    "sects": [],
    "text_vi": "Một trận thiên kiếp Hóa Thần trên biển đảo giết chết sư phụ của Đoạn Thương Hải; y sống sót, mù lòa, tay vẫn giữ Thương Tang Kính.",
-   "text_en": "A Hóa Thần tribulation over the island sea kills the master of Đoạn Thương Hải; he survives it, blind, holding the Thương Tang Kính.",
+   "text_en": "A Deity Transformation tribulation over the island sea kills the master of Đoạn Thương Hải; he survives it, blind, holding the Thương Tang Kính.",
    "place": 37,
    "item": "thuong_tang_kinh"
   },
@@ -80216,7 +80216,7 @@
     "hoa_cai"
    ],
    "text_vi": "Úy Đan Dương của Hoa Cái Đường khởi luyện một lò đan sa chín chuyển để đưa một tu sĩ Trúc Cơ vượt qua Kết Đan, và gọi nó là Hoa Cái Đan.",
-   "text_en": "Úy Đan Dương of Hoa Cái Đường begins a nine-turn cinnabar elixir to carry a Trúc Cơ through Kết Đan, and calls it the Canopy Pill.",
+   "text_en": "Úy Đan Dương of Hoa Cái Đường begins a nine-turn cinnabar elixir to carry a Foundation Establishment cultivator through Core Formation, and calls it the Canopy Pill.",
    "place": 565
   },
   {
@@ -80327,7 +80327,7 @@
     "thuy_vi"
    ],
    "text_vi": "Đường chủ Minh Kính Đường cố đột phá Nguyên Anh; thiên kiếp thiêu rụi tòa điện và giết chết ông, các đệ tử tan tác.",
-   "text_en": "The head of Minh Kính Đường tries to break through to Nguyên Anh; his tribulation burns the hall and kills him, and the disciples scatter.",
+   "text_en": "The head of Minh Kính Đường tries to break through to Nascent Soul; his tribulation burns the hall and kills him, and the disciples scatter.",
    "place": 1127,
    "region": 3
   },
@@ -81385,7 +81385,7 @@
     "hoa_cai"
    ],
    "text_vi": "Chuyển thứ tám của Hoa Cái Đan phản phệ trong phòng luyện của Hoa Cái Đường; người sáng lập bị mù, bạn đồng sáng lập Tôn Luyện Hà chết, và tu sĩ Trúc Cơ La Tử Vi nhận lấy lò.",
-   "text_en": "The eighth turn of the Canopy Pill blows back in the Hall's refining room; its founder is blinded, his partner Tôn Luyện Hà dies, and the Trúc Cơ La Tử Vi takes the furnace.",
+   "text_en": "The eighth turn of the Canopy Pill blows back in the Hall's refining room; its founder is blinded, his partner Tôn Luyện Hà dies, and the Foundation Establishment cultivator La Tử Vi takes the furnace.",
    "place": 565
   },
   {
@@ -81431,7 +81431,7 @@
     "nhan_tran"
    ],
    "text_vi": "Quản Tề Phong bế quan để đột phá lên Nguyên Anh và không ra nữa; Mục Hàn Nhạn nhận Đầu Hàng Kỳ.",
-   "text_en": "Quản Tề Phong goes into seclusion to break through to Nguyên Anh and does not come out; Mục Hàn Nhạn takes the Banner of the First File."
+   "text_en": "Quản Tề Phong goes into seclusion to break through to Nascent Soul and does not come out; Mục Hàn Nhạn takes the Banner of the First File."
   },
   {
    "id": "N-market_folk-06",
@@ -81681,7 +81681,7 @@
     "yen_quang"
    ],
    "text_vi": "Trong trận đại hạn, khi ngải cứu của Vãn Điền thưa đi, Vi Ngưng Yên, người sáng lập Yên Quang Các, mất khi đột phá lên Nguyên Anh; đạo lữ của bà, người đã luyện viên đan cho bà, từ chối chức tông chủ và không bao giờ nhóm lò nữa.",
-   "text_en": "In the great drought, with the Dusk Field's wormwood thinned, Vi Ngưng Yên, founder of Yên Quang Các, dies in her breakthrough to Nguyên Anh; her Dao partner, who made her pill, refuses the headship and never lights a furnace again."
+   "text_en": "In the great drought, with the Dusk Field's wormwood thinned, Vi Ngưng Yên, founder of Yên Quang Các, dies in her breakthrough to Nascent Soul; her Dao partner, who made her pill, refuses the headship and never lights a furnace again."
   },
   {
    "id": "V034",

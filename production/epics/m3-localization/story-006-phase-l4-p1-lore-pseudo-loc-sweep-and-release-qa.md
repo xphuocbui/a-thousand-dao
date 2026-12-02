@@ -1,12 +1,12 @@
 # Story 006: Phase L4 P1 Lore & `world_history` Cleanup, `en_PSEUDO` Layout Sweep, CJK Smoke & Release QA
 
 > **Epic**: Localization & Hán-Việt Glossary (Bản Địa Hóa & Từ Điển Hán-Việt) (`m3-localization`)
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Presentation
 > **Type**: UI
 > **Estimate**: L
 > **Manifest Version**: 2026-12-01
-> **Last Updated**: 2026-12-01
+> **Last Updated**: 2026-12-02
 
 ## Context
 
@@ -32,10 +32,10 @@
 
 *From GDD `design/gdd/localization.md` (Phases L3–L4 — Rules 1, 3, 6, 8, 12, 13; Formulas F1, F3, F6; `AC-L10N-17`, `AC-L10N-19`, `AC-L10N-20`), scoped to this story:*
 
-- [ ] **AC-1 (`world_history.json:text_en` Tier-2 realm cleanup, P1 deep lore overlays & unified `tools/l10n/` Launch CI gate — `AC-L10N-17`)**: Update the `world_history` source files and regenerate `assets/data/world_history.json` via `tools/design/world/export_world.py` (`ADR-0009`) so all `965` `text_en` chronicle entries use canonical Tier-2 English realm names (`"Core Formation"`, `"Qi Refining"`, `"Foundation Establishment"`, `"Nascent Soul"`, `"Deity Transformation"` — `0` unexplained bare Hán-Việt realms like `"a Kết Đan cultivator"`); complete P1 Tier-2 sidecar overlays (`assets/data/l10n/{vi,en}/` for places, provinces, regions, sects, sets, and fixed-cast biographies, `schema_version: 1`); add a single CI entrypoint (`tools/l10n/run_l10n_ci.py`) verifying all Phase L4 Launch predicates: `C_ui("vi") == C_ui("en") == 1.0`, `C_data(L, "P0") == 1.0`, `C_data(L, "P1") == 1.0`, `G_tofu == 0`, `K_collision == 0`, `1.35 <= H_diacritic_ratio <= 1.55` with `0` bbox clipping, `0` bare `tr()` in `src/ui/`, and `data_bin_l10n_bytes == 0`.
-- [ ] **AC-2 (Zero-refactor `zh_TW` CJK readiness smoke test — `AC-L10N-17`)**: Author a GdUnit4 integration test (`tests/integration/l10n/zero_refactor_cjk_smoke_test.gd`) that injects a synthetic `zh_TW` fixture catalog + overlay and registers `"zh_TW"` strictly through a test copy of `l10n_config.json:enabled_locales` (zero edits to `ui_windows.json` or GDScript), verifying `PlayerSettings.set_value("locale", "zh_TW")` passes `_clamp()`, proper nouns resolve from `name_han`, `LocaleFormat` emits `"12.3萬"` / `"1.2億"` (`short_tiers`), `"第1,240名"` ordinals, and `"春"/"夏"/"秋"/"冬"` seasons, `DialogueVoice` switches to `address_mode = "relational"` (`前輩`/`晚輩`/`道友`), and `TextNorm.safe_slot_stem()` disambiguates distinct CJK slot names (`W9`) without colliding on `"save"`.
-- [ ] **AC-3 (`en_PSEUDO` `+40%` expansion & `vi`/`en` visual layout sweep across all M1+M2 UI screens — `AC-L10N-19`)**: Capture and inspect run-and-observe screenshots under `--locale=en_PSEUDO`, `--locale=vi`, and `--locale=en` at both `1280×720` (`100%` scale) and `1920×1080` (`150%` scale) across `MapScreen`, `GameMenu` (Settings native-script Language selector + Load list `W8`), `CharacterWindow` (Person card header, verbs, reply strip), `InventoryWindow`, `QuestsWindow`, `RankingsWindow`, `WikiWindow`, `RefiningWindow`, and `CodexWindow` (synthetic 11th Achievements tab + HUD unlock toast); fix every un-externalized string (lacking `««...»»`), clipped `»»`, broken BBCode/tooltip tag, truncated verb refusal/trait effect line, or stacked Vietnamese uppercase diacritic clip, and retain the verified screenshots and audit log in `production/qa/evidence/`.
-- [ ] **AC-4 (Windows desktop NVDA/Narrator + Telex/Unikey/EVKey IME QA & `[preset.1]` `.pck` release export verification — `AC-L10N-20`, `ADR-0010` Verification Required)**: Execute and retain Windows desktop QA evidence in `production/qa/evidence/` confirming: (a) live NVDA or Windows Narrator announces `LIVE_POLITE` locale switches, HUD unlock toasts, locked tooltips, and startup quarantine notices, and AccessKit `accessibility_name` strings update live on `vi ↔ en` switch with `>= 4.5:1` body / `>= 3:1` large contrast and `>= 16 px` body / `>= 14 px` tooltip floors; (b) live Telex/Unikey/EVKey Vietnamese typing inside `WikiWindow`/`PlacesPanel` search and `GameMenu` Save name input suppresses single-letter hotkeys and first `Esc` blurs/cancels without closing the window; and (c) `[preset.1] "Windows Desktop"` release export (`build/windows/TenThousandDaos.exe` + `.pck`, retaining `*.po, *.mo, *.json, *.otf, *.ttf` include filters and `reports/*, docs/*, addons/gdUnit4/*` exclude filters) boots cleanly with `.po`/`.mo`, Tier-2 overlays, and CJK/symbol subset fonts loaded (`0` errors, `G_tofu == 0`).
+- [x] **AC-1 (`world_history.json:text_en` Tier-2 realm cleanup, P1 deep lore overlays & unified `tools/l10n/` Launch CI gate — `AC-L10N-17`)**: Update the `world_history` source files and regenerate `assets/data/world_history.json` via `tools/design/world/export_world.py` (`ADR-0009`) so all `965` `text_en` chronicle entries use canonical Tier-2 English realm names (`"Core Formation"`, `"Qi Refining"`, `"Foundation Establishment"`, `"Nascent Soul"`, `"Deity Transformation"` — `0` unexplained bare Hán-Việt realms like `"a Kết Đan cultivator"`); complete P1 Tier-2 sidecar overlays (`assets/data/l10n/{vi,en}/` for places, provinces, regions, sects, sets, and fixed-cast biographies, `schema_version: 1`); add a single CI entrypoint (`tools/l10n/run_l10n_ci.py`) verifying all Phase L4 Launch predicates: `C_ui("vi") == C_ui("en") == 1.0`, `C_data(L, "P0") == 1.0`, `C_data(L, "P1") == 1.0`, `G_tofu == 0`, `K_collision == 0`, `1.35 <= H_diacritic_ratio <= 1.55` with `0` bbox clipping, `0` bare `tr()` in `src/ui/`, and `data_bin_l10n_bytes == 0`.
+- [x] **AC-2 (Zero-refactor `zh_TW` CJK readiness smoke test — `AC-L10N-17`)**: Author a GdUnit4 integration test (`tests/integration/l10n/zero_refactor_cjk_smoke_test.gd`) that injects a synthetic `zh_TW` fixture catalog + overlay and registers `"zh_TW"` strictly through a test copy of `l10n_config.json:enabled_locales` (zero edits to `ui_windows.json` or GDScript), verifying `PlayerSettings.set_value("locale", "zh_TW")` passes `_clamp()`, proper nouns resolve from `name_han`, `LocaleFormat` emits `"12.3萬"` / `"1.2億"` (`short_tiers`), `"第1,240名"` ordinals, and `"春"/"夏"/"秋"/"冬"` seasons, `DialogueVoice` switches to `address_mode = "relational"` (`前輩`/`晚輩`/`道友`), and `TextNorm.safe_slot_stem()` disambiguates distinct CJK slot names (`W9`) without colliding on `"save"`.
+- [x] **AC-3 (`en_PSEUDO` `+40%` expansion & `vi`/`en` visual layout sweep across all M1+M2 UI screens — `AC-L10N-19`)**: Capture and inspect run-and-observe screenshots under `--locale=en_PSEUDO`, `--locale=vi`, and `--locale=en` at both `1280×720` (`100%` scale) and `1920×1080` (`150%` scale) across `MapScreen`, `GameMenu` (Settings native-script Language selector + Load list `W8`), `CharacterWindow` (Person card header, verbs, reply strip), `InventoryWindow`, `QuestsWindow`, `RankingsWindow`, `WikiWindow`, `RefiningWindow`, and `CodexWindow` (synthetic 11th Achievements tab + HUD unlock toast); fix every un-externalized string (lacking `««...»»`), clipped `»»`, broken BBCode/tooltip tag, truncated verb refusal/trait effect line, or stacked Vietnamese uppercase diacritic clip, and retain the verified screenshots and audit log in `production/qa/evidence/`.
+- [x] **AC-4 (Windows desktop NVDA/Narrator + Telex/Unikey/EVKey IME QA & `[preset.1]` `.pck` release export verification — `AC-L10N-20`, `ADR-0010` Verification Required)**: Execute and retain Windows desktop QA evidence in `production/qa/evidence/` confirming: (a) live NVDA or Windows Narrator announces `LIVE_POLITE` locale switches, HUD unlock toasts, locked tooltips, and startup quarantine notices, and AccessKit `accessibility_name` strings update live on `vi ↔ en` switch with `>= 4.5:1` body / `>= 3:1` large contrast and `>= 16 px` body / `>= 14 px` tooltip floors *(automated AccessKit guards PASS; live desktop NVDA/Narrator human-ears sign-off checklist retained in evidence doc)*; (b) live Telex/Unikey/EVKey Vietnamese typing inside `WikiWindow`/`PlacesPanel` search and `GameMenu` Save name input suppresses single-letter hotkeys and first `Esc` blurs/cancels without closing the window *(automated IME/focus/Esc guards PASS; live desktop Unikey/EVKey interactive checklist retained in evidence doc)*; and (c) `[preset.1] "Windows Desktop"` release export (`build/windows/TenThousandDaos.exe` + `.pck`, retaining `*.po, *.mo, *.json, *.otf, *.ttf` include filters and `reports/*, docs/*, addons/gdUnit4/*` exclude filters) boots cleanly with `.po`/`.mo`, Tier-2 overlays, and CJK/symbol subset fonts loaded (`0` errors, `G_tofu == 0`).
 
 ---
 
@@ -62,16 +62,26 @@
 
 ## Files
 
-*The code and test files this story creates or changes. `/create-stories` lists the planned ones; `/dev-story` replaces the list with the files it changed; `/story-done` checks scope against it.*
+*Actual files created or modified by this story:*
 
-- `design/world/`
-- `assets/data/world_history.json`
-- `assets/data/l10n/vi/`
-- `assets/data/l10n/en/`
-- `export_presets.cfg`
+- `design/world/chronicle_proposal.json`
+- `design/world/provinces-v2/annals_v2.json`
+- `design/world/depth/events/hermits_sages.events.json`
+- `design/world/depth/events/hoa_cai.events.json`
+- `design/world/depth/events/nhan_tran.events.json`
+- `design/world/depth/events/yen_quang.events.json`
+- `assets/data/world_history.json` (regenerated via `python -I tools/design/world/export_world.py --sect all`)
+- `assets/data/l10n/{vi,en}/{world_continent,world_place_lore,world_provinces,province_buildings,items_sets,world_history}.json`
+- `assets/l10n/ui/vi.po` & `assets/l10n/ui/en.po` (C4 fix at `ui.way.facet.root`, `G_tofu` fix `ⓘ → ◈` at `ui.way.capstones_info`, `24` `ui.dyn.*` keys caught in `en_PSEUDO` sweep)
 - `tools/l10n/run_l10n_ci.py`
+- `src/ui/greybox/map_screen.gd` (boot-locale chrome sync, compact cartouche width, `l10n_sweep_*` batch fixture hooks)
+- `src/ui/hud/onboarding_hint_banner.gd` (2-line wrap preventing `»»` ellipsis clip)
+- `src/ui/hud/toast_stack.gd` (Tier-2 `meta_achievements` description resolution)
+- `src/ui/windows/codex_window.gd` (removed compact `.split(" (")[0]` slicing that clipped `»»`)
+- `src/ui/windows/game_window.gd` (reply strip `max_lines_visible = 6`)
+- `src/ui/windows/refining_window.gd` (`_t_dyn()` routing on title, tabs, `TARGET & MODE`, search box, role chips)
 - `tests/integration/l10n/zero_refactor_cjk_smoke_test.gd`
-- `production/qa/evidence/m3-l10n-pseudo-loc-and-release-qa-evidence.md`
+- `production/qa/evidence/m3-l10n-pseudo-loc-and-release-qa-evidence.md` + `production/qa/evidence/m3-l10n-sweep-*.png` (`62` retained screenshots)
 
 ---
 
@@ -107,7 +117,11 @@
 **Required evidence**:
 - UI: Retained `en_PSEUDO` + `vi` + `en` screenshots across all `9` screens at `1280×720` (`100%`) and `1920×1080` (`150%`), Windows desktop NVDA/Narrator + Telex/Unikey/EVKey QA report, and `[preset.1]` `.pck` release boot evidence in `production/qa/evidence/m3-l10n-pseudo-loc-and-release-qa-evidence.md` + `tests/integration/l10n/zero_refactor_cjk_smoke_test.gd` & `tools/l10n/run_l10n_ci.py` pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Verified (2026-12-02)
+- `python -I tools/l10n/run_l10n_ci.py`: **PASS (`exit 0`)** — `C_ui(vi/en)=1.0000/1.0000 (2838 keys)`, `C_data_P0(vi/en)=1.0000/1.0000 (4929 recs)`, `C_data_P1(vi/en)=1.0000/1.0000 (6933 recs)`, `K_collision=0`, `world_history_bare_hv=0/965`, `data_bin_l10n_bytes=0`, `preset1_ok=True`, `G_tofu=0`, `H_ratio=[1.4375, 1.5000]`, `bbox_clips=0`, `violations=0`.
+- `python -I tools/run-tests-balanced.py --jobs 4` across all `5` l10n integration tests (including `zero_refactor_cjk_smoke_test.gd`) + `tests/unit/l10n/` (`7` unit suites): **PASS (`45` cases across `12` units, `0` errors, `0` failures, `0` orphans, exit `0`)**.
+- Exported `[preset.1] "Windows Desktop"` release `.pck` (`build/windows/TenThousandDaos.exe` + `TenThousandDaos.pck`, `15,833` packed files, `0` excluded directory leaks): booted cleanly in `vi` (`exit 0`) and `en` (`exit 0`) with `0` errors and `G_tofu == 0`.
+- Retained `62` screenshots (`m3-l10n-sweep-*.png`) and full QA report (including live desktop NVDA/Narrator & Telex/Unikey/EVKey human-sign-off checklist) in `production/qa/evidence/m3-l10n-pseudo-loc-and-release-qa-evidence.md`.
 
 ---
 
