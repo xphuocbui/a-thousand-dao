@@ -1,0 +1,90 @@
+# Epic: Great Projects (Đại Công Trình — System #49)
+
+> **Milestone**: Phase D1 (Full Vision Landmark Shared Works — `#49` Great Projects)
+> **Layer**: Feature *(spans Foundation `WorldDB`/save/config, Feature simulation/levers, Core/Presentation `GameQuery`/`Loc`, and Presentation Map/Province/Abode UI)*
+> **GDD**: `design/gdd/great-projects.md` (`#49`, R2 `full` **APPROVED** 2026-12-02 `04591bb57`; 3 non-blocking R2 implementation notes tracked in `design/gdd/reviews/great-projects-review-log.md`)
+> **UX Specs**: `design/ux/province-panel.md` (`AC-PP-GP-01..08`), `design/ux/hud.md` (`AC-HUD-GP-01..06`), `design/ux/abode-screen.md` (`AC-AB-GP-01..07`) — all 3 R2 `full` **APPROVED** 2026-12-02 (`design/ux/reviews/great-projects-ux-review-log.md`; canonical cross-spec contracts `B1–B6` & `R1–R9` locked)
+> **Architecture Module**: Foundation / Feature / Presentation — Great Projects Catalogue, `WorldDB` 22nd Table (`"great_projects": "x"`), Shared Construction Pool & Economy Integration, 10-Project Levers & Signature Perks, Pure-Peek `GameQuery` + `Loc`/Audio, Near/Far Map Overlays & `ProvinceWindow`/`AbodeScreen` UI (`assets/data/great_projects.json`, `src/gameplay/world/great_projects.gd`, `src/gameplay/world/world_db.gd`, `src/gameplay/world/provinces.gd`, `src/gameplay/economy/world_money.gd`, `src/gameplay/sects/sect_works.gd`, `src/gameplay/session/game_session.gd`, `src/gameplay/session/game_query.gd`, `src/ui/map/map_view.gd`, `src/ui/greybox/map_screen.gd`, `src/ui/windows/province_window.gd`, `src/ui/windows/abode_screen.gd`)
+> **Control Manifest**: `docs/architecture/control-manifest.md` (`Manifest Version: 2026-12-02`)
+> **Status**: Ready (2026-12-02 — GDD R2 APPROVED + 3/3 UX Specs R2 APPROVED; 7 stories estimated & sequenced for Phase D implementation)
+> **Stories**: 7 sequential stories (`0/7 Done`, `story-001` through `story-007`; Expected Effort **9.5 days** [Opt `6.0d` / Exp `9.5d` / Pess `16.0d`], Confidence: **Medium**)
+
+## Overview
+
+Delivers the complete end-to-end architecture, simulation, economy integration, localization, audio cues, map art progression, UI panels, and 400-season balance/performance gate for **System `#49`: Great Projects (*Đại Công Trình*)** — ten named, multi-stage landmark shared works (Layer 2) anchored to specific places on the fixed continent, each holding one dedicated monument slot separate from ordinary province building slots (`provinces.md` F5), funded through a persistent Shared Construction Pool (*quỹ công trình*) under strict `MoneyLedger` Formula H conservation (`|gap| == 0`), swapping near-map paintings via `assets/map/places/stages/manifest.json` (`8/8` Year-0 landmarks painted Day 1), unlocking monochrome far-map emblems and bounded Signature Landmark Perks at Stage `N_k`, scaling without hard caps through Refinement Tiers (`R = 1, 2, …`), and gating active outsider perks via Standing + Openness fees and permanent Patron rights.
+
+Implements across 7 clean sequential stories:
+1. **`story-001`**: `assets/data/great_projects.json` (`schema_version: 1`, 10 canonical kinds, arbitrary `stages` lists `2–5`, quantified static-geography eligibility predicates per R2 notes #1–#2, `place_overrides`, 8 curated Year-0 `starting_projects` [`5, 39, 21, 12, 34, 33, 47, 181`], F1–F6 knobs), `"great_projects": "x"` registered as the 22nd table in `WorldDB.TABLES`, additive `SAVE_VERSION = 3` persistence (`gp_st_season`, `gp_st_raw_used` on `"people"`), Year-0 initialization in `WorldBuilder` (zero Season-0 spirit-stone minting change), and pure `RefCounted` schema/eligibility loader in `src/gameplay/world/great_projects.gd`.
+2. **`story-002`**: Full simulation kernel in `src/gameplay/world/great_projects.gd` (`gp_holder()`, float64 pre-clamped F1/F2 `cost_int_guard = 10^15`, F3 Shared Construction Pool + latched `patron_ids` + member-only `cp_gain` + persisted `gp_st_raw_used`, F5 4-gate Standing+Openness access & zero-debt auto-pause, F6 keyed deterministic war/beast-tide setbacks & repair, orthogonal `standing_state × work_phase × work_mode`, conquest survival, Phase-2 own-ground & grade-drop parity), wired into `WorldMoney._treasury_rule`, `SectWorks.upkeep` (priority index `4` per R2 note #3), `Provinces.season` (sparse S6 + `ProvinceBuildings` dirty-cache hooks), and `GameSession` facade actions (`pledge_great_project`, `start_great_project_work(place_id, work_mode, kind = "")`, `commission_own_great_project`, `toggle_great_project_access`).
+3. **`story-003`**: Formula F4 (`L_eff`, `H_red`, `A_cap`, `D_miss`) + deterministic multi-project aggregation (`max` region/sect, `min` multiplier province/link, `sum` additive flows) wired across all 10 projects' passive levers and active Signature Landmark Perks into all host gameplay systems, preserving `market.md` Rule 6 `0.84` universal buy floor, `artifact-refining.md` telescoping parity & `< 0.40` Unbound `fuel_cut`, `growth_skip_kinds: ["linh_thach"]`, and `canh-gioi.md` `10 pp` `q_extras` ceiling.
+4. **`story-004`**: Shared 33-key pure-peek `GameQuery` projections (`province_great_projects`, `great_project_access`, `abode_great_project`, `map_great_projects`), full canonical `gp.*` / `history.great_project_*` / `ui.{province.gp,hud.gp,abode.monument}.*` localization entries in `assets/l10n/ui/en.po` & `assets/l10n/ui/vi.po` (`ADR-0010`), and `sfx_gp_pledge`, `sfx_gp_stage_complete`, `sfx_gp_setback` cues in `assets/data/audio_config.json`.
+5. **`story-005`**: `design/ux/hud.md` Elements `36–37` in `src/ui/map/map_view.gd`, `src/ui/greybox/map_screen.gd`, and `src/ui/windows/places_panel.gd` — near-map staged art swap via `manifest.json` (`8/8` Year-0 landmarks Day 1), non-example parchment `Stage X/N` fallback pill, non-colour state glyphs, `Reduced Motion` static guard (`== 1`), quiet far-map monochrome inked emblem + lockable `TooltipLayer`, `holder_kind`-aware Chronicle/Z1a jump routing, `AccessibilityServer.LIVE_POLITE`, audio cue triggers, and dual-resolution screenshots (`1280×720`, `1920×1080`).
+6. **`story-006`**: `design/ux/province-panel.md` (`P3 Works` Great Project cards + inline Pledge Stepper + `P3 Places` Active Signature Landmark Perk Banner + read-only `[Open Abode Monument ›]` when `holder_kind == "player"`) in `src/ui/windows/province_window.gd` and `design/ux/abode-screen.md` (`A1b` `Monument` tab + Phase-2 Own-Ground Monument panel + `Away` lock with themed `GameWindow.lock_badge()` + Grade-Drop Parity + Move/Abandon multi-warning + `Tụ Linh Trận` yearly upkeep cut) in `src/ui/windows/abode_screen.gd`, with `EscRouter` unwind and dual-resolution screenshots (`1280×720`, `1920×1080`).
+7. **`story-007`**: End-to-end 400-season multi-seed `world_sim` & `world_ticker_profile` verification (`S6` Great Projects `<= 2.0 ms` mean, `WorldTicker <= 150 ms` mean, `ΔM/year ∈ [-2%, +5%]`, `|gap| == 0`, Year-0 Season 1..4 solvency, no NPC sect `<= 35,000` LT/s past `R = 5`, 5,000-cultivator census stability), full balanced GdUnit4 suite + `run_l10n_ci.py` + `registry.sh validate`, and QA verification report `production/qa/evidence/great-projects-e2e-verification-2026-12-02.md`.
+
+### Explicit Non-Goals / Later Phase D Art & Audio Polish
+- **Custom monochrome silhouette artwork for all 10 far-map emblems** and **additional stage paintings beyond the 35 shipped sprites in `manifest.json`** (e.g., `Place 2` *Tùng Đào Cung*) stay in the Phase D Art Pass (`great-projects.md` Open Question #2); Story 005 implements the approved crisp printed ink seal / `PlaceholderArt` fallback and near-map `Stage X/N` pill.
+- **Audio waveform files (`.ogg`/`.wav`)** for `sfx_gp_pledge`, `sfx_gp_stage_complete`, and `sfx_gp_setback` drop into `assets/audio/sfx/` via Audio `#38` drop-in pipeline; Story 004 registers the config cues and Stories 005–006 fire them cleanly.
+- **Peer GDD back-link amendments** listed in `great-projects.md` Required Amendments (`provinces.md`, `travel-map.md`, `sects.md`, `regional-economy-trade.md`, `market.md`, `save-load.md`, `cave-abode.md`, `living-world-tick.md`) are documentation-only updates handled outside the code stories.
+
+## Stories
+
+| # | Story | Layer | Type | Estimate | Est. Days (O/E/P) | Status | Depends On |
+|---|---|---|---|---|---|---|---|
+| 001 | [`story-001-great-projects-schema-worlddb-and-year0-landmarks.md`](story-001-great-projects-schema-worlddb-and-year0-landmarks.md) | Foundation / Feature | Config/Data | M | 0.5 / 1.0 / 1.5 | Ready | None (GDD & UX R2 APPROVED) |
+| 002 | [`story-002-great-projects-sim-core-pool-economy-and-tick.md`](story-002-great-projects-sim-core-pool-economy-and-tick.md) | Feature | Logic | L | 1.5 / 2.0 / 3.0 | Ready | `story-001` |
+| 003 | [`story-003-great-projects-levers-and-signature-perks.md`](story-003-great-projects-levers-and-signature-perks.md) | Feature | Integration | L | 1.5 / 2.5 / 3.5 | Ready | `story-002` |
+| 004 | [`story-004-great-projects-gamequery-l10n-and-audio-cues.md`](story-004-great-projects-gamequery-l10n-and-audio-cues.md) | Core / Presentation | Integration | M | 0.5 / 1.0 / 1.5 | Ready | `story-003` |
+| 005 | [`story-005-great-projects-map-overlays-and-chronicle-hud.md`](story-005-great-projects-map-overlays-and-chronicle-hud.md) | Presentation | UI | L | 1.0 / 1.5 / 2.5 | Ready | `story-004` |
+| 006 | [`story-006-great-projects-province-panel-and-abode-ui.md`](story-006-great-projects-province-panel-and-abode-ui.md) | Presentation | UI | L | 1.0 / 1.5 / 2.5 | Ready | `story-004` *(runs cleanly in parallel with or after `story-005`)* |
+| 007 | [`story-007-great-projects-e2e-balance-perf-and-regression-gate.md`](story-007-great-projects-e2e-balance-perf-and-regression-gate.md) | Core / Feature | Integration | M | 0.5 / 1.0 / 1.5 | Ready | `story-005`, `story-006` |
+
+## Governing ADRs
+
+| ADR | Decision Summary | Engine Risk |
+|-----|------------------|-------------|
+| `ADR-0002: Random Streams` | All war/beast-tide setback rolls use keyed deterministic streams (`RngUtils.stable_hash("gp_setback:<game_seed>:<province_id>:<continent_id>:<season_index>:<tag>")`), zero global RNG, zero `stable_hash % N`, zero-draw degenerate chances (`TR-sim-002`). | LOW |
+| `ADR-0005: Tooltip Layer` | All Great Project tooltips (far-map emblems, stage pips, F1–F6 `Breakdown`s, upkeep priority, outsider fees) register exclusively via `TooltipLayer.set_tip()` (zero `Control.tooltip_text`), with `EscRouter` 5-step / `4a`/`4b` unwind and host-owned `Callable` `TooltipLayer.busy`. | HIGH |
+| `ADR-0006: GameSession Facade and Frontend Rule` | All Great Project UI mutations route off-thread via `BackgroundCall` through 4 `GameSession` actions (`pledge_great_project`, `start_great_project_work`, `commission_own_great_project`, `toggle_great_project_access`); UI reads strictly via pure-peek deep-copied `GameQuery` methods (`duplicate(true)`), zero `WorldDB` refs in `src/ui/`. | MEDIUM |
+| `ADR-0008: Provinces as World Records and the Economy's Unit` | Great Projects run inside S6 (`Provinces.season`, step 1) with 1-season lag (Decision 4), bill upkeep last in `SectWorks.upkeep` at priority index `4` after `production(0)..cultivation(3)` (Decision 7), price track surcharges off `free_lvl` (Decision 8), and invoke `ProvinceBuildings` dirty-cache hooks on state transitions. | LOW |
+| `ADR-0010: String Externalization, Localization, and TextNorm` | 100% dependency-injected `loc.t()`/`loc.tn()`/`loc.fmt.*` routing under canonical `gp.*`, `history.great_project_*`, and `ui.{province.gp,hud.gp,abode.monument}.*` namespaces; `AccessibilityServer.LIVE_POLITE`/`LIVE_ASSERTIVE`; tri-state `== 1` OS queries; `FEATURE_IME` guard on pledge `SpinBox`; mid-save locale hot-switch (`AC-GP-25`). | HIGH |
+| `ADR-0011: Save Format and WorldDB Persistence` | Registers `"great_projects": "x"` as the 22nd table in `WorldDB.TABLES` and persists player `gp_st_season` / `gp_st_raw_used` additively under `SAVE_VERSION = 3` (no bump to `4`), maintaining JSON-normalized deep-equal round-trips, `<= 25 MiB` snapshot, and `<= 2.0 s` p95 off-thread save/load. | MEDIUM |
+| `ADR-0012: Data-Driven Config, Validation, and Worker Snapshot Contract` | Loads `assets/data/great_projects.json` (`schema_version: 1`) exclusively via `DataRegistry`/`GameData` (`gd.file("great_projects")`) with pure-JSON validation, recursive post-order `freeze()`, and atomic `data.bin` inclusion; runtime never reads `design/` files or `assets/data/*.json` directly via `FileAccess`. | MEDIUM |
+| `ADR-0013: StatSheet, Provider Interface & Realm Ladder Contract` | Formats all F1–F6 formula breakdowns from structured `Breakdown.to_dict().steps` via `loc.fmt` (never `Breakdown.lines()`/`fmt()` in `src/ui/`); respects `Ladder` realm bounds (`grade_realm_min`) and `canh-gioi.md` `q_extras_ceiling_pp = 10 pp`. | LOW |
+| `ADR-0014: World Scale, Tick Order, and Simulation Budget` | Enforces sparse iteration over `db.table("great_projects")` (`8–80` records, never scanning all `1,494` places or `705` provinces) and `ProvinceBuildings` dirty-cache invalidation so S6 Great Projects stays `<= 2.0 ms` mean and total `WorldTicker.tick()` stays `<= 150 ms` mean at `>= 5,000` cultivators. | MEDIUM |
+
+## GDD Requirements
+
+| TR-ID | Requirement | ADR Coverage |
+|-------|-------------|--------------|
+| `TR-config-001` | All runtime reads of `assets/data/*.json` pass through `DataRegistry`/`GameData` with fail-fast startup envelope validation (`schema_version >= 1`), recursive post-order freeze at session handoff, and pure-JSON atomic `data.bin` worker snapshots | `ADR-0012` ✅ |
+| `TR-save-001` | A save/load round trip is deep-equal for every record kind under JSON-normalized numeric equivalence (including stringified 64-bit seeds and RNG state) | `ADR-0011`, `ADR-0002`, `ADR-0012` ✅ |
+| `TR-save-002` | Hybrid `SAVE_VERSION = 3` with exact-integer version validation, retired v2 refusal, fail-closed `w_meta` compatibility gates, and additive idempotent field migrations | `ADR-0011`, `ADR-0008`, `ADR-0012` ✅ |
+| `TR-save-003` | Saves store a full `WorldDB` snapshot with `game_seed` and `w_meta`; static continent terrain, province shapes, catalogues, and authored history remain in `assets/data` | `ADR-0011`, `ADR-0008` ✅ |
+| `TR-save-004` | Crash-safe Windows backup-swap slot persistence with 64 MiB read cap, `<= 25 MiB` snapshot and `<= 2.0 s` p95 off-main-thread save/load | `ADR-0011` ✅ |
+| `TR-sim-001` | Everything is deterministic from the seed: the same seed and actions give the same life | `ADR-0002`, `ADR-0006`, `ADR-0011`, `ADR-0012` ✅ |
+| `TR-sim-002` | A counted chance consumes no random draw; sampling tests use fixed seed lists | `ADR-0002` ✅ |
+| `TR-travel-001` | One authored tile continent built from index images and stored by a build tool | `ADR-0008`, `ADR-0012` ✅ |
+| `TR-world-001` | At least 5,000 living cultivators (`world_cultivators_min = 5,000`; hard invariant never under 3,000); per-province and per-region work runs once a season | `ADR-0014`, `ADR-0008` ✅ |
+| `TR-world-002` | World tick mean at most 150 ms and p99 at most 250 ms at 5,000 cultivators (`AC-LW-26`) | `ADR-0014` ✅ |
+| `TR-world-003` | The season runs in one fixed order, `S0` session rollover and `WorldTicker` steps `S1` to `S11` (preserving `ADR-0008` one-season province lag), with every callee named | `ADR-0014`, `ADR-0008` ✅ |
+| `TR-world-004` | Callee budgets inside the tick: sects `<= 8 ms` mean, ties `S8b <= 7 ms` p95, map `<= 20 ms` mean, provinces `<= 5 ms` (`AC-PV-24`; Great Projects adds `<= 2.0 ms` sparse) | `ADR-0014`, `ADR-0008` ✅ |
+| `TR-modifiers-001` | Every stat total comes from one provider interface that returns a `Breakdown` | `ADR-0013`, `ADR-0005` ✅ |
+| `TR-realms-001` | The realm ladder is a data contract owned by Realms | `ADR-0013` ✅ |
+| `TR-session-001` | Frontends reach the world only through `GameSession`; reads are copies that never write; a frontend runs at most one action or job at a time, off the main thread | `ADR-0006` ✅ |
+| `TR-ui-001` | 2D ink-wash UI in Vietnamese, Chinese and English, with accessibility | `ADR-0005`, `ADR-0010` ✅ |
+| `TR-ui-002` | One tooltip chain with delay, lock, close grace and depth 5; keyboard open, Tab wrap and Esc routing; accessibility timing settings | `ADR-0005` ✅ |
+| `TR-l10n-001` | Two-tier localization (direct `.po`/`.mo` `Translation` in isolated `TranslationDomain` without `OptimizedTranslation`, plus lazy overlays excluded from `data.bin`), dependency-injected `Loc`/`LocaleFormat`, `TextNorm`, and AccessKit/IME guards | `ADR-0010` ✅ |
+
+## Owned Scenario Warnings
+
+None directly owned in `W1–W10` (all 10 Phase C warnings closed in M1–M3).
+
+## Definition of Done
+
+- [ ] Every story (`story-001` through `story-007`) implemented, reviewed, and closed with `/story-done`
+- [ ] All 28 GDD acceptance criteria (`AC-GP-01..28`) and all 21 UX acceptance criteria (`AC-PP-GP-01..08`, `AC-HUD-GP-01..06`, `AC-AB-GP-01..07`) pass automated GdUnit4 unit/integration tests and visual verification
+- [ ] Formula H `MoneyLedger` conservation (`|gap| == 0`), `thuong_hoi_quan` `0.84` universal buy floor anti-arbitrage, `dan_lo` `< 0.40` Unbound `fuel_cut` & telescoping parity, `growth_skip_kinds: ["linh_thach"]`, and `tinh_that` `10 pp` `q_extras` ceiling verified by automated tests
+- [ ] 400-season multi-seed `world_sim` & `world_ticker_profile` gate passes: sparse `S6` Great Projects `<= 2.0 ms` mean, `WorldTicker <= 150 ms` mean, `ΔM/year ∈ [-2%, +5%]`, Season 1..4 Year-0 solvency (`unpaid_seasons == 0`), no NPC sect `<= 35,000` LT/s past `R = 5` in 400 seasons, 5,000-cultivator census intact
+- [ ] `python -I tools/l10n/run_l10n_ci.py --skip-godot` (`C_ui = 1.0000`, `K_collision = 0`, `violations = 0`), `bash .agents/scripts/registry.sh validate` (`0` errors), and full balanced GdUnit4 suite (`python -I tools/run-tests-balanced.py --all --jobs 10`) pass with `0` failures and `0` orphans
+- [ ] Retained windowed Vulkan screenshots at `1280×720` and `1920×1080` (map overlays, `ProvinceWindow` `P3 Works`/`P3 Places`, `AbodeScreen` `Monument`, `en_PSEUDO`) and QA report `production/qa/evidence/great-projects-e2e-verification-2026-12-02.md` archived
