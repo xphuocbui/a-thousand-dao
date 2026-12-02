@@ -35,6 +35,10 @@
       "name": "A Fair Copy",
       "summary": "Hiệu ứng chiến đấu: Copyist's Pair, full set (2 pieces): once a fight, the first soul art that would land on you does nothing to you and strikes its caster as Cold damage equal to its own, and the first curse that would land on you is re..."
     },
+    "A Formation within the Body": {
+      "name": "Thân Trung Hữu Trận",
+      "summary": "Mang một trận pháp trong cơ thể: 100% ở trận dự liệu trước, 70% khi phục kích, 50% khi bất ngờ. Đánh đổi: Không thể bày trận trên mặt đất."
+    },
     "A Hair Light": {
       "name": "A Hair Light",
       "summary": "Hiệu ứng chiến đấu: The House Weight (ck-house-weight): once a fight, you may make one roll that weighs against you come out slightly in your favour (a dodge, a resist or a crit)."
@@ -67,6 +71,10 @@
       "name": "Abbey's Still Water",
       "summary": "Hiệu ứng chiến đấu: Lamp of Still Water: the first Water art you cast in each 10 s costs no linh lực."
     },
+    "Absolute Zero": {
+      "name": "Tuyệt Đối Linh Độ",
+      "summary": "Tầng Băng trên địch cũng làm tăng chi phí duy trì hộ thuẫn khi chịu đòn đánh và sát thương theo nhịp của ngươi. Đánh đổi: Mức tăng tiêu hao chiêu thức từ tầng Băng lên kẻ địch đó bị giảm một nửa."
+    },
     "After Rain": {
       "name": "After Rain",
       "summary": "Hiệu ứng chiến đấu: Pulses in which your heals restore 5%+ max health cleanse 2 debuff stacks."
@@ -91,9 +99,17 @@
       "name": "All Birds Bow",
       "summary": "Hiệu ứng chiến đấu: The Bird Mother, full set (2 pieces): each time your bird companions strike a foe, your next fan art throws one more feather (a free Fire hit of 0.375 and 1 Fire stack per feather). When three bird companion strikes l..."
     },
+    "All Five, None of Them": {
+      "name": "Ngũ Hành Giai Vô",
+      "summary": "Chiêu thức chỉ ban tầng Hỗn Độn với kích cỡ x1.3. Đánh đổi: Chiêu thức không thể gây sát thương ngoài Hỗn Độn: mọi đòn đánh đều chuyển hóa thành Hỗn Độn."
+    },
     "All Rivers Reach the Sea": {
       "name": "All Rivers Reach the Sea",
       "summary": "Hiệu ứng chiến đấu: Each slotted art of a different element grants Water arts L2 +4 (cap +20)."
+    },
+    "All in One": {
+      "name": "Vạn Hợp",
+      "summary": "Đòn đánh gây L5 +5 với mỗi hệ nguyên tố khác nhau đã hợp nhất trong lô tầng Hỗn Độn gần nhất."
     },
     "Anchored Span": {
       "name": "Anchored Span",
@@ -111,6 +127,10 @@
       "name": "Anvil Body",
       "summary": "Hiệu ứng chiến đấu: Each hit your block reduces grants 1 Metal buff stack for 10 pulses."
     },
+    "Any Shape": {
+      "name": "Tùy Dạng",
+      "summary": "Chiêu thức ban tầng tăng ích theo nguyên tố có độ thuần cao nhất của ngươi."
+    },
     "Apricot Clinic's Spring": {
       "name": "Apricot Clinic's Spring",
       "summary": "Hiệu ứng chiến đấu: Apricot Clinic (Hạnh Hoa Y Cụ), 3 pieces: a poison or curse the Needles draw into you heals you over its duration instead of harming you, at half its strength."
@@ -118,6 +138,18 @@
     "Armoury Count": {
       "name": "Armoury Count",
       "summary": "Hiệu ứng chiến đấu: Your hits deal 4 % more for each equipped weapon-base artifact you carry. Closes: your wards are 15 % weaker."
+    },
+    "Array Discs": {
+      "name": "Đĩa Trận",
+      "summary": "Giảm 20% chi phí nguyên liệu chế tác trận pháp."
+    },
+    "Array Eye": {
+      "name": "Mắt Trận",
+      "summary": "Trận pháp của ngươi ban L4 +5 mỗi trận đã bày (tối đa +10)."
+    },
+    "Array Shelter": {
+      "name": "Trận Che",
+      "summary": "Khi có trận pháp đang đứng, chú thuật trên ngươi giảm 1 nhịp hiệu lực."
     },
     "Autumn Harvest": {
       "name": "Autumn Harvest",
@@ -130,6 +162,10 @@
     "Backflow": {
       "name": "Backflow",
       "summary": "Hiệu ứng chiến đấu: When you restore health with an art, you regain linh lực equal to 20 % of the health restored, at most 3 % of your maximum linh lực a pulse."
+    },
+    "Bandage": {
+      "name": "Băng Bó",
+      "summary": "Hồi 10% khí huyết sau mỗi trận (và hồi 3% khi mở đầu trận nếu đang bị thương)."
     },
     "Banked Coals": {
       "name": "Banked Coals",
@@ -147,6 +183,22 @@
       "name": "Bare Rack",
       "summary": "Hiệu ứng chiến đấu: Your companion hits deal L5 +5 for each empty art slot, cap +20 (the basic-attack half is Pending). Closes (tree keystone): maximum health -15 %."
     },
+    "Beast Core Feast": {
+      "name": "Tiệc Nội Đan",
+      "summary": "Nội đan cho linh thú đồng hành ăn mang lại lượng trưởng thành gấp đôi."
+    },
+    "Beast Lore": {
+      "name": "Biết Thú",
+      "summary": "Xem trước nguyên tố và điểm yếu của yêu thú trước khi giao chiến."
+    },
+    "Beast Sense": {
+      "name": "Thú Cảm",
+      "summary": "Nhận +3 điểm % né tránh khi có linh thú khế ước trong đội hình."
+    },
+    "Beat the Drum": {
+      "name": "Lôi Cổ",
+      "summary": "Mỗi chiêu thức thứ hai ngươi xuất ra kích hoạt thêm một đòn đánh của linh thú đồng hành (tối đa 1 lần mỗi 2 giây)."
+    },
     "Beat to Quarters": {
       "name": "Beat to Quarters",
       "summary": "Hiệu ứng chiến đấu: War Drum of the Seventh Star: when you fire a summon or formation art (one tagged summon or formation), the drum musters your side: one free Physical hit of 0.5 at once (the engine's reading of \"every companion and su..."
@@ -155,9 +207,17 @@
       "name": "Before Heaven",
       "summary": "Hiệu ứng chiến đấu: Your damage and resistance grow with the number of elements your root owns: L5 +4 and resistance +40 per owned element, cap 5 elements."
     },
+    "Before the Forms": {
+      "name": "Tiên Hình",
+      "summary": "20% sát thương Hỗn Độn của ngươi xuyên qua hộ thuẫn (tỉ lệ xuyên 20%, tối đa 50%)."
+    },
     "Before the Sun": {
       "name": "Before the Sun",
       "summary": "Hiệu ứng chiến đấu: Dawn Pair, full set (2 pieces): your first sword art each fight is a certain crit; if its hit does not make the foe Broken, your ward holds twice as much for 5 s (the engine's reading of \"your next ward is doubled\": e..."
+    },
+    "Bend, Don't Break": {
+      "name": "Cong Không Gãy",
+      "summary": "Khi không có hộ thuẫn, tự hồi 1% hộ thể cương khí mỗi nhịp."
     },
     "Beneath Notice": {
       "name": "Beneath Notice",
@@ -195,6 +255,14 @@
       "name": "Body Is the Sword",
       "summary": "Hiệu ứng chiến đấu: Your basic attack counts as a sword art, and your block rating adds to its damage (L5 +1 per 10 rating, cap +30). Closes: You cannot equip a weapon artifact."
     },
+    "Borrow the Beast": {
+      "name": "Mượn Thú",
+      "summary": "Đòn đánh thường nhận nhãn thú và L5 tối đa +25 theo tỉ lệ uy lực linh thú đồng hành (linh thú ngừng tấn công)."
+    },
+    "Borrowed Power": {
+      "name": "Mượn Lực",
+      "summary": "Gây L5 +40 trong 15 giây đầu trận, sau đó hoàn trả bằng L2 -20 từ giây 15 đến giây 30."
+    },
     "Bottomless": {
       "name": "Bottomless",
       "summary": "Hiệu ứng chiến đấu: Art costs draw from a 50% larger overdraw pool that starts full each fight. Closes: Your linh lực regeneration is halved."
@@ -202,6 +270,14 @@
     "Bought Fate": {
       "name": "Bought Fate",
       "summary": "Hiệu ứng chiến đấu: Once a fight, a roll that goes against you (a crit you take, an evade that fails, an escape that fails) goes your way instead. Closes: each flip burns 5 % of carried spirit stones."
+    },
+    "Bound Fates": {
+      "name": "Đồng Mệnh",
+      "summary": "Tỉ lệ uy lực linh thú đồng hành tăng thêm +5%."
+    },
+    "Bound by Nothing": {
+      "name": "Tiêu Dao Du",
+      "summary": "Khóa chống thoát và Trói Buộc không thể ngăn chiêu thức thoát thân của ngươi. Đánh đổi: Không bao giờ có thể gia nhập tông môn, và mỗi trận bỏ chạy mang lại danh vọng cho kẻ truy đuổi."
     },
     "Boundless Sea": {
       "name": "Boundless Sea",
@@ -222,6 +298,10 @@
     "Brimming Cup": {
       "name": "Brimming Cup",
       "summary": "Hiệu ứng chiến đấu: linh lực lost to a full pool fills your Cup: you gain 1 Water buff stack for 8 s for every 5 % of maximum linh lực lost, at most 2 stacks a pulse."
+    },
+    "Brittle": {
+      "name": "Giòn",
+      "summary": "Mục tiêu mang từ 15 tầng Băng trở lên chịu thêm L5 +10 từ đòn đánh Vật lý của ngươi."
     },
     "Brittle from Its Own Blow": {
       "name": "Brittle from Its Own Blow",
@@ -263,6 +343,18 @@
       "name": "Called Blow",
       "summary": "Hiệu ứng chiến đấu: Your crit chance is counted on a visible meter, not rolled (Effects Formulas A). Closes: crit chance cap 0.50 -> 0.35."
     },
+    "Called by Name": {
+      "name": "Gọi Tên",
+      "summary": "Đòn đánh đầu tiên của linh thú đồng hành mỗi trận xuất ra ở 0.5 giây (+10% tốc độ linh thú)."
+    },
+    "Carefree": {
+      "name": "Tiêu Dao Tự Tại",
+      "summary": "Tâm ma tiêu tán 1 điểm mỗi tuần khi đang du hành, và kiểm tra tâm ma khi đột phá tăng +1 điểm % nếu ngươi đã du hành trong mùa này."
+    },
+    "Carefree Immortal": {
+      "name": "Tiêu Dao Tiên",
+      "summary": "Tiêu Dao Tự Tại giúp tâm ma tiêu tán 1 điểm mỗi ngày khi du hành. Đánh đổi: Tốc độ tu luyện bế quan chậm đi 30%."
+    },
     "Carried Array": {
       "name": "Carried Array",
       "summary": "Hiệu ứng chiến đấu: Loom of Letters Seal (Văn Cơ Ấn): a formation you have laid before in the same fight is laid again in half the time; once a fight, your array Field's duration is refreshed."
@@ -291,13 +383,29 @@
       "name": "Change Fate",
       "summary": "Hiệu ứng chiến đấu: Once per realm, reroll a failed breakthrough at the cost of +10 heart demon."
     },
+    "Chaos Taint": {
+      "name": "Nhiễm Hỗn",
+      "summary": "Đòn đánh Hỗn Độn gây thêm 2 tầng Độc trong 6 nhịp."
+    },
+    "Chaos Unbound": {
+      "name": "Hỗn Độn Vô Câu",
+      "summary": "Tiên Hình xuyên 45% hộ thuẫn (trong giới hạn tối đa 50%). Đánh đổi: Kháng Hỗn Độn của ngươi giảm -40."
+    },
     "Chars in a Season": {
       "name": "Chars in a Season",
       "summary": "Hiệu ứng chiến đấu: Robe of the First Weave (chc-first-weave-robe): the robe must be rewoven each season; unrewoven, its modifiers fall by a quarter each season until it is ash."
     },
+    "Chilled Blood": {
+      "name": "Huyết Lạnh",
+      "summary": "Sát thương theo nhịp từ Thiêu đốt lên ngươi yếu đi 25%."
+    },
     "Choking Smoke": {
       "name": "Choking Smoke",
       "summary": "Hiệu ứng chiến đấu: Targets with 30+ Burn lose 1.2 pp accuracy per 10 stacks."
+    },
+    "Churning": {
+      "name": "Cuộn Xoáy",
+      "summary": "Đòn chí mạng Hỗn Độn tước 2 tầng tăng ích của kẻ địch (tối đa 1 lần mỗi nhịp)."
     },
     "Clean Burn": {
       "name": "Clean Burn",
@@ -319,6 +427,14 @@
       "name": "Closed Door",
       "summary": "Hiệu ứng chiến đấu: Foes cannot escape from you while below 30% health."
     },
+    "Clouds and Cranes": {
+      "name": "Nhàn Vân Dã Hạc",
+      "summary": "Tốc độ du hành nhanh hơn 30% và luôn tránh được các cuộc chạm trán trên đường mà ngươi chọn né."
+    },
+    "Cold Bill": {
+      "name": "Hàn Phí",
+      "summary": "Khi một đòn đánh của địch bị hộ thuẫn của ngươi chặn hoàn toàn, gây 2 tầng Băng lên kẻ tấn công trong 6 nhịp."
+    },
     "Cold Feet": {
       "name": "Cold Feet",
       "summary": "Hiệu ứng chiến đấu: Your escape art's first firing comes at cooldown_min."
@@ -326,6 +442,10 @@
     "Cold Night": {
       "name": "Cold Night",
       "summary": "Hiệu ứng chiến đấu: Your Cold hits apply 1 Ice stack for 6 pulses."
+    },
+    "Cold Retort": {
+      "name": "Hàn Phản",
+      "summary": "Khi một đòn đánh phá vỡ hộ thể cương khí của ngươi, gây 6 tầng Băng lên kẻ tấn công trong 8 nhịp."
     },
     "Cold Steel Breath": {
       "name": "Cold Steel Breath",
@@ -335,9 +455,21 @@
       "name": "Colour of the Hour",
       "summary": "Hiệu ứng chiến đấu: Robe of the Drifting Glow: from the 20th second of a fight, your health regeneration and healing are 15 % stronger, and stronger again by 15 % (+30 % total) from the 40th second."
     },
+    "Compounding": {
+      "name": "Lãi Mẹ Đẻ Lãi Con",
+      "summary": "Mỗi lần bùng phát Nghiệp tăng thêm +10% cho mỗi lần bùng phát trước đó trong trận (tối đa +50%)."
+    },
+    "Contentment": {
+      "name": "Tri Túc",
+      "summary": "Khi khí huyết trên 50%, nhận +5% hồi phục khí huyết và linh lực."
+    },
     "Contract Paid in Full": {
       "name": "Contract Paid in Full",
       "summary": "Hiệu ứng chiến đấu: Contract Seal of the Valley (py-contract-seal): while protecting a hirer, take 20 % less damage and heal when you strike (carried by the Seal's 15 % leech)."
+    },
+    "Cool Head": {
+      "name": "Đầu Mát",
+      "summary": "Đan độc nhận vào từ hàn đan giảm 50%."
     },
     "Cool the Burn": {
       "name": "Cool the Burn",
@@ -347,9 +479,33 @@
       "name": "Crack the Ice",
       "summary": "Hiệu ứng chiến đấu: Flags That Broke the Ice: while you hold the Flag charges, a foe that has been Composed for 3 s cannot evade for 2 s and takes an Ice stack (Water's debuff, Effects rule 9a) each second."
     },
+    "Craft Puppets": {
+      "name": "Chế Khôi Lỗi",
+      "summary": "Luyện chế pháp bảo khôi lỗi tự vận hành; một khôi lỗi tham chiến như bạn đồng hành với 60% uy lực mà không cần Khôi Lỗi Hí."
+    },
+    "Crane Stance": {
+      "name": "Thế Hạc",
+      "summary": "Trong chiến đấu, nhận +3 điểm % né tránh khi khí huyết trên 80%."
+    },
+    "Crescendo": {
+      "name": "Cao Trào",
+      "summary": "Khi đạt 20 Cộng Hưởng, đòn đánh kế tiếp chắc chắn chí mạng và Cộng Hưởng giảm về 10."
+    },
+    "Crumbling Ward": {
+      "name": "Hộ Vỡ Vụn",
+      "summary": "Mục tiêu mang 5 tầng Xâm Thực bị giảm 10% hiệu suất hộ thuẫn."
+    },
+    "Cure the Sick": {
+      "name": "Chữa Bệnh",
+      "summary": "Chữa trị các sự kiện dịch bệnh trong thiên hạ để nhận danh vọng và công đức."
+    },
     "Cut the Horse First": {
       "name": "Cut the Horse First",
       "summary": "Hiệu ứng chiến đấu: Night-Glow Raider, full set (3 pieces): your arts paid in health deal 1 % more damage for each 1 % of health you are missing, and each crit they land heals you for 4 % of your health; healing from other sources is hal..."
+    },
+    "Cut the Thread": {
+      "name": "Cắt Chỉ",
+      "summary": "Đòn đánh từ linh thú đồng hành của địch gây ít hơn 20% sát thương lên ngươi."
     },
     "Cut to the Root": {
       "name": "Cut to the Root",
@@ -371,6 +527,10 @@
       "name": "Dawn Ink",
       "summary": "Hiệu ứng chiến đấu: Southern Shore Cloud Seal: Wood debuff batches your talismans lay in the first 10 s of a fight last 50 % longer, and each Wood debuff batch that expires unspent returns 2 % of your maximum linh lực."
     },
+    "Dawn Relief": {
+      "name": "Đổi Canh",
+      "summary": "Tại giây thứ 30 của trận đấu, hồi 15% linh lực tối đa."
+    },
     "Dawn Shot": {
       "name": "Dawn Shot",
       "summary": "Hiệu ứng chiến đấu: Three Nights on the Road, full set (2 pieces): against a foe marked by The Leader First, your bow arts bypass 25 % more of its ward, and The Leader First deals 1.5 % more damage per second since your last shot or figh..."
@@ -383,6 +543,10 @@
       "name": "Daybreak",
       "summary": "Hiệu ứng chiến đấu: Your first Light hit each fight lays the foe bare (Exposed, 3 pulses)."
     },
+    "Debt Never Paid": {
+      "name": "Nợ Bất Hoàn",
+      "summary": "Thời gian hoàn trả của Mượn Lực chỉ kéo dài 7 giây thay vì 15 giây. Đánh đổi: Mỗi trận đấu, thắng hay thua, đều tiêu hao 2 tháng thọ nguyên."
+    },
     "Debt Stone": {
       "name": "Debt Stone",
       "summary": "Hiệu ứng chiến đấu: Mountain Heart Canon (passive art, layer 1, authored wish d11): every 20 % of maximum health lost in a fight counts (approximated as 6 damaging hits); your next hit deals +25 % of that threshold (approximated as a fre..."
@@ -391,6 +555,10 @@
       "name": "Debt of Stone",
       "summary": "Hiệu ứng chiến đấu: When an art of yours is paid in health, you gain 1 Earth buff stack for 15 s for each 2 % of maximum health paid."
     },
+    "Debtor's Grace": {
+      "name": "Ân Hạn",
+      "summary": "Khoảng thời gian tăng thưởng của Mượn Lực kéo dài từ 15 giây lên 18 giây."
+    },
     "Deep Freeze": {
       "name": "Deep Freeze",
       "summary": "Hiệu ứng chiến đấu: Each time your Ice stacks on a target cross a multiple of 10, that target's art with the least time left is delayed by 1 s, once every 2 pulses. Closes: your arts cost 10 % more linh lực."
@@ -398,6 +566,10 @@
     "Deep Roots": {
       "name": "Deep Roots",
       "summary": "Hiệu ứng chiến đấu: Gain L5 +5 for each full 5 s since you last evaded or escaped (cap +40)."
+    },
+    "Default": {
+      "name": "Quịt",
+      "summary": "Thắng trận trước khi thời gian hoàn trả kết thúc ban +1 khí vận trong mùa đó."
     },
     "Defy Heaven": {
       "name": "Defy Heaven",
@@ -418,6 +590,10 @@
     "Do Not Listen": {
       "name": "Do Not Listen",
       "summary": "Hiệu ứng chiến đấu: Heart That Does Not Listen to the Rain (passive art, layer 1): A passive ward: incoming soul damage is reduced by 15 % and charm resistance is raised by 20 %; each soul hit, song hit or pulse under Charm raises the wa..."
+    },
+    "Double Batch": {
+      "name": "Mẻ Đôi",
+      "summary": "Luyện đan có xác suất 1/3 cho thêm +1 viên đan."
     },
     "Downstream": {
       "name": "Downstream",
@@ -442,6 +618,10 @@
     "Drink from the Dark": {
       "name": "Drink from the Dark",
       "summary": "Hiệu ứng chiến đấu: Cave Orchid Pendant (dm-cave-orchid-pendant): While a Darkness art of yours holds (a field you laid, or a Darkness curse you carry on the foe), your linh lực regenerates from the dark instead of from you: double regen..."
+    },
+    "Drum Roll": {
+      "name": "Hồi Trống",
+      "summary": "Sau 3 đòn đánh của linh thú đồng hành trong 4 giây, chiêu thức kế tiếp gây L5 +15."
     },
     "Drumbeat": {
       "name": "Drumbeat",
@@ -515,6 +695,10 @@
       "name": "Envoys Are Not Struck",
       "summary": "Hiệu ứng chiến đấu: Envoy's Jade Tally: until you strike (your art or basic attack lands a hit), the first hit on you each fight is halved (you heal half of what it did at once), and while you have struck no one your escape rolls cannot..."
     },
+    "Erosion": {
+      "name": "Xâm Thực",
+      "summary": "Đòn đánh Hỗn Độn gây Xâm Thực (-12 toàn bộ kháng tính mỗi tầng, tối đa 5 tầng, trong 4 nhịp)."
+    },
     "Eruption": {
       "name": "Eruption",
       "summary": "Hiệu ứng chiến đấu: Your costly Fire arts (cost share 10 % or more, the costly tag) deal L5 +15."
@@ -523,6 +707,14 @@
       "name": "Eternal Day",
       "summary": "Hiệu ứng chiến đấu: Day lasts 15 s and Night lasts 5 s. Closes: During Night your hits deal 50% less (L2 -50)."
     },
+    "Eternal Glacier": {
+      "name": "Vĩnh Băng",
+      "summary": "Hộ thuẫn của ngươi không bị phá vỡ: sau khi về 0 vẫn tiếp tục chặn 25% lượng vốn chặn được. Đánh đổi: Hồi phục linh lực bằng 0."
+    },
+    "Eternal Vigil": {
+      "name": "Vĩnh Canh",
+      "summary": "Canh Giữ bắt đầu từ giây thứ 10 và hồi 8% mỗi nhịp. Đánh đổi: Chiêu thức tiêu hao thêm 25% linh lực."
+    },
     "Even Failures Are Pills": {
       "name": "Even Failures Are Pills",
       "summary": "Hiệu ứng chiến đấu: Vermilion and Azure (Đan Thanh Tam Bảo), 3 pieces: each pill you take in a fight lays two Fire stacks on the foe, and heals you 1 % for each Fire stack you hold on the foe; each pill after the third in a fight costs y..."
@@ -530,6 +722,10 @@
     "Ever-Burning Furnace": {
       "name": "Ever-Burning Furnace",
       "summary": "Hiệu ứng chiến đấu: Every Burn stack your hits apply returns +0.2 pp of maximum linh lực (10 stacks a pulse). Closes: your linh lực regeneration is 0."
+    },
+    "Every Blow Comes Home": {
+      "name": "Nhân Quả Tuần Hoàn",
+      "summary": "Nghiệp ghi nhận 40% và bùng phát mỗi 5 giây thành đợt sát thương Hỗn Độn không thể né, xuyên 50% hộ thuẫn. Đánh đổi: Đòn đánh trực tiếp của ngươi gây ít hơn 15% sát thương (L2 -15)."
     },
     "Every Day of the Year": {
       "name": "Every Day of the Year",
@@ -551,9 +747,25 @@
       "name": "Every Lamp Has a Name",
       "summary": "Hiệu ứng chiến đấu: Lamp of the Soul Vaults: A foe you have cursed cannot hide: concealment and evasion do not work against your arts while your curse is on them, and each time it ticks they lose a little linh lực to you."
     },
+    "Every Pill Is Perfect": {
+      "name": "Đan Vô Phế",
+      "summary": "Luyện đan không bao giờ thất bại. Đánh đổi: Số lượng đan thu được mỗi lò luôn là 1."
+    },
+    "Everything Carried Is Self-Made": {
+      "name": "Vạn Vật Tự Chế",
+      "summary": "Mọi vật phẩm do chính tay ngươi luyện chế nhận +30% uy lực pháp bảo (cộng dồn với Tự Tay Rèn lên +50%). Đánh đổi: Vật phẩm không do ngươi chế tác chịu -20% uy lực pháp bảo."
+    },
     "Everything at Once": {
       "name": "Everything at Once",
       "summary": "Hiệu ứng chiến đấu: Far Ambition (2 pieces): when you use a pill, your next needle art casts at once and puts double Wood stacks, and your heals are 20 % stronger for 3 s."
+    },
+    "Extra Copy": {
+      "name": "Bản Thêm",
+      "summary": "Mỗi mẻ vẽ phù cho thêm +1 lá phù phụ."
+    },
+    "Eye for Treasure": {
+      "name": "Mắt Bảo",
+      "summary": "Các kỳ ngộ ban thêm một lượt quay phần thưởng."
     },
     "Falling Weight": {
       "name": "Falling Weight",
@@ -583,6 +795,10 @@
       "name": "Fever Pill",
       "summary": "Hiệu ứng chiến đấu: While pill toxicity is above half its limit, your Fire hits deal L5 +15."
     },
+    "Field Income": {
+      "name": "Lợi Ruộng",
+      "summary": "Linh điền của ngươi tự bán linh thảo dư thừa lấy linh thạch mỗi mùa."
+    },
     "Field and Garden": {
       "name": "Field and Garden",
       "summary": "Hiệu ứng chiến đấu: Field and Garden (3 pieces): your heals over time also grant one Earth guard stack each second they tick, and while you hold 5 or more Earth guard stacks your health regeneration is doubled."
@@ -602,6 +818,10 @@
     "Find the Gap": {
       "name": "Find the Gap",
       "summary": "Hiệu ứng chiến đấu: When an art hit is completely absorbed by wards, refund 50% of its linh lực cost."
+    },
+    "Find the Vein": {
+      "name": "Tìm Mạch",
+      "summary": "Hiển lộ các linh mạch ẩn trên bản đồ thế giới."
     },
     "Fire Down the Thread": {
       "name": "Fire Down the Thread",
@@ -631,6 +851,10 @@
       "name": "First Thunder",
       "summary": "Hiệu ứng chiến đấu: Your first art each fight fires at cooldown_min."
     },
+    "First Watch": {
+      "name": "Canh Đầu",
+      "summary": "Trong 10 giây đầu trận, hộ thuẫn của ngươi mạnh hơn +15%."
+    },
     "First and Often": {
       "name": "First and Often",
       "summary": "Hiệu ứng chiến đấu: Red Band, full set (3 pieces): your first three Fire cuts each fight cost no health (`hp_cost_red` 1) and each puts 2 Burn stacks (6 s); after that, every Fire cut that crits puts one more Burn stack (6 s)."
@@ -651,6 +875,10 @@
       "name": "Flowing Water",
       "summary": "Hiệu ứng chiến đấu: When you crit, your other arts' timers shorten by 0.5 s (3 firings a pulse). Closes (tree keystone): your art costs +40 %."
     },
+    "Flute of Calm": {
+      "name": "Tiêu Tĩnh",
+      "summary": "Khi ngươi đã xuất chiêu trong 3 giây qua, tước 1 tầng mỗi nhịp khỏi các tầng tích lũy tăng dần và tầng tăng ích của địch."
+    },
     "Fold the Earth": {
       "name": "Fold the Earth",
       "summary": "Hiệu ứng chiến đấu: Travel takes 40% less time; once a season choose the encounter terrain."
@@ -658,6 +886,14 @@
     "Folded Distance": {
       "name": "Folded Distance",
       "summary": "Hiệu ứng chiến đấu: The foe's first art each fight is delayed by 0.5 s."
+    },
+    "Folding Array": {
+      "name": "Trận Gấp",
+      "summary": "Trận pháp do ngươi tự chế được bày chỉ trong một nửa thời gian (tối thiểu 1 giây; chỉ áp dụng khi chuẩn bị)."
+    },
+    "Footprints Filled": {
+      "name": "Dấu Chân Lấp",
+      "summary": "Chiêu thức thoát thân bỏ qua các nhãn truy đuổi (+12 điểm % tỉ lệ thoát thân)."
     },
     "Forced to Seed": {
       "name": "Forced to Seed",
@@ -667,9 +903,29 @@
       "name": "Formed in a Storm",
       "summary": "Hiệu ứng chiến đấu: Thunder on the Cone, full set: each Fire hit you land counts as half a Lightning hit for your Thunder arts' stacks and chains."
     },
+    "Fortune on the Road": {
+      "name": "Kỳ Ngộ Trên Đường",
+      "summary": "Mỗi vùng đất mới thứ 3 ngươi đặt chân vào chắc chắn gặp một kỳ ngộ."
+    },
     "Forty Answer": {
       "name": "Forty Answer",
       "summary": "Hiệu ứng chiến đấu: Bridge Bells, full set (2 pieces): bells hung with Hang the Bells answer your hand bell: each second the foe acts (foe_pressed), every Bell charge you hold rings once for 0.25 Physical, at most once per second."
+    },
+    "Free Pass": {
+      "name": "Qua Tự Do",
+      "summary": "Lãnh địa các tông môn không bao giờ đánh dấu ngươi là kẻ xâm nhập."
+    },
+    "Free Spirit": {
+      "name": "Hồn Tự Do",
+      "summary": "Khi khí huyết trên 50% trong chiến đấu, chú thuật trên ngươi giảm 1 nhịp hiệu lực."
+    },
+    "Fresh Ink": {
+      "name": "Mực Mới",
+      "summary": "Đòn đánh đầu tiên của linh thú đồng hành mỗi trận tung ra ở 0.5 giây (+10% tốc độ bạn đồng hành mở trận)."
+    },
+    "Fresh Picked": {
+      "name": "Mới Hái",
+      "summary": "Linh thảo sử dụng trong vòng một tháng sau khi thu hoạch tăng +10% hiệu quả đan dược."
     },
     "Frost Seal": {
       "name": "Frost Seal",
@@ -679,9 +935,33 @@
       "name": "Frost on the Field",
       "summary": "Hiệu ứng chiến đấu: Thanh Sương, Blue Frost: without Ice, the sword's cold modifiers sleep. Against a slowed foe (Slowed Time), each Ice debuff grant you lay adds 1 extra Ice stack (doubling single-stack grants), and when woken by its sc..."
     },
+    "Frost-Kept": {
+      "name": "Giữ Lạnh",
+      "summary": "Đan dược mang theo người không bị suy giảm dược lực theo thời gian."
+    },
+    "Frostbite": {
+      "name": "Đống Thương",
+      "summary": "Đòn đánh Hàn gây 1 tầng Băng trên mỗi 2% khí huyết tối đa của mục tiêu đã gây ra trong 6 nhịp (tối đa 5)."
+    },
     "Frostbitten Cut": {
       "name": "Frostbitten Cut",
       "summary": "Hiệu ứng chiến đấu: Your Cold parts deal L5 +12 to a target bearing your Ice stacks."
+    },
+    "Frozen Breath": {
+      "name": "Tức Đông",
+      "summary": "Mỗi nhịp linh lực của địch ở dưới 30%, gây 5 tầng Băng trong 8 nhịp."
+    },
+    "Frozen Clock": {
+      "name": "Đông Kết",
+      "summary": "Mỗi nhịp mục tiêu mang từ 30 tầng Băng trở lên, đồng hồ xuất chiêu kế tiếp bị trễ 0.4 giây (0.8 giây ở mức 60+, có suy giảm dần)."
+    },
+    "Furnace Hand": {
+      "name": "Tay Lò",
+      "summary": "Đan dược ngươi luyện có xác suất 1/5 tăng +1 bậc phẩm chất."
+    },
+    "Gate Never Opens": {
+      "name": "Cổng Không Mở",
+      "summary": "Tại nơi ngươi bảo hộ, kẻ địch không thể trốn thoát."
     },
     "Geese Line": {
       "name": "Geese Line",
@@ -694,6 +974,10 @@
     "Geese in the Cold": {
       "name": "Geese in the Cold",
       "summary": "Hiệu ứng chiến đấu: What Came Off the Field, full set (3 pieces): while your Field stands (field_up, standing ruling R1), damage you take is dampened by 10 %; the first time you are Wounded while your Field stands, your sword hits gain t..."
+    },
+    "Glacier": {
+      "name": "Băng Xuyên",
+      "summary": "Hộ thuẫn đã gắn nhận khiên tương đương 2% linh lực tối đa, hồi lại mỗi 6 giây (mỗi 3 giây nếu địch mang 20+ tầng Băng)."
     },
     "Glass Meridians": {
       "name": "Glass Meridians",
@@ -715,6 +999,14 @@
       "name": "Gone Before Thanks",
       "summary": "Hiệu ứng chiến đấu: The Grey Sleeve (py-grey-sleeve): when a foe you struck falls Broken (or dies/flees), you vanish for 2 s: you gain 1 decoy and +40 evade for 2 s, and your next Metal strike is a certain critical hit."
     },
+    "Good Cause, Good Fruit": {
+      "name": "Thiện Nhân Thiện Quả",
+      "summary": "Giúp đỡ NPC sẽ ghi lại một Thiện Nhân; mỗi cảnh giới một lần có thể đổi thành một lần gặp cơ duyên chắc chắn."
+    },
+    "Good Hunt": {
+      "name": "Săn Được",
+      "summary": "Mỗi yêu thú bị hạ thứ 3 rơi thêm một nguyên liệu."
+    },
     "Grave-Silk Shroud": {
       "name": "Grave-Silk Shroud",
       "summary": "Hiệu ứng chiến đấu: Corpse Rot is on the enemy from t = 0 without taking a slot. Closes: 15 % of maximum linh lực reserved for the fight."
@@ -730,6 +1022,10 @@
     "Green Fire": {
       "name": "Green Fire",
       "summary": "Hiệu ứng chiến đấu: Burns from your Wood arts deal 25 % more to the foe below half health. Out of a fight, pills brewed in the furnace come out one grade cleaner, as if your Đan Đạo were one level higher (craft rule; no modifier key exis..."
+    },
+    "Grim Resolve": {
+      "name": "Quyết Tâm",
+      "summary": "Khi khí huyết dưới 30%, nhận +15 chỉ số đỡ đòn."
     },
     "Grinding Weight": {
       "name": "Grinding Weight",
@@ -759,6 +1055,10 @@
       "name": "Grounded",
       "summary": "Hiệu ứng chiến đấu: Gain +20 Lightning resistance while holding 10+ Earth buff stacks."
     },
+    "Grow Together": {
+      "name": "Cùng Lớn",
+      "summary": "Linh thú đồng hành nhận +1% tỉ lệ uy lực mỗi năm kề vai cùng ngươi (tối đa +15%)."
+    },
     "Grown Over": {
       "name": "Grown Over",
       "summary": "Hiệu ứng chiến đấu: When your body shield breaks, gain 5 Wood buff stacks for 6 pulses."
@@ -767,6 +1067,18 @@
       "name": "Grown, Not Made",
       "summary": "Hiệu ứng chiến đấu: The Grown Red Pearl: cannot be stolen, sold or broken out of combat. Once a fight, a blow that would put you Down is taken by the pearl instead (leaving you at 15 % health); it cracks for the rest of the fight and los..."
     },
+    "Guarded Counter": {
+      "name": "Phản Thủ",
+      "summary": "Mỗi đòn đánh bị hộ thuẫn của ngươi chặn hoàn toàn sẽ kích hoạt một đòn phản công hệ Lực (c_trig 0.4)."
+    },
+    "Guarded Door": {
+      "name": "Cửa Có Canh",
+      "summary": "Tại động phủ của ngươi, trận địa trận pháp ban L4 +3."
+    },
+    "Guest of Every Sect": {
+      "name": "Khách Vạn Môn",
+      "summary": "Khi không thuộc tông môn nào, được giao dịch tại phường thị mọi tông môn với giá đệ tử ngoại môn và học một công pháp tông môn mỗi cảnh giới."
+    },
     "Half Lake": {
       "name": "Half Lake",
       "summary": "Hiệu ứng chiến đấu: The Hundred Jars, full set: a foe carrying six or more of your Water stacks gains one Drunk stack each pulse while it stays at six or more."
@@ -774,6 +1086,10 @@
     "Half of a Pair": {
       "name": "Half of a Pair",
       "summary": "Hiệu ứng chiến đấu: Phi Hồng, Flying Red: while Tàn Hồng is not held by the same person, this sword's crit chance (+8 % [sword]) counts only against a foe carrying your Wood stacks. Held together with Tàn Hồng, each crit with either swor..."
+    },
+    "Hands Stained with Ink": {
+      "name": "Mực Nhuộm Tay",
+      "summary": "Mỗi lần vẽ phù cho thêm +2 bản phụ và chắc chắn nhận nâng bậc phẩm chất từ Tay Mực Thầy. Đánh đổi: Mỗi lần vẽ phù tiêu hao gấp đôi chu sa."
     },
     "Harvest the Ash": {
       "name": "Harvest the Ash",
@@ -823,9 +1139,17 @@
       "name": "Heart Sword Intent",
       "summary": "Hiệu ứng chiến đấu: While your thần thức exceeds the enemy's, sword hits ignore 25 resistance points and deal L5 +1 per 2% gap (cap +20)."
     },
+    "Heart of Ice": {
+      "name": "Hàn Tâm",
+      "summary": "Các lô tầng Băng của ngươi không bao giờ hết hạn khi mục tiêu có dưới 50% linh lực. Đánh đổi: Không thể nhận tầng tăng ích Thủy."
+    },
     "Heat the Edge": {
       "name": "Heat the Edge",
       "summary": "Hiệu ứng chiến đấu: Fallen Star Forge, full set (3 pieces, authored wish d43): each Fire art you fire heats your sword one step (Heat), each step giving +4 % pierce. Once it holds 5 steps or more, your next sword art quenches it: a certa..."
+    },
+    "Heaven Keeps Accounts": {
+      "name": "Thiên Ký Sổ",
+      "summary": "Giới hạn của Báo Ứng tăng lên mức trần L5 (+100) và Nợ không bao giờ đặt lại cho đến khi tiêu hao. Đánh đổi: Không thể đỡ đòn hoặc né tránh (đỡ đòn 0, né tránh 0)."
     },
     "Heaven Purges": {
       "name": "Heaven Purges",
@@ -834,6 +1158,10 @@
     "Heaven and Earth in a Sleeve": {
       "name": "Heaven and Earth in a Sleeve",
       "summary": "Hiệu ứng chiến đấu: Gain +2 free artifact-active slots beyond normal limits. Closes: Your artifact thần thức burden rises by 40%."
+    },
+    "Heaven's Craftsmanship": {
+      "name": "Thiên Công Khai Vật",
+      "summary": "Mỗi lần chế tác thành công tự động tăng +1 bậc phẩm chất. Đánh đổi: Thời gian chế tác kéo dài gấp đôi."
     },
     "Heaven's Eye": {
       "name": "Heaven's Eye",
@@ -875,6 +1203,10 @@
       "name": "His Sister's Water",
       "summary": "Hiệu ứng chiến đấu: The Bitter Well Gourd (dm-bitter-well-gourd): Once per fight, drink: restore 30 % linh lực, and for 5 seconds no one can drain linh lực from you."
     },
+    "Hold the Gate": {
+      "name": "Giữ Cổng",
+      "summary": "Tại nơi đã thề bảo hộ (hoặc khi có trận pháp đang đứng), hộ thuẫn của ngươi nhận +25% độ bền."
+    },
     "Hold the Quay": {
       "name": "Hold the Quay",
       "summary": "Hiệu ứng chiến đấu: The Governor's Charge (2 pieces): after 3 s Composed (no damaging/movement act or 3 s in a Composed stance), you take 12 % less damage and your Off-Guard/Bound roots last 1 s longer."
@@ -882,6 +1214,10 @@
     "Home Fold": {
       "name": "Home Fold",
       "summary": "Hiệu ứng chiến đấu: Once a season, return home instantly."
+    },
+    "Home Ground": {
+      "name": "Động Phủ",
+      "summary": "Giao chiến tại động phủ của ngươi luôn là trận dự liệu trước và trận pháp ở đó hoạt động với +25% uy lực."
     },
     "Home Grove": {
       "name": "Home Grove",
@@ -915,9 +1251,25 @@
       "name": "Hundredfold Refined",
       "summary": "Hiệu ứng chiến đấu: Each Metal buff stack grants your Physical hits +1 Physical resistance penetration."
     },
+    "Ice Armour": {
+      "name": "Băng Giáp",
+      "summary": "Mỗi nhịp hộ thể cương khí của ngươi hồi 0.1% khí huyết tối đa cho mỗi tầng Băng trên địch (tối đa 3% mỗi nhịp)."
+    },
+    "Ice Heart": {
+      "name": "Băng Tâm",
+      "summary": "Miễn nhiễm Câm Lặng và Phong Mạch; đòn đánh Hàn lên kẻ địch từng đánh trúng ngươi nhận +10 điểm % tỉ lệ chí mạng."
+    },
+    "Ice Shatter": {
+      "name": "Băng Toái",
+      "summary": "Mỗi 6 giây, đòn đánh Hàn kế tiếp lên mục tiêu mang 25+ tầng Băng sẽ tiêu hao 15 tầng để gây L5 +3 mỗi tầng (+45)."
+    },
     "Ice in the Vessel": {
       "name": "Ice in the Vessel",
       "summary": "Hiệu ứng chiến đấu: Jade Vessel of the Ice Heart: while you are Composed, your stance ward regains 2 % of its peak each second (never past it). Out of fights, heart-demon odds at a breakthrough fall by a third while the Vessel is worn (t..."
+    },
+    "Idle Breath": {
+      "name": "Hơi Rảnh",
+      "summary": "Khi không có chiêu thức nào xuất ra trong 2 giây, tăng gấp đôi tốc độ hồi linh lực."
     },
     "Immovable": {
       "name": "Immovable",
@@ -926,6 +1278,26 @@
     "Immovable Mountain": {
       "name": "Immovable Mountain",
       "summary": "Hiệu ứng chiến đấu: Slowed Time and timer delays never land on you. Closes: art speed modifiers do nothing for you."
+    },
+    "Ink Beast": {
+      "name": "Mặc Thú",
+      "summary": "Vẽ một linh thú mực linh hoạt trước trận đấu, sức mạnh tỉ lệ theo lượng thần thức vượt trội so với đối thủ."
+    },
+    "Ink Dries Slowly": {
+      "name": "Mực Khô Chậm",
+      "summary": "Chiêu thức lưu trong thi quyển sống giữ nguyên uy lực suốt cả tuần."
+    },
+    "Ink Splash": {
+      "name": "Mực Bắn",
+      "summary": "Đòn đánh của bạn đồng hành gây 1 tầng bất lợi Thổ trong 4 nhịp."
+    },
+    "Innate Understanding": {
+      "name": "Tiên Thiên Ngộ",
+      "summary": "Cơ hội Ngộ Đạo đưa ra 4 Đạo lựa chọn thay vì 3, và điểm đầu tiên trong mỗi Đạo được miễn phí."
+    },
+    "Interest Owed": {
+      "name": "Nợ Lãi",
+      "summary": "Nợ giữ chưa tiêu trong 5 giây sẽ tăng thêm 20%."
     },
     "Iron Shirt": {
       "name": "Iron Shirt",
@@ -947,9 +1319,17 @@
       "name": "It Hums",
       "summary": "Hiệu ứng chiến đấu: Drumstick of the Gate: Each Thunder stack you apply also gives you one charge, and each charge fades after 4 s. At four or more, your next Thunder art spends them all, sounds like a drum and stuns the foe for half a s..."
     },
+    "It Wins without Moving": {
+      "name": "Bất Động Nhi Thắng",
+      "summary": "Vạn Vật Tự Hóa tăng gấp đôi mức thưởng lên +60%. Đánh đổi: Chiêu thức và đòn đánh thường của ngươi gây ít hơn 50% sát thương (L2 -50)."
+    },
     "Jolt": {
       "name": "Jolt",
       "summary": "Hiệu ứng chiến đấu: When you are crit, apply 3 Thunder debuff stacks to the attacker for 6 pulses."
+    },
+    "Karma": {
+      "name": "Nghiệp",
+      "summary": "20% sát thương đòn đánh gây ra được tích thành Nghiệp; mỗi 8 giây bùng phát Nghiệp thành sát thương Hỗn Độn xuyên 50% hộ thuẫn."
     },
     "Keen Edge": {
       "name": "Keen Edge",
@@ -970,6 +1350,14 @@
     "Kindling": {
       "name": "Kindling",
       "summary": "Hiệu ứng chiến đấu: Your first Fire art each fight applies double Burn."
+    },
+    "King of Beasts": {
+      "name": "Bách Thú Chi Vương",
+      "summary": "Bầy Đàn tính tối đa 10 linh thú giữ ở nhà thay vì 5. Đánh đổi: Không thể gắn quá 3 chiêu thức."
+    },
+    "Know the Value": {
+      "name": "Biết Giá",
+      "summary": "Kiểm tra phẩm chất thật của vật phẩm trước khi mua."
     },
     "Know the Way Out": {
       "name": "Know the Way Out",
@@ -998,6 +1386,10 @@
     "Landslide Guard": {
       "name": "Landslide Guard",
       "summary": "Hiệu ứng chiến đấu: When your body shield breaks, gain 10 Earth buff stacks for 6 pulses."
+    },
+    "Last Gift": {
+      "name": "Quà Cuối",
+      "summary": "Khi linh thú khế ước qua đời vì tuổi thọ hoặc chiến đấu trên giang hồ, nhận vĩnh viễn +3% tỉ lệ uy lực của nó thành công kích."
     },
     "Last Man in the File": {
       "name": "Last Man in the File",
@@ -1039,6 +1431,10 @@
       "name": "Let You Burn Out",
       "summary": "Hiệu ứng chiến đấu: Master of the Sittings, full set (3 pieces: pvd-cinder-knuckle-ring, pvd-sitting-stone-mail, pvd-weiqi-board-shield): each hit you block or take on your body shield adds 1 heat stack (feather_heat) to your store (coun..."
     },
+    "Light Heart": {
+      "name": "Lòng Nhẹ",
+      "summary": "Chú thuật Hoảng Sợ và Mê Hoặc trên ngươi giảm 1 nhịp hiệu lực (giới hạn 1-5)."
+    },
     "Light Load": {
       "name": "Light Load",
       "summary": "Hiệu ứng chiến đấu: Your cheapest equipped artifact costs no thần thức."
@@ -1075,6 +1471,14 @@
       "name": "Lingering Afterimage",
       "summary": "Hiệu ứng chiến đấu: Your Blade counters (Afterimages, Coils) do not decay. Closes: your basic attack deals 30 % less."
     },
+    "Lingering Chill": {
+      "name": "Hàn Lưu",
+      "summary": "Các lô tầng Băng áp đặt lên mục tiêu đã có sẵn 20+ tầng Băng kéo dài thêm 2 nhịp."
+    },
+    "Linked Arrays": {
+      "name": "Liên Trận",
+      "summary": "Bày tối đa 2 trận pháp trên cùng một trận địa; thưởng L4 của chúng cộng dồn trong giới hạn."
+    },
     "Lit at Dusk": {
       "name": "Lit at Dusk",
       "summary": "Hiệu ứng chiến đấu: Furnace of the Evening Glow (Mộ Quang Lô): after the fight's 20th second the furnace burns hotter: healing-over-time stacks (Wood buff stacks) the holder grants are 20 % stronger for the rest of the fight."
@@ -1103,13 +1507,37 @@
       "name": "Lost on the Road",
       "summary": "Hiệu ứng chiến đấu: Passive art (mist-lock-array-canon L5; authored wish d2): each foe art that misses you, evaded or avoided, while your mist field is up adds one Lost; at five, your escape art comes ready at once and cannot fail, and t..."
     },
+    "Loyal": {
+      "name": "Trung Thành",
+      "summary": "Độ trung thành của linh thú đồng hành không bao giờ tụt xuống dưới mức sàn."
+    },
+    "Lucky Cause": {
+      "name": "Nhân May",
+      "summary": "Khí vận của ngươi dịch chuyển kháng trạng thái và tỉ lệ gây trạng thái thêm +25%."
+    },
+    "Lucky Find": {
+      "name": "Nhặt Được Bảo",
+      "summary": "Chiến lợi phẩm rơi ra có xác suất 1/10 nâng +1 bậc phẩm chất."
+    },
+    "Lull": {
+      "name": "Ru",
+      "summary": "Khi giữ từ 10 Cộng Hưởng trở lên, đòn đánh của ngươi gây 1 tầng Chậm Thời Gian trong 3 nhịp."
+    },
     "Lullaby of the Karst": {
       "name": "Lullaby of the Karst",
       "summary": "Hiệu ứng chiến đấu: Lamp of the Karst Children (dm-karst-lamp, authored d40): When your art lays Slowed Time on a foe that carries your Withering, it falls Asleep."
     },
+    "Made by My Hand": {
+      "name": "Tự Tay Rèn",
+      "summary": "Pháp bảo do tự tay ngươi luyện chế nhận +20% uy lực pháp bảo khi trang bị và tăng xác suất nâng +1 bậc phẩm chất."
+    },
     "Marked Prey": {
       "name": "Marked Prey",
       "summary": "Hiệu ứng chiến đấu: Your hits deal more for each different status of yours on the target: L5 +4 each, cap +16."
+    },
+    "Master Inkmaker": {
+      "name": "Tay Mực Thầy",
+      "summary": "Chu sa tự chế cho 50% cơ hội nâng +1 bậc phẩm chất phù lục; lần vẽ hỏng hoàn lại một nửa chu sa."
     },
     "Master's Road": {
       "name": "Master's Road",
@@ -1159,6 +1587,10 @@
       "name": "Moss Ledger",
       "summary": "Hiệu ứng chiến đấu: Poison stacks you lay cannot be cleansed for their first 4 s."
     },
+    "Mother of Elements": {
+      "name": "Vạn Tố Chi Mẫu",
+      "summary": "Tầng Hỗn Độn được tính là 0.5 của mỗi nguyên tố đã hợp nhất. Đánh đổi: Không thể giữ tầng tăng ích nguyên tố nào ngoài tầng Hỗn Độn."
+    },
     "Mountain Falls": {
       "name": "Mountain Falls",
       "summary": "Hiệu ứng chiến đấu: Every 15 s your next art converts all Physical to Force and consumes Earth buffs for up to L5 +60. Closes: Your art speed is -30%."
@@ -1166,6 +1598,14 @@
     "Mountain's Weight": {
       "name": "Mountain's Weight",
       "summary": "Hiệu ứng chiến đấu: Your hits deal L5 +4 for each 10 % of maximum health you hold above the foe's, cap +32. Closes: art speed -20 %."
+    },
+    "Muddy": {
+      "name": "Đục",
+      "summary": "Các tầng Hỗn Độn đã hợp nhất kéo dài thêm 2 nhịp."
+    },
+    "Natural Order": {
+      "name": "Trật Tự Tự Nhiên",
+      "summary": "Các lô sát thương theo thời gian của ngươi kéo dài thêm 1 nhịp."
     },
     "Needle of Mending": {
       "name": "Needle of Mending",
@@ -1199,6 +1639,10 @@
       "name": "Nine Stars over the Fire",
       "summary": "Hiệu ứng chiến đấu: Canopy Furnace (Hoa Cái Lô): in a fight, while a foe carries any of your debuffs, your wards gain +20 % ward strength and your stance ward regains 2 % of its peak each second. Out-of-fight pill refining batch-preserva..."
     },
+    "Nine Turnings": {
+      "name": "Cửu Chuyển Hoàn Đan",
+      "summary": "Đai Đan chứa được 6 viên đan chiến đấu thay vì 3. Đánh đổi: Chiêu thức tiêu hao thêm 25% linh lực."
+    },
     "Nine Wicks": {
       "name": "Nine Wicks",
       "summary": "Hiệu ứng chiến đấu: Lamp of Borrowed Wicks (dm-borrowed-wick-lamp): The lamp burns every soul thread you carry, one to a wick, and each lit wick reserves 1 % of your linh lực. While it holds at least one, you cannot be reduced below 1 he..."
@@ -1210,6 +1654,10 @@
     "Nirvana": {
       "name": "Nirvana",
       "summary": "Hiệu ứng chiến đấu: Once per fight, the blow that would kill you leaves you at 30 % health instead. Closes: healing taken -30 %."
+    },
+    "No Dues": {
+      "name": "Không Nộp",
+      "summary": "Khi không gia nhập tông môn nào, thu nhập nhiệm vụ tăng +10%."
     },
     "No Fare": {
       "name": "No Fare",
@@ -1226,6 +1674,14 @@
     "No Second Cut": {
       "name": "No Second Cut",
       "summary": "Hiệu ứng chiến đấu: Dạ Lan, the Sword of the Late Night: Your first sword hit on the foe in a fight is a guaranteed crit and pierces their guard; your later hits on the foe deal a little less."
+    },
+    "No Shame": {
+      "name": "Không Ngại",
+      "summary": "Bỏ chạy khỏi trận đấu không sinh ra tâm ma."
+    },
+    "No Struggle": {
+      "name": "Không Tranh Giành",
+      "summary": "Lượng tâm ma nhận vào từ các trận thua bị giảm một nửa."
     },
     "No Ward": {
       "name": "No Ward",
@@ -1251,9 +1707,17 @@
       "name": "Noon on One Side",
       "summary": "Hiệu ứng chiến đấu: Blazing Sun Fan: each sweep of the fan (fan-tagged art or Fan Gust) lays 2 Fire stacks (6 s) on the foe and cleanses 1 Ice stack from you; when the foe holds 5 or more Fire stacks, your next sweep turns them into a bu..."
     },
+    "Not Contending": {
+      "name": "Bất Tranh",
+      "summary": "Từ chối mọi phản ứng kích hoạt khi trúng đòn của địch lên ngươi và nhận +10% kháng trạng thái."
+    },
     "Not One Lamp Out": {
       "name": "Not One Lamp Out",
       "summary": "Hiệu ứng chiến đấu: The Lamp Chain, full set (3 pieces: vtd-unsleeping-lamp, vtd-kim-sa-seal, vtd-pearl-diver-robe): while you cast no escape art, your ward seals do not burn out, and each seal that turns a blow passes one more turn to t..."
+    },
+    "Not Striking": {
+      "name": "Bất Xuất Thủ",
+      "summary": "Mỗi giây không xuất chiêu ban 1 tầng Tĩnh (tối đa 20): tăng +2% độ bền hộ thuẫn mỗi tầng; chiêu thức kế tiếp tiêu hao toàn bộ để nhận L5 +3 mỗi tầng."
     },
     "Not a Drop Spilled": {
       "name": "Not a Drop Spilled",
@@ -1262,6 +1726,10 @@
     "Nothing False Survives": {
       "name": "Nothing False Survives",
       "summary": "Hiệu ứng chiến đấu: Hundred-Fold Crucible (ck-hundred-fold-crucible): every buff, ward or borrowed stat a foe gains while near you burns off twice as fast. You can tell whether any item you are shown is what its owner says it is."
+    },
+    "Nothing Passes You": {
+      "name": "Nhất Phu Đương Quan",
+      "summary": "Thuẫn Tường tăng +15% cho mỗi hộ thuẫn khác đang gắn thay vì +10%. Đánh đổi: Không thể gắn quá 2 chiêu thức gây sát thương."
     },
     "Old Wood": {
       "name": "Old Wood",
@@ -1278,6 +1746,14 @@
     "One Goose": {
       "name": "One Goose",
       "summary": "Hiệu ứng chiến đấu: Standard of the First File: the standard is raised at the start of the fight; while it stands you take 15 % less damage, and every 6 s it takes the first share of the next blow that deals health damage (30 % of the hi..."
+    },
+    "One Heart in Many Bodies": {
+      "name": "Nhất Tâm Vạn Thể",
+      "summary": "Giới hạn tỉ lệ uy lực của linh thú đồng hành tăng thêm +50%. Đánh đổi: Đòn đánh của bản thân ngươi gây ít hơn 40% sát thương (L2 -40)."
+    },
+    "One Heart in Two Bodies": {
+      "name": "Nhất Tâm Song Thể",
+      "summary": "Tăng giới hạn uy lực linh thú thêm +20% và chuyển 10% sát thương đòn đánh nhận vào sang linh thú đồng hành."
     },
     "One Stick of Listening": {
       "name": "One Stick of Listening",
@@ -1319,6 +1795,10 @@
       "name": "Outlast the Grey",
       "summary": "Hiệu ứng chiến đấu: The Miasma Watch, full set (3 pieces): each poison or miasma stack the Lantern sheds heals you 1 % of your health over 3 s (0.33 % per pulse) and loads 1 Earth stack onto your next anchor hit (Anchor Drop). When you l..."
     },
+    "Outside Karma": {
+      "name": "Siêu Nhân Quả",
+      "summary": "Miễn nhiễm với Nghiệp, Nợ, Nội Thương, Thi Hủ và các hiệu ứng sát thương trì hoãn. Đánh đổi: Bản thân ngươi không thể dùng Nghiệp, Nợ hay bất kỳ hiệu ứng tích trữ sát thương nào."
+    },
     "Overcharge": {
       "name": "Overcharge",
       "summary": "Hiệu ứng chiến đấu: Each 1 pp crit chance above the cap gives L5 +1 to Lightning hits (cap +20)."
@@ -1331,6 +1811,10 @@
       "name": "Overheat",
       "summary": "Hiệu ứng chiến đấu: Art speed that cooldown_min clips on an art becomes L5 on that art, point for point, cap +30. Closes (tree keystone): your art costs +35 %."
     },
+    "Overlap": {
+      "name": "Chồng Khiên",
+      "summary": "Khi có 3+ hộ thuẫn đang kích hoạt, hộ thuẫn chặn thêm 5% sát thương."
+    },
     "Overwhelming Sense": {
       "name": "Overwhelming Sense",
       "summary": "Hiệu ứng chiến đấu: While your thần thức is at least 1.5x the foe's, soul hits apply Pressed Mind (-15% art speed)."
@@ -1338,6 +1822,10 @@
     "Owed Water": {
       "name": "Owed Water",
       "summary": "Hiệu ứng chiến đấu: When your linh lực falls to 20 % of maximum or below, you regain 15 % of your maximum linh lực over the next 5 s. Once every 20 s."
+    },
+    "Pack Howl": {
+      "name": "Tru Bầy",
+      "summary": "Đòn đánh của linh thú đồng hành gây 1 tầng bất lợi Thổ trong 4 nhịp."
     },
     "Pack Hunt": {
       "name": "Pack Hunt",
@@ -1359,9 +1847,21 @@
       "name": "Paint It Back",
       "summary": "Hiệu ứng chiến đấu: The Idle Cloud (Nhàn Vân Tam Bảo), full set (3 pieces): when your reflection-double falls (by timeout or ward break), the Plain Silk Scroll keeps the ward it grew (scroll_ward) and gives it to you as a stance ward; an..."
     },
+    "Paint Their Portrait": {
+      "name": "Vẽ Chân Dung",
+      "summary": "Tại giây thứ 5, sao chép 15% tầng bội số mạnh nhất của địch (L2/L4/L5) thành thưởng L5 của chính ngươi."
+    },
+    "Painted Mist": {
+      "name": "Sương Vẽ",
+      "summary": "Sau khi tranh sơn thủy trải ra, nhận +5 điểm % né tránh."
+    },
     "Paper Laid at Dawn": {
       "name": "Paper Laid at Dawn",
       "summary": "Hiệu ứng chiến đấu: The Dawn Half, full set (3 pieces): talismans you lay cost no linh lực up to the engine's 95 % cap until they fire, and for every 10 s a laid talisman stays unspent you gain 1 Dawn Growth: each growth gives your talis..."
+    },
+    "Patient Hand": {
+      "name": "Tay Nhẫn",
+      "summary": "Chiêu thức có hồi chiêu từ 10 giây trở lên tiêu hao ít hơn 25% linh lực."
     },
     "Pay the Toll": {
       "name": "Pay the Toll",
@@ -1383,6 +1883,14 @@
       "name": "Phoenix Mend",
       "summary": "Hiệu ứng chiến đấu: When you restore health with an art, the enemy gains 1 Burn stack for each 1 % of your maximum health restored, at most 6 a pulse, at your Burn's values."
     },
+    "Physician": {
+      "name": "Thầy Thuốc",
+      "summary": "Thuật hồi phục của ngươi thanh tẩy 1 tầng bất lợi mỗi 2% khí huyết tối đa được hồi (tối đa 5 tầng/lần hồi) và giảm một nửa thời gian hồi phục trọng thương."
+    },
+    "Pill Belt": {
+      "name": "Đai Đan",
+      "summary": "Mang theo tối đa 3 viên đan chiến đấu trong các ô đan miễn phí, tự kích hoạt theo ngưỡng phòng thủ đã chọn."
+    },
     "Pillar in the Flood": {
       "name": "Pillar in the Flood",
       "summary": "Hiệu ứng chiến đấu: Twin Bridges, full set (3 pieces): while above half health you gain delay and push immunity; every fifth attack you block burns 3% of the attacker's max linh lực into your own."
@@ -1390,6 +1898,10 @@
     "Pines in Ten Thousand Ravines": {
       "name": "Pines in Ten Thousand Ravines",
       "summary": "Hiệu ứng chiến đấu: Pine-Wind Zither (vh-tung-phong-cam): Each song art you play echoes once on the next pulse as a 0.8 c Force strike (about half a note's strength) and adds 1 Resonance stack to the foe. Echoes cannot themselves echo."
+    },
+    "Pipes of Heaven": {
+      "name": "Thiên Lại",
+      "summary": "Thiên Lại Khúc kích hoạt mỗi 4 giây với uy lực hòa âm Lực-Thần Hồn gấp đôi. Đánh đổi: Không thể gắn bất kỳ chiêu thức gây sát thương nào khác."
     },
     "Planted Banner": {
       "name": "Planted Banner",
@@ -1407,6 +1919,14 @@
       "name": "Plucked Time",
       "summary": "Hiệu ứng chiến đấu: When one of your song arts lands a soul hit, the enemy's next ready art is delayed by 0.4 s, at most once a second. Closes: your arts that are neither soul nor song deal 15 % less."
     },
+    "Poet's Breath": {
+      "name": "Hơi Thi Nhân",
+      "summary": "Chiêu thức phóng ra từ thi quyển sống (và 2 chiêu đầu tiên của ngươi) gây L5 +15."
+    },
+    "Practised Hand": {
+      "name": "Tay Quen",
+      "summary": "Chuỗi nét chữ bị ngắt vẫn giữ lại số đếm trong 2 giây (+5% tốc độ xuất chiêu)."
+    },
     "Pressed Space": {
       "name": "Pressed Space",
       "summary": "Hiệu ứng chiến đấu: In a sealed fight, every 10 s apply Pressed (-3 pp evade per stack, cap 5)."
@@ -1415,6 +1935,18 @@
       "name": "Price on the Ribs",
       "summary": "Hiệu ứng chiến đấu: Fan of the Evening Market: when the fan's art (Fan Gust) lands on a foe carrying Earth stacks, your hits ignore 25 resistance points for 4 s per Earth stack the foe carries (approximating -5 % defence per Earth stack..."
     },
+    "Primal Haze": {
+      "name": "Hồng Mông",
+      "summary": "Xâm Thực cộng dồn tối đa lên đến 8 tầng thay vì 5. Đánh đổi: Khí huyết tối đa giảm 25%."
+    },
+    "Primal Mixing": {
+      "name": "Hồng Mông Hợp",
+      "summary": "Mỗi 5 giây hợp nhất toàn bộ tầng tăng ích nguyên tố đang giữ thành một lô tầng Hỗn Độn 10 nhịp, khuếch đại mọi nguyên tố ở mức x0.3."
+    },
+    "Primordial Breath": {
+      "name": "Hỗn Nguyên Khí",
+      "summary": "+0.1 điểm % hồi phục linh lực cho mỗi nguyên tố khác nhau mà ngươi đang giữ tầng tăng ích."
+    },
     "Primordial Spirit": {
       "name": "Primordial Spirit",
       "summary": "Hiệu ứng chiến đấu: Your thần thức counts 25% higher inside the soul damage ratio. Closes: Your non-soul hits deal 40% less (L2 -40)."
@@ -1422,6 +1954,14 @@
     "Pulled Tight": {
       "name": "Pulled Tight",
       "summary": "Hiệu ứng chiến đấu: Reeling Thread, full set (2 pieces): when a foe carries 6 or more of your Burn stacks, your next needle art consumes all Fire debuff stacks to deal immediate fire damage (c = 0.114 per stack)."
+    },
+    "Punish the Reckless": {
+      "name": "Phạt Kẻ Liều",
+      "summary": "Đòn phản công của ngươi nhắm vào chiêu thức có nhãn chậm gây L5 +30."
+    },
+    "Puppet Armour": {
+      "name": "Giáp Rối",
+      "summary": "Mỗi khôi lỗi đang trang bị ban +5 chỉ số đỡ đòn."
     },
     "Puppet Theatre": {
       "name": "Puppet Theatre",
@@ -1443,9 +1983,25 @@
       "name": "Quench the Jacket",
       "summary": "Hiệu ứng chiến đấu: Snow-Melt Gourd: when you take Fire damage (once every 2 s), you gain 1 Water buff stack for 10 s; while you hold 3 or more Water buff stacks, your own Burn stacks on you are cleansed 1 every 2 s."
     },
+    "Quick Brush": {
+      "name": "Bút Nhanh",
+      "summary": "Thời gian vẽ phù lục giảm 20%."
+    },
     "Quick Draw from the Sleeve": {
       "name": "Quick Draw from the Sleeve",
       "summary": "Hiệu ứng chiến đấu: Your talismans fire 0.5 s sooner."
+    },
+    "Quick Forge": {
+      "name": "Rèn Nhanh",
+      "summary": "Thời gian luyện chế pháp bảo giảm 20%."
+    },
+    "Quick Setup": {
+      "name": "Bày Nhanh",
+      "summary": "Thời gian bày trận pháp giảm một nửa."
+    },
+    "Quick Sketch": {
+      "name": "Phác Nhanh",
+      "summary": "Tranh sơn thủy của ngươi trải ra ở giây thứ 1 thay vì giây thứ 3."
     },
     "Quick Spirit": {
       "name": "Quick Spirit",
@@ -1475,6 +2031,10 @@
       "name": "Rainfast Ink",
       "summary": "Hiệu ứng chiến đấu: Rainfast Ink (Vũ Bất Thoát, rainfast-ink-art L1 passive art, d35): your talisman marks (Painted Star), and the debuff stacks and curses your talismans lay, cannot be cleansed; a cleanse that would remove them removes..."
     },
+    "Rally": {
+      "name": "Hiệu Triệu",
+      "summary": "Tỉ lệ uy lực linh thú đồng hành tăng thêm +5%."
+    },
     "Reach and Root": {
       "name": "Reach and Root",
       "summary": "Hiệu ứng chiến đấu: Evening Ferry (2 pieces): a foe that cannot evade from a pole art of yours stays so 1 s longer for each 3 Wood stacks it carries, and that spends those stacks; each time the foe is made unable to evade this way again..."
@@ -1491,6 +2051,22 @@
       "name": "Reading the Weather",
       "summary": "Hiệu ứng chiến đấu: Misty-Wave Mirror (cl-misty-wave-mirror): once every 12 s you foresee a foe's blow and slip aside from it."
     },
+    "Ready Shield": {
+      "name": "Khiên Sẵn",
+      "summary": "Hộ thuẫn đầu tiên mỗi trận kích hoạt ngay ở giây 0.5."
+    },
+    "Ready Talisman": {
+      "name": "Phù Sẵn",
+      "summary": "Phù lục đầu tiên mỗi trận sẵn sàng ở giây thứ 1."
+    },
+    "Ready to Run": {
+      "name": "Sẵn Chạy",
+      "summary": "Thời gian hồi của chiêu thức thoát thân ngắn hơn 30%."
+    },
+    "Rebuild": {
+      "name": "Dựng Lại",
+      "summary": "Sau khi hộ thể cương khí bị phá vỡ, lần thi triển hộ thuẫn kế tiếp không tốn linh lực."
+    },
     "Recall": {
       "name": "Recall",
       "summary": "Hiệu ứng chiến đấu: After Rewind, your art timers also rewind 5 s."
@@ -1503,13 +2079,37 @@
       "name": "Reflection",
       "summary": "Hiệu ứng chiến đấu: After you evade, your next art deals L5 +15, once per evade."
     },
+    "Reinforce": {
+      "name": "Gia Cố",
+      "summary": "Hộ Trận làm mới mỗi 8 giây thay vì 10 giây."
+    },
     "Replay": {
       "name": "Replay",
       "summary": "Hiệu ứng chiến đấu: After Rewind, your next art deals L5 +30."
     },
+    "Resonance": {
+      "name": "Cộng Hưởng",
+      "summary": "Đòn đánh chiêu thức liên tiếp tích lũy Cộng Hưởng (tối đa 20): L5 +2 mỗi tầng; suy giảm 1/giây sau 3 giây không đánh."
+    },
+    "Rest": {
+      "name": "Nghỉ Nhịp",
+      "summary": "Hiệu ứng Câm Lặng đầu tiên của ngươi mỗi trận kéo dài thêm 1 nhịp."
+    },
+    "Restful Cave": {
+      "name": "Động Yên",
+      "summary": "Bế quan tại động phủ của ngươi giải trừ tâm ma nhanh hơn 20%."
+    },
+    "Retribution": {
+      "name": "Báo Ứng",
+      "summary": "Sát thương khí huyết ngươi chịu được tích thành Nợ; chiêu thức kế tiếp gây L5 +1 mỗi 1% khí huyết tối đa đang Nợ (tối đa +50) rồi đặt lại."
+    },
     "Return to the Scabbard": {
       "name": "Return to the Scabbard",
       "summary": "Hiệu ứng chiến đấu: Rain-Chain Sword Scripture (passive art, layer 6, authored wish d29): After 3 s in which you fire no damaging art, the foe counts as unstruck again: your pieces that read your first hit on a foe, or your first sword a..."
+    },
+    "Returned in Kind": {
+      "name": "Trả Lễ",
+      "summary": "Khi một chú thuật giáng lên ngươi, phản lại 1 nhịp chú thuật đó về phía kẻ địch."
     },
     "Returning Wave": {
       "name": "Returning Wave",
@@ -1551,9 +2151,17 @@
       "name": "Ring of the Hammer",
       "summary": "Hiệu ứng chiến đấu: When your body shield breaks, your next Physical hit deals L5 +25."
     },
+    "Ringing Silence": {
+      "name": "Lặng Ngân",
+      "summary": "Khi kẻ địch đang bị Câm Lặng, đòn đánh của ngươi nhận +2 Cộng Hưởng thay vì bị suy giảm."
+    },
     "Rings as It Moves": {
       "name": "Rings as It Moves",
       "summary": "Hiệu ứng chiến đấu: Singing Luan Bell (Minh Loan Linh): whenever the foe presses (acts or is Pressing, read each second) or dodges (evades your hit), the bell rings for a 0.4 Physical hit and 1 Metal debuff stack for 8 s, at most once pe..."
+    },
+    "Ripening": {
+      "name": "Chín",
+      "summary": "Các đợt bùng phát Nghiệp xảy ra sau giây thứ 20 của trận đấu mạnh hơn 30%."
     },
     "Riptide": {
       "name": "Riptide",
@@ -1583,9 +2191,21 @@
       "name": "Roots Under the Field",
       "summary": "Hiệu ứng chiến đấu: Banner of the Coiled Roots: when the foe has been Composed for 2 s, it cannot evade for 1 s; once every 10 s."
     },
+    "Rotation": {
+      "name": "Thay Phiên",
+      "summary": "Hoán đổi bạn đồng hành xuất chiến với bất kỳ linh thú nào đang giữ ở nhà giữa các trận với chi phí bằng 0."
+    },
     "Round the Bend, Then the Anchor": {
       "name": "Round the Bend, Then the Anchor",
       "summary": "Hiệu ứng chiến đấu: The Nine Landings, full set (3 pieces): each blow you slip (evade) also takes one toll (2 % of maximum linh lực) from a Tolled foe, as if it had cast; every nine slipped blows, the anchor drops with you as a Cold free..."
+    },
+    "Rule by Not Acting": {
+      "name": "Vô Vi Nhi Trị",
+      "summary": "Giới hạn của Bất Xuất Thủ tăng lên 33 (L5 +99) và Tĩnh ban +1% hồi phục mỗi tầng. Đánh đổi: Chỉ được gắn tối đa 2 chiêu thức."
+    },
+    "Salvage": {
+      "name": "Thu Hồi",
+      "summary": "Phân giải pháp bảo hoàn trả thêm 30% nguyên liệu."
     },
     "Sap Rises": {
       "name": "Sap Rises",
@@ -1623,6 +2243,10 @@
       "name": "Sealed in His Name",
       "summary": "Hiệu ứng chiến đấu: The Blood-Ink Seal of Mặc (dm-blood-seal): A writ stamped with the seal cannot be broken by anyone of a lower realm than the stamper; it lifts only when the stamper dies or stamps it again."
     },
+    "Second Sitting": {
+      "name": "Vẽ Lần Hai",
+      "summary": "Tại giây thứ 20 cập nhật bức chân dung để nhận thêm L5 +10."
+    },
     "Second Spring": {
       "name": "Second Spring",
       "summary": "Hiệu ứng chiến đấu: Second Spring Needles (Hồi Xuân Châm): once a fight, while you are below a quarter of your health, the next poison batch or curse placed on you lands at half strength."
@@ -1642,6 +2266,14 @@
     "Seen in the Water": {
       "name": "Seen in the Water",
       "summary": "Hiệu ứng chiến đấu: Mirror of the Star-Fallen Lake: at the start of a fight you see the first art the foe will use. The first time the foe uses it (the first foe art that lands), you ward it fully (restore all health lost to it) and mark..."
+    },
+    "Self-Mending": {
+      "name": "Tự Lành",
+      "summary": "Mỗi khi hộ thuẫn của ngươi chặn hoàn toàn một đòn đánh, hồi 0.5% khí huyết tối đa."
+    },
+    "Self-Running Array": {
+      "name": "Trận Tự Vận",
+      "summary": "Trận pháp do ngươi tự chế không tốn phí duy trì trong suốt mùa đầu tiên."
     },
     "Sentence Stands": {
       "name": "Sentence Stands",
@@ -1663,6 +2295,10 @@
       "name": "Seven Stars in One Stroke",
       "summary": "Hiệu ứng chiến đấu: Candle and Ink, full set (2 pieces: ht-silver-candle, ht-rainfast-ink-gourd): every seventh talisman you throw at one foe closes the Dipper: it deals 0.85 Chaos damage per Wood debuff stack on that foe and spends them..."
     },
+    "Sever": {
+      "name": "Đoạn",
+      "summary": "Sát thương trì hoãn và sát thương theo nhịp lên ngươi chỉ phát huy một nửa; thuật thanh tẩy của ngươi cũng tước 1 tầng tích lũy tăng dần của địch."
+    },
     "Shaken": {
       "name": "Shaken",
       "summary": "Hiệu ứng chiến đấu: Hits against foes bearing 15+ Earth debuff stacks cannot be evaded."
@@ -1674,6 +2310,10 @@
     "Shared Frost": {
       "name": "Shared Frost",
       "summary": "Hiệu ứng chiến đấu: Your Fire hits apply 1 Ice stack for 6 pulses."
+    },
+    "Shared Hide": {
+      "name": "Chung Da",
+      "summary": "Khởi đầu mỗi trận với 5 tầng tăng ích nguyên tố trùng hệ với linh thú đồng hành."
     },
     "Shared Root": {
       "name": "Shared Root",
@@ -1703,9 +2343,25 @@
       "name": "Sheets in the Wind",
       "summary": "Hiệu ứng chiến đấu: Flag of a Hundred Wards: each time you fire a (ward) art, one blank birch sheet flies to the foe (0.35 Physical free hit, outside the trigger budget) and slows it briefly (1 Slowed Time stack for 2 s)."
     },
+    "Shield Edge": {
+      "name": "Viền Khiên",
+      "summary": "Các đòn Phản Thủ của ngươi gây 1 tầng bất lợi Thổ trong 4 nhịp."
+    },
     "Shield Pays the Blood": {
       "name": "Shield Pays the Blood",
       "summary": "Hiệu ứng chiến đấu: Health that your arts would cost is paid from your body shield first, point for point; once the shield is gone, health pays again. Closes: your healing is 20 % weaker."
+    },
+    "Shield Wall": {
+      "name": "Thuẫn Tường",
+      "summary": "Mỗi hộ thuẫn ngươi gắn giúp tăng +10% sức mạnh cho mọi hộ thuẫn đã gắn khác."
+    },
+    "Shield and Spear": {
+      "name": "Khiên Và Giáo",
+      "summary": "Phản Thủ tăng hệ số lên c_trig 0.7 và kích hoạt bất cứ khi nào hộ thuẫn chặn từ 80% sát thương trở lên. Đánh đổi: Chiêu thức của ngươi gây ít hơn 30% sát thương (L2 -30)."
+    },
+    "Shifting Grain": {
+      "name": "Vân Đổi",
+      "summary": "Mỗi nhịp đòn đánh thường xoay vòng qua năm nguyên tố tương sinh (+10 L5 đánh thường)."
     },
     "Short Road": {
       "name": "Short Road",
@@ -1714,6 +2370,10 @@
     "Shout at Heaven": {
       "name": "Shout at Heaven",
       "summary": "Hiệu ứng chiến đấu: Heart demon gained from a failed tribulation wave is halved."
+    },
+    "Signature": {
+      "name": "Chữ Ký",
+      "summary": "Nét kết thúc của ngươi gây trạng thái Phá Giáp."
     },
     "Silence After the Twelfth": {
       "name": "Silence After the Twelfth",
@@ -1759,6 +2419,10 @@
       "name": "Slow Ageing",
       "summary": "Hiệu ứng chiến đấu: Ageing penalties begin 10% later in life."
     },
+    "Slow Melt": {
+      "name": "Tan Chậm Rãi",
+      "summary": "Hộ thuẫn thi triển của ngươi kéo dài thêm 25% thời gian."
+    },
     "Smite the Unclean": {
       "name": "Smite the Unclean",
       "summary": "Hiệu ứng chiến đấu: Lightning hits deal L5 +15 against Chaos-afflicted or demonic foes."
@@ -1771,6 +2435,10 @@
       "name": "Smouldering",
       "summary": "Hiệu ứng chiến đấu: Burn stacks consumed by your Effects leave 25% behind."
     },
+    "Soft Catch": {
+      "name": "Đỡ Mềm",
+      "summary": "Đòn đánh đầu tiên trúng vào ngươi mỗi trận được làm dịu đi 30%."
+    },
     "Sold": {
       "name": "Sold",
       "summary": "Hiệu ứng chiến đấu: Seal of the Land's Riches: when Hammer Price spends 10 or more Metal stacks on a foe, the seal strikes the foe's ward as well: the foe loses 25 % of its maximum linh lực and you gain a stance ward of 25 % of your maxi..."
@@ -1782,6 +2450,14 @@
     "Somewhere Else by Morning": {
       "name": "Somewhere Else by Morning",
       "summary": "Hiệu ứng chiến đấu: The Crossing, full set (3 pieces): each time you evade, gain 1 Water buff stack (8 s); while you hold 5 or more Water buff stacks, your next evade spends 5 of them to raise a tide that heals you 5 % of your health (1..."
+    },
+    "Song of Heaven's Pipes": {
+      "name": "Thiên Lại Khúc",
+      "summary": "Mỗi 6 giây đòn đánh Lực kế tiếp dệt thêm một nhịp hòa âm Thần Hồn 30% và ban +3 Cộng Hưởng."
+    },
+    "Soothing Air": {
+      "name": "Khúc Êm",
+      "summary": "Tâm ma tích tụ từ các trận chiến giảm 20%."
     },
     "Soul Shock": {
       "name": "Soul Shock",
@@ -1799,6 +2475,10 @@
       "name": "Spare Parts",
       "summary": "Hiệu ứng chiến đấu: Your puppets' first hits each fight land at 1 s."
     },
+    "Spare Puppet": {
+      "name": "Rối Dự Phòng",
+      "summary": "Khôi lỗi bị hỏng sẽ tự sửa chữa sau trận đấu."
+    },
     "Spare Sense": {
       "name": "Spare Sense",
       "summary": "Hiệu ứng chiến đấu: +1% x_soul per 5% unused thần thức above artifact load (cap +12%)."
@@ -1810,6 +2490,14 @@
     "Spillover": {
       "name": "Spillover",
       "summary": "Hiệu ứng chiến đấu: Your ticks also burn the target's linh lực, 25 % of the damage each deals after resistance."
+    },
+    "Spirit Feast": {
+      "name": "Linh Thiện",
+      "summary": "Chế biến linh thiện mang lại hiệu ứng tăng +5% chỉ số trong 7 ngày; giữ tối đa 2 hiệu ứng linh thiện cùng lúc."
+    },
+    "Spirit Fields": {
+      "name": "Linh Điền",
+      "summary": "Linh điền của ngươi nhận +30% tốc độ sinh trưởng linh thảo và mỗi thửa có thể trồng 2 cây cùng lúc."
     },
     "Spirit Garden": {
       "name": "Spirit Garden",
@@ -1883,6 +2571,10 @@
       "name": "Stone Skin",
       "summary": "Hiệu ứng chiến đấu: Each Earth buff stack grants +0.5 block rating (cap +40)."
     },
+    "Stones as Fuel": {
+      "name": "Linh Thạch Làm Khí",
+      "summary": "Chi trả kích hoạt pháp bảo bằng linh thạch mang theo (1/3/10/30/100 cho mỗi 1% linh lực tối đa từ Luyện Khí đến Hóa Thần); chu kỳ trả bằng linh thạch chạy chậm hơn 25%."
+    },
     "Stopped Heaven": {
       "name": "Stopped Heaven",
       "summary": "Hiệu ứng chiến đấu: Each hit applies 2 Slowed Time stacks lasting 5 pulses. Closes: Your arts cost 30% more linh lực."
@@ -1890,6 +2582,10 @@
     "Storm Battery": {
       "name": "Storm Battery",
       "summary": "Hiệu ứng chiến đấu: While holding 10+ Thunder buff stacks, each crit restores 0.6% max linh lực."
+    },
+    "Stranger's Kindness": {
+      "name": "Lòng Tốt Người Lạ",
+      "summary": "NPC gặp trên đường khởi đầu với thiện cảm ấm áp hơn."
     },
     "Strangle": {
       "name": "Strangle",
@@ -1903,9 +2599,17 @@
       "name": "Strings of Mind",
       "summary": "Hiệu ứng chiến đấu: Puppets deal +1% per 2% thần thức lead over the foe (cap +20%)."
     },
+    "Strings of the Soul": {
+      "name": "Huyền Âm Nhiếp Hồn",
+      "summary": "Mỗi đòn đánh Lực thứ 3 gây 1 tầng Thư Hồn; phần sát thương thần hồn nhận +2% hệ số thần hồn (x_soul) mỗi 5 Cộng Hưởng (tối đa +8%)."
+    },
     "Struck, She Rings": {
       "name": "Struck, She Rings",
       "summary": "Hiệu ứng chiến đấu: Pendant and Bell, full set (3 pieces): each hit you take rings the Luan Bell as though the attacker had moved (a 0.4 Physical hit and 1 Metal debuff stack for 8 s), and the Jade Pendants chime back to heal you for 1 %..."
+    },
+    "Study the Face": {
+      "name": "Nhìn Mặt",
+      "summary": "Lộ tổng các tầng của địch khi vào trận và nhận +4 điểm % độ chính xác."
     },
     "Sun That Never Sets": {
       "name": "Sun That Never Sets",
@@ -1918,6 +2622,10 @@
     "Supple as a Swimming Dragon": {
       "name": "Supple as a Swimming Dragon",
       "summary": "Hiệu ứng chiến đấu: Wandering Dragon Sash: once every 15 s, when a single hit would take more than a tenth of your health, you slip half of it."
+    },
+    "Sustain the Note": {
+      "name": "Giữ Nốt",
+      "summary": "Cộng Hưởng giữ được 5 giây không có đòn tính tầng trước khi bắt đầu suy giảm."
     },
     "Swallow the Furnace": {
       "name": "Swallow the Furnace",
@@ -1939,6 +2647,22 @@
       "name": "Take the Wind",
       "summary": "Hiệu ứng chiến đấu: Point of the File, full set (2 pieces): you take 10 % less damage, and each block you make raises a stance ward worth 1.5 % of your health."
     },
+    "Talisman Barrage": {
+      "name": "Phù Trận",
+      "summary": "Mỗi phù lục phóng ra ban L4 +8 cho các phù lục sau (tối đa +24); phù lục đã gắn nhận +1 cơ số và 2 ô phù lục miễn phí."
+    },
+    "Tame the Beaten": {
+      "name": "Thuần Thú",
+      "summary": "Thu phục một yêu thú đã bị đánh bại không cần gieo tỉ lệ mỗi mùa một lần; mọi lượt thu phục khác nhận +25%."
+    },
+    "Tap the Vein": {
+      "name": "Dẫn Linh Mạch",
+      "summary": "Khi có linh mạch hoặc trận pháp đang đứng, tăng gấp đôi hồi phục linh lực trong chiến đấu và nhận +10% tốc độ bế quan."
+    },
+    "Taste Test": {
+      "name": "Nếm Thử",
+      "summary": "Hiệu ứng từ linh thiện mạnh hơn 25%."
+    },
     "Tempered Again": {
       "name": "Tempered Again",
       "summary": "Hiệu ứng chiến đấu: When a crit lands on you, gain 2 Metal buff stacks for 6 pulses."
@@ -1958,6 +2682,14 @@
     "Ten Thousand Swords Return": {
       "name": "Ten Thousand Swords Return",
       "summary": "Hiệu ứng chiến đấu: Your sword arts deal L5 +8 for each sword artifact you carry, cap +32. Closes: only arts with the sword tag may be slotted; your wards are 30 % weaker."
+    },
+    "Ten Thousand Talismans": {
+      "name": "Vạn Phù",
+      "summary": "Giới hạn của Phù Trận tăng gấp đôi lên +48 và Tụ Phù bao phủ 4 ô phù lục miễn phí. Đánh đổi: Chiêu thức không phải phù lục gây ít hơn 30% sát thương (L2 -30)."
+    },
+    "Ten-Thousand-Drum Charge": {
+      "name": "Vạn Cổ Tề Minh",
+      "summary": "Lôi Cổ kích hoạt trên mọi chiêu thức (tối đa 1 lần mỗi 1 giây). Đánh đổi: Đòn đánh của bản thân ngươi gây ít hơn 25% sát thương (L2 -25)."
     },
     "Thaw": {
       "name": "Thaw",
@@ -2139,6 +2871,10 @@
       "name": "The Good Rain Knows Its Season",
       "summary": "Hiệu ứng chiến đấu: Banner That Calls the Grain Rain: for the first 10 s of a fight your heals are halved (heal_taken -50); from 10 s onward while held, you heal 1 % of your maximum health each second."
     },
+    "The Great Sound Is Silent": {
+      "name": "Đại Âm Hi Thanh",
+      "summary": "Mỗi 10 giây khiến địch bị Câm Lặng trong 2 nhịp; khi bị Câm Lặng chiêu thức của địch tốn thêm 20% linh lực."
+    },
     "The Green Comes Back": {
       "name": "The Green Comes Back",
       "summary": "Hiệu ứng chiến đấu: Emerald Haze Regalia (3 pieces): the first time each fight you fall below a third of your health, haze (a Field) rises around you for 6 s. While it is up, you heal 3 % of your health each second, the foe gains 2 Wood..."
@@ -2154,6 +2890,10 @@
     "The Herbs Stay Alive": {
       "name": "The Herbs Stay Alive",
       "summary": "Hiệu ứng chiến đấu: Purple Lingzhi Gourd: herbs and pills carried in the gourd do not lose age or potency. In a fight, the first pill you take each fight heals half again as much, and its Wood stacks do not fade while the gourd is open."
+    },
+    "The Highest Good": {
+      "name": "Thượng Thiện",
+      "summary": "Thuận Thế Hoàn Lực làm dịu và phản lại 30% thay vì 15%. Đánh đổi: Khí huyết tối đa giảm 20%."
     },
     "The Ink Remembers": {
       "name": "The Ink Remembers",
@@ -2207,6 +2947,10 @@
       "name": "The Line Is Tuned",
       "summary": "Hiệu ứng chiến đấu: Bells on the Roads, full set (3 pieces): your ward bells are linked. When any of them absorbs a hit, the striker gains 1 Slowed Time stack plus 1 per hung Canopy Bell (for 3 s). When the foe reaches 5 Slowed Time stac..."
     },
+    "The Living Scroll": {
+      "name": "Thi Quyển Sống",
+      "summary": "Lưu trữ tối đa 2 chiêu thức trước một trận dự liệu trước; mỗi chiêu tự phóng từ giây 1 trở đi với hồi chiêu 0 và tiêu hao 0."
+    },
     "The Long Road": {
       "name": "The Long Road",
       "summary": "Hiệu ứng chiến đấu: Staff Canon of the Calmed Wind and Waves (passive art, layer 5, authored wish d23): While you are Pressing, your arts cost 5 % less linh lực, and a further 1 % less for each Walk Slowly stack you hold."
@@ -2227,6 +2971,10 @@
       "name": "The Old Master",
       "summary": "Hiệu ứng chiến đấu: Years Are Power has no cap. Closes: Your art speed is -20%."
     },
+    "The Pack": {
+      "name": "Bầy Đàn",
+      "summary": "Mỗi linh thú đã thuần dưỡng giữ ở nhà (tối đa 5) ban cho linh thú xuất chiến +2% tỉ lệ uy lực và +5% sát thương."
+    },
     "The Pack Remembers": {
       "name": "The Pack Remembers",
       "summary": "Hiệu ứng chiến đấu: White Wolf King's Fang: against a foe that cannot evade, your Wood damage ignores 15 % of their resistance."
@@ -2234,6 +2982,10 @@
     "The Pack Turns": {
       "name": "The Pack Turns",
       "summary": "Hiệu ứng chiến đấu: Wolf-Winter Bow: when the foe you marked with The Leader First is Broken, the foe's clock stops for 3 s (its arts, basic attack and companions wait)."
+    },
+    "The Painted World": {
+      "name": "Thế Giới Trong Tranh",
+      "summary": "Tranh sơn thủy trải ra ngay tại 0 giây và giữ cùng lúc 2 mặt trận vẽ. Đánh đổi: Không thể bày trận pháp thật."
     },
     "The Peak Does Not Move": {
       "name": "The Peak Does Not Move",
@@ -2246,6 +2998,10 @@
     "The Phoenix Comes with Stately Grace": {
       "name": "The Phoenix Comes with Stately Grace",
       "summary": "Hiệu ứng chiến đấu: Five-Virtue Regalia, full set (3 pieces): while you hold all three, each full five-colour plumage you spend heals you for 5 % of your health, and the next plumage starts with two colours."
+    },
+    "The Pill Thrower": {
+      "name": "Ném Đan Thủ",
+      "summary": "Hồi chiêu của Ném Đan giảm xuống 4 giây và gây 10 tầng. Đánh đổi: Đai Đan chỉ chứa được đan ném: không thể uống đan trong trận."
     },
     "The Pine That Does Not Move": {
       "name": "The Pine That Does Not Move",
@@ -2279,6 +3035,10 @@
       "name": "The Scroll Before the Painting",
       "summary": "Hiệu ứng chiến đấu: Plain Silk Scroll (Tố Quyên Quyển): while your reflection-double stands (double_up == 1), each pulse your stance ward loses a tenth of its peak when above half peak and gains 3 % of your maximum health, while the blan..."
     },
+    "The Scroll of Ten Thousand Verses": {
+      "name": "Vạn Thi Quyển",
+      "summary": "Thi Quyển Sống lưu trữ được 4 chiêu thức thay vì 2. Đánh đổi: Các chiêu thức đã gắn tiêu hao thêm 25% linh lực."
+    },
     "The Sea Answers": {
       "name": "The Sea Answers",
       "summary": "Hiệu ứng chiến đấu: Pine Waves Regalia, full set: while you stay Composed, every 3 s a wave goes out from you (wave 1 heals 2 % health and lays 1 Wood stack; each wave after adds +0.4 % heal and +1 Wood stack, uncapped); every wave after..."
@@ -2302,6 +3062,14 @@
     "The Sky Goes One Colour": {
       "name": "The Sky Goes One Colour",
       "summary": "Hiệu ứng chiến đấu: Sunset Regalia, full set (3 pieces): once per fight, from the 30th second, the sky turns red for 8 s. On opening, the foe's Earth stacks are doubled for 8 s; while the red sky holds, each Earth debuff grant you lay ad..."
+    },
+    "The Soft Overcomes the Hard": {
+      "name": "Nhu Năng Khắc Cương",
+      "summary": "Làm dịu 20% sát thương nhận vào trước hộ thuẫn, cộng thêm 10% nữa khi ngươi không có hộ thuẫn."
+    },
+    "The Song Decides the Fight": {
+      "name": "Khúc Định Thắng Bại",
+      "summary": "Giới hạn của Cộng Hưởng tăng từ 20 lên 40. Đánh đổi: Một đòn đánh có nhãn hình thái khác sẽ đặt lại Cộng Hưởng về 0."
     },
     "The Storm Breaks": {
       "name": "The Storm Breaks",
@@ -2367,6 +3135,10 @@
       "name": "The Unspent Bolt",
       "summary": "Hiệu ứng chiến đấu: North-Wind Breath: your critical strikes leave a Frozen Lightning stack (1 Ice + 1 Thunder stack for 8 s); at 5 stacks the foe takes a frozen bolt (1.2 c Lightning + 1.2 c Cold) and 5 Ice and 5 Thunder stacks clear."
     },
+    "The Wall Falls, the Keeper Stands": {
+      "name": "Tường Đổ Người Còn",
+      "summary": "Khi hộ thuẫn cuối cùng của ngươi vỡ, nhận hộ thể cương khí trị giá 30% (tối đa 1 lần mỗi 15 giây)."
+    },
     "The Wall Remembers": {
       "name": "The Wall Remembers",
       "summary": "Hiệu ứng chiến đấu: Physical hits taken grant 1 Earth buff stack per 2% max health lost (cap 8/hit)."
@@ -2399,9 +3171,17 @@
       "name": "The World Before",
       "summary": "Hiệu ứng chiến đấu: What the Old Man Kept, full set (2 pieces): when the Vase of the Abyss spills, the foe's clock stops for 2 s while yours runs, and each art you fire in those 2 s lays 1 stack (6 s) of every element you own (Fire, Wate..."
     },
+    "The World Stops": {
+      "name": "Thiên Địa Đóng Băng",
+      "summary": "Khi mục tiêu mang 80+ tầng Băng, làm trễ toàn bộ đồng hồ chiêu thức của nó 2 giây (tối đa 1 lần mỗi 15 giây). Đánh đổi: Chiêu thức của ngươi gây ít hơn 30% sát thương đòn đánh (L2 -30)."
+    },
     "Thin as Glass": {
       "name": "Thin as Glass",
       "summary": "Hiệu ứng chiến đấu: Glass Storm, full set: while you are above half health, each Lightning crit chains one more bolt. Each time a single hit takes more than a tenth of your health, your next Lightning art fires at once. Healing on you is..."
+    },
+    "Things Happen of Themselves": {
+      "name": "Vạn Vật Tự Hóa",
+      "summary": "Sát thương ngoài chiêu thức (sát thương theo nhịp, kích hoạt, bạn đồng hành, trận pháp) tăng +30% (L4 +30 theo nhịp, L5 +30 kích hoạt)."
     },
     "Thorns": {
       "name": "Thorns",
@@ -2418,6 +3198,10 @@
     "Thread of the Nest": {
       "name": "Thread of the Nest",
       "summary": "Hiệu ứng chiến đấu: Nest-Thread Banner (pm-nest-thread-banner): While the holder's array (a Field) is up, the holder takes 10 % less Fire damage and the holder's wards last a second longer."
+    },
+    "Thrown Pill": {
+      "name": "Ném Đan",
+      "summary": "Mỗi 8 giây ném một viên đan chiến đấu với 0 linh lực, gây 6 tầng Băng, Độc hoặc Thiêu đốt trong 6 nhịp."
     },
     "Thunder Body": {
       "name": "Thunder Body",
@@ -2495,6 +3279,14 @@
       "name": "Tuned Bronze",
       "summary": "Hiệu ứng chiến đấu: Seal of the Listening Bell (passive art, layer 4): your bells and wards resist soul (+15 % soul resistance) and charm (+20 % status resistance against Charmed) arts; each soul art that lands on you or charm art you ev..."
     },
+    "Tuning": {
+      "name": "Lên Dây",
+      "summary": "Khởi đầu mỗi trận đấu với 5 Cộng Hưởng."
+    },
+    "Turn the Force": {
+      "name": "Chuyển Lực",
+      "summary": "Đòn đánh Lực phản lại gây thêm 1 tầng Loạn Khí."
+    },
     "Turn the Herd": {
       "name": "Turn the Herd",
       "summary": "Hiệu ứng chiến đấu: Cloud-Herding Lance: when your companion's hit lands within 1 s of one of your art hits, the foe's soonest art waits 0.3 s and your companion's next hit deals 30 % more."
@@ -2511,6 +3303,10 @@
       "name": "Twin Soul Strike",
       "summary": "Hiệu ứng chiến đấu: Your soul lockout is 25% shorter; firing as lockout ends grants +10% x_soul."
     },
+    "Twin Talisman": {
+      "name": "Phù Đôi",
+      "summary": "Các phù lục phóng liên tiếp nhanh chóng gây L5 +15."
+    },
     "Twitch": {
       "name": "Twitch",
       "summary": "Hiệu ứng chiến đấu: While holding 20+ Thunder buff stacks, your basic attack cooldown is 10% shorter."
@@ -2518,6 +3314,10 @@
     "Two Wings Beat": {
       "name": "Two Wings Beat",
       "summary": "Hiệu ứng chiến đấu: Twin Wings, full set (2 pieces): fan arts alternate wings; every third fan art throws its feathers twice."
+    },
+    "Unbound": {
+      "name": "Vô Câu Vô Thúc",
+      "summary": "Chiêu thức thoát thân bỏ qua cảnh giới và nhãn của kẻ truy đuổi, và các hiệu ứng chống thoát chỉ làm giảm một nửa tỉ lệ."
     },
     "Unbreakable Will": {
       "name": "Unbreakable Will",
@@ -2538,6 +3338,10 @@
     "Under the Umbrella": {
       "name": "Under the Umbrella",
       "summary": "Hiệu ứng chiến đấu: Spotted-Bamboo Umbrella: While the umbrella is open, the first Lightning hit each 10 s that would strike you runs off its rim instead, and you gain linh lực equal to a tenth of the damage it would have dealt."
+    },
+    "Unformed": {
+      "name": "Vô Hình",
+      "summary": "Chiêu thức của ngươi được tính là mọi nguyên tố cơ bản đối với các thưởng theo hệ nguyên tố, lấy mức thưởng lớn nhất ở mỗi tầng."
     },
     "Union": {
       "name": "Union",
@@ -2563,6 +3367,10 @@
       "name": "Unmoving Mountain",
       "summary": "Hiệu ứng chiến đấu: Your block also applies to damage-over-time ticks at half value."
     },
+    "Unroll the Landscape": {
+      "name": "Trải Tranh",
+      "summary": "Tại giây thứ 3 của mọi trận đấu, trải ra một bức sơn thủy, ban +10 L4 cộng hưởng trận địa."
+    },
     "Unshakable Soul": {
       "name": "Unshakable Soul",
       "summary": "Hiệu ứng chiến đấu: While linh lực is above 50%, your soul resistance gains +40 pp. Closes: Your ward strength is -30%."
@@ -2571,6 +3379,10 @@
       "name": "Unstamped",
       "summary": "Hiệu ứng chiến đấu: Scorched Cloud Seal (Tiêu Vân Ấn): talismans painted under this seal cost a third less to paint, and one in ten fails."
     },
+    "Untethered": {
+      "name": "Không Neo",
+      "summary": "Chú thuật đặt lên ngươi giảm 1 nhịp hiệu lực (giới hạn 1-5 nhịp)."
+    },
     "Until It Stops Wanting": {
       "name": "Until It Stops Wanting",
       "summary": "Hiệu ứng chiến đấu: Pear-Blossom Vigil, full set (3 pieces): each Winter Toll Canon art you cast while the foe is held by your Frost Seal (seal_hold, Heavy Breath, or Slowed Time) makes the seal hold last 1 s longer, and reduces damage t..."
@@ -2578,6 +3390,10 @@
     "Unwavering Edge": {
       "name": "Unwavering Edge",
       "summary": "Hiệu ứng chiến đấu: After an enemy evades your sword art, your next sword hit cannot be evaded (once per 3 s)."
+    },
+    "Unwritten": {
+      "name": "Chưa Viết",
+      "summary": "Tốc độ tăng độ thông thạo công pháp tăng +15%."
     },
     "Unyielding": {
       "name": "Unyielding",
@@ -2595,9 +3411,17 @@
       "name": "Utmost Yin",
       "summary": "Hiệu ứng chiến đấu: You resist 6 more for each different base element among your slotted arts, cap +30. Closes: your hits deal 20 % less."
     },
+    "Vein Ward": {
+      "name": "Hộ Mạch",
+      "summary": "Trận pháp đặt trên linh mạch không tốn phí duy trì."
+    },
     "Verdict Stands": {
       "name": "Verdict Stands",
       "summary": "Hiệu ứng chiến đấu: Your Thunder debuff stacks on a Slowed target cannot expire. Closes: Thunder stacks you lay on a foe that is not Slowed last 25 % shorter."
+    },
+    "Vigil": {
+      "name": "Canh Giữ",
+      "summary": "Sau giây thứ 20 của trận đấu, hộ thuẫn của ngươi hồi lại 5% giá trị mỗi nhịp."
     },
     "Voice in the Rain": {
       "name": "Voice in the Rain",
@@ -2615,6 +3439,18 @@
       "name": "Walked Out of Chiết Kích",
       "summary": "Hiệu ứng chiến đấu: Miasma Walker, full set (3 pieces): each poison or curse stack that lands on you thickens your ward by 2 % of your health instead of its harm, and the ward loses a twentieth of itself each second; while that ward hold..."
     },
+    "Wanderer of Heaven and Earth": {
+      "name": "Du Thiên Địa",
+      "summary": "Kỳ Ngộ Trên Đường đảm bảo gặp một kỳ ngộ ở mỗi vùng đất mới thứ 2. Đánh đổi: Không thể sở hữu động phủ hay linh điền."
+    },
+    "Wandering Feet": {
+      "name": "Chân Lang Thang",
+      "summary": "+5% tốc độ du hành cho mỗi vùng đất đã đi qua trong năm nay (tối đa +25%)."
+    },
+    "Ward Array": {
+      "name": "Hộ Trận",
+      "summary": "Một trận pháp phòng hộ đang đứng ban khiên tương đương 10% linh lực tối đa, làm mới mỗi 10 giây qua bảo lưu."
+    },
     "Ward Written Inside": {
       "name": "Ward Written Inside",
       "summary": "Hiệu ứng chiến đấu: Lamp and Brush, full set (2 pieces): Laid Ward charges you lay while your Cold Night Lamp lantern charge is active are written twice, so each burns out only after a second foe crossing."
@@ -2631,6 +3467,10 @@
       "name": "Warm the Grove",
       "summary": "Hiệu ứng chiến đấu: Seed-Warming Censer (1v1 rewrite of allies -> you): Wood buff stacks you lay last 25 % longer (+2 to 2.5 s on 8-10 s batches), and when you gain Wood buff stacks (once per pulse) you also gain 1 Fire buff stack for 6..."
     },
+    "Watchman": {
+      "name": "Người Canh",
+      "summary": "Phát hiện kẻ xâm nhập tại nơi ngươi bảo hộ sớm hơn một mùa."
+    },
     "Water Begets Wood": {
       "name": "Water Begets Wood",
       "summary": "Hiệu ứng chiến đấu: Your Water buff stacks also count as Wood buff stacks. Closes: Earth arts you slot deal 50 % less."
@@ -2638,6 +3478,10 @@
     "Water Table": {
       "name": "Water Table",
       "summary": "Hiệu ứng chiến đấu: You gain 30 % of the linh lực the enemy's drain wards pay against your hits. Closes: your linh lực never regenerates in fights."
+    },
+    "Water Takes the Blow": {
+      "name": "Nước Nhận Đòn",
+      "summary": "Đòn chí mạng nhắm vào ngươi gây ít hơn 20% sát thương chí mạng cộng thêm."
     },
     "Water Takes the Shape": {
       "name": "Water Takes the Shape",
@@ -2655,6 +3499,10 @@
       "name": "Weapon Rack",
       "summary": "Hiệu ứng chiến đấu: Your Physical hits deal L5 +3 per weapon artifact equipped (cap +15)."
     },
+    "Wear": {
+      "name": "Mòn",
+      "summary": "Mỗi tầng Xâm Thực trên mục tiêu cũng làm giảm chỉ số đỡ đòn của nó đi 4."
+    },
     "Weighed": {
       "name": "Weighed",
       "summary": "Hiệu ứng chiến đấu: Weight of the Heavenly Balance: a foe hit by your seal art (a seal-tagged hit that lands) carries a Weight, an Earth stack for 6 s; with it the foe is cursed with Heavy Breath (its arts cost 25 % more, the engine's ne..."
@@ -2663,6 +3511,10 @@
       "name": "Weight of Water",
       "summary": "Hiệu ứng chiến đấu: Your drain ward bills 10% less while your linh lực is above 70%."
     },
+    "Well Fed": {
+      "name": "No Đủ",
+      "summary": "Khi đang có hiệu ứng linh thiện, tâm ma tiêu tán 1 điểm mỗi tuần."
+    },
     "Wetland": {
       "name": "Wetland",
       "summary": "Hiệu ứng chiến đấu: On water ground, your Water buff stacks are 50% stronger."
@@ -2670,6 +3522,10 @@
     "What Hurts You, Wrap": {
       "name": "What Hurts You, Wrap",
       "summary": "Hiệu ứng chiến đấu: Moon over Pearl, full set (3 pieces): each foe art your ward absorbs lays 1 Nacre on the Fist Pearl; when the Fist Pearl spends its Nacre, your stance ward freezes unbreakable for 2 s (ward_fixed) and the next Cast th..."
+    },
+    "What Is Drawn Becomes Real": {
+      "name": "Họa Long Điểm Tinh",
+      "summary": "Tỉ lệ uy lực mặc thú của ngươi tăng lên 25% tỉ số thần thức và chia đều qua hai loại sát thương. Đánh đổi: Chiêu thức của bản thân ngươi gây ít hơn 25% sát thương (L2 -25)."
     },
     "What the Chest Kept": {
       "name": "What the Chest Kept",
@@ -2695,6 +3551,14 @@
       "name": "Whetted by Blows",
       "summary": "Hiệu ứng chiến đấu: Each hit your block reduces gives your sword arts L5 +1 for 5 s (cap +10)."
     },
+    "White Silence": {
+      "name": "Tuyết Câm",
+      "summary": "Đòn đánh đầu tiên của ngươi mỗi trận gây 10 tầng Băng trong 8 nhịp."
+    },
+    "Wild Shape": {
+      "name": "Dã Hình",
+      "summary": "Mượn Thú ban L5 = 0.5x tỉ lệ uy lực bạn đồng hành (tối đa +40). Đánh đổi: Các chiêu thức ngoài đánh thường gây ít hơn 20% sát thương (L2 -20)."
+    },
     "Wildfire": {
       "name": "Wildfire",
       "summary": "Hiệu ứng chiến đấu: When one of your Burn batches runs out, half its stacks rekindle as a new batch for 2 pulses, once per batch."
@@ -2706,6 +3570,10 @@
     "Wind Before Rain": {
       "name": "Wind Before Rain",
       "summary": "Hiệu ứng chiến đấu: Your Wind buff stacks also grant +0.2 pp crit chance to Lightning arts."
+    },
+    "Wind and Water": {
+      "name": "Phong Thủy",
+      "summary": "Dẫn Linh Mạch hoạt động trên bất kỳ trận địa nào ngươi đã bày trận. Đánh đổi: Trận pháp của ngươi tốn gấp đôi phí duy trì."
     },
     "Wind at Your Back": {
       "name": "Wind at Your Back",
@@ -2755,6 +3623,10 @@
       "name": "Writ in Their Blood",
       "summary": "Hiệu ứng chiến đấu: The Blood-Ink Study, full set (3 pieces): Your Blood-Ink Writs may be written in a foe's blood mid-fight: each writ that lands on a foe who is bleeding is free, and the next writ you cast carries its stolen qi (+20 %..."
     },
+    "Write the Character": {
+      "name": "Viết Chữ",
+      "summary": "Mỗi 3 lần xuất chiêu liên tiếp hoàn thành một chữ và tung ra một đòn kích hoạt kết bút."
+    },
     "Written in the Ledger": {
       "name": "Written in the Ledger",
       "summary": "Hiệu ứng chiến đấu: Ruin Ledger Scripture (passive art, layer 3, authored wish d12): every damaging hit you take (at most 1 per pulse) marks a Debt counter for 10 s; firing Gathered Ruin Verdict spends those Debt counters to deal +15 % m..."
@@ -2770,6 +3642,10 @@
     "Years Are Power": {
       "name": "Years Are Power",
       "summary": "Hiệu ứng chiến đấu: Your hits deal L5 +2 per decade of age (cap +30)."
+    },
+    "Yield and Return": {
+      "name": "Thuận Thế Hoàn Lực",
+      "summary": "Làm dịu 15% sát thương đòn đánh nhận vào trước hộ thuẫn và phản lại lượng sát thương đã làm dịu thành đòn kích hoạt hệ Lực."
     },
     "Yin Gathers": {
       "name": "Yin Gathers",

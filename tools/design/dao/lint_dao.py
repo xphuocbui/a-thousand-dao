@@ -95,7 +95,7 @@ def _is_open_way(way: dict[str, Any]) -> bool:
     req = way.get("req", {})
     if not isinstance(req, dict) or not req:
         return True
-    for k in ("elements", "variants", "tech_kinds"):
+    for k in ("elements", "elements_any", "variants", "tech_kinds"):
         v = req.get(k)
         if v:
             return False
@@ -425,11 +425,14 @@ def lint_catalog(
             open_count += 1
         else:
             req = way.get("req", {})
-            for grp in ("elements", "variants"):
-                if isinstance(req.get(grp), dict):
-                    for ek, pv in req[grp].items():
-                        if not _is_num(pv) or float(pv) < req_purity_min:
-                            errors.append(f"{wid}: req.{grp}.{ek} ({pv}) < dao_req_purity_min ({req_purity_min})")
+            for grp in ("elements", "elements_any", "variants"):
+                if grp in req and req[grp] is not None:
+                    if not isinstance(req[grp], dict):
+                        errors.append(f"{wid}: req.{grp} must be an object")
+                    else:
+                        for ek, pv in req[grp].items():
+                            if not _is_num(pv) or float(pv) < req_purity_min:
+                                errors.append(f"{wid}: req.{grp}.{ek} ({pv}) < dao_req_purity_min ({req_purity_min})")
 
         facets = way.get("facets")
         facet_ids: set[str] = set()
@@ -1063,10 +1066,21 @@ def run_selftest(base_catalog: dict[str, Any]) -> list[str]:
     sm["mods"] = [{"stat": "alchemy_success", "value": 0.9, "w": 2.43}]
     expect_fail("off_theme_stat", c, "AC-DAO-23")
 
-    # 19. < 6 open Ways fails (AC-DAO-21)
+    # 19. < 6 open Ways fails (AC-DAO-21), including when a Way uses req.elements_any
     c = copy.deepcopy(base_catalog)
-    kiem_of(c)["req"] = {"elements": {"kim": 30}}
+    open_ws = [w for w in c["ways"] if _is_open_way(w)]
+    open_min_val = int(c["constants"]["dao_open_min"])
+    for idx_w, w in enumerate(open_ws[max(0, open_min_val - 1):]):
+        if idx_w == 0:
+            w["req"] = {"elements_any": {"moc": 30, "hoa": 30}}
+        else:
+            w["req"] = {"elements": {"kim": 30}}
     expect_fail("open_ways_lt_6", c, "AC-DAO-21")
+
+    # 19b. req.elements_any purity below dao_req_purity_min fails
+    c = copy.deepcopy(base_catalog)
+    kiem_of(c)["req"] = {"elements_any": {"moc": 15, "hoa": 30}}
+    expect_fail("elements_any_low_purity", c, "req.elements_any.moc")
 
     # 20. > 20% Ways with arts or 2 arts without exception fails (AC-DAO-28)
     c = copy.deepcopy(base_catalog)
@@ -1131,7 +1145,7 @@ def main() -> int:
                 print(f"SELFTEST FAIL: {f}", file=sys.stderr)
             exit_code = 1
         else:
-            print("SELFTEST PASS: all 23 negative & positive fixtures behaved as expected.")
+            print("SELFTEST PASS: all 24 negative & positive fixtures behaved as expected.")
 
     return exit_code
 

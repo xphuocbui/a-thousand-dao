@@ -2,11 +2,17 @@ extends DaoTestSuite
 ## Unit, negative-fixture linter, and 94-Way stress benchmark tests for System #39 The Way
 ## (Story m3-way-001; ADR-0016 Decision 1; AC-DAO-01..03, 21..23, 26..28).
 
-const EXPECTED_12_WAYS := [
-	"am_duong", "can_khon", "hoa", "hon", "kiem", "kim",
-	"loi", "moc", "nghich", "tho", "thoi", "thuy",
+const EXPECTED_24_WAYS := [
+	"am_duong", "bang", "cam", "can_khon", "dan", "hoa",
+	"hoa_paint", "hon", "hon_don", "kiem", "kim", "ky_craft",
+	"loi", "moc", "nghich", "nhan_qua", "tho", "thoi",
+	"thu", "thu_keep", "thuy", "tieu_dao", "tran_array", "vo_vi",
 ]
-const EXPECTED_OPEN_WAYS := ["am_duong", "can_khon", "hon", "kiem", "nghich", "thoi"]
+const EXPECTED_OPEN_WAYS := [
+	"am_duong", "cam", "can_khon", "hoa_paint", "hon",
+	"kiem", "ky_craft", "nghich", "nhan_qua", "thoi",
+	"thu", "thu_keep", "tieu_dao", "tran_array", "vo_vi",
+]
 
 var _tmp_dirs: Array[String] = []
 var _seq: int = 0
@@ -55,7 +61,7 @@ static func _expect_validation_fail(suite: DaoTestSuite, gd: GameData, mutated: 
 	suite.assert_true(hit, "%s: expected error containing '%s', got %s" % [label, needle, str(errs)])
 
 
-# --- AC-1: 12 Flagship Ways, DataRegistry, Freeze & data.bin Round-Trip -------------------------
+# --- AC-1: 24 Wave 2 Ways, DataRegistry, Freeze & data.bin Round-Trip ---------------------------
 
 func test_ac1_flagship_ways_registry_freeze_and_data_bin_roundtrip() -> void:
 	var reg := DataRegistry.new()
@@ -86,9 +92,9 @@ func test_ac1_flagship_ways_registry_freeze_and_data_bin_roundtrip() -> void:
 	assert_true((kiem["theme_stats"] as Array).is_read_only(), "kiem.theme_stats read-only")
 	assert_true((kiem["req"] as Dictionary).is_read_only(), "kiem.req read-only")
 
-	# Canonical sorted 12 flagship Ways + >= 6 open Ways
+	# Canonical sorted 24 Wave 2 Ways + 15 open Ways (>= dao_open_min)
 	var ids: PackedStringArray = DaoWay.way_ids(gd)
-	assert_eq(Array(ids), EXPECTED_12_WAYS, "12 flagship Ways in canonical sorted id order")
+	assert_eq(Array(ids), EXPECTED_24_WAYS, "24 Wave 2 Ways in canonical sorted id order")
 	var consts: Dictionary = DaoWay.constants(gd)
 	assert_eq(int(consts["dao_node_cost"]), 2, "Locked Ruling A1 dao_node_cost == 2")
 	assert_near(float(consts["dao_premium"]), 1.0, 1e-6, "Locked Ruling A1 dao_premium == 1.0")
@@ -104,7 +110,7 @@ func test_ac1_flagship_ways_registry_freeze_and_data_bin_roundtrip() -> void:
 		assert_true(str(w["gloss"]).strip_edges() != "", "%s has English gloss" % wid)
 		if (w["req"] as Dictionary).is_empty():
 			open_ids.append(wid)
-	assert_eq(open_ids, EXPECTED_OPEN_WAYS, "exact 6 open Ways (>= dao_open_min)")
+	assert_eq(open_ids, EXPECTED_OPEN_WAYS, "exact 15 open Ways (>= dao_open_min)")
 
 	# Base element & Thunder variant min_purity == 30
 	for el_id in ["hoa", "kim", "moc", "tho", "thuy"]:
@@ -167,7 +173,7 @@ func test_ac1_flagship_ways_registry_freeze_and_data_bin_roundtrip() -> void:
 	var worker_gd := GameData.new()
 	worker_gd.setup(DataRegistry.from_files(loaded as Dictionary))
 	worker_gd.freeze()
-	assert_eq(Array(DaoWay.way_ids(worker_gd)), EXPECTED_12_WAYS, "worker GameData preserves all 12 Ways")
+	assert_eq(Array(DaoWay.way_ids(worker_gd)), EXPECTED_24_WAYS, "worker GameData preserves all 24 Ways")
 	assert_eq(DaoWay.capstone_depths(worker_gd, "kiem"), k_depths, "worker capstone depths match")
 
 
@@ -417,7 +423,13 @@ func test_ac2_shipped_catalog_passes_and_negative_fixtures_fail() -> void:
 
 	# 14. < 6 open Ways fails (AC-DAO-21)
 	var open5: Dictionary = base.duplicate(true)
-	_find_way(open5, "kiem")["req"] = {"elements": {"kim": 30}}
+	var kept_open: int = 0
+	for wv in open5["ways"]:
+		var w: Dictionary = wv as Dictionary
+		if (w["req"] as Dictionary).is_empty():
+			kept_open += 1
+			if kept_open > 5:
+				w["req"] = {"elements": {"kim": 30}}
 	_expect_validation_fail(self, gd, open5, "AC-DAO-21", "open_ways_lt_6")
 
 
@@ -478,7 +490,7 @@ func test_ac3_graph_queries_weak_cache_and_sparse_fallback() -> void:
 	assert_eq(DaoWay.capstone_depths(sparse_gd, "sparse_way"), {42: 2}, "sparse capstone_depths")
 
 
-# --- AC-3: 12-Way Shipped & 94-Way (~14,100-Node) Load & RAM Stress Benchmark -------------------
+# --- AC-3: 24-Way Shipped & 94-Way (~14,100-Node) Load & RAM Stress Benchmark -------------------
 
 static func _build_synthetic_94_way_json_text(src_ways: Array, consts: Dictionary) -> String:
 	# Synthesize 94 Ways x 150 nodes = 14,100 nodes using the exact production flat-indexed schema.
@@ -527,8 +539,8 @@ static func _build_synthetic_94_way_json_text(src_ways: Array, consts: Dictionar
 	})
 
 
-func test_ac3_shipped_12_way_and_synthetic_94_way_perf_and_ram_budget() -> void:
-	# 1. Measure shipped 12-Way file: parse + validate_json_value + freeze + DaoWay.catalog
+func test_ac3_shipped_24_way_and_synthetic_94_way_perf_and_ram_budget() -> void:
+	# 1. Measure shipped 24-Way file: parse + validate_json_value + freeze + DaoWay.catalog
 	var shipped_text: String = FileAccess.get_file_as_string("res://assets/data/dao.json")
 	assert_true(shipped_text.length() > 10000, "shipped dao.json readable for benchmark")
 
@@ -536,29 +548,32 @@ func test_ac3_shipped_12_way_and_synthetic_94_way_perf_and_ram_budget() -> void:
 	var _warmup: Variant = JSON.parse_string("{\"schema_version\":1}")
 	DaoWay.clear_cache()
 
-	var mem12_before: int = int(Performance.get_monitor(Performance.MEMORY_STATIC))
-	var t12_start: int = Time.get_ticks_usec()
+	var mem24_before: int = int(Performance.get_monitor(Performance.MEMORY_STATIC))
+	var t24_start: int = Time.get_ticks_usec()
 
-	var parsed12_v: Variant = JSON.parse_string(shipped_text)
-	assert_true(parsed12_v is Dictionary, "12-Way JSON parse OK")
-	var parsed12: Dictionary = parsed12_v as Dictionary
-	assert_eq(DataRegistry.validate_json_value(parsed12, "dao"), "", "12-Way validate_json_value OK")
-	var reg12 := DataRegistry.from_files({"dao": parsed12})
-	var gd12 := GameData.new()
-	gd12.setup(reg12)
-	gd12.freeze()
-	var cat12: Dictionary = DaoWay.catalog(gd12)
+	var parsed24_v: Variant = JSON.parse_string(shipped_text)
+	assert_true(parsed24_v is Dictionary, "24-Way JSON parse OK")
+	var parsed24: Dictionary = parsed24_v as Dictionary
+	assert_eq(DataRegistry.validate_json_value(parsed24, "dao"), "", "24-Way validate_json_value OK")
+	var reg24 := DataRegistry.from_files({"dao": parsed24})
+	var gd24 := GameData.new()
+	gd24.setup(reg24)
+	gd24.freeze()
+	var cat24: Dictionary = DaoWay.catalog(gd24)
 
-	var t12_ms: float = float(Time.get_ticks_usec() - t12_start) / 1000.0
-	var mem12_mb: float = float(maxi(0, int(Performance.get_monitor(Performance.MEMORY_STATIC)) - mem12_before)) / (1024.0 * 1024.0)
-	assert_eq((cat12["way_ids"] as PackedStringArray).size(), 12, "12-Way benchmark indexed 12 Ways")
+	var t24_ms: float = float(Time.get_ticks_usec() - t24_start) / 1000.0
+	var mem24_mb: float = float(maxi(0, int(Performance.get_monitor(Performance.MEMORY_STATIC)) - mem24_before)) / (1024.0 * 1024.0)
+	assert_eq((cat24["way_ids"] as PackedStringArray).size(), 24, "24-Way benchmark indexed 24 Ways")
+	var total_nodes24: int = 0
+	for wid in (cat24["way_ids"] as PackedStringArray):
+		total_nodes24 += int((cat24["way_by_id"] as Dictionary)[wid]["node_count"])
 
 	# 2. Synthesize 94-Way x 150-node (14,100-node) JSON string before timing/memory window
-	var text94: String = _build_synthetic_94_way_json_text(parsed12["ways"] as Array, parsed12["constants"] as Dictionary)
-	parsed12 = {}
-	cat12 = {}
-	reg12 = null
-	gd12 = null
+	var text94: String = _build_synthetic_94_way_json_text(parsed24["ways"] as Array, parsed24["constants"] as Dictionary)
+	parsed24 = {}
+	cat24 = {}
+	reg24 = null
+	gd24 = null
 	DaoWay.clear_cache()
 
 	var mem94_before: int = int(Performance.get_monitor(Performance.MEMORY_STATIC))
@@ -584,14 +599,14 @@ func test_ac3_shipped_12_way_and_synthetic_94_way_perf_and_ram_budget() -> void:
 	# Verify graph query works cleanly on the 94-Way catalog too
 	assert_true(DaoWay.neighbors(gd94, "way_093", 0).size() >= 1, "94-Way graph query succeeds")
 
-	print("BENCHMARK [m3-way-001]: 12-Way (1792 nodes) = %.2f ms / %.3f MB | 94-Way (%d nodes) = %.2f ms / %.3f MB" % [
-		t12_ms, mem12_mb, total_nodes94, t94_ms, mem94_mb
+	print("BENCHMARK [m3-way-001]: 24-Way (%d nodes) = %.2f ms / %.3f MB | 94-Way (%d nodes) = %.2f ms / %.3f MB" % [
+		total_nodes24, t24_ms, mem24_mb, total_nodes94, t94_ms, mem94_mb
 	])
 
 	assert_eq((cat94["way_ids"] as PackedStringArray).size(), 94, "94-Way benchmark indexed 94 Ways")
 	assert_eq(total_nodes94, 14100, "94-Way benchmark has 14,100 nodes")
-	assert_true(t12_ms < 3.0, "12-Way load+validate+freeze+index %.2f ms < 3.0 ms" % t12_ms)
-	assert_true(mem12_mb <= 0.7, "12-Way RAM delta %.3f MB <= 0.7 MB" % mem12_mb)
+	assert_true(t24_ms < 6.0, "24-Way load+validate+freeze+index %.2f ms < 6.0 ms" % t24_ms)
+	assert_true(mem24_mb <= 1.4, "24-Way RAM delta %.3f MB <= 1.4 MB" % mem24_mb)
 	assert_true(t94_ms < 15.0, "94-Way load+validate+freeze+index %.2f ms < 15.0 ms" % t94_ms)
 	assert_true(mem94_mb <= 4.0, "94-Way RAM delta %.3f MB <= 4.0 MB" % mem94_mb)
 

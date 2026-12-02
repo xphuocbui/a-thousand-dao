@@ -112,14 +112,37 @@ static func make(gd: GameData, tree: DaoDoTree, db: WorldDB, items: ItemFactory,
 		var id: String = _learn(gd, db, items, c, str(aux[i].get("tech", "")), int(aux[i].get("layer", 1)), false)
 		if id != "":
 			c.aux_tech[i] = id
-	# Step 2b: Core Formation+ deterministic cast Way assignment (dao.md Rule 11, Formulas D3).
+	# Step 2b: Authored & Core Formation+ deterministic cast Way assignment (dao.md Rule 11, Formulas D3).
 	# Uses constant seed "cast" (not game_seed) so every cast elder's Way & build_sig are seed-independent (AC-PR-58).
 	if not c.is_player:
-		if b.has("ways_unlocked"):
-			c.ways_unlocked = Character.normalize_ways_unlocked(b["ways_unlocked"])
-		elif p.has("ways_unlocked"):
-			c.ways_unlocked = Character.normalize_ways_unlocked(p["ways_unlocked"])
-		elif c.realm_index >= 2 and bool(b.get("roll_dao_way", true)):
+		var raw_canon: Variant = b.get("canonical_dao", p.get("canonical_dao", ""))
+		if raw_canon != null:
+			c.canonical_dao = str(raw_canon).strip_edges()
+		var raw_facet: Variant = b.get("dao_facet", p.get("dao_facet", ""))
+		if raw_facet != null:
+			c.dao_facet = str(raw_facet).strip_edges()
+		var raw_scripted: Variant = b.get("scripted_dao", p.get("scripted_dao", null))
+		if raw_scripted is Dictionary and not (raw_scripted as Dictionary).is_empty():
+			c.scripted_dao = Character.normalize_scripted_dao(raw_scripted)
+		var fallback_alpha: String = str(b.get("alpha_way_id", p.get("alpha_way_id", ""))).strip_edges()
+		if b.has("ways_unlocked") or p.has("ways_unlocked"):
+			var raw_wu: Variant = b["ways_unlocked"] if b.has("ways_unlocked") else p["ways_unlocked"]
+			var norm_wu: Array = Character.normalize_ways_unlocked(raw_wu)
+			var resolved_wu: Array = []
+			var seen_wu: Dictionary = {}
+			for wid_v in norm_wu:
+				var live_id: String = DaoWay.resolve_live_way_id(gd, str(wid_v), fallback_alpha)
+				if live_id != "" and not seen_wu.has(live_id):
+					seen_wu[live_id] = true
+					resolved_wu.append(live_id)
+			if not resolved_wu.is_empty() and c.canonical_dao != "":
+				var live_canon: String = DaoWay.resolve_live_way_id(gd, c.canonical_dao, "")
+				if live_canon != "":
+					resolved_wu = [live_canon]
+			c.ways_unlocked = resolved_wu
+			if not c.ways_unlocked.is_empty():
+				DaoWay.log_npc_way_fact(db, gd, c.id, c.name, c.location_id, c.realm_index, str(c.ways_unlocked[0]), year, 0)
+		elif c.realm_index >= 2 and c.scripted_dao.is_empty() and bool(b.get("roll_dao_way", true)):
 			DaoWay.npc_roll_way(c, gd, db, "cast", null, year, 0)
 	# Step 3: Đạo Đồ (strictly BEFORE gear equipping so tree than_thuc_pct, artifact_slots, and Caps #2/#3 are live)
 	var tb: Dictionary = b.get("tree", {})

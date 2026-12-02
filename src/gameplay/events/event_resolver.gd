@@ -1582,6 +1582,36 @@ func _apply(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: D
 			for wid in offer_ids:
 				offer_names.append(str(DaoWay.way(_gd, str(wid)).get("name", wid)))
 			return "Glimpse of The Way (Ngộ Đạo): %s" % ", ".join(offer_names)
+		"npc_dao_awaken":
+			var target_scope: String = str(fx.get("scope", "other")).strip_edges()
+			if target_scope == "":
+				target_scope = "other"
+			var target_pid: String = _resolve_scope_id(target_scope, c, event)
+			if target_pid == "" and target_scope in ["other", "npc"]:
+				target_pid = str(Dictionary(event.get("scopes", {})).get("other", ""))
+			if target_pid == "" and fx.has("npc") and str(fx.npc) != "event_npc":
+				target_pid = str(fx.npc)
+			if target_pid == "" and str(fx.get("cast_key", "")) != "" and _db != null:
+				var by_ck: Dictionary = _EventConditions._person_by_cast_key(_db, str(fx.cast_key))
+				target_pid = str(by_ck.get("id", ""))
+			if target_pid == "" or _db == null:
+				return ""
+			var npc_rec_da: Dictionary = _db.get_record("people", target_pid)
+			if npc_rec_da.is_empty() or not bool(npc_rec_da.get("alive", false)):
+				return ""
+			var awakened_id: String = DaoWay.try_awaken_scripted_rec(npc_rec_da, _gd, _db, year, season, true)
+			if awakened_id == "":
+				return ""
+			_db.put("people", npc_rec_da)
+			_db.mark_hook_dirty(target_pid)
+			if _builds != null:
+				_builds.refresh_power(target_pid)
+			else:
+				BuildGenerator._db_power_cache(_db).erase(target_pid)
+			var w_dict: Dictionary = DaoWay.way(_gd, awakened_id)
+			var w_name: String = str(w_dict.get("name", awakened_id))
+			var npc_name: String = str(npc_rec_da.get("name", target_pid))
+			return "%s awakens The Way: %s." % [npc_name, w_name]
 	return ""
 
 
@@ -1747,6 +1777,30 @@ func _apply_npc_effect(
 			}
 			var fid: String = _EventStore.add_followup(_db, fu_rec)
 			scheduled_followups.append(fid)
+		"npc_dao_awaken":
+			var sc_da: String = str(fx.get("scope", "other")).strip_edges()
+			if sc_da == "":
+				sc_da = "other"
+			var target_pid_da: String = pid if sc_da == "root" else (other_id if sc_da in ["other", "npc"] else sc_da)
+			if target_pid_da == "" and str(fx.get("cast_key", "")) != "" and _db != null:
+				var by_ck_da: Dictionary = _EventConditions._person_by_cast_key(_db, str(fx.cast_key))
+				target_pid_da = str(by_ck_da.get("id", ""))
+			if target_pid_da == "" or _db == null:
+				return
+			var target_rec_da: Dictionary = npc_rec if target_pid_da == pid else _db.get_record("people", target_pid_da)
+			if target_rec_da.is_empty() or not bool(target_rec_da.get("alive", false)):
+				return
+			var spy_da: int = maxi(1, int(_gd.cultivation_rules().get("seasons_per_year", 4)))
+			var yr_da: int = abs_season / spy_da if abs_season > 0 else 0
+			var sn_da: int = abs_season % spy_da if abs_season > 0 else 0
+			var aw_da: String = DaoWay.try_awaken_scripted_rec(target_rec_da, _gd, _db, yr_da, sn_da, true)
+			if aw_da != "":
+				_db.put("people", target_rec_da)
+				_db.mark_hook_dirty(target_pid_da)
+				if _builds != null:
+					_builds.refresh_power(target_pid_da)
+				else:
+					BuildGenerator._db_power_cache(_db).erase(target_pid_da)
 
 
 # --- Internal Helpers ----------------------------------------------------------------------------

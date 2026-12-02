@@ -371,6 +371,26 @@ static func evaluate(cond: Dictionary, env: Dictionary, gd: GameData, db: WorldD
 			var extra_hi: Dictionary = Dictionary(env.get("extra", {}))
 			var has_i: bool = bool(p.get("has_insight", extra_hi.get("has_insight", false)))
 			return has_i == bool(cond.get("value", true))
+		"npc_has_scripted_dao":
+			var p: Dictionary = _person(cond, env, db, "other")
+			if p.is_empty() and str(cond.get("cast_key", "")) != "" and db != null:
+				p = _person_by_cast_key(db, str(cond.cast_key))
+			elif not p.is_empty() and db != null:
+				var pid_sd: String = str(p.get("id", ""))
+				if pid_sd != "":
+					var live_sd: Dictionary = db.get_record("people", pid_sd)
+					if not live_sd.is_empty():
+						p = live_sd
+			var want_sd: bool = bool(cond.get("value", true))
+			var has_sd: bool = false
+			if not p.is_empty() and bool(p.get("alive", false)) \
+					and not bool(p.get("is_player", false)) and not bool(p.get("is_beast", false)):
+				var wu_v: Variant = p.get("ways_unlocked", null)
+				var wu_empty: bool = not (wu_v is Array) or (wu_v as Array).is_empty()
+				var sd_v: Variant = p.get("scripted_dao", null)
+				if wu_empty and sd_v is Dictionary and not (sd_v as Dictionary).is_empty():
+					has_sd = not bool((sd_v as Dictionary).get("awakened", false))
+			return has_sd == want_sd
 	return false
 
 

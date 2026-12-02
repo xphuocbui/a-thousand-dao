@@ -36,9 +36,9 @@ REPO_ROOT = SCRIPT_DIR.parents[1]
 DEFAULT_DATA_DIR = REPO_ROOT / "assets" / "data"
 DEFAULT_PO_DIR = REPO_ROOT / "assets" / "l10n" / "ui"
 
-# Exact baseline key immutability fingerprints (695 combat_effects.json keys: 474 original + 221 #39 The Way; 168 effect_icons keys).
-BASELINE_COMBAT_EFFECTS_COUNT = 695
-BASELINE_COMBAT_EFFECTS_SHA256 = "54057a5eb88f941c07bcd173b7d2c591717824cb5a39f104a3484d6529bf6992"
+# Exact baseline key immutability fingerprints (914 combat_effects.json keys: 474 original + 221 Alpha + 219 Wave 2 #39 The Way; 168 effect_icons keys).
+BASELINE_COMBAT_EFFECTS_COUNT = 914
+BASELINE_COMBAT_EFFECTS_SHA256 = "0373e66519c28f61affcc4a4e7d67fde207ef6019861e45be121eaf2126c7274"
 BASELINE_EFFECT_ICONS_COUNT = 168
 BASELINE_EFFECT_ICONS_SHA256 = "8cd5114877ab684a9f2a471fc9496a2024726eaf36bc29e650ffc219e6efc3af"
 

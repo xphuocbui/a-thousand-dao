@@ -9,11 +9,29 @@
       "gloss": "Yin and Yang — the Two Forms",
       "summary": "Balanced Cold/Chaos and Fire/Light strikes, day-night rhythm, and paired Burn-Ice stacks."
     },
+    "bang": {
+      "name": "Băng Đạo",
+      "title": "Băng Tâm",
+      "gloss": "Ice — Ice Heart",
+      "summary": "Cost-locking Ice debuff stacks, layered Glacier ward shields, Frozen Clock timer delays, and Cold shatter bursts."
+    },
+    "cam": {
+      "name": "Cầm Đạo",
+      "title": "Thiên Lại",
+      "gloss": "Music — the Pipes of Heaven",
+      "summary": "Resonance streaks, Force-and-Soul zither cadence, War Drum companion tempo, calming flutes, and timed Silence."
+    },
     "can_khon": {
       "name": "Càn Khôn Đạo",
       "title": "Tụ Lý Càn Khôn",
       "gloss": "Space — Heaven and Earth in a Sleeve",
       "summary": "Spatial blinks, Force rifts that crack wards, sleeve storage, earth-folding travel, and sealed duels."
+    },
+    "dan": {
+      "name": "Đan Đạo",
+      "title": "Cửu Chuyển",
+      "gloss": "Alchemy — the Nine Turnings",
+      "summary": "Combat pill belts, thriving spirit fields, thrown Cold/Poison/Fire pills, spirit cuisine, and cleansing medicine."
     },
     "hoa": {
       "name": "Hỏa Đạo",
@@ -21,11 +39,23 @@
       "gloss": "Fire — Burning Heaven",
       "summary": "Unbounded Burn stacks, Lava conversion, Pill Fire alchemy, Ash bursts, and Phoenix rebirth."
     },
+    "hoa_paint": {
+      "name": "Họa Đạo",
+      "title": "Thi Họa",
+      "gloss": "Painting — Poetry and Painting",
+      "summary": "Ink-painted companions, unrolled landscape grounds, stat-copying portraits, cyclic brushstroke combos, and living scrolls."
+    },
     "hon": {
       "name": "Hồn Đạo",
       "title": "Nguyên Thần",
       "gloss": "Soul — the Primordial Spirit",
       "summary": "Thần thức supremacy, soul-strike sniping, soul reflection wards, spirit servants, and puppetry."
+    },
+    "hon_don": {
+      "name": "Hỗn Độn Đạo",
+      "title": "Hồng Mông",
+      "gloss": "Primordial Chaos — the Primal Haze",
+      "summary": "Ward-bypassing Chaos damage, all-element Unformed arts, resistance-shredding Erosion, and merged Chaos stacks."
     },
     "kiem": {
       "name": "Kiếm Đạo",
@@ -38,6 +68,12 @@
       "title": "Bách Luyện",
       "gloss": "Metal — Hundred Temperings",
       "summary": "Refined Physical penetration, anvil body shields, forge artifact scaling, and Metal edge stacks."
+    },
+    "ky_craft": {
+      "name": "Kỹ Đạo",
+      "title": "Thiên Công",
+      "gloss": "Craft — Heaven's Craftsmanship",
+      "summary": "Self-made gear premiums, talisman ink mastery, puppet crafting, fast folding arrays, and spirit stones as fuel."
     },
     "loi": {
       "name": "Lôi Đạo",
@@ -57,6 +93,12 @@
       "gloss": "Defying Heaven — Defy Heaven, Change Fate",
       "summary": "Power from fighting behind or upward against higher realms, single-hit caps, and fate rerolls."
     },
+    "nhan_qua": {
+      "name": "Nhân Quả Đạo",
+      "title": "Gieo Nhân Gặt Quả",
+      "gloss": "Karma — Sow the Cause, Reap the Fruit",
+      "summary": "Delayed Karma Chaos payouts, front-loaded Borrowed Power loans, Retribution vengeance, fated causes, and Sever cleanses."
+    },
     "tho": {
       "name": "Thổ Đạo",
       "title": "Bất Động Sơn",
@@ -69,11 +111,41 @@
       "gloss": "Time — Passing Light",
       "summary": "Herb ageing, lifespan, art-speed haste, Slowed Time control, and combat Rewind."
     },
+    "thu": {
+      "name": "Thú Đạo",
+      "title": "Bách Thú",
+      "gloss": "Beasts — a Hundred Beasts",
+      "summary": "Companion-carry power caps, home Pack scaling, Beast Body morphs, lifelong Beast Soul bonds, and creature hunting."
+    },
+    "thu_keep": {
+      "name": "Thủ Đạo",
+      "title": "Thủ Hộ",
+      "gloss": "Keeping — the Keeper",
+      "summary": "Mutual-reinforcing Shield Wall wards, sworn Gatekeeper bastions, full-stop Guarded Counters, and Vigil shield refills."
+    },
     "thuy": {
       "name": "Thủy Đạo",
       "title": "Nhược Thủy",
       "gloss": "Water — Like Water",
       "summary": "Deep linh lực pools, art-chain flows, 12-second tidal waves, monsoon healing, and river travel."
+    },
+    "tieu_dao": {
+      "name": "Tiêu Dao Đạo",
+      "title": "Tiêu Dao Du",
+      "gloss": "Free Wandering — Free and Easy Wandering",
+      "summary": "Sect-free market access, soaring cloud travel, road cơ duyên fortune, carefree heart-demon decay, and unstoppable escape."
+    },
+    "tran_array": {
+      "name": "Trận Đạo",
+      "title": "Phong Thủy",
+      "gloss": "Arrays — Wind and Water",
+      "summary": "Linked dual formations, spirit-vein tapping, Talisman Sleeve barrages, reserved Ward Arrays, and Home Ground fortresses."
+    },
+    "vo_vi": {
+      "name": "Vô Vi Đạo",
+      "title": "Vô Vi Nhi Trị",
+      "gloss": "Non-Action — Rule by Not Acting",
+      "summary": "Stillness stacks from not casting, non-art passive amplification, yielding Force returns, soft dampening, and trigger immunity."
     }
   }
 }

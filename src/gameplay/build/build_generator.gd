@@ -944,6 +944,10 @@ func _shallow_character_for_power(rec: Dictionary) -> Character:
 	c.ways_unlocked = wu_v as Array if wu_v is Array else []
 	var wno_v: Variant = rec.get("way_nodes_open", null)
 	c.way_nodes_open = wno_v as Dictionary if wno_v is Dictionary else {}
+	c.canonical_dao = str(rec.get("canonical_dao", ""))
+	c.dao_facet = str(rec.get("dao_facet", ""))
+	var sd_v: Variant = rec.get("scripted_dao", null)
+	c.scripted_dao = sd_v as Dictionary if sd_v is Dictionary else {}
 	var cap_v: Variant = rec.get("capabilities", null)
 	c.capabilities = cap_v as Array if cap_v is Array else []
 	var pk_v: Variant = rec.get("perks", null)
@@ -990,6 +994,9 @@ func _clear_power_char() -> void:
 	c.side_tree_ranks = {}
 	c.ways_unlocked = []
 	c.way_nodes_open = {}
+	c.canonical_dao = ""
+	c.dao_facet = ""
+	c.scripted_dao = {}
 	c.capabilities = []
 	c.perks = []
 	c.formations = {}
@@ -1999,6 +2006,12 @@ func _write_build_fields(rec: Dictionary, c: Character, update_power: bool, extr
 		rec["ways_unlocked"] = Character.normalize_ways_unlocked(c.ways_unlocked)
 	if not c.way_nodes_open.is_empty() or rec.has("way_nodes_open"):
 		rec["way_nodes_open"] = Character.normalize_way_nodes_open(c.way_nodes_open)
+	if c.canonical_dao != "" or rec.has("canonical_dao"):
+		rec["canonical_dao"] = c.canonical_dao
+	if c.dao_facet != "" or rec.has("dao_facet"):
+		rec["dao_facet"] = c.dao_facet
+	if not c.scripted_dao.is_empty() or rec.has("scripted_dao"):
+		rec["scripted_dao"] = Character.normalize_scripted_dao(c.scripted_dao)
 	rec["capabilities"] = c.capabilities.duplicate()
 	rec["linh_can"] = c.linh_can.to_dict()
 	rec["techniques"] = c.techniques.duplicate(true)
@@ -2211,6 +2224,8 @@ func on_stage_up(
 	if rec.is_empty() or not bool(rec.get("alive", true)) \
 			or bool(rec.get("is_beast", false)) or bool(rec.get("is_player", false)):
 		return {"ok": false}
+	var wu_init_v: Variant = rec.get("ways_unlocked", null)
+	var had_way_init: bool = wu_init_v is Array and not (wu_init_v as Array).is_empty()
 	var diag_v: Variant = rec.get("diagram", null)
 	var has_diag: bool = diag_v is Dictionary and not (diag_v as Dictionary).is_empty()
 	var track_diag: bool = _gd != null and _gd.registry != null and _gd.registry.has_file(Diagrams.FILE) \
@@ -2221,6 +2236,12 @@ func on_stage_up(
 			and rec.has("techniques") and rec.has("tree_baseline") and _ensure_native_handles():
 		var realm_index: int = int(rec.get("realm_index", 0))
 		var stage: int = int(rec.get("stage", 0))
+		if realm_index >= 2 and not had_way_init:
+			var sd_f_v: Variant = rec.get("scripted_dao", null)
+			if sd_f_v is Dictionary and not (sd_f_v as Dictionary).is_empty():
+				var st_year_f: int = now_season / 4 if now_season > 0 else 0
+				var st_season_f: int = now_season % 4 if now_season > 0 else 0
+				DaoWay.try_awaken_scripted_rec(rec, _gd, _db, st_year_f, st_season_f, false)
 		var old_level: int = int(rec.get("level", 1))
 		var level_peak: int = int(rec.get("level_peak", old_level))
 		var new_level: int = _stage_first_level_fast(realm_index, stage)
@@ -2234,7 +2255,7 @@ func on_stage_up(
 			if wu_f is Array and not (wu_f as Array).is_empty():
 				var c_split: Character = _shallow_character_for_power(rec)
 				var new_map_f: int = int(DaoWay.npc_point_split(c_split, _gd, new_total_f).map_points)
-				var prev_map_f: int = int(DaoWay.npc_point_split(c_split, _gd, prev_total_f).map_points)
+				var prev_map_f: int = int(DaoWay.npc_point_split(c_split, _gd, prev_total_f).map_points) if had_way_init else prev_total_f
 				_clear_power_char()
 				delta_pts = maxi(0, new_map_f - prev_map_f)
 			else:
@@ -2290,12 +2311,16 @@ func on_stage_up(
 
 	_db.sync_purse(person_id)
 	var c := Character.from_dict(rec)
+	if c.realm_index >= 2 and c.ways_unlocked.is_empty() and not c.scripted_dao.is_empty():
+		var st_year_s: int = now_season / 4 if now_season > 0 else 0
+		var st_season_s: int = now_season % 4 if now_season > 0 else 0
+		DaoWay.try_awaken_scripted(c, _gd, _db, st_year_s, st_season_s, false)
 	var eff_seed: String = _resolve_grow_seed(game_seed)
 	var step_rng := RandomNumberGenerator.new()
 	step_rng.seed = RngUtils.stable_hash("%s:npc_grow:%s:%d:%d" % [eff_seed, person_id, c.realm_index, c.stage])
 	var extra_fields := {}
 	var arts_before: Array = _art_id_list(art_tags_of(c, _gd, _db, StatSheet.build_combat(c, _gd, _db, _tree))) if track_diag else []
-	var delta_pts: int = _apply_stage_up_steps(c, rec, step_rng, now_season, budget_ms_override, extra_fields)
+	var delta_pts: int = _apply_stage_up_steps(c, rec, step_rng, now_season, budget_ms_override, extra_fields, had_way_init)
 	var sh_after: StatSheet = null
 	if track_diag:
 		sh_after = StatSheet.build_combat(c, _gd, _db, _tree)
@@ -2340,11 +2365,15 @@ func on_breakthrough(
 	bt_rng.seed = RngUtils.stable_hash("%s:npc_grow:%s:%d:0" % [eff_seed, person_id, c.realm_index])
 	var extra_fields := {}
 	# (0) Core Formation+ NPC Way roll once per eligible realm while holding no Way (`dao.md` Rule 11, AC-DAO-12, 25).
+	# Scripted cast members evaluate only their authored awakening rule and never fall back to random RNG rolls.
 	var had_way_before: bool = not c.ways_unlocked.is_empty()
 	if c.realm_index >= 2 and not had_way_before:
 		var bt_year: int = now_season / 4 if now_season > 0 else 0
 		var bt_season: int = now_season % 4 if now_season > 0 else 0
-		DaoWay.npc_roll_way(c, _gd, _db, eff_seed, null, bt_year, bt_season)
+		if not c.scripted_dao.is_empty():
+			DaoWay.try_awaken_scripted(c, _gd, _db, bt_year, bt_season, false)
+		else:
+			DaoWay.npc_roll_way(c, _gd, _db, eff_seed, null, bt_year, bt_season)
 	# (1) Incremental Đạo Đồ points (deducting P_npc via Formulas D3) & technique layer step at (r', 0).
 	var delta_pts: int = _apply_stage_up_steps(c, rec, bt_rng, now_season, budget_ms_override, extra_fields, had_way_before)
 	# (2) Prioritized held-gear equip pass (closing #13 OQ #30 & AC-ID-102; uncapped Rule 11 slots #13 OQ #26).

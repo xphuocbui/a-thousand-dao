@@ -138,7 +138,8 @@
     "sect_at_war",
     "needs_breakthrough_herb",
     "talisman_used",
-    "has_insight"
+    "has_insight",
+    "npc_has_scripted_dao"
   ],
   "allowed_check_stats": [
     "ngo_tinh",
@@ -208,7 +209,8 @@
     "scar",
     "uncover_chronicle",
     "quest_boon",
-    "access"
+    "access",
+    "npc_dao_awaken"
   ],
   "allowed_money_sources": [
     "commons",

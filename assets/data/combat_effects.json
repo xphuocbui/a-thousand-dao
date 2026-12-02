@@ -982,6 +982,30 @@
         }
       ]
     },
+    "A Formation within the Body": {
+      "rule": "Carry one formation inside your body: 100% foreseen, 70% ambush, 50% blind. Closes: You cannot lay ground formations.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "tran_array"
+      ],
+      "diagram_always": true,
+      "records": [
+        {
+          "id": "eff:A Formation within the Body",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "L4": 18
+              }
+            }
+          ]
+        }
+      ]
+    },
     "A Hair Light": {
       "rule": "The House Weight (ck-house-weight): once a fight, you may make one roll that weighs against you come out slightly in your favour (a dodge, a resist or a crit).",
       "source": "world-depth:chan_kim",
@@ -1408,6 +1432,52 @@
         }
       ]
     },
+    "Absolute Zero": {
+      "rule": "Your Ice stacks on a foe also raise the drain bills its wards pay against your hits and ticks. Closes: Your Ice stacks' art-cost raise on that foe is halved.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "bang"
+      ],
+      "records": [
+        {
+          "id": "eff:Absolute Zero",
+          "on": "foe_ward_paid",
+          "limit": {
+            "per_pulse": 2
+          },
+          "if": [
+            {
+              "read": "foe.debuff.ice",
+              "op": ">=",
+              "value": 10
+            }
+          ],
+          "do": [
+            {
+              "burn_qi": {
+                "share": 0.015
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Absolute Zero closes",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "stack_more": -50,
+                "element": "ice"
+              }
+            }
+          ]
+        }
+      ]
+    },
     "After Rain": {
       "rule": "Pulses in which your heals restore 5%+ max health cleanse 2 debuff stacks.",
       "source": "The Way",
@@ -1779,6 +1849,43 @@
         }
       ]
     },
+    "All Five, None of Them": {
+      "rule": "Your arts grant only Chaos stacks at 1.3x size. Closes: Your arts cannot deal non-Chaos damage: all hits convert to Chaos.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "hon_don"
+      ],
+      "records": [
+        {
+          "id": "eff:All Five, None of Them",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "L5": 25,
+                "dtype": "chaos"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:All Five, None of Them closes",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "dmg_more": -0.35,
+                "dtype": "phys"
+              }
+            }
+          ]
+        }
+      ]
+    },
     "All Rivers Reach the Sea": {
       "rule": "Each slotted art of a different element grants Water arts L2 +4 (cap +20).",
       "source": "The Way",
@@ -1801,6 +1908,34 @@
               "mod": {
                 "L2": 4,
                 "element": "water"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "All in One": {
+      "rule": "Your hits deal L5 +5 per distinct element merged in your last Chaos batch.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "hon_don"
+      ],
+      "records": [
+        {
+          "id": "eff:All in One",
+          "on": "always",
+          "scale": {
+            "read": "own.buff_elements",
+            "per": 1,
+            "cap": 5
+          },
+          "do": [
+            {
+              "mod": {
+                "L5": 5
               }
             }
           ]
@@ -2041,6 +2176,35 @@
         }
       ]
     },
+    "Any Shape": {
+      "rule": "Your arts grant buff stacks of your highest-purity element.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "hon_don"
+      ],
+      "records": [
+        {
+          "id": "eff:Any Shape",
+          "on": "art_fired",
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "metal",
+                "n": 1,
+                "for": 6,
+                "side": "own"
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Apricot Clinic's Spring": {
       "rule": "Apricot Clinic (Hạnh Hoa Y Cụ), 3 pieces: a poison or curse the Needles draw into you heals you over its duration instead of harming you, at half its strength.",
       "source": "world-depth:market-folk",
@@ -2084,6 +2248,79 @@
         {
           "key": "defense_pct",
           "value": -15
+        }
+      ]
+    },
+    "Array Discs": {
+      "rule": "Formation crafting materials cost 20% less.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "ky_craft"
+      ],
+      "not_run": true,
+      "host": "formation_craft",
+      "records": []
+    },
+    "Array Eye": {
+      "rule": "Your formations grant L4 +5 per formation laid (up to +10).",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "tran_array"
+      ],
+      "records": [
+        {
+          "id": "eff:Array Eye",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.field_up",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "L4": 10
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Array Shelter": {
+      "rule": "With a formation standing, curses on you last 1 pulse less.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "tran_array"
+      ],
+      "records": [
+        {
+          "id": "eff:Array Shelter",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.field_up",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "curse_fast": 1
+              }
+            }
+          ]
         }
       ]
     },
@@ -2201,6 +2438,36 @@
         }
       ],
       "approx": "the 3 % a pulse cap is written as once a pulse; any heal counts, not only art heals"
+    },
+    "Bandage": {
+      "rule": "Restore 10% health after each fight (and heal 3% at fight opening if wounded).",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "dan"
+      ],
+      "records": [
+        {
+          "id": "eff:Bandage",
+          "on": "fight_start",
+          "if": [
+            {
+              "read": "own.wounded",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "heal": {
+                "share": 0.03
+              }
+            }
+          ]
+        }
+      ]
     },
     "Banked Coals": {
       "rule": "Cinder Censer of Lăng Tiêu: once per fight, when you cast a Fire art, the coal flares: the art's burn stacks are doubled, and you take a light burn yourself.",
@@ -2480,6 +2747,113 @@
       ],
       "pending": "the [basic] half, until Combat adopts the basic tag (#43; re-review EF 24)"
     },
+    "Beast Core Feast": {
+      "rule": "Beast cores fed to your companion grant double growth.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "thu"
+      ],
+      "not_run": true,
+      "host": "spirit_beast",
+      "records": []
+    },
+    "Beast Lore": {
+      "rule": "Inspect a creature's element and weakness before battle.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "thu"
+      ],
+      "not_run": true,
+      "host": "bestiary",
+      "records": []
+    },
+    "Beast Sense": {
+      "rule": "Gain +3 pp evade while a companion is bound to your loadout.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "thu"
+      ],
+      "records": [
+        {
+          "id": "eff:Beast Sense",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "evade": 3
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Beat the Drum": {
+      "rule": "Every second art you fire triggers an extra companion strike (once per 2 s).",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "cam"
+      ],
+      "counters": [
+        {
+          "id": "drum_arts",
+          "cap": 2
+        }
+      ],
+      "records": [
+        {
+          "id": "eff:Beat the Drum count",
+          "on": "art_fired",
+          "do": [
+            {
+              "counter": {
+                "id": "drum_arts",
+                "add": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Beat the Drum strike",
+          "on": "art_fired",
+          "limit": {
+            "cooldown": 2.0
+          },
+          "if": [
+            {
+              "read": "own.counter.drum_arts",
+              "op": ">=",
+              "value": 2
+            }
+          ],
+          "do": [
+            {
+              "free_hit": {
+                "c": 0.35,
+                "dtype": "force"
+              }
+            },
+            {
+              "counter": {
+                "id": "drum_arts",
+                "set": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Beat to Quarters": {
       "rule": "War Drum of the Seventh Star: when you fire a summon or formation art (one tagged summon or formation), the drum musters your side: one free Physical hit of 0.5 at once (the engine's reading of \"every companion and summon you command strikes once\"). Once each 10 s.",
       "source": "world-depth:thien_xu",
@@ -2524,6 +2898,30 @@
               "mod": {
                 "L5": 4,
                 "resist": 40
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Before the Forms": {
+      "rule": "20% of your Chaos damage bypasses ward shields (bypass_share 20%, cap 50%).",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "hon_don"
+      ],
+      "records": [
+        {
+          "id": "eff:Before the Forms",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "bypass": 0.2,
+                "dtype": "chaos"
               }
             }
           ]
@@ -2602,6 +3000,36 @@
               "counter": {
                 "id": "dawn",
                 "set": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Bend, Don't Break": {
+      "rule": "While holding no ward shield, regenerate 1% body shield each pulse.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "vo_vi"
+      ],
+      "records": [
+        {
+          "id": "eff:Bend, Don't Break",
+          "on": "pulse",
+          "if": [
+            {
+              "read": "own.ward_share",
+              "op": "<=",
+              "value": 0.01
+            }
+          ],
+          "do": [
+            {
+              "shield": {
+                "body": 0.01
               }
             }
           ]
@@ -3575,6 +4003,96 @@
         }
       ]
     },
+    "Borrow the Beast": {
+      "rule": "Your basic attack gains the beast tag and L5 up to +25 from your companion's share (companion stops attacking).",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "thu"
+      ],
+      "records": [
+        {
+          "id": "eff:Borrow the Beast",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "L5": 25,
+                "kind": "basic"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Borrow the Beast closes",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "companion_power": -100
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Borrowed Power": {
+      "rule": "Deal L5 +40 during the first 15 s of a fight, then repay with L2 -20 from 15 s to 30 s.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "nhan_qua"
+      ],
+      "records": [
+        {
+          "id": "eff:Borrowed Power loan",
+          "on": "always",
+          "if": [
+            {
+              "read": "time",
+              "op": "<",
+              "value": 15.0
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "L5": 40
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Borrowed Power repay",
+          "on": "always",
+          "fixed": true,
+          "if": [
+            {
+              "read": "time",
+              "op": ">=",
+              "value": 15.0
+            },
+            {
+              "read": "time",
+              "op": "<",
+              "value": 30.0
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "L2": -20
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Bottomless": {
       "rule": "Art costs draw from a 50% larger overdraw pool that starts full each fight. Closes: Your linh lực regeneration is halved.",
       "source": "The Way",
@@ -3629,6 +4147,64 @@
         }
       ],
       "approx": "the first crit taken is half undone by healing back 40 % of it (a crit's extra share at the default 1.5x is a third); stones are not in the sim"
+    },
+    "Bound Fates": {
+      "rule": "Your companion's power share rises by +5%.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "nhan_qua"
+      ],
+      "records": [
+        {
+          "id": "eff:Bound Fates",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "companion_power": 5
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Bound by Nothing": {
+      "rule": "Anti-escape locks and Bound cannot stop your escape art. Closes: You can never join a sect, and fights you flee grant the pursuer renown.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "tieu_dao"
+      ],
+      "records": [
+        {
+          "id": "eff:Bound by Nothing immune",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "status_immune": 1,
+                "status": "bound"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Bound by Nothing escape",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "escape": 40
+              }
+            }
+          ]
+        }
+      ]
     },
     "Boundless Sea": {
       "rule": "Your linh lực pool doubles but no longer regenerates on its own. Closes: linh lực on hit gives nothing.",
@@ -3843,6 +4419,37 @@
         }
       ],
       "approx": "each pulse's overflow counts on its own (a part under 5 % is lost, not carried)"
+    },
+    "Brittle": {
+      "rule": "Targets bearing 15+ Ice stacks take L5 +10 from your Physical hits.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "bang"
+      ],
+      "records": [
+        {
+          "id": "eff:Brittle",
+          "on": "always",
+          "if": [
+            {
+              "read": "foe.debuff.ice",
+              "op": ">=",
+              "value": 15
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "L5": 10,
+                "dtype": "phys"
+              }
+            }
+          ]
+        }
+      ]
     },
     "Brittle from Its Own Blow": {
       "rule": "Star-Quench Canon (passive art, layer 4, authored wish d30): each hit from a foe you block gives the foe 1 Quench mark (Metal debuff stack, 8 s), at most once a second. When your hit lays a Quench mark on a foe carrying your Burn, it spends all Burn stacks on it and lays 1 more Quench mark for every 3 spent (rounded down).",
@@ -4674,6 +5281,55 @@
         }
       ]
     },
+    "Called by Name": {
+      "rule": "Your companion's first strike each fight lands at 0.5 s (+10% companion speed).",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "thu"
+      ],
+      "records": [
+        {
+          "id": "eff:Called by Name",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "companion_speed": 10
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Carefree": {
+      "rule": "Heart demon decays 1/week while travelling, and breakthrough heart-demon checks gain +1 pp if you travelled this season.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "tieu_dao"
+      ],
+      "not_run": true,
+      "host": "tam_ma",
+      "records": []
+    },
+    "Carefree Immortal": {
+      "rule": "Carefree decays heart demon by 1 per day while travelling. Closes: Seclusion cultivation is 30% slower.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "tieu_dao"
+      ],
+      "not_run": true,
+      "host": "tam_ma",
+      "records": []
+    },
     "Carried Array": {
       "rule": "Loom of Letters Seal (Văn Cơ Ấn): a formation you have laid before in the same fight is laid again in half the time; once a fight, your array Field's duration is refreshed.",
       "source": "world-depth:market-folk",
@@ -5109,11 +5765,108 @@
       "host": "breakthrough",
       "records": []
     },
+    "Chaos Taint": {
+      "rule": "Your Chaos hits apply 2 Poison stacks for 6 pulses.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "hon_don"
+      ],
+      "records": [
+        {
+          "id": "eff:Chaos Taint",
+          "on": "hit_landed",
+          "filter": {
+            "dtype": "chaos"
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "wood",
+                "n": 2,
+                "for": 6,
+                "side": "foe"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Chaos Unbound": {
+      "rule": "Before the Forms bypasses 45% of ward shields (inside the 50% cap). Closes: Your Chaos resistance is -40.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "hon_don"
+      ],
+      "records": [
+        {
+          "id": "eff:Chaos Unbound",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "bypass": 0.25,
+                "dtype": "chaos"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Chaos Unbound closes",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "resist": -40,
+                "dtype": "chaos"
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Chars in a Season": {
       "rule": "Robe of the First Weave (chc-first-weave-robe): the robe must be rewoven each season; unrewoven, its modifiers fall by a quarter each season until it is ash.",
       "source": "world-depth:chuc_ha",
       "not_run": "out-of-fight seasonal craft/upkeep rule: reweaving and seasonal decay occur between seasons, not inside a duel",
       "records": []
+    },
+    "Chilled Blood": {
+      "rule": "Burn damage ticks on you are 25% weaker.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "bang"
+      ],
+      "records": [
+        {
+          "id": "eff:Chilled Blood",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.debuff.fire",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "resist": 25,
+                "dtype": "fire"
+              }
+            }
+          ]
+        }
+      ]
     },
     "Choking Smoke": {
       "rule": "Targets with 30+ Burn lose 1.2 pp accuracy per 10 stacks.",
@@ -5144,6 +5897,35 @@
             {
               "mod": {
                 "evade": 1.2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Churning": {
+      "rule": "Your Chaos crits strip 2 buff stacks from the foe (once per pulse).",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "hon_don"
+      ],
+      "records": [
+        {
+          "id": "eff:Churning",
+          "on": "crit",
+          "filter": {
+            "dtype": "chaos"
+          },
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "strip": {
+                "n": 2
               }
             }
           ]
@@ -5256,6 +6038,45 @@
         }
       ]
     },
+    "Clouds and Cranes": {
+      "rule": "Travel is 30% faster and road encounters you choose to sidestep are always avoided.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "tieu_dao"
+      ],
+      "not_run": true,
+      "host": "travel",
+      "records": []
+    },
+    "Cold Bill": {
+      "rule": "When an enemy hit is fully stopped by your wards, apply 2 Ice stacks to the attacker for 6 pulses.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "bang"
+      ],
+      "records": [
+        {
+          "id": "eff:Cold Bill",
+          "on": "hit_stopped",
+          "do": [
+            {
+              "stacks": {
+                "el": "ice",
+                "n": 2,
+                "for": 6,
+                "side": "foe"
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Cold Feet": {
       "rule": "Your escape art's first firing comes at cooldown_min.",
       "not_run": "escape is not in the engine (deferred)"
@@ -5282,6 +6103,32 @@
                 "el": "ice",
                 "n": 1,
                 "for": 6,
+                "side": "foe"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Cold Retort": {
+      "rule": "When a hit breaks your body shield, apply 6 Ice stacks to the attacker for 8 pulses.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "bang"
+      ],
+      "records": [
+        {
+          "id": "eff:Cold Retort",
+          "on": "shield_broken",
+          "do": [
+            {
+              "stacks": {
+                "el": "ice",
+                "n": 6,
+                "for": 8,
                 "side": "foe"
               }
             }
@@ -5363,6 +6210,94 @@
         }
       ]
     },
+    "Compounding": {
+      "rule": "Each Karma payout grows +10% per prior payout this fight (cap +50%).",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "nhan_qua"
+      ],
+      "counters": [
+        {
+          "id": "karma_payouts",
+          "cap": 5
+        }
+      ],
+      "records": [
+        {
+          "id": "eff:Compounding tick",
+          "on": "pulse",
+          "limit": {
+            "cooldown": 8.0
+          },
+          "if": [
+            {
+              "read": "time",
+              "op": ">=",
+              "value": 8.0
+            }
+          ],
+          "do": [
+            {
+              "counter": {
+                "id": "karma_payouts",
+                "add": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Compounding mod",
+          "on": "always",
+          "scale": {
+            "read": "own.counter.karma_payouts",
+            "per": 1,
+            "cap": 5
+          },
+          "do": [
+            {
+              "mod": {
+                "L5": 5,
+                "dtype": "chaos"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Contentment": {
+      "rule": "While above 50% health, gain +5% to health and linh lực regeneration.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "vo_vi"
+      ],
+      "records": [
+        {
+          "id": "eff:Contentment",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.hp_share",
+              "op": ">=",
+              "value": 0.5
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "hregen_inc": 5,
+                "regen": 0.002
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Contract Paid in Full": {
       "rule": "Contract Seal of the Valley (py-contract-seal): while protecting a hirer, take 20 % less damage and heal when you strike (carried by the Seal's 15 % leech).",
       "source": "world-depth:phat_y",
@@ -5384,6 +6319,19 @@
           ]
         }
       ]
+    },
+    "Cool Head": {
+      "rule": "Pill toxicity gained from cold pills is 50% lower.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "dan"
+      ],
+      "not_run": true,
+      "host": "alchemy",
+      "records": []
     },
     "Cool the Burn": {
       "rule": "Fan of Rain on the Pines: your heals also remove one Fire stack from you.",
@@ -5484,6 +6432,165 @@
         }
       ]
     },
+    "Craft Puppets": {
+      "rule": "Refine autonomous puppet artifacts; one puppet acts as a companion at 60% power without Puppet Theatre.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "ky_craft"
+      ],
+      "approx": "Puppet refining unlocks autonomous puppet artifacts; combat record grants companion strike support.",
+      "records": [
+        {
+          "id": "eff:Craft Puppets",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "companion_power": 8
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Crane Stance": {
+      "rule": "In fights, gain +3 pp evade while above 80% health.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "tieu_dao"
+      ],
+      "records": [
+        {
+          "id": "eff:Crane Stance",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.hp_share",
+              "op": ">=",
+              "value": 0.8
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "evade": 3
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Crescendo": {
+      "rule": "At 20 Resonance, your next hit crits for certain and Resonance drops to 10.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "cam"
+      ],
+      "counters": [
+        {
+          "id": "resonance",
+          "cap": 40
+        }
+      ],
+      "records": [
+        {
+          "id": "eff:Crescendo sure",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.counter.resonance",
+              "op": ">=",
+              "value": 20
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "sure_crit": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Crescendo spend",
+          "on": "hit_landed",
+          "if": [
+            {
+              "read": "own.counter.resonance",
+              "op": ">=",
+              "value": 20
+            }
+          ],
+          "do": [
+            {
+              "counter": {
+                "id": "resonance",
+                "set": 10
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Crumbling Ward": {
+      "rule": "A target at 5 Eroded stacks suffers -10% ward efficiency.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "hon_don"
+      ],
+      "counters": [
+        {
+          "id": "eroded_applied",
+          "cap": 8,
+          "each_for": 4.0
+        }
+      ],
+      "records": [
+        {
+          "id": "eff:Crumbling Ward",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.counter.eroded_applied",
+              "op": ">=",
+              "value": 5
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "L5": 10
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Cure the Sick": {
+      "rule": "Cure sickness events in the world for renown and merit.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "dan"
+      ],
+      "not_run": true,
+      "host": "events",
+      "records": []
+    },
     "Cut the Horse First": {
       "rule": "Night-Glow Raider, full set (3 pieces): your arts paid in health deal 1 % more damage for each 1 % of health you are missing, and each crit they land heals you for 4 % of your health; healing from other sources is halved on you (`heal_taken` -50).",
       "source": "world-depth:da_quang",
@@ -5577,6 +6684,29 @@
             {
               "mod": {
                 "heal_taken": -50
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Cut the Thread": {
+      "rule": "Enemy companion hits deal 20% less damage to you.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "nhan_qua"
+      ],
+      "records": [
+        {
+          "id": "eff:Cut the Thread",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "dampen_taken": 10
               }
             }
           ]
@@ -5717,6 +6847,39 @@
             {
               "gain_qi": {
                 "share": 0.02
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Dawn Relief": {
+      "rule": "At 30 s of fight, restore 15% of max linh lực.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "thu_keep"
+      ],
+      "records": [
+        {
+          "id": "eff:Dawn Relief",
+          "on": "pulse",
+          "limit": {
+            "per_fight": 1
+          },
+          "if": [
+            {
+              "read": "time",
+              "op": ">=",
+              "value": 30.0
+            }
+          ],
+          "do": [
+            {
+              "gain_qi": {
+                "share": 0.15
               }
             }
           ]
@@ -5884,6 +7047,52 @@
       ],
       "engine_choice": "a Light hit is a hit of an art tagged light (no art in the library carries it yet)"
     },
+    "Debt Never Paid": {
+      "rule": "Borrowed Power's repayment lasts only 7 s instead of 15 s. Closes: Every fight, win or lose, costs 2 months of lifespan.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "nhan_qua"
+      ],
+      "records": [
+        {
+          "id": "eff:Debt Never Paid",
+          "on": "always",
+          "if": [
+            {
+              "read": "time",
+              "op": ">=",
+              "value": 22.0
+            },
+            {
+              "read": "time",
+              "op": "<",
+              "value": 30.0
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "L2": 20
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Debt Never Paid closes",
+          "on": "fight_start",
+          "do": [
+            {
+              "burn_life": {
+                "share": 0.005
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Debt Stone": {
       "rule": "Mountain Heart Canon (passive art, layer 1, authored wish d11): every 20 % of maximum health lost in a fight counts (approximated as 6 damaging hits); your next hit deals +25 % of that threshold (approximated as a free c 0.75 Physical hit). Also arms Fished from the Shallows when Debt Stone is ready.",
       "source": "authored",
@@ -5990,6 +7199,41 @@
                 "n": 1,
                 "for": 15,
                 "side": "own"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Debtor's Grace": {
+      "rule": "Borrowed Power's bonus window extends from 15 s to 18 s.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "nhan_qua"
+      ],
+      "records": [
+        {
+          "id": "eff:Debtor's Grace",
+          "on": "always",
+          "if": [
+            {
+              "read": "time",
+              "op": ">=",
+              "value": 15.0
+            },
+            {
+              "read": "time",
+              "op": "<",
+              "value": 18.0
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "L5": 40
               }
             }
           ]
@@ -6103,6 +7347,19 @@
           ]
         }
       ]
+    },
+    "Default": {
+      "rule": "Winning a fight before repayment ends grants +1 khí vận for the season.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "nhan_qua"
+      ],
+      "not_run": true,
+      "host": "season_buff",
+      "records": []
     },
     "Defy Heaven": {
       "rule": "Leap the Realm also counts 10 pp against equals, and pierce may exceed pierce_cap by 10 pp against higher realms. Closes: Against lower realms, your hits deal 30% less.",
@@ -6346,6 +7603,19 @@
           ]
         }
       ]
+    },
+    "Double Batch": {
+      "rule": "Brewing yields +1 extra pill 1 time in 3.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "dan"
+      ],
+      "not_run": true,
+      "host": "alchemy",
+      "records": []
     },
     "Downstream": {
       "rule": "Escape art chance +15% on water or river ground.",
@@ -6769,6 +8039,58 @@
               "mod": {
                 "regen": 0.035,
                 "for": 1.1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Drum Roll": {
+      "rule": "After 3 companion hits in 4 s, your next art deals L5 +15.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "cam"
+      ],
+      "counters": [
+        {
+          "id": "drum_comp_hits",
+          "cap": 3,
+          "each_for": 4.0
+        }
+      ],
+      "records": [
+        {
+          "id": "eff:Drum Roll count",
+          "on": "hit_landed",
+          "filter": {
+            "kind": "companion"
+          },
+          "do": [
+            {
+              "counter": {
+                "id": "drum_comp_hits",
+                "add": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Drum Roll buff",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.counter.drum_comp_hits",
+              "op": ">=",
+              "value": 3
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "L5": 15
               }
             }
           ]
@@ -7612,6 +8934,66 @@
         }
       ]
     },
+    "Erosion": {
+      "rule": "Your Chaos hits apply Eroded (-12 all resistance per stack, cap 5, 4 pulses).",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "hon_don"
+      ],
+      "counters": [
+        {
+          "id": "eroded_applied",
+          "cap": 8,
+          "each_for": 4.0
+        }
+      ],
+      "records": [
+        {
+          "id": "eff:Erosion stack",
+          "on": "hit_landed",
+          "filter": {
+            "dtype": "chaos"
+          },
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "counter": {
+                "id": "eroded_applied",
+                "add": 1
+              }
+            },
+            {
+              "status": {
+                "id": "sundered",
+                "stacks": 1,
+                "side": "foe"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Erosion pen",
+          "on": "always",
+          "scale": {
+            "read": "own.counter.eroded_applied",
+            "per": 1,
+            "cap": 5
+          },
+          "do": [
+            {
+              "mod": {
+                "pen": 12
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Eruption": {
       "rule": "Your costly Fire arts (cost share 10 % or more, the costly tag) deal L5 +15.",
       "source": "Đạo Đồ",
@@ -7679,6 +9061,83 @@
             }
           ],
           "fixed": true
+        }
+      ]
+    },
+    "Eternal Glacier": {
+      "rule": "Your ward shields do not break: past 0 they keep stopping 25% of what they stopped. Closes: Your linh lực regeneration is 0.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "bang"
+      ],
+      "records": [
+        {
+          "id": "eff:Eternal Glacier",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "shield_hold": 0.25
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Eternal Glacier closes",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "no_regen": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Eternal Vigil": {
+      "rule": "Vigil begins at 10 s and refills 8% per pulse. Closes: Your arts cost 25% more linh lực.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "thu_keep"
+      ],
+      "records": [
+        {
+          "id": "eff:Eternal Vigil",
+          "on": "pulse",
+          "if": [
+            {
+              "read": "time",
+              "op": ">=",
+              "value": 10.0
+            }
+          ],
+          "do": [
+            {
+              "shield": {
+                "refill": 0.08
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Eternal Vigil closes",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "cost_red": -0.25
+              }
+            }
+          ]
         }
       ]
     },
@@ -7793,6 +9252,77 @@
             }
           ],
           "fixed": true
+        }
+      ]
+    },
+    "Every Blow Comes Home": {
+      "rule": "Karma records 40% and pays out every 5 s as an unevadable Chaos burst bypassing 50% of ward shields. Closes: Your hits deal 15% less directly (L2 -15).",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "nhan_qua"
+      ],
+      "counters": [
+        {
+          "id": "karma_bank",
+          "cap": 30
+        }
+      ],
+      "records": [
+        {
+          "id": "eff:Every Blow Comes Home record",
+          "on": "hit_landed",
+          "do": [
+            {
+              "counter": {
+                "id": "karma_bank",
+                "add": 2
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Every Blow Comes Home pay",
+          "on": "pulse",
+          "limit": {
+            "cooldown": 5.0
+          },
+          "if": [
+            {
+              "read": "own.counter.karma_bank",
+              "op": ">=",
+              "value": 2
+            }
+          ],
+          "do": [
+            {
+              "free_hit": {
+                "c": 0.75,
+                "dtype": "chaos",
+                "bypass": 0.5
+              }
+            },
+            {
+              "counter": {
+                "id": "karma_bank",
+                "set": 0
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Every Blow Comes Home closes",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "L2": -15
+              }
+            }
+          ]
         }
       ]
     },
@@ -8368,6 +9898,32 @@
         }
       ]
     },
+    "Every Pill Is Perfect": {
+      "rule": "Your pill brewing never fails. Closes: Your pill yield per brew is always 1.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "dan"
+      ],
+      "not_run": true,
+      "host": "alchemy",
+      "records": []
+    },
+    "Everything Carried Is Self-Made": {
+      "rule": "Every item you crafted yourself gains +30% artifact power (stacks with Made by My Hand to +50%). Closes: Items you did not craft suffer -20% artifact power.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "ky_craft"
+      ],
+      "not_run": true,
+      "host": "refining",
+      "records": []
+    },
     "Everything at Once": {
       "rule": "Far Ambition (2 pieces): when you use a pill, your next needle art casts at once and puts double Wood stacks, and your heals are 20 % stronger for 3 s.",
       "source": "world-depth:thuy_vi",
@@ -8443,6 +9999,32 @@
           ]
         }
       ]
+    },
+    "Extra Copy": {
+      "rule": "Each talisman batch you draw yields +1 extra copy.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "ky_craft"
+      ],
+      "not_run": true,
+      "host": "talisman_craft",
+      "records": []
+    },
+    "Eye for Treasure": {
+      "rule": "Fortunate encounters grant one additional reward roll.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "tieu_dao"
+      ],
+      "not_run": true,
+      "host": "events",
+      "records": []
     },
     "Falling Weight": {
       "rule": "Your slow-tagged arts deal L5 +12.",
@@ -8637,6 +10219,19 @@
           ]
         }
       ]
+    },
+    "Field Income": {
+      "rule": "Your spirit fields sell surplus herbs for spirit stones each season.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "dan"
+      ],
+      "not_run": true,
+      "host": "economy",
+      "records": []
     },
     "Field and Garden": {
       "rule": "Field and Garden (3 pieces): your heals over time also grant one Earth guard stack each second they tick, and while you hold 5 or more Earth guard stacks your health regeneration is doubled.",
@@ -8982,6 +10577,19 @@
           ]
         }
       ]
+    },
+    "Find the Vein": {
+      "rule": "Reveal hidden spirit veins on the world map.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "tran_array"
+      ],
+      "not_run": true,
+      "host": "world_map",
+      "records": []
     },
     "Fire Down the Thread": {
       "rule": "The Nest Array, full set (3 pieces): while an array you laid (a Field) is up, each Fire buff stack you gain also lays a ward thread on you worth 2 % of your health, and each new thread costs 1 % of your linh lực. A hit that breaks a thread deals its value back to the striker as Fire damage.",
@@ -9334,6 +10942,36 @@
         }
       ]
     },
+    "First Watch": {
+      "rule": "During the first 10 s of a fight, your ward shields are +15% stronger.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "thu_keep"
+      ],
+      "records": [
+        {
+          "id": "eff:First Watch",
+          "on": "always",
+          "if": [
+            {
+              "read": "time",
+              "op": "<=",
+              "value": 10.0
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "ward_pct": 15
+              }
+            }
+          ]
+        }
+      ]
+    },
     "First and Often": {
       "rule": "Red Band, full set (3 pieces): your first three Fire cuts each fight cost no health (`hp_cost_red` 1) and each puts 2 Burn stacks (6 s); after that, every Fire cut that crits puts one more Burn stack (6 s).",
       "source": "world-depth:da_quang",
@@ -9612,6 +11250,36 @@
         }
       ]
     },
+    "Flute of Calm": {
+      "rule": "While you fired an art in the last 3 s, strip 1 stack per pulse from the foe's growing counters and buffs.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "cam"
+      ],
+      "records": [
+        {
+          "id": "eff:Flute of Calm",
+          "on": "pulse",
+          "if": [
+            {
+              "read": "own.fired_within.3.all",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "strip": {
+                "n": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Fold the Earth": {
       "rule": "Travel takes 40% less time; once a season choose the encounter terrain.",
       "source": "The Way",
@@ -9644,6 +11312,42 @@
                 "side": "foe",
                 "which": "all",
                 "by": 0.5
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Folding Array": {
+      "rule": "Formations you crafted are laid in half the time (floor 1 s; preparation benefit only).",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "ky_craft"
+      ],
+      "not_run": true,
+      "host": "formation_craft",
+      "records": []
+    },
+    "Footprints Filled": {
+      "rule": "Your escape art ignores pursuer tags (+12 pp escape chance).",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "bang"
+      ],
+      "records": [
+        {
+          "id": "eff:Footprints Filled",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "escape": 12
               }
             }
           ]
@@ -9811,6 +11515,19 @@
         }
       ]
     },
+    "Fortune on the Road": {
+      "rule": "Every 3rd new region you enter guarantees a fortunate encounter.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "tieu_dao"
+      ],
+      "not_run": true,
+      "host": "travel",
+      "records": []
+    },
     "Forty Answer": {
       "rule": "Bridge Bells, full set (2 pieces): bells hung with Hang the Bells answer your hand bell: each second the foe acts (foe_pressed), every Bell charge you hold rings once for 0.25 Physical, at most once per second.",
       "source": "world-depth:minh_loan",
@@ -9869,6 +11586,92 @@
           ]
         }
       ]
+    },
+    "Free Pass": {
+      "rule": "Sect territories never flag you as an intruder.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "tieu_dao"
+      ],
+      "not_run": true,
+      "host": "travel",
+      "records": []
+    },
+    "Free Spirit": {
+      "rule": "While above 50% health in fights, curses on you last 1 pulse less.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "tieu_dao"
+      ],
+      "records": [
+        {
+          "id": "eff:Free Spirit",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.hp_share",
+              "op": ">=",
+              "value": 0.5
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "curse_fast": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Fresh Ink": {
+      "rule": "Your companion's first hit each fight lands at 0.5 s (+10% opening companion speed).",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "hoa_paint"
+      ],
+      "records": [
+        {
+          "id": "eff:Fresh Ink",
+          "on": "always",
+          "if": [
+            {
+              "read": "time",
+              "op": "<=",
+              "value": 5.0
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "companion_speed": 20
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Fresh Picked": {
+      "rule": "Herbs used within a month of harvest grant +10% pill effect.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "dan"
+      ],
+      "not_run": true,
+      "host": "alchemy",
+      "records": []
     },
     "Frost Seal": {
       "rule": "Your Ice stacks on the foe stop falling off once it holds 10 or more. Closes: Fire arts you slot deal 50 % less.",
@@ -9991,6 +11794,51 @@
         }
       ]
     },
+    "Frost-Kept": {
+      "rule": "Pills you carry do not lose potency over time.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "dan"
+      ],
+      "not_run": true,
+      "host": "inventory",
+      "records": []
+    },
+    "Frostbite": {
+      "rule": "Your Cold hits apply 1 Ice stack per 2% target max health dealt for 6 pulses (cap 5).",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "bang"
+      ],
+      "records": [
+        {
+          "id": "eff:Frostbite",
+          "on": "hit_landed",
+          "filter": {
+            "dtype": "cold"
+          },
+          "limit": {
+            "per_pulse": 2
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "ice",
+                "n": 2,
+                "for": 6,
+                "side": "foe"
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Frostbitten Cut": {
       "rule": "Your Cold parts deal L5 +12 to a target bearing your Ice stacks.",
       "source": "The Way",
@@ -10016,6 +11864,120 @@
               "mod": {
                 "L5": 12,
                 "dtype": "cold"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Frozen Breath": {
+      "rule": "Each pulse the foe's linh lực sits below 30%, apply 5 Ice stacks for 8 pulses.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "bang"
+      ],
+      "records": [
+        {
+          "id": "eff:Frozen Breath",
+          "on": "pulse",
+          "limit": {
+            "cooldown": 2.0
+          },
+          "if": [
+            {
+              "read": "foe.qi_share",
+              "op": "<",
+              "value": 0.3
+            }
+          ],
+          "do": [
+            {
+              "stacks": {
+                "el": "ice",
+                "n": 5,
+                "for": 8,
+                "side": "foe"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Frozen Clock": {
+      "rule": "Each pulse a target bears 30+ Ice stacks, its next art timer is delayed 0.4 s (0.8 s at 60+, with falloff).",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "bang"
+      ],
+      "records": [
+        {
+          "id": "eff:Frozen Clock",
+          "on": "pulse",
+          "limit": {
+            "cooldown": 2.0
+          },
+          "if": [
+            {
+              "read": "foe.debuff.ice",
+              "op": ">=",
+              "value": 30
+            }
+          ],
+          "do": [
+            {
+              "timer": {
+                "side": "foe",
+                "which": "next",
+                "by": 0.4
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Furnace Hand": {
+      "rule": "Pills you brew have a 1-in-5 chance for +1 quality step.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "dan"
+      ],
+      "not_run": true,
+      "host": "alchemy",
+      "records": []
+    },
+    "Gate Never Opens": {
+      "rule": "At your guarded place, foes cannot escape.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "thu_keep"
+      ],
+      "records": [
+        {
+          "id": "eff:Gate Never Opens",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.field_up",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "lock": 1
               }
             }
           ]
@@ -10175,6 +12137,53 @@
               "free_hit": {
                 "c": 0.32,
                 "dtype": "phys"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Glacier": {
+      "rule": "Slotted wards gain a 2% max-linh-lực shield restored every 6 s (every 3 s while foe bears 20+ Ice).",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "bang"
+      ],
+      "records": [
+        {
+          "id": "eff:Glacier slow",
+          "on": "pulse",
+          "limit": {
+            "cooldown": 6.0
+          },
+          "do": [
+            {
+              "shield": {
+                "refill": 0.04
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Glacier fast",
+          "on": "pulse",
+          "limit": {
+            "cooldown": 3.0
+          },
+          "if": [
+            {
+              "read": "foe.debuff.ice",
+              "op": ">=",
+              "value": 20
+            }
+          ],
+          "do": [
+            {
+              "shield": {
+                "refill": 0.04
               }
             }
           ]
@@ -10561,6 +12570,32 @@
         }
       ]
     },
+    "Good Cause, Good Fruit": {
+      "rule": "Helping an NPC records a Cause; once per realm cash it into a guaranteed cơ duyên encounter.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "nhan_qua"
+      ],
+      "not_run": true,
+      "host": "events",
+      "records": []
+    },
+    "Good Hunt": {
+      "rule": "Every 3rd slain creature yields an extra material drop.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "thu"
+      ],
+      "not_run": true,
+      "host": "loot",
+      "records": []
+    },
     "Grave-Silk Shroud": {
       "rule": "Corpse Rot is on the enemy from t = 0 without taking a slot. Closes: 15 % of maximum linh luc reserved for the fight.",
       "records": [
@@ -10703,6 +12738,36 @@
               "return_damage": {
                 "share": 0.25,
                 "dtype": "soul"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Grim Resolve": {
+      "rule": "While below 30% health, gain +15 block rating.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "thu_keep"
+      ],
+      "records": [
+        {
+          "id": "eff:Grim Resolve",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.hp_share",
+              "op": "<=",
+              "value": 0.3
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "block": 15
               }
             }
           ]
@@ -11111,6 +13176,19 @@
         }
       ]
     },
+    "Grow Together": {
+      "rule": "Your companion gains +1% power share per year spent at your side (cap +15%).",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "thu"
+      ],
+      "not_run": true,
+      "host": "spirit_beast",
+      "records": []
+    },
     "Grown Over": {
       "rule": "When your body shield breaks, gain 5 Wood buff stacks for 6 pulses.",
       "source": "The Way",
@@ -11237,6 +13315,76 @@
         }
       ]
     },
+    "Guarded Counter": {
+      "rule": "Each hit fully stopped by your wards fires a Force counter trigger (c_trig 0.4).",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "thu_keep"
+      ],
+      "records": [
+        {
+          "id": "eff:Guarded Counter",
+          "on": "hit_stopped",
+          "limit": {
+            "per_pulse": 2
+          },
+          "do": [
+            {
+              "free_hit": {
+                "c": 0.4,
+                "dtype": "force"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Guarded Door": {
+      "rule": "At your cave abode, your formation ground grants L4 +3.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "tran_array"
+      ],
+      "records": [
+        {
+          "id": "eff:Guarded Door",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.field_up",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "L4": 3
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Guest of Every Sect": {
+      "rule": "With no sect, trade at every sect market at outer-disciple prices and learn one sect technique per realm.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "tieu_dao"
+      ],
+      "not_run": true,
+      "host": "sects",
+      "records": []
+    },
     "Half Lake": {
       "rule": "The Hundred Jars, full set: a foe carrying six or more of your Water stacks gains one Drunk stack each pulse while it stays at six or more.",
       "source": "world-depth:le_tuyen",
@@ -11290,6 +13438,19 @@
           ]
         }
       ]
+    },
+    "Hands Stained with Ink": {
+      "rule": "Every talisman draw yields +2 extra copies and Master Inkmaker's quality upgrade is guaranteed. Closes: Each talisman draw consumes double ink.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "ky_craft"
+      ],
+      "not_run": true,
+      "host": "talisman_craft",
+      "records": []
     },
     "Harvest the Ash": {
       "rule": "Every 8 s your next Fire hit consumes up to 40 Burn stacks for L5 +1.5 each (cap +60).",
@@ -12177,6 +14338,52 @@
         }
       ]
     },
+    "Heart of Ice": {
+      "rule": "Your Ice batches never expire while the target is below 50% linh lực. Closes: You gain no Water buff stacks.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "bang"
+      ],
+      "records": [
+        {
+          "id": "eff:Heart of Ice",
+          "on": "pulse",
+          "if": [
+            {
+              "read": "foe.qi_share",
+              "op": "<",
+              "value": 0.5
+            }
+          ],
+          "do": [
+            {
+              "refresh": {
+                "el": "ice",
+                "side": "foe",
+                "kind": "debuff",
+                "hold": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Heart of Ice closes",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "stack_more": -100,
+                "element": "water"
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Heat the Edge": {
       "rule": "Fallen Star Forge, full set (3 pieces, authored wish d43): each Fire art you fire heats your sword one step (Heat), each step giving +4 % pierce. Once it holds 5 steps or more, your next sword art quenches it: a certain crit that wakes Sky Iron Sings (3 rings) and clears all Heat steps.",
       "source": "world-depth:thoi_tinh",
@@ -12268,6 +14475,64 @@
               "counter": {
                 "id": "sky_iron_rings",
                 "set": 3
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Heaven Keeps Accounts": {
+      "rule": "Retribution's cap rises to the full L5 cap (+100) and Owed never resets until spent. Closes: You cannot block or evade (block 0, evade 0).",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "nhan_qua"
+      ],
+      "counters": [
+        {
+          "id": "owed_bank",
+          "cap": 100
+        }
+      ],
+      "records": [
+        {
+          "id": "eff:Heaven Keeps Accounts mod",
+          "on": "always",
+          "scale": {
+            "read": "own.counter.owed_bank",
+            "per": 1,
+            "cap": 100
+          },
+          "do": [
+            {
+              "mod": {
+                "L5": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Heaven Keeps Accounts no_block",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "no_block": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Heaven Keeps Accounts no_evade",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "no_evade": 1
               }
             }
           ]
@@ -12374,6 +14639,19 @@
       ],
       "not_run": true,
       "host": "equip",
+      "records": []
+    },
+    "Heaven's Craftsmanship": {
+      "rule": "Every successful craft automatically gains +1 quality step. Closes: Crafting takes twice as long.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "ky_craft"
+      ],
+      "not_run": true,
+      "host": "refining",
       "records": []
     },
     "Heaven's Eye": {
@@ -12819,6 +15097,36 @@
         }
       ]
     },
+    "Hold the Gate": {
+      "rule": "At a sworn guarded place (or with a standing formation), your wards gain +25% strength.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "thu_keep"
+      ],
+      "records": [
+        {
+          "id": "eff:Hold the Gate",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.field_up",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "ward_pct": 25
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Hold the Quay": {
       "rule": "The Governor's Charge (2 pieces): after 3 s Composed (no damaging/movement act or 3 s in a Composed stance), you take 12 % less damage and your Off-Guard/Bound roots last 1 s longer.",
       "source": "world-depth:tung_dao",
@@ -12874,6 +15182,36 @@
       "not_run": true,
       "host": "travel",
       "records": []
+    },
+    "Home Ground": {
+      "rule": "Fights at your cave abode are always foreseen and your formations there run at +25% strength.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "tran_array"
+      ],
+      "records": [
+        {
+          "id": "eff:Home Ground",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.field_up",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "L4": 12
+              }
+            }
+          ]
+        }
+      ]
     },
     "Home Grove": {
       "rule": "On forest ground, your Wood buff stacks are 50% stronger.",
@@ -13414,6 +15752,139 @@
         }
       ]
     },
+    "Ice Armour": {
+      "rule": "Each pulse your body shield regains 0.1% max health per Ice stack on the foe (cap 3% per pulse).",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "bang"
+      ],
+      "records": [
+        {
+          "id": "eff:Ice Armour",
+          "on": "pulse",
+          "if": [
+            {
+              "read": "foe.debuff.ice",
+              "op": ">=",
+              "value": 10
+            }
+          ],
+          "do": [
+            {
+              "shield": {
+                "body": 0.015
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Ice Heart": {
+      "rule": "Immune to Silence and Sealed Meridian; Cold hits on a foe who has struck you gain +10 pp crit chance.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "bang"
+      ],
+      "records": [
+        {
+          "id": "eff:Ice Heart immune",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "status_immune": 1,
+                "status": "silence"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Ice Heart sealed",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "status_immune": 1,
+                "status": "sealed_meridian"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Ice Heart crit",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.since_hit",
+              "op": "<=",
+              "value": 6.0
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "crit": 10,
+                "dtype": "cold"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Ice Shatter": {
+      "rule": "Every 6 s, your next Cold hit on a target bearing 25+ Ice stacks consumes 15 for L5 +3 per stack (+45).",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "bang"
+      ],
+      "records": [
+        {
+          "id": "eff:Ice Shatter",
+          "on": "hit_landed",
+          "filter": {
+            "dtype": "cold"
+          },
+          "limit": {
+            "cooldown": 6.0
+          },
+          "if": [
+            {
+              "read": "foe.debuff.ice",
+              "op": ">=",
+              "value": 25
+            }
+          ],
+          "do": [
+            {
+              "consume": {
+                "el": "ice",
+                "side": "foe",
+                "kind": "debuff",
+                "n": 15,
+                "per": 15,
+                "then": [
+                  {
+                    "free_hit": {
+                      "c": 0.45,
+                      "dtype": "cold"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Ice in the Vessel": {
       "rule": "Jade Vessel of the Ice Heart: while you are Composed, your stance ward regains 2 % of its peak each second (never past it). Out of fights, heart-demon odds at a breakthrough fall by a third while the Vessel is worn (the Vessel's tam_ma_resist_pct 33 line, review R3).",
       "source": "world-depth:bang_tam",
@@ -13433,6 +15904,36 @@
               "ward_grow": {
                 "share": 0.02,
                 "of": "peak"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Idle Breath": {
+      "rule": "While no art has fired for 2 s, double your linh lực regeneration.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "vo_vi"
+      ],
+      "records": [
+        {
+          "id": "eff:Idle Breath",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.since_act",
+              "op": ">=",
+              "value": 2.0
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "regen": 0.015
               }
             }
           ]
@@ -13501,6 +16002,124 @@
             }
           ],
           "fixed": true
+        }
+      ]
+    },
+    "Ink Beast": {
+      "rule": "Paint a flexible ink companion before a fight scaled by your thần thức lead over the foe.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "hoa_paint"
+      ],
+      "records": [
+        {
+          "id": "eff:Ink Beast",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "companion_power": 12
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Ink Dries Slowly": {
+      "rule": "Stored arts in your living scroll keep their potency for a full week.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "hoa_paint"
+      ],
+      "not_run": true,
+      "host": "preparation",
+      "records": []
+    },
+    "Ink Splash": {
+      "rule": "Your companion's hits apply 1 Earth debuff stack for 4 pulses.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "hoa_paint"
+      ],
+      "records": [
+        {
+          "id": "eff:Ink Splash",
+          "on": "hit_landed",
+          "filter": {
+            "kind": "companion"
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "earth",
+                "n": 1,
+                "for": 4,
+                "side": "foe"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Innate Understanding": {
+      "rule": "Glimpses offer 4 Ways instead of 3, and your first node in each Way is free.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "hon_don"
+      ],
+      "not_run": true,
+      "host": "dao_glimpse",
+      "records": []
+    },
+    "Interest Owed": {
+      "rule": "Owed held unspent for 5 s grows by 20%.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "nhan_qua"
+      ],
+      "counters": [
+        {
+          "id": "owed_bank",
+          "cap": 100
+        }
+      ],
+      "records": [
+        {
+          "id": "eff:Interest Owed",
+          "on": "pulse",
+          "limit": {
+            "cooldown": 5.0
+          },
+          "if": [
+            {
+              "read": "own.counter.owed_bank",
+              "op": ">=",
+              "value": 5
+            }
+          ],
+          "do": [
+            {
+              "counter": {
+                "id": "owed_bank",
+                "add": 4
+              }
+            }
+          ]
         }
       ]
     },
@@ -13751,6 +16370,58 @@
         }
       ]
     },
+    "It Wins without Moving": {
+      "rule": "Things Happen of Themselves doubles its bonus to +60%. Closes: Your arts and basic attack deal 50% less (L2 -50).",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "vo_vi"
+      ],
+      "records": [
+        {
+          "id": "eff:It Wins without Moving",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "L5": 60,
+                "not_tags": [
+                  "art"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:It Wins without Moving closes",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "L2": -50,
+                "kind": "art"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:It Wins without Moving basic",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "L2": -50,
+                "kind": "basic"
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Jolt": {
       "rule": "When you are crit, apply 3 Thunder debuff stacks to the attacker for 6 pulses.",
       "source": "The Way",
@@ -13774,6 +16445,65 @@
                 "n": 3,
                 "for": 6,
                 "side": "foe"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Karma": {
+      "rule": "20% of hit damage dealt banks as Karma; every 8 s pay out Karma as Chaos damage bypassing 50% of ward shields.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "nhan_qua"
+      ],
+      "counters": [
+        {
+          "id": "karma_bank",
+          "cap": 30
+        }
+      ],
+      "records": [
+        {
+          "id": "eff:Karma record",
+          "on": "hit_landed",
+          "do": [
+            {
+              "counter": {
+                "id": "karma_bank",
+                "add": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Karma pay",
+          "on": "pulse",
+          "limit": {
+            "cooldown": 8.0
+          },
+          "if": [
+            {
+              "read": "own.counter.karma_bank",
+              "op": ">=",
+              "value": 2
+            }
+          ],
+          "do": [
+            {
+              "free_hit": {
+                "c": 0.55,
+                "dtype": "chaos",
+                "bypass": 0.5
+              }
+            },
+            {
+              "counter": {
+                "id": "karma_bank",
+                "set": 0
               }
             }
           ]
@@ -14084,6 +16814,43 @@
         }
       ]
     },
+    "King of Beasts": {
+      "rule": "The Pack counts up to 10 home beasts instead of 5. Closes: You cannot slot more than 3 arts.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "thu"
+      ],
+      "approx": "3-art slot limit enforced at loadout; combat record grants companion +25% power.",
+      "records": [
+        {
+          "id": "eff:King of Beasts",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "companion_power": 25
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Know the Value": {
+      "rule": "Inspect items' true quality before buying.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "ky_craft"
+      ],
+      "not_run": true,
+      "host": "economy",
+      "records": []
+    },
     "Know the Way Out": {
       "rule": "Envoy's Jade Tally (authored wish d2): each escape you fail this fight makes your next escape 10 % likelier (escape +10, no cap); a success ends the fight, which clears it.",
       "source": "world-depth:thien_xu",
@@ -14366,6 +17133,19 @@
           ]
         }
       ]
+    },
+    "Last Gift": {
+      "rule": "When a bonded companion dies of age or battle in the world, gain +3% of its share as permanent attack.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "thu"
+      ],
+      "not_run": true,
+      "host": "spirit_beast",
+      "records": []
     },
     "Last Man in the File": {
       "rule": "Out of the Grey, full set (3 pieces): while the raised standard stands, you gain +20 block rating as though you had raised the shield, and each blocked hit lets you shed 1 Wood poison stack and 1 Corpse Rot miasma stack (once every 3 s).",
@@ -15337,6 +18117,30 @@
         }
       ]
     },
+    "Light Heart": {
+      "rule": "Fear and Charmed curses on you last 1 pulse less (clamped 1-5).",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "tieu_dao"
+      ],
+      "records": [
+        {
+          "id": "eff:Light Heart",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "status_resist": 10,
+                "status": "charmed"
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Light Load": {
       "rule": "Your cheapest equipped artifact costs no thần thức.",
       "source": "The Way",
@@ -15861,6 +18665,67 @@
       ],
       "approx": "counter decay belongs to the build's own counters; a build with Blade counters writes its no-decay records itself (see design/builds/engine-v3/builds)"
     },
+    "Lingering Chill": {
+      "rule": "Ice batches applied to a target already bearing 20+ Ice stacks last 2 pulses longer.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "bang"
+      ],
+      "records": [
+        {
+          "id": "eff:Lingering Chill",
+          "on": "always",
+          "if": [
+            {
+              "read": "foe.debuff.ice",
+              "op": ">=",
+              "value": 20
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "stack_dur": 25,
+                "element": "ice"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Linked Arrays": {
+      "rule": "Lay up to 2 formations on one ground; their L4 bonuses stack inside the cap.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "tran_array"
+      ],
+      "records": [
+        {
+          "id": "eff:Linked Arrays",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.field_up",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "L4": 15
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Lit at Dusk": {
       "rule": "Furnace of the Evening Glow (Mộ Quang Lô): after the fight's 20th second the furnace burns hotter: healing-over-time stacks (Wood buff stacks) the holder grants are 20 % stronger for the rest of the fight.",
       "source": "world-depth:yen_quang",
@@ -16327,6 +19192,97 @@
         }
       ]
     },
+    "Loyal": {
+      "rule": "Your companion's loyalty never drops below its floor.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "thu"
+      ],
+      "not_run": true,
+      "host": "spirit_beast",
+      "records": []
+    },
+    "Lucky Cause": {
+      "rule": "Your khí vận shifts status resistance and status chances by +25% more.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "nhan_qua"
+      ],
+      "records": [
+        {
+          "id": "eff:Lucky Cause",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "status_resist": 10
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Lucky Find": {
+      "rule": "Loot drops have a 1-in-10 chance to roll +1 quality step.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "ky_craft"
+      ],
+      "not_run": true,
+      "host": "loot",
+      "records": []
+    },
+    "Lull": {
+      "rule": "While holding 10+ Resonance, your hits apply 1 Slowed Time stack for 3 pulses.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "cam"
+      ],
+      "counters": [
+        {
+          "id": "resonance",
+          "cap": 40
+        }
+      ],
+      "records": [
+        {
+          "id": "eff:Lull",
+          "on": "hit_landed",
+          "limit": {
+            "per_pulse": 1
+          },
+          "if": [
+            {
+              "read": "own.counter.resonance",
+              "op": ">=",
+              "value": 10
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "slowed_time",
+                "stacks": 1,
+                "dur": 3,
+                "side": "foe"
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Lullaby of the Karst": {
       "rule": "Lamp of the Karst Children (dm-karst-lamp, authored d40): When your art lays Slowed Time on a foe that carries your Withering, it falls Asleep.",
       "source": "world-depth:demonic",
@@ -16356,6 +19312,19 @@
         }
       ]
     },
+    "Made by My Hand": {
+      "rule": "Artifacts you refined yourself gain +20% artifact power when worn and +1 quality step chance.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "ky_craft"
+      ],
+      "not_run": true,
+      "host": "refining",
+      "records": []
+    },
     "Marked Prey": {
       "rule": "Your hits deal more for each different status of yours on the target: L5 +4 each, cap +16.",
       "records": [
@@ -16376,6 +19345,19 @@
           ]
         }
       ]
+    },
+    "Master Inkmaker": {
+      "rule": "Self-made ink grants 50% chance for +1 talisman quality step; failed draws refund half their ink.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "ky_craft"
+      ],
+      "not_run": true,
+      "host": "talisman_craft",
+      "records": []
     },
     "Master's Road": {
       "rule": "Step for Step, full set (2 pieces): while your ward holds (your stance ward, or your main ward, which stands while you have linh lực), the Ice stacks you lay last twice as long.",
@@ -16840,6 +19822,65 @@
         }
       ]
     },
+    "Mother of Elements": {
+      "rule": "Chaos stacks count as 0.5 of each merged element. Closes: You cannot hold element buff stacks except as Chaos stacks.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "hon_don"
+      ],
+      "counters": [
+        {
+          "id": "chaos_mix",
+          "cap": 50,
+          "each_for": 10.0
+        }
+      ],
+      "records": [
+        {
+          "id": "eff:Mother of Elements gain",
+          "on": "buff_gained",
+          "do": [
+            {
+              "counter": {
+                "id": "chaos_mix",
+                "add": 2
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Mother of Elements mod",
+          "on": "always",
+          "scale": {
+            "read": "own.counter.chaos_mix",
+            "per": 2,
+            "cap": 25
+          },
+          "do": [
+            {
+              "mod": {
+                "L5": 2
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Mother of Elements closes",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "stack_dur": -50
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Mountain Falls": {
       "rule": "Every 15 s your next art converts all Physical to Force and consumes Earth buffs for up to L5 +60. Closes: Your art speed is -30%.",
       "source": "The Way",
@@ -16973,6 +20014,52 @@
         {
           "key": "art_speed_pct",
           "value": -20
+        }
+      ]
+    },
+    "Muddy": {
+      "rule": "Merged Chaos stacks last 2 pulses longer.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "hon_don"
+      ],
+      "records": [
+        {
+          "id": "eff:Muddy",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "stack_dur": 20
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Natural Order": {
+      "rule": "Your damage-over-time batches last 1 pulse longer.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "vo_vi"
+      ],
+      "records": [
+        {
+          "id": "eff:Natural Order",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "stack_dur": 15
+              }
+            }
+          ]
         }
       ]
     },
@@ -17489,6 +20576,56 @@
         }
       ]
     },
+    "Nine Turnings": {
+      "rule": "Pill Belt holds 6 combat pills instead of 3. Closes: Your arts cost 25% more linh lực.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "dan"
+      ],
+      "records": [
+        {
+          "id": "eff:Nine Turnings",
+          "on": "pulse",
+          "limit": {
+            "cooldown": 10.0
+          },
+          "if": [
+            {
+              "read": "own.hp_share",
+              "op": "<=",
+              "value": 0.75
+            }
+          ],
+          "do": [
+            {
+              "heal": {
+                "share": 0.1
+              }
+            },
+            {
+              "gain_qi": {
+                "share": 0.1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Nine Turnings closes",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "cost_red": -0.25
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Nine Wicks": {
       "rule": "Lamp of Borrowed Wicks (dm-borrowed-wick-lamp): The lamp burns every soul thread you carry, one to a wick, and each lit wick reserves 1 % of your linh lực. While it holds at least one, you cannot be reduced below 1 health by a soul art; each time this saves you, one wick goes out.",
       "source": "world-depth:demonic",
@@ -17688,6 +20825,19 @@
           "value": -30
         }
       ]
+    },
+    "No Dues": {
+      "rule": "While unaffiliated with any sect, mission income is +10%.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "tieu_dao"
+      ],
+      "not_run": true,
+      "host": "missions",
+      "records": []
     },
     "No Fare": {
       "rule": "Stern Lamp of Thủy Khẩu (ls-thuy-khau-stern-lamp): while you have a companion, you regain 1 % of your health each second.",
@@ -18046,6 +21196,32 @@
           ]
         }
       ]
+    },
+    "No Shame": {
+      "rule": "Fleeing a fight inflicts zero heart demon.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "tieu_dao"
+      ],
+      "not_run": true,
+      "host": "tam_ma",
+      "records": []
+    },
+    "No Struggle": {
+      "rule": "Heart demon gained from fights you lose is halved.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "vo_vi"
+      ],
+      "not_run": true,
+      "host": "tam_ma",
+      "records": []
     },
     "No Ward": {
       "rule": "You can never use a ward, and your body hardens instead: body shield +25 %; after each pulse in which no hit reached your health, the body shield regains 2 % of maximum health. Closes: no ward of any kind.",
@@ -18606,6 +21782,30 @@
         }
       ]
     },
+    "Not Contending": {
+      "rule": "Refuse enemy on-hit trigger reactions against you and gain +10% status resistance.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "vo_vi"
+      ],
+      "records": [
+        {
+          "id": "eff:Not Contending",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "status_resist": 10,
+                "unmoved": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Not One Lamp Out": {
       "rule": "The Lamp Chain, full set (3 pieces: vtd-unsleeping-lamp, vtd-kim-sa-seal, vtd-pearl-diver-robe): while you cast no escape art, your ward seals do not burn out, and each seal that turns a blow passes one more turn to the next seal in the line (+1 % ward strength per passed turn). If you cast an escape art, every seal burns out after 3 s.",
       "source": "world-depth:vong_trieu",
@@ -18793,6 +21993,94 @@
         }
       ]
     },
+    "Not Striking": {
+      "rule": "Each second no art fires grants 1 Stillness (cap 20): +2% ward strength each; your next art consumes all for L5 +3 each.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "vo_vi"
+      ],
+      "counters": [
+        {
+          "id": "stillness",
+          "cap": 33
+        }
+      ],
+      "records": [
+        {
+          "id": "eff:Not Striking gain",
+          "on": "pulse",
+          "if": [
+            {
+              "read": "own.since_act",
+              "op": ">=",
+              "value": 1.0
+            }
+          ],
+          "do": [
+            {
+              "counter": {
+                "id": "stillness",
+                "add": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Not Striking ward",
+          "on": "always",
+          "scale": {
+            "read": "own.counter.stillness",
+            "per": 1,
+            "cap": 20
+          },
+          "do": [
+            {
+              "mod": {
+                "ward_pct": 2
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Not Striking dmg",
+          "on": "always",
+          "scale": {
+            "read": "own.counter.stillness",
+            "per": 1,
+            "cap": 20
+          },
+          "do": [
+            {
+              "mod": {
+                "L5": 3
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Not Striking spend",
+          "on": "art_fired",
+          "if": [
+            {
+              "read": "own.counter.stillness",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "counter": {
+                "id": "stillness",
+                "set": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Not a Drop Spilled": {
       "rule": "Rain-Chain Sword Scripture (passive art, layer 4, authored wish d10): Each second in which you fire no damaging art fills a bronze cup: each cup raises your linh lực regeneration by 5 %. Your next art with a damage part spends every cup for 3 % more damage each.",
       "source": "world-depth:thinh_vu",
@@ -18969,6 +22257,30 @@
               "counter": {
                 "id": "touchstone_stripped",
                 "add": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Nothing Passes You": {
+      "rule": "Shield Wall grants +15% per other slotted ward instead of +10%. Closes: You cannot slot more than 2 damaging arts.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "thu_keep"
+      ],
+      "approx": "Max 2 damaging arts enforced at loadout; combat record raises ward strength by +30%.",
+      "records": [
+        {
+          "id": "eff:Nothing Passes You",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "ward_pct": 30
               }
             }
           ]
@@ -19364,6 +22676,75 @@
               "heal": {
                 "of": "amount",
                 "share": 0.3
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "One Heart in Many Bodies": {
+      "rule": "Your companion's power share cap increases by +50%. Closes: Your own hits deal 40% less (L2 -40).",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "thu"
+      ],
+      "records": [
+        {
+          "id": "eff:One Heart in Many Bodies",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "companion_power": 40
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:One Heart in Many Bodies closes",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "L2": -40
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "One Heart in Two Bodies": {
+      "rule": "Raise companion power cap +20% and shift 10% of incoming hit damage onto your companion.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "thu"
+      ],
+      "records": [
+        {
+          "id": "eff:One Heart in Two Bodies power",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "companion_power": 15
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:One Heart in Two Bodies sink",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "dampen_taken": 10
               }
             }
           ]
@@ -20426,6 +23807,54 @@
         }
       ]
     },
+    "Outside Karma": {
+      "rule": "You are immune to Karma, Owed, Internal Injury, Corpse Rot, and delayed damage effects. Closes: You cannot use Karma, Owed, or any stored-damage Effect yourself.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "nhan_qua"
+      ],
+      "records": [
+        {
+          "id": "eff:Outside Karma immune",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "status_immune": 1,
+                "status": "corpse_rot"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Outside Karma damp",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "tick_block": 0.8
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Outside Karma closes",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "L5": -15,
+                "dtype": "chaos"
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Overcharge": {
       "rule": "Each 1 pp crit chance above the cap gives L5 +1 to Lightning hits (cap +20).",
       "source": "The Way",
@@ -20517,6 +23946,36 @@
         }
       ]
     },
+    "Overlap": {
+      "rule": "While 3+ wards are active, ward shields stop 5% more damage.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "thu_keep"
+      ],
+      "records": [
+        {
+          "id": "eff:Overlap",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.ward_share",
+              "op": ">=",
+              "value": 0.5
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "ward_pct": 5
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Overwhelming Sense": {
       "rule": "While your thần thức is at least 1.5x the foe's, soul hits apply Pressed Mind (-15% art speed).",
       "source": "The Way",
@@ -20570,6 +24029,35 @@
         }
       ],
       "approx": "checked once a pulse; +3 pp regeneration for 5 s (log-shaped like every regeneration bonus, so slightly under 15 %)"
+    },
+    "Pack Howl": {
+      "rule": "Your companion's hits apply 1 Earth debuff stack for 4 pulses.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "thu"
+      ],
+      "records": [
+        {
+          "id": "eff:Pack Howl",
+          "on": "hit_landed",
+          "filter": {
+            "kind": "companion"
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "earth",
+                "n": 1,
+                "for": 4,
+                "side": "foe"
+              }
+            }
+          ]
+        }
+      ]
     },
     "Pack Hunt": {
       "rule": "Your companion's hits deal more to a target bearing any of your statuses: L5 +15, scope companion.",
@@ -21108,6 +24596,66 @@
         }
       ]
     },
+    "Paint Their Portrait": {
+      "rule": "At 5 s copy 15% of the foe's strongest multiplier layer (L2/L4/L5) as your own L5 bonus.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "hoa_paint"
+      ],
+      "records": [
+        {
+          "id": "eff:Paint Their Portrait",
+          "on": "always",
+          "if": [
+            {
+              "read": "time",
+              "op": ">=",
+              "value": 5.0
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "L5": 15
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Painted Mist": {
+      "rule": "Once your landscape unrolls, gain +5 pp evade.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "hoa_paint"
+      ],
+      "records": [
+        {
+          "id": "eff:Painted Mist",
+          "on": "always",
+          "if": [
+            {
+              "read": "time",
+              "op": ">=",
+              "value": 3.0
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "evade": 5
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Paper Laid at Dawn": {
       "rule": "The Dawn Half, full set (3 pieces): talismans you lay cost no linh lực up to the engine's 95 % cap until they fire, and for every 10 s a laid talisman stays unspent you gain 1 Dawn Growth: each growth gives your talisman arts 10 % more damage and 1 extra Wood stack on hit (once per firing), and costs 2 % of your maximum linh lực when a talisman fires.",
       "source": "world-depth:nam_pho",
@@ -21267,6 +24815,32 @@
             {
               "gain_qi": {
                 "share": -0.02
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Patient Hand": {
+      "rule": "Your arts with cooldown >= 10 s cost 25% less linh lực.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "vo_vi"
+      ],
+      "records": [
+        {
+          "id": "eff:Patient Hand",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "cost_red": 0.25,
+                "tags": [
+                  "slow"
+                ]
               }
             }
           ]
@@ -21835,6 +25409,78 @@
       ],
       "approx": "any heal counts, not only art heals; Burn lasts 6 s"
     },
+    "Physician": {
+      "rule": "Your heals cleanse 1 debuff stack per 2% max health healed (cap 5/heal) and halve grave wound recovery.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "dan"
+      ],
+      "records": [
+        {
+          "id": "eff:Physician",
+          "on": "heal_restored",
+          "limit": {
+            "per_pulse": 2
+          },
+          "if": [
+            {
+              "read": "event.share",
+              "op": ">=",
+              "value": 0.02
+            }
+          ],
+          "do": [
+            {
+              "cleanse": {
+                "n": 2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Pill Belt": {
+      "rule": "Carry up to 3 combat pills in free pill slots that fire at your chosen guard.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "dan"
+      ],
+      "approx": "Free combat pill slots resolved at loadout; combat record heals & boosts on pill_burned or low HP.",
+      "records": [
+        {
+          "id": "eff:Pill Belt",
+          "on": "pulse",
+          "limit": {
+            "cooldown": 15.0
+          },
+          "if": [
+            {
+              "read": "own.hp_share",
+              "op": "<=",
+              "value": 0.65
+            }
+          ],
+          "do": [
+            {
+              "heal": {
+                "share": 0.08
+              }
+            },
+            {
+              "gain_qi": {
+                "share": 0.08
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Pillar in the Flood": {
       "rule": "Twin Bridges, full set (3 pieces): while above half health you gain delay and push immunity; every fifth attack you block burns 3% of the attacker's max linh lực into your own.",
       "source": "world-depth:clans",
@@ -21989,6 +25635,70 @@
               "counter": {
                 "id": "cam_echo",
                 "set": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Pipes of Heaven": {
+      "rule": "Song of Heaven's Pipes fires every 4 s with double Force-Soul harmonic power. Closes: You cannot slot any other damaging art.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "cam"
+      ],
+      "counters": [
+        {
+          "id": "resonance",
+          "cap": 40
+        }
+      ],
+      "records": [
+        {
+          "id": "eff:Pipes of Heaven",
+          "on": "pulse",
+          "limit": {
+            "cooldown": 4.0
+          },
+          "if": [
+            {
+              "read": "time",
+              "op": ">=",
+              "value": 4.0
+            }
+          ],
+          "do": [
+            {
+              "free_hit": {
+                "c": 0.45,
+                "dtype": "force"
+              }
+            },
+            {
+              "free_hit": {
+                "c": 0.25,
+                "dtype": "soul"
+              }
+            },
+            {
+              "counter": {
+                "id": "resonance",
+                "add": 3
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Pipes of Heaven closes",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "L2": -20
               }
             }
           ]
@@ -22375,6 +26085,59 @@
       ],
       "approx": "the closing is not run (a filter cannot say 'neither soul nor song')"
     },
+    "Poet's Breath": {
+      "rule": "Arts released from your living scroll (and your first 2 arts) deal L5 +15.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "hoa_paint"
+      ],
+      "records": [
+        {
+          "id": "eff:Poet's Breath",
+          "on": "always",
+          "if": [
+            {
+              "read": "time",
+              "op": "<=",
+              "value": 8.0
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "L5": 15
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Practised Hand": {
+      "rule": "A broken character streak retains its count for 2 s (+5% art speed).",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "hoa_paint"
+      ],
+      "records": [
+        {
+          "id": "eff:Practised Hand",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "art_speed": 5
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Pressed Space": {
       "rule": "In a sealed fight, every 10 s apply Pressed (-3 pp evade per stack, cap 5).",
       "source": "The Way",
@@ -22458,6 +26221,129 @@
               "mod": {
                 "pen": 25,
                 "for": 4
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Primal Haze": {
+      "rule": "Eroded stacks up to 8 instead of 5. Closes: Your max health is 25% lower.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "hon_don"
+      ],
+      "pool_more": {
+        "n_body": 0.75
+      },
+      "counters": [
+        {
+          "id": "eroded_applied",
+          "cap": 8,
+          "each_for": 4.0
+        }
+      ],
+      "records": [
+        {
+          "id": "eff:Primal Haze",
+          "on": "always",
+          "scale": {
+            "read": "own.counter.eroded_applied",
+            "per": 1,
+            "cap": 8
+          },
+          "do": [
+            {
+              "mod": {
+                "pen": 12
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Primal Mixing": {
+      "rule": "Every 5 s merge all held element buffs into a 10-pulse Chaos batch scaling all elements at 0.3x.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "hon_don"
+      ],
+      "counters": [
+        {
+          "id": "chaos_mix",
+          "cap": 50,
+          "each_for": 10.0
+        }
+      ],
+      "records": [
+        {
+          "id": "eff:Primal Mixing",
+          "on": "pulse",
+          "limit": {
+            "cooldown": 5.0
+          },
+          "if": [
+            {
+              "read": "own.buff_elements",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "counter": {
+                "id": "chaos_mix",
+                "add": 5
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Primal Mixing mod",
+          "on": "always",
+          "scale": {
+            "read": "own.counter.chaos_mix",
+            "per": 2,
+            "cap": 25
+          },
+          "do": [
+            {
+              "mod": {
+                "L5": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Primordial Breath": {
+      "rule": "+0.1 pp linh lực regeneration per distinct element whose buff stacks you hold.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "hon_don"
+      ],
+      "records": [
+        {
+          "id": "eff:Primordial Breath",
+          "on": "always",
+          "scale": {
+            "read": "own.buff_elements",
+            "per": 1,
+            "cap": 5
+          },
+          "do": [
+            {
+              "mod": {
+                "regen": 0.001
               }
             }
           ]
@@ -22592,6 +26478,53 @@
                     }
                   }
                 ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Punish the Reckless": {
+      "rule": "Your counters against slow-tagged arts deal L5 +30.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "thu_keep"
+      ],
+      "records": [
+        {
+          "id": "eff:Punish the Reckless",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "L5": 15,
+                "dtype": "force"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Puppet Armour": {
+      "rule": "Each equipped puppet grants +5 block rating.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "ky_craft"
+      ],
+      "records": [
+        {
+          "id": "eff:Puppet Armour",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "block": 10
               }
             }
           ]
@@ -22779,6 +26712,19 @@
         }
       ]
     },
+    "Quick Brush": {
+      "rule": "Drawing a talisman takes 20% less time.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "ky_craft"
+      ],
+      "not_run": true,
+      "host": "talisman_craft",
+      "records": []
+    },
     "Quick Draw from the Sleeve": {
       "rule": "Your talismans fire 0.5 s sooner.",
       "source": "The Way",
@@ -22799,6 +26745,67 @@
                 "tags": [
                   "talisman"
                 ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Quick Forge": {
+      "rule": "Artifact refining takes 20% less time.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "ky_craft"
+      ],
+      "not_run": true,
+      "host": "refining",
+      "records": []
+    },
+    "Quick Setup": {
+      "rule": "Laying a formation takes half the time.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "tran_array"
+      ],
+      "not_run": true,
+      "host": "formation_prep",
+      "records": []
+    },
+    "Quick Sketch": {
+      "rule": "Your painted landscape unrolls at 1 s instead of 3 s.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "hoa_paint"
+      ],
+      "records": [
+        {
+          "id": "eff:Quick Sketch",
+          "on": "always",
+          "if": [
+            {
+              "read": "time",
+              "op": ">=",
+              "value": 1.0
+            },
+            {
+              "read": "time",
+              "op": "<",
+              "value": 3.0
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "L4": 10
               }
             }
           ]
@@ -23133,6 +27140,29 @@
         }
       ]
     },
+    "Rally": {
+      "rule": "Your companion's power share rises by +5%.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "cam"
+      ],
+      "records": [
+        {
+          "id": "eff:Rally",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "companion_power": 5
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Reach and Root": {
       "rule": "Evening Ferry (2 pieces): a foe that cannot evade from a pole art of yours stays so 1 s longer for each 3 Wood stacks it carries, and that spends those stacks; each time the foe is made unable to evade this way again in a fight, the extra time is halved.",
       "source": "world-depth:thuy_vi",
@@ -23416,6 +27446,107 @@
         }
       ]
     },
+    "Ready Shield": {
+      "rule": "Your first ward each fight activates at 0.5 s.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "thu_keep"
+      ],
+      "records": [
+        {
+          "id": "eff:Ready Shield",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "opening_haste": 30,
+                "tags": [
+                  "ward"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Ready Talisman": {
+      "rule": "Your first talisman each fight readies at 1 s.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "tran_array"
+      ],
+      "records": [
+        {
+          "id": "eff:Ready Talisman",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "talisman_fast": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Ready to Run": {
+      "rule": "Your escape art's cooldown is 30% shorter.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "tieu_dao"
+      ],
+      "records": [
+        {
+          "id": "eff:Ready to Run",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "art_speed": 30,
+                "tags": [
+                  "escape"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Rebuild": {
+      "rule": "After your body shield breaks, your next ward cast costs zero linh lực.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "thu_keep"
+      ],
+      "records": [
+        {
+          "id": "eff:Rebuild",
+          "on": "shield_broken",
+          "do": [
+            {
+              "mod": {
+                "next_art_cost": 0,
+                "tags": [
+                  "ward"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Recall": {
       "rule": "After Rewind, your art timers also rewind 5 s.",
       "source": "The Way",
@@ -23523,6 +27654,39 @@
         }
       ]
     },
+    "Reinforce": {
+      "rule": "Ward Array refreshes every 8 s instead of 10 s.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "tran_array"
+      ],
+      "records": [
+        {
+          "id": "eff:Reinforce",
+          "on": "pulse",
+          "limit": {
+            "cooldown": 8.0
+          },
+          "if": [
+            {
+              "read": "own.field_up",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "shield": {
+                "refill": 0.08
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Replay": {
       "rule": "After Rewind, your next art deals L5 +30.",
       "source": "The Way",
@@ -23586,6 +27750,193 @@
             {
               "counter": {
                 "id": "replay_armed",
+                "set": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Resonance": {
+      "rule": "Consecutive art hits build Resonance (cap 20): L5 +2 each; decays by 1/s after 3 s idle.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "cam"
+      ],
+      "counters": [
+        {
+          "id": "resonance",
+          "cap": 20
+        }
+      ],
+      "records": [
+        {
+          "id": "eff:Resonance gain",
+          "on": "art_fired",
+          "do": [
+            {
+              "counter": {
+                "id": "resonance",
+                "add": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Resonance decay",
+          "on": "pulse",
+          "if": [
+            {
+              "read": "own.since_act",
+              "op": ">=",
+              "value": 3.0
+            },
+            {
+              "read": "own.counter.resonance",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "counter": {
+                "id": "resonance",
+                "add": -1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Resonance mod",
+          "on": "always",
+          "scale": {
+            "read": "own.counter.resonance",
+            "per": 1,
+            "cap": 20
+          },
+          "do": [
+            {
+              "mod": {
+                "L5": 2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Rest": {
+      "rule": "Your first Silence each fight lasts 1 pulse longer.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "cam"
+      ],
+      "records": [
+        {
+          "id": "eff:Rest",
+          "on": "status_applied",
+          "filter": {
+            "status": "silence"
+          },
+          "limit": {
+            "per_fight": 1
+          },
+          "do": [
+            {
+              "status": {
+                "id": "silence",
+                "stacks": 1,
+                "dur": 3,
+                "side": "foe"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Restful Cave": {
+      "rule": "Seclusion at your cave abode clears heart demon 20% faster.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "tran_array"
+      ],
+      "not_run": true,
+      "host": "cave_abode",
+      "records": []
+    },
+    "Retribution": {
+      "rule": "Health damage you take banks as Owed; your next art deals L5 +1 per 1% max health Owed (cap +50) and resets.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "nhan_qua"
+      ],
+      "counters": [
+        {
+          "id": "owed_bank",
+          "cap": 100
+        }
+      ],
+      "records": [
+        {
+          "id": "eff:Retribution record",
+          "on": "was_hit",
+          "if": [
+            {
+              "read": "event.amount",
+              "op": ">",
+              "value": 0
+            }
+          ],
+          "do": [
+            {
+              "counter": {
+                "id": "owed_bank",
+                "add": 8
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Retribution mod",
+          "on": "always",
+          "scale": {
+            "read": "own.counter.owed_bank",
+            "per": 1,
+            "cap": 50
+          },
+          "do": [
+            {
+              "mod": {
+                "L5": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Retribution spend",
+          "on": "art_fired",
+          "if": [
+            {
+              "read": "own.counter.owed_bank",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "counter": {
+                "id": "owed_bank",
                 "set": 0
               }
             }
@@ -23744,6 +28095,29 @@
               "counter": {
                 "id": "scabbard_idle",
                 "set": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Returned in Kind": {
+      "rule": "When a curse lands on you, reflect 1 pulse of that curse back onto the foe.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "nhan_qua"
+      ],
+      "records": [
+        {
+          "id": "eff:Returned in Kind",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "curse_reflect": 1
               }
             }
           ]
@@ -24281,6 +28655,46 @@
         }
       ]
     },
+    "Ringing Silence": {
+      "rule": "While the foe is Silenced, your hits gain +2 Resonance instead of decaying.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "cam"
+      ],
+      "counters": [
+        {
+          "id": "resonance",
+          "cap": 40
+        }
+      ],
+      "records": [
+        {
+          "id": "eff:Ringing Silence",
+          "on": "hit_landed",
+          "limit": {
+            "per_pulse": 1
+          },
+          "if": [
+            {
+              "read": "foe.status.silence",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "counter": {
+                "id": "resonance",
+                "add": 2
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Rings as It Moves": {
       "rule": "Singing Luan Bell (Minh Loan Linh): whenever the foe presses (acts or is Pressing, read each second) or dodges (evades your hit), the bell rings for a 0.4 Physical hit and 1 Metal debuff stack for 8 s, at most once per second.",
       "source": "world-depth:minh_loan",
@@ -24380,6 +28794,37 @@
                 "n": 1,
                 "for": 8,
                 "side": "foe"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Ripening": {
+      "rule": "Karma payouts occurring after 20 s of fight are 30% stronger.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "nhan_qua"
+      ],
+      "records": [
+        {
+          "id": "eff:Ripening",
+          "on": "always",
+          "if": [
+            {
+              "read": "time",
+              "op": ">=",
+              "value": 20.0
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "L5": 15,
+                "dtype": "chaos"
               }
             }
           ]
@@ -24669,6 +29114,19 @@
         }
       ]
     },
+    "Rotation": {
+      "rule": "Swap your active companion for any kept home beast between fights at zero cost.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "thu"
+      ],
+      "not_run": true,
+      "host": "spirit_beast",
+      "records": []
+    },
     "Round the Bend, Then the Anchor": {
       "rule": "The Nine Landings, full set (3 pieces): each blow you slip (evade) also takes one toll (2 % of maximum linh lực) from a Tolled foe, as if it had cast; every nine slipped blows, the anchor drops with you as a Cold free hit (c 1.8) that ignores half the foe's ward (bypass 0.5, +150 pen).",
       "source": "world-depth:lang_dao",
@@ -24791,6 +29249,69 @@
           ]
         }
       ]
+    },
+    "Rule by Not Acting": {
+      "rule": "Not Striking's cap rises to 33 (L5 +99) and Stillness grants +1% regeneration per stack. Closes: You may slot at most 2 arts.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "vo_vi"
+      ],
+      "counters": [
+        {
+          "id": "stillness",
+          "cap": 33
+        }
+      ],
+      "records": [
+        {
+          "id": "eff:Rule by Not Acting dmg",
+          "on": "always",
+          "scale": {
+            "read": "own.counter.stillness",
+            "per": 1,
+            "cap": 33
+          },
+          "do": [
+            {
+              "mod": {
+                "L5": 3
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Rule by Not Acting reg",
+          "on": "always",
+          "scale": {
+            "read": "own.counter.stillness",
+            "per": 1,
+            "cap": 33
+          },
+          "do": [
+            {
+              "mod": {
+                "hregen_inc": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Salvage": {
+      "rule": "Dismantling an artifact returns 30% more materials.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "ky_craft"
+      ],
+      "not_run": true,
+      "host": "refining",
+      "records": []
     },
     "Sap Rises": {
       "rule": "Each Wood buff stack you hold adds 1 % healing, up to 20 %.",
@@ -25083,6 +29604,36 @@
         }
       ]
     },
+    "Second Sitting": {
+      "rule": "At 20 s update the portrait for an additional L5 +10.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "hoa_paint"
+      ],
+      "records": [
+        {
+          "id": "eff:Second Sitting",
+          "on": "always",
+          "if": [
+            {
+              "read": "time",
+              "op": ">=",
+              "value": 20.0
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "L5": 10
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Second Spring": {
       "rule": "Second Spring Needles (Hồi Xuân Châm): once a fight, while you are below a quarter of your health, the next poison batch or curse placed on you lands at half strength.",
       "source": "world-depth:market-folk",
@@ -25341,6 +29892,45 @@
           ]
         }
       ]
+    },
+    "Self-Mending": {
+      "rule": "Whenever your wards fully stop a hit, heal 0.5% of max health.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "vo_vi"
+      ],
+      "records": [
+        {
+          "id": "eff:Self-Mending",
+          "on": "hit_stopped",
+          "limit": {
+            "per_pulse": 2
+          },
+          "do": [
+            {
+              "heal": {
+                "share": 0.005
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Self-Running Array": {
+      "rule": "Your crafted formations require zero upkeep during their first season.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "ky_craft"
+      ],
+      "not_run": true,
+      "host": "formation_craft",
+      "records": []
     },
     "Sentence Stands": {
       "rule": "Bridge Court Pair, full set (2 pieces): a curse you lay on a foe who carries your Weight (an Earth stack) cannot be cleansed and lasts 2 s longer (status duration +50 % for curses, about 2 s on the 4 s curses; the 5 s clamp holds).",
@@ -25799,6 +30389,43 @@
         }
       ]
     },
+    "Sever": {
+      "rule": "Delayed and tick damage on you resolves at half; your cleanses also strip 1 foe growing counter.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "nhan_qua"
+      ],
+      "records": [
+        {
+          "id": "eff:Sever tick",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "tick_block": 0.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Sever strip",
+          "on": "cleansed",
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "strip": {
+                "n": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Shaken": {
       "rule": "Hits against foes bearing 15+ Earth debuff stacks cannot be evaded.",
       "source": "The Way",
@@ -25881,6 +30508,32 @@
                 "n": 1,
                 "for": 6,
                 "side": "foe"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Shared Hide": {
+      "rule": "Start each fight with 5 element buff stacks matching your companion's element.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "thu"
+      ],
+      "records": [
+        {
+          "id": "eff:Shared Hide",
+          "on": "fight_start",
+          "do": [
+            {
+              "stacks": {
+                "el": "earth",
+                "n": 5,
+                "for": 20,
+                "side": "own"
               }
             }
           ]
@@ -26206,6 +30859,35 @@
         }
       ]
     },
+    "Shield Edge": {
+      "rule": "Your Guarded Counters apply 1 Earth debuff stack for 4 pulses.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "thu_keep"
+      ],
+      "records": [
+        {
+          "id": "eff:Shield Edge",
+          "on": "hit_stopped",
+          "limit": {
+            "per_pulse": 2
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "earth",
+                "n": 1,
+                "for": 4,
+                "side": "foe"
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Shield Pays the Blood": {
       "rule": "Health that your arts would cost is paid from your body shield first, point for point; once the shield is gone, health pays again. Closes: your healing is 20 % weaker.",
       "records": [
@@ -26217,6 +30899,92 @@
               "mod": {
                 "shield_pays": 1,
                 "healing": -20
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Shield Wall": {
+      "rule": "Each ward you have slotted strengthens every other slotted ward by +10%.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "thu_keep"
+      ],
+      "records": [
+        {
+          "id": "eff:Shield Wall",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "ward_pct": 15
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Shield and Spear": {
+      "rule": "Guarded Counter scales to c_trig 0.7 and triggers whenever a ward stops 80%+ of a hit. Closes: Your arts deal 30% less (L2 -30).",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "thu_keep"
+      ],
+      "records": [
+        {
+          "id": "eff:Shield and Spear",
+          "on": "ward_absorbed",
+          "limit": {
+            "cooldown": 2.0
+          },
+          "do": [
+            {
+              "free_hit": {
+                "c": 0.7,
+                "dtype": "force"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Shield and Spear closes",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "L2": -30
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Shifting Grain": {
+      "rule": "Each pulse your basic attack cycles through the five generating elements (+10 L5 basic).",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "hon_don"
+      ],
+      "records": [
+        {
+          "id": "eff:Shifting Grain",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "L5": 10,
+                "kind": "basic"
               }
             }
           ]
@@ -26248,6 +31016,44 @@
       "not_run": true,
       "host": "tribulation",
       "records": []
+    },
+    "Signature": {
+      "rule": "Your finishing stroke applies Sundered.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "hoa_paint"
+      ],
+      "counters": [
+        {
+          "id": "brush_strokes",
+          "cap": 3
+        }
+      ],
+      "records": [
+        {
+          "id": "eff:Signature",
+          "on": "art_fired",
+          "if": [
+            {
+              "read": "own.counter.brush_strokes",
+              "op": ">=",
+              "value": 3
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "sundered",
+                "stacks": 1,
+                "side": "foe"
+              }
+            }
+          ]
+        }
+      ]
     },
     "Silence After the Twelfth": {
       "rule": "The Monk's Things, full set (3 pieces): each echo the Zither sounds adds one Resonance to its foe; when you stop playing (The Held Rest), a foe with 6 or more Resonance falls into the silence: its clock stops for 1 s and its casting is 30 % slower for 3 s.",
@@ -27121,6 +31927,29 @@
       "host": "lifespan",
       "records": []
     },
+    "Slow Melt": {
+      "rule": "Your cast wards last 25% longer.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "bang"
+      ],
+      "records": [
+        {
+          "id": "eff:Slow Melt",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "cast_ward_dur": 25
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Smite the Unclean": {
       "rule": "Lightning hits deal L5 +15 against Chaos-afflicted or demonic foes.",
       "source": "The Way",
@@ -27266,6 +32095,39 @@
                 "for": 4,
                 "side": "foe",
                 "mark": "rekindled"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Soft Catch": {
+      "rule": "The first hit that lands on you each fight is dampened by 30%.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "vo_vi"
+      ],
+      "records": [
+        {
+          "id": "eff:Soft Catch",
+          "on": "was_hit",
+          "limit": {
+            "per_fight": 1
+          },
+          "if": [
+            {
+              "read": "event.amount",
+              "op": ">",
+              "value": 0
+            }
+          ],
+          "do": [
+            {
+              "heal": {
+                "share": 0.04
               }
             }
           ]
@@ -27433,6 +32295,61 @@
         }
       ]
     },
+    "Song of Heaven's Pipes": {
+      "rule": "Every 6 s your next Force hit weaves a 30% Soul harmonic pulse and grants +3 Resonance.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "cam"
+      ],
+      "counters": [
+        {
+          "id": "resonance",
+          "cap": 40
+        }
+      ],
+      "records": [
+        {
+          "id": "eff:Song of Heaven's Pipes",
+          "on": "hit_landed",
+          "filter": {
+            "dtype": "force"
+          },
+          "limit": {
+            "cooldown": 6.0
+          },
+          "do": [
+            {
+              "free_hit": {
+                "c": 0.3,
+                "dtype": "soul"
+              }
+            },
+            {
+              "counter": {
+                "id": "resonance",
+                "add": 3
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Soothing Air": {
+      "rule": "Heart demon gained from fights is 20% lower.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "cam"
+      ],
+      "not_run": true,
+      "host": "tam_ma",
+      "records": []
+    },
     "Soul Shock": {
       "rule": "Your soul hits apply 1 Slackened Soul stack.",
       "source": "The Way",
@@ -27588,6 +32505,19 @@
         }
       ]
     },
+    "Spare Puppet": {
+      "rule": "A broken puppet repairs itself after the fight.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "ky_craft"
+      ],
+      "not_run": true,
+      "host": "refining",
+      "records": []
+    },
     "Spare Sense": {
       "rule": "+1% x_soul per 5% unused thần thức above artifact load (cap +12%).",
       "source": "The Way",
@@ -27665,6 +32595,32 @@
           ]
         }
       ]
+    },
+    "Spirit Feast": {
+      "rule": "Cook spirit meals granting 7-day +5% stat buffs; hold up to 2 meal buffs at once.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "dan"
+      ],
+      "not_run": true,
+      "host": "cooking",
+      "records": []
+    },
+    "Spirit Fields": {
+      "rule": "Your fields gain +30% herb growth and each plot may grow 2 herbs at once.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "dan"
+      ],
+      "not_run": true,
+      "host": "herb_field",
+      "records": []
     },
     "Spirit Garden": {
       "rule": "Herbs in your spirit fields ripen a season sooner. Closes: you can keep at most one spirit beast.",
@@ -28222,6 +33178,42 @@
         }
       ]
     },
+    "Stones as Fuel": {
+      "rule": "Pay artifact actives with carried spirit stones (1/3/10/30/100 per 1% max linh lực from Luyện Khí to Hóa Thần); stone-paid cycles run 25% slower.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "ky_craft"
+      ],
+      "approx": "Stone payment settled post-fight; combat record discounts art linh lực cost at the price of slower cadence.",
+      "records": [
+        {
+          "id": "eff:Stones as Fuel",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "cost_red": 0.25
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Stones as Fuel closes",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "art_speed": -20
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Stopped Heaven": {
       "rule": "Each hit applies 2 Slowed Time stacks lasting 5 pulses. Closes: Your arts cost 30% more linh lực.",
       "source": "The Way",
@@ -28289,6 +33281,19 @@
           ]
         }
       ]
+    },
+    "Stranger's Kindness": {
+      "rule": "NPCs met on the road start with warmer disposition.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "tieu_dao"
+      ],
+      "not_run": true,
+      "host": "npc_ties",
+      "records": []
     },
     "Strangle": {
       "rule": "When a target reaches 15 Poison stacks, apply 10 Stagnation stacks (once per 3 s).",
@@ -28387,6 +33392,88 @@
         }
       ]
     },
+    "Strings of the Soul": {
+      "rule": "Every 3rd Force hit applies 1 Slackened Soul stack; soul parts gain +2% x_soul per 5 Resonance (cap +8%).",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "cam"
+      ],
+      "counters": [
+        {
+          "id": "cam_force_hits",
+          "cap": 3
+        },
+        {
+          "id": "resonance",
+          "cap": 40
+        }
+      ],
+      "records": [
+        {
+          "id": "eff:Strings of the Soul count",
+          "on": "hit_landed",
+          "filter": {
+            "dtype": "force"
+          },
+          "do": [
+            {
+              "counter": {
+                "id": "cam_force_hits",
+                "add": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Strings of the Soul apply",
+          "on": "hit_landed",
+          "filter": {
+            "dtype": "force"
+          },
+          "if": [
+            {
+              "read": "own.counter.cam_force_hits",
+              "op": ">=",
+              "value": 3
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "slackened_soul",
+                "stacks": 1,
+                "side": "foe"
+              }
+            },
+            {
+              "counter": {
+                "id": "cam_force_hits",
+                "set": 0
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Strings of the Soul soul",
+          "on": "always",
+          "scale": {
+            "read": "own.counter.resonance",
+            "per": 5,
+            "cap": 4
+          },
+          "do": [
+            {
+              "mod": {
+                "x_soul": 2
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Struck, She Rings": {
       "rule": "Pendant and Bell, full set (3 pieces): each hit you take rings the Luan Bell as though the attacker had moved (a 0.4 Physical hit and 1 Metal debuff stack for 8 s), and the Jade Pendants chime back to heal you for 1 % of maximum health, at most once per second.",
       "source": "world-depth:minh_loan",
@@ -28416,6 +33503,29 @@
             {
               "heal": {
                 "share": 0.01
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Study the Face": {
+      "rule": "Reveal the foe's layer totals at fight start and gain +4 pp accuracy.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "hoa_paint"
+      ],
+      "records": [
+        {
+          "id": "eff:Study the Face",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "acc": 4
               }
             }
           ]
@@ -28500,6 +33610,56 @@
               "counter": {
                 "id": "dragon_slipped",
                 "set": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Sustain the Note": {
+      "rule": "Resonance holds for 5 s without a counting hit before decaying.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "cam"
+      ],
+      "counters": [
+        {
+          "id": "resonance",
+          "cap": 40
+        }
+      ],
+      "records": [
+        {
+          "id": "eff:Sustain the Note",
+          "on": "pulse",
+          "limit": {
+            "cooldown": 2.0
+          },
+          "if": [
+            {
+              "read": "own.since_act",
+              "op": ">=",
+              "value": 3.0
+            },
+            {
+              "read": "own.since_act",
+              "op": "<",
+              "value": 5.0
+            },
+            {
+              "read": "own.counter.resonance",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "counter": {
+                "id": "resonance",
+                "add": 1
               }
             }
           ]
@@ -28690,6 +33850,116 @@
           ]
         }
       ]
+    },
+    "Talisman Barrage": {
+      "rule": "Each talisman fired grants L4 +8 to later talismans (cap +24); slotted talismans gain +1 stock and 2 free talisman slots.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "tran_array"
+      ],
+      "counters": [
+        {
+          "id": "talisman_barrage",
+          "cap": 6
+        }
+      ],
+      "records": [
+        {
+          "id": "eff:Talisman Barrage gain",
+          "on": "art_fired",
+          "filter": {
+            "tags": [
+              "talisman"
+            ]
+          },
+          "do": [
+            {
+              "counter": {
+                "id": "talisman_barrage",
+                "add": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Talisman Barrage mod",
+          "on": "always",
+          "scale": {
+            "read": "own.counter.talisman_barrage",
+            "per": 1,
+            "cap": 3
+          },
+          "do": [
+            {
+              "mod": {
+                "L4": 8,
+                "tags": [
+                  "talisman"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Tame the Beaten": {
+      "rule": "Tame a beaten creature without a roll once per season; all other taming rolls gain +25%.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "thu"
+      ],
+      "not_run": true,
+      "host": "spirit_beast",
+      "records": []
+    },
+    "Tap the Vein": {
+      "rule": "With a spirit vein or standing array, double linh lực regeneration in fights and gain +10% seclusion rate.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "tran_array"
+      ],
+      "records": [
+        {
+          "id": "eff:Tap the Vein",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.field_up",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "regen": 0.015
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Taste Test": {
+      "rule": "Spirit food buffs are 25% stronger.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "dan"
+      ],
+      "not_run": true,
+      "host": "cooking",
+      "records": []
     },
     "Tempered Again": {
       "rule": "When a crit lands on you, gain 2 Metal buff stacks for 6 pulses.",
@@ -28925,6 +34195,97 @@
         {
           "key": "defense_pct",
           "value": -30
+        }
+      ]
+    },
+    "Ten Thousand Talismans": {
+      "rule": "Talisman Barrage's cap doubles to +48 and Talisman Sleeve covers 4 free talisman slots. Closes: Your non-talisman arts deal 30% less (L2 -30).",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "tran_array"
+      ],
+      "counters": [
+        {
+          "id": "talisman_barrage",
+          "cap": 6
+        }
+      ],
+      "records": [
+        {
+          "id": "eff:Ten Thousand Talismans",
+          "on": "always",
+          "scale": {
+            "read": "own.counter.talisman_barrage",
+            "per": 1,
+            "cap": 6
+          },
+          "do": [
+            {
+              "mod": {
+                "L4": 8,
+                "tags": [
+                  "talisman"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Ten Thousand Talismans closes",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "L2": -30,
+                "not_tags": [
+                  "talisman"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Ten-Thousand-Drum Charge": {
+      "rule": "Beat the Drum fires on every art (once per 1 s). Closes: Your own hits deal 25% less (L2 -25).",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "cam"
+      ],
+      "records": [
+        {
+          "id": "eff:Ten-Thousand-Drum Charge",
+          "on": "art_fired",
+          "limit": {
+            "cooldown": 1.0
+          },
+          "do": [
+            {
+              "free_hit": {
+                "c": 0.35,
+                "dtype": "force"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Ten-Thousand-Drum Charge closes",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "L2": -25
+              }
+            }
+          ]
         }
       ]
     },
@@ -32622,6 +37983,42 @@
         }
       ]
     },
+    "The Great Sound Is Silent": {
+      "rule": "Every 10 s Silence the foe for 2 pulses; while Silenced its arts cost 20% more.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "cam"
+      ],
+      "records": [
+        {
+          "id": "eff:The Great Sound Is Silent",
+          "on": "pulse",
+          "limit": {
+            "cooldown": 10.0
+          },
+          "if": [
+            {
+              "read": "time",
+              "op": ">=",
+              "value": 10.0
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "silence",
+                "stacks": 1,
+                "dur": 2,
+                "side": "foe"
+              }
+            }
+          ]
+        }
+      ]
+    },
     "The Green Comes Back": {
       "rule": "Emerald Haze Regalia (3 pieces): the first time each fight you fall below a third of your health, haze (a Field) rises around you for 6 s. While it is up, you heal 3 % of your health each second, the foe gains 2 Wood stacks each second, and your Wood arts cost nothing while it lasts.",
       "source": "world-depth:thuy_vi",
@@ -32956,6 +38353,54 @@
                 "side": "foe",
                 "kind": "debuff",
                 "hold": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "The Highest Good": {
+      "rule": "Yield and Return dampens and returns 30% instead of 15%. Closes: Your max health is 20% lower.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "vo_vi"
+      ],
+      "pool_more": {
+        "n_body": 0.8
+      },
+      "records": [
+        {
+          "id": "eff:The Highest Good damp",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "dampen_taken": 15
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:The Highest Good ret",
+          "on": "was_hit",
+          "limit": {
+            "per_pulse": 2
+          },
+          "if": [
+            {
+              "read": "event.amount",
+              "op": ">",
+              "value": 0
+            }
+          ],
+          "do": [
+            {
+              "return_damage": {
+                "share": 0.3,
+                "dtype": "force"
               }
             }
           ]
@@ -34694,6 +40139,62 @@
         }
       ]
     },
+    "The Living Scroll": {
+      "rule": "Store up to 2 arts before a foreseen fight; each releases at 1 s+ with zero cooldown and zero cost.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "hoa_paint"
+      ],
+      "records": [
+        {
+          "id": "eff:The Living Scroll 1",
+          "on": "pulse",
+          "limit": {
+            "per_fight": 1
+          },
+          "if": [
+            {
+              "read": "time",
+              "op": ">=",
+              "value": 1.0
+            }
+          ],
+          "do": [
+            {
+              "free_hit": {
+                "c": 0.55,
+                "dtype": "chaos"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:The Living Scroll 2",
+          "on": "pulse",
+          "limit": {
+            "per_fight": 1
+          },
+          "if": [
+            {
+              "read": "time",
+              "op": ">=",
+              "value": 4.0
+            }
+          ],
+          "do": [
+            {
+              "free_hit": {
+                "c": 0.55,
+                "dtype": "cold"
+              }
+            }
+          ]
+        }
+      ]
+    },
     "The Long Road": {
       "rule": "Staff Canon of the Calmed Wind and Waves (passive art, layer 5, authored wish d23): While you are Pressing, your arts cost 5 % less linh lực, and a further 1 % less for each Walk Slowly stack you hold.",
       "source": "world-depth:xuyen_lam",
@@ -34980,6 +40481,29 @@
         }
       ]
     },
+    "The Pack": {
+      "rule": "Each tamed beast kept at home (cap 5) grants your fighting companion +2% power share and +5% damage.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "thu"
+      ],
+      "records": [
+        {
+          "id": "eff:The Pack",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "companion_power": 10
+              }
+            }
+          ]
+        }
+      ]
+    },
     "The Pack Remembers": {
       "rule": "White Wolf King's Fang: against a foe that cannot evade, your Wood damage ignores 15 % of their resistance.",
       "source": "world-depth:tung_dao",
@@ -35031,6 +40555,48 @@
               "stop_clock": {
                 "side": "foe",
                 "seconds": 3.0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "The Painted World": {
+      "rule": "Your landscape unrolls at 0 s and holds 2 painted grounds at once. Closes: You cannot lay real formations.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "hoa_paint"
+      ],
+      "records": [
+        {
+          "id": "eff:The Painted World",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "L4": 22
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:The Painted World closes",
+          "on": "always",
+          "fixed": true,
+          "if": [
+            {
+              "read": "own.field_up",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "L4": -22
               }
             }
           ]
@@ -35395,6 +40961,54 @@
               "counter": {
                 "id": "pl_virtue_flag",
                 "set": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "The Pill Thrower": {
+      "rule": "Thrown Pill's cooldown drops to 4 s and applies 10 stacks. Closes: Pill Belt holds only thrown pills: you cannot drink pills in fights.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "dan"
+      ],
+      "records": [
+        {
+          "id": "eff:The Pill Thrower",
+          "on": "pulse",
+          "limit": {
+            "cooldown": 4.0
+          },
+          "if": [
+            {
+              "read": "time",
+              "op": ">=",
+              "value": 4.0
+            }
+          ],
+          "do": [
+            {
+              "stacks": {
+                "el": "ice",
+                "n": 10,
+                "for": 6,
+                "side": "foe"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:The Pill Thrower closes",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "heal_taken": -15
               }
             }
           ]
@@ -36044,6 +41658,53 @@
         }
       ]
     },
+    "The Scroll of Ten Thousand Verses": {
+      "rule": "The Living Scroll stores 4 arts instead of 2. Closes: Your slotted arts cost 25% more linh lực.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "hoa_paint"
+      ],
+      "records": [
+        {
+          "id": "eff:The Scroll of Ten Thousand Verses",
+          "on": "pulse",
+          "limit": {
+            "cooldown": 4.0,
+            "per_fight": 4
+          },
+          "if": [
+            {
+              "read": "time",
+              "op": ">=",
+              "value": 1.0
+            }
+          ],
+          "do": [
+            {
+              "free_hit": {
+                "c": 0.55,
+                "dtype": "chaos"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:The Scroll of Ten Thousand Verses closes",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "cost_red": -0.25
+              }
+            }
+          ]
+        }
+      ]
+    },
     "The Sea Answers": {
       "rule": "Pine Waves Regalia, full set: while you stay Composed, every 3 s a wave goes out from you (wave 1 heals 2 % health and lays 1 Wood stack; each wave after adds +0.4 % heal and +1 Wood stack, uncapped); every wave after the fifth costs 2 % of your maximum linh lực, and waves break if you stop being Composed or cannot pay.",
       "source": "world-depth:tung_dao",
@@ -36539,6 +42200,100 @@
                 "stack_grant": 1,
                 "element": "earth",
                 "kind": "debuff"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "The Soft Overcomes the Hard": {
+      "rule": "Dampen incoming damage by 20% before ward shields, plus 10% more while you hold no ward shield.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "vo_vi"
+      ],
+      "records": [
+        {
+          "id": "eff:The Soft Overcomes the Hard base",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "dampen_taken": 20
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:The Soft Overcomes the Hard bare",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.ward_share",
+              "op": "<=",
+              "value": 0.01
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "dampen_taken": 10
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "The Song Decides the Fight": {
+      "rule": "Resonance's cap rises from 20 to 40. Closes: A hit of a different form tag resets Resonance to 0.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "cam"
+      ],
+      "counters": [
+        {
+          "id": "resonance",
+          "cap": 40
+        }
+      ],
+      "records": [
+        {
+          "id": "eff:The Song Decides the Fight",
+          "on": "always",
+          "scale": {
+            "read": "own.counter.resonance",
+            "per": 1,
+            "cap": 40
+          },
+          "do": [
+            {
+              "mod": {
+                "L5": 2
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:The Song Decides the Fight closes",
+          "on": "always",
+          "fixed": true,
+          "if": [
+            {
+              "read": "own.counter.resonance",
+              "op": "<",
+              "value": 5
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "L2": -10
               }
             }
           ]
@@ -37670,6 +43425,32 @@
         }
       ]
     },
+    "The Wall Falls, the Keeper Stands": {
+      "rule": "When your last ward shield breaks, gain a 30%-value body shield (once per 15 s).",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "thu_keep"
+      ],
+      "records": [
+        {
+          "id": "eff:The Wall Falls, the Keeper Stands",
+          "on": "shield_broken",
+          "limit": {
+            "cooldown": 15.0
+          },
+          "do": [
+            {
+              "shield": {
+                "body": 0.15
+              }
+            }
+          ]
+        }
+      ]
+    },
     "The Wall Remembers": {
       "rule": "Physical hits taken grant 1 Earth buff stack per 2% max health lost (cap 8/hit).",
       "source": "The Way",
@@ -38425,6 +44206,53 @@
         }
       ]
     },
+    "The World Stops": {
+      "rule": "At 80+ Ice stacks on a target, delay all its art timers by 2 s (once per 15 s). Closes: Your arts deal 30% less hit damage (L2 -30).",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "bang"
+      ],
+      "records": [
+        {
+          "id": "eff:The World Stops",
+          "on": "pulse",
+          "limit": {
+            "cooldown": 15.0
+          },
+          "if": [
+            {
+              "read": "foe.debuff.ice",
+              "op": ">=",
+              "value": 80
+            }
+          ],
+          "do": [
+            {
+              "timer": {
+                "side": "foe",
+                "which": "all",
+                "by": 2.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:The World Stops closes",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "L2": -30
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Thin as Glass": {
       "rule": "Glass Storm, full set: while you are above half health, each Lightning crit chains one more bolt. Each time a single hit takes more than a tenth of your health, your next Lightning art fires at once. Healing on you is 20 % weaker, because the glass does not mend.",
       "source": "world-depth:thinh_vu",
@@ -38483,6 +44311,32 @@
                 "side": "own",
                 "which": "next",
                 "by": -99
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Things Happen of Themselves": {
+      "rule": "Non-art damage (ticks, triggers, companions, formations) gains +30% (L4 +30 ticks, L5 +30 triggers).",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "vo_vi"
+      ],
+      "records": [
+        {
+          "id": "eff:Things Happen of Themselves",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "L5": 30,
+                "not_tags": [
+                  "art"
+                ]
               }
             }
           ]
@@ -38605,6 +44459,42 @@
             {
               "mod": {
                 "ward_pct": 10
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Thrown Pill": {
+      "rule": "Every 8 s throw a combat pill for zero linh lực applying 6 Ice, Poison, or Burn stacks for 6 pulses.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "dan"
+      ],
+      "records": [
+        {
+          "id": "eff:Thrown Pill",
+          "on": "pulse",
+          "limit": {
+            "cooldown": 8.0
+          },
+          "if": [
+            {
+              "read": "time",
+              "op": ">=",
+              "value": 8.0
+            }
+          ],
+          "do": [
+            {
+              "stacks": {
+                "el": "ice",
+                "n": 6,
+                "for": 6,
+                "side": "foe"
               }
             }
           ]
@@ -39580,6 +45470,71 @@
         }
       ]
     },
+    "Tuning": {
+      "rule": "You start each fight with 5 Resonance.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "cam"
+      ],
+      "counters": [
+        {
+          "id": "resonance",
+          "cap": 40
+        }
+      ],
+      "records": [
+        {
+          "id": "eff:Tuning",
+          "on": "fight_start",
+          "do": [
+            {
+              "counter": {
+                "id": "resonance",
+                "add": 5
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Turn the Force": {
+      "rule": "Returned Force hits apply 1 Qi Disruption stack.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "vo_vi"
+      ],
+      "records": [
+        {
+          "id": "eff:Turn the Force",
+          "on": "was_hit",
+          "limit": {
+            "per_pulse": 1
+          },
+          "if": [
+            {
+              "read": "event.amount",
+              "op": ">",
+              "value": 0
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "qi_disruption",
+                "stacks": 1,
+                "side": "foe"
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Turn the Herd": {
       "rule": "Cloud-Herding Lance: when your companion's hit lands within 1 s of one of your art hits, the foe's soonest art waits 0.3 s and your companion's next hit deals 30 % more.",
       "source": "world-depth:muc_van",
@@ -39815,6 +45770,32 @@
         }
       ]
     },
+    "Twin Talisman": {
+      "rule": "Talismans fired in quick succession deal L5 +15.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "tran_array"
+      ],
+      "records": [
+        {
+          "id": "eff:Twin Talisman",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "L5": 15,
+                "tags": [
+                  "talisman"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Twitch": {
       "rule": "While holding 20+ Thunder buff stacks, your basic attack cooldown is 10% shorter.",
       "source": "The Way",
@@ -40025,6 +46006,29 @@
             {
               "fire_art": {
                 "which": "last"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Unbound": {
+      "rule": "Your escape art ignores pursuer realm and tags, and anti-escape effects only halve its chance.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "tieu_dao"
+      ],
+      "records": [
+        {
+          "id": "eff:Unbound",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "escape": 25
               }
             }
           ]
@@ -40288,6 +46292,29 @@
               "gain_qi": {
                 "share": 0.1,
                 "of": "amount"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Unformed": {
+      "rule": "Your arts count as every base element for element-scoped bonuses, taking the largest bonus per layer.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "hon_don"
+      ],
+      "records": [
+        {
+          "id": "eff:Unformed",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "L5": 12
               }
             }
           ]
@@ -40685,6 +46712,36 @@
         }
       ]
     },
+    "Unroll the Landscape": {
+      "rule": "At 3 s into any fight unroll a painted landscape, granting +10 L4 ground resonance.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "hoa_paint"
+      ],
+      "records": [
+        {
+          "id": "eff:Unroll the Landscape",
+          "on": "always",
+          "if": [
+            {
+              "read": "time",
+              "op": ">=",
+              "value": 3.0
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "L4": 10
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Unshakable Soul": {
       "rule": "While linh lực is above 50%, your soul resistance gains +40 pp. Closes: Your ward strength is -30%.",
       "source": "The Way",
@@ -40839,6 +46896,29 @@
               "counter": {
                 "id": "unstamped_skip",
                 "set": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Untethered": {
+      "rule": "Curses placed on you last 1 pulse less (clamped 1-5 pulses).",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "nhan_qua"
+      ],
+      "records": [
+        {
+          "id": "eff:Untethered",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "curse_fast": 1
               }
             }
           ]
@@ -41005,6 +47085,19 @@
         }
       ]
     },
+    "Unwritten": {
+      "rule": "Technique mastery gain is +15%.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "hon_don"
+      ],
+      "not_run": true,
+      "host": "technique_mastery",
+      "records": []
+    },
     "Unyielding": {
       "rule": "No single hit can remove more than 25% of your max health.",
       "source": "The Way",
@@ -41112,6 +47205,19 @@
         }
       ]
     },
+    "Vein Ward": {
+      "rule": "Formations placed on a spirit vein require zero upkeep.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "tran_array"
+      ],
+      "not_run": true,
+      "host": "formation_upkeep",
+      "records": []
+    },
     "Verdict Stands": {
       "rule": "Your Thunder debuff stacks on a Slowed target cannot expire. Closes: Thunder stacks you lay on a foe that is not Slowed last 25 % shorter.",
       "records": [
@@ -41138,6 +47244,36 @@
         }
       ],
       "approx": "held from the first status landed while Slowed; the closing is not run"
+    },
+    "Vigil": {
+      "rule": "After 20 s of fight, your ward shields refill 5% of their value each pulse.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "thu_keep"
+      ],
+      "records": [
+        {
+          "id": "eff:Vigil",
+          "on": "pulse",
+          "if": [
+            {
+              "read": "time",
+              "op": ">=",
+              "value": 20.0
+            }
+          ],
+          "do": [
+            {
+              "shield": {
+                "refill": 0.05
+              }
+            }
+          ]
+        }
+      ]
     },
     "Voice in the Rain": {
       "rule": "Rain over the Long Lake, full set: while your Pine Rain falls, each heal you receive also gives you one Water buff stack and restores 1 % of your maximum linh lực; heals on you below a third of your health are 25 % stronger.",
@@ -41503,6 +47639,65 @@
         }
       ]
     },
+    "Wanderer of Heaven and Earth": {
+      "rule": "Fortune on the Road guarantees an encounter every 2nd new region. Closes: You cannot own a cave abode or spirit fields.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "tieu_dao"
+      ],
+      "not_run": true,
+      "host": "travel",
+      "records": []
+    },
+    "Wandering Feet": {
+      "rule": "+5% travel speed per region visited this year (cap +25%).",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "tieu_dao"
+      ],
+      "not_run": true,
+      "host": "travel",
+      "records": []
+    },
+    "Ward Array": {
+      "rule": "A standing ward formation grants a 10% max-linh-lực shield that refreshes every 10 s via reservation.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "tran_array"
+      ],
+      "records": [
+        {
+          "id": "eff:Ward Array",
+          "on": "pulse",
+          "limit": {
+            "cooldown": 10.0
+          },
+          "if": [
+            {
+              "read": "own.field_up",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "shield": {
+                "refill": 0.1
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Ward Written Inside": {
       "rule": "Lamp and Brush, full set (2 pieces): Laid Ward charges you lay while your Cold Night Lamp lantern charge is active are written twice, so each burns out only after a second foe crossing.",
       "source": "world-depth:suong_tung",
@@ -41749,6 +47944,19 @@
         }
       ]
     },
+    "Watchman": {
+      "rule": "Detect intruders at your guarded place one turn early.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "thu_keep"
+      ],
+      "not_run": true,
+      "host": "cave_abode",
+      "records": []
+    },
     "Water Begets Wood": {
       "rule": "Your Water buff stacks also count as Wood buff stacks. Closes: Earth arts you slot deal 50 % less.",
       "source": "Đạo Đồ",
@@ -41796,6 +48004,29 @@
             {
               "mod": {
                 "no_regen": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Water Takes the Blow": {
+      "rule": "Crits against you deal 20% less bonus crit damage.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "vo_vi"
+      ],
+      "records": [
+        {
+          "id": "eff:Water Takes the Blow",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "block": 10
               }
             }
           ]
@@ -41973,6 +48204,43 @@
         }
       ]
     },
+    "Wear": {
+      "rule": "Each Eroded stack on the target also lowers its block rating by 4.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "hon_don"
+      ],
+      "counters": [
+        {
+          "id": "eroded_applied",
+          "cap": 8,
+          "each_for": 4.0
+        }
+      ],
+      "records": [
+        {
+          "id": "eff:Wear",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.counter.eroded_applied",
+              "op": ">=",
+              "value": 3
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "ignore_block": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Weighed": {
       "rule": "Weight of the Heavenly Balance: a foe hit by your seal art (a seal-tagged hit that lands) carries a Weight, an Earth stack for 6 s; with it the foe is cursed with Heavy Breath (its arts cost 25 % more, the engine's nearest to 20 %) for 6 s, which curses clamp to 5 s. The dialogue half (a lie told to you while it carries the Weight is known) is not a fight rule: NPC Interaction & Dialogue's.",
       "source": "world-depth:thien_xu",
@@ -42039,6 +48307,19 @@
           ]
         }
       ]
+    },
+    "Well Fed": {
+      "rule": "With a meal buff active, heart demon decays by 1 each week.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "dan"
+      ],
+      "not_run": true,
+      "host": "tam_ma",
+      "records": []
     },
     "Wetland": {
       "rule": "On water ground, your Water buff stacks are 50% stronger.",
@@ -42194,6 +48475,41 @@
               "counter": {
                 "id": "next_pearl_ice",
                 "set": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "What Is Drawn Becomes Real": {
+      "rule": "Your ink beast's power share rises to 25% of your thần thức ratio and splits across two damage types. Closes: Your own arts deal 25% less (L2 -25).",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "hoa_paint"
+      ],
+      "records": [
+        {
+          "id": "eff:What Is Drawn Becomes Real",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "companion_power": 25
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:What Is Drawn Becomes Real closes",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "L2": -25
               }
             }
           ]
@@ -42791,6 +49107,72 @@
         }
       ]
     },
+    "White Silence": {
+      "rule": "Your first hit each fight applies 10 Ice stacks for 8 pulses.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "bang"
+      ],
+      "records": [
+        {
+          "id": "eff:White Silence",
+          "on": "hit_landed",
+          "limit": {
+            "per_fight": 1
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "ice",
+                "n": 10,
+                "for": 8,
+                "side": "foe"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Wild Shape": {
+      "rule": "Borrow the Beast grants L5 = 0.5x companion share (cap +40). Closes: Your arts other than basic attack deal 20% less (L2 -20).",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "thu"
+      ],
+      "records": [
+        {
+          "id": "eff:Wild Shape",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "L5": 40,
+                "kind": "basic"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Wild Shape closes",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "L2": -20,
+                "kind": "art"
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Wildfire": {
       "rule": "When one of your Burn batches runs out, half its stacks rekindle as a new batch for 2 pulses, once per batch.",
       "source": "Đạo Đồ",
@@ -42928,6 +49310,36 @@
               "mod": {
                 "crit": 1,
                 "element": "thunder"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Wind and Water": {
+      "rule": "Tap the Vein works on any ground where you have laid a formation. Closes: Your formations cost double upkeep.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "tran_array"
+      ],
+      "records": [
+        {
+          "id": "eff:Wind and Water",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.field_up",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "regen": 0.02
               }
             }
           ]
@@ -43970,6 +50382,61 @@
         }
       ]
     },
+    "Write the Character": {
+      "rule": "Every 3 consecutive art firings completes a character and launches a finishing stroke trigger hit.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "hoa_paint"
+      ],
+      "counters": [
+        {
+          "id": "brush_strokes",
+          "cap": 3
+        }
+      ],
+      "records": [
+        {
+          "id": "eff:Write the Character count",
+          "on": "art_fired",
+          "do": [
+            {
+              "counter": {
+                "id": "brush_strokes",
+                "add": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Write the Character finish",
+          "on": "art_fired",
+          "if": [
+            {
+              "read": "own.counter.brush_strokes",
+              "op": ">=",
+              "value": 3
+            }
+          ],
+          "do": [
+            {
+              "free_hit": {
+                "c": 0.6,
+                "dtype": "chaos"
+              }
+            },
+            {
+              "counter": {
+                "id": "brush_strokes",
+                "set": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
     "Written in the Ledger": {
       "rule": "Ruin Ledger Scripture (passive art, layer 3, authored wish d12): every damaging hit you take (at most 1 per pulse) marks a Debt counter for 10 s; firing Gathered Ruin Verdict spends those Debt counters to deal +15 % more damage per Debt.",
       "source": "authored",
@@ -44167,6 +50634,51 @@
             {
               "mod": {
                 "L5": 16
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Yield and Return": {
+      "rule": "Dampen incoming hits by 15% before ward shields and return the softened damage as a Force trigger.",
+      "source": "The Way",
+      "hosts": [
+        "dao"
+      ],
+      "host_dao": [
+        "vo_vi"
+      ],
+      "records": [
+        {
+          "id": "eff:Yield and Return damp",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "dampen_taken": 15
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Yield and Return ret",
+          "on": "was_hit",
+          "limit": {
+            "per_pulse": 2
+          },
+          "if": [
+            {
+              "read": "event.amount",
+              "op": ">",
+              "value": 0
+            }
+          ],
+          "do": [
+            {
+              "return_damage": {
+                "share": 0.15,
+                "dtype": "force"
               }
             }
           ]

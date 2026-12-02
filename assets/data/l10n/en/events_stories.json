@@ -182,6 +182,765 @@
     "st_abode_3": {
       "title": "Lần ghé thứ ba: thạch thất di bảo",
       "text": "Thạch thất sâu nhất của cổ động phủ tại {place} hiện ra trước mắt: trên bàn đá là một bình linh thạch cổ cùng kiện pháp khí còn ánh quang."
+    },
+    "story_dao_awaken_luc_han_chu": {
+      "name": "Blood Saber on the Mist-Shore Gunwale",
+      "log_done": "{player} watched Lục Hàn Chu swing his grappling hook to shatter the encirclement on the mist shore, awakening to Đao Đạo.",
+      "log_failed": "{player} stayed out of Lục Hàn Chu's skirmish over the pearl beds.",
+      "log_timeout": "The waters off the mist shore grew calm, and the desperate battle that sparked Lục Hàn Chu's Đao Đạo faded into the open sea."
+    },
+    "story_dao_awaken_on_sa_ngoc": {
+      "name": "Warm Jade Holding the Desert Pavilion",
+      "log_done": "{player} stood beside Ôn Sa Ngọc to hold Sa Mạc Các against the closure decree, witnessing her awaken to Ngọc Đạo.",
+      "log_failed": "{player} departed Sa Mạc Các, leaving Ôn Sa Ngọc to face the recall decree alone.",
+      "log_timeout": "Windblown sand swept across the old eaves of Sa Mạc Các, and the moment Ôn Sa Ngọc raised her jade formation passed into history."
+    },
+    "story_dao_awaken_kha_tinh_ba": {
+      "name": "Midnight Relief Valve of Băng Phách",
+      "log_done": "{player} held the Băng Phách Vein with Kha Tĩnh Ba against the subterranean flare, witnessing him awaken to Thủ Đạo.",
+      "log_failed": "{player} left the tunnels of the Băng Phách Vein, leaving Kha Tĩnh Ba to stand watch alone.",
+      "log_timeout": "The tremors beneath the Băng Phách Vein subsided, and Kha Tĩnh Ba's silent vow of guardianship settled deep into the glacial stone."
+    },
+    "story_dao_awaken_nguy_thanh_han": {
+      "name": "Gambit of Truth and Illusion at the Envoys' Table",
+      "log_done": "{player} watched Ngụy Thanh Hàn lay down ledgers and intercepted letters to force Thiên Xu to yield, awakening to Hư Thực Đạo.",
+      "log_failed": "{player} withdrew from the envoys' tea table, taking no part in Ngụy Thanh Hàn's battle of wits.",
+      "log_timeout": "The diplomatic tea concluded, and Ngụy Thanh Hàn's sleight of hand quietly disappeared into the old archives."
+    },
+    "story_dao_awaken_quach_lam": {
+      "name": "The Tax Ledger Hidden in the Night",
+      "log_done": "{player} watched Quách Lẫm slip free of Hàn Luật Đường's audit, melting into the shadows to awaken to Ám Đạo.",
+      "log_failed": "{player} steered clear of the treasury inspection, taking no part in Quách Lẫm's escape.",
+      "log_timeout": "The torches in the treasury went out, and Quách Lẫm's figure vanished with the tax ledger into the mist-shore night."
+    },
+    "story_dao_awaken_ton_han_thach": {
+      "name": "Stone Body Barring the Đà Linh Road",
+      "log_done": "{player} stood shoulder to shoulder with Tôn Hàn Thạch to hold the caravan against blood-saber raiders on the Đà Linh Road, witnessing him awaken to Thổ Đạo.",
+      "log_failed": "{player} avoided the ambush on the Đà Linh Road, leaving Tôn Hàn Thạch to make his last stand alone.",
+      "log_timeout": "Sandstorms erased the bloodstains along the Đà Linh Road, and Tôn Hàn Thạch's lone stand became a frontier legend."
+    },
+    "story_dao_awaken_vien_chuoc": {
+      "name": "A Roll of the Dice for the Snow Furnace",
+      "log_done": "{player} watched Viên Chước wager his last pouch of spirit ash and refine a miraculous pill, awakening to Mệnh Đạo.",
+      "log_failed": "{player} walked away from the snow-house gambling den, leaving Viên Chước to shoulder his own wager.",
+      "log_timeout": "The rattle of dice in the snow house fell silent, and Viên Chước's reckless gamble drifted into gossip among guest elders."
+    },
+    "story_dao_awaken_nhiem_thanh_lam": {
+      "name": "The Unfading Crimson Silk of Lam Điện",
+      "log_done": "{player} watched Nhiễm Thanh Lam unseal her vat of unfading crimson dye for Chức Hà Các, awakening to Kỹ Đạo.",
+      "log_failed": "{player} left the Lam Điện dye-works before Nhiễm Thanh Lam unsealed her hidden vat.",
+      "log_timeout": "The scent of indigo still lingered over Lam Điện, while Nhiễm Thanh Lam's secret unfading crimson receded into the years."
+    },
+    "story_dao_awaken_thoi_tri_tiet": {
+      "name": "The Rain-Calling Debt of the Great Drought",
+      "log_done": "{player} watched Thời Tri Tiết take the rain-calling debt upon himself in the abbey master's stead, awakening to Nhân Quả Đạo.",
+      "log_failed": "{player} departed Cốc Vũ Quán before the creditors of Thu Trì came to collect the drought debt from Thời Tri Tiết.",
+      "log_timeout": "The great drought passed, and Thời Tri Tiết's rain-sale contract was filed away in the ledgers of Cốc Vũ Quán."
+    },
+    "story_dao_awaken_muc_tiem_uyen": {
+      "name": "The Hidden Pond Keeping the Moon Fish",
+      "log_done": "{player} protected the last school of spirit fish in the hidden pond alongside Mục Tiềm Uyên, witnessing him awaken to Điếu Đạo.",
+      "log_failed": "{player} left the banks of Hàm Nguyệt Marsh, leaving Mục Tiềm Uyên to guard his secret pond alone.",
+      "log_timeout": "False moon-lanterns shone over the barren shallows, and the secret of Mục Tiềm Uyên's spirit-fish pond sank quietly out of sight."
+    },
+    "story_dao_awaken_dang_bich_luu": {
+      "name": "The Spring Flood Raft Carrying Her Son",
+      "log_done": "{player} escorted Đằng Bích Lưu and her son across the spring flood rapids, witnessing her awaken to Thủy Đạo.",
+      "log_failed": "{player} watched the raging flood from the bank and did not board Đằng Bích Lưu's final raft.",
+      "log_timeout": "The spring flood receded downstream, carrying the tale of Đằng Bích Lưu's maternal voyage far down the river."
+    },
+    "story_dao_awaken_tong_thu_tin": {
+      "name": "An Unaltered Ledger Before the Vault Storm",
+      "log_done": "{player} watched Tông Thủ Tín keep every brushstroke true when the treasury scandal broke, awakening to Nhân Quả Đạo.",
+      "log_failed": "{player} left Kế Toán Đường, leaving Tông Thủ Tín to weather the storm over the accounts alone.",
+      "log_timeout": "The clatter of abacus beads in Kế Toán Đường died away, and Tông Thủ Tín's upright ledger was locked back in its wooden cabinet."
+    },
+    "story_dao_awaken_su_thu_thuy": {
+      "name": "A Shield Amid the Old Orchard",
+      "log_done": "{player} held the old orchard intact between two battle lines with Sử Thu Thủy, witnessing her awaken to Thủ Đạo.",
+      "log_failed": "{player} withdrew from the border between Tử Điện and Thính Vũ, leaving Sử Thu Thủy to stand guard alone.",
+      "log_timeout": "The smoke of border strife cleared, and the old orchard Sử Thu Thủy had quietly ransomed remained peacefully green."
+    },
+    "story_dao_awaken_lan_vien_pham": {
+      "name": "Dream of the Southern Sea Rudder",
+      "log_done": "{player} watched Lận Viễn Phàm turn a forged-share scheme into a true voyage out to sea, awakening to Mộng Đạo.",
+      "log_failed": "{player} departed Cô Vụ Đảo, leaving Lận Viễn Phàm alone with the Southern Sea chart.",
+      "log_timeout": "Fog closed over the docks of Cô Vụ Đảo, and Lận Viễn Phàm's dream of the Southern Sea dissolved into the tide."
+    },
+    "story_dao_awaken_thinh_kinh_han": {
+      "name": "Sword Heart in True Battle",
+      "log_done": "{player} fought beside Thịnh Kinh Hàn to hold Nhạn Đường's line in live combat, witnessing him awaken to Kiếm Đạo.",
+      "log_failed": "{player} withdrew from the fierce battlefield, leaving Thịnh Kinh Hàn to test his sword heart alone.",
+      "log_timeout": "The smoke of battle dispersed, and the ring of swords from Thịnh Kinh Hàn's first real fight faded into silence."
+    },
+    "story_dao_awaken_tu_binh_hanh": {
+      "name": "The Verdict That Overturned Hành Đường",
+      "log_done": "{player} watched Từ Bình Hành personally overturn Hành Đường's wrongful verdict in open court, awakening to Thiên Đạo.",
+      "log_failed": "{player} left Hành Đường, taking no part in Từ Bình Hành's hearing to reverse the sentence.",
+      "log_timeout": "The brass scales of Hành Đường came to rest once more, and the case that tested Từ Bình Hành's sense of justice drew to a close."
+    },
+    "story_dao_awaken_thuong_bach_pham": {
+      "name": "The Wreckwood Ferry Across Cửu Khúc",
+      "log_done": "{player} launched the wreckwood ferry with Thương Bạch Phàm and confronted Giang Cửu Khúc, witnessing her awaken to Thủy Đạo.",
+      "log_failed": "{player} left the Đà Công boatyard, leaving Thương Bạch Phàm to face Giang Cửu Khúc alone.",
+      "log_timeout": "The waters of Cửu Khúc rolled onward, and Thương Bạch Phàm's ferry of restitution slipped into the morning mist."
+    },
+    "story_dao_awaken_nhac_thuan_nhuong": {
+      "name": "Bitter Lees on the Night of the Deed",
+      "log_done": "{player} watched Nhạc Thuần Nhưỡng taste the bitterness of his sweet-spring wine on the night of the deed, awakening to Tửu Đạo.",
+      "log_failed": "{player} left the sweet-spring cellar, taking no part in Nhạc Thuần Nhưỡng's scheming night of wine.",
+      "log_timeout": "The aroma of fermenting mash in the old cellar faded, and Nhạc Thuần Nhưỡng's deed to mortgage the infirmary sank into stupor."
+    },
+    "story_dao_awaken_nguy_tram_am": {
+      "name": "The Soundless Bell in the Casting Pit",
+      "log_done": "{player} watched Ngụy Trầm Âm strike the never-rung bell on the night his last ear fell silent, awakening to Cầm Đạo.",
+      "log_failed": "{player} left the casting pit of Tằng Loan Phong, leaving Ngụy Trầm Âm alone before the ancient bell.",
+      "log_timeout": "The foundry at Tằng Loan Phong grew cold, and the lingering tremor of Ngụy Trầm Âm's ancient bell faded into the mountain rock."
+    },
+    "story_dao_awaken_kha_trieu_phi": {
+      "name": "Swift Seals Seizing Nam Phố Hall",
+      "log_done": "{player} watched Kha Triêu Phi produce the ledger of lost war orders and seize the contest seal, awakening to Ấn Đạo.",
+      "log_failed": "{player} left the Nam Phố dueling hall, taking no part in Kha Triêu Phi's bid for authority.",
+      "log_timeout": "The cinnabar ink on the contest stage dried, and Kha Triêu Phi's seizure of the seal closed amid the turmoil of Nam Phố."
+    },
+    "story_dao_awaken_dong_kien_luy": {
+      "name": "Sober War Drums Over Lạc Nhạn Lake",
+      "log_done": "{player} watched Đổng Kiên Lũy beat the frontline war drum sober for the first time on Lạc Nhạn Lake, awakening to Thể Đạo.",
+      "log_failed": "{player} left the Lạc Nhạn Lake battleground, leaving Đổng Kiên Lũy to strike the charge drum alone.",
+      "log_timeout": "The surface of Lạc Nhạn Lake ceased to shudder with drumbeats, and Đổng Kiên Lũy's blood-soaked triumph drifted away on the seasonal wind."
+    },
+    "story_dao_awaken_me_phu_van": {
+      "name": "Ink Beasts Fighting for the Đàm Ảnh Stall",
+      "log_done": "{player} watched Mễ Phù Vân rouse the ink beasts from his door-guard paintings during the trade brawl, awakening to Họa Đạo.",
+      "log_failed": "{player} left Trì Quán in Đàm Ảnh City, staying out of Mễ Phù Vân's dispute over calligraphy and painting.",
+      "log_timeout": "The black ink on the doors of Trì Quán dried, and Mễ Phù Vân's scroll-trade clash quieted down."
+    },
+    "story_dao_awaken_dien_phong_nien": {
+      "name": "Four Hundred Sacks of Rice for Hoàng Vân",
+      "log_done": "{player} opened the hidden granary with Điền Phong Niên to feed starving Hoàng Vân City, witnessing him awaken to Bồ Đề Đạo.",
+      "log_failed": "{player} left Hoàng Vân City, leaving Điền Phong Niên to break the granary seal alone.",
+      "log_timeout": "The winter famine in Hoàng Vân City passed, yet the kindness of Điền Phong Niên's hidden granary lived on in the people's hearts."
+    },
+    "story_dao_awaken_phan_vong_hai": {
+      "name": "The Pirate Saber Cleaving the Waves",
+      "log_done": "{player} watched Phàn Vọng Hải raise the sunken saber from the seabed and hold the deck, awakening to Thủy Đạo.",
+      "log_failed": "{player} left the warship deck off Thạch Cơ City, leaving Phàn Vọng Hải to handle both sides alone.",
+      "log_timeout": "The tide off Thạch Cơ City ebbed, and the tale of Phàn Vọng Hải's pirate saber vanished beneath the seafoam."
+    },
+    "story_dao_awaken_vuu_cam_thu": {
+      "name": "The Valuation Ledger of Chiến Lợi Đường",
+      "log_done": "{player} watched Vưu Cẩm Thư open the valuation ledger of Chiến Lợi Đường and appraise the Hồng Mai Sword, awakening to Kỹ Đạo.",
+      "log_failed": "{player} left Tín Đường, leaving Vưu Cẩm Thư to face the Sào Formation debt alone.",
+      "log_timeout": "The bronze doors of Chiến Lợi Đường swung shut, and Vưu Cẩm Thư's valuation ledger was locked away once more."
+    },
+    "story_dao_awaken_hach_chu_lang": {
+      "name": "Blood Grudge Before the Snows of Đan Sơn",
+      "log_done": "{player} held the Đan Sơn Vein pass with Hách Chu Lăng when Cố Dạ Lan returned before first snow, witnessing her awaken to Hận Đạo.",
+      "log_failed": "{player} left the red cliffs of Đan Sơn, leaving Hách Chu Lăng to confront her old blood feud alone.",
+      "log_timeout": "The season's first snow blanketed the Đan Sơn pass, burying Hách Chu Lăng's blood grudge beneath the red grit."
+    },
+    "story_dao_awaken_ke_chu_sa": {
+      "name": "Testing the Poison Pill at Chu Sa Spring",
+      "log_done": "{player} watched Kế Chu Sa swallow an untested substitute pill herself to prove her recipe, awakening to Độc Đạo.",
+      "log_failed": "{player} left the furnace at Chu Sa Spring, taking no part in Kế Chu Sa's venom-laced confrontation.",
+      "log_timeout": "The cinnabar smoke around the pill furnace dispersed, and Kế Chu Sa's brazen trial closed behind the stone door."
+    },
+    "story_dao_awaken_lo_van_khanh": {
+      "name": "Forbidden Thiều Airs in Cipher Notation",
+      "log_done": "{player} watched Lộ Văn Khánh finish his flute-fingering cipher and play the forbidden air in Thiều Âm Market, awakening to Cầm Đạo.",
+      "log_failed": "{player} left Kích Khánh Đường, missing the night Lộ Văn Khánh performed the forbidden air.",
+      "log_timeout": "The night flute over Thiều Âm Market fell silent, and Lộ Văn Khánh's cipher score was tucked quietly back into its wooden case."
+    },
+    "story_dao_awaken_thich_hong_linh": {
+      "name": "True Flame on the Dueling Steps",
+      "log_done": "{player} watched Thích Hồng Linh push her feather fan past its breaking point on the dueling steps, awakening to Hỏa Đạo.",
+      "log_failed": "{player} left the dueling steps, staying out of Thích Hồng Linh's desperate bout.",
+      "log_timeout": "The charred feather ash blew off the stone steps, and Thích Hồng Linh's bitter duel passed into memory."
+    },
+    "story_dao_awaken_sai_mo_kiem": {
+      "name": "Obsession Over Three Moves from Year 1130",
+      "log_done": "{player} watched Sài Mộ Kiếm face Tư Không Hạc Niên in the long-craved rematch, awakening to Si Đạo.",
+      "log_failed": "{player} departed Tầm Kiếm Đường, declining to watch Sài Mộ Kiếm's obsessed rematch.",
+      "log_timeout": "The gate of Tầm Kiếm Đường closed again, and Sài Mộ Kiếm's fixation on the defeat of 1130 sank into twilight."
+    },
+    "story_dao_awaken_boc_tram_chu": {
+      "name": "Full Moon and Three Ships Over the Kình Nha Wreck",
+      "log_done": "{player} watched Bộc Trầm Chu raise his wine gourd and laugh amid the three-ship melee over the Kình Nha wreck, awakening to Tửu Đạo.",
+      "log_failed": "{player} left Tinh Hán Harbor, leaving Bộc Trầm Chu to deal with selling the same coordinates three times.",
+      "log_timeout": "The full moon over the Kình Nha waters set, and Bộc Trầm Chu's drunken laughter dissolved into the salt wind."
+    },
+    "story_dao_awaken_dang_quan_binh": {
+      "name": "True Scales at Dawn in Song Kiều",
+      "log_done": "{player} caught Chân Kim Các's shaved weights red-handed in the square alongside Đặng Quân Bình, witnessing her awaken to Thiên Đạo.",
+      "log_failed": "{player} left Song Kiều Square, leaving Đặng Quân Bình to handle the rigged scales alone.",
+      "log_timeout": "Morning light stretched across both ends of Song Kiều, and Đặng Quân Bình's exposure of the false weights drew to a close."
+    },
+    "story_dao_awaken_hinh_thu_tinh": {
+      "name": "Unmovable Vow Upon the Tinh Tủy Vein",
+      "log_done": "{player} stood with Hình Thủ Tinh to hold the peak of the Tinh Tủy Vein when the 803 watch-log resurfaced, witnessing him awaken to Thủ Đạo.",
+      "log_failed": "{player} left the peak of the Tinh Tủy Vein, leaving Hình Thủ Tinh to guard the post alone.",
+      "log_timeout": "Cold starlight veiled the peak of the Tinh Tủy Vein, and Hình Thủ Tinh's unmoving silhouette merged into the mountain stone."
+    },
+    "story_dao_awaken_nhiep_minh_tien": {
+      "name": "Sealed War Proclamation and Charging Spear",
+      "log_done": "{player} watched Nhiếp Minh Tiễn leave her desk to take up a spear and charge beneath the banners of Ngũ Trấn Bắc, awakening to Thương Đạo.",
+      "log_failed": "{player} steered clear of the marching host, missing the hour Nhiếp Minh Tiễn stamped the war proclamation.",
+      "log_timeout": "The dust of the departing host settled on the horizon, and Nhiếp Minh Tiễn's war proclamation passed into the chronicles."
+    },
+    "story_dao_awaken_trong_khac_ky": {
+      "name": "Two Receipts in Kiều Đình Court",
+      "log_done": "{player} watched Trọng Khắc Kỷ talk his way out from between two incriminating receipts in Kiều Đình, awakening to Hư Thực Đạo.",
+      "log_failed": "{player} left Kiều Đình in Thạch Kiều, leaving Trọng Khắc Kỷ to face the verdict-selling scandal alone.",
+      "log_timeout": "The chaotic hearing in Kiều Đình adjourned, and Trọng Khắc Kỷ's shameless inversion of black and white became a laughingstock."
+    },
+    "story_dao_awaken_kieu_man_lau": {
+      "name": "Rainproof Brushwork at the Bắc Đẩu Pass",
+      "log_done": "{player} watched Kiều Mãn Lâu steal Họa Tinh Đường's rainproof talisman brushwork and slip past Thiên Xu's gate, awakening to Thâu Đạo.",
+      "log_failed": "{player} left the Thu Trì Rain Night Market, staying clear of Kiều Mãn Lâu's counterfeit talisman scheme.",
+      "log_timeout": "The night rain over Thu Trì ceased, and Kiều Mãn Lâu's flawless counterfeit Bắc Đẩu talisman vanished into the crowd."
+    },
+    "story_dao_awaken_hua_thanh_diem": {
+      "name": "Tea-Scent Cipher Through the Storm",
+      "log_done": "{player} escorted Hứa Thanh Diêm and her tea-cipher peace accord through the ambush, witnessing her awaken to Vụ Đạo.",
+      "log_failed": "{player} left the envoy road, leaving Hứa Thanh Diêm to walk alone into the mist-veiled ambush.",
+      "log_timeout": "The fragrance of the tea-cipher accord cooled with the monsoon, and envoy Hứa Thanh Diêm's silhouette faded into mountain cloud."
+    },
+    "story_dao_awaken_ninh_tich_dang": {
+      "name": "Wick Shears Dropped in the Soul Vault",
+      "log_done": "{player} shielded the living soul lamp alongside Ninh Tịch Đăng against Lệ Tiêu Hồn's order, witnessing her awaken to Hồn Đạo.",
+      "log_failed": "{player} left the Thính Vũ Soul Vault, leaving Ninh Tịch Đăng to face the ruthless command alone.",
+      "log_timeout": "The soul lamps in the dark cellar flickered low, and the clatter of Ninh Tịch Đăng's dropped shears sank into stillness."
+    },
+    "story_dao_awaken_bao_thu_xuong": {
+      "name": "Dirge for the Drowned on the Cold Wind",
+      "log_done": "{player} watched Bào Thu Xướng sing the drowned spirits free of the jade pallets, awakening to Hoàng Tuyền Đạo.",
+      "log_failed": "{player} left the burial grounds of Thu Phần Các, leaving Bào Thu Xướng to face the first-frost jade inspection alone.",
+      "log_timeout": "The season's first cold wind swept the old graves, and Bào Thu Xướng's soul-sending song dissolved into autumn mist."
+    },
+    "story_dao_awaken_khong_duong_quy": {
+      "name": "The Old Herb Garden Blooming Amid the Fields",
+      "log_done": "{player} watched Bách Thảo Viện's lost medicinal herbs burst into bloom together beside Khổng Đương Quy, witnessing her awaken to Đan Đạo.",
+      "log_failed": "{player} left the fields of Thúy Vi without staying to witness Khổng Đương Quy's rare bloom.",
+      "log_timeout": "The spring herb scent faded over the fields, and Khổng Đương Quy's rare Bách Thảo Viện blossoms quietly closed."
+    },
+    "story_dao_awaken_bien_van_tinh": {
+      "name": "Wind-Step Out of the Frozen Ferry Trap",
+      "log_done": "{player} watched Biện Vãn Tình glide free of the frozen-ferry ambush without drawing steel, awakening to Phong Nguyệt Đạo.",
+      "log_failed": "{player} left the icy border landing, leaving Biện Vãn Tình to face Hướng Dạ Đăng's wrath alone.",
+      "log_timeout": "The cold wind over the old landing stilled, and Biện Vãn Tình's cloud-light footsteps disappeared behind the frosted willows."
+    },
+    "story_dao_awaken_du_tuc_doan": {
+      "name": "Sentence on Green-Door Day in Lam Yên",
+      "log_done": "{player} watched Dư Tục Đoạn calmly accept guilt for giving wound-healing pills to the poor, awakening to Bồ Đề Đạo.",
+      "log_failed": "{player} left the Lam Yên Market Infirmary, leaving Dư Tục Đoạn to face Đan Lô Đường's inquiry alone.",
+      "log_timeout": "Green-Door Day in Lam Yên Market came to a close, while Dư Tục Đoạn's unrepentant compassion lived on among the townsfolk."
+    },
+    "story_dao_awaken_lo_da_huong": {
+      "name": "Hunt for the Thousand-Year Ginseng",
+      "log_done": "{player} fought alongside Lô Dã Hương and her silver martens to claim the thousand-year ginseng in the deep woods, witnessing her awaken to Thú Đạo.",
+      "log_failed": "{player} left the forest hunting ground, leaving Lô Dã Hương and her silver martens to contest the ginseng alone.",
+      "log_timeout": "The scent of deep-forest ginseng faded on the mountain breeze, closing Lô Dã Hương's hunt of a lifetime."
+    },
+    "story_dao_awaken_nhac_chinh_hanh": {
+      "name": "End of the Ten-Year Exception",
+      "log_done": "{player} watched Nhạc Chính Hành refuse to rubber-stamp Quản Ảnh Hồ's exception and confront the truth, awakening to Thổ Đạo.",
+      "log_failed": "{player} left Thúy Vi's Luật Đường, leaving Nhạc Chính Hành to face the secret of the mirror art alone.",
+      "log_timeout": "The ten-year exemption turned another page, and Nhạc Chính Hành's resolve settled deep along the mountainside."
+    },
+    "story_dao_awaken_tong_thoi_kim": {
+      "name": "One Sword Not Made for War",
+      "log_done": "{player} watched Tống Thối Kim draw his one flawless sword before the Tẩy Kiếm Tuyền smithy, awakening to Kỹ Đạo.",
+      "log_failed": "{player} left the Tẩy Kiếm Tuyền forge, leaving Tống Thối Kim to face the hall master's fury alone.",
+      "log_timeout": "The coals of Tẩy Kiếm Tuyền cooled, and Tống Thối Kim's unblemished masterwork passed into legend."
+    },
+    "story_dao_awaken_bo_hanh_lam": {
+      "name": "Sleeve Cipher of Two Hundred Pill Recipes",
+      "log_done": "{player} watched Bồ Hạnh Lâm pass on the sleeve cipher of two hundred pill recipes before the poison took hold, awakening to Sư Đạo.",
+      "log_failed": "{player} left Tùng Đào's Đan Phòng, leaving Bồ Hạnh Lâm alone with the secret in his sleeve.",
+      "log_timeout": "The herbal fragrance in Đan Phòng thinned, and the two hundred pill recipes in Bồ Hạnh Lâm's memory faded into the years."
+    },
+    "story_dao_awaken_chu_lan_giang": {
+      "name": "A Smile Traded for Concessions at Thạch Kiều",
+      "log_done": "{player} watched Chử Lan Giang turn Doãn Ngọc Hành's smile back upon him at the Thạch Kiều summit, awakening to Mị Đạo.",
+      "log_failed": "{player} left the Thạch Kiều conference hall, taking no part in Chử Lan Giang's verbal duel.",
+      "log_timeout": "The envoys' tea at Thạch Kiều ended, and Chử Lan Giang's razor-sharp persuasion passed into the diplomatic files."
+    },
+    "story_dao_awaken_tan_mac_bach": {
+      "name": "Driving Home the Boundary Stakes of Thương Tùng",
+      "log_done": "{player} stood with Tân Mặc Bách as he used Thiên Xu's own survey tallies to lock down the Thương Tùng Vein border, witnessing him awaken to Thủ Đạo.",
+      "log_failed": "{player} left the Thương Tùng Vein, leaving Tân Mặc Bách to face the Thiên Xu survey crew alone.",
+      "log_timeout": "Green moss crept over the boundary stones of the Thương Tùng Vein, and Tân Mặc Bách's border standoff gradually quieted."
+    },
+    "story_dao_awaken_dich_kinh_lam": {
+      "name": "Six Pine Stakes on a Thanh Tùng Village Night",
+      "log_done": "{player} watched Địch Kinh Lâm expose the secret order of 1172 to restore honor to six fallen patrolmen, awakening to Hiệp Đạo.",
+      "log_failed": "{player} left the pine woods of Thanh Tùng Village, leaving Địch Kinh Lâm to face the truth of the old order alone.",
+      "log_timeout": "Wind sighed through the Thanh Tùng pines over six nameless graves, and the truth of the 1172 secret order sank into the night."
+    },
+    "story_dao_awaken_lich_huong_tram": {
+      "name": "An Incense Stick Burning One Breath Beyond",
+      "log_done": "{player} watched Lịch Hương Trầm expose the adulterated resin and roll an incense stick that stretched time, awakening to Thời Đạo.",
+      "log_failed": "{player} left the Incense Hall of Lãnh Hương Viện, leaving Lịch Hương Trầm to audit each batch of resin alone.",
+      "log_timeout": "Aloeswood smoke drifted slowly away from Lãnh Hương Viện, closing the mystery of Lịch Hương Trầm's extra-breath incense."
+    },
+    "story_dao_awaken_lo_thu_ha": {
+      "name": "The Dike Logbook Restoring Her Son's Name",
+      "log_done": "{player} matched the dike logbook alongside Lộ Thu Hà to clear her fallen son's name, witnessing her awaken to Nhân Quả Đạo.",
+      "log_failed": "{player} left the Hà Đường embankment, leaving Lộ Thu Hà to carry her timekeeping ledger to seek justice alone.",
+      "log_timeout": "Autumn river water lapped softly against the dike, while Lộ Thu Hà's meticulous patrol timestamps sank into history."
+    },
+    "story_dao_awaken_tu_tich_coc": {
+      "name": "One Percent of the Harvest Halting a Winter War",
+      "log_done": "{player} watched Từ Tích Cốc use his secret granary to carry Tùng Đào through winter without going to war, awakening to Thủ Đạo.",
+      "log_failed": "{player} left the Lâm Hạ Town granary, leaving Từ Tích Cốc to face the war hawk faction alone.",
+      "log_timeout": "Winter snow melted off the Lâm Hạ granary eaves, and Từ Tích Cốc's reserve storehouse was quietly locked once more."
+    },
+    "story_dao_awaken_cu_dong_moc": {
+      "name": "Storm-Pine Zither Echoing the Soul of 1011",
+      "log_done": "{player} watched Cù Đồng Mộc complete his storm-pine zither ringing with the exact voice of the 1011 instrument, awakening to Kỹ Đạo.",
+      "log_failed": "{player} left the Cầm Tượng Town workshop, leaving Cù Đồng Mộc alone to test his tonewood.",
+      "log_timeout": "Storm-pine shavings blanketed the workshop floor, and the resonance of Cù Đồng Mộc's twin zither faded into the gorge walls."
+    },
+    "story_dao_awaken_kha_thuy_cung": {
+      "name": "Standing Across the Threshold Before Thúy Vi",
+      "log_done": "{player} watched Kha Thủy Cùng bar the abbey door alone and take every blame in the young acolytes' stead, awakening to Thiền Đạo.",
+      "log_failed": "{player} left the mountain gate of Vân Khởi Quán, leaving Kha Thủy Cùng to face Thúy Vi's envoys alone.",
+      "log_timeout": "Oil-lamp smoke in Vân Khởi Quán settled gently, while Kha Thủy Cùng's vow to shelter his young disciples echoed at the threshold."
+    },
+    "story_dao_awaken_lanh_xuan_gian": {
+      "name": "The Last Mica Vein Behind the Mirror",
+      "log_done": "{player} watched Lãnh Xuân Giản unseal the final pure mica vein to raise a refracting mirror formation, awakening to Ngọc Đạo.",
+      "log_failed": "{player} left the stone cellar of Vân Khởi Quán, leaving Lãnh Xuân Giản to deal with the hidden mica vein alone.",
+      "log_timeout": "The glimmer inside the mica cellar dimmed, and Lãnh Xuân Giản's final hidden vein withdrew into shadow."
+    },
+    "story_dao_awaken_chan_dinh_lan": {
+      "name": "Wave-Breaking Seal Against the Century Surge",
+      "log_done": "{player} held the bay with Chân Định Lan as she stamped the Wave-Breaking Seal into the century storm surge, witnessing her awaken to Thổ Đạo.",
+      "log_failed": "{player} retreated to high ground from the sea storm, leaving Chân Định Lan to face the storm surge alone.",
+      "log_timeout": "The once-in-a-century tempest swept past the bay, leaving Chân Định Lan's stone seawall standing firm against the salt gale."
+    },
+    "story_dao_awaken_trieu_ngu_lang": {
+      "name": "The Axe Set Down on the Forest Road",
+      "log_done": "{player} watched Triều Ngũ Lang lay down his axe before the avenging youth on the very road he kept safe, awakening to Hiệp Đạo.",
+      "log_failed": "{player} left the Vụ Ẩn forest road, leaving Triều Ngũ Lang to settle his blood debt with Ký Thất Lộ alone.",
+      "log_timeout": "The Vụ Ẩn forest road grew peaceful again, and the thud of Triều Ngũ Lang's lowered axe dissolved into mountain mist."
+    },
+    "story_dao_awaken_chung_tan_huong": {
+      "name": "The Founder's Blue-Flame Lamp",
+      "log_done": "{player} watched Chung Tàn Hưởng light his father's blue-oil lamp on the night the hidden bell cord dropped, awakening to Quang Đạo.",
+      "log_failed": "{player} left the Vũ Linh Đường tea room without staying to see Chung Tàn Hưởng's blue lamp.",
+      "log_timeout": "The blue lamplight faded beneath the eaves of Vũ Linh Đường, quietly closing Chung Tàn Hưởng's lifelong wish."
+    },
+    "story_dao_awaken_khuyet_van_ha": {
+      "name": "Cinnamon Porridge Unsealing the Old Cave Abode",
+      "log_done": "{player} watched Khuyết Vãn Hà unravel the cinnamon poison that slew her master Cao Đan Hà and unseal the cave abode, awakening to Độc Đạo.",
+      "log_failed": "{player} left Đào Hoa Thang, taking no part in Khuyết Vãn Hà's cold-blooded experiment.",
+      "log_timeout": "Steam rose hazy over Đào Hoa Thang, and the secret of the cinnamon poison in Cao Đan Hà's cave abode slept behind the cliff."
+    },
+    "story_dao_awaken_khau_thien_tu": {
+      "name": "Lowering the Axe a Second Time on Đoản Vĩ Ridge",
+      "log_done": "{player} watched Khấu Thiên Tứ lower his spirit-lynx bone axe a second time before the avenging youth, awakening to Hiệp Đạo.",
+      "log_failed": "{player} left the slopes of Đoản Vĩ Ridge, leaving Khấu Thiên Tứ to meet Ký Thất Lộ's vengeance alone.",
+      "log_timeout": "The campfires atop Đoản Vĩ Ridge burned down to ash, and Khấu Thiên Tứ's outlaw chivalry drifted away on the mountain wind."
+    },
+    "story_dao_awaken_on_trong_luong": {
+      "name": "Becoming the Stone Pillar of North Bridge",
+      "log_done": "{player} braced the collapsing North Bridge span with Ôn Trọng Lương to save the ore wagons, witnessing him awaken to Thổ Đạo.",
+      "log_failed": "{player} stepped clear of the cracking span at Song Kiều, leaving Ôn Trọng Lương to face the consequences of his plastered-over crack alone.",
+      "log_timeout": "River currents churned beneath Song Kiều, carrying far and wide the tale of the Ôn patriarch who turned himself into a bridge pillar."
+    },
+    "story_dao_awaken_thu_van_trieu": {
+      "name": "A Forged Answer Turning True at Dục Nhật Landing",
+      "log_done": "{player} watched Thư Vấn Triều speak an answer in his own name when his old fabrication came true, awakening to Hư Thực Đạo.",
+      "log_failed": "{player} left the Dục Nhật Đảo ferry landing without asking Thư Vấn Triều a single question.",
+      "log_timeout": "Tides lapped gently against Dục Nhật Đảo's landing, and Thư Vấn Triều's Book of Questions closed once more in the ferryman's hands."
+    },
+    "story_dao_awaken_bao_te_hai": {
+      "name": "Copper-Hulled Ship Over the Southern Reefs",
+      "log_done": "{player} sailed the copper-sheathed ship with Bào Tế Hải across the reefs by the ancient chart, witnessing him awaken to Thủy Đạo.",
+      "log_failed": "{player} left the Yên Ba shipyard, declining to join Bào Tế Hải's Southern Sea voyage.",
+      "log_timeout": "Copper-sheathed sails vanished over the southern horizon, carrying Bào Tế Hải's seafaring dream from year 705 out on the ocean currents."
+    },
+    "story_dao_awaken_ho_te_xuyen": {
+      "name": "Mist-Cloaked Fleet Slipping the Harbor Check",
+      "log_done": "{player} watched Hỗ Tế Xuyên slip his entire false-bottom fleet clear of inspection on the Yên Ba fog tide, awakening to Thâu Đạo.",
+      "log_failed": "{player} left the Yên Ba wharves, taking no part in Hỗ Tế Xuyên's foggy getaway.",
+      "log_timeout": "The harbor fog off Yên Ba lifted, and Hỗ Tế Xuyên's double-hulled fleet had vanished without a trace into the open sea."
+    },
+    "story_dao_awaken_lieu_thinh_kim": {
+      "name": "The Complete Cửu Thiều Chime Ringing Whole",
+      "log_done": "{player} watched Liêu Thính Kim drop her haggling tricks as the complete Cửu Thiều bell chime rang out, awakening to Kỹ Đạo.",
+      "log_failed": "{player} left the Thiều Âm Market bronze shop, leaving Liêu Thính Kim to face the second appraiser alone.",
+      "log_timeout": "The resonance of the ancient Cửu Thiều bells softened inside the timber room, closing Liêu Thính Kim's lesson in connoisseurship."
+    },
+    "story_dao_awaken_luc_thuong_lam": {
+      "name": "The Receipt Ledger of the 1171 Drought",
+      "log_done": "{player} watched Lục Thương Lẫm face his tenant farmers when the 1171 rain-buying ledger came to light, awakening to Nhân Quả Đạo.",
+      "log_failed": "{player} left the Lục estate, leaving Lục Thương Lẫm to face his tenants' fury alone.",
+      "log_timeout": "The gates of the Lục granary stood bolted shut, while the karma of Lục Thương Lẫm's 1171 drought sank deep into the farmland."
+    },
+    "story_dao_awaken_phan_co_dang": {
+      "name": "The Tomb Lock of Băng Hỏa Môn's Fire Hall",
+      "log_done": "{player} helped Phàn Cổ Đăng crack the lock of Băng Hỏa Môn's Fire Hall by hand to bring out her old comrade's bones, witnessing her awaken to Trận Đạo.",
+      "log_failed": "{player} left the ruins of Băng Hỏa Môn, leaving Phàn Cổ Đăng to make her choice alone before the Fire Hall door.",
+      "log_timeout": "The stone door of Băng Hỏa Môn's Fire Hall sealed its heat within, setting Phàn Cổ Đăng's wish to bring Thiệu Tàn Đăng's bones home to rest."
+    },
+    "story_dao_awaken_tieu_thua_am": {
+      "name": "The Century-Old Cavern Behind Lê Hoa Gate",
+      "log_done": "{player} watched Tiêu Thừa Âm step into the stone cavern his father once saw behind the gate of Lê Hoa Am, awakening to Hiếu Đạo.",
+      "log_failed": "{player} left the gate of Lê Hoa Am, leaving Tiêu Thừa Âm alone with fifty years of hidden truth.",
+      "log_timeout": "The gate of Lê Hoa Am closed beneath the ancient pagoda tree, and Tiêu Thừa Âm's century-long fixation on the cavern settled to rest."
+    },
+    "story_dao_awaken_trinh_chu_sa": {
+      "name": "A Talisman Drawn by His Own Hand at Đào Sa Market",
+      "log_done": "{player} watched Trịnh Chu Sa cast aside his pride to paint a true dharma seal before his daughter, awakening to Ấn Đạo.",
+      "log_failed": "{player} left the Đào Sa Market talisman stall, leaving Trịnh Chu Sa and his daughter to face the truth alone.",
+      "log_timeout": "The cinnabar ink on the wooden stall at Đào Sa Market dried, and Trịnh Chu Sa's brushstroke of atonement faded into the late market crowd."
+    },
+    "st_dao_awaken_luc_han_chu": {
+      "title": "Back Against the Gunwale at the Frost Pearl Beds",
+      "text": "Amid the salty mist off {place}, a small boat of Băng Tâm Các is hemmed in by Hồ Đường warships from Tùng Đào around the poached pearl beds. {other} braces his back against the splintered wooden gunwale, gripping the long grappling hook meant for hauling nets, eyes blazing with killing intent as his secret pact with Hàm Nguyệt Trang nears exposure. As five sword tips lunge onto the deck together, all the savage fury inside him gathers into a single horizon-cleaving slash.",
+      "log": "{root} witnessed {other} pinned against the gunwale at the pearl beds near {place}."
+    },
+    "st_dao_awaken_on_sa_ngoc": {
+      "title": "Decree to Close Sa Mạc Các",
+      "text": "An icy command tablet from Băng Tâm Các's headquarters has just been laid on the wooden desk at {place}, ordering the old pavilion on the desert border shut down. Beneath the cellar floor, the jars of spirit stones that {other} quietly saved from a tenth of the caravan dues over many years faintly hum, while Phí Thanh Sa stands silent beside the ledgers. Her eyes are warm yet unyielding as fine jade buried deep in hot sand: she would sooner be laid to rest in the desert than return to the frozen river.",
+      "log": "{root} witnessed {other} defy the order to close Sa Mạc Các at {place}."
+    },
+    "st_dao_awaken_kha_tinh_ba": {
+      "title": "Chúc Long Earth-Fire Surging into the Băng Phách Vein",
+      "text": "Deep in the night beneath the ice tunnels near {place}, the earth vein of Chúc Long Mountain suddenly roars, sending a wave of searing red heat straight against the crystal walls of the Băng Phách Vein. {other}, his face lined with old scars, calmly sets his cracked hand upon a palm-wide vent valve — the forbidden relief valve he has secretly opened every night in defiance of Trận Đường's orders, with only Quan Lăng Ba quietly noting it in the register without reporting him. If this vent stays sealed by the rules, the entire spirit vein will shatter in an instant.",
+      "log": "{root} encountered {other} venting subterranean fire to save the Băng Phách Vein beneath {place}."
+    },
+    "st_dao_awaken_nguy_thanh_han": {
+      "title": "The Bribed Land Register and the Cô Thành Letter",
+      "text": "Inside the envoys' hall at {place}, cups of wine sharp with northern pepper have not yet cooled. Smiling gently, {other} lays on the table a copy of the Tinh Tủy Vein land register bought from a Thiên Xu clerk, slipped beside lines from a secret letter about Cô Thành that courier Thư Ngạn Hành secretly read. Even subordinate Vương Thanh Lẫm's resale of a copy to Quách Lẫm is woven into this mist of half-truths and feints meant to drag Doãn Ngọc Hành back to the bargaining table.",
+      "log": "{root} watched {other} spring a diplomatic gambit over the Tinh Tủy Vein at {place}."
+    },
+    "st_dao_awaken_quach_lam": {
+      "title": "Audit Torches of Hàn Luật Đường",
+      "text": "On a freezing night at {place}, Thẩm Hàn Giang's audit squad storms without warning into the Băng Tâm Các tax vault. Unflinching, {other} rests his hand lightly atop the thick tax ledger — the very book rumor claims conceals a short blade within its binding. Yet facing the tight ring of torches, no steel leaves its sheath: the suspicious steward's entire frame begins to dissolve into the corridor shadows like a drop of ink into midnight water.",
+      "log": "{root} watched {other} confront a surprise treasury audit at {place}."
+    },
+    "st_dao_awaken_ton_han_thach": {
+      "title": "Blood-Saber Ambush on the Đà Linh Road",
+      "text": "Out of blinding dust near {place}, blood-saber bandits under Đồ Xích Linh sweep down to bar the Sa Mạc Các caravan. Horses rear in panic and teamsters scatter; only {other} steps forward ahead of the wooden wagons, planting both feet deep into the stony sand. Though covered in wounds and with no one left daring to advance, he stands unyielding as a slab of bedrock right in the path of their blades.",
+      "log": "{root} witnessed {other} stand alone before the caravan on the Đà Linh Road near {place}."
+    },
+    "st_dao_awaken_vien_chuoc": {
+      "title": "One Last Gamble Beside the Cold Ash Furnace",
+      "text": "Inside a wine-warmed snow house at {place}, {other} — an arrogant Fire-root alchemist stranded in an ice-bound sect — has lost nearly the entire purse meant to buy spirit ash for Băng Tâm Các. Before the final dice tray, he sneers and tosses his last spirit stones and a fistful of leftover ash onto the mat, eyes burning like a man daring Heaven itself: either total ruin, or a heaven-defying furnace raised straight from the ashes of debt.",
+      "log": "{root} witnessed {other}'s fateful gamble at the snow house near {place}."
+    },
+    "st_dao_awaken_nhiem_thanh_lam": {
+      "title": "A Crimson Brighter Than Phượng Minh's Banners",
+      "text": "Beside the quiet indigo vats near {place}, word has just arrived that Thân Vân Cẩm flatly rejected Phượng Minh Cung's sixty-year silk betrothal gift. {other} — the reclusive dyer who has long kept the children of Lam Điện in fresh-dyed cloth — slowly lifts the lid of an earthen vat kept hidden for years. The deep crimson silk she raises into the morning sun glows vivid yet composed, an unfading hue strong enough to set Chức Hà Các apart from every banner of the grand palace.",
+      "log": "{root} watched {other} unveil her secret crimson silk at the dye-works near {place}."
+    },
+    "st_dao_awaken_thoi_tri_tiet": {
+      "title": "The Rain-Sale Contract Falls Due",
+      "text": "The fields around {place} lie cracked beneath a scorching sun, and merchant guests from Thu Trì have brought the rain-calling deposit contract straight to the gate of Cốc Vũ Quán. Years ago, {other} secretly accepted the deposit, counting on abbey master Dương Hảo Vũ to summon rain without realizing she could scarcely survive casting the rite. Gazing at the parched clouds overhead and the cold ledger in his hands, the pragmatic overseer sees for the first time every figure he tallied returning as a karmic debt upon his own shoulders.",
+      "log": "{root} watched {other} face the overdue rain-calling contract at {place}."
+    },
+    "st_dao_awaken_muc_tiem_uyen": {
+      "title": "Depleted Shallows and the Secret Pond Behind the Village",
+      "text": "The glow of false moon-lanterns spills across the murky marsh near {place}: the overharvested shallows beneath the stilt houses have finally lost their last spirit fish. Only {other} shows no panic — for years, every single week, he has quietly carried baskets of fry to a pond he dug himself behind Bối Thủy Village with Đào Nguyệt Lân. Tonight, as the last silver school flashes beneath true moonlight in that hidden water, the still surface mirrors the Dao heart of his entire life.",
+      "log": "{root} followed {other} to the hidden spirit-fish pond near {place}."
+    },
+    "st_dao_awaken_dang_bich_luu": {
+      "title": "Lead Raft on the Roaring Spring Flood",
+      "text": "Spring floodwaters thunder through the rocky rapids near {place}, sweeping away massive tree trunks. {other} — who for autumns on end traded river pearls on the sly for Nghệ Hoàng Phong's spirit honey just to buy her son Lục Lưu Mộc one more year of life — stands today at the bow of the lead raft, holding her frail boy tight behind her. Amid white-foaming torrents poised to swallow everything, she does not fight the flood; instead she bends the raft's whole frame with its savage current, turning the cataract into a shield for her child.",
+      "log": "{root} saw {other} steer the lead raft through the spring flood at {place}."
+    },
+    "st_dao_awaken_tong_thu_tin": {
+      "title": "The Pawned Ring and the Unaltered Ledger",
+      "text": "Inside Kế Toán Đường at {place}, news that the Cô Nhạn ring was pawned has thrown all of Lạc Hà Tông into uproar. Several stewards press {other} to doctor a few columns to hush the affair, even threatening him with the single coin he pays each week out of pocket to the widow of Hà Khúc — which Uông Bình Trù suspects is a bribe. Beneath the oil lamp, the brush in the hand of this steward who lived so long in Trầm Tịch Dương's shadow does not tremble: even a single coin owed for a lost stipend tally must be repaid, much less the fate of the entire sect.",
+      "log": "{root} watched {other} refuse to falsify Lạc Hà Tông's ledgers at {place}."
+    },
+    "st_dao_awaken_su_thu_thuy": {
+      "title": "Battle Lines Overrunning Grandmother's Orchard",
+      "text": "Fighting breaks out along the border between Tử Điện City and Thính Vũ Lâu near {place}, and vanguards from both sides spill straight into the fruit orchard sitting on the boundary. No one suspected that the guarded commander {other} had quietly sent Lạc Hà silver for years to an old Thính Vũ farmer to keep her grandmother's orchard safe from the axe — payments Sử Thanh Lâm mistook for tuition sent to a tutor. Between the spears of both factions, she drives her shield firm into the familiar earth, vowing not to yield a single step.",
+      "log": "{root} watched {other} plant her shield to defend the border orchard near {place}."
+    },
+    "st_dao_awaken_lan_vien_pham": {
+      "title": "The Chart Bearing Cô Phàm's Rudder",
+      "text": "On the fog-wrapped pier at {place}, the slick island warden {other} is still tallying shares in a third vessel with Lục Bồng Sa — having already sold fishwives more shares than the boat has ribs. Yet when a drenched sailor unrolls atop a crate a genuine Southern Sea chart etched with the lost rudder mark of Cô Phàm Các, the sly grin vanishes from his lips. The swindler realizes all at once that the ocean-going dream he peddled as a hoax is the one voyage he truly longs to sail.",
+      "log": "{root} watched {other} freeze in awe before the true sea chart at {place}."
+    },
+    "st_dao_awaken_thinh_kinh_han": {
+      "title": "Leaving the Corridor Shadow for Real Battle",
+      "text": "For years, Cảnh Trường Thiên's true disciple {other} secretly crossed swords with his own shadow along the Cầu Mây gallery — even after Thịnh Thiếu Hàng caught sight of him twice from the dark — haunted by one dread: whether he could truly hold his ground in a real fight. Today at {place}, real bloodied blades and fire arts crash into Nhạn Đường's formation. Facing life and death for the first time instead of a phantom, the sword point in his hand turns strangely, luminously still.",
+      "log": "{root} watched {other} hold the line with his sword in his first real battle at {place}."
+    },
+    "st_dao_awaken_tu_binh_hanh": {
+      "title": "The Case That Forces Hành Đường to Admit Error",
+      "text": "In the solemn courtroom at {place}, an old dossier is laid before {other}'s brass scales — proving beyond doubt that Hành Đường once wrongfully convicted an outer disciple. For eleven years, the calm magistrate secretly filed one grain's weight off the left pan so the accused would prevail whenever evidence stood even, a trick even Mộ Hành Vân never noticed in sixty years of keeping the law. Now, confronting his own sect's wrongful precedent, he no longer needs the petty sleight of a shaved scale.",
+      "log": "{root} watched {other} confront Hành Đường's old wrongful verdict at {place}."
+    },
+    "st_dao_awaken_thuong_bach_pham": {
+      "title": "Launching the Nameless Ferry Built from Đào Sa Wreckwood",
+      "text": "At the Đà Công boatyard slipway near {place}, the nameless ferry {other} secretly built from the wreckage of Đào Sa — logged under fleet repairs while she waited for the day to carry Lữ Tẫn Chu across the water — slides into the Cửu Khúc River. Up on the landing, Giang Cửu Khúc stands waiting with armed retainers and an icy glare. Gripping an oar darkened by old river water, she resolves to tell the sect master to his face that ten years of Ngư Ca tolls will be repaid to Lạc Hà through free crossings.",
+      "log": "{root} witnessed {other} launch the wreckwood ferry and confront Giang Cửu Khúc at {place}."
+    },
+    "st_dao_awaken_nhac_thuan_nhuong": {
+      "title": "A Night of Wine Meant to Swap the Infirmary Deed",
+      "text": "The sweet-spring wine cellar at {place} reeks of fine fermenting mash. {other} — who for years watered down tribute wine for the grand sect while selling the pure vintage at triple price to Kim Vạn Lý — is now cornered into settling his debt with the final forty jars. By flickering candlelight, he has laid out a deed mortgaging the healers' infirmary, waiting for drunken haze to let Mai Lễ Tuyền stamp it. Yet the moment he lifts a cup to pour, the sweet spring brew turns fiercely bitter on his tongue, sharp as a brutal awakening.",
+      "log": "{root} witnessed {other}'s scheming night of wine at the cellar near {place}."
+    },
+    "st_dao_awaken_nguy_tram_am": {
+      "title": "The Final Night Before the Unrung Bell",
+      "text": "Deep silence blankets the old casting pit near {place} — the very ground where his master Hoa Minh Hòa met his end. Tonight, {other}'s last good ear has gone completely deaf, after countless nights of breaking custom to teach Đậu Tiểu Hỏa how to pour bronze over a cold furnace just to find someone who could still hear the metal's voice. Standing before his master's bronze bell that has never once been rung, he slowly lifts the wooden striker: when the world holds no sound left, he strikes once to listen with his very bones and the bronze's pulse.",
+      "log": "{root} watched {other} raise the striker before the ancient bell at {place}."
+    },
+    "st_dao_awaken_kha_trieu_phi": {
+      "title": "The Fifth War Order and the Seal-Seizing Bout",
+      "text": "At {place}, word that Châu Phi Vân has just 'misplaced' a fifth war order spreads like wildfire. {other} — who in 1173 wrote 'reed marsh' on a slip after Lô Xướng Vãn's words so she could draft fire talismans, and had clerk Doanh Mộ Vũ record all four earlier disappearances — now calmly seals the ledger for dispatch straight to Lạc Hà's Phiên Thuộc Đường. Right on the public contest stage, the ambitious elder's ten fingers flash in a blur to reclaim the reward seal for the twilight lineage.",
+      "log": "{root} watched {other} present the evidence ledger and form seals on the contest stage at {place}."
+    },
+    "st_dao_awaken_dong_kien_luy": {
+      "title": "The First War Drum Without the Scent of Wine",
+      "text": "Real war spills down onto the shore of Lạc Nhạn Lake near {place}. For decades, {other} drained the sect's wine jars every drill season and refilled them with lake water — so often that Cát Trì Cổ had to beat the drum on the mornings he lay dead drunk while quietly keeping count of the jars. Yet today, standing in the front rank as enemy arrows and spells rain down, the old commander is utterly sober. He flings his wine gourd into the mud and swings the drumsticks himself, hammering the war drum with a body tough as bronze and iron.",
+      "log": "{root} watched {other} beat the war drum completely sober in the front rank near {place}."
+    },
+    "st_dao_awaken_me_phu_van": {
+      "title": "Ink Beasts Waking Before the Scroll Stall",
+      "text": "Before the bustling scroll stall at {place}, the fight over painting-and-calligraphy trading rights between {other} and Diệp Tố Quyên's faction suddenly erupts into a brawl. The merchant elder who once locked the servants' rice bin to ladle rations at dusk — and even drove Ô Lão Nghiễn out to the boathouse on the season's first frost — is backed hard against the wooden counter. As spiritual qi flares and overturns the inkstone, the guardian spirit beasts he painted for the doors tear straight off the paper and roar to defend their master's livelihood.",
+      "log": "{root} witnessed {other}'s ink beasts spring to life before the scroll stall at {place}."
+    },
+    "st_dao_awaken_dien_phong_nien": {
+      "title": "Breaking the Seal on Four Hundred Off-Book Sacks of Rice",
+      "text": "The famine that Phượng Minh's main palace insisted would never come has fallen at last upon Hoàng Vân City near {place}. Townsfolk and outer disciples shiver in the north wind. {other} — the plainspoken master of Nhân Đường — walks with Cốc Thu Thành to a discreet brick storehouse on the city's edge and rips off the seal hiding four hundred off-ledger sacks of rice he stocked away season after season. Caring nothing for the penalty of concealing stores from the grand palace, he smiles and throws wide the wooden doors fragrant with fresh grain.",
+      "log": "{root} witnessed {other} open the hidden granary to relieve the famine at {place}."
+    },
+    "st_dao_awaken_phan_vong_hai": {
+      "title": "The Sunken Saber Parting the Waves Before the Bow",
+      "text": "Offshore near {place}, diver Ô Trầm Châu — privately hired by {other} — has just hoisted the long-lost pirate saber up from the seabed. Before the kelp is even wiped from its steel hilt, black pirate sails swoop in from the east while a Phượng Minh Cung patrol vessel waves flags demanding its surrender from the west. Standing on the pitching wooden deck as a fierce tide swells, the stubborn fleet master barks a laugh and lifts the saber high — this time, both the sea and the blade belong to him.",
+      "log": "{root} watched {other} hold the pirate saber amid an encirclement at sea near {place}."
+    },
+    "st_dao_awaken_vuu_cam_thu": {
+      "title": "Appraising the Hồng Mai Sword in Chiến Lợi Đường",
+      "text": "Inside the hushed trophy vault at {place}, the crushing debt of maintaining the Sào Formation forces {other} to unlock the private ledger she has kept hidden — a book pricing every treasure in Chiến Lợi Đường, including the nameless crimson sword of Băng Tâm Các that Bối Tàng Ngôn still dusts every day. Setting her coin-dart tip onto the desk, the pragmatic hall mistress fixes her gaze on the Hồng Mai Sword: between the sect's survival and the vanity of war trophies, everything under Heaven has an exact price.",
+      "log": "{root} watched {other} open the valuation ledger for the crimson sword at {place}."
+    },
+    "st_dao_awaken_hach_chu_lang": {
+      "title": "Rider's Silhouette Before Đan Sơn Vein's First Snow",
+      "text": "A biting north wind lashes the red cliffs near {place}, heralding the season's first snowfall, when the figure of Cố Dạ Lan — murderer of her mentor Dụ Đan Huỳnh — suddenly appears at the Đan Sơn Vein pass. Around {other}, the borrowed fighters she has quietly smuggled in through Mông Chu Tiêu for months off the main palace rolls draw steel in unison along the ridge wall. The old scars across her face burn hot as live embers: after years of waiting, the day of vengeance has arrived at last.",
+      "log": "{root} watched {other} rise to meet Cố Dạ Lan before the Đan Sơn pass near {place}."
+    },
+    "st_dao_awaken_ke_chu_sa": {
+      "title": "Exposed Drug Trials and an Untested Pill",
+      "text": "Pungent cinnabar heat billows from the pill furnace near {place}. Kiều Đan Lô has just flung open the log recording headaches among outer-sect tea boys — exposing how {other} secretly dripped substitute drafts for Vu Ngô Đồng's Nascent Soul pill into the servants' teacups. Surrounded by furious stares, the icy alchemist offers not a single excuse: she lifts the furnace lid, plucks out a dark crimson pill of unproven toxicity, and swallows it whole to prove her formula on her own flesh.",
+      "log": "{root} witnessed {other} swallow the untested toxic pill herself at {place}."
+    },
+    "st_dao_awaken_lo_van_khanh": {
+      "title": "The Flute-Fingering Cipher Ringing Over Thiều Âm Market",
+      "text": "Late at night in Kích Khánh Đường near {place}, an oil lamp illuminates sheets covered in flute-hole notation. For years, {other} hid the fugitive musician of 1195 in his rear courtyard, transcribing one forbidden Thiều melody each night in a fingering cipher while awaiting the day to revive the ancient airs under his own name. Tonight, as the ink dries on the final note, he lifts his jade flute, steps out onto the eaves overlooking Thiều Âm Market, and sends the banned music ringing across the night.",
+      "log": "{root} heard {other} play the forbidden Thiều air across {place}."
+    },
+    "st_dao_awaken_thich_hong_linh": {
+      "title": "The Third Letter and the Bout on the Stone Steps",
+      "text": "Hot wind swirls across the dueling steps at {place}. Three times {other} wrote in the dialect of the volcanic crater village begging Tào Tẫn Kiên not to enter his final, lethal closed-door cultivation, and all three times he answered only with cold go moves. Pent-up grief and stubborn flame erupt now in a fight to the death on the stone steps: her prized feather fan cracks and groans beneath the searing overload, yet she refuses to pull back even as the plumes threaten to burn to ash.",
+      "log": "{root} watched {other} drive her feather fan past its limit on the stone steps at {place}."
+    },
+    "st_dao_awaken_sai_mo_kiem": {
+      "title": "The Rematch Summoned by Anonymous Letters",
+      "text": "At dusk before the gate of Tầm Kiếm Đường near {place}, the figure of Tư Không Hạc Niên finally climbs the stone steps. For a full year, {other} — who was cleanly beaten by the grandmaster in three moves back in 1130 — stooped to using his disciple Quách Độ Ảnh's name to send a string of anonymous taunts just to lure his old rival back. Standing before his foe's composed gaze, his habitual lazy arrogance shatters, leaving nothing but a feverish obsession clinging to that long-ago defeat.",
+      "log": "{root} watched {other} confront Tư Không Hạc Niên before the gate at {place}."
+    },
+    "st_dao_awaken_boc_tram_chu": {
+      "title": "Full-Moon Clash of Three Ships Over the Kình Nha Wreck",
+      "text": "Under a windswept full moon offshore from {place}, three treasure-hunting ships smash straight into one another at the exact coordinates of the sunken warship Kình Nha — including eyes and ears of Diêm Hải Tảo. The author of the mayhem is {other}, the veteran harbor master of the Pirate-Sweeping campaign who sold the same coordinates to all three collectors in exchange for a jar of prime winter wine apiece. Amid squalls and curses roaring from three prows, he hoists his wine gourd on deck and laughs fit to split his sides, fifty years younger in spirit.",
+      "log": "{root} watched {other} hoist his wine gourd amid the three-ship collision off {place}."
+    },
+    "st_dao_awaken_dang_quan_binh": {
+      "title": "Catching the Shaved Weight in the Open Square",
+      "text": "At daybreak in the square near {place}, the ore porter whom {other} paid out of her own silver to carry a load between both ends of the market every dawn finally springs the trap on the true culprit. Before hundreds of watching eyes, Chân Kim Các's lightly shaved balance weight under Quản Thập Thù is laid bare when tested directly against Ngọc Hành Đường's standard measure. Standing straight in the early sun, the austere bearing she inherited from her mentor Phương Trực Ngôn radiates an unclouded authority like Heaven's own law.",
+      "log": "{root} witnessed {other} expose Chân Kim Các's shaved weight at {place}."
+    },
+    "st_dao_awaken_hinh_thu_tinh": {
+      "title": "The Watch-Log of 803 and Footsteps Claiming the Peak",
+      "text": "Atop the star-glinting summit near {place}, the long-lost watch-log of year 803 has abruptly resurfaced, drawing a contingent claiming the right to take over the Tinh Tủy Vein. In all his solitary years guarding the peak, {other} broke routine only once a month — asking Ung Hạc Minh's night crane to carry down a flask of oil so old woman Quý Thủ Lũy's grave lamp would never go out. Today, whether the ancient watch order still stands or not, he plants himself across the mountain path, swearing not to yield half a step from the starlit summit.",
+      "log": "{root} watched {other} hold the Tinh Tủy Vein peak against the claimants at {place}."
+    },
+    "st_dao_awaken_nhiep_minh_tien": {
+      "title": "The War Seal Falls and the Spear Charges Out",
+      "text": "Before the main camp at {place}, the crimson seal has just come down hard on Ngũ Trấn Bắc's war proclamation. Season after season, {other} personally doctored the breach clauses in the old ledgers so Thiên Xu would look the injured party, turning her columns of figures into the spring draft's casus belli. Yet the moment the marching drums roll, the bellicose scribe does not remain in the rear guarding books: she snaps the ink-stained ledger shut, seizes a long spear, and vaults onto a warhorse to lead the vanguard charge.",
+      "log": "{root} watched {other} take up a spear and charge once the war proclamation was sealed at {place}."
+    },
+    "st_dao_awaken_trong_khac_ky": {
+      "title": "Both Bribe Receipts Exposed Together",
+      "text": "In the courtroom of Kiều Đình near {place}, envoys from both Lạc Hà and Tùng Đào erupt in fury when clerk Từ Tri Tiết suddenly produces two receipts at once — proving magistrate {other} sold the autumn ferry ruling in advance to both sides, intending to award victory to whoever paid more last. Having never lifted a sword in battle in his life, ringed by two chilling waves of killing intent, the greedy judge breaks into an eerily serene smile and launches into a brazen defense turning black into white without blinking.",
+      "log": "{root} watched {other} caught with both verdict-sale receipts exposed at {place}."
+    },
+    "st_dao_awaken_kieu_man_lau": {
+      "title": "A Counterfeit Bắc Đẩu Talisman Passing Thiên Xu's Gate",
+      "text": "Beneath the eaves of the Rain Night Market at {place}, {other} — the shrewd shopkeeper who hands out counterfeit Bắc Đẩu talismans free of charge to Thính Vũ Lâu couriers passing three Thiên Xu checkpoints — has just finished the final rainproof brushstroke he secretly lifted wholesale from Họa Tinh Đường. No paste, no telltale odor of false ink: the forged talisman in his hand gleams so true that even the inspection formation at the pass gate parts smoothly to let it through.",
+      "log": "{root} watched {other} complete a flawless counterfeit Bắc Đẩu talisman at {place}."
+    },
+    "st_dao_awaken_hua_thanh_diem": {
+      "title": "Carrying the Tea-Scent Accord into the Peace-Talk Storm",
+      "text": "Word that Quan Vũ Thanh's lifespan is nearly spent has stirred the war hawks of Thính Vũ Lâu into motion. Along a cloud-choked mountain pass near {place}, {other} — who for seasons has relayed the Rain faction's counsel to Vu Ngô Đồng through letters ostensibly discussing tea leaves — rides south alone with the peace accord written in tea-scent cipher. Ahead lies an ambush laid by those bent on wrecking the truce, yet her poise shifts like thin mist no hand can ever catch.",
+      "log": "{root} encountered {other} carrying the tea-cipher accord through an encirclement near {place}."
+    },
+    "st_dao_awaken_ninh_tich_dang": {
+      "title": "Command to Snuff a Still-Burning Soul Lamp",
+      "text": "Down in the gloomy basement of the Soul Vault near {place}, thousands of soul lamps flicker like a sea of fireflies. For years, {other} has kept twin lamp registers — one submitted to Lệ Tiêu Hồn, the true ledger entrusted to Giang Hạnh Hoa so no death could ever be erased. Tonight an order arrives from above commanding her to take the shears and trim out the wick of a person still living — right beside the forbidden secret lamp reserved for the Pavilion Master. Her gentle hand trembles, then decisively lets the iron shears clatter to the stone floor.",
+      "log": "{root} witnessed {other} drop the wick shears in the middle of the Soul Vault at {place}."
+    },
+    "st_dao_awaken_bao_thu_xuong": {
+      "title": "The Jade-Pallet Audit and a Dirge for the Drowned",
+      "text": "The season's first cold wind whips across the riverside graveyard near {place}. Lý Hận Bích's audit of the jade pallets has arrived and the tally stands visibly short — because on night watches, {other} deliberately let the incense burner beside the pallets go cold and withheld the soul-beckoning chant so nameless drowned paupers would not be bound into cultivation stone. Before the soul-collectors can seal the formation, he sits down, plucks his old strings, and raises a warm, low voice to sing those drifting spirits onward to genuine rest.",
+      "log": "{root} heard {other} sing a soul-sending dirge among the graves near {place}."
+    },
+    "st_dao_awaken_khong_duong_quy": {
+      "title": "Spring Bloom of the 'Weed' Rows",
+      "text": "Spring sunlight pours over the terraced fields near {place}, where {other} has spent years quietly replanting Bách Thảo Viện's lost spirit herbs in rows disguised among common weeds — while Quyền Thanh Lam, without ever saying a word, steered his plow around them every season. This morning, the entire hillside bursts into bud at once, flooding the slope with a sweet medicinal fragrance unseen for a thousand years. Tears well in her scarred eyes as the old herb garden returns to life before her.",
+      "log": "{root} watched {other}'s field of ancient medicinal herbs burst into bloom together at {place}."
+    },
+    "st_dao_awaken_bien_van_tinh": {
+      "title": "Leaked Winter Drills and the Frozen-Ferry Ambush",
+      "text": "On the icebound river landing near {place}, Hướng Dạ Đăng has sprung a tight encirclement after discovering that {other} quietly tipped off Hồ Tùng Nguyệt to Thúy Vi's winter drill schedule — a risk she told herself kept both sides' patrols from colliding in bloodshed. Ringed by cold spearpoints and charges of treason, the poetry-loving envoy still draws no weapon. Flicking her sleeves lightly, she turns her steps into the snow-laden wind as though strolling through a tranquil verse amid a ring of killing intent.",
+      "log": "{root} witnessed {other} cornered by Hướng Dạ Đăng on the frozen landing near {place}."
+    },
+    "st_dao_awaken_du_tuc_doan": {
+      "title": "Wound-Healing Pills in the Pouches of the Poor",
+      "text": "Outside the Infirmary at {place} on Green-Door Day's free clinic, Tề Tử Tô of Đan Lô Đường has traced the missing wound-healing pills from every batch straight into the cloth pouches of poor townsfolk. Standing before the inquiry hall amid stern rebukes for handing fine spirit pills to mortals on his own authority, {other} — the kindly bone-setting healer — offers not a word of denial. He simply bows his head calmly to accept punishment, eyes warm and utterly free of regret: a single life saved is worth it.",
+      "log": "{root} watched {other} questioned over the wound-healing pills given to the poor at {place}."
+    },
+    "st_dao_awaken_lo_da_huong": {
+      "title": "Silver Martens Catching the Scent of Thousand-Year Ginseng",
+      "text": "Deep in the damp old-growth forest near {place}, a silver marten in {other}'s pack lets out a sharp chitter and bolts to the roots of an ancient tree — unearthing the very thousand-year spirit ginseng that this stingy beast-keeper, who once secretly neutered pups sold to vassals to keep her monopoly, has dreamed of all her life. Yet the moment the root's scent breaks free, two rival hunting bands close in to surround the grove. Casting aside her selfish hoarding at last, she unleashes a long whistle and charges into the mortal hunt in perfect unison with her silver pack.",
+      "log": "{root} encountered {other} and her silver martens fighting over a thousand-year ginseng near {place}."
+    },
+    "st_dao_awaken_nhac_chinh_hanh": {
+      "title": "The Day the Ten-Year Exception Goes Unsigned",
+      "text": "Inside the austere stone hall at {place}, Quản Ảnh Hồ's ten-year exception renewal is laid once more before {other} — the Luật Đường master renowned as unyielding as an avalanche, who nonetheless signed blindly for decades out of dread of learning what truly lay behind her mirror art. Today, his brush halts dead above the page. Vague fear is crushed at last beneath the weight of the law itself: he rises and strides straight toward the mirror chamber's door to demand the truth from the root.",
+      "log": "{root} witnessed {other} refuse to sign Quản Ảnh Hồ's exception at {place}."
+    },
+    "st_dao_awaken_tong_thoi_kim": {
+      "title": "Shattered War Blades and One Flawless Sword",
+      "text": "Grim news explodes into the Tẩy Kiếm Tuyền smithy near {place}: in Viên Cô Yên's very first skirmish, the newly forged war swords snapped in droves — exactly as {other} silently planned when he under-quenched every tenth blade so a senseless war would collapse in its first week. When the hall master's men storm into the forge to demand his head, he does not flee; instead he slowly lifts from the cold quench trough the one sword into which he poured his whole life — a masterwork never meant for slaughter.",
+      "log": "{root} watched {other} draw his flawless sword before the smithy at {place}."
+    },
+    "st_dao_awaken_bo_hanh_lam": {
+      "title": "Herb-Name Cipher Stitched Inside His Sleeve",
+      "text": "Inside the hushed Đan Phòng at {place}, a lingering old poison is steadily gnawing away the memory of {other} — the man who carried all two hundred pill recipes of Tùng Đào Cung in his head his whole life. Breaking the hall's thousand-year rule of oral transmission alone, he quietly wrote a cipher in herb names along the inside of his sleeve so he could pass them on to Đàm Thanh Giang in time, little suspecting Khâu Hạnh Nhi had already deciphered the first three. Before the fog of forgetting closes over his mind, the lamp of transmission shines brightest in the humble old teacher's eyes.",
+      "log": "{root} watched {other} pass on the pill-recipe cipher hidden in his sleeve at {place}."
+    },
+    "st_dao_awaken_chu_lan_giang": {
+      "title": "Answering Doãn Ngọc Hành's Smile at Thạch Kiều",
+      "text": "In the ornate summit hall at {place}, Tùng Đào Cung's envoy {other} — who quietly skims a tenth of the vassals' tribute tea as her envoy fee even though Trịnh Ức Vân keeps the true books — sits squarely across from Thiên Xu's Doãn Ngọc Hành. Faced with his polite, venomous smile, she does not flare into anger. Slowly pouring tea, she weaves words soft as silk yet sharp as hidden daggers, deftly binding Thiên Xu's own etiquette into a costly concession.",
+      "log": "{root} watched {other} match wits with Doãn Ngọc Hành at the summit in {place}."
+    },
+    "st_dao_awaken_tan_mac_bach": {
+      "title": "Thiên Xu Boundary Stones Encroaching on Thương Tùng Vein",
+      "text": "Along the bleak grey pine ridge near {place}, a Thiên Xu Tông survey team is once again quietly shifting boundary stones deeper into the Thương Tùng Vein. {other} — the wary vein warden who for years sent Đồng Kiên Thạch with blocks of malachite to trade for official survey tallies from stonecutter Ân Lăng Thạch of Thiên Cơ Đường — now strides straight out to the timber fence. Lifting the rival sect's own stack of boundary tallies right before the surveyors' faces, he drives home the final spike to lock the mountain border shut.",
+      "log": "{root} watched {other} halt the encroaching survey team at {place}."
+    },
+    "st_dao_awaken_dich_kinh_lam": {
+      "title": "The Truth Behind the 1172 Ice Order",
+      "text": "Beneath whispering pines late at night near {place}, {other} kneels beside the six carved wooden stakes he secretly plants each evening so Hứa Niệm Tùng has a place to burn incense for the six patrolmen struck off the sect rolls as deserters. Tonight, the original 1172 order lays bare a cruel truth: it was his own hall master Nhiếp Cô Tân who signed the command sending them onto the ice and then disowned them. Torn between fealty to his commander and justice for six dead comrades' spirits, the tiger hunter surges to his feet, chivalric resolve blazing within.",
+      "log": "{root} witnessed {other} uncover the truth of the 1172 secret order at {place}."
+    },
+    "st_dao_awaken_lich_huong_tram": {
+      "title": "Adulterated Resin and the Stick Burning One Breath Long",
+      "text": "Inside the tranquil incense garden near {place}, {other} has at last secured full proof of Hầu Thiện Kế's smuggling — swapping out fine resin so the pine-listening timing sticks burned short, forcing her to spend her own stipend secretly buying pure batches back. Setting the audit ledgers aside, the patient incense keeper slowly rolls a stick from the purest aloeswood. As a tiny spark catches the tip, a slender thread of smoke rises straight skyward, stretching a full breath past its fated span before turning to ash.",
+      "log": "{root} watched {other} roll an uncanny incense stick in the aloeswood garden at {place}."
+    },
+    "st_dao_awaken_lo_thu_ha": {
+      "title": "Dike Timestamps Matching the Night on the Ice",
+      "text": "Atop the wind-swept autumn dike near {place}, {other} and Lộ Thanh Ngạn open Hà Đường's flood-gauge register. Through all the years of grieving a son branded a deserter, she faithfully noted down every watch hour that Bàn Căn Đường's patrol passed the foot of the dike. Today, the figures on the yellowed pages align to the exact hour with the night six men stepped onto the ice under secret orders — ironclad proof to call Nhiếp Cô Tân to account and restore her son's name to the roll of the fallen.",
+      "log": "{root} watched {other} complete the proof clearing her son's name at {place}."
+    },
+    "st_dao_awaken_tu_tich_coc": {
+      "title": "The One-Percent Reserve Against War Levies",
+      "text": "At the Lâm Hạ Town granary near {place}, the war hawks of Bàn Căn Đường have arrived demanding the treasury and grain stores be emptied to fund a winter campaign. Inside the locked storeroom that Tôn Mạch Sinh guarded thinking it held only rat bait, {other} calmly turns the key to reveal a vast reserve amassed by setting aside a patient one percent from every harvest. Without fighting a single battle, this quiet stockpile keeps all of Tùng Đào Cung fed through the long winter and leaves no pretext to launch a war.",
+      "log": "{root} watched {other} unveil the hidden grain reserve to avert a winter war at {place}."
+    },
+    "st_dao_awaken_cu_dong_moc": {
+      "title": "Wood Ringing with the Voice of the 1011 Zither",
+      "text": "Late at night beside the deep gorge near {place}, the dry scent of storm-felled pine fills the workshop of Cầm Tượng Town's last luthier. Night after night, {other} has quietly planed a twin to the ancient zither of 1011 — telling Phương Tùng Bản it was mere spare lumber — nursing the quiet obsession of sending the copy up to the gorge while being buried with the original himself. When his scarred, burn-calloused knuckles tap the freshly joined soundboard, a pure tone identical to the singing pines of 1011 suddenly rings out, vibrating the rafters.",
+      "log": "{root} heard {other}'s storm-pine zither ring with an ancient voice at {place}."
+    },
+    "st_dao_awaken_kha_thuy_cung": {
+      "title": "The Secret Chanting Exposed and One Man Barring the Door",
+      "text": "Before the stone gate of Vân Khởi Quán near {place}, an inspection delegation from Thúy Vi Tông arrives after learning the small abbey still secretly holds annual chantings of the Không Sơn Scripture. {other} — the stern overseer who for a full year quietly paid out of his own pocket to replace missing lamp oil so Hàn Thanh Đài would escape reprimand — slowly draws the wooden doors shut behind the young acolytes. Standing alone on the threshold beneath the great sect's crushing weight, he clasps his hands and takes every single fault upon himself.",
+      "log": "{root} watched {other} bar the door of Vân Khởi Quán against Thúy Vi at {place}."
+    },
+    "st_dao_awaken_lanh_xuan_gian": {
+      "title": "Unsealing the Final Clear Mica Vein",
+      "text": "News of abbey master Tống Tọa Vân's passing has just crossed the valley near {place}, opening the moment {other} has waited for so long. For years, the calculating vault keeper quietly sold small panes of clear mica to Tuân Vân Mẫu for Thúy Vi silver and logged them as breakage, yet she always kept the largest pure vein hidden beneath the rear cellar. Now, as she splits away the screening stone and raises the Mica Seal, sunlight pours into hundreds of crystal facets and refracts into a dazzling, impenetrable labyrinth of mirrors.",
+      "log": "{root} watched {other} unseal the pure mica vein and raise a mirror formation at {place}."
+    },
+    "st_dao_awaken_chan_dinh_lan": {
+      "title": "A Century Storm Surge Crashing Into Vọng Triều Bay",
+      "text": "A once-in-a-century storm surge towers into a wall of black water barreling straight toward the bay near {place}. For years {other} argued to stop wasting lamp oil watching for pirates and pour every resource into building seawalls — even writing over her superiors' heads to Phàn Vọng Hải to urge Phượng Minh to force Ôn Thủ Đăng to build a sea dike. Waiting no longer for orders from above, she rolls up her trousers, wades ankle-deep into the churning surf, and slams the Wave-Breaking Seal straight into the sand before the towering wall of water.",
+      "log": "{root} watched {other} wade into the storm surf to stamp the Wave-Breaking Seal at {place}."
+    },
+    "st_dao_awaken_trieu_ngu_lang": {
+      "title": "The Avenging Youth Arriving on a Peaceful Road",
+      "text": "Along the quiet mountain road near {place}, young Ký Thất Lộ — the six-year-old child {other} once carried to safety from the caravan raid of 1190 — now stands grown, saber in hand, blocking the path to claim blood for blood. The former Đoản Vĩ Ridge brigand turned patrol captain, who still secretly borrows Tập Mính Nhi's children's primer each night to practice writing while telling the camp he is checking ledgers, makes no move to dodge. Standing squarely in the middle of the road he bled to keep safe, he slowly lays his great axe on the earth and waits for the vengeful stroke.",
+      "log": "{root} watched {other} lay down his axe before Ký Thất Lộ's vengeful blade at {place}."
+    },
+    "st_dao_awaken_chung_tan_huong": {
+      "title": "Night the Hidden Bell Cord Falls and the Blue-Oil Lamp",
+      "text": "In the quiet rear courtyard near {place}, Ân Thanh Linh's hidden bell cord finally drops. Grand elder {other} — the founder's son who yielded the hall master's seat back in 1128 — slowly brings out the flask of deep-blue lamp oil he scrimped his tea money for seasons to buy from Lục Nhĩ Thính. Before the rare eyes still keen enough to discern true azure, his forge-scarred hand touches flame to wick: a beam of pure light like the first ray of dawn floods the entire midnight courtyard.",
+      "log": "{root} watched {other} kindle the ancient blue-oil lamp at {place}."
+    },
+    "st_dao_awaken_khuyet_van_ha": {
+      "title": "Truth in Hometown Cinnamon and the Sealed Cave Abode",
+      "text": "Beside the hot springs of Đào Hoa Thang near {place}, {other} snaps shut her notebook logging Phàn Đỗ Nhược's lengthening afternoon naps. For seasons, the icy reclusive alchemist — once Cao Đan Hà's herb-gathering maid — slipped tiny pinches of hometown cinnamon into her neighbor's morning porridge solely to verify the exact poison that murdered her master. Now every pharmacological symptom matches to the letter; she rises and shoves open the stone door of the cave abode she sealed by her own hand years ago, eyes sharp and cold as a scalpel.",
+      "log": "{root} watched {other} crack the cinnamon poison mystery and open the old cave abode at {place}."
+    },
+    "st_dao_awaken_khau_thien_tu": {
+      "title": "Lowering the Spirit-Lynx Bone Axe a Second Time",
+      "text": "Atop windswept Đoản Vĩ Ridge near {place}, Ký Thất Lộ has tracked down the stronghold at last to claim the head of bandit chieftain {other}. Back in 1190, he himself saw his sworn brother Triều Ngũ Lang carry that six-year-old boy out through the fog and lowered his axe to let them both go. Now, gazing at the young man clutching a trembling saber amid a ring of brigands, the old chieftain gives a raspy laugh, waves his men back, and sets his spirit-lynx bone axe onto the ground a second time to grant the youth a fair strike.",
+      "log": "{root} witnessed {other} lower his axe before Ký Thất Lộ on the ridge near {place}."
+    },
+    "st_dao_awaken_on_trong_luong": {
+      "title": "Heavy Ore Wagons Shattering North Bridge's East Pier",
+      "text": "Beneath heavily laden ore wagons rolling over North Bridge near {place}, the east pier — split wide ever since the flood that killed his father, yet twice plastered over by {other} to hide the crack while he waited to raise tolls for repairs — suddenly explodes with a sickening roar. The entire bridge span tilts sharply toward the rushing river along with the whole column of miners. Calculating profit and loss no longer, the Ôn patriarch leaps straight beneath the span and plants his broad shoulders, using his own flesh and bone to bear the full weight of the stone bridge.",
+      "log": "{root} watched {other} leap beneath the cracking North Bridge pier to brace it with his body at {place}."
+    },
+    "st_dao_awaken_thu_van_trieu": {
+      "title": "A Fabricated Answer Fulfilled at Dục Nhật Landing",
+      "text": "At the windless ferry landing near {place}, news that Cam Thủ Nguyện's missing son has sailed home exactly as {other} once improvised under Mạc Quy Khư's name leaves the old ferryman stunned. For years while keeping the Book of Questions as the Deity Transformation sage slept, he even sold a fake answer to Lận Viễn Phàm's captain for two hundred spirit stones, though deep down he longed only once for someone to ask him a question in his own name. In the dizzying instant a lie turns inexplicably true, the border between illusion and reality bursts wide open before him.",
+      "log": "{root} watched {other} stand stunned as a fabricated answer came true at {place}."
+    },
+    "st_dao_awaken_bao_te_hai": {
+      "title": "Four-Hundred-Year Chart and Unmapped Reefs",
+      "text": "Far out on the deep blue waters beyond {place}, Diêm Hải Tảo has finally unrolled his father's four-hundred-year-old Southern Sea chart. Ever since 1190, when he built three deep-keeled, copper-sheathed hulls for Kim Vạn Lý, stubborn shipwright {other} guessed the chart's secret yet kept quiet just so he could take the tiller himself — sailing the first Yên Ba ship to reach the southern archipelago and return since the Cô Phàm disaster of 705. As roaring reefs loom ahead of the prow, every timber shaped by his blood and sweat falls into rhythm with the vast sea.",
+      "log": "{root} watched {other} steer the copper-sheathed vessel across the reefs off {place}."
+    },
+    "st_dao_awaken_ho_te_xuyen": {
+      "title": "Harbor Books and the Double-Hulled Fleet in the Fog Tide",
+      "text": "On a fog-choked night along {place}'s wharves, the harbor office suddenly orders his cousin's manifests checked directly against the cargo aboard the Hỗ family fleet. One vessel in ten hides a secret bottom compartment packed with Lạc Đan Thanh's counterfeit spirit pills bearing forged Thúy Vi stamps — exposure would reduce the entire Hỗ fortune and their dream of buying inner-sect seats at Thúy Vi for their children to ash. Ringed by closing inspection lanterns, {other} never panics: with a quiet flick of his hand, he glides the whole fleet out of harbor like phantoms right on the crest of the fog tide.",
+      "log": "{root} watched {other} slip his false-bottom fleet past inspection in the fog at {place}."
+    },
+    "st_dao_awaken_lieu_thinh_kim": {
+      "title": "A Second Appraiser and the Intact Ancient Chime",
+      "text": "In a room lined with antique bronzes at {place}, an old farmer from Thê Ngô Ridge who unearthed a great bell unexpectedly brings along a second appraiser — threatening to expose {other}'s longtime trick of faulting antiques as cracked to buy them at a tenth of their worth and resell them full price to Vưu Cẩm Thư. Yet when the great bell is hung in place among the ancient bells she painstakingly collected, completing a full Cửu Thiều Cung chime set, the pure resonance filling the room washes every sly calculation from her face, leaving only unalloyed reverence.",
+      "log": "{root} watched {other} listen to the complete Cửu Thiều bell chime ring out at {place}."
+    },
+    "st_dao_awaken_luc_thuong_lam": {
+      "title": "The Second Ledger Exposed Before the Lục Granary",
+      "text": "Outside the imposing Lục family granary near {place}, hundreds of furious tenant households gather as overseer Thời Tri Tiết's second receipt book from Cốc Vũ Quán leaks into public view. The brutal truth of the 1171 drought stands bare: {other} paid under the table to buy rain exclusively for his own fields so he could hoard grain to trade for cultivation pills, leaving the lands across the river parched until three children of the Thiều family starved to death that winter. Standing amid cries for justice, the cautious landlord realizes for the first time that neither granary walls nor cultivation techniques can bar returning karma.",
+      "log": "{root} watched {other} face his tenants' fury before the granary at {place}."
+    },
+    "st_dao_awaken_phan_co_dang": {
+      "title": "The Fire Hall Door That Claimed Thiệu Tàn Đăng",
+      "text": "Deep inside the blistering ruins of Băng Hỏa Môn near {place}, a stone door that yields only to Fire spiritual qi looms ahead — the very trap that killed {other}'s companion Thiệu Tàn Đăng. For so long, this cold-poisoned ruin-raider boss kept Fire-root girl Dư Chúc Nhi in her crew while hiding the fact that Hồng Lô Cốc could train her, planning to push the child through this deadly doorway to retrieve Thiệu's bones for burial on Mộc Lan's snow peaks. Yet standing before the roaring ancient flames, conscience stays her hand at last: she chooses to crack the ancient tomb lock herself rather than sacrifice the child.",
+      "log": "{root} watched {other} crack the lock of the ancient Fire Hall by hand at {place}."
+    },
+    "st_dao_awaken_tieu_thua_am": {
+      "title": "Standing in the Cavern His Father Saw a Century Ago",
+      "text": "The long dispute at Hòe Âm near {place} has finally pried open the ancient stone gate of Lê Hoa Am. For fifty years, {other} let his nephew Vấn Phong build an entire hall of resentment upon the rumor that the abbess shut the gate out of bias against men — hiding that he himself had prompted the twelve-year-old boy to ask about the 'cold light' first. Stepping at last into the exact cold-lit stone cavern his father glimpsed a hundred years ago, the stubborn patriarch's chest swells with both bitterness and the fulfillment of a son finally reaching his father's footprints.",
+      "log": "{root} watched {other} enter the ancient stone cavern behind Lê Hoa Am's gate at {place}."
+    },
+    "st_dao_awaken_trinh_chu_sa": {
+      "title": "His Daughter Uncovers the Forged-Name Talismans in the Market",
+      "text": "Before the cloud-unmarked talisman stall in Đào Sa Market near {place}, the air freezes solid when Trịnh Hồng Tiên discovers that the finest warding talismans drawn by her own hand — the ones her father claimed he gifted to ferrymen — were actually signed with {other}'s name and sold at double price. The bitter talisman master expelled from Nam Phố Đường in 1120 goes rigid beneath his daughter's disillusioned gaze. Standing at the crossroads between losing his own flesh and blood or shattering his hollow pride, his scarred hand trembles, dips into cinnabar ink, and sets out to draw a genuine dharma seal borrowed from no one.",
+      "log": "{root} watched {other} take up the brush to draw a dharma seal himself before his daughter at {place}."
     }
   }
 }

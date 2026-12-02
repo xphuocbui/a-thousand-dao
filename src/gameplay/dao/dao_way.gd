@@ -505,7 +505,7 @@ static func validate_catalog(gd: GameData, raw_override: Variant = null) -> Pack
 			var req_v: Variant = w.get("req", {})
 			if req_v is Dictionary:
 				var req_d: Dictionary = req_v as Dictionary
-				for grp in ["elements", "variants"]:
+				for grp in ["elements", "elements_any", "variants"]:
 					var gv: Variant = req_d.get(grp, null)
 					if gv is Dictionary:
 						for ek in (gv as Dictionary):
@@ -1117,6 +1117,18 @@ static func meets_requirement(c: Character, gd: GameData, way_dict: Dictionary) 
 			var need: float = maxf(pmin_default, float((elems_v as Dictionary)[ek]))
 			if c.linh_can == null or c.linh_can.purity(str(ek)) < need - 1e-6:
 				return false
+
+	var elems_any_v: Variant = req.get("elements_any", null)
+	if elems_any_v is Dictionary and not (elems_any_v as Dictionary).is_empty():
+		var matched_any: bool = false
+		if c.linh_can != null:
+			for ek in (elems_any_v as Dictionary):
+				var need_any: float = maxf(pmin_default, float((elems_any_v as Dictionary)[ek]))
+				if c.linh_can.purity(str(ek)) >= need_any - 1e-6:
+					matched_any = true
+					break
+		if not matched_any:
+			return false
 
 	var vars_v: Variant = req.get("variants", null)
 	if vars_v is Dictionary:
@@ -1820,35 +1832,173 @@ static func npc_roll_way(
 	var pick_idx: int = r.randi_range(0, elig.size() - 1)
 	var way_id: String = elig[pick_idx]
 	c.ways_unlocked = [way_id]
-	if db != null and c.id != "":
-		var eff_year: int = year
-		var eff_season: int = season
-		if eff_year == 0 and eff_season == 0:
-			var now_s: int = Ties.now(db)
-			if now_s > 0:
-				eff_year = now_s / 4
-				eff_season = now_s % 4
-		var w: Dictionary = way(gd, way_id)
-		var wname: String = str(w.get("name", way_id))
-		var wgloss: String = str(w.get("gloss", ""))
-		var places_arr: Array = [c.location_id] if c.location_id != "" else []
-		db.log_event(
-			eff_year,
-			eff_season,
-			"npc_dao_way",
-			"%s comprehends %s." % [c.name if c.name != "" else c.id, wname],
-			[c.id],
-			places_arr,
-			[],
-			{
-				"way_id": way_id,
-				"way_name": wname,
-				"way_gloss": wgloss,
-				"realm": c.realm_index,
-				"fact": true,
-			}
-		)
+	log_npc_way_fact(db, gd, c.id, c.name, c.location_id, c.realm_index, way_id, year, season)
 	return way_id
+
+
+## Resolves [param way_id] against the live `dao.json` catalog in [param gd], falling back to
+## [param fallback_id] when [param way_id] is absent or not yet shipped. Returns `""` if neither exists.
+static func resolve_live_way_id(gd: GameData, way_id: String, fallback_id: String = "") -> String:
+	if gd == null:
+		return ""
+	var wid: String = way_id.strip_edges()
+	if wid != "" and not way(gd, wid).is_empty():
+		return wid
+	var fb: String = fallback_id.strip_edges()
+	if fb != "" and not way(gd, fb).is_empty():
+		return fb
+	return ""
+
+
+## Writes **one** canonical WorldDB `"npc_dao_way"` fact record for an NPC Way assignment or awakening
+## (`dao.md` Rule 11, `AC-DAO-25`). No-ops safely when [param db], [param person_id], or [param way_id] is empty.
+static func log_npc_way_fact(
+	db: WorldDB,
+	gd: GameData,
+	person_id: String,
+	person_name: String,
+	location_id: String,
+	realm_index: int,
+	way_id: String,
+	year: int = 0,
+	season: int = 0
+) -> void:
+	if db == null or person_id == "" or way_id == "":
+		return
+	var eff_year: int = year
+	var eff_season: int = season
+	if eff_year == 0 and eff_season == 0:
+		var now_s: int = Ties.now(db)
+		if now_s > 0:
+			eff_year = now_s / 4
+			eff_season = now_s % 4
+	var w: Dictionary = way(gd, way_id) if gd != null else {}
+	var wname: String = str(w.get("name", way_id))
+	var wgloss: String = str(w.get("gloss", ""))
+	var places_arr: Array = [location_id] if location_id != "" else []
+	db.log_event(
+		eff_year,
+		eff_season,
+		"npc_dao_way",
+		"%s comprehends %s." % [person_name if person_name != "" else person_id, wname],
+		[person_id],
+		places_arr,
+		[],
+		{
+			"way_id": way_id,
+			"way_name": wname,
+			"way_gloss": wgloss,
+			"realm": realm_index,
+			"fact": true,
+		}
+	)
+
+
+static func _scripted_trigger_met(scripted: Dictionary, realm_index: int, stage: int, force_event: bool) -> bool:
+	if force_event:
+		return true
+	var trigger: String = str(scripted.get("trigger", "on_kd_late_or_na")).strip_edges()
+	match trigger:
+		"on_kd_late_or_na":
+			return realm_index > 2 or (realm_index == 2 and stage >= 2)
+		"on_na_breakthrough":
+			return realm_index >= 3
+	return false
+
+
+## Evaluates and awakens an authored scripted future Dao on [param c] when eligible:
+## non-player, non-beast, empty `ways_unlocked`, non-empty unawakened `scripted_dao`, and either
+## [param force_event] is true or the authored trigger (`"on_kd_late_or_na"` / `"on_na_breakthrough"`) is met.
+## Resolves `way_id` with fallback to `alpha_way_id`, populates `ways_unlocked`, `canonical_dao`, `dao_facet`,
+## marks `scripted_dao["awakened"] = true`, logs one WorldDB `"npc_dao_way"` fact, and returns the awakened Way ID.
+static func try_awaken_scripted(
+	c: Character,
+	gd: GameData,
+	db: WorldDB,
+	year: int = 0,
+	season: int = 0,
+	force_event: bool = false
+) -> String:
+	if c == null or gd == null or c.is_player or c.is_beast:
+		return ""
+	if not c.ways_unlocked.is_empty():
+		return ""
+	if c.scripted_dao.is_empty() or bool(c.scripted_dao.get("awakened", false)):
+		return ""
+	if not _scripted_trigger_met(c.scripted_dao, c.realm_index, c.stage, force_event):
+		return ""
+	var raw_way: String = str(c.scripted_dao.get("way_id", "")).strip_edges()
+	var raw_alpha: String = str(c.scripted_dao.get("alpha_way_id", "")).strip_edges()
+	var resolved: String = resolve_live_way_id(gd, raw_way, raw_alpha)
+	if resolved == "":
+		return ""
+	c.ways_unlocked = [resolved]
+	if c.canonical_dao == "":
+		c.canonical_dao = raw_way if raw_way != "" else resolved
+	var facet_s: String = str(c.scripted_dao.get("facet", "")).strip_edges()
+	if c.dao_facet == "" and facet_s != "":
+		c.dao_facet = facet_s
+	var sd_copy: Dictionary = c.scripted_dao.duplicate(true)
+	sd_copy["awakened"] = true
+	c.scripted_dao = sd_copy
+	log_npc_way_fact(db, gd, c.id, c.name, c.location_id, c.realm_index, resolved, year, season)
+	return resolved
+
+
+## Record-level fast-path counterpart to [method try_awaken_scripted] operating directly on a WorldDB
+## person [param rec] Dictionary without allocating a [Character] (used by [BuildGenerator.on_stage_up]
+## native fast path and [EventResolver] `"npc_dao_awaken"`). Returns the awakened Way ID or `""`.
+static func try_awaken_scripted_rec(
+	rec: Dictionary,
+	gd: GameData,
+	db: WorldDB,
+	year: int = 0,
+	season: int = 0,
+	force_event: bool = false
+) -> String:
+	if rec.is_empty() or gd == null:
+		return ""
+	if bool(rec.get("is_player", false)) or bool(rec.get("is_beast", false)):
+		return ""
+	var wu_v: Variant = rec.get("ways_unlocked", null)
+	if wu_v is Array and not (wu_v as Array).is_empty():
+		return ""
+	var sd_v: Variant = rec.get("scripted_dao", null)
+	if not (sd_v is Dictionary) or (sd_v as Dictionary).is_empty():
+		return ""
+	var sd: Dictionary = sd_v as Dictionary
+	if bool(sd.get("awakened", false)):
+		return ""
+	var r_idx: int = int(rec.get("realm_index", 0))
+	var stg: int = int(rec.get("stage", 0))
+	if not _scripted_trigger_met(sd, r_idx, stg, force_event):
+		return ""
+	var raw_way: String = str(sd.get("way_id", "")).strip_edges()
+	var raw_alpha: String = str(sd.get("alpha_way_id", "")).strip_edges()
+	var resolved: String = resolve_live_way_id(gd, raw_way, raw_alpha)
+	if resolved == "":
+		return ""
+	rec["ways_unlocked"] = [resolved]
+	if str(rec.get("canonical_dao", "")).strip_edges() == "":
+		rec["canonical_dao"] = raw_way if raw_way != "" else resolved
+	var facet_s: String = str(sd.get("facet", "")).strip_edges()
+	if str(rec.get("dao_facet", "")).strip_edges() == "" and facet_s != "":
+		rec["dao_facet"] = facet_s
+	var sd_copy: Dictionary = sd.duplicate(true)
+	sd_copy["awakened"] = true
+	rec["scripted_dao"] = sd_copy
+	log_npc_way_fact(
+		db,
+		gd,
+		str(rec.get("id", "")),
+		str(rec.get("name", "")),
+		str(rec.get("location_id", "")),
+		r_idx,
+		resolved,
+		year,
+		season
+	)
+	return resolved
 
 
 ## Returns all WorldDB `"npc_dao_way"` fact records referencing [param person_id] (`AC-DAO-25`).
@@ -2526,7 +2676,7 @@ static func _is_open_way(w: Dictionary) -> bool:
 	if not (req_v is Dictionary) or (req_v as Dictionary).is_empty():
 		return true
 	var req: Dictionary = req_v as Dictionary
-	for k in ["elements", "variants", "tech_kinds"]:
+	for k in ["elements", "elements_any", "variants", "tech_kinds"]:
 		var v: Variant = req.get(k, null)
 		if v is Dictionary and not (v as Dictionary).is_empty():
 			return false

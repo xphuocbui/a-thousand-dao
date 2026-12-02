@@ -394,6 +394,11 @@ static func _validate_cond(cond: Dictionary, file_name: String, rec_id: String, 
 			_validate_cond(sub as Dictionary, file_name, rec_id, allowed_conds, errors)
 		else:
 			errors.append("%s [%s]: condition 'not' requires 'item' object" % [file_name, rec_id])
+	elif ctype == "npc_has_scripted_dao" and cond.has("scope"):
+		var sc_v: Variant = cond["scope"]
+		if not (sc_v is String) or (sc_v as String).strip_edges() == "" \
+				or (sc_v as String).strip_edges() in ["world", "place", "sect", "story"]:
+			errors.append("%s [%s]: condition 'npc_has_scripted_dao' has invalid scope '%s'" % [file_name, rec_id, str(sc_v)])
 
 
 static func _validate_effect(
@@ -422,6 +427,11 @@ static func _validate_effect(
 			errors.append("%s [%s]: unknown money source '%s'" % [file_name, eid, src])
 	if ftype == "uncover_chronicle" and str(fx.get("chronicle_id", "")) == "":
 		errors.append("%s [%s]: uncover_chronicle missing chronicle_id" % [file_name, eid])
+	if ftype == "npc_dao_awaken" and fx.has("scope"):
+		var fx_sc: Variant = fx["scope"]
+		if not (fx_sc is String) or (fx_sc as String).strip_edges() == "" \
+				or (fx_sc as String).strip_edges() in ["world", "place", "sect", "story"]:
+			errors.append("%s [%s]: npc_dao_awaken has invalid scope '%s'" % [file_name, eid, str(fx_sc)])
 	if is_npc_event:
 		var po_key: String = ftype if ftype != "talisman" else ("talisman:" + str(fx.get("talisman", "")))
 		if player_only.has(ftype) or player_only.has(po_key):

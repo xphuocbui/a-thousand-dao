@@ -93244,7 +93244,13 @@
      4307
     ]
    },
-   "note": "The Pivot's cautious keeper: stands in the Seven-Star Array behind stone wardens and weighs the foe."
+   "note": "The Pivot's cautious keeper: stands in the Seven-Star Array behind stone wardens and weighs the foe.",
+   "canonical_dao": "hoang",
+   "dao_facet": "Thánh Chỉ (Decrees) / Long Ỷ (the Throne)",
+   "ways_unlocked": [
+    "tho"
+   ],
+   "roll_dao_way": false
   },
   "do_tinh_ha": {
    "root": {
@@ -93305,7 +93311,13 @@
      4678
     ]
    },
-   "note": "Four centuries of the Pivot's wars: stands, weighs, waits, and kills with one called thrust of the rebel's spear."
+   "note": "Four centuries of the Pivot's wars: stands, weighs, waits, and kills with one called thrust of the rebel's spear.",
+   "canonical_dao": "thuong",
+   "dao_facet": "Xuyên Thấu (Piercing) / Trường Thương (Reach)",
+   "ways_unlocked": [
+    "kim"
+   ],
+   "roll_dao_way": false
   },
   "doan_hi_hoa": {
    "root": {
@@ -93411,7 +93423,13 @@
      6619
     ]
    },
-   "note": "The pine that outlived its founder: endless slow regrowth, roots, and a goose's leap out of every killing blow."
+   "note": "The pine that outlived its founder: endless slow regrowth, roots, and a goose's leap out of every killing blow.",
+   "canonical_dao": "vo_vi",
+   "dao_facet": "Thuận (Yielding) / Vô Vi Tâm (Non-Acting Heart)",
+   "ways_unlocked": [
+    "vo_vi"
+   ],
+   "roll_dao_way": false
   },
   "dam_tung_lai": {
    "root": {
@@ -93466,7 +93484,13 @@
      5000
     ]
    },
-   "note": "A calm teacher who answers force with patience: wave heals, his master's canon, a palm that only answers."
+   "note": "A calm teacher who answers force with patience: wave heals, his master's canon, a palm that only answers.",
+   "canonical_dao": "su",
+   "dao_facet": "Giảng Đạo (Teaching) / Đạo Thống (Lineage)",
+   "ways_unlocked": [
+    "moc"
+   ],
+   "roll_dao_way": false
   },
   "ho_tung_nguyet": {
    "root": {
@@ -93524,7 +93548,13 @@
      5000
     ]
    },
-   "note": "The sect's first elder and favourite teacher: gentle rain, deep linh lực, and dreams that cultivate on the road."
+   "note": "The sect's first elder and favourite teacher: gentle rain, deep linh lực, and dreams that cultivate on the road.",
+   "canonical_dao": "mong",
+   "dao_facet": "Mộng (Dream) / Tỉnh (Waking)",
+   "ways_unlocked": [
+    "thuy"
+   ],
+   "roll_dao_way": false
   },
   "dam_thanh_giang": {
    "root": {
@@ -93632,7 +93662,13 @@
      9012
     ]
    },
-   "note": "A long-fight caster: the cloud stacks Earth, the glow deepens, and a rain of bought blades finishes what the cloud has weighed."
+   "note": "A long-fight caster: the cloud stacks Earth, the glow deepens, and a rain of bought blades finishes what the cloud has weighed.",
+   "canonical_dao": "ky_go",
+   "dao_facet": "Khí Tử (Sacrifice: Give Up to Gain)",
+   "ways_unlocked": [
+    "tho"
+   ],
+   "roll_dao_way": false
   },
   "tram_tich_duong": {
    "root": {
@@ -93687,7 +93723,13 @@
      3177
     ]
    },
-   "note": "A wall that keeps a tally: he lets the foe spend, then calls the debt with the Ruin Ledger and the Vô Định Tally."
+   "note": "A wall that keeps a tally: he lets the foe spend, then calls the debt with the Ruin Ledger and the Vô Định Tally.",
+   "canonical_dao": "nhan_qua",
+   "dao_facet": "Nợ (Debts: Owed and Called)",
+   "ways_unlocked": [
+    "nhan_qua"
+   ],
+   "roll_dao_way": false
   },
   "to_mo_van": {
    "root": {
@@ -93791,7 +93833,13 @@
      806
     ]
    },
-   "note": "Hears the blow, drains the foe and cuts once; the canon's first half only, the Regalia's bolt in place of his own Thunder."
+   "note": "Hears the blow, drains the foe and cuts once; the canon's first half only, the Regalia's bolt in place of his own Thunder.",
+   "canonical_dao": "am",
+   "dao_facet": "Đêm Sâu (Deep Night) / Ẩn (Hiding)",
+   "ways_unlocked": [
+    "thuy"
+   ],
+   "roll_dao_way": false
   },
   "quan_vu_thanh": {
    "root": {
@@ -93842,7 +93890,13 @@
      9003
     ]
    },
-   "note": "A patient, gracious swordswoman of the rain who would rather talk than win; the canon's first half only."
+   "note": "A patient, gracious swordswoman of the rain who would rather talk than win; the canon's first half only.",
+   "canonical_dao": "vu",
+   "dao_facet": "Màn Sương (Veil) / Sương Mai (Dew)",
+   "ways_unlocked": [
+    "thuy"
+   ],
+   "roll_dao_way": false
   },
   "manh_luu_ly": {
    "root": {
@@ -93901,7 +93955,13 @@
      7790
     ]
    },
-   "note": "Glass-meridian Thunder: all speed and no defence, burning years to break through."
+   "note": "Glass-meridian Thunder: all speed and no defence, burning years to break through.",
+   "canonical_dao": "nghich",
+   "dao_facet": "Nghịch Cảnh (Against the Odds) / Bất Phục (Unyielding)",
+   "ways_unlocked": [
+    "nghich"
+   ],
+   "roll_dao_way": false
   },
   "co_da_lan": {
    "root": {
@@ -93957,7 +94017,13 @@
      4678
     ]
    },
-   "note": "Never lost a duel: a pure Metal root, swords only, one cut drawn out until it lands."
+   "note": "Never lost a duel: a pure Metal root, swords only, one cut drawn out until it lands.",
+   "canonical_dao": "kiem",
+   "dao_facet": "Kiếm Ý (Sword Intent)",
+   "ways_unlocked": [
+    "kiem"
+   ],
+   "roll_dao_way": false
   },
   "le_tieu_hon": {
    "root": {
@@ -94017,7 +94083,13 @@
      8096
     ]
    },
-   "note": "Binds, seals and brands from behind a bell, and lets the chained bolts finish what the curses start."
+   "note": "Binds, seals and brands from behind a bell, and lets the chained bolts finish what the curses start.",
+   "canonical_dao": "hon",
+   "dao_facet": "Hồn Kích (Soul Strike) / Linh Bộc (Bound Souls)",
+   "ways_unlocked": [
+    "hon"
+   ],
+   "roll_dao_way": false
   },
   "so_ngoc_ho": {
    "root": {
@@ -94074,7 +94146,13 @@
      4912
     ]
    },
-   "note": "The still Keeper: stands in the Heart in the Jade Vessel stance until her ward is thick, freezes the hour, and seals the foe in frost."
+   "note": "The still Keeper: stands in the Heart in the Jade Vessel stance until her ward is thick, freezes the hour, and seals the foe in frost.",
+   "canonical_dao": "bang",
+   "dao_facet": "Đông Kết (Freezing)",
+   "ways_unlocked": [
+    "bang"
+   ],
+   "roll_dao_way": false
   },
   "tiet_han_mai": {
    "root": {
@@ -94132,7 +94210,13 @@
      3096
     ]
    },
-   "note": "The keeper of the lid: frost-lotus seal, glacier bastion, and a mirror for the soul arts."
+   "note": "The keeper of the lid: frost-lotus seal, glacier bastion, and a mirror for the soul arts.",
+   "canonical_dao": "tran_array",
+   "dao_facet": "Hộ Trận (Ward Arrays)",
+   "ways_unlocked": [
+    "tran_array"
+   ],
+   "roll_dao_way": false
   },
   "so_han_y": {
    "root": {
@@ -94240,7 +94324,13 @@
      3105
     ]
    },
-   "note": "Never strikes first: haze field, returning light and a slow green heal that outlasts the foe."
+   "note": "Never strikes first: haze field, returning light and a slow green heal that outlasts the foe.",
+   "canonical_dao": "sinh_tu",
+   "dao_facet": "Sinh (Life: Healing & Preservation)",
+   "ways_unlocked": [
+    "moc"
+   ],
+   "roll_dao_way": false
   },
   "quyen_thanh_lam": {
    "root": {
@@ -94299,7 +94389,13 @@
      3258
     ]
    },
-   "note": "Thúy Vi's diligent, loyal first elder: the sect's fields carried wherever he goes, a steady Earth body under him."
+   "note": "Thúy Vi's diligent, loyal first elder: the sect's fields carried wherever he goes, a steady Earth body under him.",
+   "canonical_dao": "tho",
+   "dao_facet": "Bàn Căn (Deep Roots) / Sơn Thể (Mountain Body)",
+   "ways_unlocked": [
+    "tho"
+   ],
+   "roll_dao_way": false
   },
   "hoa_trieu_duong": {
    "root": {
@@ -94355,7 +94451,13 @@
      9007
     ]
    },
-   "note": "The singing head: lays five colours of plumage, sings them off as fire and healing, and holds the Shao in reserve."
+   "note": "The singing head: lays five colours of plumage, sings them off as fire and healing, and holds the Shao in reserve.",
+   "canonical_dao": "thai_duong",
+   "dao_facet": "Bình Minh (Sunrise) / Nhật Miện (Corona)",
+   "ways_unlocked": [
+    "hoa"
+   ],
+   "roll_dao_way": false
   },
   "vu_ngo_dong": {
    "root": {
@@ -94401,7 +94503,13 @@
      6542
     ]
    },
-   "note": "The wutong where the phoenixes roost: his birds fight first, and the fan finishes."
+   "note": "The wutong where the phoenixes roost: his birds fight first, and the fan finishes.",
+   "canonical_dao": "thu",
+   "dao_facet": "Linh Khế (Spirit Bond)",
+   "ways_unlocked": [
+    "thu"
+   ],
+   "roll_dao_way": false
   },
   "tham_bac_than": {
    "root": {
@@ -94465,7 +94573,13 @@
      6977
     ]
    },
-   "note": "The star-reader of Củng Tinh: the finest formation master alive, who reads heaven's secrets before every choice."
+   "note": "The star-reader of Củng Tinh: the finest formation master alive, who reads heaven's secrets before every choice.",
+   "canonical_dao": "tinh",
+   "dao_facet": "Tinh Trận (Star Arrays) / Bắc Đẩu (the Dipper)",
+   "ways_unlocked": [
+    "tho"
+   ],
+   "roll_dao_way": false
   },
   "tong_toa_van": {
    "root": {
@@ -94521,7 +94635,13 @@
      6299
     ]
    },
-   "note": "The last student of the empty mountain: an unshakable Dao heart. He sits, banks Clouds, and answers with the hundred-echo palm only if he must."
+   "note": "The last student of the empty mountain: an unshakable Dao heart. He sits, banks Clouds, and answers with the hundred-echo palm only if he must.",
+   "canonical_dao": "thien",
+   "dao_facet": "Tĩnh Tọa (Stillness) / Không (Emptiness)",
+   "ways_unlocked": [
+    "tho"
+   ],
+   "roll_dao_way": false
   },
   "phan_vat_hoa": {
    "root": {
@@ -94583,7 +94703,13 @@
      4296
     ]
    },
-   "note": "The treasure-market mistress: a hammer-seal, a bought fate and a pearl grown inside her."
+   "note": "The treasure-market mistress: a hammer-seal, a bought fate and a pearl grown inside her.",
+   "canonical_dao": "ky_craft",
+   "dao_facet": "Giám Bảo (Appraisal: True Price)",
+   "ways_unlocked": [
+    "ky_craft"
+   ],
+   "roll_dao_way": false
   },
   "cat_luu_quang": {
    "root": {
@@ -94644,7 +94770,13 @@
      2765
     ]
    },
-   "note": "The star-iron smith: a stubborn forger who fights with the blades he tempers."
+   "note": "The star-iron smith: a stubborn forger who fights with the blades he tempers.",
+   "canonical_dao": "kim",
+   "dao_facet": "Lò Rèn (the Forge)",
+   "ways_unlocked": [
+    "kim"
+   ],
+   "roll_dao_way": false
   },
   "thang_vo_ta": {
    "root": {
@@ -94703,7 +94835,13 @@
      808
     ]
    },
-   "note": "The silent sword of Phất Y: a pure blade who held Tư Không Hạc Niên for three days with the same afterimage art."
+   "note": "The silent sword of Phất Y: a pure blade who held Tư Không Hạc Niên for three days with the same afterimage art.",
+   "canonical_dao": "dong_tinh",
+   "dao_facet": "Tĩnh Cực Sinh Động (Stillness Bursting into Motion)",
+   "ways_unlocked": [
+    "kiem"
+   ],
+   "roll_dao_way": false
   },
   "ung_hac_minh": {
    "root": {
@@ -94763,7 +94901,13 @@
      6619
     ]
    },
-   "note": "The crane rider: fast on the wind, kind to every beast, and the one crane king that lets no one else ride it fights beside her."
+   "note": "The crane rider: fast on the wind, kind to every beast, and the one crane king that lets no one else ride it fights beside her.",
+   "canonical_dao": "thu",
+   "dao_facet": "Linh Khế (Spirit Bond)",
+   "ways_unlocked": [
+    "thu"
+   ],
+   "roll_dao_way": false
   },
   "kieu_nguyet_chau": {
    "root": {
@@ -94822,7 +94966,13 @@
      4978
     ]
    },
-   "note": "The pearl mistress of the moon lake: a reflection that takes the blow, nacre that wraps it, and a fist pearl to finish."
+   "note": "The pearl mistress of the moon lake: a reflection that takes the blow, nacre that wraps it, and a fist pearl to finish.",
+   "canonical_dao": "thai_am",
+   "dao_facet": "Kính Nguyệt (Borrowed Light) / Triều Tịch (Tides)",
+   "ways_unlocked": [
+    "thuy"
+   ],
+   "roll_dao_way": false
   },
   "ha_thinh_tung": {
    "root": {
@@ -94881,7 +95031,13 @@
      5782
     ]
    },
-   "note": "The zither master of ten thousand ravines: songs that march and lull, and a silence that ends them."
+   "note": "The zither master of ten thousand ravines: songs that march and lull, and a silence that ends them.",
+   "canonical_dao": "cam",
+   "dao_facet": "Vô Thanh (Silence) / Cầm (the Zither)",
+   "ways_unlocked": [
+    "cam"
+   ],
+   "roll_dao_way": false
   },
   "nghiem_linh_chi": {
    "root": {
@@ -94940,7 +95096,13 @@
      6496
     ]
    },
-   "note": "The valley-mistress of the herb fields: a patient grower and brewer who keeps her herbs alive in the gourd."
+   "note": "The valley-mistress of the herb fields: a patient grower and brewer who keeps her herbs alive in the gourd.",
+   "canonical_dao": "dan",
+   "dao_facet": "Linh Điền (Spirit Fields) / Y Đạo (Medicine)",
+   "ways_unlocked": [
+    "dan"
+   ],
+   "roll_dao_way": false
   },
   "giang_cuu_khuc": {
    "root": {
@@ -94996,7 +95158,13 @@
      5089
     ]
    },
-   "note": "The river-fleet master: an anchor, a toll seal and the nine bends."
+   "note": "The river-fleet master: an anchor, a toll seal and the nine bends.",
+   "canonical_dao": "thuy",
+   "dao_facet": "Giang Hà (Rivers) / Lưu (Flow)",
+   "ways_unlocked": [
+    "thuy"
+   ],
+   "roll_dao_way": false
   },
   "bui_phieu_binh": {
    "root": {
@@ -95055,7 +95223,13 @@
      5585
     ]
    },
-   "note": "The strait-crossing master: the tide under him and the wind in the fan."
+   "note": "The strait-crossing master: the tide under him and the wind in the fan.",
+   "canonical_dao": "phong",
+   "dao_facet": "Phiêu (Drift) / Lãng Du (Wanderer)",
+   "ways_unlocked": [
+    "thuy"
+   ],
+   "roll_dao_way": false
   },
   "khau_muc_van": {
    "root": {
@@ -95113,7 +95287,13 @@
      6542
     ]
    },
-   "note": "The horse lord of the plain: a sturdy body, a lance, and a herd that runs on the wind, his spirit horse first among them."
+   "note": "The horse lord of the plain: a sturdy body, a lance, and a herd that runs on the wind, his spirit horse first among them.",
+   "canonical_dao": "thu",
+   "dao_facet": "Linh Khế (Spirit Bond) / Thú Thể (Beast Body)",
+   "ways_unlocked": [
+    "thu"
+   ],
+   "roll_dao_way": false
   },
   "chau_phi_van": {
    "root": {
@@ -95173,7 +95353,13 @@
      5586
     ]
    },
-   "note": "The hall-mistress of scribes: a devout talisman maker who lays her paper at dawn and waits."
+   "note": "The hall-mistress of scribes: a devout talisman maker who lays her paper at dawn and waits.",
+   "canonical_dao": "an",
+   "dao_facet": "Hộ Ấn (Seal Wards) / Pháp Ấn (Dharma Seals)",
+   "ways_unlocked": [
+    "moc"
+   ],
+   "roll_dao_way": false
   },
   "uc_diep_thanh": {
    "root": {
@@ -95236,7 +95422,13 @@
      6131
     ]
    },
-   "note": "The rain-forest guide: a bamboo staff and a pressing stance that never stops, honest and stubborn; the Thunder in his root is his own and untaught."
+   "note": "The rain-forest guide: a bamboo staff and a pressing stance that never stops, honest and stubborn; the Thunder in his root is his own and untaught.",
+   "canonical_dao": "loi",
+   "dao_facet": "Lôi Thể (Thunder Body) / Thiểm Điện (Lightning)",
+   "ways_unlocked": [
+    "loi"
+   ],
+   "roll_dao_way": false
   },
   "nghe_hong_dau": {
    "root": {
@@ -95296,7 +95488,13 @@
      6618
     ]
    },
-   "note": "The red-bean mistress: charming at the door and pure poison behind it; the sword at her side is half asleep."
+   "note": "The red-bean mistress: charming at the door and pure poison behind it; the sword at her side is half asleep.",
+   "canonical_dao": "mi",
+   "dao_facet": "Mị Lực (Allure) / Mê Hoặc (Enthral)",
+   "ways_unlocked": [
+    "moc"
+   ],
+   "roll_dao_way": false
   },
   "thai_le_tuyet": {
    "root": {
@@ -95357,7 +95555,13 @@
      4912
     ]
    },
-   "note": "The abbess of the pear-blossom hermitage: a bell, a seal and a moonlit sword."
+   "note": "The abbess of the pear-blossom hermitage: a bell, a seal and a moonlit sword.",
+   "canonical_dao": "tran_seal",
+   "dao_facet": "Phong Thuật (Seal Arts) / Lao Ngục (Prison)",
+   "ways_unlocked": [
+    "thuy"
+   ],
+   "roll_dao_way": false
   },
   "doan_thanh_lang": {
    "root": {
@@ -95416,7 +95620,13 @@
      9004
     ]
    },
-   "note": "The frost-coast sea hunter: a harpoon that binds the foe (it cannot flee) and makes its soonest art wait 0.3 s, and a body hardened by cold water."
+   "note": "The frost-coast sea hunter: a harpoon that binds the foe (it cannot flee) and makes its soonest art wait 0.3 s, and a body hardened by cold water.",
+   "canonical_dao": "hiep",
+   "dao_facet": "Phù Nhược (Protecting the Weak) / Chính Nghĩa (Justice)",
+   "ways_unlocked": [
+    "thuy"
+   ],
+   "roll_dao_way": false
   },
   "hang_da_boi": {
    "root": {
@@ -95476,7 +95686,13 @@
      4520
     ]
    },
-   "note": "The desert raider who knelt and did not forget: blood sabres that cut the horse first."
+   "note": "The desert raider who knelt and did not forget: blood sabres that cut the horse first.",
+   "canonical_dao": "dao_arm",
+   "dao_facet": "Huyết Đao (Blood Saber) / Cuồng Đao (Mad Saber)",
+   "ways_unlocked": [
+    "kim"
+   ],
+   "roll_dao_way": false
   },
   "dong_hong_lo": {
    "root": {
@@ -95532,7 +95748,13 @@
      2739
     ]
    },
-   "note": "The furnace that never cools: two recipes in one season over volcanic fire. In a fight he piles Burn and lets it wait."
+   "note": "The furnace that never cools: two recipes in one season over volcanic fire. In a fight he piles Burn and lets it wait.",
+   "canonical_dao": "hoa",
+   "dao_facet": "Đan Hỏa (Pill Fire)",
+   "ways_unlocked": [
+    "hoa"
+   ],
+   "roll_dao_way": false
   },
   "mai_le_tuyen": {
    "root": {
@@ -95587,7 +95809,13 @@
      6619
     ]
    },
-   "note": "The healer of the sweet spring: a brimming cup of spirit wine, gentle rain and endless regeneration."
+   "note": "The healer of the sweet spring: a brimming cup of spirit wine, gentle rain and endless regeneration.",
+   "canonical_dao": "tuu",
+   "dao_facet": "Ủ Rượu (Brewing) / Cuồng Hoan (Revelry)",
+   "ways_unlocked": [
+    "thuy"
+   ],
+   "roll_dao_way": false
   },
   "ninh_truc_thuc": {
    "root": {
@@ -95643,7 +95871,13 @@
      5748
     ]
    },
-   "note": "The bamboo breeder: the continent's best spirit farmer. He has stored the Sixty-Year Flower for 160 years and never flowered."
+   "note": "The bamboo breeder: the continent's best spirit farmer. He has stored the Sixty-Year Flower for 160 years and never flowered.",
+   "canonical_dao": "tu_thoi",
+   "dao_facet": "Luân Niên (the Turning Year) / Xuân (Spring)",
+   "ways_unlocked": [
+    "moc"
+   ],
+   "roll_dao_way": false
   },
   "hung_phan_vu": {
    "root": {
@@ -95702,7 +95936,13 @@
      9007
     ]
    },
-   "note": "The vent-tempered body: a brave, impatient brawler who stands in the lava, burns, and gets back up."
+   "note": "The vent-tempered body: a brave, impatient brawler who stands in the lava, burns, and gets back up.",
+   "canonical_dao": "the",
+   "dao_facet": "Ngọc Tủy (Jade Marrow) / Bất Diệt Thể (Undying Body)",
+   "ways_unlocked": [
+    "hoa"
+   ],
+   "roll_dao_way": false
   },
   "ly_han_bich": {
    "root": {
@@ -95760,7 +96000,13 @@
      7183
     ]
    },
-   "note": "The grave-ward mistress: a vengeful soul caster who wards the graves, tolls her bell and curses from the dark; her Darkness is her own and untaught."
+   "note": "The grave-ward mistress: a vengeful soul caster who wards the graves, tolls her bell and curses from the dark; her Darkness is her own and untaught.",
+   "canonical_dao": "quy",
+   "dao_facet": "Oán Hồn (Haunting) / Quỷ Môn (Ghost Gate)",
+   "ways_unlocked": [
+    "hon"
+   ],
+   "roll_dao_way": false
   },
   "mac_quy_khu": {
    "root": {
@@ -95827,7 +96073,13 @@
      5203
     ]
    },
-   "note": "The oldest man alive: a Primordial Chaos root from before the sects, fire and snow, Yin and Yang, time held still, and a clay vase that takes the blow he cannot."
+   "note": "The oldest man alive: a Primordial Chaos root from before the sects, fire and snow, Yin and Yang, time held still, and a clay vase that takes the blow he cannot.",
+   "canonical_dao": "hon_don",
+   "dao_facet": "Tiên Thiên (Before Heaven) / Vô Hình (Unformed)",
+   "ways_unlocked": [
+    "hon_don"
+   ],
+   "roll_dao_way": false
   },
   "tu_khong_hac_nien": {
    "root": {
@@ -95881,7 +96133,13 @@
      4678
     ]
    },
-   "note": "The lone crane: a pure Metal sword sage with nothing but the sword, every point spent on the edge, carrying a Wind blade he cannot wake."
+   "note": "The lone crane: a pure Metal sword sage with nothing but the sword, every point spent on the edge, carrying a Wind blade he cannot wake.",
+   "canonical_dao": "tieu_dao",
+   "dao_facet": "Vân Hạc (Clouds and Cranes) / Vô Môn (No Sect)",
+   "ways_unlocked": [
+    "tieu_dao"
+   ],
+   "roll_dao_way": false
   },
   "trieu_huyet_y": {
    "root": {
@@ -95944,7 +96202,13 @@
      7636
     ]
    },
-   "note": "The last disciple of Mặc Huyết Sinh: hidden, drained and draining. Beside the Hollow Tide she carries the first six layers of the Blood-Ink Canon (proposal blood-ink-canon, demonic.techniques.json), which she cannot finish without the abode's walls."
+   "note": "The last disciple of Mặc Huyết Sinh: hidden, drained and draining. Beside the Hollow Tide she carries the first six layers of the Blood-Ink Canon (proposal blood-ink-canon, demonic.techniques.json), which she cannot finish without the abode's walls.",
+   "canonical_dao": "huyet",
+   "dao_facet": "Huyết Giá (Blood Price) / Xuất Huyết (Bleeding)",
+   "ways_unlocked": [
+    "hon"
+   ],
+   "roll_dao_way": false
   },
   "lac_dan_thanh": {
    "root": {
@@ -96000,7 +96264,13 @@
      6287
     ]
    },
-   "note": "The market alchemist who charges what he likes: pills no one else can make, and even his failures come out as pills."
+   "note": "The market alchemist who charges what he likes: pills no one else can make, and even his failures come out as pills.",
+   "canonical_dao": "dan",
+   "dao_facet": "Cửu Chuyển (Nine Turnings) / Đan Lô",
+   "ways_unlocked": [
+    "dan"
+   ],
+   "roll_dao_way": false
   },
   "gia_hoi_xuan": {
    "root": {
@@ -96055,7 +96325,13 @@
      9002
     ]
    },
-   "note": "The apricot-blossom healer: a second spring for whoever others gave up on. Her own needle art is proposed in market-folk.techniques.json (second-spring-needle-art)."
+   "note": "The apricot-blossom healer: a second spring for whoever others gave up on. Her own needle art is proposed in market-folk.techniques.json (second-spring-needle-art).",
+   "canonical_dao": "sinh_tu",
+   "dao_facet": "Sinh (Life) / Ranh Giới (the Threshold)",
+   "ways_unlocked": [
+    "moc"
+   ],
+   "roll_dao_way": false
   },
   "kim_van_ly": {
    "root": {
@@ -96110,7 +96386,13 @@
      3487
     ]
    },
-   "note": "The richest merchant of the west: coins, caches and buried vaults, a gold root who bets badly on purpose."
+   "note": "The richest merchant of the west: coins, caches and buried vaults, a gold root who bets badly on purpose.",
+   "canonical_dao": "hong_tran",
+   "dao_facet": "Thế Gian (the Mortal World) / Duyên Phận (Bonds)",
+   "ways_unlocked": [
+    "kim"
+   ],
+   "roll_dao_way": false
   },
   "doan_thuong_hai": {
    "root": {
@@ -96167,7 +96449,13 @@
      843
     ]
    },
-   "note": "The blind survivor of a Hóa Thần tribulation: a still lake that hears every move and answers it, scarred against lightning, with a mirror that takes the bolt."
+   "note": "The blind survivor of a Hóa Thần tribulation: a still lake that hears every move and answers it, scarred against lightning, with a mirror that takes the bolt.",
+   "canonical_dao": "kiep",
+   "dao_facet": "Kiếp Hậu (After the Calamity) / Kiếp Khí",
+   "ways_unlocked": [
+    "loi"
+   ],
+   "roll_dao_way": false
   },
   "ve_van_co": {
    "root": {
@@ -96227,7 +96515,13 @@
      4063
     ]
    },
-   "note": "The formation master for hire: his arrays travel with him and stand wherever he is paid to stand them."
+   "note": "The formation master for hire: his arrays travel with him and stand wherever he is paid to stand them.",
+   "canonical_dao": "tran_array",
+   "dao_facet": "Trận Pháp (Arrays) / Phù Lục (Talismans)",
+   "ways_unlocked": [
+    "tran_array"
+   ],
+   "roll_dao_way": false
   },
   "lam_da_hac": {
    "root": {
@@ -96837,7 +97131,19 @@
    "tree": {
     "start": "thuy"
    },
-   "note": "A shield on the desert road."
+   "note": "A shield on the desert road.",
+   "canonical_dao": "tho",
+   "dao_facet": "Sơn Thể (Mountain Body)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "tho",
+    "alpha_way_id": "tho",
+    "facet": "Sơn Thể (Mountain Body)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_ton_han_thach",
+    "story_id": "story_dao_awaken_ton_han_thach"
+   }
   },
   "nhac_bang_thiem": {
    "root": {
@@ -96866,7 +97172,13 @@
    "tree": {
     "start": "bang"
    },
-   "note": "The lamp-keeper of the dead."
+   "note": "The lamp-keeper of the dead.",
+   "canonical_dao": "thai_am",
+   "dao_facet": "Nguyệt Quang (Moonlight)",
+   "ways_unlocked": [
+    "thuy"
+   ],
+   "roll_dao_way": false
   },
   "quach_lam": {
    "root": {
@@ -96896,7 +97208,19 @@
    "tree": {
     "start": "thuy"
    },
-   "note": "A ledger with a sword hidden in it."
+   "note": "A ledger with a sword hidden in it.",
+   "canonical_dao": "am",
+   "dao_facet": "Ẩn (Hiding)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "am",
+    "alpha_way_id": "thuy",
+    "facet": "Ẩn (Hiding)",
+    "trigger": "on_na_breakthrough",
+    "event_id": "st_dao_awaken_quach_lam",
+    "story_id": "story_dao_awaken_quach_lam"
+   }
   },
   "luc_han_chu": {
    "root": {
@@ -96931,7 +97255,19 @@
    "tree": {
     "start": "thuy"
    },
-   "note": "A boathook spear and a short temper."
+   "note": "A boathook spear and a short temper.",
+   "canonical_dao": "dao_arm",
+   "dao_facet": "Hoành Tảo (Sweeping Cut)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "dao_arm",
+    "alpha_way_id": "thuy",
+    "facet": "Hoành Tảo (Sweeping Cut)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_luc_han_chu",
+    "story_id": "story_dao_awaken_luc_han_chu"
+   }
   },
   "van_tuyet_khanh": {
    "root": {
@@ -99739,7 +100075,13 @@
      3839
     ]
    },
-   "note": "The array on the peak: a frost-lotus seal, a glacier bastion, and a patience no one has outlasted."
+   "note": "The array on the peak: a frost-lotus seal, a glacier bastion, and a patience no one has outlasted.",
+   "canonical_dao": "thu_keep",
+   "dao_facet": "Canh Giữ (Vigil)",
+   "ways_unlocked": [
+    "thu_keep"
+   ],
+   "roll_dao_way": false
   },
   "tham_han_giang": {
    "root": {
@@ -99795,7 +100137,13 @@
      9004
     ]
    },
-   "note": "The coast's sword: outlasts, then plum-cuts."
+   "note": "The coast's sword: outlasts, then plum-cuts.",
+   "canonical_dao": "hong_tran",
+   "dao_facet": "Hồng Trần Luyện Tâm (Tempered by the World)",
+   "ways_unlocked": [
+    "thuy"
+   ],
+   "roll_dao_way": false
   },
   "pho_am_huong": {
    "root": {
@@ -99853,7 +100201,13 @@
      9000
     ]
    },
-   "note": "Five petals of cold and a falling plum: the inner gate's sword in its first form."
+   "note": "Five petals of cold and a falling plum: the inner gate's sword in its first form.",
+   "canonical_dao": "hoa_lac",
+   "dao_facet": "Tàn Hoa (Fading) / Hương Tàn (Lingering Scent)",
+   "ways_unlocked": [
+    "kiem"
+   ],
+   "roll_dao_way": false
   },
   "khuong_luu_ly": {
    "root": {
@@ -99908,7 +100262,13 @@
      7752
     ]
    },
-   "note": "The pure Ice duelist: every cut a stack, every fifth a freeze."
+   "note": "The pure Ice duelist: every cut a stack, every fifth a freeze.",
+   "canonical_dao": "bang",
+   "dao_facet": "Sương Giá (Frost)",
+   "ways_unlocked": [
+    "bang"
+   ],
+   "roll_dao_way": false
   },
   "on_sa_ngoc": {
    "root": {
@@ -99966,7 +100326,19 @@
      4357
     ]
    },
-   "note": "The desert's ice: wards and patience on the caravan road."
+   "note": "The desert's ice: wards and patience on the caravan road.",
+   "canonical_dao": "ngoc",
+   "dao_facet": "Ngọc Thể (Jade Body)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "ngoc",
+    "alpha_way_id": "tho",
+    "facet": "Ngọc Thể (Jade Body)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_on_sa_ngoc",
+    "story_id": "story_dao_awaken_on_sa_ngoc"
+   }
   },
   "kha_tinh_ba": {
    "root": {
@@ -100022,7 +100394,19 @@
      4357
     ]
    },
-   "note": "The vein's warden: shield, armour, bell, and a long stubborn fight."
+   "note": "The vein's warden: shield, armour, bell, and a long stubborn fight.",
+   "canonical_dao": "thu_keep",
+   "dao_facet": "Canh Giữ (Vigil)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "thu_keep",
+    "alpha_way_id": "thuy",
+    "facet": "Canh Giữ (Vigil)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_kha_tinh_ba",
+    "story_id": "story_dao_awaken_kha_tinh_ba"
+   }
   },
   "lam_tuyet_dieu": {
    "root": {
@@ -100079,7 +100463,13 @@
      5186
     ]
    },
-   "note": "The beast keeper: a frost-wolf pack leader and an ice sable."
+   "note": "The beast keeper: a frost-wolf pack leader and an ice sable.",
+   "canonical_dao": "thu",
+   "dao_facet": "Linh Khế (Spirit Bond) / Bầy (the Pack)",
+   "ways_unlocked": [
+    "thu"
+   ],
+   "roll_dao_way": false
   },
   "nguy_thanh_han": {
    "root": {
@@ -100134,7 +100524,19 @@
      5365
     ]
    },
-   "note": "The envoy: a frost fan and a quick road home."
+   "note": "The envoy: a frost fan and a quick road home.",
+   "canonical_dao": "hu_thuc",
+   "dao_facet": "Hư Chiêu (Feints)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "hu_thuc",
+    "alpha_way_id": "thuy",
+    "facet": "Hư Chiêu (Feints)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_nguy_thanh_han",
+    "story_id": "story_dao_awaken_nguy_thanh_han"
+   }
   },
   "vien_chuoc": {
    "root": {
@@ -100189,7 +100591,19 @@
      2348
     ]
    },
-   "note": "A furnace in the snow: pills first, flame if cornered."
+   "note": "A furnace in the snow: pills first, flame if cornered.",
+   "canonical_dao": "menh",
+   "dao_facet": "Khí Vận (Fortune)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "menh",
+    "alpha_way_id": "hoa",
+    "facet": "Khí Vận (Fortune)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_vien_chuoc",
+    "story_id": "story_dao_awaken_vien_chuoc"
+   }
   },
   "cung_mac_suong": {
    "root": {
@@ -100750,7 +101164,13 @@
      5374
     ]
    },
-   "note": "The keeper of the tide: a shell, a mirror, and a canon she teaches two ways."
+   "note": "The keeper of the tide: a shell, a mirror, and a canon she teaches two ways.",
+   "canonical_dao": "vo_tinh",
+   "dao_facet": "Lạnh Lùng (Cold Heart) / Cô Độc (Alone)",
+   "ways_unlocked": [
+    "thuy"
+   ],
+   "roll_dao_way": false
   },
   "ong_te_do": {
    "root": {
@@ -101354,7 +101774,13 @@
      9012
     ]
    },
-   "note": "The assayer: he burns off whatever a foe has borrowed."
+   "note": "The assayer: he burns off whatever a foe has borrowed.",
+   "canonical_dao": "kim",
+   "dao_facet": "Tinh Kim (Refined Metal) / Lò Rèn (the Forge)",
+   "ways_unlocked": [
+    "kim"
+   ],
+   "roll_dao_way": false
   },
   "tuong_ngoc_can": {
    "root": {
@@ -102002,7 +102428,19 @@
      5304
     ]
    },
-   "note": "Guest; a stand-in Profound Water method from Lam Điện."
+   "note": "Guest; a stand-in Profound Water method from Lam Điện.",
+   "canonical_dao": "ky_craft",
+   "dao_facet": "Luyện Khí (Craft)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "ky_craft",
+    "alpha_way_id": "thuy",
+    "facet": "Luyện Khí (Craft)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_nhiem_thanh_lam",
+    "story_id": "story_dao_awaken_nhiem_thanh_lam"
+   }
   },
   "tang_mong_kien": {
    "root": {
@@ -102319,7 +102757,19 @@
      5597
     ]
    },
-   "note": "Learned the clan's Seed Store Method first (clans.techniques.json); bought the Verdant Cycle Scripture in the drought of 1150 with the profit on the Lục granaries' old rice, sold to the Tower at four times the price, and formed his core on it."
+   "note": "Learned the clan's Seed Store Method first (clans.techniques.json); bought the Verdant Cycle Scripture in the drought of 1150 with the profit on the Lục granaries' old rice, sold to the Tower at four times the price, and formed his core on it.",
+   "canonical_dao": "nhan_qua",
+   "dao_facet": "Nghiệp (Karma)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "nhan_qua",
+    "alpha_way_id": "moc",
+    "facet": "Nghiệp (Karma)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_luc_thuong_lam",
+    "story_id": "story_dao_awaken_luc_thuong_lam"
+   }
   },
   "luc_ke_dien": {
    "root": {
@@ -102620,7 +103070,19 @@
      5574
     ]
    },
-   "note": "Bought a copy of the Still Moon Tide from Bào Tế Hải, who had his auction scripture copied for the man he builds junks for; the house has no method of its own."
+   "note": "Bought a copy of the Still Moon Tide from Bào Tế Hải, who had his auction scripture copied for the man he builds junks for; the house has no method of its own.",
+   "canonical_dao": "thau",
+   "dao_facet": "Trộm Bảo (Steal Treasures)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "thau",
+    "alpha_way_id": "thuy",
+    "facet": "Trộm Bảo (Steal Treasures)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_ho_te_xuyen",
+    "story_id": "story_dao_awaken_ho_te_xuyen"
+   }
   },
   "ho_truong_pham": {
    "root": {
@@ -103185,7 +103647,19 @@
      6299
     ]
    },
-   "note": "Runs the clan's Locust Shade Breathing (clans.techniques.json); the id is a stand-in. Wards up under the seal and waits."
+   "note": "Runs the clan's Locust Shade Breathing (clans.techniques.json); the id is a stand-in. Wards up under the seal and waits.",
+   "canonical_dao": "hieu",
+   "dao_facet": "Tổ Tiên (Ancestors)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "hieu",
+    "alpha_way_id": "thuy",
+    "facet": "Tổ Tiên (Ancestors)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_tieu_thua_am",
+    "story_id": "story_dao_awaken_tieu_thua_am"
+   }
   },
   "tieu_thu_dao": {
    "root": {
@@ -103483,7 +103957,19 @@
      3838
     ]
    },
-   "note": "Learned the clan's Twin Span Pillar Method first (clans.techniques.json); bought the Mountain Heart Canon in 1080 and formed his core on it."
+   "note": "Learned the clan's Twin Span Pillar Method first (clans.techniques.json); bought the Mountain Heart Canon in 1080 and formed his core on it.",
+   "canonical_dao": "tho",
+   "dao_facet": "Sơn Thể (Mountain Body)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "tho",
+    "alpha_way_id": "tho",
+    "facet": "Sơn Thể (Mountain Body)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_on_trong_luong",
+    "story_id": "story_dao_awaken_on_trong_luong"
+   }
   },
   "on_thuc_ha": {
    "root": {
@@ -103781,7 +104267,13 @@
      2811
     ]
    },
-   "note": "Runs the clan's Returning Swallow Breath (clans.techniques.json); the id is a stand-in."
+   "note": "Runs the clan's Returning Swallow Breath (clans.techniques.json); the id is a stand-in.",
+   "canonical_dao": "mong",
+   "dao_facet": "Thực Mộng (Dream into Real) / Mộng Cảnh (Dreamscape)",
+   "ways_unlocked": [
+    "moc"
+   ],
+   "roll_dao_way": false
   },
   "ta_tri_xuan": {
    "root": {
@@ -104220,7 +104712,13 @@
      9002
     ]
    },
-   "note": "The rain abbess: a soft rain that heals, roots and does not stop; it costs her more each year."
+   "note": "The rain abbess: a soft rain that heals, roots and does not stop; it costs her more each year.",
+   "canonical_dao": "tu_thoi",
+   "dao_facet": "Xuân (Spring: Growth & Healing)",
+   "ways_unlocked": [
+    "moc"
+   ],
+   "roll_dao_way": false
   },
   "thoi_tri_tiet": {
    "root": {
@@ -104278,7 +104776,19 @@
      6026
     ]
    },
-   "note": "Holds the rite second, and holds the books first."
+   "note": "Holds the rite second, and holds the books first.",
+   "canonical_dao": "nhan_qua",
+   "dao_facet": "Nợ (Debts)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "nhan_qua",
+    "alpha_way_id": "moc",
+    "facet": "Nợ (Debts)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_thoi_tri_tiet",
+    "story_id": "story_dao_awaken_thoi_tri_tiet"
+   }
   },
   "luc_dao_hoa": {
    "root": {
@@ -104901,7 +105411,13 @@
      3019
     ]
    },
-   "note": "The keeper of the armillary."
+   "note": "The keeper of the armillary.",
+   "canonical_dao": "tinh",
+   "dao_facet": "Tinh Quang (Starlight) / Tinh Trận (Star Arrays)",
+   "ways_unlocked": [
+    "tho"
+   ],
+   "roll_dao_way": false
   },
   "pho_cuong_dau": {
    "root": {
@@ -106064,7 +106580,13 @@
      2417
     ]
    },
-   "note": "The red feather: fast Fire cuts paid in blood."
+   "note": "The red feather: fast Fire cuts paid in blood.",
+   "canonical_dao": "huyet",
+   "dao_facet": "Huyết Giá (Blood Price)",
+   "ways_unlocked": [
+    "hoa"
+   ],
+   "roll_dao_way": false
   },
   "hang_luu_hoa": {
    "root": {
@@ -107133,7 +107655,13 @@
      4744
     ]
    },
-   "note": "Main is a stand-in for his own bell canon; his signature art is the Sutra of the Borrowed Wick (proposal borrowed-wick-sutra, demonic.techniques.json)."
+   "note": "Main is a stand-in for his own bell canon; his signature art is the Sutra of the Borrowed Wick (proposal borrowed-wick-sutra, demonic.techniques.json).",
+   "canonical_dao": "hoang_tuyen",
+   "dao_facet": "Di Ngôn (Last Words) / Dẫn Hồn (Leading Souls)",
+   "ways_unlocked": [
+    "hon"
+   ],
+   "roll_dao_way": false
   },
   "sao_an_lan": {
    "root": {
@@ -107193,7 +107721,13 @@
      7569
     ]
    },
-   "note": "Main is a stand-in for the method she has not finished writing; she teaches the Shade Orchid Breathing (proposal shade-orchid-breath, demonic.techniques.json)."
+   "note": "Main is a stand-in for the method she has not finished writing; she teaches the Shade Orchid Breathing (proposal shade-orchid-breath, demonic.techniques.json).",
+   "canonical_dao": "am",
+   "dao_facet": "Ẩn (Hiding) / Bóng Tối (Darkness)",
+   "ways_unlocked": [
+    "hon"
+   ],
+   "roll_dao_way": false
   },
   "khoai_thiet_ung": {
    "root": {
@@ -107252,7 +107786,13 @@
      4250
     ]
    },
-   "note": "Main is a stand-in for the Black Wind Blood Sabre (proposal black-wind-blood-sabre, demonic.techniques.json)."
+   "note": "Main is a stand-in for the Black Wind Blood Sabre (proposal black-wind-blood-sabre, demonic.techniques.json).",
+   "canonical_dao": "sat",
+   "dao_facet": "Chiến Liên (Battle Streak) / Huyết Hải Tu La",
+   "ways_unlocked": [
+    "kim"
+   ],
+   "roll_dao_way": false
   },
   "tra_ham_tuyen": {
    "root": {
@@ -107311,7 +107851,13 @@
      4909
     ]
    },
-   "note": "The Hollow Tide as Văn Hải Khô taught it, older and slower than Triệu's."
+   "note": "The Hollow Tide as Văn Hải Khô taught it, older and slower than Triệu's.",
+   "canonical_dao": "phe",
+   "dao_facet": "Thôn (Swallow: Drain Linh Lực) / Đói (Hunger)",
+   "ways_unlocked": [
+    "thuy"
+   ],
+   "roll_dao_way": false
   },
   "phan_tinh_ba": {
    "root": {
@@ -107580,7 +108126,19 @@
      5351
     ]
    },
-   "note": "A keeper, not a fighter, with a lantern that lies to fish."
+   "note": "A keeper, not a fighter, with a lantern that lies to fish.",
+   "canonical_dao": "dieu",
+   "dao_facet": "Hồ Lặng (Calm Lake)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "dieu",
+    "alpha_way_id": "thuy",
+    "facet": "Hồ Lặng (Calm Lake)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_muc_tiem_uyen",
+    "story_id": "story_dao_awaken_muc_tiem_uyen"
+   }
   },
   "lam_ham_suong": {
    "root": {
@@ -107947,7 +108505,19 @@
      4947
     ]
    },
-   "note": "The ferryman: a Water caster who keeps the boat and himself afloat and lets the wake strike back."
+   "note": "The ferryman: a Water caster who keeps the boat and himself afloat and lets the wake strike back.",
+   "canonical_dao": "hu_thuc",
+   "dao_facet": "Hư Thực Tương Sinh (Empty Becomes Full)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "hu_thuc",
+    "alpha_way_id": "thuy",
+    "facet": "Hư Thực Tương Sinh (Empty Becomes Full)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_thu_van_trieu",
+    "story_id": "story_dao_awaken_thu_van_trieu"
+   }
   },
   "khuyet_van_ha": {
    "root": {
@@ -108003,7 +108573,19 @@
      2348
     ]
    },
-   "note": "Stand-in dia_hoa for the Purple Smoke Furnace Canon (purple-smoke-furnace-canon, hermits-sages.techniques.json), her master's method. A healer who outlasts."
+   "note": "Stand-in dia_hoa for the Purple Smoke Furnace Canon (purple-smoke-furnace-canon, hermits-sages.techniques.json), her master's method. A healer who outlasts.",
+   "canonical_dao": "doc",
+   "dao_facet": "Đan Độc (Pill Toxin)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "doc",
+    "alpha_way_id": "moc",
+    "facet": "Đan Độc (Pill Toxin)",
+    "trigger": "on_na_breakthrough",
+    "event_id": "st_dao_awaken_khuyet_van_ha",
+    "story_id": "story_dao_awaken_khuyet_van_ha"
+   }
   },
   "gian_thu_dich": {
    "root": {
@@ -108061,7 +108643,13 @@
      6433
     ]
    },
-   "note": "A flute duelist on Wind: she plays the falling-plum tune (falling-plum-flute-canon, a proposal) on her own bamboo flute and cuts in the rests."
+   "note": "A flute duelist on Wind: she plays the falling-plum tune (falling-plum-flute-canon, a proposal) on her own bamboo flute and cuts in the rests.",
+   "canonical_dao": "phong_nguyet",
+   "dao_facet": "Phong (Wind) / Tuyết (Snow)",
+   "ways_unlocked": [
+    "thoi"
+   ],
+   "roll_dao_way": false
   },
   "ke_thinh_dao": {
    "root": {
@@ -108668,7 +109256,13 @@
      5379
     ]
    },
-   "note": "Rooted, slow and hard to kill: one stroke of the axe, then the forest closes round him."
+   "note": "Rooted, slow and hard to kill: one stroke of the axe, then the forest closes round him.",
+   "canonical_dao": "moc",
+   "dao_facet": "Rừng (the Forest)",
+   "ways_unlocked": [
+    "moc"
+   ],
+   "roll_dao_way": false
   },
   "dang_bich_luu": {
    "root": {
@@ -108726,7 +109320,19 @@
      5272
     ]
    },
-   "note": "Rides her own Water hits like a flood."
+   "note": "Rides her own Water hits like a flood.",
+   "canonical_dao": "thuy",
+   "dao_facet": "Lưu (Flow)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "thuy",
+    "alpha_way_id": "thuy",
+    "facet": "Lưu (Flow)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_dang_bich_luu",
+    "story_id": "story_dao_awaken_dang_bich_luu"
+   }
   },
   "lai_hoanh_chi": {
    "root": {
@@ -109406,7 +110012,13 @@
      2978
     ]
    },
-   "note": "The blind founder."
+   "note": "The blind founder.",
+   "canonical_dao": "dan",
+   "dao_facet": "Đan Lô (the Furnace) / Cửu Chuyển (Nine Turnings)",
+   "ways_unlocked": [
+    "dan"
+   ],
+   "roll_dao_way": false
   },
   "thieu_ngan_hong": {
    "root": {
@@ -109966,7 +110578,13 @@
      5586
     ]
    },
-   "note": "The talisman mistress: seven stars, one stroke, and ink the rain cannot take."
+   "note": "The talisman mistress: seven stars, one stroke, and ink the rain cannot take.",
+   "canonical_dao": "hoa_paint",
+   "dao_facet": "Bút Pháp (Brushstroke) / Thi Quyển (Living Scroll)",
+   "ways_unlocked": [
+    "hoa_paint"
+   ],
+   "roll_dao_way": false
   },
   "lac_to_binh": {
    "root": {
@@ -110565,7 +111183,13 @@
      6618
     ]
    },
-   "note": "Plants, waits, and harvests."
+   "note": "Plants, waits, and harvests.",
+   "canonical_dao": "doc",
+   "dao_facet": "Nọc (Venom) / Giải Độc (Antidote)",
+   "ways_unlocked": [
+    "moc"
+   ],
+   "roll_dao_way": false
   },
   "lieu_da_thai": {
    "root": {
@@ -111154,7 +111778,13 @@
      2417
     ]
    },
-   "note": "Fire and Water in balance: steam bursts from her own Burn, and pills that act a second early."
+   "note": "Fire and Water in balance: steam bursts from her own Burn, and pills that act a second early.",
+   "canonical_dao": "am_duong",
+   "dao_facet": "Giao Hòa (Union: Fire & Water)",
+   "ways_unlocked": [
+    "am_duong"
+   ],
+   "roll_dao_way": false
   },
   "nguy_dan_chu": {
    "root": {
@@ -114708,7 +115338,13 @@
      3983
     ]
    },
-   "note": "Lays One Colour, puts his disciples in line, and lets the geese sword grow with every ally who holds."
+   "note": "Lays One Colour, puts his disciples in line, and lets the geese sword grow with every ally who holds.",
+   "canonical_dao": "the_oath",
+   "dao_facet": "Tự Thệ (Self-Oaths) / Nợ Ân (Debts of Honour)",
+   "ways_unlocked": [
+    "kiem"
+   ],
+   "roll_dao_way": false
   },
   "hach_anh_ha": {
    "root": {
@@ -114763,7 +115399,13 @@
      6371
     ]
    },
-   "note": "Breaks a guard with the fan, keeps the line singing, and lets the cloud do the rest."
+   "note": "Breaks a guard with the fan, keeps the line singing, and lets the cloud do the rest.",
+   "canonical_dao": "ky_go",
+   "dao_facet": "Bố Cục (the Opening) / Khí Tử (Sacrifice)",
+   "ways_unlocked": [
+    "tho"
+   ],
+   "roll_dao_way": false
   },
   "quach_tiep_van": {
    "root": {
@@ -114822,7 +115464,13 @@
      1469
     ]
    },
-   "note": "Gains Flag charges, holds a ward line across the gap, and lets the foe walk into weight."
+   "note": "Gains Flag charges, holds a ward line across the gap, and lets the foe walk into weight.",
+   "canonical_dao": "tran_array",
+   "dao_facet": "Linh Mạch (Spirit Veins) / Trận Pháp (Arrays)",
+   "ways_unlocked": [
+    "tran_array"
+   ],
+   "roll_dao_way": false
   },
   "hinh_trong_son": {
    "root": {
@@ -114876,7 +115524,13 @@
      9009
     ]
    },
-   "note": "Drops the anchor, lays One Colour, and outlasts anything that walks out of the grey."
+   "note": "Drops the anchor, lays One Colour, and outlasts anything that walks out of the grey.",
+   "canonical_dao": "han",
+   "dao_facet": "Ghi Hận (Grudges) / Hận Ý",
+   "ways_unlocked": [
+    "tho"
+   ],
+   "roll_dao_way": false
   },
   "tong_thu_tin": {
    "root": {
@@ -114935,7 +115589,19 @@
      3256
     ]
    },
-   "note": "Takes hits, writes them down, and calls them in."
+   "note": "Takes hits, writes them down, and calls them in.",
+   "canonical_dao": "nhan_qua",
+   "dao_facet": "Nợ (Debts)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "nhan_qua",
+    "alpha_way_id": "tho",
+    "facet": "Nợ (Debts)",
+    "trigger": "on_na_breakthrough",
+    "event_id": "st_dao_awaken_tong_thu_tin",
+    "story_id": "story_dao_awaken_tong_thu_tin"
+   }
   },
   "lo_xuong_van": {
    "root": {
@@ -114993,7 +115659,13 @@
      6151
     ]
    },
-   "note": "Sings the line through a long fight and drops the anchor on whoever breaks it."
+   "note": "Sings the line through a long fight and drops the anchor on whoever breaks it.",
+   "canonical_dao": "cam",
+   "dao_facet": "Cộng Hưởng (Resonance)",
+   "ways_unlocked": [
+    "cam"
+   ],
+   "roll_dao_way": false
   },
   "chu_hong_diep": {
    "root": {
@@ -115053,7 +115725,13 @@
      5748
     ]
    },
-   "note": "Heals the line from the back and keeps the cloud alive."
+   "note": "Heals the line from the back and keeps the cloud alive.",
+   "canonical_dao": "moc",
+   "dao_facet": "Sinh Trưởng (Growth)",
+   "ways_unlocked": [
+    "moc"
+   ],
+   "roll_dao_way": false
   },
   "bo_tan_chieu": {
    "root": {
@@ -115111,7 +115789,13 @@
      3376
     ]
    },
-   "note": "An old man's fight: the anchor, the song, and patience."
+   "note": "An old man's fight: the anchor, the song, and patience.",
+   "canonical_dao": "bi_ngan",
+   "dao_facet": "Độ (Crossing) / Giác Ngộ (Enlightenment)",
+   "ways_unlocked": [
+    "tho"
+   ],
+   "roll_dao_way": false
   },
   "vuu_chuoc_kim": {
    "root": {
@@ -115172,7 +115856,13 @@
      8053
     ]
    },
-   "note": "A forge-hand's fight: hammer, lightning, and a hide like his anvil."
+   "note": "A forge-hand's fight: hammer, lightning, and a hide like his anvil.",
+   "canonical_dao": "kim",
+   "dao_facet": "Lò Rèn (the Forge)",
+   "ways_unlocked": [
+    "kim"
+   ],
+   "roll_dao_way": false
   },
   "su_thu_thuy": {
    "root": {
@@ -115232,7 +115922,19 @@
      3504
     ]
    },
-   "note": "Holds a line in the rank."
+   "note": "Holds a line in the rank.",
+   "canonical_dao": "thu_keep",
+   "dao_facet": "Canh Giữ (Vigil)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "thu_keep",
+    "alpha_way_id": "tho",
+    "facet": "Canh Giữ (Vigil)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_su_thu_thuy",
+    "story_id": "story_dao_awaken_su_thu_thuy"
+   }
   },
   "tu_binh_hanh": {
    "root": {
@@ -115290,7 +115992,19 @@
      2992
     ]
    },
-   "note": "Lets the foe write the debt, then calls it."
+   "note": "Lets the foe write the debt, then calls it.",
+   "canonical_dao": "thien_dao",
+   "dao_facet": "Công Bằng (Impartial)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "thien_dao",
+    "alpha_way_id": "tho",
+    "facet": "Công Bằng (Impartial)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_tu_binh_hanh",
+    "story_id": "story_dao_awaken_tu_binh_hanh"
+   }
   },
   "lan_vien_pham": {
    "root": {
@@ -115350,7 +116064,19 @@
      6371
     ]
    },
-   "note": "Fights like a ship in weather: outlasts."
+   "note": "Fights like a ship in weather: outlasts.",
+   "canonical_dao": "mong",
+   "dao_facet": "Mộng (Dream)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "mong",
+    "alpha_way_id": "thuy",
+    "facet": "Mộng (Dream)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_lan_vien_pham",
+    "story_id": "story_dao_awaken_lan_vien_pham"
+   }
   },
   "thinh_kinh_han": {
    "root": {
@@ -115408,7 +116134,19 @@
      3975
     ]
    },
-   "note": "Drills the line, then leads it."
+   "note": "Drills the line, then leads it.",
+   "canonical_dao": "kiem",
+   "dao_facet": "Kiếm Tâm (Sword Heart)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "kiem",
+    "alpha_way_id": "kiem",
+    "facet": "Kiếm Tâm (Sword Heart)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_thinh_kinh_han",
+    "story_id": "story_dao_awaken_thinh_kinh_han"
+   }
   },
   "tiet_an_thuy": {
    "root": {
@@ -115673,7 +116411,19 @@
      5498
     ]
    },
-   "note": "A Sail charge."
+   "note": "A Sail charge.",
+   "canonical_dao": "thuy",
+   "dao_facet": "Giang Hà (Rivers)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "thuy",
+    "alpha_way_id": "thuy",
+    "facet": "Giang Hà (Rivers)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_thuong_bach_pham",
+    "story_id": "story_dao_awaken_thuong_bach_pham"
+   }
   },
   "giang_hoi_lan": {
    "root": {
@@ -116268,7 +117018,13 @@
      4947
     ]
    },
-   "note": "A heap of snow that answers."
+   "note": "A heap of snow that answers.",
+   "canonical_dao": "dieu",
+   "dao_facet": "Chờ (Patience) / Hồ Lặng (Calm Lake)",
+   "ways_unlocked": [
+    "thuy"
+   ],
+   "roll_dao_way": false
   },
   "phuong_lo_hoa": {
    "root": {
@@ -116800,7 +117556,13 @@
      4787
     ]
    },
-   "note": "The gate: blocks, holds, and thrusts once."
+   "note": "The gate: blocks, holds, and thrusts once.",
+   "canonical_dao": "tam",
+   "dao_facet": "Tâm Ma (Heart Demons) / Tự Vấn (Self-Questioning)",
+   "ways_unlocked": [
+    "kiem"
+   ],
+   "roll_dao_way": false
   },
   "ung_le_am": {
    "root": {
@@ -117367,7 +118129,19 @@
      9003
     ]
    },
-   "note": "The cellar master: a drunk foe and a full cask."
+   "note": "The cellar master: a drunk foe and a full cask.",
+   "canonical_dao": "tuu",
+   "dao_facet": "Say Mèm (Hangover)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "tuu",
+    "alpha_way_id": "thuy",
+    "facet": "Say Mèm (Hangover)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_nhac_thuan_nhuong",
+    "story_id": "story_dao_awaken_nhac_thuan_nhuong"
+   }
   },
   "ha_thanh_to": {
    "root": {
@@ -118293,7 +119067,19 @@
      3151
     ]
    },
-   "note": "The digger: a lamp, a seal for old locks, and a long, cold patience. The Still Moon Tide Scripture came out of the ice of Sóc Phương Thành in 1102, the one find she never sold."
+   "note": "The digger: a lamp, a seal for old locks, and a long, cold patience. The Still Moon Tide Scripture came out of the ice of Sóc Phương Thành in 1102, the one find she never sold.",
+   "canonical_dao": "tran_array",
+   "dao_facet": "Động Phủ (Cave Dwelling)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "tran_array",
+    "alpha_way_id": "thuy",
+    "facet": "Động Phủ (Cave Dwelling)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_phan_co_dang",
+    "story_id": "story_dao_awaken_phan_co_dang"
+   }
   },
   "khau_thien_tu": {
    "root": {
@@ -118349,7 +119135,19 @@
      4550
     ]
    },
-   "note": "The robber chief: an axe, armour, and a canon that was in a Pivot surveyor's saddlebag on the Thạch Công road in 1142."
+   "note": "The robber chief: an axe, armour, and a canon that was in a Pivot surveyor's saddlebag on the Thạch Công road in 1142.",
+   "canonical_dao": "hiep",
+   "dao_facet": "Du Hiệp (Wandering Hero)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "hiep",
+    "alpha_way_id": "moc",
+    "facet": "Du Hiệp (Wandering Hero)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_khau_thien_tu",
+    "story_id": "story_dao_awaken_khau_thien_tu"
+   }
   },
   "du_chuc_nhi": {
    "root": {
@@ -119382,7 +120180,13 @@
      3569
     ]
    },
-   "note": "A Mountain Heart Canon bought at Vật Hoa Thị in 925 and the Ruin Ledger from a burned cellar of Vô Định. He fights only to leave."
+   "note": "A Mountain Heart Canon bought at Vật Hoa Thị in 925 and the Ruin Ledger from a burned cellar of Vô Định. He fights only to leave.",
+   "canonical_dao": "co",
+   "dao_facet": "Độc Hành (Walking Alone) / Vô Môn Phái (No Sect)",
+   "ways_unlocked": [
+    "tho"
+   ],
+   "roll_dao_way": false
   },
   "do_liet_co": {
    "root": {
@@ -119443,7 +120247,13 @@
      4510
     ]
    },
-   "note": "Hắc Phong's rogue thunder method, never written down (a Profound stand-in), and a debt-collector's blade art."
+   "note": "Hắc Phong's rogue thunder method, never written down (a Profound stand-in), and a debt-collector's blade art.",
+   "canonical_dao": "nghich",
+   "dao_facet": "Nghịch Cảnh (Against the Odds) / Vượt Cấp",
+   "ways_unlocked": [
+    "nghich"
+   ],
+   "roll_dao_way": false
   },
   "yen_hoi_do": {
    "root": {
@@ -120875,7 +121685,13 @@
      3724
     ]
    },
-   "note": "The banker of fair weights. Her method is Kim Cốc's Golden Valley Ledger Canon (proposal golden-valley-ledger-canon in market-folk.techniques.json); huyen_kim stands in until the checker reads group technique files."
+   "note": "The banker of fair weights. Her method is Kim Cốc's Golden Valley Ledger Canon (proposal golden-valley-ledger-canon in market-folk.techniques.json); huyen_kim stands in until the checker reads group technique files.",
+   "canonical_dao": "nhan_qua",
+   "dao_facet": "Nợ (Debts) / Báo Ứng (Retribution)",
+   "ways_unlocked": [
+    "nhan_qua"
+   ],
+   "roll_dao_way": false
   },
   "bao_te_hai": {
    "root": {
@@ -120925,7 +121741,19 @@
      6364
     ]
    },
-   "note": "A shipwright-captain: heavy, slow and impossible to move."
+   "note": "A shipwright-captain: heavy, slow and impossible to move.",
+   "canonical_dao": "thuy",
+   "dao_facet": "Giang Hà (Rivers)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "thuy",
+    "alpha_way_id": "thuy",
+    "facet": "Giang Hà (Rivers)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_bao_te_hai",
+    "story_id": "story_dao_awaken_bao_te_hai"
+   }
   },
   "quan_phuc_thu": {
    "root": {
@@ -121022,7 +121850,19 @@
      3461
     ]
    },
-   "note": "An appraiser who fights the way she judges: listen, then one blow."
+   "note": "An appraiser who fights the way she judges: listen, then one blow.",
+   "canonical_dao": "ky_craft",
+   "dao_facet": "Giám Bảo (Appraisal)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "ky_craft",
+    "alpha_way_id": "kim",
+    "facet": "Giám Bảo (Appraisal)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_lieu_thinh_kim",
+    "story_id": "story_dao_awaken_lieu_thinh_kim"
+   }
   },
   "trinh_chu_sa": {
    "root": {
@@ -121075,7 +121915,19 @@
      5405
     ]
    },
-   "note": "Nam Phố's inner method, carried out of the hall in 1120."
+   "note": "Nam Phố's inner method, carried out of the hall in 1120.",
+   "canonical_dao": "an",
+   "dao_facet": "Pháp Ấn (Dharma Seals)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "an",
+    "alpha_way_id": "moc",
+    "facet": "Pháp Ấn (Dharma Seals)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_trinh_chu_sa",
+    "story_id": "story_dao_awaken_trinh_chu_sa"
+   }
   },
   "chiem_thinh_ba": {
    "root": {
@@ -121356,7 +122208,13 @@
      4110
     ]
    },
-   "note": "The bell-caster: Metal stacks from motion, a ward from the peal."
+   "note": "The bell-caster: Metal stacks from motion, a ward from the peal.",
+   "canonical_dao": "cam",
+   "dao_facet": "Cộng Hưởng (Resonance)",
+   "ways_unlocked": [
+    "cam"
+   ],
+   "roll_dao_way": false
   },
   "nguy_tram_am": {
    "root": {
@@ -121414,7 +122272,19 @@
      4110
     ]
    },
-   "note": "Caster."
+   "note": "Caster.",
+   "canonical_dao": "cam",
+   "dao_facet": "Vô Thanh (Silence)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "cam",
+    "alpha_way_id": "kim",
+    "facet": "Vô Thanh (Silence)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_nguy_tram_am",
+    "story_id": "story_dao_awaken_nguy_tram_am"
+   }
   },
   "tham_huong_nhi": {
    "root": {
@@ -122035,7 +122905,13 @@
      6479
     ]
    },
-   "note": "The whirlwind abbey's last teacher. Outside the lineage on purpose (R5): she came with her own book."
+   "note": "The whirlwind abbey's last teacher. Outside the lineage on purpose (R5): she came with her own book.",
+   "canonical_dao": "phong",
+   "dao_facet": "Cuồng Phong (Gale) / Phiêu (Drift)",
+   "ways_unlocked": [
+    "can_khon"
+   ],
+   "roll_dao_way": false
   },
   "tan_thien_ly": {
    "root": {
@@ -122685,7 +123561,19 @@
      5374
     ]
    },
-   "note": "The dusk line: a Banner charge and half an art."
+   "note": "The dusk line: a Banner charge and half an art.",
+   "canonical_dao": "an",
+   "dao_facet": "Khoái Ấn (Quick Seals)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "an",
+    "alpha_way_id": "moc",
+    "facet": "Khoái Ấn (Quick Seals)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_kha_trieu_phi",
+    "story_id": "story_dao_awaken_kha_trieu_phi"
+   }
   },
   "ninh_hoa_van": {
    "root": {
@@ -123866,7 +124754,13 @@
      3487
     ]
    },
-   "note": "A file commander: holds the line and outlasts."
+   "note": "A file commander: holds the line and outlasts.",
+   "canonical_dao": "tran_array",
+   "dao_facet": "Trận Pháp (Arrays) / Hộ Trận (Ward Arrays)",
+   "ways_unlocked": [
+    "tran_array"
+   ],
+   "roll_dao_way": false
   },
   "dong_kien_luy": {
    "root": {
@@ -123929,7 +124823,19 @@
      5379
     ]
    },
-   "note": "Drum and body."
+   "note": "Drum and body.",
+   "canonical_dao": "the",
+   "dao_facet": "Đồng Bì (Bronze Skin)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "the",
+    "alpha_way_id": "thuy",
+    "facet": "Đồng Bì (Bronze Skin)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_dong_kien_luy",
+    "story_id": "story_dao_awaken_dong_kien_luy"
+   }
   },
   "muc_tan_vu": {
    "root": {
@@ -124555,7 +125461,13 @@
      5508
     ]
    },
-   "note": "The idle cloud: never hurried, very hard to wear down."
+   "note": "The idle cloud: never hurried, very hard to wear down.",
+   "canonical_dao": "hoa_paint",
+   "dao_facet": "Sơn Thủy (Landscape) / Chân Dung (Portrait)",
+   "ways_unlocked": [
+    "hoa_paint"
+   ],
+   "roll_dao_way": false
   },
   "me_phu_van": {
    "root": {
@@ -124614,7 +125526,19 @@
      5189
     ]
    },
-   "note": "A merchant with a brush."
+   "note": "A merchant with a brush.",
+   "canonical_dao": "hoa_paint",
+   "dao_facet": "Mặc Thú (Ink Beasts)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "hoa_paint",
+    "alpha_way_id": "thuy",
+    "facet": "Mặc Thú (Ink Beasts)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_me_phu_van",
+    "story_id": "story_dao_awaken_me_phu_van"
+   }
   },
   "tan_dao_anh": {
    "root": {
@@ -125204,7 +126128,13 @@
      3360
     ]
    },
-   "note": "The sitting master."
+   "note": "The sitting master.",
+   "canonical_dao": "nhan",
+   "dao_facet": "Chịu Đựng (Bear It) / Kiên Nhẫn (Patience)",
+   "ways_unlocked": [
+    "hoa"
+   ],
+   "roll_dao_way": false
   },
   "trang_hoi_y": {
    "root": {
@@ -129055,7 +129985,13 @@
      9007
     ]
    },
-   "note": "The man at the vent: outlasts with ash rebirth and a censer that never goes out."
+   "note": "The man at the vent: outlasts with ash rebirth and a censer that never goes out.",
+   "canonical_dao": "hoa",
+   "dao_facet": "Tro Tàn (Ash: After the Burn)",
+   "ways_unlocked": [
+    "hoa"
+   ],
+   "roll_dao_way": false
   },
   "su_hoanh_duc": {
    "root": {
@@ -129113,7 +130049,13 @@
      9008
     ]
    },
-   "note": "One wing: throws a hundred burning feathers and finishes with the crit the pair was built for."
+   "note": "One wing: throws a hundred burning feathers and finishes with the crit the pair was built for.",
+   "canonical_dao": "han",
+   "dao_facet": "Kẻ Thù (the Nemesis) / Huyết Thệ (Blood Oath)",
+   "ways_unlocked": [
+    "hoa"
+   ],
+   "roll_dao_way": false
   },
   "tang_ke_ti": {
    "root": {
@@ -129169,7 +130111,13 @@
      3105
     ]
    },
-   "note": "Fights from inside her array: wards, Fire stacks, and a banner hemmed with the founder's silk."
+   "note": "Fights from inside her array: wards, Fire stacks, and a banner hemmed with the founder's silk.",
+   "canonical_dao": "ti",
+   "dao_facet": "Mạng Nhện (the Web) / Trói (Binding)",
+   "ways_unlocked": [
+    "hoa"
+   ],
+   "roll_dao_way": false
   },
   "lien_thieu_nghi": {
    "root": {
@@ -129222,7 +130170,13 @@
      6227
     ]
    },
-   "note": "Plays the Remnant Score: slows the field, steadies her side, and never plays the eighth."
+   "note": "Plays the Remnant Score: slows the field, steadies her side, and never plays the eighth.",
+   "canonical_dao": "cam",
+   "dao_facet": "Cầm (the Zither) / Vô Thanh (Silence)",
+   "ways_unlocked": [
+    "cam"
+   ],
+   "roll_dao_way": false
   },
   "trinh_hi_quang": {
    "root": {
@@ -129275,7 +130229,13 @@
      2922
     ]
    },
-   "note": "A careful fighter who would rather not: plumage, a ward, and a long fight he expects to win."
+   "note": "A careful fighter who would rather not: plumage, a ward, and a long fight he expects to win.",
+   "canonical_dao": "hoa",
+   "dao_facet": "Chân Hỏa (True Flame) / Niết Bàn",
+   "ways_unlocked": [
+    "hoa"
+   ],
+   "roll_dao_way": false
   },
   "dien_phong_nien": {
    "root": {
@@ -129332,7 +130292,19 @@
      1459
     ]
    },
-   "note": "Not a fighter: heals, outlasts, and calls for help."
+   "note": "Not a fighter: heals, outlasts, and calls for help.",
+   "canonical_dao": "bo_de",
+   "dao_facet": "Thiện Hạnh (Good Deeds)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "bo_de",
+    "alpha_way_id": "moc",
+    "facet": "Thiện Hạnh (Good Deeds)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_dien_phong_nien",
+    "story_id": "story_dao_awaken_dien_phong_nien"
+   }
   },
   "ke_chu_sa": {
    "root": {
@@ -129397,7 +130369,19 @@
      2639
     ]
    },
-   "note": "Throws burning pill-smoke and waits."
+   "note": "Throws burning pill-smoke and waits.",
+   "canonical_dao": "doc",
+   "dao_facet": "Đan Độc (Pill Toxin)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "doc",
+    "alpha_way_id": "moc",
+    "facet": "Đan Độc (Pill Toxin)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_ke_chu_sa",
+    "story_id": "story_dao_awaken_ke_chu_sa"
+   }
   },
   "vuu_cam_thu": {
    "root": {
@@ -129455,7 +130439,19 @@
      1463
     ]
    },
-   "note": "Coin darts and a fan; she pays someone else to do the rest."
+   "note": "Coin darts and a fan; she pays someone else to do the rest.",
+   "canonical_dao": "ky_craft",
+   "dao_facet": "Giám Bảo (Appraisal)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "ky_craft",
+    "alpha_way_id": "hoa",
+    "facet": "Giám Bảo (Appraisal)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_vuu_cam_thu",
+    "story_id": "story_dao_awaken_vuu_cam_thu"
+   }
   },
   "phan_vong_hai": {
    "root": {
@@ -129513,7 +130509,19 @@
      2471
     ]
    },
-   "note": "An anchor and a fan: holds the deck, burns the rigging."
+   "note": "An anchor and a fan: holds the deck, burns the rigging.",
+   "canonical_dao": "thuy",
+   "dao_facet": "Triều (Tides)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "thuy",
+    "alpha_way_id": "thuy",
+    "facet": "Triều (Tides)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_phan_vong_hai",
+    "story_id": "story_dao_awaken_phan_vong_hai"
+   }
   },
   "hach_chu_lang": {
    "root": {
@@ -129571,7 +130579,19 @@
      2933
     ]
    },
-   "note": "Holds a line with shield and fan."
+   "note": "Holds a line with shield and fan.",
+   "canonical_dao": "han",
+   "dao_facet": "Báo Thù (Vengeance)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "han",
+    "alpha_way_id": "hoa",
+    "facet": "Báo Thù (Vengeance)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_hach_chu_lang",
+    "story_id": "story_dao_awaken_hach_chu_lang"
+   }
   },
   "chu_tri_am": {
    "root": {
@@ -129630,7 +130650,13 @@
      4250
     ]
    },
-   "note": "A Tower sword in a fire palace: Metal cuts, a little Thunder, nothing of the lineage."
+   "note": "A Tower sword in a fire palace: Metal cuts, a little Thunder, nothing of the lineage.",
+   "canonical_dao": "tinh_cam",
+   "dao_facet": "Ai (Sorrow)",
+   "ways_unlocked": [
+    "kiem"
+   ],
+   "roll_dao_way": false
   },
   "thich_hong_linh": {
    "root": {
@@ -129689,7 +130715,19 @@
      2979
     ]
    },
-   "note": "The fastest fan in the palace."
+   "note": "The fastest fan in the palace.",
+   "canonical_dao": "hoa",
+   "dao_facet": "Chân Hỏa (True Flame)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "hoa",
+    "alpha_way_id": "hoa",
+    "facet": "Chân Hỏa (True Flame)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_thich_hong_linh",
+    "story_id": "story_dao_awaken_thich_hong_linh"
+   }
   },
   "lo_van_khanh": {
    "root": {
@@ -129746,7 +130784,19 @@
      6126
     ]
    },
-   "note": "Plays a slowing score and lets the market's guards do the rest."
+   "note": "Plays a slowing score and lets the market's guards do the rest.",
+   "canonical_dao": "cam",
+   "dao_facet": "Tiêu (the Flute)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "cam",
+    "alpha_way_id": "moc",
+    "facet": "Tiêu (the Flute)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_lo_van_khanh",
+    "story_id": "story_dao_awaken_lo_van_khanh"
+   }
   },
   "thieu_hoa_tam": {
    "root": {
@@ -130631,7 +131681,19 @@
      9000
     ]
    },
-   "note": "Wants the second duel."
+   "note": "Wants the second duel.",
+   "canonical_dao": "si",
+   "dao_facet": "Si Mê (Infatuation)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "si",
+    "alpha_way_id": "kiem",
+    "facet": "Si Mê (Infatuation)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_sai_mo_kiem",
+    "story_id": "story_dao_awaken_sai_mo_kiem"
+   }
   },
   "tich_lang_tung": {
    "root": {
@@ -131187,7 +132249,13 @@
      2288
     ]
    },
-   "note": "An outside Fire method (R5 exception): he came from a fallen sect and the valley does not teach him."
+   "note": "An outside Fire method (R5 exception): he came from a fallen sect and the valley does not teach him.",
+   "canonical_dao": "dan",
+   "dao_facet": "Đan Lô (the Furnace)",
+   "ways_unlocked": [
+    "dan"
+   ],
+   "roll_dao_way": false
   },
   "lu_niem_ha": {
    "root": {
@@ -131787,7 +132855,13 @@
      4463
     ]
    },
-   "note": "The furnace."
+   "note": "The furnace.",
+   "canonical_dao": "kim",
+   "dao_facet": "Lò Rèn (the Forge) / Tinh Kim (Refined Metal)",
+   "ways_unlocked": [
+    "kim"
+   ],
+   "roll_dao_way": false
   },
   "tien_ngu_phan": {
    "root": {
@@ -132187,7 +133261,13 @@
      3105
     ]
    },
-   "note": "Gains three Stele charges."
+   "note": "Gains three Stele charges.",
+   "canonical_dao": "tran_array",
+   "dao_facet": "Trận Pháp (Arrays) / Phong Thủy (Geomancy)",
+   "ways_unlocked": [
+    "tran_array"
+   ],
+   "roll_dao_way": false
   },
   "dang_quan_binh": {
    "root": {
@@ -132246,7 +133326,19 @@
      4725
     ]
    },
-   "note": "Fights like she counts: few arts, none wasted."
+   "note": "Fights like she counts: few arts, none wasted.",
+   "canonical_dao": "thien_dao",
+   "dao_facet": "Công Bằng (Impartial)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "thien_dao",
+    "alpha_way_id": "kim",
+    "facet": "Công Bằng (Impartial)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_dang_quan_binh",
+    "story_id": "story_dao_awaken_dang_quan_binh"
+   }
   },
   "hinh_thu_tinh": {
    "root": {
@@ -132308,7 +133400,19 @@
      4017
     ]
    },
-   "note": "A guard: stands on the vein and does not move."
+   "note": "A guard: stands on the vein and does not move.",
+   "canonical_dao": "thu_keep",
+   "dao_facet": "Canh Giữ (Vigil)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "thu_keep",
+    "alpha_way_id": "kim",
+    "facet": "Canh Giữ (Vigil)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_hinh_thu_tinh",
+    "story_id": "story_dao_awaken_hinh_thu_tinh"
+   }
   },
   "trong_khac_ky": {
    "root": {
@@ -132368,7 +133472,19 @@
      4334
     ]
    },
-   "note": "Seals well enough; has never needed to."
+   "note": "Seals well enough; has never needed to.",
+   "canonical_dao": "hu_thuc",
+   "dao_facet": "Hư Chiêu (Feints)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "hu_thuc",
+    "alpha_way_id": "kim",
+    "facet": "Hư Chiêu (Feints)",
+    "trigger": "on_na_breakthrough",
+    "event_id": "st_dao_awaken_trong_khac_ky",
+    "story_id": "story_dao_awaken_trong_khac_ky"
+   }
   },
   "nhiep_minh_tien": {
    "root": {
@@ -132430,7 +133546,19 @@
      3236
     ]
    },
-   "note": "A war array and a spear's patience she does not quite have."
+   "note": "A war array and a spear's patience she does not quite have.",
+   "canonical_dao": "thuong",
+   "dao_facet": "Xung Phong (Charge)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "thuong",
+    "alpha_way_id": "kim",
+    "facet": "Xung Phong (Charge)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_nhiep_minh_tien",
+    "story_id": "story_dao_awaken_nhiep_minh_tien"
+   }
   },
   "quy_thu_luy": {
    "root": {
@@ -132490,7 +133618,13 @@
      3569
     ]
    },
-   "note": "Slow, stubborn, hard to kill."
+   "note": "Slow, stubborn, hard to kill.",
+   "canonical_dao": "hieu",
+   "dao_facet": "Tổ Tiên (Ancestors) / Truyền Thừa (Inheritance)",
+   "ways_unlocked": [
+    "tho"
+   ],
+   "roll_dao_way": false
   },
   "boc_tram_chu": {
    "root": {
@@ -132550,7 +133684,19 @@
      3983
     ]
    },
-   "note": "A hundred flying edges and a gourd of wine."
+   "note": "A hundred flying edges and a gourd of wine.",
+   "canonical_dao": "tuu",
+   "dao_facet": "Cuồng Hoan (Revelry)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "tuu",
+    "alpha_way_id": "thuy",
+    "facet": "Cuồng Hoan (Revelry)",
+    "trigger": "on_na_breakthrough",
+    "event_id": "st_dao_awaken_boc_tram_chu",
+    "story_id": "story_dao_awaken_boc_tram_chu"
+   }
   },
   "bach_vong_ngon": {
    "root": {
@@ -132608,7 +133754,13 @@
      3214
     ]
    },
-   "note": "A zither among the flying edges; the sect thinks it is a lute case for documents."
+   "note": "A zither among the flying edges; the sect thinks it is a lute case for documents.",
+   "canonical_dao": "tieu_dao",
+   "dao_facet": "Tự Tại (Carefree Heart)",
+   "ways_unlocked": [
+    "tieu_dao"
+   ],
+   "roll_dao_way": false
   },
   "do_vo_cuu": {
    "root": {
@@ -132666,7 +133818,13 @@
      8048
     ]
    },
-   "note": "Outside the lineage on purpose: the Pivot does not teach its hound its arts."
+   "note": "Outside the lineage on purpose: the Pivot does not teach its hound its arts.",
+   "canonical_dao": "sat",
+   "dao_facet": "Sát Ý (Killing Intent) / Đao Phủ (Executioner)",
+   "ways_unlocked": [
+    "loi"
+   ],
+   "roll_dao_way": false
   },
   "hoang_phu_tich": {
    "root": {
@@ -135837,7 +136995,13 @@
      5055
     ]
    },
-   "note": "The judge: seals the foe, weighs them, and lets the ledger collect."
+   "note": "The judge: seals the foe, weighs them, and lets the ledger collect.",
+   "canonical_dao": "thien_dao",
+   "dao_facet": "Công Bằng (Impartial) / Thiên Quy (Heaven's Rules)",
+   "ways_unlocked": [
+    "tho"
+   ],
+   "roll_dao_way": false
   },
   "ngu_tran_bac": {
    "root": {
@@ -135900,7 +137064,13 @@
      3839
     ]
    },
-   "note": "A marshal without a banner: plants a war array, beats the drum, and drives the spear through the weakest file. His spear is plain and sits on the sword base (no spear base yet)."
+   "note": "A marshal without a banner: plants a war array, beats the drum, and drives the spear through the weakest file. His spear is plain and sits on the sword base (no spear base yet).",
+   "canonical_dao": "tran_seal",
+   "dao_facet": "Trấn Thiên (Suppressing Heaven) / Khóa Khí",
+   "ways_unlocked": [
+    "kim"
+   ],
+   "roll_dao_way": false
   },
   "mau_tri_vien": {
    "root": {
@@ -135956,7 +137126,13 @@
      4727
     ]
    },
-   "note": "Never strikes first; a fan of flying needles and the tally that lets him walk away."
+   "note": "Never strikes first; a fan of flying needles and the tally that lets him walk away.",
+   "canonical_dao": "hu_thuc",
+   "dao_facet": "Ẩn Thực (Hidden Strength) / Hư Chiêu (Feints)",
+   "ways_unlocked": [
+    "kim"
+   ],
+   "roll_dao_way": false
   },
   "su_ngung_mac": {
    "root": {
@@ -136012,7 +137188,13 @@
      4307
     ]
    },
-   "note": "Seals that write a name and collect on it."
+   "note": "Seals that write a name and collect on it.",
+   "canonical_dao": "an",
+   "dao_facet": "Phược Ấn (Binding Seals) / Hộ Ấn (Seal Wards)",
+   "ways_unlocked": [
+    "kim"
+   ],
+   "roll_dao_way": false
   },
   "cong_ton_duan": {
    "root": {
@@ -136070,7 +137252,13 @@
      4307
     ]
    },
-   "note": "A straight sword that keeps its stacks, and a hundred flying edges in order."
+   "note": "A straight sword that keeps its stacks, and a hundred flying edges in order.",
+   "canonical_dao": "kim",
+   "dao_facet": "Binh Khố (Armoury) / Tinh Kim (Refined Metal)",
+   "ways_unlocked": [
+    "kim"
+   ],
+   "roll_dao_way": false
   },
   "thich_minh_thu": {
    "root": {
@@ -139345,7 +140533,13 @@
      4947
     ]
    },
-   "note": "Warning bells and listening wards; fights only when cornered."
+   "note": "Warning bells and listening wards; fights only when cornered.",
+   "canonical_dao": "menh",
+   "dao_facet": "Bói Toán (Divination) / Thiên Cơ (Heaven's Secret)",
+   "ways_unlocked": [
+    "hon"
+   ],
+   "roll_dao_way": false
   },
   "hau_vong_xuan": {
    "root": {
@@ -139403,7 +140597,13 @@
      7788
     ]
    },
-   "note": "Sword raised to the cloud, drum-stun on every fourth stack; tougher than most Thunder casters."
+   "note": "Sword raised to the cloud, drum-stun on every fourth stack; tougher than most Thunder casters.",
+   "canonical_dao": "loi",
+   "dao_facet": "Thiên Lôi (Heavenly Thunder) / Phong Bạo (Storm)",
+   "ways_unlocked": [
+    "loi"
+   ],
+   "roll_dao_way": false
   },
   "kieu_man_lau": {
    "root": {
@@ -139462,7 +140662,19 @@
      1475
     ]
    },
-   "note": "Throws coins, pays someone else to finish."
+   "note": "Throws coins, pays someone else to finish.",
+   "canonical_dao": "thau",
+   "dao_facet": "Trộm Bảo (Steal Treasures)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "thau",
+    "alpha_way_id": "thuy",
+    "facet": "Trộm Bảo (Steal Treasures)",
+    "trigger": "on_na_breakthrough",
+    "event_id": "st_dao_awaken_kieu_man_lau",
+    "story_id": "story_dao_awaken_kieu_man_lau"
+   }
   },
   "thach_lien_hoan": {
    "root": {
@@ -139524,7 +140736,13 @@
      4424
     ]
    },
-   "note": "A smith who fights like one: heavy, slow, hard to knock down."
+   "note": "A smith who fights like one: heavy, slow, hard to knock down.",
+   "canonical_dao": "kim",
+   "dao_facet": "Thối Thể (Tempered Body) / Lò Rèn (the Forge)",
+   "ways_unlocked": [
+    "kim"
+   ],
+   "roll_dao_way": false
   },
   "phuong_doan_vu": {
    "root": {
@@ -139583,7 +140801,13 @@
      4015
     ]
    },
-   "note": "Needle Rain, then the late cut: the drill made into a fighter."
+   "note": "Needle Rain, then the late cut: the drill made into a fighter.",
+   "canonical_dao": "kiem",
+   "dao_facet": "Kiếm Thể (Edge Body) / Phi Kiếm (Flying Swords)",
+   "ways_unlocked": [
+    "kiem"
+   ],
+   "roll_dao_way": false
   },
   "hua_thanh_diem": {
    "root": {
@@ -139638,7 +140862,19 @@
      5342
     ]
    },
-   "note": "Ward first, sword second."
+   "note": "Ward first, sword second.",
+   "canonical_dao": "vu",
+   "dao_facet": "Mây (Clouds)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "vu",
+    "alpha_way_id": "thuy",
+    "facet": "Mây (Clouds)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_hua_thanh_diem",
+    "story_id": "story_dao_awaken_hua_thanh_diem"
+   }
   },
   "tuong_lau_thanh": {
    "root": {
@@ -139698,7 +140934,13 @@
      1469
     ]
    },
-   "note": "Palms that echo and a seal that pins."
+   "note": "Palms that echo and a seal that pins.",
+   "canonical_dao": "thoi",
+   "dao_facet": "Ngưng (Stillness) / Năm Tháng (Years)",
+   "ways_unlocked": [
+    "thoi"
+   ],
+   "roll_dao_way": false
   },
   "lu_tan_ha": {
    "root": {
@@ -139759,7 +141001,13 @@
      4947
     ]
    },
-   "note": "Old, slow, and very hard to surprise."
+   "note": "Old, slow, and very hard to surprise.",
+   "canonical_dao": "lien",
+   "dao_facet": "Xuất Bùn (Out of the Mud) / Hương Liên (Lotus Scent)",
+   "ways_unlocked": [
+    "thuy"
+   ],
+   "roll_dao_way": false
   },
   "o_thiem_tu": {
    "root": {
@@ -139819,7 +141067,13 @@
      5917
     ]
    },
-   "note": "Poison clouds and a cheap death for whoever sits too close."
+   "note": "Poison clouds and a cheap death for whoever sits too close.",
+   "canonical_dao": "doc",
+   "dao_facet": "Đan Độc (Pill Toxin) / Nọc (Venom)",
+   "ways_unlocked": [
+    "moc"
+   ],
+   "roll_dao_way": false
   },
   "ninh_tich_dang": {
    "root": {
@@ -139878,7 +141132,19 @@
      2579
     ]
    },
-   "note": "Seals that keep a foe from casting, needles that finish."
+   "note": "Seals that keep a foe from casting, needles that finish.",
+   "canonical_dao": "hon",
+   "dao_facet": "Hồn Hộ (Soul Ward)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "hon",
+    "alpha_way_id": "hon",
+    "facet": "Hồn Hộ (Soul Ward)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_ninh_tich_dang",
+    "story_id": "story_dao_awaken_ninh_tich_dang"
+   }
   },
   "phan_lo_kien": {
    "root": {
@@ -140689,7 +141955,19 @@
      5509
     ]
    },
-   "note": "Sings, and the dead sing with him."
+   "note": "Sings, and the dead sing with him.",
+   "canonical_dao": "hoang_tuyen",
+   "dao_facet": "Dẫn Hồn (Leading Souls)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "hoang_tuyen",
+    "alpha_way_id": "thuy",
+    "facet": "Dẫn Hồn (Leading Souls)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_bao_thu_xuong",
+    "story_id": "story_dao_awaken_bao_thu_xuong"
+   }
   },
   "tham_tho_bich": {
    "root": {
@@ -144314,7 +145592,13 @@
      3051
     ]
    },
-   "note": "Stands in Pine Against the Wind, splits the foe's guard with roots, and outlasts them on the founder's seed."
+   "note": "Stands in Pine Against the Wind, splits the foe's guard with roots, and outlasts them on the founder's seed.",
+   "canonical_dao": "moc",
+   "dao_facet": "Rễ (Roots) / Gai (Thorns)",
+   "ways_unlocked": [
+    "moc"
+   ],
+   "roll_dao_way": false
   },
   "uy_thanh_diem": {
    "root": {
@@ -144372,7 +145656,13 @@
      2642
     ]
    },
-   "note": "Green fire on the wounded, fast pills on himself; the furnace does the killing."
+   "note": "Green fire on the wounded, fast pills on himself; the furnace does the killing.",
+   "canonical_dao": "dan",
+   "dao_facet": "Đan Lô (the Furnace)",
+   "ways_unlocked": [
+    "dan"
+   ],
+   "roll_dao_way": false
   },
   "huong_da_dang": {
    "root": {
@@ -144428,7 +145718,13 @@
      6154
     ]
    },
-   "note": "The foe cannot evade, loses its concealment to the lamp, and the fight keeps going."
+   "note": "The foe cannot evade, loses its concealment to the lamp, and the fight keeps going.",
+   "canonical_dao": "quang",
+   "dao_facet": "Phán Xét (Judgement) / Quang (Radiance)",
+   "ways_unlocked": [
+    "moc"
+   ],
+   "roll_dao_way": false
   },
   "diem_hai_tao": {
    "root": {
@@ -144484,7 +145780,13 @@
      5351
     ]
    },
-   "note": "A deck fighter: haze on the water, a fan for the wind, and the patience of someone who has outlived every pirate she knew."
+   "note": "A deck fighter: haze on the water, a fan for the wind, and the patience of someone who has outlived every pirate she knew.",
+   "canonical_dao": "thuy",
+   "dao_facet": "Triều (Tides) / Giang Hà (Rivers)",
+   "ways_unlocked": [
+    "thuy"
+   ],
+   "roll_dao_way": false
   },
   "thieu_thanh_dai": {
    "root": {
@@ -144541,7 +145843,13 @@
      5597
     ]
    },
-   "note": "A support who wins by nobody falling: haze field, blooming heals, and the mirror sharing it all with the weakest."
+   "note": "A support who wins by nobody falling: haze field, blooming heals, and the mirror sharing it all with the weakest.",
+   "canonical_dao": "bo_de",
+   "dao_facet": "Từ Bi (Compassion) / Thiện Hạnh (Good Deeds)",
+   "ways_unlocked": [
+    "moc"
+   ],
+   "roll_dao_way": false
   },
   "hoan_co_bach": {
    "root": {
@@ -144598,7 +145906,13 @@
      4522
     ]
    },
-   "note": "Cracks the foe's guard with roots and leans on them with the banner pole until they break."
+   "note": "Cracks the foe's guard with roots and leans on them with the banner pole until they break.",
+   "canonical_dao": "the",
+   "dao_facet": "Thiết Cốt (Iron Bones) / Cự Nhân (the Giant)",
+   "ways_unlocked": [
+    "moc"
+   ],
+   "roll_dao_way": false
   },
   "tat_hanh_vu": {
    "root": {
@@ -144659,7 +145973,13 @@
      3151
     ]
    },
-   "note": "Lays the Lotus Throne and lets the array fight."
+   "note": "Lays the Lotus Throne and lets the array fight.",
+   "canonical_dao": "vu",
+   "dao_facet": "Màn Sương (Veil) / Mây (Clouds)",
+   "ways_unlocked": [
+    "moc"
+   ],
+   "roll_dao_way": false
   },
   "khong_duong_quy": {
    "root": {
@@ -144719,7 +146039,19 @@
      5713
     ]
    },
-   "note": "A healer who never leaves the garden; in a fight she keeps the haze up and the wounded on their feet."
+   "note": "A healer who never leaves the garden; in a fight she keeps the haze up and the wounded on their feet.",
+   "canonical_dao": "dan",
+   "dao_facet": "Linh Điền (Spirit Fields)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "dan",
+    "alpha_way_id": "moc",
+    "facet": "Linh Điền (Spirit Fields)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_khong_duong_quy",
+    "story_id": "story_dao_awaken_khong_duong_quy"
+   }
   },
   "nhac_chinh_hanh": {
    "root": {
@@ -144780,7 +146112,19 @@
      3051
     ]
    },
-   "note": "Holds the line and breaks the foe's guard one root at a time."
+   "note": "Holds the line and breaks the foe's guard one root at a time.",
+   "canonical_dao": "tho",
+   "dao_facet": "Trọng Lực (Gravity)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "tho",
+    "alpha_way_id": "tho",
+    "facet": "Trọng Lực (Gravity)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_nhac_chinh_hanh",
+    "story_id": "story_dao_awaken_nhac_chinh_hanh"
+   }
   },
   "lo_da_huong": {
    "root": {
@@ -144839,7 +146183,19 @@
      6542
     ]
    },
-   "note": "The martens fight; she keeps them hidden while her haze (a Field) is up until they bite."
+   "note": "The martens fight; she keeps them hidden while her haze (a Field) is up until they bite.",
+   "canonical_dao": "thu",
+   "dao_facet": "Săn (the Hunt)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "thu",
+    "alpha_way_id": "moc",
+    "facet": "Săn (the Hunt)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_lo_da_huong",
+    "story_id": "story_dao_awaken_lo_da_huong"
+   }
   },
   "bien_van_tinh": {
    "root": {
@@ -144900,7 +146256,19 @@
      6154
     ]
    },
-   "note": "Never stays in a fight long enough to lose it."
+   "note": "Never stays in a fight long enough to lose it.",
+   "canonical_dao": "phong_nguyet",
+   "dao_facet": "Phong (Wind)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "phong_nguyet",
+    "alpha_way_id": "moc",
+    "facet": "Phong (Wind)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_bien_van_tinh",
+    "story_id": "story_dao_awaken_bien_van_tinh"
+   }
   },
   "la_trac_thach": {
    "root": {
@@ -144955,7 +146323,13 @@
      4329
     ]
    },
-   "note": "A miner's fighter: an axe and a heavy coat, no subtlety."
+   "note": "A miner's fighter: an axe and a heavy coat, no subtlety.",
+   "canonical_dao": "ngoc",
+   "dao_facet": "Điêu Khắc (Carving) / Thuần Khiết (Purity)",
+   "ways_unlocked": [
+    "kim"
+   ],
+   "roll_dao_way": false
   },
   "du_tuc_doan": {
    "root": {
@@ -145015,7 +146389,19 @@
      5720
     ]
    },
-   "note": "Heals; fights only to reach the wounded."
+   "note": "Heals; fights only to reach the wounded.",
+   "canonical_dao": "bo_de",
+   "dao_facet": "Từ Bi (Compassion)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "bo_de",
+    "alpha_way_id": "moc",
+    "facet": "Từ Bi (Compassion)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_du_tuc_doan",
+    "story_id": "story_dao_awaken_du_tuc_doan"
+   }
   },
   "boc_kinh_thang": {
    "root": {
@@ -145314,7 +146700,13 @@
      5374
     ]
    },
-   "note": "The abbey's echo."
+   "note": "The abbey's echo.",
+   "canonical_dao": "chuong",
+   "dao_facet": "Thiên Chưởng (Thousand Palms) / Nội Kình",
+   "ways_unlocked": [
+    "thuy"
+   ],
+   "roll_dao_way": false
   },
   "doan_to_ba": {
    "root": {
@@ -145992,7 +147384,19 @@
      9012
     ]
    },
-   "note": "The Pavilion's smith."
+   "note": "The Pavilion's smith.",
+   "canonical_dao": "ky_craft",
+   "dao_facet": "Luyện Khí (Refining)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "ky_craft",
+    "alpha_way_id": "kim",
+    "facet": "Luyện Khí (Refining)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_tong_thoi_kim",
+    "story_id": "story_dao_awaken_tong_thoi_kim"
+   }
   },
   "bang_tran_nhac": {
    "root": {
@@ -146516,7 +147920,13 @@
      9013
     ]
    },
-   "note": "The flood elder: she drowns the ground and lets the garden's Wood do the rest."
+   "note": "The flood elder: she drowns the ground and lets the garden's Wood do the rest.",
+   "canonical_dao": "thuy",
+   "dao_facet": "Vũ (Rain) / Triều (Tides)",
+   "ways_unlocked": [
+    "thuy"
+   ],
+   "roll_dao_way": false
   },
   "man_tiet_thanh": {
    "root": {
@@ -150565,7 +151975,13 @@
      6252
     ]
    },
-   "note": "Roots, a war Banner charge and a palm: a fighter who wants the foe to stay Composed."
+   "note": "Roots, a war Banner charge and a palm: a fighter who wants the foe to stay Composed.",
+   "canonical_dao": "si",
+   "dao_facet": "Nhất Niệm (One Thought) / Si Mê (Obsession)",
+   "ways_unlocked": [
+    "moc"
+   ],
+   "roll_dao_way": false
   },
   "du_tinh_luu": {
    "root": {
@@ -150622,7 +152038,13 @@
      9013
     ]
    },
-   "note": "The river: deep linh lực, a lamp that pays for her Water arts, and a ring that sends every ninth wave back."
+   "note": "The river: deep linh lực, a lamp that pays for her Water arts, and a ring that sends every ninth wave back.",
+   "canonical_dao": "thuy",
+   "dao_facet": "Giang Hà (Rivers) / Uyên (the Depths)",
+   "ways_unlocked": [
+    "thuy"
+   ],
+   "roll_dao_way": false
   },
   "vi_thanh_am": {
    "root": {
@@ -150676,7 +152098,13 @@
      5304
     ]
    },
-   "note": "The heir: fast Wood waves, soul guard, a zither."
+   "note": "The heir: fast Wood waves, soul guard, a zither.",
+   "canonical_dao": "cam",
+   "dao_facet": "Cầm (the Zither) / Cộng Hưởng (Resonance)",
+   "ways_unlocked": [
+    "cam"
+   ],
+   "roll_dao_way": false
   },
   "can_tung_han": {
    "root": {
@@ -150734,7 +152162,13 @@
      2989
     ]
    },
-   "note": "An array master who sets the ground before anyone steps on it."
+   "note": "An array master who sets the ground before anyone steps on it.",
+   "canonical_dao": "tran_array",
+   "dao_facet": "Phong Thủy (Geomancy) / Hộ Trận (Ward Arrays)",
+   "ways_unlocked": [
+    "tran_array"
+   ],
+   "roll_dao_way": false
   },
   "thieu_lang_ba": {
    "root": {
@@ -150790,7 +152224,13 @@
      5261,
      5304
     ]
-   }
+   },
+   "canonical_dao": "dong_tinh",
+   "dao_facet": "Động (Motion) / Chuyển Thế (Switching Stances)",
+   "ways_unlocked": [
+    "thuy"
+   ],
+   "roll_dao_way": false
   },
   "tu_tich_coc": {
    "root": {
@@ -150844,6 +152284,18 @@
      5597,
      6125
     ]
+   },
+   "canonical_dao": "thu_keep",
+   "dao_facet": "Canh Giữ (Vigil)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "thu_keep",
+    "alpha_way_id": "moc",
+    "facet": "Canh Giữ (Vigil)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_tu_tich_coc",
+    "story_id": "story_dao_awaken_tu_tich_coc"
    }
   },
   "dich_kinh_lam": {
@@ -150903,6 +152355,18 @@
      6254,
      6266
     ]
+   },
+   "canonical_dao": "hiep",
+   "dao_facet": "Chính Nghĩa (Justice)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "hiep",
+    "alpha_way_id": "moc",
+    "facet": "Chính Nghĩa (Justice)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_dich_kinh_lam",
+    "story_id": "story_dao_awaken_dich_kinh_lam"
    }
   },
   "bac_hai_am": {
@@ -150960,7 +152424,13 @@
      9003
     ]
    },
-   "note": "Outside method (R5): Vọng Triều Các's tide canon, carried into the sect in 470 and kept by the Tide Rite."
+   "note": "Outside method (R5): Vọng Triều Các's tide canon, carried into the sect in 470 and kept by the Tide Rite.",
+   "canonical_dao": "thai_am",
+   "dao_facet": "Triều Tịch (Tides) / Nguyệt Tướng (Phases)",
+   "ways_unlocked": [
+    "thuy"
+   ],
+   "roll_dao_way": false
   },
   "lich_huong_tram": {
    "root": {
@@ -151017,6 +152487,18 @@
      5720,
      9002
     ]
+   },
+   "canonical_dao": "thoi",
+   "dao_facet": "Năm Tháng (Years)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "thoi",
+    "alpha_way_id": "thoi",
+    "facet": "Năm Tháng (Years)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_lich_huong_tram",
+    "story_id": "story_dao_awaken_lich_huong_tram"
    }
   },
   "chu_lan_giang": {
@@ -151075,6 +152557,18 @@
      6451,
      6455
     ]
+   },
+   "canonical_dao": "mi",
+   "dao_facet": "Thuyết Phục (Persuasion)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "mi",
+    "alpha_way_id": "moc",
+    "facet": "Thuyết Phục (Persuasion)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_chu_lan_giang",
+    "story_id": "story_dao_awaken_chu_lan_giang"
    }
   },
   "lo_thu_ha": {
@@ -151135,6 +152629,18 @@
      5379,
      4806
     ]
+   },
+   "canonical_dao": "nhan_qua",
+   "dao_facet": "Báo Ứng (Retribution)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "nhan_qua",
+    "alpha_way_id": "thuy",
+    "facet": "Báo Ứng (Retribution)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_lo_thu_ha",
+    "story_id": "story_dao_awaken_lo_thu_ha"
    }
   },
   "tan_mac_bach": {
@@ -151193,6 +152699,18 @@
      5954,
      5956
     ]
+   },
+   "canonical_dao": "thu_keep",
+   "dao_facet": "Canh Giữ (Vigil)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "thu_keep",
+    "alpha_way_id": "moc",
+    "facet": "Canh Giữ (Vigil)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_tan_mac_bach",
+    "story_id": "story_dao_awaken_tan_mac_bach"
    }
   },
   "bo_hanh_lam": {
@@ -151250,6 +152768,18 @@
      5713,
      5748
     ]
+   },
+   "canonical_dao": "su",
+   "dao_facet": "Di Sản (Legacy)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "su",
+    "alpha_way_id": "moc",
+    "facet": "Di Sản (Legacy)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_bo_hanh_lam",
+    "story_id": "story_dao_awaken_bo_hanh_lam"
    }
   },
   "phuong_tung_ban": {
@@ -151516,7 +153046,19 @@
      4487
     ]
    },
-   "note": "A maker who plays on bare wood."
+   "note": "A maker who plays on bare wood.",
+   "canonical_dao": "ky_craft",
+   "dao_facet": "Luyện Khí (Craft)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "ky_craft",
+    "alpha_way_id": "kim",
+    "facet": "Luyện Khí (Craft)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_cu_dong_moc",
+    "story_id": "story_dao_awaken_cu_dong_moc"
+   }
   },
   "quan_tich_am": {
    "root": {
@@ -152127,7 +153669,19 @@
      4017
     ]
    },
-   "note": "Guards the school."
+   "note": "Guards the school.",
+   "canonical_dao": "thien",
+   "dao_facet": "Thệ Nguyện (Vows)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "thien",
+    "alpha_way_id": "kim",
+    "facet": "Thệ Nguyện (Vows)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_kha_thuy_cung",
+    "story_id": "story_dao_awaken_kha_thuy_cung"
+   }
   },
   "lanh_xuan_gian": {
    "root": {
@@ -152187,7 +153741,19 @@
      3105
     ]
    },
-   "note": "Seals the foe's last art and outlasts them behind mica."
+   "note": "Seals the foe's last art and outlasts them behind mica.",
+   "canonical_dao": "ngoc",
+   "dao_facet": "Khúc Xạ (Refraction)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "ngoc",
+    "alpha_way_id": "tho",
+    "facet": "Khúc Xạ (Refraction)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_lanh_xuan_gian",
+    "story_id": "story_dao_awaken_lanh_xuan_gian"
+   }
   },
   "nong_bach_thach": {
    "root": {
@@ -152730,7 +154296,13 @@
      5509
     ]
    },
-   "note": "The lamp-keeper: a ring of ward seals that do not go out while he stands."
+   "note": "The lamp-keeper: a ring of ward seals that do not go out while he stands.",
+   "canonical_dao": "thu_keep",
+   "dao_facet": "Canh Giữ (Vigil) / Thuẫn Tường (Shield Wall)",
+   "ways_unlocked": [
+    "thu_keep"
+   ],
+   "roll_dao_way": false
   },
   "chan_dinh_lan": {
    "root": {
@@ -152789,7 +154361,19 @@
      8999
     ]
    },
-   "note": "The breakwater."
+   "note": "The breakwater.",
+   "canonical_dao": "tho",
+   "dao_facet": "Trần Bích (Dust Wall)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "tho",
+    "alpha_way_id": "tho",
+    "facet": "Trần Bích (Dust Wall)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_chan_dinh_lan",
+    "story_id": "story_dao_awaken_chan_dinh_lan"
+   }
   },
   "kien_muc_hai": {
    "root": {
@@ -153431,7 +155015,19 @@
      6187
     ]
    },
-   "note": "Out of the mist, then the axe."
+   "note": "Out of the mist, then the axe.",
+   "canonical_dao": "hiep",
+   "dao_facet": "Phù Nhược (Protecting the Weak)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "hiep",
+    "alpha_way_id": "moc",
+    "facet": "Phù Nhược (Protecting the Weak)",
+    "trigger": "on_kd_late_or_na",
+    "event_id": "st_dao_awaken_trieu_ngu_lang",
+    "story_id": "story_dao_awaken_trieu_ngu_lang"
+   }
   },
   "ham_thanh_dang": {
    "root": {
@@ -153986,7 +155582,13 @@
      9015
     ]
    },
-   "note": "The bell-caster: wards that ring before the blow, and a bronze pour for whoever comes too close."
+   "note": "The bell-caster: wards that ring before the blow, and a bronze pour for whoever comes too close.",
+   "canonical_dao": "vuc",
+   "dao_facet": "Triển Vực (Unfolding) / Vực Áp (Domain Pressure)",
+   "ways_unlocked": [
+    "moc"
+   ],
+   "roll_dao_way": false
   },
   "chung_tan_huong": {
    "root": {
@@ -154046,7 +155648,19 @@
      2901
     ]
    },
-   "note": "Slow and heavy; a bell and a hammer."
+   "note": "Slow and heavy; a bell and a hammer.",
+   "canonical_dao": "quang",
+   "dao_facet": "Thự Quang (First Light)",
+   "ways_unlocked": [],
+   "roll_dao_way": false,
+   "scripted_dao": {
+    "way_id": "quang",
+    "alpha_way_id": "hoa",
+    "facet": "Thự Quang (First Light)",
+    "trigger": "on_na_breakthrough",
+    "event_id": "st_dao_awaken_chung_tan_huong",
+    "story_id": "story_dao_awaken_chung_tan_huong"
+   }
   },
   "trinh_thu_linh": {
    "root": {
@@ -154643,7 +156257,13 @@
      6254
     ]
    },
-   "note": "The Road Mother: a cape that the weather cannot touch, a lamp that will not go out, and a staff that never hurries."
+   "note": "The Road Mother: a cape that the weather cannot touch, a lamp that will not go out, and a staff that never hurries.",
+   "canonical_dao": "nhan",
+   "dao_facet": "Kiên Nhẫn (Patience) / Âm Ỉ (Slow Burn)",
+   "ways_unlocked": [
+    "moc"
+   ],
+   "roll_dao_way": false
   },
   "nghiem_quy_khu": {
    "root": {
@@ -155307,7 +156927,13 @@
      6619
     ]
    },
-   "note": "The cold furnace: great healing he will not spend."
+   "note": "The cold furnace: great healing he will not spend.",
+   "canonical_dao": "dan",
+   "dao_facet": "Hàn Đan (Cold Pill) / Y Đạo (Medicine)",
+   "ways_unlocked": [
+    "dan"
+   ],
+   "roll_dao_way": false
   },
   "van_duong_quy": {
    "root": {

@@ -35,6 +35,10 @@
       "name": "A Fair Copy",
       "summary": "Copyist's Pair, full set (2 pieces): once a fight, the first soul art that would land on you does nothing to you and strikes its caster as Cold damage equal to its own, and the first curse that would land on you is re..."
     },
+    "A Formation within the Body": {
+      "name": "A Formation within the Body",
+      "summary": "Carry one formation inside your body: 100% foreseen, 70% ambush, 50% blind. Closes: You cannot lay ground formations."
+    },
     "A Hair Light": {
       "name": "A Hair Light",
       "summary": "The House Weight (ck-house-weight): once a fight, you may make one roll that weighs against you come out slightly in your favour (a dodge, a resist or a crit)."
@@ -67,6 +71,10 @@
       "name": "Abbey's Still Water",
       "summary": "Lamp of Still Water: the first Water art you cast in each 10 s costs no linh lực."
     },
+    "Absolute Zero": {
+      "name": "Absolute Zero",
+      "summary": "Your Ice stacks on a foe also raise the drain bills its wards pay against your hits and ticks. Closes: Your Ice stacks' art-cost raise on that foe is halved."
+    },
     "After Rain": {
       "name": "After Rain",
       "summary": "Pulses in which your heals restore 5%+ max health cleanse 2 debuff stacks."
@@ -91,9 +99,17 @@
       "name": "All Birds Bow",
       "summary": "The Bird Mother, full set (2 pieces): each time your bird companions strike a foe, your next fan art throws one more feather (a free Fire hit of 0.375 and 1 Fire stack per feather). When three bird companion strikes l..."
     },
+    "All Five, None of Them": {
+      "name": "All Five, None of Them",
+      "summary": "Your arts grant only Chaos stacks at 1.3x size. Closes: Your arts cannot deal non-Chaos damage: all hits convert to Chaos."
+    },
     "All Rivers Reach the Sea": {
       "name": "All Rivers Reach the Sea",
       "summary": "Each slotted art of a different element grants Water arts L2 +4 (cap +20)."
+    },
+    "All in One": {
+      "name": "All in One",
+      "summary": "Your hits deal L5 +5 per distinct element merged in your last Chaos batch."
     },
     "Anchored Span": {
       "name": "Anchored Span",
@@ -111,6 +127,10 @@
       "name": "Anvil Body",
       "summary": "Each hit your block reduces grants 1 Metal buff stack for 10 pulses."
     },
+    "Any Shape": {
+      "name": "Any Shape",
+      "summary": "Your arts grant buff stacks of your highest-purity element."
+    },
     "Apricot Clinic's Spring": {
       "name": "Apricot Clinic's Spring",
       "summary": "Apricot Clinic (Hạnh Hoa Y Cụ), 3 pieces: a poison or curse the Needles draw into you heals you over its duration instead of harming you, at half its strength."
@@ -118,6 +138,18 @@
     "Armoury Count": {
       "name": "Armoury Count",
       "summary": "Your hits deal 4 % more for each equipped weapon-base artifact you carry. Closes: your wards are 15 % weaker."
+    },
+    "Array Discs": {
+      "name": "Array Discs",
+      "summary": "Formation crafting materials cost 20% less."
+    },
+    "Array Eye": {
+      "name": "Array Eye",
+      "summary": "Your formations grant L4 +5 per formation laid (up to +10)."
+    },
+    "Array Shelter": {
+      "name": "Array Shelter",
+      "summary": "With a formation standing, curses on you last 1 pulse less."
     },
     "Autumn Harvest": {
       "name": "Autumn Harvest",
@@ -130,6 +162,10 @@
     "Backflow": {
       "name": "Backflow",
       "summary": "When you restore health with an art, you regain linh lực equal to 20 % of the health restored, at most 3 % of your maximum linh lực a pulse."
+    },
+    "Bandage": {
+      "name": "Bandage",
+      "summary": "Restore 10% health after each fight (and heal 3% at fight opening if wounded)."
     },
     "Banked Coals": {
       "name": "Banked Coals",
@@ -147,6 +183,22 @@
       "name": "Bare Rack",
       "summary": "Your companion hits deal L5 +5 for each empty art slot, cap +20 (the basic-attack half is Pending). Closes (tree keystone): maximum health -15 %."
     },
+    "Beast Core Feast": {
+      "name": "Beast Core Feast",
+      "summary": "Beast cores fed to your companion grant double growth."
+    },
+    "Beast Lore": {
+      "name": "Beast Lore",
+      "summary": "Inspect a creature's element and weakness before battle."
+    },
+    "Beast Sense": {
+      "name": "Beast Sense",
+      "summary": "Gain +3 pp evade while a companion is bound to your loadout."
+    },
+    "Beat the Drum": {
+      "name": "Beat the Drum",
+      "summary": "Every second art you fire triggers an extra companion strike (once per 2 s)."
+    },
     "Beat to Quarters": {
       "name": "Beat to Quarters",
       "summary": "War Drum of the Seventh Star: when you fire a summon or formation art (one tagged summon or formation), the drum musters your side: one free Physical hit of 0.5 at once (the engine's reading of \"every companion and su..."
@@ -155,9 +207,17 @@
       "name": "Before Heaven",
       "summary": "Your damage and resistance grow with the number of elements your root owns: L5 +4 and resistance +40 per owned element, cap 5 elements."
     },
+    "Before the Forms": {
+      "name": "Before the Forms",
+      "summary": "20% of your Chaos damage bypasses ward shields (bypass_share 20%, cap 50%)."
+    },
     "Before the Sun": {
       "name": "Before the Sun",
       "summary": "Dawn Pair, full set (2 pieces): your first sword art each fight is a certain crit; if its hit does not make the foe Broken, your ward holds twice as much for 5 s (the engine's reading of \"your next ward is doubled\": e..."
+    },
+    "Bend, Don't Break": {
+      "name": "Bend, Don't Break",
+      "summary": "While holding no ward shield, regenerate 1% body shield each pulse."
     },
     "Beneath Notice": {
       "name": "Beneath Notice",
@@ -195,6 +255,14 @@
       "name": "Body Is the Sword",
       "summary": "Your basic attack counts as a sword art, and your block rating adds to its damage (L5 +1 per 10 rating, cap +30). Closes: You cannot equip a weapon artifact."
     },
+    "Borrow the Beast": {
+      "name": "Borrow the Beast",
+      "summary": "Your basic attack gains the beast tag and L5 up to +25 from your companion's share (companion stops attacking)."
+    },
+    "Borrowed Power": {
+      "name": "Borrowed Power",
+      "summary": "Deal L5 +40 during the first 15 s of a fight, then repay with L2 -20 from 15 s to 30 s."
+    },
     "Bottomless": {
       "name": "Bottomless",
       "summary": "Art costs draw from a 50% larger overdraw pool that starts full each fight. Closes: Your linh lực regeneration is halved."
@@ -202,6 +270,14 @@
     "Bought Fate": {
       "name": "Bought Fate",
       "summary": "Once a fight, a roll that goes against you (a crit you take, an evade that fails, an escape that fails) goes your way instead. Closes: each flip burns 5 % of carried spirit stones."
+    },
+    "Bound Fates": {
+      "name": "Bound Fates",
+      "summary": "Your companion's power share rises by +5%."
+    },
+    "Bound by Nothing": {
+      "name": "Bound by Nothing",
+      "summary": "Anti-escape locks and Bound cannot stop your escape art. Closes: You can never join a sect, and fights you flee grant the pursuer renown."
     },
     "Boundless Sea": {
       "name": "Boundless Sea",
@@ -222,6 +298,10 @@
     "Brimming Cup": {
       "name": "Brimming Cup",
       "summary": "linh lực lost to a full pool fills your Cup: you gain 1 Water buff stack for 8 s for every 5 % of maximum linh lực lost, at most 2 stacks a pulse."
+    },
+    "Brittle": {
+      "name": "Brittle",
+      "summary": "Targets bearing 15+ Ice stacks take L5 +10 from your Physical hits."
     },
     "Brittle from Its Own Blow": {
       "name": "Brittle from Its Own Blow",
@@ -263,6 +343,18 @@
       "name": "Called Blow",
       "summary": "Your crit chance is counted on a visible meter, not rolled (Effects Formulas A). Closes: crit chance cap 0.50 -> 0.35."
     },
+    "Called by Name": {
+      "name": "Called by Name",
+      "summary": "Your companion's first strike each fight lands at 0.5 s (+10% companion speed)."
+    },
+    "Carefree": {
+      "name": "Carefree",
+      "summary": "Heart demon decays 1/week while travelling, and breakthrough heart-demon checks gain +1 pp if you travelled this season."
+    },
+    "Carefree Immortal": {
+      "name": "Carefree Immortal",
+      "summary": "Carefree decays heart demon by 1 per day while travelling. Closes: Seclusion cultivation is 30% slower."
+    },
     "Carried Array": {
       "name": "Carried Array",
       "summary": "Loom of Letters Seal (Văn Cơ Ấn): a formation you have laid before in the same fight is laid again in half the time; once a fight, your array Field's duration is refreshed."
@@ -291,13 +383,29 @@
       "name": "Change Fate",
       "summary": "Once per realm, reroll a failed breakthrough at the cost of +10 heart demon."
     },
+    "Chaos Taint": {
+      "name": "Chaos Taint",
+      "summary": "Your Chaos hits apply 2 Poison stacks for 6 pulses."
+    },
+    "Chaos Unbound": {
+      "name": "Chaos Unbound",
+      "summary": "Before the Forms bypasses 45% of ward shields (inside the 50% cap). Closes: Your Chaos resistance is -40."
+    },
     "Chars in a Season": {
       "name": "Chars in a Season",
       "summary": "Robe of the First Weave (chc-first-weave-robe): the robe must be rewoven each season; unrewoven, its modifiers fall by a quarter each season until it is ash."
     },
+    "Chilled Blood": {
+      "name": "Chilled Blood",
+      "summary": "Burn damage ticks on you are 25% weaker."
+    },
     "Choking Smoke": {
       "name": "Choking Smoke",
       "summary": "Targets with 30+ Burn lose 1.2 pp accuracy per 10 stacks."
+    },
+    "Churning": {
+      "name": "Churning",
+      "summary": "Your Chaos crits strip 2 buff stacks from the foe (once per pulse)."
     },
     "Clean Burn": {
       "name": "Clean Burn",
@@ -319,6 +427,14 @@
       "name": "Closed Door",
       "summary": "Foes cannot escape from you while below 30% health."
     },
+    "Clouds and Cranes": {
+      "name": "Clouds and Cranes",
+      "summary": "Travel is 30% faster and road encounters you choose to sidestep are always avoided."
+    },
+    "Cold Bill": {
+      "name": "Cold Bill",
+      "summary": "When an enemy hit is fully stopped by your wards, apply 2 Ice stacks to the attacker for 6 pulses."
+    },
     "Cold Feet": {
       "name": "Cold Feet",
       "summary": "Your escape art's first firing comes at cooldown_min."
@@ -326,6 +442,10 @@
     "Cold Night": {
       "name": "Cold Night",
       "summary": "Your Cold hits apply 1 Ice stack for 6 pulses."
+    },
+    "Cold Retort": {
+      "name": "Cold Retort",
+      "summary": "When a hit breaks your body shield, apply 6 Ice stacks to the attacker for 8 pulses."
     },
     "Cold Steel Breath": {
       "name": "Cold Steel Breath",
@@ -335,9 +455,21 @@
       "name": "Colour of the Hour",
       "summary": "Robe of the Drifting Glow: from the 20th second of a fight, your health regeneration and healing are 15 % stronger, and stronger again by 15 % (+30 % total) from the 40th second."
     },
+    "Compounding": {
+      "name": "Compounding",
+      "summary": "Each Karma payout grows +10% per prior payout this fight (cap +50%)."
+    },
+    "Contentment": {
+      "name": "Contentment",
+      "summary": "While above 50% health, gain +5% to health and linh lực regeneration."
+    },
     "Contract Paid in Full": {
       "name": "Contract Paid in Full",
       "summary": "Contract Seal of the Valley (py-contract-seal): while protecting a hirer, take 20 % less damage and heal when you strike (carried by the Seal's 15 % leech)."
+    },
+    "Cool Head": {
+      "name": "Cool Head",
+      "summary": "Pill toxicity gained from cold pills is 50% lower."
     },
     "Cool the Burn": {
       "name": "Cool the Burn",
@@ -347,9 +479,33 @@
       "name": "Crack the Ice",
       "summary": "Flags That Broke the Ice: while you hold the Flag charges, a foe that has been Composed for 3 s cannot evade for 2 s and takes an Ice stack (Water's debuff, Effects rule 9a) each second."
     },
+    "Craft Puppets": {
+      "name": "Craft Puppets",
+      "summary": "Refine autonomous puppet artifacts; one puppet acts as a companion at 60% power without Puppet Theatre."
+    },
+    "Crane Stance": {
+      "name": "Crane Stance",
+      "summary": "In fights, gain +3 pp evade while above 80% health."
+    },
+    "Crescendo": {
+      "name": "Crescendo",
+      "summary": "At 20 Resonance, your next hit crits for certain and Resonance drops to 10."
+    },
+    "Crumbling Ward": {
+      "name": "Crumbling Ward",
+      "summary": "A target at 5 Eroded stacks suffers -10% ward efficiency."
+    },
+    "Cure the Sick": {
+      "name": "Cure the Sick",
+      "summary": "Cure sickness events in the world for renown and merit."
+    },
     "Cut the Horse First": {
       "name": "Cut the Horse First",
       "summary": "Night-Glow Raider, full set (3 pieces): your arts paid in health deal 1 % more damage for each 1 % of health you are missing, and each crit they land heals you for 4 % of your health; healing from other sources is hal..."
+    },
+    "Cut the Thread": {
+      "name": "Cut the Thread",
+      "summary": "Enemy companion hits deal 20% less damage to you."
     },
     "Cut to the Root": {
       "name": "Cut to the Root",
@@ -371,6 +527,10 @@
       "name": "Dawn Ink",
       "summary": "Southern Shore Cloud Seal: Wood debuff batches your talismans lay in the first 10 s of a fight last 50 % longer, and each Wood debuff batch that expires unspent returns 2 % of your maximum linh lực."
     },
+    "Dawn Relief": {
+      "name": "Dawn Relief",
+      "summary": "At 30 s of fight, restore 15% of max linh lực."
+    },
     "Dawn Shot": {
       "name": "Dawn Shot",
       "summary": "Three Nights on the Road, full set (2 pieces): against a foe marked by The Leader First, your bow arts bypass 25 % more of its ward, and The Leader First deals 1.5 % more damage per second since your last shot or figh..."
@@ -383,6 +543,10 @@
       "name": "Daybreak",
       "summary": "Your first Light hit each fight lays the foe bare (Exposed, 3 pulses)."
     },
+    "Debt Never Paid": {
+      "name": "Debt Never Paid",
+      "summary": "Borrowed Power's repayment lasts only 7 s instead of 15 s. Closes: Every fight, win or lose, costs 2 months of lifespan."
+    },
     "Debt Stone": {
       "name": "Debt Stone",
       "summary": "Mountain Heart Canon (passive art, layer 1, authored wish d11): every 20 % of maximum health lost in a fight counts (approximated as 6 damaging hits); your next hit deals +25 % of that threshold (approximated as a fre..."
@@ -391,6 +555,10 @@
       "name": "Debt of Stone",
       "summary": "When an art of yours is paid in health, you gain 1 Earth buff stack for 15 s for each 2 % of maximum health paid."
     },
+    "Debtor's Grace": {
+      "name": "Debtor's Grace",
+      "summary": "Borrowed Power's bonus window extends from 15 s to 18 s."
+    },
     "Deep Freeze": {
       "name": "Deep Freeze",
       "summary": "Each time your Ice stacks on a target cross a multiple of 10, that target's art with the least time left is delayed by 1 s, once every 2 pulses. Closes: your arts cost 10 % more linh lực."
@@ -398,6 +566,10 @@
     "Deep Roots": {
       "name": "Deep Roots",
       "summary": "Gain L5 +5 for each full 5 s since you last evaded or escaped (cap +40)."
+    },
+    "Default": {
+      "name": "Default",
+      "summary": "Winning a fight before repayment ends grants +1 khí vận for the season."
     },
     "Defy Heaven": {
       "name": "Defy Heaven",
@@ -418,6 +590,10 @@
     "Do Not Listen": {
       "name": "Do Not Listen",
       "summary": "Heart That Does Not Listen to the Rain (passive art, layer 1): A passive ward: incoming soul damage is reduced by 15 % and charm resistance is raised by 20 %; each soul hit, song hit or pulse under Charm raises the wa..."
+    },
+    "Double Batch": {
+      "name": "Double Batch",
+      "summary": "Brewing yields +1 extra pill 1 time in 3."
     },
     "Downstream": {
       "name": "Downstream",
@@ -442,6 +618,10 @@
     "Drink from the Dark": {
       "name": "Drink from the Dark",
       "summary": "Cave Orchid Pendant (dm-cave-orchid-pendant): While a Darkness art of yours holds (a field you laid, or a Darkness curse you carry on the foe), your linh lực regenerates from the dark instead of from you: double regen..."
+    },
+    "Drum Roll": {
+      "name": "Drum Roll",
+      "summary": "After 3 companion hits in 4 s, your next art deals L5 +15."
     },
     "Drumbeat": {
       "name": "Drumbeat",
@@ -515,6 +695,10 @@
       "name": "Envoys Are Not Struck",
       "summary": "Envoy's Jade Tally: until you strike (your art or basic attack lands a hit), the first hit on you each fight is halved (you heal half of what it did at once), and while you have struck no one your escape rolls cannot..."
     },
+    "Erosion": {
+      "name": "Erosion",
+      "summary": "Your Chaos hits apply Eroded (-12 all resistance per stack, cap 5, 4 pulses)."
+    },
     "Eruption": {
       "name": "Eruption",
       "summary": "Your costly Fire arts (cost share 10 % or more, the costly tag) deal L5 +15."
@@ -523,6 +707,14 @@
       "name": "Eternal Day",
       "summary": "Day lasts 15 s and Night lasts 5 s. Closes: During Night your hits deal 50% less (L2 -50)."
     },
+    "Eternal Glacier": {
+      "name": "Eternal Glacier",
+      "summary": "Your ward shields do not break: past 0 they keep stopping 25% of what they stopped. Closes: Your linh lực regeneration is 0."
+    },
+    "Eternal Vigil": {
+      "name": "Eternal Vigil",
+      "summary": "Vigil begins at 10 s and refills 8% per pulse. Closes: Your arts cost 25% more linh lực."
+    },
     "Even Failures Are Pills": {
       "name": "Even Failures Are Pills",
       "summary": "Vermilion and Azure (Đan Thanh Tam Bảo), 3 pieces: each pill you take in a fight lays two Fire stacks on the foe, and heals you 1 % for each Fire stack you hold on the foe; each pill after the third in a fight costs y..."
@@ -530,6 +722,10 @@
     "Ever-Burning Furnace": {
       "name": "Ever-Burning Furnace",
       "summary": "Every Burn stack your hits apply returns +0.2 pp of maximum linh lực (10 stacks a pulse). Closes: your linh lực regeneration is 0."
+    },
+    "Every Blow Comes Home": {
+      "name": "Every Blow Comes Home",
+      "summary": "Karma records 40% and pays out every 5 s as an unevadable Chaos burst bypassing 50% of ward shields. Closes: Your hits deal 15% less directly (L2 -15)."
     },
     "Every Day of the Year": {
       "name": "Every Day of the Year",
@@ -551,9 +747,25 @@
       "name": "Every Lamp Has a Name",
       "summary": "Lamp of the Soul Vaults: A foe you have cursed cannot hide: concealment and evasion do not work against your arts while your curse is on them, and each time it ticks they lose a little linh lực to you."
     },
+    "Every Pill Is Perfect": {
+      "name": "Every Pill Is Perfect",
+      "summary": "Your pill brewing never fails. Closes: Your pill yield per brew is always 1."
+    },
+    "Everything Carried Is Self-Made": {
+      "name": "Everything Carried Is Self-Made",
+      "summary": "Every item you crafted yourself gains +30% artifact power (stacks with Made by My Hand to +50%). Closes: Items you did not craft suffer -20% artifact power."
+    },
     "Everything at Once": {
       "name": "Everything at Once",
       "summary": "Far Ambition (2 pieces): when you use a pill, your next needle art casts at once and puts double Wood stacks, and your heals are 20 % stronger for 3 s."
+    },
+    "Extra Copy": {
+      "name": "Extra Copy",
+      "summary": "Each talisman batch you draw yields +1 extra copy."
+    },
+    "Eye for Treasure": {
+      "name": "Eye for Treasure",
+      "summary": "Fortunate encounters grant one additional reward roll."
     },
     "Falling Weight": {
       "name": "Falling Weight",
@@ -583,6 +795,10 @@
       "name": "Fever Pill",
       "summary": "While pill toxicity is above half its limit, your Fire hits deal L5 +15."
     },
+    "Field Income": {
+      "name": "Field Income",
+      "summary": "Your spirit fields sell surplus herbs for spirit stones each season."
+    },
     "Field and Garden": {
       "name": "Field and Garden",
       "summary": "Field and Garden (3 pieces): your heals over time also grant one Earth guard stack each second they tick, and while you hold 5 or more Earth guard stacks your health regeneration is doubled."
@@ -602,6 +818,10 @@
     "Find the Gap": {
       "name": "Find the Gap",
       "summary": "When an art hit is completely absorbed by wards, refund 50% of its linh lực cost."
+    },
+    "Find the Vein": {
+      "name": "Find the Vein",
+      "summary": "Reveal hidden spirit veins on the world map."
     },
     "Fire Down the Thread": {
       "name": "Fire Down the Thread",
@@ -631,6 +851,10 @@
       "name": "First Thunder",
       "summary": "Your first art each fight fires at cooldown_min."
     },
+    "First Watch": {
+      "name": "First Watch",
+      "summary": "During the first 10 s of a fight, your ward shields are +15% stronger."
+    },
     "First and Often": {
       "name": "First and Often",
       "summary": "Red Band, full set (3 pieces): your first three Fire cuts each fight cost no health (`hp_cost_red` 1) and each puts 2 Burn stacks (6 s); after that, every Fire cut that crits puts one more Burn stack (6 s)."
@@ -651,6 +875,10 @@
       "name": "Flowing Water",
       "summary": "When you crit, your other arts' timers shorten by 0.5 s (3 firings a pulse). Closes (tree keystone): your art costs +40 %."
     },
+    "Flute of Calm": {
+      "name": "Flute of Calm",
+      "summary": "While you fired an art in the last 3 s, strip 1 stack per pulse from the foe's growing counters and buffs."
+    },
     "Fold the Earth": {
       "name": "Fold the Earth",
       "summary": "Travel takes 40% less time; once a season choose the encounter terrain."
@@ -658,6 +886,14 @@
     "Folded Distance": {
       "name": "Folded Distance",
       "summary": "The foe's first art each fight is delayed by 0.5 s."
+    },
+    "Folding Array": {
+      "name": "Folding Array",
+      "summary": "Formations you crafted are laid in half the time (floor 1 s; preparation benefit only)."
+    },
+    "Footprints Filled": {
+      "name": "Footprints Filled",
+      "summary": "Your escape art ignores pursuer tags (+12 pp escape chance)."
     },
     "Forced to Seed": {
       "name": "Forced to Seed",
@@ -667,9 +903,29 @@
       "name": "Formed in a Storm",
       "summary": "Thunder on the Cone, full set: each Fire hit you land counts as half a Lightning hit for your Thunder arts' stacks and chains."
     },
+    "Fortune on the Road": {
+      "name": "Fortune on the Road",
+      "summary": "Every 3rd new region you enter guarantees a fortunate encounter."
+    },
     "Forty Answer": {
       "name": "Forty Answer",
       "summary": "Bridge Bells, full set (2 pieces): bells hung with Hang the Bells answer your hand bell: each second the foe acts (foe_pressed), every Bell charge you hold rings once for 0.25 Physical, at most once per second."
+    },
+    "Free Pass": {
+      "name": "Free Pass",
+      "summary": "Sect territories never flag you as an intruder."
+    },
+    "Free Spirit": {
+      "name": "Free Spirit",
+      "summary": "While above 50% health in fights, curses on you last 1 pulse less."
+    },
+    "Fresh Ink": {
+      "name": "Fresh Ink",
+      "summary": "Your companion's first hit each fight lands at 0.5 s (+10% opening companion speed)."
+    },
+    "Fresh Picked": {
+      "name": "Fresh Picked",
+      "summary": "Herbs used within a month of harvest grant +10% pill effect."
     },
     "Frost Seal": {
       "name": "Frost Seal",
@@ -679,9 +935,33 @@
       "name": "Frost on the Field",
       "summary": "Thanh Sương, Blue Frost: without Ice, the sword's cold modifiers sleep. Against a slowed foe (Slowed Time), each Ice debuff grant you lay adds 1 extra Ice stack (doubling single-stack grants), and when woken by its sc..."
     },
+    "Frost-Kept": {
+      "name": "Frost-Kept",
+      "summary": "Pills you carry do not lose potency over time."
+    },
+    "Frostbite": {
+      "name": "Frostbite",
+      "summary": "Your Cold hits apply 1 Ice stack per 2% target max health dealt for 6 pulses (cap 5)."
+    },
     "Frostbitten Cut": {
       "name": "Frostbitten Cut",
       "summary": "Your Cold parts deal L5 +12 to a target bearing your Ice stacks."
+    },
+    "Frozen Breath": {
+      "name": "Frozen Breath",
+      "summary": "Each pulse the foe's linh lực sits below 30%, apply 5 Ice stacks for 8 pulses."
+    },
+    "Frozen Clock": {
+      "name": "Frozen Clock",
+      "summary": "Each pulse a target bears 30+ Ice stacks, its next art timer is delayed 0.4 s (0.8 s at 60+, with falloff)."
+    },
+    "Furnace Hand": {
+      "name": "Furnace Hand",
+      "summary": "Pills you brew have a 1-in-5 chance for +1 quality step."
+    },
+    "Gate Never Opens": {
+      "name": "Gate Never Opens",
+      "summary": "At your guarded place, foes cannot escape."
     },
     "Geese Line": {
       "name": "Geese Line",
@@ -694,6 +974,10 @@
     "Geese in the Cold": {
       "name": "Geese in the Cold",
       "summary": "What Came Off the Field, full set (3 pieces): while your Field stands (field_up, standing ruling R1), damage you take is dampened by 10 %; the first time you are Wounded while your Field stands, your sword hits gain t..."
+    },
+    "Glacier": {
+      "name": "Glacier",
+      "summary": "Slotted wards gain a 2% max-linh-lực shield restored every 6 s (every 3 s while foe bears 20+ Ice)."
     },
     "Glass Meridians": {
       "name": "Glass Meridians",
@@ -715,6 +999,14 @@
       "name": "Gone Before Thanks",
       "summary": "The Grey Sleeve (py-grey-sleeve): when a foe you struck falls Broken (or dies/flees), you vanish for 2 s: you gain 1 decoy and +40 evade for 2 s, and your next Metal strike is a certain critical hit."
     },
+    "Good Cause, Good Fruit": {
+      "name": "Good Cause, Good Fruit",
+      "summary": "Helping an NPC records a Cause; once per realm cash it into a guaranteed cơ duyên encounter."
+    },
+    "Good Hunt": {
+      "name": "Good Hunt",
+      "summary": "Every 3rd slain creature yields an extra material drop."
+    },
     "Grave-Silk Shroud": {
       "name": "Grave-Silk Shroud",
       "summary": "Corpse Rot is on the enemy from t = 0 without taking a slot. Closes: 15 % of maximum linh lực reserved for the fight."
@@ -730,6 +1022,10 @@
     "Green Fire": {
       "name": "Green Fire",
       "summary": "Burns from your Wood arts deal 25 % more to the foe below half health. Out of a fight, pills brewed in the furnace come out one grade cleaner, as if your Đan Đạo were one level higher (craft rule; no modifier key exis..."
+    },
+    "Grim Resolve": {
+      "name": "Grim Resolve",
+      "summary": "While below 30% health, gain +15 block rating."
     },
     "Grinding Weight": {
       "name": "Grinding Weight",
@@ -759,6 +1055,10 @@
       "name": "Grounded",
       "summary": "Gain +20 Lightning resistance while holding 10+ Earth buff stacks."
     },
+    "Grow Together": {
+      "name": "Grow Together",
+      "summary": "Your companion gains +1% power share per year spent at your side (cap +15%)."
+    },
     "Grown Over": {
       "name": "Grown Over",
       "summary": "When your body shield breaks, gain 5 Wood buff stacks for 6 pulses."
@@ -767,6 +1067,18 @@
       "name": "Grown, Not Made",
       "summary": "The Grown Red Pearl: cannot be stolen, sold or broken out of combat. Once a fight, a blow that would put you Down is taken by the pearl instead (leaving you at 15 % health); it cracks for the rest of the fight and los..."
     },
+    "Guarded Counter": {
+      "name": "Guarded Counter",
+      "summary": "Each hit fully stopped by your wards fires a Force counter trigger (c_trig 0.4)."
+    },
+    "Guarded Door": {
+      "name": "Guarded Door",
+      "summary": "At your cave abode, your formation ground grants L4 +3."
+    },
+    "Guest of Every Sect": {
+      "name": "Guest of Every Sect",
+      "summary": "With no sect, trade at every sect market at outer-disciple prices and learn one sect technique per realm."
+    },
     "Half Lake": {
       "name": "Half Lake",
       "summary": "The Hundred Jars, full set: a foe carrying six or more of your Water stacks gains one Drunk stack each pulse while it stays at six or more."
@@ -774,6 +1086,10 @@
     "Half of a Pair": {
       "name": "Half of a Pair",
       "summary": "Phi Hồng, Flying Red: while Tàn Hồng is not held by the same person, this sword's crit chance (+8 % [sword]) counts only against a foe carrying your Wood stacks. Held together with Tàn Hồng, each crit with either swor..."
+    },
+    "Hands Stained with Ink": {
+      "name": "Hands Stained with Ink",
+      "summary": "Every talisman draw yields +2 extra copies and Master Inkmaker's quality upgrade is guaranteed. Closes: Each talisman draw consumes double ink."
     },
     "Harvest the Ash": {
       "name": "Harvest the Ash",
@@ -823,9 +1139,17 @@
       "name": "Heart Sword Intent",
       "summary": "While your thần thức exceeds the enemy's, sword hits ignore 25 resistance points and deal L5 +1 per 2% gap (cap +20)."
     },
+    "Heart of Ice": {
+      "name": "Heart of Ice",
+      "summary": "Your Ice batches never expire while the target is below 50% linh lực. Closes: You gain no Water buff stacks."
+    },
     "Heat the Edge": {
       "name": "Heat the Edge",
       "summary": "Fallen Star Forge, full set (3 pieces, authored wish d43): each Fire art you fire heats your sword one step (Heat), each step giving +4 % pierce. Once it holds 5 steps or more, your next sword art quenches it: a certa..."
+    },
+    "Heaven Keeps Accounts": {
+      "name": "Heaven Keeps Accounts",
+      "summary": "Retribution's cap rises to the full L5 cap (+100) and Owed never resets until spent. Closes: You cannot block or evade (block 0, evade 0)."
     },
     "Heaven Purges": {
       "name": "Heaven Purges",
@@ -834,6 +1158,10 @@
     "Heaven and Earth in a Sleeve": {
       "name": "Heaven and Earth in a Sleeve",
       "summary": "Gain +2 free artifact-active slots beyond normal limits. Closes: Your artifact thần thức burden rises by 40%."
+    },
+    "Heaven's Craftsmanship": {
+      "name": "Heaven's Craftsmanship",
+      "summary": "Every successful craft automatically gains +1 quality step. Closes: Crafting takes twice as long."
     },
     "Heaven's Eye": {
       "name": "Heaven's Eye",
@@ -875,6 +1203,10 @@
       "name": "His Sister's Water",
       "summary": "The Bitter Well Gourd (dm-bitter-well-gourd): Once per fight, drink: restore 30 % linh lực, and for 5 seconds no one can drain linh lực from you."
     },
+    "Hold the Gate": {
+      "name": "Hold the Gate",
+      "summary": "At a sworn guarded place (or with a standing formation), your wards gain +25% strength."
+    },
     "Hold the Quay": {
       "name": "Hold the Quay",
       "summary": "The Governor's Charge (2 pieces): after 3 s Composed (no damaging/movement act or 3 s in a Composed stance), you take 12 % less damage and your Off-Guard/Bound roots last 1 s longer."
@@ -882,6 +1214,10 @@
     "Home Fold": {
       "name": "Home Fold",
       "summary": "Once a season, return home instantly."
+    },
+    "Home Ground": {
+      "name": "Home Ground",
+      "summary": "Fights at your cave abode are always foreseen and your formations there run at +25% strength."
     },
     "Home Grove": {
       "name": "Home Grove",
@@ -915,9 +1251,25 @@
       "name": "Hundredfold Refined",
       "summary": "Each Metal buff stack grants your Physical hits +1 Physical resistance penetration."
     },
+    "Ice Armour": {
+      "name": "Ice Armour",
+      "summary": "Each pulse your body shield regains 0.1% max health per Ice stack on the foe (cap 3% per pulse)."
+    },
+    "Ice Heart": {
+      "name": "Ice Heart",
+      "summary": "Immune to Silence and Sealed Meridian; Cold hits on a foe who has struck you gain +10 pp crit chance."
+    },
+    "Ice Shatter": {
+      "name": "Ice Shatter",
+      "summary": "Every 6 s, your next Cold hit on a target bearing 25+ Ice stacks consumes 15 for L5 +3 per stack (+45)."
+    },
     "Ice in the Vessel": {
       "name": "Ice in the Vessel",
       "summary": "Jade Vessel of the Ice Heart: while you are Composed, your stance ward regains 2 % of its peak each second (never past it). Out of fights, heart-demon odds at a breakthrough fall by a third while the Vessel is worn (t..."
+    },
+    "Idle Breath": {
+      "name": "Idle Breath",
+      "summary": "While no art has fired for 2 s, double your linh lực regeneration."
     },
     "Immovable": {
       "name": "Immovable",
@@ -926,6 +1278,26 @@
     "Immovable Mountain": {
       "name": "Immovable Mountain",
       "summary": "Slowed Time and timer delays never land on you. Closes: art speed modifiers do nothing for you."
+    },
+    "Ink Beast": {
+      "name": "Ink Beast",
+      "summary": "Paint a flexible ink companion before a fight scaled by your thần thức lead over the foe."
+    },
+    "Ink Dries Slowly": {
+      "name": "Ink Dries Slowly",
+      "summary": "Stored arts in your living scroll keep their potency for a full week."
+    },
+    "Ink Splash": {
+      "name": "Ink Splash",
+      "summary": "Your companion's hits apply 1 Earth debuff stack for 4 pulses."
+    },
+    "Innate Understanding": {
+      "name": "Innate Understanding",
+      "summary": "Glimpses offer 4 Ways instead of 3, and your first node in each Way is free."
+    },
+    "Interest Owed": {
+      "name": "Interest Owed",
+      "summary": "Owed held unspent for 5 s grows by 20%."
     },
     "Iron Shirt": {
       "name": "Iron Shirt",
@@ -947,9 +1319,17 @@
       "name": "It Hums",
       "summary": "Drumstick of the Gate: Each Thunder stack you apply also gives you one charge, and each charge fades after 4 s. At four or more, your next Thunder art spends them all, sounds like a drum and stuns the foe for half a s..."
     },
+    "It Wins without Moving": {
+      "name": "It Wins without Moving",
+      "summary": "Things Happen of Themselves doubles its bonus to +60%. Closes: Your arts and basic attack deal 50% less (L2 -50)."
+    },
     "Jolt": {
       "name": "Jolt",
       "summary": "When you are crit, apply 3 Thunder debuff stacks to the attacker for 6 pulses."
+    },
+    "Karma": {
+      "name": "Karma",
+      "summary": "20% of hit damage dealt banks as Karma; every 8 s pay out Karma as Chaos damage bypassing 50% of ward shields."
     },
     "Keen Edge": {
       "name": "Keen Edge",
@@ -970,6 +1350,14 @@
     "Kindling": {
       "name": "Kindling",
       "summary": "Your first Fire art each fight applies double Burn."
+    },
+    "King of Beasts": {
+      "name": "King of Beasts",
+      "summary": "The Pack counts up to 10 home beasts instead of 5. Closes: You cannot slot more than 3 arts."
+    },
+    "Know the Value": {
+      "name": "Know the Value",
+      "summary": "Inspect items' true quality before buying."
     },
     "Know the Way Out": {
       "name": "Know the Way Out",
@@ -998,6 +1386,10 @@
     "Landslide Guard": {
       "name": "Landslide Guard",
       "summary": "When your body shield breaks, gain 10 Earth buff stacks for 6 pulses."
+    },
+    "Last Gift": {
+      "name": "Last Gift",
+      "summary": "When a bonded companion dies of age or battle in the world, gain +3% of its share as permanent attack."
     },
     "Last Man in the File": {
       "name": "Last Man in the File",
@@ -1039,6 +1431,10 @@
       "name": "Let You Burn Out",
       "summary": "Master of the Sittings, full set (3 pieces: pvd-cinder-knuckle-ring, pvd-sitting-stone-mail, pvd-weiqi-board-shield): each hit you block or take on your body shield adds 1 heat stack (feather_heat) to your store (coun..."
     },
+    "Light Heart": {
+      "name": "Light Heart",
+      "summary": "Fear and Charmed curses on you last 1 pulse less (clamped 1-5)."
+    },
     "Light Load": {
       "name": "Light Load",
       "summary": "Your cheapest equipped artifact costs no thần thức."
@@ -1075,6 +1471,14 @@
       "name": "Lingering Afterimage",
       "summary": "Your Blade counters (Afterimages, Coils) do not decay. Closes: your basic attack deals 30 % less."
     },
+    "Lingering Chill": {
+      "name": "Lingering Chill",
+      "summary": "Ice batches applied to a target already bearing 20+ Ice stacks last 2 pulses longer."
+    },
+    "Linked Arrays": {
+      "name": "Linked Arrays",
+      "summary": "Lay up to 2 formations on one ground; their L4 bonuses stack inside the cap."
+    },
     "Lit at Dusk": {
       "name": "Lit at Dusk",
       "summary": "Furnace of the Evening Glow (Mộ Quang Lô): after the fight's 20th second the furnace burns hotter: healing-over-time stacks (Wood buff stacks) the holder grants are 20 % stronger for the rest of the fight."
@@ -1103,13 +1507,37 @@
       "name": "Lost on the Road",
       "summary": "Passive art (mist-lock-array-canon L5; authored wish d2): each foe art that misses you, evaded or avoided, while your mist field is up adds one Lost; at five, your escape art comes ready at once and cannot fail, and t..."
     },
+    "Loyal": {
+      "name": "Loyal",
+      "summary": "Your companion's loyalty never drops below its floor."
+    },
+    "Lucky Cause": {
+      "name": "Lucky Cause",
+      "summary": "Your khí vận shifts status resistance and status chances by +25% more."
+    },
+    "Lucky Find": {
+      "name": "Lucky Find",
+      "summary": "Loot drops have a 1-in-10 chance to roll +1 quality step."
+    },
+    "Lull": {
+      "name": "Lull",
+      "summary": "While holding 10+ Resonance, your hits apply 1 Slowed Time stack for 3 pulses."
+    },
     "Lullaby of the Karst": {
       "name": "Lullaby of the Karst",
       "summary": "Lamp of the Karst Children (dm-karst-lamp, authored d40): When your art lays Slowed Time on a foe that carries your Withering, it falls Asleep."
     },
+    "Made by My Hand": {
+      "name": "Made by My Hand",
+      "summary": "Artifacts you refined yourself gain +20% artifact power when worn and +1 quality step chance."
+    },
     "Marked Prey": {
       "name": "Marked Prey",
       "summary": "Your hits deal more for each different status of yours on the target: L5 +4 each, cap +16."
+    },
+    "Master Inkmaker": {
+      "name": "Master Inkmaker",
+      "summary": "Self-made ink grants 50% chance for +1 talisman quality step; failed draws refund half their ink."
     },
     "Master's Road": {
       "name": "Master's Road",
@@ -1159,6 +1587,10 @@
       "name": "Moss Ledger",
       "summary": "Poison stacks you lay cannot be cleansed for their first 4 s."
     },
+    "Mother of Elements": {
+      "name": "Mother of Elements",
+      "summary": "Chaos stacks count as 0.5 of each merged element. Closes: You cannot hold element buff stacks except as Chaos stacks."
+    },
     "Mountain Falls": {
       "name": "Mountain Falls",
       "summary": "Every 15 s your next art converts all Physical to Force and consumes Earth buffs for up to L5 +60. Closes: Your art speed is -30%."
@@ -1166,6 +1598,14 @@
     "Mountain's Weight": {
       "name": "Mountain's Weight",
       "summary": "Your hits deal L5 +4 for each 10 % of maximum health you hold above the foe's, cap +32. Closes: art speed -20 %."
+    },
+    "Muddy": {
+      "name": "Muddy",
+      "summary": "Merged Chaos stacks last 2 pulses longer."
+    },
+    "Natural Order": {
+      "name": "Natural Order",
+      "summary": "Your damage-over-time batches last 1 pulse longer."
     },
     "Needle of Mending": {
       "name": "Needle of Mending",
@@ -1199,6 +1639,10 @@
       "name": "Nine Stars over the Fire",
       "summary": "Canopy Furnace (Hoa Cái Lô): in a fight, while a foe carries any of your debuffs, your wards gain +20 % ward strength and your stance ward regains 2 % of its peak each second. Out-of-fight pill refining batch-preserva..."
     },
+    "Nine Turnings": {
+      "name": "Nine Turnings",
+      "summary": "Pill Belt holds 6 combat pills instead of 3. Closes: Your arts cost 25% more linh lực."
+    },
     "Nine Wicks": {
       "name": "Nine Wicks",
       "summary": "Lamp of Borrowed Wicks (dm-borrowed-wick-lamp): The lamp burns every soul thread you carry, one to a wick, and each lit wick reserves 1 % of your linh lực. While it holds at least one, you cannot be reduced below 1 he..."
@@ -1210,6 +1654,10 @@
     "Nirvana": {
       "name": "Nirvana",
       "summary": "Once per fight, the blow that would kill you leaves you at 30 % health instead. Closes: healing taken -30 %."
+    },
+    "No Dues": {
+      "name": "No Dues",
+      "summary": "While unaffiliated with any sect, mission income is +10%."
     },
     "No Fare": {
       "name": "No Fare",
@@ -1226,6 +1674,14 @@
     "No Second Cut": {
       "name": "No Second Cut",
       "summary": "Dạ Lan, the Sword of the Late Night: Your first sword hit on the foe in a fight is a guaranteed crit and pierces their guard; your later hits on the foe deal a little less."
+    },
+    "No Shame": {
+      "name": "No Shame",
+      "summary": "Fleeing a fight inflicts zero heart demon."
+    },
+    "No Struggle": {
+      "name": "No Struggle",
+      "summary": "Heart demon gained from fights you lose is halved."
     },
     "No Ward": {
       "name": "No Ward",
@@ -1251,9 +1707,17 @@
       "name": "Noon on One Side",
       "summary": "Blazing Sun Fan: each sweep of the fan (fan-tagged art or Fan Gust) lays 2 Fire stacks (6 s) on the foe and cleanses 1 Ice stack from you; when the foe holds 5 or more Fire stacks, your next sweep turns them into a bu..."
     },
+    "Not Contending": {
+      "name": "Not Contending",
+      "summary": "Refuse enemy on-hit trigger reactions against you and gain +10% status resistance."
+    },
     "Not One Lamp Out": {
       "name": "Not One Lamp Out",
       "summary": "The Lamp Chain, full set (3 pieces: vtd-unsleeping-lamp, vtd-kim-sa-seal, vtd-pearl-diver-robe): while you cast no escape art, your ward seals do not burn out, and each seal that turns a blow passes one more turn to t..."
+    },
+    "Not Striking": {
+      "name": "Not Striking",
+      "summary": "Each second no art fires grants 1 Stillness (cap 20): +2% ward strength each; your next art consumes all for L5 +3 each."
     },
     "Not a Drop Spilled": {
       "name": "Not a Drop Spilled",
@@ -1262,6 +1726,10 @@
     "Nothing False Survives": {
       "name": "Nothing False Survives",
       "summary": "Hundred-Fold Crucible (ck-hundred-fold-crucible): every buff, ward or borrowed stat a foe gains while near you burns off twice as fast. You can tell whether any item you are shown is what its owner says it is."
+    },
+    "Nothing Passes You": {
+      "name": "Nothing Passes You",
+      "summary": "Shield Wall grants +15% per other slotted ward instead of +10%. Closes: You cannot slot more than 2 damaging arts."
     },
     "Old Wood": {
       "name": "Old Wood",
@@ -1278,6 +1746,14 @@
     "One Goose": {
       "name": "One Goose",
       "summary": "Standard of the First File: the standard is raised at the start of the fight; while it stands you take 15 % less damage, and every 6 s it takes the first share of the next blow that deals health damage (30 % of the hi..."
+    },
+    "One Heart in Many Bodies": {
+      "name": "One Heart in Many Bodies",
+      "summary": "Your companion's power share cap increases by +50%. Closes: Your own hits deal 40% less (L2 -40)."
+    },
+    "One Heart in Two Bodies": {
+      "name": "One Heart in Two Bodies",
+      "summary": "Raise companion power cap +20% and shift 10% of incoming hit damage onto your companion."
     },
     "One Stick of Listening": {
       "name": "One Stick of Listening",
@@ -1319,6 +1795,10 @@
       "name": "Outlast the Grey",
       "summary": "The Miasma Watch, full set (3 pieces): each poison or miasma stack the Lantern sheds heals you 1 % of your health over 3 s (0.33 % per pulse) and loads 1 Earth stack onto your next anchor hit (Anchor Drop). When you l..."
     },
+    "Outside Karma": {
+      "name": "Outside Karma",
+      "summary": "You are immune to Karma, Owed, Internal Injury, Corpse Rot, and delayed damage effects. Closes: You cannot use Karma, Owed, or any stored-damage Effect yourself."
+    },
     "Overcharge": {
       "name": "Overcharge",
       "summary": "Each 1 pp crit chance above the cap gives L5 +1 to Lightning hits (cap +20)."
@@ -1331,6 +1811,10 @@
       "name": "Overheat",
       "summary": "Art speed that cooldown_min clips on an art becomes L5 on that art, point for point, cap +30. Closes (tree keystone): your art costs +35 %."
     },
+    "Overlap": {
+      "name": "Overlap",
+      "summary": "While 3+ wards are active, ward shields stop 5% more damage."
+    },
     "Overwhelming Sense": {
       "name": "Overwhelming Sense",
       "summary": "While your thần thức is at least 1.5x the foe's, soul hits apply Pressed Mind (-15% art speed)."
@@ -1338,6 +1822,10 @@
     "Owed Water": {
       "name": "Owed Water",
       "summary": "When your linh lực falls to 20 % of maximum or below, you regain 15 % of your maximum linh lực over the next 5 s. Once every 20 s."
+    },
+    "Pack Howl": {
+      "name": "Pack Howl",
+      "summary": "Your companion's hits apply 1 Earth debuff stack for 4 pulses."
     },
     "Pack Hunt": {
       "name": "Pack Hunt",
@@ -1359,9 +1847,21 @@
       "name": "Paint It Back",
       "summary": "The Idle Cloud (Nhàn Vân Tam Bảo), full set (3 pieces): when your reflection-double falls (by timeout or ward break), the Plain Silk Scroll keeps the ward it grew (scroll_ward) and gives it to you as a stance ward; an..."
     },
+    "Paint Their Portrait": {
+      "name": "Paint Their Portrait",
+      "summary": "At 5 s copy 15% of the foe's strongest multiplier layer (L2/L4/L5) as your own L5 bonus."
+    },
+    "Painted Mist": {
+      "name": "Painted Mist",
+      "summary": "Once your landscape unrolls, gain +5 pp evade."
+    },
     "Paper Laid at Dawn": {
       "name": "Paper Laid at Dawn",
       "summary": "The Dawn Half, full set (3 pieces): talismans you lay cost no linh lực up to the engine's 95 % cap until they fire, and for every 10 s a laid talisman stays unspent you gain 1 Dawn Growth: each growth gives your talis..."
+    },
+    "Patient Hand": {
+      "name": "Patient Hand",
+      "summary": "Your arts with cooldown >= 10 s cost 25% less linh lực."
     },
     "Pay the Toll": {
       "name": "Pay the Toll",
@@ -1383,6 +1883,14 @@
       "name": "Phoenix Mend",
       "summary": "When you restore health with an art, the enemy gains 1 Burn stack for each 1 % of your maximum health restored, at most 6 a pulse, at your Burn's values."
     },
+    "Physician": {
+      "name": "Physician",
+      "summary": "Your heals cleanse 1 debuff stack per 2% max health healed (cap 5/heal) and halve grave wound recovery."
+    },
+    "Pill Belt": {
+      "name": "Pill Belt",
+      "summary": "Carry up to 3 combat pills in free pill slots that fire at your chosen guard."
+    },
     "Pillar in the Flood": {
       "name": "Pillar in the Flood",
       "summary": "Twin Bridges, full set (3 pieces): while above half health you gain delay and push immunity; every fifth attack you block burns 3% of the attacker's max linh lực into your own."
@@ -1390,6 +1898,10 @@
     "Pines in Ten Thousand Ravines": {
       "name": "Pines in Ten Thousand Ravines",
       "summary": "Pine-Wind Zither (vh-tung-phong-cam): Each song art you play echoes once on the next pulse as a 0.8 c Force strike (about half a note's strength) and adds 1 Resonance stack to the foe. Echoes cannot themselves echo."
+    },
+    "Pipes of Heaven": {
+      "name": "Pipes of Heaven",
+      "summary": "Song of Heaven's Pipes fires every 4 s with double Force-Soul harmonic power. Closes: You cannot slot any other damaging art."
     },
     "Planted Banner": {
       "name": "Planted Banner",
@@ -1407,6 +1919,14 @@
       "name": "Plucked Time",
       "summary": "When one of your song arts lands a soul hit, the enemy's next ready art is delayed by 0.4 s, at most once a second. Closes: your arts that are neither soul nor song deal 15 % less."
     },
+    "Poet's Breath": {
+      "name": "Poet's Breath",
+      "summary": "Arts released from your living scroll (and your first 2 arts) deal L5 +15."
+    },
+    "Practised Hand": {
+      "name": "Practised Hand",
+      "summary": "A broken character streak retains its count for 2 s (+5% art speed)."
+    },
     "Pressed Space": {
       "name": "Pressed Space",
       "summary": "In a sealed fight, every 10 s apply Pressed (-3 pp evade per stack, cap 5)."
@@ -1415,6 +1935,18 @@
       "name": "Price on the Ribs",
       "summary": "Fan of the Evening Market: when the fan's art (Fan Gust) lands on a foe carrying Earth stacks, your hits ignore 25 resistance points for 4 s per Earth stack the foe carries (approximating -5 % defence per Earth stack..."
     },
+    "Primal Haze": {
+      "name": "Primal Haze",
+      "summary": "Eroded stacks up to 8 instead of 5. Closes: Your max health is 25% lower."
+    },
+    "Primal Mixing": {
+      "name": "Primal Mixing",
+      "summary": "Every 5 s merge all held element buffs into a 10-pulse Chaos batch scaling all elements at 0.3x."
+    },
+    "Primordial Breath": {
+      "name": "Primordial Breath",
+      "summary": "+0.1 pp linh lực regeneration per distinct element whose buff stacks you hold."
+    },
     "Primordial Spirit": {
       "name": "Primordial Spirit",
       "summary": "Your thần thức counts 25% higher inside the soul damage ratio. Closes: Your non-soul hits deal 40% less (L2 -40)."
@@ -1422,6 +1954,14 @@
     "Pulled Tight": {
       "name": "Pulled Tight",
       "summary": "Reeling Thread, full set (2 pieces): when a foe carries 6 or more of your Burn stacks, your next needle art consumes all Fire debuff stacks to deal immediate fire damage (c = 0.114 per stack)."
+    },
+    "Punish the Reckless": {
+      "name": "Punish the Reckless",
+      "summary": "Your counters against slow-tagged arts deal L5 +30."
+    },
+    "Puppet Armour": {
+      "name": "Puppet Armour",
+      "summary": "Each equipped puppet grants +5 block rating."
     },
     "Puppet Theatre": {
       "name": "Puppet Theatre",
@@ -1443,9 +1983,25 @@
       "name": "Quench the Jacket",
       "summary": "Snow-Melt Gourd: when you take Fire damage (once every 2 s), you gain 1 Water buff stack for 10 s; while you hold 3 or more Water buff stacks, your own Burn stacks on you are cleansed 1 every 2 s."
     },
+    "Quick Brush": {
+      "name": "Quick Brush",
+      "summary": "Drawing a talisman takes 20% less time."
+    },
     "Quick Draw from the Sleeve": {
       "name": "Quick Draw from the Sleeve",
       "summary": "Your talismans fire 0.5 s sooner."
+    },
+    "Quick Forge": {
+      "name": "Quick Forge",
+      "summary": "Artifact refining takes 20% less time."
+    },
+    "Quick Setup": {
+      "name": "Quick Setup",
+      "summary": "Laying a formation takes half the time."
+    },
+    "Quick Sketch": {
+      "name": "Quick Sketch",
+      "summary": "Your painted landscape unrolls at 1 s instead of 3 s."
     },
     "Quick Spirit": {
       "name": "Quick Spirit",
@@ -1475,6 +2031,10 @@
       "name": "Rainfast Ink",
       "summary": "Rainfast Ink (Vũ Bất Thoát, rainfast-ink-art L1 passive art, d35): your talisman marks (Painted Star), and the debuff stacks and curses your talismans lay, cannot be cleansed; a cleanse that would remove them removes..."
     },
+    "Rally": {
+      "name": "Rally",
+      "summary": "Your companion's power share rises by +5%."
+    },
     "Reach and Root": {
       "name": "Reach and Root",
       "summary": "Evening Ferry (2 pieces): a foe that cannot evade from a pole art of yours stays so 1 s longer for each 3 Wood stacks it carries, and that spends those stacks; each time the foe is made unable to evade this way again..."
@@ -1491,6 +2051,22 @@
       "name": "Reading the Weather",
       "summary": "Misty-Wave Mirror (cl-misty-wave-mirror): once every 12 s you foresee a foe's blow and slip aside from it."
     },
+    "Ready Shield": {
+      "name": "Ready Shield",
+      "summary": "Your first ward each fight activates at 0.5 s."
+    },
+    "Ready Talisman": {
+      "name": "Ready Talisman",
+      "summary": "Your first talisman each fight readies at 1 s."
+    },
+    "Ready to Run": {
+      "name": "Ready to Run",
+      "summary": "Your escape art's cooldown is 30% shorter."
+    },
+    "Rebuild": {
+      "name": "Rebuild",
+      "summary": "After your body shield breaks, your next ward cast costs zero linh lực."
+    },
     "Recall": {
       "name": "Recall",
       "summary": "After Rewind, your art timers also rewind 5 s."
@@ -1503,13 +2079,37 @@
       "name": "Reflection",
       "summary": "After you evade, your next art deals L5 +15, once per evade."
     },
+    "Reinforce": {
+      "name": "Reinforce",
+      "summary": "Ward Array refreshes every 8 s instead of 10 s."
+    },
     "Replay": {
       "name": "Replay",
       "summary": "After Rewind, your next art deals L5 +30."
     },
+    "Resonance": {
+      "name": "Resonance",
+      "summary": "Consecutive art hits build Resonance (cap 20): L5 +2 each; decays by 1/s after 3 s idle."
+    },
+    "Rest": {
+      "name": "Rest",
+      "summary": "Your first Silence each fight lasts 1 pulse longer."
+    },
+    "Restful Cave": {
+      "name": "Restful Cave",
+      "summary": "Seclusion at your cave abode clears heart demon 20% faster."
+    },
+    "Retribution": {
+      "name": "Retribution",
+      "summary": "Health damage you take banks as Owed; your next art deals L5 +1 per 1% max health Owed (cap +50) and resets."
+    },
     "Return to the Scabbard": {
       "name": "Return to the Scabbard",
       "summary": "Rain-Chain Sword Scripture (passive art, layer 6, authored wish d29): After 3 s in which you fire no damaging art, the foe counts as unstruck again: your pieces that read your first hit on a foe, or your first sword a..."
+    },
+    "Returned in Kind": {
+      "name": "Returned in Kind",
+      "summary": "When a curse lands on you, reflect 1 pulse of that curse back onto the foe."
     },
     "Returning Wave": {
       "name": "Returning Wave",
@@ -1551,9 +2151,17 @@
       "name": "Ring of the Hammer",
       "summary": "When your body shield breaks, your next Physical hit deals L5 +25."
     },
+    "Ringing Silence": {
+      "name": "Ringing Silence",
+      "summary": "While the foe is Silenced, your hits gain +2 Resonance instead of decaying."
+    },
     "Rings as It Moves": {
       "name": "Rings as It Moves",
       "summary": "Singing Luan Bell (Minh Loan Linh): whenever the foe presses (acts or is Pressing, read each second) or dodges (evades your hit), the bell rings for a 0.4 Physical hit and 1 Metal debuff stack for 8 s, at most once pe..."
+    },
+    "Ripening": {
+      "name": "Ripening",
+      "summary": "Karma payouts occurring after 20 s of fight are 30% stronger."
     },
     "Riptide": {
       "name": "Riptide",
@@ -1583,9 +2191,21 @@
       "name": "Roots Under the Field",
       "summary": "Banner of the Coiled Roots: when the foe has been Composed for 2 s, it cannot evade for 1 s; once every 10 s."
     },
+    "Rotation": {
+      "name": "Rotation",
+      "summary": "Swap your active companion for any kept home beast between fights at zero cost."
+    },
     "Round the Bend, Then the Anchor": {
       "name": "Round the Bend, Then the Anchor",
       "summary": "The Nine Landings, full set (3 pieces): each blow you slip (evade) also takes one toll (2 % of maximum linh lực) from a Tolled foe, as if it had cast; every nine slipped blows, the anchor drops with you as a Cold free..."
+    },
+    "Rule by Not Acting": {
+      "name": "Rule by Not Acting",
+      "summary": "Not Striking's cap rises to 33 (L5 +99) and Stillness grants +1% regeneration per stack. Closes: You may slot at most 2 arts."
+    },
+    "Salvage": {
+      "name": "Salvage",
+      "summary": "Dismantling an artifact returns 30% more materials."
     },
     "Sap Rises": {
       "name": "Sap Rises",
@@ -1623,6 +2243,10 @@
       "name": "Sealed in His Name",
       "summary": "The Blood-Ink Seal of Mặc (dm-blood-seal): A writ stamped with the seal cannot be broken by anyone of a lower realm than the stamper; it lifts only when the stamper dies or stamps it again."
     },
+    "Second Sitting": {
+      "name": "Second Sitting",
+      "summary": "At 20 s update the portrait for an additional L5 +10."
+    },
     "Second Spring": {
       "name": "Second Spring",
       "summary": "Second Spring Needles (Hồi Xuân Châm): once a fight, while you are below a quarter of your health, the next poison batch or curse placed on you lands at half strength."
@@ -1642,6 +2266,14 @@
     "Seen in the Water": {
       "name": "Seen in the Water",
       "summary": "Mirror of the Star-Fallen Lake: at the start of a fight you see the first art the foe will use. The first time the foe uses it (the first foe art that lands), you ward it fully (restore all health lost to it) and mark..."
+    },
+    "Self-Mending": {
+      "name": "Self-Mending",
+      "summary": "Whenever your wards fully stop a hit, heal 0.5% of max health."
+    },
+    "Self-Running Array": {
+      "name": "Self-Running Array",
+      "summary": "Your crafted formations require zero upkeep during their first season."
     },
     "Sentence Stands": {
       "name": "Sentence Stands",
@@ -1663,6 +2295,10 @@
       "name": "Seven Stars in One Stroke",
       "summary": "Candle and Ink, full set (2 pieces: ht-silver-candle, ht-rainfast-ink-gourd): every seventh talisman you throw at one foe closes the Dipper: it deals 0.85 Chaos damage per Wood debuff stack on that foe and spends them..."
     },
+    "Sever": {
+      "name": "Sever",
+      "summary": "Delayed and tick damage on you resolves at half; your cleanses also strip 1 foe growing counter."
+    },
     "Shaken": {
       "name": "Shaken",
       "summary": "Hits against foes bearing 15+ Earth debuff stacks cannot be evaded."
@@ -1674,6 +2310,10 @@
     "Shared Frost": {
       "name": "Shared Frost",
       "summary": "Your Fire hits apply 1 Ice stack for 6 pulses."
+    },
+    "Shared Hide": {
+      "name": "Shared Hide",
+      "summary": "Start each fight with 5 element buff stacks matching your companion's element."
     },
     "Shared Root": {
       "name": "Shared Root",
@@ -1703,9 +2343,25 @@
       "name": "Sheets in the Wind",
       "summary": "Flag of a Hundred Wards: each time you fire a (ward) art, one blank birch sheet flies to the foe (0.35 Physical free hit, outside the trigger budget) and slows it briefly (1 Slowed Time stack for 2 s)."
     },
+    "Shield Edge": {
+      "name": "Shield Edge",
+      "summary": "Your Guarded Counters apply 1 Earth debuff stack for 4 pulses."
+    },
     "Shield Pays the Blood": {
       "name": "Shield Pays the Blood",
       "summary": "Health that your arts would cost is paid from your body shield first, point for point; once the shield is gone, health pays again. Closes: your healing is 20 % weaker."
+    },
+    "Shield Wall": {
+      "name": "Shield Wall",
+      "summary": "Each ward you have slotted strengthens every other slotted ward by +10%."
+    },
+    "Shield and Spear": {
+      "name": "Shield and Spear",
+      "summary": "Guarded Counter scales to c_trig 0.7 and triggers whenever a ward stops 80%+ of a hit. Closes: Your arts deal 30% less (L2 -30)."
+    },
+    "Shifting Grain": {
+      "name": "Shifting Grain",
+      "summary": "Each pulse your basic attack cycles through the five generating elements (+10 L5 basic)."
     },
     "Short Road": {
       "name": "Short Road",
@@ -1714,6 +2370,10 @@
     "Shout at Heaven": {
       "name": "Shout at Heaven",
       "summary": "Heart demon gained from a failed tribulation wave is halved."
+    },
+    "Signature": {
+      "name": "Signature",
+      "summary": "Your finishing stroke applies Sundered."
     },
     "Silence After the Twelfth": {
       "name": "Silence After the Twelfth",
@@ -1759,6 +2419,10 @@
       "name": "Slow Ageing",
       "summary": "Ageing penalties begin 10% later in life."
     },
+    "Slow Melt": {
+      "name": "Slow Melt",
+      "summary": "Your cast wards last 25% longer."
+    },
     "Smite the Unclean": {
       "name": "Smite the Unclean",
       "summary": "Lightning hits deal L5 +15 against Chaos-afflicted or demonic foes."
@@ -1771,6 +2435,10 @@
       "name": "Smouldering",
       "summary": "Burn stacks consumed by your Effects leave 25% behind."
     },
+    "Soft Catch": {
+      "name": "Soft Catch",
+      "summary": "The first hit that lands on you each fight is dampened by 30%."
+    },
     "Sold": {
       "name": "Sold",
       "summary": "Seal of the Land's Riches: when Hammer Price spends 10 or more Metal stacks on a foe, the seal strikes the foe's ward as well: the foe loses 25 % of its maximum linh lực and you gain a stance ward of 25 % of your maxi..."
@@ -1782,6 +2450,14 @@
     "Somewhere Else by Morning": {
       "name": "Somewhere Else by Morning",
       "summary": "The Crossing, full set (3 pieces): each time you evade, gain 1 Water buff stack (8 s); while you hold 5 or more Water buff stacks, your next evade spends 5 of them to raise a tide that heals you 5 % of your health (1..."
+    },
+    "Song of Heaven's Pipes": {
+      "name": "Song of Heaven's Pipes",
+      "summary": "Every 6 s your next Force hit weaves a 30% Soul harmonic pulse and grants +3 Resonance."
+    },
+    "Soothing Air": {
+      "name": "Soothing Air",
+      "summary": "Heart demon gained from fights is 20% lower."
     },
     "Soul Shock": {
       "name": "Soul Shock",
@@ -1799,6 +2475,10 @@
       "name": "Spare Parts",
       "summary": "Your puppets' first hits each fight land at 1 s."
     },
+    "Spare Puppet": {
+      "name": "Spare Puppet",
+      "summary": "A broken puppet repairs itself after the fight."
+    },
     "Spare Sense": {
       "name": "Spare Sense",
       "summary": "+1% x_soul per 5% unused thần thức above artifact load (cap +12%)."
@@ -1810,6 +2490,14 @@
     "Spillover": {
       "name": "Spillover",
       "summary": "Your ticks also burn the target's linh lực, 25 % of the damage each deals after resistance."
+    },
+    "Spirit Feast": {
+      "name": "Spirit Feast",
+      "summary": "Cook spirit meals granting 7-day +5% stat buffs; hold up to 2 meal buffs at once."
+    },
+    "Spirit Fields": {
+      "name": "Spirit Fields",
+      "summary": "Your fields gain +30% herb growth and each plot may grow 2 herbs at once."
     },
     "Spirit Garden": {
       "name": "Spirit Garden",
@@ -1883,6 +2571,10 @@
       "name": "Stone Skin",
       "summary": "Each Earth buff stack grants +0.5 block rating (cap +40)."
     },
+    "Stones as Fuel": {
+      "name": "Stones as Fuel",
+      "summary": "Pay artifact actives with carried spirit stones (1/3/10/30/100 per 1% max linh lực from Luyện Khí to Hóa Thần); stone-paid cycles run 25% slower."
+    },
     "Stopped Heaven": {
       "name": "Stopped Heaven",
       "summary": "Each hit applies 2 Slowed Time stacks lasting 5 pulses. Closes: Your arts cost 30% more linh lực."
@@ -1890,6 +2582,10 @@
     "Storm Battery": {
       "name": "Storm Battery",
       "summary": "While holding 10+ Thunder buff stacks, each crit restores 0.6% max linh lực."
+    },
+    "Stranger's Kindness": {
+      "name": "Stranger's Kindness",
+      "summary": "NPCs met on the road start with warmer disposition."
     },
     "Strangle": {
       "name": "Strangle",
@@ -1903,9 +2599,17 @@
       "name": "Strings of Mind",
       "summary": "Puppets deal +1% per 2% thần thức lead over the foe (cap +20%)."
     },
+    "Strings of the Soul": {
+      "name": "Strings of the Soul",
+      "summary": "Every 3rd Force hit applies 1 Slackened Soul stack; soul parts gain +2% x_soul per 5 Resonance (cap +8%)."
+    },
     "Struck, She Rings": {
       "name": "Struck, She Rings",
       "summary": "Pendant and Bell, full set (3 pieces): each hit you take rings the Luan Bell as though the attacker had moved (a 0.4 Physical hit and 1 Metal debuff stack for 8 s), and the Jade Pendants chime back to heal you for 1 %..."
+    },
+    "Study the Face": {
+      "name": "Study the Face",
+      "summary": "Reveal the foe's layer totals at fight start and gain +4 pp accuracy."
     },
     "Sun That Never Sets": {
       "name": "Sun That Never Sets",
@@ -1918,6 +2622,10 @@
     "Supple as a Swimming Dragon": {
       "name": "Supple as a Swimming Dragon",
       "summary": "Wandering Dragon Sash: once every 15 s, when a single hit would take more than a tenth of your health, you slip half of it."
+    },
+    "Sustain the Note": {
+      "name": "Sustain the Note",
+      "summary": "Resonance holds for 5 s without a counting hit before decaying."
     },
     "Swallow the Furnace": {
       "name": "Swallow the Furnace",
@@ -1939,6 +2647,22 @@
       "name": "Take the Wind",
       "summary": "Point of the File, full set (2 pieces): you take 10 % less damage, and each block you make raises a stance ward worth 1.5 % of your health."
     },
+    "Talisman Barrage": {
+      "name": "Talisman Barrage",
+      "summary": "Each talisman fired grants L4 +8 to later talismans (cap +24); slotted talismans gain +1 stock and 2 free talisman slots."
+    },
+    "Tame the Beaten": {
+      "name": "Tame the Beaten",
+      "summary": "Tame a beaten creature without a roll once per season; all other taming rolls gain +25%."
+    },
+    "Tap the Vein": {
+      "name": "Tap the Vein",
+      "summary": "With a spirit vein or standing array, double linh lực regeneration in fights and gain +10% seclusion rate."
+    },
+    "Taste Test": {
+      "name": "Taste Test",
+      "summary": "Spirit food buffs are 25% stronger."
+    },
     "Tempered Again": {
       "name": "Tempered Again",
       "summary": "When a crit lands on you, gain 2 Metal buff stacks for 6 pulses."
@@ -1958,6 +2682,14 @@
     "Ten Thousand Swords Return": {
       "name": "Ten Thousand Swords Return",
       "summary": "Your sword arts deal L5 +8 for each sword artifact you carry, cap +32. Closes: only arts with the sword tag may be slotted; your wards are 30 % weaker."
+    },
+    "Ten Thousand Talismans": {
+      "name": "Ten Thousand Talismans",
+      "summary": "Talisman Barrage's cap doubles to +48 and Talisman Sleeve covers 4 free talisman slots. Closes: Your non-talisman arts deal 30% less (L2 -30)."
+    },
+    "Ten-Thousand-Drum Charge": {
+      "name": "Ten-Thousand-Drum Charge",
+      "summary": "Beat the Drum fires on every art (once per 1 s). Closes: Your own hits deal 25% less (L2 -25)."
     },
     "Thaw": {
       "name": "Thaw",
@@ -2139,6 +2871,10 @@
       "name": "The Good Rain Knows Its Season",
       "summary": "Banner That Calls the Grain Rain: for the first 10 s of a fight your heals are halved (heal_taken -50); from 10 s onward while held, you heal 1 % of your maximum health each second."
     },
+    "The Great Sound Is Silent": {
+      "name": "The Great Sound Is Silent",
+      "summary": "Every 10 s Silence the foe for 2 pulses; while Silenced its arts cost 20% more."
+    },
     "The Green Comes Back": {
       "name": "The Green Comes Back",
       "summary": "Emerald Haze Regalia (3 pieces): the first time each fight you fall below a third of your health, haze (a Field) rises around you for 6 s. While it is up, you heal 3 % of your health each second, the foe gains 2 Wood..."
@@ -2154,6 +2890,10 @@
     "The Herbs Stay Alive": {
       "name": "The Herbs Stay Alive",
       "summary": "Purple Lingzhi Gourd: herbs and pills carried in the gourd do not lose age or potency. In a fight, the first pill you take each fight heals half again as much, and its Wood stacks do not fade while the gourd is open."
+    },
+    "The Highest Good": {
+      "name": "The Highest Good",
+      "summary": "Yield and Return dampens and returns 30% instead of 15%. Closes: Your max health is 20% lower."
     },
     "The Ink Remembers": {
       "name": "The Ink Remembers",
@@ -2207,6 +2947,10 @@
       "name": "The Line Is Tuned",
       "summary": "Bells on the Roads, full set (3 pieces): your ward bells are linked. When any of them absorbs a hit, the striker gains 1 Slowed Time stack plus 1 per hung Canopy Bell (for 3 s). When the foe reaches 5 Slowed Time stac..."
     },
+    "The Living Scroll": {
+      "name": "The Living Scroll",
+      "summary": "Store up to 2 arts before a foreseen fight; each releases at 1 s+ with zero cooldown and zero cost."
+    },
     "The Long Road": {
       "name": "The Long Road",
       "summary": "Staff Canon of the Calmed Wind and Waves (passive art, layer 5, authored wish d23): While you are Pressing, your arts cost 5 % less linh lực, and a further 1 % less for each Walk Slowly stack you hold."
@@ -2227,6 +2971,10 @@
       "name": "The Old Master",
       "summary": "Years Are Power has no cap. Closes: Your art speed is -20%."
     },
+    "The Pack": {
+      "name": "The Pack",
+      "summary": "Each tamed beast kept at home (cap 5) grants your fighting companion +2% power share and +5% damage."
+    },
     "The Pack Remembers": {
       "name": "The Pack Remembers",
       "summary": "White Wolf King's Fang: against a foe that cannot evade, your Wood damage ignores 15 % of their resistance."
@@ -2234,6 +2982,10 @@
     "The Pack Turns": {
       "name": "The Pack Turns",
       "summary": "Wolf-Winter Bow: when the foe you marked with The Leader First is Broken, the foe's clock stops for 3 s (its arts, basic attack and companions wait)."
+    },
+    "The Painted World": {
+      "name": "The Painted World",
+      "summary": "Your landscape unrolls at 0 s and holds 2 painted grounds at once. Closes: You cannot lay real formations."
     },
     "The Peak Does Not Move": {
       "name": "The Peak Does Not Move",
@@ -2246,6 +2998,10 @@
     "The Phoenix Comes with Stately Grace": {
       "name": "The Phoenix Comes with Stately Grace",
       "summary": "Five-Virtue Regalia, full set (3 pieces): while you hold all three, each full five-colour plumage you spend heals you for 5 % of your health, and the next plumage starts with two colours."
+    },
+    "The Pill Thrower": {
+      "name": "The Pill Thrower",
+      "summary": "Thrown Pill's cooldown drops to 4 s and applies 10 stacks. Closes: Pill Belt holds only thrown pills: you cannot drink pills in fights."
     },
     "The Pine That Does Not Move": {
       "name": "The Pine That Does Not Move",
@@ -2279,6 +3035,10 @@
       "name": "The Scroll Before the Painting",
       "summary": "Plain Silk Scroll (Tố Quyên Quyển): while your reflection-double stands (double_up == 1), each pulse your stance ward loses a tenth of its peak when above half peak and gains 3 % of your maximum health, while the blan..."
     },
+    "The Scroll of Ten Thousand Verses": {
+      "name": "The Scroll of Ten Thousand Verses",
+      "summary": "The Living Scroll stores 4 arts instead of 2. Closes: Your slotted arts cost 25% more linh lực."
+    },
     "The Sea Answers": {
       "name": "The Sea Answers",
       "summary": "Pine Waves Regalia, full set: while you stay Composed, every 3 s a wave goes out from you (wave 1 heals 2 % health and lays 1 Wood stack; each wave after adds +0.4 % heal and +1 Wood stack, uncapped); every wave after..."
@@ -2302,6 +3062,14 @@
     "The Sky Goes One Colour": {
       "name": "The Sky Goes One Colour",
       "summary": "Sunset Regalia, full set (3 pieces): once per fight, from the 30th second, the sky turns red for 8 s. On opening, the foe's Earth stacks are doubled for 8 s; while the red sky holds, each Earth debuff grant you lay ad..."
+    },
+    "The Soft Overcomes the Hard": {
+      "name": "The Soft Overcomes the Hard",
+      "summary": "Dampen incoming damage by 20% before ward shields, plus 10% more while you hold no ward shield."
+    },
+    "The Song Decides the Fight": {
+      "name": "The Song Decides the Fight",
+      "summary": "Resonance's cap rises from 20 to 40. Closes: A hit of a different form tag resets Resonance to 0."
     },
     "The Storm Breaks": {
       "name": "The Storm Breaks",
@@ -2367,6 +3135,10 @@
       "name": "The Unspent Bolt",
       "summary": "North-Wind Breath: your critical strikes leave a Frozen Lightning stack (1 Ice + 1 Thunder stack for 8 s); at 5 stacks the foe takes a frozen bolt (1.2 c Lightning + 1.2 c Cold) and 5 Ice and 5 Thunder stacks clear."
     },
+    "The Wall Falls, the Keeper Stands": {
+      "name": "The Wall Falls, the Keeper Stands",
+      "summary": "When your last ward shield breaks, gain a 30%-value body shield (once per 15 s)."
+    },
     "The Wall Remembers": {
       "name": "The Wall Remembers",
       "summary": "Physical hits taken grant 1 Earth buff stack per 2% max health lost (cap 8/hit)."
@@ -2399,9 +3171,17 @@
       "name": "The World Before",
       "summary": "What the Old Man Kept, full set (2 pieces): when the Vase of the Abyss spills, the foe's clock stops for 2 s while yours runs, and each art you fire in those 2 s lays 1 stack (6 s) of every element you own (Fire, Wate..."
     },
+    "The World Stops": {
+      "name": "The World Stops",
+      "summary": "At 80+ Ice stacks on a target, delay all its art timers by 2 s (once per 15 s). Closes: Your arts deal 30% less hit damage (L2 -30)."
+    },
     "Thin as Glass": {
       "name": "Thin as Glass",
       "summary": "Glass Storm, full set: while you are above half health, each Lightning crit chains one more bolt. Each time a single hit takes more than a tenth of your health, your next Lightning art fires at once. Healing on you is..."
+    },
+    "Things Happen of Themselves": {
+      "name": "Things Happen of Themselves",
+      "summary": "Non-art damage (ticks, triggers, companions, formations) gains +30% (L4 +30 ticks, L5 +30 triggers)."
     },
     "Thorns": {
       "name": "Thorns",
@@ -2418,6 +3198,10 @@
     "Thread of the Nest": {
       "name": "Thread of the Nest",
       "summary": "Nest-Thread Banner (pm-nest-thread-banner): While the holder's array (a Field) is up, the holder takes 10 % less Fire damage and the holder's wards last a second longer."
+    },
+    "Thrown Pill": {
+      "name": "Thrown Pill",
+      "summary": "Every 8 s throw a combat pill for zero linh lực applying 6 Ice, Poison, or Burn stacks for 6 pulses."
     },
     "Thunder Body": {
       "name": "Thunder Body",
@@ -2495,6 +3279,14 @@
       "name": "Tuned Bronze",
       "summary": "Seal of the Listening Bell (passive art, layer 4): your bells and wards resist soul (+15 % soul resistance) and charm (+20 % status resistance against Charmed) arts; each soul art that lands on you or charm art you ev..."
     },
+    "Tuning": {
+      "name": "Tuning",
+      "summary": "You start each fight with 5 Resonance."
+    },
+    "Turn the Force": {
+      "name": "Turn the Force",
+      "summary": "Returned Force hits apply 1 Qi Disruption stack."
+    },
     "Turn the Herd": {
       "name": "Turn the Herd",
       "summary": "Cloud-Herding Lance: when your companion's hit lands within 1 s of one of your art hits, the foe's soonest art waits 0.3 s and your companion's next hit deals 30 % more."
@@ -2511,6 +3303,10 @@
       "name": "Twin Soul Strike",
       "summary": "Your soul lockout is 25% shorter; firing as lockout ends grants +10% x_soul."
     },
+    "Twin Talisman": {
+      "name": "Twin Talisman",
+      "summary": "Talismans fired in quick succession deal L5 +15."
+    },
     "Twitch": {
       "name": "Twitch",
       "summary": "While holding 20+ Thunder buff stacks, your basic attack cooldown is 10% shorter."
@@ -2518,6 +3314,10 @@
     "Two Wings Beat": {
       "name": "Two Wings Beat",
       "summary": "Twin Wings, full set (2 pieces): fan arts alternate wings; every third fan art throws its feathers twice."
+    },
+    "Unbound": {
+      "name": "Unbound",
+      "summary": "Your escape art ignores pursuer realm and tags, and anti-escape effects only halve its chance."
     },
     "Unbreakable Will": {
       "name": "Unbreakable Will",
@@ -2538,6 +3338,10 @@
     "Under the Umbrella": {
       "name": "Under the Umbrella",
       "summary": "Spotted-Bamboo Umbrella: While the umbrella is open, the first Lightning hit each 10 s that would strike you runs off its rim instead, and you gain linh lực equal to a tenth of the damage it would have dealt."
+    },
+    "Unformed": {
+      "name": "Unformed",
+      "summary": "Your arts count as every base element for element-scoped bonuses, taking the largest bonus per layer."
     },
     "Union": {
       "name": "Union",
@@ -2563,6 +3367,10 @@
       "name": "Unmoving Mountain",
       "summary": "Your block also applies to damage-over-time ticks at half value."
     },
+    "Unroll the Landscape": {
+      "name": "Unroll the Landscape",
+      "summary": "At 3 s into any fight unroll a painted landscape, granting +10 L4 ground resonance."
+    },
     "Unshakable Soul": {
       "name": "Unshakable Soul",
       "summary": "While linh lực is above 50%, your soul resistance gains +40 pp. Closes: Your ward strength is -30%."
@@ -2571,6 +3379,10 @@
       "name": "Unstamped",
       "summary": "Scorched Cloud Seal (Tiêu Vân Ấn): talismans painted under this seal cost a third less to paint, and one in ten fails."
     },
+    "Untethered": {
+      "name": "Untethered",
+      "summary": "Curses placed on you last 1 pulse less (clamped 1-5 pulses)."
+    },
     "Until It Stops Wanting": {
       "name": "Until It Stops Wanting",
       "summary": "Pear-Blossom Vigil, full set (3 pieces): each Winter Toll Canon art you cast while the foe is held by your Frost Seal (seal_hold, Heavy Breath, or Slowed Time) makes the seal hold last 1 s longer, and reduces damage t..."
@@ -2578,6 +3390,10 @@
     "Unwavering Edge": {
       "name": "Unwavering Edge",
       "summary": "After an enemy evades your sword art, your next sword hit cannot be evaded (once per 3 s)."
+    },
+    "Unwritten": {
+      "name": "Unwritten",
+      "summary": "Technique mastery gain is +15%."
     },
     "Unyielding": {
       "name": "Unyielding",
@@ -2595,9 +3411,17 @@
       "name": "Utmost Yin",
       "summary": "You resist 6 more for each different base element among your slotted arts, cap +30. Closes: your hits deal 20 % less."
     },
+    "Vein Ward": {
+      "name": "Vein Ward",
+      "summary": "Formations placed on a spirit vein require zero upkeep."
+    },
     "Verdict Stands": {
       "name": "Verdict Stands",
       "summary": "Your Thunder debuff stacks on a Slowed target cannot expire. Closes: Thunder stacks you lay on a foe that is not Slowed last 25 % shorter."
+    },
+    "Vigil": {
+      "name": "Vigil",
+      "summary": "After 20 s of fight, your ward shields refill 5% of their value each pulse."
     },
     "Voice in the Rain": {
       "name": "Voice in the Rain",
@@ -2615,6 +3439,18 @@
       "name": "Walked Out of Chiết Kích",
       "summary": "Miasma Walker, full set (3 pieces): each poison or curse stack that lands on you thickens your ward by 2 % of your health instead of its harm, and the ward loses a twentieth of itself each second; while that ward hold..."
     },
+    "Wanderer of Heaven and Earth": {
+      "name": "Wanderer of Heaven and Earth",
+      "summary": "Fortune on the Road guarantees an encounter every 2nd new region. Closes: You cannot own a cave abode or spirit fields."
+    },
+    "Wandering Feet": {
+      "name": "Wandering Feet",
+      "summary": "+5% travel speed per region visited this year (cap +25%)."
+    },
+    "Ward Array": {
+      "name": "Ward Array",
+      "summary": "A standing ward formation grants a 10% max-linh-lực shield that refreshes every 10 s via reservation."
+    },
     "Ward Written Inside": {
       "name": "Ward Written Inside",
       "summary": "Lamp and Brush, full set (2 pieces): Laid Ward charges you lay while your Cold Night Lamp lantern charge is active are written twice, so each burns out only after a second foe crossing."
@@ -2631,6 +3467,10 @@
       "name": "Warm the Grove",
       "summary": "Seed-Warming Censer (1v1 rewrite of allies -> you): Wood buff stacks you lay last 25 % longer (+2 to 2.5 s on 8-10 s batches), and when you gain Wood buff stacks (once per pulse) you also gain 1 Fire buff stack for 6..."
     },
+    "Watchman": {
+      "name": "Watchman",
+      "summary": "Detect intruders at your guarded place one turn early."
+    },
     "Water Begets Wood": {
       "name": "Water Begets Wood",
       "summary": "Your Water buff stacks also count as Wood buff stacks. Closes: Earth arts you slot deal 50 % less."
@@ -2638,6 +3478,10 @@
     "Water Table": {
       "name": "Water Table",
       "summary": "You gain 30 % of the linh lực the enemy's drain wards pay against your hits. Closes: your linh lực never regenerates in fights."
+    },
+    "Water Takes the Blow": {
+      "name": "Water Takes the Blow",
+      "summary": "Crits against you deal 20% less bonus crit damage."
     },
     "Water Takes the Shape": {
       "name": "Water Takes the Shape",
@@ -2655,6 +3499,10 @@
       "name": "Weapon Rack",
       "summary": "Your Physical hits deal L5 +3 per weapon artifact equipped (cap +15)."
     },
+    "Wear": {
+      "name": "Wear",
+      "summary": "Each Eroded stack on the target also lowers its block rating by 4."
+    },
     "Weighed": {
       "name": "Weighed",
       "summary": "Weight of the Heavenly Balance: a foe hit by your seal art (a seal-tagged hit that lands) carries a Weight, an Earth stack for 6 s; with it the foe is cursed with Heavy Breath (its arts cost 25 % more, the engine's ne..."
@@ -2663,6 +3511,10 @@
       "name": "Weight of Water",
       "summary": "Your drain ward bills 10% less while your linh lực is above 70%."
     },
+    "Well Fed": {
+      "name": "Well Fed",
+      "summary": "With a meal buff active, heart demon decays by 1 each week."
+    },
     "Wetland": {
       "name": "Wetland",
       "summary": "On water ground, your Water buff stacks are 50% stronger."
@@ -2670,6 +3522,10 @@
     "What Hurts You, Wrap": {
       "name": "What Hurts You, Wrap",
       "summary": "Moon over Pearl, full set (3 pieces): each foe art your ward absorbs lays 1 Nacre on the Fist Pearl; when the Fist Pearl spends its Nacre, your stance ward freezes unbreakable for 2 s (ward_fixed) and the next Cast th..."
+    },
+    "What Is Drawn Becomes Real": {
+      "name": "What Is Drawn Becomes Real",
+      "summary": "Your ink beast's power share rises to 25% of your thần thức ratio and splits across two damage types. Closes: Your own arts deal 25% less (L2 -25)."
     },
     "What the Chest Kept": {
       "name": "What the Chest Kept",
@@ -2695,6 +3551,14 @@
       "name": "Whetted by Blows",
       "summary": "Each hit your block reduces gives your sword arts L5 +1 for 5 s (cap +10)."
     },
+    "White Silence": {
+      "name": "White Silence",
+      "summary": "Your first hit each fight applies 10 Ice stacks for 8 pulses."
+    },
+    "Wild Shape": {
+      "name": "Wild Shape",
+      "summary": "Borrow the Beast grants L5 = 0.5x companion share (cap +40). Closes: Your arts other than basic attack deal 20% less (L2 -20)."
+    },
     "Wildfire": {
       "name": "Wildfire",
       "summary": "When one of your Burn batches runs out, half its stacks rekindle as a new batch for 2 pulses, once per batch."
@@ -2706,6 +3570,10 @@
     "Wind Before Rain": {
       "name": "Wind Before Rain",
       "summary": "Your Wind buff stacks also grant +0.2 pp crit chance to Lightning arts."
+    },
+    "Wind and Water": {
+      "name": "Wind and Water",
+      "summary": "Tap the Vein works on any ground where you have laid a formation. Closes: Your formations cost double upkeep."
     },
     "Wind at Your Back": {
       "name": "Wind at Your Back",
@@ -2755,6 +3623,10 @@
       "name": "Writ in Their Blood",
       "summary": "The Blood-Ink Study, full set (3 pieces): Your Blood-Ink Writs may be written in a foe's blood mid-fight: each writ that lands on a foe who is bleeding is free, and the next writ you cast carries its stolen qi (+20 %..."
     },
+    "Write the Character": {
+      "name": "Write the Character",
+      "summary": "Every 3 consecutive art firings completes a character and launches a finishing stroke trigger hit."
+    },
     "Written in the Ledger": {
       "name": "Written in the Ledger",
       "summary": "Ruin Ledger Scripture (passive art, layer 3, authored wish d12): every damaging hit you take (at most 1 per pulse) marks a Debt counter for 10 s; firing Gathered Ruin Verdict spends those Debt counters to deal +15 % m..."
@@ -2770,6 +3642,10 @@
     "Years Are Power": {
       "name": "Years Are Power",
       "summary": "Your hits deal L5 +2 per decade of age (cap +30)."
+    },
+    "Yield and Return": {
+      "name": "Yield and Return",
+      "summary": "Dampen incoming hits by 15% before ward shields and return the softened damage as a Force trigger."
     },
     "Yin Gathers": {
       "name": "Yin Gathers",
