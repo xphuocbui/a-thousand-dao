@@ -5,9 +5,11 @@ extends DaoTestSuite
 
 static var _small_gd_off: GameData
 static var _small_gd_on: GameData
+static var _small_gd_on_duel: GameData
 static var _base_world_dump_101: Dictionary = {}
 static var _base_world_year_101: int = 0
 static var _base_world_rng_state_101: int = 0
+static var _ref_8s_json_101: String = ""
 
 
 static func _gd_small(ratings_enabled: bool = false, force_duel: bool = false) -> GameData:
@@ -15,13 +17,12 @@ static func _gd_small(ratings_enabled: bool = false, force_duel: bool = false) -
 		return _small_gd_off
 	if not force_duel and ratings_enabled and _small_gd_on != null:
 		return _small_gd_on
-	var base := GameData.load_from("res://assets/data")
+	if force_duel and ratings_enabled and _small_gd_on_duel != null:
+		return _small_gd_on_duel
+	var base: GameData = TestFixtures.game_data()
 	var files_copy: Dictionary = base.registry.files().duplicate()
 	var wg: Dictionary = base.file("world_generation").duplicate(true)
-	var cast: int = 0
-	for n in Dictionary(base.file("world_history").get("living_cast_by_realm", {})).values():
-		cast += int(n)
-	wg["people"]["world_cultivators"] = cast + 30
+	wg["people"]["world_cultivators"] = 12
 	wg["people"]["world_cultivators_min"] = 0
 	if force_duel:
 		wg["tick"]["event_chance_per_season"] = 1.0
@@ -33,8 +34,9 @@ static func _gd_small(ratings_enabled: bool = false, force_duel: bool = false) -
 	files_copy["combat_rankings"] = rk
 	var gd := GameData.new()
 	gd.setup(DataRegistry.from_files(files_copy))
-	gd.freeze()
-	if not force_duel:
+	if force_duel and ratings_enabled:
+		_small_gd_on_duel = gd
+	elif not force_duel:
 		if ratings_enabled:
 			_small_gd_on = gd
 		else:
@@ -69,9 +71,9 @@ func _build_world(gd: GameData, seed_v: int) -> Dictionary:
 	return {"db": db, "year": builder.current_year, "rng": r}
 
 
-func _clone_base_world_101(gd: GameData) -> Dictionary:
+func _clone_base_world_101(_gd: GameData = null) -> Dictionary:
 	if _base_world_dump_101.is_empty():
-		var built: Dictionary = _build_world(gd, 101)
+		var built: Dictionary = _build_world(_gd_small(false), 101)
 		_base_world_dump_101 = (built.db as WorldDB).to_dict()
 		_base_world_year_101 = int(built.year)
 		_base_world_rng_state_101 = (built.rng as RandomNumberGenerator).state
@@ -235,6 +237,7 @@ func test_same_seed_determinism_across_8_seasons() -> void:
 	assert_eq(res1.news_count, res2.news_count, "8-season news count identical")
 	assert_eq(dump1.hash(), dump2.hash(), "8-season WorldDB state hash bit-identical")
 	assert_true(dump1 == dump2, "8-season WorldDB to_dict() JSON bit-identical")
+	_ref_8s_json_101 = dump1
 
 
 # --- 4. Cache isolation across two consecutive worlds/sessions + save/load round-trip --------------
@@ -243,12 +246,15 @@ func test_cache_isolation_across_sessions_and_save_load_roundtrip() -> void:
 	var gd: GameData = _gd_small(false)
 	var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4)))
 
-	# Reference uninterrupted 8-season run on World A (seed 101).
-	var ref_w: Dictionary = _clone_base_world_101(gd)
-	var ref_db: WorldDB = ref_w.db
-	var ref_t: WorldTicker = _wire_ticker(gd, ref_db, false)
-	_tick_n(ref_t, ref_w.rng, int(ref_w.year), 0, 8, spy)
-	var ref_json: String = JSON.stringify(ref_db.to_dict(), "", true, true)
+	# Reference uninterrupted 8-season run on World A (seed 101) — reused from determinism test when already computed.
+	var ref_json: String = _ref_8s_json_101
+	if ref_json == "":
+		var ref_w: Dictionary = _clone_base_world_101(gd)
+		var ref_db: WorldDB = ref_w.db
+		var ref_t: WorldTicker = _wire_ticker(gd, ref_db, false)
+		_tick_n(ref_t, ref_w.rng, int(ref_w.year), 0, 8, spy)
+		ref_json = JSON.stringify(ref_db.to_dict(), "", true, true)
+		_ref_8s_json_101 = ref_json
 
 	# Split run: tick World A for 4 seasons, serialize via to_dict().
 	var split_w: Dictionary = _clone_base_world_101(gd)

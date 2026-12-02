@@ -11,9 +11,29 @@ extends DaoTestSuite
 
 const _MapScreenScript := preload("res://src/ui/greybox/map_screen.gd")
 
+static var _gd_light: GameData = null
+
 var _tmp_dirs: Array[String] = []
+var _sessions: Array[GameSession] = []
 var _seq: int = 0
 var _orig_ts_locale: String = ""
+
+
+static func _light_gd() -> GameData:
+	if _gd_light == null:
+		var base: GameData = TestFixtures.game_data()
+		var files_copy: Dictionary = base.registry.files().duplicate()
+		var wg: Dictionary = base.file("world_generation").duplicate(true)
+		wg["people"]["world_cultivators"] = 12
+		wg["people"]["world_cultivators_min"] = 0
+		files_copy["world_generation"] = wg
+		var rk: Dictionary = base.file("combat_rankings").duplicate(true)
+		rk["enabled"] = false
+		files_copy["combat_rankings"] = rk
+		var gd := GameData.new()
+		gd.setup(DataRegistry.from_files(files_copy))
+		_gd_light = gd
+	return _gd_light
 
 
 func before_test() -> void:
@@ -21,6 +41,10 @@ func before_test() -> void:
 
 
 func after_test() -> void:
+	for s in _sessions:
+		if s != null:
+			s.shutdown()
+	_sessions.clear()
 	InputGuards.clear_test_ime_preedit()
 	HudReadouts.set_active_loc(null)
 	WikiData.clear_cache()
@@ -60,11 +84,16 @@ static func _write_text(abs_path: String, text: String) -> void:
 
 
 func _mount_map_screen() -> Dictionary:
-	var gd: GameData = TestFixtures.game_data()
+	var gd: GameData = _light_gd()
 	var llm := LlmService.new(gd)
 	llm.enabled = false
-	var sess: GameSession = GameSession.new(gd, llm)
-	sess.new_game(42, {"mode": "roll", "name": "Lâm Phong", "gender": "male", "origin": "tan_tu"})
+	var sess: GameSession = TestFixtures.cached_session(
+		42,
+		{"mode": "roll", "name": "Lâm Phong", "gender": "male", "origin": "tan_tu"},
+		gd,
+		llm
+	)
+	_sessions.append(sess)
 	var ms: Control = auto_free(_MapScreenScript.new())
 	ms._args = PackedStringArray(["--demo"])
 	ms.gd = gd
@@ -311,7 +340,7 @@ func test_ac2_mounted_map_screen_live_switch_under_50ms_and_zero_state_mutation(
 	assert_true(ms._toast_stack.visible_count() > 0 or ms._toast_stack.deferred_count() > 0, "Toast queued/visible before switch")
 
 	# Capture pre-switch simulation & onboarding invariants
-	var before_dict: String = JSON.stringify(sess.to_dict())
+	var before_dict: String = JSON.stringify(sess.to_dict(), "", false, true)
 	var before_rng_state: int = int(sess.rng.state)
 	var before_open_id: int = int(ms._screen_open_id)
 	var before_hint_shown: int = ms._settings.hint_shown("first_season")
@@ -336,7 +365,7 @@ func test_ac2_mounted_map_screen_live_switch_under_50ms_and_zero_state_mutation(
 	assert_true(ms._centre.visible and ms._centre.showing_event, "Blocking Event Card survives live locale switch")
 	assert_int(int(ms._screen_open_id)).is_equal(before_open_id)
 	assert_int(ms._settings.hint_shown("first_season")).is_equal(before_hint_shown)
-	assert_str(JSON.stringify(sess.to_dict())).is_equal(before_dict)
+	assert_str(JSON.stringify(sess.to_dict(), "", false, true)).is_equal(before_dict)
 	assert_int(int(sess.rng.state)).is_equal(before_rng_state)
 
 	# Switch vi -> en and verify round-trip (< 50 ms)
@@ -353,7 +382,7 @@ func test_ac2_mounted_map_screen_live_switch_under_50ms_and_zero_state_mutation(
 	assert_str(llm.language).is_equal("en")
 	assert_true(ms._tips.is_open(), "Locked tooltip survives vi -> en switch")
 	assert_true(ms._centre.visible and ms._centre.showing_event, "Blocking Event Card survives vi -> en switch")
-	assert_str(JSON.stringify(sess.to_dict())).is_equal(before_dict)
+	assert_str(JSON.stringify(sess.to_dict(), "", false, true)).is_equal(before_dict)
 	assert_int(int(sess.rng.state)).is_equal(before_rng_state)
 
 

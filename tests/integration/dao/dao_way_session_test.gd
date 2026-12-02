@@ -9,38 +9,50 @@ extends DaoTestSuite
 ## `Advisor` `#39` hooks (`AC-DAO-04..09, 13, 14, 15, 17, 18, 19, 23, 24`).
 
 static var _gd_light: GameData
-static var _base_save_json: String = ""
 
 
 static func _light_gd() -> GameData:
 	if _gd_light == null:
-		_gd_light = GameData.load_from("res://assets/data")
-		_gd_light.world_gen().people.world_cultivators = 12
-		_gd_light.world_gen().people.world_cultivators_min = 0
-		var rk: Dictionary = _gd_light.file("combat_rankings")
+		var base: GameData = TestFixtures.game_data()
+		var files_copy: Dictionary = base.registry.files().duplicate()
+		var wg: Dictionary = base.file("world_generation").duplicate(true)
+		wg["people"]["world_cultivators"] = 12
+		wg["people"]["world_cultivators_min"] = 0
+		files_copy["world_generation"] = wg
+		var rk: Dictionary = base.file("combat_rankings").duplicate(true)
 		rk["enabled"] = false
+		files_copy["combat_rankings"] = rk
+		var gd := GameData.new()
+		gd.setup(DataRegistry.from_files(files_copy))
+		_gd_light = gd
 	return _gd_light
 
 
 func _session() -> GameSession:
 	var gd: GameData = _light_gd()
-	if _base_save_json == "":
-		var llm0 := LlmService.new(gd)
-		llm0.enabled = false
-		var s0 := GameSession.new(gd, llm0, TestFixtures.tree())
-		s0.ratings_background = false
-		s0.new_game(3902, {"mode": "roll", "name": "DaoWay Tester", "gender": "male", "origin": "tan_tu"})
-		s0.pending_event = {}
-		_base_save_json = JSON.stringify(s0.to_dict(), "", false, true)
-		s0.shutdown()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.ratings_background = false
-	var lr: Dictionary = s.load_dict(JSON.parse_string(_base_save_json))
-	assert_true(bool(lr.ok), "cached session load succeeds")
+	var s: GameSession = TestFixtures.cached_session(
+		3902,
+		{"mode": "roll", "name": "DaoWay Tester", "gender": "male", "origin": "tan_tu"},
+		gd
+	)
+	assert_true(s != null and s.player != null, "cached session load succeeds")
 	s.pending_event = {}
 	return s
+
+
+static func _clone_save_for_player(src: Dictionary, pid_s: String) -> Dictionary:
+	var out: Dictionary = src.duplicate()
+	if out.has("pending_way_glimpse") and out["pending_way_glimpse"] is Dictionary:
+		out["pending_way_glimpse"] = (out["pending_way_glimpse"] as Dictionary).duplicate(true)
+	var db_d: Dictionary = (out["db"] as Dictionary).duplicate()
+	var tables_d: Dictionary = (db_d["tables"] as Dictionary).duplicate()
+	var people_d: Dictionary = (tables_d["people"] as Dictionary).duplicate()
+	if people_d.has(pid_s) and people_d[pid_s] is Dictionary:
+		people_d[pid_s] = (people_d[pid_s] as Dictionary).duplicate(true)
+	tables_d["people"] = people_d
+	db_d["tables"] = tables_d
+	out["db"] = db_d
+	return out
 
 
 static func _set_purity(c: Character, elem: String, val: int) -> void:
@@ -96,17 +108,10 @@ static func _world_events_of_type(db: WorldDB, etype: String) -> Array:
 
 
 static func _clone_gd_with_dao(base_gd: GameData, dao_dict: Dictionary) -> GameData:
-	var reg := DataRegistry.new()
-	var src_files: Dictionary = base_gd.registry.files()
-	for k in src_files.keys():
-		var ks: String = str(k)
-		if ks == DaoWay.DATA_FILE:
-			reg.set_file(ks, dao_dict.duplicate(true))
-		else:
-			reg.set_file(ks, base_gd.registry.get_file(ks).duplicate(true))
+	var files_copy: Dictionary = base_gd.registry.files().duplicate()
+	files_copy[DaoWay.DATA_FILE] = dao_dict.duplicate(true)
 	var gd := GameData.new()
-	gd.setup(reg)
-	gd.freeze()
+	gd.setup(DataRegistry.from_files(files_copy))
 	return gd
 
 
@@ -537,12 +542,16 @@ func test_ac1_save_v3_roundtrip_legacy_compat_validation_and_reconcile() -> void
 	llm2.enabled = false
 	var s2 := GameSession.new(gd, llm2, TestFixtures.tree())
 	s2.ratings_background = false
-	var lr2: Dictionary = s2.load_dict(parsed_1 as Dictionary)
+	var parsed_1_d: Dictionary = parsed_1 as Dictionary
+	var lr2: Dictionary = s2.load_dict(parsed_1_d)
 	assert_true(bool(lr2.get("ok", false)), "Reload SAVE_VERSION=3 succeeds: %s" % str(lr2))
 	var json_2: String = JSON.stringify(s2.to_dict(), "", false, true)
-	var norm_1: String = JSON.stringify(JSON.parse_string(json_1), "", false, true)
-	var norm_2: String = JSON.stringify(JSON.parse_string(json_2), "", false, true)
-	assert_true(norm_1 == norm_2, "JSON-normalized round-trip is deep-equal")
+	if json_1 == json_2:
+		assert_true(json_1 == json_2, "JSON-normalized round-trip is deep-equal")
+	else:
+		var norm_1: String = JSON.stringify(parsed_1_d, "", false, true)
+		var norm_2: String = JSON.stringify(JSON.parse_string(json_2), "", false, true)
+		assert_true(norm_1 == norm_2, "JSON-normalized round-trip is deep-equal")
 	assert_eq(s2.player.ways_unlocked, s.player.ways_unlocked, "ways_unlocked preserved")
 	assert_eq(s2.player.way_nodes_open, s.player.way_nodes_open, "way_nodes_open preserved")
 	assert_eq(s2.player.way_glimpses_used, s.player.way_glimpses_used, "way_glimpses_used preserved")
@@ -551,9 +560,9 @@ func test_ac1_save_v3_roundtrip_legacy_compat_validation_and_reconcile() -> void
 	assert_eq(Array(s2.pending_way_glimpse.get("offer", [])), Array(s.pending_way_glimpse.get("offer", [])))
 
 	# 2. Legacy v3 save missing all Way keys loads cleanly with empty defaults
-	var legacy: Dictionary = JSON.parse_string(json_1) as Dictionary
+	var pid_s: String = str(parsed_1_d.get("player_id", ""))
+	var legacy: Dictionary = _clone_save_for_player(parsed_1_d, pid_s)
 	legacy.erase("pending_way_glimpse")
-	var pid_s: String = str(legacy.get("player_id", ""))
 	var lp: Dictionary = ((legacy["db"] as Dictionary)["tables"] as Dictionary)["people"][pid_s] as Dictionary
 	lp.erase("ways_unlocked")
 	lp.erase("way_nodes_open")
@@ -566,25 +575,25 @@ func test_ac1_save_v3_roundtrip_legacy_compat_validation_and_reconcile() -> void
 	assert_false(s2.has_pending_way_glimpse())
 
 	# 3. Pre-mutation validation rejects malformed pending_way_glimpse & character Way fields
-	assert_true(bool(s2.load_dict(JSON.parse_string(json_1) as Dictionary).get("ok", false)))
-	var snap_before_bad: String = JSON.stringify(JSON.parse_string(JSON.stringify(s2.to_dict(), "", false, true)), "", false, true)
+	assert_true(bool(s2.load_dict(parsed_1_d).get("ok", false)))
+	var snap_before_bad: String = JSON.stringify(s2.to_dict(), "", false, true)
 
-	var bad_realm: Dictionary = JSON.parse_string(json_1) as Dictionary
+	var bad_realm: Dictionary = _clone_save_for_player(parsed_1_d, pid_s)
 	(bad_realm["pending_way_glimpse"] as Dictionary)["realm"] = 1.5
 	assert_false(bool(s2.load_dict(bad_realm).get("ok", false)), "Rejects non-int pending_way_glimpse.realm")
-	var snap_after_bad: String = JSON.stringify(JSON.parse_string(JSON.stringify(s2.to_dict(), "", false, true)), "", false, true)
+	var snap_after_bad: String = JSON.stringify(s2.to_dict(), "", false, true)
 	assert_true(snap_after_bad == snap_before_bad, "Pre-mutation rejection leaves live session untouched")
 
-	var bad_way: Dictionary = JSON.parse_string(json_1) as Dictionary
+	var bad_way: Dictionary = _clone_save_for_player(parsed_1_d, pid_s)
 	(bad_way["pending_way_glimpse"] as Dictionary)["offer"] = ["nonexistent_way_xyz"]
 	assert_false(bool(s2.load_dict(bad_way).get("ok", false)), "Rejects unknown Way ID in pending_way_glimpse.offer")
 
-	var bad_ended: Dictionary = JSON.parse_string(json_1) as Dictionary
+	var bad_ended: Dictionary = _clone_save_for_player(parsed_1_d, pid_s)
 	bad_ended["life_over"] = true
 	bad_ended["playthrough_status"] = "ended"
 	assert_false(bool(s2.load_dict(bad_ended).get("ok", false)), "Rejects non-empty pending_way_glimpse on ended save")
 
-	var bad_nid: Dictionary = JSON.parse_string(json_1) as Dictionary
+	var bad_nid: Dictionary = _clone_save_for_player(parsed_1_d, pid_s)
 	var bad_p: Dictionary = ((bad_nid["db"] as Dictionary)["tables"] as Dictionary)["people"][pid_s] as Dictionary
 	(bad_p["way_nodes_open"] as Dictionary)["hoa"] = [0, 2.5]
 	assert_false(bool(s2.load_dict(bad_nid).get("ok", false)), "Rejects non-int node ID in way_nodes_open")

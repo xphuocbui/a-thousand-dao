@@ -16,13 +16,23 @@ extends DaoTestSuite
 static var _gd: GameData
 static var _tree: DaoDoTree
 static var _eff_rules: Dictionary = {}
-static var _base_save: Dictionary = {}
 
 
 static func _data() -> GameData:
 	if _gd == null:
-		_gd = GameData.load_from("res://assets/data")
-		_tree = DaoDoTree.load_map(_gd)
+		var base: GameData = TestFixtures.game_data()
+		var files_copy: Dictionary = base.registry.files().duplicate()
+		var wg: Dictionary = base.file("world_generation").duplicate(true)
+		wg["people"]["world_cultivators"] = 12
+		wg["people"]["world_cultivators_min"] = 0
+		files_copy["world_generation"] = wg
+		var rk: Dictionary = base.file("combat_rankings").duplicate(true)
+		rk["enabled"] = false
+		files_copy["combat_rankings"] = rk
+		var gd := GameData.new()
+		gd.setup(DataRegistry.from_files(files_copy))
+		_gd = gd
+		_tree = TestFixtures.tree()
 		var ef_map: Variant = _gd.file("combat_effects").get("effects", {})
 		if ef_map is Dictionary:
 			for ek in (ef_map as Dictionary):
@@ -34,17 +44,12 @@ static func _data() -> GameData:
 
 func _make_session(seed_v: int = 77) -> GameSession:
 	var g: GameData = _data()
-	var s := GameSession.new(g, LlmService.new(g))
-	s.ratings_background = false
-	if _base_save.is_empty():
-		var r: Dictionary = s.new_game(77, {
-			"mode": "roll", "name": "Lâm Kiếm", "gender": "male", "origin": "tan_tu",
-		})
-		assert_true(bool(r.get("ok", false)), "new_game ok")
-		_base_save = s.to_dict()
-	else:
-		var lr: Dictionary = s.load_dict(_base_save.duplicate(true))
-		assert_true(bool(lr.get("ok", false)), "load_dict ok")
+	var s: GameSession = TestFixtures.cached_session(
+		77,
+		{"mode": "roll", "name": "Lâm Kiếm", "gender": "male", "origin": "tan_tu"},
+		g
+	)
+	assert_true(s != null and s.player != null, "cached_session ok")
 	s.seed_value = seed_v
 	# Advance player to Foundation Establishment (realm 1) with unspent points for Way testing
 	s.player.realm_index = 1
@@ -72,11 +77,11 @@ func _make_screen(s: GameSession) -> DaoDoScreen:
 
 func test_pure_peek_dao_ways_and_third_tab_empty_state_advisor_heads_up() -> void:
 	var s: GameSession = _make_session(101)
-	var before_dict: Dictionary = s.to_dict()
+	var before_json: String = JSON.stringify(s.to_dict(), "", false, true)
 	var before_rng: int = s.rng.state
 	var wsnap: Dictionary = GameQuery.dao_ways(s)
 	assert_eq(s.rng.state, before_rng, "GameQuery.dao_ways draws 0 RNG")
-	assert_eq(s.to_dict(), before_dict, "GameQuery.dao_ways leaves session.to_dict() bitwise identical")
+	assert_eq(JSON.stringify(s.to_dict(), "", false, true), before_json, "GameQuery.dao_ways leaves session.to_dict() bitwise identical")
 	assert_eq(Array(wsnap.get("ways", [])).size(), 0, "no Ways glimpsed yet")
 	assert_true(bool(wsnap.get("can_glimpse", false)), "Foundation Establishment can glimpse")
 

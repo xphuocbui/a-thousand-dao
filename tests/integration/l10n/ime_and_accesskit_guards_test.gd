@@ -12,9 +12,29 @@ extends DaoTestSuite
 
 const _MapScreenScript := preload("res://src/ui/greybox/map_screen.gd")
 
+static var _gd_light: GameData = null
+
 var _tmp_dirs: Array[String] = []
+var _sessions: Array[GameSession] = []
 var _seq: int = 0
 var _orig_ts_locale: String = ""
+
+
+static func _light_gd() -> GameData:
+	if _gd_light == null:
+		var base: GameData = TestFixtures.game_data()
+		var files_copy: Dictionary = base.registry.files().duplicate()
+		var wg: Dictionary = base.file("world_generation").duplicate(true)
+		wg["people"]["world_cultivators"] = 12
+		wg["people"]["world_cultivators_min"] = 0
+		files_copy["world_generation"] = wg
+		var rk: Dictionary = base.file("combat_rankings").duplicate(true)
+		rk["enabled"] = false
+		files_copy["combat_rankings"] = rk
+		var gd := GameData.new()
+		gd.setup(DataRegistry.from_files(files_copy))
+		_gd_light = gd
+	return _gd_light
 
 
 func before_test() -> void:
@@ -23,6 +43,10 @@ func before_test() -> void:
 
 
 func after_test() -> void:
+	for s in _sessions:
+		if s != null:
+			s.shutdown()
+	_sessions.clear()
 	InputGuards.clear_test_ime_preedit()
 	HudReadouts.set_active_loc(null)
 	WikiData.clear_cache()
@@ -81,11 +105,18 @@ static func _make_key(keycode: Key) -> InputEventKey:
 
 
 func _mount_map_screen(codex_store: CodexStore = null, ach_store: AchievementStore = null) -> Control:
-	var gd: GameData = TestFixtures.game_data()
+	var gd: GameData = _light_gd()
 	var llm := LlmService.new(gd)
 	llm.enabled = false
-	var sess: GameSession = GameSession.new(gd, llm, null, codex_store, ach_store)
-	sess.new_game(42, {"mode": "roll", "name": "Lâm Phong", "gender": "male", "origin": "tan_tu"})
+	var sess: GameSession = TestFixtures.cached_session(
+		42,
+		{"mode": "roll", "name": "Lâm Phong", "gender": "male", "origin": "tan_tu"},
+		gd,
+		llm,
+		codex_store,
+		ach_store
+	)
+	_sessions.append(sess)
 	var ms: Control = auto_free(_MapScreenScript.new())
 	ms._args = PackedStringArray(["--demo"])
 	ms.gd = gd

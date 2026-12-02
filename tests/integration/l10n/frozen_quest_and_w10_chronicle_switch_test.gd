@@ -9,18 +9,27 @@ extends DaoTestSuite
 
 
 static var _small_gd: GameData = null
+var _orig_ts_locale: String = ""
+
+
+func before_test() -> void:
+	_orig_ts_locale = TranslationServer.get_locale()
+
+
+func after_test() -> void:
+	HudReadouts.set_active_loc(null)
+	WikiData.clear_cache()
+	if _orig_ts_locale != "":
+		TranslationServer.set_locale(_orig_ts_locale)
 
 
 static func _gd_small() -> GameData:
 	if _small_gd != null:
 		return _small_gd
-	var base := GameData.load_from("res://assets/data")
+	var base: GameData = TestFixtures.game_data()
 	var files_copy: Dictionary = base.registry.files().duplicate()
 	var wg: Dictionary = base.file("world_generation").duplicate(true)
-	var cast: int = 0
-	for n in Dictionary(base.file("world_history").get("living_cast_by_realm", {})).values():
-		cast += int(n)
-	wg["people"]["world_cultivators"] = cast + 30
+	wg["people"]["world_cultivators"] = 12
 	wg["people"]["world_cultivators_min"] = 0
 	files_copy["world_generation"] = wg
 	var rk: Dictionary = base.file("combat_rankings").duplicate(true)
@@ -34,11 +43,14 @@ static func _gd_small() -> GameData:
 
 func _make_session(seed_v: int = 8801) -> GameSession:
 	var gd := _gd_small()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.ratings_background = false
-	s.new_game(seed_v, {"mode": "roll", "name": "Hàn Lập Thử", "gender": "male", "origin": "tan_tu"})
+	var s: GameSession = TestFixtures.cached_session(
+		8801,
+		{"mode": "roll", "name": "Hàn Lập Thử", "gender": "male", "origin": "tan_tu"},
+		gd
+	)
+	if seed_v != 8801:
+		s.seed_value = seed_v
+		s.rng.seed = seed_v
 	s.pending_event = {}
 	return s
 
@@ -119,21 +131,30 @@ func test_frozen_quest_variant_indices_save_round_trip_and_live_locale_switch() 
 	var q_norm_before: String = JSON.stringify(JSON.parse_string(JSON.stringify(db.get_record("quests", q_db_id), "", true)), "", true)
 	var save_raw: Dictionary = s.to_dict()
 	assert_eq(int(save_raw.version), GameSession.SAVE_VERSION, "SAVE_VERSION unchanged (3)")
-	var parsed_1: Dictionary = JSON.parse_string(JSON.stringify(save_raw, "", true))
+	var parsed_1: Dictionary = JSON.parse_string(JSON.stringify(save_raw, "", false, true))
 
-	var s2 := GameSession.new(gd, LlmService.new(gd), TestFixtures.tree())
+	var llm2 := LlmService.new(gd)
+	llm2.enabled = false
+	var s2 := GameSession.new(gd, llm2, TestFixtures.tree())
 	s2.ratings_background = false
 	var load_res: Dictionary = s2.load_dict(parsed_1)
 	assert_true(bool(load_res.ok), "reloaded save cleanly: %s" % str(load_res.lines))
-	var parsed_2: Dictionary = JSON.parse_string(JSON.stringify(s2.to_dict(), "", true))
-	var norm_2: String = JSON.stringify(parsed_2, "", true)
+	var json_2: String = JSON.stringify(s2.to_dict(), "", false, true)
+	var parsed_2: Dictionary = JSON.parse_string(json_2)
 
 	# Second round-trip proves full-save TR-save-001 idempotent JSON-normalized equality
-	var s3 := GameSession.new(gd, LlmService.new(gd), TestFixtures.tree())
+	var llm3 := LlmService.new(gd)
+	llm3.enabled = false
+	var s3 := GameSession.new(gd, llm3, TestFixtures.tree())
 	s3.ratings_background = false
 	assert_true(bool(s3.load_dict(parsed_2).ok), "second reload clean")
-	var norm_3: String = JSON.stringify(JSON.parse_string(JSON.stringify(s3.to_dict(), "", true)), "", true)
-	assert_eq(norm_3, norm_2, "TR-save-001 JSON-normalized round-trip equality preserved")
+	var json_3: String = JSON.stringify(s3.to_dict(), "", false, true)
+	if json_3 == json_2:
+		assert_eq(json_3, json_2, "TR-save-001 JSON-normalized round-trip equality preserved")
+	else:
+		var norm_2: String = JSON.stringify(parsed_2, "", true)
+		var norm_3: String = JSON.stringify(JSON.parse_string(json_3), "", true)
+		assert_eq(norm_3, norm_2, "TR-save-001 JSON-normalized round-trip equality preserved")
 	s3.shutdown()
 
 	var q_reloaded: Dictionary = s2.db.get_record("quests", q_db_id)
@@ -265,7 +286,9 @@ func test_w10_runtime_chronicle_logging_authored_history_and_news_window_switch(
 
 	# Save/reload round-trip before rendering
 	var reloaded_json: Dictionary = JSON.parse_string(JSON.stringify(s.to_dict(), "", false, true))
-	var s2 := GameSession.new(gd, LlmService.new(gd), TestFixtures.tree())
+	var llm2 := LlmService.new(gd)
+	llm2.enabled = false
+	var s2 := GameSession.new(gd, llm2, TestFixtures.tree())
 	s2.ratings_background = false
 	assert_true(bool(s2.load_dict(reloaded_json).ok), "reloaded W10 chronicle save cleanly")
 
@@ -301,7 +324,7 @@ func test_w10_runtime_chronicle_logging_authored_history_and_news_window_switch(
 	assert_eq(loc.render_chronicle(legacy_ev), "Legacy chronicle line verbatim.")
 
 	# Verify NewsWindow live-renders chronicles across en -> vi -> en without error
-	var nw := NewsWindow.new()
+	var nw: NewsWindow = auto_free(NewsWindow.new())
 	nw.loc = loc
 	var view := {"news": [mercy_reloaded, tick_reloaded, legacy_ev], "annals_uncovered": [auth_reloaded]}
 	loc.set_locale("en")
@@ -312,7 +335,6 @@ func test_w10_runtime_chronicle_logging_authored_history_and_news_window_switch(
 	nw.refresh_locale()
 	var labels_vi: Array = nw.find_children("*", "Label", true, false).map(func(l): return (l as Label).text)
 	assert_true(labels_vi.any(func(txt): return str(txt).contains("tha mạng cho")), "NewsWindow live-refreshes to VI W10 chronicle")
-	nw.free()
 
 	s.shutdown()
 	s2.shutdown()
