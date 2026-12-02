@@ -16,7 +16,7 @@ extends GameWindow
 
 ## The leave prompt was answered: [param go] true to go back to the map (keep or discard), false to stay.
 signal leave_decided(go: bool)
-## Emitted when the active D1 tab switches (`"dao_do"` or `"side_trees"`).
+## Emitted when the active D1 tab switches (`"dao_do"`, `"side_trees"`, or `"the_way"`).
 signal tab_changed(tab_id: String)
 
 ## Reads one Đạo Đồ node: func(node_id: int, pending: Array) -> Dictionary (GameQuery.dao_do_node).
@@ -25,6 +25,10 @@ var node_reader: Callable = func(_id: int, _p: Array) -> Dictionary: return {}
 var plan_summary_reader: Callable = func(_p: Array) -> Array: return []
 ## Reads all held Side-Trees: func() -> Dictionary (GameQuery.side_trees).
 var side_trees_reader: Callable = func() -> Dictionary: return {}
+## Reads glimpsed Ways & shared-pool Way state: func() -> Dictionary (GameQuery.dao_ways).
+var ways_reader: Callable = func() -> Dictionary: return {}
+## Read-only Effect rule lookup (`effect_name -> rule_text`) injected from frozen GameData for WayGraphView.
+var way_effect_rules: Dictionary = {}
 ## Optional callback fired when hovering a canvas node so transient TooltipLayer hover tips close cleanly.
 var on_canvas_hover: Callable = Callable()
 
@@ -39,6 +43,7 @@ var colourblind: bool = false
 
 const TAB_DAO_DO := "dao_do"
 const TAB_SIDE_TREES := "side_trees"
+const TAB_THE_WAY := "the_way"
 const CARD_BG := Color(0.11, 0.07, 0.05, 0.96)
 const CLASS_COLOURS := {"notable": Color("#E9C46A"), "keystone": Color("#FF8A5C"), "start": Color("#F4F1EA"),
 	"small": Color("#E8D9B5"), "road": Color("#C9B997")}
@@ -61,6 +66,7 @@ const LAND_LABELS := {
 var _holder: Control = null
 var _canvas := DaoDoCanvas.new()
 var _side_tree_view := SideTreeView.new()
+var _way_graph_view := WayGraphView.new()
 var _card := PanelContainer.new()
 var _card_box := VBoxContainer.new()
 var _search := LineEdit.new()
@@ -76,6 +82,7 @@ var _match_at: int = -1
 var _armed: String = ""        # "apply", "leave", "start:<key>", "switch_tab:<tab>"
 var _active_tab: String = TAB_DAO_DO
 var _side_view_data: Dictionary = {}
+var _ways_view_data: Dictionary = {}
 var _set_up: bool = false
 var _names: Dictionary = {}    # node id -> folded name + stat words, for search
 var _migration_notice_shown: bool = false
@@ -86,14 +93,18 @@ func kind() -> String:
 
 
 func window_title(_v: Dictionary) -> String:
-	return _t("ui.dao_do.ao_o") if _active_tab == TAB_DAO_DO else _t("ui.dao_do.ao_o_side_trees")
+	if _active_tab == TAB_SIDE_TREES:
+		return _t("ui.dao_do.ao_o_side_trees")
+	if _active_tab == TAB_THE_WAY:
+		return _t("ui.dao_do.ao_o_the_way")
+	return _t("ui.dao_do.ao_o")
 
 
 func full_width() -> bool:
 	return true
 
 
-## Active D1 tab (`"dao_do"` or `"side_trees"`).
+## Active D1 tab (`"dao_do"`, `"side_trees"`, or `"the_way"`).
 func active_tab() -> String:
 	return _active_tab
 
@@ -108,9 +119,14 @@ func side_tree_plan() -> Array:
 	return _side_tree_view.plan()
 
 
-## True while either the Đạo Đồ tab or the Side-Trees tab holds uncommitted edits (hud.md).
+## The pending Way node allocations for the active Way, for tests.
+func way_plan() -> Array:
+	return _way_graph_view.plan()
+
+
+## True while any of the three D1 tabs holds uncommitted edits (hud.md).
 func has_uncommitted() -> bool:
-	return not _plan.is_empty() or _side_tree_view.has_uncommitted()
+	return not _plan.is_empty() or _side_tree_view.has_uncommitted() or _way_graph_view.has_uncommitted()
 
 
 ## Clears the active tab's pending plan (Reset, or Discard).
@@ -119,15 +135,20 @@ func reset_plan() -> void:
 		_side_tree_view.reset_plan()
 		_build_bar()
 		return
+	if _active_tab == TAB_THE_WAY:
+		_way_graph_view.reset_plan()
+		_build_bar()
+		return
 	_plan.clear()
 	_refresh_state()
 	_build_bar()
 
 
-## Clears both tabs' pending plans (Discard on leaving).
+## Clears all three tabs' pending plans (Discard on leaving).
 func reset_all_plans() -> void:
 	_plan.clear()
 	_side_tree_view.reset_plan()
+	_way_graph_view.reset_plan()
 	_refresh_state()
 	_build_bar()
 
@@ -142,6 +163,11 @@ func side_tree_view() -> SideTreeView:
 	return _side_tree_view
 
 
+## The Way (`Đạo`) tab view (for tests and the shot arguments).
+func way_graph_view() -> WayGraphView:
+	return _way_graph_view
+
+
 ## The hover card's text (for tests): every Label in it.
 func card_text() -> String:
 	var out: PackedStringArray = []
@@ -150,13 +176,14 @@ func card_text() -> String:
 	return "\n".join(out)
 
 
-## Propagates reduced-motion and red-green colourblind accessibility settings to canvas & SideTreeView.
+## Propagates reduced-motion and red-green colourblind accessibility settings to canvas, SideTreeView, & WayGraphView.
 func set_accessibility(reduced_on: bool, colourblind_on: bool) -> void:
 	reduced_motion = reduced_on
 	colourblind = colourblind_on
 	var eff_reduced: bool = reduced_motion or (DisplayServer.accessibility_should_reduce_animation() == 1)
 	_canvas.set_accessibility(eff_reduced, colourblind)
 	_side_tree_view.set_accessibility(eff_reduced, colourblind)
+	_way_graph_view.set_accessibility(eff_reduced, colourblind)
 
 
 ## Sets red-green colourblind mode (Wood/Fire land swap).
@@ -190,17 +217,27 @@ static func _srgb_lin(v: float) -> float:
 
 
 func first_focus() -> Control:
-	return _side_tree_view.first_focus() if _active_tab == TAB_SIDE_TREES else _canvas
+	if _active_tab == TAB_SIDE_TREES:
+		return _side_tree_view.first_focus()
+	if _active_tab == TAB_THE_WAY:
+		return _way_graph_view.first_focus()
+	return _canvas
 
 
-## Switches between `"dao_do"` and `"side_trees"`. If the current tab has an uncommitted plan and
+## Switches between `"dao_do"`, `"side_trees"`, and `"the_way"`. If the current tab has an uncommitted plan and
 ## [param force] is false, arms the inline Keep / Discard / Cancel guard instead of switching immediately.
 func switch_tab(target_tab: String, force: bool = false) -> bool:
-	if target_tab != TAB_DAO_DO and target_tab != TAB_SIDE_TREES:
+	if target_tab != TAB_DAO_DO and target_tab != TAB_SIDE_TREES and target_tab != TAB_THE_WAY:
 		return false
 	if target_tab == _active_tab:
 		return true
-	var current_dirty: bool = (not _plan.is_empty()) if _active_tab == TAB_DAO_DO else _side_tree_view.has_uncommitted()
+	var current_dirty: bool = false
+	if _active_tab == TAB_DAO_DO:
+		current_dirty = not _plan.is_empty()
+	elif _active_tab == TAB_SIDE_TREES:
+		current_dirty = _side_tree_view.has_uncommitted()
+	elif _active_tab == TAB_THE_WAY:
+		current_dirty = _way_graph_view.has_uncommitted()
 	if current_dirty and not force:
 		_armed = "switch_tab:" + target_tab
 		_build_bar()
@@ -208,9 +245,12 @@ func switch_tab(target_tab: String, force: bool = false) -> bool:
 	_armed = ""
 	_active_tab = target_tab
 	_hide_card()
+	_way_graph_view.clear_selection()
 	_sync_tab_visibility()
 	if _active_tab == TAB_SIDE_TREES:
 		_refresh_side_trees()
+	elif _active_tab == TAB_THE_WAY:
+		_refresh_ways()
 	_build_bar()
 	tab_changed.emit(_active_tab)
 	var f: Control = first_focus()
@@ -227,6 +267,8 @@ func cancel_inline() -> bool:
 		_armed = ""
 		_build_bar()
 		return true
+	if _active_tab == TAB_THE_WAY and _way_graph_view.clear_selection():
+		return true
 	if _sel >= 0:
 		_sel = -1
 		_canvas.select(-1)
@@ -240,13 +282,18 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	locked = is_locked or bool(v.get("event_waiting", false))
 	if not _set_up:
 		_set_up_layout()
+	_side_tree_view.loc = _loc()
+	_way_graph_view.loc = _loc()
 	if section == TAB_SIDE_TREES:
 		_active_tab = TAB_SIDE_TREES
+	elif section == TAB_THE_WAY:
+		_active_tab = TAB_THE_WAY
 	elif section == TAB_DAO_DO:
 		_active_tab = TAB_DAO_DO
 	var open: Array = Array(v.get("open", []))
 	_plan = _plan.filter(func(n): return not open.has(int(n)))   # marks opened meanwhile drop out of the plan
 	_refresh_side_trees()
+	_refresh_ways()
 	_refresh_state()
 	_sync_tab_visibility()
 	_update_minimap_size()
@@ -284,11 +331,20 @@ func _set_up_layout() -> void:
 	_canvas.set_accessibility(reduced_motion or (DisplayServer.accessibility_should_reduce_animation() == 1), colourblind)
 	holder.add_child(_canvas)
 
+	_side_tree_view.loc = _loc()
 	_side_tree_view.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_side_tree_view.visible = false
 	_side_tree_view.plan_changed.connect(_on_side_tree_plan_changed)
 	_side_tree_view.graph_interacted.connect(_close_transient_hover_tips)
 	holder.add_child(_side_tree_view)
+
+	_way_graph_view.loc = _loc()
+	_way_graph_view.effect_rules = way_effect_rules
+	_way_graph_view.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_way_graph_view.visible = false
+	_way_graph_view.plan_changed.connect(_on_way_plan_changed)
+	_way_graph_view.graph_interacted.connect(_close_transient_hover_tips)
+	holder.add_child(_way_graph_view)
 
 	# the Rosewood-and-Brass hover card: dark rosewood plate with brass border; ignores mouse so it never blocks the tree
 	var sb := StyleBoxFlat.new()
@@ -375,9 +431,12 @@ func _update_minimap_size() -> void:
 
 func _sync_tab_visibility() -> void:
 	var is_main: bool = (_active_tab == TAB_DAO_DO)
+	var is_side: bool = (_active_tab == TAB_SIDE_TREES)
+	var is_way: bool = (_active_tab == TAB_THE_WAY)
 	_canvas.visible = is_main
 	_minimap.visible = is_main
-	_side_tree_view.visible = not is_main
+	_side_tree_view.visible = is_side
+	_way_graph_view.visible = is_way
 	if not is_main:
 		_card.visible = false
 
@@ -393,7 +452,23 @@ func _refresh_side_trees() -> void:
 	_side_tree_view.set_view(_side_view_data, locked)
 
 
+func _refresh_ways() -> void:
+	if ways_reader.is_valid():
+		var wd: Dictionary = ways_reader.call()
+		if wd is Dictionary:
+			_ways_view_data = wd
+	var vw: float = get_viewport_rect().size.x
+	_way_graph_view.compact = compact or (vw > 0.0 and vw < 1500.0)
+	_way_graph_view.effect_rules = way_effect_rules
+	_way_graph_view.set_accessibility(reduced_motion or (DisplayServer.accessibility_should_reduce_animation() == 1), colourblind)
+	_way_graph_view.set_view(_ways_view_data, locked)
+
+
 func _on_side_tree_plan_changed() -> void:
+	_build_bar()
+
+
+func _on_way_plan_changed() -> void:
 	_build_bar()
 
 
@@ -407,17 +482,19 @@ func _build() -> void:
 
 
 ## Builds the rich `TooltipLayer` content dictionary for the `D1 Points` counter badge
-## (next point sources, pending-plan net stats, `bt_tree` curve, held/suppressed capabilities).
+## (unified `unspent · Đạo Đồ · Side · Way` shared pool, next point sources, pending-plan net stats,
+## `bt_tree` curve, held/suppressed capabilities, and glimpsed Ways).
 func points_tooltip_content(_at: Vector2 = Vector2.INF) -> Dictionary:
 	var v: Dictionary = view
 	var pts: int = int(v.get("points", 0))
 	var open_marks: int = int(v.get("open_marks_count", maxi(0, Array(v.get("open", [])).size() - 1)))
 	var side_spent: int = int(v.get("side_tree_points_spent", _side_view_data.get("side_tree_points_spent", 0)))
-	var total_pts: int = int(v.get("points_total", pts + open_marks + side_spent))
+	var way_spent: int = int(v.get("way_points_spent", _ways_view_data.get("way_points_spent", 0)))
+	var total_pts: int = int(v.get("points_total", pts + open_marks + side_spent + way_spent))
 	var next_line: String = str(v.get("next_points", ""))
-	var summary_s: String = next_line if next_line != "" else _t("ui.dao_do.shared_point_pool_for_both_ao_o_marks_and_si")
+	var summary_s: String = next_line if next_line != "" else _t("ui.way.shared_pool_summary")
 	var lines: Array = []
-	lines.append(_t("ui.dao_do.shared_pool_total_ao_o_side_trees_unspent", {"p0": total_pts, "p1": open_marks, "p2": side_spent, "p3": pts}))
+	lines.append(_t("ui.way.shared_pool_line", {"total": total_pts, "dao": open_marks, "side": side_spent, "way": way_spent, "unspent": pts}))
 	# 1. Next point sources breakdown
 	var next_srcs: Array = Array(v.get("next_sources", []))
 	if not next_srcs.is_empty():
@@ -441,6 +518,11 @@ func points_tooltip_content(_at: Vector2 = Vector2.INF) -> Dictionary:
 		lines.append(_t("ui.dao_do.pending_side_tree_plan_pts", {"p0": _side_tree_view.plan().size()}))
 		for sl in ssum.slice(0, 6):
 			lines.append("  " + str(sl))
+	elif _active_tab == TAB_THE_WAY and _way_graph_view.has_uncommitted():
+		var wsum: Array = _way_graph_view.pending_plan_stat_lines()
+		lines.append(_t("ui.way.pending_way_plan_pts", {"nodes": _way_graph_view.plan_node_count(), "pts": _way_graph_view.plan_cost()}))
+		for wl in wsum.slice(0, 6):
+			lines.append("  " + str(wl))
 	# 3. Breakthrough curve (bt_tree) summary
 	var bt: Dictionary = Dictionary(v.get("bt_tree_summary", {}))
 	var raw_bt: float = float(bt.get("raw_sum", 0.0))
@@ -467,7 +549,7 @@ func points_tooltip_content(_at: Vector2 = Vector2.INF) -> Dictionary:
 	return {
 		"id": "dao_do_points_summary",
 		"title": _t("ui.dao_do.ao_o_points_shared_pool"),
-		"fact": _t("ui.dao_do.unspent_open_marks_side_tree_pts", {"p0": points_text(pts), "p1": open_marks, "p2": side_spent}),
+		"fact": _t("ui.way.shared_pool_fact", {"unspent": points_text(pts), "dao": open_marks, "side": side_spent, "way": way_spent}),
 		"summary": summary_s,
 		"lines": lines,
 	}
@@ -482,9 +564,15 @@ func _build_bar() -> void:
 		c.queue_free()
 	var v: Dictionary = view
 	var is_main: bool = (_active_tab == TAB_DAO_DO)
-	var cost: int = _plan.size() if is_main else _side_tree_view.plan().size()
+	var is_side: bool = (_active_tab == TAB_SIDE_TREES)
+	var is_way: bool = (_active_tab == TAB_THE_WAY)
+	var cost: int = _plan.size() if is_main else (_side_tree_view.plan().size() if is_side else _way_graph_view.plan_cost())
 	var pts: int = int(v.get("points", 0))
+	var open_marks: int = int(v.get("open_marks_count", maxi(0, Array(v.get("open", [])).size() - 1)))
+	var side_spent: int = int(v.get("side_tree_points_spent", _side_view_data.get("side_tree_points_spent", 0)))
+	var way_spent: int = int(v.get("way_points_spent", _ways_view_data.get("way_points_spent", 0)))
 	var side_count: int = Array(_side_view_data.get("trees", [])).size()
+	var way_count: int = Array(_ways_view_data.get("ways", [])).size()
 
 	var strip := PanelContainer.new()
 	strip.name = "ToolbarStrip"
@@ -504,7 +592,7 @@ func _build_bar() -> void:
 	strip.add_child(strip_col)
 
 	var vw: float = get_viewport_rect().size.x
-	var use_flow: bool = vw > 0.0 and vw < 1380.0
+	var use_flow: bool = vw > 0.0 and vw < 1640.0
 	var row: Container = HFlowContainer.new() if use_flow else HBoxContainer.new()
 	row.name = "ToolbarRow"
 	if use_flow:
@@ -540,13 +628,15 @@ func _build_bar() -> void:
 			sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			row.add_child(sp)
 
-	# D1 Tab bar (`Đạo Đồ` + `Side-Trees`; `#39` The Way cleanly hidden until M3)
+	# D1 Tab bar (`Đạo Đồ` | `Side-Trees` | `The Way (Đạo)`)
 	var g_tabs: HBoxContainer = group.call("tabs")
 	g_tabs.name = "DaoDoTabBar"
+	var way_tab_lbl: String = _t("ui.dao_do.tab.the_way_count", {"count": way_count}) if way_count > 0 else _t("ui.dao_do.tab.the_way")
 	for tab_spec in [
 		[TAB_DAO_DO, _t("ui.dao_do.ao_o"), _t("ui.dao_do.main_frozen_v5_ao_o_passive_tree_8_051_nodes")],
 		[TAB_SIDE_TREES, (_t("ui.dao_do.side_trees", {"p0": side_count})) if side_count > 0 else _t("ui.dao_do.side_trees_2"),
 			_t("ui.dao_do.cultivation_technique_and_tree_bearing_item")],
+		[TAB_THE_WAY, way_tab_lbl, _t("ui.way.tab_tooltip")],
 	]:
 		var tid: String = str(tab_spec[0])
 		var tb := Button.new()
@@ -565,11 +655,14 @@ func _build_bar() -> void:
 		TooltipLayer.set_tip(tb, {"title": tb.text, "summary": str(tab_spec[2])})
 		g_tabs.add_child(tb)
 
-	# D1 Points group (unified across both tabs, focusable TooltipLayer stop)
+	# D1 Points group (unified across all three tabs: unspent · Đạo Đồ · Side · Way; focusable TooltipLayer stop)
 	var g_pts: HBoxContainer = group.call("points")
-	_counters.text = _t("ui.dao_do.unspent", {"p0": points_text(pts)})+ (("  ·  " + _t("ui.dao_do.plan", {"p0": cost, "p1": _t("ui.dao_do.covered") if cost <= pts else _t("ui.dao_do.short", {"p0": (cost - pts)})})) if cost > 0 else "")
+	var pts_line: String = _t("ui.dao_do.unspent", {"p0": points_text(pts)}) + "  ·  " + _t("ui.way.points_breakdown_short", {"dao": open_marks, "side": side_spent, "way": way_spent})
+	if cost > 0:
+		pts_line += "  ·  " + _t("ui.dao_do.plan", {"p0": cost, "p1": _t("ui.dao_do.covered") if cost <= pts else _t("ui.dao_do.short", {"p0": (cost - pts)})})
+	_counters.text = pts_line
 	_counters.theme_type_variation = &"WoodHeading"
-	_counters.add_theme_font_size_override("font_size", 17)
+	_counters.add_theme_font_size_override("font_size", 16)
 	_counters.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_counters.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_counters.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -580,8 +673,8 @@ func _build_bar() -> void:
 
 	add_spacer.call()
 
-	# D1 Search group (Đạo Đồ tab)
-	if is_main:
+	# D1 Search group (Đạo Đồ & The Way tabs; folded via TextNorm.fold())
+	if is_main or is_way:
 		var g_find: HBoxContainer = group.call("search")
 		g_find.add_child(_search)
 		_count.theme_type_variation = &"WoodLabel"
@@ -596,7 +689,12 @@ func _build_bar() -> void:
 	if locked:
 		why = _t("ui.window.locked_event_waits")
 	elif cost == 0:
-		why = _t("ui.dao_do.click_marks_to_plan_a_route_first") if is_main else _t("ui.dao_do.select_a_side_tree_node_to_plan_a_rank_first")
+		if is_main:
+			why = _t("ui.dao_do.click_marks_to_plan_a_route_first")
+		elif is_side:
+			why = _t("ui.dao_do.select_a_side_tree_node_to_plan_a_rank_first")
+		else:
+			why = _t("ui.way.click_nodes_to_plan_first")
 	elif cost > pts:
 		why = _t("ui.dao_do.the_plan_costs_you_have_rule_3_nothing_is_sp", {"p0": points_text(cost), "p1": pts})
 	_apply.disabled = why != ""
@@ -604,7 +702,7 @@ func _build_bar() -> void:
 	_apply.custom_minimum_size = Vector2(0, TOOLBAR_CONTROL_H)
 	_apply.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_apply.accessibility_name = _apply.text + ((": " + why) if why != "" else "")
-	TooltipLayer.set_tip(_apply, _apply_tooltip.bind(why, is_main))
+	TooltipLayer.set_tip(_apply, _apply_tooltip.bind(why, _active_tab))
 	if not _apply.pressed.is_connected(_arm_apply):
 		_apply.pressed.connect(_arm_apply)
 	g_plan.add_child(_apply)
@@ -617,14 +715,26 @@ func _build_bar() -> void:
 		_reset.pressed.connect(reset_plan)
 	g_plan.add_child(_reset)
 
-	# D1 View group (Đạo Đồ tab)
-	if is_main:
+	# D1 View group (Đạo Đồ & The Way tabs)
+	if is_main or is_way:
 		add_spacer.call()
 		var g_view: HBoxContainer = group.call("view")
-		for zb in [["−", func(): _canvas.zoom_by(1.0 / 1.4), _t("ui.dao_do.zoom_out")],
+		var view_btns: Array = []
+		if is_main:
+			view_btns = [
+				["−", func(): _canvas.zoom_by(1.0 / 1.4), _t("ui.dao_do.zoom_out")],
 				["+", func(): _canvas.zoom_by(1.4), _t("ui.dao_do.zoom_in")],
 				[_t("ui.dao_do.whole_tree"), func(): _canvas.fit(), _t("ui.dao_do.fit_the_whole_ao_o_0")],
-				[_t("ui.dao_do.my_marks"), func(): _canvas.centre_on_set(Array(view.get("open", [])), float(cfg.get("open_scale", 18.0))), _t("ui.dao_do.centre_on_your_open_marks_home")]]:
+				[_t("ui.dao_do.my_marks"), func(): _canvas.centre_on_set(Array(view.get("open", [])), float(cfg.get("open_scale", 18.0))), _t("ui.dao_do.centre_on_your_open_marks_home")],
+			]
+		else:
+			view_btns = [
+				["−", func(): _way_graph_view.zoom_by(1.0 / 1.35), _t("ui.dao_do.zoom_out")],
+				["+", func(): _way_graph_view.zoom_by(1.35), _t("ui.dao_do.zoom_in")],
+				[_t("ui.way.whole_way"), func(): _way_graph_view.fit_graph(), _t("ui.way.fit_whole_way_tip")],
+				[_t("ui.way.my_nodes"), func(): _way_graph_view.centre_on_open(), _t("ui.way.centre_open_way_tip")],
+			]
+		for zb in view_btns:
 			var b := Button.new()
 			b.text = str(zb[0])
 			b.custom_minimum_size = Vector2(TOOLBAR_CONTROL_H, TOOLBAR_CONTROL_H) if str(zb[0]).length() <= 1 else Vector2(0, TOOLBAR_CONTROL_H)
@@ -635,11 +745,16 @@ func _build_bar() -> void:
 
 	# Confirm in place / Leave / Tab-switch prompts
 	if _armed == "apply":
-		var noun: String = (_t("ui.dao_do.mark") if cost == 1 else _t("ui.dao_do.marks")) if is_main else (_t("ui.dao_do.rank") if cost == 1 else _t("ui.dao_do.ranks"))
-		_confirm_row(_t("ui.dao_do.open_for_permanent_the_ao_o_is_never_refunde", {"p0": cost, "p1": noun, "p2": points_text(cost)}),
-			[[_t("ui.dao_do.confirm"), "ConfirmApply", _apply_plan], [_t("ui.dao_do.cancel"), "CancelApply", cancel_inline]], strip_col)
+		if is_way:
+			var wn_cnt: int = _way_graph_view.plan_node_count()
+			_confirm_row(_t("ui.way.confirm_apply_prompt", {"nodes": wn_cnt, "pts": points_text(cost)}),
+				[[_t("ui.dao_do.confirm"), "ConfirmApply", _apply_plan], [_t("ui.dao_do.cancel"), "CancelApply", cancel_inline]], strip_col)
+		else:
+			var noun: String = (_t("ui.dao_do.mark") if cost == 1 else _t("ui.dao_do.marks")) if is_main else (_t("ui.dao_do.rank") if cost == 1 else _t("ui.dao_do.ranks"))
+			_confirm_row(_t("ui.dao_do.open_for_permanent_the_ao_o_is_never_refunde", {"p0": cost, "p1": noun, "p2": points_text(cost)}),
+				[[_t("ui.dao_do.confirm"), "ConfirmApply", _apply_plan], [_t("ui.dao_do.cancel"), "CancelApply", cancel_inline]], strip_col)
 	elif _armed == "leave":
-		var total_pending: int = _plan.size() + _side_tree_view.plan().size()
+		var total_pending: int = _plan.size() + _side_tree_view.plan().size() + _way_graph_view.plan_cost()
 		_confirm_row(_t("ui.dao_do.you_have_a_pending_plan_of_keep_it_for_next", {"p0": total_pending, "p1": _t("ui.dao_do.point_2") if total_pending == 1 else _t("ui.dao_do.points")}),
 			[[_t("ui.dao_do.keep_the_plan"), "Leave_keep", _leave_choice.bind("keep")], [_t("ui.dao_do.discard"), "Leave_discard", _leave_choice.bind("discard")],
 			[_t("ui.dao_do.cancel"), "Leave_stay", _leave_choice.bind("stay")]], strip_col)
@@ -690,17 +805,22 @@ func _build_bar() -> void:
 	_wood_disabled()
 
 
-func _apply_tooltip(_at: Vector2, why: String, is_main: bool) -> Dictionary:
+func _apply_tooltip(_at: Vector2, why: String, tab_id: String) -> Dictionary:
 	if why != "":
 		return {"title": _t("ui.dao_do.apply_the_plan"), "summary": why}
 	var lines: Array = []
-	if is_main and plan_summary_reader.is_valid():
+	var sum_s: String = _t("ui.dao_do.opens_the_planned_marks_in_order_permanent_t")
+	if tab_id == TAB_DAO_DO and plan_summary_reader.is_valid():
 		lines = plan_summary_reader.call(_plan)
-	elif not is_main:
+	elif tab_id == TAB_SIDE_TREES:
 		lines = _side_tree_view.pending_plan_stat_lines()
+		sum_s = _t("ui.dao_do.commits_the_planned_side_tree_ranks_from_the")
+	elif tab_id == TAB_THE_WAY:
+		lines = _way_graph_view.pending_plan_stat_lines()
+		sum_s = _t("ui.way.apply_plan_tip", {"cost": _way_graph_view.node_cost()})
 	return {
 		"title": _t("ui.dao_do.apply_the_plan"),
-		"summary": _t("ui.dao_do.opens_the_planned_marks_in_order_permanent_t") if is_main else _t("ui.dao_do.commits_the_planned_side_tree_ranks_from_the"),
+		"summary": sum_s,
 		"lines": lines,
 	}
 
@@ -824,6 +944,14 @@ func _apply_plan() -> void:
 		_build_bar()
 		if tid != "" and not allocs.is_empty():
 			action_requested.emit("side_tree_apply", [tid, allocs])
+		return
+	if _active_tab == TAB_THE_WAY:
+		var wid: String = _way_graph_view.plan_way_id()
+		var nids: Array = _way_graph_view.plan()
+		_way_graph_view.reset_plan()
+		_build_bar()
+		if wid != "" and not nids.is_empty():
+			action_requested.emit("way_apply", [wid, nids])
 		return
 	var ids: Array = _plan.duplicate()
 	_build_bar()
@@ -1040,8 +1168,11 @@ static func _land_phrase(key: String, loc_override: Loc = null) -> String:
 		return l.t("ui.dao_do.chaos_land")
 	if key == "hub":
 		return l.t("ui.dao_do.central_hub")
-	var el_name: String = _element_label(key, l)
-	return l.t("ui.dao_do.element_land", {"element": el_name})
+	var el_base: String = l.fmt.element_display(key, "tight_hud")
+	var el_rich: String = _element_label(key, l)
+	if el_base != key and el_rich.begins_with(el_base) and el_rich.length() > el_base.length():
+		return l.t("ui.dao_do.element_land", {"element": el_base}) + el_rich.substr(el_base.length())
+	return l.t("ui.dao_do.element_land", {"element": el_rich})
 
 
 func _area_words(area: String) -> String:
@@ -1049,6 +1180,12 @@ func _area_words(area: String) -> String:
 
 
 func _on_search(text: String) -> void:
+	if _active_tab == TAB_THE_WAY:
+		var wq: String = text.strip_edges()
+		var wcnt: int = _way_graph_view.apply_search(text)
+		_count.text = "" if wq == "" else ("%d %s" % [wcnt, _t("ui.dao_do.match") if wcnt == 1 else _t("ui.dao_do.matches")])
+		_count.visible = _count.text != ""
+		return
 	var q: String = TextNorm.fold(text.strip_edges())
 	_matches = []
 	if q.length() >= 2:
@@ -1063,6 +1200,9 @@ func _on_search(text: String) -> void:
 
 
 func _on_search_enter(_t: String) -> void:
+	if _active_tab == TAB_THE_WAY:
+		_way_graph_view.next_match()
+		return
 	_next_match()
 
 
@@ -1141,9 +1281,9 @@ func _step_selection(dir: Vector2) -> void:
 		_show_card(best, _canvas.screen_pos_of(best))
 
 
-## Canonical Partial Gamepad axis handling (`Left stick` pan, `LT`/`RT` zoom) on the Đạo Đồ canvas.
+## Canonical Partial Gamepad axis handling (`Left stick` pan, `LT`/`RT` zoom) on Đạo Đồ and The Way canvases.
 func _process(delta: float) -> void:
-	if not is_visible_in_tree() or _active_tab != TAB_DAO_DO:
+	if not is_visible_in_tree() or (_active_tab != TAB_DAO_DO and _active_tab != TAB_THE_WAY):
 		return
 	var pads: Array = Input.get_connected_joypads()
 	if pads.is_empty():
@@ -1153,13 +1293,22 @@ func _process(delta: float) -> void:
 	var sy: float = Input.get_joy_axis(dev, JOY_AXIS_LEFT_Y)
 	var stick := Vector2(sx if absf(sx) > 0.22 else 0.0, sy if absf(sy) > 0.22 else 0.0)
 	if stick != Vector2.ZERO:
-		_canvas.pan(-stick * 420.0 * delta)
+		if _active_tab == TAB_THE_WAY:
+			_way_graph_view.pan(-stick * 420.0 * delta)
+		else:
+			_canvas.pan(-stick * 420.0 * delta)
 	var lt: float = Input.get_joy_axis(dev, JOY_AXIS_TRIGGER_LEFT)
 	var rt: float = Input.get_joy_axis(dev, JOY_AXIS_TRIGGER_RIGHT)
 	if rt > 0.25:
-		_canvas.zoom_by(1.0 + rt * 1.4 * delta)
+		if _active_tab == TAB_THE_WAY:
+			_way_graph_view.zoom_by(1.0 + rt * 1.4 * delta)
+		else:
+			_canvas.zoom_by(1.0 + rt * 1.4 * delta)
 	elif lt > 0.25:
-		_canvas.zoom_by(1.0 / (1.0 + lt * 1.4 * delta))
+		if _active_tab == TAB_THE_WAY:
+			_way_graph_view.zoom_by(1.0 / (1.0 + lt * 1.4 * delta))
+		else:
+			_canvas.zoom_by(1.0 / (1.0 + lt * 1.4 * delta))
 
 
 ## Handles Partial Gamepad button events (`D-pad` spatial step, `A` plan/unplan) and `Ctrl+F` search focus.
@@ -1171,24 +1320,32 @@ func handle_gamepad_button(button_index: int) -> bool:
 		JOY_BUTTON_DPAD_LEFT:
 			if _active_tab == TAB_DAO_DO:
 				_step_selection(Vector2.LEFT)
+			elif _active_tab == TAB_THE_WAY:
+				_way_graph_view.step_selection(Vector2.LEFT)
 			else:
 				_side_tree_view.step_selection(Vector2.LEFT)
 			return true
 		JOY_BUTTON_DPAD_RIGHT:
 			if _active_tab == TAB_DAO_DO:
 				_step_selection(Vector2.RIGHT)
+			elif _active_tab == TAB_THE_WAY:
+				_way_graph_view.step_selection(Vector2.RIGHT)
 			else:
 				_side_tree_view.step_selection(Vector2.RIGHT)
 			return true
 		JOY_BUTTON_DPAD_UP:
 			if _active_tab == TAB_DAO_DO:
 				_step_selection(Vector2.UP)
+			elif _active_tab == TAB_THE_WAY:
+				_way_graph_view.step_selection(Vector2.UP)
 			else:
 				_side_tree_view.step_selection(Vector2.UP)
 			return true
 		JOY_BUTTON_DPAD_DOWN:
 			if _active_tab == TAB_DAO_DO:
 				_step_selection(Vector2.DOWN)
+			elif _active_tab == TAB_THE_WAY:
+				_way_graph_view.step_selection(Vector2.DOWN)
 			else:
 				_side_tree_view.step_selection(Vector2.DOWN)
 			return true
@@ -1202,6 +1359,10 @@ func handle_gamepad_button(button_index: int) -> bool:
 				if _side_tree_view._selected_node_id != "":
 					_side_tree_view.plan_add_rank(_side_tree_view._selected_node_id)
 					return true
+			elif _active_tab == TAB_THE_WAY and (fo == null or fo == _way_graph_view.first_focus()):
+				if _way_graph_view._selected_node_id >= 0:
+					_way_graph_view.click_node(_way_graph_view._selected_node_id)
+					return true
 	return false
 
 
@@ -1211,7 +1372,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey:
 		var ke := event as InputEventKey
 		if ke.is_pressed() and not ke.is_echo() and ke.ctrl_pressed and ke.physical_keycode == KEY_F:
-			if _active_tab == TAB_DAO_DO:
+			if _active_tab == TAB_DAO_DO or _active_tab == TAB_THE_WAY:
 				_search.grab_focus()
 				get_viewport().set_input_as_handled()
 	elif event is InputEventJoypadButton and event.is_pressed():
@@ -1224,6 +1385,6 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED and _set_up:
 		_update_minimap_size()
 	elif what == NOTIFICATION_PREDELETE:
-		for c in [_search, _count, _counters, _apply, _reset, _side_tree_view, _canvas, _minimap, _card, _card_box]:
+		for c in [_search, _count, _counters, _apply, _reset, _side_tree_view, _way_graph_view, _canvas, _minimap, _card, _card_box]:
 			if is_instance_valid(c) and c.get_parent() == null:
 				c.free()
