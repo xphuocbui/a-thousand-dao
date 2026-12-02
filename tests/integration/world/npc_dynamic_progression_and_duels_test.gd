@@ -16,7 +16,6 @@ func _clone_gd(overrides: Dictionary = {}) -> GameData:
 		files[stem] = overrides[stem]
 	var gd := GameData.new()
 	gd.setup(DataRegistry.from_files(files))
-	gd.freeze()
 	return gd
 
 

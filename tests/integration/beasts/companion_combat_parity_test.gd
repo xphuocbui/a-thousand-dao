@@ -30,7 +30,6 @@ static func _practice_gd() -> GameData:
 		files_copy["combat_rules"] = cr
 		var gd := GameData.new()
 		gd.setup(DataRegistry.from_files(files_copy))
-		gd.freeze()
 		_gd_practice = gd
 	return _gd_practice
 

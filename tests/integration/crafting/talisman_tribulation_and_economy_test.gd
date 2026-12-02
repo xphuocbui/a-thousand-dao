@@ -35,7 +35,6 @@ static func _gd_tk_forced() -> GameData:
 	files_copy["combat_rankings"] = rk
 	var gd := GameData.new()
 	gd.setup(DataRegistry.from_files(files_copy))
-	gd.freeze()
 	_tk_gd = gd
 	return gd
 

@@ -34,7 +34,6 @@ static func _gd_fast() -> GameData:
 	files_copy["combat_rankings"] = rk
 	var gd := GameData.new()
 	gd.setup(DataRegistry.from_files(files_copy))
-	gd.freeze()
 	_small_gd = gd
 	return gd
 

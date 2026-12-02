@@ -57,7 +57,6 @@ func test_a_signature_item_marked_unique_is_made_once_whatever_its_grade() -> vo
 	files_copy["items_named"] = named_file
 	var gd := GameData.new()
 	gd.setup(DataRegistry.from_files(files_copy))
-	gd.freeze()
 	var items := ItemFactory.new(gd)
 	var db := WorldDB.new()
 	var unique: bool = items.is_unique(tid)

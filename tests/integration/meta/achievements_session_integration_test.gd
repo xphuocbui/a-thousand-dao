@@ -72,7 +72,6 @@ static func _rated_gd() -> GameData:
 		files_copy["combat_rankings"] = rk
 		var gd := GameData.new()
 		gd.setup(DataRegistry.from_files(files_copy))
-		gd.freeze()
 		_gd_rated_cache = gd
 	return _gd_rated_cache
 

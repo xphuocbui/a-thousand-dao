@@ -38,7 +38,6 @@ func _make_small_gd() -> GameData:
 	files_copy["combat_rankings"] = cr
 	var gd := GameData.new()
 	gd.setup(DataRegistry.from_files(files_copy))
-	gd.freeze()
 	_small_gd_cache = gd
 	return gd
 
@@ -95,7 +94,6 @@ func _make_gd_with_extra_pills() -> GameData:
 	files_copy["items_recipes"] = rec_file
 	var gd := GameData.new()
 	gd.setup(DataRegistry.from_files(files_copy))
-	gd.freeze()
 	_extra_pills_gd_cache = gd
 	return gd
 
@@ -419,7 +417,6 @@ func test_ac2_settlement_tiered_shelves_exclusions_and_keyed_rng() -> void:
 	empty_files["crafting_talismans"] = ct_empty
 	var gd_empty := GameData.new()
 	gd_empty.setup(DataRegistry.from_files(empty_files))
-	gd_empty.freeze()
 	var db_empty := WorldDB.new()
 	var pe: String = db_empty.add("places", {"name": "EmptyPoolGS", "kind": "great_seat", "market": true})
 	Market.new(gd_empty, db_empty, ItemFactory.new(gd_empty)).ensure_stock(null, pe, 300, 0, null, 99)
