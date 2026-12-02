@@ -222,16 +222,14 @@ func test_inline_trade_help_and_conflict_confirm_panels() -> void:
 	var got: Array = []
 	w.action_requested.connect(func(a: String, args: Array): got.append([a, args]))
 
-	# Trade inline barter panel lists both NPC buyable goods and player sellable spare item
+	var opened: Array = []
+	w.open_requested.connect(func(win_id: String, subj: String, sec: String): opened.append([win_id, subj, sec]))
+
+	# Trade verb opens dedicated BarterWindow via open_requested("barter", npc_id, "") (m2-market-004)
 	(_find(w, "Verb_trade") as Button).pressed.emit()
-	assert_eq(w.active_verb(), "trade")
-	assert_true(_find(w, "VerbPanel_trade") != null)
-	var sell_btn: Button = _find(w, "TradeSell_" + p_item_id) as Button
-	assert_true(sell_btn != null and not sell_btn.disabled, "player spare item sellable in trade panel")
-	sell_btn.pressed.emit()
-	assert_eq(got.size(), 1)
-	assert_eq(str((got[0][1][2] as Dictionary).get("trade_action", "")), "sell")
-	assert_eq(str((got[0][1][2] as Dictionary).get("item_id", "")), p_item_id)
+	assert_eq(w.active_verb(), "", "trade routes to BarterWindow instead of opening inline panel")
+	assert_eq(opened, [["barter", npc_id, ""]], "trade button emits open_requested('barter', npc_id, '')")
+	assert_eq(got, [], "opening BarterWindow does not immediately execute a trade action")
 
 	# Help inline panel selects loan amount and emits help payload
 	got.clear()

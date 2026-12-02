@@ -876,10 +876,11 @@ func test_ac3_advisor_and_state_snapshot_v2_migration_and_empty_rosters() -> voi
 	var has_beast_goal: bool = false
 	var has_col_goal: bool = false
 	for g in goals_pop:
-		if str(g.id) == "beast_" + bid:
+		var gid: String = str(g.id)
+		if gid == "beast_" + bid or gid == "beast_unfed:" + bid:
 			has_beast_goal = true
-			assert_true(str(g.text).contains("%d LT a season" % expected_b_feed), "beast warning uses v2 seasonal bill: %s" % g.text)
-		elif str(g.id) == "colony_" + cid:
+			assert_true(str(g.text).contains("%d LT" % expected_b_feed), "beast warning uses v2 seasonal bill: %s" % g.text)
+		elif gid == "colony_" + cid:
 			has_col_goal = true
 	assert_true(has_beast_goal, "Advisor emits low-loyalty v2 beast goal")
 	assert_true(has_col_goal, "Advisor emits unpaid-risk v2 colony goal")

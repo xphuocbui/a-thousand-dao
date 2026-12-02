@@ -15,9 +15,20 @@ func test_every_artifact_base_herb_material_and_pill_has_an_icon() -> void:
 	var gd := _data()
 	for b in Array(gd.file("items_artifacts").bases):
 		assert_true(GameQuery.item_icon({"kind": "artifact", "base": str(b.id)}) != "", "artifact " + str(b.id))
-	for pair in [["herb", "items_herbs", "herbs"], ["material", "items_materials", "materials"], ["pill", "items_recipes", "recipes"]]:
+	for pair in [["herb", "items_herbs", "herbs"], ["pill", "items_recipes", "recipes"]]:
 		for t in Array(gd.file(str(pair[1]))[str(pair[2])]):
 			assert_true(GameQuery.item_icon({"kind": str(pair[0]), "template": str(t.id)}) != "", "%s %s" % [pair[0], t.id])
+	# Materials: every painted material resolves to its own PNG; unpainted M1 refining/beast materials cleanly return "" (PlaceholderArt).
+	var painted_materials: int = 0
+	for t in Array(gd.file("items_materials").materials):
+		var path: String = GameQuery.item_icon({"kind": "material", "template": str(t.id)})
+		var own: String = "res://assets/icons/items/material_%s.png" % str(t.id)
+		if ResourceLoader.exists(own):
+			assert_eq(path, own, "material %s shows its own painted icon" % str(t.id))
+			painted_materials += 1
+		else:
+			assert_eq(path, "", "material %s has no icon yet: returns empty string for PlaceholderArt" % str(t.id))
+	assert_true(painted_materials >= 13, "base painted material icons stay intact (%d)" % painted_materials)
 
 
 func test_a_named_item_shows_its_own_icon_not_its_base() -> void:

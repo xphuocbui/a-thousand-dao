@@ -43,6 +43,32 @@ static func is_json_int(v: Variant) -> bool:
 ## (including RefCounted/Resource/EncodedObjectAsID) and engine types to guard store_var/get_var.
 ## Returns "" when valid, or a descriptive error message naming the offending path.
 static func validate_json_value(v: Variant, path: String = "$") -> String:
+	if _validate_json_fast(v):
+		return ""
+	return _validate_json_with_path(v, path)
+
+
+static func _validate_json_fast(v: Variant) -> bool:
+	var t: int = typeof(v)
+	if t == TYPE_NIL or t == TYPE_BOOL or t == TYPE_INT or t == TYPE_FLOAT or t == TYPE_STRING:
+		return true
+	if t == TYPE_ARRAY:
+		for item in (v as Array):
+			if not _validate_json_fast(item):
+				return false
+		return true
+	if t == TYPE_DICTIONARY:
+		var d: Dictionary = v as Dictionary
+		for k in d:
+			if typeof(k) != TYPE_STRING:
+				return false
+			if not _validate_json_fast(d[k]):
+				return false
+		return true
+	return false
+
+
+static func _validate_json_with_path(v: Variant, path: String) -> String:
 	var t: int = typeof(v)
 	match t:
 		TYPE_NIL, TYPE_BOOL, TYPE_INT, TYPE_FLOAT, TYPE_STRING:
@@ -50,7 +76,7 @@ static func validate_json_value(v: Variant, path: String = "$") -> String:
 		TYPE_ARRAY:
 			var arr: Array = v
 			for i in arr.size():
-				var err: String = validate_json_value(arr[i], "%s[%d]" % [path, i])
+				var err: String = _validate_json_with_path(arr[i], "%s[%d]" % [path, i])
 				if err != "":
 					return err
 			return ""
@@ -60,7 +86,7 @@ static func validate_json_value(v: Variant, path: String = "$") -> String:
 				if typeof(k) != TYPE_STRING:
 					return "%s: non-string dictionary key (%s)" % [path, type_string(typeof(k))]
 				var child_path: String = "%s.%s" % [path, str(k)] if path != "" else str(k)
-				var err: String = validate_json_value(d[k], child_path)
+				var err: String = _validate_json_with_path(d[k], child_path)
 				if err != "":
 					return err
 			return ""

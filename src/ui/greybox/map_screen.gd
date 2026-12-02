@@ -6698,7 +6698,7 @@ func _free_unparented_member_nodes() -> void:
 		_succession_screen, _refining_screen, _talisman_screen, _sealing_strip, _sealing_label,
 		_sealing_bar, _sealing_stop_btn, _sealing_step_btn, _sealing_inspect_btn, _sealing_cancel_btn,
 		_multi_strip, _multi_label, _multi_bar, _multi_stop_btn, _multi_step_btn, _multi_end_btn,
-		_mat_picker, _perk_picker, _way_glimpse_modal, _menu_dim, _borders_button, _outliner, _tips, _centre, _dim,
+		_mat_picker, _perk_picker, _way_glimpse_modal, _menu_dim, _borders_button, _names_button, _outliner, _tips, _centre, _dim,
 	]:
 		if n != null and is_instance_valid(n) and (n as Node).get_parent() == null:
 			(n as Node).free()

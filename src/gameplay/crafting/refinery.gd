@@ -563,39 +563,43 @@ func pick_materials(c: Character, tier: int, v_req_override: int = -1, min_rarit
 	if v_req <= 0:
 		return {"ok": true, "units": [], "v_struct": 0, "v_req": 0, "overshoot": 0, "max_rarity": 0, "missing": ""}
 
-	# Group qualifying stacks by template_id
+	# Group qualifying stacks by template_id (cache template lookup across duplicate stacks)
 	var by_tpl: Dictionary = {}
+	var rejected_tpl: Dictionary = {}
 	var total_avail: int = 0
 	for raw in _db.items_of(c.id):
 		var it: Dictionary = raw
-		if str(it.get("kind", "")) != "material":
+		if it.get("kind", "") != "material":
 			continue
 		var tpl: String = str(it.get("template", ""))
-		if tpl == "" or tpl == FORBIDDEN_MATERIAL_ID:
+		if tpl == "" or tpl == FORBIDDEN_MATERIAL_ID or rejected_tpl.has(tpl):
 			continue
 		var qty: int = int(it.get("qty", 1))
 		if qty <= 0:
 			continue
+		if by_tpl.has(tpl):
+			var grp: Dictionary = by_tpl[tpl]
+			total_avail += qty * int(grp["base_value"])
+			grp["total_qty"] = int(grp["total_qty"]) + qty
+			(grp["stacks"] as Array).append(it)
+			continue
 		var mdef: Dictionary = _gd.material(tpl)
 		if mdef.is_empty():
+			rejected_tpl[tpl] = true
 			continue
 		var r: int = int(mdef.get("rarity", 0))
 		if r < min_r:
+			rejected_tpl[tpl] = true
 			continue
 		var val: int = maxi(1, int(mdef.get("base_value", 1)))
 		total_avail += qty * val
-		if not by_tpl.has(tpl):
-			by_tpl[tpl] = {
-				"template": tpl,
-				"rarity": r,
-				"base_value": val,
-				"total_qty": qty,
-				"stacks": [it],
-			}
-		else:
-			var grp: Dictionary = by_tpl[tpl]
-			grp["total_qty"] = int(grp["total_qty"]) + qty
-			(grp["stacks"] as Array).append(it)
+		by_tpl[tpl] = {
+			"template": tpl,
+			"rarity": r,
+			"base_value": val,
+			"total_qty": qty,
+			"stacks": [it],
+		}
 
 	if total_avail < v_req:
 		return {

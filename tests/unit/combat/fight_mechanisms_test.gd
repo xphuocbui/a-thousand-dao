@@ -357,11 +357,15 @@ func test_every_library_effect_compiles() -> void:
 	assert_eq(other, [], "no library Effect fails for any reason but a later slice")
 	assert_eq(ok, lib.size(), "every library Effect compiles (54 item Effects from slice 4b, the Đạo Đồ's 55 since 2026-11-20)")
 	var depth := 0   # world-depth Effects (source "world-depth:<key>" or "authored", ADR-0009) grow with each Stage 6 pass
+	var the_way := 0 # M3 The Way Effects (source "The Way", design/gdd/dao.md)
 	for name in lib:
 		var src: String = str(lib[name].get("source", ""))
 		if src.begins_with("world-depth:") or src == "authored":
 			depth += 1
-	assert_eq(lib.size() - depth, 109, "54 item Effects and the Đạo Đồ's 55, besides the world-depth ones")
+		elif src == "The Way":
+			the_way += 1
+	assert_eq(the_way, 221, "The Way shipped 221 Effects")
+	assert_eq(lib.size() - depth - the_way, 109, "54 item Effects and the Đạo Đồ's 55, besides world-depth and The Way ones")
 	assert_eq(later.size(), 0, "none waits for a later slice: %s" % str(later))
 
 

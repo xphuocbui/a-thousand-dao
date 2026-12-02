@@ -438,6 +438,8 @@ func _refresh_side_trees() -> void:
 		var sd: Dictionary = side_trees_reader.call()
 		if sd is Dictionary:
 			_side_view_data = sd
+	if _active_tab != TAB_SIDE_TREES:
+		return
 	var vw: float = get_viewport_rect().size.x
 	_side_tree_view.compact = compact or (vw > 0.0 and vw < 1500.0)
 	_side_tree_view.set_accessibility(reduced_motion or (DisplayServer.accessibility_should_reduce_animation() == 1), colourblind)
@@ -449,6 +451,8 @@ func _refresh_ways() -> void:
 		var wd: Dictionary = ways_reader.call()
 		if wd is Dictionary:
 			_ways_view_data = wd
+	if _active_tab != TAB_THE_WAY:
+		return
 	var vw: float = get_viewport_rect().size.x
 	_way_graph_view.compact = compact or (vw > 0.0 and vw < 1500.0)
 	_way_graph_view.effect_rules = way_effect_rules

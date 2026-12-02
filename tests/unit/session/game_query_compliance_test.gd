@@ -224,8 +224,11 @@ func test_pending_event_combat_fallback_when_fight_engine_disabled() -> void:
 	var fo: Dictionary = Dictionary(Array(ev.choices)[0].get("fight_odds", {}))
 	assert_true(bool(fo.get("ok", false)), "qualitative fallback succeeds when fight engine disabled")
 	assert_eq(str(fo.get("mode", "")), "qualitative_band")
-	var ch: float = float(fo.get("chance", -1.0))
-	assert_true(ch > 0.0 and ch < 1.0, "qualitative Elo chance in (0, 1): %f" % ch)
+	# AC-GL-15b / m3-guidance-004: Ambush always hides player-facing numeric chance (-1.0) and exposes qualitative band + estimated_win_hint.
+	assert_near(float(fo.get("chance", 0.0)), -1.0, 1e-9, "ambush hides player-facing numeric chance (-1.0)")
+	var hint: float = float(fo.get("estimated_win_hint", -1.0))
+	assert_true(hint > 0.0 and hint < 1.0, "qualitative Elo hint in (0, 1): %f" % hint)
+	assert_true(str(fo.get("band_key", "")) != "", "qualitative band_key present")
 	s.shutdown()
 
 

@@ -357,8 +357,9 @@ func test_trait_unlocked_verbs_self_other_either_and_game_query() -> void:
 		"realm_index": 1, "attitude": 50, "met_player": true, "linh_thach": 1000,
 		"npc_traits": {"personality": ["generous"], "calling": "chronicler"},
 	})
-	# Give NPC a spare item for haggle + trade check, and log a historical event for ask_history.
-	var spare: Dictionary = s.items.material("huyen_thiet", 2)
+	# Give NPC a spare non-raw artifact for haggle + trade check (raw materials are haggle-exempt per market.md Rule 6 / AC-MK-07b),
+	# and log a historical event for ask_history.
+	var spare: Dictionary = s.items.artifact(s.rng, 0, 1, "kim", "phi_kiem")
 	spare["owner_id"] = str(npc.id)
 	var spare_id: String = s.db.add("items", spare)
 	s.db.log_event(105, 0, "history", "Đại chiến cổ tông diễn ra tại vùng này.", [str(npc.id)], [s.player.location_id], [])
@@ -379,10 +380,10 @@ func test_trait_unlocked_verbs_self_other_either_and_game_query() -> void:
 
 	# Execute haggle -> verify trade buy price drops and stays > sell price (zero arbitrage) + MoneyLedger conservation.
 	var base_buy: int = s.market.buy_price(s.player, s.sheet(), spare, s.player.location_id)
-	var base_sell: int = s.market.sell_price(s.player, s.sheet(), spare, s.player.location_id)
 	var rh: Dictionary = s.interact(str(npc.id), "haggle")
 	assert_true(bool(rh.ok) and bool(rh.accepted), "haggle accepted")
-	var hp: Dictionary = InteractionRules.haggle_prices(s.gd, base_buy, base_sell, true)
+	var hp: Dictionary = s.market.npc_trade_prices(s.player, s.sheet(), spare, s.player.location_id, true)
+	assert_false(bool(hp.get("exempt", true)), "crafted artifact is eligible for haggle discount")
 	assert_true(int(hp.buy) <= base_buy and int(hp.buy) > int(hp.sell), "haggle discounts buy without arbitrage (buy %d > sell %d)" % [int(hp.buy), int(hp.sell)])
 
 	var ledger := MoneyLedger.new(s.db, s.player)

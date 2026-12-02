@@ -61,13 +61,14 @@ func test_short_number_groups_then_shortens() -> void:
 
 
 func test_numbers_follow_the_language() -> void:
-	var was: String = TranslationServer.get_locale()
-	TranslationServer.set_locale("vi")
-	var grouped: String = HudReadouts.stones_text(1240.0)
-	var millions: String = HudReadouts.short_number(1250000.0)
-	var rate: String = HudReadouts.change_text(4.26, 1, "%")
-	TranslationServer.set_locale(was)
+	# ADR-0010 / m3-l10n-002: HudReadouts reads locale formatting from Loc/LocaleFormat (l10n_config.json SSOT).
+	var cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/data/l10n_config.json"))
+	var loc_vi := Loc.new(cfg, TranslationDomain.new())
+	loc_vi.set_locale("vi")
+	var grouped: String = HudReadouts.stones_text(1240.0, loc_vi)
+	var millions: String = HudReadouts.short_number(1250000.0, loc_vi)
+	var rate: String = HudReadouts.change_text(4.26, 1, "%", loc_vi)
 	assert_eq(grouped, "1.240")
-	assert_eq(millions, "1,2M")
+	assert_eq(millions, "1,2Tr")
 	assert_eq(rate, "▲ +4,3%")
 	assert_eq(HudReadouts.short_number(100000.0), "100k")

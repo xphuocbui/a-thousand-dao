@@ -652,7 +652,9 @@ func test_ac4_s6_and_npc_season_performance_budget_at_5000_cultivators() -> void
 	var s6_beasts_ms: Array[float] = []
 	var direct_scan_ms: Array[float] = []
 
-	for step in 8:
+	# Warm up first-season lazy caches once before timing 8 steady-state ticks (avoids cold tick-0 skew under parallel CI).
+	ticker.tick(r, current_year, 0)
+	for step in range(1, 9):
 		var prof: Dictionary = {}
 		ticker.profile_us = prof
 		ticker.tick(r, current_year + int(step / 4), step % 4)

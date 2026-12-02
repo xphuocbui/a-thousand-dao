@@ -701,9 +701,11 @@ func test_ac3_data_registry_load_validate_and_freeze_budget() -> void:
 	assert_true(reg.load_dir("res://assets/data"), "DataRegistry.load_dir succeeds")
 	assert_true(reg.errors.is_empty(), "zero DataRegistry load errors: %s" % str(reg.errors))
 
-	# Verify 0 bytes from assets/data/l10n/ entered _files (ADR-0012)
+	# Verify 0 bytes from assets/data/l10n/ entered _files (ADR-0012); top-level l10n_config.json SSOT is expected (m3-l10n-001).
 	for k in reg.files():
-		assert_false(str(k).contains("l10n"), "no l10n file in DataRegistry._files: %s" % str(k))
+		var ks: String = str(k)
+		assert_false(ks.contains("l10n/"), "no assets/data/l10n/ overlay in DataRegistry._files: %s" % ks)
+		assert_false(ks.contains("l10n") and ks != "l10n_config", "no unexpected l10n file in DataRegistry._files: %s" % ks)
 
 	# Measure Story 001 companion/economy config validate_json_value() + recursive freeze() (< 5 ms)
 	var sub_reg := DataRegistry.new()

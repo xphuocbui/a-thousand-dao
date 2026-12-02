@@ -24,7 +24,7 @@ func test_a_pinned_person_shows_where_they_are_and_the_band() -> void:
 		"home": {}, "seat": {}, "event": {}})
 	assert_eq(o.person_rows(), 1)
 	var t: String = _texts(o)
-	assert_true(t.contains("Trần Vân") and t.contains("Thanh Vân") and t.contains("warm"), "person card shows name, place, and band pill: %s" % t)
+	assert_true(t.contains("Trần Vân") and t.contains("Thanh Vân") and t.to_lower().contains("warm"), "person card shows name, place, and band pill: %s" % t)
 	var pin_card: Node = o.find_child("Pin_p1", true, false)
 	assert_true(pin_card is VBoxContainer, "person entry is a compact 2-line vertical card")
 	var top_line: Node = pin_card.find_child("TopLine", true, false)

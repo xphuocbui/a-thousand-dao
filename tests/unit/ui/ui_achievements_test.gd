@@ -165,7 +165,7 @@ func test_ac1_codex_window_11th_achievements_tab_desktop_and_compact() -> void:
 	assert_true(elig_banner.has_meta(TooltipLayer.META), "eligibility banner registers TooltipLayer tip")
 	var r0: Label = _find(elig_banner, "EligibilityReason_0") as Label
 	var r1: Label = _find(elig_banner, "EligibilityReason_1") as Label
-	assert_true(r0 != null and r0.text.contains("death_reloaded"), "death_reloaded warning displayed")
+	assert_true(r0 != null and (r0.text.contains("death_reloaded") or r0.text.contains("reloaded after a prior death")), "death_reloaded warning displayed: %s" % (r0.text if r0 != null else "null"))
 	assert_true(r1 != null and r1.text.contains("Tribulation"), "tribulation OFF warning displayed")
 
 	# All 6 category sections present

@@ -89067,9 +89067,6 @@
      {
       "id": "struck-answers-ward",
       "on": "ward_absorbed",
-      "limit": {
-       "per_pulse": 2
-      },
       "if": [
        {
         "read": "own.counter.unstruck_answer",
@@ -89077,6 +89074,9 @@
         "value": 1
        }
       ],
+      "limit": {
+       "per_pulse": 2
+      },
       "do": [
        {
         "return_damage": {
@@ -119262,6 +119262,17 @@
       ]
      },
      {
+      "id": "eff:Alchemist's Heart",
+      "on": "always",
+      "do": [
+       {
+        "mod": {
+         "pill_double": 1
+        }
+       }
+      ]
+     },
+     {
       "id": "eff:Autumn Harvest",
       "on": "crit",
       "filter": {
@@ -119363,7 +119374,6 @@
     "stack_alias": {}
    },
    "unmodelled": [
-    "Đạo Đồ Effect Alchemist's Heart: not run (pills are not taken inside fights yet (Alchemy: pill use in combat has no host))",
     "Đạo Đồ Effect Bare Rack: part not run yet (the [basic] half, until Combat adopts the basic tag (#43; re-review EF 24))"
    ]
   },
@@ -119827,6 +119837,11 @@
         }
        },
        {
+        "burn_life": {
+         "share": 0.02
+        }
+       },
+       {
         "mod": {
          "L5": 40,
          "art_speed": 30,
@@ -119855,6 +119870,11 @@
         "counter": {
          "id": "nhien_tho",
          "add": 1
+        }
+       },
+       {
+        "burn_life": {
+         "share": 0.02
         }
        },
        {
@@ -119925,6 +119945,42 @@
         }
        }
       ]
+     },
+     {
+      "id": "eff:Earth Vein Tap",
+      "on": "always",
+      "if": [
+       {
+        "read": "own.field_up",
+        "op": ">=",
+        "value": 1
+       }
+      ],
+      "do": [
+       {
+        "mod": {
+         "regen": 0.0175
+        }
+       }
+      ]
+     },
+     {
+      "id": "eff:Earth Vein Tap closes",
+      "on": "always",
+      "if": [
+       {
+        "read": "own.field_up",
+        "op": "==",
+        "value": 0
+       }
+      ],
+      "do": [
+       {
+        "mod": {
+         "no_regen": 1
+        }
+       }
+      ]
      }
     ],
     "counters": [
@@ -119965,10 +120021,7 @@
     "wards": [],
     "stack_alias": {}
    },
-   "unmodelled": [
-    "Đạo Đồ Effect Burning Lifespan: part not run yet (the lifespan the fight burns: the fight result does not report years yet (Realms / Time & Turn host))",
-    "Đạo Đồ Effect Earth Vein Tap: not run (formations do not stand inside fights yet (Formations host))"
-   ]
+   "unmodelled": []
   },
   {
    "name": "tree_02",
@@ -123466,9 +123519,7 @@
     "wards": [],
     "stack_alias": {}
    },
-   "unmodelled": [
-    "Đạo Đồ Effect Spirit Garden: not run (spirit fields and seasons are outside fights (Spirit Herbs & Spirit Fields host); its closing waits with it)"
-   ]
+   "unmodelled": []
   },
   {
    "name": "tree_07",
@@ -123965,7 +124016,6 @@
     "stack_alias": {}
    },
    "unmodelled": [
-    "Đạo Đồ Effect Sun That Never Sets: not run (seasons and đạo tâm are outside fights (Cultivation / Time & Turn host); its closings wait with it)",
     "Đạo Đồ Effect Thousand Talismans: part not run yet (talisman stock: the rule switches on with the Talismans GDD (the closing runs now))",
     "Đạo Đồ: only arts tagged sword may be slotted; 3 left out"
    ]

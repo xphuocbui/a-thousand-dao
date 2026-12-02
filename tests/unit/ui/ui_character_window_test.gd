@@ -471,7 +471,7 @@ func test_vitals_short_labels_large_numbers_and_variant_root_row() -> void:
 	assert_eq((hp_tile.find_child("TileValue", true, false) as Label).text_overrun_behavior, TextServer.OVERRUN_NO_TRIMMING)
 	var hp_tip: Dictionary = hp_tile.get_meta(TooltipLayer.META, {})
 	assert_eq(str(hp_tip.get("title", "")), "Health (khí huyết)", "full Hán-Việt label preserved in tooltip")
-	assert_eq(((_find(w, "Vital_dan_doc") as Node).find_child("TileLabel", true, false) as Label).text, "Pill toxicity")
+	assert_eq(((_find(w, "Vital_dan_doc") as Node).find_child("TileLabel", true, false) as Label).text, "Pill Toxicity")
 	assert_eq(((_find(w, "Vital_backlash") as Node).find_child("TileLabel", true, false) as Label).text, "Heart demon")
 	var vcard: PanelContainer = _find(w, "Variant_bang") as PanelContainer
 	assert_true(vcard != null, "variant spirit root gets its own dedicated full-width card")
