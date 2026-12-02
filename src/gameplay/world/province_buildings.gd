@@ -20,6 +20,8 @@ extends RefCounted
 const FILE := "province_buildings"
 const BY := "province"
 const PRIORITY := ["production", "logistics", "society", "cultivation"]   # D3 (user, 2026-11-24): production first
+## Great Projects upkeep priority index in `SectWorks.upkeep` (strictly after `PRIORITY` indices 0..3; R2 note #3).
+const GREAT_PROJECT_PRIORITY: int = 4
 static var _proj_sig: Dictionary = {}            # db_id -> {province_id -> signature of projected live buildings}
 static var _bills_cache: Dictionary = {}         # db_id -> {sect_id: [[v, b, u, prio]]} (built lazily when needed)
 static var _prov_bills_cache: Dictionary = {}    # db_id -> {vid: [rows, due_f, any_u]}
@@ -184,6 +186,20 @@ static func invalidate_proj(db: WorldDB, vid: String) -> void:
 	var cache: Variant = _proj_sig.get(db.get_instance_id())
 	if cache is Dictionary:
 		(cache as Dictionary).erase(vid)
+
+
+## Dirty-cache invalidation hook invoked by [GreatProjects] whenever a monument changes stage, refinement,
+## standing state, or holder (`ADR-0008`, `ADR-0014`).
+static func on_great_project_changed(gd: GameData, db: WorldDB, province_id: String, is_hall_gp: bool = false, invalidate_all_bills: bool = false) -> void:
+	if db == null:
+		return
+	if province_id != "":
+		invalidate_proj(db, province_id)
+		var v: Dictionary = db.peek_record(Provinces.TABLE, province_id)
+		if not v.is_empty() and gd != null:
+			on_province_buildings_changed(gd, db, v, is_hall_gp)
+	if invalidate_all_bills:
+		invalidate_bills(db)
 
 
 ## Invalidates bills, building stats, halls, and ownership caches (when holders/sects change).

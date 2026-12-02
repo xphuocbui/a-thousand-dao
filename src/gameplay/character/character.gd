@@ -166,6 +166,8 @@ var scripted_dao: Dictionary = {}
 var gp_st_season: int = -1
 ## Per-sect raw standing points used via Great Project pledges this season (`sect_id: String -> int >= 0`).
 var gp_st_raw_used: Dictionary = {}
+## Active continuous Great Project active-perk access toggles (`place_id: String -> int last_paid_season`; additive SAVE_VERSION = 3).
+var gp_access_toggles: Dictionary = {}
 ## Capability ids held (Character Stats rule 16). Only the Đạo Đồ adds to it.
 var capabilities: Array = []
 ## Artifact Refining rule 9: equipped artifact item id attuned as Natal Treasure (Bản Mệnh Pháp Bảo), or "".
@@ -406,6 +408,10 @@ func to_dict() -> Dictionary:
 			"gp_st_season": gp_st_season,
 			"gp_st_raw_used": normalize_gp_st_raw_used(gp_st_raw_used),
 		}
+		if not gp_access_toggles.is_empty():
+			var norm_gp_acc: Dictionary = normalize_gp_access_toggles(gp_access_toggles)
+			if not norm_gp_acc.is_empty():
+				pd["gp_access_toggles"] = norm_gp_acc
 		if canonical_dao != "":
 			pd["canonical_dao"] = canonical_dao
 		if dao_facet != "":
@@ -587,6 +593,10 @@ func to_dict() -> Dictionary:
 		var norm_gp_st: Dictionary = normalize_gp_st_raw_used(gp_st_raw_used)
 		if not norm_gp_st.is_empty():
 			d["gp_st_raw_used"] = norm_gp_st
+	if not gp_access_toggles.is_empty():
+		var norm_gp_acc_np: Dictionary = normalize_gp_access_toggles(gp_access_toggles)
+		if not norm_gp_acc_np.is_empty():
+			d["gp_access_toggles"] = norm_gp_acc_np
 	return d
 
 
@@ -781,6 +791,23 @@ static func normalize_gp_st_raw_used(raw: Variant) -> Dictionary:
 	return out
 
 
+## Deep-copies and normalizes [member gp_access_toggles] (`place_id: String -> int`),
+## coercing JSON floats back to exact `int` values (`ADR-0011`, `SAVE_VERSION = 3`).
+static func normalize_gp_access_toggles(raw: Variant) -> Dictionary:
+	var out: Dictionary = {}
+	if not (raw is Dictionary):
+		return out
+	var src: Dictionary = raw as Dictionary
+	for k in src.keys():
+		var pid: String = str(k).strip_edges()
+		if pid == "":
+			continue
+		var v: Variant = src[k]
+		if typeof(v) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(v)):
+			out[pid] = int(v)
+	return out
+
+
 ## Deep-copies and normalizes [member player_milestones] (`milestone_id: String -> true`).
 static func normalize_player_milestones(raw: Variant) -> Dictionary:
 	var out: Dictionary = {}
@@ -937,7 +964,7 @@ static func validate_dict(d: Variant) -> String:
 		return "Character 'alive' must be a bool."
 	for k in ["npc_traits", "diagram", "diagram_preset_foreseen", "diagram_preset_ambush", "thien_phu", "linh_can", "cap_used", "fight_meters",
 			"techniques", "equip_slots", "skills", "pill_uses", "bt_fate", "formations", "interaction_flags", "slotted_phu_bao",
-			"breakthrough_ages", "player_milestones", "side_tree_ranks", "way_nodes_open", "way_glimpses_used", "scripted_dao", "gp_st_raw_used"]:
+			"breakthrough_ages", "player_milestones", "side_tree_ranks", "way_nodes_open", "way_glimpses_used", "scripted_dao", "gp_st_raw_used", "gp_access_toggles"]:
 		if data.has(k) and not (data[k] is Dictionary):
 			return "Character '%s' must be a Dictionary." % k
 	if data.has("gp_st_season") and not DataRegistry.is_json_int(data["gp_st_season"]):
@@ -948,6 +975,11 @@ static func validate_dict(d: Variant) -> String:
 			var gp_v: Variant = gp_u[gp_k]
 			if not DataRegistry.is_json_int(gp_v) or int(gp_v) < 0:
 				return "Character 'gp_st_raw_used.%s' must be a non-negative integer." % str(gp_k)
+	if data.has("gp_access_toggles"):
+		var gp_t: Dictionary = data["gp_access_toggles"] as Dictionary
+		for gp_tk in gp_t.keys():
+			if not DataRegistry.is_json_int(gp_t[gp_tk]):
+				return "Character 'gp_access_toggles.%s' must be an integer." % str(gp_tk)
 	for str_k in ["canonical_dao", "dao_facet"]:
 		if data.has(str_k) and not (data[str_k] is String):
 			return "Character '%s' must be a String." % str_k
@@ -1175,6 +1207,7 @@ static func from_dict(d: Dictionary) -> Character:
 	c.scripted_dao = normalize_scripted_dao(d.get("scripted_dao", {}))
 	c.gp_st_season = _as_int(d, "gp_st_season", -1)
 	c.gp_st_raw_used = normalize_gp_st_raw_used(d.get("gp_st_raw_used", {}))
+	c.gp_access_toggles = normalize_gp_access_toggles(d.get("gp_access_toggles", {}))
 	c.capabilities = []
 	for cap_v in _as_arr(d, "capabilities"):
 		if cap_v is int or cap_v is float:

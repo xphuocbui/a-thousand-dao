@@ -1984,6 +1984,8 @@ static func _treasury_rule(gd: GameData, db: WorldDB, money: MoneyLedger, idx: D
 			"track": track_v,
 			"track_kind": track_v - track_cash_v,
 			"track_cash": track_cash_v,
+			"reserve": reserve_v,
+			"tr_before": tr_bal,
 		}
 		investors.append([s, sid, "sect:%s" % sid, pl, t])
 	if investors.is_empty():
@@ -2095,6 +2097,8 @@ static func _treasury_rule(gd: GameData, db: WorldDB, money: MoneyLedger, idx: D
 					idx["soa_purses"] = s_purses_fb
 		var tot_miss_moved: float = 0.0
 		var tot_works_burned: float = 0.0
+		var tot_gp_burned: float = 0.0
+		var has_gp_cfg: bool = gd.registry != null and gd.registry.has_file(GreatProjects.DATA_FILE)
 		var free_levels_map: Variant = null
 		for inv in investors:
 			var s: Dictionary = inv[0]
@@ -2114,8 +2118,18 @@ static func _treasury_rule(gd: GameData, db: WorldDB, money: MoneyLedger, idx: D
 			var burn_want: float = maxf(0.0, float(t.track_cash))
 			var burned: float = minf(burn_want, tr_after)
 			s["treasury"] = tr_after - burned
-			tot_works_burned += burned
+			var gp_alloc: float = 0.0
+			var gp_cash: float = 0.0
+			if has_gp_cfg and burned > 0.0:
+				var gp_res: Dictionary = GreatProjects.plan_sect_allocation(
+					gd, db, s, float(t.track), burned, goods_frac_f,
+					float(t.reserve), float(t.tr_before), year, season_i, provs_by_payer)
+				gp_alloc = float(gp_res.npc_alloc)
+				gp_cash = float(gp_res.gp_cash)
+			tot_gp_burned += gp_cash
+			tot_works_burned += (burned - gp_cash)
 			s["kind_due"] = float(s.get("kind_due", 0.0)) + float(t.track_kind)
+			var track_rem: float = maxf(0.0, float(t.track) - gp_alloc)
 			var works: float = 0.0
 			var ft: String = str(pl.get("first_track", ""))
 			if SectEconomy.invest_track(gd, s, ft) == "holdings":
@@ -2123,8 +2137,8 @@ static func _treasury_rule(gd: GameData, db: WorldDB, money: MoneyLedger, idx: D
 					provs_by_payer = ProvinceBuildings.provinces_by_payer(db)
 				if free_levels_map == null:
 					free_levels_map = SectEconomy.free_levels_by_sect(gd, db)
-				works = SectWorks.build_best(gd, db, s, float(t.track), year, season_i, mem_n, (provs_by_payer as Dictionary).get(sid, []), (free_levels_map as Dictionary).get(sid))
-			var rem_inv: float = float(t.track) - works
+				works = SectWorks.build_best(gd, db, s, track_rem, year, season_i, mem_n, (provs_by_payer as Dictionary).get(sid, []), (free_levels_map as Dictionary).get(sid))
+			var rem_inv: float = maxf(0.0, track_rem - works)
 			SectEconomy.invest(gd, s, rem_inv, ft)
 			if rem_inv > 0.0 and free_levels_map != null:
 				var lid_i: String = str(s.get("lord_id", ""))
@@ -2135,8 +2149,13 @@ static func _treasury_rule(gd: GameData, db: WorldDB, money: MoneyLedger, idx: D
 			money.book_moved("treasury_mission", tot_miss_moved)
 		if tot_works_burned > 0.0:
 			money.book_burned("works", tot_works_burned)
+		if tot_gp_burned > 0.0:
+			money.book_burned("burn_great_project", tot_gp_burned)
 		return total
 	var free_levels_map_fb: Variant = null
+	var has_gp_cfg_fb: bool = gd.registry != null and gd.registry.has_file(GreatProjects.DATA_FILE)
+	var tot_works_burned_fb: float = 0.0
+	var tot_gp_burned_fb: float = 0.0
 	for inv in investors:
 		var s: Dictionary = inv[0]
 		var sid: String = inv[1]
@@ -2145,8 +2164,22 @@ static func _treasury_rule(gd: GameData, db: WorldDB, money: MoneyLedger, idx: D
 		var t: Dictionary = inv[4]
 		var mems: Array = members.get(sid, [])
 		var paid: float = _pay_missions(gd, money, treasury, mems, float(t.missions), "treasury_mission")
-		var burned: float = money.burn(treasury, float(t.track_cash), "works")
+		var tr_after_fb: float = float(s.get("treasury", 0.0))
+		var burn_want_fb: float = maxf(0.0, float(t.track_cash))
+		var burned: float = minf(burn_want_fb, tr_after_fb)
+		s["treasury"] = tr_after_fb - burned
+		var gp_alloc_fb: float = 0.0
+		var gp_cash_fb: float = 0.0
+		if has_gp_cfg_fb and burned > 0.0:
+			var gp_res_fb: Dictionary = GreatProjects.plan_sect_allocation(
+				gd, db, s, float(t.track), burned, goods_frac_f,
+				float(t.reserve), float(t.tr_before), year, season_i, provs_by_payer)
+			gp_alloc_fb = float(gp_res_fb.npc_alloc)
+			gp_cash_fb = float(gp_res_fb.gp_cash)
+		tot_gp_burned_fb += gp_cash_fb
+		tot_works_burned_fb += (burned - gp_cash_fb)
 		s["kind_due"] = float(s.get("kind_due", 0.0)) + float(t.track_kind)
+		var track_rem_fb: float = maxf(0.0, float(t.track) - gp_alloc_fb)
 		var works: float = 0.0
 		var ft: String = str(pl.get("first_track", ""))   # the leader's first track settles F19's ties (F15)
 		if SectEconomy.invest_track(gd, s, ft) == "holdings":   # Holdings money first builds works on the sect's land
@@ -2154,14 +2187,18 @@ static func _treasury_rule(gd: GameData, db: WorldDB, money: MoneyLedger, idx: D
 				provs_by_payer = ProvinceBuildings.provinces_by_payer(db)
 			if free_levels_map_fb == null:
 				free_levels_map_fb = SectEconomy.free_levels_by_sect(gd, db)
-			works = SectWorks.build_best(gd, db, s, float(t.track), year, season_i, mems.size(), (provs_by_payer as Dictionary).get(sid, []), (free_levels_map_fb as Dictionary).get(sid))
-		var rem_inv_fb: float = float(t.track) - works
+			works = SectWorks.build_best(gd, db, s, track_rem_fb, year, season_i, mems.size(), (provs_by_payer as Dictionary).get(sid, []), (free_levels_map_fb as Dictionary).get(sid))
+		var rem_inv_fb: float = maxf(0.0, track_rem_fb - works)
 		SectEconomy.invest(gd, s, rem_inv_fb, ft)   # F19's track takes the rest (F1 raises its level)
 		if rem_inv_fb > 0.0 and free_levels_map_fb != null:
 			var lid_fb: String = str(s.get("lord_id", ""))
 			if lid_fb != "":
 				(free_levels_map_fb as Dictionary).erase(lid_fb)
 		total += paid + burned
+	if tot_works_burned_fb > 0.0:
+		money.book_burned("works", tot_works_burned_fb)
+	if tot_gp_burned_fb > 0.0:
+		money.book_burned("burn_great_project", tot_gp_burned_fb)
 	return total
 
 

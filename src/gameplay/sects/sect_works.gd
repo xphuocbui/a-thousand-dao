@@ -837,17 +837,21 @@ static func place_order(gd: GameData, db: WorldDB, cand: Dictionary, funded_by: 
 	return v
 
 
-## A sect's upkeep due this season for the live upkept buildings of the provinces it pays for (ProvinceBuildings).
+## A sect's upkeep due this season for the live upkept buildings (priorities 0..3) and Upkept Great Projects
+## (priority 4, R2 note #3) of the provinces it pays for.
 static func upkeep_due(gd: GameData, db: WorldDB, sect: Dictionary) -> float:
 	var t: float = 0.0
 	for row in ProvinceBuildings.bills(gd, db, sect):
 		t += float(row[2])
+	if gd.registry != null and gd.registry.has_file(GreatProjects.DATA_FILE):
+		t += GreatProjects.sect_upkeep_due(gd, db, str(sect.id))
 	return t
 
 
-## Each season: every active sect pays its buildings' upkeep, the cash share burned and the goods share in kind (counted
-## as works_due demand next season). A short payment covers buildings in D3's order (production first); the rest count
-## an unpaid season (Provinces States: unpaid, then ruined after ruin_seasons).
+## Each season: every active sect pays its buildings' upkeep (priorities 0..3: production, logistics, society,
+## cultivation) and then its Upkept Great Projects (lowest priority index 4, sorted by ascending `continent_id`,
+## all-or-nothing per monument; R2 note #3, ADR-0008 D7). Cash burns split cleanly between `"works_upkeep"` and
+## `"burn_great_project"` while preserving `s["works_due"]`, `s["cash_costs"]`, and `s["kind_due"]`.
 static func upkeep(gd: GameData, db: WorldDB, money: MoneyLedger, out_provs_by_payer: Variant = null) -> float:
 	var gf: float = float(gd.file(WorldEconomy.FILE).demand.goods_frac)
 	var cash_frac: float = 1.0 - gf
@@ -860,31 +864,62 @@ static func upkeep(gd: GameData, db: WorldDB, money: MoneyLedger, out_provs_by_p
 		for k in src_p:
 			dest[k] = src_p[k]
 	var totals_by_payer: Dictionary = cached.totals
-	var total: float = 0.0
+	var gp_bills_by_sect: Dictionary = GreatProjects.upkeep_bills_by_sect(gd, db, gf) if (gd.registry != null and gd.registry.has_file(GreatProjects.DATA_FILE)) else {}
+	var tot_pb_burned: float = 0.0
+	var tot_gp_burned: float = 0.0
 	for s in db.all("sects"):
 		if str(s.get("status", "")) != "active":
 			continue
 		var sid: String = str(s.id)
 		var tot_v: Variant = totals_by_payer.get(sid)
-		if tot_v == null:
-			s["works_due"] = 0.0
+		var pb_due: float = 0.0
+		var any_unp: bool = false
+		if tot_v != null:
+			var tot_a: Array = tot_v as Array
+			pb_due = float(tot_a[0])
+			any_unp = bool(tot_a[1])
+		var gp_rows_v: Variant = gp_bills_by_sect.get(sid, null)
+		var gp_rows: Array = gp_rows_v as Array if gp_rows_v is Array else []
+		var gp_due: int = 0
+		var gp_kind_due: int = 0
+		for gr in gp_rows:
+			var row_a: Array = gr as Array
+			gp_due += int(row_a[1])
+			gp_kind_due += int(row_a[3])
+		var total_due: float = pb_due + float(gp_due)
+		s["works_due"] = total_due
+		if total_due <= 0.0:
 			continue
-		var tot_a: Array = tot_v as Array
-		var due: float = float(tot_a[0])
-		var any_unp: bool = bool(tot_a[1])
-		s["works_due"] = due
-		if due <= 0.0:
-			continue
-		var cash: float = due * cash_frac
 		var tr: float = float(s.get("treasury", 0.0))
-		var paid: float = minf(cash, tr)
-		if paid > 0.0:
-			s["treasury"] = tr - paid
-		s["kind_due"] = float(s.get("kind_due", 0.0)) + due * gf
-		s["cash_costs"] = float(s.get("cash_costs", 0.0)) + paid
-		total += paid
-		if paid + 1e-6 < cash or any_unp:
-			ProvinceBuildings.settle_rows(ProvinceBuildings.payer_bill_rows(gd, db, sid), paid / maxf(cash, 1e-9), db, gd, sid)
-	if total > 0.0:
-		money.book_burned("works_upkeep", total)
-	return total
+		var pb_cash: float = pb_due * cash_frac
+		var pb_paid: float = minf(pb_cash, tr) if pb_due > 0.0 else 0.0
+		if pb_paid > 0.0:
+			tr = maxf(0.0, tr - pb_paid)
+		tot_pb_burned += pb_paid
+		var pb_full: bool = (pb_due <= 0.0) or (pb_paid + 1e-6 >= pb_cash)
+		if pb_due > 0.0 and (not pb_full or any_unp):
+			ProvinceBuildings.settle_rows(ProvinceBuildings.payer_bill_rows(gd, db, sid), pb_paid / maxf(pb_cash, 1e-9), db, gd, sid)
+
+		# Priority index 4 (strictly last): Upkept Great Projects, all-or-nothing in ascending continent_id order.
+		var gp_paid: int = 0
+		for gr in gp_rows:
+			var row_a: Array = gr as Array
+			var rec: Dictionary = row_a[0] as Dictionary
+			var gp_cash_i: int = int(row_a[2])
+			if pb_full and tr + 1e-9 >= float(gp_cash_i):
+				tr = maxf(0.0, tr - float(gp_cash_i))
+				gp_paid += gp_cash_i
+				rec["pending_upkeep"] = 1
+			else:
+				rec["pending_upkeep"] = -1
+		tot_gp_burned += float(gp_paid)
+
+		s["treasury"] = tr
+		var paid_total: float = pb_paid + float(gp_paid)
+		s["kind_due"] = float(s.get("kind_due", 0.0)) + pb_due * gf + float(gp_kind_due)
+		s["cash_costs"] = float(s.get("cash_costs", 0.0)) + paid_total
+	if tot_pb_burned > 0.0:
+		money.book_burned("works_upkeep", tot_pb_burned)
+	if tot_gp_burned > 0.0:
+		money.book_burned("burn_great_project", tot_gp_burned)
+	return tot_pb_burned + tot_gp_burned

@@ -958,6 +958,69 @@ func fund_building(province_id: String, kind: String) -> Dictionary:
 		ProvinceBuildings.build_seasons(gd, kind, int(c.level)), int(rw.contribution), str(sect.name)]]}
 
 
+## Great Projects (#49, Rule 7, Formula F3): pledges [param amount] spirit stones into the active `"funding"`
+## Shared Construction Pool at [param place_id]. 0-season civic action; blocked during Look-only lock (`pending_blocker`).
+## Action. Returns {ok, place_id, amount, pool_lt, target_cost, rem_lt, cp_gain, st_gain, is_patron, newly_patron, started_building, seasons_left, lines}; a frontend calls it through run() (ADR-0006).
+func pledge_great_project(place_id: String, amount: int) -> Dictionary:
+	var g: Dictionary = _guard_mutating()
+	if not g.ok:
+		return g
+	var res: Dictionary = GreatProjects.pledge_player(gd, db, player, place_id, amount, season_index(), year, season)
+	if not bool(res.get("ok", false)):
+		return res
+	sync_player()
+	_bump_state_revision()
+	_log("player_pledge_great_project", {"a": player.id, "place": place_id})
+	return res
+
+
+## Great Projects (#49, Rule 7, UX B1 canonical 3-arg signature): opens a `"stage"`, `"refinement"`, or `"repair"`
+## funding order at [param place_id]; [param kind] is required only when founding Stage 1 on an unbuilt site.
+## Action. Returns {ok, place_id, work_mode, kind, target_cost, free_level, lines}; a frontend calls it through run() (ADR-0006).
+func start_great_project_work(place_id: String, work_mode: String, kind: String = "") -> Dictionary:
+	var g: Dictionary = _guard_mutating()
+	if not g.ok:
+		return g
+	var res: Dictionary = GreatProjects.start_work_order(gd, db, player, place_id, work_mode, kind, year, season, sheet())
+	if not bool(res.get("ok", false)):
+		return res
+	sync_player()
+	_bump_state_revision()
+	_log("player_start_great_project_work", {"a": player.id, "place": place_id})
+	return res
+
+
+## Great Projects (#49, Rule 12, Phase 2 Own Ground): commissions Stage 1 of [param project_kind] on the player's
+## home Cave Abode (Grade >= 4 & active stacked density >= 1.5) or founded minor sect seat. Enforces `Away` lock.
+## Action. Returns {ok, place_id, kind, holder_id, target_cost, free_level, lines}; a frontend calls it through run() (ADR-0006).
+func commission_own_great_project(project_kind: String) -> Dictionary:
+	var g: Dictionary = _guard_mutating()
+	if not g.ok:
+		return g
+	var res: Dictionary = GreatProjects.commission_own_ground(gd, db, player, project_kind, year, season, sheet())
+	if not bool(res.get("ok", false)):
+		return res
+	sync_player()
+	_bump_state_revision()
+	_log("player_commission_own_great_project", {"a": player.id, "place": player.home_id})
+	return res
+
+
+## Great Projects (#49, Rule 9, Formula F5): toggles an opt-in continuous active-perk access pass at [param place_id]
+## (charging conserved `great_project_fee` transfer for non-free outsiders; auto-pauses with zero debt on departure/shortfall/refusal/unpaid).
+## Action. Returns {ok, place_id, enabled, fee, access_tier, reason, lines}; a frontend calls it through run() (ADR-0006).
+func toggle_great_project_access(place_id: String, enabled: bool) -> Dictionary:
+	var g: Dictionary = _guard_mutating()
+	if not g.ok:
+		return g
+	var res: Dictionary = GreatProjects.toggle_player_access(gd, db, player, place_id, enabled, season_index())
+	if not bool(res.get("ok", false)):
+		return res
+	sync_player()
+	_bump_state_revision()
+	return res
+
+
 ## Passes one season. [param mode]: "cultivate", "closed_door", "travel", or "" (time passes only).
 ## [param travel_share]: exact fraction of this season spent travelling (0..1) for Cap #8 interval-overlap proration;
 ## when negative (default), falls back to [code]focus_yield_share[/code] for full-season travel.
@@ -1015,6 +1078,8 @@ func _pass_season(mode: String, travel_share: float = -1.0, cd_warmup: bool = fa
 			_notices.append_array(CaveAbode.season(gd, db, player, home_p.qi))
 		_notices.append_array(CaveAbode.fade_left(gd, db, player.id))   # rule 10: arrays left behind fade
 		_notices.append_array(MapWorks.upkeep(gd, db, player))
+		if gd.registry != null and gd.registry.has_file(GreatProjects.DATA_FILE):
+			_notices.append_array(GreatProjects.bill_player_own_ground_upkeep(gd, db, player))
 		_sect_residence()
 	var d: Dictionary = gd.attributes().derived
 	player.dan_doc = maxf(player.dan_doc - maxf(0.0, CharacterRules.dan_doc_decay(player, gd, sh).total), 0.0)
@@ -1079,6 +1144,8 @@ func _pass_season(mode: String, travel_share: float = -1.0, cd_warmup: bool = fa
 	out.news = ticker.tick(rng, year, season)
 	_check_new_pinned_bond_milestone(bonds_before_tick)
 	_MarketAuctions.reconcile_player_refunds(db, player)
+	if not life_over and gd.registry != null and gd.registry.has_file(GreatProjects.DATA_FILE):
+		_notices.append_array(GreatProjects.bill_player_access_toggles(gd, db, player, s_idx, year_rolled))
 	# NPC Relationships rule 15a: the hook pass wrote the player's tie rows on the World DB record
 	player.tie_rows = Array(db.get_record("people", player.id).get("tie_rows", [])).duplicate(true)
 	# Step 13b (Spirit Beasts & Spirit Insects #19, ADR-0014): player companions tick strictly AFTER
@@ -1934,6 +2001,7 @@ func open_abode(x: int, y: int, part: int = -1) -> Dictionary:
 		"owner_id": player.id, "opened_year": year}
 	WorldBuilder._climate(rec, grid)
 	CaveAbode.leave(gd, player, db.get_record("places", player.home_id))   # Cave Abode rule 10: the old home is left
+	GreatProjects.on_player_leave_home(gd, db, player, player.home_id)
 	var pid: String = db.add("places", rec)
 	if not region.is_empty():
 		region[0].places.append(pid)
@@ -2000,6 +2068,7 @@ func claim_abode() -> Dictionary:
 		return {"ok": false, "lines": ["Claiming this abode costs %d linh thạch; you have %d." % [CaveAbode.claim_fee(gd, player.realm_index), player.linh_thach]]}
 	if player.home_id != str(place.id):
 		CaveAbode.leave(gd, player, db.get_record("places", player.home_id))
+		GreatProjects.on_player_leave_home(gd, db, player, player.home_id)
 	var r: Dictionary = CaveAbode.claim(gd, db, player, place)
 	if not bool(r.ok):
 		return r
@@ -2114,6 +2183,7 @@ func take_residence(grade: int, buy: bool = false) -> Dictionary:
 		MoneyLedger.player_pay(db, player, "sect:%s" % landlord if landlord != "" else "", due_now, "rent")
 	if player.home_id != str(place.id):   # Cave Abode rule 10: the old home is left (a residence returns to its holder)
 		CaveAbode.leave(gd, player, db.get_record("places", player.home_id))
+		GreatProjects.on_player_leave_home(gd, db, player, player.home_id)
 	if not place.qi.has("residences"):
 		place.qi["residences"] = {}
 	var res: Dictionary = place.qi.residences.get(player.id, {})   # merged: the works' order and dormancy survive
@@ -8563,6 +8633,7 @@ func _end_life(cause: String, killer_id: String = "", cause_key: String = "") ->
 	var home_d: Dictionary = db.get_record("places", player.home_id)   # Cave Abode rule 10: the dead owner's abode is a Ruin
 	if str(home_d.get("qi", {}).get("abode", {}).get("owner", "")) == player.id:
 		CaveAbode.ruin(home_d)
+	GreatProjects.on_player_death(gd, db, player.id, player.home_id)
 	if ticker != null:
 		ticker.bereave_close_ties(p_rec, year, season)
 	var death_eid: String = _log("player_death", {"a": player.id, "cause": cause})

@@ -111,6 +111,7 @@ static func transfer(db: WorldDB, target_id: String, sect_id: String, year: int,
 		var p: Dictionary = db.get_record("places", str(pid))
 		p["holder"] = sect_id
 		p["territory"] = sect_id
+	GreatProjects.on_holder_changed(null, db, target_id, before, sect_id, cause == "chiến thắng", year, season_i)
 	db.log_event(year, season_i, "territory_change", "%s về tay %s (%s)." % [rec.get("name", target_id), db.get_record("sects", sect_id).get("name", sect_id), cause],
 		[sect_id] + ([before] if before != "" else []), places.map(func(x): return str(x)), [], {"from": before, "to": sect_id, "cause": cause})
 	return true

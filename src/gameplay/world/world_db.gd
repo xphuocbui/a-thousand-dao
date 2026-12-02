@@ -2914,6 +2914,23 @@ static func _normalize_great_project_record(rec: Dictionary, table_key: String) 
 		rec["pledges_total"] = clean_pledges
 	else:
 		rec["pledges_total"] = {}
+	for opt_k in ["pending_npc_alloc", "pending_upkeep"]:
+		if rec.has(opt_k):
+			var ov: Variant = rec[opt_k]
+			if typeof(ov) in [TYPE_INT, TYPE_FLOAT]:
+				var oi: int = int(ov)
+				if oi == 0:
+					rec.erase(opt_k)
+				else:
+					rec[opt_k] = oi
+			elif ov is String and (ov as String).is_valid_int():
+				var oi2: int = (ov as String).to_int()
+				if oi2 == 0:
+					rec.erase(opt_k)
+				else:
+					rec[opt_k] = oi2
+			else:
+				rec.erase(opt_k)
 
 
 ## Additive idempotent normalization for Great Projects seasonal standing-cap state on `"people"`
@@ -2936,6 +2953,19 @@ static func _normalize_person_gp_fields(rec: Dictionary) -> void:
 			if ks != "" and typeof(uv) in [TYPE_INT, TYPE_FLOAT]:
 				clean_u[ks] = maxi(0, int(uv))
 	rec["gp_st_raw_used"] = clean_u
+	if rec.has("gp_access_toggles"):
+		var raw_t: Variant = rec.get("gp_access_toggles", null)
+		var clean_t: Dictionary = {}
+		if raw_t is Dictionary:
+			for tk in (raw_t as Dictionary).keys():
+				var tks: String = str(tk)
+				var tv: Variant = (raw_t as Dictionary)[tk]
+				if tks != "" and typeof(tv) in [TYPE_INT, TYPE_FLOAT]:
+					clean_t[tks] = int(tv)
+		if clean_t.is_empty():
+			rec.erase("gp_access_toggles")
+		else:
+			rec["gp_access_toggles"] = clean_t
 
 
 ## Integer fields on `"auctions"` records (and nested `"lots"` entries) coerced back to `int` after JSON.parse() (ADR-0011).

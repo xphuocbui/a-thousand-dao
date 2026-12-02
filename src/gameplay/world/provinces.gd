@@ -675,6 +675,8 @@ static func season(gd: GameData, db: WorldDB, season_i: int = -1, year: int = 0,
 		return
 	if season_i >= 0:
 		events(gd, db, year, season_i, lazy_pv)   # Stage 7: modifiers age, new shocks strike
+		if gd.registry != null and gd.registry.has_file(GreatProjects.DATA_FILE):
+			GreatProjects.season_step(gd, db, year, season_i)   # S6 step 1: sparse Great Projects tick (native & GDScript parity)
 	if season_i == 0:
 		yearly(gd, db)   # rule 13 step 2: population + region pop_units, once a year in Spring (Stage 5)
 	elif season_i < 0:
@@ -2626,6 +2628,10 @@ static func _apply_event_hits(
 					ProvinceBuildings.on_province_buildings_changed(gd, db, v, ProvinceBuildings.kind(gd, str(ruined_b.kind)).has("value_per_member"))
 		if log_ev:
 			db.log_event(year, season_i, "province_" + ev_s, str(row[10]) % [str(v.get("name", vid)), row[8]], [], [], [])
+		if ev_s == "beast_tide":
+			GreatProjects.enqueue_shock(db, vid, "beast_tide")
+		elif ev_s == "raid":
+			GreatProjects.enqueue_shock(db, vid, "war_raid")
 
 
 static func events(gd: GameData, db: WorldDB, year: int, season_i: int, trusted_mod_flags: bool = false) -> void:
