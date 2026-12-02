@@ -60,3 +60,12 @@ commands:
   test: 'python -I tools/run-tests-balanced.py --all --jobs 10'
   run: '"C:/Godot/Godot_v4.7.1-stable_win64.exe" --path . --windowed --resolution 1280x720'
   smoke: '"C:/Godot/Godot_v4.7.1-stable_win64_console.exe" --headless --quit-after 5'
+
+performance:
+  target_framerate: 60
+  frame_budget_ms: 16.67
+  enforce: warn
+  world_tick_mean_ms: 150
+  world_tick_p99_ms: 250
+  world_century_s: 60
+  save_size_mib: 25
