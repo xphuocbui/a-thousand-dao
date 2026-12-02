@@ -590,6 +590,18 @@ def _expected_p0_record_ids(data_dir: pathlib.Path) -> dict[str, set[str]]:
     if d:
         expected["dao_do_map"] = {str(n["id"]) for n in d.get("nodes", []) if isinstance(n, dict) and n.get("name")}
 
+    d = _load("dao_do_masteries")
+    if d and isinstance(d.get("groups"), dict):
+        ids = set()
+        for gid, grp in d["groups"].items():
+            if not isinstance(grp, dict):
+                continue
+            ids.add(f"group:{gid}")
+            for opt in grp.get("options", []):
+                if isinstance(opt, dict) and opt.get("id"):
+                    ids.add(str(opt["id"]))
+        expected["dao_do_masteries"] = ids
+
     d = _load("events_stories")
     if d:
         ids = {str(x["id"]) for x in d.get("stories", []) if isinstance(x, dict) and x.get("id")}

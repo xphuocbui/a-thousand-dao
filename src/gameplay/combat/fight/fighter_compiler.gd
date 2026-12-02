@@ -381,12 +381,13 @@ static func character_build_file(c: Character, gd: GameData, db: WorldDB, sheet:
 		if to_engine.has(str(el)) and c.linh_can.purity(str(el)) > 0.0:
 			purity[to_engine[str(el)]] = c.linh_can.purity(str(el))
 	d["purity"] = purity
-	# the Đạo Đồ's and The Way's held Effects (ADR-0004 decision 3, ADR-0016 decision 5): their records run in the
-	# single C++17 fight core through d["tree_effects"], their plain lines are already on the sheet.
+	# the Đạo Đồ's, Cluster Masteries', and The Way's held Effects (ADR-0004 decision 3, ADR-0016 decision 5): their records
+	# run in the single C++17 fight core through d["tree_effects"], their plain lines are already on the sheet.
 	var tree: DaoDoTree = DaoDoTree.load_map(gd)
 	var held: Array = tree.held_effects(c)
 	var way_held: Array = DaoWay.held_effects(c, gd)
-	if not way_held.is_empty():
+	var mastery_held: Array = DaoDoMastery.held_effects(c, gd)
+	if not way_held.is_empty() or not mastery_held.is_empty():
 		var held_merged: Array = held.duplicate()
 		var held_seen: Dictionary = {}
 		for ef_h in held_merged:
@@ -397,6 +398,12 @@ static func character_build_file(c: Character, gd: GameData, db: WorldDB, sheet:
 			if not held_seen.has(wshort):
 				held_seen[wshort] = true
 				held_merged.append(ws)
+		for ef_m in mastery_held:
+			var ms: String = str(ef_m)
+			var mshort: String = ms.split(" (")[0]
+			if not held_seen.has(mshort):
+				held_seen[mshort] = true
+				held_merged.append(ms)
 		held = held_merged
 	if not held.is_empty():
 		d["tree_effects"] = held
@@ -780,7 +787,8 @@ static func build_swap_baseline(npc: Dictionary, gd: GameData, db: WorldDB, tree
 
 	var build_held: Array = DaoDoTree.load_map(gd).held_effects(c_base)
 	var way_held_b: Array = DaoWay.held_effects(c_base, gd)
-	if not way_held_b.is_empty():
+	var mastery_held_b: Array = DaoDoMastery.held_effects(c_base, gd)
+	if not way_held_b.is_empty() or not mastery_held_b.is_empty():
 		var bh_merged: Array = build_held.duplicate()
 		var bh_seen: Dictionary = {}
 		for ef_bh in bh_merged:
@@ -791,6 +799,12 @@ static func build_swap_baseline(npc: Dictionary, gd: GameData, db: WorldDB, tree
 			if not bh_seen.has(wbshort):
 				bh_seen[wbshort] = true
 				bh_merged.append(wbs)
+		for ef_mb in mastery_held_b:
+			var mbs: String = str(ef_mb)
+			var mbshort: String = mbs.split(" (")[0]
+			if not bh_seen.has(mbshort):
+				bh_seen[mbshort] = true
+				bh_merged.append(mbs)
 		build_held = bh_merged
 	var way_art_ids_b: Array = DaoWay.held_arts(c_base, gd)
 	var npc_way_mult_b: float = DaoWay.npc_power_mult(c_base, gd)
@@ -904,6 +918,7 @@ static func _shallow_clone_for_swap(src: Character, new_eq: Array, new_slots: Di
 	c.second_tech = src.second_tech
 	c.aux_tech = src.aux_tech
 	c.tree_nodes = src.tree_nodes
+	c.dao_do_masteries = src.dao_do_masteries
 	c.ways_unlocked = src.ways_unlocked
 	c.way_nodes_open = src.way_nodes_open
 	c.capabilities = src.capabilities

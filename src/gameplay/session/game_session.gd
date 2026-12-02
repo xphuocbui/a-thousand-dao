@@ -8020,6 +8020,104 @@ func side_tree_apply(tree_id: String, allocations: Array) -> Dictionary:
 	return res
 
 
+## Transactionally commits Đạo Đồ Cluster Mastery picks (`{cluster_id: mastery_id}` Dictionary or
+## `[{cluster_id, mastery_id}]` Array) all-or-nothing via [method DaoDoMastery.apply_masteries].
+## Enforces blocking-modal and ended-playthrough guards, logs a WorldDB `"dao_do_mastery"` event,
+## syncs player/power/ratings caches via [method _sync_and_rate], and bumps [member state_revision].
+## Action. Returns {ok, error, applied, budget, spent, remaining, masteries, ...}; a frontend calls it through run() (ADR-0006).
+func tree_mastery_apply(picks: Variant) -> Dictionary:
+	var g: Dictionary = _guard_mutating()
+	if not g.ok:
+		var g_lines: Array = Array(g.get("lines", []))
+		var g_err: String = str(g_lines[0]) if not g_lines.is_empty() else "Action not allowed."
+		var g_reason: String = _guard_reason(g)
+		var g_budget: int = DaoDoMastery.points_total(player, gd) if (player != null and gd != null) else 0
+		var g_spent: int = DaoDoMastery.points_spent(player) if player != null else 0
+		var g_rem: int = maxi(0, g_budget - g_spent)
+		return {
+			"ok": false,
+			"error": g_err,
+			"reason": g_reason,
+			"reason_code": g_reason,
+			"applied": [],
+			"budget": g_budget,
+			"spent": g_spent,
+			"remaining": g_rem,
+			"mastery_points_left": g_rem,
+			"masteries": player.dao_do_masteries.duplicate(true) if player != null else {},
+			"lines": g_lines if not g_lines.is_empty() else [g_err],
+		}
+	if playthrough_status != KarmicRules.STATUS_ACTIVE:
+		var end_err: String = "This life has ended. Use 'new' to begin another."
+		var e_budget: int = DaoDoMastery.points_total(player, gd)
+		var e_spent: int = DaoDoMastery.points_spent(player)
+		var e_rem: int = maxi(0, e_budget - e_spent)
+		return {
+			"ok": false,
+			"error": end_err,
+			"reason": "life_ended",
+			"reason_code": "life_ended",
+			"applied": [],
+			"budget": e_budget,
+			"spent": e_spent,
+			"remaining": e_rem,
+			"mastery_points_left": e_rem,
+			"masteries": player.dao_do_masteries.duplicate(true),
+			"lines": [end_err],
+		}
+	var res: Dictionary = DaoDoMastery.apply_masteries(player, gd, tree, picks)
+	var budget_now: int = DaoDoMastery.points_total(player, gd)
+	var spent_now: int = DaoDoMastery.points_spent(player)
+	var rem_now: int = DaoDoMastery.points_unspent(player, gd)
+	if not bool(res.get("ok", false)):
+		var err_msg: String = str(res.get("reason", "Invalid Cluster Mastery pick."))
+		var fail_out: Dictionary = res.duplicate(true)
+		fail_out["ok"] = false
+		fail_out["error"] = err_msg
+		fail_out["applied"] = []
+		fail_out["budget"] = budget_now
+		fail_out["spent"] = spent_now
+		fail_out["remaining"] = rem_now
+		fail_out["mastery_points_left"] = rem_now
+		fail_out["masteries"] = player.dao_do_masteries.duplicate(true)
+		if not fail_out.has("lines") or not (fail_out["lines"] is Array) or (fail_out["lines"] as Array).is_empty():
+			fail_out["lines"] = [err_msg]
+		return fail_out
+	var applied_steps: Array = Array(res.get("applied", [])).duplicate(true)
+	var batch_spent: int = int(res.get("spent", applied_steps.size()))
+	var places_arr: Array = [player.location_id] if player.location_id != "" else []
+	var names_arr := PackedStringArray()
+	for st_v in applied_steps:
+		if st_v is Dictionary:
+			var sd: Dictionary = st_v as Dictionary
+			names_arr.append(str(sd.get("name", sd.get("mastery_id", ""))))
+	var ev_text: String = "%s attuned Cluster Mastery: %s." % [player.name, ", ".join(names_arr)]
+	var eid: String = db.log_event(
+		year, season, "dao_do_mastery",
+		ev_text,
+		[player.id], places_arr, [],
+		{"applied": applied_steps, "batch_spent": batch_spent}
+	)
+	_sync_and_rate()
+	var mastery_ev := {"kind": "dao_do_mastery", "applied": applied_steps, "world_event_id": eid}
+	_events.append(mastery_ev)
+	return {
+		"ok": true,
+		"error": "",
+		"reason": "",
+		"reason_code": "",
+		"applied": applied_steps,
+		"batch_spent": batch_spent,
+		"budget": budget_now,
+		"spent": spent_now,
+		"remaining": rem_now,
+		"mastery_points_left": rem_now,
+		"masteries": player.dao_do_masteries.duplicate(true),
+		"world_event_id": eid,
+		"lines": Array(res.get("lines", [])).duplicate(),
+	}
+
+
 ## Commits a Way Glimpse pick (or `""` to decline) from [member pending_way_glimpse]
 ## (design/gdd/dao.md Rules 5-6, Edge Cases, AC-DAO-14, AC-DAO-17; ADR-0016 Decision 3).
 ## Validates active life and pending offer directly (bypassing `_guard`), opens the chosen Way with

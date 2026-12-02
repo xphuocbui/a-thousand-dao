@@ -2729,7 +2729,9 @@ static func outliner(s: GameSession, pins: Array) -> Dictionary:
 ## The Đạo Đồ view's player state (design/ux/dao-do-view.md): {has_start, open (node ids), open_marks_count,
 ## points, side_tree_points_spent, way_points_spent, points_total, start (node id), starts (with land, node,
 ## preview_9pt), can_change_start, gate_open, gate_purity, purities, frontier, next_points, next_sources,
-## bt_tree_summary, capabilities, realm, event_waiting, migration_refund_pts}. Pure-peek deep copy (ADR-0006).
+## bt_tree_summary, capabilities, realm, event_waiting, migration_refund_pts, mastery_budget, mastery_spent,
+## mastery_remaining, masteries, mastery_clusters, unlocked_mastery_clusters, mastery_budget_by_realm}.
+## Pure-peek deep copy (ADR-0006).
 static func dao_do(s: GameSession) -> Dictionary:
 	var c: Character = s.player
 	if c == null or s.tree == null:
@@ -2769,6 +2771,50 @@ static func dao_do(s: GameSession) -> Dictionary:
 			"suppressed": is_sup,
 			"reason": sup_reason,
 		})
+	var mastery_budget: int = DaoDoMastery.points_total(c, s.gd)
+	var mastery_spent: int = DaoDoMastery.points_spent(c)
+	var mastery_remaining: int = DaoDoMastery.points_unspent(c, s.gd)
+	var norm_masteries: Dictionary = Character.normalize_dao_do_masteries(c.dao_do_masteries)
+	var unlocked_typed: Array[int] = DaoDoMastery.unlocked_clusters(c, s.tree)
+	var unlocked_cids: Array = []
+	var cluster_set: Dictionary = {}
+	for u_cid in unlocked_typed:
+		unlocked_cids.append(u_cid)
+		cluster_set[u_cid] = true
+	for mk in norm_masteries:
+		var mk_s: String = str(mk)
+		if mk_s.is_valid_int():
+			var m_cid: int = mk_s.to_int()
+			if m_cid >= 0:
+				cluster_set[m_cid] = true
+	var summary_cids: Array = cluster_set.keys()
+	if summary_cids.size() > 1:
+		summary_cids.sort()
+	var mastery_clusters_out: Array = []
+	for raw_mcid in summary_cids:
+		var mcid: int = int(raw_mcid)
+		var gid: String = DaoDoMastery.cluster_group(s.tree, mcid)
+		if gid == "":
+			continue
+		var gdef: Dictionary = DaoDoMastery.group(s.gd, gid)
+		var gname: String = _mastery_l10n_text(s, "group:" + gid, "name", {"name": str(gdef.get("name", gid))}, null)
+		var chosen_mid: String = str(norm_masteries.get(str(mcid), ""))
+		var chosen_name: String = ""
+		if chosen_mid != "":
+			var opt_def: Dictionary = DaoDoMastery.option(s.gd, chosen_mid)
+			chosen_name = _mastery_l10n_text(s, chosen_mid, "name", opt_def if not opt_def.is_empty() else {"name": chosen_mid}, null)
+		mastery_clusters_out.append({
+			"cluster_id": mcid,
+			"group_id": gid,
+			"group_name": gname,
+			"accent": str(gdef.get("accent", "")),
+			"unlocked": unlocked_cids.has(mcid),
+			"mastery_id": chosen_mid,
+			"mastery_name": chosen_name,
+		})
+	var budget_curve: Array = []
+	for b_v in DaoDoMastery.budget_by_realm(s.gd):
+		budget_curve.append(int(b_v))
 	var out: Dictionary = {
 		"has_start": start >= 0,
 		"open": c.tree_nodes.map(func(n): return int(n)),
@@ -2791,8 +2837,247 @@ static func dao_do(s: GameSession) -> Dictionary:
 		"realm": c.realm_index,
 		"event_waiting": s.has_pending_event() or s.has_pending_mercy() or s.has_pending_way_glimpse(),
 		"migration_refund_pts": s.player_migration_refund_pts(),
+		"mastery_budget": mastery_budget,
+		"mastery_spent": mastery_spent,
+		"mastery_remaining": mastery_remaining,
+		"mastery_points": mastery_remaining,
+		"mastery_points_total": mastery_budget,
+		"mastery_points_spent": mastery_spent,
+		"masteries": norm_masteries,
+		"unlocked_mastery_clusters": unlocked_cids,
+		"mastery_budget_by_realm": budget_curve,
+		"mastery_allow_reallocate": DaoDoMastery.allow_reallocate(s.gd),
+		"mastery_clusters": mastery_clusters_out,
 	}
 	return out.duplicate(true)
+
+
+## Loads and ephemerally caches the Tier-2 `dao_do_masteries` L10n overlay records for [param locale_code]
+## inside [member GameSession._read_cache] (zero `static var`, zero `src/ui/` import; ADR-0006).
+static func _mastery_overlay_records(s: GameSession, locale_code: String) -> Dictionary:
+	var cache_key: String = "mastery_l10n_overlay:" + locale_code
+	var cached_v: Variant = s._read_cache.get(cache_key, null)
+	if cached_v is Dictionary:
+		return cached_v as Dictionary
+	var records: Dictionary = {}
+	var path: String = "res://assets/data/l10n/%s/%s.json" % [locale_code, DaoDoMastery.DATA_FILE]
+	if FileAccess.file_exists(path):
+		var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+		if raw is Dictionary:
+			var rec_v: Variant = (raw as Dictionary).get("records", null)
+			if rec_v is Dictionary:
+				records = rec_v as Dictionary
+	s.cache_put(cache_key, records)
+	return records
+
+
+## Resolves a localized string from the `dao_do_masteries` Tier-2 overlay, preferring an injected
+## [Loc]-compatible object (`resolve_data`), then `s.llm.language`, then `"en"`, then [param base_rec].
+static func _mastery_l10n_text(
+	s: GameSession,
+	record_id: String,
+	field: String,
+	base_rec: Dictionary,
+	loc: Variant = null
+) -> String:
+	if loc != null and loc is Object and (loc as Object).has_method(&"resolve_data"):
+		var resolved: String = str((loc as Object).call(&"resolve_data", DaoDoMastery.DATA_FILE, record_id, field, base_rec, "en"))
+		if not resolved.is_empty() and not resolved.begins_with("[MISSING:"):
+			return resolved
+	var lang: String = "en"
+	if s != null and s.llm != null:
+		var ll: String = str(s.llm.language).strip_edges()
+		if not ll.is_empty():
+			lang = ll
+	if s != null:
+		var recs: Dictionary = _mastery_overlay_records(s, lang)
+		var entry_v: Variant = recs.get(record_id, null)
+		if entry_v is Dictionary:
+			var val: String = str((entry_v as Dictionary).get(field, "")).strip_edges()
+			if not val.is_empty():
+				return val
+		if lang != "en":
+			var en_recs: Dictionary = _mastery_overlay_records(s, "en")
+			var en_v: Variant = en_recs.get(record_id, null)
+			if en_v is Dictionary:
+				var en_val: String = str((en_v as Dictionary).get(field, "")).strip_edges()
+				if not en_val.is_empty():
+					return en_val
+	return str(base_rec.get(field, ""))
+
+
+## Pure-peek Cluster Mastery popover DTO for [param cluster_id] (ADR-0006, Expansion 3 Lane M3).
+## Optional [param pending_nodes] and [param pending_masteries] support Plan -> Apply staging previews;
+## optional [param loc] accepts a UI [Loc] instance (`resolve_data`) while defaulting to the session's
+## `dao_do_masteries` Tier-2 L10n overlay. Leaves `s.to_dict()` and `s.rng` bit-identical.
+static func dao_do_cluster_mastery(
+	s: GameSession,
+	cluster_id: int,
+	pending_nodes: Array = [],
+	pending_masteries: Dictionary = {},
+	loc: Variant = null
+) -> Dictionary:
+	var ev_waiting: bool = s != null and (s.has_pending_event() or s.has_pending_mercy() or s.has_pending_way_glimpse())
+	if s == null or s.player == null or s.gd == null or s.tree == null:
+		return {
+			"cluster_id": cluster_id,
+			"valid": false,
+			"group_id": "",
+			"group_name": "",
+			"accent": "",
+			"unlocked": false,
+			"unlocked_committed": false,
+			"notable_ids": [],
+			"chosen_mastery_id": "",
+			"planned_mastery_id": "",
+			"effective_mastery_id": "",
+			"allow_reallocate": false,
+			"budget": 0,
+			"spent": 0,
+			"remaining": 0,
+			"pending_spent": 0,
+			"remaining_after_plan": 0,
+			"event_waiting": ev_waiting,
+			"options": [],
+		}
+	var c: Character = s.player
+	var gd: GameData = s.gd
+	var tr0: DaoDoTree = s.tree
+	var budget: int = DaoDoMastery.points_total(c, gd)
+	var spent: int = DaoDoMastery.points_spent(c)
+	var remaining: int = DaoDoMastery.points_unspent(c, gd)
+	var allow_realloc: bool = DaoDoMastery.allow_reallocate(gd)
+	var norm_masteries: Dictionary = Character.normalize_dao_do_masteries(c.dao_do_masteries)
+	var norm_pending: Dictionary = Character.normalize_dao_do_masteries(pending_masteries)
+	var pending_new: int = 0
+	for pk in norm_pending:
+		if not norm_masteries.has(pk):
+			pending_new += 1
+	var rem_after_plan: int = maxi(0, budget - spent - pending_new)
+
+	var gid: String = DaoDoMastery.cluster_group(tr0, cluster_id)
+	if gid == "":
+		return {
+			"cluster_id": cluster_id,
+			"valid": false,
+			"group_id": "",
+			"group_name": "",
+			"accent": "",
+			"unlocked": false,
+			"unlocked_committed": false,
+			"notable_ids": [],
+			"chosen_mastery_id": "",
+			"planned_mastery_id": "",
+			"effective_mastery_id": "",
+			"allow_reallocate": allow_realloc,
+			"budget": budget,
+			"spent": spent,
+			"remaining": remaining,
+			"pending_spent": pending_new,
+			"remaining_after_plan": rem_after_plan,
+			"event_waiting": ev_waiting,
+			"options": [],
+		}
+
+	var gdef: Dictionary = DaoDoMastery.group(gd, gid)
+	var gname: String = _mastery_l10n_text(s, "group:" + gid, "name", {"name": str(gdef.get("name", gid))}, loc)
+	var is_unlk: bool = DaoDoMastery.is_cluster_unlocked(c, tr0, cluster_id, pending_nodes)
+	var is_unlk_committed: bool = DaoDoMastery.is_cluster_unlocked(c, tr0, cluster_id)
+	var notable_ids: Array = []
+	for nid in DaoDoMastery.cluster_notables(tr0, cluster_id):
+		notable_ids.append(nid)
+	var ckey: String = str(cluster_id)
+	var committed_mid: String = str(norm_masteries.get(ckey, ""))
+	var planned_mid: String = str(norm_pending.get(ckey, ""))
+	var eff_mid: String = planned_mid if planned_mid != "" else committed_mid
+	var taken_other: Dictionary = DaoDoMastery.taken_mastery_ids(c, cluster_id, norm_pending)
+
+	# Simulate committed + staged masteries on OTHER clusters so can_allocate checks global
+	# uniqueness and remaining budget accurately while still permitting replacing this cluster's staged pick.
+	var sim_for_check: Dictionary = norm_masteries.duplicate()
+	for pk in norm_pending:
+		var pks: String = str(pk)
+		if pks != ckey:
+			sim_for_check[pks] = str(norm_pending[pk])
+
+	var options_out: Array = []
+	for raw_opt in DaoDoMastery.group_options(gd, gid):
+		if not (raw_opt is Dictionary):
+			continue
+		var opt: Dictionary = raw_opt as Dictionary
+		var opt_id: String = str(opt.get("id", "")).strip_edges()
+		if opt_id == "":
+			continue
+		var opt_name: String = _mastery_l10n_text(s, opt_id, "name", opt, loc)
+		var opt_summary: String = _mastery_l10n_text(s, opt_id, "desc", opt, loc)
+		var amp_pct: float = float(opt.get("cluster_amp_pct", 0.0))
+		var mods_out: Array = []
+		var mod_lines: Array = []
+		var raw_mods: Variant = opt.get("mods", null)
+		if raw_mods is Array:
+			for raw_m in raw_mods as Array:
+				if not (raw_m is Dictionary):
+					continue
+				var m: Dictionary = raw_m as Dictionary
+				var st: String = str(m.get("stat", ""))
+				var val: float = float(m.get("value", 0.0))
+				var sc: Array = Array(m.get("scope", [])).duplicate()
+				mods_out.append({"stat": st, "value": val, "scope": sc})
+				if st != "" and not is_zero_approx(val):
+					var line: String = gd.format_mod(st, val)
+					if not sc.is_empty():
+						line += " [%s]" % ",".join(PackedStringArray(sc))
+					mod_lines.append(line)
+		var is_selected: bool = (eff_mid == opt_id)
+		var is_committed: bool = (committed_mid == opt_id)
+		var is_planned: bool = (planned_mid == opt_id)
+		var is_taken_elsewhere: bool = taken_other.has(opt_id)
+		var taken_by_cid: int = int(taken_other[opt_id]) if is_taken_elsewhere else (cluster_id if is_selected else -1)
+		var chk: Dictionary = DaoDoMastery.can_allocate(c, gd, tr0, cluster_id, opt_id, sim_for_check, pending_nodes)
+		var is_selectable: bool = bool(chk.get("ok", false))
+		var disable_reason: String = "" if is_selectable else str(chk.get("reason", ""))
+		var reason_code: String = "" if is_selectable else str(chk.get("reason_code", ""))
+		options_out.append({
+			"id": opt_id,
+			"name": opt_name,
+			"summary": opt_summary,
+			"desc": opt_summary,
+			"mods": mods_out,
+			"mod_lines": mod_lines,
+			"cluster_amp_pct": amp_pct,
+			"effect": str(opt.get("effect", "")),
+			"taken_by_cluster_id": taken_by_cid,
+			"taken_elsewhere": is_taken_elsewhere,
+			"selectable": is_selectable,
+			"selected": is_selected,
+			"committed": is_committed,
+			"planned": is_planned,
+			"disable_reason": disable_reason,
+			"reason_code": reason_code,
+		})
+
+	var dto := {
+		"cluster_id": cluster_id,
+		"valid": true,
+		"group_id": gid,
+		"group_name": gname,
+		"accent": str(gdef.get("accent", "")),
+		"unlocked": is_unlk,
+		"unlocked_committed": is_unlk_committed,
+		"notable_ids": notable_ids,
+		"chosen_mastery_id": committed_mid,
+		"planned_mastery_id": planned_mid,
+		"effective_mastery_id": eff_mid,
+		"allow_reallocate": allow_realloc,
+		"budget": budget,
+		"spent": spent,
+		"remaining": remaining,
+		"pending_spent": pending_new,
+		"remaining_after_plan": rem_after_plan,
+		"event_waiting": ev_waiting,
+		"options": options_out,
+	}
+	return dto.duplicate(true)
 
 
 ## Aggregated net stat deltas and purity grants for a list of pending Đạo Đồ node IDs (`D1 Points` tooltip).

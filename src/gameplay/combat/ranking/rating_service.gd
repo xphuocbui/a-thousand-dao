@@ -47,6 +47,8 @@ const CAST_RATINGS_FILE := "cast_ratings"
 const CAST_ASSET_FILES := ["combat_library", "dao", "dao_do_map", "items_sets", "items_named", "items_cong_phap", "traits", "combat_rules", "creatures_linh_thu", "creatures_linh_trung"]
 ## Diagram and sect-teaching data files additionally hashed into cast_asset_digest when crafting_diagrams.json:npc_use == true (npc-builds.md Rule 12).
 const CAST_DIAGRAM_ASSET_FILES := ["crafting_diagrams", "sects_teaching"]
+## Cluster Mastery data file additionally hashed into cast_asset_digest when dao_do_masteries.json:npc_use == true.
+const CAST_MASTERY_ASSET_FILES := ["dao_do_masteries"]
 
 var ladder: RatingLadder
 ## Callable(c: Character) -> StatSheet used to compile NPCs; defaults to a sheet without the Đạo Đồ.
@@ -274,6 +276,13 @@ func build_sig(person: Dictionary) -> String:
 				arr_i.sort()
 				norm_way_nodes[str(wk)] = arr_i
 		parts.append(["ways", norm_ways_u, norm_way_nodes])
+	# Đạo Đồ Cluster Mastery: append normalized dao_do_masteries only when non-empty so existing
+	# player/NPC build_sig hashes (and all 1,769 precomputed cast_ratings.json entries) stay bit-identical.
+	var raw_masteries: Variant = person.get("dao_do_masteries", null)
+	if raw_masteries is Dictionary and not (raw_masteries as Dictionary).is_empty():
+		var norm_masteries: Dictionary = Character.normalize_dao_do_masteries(raw_masteries)
+		if not norm_masteries.is_empty():
+			parts.append(["masteries", norm_masteries])
 	var sig := str(_stable_hash(JSON.stringify(parts, "", true)))
 	if _planning:
 		_plan_sigs[pid] = sig
@@ -843,7 +852,8 @@ func snapshot_prev() -> void:
 
 ## Returns the ordered list of data file stems hashed into [method cast_asset_digest] for [param gd],
 ## including [constant CAST_DIAGRAM_ASSET_FILES] strictly when `crafting_diagrams.json:npc_use == true`
-## (npc-builds.md Rule 12, AC-NB-24).
+## (npc-builds.md Rule 12, AC-NB-24) and [constant CAST_MASTERY_ASSET_FILES] strictly when
+## `dao_do_masteries.json:npc_use == true`.
 static func cast_asset_files(gd: GameData) -> Array[String]:
 	var out: Array[String] = []
 	for fid in CAST_ASSET_FILES:
@@ -854,6 +864,11 @@ static func cast_asset_files(gd: GameData) -> Array[String]:
 			var ds: String = str(dfid)
 			if not out.has(ds):
 				out.append(ds)
+	if DaoDoMastery.npc_use(gd):
+		for mfid in CAST_MASTERY_ASSET_FILES:
+			var ms: String = str(mfid)
+			if not out.has(ms):
+				out.append(ms)
 	return out
 
 

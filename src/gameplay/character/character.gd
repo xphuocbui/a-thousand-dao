@@ -145,6 +145,9 @@ var tree_baseline: String = DaoDoTree.BASELINE
 ## Đạo Đồ Side-Trees (m2-gd-007, additive under SAVE_VERSION = 3):
 ## tree_id ("tech:<key>" or "item:<id>") -> {node_id: int rank (>= 1)}.
 var side_tree_ranks: Dictionary = {}
+## Đạo Đồ Cluster Masteries (additive under SAVE_VERSION = 3; omitted from to_dict() when empty):
+## str(cluster_id) -> mastery_id (String). String keys for JSON round-trip fidelity (ADR-0011).
+var dao_do_masteries: Dictionary = {}
 ## The Way (#39, m3-way-002, ADR-0016 Decision 4, additive under SAVE_VERSION = 3):
 ## Unlocked Way IDs in unlock order (player: 0..4; NPCs at Core Formation+: 0..1).
 var ways_unlocked: Array = []
@@ -424,6 +427,10 @@ func to_dict() -> Dictionary:
 			var norm_gp_acc: Dictionary = normalize_gp_access_toggles(gp_access_toggles)
 			if not norm_gp_acc.is_empty():
 				pd["gp_access_toggles"] = norm_gp_acc
+		if not dao_do_masteries.is_empty():
+			var norm_dm: Dictionary = normalize_dao_do_masteries(dao_do_masteries)
+			if not norm_dm.is_empty():
+				pd["dao_do_masteries"] = norm_dm
 		if canonical_dao != "":
 			pd["canonical_dao"] = canonical_dao
 		if dao_facet != "":
@@ -520,6 +527,10 @@ func to_dict() -> Dictionary:
 		var norm_str: Dictionary = normalize_side_tree_ranks(side_tree_ranks)
 		if not norm_str.is_empty():
 			d["side_tree_ranks"] = norm_str
+	if not dao_do_masteries.is_empty():
+		var norm_dm_np: Dictionary = normalize_dao_do_masteries(dao_do_masteries)
+		if not norm_dm_np.is_empty():
+			d["dao_do_masteries"] = norm_dm_np
 	if not ways_unlocked.is_empty():
 		var norm_wu: Array = normalize_ways_unlocked(ways_unlocked)
 		if not norm_wu.is_empty():
@@ -717,6 +728,40 @@ static func normalize_side_tree_ranks(raw: Variant) -> Dictionary:
 				clean_rm[nid] = rk
 		if not clean_rm.is_empty():
 			out[tid] = clean_rm
+	return out
+
+
+## Deep-copies and normalizes [member dao_do_masteries] (`str(cluster_id) -> mastery_id: String`),
+## converting integer/whole-float keys to canonical non-negative integer strings in deterministic
+## sorted key order and dropping invalid/empty entries (`ADR-0011`, `SAVE_VERSION = 3`).
+static func normalize_dao_do_masteries(raw: Variant) -> Dictionary:
+	var out: Dictionary = {}
+	if not (raw is Dictionary):
+		return out
+	var src: Dictionary = raw as Dictionary
+	var clean_pairs: Array = []
+	for raw_k in src.keys():
+		var cid: int = -1
+		if raw_k is int:
+			cid = int(raw_k)
+		elif raw_k is float and DataRegistry.is_json_int(raw_k):
+			cid = int(raw_k)
+		elif raw_k is String:
+			var ks: String = (raw_k as String).strip_edges()
+			if ks.is_valid_int():
+				cid = ks.to_int()
+		if cid < 0:
+			continue
+		var mv: Variant = src[raw_k]
+		if not (mv is String):
+			continue
+		var mid: String = (mv as String).strip_edges()
+		if mid == "":
+			continue
+		clean_pairs.append([str(cid), mid])
+	clean_pairs.sort_custom(func(a: Array, b: Array) -> bool: return str(a[0]) < str(b[0]))
+	for pair in clean_pairs:
+		out[str(pair[0])] = str(pair[1])
 	return out
 
 
@@ -1037,9 +1082,26 @@ static func validate_dict(d: Variant) -> String:
 		return "Character 'alive' must be a bool."
 	for k in ["npc_traits", "diagram", "diagram_preset_foreseen", "diagram_preset_ambush", "thien_phu", "linh_can", "cap_used", "fight_meters",
 			"techniques", "equip_slots", "skills", "pill_uses", "bt_fate", "formations", "interaction_flags", "slotted_phu_bao",
-			"breakthrough_ages", "player_milestones", "side_tree_ranks", "way_nodes_open", "way_glimpses_used", "scripted_dao", "prep_choice_presets", "gp_st_raw_used", "gp_access_toggles"]:
+			"breakthrough_ages", "player_milestones", "side_tree_ranks", "dao_do_masteries", "way_nodes_open", "way_glimpses_used", "scripted_dao", "prep_choice_presets", "gp_st_raw_used", "gp_access_toggles"]:
 		if data.has(k) and not (data[k] is Dictionary):
 			return "Character '%s' must be a Dictionary." % k
+	if data.has("dao_do_masteries"):
+		var dm_d: Dictionary = data["dao_do_masteries"] as Dictionary
+		for dm_k in dm_d.keys():
+			var valid_dm_k: bool = false
+			if dm_k is int and int(dm_k) >= 0:
+				valid_dm_k = true
+			elif dm_k is float and DataRegistry.is_json_int(dm_k) and int(dm_k) >= 0:
+				valid_dm_k = true
+			elif dm_k is String:
+				var dm_ks: String = (dm_k as String).strip_edges()
+				if dm_ks.is_valid_int() and dm_ks.to_int() >= 0:
+					valid_dm_k = true
+			if not valid_dm_k:
+				return "Character 'dao_do_masteries' key '%s' must be a non-negative integer cluster id." % str(dm_k)
+			var dm_v: Variant = dm_d[dm_k]
+			if not (dm_v is String) or (dm_v as String).strip_edges() == "":
+				return "Character 'dao_do_masteries.%s' must be a non-empty String mastery id." % str(dm_k)
 	if data.has("prep_choice_presets"):
 		var pcp_d: Dictionary = data["prep_choice_presets"] as Dictionary
 		for pcp_k in pcp_d.keys():
@@ -1286,6 +1348,7 @@ static func from_dict(d: Dictionary) -> Character:
 	c.tree_points = _as_int(d, "tree_points", 0)
 	c.tree_baseline = _as_str(d, "tree_baseline", "")
 	c.side_tree_ranks = normalize_side_tree_ranks(d.get("side_tree_ranks", {}))
+	c.dao_do_masteries = normalize_dao_do_masteries(d.get("dao_do_masteries", {}))
 	c.ways_unlocked = normalize_ways_unlocked(d.get("ways_unlocked", []))
 	c.way_nodes_open = normalize_way_nodes_open(d.get("way_nodes_open", {}))
 	c.way_glimpses_used = normalize_way_glimpses_used(d.get("way_glimpses_used", {}))

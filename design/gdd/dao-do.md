@@ -312,9 +312,41 @@ their values and ranges are in Formulas.
     measures (cluster joins, clusters per road node, cluster sizes by band, notables, keystone distances, open space)
     and runs rule 1's drawing checks.
 
+**Cluster Mastery (*Tinh Thông Đạo Cụm*)** *(Shipped 2026-12-03; `assets/data/dao_do_masteries.json`, `src/gameplay/dao_do/dao_do_mastery.gd`)*
+
+22. **Cluster Mastery is a separate secondary progression axis on the frozen v5 map.** It never spends or reduces the
+    566-point Đạo Đồ / Side-Tree / The Way pool (rule 2) and leaves `assets/data/dao_do_map.json` untouched:
+    - **Taxonomy (`19` groups × `5` options = `95` choices):** Every one of the `863` non-keystone clusters in
+      `dao_do_map.json` classifies deterministically at load time by W-weighted dominant `(stat, scope)` (with land
+      `area` tie-break) into one of `19` Mastery groups (`fire_offense`, `water_ice`, `wood_wind`, `earth_weight`,
+      `metal_blade`, `variant_chaos`, `crit_precision`, `art_tempo`, `penetration`, `ailment_curse`, `vitality_regen`,
+      `linh_luc_flow`, `guard_ward`, `evasion_shadow`, `soul_mind`, `companion`, `formation_alchemy`,
+      `cult_breakthrough`, `cult_talents`); `0` orphans. The `43` single-node keystone clusters are excluded (`""`).
+    - **Mastery Point budget (`budget_by_realm: [0, 1, 2, 4, 8]`):** Cumulative Mastery Points (*Tinh Thông Điểm*)
+      derive monotonically from `Character.level_peak` (`Ladder.realm_of_level(gd, level_peak)`): `0` at Luyện Khí (R0),
+      `1` at Trúc Cơ (R1), `2` at Kết Đan (R2), `4` at Nguyên Anh (R3), and `8` at Hóa Thần (R4) — doubling at Hóa Thần
+      to relieve late-game cluster exhaustion (`decision-log.md`, `2026-11-30`). Deriving from `level_peak` guarantees
+      monotonicity under level drops and automatic retroactive credit on legacy saves with zero migration script.
+    - **Unlock, uniqueness, & permanence:** A cluster's Mastery unlocks once the character allocates **`≥ 1` notable**
+      in that cluster (`1` Mastery per cluster). Each `mastery_id` is **globally unique** across the entire Đạo Đồ
+      (two unlocked clusters in the same group must pick distinct options). Commits are transactional all-or-nothing
+      via `GameSession.tree_mastery_apply` (`allow_reallocate: false` by default, configurable in data).
+    - **Modifiers & `cluster_amp_pct`:** Option modifiers use verified stats (`character_stat_labels.json`) at exact
+      (`1.0×`) values — both plain and tag-scoped — plus optional `cluster_amp_pct` (e.g. `+25%` scaled bonus on all
+      allocated Dao marks inside that cluster, evaluated with each mark's rule-4 purity `node_scale`). All three
+      `StatSheet` paths (`build`, `build_numeric`, `build_combat`) inject Cluster Masteries before Phase 7 artifact
+      control (`CombatPower.controlled()`) with O(1) empty fast-exit and exact parity, and `FighterCompiler` preserves
+      them in both `compile()` and `build_swap_baseline()`.
+    - **NPC gating & `SAVE_VERSION = 3`:** `dao_do_masteries.json` ships with **`npc_use: false`** (with
+      `npc_budget_by_realm: [0, 0, 1, 2, 3]` ready behind the flag) to protect Hóa Thần ladder headroom and keep all
+      `1,769/1,769` `cast_ratings.json` entries and `RatingService.cast_asset_digest()` valid without recalibration.
+      Persistence is strictly additive under **`SAVE_VERSION = 3`** via `Character.dao_do_masteries`
+      (`str(cluster_id) -> mastery_id`), omitted from `to_dict()` when empty so legacy golden saves and NPC records
+      remain byte-identical; `RatingService.build_sig()` hashes `dao_do_masteries` only when non-empty.
+
 **What the player cannot do:** refund or respec; start at a start its root does not hold; open a capability notable
 below Core Formation; open a Chaos-land node (817, the six pieces off it included) without Primordial Chaos or all five base elements above
-30 purity.
+30 purity; allocate a Cluster Mastery without an opened notable in that cluster or pick the same `mastery_id` twice globally.
 
 ### States and Transitions
 
@@ -1199,6 +1231,21 @@ Drafted with qa-lead.
 - **AC-KMD-57** [UI] Before spending, each Dao mark shows its value after rule 4 (including
   ×0.25 for an absent element). The path tool shows the route cost and total gain
   before committing.
+
+**Cluster Mastery (rule 22)**
+
+- **AC-KMD-103** [Logic] All `863` non-keystone clusters in `assets/data/dao_do_map.json` classify deterministically
+  to one of the `19` Mastery groups in `assets/data/dao_do_masteries.json` (`95` options, `0` orphans), and all `43`
+  single-node keystone clusters return `""`.
+- **AC-KMD-104** [Logic] Mastery Point budget `[0, 1, 2, 4, 8]` derives monotonically from `Character.level_peak`
+  (unchanged on level drops, retroactive on legacy saves without `dao_do_masteries`). Allocation requires `≥ 1`
+  allocated notable in the cluster, enforces global per-`mastery_id` uniqueness, and rolls back all-or-nothing on
+  any invalid pick in a batch.
+- **AC-KMD-105** [Logic/Save] `cluster_amp_pct` + plain/scoped option modifiers produce identical values across
+  `StatSheet.build`, `StatSheet.build_numeric`, and `StatSheet.build_combat` (and survive `FighterCompiler.compile`
+  and `build_swap_baseline`). `Character.dao_do_masteries` is omitted from `to_dict()` when empty, round-trips under
+  `SAVE_VERSION = 3` when populated, rejects malformed payloads in `validate_dict()`, and preserves `1,769/1,769`
+  `cast_ratings.json` digest validity under `npc_use: false`.
 
 **Retired 2026-11-10** (generated map, hidden clusters, fills, variant sectors, topology generator; never reused): AC-KMD-08, AC-KMD-09, AC-KMD-10, AC-KMD-11, AC-KMD-12, AC-KMD-17, AC-KMD-19, AC-KMD-20, AC-KMD-21, AC-KMD-22, AC-KMD-23, AC-KMD-24, AC-KMD-25, AC-KMD-26, AC-KMD-27, AC-KMD-28, AC-KMD-29, AC-KMD-30, AC-KMD-31, AC-KMD-32, AC-KMD-33, AC-KMD-34, AC-KMD-35, AC-KMD-36, AC-KMD-37, AC-KMD-38, AC-KMD-39, AC-KMD-47, AC-KMD-48, AC-KMD-49, AC-KMD-53, AC-KMD-58, AC-KMD-61, AC-KMD-62, AC-KMD-63, AC-KMD-64, AC-KMD-65, AC-KMD-66, AC-KMD-67, AC-KMD-68, AC-KMD-69, AC-KMD-70, AC-KMD-71, AC-KMD-72, AC-KMD-73, AC-KMD-74, AC-KMD-75, AC-KMD-76, AC-KMD-77, AC-KMD-78, AC-KMD-79, AC-KMD-80, AC-KMD-81, AC-KMD-82, AC-KMD-83, AC-KMD-84, AC-KMD-85, AC-KMD-86, AC-KMD-87, AC-KMD-88, AC-KMD-89, AC-KMD-90, AC-KMD-91, AC-KMD-92, AC-KMD-93, AC-KMD-94, AC-KMD-95.
 

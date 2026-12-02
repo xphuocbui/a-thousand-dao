@@ -266,6 +266,27 @@ Reduced Motion.
 - [ ] `[Screenshot]` Localization `+40%` / `en_PSEUDO`: verify `DaoDoScreen` (header, Start chooser, `D3 Node card`, Leave modal, `D4 Reply strip`) under `--locale=en_PSEUDO` at `1280×720` (`100%`) and `1920×1080` (`150%` scale cap) with zero missing `««...»»` markers and zero clipping.
 - [ ] `[Manual]` WCAG contrast (`>= 4.5:1` text on `D3 Node card` including `#8f9cff`/`#a79f8f` tuned if needed; `>= 3:1` links, icons, `DaoDoMinimap` frame, focus rings); red-green colorblind palette check (Wood vs. Fire); `75%` and `150%` UI scale; NVDA announces `D3 Node card` via `AccessibilityServer.LIVE_POLITE` on `Shift+arrows` / Search `Enter`.
 
+## Cluster Mastery Sigil & Picker Popover *(Added 2026-12-03)*
+
+Extends the frozen v5 Đạo Đồ canvas and `D1` toolbar with PoE-style **Cluster Mastery (*Tinh Thông Đạo Cụm*)** controls (`design/gdd/dao-do.md` rule 22, `assets/data/dao_do_masteries.json`, `GameQuery.dao_do` / `GameQuery.dao_do_cluster_mastery`, `GameSession.tree_mastery_apply`):
+
+- **`D1` Toolbar Mastery Badge:** Compact brass badge (`Mastery: X / Y`) beside the `Points` group showing unspent/total Mastery Points derived from `level_peak`. Its `TooltipLayer` tooltip lists the realm earning curve (`0 / 1 / 2 / 4 / 8` across Luyện Khí → Hóa Thần) and all currently active Cluster Masteries.
+- **`D2` Canvas Sigils (`DaoDoCanvas`):**
+  - **Collision-free anchors:** Precomputed once at `setup(tree)` for all `863` non-keystone clusters (the `43` keystone clusters render no sigil). Starts at cluster centroid; when any cluster node lies within `< 0.72` map units, deterministically picks the lowest-angle compass offset (`r = 0.85, 1.15, 1.45`) achieving `>= 0.72` units clearance.
+  - **Visual states & accessibility:** Drawn above medium/close zoom (`_scale >= icons_from * 0.75`, subtle pip further out). **Locked** clusters show a faint etched brass ring (`alpha 0.28`); **Unlocked & unallocated** (with unspent Mastery Points) draw a glowing gold octagonal sigil (static high-contrast ring under Reduced Motion); **Allocated / Planned** sigils fill with the group accent colour and a gold (`#E3B860`) or planned-cyan (`#9FD3FF`) ring, using distinct geometry + words so status never relies on colour alone.
+  - **Hit priority:** `node_at(p)` always takes precedence over `mastery_at(p)` so node clicking is never blocked. Clicking a locked sigil surfaces an inline `D3` hint naming the cluster's Mastery group and notable unlock rule.
+- **Anchored Mastery Picker Popover (`DaoDoScreen`):**
+  - Clicking an unlocked (or pending-notable-unlocked) cluster sigil opens a carved-hardwood & brass popover anchored beside the sigil (clamped inside the viewport and avoiding `DaoDoMinimap`), populated via pure-peek `GameQuery.dao_do_cluster_mastery(s, cluster_id, pending_nodes, pending_masteries, loc)` with VI/EN Tier-2 overlays (`assets/data/l10n/{vi,en}/dao_do_masteries.json`).
+  - **Header:** Localized group name, accent bar, notable status, and remaining Mastery Points (accounting for staged picks).
+  - **5 Option Rows (`>= 44 px` hit height, `>= 4.5:1` contrast):** Localized option name, concise stat/`cluster_amp_pct` summary, and explicit status badge: `Active` (committed), `Planned` (staged), `Taken in another cluster` (disabled by global uniqueness), or `Select` (stages into the pending plan).
+  - **Plan → Apply & `Esc` unwind:** Staged Mastery picks commit atomically alongside pending Đạo Đồ nodes (opening pending notables first, then invoking `tree_mastery_apply` via `BackgroundCall`), with `Clear Planned` / `Cancel` in the popover footer. `Esc` closes the open Mastery Picker popover before clearing node selection or exiting the screen.
+
+### Cluster Mastery Acceptance Criteria
+
+- [ ] `[GdUnit]` Pure-peek & L10n: `GameQuery.dao_do(s)` exposes `mastery_budget`, `mastery_spent`, `mastery_remaining`, `masteries`, `unlocked_mastery_clusters`, and `mastery_budget_by_realm`; `GameQuery.dao_do_cluster_mastery(...)` resolves VI and EN overlays, flags `taken_elsewhere` across clusters of the same group, previews pending notable unlocks, and leaves `session.to_dict()` and `session.rng` bit-identical.
+- [ ] `[GdUnit]` Canvas sigils & popover lifecycle: all `863` non-keystone sigil anchors maintain `>= 0.72` units clearance from cluster nodes; clicking an unlocked sigil opens the 5-option popover, staging updates pending mastery count, taken-elsewhere rows are disabled, `Esc`/Cancel dismisses cleanly, and `Apply` commits via `tree_mastery_apply`.
+- [ ] `[Screenshot]` `1920×1080` and `1280×720`: toolbar `Mastery: X / Y` badge, canvas cluster sigils, and anchored Mastery Picker popover render without clipping or overlapping `DaoDoMinimap`.
+
 ## Open Questions
 
 1. Node art: painted framed icons are wired; icon art polish waits for the release pass.

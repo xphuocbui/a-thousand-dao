@@ -494,6 +494,13 @@ func dao_do_config() -> Dictionary:
 	return file("dao_do_tree")
 
 
+## dao_do_masteries.json content, or {} when absent (graceful fallback for isolated test fixtures).
+func dao_do_masteries() -> Dictionary:
+	if registry == null or not registry.has_file("dao_do_masteries"):
+		return {}
+	return file("dao_do_masteries")
+
+
 ## The capability catalogue, in id order.
 func capabilities() -> Array:
 	return _arr(file("dao_do_capabilities"), "capabilities")

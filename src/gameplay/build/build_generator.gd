@@ -779,6 +779,12 @@ func _power_fp_matches(cd: Dictionary, rec: Dictionary) -> bool:
 	var wu_v: Variant = rec.get("ways_unlocked")
 	if int(cd.get("wu_n", 0)) != ((wu_v as Array).size() if wu_v is Array else 0):
 		return false
+	var dm_v: Variant = rec.get("dao_do_masteries")
+	var dm_n: int = (dm_v as Dictionary).size() if dm_v is Dictionary else 0
+	if int(cd.get("dm_n", 0)) != dm_n:
+		return false
+	if dm_n > 0 and str(cd.get("dm_k", "")) != JSON.stringify(dm_v as Dictionary, "", true):
+		return false
 	var ch_keys: Array = _combat_hall_keys(_gd)
 	if ch_keys.is_empty():
 		return true
@@ -857,6 +863,8 @@ func _make_power_entry(rec: Dictionary, prof: Dictionary, cap_mult: float) -> Di
 		"nat_id": str(rec.get("natal_item_id", "")),
 		"nat_p": bool(rec.get("natal_paused", false)),
 		"wu_n": (rec.get("ways_unlocked") as Array).size() if rec.get("ways_unlocked") is Array else 0,
+		"dm_n": (rec.get("dao_do_masteries") as Dictionary).size() if rec.get("dao_do_masteries") is Dictionary else 0,
+		"dm_k": JSON.stringify(rec.get("dao_do_masteries") as Dictionary, "", true) if (rec.get("dao_do_masteries") is Dictionary and not (rec.get("dao_do_masteries") as Dictionary).is_empty()) else "",
 		"prof": prof,
 		"cap_mult": cap_mult,
 	}
@@ -940,6 +948,8 @@ func _shallow_character_for_power(rec: Dictionary) -> Character:
 	c.tree_nodes = tn_v as Array if tn_v is Array else []
 	var str_v: Variant = rec.get("side_tree_ranks", null)
 	c.side_tree_ranks = str_v as Dictionary if str_v is Dictionary else {}
+	var dm_v: Variant = rec.get("dao_do_masteries", null)
+	c.dao_do_masteries = dm_v as Dictionary if dm_v is Dictionary else {}
 	var wu_v: Variant = rec.get("ways_unlocked", null)
 	c.ways_unlocked = wu_v as Array if wu_v is Array else []
 	var wno_v: Variant = rec.get("way_nodes_open", null)
@@ -992,6 +1002,7 @@ func _clear_power_char() -> void:
 	lc.road = {}
 	c.tree_nodes = []
 	c.side_tree_ranks = {}
+	c.dao_do_masteries = {}
 	c.ways_unlocked = []
 	c.way_nodes_open = {}
 	c.canonical_dao = ""
@@ -1523,11 +1534,151 @@ func _allocate_tree(c: Character, rng: RandomNumberGenerator, arch_id: String, b
 		if not route.is_empty():
 			open_tree_targets(c, _gd, _tree, route)
 	if c.tree_points <= 0:
+		_allocate_masteries(c, _gd, _tree)
 		return
 	var focus: Array = _gd.archetype(arch_id).get("tree_focus", []).duplicate()
 	if focus.is_empty():
 		focus = [c.linh_can.strongest_element()]
 	allocate(c, rng, focus, {}, budget_ms_override)
+	_allocate_masteries(c, _gd, _tree)
+
+
+## Gated deterministic NPC Đạo Đồ Cluster Mastery allocator (Expansion 3 Lane M3).
+## Strictly respects `dao_do_masteries.json["npc_use"]`: while `false`, exits immediately with zero
+## RNG draws and zero NPC/cast mutations (protecting `cast_ratings.json` and R4 ladder headroom).
+## When `true`, deterministically allocates up to `min(npc_budget_by_realm[peak_realm], points_total)`
+## masteries across unlocked clusters using keyed `RngUtils.stable_hash` tie-breaks (0 shared RNG draws).
+static func _allocate_masteries(c: Character, gd: GameData, tree: DaoDoTree) -> void:
+	if c == null or c.is_player or c.is_beast or gd == null or tree == null:
+		return
+	if not DaoDoMastery.npc_use(gd):
+		return
+	var npc_curve: Array = DaoDoMastery.npc_budget_by_realm(gd)
+	if npc_curve.is_empty():
+		return
+	var r_idx: int = clampi(DaoDoMastery.peak_realm(c, gd), 0, npc_curve.size() - 1)
+	var npc_cap: int = maxi(0, int(npc_curve[r_idx]))
+	var total_cap: int = mini(npc_cap, DaoDoMastery.points_total(c, gd))
+	var slots_left: int = maxi(0, total_cap - DaoDoMastery.points_spent(c))
+	if slots_left <= 0:
+		return
+	var unlocked: Array[int] = DaoDoMastery.unlocked_clusters(c, tree)
+	if unlocked.is_empty():
+		return
+	var opened_in_cluster: Dictionary = {}
+	for raw_nid in c.tree_nodes:
+		var nd: Dictionary = tree.node(int(raw_nid))
+		if nd.has("cluster") and nd["cluster"] != null:
+			var ncid: int = int(nd["cluster"])
+			opened_in_cluster[ncid] = int(opened_in_cluster.get(ncid, 0)) + 1
+	var focus: Array = gd.archetype(c.archetype).get("tree_focus", []).duplicate()
+	if focus.is_empty() and c.linh_can != null:
+		var strong: String = c.linh_can.strongest_element()
+		if strong != "":
+			focus = [strong]
+	var focus_groups: Dictionary = {}
+	for f_v in focus:
+		var f: String = str(f_v)
+		match f:
+			"hoa": focus_groups["fire_offense"] = true
+			"thuy", "bang": focus_groups["water_ice"] = true
+			"moc", "phong": focus_groups["wood_wind"] = true
+			"tho": focus_groups["earth_weight"] = true
+			"kim": focus_groups["metal_blade"] = true
+			"loi", "quang", "am", "hon_don": focus_groups["variant_chaos"] = true
+	var has_companions: bool = not c.beasts.is_empty() or not c.insect_colonies.is_empty()
+	var cands: Array = []
+	for cid in unlocked:
+		var ckey: String = str(cid)
+		if c.dao_do_masteries.has(ckey):
+			continue
+		var gid: String = DaoDoMastery.cluster_group(tree, cid)
+		if gid == "":
+			continue
+		var g_score: float = _mastery_group_priority(gid, focus_groups, c.archetype, has_companions)
+		var inv_n: int = int(opened_in_cluster.get(cid, 1))
+		for raw_opt in DaoDoMastery.group_options(gd, gid):
+			if not (raw_opt is Dictionary):
+				continue
+			var opt: Dictionary = raw_opt as Dictionary
+			var mid: String = str(opt.get("id", "")).strip_edges()
+			if mid == "":
+				continue
+			var score: float = g_score
+			var amp_pct: float = float(opt.get("cluster_amp_pct", 0.0))
+			if amp_pct > 0.0:
+				score += minf(2.5, float(inv_n) * 0.45)
+			var mods_v: Variant = opt.get("mods", null)
+			if mods_v is Array:
+				for raw_m in mods_v as Array:
+					if raw_m is Dictionary:
+						var st: String = str((raw_m as Dictionary).get("stat", ""))
+						if _is_combat_mastery_stat(st):
+							score += 0.8
+			var tie: int = RngUtils.stable_hash("npc_mastery:%s:%d:%s" % [c.id, cid, mid])
+			cands.append({"cluster_id": cid, "mastery_id": mid, "score": score, "tie": tie})
+	if cands.is_empty():
+		return
+	cands.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var sa: float = float(a["score"])
+		var sb: float = float(b["score"])
+		if not is_equal_approx(sa, sb):
+			return sa > sb
+		var ta: int = int(a["tie"])
+		var tb: int = int(b["tie"])
+		if ta != tb:
+			return ta < tb
+		var ca: int = int(a["cluster_id"])
+		var cb: int = int(b["cluster_id"])
+		return ca < cb if ca != cb else str(a["mastery_id"]) < str(b["mastery_id"])
+	)
+	var sim: Dictionary = Character.normalize_dao_do_masteries(c.dao_do_masteries)
+	var picks: Dictionary = {}
+	for cand_v in cands:
+		if picks.size() >= slots_left:
+			break
+		var cand: Dictionary = cand_v as Dictionary
+		var cid: int = int(cand["cluster_id"])
+		var mid: String = str(cand["mastery_id"])
+		var ckey: String = str(cid)
+		if sim.has(ckey):
+			continue
+		var chk: Dictionary = DaoDoMastery.can_allocate(c, gd, tree, cid, mid, sim)
+		if bool(chk.get("ok", false)):
+			sim[ckey] = mid
+			picks[ckey] = mid
+	if not picks.is_empty():
+		DaoDoMastery.apply_masteries(c, gd, tree, picks)
+
+
+static func _mastery_group_priority(gid: String, focus_groups: Dictionary, arch_id: String, has_companions: bool) -> float:
+	if focus_groups.has(gid):
+		return 3.0
+	match gid:
+		"metal_blade":
+			return 2.6 if (arch_id == "kiem_tu" or arch_id == "luyen_khi") else 2.0
+		"vitality_regen", "guard_ward", "linh_luc_flow", "crit_precision", "art_tempo", "penetration", "soul_mind", "ailment_curse":
+			return 2.2
+		"companion":
+			return 2.5 if (has_companions or arch_id == "ngu_thu") else 0.3
+		"formation_alchemy", "evasion_shadow":
+			return 1.2
+		"fire_offense", "water_ice", "wood_wind", "earth_weight", "variant_chaos":
+			return 1.4
+		_:
+			return 0.4
+
+
+static func _is_combat_mastery_stat(stat: String) -> bool:
+	match stat:
+		"khi_huyet_pct", "defense_pct", "linh_luc_pct", "health_regen_pct", "health_regen_inc_pct", \
+		"linh_luc_regen_pct", "linh_luc_regen_inc_pct", "attack_pct", "crit_damage_pct", "crit_chance_pct", \
+		"art_speed_pct", "basic_speed_pct", "art_cost_pct", "resist_pct", "resist_pen_pct", "pierce_pct", \
+		"body_shield_pct", "ward_efficiency_pct", "artifact_power_pct", "artifact_defense_pct", "artifact_slots", \
+		"leech_health_pct", "leech_linh_luc_pct", "stack_grant", "stack_effect_pct", "than_thuc_pct", "soul_res_pct":
+			return true
+		_:
+			return false
 
 
 ## Computes the deterministic pre-jitter frontier score for Đạo Đồ node [param node_id] under [param c] and [param focus]
@@ -2002,6 +2153,10 @@ func _write_build_fields(rec: Dictionary, c: Character, update_power: bool, extr
 	rec["tree_nodes"] = c.tree_nodes.duplicate()
 	rec["tree_points"] = c.tree_points
 	rec["tree_baseline"] = c.tree_baseline
+	if not c.dao_do_masteries.is_empty():
+		rec["dao_do_masteries"] = Character.normalize_dao_do_masteries(c.dao_do_masteries)
+	elif rec.has("dao_do_masteries"):
+		rec.erase("dao_do_masteries")
 	if not c.ways_unlocked.is_empty() or rec.has("ways_unlocked"):
 		rec["ways_unlocked"] = Character.normalize_ways_unlocked(c.ways_unlocked)
 	if not c.way_nodes_open.is_empty() or rec.has("way_nodes_open"):
@@ -2086,6 +2241,7 @@ func _apply_stage_up_steps(
 				c.tree_nodes = [start_nid]
 		if not c.tree_nodes.is_empty():
 			allocate(c, step_rng, _focus_of(c), {}, budget_ms_override)
+	_allocate_masteries(c, _gd, _tree)
 	# Mid-life Cap #3 Natal tenure banking (npc-builds.md Rule 6a step 3 & Rule 7):
 	# bank prior 1x tenure and reset natal_anchor_season = now_season so only future seasons accrue at 2x (zero retroactive doubling).
 	if not had_cap3 and c.has_capability(3) and c.natal_item_id != "" and not c.natal_paused and c.natal_anchor_season >= 0:
@@ -2230,8 +2386,9 @@ func on_stage_up(
 	var has_diag: bool = diag_v is Dictionary and not (diag_v as Dictionary).is_empty()
 	var track_diag: bool = _gd != null and _gd.registry != null and _gd.registry.has_file(Diagrams.FILE) \
 			and (bool(Diagrams.cfg(_gd).get("npc_use", false)) or has_diag)
+	var track_mastery: bool = DaoDoMastery.npc_use(_gd)
 	# In-place native fast path: zero Character.from_dict(), zero deep copies of unchanged fields, zero _db.put().
-	if not track_diag and not force_gdscript_allocator and _tree != null \
+	if not track_diag and not track_mastery and not force_gdscript_allocator and _tree != null \
 			and rec.has("linh_can") and rec.has("tree_nodes") and rec.has("capabilities") \
 			and rec.has("techniques") and rec.has("tree_baseline") and _ensure_native_handles():
 		var realm_index: int = int(rec.get("realm_index", 0))

@@ -1,0 +1,444 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "dao_do_masteries",
+  "records": {
+    "fire_cluster_amp": {
+      "name": "Blazing Confluence (Liệt Hỏa Hội Tụ)",
+      "desc": "+25% effect of all allocated Dao marks in this cluster; +8% Fire art attack."
+    },
+    "fire_burn_surge": {
+      "name": "Kindling Surge (Phần Hỏa Tăng Tầng)",
+      "desc": "+1 Fire debuff stack granted whenever you inflict Fire debuff stacks."
+    },
+    "fire_resist_pen": {
+      "name": "Cinder Piercing (Xích Diễm Xuyên Kháng)",
+      "desc": "+100 Fire resistance penetration."
+    },
+    "fire_burn_potency": {
+      "name": "Furnace Blaze (Lò Viêm Khắc Cốt)",
+      "desc": "+32% Fire debuff stack effect."
+    },
+    "fire_haste_ignition": {
+      "name": "Blazing Tempo (Hỏa Thế Tật Phát)",
+      "desc": "+14% Fire art cast speed; +25% Fire debuff stack duration."
+    },
+    "group:fire_offense": {
+      "name": "Fire Mastery (Hỏa Đạo Tinh Thông)"
+    },
+    "water_cluster_amp": {
+      "name": "Deep Current Confluence (Huyền Thủy Hội Tụ)",
+      "desc": "+25% effect of all allocated Dao marks in this cluster; +8% Water art attack."
+    },
+    "water_frost_surge": {
+      "name": "Frostbite Surge (Hàn Sương Tăng Tầng)",
+      "desc": "+1 Ice debuff stack granted whenever you inflict Ice debuff stacks."
+    },
+    "water_cold_pen": {
+      "name": "Glacial Piercing (Băng Phách Xuyên Kháng)",
+      "desc": "+100 Cold resistance penetration."
+    },
+    "water_ice_potency": {
+      "name": "Permafrost Grip (Vĩnh Đống Hàn Uy)",
+      "desc": "+32% Ice debuff stack effect; +25% Ice debuff stack duration."
+    },
+    "water_tide_flow": {
+      "name": "Ebb and Tide Flow (Thủy Triều Lưu Chuyển)",
+      "desc": "+30% Water buff stack effect; -10% Water art Spiritual Power cost."
+    },
+    "group:water_ice": {
+      "name": "Water & Ice Mastery (Thủy Băng Tinh Thông)"
+    },
+    "wood_cluster_amp": {
+      "name": "Verdant Confluence (Thanh Mộc Hội Tụ)",
+      "desc": "+25% effect of all allocated Dao marks in this cluster; +8% Wood art attack."
+    },
+    "wood_poison_surge": {
+      "name": "Venomous Briar (Độc Đằng Tăng Tầng)",
+      "desc": "+1 Wood debuff stack granted whenever you inflict Wood debuff stacks."
+    },
+    "wood_venom_potency": {
+      "name": "Blighted Canopy (Bách Độc Thấm Tủy)",
+      "desc": "+32% Wood debuff stack effect; +25% Wood debuff stack duration."
+    },
+    "wood_gale_stride": {
+      "name": "Gale Cadence (Thanh Phong Tật Bộ)",
+      "desc": "+14% Wind art cast speed; +28% Wind buff stack effect."
+    },
+    "wood_living_bough": {
+      "name": "Evergreen Sap (Sinh Cơ Bất Tức)",
+      "desc": "+32% Wood buff stack effect; +14% healing power."
+    },
+    "group:wood_wind": {
+      "name": "Wood & Wind Mastery (Mộc Phong Tinh Thông)"
+    },
+    "earth_cluster_amp": {
+      "name": "Mountain Confluence (Hậu Thổ Hội Tụ)",
+      "desc": "+25% effect of all allocated Dao marks in this cluster; +8% Earth art attack."
+    },
+    "earth_quaking_surge": {
+      "name": "Tremor Weight (Địa Chấn Trầm Áp)",
+      "desc": "+1 Earth debuff stack granted whenever you inflict Earth debuff stacks."
+    },
+    "earth_stone_bulwark": {
+      "name": "Unyielding Loam (Bàn Thạch Cố Thủ)",
+      "desc": "+32% Earth buff stack effect; +6% defense."
+    },
+    "earth_crushing_weight": {
+      "name": "Crushing Mass (Trọng Nhạc Đè Trận)",
+      "desc": "+16% Earth art attack; +15% foe ward drain bill on hit."
+    },
+    "earth_slow_grasp": {
+      "name": "Mire Snare (Trầm Thổ Trói Chân)",
+      "desc": "+30% Earth debuff stack effect; +30% Earth debuff stack duration."
+    },
+    "group:earth_weight": {
+      "name": "Earth Mastery (Thổ Nhạc Tinh Thông)"
+    },
+    "metal_cluster_amp": {
+      "name": "Forged Confluence (Canh Kim Hội Tụ)",
+      "desc": "+25% effect of all allocated Dao marks in this cluster; +8% Metal art attack."
+    },
+    "metal_extra_slot": {
+      "name": "Extra Treasure Conduit (Ngự Bảo Tăng Vị)",
+      "desc": "+1 extra Magic Treasure slot."
+    },
+    "metal_artifact_power": {
+      "name": "Sovereign Relic (Pháp Bảo Uy Linh)",
+      "desc": "+9% Magic Treasure power."
+    },
+    "metal_sword_edge": {
+      "name": "Keen Sword Intent (Kiếm Ý Lăng Lệ)",
+      "desc": "+14% Sword art attack; +12% Sword art cast speed."
+    },
+    "metal_forge_craft": {
+      "name": "Hundred-Fold Tempering (Bách Luyện Bảo Khí)",
+      "desc": "+5% Artifact Refining success; +8 artifact grade upgrade chance."
+    },
+    "group:metal_blade": {
+      "name": "Metal & Artifact Mastery (Kim Khí Tinh Thông)"
+    },
+    "variant_cluster_amp": {
+      "name": "Primordial Confluence (Dị Nguyên Hội Tụ)",
+      "desc": "+25% effect of all allocated Dao marks in this cluster; +8% Chaos damage attack."
+    },
+    "variant_thunder_surge": {
+      "name": "Heavenly Bolt Surge (Cửu Lôi Tăng Tầng)",
+      "desc": "+1 Thunder debuff stack granted whenever you inflict Thunder debuff stacks."
+    },
+    "variant_lightning_pen": {
+      "name": "Thunder Piercing (Lôi Đình Xuyên Kháng)",
+      "desc": "+100 Lightning resistance penetration."
+    },
+    "variant_light_radiance": {
+      "name": "Radiant Judgement (Quang Minh Phán Quyết)",
+      "desc": "+16% Light damage attack; +60 Light resistance penetration."
+    },
+    "variant_dark_chaos": {
+      "name": "Abyssal Erosion (Ám Hồn Hỗn Độn)",
+      "desc": "+32% Darkness debuff stack effect; +60 Chaos resistance penetration."
+    },
+    "group:variant_chaos": {
+      "name": "Variant & Chaos Mastery (Dị Nguyên Tinh Thông)"
+    },
+    "crit_cluster_amp": {
+      "name": "Razor Confluence (Bạo Kích Hội Tụ)",
+      "desc": "+25% effect of all allocated Dao marks in this cluster; +5% critical strike chance."
+    },
+    "crit_devastation": {
+      "name": "Fatal Severance (Tuyệt Mệnh Chí Mạng)",
+      "desc": "+40% critical strike damage."
+    },
+    "crit_sure_strike": {
+      "name": "Unerring Sight (Bách Phát Bách Trúng)",
+      "desc": "+12% critical strike chance; +16% accuracy."
+    },
+    "crit_spirit_return": {
+      "name": "Returning Spark (Chí Mạng Hồi Linh)",
+      "desc": "+1.25% Spiritual Power recovered on critical strike."
+    },
+    "crit_weakpoint_pierce": {
+      "name": "Seam Splitter (Phá Giáp Xuyên Khích)",
+      "desc": "+10% pierce; +6% critical strike chance."
+    },
+    "group:crit_precision": {
+      "name": "Critical Mastery (Bạo Kích Tinh Thông)"
+    },
+    "tempo_cluster_amp": {
+      "name": "Swift Confluence (Thi Pháp Hội Tụ)",
+      "desc": "+25% effect of all allocated Dao marks in this cluster; +6% art cast speed."
+    },
+    "tempo_frugal_arts": {
+      "name": "Measured Expenditure (Tiết Linh Thi Pháp)",
+      "desc": "-14% art Spiritual Power cost."
+    },
+    "tempo_reservation": {
+      "name": "Deep Reserve (Bảo Lưu Tinh Diệu)",
+      "desc": "+14% reservation efficiency."
+    },
+    "tempo_rapid_casting": {
+      "name": "Unbroken Cadence (Liên Hoàn Xuất Chiêu)",
+      "desc": "+16% art cast speed."
+    },
+    "tempo_basic_flow": {
+      "name": "Relentless Strike (Cơ Bản Lưu Chuyển)",
+      "desc": "+26% basic strike speed; +0.30% Spiritual Power recovered on hit."
+    },
+    "group:art_tempo": {
+      "name": "Art Tempo Mastery (Thi Pháp Tinh Thông)"
+    },
+    "pen_cluster_amp": {
+      "name": "Sundering Confluence (Phá Phòng Hội Tụ)",
+      "desc": "+25% effect of all allocated Dao marks in this cluster; +30 all resistance penetration."
+    },
+    "pen_all_resist": {
+      "name": "Universal Sundering (Vạn Pháp Xuyên Kháng)",
+      "desc": "+85 all resistance penetration."
+    },
+    "pen_physical_rend": {
+      "name": "Armor Rend (Phá Giáp Đoạn Cương)",
+      "desc": "+110 Physical resistance penetration."
+    },
+    "pen_realm_pierce": {
+      "name": "Realm-Breaking Edge (Vượt Cảnh Xuyên Phá)",
+      "desc": "+12% pierce against realm suppression and guard."
+    },
+    "pen_ward_crusher": {
+      "name": "Ward Drainer (Khắc Phá Hộ Thuẫn)",
+      "desc": "+22% foe ward drain bill on hit; +5% pierce."
+    },
+    "group:penetration": {
+      "name": "Penetration Mastery (Phá Phòng Tinh Thông)"
+    },
+    "ailment_cluster_amp": {
+      "name": "Hex Confluence (Chú Pháp Hội Tụ)",
+      "desc": "+25% effect of all allocated Dao marks in this cluster; +8% curse effect."
+    },
+    "ailment_curse_potency": {
+      "name": "Binding Malice (Chú Thuật Thâm Cốt)",
+      "desc": "+24% curse effect."
+    },
+    "ailment_long_affliction": {
+      "name": "Lingering Affliction (Trường Cửu Khốn Ách)",
+      "desc": "+25% status duration."
+    },
+    "ailment_stack_linger": {
+      "name": "Enduring Mark (Ấn Ký Nan Tiêu)",
+      "desc": "+36% element stack duration."
+    },
+    "ailment_curse_tempo": {
+      "name": "Rapid Hexing (Tốc Chú Tiết Linh)",
+      "desc": "-12% Curse art Spiritual Power cost; +14% Curse art cast speed."
+    },
+    "group:ailment_curse": {
+      "name": "Ailment & Curse Mastery (Trạng Thái Chú Pháp Tinh Thông)"
+    },
+    "vitality_cluster_amp": {
+      "name": "Bloodline Confluence (Khí Huyết Hội Tụ)",
+      "desc": "+25% effect of all allocated Dao marks in this cluster; +6% Vitality."
+    },
+    "vitality_blood_sea": {
+      "name": "Sea of Vitality (Khí Huyết Như Hải)",
+      "desc": "+15% Vitality."
+    },
+    "vitality_steady_regen": {
+      "name": "Undying Pulse (Sinh Cơ Bất Tuyệt)",
+      "desc": "+1.0% Vitality regenerated per pulse."
+    },
+    "vitality_mending_surge": {
+      "name": "Mending Surge (Hồi Xuân Dưỡng Thể)",
+      "desc": "+24% Vitality regeneration increase; +14% healing received."
+    },
+    "vitality_blood_leech": {
+      "name": "Sanguine Drain (Hấp Huyết Dưỡng Nguyên)",
+      "desc": "+3.0% Vitality leech; +10% healing power."
+    },
+    "group:vitality_regen": {
+      "name": "Vitality & Regen Mastery (Khí Huyết Sinh Cơ Tinh Thông)"
+    },
+    "linhluc_cluster_amp": {
+      "name": "Spirit Sea Confluence (Linh Hải Hội Tụ)",
+      "desc": "+25% effect of all allocated Dao marks in this cluster; +5% Spiritual Power."
+    },
+    "linhluc_deep_pool": {
+      "name": "Vast Spirit Sea (Linh Hải Hạo Hãn)",
+      "desc": "+12% Spiritual Power."
+    },
+    "linhluc_spring": {
+      "name": "Endless Spring (Linh Tuyền Bất Kiệt)",
+      "desc": "+0.50% Spiritual Power regenerated per pulse."
+    },
+    "linhluc_circulation": {
+      "name": "Smooth Circulation (Chu Thiên Lưu Chuyển)",
+      "desc": "+14% Spiritual Power regeneration increase; -6% art Spiritual Power cost."
+    },
+    "linhluc_siphon": {
+      "name": "Spirit Siphon (Hấp Linh Bổ Nguyên)",
+      "desc": "+4.5% Spiritual Power leech; +0.20% Spiritual Power recovered on hit."
+    },
+    "group:linh_luc_flow": {
+      "name": "Spiritual Power Mastery (Linh Lực Lưu Chuyển Tinh Thông)"
+    },
+    "guard_cluster_amp": {
+      "name": "Bastion Confluence (Trấn Thủ Hội Tụ)",
+      "desc": "+25% effect of all allocated Dao marks in this cluster; +4% defense."
+    },
+    "guard_body_shield": {
+      "name": "Ironclad Aura (Hộ Thể Cương Khí)",
+      "desc": "+18% body shield."
+    },
+    "guard_ward_mastery": {
+      "name": "Refined Ward Efficiency (Hộ Thuẫn Tinh Luyện)",
+      "desc": "+10% ward efficiency; +20% cast ward duration."
+    },
+    "guard_all_resist": {
+      "name": "Five-Element Bulwark (Ngũ Hành Kháng Ngự)",
+      "desc": "+180 all resistance points."
+    },
+    "guard_solid_block": {
+      "name": "Steadfast Parry (Kiên Thủ Đỡ Đòn)",
+      "desc": "+22 block rating; +7% defense."
+    },
+    "group:guard_ward": {
+      "name": "Guard & Ward Mastery (Hộ Thuẫn Trấn Thủ Tinh Thông)"
+    },
+    "evasion_cluster_amp": {
+      "name": "Mirage Confluence (Thân Pháp Hội Tụ)",
+      "desc": "+25% effect of all allocated Dao marks in this cluster; +2.5% evade."
+    },
+    "evasion_phantom_step": {
+      "name": "Phantom Step (Huyễn Ảnh Thân Pháp)",
+      "desc": "+6.5% evade."
+    },
+    "evasion_shadow_veil": {
+      "name": "Concealing Veil (Ẩn Tức Tàng Hình)",
+      "desc": "+6.5 stealth; +6% escape chance."
+    },
+    "evasion_wind_escape": {
+      "name": "Fleeting Escape (Độn Pháp Thoát Thân)",
+      "desc": "+11% escape chance; +2.5% evade."
+    },
+    "evasion_horizon_stride": {
+      "name": "Horizon Stride (Súc Địa Du Hành)",
+      "desc": "+30% travel speed; +3.0 stealth."
+    },
+    "group:evasion_shadow": {
+      "name": "Evasion & Shadow Mastery (Thân Pháp Ẩn Độn Tinh Thông)"
+    },
+    "soul_cluster_amp": {
+      "name": "Primordial Mind Confluence (Thần Hồn Hội Tụ)",
+      "desc": "+25% effect of all allocated Dao marks in this cluster; +3.5% Divine Sense."
+    },
+    "soul_divine_sense": {
+      "name": "Expansive Divine Sense (Thần Thức Hạo Nhiên)",
+      "desc": "+9% Divine Sense."
+    },
+    "soul_unshaken_heart": {
+      "name": "Unshaken Dao Heart (Đạo Tâm Bất Động)",
+      "desc": "+14% soul resistance; +6% Heart Demon resistance."
+    },
+    "soul_spirit_lance": {
+      "name": "Soul-Piercing Edge (Thần Niệm Trảm Hồn)",
+      "desc": "+12 soul damage multiplier."
+    },
+    "soul_clear_mind": {
+      "name": "Lucid Resistance (Thanh Minh Trấn Tà)",
+      "desc": "+22% status resistance; +18% timer delay resistance."
+    },
+    "group:soul_mind": {
+      "name": "Soul & Mind Mastery (Thần Hồn Đạo Tâm Tinh Thông)"
+    },
+    "companion_cluster_amp": {
+      "name": "Beast Bond Confluence (Linh Thú Hội Tụ)",
+      "desc": "+25% effect of all allocated Dao marks in this cluster; +8% companion power."
+    },
+    "companion_extra_slot": {
+      "name": "Expanded Menagerie (Ngự Thú Tăng Ô)",
+      "desc": "+1 Spirit Beast slot; +8 taming chance."
+    },
+    "companion_ferocity": {
+      "name": "Primal Ferocity (Linh Thú Hung Uy)",
+      "desc": "+22% companion power."
+    },
+    "companion_endurance": {
+      "name": "Resilient Kin (Linh Thú Cương Kiện)",
+      "desc": "+30% companion Vitality and endurance."
+    },
+    "companion_swarm_command": {
+      "name": "Swarm Coordination (Trùng Đàn Đồng Bộ)",
+      "desc": "+25% swarm control budget; +18% companion speed."
+    },
+    "group:companion": {
+      "name": "Spirit Beast Mastery (Linh Thú Trùng Đàn Tinh Thông)"
+    },
+    "craft_cluster_amp": {
+      "name": "Hundred-Arts Confluence (Bách Nghệ Hội Tụ)",
+      "desc": "+25% effect of all allocated Dao marks in this cluster; +4% formation power."
+    },
+    "craft_formation_master": {
+      "name": "Grand Array Resonance (Đại Trận Uy Lực)",
+      "desc": "+10% formation power; +0.08 Spiritual Qi density."
+    },
+    "craft_pill_purity": {
+      "name": "Pure Pill Refinement (Linh Đan Tịnh Hóa)",
+      "desc": "+9% pill effect; +6% Pill Toxicity resistance; +0.80 Pill Toxicity decay per season."
+    },
+    "craft_bountiful_furnace": {
+      "name": "Bountiful Furnace (Đan Lô Phong Thu)",
+      "desc": "+1 pill per brew; +4% Alchemy success."
+    },
+    "craft_talisman_arsenal": {
+      "name": "Endless Talisman Stock (Phù Lục Sung Túc)",
+      "desc": "+2 talisman fight stock; +15% talisman power; +8 talisman preservation."
+    },
+    "group:formation_alchemy": {
+      "name": "Formation & Pill Mastery (Trận Đan Bách Nghệ Tinh Thông)"
+    },
+    "cult_cluster_amp": {
+      "name": "Dao-Seeking Confluence (Tu Hành Hội Tụ)",
+      "desc": "+25% effect of all allocated Dao marks in this cluster; +2% cultivation speed."
+    },
+    "cult_swift_meditation": {
+      "name": "Swift Meditation (Tĩnh Tâm Tốc Tiến)",
+      "desc": "+6% cultivation speed."
+    },
+    "cult_ascension_step": {
+      "name": "Steadfast Breakthrough (Phá Cảnh Diên Thọ)",
+      "desc": "+2.0% breakthrough chance; +3.5% lifespan."
+    },
+    "cult_destiny_bounty": {
+      "name": "Destined Windfall (Cơ Duyên Phong Hậu)",
+      "desc": "+28% Fortuitous Encounter frequency; +15% mission income."
+    },
+    "cult_spirit_garden": {
+      "name": "Flourishing Spirit Field (Linh Điền Phồn Thịnh)",
+      "desc": "+2 Spirit Field plots; +12% herb growth speed."
+    },
+    "group:cult_breakthrough": {
+      "name": "Cultivation & Destiny Mastery (Tu Hành Cơ Duyên Tinh Thông)"
+    },
+    "talent_cluster_amp": {
+      "name": "Innate Confluence (Thiên Phú Hội Tụ)",
+      "desc": "+25% effect of all allocated Dao marks in this cluster; +1.0 Comprehension."
+    },
+    "talent_five_harmony": {
+      "name": "Five-Talent Harmony (Ngũ Tài Điều Hòa)",
+      "desc": "+2.0 to Soul Strength, Physique, Comprehension, Dao Heart, and Fortune."
+    },
+    "talent_body_soul": {
+      "name": "Tempered Body and Soul (Thân Hồn Song Tu)",
+      "desc": "+3.5 Physique; +3.5 Soul Strength."
+    },
+    "talent_insight_heart": {
+      "name": "Lucid Insight and Dao Heart (Ngộ Đạo Minh Tâm)",
+      "desc": "+2.5 Comprehension; +3.5 Dao Heart."
+    },
+    "talent_fortune_presence": {
+      "name": "Auspicious Presence (Khí Vận Mị Lực)",
+      "desc": "+2.5 Fortune; +8.0 Presence."
+    },
+    "group:cult_talents": {
+      "name": "Innate Talent Mastery (Thiên Phú Tinh Thông)"
+    }
+  }
+}

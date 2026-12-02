@@ -10882,3 +10882,126 @@ msgstr "{value} / {max}"
 
 msgid "ui.fight.dao_prep_choice_tip"
 msgstr "{way} — {effect} ({mode})"
+
+msgid "ui.dao_do.mastery.badge"
+msgstr "◆ Mastery: {remaining}/{budget}"
+
+msgid "ui.dao_do.mastery.badge_staged"
+msgstr "◆ Mastery: {remaining}/{budget} (-{staged})"
+
+msgid "ui.dao_do.mastery.badge_a11y"
+msgstr "Cluster Mastery points: {remaining} of {budget} remaining."
+
+msgid "ui.dao_do.mastery.tip_title"
+msgstr "Cluster Mastery (Tinh Thông Đạo Cụm)"
+
+msgid "ui.dao_do.mastery.tip_fact"
+msgstr "{remaining} remaining · {spent} active · {budget} total"
+
+msgid "ui.dao_do.mastery.tip_fact_staged"
+msgstr "{remaining} remaining · {staged} staged · {spent} active · {budget} total"
+
+msgid "ui.dao_do.mastery.tip_summary"
+msgstr "Allocate any Notable in a cluster to unlock its Mastery sigil. Each Mastery option can only be chosen once across the entire Đạo Đồ."
+
+msgid "ui.dao_do.mastery.tip_curve"
+msgstr "Budget by peak realm: {curve}"
+
+msgid "ui.dao_do.mastery.tip_active_hdr"
+msgstr "Active Masteries ({count}):"
+
+msgid "ui.dao_do.mastery.tip_staged_hdr"
+msgstr "Staged Masteries ({count}):"
+
+msgid "ui.dao_do.mastery.tip_none"
+msgstr "No Cluster Masteries active yet."
+
+msgid "ui.dao_do.mastery.card_subtitle"
+msgstr "Cluster Mastery"
+
+msgid "ui.dao_do.mastery.card_locked"
+msgstr "Allocate any Notable in this cluster to unlock its {group} sigil."
+
+msgid "ui.dao_do.mastery.card_click_choose"
+msgstr "Click sigil to choose a Mastery ({remaining} remaining)."
+
+msgid "ui.dao_do.mastery.card_no_points"
+msgstr "Unlocked — no Mastery points remaining."
+
+msgid "ui.dao_do.mastery.card_active_hint"
+msgstr "Active Mastery (click sigil to inspect)."
+
+msgid "ui.dao_do.mastery.card_staged_hint"
+msgstr "Staged — click sigil to change or clear."
+
+msgid "ui.dao_do.mastery.popover_a11y"
+msgstr "Cluster Mastery picker for {group}"
+
+msgid "ui.dao_do.mastery.popover_points"
+msgstr "Mastery points: {remaining} / {budget}"
+
+msgid "ui.dao_do.mastery.popover_pending_unlock"
+msgstr "Unlocked via pending route — Apply commits route and Mastery together."
+
+msgid "ui.dao_do.mastery.popover_committed_note"
+msgstr "Committed Mastery on this cluster (permanent)."
+
+msgid "ui.dao_do.mastery.status_active"
+msgstr "Active"
+
+msgid "ui.dao_do.mastery.status_staged"
+msgstr "Staged"
+
+msgid "ui.dao_do.mastery.status_taken"
+msgstr "Taken"
+
+msgid "ui.dao_do.mastery.status_unavailable"
+msgstr "Locked"
+
+msgid "ui.dao_do.mastery.action_select"
+msgstr "Select"
+
+msgid "ui.dao_do.mastery.action_clear"
+msgstr "Clear Planned"
+
+msgid "ui.dao_do.mastery.action_apply"
+msgstr "Apply Mastery"
+
+msgid "ui.dao_do.mastery.action_cancel"
+msgstr "Cancel"
+
+msgid "ui.dao_do.mastery.close_tip"
+msgstr "Close Mastery picker (Esc)"
+
+msgid "ui.dao_do.mastery.cluster_amp_line"
+msgstr "+{pct}% effect of all allocated Dao marks in this cluster"
+
+msgid "ui.dao_do.mastery.taken_elsewhere"
+msgstr "Already chosen in another cluster."
+
+msgid "ui.dao_do.mastery.apply_btn"
+msgstr "Apply Mastery ({count})"
+
+msgid "ui.dao_do.mastery.apply_both_btn"
+msgstr "Apply ({marks} + {masteries}M)"
+
+msgid "ui.dao_do.mastery.shortfall"
+msgstr "Staged Masteries ({staged}) exceed remaining Mastery points ({remaining})."
+
+msgid "ui.dao_do.mastery.unit_one"
+msgstr "Cluster Mastery"
+
+msgid "ui.dao_do.mastery.unit_many"
+msgstr "Cluster Masteries"
+
+msgid "ui.dao_do.mastery.confirm_apply_prompt"
+msgstr "Commit {count} {unit}? Permanent — Cluster Masteries cannot be refunded."
+
+msgid "ui.dao_do.mastery.confirm_apply_both_prompt"
+msgstr "Open {marks} marks ({pts}) and commit {masteries} {unit}? Permanent — neither can be refunded."
+
+msgid "ui.dao_do.mastery.leave_prompt"
+msgstr "You have an uncommitted Đạo Đồ plan ({marks} marks, {masteries} Masteries). Keep it for next time?"
+
+msgid "ui.dao_do.mastery.apply_needs_route_tip"
+msgstr "Use toolbar Apply to commit the pending route and staged Mastery together."

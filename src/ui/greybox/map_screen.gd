@@ -216,6 +216,7 @@ var _pending_bt_args: Array = []         # breakthrough args forwarded into Trib
 var _return_to_tribulation: bool = false # Watch Fight returns focus to TribulationScreen on close
 var _tree_queue: Array = []              # the plan's marks still to open (one tree_allocate job each)
 var _tree_lines: Array = []
+var _tree_mastery_queue: Dictionary = {} # staged masteries to commit after _tree_queue completes
 var _menu_dim := ColorRect.new()
 var _settings: PlayerSettings = null    # user://settings.cfg (none in test runs)
 var _save_target: Dictionary = {}       # {name, slot} of the save whose job runs
@@ -2509,6 +2510,7 @@ func _build_layout() -> void:
 	_dao_do_screen.plan_summary_reader = func(pending: Array) -> Array: return [] if (_busy() or session == null) else GameQuery.dao_do_plan_summary(session, pending)
 	_dao_do_screen.side_trees_reader = func() -> Dictionary: return {} if (_busy() or session == null) else GameQuery.side_trees(session)
 	_dao_do_screen.ways_reader = func() -> Dictionary: return {} if (_busy() or session == null) else GameQuery.dao_ways(session)
+	_dao_do_screen.mastery_reader = func(cid: int, pending_nodes: Array, pending_masteries: Dictionary) -> Dictionary: return {} if (_busy() or session == null) else GameQuery.dao_do_cluster_mastery(session, cid, pending_nodes, pending_masteries, _loc())
 	_dao_do_screen.on_canvas_hover = func() -> void:
 		if _tips != null and _tips.is_open() and not _tips.chain.is_locked():
 			_tips.close_all()
@@ -4616,6 +4618,7 @@ func _on_window_action(_kind: String, action: String, args: Array) -> void:
 			act = session.evolve_swarm.bind(str(args[0]), Array(args[1]))
 		"tree_apply":   # the Đạo Đồ plan: one tree_allocate job per mark, in order (dao-do-view.md)
 			_tree_queue = Array(args[0]).duplicate()
+			_tree_mastery_queue = Dictionary(args[1]).duplicate() if (args.size() > 1 and args[1] is Dictionary) else {}
 			_tree_lines = []
 			_next_tree_step()
 			return
@@ -4625,6 +4628,8 @@ func _on_window_action(_kind: String, action: String, args: Array) -> void:
 			act = session.side_tree_apply.bind(str(args[0]), Array(args[1]))
 		"way_apply":
 			act = session.way_apply.bind(str(args[0]), Array(args[1]))
+		"tree_mastery_apply":
+			act = session.tree_mastery_apply.bind(args[0])
 		"learn_talisman_pattern":
 			var pat_iid: String = str(args[0].get("item_id", "")) if (args.size() > 0 and args[0] is Dictionary) else (str(args[0]) if args.size() > 0 else "")
 			act = session.learn_talisman_pattern.bind(pat_iid)
@@ -4768,8 +4773,15 @@ func _on_window_action_done(result: Dictionary) -> void:
 		if bool(result.get("ok", false)) and not _tree_queue.is_empty():
 			_next_tree_step()
 			return
+		if bool(result.get("ok", false)) and not _tree_mastery_queue.is_empty():
+			var pending_m: Dictionary = _tree_mastery_queue.duplicate()
+			_tree_mastery_queue.clear()
+			_win_action = ""
+			_on_window_action("dao_do", "tree_mastery_apply", [pending_m])
+			return
 		if not bool(result.get("ok", false)):
 			_tree_queue.clear()   # a refused mark stops the plan (the points stay unspent from there)
+			_tree_mastery_queue.clear()
 		result = {"ok": result.get("ok", false), "lines": _tree_lines.slice(-3) if _tree_lines.size() > 3 else _tree_lines}
 		done_action = ""
 		_win_action = ""
@@ -6915,7 +6927,7 @@ func _notification(what: int) -> void:
 
 func _free_unparented_member_nodes() -> void:
 	if _dao_do_screen != null and is_instance_valid(_dao_do_screen):
-		for dnode in [_dao_do_screen._minimap, _dao_do_screen._canvas, _dao_do_screen._card, _dao_do_screen._card_box, _dao_do_screen._side_tree_view, _dao_do_screen._way_graph_view]:
+		for dnode in [_dao_do_screen._minimap, _dao_do_screen._canvas, _dao_do_screen._card, _dao_do_screen._card_box, _dao_do_screen._side_tree_view, _dao_do_screen._way_graph_view, _dao_do_screen._mastery_badge, _dao_do_screen._mastery_popover, _dao_do_screen._mastery_scroll, _dao_do_screen._mastery_box]:
 			if dnode != null and is_instance_valid(dnode) and (dnode as Node).get_parent() == null:
 				(dnode as Node).free()
 	for n in [

@@ -10878,3 +10878,126 @@ msgstr "{value} / {max}"
 
 msgid "ui.fight.dao_prep_choice_tip"
 msgstr "{way} — {effect} ({mode})"
+
+msgid "ui.dao_do.mastery.badge"
+msgstr "◆ Tinh Thông: {remaining}/{budget}"
+
+msgid "ui.dao_do.mastery.badge_staged"
+msgstr "◆ Tinh Thông: {remaining}/{budget} (-{staged})"
+
+msgid "ui.dao_do.mastery.badge_a11y"
+msgstr "Điểm Tinh Thông Đạo Cụm: còn {remaining} trên {budget}."
+
+msgid "ui.dao_do.mastery.tip_title"
+msgstr "Tinh Thông Đạo Cụm"
+
+msgid "ui.dao_do.mastery.tip_fact"
+msgstr "Còn {remaining} · Đang dùng {spent} · Tổng {budget}"
+
+msgid "ui.dao_do.mastery.tip_fact_staged"
+msgstr "Còn {remaining} · Đã chọn {staged} · Đang dùng {spent} · Tổng {budget}"
+
+msgid "ui.dao_do.mastery.tip_summary"
+msgstr "Mở bất kỳ Đại Nút nào trong cụm để khai mở ấn Tinh Thông. Mỗi tùy chọn Tinh Thông chỉ có thể chọn một lần trên toàn Đạo Đồ."
+
+msgid "ui.dao_do.mastery.tip_curve"
+msgstr "Ngân sách theo cảnh giới cao nhất: {curve}"
+
+msgid "ui.dao_do.mastery.tip_active_hdr"
+msgstr "Tinh Thông đang kích hoạt ({count}):"
+
+msgid "ui.dao_do.mastery.tip_staged_hdr"
+msgstr "Tinh Thông đang chờ áp dụng ({count}):"
+
+msgid "ui.dao_do.mastery.tip_none"
+msgstr "Chưa kích hoạt Tinh Thông Đạo Cụm nào."
+
+msgid "ui.dao_do.mastery.card_subtitle"
+msgstr "Tinh Thông Đạo Cụm"
+
+msgid "ui.dao_do.mastery.card_locked"
+msgstr "Mở bất kỳ Đại Nút nào trong cụm này để mở ấn {group}."
+
+msgid "ui.dao_do.mastery.card_click_choose"
+msgstr "Nhấn ấn để chọn Tinh Thông (còn {remaining} điểm)."
+
+msgid "ui.dao_do.mastery.card_no_points"
+msgstr "Đã mở — không còn điểm Tinh Thông."
+
+msgid "ui.dao_do.mastery.card_active_hint"
+msgstr "Tinh Thông đang dùng (nhấn ấn để xem)."
+
+msgid "ui.dao_do.mastery.card_staged_hint"
+msgstr "Đang chờ áp dụng — nhấn ấn để đổi hoặc bỏ."
+
+msgid "ui.dao_do.mastery.popover_a11y"
+msgstr "Bảng chọn Tinh Thông Đạo Cụm cho {group}"
+
+msgid "ui.dao_do.mastery.popover_points"
+msgstr "Điểm Tinh Thông: {remaining} / {budget}"
+
+msgid "ui.dao_do.mastery.popover_pending_unlock"
+msgstr "Mở qua lộ trình chờ — Áp Dụng sẽ chốt cả lộ trình lẫn Tinh Thông."
+
+msgid "ui.dao_do.mastery.popover_committed_note"
+msgstr "Tinh Thông đã chốt trên cụm này (vĩnh viễn)."
+
+msgid "ui.dao_do.mastery.status_active"
+msgstr "Đang dùng"
+
+msgid "ui.dao_do.mastery.status_staged"
+msgstr "Đã chọn"
+
+msgid "ui.dao_do.mastery.status_taken"
+msgstr "Đã lấy"
+
+msgid "ui.dao_do.mastery.status_unavailable"
+msgstr "Khóa"
+
+msgid "ui.dao_do.mastery.action_select"
+msgstr "Chọn"
+
+msgid "ui.dao_do.mastery.action_clear"
+msgstr "Bỏ Chọn"
+
+msgid "ui.dao_do.mastery.action_apply"
+msgstr "Áp Dụng Tinh Thông"
+
+msgid "ui.dao_do.mastery.action_cancel"
+msgstr "Hủy"
+
+msgid "ui.dao_do.mastery.close_tip"
+msgstr "Đóng bảng Tinh Thông (Esc)"
+
+msgid "ui.dao_do.mastery.cluster_amp_line"
+msgstr "+{pct}% hiệu lực mọi đạo văn đã mở trong cụm này"
+
+msgid "ui.dao_do.mastery.taken_elsewhere"
+msgstr "Đã chọn ở một cụm khác."
+
+msgid "ui.dao_do.mastery.apply_btn"
+msgstr "Áp Dụng Tinh Thông ({count})"
+
+msgid "ui.dao_do.mastery.apply_both_btn"
+msgstr "Áp Dụng ({marks} + {masteries}TT)"
+
+msgid "ui.dao_do.mastery.shortfall"
+msgstr "Tinh Thông đã chọn ({staged}) vượt quá số điểm Tinh Thông còn lại ({remaining})."
+
+msgid "ui.dao_do.mastery.unit_one"
+msgstr "Tinh Thông Đạo Cụm"
+
+msgid "ui.dao_do.mastery.unit_many"
+msgstr "Tinh Thông Đạo Cụm"
+
+msgid "ui.dao_do.mastery.confirm_apply_prompt"
+msgstr "Chốt {count} {unit}? Vĩnh viễn — Tinh Thông Đạo Cụm không thể hoàn trả."
+
+msgid "ui.dao_do.mastery.confirm_apply_both_prompt"
+msgstr "Mở {marks} đạo văn ({pts}) và chốt {masteries} {unit}? Vĩnh viễn — không thể hoàn trả."
+
+msgid "ui.dao_do.mastery.leave_prompt"
+msgstr "Bạn đang có kế hoạch Đạo Đồ chưa chốt ({marks} đạo văn, {masteries} Tinh Thông). Giữ lại cho lần sau?"
+
+msgid "ui.dao_do.mastery.apply_needs_route_tip"
+msgstr "Dùng nút Áp Dụng trên thanh công cụ để chốt cả lộ trình và Tinh Thông cùng lúc."

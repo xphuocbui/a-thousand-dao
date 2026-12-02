@@ -293,6 +293,27 @@ static func build_numeric(c: Character, gd: GameData, db: WorldDB, tree: DaoDoTr
 						sheet.add_mod_num(str(ln.key), float(ln.value))
 	if not c.side_tree_ranks.is_empty():
 		SideTree.add_mods_to_sheet(c, gd, db, sheet)
+	# Đạo Đồ Cluster Mastery: O(1) empty fast-exit before Phase 7 CombatPower.controlled()
+	# so Mastery than_thuc_pct, than_hon, and artifact_slots apply cleanly to artifact control.
+	var mastery_fx: Array = []
+	if not c.dao_do_masteries.is_empty() and tree != null:
+		DaoDoMastery.add_mods_numeric(c, gd, tree, sheet)
+		var raw_mfx: Array = DaoDoMastery.held_effects(c, gd)
+		if not raw_mfx.is_empty():
+			if not sheet._held_effects.is_empty():
+				sheet._held_effects = sheet._held_effects.duplicate()
+			for mname in raw_mfx:
+				if not sheet._held_effects.has(mname):
+					sheet._held_effects.append(mname)
+					mastery_fx.append(mname)
+			for ename in mastery_fx:
+				var em: Dictionary = fx_lib.get(str(ename).split(" (")[0], {})
+				if em.is_empty() or em.get("not_run"):
+					continue
+				for ln in em.get("lines", []):
+					var sc: Variant = ln.get("scope", null)
+					if sc == null or (sc is Array and (sc as Array).is_empty()):
+						sheet.add_mod_num(str(ln.key), float(ln.value))
 	# The Way (#39, ADR-0016 Decision 5): O(1) empty fast-exit. Plain Way stat lines (including
 	# than_thuc_pct on Kiếm/Hồn/Càn Khôn) & static Way Effect lines run before Phase 7 CombatPower.controlled()
 	# so artifact control stays 100% acyclic; Way Effect `sheet_from` post-pass runs in Phase 8 below.
@@ -399,6 +420,13 @@ static func build_numeric(c: Character, gd: GameData, db: WorldDB, tree: DaoDoTr
 				continue
 			for f in ew.get("sheet_from", []):
 				sheet.add_mod_num(str(f.key), sheet.total(str(f.from)) * float(f.factor))
+	if not mastery_fx.is_empty():
+		for ename in mastery_fx:
+			var em2: Dictionary = fx_lib.get(str(ename).split(" (")[0], {})
+			if em2.is_empty() or em2.get("not_run"):
+				continue
+			for f in em2.get("sheet_from", []):
+				sheet.add_mod_num(str(f.key), sheet.total(str(f.from)) * float(f.factor))
 	sheet._building = false
 	return sheet
 
@@ -500,6 +528,30 @@ static func _build_combat_pre_item_into(sheet: StatSheet, c: Character, gd: Game
 						sheet._add_scoped_combat(str(ln.key), float(ln.value), sc as Array)
 	if not c.side_tree_ranks.is_empty():
 		SideTree.add_mods_to_sheet(c, gd, db, sheet, SideTree.KIND_TECHNIQUE)
+	# Đạo Đồ Cluster Mastery: O(1) empty fast-exit before Phase 7 CombatPower.controlled().
+	# Held mastery effects join _held_effects so Phase 8 `sheet_from` in _apply_items_and_post_combat runs acyclically.
+	if not c.dao_do_masteries.is_empty() and tree != null:
+		DaoDoMastery.add_mods_combat(c, gd, tree, sheet)
+		var mastery_fx_c: Array = DaoDoMastery.held_effects(c, gd)
+		if not mastery_fx_c.is_empty():
+			var added_mfx_c: Array = []
+			if not sheet._held_effects.is_empty():
+				sheet._held_effects = sheet._held_effects.duplicate()
+			for mname in mastery_fx_c:
+				if not sheet._held_effects.has(mname):
+					sheet._held_effects.append(mname)
+					added_mfx_c.append(mname)
+			var lib_mc: Dictionary = meta.combat_effects as Dictionary
+			for ename in added_mfx_c:
+				var emc: Dictionary = lib_mc.get(str(ename).split(" (")[0], {})
+				if emc.is_empty() or emc.get("not_run"):
+					continue
+				for ln in emc.get("lines", []):
+					var sc: Variant = ln.get("scope", null)
+					if sc == null or (sc is Array and (sc as Array).is_empty()):
+						sheet.add_mod_num(str(ln.key), float(ln.value))
+					else:
+						sheet._add_scoped_combat(str(ln.key), float(ln.value), sc as Array)
 	# The Way (#39, ADR-0016 Decision 5): O(1) empty fast-exit before Phase 7 CombatPower.controlled().
 	# Way held effects join _held_effects so Phase 8 `sheet_from` in _apply_items_and_post_combat runs acyclically.
 	if not c.way_nodes_open.is_empty():
@@ -758,6 +810,21 @@ static func build(c: Character, gd: GameData, db: WorldDB, tree: DaoDoTree, edge
 			sheet._add_tree_effect_lines_list(held_fx)
 	if not c.side_tree_ranks.is_empty():
 		SideTree.add_mods_to_sheet(c, gd, db, sheet)
+	# Đạo Đồ Cluster Mastery: O(1) empty fast-exit before Phase 7 CombatPower.controlled()
+	# so Mastery than_thuc_pct, than_hon, and artifact_slots apply cleanly to artifact control.
+	var mastery_fx: Array = []
+	if not c.dao_do_masteries.is_empty() and tree != null:
+		DaoDoMastery.add_mods_to_sheet(c, gd, tree, sheet)
+		var raw_mfx_b: Array = DaoDoMastery.held_effects(c, gd)
+		if not raw_mfx_b.is_empty():
+			if not sheet._held_effects.is_empty():
+				sheet._held_effects = sheet._held_effects.duplicate()
+			for mname in raw_mfx_b:
+				if not sheet._held_effects.has(mname):
+					sheet._held_effects.append(mname)
+					mastery_fx.append(mname)
+			if not mastery_fx.is_empty():
+				sheet._add_mastery_effect_lines_list(mastery_fx)
 	# The Way (#39, ADR-0016 Decision 5): O(1) empty fast-exit. Plain Way stat lines (including
 	# than_thuc_pct on Kiếm/Hồn/Càn Khôn) & static Way Effect lines run before Phase 7 CombatPower.controlled()
 	# so artifact control stays 100% acyclic; Way Effect `sheet_from` post-pass runs in Phase 8 below.
@@ -816,6 +883,8 @@ static func build(c: Character, gd: GameData, db: WorldDB, tree: DaoDoTree, edge
 		sheet._add_tree_effect_from_list(held_fx)
 	if not way_fx.is_empty():
 		sheet._add_way_effect_from_list(way_fx)
+	if not mastery_fx.is_empty():
+		sheet._add_mastery_effect_from_list(mastery_fx)
 	sheet._building = false
 	return sheet
 
@@ -1043,6 +1112,28 @@ func _add_way_effect_from_list(way_fx: Array) -> void:
 			continue
 		for f in e.get("sheet_from", []):
 			add_mod("The Way: %s" % name, str(f.key), total(str(f.from)) * float(f.factor), KIND_WAY)
+
+
+## Static "lines" of held Đạo Đồ Cluster Mastery Effects in combat_effects.json (KIND_TREE).
+func _add_mastery_effect_lines_list(mastery_fx: Array) -> void:
+	var lib: Dictionary = _gd.file("combat_effects").get("effects", {})
+	for name in mastery_fx:
+		var e: Dictionary = lib.get(str(name).split(" (")[0], {})
+		if e.is_empty() or e.get("not_run"):
+			continue
+		for ln in e.get("lines", []):
+			add_mod("Đạo Đồ Mastery: %s" % name, str(ln.key), float(ln.value), KIND_TREE, Array(ln.get("scope", [])))
+
+
+## Phase 8 post-item `sheet_from` lines of held Đạo Đồ Cluster Mastery Effects (KIND_TREE).
+func _add_mastery_effect_from_list(mastery_fx: Array) -> void:
+	var lib: Dictionary = _gd.file("combat_effects").get("effects", {})
+	for name in mastery_fx:
+		var e: Dictionary = lib.get(str(name).split(" (")[0], {})
+		if e.is_empty() or e.get("not_run"):
+			continue
+		for f in e.get("sheet_from", []):
+			add_mod("Đạo Đồ Mastery: %s" % name, str(f.key), total(str(f.from)) * float(f.factor), KIND_TREE)
 
 
 ## Capabilities hosted by this sheet: #2, #4, #13, #17, and #25 (rules 17-18; talismans.md Rule 7; spirit-beasts.md Rule 11).

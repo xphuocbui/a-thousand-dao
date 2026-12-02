@@ -27,6 +27,9 @@ var plan_summary_reader: Callable = func(_p: Array) -> Array: return []
 var side_trees_reader: Callable = func() -> Dictionary: return {}
 ## Reads glimpsed Ways & shared-pool Way state: func() -> Dictionary (GameQuery.dao_ways).
 var ways_reader: Callable = func() -> Dictionary: return {}
+## Reads one Cluster Mastery popover DTO:
+## func(cluster_id: int, pending_nodes: Array, pending_masteries: Dictionary) -> Dictionary (GameQuery.dao_do_cluster_mastery).
+var mastery_reader: Callable = func(_cid: int, _pn: Array, _pm: Dictionary) -> Dictionary: return {}
 ## Read-only Effect rule lookup (`effect_name -> rule_text`) injected from frozen GameData for WayGraphView.
 var way_effect_rules: Dictionary = {}
 ## Optional callback fired when hovering a canvas node so transient TooltipLayer hover tips close cleanly.
@@ -69,12 +72,19 @@ var _side_tree_view := SideTreeView.new()
 var _way_graph_view := WayGraphView.new()
 var _card := PanelContainer.new()
 var _card_box := VBoxContainer.new()
+var _mastery_popover := PanelContainer.new()
+var _mastery_scroll := ScrollContainer.new()
+var _mastery_box := VBoxContainer.new()
+var _mastery_badge := Label.new()
 var _search := LineEdit.new()
 var _count := Label.new()
 var _apply := Button.new()
 var _reset := Button.new()
 var _counters := Label.new()
 var _plan: Array = []          # pending main-tree node ids, in the order they will open
+var _mastery_plan: Dictionary = {}   # str(cluster_id) -> mastery_id staged for Apply
+var _mastery_open_cid: int = -1      # cluster id currently open in the Mastery Picker popover (-1 closed)
+var _hover_mastery_cid: int = -1
 var _sel: int = -1
 var _card_id: int = -2
 var _matches: Array = []
@@ -114,6 +124,31 @@ func plan() -> Array:
 	return _plan.duplicate()
 
 
+## The staged Cluster Mastery picks (`str(cluster_id) -> mastery_id`), for tests and the leave prompt.
+func mastery_plan() -> Dictionary:
+	return _mastery_plan.duplicate()
+
+
+## The Cluster Mastery picker popover PanelContainer (for tests).
+func mastery_popover() -> PanelContainer:
+	return _mastery_popover
+
+
+## True while the Cluster Mastery picker popover is open.
+func is_mastery_popover_open() -> bool:
+	return _mastery_popover.visible and _mastery_open_cid >= 0
+
+
+## Cluster ID currently displayed in the Mastery picker popover, or -1 if closed.
+func open_mastery_popover_cluster() -> int:
+	return _mastery_open_cid if _mastery_popover.visible else -1
+
+
+## Current text of the toolbar Cluster Mastery points badge (for tests).
+func mastery_badge_text() -> String:
+	return _mastery_badge.text
+
+
 ## The pending side-tree allocations for the active side tree, for tests.
 func side_tree_plan() -> Array:
 	return _side_tree_view.plan()
@@ -126,7 +161,7 @@ func way_plan() -> Array:
 
 ## True while any of the three D1 tabs holds uncommitted edits (hud.md).
 func has_uncommitted() -> bool:
-	return not _plan.is_empty() or _side_tree_view.has_uncommitted() or _way_graph_view.has_uncommitted()
+	return not _plan.is_empty() or not _mastery_plan.is_empty() or _side_tree_view.has_uncommitted() or _way_graph_view.has_uncommitted()
 
 
 ## Clears the active tab's pending plan (Reset, or Discard).
@@ -140,13 +175,18 @@ func reset_plan() -> void:
 		_build_bar()
 		return
 	_plan.clear()
+	_mastery_plan.clear()
 	_refresh_state()
 	_build_bar()
+	if is_mastery_popover_open():
+		_refresh_open_mastery_popover()
 
 
 ## Clears all three tabs' pending plans (Discard on leaving).
 func reset_all_plans() -> void:
 	_plan.clear()
+	_mastery_plan.clear()
+	close_mastery_popover()
 	_side_tree_view.reset_plan()
 	_way_graph_view.reset_plan()
 	_refresh_state()
@@ -233,7 +273,7 @@ func switch_tab(target_tab: String, force: bool = false) -> bool:
 		return true
 	var current_dirty: bool = false
 	if _active_tab == TAB_DAO_DO:
-		current_dirty = not _plan.is_empty()
+		current_dirty = not _plan.is_empty() or not _mastery_plan.is_empty()
 	elif _active_tab == TAB_SIDE_TREES:
 		current_dirty = _side_tree_view.has_uncommitted()
 	elif _active_tab == TAB_THE_WAY:
@@ -245,6 +285,7 @@ func switch_tab(target_tab: String, force: bool = false) -> bool:
 	_armed = ""
 	_active_tab = target_tab
 	_hide_card()
+	close_mastery_popover()
 	_way_graph_view.clear_selection()
 	_sync_tab_visibility()
 	if _active_tab == TAB_SIDE_TREES:
@@ -262,6 +303,9 @@ func switch_tab(target_tab: String, force: bool = false) -> bool:
 func cancel_inline() -> bool:
 	if _search.has_focus():
 		_search.release_focus()
+		return true
+	if is_mastery_popover_open():
+		close_mastery_popover()
 		return true
 	if _armed != "":
 		_armed = ""
@@ -292,6 +336,7 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 		_active_tab = TAB_DAO_DO
 	var open: Array = Array(v.get("open", []))
 	_plan = _plan.filter(func(n): return not open.has(int(n)))   # marks opened meanwhile drop out of the plan
+	_prune_mastery_plan()
 	_refresh_side_trees()
 	_refresh_ways()
 	_refresh_state()
@@ -299,6 +344,8 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	_update_minimap_size()
 	_build_bar()
 	_hide_card()
+	if is_mastery_popover_open():
+		_refresh_open_mastery_popover()
 	if section == "" and _active_tab == TAB_DAO_DO:
 		_canvas.centre_on_set(open, float(cfg.get("open_scale", 18.0)))
 	var refund_pts: int = int(v.get("migration_refund_pts", 0))
@@ -368,11 +415,35 @@ func _set_up_layout() -> void:
 	_update_minimap_size()
 	holder.add_child(_minimap)
 
+	# Carved-rosewood & brass Cluster Mastery picker popover (sits above canvas & minimap; blocks click-through)
+	_mastery_popover.name = "MasteryPopover"
+	var msb := StyleBoxFlat.new()
+	msb.bg_color = CARD_BG
+	msb.border_color = Illustrated.BRASS
+	msb.set_border_width_all(2)
+	msb.set_corner_radius_all(4)
+	msb.set_content_margin_all(12)
+	_mastery_popover.add_theme_stylebox_override(&"panel", msb)
+	_mastery_popover.mouse_filter = Control.MOUSE_FILTER_STOP
+	_mastery_popover.visible = false
+	_mastery_popover.accessibility_live = AccessibilityServer.LIVE_POLITE
+	_mastery_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_mastery_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_mastery_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_mastery_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_mastery_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_mastery_box.add_theme_constant_override("separation", 6)
+	_mastery_scroll.add_child(_mastery_box)
+	_mastery_popover.add_child(_mastery_scroll)
+	holder.add_child(_mastery_popover)
+
 	if tree != null:
 		_canvas.setup(tree)
 		_canvas.load_icons(str(cfg.get("icons", "res://assets/icons/dao_do/game/icons.json")))
 	_canvas.hovered.connect(_on_hover)
 	_canvas.selected.connect(_on_click)
+	_canvas.mastery_hovered.connect(_on_mastery_hover)
+	_canvas.mastery_sigil_clicked.connect(_on_mastery_sigil_clicked)
 	_canvas.gui_input.connect(_canvas_keys)
 	_search.placeholder_text = _t("ui.dao_do.search_ctrl_f")
 	_search.accessibility_name = _t("ui.dao_do.search_the_ao_o")
@@ -431,6 +502,7 @@ func _sync_tab_visibility() -> void:
 	_way_graph_view.visible = is_way
 	if not is_main:
 		_card.visible = false
+		close_mastery_popover()
 
 
 func _refresh_side_trees() -> void:
@@ -552,7 +624,7 @@ func points_tooltip_content(_at: Vector2 = Vector2.INF) -> Dictionary:
 
 
 func _build_bar() -> void:
-	for keep in [_search, _count, _counters, _apply, _reset]:   # kept across rebuilds: out of the old rows first
+	for keep in [_search, _count, _counters, _mastery_badge, _apply, _reset]:   # kept across rebuilds: out of the old rows first
 		if keep.get_parent() != null:
 			keep.get_parent().remove_child(keep)
 	for c in header.get_children():
@@ -562,8 +634,13 @@ func _build_bar() -> void:
 	var is_main: bool = (_active_tab == TAB_DAO_DO)
 	var is_side: bool = (_active_tab == TAB_SIDE_TREES)
 	var is_way: bool = (_active_tab == TAB_THE_WAY)
-	var cost: int = _plan.size() if is_main else (_side_tree_view.plan().size() if is_side else _way_graph_view.plan_cost())
+	var node_cost: int = _plan.size()
+	var mastery_cost: int = _mastery_plan.size()
+	var cost: int = node_cost if is_main else (_side_tree_view.plan().size() if is_side else _way_graph_view.plan_cost())
 	var pts: int = int(v.get("points", 0))
+	var mastery_budget: int = int(v.get("mastery_budget", 0))
+	var mastery_rem: int = int(v.get("mastery_remaining", 0))
+	var mastery_rem_after: int = maxi(0, mastery_rem - mastery_cost)
 	var open_marks: int = int(v.get("open_marks_count", maxi(0, Array(v.get("open", [])).size() - 1)))
 	var side_spent: int = int(v.get("side_tree_points_spent", _side_view_data.get("side_tree_points_spent", 0)))
 	var way_spent: int = int(v.get("way_points_spent", _ways_view_data.get("way_points_spent", 0)))
@@ -669,6 +746,28 @@ func _build_bar() -> void:
 	TooltipLayer.set_tip(_counters, points_tooltip_content)
 	g_pts.add_child(_counters)
 
+	# D1 Cluster Mastery Points badge (`Đạo Đồ` tab; secondary currency separate from shared tree points)
+	if is_main:
+		var g_mast: HBoxContainer = group.call("mastery")
+		_mastery_badge.name = "MasteryBadge"
+		_mastery_badge.text = _t("ui.dao_do.mastery.badge_staged", {
+			"remaining": mastery_rem_after, "budget": mastery_budget, "staged": mastery_cost,
+		}) if mastery_cost > 0 else _t("ui.dao_do.mastery.badge", {
+			"remaining": mastery_rem, "budget": mastery_budget,
+		})
+		_mastery_badge.theme_type_variation = &"WoodHeading"
+		_mastery_badge.add_theme_font_size_override("font_size", 15)
+		_mastery_badge.add_theme_color_override("font_color", STAT_COLOUR if mastery_rem_after > 0 else HINT_COLOUR)
+		_mastery_badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_mastery_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_mastery_badge.mouse_filter = Control.MOUSE_FILTER_STOP
+		_mastery_badge.focus_mode = Control.FOCUS_ALL
+		_mastery_badge.accessibility_name = _t("ui.dao_do.mastery.badge_a11y", {
+			"remaining": mastery_rem_after, "budget": mastery_budget,
+		})
+		TooltipLayer.set_tip(_mastery_badge, mastery_badge_tooltip_content)
+		g_mast.add_child(_mastery_badge)
+
 	add_spacer.call()
 
 	# D1 Search group (Đạo Đồ & The Way tabs; folded via TextNorm.fold())
@@ -682,14 +781,24 @@ func _build_bar() -> void:
 
 	# D1 Plan group (Apply + Reset; operates on active tab's pending plan)
 	var g_plan: HBoxContainer = group.call("plan")
-	_apply.text = _t("ui.dao_do.apply", {"p0": cost})
+	if is_main and mastery_cost > 0 and node_cost == 0:
+		_apply.text = _t("ui.dao_do.mastery.apply_btn", {"count": mastery_cost})
+	elif is_main and mastery_cost > 0 and node_cost > 0:
+		_apply.text = _t("ui.dao_do.mastery.apply_both_btn", {"marks": node_cost, "masteries": mastery_cost})
+	else:
+		_apply.text = _t("ui.dao_do.apply", {"p0": cost})
 	var why: String = ""
 	if locked:
 		why = _t("ui.window.locked_event_waits")
-	elif cost == 0:
-		if is_main:
+	elif is_main:
+		if node_cost == 0 and mastery_cost == 0:
 			why = _t("ui.dao_do.click_marks_to_plan_a_route_first")
-		elif is_side:
+		elif node_cost > pts:
+			why = _t("ui.dao_do.the_plan_costs_you_have_rule_3_nothing_is_sp", {"p0": points_text(node_cost), "p1": pts})
+		elif mastery_cost > mastery_rem:
+			why = _t("ui.dao_do.mastery.shortfall", {"staged": mastery_cost, "remaining": mastery_rem})
+	elif cost == 0:
+		if is_side:
 			why = _t("ui.dao_do.select_a_side_tree_node_to_plan_a_rank_first")
 		else:
 			why = _t("ui.way.click_nodes_to_plan_first")
@@ -705,7 +814,7 @@ func _build_bar() -> void:
 		_apply.pressed.connect(_arm_apply)
 	g_plan.add_child(_apply)
 	_reset.text = _t("ui.dao_do.reset")
-	_reset.disabled = cost == 0
+	_reset.disabled = (node_cost == 0 and mastery_cost == 0) if is_main else (cost == 0)
 	_reset.custom_minimum_size = Vector2(0, TOOLBAR_CONTROL_H)
 	_reset.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	TooltipLayer.set_tip(_reset, _t("ui.dao_do.clears_the_current_uncommitted_plan"))
@@ -747,18 +856,28 @@ func _build_bar() -> void:
 			var wn_cnt: int = _way_graph_view.plan_node_count()
 			_confirm_row(_t("ui.way.confirm_apply_prompt", {"nodes": wn_cnt, "pts": points_text(cost)}),
 				[[_t("ui.dao_do.confirm"), "ConfirmApply", _apply_plan], [_t("ui.dao_do.cancel"), "CancelApply", cancel_inline]], strip_col)
+		elif is_main and mastery_cost > 0 and node_cost == 0:
+			var m_unit: String = _t("ui.dao_do.mastery.unit_one") if mastery_cost == 1 else _t("ui.dao_do.mastery.unit_many")
+			_confirm_row(_t("ui.dao_do.mastery.confirm_apply_prompt", {"count": mastery_cost, "unit": m_unit}),
+				[[_t("ui.dao_do.confirm"), "ConfirmApply", _apply_plan], [_t("ui.dao_do.cancel"), "CancelApply", cancel_inline]], strip_col)
+		elif is_main and mastery_cost > 0 and node_cost > 0:
+			var m_unit2: String = _t("ui.dao_do.mastery.unit_one") if mastery_cost == 1 else _t("ui.dao_do.mastery.unit_many")
+			_confirm_row(_t("ui.dao_do.mastery.confirm_apply_both_prompt", {"marks": node_cost, "pts": points_text(node_cost), "masteries": mastery_cost, "unit": m_unit2}),
+				[[_t("ui.dao_do.confirm"), "ConfirmApply", _apply_plan], [_t("ui.dao_do.cancel"), "CancelApply", cancel_inline]], strip_col)
 		else:
 			var noun: String = (_t("ui.dao_do.mark") if cost == 1 else _t("ui.dao_do.marks")) if is_main else (_t("ui.dao_do.rank") if cost == 1 else _t("ui.dao_do.ranks"))
 			_confirm_row(_t("ui.dao_do.open_for_permanent_the_ao_o_is_never_refunde", {"p0": cost, "p1": noun, "p2": points_text(cost)}),
 				[[_t("ui.dao_do.confirm"), "ConfirmApply", _apply_plan], [_t("ui.dao_do.cancel"), "CancelApply", cancel_inline]], strip_col)
 	elif _armed == "leave":
 		var total_pending: int = _plan.size() + _side_tree_view.plan().size() + _way_graph_view.plan_cost()
-		_confirm_row(_t("ui.dao_do.you_have_a_pending_plan_of_keep_it_for_next", {"p0": total_pending, "p1": _t("ui.dao_do.point_2") if total_pending == 1 else _t("ui.dao_do.points")}),
+		var leave_msg: String = _t("ui.dao_do.mastery.leave_prompt", {"marks": total_pending, "masteries": _mastery_plan.size()}) if not _mastery_plan.is_empty() else _t("ui.dao_do.you_have_a_pending_plan_of_keep_it_for_next", {"p0": total_pending, "p1": _t("ui.dao_do.point_2") if total_pending == 1 else _t("ui.dao_do.points")})
+		_confirm_row(leave_msg,
 			[[_t("ui.dao_do.keep_the_plan"), "Leave_keep", _leave_choice.bind("keep")], [_t("ui.dao_do.discard"), "Leave_discard", _leave_choice.bind("discard")],
 			[_t("ui.dao_do.cancel"), "Leave_stay", _leave_choice.bind("stay")]], strip_col)
 	elif _armed.begins_with("switch_tab:"):
 		var target_tab: String = _armed.substr("switch_tab:".length())
-		_confirm_row(_t("ui.dao_do.you_have_an_uncommitted_plan_of_on_this_tab", {"p0": cost, "p1": _t("ui.dao_do.point_2") if cost == 1 else _t("ui.dao_do.points")}),
+		var tab_pending: int = (node_cost + mastery_cost) if is_main else cost
+		_confirm_row(_t("ui.dao_do.you_have_an_uncommitted_plan_of_on_this_tab", {"p0": tab_pending, "p1": _t("ui.dao_do.point_2") if tab_pending == 1 else _t("ui.dao_do.points")}),
 			[[_t("ui.dao_do.keep"), "Switch_keep", _switch_tab_choice.bind(target_tab, "keep")],
 			[_t("ui.dao_do.discard"), "Switch_discard", _switch_tab_choice.bind(target_tab, "discard")],
 			[_t("ui.dao_do.cancel"), "Switch_cancel", _switch_tab_choice.bind(target_tab, "cancel")]], strip_col)
@@ -952,18 +1071,28 @@ func _apply_plan() -> void:
 			action_requested.emit("way_apply", [wid, nids])
 		return
 	var ids: Array = _plan.duplicate()
+	var picks: Dictionary = _mastery_plan.duplicate()
+	close_mastery_popover()
 	_build_bar()
-	action_requested.emit("tree_apply", [ids])
+	if ids.is_empty() and not picks.is_empty():
+		action_requested.emit("tree_mastery_apply", [picks])
+	elif not ids.is_empty() and not picks.is_empty():
+		action_requested.emit("tree_apply", [ids, picks])
+	elif not ids.is_empty():
+		action_requested.emit("tree_apply", [ids])
 
 
 ## A click: plan the route to an unplanned mark; on a planned mark, take it and the marks planned after it back out.
 func _on_click(id: int) -> void:
+	if is_mastery_popover_open():
+		close_mastery_popover()
 	_sel = id
 	if id < 0 or locked:
 		return
 	var at: int = _plan.find(id)
 	if at >= 0:
 		_plan = _plan.slice(0, at)
+		_prune_mastery_plan()
 		_refresh_state()
 		_build_bar()
 		_card_id = -2
@@ -991,14 +1120,595 @@ func _plan_route(id: int) -> void:
 
 func _refresh_state() -> void:
 	_canvas.set_state(Array(view.get("open", [])), Array(view.get("frontier", [])), _plan)
+	var unlocked: Array = _effective_unlocked_mastery_clusters()
+	var committed: Dictionary = Dictionary(view.get("masteries", {}))
+	var rem_after: int = maxi(0, int(view.get("mastery_remaining", 0)) - _mastery_plan.size())
+	_canvas.set_mastery_state(unlocked, committed, _mastery_plan, rem_after)
+
+
+func _effective_unlocked_mastery_clusters() -> Array:
+	var seen: Dictionary = {}
+	var out: Array = []
+	for raw_cid in Array(view.get("unlocked_mastery_clusters", [])):
+		var cid: int = int(raw_cid)
+		if not seen.has(cid):
+			seen[cid] = true
+			out.append(cid)
+	if tree != null:
+		for raw_nid in _plan:
+			var nd: Dictionary = tree.node(int(raw_nid))
+			if str(nd.get("kind", "")) == "notable" and nd.has("cluster") and nd["cluster"] != null:
+				var pcid: int = int(nd["cluster"])
+				if not seen.has(pcid) and DaoDoMastery.cluster_group(tree, pcid) != "":
+					seen[pcid] = true
+					out.append(pcid)
+	return out
+
+
+func _prune_mastery_plan() -> void:
+	if _mastery_plan.is_empty():
+		return
+	var committed: Dictionary = Dictionary(view.get("masteries", {}))
+	var committed_mids: Dictionary = {}
+	for ck in committed:
+		var mv: String = str(committed[ck]).strip_edges()
+		if mv != "":
+			committed_mids[mv] = true
+	var unlocked_set: Dictionary = {}
+	for ucid in _effective_unlocked_mastery_clusters():
+		unlocked_set[str(int(ucid))] = true
+	var allow_realloc: bool = bool(view.get("mastery_allow_reallocate", false))
+	var drop_keys: Array = []
+	for pk in _mastery_plan:
+		var pks: String = str(pk)
+		var pmid: String = str(_mastery_plan[pk]).strip_edges()
+		if pmid == "":
+			drop_keys.append(pk)
+		elif committed.has(pks) and (not allow_realloc or str(committed[pks]) == pmid):
+			drop_keys.append(pk)
+		elif committed_mids.has(pmid) and str(committed.get(pks, "")) != pmid:
+			drop_keys.append(pk)
+		elif not unlocked_set.is_empty() and not unlocked_set.has(pks):
+			drop_keys.append(pk)
+	for dk in drop_keys:
+		_mastery_plan.erase(dk)
 
 
 func _on_hover(id: int, at: Vector2) -> void:
 	if id < 0:
-		_hide_card()
+		if _hover_mastery_cid < 0:
+			_hide_card()
+		return
+	_hover_mastery_cid = -1
+	if is_mastery_popover_open():
 		return
 	_close_transient_hover_tips()
 	_show_card(id, at)
+
+
+func _on_mastery_hover(cluster_id: int, at: Vector2) -> void:
+	if is_mastery_popover_open():
+		return
+	if cluster_id < 0:
+		if _hover_mastery_cid >= 0:
+			_hover_mastery_cid = -1
+			_hide_card()
+		return
+	_hover_mastery_cid = cluster_id
+	_close_transient_hover_tips()
+	_show_mastery_card(cluster_id, at)
+
+
+func _on_mastery_sigil_clicked(cluster_id: int) -> void:
+	if cluster_id < 0 or _active_tab != TAB_DAO_DO:
+		return
+	_close_transient_hover_tips()
+	var at: Vector2 = _canvas.mastery_sigil_screen_pos(cluster_id)
+	open_mastery_popover(cluster_id, at)
+
+
+## Opens the Cluster Mastery Picker popover for [param cluster_id] beside [param at] (canvas coords).
+## Returns true when opened for a valid unlocked or committed cluster; for locked clusters shows an
+## inline D3 info card and returns false.
+func open_mastery_popover(cluster_id: int, at: Vector2 = Vector2.INF) -> bool:
+	if not mastery_reader.is_valid() or cluster_id < 0:
+		return false
+	var dto: Dictionary = mastery_reader.call(cluster_id, _plan, _mastery_plan)
+	if dto.is_empty() or not bool(dto.get("valid", false)):
+		return false
+	var pos_at: Vector2 = at if at != Vector2.INF else _canvas.mastery_sigil_screen_pos(cluster_id)
+	var unlocked: bool = bool(dto.get("unlocked", false))
+	var chosen: String = str(dto.get("chosen_mastery_id", ""))
+	if not unlocked and chosen == "":
+		_show_mastery_card(cluster_id, pos_at)
+		return false
+	_hide_card()
+	_hover_mastery_cid = -1
+	_mastery_open_cid = cluster_id
+	_canvas.select_mastery(cluster_id)
+	_build_mastery_popover(dto, pos_at)
+	return true
+
+
+## Dismisses the Cluster Mastery Picker popover. Returns true if it was open.
+func close_mastery_popover() -> bool:
+	var was_open: bool = _mastery_popover.visible or _mastery_open_cid >= 0
+	_mastery_popover.visible = false
+	_mastery_open_cid = -1
+	_canvas.select_mastery(-1)
+	return was_open
+
+
+## Stages [param mastery_id] for [param cluster_id] in the pending Mastery plan (or clears when empty / already staged).
+## Returns true when the staged plan changed.
+func stage_mastery(cluster_id: int, mastery_id: String) -> bool:
+	if locked or cluster_id < 0 or not mastery_reader.is_valid():
+		return false
+	var ckey: String = str(cluster_id)
+	var mid: String = mastery_id.strip_edges()
+	if mid == "" or str(_mastery_plan.get(ckey, "")) == mid:
+		return unstage_mastery(cluster_id)
+	var dto: Dictionary = mastery_reader.call(cluster_id, _plan, _mastery_plan)
+	if dto.is_empty() or not bool(dto.get("valid", false)):
+		return false
+	var opt_ok: bool = false
+	var refuse_msg: String = ""
+	for raw_opt in Array(dto.get("options", [])):
+		if not (raw_opt is Dictionary):
+			continue
+		var od: Dictionary = raw_opt as Dictionary
+		if str(od.get("id", "")) == mid:
+			if bool(od.get("selectable", false)) and not bool(od.get("taken_elsewhere", false)) and not bool(od.get("committed", false)):
+				opt_ok = true
+			else:
+				refuse_msg = str(od.get("disable_reason", ""))
+			break
+	if not opt_ok:
+		if refuse_msg != "":
+			show_reply([refuse_msg])
+		return false
+	_mastery_plan[ckey] = mid
+	_refresh_state()
+	_build_bar()
+	if is_mastery_popover_open():
+		_refresh_open_mastery_popover()
+	return true
+
+
+## Removes any staged Cluster Mastery pick for [param cluster_id]. Returns true if removed.
+func unstage_mastery(cluster_id: int) -> bool:
+	var ckey: String = str(cluster_id)
+	if not _mastery_plan.has(ckey):
+		return false
+	_mastery_plan.erase(ckey)
+	_refresh_state()
+	_build_bar()
+	if is_mastery_popover_open():
+		_refresh_open_mastery_popover()
+	return true
+
+
+func _refresh_open_mastery_popover() -> void:
+	if _mastery_open_cid < 0 or not mastery_reader.is_valid():
+		close_mastery_popover()
+		return
+	var dto: Dictionary = mastery_reader.call(_mastery_open_cid, _plan, _mastery_plan)
+	if dto.is_empty() or not bool(dto.get("valid", false)):
+		close_mastery_popover()
+		return
+	var pos_at: Vector2 = _canvas.mastery_sigil_screen_pos(_mastery_open_cid)
+	_build_mastery_popover(dto, pos_at)
+
+
+## Builds the rich TooltipLayer content dictionary for the D1 Cluster Mastery badge.
+func mastery_badge_tooltip_content(_at: Vector2 = Vector2.INF) -> Dictionary:
+	var v: Dictionary = view
+	var budget: int = int(v.get("mastery_budget", 0))
+	var spent: int = int(v.get("mastery_spent", 0))
+	var rem: int = int(v.get("mastery_remaining", 0))
+	var staged: int = _mastery_plan.size()
+	var rem_after: int = maxi(0, rem - staged)
+	var fact_s: String = _t("ui.dao_do.mastery.tip_fact_staged", {
+		"remaining": rem_after, "staged": staged, "spent": spent, "budget": budget,
+	}) if staged > 0 else _t("ui.dao_do.mastery.tip_fact", {
+		"remaining": rem, "spent": spent, "budget": budget,
+	})
+	var lines: Array = []
+	var curve_arr: Array = Array(v.get("mastery_budget_by_realm", [0, 1, 2, 4, 8]))
+	var curve_parts: PackedStringArray = []
+	for cv in curve_arr:
+		curve_parts.append(str(int(cv)))
+	lines.append(_t("ui.dao_do.mastery.tip_curve", {"curve": " / ".join(curve_parts)}))
+	var active_entries: Array = []
+	for raw_mc in Array(v.get("mastery_clusters", [])):
+		if not (raw_mc is Dictionary):
+			continue
+		var mc: Dictionary = raw_mc as Dictionary
+		if str(mc.get("mastery_id", "")) != "":
+			active_entries.append("  ◆ %s: %s" % [str(mc.get("group_name", "")), str(mc.get("mastery_name", mc.get("mastery_id", "")))])
+	if active_entries.is_empty() and staged == 0:
+		lines.append(_t("ui.dao_do.mastery.tip_none"))
+	else:
+		if not active_entries.is_empty():
+			lines.append(_t("ui.dao_do.mastery.tip_active_hdr", {"count": active_entries.size()}))
+			for ae in active_entries.slice(0, 8):
+				lines.append(ae)
+		if staged > 0:
+			lines.append(_t("ui.dao_do.mastery.tip_staged_hdr", {"count": staged}))
+			for pk in _mastery_plan:
+				var pmid: String = str(_mastery_plan[pk])
+				var p_label: String = pmid
+				if mastery_reader.is_valid() and str(pk).is_valid_int():
+					var pdto: Dictionary = mastery_reader.call(str(pk).to_int(), _plan, _mastery_plan)
+					for ro in Array(pdto.get("options", [])):
+						if ro is Dictionary and str((ro as Dictionary).get("id", "")) == pmid:
+							p_label = "%s: %s" % [str(pdto.get("group_name", "")), str((ro as Dictionary).get("name", pmid))]
+							break
+				lines.append("  ◈ " + p_label)
+	return {
+		"id": "dao_do_mastery_summary",
+		"title": _t("ui.dao_do.mastery.tip_title"),
+		"fact": fact_s,
+		"summary": _t("ui.dao_do.mastery.tip_summary"),
+		"lines": lines,
+	}
+
+
+func _show_mastery_card(cluster_id: int, at: Vector2) -> void:
+	if not mastery_reader.is_valid():
+		return
+	var dto: Dictionary = mastery_reader.call(cluster_id, _plan, _mastery_plan)
+	if dto.is_empty() or not bool(dto.get("valid", false)):
+		_hide_card()
+		return
+	_card_id = -10000 - cluster_id
+	for c in _card_box.get_children():
+		_card_box.remove_child(c)
+		c.queue_free()
+	var gname: String = str(dto.get("group_name", ""))
+	var chosen: String = str(dto.get("chosen_mastery_id", ""))
+	var planned: String = str(dto.get("planned_mastery_id", ""))
+	var unlocked: bool = bool(dto.get("unlocked", false))
+	var rem_after: int = int(dto.get("remaining_after_plan", 0))
+	_card_label("◆ " + gname, CLASS_COLOURS["notable"], 19)
+	_card_label(_t("ui.dao_do.mastery.card_subtitle"), AFFINITY_COLOUR, 15)
+	_card_box.add_child(HSeparator.new())
+	var spoken: PackedStringArray = [gname]
+	var show_opt_id: String = chosen if chosen != "" else planned
+	if show_opt_id != "":
+		for raw_opt in Array(dto.get("options", [])):
+			if raw_opt is Dictionary and str((raw_opt as Dictionary).get("id", "")) == show_opt_id:
+				var od: Dictionary = raw_opt as Dictionary
+				var oname: String = str(od.get("name", show_opt_id))
+				_card_label(("◆ " if chosen != "" else "◈ ") + oname, STAT_COLOUR, 16)
+				spoken.append(oname)
+				var osum: String = str(od.get("summary", ""))
+				if osum != "":
+					_card_label(osum, NOTE_COLOUR, 15)
+				for ml in Array(od.get("mod_lines", [])):
+					_card_label(str(ml), STAT_COLOUR, 15)
+				break
+		_card_box.add_child(HSeparator.new())
+		var hint_s: String = _t("ui.dao_do.mastery.card_active_hint") if chosen != "" else _t("ui.dao_do.mastery.card_staged_hint")
+		_card_label(hint_s, HINT_COLOUR, 15)
+		spoken.append(hint_s)
+	elif unlocked:
+		if rem_after > 0:
+			var ch_s: String = _t("ui.dao_do.mastery.card_click_choose", {"remaining": rem_after})
+			_card_label(ch_s, HINT_COLOUR, 15)
+			spoken.append(ch_s)
+		else:
+			var np_s: String = _t("ui.dao_do.mastery.card_no_points")
+			_card_label(np_s, WARN_COLOUR, 15)
+			spoken.append(np_s)
+	else:
+		var lk_s: String = _t("ui.dao_do.mastery.card_locked", {"group": gname})
+		_card_label(lk_s, NOTE_COLOUR, 15)
+		spoken.append(lk_s)
+	_card.accessibility_name = ". ".join(spoken)
+	_card.reset_size()
+	_card.visible = true
+	_position_floating_panel(_card, at, Vector2(22, 18))
+
+
+func _build_mastery_popover(dto: Dictionary, at: Vector2) -> void:
+	for c in _mastery_box.get_children():
+		_mastery_box.remove_child(c)
+		c.queue_free()
+	var cid: int = int(dto.get("cluster_id", -1))
+	var gid: String = str(dto.get("group_id", ""))
+	var gname: String = str(dto.get("group_name", gid))
+	var accent: Color = _canvas.mastery_accent_colour(gid, str(dto.get("accent", "#E9C46A")))
+	var budget: int = int(dto.get("budget", 0))
+	var rem_after: int = int(dto.get("remaining_after_plan", 0))
+	var unlocked_committed: bool = bool(dto.get("unlocked_committed", false))
+	var chosen_id: String = str(dto.get("chosen_mastery_id", ""))
+	var planned_id: String = str(dto.get("planned_mastery_id", ""))
+	var allow_realloc: bool = bool(dto.get("allow_reallocate", false))
+
+	# Header row: accent bar + title/points + close button
+	var hdr := HBoxContainer.new()
+	hdr.add_theme_constant_override("separation", 8)
+	hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var bar := ColorRect.new()
+	bar.color = accent
+	bar.custom_minimum_size = Vector2(4, 34)
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hdr.add_child(bar)
+	var title_col := VBoxContainer.new()
+	title_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_col.add_theme_constant_override("separation", 2)
+	var title_lbl := Label.new()
+	title_lbl.name = "MasteryGroupTitle"
+	title_lbl.text = "◆ " + gname
+	title_lbl.add_theme_color_override("font_color", CLASS_COLOURS["notable"])
+	title_lbl.add_theme_font_size_override("font_size", 18)
+	title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title_col.add_child(title_lbl)
+	var sub_lbl := Label.new()
+	sub_lbl.name = "MasteryPointsSub"
+	sub_lbl.text = _t("ui.dao_do.mastery.popover_points", {"remaining": rem_after, "budget": budget})
+	sub_lbl.add_theme_color_override("font_color", AFFINITY_COLOUR if rem_after > 0 else HINT_COLOUR)
+	sub_lbl.add_theme_font_size_override("font_size", 14)
+	title_col.add_child(sub_lbl)
+	hdr.add_child(title_col)
+	var close_btn := Button.new()
+	close_btn.name = "MasteryCloseBtn"
+	close_btn.text = "✗"
+	close_btn.custom_minimum_size = Vector2(32, 32)
+	close_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	close_btn.accessibility_name = _t("ui.dao_do.mastery.close_tip")
+	TooltipLayer.set_tip(close_btn, _t("ui.dao_do.mastery.close_tip"))
+	close_btn.pressed.connect(close_mastery_popover)
+	hdr.add_child(close_btn)
+	_mastery_box.add_child(hdr)
+
+	if not unlocked_committed and chosen_id == "":
+		var pend_lbl := Label.new()
+		pend_lbl.text = "▸ " + _t("ui.dao_do.mastery.popover_pending_unlock")
+		pend_lbl.add_theme_color_override("font_color", HINT_COLOUR)
+		pend_lbl.add_theme_font_size_override("font_size", 13)
+		pend_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_mastery_box.add_child(pend_lbl)
+	elif chosen_id != "" and not allow_realloc:
+		var comm_lbl := Label.new()
+		comm_lbl.text = "◆ " + _t("ui.dao_do.mastery.popover_committed_note")
+		comm_lbl.add_theme_color_override("font_color", STAT_COLOUR)
+		comm_lbl.add_theme_font_size_override("font_size", 13)
+		comm_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_mastery_box.add_child(comm_lbl)
+
+	_mastery_box.add_child(HSeparator.new())
+
+	# Five Mastery option rows
+	var first_action_btn: Button = null
+	for raw_opt in Array(dto.get("options", [])):
+		if not (raw_opt is Dictionary):
+			continue
+		var od: Dictionary = raw_opt as Dictionary
+		var opt_id: String = str(od.get("id", ""))
+		var opt_name: String = str(od.get("name", opt_id))
+		var opt_sum: String = str(od.get("summary", ""))
+		var mod_lines: Array = Array(od.get("mod_lines", []))
+		var amp_pct: float = float(od.get("cluster_amp_pct", 0.0))
+		var is_committed: bool = bool(od.get("committed", false))
+		var is_planned: bool = bool(od.get("planned", false))
+		var is_taken_other: bool = bool(od.get("taken_elsewhere", false))
+		var is_selectable: bool = bool(od.get("selectable", false)) and not locked
+		var disable_reason: String = str(od.get("disable_reason", ""))
+
+		var row_panel := PanelContainer.new()
+		row_panel.name = "MasteryOpt_" + opt_id
+		row_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row_panel.custom_minimum_size = Vector2(390, 48)
+		var rsb := StyleBoxFlat.new()
+		rsb.set_corner_radius_all(3)
+		rsb.set_content_margin_all(8)
+		if is_committed:
+			rsb.bg_color = Color("#2C1E12")
+			rsb.border_color = Color("#F3CE74")
+			rsb.set_border_width_all(2)
+		elif is_planned:
+			rsb.bg_color = Color("#162534")
+			rsb.border_color = Color("#9FD3FF")
+			rsb.set_border_width_all(2)
+		elif is_taken_other or not is_selectable:
+			rsb.bg_color = Color("#160F0C")
+			rsb.border_color = Color(Illustrated.BRASS_DIM, 0.45)
+			rsb.set_border_width_all(1)
+		else:
+			rsb.bg_color = Color("#22150E")
+			rsb.border_color = Color(Illustrated.BRASS_DIM, 0.78)
+			rsb.set_border_width_all(1)
+		row_panel.add_theme_stylebox_override(&"panel", rsb)
+
+		var row_col := VBoxContainer.new()
+		row_col.add_theme_constant_override("separation", 3)
+		row_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row_panel.add_child(row_col)
+
+		var top_h := HBoxContainer.new()
+		top_h.add_theme_constant_override("separation", 8)
+		top_h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var prefix: String = "◆ " if is_committed else ("◈ " if is_planned else ("✗ " if (is_taken_other or not is_selectable) else "◇ "))
+		var name_lbl := Label.new()
+		name_lbl.text = prefix + opt_name
+		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		name_lbl.add_theme_font_size_override("font_size", 15)
+		name_lbl.add_theme_color_override("font_color",
+			CLASS_COLOURS["notable"] if is_committed else (
+				Color("#BFE3FF") if is_planned else (
+					NOTE_COLOUR if (is_taken_other or not is_selectable) else Illustrated.BONE
+				)
+			)
+		)
+		top_h.add_child(name_lbl)
+
+		var btn := Button.new()
+		btn.name = "MasteryOptBtn_" + opt_id
+		btn.custom_minimum_size = Vector2(88, 32)
+		btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		if is_committed:
+			btn.text = _t("ui.dao_do.mastery.status_active")
+			btn.disabled = true
+			btn.set_meta(&"active_start", true)
+		elif is_planned:
+			btn.text = _t("ui.dao_do.mastery.status_staged")
+			btn.disabled = locked
+			btn.pressed.connect(unstage_mastery.bind(cid))
+		elif is_taken_other:
+			btn.text = _t("ui.dao_do.mastery.status_taken")
+			btn.disabled = true
+		elif not is_selectable:
+			btn.text = _t("ui.dao_do.mastery.status_unavailable")
+			btn.disabled = true
+		else:
+			btn.text = _t("ui.dao_do.mastery.action_select")
+			btn.disabled = false
+			btn.pressed.connect(stage_mastery.bind(cid, opt_id))
+			if first_action_btn == null:
+				first_action_btn = btn
+		top_h.add_child(btn)
+		row_col.add_child(top_h)
+
+		if opt_sum != "":
+			var sum_lbl := Label.new()
+			sum_lbl.text = opt_sum
+			sum_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			sum_lbl.add_theme_font_size_override("font_size", 13)
+			sum_lbl.add_theme_color_override("font_color", HINT_COLOUR if (is_selectable or is_committed or is_planned) else NOTE_COLOUR)
+			row_col.add_child(sum_lbl)
+
+		var detail_parts: PackedStringArray = []
+		if amp_pct > 0.0:
+			detail_parts.append(_t("ui.dao_do.mastery.cluster_amp_line", {"pct": ("%.0f" % amp_pct)}))
+		for ml in mod_lines:
+			detail_parts.append(str(ml))
+		if not detail_parts.is_empty():
+			var mod_lbl := Label.new()
+			mod_lbl.text = " · ".join(detail_parts)
+			mod_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			mod_lbl.add_theme_font_size_override("font_size", 13)
+			mod_lbl.add_theme_color_override("font_color", STAT_COLOUR if (is_selectable or is_committed or is_planned) else Color(STAT_COLOUR, 0.72))
+			row_col.add_child(mod_lbl)
+
+		if not is_committed and not is_planned and (is_taken_other or not is_selectable):
+			var reason_txt: String = disable_reason
+			if reason_txt == "" and is_taken_other:
+				reason_txt = _t("ui.dao_do.mastery.taken_elsewhere")
+			if reason_txt != "":
+				var dis_lbl := Label.new()
+				dis_lbl.name = "MasteryOptReason_" + opt_id
+				dis_lbl.text = "✗ " + reason_txt
+				dis_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				dis_lbl.add_theme_font_size_override("font_size", 13)
+				dis_lbl.add_theme_color_override("font_color", WARN_COLOUR)
+				row_col.add_child(dis_lbl)
+
+		_mastery_box.add_child(row_panel)
+
+	_mastery_box.add_child(HSeparator.new())
+
+	# Footer: Clear Planned / Apply Mastery / Cancel
+	var ftr := HBoxContainer.new()
+	ftr.add_theme_constant_override("separation", 8)
+	ftr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var clear_btn := Button.new()
+	clear_btn.name = "MasteryClearBtn"
+	clear_btn.text = _t("ui.dao_do.mastery.action_clear")
+	clear_btn.custom_minimum_size = Vector2(0, TOOLBAR_CONTROL_H)
+	clear_btn.disabled = planned_id == "" or locked
+	clear_btn.pressed.connect(unstage_mastery.bind(cid))
+	ftr.add_child(clear_btn)
+
+	var fsp := Control.new()
+	fsp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ftr.add_child(fsp)
+
+	var apply_btn := Button.new()
+	apply_btn.name = "MasteryApplyBtn"
+	apply_btn.text = _t("ui.dao_do.mastery.action_apply")
+	apply_btn.theme_type_variation = &"CommitButton"
+	apply_btn.custom_minimum_size = Vector2(0, TOOLBAR_CONTROL_H)
+	var can_apply_now: bool = not _mastery_plan.is_empty() and not locked \
+		and _mastery_plan.size() <= int(view.get("mastery_remaining", 0)) \
+		and _plan.size() <= int(view.get("points", 0))
+	apply_btn.disabled = not can_apply_now
+	if not _plan.is_empty():
+		TooltipLayer.set_tip(apply_btn, _t("ui.dao_do.mastery.apply_needs_route_tip"))
+	apply_btn.pressed.connect(func():
+		close_mastery_popover()
+		_arm_apply()
+	)
+	ftr.add_child(apply_btn)
+
+	var cancel_btn := Button.new()
+	cancel_btn.name = "MasteryCancelBtn"
+	cancel_btn.text = _t("ui.dao_do.mastery.action_cancel")
+	cancel_btn.custom_minimum_size = Vector2(0, TOOLBAR_CONTROL_H)
+	cancel_btn.pressed.connect(close_mastery_popover)
+	ftr.add_child(cancel_btn)
+	_mastery_box.add_child(ftr)
+
+	_style_wood_buttons(_mastery_popover)
+	_mastery_popover.accessibility_name = _t("ui.dao_do.mastery.popover_a11y", {"group": gname})
+	var area: Vector2 = _canvas.size
+	if area.x < 480.0:
+		area = Vector2(1280.0, 640.0)
+	var pop_w: float = clampf(448.0, 380.0, area.x - 24.0)
+	var max_h: float = clampf(area.y - 24.0, 320.0, 560.0)
+	_mastery_popover.custom_minimum_size = Vector2(pop_w, 0.0)
+	_mastery_popover.reset_size()
+	var content_h: float = _mastery_box.get_combined_minimum_size().y + 28.0
+	var pop_h: float = minf(max_h, maxf(240.0, content_h))
+	_mastery_popover.size = Vector2(pop_w, pop_h)
+	_mastery_popover.visible = true
+	_position_floating_panel(_mastery_popover, at, Vector2(24, -48), Vector2(pop_w, pop_h))
+	if first_action_btn != null:
+		focus_later(first_action_btn)
+	else:
+		focus_later(cancel_btn)
+
+
+func _style_wood_buttons(root_ctl: Control) -> void:
+	for b in root_ctl.find_children("*", "Button", true, false):
+		var btn := b as Button
+		if bool(btn.get_meta(&"active_start", false)):
+			var active_sb := Illustrated.box(ACTIVE_START_BG, ACTIVE_START_BORDER, 2, 0.0, 3)
+			active_sb.content_margin_left = 10.0
+			active_sb.content_margin_right = 10.0
+			active_sb.content_margin_top = 4.0
+			active_sb.content_margin_bottom = 4.0
+			btn.add_theme_stylebox_override(&"disabled", active_sb)
+			btn.add_theme_color_override(&"font_disabled_color", Illustrated.BONE)
+		else:
+			btn.add_theme_color_override(&"font_disabled_color", Color(Illustrated.BONE, 0.72))
+			btn.add_theme_stylebox_override(&"disabled", Illustrated.box(Color("#241810"), Illustrated.BRASS_DIM, 1, 6.0, 3))
+
+
+func _position_floating_panel(panel: Control, at: Vector2, offset: Vector2, size_override: Vector2 = Vector2.ZERO) -> void:
+	var area: Vector2 = _canvas.size
+	if area.x <= 0.0 or area.y <= 0.0:
+		area = Vector2(1280.0, 640.0)
+	var cs: Vector2 = size_override if size_override != Vector2.ZERO else panel.get_combined_minimum_size()
+	var pos: Vector2 = at + offset
+	if pos.x + cs.x > area.x - 8.0:
+		pos.x = at.x - cs.x - absf(offset.x)
+	if pos.y + cs.y > area.y - 8.0:
+		pos.y = maxf(8.0, area.y - cs.y - 8.0)
+	pos = pos.max(Vector2(8.0, 8.0))
+	if _minimap.visible:
+		var mrect: Rect2 = _minimap.get_rect().grow(8.0)
+		var crect := Rect2(pos, cs)
+		if crect.intersects(mrect):
+			var left_x: float = mrect.position.x - cs.x - 10.0
+			var above_y: float = mrect.position.y - cs.y - 10.0
+			if above_y >= 8.0:
+				pos.y = above_y
+			elif left_x >= 8.0:
+				pos.x = left_x
+	panel.position = pos.max(Vector2(8.0, 8.0))
 
 
 func _hide_card() -> void:
@@ -1383,6 +2093,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey:
 		var ke := event as InputEventKey
+		if ke.is_pressed() and not ke.is_echo() and ke.physical_keycode == KEY_ESCAPE and is_mastery_popover_open():
+			close_mastery_popover()
+			get_viewport().set_input_as_handled()
+			return
 		if ke.is_pressed() and not ke.is_echo() and ke.ctrl_pressed and ke.physical_keycode == KEY_F:
 			if _active_tab == TAB_DAO_DO or _active_tab == TAB_THE_WAY:
 				_search.grab_focus()
@@ -1397,6 +2111,6 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED and _set_up:
 		_update_minimap_size()
 	elif what == NOTIFICATION_PREDELETE:
-		for c in [_search, _count, _counters, _apply, _reset, _side_tree_view, _way_graph_view, _canvas, _minimap, _card, _card_box]:
+		for c in [_search, _count, _counters, _mastery_badge, _apply, _reset, _side_tree_view, _way_graph_view, _canvas, _minimap, _card, _card_box, _mastery_popover, _mastery_scroll, _mastery_box]:
 			if is_instance_valid(c) and c.get_parent() == null:
 				c.free()

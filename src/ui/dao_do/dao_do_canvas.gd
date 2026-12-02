@@ -25,6 +25,10 @@ func _t_dyn(raw: String) -> String:
 signal hovered(node_id: int, at: Vector2)
 ## A node was clicked.
 signal selected(node_id: int)
+## The pointer is over a Cluster Mastery sigil (-1 when over none); [param at] is canvas coordinates.
+signal mastery_hovered(cluster_id: int, at: Vector2)
+## An unlocked, planned, or committed Cluster Mastery sigil was clicked.
+signal mastery_sigil_clicked(cluster_id: int)
 
 ## Colours by role (ui_windows.json dao_do.colours).
 var colours: Dictionary = {}
@@ -42,6 +46,42 @@ var colourblind: bool = false
 const CB_WOOD_COLOUR := Color("#56B4E9")   # Okabe-Ito sky blue (replaces Wood green)
 const CB_FIRE_COLOUR := Color("#E69F00")   # Okabe-Ito warm orange-gold (replaces Fire red)
 const CB_FAM_COLOURS := {"offence": "#E69F00", "sustain": "#56B4E9"}
+## Minimum map-unit clearance from every sigil anchor to every tree node (strictly >= 0.72 with safety margin).
+const SIGIL_MIN_NODE_CLEARANCE := 0.74
+## Minimum map-unit clearance between two Cluster Mastery sigil anchors.
+const SIGIL_MIN_SIGIL_CLEARANCE := 0.72
+## Rendered sigil radius in map units (kept compact so adjacent icons stay unobstructed).
+const SIGIL_RADIUS_WORLD := 0.28
+## Hit-test radius in map units (node_at always takes priority over mastery_sigil_at).
+const SIGIL_HIT_RADIUS_WORLD := 0.36
+const MASTERY_GROUP_ACCENTS := {
+	"fire_offense": "#E86A3A",
+	"water_ice": "#3DA6D6",
+	"wood_wind": "#49B86B",
+	"earth_weight": "#C89B54",
+	"metal_blade": "#C7D0DB",
+	"variant_chaos": "#A974E8",
+	"crit_precision": "#F2B84B",
+	"art_tempo": "#5CC8B8",
+	"penetration": "#E05353",
+	"ailment_curse": "#9D5BD2",
+	"vitality_regen": "#D94E67",
+	"linh_luc_flow": "#3E7EEB",
+	"guard_ward": "#D4A44A",
+	"evasion_shadow": "#6B7FA8",
+	"soul_mind": "#8E6CE6",
+	"companion": "#4CAF87",
+	"formation_alchemy": "#D68A45",
+	"cult_breakthrough": "#E0C165",
+	"cult_talents": "#7AB8E8",
+}
+const CB_MASTERY_ACCENTS := {
+	"fire_offense": "#E69F00",
+	"penetration": "#D55E00",
+	"vitality_regen": "#CC79A7",
+	"wood_wind": "#56B4E9",
+	"companion": "#0072B2",
+}
 
 const DEFAULTS := {"map": "#070a12", "map_glow": "#141b2c", "line": "#3a3226", "line_open": "#e3b860", "line_plan": "#9fd3ff",
 	"line_route": "#cfe6ff", "dot": "#5a5244", "notable": "#deb25c", "key": "#e15f50", "start": "#f0f0f0", "chaos": "#9b6bff",
@@ -81,12 +121,24 @@ var _pulse: float = 0.0
 var _icon: Dictionary = {}             # node id -> [sheet index, Rect2 region, frame, tint]
 var _sheets: Array = []                # Texture2D per sheet (mipmapped)
 var _hole: Dictionary = {}
+var _sigil_cids := PackedInt32Array()
+var _sigil_pos := PackedVector2Array()
+var _sigil_index: Dictionary = {}      # cluster_id -> index in _sigil_cids / _sigil_pos
+var _sigil_group: Dictionary = {}      # cluster_id -> mastery group_id
+var _mastery_unlocked: Dictionary = {} # cluster_id -> true
+var _mastery_committed: Dictionary = {}# cluster_id -> mastery_id
+var _mastery_planned: Dictionary = {}  # cluster_id -> mastery_id
+var _mastery_remaining: int = 0
+var _hover_mastery: int = -1
+var _sel_mastery: int = -1
 ## How many redraws ran (tests: it redraws only on a change).
 var draws: int = 0
 ## Nodes drawn in the last redraw (tests: off-screen nodes are skipped).
 var drawn_nodes: int = 0
 ## Icons drawn in the last redraw.
 var drawn_icons: int = 0
+## Cluster Mastery sigils drawn in the last redraw.
+var drawn_sigils: int = 0
 
 
 func _init() -> void:
@@ -98,7 +150,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	set_process(not _matches.is_empty() and not _is_reduced_motion())   # only the search pulse animates (Godot enables _process at ready)
+	set_process(_needs_process())   # only search/mastery pulses animate (Godot enables _process at ready)
 
 
 ## Sets both reduced-motion and red-green colorblind flags and schedules a single redraw if changed.
@@ -106,7 +158,7 @@ func set_accessibility(reduced_on: bool, colourblind_on: bool) -> void:
 	var changed: bool = (reduced_motion != reduced_on) or (colourblind != colourblind_on)
 	reduced_motion = reduced_on
 	colourblind = colourblind_on
-	set_process(not _matches.is_empty() and not _is_reduced_motion())
+	set_process(_needs_process())
 	if changed:
 		queue_redraw()
 
@@ -118,6 +170,21 @@ func set_colourblind(on: bool) -> void:
 
 func _is_reduced_motion() -> bool:
 	return reduced_motion or (DisplayServer.accessibility_should_reduce_animation() == 1)
+
+
+func _has_pulsing_mastery() -> bool:
+	if _mastery_remaining <= 0 or _mastery_unlocked.is_empty():
+		return false
+	for cid in _mastery_unlocked:
+		if not _mastery_committed.has(cid) and not _mastery_planned.has(cid):
+			return true
+	return false
+
+
+func _needs_process() -> bool:
+	if _is_reduced_motion():
+		return false
+	return not _matches.is_empty() or _has_pulsing_mastery()
 
 
 ## Loads the map from [param tree] (static data).
@@ -175,6 +242,7 @@ func setup(tree: DaoDoTree) -> void:
 		for p in _pos:
 			r = r.expand(p)
 		_bounds = r
+	_build_mastery_sigils(tree)
 	_fitted = false
 	fit()
 
@@ -238,8 +306,100 @@ func set_state(open: Array, frontier: Array, planned: Array) -> void:
 ## Marks the search matches (pulsing rings; still rings under reduced motion).
 func set_matches(ids: Array) -> void:
 	_matches = _set_of(ids)
-	set_process(not _matches.is_empty() and not _is_reduced_motion())
+	set_process(_needs_process())
 	queue_redraw()
+
+
+## Sets Cluster Mastery state on the canvas:
+## [param unlocked] cluster IDs with an allocated (or pending) notable,
+## [param committed] `{cluster_id -> mastery_id}`, [param planned] `{cluster_id -> mastery_id}`,
+## and [param remaining_points] unspent Mastery points after staged picks.
+func set_mastery_state(unlocked: Array, committed: Dictionary, planned: Dictionary, remaining_points: int = 0) -> void:
+	_mastery_unlocked = _set_of(unlocked)
+	_mastery_committed.clear()
+	for ck in committed:
+		var ks: String = str(ck)
+		var mv: String = str(committed[ck]).strip_edges()
+		if ks.is_valid_int() and mv != "":
+			_mastery_committed[ks.to_int()] = mv
+	_mastery_planned.clear()
+	for pk in planned:
+		var ps: String = str(pk)
+		var pv: String = str(planned[pk]).strip_edges()
+		if ps.is_valid_int() and pv != "":
+			_mastery_planned[ps.to_int()] = pv
+	_mastery_remaining = maxi(0, remaining_points)
+	set_process(_needs_process())
+	queue_redraw()
+
+
+## Highlights [param cluster_id]'s Mastery sigil (-1 for none).
+func select_mastery(cluster_id: int) -> void:
+	if _sel_mastery == cluster_id:
+		return
+	_sel_mastery = cluster_id
+	queue_redraw()
+
+
+## Total number of precomputed non-keystone Cluster Mastery sigil anchors (863 on v5 map).
+func mastery_sigil_count() -> int:
+	return _sigil_cids.size()
+
+
+## All non-keystone cluster IDs that have a Mastery sigil anchor, sorted ascending.
+func mastery_sigil_clusters() -> PackedInt32Array:
+	return _sigil_cids
+
+
+## World-space position of [param cluster_id]'s Mastery sigil anchor, or [constant Vector2.INF] if none.
+func mastery_sigil_world_pos(cluster_id: int) -> Vector2:
+	if not _sigil_index.has(cluster_id):
+		return Vector2.INF
+	return _sigil_pos[int(_sigil_index[cluster_id])]
+
+
+## Screen-space position of [param cluster_id]'s Mastery sigil anchor, or [constant Vector2.ZERO] if none.
+func mastery_sigil_screen_pos(cluster_id: int) -> Vector2:
+	if not _sigil_index.has(cluster_id):
+		return Vector2.ZERO
+	return to_screen(_sigil_pos[int(_sigil_index[cluster_id])])
+
+
+## Mastery group ID for [param cluster_id], or `""` if none.
+func mastery_sigil_group(cluster_id: int) -> String:
+	return str(_sigil_group.get(cluster_id, ""))
+
+
+## Accent colour for Mastery [param group_id], respecting red-green colorblind mode.
+func mastery_accent_colour(group_id: String, fallback_hex: String = "#E9C46A") -> Color:
+	if colourblind and CB_MASTERY_ACCENTS.has(group_id):
+		return Color.from_string(str(CB_MASTERY_ACCENTS[group_id]), Color("#E69F00"))
+	var hex: String = str(MASTERY_GROUP_ACCENTS.get(group_id, fallback_hex))
+	return Color.from_string(hex, Color("#E9C46A"))
+
+
+## The Cluster Mastery sigil under screen point [param p], or -1.
+func mastery_sigil_at(p: Vector2, slop: float = 10.0) -> int:
+	if _sigil_cids.is_empty():
+		return -1
+	var w: Vector2 = to_world(p)
+	var r: float = maxf(slop / maxf(_scale, 1e-6), SIGIL_HIT_RADIUS_WORLD)
+	var r_sq: float = r * r
+	var best: int = -1
+	var best_d: float = INF
+	var show_locked: bool = _scale >= icons_from * 0.75
+	var show_unlocked: bool = _scale >= icons_from * 0.45
+	for i in _sigil_cids.size():
+		var cid: int = _sigil_cids[i]
+		var is_active: bool = _mastery_committed.has(cid) or _mastery_planned.has(cid)
+		var is_unlk: bool = _mastery_unlocked.has(cid)
+		if not is_active and not (is_unlk and show_unlocked) and not show_locked:
+			continue
+		var d: float = _sigil_pos[i].distance_squared_to(w)
+		if d <= r_sq and d < best_d:
+			best_d = d
+			best = cid
+	return best
 
 
 ## Draws [param ids] as the hovered route preview.
@@ -406,8 +566,15 @@ func _notification(what: int) -> void:
 		elif not _fitted:
 			fit()
 	elif what == NOTIFICATION_MOUSE_EXIT:
+		var need_redraw: bool = false
 		if _hover != -1:
 			_hover = -1
+			need_redraw = true
+		if _hover_mastery != -1:
+			_hover_mastery = -1
+			need_redraw = true
+			mastery_hovered.emit(-1, Vector2.ZERO)
+		if need_redraw:
 			queue_redraw()
 		hovered.emit(-1, Vector2.ZERO)
 
@@ -416,6 +583,7 @@ func _draw() -> void:
 	draws += 1
 	drawn_nodes = 0
 	drawn_icons = 0
+	drawn_sigils = 0
 	# the ground: PoE's dark navy, a soft glow towards the middle
 	draw_rect(Rect2(Vector2.ZERO, size), _c("map"))
 	var glow_c: Vector2 = to_screen(_bounds.get_center())
@@ -503,6 +671,7 @@ func _draw() -> void:
 			draw_arc(sp, rr + maxf(3.0, _scale * 0.15), 0.0, TAU, 28, Color(_c("match"), a2), maxf(1.5, _scale * 0.08))
 		if id == _sel or id == _hover:
 			draw_arc(sp, rr + maxf(2.0, _scale * 0.08), 0.0, TAU, 28, Color(1, 1, 1, 0.9 if id == _sel else 0.6), 2.0)
+	_draw_mastery_sigils(view)
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -521,8 +690,24 @@ func _gui_input(event: InputEvent) -> void:
 			else:
 				if not _dragging:
 					var id: int = node_at(mb.position)
-					select(id)
-					selected.emit(id)
+					if id >= 0:
+						_sel_mastery = -1
+						select(id)
+						selected.emit(id)
+					else:
+						var cid: int = mastery_sigil_at(mb.position)
+						if cid >= 0:
+							select(-1)
+							if _mastery_unlocked.has(cid) or _mastery_committed.has(cid) or _mastery_planned.has(cid):
+								_sel_mastery = cid
+								queue_redraw()
+								mastery_sigil_clicked.emit(cid)
+							else:
+								mastery_hovered.emit(cid, mb.position)
+						else:
+							_sel_mastery = -1
+							select(-1)
+							selected.emit(-1)
 				_drag_from = Vector2.INF
 			grab_focus()
 			accept_event()
@@ -533,12 +718,225 @@ func _gui_input(event: InputEvent) -> void:
 				_dragging = true
 				pan(mm.relative)
 				hovered.emit(-1, mm.position)
+				if _hover_mastery != -1:
+					_hover_mastery = -1
+					mastery_hovered.emit(-1, mm.position)
 		else:
 			var h: int = node_at(mm.position)
-			if h != _hover:
+			if h >= 0:
+				var need_rd: bool = (h != _hover) or (_hover_mastery != -1)
 				_hover = h
-				queue_redraw()
-			hovered.emit(h, mm.position)
+				if _hover_mastery != -1:
+					_hover_mastery = -1
+					mastery_hovered.emit(-1, mm.position)
+				if need_rd:
+					queue_redraw()
+				hovered.emit(h, mm.position)
+			else:
+				var need_rd2: bool = (_hover != -1)
+				if _hover != -1:
+					_hover = -1
+				hovered.emit(-1, mm.position)
+				var mh: int = mastery_sigil_at(mm.position)
+				if mh != _hover_mastery:
+					_hover_mastery = mh
+					need_rd2 = true
+				if need_rd2:
+					queue_redraw()
+				mastery_hovered.emit(mh, mm.position)
+
+
+func _build_mastery_sigils(tree: DaoDoTree) -> void:
+	_sigil_cids.clear()
+	_sigil_pos.clear()
+	_sigil_index.clear()
+	_sigil_group.clear()
+	if tree == null or _pos.is_empty():
+		return
+	var cell_inv: float = 0.5   # 2.0 map-unit spatial hash cell
+	var node_grid: Dictionary = {}
+	for p in _pos:
+		var cell := Vector2i(int(floor(p.x * cell_inv)), int(floor(p.y * cell_inv)))
+		if not node_grid.has(cell):
+			node_grid[cell] = []
+		(node_grid[cell] as Array).append(p)
+	var sigil_grid: Dictionary = {}
+	var min_node_sq: float = SIGIL_MIN_NODE_CLEARANCE * SIGIL_MIN_NODE_CLEARANCE
+	var min_sig_sq: float = SIGIL_MIN_SIGIL_CLEARANCE * SIGIL_MIN_SIGIL_CLEARANCE
+	var radii: Array[float] = [0.85, 1.15, 1.45, 1.80, 2.20, 2.65, 3.20, 3.80]
+	var dirs := PackedVector2Array()
+	for ai in 16:
+		var ang: float = float(ai) * (TAU / 16.0)
+		dirs.append(Vector2(cos(ang), sin(ang)))
+
+	var cids: Array[int] = DaoDoMastery.non_keystone_clusters(tree)
+	for cid in cids:
+		var gid: String = DaoDoMastery.cluster_group(tree, cid)
+		if gid == "":
+			continue
+		var c_nodes: Array[int] = DaoDoMastery.cluster_nodes(tree, cid)
+		if c_nodes.is_empty():
+			continue
+		var sum_all := Vector2.ZERO
+		var n_all: int = 0
+		for nid in c_nodes:
+			if _index.has(nid):
+				sum_all += _pos[int(_index[nid])]
+				n_all += 1
+		if n_all == 0:
+			continue
+		var centroid: Vector2 = sum_all / float(n_all)
+		var not_ids: Array[int] = DaoDoMastery.cluster_notables(tree, cid)
+		var sum_not := Vector2.ZERO
+		var n_not: int = 0
+		for nid in not_ids:
+			if _index.has(nid):
+				sum_not += _pos[int(_index[nid])]
+				n_not += 1
+		var notable_c: Vector2 = (sum_not / float(n_not)) if n_not > 0 else centroid
+
+		var anchor: Vector2 = centroid
+		var found: bool = _sigil_clear(centroid, node_grid, sigil_grid, cell_inv, min_node_sq, min_sig_sq)
+		if not found:
+			for r in radii:
+				var best_score: float = INF
+				for dvec in dirs:
+					var cand: Vector2 = centroid + dvec * r
+					if _sigil_clear(cand, node_grid, sigil_grid, cell_inv, min_node_sq, min_sig_sq):
+						var sc: float = cand.distance_squared_to(notable_c)
+						if sc < best_score - 1e-6:
+							best_score = sc
+							anchor = cand
+							found = true
+				if found:
+					break
+		if not found:
+			for r in radii:
+				var best_score2: float = INF
+				for dvec in dirs:
+					var cand2: Vector2 = notable_c + dvec * r
+					if _sigil_clear(cand2, node_grid, sigil_grid, cell_inv, min_node_sq, min_sig_sq):
+						var sc2: float = cand2.distance_squared_to(centroid)
+						if sc2 < best_score2 - 1e-6:
+							best_score2 = sc2
+							anchor = cand2
+							found = true
+				if found:
+					break
+		_sigil_index[cid] = _sigil_cids.size()
+		_sigil_cids.append(cid)
+		_sigil_pos.append(anchor)
+		_sigil_group[cid] = gid
+		var scell := Vector2i(int(floor(anchor.x * cell_inv)), int(floor(anchor.y * cell_inv)))
+		if not sigil_grid.has(scell):
+			sigil_grid[scell] = []
+		(sigil_grid[scell] as Array).append(anchor)
+
+
+static func _sigil_clear(
+	p: Vector2,
+	node_grid: Dictionary,
+	sigil_grid: Dictionary,
+	cell_inv: float,
+	min_node_sq: float,
+	min_sig_sq: float
+) -> bool:
+	var gx: int = int(floor(p.x * cell_inv))
+	var gy: int = int(floor(p.y * cell_inv))
+	for dx in range(-1, 2):
+		for dy in range(-1, 2):
+			var cell := Vector2i(gx + dx, gy + dy)
+			if node_grid.has(cell):
+				for np in node_grid[cell] as Array:
+					if p.distance_squared_to(np as Vector2) < min_node_sq:
+						return false
+			if sigil_grid.has(cell):
+				for sp in sigil_grid[cell] as Array:
+					if p.distance_squared_to(sp as Vector2) < min_sig_sq:
+						return false
+	return true
+
+
+func _draw_mastery_sigils(view: Rect2) -> void:
+	if _sigil_cids.is_empty():
+		return
+	var show_locked: bool = _scale >= icons_from * 0.75
+	var show_unlocked: bool = _scale >= icons_from * 0.45
+	var reduced: bool = _is_reduced_motion()
+	var pulse_a: float = 0.85 if reduced else 0.42 + 0.55 * absf(sin(_pulse * PI))
+	var rad: float = clampf(SIGIL_RADIUS_WORLD * _scale, 4.0, 18.0)
+
+	for i in _sigil_cids.size():
+		var w: Vector2 = _sigil_pos[i]
+		if not view.has_point(w):
+			continue
+		var cid: int = _sigil_cids[i]
+		var is_committed: bool = _mastery_committed.has(cid)
+		var is_planned: bool = _mastery_planned.has(cid)
+		var is_unlocked: bool = _mastery_unlocked.has(cid)
+		if not is_committed and not is_planned and not (is_unlocked and show_unlocked) and not show_locked:
+			continue
+		drawn_sigils += 1
+		var sp: Vector2 = to_screen(w)
+		var gid: String = str(_sigil_group.get(cid, ""))
+		var accent: Color = mastery_accent_colour(gid)
+		var is_hot: bool = (cid == _hover_mastery or cid == _sel_mastery)
+
+		if is_committed:
+			# Gold-sealed active Cluster Mastery (visible at every zoom level)
+			var sr: float = maxf(rad * 1.15, 5.5)
+			draw_circle(sp, sr * 1.38, Color("#E3B860", 0.30))
+			draw_colored_polygon(_regular_polygon(sp, sr, 8, PI / 8.0), Color(accent.darkened(0.25), 0.96))
+			draw_polyline(_closed_polygon(sp, sr, 8, PI / 8.0), Color("#F3CE74"), maxf(2.0, sr * 0.24), true)
+			draw_colored_polygon(_regular_polygon(sp, sr * 0.52, 4, 0.0), Color("#FFF4D4", 0.96))
+		elif is_planned:
+			# Planned Cluster Mastery: cyan-ringed octagon with filled accent diamond
+			var pr: float = maxf(rad * 1.10, 5.0)
+			draw_colored_polygon(_regular_polygon(sp, pr, 8, PI / 8.0), Color("#132333", 0.94))
+			draw_polyline(_closed_polygon(sp, pr, 8, PI / 8.0), Color("#9FD3FF"), maxf(2.0, pr * 0.22), true)
+			draw_colored_polygon(_regular_polygon(sp, pr * 0.52, 4, 0.0), Color(accent, 0.95))
+			draw_polyline(_closed_polygon(sp, pr * 1.30, 8, PI / 8.0), Color("#9FD3FF", 0.65), 1.3, true)
+		elif is_unlocked:
+			# Unlocked & unallocated: antique gold octagonal frame + accent diamond; pulses when points remain
+			var ur: float = maxf(rad * 1.05, 4.8)
+			draw_colored_polygon(_regular_polygon(sp, ur, 8, PI / 8.0), Color("#1B120D", 0.92))
+			var rim_col: Color = Color("#E9C46A") if _mastery_remaining > 0 else Color("#C4A56B", 0.85)
+			draw_polyline(_closed_polygon(sp, ur, 8, PI / 8.0), rim_col, maxf(1.6, ur * 0.20), true)
+			draw_colored_polygon(_regular_polygon(sp, ur * 0.44, 4, 0.0), Color(accent, 0.90))
+			if _mastery_remaining > 0:
+				draw_polyline(_closed_polygon(sp, ur * 1.36, 8, PI / 8.0), Color("#E9C46A", pulse_a), maxf(1.4, ur * 0.16), true)
+		else:
+			# Locked cluster: subtle etched brass octagon (brightens gently on hover)
+			var lr: float = maxf(rad * 0.88, 3.8)
+			var la: float = 0.68 if is_hot else 0.30
+			draw_colored_polygon(_regular_polygon(sp, lr, 8, PI / 8.0), Color("#120D0A", 0.45 if is_hot else 0.22))
+			draw_polyline(_closed_polygon(sp, lr, 8, PI / 8.0), Color("#9A845C", la), 1.2, true)
+			draw_polyline(_closed_polygon(sp, lr * 0.42, 4, 0.0), Color(accent, la * 0.9), 1.1, true)
+
+		if is_hot:
+			var hr: float = maxf(rad * 1.48, 7.5)
+			draw_polyline(_closed_polygon(sp, hr, 8, PI / 8.0), Color(1.0, 1.0, 1.0, 0.92 if cid == _sel_mastery else 0.68), 1.8, true)
+
+
+static func _regular_polygon(center: Vector2, radius: float, sides: int, rot: float = 0.0) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	pts.resize(sides)
+	var step: float = TAU / float(sides)
+	for k in sides:
+		var a: float = rot + float(k) * step
+		pts[k] = center + Vector2(cos(a) * radius, sin(a) * radius)
+	return pts
+
+
+static func _closed_polygon(center: Vector2, radius: float, sides: int, rot: float = 0.0) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	pts.resize(sides + 1)
+	var step: float = TAU / float(sides)
+	for k in sides:
+		var a: float = rot + float(k) * step
+		pts[k] = center + Vector2(cos(a) * radius, sin(a) * radius)
+	pts[sides] = pts[0]
+	return pts
 
 
 func _icon_d(id: int, k: String) -> float:
