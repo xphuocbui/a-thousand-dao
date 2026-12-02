@@ -76,6 +76,24 @@ static func top_grade(gd: GameData, realm: int) -> int:
 	return int(t[clampi(realm, 0, t.size() - 1)])
 
 
+## Effective residence `max_grade` at [param place_or_id], applying `tinh_that` Sanctuary lift (`+1`/`+2`, capped at `5`),
+## while callers continue to enforce `grade_realm_min` (`travel-map.md` Formula M, `great-projects.md` Rule 3).
+static func effective_max_grade(gd: GameData, db: WorldDB, place_or_id: Variant) -> int:
+	return GreatProjects.effective_max_grade(gd, db, place_or_id)
+
+
+## Highest residence grade [param realm] can rent/hold at [param place_or_id]: honors both `effective_max_grade`
+## (including `tinh_that` lift, capped at 5) AND `grade_realm_min`.
+static func max_allowed_grade_for_realm(gd: GameData, db: WorldDB, place_or_id: Variant, realm: int) -> int:
+	var max_g: int = effective_max_grade(gd, db, place_or_id)
+	var min_map: Dictionary = MapWorks.cfg(gd).get("grade_realm_min", {})
+	var best: int = 0
+	for gr in range(1, max_g + 1):
+		if realm >= int(min_map.get(str(gr), 0)):
+			best = gr
+	return best
+
+
 ## F4: the claim fee for a claimant of [param realm], round(budget × abode_cost_frac × claim_frac).
 static func claim_fee(gd: GameData, realm: int) -> int:
 	return int(round(_budget(gd, realm) * float(MapWorks.cfg(gd).get("abode_cost_frac", 0.05)) * float(cfg(gd).claim_frac)))

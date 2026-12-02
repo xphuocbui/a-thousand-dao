@@ -591,6 +591,102 @@ static func _quickest_legs(db: WorldDB, path: Array) -> Array:
 	return legs
 
 
+## Arrival leftover-season cultivation efficiency at [param dest_id], applying `thien_the`
+## Lantern Sky-Bridge Waystation bonus (`1 + A_cap(M=0.20, c_a=0.5) < 1.20`).
+static func arrival_cultivation_efficiency(gd: GameData, db: WorldDB, dest_id: String) -> float:
+	var eta_base: float = clampf(float(gd.file(RULES_FILE).get("partial_season_efficiency", 1.0)), 0.0, 1.0)
+	if db == null or dest_id == "" or db.count(GreatProjects.TABLE) == 0:
+		return eta_base
+	var gp_eta: Dictionary = GreatProjects.travel_arrival_eta_mult(gd, db, dest_id)
+	return eta_base * float(gp_eta.mult)
+
+
+## Applies `thien_the` (mountain/karst/highland/gorge `c_t` & province hazard `h[d_t]`) and `hai_de`
+## (coastal/river port route time & storm hazard) Great Project modifiers to a tile step array
+## before Formula E stretches are computed (`great-projects.md` Rule 3, F4).
+static func apply_great_project_steps(
+	gd: GameData,
+	db: WorldDB,
+	steps: Array,
+	how: String,
+	from_place: Dictionary = {},
+	dest_place: Dictionary = {}
+) -> Array:
+	if gd == null or db == null or steps.is_empty() or db.count(GreatProjects.TABLE) == 0:
+		return steps
+	var gp_maps: Dictionary = GreatProjects.travel_modifier_maps(gd, db)
+	var by_prov: Dictionary = gp_maps.by_prov
+	var by_reg: Dictionary = gp_maps.by_reg
+	if by_prov.is_empty() and by_reg.is_empty():
+		return steps
+	var tg: TravelGrid = TravelGrid.of(gd)
+	var has_grid: bool = tg != null and tg.errors.is_empty()
+	var legend: Dictionary = gd.file(ContinentData.DATA_FILE).get("legend", {}).get("biome_ids", {}) if has_grid else {}
+	var cid_to_rid := {}
+	if has_grid:
+		for r_rec in db.all("regions"):
+			var rcid: int = int((r_rec as Dictionary).get("continent_id", -1))
+			if rcid >= 0:
+				cid_to_rid[rcid] = str((r_rec as Dictionary).get("id", ""))
+	# Also collect origin & destination province modifiers for coastal/river anchor and synthetic fixtures.
+	var end_provs: Array[String] = []
+	for ep in [from_place, dest_place]:
+		var epid: String = str(ep.get("province_id", ""))
+		if epid != "" and not end_provs.has(epid):
+			end_provs.append(epid)
+	var out: Array = []
+	out.resize(steps.size())
+	for idx in steps.size():
+		var st: Dictionary = (steps[idx] as Dictionary).duplicate()
+		var mode: String = str(st.get("mode", "wilderness"))
+		var dt_v: float = float(st.get("dt", 0.0))
+		var hz_v: float = float(st.get("hazard", -1.0))
+		var t_coord: Variant = st.get("tile", null)
+		var mod_entry: Dictionary = {}
+		var biome_name: String = str(st.get("biome", ""))
+		var step_vid: String = str(st.get("province_id", ""))
+		if step_vid != "" and by_prov.has(step_vid):
+			mod_entry = by_prov[step_vid]
+		elif has_grid and t_coord is Vector2i:
+			var tv: Vector2i = t_coord as Vector2i
+			if biome_name == "":
+				var bid: int = tg.biome_at(tv)
+				biome_name = str(legend.get(str(bid), "")).to_lower().replace(" ", "_")
+			var reg_cid: int = tg._grid.region(tv.x, tv.y) if tg._grid != null else -1
+			var rid_s: String = str(cid_to_rid.get(reg_cid, ""))
+			if rid_s != "" and by_reg.has(rid_s):
+				mod_entry = by_reg[rid_s]
+		# Anchor port bonus for sea/river routes touching a `hai_de` port endpoint.
+		var port_t: float = float(mod_entry.get("port_time_mult", 1.0))
+		var port_h: float = float(mod_entry.get("port_hazard_mult", 1.0))
+		if mode == "sea" or mode == "river" or mode == "lane":
+			for epv in end_provs:
+				if by_prov.has(epv):
+					var em: Dictionary = by_prov[epv]
+					port_t = minf(port_t, float(em.get("port_time_mult", 1.0)))
+					port_h = minf(port_h, float(em.get("port_hazard_mult", 1.0)))
+		if how != "flight":
+			if (mode == "wilderness" or mode == "road") and GreatProjects.is_mountain_biome(biome_name):
+				var tm_m: float = float(mod_entry.get("terrain_mult", 1.0))
+				if tm_m < 1.0:
+					dt_v *= tm_m
+			elif (mode == "sea" or mode == "river" or mode == "lane") and port_t < 1.0:
+				dt_v *= port_t
+		var hz_mult: float = float(mod_entry.get("hazard_mult", 1.0))
+		if (mode == "sea" or mode == "river" or mode == "lane") and port_h < hz_mult:
+			hz_mult = port_h
+		if hz_mult < 1.0:
+			if hz_v < 0.0:
+				var hz_arr: Array = gd.file(RULES_FILE).get("hazard_per_season", [0.15, 0.35, 0.7, 1.2])
+				var d_i: int = clampi(int(st.get("danger", 1)) - 1, 0, hz_arr.size() - 1)
+				hz_v = float(hz_arr[d_i])
+			hz_v *= hz_mult
+			st["hazard"] = hz_v
+		st["dt"] = dt_v
+		out[idx] = st
+	return out
+
+
 ## Plans a journey from [param c]'s current place to [param dest_id] by [param how]
 ## (`"ground"`, `"flight"`, or `"teleport"`) with optional departure talisman toggles
 ## `{use_suc_dia: bool, use_an_than: bool}` (default both `false`).
@@ -670,7 +766,8 @@ static func plan(
 			how, f_base, fly_speed
 		)
 		if not trip.is_empty():
-			var res: Dictionary = plan_tiles(gd, trip.steps, tsp, talisman_opts, {
+			var gp_steps: Array = apply_great_project_steps(gd, db, trip.steps, how, here, dest)
+			var res: Dictionary = plan_tiles(gd, gp_steps, tsp, talisman_opts, {
 				"source_speed_factor": f_base,
 				"fly_speed": fly_speed,
 				"how": how,

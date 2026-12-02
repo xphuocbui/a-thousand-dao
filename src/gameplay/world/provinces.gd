@@ -903,9 +903,15 @@ static func _prov_meta_bundle(gd: GameData, db: WorldDB) -> Dictionary:
 
 static func _sync_bstats_packed(gd: GameData, db: WorldDB, bundle: Dictionary) -> void:
 	var ver: int = ProvinceBuildings.bstats_version(db)
-	if int(bundle.b_ver) == ver:
+	var gp_sig: int = GreatProjects.state_signature(db)
+	if int(bundle.b_ver) == ver and int(bundle.get("gp_sig", -1)) == gp_sig:
 		return
 	var bstats_map: Dictionary = ProvinceBuildings.cached_bldg_stats(gd, db)
+	var gp_flows: Dictionary = GreatProjects.province_flow_maps(gd, db) if gp_sig != 0 else {}
+	var gp_infra: Dictionary = gp_flows.get("infra", {}) if not gp_flows.is_empty() else {}
+	var gp_capb: Dictionary = gp_flows.get("cap_b", {}) if not gp_flows.is_empty() else {}
+	var has_gp_inf: bool = not gp_infra.is_empty()
+	var has_gp_cap: bool = not gp_capb.is_empty()
 	var all_vid: PackedStringArray = bundle.all_vid
 	var b_standing: PackedInt32Array = bundle.b_standing
 	var b_infra: PackedFloat64Array = bundle.b_infra
@@ -913,7 +919,8 @@ static func _sync_bstats_packed(gd: GameData, db: WorldDB, bundle: Dictionary) -
 	var b_work: PackedByteArray = bundle.b_work
 	var has_b: bool = not bstats_map.is_empty()
 	for i in all_vid.size():
-		var st: Variant = bstats_map.get(all_vid[i]) if has_b else null
+		var vid_s: String = all_vid[i]
+		var st: Variant = bstats_map.get(vid_s) if has_b else null
 		if st != null:
 			var sa: Array = st as Array
 			b_standing[i] = int(sa[0])
@@ -925,7 +932,40 @@ static func _sync_bstats_packed(gd: GameData, db: WorldDB, bundle: Dictionary) -
 			b_infra[i] = 0.0
 			b_capb[i] = 0.0
 			b_work[i] = 0
+		if has_gp_inf and gp_infra.has(vid_s):
+			b_infra[i] += float(gp_infra[vid_s])
+		if has_gp_cap and gp_capb.has(vid_s):
+			b_capb[i] += float(gp_capb[vid_s])
 	bundle["b_ver"] = ver
+	bundle["gp_sig"] = gp_sig
+
+
+static func _gp_herb_good(gd: GameData, db: WorldDB, v: Dictionary) -> String:
+	for raw_pid in Array(v.get("places", [])):
+		var pl: Dictionary = db.peek_record("places", str(raw_pid))
+		var loc_v: Variant = pl.get("local", null)
+		if loc_v is Dictionary:
+			var hs_v: Variant = (loc_v as Dictionary).get("herbs", null)
+			if hs_v is Array and not (hs_v as Array).is_empty():
+				var first_h: String = str(((hs_v as Array)[0] as Dictionary).get("herb", ""))
+				if first_h != "":
+					return first_h
+	var herbs: Array = gd.herbs()
+	if not herbs.is_empty():
+		return str((herbs[0] as Dictionary).get("id", "ngung_khi_thao"))
+	return "ngung_khi_thao"
+
+
+static func _gp_herb_gi(gd: GameData, db: WorldDB, v: Dictionary, good_gi: Dictionary) -> int:
+	var gname: String = _gp_herb_good(gd, db, v)
+	if good_gi.has(gname):
+		return int(good_gi[gname])
+	if good_gi.has("ngung_khi_thao"):
+		return int(good_gi["ngung_khi_thao"])
+	for k in good_gi.keys():
+		if WorldEconomy.kind_of(gd, str(k)) == "herb":
+			return int(good_gi[k])
+	return -1
 
 
 static func _decode_state_mask(sm: int) -> Array:
@@ -1113,7 +1153,45 @@ static func _season_native(
 		"b_infra": b_infra,
 	}
 	var use_zero_copy: bool = bool(of_d.get("native_geo_ready", false)) and int(of_d.get("geo_id", 0)) == geo.get_instance_id()
-	if not use_zero_copy:
+	var gp_herb_out: Dictionary = GreatProjects.province_flow_maps(gd, db).herb_out if db.count(GreatProjects.TABLE) > 0 else {}
+	if not gp_herb_out.is_empty():
+		# Inject `linh_dien` permanent `out[gp, herb]` into a scratch copy of `own_flat` so native & GDScript match identically.
+		var flat_copy: PackedFloat64Array = (of_d.flat as PackedFloat64Array).duplicate()
+		var good_gi_n: Dictionary = geo_bundle.good_gi
+		var vid_to_pidx_n: Dictionary = bundle.vid_to_pidx
+		var added_by_pidx := {}
+		for vid_k in gp_herb_out.keys():
+			var h_add: float = float(gp_herb_out[vid_k])
+			if h_add <= 0.0 or not vid_to_pidx_n.has(vid_k):
+				continue
+			var pidx_h: int = int(vid_to_pidx_n[vid_k])
+			var gi_h: int = _gp_herb_gi(gd, db, all_v[pidx_h], good_gi_n)
+			if gi_h >= 0:
+				flat_copy[pidx_h * n_goods + gi_h] += h_add
+				added_by_pidx[pidx_h] = gi_h
+		pv_params["own_flat"] = flat_copy
+		if bool(of_d.get("native_own_csr", false)):
+			var old_off: PackedInt32Array = of_d.own_nz_offsets
+			var old_gi: PackedInt32Array = of_d.own_nz_gi
+			var new_off := PackedInt32Array(); new_off.resize(n_pv + 1)
+			var new_gi := PackedInt32Array()
+			new_off[0] = 0
+			for pi_c in n_pv:
+				var o0: int = old_off[pi_c]
+				var o1: int = old_off[pi_c + 1]
+				var need_g: int = int(added_by_pidx.get(pi_c, -1))
+				var seen_g: bool = need_g < 0
+				for k_c in range(o0, o1):
+					var g_c: int = old_gi[k_c]
+					new_gi.append(g_c)
+					if g_c == need_g:
+						seen_g = true
+				if not seen_g:
+					new_gi.append(need_g)
+				new_off[pi_c + 1] = new_gi.size()
+			pv_params["own_nz_offsets"] = new_off
+			pv_params["own_nz_gi"] = new_gi
+	elif not use_zero_copy:
 		pv_params["own_flat"] = of_d.flat
 		if bool(of_d.get("native_own_csr", false)):
 			pv_params["own_nz_offsets"] = of_d.own_nz_offsets
@@ -1377,6 +1455,32 @@ static func _season(gd: GameData, db: WorldDB, lazy_pv: bool = false) -> void:
 	if of_v is Dictionary:
 		(of_v as Dictionary)["ready"] = false
 		(of_v as Dictionary)["native_geo_ready"] = false
+	var gp_herb_out_gd: Dictionary = GreatProjects.province_flow_maps(gd, db).herb_out if db.count(GreatProjects.TABLE) > 0 else {}
+	if not gp_herb_out_gd.is_empty() and use_flat:
+		# Inject `linh_dien` permanent `out[gp, herb]` into scratch copy of `own_flat`/`own_nz` for exact parity with native.
+		own_flat = own_flat.duplicate()
+		var new_nz: Array = []
+		new_nz.resize(own_nz.size())
+		for pi_n in own_nz.size():
+			new_nz[pi_n] = own_nz[pi_n]
+		var vid_to_pidx_gd: Dictionary = bundle.vid_to_pidx
+		var all_v_gd: Array = bundle.all_v
+		for vid_k in gp_herb_out_gd.keys():
+			var h_add: float = float(gp_herb_out_gd[vid_k])
+			if h_add <= 0.0 or not vid_to_pidx_gd.has(vid_k):
+				continue
+			var pidx_h: int = int(vid_to_pidx_gd[vid_k])
+			var gi_h: int = _gp_herb_gi(gd, db, all_v_gd[pidx_h], good_gi)
+			if gi_h >= 0:
+				var slot_h: int = pidx_h * n_goods + gi_h
+				var prev_h: float = own_flat[slot_h]
+				own_flat[slot_h] = prev_h + h_add
+				if prev_h == 0.0:
+					var dup_l: Array = (new_nz[pidx_h] as Array).duplicate()
+					if not dup_l.has(gi_h):
+						dup_l.append(gi_h)
+					new_nz[pidx_h] = dup_l
+		own_nz = new_nz
 	var skip_pv_dict: bool = lazy_pv and use_flat
 	if skip_pv_dict:
 		(of_v as Dictionary)["dirty_cls"] = true
@@ -1867,11 +1971,17 @@ static func _season(gd: GameData, db: WorldDB, lazy_pv: bool = false) -> void:
 		var prod: Dictionary
 		if not skip_pv_dict:
 			var gath: Variant = gathered[si]
+			var base_prod: Dictionary
 			if gath == null:
-				var ov_v: Dictionary = v.own_value
-				prod = modified(gd, v, ov_v) if has_mods else ov_v
+				base_prod = v.own_value
 			else:
-				prod = modified(gd, v, gath as Dictionary) if has_mods else (gath as Dictionary)
+				base_prod = gath as Dictionary
+			if not gp_herb_out_gd.is_empty() and gp_herb_out_gd.has(vid) and float(gp_herb_out_gd[vid]) > 0.0:
+				var gp_g: String = _gp_herb_good(gd, db, v)
+				var overlay: Dictionary = base_prod.duplicate()
+				overlay[gp_g] = float(overlay.get(gp_g, 0.0)) + float(gp_herb_out_gd[vid])
+				base_prod = overlay
+			prod = modified(gd, v, base_prod) if has_mods else base_prod
 			v["production_value"] = prod
 		var rg_base: int = ridx * n_goods
 		var do_econ: bool = econ_cache_ok and ridx >= 0
@@ -2366,6 +2476,8 @@ static func _access(gd: GameData, db: WorldDB, v: Dictionary, prod: Dictionary) 
 	var built: float = 0.0
 	for b in v.get("buildings", []):
 		built += float(ProvinceBuildings.kind(gd, str(b.kind)).get("infra", 0.0)) * float(ProvinceBuildings.effective(gd, b))
+	if db.count(GreatProjects.TABLE) > 0:
+		built += GreatProjects.province_infra_bonus(gd, db, str(v.get("id", "")))
 	var by_kind := {}
 	for g in prod:
 		var k: String = WorldEconomy.kind_of(gd, str(g))
@@ -2601,6 +2713,8 @@ static func _apply_event_hits(
 				if str((b as Dictionary).kind) == "warding_wall":
 					walls += ProvinceBuildings.effective(gd, b as Dictionary)
 		var soften: float = 1.0 / (1.0 + float(row[3]) * float(walls))
+		if db.count(GreatProjects.TABLE) > 0:
+			soften *= GreatProjects.province_shock_mult(gd, db, vid, ev_s)
 		var val: float = float(row[4]) * soften
 		mods.append({"stat": row[5], "scope": row[6], "kind": "inc",
 			"value": val, "seasons": int(row[7]), "event": ev_s, "source": row[8]})

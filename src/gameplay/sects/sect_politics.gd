@@ -1346,7 +1346,7 @@ static func _resolve_wars(gd: GameData, db: WorldDB, money: MoneyLedger, strengt
 		var ed: float = r.randf_range(float(c.fortune[0]), float(c.fortune[1]))
 		var sa: float = float(strength.get(str(a.id), 0.0))
 		var sd: float = float(strength.get(str(d.id), 0.0))
-		var def_mult: float = float(c.def_seat) if _defends_seat(db, w, d) else 1.0
+		var def_mult: float = war_defense_mult(gd, db, w, d)
 		var ta: float = sa * ea
 		var td: float = sd * def_mult * ed
 		var dws: int = roundi(20.0 * (ta - td) / maxf(ta + td, 1e-9))
@@ -1396,6 +1396,38 @@ static func _resolve_wars(gd: GameData, db: WorldDB, money: MoneyLedger, strengt
 	rec.wars = still
 	_drop_fallen_items(db)
 	return news
+
+
+## Resolves the defended region id for war [param w] (`region`, `site`, or `vassal` goal; fallback defender's seat region).
+static func _war_target_region_id(db: WorldDB, w: Dictionary, d: Dictionary) -> String:
+	var g: Dictionary = w.get("goal", {})
+	var gkind: String = str(g.get("kind", ""))
+	var gid: String = str(g.get("id", ""))
+	if gkind == "region" and gid != "":
+		return gid
+	if gkind == "site" and gid != "":
+		var pl: Dictionary = db.peek_record("places", gid)
+		var rid_p: String = str(pl.get("region_id", ""))
+		if rid_p != "":
+			return rid_p
+	if gkind == "vassal" and gid != "":
+		var vs: Dictionary = db.peek_record("sects", gid)
+		var rid_v: String = str(vs.get("region_id", ""))
+		if rid_v != "":
+			return rid_v
+	return str(d.get("region_id", ""))
+
+
+## Formula F8 defender multiplier for war [param w]: `def_seat` (`1.20`) in defender's seat region or `1.00`
+## in non-seat regions, plus `max` completed `ho_thanh_dai_tran` `A_cap(M=0.08, c_a=0.5)` in the defended region (`AC-GP-28`).
+static func war_defense_mult(gd: GameData, db: WorldDB, w: Dictionary, d: Dictionary) -> float:
+	var c: Dictionary = _cfg(gd)
+	var is_seat: bool = _defends_seat(db, w, d)
+	var base_seat: float = float(c.def_seat)
+	if db == null or db.count(GreatProjects.TABLE) == 0:
+		return base_seat if is_seat else 1.0
+	var target_rid: String = _war_target_region_id(db, w, d)
+	return float(GreatProjects.region_defense_bonus(gd, db, target_rid, is_seat, base_seat).def_mult)
 
 
 static func _defends_seat(db: WorldDB, w: Dictionary, d: Dictionary) -> bool:

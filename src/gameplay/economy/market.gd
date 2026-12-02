@@ -243,7 +243,8 @@ func ensure_stock(
 	var pools: Dictionary = _get_static_stock_pools()
 
 	# 2. Repeatable pills: exclude breakthrough pills and permanent max_uses pills; CraftEconomy.tier_of - 1 indexing.
-	var pill_count: int = int(prof.get("pills", 0))
+	var gp_tr_depth: int = int(floor(GreatProjects.region_trade_equiv(_gd, _db, str(place.get("region_id", ""))))) if _db.count(GreatProjects.TABLE) > 0 else 0
+	var pill_count: int = int(prof.get("pills", 0)) + gp_tr_depth
 	if pill_count > 0:
 		var pill_buckets: Array = pools.pill_buckets
 		var pq_max: int = maxi(0, int(cfg.get("stock_pill_quality_max", 1)))
@@ -278,7 +279,8 @@ func ensure_stock(
 			_db.add("items", tal)
 
 	# 4. Common cong_phap manuals (strictly T0-T1 commons_tiers, never authored/Tier-2).
-	var cp_count: int = int(prof.get("cong_phap", 0))
+	# Completed `tang_kinh_cac` Archive adds +1 (Stage 3) or +2 (R >= 4, hard-capped +2) manual/blueprint shelf slots.
+	var cp_count: int = int(prof.get("cong_phap", 0)) + GreatProjects.archive_extra_slots(_gd, _db, place)
 	if cp_count > 0:
 		var cp_tiers: Array = []
 		for ct in Array(_gd.cong_phap_file().get("commons_tiers", [0, 1])):
@@ -1469,10 +1471,12 @@ func buy_price(c: Character, sheet: StatSheet, item: Dictionary, place_id: Strin
 	var v: float = float(_items.value_of(item))
 	var mi: float = _mi_luc_of(c, sheet)
 	var b_pct: float = sheet.total("buy_price_pct") if sheet != null else 0.0
+	var vip: Dictionary = GreatProjects.market_vip_terms(_gd, _db, c, place)
+	var bm_ov: float = float(vip.bm_eff) if bool(vip.active) else -1.0
 	if not ctx.is_empty():
 		var st: float = 0.0 if bool(ctx.raw) else _standing_for(c, place, ctx)
-		return EconomyRules.buy_price(cfg, v, float(ctx.p_loc), bool(ctx.raw), str(ctx.kind), mi, st, float(ctx.sf), b_pct)
-	return EconomyRules.buy_price(cfg, v, 1.0, false, "", mi, 0.0, 1.0, b_pct)
+		return EconomyRules.buy_price(cfg, v, float(ctx.p_loc), bool(ctx.raw), str(ctx.kind), mi, st, float(ctx.sf), b_pct, bm_ov)
+	return EconomyRules.buy_price(cfg, v, 1.0, false, "", mi, 0.0, 1.0, b_pct, bm_ov)
 
 
 ## Structured [Breakdown] for buying one unit of [param item] at [param place_id] (ADR-0013, market.md F1).
@@ -1499,8 +1503,14 @@ func buy_price_breakdown(c: Character, sheet: StatSheet, item: Dictionary, place
 	if is_raw:
 		b.mul("Raw bulk spread", float(sh.bm_raw))
 	else:
-		b.mul("Retail buy markup", float(sh.bm_fin))
-		var pre_mod: float = b.total
+		var pre_markup: float = b.total
+		var vip: Dictionary = GreatProjects.market_vip_terms(_gd, _db, c, place)
+		var bm_base_f: float = float(sh.bm_fin)
+		var bm_use_f: float = float(vip.bm_eff) if bool(vip.active) else bm_base_f
+		if bool(vip.active):
+			b.mul("%s buy markup" % str(vip.label), bm_use_f)
+		else:
+			b.mul("Retail buy markup", bm_base_f)
 		var mi: float = _mi_luc_of(c, sheet)
 		var ch: float = EconomyRules.charm_offset(cfg, mi)
 		if absf(ch) > 1e-9:
@@ -1513,8 +1523,8 @@ func buy_price_breakdown(c: Character, sheet: StatSheet, item: Dictionary, place
 		var mb: float = EconomyRules.m_buy_factor(cfg, b_pct)
 		if absf(mb - 1.0) > 1e-9:
 			b.mul("Buy price modifier", mb)
-		var f_floor: float = float(sh.get("f_buy_floor", 0.56))
-		b.clamp_to(pre_mod * f_floor, INF, "Floored at 0.84× min retail ratio", "floor")
+		var u_floor_ratio: float = bm_base_f * float(sh.get("f_buy_floor", 0.56))
+		b.clamp_to(pre_markup * u_floor_ratio, INF, "Floored at 0.84× min retail ratio", "floor")
 	if on_cont:
 		var mg: float = float(sh.mg_buy.get(str(ctx.kind), 1.0))
 		if absf(mg - 1.0) > 1e-9:
@@ -1539,7 +1549,9 @@ func sell_price(c: Character, sheet: StatSheet, item: Dictionary, place_id: Stri
 	if not ctx.is_empty():
 		var sl: float = 1.0
 		if _has_slip_class(ctx):
-			sl = EconomyRules.slip(cfg, WorldEconomy.kind_of_class(str(ctx.k)), _sold_here(ctx), v, _place_demand(ctx))
+			var vip_s: Dictionary = GreatProjects.market_vip_terms(_gd, _db, c, place)
+			var dp_eff: float = _place_demand(ctx) * (float(vip_s.dp_mult) if bool(vip_s.active) else 1.0)
+			sl = EconomyRules.slip(cfg, WorldEconomy.kind_of_class(str(ctx.k)), _sold_here(ctx), v, dp_eff)
 		var st: float = 0.0 if bool(ctx.raw) else _standing_for(c, place, ctx)
 		return EconomyRules.sell_price(cfg, v, float(ctx.p_loc), bool(ctx.raw), str(ctx.kind), mi, st, float(ctx.sf), _tar_in(item, ctx), sl, s_pct)
 	return EconomyRules.sell_price(cfg, v, 1.0, false, "", mi, 0.0, 1.0, 0.0, 1.0, s_pct)
@@ -1616,7 +1628,9 @@ func sell_price_breakdown(
 			b.mul("Import tariff", 1.0 - tar)
 		if _has_slip_class(ctx):
 			var q_use: float = q_sold_override if q_sold_override >= 0.0 else _sold_here(ctx)
-			var sl: float = EconomyRules.slip(cfg, WorldEconomy.kind_of_class(str(ctx.k)), q_use, v, _place_demand(ctx))
+			var vip_sb: Dictionary = GreatProjects.market_vip_terms(_gd, _db, c, place)
+			var dp_eff_sb: float = _place_demand(ctx) * (float(vip_sb.dp_mult) if bool(vip_sb.active) else 1.0)
+			var sl: float = EconomyRules.slip(cfg, WorldEconomy.kind_of_class(str(ctx.k)), q_use, v, dp_eff_sb)
 			if sl < 1.0 - 1e-9:
 				b.mul("Market slippage", sl)
 	var final_p: int = maxi(1, floori(b.total + 1e-6))
@@ -1645,7 +1659,9 @@ func npc_trade_prices(c: Character, sheet: StatSheet, item: Dictionary, place_id
 	var tar: float = _tar_in(item, ctx) if not ctx.is_empty() else 0.0
 	var sl: float = 1.0
 	if not ctx.is_empty() and _has_slip_class(ctx):
-		sl = EconomyRules.slip(cfg, WorldEconomy.kind_of_class(str(ctx.k)), _sold_here(ctx), v, _place_demand(ctx))
+		var vip_nt: Dictionary = GreatProjects.market_vip_terms(_gd, _db, c, place)
+		var dp_eff_nt: float = _place_demand(ctx) * (float(vip_nt.dp_mult) if bool(vip_nt.active) else 1.0)
+		sl = EconomyRules.slip(cfg, WorldEconomy.kind_of_class(str(ctx.k)), _sold_here(ctx), v, dp_eff_nt)
 	var buy_floor: int = EconomyRules.buy_price_floor_universal(cfg, v, p_loc, pkind, sf)
 	var sell_ceil: int = EconomyRules.sell_price_ceil_universal(cfg, v, p_loc, pkind, sf, tar, sl)
 	var hp: Dictionary = InteractionRules.haggle_prices(_gd, base_b, base_s, haggled, buy_floor, sell_ceil, false)
@@ -1856,7 +1872,8 @@ func sell_bulk_quote(c: Character, sheet: StatSheet, place_id: String, item_id: 
 		total = qty * sell_price(c, sheet, item, place_id)
 	else:
 		var eps_kind: String = WorldEconomy.kind_of_class(str(ctx.k))
-		var dp: float = _place_demand(ctx)
+		var vip_bq: Dictionary = GreatProjects.market_vip_terms(_gd, _db, c, place)
+		var dp: float = _place_demand(ctx) * (float(vip_bq.dp_mult) if bool(vip_bq.active) else 1.0)
 		var q_start: float = _sold_here(ctx)
 		var tar: float = _tar_in(item, ctx)
 		var p_loc: float = float(ctx.p_loc)

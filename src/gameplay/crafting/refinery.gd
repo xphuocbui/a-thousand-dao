@@ -205,10 +205,14 @@ func success_chance(c: Character, sheet: StatSheet, tier: int, opts: Dictionary 
 	var diff_eff: float = float(opts["diff_eff"]) if opts.has("diff_eff") else effective_difficulty(tier, op, grade)
 	var furn_lv: int = int(opts["furnace_level_eff"]) if opts.has("furnace_level_eff") else furnace_level_eff(_gd, _db, c)
 	var rs_sheet: float = sheet.total("refining_success") if sheet != null else 0.0
+	var gp_div: float = 0.0
+	if not opts.has("refining_success_total") and _db != null and c != null and _db.count(GreatProjects.TABLE) > 0:
+		var gp_pid: String = str(opts.get("place_id", c.location_id))
+		gp_div = float(GreatProjects.seat_craft_bonus(_gd, _db, c, gp_pid, false).get("craft_divider_pts", 0.0))
 	var rs_total: float = (
 		float(opts["refining_success_total"])
 		if opts.has("refining_success_total")
-		else (rs_sheet + float(maxi(0, furn_lv)) * float(cfg.furnace_success_per_level))
+		else (rs_sheet + float(maxi(0, furn_lv)) * float(cfg.furnace_success_per_level) + gp_div)
 	)
 	var comp: float = sheet.effective("ngo_tinh", c) if sheet != null else float(c.base_stat("ngo_tinh"))
 	return success_chance_from_inputs(
@@ -230,17 +234,17 @@ func success_prob(c: Character, sheet: StatSheet, tier: int, opts: Dictionary = 
 
 # --- F2 / F3: Asymptotic fuel cut, pre-crit grade expectations, & forging fuel -----------------
 
-## Computes raw Fire purity + home Earth-Fire Furnace fuel cut input [code]fuel_cut_raw[/code] (F2).
-func fuel_cut_raw(hoa_purity: float, furn_lv: int) -> float:
+## Computes raw Fire purity + home Earth-Fire Furnace (+ optional `dan_lo` Unbound bonus) fuel cut input [code]fuel_cut_raw[/code] (F2).
+func fuel_cut_raw(hoa_purity: float, furn_lv: int, gp_unbound_raw_bonus: float = 0.0) -> float:
 	var cfg: Dictionary = config()
 	var safe_hoa: float = 0.0 if is_nan(hoa_purity) else maxf(0.0, hoa_purity)
-	return safe_hoa * float(cfg.hoa_fuel_cut_per_purity) + float(maxi(0, furn_lv)) * float(cfg.furnace_fuel_cut_per_level)
+	return safe_hoa * float(cfg.hoa_fuel_cut_per_purity) + float(maxi(0, furn_lv)) * float(cfg.furnace_fuel_cut_per_level) + maxf(0.0, gp_unbound_raw_bonus)
 
 
-## Computes F2 asymptotic fuel cut strictly below [code]fuel_cut_asym[/code] (0.40).
-func fuel_cut(hoa_purity: float, furn_lv: int) -> float:
+## Computes F2 asymptotic fuel cut strictly below [code]fuel_cut_asym[/code] (0.40), including `dan_lo` Unbound bonus.
+func fuel_cut(hoa_purity: float, furn_lv: int, gp_unbound_raw_bonus: float = 0.0) -> float:
 	var cfg: Dictionary = config()
-	var raw: float = fuel_cut_raw(hoa_purity, furn_lv)
+	var raw: float = fuel_cut_raw(hoa_purity, furn_lv, gp_unbound_raw_bonus)
 	var half: float = float(cfg.fuel_cut_half)
 	if raw <= 0.0 or half <= 0.0:
 		return 0.0
@@ -260,8 +264,8 @@ func grade_cap(tier: int, skill_lv: int, avg_rarity: float, refine_grade_chance:
 	return clampi(cap, 0, mini(grades_max, t + 2))
 
 
-## Computes F3 continuous grade heat [code]s >= 1.0[/code] for Custom Forging.
-func grade_heat(tier: int, rho: float, avg_rarity: float, refine_grade_chance: float = 0.0, furn_lv: int = 0) -> float:
+## Computes F3 continuous grade heat [code]s >= 1.0[/code] for Custom Forging (including optional `dan_lo` Master Kiln `grade_heat` bonus).
+func grade_heat(tier: int, rho: float, avg_rarity: float, refine_grade_chance: float = 0.0, furn_lv: int = 0, gp_heat_bonus: float = 0.0) -> float:
 	var cfg: Dictionary = config()
 	var t: int = clampi(tier, 0, cfg.min_rarity.size() - 1)
 	var min_r: float = float(cfg.min_rarity[t])
@@ -273,6 +277,7 @@ func grade_heat(tier: int, rho: float, avg_rarity: float, refine_grade_chance: f
 		+ float(cfg.rarity_heat_k) * maxf(0.0, avg_rarity - min_r)
 		+ float(cfg.grade_mod_k) * rgc
 		+ float(maxi(0, furn_lv)) * float(cfg.furnace_grade_heat)
+		+ maxf(0.0, gp_heat_bonus)
 	)
 
 
@@ -317,6 +322,8 @@ func expected_grade_mults(cap: int, heat_s: float, forge_scarred: bool = false) 
 
 
 ## Pure F2 Custom Forging fuel evaluator from explicit inputs (Unbound Tradeable vs. Personal Soul-Imprint).
+## For Unbound Custom Forging (`bound == false`), `dan_lo` adds ONLY [param gp_unbound_raw_bonus] inside `fuel_cut_asym = 0.40`
+## (never applying [param gp_fuel_mult]); for Personal Bound Forging (`bound == true`), multiplies by [param gp_fuel_mult] (`>= 0.70`, `AC-GP-10`).
 func custom_fuel_from_inputs(
 	base_id: String,
 	tier: int,
@@ -327,30 +334,34 @@ func custom_fuel_from_inputs(
 	hoa_purity: float,
 	furn_lv: int,
 	refine_grade_chance: float = 0.0,
-	forge_scarred: bool = false
+	forge_scarred: bool = false,
+	gp_fuel_mult: float = 1.0,
+	gp_unbound_raw_bonus: float = 0.0,
+	gp_heat_bonus: float = 0.0
 ) -> int:
 	var cfg: Dictionary = config()
 	var base: Dictionary = _gd.artifact_base(base_id)
 	var base_val: float = float(base.get("base_value", 0))
 	var t_scale: float = float(_gd.artifact_tier(tier).get("value_scale", 1.0))
 	var cap: int = grade_cap(tier, skill_lv, avg_rarity, refine_grade_chance)
-	var heat_s: float = grade_heat(tier, rho, avg_rarity, refine_grade_chance, furn_lv)
+	var heat_s: float = grade_heat(tier, rho, avg_rarity, refine_grade_chance, furn_lv, gp_heat_bonus)
 	var ex: Dictionary = expected_grade_mults(cap, heat_s, forge_scarred)
-	var fc: float = fuel_cut(hoa_purity, furn_lv)
 	if bound:
-		return ceil_pos(base_val * t_scale * float(ex.e_power_pre_crit) * float(cfg.personal_fuel_rate) * (1.0 - fc))
-	return ceil_pos(base_val * t_scale * float(ex.e_mult_pre_crit) * float(cfg.base_fuel_rate) * (1.0 - fc))
+		var fc_b: float = fuel_cut(hoa_purity, furn_lv)
+		return ceil_pos(base_val * t_scale * float(ex.e_power_pre_crit) * float(cfg.personal_fuel_rate) * (1.0 - fc_b) * gp_fuel_mult)
+	var fc_u: float = fuel_cut(hoa_purity, furn_lv, gp_unbound_raw_bonus)
+	return ceil_pos(base_val * t_scale * float(ex.e_mult_pre_crit) * float(cfg.base_fuel_rate) * (1.0 - fc_u))
 
 
 ## Pure F2 Named-Item Forging fuel evaluator from explicit inputs (Bind-on-Forge, power_mult scaled).
-func named_fuel_from_inputs(base_id: String, tier: int, grade: int, hoa_purity: float, furn_lv: int) -> int:
+func named_fuel_from_inputs(base_id: String, tier: int, grade: int, hoa_purity: float, furn_lv: int, gp_fuel_mult: float = 1.0) -> int:
 	var cfg: Dictionary = config()
 	var base: Dictionary = _gd.artifact_base(base_id)
 	var base_val: float = float(base.get("base_value", 0))
 	var t_scale: float = float(_gd.artifact_tier(tier).get("value_scale", 1.0))
 	var g_pow: float = float(_gd.artifact_grade(grade).get("power_mult", 1.0))
 	var fc: float = fuel_cut(hoa_purity, furn_lv)
-	return ceil_pos(base_val * t_scale * g_pow * float(cfg.named_fuel_mult) * (1.0 - fc))
+	return ceil_pos(base_val * t_scale * g_pow * float(cfg.named_fuel_mult) * (1.0 - fc) * gp_fuel_mult)
 
 
 ## Pure F5 base Tier Raising fuel ([code]fuel_raise_base[/code], evaluated at [code]fuel_cut = 0[/code])
@@ -366,20 +377,26 @@ func tier_raise_fuel_base(base_id: String, from_tier: int, grade: int) -> int:
 	return ceil_pos(float(cfg.raise_fuel_mult) * delta_base * g_pow)
 
 
-## Pure F5 Personal Tier Raising fuel evaluator from explicit inputs (honors [code]rho_fuel_k[/code]).
+## Pure F5 Personal Tier Raising fuel evaluator from explicit inputs (honors [code]rho_fuel_k[/code] and
+## preserves exact telescoping parity `T2 Named + T2->T3 + T3->T4 == Direct T4 Named` under `dan_lo` `gp_fuel_mult`, `AC-GP-10`).
 func tier_raise_fuel_from_inputs(
 	base_id: String,
 	from_tier: int,
 	grade: int,
 	hoa_purity: float,
 	furn_lv: int,
-	rho: float = 1.0
+	rho: float = 1.0,
+	gp_fuel_mult: float = 1.0
 ) -> int:
 	var cfg: Dictionary = config()
+	var rho_mult: float = 1.0 + float(cfg.get("rho_fuel_k", 0.0)) * maxf(0.0, rho - 1.0)
+	if gp_fuel_mult < 1.0 - 1e-12 and absf(rho_mult - 1.0) < 1e-9 and absf(float(cfg.raise_fuel_mult) - float(cfg.named_fuel_mult)) < 1e-9:
+		var f_to: int = named_fuel_from_inputs(base_id, from_tier + 1, grade, hoa_purity, furn_lv, gp_fuel_mult)
+		var f_from: int = named_fuel_from_inputs(base_id, from_tier, grade, hoa_purity, furn_lv, gp_fuel_mult)
+		return maxi(1, f_to - f_from)
 	var base_fuel: int = tier_raise_fuel_base(base_id, from_tier, grade)
 	var fc: float = fuel_cut(hoa_purity, furn_lv)
-	var rho_mult: float = 1.0 + float(cfg.get("rho_fuel_k", 0.0)) * maxf(0.0, rho - 1.0)
-	return ceil_pos(float(base_fuel) * rho_mult * (1.0 - fc))
+	return ceil_pos(float(base_fuel) * rho_mult * (1.0 - fc) * gp_fuel_mult)
 
 
 ## Pure F5 Option A Master Refiner Commission fuel split ([code]{total, base, fee}[/code], at [code]fuel_cut = 0[/code]).
@@ -402,7 +419,8 @@ func temper_a_fuel_from_inputs(
 	locked: bool,
 	forge_scarred: bool,
 	hoa_purity: float,
-	furn_lv: int
+	furn_lv: int,
+	gp_fuel_mult: float = 1.0
 ) -> int:
 	var cfg: Dictionary = config()
 	var base: Dictionary = _gd.artifact_base(base_id)
@@ -411,7 +429,7 @@ func temper_a_fuel_from_inputs(
 	var g_pow: float = float(_gd.artifact_grade(grade).get("power_mult", 1.0))
 	var lock_mult: float = 1.0 if (not locked or forge_scarred) else float(cfg.lock_fuel_mult)
 	var fc: float = fuel_cut(hoa_purity, furn_lv)
-	return ceil_pos(float(cfg.temper_fuel_mult) * base_val * t_scale * g_pow * lock_mult * (1.0 - fc))
+	return ceil_pos(float(cfg.temper_fuel_mult) * base_val * t_scale * g_pow * lock_mult * (1.0 - fc) * gp_fuel_mult)
 
 
 ## Pure F6 Affix Tempering Mode B (Elevate Grade [code]from_grade -> from_grade + 1[/code]) fuel evaluator.
@@ -421,7 +439,8 @@ func temper_b_fuel_from_inputs(
 	from_grade: int,
 	hoa_purity: float,
 	furn_lv: int,
-	rho: float = 1.0
+	rho: float = 1.0,
+	gp_fuel_mult: float = 1.0
 ) -> int:
 	var cfg: Dictionary = config()
 	var base: Dictionary = _gd.artifact_base(base_id)
@@ -432,7 +451,7 @@ func temper_b_fuel_from_inputs(
 	var delta_pow: float = maxf(0.0, g1_pow - g0_pow)
 	var fc: float = fuel_cut(hoa_purity, furn_lv)
 	var rho_mult: float = 1.0 + float(cfg.get("rho_fuel_k", 0.0)) * maxf(0.0, rho - 1.0)
-	return ceil_pos(float(cfg.elevate_fuel_mult) * base_val * t_scale * delta_pow * rho_mult * (1.0 - fc))
+	return ceil_pos(float(cfg.elevate_fuel_mult) * base_val * t_scale * delta_pow * rho_mult * (1.0 - fc) * gp_fuel_mult)
 
 
 ## Pure expected post-crit market value [code]E[V_out][/code] for Custom Forging (Formula J verification).
@@ -459,6 +478,13 @@ func expected_custom_value_post_crit(
 	return base_val * t_scale * e_mult
 
 
+func _gp_kiln_terms(c: Character, is_unbound: bool, opts: Dictionary = {}) -> Dictionary:
+	if _db == null or c == null or _db.count(GreatProjects.TABLE) == 0 or bool(opts.get("ignore_great_project", false)):
+		return {"active": false, "perk_active": false, "fuel_mult_gp": 1.0, "unbound_fuel_cut_bonus": 0.0, "grade_heat_bonus": 0.0, "fee": 0, "holder_id": ""}
+	var pid: String = str(opts.get("place_id", c.location_id))
+	return GreatProjects.seat_craft_bonus(_gd, _db, c, pid, is_unbound)
+
+
 ## Computes F2/F5/F6 linh thạch fuel for one refining attempt.
 ## Supports both legacy 2-arg preview calls [code]fuel_cost(base_id, tier)[/code] and full character-aware calls.
 ## Optional [param opts]: [code]{op, bound, grade, from_tier, locked, rho, avg_rarity, furnace_level_eff, refine_grade_chance, forge_scarred}[/code].
@@ -472,11 +498,13 @@ func fuel_cost(base_id: String, tier: int, c: Character = null, sheet: StatSheet
 
 	if op == OP_NAMED:
 		var g: int = int(opts.get("grade", 1))
-		return named_fuel_from_inputs(base_id, t, g, hoa, furn_lv)
+		var gp_n: Dictionary = _gp_kiln_terms(c, false, opts)
+		return named_fuel_from_inputs(base_id, t, g, hoa, furn_lv, float(gp_n.fuel_mult_gp))
 	if op == OP_TIER_RAISE:
 		var from_t: int = int(opts.get("from_tier", maxi(0, t - 1)))
 		var g_tr: int = int(opts.get("grade", 0))
-		return tier_raise_fuel_from_inputs(base_id, from_t, g_tr, hoa, furn_lv, rho)
+		var gp_tr: Dictionary = _gp_kiln_terms(c, false, opts)
+		return tier_raise_fuel_from_inputs(base_id, from_t, g_tr, hoa, furn_lv, rho, float(gp_tr.fuel_mult_gp))
 	if op == OP_COMMISSION:
 		var from_tc: int = int(opts.get("from_tier", maxi(0, t - 1)))
 		var g_c: int = int(opts.get("grade", 0))
@@ -485,17 +513,20 @@ func fuel_cost(base_id: String, tier: int, c: Character = null, sheet: StatSheet
 		var g_ta: int = int(opts.get("grade", 1))
 		var locked: bool = bool(opts.get("locked", false))
 		var scarred_ta: bool = bool(opts["forge_scarred"]) if opts.has("forge_scarred") else (has_forge_scarred(c) if c != null else false)
-		return temper_a_fuel_from_inputs(base_id, t, g_ta, locked, scarred_ta, hoa, furn_lv)
+		var gp_ta: Dictionary = _gp_kiln_terms(c, false, opts)
+		return temper_a_fuel_from_inputs(base_id, t, g_ta, locked, scarred_ta, hoa, furn_lv, float(gp_ta.fuel_mult_gp))
 	if op == OP_TEMPER_B:
 		var g_tb: int = int(opts.get("grade", 0))
-		return temper_b_fuel_from_inputs(base_id, t, g_tb, hoa, furn_lv, rho)
+		var gp_tb: Dictionary = _gp_kiln_terms(c, false, opts)
+		return temper_b_fuel_from_inputs(base_id, t, g_tb, hoa, furn_lv, rho, float(gp_tb.fuel_mult_gp))
 
 	var bound: bool = bool(opts.get("bound", false))
 	var skill_lv: int = c.skill_level(skill()) if c != null else int(cfg.min_level[t])
 	var avg_r: float = float(opts.get("avg_rarity", float(cfg.min_rarity[t])))
 	var rgc: float = float(opts["refine_grade_chance"]) if opts.has("refine_grade_chance") else (sheet.total("refine_grade_chance") if sheet != null else 0.0)
 	var scarred: bool = bool(opts["forge_scarred"]) if opts.has("forge_scarred") else (has_forge_scarred(c) if c != null else false)
-	return custom_fuel_from_inputs(base_id, t, bound, skill_lv, avg_r, rho, hoa, furn_lv, rgc, scarred)
+	var gp_c: Dictionary = _gp_kiln_terms(c, not bound, opts)
+	return custom_fuel_from_inputs(base_id, t, bound, skill_lv, avg_r, rho, hoa, furn_lv, rgc, scarred, float(gp_c.fuel_mult_gp), float(gp_c.unbound_fuel_cut_bonus), float(gp_c.grade_heat_bonus))
 
 
 # --- Requirement helpers -----------------------------------------------------------------------
@@ -1436,7 +1467,8 @@ func check(c: Character, base_id: String, tier: int, sheet: StatSheet = null, op
 	var rgc: float = float(opts["refine_grade_chance"]) if opts.has("refine_grade_chance") else (sheet.total("refine_grade_chance") if sheet != null else 0.0)
 	var scarred: bool = bool(opts["forge_scarred"]) if opts.has("forge_scarred") else has_forge_scarred(c)
 	var cap: int = int(opts["grade_cap_override"]) if opts.has("grade_cap_override") else grade_cap(tier, c.skill_level(skill()), float(mat_check.avg_rarity), rgc)
-	var heat_s: float = grade_heat(tier, float(mat_check.rho), float(mat_check.avg_rarity), rgc, furn_lv)
+	var gp_k_chk: Dictionary = _gp_kiln_terms(c, not bound, opts)
+	var heat_s: float = grade_heat(tier, float(mat_check.rho), float(mat_check.avg_rarity), rgc, furn_lv, float(gp_k_chk.grade_heat_bonus))
 	var probs: PackedFloat64Array = grade_probs_pre_crit(cap, heat_s, scarred)
 	var p_crit: float = crit_chance(c, sheet, opts) if op == OP_CUSTOM else 0.0
 	var origin_mkt: String = origin_market_of_structural(c, mat_check.units, min_r, str(opts.get("current_market", "")))
@@ -1446,6 +1478,7 @@ func check(c: Character, base_id: String, tier: int, sheet: StatSheet = null, op
 		"code": "",
 		"reason": "",
 		"fuel": fuel,
+		"gp_fee": int(gp_k_chk.fee) if bool(gp_k_chk.active) else 0,
 		"materials": mat_check.units,
 		"v_struct": int(mat_check.v_struct),
 		"v_cat": int(mat_check.v_cat),
@@ -1471,6 +1504,14 @@ func _pay_fuel(c: Character, amount: int) -> int:
 	if amount <= 0 or c == null:
 		return 0
 	return MoneyLedger.player_pay(_db, c, "", float(amount), "burn_craft")
+
+
+func _charge_dan_lo_fee(c: Character, opts: Dictionary = {}) -> int:
+	if _db == null or c == null or _db.count(GreatProjects.TABLE) == 0 or bool(opts.get("ignore_great_project", false)):
+		return 0
+	var pid: String = str(opts.get("place_id", c.location_id))
+	var res: Dictionary = GreatProjects.charge_per_use_perk_fee(_gd, _db, c, pid, "dan_lo", true)
+	return int(res.get("paid", 0)) if bool(res.get("ok", false)) else 0
 
 
 ## Resolves the [MoneyLedger] payee and cause for the 0.5x Master Refiner Commission artisan fee (Rule 7b, Rule 11):
@@ -1534,6 +1575,7 @@ func refine(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, base_id:
 		}
 
 	var fuel: int = int(ck.fuel)
+	var gp_fee_paid: int = _charge_dan_lo_fee(c, opts)
 	_pay_fuel(c, fuel)
 	var origin_mkt: String = str(ck.origin_market)
 	_consume_materials(ck.materials)
@@ -1552,6 +1594,7 @@ func refine(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, base_id:
 		"item_id": "",
 		"levels": 0,
 		"fuel": fuel,
+		"gp_fee": gp_fee_paid,
 		"grade": -1,
 		"grade_pre_crit": -1,
 		"crit": false,
@@ -1878,6 +1921,7 @@ func named_forge(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, nam
 	var fuel: int = int(ck.fuel)
 	var grade: int = int(ck.grade)
 	var origin_mkt: String = str(ck.origin_market)
+	var gp_fee_paid: int = _charge_dan_lo_fee(c, opts)
 	_pay_fuel(c, fuel)
 	_consume_materials(ck.materials)
 
@@ -1895,6 +1939,7 @@ func named_forge(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, nam
 		"item_id": "",
 		"levels": 0,
 		"fuel": fuel,
+		"gp_fee": gp_fee_paid,
 		"v_struct": int(ck.v_struct),
 		"v_cat": int(ck.v_cat),
 		"rho": float(ck.rho),
@@ -2044,10 +2089,11 @@ func check_tier_raise(c: Character, item_id: String, sheet: StatSheet = null, op
 			"reason": str(mat_check.reason),
 		}
 
-	# (4g) Spirit-stone fuel affordability (F5, power_mult scaled, rho_fuel_k = 0.0)
+	# (4g) Spirit-stone fuel affordability (F5, power_mult scaled, rho_fuel_k = 0.0, `dan_lo` fuel_mult_gp)
 	var furn_lv: int = int(opts["furnace_level_eff"]) if opts.has("furnace_level_eff") else furnace_level_eff(_gd, _db, c)
+	var gp_tr: Dictionary = _gp_kiln_terms(c, false, opts)
 	var fuel_base: int = tier_raise_fuel_base(base_id, from_tier, grade)
-	var fuel: int = tier_raise_fuel_from_inputs(base_id, from_tier, grade, c.linh_can.purity("hoa"), furn_lv, float(mat_check.rho))
+	var fuel: int = tier_raise_fuel_from_inputs(base_id, from_tier, grade, c.linh_can.purity("hoa"), furn_lv, float(mat_check.rho), float(gp_tr.fuel_mult_gp))
 	if c.linh_thach < fuel:
 		return {
 			"ok": false,
@@ -2104,6 +2150,7 @@ func tier_raise(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, item
 	var fuel: int = int(ck.fuel)
 	var from_tier: int = int(ck.from_tier)
 	var target_tier: int = int(ck.to_tier)
+	var gp_fee_paid: int = _charge_dan_lo_fee(c, opts)
 	_pay_fuel(c, fuel)
 	_consume_materials(ck.materials)
 
@@ -2142,6 +2189,7 @@ func tier_raise(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, item
 		"levels": levels,
 		"xp_gained": xp,
 		"fuel": fuel,
+		"gp_fee": gp_fee_paid,
 		"fuel_base": int(ck.fuel_base),
 		"v_struct": int(ck.v_struct),
 		"v_cat": int(ck.v_cat),
@@ -2702,11 +2750,12 @@ func check_temper(c: Character, item_id: String, mode: String, sheet: StatSheet 
 
 	var furn_lv: int = int(opts["furnace_level_eff"]) if opts.has("furnace_level_eff") else furnace_level_eff(_gd, _db, c)
 	var scarred: bool = bool(opts["forge_scarred"]) if opts.has("forge_scarred") else has_forge_scarred(c)
+	var gp_tmp: Dictionary = _gp_kiln_terms(c, false, opts)
 	var fuel: int
 	if op == OP_TEMPER_A:
-		fuel = temper_a_fuel_from_inputs(base_id, tier, cur_grade, lock_index >= 0, scarred, c.linh_can.purity("hoa"), furn_lv)
+		fuel = temper_a_fuel_from_inputs(base_id, tier, cur_grade, lock_index >= 0, scarred, c.linh_can.purity("hoa"), furn_lv, float(gp_tmp.fuel_mult_gp))
 	else:
-		fuel = temper_b_fuel_from_inputs(base_id, tier, cur_grade, c.linh_can.purity("hoa"), furn_lv, float(mat_check.rho))
+		fuel = temper_b_fuel_from_inputs(base_id, tier, cur_grade, c.linh_can.purity("hoa"), furn_lv, float(mat_check.rho), float(gp_tmp.fuel_mult_gp))
 
 	if c.linh_thach < fuel:
 		return {
@@ -2783,6 +2832,7 @@ func temper_reroll(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, i
 	var fuel: int = int(ck.fuel)
 	var tier: int = int(ck.tier)
 	var lock_index: int = int(ck.lock_index)
+	var gp_fee_paid: int = _charge_dan_lo_fee(c, opts)
 	_pay_fuel(c, fuel)
 	_consume_materials(ck.materials)
 
@@ -2832,6 +2882,7 @@ func temper_reroll(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, i
 		"levels": levels,
 		"xp_gained": xp,
 		"fuel": fuel,
+		"gp_fee": gp_fee_paid,
 		"v_struct": int(ck.v_struct),
 		"rho": float(ck.rho),
 	}
@@ -2861,6 +2912,7 @@ func temper_elevate(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, 
 	var tier: int = int(ck.tier)
 	var from_grade: int = int(ck.grade)
 	var target_grade: int = int(ck.target_grade)
+	var gp_fee_paid: int = _charge_dan_lo_fee(c, opts)
 	_pay_fuel(c, fuel)
 	_consume_materials(ck.materials)
 
@@ -2908,6 +2960,7 @@ func temper_elevate(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, 
 		"levels": levels,
 		"xp_gained": xp,
 		"fuel": fuel,
+		"gp_fee": gp_fee_paid,
 		"v_struct": int(ck.v_struct),
 		"rho": float(ck.rho),
 	}

@@ -695,15 +695,23 @@ static func draw_inputs(gd: GameData, db: WorldDB, pre: Dictionary, markets: Arr
 					var rh_v: Variant = db.get_record("regions", str(rid)).get("halls")
 					if rh_v is Dictionary and not (rh_v as Dictionary).is_empty():
 						reg_halls_list.append(rh_v)
+		var gp_ps_eq: float = 0.0
+		if db.count(GreatProjects.TABLE) > 0:
+			var m_regs_gp: Variant = m.get("regions")
+			if m_regs_gp is Dictionary:
+				for rid_gp in m_regs_gp as Dictionary:
+					gp_ps_eq = maxf(gp_ps_eq, GreatProjects.region_craft_ps_equiv(gd, db, str(rid_gp)))
 		for kk in KINDS:
 			var hk: String = str(hk_by_kind.get(kk, ""))
-			if hk == "" or reg_halls_list.is_empty():
+			var gp_add: float = gp_ps_eq if (kk == "pill" or kk == "artifact") else 0.0
+			if (hk == "" or reg_halls_list.is_empty()) and gp_add <= 0.0:
 				ps_by_kind[kk] = ps
 			else:
-				var lv: int = 0
-				for rh in reg_halls_list:
-					lv += int((rh as Dictionary).get(hk, 0))
-				ps_by_kind[kk] = 1.0 - (1.0 - ps) / (1.0 + ps_k * float(lv))
+				var lv: float = gp_add
+				if hk != "":
+					for rh in reg_halls_list:
+						lv += float(int((rh as Dictionary).get(hk, 0)))
+				ps_by_kind[kk] = 1.0 - (1.0 - ps) / (1.0 + ps_k * lv)
 
 		var m_crafted: Dictionary = m.crafted
 		var cids: Array
@@ -873,19 +881,25 @@ static func draw_inputs(gd: GameData, db: WorldDB, pre: Dictionary, markets: Arr
 
 
 ## Provinces Stage 4: market [param m]'s success rate for crafted [param kind]: the halls of that kind over its regions
-## (region["halls"]) divide the miss, ps' = 1 - (1 - ps) / (1 + market_ps_k x levels); [param ps] with none.
+## (region["halls"]) plus `max` `dan_lo` regional hall equivalent (`+1.5 * (s + ln(1+R))` for pill/artifact, `AC-GP-28`)
+## divide the miss, ps' = 1 - (1 - ps) / (1 + market_ps_k x levels); [param ps] with none.
 static func ps_at(gd: GameData, db: WorldDB, m: Dictionary, kind: String, ps: float) -> float:
 	var hk: String = ""
 	var kinds: Dictionary = ProvinceBuildings.cfg(gd).get("kinds", {})
 	for k in kinds:
 		if str(kinds[k].get("market_kind", "")) == kind:
 			hk = str(k)
-	if hk == "":
+	var gp_eq: float = 0.0
+	if (kind == "pill" or kind == "artifact") and db != null and db.count(GreatProjects.TABLE) > 0:
+		for rid_gp in m.get("regions", {}):
+			gp_eq = maxf(gp_eq, GreatProjects.region_craft_ps_equiv(gd, db, str(rid_gp)))
+	if hk == "" and gp_eq <= 0.0:
 		return ps
-	var lv: int = 0
-	for rid in m.get("regions", {}):
-		lv += int(db.get_record("regions", str(rid)).get("halls", {}).get(hk, 0))
-	return 1.0 - (1.0 - ps) / (1.0 + float(ProvinceBuildings.cfg(gd).get("market_ps_k", 0.1)) * float(lv))
+	var lv: float = gp_eq
+	if hk != "":
+		for rid in m.get("regions", {}):
+			lv += float(int(db.get_record("regions", str(rid)).get("halls", {}).get(hk, 0)))
+	return 1.0 - (1.0 - ps) / (1.0 + float(ProvinceBuildings.cfg(gd).get("market_ps_k", 0.1)) * lv)
 
 
 # What a good holds on the shelf for workshops this season: its pre-draw value if shelved (Formula B's X_pre), less

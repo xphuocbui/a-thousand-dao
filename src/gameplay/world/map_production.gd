@@ -678,6 +678,43 @@ static func _season_native(
 	var s_res_out: PackedFloat64Array = mp_res.site_reserve
 	var s_sp_out: PackedInt32Array = mp_res.site_spoils
 
+	# Great Projects (`linh_mach_cu` Living Vein Irrigation): cut excess reserve drain above sustain_frac
+	# on non-linh_thach sites & herb sites in provinces with a completed `linh_mach_cu` (strictly excluding `linh_thach`, AC-GP-11).
+	if advance and db.count(GreatProjects.TABLE) > 0:
+		var gp_drain_by_prov: Dictionary = GreatProjects.reserve_drain_by_province(gd, db)
+		if not gp_drain_by_prov.is_empty():
+			var cfg_gp: Dictionary = _cfg(gd)
+			var sustain_gp: float = float(cfg_gp.sustain_frac)
+			var r_floor_gp: float = float(cfg_gp.reserve_floor)
+			var herb_rec_gp: float = float(cfg_gp.recover_rate.herb)
+			var rec_rates_gp: Dictionary = cfg_gp.recover_rate
+			for i in n_hs:
+				var p_h: Dictionary = hs_places[i]
+				var vid_h: String = str(p_h.get("province_id", ""))
+				if gp_drain_by_prov.has(vid_h):
+					var dm_h: float = float(gp_drain_by_prov[vid_h])
+					var hsite_gp: Dictionary = hs_dicts[i]
+					var hs_b: float = sustain_gp * float(hsite_gp.base_output)
+					var hrm: float = float(hsite_gp.reserve_max)
+					var hv_g: float = hs_out[i]
+					var hrr_g: float = _mp_hs_reserve[i] - maxf(0.0, hv_g - hs_b) * dm_h + herb_rec_gp * hrm * maxf(0.0, 1.0 - hv_g / maxf(hs_b, 0.0001))
+					hs_res_out[i] = snappedf(clampf(hrr_g, r_floor_gp * hrm, hrm), 0.01)
+			for i in n_sites:
+				var s_gp: Dictionary = site_dicts[i]
+				var sk_gp: String = str(s_gp.get("kind", ""))
+				if sk_gp == "linh_thach":
+					continue
+				var p_s: Dictionary = site_places[i]
+				var vid_s: String = str(p_s.get("province_id", ""))
+				if gp_drain_by_prov.has(vid_s):
+					var dm_s: float = float(gp_drain_by_prov[vid_s])
+					var ss_b: float = sustain_gp * float(s_gp.base_output)
+					var srm: float = float(s_gp.reserve_max)
+					var sv_g: float = s_out[i]
+					var rec_s: float = float(rec_rates_gp.get(sk_gp, rec_rates_gp.get("ore", 0.0)))
+					var srr_g: float = _mp_site_reserve[i] - maxf(0.0, sv_g - ss_b) * dm_s + rec_s * srm * maxf(0.0, 1.0 - sv_g / maxf(ss_b, 0.0001))
+					s_res_out[i] = snappedf(clampf(srr_g, r_floor_gp * srm, srm), 0.01)
+
 	if lazy_pv:
 		var prev_lo: PackedFloat64Array
 		var prev_hs: PackedFloat64Array
@@ -865,6 +902,8 @@ static func season(gd: GameData, db: WorldDB, count_people: bool = true, advance
 	var ow_worked: float = float(cfg.owner_w.worked)
 	var ow_rested: float = float(cfg.owner_w.rested)
 	var ow_wild: float = float(cfg.owner_w.wild)
+	var gp_drain_by_prov: Dictionary = GreatProjects.reserve_drain_by_province(gd, db) if (advance and db.count(GreatProjects.TABLE) > 0) else {}
+	var has_gp_drain: bool = not gp_drain_by_prov.is_empty()
 	# Precompute per-region price index and flat index (~40 regions)
 	var all_regions: Array = db.all("regions")
 	var n_regs: int = all_regions.size()
@@ -1144,7 +1183,8 @@ static func season(gd: GameData, db: WorldDB, count_people: bool = true, advance
 			if advance:
 				var hs_base: float = sustain_f * float(hsite.base_output)
 				var hrmax: float = float(hsite.reserve_max)
-				var hrr: float = float(hsite.reserve) - maxf(0.0, hv - hs_base) + herb_rec_rate * hrmax * maxf(0.0, 1.0 - hv / maxf(hs_base, 0.0001))
+				var h_dm: float = float(gp_drain_by_prov.get(str(p.get("province_id", "")), 1.0)) if has_gp_drain else 1.0
+				var hrr: float = float(hsite.reserve) - maxf(0.0, hv - hs_base) * h_dm + herb_rec_rate * hrmax * maxf(0.0, 1.0 - hv / maxf(hs_base, 0.0001))
 				hsite["reserve"] = snappedf(clampf(hrr, r_floor * hrmax, hrmax), 0.01)
 			var chs: Array = prow[12] as Array
 			var hvi: int = int(hv)
@@ -1233,7 +1273,9 @@ static func season(gd: GameData, db: WorldDB, count_people: bool = true, advance
 		if advance:
 			var ss_base: float = sustain_f * float(site.base_output)
 			var srmax: float = float(site.reserve_max)
-			var srr: float = float(site.reserve) - maxf(0.0, out - ss_base) + float(prow[15]) * srmax * maxf(0.0, 1.0 - out / maxf(ss_base, 0.0001))
+			# Strictly exclude `linh_thach` (`sk_code == 0`, AC-GP-11 / growth_skip_kinds).
+			var s_dm: float = (float(gp_drain_by_prov.get(str(p.get("province_id", "")), 1.0)) if (has_gp_drain and sk_code != 0) else 1.0)
+			var srr: float = float(site.reserve) - maxf(0.0, out - ss_base) * s_dm + float(prow[15]) * srmax * maxf(0.0, 1.0 - out / maxf(ss_base, 0.0001))
 			site["reserve"] = snappedf(clampf(srr, r_floor * srmax, srmax), 0.01)
 			if int(site.get("spoils", 0)) > 0:
 				site["spoils"] = int(site.spoils) - 1

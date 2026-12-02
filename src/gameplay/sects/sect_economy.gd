@@ -244,6 +244,16 @@ static func invest_track(gd: GameData, sect: Dictionary, first_track: String = "
 	return best
 
 
+## Effective Institutions level for sect manual stock refill & mission-board breadth (`sects.md` F12,
+## `great-projects.md` Rule 3): base `Institutions` level plus `max` `tang_kinh_cac` `+1.0 * (s + ln(1+R))`
+## held by [param sect] (never applied to F1 `free_lvl` construction discounts).
+static func institutions_for_stock_and_board(gd: GameData, db: WorldDB, sect: Dictionary) -> float:
+	var base_i: float = effective_level(gd, db, sect, "institutions") if str(sect.get("kind", "")) == "great" else float(sect.get("levels", {}).get("institutions", 0))
+	if db == null or sect.is_empty() or db.count(GreatProjects.TABLE) == 0:
+		return base_i
+	return base_i + float(GreatProjects.sect_scripture_bonus(gd, db, str(sect.get("id", ""))).institutions_equiv)
+
+
 ## F2's seat capacity: cap_base · (1 + i · I), rounded down.
 static func capacity(gd: GameData, db: WorldDB, sect: Dictionary) -> int:
 	var c: Dictionary = _cfg(gd)

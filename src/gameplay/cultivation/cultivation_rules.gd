@@ -36,10 +36,10 @@ static func rate_per_season(c: Character, gd: GameData, db: WorldDB, sheet: Stat
 	if qi.is_empty():
 		b.mul("Linh khí density", maxf(density + sheet.total("density_bonus") + sheet.total("home_array_density"), 0.1))
 	else:
-		var st: Dictionary = LandQi.stacked_density(gd, c, qi, density, sheet.total("density_bonus"), sheet.total("home_array_density"), sheet.total("formation_power_pct"))
+		var st: Dictionary = LandQi.stacked_density(gd, c, qi, density, sheet.total("density_bonus"), sheet.total("home_array_density"), sheet.total("formation_power_pct"), db, c.location_id if c != null else "")
 		b.mul("Linh khí density" + ((" (" + ", ".join(PackedStringArray(st.lines)) + ")") if not st.lines.is_empty() else ""), maxf(float(st.total), 0.1))
 	if not qi.is_empty():
-		b.mul("Land match (elements of the ground)", LandQi.land_match(c, gd, qi).total)
+		b.mul("Land match (elements of the ground)", LandQi.land_match(c, gd, qi, db, c.location_id if c != null else "").total)
 	if not sheet.has_flag("dan_doc_no_penalty") and c.dan_doc > 0.0:
 		b.mul("Đan độc %d" % int(c.dan_doc), maxf(1.0 - c.dan_doc / float(rules.dan_doc_divisor), 0.0))
 	if closed_door:
@@ -186,7 +186,9 @@ static func gate_factor(c: Character, gd: GameData) -> float:
 
 ## Formulas C: the attempt chance as a breakdown. [param pill_rank] is the pill's quality, or
 ## -1 for a bare attempt. [param talisman] puts a breakthrough talisman on a pill attempt.
-static func breakthrough_chance(c: Character, gd: GameData, sheet: StatSheet, pill_rank: int, talisman: bool = false) -> Breakdown:
+## Pass [param db] (and optional [param place_id]) to apply `tinh_that` Still-Mind Breakthrough Pavilion
+## `+q_extras` (`< 3.0 pp`), strictly inside `q_extras_ceiling_pp = 10 pp` (`AC-GP-12`).
+static func breakthrough_chance(c: Character, gd: GameData, sheet: StatSheet, pill_rank: int, talisman: bool = false, db: WorldDB = null, place_id: String = "") -> Breakdown:
 	var rules: Dictionary = gd.breakthrough_rules()
 	var next: Dictionary = gd.realm(c.realm_index + 1)
 	var req: Variant = next.get("entry_requirement")
@@ -212,6 +214,11 @@ static func breakthrough_chance(c: Character, gd: GameData, sheet: StatSheet, pi
 	var q_event: float = sheet.other_breakthrough() / 100.0
 	if q_event != 0.0:
 		extras.append(["Item and event bonuses", q_event])
+	if db != null and db.count(GreatProjects.TABLE) > 0:
+		var gp_pid: String = place_id if place_id != "" else (c.location_id if c != null else "")
+		var gp_bt: Dictionary = GreatProjects.breakthrough_pavilion_bonus(gd, db, c, gp_pid)
+		if bool(gp_bt.active) and float(gp_bt.q_extras_pp) > 0.0:
+			extras.append(["%s (Tĩnh Thất)" % str(gp_bt.label), float(gp_bt.q_extras_pp) / 100.0])
 	var sum: float = 0.0
 	for e in extras:
 		b.add(e[0], e[1])
@@ -255,13 +262,19 @@ static func talisman_value(gd: GameData) -> float:
 
 
 ## Formulas E: qi deviation chance in percent, as a breakdown.
-static func backlash_chance(c: Character, gd: GameData, sheet: StatSheet) -> Breakdown:
+## Pass [param db] (and optional [param place_id]) to apply `tinh_that` backlash divider `1/(1 + 0.25(1+R))` (`AC-GP-12`).
+static func backlash_chance(c: Character, gd: GameData, sheet: StatSheet, db: WorldDB = null, place_id: String = "") -> Breakdown:
 	var rules: Dictionary = gd.breakthrough_rules()
 	var b := Breakdown.new("Qi deviation chance (%)")
 	b.base("Tâm ma", c.tam_ma)
 	b.add("Đạo tâm / %s" % str(rules.tam_ma_backlash_divisor), -sheet.effective("dao_tam", c) / float(rules.tam_ma_backlash_divisor))
 	b.clamp_to(0.0, 100.0)
 	b.mul("qi_deviation_pct", maxf(0.0, 1.0 + sheet.total("qi_deviation_pct") / 100.0))
+	if db != null and db.count(GreatProjects.TABLE) > 0:
+		var gp_pid: String = place_id if place_id != "" else (c.location_id if c != null else "")
+		var gp_bt: Dictionary = GreatProjects.breakthrough_pavilion_bonus(gd, db, c, gp_pid)
+		if bool(gp_bt.active) and float(gp_bt.backlash_mult) < 1.0:
+			b.mul("%s (Tĩnh Thất)" % str(gp_bt.label), float(gp_bt.backlash_mult))
 	b.clamp_to(0.0, 100.0)
 	return b
 
@@ -321,9 +334,11 @@ static func bare_attempt_left(c: Character, gd: GameData) -> bool:
 ## Rolls an attempt at [param chance]. Success enters the next realm's early stage unless
 ## [param defer_advance] is true (used when a successful roll hands off to Heavenly Tribulation
 ## before realm entry); failure takes rule 10's penalties. [param is_pill] marks a pill attempt
-## for failure insight and the attempt log. Returns
-## {success, deferred, chance, roll, backlash, died, tu_vi_lost, tam_ma_gained, points}.
-static func resolve_attempt(c: Character, gd: GameData, sheet: StatSheet, rng: Variant, chance: float, is_pill: bool, defer_advance: bool = false) -> Dictionary:
+## for failure insight and the attempt log. Pass [param db] (and optional [param place_id]) to apply
+## `tinh_that` Still-Mind Breakthrough Pavilion `backlash_mult` (`1/(1 + 0.25(1+R))`) to both
+## `failure_tam_ma_gain` and qi-deviation chance (`AC-GP-12`).
+## Returns {success, deferred, chance, roll, backlash, died, tu_vi_lost, tam_ma_gained, points}.
+static func resolve_attempt(c: Character, gd: GameData, sheet: StatSheet, rng: Variant, chance: float, is_pill: bool, defer_advance: bool = false, db: WorldDB = null, place_id: String = "") -> Dictionary:
 	var rules: Dictionary = gd.breakthrough_rules()
 	var roll: float = rng.randf()
 	var out := {"success": false, "deferred": false, "chance": chance, "roll": roll, "backlash": false, "died": false, "tu_vi_lost": 0.0, "tam_ma_gained": 0.0, "points": 0}
@@ -347,10 +362,16 @@ static func resolve_attempt(c: Character, gd: GameData, sheet: StatSheet, rng: V
 	var safe_mult: float = 1.0
 	if safe:
 		safe_mult = maxf(0.0, float(ProgressionEdges.config(gd).get("player", {}).get("safe_failure_tam_ma_mult", 0.5)))
-	out.tam_ma_gained = CharacterRules.add_tam_ma(c, gd, sheet, float(rules.failure_tam_ma_gain) * safe_mult)
+	var gp_bl_mult: float = 1.0
+	if db != null and db.count(GreatProjects.TABLE) > 0:
+		var gp_pid: String = place_id if place_id != "" else (c.location_id if c != null else "")
+		var gp_bt: Dictionary = GreatProjects.breakthrough_pavilion_bonus(gd, db, c, gp_pid)
+		if bool(gp_bt.active):
+			gp_bl_mult = float(gp_bt.backlash_mult)
+	out.tam_ma_gained = CharacterRules.add_tam_ma(c, gd, sheet, float(rules.failure_tam_ma_gain) * safe_mult * gp_bl_mult)
 	var floor_v: float = float(rules.vitality_floor)
 	c.vitality = maxf(c.vitality - float(rules.failure_khi_huyet_loss_frac), floor_v)
-	if rng.randf() < backlash_chance(c, gd, sheet).total / 100.0:
+	if rng.randf() < backlash_chance(c, gd, sheet, db, place_id).total / 100.0:
 		out.backlash = true
 		if c.tam_ma >= float(rules.backlash_death_tam_ma_threshold):
 			out.died = true

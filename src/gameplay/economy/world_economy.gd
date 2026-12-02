@@ -465,11 +465,16 @@ static func _inputs(gd: GameData, db: WorldDB, m: Dictionary, heads_all: Diction
 	for k in kinds:
 		need[k] = 0.0
 	var provs_of: Dictionary = provs_all as Dictionary if provs_all is Dictionary else (_provinces_by_region(db) if by_province else {})
-	var tr_lv: int = int(lv.get("trade", 0))
-	var mil_lv: int = int(lv.get("military", 0))
+	var tr_lv: float = float(lv.get("trade", 0))
+	var mil_lv: float = float(lv.get("military", 0))
+	var has_gp_we: bool = db.count(GreatProjects.TABLE) > 0
+	if has_gp_we:
+		tr_lv += GreatProjects.market_trade_equiv(gd, db, m)
 	var tm: float = 1.0 + float(acc_cfg.trade_mult_per_level) * tr_lv
 	var inv_dr_tm: float = -1.0 / (float(acc_cfg.d_reach) * tm)
-	var lam_road_dmg: float = float(acc_cfg.lambda_road) * pow(float(acc_cfg.road_danger), mil_lv)
+	var lam_road_base: float = float(acc_cfg.lambda_road)
+	var road_d_base: float = float(acc_cfg.road_danger)
+	var lam_road_dmg: float = lam_road_base * pow(road_d_base, mil_lv)
 	var lam_war: float = float(acc_cfg.lambda_war)
 	var m_fill: Array = m.fill
 	var n_f: int = m_fill.size()
@@ -525,7 +530,12 @@ static func _inputs(gd: GameData, db: WorldDB, m: Dictionary, heads_all: Diction
 		var r: Dictionary = db.get_record("regions", rid)
 		reg_recs[rid] = r
 		var reach: float = exp(float(m.regions[rid].d) * inv_dr_tm)
-		var safe: float = clampf(1.0 - lam_road_dmg * (1.0 - reach) - (lam_war if bool(r.get("war", false)) else 0.0), 0.0, 1.0)
+		var lrd_r: float = lam_road_dmg
+		if has_gp_we:
+			var gp_mil_r: float = GreatProjects.region_military_safe_equiv(gd, db, str(rid))
+			if gp_mil_r > 0.0:
+				lrd_r = lam_road_base * pow(road_d_base, mil_lv + gp_mil_r)
+		var safe: float = clampf(1.0 - lrd_r * (1.0 - reach) - (lam_war if bool(r.get("war", false)) else 0.0), 0.0, 1.0)
 		var acc: float = reach * safe
 		if use_pec:
 			var ridx_v: Variant = pec_rid_to_ridx.get(rid)
@@ -2040,7 +2050,8 @@ static func _flows(gd: GameData, db: WorldDB, money: MoneyLedger, pre: Dictionar
 		if op_i <= 0:
 			continue
 		var tar_v: float = EconomyRules.tariff(cfg, op_i)
-		market_cache[str(mid)] = [m_r, s_r, s_id, EconomyRules.trade_mult(cfg, tr_i), float(s_lv.get("military", 0)), op_i, tar_v, 1.0 - tar_v, Array(s_r.get("wars", []))]
+		var tr_eff: float = float(tr_i) + (GreatProjects.market_trade_equiv(gd, db, m_r) if db.count(GreatProjects.TABLE) > 0 else 0.0)
+		market_cache[str(mid)] = [m_r, s_r, s_id, EconomyRules.trade_mult(cfg, tr_eff), float(s_lv.get("military", 0)), op_i, tar_v, 1.0 - tar_v, Array(s_r.get("wars", []))]
 		pool_slots[s_id] = money.slot_of("pool:%s" % s_id)
 		sect_slots[s_id] = money.slot_of("sect:%s" % s_id)
 	var tot_link_goods: float = 0.0
@@ -2073,7 +2084,10 @@ static func _flows(gd: GameData, db: WorldDB, money: MoneyLedger, pre: Dictionar
 		var tar_b: float = float(b_arr[6])
 		var one_m_tar_a: float = float(a_arr[7])
 		var one_m_tar_b: float = float(b_arr[7])
-		var one_p_tau: float = 1.0 + tau0_f + (tau_arr_f if l_arr else tau_tile_f * l_d / tm_avg)
+		var tau_raw: float = tau0_f + (tau_arr_f if l_arr else tau_tile_f * l_d / tm_avg)
+		if not l_arr and db.count(GreatProjects.TABLE) > 0:
+			tau_raw *= GreatProjects.water_link_tau_mult(gd, db, la_id, lb_id)
+		var one_p_tau: float = 1.0 + tau_raw
 		var ma_cls: Dictionary = ma.classes
 		var mb_cls: Dictionary = mb.classes
 		var pre_a: Dictionary = pre[la_id]

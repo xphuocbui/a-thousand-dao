@@ -122,16 +122,31 @@ static func apply_talisman_diagram(gd: GameData, p: FighterProfile, diagram: Dic
 	return Diagrams.apply(gd, p, diagram, placement, s, share, efficiency_pct, level)
 
 
-## Yearly upkeep in linh thạch for every formation, after the Thổ discount.
+## Yearly upkeep in linh thạch for every formation, after the Thổ discount and any active
+## `tu_linh_dai_tran` Layer-1 `Tụ Linh Trận` upkeep cut (`great-projects.md` Rule 3, F4/F5, min `1` LT).
 func upkeep(c: Character) -> int:
-	var total: float = 0.0
+	var cut: float = clampf(c.linh_can.purity("tho") * float(config().tho_upkeep_cut_per_purity), 0.0, 0.9)
+	var gp_pid: String = c.home_id if c.home_id != "" else c.location_id
+	var gp_tl: Dictionary = GreatProjects.layer1_array_upkeep_mult(_gd, _db, c, gp_pid)
+	var gp_active: bool = bool(gp_tl.active)
+	var gp_mult: float = float(gp_tl.mult)
+	var gp_min: int = int(gp_tl.min_upkeep)
+	var total_other: float = 0.0
+	var tu_linh_raw: float = 0.0
 	for id in c.formations.keys():
 		var per: float = float(def(id).get("upkeep_lt_per_level", 0))
 		var lv: int = _billed_level(c, id)
 		var over: int = maxi(lv - (c.skill_level(str(config().skill)) + 1), 0) if c.has_capability(15) else 0   # #15's levels over the skill cap
-		total += per * float(lv - over) + per * float(over) * (float(_gd.capability(15).params.upkeep_mult) if over > 0 else 1.0)
-	var cut: float = clampf(c.linh_can.purity("tho") * float(config().tho_upkeep_cut_per_purity), 0.0, 0.9)
-	return int(roundf(total * (1.0 - cut)))
+		var part: float = per * float(lv - over) + per * float(over) * (float(_gd.capability(15).params.upkeep_mult) if over > 0 else 1.0)
+		if str(id) == "tu_linh" and gp_active and lv > 0:
+			tu_linh_raw += part
+		else:
+			total_other += part
+	if not gp_active or tu_linh_raw <= 0.0:
+		return int(roundf((total_other + tu_linh_raw) * (1.0 - cut)))
+	var tl_after_tho: float = tu_linh_raw * (1.0 - cut)
+	var tl_final: int = maxi(gp_min, GreatProjects.round_half_up(tl_after_tho * gp_mult)) if tl_after_tho > 0.0 else 0
+	return int(roundf(total_other * (1.0 - cut))) + tl_final
 
 
 ## Pays the yearly upkeep. When the player cannot pay, the formation with the highest

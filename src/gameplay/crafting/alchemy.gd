@@ -55,7 +55,8 @@ func _init(gd: GameData, db: WorldDB, items: ItemFactory) -> void:
 
 ## Success chance (percent) as a breakdown: the designed form shared with Realms Formula D and Character Stats rule 14.
 ## The base (100 - difficulty + Đan Đạo level + comprehension + Fire purity) sets the failure chance, and a positive
-## alchemy_success divides it (fail' = fail / (1 + alchemy_success / 100)); clamped to min..max (Alchemy F1).
+## alchemy_success (including `dan_lo` seat craft divider `+4 * (s + ln(1+R))`) divides it
+## (`fail' = fail / (1 + alchemy_success / 100)`); clamped strictly to `[min_success, max_success]` (`[5.0, 95.0]`, Alchemy F1).
 func success_chance(c: Character, sheet: StatSheet, recipe: Dictionary) -> Breakdown:
 	var cfg: Dictionary = _gd.file("items_recipes").alchemy
 	var fx: Dictionary = _gd.element_effects()
@@ -64,7 +65,8 @@ func success_chance(c: Character, sheet: StatSheet, recipe: Dictionary) -> Break
 	b.add("Đan Đạo level %d" % c.skill_level(SKILL), float(c.skill_level(SKILL)) * float(cfg.skill_success_per_level))
 	b.add("Hỏa purity %s" % LinhCan.fmt(c.linh_can.purity("hoa")), c.linh_can.purity("hoa") * float(fx.alchemy_success_per_purity))
 	b.add("Ngộ tính %d" % int(sheet.effective("ngo_tinh", c)), sheet.effective("ngo_tinh", c) * float(cfg.ngo_tinh_success_per_point))
-	var alch: float = maxf(0.0, sheet.total("alchemy_success"))
+	var gp_cb: Dictionary = GreatProjects.seat_craft_bonus(_gd, _db, c, c.location_id, false) if (_db != null and c != null) else {}
+	var alch: float = maxf(0.0, sheet.total("alchemy_success") + float(gp_cb.get("craft_divider_pts", 0.0)))
 	if alch > 0.0:
 		var fail: float = maxf(0.0, 100.0 - b.total)
 		b.add("alchemy_success %+.0f divides the failure %.1f%% by %.2f" % [alch, fail, 1.0 + alch / 100.0], fail - fail / (1.0 + alch / 100.0))
@@ -223,11 +225,18 @@ static func is_breakthrough(recipe: Dictionary) -> bool:
 
 ## Brew fuel (Alchemy F2): ceil(fuel_frac x price) linh thạch, burned on success or failure; a breakthrough pill burns
 ## none (rule 6, user decision 2026-11-22: fuel cost a poor Qi Refining life its Foundation pill).
-func fuel(recipe: Dictionary) -> int:
+## Pass [param c] to apply active `dan_lo` Master Kiln `fuel_mult_gp` (`>= 0.70`, min `1` LT).
+func fuel(recipe: Dictionary, c: Character = null) -> int:
 	if is_breakthrough(recipe):
 		return 0
 	var cfg: Dictionary = _gd.file("items_recipes").alchemy
-	return int(ceil(float(cfg.get("fuel_frac", 0.0)) * float(recipe.get("price", 0)) - 1e-6))
+	var base_f: int = int(ceil(float(cfg.get("fuel_frac", 0.0)) * float(recipe.get("price", 0)) - 1e-6))
+	if base_f <= 0 or c == null or _db == null or _db.count(GreatProjects.TABLE) == 0:
+		return base_f
+	var gp_cb: Dictionary = GreatProjects.seat_craft_bonus(_gd, _db, c, c.location_id, false)
+	if bool(gp_cb.perk_active) and float(gp_cb.fuel_mult_gp) < 1.0:
+		return maxi(1, int(ceil(float(base_f) * float(gp_cb.fuel_mult_gp) - 1e-6)))
+	return base_f
 
 
 ## Crafts a recipe. Ingredients are consumed whether or not it succeeds.
@@ -242,18 +251,29 @@ func craft(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, recipe_id
 	var plan: Dictionary = find_ingredients(c, recipe)
 	if not plan.ok:
 		return {"ok": false, "message": "Missing: %s" % ", ".join(plan.missing)}
-	var fuel_lt: int = fuel(recipe)
+	var gp_cb: Dictionary = GreatProjects.seat_craft_bonus(_gd, _db, c, c.location_id, false) if _db != null else {}
+	var gp_fee: int = int(gp_cb.get("fee", 0)) if bool(gp_cb.get("active", false)) else 0
+	var fuel_lt: int = fuel(recipe, c)
+	var use_gp_kiln: bool = bool(gp_cb.get("active", false)) and (gp_fee <= 0 or c.linh_thach >= fuel_lt + gp_fee)
+	if not use_gp_kiln and gp_fee > 0:
+		fuel_lt = fuel(recipe, null)
 	if c.linh_thach < fuel_lt:
 		return {"ok": false, "message": "Lighting the cauldron for %s costs %d linh thạch of fuel; you have %d." % [recipe.name, fuel_lt, c.linh_thach]}
+	var paid_gp_fee: int = 0
+	if use_gp_kiln and gp_fee > 0:
+		var fres: Dictionary = GreatProjects.charge_per_use_perk_fee(_gd, _db, c, c.location_id, "dan_lo", true)
+		if bool(fres.ok):
+			paid_gp_fee = int(fres.paid)
 	if fuel_lt > 0:
 		MoneyLedger.player_pay(_db, c, "", fuel_lt, "craft_fuel")   # Alchemy rule 6: burn_craft (Regional Economy Formula H)
 	for iid in plan.items:
 		_db.remove("items", iid)
-	# Alchemy F3: pill quality reads rho, the value put in over the value the recipe needs
-	var potency: float = float(plan.put) / maxf(float(plan.need), 1e-9)
+	# Alchemy F3: pill quality reads rho, the value put in over the value the recipe needs (+ `dan_lo` Master Kiln `ρ` uplift).
+	var rho_bonus: float = float(gp_cb.get("alchemy_rho_bonus", 0.0)) if use_gp_kiln else 0.0
+	var potency: float = float(plan.put) / maxf(float(plan.need), 1e-9) + rho_bonus
 	var chance: float = success_chance(c, sheet, recipe).total
 	var roll: float = rng.randf() * 100.0
-	var out := {"ok": true, "success": roll < chance, "chance": chance, "roll": roll, "pill_id": "", "quality": 0, "yield": 0, "levels": 0}
+	var out := {"ok": true, "success": roll < chance, "chance": chance, "roll": roll, "pill_id": "", "quality": 0, "yield": 0, "levels": 0, "fuel": fuel_lt, "gp_fee": paid_gp_fee, "potency": potency}
 	if out.success:
 		var quality: int = 0
 		var thresholds: Array = cfg.quality_grade_thresholds

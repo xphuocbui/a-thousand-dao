@@ -119,11 +119,16 @@ static func transfer(db: WorldDB, target_id: String, sect_id: String, year: int,
 
 ## A battle scar (rule 26): changes place [param place_id]'s land density by [param d_density] and adds [param push]
 ## points to its shares (renormalised to 100), for good; the change is stored on the place and recorded.
-static func scar(db: WorldDB, place_id: String, d_density: float, push: Dictionary, year: int, season_i: int, cause: String) -> bool:
+## Pass [param gd] (or default null) to apply `tinh_that` battle-scar density loss reduction `H_red(E, 0.40)`.
+static func scar(db: WorldDB, place_id: String, d_density: float, push: Dictionary, year: int, season_i: int, cause: String, gd: GameData = null) -> bool:
 	var p: Dictionary = db.get_record("places", place_id)
 	if p.is_empty() or not p.has("qi"):
 		return false
-	p["density"] = clampf(float(p.density) + d_density, 0.3, 2.4)
+	var eff_d: float = d_density
+	if eff_d < 0.0 and db.count(GreatProjects.TABLE) > 0:
+		var sm: float = GreatProjects.scar_mult(gd, db, place_id) if gd != null else _scar_mult_default(db, place_id)
+		eff_d *= sm
+	p["density"] = clampf(float(p.density) + eff_d, 0.3, 2.4)
 	var sh: Dictionary = p.qi.get("shares", {})
 	for e in push:
 		sh[e] = maxf(0.0, float(sh.get(e, 0.0)) + float(push[e]))
@@ -133,8 +138,19 @@ static func scar(db: WorldDB, place_id: String, d_density: float, push: Dictiona
 	if tot > 0.0:
 		for e in sh:
 			sh[e] = float(sh[e]) * 100.0 / tot
-	p["scars"] = Array(p.get("scars", [])) + [{"year": year, "density": d_density, "push": push, "cause": cause}]
+	p["scars"] = Array(p.get("scars", [])) + [{"year": year, "density": eff_d, "push": push, "cause": cause}]
 	if p.has("site"):
-		p.site["scar"] = clampf(float(p.site.get("scar", 1.0)) * (1.0 + d_density), 0.0, 1.5)
-	db.log_event(year, season_i, "scar", "Đất ở %s đổi khác sau %s." % [p.name, cause], [], [place_id], [], {"density": d_density, "push": push})
+		p.site["scar"] = clampf(float(p.site.get("scar", 1.0)) * (1.0 + eff_d), 0.0, 1.5)
+	db.log_event(year, season_i, "scar", "Đất ở %s đổi khác sau %s." % [p.name, cause], [], [place_id], [], {"density": eff_d, "push": push})
 	return true
+
+
+static func _scar_mult_default(db: WorldDB, place_id: String) -> float:
+	var rec: Dictionary = GreatProjects.place_record(db, place_id)
+	if rec.is_empty() or str(rec.get("kind", "")) != "tinh_that":
+		return 1.0
+	var s_eff: int = GreatProjects.effective_stage(rec)
+	if s_eff <= 0:
+		return 1.0
+	var r_eff: int = maxi(0, int(rec.get("refinement", 0))) if (str(rec.get("standing_state", "")) == GreatProjects.STANDING_INTACT and s_eff >= 2) else 0
+	return GreatProjects.h_red(float(s_eff) + log(1.0 + float(r_eff)), 0.40)

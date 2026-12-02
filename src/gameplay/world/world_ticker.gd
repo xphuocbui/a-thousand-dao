@@ -1234,7 +1234,7 @@ func _s2_process_sparse_events(
 	var seg_stage: PackedInt32Array = res.stage_up_slots as PackedInt32Array
 	var seg_bt: PackedInt32Array = res.breakthrough_slots as PackedInt32Array
 
-	if seg_death.is_empty():
+	if seg_death.is_empty() and (seg_stage.is_empty() or seg_bt.is_empty()):
 		for sl in seg_fade:
 			_s2_apply_fade(sl, slot_recs, abs_season)
 		for wi in seg_waning.size():

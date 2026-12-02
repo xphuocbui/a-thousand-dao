@@ -25,8 +25,8 @@ static func access(cfg: Dictionary, d_r: float, trade_level: int, military_level
 	return {"reach": reach, "safe": safe, "acc": reach * safe}
 
 
-## Sects F2's trade multiplier 1 + 0.15 · T.
-static func trade_mult(cfg: Dictionary, trade_level: int) -> float:
+## Sects F2's trade multiplier 1 + 0.15 · T (accepts fractional Trade equivalents from Great Projects).
+static func trade_mult(cfg: Dictionary, trade_level: float) -> float:
 	return 1.0 + float(cfg.access.trade_mult_per_level) * trade_level
 
 
@@ -174,6 +174,8 @@ static func sell_mod_factor(cfg: Dictionary, mi_luc: float = 50.0, st: float = 0
 
 ## Unrounded float Formula G + Market F1 buy price input so callers apply one single final [code]ceili(raw - 1e-6)[/code]
 ## with zero double-rounding drift. Raw goods ignore charm, standing, and [param b_pct].
+## Optional [param bm_override] (e.g. `thuong_hoi_quan` VIP Broker `bm_eff`) routes strictly BEFORE the universal
+## `bm_fin * f_buy_floor` (`0.84`) floor so no combination of modifiers can breach `0.84x` (`AC-GP-10`).
 static func buy_price_raw(
 	cfg: Dictionary,
 	v: float,
@@ -183,13 +185,22 @@ static func buy_price_raw(
 	mi_luc: float = 50.0,
 	st: float = 0.0,
 	sf: float = 1.0,
-	b_pct: float = 0.0
+	b_pct: float = 0.0,
+	bm_override: float = -1.0
 ) -> float:
 	var sh: Dictionary = cfg.shop
 	var mg: float = float(sh.mg_buy.get(place_kind, 1.0))
 	if raw:
 		return v * p_loc * sf * float(sh.bm_raw) * mg
-	return v * p_loc * sf * float(sh.bm_fin) * buy_mod_factor(cfg, mi_luc, st, b_pct) * mg
+	var bm_base: float = float(sh.bm_fin)
+	if bm_override <= 0.0:
+		return v * p_loc * sf * bm_base * buy_mod_factor(cfg, mi_luc, st, b_pct) * mg
+	var universal_floor: float = bm_base * float(sh.get("f_buy_floor", 0.56))
+	var ch: float = charm_offset(cfg, mi_luc)
+	var stp: float = 1.0 - float(sh.get("st_buy_step", 0.002)) * clampf(st, -100.0, 100.0)
+	var mb: float = m_buy_factor(cfg, b_pct)
+	var eff_factor: float = maxf(universal_floor, bm_override * (1.0 - ch) * stp * mb)
+	return v * p_loc * sf * eff_factor * mg
 
 
 ## Unrounded float Formula G + Market F1 sell price input so callers apply one single final [code]floori(raw + 1e-6)[/code]
@@ -226,9 +237,10 @@ static func buy_price(
 	mi_luc: float = 50.0,
 	st: float = 0.0,
 	sf: float = 1.0,
-	b_pct: float = 0.0
+	b_pct: float = 0.0,
+	bm_override: float = -1.0
 ) -> int:
-	return maxi(1, ceili(buy_price_raw(cfg, v, p_loc, raw, place_kind, mi_luc, st, sf, b_pct) - 1e-6))
+	return maxi(1, ceili(buy_price_raw(cfg, v, p_loc, raw, place_kind, mi_luc, st, sf, b_pct, bm_override) - 1e-6))
 
 
 ## Formula G + Market F1: the player's sell price ([param tar_in] the tariff on goods from another market, [param slip_f]

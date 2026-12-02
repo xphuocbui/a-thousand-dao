@@ -1408,7 +1408,7 @@ func _learn_techniques(c: Character, rng: RandomNumberGenerator, arch_id: String
 	var aux_retries: int = maxi(0, int(cfg.get("aux_retry_attempts", 3)))
 	var lineage: Dictionary = _sect_lineage_for(c, exception)
 	# Công pháp: prefer rank-eligible sect lineage main method (sects.md Rule 20b), else roll matching strongest element.
-	var lib: float = float(ProvinceBuildings.kind(_gd, "scripture_pavilion").get("tier_per_level", 0.0)) * ProvinceBuildings.sect_hall(_db, c.sect_id, "scripture_pavilion")   # provinces Stage 4
+	var lib: float = float(ProvinceBuildings.kind(_gd, "scripture_pavilion").get("tier_per_level", 0.0)) * ProvinceBuildings.sect_hall(_db, c.sect_id, "scripture_pavilion") + float(GreatProjects.sect_scripture_bonus(_gd, _db, c.sect_id).intake_tier_bonus)   # provinces Stage 4 + tang_kinh_cac
 	var lin_main_id: String = _pick_lineage_main_id(c, lineage)
 	if lin_main_id != "":
 		_learn_lineage_template(c, lin_main_id, layers_per_realm, true, false)
@@ -2887,7 +2887,7 @@ func _unlock_aux_on_breakthrough(c: Character, bt_rng: RandomNumberGenerator, ex
 	var tier_max: int = int(cfg.get("cong_phap_tier_max", 3))
 	var layers_per_realm: int = int(cfg.get("tech_layers_per_realm", 3))
 	var aux_retries: int = maxi(0, int(cfg.get("aux_retry_attempts", 3)))
-	var lib: float = float(ProvinceBuildings.kind(_gd, "scripture_pavilion").get("tier_per_level", 0.0)) * ProvinceBuildings.sect_hall(_db, c.sect_id, "scripture_pavilion")
+	var lib: float = float(ProvinceBuildings.kind(_gd, "scripture_pavilion").get("tier_per_level", 0.0)) * ProvinceBuildings.sect_hall(_db, c.sect_id, "scripture_pavilion") + float(GreatProjects.sect_scripture_bonus(_gd, _db, c.sect_id).intake_tier_bonus)
 	var body: bool = Array(cfg.get("aux_body_archetypes", [])).has(c.archetype)
 	var lineage: Dictionary = _sect_lineage_for(c, exception)
 	var own: Array = c.linh_can.elements.keys()

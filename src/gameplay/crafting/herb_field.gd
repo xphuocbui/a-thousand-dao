@@ -129,7 +129,7 @@ func plant_seed(c: Character, sheet: StatSheet, herb_id: String, plot_override: 
 	var check: Dictionary = _can_work(c, sheet, plot_override)
 	if not check.ok:
 		return check
-	var hf: Dictionary = HerbFit.fit(_gd, t, _db.get_record("places", c.home_id))
+	var hf: Dictionary = HerbFit.fit(_gd, t, _db.get_record("places", c.home_id), _db)
 	if not bool(hf.plantable):
 		return {"ok": false, "message": "%s cannot grow here (fit %.2f, %s): %s." % [t.name, float(hf.fit), hf.label, "; ".join(PackedStringArray(hf.lines))]}
 	var price: int = int(t.seed_price)
@@ -153,7 +153,7 @@ func transplant(c: Character, sheet: StatSheet, item_id: String, plot_override: 
 	var check: Dictionary = _can_work(c, sheet, plot_override)
 	if not check.ok:
 		return check
-	var hf: Dictionary = HerbFit.fit(_gd, _gd.herb(str(item.get("template", ""))), _db.get_record("places", c.home_id))
+	var hf: Dictionary = HerbFit.fit(_gd, _gd.herb(str(item.get("template", ""))), _db.get_record("places", c.home_id), _db)
 	if not bool(hf.plantable):
 		return {"ok": false, "message": "%s cannot grow here (fit %.2f, %s): %s." % [item.name, float(hf.fit), hf.label, "; ".join(PackedStringArray(hf.lines))]}
 	item["plot"] = check.plot
@@ -184,17 +184,19 @@ func grow(c: Character, sheet: StatSheet, seasons: int) -> float:
 	var home: Dictionary = _db.get_record("places", c.home_id)
 	var max_plots: int = plot_count(c, sheet)
 	var has_sg: bool = seasons > 0 and mult > 0.0 and BeastKeeper.has_spirit_garden(c, _gd, sheet)
+	# `linh_dien` Century Terrace Microclimate multiplies Δage directly by 1 + A_cap (< 1.10), never via hgp.
+	var gp_age_mult: float = float(GreatProjects.private_field_age_mult(_gd, _db, c, c.home_id).mult)
 	for plot_idx in planted(c).keys():
 		if int(plot_idx) < 0 or int(plot_idx) >= max_plots:
 			continue   # Frozen plot (plot >= plot_count) does not age (Spirit Herbs Rule 6)
 		var item: Dictionary = planted(c)[plot_idx]
 		# Travel & Map Formula G: growth at g_max x fit on the field's ground (x1 where the ground has no qi)
-		var fg: float = maxf(0.0, float(HerbFit.fit(_gd, _gd.herb(str(item.get("template", ""))), home).growth))
+		var fg: float = maxf(0.0, float(HerbFit.fit(_gd, _gd.herb(str(item.get("template", ""))), home, _db).growth))
 		var eff_years: float = years
 		if has_sg and fg > 0.0 and not bool(item.get("spirit_garden_applied", false)):
 			eff_years = float(seasons + 1) / float(spy) * mult
 			item["spirit_garden_applied"] = true
-		item["age"] = float(item.age) + eff_years * fg
+		item["age"] = float(item.age) + eff_years * fg * gp_age_mult
 	if c.has_capability(12):
 		var rate: float = maxf(0.0, float(_gd.capability(12).params.rate))
 		for item in _db.items_of(c.id):
@@ -215,8 +217,9 @@ func years_until(c: Character, sheet: StatSheet, item: Dictionary, target_age: f
 		return INF
 	var mult: float = maxf(0.0, CharacterRules.herb_growth(c, _gd, sheet).total)
 	var home: Dictionary = _db.get_record("places", c.home_id)
-	var fg: float = maxf(0.0, float(HerbFit.fit(_gd, _gd.herb(str(item.get("template", ""))), home).growth))
-	var eff: float = mult * fg
+	var fg: float = maxf(0.0, float(HerbFit.fit(_gd, _gd.herb(str(item.get("template", ""))), home, _db).growth))
+	var gp_age_mult: float = float(GreatProjects.private_field_age_mult(_gd, _db, c, c.home_id).mult)
+	var eff: float = mult * fg * gp_age_mult
 	if eff <= 0.0:
 		return INF
 	var raw_years: float = rem / eff

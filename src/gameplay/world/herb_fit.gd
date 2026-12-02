@@ -94,7 +94,8 @@ static func fit_value(cfg: Dictionary, herb: Dictionary, qi: Dictionary, cl_t: f
 
 
 ## Formula G at [param place] for [param herb] (an items_herbs.json template): {fit, growth, plantable, label, lines}.
-static func fit(gd: GameData, herb: Dictionary, place: Dictionary) -> Dictionary:
+## Pass [param db] to include completed `linh_mach_cu` Living Vein Irrigation (`D_miss(fit, 0.25, 1 + R)`).
+static func fit(gd: GameData, herb: Dictionary, place: Dictionary, db: WorldDB = null) -> Dictionary:
 	var cfg: Dictionary = _cfg(gd)
 	var qi: Dictionary = place.get("qi", {})
 	var cl: Dictionary = climate(gd, place)
@@ -150,6 +151,17 @@ static func fit(gd: GameData, herb: Dictionary, place: Dictionary) -> Dictionary
 	]
 	if need > 0.0:
 		lines.append("density %.2f (needs %.1f) -> x%.2f" % [d, need, f_d])
+	if db != null and db.count(GreatProjects.TABLE) > 0:
+		var match_el: String = e
+		if not els_arr.is_empty():
+			var rec_gp: Dictionary = GreatProjects.place_record(db, str(place.get("id", "")))
+			var ve: String = GreatProjects.vein_element_for_place(gd, db, place, rec_gp)
+			if ve != "" and els_arr.has(ve):
+				match_el = ve
+		var gp_hf: Dictionary = GreatProjects.herb_fit_apply(gd, db, place, f, match_el)
+		if bool(gp_hf.active):
+			f = float(gp_hf.fit)
+			lines.append("%s -> fit %.3f" % [str(gp_hf.label), f])
 	var lbl: String = "unplantable"
 	for b in cfg.get("labels", [[0.8, "excellent"], [0.6, "good"], [0.4, "fair"], [0.2, "poor"]]):
 		if f >= float(b[0]):

@@ -632,8 +632,9 @@ static func add_mastery(c: Character, gd: GameData, entry: Dictionary, gain: flo
 
 
 ## One season of mastery for every slotted technique, plus the seal season count of the main
-## method (rule 15). Returns the names of techniques that gained a layer.
-static func season_tick(c: Character, gd: GameData, comp: float, cultivating: bool) -> Array:
+## method (rule 15). Pass [param db] to apply `tang_kinh_cac` Grand Archive Study Hall mastery multiplier (`< 1.25x`).
+## Returns the names of techniques that gained a layer.
+static func season_tick(c: Character, gd: GameData, comp: float, cultivating: bool, db: WorldDB = null) -> Array:
 	var cfg: Dictionary = gd.cong_phap_file()
 	var advanced: Array = []
 	if not c.main_tech.is_empty() and main_entry(c).is_empty():
@@ -642,12 +643,13 @@ static func season_tick(c: Character, gd: GameData, comp: float, cultivating: bo
 		var aux: Dictionary = c.techniques.get(str(c.aux_tech[i]), {})
 		if not aux.is_empty() and not usable(c, aux.def):
 			c.aux_tech[i] = ""
+	var gp_mult: float = float(GreatProjects.study_mastery_mult(gd, db, c, c.location_id).mult) if db != null else 1.0
 	for key in slotted(c):
 		var e: Dictionary = c.techniques.get(key, {})
 		if e.is_empty():
 			continue
 		var frac: float = float(cfg.second_main_mastery) if key == c.second_tech else 1.0
-		if add_mastery(c, gd, e, mastery_gain(gd, comp, cultivating, frac)) > 0:
+		if add_mastery(c, gd, e, mastery_gain(gd, comp, cultivating, frac) * gp_mult) > 0:
 			advanced.append("%s reaches layer %d" % [e.def.name, int(e.layer)])
 	if cultivating and not main_entry(c).is_empty():
 		var main: Dictionary = main_entry(c)

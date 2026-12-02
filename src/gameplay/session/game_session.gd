@@ -1033,7 +1033,7 @@ func _pass_season(mode: String, travel_share: float = -1.0, cd_warmup: bool = fa
 	var yield_share: float = InteractionRules.focus_yield_share(season_time_used)
 	var cultivating: bool = mode == "cultivate" or mode == "closed_door"
 	var use_cd_bonus: bool = (mode == "closed_door") and (not cd_warmup)
-	var tech_adv: Array = CongPhap.season_tick(player, gd, sh.effective("ngo_tinh", player), cultivating)
+	var tech_adv: Array = CongPhap.season_tick(player, gd, sh.effective("ngo_tinh", player), cultivating, db)
 	out["techniques"] = tech_adv
 	if not tech_adv.is_empty():
 		sh = sheet()
@@ -1639,7 +1639,7 @@ func travel(dest_id: String, how: String = "ground", talisman_opts: Variant = nu
 		lines.append("You land with %d%% of your linh lực (Formula D flight drain)." % int(round(pool * 100.0)))
 	var left: float = 1.0 - float(split.last_share)
 	if left > 0.0 and not CultivationRules.at_bottleneck(player, gd):
-		var eta: float = clampf(float(gd.file(Travel.RULES_FILE).get("partial_season_efficiency", 1.0)), 0.0, 1.0)
+		var eta: float = Travel.arrival_cultivation_efficiency(gd, db, dest_id)
 		var rate: float = maxf(0.0, CultivationRules.rate_per_season(player, gd, db, sheet(), float(dest.get("density", 1.0)), false, dest.get("qi", {})).total)
 		var res: Dictionary = CultivationRules.add_tu_vi(player, gd, rate * left * eta)
 		lines.append("The rest of the season (%d%%) you cultivate there: +%.1f tu vi." % [int(round(left * 100.0)), float(res.gained)])
@@ -1864,7 +1864,7 @@ func teleport(dest_id: String, talisman_opts: Variant = null) -> Dictionary:
 	var lines: Array = ["The array flares: %d tiles in %.2f of a season, for %d linh thạch. You arrive at %s." % [int(fee.tiles), float(fee.seasons), int(fee.fee), dest.name]]
 	var left: float = 1.0 - float(split.last_share)
 	if left > 0.0 and not CultivationRules.at_bottleneck(player, gd):
-		var eta: float = clampf(float(gd.file(Travel.RULES_FILE).get("partial_season_efficiency", 1.0)), 0.0, 1.0)
+		var eta: float = Travel.arrival_cultivation_efficiency(gd, db, dest_id)
 		var rate: float = maxf(0.0, CultivationRules.rate_per_season(player, gd, db, sheet(), float(dest.get("density", 1.0)), false, dest.get("qi", {})).total)
 		var res: Dictionary = CultivationRules.add_tu_vi(player, gd, rate * left * eta)
 		lines.append("The rest of the season you cultivate there: +%.1f tu vi." % float(res.gained))
@@ -2157,12 +2157,12 @@ func take_residence(grade: int, buy: bool = false) -> Dictionary:
 		return {"ok": false, "lines": ["Residences are let in settlements and sect grounds."]}
 	if player.sect_id != "" and str(place.get("sect_id", "")) == player.sect_id:
 		return {"ok": false, "lines": ["Your sect houses you here by your realm; there is nothing to rent."]}
-	var max_g: int = int(cfg.max_grade.get(str(place.kind), 1))
+	var max_g: int = CaveAbode.effective_max_grade(gd, db, place)
 	if grade < 1 or grade > max_g:
 		return {"ok": false, "lines": ["%s has residences of grade 1 to %d." % [place.name, max_g]]}
 	if player.realm_index < int(cfg.grade_realm_min.get(str(grade), 0)):
 		return {"ok": false, "lines": ["Grade %d needs %s." % [grade, gd.realm(int(cfg.grade_realm_min[str(grade)])).name]]}
-	var d_res: float = float(LandQi.stacked_density(gd, player, place.qi, float(place.density), 0.0).total) + float(cfg.furnish_per_grade) * grade
+	var d_res: float = float(LandQi.stacked_density(gd, player, place.qi, float(place.density), 0.0, 0.0, 0.0, db, str(place.id)).total) + float(cfg.furnish_per_grade) * grade
 	var rent: int = MapWorks.rent(gd, player.realm_index, d_res)
 	var price: int = rent * int(cfg.buy_seasons)
 	var s_now: int = season_index()
@@ -2213,7 +2213,7 @@ func _sect_residence() -> void:
 	var seat: Dictionary = db.get_record("places", str(sect.get("hq_place_id", "")))
 	if seat.get("qi", {}).is_empty():
 		return
-	var grade: int = mini(player.realm_index + 1, int(MapWorks.cfg(gd).max_grade.get(str(seat.get("kind", "")), 5)))
+	var grade: int = mini(player.realm_index + 1, CaveAbode.effective_max_grade(gd, db, seat))
 	if not seat.qi.has("residences"):
 		seat.qi["residences"] = {}
 	var cur: Dictionary = seat.qi.residences.get(player.id, {})
@@ -6988,7 +6988,7 @@ func place_density(place_id: String) -> float:
 	var bonus: float = sheet().total("density_bonus")
 	if p.get("qi", {}).is_empty():
 		return float(p.get("density", 1.0)) + bonus + sheet().total("home_array_density")
-	return float(LandQi.stacked_density(gd, player, p.qi, float(p.get("density", 1.0)), bonus, sheet().total("home_array_density"), sheet().total("formation_power_pct")).total)
+	return float(LandQi.stacked_density(gd, player, p.qi, float(p.get("density", 1.0)), bonus, sheet().total("home_array_density"), sheet().total("formation_power_pct"), db, place_id).total)
 
 
 ## Read-only. Never changes the world (ADR-0006 decision 1).
@@ -6996,7 +6996,7 @@ func local_density(sh: StatSheet) -> float:
 	var here: Dictionary = db.get_record("places", player.location_id)
 	if here.get("qi", {}).is_empty():
 		return float(here.get("density", 1.0)) + sh.total("density_bonus") + sh.total("home_array_density")
-	return float(LandQi.stacked_density(gd, player, here.qi, float(here.get("density", 1.0)), sh.total("density_bonus"), sh.total("home_array_density"), sh.total("formation_power_pct")).total)
+	return float(LandQi.stacked_density(gd, player, here.qi, float(here.get("density", 1.0)), sh.total("density_bonus"), sh.total("home_array_density"), sh.total("formation_power_pct"), db, player.location_id).total)
 
 
 ## True if a Realm-Breaking Talisman (`pha_canh`) may be armed on this realm step: at least 1
@@ -7060,7 +7060,7 @@ func breakthrough_preview() -> Dictionary:
 	var default_on: bool = is_pill and avail
 	var toggle_on: bool = true if _breakthrough_pha_canh_override == null else bool(_breakthrough_pha_canh_override)
 	var use_pc: bool = is_pill and avail and toggle_on
-	var bd: Breakdown = CultivationRules.breakthrough_chance(player, gd, sh, rank, use_pc)
+	var bd: Breakdown = CultivationRules.breakthrough_chance(player, gd, sh, rank, use_pc, db, player.location_id)
 	var tau_eff: float = CultivationRules.talisman_value(gd) if use_pc else 0.0
 	return {
 		"ok": true,
@@ -7128,7 +7128,11 @@ func breakthrough(confirm_bare: bool = false, use_talisman: Variant = null, burn
 		else bool(use_talisman)
 	)
 	var talisman: bool = is_pill and want_talisman and talisman_available()
-	var chance: Breakdown = CultivationRules.breakthrough_chance(player, gd, sh, rank, talisman)
+	var gp_bt: Dictionary = GreatProjects.breakthrough_pavilion_bonus(gd, db, player, player.location_id)
+	var gp_bt_fee: int = int(gp_bt.fee) if bool(gp_bt.active) else 0
+	var use_gp_bt: bool = bool(gp_bt.active) and (gp_bt_fee <= 0 or player.linh_thach >= gp_bt_fee)
+	var bt_db: WorldDB = db if use_gp_bt else null
+	var chance: Breakdown = CultivationRules.breakthrough_chance(player, gd, sh, rank, talisman, bt_db, player.location_id)
 	var odds: float = chance.total
 	var lines: Array = Array(chance.lines())
 	var step_used: bool = player.cap_used.has("22") or player.cap_used.has("23")
@@ -7141,6 +7145,8 @@ func breakthrough(confirm_bare: bool = false, use_talisman: Variant = null, burn
 		player.cap_used["22"] = true
 		step_used = true
 		lines.append("  Hồi Quang Phản Chiếu lifts this attempt to %.1f%%." % (odds * 100.0))
+	if use_gp_bt and gp_bt_fee > 0:
+		GreatProjects.charge_per_use_perk_fee(gd, db, player, player.location_id, "tinh_that", false)
 	var tal_res: Dictionary = {}
 	if talisman:
 		tal_res = Talismans.consume_utility(player, gd, db, sh, rng, "pha_canh")
@@ -7154,7 +7160,7 @@ func breakthrough(confirm_bare: bool = false, use_talisman: Variant = null, burn
 		lines.append("  Consumed 1 %s." % pill.name)
 	var tk_step: Dictionary = TribulationRules.step_for(gd, player.realm_index)
 	var tk_on: bool = TribulationRules.should_trigger(gd, player.realm_index, tribulation_enabled)
-	var res: Dictionary = CultivationRules.resolve_attempt(player, gd, sh, rng, odds, is_pill, tk_on)
+	var res: Dictionary = CultivationRules.resolve_attempt(player, gd, sh, rng, odds, is_pill, tk_on, bt_db, player.location_id)
 	lines.append("Roll %.0f vs %.0f%%." % [res.roll * 100.0, res.chance * 100.0])
 	if not res.success and not res.died and is_pill and burn_life and player.has_capability(23) and not step_used:
 		var burn: float = CultivationRules.burn_cost(player, gd)
@@ -7162,12 +7168,12 @@ func breakthrough(confirm_bare: bool = false, use_talisman: Variant = null, burn
 		if life_left > burn:
 			player.age += burn
 			player.cap_used["23"] = true
-			var q: float = CultivationRules.breakthrough_chance(player, gd, sheet(), rank, false).total
+			var q: float = CultivationRules.breakthrough_chance(player, gd, sheet(), rank, false, bt_db, player.location_id).total
 			var insight: float = CultivationRules.failure_insight(gd, player.failed_pills)
 			var s_g: float = CultivationRules.guard_success(player, gd, maxi(held - 1, 0), q)
 			var retry: float = CultivationRules.q_retry(gd, q, insight, s_g, CultivationRules.gate_factor(player, gd))
 			lines.append("Thiêu Thọ Phá Cảnh: %.0f years burn; an extra roll at %.1f%%." % [burn, retry * 100.0])
-			res = CultivationRules.resolve_attempt(player, gd, sheet(), rng, retry, true, tk_on)
+			res = CultivationRules.resolve_attempt(player, gd, sheet(), rng, retry, true, tk_on, bt_db, player.location_id)
 			lines.append("Roll %.0f vs %.0f%%." % [res.roll * 100.0, res.chance * 100.0])
 	var line_meta: Array = []
 	for bl in lines:

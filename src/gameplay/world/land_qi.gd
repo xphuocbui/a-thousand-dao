@@ -21,7 +21,8 @@ const CONTINENT_FILE := "world_continent"
 
 
 ## Formula A's land match of [param c] on ground with [param qi] ({shares, variants}); 1.0 when qi is empty.
-static func land_match(c: Character, gd: GameData, qi: Dictionary) -> Breakdown:
+## Pass [param db] and [param place_id] to include Layer-2 Great Project element share push (`linh_mach_cu`).
+static func land_match(c: Character, gd: GameData, qi: Dictionary, db: WorldDB = null, place_id: String = "") -> Breakdown:
 	var b := Breakdown.new("Land match")
 	if qi.is_empty() or not qi.has("shares"):
 		b.base("No land qi here", 1.0)
@@ -59,7 +60,7 @@ static func land_match(c: Character, gd: GameData, qi: Dictionary) -> Breakdown:
 		names.append(str(item.name))
 	if l3 > 0.0:
 		b.add("Layer 3: %s (Formula B)" % ", ".join(names), minf(float(cfg.get("match_cap_l3", 0.3)), l3))
-	var works: float = MapWorks.match_gain(gd, qi, c)
+	var works: float = MapWorks.match_gain(gd, qi, c, db, place_id)
 	if works > 0.0:
 		b.add("Layers 2 and 1: works pushing the ground (Formula B)", works)
 	b.clamp_to(float(cfg.get("match_stack_min", 0.8)), INF)
@@ -68,7 +69,7 @@ static func land_match(c: Character, gd: GameData, qi: Dictionary) -> Breakdown:
 
 ## Numeric fast path for Formula A + B land match of [param c] on ground with [param qi] (zero Breakdown or string
 ## allocations; exact float parity with [method land_match].total).
-static func land_match_total(c: Character, gd: GameData, qi: Dictionary) -> float:
+static func land_match_total(c: Character, gd: GameData, qi: Dictionary, db: WorldDB = null, place_id: String = "") -> float:
 	if qi.is_empty() or not qi.has("shares"):
 		return 1.0
 	var cfg: Dictionary = gd.file(DATA_FILE).get("match", {})
@@ -110,8 +111,8 @@ static func land_match_total(c: Character, gd: GameData, qi: Dictionary) -> floa
 					l3 += k * (1.0 if owned else unowned) * p / 100.0 * minf(cs3, float(push_d[e])) / 100.0
 		if l3 > 0.0:
 			total += minf(float(cfg.get("match_cap_l3", 0.3)), l3)
-	if qi.has("layer2") or qi.has("layer1"):
-		var works: float = MapWorks.match_gain(gd, qi, c)
+	if qi.has("layer2") or qi.has("layer1") or (db != null and place_id != "" and db.count(GreatProjects.TABLE) > 0):
+		var works: float = MapWorks.match_gain(gd, qi, c, db, place_id)
 		if works > 0.0:
 			total += works
 	return maxf(float(cfg.get("match_stack_min", 0.8)), total)
@@ -203,24 +204,40 @@ static func land_match_total_ctx(ctx: Dictionary, c: Character, gd: GameData, qi
 ## Formula B's stacked density for [param c] at ground with [param qi] and land density [param d4], with the
 ## personal [param density_bonus]: D4 + layer 3 + layers 2 and 1 + density_bonus, with no overall cap (user decision
 ## 2026-11-24: D_cap removed) except on settled ground (a settlement, not a sect seat), settled_density_cap. {total, lines}.
-static func stacked_density(gd: GameData, c: Character, qi: Dictionary, d4: float, density_bonus: float, l1u_arrays: float = 0.0, power_pct: float = 0.0) -> Dictionary:
+## Pass [param db] and [param place_id] to include Great Project `tu_linh_dai_tran` (`ΔD2u` + `settled_density_cap` lift)
+## and `linh_mach_cu` (`ΔD2p`).
+static func stacked_density(gd: GameData, c: Character, qi: Dictionary, d4: float, density_bonus: float, l1u_arrays: float = 0.0, power_pct: float = 0.0, db: WorldDB = null, place_id: String = "") -> Dictionary:
 	var lines: Array = []
 	var l3: float = layer3_density(gd, qi) if not qi.is_empty() else 0.0
 	var grade: int = int(qi.get("residences", {}).get(c.id if c != null else "", {}).get("grade", 0))
-	var w: Dictionary = MapWorks.density(gd, qi, c, grade, l1u_arrays, power_pct) if not qi.is_empty() else {"l2": 0.0, "l1": l1u_arrays, "lines": []}
+	var w: Dictionary = MapWorks.density(gd, qi, c, grade, l1u_arrays, power_pct, db, place_id) if (not qi.is_empty() or (db != null and place_id != "" and db.count(GreatProjects.TABLE) > 0)) else {"l2": 0.0, "l1": l1u_arrays, "lines": []}
 	var cap: float = INF
+	var cap_lift: float = 0.0
+	var cap_lift_label: String = ""
 	if bool(qi.get("settled", false)):
 		cap = float(MapWorks.cfg(gd).get("settled_density_cap", 1.8))
+		if db != null and place_id != "" and db.count(GreatProjects.TABLE) > 0:
+			var sl: Dictionary = GreatProjects.settled_cap_lift(gd, db, place_id)
+			if bool(sl.active):
+				cap_lift = float(sl.lift)
+				cap_lift_label = str(sl.label)
+				cap += cap_lift
 	var raw: float = d4 + l3 + float(w.l2) + float(w.l1) + density_bonus
 	if l3 > 0.0:
 		lines.append("layer 3 +%.2f" % l3)
 	if float(w.l2) > 0.0:
 		lines.append("layer 2 +%.2f" % float(w.l2))
+	for wl in Array(w.get("lines", [])):
+		var ws: String = str(wl)
+		if ws.begins_with("Great Project"):
+			lines.append(ws)
 	if float(w.l1) > 0.0:
 		lines.append("layer 1 +%.2f" % float(w.l1))
+	if cap_lift > 0.0:
+		lines.append("settled cap lifted +%.3f (%s -> %.3f)" % [cap_lift, cap_lift_label, cap])
 	if raw > cap:
 		lines.append("capped at %.2f" % cap)
-	return {"total": minf(cap, raw), "lines": lines}
+	return {"total": minf(cap, raw), "lines": lines, "cap": cap, "cap_lift": cap_lift}
 
 
 ## The active layer-3 items of a place's qi (a famous blessed land, or a hidden one once found).

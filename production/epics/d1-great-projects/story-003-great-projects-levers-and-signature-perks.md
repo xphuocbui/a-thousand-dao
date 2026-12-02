@@ -1,7 +1,7 @@
 # Story 003: Great Projects F4 Scaling, Multi-Project Aggregation & 10 Signature Landmark Perks
 
 > **Epic**: Great Projects (Đại Công Trình — System #49)
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Feature
 > **Type**: Integration
 > **Estimate**: L
@@ -33,8 +33,8 @@
 
 *From GDD `design/gdd/great-projects.md` (Core Rules 1–3, 9; Formula F4; Boundary Audit; Edge Cases; `AC-GP-09`, `10`, `11`, `12`, `28`):*
 
-- [ ] **Formula F4 Canonical Scaling & Neutral / Extreme Bounds (`TR-modifiers-001`, `AC-GP-09`)**: `GreatProjects` implements `L_eff(k, s, R)`, `H_red(x, c)`, `A_cap(R, M_asym, c_a)`, and `D_miss(p, c_m, x)` returning neutral `0` / `1.0` / `p` whenever `effective_stage == 0` (`"unbuilt"` or `"unpaid"`) and using `stage - 1` (`R = 0`) when `"damaged"`; verified across all 10 kinds at `s = 0`, `s = N_k (R = 0)`, `R = 1`, `R = 5`, and `R = 20`: every `H_red ∈ (0, 1]`, every `D_miss ∈ [0, 1]`, every `A_cap ∈ [0, M_asym)`, `tu_linh_dai_tran` city `settled_density_cap < 2.10`, `linh_dien` direct `Δage · (1 + A_cap) < ×1.10`, `tinh_that` `q_extras < 3.0 pp`, and `dan_lo` seat `p_brew`/`p_forge ∈ [0.05, 0.95]`.
-- [ ] **All 10 Projects' Passive World Levers & Active Signature Landmark Perks Wired (`TR-realms-001`, `TR-world-001`, `AC-GP-09`, `11`, `12`)**:
+- [x] **Formula F4 Canonical Scaling & Neutral / Extreme Bounds (`TR-modifiers-001`, `AC-GP-09`)**: `GreatProjects` implements `L_eff(k, s, R)`, `H_red(x, c)`, `A_cap(R, M_asym, c_a)`, and `D_miss(p, c_m, x)` returning neutral `0` / `1.0` / `p` whenever `effective_stage == 0` (`"unbuilt"` or `"unpaid"`) and using `stage - 1` (`R = 0`) when `"damaged"`; verified across all 10 kinds at `s = 0`, `s = N_k (R = 0)`, `R = 1`, `R = 5`, and `R = 20`: every `H_red ∈ (0, 1]`, every `D_miss ∈ [0, 1]`, every `A_cap ∈ [0, M_asym)`, `tu_linh_dai_tran` city `settled_density_cap < 2.10`, `linh_dien` direct `Δage · (1 + A_cap) < ×1.10`, `tinh_that` `q_extras < 3.0 pp`, and `dan_lo` seat `p_brew`/`p_forge ∈ [0.05, 0.95]`.
+- [x] **All 10 Projects' Passive World Levers & Active Signature Landmark Perks Wired (`TR-realms-001`, `TR-world-001`, `AC-GP-09`, `11`, `12`)**:
   - `tu_linh_dai_tran`: `LandQi`/`MapWorks` `ΔD2u` & `settled_density_cap` lift; `Formations`/`CaveAbode` yearly Layer-1 `Tụ Linh Trận` upkeep cut (`× 1/(1 + 0.20(1+R))`, `min 1` LT, gated by F5).
   - `linh_mach_cu`: `LandQi`/`MapWorks` `ΔD2p` + `Δs_2`; `HerbFit` `fit'`; `MapProduction` excess reserve drain cut strictly excluding `linh_thach` (`AC-GP-11`: ore drain `×0.40` at `R = 5`, `linh_thach` unchanged `×1.00`).
   - `linh_dien`: `Provinces` `out[gp, herb]`, `cap_b`, blight softening; `HerbField` direct `Δage · (1 + A_cap)` (gated by F5).
@@ -45,8 +45,8 @@
   - `tang_kinh_cac`: `BuildGenerator`/`SectEconomy` intake tier roll + Institutions stock/board equiv; `CongPhap` Study Hall mastery multiplier `< ×1.25` (gated by F5); `Market` `+1` (Stage 3) / `+2` (`R >= 4`, hard-capped `+2`) Archive manual/blueprint shelf slots.
   - `dan_lo`: `CraftEconomy.ps_at` regional hall equiv; `Alchemy` & `Refinery` seat divider points, bounded kiln `fuel_mult_gp`, Unbound `fuel_cut_raw`, `grade_heat`, and Alchemy `ρ` (gated by F5).
   - `tinh_that`: `MapChange` `ΔD_scar` cut; `Travel`/`CaveAbode` `max_grade` lift (`+1`/`+2`, cap `5`, honoring `grade_realm_min`); `CultivationRules` Breakthrough Pavilion `+q_extras` inside `10 pp` ceiling & `failure_tam_ma_gain`/qi-deviation divider (`AC-GP-12`: `9.5 + 1.0 → 10.0 pp` clamp printed in breakdown, backlash `×0.80` at `R = 0`).
-- [ ] **Zero-Arbitrage Guarantees (`thuong_hoi_quan` & `dan_lo`) (`AC-GP-10`)**: At `R = 0`, `R = 3`, and `R = 20` with `f_buy_mod = 0.56`, `#30` `haggle_prices` (`×0.90` buy / `×1.05` sell), and all settlement margin pairs `mg_buy`/`mg_sell`, `thuong_hoi_quan`'s `bm_eff` routes strictly BEFORE `market.md` Rule 6 `P_buy_floor_universal` (`0.84` floor) so effective buy factor stays `>= 0.84 * mg_buy` (`> 0.792 * mg_sell`, ratio `<= 0.9429 < 1.0`, zero same-place or cross-settlement arbitrage); at `R = 20`, `dan_lo` Unbound Custom Forging `fuel_cut` remains `< 0.40`, while bound/Mode-A `fuel_mult_gp * (1 - fuel_cut)` stays `> 0.42` (`< 58%` off) with exact telescoping parity (`T2 Named + T2→T3 + T3→T4 == Direct T4 Named`).
-- [ ] **Deterministic Multi-Project Aggregation (`AC-GP-28`)**: Region-scoped perks (`ho_thanh_dai_tran` F8 `def`, `dan_lo` `CraftEconomy.ps_at`) and sect-scoped perks (`tang_kinh_cac` intake tier roll & Institutions equiv) take `max` across intact active monuments (never summed); market-link `hai_de` `τ` and province multiplicative mitigations (`ho_thanh_dai_tran` shock/setback, `linh_mach_cu` reserve drain, `linh_dien` blight, `thien_the` hazard) take `min` multiplier; additive province flows (`linh_dien` `out`/`cap_b`, `infra[gp]`, `ho_thanh_dai_tran` Military `safe_v` equiv) sum across distinct places in the province.
+- [x] **Zero-Arbitrage Guarantees (`thuong_hoi_quan` & `dan_lo`) (`AC-GP-10`)**: At `R = 0`, `R = 3`, and `R = 20` with `f_buy_mod = 0.56`, `#30` `haggle_prices` (`×0.90` buy / `×1.05` sell), and all settlement margin pairs `mg_buy`/`mg_sell`, `thuong_hoi_quan`'s `bm_eff` routes strictly BEFORE `market.md` Rule 6 `P_buy_floor_universal` (`0.84` floor) so effective buy factor stays `>= 0.84 * mg_buy` (`> 0.792 * mg_sell`, ratio `<= 0.9429 < 1.0`, zero same-place or cross-settlement arbitrage); at `R = 20`, `dan_lo` Unbound Custom Forging `fuel_cut` remains `< 0.40`, while bound/Mode-A `fuel_mult_gp * (1 - fuel_cut)` stays `> 0.42` (`< 58%` off) with exact telescoping parity (`T2 Named + T2→T3 + T3→T4 == Direct T4 Named`).
+- [x] **Deterministic Multi-Project Aggregation (`AC-GP-28`)**: Region-scoped perks (`ho_thanh_dai_tran` F8 `def`, `dan_lo` `CraftEconomy.ps_at`) and sect-scoped perks (`tang_kinh_cac` intake tier roll & Institutions equiv) take `max` across intact active monuments (never summed); market-link `hai_de` `τ` and province multiplicative mitigations (`ho_thanh_dai_tran` shock/setback, `linh_mach_cu` reserve drain, `linh_dien` blight, `thien_the` hazard) take `min` multiplier; additive province flows (`linh_dien` `out`/`cap_b`, `infra[gp]`, `ho_thanh_dai_tran` Military `safe_v` equiv) sum across distinct places in the province.
 
 ---
 
@@ -117,10 +117,11 @@
 
 **Story Type**: Integration
 **Required evidence**:
-- Automated GdUnit4 integration suite: `python -I tools/run-tests-balanced.py tests/unit/world/great_projects_perks_and_bounds_test.gd tests/unit/economy/market_shop_test.gd tests/unit/crafting/refining_economy_invariants_test.gd tests/unit/cultivation/cultivation_rules_test.gd tests/unit/sects/sect_politics_test.gd` (exit code `0`, `0` failures, `0` orphans)
-- Parse check on all modified GDScript files
+- Automated GdUnit4 required integration suite: `python -I tools/run-tests-balanced.py tests/unit/world/great_projects_perks_and_bounds_test.gd tests/unit/economy/market_shop_test.gd tests/unit/crafting/refining_economy_invariants_test.gd tests/unit/cultivation/cultivation_rules_test.gd tests/unit/sects/sect_politics_test.gd --jobs 5` — **PASS: 64/64 cases across 5 units, exit code `0`, `0` failures, `0` orphans** (15.0s wall).
+- Extended host & native-parity GdUnit4 regression (36 host/GP/native-parity suites + 5 build/session suites, including `great_projects_schema_and_save_test.gd`, `great_projects_sim_and_economy_test.gd`, `world_core_native_parity_test.gd`, `world_core_s2_parity_test.gd`, `provinces_test.gd`, `map_production_test.gd`, `travel_test.gd`, `herb_fit_test.gd`, `land_qi_test.gd`, `map_works_test.gd`, `map_change_test.gd`, `cave_abode_formulas_test.gd`, `formations_burn_test.gd`, `herb_field_harvest_test.gd`, `refining_*_test.gd`, `market_*_test.gd`, `world_economy_test.gd`, `craft_economy_test.gd`, `sect_*_test.gd`, `cong_phap_test.gd`, `build_generator_*_test.gd`, `breakthrough_flow_test.gd`, `game_session_flow_test.gd`, `save_load_hardening_test.gd`) — **PASS: 357/357 cases across 41 units, exit code `0`, `0` errors, `0` failures, `0` orphans**.
+- GDScript parse/compile clean across all 24 modified source files and `tests/unit/world/great_projects_perks_and_bounds_test.gd`.
 
-**Status**: [ ] Pending
+**Status**: [x] Done
 
 ---
 

@@ -40,7 +40,8 @@ static func cost(gd: GameData, id: String, level: int, free_level: int = -1) -> 
 
 
 ## Formula B's density adds from layers 2 and 1 for [param c] at a place with [param qi]: {l2, l1, lines}.
-static func density(gd: GameData, qi: Dictionary, c: Character, residence_grade: int = 0, l1u_arrays: float = 0.0, power_pct: float = 0.0) -> Dictionary:
+## Pass [param db] and [param place_id] to include Great Project `tu_linh_dai_tran` (`ΔD2u`) and `linh_mach_cu` (`ΔD2p`).
+static func density(gd: GameData, qi: Dictionary, c: Character, residence_grade: int = 0, l1u_arrays: float = 0.0, power_pct: float = 0.0, db: WorldDB = null, place_id: String = "") -> Dictionary:
 	var caps: Dictionary = cfg(gd).get("caps", {})
 	var l2p: float = 0.0
 	var l2u: float = float(qi.get("prebuilt", 0.0))
@@ -61,6 +62,12 @@ static func density(gd: GameData, qi: Dictionary, c: Character, residence_grade:
 			l2p += v
 		else:
 			l2u += v
+	if db != null and place_id != "" and db.count(GreatProjects.TABLE) > 0:
+		var gp_d: Dictionary = GreatProjects.place_density_bonus(gd, db, place_id)
+		if float(gp_d.total) > 0.0:
+			l2u += float(gp_d.d2u)
+			l2p += float(gp_d.d2p)
+			lines.append("Great Project: %s +%.3f" % [str(gp_d.label), float(gp_d.total)])
 	var l1p: float = 0.0
 	var l1u: float = 0.0
 	var mine: Dictionary = qi.get("layer1", {}).get(c.id, {}) if c != null else {}
@@ -87,8 +94,8 @@ static func density(gd: GameData, qi: Dictionary, c: Character, residence_grade:
 
 
 ## Formula B's match gains from the share works of layers 2 and 1 for [param c] (each layer within its share and
-## match caps).
-static func match_gain(gd: GameData, qi: Dictionary, c: Character) -> float:
+## match caps). Pass [param db] and [param place_id] to include `linh_mach_cu` vein element share push `Δs_2`.
+static func match_gain(gd: GameData, qi: Dictionary, c: Character, db: WorldDB = null, place_id: String = "") -> float:
 	var caps: Dictionary = cfg(gd).get("caps", {})
 	var mcfg: Dictionary = gd.file(LandQi.DATA_FILE).get("match", {})
 	var k: float = float(mcfg.get("match_gain", 1.0))
@@ -96,7 +103,7 @@ static func match_gain(gd: GameData, qi: Dictionary, c: Character) -> float:
 	var gain: float = 0.0
 	for layer in [2, 1]:
 		var pushes := {}
-		var works: Dictionary = qi.get("layer2", {}) if layer == 2 else qi.get("layer1", {}).get(c.id, {})
+		var works: Dictionary = qi.get("layer2", {}) if layer == 2 else (qi.get("layer1", {}).get(c.id, {}) if c != null else {})
 		for id in works:
 			var w: Dictionary = work(gd, str(id))
 			if str(w.get("stat", "")) != "share":
@@ -106,6 +113,11 @@ static func match_gain(gd: GameData, qi: Dictionary, c: Character) -> float:
 				continue
 			var lv: int = int(works[id].level) if layer == 2 else CaveAbode.eff_level(gd, qi, c.id, "w:%s" % id, int(works[id].level), 0)
 			pushes[e] = float(pushes.get(e, 0.0)) + float(w.per_level) * float(lv)
+		if layer == 2 and db != null and place_id != "" and db.count(GreatProjects.TABLE) > 0:
+			var gp_p: Dictionary = GreatProjects.place_element_push(gd, db, place_id)
+			if float(gp_p.push) > 0.0 and str(gp_p.element) != "":
+				var ge: String = str(gp_p.element)
+				pushes[ge] = float(pushes.get(ge, 0.0)) + float(gp_p.push)
 		var cap_s: float = INF   # layers 2 and 1 uncapped (2026-11-24)
 		var sum: float = 0.0
 		for e in pushes:
