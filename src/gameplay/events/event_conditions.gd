@@ -391,6 +391,57 @@ static func evaluate(cond: Dictionary, env: Dictionary, gd: GameData, db: WorldD
 				if wu_empty and sd_v is Dictionary and not (sd_v as Dictionary).is_empty():
 					has_sd = not bool((sd_v as Dictionary).get("awakened", false))
 			return has_sd == want_sd
+		"player_has_way":
+			var p_hw: Dictionary = _player_root_rec(cond, env, db)
+			if p_hw.is_empty():
+				return false
+			var want_hw: bool = true
+			var wid_hw: String = str(cond.get("way_id", "")).strip_edges()
+			if cond.has("value"):
+				if typeof(cond["value"]) == TYPE_BOOL:
+					want_hw = bool(cond["value"])
+				elif wid_hw == "" and cond["value"] is String:
+					wid_hw = (cond["value"] as String).strip_edges()
+			var cat_hw: String = str(cond.get("category", "")).strip_edges()
+			var min_cnt: int = maxi(1, int(cond.get("min_count", 1)))
+			var req_state: String = str(cond.get("state", "")).strip_edges()
+			var matched_hw: bool = false
+			if req_state == "":
+				matched_hw = DaoWay.has_way_rec(p_hw, gd, wid_hw, cat_hw, min_cnt)
+			elif gd != null and DaoWay.has_way_rec(p_hw, gd, wid_hw, cat_hw, min_cnt):
+				var c_hw: Character = _char_from_player_rec(p_hw)
+				if wid_hw != "":
+					matched_hw = DaoWay.way_state(c_hw, gd, wid_hw) == req_state
+				else:
+					var seen_st: Dictionary = {}
+					var cnt_st: int = 0
+					for raw_w in c_hw.ways_unlocked:
+						var ws: String = str(raw_w).strip_edges()
+						if ws == "" or seen_st.has(ws):
+							continue
+						seen_st[ws] = true
+						if cat_hw != "" and str(DaoWay.way(gd, ws).get("category", "")) != cat_hw:
+							continue
+						if DaoWay.way_state(c_hw, gd, ws) == req_state:
+							cnt_st += 1
+							if cnt_st >= min_cnt:
+								matched_hw = true
+								break
+			return matched_hw == want_hw
+		"player_can_glimpse_way":
+			var p_cg: Dictionary = _player_root_rec(cond, env, db)
+			if p_cg.is_empty() or gd == null:
+				return false
+			var want_cg: bool = true
+			var wid_cg: String = str(cond.get("way_id", "")).strip_edges()
+			if cond.has("value"):
+				if typeof(cond["value"]) == TYPE_BOOL:
+					want_cg = bool(cond["value"])
+				elif wid_cg == "" and cond["value"] is String:
+					wid_cg = (cond["value"] as String).strip_edges()
+			var cat_cg: String = str(cond.get("category", "")).strip_edges()
+			var c_cg: Character = _char_from_player_rec(p_cg)
+			return DaoWay.can_glimpse_way(c_cg, gd, wid_cg, cat_cg) == want_cg
 	return false
 
 
@@ -611,6 +662,65 @@ static func _person(cond: Dictionary, env: Dictionary, db: WorldDB, default_scop
 	if db != null and sc != "":
 		return db.get_record("people", sc)
 	return {}
+
+
+static func _player_root_rec(cond: Dictionary, env: Dictionary, db: WorldDB) -> Dictionary:
+	if bool(env.get("npc_mode", false)):
+		return {}
+	var p: Dictionary = _person(cond, env, db, "root")
+	if p.is_empty():
+		return {}
+	var pid: String = str(p.get("id", ""))
+	var live_p: Dictionary = db.get_record("people", pid) if (db != null and pid != "") else {}
+	var is_pl: bool = bool(p.get("is_player", live_p.get("is_player", false)))
+	var is_bst: bool = bool(p.get("is_beast", live_p.get("is_beast", false)))
+	if not is_pl or is_bst:
+		return {}
+	if live_p.is_empty():
+		return p
+	# Backfill structured Way/LinhCan fields from live WorldDB record if absent or stringified on env.root.
+	var needs_merge: bool = false
+	for k in ["ways_unlocked", "way_nodes_open", "way_glimpses_used", "avatar_way_id", "techniques"]:
+		if not p.has(k) and live_p.has(k):
+			needs_merge = true
+			break
+	if not needs_merge:
+		var lc_v: Variant = p.get("linh_can", null)
+		if (not (lc_v is Dictionary) and not (lc_v is LinhCan)) and live_p.get("linh_can", null) is Dictionary:
+			needs_merge = true
+	if not needs_merge:
+		return p
+	var merged: Dictionary = p.duplicate()
+	for k in ["ways_unlocked", "way_nodes_open", "way_glimpses_used", "avatar_way_id", "techniques"]:
+		if not merged.has(k) and live_p.has(k):
+			merged[k] = live_p[k]
+	var lc_cur: Variant = merged.get("linh_can", null)
+	if (not (lc_cur is Dictionary) and not (lc_cur is LinhCan)) and live_p.get("linh_can", null) is Dictionary:
+		merged["linh_can"] = live_p["linh_can"]
+	return merged
+
+
+static func _char_from_player_rec(p: Dictionary) -> Character:
+	var c := Character.new()
+	c.id = str(p.get("id", ""))
+	c.is_player = true
+	c.is_beast = false
+	c.realm_index = int(p.get("realm_index", 0))
+	c.ways_unlocked = Character.normalize_ways_unlocked(p.get("ways_unlocked", []))
+	c.way_nodes_open = Character.normalize_way_nodes_open(p.get("way_nodes_open", {}))
+	c.way_glimpses_used = Character.normalize_way_glimpses_used(p.get("way_glimpses_used", {}))
+	c.avatar_way_id = str(p.get("avatar_way_id", "")).strip_edges()
+	var lc_v: Variant = p.get("linh_can", null)
+	if lc_v is LinhCan:
+		c.linh_can = lc_v as LinhCan
+	elif lc_v is Dictionary:
+		c.linh_can = LinhCan.from_dict(lc_v as Dictionary)
+	else:
+		c.linh_can = LinhCan.new()
+	var techs_v: Variant = p.get("techniques", null)
+	if techs_v is Dictionary:
+		c.techniques = techs_v as Dictionary
+	return c
 
 
 static func _sect(cond: Dictionary, env: Dictionary, db: WorldDB) -> Dictionary:

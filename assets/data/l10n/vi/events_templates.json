@@ -157,6 +157,11 @@
       "title": "Dư âm kiếp cũ",
       "text": "Đi ngang qua {place}, {npc} ({npc_realm}) ngẩn người khi nghe giọng ngươi, bâng khuâng nhắc về một tu sĩ đã khuất năm nào. \"Thói quen và khẩu khí ấy thật khiến người ta hoài niệm.\"",
       "log": "{npc} bâng khuâng trước dư âm tiền kiếp của {root} tại {place}."
+    },
+    "ev_dao_glimpse_natural_pulse": {
+      "title": "Linh cảm Thiên Địa: Ngộ Đạo chi cơ",
+      "text": "Giữa lúc điều tức và quan sát non sông tại {place}, dòng linh khí quanh thân ngươi bỗng hòa nhịp cùng thiên địa. Bao ý niệm tản mác qua năm tháng tu hành chợt nối liền thành một bức họa sáng tỏ trong thức hải — ngưỡng cửa của Đại Đạo đang lặng lẽ hé mở ngay trước mắt ngươi.",
+      "log": "{root} cảm ứng thiên địa đạo vận và chạm tới ngưỡng cửa Ngộ Đạo tại {place}."
     }
   }
 }

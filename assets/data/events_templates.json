@@ -2649,6 +2649,106 @@
       "place_kinds": [
         "any"
       ]
+    },
+    {
+      "id": "ev_dao_glimpse_natural_pulse",
+      "kind": "pulse",
+      "npc_capable": false,
+      "weight": 8,
+      "place_kinds": [
+        "any"
+      ],
+      "conditions": {
+        "type": "player_can_glimpse_way"
+      },
+      "weight_mods": [
+        {
+          "factor": 2.0,
+          "conditions": {
+            "type": "at_bottleneck",
+            "value": true
+          }
+        },
+        {
+          "factor": 1.5,
+          "conditions": {
+            "type": "place_kind",
+            "value": [
+              "peak",
+              "spirit_vein",
+              "blessed_land"
+            ]
+          }
+        }
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Linh cảm Thiên Địa: Ngộ Đạo chi cơ",
+      "text": "Giữa lúc điều tức và quan sát non sông tại {place}, dòng linh khí quanh thân ngươi bỗng hòa nhịp cùng thiên địa. Bao ý niệm tản mác qua năm tháng tu hành chợt nối liền thành một bức họa sáng tỏ trong thức hải — ngưỡng cửa của Đại Đạo đang lặng lẽ hé mở ngay trước mắt ngươi.",
+      "log": "{root} cảm ứng thiên địa đạo vận và chạm tới ngưỡng cửa Ngộ Đạo tại {place}.",
+      "choices": [
+        {
+          "label": "Tĩnh tâm quán chiếu đạo vận trong thức hải",
+          "tags": [
+            "diligent",
+            "bold"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi buông bỏ mọi tạp niệm để đạo ảnh hiện rõ trong thức hải, sẵn sàng định đoạt một con đường làm căn cơ.",
+            "effects": [
+              {
+                "type": "dao_glimpse"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Thu liễm tâm thần, hóa linh cảm thành tu vi và định tâm",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi tạm gác thời cơ ngộ đạo, chuyển hóa tia linh cảm thanh tĩnh ấy thành tu vi thuần khiết và bình ổn tâm cảnh.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -5
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lặng lẽ thu tâm, để đạo vận tự tan vào gió núi",
+          "tags": [
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi khép mắt hít sâu, giữ nguyên bản tâm rồi tiếp tục bước đường phía trước.",
+            "effects": []
+          }
+        }
+      ]
     }
   ]
 }

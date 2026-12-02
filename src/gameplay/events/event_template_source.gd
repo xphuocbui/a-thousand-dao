@@ -786,6 +786,7 @@ func env_from_npc(
 		"now_season": now_season,
 		"year": year,
 		"season": season,
+		"npc_mode": true,
 		"edge": false,
 		"co_duyen_left": 0,
 		"co_duyen_pct": co_duyen_pct,
@@ -823,9 +824,36 @@ func env_from_ctx(ctx: Dictionary, other: Dictionary = {}, story: Dictionary = {
 		root_merged = root_rec
 	else:
 		root_merged = root_rec.duplicate()
-		for k in Dictionary(ctx.get("player", {})):
-			if not root_merged.has(k) or k in ["at_bottleneck", "tam_ma", "linh_thach", "realm_index", "talisman_used", "has_insight", "needs_breakthrough_herb"]:
-				root_merged[k] = ctx.player[k]
+		var p_ctx: Dictionary = Dictionary(ctx.get("player", {}))
+		for k in p_ctx:
+			if k == "linh_can":
+				var lc_v: Variant = p_ctx[k]
+				if lc_v is Dictionary:
+					root_merged["linh_can"] = lc_v
+				elif lc_v is LinhCan:
+					root_merged["linh_can"] = (lc_v as LinhCan).to_dict()
+				elif not root_merged.has("linh_can"):
+					root_merged["linh_can"] = lc_v
+			elif not root_merged.has(k) or k in [
+				"at_bottleneck", "tam_ma", "linh_thach", "realm_index",
+				"talisman_used", "has_insight", "needs_breakthrough_herb",
+				"ways_unlocked", "way_glimpses_used", "way_nodes_open", "avatar_way_id",
+			]:
+				root_merged[k] = p_ctx[k]
+		if ctx.has("ways_unlocked") and ctx["ways_unlocked"] is Array:
+			root_merged["ways_unlocked"] = ctx["ways_unlocked"]
+		if ctx.has("way_glimpses_used") and ctx["way_glimpses_used"] is Dictionary:
+			root_merged["way_glimpses_used"] = ctx["way_glimpses_used"]
+		if ctx.has("way_nodes_open") and ctx["way_nodes_open"] is Dictionary:
+			root_merged["way_nodes_open"] = ctx["way_nodes_open"]
+		if ctx.has("avatar_way_id") and ctx["avatar_way_id"] is String:
+			root_merged["avatar_way_id"] = ctx["avatar_way_id"]
+		if ctx.has("linh_can"):
+			var ctx_lc: Variant = ctx["linh_can"]
+			if ctx_lc is Dictionary:
+				root_merged["linh_can"] = ctx_lc
+			elif ctx_lc is LinhCan:
+				root_merged["linh_can"] = (ctx_lc as LinhCan).to_dict()
 	var place_id: String = str(Dictionary(ctx.get("place", {})).get("id", ""))
 	var place_rec: Dictionary = _db.get_record("places", place_id) if (_db != null and place_id != "") else {}
 	var place_merged: Dictionary

@@ -26,6 +26,16 @@
         "type": "unseal_item"
       },
       "desc": "A Dao Seal key: used once, it opens a hidden cluster."
+    },
+    {
+      "id": "dao_slip",
+      "name": "Đạo Giản",
+      "base_value": 800,
+      "rarity": 4,
+      "effect": {
+        "type": "dao_glimpse_slip"
+      },
+      "desc": "A jade slip inscribed with the remnant intent of a Great Way; studying it focuses a realm's Dao Glimpse or deepens an existing Way."
     }
   ]
 }

@@ -3,11 +3,19 @@ extends RefCounted
 ## Using rare treasures (items_treasures.json). Linh Căn Quả grows a new base element, or
 ## raises the weakest one when all five are owned; a new element lets the derived variants it
 ## makes eligible roll once. Design: design/gdd/linh-can.md rule 13, Formulas F.
+## Dao Comprehension Slips (`dao_slip`, `dao_glimpse_slip`) focus a realm's Dao Glimpse onto
+## their attuned Way or grant Dao Resonance (`+1` Đạo Đồ point once per Way, then budgeted tu vi
+## and tâm ma relief) when the Way is already held.
 ##
 ## Usage:
 ## [codeblock]
 ## var r: Dictionary = TreasureEffects.use(player, gd, db, rng, item_id)   # {ok, message, changes}
 ## [/codeblock]
+
+const _EventStore := preload("res://src/gameplay/events/event_store.gd")
+const DAO_SLIP_RESONANCE_PREFIX := "dao_slip_res:"
+const DAO_SLIP_REPEAT_TU_VI_FRAC := 0.15
+const DAO_SLIP_REPEAT_TAM_MA_DELTA := -5.0
 
 
 ## Uses one treasure from the player's possessions. Returns {ok, message, changes}. A refused
@@ -32,10 +40,120 @@ static func use(c: Character, gd: GameData, db: WorldDB, rng: Variant, item_id: 
 			changes = r.changes
 		"unseal_item":
 			return {"ok": true, "message": "", "changes": [], "unseal_item": item_id}
+		"dao_glimpse_slip":
+			return _use_dao_slip(c, gd, db, item_id, item)
 		_:
 			return {"ok": false, "message": "%s has no use yet." % item.name, "changes": []}
 	db.remove("items", item_id)
 	return {"ok": true, "message": "You consume %s. %s" % [item.name, msg], "changes": changes}
+
+
+## Evaluates and applies a Way-attuned Dao Comprehension Slip (`dao_slip`).
+## - Already holds `way_id`: consumes slip for Dao Resonance (`+1` Đạo Đồ point once per Way
+##   tracked via persistent `EventStore` flag `dao_slip_res:<way_id>`, else `0.15 * stage_cost`
+##   tu vi and `-5` tâm ma).
+## - Does not hold `way_id` and eligible to glimpse: returns a `dao_glimpse_slip` handoff so
+##   [GameSession] opens `pending_way_glimpse` with `way_id` pinned as Card #1 and consumes the slip.
+## - Otherwise (Qi Refining, realm glimpse spent, Way cap reached, or unmet requirement): refuses
+##   cleanly and keeps the slip.
+static func _use_dao_slip(c: Character, gd: GameData, db: WorldDB, item_id: String, item: Dictionary) -> Dictionary:
+	var item_name: String = str(item.get("name", "Đạo Giản"))
+	var way_id: String = str(item.get("way_id", "")).strip_edges()
+	var w: Dictionary = {}
+	if way_id != "":
+		if gd == null or gd.registry == null or not gd.registry.has_file(DaoWay.DATA_FILE):
+			return {"ok": false, "reason": "unknown_way", "message": "%s bears an unreadable Dao inscription." % item_name, "changes": []}
+		w = DaoWay.way(gd, way_id)
+		if w.is_empty():
+			return {"ok": false, "reason": "unknown_way", "message": "%s bears an unreadable Dao inscription." % item_name, "changes": []}
+	var way_name: String = str(w.get("name", way_id)) if way_id != "" else "The Way"
+
+	if way_id != "" and c.ways_unlocked.has(way_id):
+		var flag_key: String = DAO_SLIP_RESONANCE_PREFIX + way_id
+		var already_resonated: bool = _EventStore.has_flag(db, c.id, flag_key, 0)
+		db.remove("items", item_id)
+		if not already_resonated:
+			c.tree_points += 1
+			_EventStore.set_flag(db, c.id, flag_key, -1, true)
+			return {
+				"ok": true,
+				"dao_slip_mode": "resonance_first",
+				"way_id": way_id,
+				"tree_points": 1,
+				"message": "You study %s and resonate with %s (+1 Đạo Đồ point)." % [item_name, way_name],
+				"changes": [{"what": "tree_point", "id": way_id, "delta": 1}],
+			}
+		var tv_gain: float = DAO_SLIP_REPEAT_TU_VI_FRAC * CultivationRules.stage_cost(c, gd)
+		var tv_res: Dictionary = CultivationRules.add_tu_vi(c, gd, tv_gain)
+		var before_tm: float = c.tam_ma
+		CharacterRules.add_tam_ma(c, gd, null, DAO_SLIP_REPEAT_TAM_MA_DELTA)
+		var tm_delta: float = c.tam_ma - before_tm
+		var tm_note: String = ", tâm ma %.0f" % tm_delta if tm_delta < -0.05 else ""
+		return {
+			"ok": true,
+			"dao_slip_mode": "resonance_repeat",
+			"way_id": way_id,
+			"tu_vi": tv_gain,
+			"tu_vi_res": tv_res,
+			"tam_ma_delta": tm_delta,
+			"message": "You revisit %s to deepen your grasp of %s (tu vi +%.0f%s)." % [item_name, way_name, tv_gain, tm_note],
+			"changes": [{"what": "tu_vi", "id": way_id, "delta": tv_gain}],
+		}
+
+	var min_realm: int = DaoWay.glimpse_realm_min(gd)
+	if c.realm_index < min_realm:
+		var realm_lbl: String = str(gd.realm(c.realm_index).get("name", "Qi Refining"))
+		var req_lbl: String = str(gd.realm(min_realm).get("name", "Foundation Establishment"))
+		return {
+			"ok": false,
+			"reason": "realm_too_low",
+			"message": "You cannot yet comprehend %s at %s; reach %s first." % [item_name, realm_lbl, req_lbl],
+			"changes": [],
+		}
+	var way_cap: int = DaoWay.max_ways(c, gd)
+	if c.ways_unlocked.size() >= way_cap:
+		return {
+			"ok": false,
+			"reason": "way_cap_reached",
+			"message": "You have already attained your maximum of %d Ways; %s cannot open another." % [way_cap, item_name],
+			"changes": [],
+		}
+	var slot_key: String = DaoWay.glimpse_slot_key(c, gd)
+	if slot_key == "":
+		return {
+			"ok": false,
+			"reason": "glimpse_already_used",
+			"message": "Your Dao Glimpse (Ngộ Đạo) for this realm is already spent; keep %s for your next realm." % item_name,
+			"changes": [],
+		}
+	if way_id != "":
+		if not DaoWay.meets_requirement(c, gd, w):
+			return {
+				"ok": false,
+				"reason": "requirement_unmet",
+				"message": "You do not yet meet the root or technique requirement for %s; keep %s until you qualify." % [way_name, item_name],
+				"changes": [],
+			}
+	else:
+		if DaoWay.eligible_ways(c, gd).is_empty():
+			return {
+				"ok": false,
+				"reason": "no_eligible_ways",
+				"message": "No eligible Ways remain to glimpse with %s." % item_name,
+				"changes": [],
+			}
+
+	return {
+		"ok": true,
+		"message": "",
+		"changes": [],
+		"dao_glimpse_slip": {
+			"item_id": item_id,
+			"item_name": item_name,
+			"way_id": way_id,
+			"slot_key": slot_key,
+		},
+	}
 
 
 ## What each pick would do (linh-can.md UI): tier, n_eff, curve factor, pair bonus and the

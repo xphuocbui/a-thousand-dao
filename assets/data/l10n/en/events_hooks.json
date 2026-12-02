@@ -452,6 +452,471 @@
       "title": "Tâm nguyện gửi gắm của {other}",
       "text": "Nhìn ngươi một hồi lâu tại {place}, {other} ({other_realm}) trầm giọng hỏi: \"Nếu có một việc khó cần người ngoài cuộc kín tiếng, đạo hữu có nguyện góp sức chăng?\"",
       "log": "{other} thăm dò ý định hợp tác của {root} tại {place}."
+    },
+    "ev_dao_trial_am": {
+      "title": "The Lantern-Eating Alcove of the Night Walker",
+      "text": "Exploring a shadowed nook at {place}, you uncover a moonless recess where lantern light dies the instant it crosses the threshold. Along the damp floor lie black-lacquered stepping stones — the silent course of a Night Walker (Ám Đạo), moving through darkness without breath or echo.",
+      "log": "{root} discovered a silent shadow-course of the Night Walker at {place}."
+    },
+    "ev_dao_trial_am_duong": {
+      "title": "Twin Springs of the Two Forms",
+      "text": "In a stone cleft at {place}, two springs — one ink-black and bone-chilling, the other golden and sun-warm — coil around a cracked Taiji disk without ever mingling. With each curl of mist, frost and flame alternate in a steady day-night cadence, breathing the remnant intent of the Way of Yin and Yang.",
+      "log": "{root} encountered the twin Yin-Yang springs at {place}."
+    },
+    "ev_dao_trial_an": {
+      "title": "Old Stele of the Nine Dharma Seals",
+      "text": "Stepping into a dust-veiled stone courtyard at {place}, you find an ancient stele hollowed with nine hand-seal impressions laid out in a nine-palace grid. Whenever mountain wind sweeps across them in order, pale golden marks flare and snap shut in crisp cadence — the gathered detonation of Dharma Seals (Ấn Đạo).",
+      "log": "{root} paused before an ancient stele bearing nine recessed Dharma Seals at {place}."
+    },
+    "ev_dao_trial_bang": {
+      "title": "Ice-Heart Grotto: The Frozen Cascade",
+      "text": "Deep inside a frost cavern at {place}, an ancient waterfall hangs frozen mid-plunge, turned into a translucent crystal pillar ten zhang tall. Inside the ice, hexagonal frost-veins weave a fine lattice that slows drifting motes of spirit qi as though Ice Heart (Băng Đạo) had chilled time itself.",
+      "log": "{root} discovered the frozen waterfall inside Ice-Heart Grotto at {place}."
+    },
+    "ev_dao_trial_bi_ngan": {
+      "title": "Crimson Spider Lilies Beyond the Mist",
+      "text": "Parting a hidden curtain of fog just discovered at {place}, you find a bank of leafless crimson spider lilies swaying over still black water. Their faint fragrance blurs old attachments while lighting the narrow threshold toward the Other Shore (Bỉ Ngạn).",
+      "log": "{root} discovered crimson flowers carrying the intent of Bỉ Ngạn Đạo in the mist at {place}."
+    },
+    "ev_dao_trial_bo_de": {
+      "title": "Phantom Bodhi Leaf of Golden Radiance",
+      "text": "Just as your new realm settles at {place}, a warm golden glow unfolds around you from no visible source. Through your sea of consciousness drifts a single phantom Bodhi leaf, recalling the ancient verse that Bodhi never needed a tree to take root.",
+      "log": "{root} beheld a golden phantom leaf of Bồ Đề Đạo upon breaking through at {place}."
+    },
+    "ev_dao_trial_cam": {
+      "title": "Seven Wind-Strummed Strings by a Quiet Pavilion",
+      "text": "Beneath a deserted lakeside pavilion at {place}, evening air threads through a hollowed paulownia beam and seven taut silk-iron strings left behind ages ago. Untouched by any hand, each breeze draws out a clear phrase of the Pipes of Heaven (Cầm Đạo) that calms the ripples across the water.",
+      "log": "{root} listened to wind-strummed zither strings echoing across the water at {place}."
+    },
+    "ev_dao_trial_can_khon": {
+      "title": "Three-Span Doorway of a Folded Sky",
+      "text": "While uncovering a hidden ruin near {place}, you come upon a stone doorframe barely three spans wide whose threshold opens onto endless folded corridors like creases inside a sage's sleeve. Each step seems to shrink a hundred leagues of mountains, echoing the ancient art of Heaven and Earth in a Sleeve.",
+      "log": "{root} discovered a folded-space stone doorway near {place}."
+    },
+    "ev_dao_trial_chuong": {
+      "title": "Cliff of a Thousand Palm Prints",
+      "text": "Residual force from your clash at {place} still hums in your palms, setting a weathered cliff face nearby into a faint tremor. Moss flakes away to reveal hundreds of overlapping handprints: the stone surface remains unbroken, yet the rock's core deep inside has been pulverized into fine dust — a remnant of the Way of the Palm (Chưởng Đạo) left by an ancient master.",
+      "log": "{root} encountered ancient palm prints steeped in internal force after battle at {place}."
+    },
+    "ev_dao_trial_co": {
+      "title": "Cold Hearth and Lone Sword on a Barren Crag",
+      "text": "On an unmarked cliff ledge near {place}, you discover a rustless iron sword planted upright beside a cold stone hearth and a tablet bearing only six words: 'Walk alone without companion, without regret.' In the howling wind, that stark solitude cuts away all clamor, baring the spirit of the Way of Solitude.",
+      "log": "{root} uncovered a solitary iron sword and tablet of the Way of Solitude near {place}."
+    },
+    "ev_dao_trial_cot": {
+      "title": "Porcelain-White Bone Unscathed in the Sand Gorge",
+      "text": "In a sand-scoured ravine at {place} strewn with crumbling ancient beast remains, a single great bone gleams smooth as white porcelain. Centuries of grit-storms and miasma have left not a chip upon it — holding the calm, regrowing resilience of White Bones (Cốt Đạo).",
+      "log": "{root} encountered a porcelain-white ancient bone unmarred by centuries of wind at {place}."
+    },
+    "ev_dao_trial_dai": {
+      "title": "Unadorned Pavilion by the Secret Domain Gate",
+      "text": "As a Secret Domain opens near {place}, crowds rush toward its vaults, yet your gaze stops on a humble thatched pavilion beside the threshold. Inside rests no treasure — only an uncut jade slab, a dry inkstone, and four carved words on a wooden pillar: Đại Đạo Chí Giản.",
+      "log": "{root} encountered the remnant intent of Đại Đạo (Simplicity) beside an ancient pavilion at {place}."
+    },
+    "ev_dao_trial_dan": {
+      "title": "Nine Rings of Fragrant Ash Above an Earth-Fire Vent",
+      "text": "Within a stone cleft warmed by a subterranean earth-fire vent at {place}, a cracked bronze pill-cauldron still holds nine concentric rings of herbal ash. Though its flame died generations ago, a clean medicinal fragrance lingers at the rim — the legacy of the Nine Turnings of Alchemy (Đan Đạo).",
+      "log": "{root} found an ancient bronze cauldron holding nine rings of medicinal ash at {place}."
+    },
+    "ev_dao_trial_dao_arm": {
+      "title": "The Split Boulder of the Mad Saber",
+      "text": "Before your blood cools from battle at {place}, a fierce gust sweeps grit past a massive boulder cleft clean in two centuries ago. The saber cut is rough yet unbroken in a single breath, as though its wielder never paused to guard — only drove forward on the surging momentum of the Mad Saber (Đao Đạo).",
+      "log": "{root} felt the remnant fury of an ancient Mad Saber slash amid the wind at {place}."
+    },
+    "ev_dao_trial_diet": {
+      "title": "Silent Ash After Fierce Battle",
+      "text": "As the clash at {place} ends, shattered ward fragments beneath your boots spark not with light, but crumble soundlessly into pale gray ash. From a blackened cleft in the rock breathes a chill hush that snuffs out ambient qi — an echo of Silent Extinction (Tịch Diệt).",
+      "log": "{root} sensed the silent extinction of Diệt Đạo after battle at {place}."
+    },
+    "ev_dao_trial_dieu": {
+      "title": "Hookless Bamboo Rod on the Cold Pier",
+      "text": "On a frost-rimmed stone pier at {place}, an old bamboo rod wedged between boulders drops a single silk line straight into dark water. It bears neither hook nor bait, yet each faint tremor of the float sends ripples across the entire bend as if waiting to weigh a hidden river dragon — steeped in the Way of Angling.",
+      "log": "{root} came upon a hookless bamboo rod imbued with the Way of Angling at {place}."
+    },
+    "ev_dao_trial_doc": {
+      "title": "Ten-Thousand-Poisons Bower: Lilies in Miasma",
+      "text": "Hidden beneath dark vines at {place} stand the ruins of an apothecary bower lined with purple-stained stone mortars. Five-hued miasma curls over the flagstones, yet right beside lethal moss bloom snow-white antidote lilies—living proof that the deadliest venom and the surest cure in the Way of Poison (Độc Đạo) share one root.",
+      "log": "{root} uncovered the Ten-Thousand-Poisons Bower amid thick miasma at {place}."
+    },
+    "ev_dao_trial_dong_tinh": {
+      "title": "Mountain Hawk Hanging Still Above the Field",
+      "text": "Your breath still quick from battle at {place}, you glimpse a mountain hawk hanging utterly motionless on a high wind before tucking its wings to dive like an arrow. That instant of stillness erupting into speed matches the pulse turning through your own vitality.",
+      "log": "{root} perceived the cadence of Động Tĩnh Đạo from a diving hawk after combat at {place}."
+    },
+    "ev_dao_trial_han": {
+      "title": "Rusted Nail Driven Through a Charred Tablet",
+      "text": "Amidst scorched rafters at {place}, a rusted iron nail pinned through a weathered name-tablet still radiates bone-deep frost. Seasons of wind and snow have never dulled that grudge, echoing the silent roar of an unfillable Sea of Hatred (Hận Đạo).",
+      "log": "{root} encountered lingering resentment resonating with Hận Đạo in the ruins of {place}."
+    },
+    "ev_dao_trial_hiep": {
+      "title": "Three Blade Marks on the Bridgehead Post",
+      "text": "At the bridgehead crossroads outside {place}, an old stone post still bears three deep, clean blade marks. Locals tell of a nameless wanderer who once held this span alone — using neither pills nor talismans — to escort fleeing villagers past marauding cultivators, leaving an iron-boned resolve of the Way of Chivalry burned into the stone.",
+      "log": "{root} stood before a bridgehead post bearing the Way of Chivalry outside {place}."
+    },
+    "ev_dao_trial_hieu": {
+      "title": "Clear Spring Before the Swept Ancestral Hall",
+      "text": "Beside the mountain spring feeding the terraced fields of {place}, a modest ancestral hall stands freshly swept though no caretaker is in sight; three sticks of plain sandalwood burn steadily beneath a plaque reading 'Drink the water, remember the source.' Its quiet warmth steadies the heart with the grace of the Way of Filial Piety.",
+      "log": "{root} visited a serene ancestral hall beside the spring of Filial Piety at {place}."
+    },
+    "ev_dao_trial_hoa": {
+      "title": "Heaven-Burning Caldera: Embers of Rebirth",
+      "text": "Beside a glowing magma vent at {place}, a cracked basalt dais overhangs churning molten rock. Pale ashes drift upward on the thermal draft and suddenly flare back into gold-crimson flame in midair like phoenix wings—an unbroken emblem of Burning Heaven (Hỏa Đạo).",
+      "log": "{root} beheld self-rekindling ash at Heaven-Burning Caldera in {place}."
+    },
+    "ev_dao_trial_hoa_change": {
+      "title": "Morning Mist Shifting Over a Silver Shed-Skin",
+      "text": "In a misty hollow near {place}, morning clouds hovering over a shed silver serpent-skin shift fluidly from crouching tiger to soaring crane to towering banyan. Even the silver scales below shimmer between fur, feather, and living stone — a vivid imprint of the Way of Transformation.",
+      "log": "{root} beheld shifting clouds and a silver shed-skin of the Way of Transformation at {place}."
+    },
+    "ev_dao_trial_hoa_lac": {
+      "title": "Unseasonal Plum Blossoms Falling with Intent",
+      "text": "Beside a mossy stone bridge at {place}, an ancient plum tree blooms out of season and sheds a quiet rain of petals. Neither hurried nor slow, the drifting blossoms circle your sleeve without clinging — carrying the lingering scent, half tender and half detached, of Falling Petals (Hoa Đạo).",
+      "log": "{root} paused beneath an unseasonal rain of falling plum petals at {place}."
+    },
+    "ev_dao_trial_hoa_paint": {
+      "title": "Ink Landscape Breathing with River Mist",
+      "text": "Inside a quiet riverside tea-gallery at {place}, a faded landscape scroll hangs against weathered plaster. As evening mist rises off the water outside, the brushed pines and moored skiff seem to breathe in rhythm with the real horizon — the living brushwork of Poetry and Painting (Họa Đạo).",
+      "log": "{root} stood entranced before an ink landscape breathing in rhythm with the river at {place}."
+    },
+    "ev_dao_trial_hoang": {
+      "title": "Bronze Decree Stele Beneath the Bell Tower",
+      "text": "Arriving at {place}, you come upon a verdigris-stained bronze decree stele standing beneath an old bell tower of a fallen dynasty. Despite centuries of wind and frost, its inscription radiates imperial majesty that bends stray qi back into order.",
+      "log": "{root} felt the sovereign majesty of Hoàng Đạo before an ancient decree stele at {place}."
+    },
+    "ev_dao_trial_hoang_tuyen": {
+      "title": "Amber Underground Stream and Soul Lantern",
+      "text": "Slipping past a collapsed stone culvert just uncovered at {place}, you find an underground trickle of murky amber water that chills your primordial spirit. Three inches above its bank hangs a pale wickless flame, lighting the way like the Road to the Yellow Springs.",
+      "log": "{root} uncovered a chill spring and lantern echoing Hoàng Tuyền Đạo at {place}."
+    },
+    "ev_dao_trial_hon": {
+      "title": "Soul-Nourishing Jade Pillar Under the Moon",
+      "text": "In a quiet spirit ground at {place}, a moss-grown white jade pillar hums at a pitch no mortal ear can catch, audible only to spiritual sense. Stepping inside its pale ring leaves your primordial spirit weightless, crystalline, and razor-clear.",
+      "log": "{root} sensed a moonlit jade pillar resonating with Hồn Đạo at {place}."
+    },
+    "ev_dao_trial_hon_don": {
+      "title": "Primal-Haze Cleft: Before the Five Parted",
+      "text": "Behind toppled boundary stones at {place}, you stumble upon a nameless cleft filled with drifting grey haze. Here five elemental streams collide and dissolve into featureless mist; ordinary wards unravel silently on contact, revealing the unformed realm of Primordial Chaos (Hỗn Độn Đạo).",
+      "log": "{root} uncovered the grey mist of Primal-Haze Cleft at {place}."
+    },
+    "ev_dao_trial_hong_tran": {
+      "title": "Wedding Palanquin and Funeral Bell at Dusk",
+      "text": "At dusk in a bustling lantern-lit lane of {place}, a joyous wedding palanquin brushes past a quiet funeral procession beside a steaming noodle stall. Laughter, weeping, haggling, and evening rain merge into one surging tide that strikes the Dao Heart harder than any mountain seclusion — the living pulse of the Way of Red Dust.",
+      "log": "{root} felt the surging human tide of the Way of Red Dust in {place}."
+    },
+    "ev_dao_trial_hu_thuc": {
+      "title": "Twin Lanterns of Empty and Full in the Fog",
+      "text": "Parting thick valley mist at {place}, you come upon two identical stone lanterns flanking a forked path: one solid granite, the other pure mirage. Yet when you reach out to test them, the solid pillar yields to empty air while the hazy silhouette pushes back with solid weight — the reversal of Empty and Full (Hư Thực Đạo).",
+      "log": "{root} encountered the shifting twin lanterns of Empty and Full amid the mist at {place}."
+    },
+    "ev_dao_trial_huyen": {
+      "title": "Mirror Pool Reflecting a Phantom Pavilion",
+      "text": "Crossing a newly parted mist bank at {place}, you find a glassy pool reflecting a blossom-wreathed vermilion pavilion where only bare stone stands above the shore. Ripple the water and the mirage echoes your every gesture — Flowers in a Mirror, Moon in Water.",
+      "log": "{root} encountered a mirage pool embodying Huyễn Đạo at {place}."
+    },
+    "ev_dao_trial_huyet": {
+      "title": "Crimson Stone Vein Beating Like a Sea of Blood",
+      "text": "After the bloody bout at {place}, spilled drops fail to dry upon the dark rock, sinking instead into a crimson ore vein. The ground answers with a slow pulse matched to your own heart, as though an unseen tide of the Sea of Blood (Huyết Hải) stirs below.",
+      "log": "{root} sensed a surging vein of Huyết Đạo awakening after combat at {place}."
+    },
+    "ev_dao_trial_kiem": {
+      "title": "A Dewdrop Halved Above a Rusted Blade",
+      "text": "As battle dust settles at {place}, you spot a rusted iron sword jammed at an angle in a lichen-crusted boulder. A dewdrop falls from an overhead bough and splits into two clean beads in mid-air before touching the pitted edge — the lingering light of a Clear Sword Heart (Kiếm Đạo) shining long after the steel decayed.",
+      "log": "{root} watched a falling dewdrop split cleanly above a rusted ancient sword at {place}."
+    },
+    "ev_dao_trial_kiep": {
+      "title": "Unspent Ember of Heavenly Calamity",
+      "text": "As the last tribulation bolt fades above {place}, a crystalline ember of purple-white lightning refuses to disperse in the scorched air. The breath of disaster hovers over your crown like a gauntlet thrown down: only those who step back into the scar of calamity can forge ruin into the Way of Calamity.",
+      "log": "{root} faced a lingering ember of the Way of Calamity after tribulation at {place}."
+    },
+    "ev_dao_trial_kim": {
+      "title": "Hundred-Temperings Terrace: The Cloven Anvil",
+      "text": "Amid an exposed black-iron vein at {place} rests an ancient stone anvil split cleanly down the center, ringed by centuries of slag. Tapping its mirror-smooth edge with one fingertip sends a bell-clear ring shivering down the gorge and through your very bones—the distilled essence of Metal (Kim Đạo).",
+      "log": "{root} sounded the cloven stone anvil at Hundred-Temperings Terrace in {place}."
+    },
+    "ev_dao_trial_ky_craft": {
+      "title": "An Unrusted Puppet Joint of Three Centuries",
+      "text": "Beside an abandoned quarry forge at {place}, you pick up a bronze puppet joint no larger than a walnut. Un-oiled for three hundred years, its fine interlocking gears still turn smoothly at the touch of spirit qi — a quiet marvel of Heaven's Craftsmanship (Kỹ Đạo).",
+      "log": "{root} examined a three-century-old bronze puppet joint beside an abandoned forge at {place}."
+    },
+    "ev_dao_trial_ky_go": {
+      "title": "An Unfinished Endgame Beneath an Ancient Cypress",
+      "text": "Under a wind-swept old cypress at {place}, a stone Go board holds an unfinished endgame of black river-pebbles and white jade. Every sacrifice and encirclement locks together like armies contesting mountain passes — carrying the sweeping foresight of the Way of Go (Kỳ Đạo).",
+      "log": "{root} studied an unfinished ancient Go endgame beneath a cypress at {place}."
+    },
+    "ev_dao_trial_lien": {
+      "title": "An Unstained Blue Lotus Above Dark Silt",
+      "text": "From a deep, stagnant pond choked with fallen leaves at {place}, a lone pale-blue lotus bud rises into bloom. Splashes of murky water bead and roll cleanly off its petals without leaving a smudge, while its cool fragrance steadies your breathing and clears the mind — the pure stillness of the Blue Lotus (Liên Đạo).",
+      "log": "{root} paused in quiet contemplation before an unstained blue lotus at {place}."
+    },
+    "ev_dao_trial_loi": {
+      "title": "Lingering Arcs of Nine-Heavens Thunder",
+      "text": "As the final purple-gold bolt of heavenly tribulation fades over {place}, gossamer threads of lightning hang suspended across the torn clouds. Amid the crisp tang of ozone and blinding clarity, the swift, purging cadence of Nine-Heavens Thunder (Lôi Đạo) flashes clear before your mind's eye.",
+      "log": "{root} sensed the lingering cadence of Nine-Heavens Thunder after tribulation at {place}."
+    },
+    "ev_dao_trial_long": {
+      "title": "An Ancient Dragon Scale in a Thunder-Mist Basin",
+      "text": "In a cloud-wreathed hollow at {place} where storm-rain collects on slick slate, you discover a colossal shed scale half-buried in silt. Countless seasons have passed, yet its dormant majesty still sets your blood humming and calls cold wind and distant thunder across the ridge — the imprint of the True Dragon (Long Đạo).",
+      "log": "{root} uncovered an ancient dragon scale humming with dormant majesty at {place}."
+    },
+    "ev_dao_trial_luan_hoi": {
+      "title": "Six Lantern Rings Turning Around the Dao Source",
+      "text": "At the instant of breakthrough in {place}, six rings of lantern-pale mist revolve silently around your Dao Source. Within their turning glow flash scenes of mortal sorrow, beast hunger, iron battlefields, and quiet temple lamps — pale reflections of the Six Paths Wheel of Reincarnation.",
+      "log": "{root} beheld six rings of Reincarnation during breakthrough at {place}."
+    },
+    "ev_dao_trial_ma": {
+      "title": "Obsidian Shard Reflecting the Heavenly Demon",
+      "text": "Inside a scorched hollow at {place}, an ancient shard of black obsidian refuses to show your face, reflecting instead a coldly smiling figure cloaked in dark qi. A whisper rings straight through your sea of consciousness, daring you to forge your own heart demon into power.",
+      "log": "{root} faced a Heavenly Demon reflection of Ma Đạo in an obsidian shard at {place}."
+    },
+    "ev_dao_trial_menh": {
+      "title": "Seven Cracks of Heaven's Secret",
+      "text": "Just as your breakthrough qi settles at {place}, an antique bronze tortoise-shell on a weathered wayside altar chimes on its own and splits into seven pale-gold fissures. For a fleeting breath, faint threads of fortune and ill-omen gleam across the path ahead — a glimpse into the Way of Fate.",
+      "log": "{root} witnessed seven cracks of Heaven's Secret on a bronze shell at {place}."
+    },
+    "ev_dao_trial_mi": {
+      "title": "Silk Veil Scented With Plum and Fox Fire",
+      "text": "Beside a lantern-lit waterside pavilion at {place}, a sheer silk veil carrying plum blossom and warm fox-fire incense drifts in the night breeze. A single lingering note from within hushes an entire noisy hall in effortless enchantment — the grace of Mị Đạo.",
+      "log": "{root} felt the captivating allure of Mị Đạo beside a waterside pavilion at {place}."
+    },
+    "ev_dao_trial_moc": {
+      "title": "Wither-and-Bloom Cedar: Half Ash, Half Emerald",
+      "text": "In a quiet moss clearing at {place} towers a lightning-split cedar from a century past: its northern flank stands bleached and hollow with decay, yet its southern crown bursts with emerald shoots and fragrant sap. Decay feeds renewal along one shared trunk—the living heart of Wood (Mộc Đạo).",
+      "log": "{root} paused beneath the Wither-and-Bloom Cedar at {place}."
+    },
+    "ev_dao_trial_mong": {
+      "title": "Azure Butterfly Opening the Butterfly Dream",
+      "text": "In a hidden glade just uncovered at {place}, a translucent azure butterfly alights upon your sleeve. Across six hushed heartbeats you dream a whole forgotten lifetime; blinking awake, you find night dew already beaded on your robe like proof of the Butterfly Dream.",
+      "log": "{root} slipped into a brief Butterfly Dream echoing Mộng Đạo at {place}."
+    },
+    "ev_dao_trial_nghich": {
+      "title": "Lightning-Split Pine That Refuses to Bow",
+      "text": "As tribulation clouds part above {place}, an ancient pine split clean down its trunk by heavenly thunder still clings upright to the crag, a stubborn green shoot breaking through charred bark. Its unbroken spirit stirs the defiance of Nghịch Đạo within your chest.",
+      "log": "{root} felt the unyielding defiance of Nghịch Đạo amidst tribulation ruins at {place}."
+    },
+    "ev_dao_trial_ngoc": {
+      "title": "Jade-Purity Cavern: The Filtering Vein",
+      "text": "Slipping through a hidden rock fissure at {place}, you discover a virgin grotto coated in milk-white spirit jade. A single shaft of daylight strikes the crystalline wall and splits into seven clear beams, purifying even damp mountain drafts into the unclouded breath of Jade Purity (Ngọc Đạo).",
+      "log": "{root} discovered the crystalline chamber of Jade-Purity Cavern at {place}."
+    },
+    "ev_dao_trial_ngu_hanh": {
+      "title": "Five-Phases Wheel: The Generating Basins",
+      "text": "At a spirit-vein confluence in {place}, five carved stone basins form a ring linked by deep channels: iron sand, emerald moss, clear mineral water, steaming heat, and dense loam. Spirit qi circulates through generating and overcoming turns without a single phase dominating the Five Phases (Ngũ Hành Đạo).",
+      "log": "{root} observed the balanced cycle of the Five-Phases Wheel at {place}."
+    },
+    "ev_dao_trial_nhan": {
+      "title": "Wind-Enduring Cliff: The Weathered Niche",
+      "text": "Along a wind-scoured precipice at {place}, a smooth stone hollow still holds a seated imprint three inches deep. Legend says a silent cultivator sat here for three hundred years while wind-blades shredded his robe, swallowing every impact into blood and bone until the gale fell still—leaving coiled intent of Forbearance (Nhẫn Đạo) locked inside the cold rock.",
+      "log": "{root} paused before Wind-Enduring Cliff and sensed Forbearance intent at {place}."
+    },
+    "ev_dao_trial_nhan_qua": {
+      "title": "Silver Threads of Karma After Breakthrough",
+      "text": "In the lucid quiet right after your breakthrough at {place}, countless gossamer threads of silver shimmer briefly in the air. Every old kindness accepted and every unsettled grudge hums taut along the weave of Cause and Effect (Nhân Quả).",
+      "log": "{root} glimpsed the silver threads of Nhân Quả Đạo upon breaking through at {place}."
+    },
+    "ev_dao_trial_nho": {
+      "title": "Cracked Inkstone Beneath the Plaque of Righteousness",
+      "text": "Upon the threshold of an old academy hall at {place}, a split stone inkslab rests beneath a carved timber plaque of four upright characters. Though decades of rain have worn the eaves, the resolute brushstrokes still radiate a steady vastness — the Vast Righteousness of the Scholarly Way (Nho Đạo) that turns stray doubts aside.",
+      "log": "{root} felt the quiet Vast Righteousness lingering at an old academy threshold at {place}."
+    },
+    "ev_dao_trial_phan_than": {
+      "title": "Three Mirror-Pools Reflecting Out-of-Step Shadows",
+      "text": "Beside three linked pools of still mountain water at {place}, your figure divides cleanly into three crisp reflections. Yet when you turn your head, each reflected body shifts half a heartbeat out of step — as though one breath already animated three separate selves under One Breath, Three Bodies (Phân Thân Đạo).",
+      "log": "{root} beheld three out-of-step reflections across the triple mirror-pools at {place}."
+    },
+    "ev_dao_trial_phe": {
+      "title": "Spirit-Swallowing Sinkhole in Ancient Rock",
+      "text": "Deep within {place}, a funnel-shaped sinkhole ringed by bleached spirit-ore draws surrounding qi downward like a starving maw. Even foul miasma and stray dregs swept over its rim are ground down into dense essence — the hallmark of Swallowing Heaven (Thôn Thiên).",
+      "log": "{root} beheld a devouring vortex resonating with Phệ Đạo at {place}."
+    },
+    "ev_dao_trial_phong": {
+      "title": "Clear-Breeze Gorge: The Flute-Ridge Drafts",
+      "text": "Along a narrow crest at {place}, honeycombed limestone draws mountain air into weightless, whistling spirals. A stray falling leaf shears cleanly in two midair while dust at your heels lies untouched—capturing the swift, untouchable grace of Clear Breeze (Phong Đạo).",
+      "log": "{root} listened to the razor-clean drafts of Clear-Breeze Gorge at {place}."
+    },
+    "ev_dao_trial_phong_nguyet": {
+      "title": "A Breath of Wind, Flowers, Snow, and Moon",
+      "text": "On a crystal dusk at {place}, late frost still clings to early blossoms while a gentle breeze stirs water reflecting the rising moon. Wind, flower, snow, and moon align for a single unhurried breath — revealing the effortless grace of the Four Beauties (Phong Nguyệt Đạo).",
+      "log": "{root} chanced upon a fleeting alignment of wind, flowers, snow, and moon at {place}."
+    },
+    "ev_dao_trial_quang": {
+      "title": "Radiance Mirror Terrace: Shadowless Dawn",
+      "text": "Atop a polished quartz ledge above the cloud sea at {place}, early light strikes straight down without casting a single shadow. Every hairline crack, drifting illusion, and wisp of foul air stands laid bare inside the clear halo of Radiance (Quang Đạo).",
+      "log": "{root} stood in shadowless morning light atop Radiance Mirror Terrace at {place}."
+    },
+    "ev_dao_trial_quy": {
+      "title": "Emerald Ghost Fire by the Netherworld Arch",
+      "text": "Beyond a moss-covered stone arch newly revealed at {place}, pale emerald ghost flames drift above ancient cenotaphs. Faint murmurs rise from the yin mist without malice, tracing forgotten spirit seals of the Netherworld (U Minh).",
+      "log": "{root} beheld emerald ghost fire and ancient seals of Quỷ Đạo at {place}."
+    },
+    "ev_dao_trial_sat": {
+      "title": "Broken Halberd Humming With Asura Intent",
+      "text": "Before the killing intent of your fight at {place} can fade, the mountain breeze turns keen as cold steel. Beneath cracked gravel near your boots, a snapped ancient halberd tip vibrates faintly, answering the decisive edge of your final blow.",
+      "log": "{root} resonated with the cold Asura intent of Sát Đạo from an ancient halberd at {place}."
+    },
+    "ev_dao_trial_si": {
+      "title": "Ten Thousand Identical Chisel Marks",
+      "text": "On a quiet cliff face at {place}, ten thousand identical chisel strokes overlap along a single line. A forgotten cultivator poured a whole century into carving one thought again and again, until senseless stone still burns with the pure devotion of Si Đạo.",
+      "log": "{root} stood before a cliff of ten thousand marks echoing Si Đạo at {place}."
+    },
+    "ev_dao_trial_sinh_tu": {
+      "title": "Ancient Cypress Half Ash, Half New Shoot",
+      "text": "Right after your breakthrough at {place}, a lightning-split cypress before you reveals an uncanny sight: its decaying half crumbles silently into gray ash while its withered side bursts into luminous jade-green shoots. Arising and passing stand a single breath apart, unveiling the Way of Life and Death.",
+      "log": "{root} witnessed a half-ash, half-blooming cypress of Life and Death at {place}."
+    },
+    "ev_dao_trial_su": {
+      "title": "Oil Lamp Beside Three Generations of Glosses",
+      "text": "In a quiet courtyard academy at {place}, an old oil lamp burns steadily beside a lectern stacked with hand-copied scrolls. Three distinct hands in three inks annotate the margins of the very same pages — proving that a flame passed to another loses none of its own light, the heart of the Way of Teaching.",
+      "log": "{root} encountered the lamp of Passing the Lamp and the Way of Teaching at {place}."
+    },
+    "ev_dao_trial_tam": {
+      "title": "Bronze Mirror That Questions the Heart",
+      "text": "Before a faintly cracked bronze mirror set into a mossy cliff face at {place}, your reflection does not follow your stance — it sits still and gazes straight back. A calm voice echoes inside your mind, naming every doubt you have buried since stepping onto the immortal path: the trial of Questioning the Heart.",
+      "log": "{root} confronted the bronze mirror of the Way of the Heart at {place}."
+    },
+    "ev_dao_trial_thai_am": {
+      "title": "Cold Pool Mirroring the Moon Palace",
+      "text": "Beneath a silver crescent hanging over {place}, a mirror-still pool freezes only along its faintest ripples. Night-blooming frost lotuses open in four measured lunar beats, revealing deep beneath the surface a pale jade pavilion steeped in the calm chill of the Way of the Great Moon.",
+      "log": "{root} found a moonlit frost pool echoing the Way of the Great Moon at {place}."
+    },
+    "ev_dao_trial_thai_duong": {
+      "title": "Golden-Crow Sundial: Three Grooves of the Sun",
+      "text": "Crowning an eastern ridge at {place} stands a blackened bronze sundial etched with three glowing arcs for Sunrise, High Noon, and Sunset. Stepping into the gilded ring around its gnomon awakens a sovereign solar corona that burns away every trace of chill—the blazing arc of the Great Sun (Thái Dương Đạo).",
+      "log": "{root} stepped within the glowing ring of the Golden-Crow Sundial at {place}."
+    },
+    "ev_dao_trial_than": {
+      "title": "Hillside Shrine Crowned by Golden Incense Smoke",
+      "text": "On a weathered hillside shrine overlooking {place}, wisps of incense smoke from hundreds of mortal prayers braid together behind a headless stone tablet into a solemn golden halo. The ground hums with quiet majesty awaiting a worthy witness — the nascent glory of the Way of Divinity.",
+      "log": "{root} beheld a golden halo of incense smoke echoing the Way of Divinity at {place}."
+    },
+    "ev_dao_trial_thau": {
+      "title": "Seven Unbroken Locks and a Paper Crane",
+      "text": "Uncovering a concealed vault beneath an old merchant cellar near {place}, you find seven spirit locks and every ward bell completely untouched. Yet the central pedestal holds only a folded paper crane and a jaunty line boasting how the Wondrous Hand borrows even wind from Heaven without rattling a single bell — the signature of the Way of Theft.",
+      "log": "{root} discovered a sealed vault bearing the Wondrous Hand's mark of Theft near {place}."
+    },
+    "ev_dao_trial_the": {
+      "title": "Bronze-Marrow Terrace: Bare-Fist Imprints",
+      "text": "Tucked inside an ironstone cleft at {place} lies a sunken yard known as Bronze-Marrow Terrace. Dozens of bare-fist impressions stand wrist-deep in the black granite without a trace of weapon qi; merely stepping near sets your blood humming with the unyielding aura of the Undying Body (Thể Đạo).",
+      "log": "{root} studied the ancient bare-fist imprints of Bronze-Marrow Terrace at {place}."
+    },
+    "ev_dao_trial_the_oath": {
+      "title": "Vermilion Oath Terrace in the High Wind",
+      "text": "Upon a windswept stone terrace at {place} stands an ancient oath stele still bearing faded vermilion ink from sworn companions a millennium past. The moment your spiritual sense brushes its engraved vows, the air settles heavy as an Oath to Heaven (Thiên Thệ).",
+      "log": "{root} felt the binding weight of Thệ Đạo at an ancient oath terrace in {place}."
+    },
+    "ev_dao_trial_thien": {
+      "title": "Spotless Meditation Stone Under Ancient Pine",
+      "text": "Beneath a thousand-year pine at {place}, fallen needles blanket the earth except upon a single flat meditation stone kept spotless without a speck of dust. Resting beside it for a few breaths stills every restless thought like the bright bell of Zen (Thiền Đạo).",
+      "log": "{root} sat beside an ancient meditation stone and touched the clarity of Thiền Đạo at {place}."
+    },
+    "ev_dao_trial_thien_dao": {
+      "title": "Impartial Golden Shaft Through Parting Clouds",
+      "text": "Once the thunder of tribulation ceases above {place}, a pale golden shaft pierces the parting clouds to strike the earth. Neither wrathful nor merciful, the beam reveals the stark, unswerving symmetry of Heaven's Law (Thiên Đạo Vô Thân).",
+      "log": "{root} beheld the impartial light of Thiên Đạo after heavenly tribulation at {place}."
+    },
+    "ev_dao_trial_tho": {
+      "title": "Unmoving Monolith: Pillar Against the Slide",
+      "text": "Wedged upright at the canyon throat in {place} stands a monolithic pillar over ten zhang tall; centuries of rockslides heap high on either flank, yet the stone itself has never yielded half an inch. Resting a palm on its sun-warmed face transmits the deep, grounded pull of Earth (Thổ Đạo).",
+      "log": "{root} felt the deep mountain roots of the Unmoving Monolith at {place}."
+    },
+    "ev_dao_trial_thoi": {
+      "title": "A Petal Halted in Passing Light",
+      "text": "As a Secret Domain rift parts the sky above {place}, a falling petal halts motionless before your eyes while the dewdrop beside it freezes and evaporates three times in a single heartbeat. A sliver of ancient Passing Light has leaked into the world, humming with the Way of Time.",
+      "log": "{root} encountered a slip of Passing Light when a Secret Domain opened at {place}."
+    },
+    "ev_dao_trial_thu": {
+      "title": "The Beast-Oath Clearing in the Hushed Pines",
+      "text": "Deep within the ancient timber at {place}, a clearing ringed with claw-scored boulders falls strangely quiet. Birds and wild beasts passing the central oath-stone tuck fang and talon alike, their untamed breathing falling into the shared kinship of the Hundred Beasts (Thú Đạo).",
+      "log": "{root} witnessed wild beasts sharing a quiet pulse around an ancient oath-stone at {place}."
+    },
+    "ev_dao_trial_thu_keep": {
+      "title": "Gatekeeper Pass: The Unbroken Lintel",
+      "text": "Amid collapsed ramparts at {place}, one narrow stone gate-arch still rises plumb and unshaken. Blade scars crisscross both pillars, yet not a single mark crosses the threshold: an ancient Keeper once held this narrows alone for seven days and nights, weaving living shield walls until the siege broke.",
+      "log": "{root} stood beneath the unbroken arch of Gatekeeper Pass at {place}."
+    },
+    "ev_dao_trial_thuong": {
+      "title": "The Broken Banner-Pole of the Army-Breaker",
+      "text": "Stepping back from the clash at {place}, you come upon a dark-iron banner-pole driven upright into a dry streambed. Its tip snapped long ago, yet wind rushing through the pierced iron ring whistles in a straight, unstoppable note — the unmistakable charge of the Army-Breaker Spear (Thương Đạo).",
+      "log": "{root} sensed the piercing intent of an ancient spear remnant at {place}."
+    },
+    "ev_dao_trial_thuy": {
+      "title": "Like-Water Pavilion: Twelve Beats of the Tide",
+      "text": "Beside twin converging currents at {place} rests a pavilion of river-smoothed bluestone. Water yields effortlessly around jagged boulders yet has worn solid granite sleek over ages; every twelve breaths, a deep tidal swell brims with boundless spirit qi—the yielding flow of Water (Thủy Đạo).",
+      "log": "{root} listened to the twelve-beat swells at Like-Water Pavilion in {place}."
+    },
+    "ev_dao_trial_ti": {
+      "title": "Dew-Strung Spirit Silk Beneath Mossy Eaves",
+      "text": "Under a quiet, moss-grown eave at {place}, hundreds of dewdrops hang suspended along a loom of spirit-silk finer than hair. Even the faintest breath of air at one end sends a silent tremor through a hundred hidden knots — the poised web of the Red Thread (Ti Đạo), binding fate and ambush on a single strand.",
+      "log": "{root} uncovered a dew-strung web of spirit-silk beneath old eaves at {place}."
+    },
+    "ev_dao_trial_tieu_dao": {
+      "title": "White Crane Riding the Cloud Sea",
+      "text": "High above a rolling sea of clouds at {place}, a lone white crane rides a warm thermal without beating its wings once, drifting effortlessly past sect boundary stones and distant ramparts alike. Watching its unhurried, untethered flight, your spirit resonates with the boundless ease of the Way of Free Wandering.",
+      "log": "{root} watched a cloud-riding white crane stir the Way of Free Wandering at {place}."
+    },
+    "ev_dao_trial_tinh": {
+      "title": "Seven Starbeams Tracing the Dipper",
+      "text": "When a Secret Domain gate opens above {place}, seven cold shafts of starlight pierce the daytime clouds and etch a living Dipper formation across the flagstones at your feet. Each glowing star-node rings like tuned iron strings, calling down the distant River of Stars and the Way of Stars.",
+      "log": "{root} witnessed seven starbeams forming a Dipper array of the Way of Stars at {place}."
+    },
+    "ev_dao_trial_tinh_cam": {
+      "title": "Dusk Ferry Echoing the Seven Feelings",
+      "text": "Standing by the dusk ferry dock at {place}, you watch joyous reunions, quiet parting tears, fiery indignation, and tender vows unfold all at once. The full tide of the Seven Feelings (Thất Tình) strikes straight against your Dao Heart.",
+      "log": "{root} felt the surging tide of the Seven Feelings of Tình Đạo at the ferry dock in {place}."
+    },
+    "ev_dao_trial_tran_array": {
+      "title": "Twelve Boundary Stones Riding a Spirit Vein",
+      "text": "Where mountain wind bends along an underground spirit vein at {place}, twelve vine-draped boundary stones stand scattered as if by chance. Viewed with spirit sense, they weave wind and water into a self-sustaining dual formation that has hummed for centuries without spirit stones — the geomancy of the Way of Arrays (Trận Đạo).",
+      "log": "{root} recognized a self-sustaining wind-and-water formation riding a spirit vein at {place}."
+    },
+    "ev_dao_trial_tran_seal": {
+      "title": "Nine-Seal Stele Grove: Stones of Stillness",
+      "text": "Where the earth-veins hush at {place}, nine black stone steles lean around a sinkhole so quiet not even insects stir. Far below, wild spirit qi still churns yet cannot lift a single inch beneath archaic seal-strokes heavy as mountains—the unmistakable majesty of Sealing (Trấn Đạo).",
+      "log": "{root} entered the Nine-Seal Stele Grove and studied Sealing runes at {place}."
+    },
+    "ev_dao_trial_tu_thoi": {
+      "title": "Four Pillars of the Turning Seasons",
+      "text": "Spiritual qi from an opening Secret Domain sweeps across the valley near {place}, waking four weathered stone pillars at the cardinal points: peach blossoms burst along the east, summer heat shimmers south, sharp autumn winds keen in the west, and winter hoarfrost crowns the north — the full wheel of the Way of Four Seasons.",
+      "log": "{root} encountered four seasonal stone pillars of the Way of Four Seasons at {place}."
+    },
+    "ev_dao_trial_tuu": {
+      "title": "Fifty-Year Spirit Wine Jar Cracked Beneath the Apricot Tree",
+      "text": "Beneath an old apricot tree beside an earthen tavern cellar in {place}, a clay jar buried half a century ago cracks its glaze on its own. Heady spirit-wine fragrance rises in warm amber mist, making the very branches sway in the reeling cadence of a drunken immortal — awakening the spirited flair of the Way of Wine.",
+      "log": "{root} encountered an unsealed fifty-year spirit wine jar of the Way of Wine at {place}."
+    },
+    "ev_dao_trial_vo_cuc": {
+      "title": "The Stillness Before Taiji Is Born",
+      "text": "In the hushed heartbeat after breakthrough at {place}, all five elemental currents in your meridians fall utterly still. It is not emptiness of power, but the uncarved quiet before form divides — a boundless first breath holding the fathomless poise of the Way of the Limitless.",
+      "log": "{root} touched the boundless stillness of the Way of the Limitless after breakthrough at {place}."
+    },
+    "ev_dao_trial_vo_tinh": {
+      "title": "Pool of Forgotten Feeling: Mirror Without Ripple",
+      "text": "Sheltered beneath cold mist at {place} lies a pool as flat as burnished bronze: falling pine needles glide silently to the bank without raising a single ring. On a shore boulder stand four unhurried words—Highest Forget Feeling—carved as though severing joy, wrath, and dread alike for the Heartless Way (Vô Tình Đạo).",
+      "log": "{root} gazed into the rippleless Pool of Forgotten Feeling at {place}."
+    },
+    "ev_dao_trial_vo_vi": {
+      "title": "Yielding Reeds in the Rushing Bend",
+      "text": "Along a swift river bend at {place}, stiff timber along the bank has been torn loose by the surge, while supple reeds bow flat beneath the crest and rise unharmed once it passes. The effortless scene mirrors the truth of Non-Action (Vô Vi Nhi Trị).",
+      "log": "{root} watched yielding reeds and contemplated Vô Vi Đạo along the waters of {place}."
+    },
+    "ev_dao_trial_vu": {
+      "title": "Misty-Rain Causeway: Path in the Drizzle",
+      "text": "Following a moss-flagged walk behind bamboo groves at {place}, you step onto an ancient causeway wrapped in cool drizzling mist. Three paces ahead all shapes dissolve, dew clings unshaken to fern tips, and damp spirit qi curls into a living shroud—the veiled stillness of Mist (Vụ Đạo).",
+      "log": "{root} discovered the veiled path of Misty-Rain Causeway at {place}."
+    },
+    "ev_dao_trial_vu_dance": {
+      "title": "Silk Ribbons Turning to the Rainbow Robe Beat",
+      "text": "Upon a moonlit marble terrace veiled in mist at {place}, faded silk ribbons along the balustrade spin in counter-turning eddies. Strangely, every arc flows into a new figure without once repeating its prior path — echoing the poised rhythm of the Rainbow Robe Dance (Vũ Đạo).",
+      "log": "{root} watched silk ribbons turn without repetition on a moonlit terrace at {place}."
+    },
+    "ev_dao_trial_vuc": {
+      "title": "Boundary Stele of an Unyielding Domain",
+      "text": "Stepping past a newly uncovered moss-grown cairn near {place}, the mountain wind dies abruptly. Within ten paces of a cracked boundary stele, gravity doubles and stray blades bend outward on their own — as though an ancient sovereign's unfolded Domain still enforces its rule, steeped in the Way of Domain.",
+      "log": "{root} discovered a boundary stele still holding an ancient Domain near {place}."
+    },
+    "ev_dao_trial_xa": {
+      "title": "A Bronze Arrowhead Sunk in a Distant Pillar",
+      "text": "At battle's end at {place}, your gaze catches a verdigris bronze arrowhead buried three inches deep in a high stone pillar leagues across the windy plain. Though crosswinds still howl, the ancient flight path hangs etched in empty air like a taut thread — the mark of Sun-Shooting Archery (Xạ Đạo) locked beyond the horizon.",
+      "log": "{root} spotted an ancient wind-piercing arrow preserving the intent of Archery at {place}."
     }
   }
 }

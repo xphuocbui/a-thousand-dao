@@ -941,6 +941,166 @@
       "title": "His Daughter Uncovers the Forged-Name Talismans in the Market",
       "text": "Before the cloud-unmarked talisman stall in Đào Sa Market near {place}, the air freezes solid when Trịnh Hồng Tiên discovers that the finest warding talismans drawn by her own hand — the ones her father claimed he gifted to ferrymen — were actually signed with {other}'s name and sold at double price. The bitter talisman master expelled from Nam Phố Đường in 1120 goes rigid beneath his daughter's disillusioned gaze. Standing at the crossroads between losing his own flesh and blood or shattering his hollow pride, his scarred hand trembles, dips into cinnabar ink, and sets out to draw a genuine dharma seal borrowed from no one.",
       "log": "{root} watched {other} take up the brush to draw a dharma seal himself before his daughter at {place}."
+    },
+    "story_dao_lineage_arms": {
+      "name": "Ancient Weapon Mound: Stele of Blades",
+      "log_done": "{player} comprehended the lingering martial lineages at the Ancient Weapon Mound.",
+      "log_failed": "{player} turned away from the Ancient Weapon Mound before claiming its heritage.",
+      "log_timeout": "The humming remnants of the Ancient Weapon Mound faded beneath mountain wind."
+    },
+    "story_dao_lineage_arts": {
+      "name": "Moonlit Pavilion of the Six Arts",
+      "log_done": "{player} grasped the refined heritage of the Moonlit Pavilion of the Six Arts.",
+      "log_failed": "{player} stepped away from the Moonlit Pavilion before its melody finished.",
+      "log_timeout": "Moonlight and phantom strings over the old pavilion dissolved into seasonal mist."
+    },
+    "story_dao_lineage_companion": {
+      "name": "Dragon-Beast Covenant Altar",
+      "log_done": "{player} comprehended the ancient pact of companionship at the Dragon-Beast Covenant Altar.",
+      "log_failed": "{player} withdrew before completing the rite of the Dragon-Beast Covenant Altar.",
+      "log_timeout": "The warm radiance of the forest Covenant Altar subsided back into slumber."
+    },
+    "story_dao_lineage_craft": {
+      "name": "Nine-Furnace Artisan Remnant",
+      "log_done": "{player} comprehended the unified craft of alchemy, forging, and arrays at the Nine-Furnace Remnant.",
+      "log_failed": "{player} left the Nine-Furnace Artisan Remnant before unlocking its hearth.",
+      "log_timeout": "The last embers inside the nine ancient furnaces faded with the passing seasons."
+    },
+    "story_dao_lineage_defense": {
+      "name": "Unbroken Bastion Monolith",
+      "log_done": "{player} comprehended immovable resolve before the Unbroken Bastion Monolith.",
+      "log_failed": "{player} withdrew from the Unbroken Bastion Monolith before facing its trial.",
+      "log_timeout": "Drifting dust and mountain gales veiled the Unbroken Bastion Monolith once more."
+    },
+    "story_dao_lineage_element": {
+      "name": "Five-Phase Convergence Rift",
+      "log_done": "{player} grasped the cyclical harmony of elements at the Five-Phase Convergence Rift.",
+      "log_failed": "{player} turned back from the Five-Phase Convergence Rift before entering its core.",
+      "log_timeout": "The five-colored lights of the Convergence Rift subsided with the turning seasons."
+    },
+    "story_dao_lineage_heaven": {
+      "name": "Celestial Star-Wheel Observatory",
+      "log_done": "{player} perceived the turning heavens at the Celestial Star-Wheel Observatory.",
+      "log_failed": "{player} descended from the Celestial Star-Wheel Observatory before the wheel aligned.",
+      "log_timeout": "High clouds veiled the jade astrolabe of the Observatory once again."
+    },
+    "story_dao_lineage_life": {
+      "name": "Red-Dust Mortal Tea Pavilion",
+      "log_done": "{player} discovered profound life-path clarity over tea at the Red-Dust Mortal Tea Pavilion.",
+      "log_failed": "{player} set down the teacup and left the Red-Dust Mortal Tea Pavilion early.",
+      "log_timeout": "The modest waterside tea pavilion quieted with the changing seasons."
+    },
+    "story_dao_lineage_rules": {
+      "name": "Broken Heavenly Law Tablet",
+      "log_done": "{player} grasped austere ancient precepts before the Broken Heavenly Law Tablet.",
+      "log_failed": "{player} stepped out of the ruined hall before the Law Tablet aligned.",
+      "log_timeout": "The split halves of the Heavenly Law Tablet settled back into stone silence."
+    },
+    "story_dao_lineage_soul": {
+      "name": "Fog-Shrouded Soul Mirror Shrine",
+      "log_done": "{player} beheld the stillness of spirit inside the Fog-Shrouded Soul Mirror Shrine.",
+      "log_failed": "{player} turned back from the Fog-Shrouded Soul Mirror Shrine into the mist.",
+      "log_timeout": "Cold mist closed over the shrine again, veiling the ancient bronze mirror."
+    },
+    "st_dao_lineage_arms_1": {
+      "title": "Broken Blades Hum Before an Ancient Stele",
+      "text": "Amid weathered cliffs at {place}, dozens of shattered swords, sabers, and spearheads jut around a slate-gray stele. The moment you step onto the terrace, the stone hums with keen martial intent — the outer threshold of an Ancient Weapon Mound uniting the five great lineages of arms.",
+      "log": "{root} uncovered a humming Ancient Weapon Mound stele at {place}."
+    },
+    "st_dao_lineage_arms_2": {
+      "title": "Inner Weapon Sanctum: Resonance of Five Arms",
+      "text": "Behind the stele at {place} lies a circular stone terrace carved with five martial emblems: Sword, Saber, Spear, Palm, and Archery. Mountain wind sweeps through the fissures, waking all five lineages in solemn chorus — awaiting a cultivator worthy of glimpsing or deepening the Ways of Arms.",
+      "log": "{root} entered the inner Weapon Mound sanctum and felt the five Arms lineages at {place}."
+    },
+    "st_dao_lineage_arts_1": {
+      "title": "Phantom Zither Notes Under an Old Pavilion",
+      "text": "Through silver mist at {place}, an upturned pavilion roof emerges beside still water. On its stone table rest an unstrung zither, an unfinished go board, and faded ink scrolls — yet the night breeze still wakes measured rhythms, as if an ancient scholar stepped away only a breath ago.",
+      "log": "{root} encountered the Moonlit Pavilion echoing with ancient arts at {place}."
+    },
+    "st_dao_lineage_arts_2": {
+      "title": "Moonlit Pavilion: Harmony of the Refined Arts",
+      "text": "Inside the inner pavilion at {place}, moonbeams pool across black slate into interlaced silhouettes of zither strings, go stones, calligraphy strokes, and graceful dance arcs. Remnant echoes of the Arts lineages linger in effortless poise, awaiting a cultivator who perceives harmony beneath form.",
+      "log": "{root} entered the inner chamber of the Moonlit Pavilion of the Six Arts at {place}."
+    },
+    "st_dao_lineage_companion_1": {
+      "title": "An Altar Carved with Dragon Scales and Beast Tracks",
+      "text": "Deep beneath the canopy at {place}, a moss-draped cyan altar radiates unexpected warmth. Its surface bears carvings of coiled dragons, bowing spirit beasts, and twin mirrored silhouettes — a relic from the era when cultivators forged enduring covenants with companions and projections.",
+      "log": "{root} discovered the hidden Dragon-Beast Covenant Altar at {place}."
+    },
+    "st_dao_lineage_companion_2": {
+      "title": "Covenant Altar: Echo of Bound Companions",
+      "text": "At the heart of the altar in {place}, three luminous projections — Dragon, Spirit Beast, and Mirrored Clone — orbit a warm jade pillar. No coercion weighs upon the air, only the harmony of mutual trust between self and companion, inviting you to perceive the Companion Ways.",
+      "log": "{root} stood at the center of the Dragon-Beast Covenant Altar at {place}."
+    },
+    "st_dao_lineage_craft_1": {
+      "title": "Nine Ancient Furnaces Set in an Array Ring",
+      "text": "In a forgotten corner near {place}, nine ash-dusted bronze furnaces stand arranged in strict geometric harmony. Though their grates are cold, channels for earth-fire, hammer-tempered relic marks, and fine formation grooves still trace the stone — the workshop of an ancient master artisan.",
+      "log": "{root} discovered the Nine-Furnace Artisan Remnant arranged in formation at {place}."
+    },
+    "st_dao_lineage_craft_2": {
+      "title": "Heart of the Nine Furnaces: Pill, Craft, and Array",
+      "text": "Inside the central hearth at {place}, smokeless phantom embers bloom across three jade pillars inscribed with Alchemy, Artifice, and Formation mastery. Flame control, hammer cadence, and array geometry converge into a single luminous principle of shaping heaven's materials.",
+      "log": "{root} entered the central hearth of the Nine-Furnace Artisan Remnant at {place}."
+    },
+    "st_dao_lineage_defense_1": {
+      "title": "A Black-Stone Monolith Unscathed by Ages",
+      "text": "Amid howling gorges at {place}, a towering monolith of black stone stands unbroken beside crumbled walls. Millennia of lightning scars and blade gouges score its flanks without cracking its core — an aura heavy as a mountain bastion that refuses to yield.",
+      "log": "{root} stood before the Unbroken Bastion Monolith at {place}."
+    },
+    "st_dao_lineage_defense_2": {
+      "title": "Lee of the Monolith: Immovable as a Mountain",
+      "text": "Seated upon the stone dais behind the monolith at {place}, the roaring gale outside hushes into granite stillness. Through the black rock pulse the principles of bone-forging, iron endurance, sealing, and steadfast defense — all seven Defense lineages standing clear as ramparts.",
+      "log": "{root} meditated upon the dais behind the Unbroken Bastion Monolith at {place}."
+    },
+    "st_dao_lineage_element_1": {
+      "title": "Frost and Geothermal Steam Side by Side",
+      "text": "At a strange spirit convergence in {place}, crystalline frost needles cling beside steaming mineral vents while crisp gusts, faint sparks, and metallic dust orbit a deep fissure without consuming one another. You have stumbled upon a rare Five-Phase Convergence Rift.",
+      "log": "{root} encountered a rare Five-Phase Convergence Rift at {place}."
+    },
+    "st_dao_lineage_element_2": {
+      "title": "Heart of the Rift: Myriad Elemental Currents",
+      "text": "Standing upon the translucent dais within {place}, Metal, Wood, Water, Fire, Earth, Frost, Lightning, Wind, and Light weave like silk ribbons around you. All transformations of nature fold into a single breath, inviting one with keen perception to touch the Element Ways.",
+      "log": "{root} entered the core of the Five-Phase Convergence Rift at {place}."
+    },
+    "st_dao_lineage_heaven_1": {
+      "title": "A Jade Astrolabe Turning Beneath Open Sky",
+      "text": "Upon a windswept terrace at {place}, a sunken white-jade astrolabe turns with silent precision. Though no hand guides it, its concentric rings of Yin-Yang, Four Seasons, and celestial mansions align flawlessly with drifting clouds and high starlight.",
+      "log": "{root} discovered the self-turning Celestial Star-Wheel Observatory at {place}."
+    },
+    "st_dao_lineage_heaven_2": {
+      "title": "Star-Wheel Sanctum: Cycles of Heaven",
+      "text": "Within the column of starlight at {place}, time itself softens: seasons turn, sun and moon balance, and patterns of fate, space, and cosmos trace slender luminous arcs overhead. The ancient observatory opens a window onto the Ways of Heaven.",
+      "log": "{root} stood within the starlight column of the Celestial Star-Wheel Observatory at {place}."
+    },
+    "st_dao_lineage_life_1": {
+      "title": "A Weathered Timber Tea Pavilion by the Water",
+      "text": "Down a quiet lane in {place}, a faded timber pavilion hangs a signboard reading 'One Cup of Red Dust.' Ferrymen, merchants, an old angler, and a wandering knight trade warm laughter inside — strangely, their everyday words echo with quiet Dao resonance in your chest.",
+      "log": "{root} paused at the Red-Dust Mortal Tea Pavilion in {place}."
+    },
+    "st_dao_lineage_life_2": {
+      "title": "Dusk Tea Loft: Seeing The Way in Mortal Dust",
+      "text": "Looking down from the timber loft in {place} as dusk lanterns bloom along the street, ordinary joys and sorrows — a shared cup of wine, a master's nod, a wanderer's ease, a filial vow — turn crystal clear as steeped tea. The Way is not distant; it breathes within life itself.",
+      "log": "{root} gazed upon the dusk lanterns from the Red-Dust Tea Pavilion loft at {place}."
+    },
+    "st_dao_lineage_rules_1": {
+      "title": "A Split Law Tablet Floating Above Ruined Pillars",
+      "text": "Among collapsed pillars at {place}, a black-jade tablet split cleanly in two hovers a finger's breadth above its plinth. Austere ancient script covers its face — precepts of Cause and Effect, Oath, Stillness, Meditation, and Defiance — every stroke heavy as a verdict.",
+      "log": "{root} discovered the floating Broken Heavenly Law Tablet at {place}."
+    },
+    "st_dao_lineage_rules_2": {
+      "title": "Hall of Ancient Law: Forging One's Own Precept",
+      "text": "At the center of the ruined hall in {place}, the two halves of the Law Tablet align for a fleeting heartbeat, casting a stark white radiance straight through your chest. To obey Heaven or defy it, to bind by oath or walk in stillness — the Ways of Rules ask what law you dare uphold.",
+      "log": "{root} witnessed the Broken Heavenly Law Tablet align at {place}."
+    },
+    "st_dao_lineage_soul_1": {
+      "title": "A Bronze Mirror Waiting in Mist-Bound Silence",
+      "text": "Wrapped in white mist at {place}, a gray-stone shrine lies so hushed you can hear your own pulse. Upon its altar stands a verdigris bronze mirror — when you draw near, its face reflects neither robes nor features, only trembling ripples of memory, dream, and spirit.",
+      "log": "{root} discovered the Fog-Shrouded Soul Mirror Shrine at {place}."
+    },
+    "st_dao_lineage_soul_2": {
+      "title": "Soul Mirror Shrine: Beholding the Sea of Spirit",
+      "text": "The mist inside the shrine at {place} settles completely, leaving the bronze mirror clear as autumn moonlight on water. Within its depths shimmer every current of spirit — Soul, Dream, Illusion, Emotion, Bodhi, and the Far Shore — unadorned and honest, opening toward the Ways of Soul.",
+      "log": "{root} faced the clear depths of the Soul Mirror Shrine at {place}."
     }
   }
 }

@@ -47,6 +47,8 @@ var kill_npc_fn: Callable
 var _cached_cfg: Dictionary = {}
 var _player_only_set: Dictionary = {}
 var _tmp_npc_rng: RandomNumberGenerator = null
+var _treasure_opts_checked: bool = false
+var _treasure_has_opts: bool = false
 
 
 func _ensure_cfg_sets(cfg: Dictionary) -> void:
@@ -1241,7 +1243,12 @@ func _apply(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: D
 					return _give(c, _items.herb(str(ing.herb), float(ing.min_age) + 1.0), items)
 			return ""
 		"treasure":
-			return _give(c, _items.treasure(str(fx.treasure)), items)
+			var tid_tr: String = str(fx.treasure)
+			if tid_tr == "dao_slip":
+				var wid_tr: String = str(fx.get("way_id", "")).strip_edges()
+				var tr_item: Dictionary = _make_treasure_item(tid_tr, {"way_id": wid_tr} if wid_tr != "" else {})
+				return _give(c, tr_item, items)
+			return _give(c, _items.treasure(tid_tr), items)
 		"pill":
 			var pid: String = _alchemy.add_pills(c, str(fx.recipe), 0, 1)
 			items.append(pid)
@@ -1561,7 +1568,9 @@ func _apply(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: D
 				return ""
 			var offer_bonus: int = maxi(0, int(fx.get("offer_bonus", 0)))
 			var seed_str: String = str(rctx.get("game_seed", _game_seed()))
-			var offer_ids: Array = DaoWay.roll_glimpse_offer(c, _gd, seed_str, offer_bonus, slot_key)
+			var pref_ways: Array = Array(fx.get("preferred_ways", [])) if fx.get("preferred_ways", null) is Array else []
+			var pref_cat: String = str(fx.get("preferred_category", "")).strip_edges()
+			var offer_ids: Array = DaoWay.roll_glimpse_offer(c, _gd, seed_str, offer_bonus, pref_ways, pref_cat, slot_key)
 			if offer_ids.is_empty():
 				# AC-DAO-17: |E| == 0 skips cleanly without consuming the realm's allowance.
 				warnings.append("dao_glimpse skipped: no eligible Ways remaining")
@@ -2122,6 +2131,32 @@ func _has_mercy_choice(event: Dictionary) -> bool:
 			if t is Dictionary and str((t as Dictionary).get("id", "")) == tid:
 				return bool((t as Dictionary).get("mercy_choice", false))
 	return false
+
+
+func _treasure_accepts_opts() -> bool:
+	if _treasure_opts_checked:
+		return _treasure_has_opts
+	_treasure_opts_checked = true
+	if _items != null:
+		for m in _items.get_method_list():
+			if m is Dictionary and str((m as Dictionary).get("name", "")) == "treasure":
+				_treasure_has_opts = Array((m as Dictionary).get("args", [])).size() >= 2
+				break
+	return _treasure_has_opts
+
+
+func _make_treasure_item(treasure_id: String, opts: Dictionary) -> Dictionary:
+	if opts.is_empty():
+		return _items.treasure(treasure_id)
+	if _treasure_accepts_opts():
+		var item_v: Variant = _items.call("treasure", treasure_id, opts)
+		if item_v is Dictionary:
+			return item_v as Dictionary
+	var fallback: Dictionary = _items.treasure(treasure_id)
+	for k in opts:
+		if not fallback.has(k):
+			fallback[k] = opts[k]
+	return fallback
 
 
 func _give(c: Character, item: Dictionary, items: Array) -> String:

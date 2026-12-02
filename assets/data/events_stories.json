@@ -4830,6 +4830,807 @@
       "log_done": "{player} chứng kiến Trịnh Chu Sa buông sĩ diện cầm bút vẽ nên đạo pháp ấn chân chính trước mặt con gái, ngộ Ấn Đạo.",
       "log_failed": "{player} rời khỏi sạp phù Đào Sa Thị, để cha con Trịnh Chu Sa tự đối diện sự thật.",
       "log_timeout": "Mực chu sa trên sạp gỗ Đào Sa Thị đã khô, nét ấn chuộc lỗi của Trịnh Chu Sa lắng vào chiều chợ."
+    },
+    {
+      "id": "story_dao_lineage_arms",
+      "name": "Cổ Binh Trủng: Bia Kiếm Đao",
+      "priority": false,
+      "once_per_world": true,
+      "npc_capable": false,
+      "budget_mult": 2.0,
+      "items_max": 1,
+      "timeout_seasons": 24,
+      "start": {
+        "mode": "hook",
+        "hook": "on_arrive",
+        "conditions": {
+          "type": "all",
+          "items": [
+            {
+              "type": "realm_min",
+              "scope": "root",
+              "value": 1
+            },
+            {
+              "type": "any",
+              "items": [
+                {
+                  "type": "region_id",
+                  "value": "3"
+                },
+                {
+                  "type": "region_id",
+                  "value": "19"
+                }
+              ]
+            },
+            {
+              "type": "place_kind",
+              "value": [
+                "peak",
+                "gorge",
+                "ruin"
+              ]
+            }
+          ]
+        }
+      },
+      "scopes": {},
+      "variables": {
+        "resonance": {
+          "init": 0,
+          "min": 0,
+          "max": 3
+        }
+      },
+      "stages": [
+        {
+          "id": "s1_omen",
+          "event_id": "st_dao_lineage_arms_1",
+          "conditions": {}
+        },
+        {
+          "id": "s2_sanctum",
+          "event_id": "st_dao_lineage_arms_2",
+          "conditions": {
+            "type": "var_cmp",
+            "scope": "story",
+            "var": "resonance",
+            "op": ">=",
+            "value": 1
+          },
+          "end": "done"
+        }
+      ],
+      "fail_flags": [
+        "story_dao_lineage_arms.abandoned"
+      ],
+      "required_living_scopes": [],
+      "on_scope_death": {},
+      "log_done": "{player} lĩnh hội trọn vẹn binh ý năm mạch tại Cổ Binh Trủng.",
+      "log_failed": "Chuyến tầm cổ binh ý tại Cổ Binh Trủng của {player} dừng lại giữa chừng.",
+      "log_timeout": "Tiếng ngân của tàn binh trên sườn núi dần chìm vào gió đá."
+    },
+    {
+      "id": "story_dao_lineage_arts",
+      "name": "Nguyệt Ảnh Lục Nghệ Đình",
+      "priority": false,
+      "once_per_world": true,
+      "npc_capable": false,
+      "budget_mult": 2.0,
+      "items_max": 1,
+      "timeout_seasons": 24,
+      "start": {
+        "mode": "hook",
+        "hook": "on_arrive",
+        "conditions": {
+          "type": "all",
+          "items": [
+            {
+              "type": "realm_min",
+              "scope": "root",
+              "value": 1
+            },
+            {
+              "type": "any",
+              "items": [
+                {
+                  "type": "region_id",
+                  "value": "12"
+                },
+                {
+                  "type": "region_id",
+                  "value": "18"
+                }
+              ]
+            },
+            {
+              "type": "place_kind",
+              "value": [
+                "city",
+                "lake",
+                "forest"
+              ]
+            }
+          ]
+        }
+      },
+      "scopes": {},
+      "variables": {
+        "resonance": {
+          "init": 0,
+          "min": 0,
+          "max": 3
+        }
+      },
+      "stages": [
+        {
+          "id": "s1_omen",
+          "event_id": "st_dao_lineage_arts_1",
+          "conditions": {}
+        },
+        {
+          "id": "s2_sanctum",
+          "event_id": "st_dao_lineage_arts_2",
+          "conditions": {
+            "type": "var_cmp",
+            "scope": "story",
+            "var": "resonance",
+            "op": ">=",
+            "value": 1
+          },
+          "end": "done"
+        }
+      ],
+      "fail_flags": [
+        "story_dao_lineage_arts.abandoned"
+      ],
+      "required_living_scopes": [],
+      "on_scope_death": {},
+      "log_done": "{player} lĩnh hội nhã ý cổ truyền tại Nguyệt Ảnh Lục Nghệ Đình.",
+      "log_failed": "Duyên thưởng nghệ tại Nguyệt Ảnh Lục Nghệ Đình của {player} khép lại sớm.",
+      "log_timeout": "Ánh trăng và tiếng cầm mơ hồ nơi cổ đình tan dần theo mùa mưa."
+    },
+    {
+      "id": "story_dao_lineage_companion",
+      "name": "Long Thú Minh Ước Đàn",
+      "priority": false,
+      "once_per_world": true,
+      "npc_capable": false,
+      "budget_mult": 2.0,
+      "items_max": 1,
+      "timeout_seasons": 24,
+      "start": {
+        "mode": "hook",
+        "hook": "on_arrive",
+        "conditions": {
+          "type": "all",
+          "items": [
+            {
+              "type": "realm_min",
+              "scope": "root",
+              "value": 1
+            },
+            {
+              "type": "any",
+              "items": [
+                {
+                  "type": "region_id",
+                  "value": "4"
+                },
+                {
+                  "type": "region_id",
+                  "value": "16"
+                }
+              ]
+            },
+            {
+              "type": "place_kind",
+              "value": [
+                "beast_lair",
+                "forest",
+                "island"
+              ]
+            }
+          ]
+        }
+      },
+      "scopes": {},
+      "variables": {
+        "resonance": {
+          "init": 0,
+          "min": 0,
+          "max": 3
+        }
+      },
+      "stages": [
+        {
+          "id": "s1_omen",
+          "event_id": "st_dao_lineage_companion_1",
+          "conditions": {}
+        },
+        {
+          "id": "s2_sanctum",
+          "event_id": "st_dao_lineage_companion_2",
+          "conditions": {
+            "type": "var_cmp",
+            "scope": "story",
+            "var": "resonance",
+            "op": ">=",
+            "value": 1
+          },
+          "end": "done"
+        }
+      ],
+      "fail_flags": [
+        "story_dao_lineage_companion.abandoned"
+      ],
+      "required_living_scopes": [],
+      "on_scope_death": {},
+      "log_done": "{player} lĩnh hội cổ ước đồng hành tại Long Thú Minh Ước Đàn.",
+      "log_failed": "Ngươi rút bước trước khi chạm tới tâm ấn của Long Thú Minh Ước Đàn.",
+      "log_timeout": "Hào quang ấm áp trên tế đàn cổ giữa rừng sâu đã tạm ngủ yên."
+    },
+    {
+      "id": "story_dao_lineage_craft",
+      "name": "Cửu Lô Công Tượng Di Chỉ",
+      "priority": false,
+      "once_per_world": true,
+      "npc_capable": false,
+      "budget_mult": 2.0,
+      "items_max": 1,
+      "timeout_seasons": 24,
+      "start": {
+        "mode": "hook",
+        "hook": "on_arrive",
+        "conditions": {
+          "type": "all",
+          "items": [
+            {
+              "type": "realm_min",
+              "scope": "root",
+              "value": 1
+            },
+            {
+              "type": "any",
+              "items": [
+                {
+                  "type": "region_id",
+                  "value": "20"
+                },
+                {
+                  "type": "region_id",
+                  "value": "7"
+                }
+              ]
+            },
+            {
+              "type": "place_kind",
+              "value": [
+                "city",
+                "market",
+                "lava_vent"
+              ]
+            }
+          ]
+        }
+      },
+      "scopes": {},
+      "variables": {
+        "resonance": {
+          "init": 0,
+          "min": 0,
+          "max": 3
+        }
+      },
+      "stages": [
+        {
+          "id": "s1_omen",
+          "event_id": "st_dao_lineage_craft_1",
+          "conditions": {}
+        },
+        {
+          "id": "s2_sanctum",
+          "event_id": "st_dao_lineage_craft_2",
+          "conditions": {
+            "type": "var_cmp",
+            "scope": "story",
+            "var": "resonance",
+            "op": ">=",
+            "value": 1
+          },
+          "end": "done"
+        }
+      ],
+      "fail_flags": [
+        "story_dao_lineage_craft.abandoned"
+      ],
+      "required_living_scopes": [],
+      "on_scope_death": {},
+      "log_done": "{player} lĩnh hội tinh túy đan, bảo và trận tại Cửu Lô Công Tượng Di Chỉ.",
+      "log_failed": "Chuyến khảo cứu Cửu Lô Công Tượng Di Chỉ của {player} dừng lại giữa chừng.",
+      "log_timeout": "Hơi ấm còn sót trong chín lò cổ đã nguội lạnh theo năm tháng."
+    },
+    {
+      "id": "story_dao_lineage_defense",
+      "name": "Bất Bại Thành Lũy Cự Bi",
+      "priority": false,
+      "once_per_world": true,
+      "npc_capable": false,
+      "budget_mult": 2.0,
+      "items_max": 1,
+      "timeout_seasons": 24,
+      "start": {
+        "mode": "hook",
+        "hook": "on_arrive",
+        "conditions": {
+          "type": "all",
+          "items": [
+            {
+              "type": "realm_min",
+              "scope": "root",
+              "value": 1
+            },
+            {
+              "type": "any",
+              "items": [
+                {
+                  "type": "region_id",
+                  "value": "15"
+                },
+                {
+                  "type": "region_id",
+                  "value": "8"
+                }
+              ]
+            },
+            {
+              "type": "place_kind",
+              "value": [
+                "peak",
+                "gorge",
+                "ruin"
+              ]
+            }
+          ]
+        }
+      },
+      "scopes": {},
+      "variables": {
+        "resonance": {
+          "init": 0,
+          "min": 0,
+          "max": 3
+        }
+      },
+      "stages": [
+        {
+          "id": "s1_omen",
+          "event_id": "st_dao_lineage_defense_1",
+          "conditions": {}
+        },
+        {
+          "id": "s2_sanctum",
+          "event_id": "st_dao_lineage_defense_2",
+          "conditions": {
+            "type": "var_cmp",
+            "scope": "story",
+            "var": "resonance",
+            "op": ">=",
+            "value": 1
+          },
+          "end": "done"
+        }
+      ],
+      "fail_flags": [
+        "story_dao_lineage_defense.abandoned"
+      ],
+      "required_living_scopes": [],
+      "on_scope_death": {},
+      "log_done": "{player} lĩnh hội ý chí bất động như sơn tại Bất Bại Thành Lũy Cự Bi.",
+      "log_failed": "Ngươi rời khỏi Bất Bại Thành Lũy Cự Bi trước khi thử sức trước cổ bia.",
+      "log_timeout": "Cơn gió cát lại phủ dày quanh chân Bất Bại Cự Bi."
+    },
+    {
+      "id": "story_dao_lineage_element",
+      "name": "Ngũ Hành Giao Hội Khe Nứt",
+      "priority": false,
+      "once_per_world": true,
+      "npc_capable": false,
+      "budget_mult": 2.0,
+      "items_max": 1,
+      "timeout_seasons": 24,
+      "start": {
+        "mode": "hook",
+        "hook": "on_arrive",
+        "conditions": {
+          "type": "all",
+          "items": [
+            {
+              "type": "realm_min",
+              "scope": "root",
+              "value": 1
+            },
+            {
+              "type": "any",
+              "items": [
+                {
+                  "type": "region_id",
+                  "value": "2"
+                },
+                {
+                  "type": "region_id",
+                  "value": "9"
+                }
+              ]
+            },
+            {
+              "type": "place_kind",
+              "value": [
+                "volcano",
+                "hot_spring",
+                "spirit_vein"
+              ]
+            }
+          ]
+        }
+      },
+      "scopes": {},
+      "variables": {
+        "resonance": {
+          "init": 0,
+          "min": 0,
+          "max": 3
+        }
+      },
+      "stages": [
+        {
+          "id": "s1_omen",
+          "event_id": "st_dao_lineage_element_1",
+          "conditions": {}
+        },
+        {
+          "id": "s2_sanctum",
+          "event_id": "st_dao_lineage_element_2",
+          "conditions": {
+            "type": "var_cmp",
+            "scope": "story",
+            "var": "resonance",
+            "op": ">=",
+            "value": 1
+          },
+          "end": "done"
+        }
+      ],
+      "fail_flags": [
+        "story_dao_lineage_element.abandoned"
+      ],
+      "required_living_scopes": [],
+      "on_scope_death": {},
+      "log_done": "{player} lĩnh hội sự luân chuyển ngũ hành tại Ngũ Hành Giao Hội Khe Nứt.",
+      "log_failed": "Ngươi rời khỏi Ngũ Hành Giao Hội Khe Nứt trước khi bước vào lõi linh mạch.",
+      "log_timeout": "Ngũ sắc linh quang nơi khe nứt băng hỏa đã khép lại theo mùa."
+    },
+    {
+      "id": "story_dao_lineage_heaven",
+      "name": "Thiên Tinh Luân Quan Đài",
+      "priority": false,
+      "once_per_world": true,
+      "npc_capable": false,
+      "budget_mult": 2.0,
+      "items_max": 1,
+      "timeout_seasons": 24,
+      "start": {
+        "mode": "hook",
+        "hook": "on_arrive",
+        "conditions": {
+          "type": "all",
+          "items": [
+            {
+              "type": "realm_min",
+              "scope": "root",
+              "value": 1
+            },
+            {
+              "type": "any",
+              "items": [
+                {
+                  "type": "region_id",
+                  "value": "11"
+                },
+                {
+                  "type": "region_id",
+                  "value": "14"
+                }
+              ]
+            },
+            {
+              "type": "place_kind",
+              "value": [
+                "peak",
+                "blessed_land",
+                "spirit_vein"
+              ]
+            }
+          ]
+        }
+      },
+      "scopes": {},
+      "variables": {
+        "resonance": {
+          "init": 0,
+          "min": 0,
+          "max": 3
+        }
+      },
+      "stages": [
+        {
+          "id": "s1_omen",
+          "event_id": "st_dao_lineage_heaven_1",
+          "conditions": {}
+        },
+        {
+          "id": "s2_sanctum",
+          "event_id": "st_dao_lineage_heaven_2",
+          "conditions": {
+            "type": "var_cmp",
+            "scope": "story",
+            "var": "resonance",
+            "op": ">=",
+            "value": 1
+          },
+          "end": "done"
+        }
+      ],
+      "fail_flags": [
+        "story_dao_lineage_heaven.abandoned"
+      ],
+      "required_living_scopes": [],
+      "on_scope_death": {},
+      "log_done": "{player} lĩnh hội tuần hoàn tinh tú và thiên thời tại Thiên Tinh Luân Quan Đài.",
+      "log_failed": "Ngươi rời khỏi Thiên Tinh Luân Quan Đài trước khi sao đêm định vị.",
+      "log_timeout": "Tinh bàn ngọc thạch trên quan đài lại chìm dưới màn mây cao."
+    },
+    {
+      "id": "story_dao_lineage_life",
+      "name": "Hồng Trần Nhân Gian Trà Quán",
+      "priority": false,
+      "once_per_world": true,
+      "npc_capable": false,
+      "budget_mult": 2.0,
+      "items_max": 1,
+      "timeout_seasons": 24,
+      "start": {
+        "mode": "hook",
+        "hook": "on_arrive",
+        "conditions": {
+          "type": "all",
+          "items": [
+            {
+              "type": "realm_min",
+              "scope": "root",
+              "value": 1
+            },
+            {
+              "type": "any",
+              "items": [
+                {
+                  "type": "region_id",
+                  "value": "5"
+                },
+                {
+                  "type": "region_id",
+                  "value": "13"
+                }
+              ]
+            },
+            {
+              "type": "place_kind",
+              "value": [
+                "town",
+                "city",
+                "lake"
+              ]
+            }
+          ]
+        }
+      },
+      "scopes": {},
+      "variables": {
+        "resonance": {
+          "init": 0,
+          "min": 0,
+          "max": 3
+        }
+      },
+      "stages": [
+        {
+          "id": "s1_omen",
+          "event_id": "st_dao_lineage_life_1",
+          "conditions": {}
+        },
+        {
+          "id": "s2_sanctum",
+          "event_id": "st_dao_lineage_life_2",
+          "conditions": {
+            "type": "var_cmp",
+            "scope": "story",
+            "var": "resonance",
+            "op": ">=",
+            "value": 1
+          },
+          "end": "done"
+        }
+      ],
+      "fail_flags": [
+        "story_dao_lineage_life.abandoned"
+      ],
+      "required_living_scopes": [],
+      "on_scope_death": {},
+      "log_done": "{player} lĩnh hội nhân sinh đại đạo giữa hương trà tại Hồng Trần Trà Quán.",
+      "log_failed": "Ngươi đặt chén trà xuống và rời khỏi Hồng Trần Trà Quán từ sớm.",
+      "log_timeout": "Quán trà nhỏ ven bến nước đã đổi chủ, chỉ còn thoảng hương trà cũ."
+    },
+    {
+      "id": "story_dao_lineage_rules",
+      "name": "Thiên Luật Tàn Bi Cổ Điện",
+      "priority": false,
+      "once_per_world": true,
+      "npc_capable": false,
+      "budget_mult": 2.0,
+      "items_max": 1,
+      "timeout_seasons": 24,
+      "start": {
+        "mode": "hook",
+        "hook": "on_arrive",
+        "conditions": {
+          "type": "all",
+          "items": [
+            {
+              "type": "realm_min",
+              "scope": "root",
+              "value": 1
+            },
+            {
+              "type": "any",
+              "items": [
+                {
+                  "type": "region_id",
+                  "value": "6"
+                },
+                {
+                  "type": "region_id",
+                  "value": "17"
+                }
+              ]
+            },
+            {
+              "type": "place_kind",
+              "value": [
+                "ruin",
+                "gorge",
+                "peak"
+              ]
+            }
+          ]
+        }
+      },
+      "scopes": {},
+      "variables": {
+        "resonance": {
+          "init": 0,
+          "min": 0,
+          "max": 3
+        }
+      },
+      "stages": [
+        {
+          "id": "s1_omen",
+          "event_id": "st_dao_lineage_rules_1",
+          "conditions": {}
+        },
+        {
+          "id": "s2_sanctum",
+          "event_id": "st_dao_lineage_rules_2",
+          "conditions": {
+            "type": "var_cmp",
+            "scope": "story",
+            "var": "resonance",
+            "op": ">=",
+            "value": 1
+          },
+          "end": "done"
+        }
+      ],
+      "fail_flags": [
+        "story_dao_lineage_rules.abandoned"
+      ],
+      "required_living_scopes": [],
+      "on_scope_death": {},
+      "log_done": "{player} lĩnh hội phép tắc thượng cổ tại Thiên Luật Tàn Bi Cổ Điện.",
+      "log_failed": "Ngươi rời khỏi cổ điện trước khi hai nửa Thiên Luật Tàn Bi khép lại.",
+      "log_timeout": "Hai nửa tàn bi nơi cổ điện đã rơi trở về bệ đá im lìm."
+    },
+    {
+      "id": "story_dao_lineage_soul",
+      "name": "Vụ Ảnh Hồn Kính Cổ Từ",
+      "priority": false,
+      "once_per_world": true,
+      "npc_capable": false,
+      "budget_mult": 2.0,
+      "items_max": 1,
+      "timeout_seasons": 24,
+      "start": {
+        "mode": "hook",
+        "hook": "on_arrive",
+        "conditions": {
+          "type": "all",
+          "items": [
+            {
+              "type": "realm_min",
+              "scope": "root",
+              "value": 1
+            },
+            {
+              "type": "any",
+              "items": [
+                {
+                  "type": "region_id",
+                  "value": "1"
+                },
+                {
+                  "type": "region_id",
+                  "value": "10"
+                }
+              ]
+            },
+            {
+              "type": "place_kind",
+              "value": [
+                "forest",
+                "lake",
+                "island",
+                "ruin"
+              ]
+            }
+          ]
+        }
+      },
+      "scopes": {},
+      "variables": {
+        "resonance": {
+          "init": 0,
+          "min": 0,
+          "max": 3
+        }
+      },
+      "stages": [
+        {
+          "id": "s1_omen",
+          "event_id": "st_dao_lineage_soul_1",
+          "conditions": {}
+        },
+        {
+          "id": "s2_sanctum",
+          "event_id": "st_dao_lineage_soul_2",
+          "conditions": {
+            "type": "var_cmp",
+            "scope": "story",
+            "var": "resonance",
+            "op": ">=",
+            "value": 1
+          },
+          "end": "done"
+        }
+      ],
+      "fail_flags": [
+        "story_dao_lineage_soul.abandoned"
+      ],
+      "required_living_scopes": [],
+      "on_scope_death": {},
+      "log_done": "{player} soi thấu thức hải và lĩnh hội hồn đạo tại Vụ Ảnh Hồn Kính Cổ Từ.",
+      "log_failed": "Ngươi quay bước khỏi Vụ Ảnh Hồn Kính Cổ Từ giữa màn sương dày.",
+      "log_timeout": "Sương lạnh lại phủ kín ngôi cổ từ, che mờ mặt gương đồng cổ."
     }
   ],
   "events": [
@@ -15645,6 +16446,2996 @@
                 "status": "failed"
               }
             ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_dao_lineage_arms_1",
+      "kind": "story",
+      "story_id": "story_dao_lineage_arms",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Tàn binh ngân vang trước thạch bi cổ",
+      "text": "Giữa vách đá phong hóa ở {place}, hàng chục lưỡi kiếm, đao và mũi thương gãy cắm sâu quanh một tấm thạch bi xám lạnh. Khi bước chân ngươi chạm rìa bãi đá, mặt bia khẽ rung lên từng đợt binh khí sắc bén — dấu ấn của một tòa Cổ Binh Trủng quy tụ năm mạch binh đạo thượng cổ.",
+      "log": "{root} phát hiện tấm bia Cổ Binh Trủng ngân vang binh ý tại {place}.",
+      "choices": [
+        {
+          "label": "Vận chân khí đón lấy luồng binh ý sắc bén (Căn cốt)",
+          "tags": [
+            "diligent",
+            "bold"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Kinh mạch ngươi căng như dây cung rồi dịu xuống, mặt bia nứt nhẹ để lộ lối vào thạch đài sâu bên trong.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              },
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "resonance",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_sanctum"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Binh phong lướt qua khiến khí huyết ngươi chao đảo nhẹ, nhưng ấn ký dẫn vào nội đài vẫn chịu mở ra.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 10
+              },
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "resonance",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_sanctum"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chậm rãi quan sát từng vết chém trên bia để tìm mạch mở",
+          "tags": [
+            "humble",
+            "diligent"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi lần theo vết đao kiếm giao nhau trên mặt đá và nhận ra cơ quan dẫn tới nội đài phía sau.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "resonance",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_sanctum"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Thu bước lui khỏi bãi tàn binh đầy sát khí",
+          "tags": [
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi không muốn mạo hiểm với cổ sát khí nên lặng lẽ rời khỏi bãi đá.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "story",
+                "flag": "story_dao_lineage_arms.abandoned"
+              },
+              {
+                "type": "story_end",
+                "status": "failed"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_dao_lineage_arms_2",
+      "kind": "story",
+      "story_id": "story_dao_lineage_arms",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Nội đài Cổ Binh: Ngũ Mạch Đồng Minh",
+      "text": "Phía sau tấm bia tại {place} là một thạch đài tròn khắc năm đạo ấn: Kiếm, Đao, Thương, Chưởng và Xạ. Mỗi khi gió núi thổi qua kẽ đá, năm luồng binh ý cùng vang lên như trống trận trầm hùng, chờ người hữu duyên chọn lấy một mạch làm căn cơ hoặc khắc ghi đạo vận cổ xưa.",
+      "log": "{root} bước vào nội đài Cổ Binh Trủng và cảm ứng ngũ mạch binh đạo tại {place}.",
+      "choices": [
+        {
+          "label": "Quán chiếu ngũ mạch binh ý để khai mở Ngộ Đạo (Ngộ tính)",
+          "tags": [
+            "diligent",
+            "bold"
+          ],
+          "show_conditions": {
+            "type": "player_can_glimpse_way",
+            "category": "arms"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Năm luồng binh quang giao thoa trong thức hải, mở ra trước mắt ngươi ngưỡng cửa của chư mạch Binh Đạo!",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "preferred_category": "arms",
+                "offer_bonus": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.14,
+                  0.22
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Binh ý quá mãnh liệt khiến thần thức chao đảo; ánh sáng trên thạch đài tạm lắng, để lại chút tâm đắc.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.12
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lấy binh đạo sẵn có cộng minh cùng cổ bia (Đạo tâm)",
+          "tags": [
+            "diligent",
+            "devout"
+          ],
+          "show_conditions": {
+            "type": "player_has_way",
+            "category": "arms"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Đạo ý trong thân ngươi hòa làm một với tiếng ngân cổ xưa, gột sạch tạp niệm và khai thông một điểm đạo cơ mới.",
+            "effects": [
+              {
+                "type": "tree_point",
+                "amount": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.22,
+                  0.34
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -6
+              }
+            ]
+          },
+          "failure": {
+            "text": "Binh ý của ngươi chỉ chạm được tầng ngoài của cổ bia, song vẫn giúp tu vi thêm phần sắc bén.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chép lại tàn ấn binh đạo vào một mảnh Đạo Giản (Ngộ tính)",
+          "tags": [
+            "pragmatic",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi tĩnh tâm dẫn thần thức khắc trọn dư vận binh đạo lên ngọc giản, thu được một mảnh Đạo Giản quý giá.",
+            "effects": [
+              {
+                "type": "treasure",
+                "treasure": "dao_slip"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Lưỡi khí vô hình làm nét khắc chệch hướng; ngươi đành dừng tay dưỡng thần.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.1
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Bái tạ tiền nhân rồi lặng lẽ rời khỏi thạch đài",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi chắp tay kính lễ trước cổ binh rồi nhẹ bước xuống núi.",
+            "effects": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_dao_lineage_arts_1",
+      "kind": "story",
+      "story_id": "story_dao_lineage_arts",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Tiếng cầm mờ ảo dưới mái đình cũ",
+      "text": "Giữa màn sương bạc tại {place}, một ngôi cổ đình mái cong hiện ra bên mặt nước tĩnh. Trên án đá đặt cây cổ cầm đứt dây, bàn cờ vây đang dang dở và bức thủy mặc phai mực — vậy mà gió đêm lướt qua vẫn ngân lên nhịp điệu thanh nhã như có bậc danh sĩ vừa rời bước.",
+      "log": "{root} bắt gặp Nguyệt Ảnh cổ đình vang lên dư âm cầm kỳ thi họa tại {place}.",
+      "choices": [
+        {
+          "label": "Hòa nhịp hơi thở theo tiếng gió cầm và nước cờ (Mị lực)",
+          "tags": [
+            "diligent",
+            "bold"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Mặt nước quanh đình khẽ gợn sóng bạc, mở ra bức bình phong ánh trăng dẫn tới chính điện nghệ đạo.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              },
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "resonance",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_sanctum"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Ngươi hơi lỡ nhịp thanh âm khiến tâm thần xao động nhẹ, nhưng bức bình phong ánh trăng vẫn chậm rãi mở lối.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 4
+              },
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "resonance",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_sanctum"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lặng lẽ đặt một quân cờ trắng xuống góc bàn rồi chờ biến hóa",
+          "tags": [
+            "humble",
+            "diligent"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Quân cờ chạm đá phát tiếng trong trẻo, màn sương trước cổ đình tự tách làm hai lối.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "resonance",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_sanctum"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Ngắm cảnh thoáng qua rồi rời bước khỏi bờ sương",
+          "tags": [
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi giữ sự yên tĩnh cho ngôi đình cổ rồi quay lưng rời đi.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "story",
+                "flag": "story_dao_lineage_arts.abandoned"
+              },
+              {
+                "type": "story_end",
+                "status": "failed"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_dao_lineage_arts_2",
+      "kind": "story",
+      "story_id": "story_dao_lineage_arts",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Nguyệt Ảnh Đình: Nhã Đạo Quy Nhất",
+      "text": "Trong gian chính của Nguyệt Ảnh Đình tại {place}, ánh trăng phản chiếu trên mặt đá đen tạo nên bóng cầm, bóng cờ, nét bút, vũ ảnh và thi văn hòa quyện không chút rời rạc. Tàn ý của chư mạch Nghệ Đạo lơ lửng giữa không trung, chờ người biết thưởng thức thanh âm ẩn sau vạn vật.",
+      "log": "{root} bước vào gian chính Nguyệt Ảnh Lục Nghệ Đình tại {place}.",
+      "choices": [
+        {
+          "label": "Mượn bóng trăng quán chiếu chư mạch Nghệ Đạo (Ngộ tính)",
+          "tags": [
+            "diligent",
+            "bold"
+          ],
+          "show_conditions": {
+            "type": "player_can_glimpse_way",
+            "category": "arts"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Từng nét mực và khúc nhạc tan vào thức hải, mở rộng ngưỡng cửa chư mạch Nghệ Đạo trước mắt ngươi!",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "preferred_category": "arts",
+                "offer_bonus": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.14,
+                  0.22
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Ý cảnh quá tinh vi khiến ngươi khó nắm trọn trong một niệm, nhưng dư âm thanh nhã vẫn bồi đắp tu vi.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.12
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lấy nghệ đạo đã ngộ đối họa cùng ánh trăng (Mị lực)",
+          "tags": [
+            "diligent",
+            "devout"
+          ],
+          "show_conditions": {
+            "type": "player_has_way",
+            "category": "arts"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Khí chất tao nhã của ngươi khiến cả cổ đình ngân vang hòa âm, rửa sạch tâm ma và khai thông một điểm đạo cơ.",
+            "effects": [
+              {
+                "type": "tree_point",
+                "amount": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.22,
+                  0.34
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -6
+              }
+            ]
+          },
+          "failure": {
+            "text": "Nét hòa âm chỉ vang lên nửa khúc rồi tắt, song vẫn giúp đạo tâm ngươi thêm khoáng đạt.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Thu lấy dư vận thanh nhã khắc vào Đạo Giản (Ngộ tính)",
+          "tags": [
+            "pragmatic",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi dùng linh thức vẽ lại nhịp điệu hài hòa ấy lên ngọc giản, giữ trọn một mảnh Đạo Giản tinh tế.",
+            "effects": [
+              {
+                "type": "treasure",
+                "treasure": "dao_slip"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Bóng trăng khẽ tan trước khi nét khắc hoàn tất, khiến tâm thần ngươi hơi hao tổn.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.1
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Vái nhẹ cổ đình rồi rời bước giữa màn sương đêm",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi khẽ cúi chào di tích thanh nhã rồi tiếp tục hành trình.",
+            "effects": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_dao_lineage_companion_1",
+      "kind": "story",
+      "story_id": "story_dao_lineage_companion",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Tế đàn cổ khắc vảy rồng và dấu chân linh thú",
+      "text": "Sâu trong tán rừng rậm tại {place}, một tế đàn đá xanh phủ đầy dây leo bỗng tỏa hơi ấm lạ thường. Mặt đàn khắc hình giao long cuộn mây, bách thú chầu nguyệt cùng hai bóng người song hành phản chiếu — di tích từ thuở tu sĩ và linh thú kết minh ước đồng sinh cộng tử.",
+      "log": "{root} tìm thấy Long Thú Minh Ước Đàn ẩn sâu giữa {place}.",
+      "choices": [
+        {
+          "label": "Tỏa thần hồn ôn hòa thăm dò minh ước cổ (Thần hồn)",
+          "tags": [
+            "diligent",
+            "bold"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Phù văn trên mặt đàn sáng rực dịu êm, hé mở vòng đá trung tâm đầy linh khí nguyên sơ.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              },
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "resonance",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_sanctum"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Tiếng gầm cổ xưa vang vọng làm thần hồn ngươi hơi chấn động, nhưng lối vào đàn trung tâm vẫn hiện rõ.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 4
+              },
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "resonance",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_sanctum"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đặt lòng bàn tay lên mặt đá, giữ tâm ý ngay thẳng không lấn át",
+          "tags": [
+            "humble",
+            "diligent"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Hơi ấm từ cổ đàn lan qua cánh tay, dẫn ngươi tiến vào tầng trong của minh ước đàn.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "resonance",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_sanctum"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Không quấy rầy cổ đàn mà nhẹ bước rút khỏi rừng sâu",
+          "tags": [
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi thu liễm khí tức rồi lặng lẽ rời khỏi khu rừng tĩnh mịch.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "story",
+                "flag": "story_dao_lineage_companion.abandoned"
+              },
+              {
+                "type": "story_end",
+                "status": "failed"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_dao_lineage_companion_2",
+      "kind": "story",
+      "story_id": "story_dao_lineage_companion",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Minh Ước Đàn: Tiếng Gọi Đồng Hành",
+      "text": "Giữa tâm đàn tại {place}, ba luồng hư ảnh Long, Thú và Phân Thân xoay tròn quanh một khối ngọc trụ ấm nóng. Không có uy áp cưỡng cầu, chỉ có đạo lý tương thông giữa chủ và bạn, giữa bản tôn và hóa ảnh, mời ngươi cảm ngộ một mạch Đồng Hành Đạo cổ xưa.",
+      "log": "{root} bước vào tâm đàn Long Thú Minh Ước Đàn tại {place}.",
+      "choices": [
+        {
+          "label": "Mở rộng thần thức cảm ứng đạo lý đồng hành (Thần hồn)",
+          "tags": [
+            "diligent",
+            "bold"
+          ],
+          "show_conditions": {
+            "type": "player_can_glimpse_way",
+            "category": "companion"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Long ngâm thú khiếu vang lên hòa điệu trong thức hải, mở ra ngưỡng cửa các mạch Đồng Hành Đạo!",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "preferred_category": "companion",
+                "offer_bonus": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.14,
+                  0.22
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Ba luồng ý niệm giao thoa quá mạnh làm ngươi hụt hơi, nhưng dư vận ấm áp vẫn giúp tu vi tinh tiến.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.12
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lấy tâm ấn đồng hành sẵn có đáp lời cổ đàn (Mị lực)",
+          "tags": [
+            "diligent",
+            "devout"
+          ],
+          "show_conditions": {
+            "type": "player_has_way",
+            "category": "companion"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Hào quang trên ngọc trụ hòa quyện cùng đạo tâm ngươi, xua tan phiền muộn và khai mở một điểm đạo cơ.",
+            "effects": [
+              {
+                "type": "tree_point",
+                "amount": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.22,
+                  0.34
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -6
+              }
+            ]
+          },
+          "failure": {
+            "text": "Cộng hưởng chỉ thoáng qua như gió rừng, nhưng cũng đủ khiến tâm thần ngươi thêm vững chãi.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Ghi lại cổ ước đồng hành vào một mảnh Đạo Giản (Thần hồn)",
+          "tags": [
+            "pragmatic",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi dẫn thần hồn chép lại mạch ấn minh ước lên ngọc giản, thu về một mảnh Đạo Giản nguyên vẹn.",
+            "effects": [
+              {
+                "type": "treasure",
+                "treasure": "dao_slip"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Khí tức cổ thú chợt cuộn lên làm nét khắc đứt quãng; ngươi đành thu tay điều tức.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.1
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chắp tay kính lễ cổ ước rồi rời khỏi khu rừng",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi để lại sự tĩnh lặng cho tế đàn cổ rồi tiếp tục hành trình.",
+            "effects": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_dao_lineage_craft_1",
+      "kind": "story",
+      "story_id": "story_dao_lineage_craft",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Chín tòa cổ lô xếp thành vòng trận",
+      "text": "Tại một góc phế tích gần {place}, chín tòa lò đồng đen phủ tro bụi xếp thành vòng tròn nghiêm cẩn. Lòng lò nguội ngắt nhưng mặt đất quanh chân lò vẫn còn nguyên rãnh dẫn địa hỏa, vết búa rèn bảo khí và những nét trận văn tinh mật của bậc đại công tượng thời cổ.",
+      "log": "{root} phát hiện chín tòa cổ lô công tượng xếp thành trận thế tại {place}.",
+      "choices": [
+        {
+          "label": "Phân tích mạch dẫn địa hỏa và trận văn dưới chân lò (Ngộ tính)",
+          "tags": [
+            "diligent",
+            "bold"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi nhận ra nút giao của chín lò, khẽ xoay chốt đá mở ra căn thạch thất trung tâm bên dưới.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              },
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "resonance",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_sanctum"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Một luồng nhiệt khí cũ phụt lên từ kẽ đá làm ngươi bỏng rát nhẹ, nhưng cửa thạch thất vẫn hé mở.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 10
+              },
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "resonance",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_sanctum"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lau sạch tro bụi trên thành lò để lần theo ký hiệu hướng dẫn",
+          "tags": [
+            "humble",
+            "diligent"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Những nét khắc rõ dần dưới lớp tro, chỉ thẳng lối bước vào lò tâm bên trong.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "resonance",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_sanctum"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Không động vào cơ quan cổ xưa mà rời khỏi di chỉ",
+          "tags": [
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi ngại trận văn cũ ẩn họa nên lặng lẽ rời bước.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "story",
+                "flag": "story_dao_lineage_craft.abandoned"
+              },
+              {
+                "type": "story_end",
+                "status": "failed"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_dao_lineage_craft_2",
+      "kind": "story",
+      "story_id": "story_dao_lineage_craft",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Lò Tâm Cửu Lô: Đan Bảo Trận Đồng Nguyên",
+      "text": "Trong thạch thất trung tâm tại {place}, ánh lửa hư ảo bùng lên không tỏa khói nóng, chiếu rõ ba trụ ngọc khắc tinh hoa Đan Đạo, Kỹ Đạo và Trận Đạo. Hỏa hầu luyện đan, nhịp búa luyện bảo và điểm mắt bày trận bỗng hiện ra chung một nguyên lý chế hóa vạn vật.",
+      "log": "{root} bước vào lò tâm Cửu Lô và chứng kiến tinh hoa Đan, Kỹ, Trận tại {place}.",
+      "choices": [
+        {
+          "label": "Quán chiếu nguyên lý chế hóa để mở Ngộ Đạo Công Nghệ (Ngộ tính)",
+          "tags": [
+            "diligent",
+            "bold"
+          ],
+          "show_conditions": {
+            "type": "player_can_glimpse_way",
+            "category": "craft"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Hỏa quang trong lò tâm hòa nhập thức hải, mở ra trước mắt ngươi ngưỡng cửa chư mạch Công Nghệ Đạo!",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "preferred_category": "craft",
+                "offer_bonus": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.14,
+                  0.22
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Cấu trúc trận văn quá phức tạp khiến thần thức mỏi mệt; ngươi thu lại được đôi phần tâm đắc.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.12
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lấy công phu đan bảo trận sẵn có đối chiếu cùng cửu lô (Căn cốt)",
+          "tags": [
+            "diligent",
+            "devout"
+          ],
+          "show_conditions": {
+            "type": "player_has_way",
+            "category": "craft"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Khí lực vững vàng giúp ngươi dung hợp trọn vẹn bí quyết cổ nhân, thanh tĩnh tâm thần và khai thông một điểm đạo cơ.",
+            "effects": [
+              {
+                "type": "tree_point",
+                "amount": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.22,
+                  0.34
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -6
+              }
+            ]
+          },
+          "failure": {
+            "text": "Hỏa hầu hư ảo vụt tắt hơi sớm, song vẫn giúp nền tảng tu vi ngươi thêm chắc chắn.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chép lại đồ hình công tượng vào một mảnh Đạo Giản (Ngộ tính)",
+          "tags": [
+            "pragmatic",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi khắc tỉ mỉ mạch trận và hỏa quyết lên ngọc giản, thu được một mảnh Đạo Giản quý giá.",
+            "effects": [
+              {
+                "type": "treasure",
+                "treasure": "dao_slip"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Tia lửa tàn nhảy loạn làm nét khắc gián đoạn; ngươi đành dừng tay thu khí.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.1
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Cảm tạ di trạch tiền nhân rồi rời khỏi di chỉ",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi thu dọn bước chân, để chín tòa cổ lô tiếp tục ngủ yên.",
+            "effects": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_dao_lineage_defense_1",
+      "kind": "story",
+      "story_id": "story_dao_lineage_defense",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Cự bi hắc thạch sừng sững giữa gió bão",
+      "text": "Giữa khe núi lộng gió ở {place}, một khối cự bi đá đen cao hàng trượng đứng trơ gan giữa những bức tường đổ nát. Mặt đá chằng chịt vết sét đánh và dấu kiếm chém từ ngàn năm trước nhưng không hề sứt mẻ — khí thế trầm nặng như tòa thành lũy không gì lay chuyển nổi.",
+      "log": "{root} dừng bước trước Bất Bại Thành Lũy Cự Bi sừng sững tại {place}.",
+      "choices": [
+        {
+          "label": "Đứng thẳng trước luồng gió áp từ mặt cự bi (Căn cốt)",
+          "tags": [
+            "diligent",
+            "bold"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Khí huyết ngươi vững như bàn thạch; dưới chân bia chợt mở ra một bệ đá khắc cổ văn thủ ngự.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              },
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "resonance",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_sanctum"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Sức nặng vô hình ép lồng ngực ngươi đau âm ỉ, nhưng ngươi vẫn trụ vững để nhìn rõ bệ đá sau bia.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 10
+              },
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "resonance",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_sanctum"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Vòng ra sau lưng cự bi, nương theo khoảng lặng gió để quan sát",
+          "tags": [
+            "humble",
+            "diligent"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Trong khoảng tĩnh lặng phía sau khối đá, ngươi phát hiện bệ tĩnh tọa ẩn kín của cổ nhân.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "resonance",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_sanctum"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Không khiêu khích uy áp cổ xưa mà quay lưng rời đi",
+          "tags": [
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi tôn trọng sức nặng của cổ bia rồi rời khỏi hẻm núi.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "story",
+                "flag": "story_dao_lineage_defense.abandoned"
+              },
+              {
+                "type": "story_end",
+                "status": "failed"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_dao_lineage_defense_2",
+      "kind": "story",
+      "story_id": "story_dao_lineage_defense",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Cổ Bi Hậu Đài: Bất Động Như Sơn",
+      "text": "Ngồi vào bệ đá phía sau cự bi tại {place}, mọi tiếng gió gào bên ngoài bỗng hóa thành sự tĩnh tại sâu thẳm. Từ mặt đá đen truyền vào kinh mạch những mạch lý luyện cốt, nhẫn nại, trấn áp và thủ thành — bảy mạch Thủ Ngự Đạo cùng hiện rõ như tường đồng vách sắt.",
+      "log": "{root} tĩnh tọa trên bệ đá sau Bất Bại Cự Bi tại {place}.",
+      "choices": [
+        {
+          "label": "Rèn thân chịu trọng áp để khai mở Ngộ Đạo Thủ Ngự (Căn cốt)",
+          "tags": [
+            "diligent",
+            "bold"
+          ],
+          "show_conditions": {
+            "type": "player_can_glimpse_way",
+            "category": "defense"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Từng đốt xương vang lên tiếng trầm đục vững vàng, mở ra trước mắt ngươi ngưỡng cửa chư mạch Thủ Ngự Đạo!",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "preferred_category": "defense",
+                "offer_bonus": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.14,
+                  0.22
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Trọng áp quá dày làm hơi thở ngươi nặng nề; dù chưa chạm tới cửa Đạo, gân cốt vẫn thêm kiên cố.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.12
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lấy thủ đạo sẵn có trấn tâm hợp nhất cùng cự bi (Đạo tâm)",
+          "tags": [
+            "diligent",
+            "devout"
+          ],
+          "show_conditions": {
+            "type": "player_has_way",
+            "category": "defense"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Đạo tâm kiên định cộng hưởng cùng đá cổ, đánh tan tạp niệm và khai mở một điểm đạo cơ vững chắc.",
+            "effects": [
+              {
+                "type": "tree_point",
+                "amount": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.22,
+                  0.34
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -6
+              }
+            ]
+          },
+          "failure": {
+            "text": "Ý chí ngươi hòa nhịp chưa trọn, song vẫn gặt hái thêm tu vi trầm ổn.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Thu nạp trọng ý cổ bi khắc vào một mảnh Đạo Giản (Căn cốt)",
+          "tags": [
+            "pragmatic",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi vận khí lực giữ vững đầu ngón tay, khắc trọn ấn ký bất động lên mảnh Đạo Giản.",
+            "effects": [
+              {
+                "type": "treasure",
+                "treasure": "dao_slip"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Đá cổ rung nhẹ làm đường khắc đứt đoạn; ngươi đành thu tay điều hòa khí huyết.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.1
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đứng dậy chắp tay tạ cổ bi rồi rời khỏi hẻm núi",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi mang theo sự trầm ổn của núi đá bước tiếp trên đường tu.",
+            "effects": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_dao_lineage_element_1",
+      "kind": "story",
+      "story_id": "story_dao_lineage_element",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Băng sương và địa hỏa cùng tồn tại bên khe nứt",
+      "text": "Giữa vùng linh mạch kỳ dị tại {place}, những trụ băng trong vắt lại mọc sát bên mạch suối nóng bốc khói, còn gió lạnh, tia chớp nhỏ và bụi kim khoáng xoay vòng quanh một khe đá sâu mà không hề tương khắc bài xích. Đây là điểm giao hội hiếm có của nguyên khí Ngũ Hành.",
+      "log": "{root} bắt gặp khe nứt Ngũ Hành giao hội kỳ dị tại {place}.",
+      "choices": [
+        {
+          "label": "Điều hòa linh khí quanh thân theo vòng tương sinh ngũ sắc (Ngộ tính)",
+          "tags": [
+            "diligent",
+            "bold"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Luồng nguyên khí tách ra nhường đường, để lộ phiến thạch đài trong suốt giữa lòng khe nứt.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              },
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "resonance",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_sanctum"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Hàn nhiệt giao tranh làm kinh mạch ngươi tê buốt thoáng qua, nhưng lối vào thạch đài vẫn mở ra.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 10
+              },
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "resonance",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_sanctum"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chờ nhịp triều linh khí lắng xuống rồi chậm rãi tiến vào",
+          "tags": [
+            "humble",
+            "diligent"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Khi năm luồng khí quay đủ một vòng, lối đá vào lõi khe nứt hiện ra bình yên.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "resonance",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_sanctum"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Tránh xa nơi nguyên khí biến hóa khó lường",
+          "tags": [
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi không mạo hiểm bước vào khe nứt mà quay gót rời đi.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "story",
+                "flag": "story_dao_lineage_element.abandoned"
+              },
+              {
+                "type": "story_end",
+                "status": "failed"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_dao_lineage_element_2",
+      "kind": "story",
+      "story_id": "story_dao_lineage_element",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Lõi Khe Nứt: Vạn Tượng Ngũ Hành",
+      "text": "Đứng giữa thạch đài trong lõi khe nứt tại {place}, Kim, Mộc, Thủy, Hỏa, Thổ cùng Băng, Lôi, Phong, Quang xoay vần như dải lụa ngũ sắc quanh thân ngươi. Mọi biến hóa của đất trời đều thu gọn trong một hơi thở, chờ người có linh căn và ngộ tính chạm tới cửa ngõ Nguyên Tố Đạo.",
+      "log": "{root} tiến vào lõi Ngũ Hành Giao Hội Khe Nứt tại {place}.",
+      "choices": [
+        {
+          "label": "Mở thức hải đón nhận luồng nguyên khí để Ngộ Đạo (Ngộ tính)",
+          "tags": [
+            "diligent",
+            "bold"
+          ],
+          "show_conditions": {
+            "type": "player_can_glimpse_way",
+            "category": "element"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Ngũ sắc đạo quang tụ lại trước mi tâm, mở ra trước mắt ngươi ngưỡng cửa chư mạch Nguyên Tố Đạo!",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "preferred_category": "element",
+                "offer_bonus": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.14,
+                  0.22
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Luồng khí biến hóa quá nhanh khiến tâm thần khẽ loạn, song dư vận thuần khiết vẫn bồi bổ tu vi.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.12
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lấy nguyên tố đạo sẵn có hòa vào vòng xoay ngũ hành (Khí vận)",
+          "tags": [
+            "diligent",
+            "devout"
+          ],
+          "show_conditions": {
+            "type": "player_has_way",
+            "category": "element"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "khi_van",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Đạo ý của ngươi bắt đúng nhịp tuần hoàn thiên địa, tẩy sạch tâm ma và khai thông một điểm đạo cơ mới.",
+            "effects": [
+              {
+                "type": "tree_point",
+                "amount": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.22,
+                  0.34
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -6
+              }
+            ]
+          },
+          "failure": {
+            "text": "Dòng khí chỉ đồng điệu trong khoảnh khắc ngắn ngủi, nhưng cũng giúp tu vi tăng tiến đáng kể.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Ngưng tụ một sợi nguyên tố đạo vận vào Đạo Giản (Ngộ tính)",
+          "tags": [
+            "pragmatic",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi giữ vững linh thức thu lấy dải quang hoa tinh thuần khắc vào mảnh Đạo Giản.",
+            "effects": [
+              {
+                "type": "treasure",
+                "treasure": "dao_slip"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Hàn khí và hỏa khí chợt xung đột làm nét khắc mờ nhòa; ngươi đành dừng tay.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.1
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Ngắm trọn một vòng tương sinh rồi lặng lẽ bước ra ngoài",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi rời khỏi khe nứt khi linh quang ngũ sắc vẫn xoay vần thanh bình.",
+            "effects": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_dao_lineage_heaven_1",
+      "kind": "story",
+      "story_id": "story_dao_lineage_heaven",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Tinh bàn ngọc thạch tự xoay dưới trời quang",
+      "text": "Trên khoảng nền cao lộng gió ở {place}, một chiếc tinh bàn khắc từ ngọc trắng nằm chìm giữa mặt đá cổ. Dù không có ai chạm tới, các vòng khắc Âm Dương, Tứ Thời và Nhị Thập Bát Tú vẫn chầm chậm xoay chuyển ăn khớp tuyệt đối với bóng mây và ánh sáng trên bầu trời.",
+      "log": "{root} phát hiện Thiên Tinh Luân Quan Đài tự chuyển động tại {place}.",
+      "choices": [
+        {
+          "label": "Suy diễn quỹ đạo tinh bàn theo tiết khí hiện tại (Ngộ tính)",
+          "tags": [
+            "diligent",
+            "bold"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Các vòng ngọc khẽ khớp vào nhau, chiếu xuống một cột ánh sao mờ ảo giữa tâm quan đài.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              },
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "resonance",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_sanctum"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Thiên cơ quá sâu khiến mi tâm ngươi nhói nhẹ, nhưng vòng ngọc vẫn chậm rãi mở ra cột ánh sao.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 4
+              },
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "resonance",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_sanctum"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Ngồi yên bên rìa quan đài chờ thời khắc tinh tượng tự giao nhau",
+          "tags": [
+            "humble",
+            "diligent"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Khi gió trời đổi hướng, tinh bàn tự phát sáng mở ra cảnh tượng thiên tượng trong tâm đài.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "resonance",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_sanctum"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Không dám vọng động thiên cơ mà lặng lẽ xuống đài",
+          "tags": [
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi cúi đầu trước trời cao rồi rời khỏi quan đài cổ.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "story",
+                "flag": "story_dao_lineage_heaven.abandoned"
+              },
+              {
+                "type": "story_end",
+                "status": "failed"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_dao_lineage_heaven_2",
+      "kind": "story",
+      "story_id": "story_dao_lineage_heaven",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Quan Đài Tinh Luân: Thiên Địa Tuần Hoàn",
+      "text": "Giữa cột ánh sao tại {place}, thời gian như chậm lại: bốn mùa luân chuyển, nhật nguyệt giao hòa, kiếp vận và càn khôn cùng vẽ nên những đường sáng mảnh mai trên nền trời đêm. Đây là di tích thượng cổ dẫn lối vào chư mạch Thiên Đạo Vận Hành.",
+      "log": "{root} đứng giữa cột ánh sao Thiên Tinh Luân Quan Đài tại {place}.",
+      "choices": [
+        {
+          "label": "Ngẩng nhìn tinh luân để khai mở Ngộ Đạo Thiên Tượng (Ngộ tính)",
+          "tags": [
+            "diligent",
+            "bold"
+          ],
+          "show_conditions": {
+            "type": "player_can_glimpse_way",
+            "category": "heaven"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Ánh sao đổ xuống thức hải như dòng ngân hà trong vắt, mở ra ngưỡng cửa chư mạch Thiên Tượng Đạo!",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "preferred_category": "heaven",
+                "offer_bonus": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.14,
+                  0.22
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Tinh quang quá chói khiến thần thức hoa mắt, nhưng ngươi vẫn kịp lĩnh hội đôi phần thiên thời.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.12
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lấy thiên đạo đã ngộ hòa nhịp cùng tinh bàn (Khí vận)",
+          "tags": [
+            "diligent",
+            "devout"
+          ],
+          "show_conditions": {
+            "type": "player_has_way",
+            "category": "heaven"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "khi_van",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Vận khí và tinh tượng tương ứng hoàn mỹ, hóa giải tâm ma và khai thông một điểm đạo cơ quý báu.",
+            "effects": [
+              {
+                "type": "tree_point",
+                "amount": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.22,
+                  0.34
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -6
+              }
+            ]
+          },
+          "failure": {
+            "text": "Tinh bàn chỉ ngân lên một tiếng khẽ rồi dịu lại, vẫn để lại cho ngươi một phần tu vi thanh thuần.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Sao chép đồ tượng tinh luân vào một mảnh Đạo Giản (Ngộ tính)",
+          "tags": [
+            "pragmatic",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi kịp khắc quỹ đạo tinh tú lên ngọc giản trước khi ánh sao tan, thu được một mảnh Đạo Giản.",
+            "effects": [
+              {
+                "type": "treasure",
+                "treasure": "dao_slip"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Một áng mây che khuất ánh sao khiến nét khắc đứt đoạn; ngươi đành thu tay lại.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.1
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Kính cẩn thu tầm mắt khỏi tinh bàn rồi xuống núi",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi lặng lẽ rời khỏi quan đài khi màn đêm dịu xuống.",
+            "effects": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_dao_lineage_life_1",
+      "kind": "story",
+      "story_id": "story_dao_lineage_life",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Quán trà gỗ cũ bên bến nước tấp nập",
+      "text": "Bên con ngõ nhỏ gần {place}, một quán trà gỗ bạc màu treo tấm biển đề bốn chữ 'Nhất Bôi Hồng Trần'. Trong quán, người lái đò, khách buôn, lão già câu cá và gã du hiệp chuyện trò rôm rả — kỳ lạ thay, từng lời đời thường ấy lại gợi lên dư âm đạo lý sâu xa trong lòng ngươi.",
+      "log": "{root} dừng chân tại Hồng Trần Nhân Gian Trà Quán ở {place}.",
+      "choices": [
+        {
+          "label": "Ngồi xuống nâng chén trà, hòa chuyện cùng khách nhân gian (Mị lực)",
+          "tags": [
+            "diligent",
+            "bold"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Tiếng cười nói ấm áp làm lòng ngươi rộng mở; chủ quán mỉm cười mời ngươi lên gác nhỏ ngắm đèn sông lúc hoàng hôn.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              },
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "resonance",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_sanctum"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Ngươi quen lối tu tiên xa cách nên câu chuyện hơi gượng gạo, nhưng chủ quán vẫn thân thiện mời ngươi lên gác trà.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 3
+              },
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "resonance",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_sanctum"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lặng lẽ ngồi góc quán lắng nghe nhịp sống trôi qua",
+          "tags": [
+            "humble",
+            "diligent"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Hương trà thanh nhẹ làm tan đi vẻ mệt mỏi, và chủ quán rót thêm chén mời ngươi lên gác hóng gió.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "resonance",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_sanctum"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Trả tiền trà rồi vội vã trở về đường tu hành",
+          "tags": [
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi không nán lại giữa chốn phồn hoa mà bước tiếp hành trình.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "story",
+                "flag": "story_dao_lineage_life.abandoned"
+              },
+              {
+                "type": "story_end",
+                "status": "failed"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_dao_lineage_life_2",
+      "kind": "story",
+      "story_id": "story_dao_lineage_life",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Gác Trà Hoàng Hôn: Hồng Trần Kiến Đạo",
+      "text": "Từ gác gỗ quán trà tại {place} nhìn xuống dòng người thắp đèn lúc chạng vạng, mọi niềm vui, nỗi buồn, chén rượu, tình sư đồ, nghĩa hiệp và lòng tự tại của nhân gian bỗng hiện lên trong suốt như nước trà xanh. Đạo chẳng ở đâu xa — nó ở ngay giữa hơi thở của cõi sống này.",
+      "log": "{root} ngắm đèn nhân gian từ gác Hồng Trần Trà Quán tại {place}.",
+      "choices": [
+        {
+          "label": "Tĩnh tâm soi mình trong chén trà để Ngộ Nhân Sinh Đạo (Đạo tâm)",
+          "tags": [
+            "diligent",
+            "bold"
+          ],
+          "show_conditions": {
+            "type": "player_can_glimpse_way",
+            "category": "life"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Bóng đèn sông lấp lánh trên mặt trà hòa vào thức hải, mở ra ngưỡng cửa chư mạch Nhân Sinh Đạo!",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "preferred_category": "life",
+                "offer_bonus": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.14,
+                  0.22
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Nỗi niềm nhân gian dâng lên làm lòng ngươi hơi chùng, song vẫn đọng lại chút tu vi lắng đọng.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.12
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lấy nhân sinh đạo sẵn có đối ẩm cùng ánh đèn chiều (Mị lực)",
+          "tags": [
+            "diligent",
+            "devout"
+          ],
+          "show_conditions": {
+            "type": "player_has_way",
+            "category": "life"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Một ngụm trà nóng hóa giải mọi khúc mắc lâu ngày, rửa sạch tâm ma và khai thông một điểm đạo cơ.",
+            "effects": [
+              {
+                "type": "tree_point",
+                "amount": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.22,
+                  0.34
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -6
+              }
+            ]
+          },
+          "failure": {
+            "text": "Hương trà tan nhanh theo gió sông, nhưng cũng đủ khiến đạo tâm ngươi thêm khoan thai.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Ghi lại tâm đắc hồng trần vào một mảnh Đạo Giản (Đạo tâm)",
+          "tags": [
+            "pragmatic",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi dùng nét chữ giản dị khắc lại cảm ngộ nhân sinh lên ngọc giản, thu được một mảnh Đạo Giản.",
+            "effects": [
+              {
+                "type": "treasure",
+                "treasure": "dao_slip"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Bụi trần xao động làm dòng suy tư đứt quãng; ngươi đành gấp bút lại.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.1
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đặt chén trà ấm xuống, mỉm cười chào chủ quán rời đi",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi mang theo hương trà ấm áp hòa vào dòng người dưới phố.",
+            "effects": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_dao_lineage_rules_1",
+      "kind": "story",
+      "story_id": "story_dao_lineage_rules",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Tấm luật bi chẻ đôi lơ lửng giữa phế điện",
+      "text": "Giữa những cột đá đổ nát ở {place}, một tấm bia ngọc đen bị chẻ làm hai nửa vẫn lơ lửng cách bệ đá đúng một tấc. Trên mặt bia khắc những chữ cổ ngay ngắn uy nghiêm về Nhân Quả, Thệ Ước, Động Tĩnh, Thiền Định và Nghịch Thiên — mỗi nét chữ đều nặng như phán quyết.",
+      "log": "{root} bắt gặp Thiên Luật Tàn Bi lơ lửng giữa phế điện tại {place}.",
+      "choices": [
+        {
+          "label": "Giữ vững đạo tâm đối diện uy nghiêm của tàn bi (Đạo tâm)",
+          "tags": [
+            "diligent",
+            "bold"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Áp lực phán quyết tan biến trước tâm chí ngay thẳng; hai nửa bia khẽ xoay mở ra gian nội điện.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              },
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "resonance",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_sanctum"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Khí thế nghiêm khắc làm tâm thần ngươi chấn động nhẹ, nhưng hai nửa bia vẫn mở lối vào nội điện.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 5
+              },
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "resonance",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_sanctum"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đọc thầm từng điều cổ luật với thái độ bình thản không kiêu không sợ",
+          "tags": [
+            "humble",
+            "diligent"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ánh chữ trên bia dịu xuống, dẫn bước chân ngươi vào trung tâm cổ điện.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "resonance",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_sanctum"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Không dám dính líu tới cổ luật mà rút khỏi phế tích",
+          "tags": [
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi thu hồi ánh mắt rồi rời khỏi khu phế điện trầm mặc.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "story",
+                "flag": "story_dao_lineage_rules.abandoned"
+              },
+              {
+                "type": "story_end",
+                "status": "failed"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_dao_lineage_rules_2",
+      "kind": "story",
+      "story_id": "story_dao_lineage_rules",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Cổ Điện Thiên Luật: Lập Tắc Định Tâm",
+      "text": "Tại trung tâm phế điện ở {place}, hai nửa Thiên Luật Tàn Bi chợt khép sát trong thoáng chốc, tỏa ra ánh sáng trắng lạnh soi thấu tận đáy lòng. Thuận theo Thiên Đạo hay nghịch chuyển càn khôn, giữ lời thệ hay phá bỏ ràng buộc — chư mạch Pháp Tắc Đạo đều đang chờ ngươi tự định lấy quy củ của chính mình.",
+      "log": "{root} chứng kiến hai nửa Thiên Luật Tàn Bi khép lại tại {place}.",
+      "choices": [
+        {
+          "label": "Định rõ tâm tắc của riêng mình để Ngộ Pháp Tắc Đạo (Đạo tâm)",
+          "tags": [
+            "diligent",
+            "bold"
+          ],
+          "show_conditions": {
+            "type": "player_can_glimpse_way",
+            "category": "rules"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Ánh sáng trắng lạnh hóa thành đường lối minh bạch trong thức hải, mở ra ngưỡng cửa chư mạch Pháp Tắc Đạo!",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "preferred_category": "rules",
+                "offer_bonus": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.14,
+                  0.22
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Câu hỏi của cổ luật quá sắc bén khiến tâm cảnh hơi dao động, song vẫn rèn cho tu vi thêm cứng rắn.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.12
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lấy pháp tắc đạo đã ngộ đối chứng cùng cổ bi (Ngộ tính)",
+          "tags": [
+            "diligent",
+            "devout"
+          ],
+          "show_conditions": {
+            "type": "player_has_way",
+            "category": "rules"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Đạo lý của ngươi đứng vững trước ánh sáng phán quyết, gột sạch tâm ma và khai thông một điểm đạo cơ mới.",
+            "effects": [
+              {
+                "type": "tree_point",
+                "amount": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.22,
+                  0.34
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -6
+              }
+            ]
+          },
+          "failure": {
+            "text": "Tàn bi tách đôi trước khi cuộc đối chứng trọn vẹn, vẫn để lại cho ngươi nhiều suy ngẫm quý giá.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Khắc lại một đoạn cổ luật vào mảnh Đạo Giản (Đạo tâm)",
+          "tags": [
+            "pragmatic",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi giữ vững thần trí sao lại ấn văn pháp tắc lên ngọc giản, thu về một mảnh Đạo Giản sắc bén.",
+            "effects": [
+              {
+                "type": "treasure",
+                "treasure": "dao_slip"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Nét chữ cổ quá nặng làm ngọc giản rung mạnh; ngươi đành dừng tay giữ sức.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.1
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Ghi nhớ sự nghiêm minh của cổ điện rồi bước ra ngoài",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi khép lại suy tư, rời khỏi cổ điện khi hai nửa bia trở về tĩnh lặng.",
+            "effects": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_dao_lineage_soul_1",
+      "kind": "story",
+      "story_id": "story_dao_lineage_soul",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Ngôi cổ từ giấu chiếc gương đồng trong màn sương",
+      "text": "Giữa màn sương trắng dày đặc tại {place}, một ngôi cổ từ đá xám im ắng đến mức nghe rõ tiếng nhịp tim mình. Trên bệ thờ đặt chiếc gương đồng xanh rỉ — khi ngươi lại gần, mặt gương không phản chiếu dung mạo áo bào mà chỉ gợn lên những làn sóng ký ức, mộng cảnh và thần hồn.",
+      "log": "{root} tìm thấy Vụ Ảnh Hồn Kính Cổ Từ ẩn trong sương tại {place}.",
+      "choices": [
+        {
+          "label": "Dẫn thần hồn chạm nhẹ vào mặt gương đồng lạnh (Thần hồn)",
+          "tags": [
+            "diligent",
+            "bold"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Gợn sóng trên mặt gương lặng dần như mặt hồ thu, mở ra khoảng sáng trong suốt bên trong cổ từ.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              },
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "resonance",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_sanctum"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Một mảng mộng ảnh cũ ùa về khiến tâm thần ngươi chao nhẹ, nhưng mặt gương vẫn dần sáng tỏ.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 4
+              },
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "resonance",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_sanctum"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Ngồi yên trước bệ thờ, hít thở đều để sương mù tự lắng",
+          "tags": [
+            "humble",
+            "diligent"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Màn sương trong cổ từ lùi ra bốn phía, để lộ trọn vẹn ánh sáng dịu êm của Hồn Kính.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "resonance",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_sanctum"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Không nhìn sâu vào mặt gương mà rời khỏi cổ từ",
+          "tags": [
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi thu hồi thần thức, bước trở lại con đường xuyên qua màn sương.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "story",
+                "flag": "story_dao_lineage_soul.abandoned"
+              },
+              {
+                "type": "story_end",
+                "status": "failed"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_dao_lineage_soul_2",
+      "kind": "story",
+      "story_id": "story_dao_lineage_soul",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Hồn Kính Cổ Từ: Soi Thấu Thức Hải",
+      "text": "Màn sương trong cổ từ tại {place} lắng hẳn xuống, để mặt gương đồng sáng trong như trăng nước. Trong gương hiện lên đủ mọi cung bậc của tâm linh: Hồn, Mộng, Huyễn, Tình, Bồ Đề và Bỉ Ngạn — không lừa gạt, không che giấu, mời ngươi nhìn thẳng vào bản nguyên Thần Hồn Đạo.",
+      "log": "{root} đối diện ánh sáng trong suốt của Hồn Kính Cổ Từ tại {place}.",
+      "choices": [
+        {
+          "label": "Nhìn thẳng vào Hồn Kính để khai mở Ngộ Thần Hồn Đạo (Thần hồn)",
+          "tags": [
+            "diligent",
+            "bold"
+          ],
+          "show_conditions": {
+            "type": "player_can_glimpse_way",
+            "category": "soul"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Mặt gương hòa tan thành ánh bạc trong thức hải, mở ra trước mắt ngươi ngưỡng cửa chư mạch Thần Hồn Đạo!",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "preferred_category": "soul",
+                "offer_bonus": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.14,
+                  0.22
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Dư ảnh mộng cảnh thoáng khiến tâm thần xao động, song ánh gương tĩnh lặng vẫn nuôi dưỡng tu vi.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.12
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lấy thần hồn đạo sẵn có soi chiếu bản tâm trong gương (Đạo tâm)",
+          "tags": [
+            "diligent",
+            "devout"
+          ],
+          "show_conditions": {
+            "type": "player_has_way",
+            "category": "soul"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Thức hải ngươi trong veo không gợn bụi, quét sạch tâm ma và khai mở một điểm đạo cơ sâu sắc.",
+            "effects": [
+              {
+                "type": "tree_point",
+                "amount": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.22,
+                  0.34
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -6
+              }
+            ]
+          },
+          "failure": {
+            "text": "Ánh gương khẽ mờ trước khi ngươi soi thấu đáy sâu, nhưng cũng giúp thần thức thêm cô đọng.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Thu lấy ánh gương thanh tĩnh khắc vào mảnh Đạo Giản (Thần hồn)",
+          "tags": [
+            "pragmatic",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi dẫn một sợi linh quang từ mặt gương khắc lên ngọc giản, thu được một mảnh Đạo Giản thanh minh.",
+            "effects": [
+              {
+                "type": "treasure",
+                "treasure": "dao_slip"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Làn sương lạnh tràn vào làm nét khắc nhòe đi; ngươi đành thu tay dưỡng thần.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.1
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Khẽ cúi đầu chào Hồn Kính rồi bước ra ngoài sương sớm",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi giữ lấy sự thanh tỉnh nơi đáy lòng và rời khỏi ngôi cổ từ.",
+            "effects": []
           }
         }
       ]

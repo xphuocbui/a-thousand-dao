@@ -210,10 +210,10 @@ static func validate_event_record(rec: Dictionary, file_name: String, gd: GameDa
 	# Conditions AST & weight modifiers (Rule 4, AC-EV-04)
 	var allowed_conds: Array = Array(cfg.get("allowed_conditions", []))
 	if rec.has("conditions") and rec.conditions is Dictionary:
-		_validate_cond(rec.conditions as Dictionary, file_name, eid, allowed_conds, errors)
+		_validate_cond(rec.conditions as Dictionary, file_name, eid, allowed_conds, gd, errors)
 	for wm in Array(rec.get("weight_mods", [])):
 		if wm is Dictionary and (wm as Dictionary).has("conditions") and (wm as Dictionary).conditions is Dictionary:
-			_validate_cond((wm as Dictionary).conditions as Dictionary, file_name, eid, allowed_conds, errors)
+			_validate_cond((wm as Dictionary).conditions as Dictionary, file_name, eid, allowed_conds, gd, errors)
 
 	# Text completeness (Rule 22, AC-EV-41)
 	if not _non_empty_text(rec.get("title", "")):
@@ -253,7 +253,7 @@ static func validate_event_record(rec: Dictionary, file_name: String, gd: GameDa
 			if not allowed_tags.has(str(tag)):
 				errors.append("%s [%s] choice %d: unknown choice tag '%s'" % [file_name, eid, i, str(tag)])
 		if ch.has("show_conditions") and ch.show_conditions is Dictionary:
-			_validate_cond(ch.show_conditions as Dictionary, file_name, eid, allowed_conds, errors)
+			_validate_cond(ch.show_conditions as Dictionary, file_name, eid, allowed_conds, gd, errors)
 		var chk: Dictionary = Dictionary(ch.get("check", {"type": "none"}))
 		var chk_type: String = str(chk.get("type", "none"))
 		if not (chk_type in ["none", "stat", "combat"]):
@@ -316,7 +316,7 @@ static func validate_story_record(
 	var allowed_conds: Array = Array(cfg.get("allowed_conditions", []))
 	var start: Dictionary = Dictionary(rec.get("start", {}))
 	if start.has("conditions") and start.conditions is Dictionary:
-		_validate_cond(start.conditions as Dictionary, file_name, sid, allowed_conds, errors)
+		_validate_cond(start.conditions as Dictionary, file_name, sid, allowed_conds, gd, errors)
 
 	var stages: Variant = rec.get("stages", [])
 	if not (stages is Array) or (stages as Array).is_empty():
@@ -335,7 +335,7 @@ static func validate_story_record(
 		elif not story_event_ids.is_empty() and not story_event_ids.has(ev_id):
 			errors.append("%s [%s] stage '%s': references missing story event '%s'" % [file_name, sid, str(st.get("id", "?")), ev_id])
 		if st.has("conditions") and st.conditions is Dictionary:
-			_validate_cond(st.conditions as Dictionary, file_name, sid, allowed_conds, errors)
+			_validate_cond(st.conditions as Dictionary, file_name, sid, allowed_conds, gd, errors)
 
 
 ## Returns the sorted unique list of all [code]event:*[/code] hooks declared in [code]traits.json[/code].
@@ -368,7 +368,7 @@ static func _validate_budgets(cfg: Dictionary, errors: Array) -> void:
 			errors.append("%s: missing required section '%s'" % [FILE_BUDGETS, req_key])
 
 
-static func _validate_cond(cond: Dictionary, file_name: String, rec_id: String, allowed_conds: Array, errors: Array) -> void:
+static func _validate_cond(cond: Dictionary, file_name: String, rec_id: String, allowed_conds: Array, gd: GameData, errors: Array) -> void:
 	if cond.is_empty():
 		return
 	var ctype: String = str(cond.get("type", ""))
@@ -385,13 +385,13 @@ static func _validate_cond(cond: Dictionary, file_name: String, rec_id: String, 
 			return
 		for sub in (items as Array):
 			if sub is Dictionary:
-				_validate_cond(sub as Dictionary, file_name, rec_id, allowed_conds, errors)
+				_validate_cond(sub as Dictionary, file_name, rec_id, allowed_conds, gd, errors)
 			else:
 				errors.append("%s [%s]: condition '%s' contains non-object item" % [file_name, rec_id, ctype])
 	elif ctype == "not":
 		var sub: Variant = cond.get("item", cond.get("cond", null))
 		if sub is Dictionary:
-			_validate_cond(sub as Dictionary, file_name, rec_id, allowed_conds, errors)
+			_validate_cond(sub as Dictionary, file_name, rec_id, allowed_conds, gd, errors)
 		else:
 			errors.append("%s [%s]: condition 'not' requires 'item' object" % [file_name, rec_id])
 	elif ctype == "npc_has_scripted_dao" and cond.has("scope"):
@@ -399,6 +399,31 @@ static func _validate_cond(cond: Dictionary, file_name: String, rec_id: String, 
 		if not (sc_v is String) or (sc_v as String).strip_edges() == "" \
 				or (sc_v as String).strip_edges() in ["world", "place", "sect", "story"]:
 			errors.append("%s [%s]: condition 'npc_has_scripted_dao' has invalid scope '%s'" % [file_name, rec_id, str(sc_v)])
+	elif ctype == "player_has_way" or ctype == "player_can_glimpse_way":
+		if cond.has("way_id"):
+			var wid_v: Variant = cond["way_id"]
+			var wid_s: String = (wid_v as String).strip_edges() if wid_v is String else ""
+			if not (wid_v is String) or wid_s == "" or (gd != null and DaoWay.way(gd, wid_s).is_empty()):
+				errors.append("%s [%s]: condition '%s' has unknown way_id '%s'" % [file_name, rec_id, ctype, str(wid_v)])
+		elif cond.has("value") and cond["value"] is String:
+			var val_s: String = (cond["value"] as String).strip_edges()
+			if val_s == "" or (gd != null and DaoWay.way(gd, val_s).is_empty()):
+				errors.append("%s [%s]: condition '%s' has unknown way_id '%s'" % [file_name, rec_id, ctype, str(cond["value"])])
+		if cond.has("category"):
+			var cat_v: Variant = cond["category"]
+			var cat_s: String = (cat_v as String).strip_edges() if cat_v is String else ""
+			if not (cat_v is String) or cat_s == "" or not DaoWay.is_valid_category(gd, cat_s):
+				errors.append("%s [%s]: condition '%s' has unknown category '%s'" % [file_name, rec_id, ctype, str(cat_v)])
+		if ctype == "player_has_way":
+			if cond.has("min_count"):
+				var mc_v: Variant = cond["min_count"]
+				if not DataRegistry.is_json_int(mc_v) or int(mc_v) < 1:
+					errors.append("%s [%s]: condition 'player_has_way' has invalid min_count '%s'" % [file_name, rec_id, str(mc_v)])
+			if cond.has("state"):
+				var st_v: Variant = cond["state"]
+				var st_s: String = (st_v as String).strip_edges() if st_v is String else ""
+				if not (st_v is String) or not (st_s in ["glimpsed", "keystoned", "mastered"]):
+					errors.append("%s [%s]: condition 'player_has_way' has invalid state '%s'" % [file_name, rec_id, str(st_v)])
 
 
 static func _validate_effect(
@@ -421,6 +446,30 @@ static func _validate_effect(
 		var tid: String = str(fx.get("treasure", ""))
 		if RETIRED_TREASURES.has(tid) or tid == "" or gd.treasure(tid).is_empty():
 			errors.append("%s [%s]: retired or unknown treasure effect '%s'" % [file_name, eid, tid])
+		if tid == "dao_slip" and fx.has("way_id"):
+			var slip_wid_v: Variant = fx["way_id"]
+			var slip_wid: String = (slip_wid_v as String).strip_edges() if slip_wid_v is String else ""
+			if not (slip_wid_v is String) or slip_wid == "" or DaoWay.way(gd, slip_wid).is_empty():
+				errors.append("%s [%s]: treasure 'dao_slip' has unknown way_id '%s'" % [file_name, eid, str(slip_wid_v)])
+	if ftype == "dao_glimpse":
+		if fx.has("preferred_ways"):
+			var pw_v: Variant = fx["preferred_ways"]
+			if not (pw_v is Array):
+				errors.append("%s [%s]: dao_glimpse.preferred_ways must be an array" % [file_name, eid])
+			else:
+				for pw_item in pw_v as Array:
+					var pws: String = (pw_item as String).strip_edges() if pw_item is String else ""
+					if not (pw_item is String) or pws == "" or DaoWay.way(gd, pws).is_empty():
+						errors.append("%s [%s]: dao_glimpse.preferred_ways contains unknown way_id '%s'" % [file_name, eid, str(pw_item)])
+		if fx.has("preferred_category"):
+			var pc_v: Variant = fx["preferred_category"]
+			var pc_s: String = (pc_v as String).strip_edges() if pc_v is String else ""
+			if not (pc_v is String) or pc_s == "" or not DaoWay.is_valid_category(gd, pc_s):
+				errors.append("%s [%s]: dao_glimpse has unknown preferred_category '%s'" % [file_name, eid, str(pc_v)])
+		if fx.has("offer_bonus"):
+			var ob_v: Variant = fx["offer_bonus"]
+			if not DataRegistry.is_json_int(ob_v) or int(ob_v) < 0:
+				errors.append("%s [%s]: dao_glimpse has invalid offer_bonus '%s'" % [file_name, eid, str(ob_v)])
 	if ftype == "linh_thach" and fx.has("source") and str(fx.source) != "":
 		var src: String = str(fx.source)
 		if not allowed_sources.has(src):

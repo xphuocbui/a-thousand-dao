@@ -941,6 +941,166 @@
       "title": "Con gái phát hiện lá phù bán mạo tên giữa chợ",
       "text": "Trước sạp phù không dấu mây ở Đào Sa Thị gần {place}, bầu không khí chợt đông cứng khi Trịnh Hồng Tiên phát hiện những lá hộ phù tinh diệu nhất do chính tay cô vẽ — thứ cha cô vẫn bảo đem tặng đám lái đò — thực ra bị {other} ký tên mình đem bán giá gấp đôi. Vị phù sư cay nghiệt từng bị đuổi khỏi Nam Phố Đường năm 1120 sững sờ trước ánh mắt thất vọng của con gái. Giữa ngã rẽ mất sạch cốt nhục hay đập nát lòng tự tôn rỗng tuếch, bàn tay đầy sẹo run rẩy của ông chấm mực chu sa, quyết tự mình vẽ ra một đạo pháp ấn thật sự không vay mượn của ai.",
       "log": "{root} chứng kiến {other} cầm bút tự vẽ pháp ấn trước mặt con gái tại {place}."
+    },
+    "story_dao_lineage_arms": {
+      "name": "Cổ Binh Trủng: Bia Kiếm Đao",
+      "log_done": "{player} lĩnh hội trọn vẹn binh ý năm mạch tại Cổ Binh Trủng.",
+      "log_failed": "Chuyến tầm cổ binh ý tại Cổ Binh Trủng của {player} dừng lại giữa chừng.",
+      "log_timeout": "Tiếng ngân của tàn binh trên sườn núi dần chìm vào gió đá."
+    },
+    "story_dao_lineage_arts": {
+      "name": "Nguyệt Ảnh Lục Nghệ Đình",
+      "log_done": "{player} lĩnh hội nhã ý cổ truyền tại Nguyệt Ảnh Lục Nghệ Đình.",
+      "log_failed": "Duyên thưởng nghệ tại Nguyệt Ảnh Lục Nghệ Đình của {player} khép lại sớm.",
+      "log_timeout": "Ánh trăng và tiếng cầm mơ hồ nơi cổ đình tan dần theo mùa mưa."
+    },
+    "story_dao_lineage_companion": {
+      "name": "Long Thú Minh Ước Đàn",
+      "log_done": "{player} lĩnh hội cổ ước đồng hành tại Long Thú Minh Ước Đàn.",
+      "log_failed": "Ngươi rút bước trước khi chạm tới tâm ấn của Long Thú Minh Ước Đàn.",
+      "log_timeout": "Hào quang ấm áp trên tế đàn cổ giữa rừng sâu đã tạm ngủ yên."
+    },
+    "story_dao_lineage_craft": {
+      "name": "Cửu Lô Công Tượng Di Chỉ",
+      "log_done": "{player} lĩnh hội tinh túy đan, bảo và trận tại Cửu Lô Công Tượng Di Chỉ.",
+      "log_failed": "Chuyến khảo cứu Cửu Lô Công Tượng Di Chỉ của {player} dừng lại giữa chừng.",
+      "log_timeout": "Hơi ấm còn sót trong chín lò cổ đã nguội lạnh theo năm tháng."
+    },
+    "story_dao_lineage_defense": {
+      "name": "Bất Bại Thành Lũy Cự Bi",
+      "log_done": "{player} lĩnh hội ý chí bất động như sơn tại Bất Bại Thành Lũy Cự Bi.",
+      "log_failed": "Ngươi rời khỏi Bất Bại Thành Lũy Cự Bi trước khi thử sức trước cổ bia.",
+      "log_timeout": "Cơn gió cát lại phủ dày quanh chân Bất Bại Cự Bi."
+    },
+    "story_dao_lineage_element": {
+      "name": "Ngũ Hành Giao Hội Khe Nứt",
+      "log_done": "{player} lĩnh hội sự luân chuyển ngũ hành tại Ngũ Hành Giao Hội Khe Nứt.",
+      "log_failed": "Ngươi rời khỏi Ngũ Hành Giao Hội Khe Nứt trước khi bước vào lõi linh mạch.",
+      "log_timeout": "Ngũ sắc linh quang nơi khe nứt băng hỏa đã khép lại theo mùa."
+    },
+    "story_dao_lineage_heaven": {
+      "name": "Thiên Tinh Luân Quan Đài",
+      "log_done": "{player} lĩnh hội tuần hoàn tinh tú và thiên thời tại Thiên Tinh Luân Quan Đài.",
+      "log_failed": "Ngươi rời khỏi Thiên Tinh Luân Quan Đài trước khi sao đêm định vị.",
+      "log_timeout": "Tinh bàn ngọc thạch trên quan đài lại chìm dưới màn mây cao."
+    },
+    "story_dao_lineage_life": {
+      "name": "Hồng Trần Nhân Gian Trà Quán",
+      "log_done": "{player} lĩnh hội nhân sinh đại đạo giữa hương trà tại Hồng Trần Trà Quán.",
+      "log_failed": "Ngươi đặt chén trà xuống và rời khỏi Hồng Trần Trà Quán từ sớm.",
+      "log_timeout": "Quán trà nhỏ ven bến nước đã đổi chủ, chỉ còn thoảng hương trà cũ."
+    },
+    "story_dao_lineage_rules": {
+      "name": "Thiên Luật Tàn Bi Cổ Điện",
+      "log_done": "{player} lĩnh hội phép tắc thượng cổ tại Thiên Luật Tàn Bi Cổ Điện.",
+      "log_failed": "Ngươi rời khỏi cổ điện trước khi hai nửa Thiên Luật Tàn Bi khép lại.",
+      "log_timeout": "Hai nửa tàn bi nơi cổ điện đã rơi trở về bệ đá im lìm."
+    },
+    "story_dao_lineage_soul": {
+      "name": "Vụ Ảnh Hồn Kính Cổ Từ",
+      "log_done": "{player} soi thấu thức hải và lĩnh hội hồn đạo tại Vụ Ảnh Hồn Kính Cổ Từ.",
+      "log_failed": "Ngươi quay bước khỏi Vụ Ảnh Hồn Kính Cổ Từ giữa màn sương dày.",
+      "log_timeout": "Sương lạnh lại phủ kín ngôi cổ từ, che mờ mặt gương đồng cổ."
+    },
+    "st_dao_lineage_arms_1": {
+      "title": "Tàn binh ngân vang trước thạch bi cổ",
+      "text": "Giữa vách đá phong hóa ở {place}, hàng chục lưỡi kiếm, đao và mũi thương gãy cắm sâu quanh một tấm thạch bi xám lạnh. Khi bước chân ngươi chạm rìa bãi đá, mặt bia khẽ rung lên từng đợt binh khí sắc bén — dấu ấn của một tòa Cổ Binh Trủng quy tụ năm mạch binh đạo thượng cổ.",
+      "log": "{root} phát hiện tấm bia Cổ Binh Trủng ngân vang binh ý tại {place}."
+    },
+    "st_dao_lineage_arms_2": {
+      "title": "Nội đài Cổ Binh: Ngũ Mạch Đồng Minh",
+      "text": "Phía sau tấm bia tại {place} là một thạch đài tròn khắc năm đạo ấn: Kiếm, Đao, Thương, Chưởng và Xạ. Mỗi khi gió núi thổi qua kẽ đá, năm luồng binh ý cùng vang lên như trống trận trầm hùng, chờ người hữu duyên chọn lấy một mạch làm căn cơ hoặc khắc ghi đạo vận cổ xưa.",
+      "log": "{root} bước vào nội đài Cổ Binh Trủng và cảm ứng ngũ mạch binh đạo tại {place}."
+    },
+    "st_dao_lineage_arts_1": {
+      "title": "Tiếng cầm mờ ảo dưới mái đình cũ",
+      "text": "Giữa màn sương bạc tại {place}, một ngôi cổ đình mái cong hiện ra bên mặt nước tĩnh. Trên án đá đặt cây cổ cầm đứt dây, bàn cờ vây đang dang dở và bức thủy mặc phai mực — vậy mà gió đêm lướt qua vẫn ngân lên nhịp điệu thanh nhã như có bậc danh sĩ vừa rời bước.",
+      "log": "{root} bắt gặp Nguyệt Ảnh cổ đình vang lên dư âm cầm kỳ thi họa tại {place}."
+    },
+    "st_dao_lineage_arts_2": {
+      "title": "Nguyệt Ảnh Đình: Nhã Đạo Quy Nhất",
+      "text": "Trong gian chính của Nguyệt Ảnh Đình tại {place}, ánh trăng phản chiếu trên mặt đá đen tạo nên bóng cầm, bóng cờ, nét bút, vũ ảnh và thi văn hòa quyện không chút rời rạc. Tàn ý của chư mạch Nghệ Đạo lơ lửng giữa không trung, chờ người biết thưởng thức thanh âm ẩn sau vạn vật.",
+      "log": "{root} bước vào gian chính Nguyệt Ảnh Lục Nghệ Đình tại {place}."
+    },
+    "st_dao_lineage_companion_1": {
+      "title": "Tế đàn cổ khắc vảy rồng và dấu chân linh thú",
+      "text": "Sâu trong tán rừng rậm tại {place}, một tế đàn đá xanh phủ đầy dây leo bỗng tỏa hơi ấm lạ thường. Mặt đàn khắc hình giao long cuộn mây, bách thú chầu nguyệt cùng hai bóng người song hành phản chiếu — di tích từ thuở tu sĩ và linh thú kết minh ước đồng sinh cộng tử.",
+      "log": "{root} tìm thấy Long Thú Minh Ước Đàn ẩn sâu giữa {place}."
+    },
+    "st_dao_lineage_companion_2": {
+      "title": "Minh Ước Đàn: Tiếng Gọi Đồng Hành",
+      "text": "Giữa tâm đàn tại {place}, ba luồng hư ảnh Long, Thú và Phân Thân xoay tròn quanh một khối ngọc trụ ấm nóng. Không có uy áp cưỡng cầu, chỉ có đạo lý tương thông giữa chủ và bạn, giữa bản tôn và hóa ảnh, mời ngươi cảm ngộ một mạch Đồng Hành Đạo cổ xưa.",
+      "log": "{root} bước vào tâm đàn Long Thú Minh Ước Đàn tại {place}."
+    },
+    "st_dao_lineage_craft_1": {
+      "title": "Chín tòa cổ lô xếp thành vòng trận",
+      "text": "Tại một góc phế tích gần {place}, chín tòa lò đồng đen phủ tro bụi xếp thành vòng tròn nghiêm cẩn. Lòng lò nguội ngắt nhưng mặt đất quanh chân lò vẫn còn nguyên rãnh dẫn địa hỏa, vết búa rèn bảo khí và những nét trận văn tinh mật của bậc đại công tượng thời cổ.",
+      "log": "{root} phát hiện chín tòa cổ lô công tượng xếp thành trận thế tại {place}."
+    },
+    "st_dao_lineage_craft_2": {
+      "title": "Lò Tâm Cửu Lô: Đan Bảo Trận Đồng Nguyên",
+      "text": "Trong thạch thất trung tâm tại {place}, ánh lửa hư ảo bùng lên không tỏa khói nóng, chiếu rõ ba trụ ngọc khắc tinh hoa Đan Đạo, Kỹ Đạo và Trận Đạo. Hỏa hầu luyện đan, nhịp búa luyện bảo và điểm mắt bày trận bỗng hiện ra chung một nguyên lý chế hóa vạn vật.",
+      "log": "{root} bước vào lò tâm Cửu Lô và chứng kiến tinh hoa Đan, Kỹ, Trận tại {place}."
+    },
+    "st_dao_lineage_defense_1": {
+      "title": "Cự bi hắc thạch sừng sững giữa gió bão",
+      "text": "Giữa khe núi lộng gió ở {place}, một khối cự bi đá đen cao hàng trượng đứng trơ gan giữa những bức tường đổ nát. Mặt đá chằng chịt vết sét đánh và dấu kiếm chém từ ngàn năm trước nhưng không hề sứt mẻ — khí thế trầm nặng như tòa thành lũy không gì lay chuyển nổi.",
+      "log": "{root} dừng bước trước Bất Bại Thành Lũy Cự Bi sừng sững tại {place}."
+    },
+    "st_dao_lineage_defense_2": {
+      "title": "Cổ Bi Hậu Đài: Bất Động Như Sơn",
+      "text": "Ngồi vào bệ đá phía sau cự bi tại {place}, mọi tiếng gió gào bên ngoài bỗng hóa thành sự tĩnh tại sâu thẳm. Từ mặt đá đen truyền vào kinh mạch những mạch lý luyện cốt, nhẫn nại, trấn áp và thủ thành — bảy mạch Thủ Ngự Đạo cùng hiện rõ như tường đồng vách sắt.",
+      "log": "{root} tĩnh tọa trên bệ đá sau Bất Bại Cự Bi tại {place}."
+    },
+    "st_dao_lineage_element_1": {
+      "title": "Băng sương và địa hỏa cùng tồn tại bên khe nứt",
+      "text": "Giữa vùng linh mạch kỳ dị tại {place}, những trụ băng trong vắt lại mọc sát bên mạch suối nóng bốc khói, còn gió lạnh, tia chớp nhỏ và bụi kim khoáng xoay vòng quanh một khe đá sâu mà không hề tương khắc bài xích. Đây là điểm giao hội hiếm có của nguyên khí Ngũ Hành.",
+      "log": "{root} bắt gặp khe nứt Ngũ Hành giao hội kỳ dị tại {place}."
+    },
+    "st_dao_lineage_element_2": {
+      "title": "Lõi Khe Nứt: Vạn Tượng Ngũ Hành",
+      "text": "Đứng giữa thạch đài trong lõi khe nứt tại {place}, Kim, Mộc, Thủy, Hỏa, Thổ cùng Băng, Lôi, Phong, Quang xoay vần như dải lụa ngũ sắc quanh thân ngươi. Mọi biến hóa của đất trời đều thu gọn trong một hơi thở, chờ người có linh căn và ngộ tính chạm tới cửa ngõ Nguyên Tố Đạo.",
+      "log": "{root} tiến vào lõi Ngũ Hành Giao Hội Khe Nứt tại {place}."
+    },
+    "st_dao_lineage_heaven_1": {
+      "title": "Tinh bàn ngọc thạch tự xoay dưới trời quang",
+      "text": "Trên khoảng nền cao lộng gió ở {place}, một chiếc tinh bàn khắc từ ngọc trắng nằm chìm giữa mặt đá cổ. Dù không có ai chạm tới, các vòng khắc Âm Dương, Tứ Thời và Nhị Thập Bát Tú vẫn chầm chậm xoay chuyển ăn khớp tuyệt đối với bóng mây và ánh sáng trên bầu trời.",
+      "log": "{root} phát hiện Thiên Tinh Luân Quan Đài tự chuyển động tại {place}."
+    },
+    "st_dao_lineage_heaven_2": {
+      "title": "Quan Đài Tinh Luân: Thiên Địa Tuần Hoàn",
+      "text": "Giữa cột ánh sao tại {place}, thời gian như chậm lại: bốn mùa luân chuyển, nhật nguyệt giao hòa, kiếp vận và càn khôn cùng vẽ nên những đường sáng mảnh mai trên nền trời đêm. Đây là di tích thượng cổ dẫn lối vào chư mạch Thiên Đạo Vận Hành.",
+      "log": "{root} đứng giữa cột ánh sao Thiên Tinh Luân Quan Đài tại {place}."
+    },
+    "st_dao_lineage_life_1": {
+      "title": "Quán trà gỗ cũ bên bến nước tấp nập",
+      "text": "Bên con ngõ nhỏ gần {place}, một quán trà gỗ bạc màu treo tấm biển đề bốn chữ 'Nhất Bôi Hồng Trần'. Trong quán, người lái đò, khách buôn, lão già câu cá và gã du hiệp chuyện trò rôm rả — kỳ lạ thay, từng lời đời thường ấy lại gợi lên dư âm đạo lý sâu xa trong lòng ngươi.",
+      "log": "{root} dừng chân tại Hồng Trần Nhân Gian Trà Quán ở {place}."
+    },
+    "st_dao_lineage_life_2": {
+      "title": "Gác Trà Hoàng Hôn: Hồng Trần Kiến Đạo",
+      "text": "Từ gác gỗ quán trà tại {place} nhìn xuống dòng người thắp đèn lúc chạng vạng, mọi niềm vui, nỗi buồn, chén rượu, tình sư đồ, nghĩa hiệp và lòng tự tại của nhân gian bỗng hiện lên trong suốt như nước trà xanh. Đạo chẳng ở đâu xa — nó ở ngay giữa hơi thở của cõi sống này.",
+      "log": "{root} ngắm đèn nhân gian từ gác Hồng Trần Trà Quán tại {place}."
+    },
+    "st_dao_lineage_rules_1": {
+      "title": "Tấm luật bi chẻ đôi lơ lửng giữa phế điện",
+      "text": "Giữa những cột đá đổ nát ở {place}, một tấm bia ngọc đen bị chẻ làm hai nửa vẫn lơ lửng cách bệ đá đúng một tấc. Trên mặt bia khắc những chữ cổ ngay ngắn uy nghiêm về Nhân Quả, Thệ Ước, Động Tĩnh, Thiền Định và Nghịch Thiên — mỗi nét chữ đều nặng như phán quyết.",
+      "log": "{root} bắt gặp Thiên Luật Tàn Bi lơ lửng giữa phế điện tại {place}."
+    },
+    "st_dao_lineage_rules_2": {
+      "title": "Cổ Điện Thiên Luật: Lập Tắc Định Tâm",
+      "text": "Tại trung tâm phế điện ở {place}, hai nửa Thiên Luật Tàn Bi chợt khép sát trong thoáng chốc, tỏa ra ánh sáng trắng lạnh soi thấu tận đáy lòng. Thuận theo Thiên Đạo hay nghịch chuyển càn khôn, giữ lời thệ hay phá bỏ ràng buộc — chư mạch Pháp Tắc Đạo đều đang chờ ngươi tự định lấy quy củ của chính mình.",
+      "log": "{root} chứng kiến hai nửa Thiên Luật Tàn Bi khép lại tại {place}."
+    },
+    "st_dao_lineage_soul_1": {
+      "title": "Ngôi cổ từ giấu chiếc gương đồng trong màn sương",
+      "text": "Giữa màn sương trắng dày đặc tại {place}, một ngôi cổ từ đá xám im ắng đến mức nghe rõ tiếng nhịp tim mình. Trên bệ thờ đặt chiếc gương đồng xanh rỉ — khi ngươi lại gần, mặt gương không phản chiếu dung mạo áo bào mà chỉ gợn lên những làn sóng ký ức, mộng cảnh và thần hồn.",
+      "log": "{root} tìm thấy Vụ Ảnh Hồn Kính Cổ Từ ẩn trong sương tại {place}."
+    },
+    "st_dao_lineage_soul_2": {
+      "title": "Hồn Kính Cổ Từ: Soi Thấu Thức Hải",
+      "text": "Màn sương trong cổ từ tại {place} lắng hẳn xuống, để mặt gương đồng sáng trong như trăng nước. Trong gương hiện lên đủ mọi cung bậc của tâm linh: Hồn, Mộng, Huyễn, Tình, Bồ Đề và Bỉ Ngạn — không lừa gạt, không che giấu, mời ngươi nhìn thẳng vào bản nguyên Thần Hồn Đạo.",
+      "log": "{root} đối diện ánh sáng trong suốt của Hồn Kính Cổ Từ tại {place}."
     }
   }
 }

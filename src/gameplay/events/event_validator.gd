@@ -340,12 +340,12 @@ func _effects(raw: Variant, ctx: Dictionary, warnings: Array, label: String, fx_
 			continue
 		var fxd: Dictionary = fx as Dictionary
 		var t: String = str(fxd.get("type", ""))
-		if t != "dao_glimpse" and not _allowed_effects_set.has(t):
+		if not _allowed_effects_set.has(t):
 			warnings.append("%s: unknown effect '%s' dropped" % [label, t])
 			continue
 		if npc_mode:
 			var po_key: String = t if t != "talisman" else ("talisman:" + str(fxd.get("talisman", "")))
-			if t == "dao_glimpse" or _player_only_set.has(t) or _player_only_set.has(po_key):
+			if _player_only_set.has(t) or _player_only_set.has(po_key):
 				warnings.append("%s: player-only effect '%s' dropped in NPC mode" % [label, po_key])
 				continue
 		if has_chain and _item_types_set.has(t) and chain_items_used >= chain_items_max:
@@ -431,6 +431,13 @@ func _effects(raw: Variant, ctx: Dictionary, warnings: Array, label: String, fx_
 					warnings.append("%s: treasure '%s' not allowed at this realm; dropped" % [label, tid])
 					continue
 				e.treasure = tid
+				if tid == "dao_slip":
+					var wid_slip: String = str(fxd.get("way_id", "")).strip_edges()
+					if wid_slip != "":
+						if not DaoWay.way(_gd, wid_slip).is_empty():
+							e["way_id"] = wid_slip
+						else:
+							warnings.append("%s: dao_slip unknown way_id '%s' stripped" % [label, wid_slip])
 			"pill":
 				var recipe: Dictionary = _gd.recipe(str(fxd.get("recipe", "")))
 				if recipe.is_empty() or int(recipe.price) > int(b.pill_price_max):
@@ -585,6 +592,21 @@ func _effects(raw: Variant, ctx: Dictionary, warnings: Array, label: String, fx_
 				var req_slot: String = str(fxd.get("slot_key", "")).strip_edges()
 				if req_slot == DaoWay.AVATAR_GLIMPSE_KEY or (realm_used and avatar_open):
 					e["slot_key"] = DaoWay.AVATAR_GLIMPSE_KEY
+				var raw_pw: Variant = fxd.get("preferred_ways", null)
+				if raw_pw is Array and not (raw_pw as Array).is_empty():
+					var clean_pw: Array = []
+					for pw_item in raw_pw as Array:
+						var pws: String = str(pw_item).strip_edges()
+						if pws != "" and not DaoWay.way(_gd, pws).is_empty() and not clean_pw.has(pws):
+							clean_pw.append(pws)
+					if not clean_pw.is_empty():
+						e["preferred_ways"] = clean_pw
+				var raw_pc: String = str(fxd.get("preferred_category", "")).strip_edges()
+				if raw_pc != "":
+					if DaoWay.is_valid_category(_gd, raw_pc):
+						e["preferred_category"] = raw_pc
+					else:
+						warnings.append("%s: dao_glimpse unknown preferred_category '%s' ignored" % [label, raw_pc])
 		out.append(e)
 	return out
 

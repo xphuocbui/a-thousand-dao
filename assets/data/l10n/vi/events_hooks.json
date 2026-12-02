@@ -452,6 +452,471 @@
       "title": "Tâm nguyện gửi gắm của {other}",
       "text": "Nhìn ngươi một hồi lâu tại {place}, {other} ({other_realm}) trầm giọng hỏi: \"Nếu có một việc khó cần người ngoài cuộc kín tiếng, đạo hữu có nguyện góp sức chăng?\"",
       "log": "{other} thăm dò ý định hợp tác của {root} tại {place}."
+    },
+    "ev_dao_trial_am": {
+      "title": "Hốc đá nuốt ánh đèn của bậc Dạ Hành",
+      "text": "Khi khám phá góc khuất tại {place}, ngươi phát hiện một hốc đá không trăng nơi ánh đèn lồng vừa chạm ngưỡng đã tắt ngấm. Trên nền đá ẩm xếp hàng những phiến thạch sơn đen — lối bước ẩn mình của kẻ tu Ám Đạo Dạ Hành, đi giữa bóng tối mà chẳng để lại hơi thở hay tiếng vang.",
+      "log": "{root} phát hiện lối bước ẩn ảnh của Ám Đạo giữa góc khuất tại {place}."
+    },
+    "ev_dao_trial_am_duong": {
+      "title": "Song tuyền Lưỡng Nghi giao hội",
+      "text": "Tại khe đá ở {place}, hai dòng suối một đen lạnh thấu xương, một vàng ấm hơi dương uốn lượn quanh phiến đá Thái Cực nứt vỡ mà chẳng hề hòa lẫn. Mỗi khi hơi sương bốc lên, hàn khí và hỏa ý lại luân phiên tiếp sức theo nhịp ngày đêm, ẩn giấu đạo vận của Âm Dương Đạo.",
+      "log": "{root} bắt gặp song tuyền Âm Dương giao hội tại {place}."
+    },
+    "ev_dao_trial_an": {
+      "title": "Cổ bia chín dấu Pháp Ấn giữa sân cũ",
+      "text": "Đặt chân tới một khoảng sân đá phủ bụi tại {place}, ngươi thấy tấm cổ bia khắc chín dấu thủ ấn lõm sâu theo hình cửu cung. Mỗi khi gió núi lùa qua đúng thứ tự, chín ấn văn lại phát sáng vàng nhạt rồi khép chặt với tiếng vang thanh gọn — dư vận của Ấn Đạo Pháp Ấn dồn dấu rồi bùng nổ một lượt.",
+      "log": "{root} dừng bước trước cổ bia chín dấu Pháp Ấn tại {place}."
+    },
+    "ev_dao_trial_bang": {
+      "title": "Băng Tâm Cổ Động: Thác Đá Đông Cứng",
+      "text": "Sâu trong hốc băng của {place}, một ngọn thác cổ bị đóng băng ngay giữa khoảnh khắc đổ xuống, biến thành cột tinh thể trong suốt cao mười trượng. Mạch hàn khí bên trong đan thành mạng lưới lục giác tinh vi khiến từng hạt linh khí lơ lửng chậm hẳn lại như thể thời gian cũng bị Băng Tâm giam giữ.",
+      "log": "{root} khám phá thác băng bất động trong Băng Tâm Cổ Động tại {place}."
+    },
+    "ev_dao_trial_bi_ngan": {
+      "title": "Bờ sương đỏ rực hoa Bỉ Ngạn",
+      "text": "Vén lớp sương ẩn vừa khám phá tại {place}, ngươi chợt thấy bên mép nước đen lặng tờ nở rộ một dải hoa đỏ thẫm không lá. Mùi hương mỏng nhẹ khiến bao chuyện cũ thoáng mờ đi, hé lộ ranh giới mong manh giữa bờ này và Bỉ Ngạn.",
+      "log": "{root} khám phá dải hoa đỏ mang ý cảnh Bỉ Ngạn Đạo giữa màn sương tại {place}."
+    },
+    "ev_dao_trial_bo_de": {
+      "title": "Hư ảnh lá Bồ Đề tỏa kim quang",
+      "text": "Ngay lúc cảnh giới mới vừa định hình tại {place}, một vầng kim quang ấm áp không rõ nguồn cơn tự lan ra quanh thân ngươi. Trong thức hải chầm chậm rơi xuống một chiếc lá Bồ Đề hư ảnh, gợi nhớ lời kệ cổ: Bồ Đề bản vô thụ.",
+      "log": "{root} thấy hư ảnh kim quang của Bồ Đề Đạo sau lần phá cảnh tại {place}."
+    },
+    "ev_dao_trial_cam": {
+      "title": "Thất huyền đón gió bên thủy đình vắng",
+      "text": "Dưới mái thủy đình vắng bóng người tại {place}, gió chiều luồn qua thanh gỗ ngô đồng rỗng ruột và bảy sợi dây tơ sắt căng sẵn từ thuở nào. Không cần bàn tay gảy phím, mỗi làn gió lại cất lên một khúc Thiên Lại trong trẻo khiến sóng nước ngoài hồ chợt phẳng lặng như gương.",
+      "log": "{root} lắng nghe tiếng đàn đón gió nơi thủy đình vắng tại {place}."
+    },
+    "ev_dao_trial_can_khon": {
+      "title": "Cửa đá ba thước giấu một phương trời",
+      "text": "Khi khai phá di tích ẩn gần {place}, ngươi chạm phải một khung cửa đá chỉ rộng ba thước nhưng sau ngưỡng lại trải dài muôn trượng hành lang xếp chồng như nếp tay áo. Từng bước chân đặt xuống tựa thu gọn trăm dặm sơn hà, phảng phất dư âm Tụ Lý Càn Khôn của cổ nhân.",
+      "log": "{root} phát hiện cổ môn ẩn chứa không gian Càn Khôn gần {place}."
+    },
+    "ev_dao_trial_chuong": {
+      "title": "Vách đá nghìn chưởng ấn giữa dư ba giao chiến",
+      "text": "Dư kình từ trận giao đấu tại {place} còn âm ỉ nơi lòng bàn tay, khiến vách đá cổ gần đó khẽ rung lên. Lớp rêu bong xuống để lộ hàng trăm chưởng ấn chồng khít: mặt đá bên ngoài vẫn nguyên vẹn, song lõi đá sâu bên trong đã bị ám kình chấn nát thành bụi mịn — dấu tích của Chưởng Đạo Thiên Thủ lưu lại từ cổ nhân.",
+      "log": "{root} chạm phải chưởng ấn cổ nhân lưu lại sau trận giao chiến tại {place}."
+    },
+    "ev_dao_trial_co": {
+      "title": "Bếp lạnh kiếm đơn nơi vách đá vắng",
+      "text": "Trên mỏm đá cheo leo không dấu chân người gần {place}, ngươi phát hiện một thanh thiết kiếm không gỉ cắm thẳng bên bếp đá lạnh ngắt và tấm bia chỉ vỏn vẹn sáu chữ: \"Độc hành vô bạn, bất hối.\" Giữa gió gào bốn phía, sự cô tịch sắc lạnh ấy gột sạch mọi tạp âm, phơi bày khí phách Cô Đạo.",
+      "log": "{root} phát hiện kiếm đơn và bia đá Cô Đạo nơi vách vắng gần {place}."
+    },
+    "ev_dao_trial_cot": {
+      "title": "Xương trắng như ngọc trơ gan giữa hẻm gió cát",
+      "text": "Trong khe núi lộng gió cát tại {place}, giữa ngổn ngang xương cốt cổ thú đã mục ruỗng, duy chỉ một đốt xương lớn vẫn trắng mịn như sứ ngọc. Trải qua trăm năm bão cát và chướng khí mà chẳng mảy may sứt mẻ — ẩn chứa cốt ý trầm tĩnh, bền bỉ tự tái sinh của Cốt Đạo Bạch Cốt.",
+      "log": "{root} chạm phải đốt bạch cốt như ngọc bền bỉ giữa khe núi tại {place}."
+    },
+    "ev_dao_trial_dai": {
+      "title": "Thảo đình vô tự bên cổng Bí Cảnh",
+      "text": "Lúc Bí Cảnh khai mở gần {place}, đám đông tranh nhau xông vào kho tàng, chỉ có ngươi dừng mắt trước một thảo đình mộc mạc nằm bên rìa lối vào. Trong đình không báu vật, chỉ đặt một phiến ngọc thô chưa mài và nghiên mực cạn, trên cột gỗ khắc bốn chữ: Đại Đạo Chí Giản.",
+      "log": "{root} bắt gặp di ý Đại Đạo Chí Giản bên thảo đình cổ tại {place}."
+    },
+    "ev_dao_trial_dan": {
+      "title": "Đan lô cổ chín vòng tro dược bên địa hỏa",
+      "text": "Trong hốc đá ấm hơi địa hỏa tại {place}, một chiếc đan lô bằng đồng xanh đã nứt cạnh vẫn còn giữ nguyên chín vòng tro thảo dược đồng tâm. Dù lửa lò tắt đã nhiều đời, hương thuốc thanh khiết vẫn thoang thoảng quanh miệng lô — dấu ấn của Đan Đạo Cửu Chuyển hóa mộc hỏa thành sinh cơ.",
+      "log": "{root} bắt gặp cổ đan lô lưu chín vòng tro dược tại {place}."
+    },
+    "ev_dao_trial_dao_arm": {
+      "title": "Đá nứt Cuồng Đao gầm vang trong gió chiến",
+      "text": "Máu nóng sau trận đấu tại {place} chưa kịp nguội, một cơn gió lớn thổi bạt bụi cát qua tảng cự thạch bị chém đôi từ mấy trăm năm trước. Vết đao thô bạo nhưng liền mạch một hơi, tựa như chủ nhân năm xưa không hề dừng bước hay phòng thủ — chỉ tiến tới với Cuồng Ý càng chém càng hăng.",
+      "log": "{root} cảm ứng vết chém Cuồng Đao cổ xưa giữa gió chiến tại {place}."
+    },
+    "ev_dao_trial_diet": {
+      "title": "Tro tàn tịch diệt sau cơn kịch chiến",
+      "text": "Trận giao thủ tại {place} vừa dứt, những mảnh hộ thuẫn vỡ vụn dưới chân ngươi không hề tóe lửa mà lặng lẽ hóa thành tro xám mịn. Từ khe nứt đá cháy đen bên cạnh tỏa ra một luồng khí tức lạnh lẽo khiến linh khí quanh vùng đều tắt lịm — dư âm của Tịch Diệt.",
+      "log": "{root} cảm ứng khí tức Tịch Diệt của Diệt Đạo sau trận chiến tại {place}."
+    },
+    "ev_dao_trial_dieu": {
+      "title": "Cần trúc không lưỡi câu bên bến lạnh",
+      "text": "Trên bến đá phủ sương tại {place}, một chiếc cần trúc cũ gài giữa kẽ đá thả sợi tơ mảnh thẳng xuống dòng nước đen thẫm. Đầu dây chẳng có móc cũng chẳng có mồi, thế nhưng mỗi lần phao câu khẽ nhích lại kéo gợn sóng khắp khúc sông như đang chờ cân sức thủy long — ẩn chứa thần vận Điếu Đạo.",
+      "log": "{root} bắt gặp cần trúc không mồi mang đạo vận Điếu Đạo tại {place}."
+    },
+    "ev_dao_trial_doc": {
+      "title": "Vạn Độc Thảo Đường: Hoa Trắng Giữa Chướng Khí",
+      "text": "Ẩn dưới tán dây leo đen thẫm của {place} là di chỉ một thảo đường cổ với những chiếc cối đá nhuốm sắc tím sẫm. Làn chướng khí ngũ sắc bốc lên quanh nền đá vậy mà ngay cạnh rêu độc lại nở rộ khóm bách hợp giải độc trắng muốt — minh chứng sống động rằng kịch độc và linh dược trong Độc Đạo vốn sinh từ cùng một gốc rễ.",
+      "log": "{root} tìm thấy Vạn Độc Thảo Đường ẩn giữa màn chướng khí tại {place}."
+    },
+    "ev_dao_trial_dong_tinh": {
+      "title": "Ưng liệng giữa trời tĩnh sau trận đấu",
+      "text": "Hơi thở còn gấp gáp sau cuộc giao phong ở {place}, ngươi chợt thấy một con núi ưng treo mình bất động giữa luồng gió cao rồi bất ngờ khép cánh lao vút như mũi tên. Khoảnh khắc tĩnh cực sinh động ấy khớp lạ kỳ với nhịp xoay chuyển khí huyết trong thân thể ngươi.",
+      "log": "{root} lĩnh hội đạo ý Động Tĩnh Đạo từ cảnh ưng săn sau trận chiến tại {place}."
+    },
+    "ev_dao_trial_han": {
+      "title": "Đinh sắt gỉ đóng xuyên bài vị cháy dở",
+      "text": "Giữa đống xà nhà cháy rụi tại {place}, một chiếc đinh sắt gỉ đóng chặt tấm gỗ khắc danh tính đã mờ vẫn tỏa ra hàn ý thấu xương. Trải bao mùa sương gió, mối oán khí ấy vẫn không chịu tan, vọng lên tiếng gầm câm lặng của Hận Hải Nan Điền.",
+      "log": "{root} bắt gặp oán khí ngưng tụ mang đạo ý Hận Đạo nơi phế tích {place}."
+    },
+    "ev_dao_trial_hiep": {
+      "title": "Ba vết chém trên cột đá đầu cầu",
+      "text": "Tại ngã ba đầu cầu ngoài {place}, cột đá cũ vẫn còn hằn sâu ba vết đao sắc lẹm. Dân địa phương kể năm xưa một tán tu vô danh từng đứng chắn nơi đây, không dùng đan dược hay phù chú mà đơn độc đánh lui đám ác đồ để mở đường cho dân làng chạy nạn — khí phách Hiệp Cốt đến nay vẫn còn nóng rẫy trong đá.",
+      "log": "{root} dừng chân trước cột đá lưu khí phách Hiệp Đạo ngoài {place}."
+    },
+    "ev_dao_trial_hieu": {
+      "title": "Suối nguồn trong trước từ đường sạch bóng",
+      "text": "Bên dòng suối mát dẫn nước xuống ruộng bậc thang ở {place}, một ngôi từ đường nhỏ tuy không bóng người nhưng nền gạch luôn sạch tinh, ba nén hương trầm cháy đều trước bức hoành phi \"Ẩm Thủy Tư Nguyên\". Hơi ấm của đạo nghĩa báo ân và gia phong bền bỉ lan tỏa nhẹ nhàng, phảng phất ý vị Hiếu Đạo.",
+      "log": "{root} ghé qua ngôi từ đường bên suối nguồn mang ý vị Hiếu Đạo tại {place}."
+    },
+    "ev_dao_trial_hoa": {
+      "title": "Phần Thiên Hỏa Quật: Tàn Tro Phượng Hoàng",
+      "text": "Bên miệng khe nham thạch rực đỏ ở {place}, một thạch đài nứt nẻ nằm treo trên dòng dung nham sôi sùng sục. Từng mảnh tro trắng bị hơi nóng cuộn lên trời cao, vừa chạm tới không trung lại tự bùng cháy thành ngọn lửa vàng rực như cánh phượng tái sinh — hiện thân trọn vẹn cho ý cảnh Phần Thiên bất tận.",
+      "log": "{root} chiêm ngưỡng ngọn lửa tái sinh từ tàn tro tại Phần Thiên Hỏa Quật ở {place}."
+    },
+    "ev_dao_trial_hoa_change": {
+      "title": "Mây sớm hóa hổ hạc trên xác xà bạc",
+      "text": "Trong thung lũng mù sương gần {place}, cụm mây sớm lơ lửng trên một lớp xác lột xà bạc liên tục biến hóa từ mãnh hổ vồ mồi sang bạch hạc vỗ cánh rồi thành cổ thụ sừng sững. Ngay cả lớp vảy bạc dưới đất cũng ánh lên lúc giống lông vũ lúc tựa vảy đá — dấu ấn sống động của Hóa Đạo.",
+      "log": "{root} chứng kiến mây sương và xác xà biến hóa muôn hình của Hóa Đạo tại {place}."
+    },
+    "ev_dao_trial_hoa_lac": {
+      "title": "Cây mai cổ trái mùa rụng cánh hữu ý",
+      "text": "Bên cầu đá phủ rêu ở {place}, một gốc cổ mai nở rộ trái mùa rồi lặng lẽ trút từng trận mưa hoa. Cánh hoa rơi không vội cũng chẳng chậm, lượn vòng quanh vạt áo ngươi mà không hề vương bụi — mang theo dư hương nửa như lưu luyến, nửa như vô tình của Hoa Đạo Lạc Hoa.",
+      "log": "{root} dừng chân dưới trận mưa hoa trái mùa tại {place}."
+    },
+    "ev_dao_trial_hoa_paint": {
+      "title": "Bức thủy mặc thở cùng sương chiều bên sông",
+      "text": "Trong gian trà hiên yên tĩnh ven sông tại {place}, một bức sơn thủy cổ treo trên tường vôi đã ngả màu. Khi sương chiều ngoài bến dâng lên, những nét mực vẽ tùng đá và con đò trong tranh bỗng như hòa nhịp hô hấp với cảnh thật ngoài cửa sổ — bút ý Họa Đạo Thi Họa khiến mực giấy hóa thành sơn hà sống động.",
+      "log": "{root} ngẩn ngơ trước bức thủy mặc sống động như thực tại {place}."
+    },
+    "ev_dao_trial_hoang": {
+      "title": "Bia chiếu chỉ cổ dưới lầu chuông đồng",
+      "text": "Đặt chân tới {place}, ngươi trông thấy một tấm bia chiếu chỉ bằng đồng rỉ sét dựng dưới lầu chuông cũ của vương triều đã mất. Dẫu trăm năm phơi sương gió, từng nét chữ vẫn tỏa ra uy nghiêm Nhân Hoàng khiến linh khí tán loạn xung quanh tự khắc quy về trật tự.",
+      "log": "{root} cảm nhận đế uy cổ xưa của Hoàng Đạo trước bia chiếu chỉ tại {place}."
+    },
+    "ev_dao_trial_hoang_tuyen": {
+      "title": "Dòng suối đục và ngọn đèn dẫn hồn",
+      "text": "Lách qua cống đá sụp đổ vừa phát hiện tại {place}, ngươi chạm phải một mạch suối ngầm đục vàng lạnh thấu nguyên thần. Cách mặt nước ba tấc, một đốm lửa đèn mờ nhạt không bấc không dầu cứ lơ lửng soi đường như dấu ấn Hoàng Tuyền Lộ.",
+      "log": "{root} tìm thấy mạch suối âm hàn mang ý cảnh Hoàng Tuyền Đạo tại {place}."
+    },
+    "ev_dao_trial_hon": {
+      "title": "Trụ ngọc dưỡng hồn ngân vang dưới trăng",
+      "text": "Giữa vùng linh địa yên tĩnh ở {place}, một trụ ngọc trắng phủ rêu cổ đang phát ra tần âm mảnh mà tai phàm không nghe thấy, chỉ có thần thức mới cảm nhận được. Vừa bước vào vòng sáng quanh trụ, nguyên thần ngươi chợt trở nên nhẹ bẫng và sắc bén lạ thường.",
+      "log": "{root} cảm ứng trụ ngọc cổ mang đạo vận Hồn Đạo tại {place}."
+    },
+    "ev_dao_trial_hon_don": {
+      "title": "Hồng Mông Tàn Khê: Kẽ Nứt Trước Khi Phân Ngũ Hành",
+      "text": "Ẩn sau những cột mốc ranh giới đổ nát tại {place}, ngươi tình cờ phát hiện một khe sương xám vô danh. Tại đây, năm luồng linh khí Kim Mộc Thủy Hỏa Thổ va vào nhau rồi tan hòa thành màn khí mông lung không hình không sắc; bất kỳ hộ thuẫn thông thường nào chạm vào cũng lặng lẽ tan rã về trạng thái Hồng Mông thuở sơ khai.",
+      "log": "{root} khám phá kẽ sương xám Hồng Mông Tàn Khê tại {place}."
+    },
+    "ev_dao_trial_hong_tran": {
+      "title": "Kiệu hoa gặp đám tang nơi phố đèn chiều",
+      "text": "Lúc chạng vạng ở con phố đèn lồng đông đúc tại {place}, một đoàn kiệu hoa rộn rã tiếng sáo chợt lướt qua đám tang trầm mặc ngay cạnh quán mì nghi ngút khói. Tiếng cười, tiếng khóc, lời mặc cả và mùi mưa chiều quyện thành một dòng chảy cuồn cuộn đánh thẳng vào tâm cảnh — ấy chính là khí tức Vạn Trượng Hồng Trần.",
+      "log": "{root} chạm phải nhịp sóng nhân gian của Hồng Trần Đạo giữa phố chiều {place}."
+    },
+    "ev_dao_trial_hu_thuc": {
+      "title": "Song đăng hư thực nơi ngã rẽ sương mù",
+      "text": "Vén màn sương dày tại {place}, ngươi bắt gặp hai trụ đèn đá giống hệt nhau đứng hai bên ngã rẽ: một trụ bằng đá thật, một trụ thuần ảo ảnh. Kỳ lạ thay, lúc ngươi đưa tay thử chạm, trụ tưởng như đá đặc lại xuyên qua hư không, còn bóng mờ bên cạnh lại dội lên lực cản rắn chắc — đúng lẽ Hư Thực Đạo lấy giả dẫn thật.",
+      "log": "{root} chạm phải song đăng biến ảo giữa làn sương tại {place}."
+    },
+    "ev_dao_trial_huyen": {
+      "title": "Hồ gương phản chiếu hoa đình không thực",
+      "text": "Băng qua làn sương vừa hé lộ tại {place}, ngươi bắt gặp một hồ nước phẳng lặng soi bóng lầu son ngập hoa, trong khi ngước lên trên bờ lại chỉ thấy đá trơ không bóng cây. Chạm nhẹ mặt nước, tòa lầu hư ảo liền uốn lượn theo từng cử chỉ — chân cảnh Kính Hoa Thủy Nguyệt.",
+      "log": "{root} chạm phải huyễn cảnh Kính Hoa Thủy Nguyệt của Huyễn Đạo tại {place}."
+    },
+    "ev_dao_trial_huyet": {
+      "title": "Mạch đá đỏ thẫm đập nhịp Huyết Hải",
+      "text": "Sau trận huyết chiến tại {place}, những giọt máu rơi xuống nền đá nâu không hề khô cạn mà thấm sâu vào mạch khoáng đỏ thẫm. Mặt đất khẽ rung lên theo đúng nhịp tim trong lồng ngực ngươi, như thể bên dưới ẩn giấu một mảnh sóng ngầm của Huyết Hải.",
+      "log": "{root} cảm ứng mạch khí Huyết Đạo trỗi dậy sau trận chiến tại {place}."
+    },
+    "ev_dao_trial_kiem": {
+      "title": "Giọt sương chẻ đôi trên tàn kiếm cổ",
+      "text": "Khi bụi chiến trận tại {place} vừa lắng, ngươi nhận ra một thanh thiết kiếm gỉ sét cắm nghiêng trên tảng đá phủ địa y. Một giọt sương từ cành cây rơi xuống, chưa kịp chạm lưỡi sắt đã tự tách làm hai nửa tròn trịa giữa không trung — tàn ảnh Kiếm Tâm Thông Minh vẫn lặng lẽ tỏa sáng dù thân kiếm đã mục nát.",
+      "log": "{root} chứng kiến giọt sương tách đôi trước tàn kiếm cổ tại {place}."
+    },
+    "ev_dao_trial_kiep": {
+      "title": "Tàn hỏa thiên kiếp chưa tan",
+      "text": "Đợt lôi kiếp trên bầu trời {place} vừa dứt, giữa làn khói cháy khét vẫn lơ lửng một đốm tinh quang tím trắng không chịu tiêu tán. Hơi thở của tai kiếp xoay tròn trên đỉnh đầu ngươi như lời thách thức: kẻ dám bước ngược vào vết sẹo thiên uy mới có thể luyện kiếp thành đạo.",
+      "log": "{root} đối mặt đốm tàn hỏa Kiếp Đạo sau thiên kiếp tại {place}."
+    },
+    "ev_dao_trial_kim": {
+      "title": "Bách Luyện Thiết Đài: Khối Đe Chẻ Đôi",
+      "text": "Giữa mạch quặng hắc thiết lộ thiên ở {place} đặt một khối đe đá cổ đã bị chẻ đôi phẳng như mặt gương, xung quanh phủ kín xỉ sắt trăm năm. Chỉ cần gõ nhẹ đầu ngón tay vào cạnh đe, tiếng ngân thanh mảnh liền vang dội suốt sơn cốc, rung tận xương cốt — mang trọn thần vận Bách Luyện của Kim Đạo.",
+      "log": "{root} gõ thử khối đe cổ tại Bách Luyện Thiết Đài ở {place}."
+    },
+    "ev_dao_trial_ky_craft": {
+      "title": "Khớp đồng khôi lỗi ba trăm năm không rỉ",
+      "text": "Bên lò rèn bỏ hoang ven khu mỏ tại {place}, ngươi nhặt được một khớp đồng khôi lỗi nhỏ chỉ bằng hạt óc chó. Ba trăm năm chẳng ai tra dầu, những bánh răng tinh vi bên trong vẫn xoay khẽ trơn tru mỗi khi chạm linh khí — kiệt tác của Kỹ Đạo Thiên Công biến tài vật phàm trần thành cơ quan diệu dụng.",
+      "log": "{root} quan sát khớp đồng khôi lỗi tinh xảo bên lò rèn cũ tại {place}."
+    },
+    "ev_dao_trial_ky_go": {
+      "title": "Tàn cục cờ vây dưới gốc bách cổ",
+      "text": "Dưới tán bách già lộng gió tại {place}, trên bàn đá khắc mười chín đường ngang dọc bày sẵn một tàn cục giữa quân đá đen và ngọc trắng. Từng nước bỏ quân đổi thế đều liên hoàn chặt chẽ như bày binh bố trận giữa sơn hà — phảng phất khí tượng Kỳ Đạo Nhất Cục Thiên Hạ.",
+      "log": "{root} dừng chân nghiên cứu tàn cục cờ vây cổ dưới gốc bách tại {place}."
+    },
+    "ev_dao_trial_lien": {
+      "title": "Đóa thanh liên không nhiễm bùn giữa đầm tĩnh",
+      "text": "Giữa mặt đầm sâu phủ kín lá rụng và bùn đục tại {place}, một đóa thanh liên đơn độc vươn lên nở hé. Những giọt nước đục bắn lên cánh hoa lập tức vo tròn rồi lăn xuống, không để lại lấy một vệt ố; hương sen dịu mát lan tỏa khiến hơi thở điều hòa và tâm thần trong trẻo — bản ý của Liên Đạo Thanh Liên.",
+      "log": "{root} dừng bước tĩnh tâm trước đóa thanh liên bất nhiễm giữa đầm nước tại {place}."
+    },
+    "ev_dao_trial_loi": {
+      "title": "Dư Âm Cửu Thiên Lôi Sau Thiên Kiếp",
+      "text": "Khi đạo tử kim lôi cuối cùng của thiên kiếp vừa tan trên bầu trời {place}, những tia điện mảnh như tơ bạc vẫn lơ lửng không chịu rơi xuống giữa tầng mây rách. Trong mùi khí trời khét lẹt và quang minh rực rỡ ấy, tiết tấu nhanh như chớp và sức tẩy sạch tà uế của Cửu Thiên Lôi bỗng hiện rõ trong chớp mắt.",
+      "log": "{root} cảm ngộ dư vận Cửu Thiên Lôi ngay sau khi vượt kiếp tại {place}."
+    },
+    "ev_dao_trial_long": {
+      "title": "Long lân cổ vùi dưới hồ sấm mây",
+      "text": "Trong vùng trũng phủ sương mây tại {place}, nơi nước mưa sấm tụ lại trên phiến đá trơn, ngươi phát hiện một mảnh lân giáp khổng lồ nửa chìm trong bùn cát. Dù đã trôi qua không biết bao nhiêu tuế nguyệt, long uy trầm hùng vẫn làm huyết mạch trong người ngươi rộn ràng, gọi gió lạnh và tiếng sấm rền xa xa — dấu ấn của Long Đạo Chân Long.",
+      "log": "{root} phát hiện mảnh long lân cổ còn lưu long uy tại {place}."
+    },
+    "ev_dao_trial_luan_hoi": {
+      "title": "Sáu vòng sương đèn xoay quanh Đạo Nguyên",
+      "text": "Ngay khoảnh khắc đột phá tại {place}, sáu vòng sương trắng mờ như ánh đèn khuya bỗng xoay tròn quanh Đạo Nguyên của ngươi. Trong từng vòng sáng thoáng hiện cảnh phàm trần bi hoan, thú dữ đói khát, chiến trường khói lửa rồi thanh đăng tĩnh mịch — dư ảnh của bánh xe Lục Đạo Luân Hồi.",
+      "log": "{root} trông thấy sáu vòng huyễn ảnh Luân Hồi khi đột phá tại {place}."
+    },
+    "ev_dao_trial_ma": {
+      "title": "Mảnh gương hắc diệu soi bóng Thiên Ma",
+      "text": "Trong hốc đá cháy sém tại {place}, một mảnh gương hắc diệu cổ xưa không phản chiếu gương mặt ngươi, mà hiện ra một bóng người mang nụ cười lạnh lùng khoác làn hắc khí. Tiếng thì thầm vang thẳng trong thức hải, thách thức ngươi biến chính tâm ma thành lửa rèn đạo quả.",
+      "log": "{root} đối diện ảo ảnh Thiên Ma của Ma Đạo nơi mảnh gương cổ tại {place}."
+    },
+    "ev_dao_trial_menh": {
+      "title": "Mai rùa đồng nứt bảy đường Thiên Cơ",
+      "text": "Khi linh khí đột phá tại {place} vừa lắng xuống, một chiếc mai rùa đồng cổ trên bệ đá ven đường bỗng tự vang lên tiếng chuông trầm rồi nứt thành bảy vệt sáng vàng nhạt. Giữa khoảnh khắc ấy, ngươi thoáng thấy những sợi chỉ cát hung đan dệt quanh bước chân mình — dấu tích của Mệnh Đạo.",
+      "log": "{root} gặp điềm mai rùa đồng hiện đường Thiên Cơ tại {place}."
+    },
+    "ev_dao_trial_mi": {
+      "title": "Khăn lụa hương hồ hỏa bên thủy tạ",
+      "text": "Bên lan can thủy tạ sáng đèn ở {place}, một dải lụa mỏng vương mùi hoa mai hòa chút ấm nóng hồ hỏa khẽ bay trước gió. Từ trong lầu vọng ra tiếng ngân ngắn ngủi mà khiến cả sảnh khách đang ồn ã bỗng im bặt đắm đuối — di vận của Mị Đạo Khuynh Thành.",
+      "log": "{root} cảm nhận phong vận Khuynh Thành của Mị Đạo bên thủy tạ tại {place}."
+    },
+    "ev_dao_trial_moc": {
+      "title": "Khô Vinh Cổ Thụ: Nửa Mục Nửa Xanh",
+      "text": "Giữa trảng rêu yên ắng ở {place} sừng sững một cây tùng cổ bị sét chẻ dọc thân từ trăm năm trước: nửa hướng bắc khô trắng mục rỗng thành bụi gỗ, vậy mà nửa hướng nam vẫn đâm chồi xanh mướt rỉ nhựa thơm ngát. Cái tàn héo nuôi dưỡng cái nở hoa ngay trên cùng một gốc rễ — hiện trọn đạo lý Khô Vinh của Mộc Đạo.",
+      "log": "{root} dừng chân dưới tán Khô Vinh Cổ Thụ tại {place}."
+    },
+    "ev_dao_trial_mong": {
+      "title": "Bướm lam đậu áo mở Hồ Điệp Mộng",
+      "text": "Trong khoảng rừng vắng vừa tìm ra tại {place}, một con bướm lam trong suốt đậu nhẹ lên tay áo ngươi. Chỉ sáu nhịp tim lặng phắc mà ngươi mơ thấy mình sống trọn một kiếp xưa; chớp mắt tỉnh lại, sương đêm đã đọng đầy vạt áo như chứng tích Hồ Điệp Mộng.",
+      "log": "{root} rơi vào khoảnh khắc Hồ Điệp Mộng và cảm ngộ Mộng Đạo tại {place}."
+    },
+    "ev_dao_trial_nghich": {
+      "title": "Cây tùng sét đánh không khuất phục",
+      "text": "Mây kiếp trên bầu trời {place} vừa tản, một gốc cổ tùng bị thiên lôi chẻ đôi thân vẫn sừng sững bám đá, từ vết cháy đen nhú ra một mầm xanh cứng cỏi. Luồng khí thế bất khuất ấy đánh thức nỗi khao khát Nghịch Thiên Cải Mệnh trong lòng ngươi.",
+      "log": "{root} cảm ngộ khí phách Nghịch Đạo giữa tàn tích thiên kiếp tại {place}."
+    },
+    "ev_dao_trial_ngoc": {
+      "title": "Ngọc Thanh Thạch Quật: Mạch Ngọc Lọc Khí",
+      "text": "Lách qua kẽ đá khuất nẻo tại {place}, ngươi tình cờ tìm thấy một động ngọc nguyên sinh phủ đầy nhũ ngọc trắng sữa. Một tia nắng mảnh xuyên qua đỉnh hang gặp vách ngọc liền tách thành bảy luồng quang ảnh trong vắt; ngay cả làn tạp khí ẩm lạnh từ ngoài tràn vào cũng được vách hang lọc sạch thành hơi thở Ngọc Thanh thuần khiết.",
+      "log": "{root} phát hiện động ngọc nguyên sinh Ngọc Thanh Thạch Quật tại {place}."
+    },
+    "ev_dao_trial_ngu_hanh": {
+      "title": "Ngũ Hành Luân Đài: Năm Ao Tương Sinh",
+      "text": "Tại giao điểm linh mạch của {place}, năm chiếc ao đá xếp thành vòng tròn nối nhau bằng những rãnh khắc sâu: cát sắt ánh kim, rêu mộc xanh rờn, suối khoáng trong vắt, mạch hơi nóng đỏ rực và bùn thổ đặc quánh. Linh khí cứ thế luân chuyển theo vòng tương sinh tương khắc mà không một hành nào lấn át hành nào.",
+      "log": "{root} quan sát vòng chảy linh khí quanh Ngũ Hành Luân Đài tại {place}."
+    },
+    "ev_dao_trial_nhan": {
+      "title": "Nhẫn Phong Nhai: Hõm Đá Chịu Gió",
+      "text": "Ven vách đá hun hút gió cát ở {place}, một hõm đá mòn nhẵn vẫn lưu vết ngồi thiền sâu ba tấc. Tương truyền xưa có vị tu sĩ trầm mặc ngồi yên ba trăm năm mặc phong nhận rạch nát đạo bào, nuốt mọi đòn chấn vào khí huyết cho tới lúc cuồng phong tự lắng, để lại một luồng Nhẫn Ý cuộn chặt trong thớ đá lạnh.",
+      "log": "{root} dừng bước trước Nhẫn Phong Nhai và cảm ứng đạo ý Nhẫn Đạo tại {place}."
+    },
+    "ev_dao_trial_nhan_qua": {
+      "title": "Sợi tơ bạc Nhân Quả hiện giữa khoảnh khắc phá cảnh",
+      "text": "Giây phút linh lực vừa ổn định sau lần phá cảnh ở {place}, trước mắt ngươi chợt hiện lên muôn vàn sợi tơ bạc mảnh như khói. Mỗi ân tình từng nhận, mỗi mối oán chưa trả đều đang khẽ rung lên theo luật Gieo Nhân Gặt Quả.",
+      "log": "{root} thoáng thấy mạng tơ Nhân Quả Đạo trong khoảnh khắc phá cảnh tại {place}."
+    },
+    "ev_dao_trial_nho": {
+      "title": "Nghiên mực vỡ dưới hoành phi Hạo Nhiên",
+      "text": "Nơi thềm cổ thư viện tại {place}, một chiếc nghiên đá nứt đôi nằm yên dưới tấm hoành phi khắc bốn chữ lớn đoan chính. Dẫu mưa nắng nhiều đời bào mòn mái ngói, nét bút cứng cỏi trên gỗ xưa vẫn tỏa ra luồng chính khí lẫm liệt — dư âm Nho Đạo Hạo Nhiên khiến tà niệm quanh thân tự lùi xa.",
+      "log": "{root} cảm nhận chính khí Hạo Nhiên nơi thềm thư viện cũ tại {place}."
+    },
+    "ev_dao_trial_phan_than": {
+      "title": "Tam kính thủy trì phản chiếu ba bóng khác nhịp",
+      "text": "Bên ba vũng nước trong nối liền nhau tại {place}, bóng hình ngươi in xuống mặt nước phẳng lặng chia làm ba ảnh rõ rệt. Thế nhưng lúc ngươi khẽ quay đầu, cả ba bóng dưới nước lại chuyển động lệch nhau nửa nhịp — như thể một luồng chân khí đã tự hóa thành ba thân độc lập theo huyền cơ Phân Thân Đạo Nhất Khí Hóa Tam.",
+      "log": "{root} bắt gặp hiện tượng ba bóng lệch nhịp bên tam kính thủy trì tại {place}."
+    },
+    "ev_dao_trial_phe": {
+      "title": "Hố xoáy thôn linh giữa lòng đá cổ",
+      "text": "Sâu trong {place}, một hố đá hình phễu bao quanh bởi quặng linh thạch bạc trắng đang không ngừng hút lấy linh khí bốn phía như miệng thú khổng lồ. Ngay cả chướng khí lẫn cặn độc trôi qua miệng hố cũng bị nghiền nát thành nguyên khí đặc quánh — dấu tích của Thôn Thiên.",
+      "log": "{root} chứng kiến hố xoáy mang đạo ý Phệ Đạo tại {place}."
+    },
+    "ev_dao_trial_phong": {
+      "title": "Thanh Phong Thạch Hạp: Hẻm Đá Sáo Trời",
+      "text": "Trên sống núi hẹp của {place}, vách đá vôi rỗng trăm lỗ hút lấy gió ngàn thành những vòng xoáy nhẹ tênh mà sắc lẹm. Một chiếc lá rụng bay ngang liền bị luồng khí vô hình cắt ngọt làm đôi mà hạt bụi dưới chân vẫn chẳng hề lay động — trọn vẹn nét Thanh Phong nhanh gọn và khó nắm bắt.",
+      "log": "{root} lắng nghe tiếng gió qua Thanh Phong Thạch Hạp tại {place}."
+    },
+    "ev_dao_trial_phong_nguyet": {
+      "title": "Khoảnh khắc tứ cảnh Phong Hoa Tuyết Nguyệt",
+      "text": "Một buổi chiều trong vắt tại {place}, sương tuyết muộn còn đọng trên nhánh hoa sớm nở, gió nhẹ khẽ lay mặt nước đang soi bóng trăng vừa lên. Gió, hoa, tuyết và trăng bất ngờ hội đủ trong một nhịp thở ung dung — cảnh giới Phong Nguyệt Đạo hiện ra không chút phô trương mà đẹp đến nao lòng.",
+      "log": "{root} bắt gặp khoảnh khắc hội đủ bốn vẻ đẹp Phong Nguyệt tại {place}."
+    },
+    "ev_dao_trial_quang": {
+      "title": "Quang Minh Kính Đài: Ánh Sáng Không Bóng Khuất",
+      "text": "Trên đỉnh thạch anh mài phẳng vượt lên biển mây ở {place}, ánh trời sớm chiếu thẳng xuống không để lại lấy một vệt bóng mờ. Mọi vết nứt nhỏ, màn ảo ảnh hay sợi tà khí vừa lướt ngang đài đều lập tức bị vòng sáng thuần khiết phơi bày trần trụi — đúng với bản sắc Quang Minh của Quang Đạo.",
+      "log": "{root} đón ánh quang minh không bóng tối trên Quang Minh Kính Đài tại {place}."
+    },
+    "ev_dao_trial_quy": {
+      "title": "Lửa quỷ xanh bên cổng đá U Minh",
+      "text": "Qua vòm cổng đá rêu phong vừa lộ diện ở {place}, mấy đốm quỷ hỏa xanh biếc bồng bềnh trên hàng mộ gió cổ xưa. Từ trong âm vụ vang lên tiếng thì thầm không ác ý, chậm rãi vẽ lại những đạo ấn thất truyền của cõi U Minh.",
+      "log": "{root} bắt gặp quỷ hỏa và cổ ấn của Quỷ Đạo bên cổng đá tại {place}."
+    },
+    "ev_dao_trial_sat": {
+      "title": "Mũi kích cổ ngân tiếng sát phạt Tu La",
+      "text": "Sát khí sau trận chiến tại {place} còn chưa kịp tan, gió núi bỗng sắc lạnh như lưỡi dao. Dưới lớp sỏi vỡ gần chân ngươi, một mũi kích cổ gãy nửa bỗng rung lên từng hồi khe khẽ, cộng hưởng với sát ý quyết đoán vừa xuất chiêu.",
+      "log": "{root} cảm ứng sát ý Tu La của Sát Đạo nơi mũi kích cổ tại {place}."
+    },
+    "ev_dao_trial_si": {
+      "title": "Vách đá vạn vết đục của kẻ cuồng si",
+      "text": "Nơi vách đá yên tĩnh tại {place}, có đúng một vạn nhát đục giống hệt nhau chồng khít lên cùng một đường nét. Người xưa từng bỏ cả trăm năm chỉ để khắc đi khắc lại duy nhất một ý niệm, đến mức đá vô tri nay vẫn rực nóng lòng Si Đạo thuần nhất.",
+      "log": "{root} cảm động trước vách đá vạn vết đục mang ý cảnh Si Đạo tại {place}."
+    },
+    "ev_dao_trial_sinh_tu": {
+      "title": "Cổ tùng nửa hóa tro nửa đâm chồi",
+      "text": "Ngay sau giờ phút đột phá ở {place}, một gốc cổ tùng từng bị sét đánh bổ đôi ngay trước mắt ngươi bỗng hiện kỳ cảnh: nửa thân mục ruỗng lặng lẽ rụng thành tro xám, còn nửa thân khô héo lại bật mầm xanh biếc tỏa hào quang ấm áp. Sinh diệt chỉ cách nhau một hơi thở, phơi bày chân ý Sinh Tử Đạo.",
+      "log": "{root} chứng kiến cổ tùng nửa khô nửa xanh tỏ rõ Sinh Tử Đạo tại {place}."
+    },
+    "ev_dao_trial_su": {
+      "title": "Ngọn đèn dầu bên chồng sách ba đời chú giải",
+      "text": "Trong một tiểu viện giảng học yên tĩnh tại {place}, ngọn đèn dầu cũ vẫn cháy đều bên bục gỗ chất đầy những quyển sách chép tay. Trên cùng một trang giấy có tới ba nét bút khác màu nối tiếp nhau giảng giải những chỗ khó — chứng minh rằng ngọn lửa truyền sang tay kẻ khác chẳng bao giờ tự tối đi, ấy là tinh túy Sư Đạo.",
+      "log": "{root} bắt gặp ngọn đèn Truyền Đăng và thư viện Sư Đạo tại {place}."
+    },
+    "ev_dao_trial_tam": {
+      "title": "Gương đồng cổ trên vách đá hỏi thẳng lòng người",
+      "text": "Trước tấm gương đồng nứt nhẹ gắn trên vách đá rêu phủ tại {place}, bóng ngươi trong gương không hề cử động theo thân mình mà ngồi ngay ngắn nhìn thẳng lại. Một giọng nói trầm tĩnh vang lên giữa thức hải, gọi tên từng nỗi nghi hoặc ngươi chôn giấu từ ngày bước vào tiên lộ — ấy là phép thử Vấn Tâm của Tâm Đạo.",
+      "log": "{root} đối diện gương đồng Vấn Tâm của Tâm Đạo tại {place}."
+    },
+    "ev_dao_trial_thai_am": {
+      "title": "Hàn đầm soi bóng cung Quảng Hàn",
+      "text": "Dưới mảnh trăng lưỡi liềm buông xuống {place}, mặt đầm lặng như gương chỉ đóng băng dọc theo từng gợn sóng nhỏ. Những đóa sen sương nở về đêm khẽ hé cánh theo bốn nhịp tròn khuyết, soi ngược đáy nước một tòa lầu ngọc lạnh lẽo thấp thoáng khí tức Thái Âm Đạo.",
+      "log": "{root} gặp hàn đầm soi bóng Thái Âm Quảng Hàn tại {place}."
+    },
+    "ev_dao_trial_thai_duong": {
+      "title": "Kim Ô Nhật Quỹ: Ba Khắc Vầng Dương",
+      "text": "Trên đỉnh núi hướng đông của {place} dựng một tấm nhật quỹ bằng đồng cổ cháy đen, mặt đồng khắc ba rãnh sáng tương ứng Bình Minh, Chính Ngọ và Hoàng Hôn. Vừa bước vào vòng kim sắc quanh trụ đồng, khí dương cương chói lọi như tiếng gáy Kim Ô liền cuộn lên rực rỡ, thiêu đốt mọi âm hàn quanh thân.",
+      "log": "{root} dừng chân trước tấm đồng cổ Kim Ô Nhật Quỹ tại {place}."
+    },
+    "ev_dao_trial_than": {
+      "title": "Miếu sơn thần cổ tụ vầng khói hương vàng",
+      "text": "Trên sườn đồi trông xuống {place}, một ngôi miếu đất cổ đã mất đầu tượng nhưng bát hương trước điện vẫn đầy ắp chân nhang. Hàng trăm sợi khói nguyện ước của dân lành quyện lại sau bài vị đá thành một vầng hào quang vàng nhạt uy nghiêm, phảng phất khí tượng Hương Hỏa Thành Thần của Thần Đạo.",
+      "log": "{root} chứng kiến vầng khói hương tụ uy thế Thần Đạo tại miếu cổ {place}."
+    },
+    "ev_dao_trial_thau": {
+      "title": "Bảy lớp khóa nguyên vẹn và con hạc giấy",
+      "text": "Khi lần ra mật thất cổ dưới kho hàng cũ gần {place}, ngươi thấy bảy lớp linh khóa lẫn chuông cảnh giới đều còn nguyên niêm phong. Vậy mà trên bệ đá trung tâm chỉ đặt một con hạc giấy cùng dòng chữ ngạo nghễ: \"Diệu thủ mượn cả gió trời mà chẳng rung một tiếng chuông\" — dấu tích tinh quái của Thâu Đạo.",
+      "log": "{root} phát hiện mật thất còn lưu dấu tích Diệu Thủ của Thâu Đạo gần {place}."
+    },
+    "ev_dao_trial_the": {
+      "title": "Đồng Tủy Đài: Quyền Ấn Cổ Nhân",
+      "text": "Giữa khe đá thiết thạch của {place} lộ ra một bãi đá trũng gọi là Đồng Tủy Đài. Trên mặt đá đen lạnh ngắt in hằn hàng chục vết quyền tay trần sâu ngập cổ tay, không mảy may dấu tích pháp bảo; chỉ đứng gần thôi cũng cảm thấy khí huyết trong xương cốt rần rật sôi lên theo uy thế Bất Diệt Thể.",
+      "log": "{root} khảo sát bãi đá quyền ấn Đồng Tủy Đài tại {place}."
+    },
+    "ev_dao_trial_the_oath": {
+      "title": "Đài Thiên Thệ nhuộm son cổ",
+      "text": "Trên bệ đá đón gió ở {place}, một tấm bia lập thệ cổ còn hằn rõ dấu mực chu sa của những tu sĩ kết nghĩa ngàn năm trước. Khi thần thức ngươi khẽ chạm vào lời ước định, khí trời quanh đài bỗng trầm xuống nặng tựa lời thề trước thiên địa.",
+      "log": "{root} cảm ứng lời ước Thiên Thệ của Thệ Đạo tại đài đá cổ ở {place}."
+    },
+    "ev_dao_trial_thien": {
+      "title": "Bồ đoàn đá trống dưới tán cổ tùng",
+      "text": "Dưới gốc tùng ngàn năm ở {place}, lá kim rụng phủ kín mặt đất nhưng riêng phiến đá ngồi thiền chính giữa lại sạch bóng không một hạt bụi. Chỉ ngồi cạnh đó đôi nhịp thở, mọi xao động trong lòng ngươi bỗng lắng lại trong trẻo như tiếng chuông Minh Tâm.",
+      "log": "{root} tĩnh tọa bên bồ đoàn đá cổ và chạm tới thiền ý Thiền Đạo tại {place}."
+    },
+    "ev_dao_trial_thien_dao": {
+      "title": "Ánh vàng vô tình sau màn mây kiếp",
+      "text": "Khi tiếng sấm kiếp trên bầu trời {place} vừa dứt, một cột ánh sáng vàng nhạt chiếu thẳng qua kẽ mây xuống mặt đất. Không hề giận dữ cũng chẳng có xót thương, luồng sáng ấy phô bày sự công bằng lạnh lẽo của quy luật Thiên Đạo Vô Thân.",
+      "log": "{root} chiêm ngưỡng ánh sáng pháp tắc của Thiên Đạo sau cơn thiên kiếp tại {place}."
+    },
+    "ev_dao_trial_tho": {
+      "title": "Bất Động Thạch Bi: Trụ Đá Chặn Núi Lở",
+      "text": "Chắn ngay yết hầu hẻm núi ở {place} là một trụ đá nguyên khối cao quá mười trượng; đá lở nhiều đời chất cao hai bên mà riêng trụ đá ấy chẳng xê dịch lấy nửa tấc. Đặt bàn tay lên mặt đá ấm nắng, ngươi cảm nhận sức hút trọng lực trầm hùng từ mạch núi sâu thẳm — đúng khí phách Bất Động Sơn của Thổ Đạo.",
+      "log": "{root} cảm ứng trọng thế núi sâu tại Bất Động Thạch Bi ở {place}."
+    },
+    "ev_dao_trial_thoi": {
+      "title": "Cánh hoa ngưng giữa dòng Quang Âm",
+      "text": "Khi khe nứt Bí Cảnh vừa mở trên bầu trời {place}, một cánh hoa rơi trước mặt ngươi đột ngột đứng im giữa không trung, còn giọt sương bên cạnh lại kịp kết băng rồi bốc hơi tới ba lần chỉ trong một nhịp tim. Một sợi Quang Âm cổ đại vừa rò rỉ ra nhân gian, mang theo đạo vận Thời Đạo.",
+      "log": "{root} bắt gặp khe hở Quang Âm của Thời Đạo lúc Bí Cảnh khai mở tại {place}."
+    },
+    "ev_dao_trial_thu": {
+      "title": "Bãi đá thú thệ giữa rừng tùng lặng tiếng",
+      "text": "Sâu giữa rừng già tại {place}, một bãi đất trống vây quanh bởi những tảng đá mang vết vuốt cổ bỗng lặng đi khác thường. Chim muông và dã thú lớn nhỏ đi ngang tấm đá thú thệ ở trung tâm đều thu hết nanh vuốt, hơi thở hoang dã hòa chung một nhịp đồng điệu của Thú Đạo Bách Thú.",
+      "log": "{root} chứng kiến muôn thú lắng nhịp bên đá thú thệ cổ tại {place}."
+    },
+    "ev_dao_trial_thu_keep": {
+      "title": "Trấn Môn Cổ Ải: Lời Thề Canh Cổng",
+      "text": "Giữa phế tích tường thành sụp đổ ở {place}, duy chỉ khung cửa đá hẹp nơi cổ ải vẫn đứng sừng sững không nghiêng nửa phân. Trên hai trụ cửa hằn chằng chịt vết đao kiếm nhưng không vết nào vượt qua bậc thềm: xưa có vị Thủ Hộ giả đứng trấn cửa bảy ngày đêm, lấy thân dựng tường thuẫn chặn trọn binh họa.",
+      "log": "{root} dừng chân trước khung cổng cổ bất khuất tại {place}."
+    },
+    "ev_dao_trial_thuong": {
+      "title": "Cán cờ gãy xuyên đá nơi bãi chiến xưa",
+      "text": "Thu thế sau trận đấu tại {place}, ngươi bắt gặp một cán chiến kỳ bằng huyền thiết cắm thẳng đứng giữa lòng suối cạn. Mũi sắt đã gãy nửa, nhưng luồng gió lùa qua vòng khoen vẫn ngân lên tiếng rít thẳng tắp không gì cản nổi — đúng khí phách Thương Đạo Phá Quân một mũi đâm xuyên thiên quân vạn mã.",
+      "log": "{root} cảm ứng khí thế Phá Quân từ cán thương cổ tại {place}."
+    },
+    "ev_dao_trial_thuy": {
+      "title": "Nhược Thủy Thính Đào Đình: Mười Hai Nhịp Sóng",
+      "text": "Bên ngã ba dòng nước tại {place} còn sót lại một thủy đình bằng đá xanh nhẵn bóng. Dòng nước mềm mại uốn quanh từng tảng đá sắc nhọn mà không tranh chấp, vậy mà trải ngàn năm đã mài phẳng cả vách hoa cương; cứ mười hai nhịp thở lại dâng lên một đợt triều trầm sâu dồi dào linh lực — trọn ý Nhược Thủy của Thủy Đạo.",
+      "log": "{root} lắng nghe nhịp triều lên xuống tại Nhược Thủy Thính Đào Đình ở {place}."
+    },
+    "ev_dao_trial_ti": {
+      "title": "Khung lưới linh ti đọng sương dưới mái cổ",
+      "text": "Dưới hàng hiên rêu phong ít người chú ý tại {place}, hàng trăm giọt sương treo lơ lửng trên một khung lưới linh ti mảnh hơn sợi tóc. Chỉ một cái chạm gió rất nhẹ vào đầu sợi đã truyền rung động không tiếng động qua trăm nút thắt ẩn — mạch ý Ti Đạo Hồng Tuyến ràng buộc nhân duyên và sát cơ trên cùng một đường tơ.",
+      "log": "{root} khám phá khung lưới linh ti tinh vi ẩn dưới mái cổ tại {place}."
+    },
+    "ev_dao_trial_tieu_dao": {
+      "title": "Bạch hạc nương gió vượt biển mây",
+      "text": "Đứng trên triền đá nhìn xuống biển mây cuộn trôi tại {place}, ngươi thấy một con bạch hạc đơn độc dang cánh nương theo luồng khí ấm bay vút qua cả mốc ranh tông môn lẫn tường thành xa xa mà chẳng hề vỗ cánh lấy một lần. Nhìn dáng bay thảnh thơi không dây buộc ấy, lòng ngươi chợt vang lên âm hưởng Tiêu Dao Đạo.",
+      "log": "{root} ngắm bạch hạc vượt mây gợi mở Tiêu Dao Đạo tại {place}."
+    },
+    "ev_dao_trial_tinh": {
+      "title": "Bảy luồng tinh quang vẽ trận Bắc Đẩu",
+      "text": "Lúc cổng Bí Cảnh mở ra trên không phận {place}, bảy tia tinh quang lạnh sắc chợt xuyên qua tầng mây ban ngày, chiếu thẳng xuống sân đá tạo thành một tòa Bắc Đẩu cổ trận sống động. Từng mắt sao ngân vang như tiếng đàn sắt, nối liền đất trời với dòng Tinh Hà của Tinh Đạo.",
+      "log": "{root} chứng kiến bảy tia tinh quang kết trận Tinh Đạo tại {place}."
+    },
+    "ev_dao_trial_tinh_cam": {
+      "title": "Bến đò chiều vang vọng Thất Tình nhân gian",
+      "text": "Đứng trên bến đò chiều ở {place}, ngươi chứng kiến tiếng cười đoàn tụ, giọt nước mắt ly biệt, cơn giận bất bình lẫn lời hẹn bảo vệ người thương cùng lúc đan xen. Muôn cung bậc Thất Tình phàm trần bất chợt gõ thẳng vào đạo tâm đang tu luyện của ngươi.",
+      "log": "{root} cảm nhận sóng cảm xúc Thất Tình của Tình Đạo bên bến đò chiều tại {place}."
+    },
+    "ev_dao_trial_tran_array": {
+      "title": "Mười hai cọc đá mượn thế phong thủy địa mạch",
+      "text": "Tại nơi gió núi uốn vòng qua đầu linh mạch ở {place}, mười hai cọc đá phủ đầy dây leo đứng rải rác tưởng chừng ngẫu nhiên. Dưới tầm quan sát của thần thức, chúng liên kết gió và nước thành một song trận tự vận hành hàng trăm năm không cần bổ sung linh thạch — diệu pháp Trận Đạo Phong Thủy mượn thế sơn hà.",
+      "log": "{root} nhận ra song trận phong thủy tự vận hành tại {place}."
+    },
+    "ev_dao_trial_tran_seal": {
+      "title": "Cửu Trấn Bi Lâm: Chín Tấm Bia Khóa Khí",
+      "text": "Nơi mạch đất trầm mặc của {place}, chín tấm bia đá đen nghiêng mình vây quanh một hố sâu im bặt không tiếng côn trùng. Dưới đáy hố, luồng linh khí cuồng bạo vẫn cuộn xoáy nhưng bị những nét cổ tự nặng như núi Thái đè chặt không sao thoát ra — trọn vẹn khí tượng Trấn Thiên của Trấn Đạo.",
+      "log": "{root} bước vào Cửu Trấn Bi Lâm và chiêm nghiệm ấn ký Trấn Đạo tại {place}."
+    },
+    "ev_dao_trial_tu_thoi": {
+      "title": "Bốn trụ đá xoay vần Xuân Hạ Thu Đông",
+      "text": "Luồng linh khí từ Bí Cảnh mới mở tràn qua thung lũng gần {place}, đánh thức bốn cột đá cổ đặt ở bốn hướng: cột đông nở rộ hoa đào, cột nam hừng hực nắng hạ, cột tây nổi gió thu sắc lạnh, còn cột bắc kết dày sương tuyết. Bốn mùa gói gọn trong một ánh nhìn, hiện rõ đạo vận Tứ Thời Đạo.",
+      "log": "{root} gặp bốn trụ đá luân chuyển bốn mùa của Tứ Thời Đạo tại {place}."
+    },
+    "ev_dao_trial_tuu": {
+      "title": "Vò linh tửu năm mươi năm tự nứt dưới gốc mơ",
+      "text": "Dưới gốc mơ già bên hầm rượu đất tại {place}, một vò sành chôn suốt nửa thế kỷ bỗng tự nứt đường men nhỏ. Hương linh tửu nồng ấm quyện làn sương hổ phách bay lên làm cả tán lá mơ khẽ nghiêng ngả như bước chân chếnh choáng của bậc Túy Tiên, lan tỏa ý vị phóng túng của Tửu Đạo.",
+      "log": "{root} bắt gặp vò cổ tửu tự khai hương gợi ý vị Tửu Đạo tại {place}."
+    },
+    "ev_dao_trial_vo_cuc": {
+      "title": "Khoảnh khắc tĩnh lặng trước khi Thái Cực sinh",
+      "text": "Trong giây phút tĩnh mịch nhất sau cơn đột phá tại {place}, ngũ hành linh khí trong kinh mạch ngươi bỗng đồng loạt ngừng chảy. Không phải cạn kiệt, mà tựa như trời đất trở về cõi không hình không sắc trước khi phân đôi — một hơi thở vô biên mang trọn khí tượng Vô Cực Đạo.",
+      "log": "{root} chạm tới cảnh giới tĩnh lặng của Vô Cực Đạo sau đột phá tại {place}."
+    },
+    "ev_dao_trial_vo_tinh": {
+      "title": "Vong Tình Đàm: Mặt Hồ Không Gợn Sóng",
+      "text": "Nép dưới màn sương lạnh của {place} là một đầm nước trong như gương đồng: lá thông rụng xuống mặt hồ lại trượt sang bờ mà chẳng làm dấy lên lấy một vòng gợn. Trên phiến đá ven bờ chỉ khắc vỏn vẹn bốn chữ Thái Thượng Vong Tình, nét bút dửng dưng như cắt đứt mọi mừng giận thương ghét ở nhân gian.",
+      "log": "{root} soi bóng bên Vong Tình Đàm và cảm nhận ý cảnh Vô Tình Đạo tại {place}."
+    },
+    "ev_dao_trial_vo_vi": {
+      "title": "Bãi lau cúi rạp giữa dòng nước xiết",
+      "text": "Bên khúc nước chảy mạnh ở {place}, những cây gỗ cứng trên bờ đã bị sóng đánh bật gốc, chỉ riêng bãi lau mềm oặt cúi rạp theo dòng rồi lại bình thản đứng dậy khi nước rút. Khung cảnh tự nhiên ấy gợi mở chân lý Vô Vi Nhi Trị.",
+      "log": "{root} đứng ngắm bãi lau thuận nước và cảm ngộ ý cảnh Vô Vi Đạo tại {place}."
+    },
+    "ev_dao_trial_vu": {
+      "title": "Yên Vũ Mê Kính: Con Đường Trong Mưa Bụi",
+      "text": "Lần theo lối lát đá rêu khuất sau rặng trúc tại {place}, ngươi lạc vào một đường đê cổ ngập trong màn mưa bụi lạnh mát. Cách ba bước đã chẳng rõ bóng người, giọt sương đậu trên đầu lá dương xỉ không rơi mà từng sợi linh khí ẩm nhẹ lại tự cuộn thành bức màn che dấu — trọn vẹn phong vận Yên Vũ của Vụ Đạo.",
+      "log": "{root} tìm thấy lối cổ Yên Vũ Mê Kính ẩn trong mưa bụi tại {place}."
+    },
+    "ev_dao_trial_vu_dance": {
+      "title": "Dải lụa bay theo nhịp Nghê Thường trên đài đá",
+      "text": "Trên đài đá trắng mờ sương dưới ánh trăng tại {place}, mấy dải lụa phai màu treo bên lan can đang xoay lượn trong những luồng gió xoáy ngược chiều. Kỳ diệu ở chỗ mỗi vòng lượn đều uyển chuyển biến hóa, chưa một nhịp nào lặp lại đường cũ — phảng phất phong vận Vũ Đạo Nghê Thường lấy bước xoay làm thế công lẫn thủ.",
+      "log": "{root} dừng bước ngắm dải lụa xoay lượn theo nhịp Nghê Thường tại {place}."
+    },
+    "ev_dao_trial_vuc": {
+      "title": "Bia ranh cổ vẫn giữ uy thế Lĩnh Vực",
+      "text": "Bước qua một mốc đá rêu phong vừa lộ diện gần {place}, tiếng gió rít quanh tai ngươi bỗng im bặt. Trong phạm vi mười bước quanh tấm bia vỡ, trọng lực đè nặng gấp đôi và mũi kiếm bên hông tự bị bẻ lệch — như thể Lĩnh Vực của một vị cường giả xưa vẫn chưa chịu khuất phục trước năm tháng, ẩn chứa Vực Đạo.",
+      "log": "{root} phát hiện bia ranh còn lưu uy thế Vực Đạo gần {place}."
+    },
+    "ev_dao_trial_xa": {
+      "title": "Mũi tên đồng cổ cắm sâu trên trụ đá xa",
+      "text": "Sau trận giao đấu tại {place}, ánh mắt ngươi vô tình bắt gặp một mũi tên đồng xanh cắm ngập ba tấc vào cột đá cao tít ngoài mấy dặm đồng gió. Dẫu gió ngang thổi xiết, đường bay năm xưa vẫn như sợi chỉ thẳng tắp in hằn trong không gian — dấu ấn của Xạ Đạo Xạ Nhật khóa chết mục tiêu từ ngoài thiên lý.",
+      "log": "{root} nhận ra mũi tên cổ khóa gió lưu lại ý cảnh Xạ Đạo tại {place}."
     }
   }
 }

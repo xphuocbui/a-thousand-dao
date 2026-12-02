@@ -157,6 +157,11 @@
       "title": "Dư âm kiếp cũ",
       "text": "Đi ngang qua {place}, {npc} ({npc_realm}) ngẩn người khi nghe giọng ngươi, bâng khuâng nhắc về một tu sĩ đã khuất năm nào. \"Thói quen và khẩu khí ấy thật khiến người ta hoài niệm.\"",
       "log": "{npc} bâng khuâng trước dư âm tiền kiếp của {root} tại {place}."
+    },
+    "ev_dao_glimpse_natural_pulse": {
+      "title": "Heaven-Earth Resonance: A Glimpse of The Way",
+      "text": "While attuning your breath and observing the terrain at {place}, the ambient spiritual qi suddenly falls into step with your circulation. Reflections scattered across years of cultivation knit together into a luminous pattern within your mind — the threshold of a Great Way quietly opens before you.",
+      "log": "{root} sensed heaven-and-earth Dao resonance and touched a Glimpse of The Way at {place}."
     }
   }
 }

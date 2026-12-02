@@ -139,7 +139,9 @@
     "needs_breakthrough_herb",
     "talisman_used",
     "has_insight",
-    "npc_has_scripted_dao"
+    "npc_has_scripted_dao",
+    "player_has_way",
+    "player_can_glimpse_way"
   ],
   "allowed_check_stats": [
     "ngo_tinh",
@@ -161,7 +163,8 @@
     "clue",
     "reveal_place",
     "quest_boon",
-    "access"
+    "access",
+    "dao_glimpse"
   ],
   "allowed_effect_types": [
     "linh_thach",
@@ -210,7 +213,8 @@
     "uncover_chronicle",
     "quest_boon",
     "access",
-    "npc_dao_awaken"
+    "npc_dao_awaken",
+    "dao_glimpse"
   ],
   "allowed_money_sources": [
     "commons",
@@ -289,7 +293,8 @@
       "relationship_max": 30,
       "tree_point_max": 1,
       "treasures": [
-        "linh_can_qua"
+        "linh_can_qua",
+        "dao_slip"
       ]
     },
     "ket_dan": {
@@ -310,7 +315,8 @@
       "relationship_max": 30,
       "tree_point_max": 2,
       "treasures": [
-        "linh_can_qua"
+        "linh_can_qua",
+        "dao_slip"
       ]
     },
     "nguyen_anh": {
@@ -331,7 +337,8 @@
       "relationship_max": 30,
       "tree_point_max": 2,
       "treasures": [
-        "linh_can_qua"
+        "linh_can_qua",
+        "dao_slip"
       ]
     },
     "hoa_than": {
@@ -352,7 +359,8 @@
       "relationship_max": 30,
       "tree_point_max": 3,
       "treasures": [
-        "linh_can_qua"
+        "linh_can_qua",
+        "dao_slip"
       ]
     }
   },

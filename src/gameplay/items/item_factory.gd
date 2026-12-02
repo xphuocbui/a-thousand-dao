@@ -716,10 +716,40 @@ func material(material_id: String, qty: int) -> Dictionary:
 
 
 ## A treasure item. A Linh Căn Quả holds no element: the player picks one at use (linh-can.md
-## rule 13).
-func treasure(treasure_id: String) -> Dictionary:
+## rule 13). Optional [param opts] supports [code]way_id[/code] (for Way-attuned [code]dao_slip[/code]
+## instances), [code]owner_id[/code], [code]name[/code], [code]bound[/code], [code]reserved[/code],
+## and [code]origin_market[/code].
+func treasure(treasure_id: String, opts: Dictionary = {}) -> Dictionary:
 	var t: Dictionary = _gd.treasure(treasure_id)
-	return {"kind": "treasure", "template": treasure_id, "name": str(t.get("name", treasure_id)), "qty": 1, "owner_id": "", "value": int(t.get("base_value", 1))}
+	var base_name: String = str(t.get("name", treasure_id))
+	var rec := {
+		"kind": "treasure",
+		"template": treasure_id,
+		"name": base_name,
+		"qty": 1,
+		"owner_id": str(opts.get("owner_id", "")),
+		"value": int(t.get("base_value", 1)),
+	}
+	var way_id: String = str(opts.get("way_id", "")).strip_edges()
+	if way_id != "":
+		rec["way_id"] = way_id
+		var way_name: String = ""
+		if _gd != null and _gd.registry != null and _gd.registry.has_file(DaoWay.DATA_FILE):
+			var w: Dictionary = DaoWay.way(_gd, way_id)
+			if not w.is_empty():
+				way_name = str(w.get("name", "")).strip_edges()
+		rec["name"] = "%s · %s" % [base_name, way_name if way_name != "" else way_id]
+	var custom_name: String = str(opts.get("name", "")).strip_edges()
+	if custom_name != "":
+		rec["name"] = custom_name
+	if opts.has("bound"):
+		rec["bound"] = bool(opts.get("bound", false))
+	if opts.has("reserved"):
+		rec["reserved"] = bool(opts.get("reserved", false))
+	var om: String = str(opts.get("origin_market", ""))
+	if om != "":
+		rec["origin_market"] = om
+	return rec
 
 
 ## Unit base value of a normal talisman of [param talisman_id] at [param tier] (design/gdd/talismans.md F2):
@@ -1188,7 +1218,23 @@ func describe(item: Dictionary) -> String:
 		"material":
 			return "%s x%d" % [item.name, int(item.qty)]
 		"treasure":
-			return "%s — %s" % [item.name, str(_gd.treasure(str(item.template)).get("desc", ""))]
+			var tr_tpl: String = str(item.get("template", ""))
+			var tr_desc: String = str(_gd.treasure(tr_tpl).get("desc", ""))
+			var tr_name: String = str(item.get("name", tr_tpl))
+			var wid: String = str(item.get("way_id", "")).strip_edges()
+			if wid != "":
+				var w_rec: Dictionary = DaoWay.way(_gd, wid) if (_gd != null and _gd.registry != null and _gd.registry.has_file(DaoWay.DATA_FILE)) else {}
+				var w_name: String = str(w_rec.get("name", wid))
+				var w_title: String = str(w_rec.get("title", ""))
+				var head: String = tr_name
+				if tr_name.contains(w_name):
+					if w_title != "":
+						head = "%s (%s)" % [tr_name, w_title]
+				else:
+					var w_label: String = "%s · %s" % [w_name, w_title] if w_title != "" else w_name
+					head = "%s (%s)" % [tr_name, w_label]
+				return "%s — %s" % [head, tr_desc] if tr_desc != "" else head
+			return "%s — %s" % [tr_name, tr_desc]
 		"talisman":
 			if bool(item.get("is_phu_bao", false)):
 				return "%s [Phù Bảo T%d, %d/%d] %s" % [

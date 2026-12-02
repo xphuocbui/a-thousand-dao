@@ -40,6 +40,11 @@ const AVATAR_GLIMPSE_KEY: String = "avatar"
 const AVATAR_STAT_SCALE: float = 0.5
 ## R30 Two Guards (`ky_go` capstone *Every Move Was Planned*).
 const TWO_GUARDS_EFFECT: String = "Every Move Was Planned"
+## Canonical Way category IDs across `assets/data/dao.json` (10 categories).
+const VALID_CATEGORIES := {
+	"arms": true, "arts": true, "companion": true, "craft": true, "defense": true,
+	"element": true, "heaven": true, "life": true, "rules": true, "soul": true,
+}
 
 const _MAX_CACHE: int = 64
 const _CODE_KIND := {"S": "start", "R": "road", "s": "small", "N": "notable", "K": "capstone"}
@@ -162,6 +167,18 @@ static func way(gd: GameData, way_id: String) -> Dictionary:
 	var by_id: Dictionary = cat["way_by_id"] as Dictionary
 	var w: Variant = by_id.get(way_id, null)
 	return w as Dictionary if w is Dictionary else {}
+
+
+## True iff [param category] is a valid Way category in [code]dao.json[/code] (or [constant VALID_CATEGORIES]).
+static func is_valid_category(gd: GameData, category: String) -> bool:
+	var cs: String = category.strip_edges()
+	if cs == "":
+		return false
+	if gd != null:
+		var cat_set_v: Variant = catalog(gd).get("categories", null)
+		if cat_set_v is Dictionary and not (cat_set_v as Dictionary).is_empty():
+			return (cat_set_v as Dictionary).has(cs)
+	return VALID_CATEGORIES.has(cs)
 
 
 ## Returns the canonical array of node dictionaries for [param way_id] (unpacked and cached).
@@ -1175,6 +1192,93 @@ static func can_glimpse(c: Character, gd: GameData) -> bool:
 	return glimpse_slot_key(c, gd) != ""
 
 
+## Fast record-level check on [code]rec.ways_unlocked[/code] (zero [Character] allocation).
+## - When [param way_id] is non-empty: true iff [param way_id] is unlocked (and matches [param category] if given).
+## - When [param category] is non-empty (and [param way_id] is empty): true iff at least [param min_count]
+##   distinct unlocked Ways belong to [param category].
+## - Otherwise: true iff at least [param min_count] distinct Ways are unlocked.
+static func has_way_rec(
+	rec: Dictionary,
+	gd: GameData,
+	way_id: String = "",
+	category: String = "",
+	min_count: int = 1
+) -> bool:
+	if rec.is_empty():
+		return false
+	var wu_v: Variant = rec.get("ways_unlocked", null)
+	var wu: Array = wu_v as Array if wu_v is Array else []
+	var wid_want: String = way_id.strip_edges()
+	var cat_want: String = category.strip_edges()
+	var need: int = maxi(1, min_count)
+	if wid_want != "":
+		if not wu.has(wid_want):
+			return false
+		if cat_want != "":
+			if gd == null:
+				return false
+			var w: Dictionary = way(gd, wid_want)
+			if w.is_empty() or str(w.get("category", "")) != cat_want:
+				return false
+		return true
+	if wu.is_empty():
+		return false
+	var seen: Dictionary = {}
+	var matched: int = 0
+	for raw_w in wu:
+		var ws: String = str(raw_w).strip_edges()
+		if ws == "" or seen.has(ws):
+			continue
+		seen[ws] = true
+		if cat_want != "":
+			if gd == null:
+				continue
+			var w: Dictionary = way(gd, ws)
+			if w.is_empty() or str(w.get("category", "")) != cat_want:
+				continue
+		matched += 1
+		if matched >= need:
+			return true
+	return false
+
+
+## True iff [param c] currently has an open glimpse slot (realm allowance or Track C R15b `"avatar"`
+## 5th-Dao slot via [method can_glimpse]) AND qualifies for at least one un-unlocked matching Way
+## ([param way_id] if given, any eligible Way in [param category] if given, or any eligible Way if both
+## are empty; `AC-DAO-05`, `AC-DAO-06`, `R15b`).
+static func can_glimpse_way(
+	c: Character,
+	gd: GameData,
+	way_id: String = "",
+	category: String = ""
+) -> bool:
+	if c == null or gd == null or c.is_beast:
+		return false
+	if not can_glimpse(c, gd):
+		return false
+	var wid_want: String = way_id.strip_edges()
+	var cat_want: String = category.strip_edges()
+	if wid_want != "":
+		if c.ways_unlocked.has(wid_want):
+			return false
+		var w: Dictionary = way(gd, wid_want)
+		if w.is_empty():
+			return false
+		if cat_want != "" and str(w.get("category", "")) != cat_want:
+			return false
+		return meets_requirement(c, gd, w)
+	var elig: Array = eligible_ways(c, gd)
+	if elig.is_empty():
+		return false
+	if cat_want == "":
+		return true
+	for raw_wid in elig:
+		var w: Dictionary = way(gd, str(raw_wid))
+		if not w.is_empty() and str(w.get("category", "")) == cat_want:
+			return true
+	return false
+
+
 ## True iff [param c] currently satisfies [param way_dict]'s root/technique requirement
 ## (`dao_req_purity_min = 30`; checked once at glimpse, AC-DAO-06).
 static func meets_requirement(c: Character, gd: GameData, way_dict: Dictionary) -> bool:
@@ -1285,11 +1389,19 @@ static func eligible_ways(c: Character, gd: GameData) -> Array:
 ## Performs exact `k = min(dao_offer_size + offer_bonus, |E|)` Fisher-Yates draws over [method eligible_ways]
 ## using keyed RNG stream `"dao_offer:<seed>:<cid>:<realm>"` (or `":avatar"` for the R15b 5th-Dao slot;
 ## 0 `session.rng` draws, never `stable_hash % N`; ADR-0002, ADR-0016 Decision 3, AC-DAO-04).
+##
+## When both [param preferred_ways] and [param preferred_category] are empty, executes the bit-identical
+## legacy algorithm. When either is non-empty, pins eligible matching un-unlocked Ways (strictly obeying
+## [method meets_requirement]) to the front of the offer via keyed shuffle (`"dao_offer_themed:..."`) and
+## fills any remaining slots up to `k` from the rest of [method eligible_ways].
+## Backward compatible with legacy 5-arg `(c, gd, seed, bonus, slot_key_override)` callers.
 static func roll_glimpse_offer(
 	c: Character,
 	gd: GameData,
 	game_seed_str: String,
 	offer_bonus: int = 0,
+	preferred_ways: Variant = [],
+	preferred_category: String = "",
 	slot_key_override: String = ""
 ) -> Array:
 	if c == null or gd == null:
@@ -1299,18 +1411,98 @@ static func roll_glimpse_offer(
 		return []
 	var sz: int = maxi(1, offer_size(gd) + maxi(0, offer_bonus))
 	var k: int = mini(sz, pool.size())
-	var slot_k: String = slot_key_override if slot_key_override != "" else glimpse_slot_key(c, gd)
-	var offer_rng := RandomNumberGenerator.new()
-	if slot_k == AVATAR_GLIMPSE_KEY:
-		offer_rng.seed = RngUtils.stable_hash("dao_offer:%s:%s:%s" % [game_seed_str, c.id, AVATAR_GLIMPSE_KEY])
-	else:
-		offer_rng.seed = RngUtils.stable_hash("dao_offer:%s:%s:%d" % [game_seed_str, c.id, c.realm_index])
-	for i in k:
-		var j: int = i + offer_rng.randi_range(0, pool.size() - 1 - i)
-		var tmp: Variant = pool[i]
-		pool[i] = pool[j]
-		pool[j] = tmp
-	return pool.slice(0, k)
+	var eff_slot_override: String = slot_key_override.strip_edges()
+	var raw_pref_ways: Array = []
+	if preferred_ways is Array:
+		raw_pref_ways = preferred_ways as Array
+	elif preferred_ways is PackedStringArray:
+		for pw in preferred_ways as PackedStringArray:
+			raw_pref_ways.append(pw)
+	elif preferred_ways is String:
+		var pws_arg: String = (preferred_ways as String).strip_edges()
+		if pws_arg != "":
+			if eff_slot_override == "" and (pws_arg == AVATAR_GLIMPSE_KEY or pws_arg.is_valid_int()):
+				eff_slot_override = pws_arg
+			elif not way(gd, pws_arg).is_empty():
+				raw_pref_ways.append(pws_arg)
+			elif eff_slot_override == "":
+				eff_slot_override = pws_arg
+	var clean_pref_ways: Array = []
+	for raw_pw in raw_pref_ways:
+		var pws: String = str(raw_pw).strip_edges()
+		if pws != "" and not clean_pref_ways.has(pws):
+			clean_pref_ways.append(pws)
+	var pref_cat: String = preferred_category.strip_edges()
+	var slot_k: String = eff_slot_override if eff_slot_override != "" else glimpse_slot_key(c, gd)
+	if clean_pref_ways.is_empty() and pref_cat == "":
+		var offer_rng := RandomNumberGenerator.new()
+		if slot_k == AVATAR_GLIMPSE_KEY:
+			offer_rng.seed = RngUtils.stable_hash("dao_offer:%s:%s:%s" % [game_seed_str, c.id, AVATAR_GLIMPSE_KEY])
+		else:
+			offer_rng.seed = RngUtils.stable_hash("dao_offer:%s:%s:%d" % [game_seed_str, c.id, c.realm_index])
+		for i in k:
+			var j: int = i + offer_rng.randi_range(0, pool.size() - 1 - i)
+			var tmp: Variant = pool[i]
+			pool[i] = pool[j]
+			pool[j] = tmp
+		return pool.slice(0, k)
+
+	# Themed path: pin eligible preferred Ways (authored order) + keyed-shuffled category Ways to front.
+	var elig_set: Dictionary = {}
+	for raw_wid in pool:
+		elig_set[str(raw_wid)] = true
+	var pinned: Array = []
+	var used_set: Dictionary = {}
+	for pw_id in clean_pref_ways:
+		var wid_p: String = str(pw_id)
+		if elig_set.has(wid_p) and not used_set.has(wid_p):
+			pinned.append(wid_p)
+			used_set[wid_p] = true
+	if pref_cat != "":
+		var cat_pool: Array = []
+		for raw_wid in pool:
+			var wid_c: String = str(raw_wid)
+			if used_set.has(wid_c):
+				continue
+			if str(way(gd, wid_c).get("category", "")) == pref_cat:
+				cat_pool.append(wid_c)
+		if cat_pool.size() > 1:
+			var cat_rng := RandomNumberGenerator.new()
+			if slot_k == AVATAR_GLIMPSE_KEY:
+				cat_rng.seed = RngUtils.stable_hash("dao_offer_themed:%s:%s:%s:%s" % [game_seed_str, c.id, AVATAR_GLIMPSE_KEY, pref_cat])
+			else:
+				cat_rng.seed = RngUtils.stable_hash("dao_offer_themed:%s:%s:%d:%s" % [game_seed_str, c.id, c.realm_index, pref_cat])
+			for i in cat_pool.size():
+				var j: int = i + cat_rng.randi_range(0, cat_pool.size() - 1 - i)
+				var tmp_c: Variant = cat_pool[i]
+				cat_pool[i] = cat_pool[j]
+				cat_pool[j] = tmp_c
+		for wid_c in cat_pool:
+			pinned.append(wid_c)
+			used_set[wid_c] = true
+	var offer: Array = pinned.slice(0, mini(k, pinned.size()))
+	var rem_need: int = k - offer.size()
+	if rem_need > 0:
+		var rem_pool: Array = []
+		for raw_wid in pool:
+			var wid_r: String = str(raw_wid)
+			if not used_set.has(wid_r):
+				rem_pool.append(wid_r)
+		var fill_k: int = mini(rem_need, rem_pool.size())
+		var fill_rng := RandomNumberGenerator.new()
+		var theme_tag: String = pref_cat if pref_cat != "" else ",".join(PackedStringArray(clean_pref_ways))
+		if slot_k == AVATAR_GLIMPSE_KEY:
+			fill_rng.seed = RngUtils.stable_hash("dao_offer_themed:%s:%s:%s:%s:fill" % [game_seed_str, c.id, AVATAR_GLIMPSE_KEY, theme_tag])
+		else:
+			fill_rng.seed = RngUtils.stable_hash("dao_offer_themed:%s:%s:%d:%s:fill" % [game_seed_str, c.id, c.realm_index, theme_tag])
+		for i in fill_k:
+			var j: int = i + fill_rng.randi_range(0, rem_pool.size() - 1 - i)
+			var tmp_r: Variant = rem_pool[i]
+			rem_pool[i] = rem_pool[j]
+			rem_pool[j] = tmp_r
+		for i in fill_k:
+			offer.append(rem_pool[i])
+	return offer
 
 
 ## Returns all capstones currently held by [param c] across all unlocked Ways:
@@ -2704,6 +2896,7 @@ static func _empty_catalog() -> Dictionary:
 		"npc_dao_share": 0.25,
 		"way_ids": PackedStringArray(),
 		"way_by_id": {},
+		"categories": {},
 		"graphs": {},
 		"ladder_ready": false,
 		"pts_by_lv": PackedInt32Array(),
@@ -2726,6 +2919,7 @@ static func _refresh_catalog_scalars(cat: Dictionary, src: Dictionary) -> void:
 static func _build_catalog_index(src: Dictionary, realms_src: Dictionary, is_frz: bool) -> Dictionary:
 	var way_ids_arr := PackedStringArray()
 	var way_by_id: Dictionary = {}
+	var cat_set: Dictionary = {}
 	var ways_v: Variant = src.get("ways", [])
 	if ways_v is Array:
 		var ways: Array = ways_v as Array
@@ -2741,6 +2935,9 @@ static func _build_catalog_index(src: Dictionary, realms_src: Dictionary, is_frz
 			way_ids_arr[count] = wid
 			count += 1
 			way_by_id[wid] = w
+			var c_str: String = str(w.get("category", "")).strip_edges()
+			if c_str != "":
+				cat_set[c_str] = true
 		if count < way_ids_arr.size():
 			way_ids_arr.resize(count)
 	var cat := {
@@ -2756,6 +2953,7 @@ static func _build_catalog_index(src: Dictionary, realms_src: Dictionary, is_frz
 		"npc_dao_share": 0.25,
 		"way_ids": way_ids_arr,
 		"way_by_id": way_by_id,
+		"categories": cat_set,
 		"graphs": {},
 		"ladder_ready": false,
 		"pts_by_lv": PackedInt32Array(),

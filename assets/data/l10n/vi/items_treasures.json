@@ -10,6 +10,10 @@
     "dao_an": {
       "name": "Đạo Ấn",
       "desc": "Chìa khóa Đạo Ấn: dùng một lần để khai mở một cụm đạo văn ẩn trên Đạo Đồ."
+    },
+    "dao_slip": {
+      "name": "Đạo Giản",
+      "desc": "Ngọc giản khắc tàn ý của một Đại Đạo; lĩnh ngộ để định hướng lần Ngộ Đạo trong cảnh giới này hoặc khắc sâu Đại Đạo đã nắm giữ."
     }
   }
 }

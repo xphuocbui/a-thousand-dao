@@ -424,7 +424,11 @@ func event_context() -> Dictionary:
 		"past_ties": past_ties,
 		"recognition_left": rec_left,
 	})
+	ctx["ways_unlocked"] = player.ways_unlocked.duplicate()
+	ctx["way_nodes_open"] = player.way_nodes_open.duplicate(true)
 	ctx["way_glimpses_used"] = player.way_glimpses_used.duplicate()
+	ctx["avatar_way_id"] = player.avatar_way_id
+	ctx["linh_can"] = player.linh_can.to_dict() if player.linh_can != null else {}
 	ctx["dao_glimpse_slot_key"] = DaoWay.glimpse_slot_key(player, gd)
 	ctx["has_avatar_fifth_dao"] = DaoWay.has_avatar_fifth_dao(player, gd)
 	return ctx
@@ -6745,6 +6749,37 @@ func use_item(item_id: String, element: String = "") -> Dictionary:
 		var t: Dictionary = TreasureEffects.use(player, gd, db, rng, item_id, element)
 		if t.has("unseal_item"):
 			return {"ok": false, "lines": ["The seal finds nothing to open: the Đạo Đồ has no hidden clusters (rule 6, retired)."]}
+		if t.has("dao_glimpse_slip"):
+			return _use_dao_glimpse_slip(Dictionary(t["dao_glimpse_slip"]))
+		if t.has("dao_slip_mode"):
+			var slip_lines: Array = [str(t.get("message", ""))]
+			var slip_wid: String = str(t.get("way_id", ""))
+			var tv_res_v: Variant = t.get("tu_vi_res", null)
+			if tv_res_v is Dictionary:
+				var tv_res: Dictionary = tv_res_v as Dictionary
+				if int(tv_res.get("stages", 0)) > 0:
+					slip_lines.append("  Stage up! Now %s (+%d Đạo Đồ points)." % [gd.realm_label(player.realm_index, player.stage), int(tv_res.get("tree_points", 0))])
+				if bool(tv_res.get("bottleneck", false)):
+					slip_lines.append("  Bình cảnh reached.")
+			var places_arr: Array = [player.location_id] if player.location_id != "" else []
+			db.log_event(
+				year, season, "dao_slip_resonance",
+				"%s resonated with a Dao Comprehension Slip." % player.name,
+				[player.id], places_arr, [],
+				{"way_id": slip_wid, "mode": str(t.get("dao_slip_mode", ""))}
+			)
+			_sync_and_rate()
+			var out_res := {
+				"ok": true,
+				"dao_slip_mode": str(t.get("dao_slip_mode", "")),
+				"way_id": slip_wid,
+				"lines": slip_lines,
+			}
+			if t.has("tree_points"):
+				out_res["tree_points"] = int(t["tree_points"])
+			if t.has("tu_vi"):
+				out_res["tu_vi"] = float(t["tu_vi"])
+			return out_res
 		if t.get("needs_element", false):
 			return {"ok": false, "needs_element": true, "options": t.options, "lines": TreasureEffects.preview_lines(player, gd, t.options, item_id)}
 		if t.ok:
@@ -6753,7 +6788,10 @@ func use_item(item_id: String, element: String = "") -> Dictionary:
 				_record_milestone("player_linh_can_changed")
 			_codex_note_player_variants()
 		_sync_and_rate()
-		return {"ok": t.ok, "lines": [t.message]}
+		var out_t := {"ok": t.ok, "lines": [t.message]}
+		if t.has("reason"):
+			out_t["reason"] = str(t["reason"])
+		return out_t
 	var r: Dictionary = PillEffects.consume(player, gd, db, sheet(), item_id)
 	var lines: Array = [r.message]
 	if r.ok:
@@ -6768,6 +6806,128 @@ func use_item(item_id: String, element: String = "") -> Dictionary:
 			lines.append("  Bình cảnh reached.")
 	_sync_and_rate()
 	return {"ok": r.ok, "lines": lines}
+
+
+## Resolves a Dao Comprehension Slip (`dao_slip`) glimpse handoff from [TreasureEffects]:
+## rolls a keyed offer pinning [code]way_id[/code] as Card #1 (`0` draws on `session.rng`),
+## consumes the slip, opens [member pending_way_glimpse], and logs the WorldDB event.
+func _use_dao_glimpse_slip(spec: Dictionary) -> Dictionary:
+	var item_id: String = str(spec.get("item_id", ""))
+	var item_name: String = str(spec.get("item_name", "Đạo Giản"))
+	var way_id: String = str(spec.get("way_id", "")).strip_edges()
+	var slot_key: String = str(spec.get("slot_key", "")).strip_edges()
+	if slot_key == "":
+		slot_key = DaoWay.glimpse_slot_key(player, gd)
+	if slot_key == "":
+		return {
+			"ok": false,
+			"reason": "glimpse_already_used",
+			"lines": ["Your Dao Glimpse (Ngộ Đạo) for this realm is already spent; keep %s for your next realm." % item_name],
+		}
+	var offer_ids: Array = _roll_slip_glimpse_offer(slot_key, way_id)
+	if offer_ids.is_empty():
+		return {
+			"ok": false,
+			"reason": "no_eligible_ways",
+			"lines": ["No eligible Ways remain to glimpse with %s." % item_name],
+		}
+	db.remove("items", item_id)
+	var src_ev: String = ("dao_slip:" + way_id) if way_id != "" else "dao_slip"
+	var glimpse_payload := {
+		"realm": player.realm_index,
+		"offer": offer_ids.duplicate(),
+		"source_event": src_ev,
+	}
+	if slot_key == DaoWay.AVATAR_GLIMPSE_KEY:
+		glimpse_payload["slot_key"] = DaoWay.AVATAR_GLIMPSE_KEY
+	pending_way_glimpse = glimpse_payload.duplicate(true)
+	var places_arr: Array = [player.location_id] if player.location_id != "" else []
+	db.log_event(
+		year, season, "dao_glimpse_slip",
+		"%s studied %s, drawing a Dao Glimpse." % [player.name, item_name],
+		[player.id], places_arr, [],
+		{"way_id": way_id, "offer": offer_ids.duplicate(), "realm": player.realm_index}
+	)
+	var ev_out := {
+		"kind": "dao_glimpse",
+		"realm": player.realm_index,
+		"offer": offer_ids.duplicate(),
+		"source_event": src_ev,
+	}
+	if slot_key == DaoWay.AVATAR_GLIMPSE_KEY:
+		ev_out["slot_key"] = DaoWay.AVATAR_GLIMPSE_KEY
+	_events.append(ev_out)
+	_sync_and_rate()
+	var offer_names: Array = []
+	for wid in offer_ids:
+		offer_names.append(str(DaoWay.way(gd, str(wid)).get("name", wid)))
+	return {
+		"ok": true,
+		"dao_glimpse": pending_way_glimpse.duplicate(true),
+		"lines": ["You study %s. Glimpse of The Way (Ngộ Đạo): %s" % [item_name, ", ".join(offer_names)]],
+	}
+
+
+## Rolls a deterministic keyed glimpse offer (`0` draws on `session.rng`), delegating to
+## [method DaoWay.roll_glimpse_offer] with `preferred_ways` when supported and otherwise
+## pinning [param way_id] as Card #1 and filling remaining slots via keyed Fisher-Yates.
+func _roll_slip_glimpse_offer(slot_key: String, way_id: String) -> Array:
+	var seed_str: String = str(seed_value)
+	var pref_idx: int = -1
+	var slot_idx: int = -1
+	var dao_script: Script = DaoWay as Script
+	if dao_script != null:
+		for m in dao_script.get_script_method_list():
+			if str(m.get("name", "")) == "roll_glimpse_offer":
+				var m_args: Array = Array(m.get("args", []))
+				for i in m_args.size():
+					var aname: String = str((m_args[i] as Dictionary).get("name", ""))
+					if aname == "preferred_ways":
+						pref_idx = i
+					elif aname == "slot_key_override":
+						slot_idx = i
+				break
+	if way_id == "":
+		if dao_script != null and slot_idx == 6:
+			return Array(dao_script.call("roll_glimpse_offer", player, gd, seed_str, 0, [], "", slot_key))
+		if dao_script != null and slot_idx == 4:
+			return Array(dao_script.call("roll_glimpse_offer", player, gd, seed_str, 0, slot_key))
+		if dao_script != null:
+			return Array(dao_script.call("roll_glimpse_offer", player, gd, seed_str, 0))
+		return DaoWay.roll_glimpse_offer(player, gd, seed_str, 0)
+	if dao_script != null and pref_idx == 4 and slot_idx == 6:
+		var res6: Array = Array(dao_script.call("roll_glimpse_offer", player, gd, seed_str, 0, [way_id], "", slot_key))
+		if not res6.is_empty():
+			return res6
+	elif dao_script != null and pref_idx == 5 and slot_idx == 4:
+		var res5: Array = Array(dao_script.call("roll_glimpse_offer", player, gd, seed_str, 0, slot_key, [way_id]))
+		if not res5.is_empty():
+			return res5
+	elif dao_script != null and pref_idx == 4:
+		var res4: Array = Array(dao_script.call("roll_glimpse_offer", player, gd, seed_str, 0, [way_id]))
+		if not res4.is_empty():
+			return res4
+	var pool: Array = DaoWay.eligible_ways(player, gd)
+	if pool.is_empty() or not pool.has(way_id):
+		return []
+	var sz: int = maxi(1, DaoWay.offer_size(gd))
+	var k: int = mini(sz, pool.size())
+	var remaining: Array = []
+	for wid in pool:
+		if str(wid) != way_id:
+			remaining.append(str(wid))
+	var offer: Array = [way_id]
+	var need: int = mini(k - 1, remaining.size())
+	if need > 0:
+		var offer_rng := RandomNumberGenerator.new()
+		offer_rng.seed = RngUtils.stable_hash("dao_offer_themed:%s:%s:%s:%s" % [seed_str, player.id, slot_key, way_id])
+		for i in need:
+			var j: int = i + offer_rng.randi_range(0, remaining.size() - 1 - i)
+			var tmp: Variant = remaining[i]
+			remaining[i] = remaining[j]
+			remaining[j] = tmp
+			offer.append(remaining[i])
+	return offer
 
 
 ## Equips a pháp bảo in [param slot] ("weapon", "armour", "ring", "necklace" or "extra"); with none, the first
