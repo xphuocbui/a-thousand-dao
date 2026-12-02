@@ -59,10 +59,24 @@ static func _int_array(raw: Variant) -> Array:
 	return out
 
 
+static var _full_load_ok: bool = false
+static var _full_frozen_gd: GameData = null
+
+
+static func _full_frozen_data() -> GameData:
+	if _full_frozen_gd == null:
+		var reg := DataRegistry.new()
+		_full_load_ok = reg.load_dir("res://assets/data")
+		var gd := GameData.new()
+		gd.setup(reg)
+		gd.freeze()
+		_full_frozen_gd = gd
+	return _full_frozen_gd
+
+
 func test_ac1_refining_v2_and_supporting_config_schemas() -> void:
-	var gd := GameData.load_from("res://assets/data")
+	var gd := _full_frozen_data()
 	assert_true(gd.registry.errors.is_empty(), "DataRegistry loaded cleanly: %s" % str(gd.registry.errors))
-	gd.freeze()
 	assert_true(gd.is_frozen(), "GameData frozen")
 	assert_true(gd.registry.is_frozen(), "DataRegistry frozen")
 
@@ -188,7 +202,7 @@ func test_ac1_refining_v2_and_supporting_config_schemas() -> void:
 
 
 func test_ac2_r2_r4_materials_beast2_and_continent_11_supply() -> void:
-	var gd := game_data()
+	var gd := _full_frozen_data()
 	var mats: Array = gd.materials()
 	var seen_ids := {}
 	for m in mats:
@@ -240,11 +254,25 @@ func test_ac2_r2_r4_materials_beast2_and_continent_11_supply() -> void:
 	assert_eq(int(lava_parts.get("dia_hoa_tinh", 0)), 200, "dia_hoa_tinh 2/3 share")
 	assert_eq(int(lava_parts.get("thien_hoa_tinh", 0)), 100, "thien_hoa_tinh 1/3 share")
 
-	# Continent 11 seasonal supply S_own > 0 for all 8 new rows
+	# Continent 11 seasonal supply S_own > 0 for all 8 new rows (MapProduction.season production_value
+	# depends on Continent 11 geography/sites/provinces/sects, not cast/random cultivators).
+	var files_copy: Dictionary = gd.registry.files().duplicate()
+	var wg_copy: Dictionary = gd.world_gen().duplicate(true)
+	wg_copy["people"]["world_cultivators"] = 0
+	wg_copy["people"]["world_cultivators_min"] = 0
+	files_copy["world_generation"] = wg_copy
+	var hist_copy: Dictionary = gd.file(WorldBuilder.HISTORY_FILE).duplicate(false)
+	hist_copy["people"] = []
+	hist_copy["beasts"] = []
+	hist_copy["ties"] = []
+	hist_copy["cast_builds"] = {}
+	files_copy[WorldBuilder.HISTORY_FILE] = hist_copy
+	var geo_gd := GameData.new()
+	geo_gd.setup(DataRegistry.from_files(files_copy))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	var db: WorldDB = WorldBuilder.new(gd, TestFixtures.tree()).generate(rng, "7")
-	MapProduction.season(gd, db, true)
+	var db: WorldDB = WorldBuilder.new(geo_gd, DaoDoTree.new()).generate(rng, "7")
+	MapProduction.season(geo_gd, db, true)
 	var s_own := {}
 	for reg in db.all("regions"):
 		var pv: Dictionary = reg.get("production_value", {})
@@ -256,7 +284,7 @@ func test_ac2_r2_r4_materials_beast2_and_continent_11_supply() -> void:
 
 
 func test_ac3_shelf_cap_reachability() -> void:
-	var gd := game_data()
+	var gd := _full_frozen_data()
 	var cr: Dictionary = gd.file("crafting_refining")
 	var shelf_max: int = int(gd.file("economy").shelf.material_max)
 	assert_eq(shelf_max, 20, "shelf.material_max == 20")
@@ -303,7 +331,7 @@ func test_ac3_shelf_cap_reachability() -> void:
 
 
 func test_ac3_named_templates_uniqueness_boundary_and_synthetic_rejection() -> void:
-	var gd := game_data()
+	var gd := _full_frozen_data()
 	var art_named: Dictionary = gd.file("items_artifacts").named
 	var rarity_offset: int = int(art_named.rarity_offset)
 	var unique_rarity_min: int = int(art_named.unique_rarity_min)
@@ -366,7 +394,7 @@ func test_ac3_named_templates_uniqueness_boundary_and_synthetic_rejection() -> v
 
 
 func test_ac3_formula_j_margin_bounds_and_telescoping_parity() -> void:
-	var gd := game_data()
+	var gd := _full_frozen_data()
 	var cr: Dictionary = gd.file("crafting_refining")
 	var af: Dictionary = gd.file("items_artifacts")
 	var eco: Dictionary = gd.file("economy")
@@ -494,8 +522,9 @@ func test_ac3_data_registry_freeze_and_validation_budget() -> void:
 	# ADR-0012 performance guardrails:
 	# - load_dir() directory sort + schema_version envelope check < 0.5 ms (on touched/refining data dir)
 	# - recursive freeze() + validate_json_value() < 5 ms on refining config set and clean full-data validation
-	var reg := DataRegistry.new()
-	assert_true(reg.load_dir("res://assets/data"), "full res://assets/data loads cleanly")
+	var gd := _full_frozen_data()
+	var reg: DataRegistry = gd.registry
+	assert_true(_full_load_ok, "full res://assets/data loads cleanly")
 	assert_true(reg.errors.is_empty(), "zero DataRegistry errors: %s" % str(reg.errors))
 
 	# Verify 0 bytes from assets/data/l10n/ entered _files
@@ -514,7 +543,4 @@ func test_ac3_data_registry_freeze_and_validation_budget() -> void:
 	assert_true(elapsed_ms < 5.0, "Story 001 validate + recursive freeze %.3f ms < 5.0 ms" % elapsed_ms)
 
 	# Full registry freeze must also succeed cleanly and seal every file read-only
-	var gd := GameData.new()
-	gd.setup(reg)
-	gd.freeze()
 	assert_true(gd.is_frozen() and reg.is_frozen(), "full GameData & DataRegistry frozen cleanly")
