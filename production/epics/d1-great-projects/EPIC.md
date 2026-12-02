@@ -6,8 +6,8 @@
 > **UX Specs**: `design/ux/province-panel.md` (`AC-PP-GP-01..08`), `design/ux/hud.md` (`AC-HUD-GP-01..06`), `design/ux/abode-screen.md` (`AC-AB-GP-01..07`) — all 3 R2 `full` **APPROVED** 2026-12-02 (`design/ux/reviews/great-projects-ux-review-log.md`; canonical cross-spec contracts `B1–B6` & `R1–R9` locked)
 > **Architecture Module**: Foundation / Feature / Presentation — Great Projects Catalogue, `WorldDB` 22nd Table (`"great_projects": "x"`), Shared Construction Pool & Economy Integration, 10-Project Levers & Signature Perks, Pure-Peek `GameQuery` + `Loc`/Audio, Near/Far Map Overlays & `ProvinceWindow`/`AbodeScreen` UI (`assets/data/great_projects.json`, `src/gameplay/world/great_projects.gd`, `src/gameplay/world/world_db.gd`, `src/gameplay/world/provinces.gd`, `src/gameplay/economy/world_money.gd`, `src/gameplay/sects/sect_works.gd`, `src/gameplay/session/game_session.gd`, `src/gameplay/session/game_query.gd`, `src/ui/map/map_view.gd`, `src/ui/greybox/map_screen.gd`, `src/ui/windows/province_window.gd`, `src/ui/windows/abode_screen.gd`)
 > **Control Manifest**: `docs/architecture/control-manifest.md` (`Manifest Version: 2026-12-02`)
-> **Status**: In Progress (2026-12-02 — Stories 001–003 Done; Stories 004–007 Ready)
-> **Stories**: 7 sequential stories (`3/7 Done`, `story-001` through `story-007`; Expected Effort **9.5 days** [Opt `6.0d` / Exp `9.5d` / Pess `16.0d`], Confidence: **Medium**)
+> **Status**: In Progress (2026-12-02 — Stories 001–004 Done; Stories 005–007 Ready)
+> **Stories**: 7 sequential stories (`4/7 Done`, `story-001` through `story-007`; Expected Effort **9.5 days** [Opt `6.0d` / Exp `9.5d` / Pess `16.0d`], Confidence: **Medium**)
 
 ## Overview
 
@@ -34,7 +34,7 @@ Implements across 7 clean sequential stories:
 | 001 | [`story-001-great-projects-schema-worlddb-and-year0-landmarks.md`](story-001-great-projects-schema-worlddb-and-year0-landmarks.md) | Foundation / Feature | Config/Data | M | 0.5 / 1.0 / 1.5 | Done | None (GDD & UX R2 APPROVED) |
 | 002 | [`story-002-great-projects-sim-core-pool-economy-and-tick.md`](story-002-great-projects-sim-core-pool-economy-and-tick.md) | Feature | Logic | L | 1.5 / 2.0 / 3.0 | Done | `story-001` |
 | 003 | [`story-003-great-projects-levers-and-signature-perks.md`](story-003-great-projects-levers-and-signature-perks.md) | Feature | Integration | L | 1.5 / 2.5 / 3.5 | Done | `story-002` |
-| 004 | [`story-004-great-projects-gamequery-l10n-and-audio-cues.md`](story-004-great-projects-gamequery-l10n-and-audio-cues.md) | Core / Presentation | Integration | M | 0.5 / 1.0 / 1.5 | Ready | `story-003` |
+| 004 | [`story-004-great-projects-gamequery-l10n-and-audio-cues.md`](story-004-great-projects-gamequery-l10n-and-audio-cues.md) | Core / Presentation | Integration | M | 0.5 / 1.0 / 1.5 | Done | `story-003` |
 | 005 | [`story-005-great-projects-map-overlays-and-chronicle-hud.md`](story-005-great-projects-map-overlays-and-chronicle-hud.md) | Presentation | UI | L | 1.0 / 1.5 / 2.5 | Ready | `story-004` |
 | 006 | [`story-006-great-projects-province-panel-and-abode-ui.md`](story-006-great-projects-province-panel-and-abode-ui.md) | Presentation | UI | L | 1.0 / 1.5 / 2.5 | Ready | `story-004` *(runs cleanly in parallel with or after `story-005`)* |
 | 007 | [`story-007-great-projects-e2e-balance-perf-and-regression-gate.md`](story-007-great-projects-e2e-balance-perf-and-regression-gate.md) | Core / Feature | Integration | M | 0.5 / 1.0 / 1.5 | Ready | `story-005`, `story-006` |

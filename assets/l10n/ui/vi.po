@@ -10132,3 +10132,710 @@ msgstr "MỤC TIÊU & CHẾ ĐỘ"
 
 msgid "ui.dyn.search_bases_ctrl_f"
 msgstr "Tìm phôi khí… (Ctrl+F)"
+
+# --- Đại Công Trình (System #49) Khóa Chuẩn & Giao Diện ---
+
+msgid "gp.kind.tu_linh_dai_tran.name"
+msgstr "Tụ Linh Đại Trận"
+
+msgid "gp.kind.tu_linh_dai_tran.name_han"
+msgstr "Tụ Linh Đại Trận"
+
+msgid "gp.kind.tu_linh_dai_tran.perk_name"
+msgstr "Tụ Linh Toàn Qua"
+
+msgid "gp.kind.tu_linh_dai_tran.perk_desc"
+msgstr "Nâng trần linh mật thành thị tiệm cận 2,10 và giảm phí duy trì hằng năm của Tụ Linh Trận tại động phủ."
+
+msgid "gp.kind.tu_linh_dai_tran.lever_summary"
+msgstr "Tăng linh mật tại địa điểm theo từng giai đoạn (+0,12 cơ bản, tăng tiếp khi tinh luyện)."
+
+msgid "gp.kind.tu_linh_dai_tran.stage.1"
+msgstr "Cọc Đo Đạc & Cửu Trụ Nền Móng"
+
+msgid "gp.kind.tu_linh_dai_tran.stage.2"
+msgstr "Vòng Trụ Đá Khắc Trận Văn"
+
+msgid "gp.kind.tu_linh_dai_tran.stage.3"
+msgstr "Trụ Phát Quang & Tia Linh Khí Kim Sắc"
+
+msgid "gp.kind.tu_linh_dai_tran.stage.4"
+msgstr "Song Hoàn Trụ Đá & Đại Trận Đồ Trên Không"
+
+msgid "gp.kind.tu_linh_dai_tran.stage.5"
+msgstr "Đại Trận Tỏa Sáng & Cột Linh Khí Xoáy Mây"
+
+msgid "gp.kind.linh_mach_cu.name"
+msgstr "Linh Mạch Cừ"
+
+msgid "gp.kind.linh_mach_cu.name_han"
+msgstr "Linh Mạch Cừ"
+
+msgid "gp.kind.linh_mach_cu.perk_name"
+msgstr "Linh Cừ Dưỡng Điền"
+
+msgid "gp.kind.linh_mach_cu.perk_desc"
+msgstr "Tăng độ tương hợp ngũ hành cho linh thảo tại đây và làm chậm hao hụt trữ lượng tài nguyên toàn châu phủ (trừ mỏ linh thạch)."
+
+msgid "gp.kind.linh_mach_cu.lever_summary"
+msgstr "Tăng linh mật vĩnh cửu và đẩy mạnh tỷ trọng nguyên tố linh mạch theo từng giai đoạn."
+
+msgid "gp.kind.linh_mach_cu.stage.1"
+msgstr "Đào Rãnh Dẫn Mạch Từ Cao Nguyên"
+
+msgid "gp.kind.linh_mach_cu.stage.2"
+msgstr "Kênh Đá Lót Lòng & Cửa Cống Điều Linh"
+
+msgid "gp.kind.linh_mach_cu.stage.3"
+msgstr "Kênh Linh Mạch Phát Quang & Sương Linh Nhẹ"
+
+msgid "gp.kind.linh_dien.name"
+msgstr "Linh Điền"
+
+msgid "gp.kind.linh_dien.name_han"
+msgstr "Linh Điền"
+
+msgid "gp.kind.linh_dien.perk_name"
+msgstr "Bách Niên Linh Đài"
+
+msgid "gp.kind.linh_dien.perk_desc"
+msgstr "Giảm thiệt hại dịch hại linh thảo toàn châu phủ và tăng tốc độ trưởng thành niên hạn cho Linh Điền tư nhân."
+
+msgid "gp.kind.linh_dien.lever_summary"
+msgstr "Tăng sản lượng linh thảo và sức chứa dân số châu phủ theo từng giai đoạn."
+
+msgid "gp.kind.linh_dien.stage.1"
+msgstr "Đánh Dấu Sườn Đồi & Bờ Ruộng Bậc Thang Đầu Tiên"
+
+msgid "gp.kind.linh_dien.stage.2"
+msgstr "Ruộng Bậc Thang Leo Dọc Sườn Đồi"
+
+msgid "gp.kind.linh_dien.stage.3"
+msgstr "Linh Điền Phủ Xanh Linh Thảo & Tụ Linh Thạch Đỉnh Đồi"
+
+msgid "gp.kind.thien_the.name"
+msgstr "Thiên Thê"
+
+msgid "gp.kind.thien_the.name_han"
+msgstr "Thiên Thê"
+
+msgid "gp.kind.thien_the.perk_name"
+msgstr "Vân Kiều Dịch Quán"
+
+msgid "gp.kind.thien_the.perk_desc"
+msgstr "Giảm hiểm nguy đường núi và rút ngắn thời gian hành trình tới địa điểm này."
+
+msgid "gp.kind.thien_the.lever_summary"
+msgstr "Tăng hạ tầng châu phủ và giảm tiêu hao địa hình núi non theo từng giai đoạn."
+
+msgid "gp.kind.thien_the.stage.1"
+msgstr "Chốt Vách Đá & Nhịp Sàn Gỗ Đầu Tiên"
+
+msgid "gp.kind.thien_the.stage.2"
+msgstr "Bậc Thang & Sàn Đạo Men Vách Núi"
+
+msgid "gp.kind.thien_the.stage.3"
+msgstr "Cầu Mây Có Mái & Đèn Lồng Bắt Ngang Hẻm"
+
+msgid "gp.kind.thien_the.stage.4"
+msgstr "Song Vân Kiều & Dịch Quán Giữa Vách Núi"
+
+msgid "gp.kind.thuong_hoi_quan.name"
+msgstr "Thương Hội Quán"
+
+msgid "gp.kind.thuong_hoi_quan.name_han"
+msgstr "Thương Hội Quán"
+
+msgid "gp.kind.thuong_hoi_quan.perk_name"
+msgstr "Thương Hội Chiết Khấu"
+
+msgid "gp.kind.thuong_hoi_quan.perk_desc"
+msgstr "Giảm trượt giá giao dịch và hạ biên độ môi giới (không bao giờ thấp hơn sàn thu mua 0,84)."
+
+msgid "gp.kind.thuong_hoi_quan.lever_summary"
+msgstr "Tăng hạ tầng châu phủ và điểm tương đương tuyến Thương Mại khu vực theo từng giai đoạn."
+
+msgid "gp.kind.thuong_hoi_quan.stage.1"
+msgstr "Quảng Trường Thương Mại & Khung Gỗ Ban Đầu"
+
+msgid "gp.kind.thuong_hoi_quan.stage.2"
+msgstr "Nhà Hàng Có Mái & Kho Hàng Quanh Quảng Trường"
+
+msgid "gp.kind.thuong_hoi_quan.stage.3"
+msgstr "Khu Phố Thương Hội Có Tường Bao & Hội Quán Cao"
+
+msgid "gp.kind.thuong_hoi_quan.stage.4"
+msgstr "Song Đại Hội Quán, Bãi Thương Đội & Dãy Kho Lớn"
+
+msgid "gp.kind.hai_de.name"
+msgstr "Hải Đê"
+
+msgid "gp.kind.hai_de.name_han"
+msgstr "Hải Đê"
+
+msgid "gp.kind.hai_de.perk_name"
+msgstr "Hải Đăng Tị Phong"
+
+msgid "gp.kind.hai_de.perk_desc"
+msgstr "Giảm hiểm họa cảng sông biển và giảm hao tổn vận chuyển thương mại đường thủy."
+
+msgid "gp.kind.hai_de.lever_summary"
+msgstr "Tăng hạ tầng châu phủ và tăng tốc hành trình đường thủy theo từng giai đoạn."
+
+msgid "gp.kind.hai_de.stage.1"
+msgstr "Cọc Gỗ & Đê Đá Rối Vươn Ra Mặt Nước"
+
+msgid "gp.kind.hai_de.stage.2"
+msgstr "Đê Chắn Sóng Bằng Đá & Bến Cầu Tàu"
+
+msgid "gp.kind.hai_de.stage.3"
+msgstr "Bảo Tháp Hải Đăng Đầu Đê"
+
+msgid "gp.kind.hai_de.stage.4"
+msgstr "Vịnh Kín Gió, Ụ Tàu & Hải Quan Đường"
+
+msgid "gp.kind.ho_thanh_dai_tran.name"
+msgstr "Hộ Thành Đại Trận"
+
+msgid "gp.kind.ho_thanh_dai_tran.name_han"
+msgstr "Hộ Thành Đại Trận"
+
+msgid "gp.kind.ho_thanh_dai_tran.perk_name"
+msgstr "Hộ Thành Pháp Mạc"
+
+msgid "gp.kind.ho_thanh_dai_tran.perk_desc"
+msgstr "Gia cố phòng ngự sơn môn khu vực và bảo vệ công trình trong châu phủ trước biến cố chiến tranh và thú triều."
+
+msgid "gp.kind.ho_thanh_dai_tran.lever_summary"
+msgstr "Giảm thiệt hại tập kích, thú triều và tăng điểm tương đương tuyến Quân Sự khu vực theo từng giai đoạn."
+
+msgid "gp.kind.ho_thanh_dai_tran.stage.1"
+msgstr "Lũy Đất & Hàng Rào Cọc Phòng Thủ"
+
+msgid "gp.kind.ho_thanh_dai_tran.stage.2"
+msgstr "Tường Thành Đá & Tháp Canh Cổng Thành"
+
+msgid "gp.kind.ho_thanh_dai_tran.stage.3"
+msgstr "Tường Treo Phù Trấn & Màn Hộ Thành Mờ Ảo"
+
+msgid "gp.kind.ho_thanh_dai_tran.stage.4"
+msgstr "Song Thành Lầu Canh & Pháp Mạc Khắc Phù Văn"
+
+msgid "gp.kind.tang_kinh_cac.name"
+msgstr "Tàng Kinh Các"
+
+msgid "gp.kind.tang_kinh_cac.name_han"
+msgstr "Tàng Kinh Các"
+
+msgid "gp.kind.tang_kinh_cac.perk_name"
+msgstr "Tàng Kinh Ngộ Đạo"
+
+msgid "gp.kind.tang_kinh_cac.perk_desc"
+msgstr "Tăng tốc độ lĩnh ngộ điển tịch khi tu học và mở rộng thêm kệ điển tàng thư."
+
+msgid "gp.kind.tang_kinh_cac.lever_summary"
+msgstr "Nâng phẩm chất thu nhận đệ tử và tăng điểm tương đương tuyến Chế Độ tông môn theo từng giai đoạn."
+
+msgid "gp.kind.tang_kinh_cac.stage.1"
+msgstr "Nền Đá Rộng Trong Sơn Môn"
+
+msgid "gp.kind.tang_kinh_cac.stage.2"
+msgstr "Lầu Các Ba Mái Đang Dựng Giàn Giáo"
+
+msgid "gp.kind.tang_kinh_cac.stage.3"
+msgstr "Tàng Kinh Bảo Tháp Năm Mái & Đỉnh Đồng"
+
+msgid "gp.kind.dan_lo.name"
+msgstr "Đan Lô"
+
+msgid "gp.kind.dan_lo.name_han"
+msgstr "Đan Lô"
+
+msgid "gp.kind.dan_lo.perk_name"
+msgstr "Địa Mạch Thần Lô"
+
+msgid "gp.kind.dan_lo.perk_desc"
+msgstr "Giảm tiêu hao nhiên liệu luyện bảo, tăng hỏa lực thành phẩm và nâng độ ổn định luyện đan."
+
+msgid "gp.kind.dan_lo.lever_summary"
+msgstr "Tăng điểm tương đương xưởng luyện chế khu vực và cộng thưởng luyện chế tại sơn môn theo từng giai đoạn."
+
+msgid "gp.kind.dan_lo.stage.1"
+msgstr "Bệ Đá & Ống Dẫn Khói Bên Rìa Địa Điểm"
+
+msgid "gp.kind.dan_lo.stage.2"
+msgstr "Lò Đường & Ống Khói Cao Vút"
+
+msgid "gp.kind.dan_lo.stage.3"
+msgstr "Thần Lô Rực Sáng & Cột Khói Linh Dị"
+
+msgid "gp.kind.tinh_that.name"
+msgstr "Tĩnh Thất"
+
+msgid "gp.kind.tinh_that.name_han"
+msgstr "Tĩnh Thất"
+
+msgid "gp.kind.tinh_that.perk_name"
+msgstr "Tĩnh Tâm Hóa Cảnh"
+
+msgid "gp.kind.tinh_that.perk_desc"
+msgstr "Cộng thưởng tỷ lệ đột phá (trong giới hạn 10 điểm phần trăm) và giảm phản phệ khi đột phá."
+
+msgid "gp.kind.tinh_that.lever_summary"
+msgstr "Giảm mức độ đạo thương đột phá và nâng giới hạn phẩm cấp động phủ tại địa điểm theo từng giai đoạn."
+
+msgid "gp.kind.tinh_that.stage.1"
+msgstr "Đường Núi Khai Phá & Bia Đá Đánh Dấu"
+
+msgid "gp.kind.tinh_that.stage.2"
+msgstr "Lương Đình Tĩnh Tọa & Vòng Đèn Đá Cổ"
+
+msgid "gp.state.unbuilt"
+msgstr "Chưa xây"
+
+msgid "gp.state.intact"
+msgstr "Nguyên vẹn"
+
+msgid "gp.state.unpaid"
+msgstr "Thiếu duy trì"
+
+msgid "gp.state.damaged"
+msgstr "Hư hại"
+
+msgid "gp.work.idle"
+msgstr "Nhàn rỗi"
+
+msgid "gp.work.funding"
+msgstr "Góp quỹ"
+
+msgid "gp.work.building"
+msgstr "Thi công"
+
+msgid "gp.work.stage"
+msgstr "Giai đoạn"
+
+msgid "gp.work.refinement"
+msgstr "Tinh luyện"
+
+msgid "gp.work.repair"
+msgstr "Tu bổ"
+
+msgid "gp.maintenance.permanent"
+msgstr "Vĩnh cửu"
+
+msgid "gp.maintenance.upkept"
+msgstr "Cần duy trì"
+
+msgid "gp.access.free_member"
+msgstr "Miễn phí — Môn hạ"
+
+msgid "gp.access.free_patron"
+msgstr "Miễn phí — Công Đức Chủ"
+
+msgid "gp.access.free_unheld"
+msgstr "Miễn phí — Vô chủ"
+
+msgid "gp.access.free_honored"
+msgstr "Miễn phí — Kính trọng"
+
+msgid "gp.access.outsider_fee"
+msgstr "Phí ngoại nhân: {fee} linh thạch"
+
+msgid "gp.access.refused_closed"
+msgstr "Từ chối — Khép kín"
+
+msgid "gp.access.refused_hostile"
+msgstr "Từ chối — Thù địch / Chiến tranh"
+
+msgid "gp.refusal.below_min_pledge"
+msgstr "Mức quyên góp tối thiểu là 100 linh thạch (hoặc đúng phần quỹ còn thiếu)."
+
+msgid "gp.refusal.exceeds_remaining"
+msgstr "Số lượng vượt quá phần quỹ công trình còn thiếu."
+
+msgid "gp.refusal.insufficient_stones"
+msgstr "Không đủ linh thạch."
+
+msgid "gp.refusal.hostile_or_war"
+msgstr "Đang thù địch hoặc giao chiến với chủ sở hữu — thao tác bị từ chối."
+
+msgid "gp.refusal.sect_closed"
+msgstr "Tông môn nắm giữ đang Khép Kín với ngoại nhân — hãy đạt tư cách Công Đức Chủ hoặc gia nhập tông môn."
+
+msgid "gp.refusal.province_project_busy"
+msgstr "Một Đại Công Trình khác trong châu phủ này đang thi công (tối đa 1 mỗi châu phủ)."
+
+msgid "gp.refusal.look_only_lock"
+msgstr "Bị khóa khi đang có sự kiện chờ xử lý (chỉ xem)."
+
+msgid "gp.refusal.away"
+msgstr "Bạn đang ở nơi khác: hãy trở về động phủ để thay đổi."
+
+msgid "gp.refusal.ineligible_terrain"
+msgstr "Địa thế địa điểm này không đáp ứng điều kiện của Đại Công Trình đó."
+
+msgid "gp.refusal.grade_or_density_low"
+msgstr "Yêu cầu Động Phủ tự mở hoặc tiếp quản (Phẩm ≥ 4 và linh mật hoạt động ≥ 1,5) hoặc sơn môn tông phái tự lập."
+
+msgid "gp.refusal.not_authorized"
+msgstr "Chỉ Trưởng Lão hoặc Tông Chủ của tông môn nắm giữ mới có quyền khởi lệnh."
+
+msgid "gp.refusal.monument_unpaid"
+msgstr "Công trình đang thiếu phí duy trì — đặc hiệu tạm dừng."
+
+msgid "gp.refusal.monument_incomplete"
+msgstr "Cần hoàn thành toàn bộ các giai đoạn trước khi sử dụng Đặc Hiệu Địa Tiêu."
+
+msgid "gp.refusal.not_funding"
+msgstr "Hiện không có Quỹ Công Trình nào đang mở quyên góp."
+
+msgid "gp.refusal.pool_already_full"
+msgstr "Quỹ Công Trình đã đủ."
+
+msgid "gp.refusal.not_owner"
+msgstr "Công trình này thuộc sở hữu của tu sĩ khác."
+
+msgid "gp.refusal.needs_repair"
+msgstr "Cần tu bổ giai đoạn bị hư hại trước khi xây tiếp."
+
+msgid "gp.refusal.max_stage_reached"
+msgstr "Đã hoàn thành toàn bộ giai đoạn — hãy mở lệnh Tinh Luyện."
+
+msgid "gp.refusal.not_damaged"
+msgstr "Công trình này không bị hư hại."
+
+msgid "gp.refusal.project_already_active"
+msgstr "Công trình này đã có lệnh thi công đang chạy."
+
+msgid "gp.lever.density_d2u"
+msgstr "Linh Mật Địa Tiêu"
+
+msgid "gp.lever.density_d2p"
+msgstr "Linh Mật Vĩnh Cửu"
+
+msgid "gp.lever.vein_element_push"
+msgstr "Đẩy Mạnh Ngũ Hành Linh Mạch"
+
+msgid "gp.lever.herb_out"
+msgstr "Sản Lượng Linh Thảo Châu Phủ"
+
+msgid "gp.lever.cap_b"
+msgstr "Tăng Sức Chứa Dân Số"
+
+msgid "gp.lever.infra"
+msgstr "Hạ Tầng Châu Phủ"
+
+msgid "gp.lever.terrain_cost"
+msgstr "Hệ Số Chi Phí Địa Hình Núi"
+
+msgid "gp.lever.trade_equiv"
+msgstr "Tương Đương Tuyến Thương Mại Khu Vực"
+
+msgid "gp.lever.port_speed"
+msgstr "Hệ Số Thời Gian Đường Thủy"
+
+msgid "gp.lever.shock_reduction"
+msgstr "Hệ Số Giảm Thiệt Hại Tập Kích & Thú Triều"
+
+msgid "gp.lever.military_equiv"
+msgstr "Tương Đương Tuyến Quân Sự Khu Vực"
+
+msgid "gp.lever.intake_tier_roll"
+msgstr "Thưởng Phẩm Chất Thu Nhận Đệ Tử"
+
+msgid "gp.lever.institutions_equiv"
+msgstr "Tương Đương Tuyến Chế Độ Tông Môn"
+
+msgid "gp.lever.craft_ps_hall_equiv"
+msgstr "Tương Đương Xưởng Luyện Chế Khu Vực"
+
+msgid "gp.lever.seat_craft_divider"
+msgstr "Thưởng Luyện Chế Tại Sơn Môn"
+
+msgid "gp.lever.scar_reduction"
+msgstr "Hệ Số Giảm Đạo Thương Đột Phá"
+
+msgid "gp.lever.max_grade_lift"
+msgstr "Nâng Phẩm Tối Đa Động Phủ"
+
+msgid "history.great_project_founded"
+msgstr "Khởi công {project_name} tại {place_name} (Giai đoạn 1/{max_stages})."
+
+msgid "history.great_project_stage"
+msgstr "{project_name} tại {place_name} hoàn thành Giai đoạn {stage}/{max_stages}."
+
+msgid "history.great_project_completed"
+msgstr "{project_name} tại {place_name} đã lạc thành (Giai đoạn {stage}/{max_stages}), khai mở Đặc Hiệu Địa Tiêu."
+
+msgid "history.great_project_refined"
+msgstr "{project_name} tại {place_name} hoàn tất Tinh Luyện +{refinement}."
+
+msgid "history.great_project_setback"
+msgstr "{project_name} tại {place_name} chịu tổn hại (Giai đoạn {stage}/{max_stages})."
+
+msgid "history.great_project_repaired"
+msgstr "{project_name} tại {place_name} đã được tu bổ về Giai đoạn {stage}/{max_stages}."
+
+msgid "history.great_project_decayed"
+msgstr "{project_name} tại {place_name} suy tàn do thiếu phí duy trì (Giai đoạn {stage}/{max_stages}, +{refinement})."
+
+msgid "ui.province.gp.section_title"
+msgstr "ĐẠI CÔNG TRÌNH"
+
+msgid "ui.province.gp.slot_note"
+msgstr "Dùng ô công trình riêng — không chiếm ô kiến trúc châu phủ."
+
+msgid "ui.province.gp.unbuilt_title"
+msgstr "Địa Điểm Đại Công Trình (Chưa Xây)"
+
+msgid "ui.province.gp.holder_unheld"
+msgstr "Cổ Địa Vô Chủ"
+
+msgid "ui.province.gp.open_abode_monument"
+msgstr "Mở Công Trình Động Phủ ›"
+
+msgid "ui.province.gp.stage_label"
+msgstr "Giai đoạn {stage} / {max_stages}"
+
+msgid "ui.province.gp.stage_paused_unpaid"
+msgstr "Tạm dừng — Thiếu duy trì (hiệu lực 0)"
+
+msgid "ui.province.gp.stage_damaged_eff"
+msgstr "Suy giảm — Hư hại (hiệu lực {eff})"
+
+msgid "ui.province.gp.perk_locked"
+msgstr "Mở khóa tại Giai đoạn {max_stages} — {perk_name}"
+
+msgid "ui.province.gp.perk_passive_free"
+msgstr "Địa Tiêu Bị Động — Miễn Phí Mọi Người"
+
+msgid "ui.province.gp.upkeep_line"
+msgstr "Duy trì: {total} linh thạch/mùa ({cash} tiền mặt + {kind} hiện vật)"
+
+msgid "ui.province.gp.upkeep_permanent"
+msgstr "Duy trì: 0 linh thạch/mùa (Vĩnh cửu)"
+
+msgid "ui.province.gp.upkeep_priority_note"
+msgstr "Trừ phí sau cùng trong duy trì tông môn: sản xuất → vận chuyển → dân sinh → tu luyện → đại công trình."
+
+msgid "ui.province.gp.lag_note"
+msgstr "Tài trợ NPC và tiến độ thi công áp dụng vào bước châu phủ mùa sau."
+
+msgid "ui.province.gp.pool_progress"
+msgstr "Quỹ công trình: {pool} / {target} linh thạch ({pct}%)"
+
+msgid "ui.province.gp.holder_pace"
+msgstr "Tốc độ chủ sở hữu: +{alloc} linh thạch/mùa (~{seasons} mùa nữa)"
+
+msgid "ui.province.gp.holder_pace_paused"
+msgstr "Tốc độ chủ sở hữu: 0 linh thạch/mùa ({reason})"
+
+msgid "ui.province.gp.patron.badge"
+msgstr "Công Đức Chủ"
+
+msgid "ui.province.gp.patron.tracker"
+msgstr "Cần góp thêm {needed} linh thạch để thành Công Đức Chủ"
+
+msgid "ui.province.gp.patron.earned"
+msgstr "Đã Đạt Công Đức Chủ"
+
+msgid "ui.province.gp.patron.grants"
+msgstr "Đạt Tư Cách Công Đức Chủ"
+
+msgid "ui.province.gp.patron.tooltip"
+msgstr "Công Đức Chủ trọn đời này — miễn phí đặc hiệu địa tiêu ngay cả khi Tông Môn Khép Kín; chỉ tạm đình khi Thù Địch hoặc có chiến tranh."
+
+msgid "ui.province.gp.pledge.btn"
+msgstr "Quyên Góp"
+
+msgid "ui.province.gp.pledge.your_total"
+msgstr "Đã quyên góp: tổng {total} linh thạch ({stage} linh thạch giai đoạn này)"
+
+msgid "ui.province.gp.pledge.survives_note"
+msgstr "Quỹ góp chung được bảo toàn qua chinh phục và biến cố."
+
+msgid "ui.province.gp.pledge.preset_min"
+msgstr "Tối thiểu"
+
+msgid "ui.province.gp.pledge.preset_patron"
+msgstr "Công Đức"
+
+msgid "ui.province.gp.pledge.preset_25"
+msgstr "25%"
+
+msgid "ui.province.gp.pledge.preset_50"
+msgstr "50%"
+
+msgid "ui.province.gp.pledge.preset_finish"
+msgstr "Đủ Quỹ"
+
+msgid "ui.province.gp.pledge.cost_burn"
+msgstr "−{amount} linh thạch (tiêu hao — không hoàn lại)"
+
+msgid "ui.province.gp.pledge.cp_member"
+msgstr "+{cp} điểm cống hiến tông môn"
+
+msgid "ui.province.gp.pledge.cp_non_member"
+msgstr "0 điểm cống hiến (ngoại nhân)"
+
+msgid "ui.province.gp.pledge.st_gain"
+msgstr "+{st} danh vọng với {holder} (giới hạn mùa: {used}/{cap} điểm gốc)"
+
+msgid "ui.province.gp.pledge.st_unheld"
+msgstr "Danh vọng: Không áp dụng (địa điểm vô chủ)"
+
+msgid "ui.province.gp.pledge.fills_pool"
+msgstr "Đủ quỹ công trình — khởi công vào mùa sau ({seasons} mùa)."
+
+msgid "ui.province.gp.pledge.confirm_prompt"
+msgstr "Tiêu hao {amount} linh thạch quyên góp cho {project}? Không hoàn lại."
+
+msgid "ui.province.gp.pledge.confirm_btn"
+msgstr "Xác Nhận Quyên Góp"
+
+msgid "ui.province.gp.work_start.commission"
+msgstr "Khởi Công Giai Đoạn 1"
+
+msgid "ui.province.gp.work_start.next_stage"
+msgstr "Mở Giai Đoạn {stage}"
+
+msgid "ui.province.gp.work_start.refine"
+msgstr "Mở Tinh Luyện +{refinement}"
+
+msgid "ui.province.gp.work_start.repair"
+msgstr "Mở Tu Bổ (Giai đoạn {stage})"
+
+msgid "ui.province.gp.work_start.confirm_prompt"
+msgstr "Mở quỹ công trình cho {project} (Mục tiêu: {cost} linh thạch, {seasons} mùa)?"
+
+msgid "ui.province.gp.access.enable_season_pass"
+msgstr "Bật Quyền Thông Hành Mùa — {fee} linh thạch/mùa"
+
+msgid "ui.province.gp.access.enable_yearly_pass"
+msgstr "Bật Quyền Thông Hành Năm — {fee} linh thạch/năm"
+
+msgid "ui.province.gp.access.enable_free_pass"
+msgstr "Bật Quyền Thông Hành — Miễn Phí"
+
+msgid "ui.province.gp.access.disable_pass"
+msgstr "Đang Kích Hoạt — Tắt"
+
+msgid "ui.province.gp.access.per_use_note"
+msgstr "Tính theo lượt — áp dụng khi Luyện Chế hoặc Đột Phá."
+
+msgid "ui.province.gp.access.auto_pause_note"
+msgstr "Tự tạm dừng không phát sinh nợ nếu rời đi, thiếu linh thạch, hóa thù địch hoặc công trình bị Thiếu Duy Trì hay Hư Hại."
+
+msgid "ui.province.gp.access.auto_pause_banner"
+msgstr "Quyền thông hành đã tự tạm dừng ({reason}) — không phát sinh nợ."
+
+msgid "ui.province.gp.access.confirm_pass"
+msgstr "Kích hoạt quyền sử dụng {perk} với phí {fee} linh thạch trả cho {holder}?"
+
+msgid "ui.hud.gp.stage_pill"
+msgstr "GĐ {stage}/{max_stages}"
+
+msgid "ui.hud.gp.stage_refined"
+msgstr "Giai đoạn {stage}/{max_stages} +{refinement}"
+
+msgid "ui.hud.gp.building_short"
+msgstr "{seasons}m"
+
+msgid "ui.hud.gp.unpaid_tooltip"
+msgstr "Thiếu duy trì ({unpaid}/{ruin} mùa) — tạm dừng hiệu ứng"
+
+msgid "ui.hud.gp.damaged_tooltip"
+msgstr "Hư hại — cần tu bổ"
+
+msgid "ui.hud.gp.holder_unheld"
+msgstr "Vô chủ"
+
+msgid "ui.hud.gp.alert_completed"
+msgstr "Địa Tiêu Lạc Thành: {project} tại {place}"
+
+msgid "ui.hud.gp.alert_setback"
+msgstr "Đại Công Trình Tổn Hại: {project} tại {place}"
+
+msgid "ui.hud.gp.jump_works"
+msgstr "Xem tại Công Trình Châu Phủ"
+
+msgid "ui.hud.gp.jump_abode"
+msgstr "Xem tại Công Trình Động Phủ"
+
+msgid "ui.hud.gp.places_summary"
+msgstr "{project} · Giai đoạn {stage}/{max_stages}"
+
+msgid "ui.abode.monument.section_title"
+msgstr "ĐẠI CÔNG TRÌNH (ĐỘNG PHỦ SỞ HỮU)"
+
+msgid "ui.abode.monument.tab_label"
+msgstr "Công Trình"
+
+msgid "ui.abode.monument.slot_note"
+msgstr "Dùng ô công trình riêng — không chiếm ô kiến trúc động phủ."
+
+msgid "ui.abode.monument.locked_residence"
+msgstr "Đại Công Trình sở hữu riêng yêu cầu Động Phủ tự mở hoặc tiếp quản (Phẩm ≥ 4 và Linh Mật ≥ 1,5) hoặc sơn môn tông phái tự lập."
+
+msgid "ui.abode.monument.req_grade"
+msgstr "Phẩm Động Phủ: {grade} / {min_grade}"
+
+msgid "ui.abode.monument.req_density"
+msgstr "Linh Mật Hoạt Động: {density} / {min_density}"
+
+msgid "ui.abode.monument.req_sect"
+msgstr "Hoặc — Sơn Môn Tông Phái Tự Lập: {status}"
+
+msgid "ui.abode.monument.raise_grade_jump"
+msgstr "Nâng Phẩm"
+
+msgid "ui.abode.monument.empty_terrain"
+msgstr "Địa thế nơi đây không phù hợp Đại Công Trình nào; hãy dời đến linh mạch, đồi núi, đỉnh phong hoặc lập sơn môn tông phái."
+
+msgid "ui.abode.monument.grade_drop_banner"
+msgstr "Công trình hiện hữu vẫn duy trì Hoạt Động; các giai đoạn sau tính theo bậc miễn phụ phí hiện tại (g + 2). Để khởi công Giai đoạn 1 mới cần khôi phục Phẩm ≥ 4 và Linh Mật ≥ 1,5."
+
+msgid "ui.abode.monument.unpaid_banner"
+msgstr "Phí duy trì công trình bị thiếu ({unpaid}/{ruin} mùa): tạm dừng hiệu ứng; mất 1 bậc tinh luyện hoặc 1 giai đoạn khi đủ {ruin} mùa thiếu. Quỹ và tiến độ vẫn được giữ nguyên."
+
+msgid "ui.abode.monument.move_warning"
+msgstr "Các giai đoạn Vĩnh Cửu sẽ lưu lại tại nơi này; các giai đoạn Cần Duy Trì sẽ tạm dừng và suy tàn sau 4 mùa thiếu phí."
+
+msgid "ui.abode.monument.pool_label"
+msgstr "Quỹ công trình: {pool} / {target} linh thạch ({pct}%)"
+
+msgid "ui.abode.monument.pledge_burn_note"
+msgstr "Tiêu hao {amount} linh thạch (không hoàn lại); quỹ còn thiếu: {remaining} linh thạch."
+
+msgid "ui.abode.monument.btn_commission"
+msgstr "Khởi Công Giai Đoạn 1…"
+
+msgid "ui.abode.monument.btn_pledge"
+msgstr "Quyên Góp {amount} linh thạch…"
+
+msgid "ui.abode.monument.btn_next_stage"
+msgstr "Mở Giai Đoạn Kế…"
+
+msgid "ui.abode.monument.btn_refine"
+msgstr "Mở Tinh Luyện +{refinement}…"
+
+msgid "ui.abode.monument.btn_repair"
+msgstr "Mở Tu Bổ…"
+
+msgid "ui.abode.monument.array_cut_note"
+msgstr "Phí duy trì năm giảm nhờ Tụ Linh Đại Trận (×{mult})"
+
+msgid "ui.abode.monument.auto_pause_note"
+msgstr "Tự tạm dừng không phát sinh nợ nếu rời đi, thiếu linh thạch, hóa thù địch hoặc công trình bị Thiếu Duy Trì hay Hư Hại."
+
+msgid "ui.abode.monument.holder_own_ground"
+msgstr "Đất Sở Hữu (Bản Thân)"
+
+msgid "ui.abode.monument.holder_sect_seat"
+msgstr "Sơn Môn Tông Phái ({sect})"
+
+msgid "ui.abode.monument.upkeep_earth_line"
+msgstr "Duy trì: {upkeep} linh thạch/mùa (−{earth_pct}% Thổ linh căn)"
+
+msgid "ui.abode.monument.load_error"
+msgstr "Không thể đọc trạng thái đại công trình."

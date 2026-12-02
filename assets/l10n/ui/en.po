@@ -10136,3 +10136,710 @@ msgstr "TARGET & MODE"
 
 msgid "ui.dyn.search_bases_ctrl_f"
 msgstr "Search bases… (Ctrl+F)"
+
+# --- Great Projects (System #49) Canonical Domain & UI Keys ---
+
+msgid "gp.kind.tu_linh_dai_tran.name"
+msgstr "Great Gathering Array"
+
+msgid "gp.kind.tu_linh_dai_tran.name_han"
+msgstr "Tụ Linh Đại Trận"
+
+msgid "gp.kind.tu_linh_dai_tran.perk_name"
+msgstr "Qi Spiral Convergence"
+
+msgid "gp.kind.tu_linh_dai_tran.perk_desc"
+msgstr "Lifts the city settled-density cap toward 2.10 and reduces yearly home Gathering Array upkeep."
+
+msgid "gp.kind.tu_linh_dai_tran.lever_summary"
+msgstr "Raises place spirit-qi density per stage (+0.12 base, scaling with refinement)."
+
+msgid "gp.kind.tu_linh_dai_tran.stage.1"
+msgstr "Survey Stakes & Nine Foundation Stones"
+
+msgid "gp.kind.tu_linh_dai_tran.stage.2"
+msgstr "Ring of Script-Carved Stone Pillars"
+
+msgid "gp.kind.tu_linh_dai_tran.stage.3"
+msgstr "Lit Pillars & Golden Qi Filaments"
+
+msgid "gp.kind.tu_linh_dai_tran.stage.4"
+msgstr "Double Ring & Overhead Array Figure"
+
+msgid "gp.kind.tu_linh_dai_tran.stage.5"
+msgstr "Glowing Array Ground & Cloud-Spiral Pillar"
+
+msgid "gp.kind.linh_mach_cu.name"
+msgstr "Vein Canal"
+
+msgid "gp.kind.linh_mach_cu.name_han"
+msgstr "Linh Mạch Cừ"
+
+msgid "gp.kind.linh_mach_cu.perk_name"
+msgstr "Living Vein Irrigation"
+
+msgid "gp.kind.linh_mach_cu.perk_desc"
+msgstr "Improves spirit-herb element fit at this site and slows non-spirit-stone reserve depletion across the province."
+
+msgid "gp.kind.linh_mach_cu.lever_summary"
+msgstr "Adds permanent place density and pushes the dominant vein element share per stage."
+
+msgid "gp.kind.linh_mach_cu.stage.1"
+msgstr "Highland Conduit Trench"
+
+msgid "gp.kind.linh_mach_cu.stage.2"
+msgstr "Stone-Lined Channel & Sluice Gates"
+
+msgid "gp.kind.linh_mach_cu.stage.3"
+msgstr "Luminous Qi Canal & Spirit Mist"
+
+msgid "gp.kind.linh_dien.name"
+msgstr "Spirit Field Terraces"
+
+msgid "gp.kind.linh_dien.name_han"
+msgstr "Linh Điền"
+
+msgid "gp.kind.linh_dien.perk_name"
+msgstr "Century Terrace Microclimate"
+
+msgid "gp.kind.linh_dien.perk_desc"
+msgstr "Cuts province blight herb losses and accelerates private Spirit Field aging each season."
+
+msgid "gp.kind.linh_dien.lever_summary"
+msgstr "Adds province spirit-herb output and population capacity per stage."
+
+msgid "gp.kind.linh_dien.stage.1"
+msgstr "Marked Slopes & First Terrace Walls"
+
+msgid "gp.kind.linh_dien.stage.2"
+msgstr "Stepped Hillside Terraces"
+
+msgid "gp.kind.linh_dien.stage.3"
+msgstr "Verdant Herb Terraces & Crest Gathering Stone"
+
+msgid "gp.kind.thien_the.name"
+msgstr "Cloud Ladder"
+
+msgid "gp.kind.thien_the.name_han"
+msgstr "Thiên Thê"
+
+msgid "gp.kind.thien_the.perk_name"
+msgstr "Lantern Sky-Bridge Waystation"
+
+msgid "gp.kind.thien_the.perk_desc"
+msgstr "Cuts mountain travel hazard and shortens travel arrival time toward this site."
+
+msgid "gp.kind.thien_the.lever_summary"
+msgstr "Adds province infrastructure and reduces mountain terrain travel cost per stage."
+
+msgid "gp.kind.thien_the.stage.1"
+msgstr "Cliff Anchors & First Plank Walk"
+
+msgid "gp.kind.thien_the.stage.2"
+msgstr "Cliff-Face Stair & Plank Road"
+
+msgid "gp.kind.thien_the.stage.3"
+msgstr "Roofed Lantern Sky-Bridge"
+
+msgid "gp.kind.thien_the.stage.4"
+msgstr "Twin Sky-Bridges & Cliffside Waystation"
+
+msgid "gp.kind.thuong_hoi_quan.name"
+msgstr "Trade Quarter"
+
+msgid "gp.kind.thuong_hoi_quan.name_han"
+msgstr "Thương Hội Quán"
+
+msgid "gp.kind.thuong_hoi_quan.perk_name"
+msgstr "Guild Broker Exchange"
+
+msgid "gp.kind.thuong_hoi_quan.perk_desc"
+msgstr "Reduces market price slippage and lowers broker margins (never below the 0.84 universal buy floor)."
+
+msgid "gp.kind.thuong_hoi_quan.lever_summary"
+msgstr "Adds province infrastructure and regional Trade-track equivalent per stage."
+
+msgid "gp.kind.thuong_hoi_quan.stage.1"
+msgstr "Cleared Market Square & Timber Frames"
+
+msgid "gp.kind.thuong_hoi_quan.stage.2"
+msgstr "Covered Halls & Storehouses"
+
+msgid "gp.kind.thuong_hoi_quan.stage.3"
+msgstr "Walled Trade Quarter & Guild Hall"
+
+msgid "gp.kind.thuong_hoi_quan.stage.4"
+msgstr "Grand Guild Halls & Caravan Yards"
+
+msgid "gp.kind.hai_de.name"
+msgstr "Harbour Works"
+
+msgid "gp.kind.hai_de.name_han"
+msgstr "Hải Đê"
+
+msgid "gp.kind.hai_de.perk_name"
+msgstr "Sheltered Basin & Customs Lighthouse"
+
+msgid "gp.kind.hai_de.perk_desc"
+msgstr "Reduces coastal and river port hazards and lowers maritime trade friction."
+
+msgid "gp.kind.hai_de.lever_summary"
+msgstr "Adds province infrastructure and speeds water-route travel per stage."
+
+msgid "gp.kind.hai_de.stage.1"
+msgstr "Timber Pilings & Rubble Mole"
+
+msgid "gp.kind.hai_de.stage.2"
+msgstr "Stone Breakwater & Quays"
+
+msgid "gp.kind.hai_de.stage.3"
+msgstr "Breakwater Lighthouse Pagoda"
+
+msgid "gp.kind.hai_de.stage.4"
+msgstr "Full Sheltered Basin, Dry Docks & Customs Hall"
+
+msgid "gp.kind.ho_thanh_dai_tran.name"
+msgstr "Warding Wall"
+
+msgid "gp.kind.ho_thanh_dai_tran.name_han"
+msgstr "Hộ Thành Đại Trận"
+
+msgid "gp.kind.ho_thanh_dai_tran.perk_name"
+msgstr "Script-Banded Bastion Dome"
+
+msgid "gp.kind.ho_thanh_dai_tran.perk_desc"
+msgstr "Strengthens regional seat defense and protects monuments in this province from war and beast-tide setbacks."
+
+msgid "gp.kind.ho_thanh_dai_tran.lever_summary"
+msgstr "Reduces raid and beast-tide damage and adds regional Military-track equivalent per stage."
+
+msgid "gp.kind.ho_thanh_dai_tran.stage.1"
+msgstr "Earth Rampart & Palisade"
+
+msgid "gp.kind.ho_thanh_dai_tran.stage.2"
+msgstr "Stone Walls & Gate Towers"
+
+msgid "gp.kind.ho_thanh_dai_tran.stage.3"
+msgstr "Talisman-Hung Walls & Faint Ward Dome"
+
+msgid "gp.kind.ho_thanh_dai_tran.stage.4"
+msgstr "Double Watchtower Walls & Script-Banded Dome"
+
+msgid "gp.kind.tang_kinh_cac.name"
+msgstr "Scripture Pavilion"
+
+msgid "gp.kind.tang_kinh_cac.name_han"
+msgstr "Tàng Kinh Các"
+
+msgid "gp.kind.tang_kinh_cac.perk_name"
+msgstr "Grand Archive Study Hall"
+
+msgid "gp.kind.tang_kinh_cac.perk_desc"
+msgstr "Accelerates scripture study mastery and adds extra archive shelf slots."
+
+msgid "gp.kind.tang_kinh_cac.lever_summary"
+msgstr "Raises sect disciple intake tier rolls and Institutions-track equivalent per stage."
+
+msgid "gp.kind.tang_kinh_cac.stage.1"
+msgstr "Cleared Stone Foundation Terrace"
+
+msgid "gp.kind.tang_kinh_cac.stage.2"
+msgstr "Three-Storey Rising Pavilion"
+
+msgid "gp.kind.tang_kinh_cac.stage.3"
+msgstr "Five-Storey Library Pagoda & Brass Finial"
+
+msgid "gp.kind.dan_lo.name"
+msgstr "Great Furnace"
+
+msgid "gp.kind.dan_lo.name_han"
+msgstr "Đan Lô"
+
+msgid "gp.kind.dan_lo.perk_name"
+msgstr "Earth-Vein Master Kiln"
+
+msgid "gp.kind.dan_lo.perk_desc"
+msgstr "Cuts refining fuel cost, boosts furnace grade heat, and lifts alchemy yield consistency."
+
+msgid "gp.kind.dan_lo.lever_summary"
+msgstr "Raises regional craft-hall equivalent and adds local seat crafting bonus per stage."
+
+msgid "gp.kind.dan_lo.stage.1"
+msgstr "Stone Platform & Flue"
+
+msgid "gp.kind.dan_lo.stage.2"
+msgstr "Furnace Hall & Tall Chimney"
+
+msgid "gp.kind.dan_lo.stage.3"
+msgstr "Glowing Master Furnace & Plume of Pale Smoke"
+
+msgid "gp.kind.tinh_that.name"
+msgstr "Sanctuary"
+
+msgid "gp.kind.tinh_that.name_han"
+msgstr "Tĩnh Thất"
+
+msgid "gp.kind.tinh_that.perk_name"
+msgstr "Still-Mind Breakthrough Pavilion"
+
+msgid "gp.kind.tinh_that.perk_desc"
+msgstr "Adds breakthrough insight bonus (within the 10 pp extras cap) and softens breakthrough backlash."
+
+msgid "gp.kind.tinh_that.lever_summary"
+msgstr "Reduces breakthrough scar severity and lifts the site's maximum cave-abode grade per stage."
+
+msgid "gp.kind.tinh_that.stage.1"
+msgstr "Cleared Mountain Path & Marker Stones"
+
+msgid "gp.kind.tinh_that.stage.2"
+msgstr "Open Pavilion & Ring of Stone Lanterns"
+
+msgid "gp.state.unbuilt"
+msgstr "Unbuilt"
+
+msgid "gp.state.intact"
+msgstr "Intact"
+
+msgid "gp.state.unpaid"
+msgstr "Unpaid"
+
+msgid "gp.state.damaged"
+msgstr "Damaged"
+
+msgid "gp.work.idle"
+msgstr "Idle"
+
+msgid "gp.work.funding"
+msgstr "Funding"
+
+msgid "gp.work.building"
+msgstr "Building"
+
+msgid "gp.work.stage"
+msgstr "Stage"
+
+msgid "gp.work.refinement"
+msgstr "Refinement"
+
+msgid "gp.work.repair"
+msgstr "Repair"
+
+msgid "gp.maintenance.permanent"
+msgstr "Permanent"
+
+msgid "gp.maintenance.upkept"
+msgstr "Upkept"
+
+msgid "gp.access.free_member"
+msgstr "Free — Member"
+
+msgid "gp.access.free_patron"
+msgstr "Free — Patron"
+
+msgid "gp.access.free_unheld"
+msgstr "Free — Unheld"
+
+msgid "gp.access.free_honored"
+msgstr "Free — Honored"
+
+msgid "gp.access.outsider_fee"
+msgstr "Outsider Fee: {fee} LT"
+
+msgid "gp.access.refused_closed"
+msgstr "Refused — Closed"
+
+msgid "gp.access.refused_hostile"
+msgstr "Refused — Hostile / War"
+
+msgid "gp.refusal.below_min_pledge"
+msgstr "Minimum pledge is 100 LT (or the exact remaining pool)."
+
+msgid "gp.refusal.exceeds_remaining"
+msgstr "Pledge exceeds the remaining construction pool."
+
+msgid "gp.refusal.insufficient_stones"
+msgstr "Insufficient Spirit Stones."
+
+msgid "gp.refusal.hostile_or_war"
+msgstr "Hostile standing or active war with the holder — action refused."
+
+msgid "gp.refusal.sect_closed"
+msgstr "The holding sect is Closed to outsiders — earn Patron status or join the sect."
+
+msgid "gp.refusal.province_project_busy"
+msgstr "Another Great Project in this province is already active (max 1 per province)."
+
+msgid "gp.refusal.look_only_lock"
+msgstr "Locked while a blocking event waits (look only)."
+
+msgid "gp.refusal.away"
+msgstr "You are away: travel home to make changes."
+
+msgid "gp.refusal.ineligible_terrain"
+msgstr "This site's terrain does not satisfy the requirements for that Great Project."
+
+msgid "gp.refusal.grade_or_density_low"
+msgstr "Requires a self-built or claimed Cave Abode (Grade ≥ 4 and active density ≥ 1.5) or a founded minor sect seat."
+
+msgid "gp.refusal.not_authorized"
+msgstr "Only an Elder or Sect Head of the holding sect may open this work order."
+
+msgid "gp.refusal.monument_unpaid"
+msgstr "Monument upkeep is unpaid — active effects are paused."
+
+msgid "gp.refusal.monument_incomplete"
+msgstr "Complete all named stages before using this Signature Landmark Perk."
+
+msgid "gp.refusal.not_funding"
+msgstr "No Shared Construction Pool is open for pledges right now."
+
+msgid "gp.refusal.pool_already_full"
+msgstr "The Shared Construction Pool is already full."
+
+msgid "gp.refusal.not_owner"
+msgstr "This monument belongs to another cultivator's estate."
+
+msgid "gp.refusal.needs_repair"
+msgstr "Repair the damaged stage before advancing further."
+
+msgid "gp.refusal.max_stage_reached"
+msgstr "All named stages are complete — open a Refinement order instead."
+
+msgid "gp.refusal.not_damaged"
+msgstr "This monument is not damaged."
+
+msgid "gp.refusal.project_already_active"
+msgstr "A work order is already underway on this monument."
+
+msgid "gp.lever.density_d2u"
+msgstr "Landmark Spirit-Qi Density"
+
+msgid "gp.lever.density_d2p"
+msgstr "Permanent Vein Density"
+
+msgid "gp.lever.vein_element_push"
+msgstr "Vein Element Share Push"
+
+msgid "gp.lever.herb_out"
+msgstr "Province Spirit-Herb Output"
+
+msgid "gp.lever.cap_b"
+msgstr "Population Capacity Bonus"
+
+msgid "gp.lever.infra"
+msgstr "Province Infrastructure"
+
+msgid "gp.lever.terrain_cost"
+msgstr "Mountain Travel Cost Multiplier"
+
+msgid "gp.lever.trade_equiv"
+msgstr "Regional Trade Track Equivalent"
+
+msgid "gp.lever.port_speed"
+msgstr "Port Route Time Multiplier"
+
+msgid "gp.lever.shock_reduction"
+msgstr "Raid & Beast-Tide Shock Multiplier"
+
+msgid "gp.lever.military_equiv"
+msgstr "Regional Military Track Equivalent"
+
+msgid "gp.lever.intake_tier_roll"
+msgstr "Disciple Intake Tier Bonus"
+
+msgid "gp.lever.institutions_equiv"
+msgstr "Institutions Track Equivalent"
+
+msgid "gp.lever.craft_ps_hall_equiv"
+msgstr "Regional Craft Hall Equivalent"
+
+msgid "gp.lever.seat_craft_divider"
+msgstr "Local Seat Craft Bonus"
+
+msgid "gp.lever.scar_reduction"
+msgstr "Breakthrough Scar Risk Multiplier"
+
+msgid "gp.lever.max_grade_lift"
+msgstr "Cave Abode Max Grade Lift"
+
+msgid "history.great_project_founded"
+msgstr "Work opened on {project_name} at {place_name} (Stage 1/{max_stages})."
+
+msgid "history.great_project_stage"
+msgstr "{project_name} at {place_name} reached Stage {stage}/{max_stages}."
+
+msgid "history.great_project_completed"
+msgstr "{project_name} at {place_name} was completed (Stage {stage}/{max_stages}), awakening its Signature Landmark Perk."
+
+msgid "history.great_project_refined"
+msgstr "{project_name} at {place_name} ascended to Refinement +{refinement}."
+
+msgid "history.great_project_setback"
+msgstr "{project_name} at {place_name} suffered a setback (Stage {stage}/{max_stages})."
+
+msgid "history.great_project_repaired"
+msgstr "{project_name} at {place_name} was restored to Stage {stage}/{max_stages}."
+
+msgid "history.great_project_decayed"
+msgstr "{project_name} at {place_name} decayed from unpaid upkeep (Stage {stage}/{max_stages}, +{refinement})."
+
+msgid "ui.province.gp.section_title"
+msgstr "GREAT PROJECTS"
+
+msgid "ui.province.gp.slot_note"
+msgstr "Uses dedicated monument slot — does not count against building slots."
+
+msgid "ui.province.gp.unbuilt_title"
+msgstr "Eligible Monument Site (Unbuilt)"
+
+msgid "ui.province.gp.holder_unheld"
+msgstr "Unheld Ancient Landmark"
+
+msgid "ui.province.gp.open_abode_monument"
+msgstr "Open Abode Monument ›"
+
+msgid "ui.province.gp.stage_label"
+msgstr "Stage {stage} / {max_stages}"
+
+msgid "ui.province.gp.stage_paused_unpaid"
+msgstr "Paused — Unpaid (effective stage 0)"
+
+msgid "ui.province.gp.stage_damaged_eff"
+msgstr "Reduced — Damaged (effective stage {eff})"
+
+msgid "ui.province.gp.perk_locked"
+msgstr "Locked until Stage {max_stages} — {perk_name}"
+
+msgid "ui.province.gp.perk_passive_free"
+msgstr "Passive Landmark — Free for All"
+
+msgid "ui.province.gp.upkeep_line"
+msgstr "Upkeep: {total} LT/season ({cash} cash + {kind} in-kind)"
+
+msgid "ui.province.gp.upkeep_permanent"
+msgstr "Upkeep: 0 LT/season (Permanent)"
+
+msgid "ui.province.gp.upkeep_priority_note"
+msgstr "Billed last in sect upkeep: production → logistics → society → cultivation → great projects."
+
+msgid "ui.province.gp.lag_note"
+msgstr "NPC funding and construction ticks apply at next season's province step."
+
+msgid "ui.province.gp.pool_progress"
+msgstr "Pool: {pool} / {target} LT ({pct}%)"
+
+msgid "ui.province.gp.holder_pace"
+msgstr "Holder pace: +{alloc} LT/season (~{seasons} seasons left)"
+
+msgid "ui.province.gp.holder_pace_paused"
+msgstr "Holder pace: 0 LT/season ({reason})"
+
+msgid "ui.province.gp.patron.badge"
+msgstr "Patron"
+
+msgid "ui.province.gp.patron.tracker"
+msgstr "Patron in: {needed} LT"
+
+msgid "ui.province.gp.patron.earned"
+msgstr "Patron Earned"
+
+msgid "ui.province.gp.patron.grants"
+msgstr "Grants Patron Status"
+
+msgid "ui.province.gp.patron.tooltip"
+msgstr "Permanent Patron for this life — free active landmark perk access even if holder Openness is Closed; suspended only while Hostile or at war."
+
+msgid "ui.province.gp.pledge.btn"
+msgstr "Pledge"
+
+msgid "ui.province.gp.pledge.your_total"
+msgstr "Your pledges: {total} LT total ({stage} LT this stage)"
+
+msgid "ui.province.gp.pledge.survives_note"
+msgstr "Co-funded pool survives conquest and setbacks."
+
+msgid "ui.province.gp.pledge.preset_min"
+msgstr "Min"
+
+msgid "ui.province.gp.pledge.preset_patron"
+msgstr "Patron"
+
+msgid "ui.province.gp.pledge.preset_25"
+msgstr "25%"
+
+msgid "ui.province.gp.pledge.preset_50"
+msgstr "50%"
+
+msgid "ui.province.gp.pledge.preset_finish"
+msgstr "Finish Stage"
+
+msgid "ui.province.gp.pledge.cost_burn"
+msgstr "−{amount} LT (burned — non-refundable)"
+
+msgid "ui.province.gp.pledge.cp_member"
+msgstr "+{cp} sect contribution"
+
+msgid "ui.province.gp.pledge.cp_non_member"
+msgstr "0 contribution (non-member)"
+
+msgid "ui.province.gp.pledge.st_gain"
+msgstr "+{st} standing with {holder} (seasonal cap: {used}/{cap} raw pts)"
+
+msgid "ui.province.gp.pledge.st_unheld"
+msgstr "Standing: N/A (unheld site)"
+
+msgid "ui.province.gp.pledge.fills_pool"
+msgstr "Completes funding pool — construction begins next season ({seasons} seasons)."
+
+msgid "ui.province.gp.pledge.confirm_prompt"
+msgstr "Burn {amount} LT into {project}? Non-refundable."
+
+msgid "ui.province.gp.pledge.confirm_btn"
+msgstr "Confirm Pledge"
+
+msgid "ui.province.gp.work_start.commission"
+msgstr "Commission Stage 1"
+
+msgid "ui.province.gp.work_start.next_stage"
+msgstr "Start Stage {stage}"
+
+msgid "ui.province.gp.work_start.refine"
+msgstr "Start Refinement +{refinement}"
+
+msgid "ui.province.gp.work_start.repair"
+msgstr "Open Repair (Stage {stage})"
+
+msgid "ui.province.gp.work_start.confirm_prompt"
+msgstr "Open funding pool for {project} (Target: {cost} LT, {seasons} seasons)?"
+
+msgid "ui.province.gp.access.enable_season_pass"
+msgstr "Enable Season Pass — {fee} LT/season"
+
+msgid "ui.province.gp.access.enable_yearly_pass"
+msgstr "Enable Yearly Pass — {fee} LT/year"
+
+msgid "ui.province.gp.access.enable_free_pass"
+msgstr "Enable Pass — Free"
+
+msgid "ui.province.gp.access.disable_pass"
+msgstr "Pass Active — Disable"
+
+msgid "ui.province.gp.access.per_use_note"
+msgstr "Per use — applied inside Craft or Breakthrough preview."
+
+msgid "ui.province.gp.access.auto_pause_note"
+msgstr "Auto-pauses with zero debt if you leave, lack stones, become hostile, or the monument falls Unpaid or Damaged."
+
+msgid "ui.province.gp.access.auto_pause_banner"
+msgstr "Pass auto-paused ({reason}) — 0 debt incurred."
+
+msgid "ui.province.gp.access.confirm_pass"
+msgstr "Enable {perk} pass for {fee} LT paid to {holder}?"
+
+msgid "ui.hud.gp.stage_pill"
+msgstr "Stage {stage}/{max_stages}"
+
+msgid "ui.hud.gp.stage_refined"
+msgstr "Stage {stage}/{max_stages} +{refinement}"
+
+msgid "ui.hud.gp.building_short"
+msgstr "{seasons}s"
+
+msgid "ui.hud.gp.unpaid_tooltip"
+msgstr "Unpaid ({unpaid}/{ruin} seasons) — effects paused"
+
+msgid "ui.hud.gp.damaged_tooltip"
+msgstr "Damaged — repair needed"
+
+msgid "ui.hud.gp.holder_unheld"
+msgstr "Unheld"
+
+msgid "ui.hud.gp.alert_completed"
+msgstr "Landmark Completed: {project} at {place}"
+
+msgid "ui.hud.gp.alert_setback"
+msgstr "Monument Setback: {project} at {place}"
+
+msgid "ui.hud.gp.jump_works"
+msgstr "Inspect in Province Works"
+
+msgid "ui.hud.gp.jump_abode"
+msgstr "Inspect in Abode Monument"
+
+msgid "ui.hud.gp.places_summary"
+msgstr "{project} · Stage {stage}/{max_stages}"
+
+msgid "ui.abode.monument.section_title"
+msgstr "MONUMENT (OWN-GROUND GREAT PROJECT)"
+
+msgid "ui.abode.monument.tab_label"
+msgstr "Monument"
+
+msgid "ui.abode.monument.slot_note"
+msgstr "Uses dedicated monument slot — does not count against your abode work slots."
+
+msgid "ui.abode.monument.locked_residence"
+msgstr "Own-ground Great Projects require a self-built or claimed Cave Abode (Grade ≥ 4 and Density ≥ 1.5) or a founded sect seat."
+
+msgid "ui.abode.monument.req_grade"
+msgstr "Abode Grade: {grade} / {min_grade}"
+
+msgid "ui.abode.monument.req_density"
+msgstr "Active Stacked Density: {density} / {min_density}"
+
+msgid "ui.abode.monument.req_sect"
+msgstr "Or — Founded Minor Sect Seat: {status}"
+
+msgid "ui.abode.monument.raise_grade_jump"
+msgstr "Raise Grade"
+
+msgid "ui.abode.monument.empty_terrain"
+msgstr "This terrain supports no Great Project; relocate to a spirit vein, hill, peak, or found a sect seat."
+
+msgid "ui.abode.monument.grade_drop_banner"
+msgstr "Standing monument remains Active; future stages price at your current free level (g + 2). Commissioning a new Stage-1 monument requires restoring Grade ≥ 4 and Density ≥ 1.5."
+
+msgid "ui.abode.monument.unpaid_banner"
+msgstr "Monument upkeep unpaid ({unpaid}/{ruin} seasons): effects paused; loses 1 refinement tier or 1 stage at {ruin} unpaid seasons. Pool and build progress saved."
+
+msgid "ui.abode.monument.move_warning"
+msgstr "Permanent stages stay with this place; Upkept stages will pause and decay after 4 unpaid seasons."
+
+msgid "ui.abode.monument.pool_label"
+msgstr "Pool: {pool} / {target} LT ({pct}%)"
+
+msgid "ui.abode.monument.pledge_burn_note"
+msgstr "Burns {amount} LT (non-refundable); remaining pool: {remaining} LT."
+
+msgid "ui.abode.monument.btn_commission"
+msgstr "Commission Stage 1…"
+
+msgid "ui.abode.monument.btn_pledge"
+msgstr "Pledge {amount} LT…"
+
+msgid "ui.abode.monument.btn_next_stage"
+msgstr "Start Next Stage…"
+
+msgid "ui.abode.monument.btn_refine"
+msgstr "Start Refinement +{refinement}…"
+
+msgid "ui.abode.monument.btn_repair"
+msgstr "Open Repair…"
+
+msgid "ui.abode.monument.array_cut_note"
+msgstr "Yearly upkeep reduced by Great Gathering Array (×{mult})"
+
+msgid "ui.abode.monument.auto_pause_note"
+msgstr "Auto-pauses with zero debt if you leave, lack stones, become hostile, or the monument falls Unpaid or Damaged."
+
+msgid "ui.abode.monument.holder_own_ground"
+msgstr "Own Ground (You)"
+
+msgid "ui.abode.monument.holder_sect_seat"
+msgstr "Minor Sect Seat ({sect})"
+
+msgid "ui.abode.monument.upkeep_earth_line"
+msgstr "Upkeep: {upkeep} LT/season (−{earth_pct}% Earth)"
+
+msgid "ui.abode.monument.load_error"
+msgstr "Unable to read monument status."

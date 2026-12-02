@@ -843,9 +843,15 @@ func _apply_single_quest_stage(st: Dictionary, ov_stages: Array, stage_idx: int,
 func _enrich_chronicle_params(raw_params: Dictionary, resolver: Callable) -> Dictionary:
 	var params: Dictionary = raw_params.duplicate(true)
 	# Normalize numeric fields explicitly (JSON.parse_string parses ints as TYPE_FLOAT).
-	for int_k in ["year", "season", "realm_index", "waves", "wave", "choice_index"]:
+	for int_k in ["year", "season", "realm_index", "waves", "wave", "choice_index", "stage", "max_stages", "refinement", "continent_id"]:
 		if params.has(int_k) and (params[int_k] is int or params[int_k] is float):
 			params[int_k] = int(params[int_k])
+
+	# Resolve localized Great Project name when kind is present (mid-save vi <-> en hot-switch, AC-GP-25).
+	if params.has("kind") and not str(params["kind"]).is_empty():
+		var gp_tpl: String = _try_ui_template("gp.kind.%s.name" % str(params["kind"]), "")
+		if not gp_tpl.is_empty():
+			params["project_name"] = gp_tpl
 
 	# Resolve localized realm name when realm_index is present.
 	if params.has("realm_index"):

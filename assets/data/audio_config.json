@@ -111,7 +111,10 @@
       "auction_won": {"volume_db": 0.0, "pitch_jitter": 0.0},
       "beast_tame": {"volume_db": 0.0, "pitch_jitter": 0.0},
       "achievement_unlock": {"volume_db": 0.0, "pitch_jitter": 0.0},
-      "event_open": {"volume_db": 0.0, "pitch_jitter": 0.0}
+      "event_open": {"volume_db": 0.0, "pitch_jitter": 0.0},
+      "sfx_gp_pledge": {"volume_db": 0.0, "pitch_jitter": 0.04},
+      "sfx_gp_stage_complete": {"volume_db": 0.0, "pitch_jitter": 0.0},
+      "sfx_gp_setback": {"volume_db": 0.0, "pitch_jitter": 0.02}
     }
   },
   "ui": {

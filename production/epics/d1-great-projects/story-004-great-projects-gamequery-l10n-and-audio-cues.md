@@ -1,7 +1,7 @@
 # Story 004: Great Projects Pure-Peek `GameQuery` DTOs, `Loc` Catalogs & Audio Cues
 
 > **Epic**: Great Projects (Đại Công Trình — System #49)
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Core / Presentation
 > **Type**: Integration
 > **Estimate**: M
@@ -33,15 +33,15 @@
 
 *From GDD `design/gdd/great-projects.md` (Rule 15, Visual/Audio Requirements, `AC-GP-25`) and UX specs (`province-panel.md`, `hud.md`, `abode-screen.md`, `UX B3`, `R3`, `R6`, `A3`):*
 
-- [ ] **Shared 33-Key Pure-Peek `GameQuery` Projections (`TR-session-001`, `TR-modifiers-001`, `UX R3`, `R6`)**: `src/gameplay/session/game_query.gd` implements one shared internal record-projection helper feeding all 4 public pure-peek methods:
+- [x] **Shared 33-Key Pure-Peek `GameQuery` Projections (`TR-session-001`, `TR-modifiers-001`, `UX R3`, `R6`)**: `src/gameplay/session/game_query.gd` implements one shared internal record-projection helper feeding all 4 public pure-peek methods:
   - `GameQuery.province_great_projects(s, province_id) -> Array[Dictionary]` (ordered by ascending numeric `continent_id`, fallback `place_id`; returns `[]` for non-eligible provinces; includes all 33 canonical unified DTO fields including `max_stages`, `holder_id`, `holder_kind`, `upkeep_breakdown`, `lever_breakdowns`, `perk_name`, `perk_desc`, `perk_breakdown`, `candidate_kinds`, `stage_sprite_key`, `has_custom_stage_art`, `far_map_emblem_active`, and sets `can_pledge = false` / `can_start_work = false` when `holder_kind == "player"` for `ProvinceWindow` Option A read-only parity).
   - `GameQuery.great_project_access(s, place_id) -> Dictionary` (all 7 F5 access statuses, cadence, `fee_breakdown`, `perk_breakdown`, `pass_enabled`, `auto_paused`, `auto_pause_reason`, `can_toggle`, `toggle_refusal_reason`).
   - `GameQuery.abode_great_project(s) -> Dictionary` (Phase-2 `has_home`, `home_kind`, `here`, `unlocked`, `lock_reason_key`, `is_founded_sect_seat`, `req`, `grade_drop_parity_active`, `free_lvl`, `free_lvl_source`, `province_project_busy`, `tho_cut`, `candidate_kinds`, and `record` using the exact shared 33-key helper; plus `gp_upkeep_cut` field populated on `Tụ Linh Trận` rows inside `GameQuery.abode(s)`).
   - `GameQuery.map_great_projects(s) -> Array[Dictionary]` (sparse over `db.table("great_projects")`, filtered by `MapKnowledge.knows_place`, carrying `place_id`, `continent_id`, `province_id`, `kind`, `stage`, `max_stages`, `refinement`, `effective_stage`, `standing_state`, `work_phase`, `work_mode`, `seasons_left`, `unpaid_seasons`, `holder_id`, `holder_kind`, `holder_name`, `is_patron`, `stage_sprite_key`, `has_custom_stage_art`, `far_map_emblem_active`, `perk_name`, `perk_desc`).
   - Every method returns `duplicate(true)`, mutates zero `WorldDB` or `session.rng` state (`session.to_dict()` byte-identical before/after), and returns structured `Breakdown.to_dict().steps` metadata (`ADR-0013`).
-- [ ] **Canonical `en.po` & `vi.po` Localization Catalogs (`TR-l10n-001`, `TR-ui-001`, `AC-GP-25`, `UX B3`, `A3`)**: `assets/l10n/ui/en.po` and `assets/l10n/ui/vi.po` contain complete, natural English and Vietnamese translations for every canonical shared key (`gp.kind.<key>.{name, name_han, stage.<n>, perk_name, perk_desc}` across all 10 kinds and 35 stages, `gp.state.*`, `gp.work.*`, `gp.maintenance.*`, `gp.access.*`, `gp.refusal.*` including explicit `abode_requirements_not_met -> gp.refusal.grade_or_density_low` mapping per `UX A3`, `history.great_project_{founded, stage, completed, refined, setback, repaired, decayed}`) and every screen-local key (`ui.province.gp.*`, `ui.hud.gp.*`, `ui.abode.monument.*`), with zero `ui.gp.*` keys and zero glossary/plural/token violations.
-- [ ] **Audio Cue Configuration (`TR-config-001`)**: `assets/data/audio_config.json` registers `sfx_gp_pledge`, `sfx_gp_stage_complete`, and `sfx_gp_setback` under `sfx.cues`, passing `DataRegistry` schema validation and existing `audio_integration_test.gd`.
-- [ ] **L10n CI & Unit Verification (`AC-GP-25`)**: `python -I tools/l10n/run_l10n_ci.py --skip-godot` exits `0` with `C_ui = 1.0000`, `K_collision = 0`, and `violations = 0`; `tests/unit/ui/great_projects_query_and_l10n_test.gd` verifies all 4 `GameQuery` methods' pure-peek deep-copy invariance, exact 33-key DTO parity between `province_great_projects` and `abode_great_project.record`, live `vi <-> en` key resolution with zero `[MISSING:...]` sentinels, and `audio_config.json` cue registration.
+- [x] **Canonical `en.po` & `vi.po` Localization Catalogs (`TR-l10n-001`, `TR-ui-001`, `AC-GP-25`, `UX B3`, `A3`)**: `assets/l10n/ui/en.po` and `assets/l10n/ui/vi.po` contain complete, natural English and Vietnamese translations for every canonical shared key (`gp.kind.<key>.{name, name_han, stage.<n>, perk_name, perk_desc}` across all 10 kinds and 35 stages, `gp.state.*`, `gp.work.*`, `gp.maintenance.*`, `gp.access.*`, `gp.refusal.*` including explicit `abode_requirements_not_met -> gp.refusal.grade_or_density_low` mapping per `UX A3`, `history.great_project_{founded, stage, completed, refined, setback, repaired, decayed}`) and every screen-local key (`ui.province.gp.*`, `ui.hud.gp.*`, `ui.abode.monument.*`), with zero `ui.gp.*` keys and zero glossary/plural/token violations.
+- [x] **Audio Cue Configuration (`TR-config-001`)**: `assets/data/audio_config.json` registers `sfx_gp_pledge`, `sfx_gp_stage_complete`, and `sfx_gp_setback` under `sfx.cues`, passing `DataRegistry` schema validation and existing `audio_integration_test.gd`.
+- [x] **L10n CI & Unit Verification (`AC-GP-25`)**: `python -I tools/l10n/run_l10n_ci.py --skip-godot` exits `0` with `C_ui = 1.0000`, `K_collision = 0`, and `violations = 0`; `tests/unit/ui/great_projects_query_and_l10n_test.gd` verifies all 4 `GameQuery` methods' pure-peek deep-copy invariance, exact 33-key DTO parity between `province_great_projects` and `abode_great_project.record`, live `vi <-> en` key resolution with zero `[MISSING:...]` sentinels, and `audio_config.json` cue registration.
 
 ---
 
@@ -105,7 +105,7 @@
 - L10n CI gate: `python -I tools/l10n/run_l10n_ci.py --skip-godot` (`C_ui = 1.0000`, `K_collision = 0`, `violations = 0`, exit code `0`)
 - Automated GdUnit4 suite: `python -I tools/run-tests-balanced.py tests/unit/ui/great_projects_query_and_l10n_test.gd tests/unit/ui/audio_integration_test.gd tests/unit/session/session_reads_test.gd` (exit code `0`, `0` failures, `0` orphans)
 
-**Status**: [ ] Pending
+**Status**: [x] Verified (2026-12-02: `run_l10n_ci.py --skip-godot` PASS `C_ui(vi/en)=1.0000/1.0000`, `K_collision=0`, `violations=0`; GdUnit4 13 suites / 75 cases PASS, 0 failures, 0 orphans)
 
 ---
 

@@ -104,14 +104,47 @@ static var _last_geo_gd_id: int = 0
 static var _last_geo_idx: Dictionary = {}
 static var _last_geo_frozen: bool = false
 
+const STAGE_MANIFEST_PATH := "res://assets/map/places/stages/manifest.json"
+static var _stage_manifest_loaded: bool = false
+static var _stage_manifest_idx: Dictionary = {}   # "<cid>:<kind>:<stage>" -> {file, tile, size_tiles}
 
-## Clears the weak-cached static geography index and transient shock queues (useful for isolated tests and benchmarks).
+## Canonical backend refusal reason -> Tier-1 `gp.refusal.*` localization key (`UX A3`, `ADR-0010`).
+const _REFUSAL_LOC_KEYS := {
+	"below_min_pledge": "gp.refusal.below_min_pledge",
+	"exceeds_remaining": "gp.refusal.exceeds_remaining",
+	"insufficient_stones": "gp.refusal.insufficient_stones",
+	"hostile_or_war": "gp.refusal.hostile_or_war",
+	"sect_closed": "gp.refusal.sect_closed",
+	"province_project_busy": "gp.refusal.province_project_busy",
+	"look_only_lock": "gp.refusal.look_only_lock",
+	"away": "gp.refusal.away",
+	"ineligible_terrain": "gp.refusal.ineligible_terrain",
+	"ineligible_kind": "gp.refusal.ineligible_terrain",
+	"no_eligible_kinds": "gp.refusal.ineligible_terrain",
+	"abode_requirements_not_met": "gp.refusal.grade_or_density_low",
+	"grade_or_density_low": "gp.refusal.grade_or_density_low",
+	"not_authorized": "gp.refusal.not_authorized",
+	"monument_unpaid": "gp.refusal.monument_unpaid",
+	"monument_incomplete": "gp.refusal.monument_incomplete",
+	"not_funding": "gp.refusal.not_funding",
+	"pool_already_full": "gp.refusal.pool_already_full",
+	"not_owner": "gp.refusal.not_owner",
+	"needs_repair": "gp.refusal.needs_repair",
+	"max_stage_reached": "gp.refusal.max_stage_reached",
+	"not_damaged": "gp.refusal.not_damaged",
+	"project_already_active": "gp.refusal.project_already_active",
+}
+
+
+## Clears the weak-cached static geography index, stage manifest cache, and transient shock queues.
 static func clear_cache() -> void:
 	_geo_mutex.lock()
 	_geo_cache.clear()
 	_last_geo_gd_id = 0
 	_last_geo_idx = {}
 	_last_geo_frozen = false
+	_stage_manifest_loaded = false
+	_stage_manifest_idx.clear()
 	_geo_mutex.unlock()
 	_pending_shocks.clear()
 
@@ -4365,3 +4398,477 @@ static func _contains_substring(v: Variant, needle: String) -> bool:
 			if str(k).to_lower().contains(needle) or _contains_substring(d[k], needle):
 				return true
 	return false
+
+
+# --- Pure-Peek Query, Manifest, Refusal Mapping & Structured Breakdown Helpers (Story 004) --
+
+## Maps a backend Great Projects refusal code to its canonical Tier-1 `gp.refusal.*` key (`UX A3`, `ADR-0010`).
+## Explicitly maps `abode_requirements_not_met -> gp.refusal.grade_or_density_low`.
+static func refusal_loc_key(reason: String) -> String:
+	var r: String = reason.strip_edges()
+	if r == "":
+		return ""
+	if r.begins_with("gp.refusal."):
+		return r
+	if _REFUSAL_LOC_KEYS.has(r):
+		return str(_REFUSAL_LOC_KEYS[r])
+	return "gp.refusal." + r
+
+
+## Loads `assets/map/places/stages/manifest.json` once into a read-only cache indexed by `"<cid>:<kind>:<stage>"`
+## (excluding `"level"` entries) so `GameQuery` precomputes stage art metadata without `FileAccess` in `src/ui/`.
+static func stage_manifest_entry(continent_id: int, kind: String, stage: int) -> Dictionary:
+	if continent_id < 0 or kind == "" or stage <= 0:
+		return {}
+	_ensure_stage_manifest_loaded()
+	var key: String = "%d:%s:%d" % [continent_id, kind, stage]
+	_geo_mutex.lock()
+	var hit: Variant = _stage_manifest_idx.get(key, null)
+	_geo_mutex.unlock()
+	if hit is Dictionary:
+		return (hit as Dictionary).duplicate(true)
+	return {}
+
+
+## Resolves the near-map stage sprite metadata `{stage_sprite_key, has_custom_stage_art, tile, size_tiles}`
+## for [param rec] (handling `"intact"`, `"damaged"` -> `stage - 1`, and `"unpaid"` -> built `stage`).
+static func stage_sprite_info(rec: Dictionary, place: Dictionary = {}) -> Dictionary:
+	var fallback_tile: Array = []
+	var pt: Variant = place.get("tile", null)
+	if pt is Array and (pt as Array).size() >= 2:
+		fallback_tile = [int((pt as Array)[0]), int((pt as Array)[1])]
+	elif pt is Vector2i:
+		fallback_tile = [int((pt as Vector2i).x), int((pt as Vector2i).y)]
+	if rec.is_empty():
+		return {"stage_sprite_key": "", "has_custom_stage_art": false, "tile": fallback_tile, "size_tiles": 0.0}
+	var cid: int = int(rec.get("continent_id", place.get("continent_id", -1)))
+	var kind: String = str(rec.get("kind", ""))
+	var st: String = str(rec.get("standing_state", STANDING_UNBUILT))
+	var stg: int = int(rec.get("stage", 0))
+	var display_stage: int = 0
+	if st == STANDING_INTACT:
+		display_stage = stg
+	elif st == STANDING_DAMAGED:
+		display_stage = maxi(0, stg - 1)
+	elif st == STANDING_UNPAID:
+		display_stage = stg
+	var entry: Dictionary = stage_manifest_entry(cid, kind, display_stage)
+	if not entry.is_empty():
+		return {
+			"stage_sprite_key": str(entry.get("file", "")),
+			"has_custom_stage_art": str(entry.get("file", "")) != "",
+			"tile": Array(entry.get("tile", fallback_tile)).duplicate(),
+			"size_tiles": float(entry.get("size_tiles", 0.0)),
+		}
+	return {"stage_sprite_key": "", "has_custom_stage_art": false, "tile": fallback_tile, "size_tiles": 0.0}
+
+
+static func _ensure_stage_manifest_loaded() -> void:
+	_geo_mutex.lock()
+	if _stage_manifest_loaded:
+		_geo_mutex.unlock()
+		return
+	_geo_mutex.unlock()
+	var built: Dictionary = {}
+	if FileAccess.file_exists(STAGE_MANIFEST_PATH):
+		var raw: String = FileAccess.get_file_as_string(STAGE_MANIFEST_PATH)
+		var parsed: Variant = JSON.parse_string(raw)
+		if parsed is Dictionary:
+			var stages_v: Variant = (parsed as Dictionary).get("stages", null)
+			if stages_v is Array:
+				for item_v in stages_v as Array:
+					if not (item_v is Dictionary):
+						continue
+					var item: Dictionary = item_v as Dictionary
+					var k: String = str(item.get("kind", ""))
+					if k == "" or k == "level":
+						continue
+					var cid: int = int(item.get("place", -1))
+					var stg: int = int(item.get("stage", 0))
+					var fname: String = str(item.get("file", ""))
+					if cid < 0 or stg <= 0 or fname == "":
+						continue
+					var tile_arr: Array = []
+					var tv: Variant = item.get("tile", null)
+					if tv is Array and (tv as Array).size() >= 2:
+						tile_arr = [int((tv as Array)[0]), int((tv as Array)[1])]
+					built["%d:%s:%d" % [cid, k, stg]] = {
+						"file": fname,
+						"tile": tile_arr,
+						"size_tiles": float(item.get("size_tiles", 0.0)),
+					}
+	_geo_mutex.lock()
+	if not _stage_manifest_loaded:
+		_stage_manifest_idx = built
+		_stage_manifest_loaded = true
+	_geo_mutex.unlock()
+
+
+## Pure read-only wrapper for player standing with [param sect_id].
+static func player_standing(db: WorldDB, sect_id: String, player: Character) -> float:
+	return _player_standing(db, sect_id, player)
+
+
+## Pure read-only wrapper checking whether [param player]'s sect is at war with [param sect].
+static func is_player_at_war_with(db: WorldDB, player: Character, sect: Dictionary) -> bool:
+	return _is_player_at_war_with(db, player, sect)
+
+
+## Pure read-only wrapper checking presence rules for continuous/active perk access.
+static func player_present_for_access(player: Character, place_id: String, kind: String) -> bool:
+	return _player_present_for_access(player, place_id, kind)
+
+
+## Pure read-only Earth purity upkeep discount fraction `clamp(tho_purity * tho_upkeep_cut_per_purity, 0, 0.9)`.
+static func tho_upkeep_cut(gd: GameData, tho_purity: float) -> float:
+	var tho_per: float = 0.004
+	if gd != null and gd.registry != null and gd.registry.has_file(MapWorks.DATA_FILE):
+		tho_per = float(MapWorks.cfg(gd).get("tho_upkeep_cut_per_purity", 0.004))
+	return clampf(tho_purity * tho_per, 0.0, 0.9)
+
+
+## Pure read-only estimate of seasonal NPC allocation for a sect-held funding pool (zero mutations).
+static func estimate_npc_allocation(gd: GameData, db: WorldDB, rec: Dictionary, holder_id: String) -> int:
+	if gd == null or db == null or rec.is_empty() or holder_id == "" or holder_kind(holder_id) != "sect":
+		return 0
+	if str(rec.get("work_phase", PHASE_IDLE)) != PHASE_FUNDING:
+		return 0
+	if str(rec.get("standing_state", STANDING_UNBUILT)) == STANDING_UNPAID:
+		return 0
+	var target_cost: int = int(rec.get("target_cost", 0))
+	var pool_lt: int = int(rec.get("pool_lt", 0))
+	var rem_lt: int = maxi(0, target_cost - pool_lt)
+	if rem_lt <= 0:
+		return 0
+	var pending: int = int(rec.get("pending_npc_alloc", 0))
+	if pending > 0:
+		return mini(rem_lt, pending)
+	var sect: Dictionary = db.peek_record("sects", holder_id)
+	if sect.is_empty() or str(sect.get("status", "active")) != "active":
+		return 0
+	var vid: String = str(rec.get("province_id", ""))
+	if _is_contested_war_province(db, vid):
+		return 0
+	var treas: float = float(sect.get("treasury", 0.0))
+	if treas <= 0.0:
+		return 0
+	var share: float = float(constants(gd).get("gp_invest_share", 0.25))
+	var est_track: float = maxf(0.0, float(sect.get("income_last", treas * 0.1)))
+	var est: int = int(floor(est_track * share))
+	return mini(rem_lt, maxi(0, est))
+
+
+## Structured Formula F1 `Breakdown.to_dict()` for stage/refinement step [param e] at [param free_lvl].
+static func cost_breakdown(gd: GameData, k: String, e: int, free_lvl: int) -> Dictionary:
+	var bd := Breakdown.new("Stage Cost")
+	var bc: float = base_cost(gd, k, e)
+	bd.base("Base step cost", bc)
+	var ts: float = float(constants(gd).get("track_surcharge", 2.0))
+	var over: int = maxi(0, e - free_lvl)
+	if over > 0:
+		bd.mul("Above free level (%d > %d)" % [e, free_lvl], pow(ts, float(over)))
+	var guard: int = cost_int_guard(gd)
+	bd.clamp_to(0.0, float(guard), "Overflow guard", "ceil")
+	var out: Dictionary = bd.to_dict()
+	out["total"] = float(stage_cost(gd, k, e, free_lvl))
+	return out
+
+
+## Structured Formula F6 `Breakdown.to_dict()` for repairing [param damaged_stage] at [param free_lvl].
+static func repair_cost_breakdown(gd: GameData, k: String, damaged_stage: int, free_lvl: int) -> Dictionary:
+	var bd := Breakdown.new("Repair Cost")
+	var sc: int = stage_cost(gd, k, damaged_stage, free_lvl)
+	var rf: float = float(constants(gd).get("repair_frac", 0.5))
+	bd.base("Stage %d cost" % damaged_stage, float(sc))
+	bd.mul("Repair fraction", rf)
+	var guard: int = cost_int_guard(gd)
+	bd.clamp_to(0.0, float(guard), "Overflow guard", "ceil")
+	var out: Dictionary = bd.to_dict()
+	out["total"] = float(repair_cost(gd, k, damaged_stage, free_lvl))
+	return out
+
+
+## Structured Formula F2 `Breakdown.to_dict()` for seasonal upkeep (sect or Earth-discounted player ground).
+static func upkeep_breakdown(gd: GameData, k: String, s: int, r: int, is_player_ground: bool, tho_purity: float = 0.0) -> Dictionary:
+	var bd := Breakdown.new("Seasonal Upkeep")
+	if gd == null or k == "" or s <= 0 or not is_upkept(gd, k):
+		bd.base("Permanent (0 upkeep)", 0.0)
+		return bd.to_dict()
+	var c_base: float = cumulative_base_cost(gd, k, s, r)
+	var u_gp: float = float(constants(gd).get("u_gp", 0.005))
+	bd.base("Cumulative base cost", c_base)
+	bd.mul("Seasonal upkeep rate", u_gp)
+	if is_player_ground:
+		var cut: float = tho_upkeep_cut(gd, tho_purity)
+		if cut > 0.0:
+			bd.add_pct("Earth purity discount", -cut * 100.0)
+		var guard: int = cost_int_guard(gd)
+		bd.clamp_to(1.0, float(guard), "Minimum upkeep", "range")
+		var out_pg: Dictionary = bd.to_dict()
+		out_pg["total"] = float(upkeep_player_ground(gd, k, s, r, tho_purity))
+		return out_pg
+	var guard_s: int = cost_int_guard(gd)
+	bd.clamp_to(0.0, float(guard_s), "Overflow guard", "ceil")
+	var out_s: Dictionary = bd.to_dict()
+	out_s["total"] = float(upkeep_season(gd, k, s, r))
+	return out_s
+
+
+## Structured Formula F4 per-stage lever breakdown list (`[{id, label_key, value, value_text, aggregation, breakdown, breakdown_steps}]`).
+static func lever_breakdowns_for(gd: GameData, db: WorldDB, place: Dictionary, rec: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if gd == null or rec.is_empty():
+		return out
+	var kind: String = str(rec.get("kind", ""))
+	if kind == "":
+		return out
+	var kd: Dictionary = kind_def(gd, kind)
+	var ps: Dictionary = Dictionary(kd.get("per_stage", {}))
+	var s_eff: int = effective_stage(rec)
+	var r_eff: int = effective_refinement(gd, rec)
+	var e_arg: float = eff_scale_e(gd, rec)
+
+	match kind:
+		"tu_linh_dai_tran":
+			var per: float = float(ps.get("density_d2u", 0.12))
+			var val: float = l_eff(per, s_eff, r_eff)
+			var bd := _make_lever_bd("Place Density", per, s_eff, r_eff, val)
+			out.append(_lever_entry("density_d2u", "gp.lever.density_d2u", val, "+%.2f" % val, "place", bd))
+		"linh_mach_cu":
+			var per_d: float = float(ps.get("density_d2p", 0.05))
+			var val_d: float = l_eff(per_d, s_eff, r_eff)
+			out.append(_lever_entry("density_d2p", "gp.lever.density_d2p", val_d, "+%.2f" % val_d, "place", _make_lever_bd("Place Density", per_d, s_eff, r_eff, val_d)))
+			var per_e: float = float(ps.get("vein_element_push", 5.0))
+			var val_e: float = l_eff(per_e, s_eff, r_eff)
+			out.append(_lever_entry("vein_element_push", "gp.lever.vein_element_push", val_e, "+%.1f" % val_e, "place", _make_lever_bd("Vein Element Share", per_e, s_eff, r_eff, val_e)))
+		"linh_dien":
+			var per_h: float = float(ps.get("herb_out", 150.0))
+			var val_h: float = l_eff(per_h, s_eff, r_eff)
+			out.append(_lever_entry("herb_out", "gp.lever.herb_out", val_h, "+%.0f" % val_h, "sum", _make_lever_bd("Province Herb Output", per_h, s_eff, r_eff, val_h)))
+			var per_c: float = float(ps.get("cap_b", 0.04))
+			var val_c: float = l_eff(per_c, s_eff, r_eff)
+			out.append(_lever_entry("cap_b", "gp.lever.cap_b", val_c, "+%.1f%%" % (val_c * 100.0), "sum", _make_lever_bd("Population Capacity", per_c, s_eff, r_eff, val_c)))
+		"thien_the":
+			var per_i: float = float(ps.get("infra", 300.0))
+			var val_i: float = l_eff(per_i, s_eff, r_eff)
+			out.append(_lever_entry("infra", "gp.lever.infra", val_i, "+%.0f" % val_i, "sum", _make_lever_bd("Province Infrastructure", per_i, s_eff, r_eff, val_i)))
+			var tc_c: float = float(ps.get("terrain_cost_c", 0.15))
+			var mult_t: float = h_red(e_arg, tc_c)
+			var bd_t := Breakdown.new("Mountain Terrain Cost")
+			bd_t.base("Base cost multiplier", 1.0)
+			if e_arg > 0.0:
+				bd_t.mul("Cloud Ladder reduction", mult_t)
+			out.append(_lever_entry("terrain_cost", "gp.lever.terrain_cost", mult_t, "×%.3f" % mult_t, "min", bd_t))
+		"thuong_hoi_quan":
+			var per_iq: float = float(ps.get("infra", 350.0))
+			var val_iq: float = l_eff(per_iq, s_eff, r_eff)
+			out.append(_lever_entry("infra", "gp.lever.infra", val_iq, "+%.0f" % val_iq, "sum", _make_lever_bd("Province Infrastructure", per_iq, s_eff, r_eff, val_iq)))
+			var per_tr: float = float(ps.get("trade_equiv", 0.5))
+			var val_tr: float = l_eff(per_tr, s_eff, r_eff)
+			out.append(_lever_entry("trade_equiv", "gp.lever.trade_equiv", val_tr, "+%.2f" % val_tr, "max", _make_lever_bd("Trade Track Equivalent", per_tr, s_eff, r_eff, val_tr)))
+		"hai_de":
+			var per_ih: float = float(ps.get("infra", 400.0))
+			var val_ih: float = l_eff(per_ih, s_eff, r_eff)
+			out.append(_lever_entry("infra", "gp.lever.infra", val_ih, "+%.0f" % val_ih, "sum", _make_lever_bd("Province Infrastructure", per_ih, s_eff, r_eff, val_ih)))
+			var ps_c: float = float(ps.get("port_speed_c", 0.12))
+			var mult_p: float = h_red(e_arg, ps_c)
+			var bd_p := Breakdown.new("Port Route Time")
+			bd_p.base("Base travel time", 1.0)
+			if e_arg > 0.0:
+				bd_p.mul("Harbour Works speed", mult_p)
+			out.append(_lever_entry("port_speed", "gp.lever.port_speed", mult_p, "×%.3f" % mult_p, "min", bd_p))
+		"ho_thanh_dai_tran":
+			var sc_c: float = float(ps.get("shock_c", 0.25))
+			var mult_s: float = h_red(e_arg, sc_c)
+			var bd_s := Breakdown.new("Raid & Tide Shock")
+			bd_s.base("Base shock damage", 1.0)
+			if e_arg > 0.0:
+				bd_s.mul("Warding Wall mitigation", mult_s)
+			out.append(_lever_entry("shock_reduction", "gp.lever.shock_reduction", mult_s, "×%.3f" % mult_s, "min", bd_s))
+			var per_m: float = float(ps.get("military_equiv", 0.5))
+			var val_m: float = l_eff(per_m, s_eff, r_eff)
+			out.append(_lever_entry("military_equiv", "gp.lever.military_equiv", val_m, "+%.2f" % val_m, "max", _make_lever_bd("Military Track Equivalent", per_m, s_eff, r_eff, val_m)))
+		"tang_kinh_cac":
+			var per_in: float = float(ps.get("intake_tier_roll", 0.15))
+			var val_in: float = l_eff(per_in, s_eff, r_eff)
+			out.append(_lever_entry("intake_tier_roll", "gp.lever.intake_tier_roll", val_in, "+%.2f" % val_in, "max", _make_lever_bd("Disciple Intake Tier", per_in, s_eff, r_eff, val_in)))
+			var per_inst: float = float(ps.get("institutions_equiv", 1.0))
+			var val_inst: float = l_eff(per_inst, s_eff, r_eff)
+			out.append(_lever_entry("institutions_equiv", "gp.lever.institutions_equiv", val_inst, "+%.2f" % val_inst, "max", _make_lever_bd("Institutions Equivalent", per_inst, s_eff, r_eff, val_inst)))
+		"dan_lo":
+			var per_cp: float = float(ps.get("craft_ps_hall_equiv", 1.5))
+			var val_cp: float = l_eff(per_cp, s_eff, r_eff)
+			out.append(_lever_entry("craft_ps_hall_equiv", "gp.lever.craft_ps_hall_equiv", val_cp, "+%.2f" % val_cp, "max", _make_lever_bd("Craft Hall Equivalent", per_cp, s_eff, r_eff, val_cp)))
+			var div: float = maxf(1.0, float(ps.get("seat_craft_divider", 4.0)))
+			var seat_b: float = e_arg / div
+			var bd_sc := Breakdown.new("Seat Craft Bonus")
+			bd_sc.base("Effective stage scale", e_arg)
+			bd_sc.mul("Seat craft divider", 1.0 / div)
+			out.append(_lever_entry("seat_craft_divider", "gp.lever.seat_craft_divider", seat_b, "+%.2f" % seat_b, "place", bd_sc))
+		"tinh_that":
+			var sc2_c: float = float(ps.get("scar_c", 0.40))
+			var mult_sc: float = h_red(e_arg, sc2_c)
+			var bd_sc2 := Breakdown.new("Breakthrough Scar Risk")
+			bd_sc2.base("Base scar severity", 1.0)
+			if e_arg > 0.0:
+				bd_sc2.mul("Sanctuary calm", mult_sc)
+			out.append(_lever_entry("scar_reduction", "gp.lever.scar_reduction", mult_sc, "×%.3f" % mult_sc, "place", bd_sc2))
+			var mg_arr: Array = Array(ps.get("max_grade_by_stage", [1, 2]))
+			var lift: int = 0
+			if s_eff >= 1 and not mg_arr.is_empty():
+				lift = int(mg_arr[clampi(s_eff - 1, 0, mg_arr.size() - 1)])
+			var bd_mg := Breakdown.new("Abode Max Grade Lift")
+			bd_mg.base("Stage %d max grade lift" % s_eff, float(lift))
+			bd_mg.clamp_to(0.0, float(ps.get("max_grade_cap", 5)), "Max grade ceiling", "ceil")
+			out.append(_lever_entry("max_grade_lift", "gp.lever.max_grade_lift", float(lift), "+%d" % lift, "place", bd_mg))
+	return out
+
+
+static func _make_lever_bd(title: String, per_stage: float, s_eff: int, r_eff: int, val: float) -> Breakdown:
+	var bd := Breakdown.new(title)
+	bd.base("Per stage", per_stage)
+	var scale_f: float = float(s_eff) + (log(1.0 + float(r_eff)) if s_eff > 0 else 0.0)
+	bd.mul("Stage scale (s + ln(1+R))", scale_f)
+	bd.total = val
+	return bd
+
+
+static func _lever_entry(id: String, label_key: String, value: float, value_text: String, aggregation: String, bd: Breakdown) -> Dictionary:
+	var d: Dictionary = bd.to_dict()
+	return {
+		"id": id,
+		"label_key": label_key,
+		"value": value,
+		"value_text": value_text,
+		"aggregation": aggregation,
+		"breakdown": d,
+		"breakdown_steps": Array(d.get("steps", [])).duplicate(true),
+	}
+
+
+## Structured Formula F4 Signature Landmark Perk `Breakdown.to_dict()` (live at `r_eff` or preview at `R = 0`).
+static func perk_breakdown_for(gd: GameData, kind: String, rec: Dictionary = {}, preview_at_completion: bool = false) -> Dictionary:
+	if gd == null or kind == "":
+		return Breakdown.new("Signature Perk").to_dict()
+	var kd: Dictionary = kind_def(gd, kind)
+	var pk: Dictionary = Dictionary(kd.get("perk", {}))
+	var pname: String = str(pk.get("name_en", kind))
+	var active: bool = is_perk_active(gd, rec) if not rec.is_empty() else false
+	var use_active: bool = active or preview_at_completion
+	var r_eff: int = effective_refinement(gd, rec) if active else 0
+	var bd := Breakdown.new(pname)
+
+	match kind:
+		"tu_linh_dai_tran":
+			var cap_lift: float = a_cap(use_active, r_eff, float(pk.get("settled_density_cap_m", 0.30)), float(pk.get("settled_density_cap_c", 0.5)))
+			var arr_mult: float = h_red(float(1 + r_eff), float(pk.get("layer1_array_upkeep_c", 0.20))) if use_active else 1.0
+			bd.base("Settled density cap", 1.80)
+			bd.add("Qi Spiral Convergence lift", cap_lift)
+			bd.clamp_to(0.0, 2.10, "Asymptotic cap (< 2.10)", "ceil")
+			bd.mul("Tụ Linh Trận yearly upkeep multiplier", arr_mult)
+		"linh_mach_cu":
+			var fit_c: float = float(pk.get("herb_fit_cm", 0.25))
+			var drain_mult: float = h_red(float(1 + r_eff), float(pk.get("reserve_drain_c", 0.25))) if use_active else 1.0
+			bd.base("Herb fit miss divisor (1 + c*(1+R))", 1.0 + fit_c * float(1 + r_eff))
+			bd.mul("Reserve drain multiplier (excl. spirit stone mines)", drain_mult)
+		"linh_dien":
+			var bl_mult: float = h_red(float(1 + r_eff), float(pk.get("blight_c", 0.40))) if use_active else 1.0
+			var age_b: float = a_cap(use_active, r_eff, float(pk.get("field_age_m", 0.10)), float(pk.get("field_age_c", 0.5)))
+			bd.base("Blight loss multiplier", bl_mult)
+			bd.add("Private spirit field age boost", age_b)
+		"thien_the":
+			var hz_mult: float = h_red(float(1 + r_eff), float(pk.get("hazard_c", 0.30))) if use_active else 1.0
+			var eta_b: float = a_cap(use_active, r_eff, float(pk.get("arrival_eta_m", 0.20)), float(pk.get("arrival_eta_c", 0.5)))
+			bd.base("Mountain hazard multiplier", hz_mult)
+			bd.add("Arrival ETA bonus", eta_b)
+		"thuong_hoi_quan":
+			var slip_mult: float = h_red(float(1 + r_eff), float(pk.get("slip_dp_c", 0.35))) if use_active else 1.0
+			var bm_floor: float = float(pk.get("bm_floor", 1.30))
+			var bm_base: float = float(pk.get("bm_base", 1.50))
+			var bm_c: float = float(pk.get("bm_c", 0.25))
+			var bm_eff: float = bm_floor + (bm_base - bm_floor) * h_red(float(1 + r_eff), bm_c) if use_active else bm_base
+			bd.base("Slippage multiplier", slip_mult)
+			bd.mul("Broker margin (floor 1.30, buy floor 0.84)", bm_eff)
+		"hai_de":
+			var ph_mult: float = h_red(float(1 + r_eff), float(pk.get("port_hazard_c", 0.35))) if use_active else 1.0
+			var wt_mult: float = h_red(float(1 + r_eff), float(pk.get("water_tau_c", 0.25))) if use_active else 1.0
+			bd.base("Port hazard multiplier", ph_mult)
+			bd.mul("Water trade tau multiplier", wt_mult)
+		"ho_thanh_dai_tran":
+			var def_b: float = a_cap(use_active, r_eff, float(pk.get("def_m", 0.08)), float(pk.get("def_c", 0.5)))
+			var sb_mult: float = h_red(float(1 + r_eff), float(pk.get("setback_c", 0.50))) if use_active else 1.0
+			bd.base("Seat defense bonus", def_b)
+			bd.mul("Province setback multiplier", sb_mult)
+		"tang_kinh_cac":
+			var mas_b: float = a_cap(use_active, r_eff, float(pk.get("mastery_m", 0.25)), float(pk.get("mastery_c", 0.5)))
+			var extra_s: int = int(pk.get("extra_shelf_r4", 2)) if r_eff >= int(pk.get("extra_shelf_r4_min_r", 4)) else int(pk.get("extra_shelf_base", 1))
+			bd.base("Study mastery bonus", mas_b)
+			bd.add("Extra archive shelf slots", float(extra_s if use_active else 0))
+		"dan_lo":
+			var f_floor: float = float(pk.get("fuel_floor", 0.70))
+			var f_mult: float = f_floor + (1.0 - f_floor) * h_red(float(1 + r_eff), float(pk.get("fuel_c", 0.25))) if use_active else 1.0
+			var g_heat: float = a_cap(use_active, r_eff, float(pk.get("grade_heat_m", 0.08)), float(pk.get("grade_heat_c", 0.5)))
+			var rho_b: float = a_cap(use_active, r_eff, float(pk.get("alchemy_rho_m", 0.05)), float(pk.get("alchemy_rho_c", 0.5)))
+			bd.base("Fuel multiplier (floor 0.70, Unbound < 0.40 cut)", f_mult)
+			bd.add("Grade heat bonus", g_heat)
+			bd.add("Alchemy rho bonus", rho_b)
+		"tinh_that":
+			var q_pp: float = a_cap(use_active, r_eff, float(pk.get("q_extras_pp_m", 3.0)), float(pk.get("q_extras_c", 0.5)))
+			var bl_m: float = h_red(float(1 + r_eff), float(pk.get("backlash_c", 0.25))) if use_active else 1.0
+			bd.base("Breakthrough q_extras (+pp inside 10 pp cap)", q_pp)
+			bd.clamp_to(0.0, 10.0, "q_extras ceiling (10 pp)", "ceil")
+			bd.mul("Backlash multiplier", bl_m)
+	return bd.to_dict()
+
+
+## Structured Formula F5 outsider fee `Breakdown.to_dict()`.
+static func fee_breakdown_for(gd: GameData, player: Character, kind: String, chk: Dictionary) -> Dictionary:
+	var bd := Breakdown.new("Outsider Access Fee")
+	var tier: String = str(chk.get("access_tier", "none"))
+	var fee: int = int(chk.get("fee", 0))
+	if tier != "outsider" or fee <= 0:
+		bd.base("Access tier (%s)" % tier, 0.0)
+		return bd.to_dict()
+	var kd: Dictionary = kind_def(gd, kind)
+	var c: Dictionary = constants(gd)
+	var fee_base: int = int(kd.get("fee_base", 0))
+	var r_scales: Array = c.get("realm_fee_scale", [1, 5, 30, 150, 750])
+	var r_idx: int = clampi(player.realm_index if player != null else 0, 0, r_scales.size() - 1)
+	var r_scale: float = float(r_scales[r_idx])
+	var o_dial: int = int(chk.get("open_dial", 2))
+	var o_mults: Array = c.get("openness_fee_mult", [0.0, 2.0, 1.5, 1.2, 1.0])
+	var o_mult: float = float(o_mults[clampi(o_dial, 1, o_mults.size() - 1)])
+	var st: float = float(chk.get("standing", 0.0))
+	var friendly_st: float = float(c.get("friendly_standing", 40))
+	var st_disc: float = float(c.get("standing_discount_friendly", 0.5))
+	var st_slope: float = float(c.get("standing_slope", 0.002))
+	var st_mult: float = st_disc if st >= friendly_st else (1.0 - st_slope * st)
+	bd.base("Base fee", float(fee_base))
+	bd.mul("Realm fee scale", r_scale)
+	bd.mul("Openness O%d multiplier" % o_dial, o_mult)
+	bd.mul("Standing multiplier (St %.0f)" % st, st_mult)
+	bd.clamp_to(1.0, INF, "Minimum outsider fee", "floor")
+	var out: Dictionary = bd.to_dict()
+	out["total"] = float(fee)
+	return out
+
+
+## Structured Formula F6 setback probability `Breakdown.to_dict()` for [param province_id].
+static func setback_breakdown_for(gd: GameData, db: WorldDB, province_id: String, cause: String = "beast_tide") -> Dictionary:
+	var bd := Breakdown.new("Setback Risk")
+	if gd == null:
+		return bd.to_dict()
+	var c: Dictionary = constants(gd)
+	var p_base: float = float(Dictionary(c.get("p_base", {})).get(cause, 0.25))
+	var prov: Dictionary = db.peek_record(Provinces.TABLE, province_id) if (db != null and province_id != "") else {}
+	var wall_lvl: int = wall_level_in_province(gd, prov)
+	var wall_k: float = float(c.get("wall_setback_k", 0.20))
+	var wall_mult: float = 1.0 / (1.0 + wall_k * float(maxi(0, wall_lvl)))
+	var ward_f: float = ward_factor_in_province(gd, db, province_id)
+	bd.base("Base setback chance (%s)" % cause, p_base)
+	if wall_lvl > 0:
+		bd.mul("Province warding walls (lv %d)" % wall_lvl, wall_mult)
+	if ward_f < 1.0:
+		bd.mul("Warding Wall monument dome", ward_f)
+	bd.clamp_to(0.0, 1.0, "Probability bounds", "range")
+	return bd.to_dict()
