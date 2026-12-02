@@ -1613,6 +1613,133 @@ func _build_monument_unlocked(gp: Dictionary, away_locked: bool, look_locked: bo
 				ccol.add_child(rlbl)
 
 
+## Resolves the stage-reactive panoramic monument banner path (fallback <kind>.png) strictly via ResourceLoader.
+static func monument_banner_path(kind: String, stage: int, standing_state: String = "intact") -> String:
+	return ProvinceWindow.great_project_banner_path(kind, stage, standing_state)
+
+
+func _build_monument_stage_medallions(rec: Dictionary, parent: Control) -> HBoxContainer:
+	var kind_s: String = str(rec.get("kind", ""))
+	var stage: int = int(rec.get("stage", 0))
+	var max_stages: int = int(rec.get("max_stages", 0))
+	var eff_stage: int = int(rec.get("effective_stage", 0))
+	var refinement: int = int(rec.get("refinement", 0))
+	var ss: String = str(rec.get("standing_state", "unbuilt"))
+	var damaged_s: int = int(rec.get("damaged_stage", 0))
+	var wp: String = str(rec.get("work_phase", "idle"))
+	var wm: String = str(rec.get("work_mode", ""))
+	var compact_h: bool = is_compact_height()
+	var perk_nm: String = _gp_resolve(str(rec.get("perk_name", "gp.kind.%s.perk_name" % kind_s)), kind_s) if kind_s != "" else ""
+	var perk_desc: String = _gp_resolve(str(rec.get("perk_desc", "gp.kind.%s.perk_desc" % kind_s)), "") if kind_s != "" else ""
+	var lever_lines: Array[String] = []
+	for raw_lv in Array(rec.get("lever_breakdowns", [])):
+		if raw_lv is Dictionary:
+			var lvd: Dictionary = raw_lv as Dictionary
+			var lnm: String = _gp_resolve(str(lvd.get("label_key", "")), str(lvd.get("label", "")))
+			var lval: String = str(lvd.get("value_text", ""))
+			if lnm != "":
+				lever_lines.append(("%s: %s" % [lnm, lval]) if lval != "" else lnm)
+
+	var row := HBoxContainer.new()
+	row.name = "MonumentStageMedallions"
+	row.add_theme_constant_override("separation", 4 if compact_h else 5)
+	parent.add_child(row)
+	var diam: int = 24 if compact_h else 28
+	for si in range(1, max_stages + 1):
+		var med := PanelContainer.new()
+		med.name = "MonumentStageMedallion_%d" % si
+		med.custom_minimum_size = Vector2(diam, diam)
+		med.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		med.focus_mode = Control.FOCUS_ALL
+		med.mouse_filter = Control.MOUSE_FILTER_STOP
+		var sb := StyleBoxFlat.new()
+		sb.set_corner_radius_all(diam / 2)
+		sb.set_content_margin_all(0.0)
+		var fg_c: Color = Color("#C4B38B")
+		var status_s: String = _t("gp.state.unbuilt")
+		if ss == "damaged" and si == damaged_s:
+			sb.bg_color = Color("#4D1515")
+			sb.border_color = Color("#E05347")
+			sb.set_border_width_all(2)
+			fg_c = Illustrated.BONE
+			status_s = _t("gp.state.damaged")
+		elif wp in ["funding", "building"] and wm == "stage" and si == stage + 1:
+			sb.bg_color = Color("#16325C")
+			sb.border_color = Color("#74B8F5")
+			sb.set_border_width_all(2)
+			fg_c = Color("#EBF5FF")
+			status_s = _t("gp.work." + wp)
+		elif si <= eff_stage:
+			sb.bg_color = Color("#5E4316")
+			sb.border_color = Color("#F0CF78")
+			sb.set_border_width_all(2)
+			fg_c = Color("#FFF4D2")
+			status_s = _t("gp.state.intact")
+		elif ss == "unpaid" and si <= stage:
+			sb.bg_color = Color("#312418")
+			sb.border_color = Illustrated.BRASS_DIM
+			sb.set_border_width_all(2)
+			fg_c = Color("#C9B48C")
+			status_s = _t("gp.state.unpaid")
+		else:
+			sb.bg_color = Color("#1A120D")
+			sb.border_color = Color("#5E4930")
+			sb.set_border_width_all(1)
+			fg_c = Color("#9B8667")
+		med.add_theme_stylebox_override(&"panel", sb)
+		var num_l := Label.new()
+		num_l.text = str(si)
+		num_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		num_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		num_l.add_theme_font_size_override(&"font_size", 11 if compact_h else 12)
+		num_l.add_theme_color_override(&"font_color", fg_c)
+		num_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		med.add_child(num_l)
+		var sk: String = "gp.kind.%s.stage.%d" % [kind_s, si]
+		var st_title: String = _gp_resolve(sk, _t("ui.province.gp.stage_label", {"stage": si, "max_stages": max_stages}))
+		var tip_lines: Array[String] = lever_lines.duplicate()
+		if si == max_stages and perk_nm != "":
+			tip_lines.append("✦ %s — %s" % [perk_nm, perk_desc])
+		med.accessibility_name = "%s (%s)" % [st_title, status_s]
+		TooltipLayer.set_tip(med, {
+			"title": "%d. %s" % [si, st_title],
+			"fact": status_s,
+			"summary": perk_desc if si == max_stages else "",
+			"lines": tip_lines,
+		})
+		row.add_child(med)
+	if refinement >= 1:
+		var seal := PanelContainer.new()
+		seal.name = "MonumentRefinementSeal"
+		seal.custom_minimum_size = Vector2(diam + 4, diam)
+		seal.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		seal.focus_mode = Control.FOCUS_ALL
+		seal.mouse_filter = Control.MOUSE_FILTER_STOP
+		var rsb := StyleBoxFlat.new()
+		rsb.bg_color = Color("#6E4B12")
+		rsb.border_color = Color("#F5D67B")
+		rsb.set_border_width_all(2)
+		rsb.set_corner_radius_all(diam / 2)
+		rsb.content_margin_left = 5.0
+		rsb.content_margin_right = 5.0
+		seal.add_theme_stylebox_override(&"panel", rsb)
+		var rl := Label.new()
+		rl.text = "+%d" % refinement
+		rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		rl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		rl.add_theme_font_size_override(&"font_size", 11 if compact_h else 12)
+		rl.add_theme_color_override(&"font_color", Color("#FFF8DF"))
+		rl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		seal.add_child(rl)
+		TooltipLayer.set_tip(seal, {
+			"title": "%s +%d" % [_t("gp.work.refinement"), refinement],
+			"fact": "+%d" % refinement,
+			"lines": lever_lines,
+		})
+		row.add_child(seal)
+	return row
+
+
 func _build_monument_active(gp: Dictionary, rec: Dictionary, away_locked: bool, look_locked: bool, prov_busy: bool) -> void:
 	var pid: String = str(rec.get("place_id", ""))
 	var kind_s: String = str(rec.get("kind", ""))
@@ -1632,6 +1759,7 @@ func _build_monument_active(gp: Dictionary, rec: Dictionary, away_locked: bool, 
 	var is_sect_seat: bool = bool(gp.get("is_founded_sect_seat", false))
 	var holder_lbl_txt: String = _t("ui.abode.monument.holder_sect_seat", {"sect": str(rec.get("holder_name", ""))}) if is_sect_seat else _t("ui.abode.monument.holder_own_ground")
 	var earth_pct: int = int(roundf(float(gp.get("tho_cut", 0.0)) * 100.0))
+	var compact_h: bool = is_compact_height()
 
 	var card := PanelContainer.new()
 	card.name = "MonumentActiveCard"
@@ -1641,17 +1769,45 @@ func _build_monument_active(gp: Dictionary, rec: Dictionary, away_locked: bool, 
 	col.add_theme_constant_override("separation", 5)
 	card.add_child(col)
 
-	# Title + Holder + Maintenance Pill
+	# Carved 3-band Monument Banner: Title & pills ABOVE art -> 100% unobstructed pure artwork -> Stage medallions BELOW art.
+	var banner := PanelContainer.new()
+	banner.name = "MonumentBanner"
+	banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var b_edge: Color = Illustrated.CINNABAR if ss == "damaged" else (Illustrated.BRASS_DIM if ss == "unpaid" else Illustrated.BRASS)
+	banner.add_theme_stylebox_override(&"panel", Illustrated.box(Color("#1A110B"), b_edge, 2, 0.0, 3))
+	col.add_child(banner)
+
+	var banner_col := VBoxContainer.new()
+	banner_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	banner_col.add_theme_constant_override("separation", 0)
+	banner.add_child(banner_col)
+
+	# Band 1 (Top Header Bar, ABOVE art): Monument Title + Maintenance Pill + Holder label.
+	var top_bar := PanelContainer.new()
+	top_bar.name = "MonumentBannerHeader"
+	top_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var tsb := StyleBoxFlat.new()
+	tsb.bg_color = Color("#261710")
+	tsb.border_color = Color(b_edge, 0.85)
+	tsb.border_width_bottom = 1
+	tsb.content_margin_left = 8.0
+	tsb.content_margin_right = 8.0
+	tsb.content_margin_top = 4.0 if compact_h else 5.0
+	tsb.content_margin_bottom = 4.0 if compact_h else 5.0
+	top_bar.add_theme_stylebox_override(&"panel", tsb)
+	banner_col.add_child(top_bar)
+
 	var hflow := HFlowContainer.new()
+	hflow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hflow.add_theme_constant_override("h_separation", 6)
 	hflow.add_theme_constant_override("v_separation", 3)
-	col.add_child(hflow)
+	top_bar.add_child(hflow)
 	var tlbl := Label.new()
 	tlbl.name = "MonumentTitle"
 	tlbl.text = title_s
 	tlbl.theme_type_variation = &"HeadingLabel"
-	tlbl.add_theme_font_size_override(&"font_size", 15)
-	tlbl.add_theme_color_override(&"font_color", Illustrated.INK)
+	tlbl.add_theme_font_size_override(&"font_size", 14 if compact_h else 15)
+	tlbl.add_theme_color_override(&"font_color", Color("#F6EAD0"))
 	hflow.add_child(tlbl)
 	if maint == "upkept":
 		hflow.add_child(_gp_pill("❖ " + _t("gp.maintenance.upkept"), Color("#5E4316")))
@@ -1661,8 +1817,55 @@ func _build_monument_active(gp: Dictionary, rec: Dictionary, away_locked: bool, 
 	hlbl.text = holder_lbl_txt
 	hlbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hlbl.add_theme_font_size_override(&"font_size", 12)
-	hlbl.add_theme_color_override(&"font_color", Color(Illustrated.INK, 0.80))
+	hlbl.add_theme_color_override(&"font_color", Color(Illustrated.BONE, 0.85))
 	hflow.add_child(hlbl)
+
+	# Band 2 (Middle Pure Artwork — 100% unobstructed panoramic painting, ZERO overlaid text/boxes/medallions!)
+	var art_box := Control.new()
+	art_box.name = "MonumentBannerArtBox"
+	art_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	art_box.custom_minimum_size = Vector2(0, 136 if compact_h else 144)
+	art_box.clip_contents = true
+	banner_col.add_child(art_box)
+
+	var art_rect := TextureRect.new()
+	art_rect.name = "MonumentBannerArt"
+	art_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	art_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	art_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	art_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art_rect.texture = ProvinceWindow.great_project_banner_texture(kind_s, stage, ss)
+	if ss == "unpaid":
+		art_rect.modulate = Color(0.76, 0.68, 0.54, 1.0)
+	elif ss == "damaged":
+		art_rect.modulate = Color(0.76, 0.58, 0.56, 1.0)
+	art_box.add_child(art_rect)
+
+	if ss == "damaged":
+		var dmg_tint := ColorRect.new()
+		dmg_tint.name = "MonumentDamagedVignette"
+		dmg_tint.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		dmg_tint.color = Color(0.38, 0.09, 0.08, 0.16)
+		dmg_tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		art_box.add_child(dmg_tint)
+
+	# Band 3 (Bottom Control Bar, DIRECTLY BELOW art): Circular stage medallions (1..N_k + +{R} golden seal).
+	if max_stages > 0:
+		var bot_bar := PanelContainer.new()
+		bot_bar.name = "MonumentBannerControls"
+		bot_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var bsb := StyleBoxFlat.new()
+		bsb.bg_color = Color("#24160F")
+		bsb.border_color = Color(b_edge, 0.85)
+		bsb.border_width_top = 1
+		bsb.content_margin_left = 8.0
+		bsb.content_margin_right = 8.0
+		bsb.content_margin_top = 4.0 if compact_h else 5.0
+		bsb.content_margin_bottom = 4.0 if compact_h else 5.0
+		bot_bar.add_theme_stylebox_override(&"panel", bsb)
+		banner_col.add_child(bot_bar)
+		_build_monument_stage_medallions(rec, bot_bar)
 
 	# Stage Pips + +{R} + Orthogonal Pills
 	var srow := HFlowContainer.new()

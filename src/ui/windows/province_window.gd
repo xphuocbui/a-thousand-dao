@@ -28,13 +28,32 @@ const STAT_ICONS := {
 	"access": "res://assets/icons/ui/prov_access.png",
 }
 
-## Signals emitted for Great Projects cross-screen navigation & live-map focus (Story 006 / UX B2 Option A).
+## Signals emitted for Great Projects cross-screen navigation, live-map focus, & EU4 slide-out wing resizing.
 signal open_abode_monument_requested()
 signal great_project_camera_jump(place_id: String)
 signal great_project_card_focused(place_id: String)
+signal preferred_width_changed()
+signal works_wing_toggled(is_open: bool)
+
+const _ELEMENT_LABELS := {"kim": "Kim", "moc": "Mộc", "thuy": "Thủy", "hoa": "Hỏa", "tho": "Thổ"}
+const _NARROW_STACK_WIDTH := 900.0
 
 ## Mortals per settlement unit for the display (ui_hud.json greybox.mortals_per_unit; user decision 2026-11-24).
 var mortals_per_unit: float = 1000.0
+## Optional layout width override (<= 0 reads viewport width; headless dummy viewports < 480 px default to 1920).
+var layout_w: float = 0.0
+static var _art_tex_cache: Dictionary = {}  # res:// path -> Texture2D or null
+var _eu4_row := HBoxContainer.new()
+var _left_col := VBoxContainer.new()
+var _hinge_wrap := VBoxContainer.new()
+var _wing_toggle := Button.new()
+var _wing_panel := PanelContainer.new()
+var _wing_scroll := ScrollContainer.new()
+var _wing_box := VBoxContainer.new()
+var _works_wing_open: bool = false
+var _gp_active_index: int = 0
+var _selected_building_key: String = ""
+var _build_picker_open: bool = false
 var _picture: Control = null
 var _texts: Dictionary = {}          # section key -> its RichTextLabel (when built as BBCode)
 var _section_boxes: Dictionary = {}  # section key -> its inset VBoxContainer
@@ -49,40 +68,278 @@ var _last_province_id: int = -999999
 var _pending_focus_place_id: String = ""
 
 
+func _init() -> void:
+	super._init()
+	# Reparent GameWindow's header, separator, and scrolling body into the left column of an EU4 side-by-side layout,
+	# flanked on the right by a hinged antique-brass pull-tab and the slide-out Buildings & Great Projects wing.
+	var hdr_sep: Node = get_child(1)
+	var b_area: Control = body_area()
+	remove_child(header)
+	remove_child(hdr_sep)
+	remove_child(b_area)
+	_eu4_row.name = "Eu4LayoutRow"
+	_eu4_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_eu4_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_eu4_row.add_theme_constant_override("separation", 0)
+	add_child(_eu4_row)
+	move_child(_eu4_row, 0)
+	_left_col.name = "ProvinceMainColumn"
+	_left_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_left_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_left_col.size_flags_stretch_ratio = 1.08
+	_left_col.add_theme_constant_override("separation", 6)
+	_eu4_row.add_child(_left_col)
+	_left_col.add_child(header)
+	_left_col.add_child(hdr_sep)
+	_left_col.add_child(b_area)
+	# Hinged antique-brass toggle tab attached cleanly to the right edge of the left column.
+	_hinge_wrap.name = "WorksWingHinge"
+	_hinge_wrap.alignment = BoxContainer.ALIGNMENT_CENTER
+	_hinge_wrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_eu4_row.add_child(_hinge_wrap)
+	_wing_toggle.name = "WorksWingToggle"
+	_wing_toggle.toggle_mode = true
+	_wing_toggle.pressed.connect(func(): set_works_wing_open(not _works_wing_open))
+	_style_hinge_button(_wing_toggle, false)
+	_hinge_wrap.add_child(_wing_toggle)
+	# Slide-out Buildings & Great Projects Wing (carved rosewood & antique-brass frame).
+	_wing_panel.name = "WorksWing"
+	_wing_panel.visible = false
+	_wing_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_wing_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_wing_panel.size_flags_stretch_ratio = 1.0
+	var wsb := Illustrated.box(Color("#24160F"), Illustrated.BRASS, 2, 6.0, 3)
+	wsb.border_width_left = 2
+	_wing_panel.add_theme_stylebox_override(&"panel", wsb)
+	_eu4_row.add_child(_wing_panel)
+	_wing_scroll.name = "WorksWingScroll"
+	_wing_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_wing_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_wing_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_wing_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_wing_panel.add_child(_wing_scroll)
+	_wing_box.name = "WorksWingBody"
+	_wing_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_wing_box.add_theme_constant_override("separation", 4)
+	_wing_scroll.add_child(_wing_box)
+
+
+static func _art_path_exists(path: String) -> bool:
+	if path == "":
+		return false
+	if ResourceLoader.exists(path):
+		return true
+	var abs_p: String = ProjectSettings.globalize_path(path)
+	if abs_p == "":
+		return false
+	var dir := DirAccess.open(abs_p.get_base_dir())
+	return dir != null and dir.file_exists(abs_p.get_file())
+
+
+static func _load_art_texture(path: String) -> Texture2D:
+	if path == "":
+		return null
+	if _art_tex_cache.has(path):
+		return _art_tex_cache[path] as Texture2D
+	var tex: Texture2D = null
+	if ResourceLoader.exists(path):
+		tex = load(path) as Texture2D
+	else:
+		var abs_p: String = ProjectSettings.globalize_path(path)
+		if abs_p != "":
+			var dir := DirAccess.open(abs_p.get_base_dir())
+			if dir != null and dir.file_exists(abs_p.get_file()):
+				var img := Image.load_from_file(abs_p)
+				if img != null and not img.is_empty():
+					img.generate_mipmaps()
+					tex = ImageTexture.create_from_image(img)
+	_art_tex_cache[path] = tex
+	return tex
+
+
+## Resolves the painted building icon path for [param kind] (empty when blank).
+static func building_icon_path(kind: String) -> String:
+	return ("res://assets/icons/buildings/%s.png" % kind) if kind != "" else ""
+
+
+## Loads the painted 128x128 building icon for [param kind] via ResourceLoader (with unimported-PNG headless fallback).
+static func building_icon_texture(kind: String) -> Texture2D:
+	return _load_art_texture(building_icon_path(kind))
+
+
+## Resolves the stage-reactive panoramic banner path for a Great Project (falls back to <kind>.png).
+static func great_project_banner_path(kind: String, stage: int, standing_state: String = "intact") -> String:
+	if kind == "":
+		return ""
+	var display_stage: int = maxi(0, stage - 1) if standing_state == "damaged" else maxi(0, stage)
+	var stage_path: String = "res://assets/illustrations/great_projects/%s_s%d.png" % [kind, display_stage]
+	if _art_path_exists(stage_path):
+		return stage_path
+	var fallback_path: String = "res://assets/illustrations/great_projects/%s.png" % kind
+	if _art_path_exists(fallback_path):
+		return fallback_path
+	return ""
+
+
+## Loads the stage-reactive panoramic Great Project banner via ResourceLoader (with unimported-PNG headless fallback).
+static func great_project_banner_texture(kind: String, stage: int, standing_state: String = "intact") -> Texture2D:
+	return _load_art_texture(great_project_banner_path(kind, stage, standing_state))
+
+
+## True when the EU4 Buildings & Great Projects side wing is currently expanded.
+func is_works_wing_open() -> bool:
+	return _works_wing_open
+
+
+## Returns the slide-out Works Wing container (for tests and layout inspection).
+func works_wing() -> PanelContainer:
+	return _wing_panel
+
+
+## Desired layout pixel width reported to [WindowHost] so toggling the side wing resizes cleanly without clipping.
+func desired_width_px(viewport_w: float) -> float:
+	if viewport_w >= 480.0 and viewport_w < _NARROW_STACK_WIDTH:
+		return clampf(viewport_w - 32.0, 320.0, 410.0)
+	if _works_wing_open:
+		if compact or (viewport_w >= 480.0 and viewport_w < 1500.0):
+			return 756.0
+		return 796.0
+	if compact or (viewport_w >= 480.0 and viewport_w < 1500.0):
+		return 406.0
+	return 424.0
+
+
+func _is_stacked_wing() -> bool:
+	var vp_w: float = layout_w
+	if vp_w <= 0.0 and is_inside_tree():
+		vp_w = get_viewport_rect().size.x
+	return vp_w >= 480.0 and vp_w < _NARROW_STACK_WIDTH
+
+
+## Opens or closes the EU4 Buildings & Great Projects slide-out wing and notifies [WindowHost] to resize.
+func set_works_wing_open(open_now: bool) -> void:
+	var stacked: bool = _is_stacked_wing()
+	var target: bool = open_now and not stacked
+	var changed: bool = _works_wing_open != target
+	_works_wing_open = target
+	if not _works_wing_open:
+		_pledge_open_for = ""
+		_commission_open_for = ""
+		_build_picker_open = false
+		_selected_building_key = ""
+		if str(_armed.get("key", "")).begins_with("gp_") or str(_armed.get("key", "")).begins_with("fund:"):
+			_armed = {}
+	_sync_wing_chrome()
+	if changed:
+		works_wing_toggled.emit(_works_wing_open)
+		preferred_width_changed.emit()
+
+
+## Selects the Great Project at [param place_id] inside the Works Wing banner (for multi-project provinces).
+func select_great_project(place_id: String) -> void:
+	if place_id == "":
+		return
+	var gps: Array = Array(view.get("great_projects", []))
+	for i in gps.size():
+		if gps[i] is Dictionary and str((gps[i] as Dictionary).get("place_id", "")) == place_id:
+			if _gp_active_index != i:
+				_gp_active_index = i
+				_rebuild_in_place()
+			return
+
+
+func _sync_wing_chrome() -> void:
+	var stacked: bool = _is_stacked_wing()
+	_hinge_wrap.visible = not stacked
+	_wing_panel.visible = _works_wing_open and not stacked
+	_wing_panel.custom_minimum_size = Vector2(332 if compact else 352, 0) if _wing_panel.visible else Vector2.ZERO
+	_style_hinge_button(_wing_toggle, compact)
+	_wing_toggle.button_pressed = _works_wing_open
+	_wing_toggle.text = "◂" if _works_wing_open else "▸"
+	var works_lbl: String = _t_dyn("Works")
+	_wing_toggle.accessibility_name = "%s %s" % [works_lbl, _wing_toggle.text]
+	TooltipLayer.set_tip(_wing_toggle, {
+		"title": "%s & %s" % [_t("ui.province.buildings"), _t("ui.province.gp.section_title")],
+		"summary": _t("ui.province.jump_to", {"p0": works_lbl}),
+	})
+	if _tab_buttons.has("works"):
+		var wb: Button = _tab_buttons["works"] as Button
+		if is_instance_valid(wb):
+			wb.text = works_lbl + (" ◂" if _works_wing_open else " ▸")
+
+
+static func _style_hinge_button(b: Button, is_compact: bool) -> void:
+	b.custom_minimum_size = Vector2(22 if is_compact else 26, 84 if is_compact else 104)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var norm := StyleBoxFlat.new()
+	norm.bg_color = Color("#2A1A12")
+	norm.border_color = Illustrated.BRASS
+	norm.border_width_top = 2
+	norm.border_width_bottom = 2
+	norm.border_width_right = 2
+	norm.border_width_left = 1
+	norm.corner_radius_top_right = 6
+	norm.corner_radius_bottom_right = 6
+	norm.content_margin_left = 2.0
+	norm.content_margin_right = 2.0
+	norm.content_margin_top = 4.0
+	norm.content_margin_bottom = 4.0
+	var hov := norm.duplicate() as StyleBoxFlat
+	hov.bg_color = Color("#3D2619")
+	hov.border_color = Color("#F0CF78")
+	var prs := norm.duplicate() as StyleBoxFlat
+	prs.bg_color = Color("#4A2E1C")
+	prs.border_color = Color("#F0CF78")
+	b.add_theme_stylebox_override(&"normal", norm)
+	b.add_theme_stylebox_override(&"hover", hov)
+	b.add_theme_stylebox_override(&"pressed", prs)
+	b.add_theme_stylebox_override(&"hover_pressed", hov)
+	b.add_theme_stylebox_override(&"focus", RosewoodTheme.focus_ring(Illustrated.BONE, RosewoodTheme.FOCUS_INNER))
+	b.add_theme_font_size_override(&"font_size", 13 if is_compact else 15)
+	b.add_theme_color_override(&"font_color", Illustrated.BRASS)
+	b.add_theme_color_override(&"font_hover_color", Color("#FFF3D0"))
+	b.add_theme_color_override(&"font_pressed_color", Color("#FFF5D6"))
+	b.add_theme_color_override(&"font_hover_pressed_color", Color("#FFF5D6"))
+
+
 ## The armed Cancel-first confirm's action ("" when none), for tests and EscRouter.
 func armed() -> String:
 	return str(_armed.get("action", ""))
 
 
-## True when any inline drawer (Pledge Stepper or Commission Kind Picker) is expanded.
+## True when any inline drawer (Pledge Stepper, Commission Kind Picker, or Visual Build Picker) is expanded.
 func has_open_drawer() -> bool:
-	return _pledge_open_for != "" or _commission_open_for != ""
+	return _pledge_open_for != "" or _commission_open_for != "" or _build_picker_open
 
 
-## Scrolls directly to [code]P3 Works[/code] and focuses the matching Great Project card heading
+## Opens the EU4 Works Wing (or scrolls to stacked Works on narrow viewports) and focuses the matching Great Project
 ## when [param focus_place_id] is provided (far-map emblem & Chronicle deep-link arrival).
 func scroll_to_works(focus_place_id: String = "") -> void:
 	_pending_focus_place_id = focus_place_id
+	if focus_place_id != "":
+		select_great_project(focus_place_id)
+	if not _is_stacked_wing():
+		set_works_wing_open(true)
 	jump_to("works")
 	if focus_place_id != "" and _gp_card_headings.has(focus_place_id):
 		var target: Control = _gp_card_headings[focus_place_id] as Control
 		if is_instance_valid(target):
-			scroll.scroll_vertical = int(_y_in_body(target))
+			_wing_scroll.scroll_vertical = 0
 			target.grab_focus()
 			if is_inside_tree():
 				await get_tree().process_frame
 				await get_tree().process_frame
 				if is_instance_valid(target) and target.is_inside_tree():
-					scroll.scroll_vertical = int(_y_in_body(target))
 					target.grab_focus()
 
 
-## Runs the 5-step ProvinceWindow EscRouter unwind:
+## Runs the 6-step ProvinceWindow EscRouter unwind:
 ## 1. Blur/cancel focused Pledge SpinBox or active IME (leaving stepper open).
 ## 2. Close top TooltipLayer level (when [param tooltip_layer] is supplied).
 ## 3. Disarm any armed Cancel-first Confirm in place (returning focus to parent trigger).
-## 4. Collapse any open inline Pledge Stepper or Commission Kind Picker.
-## 5. Return false so the host closes ProvinceWindow.
+## 4. Collapse any open inline Pledge Stepper, Commission Kind Picker, Visual Build Picker, or building selection.
+## 5. Close the EU4 Works Wing (returning focus to the hinged brass toggle tab).
+## 6. Return false so the host closes ProvinceWindow.
 func handle_escape(tooltip_layer: TooltipLayer = null) -> bool:
 	var vp: Viewport = get_viewport()
 	if InputGuards.is_text_input_active(vp):
@@ -93,8 +350,8 @@ func handle_escape(tooltip_layer: TooltipLayer = null) -> bool:
 	return cancel_inline()
 
 
-## Disarms an armed Cancel-first Confirm in place first, then collapses any open inline chooser/stepper.
-## Returns true when one layer was unwound without closing the panel.
+## Disarms an armed Cancel-first Confirm in place first, then collapses any open inline chooser/stepper,
+## then closes the open Works Wing. Returns true when one layer was unwound without closing ProvinceWindow.
 func cancel_inline() -> bool:
 	if not _armed.is_empty():
 		var ret_key: String = str(_armed.get("return_key", ""))
@@ -114,6 +371,19 @@ func cancel_inline() -> bool:
 		_rebuild_in_place()
 		_focus_trigger_key("work:" + pid)
 		return true
+	if _build_picker_open:
+		_build_picker_open = false
+		_rebuild_in_place()
+		_focus_trigger_key("empty_slot")
+		return true
+	if _selected_building_key != "":
+		_selected_building_key = ""
+		_rebuild_in_place()
+		return true
+	if _works_wing_open:
+		set_works_wing_open(false)
+		focus_later(_wing_toggle)
+		return true
 	return false
 
 
@@ -127,19 +397,27 @@ func _focus_trigger_key(ret_key: String) -> void:
 
 func _rebuild_in_place() -> void:
 	var y: int = scroll.scroll_vertical
+	var wy: int = _wing_scroll.scroll_vertical
 	super.show_view(view, "", locked)
 	scroll.set_deferred("scroll_vertical", y)
+	_wing_scroll.set_deferred("scroll_vertical", wy)
 
 
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	var pid_num: int = int(v.get("id", -1))
 	if pid_num != _last_province_id:
 		_last_province_id = pid_num
+		_gp_active_index = 0
 		_pledge_open_for = ""
 		_commission_open_for = ""
+		_selected_building_key = ""
+		_build_picker_open = false
 		_armed = {}
 		_pledge_amounts.clear()
+	if section == "works" and not _is_stacked_wing():
+		_works_wing_open = true
 	super.show_view(v, section, is_locked)
+	_sync_wing_chrome()
 
 
 func kind() -> String:
@@ -192,12 +470,20 @@ static func _collect_text(node: Node, out: Array, skip_first_heading: bool = fal
 
 
 func jump_to(key: String) -> void:
+	if key == "works" and not _is_stacked_wing():
+		set_works_wing_open(true)
 	for k in _tab_buttons:
 		var b: Button = _tab_buttons[k]
 		if is_instance_valid(b):
 			var is_sel: bool = str(k) == key
 			b.button_pressed = is_sel
 			b.accessibility_name = (_t("ui.province.jump_to", {"p0": b.text})) + ((", " + _t("ui.dao_do.selected")) if is_sel else "")
+	if key == "works" and not _is_stacked_wing():
+		_wing_scroll.scroll_vertical = 0
+		var wh: Control = _headings.get("works") as Control
+		if wh != null and is_instance_valid(wh) and wh.is_visible_in_tree():
+			wh.grab_focus()
+		return
 	super.jump_to(key)
 
 
@@ -207,10 +493,16 @@ func _build() -> void:
 	_tab_buttons.clear()
 	_gp_card_headings.clear()
 	_gp_trigger_btns.clear()
+	for c in _wing_box.get_children():
+		_wing_box.remove_child(c)
+		c.queue_free()
 	var v: Dictionary = view
 	add_theme_constant_override("separation", 3 if compact else 6)
+	_left_col.add_theme_constant_override("separation", 3 if compact else 6)
 	header.add_theme_constant_override("separation", 2 if compact else 6)
 	if v.is_empty() or bool(v.get("gone", false)):
+		_wing_panel.visible = false
+		_hinge_wrap.visible = false
 		var msg := Label.new()
 		msg.name = "ProvinceUnavailable"
 		msg.text = _t_dyn("This province record is unavailable.")
@@ -223,8 +515,14 @@ func _build() -> void:
 	var g: VBoxContainer = Illustrated.ground(body, 4 if compact else 8)
 	if compact and g.get_parent() is PanelContainer:
 		(g.get_parent() as PanelContainer).add_theme_stylebox_override("panel", Illustrated.box(Illustrated.GROUND, Illustrated.BRASS_DIM, 1, 4.0, 3))
+	var stacked: bool = _is_stacked_wing()
 	for sk in SECTIONS:
 		var key: String = str(sk[0])
+		if key == "works" and not stacked:
+			# Mount P3 Works inside the EU4 side-by-side slide-out wing; register heading/order for section_keys().
+			_build_works_wing(v, _wing_box)
+			_section_boxes["works"] = _wing_box
+			continue
 		var box: VBoxContainer = section_in(g, key, _t_dyn(str(sk[1])))
 		if compact:
 			box.add_theme_constant_override("separation", 3)
@@ -240,11 +538,12 @@ func _build() -> void:
 			"economy":
 				_build_economy(v, box)
 			"works":
-				_build_works(v, box)
+				_build_works_wing(v, box)
 			"modifiers":
 				_build_modifiers(v, box)
 			_:
 				_build_bbcode_section(v, key, box)
+	_sync_wing_chrome()
 
 
 func _build_banner(v: Dictionary) -> void:
@@ -262,57 +561,76 @@ func _build_banner(v: Dictionary) -> void:
 		tex = PortraitPicker.place_painting(int(cid))
 		if tex != null:
 			break
-	var h: float = 76.0 if compact else 142.0
-	_picture = Illustrated.framed(tex, Vector2(0, h), _t("ui.illus.no_painting_yet"))
-	_picture.name = "Banner"
-	header.add_child(_picture)
-	# Overlaid dark rosewood/brass cartouche (SectWindow hero pattern): keeps Overview + Land above the fold at 720p
+	# Unified 2-band EU4-style province header: carved rosewood title bar ABOVE 100% unobstructed landscape painting.
+	var group := VBoxContainer.new()
+	group.name = "ProvinceBannerGroup"
+	group.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	group.add_theme_constant_override("separation", 0)
+	header.add_child(group)
+
 	var plate := PanelContainer.new()
 	plate.name = "BannerPlate"
-	var psb: StyleBoxFlat = Illustrated.box(Color(0.11, 0.07, 0.05, 0.86), Illustrated.BRASS, 1, 4.0 if compact else 8.0, 2)
-	if compact:
-		psb.content_margin_left = 7.0
-		psb.content_margin_right = 7.0
-		psb.content_margin_top = 2.0
-		psb.content_margin_bottom = 3.0
+	plate.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var psb := StyleBoxFlat.new()
+	psb.bg_color = Color("#261710")
+	psb.border_color = Illustrated.BRASS
+	psb.border_width_top = 2
+	psb.border_width_left = 2
+	psb.border_width_right = 2
+	psb.border_width_bottom = 1
+	psb.corner_radius_top_left = 3
+	psb.corner_radius_top_right = 3
+	psb.corner_radius_bottom_left = 0
+	psb.corner_radius_bottom_right = 0
+	psb.content_margin_left = 7.0 if compact else 10.0
+	psb.content_margin_right = 7.0 if compact else 10.0
+	psb.content_margin_top = 3.0 if compact else 5.0
+	psb.content_margin_bottom = 3.0 if compact else 5.0
 	plate.add_theme_stylebox_override("panel", psb)
-	plate.size_flags_horizontal = Control.SIZE_EXPAND_FILL if compact else Control.SIZE_SHRINK_BEGIN
-	plate.size_flags_vertical = Control.SIZE_SHRINK_END
-	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var pc := VBoxContainer.new()
 	pc.add_theme_constant_override("separation", 0 if compact else 1)
-	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	plate.add_child(pc)
 	if han != "" or gloss != "":
 		var hl := Label.new()
 		hl.name = "BannerHan"
 		hl.text = han + ("  ·  " + gloss if gloss != "" else "")
 		hl.theme_type_variation = &"WoodLabel"
-		hl.add_theme_color_override("font_color", Illustrated.BONE)
-		hl.add_theme_font_size_override("font_size", 13 if compact else 16)
-		hl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hl.add_theme_color_override("font_color", Color("#F6EAD0"))
+		hl.add_theme_font_size_override("font_size", 13 if compact else 15)
+		hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		pc.add_child(hl)
 	var sub := Label.new()
 	sub.name = "BannerSub"
 	sub.text = sub_text
 	sub.theme_type_variation = &"WoodLabel"
 	sub.add_theme_color_override("font_color", Color(Illustrated.BONE, 0.88))
-	sub.add_theme_font_size_override("font_size", 11 if compact else 14)
+	sub.add_theme_font_size_override("font_size", 11 if compact else 13)
 	if compact:
 		sub.add_theme_constant_override("line_spacing", -1)
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sub.custom_minimum_size = Vector2(180 if compact else 320, 0)
-	sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pc.add_child(sub)
-	var pad := MarginContainer.new()
-	pad.add_theme_constant_override("margin_left", 6 if compact else 12)
-	pad.add_theme_constant_override("margin_right", 6 if compact else 12)
-	pad.add_theme_constant_override("margin_top", 4 if compact else 0)
-	pad.add_theme_constant_override("margin_bottom", 4 if compact else 10)
-	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pad.add_child(plate)
-	_picture.add_child(pad)
+	group.add_child(plate)
+
+	var h: float = 76.0 if compact else 142.0
+	_picture = Illustrated.framed(tex, Vector2(0, h), _t("ui.illus.no_painting_yet"))
+	_picture.name = "Banner"
+	_picture.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var fsb := StyleBoxFlat.new()
+	fsb.bg_color = Color("#1A110B")
+	fsb.border_color = Illustrated.BRASS
+	fsb.border_width_top = 1
+	fsb.border_width_left = 2
+	fsb.border_width_right = 2
+	fsb.border_width_bottom = 2
+	fsb.corner_radius_top_left = 0
+	fsb.corner_radius_top_right = 0
+	fsb.corner_radius_bottom_left = 3
+	fsb.corner_radius_bottom_right = 3
+	fsb.set_content_margin_all(2.0)
+	_picture.add_theme_stylebox_override("panel", fsb)
+	group.add_child(_picture)
 
 
 func _build_section_tabs() -> HBoxContainer:
@@ -668,29 +986,124 @@ static func group_buildings(buildings: Array) -> Array:
 	return groups
 
 
-func _build_works(v: Dictionary, box: VBoxContainer) -> void:
+## Builds the EU4-style Buildings & Great Projects wing (3 stacked sections: Great Projects, 4-col Buildings,
+## and 2x3 Province Values) inside [param box]. Registers the "works" heading for [method section_keys].
+func _build_works_wing(v: Dictionary, box: VBoxContainer) -> void:
+	# Wing heading bar (registers "works" in section_keys() and gives a crisp EU4 brass title + close button)
+	var wh_row := HBoxContainer.new()
+	wh_row.name = "WorksWingHeader"
+	wh_row.add_theme_constant_override("separation", 6)
+	box.add_child(wh_row)
+	var wh := Label.new()
+	wh.name = "WorksWingTitle"
+	wh.text = ("%s & %s" % [_t("ui.province.buildings"), _t_dyn("Works")]).to_upper()
+	wh.theme_type_variation = &"RowLabel"
+	wh.focus_mode = Control.FOCUS_ALL
+	wh.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	wh.add_theme_color_override(&"font_color", Illustrated.BRASS)
+	wh.add_theme_font_size_override(&"font_size", 12 if compact else 13)
+	wh.accessibility_name = _t_dyn("Works")
+	wh_row.add_child(wh)
+	if not _headings.has("works"):
+		_headings["works"] = wh
+		_heading_order.append("works")
+	if not _is_stacked_wing():
+		var close_w := Button.new()
+		close_w.name = "WorksWingCloseBtn"
+		close_w.text = "◂"
+		close_w.custom_minimum_size = Vector2(24, 24)
+		close_w.accessibility_name = _t("ui.focus.close")
+		TooltipLayer.set_tip(close_w, {"title": _t_dyn("Works"), "summary": _t("ui.focus.close_esc")})
+		_style_compact_brass_button(close_w)
+		close_w.pressed.connect(func(): set_works_wing_open(false))
+		wh_row.add_child(close_w)
+
+	var wing_rule := ColorRect.new()
+	wing_rule.color = Color(Illustrated.BRASS, 0.55)
+	wing_rule.custom_minimum_size = Vector2(0, 1)
+	box.add_child(wing_rule)
+
+	# Section A (Top): Great Projects — omitted at 0 px when great_projects is empty
 	_build_great_projects(v, box)
+
+	# Section B (Middle): 4-Column Illustrated Buildings Slot Grid + Inline Action Strip / Visual Build Picker
+	_build_buildings_section(v, box)
+
+	# Section C (Bottom): 2x3 Compact Province Values Stat Grid
+	_build_province_values_section(v, box)
+
+
+static func _style_compact_brass_button(b: Button) -> void:
+	var norm := StyleBoxFlat.new()
+	norm.bg_color = Color("#2A1A12")
+	norm.border_color = Illustrated.BRASS
+	norm.set_border_width_all(1)
+	norm.set_corner_radius_all(3)
+	norm.content_margin_left = 5.0
+	norm.content_margin_right = 5.0
+	norm.content_margin_top = 2.0
+	norm.content_margin_bottom = 2.0
+	var hov := norm.duplicate() as StyleBoxFlat
+	hov.bg_color = Color("#3D2619")
+	hov.border_color = Color("#F0CF78")
+	var prs := norm.duplicate() as StyleBoxFlat
+	prs.bg_color = Color("#1C110B")
+	var dis := norm.duplicate() as StyleBoxFlat
+	dis.bg_color = Color("#21150F")
+	dis.border_color = Color(Illustrated.SEPIA, 0.7)
+	b.add_theme_stylebox_override(&"normal", norm)
+	b.add_theme_stylebox_override(&"hover", hov)
+	b.add_theme_stylebox_override(&"pressed", prs)
+	b.add_theme_stylebox_override(&"hover_pressed", prs)
+	b.add_theme_stylebox_override(&"disabled", dis)
+	b.add_theme_stylebox_override(&"focus", RosewoodTheme.focus_ring(Illustrated.BONE, RosewoodTheme.FOCUS_INNER))
+	b.add_theme_color_override(&"font_color", Illustrated.BONE)
+	b.add_theme_color_override(&"font_hover_color", Color("#FFF3D0"))
+	b.add_theme_color_override(&"font_pressed_color", Illustrated.BRASS)
+	b.add_theme_color_override(&"font_disabled_color", Color("#9E8E72"))
+
+
+func _build_buildings_section(v: Dictionary, box: VBoxContainer) -> void:
 	var st: Dictionary = v.get("stats", {})
 	var b: Array = Array(st.get("buildings", []))
 	var slots: int = int(st.get("slots", 0))
+	var orders: Array = Array(v.get("orders", []))
+	var orders_by_kind: Dictionary = {}
+	for raw_o in orders:
+		if raw_o is Dictionary:
+			var od: Dictionary = raw_o as Dictionary
+			orders_by_kind[str(od.get("kind", ""))] = od
 	var over_cap: bool = b.size() > slots
-	var body_fs: int = 13 if compact else 14
-	var sub_fs: int = 12 if compact else 13
+	var body_fs: int = 12 if compact else 13
+	var sub_fs: int = 11 if compact else 12
+
+	var sec_panel := PanelContainer.new()
+	sec_panel.name = "BuildingsSection"
+	sec_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var spsb := Illustrated.recess(Illustrated.PAPER, Color(Illustrated.BRASS_DIM, 0.85), 1, 5.0 if compact else 6.0, 3)
+	sec_panel.add_theme_stylebox_override(&"panel", spsb)
+	box.add_child(sec_panel)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 4 if compact else 5)
+	sec_panel.add_child(col)
+
+	# Header: BUILDINGS + used / slots + optional OverCap badge
 	var hdr_row := HBoxContainer.new()
 	hdr_row.name = "BuildingsHeader"
 	hdr_row.add_theme_constant_override("separation", 6)
-	box.add_child(hdr_row)
+	col.add_child(hdr_row)
 	var hdr := Label.new()
 	hdr.name = "BuildingsCount"
-	hdr.text = "%s  %d / %d" % [_t("ui.province.buildings"), b.size(), slots]
+	hdr.text = "%s  %d / %d" % [_t("ui.province.buildings").to_upper(), b.size(), slots]
 	hdr.theme_type_variation = &"RowLabel"
-	hdr.add_theme_font_size_override("font_size", body_fs)
+	hdr.add_theme_font_size_override(&"font_size", body_fs)
 	hdr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hdr_row.add_child(hdr)
 	if over_cap:
 		var severe: bool = slots <= 0 or b.size() >= slots * 2
 		var over_col: Color = Illustrated.CINNABAR if severe else Color("#7A4A10")
-		hdr.add_theme_color_override("font_color", over_col)
+		hdr.add_theme_color_override(&"font_color", over_col)
 		var over_badge := _badge(_t("ui.province.over_cap"), over_col, Illustrated.BONE, compact)
 		over_badge.name = "OverCapBadge"
 		TooltipLayer.set_tip(over_badge, {
@@ -699,184 +1112,681 @@ func _build_works(v: Dictionary, box: VBoxContainer) -> void:
 			"summary": _t("ui.province.this_province_holds_more_buildings_than_its"),
 		})
 		hdr_row.add_child(over_badge)
+
+	# 4-Column EU4 Illustrated Building Slot Grid
+	var tile_px: int = 54 if compact else 62
+	var grid := GridContainer.new()
+	grid.name = "BuildingsGrid"
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 4 if compact else 5)
+	grid.add_theme_constant_override("v_separation", 4 if compact else 5)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_child(grid)
+
 	var grouped: Array = group_buildings(b)
+	var selected_entry: Dictionary = {}
 	for gi in grouped.size():
 		var entry: Dictionary = grouped[gi]
 		var it: Dictionary = entry["item"]
 		var count: int = int(entry["count"])
-		var lv: int = int(it.get("level", 1))
-		var card := PanelContainer.new()
-		card.name = "BuildingCard_%d" % gi
-		var bsb := Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.6), 1, 4.0 if compact else 5.0, 2)
-		if compact:
-			bsb.content_margin_top = 3.0
-			bsb.content_margin_bottom = 3.0
-		card.add_theme_stylebox_override("panel", bsb)
-		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		box.add_child(card)
-		var bcol := VBoxContainer.new()
-		bcol.add_theme_constant_override("separation", 2 if compact else 3)
-		card.add_child(bcol)
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 6 if compact else 8)
-		bcol.add_child(row)
-		var left := HFlowContainer.new()
-		left.add_theme_constant_override("h_separation", 5 if compact else 6)
-		left.add_theme_constant_override("v_separation", 2)
-		left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(left)
-		var nm := Label.new()
-		nm.name = "BuildingName"
-		nm.text = _t_dyn(str(it.get("name", it.get("kind", ""))))
-		nm.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		nm.autowrap_mode = TextServer.AUTOWRAP_OFF
-		nm.add_theme_color_override("font_color", Illustrated.INK)
-		nm.add_theme_font_size_override("font_size", body_fs)
-		left.add_child(nm)
-		if count > 1:
-			var mult_badge := _badge("×%d" % count, Color("#5E4316"), Color("#FFF5D6"), compact)
-			mult_badge.name = "CountBadge"
-			mult_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			left.add_child(mult_badge)
-		var lv_lbl := Label.new()
-		lv_lbl.name = "BuildingLevel"
-		lv_lbl.text = "· " + (_t("ui.abode.level", {"p0": lv}))
-		lv_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		lv_lbl.add_theme_color_override("font_color", Color(Illustrated.INK, 0.72))
-		lv_lbl.add_theme_font_size_override("font_size", sub_fs)
-		left.add_child(lv_lbl)
-		var pips := Label.new()
-		pips.name = "BuildingPips"
-		pips.text = level_pips(lv)
-		pips.add_theme_color_override("font_color", Illustrated.GILT)
-		pips.add_theme_font_size_override("font_size", body_fs)
-		pips.size_flags_horizontal = Control.SIZE_SHRINK_END
-		pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(pips)
-		var state_s: String = str(it.get("state", "active"))
-		if state_s != "active":
-			var st_lbl: String = _state_plain(it)
-			var bg: Color = Illustrated.CINNABAR if state_s in ["ruined", "unpaid"] else Color("#5E4316")
-			var badge := _badge(st_lbl, bg, Illustrated.BONE, compact)
-			badge.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-			bcol.add_child(badge)
-		elif str(it.get("kind", "")) == "talisman_hall":
-			var open_ts := Button.new()
-			open_ts.name = "OpenTalismanWorkshop_talisman_hall"
-			open_ts.text = _t("ui.abode.open_talisman_workshop")
-			open_ts.theme_type_variation = &"TextButton"
-			open_ts.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-			open_ts.accessibility_name = _t("ui.province.open_talisman_workshop_from_talisman_hall")
-			TooltipLayer.set_tip(open_ts, {
-				"title": _t("ui.abode.talisman_workshop"),
-				"summary": _t("ui.province.open_the_talisman_workshop_tab_1_with_this_t"),
-			})
-			open_ts.pressed.connect(func(): open_requested.emit("talismans", "tab:0|return:map", ""))
-			bcol.add_child(open_ts)
-	for i in maxi(0, slots - b.size()):
-		var slot_card := PanelContainer.new()
-		slot_card.add_theme_stylebox_override("panel", Illustrated.recess(Color(Illustrated.PAPER_TILE, 0.55), Color(Illustrated.BRASS_DIM, 0.45), 1, 3.0 if compact else 4.0, 2))
-		slot_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var el := Label.new()
-		el.text = _t("ui.province.empty_slot")
-		el.add_theme_color_override("font_color", Color(Illustrated.INK, 0.72))
-		el.add_theme_font_size_override("font_size", sub_fs)
-		slot_card.add_child(el)
-		box.add_child(slot_card)
-	var orders: Array = Array(v.get("orders", []))
-	if not orders.is_empty():
-		var sep := ColorRect.new()
-		sep.color = Color(Illustrated.BRASS_DIM, 0.45)
-		sep.custom_minimum_size = Vector2(0, 1)
-		box.add_child(sep)
-		var oh := Label.new()
-		oh.text = _t("ui.province.fund_for_your_sect")
-		oh.theme_type_variation = &"RowLabel"
-		oh.add_theme_font_size_override("font_size", body_fs)
-		box.add_child(oh)
-		for o in orders:
-			var ocard := PanelContainer.new()
-			var osb := Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.7), 1, 5.0 if compact else 6.0, 2)
-			if compact:
-				osb.content_margin_top = 4.0
-				osb.content_margin_bottom = 4.0
-			ocard.add_theme_stylebox_override("panel", osb)
-			ocard.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			box.add_child(ocard)
-			var orow := HBoxContainer.new()
-			orow.add_theme_constant_override("separation", 6 if compact else 8)
-			ocard.add_child(orow)
-			var info := VBoxContainer.new()
-			info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			info.add_theme_constant_override("separation", 1)
-			orow.add_child(info)
-			var what: String = _t("ui.province.repair_level_d" if bool(o.get("repair", false)) else "ui.province.level_d", {"p0": int(o.get("level", 1))})
-			var price: String = _t("ui.province.linh_thach", {"p0": int(o.get("cost", 0))})
-			var title := Label.new()
-			title.text = "%s, %s" % [_t_dyn(str(o.get("name", o.kind))), what]
-			title.add_theme_color_override("font_color", Illustrated.INK)
-			title.add_theme_font_size_override("font_size", body_fs)
-			title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			info.add_child(title)
-			var cost_l := Label.new()
-			cost_l.text = price
-			cost_l.theme_type_variation = &"RowLabel"
-			cost_l.add_theme_color_override("font_color", Illustrated.GILT)
-			cost_l.add_theme_font_size_override("font_size", sub_fs)
-			info.add_child(cost_l)
-			var okind: String = str(o.kind)
-			var affordable: bool = bool(o.get("affordable", false))
-			var fund_key: String = "fund:" + okind
-			if str(_armed.get("key", "")) == fund_key:
-				var fwrap := VBoxContainer.new()
-				fwrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				fwrap.add_theme_constant_override("separation", 4)
-				orow.add_child(fwrap)
-				_build_confirm_in_place(fwrap)
-			else:
-				var btn := Button.new()
-				btn.name = "Fund_" + okind
-				btn.text = _t("ui.province.fund") if affordable else _t("ui.province.too_costly")
-				btn.theme_type_variation = &"CommitButton" if affordable and not locked else &""
-				btn.disabled = locked or not affordable
-				btn.custom_minimum_size = Vector2(74 if compact else 90, 32)
-				btn.add_theme_font_size_override("font_size", sub_fs)
-				btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-				if not affordable:
-					TooltipLayer.set_tip(btn, {"title": _t("ui.province.fund"), "summary": _t("ui.province.not_enough_linh_thach", {"p0": price})})
-				elif locked:
-					TooltipLayer.set_tip(btn, {"title": _t("ui.province.fund"), "summary": _t("ui.window.locked_event_waits")})
-				var prov_rid: String = Provinces.rid(int(v.get("id", 0)))
-				var order_title: String = "%s, %s" % [_t_dyn(str(o.get("name", o.kind))), what]
-				var confirm_prompt: String = "%s — %s" % [order_title, price]
-				btn.pressed.connect(_arm_confirm.bind({
-					"key": fund_key,
-					"action": "fund_building",
-					"args": [prov_rid, okind],
-					"text": confirm_prompt,
-					"confirm_label": _t("ui.dao_do.confirm"),
-					"return_key": fund_key,
-				}))
-				_gp_trigger_btns[fund_key] = btn
-				if locked and affordable:
-					var lrow := HBoxContainer.new()
-					lrow.name = "LockedFundRow_" + okind
-					lrow.add_theme_constant_override("separation", 6)
-					lrow.add_child(btn)
-					var lbadge: PanelContainer = lock_badge({"title": _t("ui.province.fund"), "summary": _t("ui.window.locked_event_waits")}, _loc())
-					lrow.add_child(lbadge)
-					btn.set_meta(&"lock_badge", lbadge)
-					orow.add_child(lrow)
-				else:
-					orow.add_child(btn)
+		var bkey: String = "%s|%d|%s|%d" % [str(it.get("kind", "")), int(it.get("level", 1)), str(it.get("state", "active")), gi]
+		var is_sel: bool = _selected_building_key == bkey
+		if is_sel:
+			selected_entry = {"entry": entry, "key": bkey, "index": gi}
+		var tile: Control = _make_building_tile(it, count, gi, bkey, is_sel, tile_px, orders_by_kind)
+		grid.add_child(tile)
+
+	var open_empty: int = maxi(0, slots - b.size())
+	for ei in open_empty:
+		var etile: Control = _make_empty_slot_tile(ei, tile_px)
+		grid.add_child(etile)
+
+	# Fill remaining cells cleanly to 8 (or 12) locked future slots like EU4
+	var shown_count: int = grouped.size() + open_empty
+	var target_total: int = 8 if shown_count <= 8 else (12 if shown_count <= 12 else ((shown_count + 3) / 4) * 4)
+	var locked_count: int = maxi(0, target_total - shown_count)
+	var base_dev: int = int(st.get("development", 0))
+	for li in locked_count:
+		var req_dev: int = maxi(base_dev + (li + 1) * 5, (slots + li + 1) * 5)
+		grid.add_child(_make_locked_slot_tile(li, req_dev, tile_px))
+
+	# Inline Selected Building Action Strip (shown right under the 4-col grid when a built tile is clicked)
+	var selected_kind: String = ""
+	if not selected_entry.is_empty():
+		selected_kind = str((selected_entry["entry"] as Dictionary).get("item", {}).get("kind", ""))
+		_build_selected_building_strip(v, selected_entry["entry"] as Dictionary, orders_by_kind, col)
+
+	# Visual Build Picker (toggled when clicking an empty '+' slot)
+	if _build_picker_open:
+		_build_visual_build_picker(v, orders, col)
+	elif not orders.is_empty():
+		_build_fund_orders_strip(v, orders, col, selected_kind)
+
 	var infra := Label.new()
+	infra.name = "WorksRoadRiverNote"
 	infra.text = _t("ui.province.road_tiles_river_tiles", {"p0": int(v.get("road_tiles", 0)), "p1": int(v.get("river_tiles", 0))})
 	infra.theme_type_variation = &"RowLabel"
 	infra.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	infra.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	infra.add_theme_color_override("font_color", Color(Illustrated.INK, 0.78))
-	infra.add_theme_font_size_override("font_size", sub_fs)
-	box.add_child(infra)
+	infra.add_theme_color_override(&"font_color", Color(Illustrated.INK, 0.78))
+	infra.add_theme_font_size_override(&"font_size", sub_fs)
+	col.add_child(infra)
+
+
+func _make_building_tile(it: Dictionary, count: int, gi: int, bkey: String, is_sel: bool, tile_px: int, orders_by_kind: Dictionary) -> PanelContainer:
+	var bkind: String = str(it.get("kind", ""))
+	var bname: String = _t_dyn(str(it.get("name", bkind)))
+	var lv: int = int(it.get("level", 1))
+	var state_s: String = str(it.get("state", "active"))
+	var target_lv: int = int(it.get("target", lv + 1))
+
+	var border_c: Color = Color("#F0CF78") if is_sel else Illustrated.BRASS
+	var bg_c: Color = Color("#342115") if is_sel else Color("#241710")
+	var status_glyph: String = ""
+	var status_bg: Color = Color("#14523B")
+	match state_s:
+		"building":
+			if not is_sel:
+				border_c = Color("#5A9BE0")
+			status_glyph = "%ds" % maxi(1, target_lv - lv)
+			status_bg = Color("#1F4580")
+		"unpaid":
+			if not is_sel:
+				border_c = Color("#D48B28")
+			status_glyph = "!"
+			status_bg = Color("#6E4600")
+		"ruined":
+			if not is_sel:
+				border_c = Color("#B52B2B")
+			status_glyph = "✗"
+			status_bg = Illustrated.CINNABAR
+
+	var tile := PanelContainer.new()
+	tile.name = "BuildingTile_%d" % gi
+	tile.custom_minimum_size = Vector2(tile_px, tile_px)
+	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tile.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var tsb := Illustrated.box(bg_c, border_c, 2 if (is_sel or state_s != "active") else 1, 2.0, 4)
+	tile.add_theme_stylebox_override(&"panel", tsb)
+
+	var overlay := Control.new()
+	overlay.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	overlay.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	overlay.clip_contents = true
+	tile.add_child(overlay)
+
+	# Clickable transparent hit button spanning tile
+	var hit := Button.new()
+	hit.name = "BuildingTileBtn_%d" % gi
+	hit.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hit.flat = true
+	var empty_sb := StyleBoxEmpty.new()
+	var hov_sb := StyleBoxFlat.new()
+	hov_sb.bg_color = Color(0.95, 0.85, 0.62, 0.14)
+	hit.add_theme_stylebox_override(&"normal", empty_sb)
+	hit.add_theme_stylebox_override(&"hover", hov_sb)
+	hit.add_theme_stylebox_override(&"pressed", hov_sb)
+	hit.add_theme_stylebox_override(&"focus", RosewoodTheme.focus_ring(Illustrated.BONE, RosewoodTheme.FOCUS_INNER))
+	hit.accessibility_name = "%s · %s" % [bname, _t("ui.abode.level", {"p0": lv})]
+	hit.pressed.connect(func():
+		_selected_building_key = "" if _selected_building_key == bkey else bkey
+		_build_picker_open = false
+		_rebuild_in_place())
+	overlay.add_child(hit)
+
+	# Painted 128x128 building icon (strict ResourceLoader; clean tinted fallback if missing)
+	var icon_tex: Texture2D = building_icon_texture(bkind)
+	var icon_rect := TextureRect.new()
+	icon_rect.name = "BuildingIcon"
+	icon_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	icon_rect.offset_left = 4.0
+	icon_rect.offset_top = 4.0
+	icon_rect.offset_right = -4.0
+	icon_rect.offset_bottom = -4.0
+	icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if icon_tex != null:
+		icon_rect.texture = icon_tex
+		if state_s == "ruined":
+			icon_rect.modulate = Color(0.70, 0.45, 0.45, 0.90)
+		elif state_s == "unpaid":
+			icon_rect.modulate = Color(0.75, 0.68, 0.55, 0.88)
+	else:
+		icon_rect.texture = Illustrated.tex("res://assets/icons/ui/win_provinces.png")
+		icon_rect.modulate = Color(Illustrated.BRASS, 0.72)
+	overlay.add_child(icon_rect)
+
+	# Top-left grouped multiplier badge (xN when count > 1)
+	if count > 1:
+		var mult := PanelContainer.new()
+		mult.name = "CountBadge"
+		mult.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		mult.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		mult.offset_left = 2.0
+		mult.offset_top = 2.0
+		var msb := Illustrated.recess(Color("#5E4316"), Illustrated.BRASS, 1, 2.0, 2)
+		msb.content_margin_left = 3.0
+		msb.content_margin_right = 3.0
+		msb.content_margin_top = 0.0
+		msb.content_margin_bottom = 0.0
+		mult.add_theme_stylebox_override(&"panel", msb)
+		var ml := Label.new()
+		ml.text = "×%d" % count
+		ml.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ml.add_theme_font_size_override(&"font_size", 10)
+		ml.add_theme_color_override(&"font_color", Color("#FFF5D6"))
+		mult.add_child(ml)
+		overlay.add_child(mult)
+
+	# Top-right non-colour status badge (building / unpaid / ruined)
+	if status_glyph != "":
+		var st_p := PanelContainer.new()
+		st_p.name = "BuildingStateGlyph"
+		st_p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		st_p.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		st_p.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		st_p.offset_right = -2.0
+		st_p.offset_top = 2.0
+		var ssb := Illustrated.recess(status_bg, Illustrated.BRASS_DIM, 1, 2.0, 2)
+		ssb.content_margin_left = 3.0
+		ssb.content_margin_right = 3.0
+		ssb.content_margin_top = 0.0
+		ssb.content_margin_bottom = 0.0
+		st_p.add_theme_stylebox_override(&"panel", ssb)
+		var sl := Label.new()
+		sl.text = status_glyph
+		sl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		sl.add_theme_font_size_override(&"font_size", 10)
+		sl.add_theme_color_override(&"font_color", Illustrated.BONE)
+		st_p.add_child(sl)
+		overlay.add_child(st_p)
+
+	# Bottom-right level badge (Lv N)
+	var lv_p := PanelContainer.new()
+	lv_p.name = "BuildingLevelBadge"
+	lv_p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lv_p.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	lv_p.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	lv_p.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	lv_p.offset_right = -2.0
+	lv_p.offset_bottom = -2.0
+	var lsb := Illustrated.recess(Color(0.10, 0.06, 0.04, 0.90), Illustrated.BRASS_DIM, 1, 2.0, 2)
+	lsb.content_margin_left = 4.0
+	lsb.content_margin_right = 4.0
+	lsb.content_margin_top = 0.0
+	lsb.content_margin_bottom = 0.0
+	lv_p.add_theme_stylebox_override(&"panel", lsb)
+	var lvl_lbl := Label.new()
+	lvl_lbl.text = "Lv %d" % lv
+	lvl_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lvl_lbl.add_theme_font_size_override(&"font_size", 10)
+	lvl_lbl.add_theme_color_override(&"font_color", Illustrated.BONE)
+	lv_p.add_child(lvl_lbl)
+	overlay.add_child(lv_p)
+
+	# Structured TooltipLayer breakdown on hover/focus
+	var st_plain: String = _state_plain(it)
+	var tip_lines: Array[String] = [
+		"%s  %s" % [_t("ui.abode.level", {"p0": lv}), level_pips(lv)],
+	]
+	if st_plain != "":
+		tip_lines.append(st_plain)
+	if orders_by_kind.has(bkind):
+		var od: Dictionary = orders_by_kind[bkind] as Dictionary
+		var owhat: String = _t("ui.province.repair_level_d" if bool(od.get("repair", false)) else "ui.province.level_d", {"p0": int(od.get("level", 1))})
+		tip_lines.append("%s: %s (%s)" % [_t("ui.province.fund"), owhat, _t("ui.province.linh_thach", {"p0": int(od.get("cost", 0))})])
+	var tip_dict := {
+		"title": bname + ((" ×%d" % count) if count > 1 else ""),
+		"fact": "Lv %d" % lv,
+		"summary": st_plain if st_plain != "" else _t("ui.province.buildings"),
+		"lines": tip_lines,
+	}
+	TooltipLayer.set_tip(tile, tip_dict)
+	TooltipLayer.set_tip(hit, tip_dict)
+	return tile
+
+
+func _make_empty_slot_tile(ei: int, tile_px: int) -> PanelContainer:
+	var tile := PanelContainer.new()
+	tile.name = "EmptySlotTile_%d" % ei
+	tile.custom_minimum_size = Vector2(tile_px, tile_px)
+	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tile.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var border_c: Color = Illustrated.BRASS if _build_picker_open else Color(Illustrated.BRASS_DIM, 0.75)
+	var tsb := Illustrated.recess(Color("#241710"), border_c, 2 if _build_picker_open else 1, 2.0, 4)
+	tile.add_theme_stylebox_override(&"panel", tsb)
+	var btn := Button.new()
+	btn.name = "EmptySlotBtn_%d" % ei
+	btn.text = "+"
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	btn.flat = true
+	var empty_sb := StyleBoxEmpty.new()
+	var hov_sb := StyleBoxFlat.new()
+	hov_sb.bg_color = Color(0.79, 0.64, 0.35, 0.16)
+	btn.add_theme_stylebox_override(&"normal", empty_sb)
+	btn.add_theme_stylebox_override(&"hover", hov_sb)
+	btn.add_theme_stylebox_override(&"pressed", hov_sb)
+	btn.add_theme_stylebox_override(&"focus", RosewoodTheme.focus_ring(Illustrated.BONE, RosewoodTheme.FOCUS_INNER))
+	btn.add_theme_font_size_override(&"font_size", 22 if compact else 26)
+	btn.add_theme_color_override(&"font_color", Illustrated.BRASS)
+	btn.add_theme_color_override(&"font_hover_color", Color("#FFF3D0"))
+	btn.accessibility_name = _t("ui.province.empty_slot")
+	var etip := {
+		"title": _t("ui.province.empty_slot"),
+		"summary": _t("ui.province.fund_for_your_sect"),
+	}
+	TooltipLayer.set_tip(btn, etip)
+	TooltipLayer.set_tip(tile, etip)
+	btn.pressed.connect(func():
+		_build_picker_open = not _build_picker_open
+		_selected_building_key = ""
+		_rebuild_in_place())
+	if ei == 0:
+		_gp_trigger_btns["empty_slot"] = btn
+	tile.add_child(btn)
+	return tile
+
+
+func _make_locked_slot_tile(li: int, req_dev: int, tile_px: int) -> PanelContainer:
+	var tile := PanelContainer.new()
+	tile.name = "LockedSlotTile_%d" % li
+	tile.custom_minimum_size = Vector2(tile_px, tile_px)
+	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tile.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tile.focus_mode = Control.FOCUS_ALL
+	var tsb := Illustrated.recess(Color("#1A110C"), Color(Illustrated.SEPIA, 0.45), 1, 4.0, 4)
+	tile.add_theme_stylebox_override(&"panel", tsb)
+	var col := VBoxContainer.new()
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 2)
+	tile.add_child(col)
+	var lock_ic := TextureRect.new()
+	lock_ic.name = "LockedSlotIcon"
+	lock_ic.texture = Illustrated.tex("res://assets/icons/ui/status_lock.png")
+	lock_ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	lock_ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	lock_ic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	lock_ic.custom_minimum_size = Vector2(18 if compact else 22, 18 if compact else 22)
+	lock_ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	lock_ic.modulate = Color(Illustrated.BRASS_DIM, 0.72)
+	lock_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(lock_ic)
+	var req_lbl := Label.new()
+	req_lbl.name = "LockedSlotReq"
+	req_lbl.text = "%s %d" % [_t("ui.province.dev"), req_dev]
+	req_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	req_lbl.add_theme_font_size_override(&"font_size", 10)
+	req_lbl.add_theme_color_override(&"font_color", Color(Illustrated.BONE, 0.55))
+	col.add_child(req_lbl)
+	tile.accessibility_name = "%s (%s %d)" % [_t("ui.common.locked"), _t("ui.province.development"), req_dev]
+	TooltipLayer.set_tip(tile, {
+		"title": _t("ui.common.locked"),
+		"fact": "%s %d" % [_t("ui.province.development"), req_dev],
+		"summary": _t("ui.province.built_levels_plus_population_units_a_display"),
+	})
+	return tile
+
+
+func _build_selected_building_strip(v: Dictionary, entry: Dictionary, orders_by_kind: Dictionary, parent: Control) -> void:
+	var it: Dictionary = entry["item"]
+	var count: int = int(entry["count"])
+	var bkind: String = str(it.get("kind", ""))
+	var bname: String = _t_dyn(str(it.get("name", bkind)))
+	var lv: int = int(it.get("level", 1))
+	var state_s: String = str(it.get("state", "active"))
+	var body_fs: int = 12 if compact else 13
+	var sub_fs: int = 11 if compact else 12
+
+	var strip := PanelContainer.new()
+	strip.name = "BuildingActionStrip"
+	strip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	strip.add_theme_stylebox_override(&"panel", Illustrated.recess(Color("#EDE1BE"), Illustrated.BRASS, 1, 6.0, 3))
+	parent.add_child(strip)
+	var scol := VBoxContainer.new()
+	scol.add_theme_constant_override("separation", 4)
+	strip.add_child(scol)
+
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 6)
+	scol.add_child(top)
+	var ic := TextureRect.new()
+	ic.texture = building_icon_texture(bkind) if building_icon_texture(bkind) != null else Illustrated.tex("res://assets/icons/ui/win_provinces.png")
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ic.custom_minimum_size = Vector2(28, 28)
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(ic)
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_theme_constant_override("separation", 1)
+	top.add_child(info)
+	var nm_row := HBoxContainer.new()
+	nm_row.add_theme_constant_override("separation", 5)
+	info.add_child(nm_row)
+	var nm := Label.new()
+	nm.name = "BuildingName"
+	nm.text = bname + ((" ×%d" % count) if count > 1 else "")
+	nm.autowrap_mode = TextServer.AUTOWRAP_OFF
+	nm.add_theme_color_override(&"font_color", Illustrated.INK)
+	nm.add_theme_font_size_override(&"font_size", body_fs)
+	nm_row.add_child(nm)
+	var pips := Label.new()
+	pips.name = "BuildingPips"
+	pips.text = "%s  %s" % [_t("ui.abode.level", {"p0": lv}), level_pips(lv)]
+	pips.add_theme_color_override(&"font_color", Illustrated.GILT)
+	pips.add_theme_font_size_override(&"font_size", sub_fs)
+	info.add_child(pips)
+
+	if state_s != "active":
+		var st_lbl: String = _state_plain(it)
+		var bg: Color = Illustrated.CINNABAR if state_s in ["ruined", "unpaid"] else Color("#5E4316")
+		var badge := _badge(st_lbl, bg, Illustrated.BONE, compact)
+		badge.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		scol.add_child(badge)
+
+	if state_s == "active" and bkind == "talisman_hall":
+		var open_ts := Button.new()
+		open_ts.name = "OpenTalismanWorkshop_talisman_hall"
+		open_ts.text = _t("ui.abode.open_talisman_workshop")
+		open_ts.theme_type_variation = &"TextButton"
+		open_ts.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		open_ts.accessibility_name = _t("ui.province.open_talisman_workshop_from_talisman_hall")
+		TooltipLayer.set_tip(open_ts, {
+			"title": _t("ui.abode.talisman_workshop"),
+			"summary": _t("ui.province.open_the_talisman_workshop_tab_1_with_this_t"),
+		})
+		open_ts.pressed.connect(func(): open_requested.emit("talismans", "tab:0|return:map", ""))
+		scol.add_child(open_ts)
+
+	if orders_by_kind.has(bkind):
+		var od: Dictionary = orders_by_kind[bkind] as Dictionary
+		_build_fund_order_row(v, od, scol, "SelectedFund_")
+
+
+func _build_visual_build_picker(v: Dictionary, orders: Array, parent: Control) -> void:
+	var sub_fs: int = 11 if compact else 12
+	var picker := PanelContainer.new()
+	picker.name = "VisualBuildPicker"
+	picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	picker.add_theme_stylebox_override(&"panel", Illustrated.recess(Color("#EDE1BE"), Illustrated.BRASS, 1, 6.0, 3))
+	parent.add_child(picker)
+	var pcol := VBoxContainer.new()
+	pcol.add_theme_constant_override("separation", 5)
+	picker.add_child(pcol)
+	var phdr := HBoxContainer.new()
+	phdr.add_theme_constant_override("separation", 6)
+	pcol.add_child(phdr)
+	var pt := Label.new()
+	pt.text = _t("ui.province.fund_for_your_sect")
+	pt.theme_type_variation = &"RowLabel"
+	pt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pt.add_theme_font_size_override(&"font_size", 12 if compact else 13)
+	phdr.add_child(pt)
+	var pclose := Button.new()
+	pclose.name = "CloseBuildPickerBtn"
+	pclose.text = "×"
+	pclose.custom_minimum_size = Vector2(24, 24)
+	pclose.accessibility_name = _t("ui.common.dismiss")
+	_style_compact_brass_button(pclose)
+	pclose.pressed.connect(func():
+		_build_picker_open = false
+		_rebuild_in_place())
+	phdr.add_child(pclose)
+	if orders.is_empty():
+		var none_l := Label.new()
+		none_l.text = _t("ui.province.empty_slot")
+		none_l.add_theme_font_size_override(&"font_size", sub_fs)
+		none_l.add_theme_color_override(&"font_color", Color(Illustrated.INK, 0.78))
+		pcol.add_child(none_l)
+		return
+	for o in orders:
+		if o is Dictionary:
+			_build_fund_order_row(v, o as Dictionary, pcol, "Fund_")
+
+
+func _build_fund_orders_strip(v: Dictionary, orders: Array, parent: Control, skip_kind: String = "") -> void:
+	var visible_orders: Array = []
+	for o in orders:
+		if o is Dictionary and (skip_kind == "" or str((o as Dictionary).get("kind", "")) != skip_kind):
+			visible_orders.append(o)
+	if visible_orders.is_empty():
+		return
+	var sep := ColorRect.new()
+	sep.color = Color(Illustrated.BRASS_DIM, 0.45)
+	sep.custom_minimum_size = Vector2(0, 1)
+	parent.add_child(sep)
+	var oh := Label.new()
+	oh.name = "FundOrdersHeading"
+	oh.text = _t("ui.province.fund_for_your_sect")
+	oh.theme_type_variation = &"RowLabel"
+	oh.add_theme_font_size_override(&"font_size", 12 if compact else 13)
+	parent.add_child(oh)
+	for o in visible_orders:
+		_build_fund_order_row(v, o as Dictionary, parent, "Fund_")
+
+
+func _build_fund_order_row(v: Dictionary, o: Dictionary, parent: Control, btn_prefix: String) -> void:
+	var body_fs: int = 12 if compact else 13
+	var sub_fs: int = 11 if compact else 12
+	var okind: String = str(o.get("kind", ""))
+	var ocard := PanelContainer.new()
+	var osb := Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.7), 1, 4.0 if compact else 5.0, 2)
+	ocard.add_theme_stylebox_override(&"panel", osb)
+	ocard.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(ocard)
+	var orow := HBoxContainer.new()
+	orow.add_theme_constant_override("separation", 6)
+	ocard.add_child(orow)
+	var oic := TextureRect.new()
+	oic.texture = building_icon_texture(okind) if building_icon_texture(okind) != null else Illustrated.tex("res://assets/icons/ui/win_provinces.png")
+	oic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	oic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	oic.custom_minimum_size = Vector2(28, 28)
+	oic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	orow.add_child(oic)
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_theme_constant_override("separation", 1)
+	orow.add_child(info)
+	var what: String = _t("ui.province.repair_level_d" if bool(o.get("repair", false)) else "ui.province.level_d", {"p0": int(o.get("level", 1))})
+	var price: String = _t("ui.province.linh_thach", {"p0": int(o.get("cost", 0))})
+	var title := Label.new()
+	title.text = "%s, %s" % [_t_dyn(str(o.get("name", okind))), what]
+	title.add_theme_color_override(&"font_color", Illustrated.INK)
+	title.add_theme_font_size_override(&"font_size", body_fs)
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info.add_child(title)
+	var cost_l := Label.new()
+	cost_l.text = price
+	cost_l.theme_type_variation = &"RowLabel"
+	cost_l.add_theme_color_override(&"font_color", Illustrated.GILT)
+	cost_l.add_theme_font_size_override(&"font_size", sub_fs)
+	info.add_child(cost_l)
+	var affordable: bool = bool(o.get("affordable", false))
+	var fund_key: String = "fund:" + okind
+	if str(_armed.get("key", "")) == fund_key:
+		var fwrap := VBoxContainer.new()
+		fwrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		fwrap.add_theme_constant_override("separation", 4)
+		orow.add_child(fwrap)
+		_build_confirm_in_place(fwrap)
+	else:
+		var btn := Button.new()
+		btn.name = btn_prefix + okind
+		btn.text = _t("ui.province.fund") if affordable else _t("ui.province.too_costly")
+		btn.theme_type_variation = &"CommitButton" if affordable and not locked else &""
+		btn.disabled = locked or not affordable
+		btn.custom_minimum_size = Vector2(68 if compact else 82, 30)
+		btn.add_theme_font_size_override(&"font_size", sub_fs)
+		btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		if not affordable:
+			TooltipLayer.set_tip(btn, {"title": _t("ui.province.fund"), "summary": _t("ui.province.not_enough_linh_thach", {"p0": price})})
+		elif locked:
+			TooltipLayer.set_tip(btn, {"title": _t("ui.province.fund"), "summary": _t("ui.window.locked_event_waits")})
+		var prov_rid: String = Provinces.rid(int(v.get("id", 0)))
+		var order_title: String = "%s, %s" % [_t_dyn(str(o.get("name", okind))), what]
+		var confirm_prompt: String = "%s — %s" % [order_title, price]
+		btn.pressed.connect(_arm_confirm.bind({
+			"key": fund_key,
+			"action": "fund_building",
+			"args": [prov_rid, okind],
+			"text": confirm_prompt,
+			"confirm_label": _t("ui.dao_do.confirm"),
+			"return_key": fund_key,
+		}))
+		_gp_trigger_btns[fund_key] = btn
+		if locked and affordable:
+			var lrow := HBoxContainer.new()
+			lrow.name = "LockedFundRow_" + okind
+			lrow.add_theme_constant_override("separation", 4)
+			lrow.add_child(btn)
+			var lbadge: PanelContainer = lock_badge({"title": _t("ui.province.fund"), "summary": _t("ui.window.locked_event_waits")}, _loc())
+			lrow.add_child(lbadge)
+			btn.set_meta(&"lock_badge", lbadge)
+			orow.add_child(lrow)
+		else:
+			orow.add_child(btn)
+
+
+func _build_province_values_section(v: Dictionary, box: VBoxContainer) -> void:
+	var st: Dictionary = v.get("stats", {})
+	var b: Array = Array(st.get("buildings", []))
+	var slots: int = int(st.get("slots", 0))
+	var gps: Array = Array(v.get("great_projects", []))
+	var gp_upkeep: int = 0
+	for raw_gp in gps:
+		if raw_gp is Dictionary:
+			gp_upkeep += int((raw_gp as Dictionary).get("upkeep_season", 0))
+	var bld_upkeep: int = int(st.get("upkeep", st.get("buildings_upkeep", 0)))
+	for raw_b in b:
+		if raw_b is Dictionary:
+			bld_upkeep += int((raw_b as Dictionary).get("upkeep", 0))
+	var total_upkeep: int = gp_upkeep + bld_upkeep
+	var infra_n: int = int(st.get("infrastructure", 0))
+	var usage_n: int = int(st.get("usage", 0))
+	var wild: bool = str(v.get("kind", "")) == "wilderness"
+	var acc: Variant = st.get("access", null)
+	var acc_txt: String = "—" if acc == null else "%d%%" % int(round(float(acc) * 100.0))
+	var dev_n: int = int(st.get("development", 0))
+
+	# Spirit-Qi summary: prefer explicit density/prebuilt_density, else dominant land_qi element
+	var qi_val_txt: String = "—"
+	var qi_tip_lines: Array[String] = []
+	if st.has("density") or v.has("density"):
+		var dv: float = float(st.get("density", v.get("density", 0.0)))
+		qi_val_txt = _loc().fmt.format_decimal(dv, 2)
+	elif st.has("prebuilt_density"):
+		qi_val_txt = "+%s" % _loc().fmt.format_decimal(float(st.get("prebuilt_density", 0.0)), 2)
+	elif v.get("land_qi", null) is Dictionary and not (v["land_qi"] as Dictionary).is_empty():
+		var lqi: Dictionary = v["land_qi"] as Dictionary
+		var best_k: String = ""
+		var best_v: float = -1.0
+		for ek in ["kim", "moc", "thuy", "hoa", "tho"]:
+			if lqi.has(ek):
+				var ev: float = float(lqi[ek])
+				qi_tip_lines.append("%s: %d%%" % [str(_ELEMENT_LABELS.get(ek, ek)), int(round(ev))])
+				if ev > best_v:
+					best_v = ev
+					best_k = ek
+		if best_k != "":
+			qi_val_txt = "%s %d%%" % [str(_ELEMENT_LABELS.get(best_k, best_k)), int(round(best_v))]
+
+	var panel := PanelContainer.new()
+	panel.name = "ProvinceValuesSection"
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.add_theme_stylebox_override(&"panel", Illustrated.recess(Illustrated.PAPER, Color(Illustrated.BRASS_DIM, 0.85), 1, 6.0 if compact else 7.0, 3))
+	box.add_child(panel)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 4 if compact else 5)
+	panel.add_child(col)
+	var hdr := Label.new()
+	hdr.name = "ProvinceValuesHeading"
+	hdr.text = _t_dyn("Province Values").to_upper()
+	hdr.theme_type_variation = &"RowLabel"
+	hdr.add_theme_font_size_override(&"font_size", 12 if compact else 13)
+	col.add_child(hdr)
+
+	var grid := GridContainer.new()
+	grid.name = "ProvinceValuesGrid"
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 4 if compact else 5)
+	grid.add_theme_constant_override("v_separation", 4 if compact else 5)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_child(grid)
+
+	var items: Array = [
+		["slots", _t("ui.abode.slots"), "%d/%d" % [b.size(), slots], "res://assets/icons/ui/win_provinces.png",
+			{"title": _t("ui.abode.slots"), "fact": "%d / %d" % [b.size(), slots], "summary": _t("ui.province.buildings")}],
+		["upkeep", _t("ui.abode.upkeep"), "%s/s" % _fmt_int(total_upkeep), "res://assets/icons/hud/res_linh_thach.png",
+			{"title": _t("ui.abode.upkeep"), "fact": _t("ui.province.linh_thach", {"p0": total_upkeep}),
+				"summary": _t("ui.province.gp.upkeep_priority_note")}],
+		["infra", _t_dyn("Infra"), "—" if wild else "%d/%d" % [infra_n, usage_n], "res://assets/icons/buildings/road.png",
+			{"title": _t("ui.province.market_access"),
+				"fact": "%d / %d" % [infra_n, usage_n],
+				"summary": _t("ui.province.infrastructure_against_usage", {"p0": infra_n, "p1": usage_n})}],
+		["access", _t("ui.province.access"), acc_txt, "res://assets/icons/ui/prov_access.png",
+			{"title": _t("ui.province.market_access"), "fact": acc_txt,
+				"summary": _t("ui.province.market_access_infrastructure_usage_at_most_1")}],
+		["qi", _t("ui.abode.density"), qi_val_txt, "res://assets/icons/hud/res_cultivation.png",
+			{"title": _t("ui.abode.density"), "fact": qi_val_txt,
+				"summary": _t("ui.abode.the_qi_density_you_cultivate_in_at_home_the"), "lines": qi_tip_lines}],
+		["dev", _t("ui.province.dev"), str(dev_n), "res://assets/icons/ui/prov_dev.png",
+			{"title": _t("ui.province.development"), "fact": str(dev_n),
+				"summary": _t("ui.province.built_levels_plus_population_units_a_display")}],
+	]
+	for it in items:
+		var cell := _make_province_value_tile(str(it[0]), str(it[1]), str(it[2]), _load_art_texture(str(it[3])), it[4] as Dictionary)
+		grid.add_child(cell)
+
+
+func _make_province_value_tile(key: String, label_s: String, value_s: String, icon_tex: Texture2D, tip: Dictionary) -> PanelContainer:
+	var tile := PanelContainer.new()
+	tile.name = "PvTile_" + key
+	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tile.focus_mode = Control.FOCUS_ALL
+	var tsb := Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.72), 1, 4.0, 2)
+	tsb.content_margin_top = 3.0
+	tsb.content_margin_bottom = 3.0
+	tile.add_theme_stylebox_override(&"panel", tsb)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 1)
+	tile.add_child(col)
+	var hrow := HBoxContainer.new()
+	hrow.add_theme_constant_override("separation", 3)
+	col.add_child(hrow)
+	if icon_tex != null:
+		var ic := TextureRect.new()
+		ic.name = "TileIcon"
+		ic.texture = icon_tex
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		ic.custom_minimum_size = Vector2(14, 14)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		hrow.add_child(ic)
+	var ll := Label.new()
+	ll.name = "TileLabel"
+	ll.text = label_s
+	ll.theme_type_variation = &"RowLabel"
+	ll.add_theme_font_size_override(&"font_size", 10 if compact else 11)
+	ll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ll.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	hrow.add_child(ll)
+	var vl := Label.new()
+	vl.name = "TileValue"
+	vl.text = value_s
+	vl.theme_type_variation = &"HeadingLabel"
+	vl.add_theme_font_size_override(&"font_size", 11 if value_s.length() >= 8 else (12 if compact else 13))
+	vl.add_theme_color_override(&"font_color", Illustrated.INK)
+	vl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	col.add_child(vl)
+	tile.accessibility_name = "%s %s" % [label_s, value_s]
+	TooltipLayer.set_tip(tile, tip)
+	return tile
 
 
 func _build_modifiers(v: Dictionary, box: VBoxContainer) -> void:
@@ -1366,37 +2276,163 @@ func _build_great_projects(v: Dictionary, box: VBoxContainer) -> void:
 	var gps: Array = Array(v.get("great_projects", []))
 	if gps.is_empty():
 		return
-	var sec := VBoxContainer.new()
+	_gp_active_index = clampi(_gp_active_index, 0, gps.size() - 1)
+	var sec := PanelContainer.new()
 	sec.name = "GreatProjectsSection"
 	sec.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sec.add_theme_constant_override("separation", 5 if compact else 7)
+	sec.add_theme_stylebox_override(&"panel", Illustrated.recess(Illustrated.PAPER, Color(Illustrated.BRASS, 0.85), 1, 5.0 if compact else 6.0, 3))
 	box.add_child(sec)
+	var scol := VBoxContainer.new()
+	scol.add_theme_constant_override("separation", 3 if compact else 4)
+	sec.add_child(scol)
+	var hdr_row := HBoxContainer.new()
+	hdr_row.add_theme_constant_override("separation", 6)
+	scol.add_child(hdr_row)
 	var hdr := Label.new()
 	hdr.name = "GreatProjectsHeading"
 	hdr.text = _t("ui.province.gp.section_title")
 	hdr.theme_type_variation = &"RowLabel"
-	hdr.add_theme_font_size_override(&"font_size", 13 if compact else 14)
+	hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hdr.add_theme_font_size_override(&"font_size", 11 if compact else 12)
 	hdr.add_theme_color_override(&"font_color", Illustrated.GILT)
-	sec.add_child(hdr)
+	hdr_row.add_child(hdr)
 	var slot_note := Label.new()
 	slot_note.name = "GreatProjectsSlotNote"
 	slot_note.text = _t("ui.province.gp.slot_note")
 	slot_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	slot_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	slot_note.add_theme_font_size_override(&"font_size", 12 if compact else 13)
-	slot_note.add_theme_color_override(&"font_color", Color(Illustrated.INK, 0.85))
-	sec.add_child(slot_note)
-	for raw_gp in gps:
-		if raw_gp is Dictionary:
-			_build_gp_card(raw_gp as Dictionary, sec)
-	var div := ColorRect.new()
-	div.name = "GreatProjectsDivider"
-	div.color = Color(Illustrated.BRASS_DIM, 0.55)
-	div.custom_minimum_size = Vector2(0, 1)
-	sec.add_child(div)
+	slot_note.add_theme_font_size_override(&"font_size", 10 if compact else 11)
+	slot_note.add_theme_color_override(&"font_color", Color(Illustrated.INK, 0.78))
+	scol.add_child(slot_note)
+	var active_gp_v: Variant = gps[_gp_active_index]
+	if active_gp_v is Dictionary:
+		_build_gp_card(v, active_gp_v as Dictionary, scol, _gp_active_index, gps.size())
 
 
-func _build_gp_card(gp: Dictionary, parent: Control) -> void:
+## Builds the EU4 circular tier medallions row (1..max_stages + golden +{R} seal) for a Great Project banner.
+func _build_gp_stage_medallions(gp: Dictionary, parent: Control) -> HBoxContainer:
+	var pid: String = str(gp.get("place_id", ""))
+	var kind_s: String = str(gp.get("kind", ""))
+	var stage: int = int(gp.get("stage", 0))
+	var max_stages: int = int(gp.get("max_stages", 0))
+	var eff_stage: int = int(gp.get("effective_stage", 0))
+	var refinement: int = int(gp.get("refinement", 0))
+	var ss: String = str(gp.get("standing_state", "unbuilt"))
+	var damaged_s: int = int(gp.get("damaged_stage", 0))
+	var wp: String = str(gp.get("work_phase", "idle"))
+	var wm: String = str(gp.get("work_mode", ""))
+	var perk_nm: String = _gp_resolve(str(gp.get("perk_name", "gp.kind.%s.perk_name" % kind_s)), kind_s) if kind_s != "" else ""
+	var perk_desc: String = _gp_resolve(str(gp.get("perk_desc", "gp.kind.%s.perk_desc" % kind_s)), "") if kind_s != "" else ""
+	var lever_lines: Array[String] = []
+	for raw_lv in Array(gp.get("lever_breakdowns", [])):
+		if raw_lv is Dictionary:
+			var lvd: Dictionary = raw_lv as Dictionary
+			var lnm: String = _gp_resolve(str(lvd.get("label_key", "")), str(lvd.get("label", "")))
+			var lval: String = str(lvd.get("value_text", ""))
+			if lnm != "":
+				lever_lines.append(("%s: %s" % [lnm, lval]) if lval != "" else lnm)
+
+	var row := HBoxContainer.new()
+	row.name = "GpStageMedallions_" + pid
+	row.add_theme_constant_override("separation", 4 if compact else 5)
+	parent.add_child(row)
+	var diam: int = 24 if compact else 28
+	for si in range(1, max_stages + 1):
+		var med := PanelContainer.new()
+		med.name = "GpStageMedallion_%s_%d" % [pid, si]
+		med.custom_minimum_size = Vector2(diam, diam)
+		med.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		med.focus_mode = Control.FOCUS_ALL
+		med.mouse_filter = Control.MOUSE_FILTER_STOP
+		var sb := StyleBoxFlat.new()
+		sb.set_corner_radius_all(diam / 2)
+		sb.set_content_margin_all(0.0)
+		var fg_c: Color = Color("#C4B38B")
+		var status_s: String = _t("gp.state.unbuilt")
+		if ss == "damaged" and si == damaged_s:
+			sb.bg_color = Color("#4D1515")
+			sb.border_color = Color("#E05347")
+			sb.set_border_width_all(2)
+			fg_c = Illustrated.BONE
+			status_s = _t("gp.state.damaged")
+		elif wp in ["funding", "building"] and wm == "stage" and si == stage + 1:
+			sb.bg_color = Color("#16325C")
+			sb.border_color = Color("#74B8F5")
+			sb.set_border_width_all(2)
+			fg_c = Color("#EBF5FF")
+			status_s = _t("gp.work." + wp)
+		elif si <= eff_stage:
+			sb.bg_color = Color("#5E4316")
+			sb.border_color = Color("#F0CF78")
+			sb.set_border_width_all(2)
+			fg_c = Color("#FFF4D2")
+			status_s = _t("gp.state.intact")
+		elif ss == "unpaid" and si <= stage:
+			sb.bg_color = Color("#312418")
+			sb.border_color = Illustrated.BRASS_DIM
+			sb.set_border_width_all(2)
+			fg_c = Color("#C9B48C")
+			status_s = _t("gp.state.unpaid")
+		else:
+			sb.bg_color = Color("#1A120D")
+			sb.border_color = Color("#5E4930")
+			sb.set_border_width_all(1)
+			fg_c = Color("#9B8667")
+		med.add_theme_stylebox_override(&"panel", sb)
+		var num_l := Label.new()
+		num_l.text = str(si)
+		num_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		num_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		num_l.add_theme_font_size_override(&"font_size", 11 if compact else 12)
+		num_l.add_theme_color_override(&"font_color", fg_c)
+		num_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		med.add_child(num_l)
+		var sk: String = "gp.kind.%s.stage.%d" % [kind_s, si]
+		var st_title: String = _gp_resolve(sk, _t("ui.province.gp.stage_label", {"stage": si, "max_stages": max_stages}))
+		var tip_lines: Array[String] = lever_lines.duplicate()
+		if si == max_stages and perk_nm != "":
+			tip_lines.append("✦ %s — %s" % [perk_nm, perk_desc])
+		med.accessibility_name = "%s (%s)" % [st_title, status_s]
+		TooltipLayer.set_tip(med, {
+			"title": "%d. %s" % [si, st_title],
+			"fact": status_s,
+			"summary": perk_desc if si == max_stages else "",
+			"lines": tip_lines,
+		})
+		row.add_child(med)
+	if refinement >= 1:
+		var seal := PanelContainer.new()
+		seal.name = "GpRefinementBadge_" + pid
+		seal.custom_minimum_size = Vector2(diam + 4, diam)
+		seal.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		seal.focus_mode = Control.FOCUS_ALL
+		seal.mouse_filter = Control.MOUSE_FILTER_STOP
+		var rsb := StyleBoxFlat.new()
+		rsb.bg_color = Color("#6E4B12")
+		rsb.border_color = Color("#F5D67B")
+		rsb.set_border_width_all(2)
+		rsb.set_corner_radius_all(diam / 2)
+		rsb.content_margin_left = 5.0
+		rsb.content_margin_right = 5.0
+		seal.add_theme_stylebox_override(&"panel", rsb)
+		var rl := Label.new()
+		rl.text = "+%d" % refinement
+		rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		rl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		rl.add_theme_font_size_override(&"font_size", 11 if compact else 12)
+		rl.add_theme_color_override(&"font_color", Color("#FFF8DF"))
+		rl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		seal.add_child(rl)
+		TooltipLayer.set_tip(seal, {
+			"title": "%s +%d" % [_t("gp.work.refinement"), refinement],
+			"fact": "+%d" % refinement,
+			"lines": lever_lines,
+		})
+		row.add_child(seal)
+	return row
+
+
+func _build_gp_card(v: Dictionary, gp: Dictionary, parent: Control, gp_idx: int, gp_total: int) -> void:
 	var pid: String = str(gp.get("place_id", ""))
 	var cid: int = int(gp.get("continent_id", -1))
 	var kind_s: String = str(gp.get("kind", ""))
@@ -1417,144 +2453,263 @@ func _build_gp_card(gp: Dictionary, parent: Control) -> void:
 	var wm: String = str(gp.get("work_mode", ""))
 	var seas_left: int = int(gp.get("seasons_left", 0))
 	var look_locked: bool = locked or bool(gp.get("look_only_locked", false))
-	var body_fs: int = 13 if compact else 14
-	var sub_fs: int = 12 if compact else 13
+	var body_fs: int = 12 if compact else 13
+	var sub_fs: int = 11 if compact else 12
 	var title_s: String = _gp_display_title(gp)
+	var place_nm: String = str(gp.get("place_name", pid))
+	var holder_desc: String = _t("ui.province.gp.holder_unheld") if hkind == "unheld" else (_t("ui.abode.monument.holder_own_ground") if is_player_ground else holder_name)
 
-	var card := PanelContainer.new()
+	var card := VBoxContainer.new()
 	card.name = "GreatProjectCard_" + pid
-	card.add_theme_stylebox_override(&"panel", Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 1, 6.0 if compact else 8.0, 3))
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.add_theme_constant_override("separation", 4 if compact else 5)
 	parent.add_child(card)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 4 if compact else 5)
-	card.add_child(col)
 
-	# 1. Focusable Card Title Heading
+	# 1. Carved 3-band Monument Frame: Top Header Bar ABOVE art -> 100% unobstructed pure artwork -> Bottom Control Bar BELOW art.
+	var banner := PanelContainer.new()
+	banner.name = "GreatProjectBanner_" + pid
+	banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var b_edge: Color = Illustrated.CINNABAR if ss == "damaged" else (Illustrated.BRASS_DIM if ss == "unpaid" else Illustrated.BRASS)
+	banner.add_theme_stylebox_override(&"panel", Illustrated.box(Color("#1A110B"), b_edge, 2, 0.0, 3))
+	card.add_child(banner)
+
+	var banner_col := VBoxContainer.new()
+	banner_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	banner_col.add_theme_constant_override("separation", 0)
+	banner.add_child(banner_col)
+
+	# Band 1 (Top Header Bar, ABOVE art): Title, < 1/N > pager, Place link, Maintenance pill, Patron seal, Access badge.
+	var top_bar := PanelContainer.new()
+	top_bar.name = "GpBannerHeader_" + pid
+	top_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var tsb := StyleBoxFlat.new()
+	tsb.bg_color = Color("#261710")
+	tsb.border_color = Color(b_edge, 0.85)
+	tsb.border_width_bottom = 1
+	tsb.content_margin_left = 7.0 if compact else 8.0
+	tsb.content_margin_right = 7.0 if compact else 8.0
+	tsb.content_margin_top = 4.0 if compact else 5.0
+	tsb.content_margin_bottom = 4.0 if compact else 5.0
+	top_bar.add_theme_stylebox_override(&"panel", tsb)
+	banner_col.add_child(top_bar)
+
+	var top_vbox := VBoxContainer.new()
+	top_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_vbox.add_theme_constant_override("separation", 2 if compact else 3)
+	top_bar.add_child(top_vbox)
+
+	var title_row := HBoxContainer.new()
+	title_row.add_theme_constant_override("separation", 4)
+	top_vbox.add_child(title_row)
 	var title_lbl := Label.new()
 	title_lbl.name = "GreatProjectHeading_" + pid
 	title_lbl.text = title_s
 	title_lbl.focus_mode = Control.FOCUS_ALL
-	title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title_lbl.theme_type_variation = &"HeadingLabel"
-	title_lbl.add_theme_color_override(&"font_color", Illustrated.INK)
-	title_lbl.add_theme_font_size_override(&"font_size", 14 if compact else 15)
+	title_lbl.add_theme_color_override(&"font_color", Color("#F6EAD0"))
+	title_lbl.add_theme_font_size_override(&"font_size", 12 if compact else 13)
 	title_lbl.focus_entered.connect(func(): great_project_card_focused.emit(pid))
-	col.add_child(title_lbl)
+	TooltipLayer.set_tip(title_lbl, {"title": title_s, "fact": holder_desc, "summary": place_nm})
+	title_row.add_child(title_lbl)
 	_gp_card_headings[pid] = title_lbl
 
-	# 2. Place Link + [⌖] Camera Jump + Maintenance Pill + Patron Seal + Holder Label
+	if gp_total > 1:
+		var prev_b := Button.new()
+		prev_b.name = "GpCyclePrev"
+		prev_b.text = "<"
+		prev_b.custom_minimum_size = Vector2(22, 22)
+		prev_b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_style_compact_brass_button(prev_b)
+		prev_b.pressed.connect(func():
+			_gp_active_index = (gp_idx - 1 + gp_total) % gp_total
+			_pledge_open_for = ""
+			_commission_open_for = ""
+			_armed = {}
+			_rebuild_in_place())
+		title_row.add_child(prev_b)
+		var cyc_l := Label.new()
+		cyc_l.name = "GpCycleLabel"
+		cyc_l.text = "%d/%d" % [gp_idx + 1, gp_total]
+		cyc_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		cyc_l.add_theme_font_size_override(&"font_size", 11)
+		cyc_l.add_theme_color_override(&"font_color", Illustrated.BONE)
+		title_row.add_child(cyc_l)
+		var next_b := Button.new()
+		next_b.name = "GpCycleNext"
+		next_b.text = ">"
+		next_b.custom_minimum_size = Vector2(22, 22)
+		next_b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_style_compact_brass_button(next_b)
+		next_b.pressed.connect(func():
+			_gp_active_index = (gp_idx + 1) % gp_total
+			_pledge_open_for = ""
+			_commission_open_for = ""
+			_armed = {}
+			_rebuild_in_place())
+		title_row.add_child(next_b)
+
 	var meta_flow := HFlowContainer.new()
+	meta_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	meta_flow.add_theme_constant_override("h_separation", 5)
-	meta_flow.add_theme_constant_override("v_separation", 3)
-	col.add_child(meta_flow)
-	var place_nm: String = str(gp.get("place_name", pid))
+	meta_flow.add_theme_constant_override("v_separation", 2)
+	top_vbox.add_child(meta_flow)
 	var place_link := LinkButton.new()
 	place_link.name = "GpPlaceLink_" + pid
 	place_link.text = place_nm + " ›"
-	LinkStyle.apply(place_link, "person", "neutral", "paper")
-	if not place_link.has_theme_color_override(&"font_color"):
-		for cn in [&"font_color", &"font_focus_color", &"font_pressed_color"]:
-			place_link.add_theme_color_override(cn, Illustrated.CINNABAR)
-		for cn in [&"font_hover_color", &"font_hover_pressed_color"]:
-			place_link.add_theme_color_override(cn, Illustrated.INK)
-	place_link.add_theme_font_size_override(&"font_size", sub_fs)
+	for cn in [&"font_color", &"font_focus_color", &"font_pressed_color"]:
+		place_link.add_theme_color_override(cn, Color("#F0CF78"))
+	for cn in [&"font_hover_color", &"font_hover_pressed_color"]:
+		place_link.add_theme_color_override(cn, Color("#FFF7DF"))
+	place_link.add_theme_font_size_override(&"font_size", 11 if compact else 12)
 	place_link.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	place_link.underline = LinkButton.UNDERLINE_MODE_ALWAYS
 	place_link.pressed.connect(func(): open_requested.emit("place", pid, ""))
-	var holder_desc: String = _t("ui.province.gp.holder_unheld") if hkind == "unheld" else (_t("ui.abode.monument.holder_own_ground") if is_player_ground else holder_name)
 	TooltipLayer.set_tip(place_link, {"title": place_nm, "fact": "#%d" % cid if cid >= 0 else pid, "summary": holder_desc})
 	meta_flow.add_child(place_link)
 
-	var jump_btn := Button.new()
-	jump_btn.name = "GpCameraJump_" + pid
-	jump_btn.text = "◈"
-	jump_btn.custom_minimum_size = Vector2(32, 32)
-	jump_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	jump_btn.accessibility_name = "%s: %s" % [place_nm, title_s]
-	TooltipLayer.set_tip(jump_btn, {"title": place_nm, "summary": title_s})
-	jump_btn.pressed.connect(func(): great_project_camera_jump.emit(pid))
-	meta_flow.add_child(jump_btn)
-
 	if maint == "upkept":
-		var mp := _badge("❖ " + _t("gp.maintenance.upkept"), Color("#5E4316"), Illustrated.BONE, compact)
+		var mp := _badge("❖ " + _t("gp.maintenance.upkept"), Color("#5E4316"), Illustrated.BONE, true)
 		mp.name = "GpMaintPill_" + pid
 		TooltipLayer.set_tip(mp, {"title": _t("gp.maintenance.upkept"), "summary": _t("ui.province.gp.upkeep_priority_note")})
 		meta_flow.add_child(mp)
 	elif maint == "permanent":
-		var mp := _badge("◆ " + _t("gp.maintenance.permanent"), Color("#14523B"), Illustrated.BONE, compact)
+		var mp := _badge("◆ " + _t("gp.maintenance.permanent"), Color("#14523B"), Illustrated.BONE, true)
 		mp.name = "GpMaintPill_" + pid
 		TooltipLayer.set_tip(mp, {"title": _t("gp.maintenance.permanent"), "summary": _t("ui.province.gp.upkeep_permanent")})
 		meta_flow.add_child(mp)
 
 	if is_patron:
-		var pat := _badge("✦ " + _t("ui.province.gp.patron.badge"), Illustrated.CINNABAR, Illustrated.BONE, compact)
+		var pat := _badge("✦ " + _t("ui.province.gp.patron.badge"), Illustrated.CINNABAR, Illustrated.BONE, true)
 		pat.name = "GpPatronSeal_" + pid
 		TooltipLayer.set_tip(pat, {"title": _t("ui.province.gp.patron.badge"), "summary": _t("ui.province.gp.patron.tooltip")})
 		meta_flow.add_child(pat)
 
-	if holder_desc != "":
-		var hl := Label.new()
-		hl.name = "GpHolderLabel_" + pid
-		hl.text = holder_desc
-		hl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		hl.add_theme_font_size_override(&"font_size", sub_fs)
-		hl.add_theme_color_override(&"font_color", Color(Illustrated.INK, 0.80))
-		meta_flow.add_child(hl)
+	var acc_map: Dictionary = Dictionary(v.get("great_project_access", {}))
+	var acc_d: Dictionary = Dictionary(acc_map.get(pid, {}))
+	if not acc_d.is_empty() and str(acc_d.get("access_status", "")) != "":
+		var acc_st: String = str(acc_d.get("access_status", ""))
+		var acc_bg: Color = Illustrated.CINNABAR if acc_st.begins_with("refused") else (Color("#5E4316") if acc_st == "outsider_fee" else Color("#14523B"))
+		var acc_badge := _badge("✓" if not acc_st.begins_with("refused") else "✗", acc_bg, Illustrated.BONE, true)
+		acc_badge.name = "GpBannerAccessBadge_" + pid
+		acc_badge.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		TooltipLayer.set_tip(acc_badge, {"title": place_nm, "summary": _gp_resolve("gp.access." + acc_st, acc_st)})
+		meta_flow.add_child(acc_badge)
 
-	# 3. Variable 2-5 Stage Pips + Refinement +{R} Badge
+	# Band 2 (Middle Pure Artwork — 100% unobstructed panoramic painting, ZERO overlaid text/boxes/medallions/buttons!)
+	var art_box := Control.new()
+	art_box.name = "GpBannerArtBox_" + pid
+	art_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	art_box.custom_minimum_size = Vector2(0, 136 if compact else 144)
+	art_box.clip_contents = true
+	banner_col.add_child(art_box)
+
+	var art_kind: String = kind_s
+	if art_kind == "":
+		var cands: Array = Array(gp.get("candidate_kinds", []))
+		if not cands.is_empty() and cands[0] is Dictionary:
+			art_kind = str((cands[0] as Dictionary).get("kind", ""))
+	var banner_tex: Texture2D = great_project_banner_texture(art_kind, stage, ss)
+	var art_rect := TextureRect.new()
+	art_rect.name = "GpBannerArt_" + pid
+	art_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	art_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	art_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	art_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art_rect.texture = banner_tex
+	if ss == "unpaid":
+		art_rect.modulate = Color(0.76, 0.68, 0.54, 1.0)
+	elif ss == "damaged":
+		art_rect.modulate = Color(0.76, 0.58, 0.56, 1.0)
+	elif kind_s == "":
+		art_rect.modulate = Color(0.65, 0.58, 0.50, 0.88)
+	art_box.add_child(art_rect)
+
+	if ss == "damaged":
+		var dmg_tint := ColorRect.new()
+		dmg_tint.name = "GpDamagedVignette_" + pid
+		dmg_tint.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		dmg_tint.color = Color(0.38, 0.09, 0.08, 0.16)
+		dmg_tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		art_box.add_child(dmg_tint)
+
+	# Band 3 (Bottom Control Bar, DIRECTLY BELOW art): Circular stage medallions left + compact framed actions right (wrapping cleanly if narrow).
+	var bot_bar := PanelContainer.new()
+	bot_bar.name = "GpBannerControls_" + pid
+	bot_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var bsb := StyleBoxFlat.new()
+	bsb.bg_color = Color("#24160F")
+	bsb.border_color = Color(b_edge, 0.85)
+	bsb.border_width_top = 1
+	bsb.content_margin_left = 7.0 if compact else 8.0
+	bsb.content_margin_right = 7.0 if compact else 8.0
+	bsb.content_margin_top = 4.0 if compact else 5.0
+	bsb.content_margin_bottom = 4.0 if compact else 5.0
+	bot_bar.add_theme_stylebox_override(&"panel", bsb)
+	banner_col.add_child(bot_bar)
+
+	var ctrl_flow := HFlowContainer.new()
+	ctrl_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ctrl_flow.add_theme_constant_override("h_separation", 6)
+	ctrl_flow.add_theme_constant_override("v_separation", 4)
+	bot_bar.add_child(ctrl_flow)
+
 	if max_stages > 0:
-		var stage_row := HFlowContainer.new()
-		stage_row.name = "GpStageStrip_" + pid
-		stage_row.focus_mode = Control.FOCUS_ALL
-		stage_row.add_theme_constant_override("h_separation", 6)
-		stage_row.add_theme_constant_override("v_separation", 2)
-		var st_lbl := Label.new()
-		st_lbl.name = "GpStageText_" + pid
-		st_lbl.text = _t("ui.province.gp.stage_label", {"stage": stage, "max_stages": max_stages})
-		st_lbl.add_theme_font_size_override(&"font_size", body_fs)
-		st_lbl.add_theme_color_override(&"font_color", Illustrated.INK)
-		stage_row.add_child(st_lbl)
-		var pips_lbl := Label.new()
-		pips_lbl.name = "GpStagePips_" + pid
-		pips_lbl.text = _gp_stage_pips(stage, max_stages, eff_stage, ss, damaged_s)
-		pips_lbl.add_theme_font_size_override(&"font_size", body_fs)
-		pips_lbl.add_theme_color_override(&"font_color", Illustrated.GILT)
-		stage_row.add_child(pips_lbl)
-		if refinement >= 1:
-			var rb := _badge("+%d" % refinement, Color("#2A1A12"), Illustrated.BONE, compact)
-			rb.name = "GpRefinementBadge_" + pid
-			stage_row.add_child(rb)
-		var stage_lines: Array[String] = []
-		for si in range(1, max_stages + 1):
-			var sk: String = "gp.kind.%s.stage.%d" % [kind_s, si]
-			if _loc().has_key(sk):
-				stage_lines.append("%d. %s" % [si, _loc().t(sk)])
-		var a11y_stage: String = "%s, %s%s" % [title_s, st_lbl.text, (" +%d" % refinement) if refinement >= 1 else ""]
-		stage_row.accessibility_name = a11y_stage
-		TooltipLayer.set_tip(stage_row, {"title": title_s, "fact": st_lbl.text, "summary": "", "lines": stage_lines})
-		col.add_child(stage_row)
+		var med_slot := HBoxContainer.new()
+		med_slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		med_slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ctrl_flow.add_child(med_slot)
+		_build_gp_stage_medallions(gp, med_slot)
 
-	# 4. Orthogonal State Pills (Axis 1 standing_state x Axis 2 work_phase/work_mode)
+	var action_stack := HBoxContainer.new()
+	action_stack.name = "GpBannerActions_" + pid
+	action_stack.size_flags_horizontal = Control.SIZE_SHRINK_END if max_stages > 0 else Control.SIZE_EXPAND_FILL
+	action_stack.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	action_stack.add_theme_constant_override("separation", 4)
+	ctrl_flow.add_child(action_stack)
+
+	var jump_btn := Button.new()
+	jump_btn.name = "GpCameraJump_" + pid
+	jump_btn.text = "◈"
+	jump_btn.custom_minimum_size = Vector2(26 if compact else 28, 28 if compact else 30)
+	jump_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	jump_btn.accessibility_name = "%s: %s" % [place_nm, title_s]
+	TooltipLayer.set_tip(jump_btn, {"title": place_nm, "summary": title_s})
+	_style_compact_brass_button(jump_btn)
+	jump_btn.pressed.connect(func(): great_project_camera_jump.emit(pid))
+	action_stack.add_child(jump_btn)
+
+	# 2. Compact Status & Progress Strip directly below the banner
+	var strip := PanelContainer.new()
+	strip.name = "GpStatusStrip_" + pid
+	strip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	strip.add_theme_stylebox_override(&"panel", Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 1, 4.0 if compact else 5.0, 2))
+	card.add_child(strip)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 2 if compact else 3)
+	strip.add_child(col)
+
+	# Orthogonal State Pills + Stage Pips + Holder on one compact flow row
 	var pills := HFlowContainer.new()
 	pills.name = "GpStatePills_" + pid
-	pills.add_theme_constant_override("h_separation", 5)
-	pills.add_theme_constant_override("v_separation", 3)
+	pills.add_theme_constant_override("h_separation", 4)
+	pills.add_theme_constant_override("v_separation", 2)
 	col.add_child(pills)
 	match ss:
 		"unbuilt":
-			pills.add_child(_badge("○ " + _t("gp.state.unbuilt"), Color("#2A1A12"), Illustrated.BONE, compact))
+			pills.add_child(_badge("○ " + _t("gp.state.unbuilt"), Color("#2A1A12"), Illustrated.BONE, true))
 		"intact":
-			pills.add_child(_badge("✓ " + _t("gp.state.intact"), Color("#14523B"), Illustrated.BONE, compact))
+			pills.add_child(_badge("✓ " + _t("gp.state.intact"), Color("#14523B"), Illustrated.BONE, true))
 		"unpaid":
 			var ubg: Color = Illustrated.CINNABAR if unpaid_s >= maxi(1, ruin_s - 1) else Color("#5E4316")
-			var up_pill := _badge("[!] %s (%d/%d)" % [_t("gp.state.unpaid"), unpaid_s, ruin_s], ubg, Illustrated.BONE, compact)
+			var up_pill := _badge("[!] %s (%d/%d)" % [_t("gp.state.unpaid"), unpaid_s, ruin_s], ubg, Illustrated.BONE, true)
 			up_pill.name = "GpUnpaidPill_" + pid
 			TooltipLayer.set_tip(up_pill, {"title": _t("gp.state.unpaid"), "summary": _t("ui.province.gp.stage_paused_unpaid")})
 			pills.add_child(up_pill)
 		"damaged":
-			var dm_pill := _badge("✗ %s (%s %d)" % [_t("gp.state.damaged"), _t("gp.work.stage"), damaged_s], Illustrated.CINNABAR, Illustrated.BONE, compact)
+			var dm_pill := _badge("✗ %s (%s %d)" % [_t("gp.state.damaged"), _t("gp.work.stage"), damaged_s], Illustrated.CINNABAR, Illustrated.BONE, true)
 			dm_pill.name = "GpDamagedPill_" + pid
 			TooltipLayer.set_tip(dm_pill, {"title": _t("gp.state.damaged"), "summary": _t("ui.province.gp.stage_damaged_eff", {"eff": eff_stage})})
 			pills.add_child(dm_pill)
@@ -1568,17 +2723,117 @@ func _build_gp_card(gp: Dictionary, parent: Control) -> void:
 		elif wm == "repair":
 			f_text = "◆ %s %s" % [_t("gp.work.funding"), _t("gp.work.repair")]
 			f_bg = Color("#5E4316")
-		var fp := _badge(f_text, f_bg, Illustrated.BONE, compact)
+		var fp := _badge(f_text, f_bg, Illustrated.BONE, true)
 		fp.name = "GpWorkPill_" + pid
 		pills.add_child(fp)
 	elif wp == "building":
 		var paused_u: bool = bool(gp.get("work_paused_unpaid", false)) or ss == "unpaid"
 		var b_text: String = ("[!] %s (%s, %d)" % [_t("gp.work.building"), _t("gp.state.unpaid"), seas_left]) if paused_u else ("▸ %s (%d)" % [_t("gp.work.building"), seas_left])
-		var bp := _badge(b_text, Color("#5E4316") if paused_u else Color("#14523B"), Illustrated.BONE, compact)
+		var bp := _badge(b_text, Color("#5E4316") if paused_u else Color("#14523B"), Illustrated.BONE, true)
 		bp.name = "GpWorkPill_" + pid
 		pills.add_child(bp)
 
-	# 5. Active Per-Stage Levers, Signature Landmark Perk, Upkeep & ADR-0008 D4/D7 Notes
+	if max_stages > 0:
+		var stage_row := HBoxContainer.new()
+		stage_row.name = "GpStageStrip_" + pid
+		stage_row.focus_mode = Control.FOCUS_ALL
+		stage_row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		stage_row.add_theme_constant_override("separation", 4)
+		var st_lbl := Label.new()
+		st_lbl.name = "GpStageText_" + pid
+		st_lbl.text = _t("ui.province.gp.stage_label", {"stage": stage, "max_stages": max_stages})
+		st_lbl.add_theme_font_size_override(&"font_size", 11)
+		st_lbl.add_theme_color_override(&"font_color", Illustrated.INK)
+		stage_row.add_child(st_lbl)
+		var pips_lbl := Label.new()
+		pips_lbl.name = "GpStagePips_" + pid
+		pips_lbl.text = _gp_stage_pips(stage, max_stages, eff_stage, ss, damaged_s)
+		pips_lbl.add_theme_font_size_override(&"font_size", 11)
+		pips_lbl.add_theme_color_override(&"font_color", Illustrated.GILT)
+		stage_row.add_child(pips_lbl)
+		if holder_desc != "":
+			var hl := Label.new()
+			hl.name = "GpHolderLabel_" + pid
+			hl.text = "· " + holder_desc
+			hl.add_theme_font_size_override(&"font_size", 11)
+			hl.add_theme_color_override(&"font_color", Color(Illustrated.INK, 0.78))
+			stage_row.add_child(hl)
+		pills.add_child(stage_row)
+
+	# Shared Construction Pool (visible whenever work_phase == "funding", even if unpaid or own-ground read-only)
+	if wp == "funding":
+		var t_cost: int = int(gp.get("target_cost", 0))
+		var p_lt: int = int(gp.get("pool_lt", 0))
+		var pct: int = int(floor(float(p_lt) * 100.0 / float(maxi(1, t_cost))))
+		var pool_txt: String = _t("ui.province.gp.pool_progress", {"pool": _fmt_int(p_lt), "target": _fmt_int(t_cost), "pct": pct})
+		var patron_notch: float = -1.0
+		if hkind == "sect" and not is_patron and t_cost > 0:
+			var p_abs: int = int(gp.get("patron_lt_abs", 10000))
+			var p_frac: float = float(gp.get("patron_threshold_frac", 0.25))
+			var thr: int = mini(p_abs, int(ceil(p_frac * float(t_cost) - 1e-9)))
+			patron_notch = float(thr) / float(t_cost)
+		col.add_child(_gp_progress_bar(p_lt, t_cost, patron_notch, pool_txt))
+		var pool_meta := HFlowContainer.new()
+		pool_meta.add_theme_constant_override("h_separation", 8)
+		pool_meta.add_theme_constant_override("v_separation", 1)
+		col.add_child(pool_meta)
+		var pl_lbl := Label.new()
+		pl_lbl.name = "GpPoolLabel_" + pid
+		pl_lbl.text = pool_txt
+		pl_lbl.add_theme_font_size_override(&"font_size", 10 if compact else 11)
+		pl_lbl.add_theme_color_override(&"font_color", Illustrated.INK)
+		pool_meta.add_child(pl_lbl)
+
+		if not is_player_ground:
+			var npc_alloc: int = int(gp.get("npc_alloc", 0))
+			var est_s: int = int(gp.get("est_seasons_left", -1))
+			var pace_lbl := Label.new()
+			pace_lbl.name = "GpHolderPace_" + pid
+			pace_lbl.add_theme_font_size_override(&"font_size", 10 if compact else 11)
+			pace_lbl.add_theme_color_override(&"font_color", Color(Illustrated.INK, 0.84))
+			if npc_alloc > 0 and est_s >= 0:
+				pace_lbl.text = _t("ui.province.gp.holder_pace", {"alloc": _fmt_int(npc_alloc), "seasons": est_s})
+			else:
+				var why_p: String = _t("gp.state.unpaid") if ss == "unpaid" else _t("ui.province.gp.holder_unheld")
+				pace_lbl.text = _t("ui.province.gp.holder_pace_paused", {"reason": why_p})
+			pool_meta.add_child(pace_lbl)
+
+			var pledge_row := HFlowContainer.new()
+			pledge_row.add_theme_constant_override("h_separation", 8)
+			pledge_row.add_theme_constant_override("v_separation", 1)
+			col.add_child(pledge_row)
+
+			var p_tot: int = int(gp.get("player_pledged_total", 0))
+			var p_stg: int = int(gp.get("player_pledged_stage", 0))
+			var contrib_lbl := Label.new()
+			contrib_lbl.name = "GpYourPledges_" + pid
+			contrib_lbl.text = _t("ui.province.gp.pledge.your_total", {"total": _fmt_int(p_tot), "stage": _fmt_int(p_stg)})
+			contrib_lbl.add_theme_font_size_override(&"font_size", 10 if compact else 11)
+			contrib_lbl.add_theme_color_override(&"font_color", Illustrated.INK)
+			pledge_row.add_child(contrib_lbl)
+
+			if hkind == "sect":
+				var ptr_lbl := Label.new()
+				ptr_lbl.name = "GpPatronTracker_" + pid
+				ptr_lbl.add_theme_font_size_override(&"font_size", 10 if compact else 11)
+				if is_patron:
+					ptr_lbl.text = "✦ " + _t("ui.province.gp.patron.earned") + " ✓"
+					ptr_lbl.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
+				else:
+					ptr_lbl.text = _t("ui.province.gp.patron.tracker", {"needed": _fmt_int(int(gp.get("patron_needed_lt", 0)))})
+					ptr_lbl.add_theme_color_override(&"font_color", Illustrated.GILT)
+				TooltipLayer.set_tip(ptr_lbl, {"title": _t("ui.province.gp.patron.badge"), "summary": _t("ui.province.gp.patron.tooltip")})
+				pledge_row.add_child(ptr_lbl)
+
+			if p_stg > 0:
+				var surv := Label.new()
+				surv.text = _t("ui.province.gp.pledge.survives_note")
+				surv.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				surv.add_theme_font_size_override(&"font_size", 10)
+				surv.add_theme_color_override(&"font_color", Color(Illustrated.INK, 0.75))
+				col.add_child(surv)
+
+	# Standing state notices, levers, perk, upkeep & D4/D7 concise note
 	if ss == "unpaid":
 		var pl := Label.new()
 		pl.text = _t("ui.province.gp.stage_paused_unpaid")
@@ -1661,102 +2916,33 @@ func _build_gp_card(gp: Dictionary, parent: Control) -> void:
 			lag_lbl.text = _t("ui.province.gp.lag_note")
 			lag_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			lag_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			lag_lbl.add_theme_font_size_override(&"font_size", 11 if compact else 12)
-			lag_lbl.add_theme_color_override(&"font_color", Color(Illustrated.INK, 0.78))
+			lag_lbl.add_theme_font_size_override(&"font_size", 10)
+			lag_lbl.add_theme_color_override(&"font_color", Color(Illustrated.INK, 0.74))
 			col.add_child(lag_lbl)
 
-	# 6. Shared Construction Pool (visible whenever work_phase == "funding", even if unpaid or own-ground read-only)
-	if wp == "funding":
-		var t_cost: int = int(gp.get("target_cost", 0))
-		var p_lt: int = int(gp.get("pool_lt", 0))
-		var pct: int = int(floor(float(p_lt) * 100.0 / float(maxi(1, t_cost))))
-		var pool_txt: String = _t("ui.province.gp.pool_progress", {"pool": _fmt_int(p_lt), "target": _fmt_int(t_cost), "pct": pct})
-		var patron_notch: float = -1.0
-		if hkind == "sect" and not is_patron and t_cost > 0:
-			var p_abs: int = int(gp.get("patron_lt_abs", 10000))
-			var p_frac: float = float(gp.get("patron_threshold_frac", 0.25))
-			var thr: int = mini(p_abs, int(ceil(p_frac * float(t_cost) - 1e-9)))
-			patron_notch = float(thr) / float(t_cost)
-		col.add_child(_gp_progress_bar(p_lt, t_cost, patron_notch, pool_txt))
-		var pl_lbl := Label.new()
-		pl_lbl.name = "GpPoolLabel_" + pid
-		pl_lbl.text = pool_txt
-		pl_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		pl_lbl.add_theme_font_size_override(&"font_size", sub_fs)
-		pl_lbl.add_theme_color_override(&"font_color", Illustrated.INK)
-		col.add_child(pl_lbl)
-
-		if not is_player_ground:
-			var npc_alloc: int = int(gp.get("npc_alloc", 0))
-			var est_s: int = int(gp.get("est_seasons_left", -1))
-			var pace_lbl := Label.new()
-			pace_lbl.name = "GpHolderPace_" + pid
-			pace_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			pace_lbl.add_theme_font_size_override(&"font_size", sub_fs)
-			pace_lbl.add_theme_color_override(&"font_color", Color(Illustrated.INK, 0.84))
-			if npc_alloc > 0 and est_s >= 0:
-				pace_lbl.text = _t("ui.province.gp.holder_pace", {"alloc": _fmt_int(npc_alloc), "seasons": est_s})
-			else:
-				var why_p: String = _t("gp.state.unpaid") if ss == "unpaid" else _t("ui.province.gp.holder_unheld")
-				pace_lbl.text = _t("ui.province.gp.holder_pace_paused", {"reason": why_p})
-			col.add_child(pace_lbl)
-
-			var p_tot: int = int(gp.get("player_pledged_total", 0))
-			var p_stg: int = int(gp.get("player_pledged_stage", 0))
-			var contrib_lbl := Label.new()
-			contrib_lbl.name = "GpYourPledges_" + pid
-			contrib_lbl.text = _t("ui.province.gp.pledge.your_total", {"total": _fmt_int(p_tot), "stage": _fmt_int(p_stg)})
-			contrib_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			contrib_lbl.add_theme_font_size_override(&"font_size", sub_fs)
-			contrib_lbl.add_theme_color_override(&"font_color", Illustrated.INK)
-			col.add_child(contrib_lbl)
-
-			if hkind == "sect":
-				var ptr_lbl := Label.new()
-				ptr_lbl.name = "GpPatronTracker_" + pid
-				ptr_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-				ptr_lbl.add_theme_font_size_override(&"font_size", sub_fs)
-				if is_patron:
-					ptr_lbl.text = "✦ " + _t("ui.province.gp.patron.earned") + " ✓"
-					ptr_lbl.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
-				else:
-					ptr_lbl.text = _t("ui.province.gp.patron.tracker", {"needed": _fmt_int(int(gp.get("patron_needed_lt", 0)))})
-					ptr_lbl.add_theme_color_override(&"font_color", Illustrated.GILT)
-				TooltipLayer.set_tip(ptr_lbl, {"title": _t("ui.province.gp.patron.badge"), "summary": _t("ui.province.gp.patron.tooltip")})
-				col.add_child(ptr_lbl)
-
-			if p_stg > 0:
-				var surv := Label.new()
-				surv.text = _t("ui.province.gp.pledge.survives_note")
-				surv.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-				surv.add_theme_font_size_override(&"font_size", 11 if compact else 12)
-				surv.add_theme_color_override(&"font_color", Color(Illustrated.INK, 0.78))
-				col.add_child(surv)
-
-	# 7. UX B2 Option A: Phase-2 Own-Ground strictly read-only -> [Open Abode Monument ›]
+	# 3. Right-edge action buttons + Expandable Inline Drawer (below progress strip, hidden until clicked)
 	if is_player_ground:
+		# UX B2 Option A: Phase-2 Own-Ground strictly read-only -> [Open Abode Monument ›]
 		var open_ab := Button.new()
 		open_ab.name = "GpOpenAbodeMonument_" + pid
 		open_ab.text = _t("ui.province.gp.open_abode_monument")
 		open_ab.theme_type_variation = &"CommitButton"
-		open_ab.custom_minimum_size = Vector2(0, 32)
-		open_ab.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		open_ab.add_theme_font_size_override(&"font_size", body_fs)
+		open_ab.custom_minimum_size = Vector2(82, 30)
+		open_ab.add_theme_font_size_override(&"font_size", 11 if compact else 12)
 		open_ab.accessibility_name = open_ab.text
 		open_ab.pressed.connect(func():
 			open_abode_monument_requested.emit()
 			open_requested.emit("abode", "", "monument"))
-		col.add_child(open_ab)
+		action_stack.add_child(open_ab)
 		return
 
-	# 8. Sect / Unheld Mutations: Inline Pledge Stepper (when funding) or Commission / Start Work (when idle)
 	if wp == "funding" and int(gp.get("rem_lt", 0)) > 0:
-		_build_gp_pledge_stepper(gp, col, look_locked)
+		_build_gp_pledge_stepper(gp, action_stack, card, look_locked)
 	elif wp == "idle":
-		_build_gp_work_controls(gp, col, look_locked)
+		_build_gp_work_controls(gp, action_stack, card, look_locked)
 
 
-func _build_gp_pledge_stepper(gp: Dictionary, parent: Control, look_locked: bool) -> void:
+func _build_gp_pledge_stepper(gp: Dictionary, action_stack: Control, drawer_parent: Control, look_locked: bool) -> void:
 	var pid: String = str(gp.get("place_id", ""))
 	var hkind: String = str(gp.get("holder_kind", "unheld"))
 	var holder_name: String = str(gp.get("holder_name", ""))
@@ -1774,18 +2960,19 @@ func _build_gp_pledge_stepper(gp: Dictionary, parent: Control, look_locked: bool
 		refusal_key = "gp.refusal.look_only_lock"
 	elif not can_pledge and refusal_key == "" and player_lt < min_allowed:
 		refusal_key = "gp.refusal.insufficient_stones"
-	var sub_fs: int = 12 if compact else 13
+	var sub_fs: int = 11 if compact else 12
 	var is_open: bool = _pledge_open_for == pid and can_pledge
 
-	var toggle_row := HBoxContainer.new()
-	toggle_row.add_theme_constant_override("separation", 6)
-	parent.add_child(toggle_row)
 	var pbtn := Button.new()
 	pbtn.name = "GpPledgeToggle_" + pid
 	pbtn.text = _t("ui.province.gp.pledge.btn") + (" ▲" if is_open else " ▾")
-	pbtn.custom_minimum_size = Vector2(96, 32)
+	pbtn.custom_minimum_size = Vector2(78 if compact else 88, 30)
 	pbtn.add_theme_font_size_override(&"font_size", sub_fs)
 	pbtn.disabled = not can_pledge
+	if can_pledge:
+		pbtn.theme_type_variation = &"CommitButton"
+	else:
+		_style_compact_brass_button(pbtn)
 	if refusal_key != "":
 		var rtxt: String = _gp_resolve(refusal_key, refusal_key)
 		pbtn.accessibility_name = "%s: %s" % [_t("ui.province.gp.pledge.btn"), rtxt]
@@ -1806,10 +2993,10 @@ func _build_gp_pledge_stepper(gp: Dictionary, parent: Control, look_locked: bool
 				_pledge_amounts[pid] = clampi(int(_pledge_amounts[pid]), min_allowed, max_allowed)
 		_rebuild_in_place())
 	_gp_trigger_btns["pledge:" + pid] = pbtn
-	toggle_row.add_child(pbtn)
+	action_stack.add_child(pbtn)
 	if look_locked:
 		var lb: PanelContainer = lock_badge({"title": _t("ui.province.gp.pledge.btn"), "summary": _t("gp.refusal.look_only_lock")}, _loc())
-		toggle_row.add_child(lb)
+		action_stack.add_child(lb)
 		pbtn.set_meta(&"lock_badge", lb)
 	elif not can_pledge and refusal_key != "":
 		var rl := Label.new()
@@ -1817,9 +3004,9 @@ func _build_gp_pledge_stepper(gp: Dictionary, parent: Control, look_locked: bool
 		rl.text = _gp_resolve(refusal_key, refusal_key)
 		rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		rl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		rl.add_theme_font_size_override(&"font_size", 12)
+		rl.add_theme_font_size_override(&"font_size", 11)
 		rl.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
-		parent.add_child(rl)
+		drawer_parent.add_child(rl)
 
 	if not is_open:
 		return
@@ -1829,11 +3016,11 @@ func _build_gp_pledge_stepper(gp: Dictionary, parent: Control, look_locked: bool
 
 	var drawer := PanelContainer.new()
 	drawer.name = "GpPledgeStepper_" + pid
-	drawer.add_theme_stylebox_override(&"panel", Illustrated.recess(Color("#EDE1BE"), Illustrated.BRASS, 1, 6.0 if compact else 8.0, 3))
+	drawer.add_theme_stylebox_override(&"panel", Illustrated.recess(Color("#EDE1BE"), Illustrated.BRASS, 1, 6.0 if compact else 7.0, 3))
 	drawer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	parent.add_child(drawer)
+	drawer_parent.add_child(drawer)
 	var dcol := VBoxContainer.new()
-	dcol.add_theme_constant_override("separation", 5)
+	dcol.add_theme_constant_override("separation", 4)
 	drawer.add_child(dcol)
 
 	# SpinBox row with explicit >= 32x32 [-] / [+] buttons & IME-safe LineEdit (context_menu_enabled = false)
@@ -1852,7 +3039,7 @@ func _build_gp_pledge_stepper(gp: Dictionary, parent: Control, look_locked: bool
 	spin.step = 1.0
 	spin.rounded = true
 	spin.value = float(cur_amt)
-	spin.custom_minimum_size = Vector2(96, 32)
+	spin.custom_minimum_size = Vector2(90, 32)
 	spin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var sle: LineEdit = spin.get_line_edit()
 	if sle != null:
@@ -1885,7 +3072,7 @@ func _build_gp_pledge_stepper(gp: Dictionary, parent: Control, look_locked: bool
 		var p_pat := Button.new()
 		p_pat.name = "GpPresetPatron_" + pid
 		p_pat.text = _t("ui.province.gp.pledge.preset_patron")
-		p_pat.custom_minimum_size = Vector2(56, 32)
+		p_pat.custom_minimum_size = Vector2(54, 32)
 		p_pat.add_theme_font_size_override(&"font_size", sub_fs)
 		var pat_ok: bool = (not is_patron) and patron_needed > 0 and patron_needed <= player_lt and patron_needed <= rem_lt
 		p_pat.disabled = not pat_ok
@@ -1919,7 +3106,7 @@ func _build_gp_pledge_stepper(gp: Dictionary, parent: Control, look_locked: bool
 	var p_fin := Button.new()
 	p_fin.name = "GpPresetFinish_" + pid
 	p_fin.text = _t("ui.province.gp.pledge.preset_finish")
-	p_fin.custom_minimum_size = Vector2(72, 32)
+	p_fin.custom_minimum_size = Vector2(68, 32)
 	p_fin.add_theme_font_size_override(&"font_size", sub_fs)
 	var can_finish: bool = player_lt >= rem_lt
 	p_fin.disabled = not can_finish
@@ -2047,7 +3234,7 @@ func _build_gp_pledge_stepper(gp: Dictionary, parent: Control, look_locked: bool
 		spin.value = float(clampi(int(round(spin.value)) + delta, min_allowed, max_allowed)))
 
 
-func _build_gp_work_controls(gp: Dictionary, parent: Control, look_locked: bool) -> void:
+func _build_gp_work_controls(gp: Dictionary, action_stack: Control, drawer_parent: Control, look_locked: bool) -> void:
 	var pid: String = str(gp.get("place_id", ""))
 	var kind_s: String = str(gp.get("kind", ""))
 	var ss: String = str(gp.get("standing_state", "unbuilt"))
@@ -2064,22 +3251,23 @@ func _build_gp_work_controls(gp: Dictionary, parent: Control, look_locked: bool)
 		refusal_key = "gp.refusal.province_project_busy"
 	var modes: Array = Array(gp.get("start_work_modes", []))
 	var candidates: Array = Array(gp.get("candidate_kinds", []))
-	var sub_fs: int = 12 if compact else 13
+	var sub_fs: int = 11 if compact else 12
 
 	if modes.is_empty() and candidates.is_empty() and refusal_key == "":
 		return
 
 	if ss == "unbuilt":
 		var is_open: bool = _commission_open_for == pid and can_start
-		var row_w := HBoxContainer.new()
-		row_w.add_theme_constant_override("separation", 6)
-		parent.add_child(row_w)
 		var cbtn := Button.new()
 		cbtn.name = "GpCommissionToggle_" + pid
 		cbtn.text = _t("ui.province.gp.work_start.commission") + (" ▲" if is_open else " ▾")
-		cbtn.custom_minimum_size = Vector2(120, 32)
+		cbtn.custom_minimum_size = Vector2(84 if compact else 96, 30)
 		cbtn.add_theme_font_size_override(&"font_size", sub_fs)
 		cbtn.disabled = not can_start
+		if can_start:
+			cbtn.theme_type_variation = &"CommitButton"
+		else:
+			_style_compact_brass_button(cbtn)
 		if refusal_key != "":
 			var rtxt: String = _gp_resolve(refusal_key, refusal_key)
 			cbtn.accessibility_name = "%s: %s" % [_t("ui.province.gp.work_start.commission"), rtxt]
@@ -2090,24 +3278,24 @@ func _build_gp_work_controls(gp: Dictionary, parent: Control, look_locked: bool)
 			_armed = {}
 			_rebuild_in_place())
 		_gp_trigger_btns["work:" + pid] = cbtn
-		row_w.add_child(cbtn)
+		action_stack.add_child(cbtn)
 		if look_locked or prov_busy:
 			var lb: PanelContainer = lock_badge({"title": _t("ui.province.gp.work_start.commission"), "summary": _gp_resolve(refusal_key, refusal_key)}, _loc())
-			row_w.add_child(lb)
+			action_stack.add_child(lb)
 			cbtn.set_meta(&"lock_badge", lb)
 		if not can_start and refusal_key != "":
 			var rl := Label.new()
 			rl.name = "GpWorkRefusal_" + pid
 			rl.text = _gp_resolve(refusal_key, refusal_key)
 			rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			rl.add_theme_font_size_override(&"font_size", 12)
+			rl.add_theme_font_size_override(&"font_size", 11)
 			rl.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
-			parent.add_child(rl)
+			drawer_parent.add_child(rl)
 		if is_open:
 			var picker := VBoxContainer.new()
 			picker.name = "GpCommissionPicker_" + pid
 			picker.add_theme_constant_override("separation", 5)
-			parent.add_child(picker)
+			drawer_parent.add_child(picker)
 			for raw_c in candidates:
 				if not (raw_c is Dictionary):
 					continue
@@ -2166,18 +3354,16 @@ func _build_gp_work_controls(gp: Dictionary, parent: Control, look_locked: bool)
 	else:
 		btn_label = _t("ui.province.gp.work_start.next_stage", {"stage": stage + 1})
 	var wkey: String = "gp_work:%s:%s:%s" % [pid, wmode, kind_s]
-	if str(_armed.get("key", "")) == wkey:
-		_build_confirm_in_place(parent)
-		return
-	var wrow := HBoxContainer.new()
-	wrow.add_theme_constant_override("separation", 6)
-	parent.add_child(wrow)
 	var wbtn := Button.new()
 	wbtn.name = "GpStartWork_" + pid
 	wbtn.text = btn_label
-	wbtn.custom_minimum_size = Vector2(0, 32)
+	wbtn.custom_minimum_size = Vector2(84 if compact else 96, 30)
 	wbtn.add_theme_font_size_override(&"font_size", sub_fs)
 	wbtn.disabled = not can_start
+	if can_start:
+		wbtn.theme_type_variation = &"CommitButton"
+	else:
+		_style_compact_brass_button(wbtn)
 	var bd_tip: Dictionary = structured_breakdown_tip(btn_label, mode_d.get("cost_breakdown", {}), _gp_resolve(refusal_key, "") if refusal_key != "" else "", _loc())
 	TooltipLayer.set_tip(wbtn, bd_tip)
 	wbtn.pressed.connect(_arm_confirm.bind({
@@ -2189,19 +3375,21 @@ func _build_gp_work_controls(gp: Dictionary, parent: Control, look_locked: bool)
 		"return_key": "work:" + pid,
 	}))
 	_gp_trigger_btns["work:" + pid] = wbtn
-	wrow.add_child(wbtn)
+	action_stack.add_child(wbtn)
 	if look_locked or prov_busy:
 		var lb: PanelContainer = lock_badge({"title": btn_label, "summary": _gp_resolve(refusal_key, refusal_key)}, _loc())
-		wrow.add_child(lb)
+		action_stack.add_child(lb)
 		wbtn.set_meta(&"lock_badge", lb)
-	if not can_start and refusal_key != "":
+	if str(_armed.get("key", "")) == wkey:
+		_build_confirm_in_place(drawer_parent)
+	elif not can_start and refusal_key != "":
 		var rl := Label.new()
 		rl.name = "GpWorkRefusal_" + pid
 		rl.text = _gp_resolve(refusal_key, refusal_key)
 		rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		rl.add_theme_font_size_override(&"font_size", 12)
+		rl.add_theme_font_size_override(&"font_size", 11)
 		rl.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
-		parent.add_child(rl)
+		drawer_parent.add_child(rl)
 
 
 func _build_place_perk_banner(v: Dictionary, pid: String, parent: Control) -> void:

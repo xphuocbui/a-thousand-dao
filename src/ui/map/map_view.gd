@@ -33,9 +33,9 @@ signal province_clicked(province_id: int)
 signal bubble_pressed(kind: String, place_id: String)
 ## The zoom crossed the middle of the transition band ([param region] true on the region side).
 signal zoom_changed(region: bool)
-## The player clicked or activated (Enter / Gamepad A) a Great Project far-map emblem or near-map pill.
+## The player clicked or activated (Enter / Gamepad A) a Great Project far-map landmark symbol.
 signal great_project_emblem_clicked(place_id: String, gp: Dictionary)
-## Gamepad Y (or keyboard tooltip open) requested on a focused Great Project emblem/pill or map bubble.
+## Gamepad Y (or keyboard tooltip open) requested on a focused Great Project landmark symbol or map bubble.
 signal great_project_tooltip_requested(source: Control)
 
 const DRAG_THRESHOLD := 5.0
@@ -46,21 +46,24 @@ const MODE_GOODS := "goods"
 const LABEL_EDGE_MARGIN := 8.0
 const HUD_TOP_BAR_EXCLUSION_Y := 78.0
 const GP_STAGE_SPRITES_DIR := "res://assets/map/places/stages"
-const GP_EMBLEM_DIR := "res://assets/map/places/emblems"
-const GP_PILL_MAX_PX := 120.0
+const GP_SYMBOL_DIR := "res://assets/map/symbols"
 const GP_MIN_HIT_LAYOUT_PX := 32.0   # >= 24x24 screen px at 75% UiScale (AC-HUD-GP-06)
 const GP_DEFAULT_RUIN_SEASONS := 4
-const GP_SEAL_GLYPHS := {
-	"tu_linh_dai_tran": "陣",
-	"linh_mach_cu": "渠",
-	"linh_dien": "田",
-	"thien_the": "梯",
-	"thuong_hoi_quan": "商",
-	"hai_de": "堤",
-	"ho_thanh_dai_tran": "城",
-	"tang_kinh_cac": "閣",
-	"dan_lo": "爐",
-	"tinh_that": "靜",
+const GP_UNPAID_MODULATE := Color(0.76, 0.72, 0.66, 0.92)
+const GP_FALLBACK_STAGE_TILES := 7.5
+## Canonical example continent IDs used for diegetic near-map diorama miniatures when a non-example place
+## builds a Great Project without its own custom stage painting (`res://assets/map/places/stages/<kind>_<cid>_<s>.png`).
+const GP_CANONICAL_STAGE_CIDS := {
+	"tu_linh_dai_tran": 39,
+	"linh_mach_cu": 145,
+	"linh_dien": 4,
+	"thien_the": 33,
+	"thuong_hoi_quan": 47,
+	"hai_de": 34,
+	"ho_thanh_dai_tran": 5,
+	"tang_kinh_cac": 21,
+	"dan_lo": 12,
+	"tinh_that": 181,
 }
 ## Goods map-mode category colours (standard and Okabe-Ito colourblind-safe palettes).
 const GOODS_COLOURS := {
@@ -188,8 +191,7 @@ var _great_projects: Array = []      # [{place_id, continent_id, kind, stage, ma
 var _gp_by_place: Dictionary = {}    # place_id -> gp Dictionary
 var _gp_stage_textures: Dictionary = {}    # stage_sprite_key -> Texture2D (or null)
 var _gp_emblem_textures: Dictionary = {}   # kind -> Texture2D (or null)
-var _gp_emblem_nodes: Dictionary = {}      # place_id -> Control (Element 36 far-map ink emblem)
-var _gp_pill_nodes: Dictionary = {}        # place_id -> Control (Element 37 near-map fallback/state pill)
+var _gp_emblem_nodes: Dictionary = {}      # place_id -> Control (Element 36 borderless far-map woodblock symbol)
 var _gp_monument_tweens: Array = []        # tracked so Reduced Motion enforces strictly 0 active monument tweens
 var _gp_last_jump_instant: bool = false    # true when last jump_to_place snapped in 1 frame under Reduced Motion
 
@@ -851,16 +853,11 @@ func _draw_map() -> void:
 			var st_tile: Vector2i = _gp_manifest_tile(gp, p.tile)
 			var st_at: Vector2 = tile_to_local(st_tile)
 			var st_tiles: float = float(gp.get("size_tiles", 0.0))
-			var st_side: float = (st_tiles * sc) if st_tiles > 0.0 else maxf(full_side, 64.0)
+			var st_side: float = (st_tiles * sc) if st_tiles > 0.0 else _gp_fallback_stage_side(gp, full_side, sc)
 			var st_rect := Rect2(st_at - Vector2(st_side, st_side) * 0.5, Vector2(st_side, st_side))
 			var is_unpaid: bool = str(gp.get("standing_state", "")) == "unpaid"
-			var st_col: Color = Color(0.68, 0.65, 0.60, w) if is_unpaid else (Color(1.12, 1.04, 0.85, w) if hover else Color(1.0, 1.0, 1.0, w))
+			var st_col: Color = Color(GP_UNPAID_MODULATE.r, GP_UNPAID_MODULATE.g, GP_UNPAID_MODULATE.b, GP_UNPAID_MODULATE.a * w) if is_unpaid else (Color(1.12, 1.04, 0.85, w) if hover else Color(1.0, 1.0, 1.0, w))
 			draw_texture_rect(stage_tex, st_rect, false, st_col)
-			if is_unpaid:
-				# Dimmed rim around stalled/unpaid monument (non-colour paired with pause/warning pill).
-				var rim_r: float = clampf(st_side * 0.36, 16.0, 44.0)
-				draw_arc(st_at, rim_r, 0.0, TAU, 36, Color(0.11, 0.07, 0.04, 0.85 * w), 3.6, false)
-				draw_arc(st_at, rim_r, 0.0, TAU, 36, Color(0.56, 0.49, 0.38, 0.90 * w), 1.8, false)
 			var fp_side: float = clampf(st_side * 0.55, 28.0, 76.0)
 			draw_side = fp_side
 			_take_box(taken, Rect2(st_at - Vector2(fp_side * 0.5, fp_side * 0.5), Vector2(fp_side, fp_side)))
@@ -928,10 +925,13 @@ func _draw_map() -> void:
 			var rk: int = clampi(_label_rank(p), 0, 3)
 			var dr: float = dot * lerpf(float(_rank_scale[rk]), 0.95, w) if not hover else dot * 1.15
 			var da: float = lerpf(float(_rank_alpha[rk]), 0.92, w) if not hover else 1.0
-			_diamond(at, dr + 1.4, Color(0.17, 0.11, 0.06, da))
-			_diamond(at, dr, Color(0.96, 0.86, 0.54, da) if hover else Color(0.85, 0.80, 0.66, da))
-			_take_box(taken, Rect2(at - Vector2(dr + 3.0, dr + 3.0), Vector2((dr + 3.0) * 2.0, (dr + 3.0) * 2.0)))
-			if p.id == _destination_id:
+			if stage_tex != null and w > 0.0:
+				da *= maxf(0.0, 1.0 - w * 2.0)
+			if da > 0.01:
+				_diamond(at, dr + 1.4, Color(0.17, 0.11, 0.06, da))
+				_diamond(at, dr, Color(0.96, 0.86, 0.54, da) if hover else Color(0.85, 0.80, 0.66, da))
+				_take_box(taken, Rect2(at - Vector2(dr + 3.0, dr + 3.0), Vector2((dr + 3.0) * 2.0, (dr + 3.0) * 2.0)))
+			if p.id == _destination_id and stage_tex == null:
 				draw_arc(at, dr + 6.0, 0.0, TAU, 24, Color(1.0, 0.85, 0.25), 2.0, true)
 		if w >= 0.5 and (hover or _all_names or kind != "village" or not gp.is_empty()):
 			label_queue.append({"p": p, "at": at, "kind": kind, "draw_side": draw_side, "hover": hover})
@@ -2470,6 +2470,16 @@ func _place_at(pos: Vector2) -> Dictionary:
 			var r := Rect2(_marker_at(p) - Vector2(side * 0.45, side * 0.9), Vector2(side * 0.9, side * 0.9))
 			if r.has_point(pos):
 				d = 0.0
+		if d > 0.0 and w >= 0.5:
+			var pid: String = str(p.get("id", ""))
+			if _gp_by_place.has(pid) and stage_sprite_texture_for(pid) != null:
+				var gp: Dictionary = _gp_by_place[pid]
+				var st_at: Vector2 = tile_to_local(_gp_manifest_tile(gp, p.tile))
+				var st_tiles: float = float(gp.get("size_tiles", 0.0))
+				var st_side: float = (st_tiles * sc) if st_tiles > 0.0 else _gp_fallback_stage_side(gp, full_side, sc)
+				var fp_side: float = clampf(st_side * 0.55, 28.0, 76.0)
+				if Rect2(st_at - Vector2(fp_side * 0.5, fp_side * 0.5), Vector2(fp_side, fp_side)).has_point(pos):
+					d = 0.0
 		if d < best_d:
 			best_d = d
 			best = p
@@ -2815,16 +2825,13 @@ func set_great_projects(items: Array) -> void:
 		_relayout()
 		return
 	var focused_pid: String = ""
-	var focused_kind: String = ""
 	for c in _gp_layer.get_children():
 		var ctl: Control = c as Control
 		if ctl != null and ctl.has_focus():
 			focused_pid = str(ctl.get_meta(&"gp_place_id", ""))
-			focused_kind = str(ctl.get_meta(&"gp_overlay_kind", ""))
 		_gp_layer.remove_child(c)
 		c.queue_free()
 	_gp_emblem_nodes.clear()
-	_gp_pill_nodes.clear()
 	_great_projects = []
 	_gp_by_place.clear()
 	for raw in items:
@@ -2841,14 +2848,8 @@ func set_great_projects(items: Array) -> void:
 			var emb: Control = _build_gp_emblem_control(pid, gp, place_rec)
 			_gp_layer.add_child(emb)
 			_gp_emblem_nodes[pid] = emb
-			if focused_pid == pid and focused_kind == "emblem":
+			if focused_pid == pid:
 				emb.grab_focus.call_deferred()
-		if _gp_needs_near_pill(gp):
-			var pill: Control = _build_gp_pill_control(pid, gp, place_rec)
-			_gp_layer.add_child(pill)
-			_gp_pill_nodes[pid] = pill
-			if focused_pid == pid and focused_kind == "pill":
-				pill.grab_focus.call_deferred()
 	_relayout()
 
 
@@ -2862,7 +2863,14 @@ func great_project_for_place(place_id: String) -> Dictionary:
 	return (_gp_by_place[place_id] as Dictionary).duplicate(true) if _gp_by_place.has(place_id) else {}
 
 
-## True iff [param gp] qualifies for an Element 36 far-map monochrome inked emblem:
+## Returns the enriched `TooltipLayer` card dictionary for [param place_id]'s Great Project (or `{}` when none).
+func great_project_tooltip_for(place_id: String) -> Dictionary:
+	if not _gp_by_place.has(place_id):
+		return {}
+	return _gp_tooltip_content(_gp_by_place[place_id], _place_by_id.get(place_id, {}))
+
+
+## True iff [param gp] qualifies for an Element 36 far-map borderless woodblock landmark symbol:
 ## strictly `stage == max_stages` AND `standing_state == "intact"` (hidden for Stages `1..N-1`, unpaid, or damaged).
 static func is_far_emblem_active(gp: Dictionary) -> bool:
 	if gp.is_empty():
@@ -2875,17 +2883,43 @@ static func is_far_emblem_active(gp: Dictionary) -> bool:
 	return max_s > 0 and stg >= max_s and ss == "intact"
 
 
-## Resolves and caches the near-map stage sprite texture from `GameQuery.map_great_projects` (`stage_sprite_key`).
-## Returns `null` for non-example places, Stage 0 / unbuilt monuments, or missing texture resources.
-func stage_sprite_texture_for(place_id: String) -> Texture2D:
+## Resolves the near-map painted diorama stage sprite filename for [param place_id]:
+## uses the place's custom `stage_sprite_key` when `has_custom_stage_art == true`, or falls back to the
+## canonical painted diorama miniature `<kind>_<canonical_cid>_<display_stage>.png` for non-example built landmarks.
+## Returns `""` when unbuilt (`stage <= 0`) or stepped down to `0` (e.g. Stage 1 damaged).
+func stage_sprite_key_for(place_id: String) -> String:
 	if not _gp_by_place.has(place_id):
-		return null
+		return ""
 	var gp: Dictionary = _gp_by_place[place_id]
-	if int(gp.get("stage", 0)) <= 0 or str(gp.get("standing_state", "unbuilt")) == "unbuilt":
-		return null
-	if not bool(gp.get("has_custom_stage_art", false)):
-		return null
-	var sp_key: String = str(gp.get("stage_sprite_key", "")).strip_edges()
+	var stg: int = int(gp.get("stage", 0))
+	var ss: String = str(gp.get("standing_state", "unbuilt"))
+	if stg <= 0 or ss == "unbuilt":
+		return ""
+	if bool(gp.get("has_custom_stage_art", false)):
+		var sp_key: String = str(gp.get("stage_sprite_key", "")).strip_edges()
+		if sp_key != "":
+			return sp_key
+	var display_stage: int = 0
+	if ss == "damaged":
+		display_stage = maxi(0, stg - 1)
+	elif ss == "unpaid":
+		display_stage = stg
+	else:
+		var eff: int = int(gp.get("effective_stage", stg))
+		display_stage = eff if eff > 0 else stg
+	if display_stage <= 0:
+		return ""
+	var kind: String = str(gp.get("kind", "")).strip_edges()
+	if not GP_CANONICAL_STAGE_CIDS.has(kind):
+		return ""
+	return "%s_%d_%d.png" % [kind, int(GP_CANONICAL_STAGE_CIDS[kind]), display_stage]
+
+
+## Resolves and caches the near-map painted diorama stage sprite texture for [param place_id]
+## (custom manifest sprite or canonical kind fallback) strictly via `ResourceLoader.exists` + `load()`.
+## Returns `null` for Stage 0 / unbuilt / damaged-to-0 monuments or missing texture resources.
+func stage_sprite_texture_for(place_id: String) -> Texture2D:
+	var sp_key: String = stage_sprite_key_for(place_id)
 	if sp_key == "":
 		return null
 	if not _gp_stage_textures.has(sp_key):
@@ -2894,12 +2928,18 @@ func stage_sprite_texture_for(place_id: String) -> Texture2D:
 	return _gp_stage_textures[sp_key] as Texture2D
 
 
-## Returns the far-map emblem Control for [param place_id], or null when not active.
+## Returns the borderless Style-G woodblock far-map landmark texture (`res://assets/map/symbols/gp_<kind>.png`)
+## for [param kind], loaded strictly via `ResourceLoader.exists` + `load()`.
+func far_emblem_texture_for(kind: String) -> Texture2D:
+	return _gp_emblem_texture_info(kind).get("tex", null) as Texture2D
+
+
+## Returns the far-map landmark symbol Control for [param place_id], or null when not active.
 func far_emblem_control(place_id: String) -> Control:
 	return _gp_emblem_nodes.get(place_id, null) as Control
 
 
-## Returns all currently visible and interactive (paper weight >= 0.5) far-map emblem Controls.
+## Returns all currently visible and interactive (paper weight >= 0.5) far-map landmark symbol Controls.
 func visible_far_emblems() -> Array:
 	var out: Array = []
 	if emblem_fade_weight() < 0.5:
@@ -2911,12 +2951,12 @@ func visible_far_emblems() -> Array:
 	return out
 
 
-## Returns the near-map fallback/state pill Control for [param place_id], or null when absent.
-func near_pill_control(place_id: String) -> Control:
-	return _gp_pill_nodes.get(place_id, null) as Control
+## Floating near-map text pills are retired in favour of pure diegetic painted diorama art; always returns null.
+func near_pill_control(_place_id: String) -> Control:
+	return null
 
 
-## Returns the currently focused MapBubble or Great Project overlay Control, or null when focus is on open land.
+## Returns the currently focused MapBubble or Great Project far-map symbol Control, or null when focus is on open land.
 func focused_map_entity() -> Control:
 	for c in _gp_layer.get_children():
 		var gc: Control = c as Control
@@ -2929,7 +2969,7 @@ func focused_map_entity() -> Control:
 	return null
 
 
-## True when keyboard/gamepad focus sits on a map bubble, far-map Great Project emblem, or near-map pill.
+## True when keyboard/gamepad focus sits on a map bubble or far-map Great Project landmark symbol.
 func has_focused_map_entity() -> bool:
 	return focused_map_entity() != null
 
@@ -2949,7 +2989,7 @@ func last_jump_was_instant() -> bool:
 	return _gp_last_jump_instant
 
 
-## Refreshes localized Great Project tooltips, accessibility names, and near-map pills on live locale switches.
+## Refreshes localized Great Project tooltips and accessibility names on live locale switches.
 func refresh_locale() -> void:
 	for pid in _gp_emblem_nodes:
 		var ctl: Control = _gp_emblem_nodes[pid] as Control
@@ -2959,17 +2999,6 @@ func refresh_locale() -> void:
 			TooltipLayer.set_tip(ctl, _gp_tooltip_content(gp, place_rec))
 			ctl.accessibility_name = _gp_a11y_name(gp)
 			ctl.queue_redraw()
-	for pid in _gp_pill_nodes:
-		var pctl: Control = _gp_pill_nodes[pid] as Control
-		if pctl != null and _gp_by_place.has(pid):
-			var gp: Dictionary = _gp_by_place[pid]
-			var place_rec: Dictionary = _place_by_id.get(pid, {})
-			TooltipLayer.set_tip(pctl, _gp_tooltip_content(gp, place_rec))
-			pctl.accessibility_name = _gp_a11y_name(gp)
-			var psz: Vector2 = _gp_pill_size(gp)
-			pctl.custom_minimum_size = psz
-			pctl.size = psz
-			pctl.queue_redraw()
 	_relayout()
 
 
@@ -2989,13 +3018,13 @@ func _gp_manifest_tile(gp: Dictionary, fallback: Vector2i) -> Vector2i:
 	return fallback
 
 
-func _gp_needs_near_pill(gp: Dictionary) -> bool:
-	var stg: int = int(gp.get("stage", 0))
-	var ss: String = str(gp.get("standing_state", "unbuilt"))
-	var wp: String = str(gp.get("work_phase", "idle"))
-	var has_art: bool = bool(gp.get("has_custom_stage_art", false))
-	var needs_fallback: bool = stg >= 1 and ss != "unbuilt" and not has_art
-	return needs_fallback or wp == "building" or ss == "unpaid" or ss == "damaged"
+func _gp_fallback_stage_side(gp: Dictionary, full_side: float, sc: float) -> float:
+	var cid: int = int(gp.get("continent_id", -1))
+	var base_spr: Dictionary = _sprites.get(str(cid), {}) if cid >= 0 else {}
+	var tiles: float = float(base_spr.get("size_tiles", GP_FALLBACK_STAGE_TILES))
+	if tiles <= 0.0:
+		tiles = GP_FALLBACK_STAGE_TILES
+	return maxf(full_side, tiles * sc)
 
 
 func _gp_emblem_texture_info(kind: String) -> Dictionary:
@@ -3003,15 +3032,27 @@ func _gp_emblem_texture_info(kind: String) -> Dictionary:
 	if cfg_map.has(kind):
 		var configured: String = str(cfg_map[kind]).strip_edges()
 		if configured != "":
-			if ResourceLoader.exists(configured):
-				if not _gp_emblem_textures.has(kind):
-					_gp_emblem_textures[kind] = load(configured) as Texture2D
-				return {"tex": _gp_emblem_textures[kind], "missing_configured": false}
+			var ctex: Texture2D = _load_gp_symbol_texture(configured)
+			if ctex != null:
+				_gp_emblem_textures[kind] = ctex
+				return {"tex": ctex, "missing_configured": false}
 			return {"tex": null, "missing_configured": true}
 	if not _gp_emblem_textures.has(kind):
-		var path: String = "%s/%s.png" % [GP_EMBLEM_DIR, kind]
-		_gp_emblem_textures[kind] = (load(path) as Texture2D) if ResourceLoader.exists(path) else null
+		var path: String = "%s/gp_%s.png" % [GP_SYMBOL_DIR, kind]
+		_gp_emblem_textures[kind] = _load_gp_symbol_texture(path)
 	return {"tex": _gp_emblem_textures[kind], "missing_configured": false}
+
+
+## Loads a far-map woodblock symbol texture via `ResourceLoader`, falling back to `Image.load_from_file` when a
+## freshly-added PNG under `assets/map/symbols/` has not yet been imported in headless runs (matching `_place_symbol`).
+static func _load_gp_symbol_texture(path: String) -> Texture2D:
+	if ResourceLoader.exists(path):
+		return load(path) as Texture2D
+	if FileAccess.file_exists(path):
+		var img := Image.load_from_file(ProjectSettings.globalize_path(path))
+		if img != null and not img.is_empty():
+			return ImageTexture.create_from_image(img)
+	return null
 
 
 func _gp_display_names(gp: Dictionary) -> Dictionary:
@@ -3101,16 +3142,17 @@ func _gp_a11y_name(gp: Dictionary) -> String:
 func _build_gp_emblem_control(pid: String, gp: Dictionary, place_rec: Dictionary) -> Control:
 	var ctl := Control.new()
 	ctl.name = "GpFarEmblem_" + pid
-	ctl.custom_minimum_size = Vector2(GP_MIN_HIT_LAYOUT_PX, GP_MIN_HIT_LAYOUT_PX)
-	ctl.size = Vector2(GP_MIN_HIT_LAYOUT_PX, GP_MIN_HIT_LAYOUT_PX)
+	var pkind: String = str(place_rec.get("kind", ""))
+	var is_high_rank: bool = pkind == "great_seat" or pkind == "city"
+	var hit_px: float = 36.0 if is_high_rank else GP_MIN_HIT_LAYOUT_PX
+	ctl.custom_minimum_size = Vector2(hit_px, hit_px)
+	ctl.size = Vector2(hit_px, hit_px)
 	ctl.focus_mode = Control.FOCUS_ALL
 	ctl.mouse_filter = Control.MOUSE_FILTER_STOP
 	ctl.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	ctl.set_meta(&"gp_place_id", pid)
 	ctl.set_meta(&"gp_overlay_kind", "emblem")
 	ctl.set_meta(&"gp_hovered", false)
-	var pkind: String = str(place_rec.get("kind", ""))
-	var is_high_rank: bool = pkind == "great_seat" or pkind == "city"
 	ctl.set_meta(&"gp_high_rank", is_high_rank)
 	ctl.accessibility_name = _gp_a11y_name(gp)
 	TooltipLayer.set_tip(ctl, _gp_tooltip_content(gp, place_rec))
@@ -3130,186 +3172,38 @@ func _build_gp_emblem_control(pid: String, gp: Dictionary, place_rec: Dictionary
 
 func _draw_gp_emblem_control(ctl: Control, gp: Dictionary, is_high_rank: bool) -> void:
 	var kind: String = str(gp.get("kind", ""))
-	var side: float = 24.0 if is_high_rank else 20.0
+	var side: float = 32.0 if is_high_rank else 28.0
 	var r := Rect2((ctl.size - Vector2(side, side)) * 0.5, Vector2(side, side))
 	var hovered: bool = bool(ctl.get_meta(&"gp_hovered", false))
 	var focused: bool = ctl.has_focus()
 	var tex_info: Dictionary = _gp_emblem_texture_info(kind)
-	if bool(tex_info.get("missing_configured", false)):
-		# Dev-mode configured missing asset: explicit magenta-striped PlaceholderArt indicator.
-		ctl.draw_rect(r, Color("#241220"))
-		var step_s: float = 5.0
-		var x: float = -side
-		while x < side * 2.0:
-			ctl.draw_line(
-				Vector2(clampf(r.position.x + x, r.position.x, r.end.x), r.position.y),
-				Vector2(clampf(r.position.x + x + side, r.position.x, r.end.x), r.end.y),
-				Color("#D62898"), 2.0, false)
-			x += step_s * 2.0
-		ctl.draw_rect(r, Color("#F3E8CE"), false, 2.0)
+	var tex: Texture2D = tex_info.get("tex", null) as Texture2D
+	if tex != null:
+		# Borderless Style-G woodblock landmark sprite (matching great_seat.png): zero box frame, zero +R text.
+		var tint: Color = Color(1.15, 1.05, 0.82, 1.0) if (hovered or focused) else Color.WHITE
+		ctl.draw_texture_rect(tex, r, false, tint)
+	elif bool(tex_info.get("missing_configured", false)):
+		# Explicit dev-mode configured-missing asset indicator (circular, never a kanji box).
+		var mc: Vector2 = r.get_center()
+		ctl.draw_circle(mc, side * 0.34, Color("#241220", 0.92))
+		ctl.draw_arc(mc, side * 0.34, 0.0, TAU, 24, Color("#D62898", 1.0), 2.0, false)
 	else:
-		# Parchment halo (>= 4.5:1 contrast over both bare paper and political tint).
-		var halo: Rect2 = r.grow(2.5)
-		ctl.draw_rect(halo, Color("#F3E8CE", 0.96))
-		var tex: Texture2D = tex_info.get("tex", null) as Texture2D
-		if tex != null:
-			ctl.draw_texture_rect(tex, r, false, Color("#1B1009", 0.98))
-			ctl.draw_rect(r, Color("#1B1009", 0.90), false, 1.8)
-		else:
-			# Crisp stamped monochrome ink seal glyph fallback (Art Bible §1 Principle 1; widened lines for Godot 4.7 non-AA).
-			ctl.draw_rect(r, Color("#EFE2C2", 0.98))
-			ctl.draw_rect(r, Color("#1B1009", 0.98), false, 2.0)
-			ctl.draw_rect(r.grow(-2.5), Color("#2B1B10", 0.72), false, 1.0)
-			var glyph: String = str(GP_SEAL_GLYPHS.get(kind, "碑"))
-			var f: Font = get_theme_default_font()
-			if f != null:
-				var fs: int = 14 if is_high_rank else 12
-				var gsz: Vector2 = f.get_string_size(glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
-				var gpos := Vector2(
-					r.position.x + (r.size.x - gsz.x) * 0.5,
-					r.position.y + (r.size.y - gsz.y) * 0.5 + f.get_ascent(fs) - 1.0
-				)
-				ctl.draw_string(f, gpos, glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("#1B1009", 0.98))
+		# Borderless cartographic brass diamond fallback when an unknown kind has no symbol texture.
+		var dc: Vector2 = r.get_center()
+		var rad: float = side * 0.28
+		ctl.draw_colored_polygon(PackedVector2Array([dc + Vector2(0, -rad - 2.0), dc + Vector2(rad + 2.0, 0), dc + Vector2(0, rad + 2.0), dc + Vector2(-rad - 2.0, 0)]), Color("#1B1009", 0.95))
+		ctl.draw_colored_polygon(PackedVector2Array([dc + Vector2(0, -rad), dc + Vector2(rad, 0), dc + Vector2(0, rad), dc + Vector2(-rad, 0)]), Color("#C9A25A", 0.98))
 	if bool(gp.get("is_patron", false)):
-		# Single cinnabar corner dot when player is Patron (Art Bible §1 Principle 3).
-		ctl.draw_circle(Vector2(r.end.x - 1.5, r.position.y + 1.5), 3.2, Color("#F3E8CE", 0.98))
-		ctl.draw_circle(Vector2(r.end.x - 1.5, r.position.y + 1.5), 2.2, Color("#9E211D", 1.0))
-	if focused or hovered:
-		ctl.draw_rect(r.grow(3.5), Color("#1B1009", 0.90), false, 3.0)
-		ctl.draw_rect(r.grow(3.5), Color("#F6DC8A", 0.98), false, 1.8)
-
-
-func _gp_pill_segments(gp: Dictionary) -> Dictionary:
-	var stg: int = int(gp.get("stage", 0))
-	var ss: String = str(gp.get("standing_state", "unbuilt"))
-	var wp: String = str(gp.get("work_phase", "idle"))
-	var has_art: bool = bool(gp.get("has_custom_stage_art", false))
-	var show_stage_text: bool = stg >= 1 and ss != "unbuilt" and not has_art
-	var show_building: bool = wp == "building"
-	var show_unpaid: bool = ss == "unpaid"
-	var show_damaged: bool = ss == "damaged"
-	var stage_str: String = _gp_stage_readout(gp, false) if show_stage_text else ""
-	var build_str: String = _t("ui.hud.gp.building_short", {"seasons": maxi(1, int(gp.get("seasons_left", 1)))}) if show_building else ""
-	return {
-		"stage_text": stage_str,
-		"build_text": build_str,
-		"building": show_building,
-		"unpaid": show_unpaid,
-		"damaged": show_damaged,
-	}
-
-
-func _gp_pill_size(gp: Dictionary) -> Vector2:
-	var seg: Dictionary = _gp_pill_segments(gp)
-	var f: Font = get_theme_default_font()
-	var fs: int = 12
-	var inner_w: float = 10.0
-	if bool(seg.building):
-		var bw: float = f.get_string_size(str(seg.build_text), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x if f != null else float(str(seg.build_text).length()) * 7.0
-		inner_w += 14.0 + bw + 5.0
-	if bool(seg.unpaid):
-		inner_w += 18.0
-	if bool(seg.damaged):
-		inner_w += 16.0
-	if str(seg.stage_text) != "":
-		var sw: float = f.get_string_size(str(seg.stage_text), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x if f != null else float(str(seg.stage_text).length()) * 6.8
-		inner_w += sw + 4.0
-	var visual_w: float = clampf(inner_w, GP_MIN_HIT_LAYOUT_PX, GP_PILL_MAX_PX)
-	return Vector2(visual_w, GP_MIN_HIT_LAYOUT_PX)
-
-
-func _build_gp_pill_control(pid: String, gp: Dictionary, place_rec: Dictionary) -> Control:
-	var ctl := Control.new()
-	ctl.name = "GpNearPill_" + pid
-	var psz: Vector2 = _gp_pill_size(gp)
-	ctl.custom_minimum_size = psz
-	ctl.size = psz
-	ctl.focus_mode = Control.FOCUS_ALL
-	ctl.mouse_filter = Control.MOUSE_FILTER_STOP
-	ctl.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	ctl.set_meta(&"gp_place_id", pid)
-	ctl.set_meta(&"gp_overlay_kind", "pill")
-	ctl.set_meta(&"gp_hovered", false)
-	ctl.accessibility_name = _gp_a11y_name(gp)
-	TooltipLayer.set_tip(ctl, _gp_tooltip_content(gp, place_rec))
-	var gp_copy: Dictionary = gp.duplicate(true)
-	ctl.mouse_entered.connect(func():
-		ctl.set_meta(&"gp_hovered", true)
-		ctl.queue_redraw())
-	ctl.mouse_exited.connect(func():
-		ctl.set_meta(&"gp_hovered", false)
-		ctl.queue_redraw())
-	ctl.focus_entered.connect(ctl.queue_redraw)
-	ctl.focus_exited.connect(ctl.queue_redraw)
-	ctl.draw.connect(_draw_gp_pill_control.bind(ctl, gp_copy))
-	ctl.gui_input.connect(_on_gp_overlay_input.bind(ctl, pid, gp_copy))
-	return ctl
-
-
-func _draw_gp_pill_control(ctl: Control, gp: Dictionary) -> void:
-	var seg: Dictionary = _gp_pill_segments(gp)
-	var pill_h: float = 22.0
-	var pill_w: float = minf(ctl.size.x, GP_PILL_MAX_PX)
-	var r := Rect2(Vector2((ctl.size.x - pill_w) * 0.5, (ctl.size.y - pill_h) * 0.5), Vector2(pill_w, pill_h))
-	var hovered: bool = bool(ctl.get_meta(&"gp_hovered", false))
-	var focused: bool = ctl.has_focus()
-	var bg := Color("#F2E6C8", 0.97)
-	var border := Color("#8A6D3B", 0.96) if not (hovered or focused) else Color("#C9A25A", 1.0)
-	var ink := Color("#1B1009", 0.98)
-	# Crisp outer dark shadow + opaque parchment plate (>= 4.5:1 text, >= 3:1 non-text over any terrain).
-	ctl.draw_rect(r.grow(1.5), Color("#150D07", 0.72))
-	ctl.draw_rect(r, bg)
-	ctl.draw_rect(r, border, false, 1.8)
-	var cx: float = r.position.x + 6.0
-	var cy: float = r.position.y + pill_h * 0.5
-	var f: Font = get_theme_default_font()
-	var fs: int = 12
-	if bool(seg.building):
-		# Non-colour hammer/scaffold vector icon + localized "<X>s".
-		ctl.draw_line(Vector2(cx + 1.0, cy + 5.0), Vector2(cx + 8.0, cy - 3.0), ink, 2.0, false)
-		ctl.draw_rect(Rect2(Vector2(cx + 5.0, cy - 6.0), Vector2(6.5, 4.0)), ink)
-		cx += 13.0
-		var btxt: String = str(seg.build_text)
-		if f != null and btxt != "":
-			ctl.draw_string(f, Vector2(cx, cy + f.get_ascent(fs) * 0.40), btxt, HORIZONTAL_ALIGNMENT_LEFT, maxf(16.0, r.end.x - cx - 4.0), fs, ink)
-			cx += f.get_string_size(btxt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 5.0
-	if bool(seg.unpaid):
-		# Non-colour pause bars || + warning ! mark (legible in greyscale / colourblind).
-		var warn_ink := Color("#6E1714", 0.98)
-		ctl.draw_rect(Rect2(Vector2(cx, cy - 5.5), Vector2(2.6, 11.0)), warn_ink)
-		ctl.draw_rect(Rect2(Vector2(cx + 4.2, cy - 5.5), Vector2(2.6, 11.0)), warn_ink)
-		ctl.draw_rect(Rect2(Vector2(cx + 9.2, cy - 5.5), Vector2(2.2, 6.8)), warn_ink)
-		ctl.draw_rect(Rect2(Vector2(cx + 9.2, cy + 3.2), Vector2(2.2, 2.3)), warn_ink)
-		cx += 15.0
-	if bool(seg.damaged):
-		# Non-colour cracked masonry block silhouette with jagged fracture line.
-		var stone := Rect2(Vector2(cx, cy - 5.5), Vector2(11.0, 11.0))
-		ctl.draw_rect(stone, Color("#D6C39A", 0.98))
-		ctl.draw_rect(stone, ink, false, 1.6)
-		ctl.draw_polyline(PackedVector2Array([
-			Vector2(cx + 2.0, cy - 5.0),
-			Vector2(cx + 5.5, cy - 1.0),
-			Vector2(cx + 3.5, cy + 1.5),
-			Vector2(cx + 8.5, cy + 5.0),
-		]), ink, 1.8, false)
-		cx += 14.0
-	var stxt: String = str(seg.stage_text)
-	if stxt != "" and f != null:
-		var avail: float = maxf(24.0, r.end.x - cx - 5.0)
-		var shown_txt: String = _truncate_to_width(f, stxt, fs, avail)
-		ctl.draw_string(f, Vector2(cx, cy + f.get_ascent(fs) * 0.40), shown_txt, HORIZONTAL_ALIGNMENT_LEFT, avail, fs, ink)
+		# Tiny tasteful cinnabar wax-seal dot (~6 px circle with thin dark ink rim) at the lower-right foot.
+		var dot_pos := Vector2(r.end.x - 4.0, r.end.y - 4.0)
+		ctl.draw_circle(dot_pos, 3.8, Color("#1B1009", 0.95))
+		ctl.draw_circle(dot_pos, 2.8, Color("#9E211D", 1.0))
 	if focused:
-		ctl.draw_rect(r.grow(2.5), Color("#F6DC8A", 0.98), false, 2.0)
-
-
-static func _truncate_to_width(font: Font, text: String, fs: int, max_w: float) -> String:
-	if font == null or font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= max_w:
-		return text
-	var ell: String = "…"
-	var s: String = text
-	while s.length() > 1 and font.get_string_size(s + ell, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > max_w:
-		s = s.substr(0, s.length() - 1)
-	return s + ell
+		# Circular keyboard/gamepad focus halo (visible only while focused; never a rectangular box).
+		var fc: Vector2 = r.get_center()
+		var fr: float = side * 0.50
+		ctl.draw_arc(fc, fr, 0.0, TAU, 28, Color("#1B1009", 0.85), 3.0, false)
+		ctl.draw_arc(fc, fr, 0.0, TAU, 28, Color("#F6DC8A", 0.96), 1.6, false)
 
 
 func _on_gp_overlay_input(event: InputEvent, ctl: Control, pid: String, gp: Dictionary) -> void:
@@ -3324,7 +3218,7 @@ func _on_gp_overlay_input(event: InputEvent, ctl: Control, pid: String, gp: Dict
 			great_project_emblem_clicked.emit(pid, gp.duplicate(true))
 			ctl.accept_event()
 		elif ke.physical_keycode == KEY_V:
-			# Open-land guard (UX R8): V on a focused emblem/pill does not hijack to open-land province.
+			# Open-land guard (UX R8): V on a focused landmark symbol does not hijack to open-land province.
 			ctl.accept_event()
 	elif event is InputEventJoypadButton and event.pressed:
 		var jb := event as InputEventJoypadButton
@@ -3336,8 +3230,8 @@ func _on_gp_overlay_input(event: InputEvent, ctl: Control, pid: String, gp: Dict
 			ctl.accept_event()
 
 
-func _relayout_great_projects(w: float, sc: float) -> void:
-	if _gp_emblem_nodes.is_empty() and _gp_pill_nodes.is_empty():
+func _relayout_great_projects(_w: float, _sc: float) -> void:
+	if _gp_emblem_nodes.is_empty():
 		return
 	var ew: float = emblem_fade_weight()
 	var view_r := Rect2(Vector2.ZERO, size)
@@ -3356,8 +3250,12 @@ func _relayout_great_projects(w: float, sc: float) -> void:
 			continue
 		var at: Vector2 = tile_to_local(t)
 		var is_seat: bool = str(p.get("kind", "")) == "great_seat"
-		var off_x: float = (far_seat_px * 0.42 + 4.0) if is_seat else 10.0
-		var pos := Vector2(at.x + off_x, at.y - ctl.size.y * 0.5)
+		var pos: Vector2
+		if is_seat:
+			var off_x: float = far_seat_px * 0.42 + 2.0
+			pos = Vector2(at.x + off_x, at.y - ctl.size.y * 0.78)
+		else:
+			pos = Vector2(at.x - ctl.size.x * 0.5, at.y - ctl.size.y * 0.82)
 		ctl.position = pos
 		var local_r := Rect2(pos, ctl.size)
 		var global_r := Rect2(global_position + pos, ctl.size)
@@ -3374,37 +3272,6 @@ func _relayout_great_projects(w: float, sc: float) -> void:
 		ctl.focus_mode = Control.FOCUS_ALL if interactive else Control.FOCUS_NONE
 		if not interactive and ctl.has_focus():
 			ctl.release_focus()
-	for pid in _gp_pill_nodes:
-		var pctl: Control = _gp_pill_nodes[pid] as Control
-		if pctl == null:
-			continue
-		var gp: Dictionary = _gp_by_place.get(pid, {})
-		var p: Dictionary = _place_by_id.get(pid, {})
-		var t: Vector2i = _gp_manifest_tile(gp, p.tile if p.get("tile") is Vector2i else Vector2i(-1, -1))
-		if t.x < 0 or w < 0.5:
-			pctl.visible = false
-			pctl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			pctl.focus_mode = Control.FOCUS_NONE
-			continue
-		var at: Vector2 = tile_to_local(t)
-		var st_tiles: float = float(gp.get("size_tiles", 0.0))
-		var dy: float = clampf(st_tiles * sc * 0.34, 14.0, 42.0) if (bool(gp.get("has_custom_stage_art", false)) and st_tiles > 0.0) else 22.0
-		var pos := Vector2(at.x - pctl.size.x * 0.5, at.y + dy)
-		pctl.position = pos
-		var local_r := Rect2(pos, pctl.size)
-		var global_r := Rect2(global_position + pos, pctl.size)
-		var shown: bool = view_r.encloses(local_r)
-		if shown:
-			for z in _blocked:
-				if (z as Rect2).intersects(global_r):
-					shown = false
-					break
-		pctl.visible = shown
-		pctl.modulate.a = clampf((w - 0.5) * 2.0, 0.0, 1.0)
-		pctl.mouse_filter = Control.MOUSE_FILTER_STOP if shown else Control.MOUSE_FILTER_IGNORE
-		pctl.focus_mode = Control.FOCUS_ALL if shown else Control.FOCUS_NONE
-		if not shown and pctl.has_focus():
-			pctl.release_focus()
 
 
 func _draw_far_landmark_names(ew: float, taken: Dictionary, fallback_font: Font) -> void:
@@ -3430,8 +3297,8 @@ func _draw_far_landmark_names(ew: float, taken: Dictionary, fallback_font: Font)
 		var pad := Vector2(6.0, 2.0)
 		var bsz: Vector2 = tsz + pad
 		var cands: Array[Rect2] = [
-			Rect2(Vector2(ctl.position.x + ctl.size.x + 2.0, ctl.position.y + (ctl.size.y - bsz.y) * 0.5), bsz),
 			Rect2(Vector2(ctl.position.x + (ctl.size.x - bsz.x) * 0.5, ctl.position.y + ctl.size.y + 1.0), bsz),
+			Rect2(Vector2(ctl.position.x + ctl.size.x + 2.0, ctl.position.y + (ctl.size.y - bsz.y) * 0.5), bsz),
 			Rect2(Vector2(ctl.position.x + (ctl.size.x - bsz.x) * 0.5, ctl.position.y - bsz.y - 1.0), bsz),
 		]
 		for cand in cands:

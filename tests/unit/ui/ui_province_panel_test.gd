@@ -59,7 +59,7 @@ func test_each_section_shows_its_part_of_the_record() -> void:
 	assert_true(w.section_text("places").contains("NEW"), "Places: new place shows NEW badge")
 	assert_true(w.section_text("economy").contains("50 from the wilds"), "Economy: the gathered share is its own line")
 	assert_true(w.section_text("works").contains("2 / 3"), "Works: buildings standing of slots")
-	assert_true(w.section_text("works").contains("empty slot"), "and the empty slot")
+	assert_true(w.works_wing().find_child("EmptySlotTile_0", true, false) != null, "and the open empty '+' slot tile")
 	assert_true(w.section_text("modifiers").contains("No modifiers"), "Modifiers: says so when there are none")
 
 
@@ -260,10 +260,26 @@ func test_works_show_building_states_and_the_fund_list_stage_8() -> void:
 		{"kind": "granary", "name": "Granary", "level": 7, "target": 7, "state": "ruined"}]
 	var w := _window(_view({"stats": st, "orders": [{"kind": "road", "name": "Road", "level": 2, "cost": 1200, "repair": false, "affordable": true},
 		{"kind": "granary", "name": "Granary", "level": 7, "cost": 90000, "repair": true, "affordable": false}]}))
+	var wing: Control = w.works_wing()
+	var grid: GridContainer = wing.find_child("BuildingsGrid", true, false) as GridContainer
+	assert_true(grid != null and grid.columns == 4, "EU4 4-column illustrated BuildingsGrid rendered")
+	var tile0: PanelContainer = wing.find_child("BuildingTile_0", true, false) as PanelContainer
+	var tile1: PanelContainer = wing.find_child("BuildingTile_1", true, false) as PanelContainer
+	assert_true(tile0 != null and tile1 != null, "Built tiles rendered in 4-column grid")
+	var tip0: Dictionary = Dictionary(tile0.get_meta(TooltipLayer.META, {}))
+	var tip1: Dictionary = Dictionary(tile1.get_meta(TooltipLayer.META, {}))
+	assert_true(str(tip0.get("summary", "")).contains("building to level 2"), "building tile tooltip shows target")
+	assert_true(str(tip1.get("summary", "")).contains("ruined: needs a repair"), "ruined tile tooltip says so")
+	assert_true("\n".join(Array(tip1.get("lines", []))).contains("+2"), "levels past five show a count in tooltip")
+	assert_eq((tile0.find_child("BuildingStateGlyph", true, false).get_child(0) as Label).text, "1s", "building tile shows <X>s badge")
+	assert_eq((tile1.find_child("BuildingStateGlyph", true, false).get_child(0) as Label).text, "✗", "ruined tile shows ✗ badge")
+	assert_eq((tile1.find_child("BuildingLevelBadge", true, false).get_child(0) as Label).text, "Lv 7", "tile shows Lv 7 corner badge")
+	# Clicking a built tile opens the inline selected building action strip
+	(tile1.find_child("BuildingTileBtn_1", true, false) as Button).pressed.emit()
+	assert_true(wing.find_child("BuildingActionStrip", true, false) != null, "Clicking built tile opens inline BuildingActionStrip")
 	var t: String = w.section_text("works")
-	assert_true(t.contains("building to level 2"), "a building shows its target: %s" % t)
-	assert_true(t.contains("ruined: needs a repair"), "a ruined one says so")
-	assert_true(t.contains("+2"), "levels past five show a count")
+	assert_true(t.contains("ruined: needs a repair"), "selected building strip displays ruined badge")
+	assert_true(t.contains("+2"), "selected building strip shows +2 level pips")
 	assert_true(t.contains("Fund for your sect") and t.contains("Fund") and t.contains("1200 linh thạch"), "the fund list")
 	assert_true(t.contains("too costly") and t.contains("repair level 7"), "an order the player cannot pay, and a repair")
 
@@ -305,18 +321,20 @@ func test_illustrated_province_uses_painted_stat_icons_gloss_separator_and_fund_
 	var places_txt: String = w.section_text("places")
 	assert_true(places_txt.contains("Pine Resin Village — Stands among tall pines."), "gloss separated from lore: %s" % places_txt)
 	assert_true(places_txt.contains("NEW"), "new place badge rendered")
-	# Fund order visual cards with action buttons
+	# Fund order visual cards with action buttons inside the EU4 Works Wing
+	w.set_works_wing_open(true)
+	var wing: Control = w.works_wing()
 	var got: Array = []
 	w.action_requested.connect(func(a: String, args: Array): got.append([a, args]))
-	var fund_ok: Button = w.body.find_child("Fund_road", true, false) as Button
-	var fund_no: Button = w.body.find_child("Fund_granary", true, false) as Button
+	var fund_ok: Button = wing.find_child("Fund_road", true, false) as Button
+	var fund_no: Button = wing.find_child("Fund_granary", true, false) as Button
 	assert_true(fund_ok != null and not fund_ok.disabled, "affordable order has live Fund button")
 	assert_true(fund_no != null and fund_no.disabled, "unaffordable order button is disabled")
 	fund_ok.pressed.emit()
 	# Cancel-first Confirm in place (province-panel.md OQ #2): first click arms confirm, does not emit yet
 	assert_eq(w.armed(), "fund_building", "Fund button arms Cancel-first Confirm in place")
 	assert_eq(got, [], "action_requested not emitted until Confirm is pressed")
-	var confirm_box: PanelContainer = w.body.find_child("ConfirmInPlace", true, false) as PanelContainer
+	var confirm_box: PanelContainer = wing.find_child("ConfirmInPlace", true, false) as PanelContainer
 	assert_true(confirm_box != null, "ConfirmInPlace panel rendered")
 	var cancel_btn: Button = confirm_box.find_child("Cancel", true, false) as Button
 	var confirm_btn: Button = confirm_box.find_child("Confirm", true, false) as Button
@@ -373,7 +391,7 @@ func test_compact_720p_stat_labels_never_truncate_and_tabs_1_to_4_are_crisp() ->
 	var w: ProvinceWindow = auto_free(ProvinceWindow.new())
 	w.compact = true
 	w.position = Vector2.ZERO
-	w.size = Vector2(364, 560)
+	w.size = Vector2(406, 560)
 	add_child(w)
 	w.show_view(v, "", false)
 	await get_tree().process_frame
@@ -399,11 +417,11 @@ func test_compact_720p_stat_labels_never_truncate_and_tabs_1_to_4_are_crisp() ->
 	assert_eq(str(dev_tip.get("title", "")), "Development", "tooltip keeps full Development title")
 	assert_true(dev_cell.accessibility_name.contains("Development"), "accessibility_name keeps full Development label")
 
-	# Tabs 1-4 (Places, Economy, Works, Modifiers) build structured compact content cleanly.
+	# Tabs 1-4 (Places, Economy, Works Wing, Modifiers) build structured compact content cleanly.
 	assert_true(w.section_text("places").contains("Cổ Tự") and w.section_text("places").contains("NEW"))
 	assert_true(w.section_text("economy").contains("Production a season") and w.section_text("economy").contains("50 from the wilds")
 		and w.section_text("economy").contains("Market access"))
-	assert_true(w.section_text("works").contains("ruined: needs a repair") and w.section_text("works").contains("Fund"))
+	assert_true(w.section_text("works").contains("Fund") and w.works_wing().find_child("BuildingsGrid", true, false) != null)
 	assert_true(w.section_text("modifiers").contains("Struck") and w.section_text("modifiers").contains("Blight (dịch hại)"))
 
 
@@ -422,13 +440,14 @@ func test_active_section_tab_shows_antique_brass_border_and_lit_wood_fill() -> v
 	assert_eq(norm.border_width_left, 1, "inactive tab border stays 1 px")
 	w.jump_to("works")
 	assert_true(wk.button_pressed and not ov.button_pressed, "jumping to Works highlights Tab_works")
+	assert_true(w.is_works_wing_open(), "jumping to Works opens the EU4 side-by-side Works Wing")
 
 
 func test_works_groups_identical_buildings_and_shows_over_cap_badge() -> void:
 	# Normal (under cap): no over-cap badge, singletons have no multiplier badge
 	var w_ok := _window(_view())
-	assert_true(w_ok.body.find_child("OverCapBadge", true, false) == null, "no over-cap badge when within slot cap")
-	assert_true(w_ok.body.find_child("CountBadge", true, false) == null, "no multiplier badge for single buildings")
+	assert_true(w_ok.works_wing().find_child("OverCapBadge", true, false) == null, "no over-cap badge when within slot cap")
+	assert_true(w_ok.works_wing().find_child("CountBadge", true, false) == null, "no multiplier badge for single buildings")
 
 	# Over cap with repeated identical buildings
 	var st: Dictionary = _settlement().stats
@@ -448,55 +467,75 @@ func test_works_groups_identical_buildings_and_shows_over_cap_badge() -> void:
 	assert_eq(int(grouped[2]["count"]), 1, "Road lv 1 under construction stays its own row")
 
 	var w := _window(_view({"stats": st}))
-	var over_badge: PanelContainer = w.body.find_child("OverCapBadge", true, false) as PanelContainer
+	var wing: Control = w.works_wing()
+	var over_badge: PanelContainer = wing.find_child("OverCapBadge", true, false) as PanelContainer
 	assert_true(over_badge != null, "over-cap badge shown when buildings exceed slot cap")
-	var card0: PanelContainer = w.body.find_child("BuildingCard_0", true, false) as PanelContainer
-	var card1: PanelContainer = w.body.find_child("BuildingCard_1", true, false) as PanelContainer
-	var card2: PanelContainer = w.body.find_child("BuildingCard_2", true, false) as PanelContainer
-	assert_true(card0 != null and card1 != null and card2 != null, "3 grouped cards built")
-	assert_true(w.body.find_child("BuildingCard_3", true, false) == null, "duplicates do not emit extra cards")
-	assert_eq(((card0.find_child("CountBadge", true, false) as Node).get_child(0) as Label).text, "×3")
-	assert_eq(((card1.find_child("CountBadge", true, false) as Node).get_child(0) as Label).text, "×2")
-	assert_true(card2.find_child("CountBadge", true, false) == null, "singleton row omits count badge")
+	var tile0: PanelContainer = wing.find_child("BuildingTile_0", true, false) as PanelContainer
+	var tile1: PanelContainer = wing.find_child("BuildingTile_1", true, false) as PanelContainer
+	var tile2: PanelContainer = wing.find_child("BuildingTile_2", true, false) as PanelContainer
+	assert_true(tile0 != null and tile1 != null and tile2 != null, "3 grouped building tiles built")
+	assert_true(wing.find_child("BuildingTile_3", true, false) == null, "duplicates do not emit extra tiles")
+	assert_eq(((tile0.find_child("CountBadge", true, false) as Node).get_child(0) as Label).text, "×3")
+	assert_eq(((tile1.find_child("CountBadge", true, false) as Node).get_child(0) as Label).text, "×2")
+	assert_true(tile2.find_child("CountBadge", true, false) == null, "singleton tile omits count badge")
 	var txt: String = w.section_text("works")
 	assert_true(txt.contains("6 / 4") and txt.contains("over cap"), "header reports count and over cap: %s" % txt)
-	assert_true(txt.contains("Spirit Garden") and txt.contains("×2") and txt.contains("level 1"), txt)
-	assert_true(txt.contains("building to level 2"), "non-active building state preserved")
+	var tip1: Dictionary = Dictionary(tile1.get_meta(TooltipLayer.META, {}))
+	assert_true(str(tip1.get("title", "")).contains("Spirit Garden") and str(tip1.get("title", "")).contains("×2"), "tile tooltip reports grouped name")
+	var tip2: Dictionary = Dictionary(tile2.get_meta(TooltipLayer.META, {}))
+	assert_true(str(tip2.get("summary", "")).contains("building to level 2"), "non-active building state preserved")
 
 
-func test_grouped_works_building_names_render_on_one_horizontal_line() -> void:
+func test_eu4_works_wing_icons_picker_locked_slots_and_province_values_grid() -> void:
+	# Verify all 21 province building icons load cleanly via ResourceLoader (zero FileAccess)
+	var all_21: Array[String] = [
+		"mine_works", "hunting_lodge", "spirit_fields", "vein_dressing",
+		"road", "caravan_post", "landing", "storehouse", "market_hall",
+		"granary", "warding_wall", "gathering_array", "spirit_grove", "qi_channel",
+		"alchemy_hall", "artifact_forge", "talisman_hall", "formation_hall",
+		"scripture_pavilion", "meditation_chamber", "recruitment_hall",
+	]
+	for k in all_21:
+		assert_true(ProvinceWindow.building_icon_texture(k) != null, "Building icon loads cleanly for %s" % k)
+
 	var st: Dictionary = _settlement().stats
 	st["slots"] = 4
 	st["buildings"] = [
 		{"kind": "road", "name": "Road", "level": 4, "state": "active"},
-		{"kind": "road", "name": "Road", "level": 4, "state": "active"},
-		{"kind": "road", "name": "Road", "level": 4, "state": "active"},
 		{"kind": "market_hall", "name": "Market hall", "level": 3, "state": "active"},
-		{"kind": "market_hall", "name": "Market hall", "level": 3, "state": "active"},
-		{"kind": "gathering_array", "name": "Gathering array", "level": 2, "state": "active"},
+		{"kind": "gathering_array", "name": "Gathering array", "level": 2, "state": "unpaid"},
 	]
-	for cfg in [[false, Vector2(540, 800)], [true, Vector2(364, 560)]]:
-		var is_compact: bool = bool(cfg[0])
-		var sz: Vector2 = cfg[1] as Vector2
-		var w: ProvinceWindow = auto_free(ProvinceWindow.new())
-		w.compact = is_compact
-		w.position = Vector2.ZERO
-		w.size = sz
-		add_child(w)
-		w.show_view(_view({"stats": st}), "", false)
-		await get_tree().process_frame
-		await get_tree().process_frame
-		for idx in 3:
-			var card: PanelContainer = w.body.find_child("BuildingCard_%d" % idx, true, false) as PanelContainer
-			assert_true(card != null, "grouped card %d exists (compact=%s)" % [idx, str(is_compact)])
-			var nm: Label = card.find_child("BuildingName", true, false) as Label
-			assert_true(nm != null, "BuildingName label exists on card %d" % idx)
-			assert_eq(nm.autowrap_mode, TextServer.AUTOWRAP_OFF,
-				"BuildingName '%s' disables autowrap so it never wraps 1 char per line" % nm.text)
-			assert_true(nm.size.y > 0.0 and nm.size.y <= 32.0,
-				"BuildingName '%s' single-line height %.1f px must be <= 32 px (compact=%s)" % [nm.text, nm.size.y, str(is_compact)])
-			assert_true(nm.size.x >= 24.0,
-				"BuildingName '%s' renders horizontally (width %.1f px >= 24 px)" % [nm.text, nm.size.x])
+	var v: Dictionary = _view({
+		"stats": st,
+		"land_qi": {"kim": 10.0, "moc": 25.0, "thuy": 15.0, "hoa": 20.0, "tho": 30.0},
+		"orders": [
+			{"kind": "granary", "name": "Granary", "level": 1, "cost": 1000, "repair": false, "affordable": true},
+		],
+	})
+	var w := _window(v)
+	w.set_works_wing_open(true)
+	var wing: Control = w.works_wing()
+	# Open '+' slot toggles Visual Build Picker
+	var empty_btn: Button = wing.find_child("EmptySlotBtn_0", true, false) as Button
+	assert_true(empty_btn != null, "Empty '+' slot button present")
+	empty_btn.pressed.emit()
+	assert_true(wing.find_child("VisualBuildPicker", true, false) != null, "Clicking empty '+' slot opens VisualBuildPicker")
+	assert_true(w.has_open_drawer(), "VisualBuildPicker counts as open inline drawer for EscRouter")
+	# Locked future slots render themed status_lock.png (zero raw OS emoji)
+	var lock_tile: PanelContainer = wing.find_child("LockedSlotTile_0", true, false) as PanelContainer
+	assert_true(lock_tile != null, "Locked future slots pad the 4-column grid to 8 cells")
+	var lock_ic: TextureRect = lock_tile.find_child("LockedSlotIcon", true, false) as TextureRect
+	assert_true(lock_ic != null and lock_ic.texture != null, "Locked slot uses themed status_lock.png icon")
+	# Bottom 2x3 Province Values stat grid has all 6 tiles with icons & tooltips
+	var pv_grid: GridContainer = wing.find_child("ProvinceValuesGrid", true, false) as GridContainer
+	assert_true(pv_grid != null and pv_grid.columns == 3 and pv_grid.get_child_count() == 6, "2x3 Province Values grid has 6 tiles")
+	for pv_k in ["slots", "upkeep", "infra", "access", "qi", "dev"]:
+		var pv_tile: PanelContainer = pv_grid.find_child("PvTile_" + pv_k, true, false) as PanelContainer
+		assert_true(pv_tile != null, "Province Values tile exists: %s" % pv_k)
+		var pv_ic: TextureRect = pv_tile.find_child("TileIcon", true, false) as TextureRect
+		assert_true(pv_ic != null and pv_ic.texture != null, "Province Values tile %s has icon" % pv_k)
+		assert_true(pv_tile.has_meta(TooltipLayer.META), "Province Values tile %s has TooltipLayer breakdown" % pv_k)
+	assert_true((pv_grid.find_child("PvTile_qi", true, false).find_child("TileValue", true, false) as Label).text.contains("Thổ 30%"), "Spirit-Qi tile displays dominant land_qi")
 
 
 

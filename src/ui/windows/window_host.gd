@@ -149,6 +149,10 @@ func register(w: GameWindow) -> void:
 			w.connect(sig_name, func(_sub: String): sync_title())
 	if w.has_signal("setting_changed"):
 		w.connect("setting_changed", func(key: String, val: Variant): setting_changed.emit(key, val))
+	if w.has_signal("preferred_width_changed"):
+		w.connect("preferred_width_changed", func():
+			if visible and current() == w:
+				_apply_window_width(w))
 
 
 ## Injects [param l] onto this host and every registered [GameWindow].
@@ -244,8 +248,8 @@ func open_view(kind: String, v: Dictionary, section: String = "", opener: Contro
 	for k in _windows:
 		(_windows[k] as Control).visible = k == kind
 	var w: GameWindow = _windows[kind]
-	anchor_right = float(widths.get(kind, default_share))
 	w.show_view(v, section, bool(is_locked.call()))
+	_apply_window_width(w)
 	_title.text = w.window_title(v)
 	accessibility_name = _title.text
 	if not visible or opener != null:
@@ -361,12 +365,13 @@ func _step() -> void:
 		if bool(is_busy.call()):
 			for k in _windows:
 				(_windows[k] as Control).visible = k == str(e.kind)
-			anchor_right = float(widths.get(str(e.kind), default_share))
+			_apply_window_width(w)
 			_title.text = w.window_title(w.view)
 			accessibility_name = _title.text
 			shown.emit(str(e.kind), str(e.subject))
 		else:
 			w.show_view({"gone": true}, "", true)
+			_apply_window_width(w)
 	_sync_arrows()
 	var f: Control = current().first_focus() if current() != null else null
 	if f != null:
@@ -380,12 +385,37 @@ func _show(kind: String, subject: String, section: String) -> bool:
 	for k in _windows:
 		(_windows[k] as Control).visible = k == kind
 	var w: GameWindow = _windows[kind]
-	anchor_right = float(widths.get(kind, default_share))
 	w.show_view(v, section, bool(is_locked.call()))
+	_apply_window_width(w)
 	_title.text = w.window_title(v)
 	accessibility_name = _title.text
 	shown.emit(kind, subject)
 	return true
+
+
+## Recomputes [member anchor_right] for the active window (called on viewport resize or when a side wing toggles).
+func sync_width() -> void:
+	var w: GameWindow = current()
+	if w != null:
+		_apply_window_width(w)
+
+
+func _apply_window_width(w: GameWindow) -> void:
+	if w == null:
+		return
+	var base_share: float = float(widths.get(w.kind(), default_share))
+	if w.has_method("desired_width_px"):
+		var vp_w: float = get_viewport_rect().size.x if is_inside_tree() else 1920.0
+		if vp_w < 480.0:
+			vp_w = 1920.0
+		var req_px: float = float(w.call("desired_width_px", vp_w))
+		if req_px > 0.0:
+			var left_px: float = maxf(0.0, offset_left)
+			var max_right_px: float = maxf(320.0, vp_w - 16.0)
+			var desired_right_px: float = clampf(left_px + req_px, left_px + 320.0, max_right_px)
+			anchor_right = clampf(desired_right_px / vp_w, 0.25, 0.96)
+			return
+	anchor_right = base_share
 
 
 func _sync_arrows() -> void:

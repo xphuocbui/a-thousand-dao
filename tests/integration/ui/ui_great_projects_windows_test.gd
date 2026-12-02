@@ -172,9 +172,63 @@ func test_ac1_province_window_cards_dedicated_slot_stepper_readonly_and_esc() ->
 	assert_true(dt_ms < 50.0, "ProvinceWindow builds in < 50 ms (got %.2f ms)" % dt_ms)
 
 	var gp_sec: Control = _find(w, "GreatProjectsSection") as Control
-	var bld_hdr: Control = _find(w, "BuildingsHeader") as Control
-	assert_true(gp_sec != null and bld_hdr != null, "GreatProjectsSection and BuildingsHeader both exist")
-	assert_true(gp_sec.get_index() < bld_hdr.get_index(), "Great Project card sits strictly ABOVE ordinary building slots")
+	var bld_sec: Control = _find(w, "BuildingsSection") as Control
+	var pv_sec: Control = _find(w, "ProvinceValuesSection") as Control
+	assert_true(gp_sec != null and bld_sec != null and pv_sec != null, "All 3 EU4 Works Wing sections exist (Great Projects, Buildings, Province Values)")
+	assert_true(gp_sec.get_index() < bld_sec.get_index() and bld_sec.get_index() < pv_sec.get_index(), "Great Projects -> Buildings -> Province Values stack top-to-bottom")
+
+	# Verify EU4 side-by-side slide-out wing toggle & WindowHost dynamic width resize
+	var host: WindowHost = auto_free(WindowHost.new())
+	var w_host_pw := ProvinceWindow.new()
+	w_host_pw.loc = l
+	host.register(w_host_pw)
+	add_child(host)
+	host.open_view("provinces", _base_province_view({"great_projects": [rec39]}))
+	assert_false(w_host_pw.is_works_wing_open(), "Works Wing starts collapsed on default open")
+	var closed_anchor: float = host.anchor_right
+	(_find(w_host_pw, "WorksWingToggle") as Button).pressed.emit()
+	assert_true(w_host_pw.is_works_wing_open(), "Clicking hinged brass toggle opens EU4 Works Wing")
+	assert_true(host.anchor_right > closed_anchor, "WindowHost expands anchor_right when Works Wing opens (%.3f > %.3f)" % [host.anchor_right, closed_anchor])
+	assert_true(w_host_pw.desired_width_px(1280.0) >= 740.0 and w_host_pw.desired_width_px(1280.0) <= 800.0, "1280x720 open wing leaves ~500 px of visible map")
+	assert_true(w_host_pw.desired_width_px(1920.0) >= 740.0 and w_host_pw.desired_width_px(1920.0) <= 800.0, "1920x1080 open wing stays inside 740-800 px")
+	(_find(w_host_pw, "WorksWingToggle") as Button).pressed.emit()
+	assert_false(w_host_pw.is_works_wing_open(), "Clicking hinged toggle again collapses Works Wing")
+	assert_eq(host.anchor_right, closed_anchor, "WindowHost shrinks back to closed width")
+
+	# Narrow viewport (< 900 px) stacks Works cleanly into single column without expanding horizontally
+	var w_narrow: ProvinceWindow = auto_free(ProvinceWindow.new())
+	w_narrow.loc = l
+	w_narrow.layout_w = 800.0
+	add_child(w_narrow)
+	w_narrow.show_view(_base_province_view({"great_projects": [rec39]}), "works", false)
+	assert_false(w_narrow.is_works_wing_open(), "Narrow viewport (< 900 px) keeps side wing stacked")
+	assert_true(w_narrow.body.find_child("BuildingsGrid", true, false) != null, "Narrow viewport stacks BuildingsGrid inside body cleanly")
+
+	# Verify unobstructed artwork invariant: ZERO text/boxes/medallions/buttons overlaid on Province Banner or Monument art
+	var prov_banner: Control = _find(w, "Banner") as Control
+	var prov_plate: Control = _find(w, "BannerPlate") as Control
+	assert_true(prov_banner != null and prov_plate != null, "Province Banner and BannerPlate both exist")
+	assert_false(prov_banner.is_ancestor_of(prov_plate), "Province BannerPlate sits ABOVE artwork, never overlaid on Banner")
+	assert_true(prov_plate.get_index() < prov_banner.get_index(), "Province BannerPlate precedes unobstructed Banner")
+	var gp_art_box: Control = _find(w, "GpBannerArtBox_pl_39") as Control
+	assert_true(gp_art_box != null, "Great Project artwork sits in dedicated GpBannerArtBox")
+	assert_eq(gp_art_box.find_children("*", "Label", true, false).size(), 0, "Zero Label overlays on Great Project artwork")
+	assert_eq(gp_art_box.find_children("*", "Button", true, false).size(), 0, "Zero Button overlays on Great Project artwork")
+	assert_eq(gp_art_box.find_children("*", "PanelContainer", true, false).size(), 0, "Zero PanelContainer overlays on Great Project artwork")
+
+	# Verify stage-reactive banner lookup + circular stage medallions
+	var art_rect: TextureRect = _find(w, "GpBannerArt_pl_39") as TextureRect
+	assert_true(art_rect != null and art_rect.texture != null, "Stage-reactive Great Project banner texture loaded via ResourceLoader")
+	var banner_path_ok: String = ProvinceWindow.great_project_banner_path("tu_linh_dai_tran", 4, "intact")
+	assert_true(banner_path_ok.ends_with("tu_linh_dai_tran_s4.png") or banner_path_ok.ends_with("tu_linh_dai_tran.png"), "Banner path resolves stage art or fallback: %s" % banner_path_ok)
+	var dmg_path_ok: String = ProvinceWindow.great_project_banner_path("thien_the", 3, "damaged")
+	assert_true(dmg_path_ok.ends_with("thien_the_s2.png") or dmg_path_ok.ends_with("thien_the.png"), "Damaged banner uses stage-1 or fallback: %s" % dmg_path_ok)
+	var meds: Control = _find(w, "GpStageMedallions_pl_39") as Control
+	assert_true(meds != null and meds.get_child_count() == 5, "5 circular stage medallions rendered for 5-stage project")
+	var med5: Control = _find(w, "GpStageMedallion_pl_39_5") as Control
+	var med5_tip: Dictionary = Dictionary(med5.get_meta(TooltipLayer.META, {}))
+	assert_true(str(med5_tip.get("title", "")).begins_with("5."), "Stage 5 medallion carries TooltipLayer breakdown")
+
 	var works_txt: String = w.section_text("works")
 	assert_true(works_txt.contains("Uses dedicated monument slot"), "Dedicated slot note shown")
 	assert_true(works_txt.contains("Great Gathering Array (Tụ Linh Đại Trận)"), "EN + Hán-Việt title shown")
@@ -183,12 +237,13 @@ func test_ac1_province_window_cards_dedicated_slot_stepper_readonly_and_esc() ->
 	assert_true(works_txt.contains("NPC funding and construction ticks apply at next season"), "ADR-0008 D4 lag note shown")
 	assert_eq(_assert_no_raw_lock_emoji_or_builtin_tooltips(w), "", "Zero raw lock emoji or built-in tooltip_text")
 
-	# Verify camera jump signal & scroll_to_works
+	# Verify camera jump signal & scroll_to_works opens Works Wing automatically
 	var jumps: Array = []
 	w.great_project_camera_jump.connect(func(pid: String): jumps.append(pid))
 	(_find(w, "GpCameraJump_pl_39") as Button).pressed.emit()
 	assert_eq(jumps, ["pl_39"], "[⌖] emits great_project_camera_jump(place_id)")
 	w.scroll_to_works("pl_39")
+	assert_true(w.is_works_wing_open(), "scroll_to_works opens the EU4 Works Wing automatically")
 
 	# 3) Inline Pledge Stepper: clamping, presets, live <= 16 ms preview (member vs non-member), Cancel-first confirm
 	var got_actions: Array = []
@@ -226,7 +281,7 @@ func test_ac1_province_window_cards_dedicated_slot_stepper_readonly_and_esc() ->
 	await get_tree().process_frame
 	assert_eq(w.get_viewport().gui_get_focus_owner(), cancel_btn, "Initial focus lands strictly on [Cancel]")
 
-	# 5-step EscRouter unwind: SpinBox blur -> Tooltip -> Armed Confirm -> Collapsed Drawer -> Close panel
+	# 6-step EscRouter unwind: SpinBox blur -> Tooltip -> Armed Confirm -> Collapsed Drawer -> Close Works Wing -> Close panel
 	var tips: TooltipLayer = auto_free(TooltipLayer.new())
 	add_child(tips)
 	var spin_armed: SpinBox = _find(w, "GpPledgeSpin_pl_39") as SpinBox
@@ -239,9 +294,13 @@ func test_ac1_province_window_cards_dedicated_slot_stepper_readonly_and_esc() ->
 	assert_true(w.has_open_drawer(), "Step 3 leaves inline stepper expanded")
 	assert_true(w.handle_escape(tips), "Step 4: collapses inline Pledge Stepper")
 	assert_false(w.has_open_drawer(), "Drawer collapsed")
-	assert_false(w.handle_escape(tips), "Step 5: returns false so host closes ProvinceWindow")
+	assert_true(w.is_works_wing_open(), "Step 4 leaves Works Wing open")
+	assert_true(w.handle_escape(tips), "Step 5: closes EU4 Works Wing")
+	assert_false(w.is_works_wing_open(), "Works Wing closed")
+	assert_false(w.handle_escape(tips), "Step 6: returns false so host closes ProvinceWindow")
 
-	# Re-open and commit confirmed pledge
+	# Re-open wing and commit confirmed pledge
+	w.set_works_wing_open(true)
 	(_find(w, "GpPledgeToggle_pl_39") as Button).pressed.emit()
 	(_find(w, "GpPresetPatron_pl_39") as Button).pressed.emit()
 	(_find(w, "GpPledgeArm_pl_39") as Button).pressed.emit()
@@ -252,7 +311,7 @@ func test_ac1_province_window_cards_dedicated_slot_stepper_readonly_and_esc() ->
 	var rec_small := _gp_funding_record({
 		"is_own_sect_holder": false, "rem_lt": 50, "pool_lt": 72550, "min_pledge": 50, "max_pledge": 50, "player_linh_thach": 500,
 	})
-	w.show_view(_base_province_view({"id": 40, "great_projects": [rec_small]}), "", false)
+	w.show_view(_base_province_view({"id": 40, "great_projects": [rec_small]}), "works", false)
 	(_find(w, "GpPledgeToggle_pl_39") as Button).pressed.emit()
 	var spin_s: SpinBox = _find(w, "GpPledgeSpin_pl_39") as SpinBox
 	assert_eq(int(spin_s.min_value), 50, "rem_lt < 100 clamps min_value to exact 50")
@@ -272,7 +331,7 @@ func test_ac1_province_window_cards_dedicated_slot_stepper_readonly_and_esc() ->
 		"place_id": "pl_home", "holder_kind": "player", "holder_id": "player:p1", "is_patron": false,
 		"can_pledge": false, "can_start_work": false, "tho_cut": 0.30,
 	})
-	w.show_view(_base_province_view({"id": 41, "great_projects": [rec_player]}), "", false)
+	w.show_view(_base_province_view({"id": 41, "great_projects": [rec_player]}), "works", false)
 	assert_true(_find(w, "GpPledgeToggle_pl_home") == null, "holder_kind == player hides [Pledge]")
 	assert_true(_find(w, "GpPatronTracker_pl_home") == null, "holder_kind == player hides Patron tracker")
 	assert_true(_find(w, "GpHolderPace_pl_home") == null, "holder_kind == player hides NPC pace")
@@ -286,7 +345,7 @@ func test_ac1_province_window_cards_dedicated_slot_stepper_readonly_and_esc() ->
 	assert_eq(mon_sig, [true], "Emits open_abode_monument_requested()")
 	assert_eq(open_sig, [["abode", "", "monument"]], "Also emits open_requested('abode', '', 'monument')")
 
-	# 7) Unpaid + Funding preservation, Damaged + Repair, Commission 3-arg start_great_project_work, Look-only LockBadge
+	# 7) Multi-project < 1/3 > cycling: Unpaid + Funding preservation, Damaged + Repair, Commission 3-arg start_great_project_work, Look-only LockBadge
 	var rec_unpaid := _gp_funding_record({
 		"place_id": "pl_unpaid", "standing_state": "unpaid", "unpaid_seasons": 2, "pool_lt": 25000, "rem_lt": 47600,
 		"npc_alloc": 0, "work_phase": "funding",
@@ -307,16 +366,25 @@ func test_ac1_province_window_cards_dedicated_slot_stepper_readonly_and_esc() ->
 			"perk_desc": "gp.kind.tinh_that.perk_desc"}],
 		"start_work_modes": [{"work_mode": "stage", "target_step": 1, "target_cost": 10000, "seasons": 2, "cost_breakdown": {"total": 10000, "steps": []}, "ok": true, "reason_key": ""}],
 	})
-	w.show_view(_base_province_view({"id": 42, "great_projects": [rec_unpaid, rec_dmg, rec_unbuilt]}), "", false)
-	var txt42: String = w.section_text("works")
-	assert_true(txt42.contains("Unpaid (2/4)") and txt42.contains("25,000"), "Unpaid + Funding preserves visible pool_lt")
-	assert_true(txt42.contains("Damaged") and txt42.contains("●●◈○"), "Damaged renders cracked pip ◈ and Damaged pill")
-	# Test 3-arg repair emission
+	w.show_view(_base_province_view({"id": 42, "great_projects": [rec_unpaid, rec_dmg, rec_unbuilt]}), "works", false)
+	assert_eq((_find(w, "GpCycleLabel") as Label).text, "1/3", "Multi-project province renders < 1/3 > cycle control")
+	var txt42_0: String = w.section_text("works")
+	assert_true(txt42_0.contains("Unpaid (2/4)") and txt42_0.contains("25,000"), "Unpaid + Funding preserves visible pool_lt")
+
+	# Cycle to 2/3 (Damaged) and verify cracked pip + damaged vignette + 3-arg repair emission
+	(_find(w, "GpCycleNext") as Button).pressed.emit()
+	assert_eq((_find(w, "GpCycleLabel") as Label).text, "2/3", "Cycled to project 2/3")
+	var txt42_1: String = w.section_text("works")
+	assert_true(txt42_1.contains("Damaged") and txt42_1.contains("●●◈○"), "Damaged renders cracked pip ◈ and Damaged pill")
+	assert_true(_find(w, "GpDamagedVignette_pl_dmg") != null, "Damaged banner shows stormy/cracked vignette tint")
 	got_actions.clear()
 	(_find(w, "GpStartWork_pl_dmg") as Button).pressed.emit()
 	(_find(w, "Confirm") as Button).pressed.emit()
 	assert_eq(got_actions, [["start_great_project_work", ["pl_dmg", "repair", "thien_the"]]], "Canonical 3-arg start_great_project_work for repair")
-	# Test 3-arg commission emission
+
+	# Cycle to 3/3 (Unbuilt) and verify 3-arg commission emission
+	(_find(w, "GpCycleNext") as Button).pressed.emit()
+	assert_eq((_find(w, "GpCycleLabel") as Label).text, "3/3", "Cycled to project 3/3")
 	got_actions.clear()
 	(_find(w, "GpCommissionToggle_pl_unbuilt") as Button).pressed.emit()
 	(_find(w, "GpPickKind_tinh_that") as Button).pressed.emit()
@@ -324,7 +392,7 @@ func test_ac1_province_window_cards_dedicated_slot_stepper_readonly_and_esc() ->
 	assert_eq(got_actions, [["start_great_project_work", ["pl_unbuilt", "stage", "tinh_that"]]], "Canonical 3-arg start_great_project_work for commission")
 
 	# Look-only lock attaches themed LockBadge with zero raw OS emoji
-	w.show_view(_base_province_view({"id": 43, "great_projects": [rec39]}), "", true)
+	w.show_view(_base_province_view({"id": 43, "great_projects": [rec39]}), "works", true)
 	var locked_pledge: Button = _find(w, "GpPledgeToggle_pl_39") as Button
 	assert_true(locked_pledge.disabled, "Look-only lock disables [Pledge]")
 	var lbadge: PanelContainer = locked_pledge.get_meta(&"lock_badge") as PanelContainer
@@ -494,6 +562,16 @@ func test_ac3_abode_screen_monument_states_away_grade_drop_move_and_tu_linh_cut(
 	w.show_view(v_act, "", false)
 	var dt_ab_ms: float = float(Time.get_ticks_usec() - t_ab0) / 1000.0
 	assert_true(dt_ab_ms < 50.0, "AbodeScreen builds in < 50 ms (got %.2f ms)" % dt_ab_ms)
+	assert_true(_find(w, "MonumentBanner") != null, "AbodeScreen State 3 Active renders panoramic MonumentBanner")
+	var ab_art_box: Control = _find(w, "MonumentBannerArtBox") as Control
+	assert_true(ab_art_box != null, "AbodeScreen Monument art sits in dedicated unobstructed MonumentBannerArtBox")
+	assert_eq(ab_art_box.find_children("*", "Label", true, false).size(), 0, "Zero Label overlays on Abode Monument artwork")
+	assert_eq(ab_art_box.find_children("*", "Button", true, false).size(), 0, "Zero Button overlays on Abode Monument artwork")
+	assert_eq(ab_art_box.find_children("*", "PanelContainer", true, false).size(), 0, "Zero PanelContainer overlays on Abode Monument artwork")
+	var ab_art: TextureRect = _find(w, "MonumentBannerArt") as TextureRect
+	assert_true(ab_art != null and ab_art.texture != null, "AbodeScreen MonumentBanner loads stage-reactive artwork via ResourceLoader")
+	var ab_meds: Control = _find(w, "MonumentStageMedallions") as Control
+	assert_true(ab_meds != null and ab_meds.get_child_count() == 3, "AbodeScreen renders 3 circular stage medallions for 3-stage dan_lo")
 	assert_true(_find(w, "MonumentGradeDropBanner") != null, "Grade-Drop Parity banner rendered")
 	assert_true((_find(w, "MonumentUpkeepLine") as Label).text.contains("338") and (_find(w, "MonumentUpkeepLine") as Label).text.contains("30%"), "Earth-discounted 338 LT (-30% Earth) upkeep shown")
 	assert_true(_find(w, "TuLinhGpCutNote") != null and (_find(w, "TuLinhGpCutNote") as Label).text.contains("0.714"), "Tu Linh Tran ×0.714 cut rendered")
@@ -540,9 +618,9 @@ func test_ac4_mid_save_locale_hotswitch_en_vi_pseudo_and_static_gates() -> void:
 	var pw: ProvinceWindow = auto_free(ProvinceWindow.new())
 	pw.loc = l
 	pw.compact = true
-	pw.size = Vector2(422, 720)
+	pw.size = Vector2(756, 720)
 	add_child(pw)
-	pw.show_view(_base_province_view({"great_projects": [_gp_funding_record()]}), "", false)
+	pw.show_view(_base_province_view({"great_projects": [_gp_funding_record()]}), "works", false)
 
 	var ab: AbodeScreen = auto_free(AbodeScreen.new())
 	ab.loc = l
@@ -572,6 +650,8 @@ func test_ac4_mid_save_locale_hotswitch_en_vi_pseudo_and_static_gates() -> void:
 		if loc_code == "en_PSEUDO":
 			assert_true(p_txt.contains("««") and a_txt.contains("««"), "en_PSEUDO +40% markers active")
 			assert_eq(pw.scroll.horizontal_scroll_mode, ScrollContainer.SCROLL_MODE_SHOW_NEVER, "ProvinceWindow enforces zero horizontal scroll in en_PSEUDO")
+			var wing_scroll: ScrollContainer = _find(pw, "WorksWingScroll") as ScrollContainer
+			assert_true(wing_scroll != null and wing_scroll.horizontal_scroll_mode == ScrollContainer.SCROLL_MODE_SHOW_NEVER, "ProvinceWindow Works Wing enforces zero horizontal scroll in en_PSEUDO")
 			assert_eq(ab.scroll.horizontal_scroll_mode, ScrollContainer.SCROLL_MODE_SHOW_NEVER, "AbodeScreen enforces zero horizontal scroll in en_PSEUDO")
 
 	# Static scan across owned UI files (non-comment code): zero raw lock emoji, zero Breakdown.lines()/fmt(), zero FileAccess/WorldDB/bare tr()

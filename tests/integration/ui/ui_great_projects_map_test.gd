@@ -86,7 +86,12 @@ func test_far_map_emblem_visibility_quiet_default_zoom_band_and_tooltip() -> voi
 	var items: Array = GameQuery.map_great_projects(ms.session)
 	assert_int(items.size()).is_greater_equal(8)
 
-	# Year-0 intact Stage N_k landmarks (5, 21, 181) get far-map emblems; Stage 4/5 (39) does NOT.
+	# All 10 canonical Great Project kinds resolve borderless Style-G woodblock symbols (gp_<kind>.png, zero kanji boxes).
+	for kind in MapView.GP_CANONICAL_STAGE_CIDS.keys():
+		var sym_tex: Texture2D = map_view.far_emblem_texture_for(str(kind))
+		assert_object(sym_tex).is_not_null()
+
+	# Year-0 intact Stage N_k landmarks (5, 21, 181) get far-map woodblock symbols; Stage 4/5 (39) does NOT.
 	var gp5: Dictionary = _find_by_cid(items, 5)
 	var gp21: Dictionary = _find_by_cid(items, 21)
 	var gp181: Dictionary = _find_by_cid(items, 181)
@@ -115,8 +120,8 @@ func test_far_map_emblem_visibility_quiet_default_zoom_band_and_tooltip() -> voi
 	ms._refresh()
 	var emb39: Control = map_view.far_emblem_control(pid39)
 	assert_object(emb39).is_not_null()
-	assert_float(emb39.custom_minimum_size.x).is_greater_equal(32.0)
-	assert_float(emb39.custom_minimum_size.y).is_greater_equal(32.0)
+	assert_float(emb39.custom_minimum_size.x).is_greater_equal(MapView.GP_MIN_HIT_LAYOUT_PX)
+	assert_float(emb39.custom_minimum_size.y).is_greater_equal(MapView.GP_MIN_HIT_LAYOUT_PX)
 	assert_str(emb39.tooltip_text).is_equal("")   # zero built-in tooltips (ADR-0005)
 
 	# TooltipLayer card contains EN + Hán-Việt name, Stage 5/5 +2, holder, Patron, and Signature Perk.
@@ -165,6 +170,13 @@ func test_far_map_emblem_visibility_quiet_default_zoom_band_and_tooltip() -> voi
 	assert_bool(ms._tips.is_open()).is_true()
 	assert_int(prov_clicks.size()).is_equal(0)
 
+	# Open-land V guard on focused emblem does not trigger province_clicked.
+	var v_ev := InputEventKey.new()
+	v_ev.pressed = true
+	v_ev.physical_keycode = KEY_V
+	map_view._on_gp_overlay_input(v_ev, emb39, pid39, map_view.great_project_for_place(pid39))
+	assert_int(prov_clicks.size()).is_equal(0)
+
 	# Click / Enter on emblem opens ProvinceWindow for that province.
 	var clicked_emitted: Array = []
 	map_view.great_project_emblem_clicked.connect(func(p_id: String, _gp: Dictionary): clicked_emitted.append(p_id))
@@ -190,7 +202,7 @@ func test_far_map_emblem_visibility_quiet_default_zoom_band_and_tooltip() -> voi
 	ms._refresh()
 
 
-func test_near_map_stage_art_swap_non_example_pill_state_glyphs_and_reduced_motion() -> void:
+func test_near_map_stage_art_canonical_fallback_zero_pills_and_reduced_motion() -> void:
 	var ms: Control = _mount_screen(7)
 	var map_view: MapView = ms._map
 	var items: Array = GameQuery.map_great_projects(ms.session)
@@ -203,25 +215,32 @@ func test_near_map_stage_art_swap_non_example_pill_state_glyphs_and_reduced_moti
 		var tex: Texture2D = map_view.stage_sprite_texture_for(str(rec.place_id))
 		assert_object(tex).is_not_null()
 
-	# Non-example place at Stage 2/3 retains base miniature (no stage swap) + renders crisp Stage 2/3 pill (<= 120 px).
+	# Find three distinct non-example known places for canonical fallback, damaged step-down, and Stage-0 base checks.
 	var known: Array = GameQuery.known_places(ms.session)
 	var gp_ids: Dictionary = {}
 	for raw in items:
 		gp_ids[str((raw as Dictionary).get("place_id", ""))] = true
-	var non_ex: Dictionary = {}
+	var non_ex_places: Array = []
 	for p in known:
 		if not gp_ids.has(str(p.id)) and p.has("tile"):
-			non_ex = p
-			break
-	assert_bool(non_ex.is_empty()).is_false()
+			non_ex_places.append(p)
+			if non_ex_places.size() >= 3:
+				break
+	assert_int(non_ex_places.size()).is_greater_equal(3)
 
 	var fixture: Array = items.duplicate(true)
-	var non_ex_pid: String = str(non_ex.id)
+	var non_ex_built: Dictionary = non_ex_places[0]
+	var non_ex_dmg: Dictionary = non_ex_places[1]
+	var non_ex_unbuilt: Dictionary = non_ex_places[2]
+	var non_ex_pid: String = str(non_ex_built.id)
+	var non_ex_dmg_pid: String = str(non_ex_dmg.id)
+	var non_ex_unbuilt_pid: String = str(non_ex_unbuilt.id)
+
 	fixture.append({
 		"place_id": non_ex_pid,
-		"continent_id": int(non_ex.get("continent_id", -1)),
-		"province_id": str(non_ex.get("province_id", "")),
-		"place_name": str(non_ex.get("name", non_ex_pid)),
+		"continent_id": int(non_ex_built.get("continent_id", -1)),
+		"province_id": str(non_ex_built.get("province_id", "")),
+		"place_name": str(non_ex_built.get("name", non_ex_pid)),
 		"kind": "linh_dien",
 		"name": "Spirit Field Terraces",
 		"name_key": "gp.kind.linh_dien.name",
@@ -246,10 +265,75 @@ func test_near_map_stage_art_swap_non_example_pill_state_glyphs_and_reduced_moti
 		"show_far_emblem": false,
 		"perk_name": "gp.kind.linh_dien.perk_name",
 		"perk_desc": "gp.kind.linh_dien.perk_desc",
-		"tile": Array(non_ex.tile).duplicate(),
+		"tile": Array(non_ex_built.tile).duplicate(),
 		"size_tiles": 0.0,
 	})
-	# Set building (3s), unpaid (2/4), damaged, and funding states on distinct places.
+	fixture.append({
+		"place_id": non_ex_dmg_pid,
+		"continent_id": int(non_ex_dmg.get("continent_id", -1)),
+		"province_id": str(non_ex_dmg.get("province_id", "")),
+		"place_name": str(non_ex_dmg.get("name", non_ex_dmg_pid)),
+		"kind": "ho_thanh_dai_tran",
+		"name": "Warding Wall",
+		"name_key": "gp.kind.ho_thanh_dai_tran.name",
+		"name_han": "Hộ Thành Đại Trận",
+		"name_han_key": "gp.kind.ho_thanh_dai_tran.name_han",
+		"stage": 2,
+		"max_stages": 4,
+		"refinement": 0,
+		"effective_stage": 1,
+		"standing_state": "damaged",
+		"work_phase": "idle",
+		"work_mode": "none",
+		"seasons_left": 0,
+		"unpaid_seasons": 0,
+		"holder_id": "",
+		"holder_kind": "sect",
+		"holder_name": "",
+		"is_patron": false,
+		"stage_sprite_key": "",
+		"has_custom_stage_art": false,
+		"far_map_emblem_active": false,
+		"show_far_emblem": false,
+		"perk_name": "gp.kind.ho_thanh_dai_tran.perk_name",
+		"perk_desc": "gp.kind.ho_thanh_dai_tran.perk_desc",
+		"tile": Array(non_ex_dmg.tile).duplicate(),
+		"size_tiles": 0.0,
+	})
+	fixture.append({
+		"place_id": non_ex_unbuilt_pid,
+		"continent_id": int(non_ex_unbuilt.get("continent_id", -1)),
+		"province_id": str(non_ex_unbuilt.get("province_id", "")),
+		"place_name": str(non_ex_unbuilt.get("name", non_ex_unbuilt_pid)),
+		"kind": "linh_mach_cu",
+		"name": "Spirit Conduit",
+		"name_key": "gp.kind.linh_mach_cu.name",
+		"name_han": "Linh Mạch Cừ",
+		"name_han_key": "gp.kind.linh_mach_cu.name_han",
+		"stage": 0,
+		"max_stages": 3,
+		"refinement": 0,
+		"effective_stage": 0,
+		"standing_state": "unbuilt",
+		"work_phase": "funding",
+		"work_mode": "stage",
+		"seasons_left": 0,
+		"unpaid_seasons": 0,
+		"holder_id": "",
+		"holder_kind": "sect",
+		"holder_name": "",
+		"is_patron": false,
+		"stage_sprite_key": "",
+		"has_custom_stage_art": false,
+		"far_map_emblem_active": false,
+		"show_far_emblem": false,
+		"perk_name": "gp.kind.linh_mach_cu.perk_name",
+		"perk_desc": "gp.kind.linh_mach_cu.perk_desc",
+		"tile": Array(non_ex_unbuilt.tile).duplicate(),
+		"size_tiles": 0.0,
+	})
+
+	# Set building (3s), unpaid (2/4), damaged, and funding states on Year-0 example places.
 	var pid12: String = str(_find_by_cid(fixture, 12).place_id)
 	var pid47: String = str(_find_by_cid(fixture, 47).place_id)
 	var pid34: String = str(_find_by_cid(fixture, 34).place_id)
@@ -273,33 +357,42 @@ func test_near_map_stage_art_swap_non_example_pill_state_glyphs_and_reduced_moti
 	map_view._set_px(12.0)
 	map_view.set_great_projects(fixture)
 
-	# Non-example retains base sprite and shows Stage 2/3 pill <= 120 layout px with >= 32 px hit height.
-	assert_object(map_view.stage_sprite_texture_for(non_ex_pid)).is_null()
-	var non_ex_pill: Control = map_view.near_pill_control(non_ex_pid)
-	assert_object(non_ex_pill).is_not_null()
-	assert_float(non_ex_pill.size.x).is_less_equal(MapView.GP_PILL_MAX_PX)
-	assert_float(non_ex_pill.size.y).is_greater_equal(MapView.GP_MIN_HIT_LAYOUT_PX)
-	assert_str(non_ex_pill.tooltip_text).is_equal("")
-	var seg_non_ex: Dictionary = map_view._gp_pill_segments(map_view.great_project_for_place(non_ex_pid))
-	assert_str(str(seg_non_ex.stage_text)).contains("2/3")
+	# Non-example built place resolves canonical painted diorama miniature (linh_dien_4_2.png) seamlessly via ResourceLoader.
+	assert_str(map_view.stage_sprite_key_for(non_ex_pid)).is_equal("linh_dien_4_2.png")
+	assert_object(map_view.stage_sprite_texture_for(non_ex_pid)).is_not_null()
 
-	# Non-colour state glyphs: building, unpaid, damaged all have distinct pills; funding adds zero clutter bar.
-	var seg_build: Dictionary = map_view._gp_pill_segments(map_view.great_project_for_place(pid12))
-	assert_bool(bool(seg_build.building)).is_true()
-	assert_str(str(seg_build.build_text)).contains("3")
-	assert_object(map_view.near_pill_control(pid12)).is_not_null()
+	# Non-example damaged Stage 2/4 steps down to canonical stage-1 diorama miniature (ho_thanh_dai_tran_5_1.png).
+	assert_str(map_view.stage_sprite_key_for(non_ex_dmg_pid)).is_equal("ho_thanh_dai_tran_5_1.png")
+	assert_object(map_view.stage_sprite_texture_for(non_ex_dmg_pid)).is_not_null()
 
-	var seg_unpaid: Dictionary = map_view._gp_pill_segments(map_view.great_project_for_place(pid47))
-	assert_bool(bool(seg_unpaid.unpaid)).is_true()
-	assert_object(map_view.near_pill_control(pid47)).is_not_null()
-	assert_object(map_view.stage_sprite_texture_for(pid47)).is_not_null()   # keeps built sprite when unpaid
+	# Stage 0 / unbuilt reverts cleanly to base place sprite (null stage texture).
+	assert_str(map_view.stage_sprite_key_for(non_ex_unbuilt_pid)).is_equal("")
+	assert_object(map_view.stage_sprite_texture_for(non_ex_unbuilt_pid)).is_null()
 
-	var seg_damaged: Dictionary = map_view._gp_pill_segments(map_view.great_project_for_place(pid34))
-	assert_bool(bool(seg_damaged.damaged)).is_true()
-	assert_object(map_view.near_pill_control(pid34)).is_not_null()
-	assert_object(map_view.stage_sprite_texture_for(pid34)).is_not_null()   # stepped-down stage-1 sprite
+	# Year-0 unpaid keeps built sprite (subtle dimmed modulate); Year-0 damaged renders stepped-down stage-1 sprite.
+	assert_object(map_view.stage_sprite_texture_for(pid47)).is_not_null()
+	assert_object(map_view.stage_sprite_texture_for(pid34)).is_not_null()
 
-	assert_object(map_view.near_pill_control(pid33)).is_null()   # funding adds zero persistent near-map bar
+	# ZERO floating white/parchment rectangular pills (Stage X/N, ||!, 3s, hammer/cracked-stone) on the near diorama map!
+	for check_pid in [non_ex_pid, non_ex_dmg_pid, non_ex_unbuilt_pid, pid12, pid47, pid34, pid33]:
+		assert_object(map_view.near_pill_control(check_pid)).is_null()
+	for child in map_view._gp_layer.get_children():
+		var c: Control = child as Control
+		assert_str(c.name).not_contains("Pill")
+		assert_bool(c.visible).is_false()   # far-map woodblock symbols are fully faded out at 12.0 px/tile
+
+	# Place hover tooltips remain enriched with full Stage S/N, Building, Unpaid, and Damaged status.
+	var tip_non_ex: Dictionary = map_view.great_project_tooltip_for(non_ex_pid)
+	assert_str(str(tip_non_ex.get("fact", ""))).contains("2/3")
+
+	var tip_build: Dictionary = map_view.great_project_tooltip_for(pid12)
+	assert_str(" ".join(Array(tip_build.get("lines", [])))).contains("3")
+
+	var tip_unpaid: Dictionary = map_view.great_project_tooltip_for(pid47)
+	assert_str(" ".join(Array(tip_unpaid.get("lines", [])))).contains("2/4")
+
+	var tip_damaged: Dictionary = map_view.great_project_tooltip_for(pid34)
+	assert_str(" ".join(Array(tip_damaged.get("lines", [])))).is_not_empty()
 
 	# Reduced Motion compliance: 0 active monument tweens & 1-frame camera jump snap.
 	map_view.set_accessibility(true, false)

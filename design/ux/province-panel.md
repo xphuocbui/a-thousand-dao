@@ -21,10 +21,10 @@ The province is the economy's smallest unit (`705` fixed provinces across the co
 
 | From | Pattern | Adapted Here |
 |---|---|---|
-| EU4 province view | Header with holder, then development as headline number | Hero banner cartouche with Vietnamese name, Hán-Việt + gloss, seat kind, region, and holder; Development tile in stat strip |
+| EU4 province view | Header with holder, then development as headline number | Carved rosewood-and-brass Province Title Header Strip (`name_han · gloss`, seat kind, region, holder) positioned cleanly **above** the `100%` unobstructed framed province landscape painting; Development tile in stat strip |
 | EU4 | One signature trade good as icon + name | Main good (`provinces.md` F1) in stat strip; secondary goods in Economy |
-| EU4 | Building slots (filled and empty) | Works section: grouped `×N` building cards with uncapped level pips (`5` pips + `+N`), building state badges, empty slots (F5), and `"Fund for your sect"` orders |
-| EU4 | Monument / Great Project card separate from buildings | Dedicated **Great Project Card(s)** positioned cleanly above ordinary slots in `P3 Works` (`1` dedicated slot per eligible place, arbitrary `2–5` named visual stages, uncapped `+{R}` Refinement Tiers, Shared Construction Pool co-funding, and latched Patron rights) |
+| EU4 | Building slots (filled and empty) | **EU4 Side-by-Side Slide-Out Works Wing** (toggled via hinged antique-brass `▸` / `◂` edge tab or the `Works` header jump): 4-column illustrated slot grid (`128×128` painted icons for all 21 building kinds, grouped `×N` multiplier badge, `Lv N` badge, status borders + non-colour glyphs, open `+` slots opening an inline Visual Build Picker, locked future slots with themed `status_lock.png`, and inline selected-building action strip with Cancel-first `Confirm in place`) + bottom 2×3 **Province Values** strip |
+| EU4 | Monument / Great Project card separate from buildings | Dedicated **3-Band Illustrated Great Project Banner** positioned cleanly at the top of the **Works Wing** (Top carved rosewood header bar ABOVE art with EN + Hán-Việt title, `< 1/N >` cycling, Place link, `Upkept`/`Permanent` pill & `Patron` seal; Middle `100%` unobstructed `~136–144 px` tall stage-reactive panoramic artwork `res://assets/illustrations/great_projects/<kind>_s<display_stage>.png` with `<kind>.png` fallback and ZERO overlaid text/boxes/medallions/buttons; Bottom carved control bar DIRECTLY BELOW art with circular tier medallions `1..N_k` + golden `+{R}` seal on the left and compact action buttons `[Pledge]` / `[Start Work]` / `[◈]` on the right, wrapping cleanly on narrow widths, followed by the concise status/progress strip & expandable Pledge Stepper / Commission picker) |
 | EU4 | Modifiers with explicit sources | Modifiers section: province state badges + one card per modifier with source and remaining duration (Rule 12, Pillar 2) |
 | EU5 location panel | Fast jump navigation between overview, places, economy, works, modifiers | Sticky `Section jumps` bar (`Overview`, `Places`, `Economy`, `Works`, `Modifiers`) over one continuous scrolling wood-ground body |
 | EU5 | Population / capacity as the first number | Population / capacity (displayed in mortals, `1 unit = 1,000` mortals) first in the 4-tile stat strip (F3) |
@@ -49,27 +49,36 @@ The province is the economy's smallest unit (`705` fixed provinces across the co
 ## Navigation Position
 
 ```text
-Map Screen (HUD Z1–Z5 + Painted Continent Map — right 67% stays live)
-  └── WindowHost (HUD Z6 Side Panel with History — widths.provinces = 0.33, history_max = 20)
-        ├── ProvinceWindow (kind: "provinces", subject: province_id, width: 0.33)
-        │     ├── Known Place Link (Places / Great Project card) ──► PlacePanel (Z6, pushes 1 history step)
-        │     ├── Active Signature Perk Banner (Places) ──► Season Pass Toggle ──► Confirm in place (if fee > 0) ──► action_requested("toggle_great_project_access", ...)
-        │     ├── Great Project Card (Works, above buildings)
-        │     │     ├── [Open Abode Monument ›] (when holder_kind == "player"; card read-only) ──► AbodeScreen (FullScreenHost, jump_to("monument"))
-        │     │     ├── [Pledge] (holder_kind != "player") ──► Inline Pledge Stepper (Inline chooser) ──► Confirm in place (Cancel-first) ──► action_requested("pledge_great_project", [place_id, amount])
-        │     │     └── [Commission / Start Stage / Refine / Repair] (holder_kind != "player") ──► Inline Kind Picker (if Unbuilt) ──► Confirm in place ──► action_requested("start_great_project_work", [place_id, work_mode, kind])
-        │     └── Fund Building (Works, below Great Projects) ──► Confirm in place ──► action_requested("fund_building", ...)
+Map Screen (HUD Z1–Z5 + Painted Continent Map — live right side stays clickable)
+  └── WindowHost (HUD Z6 Side Panel with History — dynamic desired_width_px: ~406–424 px closed; ~756–796 px with Works Wing open)
+        ├── ProvinceWindow (kind: "provinces", subject: province_id)
+        │     ├── Left Column (~380–400 px): Hero Banner · 4 Stat Tiles · Section Jumps · Overview / Places / Economy / Modifiers
+        │     │     ├── Known Place Link (Places) ──► PlacePanel (Z6, pushes 1 history step)
+        │     │     └── Active Signature Perk Banner (Places) ──► Season Pass Toggle ──► Confirm in place (if fee > 0) ──► action_requested("toggle_great_project_access", ...)
+        │     ├── Hinged Antique-Brass Edge Tab (`Works ▸` / `◂`, plus `Tab_works` & `scroll_to_works`) ──► toggles Works Wing & emits `preferred_width_changed`
+        │     └── Right Wing (~348–360 px — EU4 Buildings & Great Projects Wing; stacks inside body on viewports < 900 px)
+        │           ├── Section A (Top): Great Projects Illustrated Banner (omitted at 0 px if 0 eligible; `< 1/N >` cycle if > 1)
+        │           │     ├── Stage-reactive panoramic art + circular stage medallions (`1..N_k`, `+{R}`) + right-edge vertical action stack
+        │           │     ├── [Open Abode Monument ›] (when holder_kind == "player"; read-only) ──► AbodeScreen (FullScreenHost, jump_to("monument"))
+        │           │     ├── [Pledge] (holder_kind != "player") ──► Inline Pledge Stepper ──► Confirm in place (Cancel-first) ──► action_requested("pledge_great_project", [place_id, amount])
+        │           │     └── [Commission / Start Stage / Refine / Repair] (holder_kind != "player") ──► Inline Kind Picker (if Unbuilt) ──► Confirm in place ──► action_requested("start_great_project_work", [place_id, work_mode, kind])
+        │           ├── Section B (Middle): 4-Column Illustrated Buildings Slot Grid (`res://assets/icons/buildings/<kind>.png`)
+        │           │     ├── Built tile click ──► Inline Selected Building Action Strip (`[Fund]` / `[Upgrade]` / `[Repair]` / `[Open Talisman Workshop]`)
+        │           │     ├── Open `+` slot click ──► Inline Visual Build Picker ──► Confirm in place (Cancel-first) ──► action_requested("fund_building", ...)
+        │           │     └── Locked future slots (themed `status_lock.png`, Dev threshold label)
+        │           └── Section C (Bottom): 2×3 Compact Province Values Stat Grid (Slots, Upkeep, Infrastructure / Market Access, Spirit-Qi, Development)
         └── TooltipLayer (ADR-0005 — above Z6, Z7, and FullScreenHost; max depth 5; Wiki fallback)
 ```
 
-A Z6 side panel hosted by `WindowHost` (`src/ui/windows/window_host.gd`) at **`33%` of layout width** (`ui_windows.json` `widths.provinces = 0.33`; `422 px` at `1280×720`, `634 px` at `1920×1080`). The painted continent map stays live and clickable in the right `67%`. Opening a known place link inside **Places** or on a **Great Project Card** replaces the Z6 panel with `PlacePanel` as a standard `WindowHost` history step (`history_max = 20`), maintaining the strict 2-level nesting cap.
+A Z6 side panel hosted by `WindowHost` (`src/ui/windows/window_host.gd`). When the EU4 Works Wing is closed, `ProvinceWindow` occupies **`~406–424 px`** (`desired_width_px`); when the wing slides open, `WindowHost` dynamically expands via `preferred_width_changed` to **`756 px`** at `1280×720` (leaving `~508 px` of live clickable map) and **`796 px`** at `1920×1080`. On viewports narrower than `900 px`, the Works Wing stacks cleanly inside the single-column scrolling body so zero horizontal overflow occurs even under `en_PSEUDO` `+40%`. Opening a known place link inside **Places** or on a **Great Project Banner** replaces the Z6 panel with `PlacePanel` as a standard `WindowHost` history step (`history_max = 20`), maintaining the strict 2-level nesting cap.
 
 **`EscRouter` Precedence (when `ProvinceWindow` holds focus)**:
-1. If `InputGuards.is_text_input_active()` is `true` inside the inline Pledge Stepper's numeric `SpinBox`: cancel active IME composition or blur the `SpinBox` (without collapsing the stepper or closing `ProvinceWindow`).
+1. If `InputGuards.is_text_input_active()` is `true` inside the inline Pledge Stepper's numeric `SpinBox`: cancel active IME composition or blur the `SpinBox` (without collapsing the stepper or closing the wing).
 2. If `TooltipLayer` has an open tooltip chain: close top tooltip level (one level per press, returning focus to parent word or source control).
 3. If an inline **`Confirm in place`** prompt is armed (on `[Fund]`, Pledge `[Confirm Pledge]`, Commission/Start Work, or paid Season Pass toggle): disarm it without spending stones, returning focus to its parent trigger button/toggle.
-4. If an inline **`Inline chooser`** drawer is expanded (the inline **`[Pledge]` Stepper** or **Commission Stage-1 Kind Picker** in `P3 Works`): collapse the drawer cleanly without closing `ProvinceWindow`, returning focus to the card's `[Pledge]` or `[Commission]` button.
-5. Otherwise: close `ProvinceWindow` and return focus to the opener / map (`hud.md:850–853`).
+4. If an inline **`Inline chooser`** drawer or building selection is expanded (the inline **`[Pledge]` Stepper**, **Commission Stage-1 Kind Picker**, **Visual Build Picker**, or **Selected Building Action Strip**): collapse the drawer cleanly without closing the Works Wing, returning focus to its trigger.
+5. If the **EU4 Works Wing** is open: close the Works Wing (`set_works_wing_open(false)`), shrinking `WindowHost` back to the left column and returning focus to the hinged brass toggle tab.
+6. Otherwise: close `ProvinceWindow` and return focus to the opener / map (`hud.md:850–853`).
 
 ---
 
@@ -103,87 +112,48 @@ Opening `ProvinceWindow` closes any other open Z6 panel (one Z6 panel at a time)
 
 ## Layout Specification
 
-### ASCII Wireframe (`1920×1080`, Z6 `33%` width)
+### ASCII Wireframe (`1920×1080`, Side-by-Side EU4 Works Wing Open — `796 px` total; `756 px` at `1280×720`)
 
 ```text
-+--------------------------------------------------+
-| < >  Tử Điện                                 [x] |  P1 Frame
-| +----------------------------------------------+ |  P2 Sticky Header
-| |        [ Hero place painting OR              | |     Hero Banner (142 px;
-| |          PlaceholderArt stripes ]            | |     76 px compact)
-| | +------------------------------------------+ | |     Overlaid rosewood/brass
-| | | 紫電 · Purple Lightning                  | | |     cartouche (no raw text
-| | | City · in Tĩnh Lưu · held by Lạc Hà Tông | | |     directly on painting)
-| | +------------------------------------------+ | |
-| +----------------------------------------------+ |
-| [Pop: 14,200/18,000] [Development: 19]           |  P2 4 Stat Tiles (2×2 normal;
-| [Access: 92% ✓]      [Main good: Rare herbs]     |     4×1 compact)
-| [Overview][Places][Economy][Works][Modifiers]    |  P2 Section Jump Bar (5 jumps)
-|--------------------------------------------------|
-| +----------------------------------------------+ |  P3 Body (scrolls),
-| | OVERVIEW                                     | |     dark rosewood ground
-| |  Lore · Biome mix · Tiles/height · Water     | |     holding 5 parchment insets
-| |  Local lord (vassal/seat) · Land qi summary  | |
-| +----------------------------------------------+ |
-| | PLACES                                       | |
-| |  [Tử Điện Thành] — City                      | |  P3 Places: Active Landmark
-| |   +----------------------------------------+ | |     Perk Banner (shown when
-| |   | ★ Qi Spiral Convergence (Stage 5/5 +1) | | |     completed & Intact; also
-| |   | [Outsider Fee: 675 LT (O2, St 0)]      | | |     in PlacePanel & previews)
-| |   | Yearly array upkeep ×0.714 (Breakdown) | | |
-| |   | [Enable Yearly Pass — 675 LT/yr]       | | |
-| |   | Auto-pauses with zero debt if you      | | |
-| |   | leave, lack stones, become hostile, or | | |
-| |   | the monument falls Unpaid/Damaged.     | | |
-| |   +----------------------------------------+ | |
-| +----------------------------------------------+ |
-| | ECONOMY                                      | |
-| |  Production/season (+ from wilds)            | |
-| |  Secondary goods · Local prices              | |
-| |  Market access (Infra vs Usage, old roads)   | |
-| +----------------------------------------------+ |
-| | WORKS                                        | |
-| |  GREAT PROJECTS (hidden if 0 eligible)       | |  P3 Works (top): Dedicated
-| |  Uses dedicated monument slot — does not     | |     Great Project Card(s)
-| |  count against building slots.               | |     ABOVE ordinary slots
-| |  +----------------------------------------+  | |
-| |  | Great Gathering Array (Tụ Linh Đại Trận)  | |
-| |  | [Tử Điện Thành ›] [⌖] [Upkept] [Patron]|  | |     Name, Place link, Jump,
-| |  | Stage 4 / 5  ●●●●○   [Intact]          |  | |     Maintenance & Patron seal,
-| |  | [Funding Stage 5]                      |  | |     Pips + Orthogonal pills
-| |  | Lever: Layer-2 Density +0.48 (Breakd.) |  | |
-| |  | Locked Stage 5 Perk: Qi Spiral Conv.   |  | |     Breakdowns + D7 upkeep +
-| |  | Upkeep: 1,402 LT/s (701 cash+701 kind) |  | |     D4 1-season lag note
-| |  | NPC funding & ticks apply next season. |  | |
-| |  | Pool: [████████░░░] 420,000 / 702,768  |  | |     Shared Construction Pool
-| |  | Holder pace: +2,611 LT/s (~109 ssns)   |  | |     Progress bar + Patron
-| |  | You pledged: 4,000 LT · Patron in 6,000|  | |     threshold readout
-| |  | [Pledge ▾]                             |  | |
-| |  |  +----------------------------------+  |  | |     Inline Pledge Stepper
-| |  |  | Amount: [−] [ 6,000 ] [+] LT     |  |  | |     (expanded in place)
-| |  |  | [Min][Patron][25%][50%][Finish]  |  |  | |     Clamped presets
-| |  |  | −6,000 LT (burn_great_project)   |  |  | |     Live preview:
-| |  |  | +0 CP (non-member) · +4.8 St     |  |  | |     member vs non-member CP,
-| |  |  | Cap: 0/10 raw St · [Grants Patron]|  |  | |     St cap, Patron callout
-| |  |  | Burn 6,000 LT? Non-refundable.   |  |  | |     Armed Confirm in place
-| |  |  | [● Cancel]  [Confirm Pledge]     |  |  | |     (focus starts on Cancel!)
-| |  |  +----------------------------------+  |  | |
-| |  +----------------------------------------+  | |
-| |  ------------------------------------------  | |
-| |  Buildings 6 / 5 [over cap]                  | |  P3 Works (below): Ordinary
-| |  Road ×2 · level 6   ●●●●● +1  [Unpaid]      | |     Province Building Slots
-| |  The ground's own works: +0.25 density       | |
-| |  Fund for your sect (takes effect next ssn)  | |
-| |   Market hall, level 2 — 400 LT     [Fund]   | |
-| |  Road tiles 13 · river tiles 4               | |
-| +----------------------------------------------+ |
-| | MODIFIERS                                    | |
-| |  State: [Under-connected] [Struck]           | |
-| |  Blight: Herbs −70% (3 ssns) — Event         | |
-| +----------------------------------------------+ |
-|--------------------------------------------------|
-| Reply strip (result / error after action + [x])  |  P4 Reply Strip (when active)
-+--------------------------------------------------+
++------------------------------------------+--+--------------------------------------+
+| < >  Tử Điện                                                                   [x] |  P1 Frame (WindowHost)
++------------------------------------------+--+--------------------------------------+
+| +--------------------------------------+ |  | BUILDINGS & WORKS                [◂] |  P3 Works Wing (~360 px)
+| | 紫電 · Purple Lightning              | |  | ------------------------------------ |  (slides out via hinged
+| | City · in Tĩnh Lưu · Lạc Hà Tông     | |  | GREAT PROJECTS (0 px if empty)       |   brass tab or Works tab)
+| +--------------------------------------+ |  | Uses dedicated monument slot...      |
+| | [ 100% Unobstructed Hero Place       | |  | +----------------------------------+ |  Section A (Top):
+| |   Landscape Painting / Placeholder ] | |  | | Great Gathering Array    < 1/2 > | |  3-Band Monument Frame
+| +--------------------------------------+ |  | | [Tử Điện Thành ›][Upkept][✓]     | |  1) Header Bar ABOVE art
+| [Pop: 14,200/18,000] [Development: 19]   |  | +----------------------------------+ |  2) 100% Unobstructed
+| [Access: 92% ✓]      [Main good: Herbs]  |  | |   [ 100% Unobstructed Panoramic  | |     Pure Artwork (~144px)
+| [Overview][Places][Economy][Works◂][Mod] |▸/| |     Monument Illustration Art ]  | |     (zero overlays!)
+|------------------------------------------|◂ | +----------------------------------+ |  3) Control Bar BELOW art
+| +--------------------------------------+ |  | | (1)(2)(3)(4)(5) [+1] [◈][Pledge▾]| |     Medallions + Actions
+| | OVERVIEW                             | |  | +----------------------------------+ |
+| |  Lore · Biome mix · Tiles/height     | |  | [✓ Intact][◆ Funding Stage 5]        |  Compact Progress Strip
+| |  Lore · Biome mix · Tiles/height     | |  | Stage 4/5 ●●●●○ · [████░░] 420k/703k |
+| |  Local lord · Land qi summary        | |  | (Expandable Pledge/Commission drawer)|
+| +--------------------------------------+ |  | ------------------------------------ |
+| | PLACES                               | |  | BUILDINGS  6 / 5 [over cap]          |  Section B (Middle):
+| |  [Tử Điện Thành] — City              | |  | +------+ +------+ +------+ +------+  |  4-Column Illustrated
+| |   +--------------------------------+ | |  | |×2    | |      | |   1s | |   ✗  |  |  Building Slot Grid
+| |   | ★ Qi Spiral Convergence        | | |  | | Road | |MktHl | |Granry| |Forge |  |  (21 painted icons,
+| |   | [Outsider Fee: 675 LT]         | | |  | |  Lv3 | |  Lv2 | |  Lv2 | |  Lv1 |  |   empty '+' slots ->
+| |   | [Enable Yearly Pass — 675 LT]  | | |  | +------+ +------+ +------+ +------+  |   Visual Build Picker,
+| |   +--------------------------------+ | |  | +------+ +------+ +------+ +------+  |   locked future slots
+| +--------------------------------------+ |  | |  +   | | [🔒] | | [🔒] | | [🔒] |  |   with status_lock)
+| | ECONOMY                              | |  | | Open | |Dev 25| |Dev 30| |Dev 35|  |
+| |  Production/season (+ from wilds)    | |  | +------+ +------+ +------+ +------+  |
+| |  Market access (Infra vs Usage)      | |  | (Selected Action Strip / Fund Orders)|
+| +--------------------------------------+ |  | ------------------------------------ |
+| | MODIFIERS                            | |  | PROVINCE VALUES                      |  Section C (Bottom):
+| |  State: [Under-connected] [Struck]   | |  | [Slots 6/5] [Upkeep 1,402] [Inf 880] |  2×3 Compact Stat Grid
+| |  Blight: Herbs −70% (3 ssns) — Event | |  | [Access 92%] [Qi Mộc 27%]  [Dev 19]  |
+| +--------------------------------------+ |  |                                      |
++------------------------------------------+--+--------------------------------------+
+| Reply strip (result / error after action + [x])                                    |  P4 Reply Strip
++------------------------------------------------------------------------------------+
 ```
 
 ### Layout Zones
@@ -191,8 +161,9 @@ Opening `ProvinceWindow` closes any other open Z6 panel (one Z6 panel at a time)
 | Zone | Holds | Scrolls |
 |---|---|---|
 | **P1 Frame** | Back `<`, Forward `>`, Province name (`"Unnamed land"` fallback), Close `[×]` | No |
-| **P2 Sticky Header** | Hero Banner (`Illustrated.framed` with overlaid dark rosewood/brass cartouche showing `name_han · gloss` and `kind · region · holder`), 4 painted `Icon tile` stat tiles (`2×2` desktop, `4×1` compact), and the 5-button **`Section jumps`** bar (`Overview`, `Places`, `Economy`, `Works`, `Modifiers` — jumps scroll `P3` to the section heading; they are **not** separate tabs) | No |
-| **P3 Body** | Continuous vertical scroll of 5 parchment insets (`Overview`, `Places`, `Economy`, `Works`, `Modifiers`) over dark rosewood (`Illustrated.ground`). Inside `P3 Works`, the **Great Projects** sub-section sits cleanly **above** ordinary province building slots (hidden cleanly at `0 px` when the province has `0` founded or eligible Great Project places). Inside `P3 Places`, completed intact monuments with an Active Signature Landmark Perk display the **Active Signature Landmark Perk Banner** directly inside their place sub-card. Top-level sections never vanish when empty | Yes |
+| **P2 Sticky Header (Left Column)** | Carved rosewood-and-brass **Province Title Header Strip** (`name_han · gloss` and `kind · region · holder`) positioned cleanly **above** the `100%` unobstructed `Hero painting` (`Illustrated.framed`), 4 painted `Icon tile` stat tiles (`2×2` desktop, `4×1` compact), and the 5-button **`Section jumps`** bar (`Overview`, `Places`, `Economy`, `Works ▸/◂`, `Modifiers`) | No |
+| **P3 Main Body (Left Column)** | Continuous vertical scroll of 4 parchment insets (`Overview`, `Places`, `Economy`, `Modifiers`) over carved rosewood (`Illustrated.ground`). Inside `P3 Places`, completed intact monuments with an Active Signature Landmark Perk display the **Active Signature Landmark Perk Banner** directly inside their place sub-card | Yes (`SCROLL_MODE_SHOW_NEVER` horizontal) |
+| **P3 Works Wing (Right Slide-Out Wing)** | Hinged via antique-brass edge pull-tab (`WorksWingToggle`, `▸`/`◂`) or `Works` tab / `scroll_to_works(focus_place_id)`. Independently scrolling column with 3 stacked sections: (A) **Great Projects** 3-band carved frame (Top Header Bar above art -> `100%` unobstructed stage-reactive panoramic painting -> Bottom Control Bar below art with circular stage medallions left & compact action buttons right) + compact progress strip & expandable inline Pledge/Commission drawers (omitted at `0 px` when empty); (B) **Buildings** 4-column illustrated slot grid (`128×128` icons, status borders + non-colour glyphs, open `+` Visual Build Picker, themed `status_lock.png` locked future slots, selected building inline action strip & Fund orders); (C) **Province Values** 2×3 compact stat grid (Slots, Upkeep, Infrastructure, Market Access, Spirit-Qi, Development). Stacks cleanly inside `P3 Main Body` on narrow viewports `< 900 px` | Yes (`SCROLL_MODE_SHOW_NEVER` horizontal) |
 | **P4 Reply Strip** | Result or error line after a `pledge_great_project`, `start_great_project_work`, `toggle_great_project_access`, or `fund_building` action (up to 3 wrapped lines + `[×]` dismiss). Hidden when empty | No |
 
 ### Component Inventory
@@ -200,7 +171,7 @@ Opening `ProvinceWindow` closes any other open Z6 panel (one Z6 panel at a time)
 | Zone | Component | Type | Shows | Interactive |
 |---|---|---|---|---|
 | **P1** | Back / Forward / Close | Buttons | `WindowHost` history (`history_max = 20`) & close | Click, `Enter`, `Alt+←/→`, Mouse 4/5, `Esc` |
-| **P2** | Hero Banner | `Hero painting` (`Illustrated.framed`) + overlaid cartouche | First available place catalogue painting in `art_order`. **When no place painting exists, renders `PlaceholderArt`** (magenta-and-ink stripes + `"PLACEHOLDER · No painting yet"` tooltip, keeping fixed banner height — never silently hidden and never a map-crop stand-in). Overlaid dark rosewood/brass cartouche holds `name_han · gloss` and `<seat kind / Wilderness> · in <region> · held by <holder>` so no text sits directly on raw art | Decorative image (skipped by screen reader); placeholder shows tooltip |
+| **P2** | Hero Banner | Carved Title Header Strip + `100%` Unobstructed `Hero painting` (`Illustrated.framed`) | Carved dark rosewood/brass Province Title Header Strip (`name_han · gloss` and `<seat kind / Wilderness> · in <region> · held by <holder>`) mounted cleanly **above** the first available place catalogue painting in `art_order` so `100%` of the landscape art is unobstructed (zero overlaid text or plaques). **When no place painting exists, renders `PlaceholderArt`** (magenta-and-ink stripes + `"PLACEHOLDER · No painting yet"` tooltip, keeping fixed banner height — never silently hidden and never a map-crop stand-in) | Decorative image (skipped by screen reader); placeholder shows tooltip |
 | **P2** | 4 Stat Tiles | `Icon tile` (focus stops) | (1) **Population**: `"3,400 / 4,100"` mortals (`1 unit = 1,000`, locale-formatted via `loc.fmt`; `"—"` for wilderness); (2) **Development**: integer display index (`built levels + population units`); (3) **Access**: `"50%"` with non-color strain glyph (`⚠` when `< strained_access` `0.70`, `✓` when `>= 0.80`; `"—"` for wilderness); (4) **Main good**: good class name & icon (`"no goods to speak of"` when none) | Hover / `Q` / `F2` / Gamepad `Y` opens structured `Breakdown.to_dict().steps` tooltip (F3 Pop capacity, Dev sum, F6 Access, F1 Potential) via `loc.fmt` |
 | **P2** | Section Jump Bar | 5 toggle buttons (`Section jumps`) | `Overview`, `Places`, `Economy`, `Works`, `Modifiers`; active section pressed with `2 px` antique-brass border & accessible name `"Jump to <Section>, selected"` | Click, `Enter`, `LT` / `RT` (gamepad); scrolls `P3` directly to target heading |
 | **P3 Overview** | Lore, Land, Lord & Land Qi | Parchment inset | Province lore; biome mix (`%`); tile count & elevation range (`elev_mean–elev_max m`); river/coast line; **Rule 2a Local Lord** (names holding great sect AND any vassal minor sect seated inside, e.g., `"Local lord: Phần Vũ Đường (vassal under Phượng Minh Cung)"`); **Rule 3a Land Qi summary** (five-element `%` shares + strongest variant tile tags if present, used at Fated births) | Heading is focus stop; Land Qi & Lord carry tooltips |

@@ -1,6 +1,6 @@
 # HUD Design
 
-> **Status**: **Approved 2026-11-22** (lean `/design-review` round 6, after full rounds 1–4 and lean round 5; history in `design/gdd/reviews/hud-review-log.md`) **Changed after approval, 2026-11-22 (user request):** map bubbles, elements 30–32 (Map bubbles); lean round 7 NEEDS REVISION (16 fixes applied), lean round 8 NEEDS REVISION (2 fixes applied), **lean round 9 APPROVED**, all the same day. **Changed after approval, 2026-11-22 (person window, `design/ux/person.md`):** current places for people bubbles and pins, the share of the season left in the Focus preview, numbers follow the language, gamepad X on a person; lean round 10 NEEDS REVISION (fixes applied), **lean round 11 APPROVED**. **Changed after approval, 2026-11-23 (user request):** grand-strategy resource boxes in the top bar (linh thạch, lifespan, cultivation, rating, renown, sect contribution; elements 2, 8, 10, 33–35); realm, cultivation and lifespan move up from Z3, which keeps the portrait; a Borders toggle on the map (element 13; provinces as a drawing layer only); lean round 12 NEEDS REVISION (3 blocking, 7 recommended, all applied); lean round 13 NEEDS REVISION (1 blocking: the alert row's width; 6 recommended; all applied); **lean round 14 APPROVED** (0 blocking; 5 recommended, applied). **Changed again 2026-11-23 (user request: "similar to Paradox games", CK3/EU4 layout picked):** one carved strip with the resources from the left in brass icon sockets, a date cartouche with season icons on the right, the alert row below the bar; lean round 15 NEEDS REVISION (1 blocking: the alert row's zone; 4 recommended; all applied); lean round 16 NEEDS REVISION (1 blocking: a stale order note; 4 recommended; all applied); **lean round 17 APPROVED** (0 blocking; 3 recommended, applied). **Changed again 2026-11-23 (user request):** one continuous map zoom with a transition band between the paper map and the relief, and the political map (sect territory, great sects' names) automatic at continent zoom (Map zoom and the political map); lean round 18 NEEDS REVISION (2 blocking: the mode rule and the border grammar; 6 recommended; all applied); lean round 19 **APPROVED** (0 blocking; 6 recommended, applied). Then (user): momentum zoom, gliding jumps and pan inertia; borders drawn as smoothed lines; lean round 20 **APPROVED** (0 blocking; 8 recommended, applied). **Amended 2026-12-02 (Great Projects #49):** added far-map monochrome inked landmark emblems, near-map staged art swap & fallback stage pill, and Chronicle `great_project_*` news hooks; pending independent `/ux-review`.
+> **Status**: **Approved 2026-11-22** (lean `/design-review` round 6, after full rounds 1–4 and lean round 5; history in `design/gdd/reviews/hud-review-log.md`) **Changed after approval, 2026-11-22 (user request):** map bubbles, elements 30–32 (Map bubbles); lean round 7 NEEDS REVISION (16 fixes applied), lean round 8 NEEDS REVISION (2 fixes applied), **lean round 9 APPROVED**, all the same day. **Changed after approval, 2026-11-22 (person window, `design/ux/person.md`):** current places for people bubbles and pins, the share of the season left in the Focus preview, numbers follow the language, gamepad X on a person; lean round 10 NEEDS REVISION (fixes applied), **lean round 11 APPROVED**. **Changed after approval, 2026-11-23 (user request):** grand-strategy resource boxes in the top bar (linh thạch, lifespan, cultivation, rating, renown, sect contribution; elements 2, 8, 10, 33–35); realm, cultivation and lifespan move up from Z3, which keeps the portrait; a Borders toggle on the map (element 13; provinces as a drawing layer only); lean round 12 NEEDS REVISION (3 blocking, 7 recommended, all applied); lean round 13 NEEDS REVISION (1 blocking: the alert row's width; 6 recommended; all applied); **lean round 14 APPROVED** (0 blocking; 5 recommended, applied). **Changed again 2026-11-23 (user request: "similar to Paradox games", CK3/EU4 layout picked):** one carved strip with the resources from the left in brass icon sockets, a date cartouche with season icons on the right, the alert row below the bar; lean round 15 NEEDS REVISION (1 blocking: the alert row's zone; 4 recommended; all applied); lean round 16 NEEDS REVISION (1 blocking: a stale order note; 4 recommended; all applied); **lean round 17 APPROVED** (0 blocking; 3 recommended, applied). **Changed again 2026-11-23 (user request):** one continuous map zoom with a transition band between the paper map and the relief, and the political map (sect territory, great sects' names) automatic at continent zoom (Map zoom and the political map); lean round 18 NEEDS REVISION (2 blocking: the mode rule and the border grammar; 6 recommended; all applied); lean round 19 **APPROVED** (0 blocking; 6 recommended, applied). Then (user): momentum zoom, gliding jumps and pan inertia; borders drawn as smoothed lines; lean round 20 **APPROVED** (0 blocking; 8 recommended, applied). **Amended 2026-12-02 (Great Projects #49, updated per user UX feedback):** borderless Style-G woodblock far-map landmark symbols (`gp_<kind>.png`), pure diegetic near-map painted diorama art with canonical kind fallback (zero floating UI boxes or text pills), and Chronicle `great_project_*` news hooks.
 > **Author**: user + ux-designer
 > **Last Updated**: 2026-12-02
 > **Platform Targets**: PC (Steam / Epic); keyboard and mouse; gamepad partial (from `.claude/docs/technical-preferences.md`; `project.yaml` has no `platform` block)
@@ -113,8 +113,8 @@ Since 2026-11-23 (user) the character's readouts and resources show as **resourc
 | Map modes: terrain, sect territory, qi density by element, prices last seen, specialties, danger, known people | On Demand (buttons) | travel-map.md, regional-economy-trade.md, trade-goods.md, npc-relationships.md |
 | Place stat block (qi layers, the character's match and density) | On Demand (place tooltip and place panel) | travel-map.md (`place`) |
 | The active clue's search area | Contextual | travel-map.md (`search`) |
-| Great Project far-map monochrome inked landmark emblem (element 36) | Contextual: continent zoom only, intact Stage-`N_k` monuments | great-projects.md (`#49`) |
-| Great Project near-map staged place miniature, fallback stage pill & state glyph (element 37) | Contextual: region zoom only, `effective_stage >= 1` or active `building` / `unpaid` / `damaged` | great-projects.md (`#49`) |
+| Great Project far-map borderless woodblock landmark symbol (element 36) | Contextual: continent zoom only, intact Stage-`N_k` monuments | great-projects.md (`#49`) |
+| Great Project near-map diegetic painted diorama miniature (element 37) | Contextual: region zoom only, `stage >= 1` (`standing_state != "unbuilt"`) | great-projects.md (`#49`) |
 
 **Group 4: alerts** — a CK3-style row of icons on the top bar: hover for detail, click to open the window it concerns,
 right-click to snooze until next season.
@@ -276,8 +276,8 @@ after approval for the person window (2026-11-22, lean rounds 10–11); elements
 | 33 | Rating box (Z1) | Must Show | The power number (power-rankings.md); change: since last season (▲ / ▼ with sign); hover: the realm rank ("12th of 835 Trúc Cơ") and what moved it; click: rankings | Resource box | On End turn; after a rating fight | The number ticks to its new value |
 | 34 | Renown box (Z1) | Must Show | Renown (danh vọng); change: last season's (▲ / ▼ with sign); hover: where it came from this season; click: character sheet | Resource box | On End turn; on an event | The number ticks |
 | 35 | Sect contribution box (Z1) | Contextual: while in a sect | Contribution (cống hiến) held; change: last season's net; hover: earned and spent, and the next rank's need; click: sect window | Resource box | On End turn; on a sect action | Fades in on joining, out on leaving |
-| 36 | Great Project far-map landmark emblem (map) | Contextual: continent zoom only, intact Stage `N_k` monuments | One monochrome ink silhouette (`16×16` / `24×24` logical px, 10 distinct project kinds; or crisp printed ink seal glyph / `PlaceholderArt` fallback when unauthored) beside the place's calligraphic name on the paper campaign map; Refinement `+R` is not printed on the far map; hover: lockable `TooltipLayer` card (`GameQuery`); click: opens `ProvinceWindow` scrolled to `P3 Works` (Great Project Map Overlays & Chronicle Hooks) | Monochrome ink map glyph + parchment halo | On Stage `N_k` completion, setback, unpaid pause, or repair | Cross-fades out across `gp_emblem_fade_from_px`..`gp_emblem_fade_to_px`; instant under Reduced Motion |
-| 37 | Great Project near-map staged miniature & state pill (map) | Contextual: region zoom only, `effective_stage >= 1` or active `building` / `unpaid` / `damaged` | Swaps the place's base miniature for `(continent_id, kind, effective_stage)` in `assets/map/places/stages/manifest.json` (`tile` & `size_tiles`); non-example places without custom art retain their own base miniature + crisp engine-printed parchment `Stage X/N` pill beneath the name plate; compact non-colour state glyph pill beside the plate when `building` (hammer/scaffold + seasons left), `unpaid` (dimmed rim + pause/warning icon), or `damaged` (cracked-stone icon) | Painted miniature swap + parchment pill / state glyph | On stage completion, setback, unpaid pause, repair, or work-phase change | Cross-fades in across the transition band; static under Reduced Motion (no looping spire/lantern shimmer) |
+| 36 | Great Project far-map woodblock landmark symbol (map) | Contextual: continent zoom only, intact Stage `N_k` monuments | Borderless Style-G woodblock landmark sprite (`res://assets/map/symbols/gp_<kind>.png`, 10 `128×128` RGBA transparent silhouettes matching `great_seat.png`) drawn cleanly on the paper campaign map with zero box frame, zero kanji square badge, and zero `+R` text; tiny cinnabar wax-seal dot (`~6 px` circle with thin dark ink rim) tucked at the lower-right foot only when player is `Patron`; hover: lockable `TooltipLayer` card (`GameQuery`); click: opens `ProvinceWindow` scrolled to `P3 Works` (Great Project Map Overlays & Chronicle Hooks) | Borderless Style-G woodblock map symbol | On Stage `N_k` completion, setback, unpaid pause, or repair | Cross-fades out across `gp_emblem_fade_from_px`..`gp_emblem_fade_to_px`; instant under Reduced Motion |
+| 37 | Great Project near-map diegetic painted diorama miniature (map) | Contextual: region zoom only, `stage >= 1` (`standing_state != "unbuilt"`) | Pure diegetic architectural art embedded in the terrain with zero floating text boxes or rectangular pills: swaps the place's base miniature for `(continent_id, kind, effective_stage)` in `assets/map/places/stages/manifest.json` (`tile` & `size_tiles`), stepping down to `stage - 1` when `damaged` and dimming subtly (`Color(0.76, 0.72, 0.66, 0.92)`) when `unpaid`; non-example built places resolve the canonical painted diorama miniature (`res://assets/map/places/stages/<kind>_<canonical_cid>_<display_stage>.png`); full `Stage S/N`, `Building`, `Unpaid`, and `Damaged` status lives cleanly in the hover `TooltipLayer` card | Painted diorama miniature swap (zero floating pills) | On stage completion, setback, unpaid pause, repair, or work-phase change | Cross-fades in across the transition band; static under Reduced Motion (no looping spire/lantern shimmer) |
 
 **Resource box** (elements 2, 8, 10, 33–35; art bible 7.13): a slot on the bar's carved strip, not a framed plaque: the resource's painted medallion icon (`top_bar_icon`, 32 layout px) in a round brass socket, its tabular number in the bold face, and the season's change as ▲ or ▼ with a sign in the smaller face (never colour alone). Thin brass dividers separate the boxes. Each box has a fixed width (`resource_box_width`, 144 layout px; the cultivation box `cultivation_box_factor`, 2.25, times that; `resource_box_width_compact`, 112, in the compact layout), so a changing number never moves the bar. A number above 99,999 is shortened, always rounded down: thousands up to 999,999 ("123k", "999k"), then millions with one decimal ("1.2M" for 1,250,000; in Vietnamese "1,2M", numbers following the language), the full number in its tooltip and accessible name. Z1 is one row, `top_bar_height` (56 layout px) high; the cultivation box's progress bar is a thin strip under its text, so the realm name keeps the row. The strip, socket, divider and cartouche are `assets/ui/topbar/`; the icons `assets/icons/hud/`. A box is one focusable control: Q (or hover) opens its tooltip, Enter (or a click) opens its window, and its accessible name reads the resource, the number and the change ("Linh thạch 1,240, up 30 this season"). In the compact layout the change shows as the ▲ / ▼ mark only, the number moving into the tooltip (Visual Budget).
 
@@ -537,34 +537,31 @@ is automatic when zoomed out, great sects' names are drawn large.
 
 Added 2026-12-02 for **System `#49`: Great Projects (*Đại Công Trình*)** (`design/gdd/great-projects.md`, R2 `full` APPROVED `04591bb57`), anchored to `design/art/art-bible.md` Section 1 (*Rosewood Campaign Table* Principles 1–3), `design/accessibility-requirements.md`, and `assets/map/places/stages/manifest.json`. All continent-wide map-overlay reads use pure-peek **`GameQuery.map_great_projects(s) -> Array[Dictionary]`** (sparse over `db.table("great_projects")`, filtered by `MapKnowledge.knows_place`, returning deep copies per `ADR-0006` with zero simulation mutation) and `TooltipLayer` (`ADR-0005`).
 
-#### Far-Map Inked Landmark Emblem (Paper Campaign Map zoom band — element 36)
+#### Far-Map Borderless Woodblock Landmark Symbol (Paper Campaign Map zoom band — element 36)
 
 - **Visibility rule (quiet far map, Art Bible §1 Principle 3):** Rendered **only** when a known place (`MapKnowledge.knows_place`, including Year-0 common-knowledge landmarks) has a Great Project with **`stage == N_k` AND `standing_state == "intact"`**. Hidden for any unfinished stage (`stage < N_k`), for `standing_state == "unpaid"` (`effective_stage == 0`), and for `standing_state == "damaged"` (`effective_stage == stage − 1 < N_k`), keeping the paper campaign map legible and uncluttered.
-- **Zoom band & interaction threshold:** Drawn on the paper campaign map below `gp_emblem_fade_from_px` (`6.6` px/tile, matched to `near_from_px`) and cross-faded out monotonically across the paper-to-relief transition band (`gp_emblem_fade_from_px`..`gp_emblem_fade_to_px`, `6.6`..`9.6` px/tile). Following Map zoom's transition rule, an emblem is hit-tested, keyboard-focusable, and clickable **only while its paper-layer weight is `≥ 0.5`**; below `0.5` it is non-interactive decoration. Emblems occluded behind Z1–Z5 or an open Z6 panel are clipped and take no click.
-- **Visual form & quiet far-map default:** One small monochrome ink silhouette (`gp_emblem_px`: `16×16` logical px at `100%` `UiScale`, stepping to `24×24` logical px on larger/high-rank seats, scaling cleanly with `UiScale` and map label zoom) placed directly beside the place's calligraphic name on the far map (never colliding with the place diamond or region border). Exactly **10 distinct silhouettes** map 1-to-1 to the 10 canonical project kinds (`tu_linh_dai_tran`, `linh_mach_cu`, `linh_dien`, `thien_the`, `thuong_hoi_quan`, `hai_de`, `ho_thanh_dai_tran`, `tang_kinh_cac`, `dan_lo`, `tinh_that`), drawn in dark ink over a thin parchment halo so contrast stays **`≥ 4.5:1`** over both bare paper and the `political_alpha` sect tint. **Quiet far-map default:** Refinement **`+R` is NOT printed on the far map** (`great-projects.md` Open Question #4); `+R` appears solely in the hover tooltip and `ProvinceWindow` (`P3 Works`).
-- **Missing-art fallback:** If a project kind's monochrome ink silhouette texture is not yet authored (or fails to load), render an explicit crisp engine-drawn printed ink seal glyph (a stamped square seal mark matching Art Bible §1 Principle 1) in release/playable builds, or `PlaceholderArt` (magenta-striped `PLACEHOLDER` indicator in dev builds when a configured texture asset path is missing) — **never** an invisible gap and **never** a mismatched building icon.
+- **Zoom band & interaction threshold:** Drawn on the paper campaign map below `gp_emblem_fade_from_px` (`6.6` px/tile, matched to `near_from_px`) and cross-faded out monotonically across the paper-to-relief transition band (`gp_emblem_fade_from_px`..`gp_emblem_fade_to_px`, `6.6`..`9.6` px/tile). Following Map zoom's transition rule, a landmark symbol is hit-tested, keyboard-focusable, and clickable **only while its paper-layer weight is `≥ 0.5`**; below `0.5` it is non-interactive decoration. Symbols occluded behind Z1–Z5 or an open Z6 panel are clipped and take no click.
+- **Visual form & quiet far-map default (updated 2026-12-02 per user UX review):** **Zero boxed rectangular kanji badges (`[城]`, `[閣]`, `[陣]`) and zero box frames.** Render the borderless **Style-G woodblock landmark sprite** (`res://assets/map/symbols/gp_<kind>.png`, 10 `128×128` RGBA transparent symbols matching `great_seat.png`, drawn at `28–32` logical px cleanly over the landmark tile — or directly beside a `great_seat` silhouette — with full transparent edges and built-in woodblock contrast). Exactly **10 distinct woodblock symbols** map 1-to-1 to the 10 canonical project kinds (`tu_linh_dai_tran`, `linh_mach_cu`, `linh_dien`, `thien_the`, `thuong_hoi_quan`, `hai_de`, `ho_thanh_dai_tran`, `tang_kinh_cac`, `dan_lo`, `tinh_that`). **Patron accent:** If `patron_ids[player.id] == true`, tuck only a tiny tasteful cinnabar wax-seal dot (`~6 px` circle with a thin dark ink rim) at the lower-right foot of the silhouette — never a text box. **Quiet far-map default:** Refinement **`+R` is NOT printed on the far map** (`great-projects.md` Open Question #4); `+R` appears solely in the hover tooltip and `ProvinceWindow` (`P3 Works`).
+- **Missing-art fallback:** If a custom/unknown project kind has no woodblock texture, render a borderless cartographic brass diamond pin (or circular warning dot if an explicit `gp_emblem_textures` override path is broken) — never a rectangular kanji box.
 - **Hover & Click (`ADR-0005`, `ADR-0006`):**
-  - **Hover** (or `Q` / `F2` on keyboard, `Y` on gamepad) over the emblem or place name opens a lockable `TooltipLayer` card reading from pure-peek **`GameQuery.map_great_projects(s) -> Array[Dictionary]`** (sparse over `db.table("great_projects")`, filtered by `MapKnowledge.knows_place`) containing:
+  - **Hover** (or `Q` / `F2` on keyboard, `Y` on gamepad) over the symbol or place name opens a lockable `TooltipLayer` card reading from pure-peek **`GameQuery.map_great_projects(s) -> Array[Dictionary]`** (sparse over `db.table("great_projects")`, filtered by `MapKnowledge.knows_place`) containing:
     1. Project name in English + Hán-Việt (e.g., *Great Gathering Array · Tụ Linh Đại Trận*);
     2. Stage and refinement readout (`Stage 5/5` or `Stage 5/5 +2`, locale-formatted);
     3. Holder sect name (or `Unheld` for wild landmarks such as `continent_id 181` *Phụ Tinh Phong*);
     4. **`Patron`** cinnabar seal badge (`Patron` / *Công Đức Chủ*) whenever `patron_ids[player.id] == true` (the single player-ownership saturated accent allowed on parchment per Art Bible §1 Principle 3);
     5. 1-line **Signature Landmark Perk** summary (localized via `loc.t` + typed `text_params`, with underlined highlighted concept terms linking into nested tooltips / wiki).
-  - **Click** (or `Enter` on keyboard, `A` on gamepad) on the emblem directly opens `ProvinceWindow` (`Z6`) on that place's province **scrolled directly to `P3 Works`** (displaying the Great Project card at the top of `P3 Works`) and does not end the turn (matching focused places and bubbles in *The turn*). Clicking the place diamond/name itself keeps standard place routing.
-  - **Hit target & priority:** Every interactive emblem maintains at least a `24×24` screen-px hit target at the `75%` minimum `UiScale` (`32` layout px). Where an area bubble overlaps near the transition boundary, the area bubble's tooltip and click priority wins (Map bubbles).
+  - **Click** (or `Enter` on keyboard, `A` on gamepad) on the symbol directly opens `ProvinceWindow` (`Z6`) on that place's province **scrolled directly to `P3 Works`** (displaying the Great Project card at the top of `P3 Works`) and does not end the turn (matching focused places and bubbles in *The turn*). Clicking the place diamond/name itself keeps standard place routing.
+  - **Hit target & priority:** Every interactive symbol maintains at least a `24×24` screen-px hit target at the `75%` minimum `UiScale` (`32` layout px). Where an area bubble overlaps near the transition boundary, the area bubble's tooltip and click priority wins (Map bubbles).
 
-#### Near-Map Staged Place Art Swap & State Glyphs (Painted Diorama Relief zoom band — element 37)
+#### Near-Map Diegetic Painted Diorama Art (Painted Diorama Relief zoom band — element 37)
 
-- **Sprite lookup rule (`assets/map/places/stages/manifest.json`):** On the painted diorama relief layer (cross-fading in across `near_from_px`..`near_to_px`, fully active at `≥ 9.6` px/tile), whenever a place has active `effective_stage >= 1` (`stage - 1` when `standing_state == "damaged"`, `stage` when `standing_state == "intact"`, including during concurrent `work_phase ∈ {"funding", "building"}`), look up `(continent_id, kind, effective_stage)` in `assets/map/places/stages/manifest.json` (`<kind>_<continent_id>_<s>.png`, placed using the manifest entry's exact `tile` and `size_tiles` footprint) and swap the place's base miniature on its tile.
+- **Zero floating map boxes/pills (updated 2026-12-02 per user UX review):** The near painted diorama map renders **zero floating white/parchment rectangular text pills** (`Stage X/N`, `||!`, `3s`, hammer/cracked-stone boxes) on the map canvas. Every Great Project fits naturally into the diorama terrain as pure diegetic architectural art, while detailed numerical/work state (`Stage S/N`, `Building`, `Unpaid`, `Damaged`) displays cleanly on hover in the place's enriched `TooltipLayer` card, in `Places` (`P`), and in `ProvinceWindow` (`P3 Works`).
+- **Custom stage art lookup (`assets/map/places/stages/manifest.json`):** On the painted diorama relief layer (cross-fading in across `near_from_px`..`near_to_px`, fully active at `≥ 9.6` px/tile), whenever a place has `stage >= 1` (`standing_state != "unbuilt"`) and `has_custom_stage_art == true` (`stage_sprite_key != ""`), load and draw `res://assets/map/places/stages/<stage_sprite_key>` seamlessly at the manifest entry's exact `tile` and `size_tiles` footprint (stepping down to `stage - 1` when `standing_state == "damaged"`, reverting to the base place sprite when `stage == 0` or damaged down to `0`).
   - All **8/8 Year-0 landmarks** (`continent_id` `5` *Thiên Xu Tông*, `39` *Tử Điện Thành*, `21` *Nam Phố Đường*, `12` *Thải Chi Cốc*, `34` *Khai Dương Thành*, `33` *Đào Thanh Thành*, `47` *Đào Sa Thị*, `181` *Phụ Tinh Phong*) — plus Stage-0 examples `145` (*Đào Khê Thôn*) and `4` (*Cựu Hà Viện*), 35 stage sprites total — ship with Day-1 painted stage sprites in `manifest.json`.
-  - **Unpaid standing visuals:** While an Upkept monument is in `standing_state == "unpaid"` (`stage >= 1`, `effective_stage == 0`), keep the built `stage` miniature visible on the terrain with a **dimmed rim** + the non-colour `unpaid` glyph so the player can tell the physical monument is stalled rather than demolished; if `ruin_seasons` (`4`) decay lowers `stage` to `0` (`"unbuilt"`), revert immediately to the place's base miniature.
+  - **Unpaid standing visuals:** While an Upkept monument is in `standing_state == "unpaid"` (`stage >= 1`, `effective_stage == 0`), keep the built `stage` diorama miniature visible on the terrain with a subtle dimmed/desaturated modulate (`Color(0.76, 0.72, 0.66, 0.92)`) so the monument reads as stalled rather than demolished without any artificial UI ring or pill; if `ruin_seasons` (`4`) decay lowers `stage` to `0` (`"unbuilt"`), revert immediately to the place's base miniature.
   - **Sanctuary (`tinh_that`) invariant:** Stage sprites preserve the natural mountain / blessed-land feature untouched (cleared path, marker stones, and open pavilion with stone lanterns only).
-- **Non-example fallback (Art Bible §1 Principles 1–2):** When a non-example place advances a Great Project whose custom stage painting `(continent_id, kind, effective_stage)` is not yet present in `manifest.json`, **retain that place's own base miniature** and draw a crisp engine-printed parchment pill (`Stage X/N`, e.g. `Stage 2/3`, localized via `loc.t`) beneath its name plate — **never** reusing another place's painting and never baking digits into art. The pill width is capped by `gp_stage_pill_max_px` (`120` layout px, scaling with `UiScale` and accommodating `+40%` localization expansion, with single-line ellipsis only past the cap and full text in the tooltip).
-- **Non-colour state indicators on near map (never colour alone):** Beside the place's name plate, render a compact parchment-and-ink glyph pill (`gp_state_glyph_px`, `≥ 4.5:1` text contrast on opaque parchment plate, `≥ 3:1` non-text icon contrast against terrain) only when one of these active states applies:
-  - `work_phase == "building"` (any `work_mode`): **hammer/scaffold icon + seasons left** (e.g., `[hammer] 3s`, locale-formatted);
-  - `standing_state == "unpaid"`: **dimmed sprite rim + pause/warning icon** (compact `⏸` / `!` glyph on the plate; full `Unpaid X/4` readout in tooltip and accessible label);
-  - `standing_state == "damaged"`: **cracked-stone icon** (fractured masonry silhouette; full `Damaged — Repair needed` readout in tooltip and accessible label).
-  - `work_phase == "funding"` adds no persistent near-map clutter bar; pool progress displays in the place hover tooltip and `ProvinceWindow` `P3 Works`.
+- **Non-example canonical diorama fallback:** When a non-example place has a built Great Project (`stage >= 1`, `has_custom_stage_art == false`), resolve the canonical painted diorama miniature for `(kind, display_stage)` from `res://assets/map/places/stages/<kind>_<canonical_cid>_<display_stage>.png` (mapped across the 10 canonical example continent IDs: `tu_linh_dai_tran: 39`, `linh_mach_cu: 145`, `linh_dien: 4`, `thien_the: 33`, `thuong_hoi_quan: 47`, `hai_de: 34`, `ho_thanh_dai_tran: 5`, `tang_kinh_cac: 21`, `dan_lo: 12`, `tinh_that: 181`, loaded strictly via `ResourceLoader.exists` + `load()`) and blend it cleanly onto the place tile so every built monument fits naturally into the diorama terrain.
+- **Hover tooltip enrichment (zero canvas clutter):** Hovering any place with a Great Project opens an enriched `TooltipLayer` card showing the place name, project EN + Hán-Việt name, `Stage S/N` (`+R`), holder / `Patron` badge, Signature Landmark Perk, and live state lines (`Building · Xs`, `Unpaid X/4`, `Damaged — Repair needed`, `Funding`).
 - **`Reduced Motion` compliance:** When `DisplayServer.accessibility_should_reduce_animation() == 1` OR the user's in-game **Reduced Motion** setting is enabled, disable all looping shimmer, aura pulse, or glow animations on Stage-5 *Tụ Linh Đại Trận* spires, *Thiên Thê* lantern sky-bridges, *Hộ Thành Đại Trận* ward domes, *Đan Lô* glowing furnace mouths/smoke, and *Tĩnh Thất* stone lanterns — rendering crisp static stage art only, and making transition-band swaps and camera jumps instant.
 - **Behaviour across HUD states:** Elements 36–37 are live on **Map** and **Panel open**, visible but non-interactive during **Multi-season command** (matching area bubbles), and hidden on **Full screen** and **Combat**.
 
@@ -733,7 +730,7 @@ Approved by the user 2026-11-21. The order in which elements drop when space run
 | Tier | Elements | What carries it when hidden |
 |---|---|---|
 | **MUST KEEP** | End turn and focus; the cultivation box (realm, stage, level, progress); the lifespan box; season and year; the linh thạch box; the player's bubble and place name (elements 30 and 17); blocking alerts | — (never hidden on the map) |
-| **SHOULD KEEP** | Window buttons; portrait; wiki and menu; map mode buttons; non-blocking alerts; the rating, renown and sect contribution boxes (their change shrinks to a mark in the compact layout); Far-Map Inked Landmark Emblem (element 36, at continent zoom); Near-Map Staged Place Art & State Pill (element 37, at region/local zoom) | Keyboard shortcuts open every window; map modes fold into one dropdown; Great Project overlays fall back to `ProvinceWindow` (`P3 Works`) & `Places` panel (`P`) |
+| **SHOULD KEEP** | Window buttons; portrait; wiki and menu; map mode buttons; non-blocking alerts; the rating, renown and sect contribution boxes (their change shrinks to a mark in the compact layout); Far-Map Borderless Woodblock Landmark Symbol (element 36, at continent zoom); Near-Map Diegetic Painted Diorama Miniature (element 37, at region/local zoom) | Keyboard shortcuts open every window; map modes fold into one dropdown; Great Project overlays fall back to `ProvinceWindow` (`P3 Works`) & `Places` panel (`P`) |
 | **CAN HIDE** | Outliner (collapses); health and linh lực bars; band icons; route preview; clue area; Great Project news banner (ephemeral) | The window buttons and the boxes' tooltips; band states also raise an alert; Great Project news banner falls back to Chronicle / News Log (`N`) & Z1a alert |
 | **ALWAYS HIDE** | Information Architecture, Group 7 | Nothing (debug only) |
 
@@ -873,8 +870,8 @@ Approved by the user 2026-11-21. PC (Steam / Epic); keyboard and mouse first; ga
     a focused Great Project Z1a alert inspects `holder_kind` — opening `AbodeScreen` scrolled to `Monument`
     (`jump_to("monument")`) when `holder_kind == "player"`, or gliding the camera to `place_id` (`region_zoom_px`) and
     opening `ProvinceWindow` at `P3 Works` (`focus_place_id`) for all sect-held and unheld landmarks.
-- **Mouse:** hover for tooltips (including far-map Great Project emblems and near-map staged places/state pills);
-  middle-click (or a click) locks a tooltip; left-click a far-map Great Project emblem to open `ProvinceWindow` at
+- **Mouse:** hover for tooltips (including far-map Great Project woodblock symbols and near-map staged places);
+  middle-click (or a click) locks a tooltip; left-click a far-map Great Project woodblock symbol to open `ProvinceWindow` at
   `P3 Works`; left-click a Great Project news banner, Z1a alert, Season Summary line, or Chronicle link to route by
   `holder_kind` (`holder_kind == "player"` opens `AbodeScreen` scrolled to `Monument` via `jump_to("monument")`, panning
   the map on return; otherwise glides camera to `place_id` at `region_zoom_px` + opens `ProvinceWindow` at `P3 Works`
@@ -923,17 +920,17 @@ Approved by the user 2026-11-21. **Tier: Standard**, plus reduced motion and men
   Art Bible §7.11 recommended type scale (`11–28 px` at `100 %` scale — body typically `14–16 px`, secondary/tooltip
   detail `14 px`, micro-labels/badges `11–13 px`), governed by `>= 4.5:1` contrast, visual legibility review at
   `1280×720` and `1920×1080`, and `75–150 %` `UiScale` + automatic scaling above `1080p`. Vietnamese diacritics must be
-  legible at the smallest size. Great Project near-map parchment stage pills and state glyphs follow §7.11's
-  micro-label scale (`11–13 px` at `1×`, growing with `UiScale`), always printed on opaque parchment plates at `≥ 4.5:1`
-  text contrast, while far-map monochrome ink landmark emblems carry a thin parchment halo keeping `≥ 4.5:1` luminance
-  contrast against bare paper and political tints.
+  legible at the smallest size. Great Project far-map woodblock landmark symbols (`gp_<kind>.png`, Style-G warm ivory & sepia-ink
+  silhouettes with built-in woodblock drop shadows matching `great_seat.png`) render borderless over bare paper and political tints
+  with zero floating text boxes, while detailed Great Project tooltips, `Places` rows, and `ProvinceWindow` cards stay at `≥ 4.5:1`
+  text contrast.
 - **Never colour alone:** each alert has its own glyph shape, and blocking alerts also have a distinct frame and sort
   first; the amber lifespan box also shows an hourglass mark and its accessible name adds "little lifespan left" (announced once when it starts); each box's change is a ▲ / ▼ mark with a sign; the cultivation box reads "Cultivation: Trúc Cơ 3, 62 percent, up 4 percent a season here"; band icons carry their band number; health and linh lực bars
   carry their own icons; sect territory has a bold ink border where the holder changes and the sect's name (or its hover tooltip and the legend); price changes show arrows and
   numbers; map modes have a legend with patterns, not only hues; Great Project overlays pair 10 distinct far-map
-  monochrome silhouettes with project names in tooltips, near-map state glyphs (`building`: hammer/scaffold + seasons
-  left; `unpaid`: dimmed rim + pause/warning icon; `damaged`: cracked-stone icon), and the cinnabar `Patron` seal with
-  an explicit `"Patron"` text label. With reduced motion on, the linh thạch loss flash is
+  woodblock landmark silhouettes with full localized project names, stage/work/standing text in place tooltips (`TooltipLayer`),
+  `Places` panel rows, and `ProvinceWindow` (`P3 Works`), and pair the tiny cinnabar `Patron` wax-seal dot with
+  an explicit `"Patron"` text label in tooltips and panels. With reduced motion on, the linh thạch loss flash is
   replaced by a "−12" change shown beside the number, and the boxes' number ticks, the cultivation fill and the sect
   box's fade happen at once.
 - **Compact labels:** when the compact layout drops the window buttons' labels, each label stays in the button's
@@ -951,7 +948,7 @@ Approved by the user 2026-11-21. **Tier: Standard**, plus reduced motion and men
   closes on a timer.
 - **Localisation:** every player-facing string goes through translation keys (Vietnamese and English, plus `zh_CN` for
   Great Projects `loc.t` + `text_params` per `ADR-0010`); layouts leave room for text 30 % longer than the English, and
-  Great Project emblem tooltips, near-map stage pills (`gp_stage_pill_max_px`), state glyph badges, and Chronicle
+  Great Project landmark tooltips, `Places` panel summaries, and Chronicle
   `great_project_*` news entries leave **`+40%` text expansion room** beyond English so Vietnamese diacritics and longer
   translations never clip or overflow on mid-save locale switches. **Numbers follow the language** (user decision 2026-11-22,
   `design/ux/person.md`): one locale-aware formatter everywhere, so the Vietnamese UI shows 1.240 and 1,5 and the
@@ -1039,10 +1036,8 @@ Approved by the user 2026-11-21.
 | `motion_slow` | 0.5 s | Cultivation box progress fill |
 | `refusal_seconds` | 2 s | Feedback (refusal) |
 | `reminder_escalate_seasons` | 2 | The turn (reminders) |
-| `gp_emblem_px` | 16 px (24 px on high-rank / high-scale, scales with `UiScale`) | Element 36: far-map monochrome ink Great Project landmark emblem size |
-| `gp_emblem_fade_from_px` / `gp_emblem_fade_to_px` | 6.6 / 9.6 (screen px per tile, matched to `near_from_px` / `near_to_px`) | Element 36: paper-to-relief zoom band where far-map landmark emblems cross-fade out (interactive at weight `≥ 0.5`) |
-| `gp_stage_pill_max_px` | 120 layout px (`+40%` localization expansion room, scales with `UiScale`) | Element 37: near-map non-example fallback `Stage X/N` parchment pill maximum width |
-| `gp_state_glyph_px` | 18 layout px (hit target `≥ 24×24` screen px at `75%` `UiScale`) | Element 37: near-map `building` / `unpaid` / `damaged` non-colour state glyph icon size |
+| `gp_emblem_px` | 28 px (32 px on high-rank seats/cities, `≥ 32×32` layout hit box) | Element 36: far-map borderless Style-G woodblock Great Project landmark symbol size (`res://assets/map/symbols/gp_<kind>.png`) |
+| `gp_emblem_fade_from_px` / `gp_emblem_fade_to_px` | 6.6 / 9.6 (screen px per tile, matched to `near_from_px` / `near_to_px`) | Element 36: paper-to-relief zoom band where far-map landmark symbols cross-fade out (interactive at weight `≥ 0.5`) |
 | `gp_banner_seconds` | 4.5 s (pauses on hover) | Feedback: non-blocking Great Project completion / player-Patron setback news banner duration |
 
 ---
@@ -1355,41 +1350,43 @@ exact boundary; "appears" means `visible` becomes true. Rows marked `[GdUnit]` d
       `production/qa/evidence/hud/<state>-<width>x<height>.png`, each showing what its row says.
 
 **Great Projects (`#49`) map overlays & chronicle hooks**
-- [ ] **AC-HUD-GP-01** `[Screenshot]` `[GdUnit]` *(matches `AC-GP-22` — far-map emblem visibility, quiet default & zoom band)*
+- [ ] **AC-HUD-GP-01** `[Screenshot]` `[GdUnit]` *(matches `AC-GP-22` — far-map woodblock symbol visibility, quiet default & zoom band)*
       **GIVEN** `continent_id 39` (*Tử Điện Thành*) advancing `tu_linh_dai_tran` across Stages `1..5` (and Year-0 intact
       Stage `4/4` `continent_id 5` *Thiên Xu Tông*), **WHEN** viewed on the far paper campaign map
-      (`< gp_emblem_fade_from_px = 6.6` px/tile), **THEN** zero emblem appears at Stages `1..4`, the monochrome inked
-      silhouette (`16×16` / `24×24` logical px, `≥ 4.5:1` contrast with parchment halo over bare paper and political tint)
-      appears beside the place name at Stage `5` (`standing_state == "intact"`), Refinement `+R` is NOT printed on the far
-      map (tooltip and `ProvinceWindow` only), the emblem disappears immediately on `standing_state == "unpaid"` or
-      `"damaged"` (`effective_stage < N_k`), fades monotonically across `gp_emblem_fade_from_px..gp_emblem_fade_to_px`
-      (hit-tested and clickable iff weight `≥ 0.5`), and displays an explicit crisp printed ink seal glyph or
-      `PlaceholderArt` fallback when a kind's silhouette texture is unauthored (never an invisible gap or mismatched icon).
-- [ ] **AC-HUD-GP-02** `[GdUnit]` `[Screenshot]` *(`ADR-0005`, `ADR-0006` — far-map emblem tooltip & click routing)*
+      (`< gp_emblem_fade_from_px = 6.6` px/tile), **THEN** zero symbol appears at Stages `1..4`, the borderless Style-G
+      woodblock landmark sprite (`res://assets/map/symbols/gp_<kind>.png`, zero rectangular box frame and zero kanji
+      badge; tiny `~6 px` cinnabar wax-seal dot at the lower-right foot only when player is `Patron`) appears cleanly on
+      the map at Stage `5` (`standing_state == "intact"`), Refinement `+R` is NOT printed on the far map (tooltip and
+      `ProvinceWindow` only), the symbol disappears immediately on `standing_state == "unpaid"` or `"damaged"`
+      (`effective_stage < N_k`), and fades monotonically across `gp_emblem_fade_from_px..gp_emblem_fade_to_px`
+      (hit-tested and clickable iff weight `≥ 0.5`).
+- [ ] **AC-HUD-GP-02** `[GdUnit]` `[Screenshot]` *(`ADR-0005`, `ADR-0006` — far-map symbol tooltip & click routing)*
       **GIVEN** intact Stage-`N_k` landmarks on the far map (`continent_id 5`, `21`, `39` at Stage `5` with `R = 2` and
-      `patron_ids[player.id] == true`, and unheld `181`), **WHEN** hovering an emblem (or focusing via keyboard `Tab` /
-      gamepad snap and pressing `Q` / `F2` or `Y`), **THEN** a lockable `TooltipLayer` card opens via pure-peek
+      `patron_ids[player.id] == true`, and unheld `181`), **WHEN** hovering a landmark symbol (or focusing via keyboard
+      `Tab` / gamepad snap and pressing `Q` / `F2` or `Y`), **THEN** a lockable `TooltipLayer` card opens via pure-peek
       **`GameQuery.map_great_projects(s) -> Array[Dictionary]`** (sparse over `db.table("great_projects")`, filtered by
       `MapKnowledge.knows_place`) showing English + Hán-Việt project name, `Stage 5/5 +2` (locale-formatted), holder sect
       (or `Unheld`), cinnabar `Patron` seal when applicable, and 1-line Signature Landmark Perk summary with `+40%`
-      expansion room and zero clipping; clicking (or pressing `Enter` / gamepad `A`) on the emblem opens `ProvinceWindow`
+      expansion room and zero clipping; clicking (or pressing `Enter` / gamepad `A`) on the symbol opens `ProvinceWindow`
       scrolled directly to `P3 Works`.
-- [ ] **AC-HUD-GP-03** `[Screenshot]` `[GdUnit]` *(matches `AC-GP-22`, `AC-GP-23` — near-map staged sprite swap & non-example fallback)*
+- [ ] **AC-HUD-GP-03** `[Screenshot]` `[GdUnit]` *(matches `AC-GP-22`, `AC-GP-23` — near-map diegetic diorama art & canonical fallback)*
       **GIVEN** all 8/8 Year-0 landmarks (`continent_id 5, 39, 21, 12, 34, 33, 47, 181`) at region zoom
       (`≥ near_to_px = 9.6` px/tile) plus a non-example place advancing a Great Project to Stage `2/3` with no entry in
       `assets/map/places/stages/manifest.json`, **THEN** each Year-0 place renders its exact `<kind>_<continent_id>_<s>.png`
-      sprite from `manifest.json` at its manifest `tile` and `size_tiles` (stepping down to `stage - 1` sprite when
-      `"damaged"`), `tinh_that` (`181`) leaves its natural summit feature untouched, and the non-example place retains its
-      own base miniature plus a crisp engine-printed parchment `Stage 2/3` pill (`≤ gp_stage_pill_max_px`, `≥ 4.5:1`
-      contrast, never reusing another place's painting).
-- [ ] **AC-HUD-GP-04** `[Screenshot]` `[GdUnit]` *(non-colour state indicators & Reduced Motion)*
+      diorama sprite from `manifest.json` at its manifest `tile` and `size_tiles` (stepping down to `stage - 1` sprite when
+      `"damaged"`), `tinh_that` (`181`) leaves its natural summit feature untouched, the non-example built place resolves its
+      canonical painted diorama miniature (`res://assets/map/places/stages/<kind>_<canonical_cid>_<display_stage>.png`,
+      loaded strictly via `ResourceLoader.exists` + `load()`), Stage `0` / unbuilt reverts cleanly to the base sprite, and
+      **zero floating white/parchment rectangular text pills (`Stage X/N`, `||!`, `3s`)** render on the diorama map canvas.
+- [ ] **AC-HUD-GP-04** `[Screenshot]` `[GdUnit]` *(diegetic near-map standing states, enriched tooltips & Reduced Motion)*
       **GIVEN** near-map places in `work_phase == "building"` (`3` seasons left), `standing_state == "unpaid"` (`2/4`),
-      and `standing_state == "damaged"`, **THEN** each displays its distinct non-colour icon+glyph pill beside the place
-      plate (hammer/scaffold + `3s`, dimmed rim + pause/warning icon, cracked-stone icon) readable under Coblis red-green
-      colourblind simulation; **WHEN** `DisplayServer.accessibility_should_reduce_animation() == 1` OR the in-game Reduced
-      Motion setting is enabled, **THEN** zero looping shimmer, aura, lantern, smoke, or spire glow tweens/shaders run on
-      Stage-5 *Tụ Linh Đại Trận* spires or other monuments (crisp static stage art only) and alert jump camera moves land in
-      1 frame.
+      and `standing_state == "damaged"`, **THEN** `unpaid` renders with a subtle dimmed/desaturated diorama modulate
+      (`Color(0.76, 0.72, 0.66, 0.92)`), `damaged` steps down visually to the `stage - 1` diorama miniature, zero floating
+      UI pills appear on the map canvas, and hovering each place opens its enriched `TooltipLayer` card reporting full
+      `Stage S/N`, `Building`, `Unpaid`, and `Damaged` status; **WHEN** `DisplayServer.accessibility_should_reduce_animation() == 1`
+      OR the in-game Reduced Motion setting is enabled, **THEN** zero looping shimmer, aura, lantern, smoke, or spire glow
+      tweens/shaders run on Stage-5 *Tụ Linh Đại Trận* spires or other monuments (crisp static stage art only) and alert
+      jump camera moves land in 1 frame.
 - [ ] **AC-HUD-GP-05** `[GdUnit]` `[Manual]` *(matches `AC-GP-25` — Chronicle news hooks, one-click jump & AccessKit)*
       **GIVEN** a season resolving all 7 `great_project_*` events (`founded`, `stage`, `completed`, `refined`, `setback`,
       `repaired`, `decayed`) across both sect-held/unheld landmarks (`holder_kind != "player"`) and a Phase-2 own-ground
@@ -1404,10 +1401,10 @@ exact boundary; "appears" means `visible` becomes true. Rows marked `[GdUnit]` d
       unheld landmarks.
 - [ ] **AC-HUD-GP-06** `[GdUnit]` `[Manual]` *(keyboard, gamepad, screen-reader parity & Visual Budget)*
       **GIVEN** the map at `1280×720` and `1920×1080` across `75–150 %` `UiScale`, **THEN** elements 36–37 add `0 %` to
-      Z1–Z5 `chrome_share_max`, emblems and state pills occluded by Z1–Z5 or an open Z6 panel take no click, every
-      clickable emblem and state pill keeps a `≥ 24×24` screen-px hit target at `75 %` `UiScale`, keyboard `Tab`/`Enter`/`Q`
-      and gamepad snap/`A`/`Y` reach visible landmarks, and every known place's Great Project summary and jump action is
-      exposed in text inside the `Places` panel (`P`) for screen readers.
+      Z1–Z5 `chrome_share_max`, far-map symbols occluded by Z1–Z5 or an open Z6 panel take no click, every clickable far-map
+      symbol keeps a `≥ 24×24` screen-px hit target at `75 %` `UiScale`, keyboard `Tab`/`Enter`/`Q` and gamepad
+      snap/`A`/`Y` reach visible landmarks, and every known place's Great Project summary and jump action is exposed in text
+      inside the `Places` panel (`P`) for screen readers.
 
 ---
 
@@ -1426,12 +1423,13 @@ until it clears the names already drawn; on the far paper map the place diamonds
 
 ## Open Questions
 
-- **Great Projects (`#49`) far-map emblem art & Refinement pip (2026-12-02, synced with `great-projects.md` OQs #2 & #4):**
-  All 8/8 Year-0 landmarks (`5, 39, 21, 12, 34, 33, 47, 181`) and 2 Stage-0 examples (`145, 4`) already ship 35 painted
-  near-map stage sprites in `assets/map/places/stages/manifest.json`. Confirm Phase D art-pass scheduling for the 10
-  monochrome far-map ink silhouettes (`16×16` / `24×24`, using the explicit printed ink seal / `PlaceholderArt` fallback
-  until authored) and confirm in Phase D visual review whether Refined monuments (`R ≥ 3`) stay completely quiet on the
-  far map (current default: monochrome emblem only, `+R` in tooltip and `ProvinceWindow`) or gain a subtle brass pip.
+- **Great Projects (`#49`) far-map symbol art & Refinement pip (2026-12-02, synced with `great-projects.md` OQs #2 & #4):**
+  All 8/8 Year-0 landmarks (`5, 39, 21, 12, 34, 33, 47, 181`) and 2 Stage-0 examples (`145, 4`) ship 35 painted
+  near-map diorama stage sprites in `assets/map/places/stages/manifest.json`, and all 10 borderless Style-G woodblock
+  far-map landmark symbols (`assets/map/symbols/gp_<kind>.png`, `128×128` RGBA matching `great_seat.png`) are installed
+  with zero floating boxes or near-map pills. Confirm in Phase D visual review whether Refined monuments (`R ≥ 3`) stay
+  completely quiet on the far map (current default: woodblock symbol only, `+R` in tooltip and `ProvinceWindow`) or gain
+  a subtle brass pip.
 - **Resource box data (2026-11-23):** `GameQuery.resources` gives the rate here, the power number and contribution (ADR-0006); the season changes come from the HUD's End-turn baseline (Resource box). **Renown** has no sources or season rule in `character-stats.md` yet (the GDD session's), so its box shows "—" until it does. The icons for the six boxes are new art (art bible 7.13).
 
 - Player journey map not yet created. Author it from the template at `.claude/docs/templates/player-journey.md` to

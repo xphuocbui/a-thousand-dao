@@ -1490,6 +1490,14 @@ func _shot_and_quit(path: String) -> void:
 				"gp_map_near":
 					_setup_gp_map_near_fixture()
 					await _frames(4)
+				"gp_province":
+					_setup_gp_province_fixture()
+					await _frames(4)
+				"gp_abode":
+					_setup_gp_abode_fixture()
+					await _frames(4)
+					_scroll_gp_abode_fixture()
+					await _frames(3)
 				_:
 					continue
 			await _frames(8)
@@ -2354,6 +2362,8 @@ func _build_layout() -> void:
 		_province.connect("open_abode_monument_requested", _jump_to_abode_monument)
 	if _province.has_signal("great_project_camera_jump"):
 		_province.connect("great_project_camera_jump", _on_great_project_camera_jump)
+	if _province.has_signal("works_wing_toggled"):
+		_province.connect("works_wing_toggled", func(_is_open: bool): _position_alert_row.call_deferred())
 	_win.register(WikiWindow.new())
 	_win.register(CodexWindow.new())   # design/gdd/codex-karmic-carryover.md (10-book ink-wash Thiên Thư, hotkey X)
 	_win.register(_QuestsWindow.new())   # Template Quests (#31) + Event Engine Stories (#23), hotkey J
@@ -4200,6 +4210,8 @@ func _sync_compact_windows(refresh_open: bool = false) -> void:
 			_win.refresh()
 		if places_changed:
 			_rebuild_places()
+	if _win != null and _win.visible:
+		_win.sync_width()
 
 
 ## The window button / hotkey: opens [param kind], or closes the host when that window is already showing.
@@ -7615,6 +7627,7 @@ func _open_full(kind: String, subject: String = "", section: String = "") -> voi
 	if _full.open(kind, subject, section):
 		_screen_open_id += 1
 		_set_zones_shown(false)
+		_position_alert_row()
 		_refresh_onboarding_hint()
 		if kind == "abode" and section != "" and _abode_screen != null and is_instance_valid(_abode_screen) and _abode_screen.has_method("jump_to"):
 			_abode_screen.call("jump_to", section)
@@ -7642,6 +7655,7 @@ func _open_full_fixture(kind: String, v: Dictionary) -> void:
 		_auction_screen.cfg = _wcfg
 	_full.open_view(kind, v)
 	_set_zones_shown(false)
+	_position_alert_row()
 
 
 ## True when this Continue playthrough is awaiting succession (ADR-0006: reads via GameQuery only;
@@ -8526,6 +8540,7 @@ func _close_full() -> void:
 		return
 	_full.close_screen()
 	_set_zones_shown(true)
+	_position_alert_row()
 	_refresh()
 	_end_turn.grab_focus()
 
@@ -8803,8 +8818,11 @@ func _position_alert_row() -> void:
 	if not is_inside_tree():
 		return
 	if _full != null:
-		_full.offset_top = BAR_TOP + _bar_h + (54.0 if _alert_row.visible else 20.0)
+		_full.offset_top = BAR_TOP + _bar_h + 20.0
 	if not _alert_row.visible:
+		return
+	if _full != null and _full.visible:
+		_alert_row.z_index = 0
 		return
 	_alert_row.reset_size()
 	var w: float = maxf(_alert_row.size.x, _alert_row.get_combined_minimum_size().x)
@@ -10345,3 +10363,215 @@ func _setup_gp_map_near_fixture() -> void:
 	_map.set_great_projects(items)
 	_hint_banner.clear_hint()
 	_layout_bottom_toolbar()
+
+
+## Display-only screenshot fixture for `great-projects-province-*.png`: EU4 side-by-side Works Wing open
+## inside WindowHost with stage-reactive banner `tu_linh_dai_tran_s4.png`, circular medallions, right-edge actions,
+## 4-column painted Buildings icon grid (built + open `+` + locked slots), and 2×3 Province Values strip.
+func _setup_gp_province_fixture() -> void:
+	_apply_accessibility(true, false)
+	_hint_banner.clear_hint()
+	_toast_stack.clear_all()
+	_tips.close_all()
+	_gp_banner.visible = false
+	_gp_banner_active = {}
+	_gp_banner_queue.clear()
+	_map.zoom_fit()
+	_sync_compact_windows(false)
+	var prov_num: int = 89
+	for p_v in session.db.all("places"):
+		if p_v is Dictionary and int((p_v as Dictionary).get("continent_id", -1)) == 39:
+			var vid39: String = str((p_v as Dictionary).get("province_id", ""))
+			if vid39.begins_with("v") and vid39.substr(1).is_valid_int():
+				prov_num = int(vid39.substr(1))
+			break
+	var live_pv: Dictionary = GameQuery.province(session, prov_num)
+	var pv: Dictionary = live_pv.duplicate(true) if not live_pv.is_empty() else {}
+	pv["id"] = prov_num
+	pv["key"] = str(pv.get("key", "prov_p39"))
+	pv["kind"] = "settlement"
+	pv["seat_kind"] = "city"
+	pv["name"] = str(pv.get("name", "Tử Điện"))
+	pv["name_han"] = str(pv.get("name_han", "紫電"))
+	pv["gloss"] = str(pv.get("gloss", "Purple Lightning"))
+	pv["region_name"] = str(pv.get("region_name", "Tĩnh Lưu"))
+	pv["holder_name"] = str(pv.get("holder_name", "Lạc Hà Tông"))
+	if str(pv.get("lore", "")) == "":
+		pv["lore"] = "Thunder-lit plateau city crowned by an ancient gathering formation."
+	pv["art_order"] = [39]
+	var st: Dictionary = Dictionary(pv.get("stats", {})).duplicate(true)
+	st["population"] = 14.2
+	st["capacity"] = 18.0
+	st["main_good"] = str(st.get("main_good", "herb2"))
+	st["secondary_goods"] = Array(st.get("secondary_goods", ["ore2"]))
+	st["buildings"] = [
+		{"kind": "road", "name": "Road", "level": 3, "state": "active"},
+		{"kind": "road", "name": "Road", "level": 3, "state": "active"},
+		{"kind": "market_hall", "name": "Market hall", "level": 2, "state": "active"},
+		{"kind": "granary", "name": "Granary", "level": 2, "state": "active"},
+		{"kind": "alchemy_hall", "name": "Alchemy hall", "level": 2, "state": "active"},
+		{"kind": "talisman_hall", "name": "Talisman hall", "level": 1, "state": "active"},
+	]
+	st["slots"] = 7
+	st["infrastructure"] = 880
+	st["infra_old"] = 120
+	st["usage"] = 720
+	st["access"] = 0.92
+	st["development"] = 19
+	st["density"] = 1.84
+	st["states"] = ["normal"]
+	pv["stats"] = st
+	pv["orders"] = [
+		{"kind": "market_hall", "name": "Market hall", "level": 3, "cost": 800, "repair": false, "affordable": true},
+	]
+	var pid39: String = str(Dictionary(pv.get("place_ids", {})).get("39", "pl_39"))
+	var rec39 := {
+		"place_id": pid39, "continent_id": 39, "place_name": "Tử Điện Thành", "place_name_key": "place.39",
+		"province_id": "v39", "kind": "tu_linh_dai_tran",
+		"name": "Great Gathering Array", "name_key": "gp.kind.tu_linh_dai_tran.name",
+		"name_han": "Tụ Linh Đại Trận", "name_han_key": "gp.kind.tu_linh_dai_tran.name_han",
+		"maintenance": "upkept", "candidate_kinds": [],
+		"holder_id": "sect_lac_ha", "holder_kind": "sect", "holder_name": str(pv.get("holder_name", "Lạc Hà Tông")),
+		"holder_label_key": "ui.abode.monument.holder_sect_seat",
+		"is_own_sect_holder": true, "province_project_busy": false,
+		"stage": 4, "max_stages": 5, "refinement": 0, "effective_stage": 4,
+		"standing_state": "intact", "unpaid_seasons": 0, "ruin_seasons": 4, "damaged_stage": 0,
+		"work_phase": "funding", "work_mode": "stage", "seasons_left": 6, "work_paused_unpaid": false,
+		"target_cost": 72600, "pool_lt": 28500, "rem_lt": 44100, "npc_alloc": 2611, "est_seasons_left": 17,
+		"player_pledged_total": 4500, "player_pledged_stage": 4500, "is_patron": false,
+		"patron_needed_lt": 10000, "patron_lt_abs": 10000, "patron_threshold_frac": 0.25,
+		"min_pledge": 100, "max_pledge": 15000, "player_linh_thach": 15000, "player_st": 20.0,
+		"gp_cp_per_lt": 0.5, "gp_st_lt_unit": 1000, "gp_st_cap_season": 10, "gp_st_raw_used": 0,
+		"look_only_locked": false, "can_pledge": true, "pledge_refusal_reason": "",
+		"can_start_work": false, "start_work_modes": [], "next_work": null, "start_work_refusal_reason": "",
+		"lever_breakdowns": [
+			{"label_key": "gp.lever.density_d2u", "value_text": "+0.48",
+				"breakdown": {"total": 0.48, "steps": [
+					{"op": "=", "label": "Base per stage", "value": 0.12, "after": 0.12},
+					{"op": "x", "label": "Stage 4", "value": 4.0, "after": 0.48},
+				]}},
+		],
+		"perk_unlocked": false, "perk_status": "locked",
+		"perk_name": "gp.kind.tu_linh_dai_tran.perk_name", "perk_desc": "gp.kind.tu_linh_dai_tran.perk_desc",
+		"perk_access_class": "active",
+		"perk_breakdown": {"total": 2.10, "steps": [{"op": "=", "label": "Cap lift target", "value": 2.10, "after": 2.10}]},
+		"upkeep_season": 1402, "upkeep_cash": 701, "upkeep_kind": 701,
+		"upkeep_breakdown": {"total": 1402.0, "steps": [
+			{"op": "=", "label": "Base cost", "value": 280400.0, "after": 280400.0},
+			{"op": "x", "label": "Upkeep 0.5%", "value": 0.005, "after": 1402.0},
+		]},
+		"setback_breakdown": {"total": 0.0, "steps": []},
+		"stage_sprite_key": "tu_linh_dai_tran_39_4.png", "has_custom_stage_art": true, "far_map_emblem_active": false,
+	}
+	pv["great_projects"] = [rec39]
+	pv["great_project_access"] = {
+		pid39: {
+			"has_active_perk": true, "place_id": pid39, "kind": "tu_linh_dai_tran",
+			"perk_name": "gp.kind.tu_linh_dai_tran.perk_name", "perk_desc": "gp.kind.tu_linh_dai_tran.perk_desc",
+			"perk_cadence": "yearly_array", "standing_state": "intact", "perk_active": true,
+			"access_status": "free_member", "access_fee": 0, "holder_name": str(pv.get("holder_name", "Lạc Hà Tông")),
+			"fee_breakdown": {"total": 0.0, "steps": []},
+			"perk_breakdown": {"total": 0.714, "steps": [{"op": "=", "label": "Upkeep mult", "value": 0.714, "after": 0.714}]},
+			"pass_enabled": true, "auto_paused": false, "auto_pause_reason": "",
+			"can_toggle": true, "toggle_refusal_reason": "",
+		},
+	}
+	_win.open_view("provinces", pv, "overview", _end_turn)
+	if _province != null:
+		_province.set_works_wing_open(true)
+	_win.sync_width()
+	_hint_banner.clear_hint()
+	_layout_bottom_toolbar()
+
+
+## Display-only screenshot fixture for `great-projects-abode-*.png`: AbodeScreen showing the MONUMENT panel
+## with stage-reactive panoramic banner `dan_lo_s2.png`, circular medallions, Grade-Drop Parity, and Tu Linh Tran upkeep cut.
+func _setup_gp_abode_fixture() -> void:
+	_apply_accessibility(true, false)
+	_hint_banner.clear_hint()
+	_toast_stack.clear_all()
+	_tips.close_all()
+	_gp_banner.visible = false
+	_gp_banner_active = {}
+	_gp_banner_queue.clear()
+	var v_ab: Dictionary = AbodeScreen.sample_view()
+	v_ab["grade"] = 3
+	v_ab["slots"] = 3
+	v_ab["used"] = 3
+	var works_arr: Array = Array(v_ab.get("works", [])).duplicate(true)
+	if works_arr.size() >= 2 and works_arr[1] is Dictionary:
+		var w1: Dictionary = works_arr[1] as Dictionary
+		w1["gp_upkeep_cut"] = {
+			"active": true, "multiplier": 0.714, "refinement": 1, "access_kind": "outsider_pass",
+			"access_status": "outsider_fee", "access_fee": 675, "toggle_eligible": true, "toggle_enabled": false,
+			"auto_paused": true, "auto_paused_reason_key": "gp.refusal.insufficient_stones",
+			"breakdown": {"total": 0.714, "steps": [
+				{"op": "=", "label": "Base", "value": 1.0, "after": 1.0},
+				{"op": "x", "label": "Qi Spiral Convergence ×1/(1+0.20(1+1))", "value": 0.714, "after": 0.714},
+			]},
+		}
+		works_arr[1] = w1
+	v_ab["works"] = works_arr
+	v_ab["great_project"] = {
+		"ok": true, "has_home": true, "home_kind": "abode", "here": true, "away_locked": false,
+		"look_only_locked": false, "unlocked": false, "is_founded_sect_seat": false,
+		"grade_drop_parity_active": true, "tho_cut": 0.30, "province_project_busy": false,
+		"record": {
+			"place_id": "pl_fix", "continent_id": 2, "place_name": "Thanh Phong Cốc",
+			"kind": "dan_lo", "name": "Great Furnace", "name_key": "gp.kind.dan_lo.name",
+			"name_han": "Đan Lô", "name_han_key": "gp.kind.dan_lo.name_han",
+			"maintenance": "upkept", "holder_kind": "player", "holder_id": "player:p1", "holder_name": "Own Ground",
+			"stage": 2, "max_stages": 3, "refinement": 0, "effective_stage": 2,
+			"standing_state": "intact", "unpaid_seasons": 0, "ruin_seasons": 4, "damaged_stage": 0,
+			"work_phase": "idle", "work_mode": "", "seasons_left": 0, "work_paused_unpaid": false,
+			"upkeep_season": 338, "upkeep_cash": 169, "upkeep_kind": 169, "tho_cut": 0.30,
+			"upkeep_breakdown": {"total": 338.0, "steps": [
+				{"op": "=", "label": "Stage 2 base upkeep", "value": 483.0, "after": 483.0},
+				{"op": "x", "label": "Earth (Thổ) affinity -30%", "pct": -30.0, "value": 0.70, "after": 338.0},
+			]},
+			"lever_breakdowns": [
+				{"label_key": "gp.lever.seat_craft_divider", "value_text": "+12%",
+					"breakdown": {"total": 12.0, "steps": [
+						{"op": "=", "label": "Base per stage", "value": 6.0, "after": 6.0},
+						{"op": "x", "label": "Stage 2", "value": 2.0, "after": 12.0},
+					]}},
+			],
+			"perk_unlocked": false, "perk_status": "locked",
+			"perk_name": "gp.kind.dan_lo.perk_name", "perk_desc": "gp.kind.dan_lo.perk_desc",
+			"perk_breakdown": {"total": 1.0, "steps": []},
+			"setback_breakdown": {"total": 0.0, "steps": []},
+			"next_work": {
+				"work_mode": "stage", "target_step": 3, "target_cost": 32000, "seasons": 3,
+				"cost_breakdown": {"total": 32000, "steps": [{"op": "=", "label": "Stage 3 cost", "value": 32000, "after": 32000}]},
+				"ok": true, "reason_key": "",
+			},
+		},
+	}
+	if _abode_screen != null and is_instance_valid(_abode_screen):
+		_abode_screen.compact = false
+	_open_full_fixture("abode", v_ab)
+
+
+func _scroll_gp_abode_fixture() -> void:
+	if _abode_screen == null or not is_instance_valid(_abode_screen):
+		return
+	var cut_node: Control = _abode_screen.find_child("TuLinhGpCutNote", true, false) as Control
+	var card_node: Control = _abode_screen.find_child("MonumentActiveCard", true, false) as Control
+	var sec_node: Control = _abode_screen.find_child("Section_monument", true, false) as Control
+	if card_node != null and _abode_screen.scroll != null:
+		var body_top: float = _abode_screen.body.get_global_rect().position.y
+		var card_bot: float = card_node.get_global_rect().end.y - body_top
+		var view_h: float = _abode_screen.scroll.size.y
+		var min_scroll_for_card: int = maxi(0, int(ceil(card_bot + 16.0 - view_h)))
+		if cut_node != null:
+			var cut_y: float = cut_node.get_global_rect().position.y - body_top
+			if card_bot - cut_y + 44.0 <= view_h:
+				_abode_screen.scroll.scroll_vertical = maxi(min_scroll_for_card, int(cut_y) - 24)
+				return
+		if sec_node != null:
+			var sec_y: float = sec_node.get_global_rect().position.y - body_top
+			_abode_screen.scroll.scroll_vertical = maxi(min_scroll_for_card, int(sec_y) - 8)
+		else:
+			_abode_screen.scroll.scroll_vertical = min_scroll_for_card
+	elif _abode_screen.has_method("jump_to"):
+		_abode_screen.jump_to("monument")
