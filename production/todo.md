@@ -121,9 +121,7 @@ Sources: `production/session-state/active.md`, `design/gdd/systems-index.md`,
 
 - [x] `production/session-state/active.md` rotated (1,475 lines -> `production/session-logs/session-state-2026-11-28.md`,
       2026-11-28).
-- [ ] **Trim unused `art_*@256.png` copies (`assets/icons/arts/`)**: 615 `art_*@256.png` files (77.88 MiB) + 615
-      `.png.import` sidecars (0.58 MiB) have zero runtime references in `src/`, `assets/data/`, or `tests/`; safe to
-      delete before release (all `1024×1024` OpenAI masters are preserved in `tools/asset-pipeline/icons/ai/openai/art/`).
+- [x] **Trim unused `art_*@256.png` copies (`assets/icons/arts/`)**: removed 615 PNGs (77.88 MiB) + 615 `.png.import` sidecars (0 runtime refs; `1024×1024` masters preserved in `tools/asset-pipeline/icons/ai/openai/art/`).
 - [ ] **Remove merged worktree & push when ready**: `feat/ui-art-and-polish` is merged into `main` at `ea068afd`
       (gitignored `1024×1024` OpenAI masters and QC grids already copied into `C:\Users\xphuo\IdeaProjects\my-game\`);
       delete the T3 worktree/branch and `git push` whenever convenient.
@@ -200,7 +198,8 @@ Sources: `production/session-state/active.md`, `design/gdd/systems-index.md`,
   - [ ] **Post-M3 / Phase D Open Follow-Ups:**
     - [ ] **`m3-audio-integration` (`#38` Audio):** Decoupled M3b external audio handoff (pending user track verdicts in `prototypes/audio/review/`).
     - [ ] **Morning user review/sign-off on `ADR-0016` (`TR-dao-001`):** `docs/architecture/adr-0016-the-way-94-way-graph-loader.md` (`390e7b6d9`).
-    - [ ] **Post-M2/M3 macro balance & `WorldTicker` perf optimization pass:** `S2_people` (`on_stage_up` spike), `S7_money` (auction-season fallback mirror duels), and `_HOUSE_CATS` weight balance in `market_auctions.gd`.
+    - [x] **`WorldTicker` perf optimization pass (Tier 2A/2B/2C + M3 runtime polish — `285267069`, `9a1aad907`, `6ace75e51`):** `WorldTicker` `78.8 ms` mean (`ratings=on`) / `119.8 ms` (`ratings=off`), 5k worldgen `3.89 s`, 400s century `31.59 s`, 5k save `21.21 MiB`, full suite `224.5 s` (`2,337/2,337` green).
+      - [ ] **Post-M2/M3 macro balance check & `_HOUSE_CATS` weight balance** in `market_auctions.gd` (running next).
     - [ ] **Optional live Windows desktop NVDA/Narrator & Telex/Unikey/EVKey eyes-on check:** Human-sign-off checklist in `production/qa/evidence/m3-l10n-pseudo-loc-and-release-qa-evidence.md`.
   - [ ] *(Optional)* Integer-keyed combat hot loop (`design/gdd/power-rankings.md` OQ 9).
   - [ ] *(Optional / Future)* **Đạo Đồ Cluster Mastery / Amplification Points:** PoE1 Mastery-style secondary point currency letting cultivators amplify chosen Đạo Đồ clusters (with Hóa Thần earning significantly more to counter late-game build compression; `production/session-logs/decision-log.md`, `2026-11-30`).
