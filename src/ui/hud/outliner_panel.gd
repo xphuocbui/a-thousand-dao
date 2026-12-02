@@ -237,7 +237,7 @@ func _companion_row(c: Dictionary) -> void:
 		"fact": badge_s,
 		"summary": sub_s if sub_s != "" else tr("Click to open in Companions (B)."),
 	}
-	var name_btn := _small_button(("⚠ " if warn else "") + cname)
+	var name_btn := _small_button(("[!] " if warn else "") + cname)
 	name_btn.name = "NameButton"
 	name_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_btn.custom_minimum_size = Vector2(72, 18)
@@ -421,7 +421,7 @@ func _quest_row(q: Dictionary) -> void:
 
 	var col := VBoxContainer.new()
 	col.name = "Quest_" + qid
-	var b := _small_button(("%s%s" % ["⚠ " if warn else "", qname]))
+	var b := _small_button(("%s%s" % ["[!] " if warn else "", qname]))
 	b.pressed.connect(func(): quest_requested.emit(qid))
 	col.add_child(b)
 	var sub := _small_label("  %s · %d mùa" % [stage_txt, left])
@@ -432,7 +432,7 @@ func _quest_row(q: Dictionary) -> void:
 	TooltipLayer.set_tip(b, {
 		"title": qname,
 		"fact": "%s · %d mùa còn lại" % [stage_txt, left],
-		"summary": tr("⚠ Gấp hạn! Nhấn để mở Sổ Ủy Thác.") if warn else tr("Nhấn để mở Sổ Ủy Thác."),
+		"summary": tr("[!] Gấp hạn! Nhấn để mở Sổ Ủy Thác.") if warn else tr("Nhấn để mở Sổ Ủy Thác."),
 	})
 	_rows.add_child(col)
 

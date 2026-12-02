@@ -71,8 +71,17 @@ func kind_label(k: String) -> String:
 	return "%s (%s)" % [str(t[1]), tr(str(t[2]))]
 
 
-## The painted icon of tie kind [param k] (assets/icons/ui/tie_<kind>.png, gen_ui_icons.py), or "".
-static func kind_icon(k: String) -> String:
+## The painted dark-tile icon of tie kind [param k] (reads ui_windows.json tie_kinds[k][0] when res://, else
+## assets/icons/ties/<kind>.png or assets/icons/ui/tie_<kind>.png), or "".
+static func kind_icon(k: String, tie_cfg: Dictionary = {}) -> String:
+	var row: Variant = tie_cfg.get(k, [])
+	if row is Array and not (row as Array).is_empty():
+		var cfg_p: String = str((row as Array)[0])
+		if cfg_p.begins_with("res://") and ResourceLoader.exists(cfg_p):
+			return cfg_p
+	var p_ties: String = "res://assets/icons/ties/%s.png" % k
+	if ResourceLoader.exists(p_ties):
+		return p_ties
 	var p: String = "res://assets/icons/ui/tie_%s.png" % k
 	return p if ResourceLoader.exists(p) else ""
 
@@ -318,7 +327,7 @@ func _tie_row(t: Dictionary, parent: Control) -> void:
 		if bool(k.get("inherited", false)):
 			detail_words.append(tr("inherited") + ((": " + str(k.cause)) if str(k.get("cause", "")) != "" else ""))
 		var all_words: Array = pill_words + detail_words
-		badges.append([" · ".join(pill_words), BADGE.get(kind_key, BADGE_SOFT), kind_icon(kind_key), " · ".join(detail_words)])
+		badges.append([" · ".join(pill_words), BADGE.get(kind_key, BADGE_SOFT), kind_icon(kind_key, Dictionary(cfg.get("tie_kinds", {}))), " · ".join(detail_words)])
 		spoken.append(", ".join(all_words))
 		tip_lines.append(" · ".join(all_words) + ((" — " + tr("strength %d") % int(k.strength)) if int(k.get("strength", -1)) >= 0 else "") +
 			((" — " + str(k.cause)) if str(k.get("cause", "")) != "" and not bool(k.get("inherited", false)) else ""))

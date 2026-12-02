@@ -872,7 +872,7 @@ func _on_tier1_commit(sel: Dictionary, is_buy: bool, qty: int) -> void:
 	var side: String = "buy" if is_buy else "sell"
 	var warns: Array[String] = []
 	if not is_buy and bool(sel.get("is_natal", false)):
-		warns.append(tr("⚠ Breaks unbound Natal Treasure bond (%d seasons, +%.1f%% bonus lost).") % [int(sel.get("natal_seasons", 0)), float(sel.get("natal_bonus_pct", 0.0))])
+		warns.append(tr("[!] Breaks unbound Natal Treasure bond (%d seasons, +%.1f%% bonus lost).") % [int(sel.get("natal_seasons", 0)), float(sel.get("natal_bonus_pct", 0.0))])
 	if not warns.is_empty():
 		_arm_confirm("barter_tier1", [_npc_id, side, iid, qty, {"confirm_natal": true}], warns, tr("Confirm Sale"), "Tier1CommitBtn")
 		return
@@ -1119,10 +1119,20 @@ func _build_tier2_card(parent: Control, it: Dictionary, is_player_side: bool, is
 	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(hbox)
 
-	var chk := _inline_label("🔒" if (is_att_locked or (is_player_side and not out_ok)) else ("[✓]" if is_sel else "[ ]"), 16, Illustrated.INK)
-	chk.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	chk.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hbox.add_child(chk)
+	if is_att_locked or (is_player_side and not out_ok):
+		var lock_ic := TextureRect.new()
+		lock_ic.texture = Illustrated.tex("res://assets/icons/ui/status_lock.png")
+		lock_ic.custom_minimum_size = Vector2(18, 18)
+		lock_ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		lock_ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		lock_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		lock_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hbox.add_child(lock_ic)
+	else:
+		var chk := _inline_label("[✓]" if is_sel else "[ ]", 16, Illustrated.INK)
+		chk.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		chk.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hbox.add_child(chk)
 
 	hbox.add_child(_make_item_icon(str(it.get("icon", "")), rarity, 40 if compact else 48))
 
@@ -1232,7 +1242,7 @@ func _tier2_badges(it: Dictionary, is_player_side: bool, is_att_locked: bool) ->
 		if bool(it.get("is_natal", false)):
 			out.append(tr("Natal"))
 		if bool(it.get("is_forbidden_outside", false)):
-			out.append(tr("Sect -40⚠"))
+			out.append(tr("Sect -40 [!]"))
 		if not bool(it.get("outbound_ok", true)):
 			out.append(str(it.get("outbound_reason", "locked")).capitalize())
 	return out
@@ -1386,7 +1396,7 @@ func _build_tier2_footer(v: Dictionary, ground_col: VBoxContainer, stale_ro: boo
 	foot_in.add_child(status_row)
 
 	if _appraising:
-		var sp_ic := _inline_label("❂", 16, AMBER_PAPER)
+		var sp_ic := _inline_label("✦", 16, AMBER_PAPER)
 		sp_ic.name = "AppraisingIcon"
 		sp_ic.custom_minimum_size = Vector2(20, 20)
 		sp_ic.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1399,7 +1409,7 @@ func _build_tier2_footer(v: Dictionary, ground_col: VBoxContainer, stale_ro: boo
 		status_row.add_child(ap_lbl)
 		_appraisal_status_lbl = ap_lbl
 	elif _appraisal_stale:
-		var st_lbl := _paper_label(tr("⚠ Appraisal out of date — re-appraise"), 16, AMBER_PAPER)
+		var st_lbl := _paper_label(tr("[!] Appraisal out of date — re-appraise"), 16, AMBER_PAPER)
 		st_lbl.name = "StaleAppraisalBadge"
 		st_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		st_lbl.accessibility_live = AccessibilityServer.LIVE_POLITE
@@ -1617,15 +1627,15 @@ func _on_commit_barter_pressed() -> void:
 		HudReadouts.format_stones(int(st.get("ask_total", 0)), _stone_fmt),
 	])
 	if receiving_manual:
-		lines.append("⚠ " + tr(MANUAL_RESALE_WARN))
+		lines.append("[!] " + tr(MANUAL_RESALE_WARN))
 	var warns: Array = Array(_appraisal.get("warnings", []))
 	var flags: Dictionary = {"confirmed": true, "confirm_natal": false, "confirm_forbidden_leak": false}
 	if warns.has("natal_treasure"):
 		flags["confirm_natal"] = true
-		lines.append(tr("⚠ Breaks unbound Natal Treasure bond permanently (accumulated Natal bonus lost)."))
+		lines.append(tr("[!] Breaks unbound Natal Treasure bond permanently (accumulated Natal bonus lost)."))
 	if warns.has("forbidden_leak"):
 		flags["confirm_forbidden_leak"] = true
-		lines.append(tr("⚠ Outside-territory sect-forbidden Chân Truyền manual: arms −40 standing F16 leak risk."))
+		lines.append(tr("[!] Outside-territory sect-forbidden Chân Truyền manual: arms −40 standing F16 leak risk."))
 	var norm_dir: String = _boot_dir if _boot_amt > 0 else ""
 	_arm_confirm("commit_barter", [_npc_id, _selected_player_ids.duplicate(), _selected_npc_ids.duplicate(), norm_dir, _boot_amt, flags], lines, tr("Confirm Barter"), "CommitBarterBtn")
 

@@ -138,8 +138,9 @@ static func view(gd: GameData, key: String) -> Dictionary:
 		"tie":
 			var tk: Array = Array(gd.file("ui_windows").get("tie_kinds", {}).get(id, []))
 			if not tk.is_empty():
-				return {"key": k, "category": "Tie", "title": "%s %s" % [str(tk[0]), str(tk[1])], "name_vi": str(tk[2]), "summary": "", "body": [],
-					"facts": ["A tie between two people (NPC Relationships): see your relationships page."], "links": []}
+				var icon_p: String = str(tk[0]) if str(tk[0]).begins_with("res://") else ""
+				return {"key": k, "category": "Tie", "title": str(tk[1]), "name_vi": str(tk[2]), "summary": "", "body": [],
+					"facts": ["A tie between two people (NPC Relationships): see your relationships page."], "links": [], "icon": icon_p}
 	return {"unknown": true, "key": k}
 
 
@@ -171,7 +172,9 @@ static func categories(gd: GameData) -> Array:
 	for k in tk:
 		if str(k).begins_with("_"):
 			continue
-		ties.append({"key": "tie:" + str(k), "title": "%s %s" % [str(tk[k][0]), str(tk[k][1])], "name_vi": str(tk[k][2]), "summary": ""})
+		var row: Array = Array(tk[k])
+		var icon_p: String = str(row[0]) if not row.is_empty() and str(row[0]).begins_with("res://") else ""
+		ties.append({"key": "tie:" + str(k), "title": str(row[1]), "name_vi": str(row[2]), "summary": "", "icon": icon_p})
 	out.append({"id": "ties", "title": "Ties", "entries": ties})
 	for g in ITEM_GROUPS:
 		var items: Array = []

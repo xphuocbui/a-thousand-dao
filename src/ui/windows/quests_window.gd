@@ -320,7 +320,7 @@ func _add_active_quest_card(parent: Control, q: Dictionary) -> void:
 		warn_panel.name = "TightDeadlineWarn_" + qid
 		warn_panel.add_theme_stylebox_override("panel", Illustrated.box(Illustrated.PAPER_TILE, Illustrated.CINNABAR, 1, 6.0, 2))
 		var wl := Label.new()
-		wl.text = tr("⚠ Cảnh báo gấp hạn! Chỉ còn %d mùa nhưng các bước còn lại cần ít nhất %d mùa.") % [seasons_left, rem_s]
+		wl.text = tr("[!] Cảnh báo gấp hạn! Chỉ còn %d mùa nhưng các bước còn lại cần ít nhất %d mùa.") % [seasons_left, rem_s]
 		wl.theme_type_variation = &"RowLabel"
 		wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		wl.add_theme_color_override("font_color", Illustrated.CINNABAR)
@@ -637,7 +637,7 @@ func _add_offer_card(
 		lgl.theme_type_variation = &"RowLabel"
 		lgl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		if no_room:
-			lgl.text = tr("⚠ Không còn hạn mức thưởng vĩnh viễn (%.1f / %.0f W — còn 0 W): hoàn thành ủy thác này sẽ KHÔNG trao thưởng chỉ số vĩnh viễn hay điểm Đạo Đồ.") % [gain_w, cap_w]
+			lgl.text = tr("[!] Không còn hạn mức thưởng vĩnh viễn (%.1f / %.0f W — còn 0 W): hoàn thành ủy thác này sẽ KHÔNG trao thưởng chỉ số vĩnh viễn hay điểm Đạo Đồ.") % [gain_w, cap_w]
 			lgl.add_theme_color_override("font_color", Illustrated.CINNABAR)
 		else:
 			lgl.text = tr("✦ Có cơ hội nhận thưởng vĩnh viễn (Quest Boon / Điểm Đạo Đồ · Đã dùng %.1f / %.0f W).") % [gain_w, cap_w]

@@ -187,7 +187,7 @@ func show_refusal(msg: String) -> void:
 	if _refusal_banner != null and is_instance_valid(_refusal_banner):
 		var rl: Label = _refusal_banner.find_child("RefusalLabel", true, false) as Label
 		if rl != null:
-			rl.text = "⚠ " + msg
+			rl.text = "[!] " + msg
 		_refusal_banner.visible = msg != ""
 	elif not view.is_empty():
 		_rebuild_in_place()
@@ -386,7 +386,7 @@ func _build_b2_header(v: Dictionary, is_comp: bool, pt_status: String, life_over
 	_refusal_banner.add_theme_stylebox_override(&"panel", _plate_style(PILL_CINNABAR, Illustrated.BRASS))
 	var rl := Label.new()
 	rl.name = "RefusalLabel"
-	rl.text = ("⚠ " + _refusal_text) if _refusal_text != "" else ""
+	rl.text = ("[!] " + _refusal_text) if _refusal_text != "" else ""
 	rl.add_theme_color_override(&"font_color", Illustrated.BONE)
 	rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rl.accessibility_live = AccessibilityServer.LIVE_ASSERTIVE
@@ -400,9 +400,9 @@ func _build_b2_header(v: Dictionary, is_comp: bool, pt_status: String, life_over
 	elif pt_status == "ended" or life_over:
 		header.add_child(_context_banner("EndedBanner", tr("Life ended — read only"), PILL_WOOD, AccessibilityServer.LIVE_OFF))
 	elif look_only:
-		header.add_child(_context_banner("LookOnlyBanner", tr("🔒 Locked while an event waits (look only)"), PILL_WOOD, AccessibilityServer.LIVE_OFF))
+		header.add_child(_context_banner("LookOnlyBanner", tr("[Locked] Locked while an event waits (look only)"), PILL_WOOD, AccessibilityServer.LIVE_OFF))
 	elif focus_low:
-		header.add_child(_context_banner("FocusLowBanner", tr("⚠ Season focus < 50% — 1-season actions disabled"), PILL_GILT, AccessibilityServer.LIVE_OFF))
+		header.add_child(_context_banner("FocusLowBanner", tr("[!] Season focus < 50% — 1-season actions disabled"), PILL_GILT, AccessibilityServer.LIVE_OFF))
 
 	# Summary strip (HFlowContainer: Ngự Thú Lv, Beast Pen status + Fading warning, Mount + Breakdown #7)
 	var sum_flow := HFlowContainer.new()
@@ -427,7 +427,7 @@ func _build_b2_header(v: Dictionary, is_comp: bool, pt_status: String, life_over
 	var pstate: String = str(pen.get("state", "none"))
 	var plv: int = int(pen.get("level", 0))
 	if pstate == "fading":
-		var fpill: PanelContainer = make_state_pill(tr("Beast Pen: Fading"), "cinnabar", "⚠")
+		var fpill: PanelContainer = make_state_pill(tr("Beast Pen: Fading"), "cinnabar", "!")
 		fpill.name = "PenFadingPill"
 		fpill.focus_mode = Control.FOCUS_ALL
 		TooltipLayer.set_tip(fpill, {
@@ -492,7 +492,7 @@ func _build_b2_header(v: Dictionary, is_comp: bool, pt_status: String, life_over
 
 	var b_used: int = int(cap.get("beast_used", 0))
 	var b_tot: int = int(cap.get("beast_total", 1))
-	var b_note: String = tr("⚠ Over Cap") if bool(cap.get("over_beast_cap", false)) else (tr("⚠ Full") if b_used >= b_tot else "")
+	var b_note: String = tr("[!] Over Cap") if bool(cap.get("over_beast_cap", false)) else (tr("[!] Full") if b_used >= b_tot else "")
 	var t_beasts: PanelContainer = _summary_tile(tr("Beast Slots"), "%d / %d" % [b_used, b_tot], b_note, is_comp)
 	t_beasts.name = "TileBeastSlots"
 	var b_cap_lines: Array = _RefiningWindow.format_breakdown_steps(Dictionary(bds.get("capacity", {})))
@@ -508,7 +508,7 @@ func _build_b2_header(v: Dictionary, is_comp: bool, pt_status: String, life_over
 
 	var c_used: int = int(cap.get("colony_used", 0))
 	var c_tot: int = int(cap.get("colony_total", 1))
-	var c_note: String = tr("⚠ Over Cap") if bool(cap.get("over_colony_cap", false)) else (tr("⚠ Full") if c_used >= c_tot else "")
+	var c_note: String = tr("[!] Over Cap") if bool(cap.get("over_colony_cap", false)) else (tr("[!] Full") if c_used >= c_tot else "")
 	var t_cols: PanelContainer = _summary_tile(tr("Colony Slots"), "%d / %d" % [c_used, c_tot], c_note, is_comp)
 	t_cols.name = "TileColonySlots"
 	TooltipLayer.set_tip(t_cols, {
@@ -522,7 +522,7 @@ func _build_b2_header(v: Dictionary, is_comp: bool, pt_status: String, life_over
 	var s_load: int = int(sb_d.get("total_load", 0))
 	var s_bud: int = maxi(1, int(sb_d.get("budget", 1)))
 	var s_over: bool = bool(sb_d.get("overloaded", false))
-	var t_swarm: PanelContainer = _summary_tile(tr("Swarm Load"), "%s / %s" % [HudReadouts.stones_text(float(s_load)), HudReadouts.stones_text(float(s_bud))], tr("⚠ OVERLOAD") if s_over else "", is_comp)
+	var t_swarm: PanelContainer = _summary_tile(tr("Swarm Load"), "%s / %s" % [HudReadouts.stones_text(float(s_load)), HudReadouts.stones_text(float(s_bud))], tr("[!] OVERLOAD") if s_over else "", is_comp)
 	t_swarm.name = "TileSwarmLoad"
 	var sw_lines: Array = _RefiningWindow.format_breakdown_steps(Dictionary(bds.get("swarm_budget", {})))
 	sw_lines.append_array(_RefiningWindow.format_breakdown_steps(Dictionary(bds.get("swarm_load", {}))))
@@ -707,7 +707,7 @@ func _build_b2b_swarm_budget(sb_d: Dictionary, bds: Dictionary, target_parent: C
 				trim_parts.append("%s %d → %d%s" % [str(trd.get("name", trd.get("colony_id", ""))), int(trd.get("n_deploy", 0)), int(trd.get("n_eff", 0)), ztag])
 		var ol := Label.new()
 		ol.name = "OverloadLabel"
-		ol.text = tr("⚠ OVERLOAD %d / %d Load (+%d excess) — %s") % [
+		ol.text = tr("[!] OVERLOAD %d / %d Load (+%d excess) — %s") % [
 			load_v, budget, maxi(0, load_v - budget),
 			("; ".join(trim_parts)) if not trim_parts.is_empty() else tr("Reverse-priority colonies trimmed at compile time (primary #1 keeps direct strikes).")
 		]
@@ -840,17 +840,17 @@ func _add_beast_card(b: Dictionary, parent: Control, look_only: bool) -> void:
 	if is_mount:
 		pills.add_child(make_state_pill(tr("Mount"), "gilt", ""))
 	if is_cross:
-		pills.add_child(make_state_pill(tr("+1 Realm"), "cinnabar", "⚠"))
+		pills.add_child(make_state_pill(tr("+1 Realm"), "cinnabar", "!"))
 	if inj_s > 0:
-		pills.add_child(make_state_pill(tr("Injured (%d)") % inj_s, "cinnabar", "⚠"))
+		pills.add_child(make_state_pill(tr("Injured (%d)") % inj_s, "cinnabar", "!"))
 	if dis:
-		pills.add_child(make_state_pill(tr("Disobedient"), "cinnabar", "⚠"))
+		pills.add_child(make_state_pill(tr("Disobedient"), "cinnabar", "!"))
 	if life_w:
-		pills.add_child(make_state_pill(tr("Near end"), "gilt", "⌛"))
+		pills.add_child(make_state_pill(tr("Near end"), "gilt", "▲"))
 	if hatch_this:
 		pills.add_child(make_state_pill(tr("Waived"), "jade", "✓"))
 	if not Array(b.get("pack_resonance_with", [])).is_empty():
-		pills.add_child(make_state_pill(tr("Pack Res"), "jade", "⟡"))
+		pills.add_child(make_state_pill(tr("Pack Res"), "jade", "◈"))
 
 	var sub := Label.new()
 	sub.text = "%s · %s %d · %s" % [
@@ -884,7 +884,7 @@ func _add_beast_card(b: Dictionary, parent: Control, look_only: bool) -> void:
 
 	var pin := Button.new()
 	pin.name = "BeastPin_" + bid
-	pin.text = tr("Pin ★") if is_pinned else tr("Pin ☆")
+	pin.text = tr("Pin ✦") if is_pinned else tr("Pin ◇")
 	pin.accessibility_name = (tr("Unpin %s from Outliner") if is_pinned else tr("Pin %s to Outliner")) % disp
 	TooltipLayer.set_tip(pin, tr("Pin or unpin this Spirit Beast in the HUD Outliner (12 pins max)."))
 	pin.pressed.connect(func(): pin_requested.emit(bid, not is_pinned))
@@ -937,9 +937,9 @@ func _build_beast_detail(v: Dictionary, b: Dictionary, parent: VBoxContainer, is
 	if is_natal:
 		hrow.add_child(make_state_pill(tr("Natal"), "lapis", "✦"))
 	if is_cross:
-		hrow.add_child(make_state_pill(tr("+1 Realm"), "cinnabar", "⚠"))
+		hrow.add_child(make_state_pill(tr("+1 Realm"), "cinnabar", "!"))
 	if inj_s > 0:
-		hrow.add_child(make_state_pill(tr("Injured (%d sn)") % inj_s, "cinnabar", "⚠"))
+		hrow.add_child(make_state_pill(tr("Injured (%d sn)") % inj_s, "cinnabar", "!"))
 
 	# Non-authored custom nickname editor (24-char UTF-8 NFC, context_menu_enabled = false)
 	if not is_authored and not read_only_life:
@@ -1049,7 +1049,7 @@ func _build_beast_detail(v: Dictionary, b: Dictionary, parent: VBoxContainer, is
 	age_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	age_row.add_child(age_lbl)
 	if life_warn:
-		age_row.add_child(make_state_pill(tr("Near end of lifespan"), "gilt", "⌛"))
+		age_row.add_child(make_state_pill(tr("Near end of lifespan"), "gilt", "▲"))
 	TooltipLayer.set_tip(age_row, {
 		"id": "bd_beast_life:" + bid,
 		"title": tr("Beast Lifespan (Thọ Nguyên)"),
@@ -1058,7 +1058,7 @@ func _build_beast_detail(v: Dictionary, b: Dictionary, parent: VBoxContainer, is
 	})
 	if life_warn and is_natal:
 		var lsev := Label.new()
-		lsev.text = tr("⚠ Natal Lethal Severance risk on death (+15 Heart Demon, −10% current bar tu vi). Advance realm or Peaceful Unbind.")
+		lsev.text = tr("[!] Natal Lethal Severance risk on death (+15 Heart Demon, −10% current bar tu vi). Advance realm or Peaceful Unbind.")
 		lsev.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
 		lsev.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		prog_sec.add_child(lsev)
@@ -1075,13 +1075,13 @@ func _build_beast_detail(v: Dictionary, b: Dictionary, parent: VBoxContainer, is
 	if not is_natal and loy_fl == 0:
 		var wr_lbl := Label.new()
 		wr_lbl.name = "NonNatalZeroWarning"
-		wr_lbl.text = tr("⚠ At Loyalty 0, a non-Natal Spirit Beast breaks bond and permanently returns to the wilds.")
+		wr_lbl.text = tr("[!] At Loyalty 0, a non-Natal Spirit Beast breaks bond and permanently returns to the wilds.")
 		wr_lbl.add_theme_font_size_override(&"font_size", 13)
 		wr_lbl.add_theme_color_override(&"font_color", Illustrated.CINNABAR if loy <= 15 else LIFESPAN_AMBER)
 		wr_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		prog_sec.add_child(wr_lbl)
 	if inj_s > 0:
-		var inj_txt: String = tr("⚠ Injured (%d season(s)): −30%% combat share & hook scale; Mount disabled.") % inj_s
+		var inj_txt: String = tr("[!] Injured (%d season(s)): −30%% combat share & hook scale; Mount disabled.") % inj_s
 		if inj_this:
 			inj_txt += "  " + tr("Recovery starts next season.")
 		var inj_l := Label.new()
@@ -1113,7 +1113,7 @@ func _build_beast_detail(v: Dictionary, b: Dictionary, parent: VBoxContainer, is
 	row(tr("Combat & Synergy"), tr("Share %.2f · Cadence %d ms · Hook ×%.2f") % [c_val, cd_ms, hscale], comb_tip, comb_sec)
 	if bool(b.get("cross_realm_active_capped", false)):
 		var cap_l := Label.new()
-		cap_l.text = tr("⚠ Cross-realm active cap: at most 1 active +1 realm Spirit Beast fights at once.")
+		cap_l.text = tr("[!] Cross-realm active cap: at most 1 active +1 realm Spirit Beast fights at once.")
 		cap_l.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
 		cap_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		comb_sec.add_child(cap_l)
@@ -1121,7 +1121,7 @@ func _build_beast_detail(v: Dictionary, b: Dictionary, parent: VBoxContainer, is
 	if not pres.is_empty():
 		var pr_row := HFlowContainer.new()
 		pr_row.add_theme_constant_override(&"h_separation", 6)
-		pr_row.add_child(make_state_pill(tr("Pack Resonance"), "jade", "⟡"))
+		pr_row.add_child(make_state_pill(tr("Pack Resonance"), "jade", "◈"))
 		var pr_l := Label.new()
 		pr_l.text = tr("Resonating with %d colony(ies) (−10%% load, +10%% payload)") % pres.size()
 		pr_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1393,11 +1393,11 @@ func _add_colony_row(c: Dictionary, idx: int, total: int, parent: Control, look_
 	pills.add_theme_constant_override(&"v_separation", 3)
 	info.add_child(pills)
 	if sov:
-		pills.add_child(make_state_pill(tr("Sovereign"), "lapis", "♛"))
+		pills.add_child(make_state_pill(tr("Sovereign"), "lapis", "✦"))
 	if pres:
-		pills.add_child(make_state_pill(tr("Pack Res"), "jade", "⟡"))
+		pills.add_child(make_state_pill(tr("Pack Res"), "jade", "◈"))
 	if hlock:
-		pills.add_child(make_state_pill(tr("Heirloom"), "wood", "🔒"))
+		pills.add_child(make_state_pill(tr("Heirloom"), "wood", "◈"))
 	pills.add_child(make_state_pill(mode.capitalize(), "gilt" if mode == "breed" else ("jade" if mode == "maintain" else "wood"), ""))
 
 	var bot := HBoxContainer.new()
@@ -1488,11 +1488,11 @@ func _build_colony_detail(v: Dictionary, c: Dictionary, parent: VBoxContainer, l
 	title_flow.add_theme_constant_override(&"v_separation", 4)
 	hcol.add_child(title_flow)
 	if sov:
-		title_flow.add_child(make_state_pill(tr("Sovereign"), "lapis", "♛"))
+		title_flow.add_child(make_state_pill(tr("Sovereign"), "lapis", "✦"))
 	if pres:
-		title_flow.add_child(make_state_pill(tr("Pack Resonance"), "jade", "⟡"))
+		title_flow.add_child(make_state_pill(tr("Pack Resonance"), "jade", "◈"))
 	if hlock:
-		title_flow.add_child(make_state_pill(tr("Heirloom Locked"), "wood", "🔒"))
+		title_flow.add_child(make_state_pill(tr("Heirloom Locked"), "wood", "◈"))
 
 	var sub_flow := HFlowContainer.new()
 	sub_flow.add_theme_constant_override(&"h_separation", 8)
@@ -1512,7 +1512,7 @@ func _build_colony_detail(v: Dictionary, c: Dictionary, parent: VBoxContainer, l
 	if hlock:
 		var hlbl := Label.new()
 		hlbl.name = "HeirloomLockedNotice"
-		hlbl.text = tr("🔒 Heirloom Dormant — requires %s or higher; exempt from decay (counter paused).") % (hreq if hreq != "" else tr("higher realm"))
+		hlbl.text = tr("[Locked] Heirloom Dormant — requires %s or higher; exempt from decay (counter paused).") % (hreq if hreq != "" else tr("higher realm"))
 		hlbl.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
 		hlbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		care_sec.add_child(hlbl)
@@ -1530,7 +1530,7 @@ func _build_colony_detail(v: Dictionary, c: Dictionary, parent: VBoxContainer, l
 	for m_key in ["breed", "maintain", "dormant"]:
 		var mb := Button.new()
 		mb.name = "ModeBtn_" + m_key
-		mb.text = tr(m_key.capitalize()) + (" 🔒" if (m_key == "dormant" and prepaid > 0) else "")
+		mb.text = tr(m_key.capitalize()) + (" [Locked]" if (m_key == "dormant" and prepaid > 0) else "")
 		mb.toggle_mode = true
 		mb.button_pressed = (mode == m_key)
 		var mwhy: String = _lock_reason(look_only)
@@ -1644,7 +1644,7 @@ func _build_colony_detail(v: Dictionary, c: Dictionary, parent: VBoxContainer, l
 		cov_flow.add_child(wp)
 	elif cov_state == "shortfall":
 		var sp_txt: String = tr("Shortfall — Hunger Shock / Swarm Backlash risk")
-		var sp_pill: PanelContainer = make_state_pill(sp_txt, "cinnabar", "⚠")
+		var sp_pill: PanelContainer = make_state_pill(sp_txt, "cinnabar", "!")
 		sp_pill.name = "ColonyShortfallPill"
 		TooltipLayer.set_tip(sp_pill, cfeed_tip)
 		cov_flow.add_child(sp_pill)
@@ -1659,7 +1659,7 @@ func _build_colony_detail(v: Dictionary, c: Dictionary, parent: VBoxContainer, l
 	if rare_skip > 0:
 		var rskip := Label.new()
 		rskip.name = "RareHerbSkipWarning"
-		rskip.text = tr("⚠ Skipped %d rare/aged item(s) (auto-feed guard active)") % rare_skip
+		rskip.text = tr("[!] Skipped %d rare/aged item(s) (auto-feed guard active)") % rare_skip
 		rskip.add_theme_color_override(&"font_color", LIFESPAN_AMBER)
 		rskip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		care_sec.add_child(rskip)
@@ -1765,7 +1765,7 @@ func _build_colony_detail(v: Dictionary, c: Dictionary, parent: VBoxContainer, l
 	if dep > 0 and dep < n_dep_min:
 		var psup := Label.new()
 		psup.name = "PayloadSuppressedWarning"
-		psup.text = tr("⚠ Deploy %d is below N_deploy_min (%d): status/effect payload suppressed.") % [dep, n_dep_min]
+		psup.text = tr("[!] Deploy %d is below N_deploy_min (%d): status/effect payload suppressed.") % [dep, n_dep_min]
 		psup.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
 		psup.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		dep_sec.add_child(psup)
@@ -1842,7 +1842,7 @@ func _build_colony_detail(v: Dictionary, c: Dictionary, parent: VBoxContainer, l
 	# [Pin to Outliner]
 	var pin_b := Button.new()
 	pin_b.name = "ColonyPinBtn_" + cid
-	pin_b.text = tr("Pinned ★") if is_pinned else tr("Pin to Outliner ☆")
+	pin_b.text = tr("Pinned ✦") if is_pinned else tr("Pin to Outliner ◇")
 	TooltipLayer.set_tip(pin_b, tr("Pin or unpin this colony in the HUD Outliner (12 pins max)."))
 	pin_b.pressed.connect(func(): pin_requested.emit(pin_key, not is_pinned))
 	act_flow.add_child(pin_b)

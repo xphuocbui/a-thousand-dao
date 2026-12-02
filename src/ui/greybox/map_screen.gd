@@ -58,12 +58,12 @@ var _z5 := PanelContainer.new()
 var _mode_buttons: Dictionary = {}    # map mode key ("", "development", "goods") -> Button
 var _active_map_mode: String = ""
 var _mode_legend := PanelContainer.new()
-# Z1 resource boxes (design/ux/hud.md elements 2, 8, 10, 33-35; the glyphs stand in for the painted icons)
+# Z1 resource boxes (design/ux/hud.md elements 2, 8, 10, 33-35; CJK/geometric fallbacks stand in when painted icons absent)
 var _stones := ResourceBox.new("Linh thạch", "◆")
-var _box_life := ResourceBox.new("Lifespan", "⧖")
-var _box_cult := ResourceBox.new("Cultivation", "☯", 288.0, true)
-var _box_power := ResourceBox.new("Rating", "⚔")
-var _box_renown := ResourceBox.new("Renown", "★")
+var _box_life := ResourceBox.new("Lifespan", "壽")
+var _box_cult := ResourceBox.new("Cultivation", "道", 288.0, true)
+var _box_power := ResourceBox.new("Rating", "武")
+var _box_renown := ResourceBox.new("Renown", "名")
 var _box_sect := ResourceBox.new("Sect contribution", "宗")
 var _seen_index: int = -1        # the season the last refresh saw
 var _season_shot: int = -1       # --season=N in shots: the season whose snow the map shows (-1 = the clock's)
@@ -239,7 +239,7 @@ func _ready() -> void:
 	_full.theme = paper.theme   # a board under the top bar with a parchment column (its own variations)
 	_region_font = paper.fonts.heading
 	_fight.apply_theme(paper.theme, str(tcfg.get("wood_texture", "")), str(_cfg.get("topbar", {}).get("strip", "")))
-	LinkStyle.set_fonts(paper.fonts.strong, RosewoodTheme.variation(load(str(tcfg.get("fonts", {}).get("italic", ""))) if ResourceLoader.exists(str(tcfg.get("fonts", {}).get("italic", ""))) else null, 400, true))
+	LinkStyle.set_fonts(paper.fonts.strong, paper.fonts.italics)
 	LinkStyle.configure(_cfg.get("link_styles", {}))
 	_apply_topbar(paper.fonts.strong)
 	# The date cartouche carries a tooltip on hover; keep warm gold lettering without a cluttering underline.
@@ -1209,6 +1209,50 @@ func _shot_and_quit(path: String) -> void:
 					if cw_dp != null:
 						cw_dp.show_view(cv_dp, "formation", false)
 					_position_alert_row()
+				"l10n_typo_map":
+					TranslationServer.set_locale("vi")
+					if _settings != null:
+						_settings.set_value("spirit_stone_format", "graded")
+					_stones.show_value(HudReadouts.decompose_lt(99999, "graded", false, true), "▲", tr("Linh thạch") + " 99.999")
+					_box_sect.visible = true
+					_box_sect.show_value("1.240", "▲", tr("Sect contribution"))
+					TooltipLayer.set_tip(_stones, {
+						"title": "Lạc Hà Tông (落霞宗) · Ầ Ấ Ẩ Ẫ Ậ Ự",
+						"fact": "Thiên Nguyên 1204 · Xuân · 9,9Th ▲",
+						"summary": "Vân Hải Chi Địa — kiểm chứng không tofu & nghiêng thật.",
+						"body": [
+							{"type": "text", "text": "Tông môn: "},
+							{"type": "link", "kind": "sect", "key": "sect", "text": "Lạc Hà Tông (落霞宗)"},
+							{"type": "text", "text": " tại "},
+							{"type": "link", "kind": "place", "key": "place", "text": "Thanh Vân Phong (青雲峰)"},
+							{"type": "text", "text": " · Ngũ hành: 金 木 水 火 土 · 宗 · UI: ✓ ✗ ▸ ▾ ● ○ ◈ ✦ ↗ │ ❖"},
+						],
+						"lines": ["Chữ nghiêng Literata Italic VF & Hán tự không tofu (G_tofu = 0)."],
+					})
+					_stones.grab_focus()
+					await _frames(2)
+					await _key(KEY_Q)
+					await _frames(3)
+				"l10n_typo_char":
+					TranslationServer.set_locale("vi")
+					if _settings != null:
+						_settings.set_value("spirit_stone_format", "graded")
+					_stones.show_value(HudReadouts.decompose_lt(999999999, "graded", false, true), "▲", tr("Linh thạch") + " 999.999.999")
+					_box_sect.visible = true
+					_box_sect.show_value("1.240", "▲", tr("Sect contribution"))
+					_open_window("character", "", "", _end_turn)
+					await _frames(3)
+				"l10n_typo_rel":
+					TranslationServer.set_locale("vi")
+					if _settings != null:
+						_settings.set_value("spirit_stone_format", "graded")
+					_stones.show_value(HudReadouts.decompose_lt(99999, "graded", false, true), "▲", tr("Linh thạch") + " 99.999")
+					_open_window("relationships", "", "", _end_turn)
+					await _frames(2)
+					var rw_l10n: RelationshipsWindow = _win.window("relationships") as RelationshipsWindow
+					if rw_l10n != null:
+						rw_l10n.show_view(_relationships_fixture(), "", false)
+					await _frames(3)
 				"tooltip_demo_release":
 					_tips.close_all()
 					_hint_banner.clear_hint()
@@ -1814,11 +1858,20 @@ func _build_layout() -> void:
 	_zoom_button.pressed.connect(_toggle_zoom)
 	_z4.add_child(_zoom_button)
 	# the zoom buttons (hud.md Z4; Map zoom and the political map): +, − about the centre, and the fit
-	for zb in [["−", tr("Zoom out (−, or the wheel)"), func(): _map.zoom_by(1.0 / float(_greybox().get("map_zoom", {}).get("zoom_step", 1.25)))],
-			["+", tr("Zoom in (+, or the wheel)"), func(): _map.zoom_by(float(_greybox().get("map_zoom", {}).get("zoom_step", 1.25)))],
-			["⤢", tr("The whole continent (0)"), func(): _map.zoom_fit()]]:
+	for zb in [["−", tr("Zoom out (−, or the wheel)"), func(): _map.zoom_by(1.0 / float(_greybox().get("map_zoom", {}).get("zoom_step", 1.25))), ""],
+			["+", tr("Zoom in (+, or the wheel)"), func(): _map.zoom_by(float(_greybox().get("map_zoom", {}).get("zoom_step", 1.25))), ""],
+			["", tr("The whole continent (0)"), func(): _map.zoom_fit(), "res://assets/icons/ui/zoom_fit.png"]]:
 		var b := Button.new()
 		b.text = zb[0]
+		var icon_p: String = str(zb[3])
+		if icon_p != "" and ResourceLoader.exists(icon_p):
+			b.icon = load(icon_p) as Texture2D
+			b.expand_icon = true
+			b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			b.custom_minimum_size = Vector2(30, 30)
+		elif b.text == "":
+			b.text = "0"
+		b.accessibility_name = zb[1]
 		_style_z4_button(b, false)
 		TooltipLayer.set_tip(b, zb[1])
 		b.pressed.connect(zb[2])
@@ -7386,7 +7439,7 @@ func _event_card_fixture() -> Dictionary:
 func _event_mercy_fixture() -> Dictionary:
 	return {
 		"title": "Hẻm Núi Tùng Đào — Kết Cục Giao Đấu",
-		"check_line": "⚔ Giao đấu · Thắng lợi trước Lục Vô Tâm (Tỉ lệ 58% · Phục kích / ambush)",
+		"check_line": "◆ Giao đấu · Thắng lợi trước Lục Vô Tâm (Tỉ lệ 58% · Phục kích / ambush)",
 		"outcome_text": "Kiếm quang xuyên qua màn sương, chém vỡ hộ thân linh phù của Lục Vô Tâm. Hắn quỳ sụp trên phiến đá xanh, pháp bảo vỡ nát, miệng trào máu tươi nhưng vẫn trừng mắt nhìn ngươi không chịu khuất phục.",
 		"effect_lines": [
 			"Thu được +180 linh thạch từ túi trữ vật của Lục Vô Tâm (other_purse).",
@@ -8318,7 +8371,7 @@ func _apply_guidance_event_card(ev: Dictionary, odds: Array) -> void:
 					var ffmt: Dictionary = HudReadouts.format_foreseen_odds(fo)
 					msb.bg_color = Color("#2A1F12")
 					msb.border_color = Color("#E3B860")
-					mlbl.text = "%s · %s" % [str(ffmt.get("pill_text", "⚔ 50% · Foreseen")), str(ffmt.get("fact_text", ""))]
+					mlbl.text = "%s · %s" % [str(ffmt.get("pill_text", "◆ 50% · Foreseen")), str(ffmt.get("fact_text", ""))]
 					mlbl.add_theme_color_override(&"font_color", Color("#F4E5C0"))
 					TooltipLayer.set_tip(main_pill, {
 						"title": tr("Foreseen Fight Odds (%s)") % str(ffmt.get("text", "50%")),

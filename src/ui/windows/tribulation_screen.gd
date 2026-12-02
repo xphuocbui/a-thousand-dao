@@ -245,7 +245,7 @@ func _build_confirmation(v: Dictionary, g: VBoxContainer) -> void:
 	wcol.add_theme_constant_override("separation", 4)
 	warn_box.add_child(wcol)
 	var wh := Label.new()
-	wh.text = tr("⚠ HIGH-STAKES WARNING — HEAVENLY TRIBULATION")
+	wh.text = tr("[!] HIGH-STAKES WARNING — HEAVENLY TRIBULATION")
 	wh.theme_type_variation = &"TitleLabel"
 	wh.add_theme_color_override("font_color", Illustrated.BONE)
 	wcol.add_child(wh)
@@ -269,7 +269,7 @@ func _build_confirmation(v: Dictionary, g: VBoxContainer) -> void:
 		g.add_child(esc_box)
 		var esc_lbl := Label.new()
 		esc_lbl.name = "EscapeArtWarningLabel"
-		esc_lbl.text = "⚠ " + escape_warn
+		esc_lbl.text = "[!] " + escape_warn
 		esc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		esc_lbl.add_theme_color_override("font_color", Color("#FFD98A"))
 		esc_box.add_child(esc_lbl)

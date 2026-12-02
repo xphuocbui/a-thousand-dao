@@ -797,7 +797,7 @@ func _build_talisman_detail_extras(it: Dictionary) -> void:
 		rbox.name = "SelectedReservedSealing"
 		rbox.add_theme_stylebox_override("panel", Illustrated.box(Color("#2E1D12"), Color("#C98A28"), 1, 5.0, 2))
 		var rl := Label.new()
-		rl.text = tr("🔒 Reserved (Sealing) — unsellable while an active Phù Bảo sealing job holds this material.")
+		rl.text = tr("[Locked] Reserved (Sealing) — unsellable while an active Phù Bảo sealing job holds this material.")
 		rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		rl.add_theme_font_size_override("font_size", 12)
 		rl.add_theme_color_override("font_color", Color("#F4E5C0"))
@@ -967,7 +967,7 @@ func _item_row(it: Dictionary) -> void:
 		rplate.offset_top = 4
 		rplate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var rl := Label.new()
-		rl.text = tr("🔒 Reserved (Sealing)")
+		rl.text = tr("[Locked] Reserved (Sealing)")
 		rl.add_theme_color_override("font_color", Color("#F4E5C0"))
 		rl.add_theme_font_size_override("font_size", 10)
 		rl.mouse_filter = Control.MOUSE_FILTER_IGNORE

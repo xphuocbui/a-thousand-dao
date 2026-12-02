@@ -584,7 +584,7 @@ func _build_travel_talismans_block(tt: Dictionary, parent: Control, card_enabled
 	warn_sd.name = "TravelCapWarn_suc_dia"
 	warn_sd.add_theme_stylebox_override(&"panel", Illustrated.box(AMBER_WARN_BG, AMBER_WARN_BORDER, 1, 5.0, 2))
 	var warn_sd_lbl := Label.new()
-	warn_sd_lbl.text = tr("⚠ Cap truncation: route (%.1f seasons) exceeds the %.1f-season Súc Địa Phù cap; only the capped portion shortens.") % [base_seasons, sd_cap_seasons]
+	warn_sd_lbl.text = tr("[!] Cap truncation: route (%.1f seasons) exceeds the %.1f-season Súc Địa Phù cap; only the capped portion shortens.") % [base_seasons, sd_cap_seasons]
 	warn_sd_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	warn_sd_lbl.add_theme_font_size_override(&"font_size", 11)
 	warn_sd_lbl.add_theme_color_override(&"font_color", AMBER_WARN_INK)
@@ -615,7 +615,7 @@ func _build_travel_talismans_block(tt: Dictionary, parent: Control, card_enabled
 		preview_lbl.text = tr("Route preview: %.2f seasons (%d stretches) · Hazard %.0f%%%s") % [eff_seasons, eff_stretches, eff_hazard, order_note]
 		warn_sd.visible = bool(state.suc_dia) and base_seasons > sd_cap_seasons + 1e-6
 		warn_at.visible = bool(state.an_than) and eff_stretches > at_cap_stretches
-		warn_at_lbl.text = tr("⚠ Cap truncation: %d stretches exceed the %d-stretch An Thần Phù cap; only the first %d stretches are calmed.") % [eff_stretches, at_cap_stretches, at_cap_stretches]
+		warn_at_lbl.text = tr("[!] Cap truncation: %d stretches exceed the %d-stretch An Thần Phù cap; only the first %d stretches are calmed.") % [eff_stretches, at_cap_stretches, at_cap_stretches]
 
 	var sd_btn := CheckButton.new()
 	sd_btn.name = "TravelToggle_suc_dia"

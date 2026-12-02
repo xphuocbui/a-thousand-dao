@@ -639,7 +639,7 @@ func _build_interact(v: Dictionary, g: Control) -> void:
 			var l_lbl := Label.new()
 			l_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			if str(ld.get("status", "")) == "overdue":
-				l_lbl.text = tr("⚠ Overdue loan: %d linh thạch") % int(ld.get("amount", 0))
+				l_lbl.text = tr("[!] Overdue loan: %d linh thạch") % int(ld.get("amount", 0))
 				l_lbl.add_theme_color_override("font_color", Illustrated.CINNABAR)
 			else:
 				l_lbl.text = tr("Open loan: %d linh thạch (due in %d season(s))") % [int(ld.get("amount", 0)), maxi(0, int(ld.get("seasons_left", 0)))]
@@ -802,7 +802,7 @@ func _build_verb_row(pid: String, vd: Dictionary, v_block: Dictionary, parent: C
 	if f7_warn != "":
 		var fw := Label.new()
 		fw.name = "VerbF7_" + vid
-		fw.text = "⚠ " + f7_warn
+		fw.text = "[!] " + f7_warn
 		fw.add_theme_color_override("font_color", Color("#9A5B00"))
 		fw.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		row_wrap.add_child(fw)
@@ -815,11 +815,11 @@ func _build_verb_row(pid: String, vd: Dictionary, v_block: Dictionary, parent: C
 func _verb_status_text(vd: Dictionary, is_greyed: bool, is_disabled: bool, dis_reason: String) -> String:
 	var vid: String = str(vd.get("id", ""))
 	if is_greyed:
-		return "🔒 " + (dis_reason if dis_reason != "" else tr("Requirements not met"))
+		return "[Locked] " + (dis_reason if dis_reason != "" else tr("Requirements not met"))
 	if is_disabled:
-		return "🔒 " + (dis_reason if dis_reason != "" else tr("Unavailable"))
+		return "[Locked] " + (dis_reason if dis_reason != "" else tr("Unavailable"))
 	if vid == "threaten" and float(vd.get("threat_chance", -1.0)) >= 0.0:
-		return "⚔ %d%% %s" % [int(roundf(float(vd.threat_chance) * 100.0)), tr("odds")]
+		return "◆ %d%% %s" % [int(roundf(float(vd.threat_chance) * 100.0)), tr("odds")]
 	if bool(vd.get("always_accept", false)):
 		return "✓ " + tr("will accept")
 	var sc: int = int(roundf(float(vd.get("score", 0.0))))
@@ -1164,7 +1164,7 @@ func _build_verb_panel(pid: String, vd: Dictionary, v_block: Dictionary, parent:
 				if bool(bd_it.get("locked", false)):
 					var lkl := Label.new()
 					lkl.name = "TradeLocked_" + biid
-					lkl.text = "🔒 %s (%s %s)" % [str(bd_it.get("name", biid)), tr("needs"), str(bd_it.get("band_needed", "friendly"))]
+					lkl.text = "[Locked] %s (%s %s)" % [str(bd_it.get("name", biid)), tr("needs"), str(bd_it.get("band_needed", "friendly"))]
 					lkl.add_theme_color_override("font_color", Color(Illustrated.INK, 0.58))
 					buy_col.add_child(lkl)
 				else:
@@ -1337,7 +1337,7 @@ func _build_verb_panel(pid: String, vd: Dictionary, v_block: Dictionary, parent:
 				if not evict.is_empty():
 					notes.append(tr("Tie cap full: forming this bond would evict %s (%s).") % [str(evict.get("partner", "")), str(evict.get("kind", ""))])
 			if str(vd.get("f7_warning", "")) != "":
-				notes.append("⚠ " + str(vd.f7_warning))
+				notes.append("[!] " + str(vd.f7_warning))
 			if notes.is_empty():
 				notes.append(tr("Confirm %s?") % tr(str(vd.get("name", vid))))
 			line(" ".join(notes), col)
@@ -1638,7 +1638,7 @@ func _build_cultivation(v: Dictionary, parent: Control) -> void:
 		step_lock.name = "BreakthroughTalismanStepLock"
 		step_lock.add_theme_stylebox_override("panel", Illustrated.box(Color("#261B14"), Illustrated.BRASS_DIM, 1, 4.0, 2))
 		var sl_lbl := Label.new()
-		sl_lbl.text = tr("🔒 Breakthrough Talisman: Used this breakthrough step (locked until next realm step)")
+		sl_lbl.text = tr("[Locked] Breakthrough Talisman: Used this breakthrough step (locked until next realm step)")
 		sl_lbl.add_theme_color_override("font_color", Color(Illustrated.BONE, 0.78))
 		sl_lbl.add_theme_font_size_override("font_size", 12)
 		sl_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1706,7 +1706,7 @@ func _build_cultivation(v: Dictionary, parent: Control) -> void:
 			var tk_warn := Label.new()
 			tk_warn.name = "TribulationArmedWarning"
 			var wcnt: int = int(tk.get("wave_count", 3))
-			var warn_txt: String = tr("⚠ On success, Heavenly Tribulation begins immediately (%d waves; losing any wave is death).") % wcnt
+			var warn_txt: String = tr("[!] On success, Heavenly Tribulation begins immediately (%d waves; losing any wave is death).") % wcnt
 			if bool(tk.get("has_escape_art", false)):
 				warn_txt += " " + str(tk.get("escape_warning", tr("Escape arts cannot flee a Heavenly Tribulation — fleeing fails the tribulation.")))
 			tk_warn.text = warn_txt
@@ -1756,7 +1756,7 @@ func _build_tribulation_bottleneck(tk: Dictionary, block: Control) -> void:
 	status.add_child(scol)
 	var slbl := Label.new()
 	slbl.name = "TribulationStatusLabel"
-	slbl.text = tr("⚠ Thiên Kiếp (Heavenly Tribulation) · %d waves — losing any wave is death") % wcnt
+	slbl.text = tr("[!] Thiên Kiếp (Heavenly Tribulation) · %d waves — losing any wave is death") % wcnt
 	slbl.add_theme_color_override("font_color", Illustrated.BONE)
 	slbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	scol.add_child(slbl)
@@ -1769,7 +1769,7 @@ func _build_tribulation_bottleneck(tk: Dictionary, block: Control) -> void:
 	if bool(tk.get("has_escape_art", false)):
 		var esc := Label.new()
 		esc.name = "TribulationEscapeWarning"
-		esc.text = "⚠ " + str(tk.get("escape_warning", tr("Escape arts cannot flee a Heavenly Tribulation — fleeing fails the tribulation.")))
+		esc.text = "[!] " + str(tk.get("escape_warning", tr("Escape arts cannot flee a Heavenly Tribulation — fleeing fails the tribulation.")))
 		esc.add_theme_color_override("font_color", Color("#FFD98A"))
 		esc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		scol.add_child(esc)

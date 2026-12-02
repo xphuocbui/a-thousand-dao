@@ -75,7 +75,7 @@ static func format_foreseen_odds(fo: Dictionary) -> Dictionary:
 	return {
 		"text": main_pct,
 		"detail": band_detail,
-		"pill_text": "⚔ %s · %s" % [main_pct, TranslationServer.translate("Foreseen")],
+		"pill_text": "◆ %s · %s" % [main_pct, TranslationServer.translate("Foreseen")],
 		"fact_text": band_detail,
 		"alarm_stepped": alarm_stepped,
 		"alarm_badge": alarm_badge,
@@ -90,11 +90,11 @@ static func format_foreseen_odds(fo: Dictionary) -> Dictionary:
 static func format_qualitative_band(fo: Dictionary) -> Dictionary:
 	var band_key: String = str(fo.get("band_key", fo.get("band", "even"))).strip_edges().to_lower()
 	var labels := {
-		"overwhelming": {"en": "Overwhelming", "vi": "Áp đảo", "glyph": "★"},
+		"overwhelming": {"en": "Overwhelming", "vi": "Áp đảo", "glyph": "✦"},
 		"favored": {"en": "Favored", "vi": "Chiếm ưu thế", "glyph": "▲"},
 		"even": {"en": "Even", "vi": "Ngang tài", "glyph": "◆"},
-		"risky": {"en": "Risky", "vi": "Nguy hiểm", "glyph": "⚠"},
-		"deadly": {"en": "Deadly", "vi": "Cửu tử nhất sinh", "glyph": "☠"},
+		"risky": {"en": "Risky", "vi": "Nguy hiểm", "glyph": "[!]"},
+		"deadly": {"en": "Deadly", "vi": "Cửu tử nhất sinh", "glyph": "✗"},
 	}
 	var meta: Dictionary = Dictionary(labels.get(band_key, labels["even"]))
 	var sit_key: String = str(fo.get("situation", "ambush")).strip_edges().to_lower()
@@ -133,7 +133,7 @@ static func format_risk_band(band: String) -> Dictionary:
 	var key: String = band.strip_edges().to_lower()
 	match key:
 		"can_kill":
-			return {"key": "can_kill", "glyph": "☠", "label": TranslationServer.translate("☠ Can kill"), "tone": "cinnabar"}
+			return {"key": "can_kill", "glyph": "✗", "label": TranslationServer.translate("✗ Can kill"), "tone": "cinnabar"}
 		"high":
 			return {"key": "high", "glyph": "◆", "label": TranslationServer.translate("◆ High risk"), "tone": "cinnabar"}
 		"medium":

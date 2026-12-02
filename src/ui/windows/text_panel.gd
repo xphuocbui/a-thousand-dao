@@ -312,16 +312,18 @@ func body_text() -> String:
 ## Sanitizes raw OS lock, warning, and status emoji into crisp themed text tags (zero raw OS emoji).
 static func sanitize_text(raw: String) -> String:
 	var s: String = raw
-	s = s.replace("🔒", "[Locked]")
-	s = s.replace("🔓", "[Unlocked]")
-	s = s.replace("⚠️", "[Warning]")
-	s = s.replace("⚠", "[Warning]")
-	s = s.replace("🚫", "[Blocked]")
-	s = s.replace("❗️", "[Alert]")
-	s = s.replace("❗", "[Alert]")
-	s = s.replace("💰", "")
-	s = s.replace("⚔️", "")
-	s = s.replace("📍", "")
+	var vs16: String = String.chr(0xFE0F)
+	s = s.replace(String.chr(0x1F512), "[Locked]")
+	s = s.replace(String.chr(0x1F513), "[Unlocked]")
+	s = s.replace(String.chr(0x26A0) + vs16, "[Warning]")
+	s = s.replace(String.chr(0x26A0), "[Warning]")
+	s = s.replace(String.chr(0x1F6AB), "[Blocked]")
+	s = s.replace(String.chr(0x2757) + vs16, "[Alert]")
+	s = s.replace(String.chr(0x2757), "[Alert]")
+	s = s.replace(String.chr(0x1F4B0), "")
+	s = s.replace(String.chr(0x2694) + vs16, "")
+	s = s.replace(String.chr(0x2694), "")
+	s = s.replace(String.chr(0x1F4CD), "")
 	return s.strip_edges() if raw == raw.strip_edges() else s
 
 

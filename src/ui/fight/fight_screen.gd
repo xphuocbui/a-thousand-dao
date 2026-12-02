@@ -869,7 +869,11 @@ func _rebuild_fight_prep_overlay() -> void:
 	latch.toggle_mode = true
 	latch.disabled = not pb_ok
 	latch.button_pressed = pb_ok and _prep_pb_armed
-	latch.text = (tr("⚔ ARMED") if latch.button_pressed else tr("🛡 SAFE")) if pb_ok else tr("🛡 SAFE (NO PHÙ BẢO)")
+	latch.text = (tr("ARMED") if latch.button_pressed else tr("SAFE")) if pb_ok else tr("SAFE (NO PHÙ BẢO)")
+	var latch_icon_p: String = "res://assets/icons/ui/status_combat.png" if (pb_ok and latch.button_pressed) else "res://assets/icons/ui/status_shield.png"
+	if ResourceLoader.exists(latch_icon_p):
+		latch.icon = load(latch_icon_p) as Texture2D
+		latch.expand_icon = true
 	latch.add_theme_font_size_override("font_size", 14)
 	latch.add_theme_color_override("font_color", Color("#F4E5C0") if latch.button_pressed else Color("#D8CFC0"))
 	var lsb := StyleBoxFlat.new()
@@ -959,7 +963,7 @@ func _build_fight_prep_odds_panel(parent: Control) -> void:
 		var pct_txt: String = str(fmt.get("text", "50%"))
 		bsb.bg_color = Color("#2C2014")
 		bsb.border_color = Color("#E3B860")
-		blbl.text = "%s%s" % [str(fmt.get("pill_text", "⚔ " + pct_txt)), (" · " + tr("Recalculating…")) if _prep_odds_busy else ""]
+		blbl.text = "%s%s" % [str(fmt.get("pill_text", "◆ " + pct_txt)), (" · " + tr("Recalculating…")) if _prep_odds_busy else ""]
 		blbl.add_theme_color_override("font_color", Color("#F4E5C0"))
 		TooltipLayer.set_tip(badge, {
 			"title": tr("Foreseen Fight Odds (%s)") % pct_txt,
@@ -1681,7 +1685,7 @@ func _line(r: Dictionary) -> String:
 		"down":
 			return tr("{t}  {who} is down").format(slots)
 		"overload":
-			return tr("{t}  ⚠ {who}: {note}").format({"t": slots.t, "who": slots.who, "note": str(r.get("text", tr("Swarm Overload")))})
+			return tr("{t}  [!] {who}: {note}").format({"t": slots.t, "who": slots.who, "note": str(r.get("text", tr("Swarm Overload")))})
 		"pb_start":
 			var qi_p: float = float(v[0]) if v.size() > 0 else 0.0
 			var hp_b: float = float(v[1]) if v.size() > 1 else 0.0
@@ -1887,7 +1891,7 @@ func _line_bbcode(r: Dictionary) -> String:
 			return "%s [b][color=#%s]%s[/color][/b]" % [who_bb, dn_hex, _bb_esc(tr("is down"))]
 		"overload":
 			var ovc: String = (CB_OVERLOAD_PAPER if _colourblind else Color("#84191B")).to_html(false)
-			return "[b][color=#%s]⚠ %s: %s[/color][/b]" % [ovc, _bb_esc(_who(side)), _bb_esc(str(r.get("text", tr("Swarm Overload"))))]
+			return "[b][color=#%s][!] %s: %s[/color][/b]" % [ovc, _bb_esc(_who(side)), _bb_esc(str(r.get("text", tr("Swarm Overload"))))]
 		"talisman":
 			return "%s %s %s" % [who_bb, _bb_muted(tr("triggers")), _bb_name(art_raw)]
 		"heal", "heal_restored":
@@ -4272,7 +4276,7 @@ func _render_talismans_used() -> void:
 		var after_c: int = maxi(0, before_c - pb_used)
 		add_row.call(tr("• Phù Bảo charges: %d/%d → %d/%d") % [before_c, max_c, after_c, max_c], Color("#D8CFC0"))
 		if after_c <= 0 and pb_used > 0:
-			add_row.call(tr("⚠ Phù Bảo burned to ash (0/%d charges remaining).") % max_c, BLOOD_ESSENCE_COLOR)
+			add_row.call(tr("[!] Phù Bảo burned to ash (0/%d charges remaining).") % max_c, BLOOD_ESSENCE_COLOR)
 	if blood_paid > 0.0:
 		add_row.call(tr("• Blood-Essence paid: %s HP") % HudReadouts.stones_text(blood_paid), BLOOD_ESSENCE_COLOR)
 	for r_line in reasons_list:

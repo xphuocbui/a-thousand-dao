@@ -403,7 +403,7 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 		if sit_key == "":
 			sit_key = "foreseen"
 		var sit_label: String = _situation_label(sit_key)
-		var pill_txt: String = "⚔ %d%% · %s" % [roundi(f_chance * 100.0), sit_label]
+		var pill_txt: String = "◆ %d%% · %s" % [roundi(f_chance * 100.0), sit_label]
 		var enemy_name: String = str(fight_odds.get("enemy_name", ""))
 		var f_lines: Array = []
 		if enemy_name != "":
@@ -468,7 +468,7 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 		hl.theme_type_variation = &"RowLabel"
 		hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		if is_deadly:
-			hl.text = tr("? · ⚠ Có thể tử vong")
+			hl.text = tr("? · [!] Có thể tử vong")
 			hl.add_theme_color_override("font_color", Illustrated.CINNABAR)
 		else:
 			hl.text = tr("? · Kết quả ẩn")

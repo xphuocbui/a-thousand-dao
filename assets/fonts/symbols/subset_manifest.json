@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "symbols": [
+    "✓",
+    "✗",
+    "▸",
+    "▾",
+    "●",
+    "○",
+    "◈",
+    "✦",
+    "❖",
+    "▲",
+    "▼",
+    "▶",
+    "◀",
+    "◆",
+    "◇"
+  ],
+  "file": "noto_symbols2_subset.ttf",
+  "source": "NotoSansSymbols2-Regular.ttf",
+  "license": "OFL-1.1",
+  "codepoint_count": 15,
+  "glyph_count_covered": 15,
+  "size_bytes": 7764,
+  "budget_bytes": 51200,
+  "sha256": "6574df08e6ec4e9a9f3932750a52ead483f80fc25f413901e0f80987f12480f6"
+}

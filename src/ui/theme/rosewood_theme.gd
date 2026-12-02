@@ -139,39 +139,67 @@ static func build(cfg: Dictionary, kit: Dictionary = {}, surface: String = "pape
 	var size_of := func(key: String, fallback: int) -> int: return int(sizes.get(key, fallback))
 	var fonts_cfg: Dictionary = cfg.get("fonts", {})
 	var body_base: Font = _load_font(str(fonts_cfg.get("body", "")), errors)
+	var italic_path: String = str(fonts_cfg.get("body_italic", fonts_cfg.get("italic", "")))
+	var italic_base: Font = _load_font(italic_path, errors) if italic_path != "" else body_base
 	var head_base: Font = _load_font(str(fonts_cfg.get("heading", "")), errors)
-	var body: Font = variation(body_base, int(fonts_cfg.get("body_weight", 400)), true)
-	var strong: Font = variation(body_base, int(fonts_cfg.get("strong_weight", 600)), true)
-	var heading: Font = variation(head_base, int(fonts_cfg.get("heading_weight", 600)), false)
+	var cjk_path: String = str(fonts_cfg.get("cjk_fallback", ""))
+	var cjk_fallback: Font = _load_font(cjk_path, errors) if cjk_path != "" else null
+	var sym_path: String = str(fonts_cfg.get("symbol_fallback", ""))
+	var symbol_fallback: Font = _load_font(sym_path, errors) if sym_path != "" else null
+	var fallbacks: Array[Font] = []
+	if cjk_fallback != null:
+		fallbacks.append(cjk_fallback)
+	if symbol_fallback != null:
+		fallbacks.append(symbol_fallback)
+	var body_w: int = int(fonts_cfg.get("body_weight", 400))
+	var strong_w: int = int(fonts_cfg.get("strong_weight", 600))
+	var head_w: int = int(fonts_cfg.get("heading_weight", 600))
+	var head_sp_top: int = int(fonts_cfg.get("heading_spacing_top", 3))
+	var head_line_sp: int = int(fonts_cfg.get("heading_line_spacing", 2))
+	var title_line_sp: int = int(fonts_cfg.get("title_line_spacing", 3))
+	var body: Font = variation(body_base, body_w, true, fallbacks)
+	var strong: Font = variation(body_base, strong_w, true, fallbacks)
+	var italics: Font = variation(italic_base if italic_base != null else body_base, body_w, true, fallbacks)
+	var bold_italics: Font = variation(italic_base if italic_base != null else body_base, strong_w, true, fallbacks)
+	var heading: Font = variation(head_base, head_w, false, fallbacks, head_sp_top)
 	var t := Theme.new()
 	t.default_font = body
 	t.default_font_size = size_of.call("body", 16)
 	# labels: ink on parchment by default; a "wood" theme (the HUD) is bone on wood
 	var text_col: Color = bone if surface == "wood" else ink
 	t.set_color(&"font_color", &"Label", text_col)
+	t.set_constant(&"line_spacing", &"Label", 0)
 	_variation(t, &"WoodLabel", &"Label")
 	t.set_color(&"font_color", &"WoodLabel", bone)
+	t.set_constant(&"line_spacing", &"WoodLabel", 0)
 	_variation(t, &"HeadingLabel", &"Label")
 	t.set_font(&"font", &"HeadingLabel", heading)
 	t.set_font_size(&"font_size", &"HeadingLabel", size_of.call("heading", 22))
+	t.set_constant(&"line_spacing", &"HeadingLabel", head_line_sp)
 	_variation(t, &"TitleLabel", &"Label")
 	t.set_font(&"font", &"TitleLabel", heading)
 	t.set_font_size(&"font_size", &"TitleLabel", size_of.call("title", 28))
+	t.set_constant(&"line_spacing", &"TitleLabel", title_line_sp)
 	_variation(t, &"WoodHeading", &"Label")
 	t.set_font(&"font", &"WoodHeading", heading)
 	t.set_font_size(&"font_size", &"WoodHeading", size_of.call("heading", 22))
 	t.set_color(&"font_color", &"WoodHeading", brass)
+	t.set_constant(&"line_spacing", &"WoodHeading", head_line_sp)
 	_variation(t, &"RowLabel", &"Label")
 	t.set_font(&"font", &"RowLabel", strong)
 	t.set_font_size(&"font_size", &"RowLabel", size_of.call("small", 14))
 	t.set_color(&"font_color", &"RowLabel", gilt)
+	t.set_constant(&"line_spacing", &"RowLabel", -1)
 	_variation(t, &"WoodRowLabel", &"Label")
 	t.set_font(&"font", &"WoodRowLabel", strong)
 	t.set_font_size(&"font_size", &"WoodRowLabel", size_of.call("small", 14))
 	t.set_color(&"font_color", &"WoodRowLabel", brass)
+	t.set_constant(&"line_spacing", &"WoodRowLabel", -1)
 	t.set_color(&"default_color", &"RichTextLabel", text_col)
 	t.set_font(&"normal_font", &"RichTextLabel", body)
 	t.set_font(&"bold_font", &"RichTextLabel", strong)
+	t.set_font(&"italics_font", &"RichTextLabel", italics)
+	t.set_font(&"bold_italics_font", &"RichTextLabel", bold_italics)
 	# links: dark cinnabar on parchment (art bible Section 4), light cinnabar on wood, never pale white on paper
 	var link_col: Color = c.call("cinnabar_light", "#E88A78") if surface == "wood" else c.call("cinnabar", "#84191B")
 	var link_hover: Color = bone if surface == "wood" else ink
@@ -445,7 +473,19 @@ static func build(cfg: Dictionary, kit: Dictionary = {}, surface: String = "pape
 	t.set_icon(&"checked", &"PopupMenu", _popup_check_icon(true, brass, bone))
 	t.set_icon(&"unchecked_disabled", &"PopupMenu", _popup_check_icon(false, Color(pop_unchecked, 0.55), Color(bone, 0.55)))
 	t.set_icon(&"checked_disabled", &"PopupMenu", _popup_check_icon(true, Color(brass, 0.55), Color(bone, 0.55)))
-	return {"theme": t, "errors": errors, "fonts": {"body": body, "strong": strong, "heading": heading}}
+	return {
+		"theme": t,
+		"errors": errors,
+		"fonts": {
+			"body": body,
+			"strong": strong,
+			"italics": italics,
+			"bold_italics": bold_italics,
+			"heading": heading,
+			"cjk_fallback": cjk_fallback,
+			"symbol_fallback": symbol_fallback,
+		},
+	}
 
 
 ## Reads the kit manifest at [param path]; appends to [param errors] and returns {} when it cannot.
@@ -461,8 +501,9 @@ static func load_kit(path: String, errors: PackedStringArray) -> Dictionary:
 
 
 ## A FontVariation of [param base] at [param weight] (the variable font's wght axis), with tabular figures when
-## [param tnum] (art bible 7.11: numbers use tabular digits). A null base gives the engine's fallback font.
-static func variation(base: Font, weight: int, tnum: bool) -> FontVariation:
+## [param tnum] (art bible 7.11: numbers use tabular digits), optional ordered [param fallbacks] (CJK serif +
+## geometric symbols), and optional [param spacing_top] headroom for stacked Vietnamese diacritics.
+static func variation(base: Font, weight: int, tnum: bool, fallbacks: Array[Font] = [], spacing_top: int = 0) -> FontVariation:
 	var ts := TextServerManager.get_primary_interface()
 	var fv := FontVariation.new()
 	if base != null:
@@ -470,6 +511,10 @@ static func variation(base: Font, weight: int, tnum: bool) -> FontVariation:
 	fv.variation_opentype = {ts.name_to_tag("wght"): weight}
 	if tnum:
 		fv.opentype_features = {ts.name_to_tag("tnum"): 1}
+	if not fallbacks.is_empty():
+		fv.fallbacks = fallbacks.duplicate()
+	if spacing_top != 0:
+		fv.spacing_top = spacing_top
 	return fv
 
 

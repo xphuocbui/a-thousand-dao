@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "stats": {
+    "name_han_entries": 5785,
+    "name_han_codepoints": 1491,
+    "data_cjk_codepoints": 1572,
+    "ui_cjk_codepoints": 43,
+    "l10n_cjk_codepoints": 0
+  },
+  "file": "noto_serif_cjk_subset.otf",
+  "source": "NotoSerifCJKtc-Regular.otf",
+  "license": "OFL-1.1",
+  "codepoint_count": 1606,
+  "glyph_count_covered": 1606,
+  "size_bytes": 1444288,
+  "budget_bytes": 4194304,
+  "sha256": "4d57b8935856b6fa5583b56bf6256c241134c8bbcc4f4747767db3e8bdf6e924"
+}

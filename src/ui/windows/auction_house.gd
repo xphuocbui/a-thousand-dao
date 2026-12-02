@@ -545,7 +545,7 @@ func _build_live_bidding_view(v: Dictionary, ground_col: VBoxContainer) -> void:
 	_first_inspect_ctl = tip_stop
 
 	if str(lot.get("kind", "")) == "cong_phap":
-		lot_in.add_child(_paper_label("⚠ " + tr(MANUAL_RESALE_WARN), 16, AMBER_PAPER))
+		lot_in.add_child(_paper_label("[!] " + tr(MANUAL_RESALE_WARN), 16, AMBER_PAPER))
 
 	if is_consignor:
 		_add_notice_banner(lot_in, "ConsignorSpectatorBanner", tr("CONSIGNOR SPECTATOR — Self-bid disabled on your own consigned lot."), AMBER_PAPER)
@@ -937,7 +937,7 @@ func _build_lot_settled_view(v: Dictionary, ground_col: VBoxContainer) -> void:
 
 	if delivery == "claim_box":
 		var cb_lbl := _paper_label(
-			tr("⚠ Cargo full — routed to %s Place Claim Box (safe, never decays)") % pname,
+			tr("[!] Cargo full — routed to %s Place Claim Box (safe, never decays)") % pname,
 			16,
 			AMBER_PAPER
 		)
@@ -1045,7 +1045,7 @@ func _build_final_summary_view(v: Dictionary, ground_col: VBoxContainer) -> void
 		rc.add_child(_paper_label(line1, 16, Illustrated.INK))
 
 		if delivery == "claim_box" and (is_win or is_cons):
-			rc.add_child(_paper_label(tr("⚠ Routed to %s Place Claim Box (safe, never decays)") % pname, 16, AMBER_PAPER))
+			rc.add_child(_paper_label(tr("[!] Routed to %s Place Claim Box (safe, never decays)") % pname, 16, AMBER_PAPER))
 		elif is_cons and st_s == "unsold" and fee_eff > 0:
 			rc.add_child(_paper_label(tr("Escrow: %s deposit forfeited · Item returned (%s)") % [HudReadouts.format_stones(fee_eff, _stone_fmt), delivery], 16, AMBER_PAPER))
 		elif is_win and delivery == "inventory":
