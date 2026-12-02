@@ -190,9 +190,10 @@ static func run_sim(gd: GameData, tree: DaoDoTree, cfg: Dictionary, emit_progres
 	snapshots.append(snap0)
 	lines.append_array(_render_snapshot_markdown(snap0))
 
-	# Calibration (AC-RE-37/51/59..61) & Solvency (AC-MK-15) accumulators (pure observation, zero DB/RNG writes).
+	# Calibration (AC-RE-37/51/59..61) & Solvency (AC-MK-15) & Great Projects (AC-GP-03/15/21) accumulators (pure observation, zero DB/RNG writes).
 	var cal_acc: Dictionary = _init_calibration_acc(gd, db, m0, burn_in_seasons)
 	var solv_acc: Dictionary = _init_solvency_acc(gd, m0)
+	var gp_acc: Dictionary = _init_gp_acc(gd, db)
 	var solv_200_snap: Dictionary = {}
 
 	var win: Dictionary = _empty_window_metrics()
@@ -227,6 +228,7 @@ static func run_sim(gd: GameData, tree: DaoDoTree, cfg: Dictionary, emit_progres
 			win.ceiling_streak_max = maxi(int(win.ceiling_streak_max), season_max_streak)
 			max_ceiling_streak_all = maxi(max_ceiling_streak_all, season_max_streak)
 			_post_tick_observe(gd, db, money, total_seasons, abs_s, sc, bks, pre_obs, cal_acc, solv_acc)
+			_post_tick_observe_gp(gd, db, total_seasons, sc, gp_acc)
 			if total_seasons == solvency_seasons:
 				solv_200_snap = _finalize_solvency(gd, solv_acc, total_seasons)
 		year += 1
@@ -254,7 +256,9 @@ static func run_sim(gd: GameData, tree: DaoDoTree, cfg: Dictionary, emit_progres
 	var cal_summary: Dictionary = _finalize_calibration(gd, db, money, cal_acc, total_seasons)
 	var solv_full: Dictionary = _finalize_solvency(gd, solv_acc, total_seasons)
 	var solv_primary: Dictionary = solv_200_snap if not solv_200_snap.is_empty() else solv_full
+	var gp_summary: Dictionary = _finalize_gp(gd, db, gp_acc, total_seasons)
 	lines.append_array(_render_calibration_solvency_markdown(cal_summary, solv_primary))
+	lines.append_array(_render_gp_markdown(gp_summary))
 	lines.append("")
 	lines.append("World tick: %.0f ms a season on average." % avg_ms)
 	return {
@@ -272,6 +276,7 @@ static func run_sim(gd: GameData, tree: DaoDoTree, cfg: Dictionary, emit_progres
 		"calibration": cal_summary,
 		"solvency": solv_primary,
 		"solvency_full": solv_full,
+		"great_projects": gp_summary,
 		"snapshots": snapshots,
 		"markdown": "\n".join(PackedStringArray(lines)) + "\n",
 	}
@@ -1380,4 +1385,329 @@ static func _render_calibration_solvency_markdown(cal: Dictionary, solv: Diction
 		],
 		"- **Ledger digest (AC-RE-43):** `%s`" % str(cal.ledger_digest),
 	]
+	return lines
+
+
+# ==============================================================================
+# Great Projects (System #49, AC-GP-03 / AC-GP-15 / AC-GP-21) Read-Only Observer
+# ==============================================================================
+
+const _GP_YEAR0_UPKEPT_KEYS := ["thien_xu", "lac_ha", "tung_dao", "thai_chi"]
+
+
+static func _init_gp_acc(gd: GameData, db: WorldDB) -> Dictionary:
+	var sect_key_by_id: Dictionary = {}
+	var sect_id_by_key: Dictionary = {}
+	var sect_kind_by_id: Dictionary = {}
+	var sect_name_by_id: Dictionary = {}
+	var treasury_y0_by_id: Dictionary = {}
+	for s_v in db.all("sects"):
+		if not (s_v is Dictionary):
+			continue
+		var s: Dictionary = s_v as Dictionary
+		var sid: String = str(s.get("id", ""))
+		var skey: String = str(s.get("key", ""))
+		sect_key_by_id[sid] = skey
+		if skey != "":
+			sect_id_by_key[skey] = sid
+		sect_kind_by_id[sid] = str(s.get("kind", ""))
+		sect_name_by_id[sid] = str(s.get("name", sid))
+		treasury_y0_by_id[sid] = float(s.get("treasury", 0.0))
+
+	var y0_place_ids: Dictionary = {}
+	var y0_upkept_holders: Dictionary = {}
+	for key in _GP_YEAR0_UPKEPT_KEYS:
+		var sid: String = str(sect_id_by_key.get(key, ""))
+		var gp_due_y0: float = GreatProjects.sect_upkeep_due(gd, db, sid) if sid != "" else 0.0
+		y0_upkept_holders[key] = {
+			"sect_id": sid,
+			"sect_kind": str(sect_kind_by_id.get(sid, "")),
+			"treasury_y0": snappedf(float(treasury_y0_by_id.get(sid, 0.0)), 0.1),
+			"gp_works_due_s1": snappedf(gp_due_y0, 0.1),
+			"s1_gross_income": 0.0,
+			"s1_stipends": 0.0,
+			"s1_cash_costs": 0.0,
+			"s1_net_surplus_post": 0.0,
+			"s1_net_surplus_pre_gp": 0.0,
+			"s1_gp_due_pct_net_pre_gp": 0.0,
+			"s1_gp_due_pct_treasury_y0": snappedf(100.0 * gp_due_y0 / maxf(1.0, float(treasury_y0_by_id.get(sid, 0.0))), 0.01),
+			"s1_to_s4_max_unpaid": 0,
+			"s1_to_s4_all_intact": true,
+			"s1_to_s4_unpaid_samples": [],
+		}
+	for rec_v in db.all(GreatProjects.TABLE):
+		if rec_v is Dictionary:
+			y0_place_ids[str((rec_v as Dictionary).get("place_id", (rec_v as Dictionary).get("id", "")))] = true
+
+	return {
+		"sect_key_by_id": sect_key_by_id,
+		"sect_id_by_key": sect_id_by_key,
+		"sect_kind_by_id": sect_kind_by_id,
+		"sect_name_by_id": sect_name_by_id,
+		"y0_place_ids": y0_place_ids,
+		"y0_upkept_holders": y0_upkept_holders,
+		"gap_zero_seasons": 0,
+		"gap_nonzero_seasons": 0,
+		"gap_max_abs": 0.0,
+		"sect_gross_sum": {},
+		"sect_gross_n": {},
+		"sect_peak_r": {},
+		"sect_peak_r_place": {},
+		"peak_r_overall": 0,
+		"peak_gp_count": db.count(GreatProjects.TABLE),
+	}
+
+
+static func _post_tick_observe_gp(
+	gd: GameData,
+	db: WorldDB,
+	season_num: int,
+	sc: Dictionary,
+	gp_acc: Dictionary
+) -> void:
+	var gap_abs: float = absf(float(sc.get("gap", 0.0)))
+	gp_acc.gap_max_abs = maxf(float(gp_acc.gap_max_abs), gap_abs)
+	if gap_abs <= 1e-6:
+		gp_acc.gap_zero_seasons = int(gp_acc.gap_zero_seasons) + 1
+	else:
+		gp_acc.gap_nonzero_seasons = int(gp_acc.gap_nonzero_seasons) + 1
+
+	# Track every active sect's seasonal gross income (for mean gross <= 35,000 LT/s tiering).
+	var gross_sum: Dictionary = gp_acc.sect_gross_sum
+	var gross_n: Dictionary = gp_acc.sect_gross_n
+	for s_v in db.all("sects"):
+		if not (s_v is Dictionary):
+			continue
+		var s: Dictionary = s_v as Dictionary
+		var sid: String = str(s.get("id", ""))
+		if not gp_acc.sect_name_by_id.has(sid):
+			gp_acc.sect_name_by_id[sid] = str(s.get("name", sid))
+			gp_acc.sect_kind_by_id[sid] = str(s.get("kind", ""))
+			gp_acc.sect_key_by_id[sid] = str(s.get("key", ""))
+		if str(s.get("status", "")) == "active":
+			gross_sum[sid] = float(gross_sum.get(sid, 0.0)) + float(s.get("gross_income", 0.0))
+			gross_n[sid] = int(gross_n.get(sid, 0)) + 1
+
+	# Season 1..4 Year-0 Upkept holder solvency observation (AC-GP-03 / AC-GP-21).
+	if season_num >= 1 and season_num <= 4:
+		var stip_by: Dictionary = db.get_record(MoneyLedger.TABLE, "m_stipends").get("by_sect", {})
+		var gf: float = float(gd.file(WorldEconomy.FILE).get("demand", {}).get("goods_frac", 0.5)) if gd.registry.has_file(WorldEconomy.FILE) else 0.5
+		for key in _GP_YEAR0_UPKEPT_KEYS:
+			var h: Dictionary = gp_acc.y0_upkept_holders[key]
+			var sid: String = str(h.sect_id)
+			if sid == "":
+				continue
+			if season_num == 1:
+				var srec: Dictionary = db.peek_record("sects", sid)
+				var g_inc: float = float(srec.get("gross_income", 0.0))
+				var stip: float = float(stip_by.get(sid, 0.0))
+				var ccost: float = float(srec.get("cash_costs", 0.0))
+				var gp_due: float = float(h.gp_works_due_s1)
+				var gp_cash_due: float = gp_due * maxf(1.0 - gf, 0.0)
+				var net_post: float = g_inc - (stip + ccost)
+				var net_pre_gp: float = net_post + gp_cash_due
+				h.s1_gross_income = snappedf(g_inc, 0.1)
+				h.s1_stipends = snappedf(stip, 0.1)
+				h.s1_cash_costs = snappedf(ccost, 0.1)
+				h.s1_net_surplus_post = snappedf(net_post, 0.1)
+				h.s1_net_surplus_pre_gp = snappedf(net_pre_gp, 0.1)
+				h.s1_gp_due_pct_net_pre_gp = snappedf(100.0 * gp_due / maxf(1.0, net_pre_gp), 0.01)
+			for rec_v in db.all(GreatProjects.TABLE):
+				if not (rec_v is Dictionary):
+					continue
+				var rec: Dictionary = rec_v as Dictionary
+				var kind: String = str(rec.get("kind", ""))
+				if not GreatProjects.is_upkept(gd, kind):
+					continue
+				var pid: String = str(rec.get("place_id", rec.get("id", "")))
+				var place: Dictionary = db.peek_record("places", pid)
+				var prov: Dictionary = db.peek_record(Provinces.TABLE, str(rec.get("province_id", place.get("province_id", ""))))
+				if GreatProjects.gp_holder(db, place, prov, rec) != sid:
+					continue
+				var unp: int = int(rec.get("unpaid_seasons", 0))
+				var st_state: String = str(rec.get("standing_state", ""))
+				h.s1_to_s4_max_unpaid = maxi(int(h.s1_to_s4_max_unpaid), unp)
+				if st_state != GreatProjects.STANDING_INTACT or unp > 0:
+					h.s1_to_s4_all_intact = false
+					(h.s1_to_s4_unpaid_samples as Array).append({"s": season_num, "place_id": pid, "unpaid": unp, "standing": st_state})
+
+	# Track peak Refinement R per holding sect across all 400 seasons.
+	var gp_cnt: int = db.count(GreatProjects.TABLE)
+	gp_acc.peak_gp_count = maxi(int(gp_acc.peak_gp_count), gp_cnt)
+	var peak_r: Dictionary = gp_acc.sect_peak_r
+	var peak_place: Dictionary = gp_acc.sect_peak_r_place
+	for rec_v in db.all(GreatProjects.TABLE):
+		if not (rec_v is Dictionary):
+			continue
+		var rec: Dictionary = rec_v as Dictionary
+		var r_val: int = int(rec.get("refinement", 0))
+		if r_val > int(gp_acc.peak_r_overall):
+			gp_acc.peak_r_overall = r_val
+		if r_val <= 0:
+			continue
+		var pid: String = str(rec.get("place_id", rec.get("id", "")))
+		var place: Dictionary = db.peek_record("places", pid)
+		var prov: Dictionary = db.peek_record(Provinces.TABLE, str(rec.get("province_id", place.get("province_id", ""))))
+		var holder: String = GreatProjects.gp_holder(db, place, prov, rec)
+		if holder != "" and not holder.begins_with("player:"):
+			if r_val > int(peak_r.get(holder, 0)):
+				peak_r[holder] = r_val
+				peak_place[holder] = "%s(%s)" % [pid, str(rec.get("kind", ""))]
+
+
+static func _finalize_gp(gd: GameData, db: WorldDB, gp_acc: Dictionary, total_seasons: int) -> Dictionary:
+	var y0_pids: Dictionary = gp_acc.y0_place_ids
+	var total_recs: int = 0
+	var founded_after_y0: int = 0
+	var completed_recs: int = 0
+	var refined_recs: int = 0
+	var intact_recs: int = 0
+	var unpaid_recs: int = 0
+	var damaged_recs: int = 0
+	var unbuilt_recs: int = 0
+	var final_max_r: int = 0
+	var top_projects: Array = []
+
+	var gross_sum: Dictionary = gp_acc.sect_gross_sum
+	var gross_n: Dictionary = gp_acc.sect_gross_n
+	var mean_gross_by_sid: Dictionary = {}
+	for sid in gross_n:
+		var n: int = int(gross_n[sid])
+		if n > 0:
+			mean_gross_by_sid[sid] = float(gross_sum.get(sid, 0.0)) / float(n)
+
+	for rec_v in GreatProjects.sorted_records(db):
+		if not (rec_v is Dictionary):
+			continue
+		var rec: Dictionary = rec_v as Dictionary
+		total_recs += 1
+		var pid: String = str(rec.get("place_id", rec.get("id", "")))
+		var kind: String = str(rec.get("kind", ""))
+		var stg: int = int(rec.get("stage", 0))
+		var n_k: int = GreatProjects.stage_count(gd, kind)
+		var r_val: int = int(rec.get("refinement", 0))
+		var ss: String = str(rec.get("standing_state", ""))
+		if not y0_pids.has(pid):
+			founded_after_y0 += 1
+		if stg >= n_k and n_k > 0:
+			completed_recs += 1
+		if r_val >= 1:
+			refined_recs += 1
+		if r_val > final_max_r:
+			final_max_r = r_val
+		if ss == GreatProjects.STANDING_INTACT:
+			intact_recs += 1
+		elif ss == GreatProjects.STANDING_UNPAID:
+			unpaid_recs += 1
+		elif ss == GreatProjects.STANDING_DAMAGED:
+			damaged_recs += 1
+		else:
+			unbuilt_recs += 1
+		var place: Dictionary = db.peek_record("places", pid)
+		var prov: Dictionary = db.peek_record(Provinces.TABLE, str(rec.get("province_id", place.get("province_id", ""))))
+		var holder: String = GreatProjects.gp_holder(db, place, prov, rec)
+		top_projects.append({
+			"place_id": pid,
+			"cid": int(rec.get("continent_id", -1)),
+			"kind": kind,
+			"stage": stg,
+			"n_k": n_k,
+			"refinement": r_val,
+			"standing": ss,
+			"work_phase": str(rec.get("work_phase", "")),
+			"holder": holder,
+			"holder_name": str(gp_acc.sect_name_by_id.get(holder, holder)),
+			"holder_mean_gross": snappedf(float(mean_gross_by_sid.get(holder, 0.0)), 0.1),
+		})
+	top_projects.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if int(a.refinement) != int(b.refinement):
+			return int(a.refinement) > int(b.refinement)
+		if int(a.stage) != int(b.stage):
+			return int(a.stage) > int(b.stage)
+		return int(a.cid) < int(b.cid))
+
+	var max_r_le_35k: int = 0
+	var max_r_le_35k_holder: String = ""
+	var le_35k_over_r5: Array = []
+	var peak_r_by_sect: Dictionary = gp_acc.sect_peak_r
+	var refined_sects_summary: Array = []
+	for sid in peak_r_by_sect:
+		var pr: int = int(peak_r_by_sect[sid])
+		var mg: float = float(mean_gross_by_sid.get(sid, 0.0))
+		refined_sects_summary.append({
+			"sect_id": sid,
+			"key": str(gp_acc.sect_key_by_id.get(sid, "")),
+			"name": str(gp_acc.sect_name_by_id.get(sid, sid)),
+			"kind": str(gp_acc.sect_kind_by_id.get(sid, "")),
+			"mean_gross": snappedf(mg, 0.1),
+			"peak_r": pr,
+			"peak_place": str(gp_acc.sect_peak_r_place.get(sid, "")),
+		})
+		if mg <= 35000.0:
+			if pr > max_r_le_35k:
+				max_r_le_35k = pr
+				max_r_le_35k_holder = "%s (%.1f LT/s)" % [str(gp_acc.sect_name_by_id.get(sid, sid)), mg]
+			if pr > 5:
+				le_35k_over_r5.append({"sect_id": sid, "mean_gross": snappedf(mg, 0.1), "peak_r": pr})
+	refined_sects_summary.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if int(a.peak_r) != int(b.peak_r):
+			return int(a.peak_r) > int(b.peak_r)
+		return float(a.mean_gross) > float(b.mean_gross))
+
+	return {
+		"total_seasons": total_seasons,
+		"gap_zero_seasons": int(gp_acc.gap_zero_seasons),
+		"gap_nonzero_seasons": int(gp_acc.gap_nonzero_seasons),
+		"gap_max_abs": float(gp_acc.gap_max_abs),
+		"year0_upkept_holders": gp_acc.y0_upkept_holders,
+		"total_gp_end": total_recs,
+		"peak_gp_count": int(gp_acc.peak_gp_count),
+		"year0_gp_count": y0_pids.size(),
+		"founded_after_year0": founded_after_y0,
+		"completed_end": completed_recs,
+		"refined_end": refined_recs,
+		"intact_end": intact_recs,
+		"unpaid_end": unpaid_recs,
+		"damaged_end": damaged_recs,
+		"unbuilt_end": unbuilt_recs,
+		"peak_r_overall": int(gp_acc.peak_r_overall),
+		"final_max_r": final_max_r,
+		"max_r_npc_le_35k": max_r_le_35k,
+		"max_r_npc_le_35k_holder": max_r_le_35k_holder,
+		"npc_le_35k_over_r5_count": le_35k_over_r5.size(),
+		"npc_le_35k_over_r5": le_35k_over_r5,
+		"refined_sects": refined_sects_summary.slice(0, 12),
+		"top_projects": top_projects.slice(0, 12),
+	}
+
+
+static func _render_gp_markdown(gp: Dictionary) -> Array:
+	var lines: Array = [
+		"",
+		"## Great Projects Summary (System #49, AC-GP-03 / AC-GP-15 / AC-GP-21)",
+		"",
+		"- **Formula H |gap| == 0:** %d/%d seasons (nonzero=%d, max |gap|=%s)" % [
+			int(gp.gap_zero_seasons), int(gp.total_seasons), int(gp.gap_nonzero_seasons),
+			String.num_scientific(float(gp.gap_max_abs)),
+		],
+		"- **Monuments at end:** total=%d (Year-0=%d, newly founded=%d, peak=%d) | completed=%d, refined(R>=1)=%d | standing: intact=%d, unpaid=%d, damaged=%d, unbuilt=%d" % [
+			int(gp.total_gp_end), int(gp.year0_gp_count), int(gp.founded_after_year0), int(gp.peak_gp_count),
+			int(gp.completed_end), int(gp.refined_end), int(gp.intact_end), int(gp.unpaid_end),
+			int(gp.damaged_end), int(gp.unbuilt_end),
+		],
+		"- **Refinement bounds (400 seasons):** peak R overall=%d (final max R=%d) | max NPC R (mean gross <= 35,000 LT/s)=%d (%s) | >R=5 violations=%d" % [
+			int(gp.peak_r_overall), int(gp.final_max_r), int(gp.max_r_npc_le_35k),
+			str(gp.max_r_npc_le_35k_holder) if str(gp.max_r_npc_le_35k_holder) != "" else "none",
+			int(gp.npc_le_35k_over_r5_count),
+		],
+		"- **Year-0 Upkept Holders (Seasons 1..4 solvency):**",
+	]
+	for key in _GP_YEAR0_UPKEPT_KEYS:
+		var h: Dictionary = gp.year0_upkept_holders.get(key, {})
+		lines.append("  - `%s` (%s): GP works_due=%.1f | S1 net_pre_gp=%.1f (%.2f%%) | treasury_y0=%.1f (%.2f%%) | S1..4 max_unpaid=%d (all_intact=%s)" % [
+			key, str(h.get("sect_kind", "")), float(h.get("gp_works_due_s1", 0.0)),
+			float(h.get("s1_net_surplus_pre_gp", 0.0)), float(h.get("s1_gp_due_pct_net_pre_gp", 0.0)),
+			float(h.get("treasury_y0", 0.0)), float(h.get("s1_gp_due_pct_treasury_y0", 0.0)),
+			int(h.get("s1_to_s4_max_unpaid", 0)), str(h.get("s1_to_s4_all_intact", false)),
+		])
 	return lines

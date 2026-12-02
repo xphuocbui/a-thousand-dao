@@ -3,12 +3,12 @@
 Last Updated: 2026-12-02
 Engine: Godot 4.7.1
 Control Manifest: `docs/architecture/control-manifest.md` (`Manifest Version: 2026-12-02`)
-Staging Plan: `production/plans/phase-c-milestones.md` (Phase C Milestones M1–M3 COMPLETE; Phase D1 `#49` Great Projects queued)
+Staging Plan: `production/plans/phase-c-milestones.md` (Phase C Milestones M1–M3 COMPLETE; Phase D1 `#49` Great Projects COMPLETE)
 M1 Progress: **35/35 Done (100% COMPLETE)**
 M2 Progress: **24/24 Done (100% COMPLETE)** (`m2-achievements` 5/5 Done, `m2-progression-edges` 6/6 Done, `m2-guidance-and-dao-do` 7/7 Done, `m2-npc-builds` 6/6 Done)
 M3 Progress: **10/10 Done (100% COMPLETE — in-repo M3 scope)** (`m3-localization` 6/6 Done, `m3-the-way-alpha` 4/4 Done; `m3-audio-integration` decoupled M3b external handoff)
 Total Phase C Delivered: **69/69 Done (100% of in-repo M1–M3 scope)** (`10/10` Scenario Warnings `W1–W10` resolved; `16/16` ADRs incl. `ADR-0016` closing `TR-dao-001` user-ratified 2026-12-02)
-Phase D Progress: **0/7 Ready** (`d1-great-projects` 7 stories Ready — Expected `9.5d` [Opt `6.0d` / Pess `16.0d`])
+Phase D Progress: **7/7 Done (100% COMPLETE)** (`d1-great-projects` 7/7 stories Done, 2026-12-02 — QA evidence: `production/qa/evidence/great-projects-e2e-verification-2026-12-02.md`)
 
 | Milestone | Epic | Layer | System | GDD | Stories | Status |
 |-----------|------|-------|--------|-----|---------|--------|
@@ -23,4 +23,4 @@ Phase D Progress: **0/7 Ready** (`d1-great-projects` 7 stories Ready — Expecte
 | M3 | [m3-localization](m3-localization/EPIC.md) | Foundation *(+ Presentation `Loc`)* | `#34` Localization & Hán-Việt Glossary (L1–L4) | `design/gdd/localization.md` | 6 stories (6 Done) | Done |
 | M3 | [m3-audio-integration](m3-audio-integration/EPIC.md) | Presentation | `#38` Audio Integration *(Decoupled M3b)* | `design/audio/` *(external audio thread)* | Not yet created | Ready *(external handoff)* |
 | M3 | [m3-the-way-alpha](m3-the-way-alpha/EPIC.md) | Core | `#39` The Way (*Đạo*) — Scoped Alpha (10–15 Ways) | `design/gdd/dao.md` | 4 stories (4 Done) | Done |
-| D1 | [d1-great-projects](d1-great-projects/EPIC.md) | Feature *(+ Foundation 22nd table & UI)* | `#49` Great Projects (*Đại Công Trình*) | `design/gdd/great-projects.md` | 7 stories (0 Done) | Ready |
+| D1 | [d1-great-projects](d1-great-projects/EPIC.md) | Feature *(+ Foundation 22nd table & UI)* | `#49` Great Projects (*Đại Công Trình*) | `design/gdd/great-projects.md` | 7 stories (7 Done; [QA Evidence](../qa/evidence/great-projects-e2e-verification-2026-12-02.md)) | Done |

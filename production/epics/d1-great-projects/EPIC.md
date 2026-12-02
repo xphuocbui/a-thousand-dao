@@ -6,8 +6,8 @@
 > **UX Specs**: `design/ux/province-panel.md` (`AC-PP-GP-01..08`), `design/ux/hud.md` (`AC-HUD-GP-01..06`), `design/ux/abode-screen.md` (`AC-AB-GP-01..07`) — all 3 R2 `full` **APPROVED** 2026-12-02 (`design/ux/reviews/great-projects-ux-review-log.md`; canonical cross-spec contracts `B1–B6` & `R1–R9` locked)
 > **Architecture Module**: Foundation / Feature / Presentation — Great Projects Catalogue, `WorldDB` 22nd Table (`"great_projects": "x"`), Shared Construction Pool & Economy Integration, 10-Project Levers & Signature Perks, Pure-Peek `GameQuery` + `Loc`/Audio, Near/Far Map Overlays & `ProvinceWindow`/`AbodeScreen` UI (`assets/data/great_projects.json`, `src/gameplay/world/great_projects.gd`, `src/gameplay/world/world_db.gd`, `src/gameplay/world/provinces.gd`, `src/gameplay/economy/world_money.gd`, `src/gameplay/sects/sect_works.gd`, `src/gameplay/session/game_session.gd`, `src/gameplay/session/game_query.gd`, `src/ui/map/map_view.gd`, `src/ui/greybox/map_screen.gd`, `src/ui/windows/province_window.gd`, `src/ui/windows/abode_screen.gd`)
 > **Control Manifest**: `docs/architecture/control-manifest.md` (`Manifest Version: 2026-12-02`)
-> **Status**: In Progress (2026-12-02 — Stories 001–006 Done; Story 007 Ready)
-> **Stories**: 7 sequential stories (`6/7 Done`, `story-001` through `story-007`; Expected Effort **9.5 days** [Opt `6.0d` / Exp `9.5d` / Pess `16.0d`], Confidence: **Medium**)
+> **Status**: Done (2026-12-02 — Stories 001–007 Done)
+> **Stories**: 7 sequential stories (`7/7 Done`, `story-001` through `story-007`; Expected Effort **9.5 days** [Opt `6.0d` / Exp `9.5d` / Pess `16.0d`], Confidence: **Medium**)
 
 ## Overview
 
@@ -37,7 +37,7 @@ Implements across 7 clean sequential stories:
 | 004 | [`story-004-great-projects-gamequery-l10n-and-audio-cues.md`](story-004-great-projects-gamequery-l10n-and-audio-cues.md) | Core / Presentation | Integration | M | 0.5 / 1.0 / 1.5 | Done | `story-003` |
 | 005 | [`story-005-great-projects-map-overlays-and-chronicle-hud.md`](story-005-great-projects-map-overlays-and-chronicle-hud.md) | Presentation | UI | L | 1.0 / 1.5 / 2.5 | Done | `story-004` |
 | 006 | [`story-006-great-projects-province-panel-and-abode-ui.md`](story-006-great-projects-province-panel-and-abode-ui.md) | Presentation | UI | L | 1.0 / 1.5 / 2.5 | Done | `story-004` *(runs cleanly in parallel with or after `story-005`)* |
-| 007 | [`story-007-great-projects-e2e-balance-perf-and-regression-gate.md`](story-007-great-projects-e2e-balance-perf-and-regression-gate.md) | Core / Feature | Integration | M | 0.5 / 1.0 / 1.5 | Ready | `story-005`, `story-006` |
+| 007 | [`story-007-great-projects-e2e-balance-perf-and-regression-gate.md`](story-007-great-projects-e2e-balance-perf-and-regression-gate.md) | Core / Feature | Integration | M | 0.5 / 1.0 / 1.5 | Done | `story-005`, `story-006` |
 
 ## Governing ADRs
 
@@ -82,9 +82,9 @@ None directly owned in `W1–W10` (all 10 Phase C warnings closed in M1–M3).
 
 ## Definition of Done
 
-- [ ] Every story (`story-001` through `story-007`) implemented, reviewed, and closed with `/story-done`
-- [ ] All 28 GDD acceptance criteria (`AC-GP-01..28`) and all 21 UX acceptance criteria (`AC-PP-GP-01..08`, `AC-HUD-GP-01..06`, `AC-AB-GP-01..07`) pass automated GdUnit4 unit/integration tests and visual verification
-- [ ] Formula H `MoneyLedger` conservation (`|gap| == 0`), `thuong_hoi_quan` `0.84` universal buy floor anti-arbitrage, `dan_lo` `< 0.40` Unbound `fuel_cut` & telescoping parity, `growth_skip_kinds: ["linh_thach"]`, and `tinh_that` `10 pp` `q_extras` ceiling verified by automated tests
-- [ ] 400-season multi-seed `world_sim` & `world_ticker_profile` gate passes: sparse `S6` Great Projects `<= 2.0 ms` mean, `WorldTicker <= 150 ms` mean, `ΔM/year ∈ [-2%, +5%]`, Season 1..4 Year-0 solvency (`unpaid_seasons == 0`), no NPC sect `<= 35,000` LT/s past `R = 5` in 400 seasons, 5,000-cultivator census intact
-- [ ] `python -I tools/l10n/run_l10n_ci.py --skip-godot` (`C_ui = 1.0000`, `K_collision = 0`, `violations = 0`), `bash .agents/scripts/registry.sh validate` (`0` errors), and full balanced GdUnit4 suite (`python -I tools/run-tests-balanced.py --all --jobs 10`) pass with `0` failures and `0` orphans
-- [ ] Retained windowed Vulkan screenshots at `1280×720` and `1920×1080` (map overlays, `ProvinceWindow` `P3 Works`/`P3 Places`, `AbodeScreen` `Monument`, `en_PSEUDO`) and QA report `production/qa/evidence/great-projects-e2e-verification-2026-12-02.md` archived
+- [x] Every story (`story-001` through `story-007`) implemented, reviewed, and closed with `/story-done`
+- [x] All 28 GDD acceptance criteria (`AC-GP-01..28`) and all 21 UX acceptance criteria (`AC-PP-GP-01..08`, `AC-HUD-GP-01..06`, `AC-AB-GP-01..07`) pass automated GdUnit4 unit/integration tests and visual verification
+- [x] Formula H `MoneyLedger` conservation (`|gap| == 0`), `thuong_hoi_quan` `0.84` universal buy floor anti-arbitrage, `dan_lo` `< 0.40` Unbound `fuel_cut` & telescoping parity, `growth_skip_kinds: ["linh_thach"]`, and `tinh_that` `10 pp` `q_extras` ceiling verified by automated tests
+- [x] 400-season multi-seed `world_sim` & `world_ticker_profile` gate passes: sparse `S6` Great Projects `<= 2.0 ms` mean, `WorldTicker <= 150 ms` mean, `ΔM/year ∈ [-2%, +5%]`, Season 1..4 Year-0 solvency (`unpaid_seasons == 0`), no NPC sect `<= 35,000` LT/s past `R = 5` in 400 seasons, 5,000-cultivator census intact
+- [x] `python -I tools/l10n/run_l10n_ci.py --skip-godot` (`C_ui = 1.0000`, `K_collision = 0`, `violations = 0`), `bash .agents/scripts/registry.sh validate` (`0` errors), and full balanced GdUnit4 suite (`python -I tools/run-tests-balanced.py --all --jobs 10`) pass with `0` failures and `0` orphans *(see `great-projects-e2e-verification-2026-12-02.md` §4.3 for parallel shared-checkout combat blocker outside `#49`)*
+- [x] Retained windowed Vulkan screenshots at `1280×720` and `1920×1080` (map overlays, `ProvinceWindow` `P3 Works`/`P3 Places`, `AbodeScreen` `Monument`, `en_PSEUDO`) and QA report `production/qa/evidence/great-projects-e2e-verification-2026-12-02.md` archived

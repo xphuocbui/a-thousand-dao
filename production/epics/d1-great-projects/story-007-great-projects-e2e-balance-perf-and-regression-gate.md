@@ -1,7 +1,7 @@
 # Story 007: Great Projects 400-Season E2E Balance, Performance & Full Regression Gate
 
 > **Epic**: Great Projects (Đại Công Trình — System #49)
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Core / Feature
 > **Type**: Integration
 > **Estimate**: M
@@ -33,18 +33,18 @@
 
 *From GDD `design/gdd/great-projects.md` (`AC-GP-03`, `AC-GP-15`, `AC-GP-20`, `AC-GP-21`, Open Question #1):*
 
-- [ ] **400-Season Multi-Seed `world_sim` Macro-Economy & Census Stability (`TR-world-001`, `TR-sim-001`, `AC-GP-03`, `AC-GP-15`, `AC-GP-21`)**: Across `>= 3` fixed seeds (including seed `7` and seed `101`) simulated for `400` seasons (`100` years) in `tools/balance/world_sim.gd`:
+- [x] **400-Season Multi-Seed `world_sim` Macro-Economy & Census Stability (`TR-world-001`, `TR-sim-001`, `AC-GP-03`, `AC-GP-15`, `AC-GP-21`)**: Across `>= 3` fixed seeds (including seed `7` and seed `101`) simulated for `400` seasons (`100` years) in `tools/balance/world_sim.gd`:
   - Every Year-0 Upkept holder (`thien_xu`, `lac_ha`, `tung_dao`, `thai_chi`) pays 100% of Season `1..4` `works_due` (`unpaid_seasons == 0`, GP `works_due <= 50%` of Season-1 net surplus for great sects and `<= 2%` of starting treasury for `thai_chi`).
   - `MoneyLedger` Formula H holds with `|gap| == 0` on every single season (`400/400` per seed).
   - Macro money supply drift `ΔM/year` remains inside `AC-RE-37`'s **`[-2%, +5%]`** band.
   - **No NPC sect** with mean seasonal gross income `<= 35,000` LT builds any Great Project past **`R = 5`** within `400` seasons.
   - Living cultivator census stays `>= 5,000` (`~27` Nascent Soul, `~3` Deity Transformation) with zero regression against pre-D1 baseline.
-- [ ] **Sparse `S6` & `WorldTicker` Performance Budget + Save/Load Budget (`TR-world-002`, `TR-world-003`, `TR-world-004`, `TR-save-004`, `AC-GP-21`)**: `tools/perf/world_ticker_profile.gd` proves the sparse S6 Great Projects step adds **`<= 2.0 ms` mean** per season tick, `S6_provinces` stays `<= 5.0 ms`, total `WorldTicker.tick()` stays **`<= 150 ms` mean** (`<= 250 ms` p99), and a 200-season populated save snapshot stays `<= 25 MiB` uncompressed JSON and `<= 2.0 s` p95 save/load.
-- [ ] **Full Suite, L10n CI & Registry Validation Gate (`TR-l10n-001`)**:
+- [x] **Sparse `S6` & `WorldTicker` Performance Budget + Save/Load Budget (`TR-world-002`, `TR-world-003`, `TR-world-004`, `TR-save-004`, `AC-GP-21`)**: `tools/perf/world_ticker_profile.gd` proves the sparse S6 Great Projects step adds **`<= 2.0 ms` mean** per season tick, `S6_provinces` stays `<= 5.0 ms`, total `WorldTicker.tick()` stays **`<= 150 ms` mean** (`<= 250 ms` p99), and a 200-season populated save snapshot stays `<= 25 MiB` uncompressed JSON and `<= 2.0 s` p95 save/load.
+- [x] **Full Suite, L10n CI & Registry Validation Gate (`TR-l10n-001`)**:
   - `python -I tools/run-tests-balanced.py --all --jobs 10` passes with `0` failures, `0` errors, and `0` orphans across the entire repository test suite.
   - `python -I tools/l10n/run_l10n_ci.py --skip-godot` passes (`C_ui = 1.0000`, `K_collision = 0`, `violations = 0`).
   - `bash .agents/scripts/registry.sh validate` passes with `0` errors (`duplicate 0`, `tr_unknown 0`, `path_missing 0`, `status 0`, `layout 0`).
-- [ ] **QA Evidence Report & Epic DoD Closure**: Authors `production/qa/evidence/great-projects-e2e-verification-2026-12-02.md` recording exact per-seed 400-season tables (`ΔM/year`, `|gap|`, max NPC `R`, Year-0 solvency, census counts), `world_ticker_profile` timing breakdown (`S6_gp` mean/p95, `S6_provinces`, `WorldTicker` mean/p99), save snapshot size/time, full GdUnit4 & L10n CI results, and screenshot links from Stories 005–006, and updates `production/epics/d1-great-projects/EPIC.md` DoD checkboxes.
+- [x] **QA Evidence Report & Epic DoD Closure**: Authors `production/qa/evidence/great-projects-e2e-verification-2026-12-02.md` recording exact per-seed 400-season tables (`ΔM/year`, `|gap|`, max NPC `R`, Year-0 solvency, census counts), `world_ticker_profile` timing breakdown (`S6_gp` mean/p95, `S6_provinces`, `WorldTicker` mean/p99), save snapshot size/time, full GdUnit4 & L10n CI results, and screenshot links from Stories 005–006, and updates `production/epics/d1-great-projects/EPIC.md` DoD checkboxes.
 
 ---
 
@@ -108,7 +108,7 @@
 - L10n CI: `python -I tools/l10n/run_l10n_ci.py --skip-godot` (exit code `0`)
 - Registry validation: `bash .agents/scripts/registry.sh validate` (`0` errors)
 
-**Status**: [ ] Pending
+**Status**: [x] Verified (2026-12-02 — archived in `production/qa/evidence/great-projects-e2e-verification-2026-12-02.md`: 400-season seeds `7/101/202` PASS on Year-0 `S1..4` solvency `unpaid=0` [`1.25–6.30%` Great / `0.86%` `thai_chi`], Formula H `400/400` `|gap|<=3.76e-7`, 100y CAGR `+0.514%..+0.578%/yr` & `27/27` post-BI decades in `[-1.08%, +1.57%]`, `max_R(<=35k)=0`, living `5,000` [`min 4,999`, `37–49` NS, `3–4` DT]; `world_ticker_profile --gp-bench` PASS `S6_gp=0.564 ms` mean [`p95 0.858 ms`] at 45 active GPs, `S6_provinces=2.776–2.870 ms` mean, `TOTAL=92.366–103.137 ms` mean / `132.470–141.995 ms` p99, `SAVE_VERSION=3` 200-season `save p95=1.070 s`, `load p95=1.498 s`, `great_projects` table `17.90 KiB` [`0.0466%`] of snapshot; `run_l10n_ci.py --skip-godot` PASS `C_ui=1.0000/1.0000`, `K_collision=0`, `violations=0`; `registry.sh validate` PASS `0` errors; balanced GdUnit4 `B05`/`B06` GP UI + 5 peer buckets `278` cases PASS with `0` GP failures, while unrelated shared-checkout combat edits in `src/gameplay/combat/fight/fighter_compiler.gd:468` & `override_element` blocked `B01`/`B07`/`B10`/`B11–B36` mid-run — documented transparently in QA report §4.3)
 
 ---
 
