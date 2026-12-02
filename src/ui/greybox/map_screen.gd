@@ -14,6 +14,42 @@ extends Control
 ##
 ## Greybox limits (stated on screen): the LLM is off.
 
+## Dependency-injected localization runtime (set by MapScreen; falls back to HudReadouts.default_loc()).
+var loc: Loc = null
+var _llm: LlmService = null
+var _a11y_live_region: Label = null
+var _last_announced_locale: String = ""
+var _last_locale_switch_ms: float = 0.0
+
+## Returns the active dependency-injected [Loc] runtime owned by this screen.
+func loc_service() -> Loc:
+	return _loc()
+
+## Returns the hidden Godot 4.7.1 AccessKit [constant AccessibilityServer.LIVE_POLITE] live region.
+func a11y_live_region() -> Label:
+	return _a11y_live_region
+
+## Returns the active session's [LlmService] (language synced on boot and on live locale switch).
+func llm_service() -> LlmService:
+	return _llm
+
+## Duration in milliseconds of the most recent live locale switch ([method _on_locale_changed]).
+func last_locale_switch_ms() -> float:
+	return _last_locale_switch_ms
+
+func _loc() -> Loc:
+	return loc if loc != null else HudReadouts.default_loc()
+
+func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
+	return _loc().t(key, params, ctx)
+
+func _t_dyn(raw: String) -> String:
+	return HudReadouts.t_dyn(raw, _loc())
+
+func _exit_tree() -> void:
+	if loc != null and HudReadouts.active_loc() == loc:
+		HudReadouts.set_active_loc(null)
+
 const UI_FILE := "ui_hud"
 const _QuestsWindow := preload("res://src/ui/windows/quests_window.gd")
 const _RefiningWindow := preload("res://src/ui/windows/refining_window.gd")
@@ -202,7 +238,8 @@ var _person_after_fight: bool = true   # GameQuery.known_places of the last refr
 
 
 func _ready() -> void:
-	_args = OS.get_cmdline_user_args()
+	if _args.is_empty():
+		_args = OS.get_cmdline_user_args()
 	# Fullscreen when played (user 2026-11-24: "let's just do fullscreen always"). Not in the project file: there it
 	# overrode the screenshot and demo runs' --windowed --resolution and put them fullscreen on the user's screen.
 	var shot_or_demo: bool = _is_test_run()
@@ -212,9 +249,10 @@ func _ready() -> void:
 	_apply_scale()
 	get_window().size_changed.connect(_apply_scale)
 	_build_layout()
-	_show_loading(tr("Generating the world…"))
+	_show_loading(_t("ui.map.generating_the_world"))
 	var data_dir: String = _arg_value("--data-dir", "res://assets/data")
-	gd = GameData.load_from(data_dir)
+	if gd == null:
+		gd = GameData.load_from(data_dir)
 	var auto_quit_on_err: bool = _is_test_run() or DisplayServer.get_name() == "headless" or _args.has("--quit-on-error")
 	if _handle_startup_data_errors(gd, auto_quit_on_err):
 		return
@@ -248,6 +286,17 @@ func _ready() -> void:
 	_layout_right_rail.call_deferred()
 	_layout_bottom_toolbar.call_deferred()
 	_tips.chain.resolve = func(key: String) -> Dictionary: return TooltipLayer.term_content(gd.file("ui_terms").get("terms", {}), key)
+	if session != null:
+		if _codex_store == null:
+			_codex_store = CodexStore.new(_codex_path())
+		if _achievement_store == null:
+			_achievement_store = AchievementStore.new(_achievements_path())
+		_drain_profile_notices()
+		turn = TurnController.new(session)
+		turn.loc = _loc()
+		_loading.visible = false
+		_refresh()
+		return
 	# Power Rankings runs (rule 13 one season late and worker processes, 2026-11-22); --ratings-off switches its fights
 	# off for this run. Test runs (--demo, --shot-and-quit) default to off, since they press through seasons with no
 	# pause and would wait 40-50 s for every batch (measured 2026-11-23); --ratings-on keeps them on.
@@ -365,6 +414,7 @@ func _drain_profile_notices() -> Array[String]:
 	if not notices.is_empty():
 		_profile_notices_shown.append_array(notices)
 		_show_profile_notice_alert(notices)
+		_announce_polite(_t("a11y.profile_notice", {"notice": " ".join(notices)}))
 	return notices
 
 
@@ -394,7 +444,7 @@ func _show_profile_notice_alert(notices: Array[String]) -> void:
 	panel.add_child(vbox)
 	var title := Label.new()
 	title.name = "ProfileNoticeTitle"
-	title.text = tr("Profile data notice")
+	title.text = _t("ui.map.profile_data_notice")
 	title.add_theme_font_size_override(&"font_size", 18)
 	title.add_theme_color_override("font_color", Color(0.98, 0.84, 0.45, 1.0))
 	vbox.add_child(title)
@@ -411,8 +461,8 @@ func _show_profile_notice_alert(notices: Array[String]) -> void:
 	vbox.add_child(btn_row)
 	var dismiss := Button.new()
 	dismiss.name = "DismissProfileNotice"
-	dismiss.text = tr("Dismiss")
-	TooltipLayer.set_tip(dismiss, tr("Dismiss this profile notice (Esc)"))
+	dismiss.text = _t("ui.common.dismiss")
+	TooltipLayer.set_tip(dismiss, _t("ui.map.dismiss_this_profile_notice_esc"))
 	dismiss.pressed.connect(_dismiss_profile_notice)
 	btn_row.add_child(dismiss)
 	add_child(panel)
@@ -468,19 +518,19 @@ func _shot_and_quit(path: String) -> void:
 	if _args.has("--event-fixture"):   # display only: deterministic Z7 choice event with mixed odds + locked choice
 		turn.window_open = true
 		_centre.show_event({
-			"title": tr("An Ancient Stele by the Mist Gorge"),
-			"text": tr("Half-buried beneath gnarled pines stands a cracked jade stele, its weathered glyphs still humming with old sword-intent.\n\nA thin mist pools around the plinth. Nearby, a forgotten formation stone flickers faintly — enough to reward a careful hand, or wound a reckless one."),
+			"title": _t("ui.map.an_ancient_stele_by_the_mist_gorge"),
+			"text": _t("ui.map.half_buried_beneath_gnarled_pines_stands_a_c"),
 			"choices": [
-				{"label": tr("Trace the outer inscription carefully and withdraw")},
-				{"label": tr("Channel linh lực into the core to awaken the remnant manual")},
-				{"label": tr("Force open the sealed stone chamber beneath the stele")},
-				{"label": tr("Invoke a Kết Đan seal to claim the array intact")},
+				{"label": _t("ui.map.trace_the_outer_inscription_carefully_and_wi")},
+				{"label": _t("ui.map.channel_linh_luc_into_the_core_to_awaken_the")},
+				{"label": _t("ui.map.force_open_the_sealed_stone_chamber_beneath")},
+				{"label": _t("ui.map.invoke_a_ket_an_seal_to_claim_the_array_inta")},
 			],
 		}, [
-			{"ok": true, "chance": 0.84, "text": tr("High chance: steady spirit sense reads the outer glyphs safely."), "reason": ""},
-			{"ok": true, "chance": 0.55, "text": tr("Even chance: success yields deeper insight; backlash drains vitality."), "reason": ""},
-			{"ok": true, "chance": 0.22, "text": tr("Low chance: the guardian array still carries lethal sword-intent."), "reason": ""},
-			{"ok": false, "chance": -1.0, "text": "", "reason": tr("Requires Kết Đan realm or higher.")},
+			{"ok": true, "chance": 0.84, "text": _t("ui.map.high_chance_steady_spirit_sense_reads_the_ou"), "reason": ""},
+			{"ok": true, "chance": 0.55, "text": _t("ui.map.even_chance_success_yields_deeper_insight_ba"), "reason": ""},
+			{"ok": true, "chance": 0.22, "text": _t("ui.map.low_chance_the_guardian_array_still_carries"), "reason": ""},
+			{"ok": false, "chance": -1.0, "text": "", "reason": _t("ui.map.requires_ket_an_realm_or_higher")},
 		])
 		_centre.fit_height()
 		await _frames(4)
@@ -788,7 +838,7 @@ func _shot_and_quit(path: String) -> void:
 					await _frames(2)
 					if tag_k == "beasts_picker" and _mat_picker != null:
 						var pfx: Dictionary = _BeastsWindow.sample_material_picker_view("colony")
-						_mat_picker.call("open_picker", pfx, {"title": tr("Devouring Evolution — Thiết Khải Giáp Trùng (T2 → T3)"), "current_count": 620}, _end_turn)
+						_mat_picker.call("open_picker", pfx, {"title": _t("ui.map.devouring_evolution_thiet_khai_giap_trung_t2"), "current_count": 620}, _end_turn)
 						_mat_picker.call("set_item_qty", "m_tukim", 1)
 						_process_dim()
 						await _frames(2)
@@ -943,7 +993,7 @@ func _shot_and_quit(path: String) -> void:
 					_sync_compact_windows(false)
 					if _settings != null:
 						_settings.set_value("spirit_stone_format", "graded")
-					_stones.show_value(HudReadouts.decompose_lt(999999, "graded", false, true), "▲", tr("Linh thạch") + " " + HudReadouts.format_stones_tooltip(999999))
+					_stones.show_value(HudReadouts.decompose_lt(999999, "graded", false, true), "▲", _t("ui.map.linh_thach") + " " + HudReadouts.format_stones_tooltip(999999))
 					if _market_win != null:
 						_market_win.cfg = _wcfg
 					var mv_cmp: Dictionary = MarketWindow.sample_view("graded", false)
@@ -1043,9 +1093,9 @@ func _shot_and_quit(path: String) -> void:
 					_fight.close_screen()
 					_win.close_panel()
 					var topts: Array = [
-						{"id": "cultivate", "label": tr("Cultivate"), "note": tr("one season here"), "enabled": true},
+						{"id": "cultivate", "label": _t("ui.map.cultivate"), "note": _t("ui.map.one_season_here"), "enabled": true},
 						{
-							"id": "travel:north_city", "label": tr("Travel to Bắc Minh Thành"), "note": tr("market, bounties"), "enabled": true,
+							"id": "travel:north_city", "label": _t("ui.map.travel_to_bac_minh_thanh"), "note": _t("ui.map.market_bounties"), "enabled": true,
 							"travel_talismans": {
 								"held_suc_dia": 2, "held_an_than": 3, "suc_dia_on": true, "an_than_on": true,
 								"is_teleport_array": false, "base_seasons": 2.5, "base_stretches": 5, "base_hazard_pct": 35.0,
@@ -1135,30 +1185,30 @@ func _shot_and_quit(path: String) -> void:
 					_toast_stack.clear_all()
 					_toast_stack.set_deferred_mode(false)
 					var sample_alerts: Array = [
-						{"id": "event_waiting", "group": "blocking", "kind": "modal", "severity": "urgent", "icon_key": "event", "summary": tr("Event waiting: Rival Scout on the Ridge"), "target_window": "event", "escalate_seasons": 0},
-						{"id": "lifespan_low", "group": "warning", "kind": "warning", "severity": "warn", "icon_key": "lifespan", "summary": tr("Little lifespan left (9% remaining)"), "target_window": "character", "target_subject": "lifespan", "escalate_seasons": 2},
-						{"id": "bottleneck_ready", "group": "warning", "kind": "bottleneck", "severity": "warn", "icon_key": "bottleneck", "summary": tr("Cultivation full — breakthrough ready"), "target_window": "character", "target_subject": "cultivation", "escalate_seasons": 2},
-						{"id": "herbs_ripe", "group": "opportunity", "kind": "harvest", "severity": "info", "icon_key": "harvest", "summary": tr("Spirit Field herbs ready to harvest"), "target_window": "abode", "escalate_seasons": 0},
-						{"id": "dao_do_points", "group": "opportunity", "kind": "dao_do", "severity": "info", "icon_key": "dao_do", "summary": tr("Unspent Đạo Đồ points available"), "target_window": "dao_do", "escalate_seasons": 0},
-						{"id": "auction_open", "group": "opportunity", "kind": "market", "severity": "info", "icon_key": "auction", "summary": tr("Triennial Pavilion Auction is open"), "target_window": "market", "escalate_seasons": 0},
+						{"id": "event_waiting", "group": "blocking", "kind": "modal", "severity": "urgent", "icon_key": "event", "summary": _t("ui.map.event_waiting_rival_scout_on_the_ridge"), "target_window": "event", "escalate_seasons": 0},
+						{"id": "lifespan_low", "group": "warning", "kind": "warning", "severity": "warn", "icon_key": "lifespan", "summary": _t("ui.map.little_lifespan_left_9_remaining"), "target_window": "character", "target_subject": "lifespan", "escalate_seasons": 2},
+						{"id": "bottleneck_ready", "group": "warning", "kind": "bottleneck", "severity": "warn", "icon_key": "bottleneck", "summary": _t("ui.map.cultivation_full_breakthrough_ready"), "target_window": "character", "target_subject": "cultivation", "escalate_seasons": 2},
+						{"id": "herbs_ripe", "group": "opportunity", "kind": "harvest", "severity": "info", "icon_key": "harvest", "summary": _t("ui.map.spirit_field_herbs_ready_to_harvest"), "target_window": "abode", "escalate_seasons": 0},
+						{"id": "dao_do_points", "group": "opportunity", "kind": "dao_do", "severity": "info", "icon_key": "dao_do", "summary": _t("ui.map.unspent_ao_o_points_available"), "target_window": "dao_do", "escalate_seasons": 0},
+						{"id": "auction_open", "group": "opportunity", "kind": "market", "severity": "info", "icon_key": "auction", "summary": _t("ui.map.triennial_pavilion_auction_is_open"), "target_window": "market", "escalate_seasons": 0},
 					]
 					var avail_fx: float = 520.0 if _is_compact() else 720.0
 					_alert_row.show_alerts(sample_alerts, _is_compact(), avail_fx)
 					_position_alert_row()
-					turn.check_focus_reason = tr("bottleneck reached")
+					turn.check_focus_reason = _t("ui.map.bottleneck_reached")
 					turn.reminder_alerts = [sample_alerts[3], sample_alerts[4]]
 					_refresh_turn_button()
-					_toast_stack.push_toast({"text": tr("Free action: -120 Linh Thạch · Bought Azure Spirit Seed ×3")})
+					_toast_stack.push_toast({"text": _t("ui.map.free_action_120_linh_thach_bought_azure_spir")})
 					_toast_stack.tick(0.15)
 					_hint_banner.show_hint({
 						"id": "hint_first_focus_turn",
-						"summary": tr("Pick a Season Focus at bottom-right, then press End Turn (Enter)."),
+						"summary": _t("ui.map.pick_a_season_focus_at_bottom_right_then_pre"),
 						"wiki_key": "mua",
 					})
 					_layout_bottom_toolbar()
 				"guidance_plant_plan":
 					_abode_screen.manual_sow_evaluator = func(_pi: int, _hid: String) -> Dictionary:
-						return {"ok": true, "downgrade": true, "b_plan": 2, "b_manual": 1, "warning": tr("Manual sow drops full pill batches from 2 to 1.")}
+						return {"ok": true, "downgrade": true, "b_plan": 2, "b_manual": 1, "warning": _t("ui.map.manual_sow_drops_full_pill_batches_from_2_to")}
 					_open_full_fixture("abode", AbodeScreen.sample_plant_plan_view())
 					_position_alert_row()
 					var ab_node: AbodeScreen = _full.current() as AbodeScreen
@@ -1171,11 +1221,11 @@ func _shot_and_quit(path: String) -> void:
 							sc_ab.scroll_vertical = int(maxf(0.0, sec_pp.get_global_rect().position.y - sc_ab.get_global_rect().position.y + sc_ab.scroll_vertical - 12.0))
 				"guidance_fight_prep_foreseen_vs_ambush_w6":
 					var g_ev := {
-						"title": tr("Ambush on the Misty Ridge"),
-						"text": tr("A rival Foundation disciple blocks the mountain pass with talisman slips tucked inside their sleeve.\n\nCompare a Foreseen confrontation (trial-fight win % with CI_95 & Alarm Array step-up) against a surprised Ambush clash (qualitative rating band ONLY, zero percent odds, plus non-spoiler W6 Talisman caution)."),
+						"title": _t("ui.map.ambush_on_the_misty_ridge"),
+						"text": _t("ui.map.a_rival_foundation_disciple_blocks_the_mount"),
 						"choices": [
-							{"index": 0, "text": tr("Stand and fight (Foreseen duel)"), "label": tr("Stand and fight (Foreseen duel)"), "hint": tr("Foreseen combat — laid formation, simulated trial odds"), "enabled": true},
-							{"index": 1, "text": tr("Break through the flank (Ambush clash)"), "label": tr("Break through the flank (Ambush clash)"), "hint": tr("Ambush combat — qualitative band only, zero percent odds"), "enabled": true},
+							{"index": 0, "text": _t("ui.map.stand_and_fight_foreseen_duel"), "label": _t("ui.map.stand_and_fight_foreseen_duel"), "hint": _t("ui.map.foreseen_combat_laid_formation_simulated_tri"), "enabled": true},
+							{"index": 1, "text": _t("ui.map.break_through_the_flank_ambush_clash"), "label": _t("ui.map.break_through_the_flank_ambush_clash"), "hint": _t("ui.map.ambush_combat_qualitative_band_only_zero_per"), "enabled": true},
 						],
 					}
 					var g_odds := [
@@ -1213,9 +1263,9 @@ func _shot_and_quit(path: String) -> void:
 					TranslationServer.set_locale("vi")
 					if _settings != null:
 						_settings.set_value("spirit_stone_format", "graded")
-					_stones.show_value(HudReadouts.decompose_lt(99999, "graded", false, true), "▲", tr("Linh thạch") + " 99.999")
+					_stones.show_value(HudReadouts.decompose_lt(99999, "graded", false, true), "▲", _t("ui.map.linh_thach") + " 99.999")
 					_box_sect.visible = true
-					_box_sect.show_value("1.240", "▲", tr("Sect contribution"))
+					_box_sect.show_value("1.240", "▲", _t("ui.hud.box.sect"))
 					TooltipLayer.set_tip(_stones, {
 						"title": "Lạc Hà Tông (落霞宗) · Ầ Ấ Ẩ Ẫ Ậ Ự",
 						"fact": "Thiên Nguyên 1204 · Xuân · 9,9Th ▲",
@@ -1237,16 +1287,16 @@ func _shot_and_quit(path: String) -> void:
 					TranslationServer.set_locale("vi")
 					if _settings != null:
 						_settings.set_value("spirit_stone_format", "graded")
-					_stones.show_value(HudReadouts.decompose_lt(999999999, "graded", false, true), "▲", tr("Linh thạch") + " 999.999.999")
+					_stones.show_value(HudReadouts.decompose_lt(999999999, "graded", false, true), "▲", _t("ui.map.linh_thach") + " 999.999.999")
 					_box_sect.visible = true
-					_box_sect.show_value("1.240", "▲", tr("Sect contribution"))
+					_box_sect.show_value("1.240", "▲", _t("ui.hud.box.sect"))
 					_open_window("character", "", "", _end_turn)
 					await _frames(3)
 				"l10n_typo_rel":
 					TranslationServer.set_locale("vi")
 					if _settings != null:
 						_settings.set_value("spirit_stone_format", "graded")
-					_stones.show_value(HudReadouts.decompose_lt(99999, "graded", false, true), "▲", tr("Linh thạch") + " 99.999")
+					_stones.show_value(HudReadouts.decompose_lt(99999, "graded", false, true), "▲", _t("ui.map.linh_thach") + " 99.999")
 					_open_window("relationships", "", "", _end_turn)
 					await _frames(2)
 					var rw_l10n: RelationshipsWindow = _win.window("relationships") as RelationshipsWindow
@@ -1480,6 +1530,7 @@ func _achievements_path() -> String:
 func _new_game(seed_v: int) -> Dictionary:
 	var llm := LlmService.new(gd)
 	llm.enabled = false
+	llm.sync_language(_loc().active_locale())
 	var s := GameSession.new(gd, llm, null, _codex_store, _achievement_store)
 	var grid := ContinentGrid.from_continent(gd)
 	# Test runs (--demo, --shot-and-quit, or --world-cache) reuse the world generated for this seed and these data
@@ -1493,6 +1544,7 @@ func _new_game(seed_v: int) -> Dictionary:
 				print("World loaded from the test cache %s" % cache)
 				return {
 					"session": s,
+					"llm": llm,
 					"result": {
 						"ok": true,
 						"lines": Array((parsed as Dictionary).get("lines", [])),
@@ -1507,19 +1559,20 @@ func _new_game(seed_v: int) -> Dictionary:
 			f.store_string(JSON.stringify({"save": s.to_dict(), "lines": r.get("lines", [])}))
 			f.close()
 			print("World saved to the test cache %s" % cache)
-	return {"session": s, "result": r, "grid": grid}
+	return {"session": s, "llm": llm, "result": r, "grid": grid}
 
 
 ## Off the main thread (a job): starts a fresh playthrough from GameMenu's New Game spec (carries playthrough_mode).
 func _new_game_with_spec(seed_v: int, spec: Dictionary) -> Dictionary:
 	var llm := LlmService.new(gd)
 	llm.enabled = false
+	llm.sync_language(_loc().active_locale())
 	var s := GameSession.new(gd, llm, null, _codex_store, _achievement_store)
 	var clean: Dictionary = spec.duplicate(true)
 	if not clean.has("gender"):
 		clean["gender"] = "male"
 	var r: Dictionary = s.new_game(seed_v, clean)
-	return {"ok": bool(r.get("ok", true)), "session": s, "result": r}
+	return {"ok": bool(r.get("ok", true)), "session": s, "llm": llm, "result": r}
 
 
 ## True when this run plays without Power Rankings' fights: --ratings-off, or a test run without --ratings-on.
@@ -1553,7 +1606,7 @@ func _process(_delta: float) -> void:
 		return
 	var out: Variant = _job.finish()
 	if not (out is Dictionary):
-		out = {"ok": false, "lines": [tr("The game hit an error working this out; nothing was changed by the screen.")], "events": []}
+		out = {"ok": false, "lines": [_t("ui.map.the_game_hit_an_error_working_this_out_nothi")], "events": []}
 	var kind: String = _job_kind
 	_job_kind = ""
 	match kind:
@@ -1591,7 +1644,11 @@ func _on_world_ready(out: Dictionary) -> void:
 	if OS.is_debug_build() and (DisplayServer.get_name() == "headless" or _args.has("--demo") or int(_arg_value("--pan-bench", "0")) > 0 or _args.has("--bench")):
 		print("World ready in %d ms" % (Time.get_ticks_msec() - _world_start_msec))
 	session = out.session
+	_llm = out.get("llm", null) as LlmService
+	if _llm != null:
+		_llm.sync_language(_loc().active_locale())
 	turn = TurnController.new(session)
+	turn.loc = _loc()
 	_autosave_seasons_since = 0
 	CharacterWindow.configure_talent_tiers(GameQuery.talent_tier_map(session))
 	var grid: ContinentGrid = out.grid
@@ -1606,7 +1663,7 @@ func _on_world_ready(out: Dictionary) -> void:
 	var shot: String = _arg_value("--shot-and-quit", "")
 	if not _open_perk_picker_if_pending(false):
 		var init_lines: Array = _append_season_achievement_echo(Array(out.result.get("lines", [])))
-		_centre_summary(tr("A new life"), init_lines)
+		_centre_summary(_t("ui.map.a_new_life"), init_lines)
 	if shot != "":
 		_shot_and_quit.call_deferred(shot)
 
@@ -1700,7 +1757,7 @@ func _build_layout() -> void:
 	cgap.custom_minimum_size = Vector2(6, 0)
 	cgap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.add_child(cgap)
-	for t in [[tr("Wiki (F1): terms, traits, realms, elements, ties"), "wiki"], [tr("Game menu (Esc): save, load, settings, quit"), "menu"]]:
+	for t in [[_t("ui.map.wiki_f1_terms_traits_realms_elements_ties"), "wiki"], [_t("ui.map.game_menu_esc_save_load_settings_quit"), "menu"]]:
 		var b := _make_topbar_icon_button(t[1], t[0])
 		if t[1] == "menu":
 			b.pressed.connect(func(): _open_menu("menu", b))
@@ -1724,7 +1781,7 @@ func _build_layout() -> void:
 	var note := Label.new()
 	note.name = "GreyboxNote"
 	# Discreet compact developer tag tucked strictly above the Z3 portrait frame so it never overlaps map labels.
-	note.text = tr("Dev: ratings off") if _ratings_off() else ""
+	note.text = _t("ui.map.dev_ratings_off") if _ratings_off() else ""
 	note.visible = note.text != ""
 	note.clip_text = false
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1761,7 +1818,7 @@ func _build_layout() -> void:
 	z2.add_theme_constant_override("separation", 4)
 	add_child(z2)
 	_zones.append(z2)
-	_sheet_button.text = tr("Character") + " (C)"
+	_sheet_button.text = _t("ui.map.character") + " (C)"
 	_sheet_button.pressed.connect(_open_sheet)
 	z2.add_child(_sheet_button)
 	_win_buttons["character"] = _sheet_button
@@ -1802,7 +1859,7 @@ func _build_layout() -> void:
 	# Element 7: the portrait is a button; a click (or Enter / gamepad A on it) opens the character sheet.
 	_portrait.custom_minimum_size = Vector2(80, 80)
 	_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	TooltipLayer.set_tip(_portrait, tr("Your character: click to open the sheet (C)"))
+	TooltipLayer.set_tip(_portrait, _t("ui.map.your_character_click_to_open_the_sheet_c"))
 	var face := StyleBoxFlat.new()
 	face.bg_color = Color("#1A100B")
 	face.border_color = Color("#8C6A36")
@@ -1837,7 +1894,7 @@ func _build_layout() -> void:
 	for m in [["Terrain", true, ""], ["Sect", false, ""], ["Qi", false, ""], ["Prices", false, ""],
 			["Development", true, "development"], ["Goods", true, "goods"]]:
 		var b := Button.new()
-		b.text = tr(m[0])
+		b.text = _t_dyn(m[0])
 		b.toggle_mode = true
 		b.button_pressed = m[0] == "Terrain"
 		b.disabled = not m[1]
@@ -1850,17 +1907,17 @@ func _build_layout() -> void:
 			b.pressed.connect(func(): _set_province_mode(mode))
 		var tips := {"Terrain": "Map mode", "Development": "Map mode: provinces by development (built levels and people)",
 			"Goods": "Map mode: provinces by their main good"}
-		TooltipLayer.set_tip(b, tr(tips.get(m[0], "Not in the greybox yet")))
+		TooltipLayer.set_tip(b, _t_dyn(tips.get(m[0], "Not in the greybox yet")))
 		_z4.add_child(b)
-	_zoom_button.text = tr("Region view")
+	_zoom_button.text = _t("ui.map.region_view")
 	_style_z4_button(_zoom_button, false)
-	TooltipLayer.set_tip(_zoom_button, tr("Zoom in around you to see what you can do nearby (+ / −, or the mouse wheel)"))
+	TooltipLayer.set_tip(_zoom_button, _t("ui.map.zoom_in_around_you_to_see_what_you_can_do_ne"))
 	_zoom_button.pressed.connect(_toggle_zoom)
 	_z4.add_child(_zoom_button)
 	# the zoom buttons (hud.md Z4; Map zoom and the political map): +, − about the centre, and the fit
-	for zb in [["−", tr("Zoom out (−, or the wheel)"), func(): _map.zoom_by(1.0 / float(_greybox().get("map_zoom", {}).get("zoom_step", 1.25))), ""],
-			["+", tr("Zoom in (+, or the wheel)"), func(): _map.zoom_by(float(_greybox().get("map_zoom", {}).get("zoom_step", 1.25))), ""],
-			["", tr("The whole continent (0)"), func(): _map.zoom_fit(), "res://assets/icons/ui/zoom_fit.png"]]:
+	for zb in [["−", _t("ui.map.zoom_out_or_the_wheel"), func(): _map.zoom_by(1.0 / float(_greybox().get("map_zoom", {}).get("zoom_step", 1.25))), ""],
+			["+", _t("ui.map.zoom_in_or_the_wheel"), func(): _map.zoom_by(float(_greybox().get("map_zoom", {}).get("zoom_step", 1.25))), ""],
+			["", _t("ui.map.the_whole_continent_0"), func(): _map.zoom_fit(), "res://assets/icons/ui/zoom_fit.png"]]:
 		var b := Button.new()
 		b.text = zb[0]
 		var icon_p: String = str(zb[3])
@@ -1878,19 +1935,19 @@ func _build_layout() -> void:
 		_z4.add_child(b)
 	# element 13's Borders toggle: region and province lines on the painted map, a player setting for all saves (it stays
 	# its own button when the compact layout folds the map modes)
-	_borders_button.text = tr("Borders")
+	_borders_button.text = _t("ui.map.borders")
 	_borders_button.toggle_mode = true
 	_borders_button.button_pressed = true
 	_style_z4_button(_borders_button, true)
-	TooltipLayer.set_tip(_borders_button, tr("Region and province borders on the map (a setting for all saves); the great sects' borders always show"))
+	TooltipLayer.set_tip(_borders_button, _t("ui.map.region_and_province_borders_on_the_map_a_set"))
 	_borders_button.toggled.connect(func(on: bool): if _settings != null: _settings.set_value("borders", on))
 	_z4.add_child(_borders_button)
 	# the Names toggle (user 2026-11-24): every village's name on the map; off, a village is named only on hover
 	var names_button := Button.new()
-	names_button.text = tr("Names")
+	names_button.text = _t("ui.map.names")
 	names_button.toggle_mode = true
 	_style_z4_button(names_button, true)
-	TooltipLayer.set_tip(names_button, tr("Show every village's name on the map (off: a village is named on hover)"))
+	TooltipLayer.set_tip(names_button, _t("ui.map.show_every_village_s_name_on_the_map_off_a_v"))
 	names_button.toggled.connect(func(on: bool): _map.set_all_names(on))
 	_z4.add_child(names_button)
 
@@ -1954,7 +2011,7 @@ func _build_layout() -> void:
 	focus_row.name = "Z5FocusRow"
 	focus_row.add_theme_constant_override("separation", 6)
 	turn_box.add_child(focus_row)
-	TooltipLayer.set_tip(_focus, tr("Season focus: opens the focus comparison"))
+	TooltipLayer.set_tip(_focus, _t("ui.map.season_focus_opens_the_focus_comparison"))
 	_focus.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_focus.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_focus.pressed.connect(func(): _open_comparison(turn.focus, turn.destination_id))
@@ -2007,16 +2064,16 @@ func _build_layout() -> void:
 	seal_btns.add_theme_constant_override("v_separation", 4)
 	_sealing_strip.add_child(seal_btns)
 	_sealing_stop_btn.name = "Z5SealingStopBtn"
-	_sealing_stop_btn.text = tr("Stop (Esc)")
+	_sealing_stop_btn.text = _t("ui.map.stop_esc")
 	_sealing_stop_btn.custom_minimum_size = Vector2(88, 36)
 	_sealing_stop_btn.pressed.connect(func():
 		if session != null and not _busy():
 			session.multi_latch_stop()
 			_refresh_turn_button())
-	TooltipLayer.set_tip(_sealing_stop_btn, tr("Latch Stop so sealing pauses at the next season boundary (Esc / B)."))
+	TooltipLayer.set_tip(_sealing_stop_btn, _t("ui.map.latch_stop_so_sealing_pauses_at_the_next_sea"))
 	seal_btns.add_child(_sealing_stop_btn)
 	_sealing_step_btn.name = "Z5SealingStepBtn"
-	_sealing_step_btn.text = tr("Advance Season")
+	_sealing_step_btn.text = _t("ui.map.advance_season")
 	_sealing_step_btn.custom_minimum_size = Vector2(120, 36)
 	_sealing_step_btn.pressed.connect(func():
 		if session != null and not _busy():
@@ -2025,16 +2082,16 @@ func _build_layout() -> void:
 				_on_window_action("talismans", "multi_continue", [])
 			else:
 				_on_window_action("talismans", "multi_step", []))
-	TooltipLayer.set_tip(_sealing_step_btn, tr("Advance one season of the active Talisman Treasure sealing job."))
+	TooltipLayer.set_tip(_sealing_step_btn, _t("ui.map.advance_one_season_of_the_active_talisman_tr"))
 	seal_btns.add_child(_sealing_step_btn)
 	_sealing_inspect_btn.name = "Z5SealingInspectBtn"
-	_sealing_inspect_btn.text = tr("Inspect…")
+	_sealing_inspect_btn.text = _t("ui.map.inspect")
 	_sealing_inspect_btn.custom_minimum_size = Vector2(84, 36)
 	_sealing_inspect_btn.pressed.connect(func(): _open_full("talismans", "tab:2|return:map"))
-	TooltipLayer.set_tip(_sealing_inspect_btn, tr("Open the Talisman Workshop Seal tab to inspect escrowed ink and materials."))
+	TooltipLayer.set_tip(_sealing_inspect_btn, _t("ui.map.open_the_talisman_workshop_seal_tab_to_inspe"))
 	seal_btns.add_child(_sealing_inspect_btn)
 	_sealing_cancel_btn.name = "Z5SealingCancelBtn"
-	_sealing_cancel_btn.text = tr("Cancel Sealing")
+	_sealing_cancel_btn.text = _t("ui.map.cancel_sealing")
 	_sealing_cancel_btn.custom_minimum_size = Vector2(120, 36)
 	_sealing_cancel_btn.pressed.connect(func():
 		if session == null or _busy():
@@ -2045,7 +2102,7 @@ func _build_layout() -> void:
 		else:
 			_sealing_cancel_armed = false
 			_on_window_action("talismans", "cancel_sealing_job", [{"enforce_look_only": true}]))
-	TooltipLayer.set_tip(_sealing_cancel_btn, tr("Confirm in place: cancels the active sealing job and refunds 100% of escrowed materials and ink."))
+	TooltipLayer.set_tip(_sealing_cancel_btn, _t("ui.map.confirm_in_place_cancels_the_active_sealing"))
 	seal_btns.add_child(_sealing_cancel_btn)
 
 	# Z5 Active Multi-Season Progress Strip (ClosedDoor / RetreatUntilRipe; guidance-layer.md Rule 7, AC-GL-26)
@@ -2067,22 +2124,22 @@ func _build_layout() -> void:
 	multi_btns.add_theme_constant_override("v_separation", 4)
 	_multi_strip.add_child(multi_btns)
 	_multi_stop_btn.name = "Z5MultiStopBtn"
-	_multi_stop_btn.text = tr("Stop (Esc)")
+	_multi_stop_btn.text = _t("ui.map.stop_esc")
 	_multi_stop_btn.custom_minimum_size = Vector2(88, 34)
 	_multi_stop_btn.pressed.connect(_latch_multi_stop)
-	TooltipLayer.set_tip(_multi_stop_btn, tr("Latch Stop so seclusion pauses cleanly at the next season boundary (Esc)."))
+	TooltipLayer.set_tip(_multi_stop_btn, _t("ui.map.latch_stop_so_seclusion_pauses_cleanly_at_th"))
 	multi_btns.add_child(_multi_stop_btn)
 	_multi_step_btn.name = "Z5MultiStepBtn"
-	_multi_step_btn.text = tr("Advance Season")
+	_multi_step_btn.text = _t("ui.map.advance_season")
 	_multi_step_btn.custom_minimum_size = Vector2(116, 34)
 	_multi_step_btn.pressed.connect(_step_or_continue_multi)
-	TooltipLayer.set_tip(_multi_step_btn, tr("Advance or resume the active multi-season seclusion."))
+	TooltipLayer.set_tip(_multi_step_btn, _t("ui.map.advance_or_resume_the_active_multi_season_se"))
 	multi_btns.add_child(_multi_step_btn)
 	_multi_end_btn.name = "Z5MultiEndBtn"
-	_multi_end_btn.text = tr("End Seclusion")
+	_multi_end_btn.text = _t("ui.map.end_seclusion")
 	_multi_end_btn.custom_minimum_size = Vector2(96, 34)
 	_multi_end_btn.pressed.connect(_end_multi_early)
-	TooltipLayer.set_tip(_multi_end_btn, tr("End this multi-season run now and view the Seclusion Digest."))
+	TooltipLayer.set_tip(_multi_end_btn, _t("ui.map.end_this_multi_season_run_now_and_view_the_s"))
 	multi_btns.add_child(_multi_end_btn)
 
 	# Z6 panel
@@ -2345,7 +2402,8 @@ func _refresh() -> void:
 		return
 	var snap: Dictionary = StateSnapshot.take(session)
 	var clock: Dictionary = GameQuery.clock(session)
-	_season.text = tr("%s, year %d") % [str(clock.season_name), int(clock.year)]   # element 3's short form; the date on hover
+	var season_lbl: String = _loc().fmt.season_name(int(clock.get("season", 0)))
+	_season.text = _t("ui.map.year", {"p0": season_lbl, "p1": int(clock.year)})   # element 3's short form; the date on hover
 	# the cartouche grows with its text, so a long season name or year is never cut by the wiki button (weak-point
 	# review 2026-11-24 #8: "date clipped by the buttons"): icon 28 + gap 6 + text + the art's 22 px rims, plus air
 	_cartouche.custom_minimum_size.x = maxf(170.0, _season.get_minimum_size().x + 28.0 + 6.0 + 44.0 + 16.0)
@@ -2417,19 +2475,19 @@ func _refresh_boxes(snap: Dictionary) -> void:
 		return HudReadouts.change_mark(d, decimals) if compact else HudReadouts.change_text(d, decimals, suffix)
 	var said := func(d: float, decimals: int = 0) -> String:
 		var t: String = HudReadouts.change_text(d, decimals)
-		return "" if t == "" else (", " + (tr("up %s this season") if d > 0.0 else tr("down %s this season")) % t.substr(3))
+		return "" if t == "" else (", " + _t("ui.map.up_s_this_season" if d > 0.0 else "ui.map.down_s_this_season", {"p0": t.substr(3)}))
 	var short := func(n: float) -> String: return HudReadouts.short_number(n)
 	var d: float = delta.call("stones")
 	var sfmt: String = _stone_format()
 	var stones_disp: String = HudReadouts.decompose_lt(float(snap.linh_thach), sfmt, false, true)
-	_stones.show_value(stones_disp, shown.call(d), tr("Linh thạch") + " " + HudReadouts.format_stones_tooltip(float(snap.linh_thach)) + said.call(d))
+	_stones.show_value(stones_disp, shown.call(d), _t("ui.hud.box.stones") + " " + HudReadouts.format_stones_tooltip(float(snap.linh_thach)) + said.call(d))
 	d = delta.call("lifespan")
 	var adv_cfg: Dictionary = gd.file("session_advisor") if (gd != null and gd.registry != null and gd.registry.has_file("session_advisor")) else {}
 	var life_sev: String = lifespan_severity_for(float(snap.age), float(snap.lifespan), adv_cfg)
 	var warn: bool = life_sev != "none"
 	var left: String = HudReadouts.years_left_text(float(snap.age), float(snap.lifespan))
 	var warn_mark: String = " (!!)" if life_sev == "urgent" else (" (!)" if life_sev == "warn" else "")
-	_box_life.show_value(left + warn_mark, shown.call(d, 0, " y"), tr("Lifespan") + " " + left + said.call(d) + ((", " + tr("little lifespan left")) if warn else ""))
+	_box_life.show_value(left + warn_mark, shown.call(d, 0, " y"), _t("ui.hud.box.lifespan") + " " + left + said.call(d) + ((", " + _t("ui.map.little_lifespan_left")) if warn else ""))
 	var life_col_key: String = "cinnabar_light" if life_sev == "urgent" else "amber_wood"
 	var life_col_fallback: Color = Color(0.91, 0.54, 0.47) if life_sev == "urgent" else Color(0.88, 0.63, 0.25)
 	_box_life.set_warning(warn, Color.from_string(str(_cfg.get("theme", {}).get("palette", {}).get(life_col_key, "")), life_col_fallback))
@@ -2437,17 +2495,17 @@ func _refresh_boxes(snap: Dictionary) -> void:
 	var rate: float = 0.0 if bool(res.held) else float(res.rate_pct)   # held: no change (its tooltip says why)
 	var rate_str: String = HudReadouts.change_text(rate, 1, "%")
 	_box_cult.show_value(str(snap.realm_label) + "  " + pct, rate_str,
-		tr("Cultivation:") + " %s, %s" % [str(snap.realm_label), pct] + ((", " + tr("up %s a season here") % rate_str.substr(3)) if rate_str != "" else ""))
+		_t("ui.hud.box.cultivation") + " %s, %s" % [str(snap.realm_label), pct] + ((", " + _t("ui.map.up_a_season_here", {"p0": rate_str.substr(3)})) if rate_str != "" else ""))
 	_box_cult.bar.value = HudReadouts.cultivation_share(float(snap.tu_vi), req) * 100.0
 	if int(res.power) < 0:
-		_box_power.show_value("—", "", tr("Rating: not rated yet"))
+		_box_power.show_value("—", "", _t("ui.map.rating_not_rated_yet"))
 		if compact and not icon_only:
 			_box_power.set_width(82.0)
 	else:
 		d = delta.call("power")
 		var pn: String = ("~" if bool(res.provisional) else "") + short.call(float(res.power))
-		_box_power.show_value(pn, shown.call(d), tr("Rating") + " " + pn + said.call(d))
-	_box_renown.show_value("—", "", tr("Renown: not tracked yet"))
+		_box_power.show_value(pn, shown.call(d), _t("ui.hud.box.power") + " " + pn + said.call(d))
+	_box_renown.show_value("—", "", _t("ui.map.renown_not_tracked_yet"))
 	if compact and not icon_only:
 		_box_renown.set_width(82.0)
 	_box_sect.visible = bool(res.in_sect)
@@ -2455,7 +2513,7 @@ func _refresh_boxes(snap: Dictionary) -> void:
 		_sect_divider.visible = bool(res.in_sect)
 	if bool(res.in_sect):
 		d = delta.call("contribution")
-		_box_sect.show_value(short.call(float(res.contribution)), shown.call(d), tr("Sect contribution") + " " + HudReadouts.stones_text(float(res.contribution)) + said.call(d))
+		_box_sect.show_value(short.call(float(res.contribution)), shown.call(d), _t("ui.hud.box.sect") + " " + HudReadouts.stones_text(float(res.contribution)) + said.call(d))
 
 
 ## Z1's art and sizes from ui_hud.json "topbar" (art bible 7.13): the strip, sockets, dividers, cartouche, the six
@@ -2508,36 +2566,36 @@ func _is_compact() -> bool:
 
 
 func _refresh_focus() -> void:
-	_focus.text = tr("Focus:") + " " + turn.focus_label() + "  ▾"
-	_zoom_button.text = tr("Continent view") if _map.is_region_zoom() else tr("Region view")
+	_focus.text = _t("ui.map.focus") + " " + turn.focus_label() + "  ▾"
+	_zoom_button.text = _t("ui.map.continent_view") if _map.is_region_zoom() else _t("ui.map.region_view")
 	_layout_bottom_toolbar.call_deferred()
 
 
 func _refresh_turn_button() -> void:
 	if _is_ended_playthrough():
-		_end_turn.text = tr("Life ended")
+		_end_turn.text = _t("ui.map.life_ended")
 		_end_turn.disabled = true
 		_focus.disabled = true
-		TooltipLayer.set_tip(_end_turn, tr("This life has ended. Open Game Menu for New Game or Load Game."))
-		_turn_note.text = tr("This life has ended — viewing chronicle and world in read-only mode.")
+		TooltipLayer.set_tip(_end_turn, _t("ui.map.this_life_has_ended_open_game_menu_for_new_g"))
+		_turn_note.text = _t("ui.map.this_life_has_ended_viewing_chronicle_and_wo")
 		_turn_note.visible = true
 		return
 	_end_turn.disabled = false
 	_focus.disabled = false
 	if session != null and not _busy() and session.has_pending_mercy() and not session.has_pending_event():
-		_end_turn.text = tr("Mercy waiting")
-		TooltipLayer.set_tip(_end_turn, tr("Decide whether to spare or kill your defeated foe first."))
+		_end_turn.text = _t("ui.map.mercy_waiting")
+		TooltipLayer.set_tip(_end_turn, _t("ui.map.decide_whether_to_spare_or_kill_your_defeate"))
 		_turn_note.text = turn.fallback_note
 		return
 	_end_turn.text = turn.button_label()
 	var g: Dictionary = turn.gate()
-	TooltipLayer.set_tip(_end_turn, g.reason if not g.ok else tr("End the season (Enter)"))
+	TooltipLayer.set_tip(_end_turn, g.reason if not g.ok else _t("ui.map.end_the_season_enter"))
 	_turn_note.text = turn.fallback_note
 	_turn_note.visible = _turn_note.text != ""
 	var rem_n: int = turn.reminder_count()
 	_reminder_pip.visible = rem_n > 0 and not _is_ended_playthrough()
 	if _reminder_pip.visible:
-		_reminder_pip_lbl.text = tr("· %d") % rem_n
+		_reminder_pip_lbl.text = _t("ui.map.label", {"p0": rem_n})
 		TooltipLayer.set_tip(_reminder_pip, turn.reminder_tooltip())
 	_refresh_sealing_strip()
 	_refresh_multi_strip()
@@ -2566,12 +2624,12 @@ func _refresh_sealing_strip() -> void:
 	_sealing_bar.max_value = float(tot_s)
 	_sealing_bar.value = float(done_s)
 	var stop_latched: bool = bool(sj.get("stop_latched", false))
-	_sealing_stop_btn.text = tr("Stop Latched") if stop_latched else tr("Stop (Esc)")
+	_sealing_stop_btn.text = _t("ui.map.stop_latched") if stop_latched else _t("ui.map.stop_esc")
 	_sealing_stop_btn.disabled = stop_latched
 	var paused: bool = bool(sj.get("paused", false))
-	_sealing_step_btn.text = tr("Continue Sealing") if paused else tr("Advance Season")
+	_sealing_step_btn.text = _t("ui.map.continue_sealing") if paused else _t("ui.map.advance_season")
 	_sealing_step_btn.disabled = not bool(sj.get("can_continue", false))
-	_sealing_cancel_btn.text = tr("Confirm Cancel") if _sealing_cancel_armed else tr("Cancel Sealing")
+	_sealing_cancel_btn.text = _t("ui.map.confirm_cancel") if _sealing_cancel_armed else _t("ui.map.cancel_sealing")
 	_sealing_cancel_btn.disabled = not bool(sj.get("can_cancel", false))
 
 
@@ -2716,7 +2774,7 @@ func _sect_member_fixture() -> Dictionary:
 		"top": nxt_rank == "",
 		"reachable": nxt_rank != "",
 		"cost": need_contrib,
-		"missing": [tr("needs %d contribution (have %d)") % [need_contrib, cur_contrib]],
+		"missing": [_t("ui.map.needs_contribution_have", {"p0": need_contrib, "p1": cur_contrib})],
 		"gate": [
 			{"label": "realm", "have": need_realm, "need": need_realm, "met": true},
 			{"label": "contribution", "have": cur_contrib, "need": need_contrib, "met": false},
@@ -2758,7 +2816,7 @@ func _sect_member_fixture() -> Dictionary:
 		else:
 			item["known"] = false
 			item["ok"] = false
-			item["reason"] = tr("Requires %s rank") % str(item.get("rank_name", ""))
+			item["reason"] = _t("ui.map.requires_rank", {"p0": str(item.get("rank_name", ""))})
 		teach[i] = item
 	chosen["teaching"] = teach
 	return chosen
@@ -2769,7 +2827,7 @@ func _set_hud_portrait(f: Dictionary) -> void:
 	var t: Texture2D = PortraitPicker.texture_for(f)
 	if t == null:   # no portrait: the obvious placeholder (.claude/rules/ui-code.md, user 2026-11-24)
 		t = PlaceholderArt.texture()
-		TooltipLayer.set_tip(_portrait, tr("PLACEHOLDER") + " · " + tr("No portrait yet"))
+		TooltipLayer.set_tip(_portrait, _t("ui.map.placeholder") + " · " + _t("ui.map.no_portrait_yet"))
 	if t == _hud_portrait_src and _portrait.icon != null:
 		return
 	_hud_portrait_src = t
@@ -2788,11 +2846,11 @@ func _bubbles(places: Array, here_id: String, here_tile: Vector2i) -> Array:
 	_set_hud_portrait(c.get("portrait", {}))
 	if here_tile.x >= 0:
 		out.append({"kind": "player", "place_id": here_id, "tile": here_tile, "player_tex": ptex,
-			"tooltip": "%s — %s — %s (%s)" % [c.name, c.realm_label, str(GameQuery.here(session).get("name", "")), tr("click: character sheet")]})
+			"tooltip": "%s — %s — %s (%s)" % [c.name, c.realm_label, str(GameQuery.here(session).get("name", "")), _t("ui.map.click_character_sheet")]})
 	var home: Dictionary = GameQuery.place(session, str(c.home_id)) if str(c.home_id) != "" else {}
 	if not home.is_empty() and home.has("tile"):
 		out.append({"kind": "abode", "place_id": str(c.home_id), "tile": Vector2i(int(home.tile[0]), int(home.tile[1])),
-			"tooltip": tr("Your abode at") + " " + str(home.name) + " (" + tr("click: open it") + ")"})
+			"tooltip": _t("ui.map.your_abode_at") + " " + str(home.name) + " (" + _t("ui.map.click_open_it") + ")"})
 	var known: Dictionary = {}
 	var by_id: Dictionary = {}
 	for pl in places:
@@ -2815,11 +2873,11 @@ func _bubbles(places: Array, here_id: String, here_tile: Vector2i) -> Array:
 		if pl.is_empty():
 			continue
 		var name: String = str(pl.name)
-		var away: String = tr("here") if b.place_id == here_id else (tr("%.1f season(s) away") % float(b.seasons))
+		var away: String = _t("ui.map.here") if b.place_id == here_id else (_t("ui.map.season_s_away", {"p0": ("%.1f" % (float(b.seasons)))}))
 		var tip: String = "%s — %s, %s" % [_kind_name(b.kind, int(b.count)), name, away]
 		var lock: bool = locked and b.place_id == here_id and BubbleModel.is_free_here(b.kind) and b.kind == "market"
 		if lock:
-			tip += " — " + tr("locked while an event waits (look only)")
+			tip += " — " + _t("ui.map.locked_while_an_event_waits_look_only")
 		out.append({"kind": b.kind, "place_id": b.place_id, "count": b.count, "tile": pl.tile, "tooltip": tip, "locked": lock})
 	return out
 
@@ -2923,7 +2981,7 @@ func _open_place_details(place_id: String) -> void:
 	lines.append_array(GameQuery.place_lines(session, place_id))
 	_places.close_panel()
 	_sync_compact_windows(false)
-	_panel.open_panel(tr("Place"), lines, _places_button, _map.place_art(int(rec.get("continent_id", -1))))
+	_panel.open_panel(_t("ui.map.place"), lines, _places_button, _map.place_art(int(rec.get("continent_id", -1))))
 
 
 ## Opens the province panel on province [param province_id] (a click on open land; design/ux/province-panel.md).
@@ -2981,14 +3039,14 @@ func _update_mode_legend(mode: String) -> void:
 	row.add_theme_constant_override("separation", 6)
 	_mode_legend.add_child(row)
 	var title := Label.new()
-	title.text = tr("Dev:") if mode == "development" else tr("Goods:")
+	title.text = _t("ui.map.dev") if mode == "development" else _t("ui.map.goods")
 	title.add_theme_font_size_override("font_size", 11)
 	title.add_theme_color_override("font_color", Color("#E8C87A"))
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(title)
 	if mode == "development":
 		var low_lbl := Label.new()
-		low_lbl.text = tr("Low")
+		low_lbl.text = _t("ui.map.low")
 		low_lbl.add_theme_font_size_override("font_size", 11)
 		low_lbl.add_theme_color_override("font_color", Color("#E8D9B5"))
 		low_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -3008,7 +3066,7 @@ func _update_mode_legend(mode: String) -> void:
 			grad.draw_rect(Rect2(Vector2.ZERO, grad.size), Color("#C9A25A", 0.85), false, 1.0))
 		row.add_child(grad)
 		var high_lbl := Label.new()
-		high_lbl.text = tr("High")
+		high_lbl.text = _t("ui.map.high")
 		high_lbl.add_theme_font_size_override("font_size", 11)
 		high_lbl.add_theme_color_override("font_color", Color("#E8D9B5"))
 		high_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -3016,10 +3074,10 @@ func _update_mode_legend(mode: String) -> void:
 	else:
 		var gpal: Dictionary = MapView.goods_palette(_map.is_colourblind())
 		var entries: Array = [
-			[gpal["herb"], tr("Herbs")],
-			[gpal["ore"], tr("Ore")],
-			[gpal["beast"], tr("Beasts")],
-			[gpal["special"], tr("Specialties")],
+			[gpal["herb"], _t("ui.map.herbs")],
+			[gpal["ore"], _t("ui.map.ore")],
+			[gpal["beast"], _t("ui.map.beasts")],
+			[gpal["special"], _t("ui.map.specialties")],
 		]
 		for entry in entries:
 			var item := HBoxContainer.new()
@@ -3056,11 +3114,11 @@ func _open_place_by_continent_id(cid: int) -> void:
 
 func _kind_name(kind: String, count: int) -> String:
 	match kind:
-		"market": return tr("Market")
-		"sect": return tr("Sect")
-		"work": return tr("Missions and bounties")
-		"people": return tr("People here") + " (%d)" % count
-		"explore": return tr("Explore")
+		"market": return _t("ui.map.market")
+		"sect": return _t("ui.map.sect")
+		"work": return _t("ui.map.missions_and_bounties")
+		"people": return _t("ui.map.people_here") + " (%d)" % count
+		"explore": return _t("ui.map.explore")
 	return kind
 
 
@@ -3103,7 +3161,7 @@ func _on_bubble_pressed(kind: String, place_id: String) -> void:
 			return
 		"abode":
 			if _is_ended_playthrough():
-				_toast_or_note(tr("This life has ended; actions are disabled in read-only mode."))
+				_toast_or_note(_t("ui.map.this_life_has_ended_actions_are_disabled_in"))
 				return
 			_open_full("abode")   # the abode screen (design/ux/abode-screen.md)
 			return
@@ -3141,7 +3199,7 @@ func _open_market(place_id: String, section: String = "") -> void:
 
 ## The market's current stock, read only (kept for legacy callers; TextPanel renders the empty-stock notice itself).
 func _market_lines(place_id: String) -> Array:
-	var lines: Array = [tr("The trade window is not in the greybox yet."), ""]
+	var lines: Array = [_t("ui.map.the_trade_window_is_not_in_the_greybox_yet"), ""]
 	lines.append_array(GameQuery.market_lines(session, place_id))
 	return lines
 
@@ -3186,7 +3244,7 @@ func _open_people_here(place_id: String) -> void:
 				entry["attitude"] = int(pv.get("attitude", 0))
 		cards.append(entry)
 	_panel.open_people_here({
-		"title": tr("People here"),
+		"title": _t("ui.map.people_here"),
 		"place_name": str(place_rec.get("name", "")),
 		"locked": session.has_pending_event(),
 		"people": cards,
@@ -3206,7 +3264,7 @@ func _open_person(person_id: String, opener: Control) -> void:
 		return
 	var v: Dictionary = GameQuery.person(session, person_id)
 	if v.is_empty():
-		_panel.open_panel(tr("Person"), [tr("No record of this person.")], opener)
+		_panel.open_panel(_t("ui.map.person"), [_t("ui.map.no_record_of_this_person")], opener)
 		return
 	if bool(v.get("is_player", false)):
 		_open_sheet_from(opener)
@@ -3248,12 +3306,12 @@ func _open_practice_fight(person_id: String) -> void:
 		return
 	var f: Dictionary = GameQuery.practice_fight(session, person_id)
 	if not bool(f.get("ok", false)):
-		_win.show_reply([str(f.get("reason", tr("The fight could not run.")))])
+		_win.show_reply([str(f.get("reason", _t("ui.map.the_fight_could_not_run")))])
 		return
 	_tips.close_all()
 	_fight_person = person_id   # the sheet steps aside while the fight plays; it comes back when the fight screen closes
 	_win.close_panel()
-	_fight.open_fight(f, tr("Practice fight (a preview: nothing changes)"))
+	_fight.open_fight(f, _t("ui.map.practice_fight_a_preview_nothing_changes"))
 
 
 ## Executes an NPC Interaction & Dialogue (#30) verb through GameSession.interact on the worker thread.
@@ -3261,7 +3319,7 @@ func _on_verb(person_id: String, verb_id: String, params: Dictionary = {}) -> vo
 	if _busy() or person_id == "" or verb_id == "":
 		return
 	if _is_ended_playthrough():
-		_toast_or_note(tr("This life has ended; actions are disabled in read-only mode."))
+		_toast_or_note(_t("ui.map.this_life_has_ended_actions_are_disabled_in"))
 		return
 	_job_kind = "interact"
 	_talk_target = person_id
@@ -3289,7 +3347,7 @@ func _on_interact_done(result: Dictionary) -> void:
 		_tips.close_all()
 		_fight_person = _talk_target
 		_win.close_panel()
-		_fight.open_fight(result.fight_view, tr("Spar (non-lethal foreseen fight)"))
+		_fight.open_fight(result.fight_view, _t("ui.map.spar_non_lethal_foreseen_fight"))
 
 
 func _on_talk_done(result: Dictionary) -> void:
@@ -3301,7 +3359,7 @@ func _on_talk_done(result: Dictionary) -> void:
 
 
 func _people_lines(place_id: String) -> Array:
-	var lines: Array = [tr("Person cards are not in the greybox yet."), ""]
+	var lines: Array = [_t("ui.map.person_cards_are_not_in_the_greybox_yet"), ""]
 	for x in GameQuery.people_met_at(session, place_id):
 		lines.append(str(x.line))
 	return lines
@@ -3312,12 +3370,12 @@ func _open_comparison(preselect: String, travel_place: String) -> void:
 	if _busy() or session.has_pending_event() or session.has_pending_mercy():
 		return
 	if _is_ended_playthrough():
-		_toast_or_note(tr("This life has ended; actions are disabled in read-only mode."))
+		_toast_or_note(_t("ui.map.this_life_has_ended_actions_are_disabled_in"))
 		return
 	var fy: Dictionary = GameQuery.season_focus_yield(session)
 	var tax_note: String = ""
 	if float(fy.get("used", 0.0)) > 0.0:
-		tax_note = tr(" (%d%% yield — %.2f season spent)") % [int(fy.get("pct", 100)), float(fy.get("used", 0.0))]
+		tax_note = _t("ui.map.yield_season_spent", {"p0": int(fy.get("pct", 100)), "p1": ("%.2f" % (float(fy.get("used", 0.0))))})
 	var dest: String = travel_place if travel_place != "" else turn.destination_id
 	var fp_all: Dictionary = GameQuery.focus_previews(session, {
 		"travel_dest_id": dest,
@@ -3327,20 +3385,20 @@ func _open_comparison(preselect: String, travel_place: String) -> void:
 	var fp_map: Dictionary = Dictionary(fp_all.get("focuses", {}))
 	var rb_of := func(fname: String) -> String:
 		return str(Dictionary(fp_map.get(fname, {})).get("risk_band", ""))
-	var opts: Array = [{"id": TurnController.FOCUS_CULTIVATE, "label": tr("Cultivate"), "note": tr("one season here") + tax_note, "enabled": true, "risk_band": rb_of.call("Cultivate")}]
-	opts.append({"id": TurnController.FOCUS_EXPLORE, "label": tr("Explore"), "note": tr("search this place for a season") + tax_note, "enabled": true, "risk_band": rb_of.call("Explore")})
+	var opts: Array = [{"id": TurnController.FOCUS_CULTIVATE, "label": _t("ui.map.cultivate"), "note": _t("ui.map.one_season_here") + tax_note, "enabled": true, "risk_band": rb_of.call("Cultivate")}]
+	opts.append({"id": TurnController.FOCUS_EXPLORE, "label": _t("ui.map.explore"), "note": _t("ui.map.search_this_place_for_a_season") + tax_note, "enabled": true, "risk_band": rb_of.call("Explore")})
 	var work: bool = Advisor.can_work_here(session)
-	opts.append({"id": TurnController.FOCUS_MISSION, "label": tr("Mission"), "note": tr("a mission or bounty here") + tax_note, "enabled": work, "risk_band": rb_of.call("Mission"),
-		"reason": tr("No work here: go to your sect's headquarters or a town or city with bounties.")})
+	opts.append({"id": TurnController.FOCUS_MISSION, "label": _t("ui.map.mission"), "note": _t("ui.map.a_mission_or_bounty_here") + tax_note, "enabled": work, "risk_band": rb_of.call("Mission"),
+		"reason": _t("ui.map.no_work_here_go_to_your_sect_s_headquarters")})
 	if dest != "":
 		var rec: Dictionary = GameQuery.place(session, dest)
 		var what: Array = []
 		if bool(rec.get("market", false)):
-			what.append(tr("market"))
+			what.append(_t("ui.map.market_2"))
 		if str(rec.get("sect_id", "")) != "":
-			what.append(tr("sect"))
+			what.append(_t("ui.map.sect_2"))
 		if bool(rec.get("bounties", false)):
-			what.append(tr("bounties"))
+			what.append(_t("ui.map.bounties"))
 		var travel_note: String = ", ".join(what)
 		if tax_note != "":
 			travel_note = (travel_note + tax_note) if travel_note != "" else tax_note.strip_edges()
@@ -3350,7 +3408,7 @@ func _open_comparison(preselect: String, travel_place: String) -> void:
 		var tr_t: Dictionary = Dictionary(util_t.get("travel", {}))
 		var travel_opt: Dictionary = {
 			"id": TurnController.FOCUS_TRAVEL + ":" + dest,
-			"label": tr("Travel to") + " " + str(rec.get("name", dest)),
+			"label": _t("ui.map.travel_to") + " " + str(rec.get("name", dest)),
 			"note": travel_note,
 			"enabled": true,
 			"risk_band": rb_of.call("Travel"),
@@ -3372,20 +3430,20 @@ func _open_comparison(preselect: String, travel_place: String) -> void:
 	var cd_can: Dictionary = Dictionary(cd_fp.get("can_do", {}))
 	opts.append({
 		"id": TurnController.FOCUS_CLOSED_DOOR,
-		"label": tr("Closed-Door Retreat (%d yr)") % turn.closed_door_years,
-		"note": tr("multi-season seclusion · pauses on stops or Esc") + tax_note,
+		"label": _t("ui.map.closed_door_retreat_yr", {"p0": turn.closed_door_years}),
+		"note": _t("ui.map.multi_season_seclusion_pauses_on_stops_or_es") + tax_note,
 		"enabled": bool(cd_can.get("ok", true)),
-		"reason": str(cd_can.get("reason", tr("Must be at home or your sect with enough lifespan."))),
+		"reason": str(cd_can.get("reason", _t("ui.map.must_be_at_home_or_your_sect_with_enough_lif"))),
 		"risk_band": rb_of.call("ClosedDoor"),
 	})
 	var ripe_prev: Dictionary = GameQuery.retreat_until_ripe_preview(session, turn.retreat_recipe_id)
 	var ripe_ok: bool = bool(ripe_prev.get("ok", false))
 	opts.append({
 		"id": TurnController.FOCUS_RETREAT_UNTIL_RIPE,
-		"label": tr("Retreat Until Ripe"),
-		"note": tr("stepped retreat until herbs ripen (%d seasons)") % int(ripe_prev.get("seasons_spent", 0)) if ripe_ok else tr("requires planted herbs in your Spirit Field"),
+		"label": _t("ui.map.retreat_until_ripe"),
+		"note": _t("ui.map.stepped_retreat_until_herbs_ripen_seasons", {"p0": int(ripe_prev.get("seasons_spent", 0))}) if ripe_ok else _t("ui.map.requires_planted_herbs_in_your_spirit_field"),
 		"enabled": ripe_ok,
-		"reason": str(ripe_prev.get("reason", tr("No ripening herb batch planned in your Spirit Field."))),
+		"reason": str(ripe_prev.get("reason", _t("ui.map.no_ripening_herb_batch_planned_in_your_spiri"))),
 		"risk_band": rb_of.call("RetreatUntilRipe"),
 		"retreat_preview": ripe_prev,
 	})
@@ -3393,17 +3451,17 @@ func _open_comparison(preselect: String, travel_place: String) -> void:
 	var draw_ok: bool = fy_pct >= 50
 	opts.append({
 		"id": "draw_talisman_open",
-		"label": tr("Draw Talismans"),
-		"note": tr("open Talisman Workshop (Tab 1)") + tax_note,
+		"label": _t("ui.map.draw_talismans"),
+		"note": _t("ui.map.open_talisman_workshop_tab_1") + tax_note,
 		"enabled": draw_ok,
-		"reason": tr("Requires at least 50% season focus remaining."),
+		"reason": _t("ui.map.requires_at_least_50_season_focus_remaining"),
 		"risk_band": rb_of.call("Talisman"),
 	})
 	var p_realm: int = int(StateSnapshot.take(session).get("realm_index", 0))
 	opts.append({
 		"id": "seal_phu_bao_open",
-		"label": tr("Seal Talisman Treasure"),
-		"note": tr("open Talisman Workshop (Tab 3 — multi-season)") if p_realm >= 2 else tr("locked below Core Formation — inspect unlock checklist"),
+		"label": _t("ui.map.seal_talisman_treasure"),
+		"note": _t("ui.map.open_talisman_workshop_tab_3_multi_season") if p_realm >= 2 else _t("ui.map.locked_below_core_formation_inspect_unlock_c"),
 		"enabled": true,
 	})
 	var pre: String = preselect
@@ -3452,7 +3510,7 @@ func _try_end_turn() -> void:
 	if session == null or _job.is_running():
 		return
 	if _is_ended_playthrough():
-		_turn_note.text = tr("This life has ended — viewing chronicle and world in read-only mode.")
+		_turn_note.text = _t("ui.map.this_life_has_ended_viewing_chronicle_and_wo")
 		_turn_note.visible = true
 		return
 	if str(session.pending_blocker().get("kind", "none")) == "perk_pick":
@@ -3460,12 +3518,12 @@ func _try_end_turn() -> void:
 		return
 	if session.has_pending_mercy():
 		_show_event()
-		_turn_note.text = tr("Decide whether to spare or kill your defeated foe first.")
+		_turn_note.text = _t("ui.map.decide_whether_to_spare_or_kill_your_defeate")
 		return
 	var g: Dictionary = turn.gate()
 	var cooldown_ms: int = int(float(_cfg.get("end_turn_cooldown", 0.5)) * 1000.0)
 	if g.ok and Time.get_ticks_msec() - _last_turn_msec < cooldown_ms:
-		g = {"ok": false, "reason": tr("Too soon after the last turn.")}
+		g = {"ok": false, "reason": _t("ui.map.too_soon_after_the_last_turn")}
 	if not g.ok:
 		if session.has_pending_event():
 			_show_event()
@@ -3500,7 +3558,7 @@ func _on_turn_done(result: Dictionary) -> void:
 		lines.append("")
 		lines.append(turn.fallback_note)
 	lines = _append_season_achievement_echo(lines)
-	_centre_summary(tr("The season ends"), lines)
+	_centre_summary(_t("ui.map.the_season_ends"), lines)
 	if bool(result.get("ok", false)) and not _is_ended_playthrough():
 		_maybe_periodic_autosave()
 
@@ -3565,7 +3623,7 @@ func _attach_event_talisman_bar(ev: Dictionary, pouch: Dictionary) -> void:
 	col.add_theme_constant_override(&"separation", 4)
 	bar.add_child(col)
 	var hdr := Label.new()
-	hdr.text = tr("EVENT TALISMANS (OPT-IN · ALLOWED IN-CONTEXT)")
+	hdr.text = _t("ui.map.event_talismans_opt_in_allowed_in_context")
 	hdr.theme_type_variation = &"RowLabel"
 	hdr.add_theme_font_size_override(&"font_size", 11)
 	col.add_child(hdr)
@@ -3575,25 +3633,25 @@ func _attach_event_talisman_bar(ev: Dictionary, pouch: Dictionary) -> void:
 	if held_th > 0:
 		var th := CheckButton.new()
 		th.name = "EventToggle_than_hanh"
-		th.text = tr("Thần Hành Phù (×%d · Flee Check)") % held_th
+		th.text = _t("ui.map.than_hanh_phu_flee_check", {"p0": held_th})
 		th.button_pressed = bool(ev_t.get("than_hanh", false))
 		th.add_theme_color_override(&"font_color", Illustrated.BONE)
 		th.add_theme_color_override(&"font_pressed_color", Color("#F4E5C0"))
 		th.add_theme_color_override(&"font_hover_color", Color("#F4E5C0"))
 		th.add_theme_color_override(&"font_hover_pressed_color", Color("#F4E5C0"))
-		TooltipLayer.set_tip(th, {"title": tr("Thần Hành Phù (Event Flee)"), "fact": tr("Opt-in · Default OFF · Owned ×%d") % held_th, "summary": tr("Allowed in-context while an event waits. Boosts event flee / escape check odds when toggled ON.")})
+		TooltipLayer.set_tip(th, {"title": _t("ui.map.than_hanh_phu_event_flee"), "fact": _t("ui.map.opt_in_default_off_owned", {"p0": held_th}), "summary": _t("ui.map.allowed_in_context_while_an_event_waits_boos")})
 		th.toggled.connect(func(on: bool): _on_event_talisman_toggled("than_hanh", on))
 		row.add_child(th)
 	if held_at > 0:
 		var at := CheckButton.new()
 		at.name = "EventToggle_an_than"
-		at.text = tr("An Thần Phù (×%d · Calming Check)") % held_at
+		at.text = _t("ui.map.an_than_phu_calming_check", {"p0": held_at})
 		at.button_pressed = bool(ev_t.get("an_than", false))
 		at.add_theme_color_override(&"font_color", Illustrated.BONE)
 		at.add_theme_color_override(&"font_pressed_color", Color("#F4E5C0"))
 		at.add_theme_color_override(&"font_hover_color", Color("#F4E5C0"))
 		at.add_theme_color_override(&"font_hover_pressed_color", Color("#F4E5C0"))
-		TooltipLayer.set_tip(at, {"title": tr("An Thần Phù (Event Calming)"), "fact": tr("Opt-in · Default OFF · Owned ×%d") % held_at, "summary": tr("Allowed in-context while an event waits. Boosts mind-steadying / calming check odds when toggled ON.")})
+		TooltipLayer.set_tip(at, {"title": _t("ui.map.an_than_phu_event_calming"), "fact": _t("ui.map.opt_in_default_off_owned", {"p0": held_at}), "summary": _t("ui.map.allowed_in_context_while_an_event_waits_boos_2")})
 		at.toggled.connect(func(on: bool): _on_event_talisman_toggled("an_than", on))
 		row.add_child(at)
 	host.add_child(bar)
@@ -3657,7 +3715,7 @@ func _on_choice_done(result: Dictionary) -> void:
 				body_parts.append(s)
 		turn.window_open = true
 		_centre.show_mercy_result(
-			str(mview.get("title", tr("Định đoạt sinh tử"))),
+			str(mview.get("title", _t("ui.map.inh_oat_sinh_tu"))),
 			check_line,
 			eff_lines,
 			"\n".join(body_parts) if not body_parts.is_empty() else str(mview.get("text", "")),
@@ -3666,7 +3724,7 @@ func _on_choice_done(result: Dictionary) -> void:
 		_refresh_turn_button()
 		return
 	lines = _append_season_achievement_echo(lines)
-	_centre_summary(tr("Outcome"), lines)
+	_centre_summary(_t("ui.map.outcome"), lines)
 
 
 func _on_mercy_chosen(kill: bool) -> void:
@@ -3687,7 +3745,7 @@ func _on_mercy_done(result: Dictionary) -> void:
 		_open_full("succession")
 		return
 	var m_lines: Array = _append_season_achievement_echo(Array(result.get("lines", [])))
-	_centre_summary(tr("Outcome"), m_lines)
+	_centre_summary(_t("ui.map.outcome"), m_lines)
 
 
 func _open_sheet() -> void:
@@ -3704,6 +3762,7 @@ func _open_sheet_from(opener: Control) -> void:
 ## The Z2 window buttons from ui_windows.json (hud.md element 5), after Character; unbuilt ones stay disabled.
 func _setup_windows() -> void:
 	_wcfg = gd.file("ui_windows")
+	_init_loc_and_a11y()
 	CharacterWindow.configure_talent_tiers(GameQuery.talent_tier_map_from_data(gd))
 	_win.history_max = int(_wcfg.get("history_max", 20))
 	_win.widths = _wcfg.get("widths", {})
@@ -3714,8 +3773,34 @@ func _setup_windows() -> void:
 	# Player settings: a test run never reads or writes the player's file (ADR-0011 §5 unified _is_test_run)
 	var test_run: bool = _is_test_run()
 	_settings = PlayerSettings.new(_wcfg.get("settings", {}), "" if test_run else "user://settings.cfg")
-	_settings.changed.connect(func(_k: String, _v: Variant): _apply_settings())
+	var all_args: PackedStringArray = OS.get_cmdline_args()
+	all_args.append_array(_args)
+	var cli_locale: String = _arg_value("--locale", "")
+	var dev_locales: bool = all_args.has("--dev-locales") or cli_locale == Loc.PSEUDO_LOCALE
+	var enabled_opts: Array = Array(loc.enabled_locales(dev_locales))
+	_settings.set_options("locale", enabled_opts)
+	_settings.change_validator = func(k: String, _v: Variant) -> Dictionary:
+		if k == "locale" and _busy():
+			return {"ok": false, "reason": _t("err.busy.season_resolving")}
+		return {"ok": true}
+	_settings.change_rejected.connect(_on_setting_change_rejected)
+	_settings.changed.connect(_on_player_setting_changed)
+	var boot_locale: String = ""
+	if cli_locale != "" and (enabled_opts.has(cli_locale) or cli_locale == Loc.PSEUDO_LOCALE):
+		boot_locale = cli_locale
+	elif _settings.is_stored("locale"):
+		boot_locale = str(_settings.value("locale"))
+	else:
+		boot_locale = PlayerSettings.detect_boot_locale(enabled_opts)
+	loc.set_locale(boot_locale)
+	var active_boot: String = loc.active_locale()
+	_last_announced_locale = active_boot
+	TranslationServer.set_locale("en" if active_boot == Loc.PSEUDO_LOCALE else active_boot)
+	if not loc.locale_changed.is_connected(_on_locale_changed):
+		loc.locale_changed.connect(_on_locale_changed)
+	_sync_hud_chrome_locale()
 	_menu.configure(_wcfg)
+	_menu.loc = loc
 	_menu.settings = _settings
 	_apply_settings.call_deferred()
 	for c in _z2_box.get_children():
@@ -3725,7 +3810,7 @@ func _setup_windows() -> void:
 	_win_btn_meta.clear()
 	for w in Array(_wcfg.get("window_buttons", {}).get("list", [])):
 		var kind: String = str(w.get("kind", ""))
-		var label: String = tr(str(w.get("label", kind)))
+		var label: String = _t_dyn(str(w.get("label", kind)))
 		var key_str: String = str(w.get("key", ""))
 		var built: bool = bool(w.get("built", false))
 		if kind == "character":
@@ -3742,7 +3827,7 @@ func _setup_windows() -> void:
 			b.pressed.connect(func(): _toggle_window(kind, b))
 		else:
 			b.disabled = true
-			TooltipLayer.set_tip(b, tr(str(w.get("reason", "Not in the game screens yet."))))
+			TooltipLayer.set_tip(b, _t_dyn(str(w.get("reason", "Not in the game screens yet."))))
 			b.visible = _args.has("--show-unbuilt")   # dead buttons are hidden in play (weak-point review #7)
 		_win_icon(b, str(w.get("icon", "")))
 		var badge: Control = _attach_hotkey_badge(b, key_str if built else "")
@@ -4014,9 +4099,9 @@ func _read_window(kind: String, subject: String) -> Dictionary:
 		"dao_do":
 			return GameQuery.dao_do(session)
 		"wiki":   # static data only (design/ux/wiki.md): readable even while a job runs, but the host asks only when idle
-			var wv: Dictionary = WikiData.view(gd, subject)
+			var wv: Dictionary = WikiData.view(gd, subject, _loc())
 			if subject != "":   # the Contents pane beside an entry (two panes, weak-point review 2026-11-24)
-				wv["nav"] = WikiData.categories(gd)
+				wv["nav"] = WikiData.categories(gd, _loc())
 			return wv
 		"provinces":   # subject: a province id, or "" for the province at the map view's centre (the Z2 button, V)
 			var pid: int = int(subject) if subject != "" else _map.province_at(_map.size * 0.5)
@@ -4068,7 +4153,7 @@ func _on_unknown_window(kind: String, subject: String, _section: String) -> void
 		_win.close_panel()
 		_toggle_places(_places_button)
 	else:
-		_toast_or_note(tr("That window is not in the game screens yet."))
+		_toast_or_note(_t("ui.map.that_window_is_not_in_the_game_screens_yet"))
 
 
 ## Window actions run as session jobs (ADR-0006 decisions 6-7); only these commands are allowed from a window.
@@ -4097,7 +4182,7 @@ func _on_window_action(_kind: String, action: String, args: Array) -> void:
 			_open_comparison(TurnController.FOCUS_TRAVEL, str(args[0]))
 			return
 	if _is_ended_playthrough():
-		var ro_msg: String = tr("This life has ended; actions are disabled in read-only mode.")
+		var ro_msg: String = _t("ui.map.this_life_has_ended_actions_are_disabled_in")
 		_win.show_reply([ro_msg])
 		_full.show_reply([ro_msg])
 		return
@@ -4444,11 +4529,11 @@ func _on_window_action_done(result: Dictionary) -> void:
 	_win.show_reply(lines)
 	_full.show_reply(lines)
 	if not bool(result.get("ok", false)) and _beasts_win != null and _win.visible and _win.current() == _beasts_win:
-		_beasts_win.call("show_refusal", str(lines[0]) if not lines.is_empty() else tr("Action refused."))
+		_beasts_win.call("show_refusal", str(lines[0]) if not lines.is_empty() else _t("ui.map.action_refused"))
 	for ev in Array(result.get("events", [])):
 		if ev is Dictionary and str((ev as Dictionary).get("kind", "")) == "companion_auto_benched":
-			var ab_name: String = str((ev as Dictionary).get("name", (ev as Dictionary).get("beast_name", tr("companion"))))
-			_toast_or_note(tr("Auto-benched %s under Beast Soul Union") % ab_name)
+			var ab_name: String = str((ev as Dictionary).get("name", (ev as Dictionary).get("beast_name", _t("ui.fight.companion_2"))))
+			_toast_or_note(_t("ui.map.auto_benched_under_beast_soul_union", {"p0": ab_name}))
 	if done_action in ["custom_forge", "named_forge", "tier_raise", "commission_tier_raise", "temper_affixes", "elevate_grade", "attune_natal"] \
 			and _full.visible and _full.current() is _RefiningWindow:
 		var r6_res: Dictionary = result.duplicate(true)
@@ -4479,13 +4564,13 @@ func _on_window_action_done(result: Dictionary) -> void:
 		if _open_perk_picker_if_pending(false):
 			return
 		lines = _append_season_achievement_echo(lines)
-		_centre_summary(tr("A new life"), lines)
+		_centre_summary(_t("ui.map.a_new_life"), lines)
 		return
 	if done_action == "end_playthrough" and bool(result.get("ok", false)):
 		_close_full()
 		_refresh()
 		lines = _append_season_achievement_echo(lines)
-		_centre_summary(tr("This playthrough has ended"), lines)
+		_centre_summary(_t("ui.map.this_playthrough_has_ended"), lines)
 		return
 	var ended: bool = events.any(func(e): return e is Dictionary and str(e.get("kind", "")) == "life_ended")
 	if ended and _needs_succession():
@@ -4493,7 +4578,7 @@ func _on_window_action_done(result: Dictionary) -> void:
 		return
 	if (done_action == "breakthrough" and bool(result.get("ok", false))) or ended:
 		lines = _append_season_achievement_echo(lines)
-		_centre_summary(tr("This life has ended") if ended else tr("Breakthrough"), lines)
+		_centre_summary(_t("ui.map.this_life_has_ended") if ended else _t("alert.breakthrough.title"), lines)
 	elif session.has_pending_event() or session.has_pending_mercy():
 		_show_event()
 
@@ -4510,7 +4595,7 @@ func _on_window_visibility() -> void:
 ## Executes [param qty] Tier-1 NPC spare-goods trade units inside a single off-thread session.run() job.
 func _run_barter_tier1_batch(npc_id: String, side: String, item_id: String, qty: int, flags: Dictionary) -> Dictionary:
 	var lines: Array = []
-	var last_res: Dictionary = {"ok": false, "lines": [tr("Trade failed.")]}
+	var last_res: Dictionary = {"ok": false, "lines": [_t("ui.map.trade_failed")]}
 	var completed: int = 0
 	for _i in maxi(1, qty):
 		var opts: Dictionary = {"trade_action": side, "item_id": item_id, "confirm_natal": bool(flags.get("confirm_natal", true))}
@@ -4519,7 +4604,7 @@ func _run_barter_tier1_batch(npc_id: String, side: String, item_id: String, qty:
 		if not bool(r.get("ok", false)) or not bool(r.get("accepted", true)):
 			if completed == 0:
 				return r
-			lines.append(tr("Stopped after %d unit(s): %s") % [completed, str(Array(r.get("lines", [""]))[0])])
+			lines.append(_t("ui.map.stopped_after_unit_s", {"p0": completed, "p1": str(Array(r.get("lines", [""]))[0])}))
 			break
 		completed += 1
 		for ln in Array(r.get("lines", [])):
@@ -4595,7 +4680,7 @@ func _make_topbar_icon_button(icon_kind: String, tip: String) -> Button:
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.custom_minimum_size = Vector2(40, 40)
 	TooltipLayer.set_tip(b, tip)
-	b.accessibility_name = tr("Wiki") if icon_kind == "wiki" else tr("Game menu")
+	b.accessibility_name = _t("ui.map.wiki") if icon_kind == "wiki" else _t("ui.map.game_menu")
 	var base := StyleBoxFlat.new()
 	base.bg_color = Color("#24150E")
 	base.border_color = Color("#C9A25A")
@@ -4984,6 +5069,148 @@ func _letter_hotkeys() -> bool:
 	return _settings == null or bool(_settings.value("letter_hotkeys"))
 
 
+## Initializes the dependency-injected [Loc] runtime, binds it to all child UI components, and mounts
+## the hidden Godot 4.7.1 AccessKit [constant AccessibilityServer.LIVE_POLITE] live region.
+func _init_loc_and_a11y() -> void:
+	if loc == null:
+		var l10n_cfg: Dictionary = gd.file("l10n_config") if (gd != null and gd.registry != null and gd.registry.has_file("l10n_config")) else {}
+		loc = Loc.new(l10n_cfg, null, Loc.DEFAULT_CATALOG_DIR, Loc.DEFAULT_OVERLAY_ROOT, gd)
+	HudReadouts.set_active_loc(loc)
+	_win.set_loc(loc)
+	_full.set_loc(loc)
+	_menu.loc = loc
+	_tips.loc = loc
+	_toast_stack.loc = loc
+	_alert_row.loc = loc
+	_hint_banner.loc = loc
+	_centre.loc = loc
+	_places.loc = loc
+	_outliner.loc = loc
+	_comparison.loc = loc
+	_fight.loc = loc
+	_panel.loc = loc
+	if _mat_picker != null:
+		_mat_picker.set("loc", loc)
+	if _perk_picker != null:
+		_perk_picker.set("loc", loc)
+	if turn != null:
+		turn.loc = loc
+	if _a11y_live_region == null:
+		_a11y_live_region = Label.new()
+		_a11y_live_region.name = "A11yLiveRegion"
+		_a11y_live_region.accessibility_live = AccessibilityServer.LIVE_POLITE
+		_a11y_live_region.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_a11y_live_region.focus_mode = Control.FOCUS_NONE
+		_a11y_live_region.modulate.a = 0.0
+		_a11y_live_region.position = Vector2(-10000.0, -10000.0)
+		_a11y_live_region.custom_minimum_size = Vector2(1.0, 1.0)
+		add_child(_a11y_live_region)
+
+
+## Announces [param text] politely through the hidden Godot 4.7.1 AccessKit live region.
+func _announce_polite(text: String) -> void:
+	if _a11y_live_region != null and is_instance_valid(_a11y_live_region) and not text.is_empty():
+		_a11y_live_region.text = text
+
+
+func _on_setting_change_rejected(key: String, _val: Variant, reason: String) -> void:
+	if key == "locale" and not reason.is_empty():
+		_toast_or_note(reason)
+		if _menu != null and _menu.visible:
+			_menu.show_status(reason)
+
+
+func _on_player_setting_changed(key: String, val: Variant) -> void:
+	if key == "locale":
+		var target_locale: String = str(val)
+		if _busy():
+			var busy_msg: String = _t("err.busy.season_resolving")
+			_on_setting_change_rejected("locale", target_locale, busy_msg)
+			return
+		if target_locale != _loc().active_locale():
+			_loc().set_locale(target_locale)
+		return
+	_apply_settings()
+
+
+## Updates Z1 resource box names, Z2 window buttons, Z4/Z5 labels for the active locale.
+func _sync_hud_chrome_locale() -> void:
+	_stones.set_resource_name(_t("ui.hud.box.stones"))
+	_box_life.set_resource_name(_t("ui.hud.box.lifespan"))
+	_box_cult.set_resource_name(_t("ui.hud.box.cultivation"))
+	_box_power.set_resource_name(_t("ui.hud.box.power"))
+	_box_renown.set_resource_name(_t("ui.hud.box.renown"))
+	_box_sect.set_resource_name(_t("ui.hud.box.sect"))
+	_borders_button.text = _t("ui.map.borders")
+	var borders_on: bool = _borders_button.button_pressed
+	_borders_button.accessibility_name = _t("ui.map.borders_on") if borders_on else _t("ui.map.borders_off")
+	TooltipLayer.set_tip(_borders_button, _t("ui.map.region_and_province_borders_on_the_map_a_set"))
+	for w in Array(_wcfg.get("window_buttons", {}).get("list", [])):
+		var kind: String = str(w.get("kind", ""))
+		var label: String = _t_dyn(str(w.get("label", kind)))
+		var key_str: String = str(w.get("key", ""))
+		var built: bool = bool(w.get("built", false))
+		if _win_btn_meta.has(kind):
+			(_win_btn_meta[kind] as Dictionary)["label"] = label
+		var btn: Button = _sheet_button if kind == "character" else (_win_buttons.get(kind, null) as Button)
+		if btn != null and is_instance_valid(btn):
+			if _rail_compact:
+				btn.text = ""
+				btn.accessibility_name = label
+			else:
+				btn.text = label + ((" (%s)" % key_str) if built and key_str != "" else "")
+	if session != null and not _busy() and not GameQuery.player(session).is_empty():
+		var clock: Dictionary = GameQuery.clock(session)
+		var season_lbl: String = _loc().fmt.season_name(int(clock.get("season", 0)))
+		_season.text = _t("ui.map.year", {"p0": season_lbl, "p1": int(clock.year)})
+		_cartouche.custom_minimum_size.x = maxf(170.0, _season.get_minimum_size().x + 28.0 + 6.0 + 44.0 + 16.0)
+		if turn != null:
+			_refresh_focus()
+			_refresh_turn_button()
+
+
+## Live locale switch handler (design/gdd/localization.md Rule 8, AC-L10N-12, < 50 ms):
+## refreshes all mounted HUD, windows, tooltips, open blocking cards, caches, and LlmService
+## with 0 WorldDB writes, 0 session.rng draws, and 0 onboarding hint_shown increments.
+func _on_locale_changed(new_locale: String) -> void:
+	var t0_usec: int = Time.get_ticks_usec()
+	var backing: String = "en" if new_locale == Loc.PSEUDO_LOCALE else new_locale
+	TranslationServer.set_locale(backing)
+	WikiData.clear_cache()
+	if _llm != null:
+		_llm.sync_language(new_locale)
+	_sync_hud_chrome_locale()
+	if session != null and not _busy() and not GameQuery.player(session).is_empty():
+		var snap: Dictionary = StateSnapshot.take(session)
+		_refresh_boxes(snap)
+		_alert_row.refresh_locale()
+		_hint_banner.refresh_locale()
+		_toast_stack.refresh_locale()
+		_refresh_onboarding_hint(true)
+	else:
+		_alert_row.refresh_locale()
+		_hint_banner.refresh_locale()
+		_toast_stack.refresh_locale()
+	_win.refresh_locale()
+	_full.refresh_locale()
+	_centre.refresh_locale()
+	_tips.refresh_locale()
+	if _menu != null:
+		if session != null and not _busy() and not GameQuery.player(session).is_empty():
+			var clock: Dictionary = GameQuery.clock(session)
+			var season_lbl: String = _loc().fmt.season_name(int(clock.get("season", 0)))
+			_menu.seed_text = str(GameQuery.world_seed(session))
+			_menu.footer_text = _t("ui.map.world_seed_year", {"p0": _menu.seed_text, "p1": season_lbl, "p2": int(clock.year)})
+			var me: Dictionary = GameQuery.player(session)
+			_menu.default_name = "%s, %s %d" % [str(me.get("name", "")), season_lbl, int(clock.year)]
+		_menu.refresh_locale()
+	if new_locale != _last_announced_locale:
+		_last_announced_locale = new_locale
+		var native_name: String = str(_loc().fmt.current_profile(new_locale).get("native_name", new_locale))
+		_announce_polite(_t("a11y.locale_switched", {"locale_name": native_name}))
+	_last_locale_switch_ms = float(Time.get_ticks_usec() - t0_usec) / 1000.0
+
+
 ## Applies every player setting at once (game-menu.md: a change applies the moment it is made).
 func _apply_settings() -> void:
 	if _settings == null:
@@ -5004,7 +5231,7 @@ func _apply_settings() -> void:
 	var borders: bool = bool(_settings.value("borders"))
 	_map.set_borders(borders)
 	_borders_button.set_pressed_no_signal(borders)
-	_borders_button.accessibility_name = tr("Borders, on") if borders else tr("Borders, off")
+	_borders_button.accessibility_name = _t("ui.map.borders_on") if borders else _t("ui.map.borders_off")
 	if _fight != null and _fight.has_method("set_show_formation_diagram"):
 		var show_diagram: bool = not _args.has("--no-formation-diagram") and bool(_settings.value("fight_formation_diagram"))
 		_fight.call("set_show_formation_diagram", show_diagram)
@@ -5072,7 +5299,7 @@ func _open_menu(page: String, opener: Control, settings_only: bool = false) -> v
 	if session == null:
 		return
 	if _job.is_running() and page != "settings":
-		_toast_or_note(tr("Not while the season resolves."))
+		_toast_or_note(_t("err.busy.season_resolving"))
 		return
 	_tips.close_all()
 	_menu.footer_text = ""
@@ -5080,10 +5307,11 @@ func _open_menu(page: String, opener: Control, settings_only: bool = false) -> v
 	_menu.read_only_ended = false
 	if not _busy():
 		var clock: Dictionary = GameQuery.clock(session)
+		var season_lbl: String = _loc().fmt.season_name(int(clock.get("season", 0)))
 		_menu.seed_text = str(GameQuery.world_seed(session))
-		_menu.footer_text = tr("World seed %s · %s, year %d") % [_menu.seed_text, str(clock.season_name), int(clock.year)]
+		_menu.footer_text = _t("ui.map.world_seed_year", {"p0": _menu.seed_text, "p1": season_lbl, "p2": int(clock.year)})
 		var me: Dictionary = GameQuery.player(session)
-		_menu.default_name = "%s, %s %d" % [str(me.get("name", "")), str(clock.season_name), int(clock.year)]
+		_menu.default_name = "%s, %s %d" % [str(me.get("name", "")), season_lbl, int(clock.year)]
 		_menu.read_only_ended = _is_ended_playthrough()
 	_menu.saves = _save_rows()
 	_menu.open_menu(page, opener if opener != null else _end_turn, settings_only)
@@ -5137,7 +5365,7 @@ static func build_save_rows(saves_dir: String, versions: Dictionary) -> Array:
 	var map_now: String = str(versions.get("map_version", ""))
 	var prov_now: int = int(versions.get("provinces_version", 0))
 	var wdv_now: int = int(versions.get("world_data_version", 0))
-	var no_details_msg: String = TranslationServer.translate("No details for this file (an older save).")
+	var no_details_msg: String = HudReadouts.default_loc().t("ui.map.no_details_for_this_file_an_older_save")
 	for slot in store.list_slots():
 		var abs_save: String = ProjectSettings.globalize_path(saves_dir.path_join(slot + ".json"))
 		if not FileAccess.file_exists(abs_save):
@@ -5181,6 +5409,14 @@ static func build_save_rows(saves_dir: String, versions: Dictionary) -> Array:
 			row["date"] = str(md["date"])
 		if md.get("realm") is String:
 			row["realm"] = str(md["realm"])
+		# Owned Warning W8: validate raw typed {year, season, realm_index, stage} via typed allowlist
+		# so GameMenu Load rows re-render cleanly on live locale switches (falling back to date/realm).
+		if DataRegistry.is_json_int(md.get("year", null)) and DataRegistry.is_json_int(md.get("season", null)):
+			row["year"] = int(md["year"])
+			row["season"] = int(md["season"])
+		if DataRegistry.is_json_int(md.get("realm_index", null)) and DataRegistry.is_json_int(md.get("stage", null)):
+			row["realm_index"] = int(md["realm_index"])
+			row["stage"] = int(md["stage"])
 		if md.get("time") is String:
 			row["time"] = str(md["time"])
 		if DataRegistry.is_json_int(md.get("unix", null)):
@@ -5195,22 +5431,22 @@ static func build_save_rows(saves_dir: String, versions: Dictionary) -> Array:
 		var ver_v: Variant = md.get("version", null)
 		if not DataRegistry.is_json_int(ver_v):
 			row["ok"] = false
-			row["reason"] = TranslationServer.translate("Made by another version of the game; it cannot be loaded.")
+			row["reason"] = HudReadouts.default_loc().t("ui.map.made_by_another_version_of_the_game_it_canno")
 		elif int(ver_v) == 2:
 			row["ok"] = false
-			row["reason"] = TranslationServer.translate("This save uses the old 300-level ladder and cannot be loaded.")
+			row["reason"] = HudReadouts.default_loc().t("ui.map.this_save_uses_the_old_300_level_ladder_and")
 		elif not GameSession.SAVE_VERSIONS_READ.has(int(ver_v)):
 			row["ok"] = false
-			row["reason"] = TranslationServer.translate("Made by another version of the game; it cannot be loaded.")
+			row["reason"] = HudReadouts.default_loc().t("ui.map.made_by_another_version_of_the_game_it_canno")
 		elif map_now != "" and (not (md.get("map_version", null) is String) or str(md.get("map_version", "")) != map_now):
 			row["ok"] = false
-			row["reason"] = TranslationServer.translate("Made on another map version; it cannot be loaded.")
+			row["reason"] = HudReadouts.default_loc().t("ui.map.made_on_another_map_version_it_cannot_be_loa")
 		elif prov_now > 0 and (not DataRegistry.is_json_int(md.get("provinces_version", null)) or int(md.get("provinces_version", 0)) != prov_now):
 			row["ok"] = false
-			row["reason"] = TranslationServer.translate("Made on another provinces version; it cannot be loaded.")
+			row["reason"] = HudReadouts.default_loc().t("ui.map.made_on_another_provinces_version_it_cannot")
 		elif wdv_now > 0 and (not DataRegistry.is_json_int(md.get("world_data_version", null)) or int(md.get("world_data_version", 0)) != wdv_now):
 			row["ok"] = false
-			row["reason"] = TranslationServer.translate("Made on another world data version; it cannot be loaded.")
+			row["reason"] = HudReadouts.default_loc().t("ui.map.made_on_another_world_data_version_it_cannot")
 		rows.append(row)
 	rows.sort_custom(func(a, b): return int(a.get("unix", 0)) > int(b.get("unix", 0)))
 	return rows
@@ -5238,11 +5474,11 @@ static func delete_save_slot(saves_dir: String, slot: String) -> int:
 
 func _on_delete_requested(slot: String) -> void:
 	if _busy():
-		_menu.show_status(tr("Not while the season resolves."))
+		_menu.show_status(_t("err.busy.season_resolving"))
 		return
 	var err: int = delete_save_slot(_saves_dir(), slot)
 	_menu.saves = _save_rows()
-	_menu.set_busy(false, (tr("Deleted save \"%s\".") % slot) if err == OK else tr("Could not delete save \"%s\" (error %d).") % [slot, err])
+	_menu.set_busy(false, (_t("ui.map.deleted_save", {"p0": slot})) if err == OK else _t("ui.map.could_not_delete_save_error", {"p0": slot, "p1": err}))
 
 
 ## Captures a deep-copied 4-key ADR-0007 `"frontend"` block on the main thread before launching a
@@ -5404,7 +5640,7 @@ func _start_rolling_autosave(quit_after: bool = false) -> bool:
 		_quit_after_save = true
 		_quit_mode = "autosave_and_quit"
 		if _menu.visible:
-			_menu.set_busy(true, tr("Autosaving…"))
+			_menu.set_busy(true, _t("ui.map.autosaving"))
 	_dispatch_save_job(display_name, slot, true)
 	return true
 
@@ -5414,6 +5650,7 @@ func _start_rolling_autosave(quit_after: bool = false) -> bool:
 func _dispatch_save_job(display_name: String, slot: String, is_autosave: bool) -> void:
 	var clock: Dictionary = GameQuery.clock(session)
 	var pt_meta: Dictionary = GameQuery.playthrough_meta(session)
+	var snap: Dictionary = StateSnapshot.take(session)
 	var realm_label: String = str(GameQuery.player(session).get("realm_label", ""))
 	var req := {
 		"saves_dir": _saves_dir(),
@@ -5426,6 +5663,10 @@ func _dispatch_save_job(display_name: String, slot: String, is_autosave: bool) -
 			"name": display_name,
 			"date": str(clock.label),
 			"realm": realm_label,
+			"year": int(clock.get("year", snap.get("year", 0))),
+			"season": int(clock.get("season", snap.get("season", 0))),
+			"realm_index": int(snap.get("realm_index", 0)),
+			"stage": int(snap.get("stage", 0)),
 			"playthrough_mode": str(pt_meta.get("playthrough_mode", KarmicRules.MODE_ONE_LIFE)),
 			"playthrough_status": str(pt_meta.get("playthrough_status", KarmicRules.STATUS_ACTIVE)),
 		},
@@ -5470,6 +5711,10 @@ func _save_game_job(req: Dictionary) -> Dictionary:
 			"name": display_name,
 			"date": str(sm.get("date", "")),
 			"realm": str(sm.get("realm", "")),
+			"year": int(sm.get("year", 0)),
+			"season": int(sm.get("season", 0)),
+			"realm_index": int(sm.get("realm_index", 0)),
+			"stage": int(sm.get("stage", 0)),
 			"time": Time.get_datetime_string_from_system(false, true),
 			"unix": int(Time.get_unix_time_from_system()),
 			"playthrough_mode": str(sm.get("playthrough_mode", KarmicRules.MODE_ONE_LIFE)),
@@ -5497,12 +5742,12 @@ func _save_game_job(req: Dictionary) -> Dictionary:
 
 func _on_save_requested(name: String, slot: String) -> void:
 	if _busy():
-		_menu.show_status(tr("Not while the season resolves."))
+		_menu.show_status(_t("err.busy.season_resolving"))
 		return
 	if _is_ended_playthrough():
-		_menu.show_status(tr("This life has ended; saving is disabled in read-only mode."))
+		_menu.show_status(_t("ui.map.this_life_has_ended_saving_is_disabled_in_re"))
 		return
-	_menu.set_busy(true, tr("Saving…"))
+	_menu.set_busy(true, _t("ui.map.saving"))
 	_dispatch_save_job(name, slot, false)
 
 
@@ -5519,15 +5764,15 @@ func _on_save_done(out: Dictionary) -> void:
 	var msg: String = ""
 	if err == OK:
 		if meta_err != OK:
-			msg = tr("Saved as \"%s\" (file %s.json), but save details could not be updated.") % [display_name, slot]
+			msg = _t("ui.map.saved_as_file_json_but_save_details_could_no", {"p0": display_name, "p1": slot})
 		else:
-			msg = tr("Saved as \"%s\" (file %s.json).") % [display_name, slot]
+			msg = _t("ui.map.saved_as_file_json", {"p0": display_name, "p1": slot})
 	else:
-		msg = tr("The save failed (error %d): is the disk full?") % err
+		msg = _t("ui.map.the_save_failed_error_is_the_disk_full", {"p0": err})
 	_save_target = {}
 	if is_autosave and not _menu.visible:
 		if err != OK:
-			_toast_or_note(tr("Autosave failed (error %d).") % err)
+			_toast_or_note(_t("ui.map.autosave_failed_error", {"p0": err}))
 	else:
 		_menu.set_busy(false, msg)
 	if _quit_after_save:
@@ -5603,7 +5848,7 @@ func _append_season_achievement_echo(lines: Array) -> Array:
 		return out
 	if not out.is_empty():
 		out.append("")
-	out.append(tr("This season — Achievements earned:"))
+	out.append(_t("ui.map.this_season_achievements_earned"))
 	for b in _season_earned_achievements:
 		var bname: String = str(b.get("name", b.get("id", "")))
 		var bdesc: String = str(b.get("desc", "")).strip_edges()
@@ -5624,9 +5869,9 @@ func _sync_toast_deferral() -> void:
 
 func _on_load_requested(slot: String) -> void:
 	if _busy():
-		_menu.show_status(tr("Not while the season resolves."))
+		_menu.show_status(_t("err.busy.season_resolving"))
 		return
-	_menu.set_busy(true, tr("Loading…"))
+	_menu.set_busy(true, _t("ui.map.loading"))
 	_job_kind = "load"
 	_job.start(_load_game.bind(slot))
 
@@ -5635,9 +5880,10 @@ func _on_load_requested(slot: String) -> void:
 func _load_game(slot: String) -> Dictionary:
 	var d: Variant = SaveStore.new(_saves_dir()).read(slot)
 	if not (d is Dictionary):
-		return {"ok": false, "lines": [tr("Cannot read this file.")]}
+		return {"ok": false, "lines": [_t("ui.map.cannot_read_this_file")]}
 	var llm := LlmService.new(gd)
 	llm.enabled = false
+	llm.sync_language(_loc().active_locale())
 	var s := GameSession.new(gd, llm, null, _codex_store, _achievement_store)
 	var r: Dictionary = s.load_dict(d)
 	return {
@@ -5645,17 +5891,22 @@ func _load_game(slot: String) -> Dictionary:
 		"lines": Array(r.get("lines", [])),
 		"newly_earned_achievements": Array(r.get("newly_earned_achievements", [])),
 		"session": s if bool(r.get("ok", false)) else null,
+		"llm": llm if bool(r.get("ok", false)) else null,
 		"frontend": d.get("frontend", null),
 	}
 
 
 func _on_load_done(out: Dictionary) -> void:
 	if not bool(out.get("ok", false)) or out.get("session") == null:
-		_menu.set_busy(false, " ".join(Array(out.get("lines", [tr("The save could not be loaded.")]))))
+		_menu.set_busy(false, " ".join(Array(out.get("lines", [_t("ui.map.the_save_could_not_be_loaded")]))))
 		return
 	var old: GameSession = session
 	session = out.session
+	_llm = out.get("llm", null) as LlmService
+	if _llm != null:
+		_llm.sync_language(_loc().active_locale())
 	turn = TurnController.new(session)
+	turn.loc = _loc()
 	_shutdown_session_async(old)
 	_seen_player = ""   # no baseline after a load: no change shows until the next End turn (hud.md Resource box)
 	_season_earned_achievements.clear()
@@ -5677,35 +5928,39 @@ func _on_load_done(out: Dictionary) -> void:
 		_open_full("succession")
 		return
 	if _is_ended_playthrough():
-		var ended_lines: Array = [tr("This life has ended — viewing chronicle and world in read-only mode. Open Game Menu for New Game or Load Game.")]
+		var ended_lines: Array = [_t("ui.map.this_life_has_ended_viewing_chronicle_and_wo_2")]
 		ended_lines.append_array(Array(out.get("lines", [])))
 		ended_lines = _append_season_achievement_echo(ended_lines)
-		_centre_summary(tr("This life has ended"), ended_lines)
+		_centre_summary(_t("ui.map.this_life_has_ended"), ended_lines)
 		return
 	if str(session.pending_blocker().get("kind", "none")) == "perk_pick":
 		if _open_perk_picker_if_pending(true):
 			return
 	var loaded_lines: Array = _append_season_achievement_echo(Array(out.get("lines", [])))
-	_centre_summary(tr("Game loaded"), loaded_lines)
+	_centre_summary(_t("ui.map.game_loaded"), loaded_lines)
 
 
 func _on_new_game_requested(spec: Dictionary) -> void:
 	if _busy():
-		_menu.show_status(tr("Not while a job is running."))
+		_menu.show_status(_t("ui.map.not_while_a_job_is_running"))
 		return
 	var seed_v: int = int(spec.get("seed", int(Time.get_unix_time_from_system()) % 1000000007))
-	_menu.set_busy(true, tr("Generating the world…"))
+	_menu.set_busy(true, _t("ui.map.generating_the_world"))
 	_job_kind = "start_new_game"
 	_job.start(_new_game_with_spec.bind(seed_v, spec))
 
 
 func _on_start_new_game_done(out: Dictionary) -> void:
 	if not bool(out.get("ok", false)) or out.get("session") == null:
-		_menu.set_busy(false, tr("Could not start a new game."))
+		_menu.set_busy(false, _t("ui.map.could_not_start_a_new_game"))
 		return
 	var old: GameSession = session
 	session = out.session
+	_llm = out.get("llm", null) as LlmService
+	if _llm != null:
+		_llm.sync_language(_loc().active_locale())
 	turn = TurnController.new(session)
+	turn.loc = _loc()
 	_shutdown_session_async(old)
 	_seen_player = ""
 	_season_earned_achievements.clear()
@@ -5727,7 +5982,7 @@ func _on_start_new_game_done(out: Dictionary) -> void:
 	if _open_perk_picker_if_pending(false):
 		return
 	var ng_lines: Array = _append_season_achievement_echo(Array(ng_res.get("lines", [])))
-	_centre_summary(tr("A new life"), ng_lines)
+	_centre_summary(_t("ui.map.a_new_life"), ng_lines)
 
 
 ## Inspects `session.pending_blocker()` and pure-peek `GameQuery.succession_view(session)` /
@@ -5770,7 +6025,7 @@ func _on_perk_confirmed(perk_id: String) -> void:
 	if _busy() or session == null:
 		return
 	_tips.close_all()
-	_perk_picker.set_busy(true, tr("Locking in Destiny Perk…"))
+	_perk_picker.set_busy(true, _t("ui.map.locking_in_destiny_perk"))
 	_job_kind = "commit_perk"
 	turn.resolving = true
 	_process_dim()
@@ -5783,7 +6038,7 @@ func _on_commit_perk_done(result: Dictionary) -> void:
 	turn.resolving = false
 	if not bool(result.get("ok", false)):
 		_perk_picker.set_busy(false, "")
-		var err_lines: Array = Array(result.get("lines", [tr("Could not apply Destiny Perk.")]))
+		var err_lines: Array = Array(result.get("lines", [_t("ui.map.could_not_apply_destiny_perk")]))
 		_perk_picker.show_error(" ".join(err_lines.map(func(x): return str(x))))
 		_refresh()
 		_process_dim()
@@ -5797,16 +6052,16 @@ func _on_commit_perk_done(result: Dictionary) -> void:
 	_win.refresh()
 	_full.refresh()
 	var done_lines: Array = _append_season_achievement_echo(Array(result.get("lines", [])))
-	_centre_summary(tr("Destiny Perk chosen"), done_lines)
+	_centre_summary(_t("ui.map.destiny_perk_chosen"), done_lines)
 
 
 func _on_quit_requested(save_first: bool) -> void:
 	if save_first:
 		if _busy():
-			_menu.show_status(tr("Not while the season resolves."))
+			_menu.show_status(_t("err.busy.season_resolving"))
 			return
 		if _is_ended_playthrough():
-			_menu.show_status(tr("This life has ended; saving is disabled in read-only mode."))
+			_menu.show_status(_t("ui.map.this_life_has_ended_saving_is_disabled_in_re"))
 			return
 		var existing: PackedStringArray = SaveStore.new(_saves_dir()).list_slots()
 		var target_slot: String = disambiguate_slot(_menu.default_name, existing)
@@ -5832,7 +6087,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		elif jb_idx == JOY_BUTTON_B and _full != null and _full.visible and _full.current() is DaoDoScreen:
 			if _busy():
-				_dao_do_screen.show_reply([tr("Not while the season resolves.")])
+				_dao_do_screen.show_reply([_t("err.busy.season_resolving")])
 			elif _tips != null and _tips.is_open():
 				_tips.close_top()
 			else:
@@ -5852,7 +6107,7 @@ static func route_full_screen_key(ke: InputEventKey, owner_ctl: Control, tooltip
 		return "menu_save"
 	if ke.ctrl_pressed and fk == KEY_L:
 		return "menu_load"
-	if not ke.ctrl_pressed and not ke.alt_pressed and not (owner_ctl is LineEdit or owner_ctl is TextEdit) \
+	if not ke.ctrl_pressed and not ke.alt_pressed and not InputGuards.is_control_text_input(owner_ctl) \
 			and letter_hotkeys and current_kind != "" and key_kind == current_kind:
 		return "close_hotkey"
 	return ""
@@ -5889,12 +6144,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			return
 		if fk == KEY_ESCAPE and _full.current() is DaoDoScreen:
 			if _busy():
-				_dao_do_screen.show_reply([tr("Not while the season resolves.")])
+				_dao_do_screen.show_reply([_t("err.busy.season_resolving")])
 				get_viewport().set_input_as_handled()
 				return
-			if _RefiningWindow.is_text_input_active(owner_full):
-				if owner_full != null and is_instance_valid(owner_full):
-					owner_full.release_focus()
+			if InputGuards.is_text_input_active(get_viewport()):
+				InputGuards.cancel_text_input(get_viewport())
 				get_viewport().set_input_as_handled()
 				return
 			if _tips != null and _tips.is_open():
@@ -5904,8 +6158,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_full.escape()
 			get_viewport().set_input_as_handled()
 			return
-		var text_active_full: bool = _RefiningWindow.is_text_input_active(owner_full)
-		if text_active_full and fk != KEY_ESCAPE and not ke.ctrl_pressed:
+		var text_active_full: bool = InputGuards.is_text_input_active(get_viewport())
+		if text_active_full and fk == KEY_ESCAPE:
+			InputGuards.cancel_text_input(get_viewport())
+			get_viewport().set_input_as_handled()
+			return
+		if text_active_full and not ke.ctrl_pressed:
 			return
 		match route_full_screen_key(ke, owner_full, _tips != null and _tips.is_open(), _letter_hotkeys(), cur_kind, _window_for_key(fk)):
 			"tooltip":
@@ -5942,16 +6200,17 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_on_escape(owner_ctl)
 			get_viewport().set_input_as_handled()
 		return
-	if key == KEY_V and _person_open() and not _RefiningWindow.is_text_input_active(owner_ctl):
+	var text_active: bool = InputGuards.is_text_input_active(get_viewport())
+	if key == KEY_V and _person_open() and not text_active:
 		(_win.current() as CharacterWindow).jump_to_verbs()
 		get_viewport().set_input_as_handled()
 		return
 	if key == KEY_ENTER or key == KEY_KP_ENTER:
-		if owner_ctl == null or owner_ctl == _end_turn or owner_ctl == _map:
+		if not text_active and (owner_ctl == null or owner_ctl == _end_turn or owner_ctl == _map):
 			_try_end_turn()
 			get_viewport().set_input_as_handled()
 	elif key in [KEY_EQUAL, KEY_KP_ADD, KEY_MINUS, KEY_KP_SUBTRACT, KEY_0, KEY_KP_0]:
-		if not _RefiningWindow.is_text_input_active(owner_ctl):   # + and − step about the centre, 0 the fit (hud.md)
+		if not text_active:   # + and − step about the centre, 0 the fit (hud.md)
 			var zstep: float = float(_greybox().get("map_zoom", {}).get("zoom_step", 1.25))
 			if key == KEY_0 or key == KEY_KP_0:
 				_map.zoom_fit()
@@ -5961,10 +6220,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	elif key == KEY_ESCAPE:
 		_on_escape(owner_ctl)
 		get_viewport().set_input_as_handled()
-	elif key == KEY_P and not _RefiningWindow.is_text_input_active(owner_ctl) and _letter_hotkeys():
+	elif key == KEY_P and not text_active and _letter_hotkeys():
 		_toggle_places(_places_button)
 		get_viewport().set_input_as_handled()
-	elif not _RefiningWindow.is_text_input_active(owner_ctl) and not (event as InputEventKey).alt_pressed and not (event as InputEventKey).ctrl_pressed and _letter_hotkeys() and _window_for_key(key) != "":
+	elif not text_active and not (event as InputEventKey).alt_pressed and not (event as InputEventKey).ctrl_pressed and _letter_hotkeys() and _window_for_key(key) != "":
 		# window hotkeys from ui_windows.json (hud.md Platform Adaptation: C character, I inventory, ...); a second
 		# press closes the window it opened
 		var wk: String = _window_for_key(key)
@@ -5998,7 +6257,7 @@ func _on_escape(owner_ctl: Control) -> void:
 	var z7_open: bool = _z7_modal_holder != null and _z7_modal_holder.visible
 	var notice_open: bool = _profile_notice_panel != null and is_instance_valid(_profile_notice_panel) and _profile_notice_panel.visible
 	var pp_modal_now: bool = pp_open and not _tips.is_open()
-	var text_active: bool = _RefiningWindow.is_text_input_active(owner_ctl)
+	var text_active: bool = InputGuards.is_text_input_active(get_viewport())
 	var is_running_multi: bool = _multi_active or _sealing_strip.visible
 	match EscRouter.pick({"modal_open": _comparison.visible or mp_open or pp_modal_now or z7_open or notice_open, "focus": focus, "tooltip_open": _tips.is_open(),
 			"running": is_running_multi, "text_input_active": text_active,
@@ -6019,7 +6278,8 @@ func _on_escape(owner_ctl: Control) -> void:
 		"stop":
 			_latch_multi_stop()
 		"text_blur":
-			if owner_ctl != null and is_instance_valid(owner_ctl):
+			InputGuards.cancel_text_input(get_viewport())
+			if owner_ctl != null and is_instance_valid(owner_ctl) and owner_ctl.has_focus():
 				owner_ctl.release_focus()
 		"tooltip":
 			_tips.close_top()
@@ -6046,16 +6306,16 @@ func _on_escape(owner_ctl: Control) -> void:
 func _tip_stones(_at: Vector2) -> Variant:
 	if _busy():
 		return ""   # never read the session while a job runs on it
-	return {"title": tr("Spirit stones (linh thạch)"), "fact": tr("Held:") + " " + HudReadouts.format_stones_tooltip(float(StateSnapshot.take(session).linh_thach)),
-		"summary": tr("The only money."), "body": TooltipLayer.parse_body(tr("Markets, sect services and teleport arrays price in [[linh_thach|spirit stones]].")),
+	return {"title": _t("ui.map.spirit_stones_linh_thach"), "fact": _t("ui.map.held") + " " + HudReadouts.format_stones_tooltip(float(StateSnapshot.take(session).linh_thach)),
+		"summary": _t("ui.map.the_only_money"), "body": TooltipLayer.parse_body(_t("ui.map.markets_sect_services_and_teleport_arrays_pr")),
 		"wiki": "linh_thach"}
 
 
 func _tip_season(_at: Vector2) -> Variant:
 	if _busy() or GameQuery.player(session).is_empty():
 		return ""   # never read the session while a job runs on it
-	return {"title": _season.text, "fact": str(GameQuery.clock(session).label), "summary": tr("The calendar: one turn is one season."),
-		"body": TooltipLayer.parse_body(tr("End the turn to pass one [[mua|season]].")), "wiki": "mua"}
+	return {"title": _season.text, "fact": str(GameQuery.clock(session).label), "summary": _t("ui.map.the_calendar_one_turn_is_one_season"),
+		"body": TooltipLayer.parse_body(_t("ui.map.end_the_turn_to_pass_one_mua_season")), "wiki": "mua"}
 
 
 func _tip_cultivation(_at: Vector2) -> Variant:
@@ -6063,9 +6323,10 @@ func _tip_cultivation(_at: Vector2) -> Variant:
 		return ""   # never read the session while a job runs on it
 	var snap: Dictionary = StateSnapshot.take(session)
 	var rate: Dictionary = GameQuery.breakdown(session, "rate")
-	return {"title": tr("Cultivation:") + " " + str(snap.realm_label), "fact": HudReadouts.cultivation_text(float(snap.tu_vi), GameQuery.level_requirement(session)),
-		"summary": tr("Cultivating here adds about %s a season.") % Breakdown._fmt(float(rate.total)),
-		"body": TooltipLayer.parse_body(tr("Your [[tu_vi|cultivation base]]; when it is full you attempt a [[dot_pha|breakthrough]].")),
+	var rate_step: Dictionary = _loc().fmt.format_breakdown_step({"op": "=", "value": float(rate.total), "after": float(rate.total)})
+	return {"title": _t("ui.hud.tip.cultivation_title", {"realm": str(snap.realm_label)}), "fact": HudReadouts.cultivation_text(float(snap.tu_vi), GameQuery.level_requirement(session)),
+		"summary": _t("ui.hud.tip.cultivation_summary", {"rate": str(rate_step.get("value_text", "0"))}),
+		"body": TooltipLayer.parse_body(_t("ui.hud.tip.cultivation_body")),
 		"lines": Array(rate.lines), "wiki": "tu_vi"}
 
 
@@ -6078,9 +6339,9 @@ func _tip_lifespan(_at: Vector2) -> Variant:
 	var life_sev: String = lifespan_severity_for(float(snap.age), float(life.total), adv_cfg)
 	var warn: bool = life_sev != "none"
 	var warn_mark: String = " (!!)" if life_sev == "urgent" else (" (!)" if life_sev == "warn" else "")
-	return {"title": tr("Lifespan (thọ nguyên)"), "fact": HudReadouts.lifespan_text(float(snap.age), float(life.total)) + ((" · " + tr("little lifespan left") + warn_mark) if warn else ""),
-		"summary": tr("When age reaches lifespan, this life ends."),
-		"body": TooltipLayer.parse_body(tr("Every [[mua|season]] costs a quarter year of [[tho_nguyen|lifespan]].")),
+	return {"title": _t("ui.map.lifespan_tho_nguyen"), "fact": HudReadouts.lifespan_text(float(snap.age), float(life.total)) + ((" · " + _t("ui.map.little_lifespan_left") + warn_mark) if warn else ""),
+		"summary": _t("ui.map.when_age_reaches_lifespan_this_life_ends"),
+		"body": TooltipLayer.parse_body(_t("ui.map.every_mua_season_costs_a_quarter_year_of_tho")),
 		"lines": Array(life.lines), "wiki": "tho_nguyen"}
 
 
@@ -6089,23 +6350,23 @@ func _tip_power(_at: Vector2) -> Variant:
 		return ""   # never read the session while a job runs on it
 	var res: Dictionary = GameQuery.resources(session)
 	if int(res.power) < 0:
-		return {"title": tr("Rating"), "summary": tr("You have no rating yet: it comes from rated fights.")}
-	return {"title": tr("Rating"), "fact": ("~" if bool(res.provisional) else "") + HudReadouts.stones_text(float(res.power)),
-		"summary": tr("Your power number: provisional (~) until your first rated fights.") if bool(res.provisional) else tr("Your power number, from rated fights."),
-		"body": TooltipLayer.parse_body(tr("Shown one season late. The rankings window is not in the greybox yet."))}
+		return {"title": _t("ui.hud.box.power"), "summary": _t("ui.map.you_have_no_rating_yet_it_comes_from_rated_f")}
+	return {"title": _t("ui.hud.box.power"), "fact": ("~" if bool(res.provisional) else "") + HudReadouts.stones_text(float(res.power)),
+		"summary": _t("ui.map.your_power_number_provisional_until_your_fir") if bool(res.provisional) else _t("ui.map.your_power_number_from_rated_fights"),
+		"body": TooltipLayer.parse_body(_t("ui.map.shown_one_season_late_the_rankings_window_is"))}
 
 
 func _tip_renown(_at: Vector2) -> Variant:
-	return {"title": tr("Renown (danh vọng)"), "summary": tr("Not tracked by the game yet."),
-		"body": TooltipLayer.parse_body(tr("How widely your deeds are known. Its sources are still to be designed."))}
+	return {"title": _t("ui.map.renown_danh_vong"), "summary": _t("ui.map.not_tracked_by_the_game_yet"),
+		"body": TooltipLayer.parse_body(_t("ui.map.how_widely_your_deeds_are_known_its_sources"))}
 
 
 func _tip_sect(_at: Vector2) -> Variant:
 	if _busy() or GameQuery.player(session).is_empty():
 		return ""   # never read the session while a job runs on it
 	var res: Dictionary = GameQuery.resources(session)
-	return {"title": tr("Sect contribution (cống hiến)"), "fact": HudReadouts.stones_text(float(res.contribution)),
-		"summary": tr("Earned by sect duties and missions; buys ranks and services.")}
+	return {"title": _t("ui.map.sect_contribution_cong_hien"), "fact": HudReadouts.stones_text(float(res.contribution)),
+		"summary": _t("ui.map.earned_by_sect_duties_and_missions_buys_rank")}
 
 
 ## Opens the wiki (design/ux/wiki.md) at [param key] ("" the index; a bare term id from a tooltip is a term entry).
@@ -6244,7 +6505,7 @@ func _demo_real_input(dir: String, tag: String) -> void:
 		await _shot(dir, "12-input-place-clicked", tag)
 		var confirm_btn: Button = null
 		for b in _comparison.find_children("*", "Button", true, false):
-			if b.text == tr("Confirm"):
+			if b.text == _t("ui.dao_do.confirm"):
 				confirm_btn = b
 		if confirm_btn != null:
 			await _click(confirm_btn.get_global_rect().get_center())
@@ -6410,7 +6671,7 @@ func _demo_person_and_fight(dir: String, tag: String) -> void:
 		await _shot(dir, "27-person-greet", tag)
 	var fight_btn: Button = null
 	for b in _win.find_children("*", "Button", true, false):
-		if str(b.text) == tr("Practice fight"):
+		if str(b.text) == _t("ui.map.practice_fight"):
 			fight_btn = b
 	_check("the window offers a practice fight", fight_btn != null)
 	if fight_btn == null:
@@ -6479,7 +6740,7 @@ func _demo_fight_log(dir: String, tag: String) -> void:
 	await _frames(3)
 	var full_ids: PackedStringArray = view.line_ids()
 	_check("Full shows one line per pulse with health and linh lực after", full_ids.size() > 1 and full_ids[1].begins_with("f:")
-		and view.line_text(1).contains(tr("linh lực")))
+		and view.line_text(1).contains(_t("ui.fight.linh_luc")))
 	await _shot(dir, "33-fight-log-full", tag)
 	await _click(_fight.log_button("summary").get_global_rect().get_center())
 	await _frames(2)
@@ -6547,7 +6808,7 @@ func _demo_places(dir: String, tag: String) -> void:
 		await _shot(dir, "20-places-panel", tag)
 		var travel_btn: Button = null
 		for b in _places.find_children("*", "Button", true, false):
-			if b.text == tr("Travel here"):
+			if b.text == _t("ui.map.travel_here"):
 				travel_btn = b
 		if travel_btn != null:
 			await _click(travel_btn.get_global_rect().get_center())
@@ -6946,7 +7207,7 @@ func _on_tribulation_watch_fight(wave_index: int, fight_data: Dictionary) -> voi
 		replay = _build_tribulation_replay(fight_data)
 	_tips.close_all()
 	_return_to_tribulation = true
-	var title: String = tr("Heavenly Tribulation — %s") % str(fight_data.get("header", tr("Wave %d") % (wave_index + 1)))
+	var title: String = _t("ui.map.heavenly_tribulation", {"p0": str(fight_data.get("header", _t("ui.map.wave", {"p0": (wave_index + 1)})))})
 	_fight.open_fight(replay, title)
 
 
@@ -6968,7 +7229,7 @@ func _build_tribulation_replay(w: Dictionary) -> Dictionary:
 		elif raw_r is Dictionary:
 			rows.append((raw_r as Dictionary).duplicate(true))
 	var me: Dictionary = GameQuery.player(session)
-	var bname: String = str(w.get("boss_name", w.get("boss_id", tr("Tribulation Boss"))))
+	var bname: String = str(w.get("boss_name", w.get("boss_id", _t("ui.map.tribulation_boss"))))
 	var empty_side := func(nm: String, rlm: String, p: Dictionary) -> Dictionary:
 		return {
 			"name": nm, "realm": rlm, "roots": "", "portrait": p, "diagram": {}, "diagram_lines": [],
@@ -6980,8 +7241,8 @@ func _build_tribulation_replay(w: Dictionary) -> Dictionary:
 	return {
 		"ok": true,
 		"rows": rows,
-		"a": empty_side.call(str(me.get("name", tr("You"))), str(me.get("realm_label", "")), Dictionary(me.get("portrait", {}))),
-		"b": empty_side.call(bname, tr("Heavenly Tribulation"), {}),
+		"a": empty_side.call(str(me.get("name", _t("ui.fight.you"))), str(me.get("realm_label", "")), Dictionary(me.get("portrait", {}))),
+		"b": empty_side.call(bname, _t("ui.map.heavenly_tribulation_2"), {}),
 		"winner": str(w.get("winner", "A")),
 		"ending": str(w.get("ending", "knockout")),
 		"seconds": float(w.get("seconds", 0.0)),
@@ -6995,7 +7256,7 @@ func _on_tribulation_continue(survived: bool) -> void:
 		return
 	_close_full()
 	if not survived:
-		_centre_summary(tr("This life has ended"), [tr("Fallen under Heavenly Tribulation.")])
+		_centre_summary(_t("ui.map.this_life_has_ended"), [_t("ui.map.fallen_under_heavenly_tribulation")])
 
 
 # --- Display-only Fixtures for Run-and-Observe Screenshots (AC-TK-80..83, AC-CK-18..19) ------------------------------
@@ -7811,13 +8072,13 @@ func _refresh_outliner() -> void:
 		var bid: String = str(b.get("id", ""))
 		owned_beast_ids[bid] = true
 		if pin_list.has(bid):
-			var status_s: String = tr("Dead") if not bool(b.get("alive", true)) else (tr("Active") if bool(b.get("active_in_combat", false)) else tr("Benched"))
+			var status_s: String = _t("ui.map.dead") if not bool(b.get("alive", true)) else (_t("ui.map.active") if bool(b.get("active_in_combat", false)) else _t("ui.map.benched"))
 			var inj: int = int(b.get("injured_seasons", 0))
 			var loy: int = int(b.get("loyalty", 100))
 			var warn_b: bool = inj > 0 or loy < 50 or not bool(b.get("alive", true))
-			var sum_s: String = "%s · %s %d" % [str(b.get("realm_label", "")), tr("Loyalty"), loy]
+			var sum_s: String = "%s · %s %d" % [str(b.get("realm_label", "")), _t("ui.map.loyalty"), loy]
 			if inj > 0:
-				sum_s += " · " + tr("Injured %ds") % inj
+				sum_s += " · " + _t("ui.map.injured_s", {"p0": inj})
 			comp_rows.append({
 				"kind": "beast",
 				"id": bid,
@@ -7844,7 +8105,7 @@ func _refresh_outliner() -> void:
 				"pin_id": cpin,
 				"name": str(c.get("name", cid)),
 				"badge": "×%d" % cnt,
-				"summary": "%s · %s %d" % [mode_s.capitalize(), tr("Deploy"), dep],
+				"summary": "%s · %s %d" % [mode_s.capitalize(), _t("ui.map.deploy"), dep],
 				"warn": warn_c,
 			})
 	if not comp_rows.is_empty():
@@ -7863,7 +8124,7 @@ func _on_pin(id: String, on: bool) -> void:
 	if _pins == null or session == null:
 		return
 	if on and not _pins.pin(_world_key(), id):
-		_toast_or_note(tr("Outliner full (%d pins max).") % _pins.max_pins)
+		_toast_or_note(_t("ui.map.outliner_full_pins_max", {"p0": _pins.max_pins}))
 	elif not on:
 		_pins.unpin(_world_key(), id)
 	_refresh_outliner()
@@ -7876,15 +8137,15 @@ func _on_beasts_material_picker_requested(target_kind: String, target_id: String
 		return
 	var data: Dictionary = GameQuery.companion_materials(session, target_kind, target_id)
 	if data.is_empty():
-		_toast_or_note(tr("Cannot inspect materials right now."))
+		_toast_or_note(_t("ui.map.cannot_inspect_materials_right_now"))
 		return
 	var ctx: Dictionary = {}
 	if target_kind == "beast":
-		ctx["title"] = tr("Advance Spirit Beast Realm")
-		ctx["subtitle"] = tr("Select eligible materials · Spends 1 season")
+		ctx["title"] = _t("ui.map.advance_spirit_beast_realm")
+		ctx["subtitle"] = _t("ui.map.select_eligible_materials_spends_1_season")
 	else:
-		ctx["title"] = tr("Devouring Evolution — Insect Colony")
-		ctx["subtitle"] = tr("Select eligible materials · Spends 1 season")
+		ctx["title"] = _t("ui.map.devouring_evolution_insect_colony")
+		ctx["subtitle"] = _t("ui.map.select_eligible_materials_spends_1_season")
 	var opener_ctl: Control = get_viewport().gui_get_focus_owner()
 	_mat_picker.call("open_picker", data, ctx, opener_ctl if opener_ctl != null else _end_turn)
 	_process_dim()
@@ -7950,8 +8211,8 @@ func _sect_beast_hall_view(sv: Dictionary, sc_d: Dictionary) -> Dictionary:
 		"price_lt": price_lt,
 		"stones": float(snap.get("linh_thach", 0.0)),
 		"offers": [
-			{"kind": "beast_egg", "name": tr("Starter Spirit Beast Egg (T0)"), "price_lt": price_lt, "summary": tr("Tier-0 spirit beast egg. Hatch in Inventory (1 season).")},
-			{"kind": "insect_brood", "name": tr("Starter Spirit Insect Brood (T0)"), "price_lt": price_lt, "summary": tr("Tier-0 spirit insect brood. Hatch in Inventory (1 season).")},
+			{"kind": "beast_egg", "name": _t("ui.map.starter_spirit_beast_egg_t0"), "price_lt": price_lt, "summary": _t("ui.map.tier_0_spirit_beast_egg_hatch_in_inventory_1")},
+			{"kind": "insect_brood", "name": _t("ui.map.starter_spirit_insect_brood_t0"), "price_lt": price_lt, "summary": _t("ui.map.tier_0_spirit_insect_brood_hatch_in_inventor")},
 		],
 	}
 
@@ -8070,14 +8331,14 @@ func _evaluate_check_focus_escalation(snap: Dictionary, alerts_list: Array) -> v
 		var top: Dictionary = esc[0] as Dictionary
 		var aid: String = str(top.get("id", ""))
 		turn.check_focus_alert_id = aid
-		turn.check_focus_reason = str(top.get("summary", tr("urgent alert")))
+		turn.check_focus_reason = str(top.get("summary", _t("ui.map.urgent_alert")))
 		return
 	# 2) Once-per-bottleneck stop (ADR-0007 Phase C)
 	var res: Dictionary = GameQuery.resources(session)
 	var at_bn: bool = bool(res.get("held", false))
 	if at_bn and not _once_per_bottleneck and not bool(_muted_alert_kinds.get("bottleneck", false)):
 		turn.check_focus_alert_id = "bottleneck"
-		turn.check_focus_reason = tr("cultivation bottleneck reached")
+		turn.check_focus_reason = _t("ui.map.cultivation_bottleneck_reached")
 		return
 	if not at_bn:
 		_once_per_bottleneck = false
@@ -8086,7 +8347,7 @@ func _evaluate_check_focus_escalation(snap: Dictionary, alerts_list: Array) -> v
 	var life_sev: String = lifespan_severity_for(float(snap.get("age", 0.0)), float(snap.get("lifespan", 100.0)), adv_cfg)
 	if life_sev != "none" and not _once_per_lifespan and not bool(_muted_alert_kinds.get("warning", false)):
 		turn.check_focus_alert_id = "lifespan"
-		turn.check_focus_reason = tr("little lifespan left")
+		turn.check_focus_reason = _t("ui.map.little_lifespan_left")
 		return
 	if life_sev == "none":
 		_once_per_lifespan = false
@@ -8101,7 +8362,7 @@ func _evaluate_check_focus_escalation(snap: Dictionary, alerts_list: Array) -> v
 				_focus_baselines[focus_key] = cur_band
 			elif _risk_band_rank(cur_band) > _risk_band_rank(prev_band):
 				turn.check_focus_alert_id = "risk:" + focus_key
-				turn.check_focus_reason = tr("%s risk rose to %s") % [focus_key, cur_band.replace("_", " ")]
+				turn.check_focus_reason = _t("ui.map.risk_rose_to", {"p0": focus_key, "p1": cur_band.replace("_", " ")})
 
 
 static func _focus_preview_name(focus_id: String) -> String:
@@ -8251,7 +8512,7 @@ func _build_hint_ui_context() -> Dictionary:
 	}
 
 
-func _refresh_onboarding_hint() -> void:
+func _refresh_onboarding_hint(is_locale_rebuild: bool = false) -> void:
 	var on_side_trees: bool = _full != null and _full.visible and _full.current() is DaoDoScreen and _dao_do_screen.active_tab() == DaoDoScreen.TAB_SIDE_TREES
 	if session == null or _busy() or _settings == null or _centre.visible or _comparison.visible or _fight.visible or _tips.is_open() or on_side_trees:
 		_hint_banner.clear_hint()
@@ -8275,7 +8536,7 @@ func _refresh_onboarding_hint() -> void:
 	else:
 		var hid: String = str(chosen.get("id", ""))
 		var season_idx: int = int(GameQuery.clock(session).get("index", 0))
-		_settings.increment_hint_shown(hid, season_idx, _screen_open_id, false)
+		_settings.increment_hint_shown(hid, season_idx, _screen_open_id, is_locale_rebuild)
 		_hint_banner.show_hint(chosen)
 	_layout_bottom_toolbar.call_deferred()
 
@@ -8359,9 +8620,9 @@ func _apply_guidance_event_card(ev: Dictionary, odds: Array) -> void:
 					mlbl.text = str(qfmt.get("pill_text", "◆ Even · Ambush"))
 					mlbl.add_theme_color_override(&"font_color", Color("#F4EEDB"))
 					TooltipLayer.set_tip(main_pill, {
-						"title": tr("Encounter Estimate — %s") % str(qfmt.get("band_display", "◆ Even")),
-						"fact": tr("%s — qualitative band only") % str(qfmt.get("sit_word", "Ambush")),
-						"summary": tr("Surprised encounters show a qualitative band rather than numeric win odds."),
+						"title": _t("ui.fight.encounter_estimate", {"p0": str(qfmt.get("band_display", "◆ Even"))}),
+						"fact": _t("ui.map.qualitative_band_only", {"p0": str(qfmt.get("sit_word", "Ambush"))}),
+						"summary": _t("ui.map.surprised_encounters_show_a_qualitative_band"),
 						"lines": Array(qfmt.get("tooltip_lines", [])),
 					})
 				else:
@@ -8374,9 +8635,9 @@ func _apply_guidance_event_card(ev: Dictionary, odds: Array) -> void:
 					mlbl.text = "%s · %s" % [str(ffmt.get("pill_text", "◆ 50% · Foreseen")), str(ffmt.get("fact_text", ""))]
 					mlbl.add_theme_color_override(&"font_color", Color("#F4E5C0"))
 					TooltipLayer.set_tip(main_pill, {
-						"title": tr("Foreseen Fight Odds (%s)") % str(ffmt.get("text", "50%")),
+						"title": _t("ui.fight.foreseen_fight_odds", {"p0": str(ffmt.get("text", "50%"))}),
 						"fact": str(ffmt.get("fact_text", "")),
-						"summary": tr("Simulated trial fights using your foreseen loadout."),
+						"summary": _t("ui.map.simulated_trial_fights_using_your_foreseen_l"),
 						"lines": Array(ffmt.get("tooltip_lines", [])),
 					})
 				main_pill.add_theme_stylebox_override(&"panel", msb)
@@ -8397,14 +8658,14 @@ func _apply_guidance_event_card(ev: Dictionary, odds: Array) -> void:
 					asb.content_margin_bottom = 3
 					ab.add_theme_stylebox_override(&"panel", asb)
 					var al := Label.new()
-					al.text = tr("[↑] Alarm Array: stepped up")
+					al.text = _t("ui.fight.alarm_array_stepped_up")
 					al.add_theme_font_size_override(&"font_size", 12)
 					al.add_theme_color_override(&"font_color", Color("#CFEFE0"))
 					ab.add_child(al)
 					TooltipLayer.set_tip(ab, {
-						"title": tr("Alarm Array Step-Up"),
-						"fact": tr("Encounter readiness upgraded"),
-						"summary": tr("Your Alarm Array warned you in time, stepping this encounter up one readiness tier."),
+						"title": _t("ui.fight.alarm_array_step_up"),
+						"fact": _t("ui.fight.encounter_readiness_upgraded"),
+						"summary": _t("ui.fight.your_alarm_array_warned_you_in_time_stepping"),
 					})
 					brow.add_child(ab)
 				if bool(fo.get("enemy_talisman_caution", false)):
@@ -8423,14 +8684,14 @@ func _apply_guidance_event_card(ev: Dictionary, odds: Array) -> void:
 					wc.add_theme_stylebox_override(&"panel", wsb)
 					var wl := Label.new()
 					wl.name = "W6CautionLabel_%d" % i
-					wl.text = tr("[!] Talisman caution")
+					wl.text = _t("ui.fight.talisman_caution")
 					wl.add_theme_font_size_override(&"font_size", 12)
 					wl.add_theme_color_override(&"font_color", Color("#FFE4B5"))
 					wc.add_child(wl)
 					TooltipLayer.set_tip(wc, {
-						"title": tr("Combat Talisman Caution"),
-						"fact": tr("Non-spoiler warning"),
-						"summary": tr("This opponent may carry combat talismans or hidden seals. Exact templates and charges remain hidden."),
+						"title": _t("ui.fight.combat_talisman_caution"),
+						"fact": _t("ui.fight.non_spoiler_warning"),
+						"summary": _t("ui.map.this_opponent_may_carry_combat_talismans_or"),
 					})
 					brow.add_child(wc)
 	# Attach temporary Foreseen Prep Override toggle bar for live off-thread recompute
@@ -8450,17 +8711,17 @@ func _apply_guidance_event_card(ev: Dictionary, odds: Array) -> void:
 			brow.add_theme_constant_override("separation", 8)
 			bar.add_child(brow)
 			var bl := Label.new()
-			bl.text = tr("Foreseen formation override:")
+			bl.text = _t("ui.map.foreseen_formation_override")
 			bl.theme_type_variation = &"RowLabel"
 			bl.add_theme_font_size_override("font_size", 12)
 			brow.add_child(bl)
 			var lay_chk := CheckButton.new()
 			lay_chk.name = "EventLayOverrideToggle"
-			lay_chk.text = tr("Lay Diagram (100%)")
+			lay_chk.text = _t("ui.map.lay_diagram_100")
 			lay_chk.button_pressed = bool(_event_preview_override.get("lay", true))
 			TooltipLayer.set_tip(lay_chk, {
-				"title": tr("Foreseen Lay Override"),
-				"summary": tr("Recalculates Foreseen trial-fight odds off-thread with your formation laid (100%) vs. carried (70%)."),
+				"title": _t("ui.map.foreseen_lay_override"),
+				"summary": _t("ui.map.recalculates_foreseen_trial_fight_odds_off_t"),
 			})
 			var cidx: int = first_foreseen_idx
 			lay_chk.toggled.connect(func(on: bool): _request_event_preview_override(cidx, on))
@@ -8483,7 +8744,7 @@ func _request_event_preview_override(choice_idx: int, lay_on: bool) -> void:
 	_event_preview_active_token = _event_preview_token
 	var st_lbl: Label = _centre.find_child("EventPreviewBusyLabel", true, false) as Label
 	if st_lbl != null:
-		st_lbl.text = tr("Updating odds…")
+		st_lbl.text = _t("ui.map.updating_odds")
 	if _fight != null and _fight.is_fight_prep_open():
 		_fight.set_fight_prep_odds({}, true)
 	var job_fn: Callable = session.preview_event_choice_job(choice_idx, _event_preview_override)
@@ -8527,15 +8788,15 @@ func _refresh_multi_strip() -> void:
 		_multi_strip.visible = false
 		return
 	_multi_strip.visible = true
-	var title_k: String = tr("Retreat Until Ripe") if _multi_kind == "retreat_until_ripe" else tr("Closed-Door Retreat")
-	var status_s: String = (" · " + tr("Paused (%s)") % _multi_stop_reason) if _multi_paused else ""
-	_multi_label.text = "%s: %d / %d %s%s" % [title_k, _multi_elapsed, maxi(1, _multi_planned), tr("seasons"), status_s]
+	var title_k: String = _t("ui.map.retreat_until_ripe") if _multi_kind == "retreat_until_ripe" else _t("ui.map.closed_door_retreat")
+	var status_s: String = (" · " + _t("ui.map.paused", {"p0": _multi_stop_reason})) if _multi_paused else ""
+	_multi_label.text = "%s: %d / %d %s%s" % [title_k, _multi_elapsed, maxi(1, _multi_planned), _t("ui.map.seasons"), status_s]
 	_multi_bar.min_value = 0.0
 	_multi_bar.max_value = float(maxi(1, _multi_planned))
 	_multi_bar.value = float(_multi_elapsed)
-	_multi_stop_btn.text = tr("Stop Latched") if _multi_stop_latched else tr("Stop (Esc)")
+	_multi_stop_btn.text = _t("ui.map.stop_latched") if _multi_stop_latched else _t("ui.map.stop_esc")
 	_multi_stop_btn.disabled = _multi_stop_latched or _multi_paused
-	_multi_step_btn.text = tr("Continue") if _multi_paused else tr("Advance Season")
+	_multi_step_btn.text = _t("ui.map.continue") if _multi_paused else _t("ui.map.advance_season")
 	_multi_step_btn.disabled = _busy()
 
 
@@ -8578,7 +8839,7 @@ func _on_multi_run_done(out: Dictionary) -> void:
 		_multi_paused = false
 		_multi_stop_latched = false
 		_refresh()
-		_toast_or_note(str(lines[0]) if not lines.is_empty() else tr("Seclusion could not continue."))
+		_toast_or_note(str(lines[0]) if not lines.is_empty() else _t("ui.map.seclusion_could_not_continue"))
 		return
 	_multi_elapsed = int(out.get("elapsed_seasons", _multi_elapsed))
 	_multi_planned = maxi(1, int(out.get("planned_seasons", _multi_planned)))
@@ -8600,7 +8861,7 @@ func _on_multi_run_done(out: Dictionary) -> void:
 		_show_event()
 		return
 	if done:
-		var digest_title: String = tr("Retreat Digest") if _multi_kind == "retreat_until_ripe" else tr("Seclusion Digest")
+		var digest_title: String = _t("ui.map.retreat_digest") if _multi_kind == "retreat_until_ripe" else _t("ui.map.seclusion_digest")
 		var d_lines: Array = _append_season_achievement_echo(_multi_digest_lines.duplicate())
 		_multi_digest_lines.clear()
 		_centre_summary(digest_title, d_lines)

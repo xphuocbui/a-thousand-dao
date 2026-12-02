@@ -26,7 +26,7 @@ func kind() -> String:
 
 
 func window_title(_v: Dictionary) -> String:
-	return tr("Relationships")
+	return _t("ui.rel.relationships")
 
 
 func first_focus() -> Control:
@@ -68,7 +68,7 @@ func _rebuild() -> void:
 ## review 2026-11-24: no emoji).
 func kind_label(k: String) -> String:
 	var t: Array = Array(cfg.get("tie_kinds", {}).get(k, ["·", k, k]))
-	return "%s (%s)" % [str(t[1]), tr(str(t[2]))]
+	return "%s (%s)" % [str(t[1]), _t_dyn(str(t[2]))]
 
 
 ## The painted dark-tile icon of tie kind [param k] (reads ui_windows.json tie_kinds[k][0] when res://, else
@@ -95,19 +95,19 @@ func _build() -> void:
 	var v: Dictionary = view
 	_rows.clear()
 	if bool(v.get("off", false)):
-		line(tr("Relationships are switched off in this build (npc_relationships.json is not loaded)."))
+		line(_t("ui.rel.relationships_are_switched_off_in_this_build"))
 		return
 	header.add_theme_constant_override("separation", 3)
 	var summary_row := HBoxContainer.new()
 	summary_row.add_theme_constant_override("separation", 12)
 	header.add_child(summary_row)
 	var cap_line := Label.new()
-	cap_line.text = tr("Ties %d / %d") % [int(v.get("held", 0)), int(v.get("cap", 0))] + \
-		((" (" + tr("+%d outside the cap") % int(v.outside_cap) + ")") if int(v.get("outside_cap", 0)) > 0 else "") + \
-		"  ·  " + tr("Soft slots %d / %d") % [int(v.get("soft_used", 0)), int(v.get("soft_limit", 0))]
+	cap_line.text = _t("ui.rel.ties", {"p0": int(v.get("held", 0)), "p1": int(v.get("cap", 0))}) + \
+		((" (" + _t("ui.rel.outside_the_cap", {"p0": int(v.outside_cap)})+ ")") if int(v.get("outside_cap", 0)) > 0 else "") + \
+		"  ·  " + _t("ui.rel.soft_slots", {"p0": int(v.get("soft_used", 0)), "p1": int(v.get("soft_limit", 0))})
 	cap_line.theme_type_variation = &"RowLabel"
 	cap_line.add_theme_color_override("font_color", Illustrated.INK)
-	TooltipLayer.set_tip(cap_line, {"title": tr("The cap"), "summary": tr("Pinned ties (kin, master and disciple, sworn siblings, Dao companions, companions, blood feuds) are never pushed out. Soft ties and debts share the rest, and the weakest goes first when a new one needs room.")})
+	TooltipLayer.set_tip(cap_line, {"title": _t("ui.rel.the_cap"), "summary": _t("ui.rel.pinned_ties_kin_master_and_disciple_sworn_si")})
 	summary_row.add_child(cap_line)
 	var ev: Dictionary = v.get("next_evict", {})
 	var evl := Label.new()
@@ -117,16 +117,16 @@ func _build() -> void:
 	evl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if not compact else HORIZONTAL_ALIGNMENT_LEFT
 	evl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if not ev.is_empty():
-		evl.text = tr("Next to go if a new tie forms: %s (%s, %s)") % [str(ev.partner), kind_label(str(ev.kind)), tr(str(ev.band))]
+		evl.text = _t("ui.rel.next_to_go_if_a_new_tie_forms", {"p0": str(ev.partner), "p1": kind_label(str(ev.kind)), "p2": _t_dyn(str(ev.band))})
 	else:
-		evl.text = tr("Room for %d more soft ties or debts.") % int(v.get("room", 0))
-	TooltipLayer.set_tip(evl, {"title": tr("Who goes first"), "summary": tr("The weakest soft tie or debt, then the oldest, then the lower id (rule 7).")})
+		evl.text = _t("ui.rel.room_for_more_soft_ties_or_debts", {"p0": int(v.get("room", 0))})
+	TooltipLayer.set_tip(evl, {"title": _t("ui.rel.who_goes_first"), "summary": _t("ui.rel.the_weakest_soft_tie_or_debt_then_the_oldest")})
 	summary_row.add_child(evl)
 	var search_row := HBoxContainer.new()
 	search_row.add_theme_constant_override("separation", 6)
 	header.add_child(search_row)
-	_search.placeholder_text = tr("Search people…  (Ctrl+F)")
-	_search.accessibility_name = tr("Search people")
+	_search.placeholder_text = _t("ui.rel.search_people_ctrl_f")
+	_search.accessibility_name = _t("ui.rel.search_people")
 	_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if not _search.text_changed.is_connected(_on_search):
 		_search.text_changed.connect(_on_search)
@@ -138,10 +138,10 @@ func _build() -> void:
 	sort.name = "Sort"
 	sort.get_popup().max_size = Vector2i(360, 320)
 	for i in SORTS.size():
-		sort.add_item(tr("Sort: %s") % tr(SORTS[i]), i)
+		sort.add_item(_t("ui.rel.sort", {"p0": _t_dyn(SORTS[i])}), i)
 		if SORTS[i] == _sort:
 			sort.select(i)
-	sort.accessibility_name = tr("Sort by")
+	sort.accessibility_name = _t("ui.rel.sort_by")
 	sort.item_selected.connect(_on_sort)
 	search_row.add_child(sort)
 	var tools := HFlowContainer.new()
@@ -151,7 +151,7 @@ func _build() -> void:
 	for g in GROUPS:
 		var chip := Button.new()
 		chip.toggle_mode = true
-		chip.text = tr(str(g[1]))
+		chip.text = _t_dyn(str(g[1]))
 		chip.name = "Chip_" + str(g[0])
 		chip.button_pressed = not _groups_off.has(str(g[0]))
 		chip.modulate.a = 1.0 if chip.button_pressed else 0.6
@@ -159,19 +159,19 @@ func _build() -> void:
 		tools.add_child(chip)
 	var ties: Array = Array(v.get("ties", []))
 	if ties.is_empty():
-		line(tr("You hold no ties yet."))
+		line(_t("ui.rel.you_hold_no_ties_yet"))
 	var ground: VBoxContainer = Illustrated.ground(body, 6)
 	for g in GROUPS:
 		var gk: String = str(g[0])
 		if _groups_off.has(gk):
-			var off: VBoxContainer = section_in(ground, gk, tr(str(g[1])))   # sections never vanish (pattern library)
-			line("  " + tr("hidden by the filter"), off)
+			var off: VBoxContainer = section_in(ground, gk, _t_dyn(str(g[1])))   # sections never vanish (pattern library)
+			line("  " + _t("ui.rel.hidden_by_the_filter"), off)
 			continue
 		var rows: Array = Array(v.get("met", [])) if gk == "met" else ties.filter(func(t): return str(t.group) == gk)
 		rows.sort_custom(_sorter(gk))
-		var box: VBoxContainer = section_in(ground, gk, "%s (%d)" % [tr(str(g[1])), rows.size()])
+		var box: VBoxContainer = section_in(ground, gk, "%s (%d)" % [_t_dyn(str(g[1])), rows.size()])
 		if rows.is_empty():
-			line("  " + tr("none"), box)
+			line("  " + _t("ui.fight.none"), box)
 			continue
 		var grid: GridContainer = Illustrated.grid(box, 1 if compact else 2, 6)
 		for r in rows:
@@ -179,7 +179,7 @@ func _build() -> void:
 				_met_row(r, grid)
 			else:
 				_tie_row(r, grid)
-	bar_open(tr("Character"), "character")
+	bar_open(_t("ui.map.character"), "character")
 	_on_search(_search.text)
 
 
@@ -235,17 +235,17 @@ func _card(parent: Control, node_name: String, id: String, name_text: String, d:
 	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	LinkStyle.apply(name, "person", "friend" if att >= 30 else ("hostile" if att <= -30 else "neutral"), "paper")
 	name.pressed.connect(func(): open_requested.emit("person", id, ""))
-	name.accessibility_name = tr("Open %s") % name_text
+	name.accessibility_name = _t("ui.rel.open", {"p0": name_text})
 	top_row.add_child(name)
 	var mood := Label.new()
-	mood.text = "%s %+d" % [tr(str(d.get("band_word", ""))), att] + ("" if bool(d.get("alive", true)) else " · " + tr("died"))
+	mood.text = "%s %+d" % [_t_dyn(str(d.get("band_word", ""))), att] + ("" if bool(d.get("alive", true)) else " · " + _t("ui.outliner.died"))
 	mood.theme_type_variation = &"RowLabel"
 	mood.add_theme_color_override("font_color", Color(Illustrated.INK, 0.85))
 	mood.size_flags_horizontal = Control.SIZE_SHRINK_END
 	top_row.add_child(mood)
 	var who := Label.new()
-	who.text = " · ".join([str(d.get("realm", "")), str(d.get("sect", "")) if str(d.get("sect", "")) != "" else tr("loose cultivator"),
-		(tr("at %s") % str(d.place)) if str(d.get("place", "")) != "" else ""].filter(func(x): return str(x) != ""))
+	who.text = " · ".join([str(d.get("realm", "")), str(d.get("sect", "")) if str(d.get("sect", "")) != "" else _t("ui.rank.loose_cultivator"),
+		(_t("ui.rel.at", {"p0": str(d.place)})) if str(d.get("place", "")) != "" else ""].filter(func(x): return str(x) != ""))
 	who.theme_type_variation = &"RowLabel"
 	who.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(who)
@@ -319,26 +319,26 @@ func _tie_row(t: Dictionary, parent: Control) -> void:
 		var detail_words: Array = []
 		if kind_key == "feud":
 			# Keep the crimson feud pill to a compact 1-line badge; put permanence, direction and inheritance in ink below.
-			detail_words.append(tr("does not fade"))
+			detail_words.append(_t("ui.rel.does_not_fade"))
 		elif str(k.get("band", "")) != "":
-			pill_words.append(tr(str(k.band)) + " " + band_pips(str(k.band)))   # GDD: 1-3 strokes, drawn as pips
+			pill_words.append(_t_dyn(str(k.band)) + " " + band_pips(str(k.band)))   # GDD: 1-3 strokes, drawn as pips
 		if str(k.get("direction", "")) != "":
-			detail_words.append(tr(str(DIRECTIONS.get(str(k.direction), k.direction))))
+			detail_words.append(_t_dyn(str(DIRECTIONS.get(str(k.direction), k.direction))))
 		if bool(k.get("inherited", false)):
-			detail_words.append(tr("inherited") + ((": " + str(k.cause)) if str(k.get("cause", "")) != "" else ""))
+			detail_words.append(_t("ui.rel.inherited") + ((": " + str(k.cause)) if str(k.get("cause", "")) != "" else ""))
 		var all_words: Array = pill_words + detail_words
 		badges.append([" · ".join(pill_words), BADGE.get(kind_key, BADGE_SOFT), kind_icon(kind_key, Dictionary(cfg.get("tie_kinds", {}))), " · ".join(detail_words)])
 		spoken.append(", ".join(all_words))
-		tip_lines.append(" · ".join(all_words) + ((" — " + tr("strength %d") % int(k.strength)) if int(k.get("strength", -1)) >= 0 else "") +
+		tip_lines.append(" · ".join(all_words) + ((" — " + _t("ui.rel.strength", {"p0": int(k.strength)})) if int(k.get("strength", -1)) >= 0 else "") +
 			((" — " + str(k.cause)) if str(k.get("cause", "")) != "" and not bool(k.get("inherited", false)) else ""))
 	if str(t.get("favour", "")) != "":
-		badges.append([tr("favour owed: %s") % str(t.favour), BADGE.debt, "", ""])
+		badges.append([_t("ui.rel.favour_owed", {"p0": str(t.favour)}), BADGE.debt, "", ""])
 	var pid: String = str(t.partner_id)
 	var card: PanelContainer = _card(parent, "Tie_" + pid, pid, str(t.partner), t, badges, int(t.get("attitude", 0)), 50.0 if compact else 56.0)
 	var fav: Dictionary = t.get("favour_info", {})
 	if not fav.is_empty():
-		tip_lines.append(tr("Favour owed to %s: awaiting call-in (presented within %d seasons of joining; presented and accepted are not recorded yet).") % [str(t.favour), int(fav.call_seasons)])
-		tip_lines.append(tr("Refusing it is a slight: friend −%d, or enmity +%d. Paying %s linh thạch clears it.") % [int(fav.refuse_delta), int(fav.refuse_delta), HudReadouts.stones_text(float(fav.cost))])
+		tip_lines.append(_t("ui.rel.favour_owed_to_awaiting_call_in_presented_wi", {"p0": str(t.favour), "p1": int(fav.call_seasons)}))
+		tip_lines.append(_t("ui.rel.refusing_it_is_a_slight_friend_or_enmity_pay", {"p0": int(fav.refuse_delta), "p1": int(fav.refuse_delta), "p2": HudReadouts.stones_text(float(fav.cost))}))
 	card.accessibility_name = "%s, %s" % ["; ".join(spoken), str(t.partner)]
 	TooltipLayer.set_tip(card, {"id": pid, "title": str(t.partner), "fact": str(t.get("realm", "")), "lines": tip_lines})
 	_rows.append([card, TextNorm.fold(str(t.partner))])
@@ -371,7 +371,7 @@ func _on_search(text: String) -> void:
 		var m: bool = q == "" or str(r[1]).contains(q)
 		(r[0] as Control).modulate.a = 1.0 if m else 0.45
 		hit += 1 if m else 0
-	_count.text = "" if q == "" else tr("%d of %d match") % [hit, _rows.size()]
+	_count.text = "" if q == "" else _t("ui.inv.of_match", {"p0": hit, "p1": _rows.size()})
 	_count.visible = _count.text != ""
 
 

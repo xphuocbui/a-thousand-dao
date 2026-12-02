@@ -10,6 +10,9 @@ extends PanelContainer
 ## under Reduced Motion (`PlayerSettings.reduced_motion` or `accessibility_should_reduce_animation() == 1`).
 
 ## Player clicked `[Wiki (F1)]` to open the hint's registered wiki article (`wiki:*` key).
+func _t_dyn(raw: String) -> String:
+	return HudReadouts.t_dyn(raw, _loc())
+
 signal wiki_requested(wiki_target: String)
 ## Player clicked `[Got it]` to permanently dismiss [param hint_id].
 signal hint_dismissed(hint_id: String)
@@ -22,13 +25,38 @@ const ACCENT_COLOR := Color("#E8C87A")
 
 ## Player reduced-motion override (combined with OS accessibility_should_reduce_animation() == 1).
 var reduced_motion_override: bool = false
+## Dependency-injected localization runtime (set by MapScreen; falls back to HudReadouts.default_loc()).
+var loc: Loc = null
 
 var _hint_id: String = ""
 var _wiki_target: String = ""
+var _last_hint: Dictionary = {}
 var _badge_lbl := Label.new()
 var _msg_lbl := Label.new()
 var _wiki_btn := Button.new()
 var _got_it_btn := Button.new()
+
+
+func _loc() -> Loc:
+	return loc if loc != null else HudReadouts.default_loc()
+
+
+func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
+	return _loc().t(key, params, ctx)
+
+
+## Refreshes banner chrome and active hint text on [signal Loc.locale_changed] without changing counters.
+func refresh_locale() -> void:
+	_badge_lbl.text = _t("ui.hint_banner.badge")
+	_wiki_btn.text = _t("ui.hint_banner.wiki_btn")
+	_got_it_btn.text = _t("ui.hint_banner.got_it")
+	TooltipLayer.set_tip(_got_it_btn, {
+		"id": "onboarding_hint_dismiss",
+		"title": _t("ui.hint_banner.dismiss_title"),
+		"summary": _t("ui.hint_banner.dismiss_summary"),
+	})
+	if visible and not _last_hint.is_empty():
+		show_hint(_last_hint)
 
 
 func _init() -> void:
@@ -68,7 +96,7 @@ func _init() -> void:
 	bsb.content_margin_bottom = 1.0
 	badge.add_theme_stylebox_override(&"panel", bsb)
 	_badge_lbl.name = "HintBadgeLabel"
-	_badge_lbl.text = tr("[?] Hint")
+	_badge_lbl.text = _t("ui.hint_banner.badge")
 	_badge_lbl.add_theme_font_size_override(&"font_size", 12)
 	_badge_lbl.add_theme_color_override(&"font_color", ACCENT_COLOR)
 	badge.add_child(_badge_lbl)
@@ -88,15 +116,15 @@ func _init() -> void:
 	row.add_child(_msg_lbl)
 
 	_wiki_btn.name = "HintWikiButton"
-	_wiki_btn.text = tr("Wiki (F1)")
+	_wiki_btn.text = _t("ui.hint_banner.wiki_btn")
 	_wiki_btn.custom_minimum_size = Vector2(86, 28)
 	_wiki_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_wiki_btn.add_theme_font_size_override(&"font_size", 12)
 	_style_footer_btn(_wiki_btn, false)
 	TooltipLayer.set_tip(_wiki_btn, {
 		"id": "onboarding_hint_wiki",
-		"title": tr("Open Wiki (F1)"),
-		"summary": tr("Open the in-game Wiki article explaining this system."),
+		"title": _t("ui.hint_banner.open_wiki_f1"),
+		"summary": _t("ui.hint_banner.open_the_in_game_wiki_article_explaining_thi"),
 	})
 	_wiki_btn.pressed.connect(func():
 		if _wiki_target != "":
@@ -104,15 +132,15 @@ func _init() -> void:
 	row.add_child(_wiki_btn)
 
 	_got_it_btn.name = "HintGotItButton"
-	_got_it_btn.text = tr("Got it")
+	_got_it_btn.text = _t("ui.hint_banner.got_it")
 	_got_it_btn.custom_minimum_size = Vector2(72, 28)
 	_got_it_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_got_it_btn.add_theme_font_size_override(&"font_size", 12)
 	_style_footer_btn(_got_it_btn, true)
 	TooltipLayer.set_tip(_got_it_btn, {
 		"id": "onboarding_hint_dismiss",
-		"title": tr("Dismiss hint"),
-		"summary": tr("Retire this contextual hint permanently. You can reset seen hints anytime in Game Menu → Settings."),
+		"title": _t("ui.hint_banner.dismiss_title"),
+		"summary": _t("ui.hint_banner.dismiss_summary"),
 	})
 	_got_it_btn.pressed.connect(func():
 		var hid: String = _hint_id
@@ -124,32 +152,39 @@ func _init() -> void:
 
 ## True when player setting or OS accessibility preference requests reduced animation (`== 1`).
 func is_reduced_motion() -> bool:
-	return reduced_motion_override or (DisplayServer.accessibility_should_reduce_animation() == 1)
+	return reduced_motion_override or InputGuards.should_reduce_animation()
 
 
-## Shows a single contextual hint descriptor `{id, body_text|text|summary, wiki_target|wiki_key}` (clears when empty).
+## Shows a single contextual hint descriptor `{id, body_key, params, body_text|text|summary, wiki_target|wiki_key}` (clears when empty).
 func show_hint(hint: Dictionary) -> void:
 	var hid: String = str(hint.get("id", "")).strip_edges()
-	var msg: String = str(hint.get("body_text", hint.get("text", hint.get("summary", hint.get("body_key", ""))))).strip_edges()
+	var bkey: String = str(hint.get("body_key", "")).strip_edges()
+	var params: Dictionary = Dictionary(hint.get("params", {})) if hint.get("params") is Dictionary else {}
+	var msg: String = ""
+	if bkey != "" and _loc().has_key(bkey):
+		msg = _t(bkey, params)
+	else:
+		msg = str(hint.get("body_text", hint.get("text", hint.get("summary", bkey)))).strip_edges()
 	if hid == "" or msg == "":
 		clear_hint()
 		return
+	_last_hint = hint.duplicate(true)
 	_hint_id = hid
 	_wiki_target = str(hint.get("wiki_target", hint.get("wiki_key", hint.get("wiki", "")))).strip_edges()
 	_msg_lbl.text = msg
 	TooltipLayer.set_tip(_msg_lbl, {
 		"id": "onboarding_hint_body:" + hid,
-		"title": tr("Contextual Hint"),
+		"title": _t("ui.hint_banner.contextual_hint"),
 		"summary": msg,
 	})
 	_wiki_btn.visible = _wiki_target != ""
-	_wiki_btn.accessibility_name = tr("Open Wiki for %s (F1)") % _wiki_target
-	_got_it_btn.accessibility_name = tr("Got it: dismiss hint %s") % hid
+	_wiki_btn.accessibility_name = _t("ui.hint_banner.open_wiki_for_f1", {"p0": _wiki_target})
+	_got_it_btn.accessibility_name = _t("ui.hint_banner.got_it_dismiss_hint", {"p0": hid})
 	TooltipLayer.set_tip(_wiki_btn, {
 		"id": "onboarding_hint_wiki:" + hid,
-		"title": tr("Wiki (F1)"),
+		"title": _t("ui.hint_banner.wiki_btn"),
 		"fact": _wiki_target,
-		"summary": tr("Open the Wiki article for this topic."),
+		"summary": _t("ui.hint_banner.open_the_wiki_article_for_this_topic"),
 	})
 	accessibility_name = "%s: %s" % [_badge_lbl.text, msg]
 	modulate.a = 1.0
@@ -160,6 +195,7 @@ func show_hint(hint: Dictionary) -> void:
 func clear_hint() -> void:
 	_hint_id = ""
 	_wiki_target = ""
+	_last_hint = {}
 	_msg_lbl.text = ""
 	visible = false
 

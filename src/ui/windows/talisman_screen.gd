@@ -582,10 +582,10 @@ func current_seal_params() -> Dictionary:
 ## 4. Disarm Confirm-in-place Cancel Sealing -> 5. Collapse inline drawer -> 6. Exit to caller.
 func handle_escape(tooltips: TooltipLayer = null) -> bool:
 	# 1. IME composition or focused search LineEdit
+	if InputGuards.is_text_input_active(get_viewport()):
+		InputGuards.cancel_text_input(get_viewport())
+		return true
 	if _search_edit != null and is_instance_valid(_search_edit) and _search_edit.has_focus():
-		var has_ime: bool = DisplayServer.has_feature(DisplayServer.FEATURE_IME) and DisplayServer.ime_get_text() != ""
-		if has_ime:
-			return true
 		_search_edit.release_focus()
 		return true
 	# 2. Top tooltip / locked tooltip card

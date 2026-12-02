@@ -79,17 +79,17 @@ func hide_empty_bar() -> bool:
 
 
 func window_title(v: Dictionary) -> String:
-	var pname: String = str(v.get("place_name", tr("Auction House"))).to_upper()
-	var venue: String = tr("GREAT SEAT AUCTION") if bool(v.get("is_great_seat", false)) else tr("TRADE CITY AUCTION")
+	var pname: String = str(v.get("place_name", _t("ui.auction.auction_house"))).to_upper()
+	var venue: String = _t("ui.auction.great_seat_auction") if bool(v.get("is_great_seat", false)) else _t("ui.auction.trade_city_auction")
 	var lots: Array = Array(v.get("lots", []))
 	var total_n: int = maxi(1, lots.size())
 	if _phase == "concluded" or str(v.get("status", "")) == "settled":
-		return "%s — %s (%d/%d)" % [pname, tr("AUCTION CONCLUDED"), total_n, total_n]
+		return "%s — %s (%d/%d)" % [pname, _t("ui.auction.auction_concluded"), total_n, total_n]
 	if _phase == "lot_settled":
-		return "%s — %s · %s %d/%d" % [pname, venue, tr("Lot Settled"), _settled_lot_number, total_n]
+		return "%s — %s · %s %d/%d" % [pname, venue, _t("ui.auction.lot_settled"), _settled_lot_number, total_n]
 	var ls: Dictionary = Dictionary(v.get("live_state", {}))
 	var idx: int = clampi(int(ls.get("lot_idx", 0)) + 1, 1, total_n)
-	return "%s — %s · %s %d/%d" % [pname, venue, tr("Lot"), idx, total_n]
+	return "%s — %s · %s %d/%d" % [pname, venue, _t("ui.auction.lot"), idx, total_n]
 
 
 ## Active auction id.
@@ -168,7 +168,7 @@ func on_step_result(_action: String, result: Dictionary) -> void:
 	_leave_confirm_open = false
 	_leaving_pending = false
 	if not bool(result.get("ok", false)):
-		var err_s: String = str(result.get("message", tr("Bid refused.")))
+		var err_s: String = str(result.get("message", _t("ui.auction.bid_refused")))
 		_banner_text = err_s
 		_banner_is_alert = true
 		_announce_assertive(err_s)
@@ -184,12 +184,10 @@ func on_step_result(_action: String, result: Dictionary) -> void:
 		var lname: String = str(_settled_lot_meta.get("name", lot_id))
 		if str(st.get("status", "")) == "sold":
 			var wid: String = str(st.get("winner_id", ""))
-			var wname: String = tr("You") if wid == str(view.get("player_id", "")) else _resolve_bidder_name(wid)
-			_banner_text = tr("Hammer! Lot %d (%s) Sold to %s for %s") % [
-				_settled_lot_number, lname, wname, HudReadouts.format_stones(int(st.get("hammer", 0)), _stone_fmt)
-			]
+			var wname: String = _t("ui.fight.you") if wid == str(view.get("player_id", "")) else _resolve_bidder_name(wid)
+			_banner_text = _t("ui.auction.hammer_lot_d_s_sold_to_s_for_s", {"p0": _settled_lot_number, "p1": lname, "p2": wname, "p3": HudReadouts.format_stones(int(st.get("hammer", 0)), _stone_fmt)})
 		else:
-			_banner_text = tr("Hammer! Lot %d (%s) Unsold — reserve not met") % [_settled_lot_number, lname]
+			_banner_text = _t("ui.auction.hammer_lot_unsold_reserve_not_met", {"p0": _settled_lot_number, "p1": lname})
 		_banner_is_alert = true
 		_announce_assertive(_banner_text)
 		_rebuild()
@@ -198,12 +196,10 @@ func on_step_result(_action: String, result: Dictionary) -> void:
 	var npc_resp: Variant = result.get("npc_response", null)
 	if npc_resp is Dictionary and not (npc_resp as Dictionary).is_empty():
 		var nd: Dictionary = npc_resp as Dictionary
-		var rname: String = str(nd.get("name", nd.get("npc_id", tr("Rival"))))
+		var rname: String = str(nd.get("name", nd.get("npc_id", _t("ui.auction.rival"))))
 		var cbid: int = int(result.get("current_bid", 0))
 		var nstep: int = bid_step(cbid)
-		_banner_text = tr("Outbid! %s raised to %s (+%s min step)") % [
-			rname, HudReadouts.format_stones(cbid, _stone_fmt), HudReadouts.format_stones(nstep, _stone_fmt)
-		]
+		_banner_text = _t("ui.auction.outbid_s_raised_to_s_s_min_step", {"p0": rname, "p1": HudReadouts.format_stones(cbid, _stone_fmt), "p2": HudReadouts.format_stones(nstep, _stone_fmt)})
 		_banner_is_alert = true
 		_announce_assertive(_banner_text)
 	else:
@@ -223,7 +219,7 @@ func advance_after_lot_settled() -> void:
 		_phase = "bidding"
 	else:
 		_phase = "concluded"
-		_banner_text = tr("Auction Concluded — review Final Settlement Summary below.")
+		_banner_text = _t("ui.auction.auction_concluded_review_final_settlement_su")
 		_announce_assertive(_banner_text)
 	_rebuild()
 	title_changed.emit()
@@ -236,7 +232,7 @@ func ask_leave() -> bool:
 	if _phase == "concluded" or str(view.get("status", "")) != "open":
 		return false
 	_leave_confirm_open = true
-	_announce_assertive(tr("Confirm leaving the Auction early: remaining lots will auto-resolve immediately via NPC-only bidding. Focus on Cancel."))
+	_announce_assertive(_t("ui.auction.confirm_leaving_the_auction_early_remaining"))
 	_rebuild()
 	return true
 
@@ -282,7 +278,7 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 		_settled_lot_number = _find_lot_number_in(v, sid)
 		_phase = "lot_settled"
 		if _banner_text == "":
-			_banner_text = str(v.get("banner_text", tr("Hammer! Lot Settled")))
+			_banner_text = str(v.get("banner_text", _t("ui.auction.hammer_lot_settled")))
 			_banner_is_alert = true
 	super.show_view(v, "", is_locked)
 
@@ -349,7 +345,7 @@ func _build() -> void:
 
 	# --- Optional R3 Inspect Mode Banner ---
 	if _inspect_mode:
-		_add_notice_banner(header, "InspectModeBanner", tr("Inspect Mode active (R3 / Esc to exit) — focus lot stats, escrow breakdown, or rival bidder tooltips."), AMBER_PAPER)
+		_add_notice_banner(header, "InspectModeBanner", _t("ui.auction.inspect_mode_active_r3_esc_to_exit_focus_lot"), AMBER_PAPER)
 
 	# --- Optional Leave Confirmation Panel (Cancel-first, zero timeout) ---
 	if _leave_confirm_open:
@@ -357,8 +353,8 @@ func _build() -> void:
 
 	var ground_col: VBoxContainer = Illustrated.ground(body, 6 if compact else 8)
 	if str(v.get("status", "")) == "cancelled":
-		_add_notice_banner(ground_col, "CancelledAuctionBanner", tr("Cancelled — holding sect fell (2% deposit refunded, consigned items returned)."), AMBER_PAPER)
-		var done_b: Button = _make_action_btn(tr("Finish Auction"), "FinishAuctionBtn", ground_col, "", true)
+		_add_notice_banner(ground_col, "CancelledAuctionBanner", _t("ui.auction.cancelled_holding_sect_fell_2_deposit_refund"), AMBER_PAPER)
+		var done_b: Button = _make_action_btn(_t("ui.auction.finish_auction"), "FinishAuctionBtn", ground_col, "", true)
 		done_b.pressed.connect(func(): leave_decided.emit(true))
 		_first_focus_ctl = done_b
 		return
@@ -376,13 +372,13 @@ func _build_banner(v: Dictionary) -> void:
 	var txt: String = _banner_text
 	if txt == "":
 		if _phase == "concluded":
-			txt = tr("Auction Concluded — all lots settled. Review the Final Settlement Summary below.")
+			txt = _t("ui.auction.auction_concluded_all_lots_settled_review_th")
 		elif _phase == "bidding":
 			var lot: Dictionary = _active_lot(v)
 			if bool(lot.get("is_player_consignor", false)):
-				txt = tr("Your Consigned Lot — Consignor Spectator Mode (self-bidding disabled).")
+				txt = _t("ui.auction.your_consigned_lot_consignor_spectator_mode")
 			else:
-				txt = tr("Turn-Stepped English Bidding — zero timers. Place a bid or pass at your own pace.")
+				txt = _t("ui.auction.turn_stepped_english_bidding_zero_timers_pla")
 	var p := PanelContainer.new()
 	p.name = "AuctionLiveBanner"
 	var border_col: Color = AMBER_PAPER if _banner_is_alert else Illustrated.BRASS
@@ -402,11 +398,11 @@ func _build_leave_confirm_panel(parent: Control, v: Dictionary) -> void:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override(&"separation", 5)
 	p.add_child(col)
-	var hdr := _paper_label(tr("LEAVE AUCTION EARLY?"), 16, AMBER_PAPER)
+	var hdr := _paper_label(_t("ui.auction.leave_auction_early"), 16, AMBER_PAPER)
 	hdr.theme_type_variation = &"RowLabel"
 	col.add_child(hdr)
 	col.add_child(_paper_label(
-		tr("Leaving before the final lot settles will immediately resolve all remaining lots via NPC-only bidding. Proceeds credit your purse; unsold or cargo-overflow lots route safely to the %s Place Claim Box (never decays).") % str(v.get("place_name", "")),
+		_t("ui.auction.leaving_before_the_final_lot_settles_will_im", {"p0": str(v.get("place_name", ""))}),
 		16,
 		Illustrated.INK
 	))
@@ -418,7 +414,7 @@ func _build_leave_confirm_panel(parent: Control, v: Dictionary) -> void:
 	# Visual left-to-right matches Tab order: [Cancel] left & initially focused, [Leave & Auto-Resolve] right
 	var cancel_b := Button.new()
 	cancel_b.name = "LeaveCancelBtn"
-	cancel_b.text = tr("Cancel — Stay on Floor")
+	cancel_b.text = _t("ui.auction.cancel_stay_on_floor")
 	cancel_b.custom_minimum_size = Vector2(140, 36)
 	cancel_b.add_theme_font_size_override(&"font_size", 16)
 	_style_wood_button(cancel_b, false)
@@ -431,7 +427,7 @@ func _build_leave_confirm_panel(parent: Control, v: Dictionary) -> void:
 
 	var confirm_b := Button.new()
 	confirm_b.name = "LeaveConfirmBtn"
-	confirm_b.text = tr("Leaving…") if _leaving_pending else tr("Leave & Auto-Resolve Remaining Lots")
+	confirm_b.text = _t("ui.auction.leaving") if _leaving_pending else _t("ui.auction.leave_auto_resolve_remaining_lots")
 	confirm_b.theme_type_variation = &"CommitButton"
 	_style_gold_button(confirm_b)
 	confirm_b.custom_minimum_size = Vector2(180, 36)
@@ -473,7 +469,7 @@ func _build_live_bidding_view(v: Dictionary, ground_col: VBoxContainer) -> void:
 	ground_col.add_child(top_cols)
 
 	# --- A3 Current Lot Card ---
-	var lot_in: VBoxContainer = Illustrated.inset(top_cols, tr("Current Lot (%d of %d)") % [int(ls.get("lot_idx", 0)) + 1, maxi(1, Array(v.get("lots", [])).size())])
+	var lot_in: VBoxContainer = Illustrated.inset(top_cols, _t("ui.auction.current_lot_of", {"p0": int(ls.get("lot_idx", 0)) + 1, "p1": maxi(1, Array(v.get("lots", [])).size())}))
 	lot_in.get_parent().name = "CurrentLotCard"
 	lot_in.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lot_in.add_theme_constant_override(&"separation", 5)
@@ -501,54 +497,54 @@ func _build_live_bidding_view(v: Dictionary, ground_col: VBoxContainer) -> void:
 	lot_meta.add_child(_paper_label(sub_s, 16, Illustrated.GILT))
 
 	var src_s: String = str(lot.get("source", "house"))
-	var cons_text: String = tr("Consignor: Your Consigned Lot") if is_consignor else (
-		tr("Consignor: House (%s Pavilion)") % str(v.get("place_name", "")) if src_s == "house" else tr("Consignor: Regional Cultivator")
+	var cons_text: String = _t("ui.auction.consignor_your_consigned_lot") if is_consignor else (
+		_t("ui.auction.consignor_house_pavilion", {"p0": str(v.get("place_name", ""))}) if src_s == "house" else _t("ui.auction.consignor_regional_cultivator")
 	)
 	lot_meta.add_child(_paper_label(cons_text, 16, Illustrated.INK))
 
 	var v_app: int = int(lot.get("v_appraised", 0))
-	lot_in.add_child(_paper_label(tr("Appraisal (V_appraised): %s") % HudReadouts.format_stones(v_app, _stone_fmt), 16, Illustrated.INK))
-	lot_in.add_child(_paper_label(tr("Opening Reserve: %s") % HudReadouts.format_stones(reserve, _stone_fmt), 16, Illustrated.INK))
+	lot_in.add_child(_paper_label(_t("ui.auction.appraisal_v_appraised", {"p0": HudReadouts.format_stones(v_app, _stone_fmt)}), 16, Illustrated.INK))
+	lot_in.add_child(_paper_label(_t("ui.auction.opening_reserve", {"p0": HudReadouts.format_stones(reserve, _stone_fmt)}), 16, Illustrated.INK))
 
 	# Focusable structured Breakdown & Item Stats tooltip stop (with 0.55x manual pre-purchase warning!)
 	var tip_stop := Label.new()
 	tip_stop.name = "LotCardTipStop"
-	tip_stop.text = tr("Full Item Stats & Appraisal Breakdown (Hover / Q)")
+	tip_stop.text = _t("ui.auction.full_item_stats_appraisal_breakdown_hover_q")
 	tip_stop.focus_mode = Control.FOCUS_ALL
 	tip_stop.mouse_filter = Control.MOUSE_FILTER_STOP
 	tip_stop.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tip_stop.add_theme_font_size_override(&"font_size", 16)
 	tip_stop.add_theme_color_override(&"font_color", Illustrated.CINNABAR)   # Underlined cinnabar term on parchment ONLY
 	var lot_bd: Dictionary = Dictionary(lot.get("breakdown", {
-		"label": tr("Lot Appraisal"),
+		"label": _t("ui.auction.lot_appraisal"),
 		"total": float(v_app),
 		"steps": [
-			{"label": tr("Appraised value (V_appraised)"), "op": "=", "value": float(v_app), "after": float(v_app)},
-			{"label": tr("Opening reserve"), "op": "=", "value": float(reserve), "after": float(reserve)},
+			{"label": _t("ui.auction.appraised_value_v_appraised"), "op": "=", "value": float(v_app), "after": float(v_app)},
+			{"label": _t("ui.auction.opening_reserve_2"), "op": "=", "value": float(reserve), "after": float(reserve)},
 		],
 	}))
 	var lot_lines: Array[String] = HudReadouts.format_breakdown_steps(lot_bd, _stone_fmt, true)
 	if str(lot.get("kind", "")) == "cong_phap":
-		lot_lines.append(tr(MANUAL_RESALE_WARN))
-	tip_stop.accessibility_name = "%s, %s, %s" % [str(lot.get("name", "")), rword, tr("Item stats and appraisal breakdown")]
+		lot_lines.append(_t_dyn(MANUAL_RESALE_WARN))
+	tip_stop.accessibility_name = "%s, %s, %s" % [str(lot.get("name", "")), rword, _t("ui.auction.item_stats_and_appraisal_breakdown")]
 	tip_stop.set_meta(&"copy_text", "%s\n%s" % [str(lot.get("name", "")), "\n".join(lot_lines)])
 	tip_stop.gui_input.connect(_on_copyable_gui_input.bind(tip_stop))
 	TooltipLayer.set_tip(tip_stop, {
 		"id": "auction_lot_" + str(lot.get("lot_id", "")),
 		"title": "%s (%s)" % [str(lot.get("name", "")), rword],
-		"fact": tr("V_appraised %s · Reserve %s") % [HudReadouts.format_stones_tooltip(v_app), HudReadouts.format_stones(reserve, _stone_fmt)],
+		"fact": _t("ui.auction.v_appraised_reserve", {"p0": HudReadouts.format_stones_tooltip(v_app), "p1": HudReadouts.format_stones(reserve, _stone_fmt)}),
 		"summary": str(lot.get("text", "")),
 		"lines": lot_lines,
-		"footer_hint": tr(FIRST_USE_HINT),
+		"footer_hint": _t_dyn(FIRST_USE_HINT),
 	})
 	lot_in.add_child(tip_stop)
 	_first_inspect_ctl = tip_stop
 
 	if str(lot.get("kind", "")) == "cong_phap":
-		lot_in.add_child(_paper_label("[!] " + tr(MANUAL_RESALE_WARN), 16, AMBER_PAPER))
+		lot_in.add_child(_paper_label("[!] " + _t_dyn(MANUAL_RESALE_WARN), 16, AMBER_PAPER))
 
 	if is_consignor:
-		_add_notice_banner(lot_in, "ConsignorSpectatorBanner", tr("CONSIGNOR SPECTATOR — Self-bid disabled on your own consigned lot."), AMBER_PAPER)
+		_add_notice_banner(lot_in, "ConsignorSpectatorBanner", _t("ui.auction.consignor_spectator_self_bid_disabled_on_you"), AMBER_PAPER)
 
 	# --- A4 Rival Bidders (Tooltip-Only, NEVER Z6!) ---
 	var bidders: Array = Array(ls.get("bidders", []))
@@ -560,12 +556,12 @@ func _build_live_bidding_view(v: Dictionary, ground_col: VBoxContainer) -> void:
 				passed_n += 1
 			else:
 				active_n += 1
-	var bid_in: VBoxContainer = Illustrated.inset(top_cols, tr("Rival Bidders (%d active · %d passed)") % [active_n, passed_n])
+	var bid_in: VBoxContainer = Illustrated.inset(top_cols, _t("ui.auction.rival_bidders_active_passed", {"p0": active_n, "p1": passed_n}))
 	bid_in.get_parent().name = "RivalBiddersPane"
 	bid_in.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bid_in.add_theme_constant_override(&"separation", 4)
 
-	var hint_b := _paper_label(tr("Hover, press Q/F2, or click a rival bidder to lock their tooltip (stay on floor)."), 16, Illustrated.GILT)
+	var hint_b := _paper_label(_t("ui.auction.hover_press_q_f2_or_click_a_rival_bidder_to"), 16, Illustrated.GILT)
 	bid_in.add_child(hint_b)
 
 	var b_scroll := ScrollContainer.new()
@@ -581,7 +577,7 @@ func _build_live_bidding_view(v: Dictionary, ground_col: VBoxContainer) -> void:
 	b_scroll.add_child(b_list)
 
 	if bidders.is_empty():
-		b_list.add_child(_paper_label(tr("No rival finalists entered for this lot."), 16, Illustrated.INK))
+		b_list.add_child(_paper_label(_t("ui.auction.no_rival_finalists_entered_for_this_lot"), 16, Illustrated.INK))
 	else:
 		for raw_b in bidders:
 			if raw_b is Dictionary:
@@ -589,29 +585,26 @@ func _build_live_bidding_view(v: Dictionary, ground_col: VBoxContainer) -> void:
 				_bidder_rows.append(bb)
 
 	# --- A5 Bidding & Escrow Console (Zero Real-Time Timers) ---
-	var con_in: VBoxContainer = Illustrated.inset(ground_col, tr("Bidding & Escrow Console (Turn-Stepped — Zero Timers)"))
+	var con_in: VBoxContainer = Illustrated.inset(ground_col, _t("ui.auction.bidding_escrow_console_turn_stepped_zero_tim"))
 	con_in.get_parent().name = "BiddingConsole"
 	con_in.add_theme_constant_override(&"separation", 5)
 
-	var leader_disp: String = tr("None (Opening)") if leader_id == "" else (tr("You") if leader_id == player_id else _resolve_bidder_name(leader_id))
+	var leader_disp: String = _t("ui.auction.none_opening") if leader_id == "" else (_t("ui.fight.you") if leader_id == player_id else _resolve_bidder_name(leader_id))
 	var bid_status_row := HFlowContainer.new()
 	bid_status_row.add_theme_constant_override(&"h_separation", 16)
 	bid_status_row.add_theme_constant_override(&"v_separation", 2)
 	con_in.add_child(bid_status_row)
 	var cur_lbl := _inline_label(
-		tr("Current Bid: %s (Leader: %s)") % [
-			HudReadouts.format_stones(current_bid, _stone_fmt) if leader_id != "" else tr("—"),
-			leader_disp,
-		],
+		_t("ui.auction.current_bid_s_leader_s", {"p0": HudReadouts.format_stones(current_bid, _stone_fmt) if leader_id != "" else _t("ui.auction.label"), "p1": leader_disp}),
 		16,
 		Illustrated.INK
 	)
 	cur_lbl.name = "CurrentBidLabel"
 	bid_status_row.add_child(cur_lbl)
 	var next_lbl := _inline_label(
-		(tr("Opening Bid: %s") % HudReadouts.format_stones(reserve, _stone_fmt))
+		(_t("ui.auction.opening_bid", {"p0": HudReadouts.format_stones(reserve, _stone_fmt)}))
 		if leader_id == "" else
-		(tr("Next Min Bid: %s (+%s, 5%% step)") % [HudReadouts.format_stones(next_min, _stone_fmt), HudReadouts.format_stones(step_v, _stone_fmt)]),
+		(_t("ui.auction.next_min_bid_5_step", {"p0": HudReadouts.format_stones(next_min, _stone_fmt), "p1": HudReadouts.format_stones(step_v, _stone_fmt)})),
 		16,
 		Illustrated.GILT
 	)
@@ -626,28 +619,28 @@ func _build_live_bidding_view(v: Dictionary, ground_col: VBoxContainer) -> void:
 	escrow_stop.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	escrow_stop.add_theme_font_size_override(&"font_size", 16)
 	escrow_stop.add_theme_color_override(&"font_color", Illustrated.CINNABAR)   # Underlined cinnabar term on parchment ONLY
-	var esc_suffix: String = (tr(" (Locked Escrow: %s for pending consigned lots — released at lot settle)") % HudReadouts.format_stones(locked_escrow, _stone_fmt)) if locked_escrow > 0 else tr(" (Locked Escrow: 0)")
-	escrow_stop.text = tr("Spendable Purse: %s%s (Breakdown)") % [HudReadouts.format_stones(spendable, _stone_fmt), esc_suffix]
+	var esc_suffix: String = (_t("ui.auction.locked_escrow_for_pending_consigned_lots_rel", {"p0": HudReadouts.format_stones(locked_escrow, _stone_fmt)})) if locked_escrow > 0 else _t("ui.auction.locked_escrow_0")
+	escrow_stop.text = _t("ui.auction.spendable_purse_breakdown", {"p0": HudReadouts.format_stones(spendable, _stone_fmt), "p1": esc_suffix})
 	var esc_bd: Dictionary = {
-		"label": tr("Spendable Purse & Escrow"),
+		"label": _t("ui.auction.spendable_purse_escrow"),
 		"total": float(spendable),
 		"steps": [
-			{"label": tr("Total purse incl. escrow"), "op": "=", "value": float(spendable + locked_escrow), "after": float(spendable + locked_escrow)},
-			{"label": tr("Locked 2% consignment escrow"), "op": "+", "value": -float(locked_escrow), "after": float(spendable)},
+			{"label": _t("ui.auction.total_purse_incl_escrow"), "op": "=", "value": float(spendable + locked_escrow), "after": float(spendable + locked_escrow)},
+			{"label": _t("ui.auction.locked_2_consignment_escrow"), "op": "+", "value": -float(locked_escrow), "after": float(spendable)},
 		],
 	}
 	var esc_lines: Array[String] = HudReadouts.format_breakdown_steps(esc_bd, _stone_fmt, true)
-	esc_lines.append(tr("Exact spendable: %s") % HudReadouts.format_stones_tooltip(spendable))
-	escrow_stop.accessibility_name = tr("Spendable purse %s, locked escrow %s") % [HudReadouts.format_stones_tooltip(spendable), HudReadouts.format_stones_tooltip(locked_escrow)]
+	esc_lines.append(_t("ui.auction.exact_spendable", {"p0": HudReadouts.format_stones_tooltip(spendable)}))
+	escrow_stop.accessibility_name = _t("ui.auction.spendable_purse_locked_escrow", {"p0": HudReadouts.format_stones_tooltip(spendable), "p1": HudReadouts.format_stones_tooltip(locked_escrow)})
 	escrow_stop.set_meta(&"copy_text", "%s\n%s" % [escrow_stop.text, "\n".join(esc_lines)])
 	escrow_stop.gui_input.connect(_on_copyable_gui_input.bind(escrow_stop))
 	TooltipLayer.set_tip(escrow_stop, {
 		"id": "auction_spendable_escrow",
-		"title": tr("Spendable Purse & Locked Escrow"),
+		"title": _t("ui.auction.spendable_purse_locked_escrow_2"),
 		"fact": HudReadouts.format_stones_tooltip(spendable),
-		"summary": tr("Consignment listing deposits stay escrowed until each consigned lot settles."),
+		"summary": _t("ui.auction.consignment_listing_deposits_stay_escrowed_u"),
 		"lines": esc_lines,
-		"footer_hint": tr(FIRST_USE_HINT),
+		"footer_hint": _t_dyn(FIRST_USE_HINT),
 	})
 	con_in.add_child(escrow_stop)
 
@@ -666,7 +659,7 @@ func _build_live_bidding_view(v: Dictionary, ground_col: VBoxContainer) -> void:
 		var open_why: String = _bid_disabled_reason(false, false, spendable, reserve, false)
 		var use_gold: bool = open_why == "" and not _leave_confirm_open
 		primary_assigned = use_gold
-		var ob: Button = _make_action_btn(tr("Opening Bid: %s") % HudReadouts.format_stones(reserve, _stone_fmt), "OpeningBidBtn", btn_flow, open_why, use_gold)
+		var ob: Button = _make_action_btn(_t("ui.auction.opening_bid", {"p0": HudReadouts.format_stones(reserve, _stone_fmt)}), "OpeningBidBtn", btn_flow, open_why, use_gold)
 		ob.pressed.connect(func(): action_requested.emit("auction_bid", [_auction_id, reserve]))
 		if not _leave_confirm_open and open_why == "":
 			_first_focus_ctl = ob
@@ -674,13 +667,13 @@ func _build_live_bidding_view(v: Dictionary, ground_col: VBoxContainer) -> void:
 		var min_why: String = _bid_disabled_reason(false, leader_id == player_id, spendable, next_min, false)
 		var use_gold: bool = min_why == "" and not _leave_confirm_open
 		primary_assigned = use_gold
-		var mb: Button = _make_action_btn(tr("Bid Min: %s (+%s)") % [HudReadouts.format_stones(next_min, _stone_fmt), HudReadouts.format_stones(step_v, _stone_fmt)], "BidMinBtn", btn_flow, min_why, use_gold)
+		var mb: Button = _make_action_btn(_t("ui.auction.bid_min", {"p0": HudReadouts.format_stones(next_min, _stone_fmt), "p1": HudReadouts.format_stones(step_v, _stone_fmt)}), "BidMinBtn", btn_flow, min_why, use_gold)
 		mb.pressed.connect(func(): action_requested.emit("auction_bid", [_auction_id, next_min]))
 		if not _leave_confirm_open and min_why == "":
 			_first_focus_ctl = mb
 
 	# Custom Bid SpinBox + Place Custom Bid (secondary wood)
-	var c_lbl := _inline_label(tr("Custom:"), 16, Illustrated.INK)
+	var c_lbl := _inline_label(_t("ui.auction.custom"), 16, Illustrated.INK)
 	c_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	btn_flow.add_child(c_lbl)
 
@@ -693,7 +686,7 @@ func _build_live_bidding_view(v: Dictionary, ground_col: VBoxContainer) -> void:
 	cspin.value = _custom_bid_amt
 	cspin.custom_minimum_size = Vector2(118, 34)
 	cspin.editable = not (is_consignor or locked or not can_afford_min or leader_id == player_id)
-	cspin.accessibility_name = tr("Custom bid amount")
+	cspin.accessibility_name = _t("ui.auction.custom_bid_amount")
 	var cle: LineEdit = cspin.get_line_edit()
 	if cle != null:
 		cle.add_theme_font_size_override(&"font_size", 16)
@@ -702,24 +695,24 @@ func _build_live_bidding_view(v: Dictionary, ground_col: VBoxContainer) -> void:
 	_custom_bid_spin = cspin
 
 	var custom_why: String = _bid_disabled_reason(is_consignor, leader_id == player_id, spendable, next_min, false)
-	var cb: Button = _make_action_btn(tr("Place Custom Bid"), "CustomBidBtn", btn_flow, custom_why, false)
+	var cb: Button = _make_action_btn(_t("ui.auction.place_custom_bid"), "CustomBidBtn", btn_flow, custom_why, false)
 	cb.pressed.connect(func(): action_requested.emit("auction_bid", [_auction_id, maxi(next_min, int(roundf(cspin.value)))]))
 
 	# All-In Bid (enabled STRICTLY when current_bid < spendable < current_bid + step)
 	var all_in_why: String = ""
 	if is_consignor:
-		all_in_why = tr("Self-bid disabled on your own consigned lot.")
+		all_in_why = _t("ui.auction.self_bid_disabled_on_your_own_consigned_lot")
 	elif locked:
-		all_in_why = tr("locked while an event waits")
+		all_in_why = _t("ui.window.locked_event_waits")
 	elif not all_in_ok:
-		all_in_why = tr("All-In Bid is only available when your spendable purse sits strictly between the current bid and the next minimum step.")
-	var aib_text: String = (tr("All-In Bid: %s") % HudReadouts.format_stones(spendable, _stone_fmt)) if all_in_ok else tr("All-In Bid")
+		all_in_why = _t("ui.auction.all_in_bid_is_only_available_when_your_spend")
+	var aib_text: String = (_t("ui.auction.all_in_bid", {"p0": HudReadouts.format_stones(spendable, _stone_fmt)})) if all_in_ok else _t("ui.auction.all_in_bid_2")
 	var aib: Button = _make_action_btn(aib_text, "AllInBidBtn", btn_flow, all_in_why, false)
 	aib.pressed.connect(func(): action_requested.emit("auction_bid", [_auction_id, spendable]))
 
 	# Pass Lot / Watch & Advance Lot (primary gold ONLY if no bid button is primary gold!)
-	var pass_why: String = tr("locked while an event waits") if locked else ""
-	var pass_lbl: String = tr("Watch / Advance Lot") if is_consignor else tr("Pass Lot")
+	var pass_why: String = _t("ui.window.locked_event_waits") if locked else ""
+	var pass_lbl: String = _t("ui.auction.watch_advance_lot") if is_consignor else _t("ui.auction.pass_lot")
 	var pass_gold: bool = (not primary_assigned) and pass_why == "" and not _leave_confirm_open
 	var pb: Button = _make_action_btn(pass_lbl, "PassLotBtn", btn_flow, pass_why, pass_gold)
 	pb.pressed.connect(func(): action_requested.emit("auction_pass", [_auction_id]))
@@ -788,10 +781,10 @@ func _build_rival_bidder_row(parent: Control, b_info: Dictionary, leader_id: Str
 	nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row1.add_child(nl)
 
-	var status_pill: String = (tr("LEADING · %s") % HudReadouts.format_stones(current_bid, _stone_fmt)) if leading else (tr("Passed") if passed else tr("Active"))
+	var status_pill: String = (_t("ui.auction.leading", {"p0": HudReadouts.format_stones(current_bid, _stone_fmt)})) if leading else (_t("ui.auction.passed") if passed else _t("ui.map.active"))
 	row1.add_child(_make_status_pill(status_pill))
 	if sect_sup > 0:
-		row1.add_child(_make_status_pill(tr("Sect-Backed")))
+		row1.add_child(_make_status_pill(_t("ui.auction.sect_backed")))
 
 	var meta_parts: Array[String] = []
 	if realm_s != "":
@@ -799,20 +792,20 @@ func _build_rival_bidder_row(parent: Control, b_info: Dictionary, leader_id: Str
 	if sect_s != "":
 		meta_parts.append(sect_s)
 	elif str(b_info.get("sect_id", "")) == "":
-		meta_parts.append(tr("Loose Cultivator"))
+		meta_parts.append(_t("ui.auction.loose_cultivator"))
 	var sub_l := _paper_label(" · ".join(meta_parts), 16, Illustrated.GILT)
 	sub_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(sub_l)
 
 	var tip_lines: Array[String] = []
 	if realm_s != "":
-		tip_lines.append(tr("Standing: %s") % realm_s)
+		tip_lines.append(_t("ui.auction.standing", {"p0": realm_s}))
 	if sect_s != "":
-		tip_lines.append(tr("Sect: %s") % sect_s)
+		tip_lines.append(_t("ui.auction.sect", {"p0": sect_s}))
 	if sect_sup > 0:
-		tip_lines.append(tr("Backed by sect treasury surplus at this Great Seat."))
-	tip_lines.append(tr("Status: %s") % status_pill)
-	tip_lines.append(tr("Tooltip-only inside Full-Screen Auction Floor (never navigates away from bidding)."))
+		tip_lines.append(_t("ui.auction.backed_by_sect_treasury_surplus_at_this_grea"))
+	tip_lines.append(_t("ui.auction.status", {"p0": status_pill}))
+	tip_lines.append(_t("ui.auction.tooltip_only_inside_full_screen_auction_floo"))
 
 	var tip_dict := {
 		"id": "auction_bidder_" + nid,
@@ -820,7 +813,7 @@ func _build_rival_bidder_row(parent: Control, b_info: Dictionary, leader_id: Str
 		"fact": status_pill,
 		"summary": " · ".join(meta_parts),
 		"lines": tip_lines,
-		"footer_hint": tr(FIRST_USE_HINT),
+		"footer_hint": _t_dyn(FIRST_USE_HINT),
 	}
 	row.accessibility_name = "%s, %s, %s" % [bname, status_pill, " · ".join(meta_parts)]
 	TooltipLayer.set_tip(row, tip_dict)
@@ -835,7 +828,7 @@ func _build_bid_log(ground_col: VBoxContainer, raw_log: Array, player_id: String
 
 	var tog := Button.new()
 	tog.name = "BidLogToggleBtn"
-	tog.text = tr("Lot Bidding Log (%d) %s") % [raw_log.size(), "▾" if _log_expanded else "▸"]
+	tog.text = _t("ui.auction.lot_bidding_log", {"p0": raw_log.size(), "p1": "▾" if _log_expanded else "▸"})
 	tog.custom_minimum_size = Vector2(180, 32)
 	tog.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	tog.add_theme_font_size_override(&"font_size", 16)
@@ -848,7 +841,7 @@ func _build_bid_log(ground_col: VBoxContainer, raw_log: Array, player_id: String
 	if not _log_expanded:
 		return
 	if raw_log.is_empty():
-		log_in.add_child(_paper_label(tr("No bids placed yet on this lot."), 16, Illustrated.GILT))
+		log_in.add_child(_paper_label(_t("ui.auction.no_bids_placed_yet_on_this_lot"), 16, Illustrated.GILT))
 		return
 	var lscroll := ScrollContainer.new()
 	lscroll.name = "BidLogScroll"
@@ -866,10 +859,10 @@ func _build_bid_log(ground_col: VBoxContainer, raw_log: Array, player_id: String
 			continue
 		var ed: Dictionary = entry as Dictionary
 		var bid_id: String = str(ed.get("bidder_id", ""))
-		var who: String = tr("You") if bid_id == player_id else _resolve_bidder_name(bid_id)
+		var who: String = _t("ui.fight.you") if bid_id == player_id else _resolve_bidder_name(bid_id)
 		var amt: int = int(ed.get("amount", 0))
-		var tag: String = tr(" (All-In)") if bool(ed.get("all_in", false)) else (tr(" (Opening)") if i == 0 else "")
-		lv.add_child(_paper_label("• %s %s %s%s" % [who, tr("bid"), HudReadouts.format_stones(amt, _stone_fmt), tag], 16, Illustrated.INK))
+		var tag: String = _t("ui.auction.all_in") if bool(ed.get("all_in", false)) else (_t("ui.auction.opening") if i == 0 else "")
+		lv.add_child(_paper_label("• %s %s %s%s" % [who, _t("ui.auction.bid"), HudReadouts.format_stones(amt, _stone_fmt), tag], 16, Illustrated.INK))
 
 
 # --- Wireframe E2: Lot Settled Interstitial (A3s / A5s) --------------------------
@@ -889,15 +882,15 @@ func _build_lot_settled_view(v: Dictionary, ground_col: VBoxContainer) -> void:
 	var is_winner: bool = (winner_id != "" and winner_id == player_id)
 	var listing_fee: int = int(lot_m.get("listing_fee", st.get("listing_fee", 0)))
 
-	var card: VBoxContainer = Illustrated.inset(ground_col, tr("Lot %d Settlement — %s") % [_settled_lot_number, str(lot_m.get("name", st.get("item_id", "")))])
+	var card: VBoxContainer = Illustrated.inset(ground_col, _t("ui.auction.lot_settlement", {"p0": _settled_lot_number, "p1": str(lot_m.get("name", st.get("item_id", "")))}))
 	card.get_parent().name = "LotSettledCard"
 	card.add_theme_constant_override(&"separation", 6)
 
-	var outcome_s: String = tr("Unsold — reserve not met")
+	var outcome_s: String = _t("ui.auction.unsold_reserve_not_met")
 	if sold:
-		outcome_s = tr("Won by You") if is_winner else (tr("Sold to %s") % _resolve_bidder_name(winner_id))
-	card.add_child(_paper_label(tr("Outcome: %s") % outcome_s, 17, Illustrated.INK))
-	card.add_child(_paper_label(tr("Hammer Price: %s") % (HudReadouts.format_stones(hammer, _stone_fmt) if sold else tr("—")), 16, Illustrated.INK))
+		outcome_s = _t("ui.auction.won_by_you") if is_winner else (_t("ui.auction.sold_to", {"p0": _resolve_bidder_name(winner_id)}))
+	card.add_child(_paper_label(_t("ui.auction.outcome", {"p0": outcome_s}), 17, Illustrated.INK))
+	card.add_child(_paper_label(_t("ui.auction.hammer_price", {"p0": (HudReadouts.format_stones(hammer, _stone_fmt) if sold else _t("ui.auction.label"))}), 16, Illustrated.INK))
 
 	# Structured Breakdown tooltip on Effective Fee (fee_eff)
 	var fee_lbl := Label.new()
@@ -907,52 +900,52 @@ func _build_lot_settled_view(v: Dictionary, ground_col: VBoxContainer) -> void:
 	fee_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	fee_lbl.add_theme_font_size_override(&"font_size", 16)
 	fee_lbl.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
-	fee_lbl.text = tr("Effective House Fee (fee_eff): −%s (Breakdown)") % HudReadouts.format_stones(fee_eff, _stone_fmt)
+	fee_lbl.text = _t("ui.auction.effective_house_fee_fee_eff_breakdown", {"p0": HudReadouts.format_stones(fee_eff, _stone_fmt)})
 	var fee_bd: Dictionary = {
-		"label": tr("Auction House Fee (fee_eff)"),
+		"label": _t("ui.auction.auction_house_fee_fee_eff"),
 		"total": float(fee_eff),
 		"steps": [
-			{"label": tr("Hammer price"), "op": "=", "value": float(hammer), "after": float(hammer)},
-			{"label": tr("House fee rate (10%)"), "op": "x", "value": 0.10, "after": float(fee_eff)},
+			{"label": _t("ui.auction.hammer_price_2"), "op": "=", "value": float(hammer), "after": float(hammer)},
+			{"label": _t("ui.auction.house_fee_rate_10"), "op": "x", "value": 0.10, "after": float(fee_eff)},
 		],
 	}
 	TooltipLayer.set_tip(fee_lbl, {
 		"id": "auction_fee_bd_" + str(st.get("lot_id", "")),
-		"title": tr("Effective House Fee (fee_eff)"),
+		"title": _t("ui.auction.effective_house_fee_fee_eff"),
 		"fact": HudReadouts.format_stones_tooltip(fee_eff),
 		"lines": HudReadouts.format_breakdown_steps(fee_bd, _stone_fmt, true),
 	})
 	card.add_child(fee_lbl)
 
 	if is_consignor:
-		card.add_child(_paper_label(tr("Seller Net Payout: +%s") % HudReadouts.format_stones(seller_net, _stone_fmt), 16, Illustrated.INK))
+		card.add_child(_paper_label(_t("ui.auction.seller_net_payout", {"p0": HudReadouts.format_stones(seller_net, _stone_fmt)}), 16, Illustrated.INK))
 		var esc_line: String = (
-			tr("Escrow (%s deposit): Released & credited toward fee_eff") % HudReadouts.format_stones(listing_fee, _stone_fmt)
+			_t("ui.auction.escrow_deposit_released_credited_toward_fee", {"p0": HudReadouts.format_stones(listing_fee, _stone_fmt)})
 			if sold else
-			tr("Escrow (%s deposit): Forfeited (unsold) · Item returned") % HudReadouts.format_stones(listing_fee, _stone_fmt)
+			_t("ui.auction.escrow_deposit_forfeited_unsold_item_returne", {"p0": HudReadouts.format_stones(listing_fee, _stone_fmt)})
 		)
 		card.add_child(_paper_label(esc_line, 16, AMBER_PAPER if not sold else Illustrated.INK))
 	elif is_winner:
-		card.add_child(_paper_label(tr("Paid from Purse: −%s") % HudReadouts.format_stones(hammer, _stone_fmt), 16, Illustrated.INK))
+		card.add_child(_paper_label(_t("ui.auction.paid_from_purse", {"p0": HudReadouts.format_stones(hammer, _stone_fmt)}), 16, Illustrated.INK))
 
 	if delivery == "claim_box":
 		var cb_lbl := _paper_label(
-			tr("[!] Cargo full — routed to %s Place Claim Box (safe, never decays)") % pname,
+			_t("ui.auction.cargo_full_routed_to_place_claim_box_safe_ne", {"p0": pname}),
 			16,
 			AMBER_PAPER
 		)
 		cb_lbl.name = "LotSettledClaimBoxNotice"
 		card.add_child(cb_lbl)
 	elif delivery == "inventory":
-		card.add_child(_paper_label(tr("Delivery: Added directly to your Inventory."), 16, Illustrated.INK))
+		card.add_child(_paper_label(_t("ui.auction.delivery_added_directly_to_your_inventory"), 16, Illustrated.INK))
 	elif is_consignor and sold:
-		card.add_child(_paper_label(tr("Delivery: Net proceeds credited to your Purse."), 16, Illustrated.INK))
+		card.add_child(_paper_label(_t("ui.auction.delivery_net_proceeds_credited_to_your_purse"), 16, Illustrated.INK))
 
 	# A5s Single Primary Advance Button
 	var more_pending: bool = _has_pending_lots(v) and str(v.get("status", "")) == "open"
 	var total_n: int = maxi(1, Array(v.get("lots", [])).size())
 	var next_idx: int = int(Dictionary(v.get("live_state", {})).get("lot_idx", _settled_lot_number)) + 1
-	var adv_label: String = (tr("Next Lot (%d of %d)") % [mini(next_idx, total_n), total_n]) if more_pending else tr("View Final Summary")
+	var adv_label: String = (_t("ui.auction.next_lot_of", {"p0": mini(next_idx, total_n), "p1": total_n})) if more_pending else _t("ui.auction.view_final_summary")
 	var adv_name: String = "NextLotBtn" if more_pending else "ViewSummaryBtn"
 	var adv_b: Button = _make_action_btn(adv_label, adv_name, card, "", not _leave_confirm_open)
 	adv_b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -973,7 +966,7 @@ func _build_final_summary_view(v: Dictionary, ground_col: VBoxContainer) -> void
 		if raw_r is Dictionary:
 			res_by_id[str((raw_r as Dictionary).get("lot_id", ""))] = raw_r
 
-	var sum_in: VBoxContainer = Illustrated.inset(ground_col, tr("Final Settlement Summary (%d Lots)") % lots.size())
+	var sum_in: VBoxContainer = Illustrated.inset(ground_col, _t("ui.auction.final_settlement_summary_lots", {"p0": lots.size()}))
 	sum_in.get_parent().name = "FinalSummaryCard"
 	sum_in.add_theme_constant_override(&"separation", 6)
 
@@ -1028,37 +1021,32 @@ func _build_final_summary_view(v: Dictionary, ground_col: VBoxContainer) -> void
 		rc.add_theme_constant_override(&"separation", 2)
 		row_p.add_child(rc)
 
-		var outcome_tag: String = tr("Unsold")
+		var outcome_tag: String = _t("ui.auction.unsold")
 		if st_s == "sold":
-			outcome_tag = tr("Won") if is_win else (tr("Sold") if is_cons else tr("Passed"))
+			outcome_tag = _t("ui.auction.won") if is_win else (_t("ui.auction.sold") if is_cons else _t("ui.auction.passed"))
 		var line1 := "Lot %d · %s · %s · %s %s" % [
 			i + 1,
 			str(lot.get("name", lid)),
 			outcome_tag,
-			tr("Hammer:") if st_s == "sold" else tr("Reserve:"),
+			_t("ui.auction.hammer") if st_s == "sold" else _t("ui.auction.reserve"),
 			HudReadouts.format_stones(hammer if st_s == "sold" else int(lot.get("reserve", 0)), _stone_fmt),
 		]
 		if is_cons and st_s == "sold":
-			line1 += tr(" · Fee: −%s · Net: +%s") % [HudReadouts.format_stones(fee_eff, _stone_fmt), HudReadouts.format_stones(seller_net, _stone_fmt)]
+			line1 += _t("ui.auction.fee_net", {"p0": HudReadouts.format_stones(fee_eff, _stone_fmt), "p1": HudReadouts.format_stones(seller_net, _stone_fmt)})
 		elif st_s == "sold" and not is_win:
-			line1 += tr(" · Winner: %s") % _resolve_bidder_name(winner_id)
+			line1 += _t("ui.auction.winner", {"p0": _resolve_bidder_name(winner_id)})
 		rc.add_child(_paper_label(line1, 16, Illustrated.INK))
 
 		if delivery == "claim_box" and (is_win or is_cons):
-			rc.add_child(_paper_label(tr("[!] Routed to %s Place Claim Box (safe, never decays)") % pname, 16, AMBER_PAPER))
+			rc.add_child(_paper_label(_t("ui.auction.routed_to_place_claim_box_safe_never_decays", {"p0": pname}), 16, AMBER_PAPER))
 		elif is_cons and st_s == "unsold" and fee_eff > 0:
-			rc.add_child(_paper_label(tr("Escrow: %s deposit forfeited · Item returned (%s)") % [HudReadouts.format_stones(fee_eff, _stone_fmt), delivery], 16, AMBER_PAPER))
+			rc.add_child(_paper_label(_t("ui.auction.escrow_deposit_forfeited_item_returned", {"p0": HudReadouts.format_stones(fee_eff, _stone_fmt), "p1": delivery}), 16, AMBER_PAPER))
 		elif is_win and delivery == "inventory":
-			rc.add_child(_paper_label(tr("Delivered to Inventory."), 16, Illustrated.GILT))
+			rc.add_child(_paper_label(_t("ui.auction.delivered_to_inventory"), 16, Illustrated.GILT))
 
 	# Aggregate Totals Bar
 	var tot_lbl := _paper_label(
-		tr("TOTALS: Spent −%s · Net Proceeds +%s · Fees −%s · Escrow Forfeited %s") % [
-			HudReadouts.format_stones(total_spent, _stone_fmt),
-			HudReadouts.format_stones(total_net, _stone_fmt),
-			HudReadouts.format_stones(total_fees, _stone_fmt),
-			HudReadouts.format_stones(total_forfeited, _stone_fmt),
-		],
+		_t("ui.auction.totals_spent_s_net_proceeds_s_fees_s_escrow", {"p0": HudReadouts.format_stones(total_spent, _stone_fmt), "p1": HudReadouts.format_stones(total_net, _stone_fmt), "p2": HudReadouts.format_stones(total_fees, _stone_fmt), "p3": HudReadouts.format_stones(total_forfeited, _stone_fmt)}),
 		16,
 		Illustrated.INK
 	)
@@ -1067,7 +1055,7 @@ func _build_final_summary_view(v: Dictionary, ground_col: VBoxContainer) -> void
 
 	if claim_box_cnt > 0:
 		var cb_tot := _paper_label(
-			tr("Claim Box Notice: %d lot(s) waiting in %s Place Claim Box (safe, never decays).") % [claim_box_cnt, pname],
+			_t("ui.auction.claim_box_notice_lot_s_waiting_in_place_clai", {"p0": claim_box_cnt, "p1": pname}),
 			16,
 			AMBER_PAPER
 		)
@@ -1075,7 +1063,7 @@ func _build_final_summary_view(v: Dictionary, ground_col: VBoxContainer) -> void
 		sum_in.add_child(cb_tot)
 
 	# A5f Single Primary Finish Auction Button (immediate exit; ask_leave() == false)
-	var fin_b: Button = _make_action_btn(tr("Finish Auction"), "FinishAuctionBtn", sum_in, "", true)
+	var fin_b: Button = _make_action_btn(_t("ui.auction.finish_auction"), "FinishAuctionBtn", sum_in, "", true)
 	fin_b.size_flags_horizontal = Control.SIZE_SHRINK_END
 	fin_b.pressed.connect(func(): leave_decided.emit(true))
 	_first_focus_ctl = fin_b
@@ -1085,13 +1073,13 @@ func _build_final_summary_view(v: Dictionary, ground_col: VBoxContainer) -> void
 
 func _bid_disabled_reason(is_consignor: bool, is_leader: bool, spendable: int, min_needed: int, _is_all_in: bool) -> String:
 	if is_consignor:
-		return tr("Self-bid disabled on your own consigned lot.")
+		return _t("ui.auction.self_bid_disabled_on_your_own_consigned_lot")
 	if locked:
-		return tr("locked while an event waits")
+		return _t("ui.window.locked_event_waits")
 	if is_leader:
-		return tr("You already hold the highest bid.")
+		return _t("ui.auction.you_already_hold_the_highest_bid")
 	if spendable < min_needed:
-		return tr("Need %s spendable Spirit Stones.") % HudReadouts.format_stones(min_needed, _stone_fmt)
+		return _t("ui.auction.need_spendable_spirit_stones", {"p0": HudReadouts.format_stones(min_needed, _stone_fmt)})
 	return ""
 
 
@@ -1148,7 +1136,7 @@ func _compute_locked_escrow(v: Dictionary) -> int:
 
 func _resolve_bidder_name(uid: String) -> String:
 	if uid == "":
-		return tr("None")
+		return _t("ui.auction.none")
 	var names: Dictionary = Dictionary(view.get("bidder_names", {}))
 	if names.has(uid):
 		return str(names[uid])
@@ -1194,7 +1182,7 @@ func _on_copyable_gui_input(event: InputEvent, ctl: Control) -> void:
 		var ke := event as InputEventKey
 		if ke.ctrl_pressed and ke.physical_keycode == KEY_C:
 			DisplayServer.clipboard_set(str(ctl.get_meta(&"copy_text", "")))
-			show_reply([tr("Copied to clipboard.")])
+			show_reply([_t("ui.auction.copied_to_clipboard")])
 			ctl.accept_event()
 
 

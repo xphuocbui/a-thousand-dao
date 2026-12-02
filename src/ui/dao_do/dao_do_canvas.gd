@@ -10,6 +10,18 @@ extends Control
 ## is off screen. It reads only the static map (DaoDoTree), the icon sheet and the state the screen gives it.
 
 ## The pointer is over a node (-1 when over none); [param at] is the pointer in canvas coordinates.
+## Dependency-injected localization runtime (set by MapScreen; falls back to HudReadouts.default_loc()).
+var loc: Loc = null
+
+func _loc() -> Loc:
+	return loc if loc != null else HudReadouts.default_loc()
+
+func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
+	return _loc().t(key, params, ctx)
+
+func _t_dyn(raw: String) -> String:
+	return HudReadouts.t_dyn(raw, _loc())
+
 signal hovered(node_id: int, at: Vector2)
 ## A node was clicked.
 signal selected(node_id: int)
@@ -82,7 +94,7 @@ func _init() -> void:
 	focus_mode = Control.FOCUS_ALL
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	accessibility_name = tr("The Đạo Đồ: hover a mark for its stats; search finds marks by name or stat")
+	accessibility_name = _t("ui.dao_do.the_ao_o_hover_a_mark_for_its_stats_search_f")
 
 
 func _ready() -> void:

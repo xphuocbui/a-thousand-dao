@@ -10,6 +10,18 @@ extends HBoxContainer
 ## references (ADR-0006, ADR-0012).
 
 ## Emitted whenever the pending side-tree plan or active tree changes so DaoDoScreen refreshes D1.
+## Dependency-injected localization runtime (set by MapScreen; falls back to HudReadouts.default_loc()).
+var loc: Loc = null
+
+func _loc() -> Loc:
+	return loc if loc != null else HudReadouts.default_loc()
+
+func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
+	return _loc().t(key, params, ctx)
+
+func _t_dyn(raw: String) -> String:
+	return HudReadouts.t_dyn(raw, _loc())
+
 signal plan_changed()
 ## Emitted when the player clicks/hovers the graph so transient TooltipLayer hover tips close cleanly.
 signal graph_interacted()
@@ -118,7 +130,7 @@ func _build_layout() -> void:
 	var sw_top := HBoxContainer.new()
 	sw_col.add_child(sw_top)
 	var sw_hdr := Label.new()
-	sw_hdr.text = tr("SIDE-TREES")
+	sw_hdr.text = _t("ui.side_tree.side_trees")
 	sw_hdr.theme_type_variation = &"WoodHeading"
 	sw_hdr.add_theme_font_size_override("font_size", 16)
 	sw_hdr.add_theme_color_override("font_color", Illustrated.BONE)
@@ -129,7 +141,7 @@ func _build_layout() -> void:
 	sw_top.add_child(_switcher_count)
 
 	var sw_sub := Label.new()
-	sw_sub.text = tr("Cultivation techniques & tree-bearing items")
+	sw_sub.text = _t("ui.side_tree.cultivation_techniques_tree_bearing_items")
 	sw_sub.add_theme_font_size_override("font_size", 14)
 	sw_sub.add_theme_color_override("font_color", NOTE_COLOUR)
 	sw_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -198,7 +210,7 @@ func _build_layout() -> void:
 	right.add_child(_graph)
 
 	_empty_label.name = "SideTreeEmpty"
-	_empty_label.text = tr("No side trees unlocked yet. Learn a cultivation technique or hold a tree-bearing treasure.")
+	_empty_label.text = _t("ui.side_tree.no_side_trees_unlocked_yet_learn_a_cultivati")
 	_empty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_empty_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_empty_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -265,17 +277,17 @@ func _build_layout() -> void:
 	act_btns.add_theme_constant_override("separation", 8)
 	col_act.add_child(act_btns)
 	_btn_add_rank.name = "SideTreeAddRank"
-	_btn_add_rank.text = tr("+1 Rank")
+	_btn_add_rank.text = _t("ui.side_tree.n_1_rank")
 	_btn_add_rank.custom_minimum_size = Vector2(96, 34)
 	_btn_add_rank.pressed.connect(func(): if _selected_node_id != "": plan_add_rank(_selected_node_id))
-	TooltipLayer.set_tip(_btn_add_rank, {"title": tr("Plan +1 rank"), "summary": tr("Queues one rank upgrade on the selected node using the shared Đạo Đồ point pool.")})
+	TooltipLayer.set_tip(_btn_add_rank, {"title": _t("ui.side_tree.plan_1_rank"), "summary": _t("ui.side_tree.queues_one_rank_upgrade_on_the_selected_node")})
 	act_btns.add_child(_btn_add_rank)
 
 	_btn_sub_rank.name = "SideTreeSubRank"
-	_btn_sub_rank.text = tr("−1 Planned")
+	_btn_sub_rank.text = _t("ui.side_tree.n_1_planned")
 	_btn_sub_rank.custom_minimum_size = Vector2(104, 34)
 	_btn_sub_rank.pressed.connect(func(): if _selected_node_id != "": plan_remove_rank(_selected_node_id))
-	TooltipLayer.set_tip(_btn_sub_rank, {"title": tr("Remove planned rank"), "summary": tr("Removes the latest planned rank on this node (and any dependent children).")})
+	TooltipLayer.set_tip(_btn_sub_rank, {"title": _t("ui.side_tree.remove_planned_rank"), "summary": _t("ui.side_tree.removes_the_latest_planned_rank_on_this_node")})
 	act_btns.add_child(_btn_sub_rank)
 
 
@@ -541,13 +553,13 @@ func _can_plan_node(td: Dictionary, node_id: String) -> Dictionary:
 		var nd: Dictionary = raw_n as Dictionary
 		node_map[str(nd.get("id", ""))] = nd
 	if not node_map.has(node_id):
-		return {"ok": false, "reason": tr("Unknown node.")}
+		return {"ok": false, "reason": _t("ui.side_tree.unknown_node")}
 	var nd: Dictionary = node_map[node_id] as Dictionary
 	var ranks: Dictionary = _effective_ranks(td)
 	var cur: int = int(ranks.get(node_id, 0))
 	var mr: int = maxi(1, int(nd.get("max_rank", 1)))
 	if cur >= mr:
-		return {"ok": false, "reason": tr("Maximum rank reached (%d/%d).") % [cur, mr]}
+		return {"ok": false, "reason": _t("ui.side_tree.maximum_rank_reached", {"p0": cur, "p1": mr})}
 	var parents: Array = Array(nd.get("parents", []))
 	if not parents.is_empty():
 		var ok_p: bool = false
@@ -556,7 +568,7 @@ func _can_plan_node(td: Dictionary, node_id: String) -> Dictionary:
 				ok_p = true
 				break
 		if not ok_p:
-			return {"ok": false, "reason": tr("Requires an adjacent parent node first.")}
+			return {"ok": false, "reason": _t("ui.side_tree.requires_an_adjacent_parent_node_first")}
 	return {"ok": true, "reason": ""}
 
 
@@ -616,7 +628,7 @@ func _rebuild_switcher() -> void:
 	_switcher_count.text = "(%d)" % _trees.size()
 	if _trees.is_empty():
 		var none := Label.new()
-		none.text = tr("No cultivated techniques or tree-bearing items.")
+		none.text = _t("ui.side_tree.no_cultivated_techniques_or_tree_bearing_ite")
 		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		none.add_theme_font_size_override("font_size", 15)
 		none.add_theme_color_override("font_color", NOTE_COLOUR)
@@ -664,8 +676,8 @@ func _rebuild_switcher() -> void:
 func _sync_header_and_inspector() -> void:
 	var td: Dictionary = active_tree()
 	if td.is_empty():
-		_header_title.text = tr("No Side-Tree Selected")
-		_header_sub.text = tr("Cultivation techniques and tree-bearing items appear here.")
+		_header_title.text = _t("ui.side_tree.no_side_tree_selected")
+		_header_sub.text = _t("ui.side_tree.cultivation_techniques_and_tree_bearing_item")
 		_header_badge.text = ""
 		_empty_label.visible = true
 		_inspector.visible = false
@@ -699,7 +711,7 @@ func _sync_header_and_inspector() -> void:
 	var mr: int = maxi(1, int(nd.get("max_rank", 1)))
 	_insp_title.text = str(nd.get("name", nid))
 	_insp_title.add_theme_color_override("font_color", CLASS_COLOURS.get(k, Illustrated.BONE))
-	var kind_word: String = {"root": tr("Root"), "minor": tr("Minor"), "notable": tr("Notable"), "keystone": tr("Keystone")}.get(k, k.capitalize())
+	var kind_word: String = {"root": _t("ui.side_tree.root"), "minor": _t("ui.side_tree.minor"), "notable": _t("ui.dao_do.notable"), "keystone": _t("ui.dao_do.keystone")}.get(k, k.capitalize())
 	_insp_meta.text = "%s  ·  Rank %d / %d%s" % [kind_word, base_r, mr, ("  (Planned: %d/%d)" % [eff_r, mr]) if pl_r > 0 else ""]
 	_insp_desc.text = str(nd.get("desc", ""))
 
@@ -708,7 +720,7 @@ func _sync_header_and_inspector() -> void:
 		ch.queue_free()
 	var per_lines: Array = Array(nd.get("mod_lines_per_rank", []))
 	var hdr_m := Label.new()
-	hdr_m.text = tr("Per rank:") if mr > 1 else tr("Bonus:")
+	hdr_m.text = _t("ui.side_tree.per_rank") if mr > 1 else _t("ui.side_tree.bonus")
 	hdr_m.add_theme_font_size_override("font_size", 14)
 	hdr_m.add_theme_color_override("font_color", HINT_COLOUR)
 	_insp_mods.add_child(hdr_m)
@@ -722,7 +734,7 @@ func _sync_header_and_inspector() -> void:
 	var active_lines: Array = Array(nd.get("mod_lines_active", []))
 	if base_r > 0 and not active_lines.is_empty():
 		var act_l := Label.new()
-		act_l.text = tr("Active (R%d): %s") % [base_r, ", ".join(PackedStringArray(active_lines))]
+		act_l.text = _t("ui.side_tree.active_r", {"p0": base_r, "p1": ", ".join(PackedStringArray(active_lines))})
 		act_l.add_theme_font_size_override("font_size", 14)
 		act_l.add_theme_color_override("font_color", AFFINITY_COLOUR)
 		act_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -734,13 +746,13 @@ func _sync_header_and_inspector() -> void:
 	_btn_add_rank.disabled = not can_add
 	_btn_sub_rank.disabled = not can_sub
 	if locked:
-		_insp_status.text = tr("Locked while an event waits.")
+		_insp_status.text = _t("ui.side_tree.locked_while_an_event_waits")
 		_insp_status.add_theme_color_override("font_color", ERR_COLOUR)
 	elif can_add:
-		_insp_status.text = tr("Click node or press Enter: +1 rank (1 shared pt)")
+		_insp_status.text = _t("ui.side_tree.click_node_or_press_enter_1_rank_1_shared_pt")
 		_insp_status.add_theme_color_override("font_color", HINT_COLOUR)
 	elif eff_r >= mr:
-		_insp_status.text = tr("Maximum rank (%d/%d)") % [eff_r, mr]
+		_insp_status.text = _t("ui.side_tree.maximum_rank", {"p0": eff_r, "p1": mr})
 		_insp_status.add_theme_color_override("font_color", AFFINITY_COLOUR)
 	else:
 		_insp_status.text = "✗ " + str(check.get("reason", ""))
@@ -793,7 +805,7 @@ class _SideTreeCanvas extends Control:
 		clip_contents = true
 		focus_mode = Control.FOCUS_ALL
 		mouse_filter = Control.MOUSE_FILTER_STOP
-		accessibility_name = tr("Side-tree node graph: arrow keys select nodes, Enter plans +1 rank, Backspace removes a planned rank")
+		accessibility_name = HudReadouts.default_loc().t("ui.side_tree.side_tree_node_graph_arrow_keys_select_nodes")
 
 	func _node_screen_pos(nd: Dictionary) -> Vector2:
 		var is_tight: bool = size.y < 380.0

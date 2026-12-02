@@ -2,6 +2,76 @@ class_name HudReadouts
 extends RefCounted
 ## Pure formatting for the HUD's always-on readouts (design/ux/hud.md, HUD Element Specifications 2, 3, 8, 9, 10):
 ## numbers in, display text out, so the screen holds no rules of its own and tests need no scene.
+## Routes all locale-varying formatting and text lookups through [Loc] / [LocaleFormat] (ADR-0010).
+
+## Active dependency-injected [Loc] bound by [MapScreen] while mounted (null in headless unit tests).
+static var _active_loc: Loc = null
+## Lazy isolated [Loc] fallback for standalone unit tests where no [MapScreen] is mounted (zero global pollution).
+static var _fallback_loc: Loc = null
+
+
+## Binds (or clears) the active [MapScreen] [Loc] instance for static UI format helpers.
+static func set_active_loc(loc: Loc) -> void:
+	_active_loc = loc
+
+
+## Returns the currently bound [MapScreen] [Loc] instance, or [code]null[/code].
+static func active_loc() -> Loc:
+	return _active_loc
+
+
+## Returns the active [Loc] instance when mounted, or an isolated [code]en[/code] fallback [Loc].
+static func default_loc() -> Loc:
+	if _active_loc != null:
+		return _active_loc
+	if _fallback_loc == null:
+		var cfg: Dictionary = {}
+		var cfg_path: String = "res://assets/data/l10n_config.json"
+		if FileAccess.file_exists(cfg_path):
+			var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(cfg_path))
+			if parsed is Dictionary:
+				cfg = parsed as Dictionary
+		_fallback_loc = Loc.new(cfg, TranslationDomain.new())
+	return _fallback_loc
+
+
+## Translates a dynamic string [param raw] via [param loc_override] (or [method default_loc]):
+## resolves semantic dot-keys directly, then checks [code]ui.dyn.<slug>[/code] for known table labels,
+## falling back to [param raw] verbatim for runtime data strings (names, titles).
+static func t_dyn(raw: String, loc_override: Loc = null) -> String:
+	if raw.is_empty():
+		return ""
+	var l: Loc = loc_override if loc_override != null else default_loc()
+	if l == null:
+		return raw
+	if l.has_key(raw):
+		return l.t(raw)
+	var slug: String = _dyn_slug(raw)
+	if not slug.is_empty():
+		var dk: String = "ui.dyn." + slug
+		if l.has_key(dk):
+			return l.t(dk)
+	return raw
+
+
+static func _dyn_slug(raw: String) -> String:
+	var folded: String = TextNorm.fold(raw).strip_edges()
+	var parts := PackedStringArray()
+	var cur := ""
+	for i in folded.length():
+		var ch: int = folded.unicode_at(i)
+		var is_alnum: bool = (ch >= 0x30 and ch <= 0x39) or (ch >= 0x61 and ch <= 0x7A)
+		if is_alnum:
+			cur += folded[i]
+		elif cur != "":
+			parts.append(cur)
+			cur = ""
+	if cur != "":
+		parts.append(cur)
+	if parts.is_empty():
+		return ""
+	var joined: String = "_".join(parts)
+	return joined.substr(0, mini(joined.length(), 64))
 
 
 ## Element 9: cultivation progress to the next level as a 0..1 share ([param requirement] 0 or less gives 1).
@@ -17,8 +87,9 @@ static func cultivation_text(tu_vi: float, requirement: float) -> String:
 
 
 ## Element 10: "age 84 / 220" (whole years, rounded down).
-static func lifespan_text(age: float, lifespan: float) -> String:
-	return "%s %s" % [TranslationServer.translate("age"), lifespan_numbers(age, lifespan)]
+static func lifespan_text(age: float, lifespan: float, loc_override: Loc = null) -> String:
+	var l: Loc = loc_override if loc_override != null else default_loc()
+	return l.t("hud.lifespan.age_ratio", {"ratio": lifespan_numbers(age, lifespan)})
 
 
 ## Element 10's numbers alone, "84 / 220": the tooltipable part of the readout (styled as a number).
@@ -41,7 +112,8 @@ static func lifespan_severity(age: float, lifespan: float, cfg: Dictionary = {})
 
 ## Formats a Foreseen trial-fight combat preview (`mode == "trial_fights"`) with `round(p_hat * 100)%`,
 ## `CI_95` half-width, Wilson continuity floor at `0` / `N` wins, and Alarm Array step-up metadata (F3, AC-GL-26).
-static func format_foreseen_odds(fo: Dictionary) -> Dictionary:
+static func format_foreseen_odds(fo: Dictionary, loc_override: Loc = null) -> Dictionary:
+	var l: Loc = loc_override if loc_override != null else default_loc()
 	var samples: int = maxi(1, int(fo.get("samples", fo.get("n_trials", 24))))
 	var chance: float = clampf(float(fo.get("chance", fo.get("p_hat", 0.5))), 0.0, 1.0)
 	var wins: int = int(fo.get("wins", roundi(chance * float(samples))))
@@ -53,68 +125,72 @@ static func format_foreseen_odds(fo: Dictionary) -> Dictionary:
 	var main_pct: String = str(fo.get("display_pct", "%d%%" % pct_int))
 	var band_detail: String = ""
 	if wins <= 0:
-		band_detail = "<%d%% (%d/%d trials)" % [w_floor, wins, samples]
+		band_detail = l.t("odds.foreseen.band_low", {"floor": w_floor, "wins": wins, "samples": samples})
 	elif wins >= samples:
-		band_detail = ">%d%% (%d/%d trials)" % [w_ceil, wins, samples]
+		band_detail = l.t("odds.foreseen.band_high", {"ceil": w_ceil, "wins": wins, "samples": samples})
 	else:
-		band_detail = "%d%% ± %d%% (%d/%d trials · floor %d%%)" % [pct_int, ci_pct, wins, samples, w_floor]
+		band_detail = l.t("odds.foreseen.band_mid", {"pct": pct_int, "ci": ci_pct, "wins": wins, "samples": samples, "floor": w_floor})
 	var alarm_stepped: bool = bool(fo.get("alarm_stepped", false))
-	var alarm_badge: String = TranslationServer.translate("Alarm Array: Foreseen") if alarm_stepped else ""
+	var alarm_badge: String = l.t("odds.alarm.foreseen") if alarm_stepped else ""
 	var lines: Array = []
 	var enemy_name: String = str(fo.get("enemy_name", ""))
 	if enemy_name != "":
-		lines.append(TranslationServer.translate("Opponent: %s") % enemy_name)
-	lines.append(TranslationServer.translate("Trial fights: %s") % band_detail)
+		lines.append(l.t("odds.opponent", {"name": enemy_name}))
+	lines.append(l.t("odds.trial_fights", {"detail": band_detail}))
 	if alarm_stepped:
-		lines.append(TranslationServer.translate("Alarm Array active: stepped up from Ambush to Foreseen (enemy remains ambushed)."))
+		lines.append(l.t("odds.alarm.stepped_foreseen"))
 	if bool(fo.get("enemy_talisman_caution", false)):
-		lines.append(TranslationServer.translate("Caution (W6): Opponent is known to carry concealed talismans or a Phù Bảo."))
+		lines.append(l.t("odds.w6.caution_foreseen"))
 	var preset_used: String = str(fo.get("preset_used", ""))
 	if preset_used != "":
-		lines.append(TranslationServer.translate("Formation preset: %s") % preset_used)
+		lines.append(l.t("odds.formation_preset", {"preset": preset_used}))
 	return {
 		"text": main_pct,
 		"detail": band_detail,
-		"pill_text": "◆ %s · %s" % [main_pct, TranslationServer.translate("Foreseen")],
+		"pill_text": "◆ %s · %s" % [main_pct, l.t("odds.foreseen.label")],
 		"fact_text": band_detail,
 		"alarm_stepped": alarm_stepped,
 		"alarm_badge": alarm_badge,
 		"has_w6_caution": bool(fo.get("enemy_talisman_caution", false)),
-		"w6_badge": TranslationServer.translate("[!] Concealed Talismans") if bool(fo.get("enemy_talisman_caution", false)) else "",
+		"w6_badge": l.t("odds.w6.badge") if bool(fo.get("enemy_talisman_caution", false)) else "",
 		"tooltip_lines": lines,
 	}
 
 
 ## Formats an Ambush/Blind qualitative combat band preview (`mode == "qualitative_band"`).
 ## Strictly emits ZERO `%` characters anywhere on Ambush/Blind cards (guidance-layer.md Rule 5, AC-GL-15, AC-GL-26, W6).
-static func format_qualitative_band(fo: Dictionary) -> Dictionary:
+static func format_qualitative_band(fo: Dictionary, loc_override: Loc = null) -> Dictionary:
+	var l: Loc = loc_override if loc_override != null else default_loc()
 	var band_key: String = str(fo.get("band_key", fo.get("band", "even"))).strip_edges().to_lower()
-	var labels := {
-		"overwhelming": {"en": "Overwhelming", "vi": "Áp đảo", "glyph": "✦"},
-		"favored": {"en": "Favored", "vi": "Chiếm ưu thế", "glyph": "▲"},
-		"even": {"en": "Even", "vi": "Ngang tài", "glyph": "◆"},
-		"risky": {"en": "Risky", "vi": "Nguy hiểm", "glyph": "[!]"},
-		"deadly": {"en": "Deadly", "vi": "Cửu tử nhất sinh", "glyph": "✗"},
+	var glyphs := {
+		"overwhelming": "✦",
+		"favored": "▲",
+		"even": "◆",
+		"risky": "[!]",
+		"deadly": "✗",
 	}
-	var meta: Dictionary = Dictionary(labels.get(band_key, labels["even"]))
+	if not glyphs.has(band_key):
+		band_key = "even"
+	var glyph: String = str(glyphs[band_key])
 	var sit_key: String = str(fo.get("situation", "ambush")).strip_edges().to_lower()
 	var sit_a: int = int(fo.get("sit_a", 1))
-	var sit_word: String = TranslationServer.translate("Blind") if (sit_key == "blind" or sit_a == 2) else TranslationServer.translate("Ambush")
+	var sit_word: String = l.t("odds.situation.blind") if (sit_key == "blind" or sit_a == 2) else l.t("odds.situation.ambush")
 	var alarm_stepped: bool = bool(fo.get("alarm_stepped", false))
-	var alarm_badge: String = TranslationServer.translate("Alarm Array: Stepped to Ambush") if alarm_stepped else ""
+	var alarm_badge: String = l.t("odds.alarm.ambush") if alarm_stepped else ""
 	var has_w6: bool = bool(fo.get("enemy_talisman_caution", false))
-	var w6_badge: String = TranslationServer.translate("[!] Concealed Talismans") if has_w6 else ""
-	var band_display: String = "%s %s (%s)" % [str(meta.glyph), TranslationServer.translate(str(meta.en)), str(meta.vi)]
+	var w6_badge: String = l.t("odds.w6.badge") if has_w6 else ""
+	var band_label: String = l.t("odds.band." + band_key)
+	var band_display: String = "%s %s" % [glyph, band_label]
 	var lines: Array = []
 	var enemy_name: String = str(fo.get("enemy_name", ""))
 	if enemy_name != "":
-		lines.append(TranslationServer.translate("Opponent: %s") % enemy_name)
-	lines.append(TranslationServer.translate("Danger band: %s") % band_display)
-	lines.append(TranslationServer.translate("Qualitative estimate only — exact odds are hidden in sudden encounters."))
+		lines.append(l.t("odds.opponent", {"name": enemy_name}))
+	lines.append(l.t("odds.danger_band", {"band": band_display}))
+	lines.append(l.t("odds.qualitative_note"))
 	if alarm_stepped:
-		lines.append(TranslationServer.translate("Alarm Array active: stepped up from Blind to Ambush."))
+		lines.append(l.t("odds.alarm.stepped_ambush"))
 	if has_w6:
-		lines.append(TranslationServer.translate("Caution (W6): Enemy carries concealed talismans or a Phù Bảo; expect sudden burst or ward surges."))
+		lines.append(l.t("odds.w6.caution_ambush"))
 	return {
 		"band_key": band_key,
 		"pill_text": "%s · %s" % [band_display, sit_word],
@@ -129,48 +205,44 @@ static func format_qualitative_band(fo: Dictionary) -> Dictionary:
 
 
 ## Formats a 5-tier Focus Risk Band (`none | low | medium | high | can_kill`) with non-colour-only glyph & tone.
-static func format_risk_band(band: String) -> Dictionary:
+static func format_risk_band(band: String, loc_override: Loc = null) -> Dictionary:
+	var l: Loc = loc_override if loc_override != null else default_loc()
 	var key: String = band.strip_edges().to_lower()
 	match key:
 		"can_kill":
-			return {"key": "can_kill", "glyph": "✗", "label": TranslationServer.translate("✗ Can kill"), "tone": "cinnabar"}
+			return {"key": "can_kill", "glyph": "✗", "label": l.t("odds.risk.can_kill"), "tone": "cinnabar"}
 		"high":
-			return {"key": "high", "glyph": "◆", "label": TranslationServer.translate("◆ High risk"), "tone": "cinnabar"}
+			return {"key": "high", "glyph": "◆", "label": l.t("odds.risk.high"), "tone": "cinnabar"}
 		"medium":
-			return {"key": "medium", "glyph": "▲", "label": TranslationServer.translate("▲ Medium risk"), "tone": "gilt"}
+			return {"key": "medium", "glyph": "▲", "label": l.t("odds.risk.medium"), "tone": "gilt"}
 		"low":
-			return {"key": "low", "glyph": "◇", "label": TranslationServer.translate("◇ Low risk"), "tone": "ink"}
+			return {"key": "low", "glyph": "◇", "label": l.t("odds.risk.low"), "tone": "ink"}
 		_:
-			return {"key": "none", "glyph": "○", "label": TranslationServer.translate("○ Safe"), "tone": "jade"}
+			return {"key": "none", "glyph": "○", "label": l.t("odds.risk.none"), "tone": "jade"}
 
 
-## The number separators of the current language (hud.md Localisation: numbers follow the language, 2026-11-22):
-## [thousands, decimal], "," and "." in English, "." and "," in Vietnamese.
-static func separators() -> Array:
-	return [".", ","] if TranslationServer.get_locale().begins_with("vi") else [",", "."]
+## The number separators of the active locale profile (data-driven from l10n_config.json, zero 2-branch checks).
+static func separators(loc_override: Loc = null) -> Array:
+	var l: Loc = loc_override if loc_override != null else default_loc()
+	var p: Dictionary = l.fmt.current_profile()
+	return [str(p.get("sep_thou", ",")), str(p.get("sep_dec", "."))]
 
 
 ## Element 2: linh thạch with thousands separators, "1,240" ("1.240" in Vietnamese).
-static func stones_text(amount: float) -> String:
-	var n: int = int(floor(amount))
-	var neg: bool = n < 0
-	var digits: String = str(absi(n))
-	var out: String = ""
-	var sep: String = separators()[0]
-	while digits.length() > 3:
-		out = sep + digits.substr(digits.length() - 3) + out
-		digits = digits.substr(0, digits.length() - 3)
-	return ("-" if neg else "") + digits + out
+static func stones_text(amount: float, loc_override: Loc = null) -> String:
+	var l: Loc = loc_override if loc_override != null else default_loc()
+	return l.fmt.format_int(int(floor(amount)))
 
 
 ## Resource boxes (elements 2, 8, 10, 33-35): the season's change as "▲ +30", "▼ −12", or "" for no change. Whole
 ## numbers unless [param decimals] is set; [param suffix] follows the number ("%" for the cultivation rate, " y" for
 ## lifespan). The sign is always printed, so the change never rests on colour or the mark alone.
-static func change_text(delta: float, decimals: int = 0, suffix: String = "") -> String:
+static func change_text(delta: float, decimals: int = 0, suffix: String = "", loc_override: Loc = null) -> String:
+	var l: Loc = loc_override if loc_override != null else default_loc()
 	var q: float = snappedf(delta, pow(10.0, -decimals)) if decimals > 0 else roundf(delta)
 	if is_zero_approx(q):
 		return ""
-	var num: String = stones_text(absf(q)) if decimals == 0 else String.num(absf(q), decimals).replace(".", separators()[1])
+	var num: String = l.fmt.format_int(int(floor(absf(q)))) if decimals == 0 else l.fmt.format_decimal(absf(q), decimals)
 	return ("▲ +" if q > 0.0 else "▼ −") + num + suffix
 
 
@@ -180,46 +252,28 @@ static func change_mark(delta: float, decimals: int = 0) -> String:
 	return t.left(1)
 
 
-## Element 10's box number: whole years left, "136 y" (0 when the lifespan is spent).
-static func years_left_text(age: float, lifespan: float) -> String:
-	return "%d y" % maxi(0, int(floor(lifespan - age)))
+## Element 10's box number: whole years left via data-driven locale profile ("136 y" EN / "136 năm" VI).
+static func years_left_text(age: float, lifespan: float, loc_override: Loc = null) -> String:
+	var l: Loc = loc_override if loc_override != null else default_loc()
+	return l.fmt.years_left_text(age, lifespan)
 
 
-## A resource box's number: grouped up to 99,999 ("1,240"), then shortened ("123k", "1.2M"); the full number stays in
-## the tooltip and the accessible name (hud.md Resource box).
-static func short_number(n: float) -> String:
-	var a: float = absf(n)
-	var sign: String = "-" if n < 0.0 else ""
-	if a < 100000.0:
-		return stones_text(n)
-	if a < 1000000.0:
-		return sign + "%dk" % int(floor(a / 1000.0))
-	return sign + String.num(floor(a / 100000.0) / 10.0, 1).replace(".", separators()[1]) + "M"
-
-
-## Locale profiles for Formula F5 spirit-stone formatting (market.md F5, AC-MK-10a, ADR-0010 data-driven lookup).
-const STONE_PROFILES := {
-	"vi": {
-		"thousands": ".",
-		"decimal": ",",
-		"plain_unit": "linh thạch",
-		"full_units": ["Hạ", "Trung", "Thượng", "Cực"],
-		"compact_codes": ["H", "Tr", "Th", "C"],
-	},
-	"en": {
-		"thousands": ",",
-		"decimal": ".",
-		"plain_unit": "Spirit Stones",
-		"full_units": ["Lower", "Mid", "High", "Supreme"],
-		"compact_codes": ["L", "M", "H", "S"],
-	},
-}
+## A resource box's number via data-driven [code]short_tiers[/code] ("123k"/"1.2M" EN, "123N"/"1,2Tr" VI).
+static func short_number(n: float, loc_override: Loc = null) -> String:
+	var l: Loc = loc_override if loc_override != null else default_loc()
+	return l.fmt.format_short_number(n)
 
 
 static func _stone_profile(locale_override: String = "") -> Dictionary:
-	var raw: String = locale_override if locale_override != "" else TranslationServer.get_locale()
-	var code: String = raw.to_lower().get_slice("_", 0).get_slice("-", 0)
-	return STONE_PROFILES.get(code, STONE_PROFILES["en"])
+	var l: Loc = default_loc()
+	var p: Dictionary = l.fmt.current_profile(locale_override)
+	return {
+		"thousands": str(p.get("sep_thou", ",")),
+		"decimal": str(p.get("sep_dec", ".")),
+		"plain_unit": str(p.get("lt_plain_unit", "Spirit Stones")),
+		"full_units": Array(p.get("lt_units_full", ["Lower", "Mid", "High", "Supreme"])),
+		"compact_codes": Array(p.get("lt_units_z1", ["L", "M", "H", "S"])),
+	}
 
 
 static func _group_unsigned(m: int, sep: String) -> String:
@@ -243,29 +297,10 @@ static func _fmt_tenths(m: int, div10: int, code: String, dec: String) -> String
 ## Lossless 100x xianxia denomination decomposition for Spirit Stones (market.md Formula F5, AC-MK-10a):
 ## 1 Cực = 100 Thượng = 10,000 Trung = 1,000,000 Hạ. Presentation only; never mutates stored balances.
 static func decompose_lt_parts(val: float, is_delta: bool = false) -> Dictionary:
-	var d: int = int(val) if is_delta else int(floor(val))
-	var m: int = absi(d)
-	var cuc: int = m / 1000000
-	var thuong: int = (m % 1000000) / 10000
-	var trung: int = (m % 10000) / 100
-	var ha: int = m % 100
-	return {
-		"d": d,
-		"sign": -1 if d < 0 else (1 if d > 0 else 0),
-		"abs": m,
-		"cuc": cuc,
-		"thuong": thuong,
-		"trung": trung,
-		"ha": ha,
-	}
+	return LocaleFormat.decompose_lt_parts(val, is_delta)
 
 
-## Formats a Spirit Stone balance or signed delta according to Formula F5 (market.md F5, AC-MK-10a):
-## [param format_mode]: "plain" (default) or "graded" (100x tiers).
-## [param show_sign]: true for signed deltas (uses trunc toward zero and prepends "+" on positive values).
-## [param compact_z1]: true for Z1 top bar (unsigned exact integer tenths <= 4-5 chars in graded mode; k/M in plain).
-## [param locale_override]: optional "vi"/"en" override for deterministic tests; defaults to active locale.
-## [param include_unit]: in Full Plain mode, appends localized unit ("linh thạch" / "Spirit Stones") when true.
+## Formats a Spirit Stone balance or signed delta according to Formula F5 (market.md F5, AC-MK-10a).
 static func decompose_lt(
 	val: float,
 	format_mode: String = "graded",
@@ -285,6 +320,8 @@ static func decompose_lt(
 		if compact_z1:
 			if m == 0:
 				return "0"
+			if locale_override == "":
+				return sign_str + default_loc().fmt.format_short_number(float(m))
 			if m < 100000:
 				return sign_str + _group_unsigned(m, thou)
 			if m < 1000000:
@@ -378,6 +415,7 @@ static func format_breakdown_steps(
 	var prof: Dictionary = _stone_profile(locale_override)
 	var dec: String = str(prof.decimal)
 	var thou: String = str(prof.thousands)
+	var l: Loc = default_loc()
 	var fmt_amt := func(v: float) -> String:
 		if is_stones and absf(v - roundf(v)) <= 1e-6:
 			return decompose_lt(roundf(v), stone_mode, false, false, locale_override, false)
@@ -408,13 +446,13 @@ static func format_breakdown_steps(
 				if clbl == "" or clbl == "clamp":
 					var bk: String = str(s.get("bound_kind", "range"))
 					if bk == "floor" and s.has("lo"):
-						clbl = "Floor (>= %s)" % fmt_amt.call(float(s.get("lo", 0.0)))
+						clbl = l.t("fmt.breakdown.floor", {"lo": fmt_amt.call(float(s.get("lo", 0.0)))})
 					elif bk == "ceil" and s.has("hi"):
-						clbl = "Cap (<= %s)" % fmt_amt.call(float(s.get("hi", 0.0)))
+						clbl = l.t("fmt.breakdown.ceil", {"hi": fmt_amt.call(float(s.get("hi", 0.0)))})
 					elif s.has("lo") and s.has("hi"):
-						clbl = "Clamped [%s..%s]" % [fmt_amt.call(float(s.get("lo", 0.0))), fmt_amt.call(float(s.get("hi", 0.0)))]
+						clbl = l.t("fmt.breakdown.range", {"lo": fmt_amt.call(float(s.get("lo", 0.0))), "hi": fmt_amt.call(float(s.get("hi", 0.0)))})
 					else:
-						clbl = "Clamped"
+						clbl = l.t("fmt.breakdown.clamped")
 				out.append("%s → %s" % [clbl, fmt_amt.call(after)])
 			_:
 				out.append("%s → %s" % [lbl, fmt_amt.call(after)])

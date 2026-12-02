@@ -100,7 +100,7 @@ static func framed(tex: Texture2D, min_size: Vector2, fallback: String = "", top
 		r.clip_contents = true
 		f.add_child(r)
 	else:   # missing art is shown as missing (.claude/rules/ui-code.md, user 2026-11-24)
-		var what: String = fallback if fallback not in ["", "?"] else TranslationServer.translate("No painting yet")
+		var what: String = fallback if fallback not in ["", "?"] else HudReadouts.default_loc().t("ui.illus.no_painting_yet")
 		f.add_child(PlaceholderArt.make(inner, what))
 	return f
 
@@ -149,7 +149,7 @@ static func medallion(tex: Texture2D, d: float, faded: bool = false) -> Control:
 	if tex == null:   # missing portrait: the placeholder's stripes inside the ring (.claude/rules/ui-code.md)
 		r.texture = PlaceholderArt.texture()
 		r.stretch_mode = TextureRect.STRETCH_TILE
-		TooltipLayer.set_tip(r, TranslationServer.translate("PLACEHOLDER") + " · " + TranslationServer.translate("No portrait yet"))
+		TooltipLayer.set_tip(r, HudReadouts.default_loc().t("ui.map.placeholder") + " · " + HudReadouts.default_loc().t("ui.map.no_portrait_yet"))
 		r.set_meta("placeholder", true)
 	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if _round == null:

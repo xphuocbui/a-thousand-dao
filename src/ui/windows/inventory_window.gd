@@ -30,7 +30,7 @@ func kind() -> String:
 
 
 func window_title(_v: Dictionary) -> String:
-	return tr("Inventory")
+	return _t("ui.beasts.inventory")
 
 
 ## The expanded item id ("" when none), for tests.
@@ -131,21 +131,21 @@ func _build() -> void:
 	var top := Label.new()
 	var sfmt: String = str(v.get("spirit_stone_format", "plain"))
 	var consigned_n: int = int(v.get("consigned_count", 0))
-	top.text = tr("Linh thạch %s") % HudReadouts.format_stones(float(v.get("stones", 0)), sfmt) + "  ·  " + \
-		tr("Gear %d of %d base, %d of %d extra") % [int(gear.get("base_used", 0)), int(gear.get("base_total", 0)), int(gear.get("extra_used", 0)), int(gear.get("extra_limit", 0))] + \
-		(("  ·  " + tr("%d consigned (0 wt)") % consigned_n) if consigned_n > 0 else "")
+	top.text = _t("ui.inv.linh_thach", {"p0": HudReadouts.format_stones(float(v.get("stones", 0)), sfmt)})+ "  ·  " + \
+		_t("ui.inv.gear_of_base_of_extra", {"p0": int(gear.get("base_used", 0)), "p1": int(gear.get("base_total", 0)), "p2": int(gear.get("extra_used", 0)), "p3": int(gear.get("extra_limit", 0))}) + \
+		(("  ·  " + _t("ui.inv.consigned_0_wt", {"p0": consigned_n})) if consigned_n > 0 else "")
 	top.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	top.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	TooltipLayer.set_tip(top, {"title": tr("Gear slots"), "summary": tr("Base slots: 1 weapon, 1 armour, 2 rings, 1 necklace. Extra slots grow by realm and with artifact slots. Equipping costs no thần thức. A piece past the extra count stays equipped but adds nothing (unslotted).")})
+	TooltipLayer.set_tip(top, {"title": _t("ui.inv.gear_slots"), "summary": _t("ui.inv.base_slots_1_weapon_1_armour_2_rings_1_neckl")})
 	top_row.add_child(top)
 	if int(gear.get("unslotted", 0)) > 0:
-		var uw := _warning_badge(tr("%d unslotted") % int(gear.unslotted))
+		var uw := _warning_badge(_t("ui.inv.unslotted", {"p0": int(gear.unslotted)}))
 		uw.name = "UnslottedBadge"
-		TooltipLayer.set_tip(uw, {"title": tr("Unslotted gear"), "summary": tr("Equipped pieces beyond your extra slot limit add nothing until a slot is free.")})
+		TooltipLayer.set_tip(uw, {"title": _t("ui.inv.unslotted_gear"), "summary": _t("ui.inv.equipped_pieces_beyond_your_extra_slot_limit")})
 		top_row.add_child(uw)
 	# search + count (Searchable list): highlight in place
-	_search.placeholder_text = tr("Search items…  (Ctrl+F)")
-	_search.accessibility_name = tr("Search items")
+	_search.placeholder_text = _t("ui.inv.search_items_ctrl_f")
+	_search.accessibility_name = _t("ui.inv.search_items")
 	if not _search.text_changed.is_connected(_on_search):
 		_search.text_changed.connect(_on_search)
 	header.add_child(_search)
@@ -164,8 +164,8 @@ func _build() -> void:
 	if present.size() > 1:
 		var all := Button.new()
 		all.name = "Chip_all"
-		all.text = tr("All")
-		all.accessibility_name = tr("Show all kinds") + (", " + tr("selected") if all_active else "")
+		all.text = _t("ui.inv.all")
+		all.accessibility_name = _t("ui.inv.show_all_kinds") + (", " + _t("ui.dao_do.selected") if all_active else "")
 		_style_chip_button(all, all_active)
 		all.pressed.connect(_show_all)
 		chips.add_child(all)
@@ -176,13 +176,13 @@ func _build() -> void:
 		var k: String = str(pair[0])
 		chip.name = "Chip_" + k
 		chip.toggle_mode = true
-		chip.text = tr(str(pair[1]))
+		chip.text = _t_dyn(str(pair[1]))
 		var shown: bool = not _chips_off.has(k)
 		chip.button_pressed = shown
 		var chip_active: bool = shown and (not all_active or present.size() <= 1)
 		_style_chip_button(chip, chip_active)
 		chip.modulate.a = 1.0 if shown else 0.6
-		chip.accessibility_name = "%s, %s" % [chip.text, tr("shown") if shown else tr("hidden")]
+		chip.accessibility_name = "%s, %s" % [chip.text, _t("ui.menu.shown") if shown else _t("ui.inv.hidden")]
 		chip.toggled.connect(_on_chip.bind(k))
 		chips.add_child(chip)
 	_g = Illustrated.ground(body, 6 if compact else 10)
@@ -196,9 +196,9 @@ func _build() -> void:
 		(right.get_parent() as PanelContainer).add_theme_stylebox_override("panel", Illustrated.box(Illustrated.GROUND, Illustrated.BRASS_DIM, 1, 5.0, 3))
 	_into = left
 	if items.is_empty():
-		line(tr("You carry nothing yet."), left)
+		line(_t("ui.inv.you_carry_nothing_yet"), left)
 	# Selected first (compact at 720p so Equipped also fits visibly right below it), Equipped under it
-	_detail_box = Illustrated.inset(right, tr("Selected"))
+	_detail_box = Illustrated.inset(right, _t("ui.focus.selected"))
 	_detail_box.name = "Selected"
 	if compact:
 		_detail_box.add_theme_constant_override("separation", 3)
@@ -209,7 +209,7 @@ func _build() -> void:
 		if str(it.id) == _expanded:
 			picked = it
 	if picked.is_empty():
-		line(tr("Select an item to see it and what you can do with it."), _detail_box)
+		line(_t("ui.inv.select_an_item_to_see_it_and_what_you_can_do"), _detail_box)
 	else:
 		_build_detail(picked)
 	for pair in _kind_order():
@@ -225,16 +225,16 @@ func _build() -> void:
 			if int(a.rarity) != int(b.rarity):
 				return int(a.rarity) > int(b.rarity)
 			return str(a.name) < str(b.name))
-		var sec: VBoxContainer = section_in(left, k, "%s (%d)" % [tr(str(pair[1])), of_kind.size()])
+		var sec: VBoxContainer = section_in(left, k, "%s (%d)" % [_t_dyn(str(pair[1])), of_kind.size()])
 		if k == "talisman":
 			var ws_row := HBoxContainer.new()
 			ws_row.name = "TalismanInsetActions"
 			ws_row.add_theme_constant_override("separation", 8)
 			var ws_btn := Button.new()
 			ws_btn.name = "OpenWorkshopBtn"
-			ws_btn.text = tr("Open Workshop")
+			ws_btn.text = _t("ui.inv.open_workshop")
 			ws_btn.add_theme_font_size_override("font_size", 12)
-			TooltipLayer.set_tip(ws_btn, {"title": tr("Talisman Workshop"), "summary": tr("Open the Talisman Workshop to draw talismans, learn patterns, or seal a Phù Bảo.")})
+			TooltipLayer.set_tip(ws_btn, {"title": _t("ui.abode.talisman_workshop"), "summary": _t("ui.inv.open_the_talisman_workshop_to_draw_talismans")})
 			ws_btn.pressed.connect(func(): open_requested.emit("talismans", "return:inventory", ""))
 			ws_row.add_child(ws_btn)
 			sec.add_child(ws_row)
@@ -246,7 +246,7 @@ func _build() -> void:
 		for it in of_kind:
 			_item_row(it)
 	_build_equipped(right)
-	bar_open(tr("Character"), "character")
+	bar_open(_t("ui.map.character"), "character")
 	_on_search(_search.text)
 
 
@@ -308,7 +308,7 @@ var _detail_box: VBoxContainer = null   # the Selected panel
 
 # The Equipped panel: each gear slot (EquipSlots base slots, then extra) with its pieces, empty places as sockets.
 func _build_equipped(parent: Control) -> void:
-	var box: VBoxContainer = Illustrated.inset(parent, tr("Equipped"))
+	var box: VBoxContainer = Illustrated.inset(parent, _t("ui.barter.equipped"))
 	box.add_theme_constant_override("separation", 4)
 	box.get_parent().name = "Equipped"
 	var sock_px: int = 36 if compact else 42
@@ -318,7 +318,7 @@ func _build_equipped(parent: Control) -> void:
 		var r := HBoxContainer.new()
 		r.add_theme_constant_override("separation", 5)
 		var l := Label.new()
-		l.text = tr(str(sl.slot)).capitalize()
+		l.text = _t_dyn(str(sl.slot)).capitalize()
 		l.theme_type_variation = &"RowLabel"
 		l.custom_minimum_size = Vector2(label_w, 0)
 		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -353,7 +353,7 @@ func _build_equipped(parent: Control) -> void:
 				gl.add_theme_color_override("font_color", Color(Illustrated.GILT, 0.45))
 				gl.add_theme_font_size_override("font_size", 15)
 				empty.add_child(gl)
-				TooltipLayer.set_tip(empty, {"title": l.text, "summary": tr("Empty: equip a piece that fits it.")})
+				TooltipLayer.set_tip(empty, {"title": l.text, "summary": _t("ui.inv.empty_equip_a_piece_that_fits_it")})
 				r.add_child(empty)
 		box.add_child(r)
 	var gear: Dictionary = view.get("gear", {})
@@ -365,9 +365,9 @@ func _build_equipped(parent: Control) -> void:
 		var wl := Label.new()
 		wl.name = "UnslottedWarning"
 		if unslotted_cnt == 1:
-			wl.text = tr("1 equipped piece unslotted: it adds nothing until a slot is free.")
+			wl.text = _t("ui.inv.n_1_equipped_piece_unslotted_it_adds_nothing")
 		else:
-			wl.text = tr("%d equipped pieces unslotted: they add nothing until a slot is free.") % unslotted_cnt
+			wl.text = _t("ui.inv.equipped_pieces_unslotted_they_add_nothing_u", {"p0": unslotted_cnt})
 		wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		wl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		wl.add_theme_font_size_override("font_size", 14)
@@ -438,8 +438,8 @@ func _build_detail(it: Dictionary) -> void:
 	n.add_theme_color_override("font_color", _rarity_colour(int(it.rarity), "paper"))
 	col.add_child(n)
 	var k := Label.new()
-	k.text = "%s · %s" % [tr(_kind_title(str(it.kind))), rarity_word(int(it.rarity))] + \
-		((" · " + (tr("unslotted (adds nothing)") if str(it.get("slot", "")) == "unslotted" else tr("equipped: %s") % tr(str(it.slot)))) if bool(it.get("equipped", false)) else "")
+	k.text = "%s · %s" % [_t_dyn(_kind_title(str(it.kind))), rarity_word(int(it.rarity))] + \
+		((" · " + (_t("ui.inv.unslotted_adds_nothing") if str(it.get("slot", "")) == "unslotted" else _t("ui.inv.equipped", {"p0": _t_dyn(str(it.slot))}))) if bool(it.get("equipped", false)) else "")
 	k.theme_type_variation = &"RowLabel"
 	if compact:
 		k.add_theme_font_size_override("font_size", 12)
@@ -456,7 +456,7 @@ func _build_detail(it: Dictionary) -> void:
 	if compact:
 		for c in Array(it.get("compare", [])):
 			var d: float = float(c.mine) - float(c.equipped)
-			var cl: Label = line("%s %s %s  (%s %s)" % [str(c.label), num(float(c.mine)), ("▲ +" + num(d)) if d > 0.0 else (("▼ " + num(d)) if d < 0.0 else "="), tr("vs"), str(c.against)], _detail_box)
+			var cl: Label = line("%s %s %s  (%s %s)" % [str(c.label), num(float(c.mine)), ("▲ +" + num(d)) if d > 0.0 else (("▼ " + num(d)) if d < 0.0 else "="), _t("ui.inv.vs"), str(c.against)], _detail_box)
 			cl.add_theme_font_size_override("font_size", 13)
 		_build_talisman_detail_extras(it)
 		_into = _detail_box
@@ -478,7 +478,7 @@ func _build_detail(it: Dictionary) -> void:
 			_detail_box.add_child(tl)
 		for c in Array(it.get("compare", [])):
 			var d: float = float(c.mine) - float(c.equipped)
-			line("%s %s %s  (%s %s)" % [str(c.label), num(float(c.mine)), ("▲ +" + num(d)) if d > 0.0 else (("▼ " + num(d)) if d < 0.0 else "="), tr("vs"), str(c.against)], _detail_box)
+			line("%s %s %s  (%s %s)" % [str(c.label), num(float(c.mine)), ("▲ +" + num(d)) if d > 0.0 else (("▼ " + num(d)) if d < 0.0 else "="), _t("ui.inv.vs"), str(c.against)], _detail_box)
 		_build_talisman_detail_extras(it)
 		_into = _detail_box
 		_verbs(it)
@@ -704,7 +704,8 @@ static func enrich_from_talismans(inv_view: Dictionary, tal_view: Dictionary, po
 		out["talisman_pouch"] = pouch_view.duplicate(true)
 	if tal_view.is_empty():
 		return out
-	var job: Dictionary = Dictionary(tal_view.get("sealing_job", {}))
+	var raw_job: Variant = tal_view.get("sealing_job", {})
+	var job: Dictionary = raw_job as Dictionary if raw_job is Dictionary else {}
 	out["talisman_sealing_job"] = job.duplicate(true)
 	var reserved_ids: Dictionary = {}
 	if bool(job.get("active", false)):
@@ -785,7 +786,7 @@ func _build_talisman_detail_extras(it: Dictionary) -> void:
 		var place_nm: String = str(it.get("place_name", it.get("place_id", "")))
 		var res_str: String = HudReadouts.format_stones(float(it.get("reserve", 0)), sfmt)
 		var fee_str: String = HudReadouts.format_stones(float(it.get("reserved_listing_fee", 0)), sfmt)
-		cl.text = tr("Consigned at %s (0 wt carried · Reserve: %s · Escrow: %s). Read-only — cancel before fire season in Market → Auctions.") % [place_nm, res_str, fee_str]
+		cl.text = _t("ui.inv.consigned_at_0_wt_carried_reserve_escrow_rea", {"p0": place_nm, "p1": res_str, "p2": fee_str})
 		cl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		cl.add_theme_font_size_override("font_size", 14)
 		cl.add_theme_color_override("font_color", Illustrated.BONE)
@@ -797,7 +798,7 @@ func _build_talisman_detail_extras(it: Dictionary) -> void:
 		rbox.name = "SelectedReservedSealing"
 		rbox.add_theme_stylebox_override("panel", Illustrated.box(Color("#2E1D12"), Color("#C98A28"), 1, 5.0, 2))
 		var rl := Label.new()
-		rl.text = tr("[Locked] Reserved (Sealing) — unsellable while an active Phù Bảo sealing job holds this material.")
+		rl.text = _t("ui.inv.locked_reserved_sealing_unsellable_while_an")
 		rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		rl.add_theme_font_size_override("font_size", 12)
 		rl.add_theme_color_override("font_color", Color("#F4E5C0"))
@@ -826,7 +827,7 @@ func _build_talisman_detail_extras(it: Dictionary) -> void:
 		kn_pill.name = "SelectedPatternKnownBadge"
 		kn_pill.add_theme_stylebox_override("panel", Illustrated.box(Color("#2E2822"), Color("#8E867B"), 1, 5.0, 2))
 		var klbl := Label.new()
-		klbl.text = tr("Known")
+		klbl.text = _t("ui.char.known_2")
 		klbl.add_theme_font_size_override("font_size", 12)
 		klbl.add_theme_color_override("font_color", Color("#CFC8BD"))
 		kn_pill.add_child(klbl)
@@ -843,7 +844,7 @@ func _build_talisman_detail_extras(it: Dictionary) -> void:
 		var offer_txt: String = str(it.get("capped_offer_note", ""))
 		if offer_txt == "":
 			var ratio: float = float(chg) / float(max_c)
-			offer_txt = tr("AC-TG-26 resale preview: %d/%d charges (%.0f%% capped offer scale).") % [chg, max_c, ratio * 100.0]
+			offer_txt = _t("ui.inv.ac_tg_26_resale_preview_charges_capped_offer", {"p0": chg, "p1": max_c, "p2": ("%.0f" % (ratio * 100.0))})
 		var olbl := Label.new()
 		olbl.name = "PhuBaoCappedOfferNote"
 		olbl.text = offer_txt
@@ -867,13 +868,13 @@ func _item_row(it: Dictionary) -> void:
 	var natal_paused: bool = bool(it.get("natal_paused", natal_block.get("natal_paused", false))) if is_natal else false
 	var is_consigned: bool = bool(it.get("consigned", false))
 	if is_consigned:
-		marks.append(tr("Consigned (0 wt)"))
+		marks.append(_t("ui.inv.consigned_0_wt_2"))
 	if is_natal:
 		marks.append("Natal Treasure (%s)" % ("Paused — unslotted" if natal_paused else "Active"))
 	if unslotted:
-		marks.append("[!] " + tr("unslotted (adds nothing)"))
+		marks.append("[!] " + _t("ui.inv.unslotted_adds_nothing"))
 	elif bool(it.get("equipped", false)):
-		marks.append("[%s]" % tr(str(it.slot)))
+		marks.append("[%s]" % _t_dyn(str(it.slot)))
 	var iid: String = str(it.id)
 	var name_s: String = str(it.name)
 	var k_it: String = str(it.get("kind", ""))
@@ -930,7 +931,7 @@ func _item_row(it: Dictionary) -> void:
 	nm.add_theme_constant_override("line_spacing", -2)
 	nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(nm)
-	b.accessibility_name = "%s, %s, %s, %s%s" % [str(it.name), tr(_kind_title(str(it.kind))), rarity_word(int(it.rarity)), str(it.get("fact", "")),
+	b.accessibility_name = "%s, %s, %s, %s%s" % [str(it.name), _t_dyn(_kind_title(str(it.kind))), rarity_word(int(it.rarity)), str(it.get("fact", "")),
 		(", " + ", ".join(marks)) if not marks.is_empty() else ""]
 	TooltipLayer.set_tip(b, _item_tip(it))
 	b.pressed.connect(_toggle_row.bind(iid))
@@ -946,7 +947,7 @@ func _item_row(it: Dictionary) -> void:
 		cplate.offset_top = 4
 		cplate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var clbl := Label.new()
-		clbl.text = tr("Consigned · 0 wt")
+		clbl.text = _t("ui.inv.consigned_0_wt_3")
 		clbl.add_theme_color_override("font_color", Illustrated.BONE)
 		clbl.add_theme_font_size_override("font_size", 11)
 		clbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -967,7 +968,7 @@ func _item_row(it: Dictionary) -> void:
 		rplate.offset_top = 4
 		rplate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var rl := Label.new()
-		rl.text = tr("[Locked] Reserved (Sealing)")
+		rl.text = _t("ui.inv.locked_reserved_sealing")
 		rl.add_theme_color_override("font_color", Color("#F4E5C0"))
 		rl.add_theme_font_size_override("font_size", 10)
 		rl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -982,7 +983,7 @@ func _item_row(it: Dictionary) -> void:
 		kplate.offset_top = 4
 		kplate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var kl := Label.new()
-		kl.text = tr("Known")
+		kl.text = _t("ui.char.known_2")
 		kl.add_theme_color_override("font_color", Color("#CFC8BD"))
 		kl.add_theme_font_size_override("font_size", 11)
 		kl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1057,7 +1058,7 @@ func _item_tip(it: Dictionary) -> Dictionary:
 	var lines: Array = []
 	for c in Array(it.get("compare", [])):
 		var d: float = float(c.mine) - float(c.equipped)
-		lines.append("%s %s %s  (%s %s)" % [str(c.label), num(float(c.mine)), ("▲ +" + num(d)) if d > 0.0 else (("▼ " + num(d)) if d < 0.0 else "="), tr("vs"), str(c.against)])
+		lines.append("%s %s %s  (%s %s)" % [str(c.label), num(float(c.mine)), ("▲ +" + num(d)) if d > 0.0 else (("▼ " + num(d)) if d < 0.0 else "="), _t("ui.inv.vs"), str(c.against)])
 	return {"id": str(it.id), "title": "%s  (%s)" % [str(it.name), rarity_word(int(it.rarity))], "fact": str(it.get("fact", "")),
 		"summary": str(it.get("text", "")), "lines": lines}
 
@@ -1065,7 +1066,7 @@ func _item_tip(it: Dictionary) -> Dictionary:
 func _row_input(event: InputEvent, b: Button) -> void:
 	if event is InputEventKey and event.is_pressed() and (event as InputEventKey).ctrl_pressed and (event as InputEventKey).physical_keycode == KEY_C:
 		DisplayServer.clipboard_set(str(b.get_meta(&"text", b.text)))
-		show_reply([tr("Copied the item text.")])
+		show_reply([_t("ui.inv.copied_the_item_text")])
 		b.accept_event()
 
 
@@ -1109,13 +1110,13 @@ func _verbs(it: Dictionary) -> void:
 	if is_consigned:
 		var cnote := Label.new()
 		cnote.name = "ConsignedReadOnlyNote"
-		cnote.text = tr("Read-only consigned lot (0 wt carried).")
+		cnote.text = _t("ui.inv.read_only_consigned_lot_0_wt_carried")
 		cnote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box.add_child(cnote)
 		return
 	if verbs.is_empty() and not is_tal_item:
 		var note := Label.new()
-		note.text = "    " + tr("Crafting uses this (the crafting screens).")
+		note.text = "    " + _t("ui.inv.crafting_uses_this_the_crafting_screens")
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box.add_child(note)
 	var iid: String = str(it.id)
@@ -1131,11 +1132,11 @@ func _verbs(it: Dictionary) -> void:
 		var b: Button
 		match str(vb.id):
 			"equip":
-				b = _verb_button(tr(str(vb.label)), row, reason)
+				b = _verb_button(_t_dyn(str(vb.label)), row, reason)
 				b.name = "Verb_equip"
 				b.pressed.connect(_open_slots)
 			"unequip":
-				b = _verb_button(tr(str(vb.label)), row, reason)
+				b = _verb_button(_t_dyn(str(vb.label)), row, reason)
 				b.name = "Verb_unequip"
 				var unq_guard: Dictionary = _RefiningWindow.check_outbound_item_guard(it, natal_id, natal_seasons, natal_pct, "unequip")
 				if bool(unq_guard.get("needs_confirm", false)):
@@ -1148,30 +1149,30 @@ func _verbs(it: Dictionary) -> void:
 					nat_why = "Resolve pending event first (locked)"
 				elif low_focus and nat_why == "":
 					nat_why = "Not enough season focus remaining (< 50%)"
-				b = _verb_button(tr(str(vb.label)), row, nat_why)
+				b = _verb_button(_t_dyn(str(vb.label)), row, nat_why)
 				b.name = "Verb_attune_natal"
 				b.pressed.connect(func(): open_requested.emit("refining", "tab:3|item:" + iid + "|return:map", ""))
 			"upgrade_temper":
-				b = _verb_button(tr(str(vb.label)), row, reason, false)
+				b = _verb_button(_t_dyn(str(vb.label)), row, reason, false)
 				b.name = "Verb_upgrade_temper"
 				b.pressed.connect(func(): open_requested.emit("refining", "tab:2|item:" + iid + "|return:map", ""))
 			"learn_blueprint":
 				# 0-season free action: locked on event_waiting ONLY; stays enabled at < 50% focus!
-				b = _verb_button(tr(str(vb.label)), row, reason)
+				b = _verb_button(_t_dyn(str(vb.label)), row, reason)
 				b.name = "Verb_learn_blueprint"
 				b.pressed.connect(func(): action_requested.emit("learn_blueprint", [iid]))
 			"learn_talisman_pattern":
 				# 0-season free action: locked under Look-only lock ONLY; disabled as "Known" on duplicates.
 				var is_kn_pat: bool = bool(it.get("known", false))
 				var pat_why: String = "Known" if is_kn_pat else reason
-				b = _verb_button(tr(str(vb.label)), row, pat_why)
+				b = _verb_button(_t_dyn(str(vb.label)), row, pat_why)
 				b.name = "Verb_learn_talisman_pattern"
 				b.pressed.connect(func(): action_requested.emit("learn_talisman_pattern", [{"item_id": iid}]))
 			"discard_bound":
 				# 0-season, 0-LT discard strictly for bound artifacts: locked on event_waiting ONLY (not < 50% focus)
 				var is_valid_disc: bool = str(it.get("kind", "")) == "artifact" and bool(it.get("bound", false))
 				var d_why: String = reason if is_valid_disc else "Only bound artifacts can be discarded"
-				b = _verb_button(tr(str(vb.label)), row, d_why)
+				b = _verb_button(_t_dyn(str(vb.label)), row, d_why)
 				b.name = "Verb_discard_bound"
 				var ask_parts: PackedStringArray = ["Permanently destroys bound artifact %s (0 LT)." % str(it.name)]
 				if (natal_id != "" and iid == natal_id) or bool(it.get("is_natal", false)):
@@ -1180,43 +1181,43 @@ func _verbs(it: Dictionary) -> void:
 					ask_parts.append("Unique artifact may return to the world after 50 years (unique_return_years = 50).")
 				b.pressed.connect(_arm.bind("discard_bound_artifact", [iid], " ".join(ask_parts)))
 			"use_item":
-				b = _verb_button(tr(str(vb.label)), row, reason)
+				b = _verb_button(_t_dyn(str(vb.label)), row, reason)
 				b.name = "Verb_use_item"
-				var ask: String = (tr("Eat 1 %s?") if str(it.kind) == "pill" else tr("Use %s?")) % str(it.name)
+				var ask: String = _t("ui.inv.eat_1_s" if str(it.kind) == "pill" else "ui.inv.use_s", {"p0": str(it.name)})
 				b.pressed.connect(_arm.bind("use_item", [iid, ""], ask))
 			"hatch_beast":
 				var hb_why: String = reason
 				if hb_why == "" and low_focus and not locked:
-					hb_why = tr("Not enough season focus remaining (< 50%)")
-				b = _verb_button(tr(str(vb.label)), row, hb_why)
+					hb_why = _t("ui.inv.not_enough_season_focus_remaining_50")
+				b = _verb_button(_t_dyn(str(vb.label)), row, hb_why)
 				b.name = "Verb_hatch_beast"
 				var hb_parts: PackedStringArray = [
-					tr("Hatch %s? Spends 1 season.") % str(it.name),
+					_t("ui.inv.hatch_spends_1_season", {"p0": str(it.name)}),
 				]
 				if bool(vb.get("active_full", false)):
-					hb_parts.append(tr("Active beast slots are full (%d); the new beast will start Benched.") % int(vb.get("active_max", 1)))
+					hb_parts.append(_t("ui.inv.active_beast_slots_are_full_the_new_beast_wi", {"p0": int(vb.get("active_max", 1))}))
 				if bool(vb.get("has_cap17", false)):
-					hb_parts.append(tr("Cap #17 (Beast Soul Union) active: 1 active slot limit applies."))
-				b.pressed.connect(_arm.bind("hatch_beast", [iid], " ".join(hb_parts), tr("Hatch")))
+					hb_parts.append(_t("ui.inv.cap_17_beast_soul_union_active_1_active_slot"))
+				b.pressed.connect(_arm.bind("hatch_beast", [iid], " ".join(hb_parts), _t("ui.inv.hatch")))
 			"hatch_insect":
 				var hi_why: String = reason
 				if hi_why == "" and low_focus and not locked:
-					hi_why = tr("Not enough season focus remaining (< 50%)")
-				b = _verb_button(tr(str(vb.label)), row, hi_why)
+					hi_why = _t("ui.inv.not_enough_season_focus_remaining_50")
+				b = _verb_button(_t_dyn(str(vb.label)), row, hi_why)
 				b.name = "Verb_hatch_insect"
 				var scount: int = int(vb.get("start_count", it.get("start_count", 40)))
 				var hi_parts: PackedStringArray = [
-					tr("Hatch %s? Spends 1 season. Starts colony at %d insects (first-season upkeep waived).") % [str(it.name), scount],
+					_t("ui.inv.hatch_spends_1_season_starts_colony_at_insec", {"p0": str(it.name), "p1": scount}),
 				]
 				if bool(vb.get("has_cap17", false)):
-					hi_parts.append(tr("Cap #17 (Beast Soul Union) active."))
-				b.pressed.connect(_arm.bind("hatch_insect", [iid], " ".join(hi_parts), tr("Hatch")))
+					hi_parts.append(_t("ui.inv.cap_17_beast_soul_union_active"))
+				b.pressed.connect(_arm.bind("hatch_insect", [iid], " ".join(hi_parts), _t("ui.inv.hatch")))
 			_:
-				b = _verb_button(tr(str(vb.label)), row, reason)
+				b = _verb_button(_t_dyn(str(vb.label)), row, reason)
 				b.name = "Verb_" + str(vb.id)
 				b.pressed.connect(func(): action_requested.emit(str(vb.id), [iid]))
 	if is_tal_item:
-		var ow := _verb_button(tr("Open Workshop"), row, "", false)
+		var ow := _verb_button(_t("ui.inv.open_workshop"), row, "", false)
 		ow.name = "Verb_open_workshop"
 		ow.pressed.connect(func(): open_requested.emit("talismans", "return:inventory", ""))
 	if _chooser == "slot":
@@ -1232,7 +1233,7 @@ func _verbs(it: Dictionary) -> void:
 		box.add_child(cr)
 		var ok := Button.new()
 		ok.name = "Confirm"
-		ok.text = str(_armed.get("confirm_label", tr("Confirm")))
+		ok.text = str(_armed.get("confirm_label", _t("ui.dao_do.confirm")))
 		ok.theme_type_variation = &"CommitButton"
 		var verb: String = str(_armed.verb)
 		var args: Array = Array(_armed.args)
@@ -1240,7 +1241,7 @@ func _verbs(it: Dictionary) -> void:
 		cr.add_child(ok)
 		var cancel := Button.new()
 		cancel.name = "Cancel"
-		cancel.text = tr("Cancel")
+		cancel.text = _t("ui.dao_do.cancel")
 		cancel.pressed.connect(cancel_inline)
 		cr.add_child(cancel)
 		focus_later(cancel)
@@ -1250,7 +1251,7 @@ func _verb_button(text: String, parent: Control, reason: String, lock_on_event: 
 	var b := Button.new()
 	var why: String = reason
 	if why == "" and locked and lock_on_event:
-		why = tr("Resolve pending event first (locked)")
+		why = _t("ui.inv.resolve_pending_event_first_locked")
 	b.text = text + ((" — " + why) if why != "" and not locked else "")
 	b.disabled = why != ""
 	if compact:
@@ -1274,7 +1275,7 @@ func _verb_button(text: String, parent: Control, reason: String, lock_on_event: 
 
 
 func _arm(verb: String, args: Array, text: String, confirm_label: String = "") -> void:
-	_armed = {"verb": verb, "args": args, "text": text, "confirm_label": confirm_label if confirm_label != "" else tr("Confirm")}
+	_armed = {"verb": verb, "args": args, "text": text, "confirm_label": confirm_label if confirm_label != "" else _t("ui.dao_do.confirm")}
 	_rebuild()
 
 
@@ -1294,10 +1295,10 @@ func _slot_chooser(it: Dictionary, box: Control) -> void:
 		b.name = "Slot_" + str(slot)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		var held: String = str(disp.get(slot, ""))
-		b.text = "    %s — %s" % [tr(str(slot)), (tr("replaces %s") % held) if held != "" else tr("free")]
+		b.text = "    %s — %s" % [_t_dyn(str(slot)), (_t("ui.inv.replaces", {"p0": held})) if held != "" else _t("ui.char.free")]
 		var sl: String = str(slot)
 		if held != "":
-			var ask_rep: String = tr("Replace %s with %s?") % [held, str(it.name)]
+			var ask_rep: String = _t("ui.inv.replace_with", {"p0": held, "p1": str(it.name)})
 			if bool(disp_natal.get(sl, false)):
 				ask_rep = "Warning: Replacing %s breaks your Natal Treasure bond (%s, +%.1f%% ATK/DEF) and resets nourishment to 0 seasons (+0 heart demon). Equip %s?" % [
 					held, _RefiningWindow.format_natal_tenure(natal_seasons), natal_pct, str(it.name)]
@@ -1308,7 +1309,7 @@ func _slot_chooser(it: Dictionary, box: Control) -> void:
 		if first == null:
 			first = b
 	var cancel := Button.new()
-	cancel.text = "    " + tr("Cancel (Esc)")
+	cancel.text = "    " + _t("ui.char.cancel_esc")
 	cancel.pressed.connect(cancel_inline)
 	ch.add_child(cancel)
 	if _armed.is_empty():
@@ -1330,7 +1331,7 @@ func _element_chooser(it: Dictionary, box: Control) -> void:
 		b.pressed.connect(_pick.bind("use_item", [iid, eid]))
 		ch.add_child(b)
 	var cancel := Button.new()
-	cancel.text = "    " + tr("Cancel (Esc)")
+	cancel.text = "    " + _t("ui.char.cancel_esc")
 	cancel.pressed.connect(cancel_inline)
 	ch.add_child(cancel)
 
@@ -1355,7 +1356,7 @@ func _on_search(text: String) -> void:
 		if m:
 			hit += 1
 		b.modulate.a = 1.0 if m else 0.45
-	_count.text = "" if q == "" else tr("%d of %d match") % [hit, shown]
+	_count.text = "" if q == "" else _t("ui.inv.of_match", {"p0": hit, "p1": shown})
 	_count.visible = _count.text != ""
 
 

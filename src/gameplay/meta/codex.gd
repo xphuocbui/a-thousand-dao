@@ -297,6 +297,10 @@ func visible_entries(book: String) -> Array:
 			item["candidate_regions"] = hidden_place_candidate_regions(eid)
 		elif book == BOOK_CAST:
 			item["fates"] = Array(srec.get("fates", [])).duplicate(true)
+		elif book == BOOK_HISTORY:
+			item["event_year"] = int(arec.get("year", 0))
+			item["text_vi"] = str(arec.get("text_vi", ""))
+			item["text_en"] = str(arec.get("text_en", ""))
 		out.append(item)
 	return out
 
@@ -369,7 +373,15 @@ func _authored_catalogue(book: String) -> Dictionary:
 			if _gd.registry.has_file("world_history"):
 				for e in _gd.file("world_history").get("events", []):
 					var eid: String = str(e.get("id", ""))
-					out[eid] = {"title": "%s (Year %d)" % [eid, int(e.get("year", 0))], "desc": str(e.get("text_en", e.get("text_vi", "")))}
+					var text_vi: String = str(e.get("text_vi", ""))
+					var text_en: String = str(e.get("text_en", ""))
+					out[eid] = {
+						"title": eid,
+						"year": int(e.get("year", 0)),
+						"text_vi": text_vi,
+						"text_en": text_en,
+						"desc": text_en if text_en != "" else text_vi,
+					}
 		BOOK_TECHNIQUES:
 			for t in _gd.cong_phap_file().get("templates", []):
 				var tid: String = str(t.get("id", ""))

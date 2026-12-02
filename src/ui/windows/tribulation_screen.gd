@@ -71,12 +71,12 @@ func column_width() -> int:
 
 func window_title(v: Dictionary) -> String:
 	if _detect_mode(v) == MODE_CONFIRM:
-		return tr("Heavenly Tribulation (Thiên Kiếp) — Attempt Confirmation")
+		return _t("ui.trib.heavenly_tribulation_thien_kiep_attempt_conf")
 	if bool(v.get("survived", false)):
-		return tr("Heavenly Tribulation (Thiên Kiếp) — Survived")
+		return _t("ui.trib.heavenly_tribulation_thien_kiep_survived")
 	if v.has("waves"):
-		return tr("Heavenly Tribulation (Thiên Kiếp) — Result")
-	return tr("Heavenly Tribulation (Thiên Kiếp)")
+		return _t("ui.trib.heavenly_tribulation_thien_kiep_result")
+	return _t("ui.char.heavenly_tribulation_thien_kiep")
 
 
 func first_focus() -> Control:
@@ -192,7 +192,7 @@ static func format_mod_line(m: Dictionary) -> String:
 func _build() -> void:
 	_primary_focus = null
 	if view.is_empty():
-		line(tr("No Heavenly Tribulation data to show."))
+		line(_t("ui.trib.no_heavenly_tribulation_data_to_show"))
 		return
 	var mode: String = _detect_mode(view)
 	var g: VBoxContainer = Illustrated.ground(body)
@@ -221,17 +221,17 @@ func _build_confirmation(v: Dictionary, g: VBoxContainer) -> void:
 	var has_escape: bool = bool(prev.get("has_escape_art", false))
 	var escape_warn: String = str(prev.get("escape_warning", ""))
 	if has_escape and escape_warn == "":
-		escape_warn = tr("Escape arts cannot flee a Heavenly Tribulation — fleeing fails the tribulation.")
+		escape_warn = _t("ui.char.escape_arts_cannot_flee_a_heavenly_tribulati")
 
 	# Sticky header
 	var htitle := Label.new()
 	htitle.name = "ConfirmTitle"
-	htitle.text = tr("Heavenly Tribulation (Thiên Kiếp) — %d Waves") % wave_count
+	htitle.text = _t("ui.trib.heavenly_tribulation_thien_kiep_waves", {"p0": wave_count})
 	htitle.theme_type_variation = &"HeadingLabel"
 	header.add_child(htitle)
 	var hsub := Label.new()
 	var step_text: String = "%s → %s · " % [from_realm.replace("_", " ").capitalize(), to_realm.replace("_", " ").capitalize()] if (from_realm != "" and to_realm != "") else ""
-	hsub.text = step_text + tr("Foreseen · No healing between waves · Boss draw hidden until each wave begins")
+	hsub.text = step_text + _t("ui.trib.foreseen_no_healing_between_waves_boss_draw")
 	hsub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	header.add_child(hsub)
 
@@ -245,19 +245,19 @@ func _build_confirmation(v: Dictionary, g: VBoxContainer) -> void:
 	wcol.add_theme_constant_override("separation", 4)
 	warn_box.add_child(wcol)
 	var wh := Label.new()
-	wh.text = tr("[!] HIGH-STAKES WARNING — HEAVENLY TRIBULATION")
+	wh.text = _t("ui.trib.high_stakes_warning_heavenly_tribulation")
 	wh.theme_type_variation = &"TitleLabel"
 	wh.add_theme_color_override("font_color", Illustrated.BONE)
 	wcol.add_child(wh)
 	var wb := Label.new()
-	wb.text = tr("If your breakthrough roll succeeds, you immediately face %d consecutive boss waves drawn from the pool below. Health carries exactly with no healing; linh lực recovers briefly between waves; build and preparation are locked once confirmed. Clearing all %d waves enters the next realm with full vitality, a lasting buff, and a chosen reward. Losing ANY wave is death.") % [wave_count, wave_count]
+	wb.text = _t("ui.trib.if_your_breakthrough_roll_succeeds_you_immed", {"p0": wave_count, "p1": wave_count})
 	wb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	wb.add_theme_color_override("font_color", Illustrated.BONE)
 	wcol.add_child(wb)
 	TooltipLayer.set_tip(warn_box, {
-		"title": tr("Heavenly Tribulation Rules"),
-		"fact": tr("%d waves · Foreseen · Death on failure") % wave_count,
-		"summary": tr("Only a knockout win clears a wave. Draw, time/fatigue defeat, or fleeing all fail the tribulation."),
+		"title": _t("ui.trib.heavenly_tribulation_rules"),
+		"fact": _t("ui.trib.waves_foreseen_death_on_failure", {"p0": wave_count}),
+		"summary": _t("ui.trib.only_a_knockout_win_clears_a_wave_draw_time"),
 	})
 
 	# Escape-art warning (AC-TK-81)
@@ -276,9 +276,9 @@ func _build_confirmation(v: Dictionary, g: VBoxContainer) -> void:
 		esc_box.focus_mode = Control.FOCUS_ALL
 		esc_box.accessibility_name = esc_lbl.text
 		TooltipLayer.set_tip(esc_box, {
-			"title": tr("Slotted Escape Art Warning"),
-			"fact": tr("Wasted slot in Tribulation"),
-			"summary": tr("A successful flight fails the Heavenly Tribulation and kills the character. Replace the escape art before confirming."),
+			"title": _t("ui.trib.slotted_escape_art_warning"),
+			"fact": _t("ui.trib.wasted_slot_in_tribulation"),
+			"summary": _t("ui.trib.a_successful_flight_fails_the_heavenly_tribu"),
 		})
 
 	# Odds + Setup side by side
@@ -295,108 +295,108 @@ func _build_confirmation(v: Dictionary, g: VBoxContainer) -> void:
 	var burn_life: bool = bool(v.get("burn_life", false))
 
 	var confirm_btn: Button = action_button(
-		tr("Confirm Attempt"),
+		_t("ui.trib.confirm_attempt"),
 		"breakthrough",
 		[confirm_bare, use_talisman, burn_life],
 		bar
 	)
 	confirm_btn.name = "ConfirmAttempt"
 	confirm_btn.theme_type_variation = &"CommitButton"
-	confirm_btn.accessibility_name = tr("Confirm Heavenly Tribulation breakthrough attempt (%d waves)") % wave_count
+	confirm_btn.accessibility_name = _t("ui.trib.confirm_heavenly_tribulation_breakthrough_at", {"p0": wave_count})
 	TooltipLayer.set_tip(confirm_btn, {
-		"title": tr("Confirm Attempt"),
-		"fact": tr("Commits your current setup"),
-		"summary": tr("Rolls the breakthrough and, on success, runs all %d Heavenly Tribulation waves atomically.") % wave_count,
+		"title": _t("ui.trib.confirm_attempt"),
+		"fact": _t("ui.trib.commits_your_current_setup"),
+		"summary": _t("ui.trib.rolls_the_breakthrough_and_on_success_runs_a", {"p0": wave_count}),
 	})
 	_primary_focus = confirm_btn
 
-	var prep_btn: Button = bar_open(tr("Prepare (Combat)"), "character", "", "combat")
+	var prep_btn: Button = bar_open(_t("ui.trib.prepare_combat"), "character", "", "combat")
 	prep_btn.name = "PrepareCombat"
-	TooltipLayer.set_tip(prep_btn, tr("Adjust your formation, arts, and equipment before committing."))
+	TooltipLayer.set_tip(prep_btn, _t("ui.trib.adjust_your_formation_arts_and_equipment_bef"))
 
 	var back_btn := Button.new()
 	back_btn.name = "BackOut"
-	back_btn.text = tr("Back out")
-	back_btn.accessibility_name = tr("Back out of attempt confirmation")
-	TooltipLayer.set_tip(back_btn, tr("Cancel without attempting the breakthrough."))
+	back_btn.text = _t("ui.trib.back_out")
+	back_btn.accessibility_name = _t("ui.trib.back_out_of_attempt_confirmation")
+	TooltipLayer.set_tip(back_btn, _t("ui.trib.cancel_without_attempting_the_breakthrough"))
 	back_btn.pressed.connect(func(): confirm_cancelled.emit())
 	bar.add_child(back_btn)
 
 
 func _build_odds_inset(v: Dictionary, prev: Dictionary, wave_count: int, parent: Control) -> void:
-	var box: VBoxContainer = section_in(parent, "odds", tr("Attempt & Odds"))
+	var box: VBoxContainer = section_in(parent, "odds", _t("ui.trib.attempt_odds"))
 	box.name = "OddsSummary"
 	var chance: float = float(v.get("chance", prev.get("chance", -1.0)))
 	if chance >= 0.0:
 		var pct: float = chance * 100.0 if chance <= 1.0 else chance
-		row(tr("Pill roll chance"), "%.1f %%" % pct, breakdown_tip(tr("Breakthrough chance"), v.get("breakthrough_breakdown", {})), box)
+		row(_t("ui.trib.pill_roll_chance"), "%.1f %%" % pct, breakdown_tip(_t("ui.char.breakthrough_chance"), v.get("breakthrough_breakdown", {})), box)
 	else:
-		row(tr("Pill roll chance"), tr("See bottleneck sheet"), null, box)
+		row(_t("ui.trib.pill_roll_chance"), _t("ui.trib.see_bottleneck_sheet"), null, box)
 	if v.has("backlash"):
-		row(tr("Qi deviation if roll fails"), "%.0f %%" % float(v.get("backlash", 0.0)), null, box)
+		row(_t("ui.trib.qi_deviation_if_roll_fails"), "%.0f %%" % float(v.get("backlash", 0.0)), null, box)
 	var pill_name: String = str(v.get("pill", ""))
 	if pill_name != "":
 		var pq: int = int(v.get("pill_quality", -1))
-		row(tr("Breakthrough pill"), ("%s (quality %d)" % [pill_name, pq]) if pq >= 0 else pill_name, null, box)
+		row(_t("ui.focus.breakthrough_pill"), ("%s (quality %d)" % [pill_name, pq]) if pq >= 0 else pill_name, null, box)
 	elif v.has("pill"):
-		row(tr("Breakthrough pill"), tr("none held (bare attempt)"), null, box)
+		row(_t("ui.focus.breakthrough_pill"), _t("ui.trib.none_held_bare_attempt"), null, box)
 	if v.has("talisman"):
-		row(tr("Breakthrough talisman"), str(v.get("talisman", "none")), null, box)
-	row(tr("Tribulation waves"), tr("%d consecutive boss waves") % wave_count, {
-		"title": tr("Wave count"),
+		row(_t("ui.trib.breakthrough_talisman"), str(v.get("talisman", "none")), null, box)
+	row(_t("ui.trib.tribulation_waves"), _t("ui.trib.consecutive_boss_waves", {"p0": wave_count}), {
+		"title": _t("ui.trib.wave_count"),
 		"fact": "%d" % wave_count,
-		"summary": tr("Distinct bosses drawn weighted without replacement. Each wave's boss pool scales up."),
+		"summary": _t("ui.trib.distinct_bosses_drawn_weighted_without_repla"),
 	}, box)
-	var draw_note: Label = line(tr("Boss draw is sealed until each wave starts — no boss is pre-rolled here."), box)
+	var draw_note: Label = line(_t("ui.trib.boss_draw_is_sealed_until_each_wave_starts_n"), box)
 	draw_note.name = "DrawHiddenNote"
 	draw_note.add_theme_color_override("font_color", Color(Illustrated.INK, 0.78))
 
 
 func _build_setup_inset(setup: Dictionary, parent: Control) -> void:
-	var box: VBoxContainer = section_in(parent, "setup", tr("Your Setup (Locked on Confirm)"))
+	var box: VBoxContainer = section_in(parent, "setup", _t("ui.trib.your_setup_locked_on_confirm"))
 	box.name = "SetupSummary"
 	if setup.is_empty():
-		line(tr("Current character build and equipment."), box)
+		line(_t("ui.trib.current_character_build_and_equipment"), box)
 		return
 	var rlabel: String = str(setup.get("realm_label", ""))
 	if rlabel != "":
-		row(tr("Fighting as"), rlabel, {
-			"title": tr("Pre-breakthrough realm"),
-			"summary": tr("You fight every wave at your pre-breakthrough realm against destination-realm bosses."),
+		row(_t("ui.trib.fighting_as"), rlabel, {
+			"title": _t("ui.trib.pre_breakthrough_realm"),
+			"summary": _t("ui.trib.you_fight_every_wave_at_your_pre_breakthroug"),
 		}, box)
-	row(tr("Starting vitality"), format_pct(float(setup.get("vitality", 1.0))), null, box)
+	row(_t("ui.trib.starting_vitality"), format_pct(float(setup.get("vitality", 1.0))), null, box)
 	var diag_id: String = str(setup.get("diagram_id", ""))
-	row(tr("Formation"), diag_id if diag_id != "" else tr("Plain Row"), null, box)
+	row(_t("ui.trib.formation"), diag_id if diag_id != "" else _t("ui.fight.plain_row"), null, box)
 	var ptags: Array = Array(setup.get("place_tags", []))
 	var tag_strs: PackedStringArray = []
 	for pt in ptags:
 		tag_strs.append(str(pt))
 	if not tag_strs.has("tribulation"):
 		tag_strs.append("tribulation")
-	row(tr("Ground tags"), ", ".join(tag_strs), null, box)
+	row(_t("ui.trib.ground_tags"), ", ".join(tag_strs), null, box)
 	var arts: Array = Array(setup.get("arts", []))
-	row(tr("Slotted arts (%d)") % arts.size(), ", ".join(arts.map(func(a): return str(a))) if not arts.is_empty() else tr("none"), null, box)
+	row(_t("ui.trib.slotted_arts", {"p0": arts.size()}), ", ".join(arts.map(func(a): return str(a))) if not arts.is_empty() else _t("ui.fight.none"), null, box)
 	var tals: Dictionary = setup.get("talismans", {}) if setup.get("talismans") is Dictionary else {}
 	var tal_parts: PackedStringArray = []
 	for tk in tals.keys():
 		tal_parts.append("%s ×%d" % [str(tk), int(tals[tk])])
-	row(tr("Prepared talismans"), ", ".join(tal_parts) if not tal_parts.is_empty() else tr("none"), null, box)
+	row(_t("ui.trib.prepared_talismans"), ", ".join(tal_parts) if not tal_parts.is_empty() else _t("ui.fight.none"), null, box)
 	if setup.has("run_pb_charges") or setup.get("slotted_phu_bao") is Dictionary:
 		var spb: Dictionary = Dictionary(setup.get("slotted_phu_bao", {}))
 		var pb_c: int = int(setup.get("run_pb_charges", spb.get("charges", 0)))
 		var pb_m: int = maxi(1, int(setup.get("max_pb_charges", spb.get("max_charges", 3))))
 		var pb_armed: bool = bool(setup.get("phu_bao_armed", false))
-		row(tr("Phù Bảo (carry-over)"), "%d/%d · %s" % [pb_c, pb_m, tr("ARMED") if pb_armed else tr("SAFE")], {
-			"title": tr("Tribulation Phù Bảo Carry-Over"),
-			"summary": tr("Phù Bảo charges and combat talisman per-fight stock carry across consecutive Heavenly Tribulation waves without refilling."),
+		row(_t("ui.trib.phu_bao_carry_over"), "%d/%d · %s" % [pb_c, pb_m, _t("ui.fight.armed") if pb_armed else _t("ui.fight.safe")], {
+			"title": _t("ui.trib.tribulation_phu_bao_carry_over"),
+			"summary": _t("ui.trib.phu_bao_charges_and_combat_talisman_per_figh"),
 		}, box)
 
 
 func _build_boss_pool_inset(pool: Array, wave_count: int, parent: Control) -> void:
-	var box: VBoxContainer = section_in(parent, "pool", tr("Tribulation Boss Pool (%d Bosses · %d Drawn Without Replacement)") % [pool.size(), wave_count])
+	var box: VBoxContainer = section_in(parent, "pool", _t("ui.trib.tribulation_boss_pool_bosses_drawn_without_r", {"p0": pool.size(), "p1": wave_count}))
 	box.name = "BossPool"
 	if pool.is_empty():
-		line(tr("No bosses configured for this tribulation step."), box)
+		line(_t("ui.trib.no_bosses_configured_for_this_tribulation_st"), box)
 		return
 	var total_weight: float = 0.0
 	for raw_b in pool:
@@ -446,29 +446,25 @@ func _boss_pool_card(b: Dictionary, total_weight: float) -> PanelContainer:
 
 	var wbadge := Label.new()
 	wbadge.name = "BossWeight_" + bid
-	wbadge.text = tr("Weight %.1f (%s)") % [w, format_pct(w_share)]
+	wbadge.text = _t("ui.trib.weight", {"p0": ("%.1f" % (w)), "p1": format_pct(w_share)})
 	wbadge.theme_type_variation = &"RowLabel"
 	top.add_child(wbadge)
 
 	var stats_lbl := Label.new()
-	stats_lbl.text = tr("Threat: %s · Pool ×%.2f · Off %.0f · eHP %.0f") % [mk_label, mult, off_est, ehp_est]
+	stats_lbl.text = _t("ui.trib.threat_pool_off_ehp", {"p0": mk_label, "p1": ("%.2f" % (mult)), "p2": ("%.0f" % (off_est)), "p3": ("%.0f" % (ehp_est))})
 	stats_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(stats_lbl)
 
 	if not shares.is_empty():
 		var sh_lbl := Label.new()
-		sh_lbl.text = tr("Offence shares: Body %s · Qi %s · Soul %s") % [
-			format_pct(float(shares.get("body", 0.0))),
-			format_pct(float(shares.get("qi", 0.0))),
-			format_pct(float(shares.get("soul", 0.0))),
-		]
+		sh_lbl.text = _t("ui.trib.offence_shares_body_s_qi_s_soul_s", {"p0": format_pct(float(shares.get("body", 0.0))), "p1": format_pct(float(shares.get("qi", 0.0))), "p2": format_pct(float(shares.get("soul", 0.0)))})
 		sh_lbl.add_theme_color_override("font_color", Color(Illustrated.INK, 0.8))
 		sh_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		col.add_child(sh_lbl)
 
-	var arts_text: String = ", ".join(arts.map(func(a): return str(a))) if not arts.is_empty() else tr("none")
+	var arts_text: String = ", ".join(arts.map(func(a): return str(a))) if not arts.is_empty() else _t("ui.fight.none")
 	var arts_lbl := Label.new()
-	arts_lbl.text = tr("Arts (%d): %s") % [arts.size(), arts_text]
+	arts_lbl.text = _t("ui.trib.arts", {"p0": arts.size(), "p1": arts_text})
 	arts_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(arts_lbl)
 
@@ -477,14 +473,14 @@ func _boss_pool_card(b: Dictionary, total_weight: float) -> PanelContainer:
 		res_parts.append("%s %+.0f" % [str(rk), float(resist[rk])])
 	if not res_parts.is_empty():
 		var res_lbl := Label.new()
-		res_lbl.text = tr("Resistances: %s") % ", ".join(res_parts)
+		res_lbl.text = _t("ui.trib.resistances", {"p0": ", ".join(res_parts)})
 		res_lbl.add_theme_color_override("font_color", Color(Illustrated.INK, 0.82))
 		res_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		col.add_child(res_lbl)
 
 	if reward_lbl != "":
 		var rew_lbl := Label.new()
-		rew_lbl.text = tr("Defeat reward offer: %s") % reward_lbl
+		rew_lbl.text = _t("ui.trib.defeat_reward_offer", {"p0": reward_lbl})
 		rew_lbl.add_theme_color_override("font_color", Illustrated.GILT)
 		rew_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		col.add_child(rew_lbl)
@@ -492,21 +488,21 @@ func _boss_pool_card(b: Dictionary, total_weight: float) -> PanelContainer:
 	card.accessibility_name = "%s, %s, weight %.1f (%s), pool mult %.2f, arts %s" % [
 		bname, mk_label, w, format_pct(w_share), mult, arts_text]
 	var tip_lines: Array = [
-		tr("Main threat: %s") % mk_label,
-		tr("Draw weight: %.1f (%s of pool)") % [w, format_pct(w_share)],
-		tr("Base pool mult: ×%.2f") % mult,
-		tr("Estimates: Off %.0f · eHP %.0f") % [off_est, ehp_est],
-		tr("Arts: %s") % arts_text,
+		_t("ui.trib.main_threat", {"p0": mk_label}),
+		_t("ui.trib.draw_weight_of_pool", {"p0": ("%.1f" % (w)), "p1": format_pct(w_share)}),
+		_t("ui.trib.base_pool_mult", {"p0": ("%.2f" % (mult))}),
+		_t("ui.trib.estimates_off_ehp", {"p0": ("%.0f" % (off_est)), "p1": ("%.0f" % (ehp_est))}),
+		_t("ui.trib.arts_2", {"p0": arts_text}),
 	]
 	if not res_parts.is_empty():
-		tip_lines.append(tr("Resist: %s") % ", ".join(res_parts))
+		tip_lines.append(_t("ui.trib.resist", {"p0": ", ".join(res_parts)}))
 	if reward_lbl != "":
-		tip_lines.append(tr("Reward if beaten: %s") % reward_lbl)
+		tip_lines.append(_t("ui.trib.reward_if_beaten", {"p0": reward_lbl}))
 	TooltipLayer.set_tip(card, {
 		"id": "tk_boss:" + bid,
 		"title": bname,
 		"fact": "%s · Weight %.1f" % [mk_label, w],
-		"summary": tr("Part of the step's visible boss pool. May appear in any wave with pool scaling."),
+		"summary": _t("ui.trib.part_of_the_step_s_visible_boss_pool_may_app"),
 		"lines": tip_lines,
 	})
 	return card
@@ -527,18 +523,18 @@ func _build_result(v: Dictionary, g: VBoxContainer) -> void:
 	var htitle := Label.new()
 	htitle.name = "ResultTitle"
 	if _final_shown:
-		htitle.text = (tr("Heavenly Tribulation Survived — %d / %d Waves Cleared") % [waves_cleared, wave_count]) if survived \
-			else (tr("Heavenly Tribulation Failed — %d / %d Waves Cleared") % [waves_cleared, wave_count])
+		htitle.text = (_t("ui.trib.heavenly_tribulation_survived_waves_cleared", {"p0": waves_cleared, "p1": wave_count})) if survived \
+			else (_t("ui.trib.heavenly_tribulation_failed_waves_cleared", {"p0": waves_cleared, "p1": wave_count}))
 	else:
-		htitle.text = tr("Heavenly Tribulation — Wave %d of %d") % [shown_n, wave_count]
+		htitle.text = _t("ui.trib.heavenly_tribulation_wave_of", {"p0": shown_n, "p1": wave_count})
 	htitle.theme_type_variation = &"HeadingLabel"
 	header.add_child(htitle)
 
 	# Waves section
-	var waves_box: VBoxContainer = section_in(g, "waves", tr("Tribulation Waves (%d / %d)") % [shown_n, wave_count])
+	var waves_box: VBoxContainer = section_in(g, "waves", _t("ui.trib.tribulation_waves_2", {"p0": shown_n, "p1": wave_count}))
 	waves_box.name = "WavesSection"
 	if waves.is_empty():
-		line(tr("No waves recorded."), waves_box)
+		line(_t("ui.trib.no_waves_recorded"), waves_box)
 	else:
 		for i in shown_n:
 			if waves[i] is Dictionary:
@@ -553,28 +549,28 @@ func _build_result(v: Dictionary, g: VBoxContainer) -> void:
 		if shown_n < waves.size():
 			var next_btn := Button.new()
 			next_btn.name = "NextWave"
-			next_btn.text = tr("Next Wave (%d / %d) ›") % [shown_n + 1, wave_count]
+			next_btn.text = _t("ui.trib.next_wave", {"p0": shown_n + 1, "p1": wave_count})
 			next_btn.theme_type_variation = &"CommitButton"
-			next_btn.accessibility_name = tr("Reveal wave %d of %d") % [shown_n + 1, wave_count]
-			TooltipLayer.set_tip(next_btn, tr("Advance to the next tribulation wave."))
+			next_btn.accessibility_name = _t("ui.trib.reveal_wave_of", {"p0": shown_n + 1, "p1": wave_count})
+			TooltipLayer.set_tip(next_btn, _t("ui.trib.advance_to_the_next_tribulation_wave"))
 			next_btn.pressed.connect(reveal_next_wave)
 			prog_row.add_child(next_btn)
 			_primary_focus = next_btn
 		else:
 			var fin_btn := Button.new()
 			fin_btn.name = "ShowResult"
-			fin_btn.text = tr("View Final Result ›")
+			fin_btn.text = _t("ui.trib.view_final_result")
 			fin_btn.theme_type_variation = &"CommitButton"
-			fin_btn.accessibility_name = tr("View final Heavenly Tribulation outcome")
-			TooltipLayer.set_tip(fin_btn, tr("Show the survival buff, reward choice, or failure summary."))
+			fin_btn.accessibility_name = _t("ui.trib.view_final_heavenly_tribulation_outcome")
+			TooltipLayer.set_tip(fin_btn, _t("ui.trib.show_the_survival_buff_reward_choice_or_fail"))
 			fin_btn.pressed.connect(reveal_next_wave)
 			prog_row.add_child(fin_btn)
 			_primary_focus = fin_btn
 		var skip_btn := Button.new()
 		skip_btn.name = "RevealAllWaves"
-		skip_btn.text = tr("Show All")
-		skip_btn.accessibility_name = tr("Reveal all waves and the final result")
-		TooltipLayer.set_tip(skip_btn, tr("Show every wave and the final result at once."))
+		skip_btn.text = _t("ui.market.show_all")
+		skip_btn.accessibility_name = _t("ui.trib.reveal_all_waves_and_the_final_result")
+		TooltipLayer.set_tip(skip_btn, _t("ui.trib.show_every_wave_and_the_final_result_at_once"))
 		skip_btn.pressed.connect(reveal_all_waves)
 		prog_row.add_child(skip_btn)
 		return
@@ -587,17 +583,17 @@ func _build_result(v: Dictionary, g: VBoxContainer) -> void:
 
 	var notes: Array = Array(v.get("notes", []))
 	if not notes.is_empty():
-		var notes_box: VBoxContainer = section_in(g, "notes", tr("Tribulation Log Notes"))
+		var notes_box: VBoxContainer = section_in(g, "notes", _t("ui.trib.tribulation_log_notes"))
 		for n in notes:
 			line("• " + str(n), notes_box)
 
 	# Action bar
 	var cont := Button.new()
 	cont.name = "ContinueAfterTribulation"
-	cont.text = tr("Continue")
+	cont.text = _t("ui.map.continue")
 	cont.theme_type_variation = &"CommitButton"
-	cont.accessibility_name = tr("Continue after Heavenly Tribulation")
-	TooltipLayer.set_tip(cont, tr("Return to the map.") if survived else tr("Proceed to the life-ended / succession view."))
+	cont.accessibility_name = _t("ui.trib.continue_after_heavenly_tribulation")
+	TooltipLayer.set_tip(cont, _t("ui.trib.return_to_the_map") if survived else _t("ui.trib.proceed_to_the_life_ended_succession_view"))
 	cont.pressed.connect(func(): continue_requested.emit(survived))
 	bar.add_child(cont)
 	if _primary_focus == null:
@@ -644,7 +640,7 @@ func _wave_card(idx: int, w: Dictionary, wave_count: int) -> PanelContainer:
 
 	var st_lbl := Label.new()
 	st_lbl.name = "WaveStatus_%d" % k
-	st_lbl.text = ("✓ " + tr("CLEARED")) if cleared else ("✗ " + tr("FAILED"))
+	st_lbl.text = ("✓ " + _t("ui.trib.cleared")) if cleared else ("✗ " + _t("ui.trib.failed"))
 	st_lbl.theme_type_variation = &"RowLabel"
 	st_lbl.add_theme_color_override("font_color", Color("#1F5E2E") if cleared else Illustrated.CINNABAR)
 	top.add_child(st_lbl)
@@ -654,9 +650,7 @@ func _wave_card(idx: int, w: Dictionary, wave_count: int) -> PanelContainer:
 	var qi_pct: String = format_pct(qi_end / qi_max) if qi_max > 0.0 else "—"
 	var sum_lbl := Label.new()
 	sum_lbl.name = "WaveSummary_%d" % k
-	sum_lbl.text = tr("Ending: %s · Time: %.1f s · HP left: %.0f / %.0f (%s) · Qi left: %.0f / %.0f (%s) · Deciding layer: %s") % [
-		ending_label(ending), secs, hp_end, hp_max, hp_pct, qi_end, qi_max, qi_pct, deciding_layer_label(layer)
-	]
+	sum_lbl.text = _t("ui.trib.ending_s_time_1f_s_hp_left_0f_0f_s_qi_left_0", {"p0": ending_label(ending), "p1": ("%.1f" % (secs)), "p2": ("%.0f" % (hp_end)), "p3": ("%.0f" % (hp_max)), "p4": hp_pct, "p5": ("%.0f" % (qi_end)), "p6": ("%.0f" % (qi_max)), "p7": qi_pct, "p8": deciding_layer_label(layer)})
 	sum_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(sum_lbl)
 	var has_run_pb: bool = w.has("run_pb_charges")
@@ -665,12 +659,12 @@ func _wave_card(idx: int, w: Dictionary, wave_count: int) -> PanelContainer:
 		var tal_bits: PackedStringArray = []
 		if has_run_pb:
 			var max_pb: int = maxi(1, int(w.get("max_pb_charges", 3)))
-			tal_bits.append(tr("Phù Bảo: %d/%d") % [int(w.get("run_pb_charges", 0)), max_pb])
+			tal_bits.append(_t("ui.trib.phu_bao", {"p0": int(w.get("run_pb_charges", 0)), "p1": max_pb}))
 		for slot_k in run_rem.keys():
 			tal_bits.append("%s ×%d" % [str(slot_k), int(run_rem[slot_k])])
 		var tal_lbl := Label.new()
 		tal_lbl.name = "WaveTalismans_%d" % k
-		tal_lbl.text = tr("Carry-over stock after wave: %s") % " · ".join(tal_bits)
+		tal_lbl.text = _t("ui.trib.carry_over_stock_after_wave", {"p0": " · ".join(tal_bits)})
 		tal_lbl.add_theme_color_override("font_color", Color("#5C4018"))
 		tal_lbl.add_theme_font_size_override("font_size", 12)
 		tal_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -681,21 +675,21 @@ func _wave_card(idx: int, w: Dictionary, wave_count: int) -> PanelContainer:
 	col.add_child(meta_row)
 
 	var meta_lbl := Label.new()
-	var mk_txt: String = str(THREAT_LABELS.get(mk, mk.capitalize())) if mk != "" else tr("Unknown")
-	meta_lbl.text = tr("Threat: %s · Pool mult ×%.2f%s") % [mk_txt, m_eff, (" [CAPPED]" if m_capped else "")]
+	var mk_txt: String = str(THREAT_LABELS.get(mk, mk.capitalize())) if mk != "" else _t("ui.text_panel.unknown")
+	meta_lbl.text = _t("ui.trib.threat_pool_mult", {"p0": mk_txt, "p1": ("%.2f" % (m_eff)), "p2": (" [CAPPED]" if m_capped else "")})
 	meta_lbl.add_theme_color_override("font_color", Color(Illustrated.INK, 0.78))
 	meta_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	meta_row.add_child(meta_lbl)
 
 	var watch := Button.new()
 	watch.name = "WatchFight_%d" % k
-	watch.text = tr("Watch Fight")
-	watch.accessibility_name = tr("Watch Fight — Wave %d of %d against %s") % [k, wave_count, bname]
+	watch.text = _t("ui.trib.watch_fight")
+	watch.accessibility_name = _t("ui.trib.watch_fight_wave_of_against", {"p0": k, "p1": wave_count, "p2": bname})
 	var log_n: int = Array(w.get("log_rows", [])).size()
 	TooltipLayer.set_tip(watch, {
-		"title": tr("Watch Fight (Wave %d)") % k,
-		"fact": tr("%s · %.1f s · %d log rows") % [bname, secs, log_n],
-		"summary": tr("Opens this wave's recorded combat in the Fight Screen to inspect every pulse and Breakdown."),
+		"title": _t("ui.trib.watch_fight_wave", {"p0": k}),
+		"fact": _t("ui.trib.s_log_rows", {"p0": bname, "p1": ("%.1f" % (secs)), "p2": log_n}),
+		"summary": _t("ui.trib.opens_this_wave_s_recorded_combat_in_the_fig"),
 	})
 	var payload: Dictionary = _wave_replay_payload(idx, w, wave_count)
 	watch.pressed.connect(func(): watch_fight_requested.emit(idx, payload))
@@ -735,7 +729,7 @@ static func _wave_replay_payload(idx: int, w: Dictionary, wave_count: int) -> Di
 
 
 func _build_survival_outcome(v: Dictionary, g: VBoxContainer) -> void:
-	var box: VBoxContainer = section_in(g, "outcome", tr("Tribulation Survived — Ascension & Spoils"))
+	var box: VBoxContainer = section_in(g, "outcome", _t("ui.trib.tribulation_survived_ascension_spoils"))
 	box.name = "TribulationOutcome"
 
 	var banner := PanelContainer.new()
@@ -743,7 +737,7 @@ func _build_survival_outcome(v: Dictionary, g: VBoxContainer) -> void:
 	banner.add_theme_stylebox_override("panel", Illustrated.box(Color("#1F3B28"), Illustrated.BRASS, 2, 6.0, 3))
 	box.add_child(banner)
 	var bl := Label.new()
-	bl.text = tr("✦ All %d waves cleared! You cross into the next realm with full vitality.") % int(v.get("waves_cleared", v.get("wave_count", 3)))
+	bl.text = _t("ui.trib.all_waves_cleared_you_cross_into_the_next_re", {"p0": int(v.get("waves_cleared", v.get("wave_count", 3)))})
 	bl.theme_type_variation = &"TitleLabel"
 	bl.add_theme_color_override("font_color", Illustrated.BONE)
 	bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -764,9 +758,9 @@ func _build_survival_outcome(v: Dictionary, g: VBoxContainer) -> void:
 	buff_panel.add_child(bcol)
 	var btitle := Label.new()
 	var buff_src: String = str(buff.get("source", "tribulation_tempered"))
-	var buff_label: String = str(buff.get("label", tr("Thiên Kiếp tôi luyện (Tribulation-Tempered)")))
+	var buff_label: String = str(buff.get("label", _t("ui.char.thien_kiep_toi_luyen_tribulation_tempered")))
 	btitle.name = "TemperedBuffTitle"
-	btitle.text = tr("Lasting Buff: %s [%s · 60 W]") % [buff_label, buff_src]
+	btitle.text = _t("ui.trib.lasting_buff_60_w", {"p0": buff_label, "p1": buff_src})
 	btitle.theme_type_variation = &"HeadingLabel"
 	btitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	bcol.add_child(btitle)
@@ -777,7 +771,7 @@ func _build_survival_outcome(v: Dictionary, g: VBoxContainer) -> void:
 	var m_lbl := Label.new()
 	m_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if mod_lines.is_empty():
-		m_lbl.text = "  • " + tr("tribulation_tempered active for the rest of this life")
+		m_lbl.text = "  • " + _t("ui.trib.tribulation_tempered_active_for_the_rest_of")
 	else:
 		m_lbl.text = "  • " + "   ·   ".join(mod_lines)
 	bcol.add_child(m_lbl)
@@ -786,7 +780,7 @@ func _build_survival_outcome(v: Dictionary, g: VBoxContainer) -> void:
 		"id": "tk_buff:" + buff_src,
 		"title": buff_label,
 		"fact": "%s (60 W budget)" % buff_src,
-		"summary": tr("Permanent sheet modifier line carried for the rest of this life and across save/reload."),
+		"summary": _t("ui.trib.permanent_sheet_modifier_line_carried_for_th"),
 		"lines": mod_lines,
 	})
 
@@ -801,14 +795,14 @@ func _build_survival_outcome(v: Dictionary, g: VBoxContainer) -> void:
 	picker.add_theme_constant_override("separation", 6)
 	box.add_child(picker)
 	var rh := Label.new()
-	rh.text = tr("CHOOSE ONE TRIBULATION REWARD")
+	rh.text = _t("ui.trib.choose_one_tribulation_reward")
 	rh.theme_type_variation = &"RowLabel"
 	picker.add_child(rh)
 
 	if claimed:
-		line(tr("Tribulation reward claimed."), picker)
+		line(_t("ui.trib.tribulation_reward_claimed"), picker)
 	elif choices.is_empty():
-		line(tr("No reward choices pending."), picker)
+		line(_t("ui.trib.no_reward_choices_pending"), picker)
 	else:
 		var rgrid: GridContainer = Illustrated.grid(picker, 1 if compact else mini(3, choices.size()), 8)
 		for i in choices.size():
@@ -841,19 +835,19 @@ func _reward_choice_card(idx: int, ch: Dictionary) -> PanelContainer:
 	col.add_child(nm)
 
 	var meta := Label.new()
-	meta.text = tr("%s · qty %d · rarity %d") % [rkind.capitalize(), qty, rarity]
+	meta.text = _t("ui.trib.qty_rarity", {"p0": rkind.capitalize(), "p1": qty, "p2": rarity})
 	meta.add_theme_color_override("font_color", Color(Illustrated.INK, 0.78))
 	col.add_child(meta)
 
-	var pick: Button = action_button(tr("Choose Reward"), "choose_tribulation_reward", [idx], col)
+	var pick: Button = action_button(_t("ui.trib.choose_reward"), "choose_tribulation_reward", [idx], col)
 	pick.name = "ChooseReward_%d" % idx
 	pick.theme_type_variation = &"CommitButton"
-	pick.accessibility_name = tr("Choose reward %d: %s (%s, rarity %d)") % [idx + 1, label, rkind, rarity]
+	pick.accessibility_name = _t("ui.trib.choose_reward_rarity", {"p0": idx + 1, "p1": label, "p2": rkind, "p3": rarity})
 	TooltipLayer.set_tip(pick, {
 		"id": "tk_reward:%d" % idx,
 		"title": label,
-		"fact": tr("%s · qty %d · rarity %d") % [rkind.capitalize(), qty, rarity],
-		"summary": tr("Claims this reward into your inventory. You may choose only one."),
+		"fact": _t("ui.trib.qty_rarity", {"p0": rkind.capitalize(), "p1": qty, "p2": rarity}),
+		"summary": _t("ui.trib.claims_this_reward_into_your_inventory_you_m"),
 	})
 	if _primary_focus == null and not pick.disabled:
 		_primary_focus = pick
@@ -861,7 +855,7 @@ func _reward_choice_card(idx: int, ch: Dictionary) -> PanelContainer:
 
 
 func _build_failure_outcome(v: Dictionary, g: VBoxContainer) -> void:
-	var box: VBoxContainer = section_in(g, "outcome", tr("Tribulation Failed"))
+	var box: VBoxContainer = section_in(g, "outcome", _t("ui.trib.tribulation_failed"))
 	box.name = "TribulationOutcome"
 
 	var panel := PanelContainer.new()
@@ -883,7 +877,7 @@ func _build_failure_outcome(v: Dictionary, g: VBoxContainer) -> void:
 
 	var title := Label.new()
 	title.name = "FailureHeadline"
-	title.text = tr("✗ Fallen under Heavenly Tribulation on Wave %d against %s") % [fatal_wave, fb_name]
+	title.text = _t("ui.trib.fallen_under_heavenly_tribulation_on_wave_ag", {"p0": fatal_wave, "p1": fb_name})
 	title.theme_type_variation = &"TitleLabel"
 	title.add_theme_color_override("font_color", Illustrated.BONE)
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -891,14 +885,12 @@ func _build_failure_outcome(v: Dictionary, g: VBoxContainer) -> void:
 
 	var detail := Label.new()
 	detail.name = "FailureDetail"
-	detail.text = tr("Cause: tribulation · Ending: %s · Deciding layer: %s · Waves cleared: %d / %d. No lasting buff or reward is granted.") % [
-		ending_label(fail_reason), deciding_layer_label(last_layer), int(v.get("waves_cleared", 0)), int(v.get("wave_count", waves.size()))
-	]
+	detail.text = _t("ui.trib.cause_tribulation_ending_s_deciding_layer_s", {"p0": ending_label(fail_reason), "p1": deciding_layer_label(last_layer), "p2": int(v.get("waves_cleared", 0)), "p3": int(v.get("wave_count", waves.size()))})
 	detail.add_theme_color_override("font_color", Illustrated.BONE)
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(detail)
 	TooltipLayer.set_tip(panel, {
-		"title": tr("Tribulation Failure"),
-		"fact": tr("Wave %d · %s") % [fatal_wave, fb_name],
-		"summary": tr("Losing any Heavenly Tribulation wave kills the cultivator. Review the fatal wave's Fight Screen to see what your build lacked."),
+		"title": _t("ui.trib.tribulation_failure"),
+		"fact": _t("ui.trib.wave", {"p0": fatal_wave, "p1": fb_name}),
+		"summary": _t("ui.trib.losing_any_heavenly_tribulation_wave_kills_t"),
 	})

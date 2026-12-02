@@ -5,6 +5,18 @@ extends VBoxContainer
 ## it never reads the session itself. Collapsible (the player setting outliner_open).
 
 ## Open that person's window.
+## Dependency-injected localization runtime (set by MapScreen; falls back to HudReadouts.default_loc()).
+var loc: Loc = null
+
+func _loc() -> Loc:
+	return loc if loc != null else HudReadouts.default_loc()
+
+func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
+	return _loc().t(key, params, ctx)
+
+func _t_dyn(raw: String) -> String:
+	return HudReadouts.t_dyn(raw, _loc())
+
 signal person_requested(id: String)
 ## Open that place's details.
 signal place_requested(id: String)
@@ -47,8 +59,8 @@ func _on_head() -> void:
 func set_open(on: bool) -> void:
 	_open = on
 	_rows.visible = on
-	_head.text = tr("Outliner") + (" ▾" if on else " ▸")
-	_head.accessibility_name = tr("Outliner, expanded") if on else tr("Outliner, collapsed")
+	_head.text = _t("ui.outliner.outliner") + (" ▾" if on else " ▸")
+	_head.accessibility_name = _t("ui.outliner.outliner_expanded") if on else _t("ui.outliner.outliner_collapsed")
 
 
 ## True while expanded.
@@ -67,17 +79,17 @@ func show_view(v: Dictionary) -> void:
 	var ev: Dictionary = v.get("event", {})
 	var mercy: Dictionary = Dictionary(v.get("mercy", {}))
 	if not ev.is_empty() or not mercy.is_empty():
-		_heading(tr("Ongoing"))
+		_heading(_t("ui.outliner.ongoing"))
 		if not ev.is_empty():
-			var b := _small_button("! " + tr("Event waiting: %s") % str(ev.title))
+			var b := _small_button("! " + _t("ui.outliner.event_waiting", {"p0": str(ev.title)}))
 			b.name = "EventWaiting"
-			TooltipLayer.set_tip(b, {"title": tr("Event waiting"), "summary": str(ev.title)})
+			TooltipLayer.set_tip(b, {"title": _t("ui.outliner.event_waiting_2"), "summary": str(ev.title)})
 			b.pressed.connect(func(): event_requested.emit())
 			_rows.add_child(b)
 		if not mercy.is_empty():
-			var mb := _small_button("! " + tr("Mercy: %s") % str(mercy.get("title", tr("Duel"))))
+			var mb := _small_button("! " + _t("ui.outliner.mercy", {"p0": str(mercy.get("title", _t("ui.outliner.duel")))}))
 			mb.name = "MercyWaiting"
-			TooltipLayer.set_tip(mb, {"title": tr("Định đoạt sinh tử (Mercy)"), "summary": tr("Click to choose spare or kill.")})
+			TooltipLayer.set_tip(mb, {"title": _t("ui.outliner.inh_oat_sinh_tu_mercy"), "summary": _t("ui.outliner.click_to_choose_spare_or_kill")})
 			mb.pressed.connect(func(): event_requested.emit())
 			_rows.add_child(mb)
 		any = true
@@ -86,7 +98,7 @@ func show_view(v: Dictionary) -> void:
 	if not quests.is_empty():
 		if sections > 0:
 			_divider()
-		_heading(tr("Quests"))
+		_heading(_t("ui.outliner.quests"))
 		for q in quests:
 			if q is Dictionary:
 				_quest_row(q as Dictionary)
@@ -96,7 +108,7 @@ func show_view(v: Dictionary) -> void:
 	if not stories.is_empty():
 		if sections > 0:
 			_divider()
-		_heading(tr("Stories"))
+		_heading(_t("ui.outliner.stories"))
 		for st in stories:
 			if st is Dictionary:
 				_story_row(st as Dictionary)
@@ -105,7 +117,7 @@ func show_view(v: Dictionary) -> void:
 	if not people.is_empty():
 		if sections > 0:
 			_divider()
-		_heading(tr("People"))
+		_heading(_t("ui.outliner.people"))
 		for p in people:
 			_person_row(p)
 		any = true
@@ -114,7 +126,7 @@ func show_view(v: Dictionary) -> void:
 	if not companions.is_empty():
 		if sections > 0:
 			_divider()
-		_heading(tr("Companions"))
+		_heading(_t("ui.fight.companions"))
 		for c in companions:
 			if c is Dictionary:
 				_companion_row(c as Dictionary)
@@ -125,22 +137,22 @@ func show_view(v: Dictionary) -> void:
 	if not home.is_empty() or not seat.is_empty():
 		if sections > 0:
 			_divider()
-		_heading(tr("Places"))
+		_heading(_t("ui.outliner.places"))
 		if not home.is_empty():
-			_place_row(tr("Home") + ": " + str(home.name), home, true)
+			_place_row(_t("ui.outliner.home") + ": " + str(home.name), home, true)
 		if not seat.is_empty():
-			_place_row(tr("Seat") + ": " + str(seat.name), seat, false)
+			_place_row(_t("ui.outliner.seat") + ": " + str(seat.name), seat, false)
 		sections += 1
 	if not any:
 		if sections > 0:
 			_divider()
 		# one line (weak-point review 2026-11-24 #7); how to pin is in its tooltip
-		var l := _small_label(tr("Nothing pinned yet"))
+		var l := _small_label(_t("ui.outliner.nothing_pinned_yet"))
 		l.name = "Empty"
 		l.add_theme_font_size_override("font_size", 11)
 		l.add_theme_color_override("font_color", Color(0.74, 0.66, 0.54, 0.78))
 		l.mouse_filter = Control.MOUSE_FILTER_STOP
-		TooltipLayer.set_tip(l, {"title": tr("Outliner"), "summary": tr("Pin a person or a place (the Pin button on its window) to follow it here.")})
+		TooltipLayer.set_tip(l, {"title": _t("ui.outliner.outliner"), "summary": _t("ui.outliner.pin_a_person_or_a_place_the_pin_button_on_it")})
 		_rows.add_child(l)
 
 
@@ -235,7 +247,7 @@ func _companion_row(c: Dictionary) -> void:
 	var tip_data := {
 		"title": cname,
 		"fact": badge_s,
-		"summary": sub_s if sub_s != "" else tr("Click to open in Companions (B)."),
+		"summary": sub_s if sub_s != "" else _t("ui.outliner.click_to_open_in_companions_b"),
 	}
 	var name_btn := _small_button(("[!] " if warn else "") + cname)
 	name_btn.name = "NameButton"
@@ -275,8 +287,8 @@ func _companion_row(c: Dictionary) -> void:
 	x.add_theme_color_override("font_hover_color", Color("#FFF8DE"))
 	x.add_theme_color_override("font_focus_color", Color("#FFF8DE"))
 	x.add_theme_color_override("font_pressed_color", Color("#FFF8DE"))
-	x.accessibility_name = tr("Unpin %s") % cname
-	TooltipLayer.set_tip(x, tr("Unpin (Delete)"))
+	x.accessibility_name = _t("ui.outliner.unpin", {"p0": cname})
+	TooltipLayer.set_tip(x, _t("ui.outliner.unpin_delete"))
 	x.pressed.connect(func(): unpin_requested.emit(pin_id))
 	top.add_child(x)
 	name_btn.gui_input.connect(func(e: InputEvent):
@@ -313,20 +325,20 @@ func _person_row(p: Dictionary) -> void:
 	top.name = "TopLine"
 	top.add_theme_constant_override("separation", 4)
 	var alive: bool = bool(p.alive)
-	var where: String = tr("died") if not alive else (tr("travelling") if bool(p.get("travelling", false)) else str(p.place))
+	var where: String = _t("ui.outliner.died") if not alive else (_t("ui.outliner.travelling") if bool(p.get("travelling", false)) else str(p.place))
 	var pid: String = str(p.id)
-	var tip_data: Dictionary = {"title": str(p.name), "fact": str(p.get("realm", "")), "summary": "%s · %s %+d" % [where, tr(str(p.band)), int(p.attitude)]}
+	var tip_data: Dictionary = {"title": str(p.name), "fact": str(p.get("realm", "")), "summary": "%s · %s %+d" % [where, _t_dyn(str(p.band)), int(p.attitude)]}
 	var name_btn := _small_button(str(p.name))
 	name_btn.name = "NameButton"
 	name_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_btn.custom_minimum_size = Vector2(72, 18)
 	name_btn.pressed.connect(func(): person_requested.emit(pid))
-	name_btn.accessibility_name = "%s, %s%s" % [str(p.name), where, ("" if not alive else ", " + tr(str(p.band)))]
+	name_btn.accessibility_name = "%s, %s%s" % [str(p.name), where, ("" if not alive else ", " + _t_dyn(str(p.band)))]
 	TooltipLayer.set_tip(name_btn, tip_data)
 	top.add_child(name_btn)
 	if alive and str(p.get("band", "")) != "":
 		var band_str: String = str(p.band)
-		var pill := _pill(tr(band_str), false, _band_color(band_str))
+		var pill := _pill(_t_dyn(band_str), false, _band_color(band_str))
 		pill.name = "AttitudePill"
 		top.add_child(pill)
 	var x := Button.new()
@@ -355,8 +367,8 @@ func _person_row(p: Dictionary) -> void:
 	x.add_theme_color_override("font_hover_color", Color("#FFF8DE"))
 	x.add_theme_color_override("font_focus_color", Color("#FFF8DE"))
 	x.add_theme_color_override("font_pressed_color", Color("#FFF8DE"))
-	x.accessibility_name = tr("Unpin %s") % str(p.name)
-	TooltipLayer.set_tip(x, tr("Unpin (Delete)"))
+	x.accessibility_name = _t("ui.outliner.unpin", {"p0": str(p.name)})
+	TooltipLayer.set_tip(x, _t("ui.outliner.unpin_delete"))
 	x.pressed.connect(func(): unpin_requested.emit(pid))
 	top.add_child(x)
 	name_btn.gui_input.connect(func(e: InputEvent):
@@ -370,7 +382,7 @@ func _person_row(p: Dictionary) -> void:
 	sub_wrap.add_theme_constant_override("margin_bottom", 2)
 	var sub := Label.new()
 	sub.name = "PlaceLine"
-	sub.text = where if alive else ("† " + tr("died"))
+	sub.text = where if alive else ("† " + _t("ui.outliner.died"))
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sub.clip_text = false
 	sub.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
@@ -401,7 +413,7 @@ func _place_row(text: String, r: Dictionary, is_home: bool) -> void:
 	b.custom_minimum_size = Vector2(96, 20)
 	row.add_child(b)
 	var is_here: bool = bool(r.here)
-	var when: String = tr("here") if is_here else (tr("%s seasons") % ("%.1f" % float(r.seasons)) if float(r.seasons) >= 0.0 else tr("no route"))
+	var when: String = _t("ui.map.here") if is_here else (_t("ui.outliner.seasons", {"p0": ("%.1f" % float(r.seasons))}) if float(r.seasons) >= 0.0 else _t("ui.outliner.no_route"))
 	row.add_child(_pill(when, is_here))
 	_rows.add_child(row)
 	b.accessibility_name = "%s, %s" % [text, when]
@@ -432,7 +444,7 @@ func _quest_row(q: Dictionary) -> void:
 	TooltipLayer.set_tip(b, {
 		"title": qname,
 		"fact": "%s · %d mùa còn lại" % [stage_txt, left],
-		"summary": tr("[!] Gấp hạn! Nhấn để mở Sổ Ủy Thác.") if warn else tr("Nhấn để mở Sổ Ủy Thác."),
+		"summary": _t("ui.outliner.gap_han_nhan_e_mo_so_uy_thac") if warn else _t("ui.outliner.nhan_e_mo_so_uy_thac"),
 	})
 	_rows.add_child(col)
 
@@ -454,7 +466,7 @@ func _story_row(st: Dictionary) -> void:
 	TooltipLayer.set_tip(b, {
 		"title": sname,
 		"fact": stage_lbl,
-		"summary": tr("Ngân sách chuỗi còn: %d LT · Nhấn để xem trong mục Chuỗi sự kiện.") % budget_left,
+		"summary": _t("ui.outliner.ngan_sach_chuoi_con_lt_nhan_e_xem_trong_muc", {"p0": budget_left}),
 	})
 	_rows.add_child(col)
 

@@ -5,6 +5,18 @@ extends PanelContainer
 ## are requested by signals (the map screen runs the jobs); settings are written to the [PlayerSettings] it is given.
 
 ## Save the game under [param name].
+## Dependency-injected localization runtime (set by MapScreen; falls back to HudReadouts.default_loc()).
+var loc: Loc = null
+
+func _loc() -> Loc:
+	return loc if loc != null else HudReadouts.default_loc()
+
+func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
+	return _loc().t(key, params, ctx)
+
+func _t_dyn(raw: String) -> String:
+	return HudReadouts.t_dyn(raw, _loc())
+
 signal save_requested(name: String, overwrite_slot: String)
 ## Load save [param slot].
 signal load_requested(slot: String)
@@ -143,8 +155,8 @@ func _init() -> void:
 	_close.text = "×"
 	_close.custom_minimum_size = Vector2(30, 30)
 	_close.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_close.accessibility_name = tr("Close the game menu")
-	TooltipLayer.set_tip(_close, tr("Resume (Esc)"))
+	_close.accessibility_name = _t("ui.menu.close_the_game_menu")
+	TooltipLayer.set_tip(_close, _t("ui.menu.resume_esc"))
 	_close.pressed.connect(close_menu)
 	frame.add_child(_close)
 	box.add_child(frame)
@@ -162,7 +174,7 @@ func _init() -> void:
 	foot.name = "FooterRow"
 	foot.add_theme_constant_override("separation", 8)
 	_back.name = "BackButton"
-	_back.text = tr("Back")
+	_back.text = _t("ui.menu.back")
 	_back.custom_minimum_size = Vector2(84, 34)
 	_back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_back.visible = false
@@ -173,9 +185,9 @@ func _init() -> void:
 	_footer.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_footer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	foot.add_child(_footer)
-	_copy.text = tr("Copy seed")
+	_copy.text = _t("ui.menu.copy_seed")
 	_copy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_copy.accessibility_name = tr("Copy the world seed")
+	_copy.accessibility_name = _t("ui.menu.copy_the_world_seed")
 	_copy.pressed.connect(_copy_seed)
 	foot.add_child(_copy)
 	box.add_child(foot)
@@ -289,10 +301,13 @@ func page() -> String:
 	return _page if visible else ""
 
 
-## Esc (game-menu.md Interaction Map): disarm a confirm, then back to Menu from a page, then close.
+## Esc (game-menu.md Interaction Map; AC-L10N-16): first Esc blurs focused text input / cancels IME
+## composition without closing GameMenu; subsequent Esc disarms a confirm, goes back to Menu, then closes.
 func back_or_close() -> void:
+	if is_inside_tree() and InputGuards.cancel_text_input(get_viewport()):
+		return
 	if _busy:
-		show_status(tr("Please wait: the game is still saving or loading."))
+		show_status(_t("ui.menu.please_wait_the_game_is_still_saving_or_load"))
 		return
 	if _armed != "":
 		_armed = ""
@@ -302,6 +317,18 @@ func back_or_close() -> void:
 		show_page("menu")
 	else:
 		close_menu()
+
+
+## Refreshes menu chrome and rebuilds the active page live on [signal Loc.locale_changed]
+## (including W8 save rows and native-script Language options).
+func refresh_locale() -> void:
+	_close.accessibility_name = _t("ui.menu.close_the_game_menu")
+	TooltipLayer.set_tip(_close, _t("ui.menu.resume_esc"))
+	_back.text = _t("ui.menu.back")
+	_copy.text = _t("ui.menu.copy_seed")
+	_copy.accessibility_name = _t("ui.menu.copy_the_world_seed")
+	if visible:
+		_build()
 
 
 func close_menu() -> void:
@@ -394,28 +421,28 @@ func _build() -> void:
 	_scroll.scroll_vertical = 0
 	match _page:
 		"menu":
-			_title.text = tr("Game menu")
+			_title.text = _t("ui.map.game_menu")
 			_build_menu()
 			if not _settings_only:
 				var ng_box: VBoxContainer = Illustrated.inset(g, "")
 				ng_box.get_parent().name = "NewGameBox"
-				var ng_btn := _button(tr("New game"), ng_box, show_page.bind("new_game"))
+				var ng_btn := _button(_t("ui.menu.new_game"), ng_box, show_page.bind("new_game"))
 				ng_btn.name = "NewGame"
 				TooltipLayer.set_tip(ng_btn, {
-					"title": tr("New game"),
-					"summary": tr("Start a fresh playthrough in One Life (Nhất Sinh) or Continue (Luân Hồi Kế Thừa) mode."),
+					"title": _t("ui.menu.new_game"),
+					"summary": _t("ui.menu.start_a_fresh_playthrough_in_one_life_nhat_s"),
 				})
 		"new_game":
-			_title.text = tr("New game")
+			_title.text = _t("ui.menu.new_game")
 			_build_new_game()
 		"save":
-			_title.text = tr("Save game")
+			_title.text = _t("ui.menu.save_game")
 			_build_save()
 		"load":
-			_title.text = tr("Load game")
+			_title.text = _t("ui.menu.load_game")
 			_build_load()
 		"settings":
-			_title.text = tr("Settings")
+			_title.text = _t("ui.menu.settings")
 			_build_settings()
 	fit_height(_layout_h)
 	_refit_current.call_deferred()
@@ -505,54 +532,54 @@ func _button(text: String, parent: Control, on: Callable, hint: String = "") -> 
 
 func _build_menu() -> void:
 	if read_only_ended:
-		var note := _line(tr("This life has ended — viewing chronicle and world in read-only mode."))
+		var note := _line(_t("ui.map.this_life_has_ended_viewing_chronicle_and_wo"))
 		note.name = "EndedReadOnlyNote"
 		note.theme_type_variation = &"RowLabel"
-	_button(tr("Resume"), _box, close_menu, "Esc").name = "Resume"
-	var save_btn := _button(tr("Save game"), _box, show_page.bind("save"), "Ctrl+S")
+	_button(_t("ui.menu.resume"), _box, close_menu, "Esc").name = "Resume"
+	var save_btn := _button(_t("ui.menu.save_game"), _box, show_page.bind("save"), "Ctrl+S")
 	save_btn.name = "Save"
 	if read_only_ended:
 		save_btn.disabled = true
-		TooltipLayer.set_tip(save_btn, tr("This life has ended; saving is disabled in read-only mode."))
-	_button(tr("Load game"), _box, show_page.bind("load"), "Ctrl+L").name = "Load"
-	_button(tr("Settings"), _box, show_page.bind("settings")).name = "Settings"
-	_button(tr("Wiki"), _box, func(): wiki_requested.emit(), "F1").name = "Wiki"
+		TooltipLayer.set_tip(save_btn, _t("ui.map.this_life_has_ended_saving_is_disabled_in_re"))
+	_button(_t("ui.menu.load_game"), _box, show_page.bind("load"), "Ctrl+L").name = "Load"
+	_button(_t("ui.menu.settings"), _box, show_page.bind("settings")).name = "Settings"
+	_button(_t("ui.map.wiki"), _box, func(): wiki_requested.emit(), "F1").name = "Wiki"
 	if _armed == "quit":
 		var ask := Label.new()
-		ask.text = tr("Quit to desktop?") if read_only_ended else tr("Quit? Progress since your last save is lost.")
+		ask.text = _t("ui.menu.quit_to_desktop") if read_only_ended else _t("ui.menu.quit_progress_since_your_last_save_is_lost")
 		ask.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_box.add_child(ask)
 		var row := HBoxContainer.new()
 		_box.add_child(row)
-		var sq_btn := _button(tr("Save and quit"), row, func(): quit_requested.emit(true))
+		var sq_btn := _button(_t("ui.menu.save_and_quit"), row, func(): quit_requested.emit(true))
 		sq_btn.name = "SaveAndQuit"
 		if read_only_ended:
 			sq_btn.disabled = true
-			TooltipLayer.set_tip(sq_btn, tr("This life has ended; saving is disabled in read-only mode."))
-		_button(tr("Quit"), row, func(): quit_requested.emit(false)).name = "QuitNow"
-		var cancel := _button(tr("Cancel"), row, _disarm)
+			TooltipLayer.set_tip(sq_btn, _t("ui.map.this_life_has_ended_saving_is_disabled_in_re"))
+		_button(_t("ui.menu.quit"), row, func(): quit_requested.emit(false)).name = "QuitNow"
+		var cancel := _button(_t("ui.dao_do.cancel"), row, _disarm)
 		cancel.name = "CancelQuit"
 		_focus_now.bind(cancel).call_deferred()
 	else:
-		_button(tr("Quit to desktop"), _box, _arm.bind("quit")).name = "Quit"
+		_button(_t("ui.menu.quit_to_desktop_2"), _box, _arm.bind("quit")).name = "Quit"
 
 
 func _build_new_game() -> void:
 	var mode_head := Label.new()
-	mode_head.text = tr("Playthrough mode (fixed for the entire playthrough)")
+	mode_head.text = _t("ui.menu.playthrough_mode_fixed_for_the_entire_playth")
 	mode_head.theme_type_variation = &"RowLabel"
 	_box.add_child(mode_head)
 
 	var modes := [
 		{
 			"id": KarmicRules.MODE_ONE_LIFE,
-			"label": tr("One Life (Nhất Sinh)"),
-			"desc": tr("First death ends the playthrough. Eligible for One Life prestige achievements."),
+			"label": _t("ui.codex.one_life_nhat_sinh"),
+			"desc": _t("ui.menu.first_death_ends_the_playthrough_eligible_fo"),
 		},
 		{
 			"id": KarmicRules.MODE_CONTINUE,
-			"label": tr("Continue (Luân Hồi Kế Thừa)"),
-			"desc": tr("On death, continue in the same world as an heir or reborn successor using Karma."),
+			"label": _t("ui.menu.continue_luan_hoi_ke_thua"),
+			"desc": _t("ui.menu.on_death_continue_in_the_same_world_as_an_he"),
 		},
 	]
 	for md in modes:
@@ -568,13 +595,13 @@ func _build_new_game() -> void:
 		TooltipLayer.set_tip(mb, {"title": str(md.label), "summary": str(md.desc)})
 
 	var bm_head := Label.new()
-	bm_head.text = tr("Birth mode")
+	bm_head.text = _t("ui.menu.birth_mode")
 	bm_head.theme_type_variation = &"RowLabel"
 	_box.add_child(bm_head)
 	var bm_row := HBoxContainer.new()
 	bm_row.add_theme_constant_override("separation", 6)
 	_box.add_child(bm_row)
-	for bm_pair in [["thien_dinh", tr("Fated (Thiên Định)")], ["tu_dinh", tr("Self-made (Tự Định)")]]:
+	for bm_pair in [["thien_dinh", _t("ui.achievements.eligibility.fated")], ["tu_dinh", _t("ui.menu.self_made_tu_inh")]]:
 		var bmid: String = str(bm_pair[0])
 		var bsel: bool = _new_birth_mode == bmid
 		var bmb := _button(("%s%s" % [("✓ " if bsel else ""), str(bm_pair[1])]), bm_row, func():
@@ -585,19 +612,19 @@ func _build_new_game() -> void:
 		bmb.theme_type_variation = &"CommitButton" if bsel else &""
 		TooltipLayer.set_tip(bmb, {
 			"title": str(bm_pair[1]),
-			"summary": tr("Writes to the Codex and earns Karma and achievements.") if bmid == "thien_dinh" else tr("Custom build; reads the Codex but writes only Lives and earns 0 Karma."),
+			"summary": _t("ui.menu.writes_to_the_codex_and_earns_karma_and_achi") if bmid == "thien_dinh" else _t("ui.menu.custom_build_reads_the_codex_but_writes_only"),
 		})
 
 	var tk_head := Label.new()
-	tk_head.text = tr("Heavenly Tribulation (Thiên Kiếp)")
+	tk_head.text = _t("ui.char.heavenly_tribulation_thien_kiep")
 	tk_head.theme_type_variation = &"RowLabel"
 	_box.add_child(tk_head)
 	var tk_row := HBoxContainer.new()
 	tk_row.add_theme_constant_override("separation", 6)
 	_box.add_child(tk_row)
 	for tk_pair in [
-		[true, "on", tr("On — 3-wave Hóa Thần gauntlet"), tr("Default: crossing from Nguyên Anh to Hóa Thần triggers the 3-wave Heavenly Tribulation gauntlet. Fixed for the playthrough.")],
-		[false, "off", tr("Off — Classic breakthrough roll"), tr("Disables Heavenly Tribulation for this playthrough: breakthroughs resolve via the classic Realms roll only.")],
+		[true, "on", _t("ui.menu.on_3_wave_hoa_than_gauntlet"), _t("ui.menu.default_crossing_from_nguyen_anh_to_hoa_than")],
+		[false, "off", _t("ui.menu.off_classic_breakthrough_roll"), _t("ui.menu.disables_heavenly_tribulation_for_this_playt")],
 	]:
 		var tk_val: bool = bool(tk_pair[0])
 		var tk_key: String = str(tk_pair[1])
@@ -610,24 +637,24 @@ func _build_new_game() -> void:
 		tkb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tkb.theme_type_variation = &"CommitButton" if tk_sel else &""
 		TooltipLayer.set_tip(tkb, {
-			"title": tr("Heavenly Tribulation: %s") % (tr("On") if tk_val else tr("Off")),
+			"title": _t("ui.menu.heavenly_tribulation", {"p0": (_t("ui.char.on") if tk_val else _t("ui.char.off"))}),
 			"summary": str(tk_pair[3]),
 		})
 
 	var orig_head := Label.new()
-	orig_head.text = tr("Origin")
+	orig_head.text = _t("ui.char.origin")
 	orig_head.theme_type_variation = &"RowLabel"
 	_box.add_child(orig_head)
 	for o in NEW_GAME_ORIGINS:
 		var oid: String = str(o.id)
 		var osel: bool = _new_origin == oid
-		var ob := _button(("%s%s — %s" % [("✓ " if osel else ""), str(o.name), tr(str(o.desc))]), _box, func():
+		var ob := _button(("%s%s — %s" % [("✓ " if osel else ""), str(o.name), _t_dyn(str(o.desc))]), _box, func():
 			_new_origin = oid
 			_build()
 		)
 		ob.name = "NewOrigin_" + oid
 		ob.theme_type_variation = &"CommitButton" if osel else &""
-		TooltipLayer.set_tip(ob, {"title": str(o.name), "summary": tr(str(o.desc))})
+		TooltipLayer.set_tip(ob, {"title": str(o.name), "summary": _t_dyn(str(o.desc))})
 
 	var meta_row := HBoxContainer.new()
 	meta_row.add_theme_constant_override("separation", 6)
@@ -635,9 +662,9 @@ func _build_new_game() -> void:
 	var nm := LineEdit.new()
 	nm.name = "NewName"
 	nm.text = _new_name
-	nm.placeholder_text = tr("Character name")
+	nm.placeholder_text = _t("ui.menu.character_name")
 	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	nm.accessibility_name = tr("Character name")
+	nm.accessibility_name = _t("ui.menu.character_name")
 	nm.editable = not _busy
 	nm.text_changed.connect(func(t: String): _new_name = t)
 	meta_row.add_child(nm)
@@ -645,9 +672,9 @@ func _build_new_game() -> void:
 	var sd := LineEdit.new()
 	sd.name = "NewSeed"
 	sd.text = _new_seed
-	sd.placeholder_text = tr("World seed (optional)")
+	sd.placeholder_text = _t("ui.menu.world_seed_optional")
 	sd.custom_minimum_size = Vector2(150, 0)
-	sd.accessibility_name = tr("World seed")
+	sd.accessibility_name = _t("ui.menu.world_seed")
 	sd.editable = not _busy
 	sd.text_changed.connect(func(t: String): _new_seed = t)
 	meta_row.add_child(sd)
@@ -655,14 +682,14 @@ func _build_new_game() -> void:
 	var act_row := HBoxContainer.new()
 	act_row.add_theme_constant_override("separation", 8)
 	_box.add_child(act_row)
-	var start_b := _button(tr("Start new game"), act_row, _emit_new_game)
+	var start_b := _button(_t("ui.menu.start_new_game"), act_row, _emit_new_game)
 	start_b.name = "StartNewGame"
 	start_b.theme_type_variation = &"CommitButton"
 	TooltipLayer.set_tip(start_b, {
-		"title": tr("Start new game"),
-		"summary": tr("Begin a new playthrough in %s mode.") % (tr("Continue") if _new_mode == KarmicRules.MODE_CONTINUE else tr("One Life")),
+		"title": _t("ui.menu.start_new_game"),
+		"summary": _t("ui.menu.begin_a_new_playthrough_in_mode", {"p0": (_t("ui.map.continue") if _new_mode == KarmicRules.MODE_CONTINUE else _t("ui.menu.one_life"))}),
 	})
-	_button(tr("Back"), act_row, show_page.bind("menu")).name = "BackNewGame"
+	_button(_t("ui.menu.back"), act_row, show_page.bind("menu")).name = "BackNewGame"
 
 
 func _emit_new_game() -> void:
@@ -686,7 +713,7 @@ func _emit_new_game() -> void:
 
 func _build_save() -> void:
 	if read_only_ended:
-		var ro_note := _line(tr("This life has ended; saving is disabled in read-only mode."))
+		var ro_note := _line(_t("ui.map.this_life_has_ended_saving_is_disabled_in_re"))
 		ro_note.name = "SaveReadOnlyNote"
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
@@ -697,17 +724,17 @@ func _build_save() -> void:
 	_name_field.max_length = maxi(1, int(saves_cfg.get("name_max", 48)))
 	_name_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_name_field.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_name_field.accessibility_name = tr("Save name")
+	_name_field.accessibility_name = _t("ui.menu.save_name")
 	_name_field.editable = (not _busy) and (not read_only_ended)
 	_name_field.text_submitted.connect(func(t: String): _save_as(t, ""))
 	row.add_child(_name_field)
-	var save_btn := _button(tr("Save"), row, func(): _save_as(_name_field.text, ""))
+	var save_btn := _button(_t("ui.beasts.save"), row, func(): _save_as(_name_field.text, ""))
 	save_btn.name = "SaveNew"
 	save_btn.disabled = _busy or read_only_ended
 	save_btn.custom_minimum_size = Vector2(76, 34)
 	save_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if saves.is_empty():
-		_line(tr("No saves yet."))
+		_line(_t("ui.menu.no_saves_yet"))
 	for s in saves:
 		var slot: String = str(s.slot)
 		var suffix: String = _safe_node_suffix(slot)
@@ -728,37 +755,37 @@ func _build_save() -> void:
 		_add_mode_badge(col, s, suffix)
 		if _armed == "overwrite:" + slot:
 			var ow_name: String = _pending_save_name if _pending_save_name != "" else str(s.get("name", slot))
-			var ok_btn := _button(tr("Overwrite?"), r, func(): _save_as(ow_name, slot))
+			var ok_btn := _button(_t("ui.menu.overwrite"), r, func(): _save_as(ow_name, slot))
 			ok_btn.name = "ConfirmOverwrite"
 			ok_btn.disabled = _busy or read_only_ended
 			ok_btn.custom_minimum_size = Vector2(0, 34)
 			ok_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			var cancel_btn := _button(tr("Cancel"), r, _disarm)
+			var cancel_btn := _button(_t("ui.dao_do.cancel"), r, _disarm)
 			cancel_btn.name = "CancelOverwrite"
 			cancel_btn.custom_minimum_size = Vector2(0, 34)
 			cancel_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		elif _armed == "delete:" + slot:
-			var del_ok := _button(tr("Delete?"), r, func(): _confirm_delete(slot))
+			var del_ok := _button(_t("ui.menu.delete"), r, func(): _confirm_delete(slot))
 			del_ok.name = "ConfirmDelete"
 			del_ok.custom_minimum_size = Vector2(0, 34)
 			del_ok.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			var del_cancel := _button(tr("Cancel"), r, _disarm)
+			var del_cancel := _button(_t("ui.dao_do.cancel"), r, _disarm)
 			del_cancel.name = "CancelDelete"
 			del_cancel.custom_minimum_size = Vector2(0, 34)
 			del_cancel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		else:
-			var ow_btn := _button(tr("Overwrite"), r, func():
+			var ow_btn := _button(_t("ui.menu.overwrite_2"), r, func():
 				_pending_save_name = ""
 				_arm("overwrite:" + slot))
 			ow_btn.name = "Overwrite_" + suffix
 			ow_btn.disabled = _busy or read_only_ended
 			ow_btn.custom_minimum_size = Vector2(0, 34)
 			ow_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			var del_btn := _button(tr("Delete"), r, _arm.bind("delete:" + slot))
+			var del_btn := _button(_t("ui.menu.delete_2"), r, _arm.bind("delete:" + slot))
 			del_btn.name = "Delete_" + suffix
 			del_btn.custom_minimum_size = Vector2(0, 34)
 			del_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			del_btn.accessibility_name = tr("Delete %s") % str(s.get("name", slot))
+			del_btn.accessibility_name = _t("ui.menu.delete_3", {"p0": str(s.get("name", slot))})
 
 
 func _save_as(name: String, slot: String) -> void:
@@ -774,7 +801,7 @@ func _save_as(name: String, slot: String) -> void:
 			_pending_save_name = clean_name
 			_armed = "overwrite:" + matched_slot
 			_build()
-			show_status(tr("A save file \"%s\" already exists: overwrite it?") % matched_slot)
+			show_status(_t("ui.menu.a_save_file_already_exists_overwrite_it", {"p0": matched_slot}))
 			return
 	_pending_save_name = ""
 	_armed = ""
@@ -813,7 +840,7 @@ static func _safe_node_suffix(slot: String) -> String:
 
 func _build_load() -> void:
 	if saves.is_empty():
-		_line(tr("No saves yet."))
+		_line(_t("ui.menu.no_saves_yet"))
 	for s in saves:
 		var slot: String = str(s.slot)
 		var suffix: String = _safe_node_suffix(slot)
@@ -834,35 +861,35 @@ func _build_load() -> void:
 		l.focus_mode = Control.FOCUS_ALL   # a greyed row stays reachable, its reason in its name
 		l.accessibility_name = _row_a11y_name(l.text, s)
 		if _armed == "load:" + slot:
-			var ask := _button(tr("Load? Unsaved progress is lost."), r, func(): load_requested.emit(slot))
+			var ask := _button(_t("ui.menu.load_unsaved_progress_is_lost"), r, func(): load_requested.emit(slot))
 			ask.name = "ConfirmLoad"
 			ask.custom_minimum_size = Vector2(0, 34)
 			ask.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			var cancel_btn := _button(tr("Cancel"), r, _disarm)
+			var cancel_btn := _button(_t("ui.dao_do.cancel"), r, _disarm)
 			cancel_btn.name = "CancelLoad"
 			cancel_btn.custom_minimum_size = Vector2(0, 34)
 			cancel_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		elif _armed == "delete:" + slot:
-			var del_ok := _button(tr("Delete?"), r, func(): _confirm_delete(slot))
+			var del_ok := _button(_t("ui.menu.delete"), r, func(): _confirm_delete(slot))
 			del_ok.name = "ConfirmDelete"
 			del_ok.custom_minimum_size = Vector2(0, 34)
 			del_ok.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			var del_cancel := _button(tr("Cancel"), r, _disarm)
+			var del_cancel := _button(_t("ui.dao_do.cancel"), r, _disarm)
 			del_cancel.name = "CancelDelete"
 			del_cancel.custom_minimum_size = Vector2(0, 34)
 			del_cancel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		else:
-			var b := _button(tr("Load"), r, _arm.bind("load:" + slot))
+			var b := _button(_t("ui.menu.load"), r, _arm.bind("load:" + slot))
 			b.name = "Load_" + suffix
 			b.custom_minimum_size = Vector2(0, 34)
 			b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			b.disabled = _busy or not bool(s.get("ok", true))
-			b.accessibility_name = tr("Load %s") % str(s.get("name", slot))
-			var del_btn := _button(tr("Delete"), r, _arm.bind("delete:" + slot))
+			b.accessibility_name = _t("ui.menu.load_2", {"p0": str(s.get("name", slot))})
+			var del_btn := _button(_t("ui.menu.delete_2"), r, _arm.bind("delete:" + slot))
 			del_btn.name = "Delete_" + suffix
 			del_btn.custom_minimum_size = Vector2(0, 34)
 			del_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			del_btn.accessibility_name = tr("Delete %s") % str(s.get("name", slot))
+			del_btn.accessibility_name = _t("ui.menu.delete_3", {"p0": str(s.get("name", slot))})
 
 
 func _slot_card(card_name: String) -> HBoxContainer:
@@ -890,21 +917,59 @@ func _add_mode_badge(parent: Control, s: Dictionary, slot_suffix: String) -> voi
 	b.add_theme_color_override("font_color", Illustrated.GILT if mode == KarmicRules.MODE_CONTINUE else Illustrated.CINNABAR)
 	TooltipLayer.set_tip(b, {
 		"title": badge,
-		"summary": tr("Continue mode: death opens succession in the same world.") if mode == KarmicRules.MODE_CONTINUE else tr("One Life mode: first death ends the playthrough."),
+		"summary": _t("ui.menu.continue_mode_death_opens_succession_in_the") if mode == KarmicRules.MODE_CONTINUE else _t("ui.menu.one_life_mode_first_death_ends_the_playthrou"),
 	})
 	parent.add_child(b)
+
+
+## Formats a W8 save row's localized date from raw typed {year, season} (or legacy fallback string).
+func format_save_row_date(s: Dictionary) -> String:
+	if s.has("year") and s.has("season"):
+		return _loc().fmt.format_date(int(s["year"]), int(s["season"]), false)
+	return str(s.get("date", "")).strip_edges()
+
+
+## Formats a W8 save row's localized realm from raw typed {realm_index, stage} (or legacy fallback string).
+func format_save_row_realm(s: Dictionary) -> String:
+	if s.has("realm_index") and s.has("stage"):
+		var r_idx: int = int(s["realm_index"])
+		var stg: int = int(s["stage"])
+		var r_key: String = "realm.%d" % r_idx
+		var r_name: String = _t(r_key) if _loc().has_key(r_key) else str(s.get("realm", ""))
+		if r_idx == 0:
+			var layer_num: int = maxi(1, stg)
+			return _t("realm.qi_refining_full", {"stage": layer_num}, "realm_layer")
+		var s_key: String = "stage.%d" % clampi(stg, 0, 3)
+		var s_name: String = _t(s_key) if _loc().has_key(s_key) else str(stg)
+		return _t("realm.stage_full", {"realm": r_name, "stage": s_name})
+	return str(s.get("realm", "")).strip_edges()
 
 
 func _row_text(s: Dictionary) -> String:
 	var head: String = str(s.get("name", s.get("slot", "")))
 	var parts: PackedStringArray = PackedStringArray()
-	for key in ["date", "realm", "time"]:
-		var val: String = str(s.get(key, "")).strip_edges()
-		if val != "":
-			parts.append(val)
+	var date_s: String = format_save_row_date(s)
+	if date_s != "":
+		parts.append(date_s)
+	var realm_s: String = format_save_row_realm(s)
+	if realm_s != "":
+		parts.append(realm_s)
+	var time_s: String = str(s.get("time", "")).strip_edges()
+	if time_s != "":
+		parts.append(time_s)
 	if parts.is_empty():
 		return head
 	return "%s\n%s" % [head, " · ".join(parts)]
+
+
+func _locale_native_label(code: String) -> String:
+	if code == Loc.PSEUDO_LOCALE:
+		return "Pseudo (en_PSEUDO)"
+	var prof: Dictionary = _loc().fmt.current_profile(code)
+	var native_s: String = str(prof.get("native_name", "")).strip_edges()
+	if not native_s.is_empty():
+		return native_s
+	return code
 
 
 func _row_a11y_name(label_text: String, s: Dictionary) -> String:
@@ -915,17 +980,17 @@ func _row_a11y_name(label_text: String, s: Dictionary) -> String:
 
 func _build_settings() -> void:
 	if settings == null:
-		_line(tr("Settings are not available."))
+		_line(_t("ui.menu.settings_are_not_available"))
 		return
 	if _box is VBoxContainer:
 		(_box as VBoxContainer).add_theme_constant_override("separation", 4)
-	var labels := {"ui_scale": tr("UI scale"), "reduced_motion": tr("Reduced motion"), "colourblind": tr("Colourblind mode"),
-		"tooltip_delay": tr("Tooltip delay"), "tooltip_lock_delay": tr("Tooltip lock delay"), "tooltip_close_grace": tr("Tooltip close grace"),
-		"lock_timer": tr("Tooltips lock after the delay"), "lock_middle": tr("Tooltips lock on a middle click"),
-		"lock_click": tr("Tooltips lock on a click"), "letter_hotkeys": tr("Single-letter window hotkeys (Q and V stay on)"),
-		"borders": tr("Region and province borders on the map"), "fight_formation_diagram": tr("Show formation diagram in fights"), "outliner_open": tr("Outliner shown"),
-		"spirit_stone_format": tr("Spirit stone display"), "new_player_hints": tr("New player hints")}
-	var words := {"off": tr("off"), "red_green": tr("red-green"), "plain": tr("Plain (integers)"), "graded": tr("Graded (100× tiers)")}
+	var labels := {"ui_scale": _t("ui.menu.ui_scale"), "reduced_motion": _t("ui.menu.reduced_motion"), "colourblind": _t("ui.menu.colourblind_mode"),
+		"tooltip_delay": _t("ui.menu.tooltip_delay"), "tooltip_lock_delay": _t("ui.menu.tooltip_lock_delay"), "tooltip_close_grace": _t("ui.menu.tooltip_close_grace"),
+		"lock_timer": _t("ui.menu.tooltips_lock_after_the_delay"), "lock_middle": _t("ui.menu.tooltips_lock_on_a_middle_click"),
+		"lock_click": _t("ui.menu.tooltips_lock_on_a_click"), "letter_hotkeys": _t("ui.menu.single_letter_window_hotkeys_q_and_v_stay_on"),
+		"borders": _t("ui.menu.region_and_province_borders_on_the_map"), "fight_formation_diagram": _t("ui.menu.show_formation_diagram_in_fights"), "outliner_open": _t("ui.menu.outliner_shown"),
+		"spirit_stone_format": _t("ui.menu.spirit_stone_display"), "new_player_hints": _t("ui.menu.new_player_hints"), "locale": _t("ui.settings.locale")}
+	var words := {"off": _t("ui.menu.off"), "red_green": _t("ui.menu.red_green"), "plain": _t("ui.menu.plain_integers"), "graded": _t("ui.barter.graded_100_tiers")}
 	var has_hints_key: bool = false
 	for key in settings.keys():
 		if key == "new_player_hints":
@@ -934,6 +999,8 @@ func _build_settings() -> void:
 		var v: Variant = settings.value(key)
 		if key == "ui_scale":
 			v = _effective_ui_scale_pct(int(float(v)))
+		elif key == "locale" and not settings.is_stored("locale") and loc != null:
+			v = loc.active_locale()
 		var r := HBoxContainer.new()
 		r.name = "Setting_" + key
 		r.add_theme_constant_override("separation", 8)
@@ -948,7 +1015,7 @@ func _build_settings() -> void:
 		if v is bool:
 			var t := CheckButton.new()
 			t.button_pressed = bool(v)
-			t.text = tr("on") if bool(v) else tr("off")
+			t.text = _t("ui.fight.on_4") if bool(v) else _t("ui.menu.off")
 			t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			t.accessibility_name = "%s, %s" % [l.text, t.text]
 			t.toggled.connect(_on_toggle.bind(key, t, l.text))
@@ -956,34 +1023,40 @@ func _build_settings() -> void:
 			if key == "new_player_hints":
 				TooltipLayer.set_tip(t, {
 					"id": "setting_new_player_hints",
-					"title": tr("New Player Hints"),
-					"summary": tr("Shows one-line contextual hints on first use (defaults ON for Life 1, OFF for Life 2+)."),
+					"title": _t("ui.menu.new_player_hints_2"),
+					"summary": _t("ui.menu.shows_one_line_contextual_hints_on_first_use"),
 				})
 				var reset_b := Button.new()
 				reset_b.name = "ResetSeenHintsBtn"
-				reset_b.text = tr("Reset Seen Hints")
+				reset_b.text = _t("ui.menu.reset_seen_hints")
 				reset_b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-				reset_b.accessibility_name = tr("Reset Seen Hints")
+				reset_b.accessibility_name = _t("ui.menu.reset_seen_hints")
 				TooltipLayer.set_tip(reset_b, {
 					"id": "setting_reset_seen_hints",
-					"title": tr("Reset Seen Hints"),
-					"summary": tr("Clears dismissed and viewed counters for all 8 contextual onboarding hints."),
+					"title": _t("ui.menu.reset_seen_hints"),
+					"summary": _t("ui.menu.clears_dismissed_and_viewed_counters_for_all"),
 				})
 				reset_b.pressed.connect(func():
 					settings.reset_seen_hints()
 					hints_reset_requested.emit()
-					show_status(tr("Seen onboarding hints reset.")))
+					show_status(_t("ui.menu.seen_onboarding_hints_reset")))
 				r.add_child(reset_b)
-		elif d.has("options"):
+		elif d.has("options") or key == "locale":
 			var o := OptionButton.new()
 			o.name = "Option_" + key
 			o.get_popup().max_size = Vector2i(360, 320)
-			var opts: Array = Array(d.options)
+			var opts: Array = Array(d.options) if d.has("options") else Array(_loc().enabled_locales(false))
 			var matched_idx: int = -1
 			var best_idx: int = -1
 			var best_diff: float = INF
 			for i in opts.size():
-				var shown: String = (str(int(opts[i])) + " %") if (opts[i] is float or opts[i] is int) else str(words.get(str(opts[i]), opts[i]))
+				var shown: String = ""
+				if key == "locale":
+					shown = _locale_native_label(str(opts[i]))
+				elif opts[i] is float or opts[i] is int:
+					shown = str(int(opts[i])) + " %"
+				else:
+					shown = str(words.get(str(opts[i]), opts[i]))
 				o.add_item(shown, i)
 				if (opts[i] is float or opts[i] is int) and (v is float or v is int):
 					var diff: float = absf(float(opts[i]) - float(v))
@@ -1023,18 +1096,18 @@ func _build_settings() -> void:
 		r_hint.add_theme_constant_override("separation", 8)
 		_box.add_child(r_hint)
 		var r_lbl := Label.new()
-		r_lbl.text = tr("Contextual onboarding hints")
+		r_lbl.text = _t("ui.menu.contextual_onboarding_hints")
 		r_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		r_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		r_hint.add_child(r_lbl)
 		var rb2 := Button.new()
 		rb2.name = "ResetSeenHintsBtn"
-		rb2.text = tr("Reset Seen Hints")
+		rb2.text = _t("ui.menu.reset_seen_hints")
 		rb2.pressed.connect(func():
 			settings.reset_seen_hints()
 			hints_reset_requested.emit()
-			show_status(tr("Seen onboarding hints reset.")))
-		TooltipLayer.set_tip(rb2, {"id": "setting_reset_seen_hints", "title": tr("Reset Seen Hints"), "summary": tr("Clears dismissed and viewed counters for all contextual onboarding hints.")})
+			show_status(_t("ui.menu.seen_onboarding_hints_reset")))
+		TooltipLayer.set_tip(rb2, {"id": "setting_reset_seen_hints", "title": _t("ui.menu.reset_seen_hints"), "summary": _t("ui.menu.clears_dismissed_and_viewed_counters_for_all_2")})
 		r_hint.add_child(rb2)
 	# Collapsible Notification Settings (mute non-blocking alert kinds; blocking alerts can never be muted).
 	var muted_cnt: int = 0
@@ -1044,13 +1117,13 @@ func _build_settings() -> void:
 	var notif_btn := Button.new()
 	notif_btn.name = "NotificationSettingsToggle"
 	notif_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	notif_btn.text = ("%s (%d %s) %s" % [tr("Notification settings (mute alerts)"), muted_cnt, tr("muted"), "▾" if _notif_open else "▸"])
+	notif_btn.text = ("%s (%d %s) %s" % [_t("ui.menu.notification_settings_mute_alerts"), muted_cnt, _t("ui.menu.muted"), "▾" if _notif_open else "▸"])
 	notif_btn.custom_minimum_size = Vector2(0, 32)
 	notif_btn.accessibility_name = notif_btn.text
 	TooltipLayer.set_tip(notif_btn, {
 		"id": "setting_notifications_toggle",
-		"title": tr("Notification Settings"),
-		"summary": tr("Mute or unmute non-blocking Z1a alert kinds. Blocking alerts (events, mercy, perks, succession) can never be muted."),
+		"title": _t("ui.menu.notification_settings"),
+		"summary": _t("ui.menu.mute_or_unmute_non_blocking_z1a_alert_kinds"),
 	})
 	notif_btn.pressed.connect(func():
 		_notif_open = not _notif_open
@@ -1062,14 +1135,14 @@ func _build_settings() -> void:
 		notif_box.add_theme_constant_override("separation", 4)
 		_box.add_child(notif_box)
 		var nnote := Label.new()
-		nnote.text = tr("Blocking alerts (Events, Mercy, Destiny Perks, Succession) can never be muted.")
+		nnote.text = _t("ui.menu.blocking_alerts_events_mercy_destiny_perks_s")
 		nnote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		nnote.add_theme_font_size_override(&"font_size", 12)
 		nnote.add_theme_color_override(&"font_color", Illustrated.GILT)
 		notif_box.add_child(nnote)
 		for pair in MUTABLE_ALERT_KINDS:
 			var akind: String = str(pair[0])
-			var alabel: String = tr(str(pair[1]))
+			var alabel: String = _t_dyn(str(pair[1]))
 			var is_muted: bool = bool(muted_alert_kinds.get(akind, false))
 			var nr := HBoxContainer.new()
 			nr.name = "MuteRow_" + akind
@@ -1083,16 +1156,16 @@ func _build_settings() -> void:
 			var mt := CheckButton.new()
 			mt.name = "MuteToggle_" + akind
 			mt.button_pressed = is_muted
-			mt.text = tr("muted") if is_muted else tr("shown")
+			mt.text = _t("ui.menu.muted") if is_muted else _t("ui.menu.shown")
 			mt.accessibility_name = "%s: %s" % [alabel, mt.text]
 			TooltipLayer.set_tip(mt, {
 				"id": "mute_kind:" + akind,
 				"title": alabel,
-				"summary": tr("Toggle whether %s alerts appear in the HUD Z1a alert row and Z5 escalation.") % alabel,
+				"summary": _t("ui.menu.toggle_whether_alerts_appear_in_the_hud_z1a", {"p0": alabel}),
 			})
 			mt.toggled.connect(func(on: bool):
 				muted_alert_kinds[akind] = on
-				mt.text = tr("muted") if on else tr("shown")
+				mt.text = _t("ui.menu.muted") if on else _t("ui.menu.shown")
 				mt.accessibility_name = "%s: %s" % [alabel, mt.text]
 				alert_kind_mute_changed.emit(akind, on))
 			nr.add_child(mt)
@@ -1150,7 +1223,7 @@ func _disarm() -> void:
 
 func _on_toggle(on: bool, key: String, t: CheckButton, label: String) -> void:
 	settings.set_value(key, on)
-	t.text = tr("on") if on else tr("off")
+	t.text = _t("ui.fight.on_4") if on else _t("ui.menu.off")
 	t.accessibility_name = "%s, %s" % [label, t.text]
 
 
@@ -1162,7 +1235,7 @@ func _on_slider(x: float, key: String, sl: HSlider, n: Label, label: String) -> 
 
 func _copy_seed() -> void:
 	DisplayServer.clipboard_set(seed_text)
-	show_status(tr("Seed copied: %s") % seed_text)
+	show_status(_t("ui.menu.seed_copied", {"p0": seed_text}))
 
 
 static func _style_scrollbar(sb: VScrollBar) -> void:

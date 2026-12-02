@@ -15,6 +15,18 @@ extends ColorRect
 ## Esc closes once the fight has ended. What is still missing, and why, is listed in production/plans/ui-greybox-build.md.
 
 ## Esc mid-fight: the map screen opens the settings-only game menu (design/ux/game-menu.md).
+## Dependency-injected localization runtime (set by MapScreen; falls back to HudReadouts.default_loc()).
+var loc: Loc = null
+
+func _loc() -> Loc:
+	return loc if loc != null else HudReadouts.default_loc()
+
+func _tr(key: String, params: Dictionary = {}, ctx: String = "") -> String:
+	return _loc().t(key, params, ctx)
+
+func _t_dyn(raw: String) -> String:
+	return HudReadouts.t_dyn(raw, _loc())
+
 signal settings_requested
 ## The player closed the screen after the fight.
 signal closed
@@ -213,8 +225,8 @@ func _init() -> void:
 	_blind_badge_lbl.add_theme_color_override("font_color", Color("#F4E5C0"))
 	_blind_badge.add_child(_blind_badge_lbl)
 	TooltipLayer.set_tip(_blind_badge, {
-		"title": tr("Blind Encounter — Prep OFF"),
-		"summary": tr("Fight Preparation talismans are skipped in Blind encounters. Phù Bảo follows your persistent Blind-Fight Auto-Arm setting."),
+		"title": _tr("ui.fight.blind_encounter_prep_off"),
+		"summary": _tr("ui.fight.fight_preparation_talismans_are_skipped_in_b"),
 	})
 	head.add_child(_blind_badge)
 	# Heavenly Tribulation wave & live Phù Bảo charge header badge.
@@ -239,7 +251,7 @@ func _init() -> void:
 	_inspect_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_inspect_badge.visible = false
 	_inspect_badge_lbl.name = "InspectModeLabel"
-	_inspect_badge_lbl.text = tr("Inspect (R3)")
+	_inspect_badge_lbl.text = _tr("ui.fight.inspect_r3")
 	_inspect_badge_lbl.add_theme_font_size_override("font_size", 12)
 	_inspect_badge_lbl.add_theme_color_override("font_color", Color("#F4F1E8"))
 	_inspect_badge.add_child(_inspect_badge_lbl)
@@ -248,8 +260,8 @@ func _init() -> void:
 		l.theme_type_variation = &"WoodLabel"
 		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		head.add_child(l)
-	TooltipLayer.set_tip(_clock, tr("The fight clock: seconds since the fight began"))
-	TooltipLayer.set_tip(_pulse, tr("Pulses so far: once a second each side regenerates and its ticks resolve"))
+	TooltipLayer.set_tip(_clock, _tr("ui.fight.the_fight_clock_seconds_since_the_fight_bega"))
+	TooltipLayer.set_tip(_pulse, _tr("ui.fight.pulses_so_far_once_a_second_each_side_regene"))
 	var pb_sb := StyleBoxFlat.new()
 	pb_sb.bg_color = Color("#1A0F0A")
 	pb_sb.border_color = Color("#C9A25A")
@@ -272,7 +284,7 @@ func _init() -> void:
 	_diagram_toggle.toggle_mode = true
 	_diagram_toggle.button_pressed = _show_formation_diagram
 	_diagram_toggle.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	TooltipLayer.set_tip(_diagram_toggle, tr("Toggle between the combat formation diagram and classic combat art boxes"))
+	TooltipLayer.set_tip(_diagram_toggle, _tr("ui.fight.toggle_between_the_combat_formation_diagram"))
 	_diagram_toggle.toggled.connect(_on_diagram_toggle_pressed)
 	_sync_diagram_toggle_ui()
 	head.add_child(_diagram_toggle)
@@ -308,7 +320,7 @@ func _init() -> void:
 	var title_row := HBoxContainer.new()   # "FIGHT LOG" with the Summary / Full mode beside it (fight-screen.md)
 	centre.add_child(title_row)
 	var lt := Label.new()
-	lt.text = tr("Fight log").to_upper()
+	lt.text = _tr("ui.fight.fight_log").to_upper()
 	lt.theme_type_variation = &"HeadingLabel"
 	lt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_row.add_child(lt)
@@ -337,7 +349,7 @@ func _init() -> void:
 	_art_filter_label.add_theme_color_override("font_color", BREAKDOWN_INK)
 	afb_row.add_child(_art_filter_label)
 	_art_filter_clear_btn.name = "LogArtFilterClearBtn"
-	_art_filter_clear_btn.text = tr("Show all")
+	_art_filter_clear_btn.text = _tr("ui.fight.show_all")
 	_art_filter_clear_btn.custom_minimum_size = Vector2(76, 32)
 	_art_filter_clear_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_art_filter_clear_btn.add_theme_font_size_override("font_size", 13)
@@ -360,7 +372,7 @@ func _init() -> void:
 	_art_filter_clear_btn.add_theme_stylebox_override(&"pressed", clr_press)
 	for ck in [&"font_color", &"font_hover_color", &"font_pressed_color", &"font_focus_color"]:
 		_art_filter_clear_btn.add_theme_color_override(ck, Color("#F4EEDB"))
-	TooltipLayer.set_tip(_art_filter_clear_btn, tr("Clear the art filter and show all fight log entries"))
+	TooltipLayer.set_tip(_art_filter_clear_btn, _tr("ui.fight.clear_the_art_filter_and_show_all_fight_log"))
 	_art_filter_clear_btn.pressed.connect(clear_art_filter)
 	afb_row.add_child(_art_filter_clear_btn)
 	centre.add_child(_art_filter_banner)
@@ -383,13 +395,13 @@ func _init() -> void:
 	log_inset.add_child(_log)
 	# Post-Fight "Talismans Used" collapsible summary panel (visible once fight ends when talisman data exists).
 	_talismans_used_btn.name = "TalismansUsedBtn"
-	_talismans_used_btn.text = tr("▾ Talismans Used")
+	_talismans_used_btn.text = _tr("ui.fight.talismans_used")
 	_talismans_used_btn.visible = false
 	_talismans_used_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_talismans_used_btn.add_theme_font_size_override("font_size", 13)
 	TooltipLayer.set_tip(_talismans_used_btn, {
-		"title": tr("Talismans Used"),
-		"summary": tr("Shows fired combat talismans, preserved units, Phù Bảo charges, Blood-Essence paid, and non-fire reasons."),
+		"title": _tr("ui.fight.talismans_used_2"),
+		"summary": _tr("ui.fight.shows_fired_combat_talismans_preserved_units"),
 	})
 	_talismans_used_btn.pressed.connect(func():
 		_talismans_used_open = not _talismans_used_open
@@ -414,12 +426,12 @@ func _init() -> void:
 	_cols["B"] = _column_shell(mid)
 	var bar: HBoxContainer = _strip_row(root)   # the playback controls on the same carved strip
 	bar.add_theme_constant_override("separation", 8)
-	_button(bar, "◀◀", tr("Previous event (,)"), func(): _step(-1))
-	_play.text = tr("Play")
-	TooltipLayer.set_tip(_play, tr("Play / pause (Space)"))
+	_button(bar, "◀◀", _tr("ui.fight.previous_event"), func(): _step(-1))
+	_play.text = _tr("ui.fight.play")
+	TooltipLayer.set_tip(_play, _tr("ui.fight.play_pause_space"))
 	_play.pressed.connect(_toggle)
 	bar.add_child(_play)
-	_button(bar, "▶▶", tr("Next event (.)"), func(): _step(1))
+	_button(bar, "▶▶", _tr("ui.fight.next_event"), func(): _step(1))
 	var speed_group := ButtonGroup.new()
 	var spd_on := StyleBoxFlat.new()
 	spd_on.bg_color = Color("#6E4B18")
@@ -444,16 +456,16 @@ func _init() -> void:
 		sp_btn.add_theme_stylebox_override(&"hover_pressed", spd_on_hover)
 		sp_btn.add_theme_color_override(&"font_pressed_color", Color("#FFF6E0"))
 		sp_btn.add_theme_color_override(&"font_hover_pressed_color", Color("#FFF6E0"))
-		TooltipLayer.set_tip(sp_btn, tr("Speed (%d)") % (i + 1))
+		TooltipLayer.set_tip(sp_btn, _tr("ui.fight.speed", {"p0": (i + 1)}))
 		sp_btn.pressed.connect(func(): _set_speed(sp))
 		bar.add_child(sp_btn)
 		_speed_buttons.append(sp_btn)
-	_button(bar, tr("Skip to result"), tr("Skip to the end (S)"), _skip)
+	_button(bar, _tr("ui.fight.skip_to_result"), _tr("ui.fight.skip_to_the_end_s"), _skip)
 	_scrub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scrub.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_scrub.step = 1.0
 	_scrub.value_changed.connect(func(val: float): if not _syncing: _seek(val))
-	TooltipLayer.set_tip(_scrub, tr("The timeline: drag to any moment of the fight"))
+	TooltipLayer.set_tip(_scrub, _tr("ui.fight.the_timeline_drag_to_any_moment_of_the_fight"))
 	bar.add_child(_scrub)
 	_time.theme_type_variation = &"WoodLabel"
 	var time_box := PanelContainer.new()   # the time in a small dark frame
@@ -470,7 +482,7 @@ func _init() -> void:
 	time_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	time_box.add_child(_time)
 	bar.add_child(time_box)
-	_back.text = tr("Back to the map (Esc)")
+	_back.text = _tr("ui.fight.back_to_the_map_esc")
 	_back.visible = false
 	_back.pressed.connect(close_screen)
 	bar.add_child(_back)
@@ -671,7 +683,7 @@ func _update_tribulation_badge() -> void:
 		var cur_c: int = _live_pb_charges("A", pb_a)
 		var max_c: int = maxi(1, int(pb_a.get("max_charges", 3)))
 		pb_txt = " · PB %d/%d" % [cur_c, max_c]
-	_trib_badge_lbl.text = tr("Wave %d/%d%s") % [maxi(1, wave), maxi(1, wcnt), pb_txt]
+	_trib_badge_lbl.text = _tr("ui.fight.wave", {"p0": maxi(1, wave), "p1": maxi(1, wcnt), "p2": pb_txt})
 	_trib_badge.visible = true
 
 
@@ -749,12 +761,12 @@ func _rebuild_fight_prep_overlay() -> void:
 	_prep_overlay.add_child(col)
 	var title := Label.new()
 	title.name = "FightPrepTitle"
-	title.text = tr("Fight Preparation — %s") % str(_prep_ctx.get("situation", "Foreseen")).capitalize()
+	title.text = _tr("ui.fight.fight_preparation", {"p0": str(_prep_ctx.get("situation", "Foreseen")).capitalize()})
 	title.theme_type_variation = &"WoodHeading"
 	title.add_theme_color_override("font_color", Color("#F4E5C0"))
 	col.add_child(title)
 	var sub := Label.new()
-	sub.text = tr("All preparation talismans default OFF; Phù Bảo Safety Latch defaults SAFE. Allowed in-context.")
+	sub.text = _tr("ui.fight.all_preparation_talismans_default_off_phu_ba")
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sub.add_theme_font_size_override("font_size", 12)
 	sub.add_theme_color_override("font_color", Color("#D8CFC0"))
@@ -764,7 +776,7 @@ func _rebuild_fight_prep_overlay() -> void:
 	var has_shield: bool = bool(_prep_ctx.get("has_slotted_shield_ward", false))
 	# Offense Prep (max 1)
 	var off_h := Label.new()
-	off_h.text = tr("OFFENSE PREPARATION (MAX 1 · DEFAULT OFF)")
+	off_h.text = _tr("ui.fight.offense_preparation_max_1_default_off")
 	off_h.add_theme_font_size_override("font_size", 11)
 	off_h.add_theme_color_override("font_color", Color("#C9A25A"))
 	col.add_child(off_h)
@@ -788,8 +800,8 @@ func _rebuild_fight_prep_overlay() -> void:
 		btn.name = "OffensePrep_" + tmpl
 		btn.toggle_mode = true
 		btn.button_pressed = (_prep_offense_on == tmpl)
-		btn.text = "%s (T%d · ×%d): %s" % [nm, tier, qty, tr("ON") if btn.button_pressed else tr("OFF")]
-		TooltipLayer.set_tip(btn, {"title": nm, "fact": tr("Offense Prep · T%d · Owned ×%d") % [tier, qty], "summary": tr("Consumed at fight start if ON; defaults OFF.")})
+		btn.text = "%s (T%d · ×%d): %s" % [nm, tier, qty, _tr("ui.fight.on") if btn.button_pressed else _tr("ui.fight.off")]
+		TooltipLayer.set_tip(btn, {"title": nm, "fact": _tr("ui.fight.offense_prep_t_owned", {"p0": tier, "p1": qty}), "summary": _tr("ui.fight.consumed_at_fight_start_if_on_defaults_off")})
 		btn.toggled.connect(func(on: bool):
 			_prep_offense_on = tmpl if on else ""
 			fight_prep_changed.emit("set_fight_prep_talisman", {"kind": "offense_prep", "template_id": tmpl if on else "", "tier": tier, "on": on})
@@ -797,12 +809,12 @@ func _rebuild_fight_prep_overlay() -> void:
 		off_row.add_child(btn)
 	if off_count == 0:
 		var none_o := Label.new()
-		none_o.text = tr("None held")
+		none_o.text = _tr("ui.fight.none_held")
 		none_o.add_theme_color_override("font_color", Color("#D8CFC0", 0.65))
 		off_row.add_child(none_o)
 	# Defense Prep (max 1) — `huyen_thuan_phu` disabled when `not has_slotted_shield_ward`
 	var def_h := Label.new()
-	def_h.text = tr("DEFENSE PREPARATION (MAX 1 · DEFAULT OFF)")
+	def_h.text = _tr("ui.fight.defense_preparation_max_1_default_off")
 	def_h.add_theme_font_size_override("font_size", 11)
 	def_h.add_theme_color_override("font_color", Color("#C9A25A"))
 	col.add_child(def_h)
@@ -828,14 +840,14 @@ func _rebuild_fight_prep_overlay() -> void:
 		btn.toggle_mode = true
 		btn.disabled = needs_shield
 		btn.button_pressed = (not needs_shield and _prep_defense_on == tmpl)
-		btn.text = "%s (T%d · ×%d): %s" % [nm, tier, qty, tr("UNAVAILABLE") if needs_shield else (tr("ON") if btn.button_pressed else tr("OFF"))]
+		btn.text = "%s (T%d · ×%d): %s" % [nm, tier, qty, _tr("ui.fight.unavailable") if needs_shield else (_tr("ui.fight.on") if btn.button_pressed else _tr("ui.fight.off"))]
 		var dtip: Dictionary = {
 			"title": nm,
-			"fact": tr("Defense Prep · T%d · Owned ×%d") % [tier, qty],
-			"summary": tr("Requires a slotted Shield Ward (no Shield Ward is currently slotted).") if needs_shield else tr("Consumed at fight start if ON; defaults OFF."),
+			"fact": _tr("ui.fight.defense_prep_t_owned", {"p0": tier, "p1": qty}),
+			"summary": _tr("ui.fight.requires_a_slotted_shield_ward_no_shield_war") if needs_shield else _tr("ui.fight.consumed_at_fight_start_if_on_defaults_off"),
 		}
 		TooltipLayer.set_tip(btn, dtip)
-		btn.accessibility_name = "%s%s" % [btn.text, (", " + tr("Requires a slotted Shield Ward")) if needs_shield else ""]
+		btn.accessibility_name = "%s%s" % [btn.text, (", " + _tr("ui.fight.requires_a_slotted_shield_ward")) if needs_shield else ""]
 		btn.toggled.connect(func(on: bool):
 			_prep_defense_on = tmpl if on else ""
 			fight_prep_changed.emit("set_fight_prep_talisman", {"kind": "defense_prep", "template_id": tmpl if on else "", "tier": tier, "on": on})
@@ -844,18 +856,18 @@ func _rebuild_fight_prep_overlay() -> void:
 		if needs_shield:
 			var r_lbl := Label.new()
 			r_lbl.name = "HuyenThuanReason"
-			r_lbl.text = tr("Requires a slotted Shield Ward")
+			r_lbl.text = _tr("ui.fight.requires_a_slotted_shield_ward")
 			r_lbl.add_theme_font_size_override("font_size", 11)
 			r_lbl.add_theme_color_override("font_color", Color("#E88A78"))
 			def_row.add_child(r_lbl)
 	if def_count == 0:
 		var none_d := Label.new()
-		none_d.text = tr("None held")
+		none_d.text = _tr("ui.fight.none_held")
 		none_d.add_theme_color_override("font_color", Color("#D8CFC0", 0.65))
 		def_row.add_child(none_d)
 	# Phù Bảo Safety Latch (`SAFE` default <-> `ARMED`)
 	var pb_h := Label.new()
-	pb_h.text = tr("PHÙ BẢO SAFETY LATCH (DEFAULT SAFE)")
+	pb_h.text = _tr("ui.fight.phu_bao_safety_latch_default_safe")
 	pb_h.add_theme_font_size_override("font_size", 11)
 	pb_h.add_theme_color_override("font_color", Color("#C9A25A"))
 	col.add_child(pb_h)
@@ -869,7 +881,7 @@ func _rebuild_fight_prep_overlay() -> void:
 	latch.toggle_mode = true
 	latch.disabled = not pb_ok
 	latch.button_pressed = pb_ok and _prep_pb_armed
-	latch.text = (tr("ARMED") if latch.button_pressed else tr("SAFE")) if pb_ok else tr("SAFE (NO PHÙ BẢO)")
+	latch.text = (_tr("ui.fight.armed") if latch.button_pressed else _tr("ui.fight.safe")) if pb_ok else _tr("ui.fight.safe_no_phu_bao")
 	var latch_icon_p: String = "res://assets/icons/ui/status_combat.png" if (pb_ok and latch.button_pressed) else "res://assets/icons/ui/status_shield.png"
 	if ResourceLoader.exists(latch_icon_p):
 		latch.icon = load(latch_icon_p) as Texture2D
@@ -888,10 +900,10 @@ func _rebuild_fight_prep_overlay() -> void:
 	for st in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]:
 		latch.add_theme_stylebox_override(st, lsb)
 	var pb_gap: int = maxi(0, int(spb.get("tier", 0)) - int(_prep_ctx.get("realm_index", 0))) if pb_ok else 0
-	var pb_risk: String = tr("Gap +%d: pb_windup channel, Spiritual Power qi_cost, Blood-Essence HP shortfall risk (unrefunded on interrupt).") % pb_gap if pb_gap >= 1 else tr("SAFE prevents spending a Phù Bảo charge in this encounter; flip to ARMED to allow firing.")
+	var pb_risk: String = _tr("ui.fight.gap_pb_windup_channel_spiritual_power_qi_cos", {"p0": pb_gap}) if pb_gap >= 1 else _tr("ui.fight.safe_prevents_spending_a_phu_bao_charge_in_t")
 	TooltipLayer.set_tip(latch, {
-		"title": "%s (%d/%d)" % [str(spb.get("name", "Phù Bảo")), int(spb.get("charges", 0)), maxi(1, int(spb.get("max_charges", 3)))] if pb_ok else tr("Phù Bảo Safety Latch"),
-		"fact": tr("State: %s") % (tr("ARMED") if latch.button_pressed else tr("SAFE")),
+		"title": "%s (%d/%d)" % [str(spb.get("name", "Phù Bảo")), int(spb.get("charges", 0)), maxi(1, int(spb.get("max_charges", 3)))] if pb_ok else _tr("ui.fight.phu_bao_safety_latch"),
+		"fact": _tr("ui.fight.state", {"p0": (_tr("ui.fight.armed") if latch.button_pressed else _tr("ui.fight.safe"))}),
 		"summary": pb_risk,
 	})
 	latch.toggled.connect(func(on: bool):
@@ -901,7 +913,7 @@ func _rebuild_fight_prep_overlay() -> void:
 	latch_row.add_child(latch)
 	var pb_desc := Label.new()
 	pb_desc.name = "PhuBaoLatchSummary"
-	pb_desc.text = ("%s · %d/%d · %s" % [str(spb.get("name", "Phù Bảo")), int(spb.get("charges", 0)), maxi(1, int(spb.get("max_charges", 3))), pb_risk]) if pb_ok else tr("No charged Phù Bảo slotted.")
+	pb_desc.text = ("%s · %d/%d · %s" % [str(spb.get("name", "Phù Bảo")), int(spb.get("charges", 0)), maxi(1, int(spb.get("max_charges", 3))), pb_risk]) if pb_ok else _tr("ui.fight.no_charged_phu_bao_slotted")
 	pb_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	pb_desc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pb_desc.add_theme_font_size_override("font_size", 12)
@@ -913,7 +925,7 @@ func _rebuild_fight_prep_overlay() -> void:
 	col.add_child(footer)
 	var go := Button.new()
 	go.name = "BeginFightBtn"
-	go.text = tr("Begin Fight")
+	go.text = _tr("ui.fight.begin_fight")
 	go.theme_type_variation = &"CommitButton"
 	go.pressed.connect(func():
 		close_fight_prep()
@@ -963,12 +975,12 @@ func _build_fight_prep_odds_panel(parent: Control) -> void:
 		var pct_txt: String = str(fmt.get("text", "50%"))
 		bsb.bg_color = Color("#2C2014")
 		bsb.border_color = Color("#E3B860")
-		blbl.text = "%s%s" % [str(fmt.get("pill_text", "◆ " + pct_txt)), (" · " + tr("Recalculating…")) if _prep_odds_busy else ""]
+		blbl.text = "%s%s" % [str(fmt.get("pill_text", "◆ " + pct_txt)), (" · " + _tr("ui.fight.recalculating")) if _prep_odds_busy else ""]
 		blbl.add_theme_color_override("font_color", Color("#F4E5C0"))
 		TooltipLayer.set_tip(badge, {
-			"title": tr("Foreseen Fight Odds (%s)") % pct_txt,
+			"title": _tr("ui.fight.foreseen_fight_odds", {"p0": pct_txt}),
 			"fact": str(fmt.get("fact_text", "")),
-			"summary": tr("Simulated trial fights using your current preparation."),
+			"summary": _tr("ui.fight.simulated_trial_fights_using_your_current_pr"),
 			"lines": Array(fmt.get("tooltip_lines", [])),
 		})
 	else:
@@ -979,9 +991,9 @@ func _build_fight_prep_odds_panel(parent: Control) -> void:
 		blbl.text = str(qfmt.get("pill_text", "◆ Even · Ambush"))
 		blbl.add_theme_color_override("font_color", Color("#F4EEDB"))
 		TooltipLayer.set_tip(badge, {
-			"title": tr("Encounter Estimate — %s") % str(qfmt.get("band_display", "◆ Even")),
-			"fact": tr("%s — qualitative estimate only") % str(qfmt.get("sit_word", "Ambush")),
-			"summary": tr("Surprised or blind encounters show a qualitative rating band instead of numeric win odds."),
+			"title": _tr("ui.fight.encounter_estimate", {"p0": str(qfmt.get("band_display", "◆ Even"))}),
+			"fact": _tr("ui.fight.qualitative_estimate_only", {"p0": str(qfmt.get("sit_word", "Ambush"))}),
+			"summary": _tr("ui.fight.surprised_or_blind_encounters_show_a_qualita"),
 			"lines": Array(qfmt.get("tooltip_lines", [])),
 		})
 	badge.add_theme_stylebox_override(&"panel", bsb)
@@ -1001,14 +1013,14 @@ func _build_fight_prep_odds_panel(parent: Control) -> void:
 		asb.content_margin_bottom = 3
 		ab.add_theme_stylebox_override(&"panel", asb)
 		var al := Label.new()
-		al.text = tr("[↑] Alarm Array: stepped up")
+		al.text = _tr("ui.fight.alarm_array_stepped_up")
 		al.add_theme_font_size_override("font_size", 12)
 		al.add_theme_color_override("font_color", Color("#CFEFE0"))
 		ab.add_child(al)
 		TooltipLayer.set_tip(ab, {
-			"title": tr("Alarm Array Step-Up"),
-			"fact": tr("Encounter readiness upgraded"),
-			"summary": tr("Your Alarm Array warned you in time, stepping this encounter up one readiness tier."),
+			"title": _tr("ui.fight.alarm_array_step_up"),
+			"fact": _tr("ui.fight.encounter_readiness_upgraded"),
+			"summary": _tr("ui.fight.your_alarm_array_warned_you_in_time_stepping"),
 		})
 		row.add_child(ab)
 	if bool(odds.get("enemy_talisman_caution", false)):
@@ -1026,15 +1038,15 @@ func _build_fight_prep_odds_panel(parent: Control) -> void:
 		wc.add_theme_stylebox_override(&"panel", wsb)
 		var wl := Label.new()
 		wl.name = "FightPrepW6Label"
-		wl.text = tr("[!] Talisman caution")
+		wl.text = _tr("ui.fight.talisman_caution")
 		wl.add_theme_font_size_override("font_size", 12)
 		wl.add_theme_color_override("font_color", Color("#FFE4B5"))
 		wc.add_child(wl)
-		wc.accessibility_name = tr("Talisman caution: opponent may carry hidden combat seals.")
+		wc.accessibility_name = _tr("ui.fight.talisman_caution_opponent_may_carry_hidden_c")
 		TooltipLayer.set_tip(wc, {
-			"title": tr("Combat Talisman Caution"),
-			"fact": tr("Non-spoiler warning"),
-			"summary": tr("This opponent is seasoned enough to carry combat talismans or hidden seals. Exact templates and charges remain concealed."),
+			"title": _tr("ui.fight.combat_talisman_caution"),
+			"fact": _tr("ui.fight.non_spoiler_warning"),
+			"summary": _tr("ui.fight.this_opponent_is_seasoned_enough_to_carry_co"),
 		})
 		row.add_child(wc)
 
@@ -1181,8 +1193,8 @@ func _on_diagram_toggle_pressed(on: bool) -> void:
 
 func _sync_diagram_toggle_ui() -> void:
 	_diagram_toggle.set_pressed_no_signal(_show_formation_diagram)
-	_diagram_toggle.text = tr("Diagram: On") if _show_formation_diagram else tr("Diagram: Off")
-	_diagram_toggle.accessibility_name = tr("Show formation diagram, on") if _show_formation_diagram else tr("Show formation diagram, off")
+	_diagram_toggle.text = _tr("ui.fight.diagram_on") if _show_formation_diagram else _tr("ui.fight.diagram_off")
+	_diagram_toggle.accessibility_name = _tr("ui.fight.show_formation_diagram_on") if _show_formation_diagram else _tr("ui.fight.show_formation_diagram_off")
 	_diagram_toggle.custom_minimum_size = Vector2(0, 32)
 	_diagram_toggle.add_theme_font_size_override("font_size", 13)
 	var sb := StyleBoxFlat.new()
@@ -1308,17 +1320,17 @@ func _render() -> void:
 	for side in ["A", "B"]:
 		_render_column(side)
 	_clock.text = "%.1f\u00a0s" % (_t / 1000.0)
-	_pulse.text = "%s\u00a0%d" % [tr("pulse"), int(_state.pulses)]
+	_pulse.text = "%s\u00a0%d" % [_tr("ui.fight.pulse"), int(_state.pulses)]
 	_syncing = true
 	_scrub.value = _t
 	_syncing = false
 	_time.text = "%.1f / %.1f\u00a0s" % [_t / 1000.0, float(_pb.end_ms) / 1000.0]
-	_play.text = tr("Pause") if _playing else tr("Play")
-	_playback_state.text = tr("Ended") if ended() else (tr("Playing") if _playing else tr("Paused"))
+	_play.text = _tr("ui.fight.pause") if _playing else _tr("ui.fight.play")
+	_playback_state.text = _tr("ui.fight.ended") if ended() else (_tr("ui.fight.playing") if _playing else _tr("ui.fight.paused"))
 	if ended():
 		var w: String = str(_fight.get("winner", ""))
-		var who: String = tr("you won") if w == "A" else (tr("you lost") if w == "B" else tr("no winner"))
-		_result.text = "%s: %s" % [tr(str(_fight.get("ending", "")).capitalize()), who]
+		var who: String = _tr("ui.fight.you_won") if w == "A" else (_tr("ui.fight.you_lost") if w == "B" else _tr("ui.fight.no_winner"))
+		_result.text = "%s: %s" % [_t_dyn(str(_fight.get("ending", "")).capitalize()), who]
 	else:
 		_result.text = ""
 	_back.visible = ended()
@@ -1375,25 +1387,25 @@ func _render_column(side: String) -> void:
 		var rem_s: float = maxf(0.0, (float(pb_wu.until_ms) - _t) / 1000.0)
 		var prog: float = float(pb_wu.progress)
 		var wu_lines: Array = [
-			tr("Spiritual Power paid: %s") % _amount(float(pb_wu.qi_paid)),
-			tr("Remaining channel: %.1f s") % rem_s,
-			tr("Interrupted on stun/down: costs are unrefunded and pb_ready_cd resets."),
+			_tr("ui.fight.spiritual_power_paid", {"p0": _amount(float(pb_wu.qi_paid))}),
+			_tr("ui.fight.remaining_channel_s", {"p0": ("%.1f" % (rem_s))}),
+			_tr("ui.fight.interrupted_on_stun_down_costs_are_unrefunde"),
 		]
 		if float(pb_wu.hp_blood) > 0.0:
-			wu_lines.insert(1, tr("Blood-Essence paid: −%s HP") % _amount(float(pb_wu.hp_blood)))
+			wu_lines.insert(1, _tr("ui.fight.blood_essence_paid_hp", {"p0": _amount(float(pb_wu.hp_blood))}))
 		status.append({
 			"key": "pb_windup:" + side,
 			"icon": null,
 			"count": "%.1fs" % rem_s,
 			"polarity": "neutral",
-			"short": tr("PB Windup"),
+			"short": _tr("ui.fight.pb_windup"),
 			"tint": PB_WINDUP_FILL,
 			"progress": prog,
 			"progress_color": PB_WINDUP_FILL,
 			"tip": {
-				"title": tr("Phù Bảo Channel (pb_windup)"),
+				"title": _tr("ui.fight.phu_bao_channel_pb_windup"),
 				"fact": "%.0f%% · %.1f s left" % [prog * 100.0, rem_s],
-				"summary": tr("Channeling a higher-tier Phù Bảo seal."),
+				"summary": _tr("ui.fight.channeling_a_higher_tier_phu_bao_seal"),
 				"lines": wu_lines,
 			},
 		})
@@ -1403,7 +1415,7 @@ func _render_column(side: String) -> void:
 		status.append(_effect_chip(side, eid, int(st.effects[eid]), st.bank.get(eid, null)))
 	_set_chips(col.status, status)
 	_render_talisman_tiles(side, col, info)
-	col.down.text = tr("DOWN") if bool(st.down) else ""
+	col.down.text = _tr("ui.fight.down") if bool(st.down) else ""
 	if col.has("down_pill"):
 		(col.down_pill as Control).visible = bool(st.down)
 	_render_companion_strip(side, col, info, flash_ms)
@@ -1432,7 +1444,7 @@ func _render_companion_strip(side: String, col: Dictionary, info: Dictionary, fl
 				cd_lbl.text = "%.1fs" % interval_s
 			else:
 				var rem: float = maxf(0.0, interval_s - (_t - last_hit) / 1000.0)
-				cd_lbl.text = "%.1fs" % rem if rem > 0.05 else tr("Ready")
+				cd_lbl.text = "%.1fs" % rem if rem > 0.05 else _tr("ui.fight.ready")
 		var key: String = "%s:%s" % [side, cid]
 		var is_flashing: bool = false
 		if last_hit >= 0.0 and (_t - last_hit) <= flash_ms and not _effective_reduced_motion():
@@ -1463,32 +1475,32 @@ static func _reserved_amount(info: Dictionary, qi_max: float) -> float:
 
 
 func _stack_chip(side: String, el: String, tot: Dictionary, buff: bool) -> Dictionary:
-	var left: String = tr("no time limit") if float(tot.until) < 0.0 else tr("%.1f\u00a0s left") % ((float(tot.until) - _t) / 1000.0)
-	var word: String = tr("Buff") if buff else tr("Debuff")
+	var left: String = _tr("ui.fight.no_time_limit") if float(tot.until) < 0.0 else _tr("ui.fight.s_left", {"p0": ("%.1f" % (((float(tot.until) - _t) / 1000.0)))})
+	var word: String = _tr("ui.fight.buff") if buff else _tr("ui.fight.debuff")
 	return {"key": "%s:%s" % ["b" if buff else "d", el], "icon": _icon("status/%s_%s.png" % ["buff" if buff else "debuff", el]),
 		"count": str(int(round(float(tot.n)))), "polarity": "buff" if buff else "debuff", "short": _pretty(el),
-		"tip": {"title": "%s %s ×%d" % [_pretty(el), tr("stacks"), int(round(float(tot.n)))],
+		"tip": {"title": "%s %s ×%d" % [_pretty(el), _tr("ui.fight.stacks"), int(round(float(tot.n)))],
 			"fact": "%s · %s" % [word, left],
-			"summary": tr("Element stacks: each stack strengthens its holder (buff) or weakens them (debuff) by its element's rule."),
-			"lines": [tr("Counted from the record: caps and merges inside the engine are not shown yet.")]}}
+			"summary": _tr("ui.fight.element_stacks_each_stack_strengthens_its_ho"),
+			"lines": [_tr("ui.fight.counted_from_the_record_caps_and_merges_insi")]}}
 
 
 func _status_chip(sid: String, st: Dictionary) -> Dictionary:
-	var left: String = tr("no time limit") if float(st.until) < 0.0 else tr("%.1f\u00a0s left") % ((float(st.until) - _t) / 1000.0)
+	var left: String = _tr("ui.fight.no_time_limit") if float(st.until) < 0.0 else _tr("ui.fight.s_left", {"p0": ("%.1f" % (((float(st.until) - _t) / 1000.0)))})
 	return {"key": "s:" + sid, "icon": _status_icon(sid),
 		"count": str(int(round(float(st.stacks)))), "polarity": "debuff", "short": _pretty(sid),
-		"tip": {"title": _pretty(sid), "fact": "%s ×%d · %s" % [tr("Status"), int(round(float(st.stacks))), left],
-			"summary": tr("A status on this side (Status Catalogue).")}}
+		"tip": {"title": _pretty(sid), "fact": "%s ×%d · %s" % [_tr("ui.fight.status"), int(round(float(st.stacks))), left],
+			"summary": _tr("ui.fight.a_status_on_this_side_status_catalogue")}}
 
 
 func _effect_chip(side: String, eid: String, n: int, bank: Variant) -> Dictionary:
 	var info: Dictionary = _effect_info(side, eid)
-	var lines: Array = [tr("Fired %d times so far") % n]
+	var lines: Array = [_tr("ui.fight.fired_times_so_far", {"p0": n})]
 	if bank != null:
-		lines.append(tr("Stored %s") % HudReadouts.stones_text(float(bank)))
+		lines.append(_tr("ui.fight.stored", {"p0": HudReadouts.stones_text(float(bank))}))
 	return {"key": "e:" + eid, "icon": _effect_icon(eid, info),
 		"count": str(n), "polarity": "neutral", "short": str(info.name), "tint": _effect_tint(eid, str(info.name)),
-		"tip": {"title": str(info.name), "fact": tr("Effect"), "summary": str(info.rule) if str(info.rule) != "" else tr("An Effect of this side's build that has fired."),
+		"tip": {"title": str(info.name), "fact": _tr("ui.dao_do.effect"), "summary": str(info.rule) if str(info.rule) != "" else _tr("ui.fight.an_effect_of_this_side_s_build_that_has_fire"),
 			"lines": lines}}
 
 
@@ -1641,71 +1653,71 @@ func _line(r: Dictionary) -> String:
 		"n": str(int(v[0])) if v.size() > 0 else "0"}
 	match str(r.kind):
 		"art":
-			return tr("{t}  {who} ◈ {art}").format(slots)
+			return _tr("ui.fight.label").format(slots)
 		"hit":
 			slots.art = slots.art if str(r.art) != "" else _hit_kind_name(str(r.get("hit_kind", "")))
-			return tr("{t}  {who} hits with {art}:\u00a0{dealt}").format(slots)
+			return _tr("ui.fight.hits_with").format(slots)
 		"tick":
-			return tr("{t}  {id} ticks on {target}:\u00a0{dealt}").format(slots)
+			return _tr("ui.fight.ticks_on").format(slots)
 		"qi_tick":
 			slots.n = _amount(float(v[0]) if v.size() > 0 else 0.0)
-			return tr("{t}  {who}: {id} drains {n} linh lực from {target}").format(slots)
+			return _tr("ui.fight.drains_linh_luc_from").format(slots)
 		"soul":
 			slots.qi = _amount(float(v[1]) if v.size() > 1 else 0.0)
-			return tr("{t}  Soul hit on {target}: −{dealt} health, −{qi} linh lực").format(slots)
+			return _tr("ui.fight.soul_hit_on_health_linh_luc").format(slots)
 		"reflect":
-			return tr("{t}  {who} reflects {dealt} back at {target}").format(slots)
+			return _tr("ui.fight.reflects_back_at").format(slots)
 		"return":
-			return tr("{t}  {who} strikes back at {target}:\u00a0{dealt}").format(slots)
+			return _tr("ui.fight.strikes_back_at").format(slots)
 		"step":
-			return tr("{t}  {who}: {art} reaches step\u00a0{n}").format(slots)
+			return _tr("ui.fight.reaches_step").format(slots)
 		"empower":
-			return tr("{t}  {who}: {art} ◆ empowered").format(slots)
+			return _tr("ui.fight.empowered").format(slots)
 		"feed":
 			slots.to = _slot_art(str(r.side), int(v[1]) if v.size() > 1 else -1)
 			slots.s = "%.1f" % ((float(v[2]) if v.size() > 2 else 0.0) / 1000.0)
 			slots.art = _slot_art(str(r.side), int(v[0]) if v.size() > 0 else -1)
-			return tr("{t}  {who}: {art} feeds {to}  −{s}\u00a0s").format(slots)
+			return _tr("ui.fight.feeds_s").format(slots)
 		"stacks":
-			slots.kind = tr("buff") if v.size() > 2 and float(v[2]) > 0.5 else tr("debuff")
-			return tr("{t}  {who}: +{n} {id} {kind} on {target}").format(slots)
+			slots.kind = _tr("ui.fight.buff_2") if v.size() > 2 and float(v[2]) > 0.5 else _tr("ui.fight.debuff_2")
+			return _tr("ui.fight.on_2").format(slots)
 		"status":
-			return tr("{t}  {who}: {id} ×{n} on {target}").format(slots)
+			return _tr("ui.fight.on_3").format(slots)
 		"cleanse":
-			return tr("{t}  {who} cleanses {n} stacks").format(slots)
+			return _tr("ui.fight.cleanses_stacks").format(slots)
 		"effect":
 			slots.id = str(_effect_info(str(r.side), str(r.art)).name)
-			return tr("{t}  {who}: {id} fires").format(slots)
+			return _tr("ui.fight.fires").format(slots)
 		"bank":
 			slots.id = str(_effect_info(str(r.side), str(r.art)).name)
 			slots.n = HudReadouts.stones_text(float(v[0]) if v.size() > 0 else 0.0)
-			return tr("{t}  {who}: {id} stores\u00a0{n}").format(slots)
+			return _tr("ui.fight.stores").format(slots)
 		"cull":
-			return tr("{t}  {who} culls").format(slots)
+			return _tr("ui.fight.culls").format(slots)
 		"down":
-			return tr("{t}  {who} is down").format(slots)
+			return _tr("ui.fight.is_down").format(slots)
 		"overload":
-			return tr("{t}  [!] {who}: {note}").format({"t": slots.t, "who": slots.who, "note": str(r.get("text", tr("Swarm Overload")))})
+			return _tr("ui.fight.label_2").format({"t": slots.t, "who": slots.who, "note": str(r.get("text", _tr("alert.swarm_overload.title")))})
 		"pb_start":
 			var qi_p: float = float(v[0]) if v.size() > 0 else 0.0
 			var hp_b: float = float(v[1]) if v.size() > 1 else 0.0
 			var wu_until: float = float(v[2]) / 1000.0 if v.size() > 2 else 0.0
 			var hp_part: String = (", −%s Blood-Essence" % _amount(hp_b)) if hp_b > 0.0 else ""
-			return tr("{t}  {who} channels Phù Bảo (−{qi} linh lực{hp_part}, completes at {until}\u00a0s)").format({
+			return _tr("ui.fight.channels_phu_bao_linh_luc_completes_at_s").format({
 				"t": slots.t, "who": slots.who, "qi": _amount(qi_p), "hp_part": hp_part, "until": "%.1f" % wu_until})
 		"pb_interrupt":
 			var ready_s: float = float(v[0]) / 1000.0 if v.size() > 0 else 0.0
-			return tr("{t}  {who}'s Phù Bảo channel interrupted (costs unrefunded; ready at {ready}\u00a0s)").format({
+			return _tr("ui.fight.s_phu_bao_channel_interrupted_costs_unrefund").format({
 				"t": slots.t, "who": slots.who, "ready": "%.1f" % ready_s})
 		"talisman":
-			return tr("{t}  {who} triggers {art}").format(slots)
+			return _tr("ui.fight.triggers").format(slots)
 		"heal", "heal_restored":
 			var hamt: float = float(r.get("amount", float(v[0]) if v.size() > 0 else 0.0))
-			return tr("{t}  {who} restores +{n} health").format({"t": slots.t, "who": slots.who, "n": _amount(hamt)})
+			return _tr("ui.fight.restores_health").format({"t": slots.t, "who": slots.who, "n": _amount(hamt)})
 		"pulse":
-			return tr("{t}  {who}: pulse").format(slots)
+			return _tr("ui.fight.pulse_2").format(slots)
 	slots.kind = str(r.kind)
-	return tr("{t}  {who}: {kind}").format(slots)
+	return _tr("ui.fight.label_3").format(slots)
 
 
 ## A Summary entry's line: a fired art with what its hits dealt; a folded entry with its count and total.
@@ -1715,19 +1727,19 @@ func _entry_text(e: Dictionary) -> String:
 		"dealt": _amount(float(e.total)), "n": str(int(e.count)), "hits": str(int(e.hits))}
 	if str(e.kind) == "art":
 		if int(e.hits) > 1:
-			return tr("{t}  {who} ◈ {art}:\u00a0{dealt} in {hits}\u00a0hits").format(slots)
+			return _tr("ui.fight.in_hits").format(slots)
 		if int(e.hits) == 1:
-			return tr("{t}  {who} ◈ {art}:\u00a0{dealt}").format(slots)
-		return tr("{t}  {who} ◈ {art}").format(slots)
+			return _tr("ui.fight.label_4").format(slots)
+		return _tr("ui.fight.label").format(slots)
 	if int(e.count) > 1:
 		if FightLog.DEALT_AT.has(str(e.kind)):
 			if str(e.kind) == "hit":
 				slots.name = _hit_kind_name(str(e.hit_kind)) if str(e.art) == "" else slots.art
 			else:
 				slots.name = _pretty(str(e.art))
-			return tr("{t}  {who}: {name} ×{n}, {dealt} total").format(slots)
+			return _tr("ui.fight.total").format(slots)
 		slots.line = _line(rows[int(e.rows[0])]).substr(7)   # the first repeat's line without its time
-		return tr("{t}  {line}  ×{n}").format(slots)
+		return _tr("ui.fight.label_5").format(slots)
 	return _line(rows[int(e.rows[0])])
 
 
@@ -1744,12 +1756,12 @@ func _pulse_text(e: Dictionary) -> String:
 		var by_type: PackedStringArray = []
 		for label in s.dealt:
 			by_type.append("%s %s" % [_type_name(str(label)), _amount(float(s.dealt[label]))])
-		var slots := {"who": _who(side), "arts": ", ".join(arts) if not arts.is_empty() else tr("no art fired"),
+		var slots := {"who": _who(side), "arts": ", ".join(arts) if not arts.is_empty() else _tr("ui.fight.no_art_fired"),
 			"dealt": _amount(float(s.total)), "types": ", ".join(by_type),
 			"hp": _amount(maxf(0.0, float(s.hp))) if bool(s.seen) else "?", "qi": _amount(maxf(0.0, float(s.qi))) if bool(s.seen) else "?"}
-		var tpl: String = tr("{who}: {arts} · after {hp} health, {qi} linh lực")
+		var tpl: String = _tr("ui.fight.after_health_linh_luc")
 		if not by_type.is_empty():
-			tpl = tr("{who}: {arts} · dealt {dealt} ({types}) · after {hp} health, {qi} linh lực")
+			tpl = _tr("ui.fight.dealt_after_health_linh_luc")
 		parts.append(tpl.format(slots))
 	return "%5.1f  %s" % [float(e.t_ms) / 1000.0, "  │  ".join(parts)]
 
@@ -1758,30 +1770,30 @@ func _pulse_text(e: Dictionary) -> String:
 func _result_line() -> String:
 	var res: Dictionary = FightLog.result(_fight, _type_of(), 3, float(_cfg.get("log", {}).get("qi_low_share", 0.5)))
 	var w: String = str(res.winner)
-	var who: String = tr("you won") if w == "A" else (tr("you lost") if w == "B" else tr("no winner"))
-	var head: String = tr("{ending} at {s}\u00a0s: {result}").format({"ending": tr(str(res.ending).capitalize()),
+	var who: String = _tr("ui.fight.you_won") if w == "A" else (_tr("ui.fight.you_lost") if w == "B" else _tr("ui.fight.no_winner"))
+	var head: String = _tr("ui.fight.at_s").format({"ending": _t_dyn(str(res.ending).capitalize()),
 		"s": "%.1f" % float(res.seconds), "result": who})
 	var subj: String = str(res.subject)
-	var whose: String = tr("your") if subj == "A" else tr("{name}'s").format({"name": str(_fight.b.name)})
+	var whose: String = _tr("ui.fight.your") if subj == "A" else _tr("ui.fight.s").format({"name": str(_fight.b.name)})
 	var said: PackedStringArray = []
 	for r in res.reasons:
 		match str(r.key):
 			"qi_low":
-				said.append(tr("{whose} linh lực was below the cheapest art's cost for {share}\u00a0% of the fight").format(
+				said.append(_tr("ui.fight.linh_luc_was_below_the_cheapest_art_s_cost_f").format(
 					{"whose": whose, "share": "%d" % roundi(float(r.share) * 100.0)}))
 			"taken_share":
-				said.append(tr("{share}\u00a0% of the damage {who} took was {label}").format(
+				said.append(_tr("ui.fight.of_the_damage_took_was").format(
 					{"share": "%d" % roundi(float(r.share) * 100.0), "who": _who(subj), "label": _type_name(str(r.label))}))
 			"top_source":
 				var src: String = str(r.art)
 				var src_name: String = _art_name(str(r.side), src)
 				if src == "" or src == "basic":
-					src_name = tr("Basic attacks")
+					src_name = _tr("ui.fight.basic_attacks")
 				elif src.contains(":"):
 					src_name = _pretty(src.get_slice(":", 1))
-				said.append(tr("{art} dealt {share}\u00a0% of it").format({"art": src_name, "share": "%d" % roundi(float(r.share) * 100.0)}))
+				said.append(_tr("ui.fight.dealt_of_it").format({"art": src_name, "share": "%d" % roundi(float(r.share) * 100.0)}))
 			"dealt_taken":
-				said.append(tr("{who} dealt {dealt} and took {taken}").format(
+				said.append(_tr("ui.fight.dealt_and_took").format(
 					{"who": _who(subj), "dealt": _amount(float(r.dealt)), "taken": _amount(float(r.taken))}))
 	if said.is_empty():
 		return head + "."
@@ -1843,60 +1855,60 @@ func _line_bbcode(r: Dictionary) -> String:
 			return "%s [color=#7A6240]◈[/color] %s" % [who_bb, _bb_name(art_raw)]
 		"hit":
 			var nm: String = art_raw if str(r.art) != "" else _hit_kind_name(str(r.get("hit_kind", "")))
-			return "%s %s %s:\u00a0%s" % [who_bb, _bb_muted(tr("hits with")), _bb_name(nm), _bb_dmg(dealt_raw)]
+			return "%s %s %s:\u00a0%s" % [who_bb, _bb_muted(_tr("ui.fight.hits_with_2")), _bb_name(nm), _bb_dmg(dealt_raw)]
 		"tick":
-			return "%s %s %s:\u00a0%s" % [_bb_name(id_raw), _bb_muted(tr("ticks on")), tgt_bb, _bb_dmg(dealt_raw)]
+			return "%s %s %s:\u00a0%s" % [_bb_name(id_raw), _bb_muted(_tr("ui.fight.ticks_on_2")), tgt_bb, _bb_dmg(dealt_raw)]
 		"qi_tick":
 			var qn: String = _amount(float(v[0]) if v.size() > 0 else 0.0)
-			return "%s: %s %s [b][color=#1F5498]%s[/color][/b] %s %s" % [who_bb, _bb_name(id_raw), _bb_muted(tr("drains")), _bb_esc(qn), _bb_muted(tr("linh lực from")), tgt_bb]
+			return "%s: %s %s [b][color=#1F5498]%s[/color][/b] %s %s" % [who_bb, _bb_name(id_raw), _bb_muted(_tr("ui.fight.drains")), _bb_esc(qn), _bb_muted(_tr("ui.fight.linh_luc_from")), tgt_bb]
 		"soul":
 			var qi_raw: String = _amount(float(v[1]) if v.size() > 1 else 0.0)
-			return "%s %s: %s %s, [b][color=#1F5498]−%s[/color][/b] %s" % [_bb_name(tr("Soul hit on")), tgt_bb, _bb_dmg("−" + dealt_raw), _bb_muted(tr("health")), _bb_esc(qi_raw), _bb_muted(tr("linh lực"))]
+			return "%s %s: %s %s, [b][color=#1F5498]−%s[/color][/b] %s" % [_bb_name(_tr("ui.fight.soul_hit_on")), tgt_bb, _bb_dmg("−" + dealt_raw), _bb_muted(_tr("ui.fight.health")), _bb_esc(qi_raw), _bb_muted(_tr("ui.fight.linh_luc"))]
 		"reflect":
-			return "%s %s %s %s %s" % [who_bb, _bb_muted(tr("reflects")), _bb_dmg(dealt_raw), _bb_muted(tr("back at")), tgt_bb]
+			return "%s %s %s %s %s" % [who_bb, _bb_muted(_tr("ui.fight.reflects")), _bb_dmg(dealt_raw), _bb_muted(_tr("ui.fight.back_at")), tgt_bb]
 		"return":
-			return "%s %s %s:\u00a0%s" % [who_bb, _bb_muted(tr("strikes back at")), tgt_bb, _bb_dmg(dealt_raw)]
+			return "%s %s %s:\u00a0%s" % [who_bb, _bb_muted(_tr("ui.fight.strikes_back_at_2")), tgt_bb, _bb_dmg(dealt_raw)]
 		"step":
-			return "%s: %s %s [b][color=#6E4600]%s[/color][/b]" % [who_bb, _bb_name(art_raw), _bb_muted(tr("reaches step")), _bb_esc(n_raw)]
+			return "%s: %s %s [b][color=#6E4600]%s[/color][/b]" % [who_bb, _bb_name(art_raw), _bb_muted(_tr("ui.fight.reaches_step_2")), _bb_esc(n_raw)]
 		"empower":
-			return "%s: %s [b][color=#8A5A10]◆ %s[/color][/b]" % [who_bb, _bb_name(art_raw), _bb_esc(tr("empowered"))]
+			return "%s: %s [b][color=#8A5A10]◆ %s[/color][/b]" % [who_bb, _bb_name(art_raw), _bb_esc(_tr("ui.fight.empowered_2"))]
 		"feed":
 			var from_nm: String = _slot_art(side, int(v[0]) if v.size() > 0 else -1)
 			var to_nm: String = _slot_art(side, int(v[1]) if v.size() > 1 else -1)
 			var sec_s: String = "%.1f" % ((float(v[2]) if v.size() > 2 else 0.0) / 1000.0)
-			return "%s: %s %s %s [b][color=#245C8C]−%s\u00a0s[/color][/b]" % [who_bb, _bb_name(from_nm), _bb_muted(tr("feeds")), _bb_name(to_nm), _bb_esc(sec_s)]
+			return "%s: %s %s %s [b][color=#245C8C]−%s\u00a0s[/color][/b]" % [who_bb, _bb_name(from_nm), _bb_muted(_tr("ui.fight.feeds")), _bb_name(to_nm), _bb_esc(sec_s)]
 		"stacks":
 			var is_buff: bool = v.size() > 2 and float(v[2]) > 0.5
-			var skind: String = tr("buff") if is_buff else tr("debuff")
+			var skind: String = _tr("ui.fight.buff_2") if is_buff else _tr("ui.fight.debuff_2")
 			var sc: String = ("1B5A8C" if _colourblind else "1E6B3A") if is_buff else ("A34000" if _colourblind else "8C2318")
-			return "%s: [b][color=#%s]+%s[/color][/b] %s %s %s %s" % [who_bb, sc, _bb_esc(n_raw), _bb_name(id_raw), _bb_muted(skind), _bb_muted(tr("on")), tgt_bb]
+			return "%s: [b][color=#%s]+%s[/color][/b] %s %s %s %s" % [who_bb, sc, _bb_esc(n_raw), _bb_name(id_raw), _bb_muted(skind), _bb_muted(_tr("ui.fight.on_4")), tgt_bb]
 		"status":
 			var st_hex: String = "A34000" if _colourblind else "8C2318"
-			return "%s: %s [b][color=#%s]×%s[/color][/b] %s %s" % [who_bb, _bb_name(id_raw), st_hex, _bb_esc(n_raw), _bb_muted(tr("on")), tgt_bb]
+			return "%s: %s [b][color=#%s]×%s[/color][/b] %s %s" % [who_bb, _bb_name(id_raw), st_hex, _bb_esc(n_raw), _bb_muted(_tr("ui.fight.on_4")), tgt_bb]
 		"cleanse":
 			var cl_hex: String = "1B5A8C" if _colourblind else "1E6B3A"
-			return "%s %s [b][color=#%s]%s[/color][/b] %s" % [who_bb, _bb_muted(tr("cleanses")), cl_hex, _bb_esc(n_raw), _bb_muted(tr("stacks"))]
+			return "%s %s [b][color=#%s]%s[/color][/b] %s" % [who_bb, _bb_muted(_tr("ui.fight.cleanses")), cl_hex, _bb_esc(n_raw), _bb_muted(_tr("ui.fight.stacks"))]
 		"effect":
 			var en: String = str(_effect_info(side, str(r.art)).name)
-			return "%s: %s %s" % [who_bb, _bb_name(en), _bb_muted(tr("fires"))]
+			return "%s: %s %s" % [who_bb, _bb_name(en), _bb_muted(_tr("ui.fight.fires_2"))]
 		"bank":
 			var bn: String = str(_effect_info(side, str(r.art)).name)
 			var bv: String = HudReadouts.stones_text(float(v[0]) if v.size() > 0 else 0.0)
-			return "%s: %s %s [b][color=#6E4600]%s[/color][/b]" % [who_bb, _bb_name(bn), _bb_muted(tr("stores")), _bb_esc(bv)]
+			return "%s: %s %s [b][color=#6E4600]%s[/color][/b]" % [who_bb, _bb_name(bn), _bb_muted(_tr("ui.fight.stores_2")), _bb_esc(bv)]
 		"cull":
 			var cu_hex: String = "8F3500" if _colourblind else "84191B"
-			return "%s [b][color=#%s]%s[/color][/b]" % [who_bb, cu_hex, _bb_esc(tr("culls"))]
+			return "%s [b][color=#%s]%s[/color][/b]" % [who_bb, cu_hex, _bb_esc(_tr("ui.fight.culls_2"))]
 		"down":
 			var dn_hex: String = "8F3500" if _colourblind else "84191B"
-			return "%s [b][color=#%s]%s[/color][/b]" % [who_bb, dn_hex, _bb_esc(tr("is down"))]
+			return "%s [b][color=#%s]%s[/color][/b]" % [who_bb, dn_hex, _bb_esc(_tr("ui.fight.is_down_2"))]
 		"overload":
 			var ovc: String = (CB_OVERLOAD_PAPER if _colourblind else Color("#84191B")).to_html(false)
-			return "[b][color=#%s][!] %s: %s[/color][/b]" % [ovc, _bb_esc(_who(side)), _bb_esc(str(r.get("text", tr("Swarm Overload"))))]
+			return "[b][color=#%s][!] %s: %s[/color][/b]" % [ovc, _bb_esc(_who(side)), _bb_esc(str(r.get("text", _tr("alert.swarm_overload.title"))))]
 		"talisman":
-			return "%s %s %s" % [who_bb, _bb_muted(tr("triggers")), _bb_name(art_raw)]
+			return "%s %s %s" % [who_bb, _bb_muted(_tr("ui.fight.triggers_2")), _bb_name(art_raw)]
 		"heal", "heal_restored":
 			var hamt_bb: float = float(r.get("amount", float(v[0]) if v.size() > 0 else 0.0))
-			return "%s %s %s %s" % [who_bb, _bb_muted(tr("restores")), _bb_dmg("+" + _amount(hamt_bb), true), _bb_muted(tr("health"))]
+			return "%s %s %s %s" % [who_bb, _bb_muted(_tr("ui.fight.restores")), _bb_dmg("+" + _amount(hamt_bb), true), _bb_muted(_tr("ui.fight.health"))]
 	var plain: String = _line(r)
 	var body: String = plain.substr(7) if plain.length() > 7 else plain
 	return "[color=#%s]%s[/color]" % [_side_paper(side).to_html(false), _bb_esc(body)]
@@ -1910,14 +1922,14 @@ func _entry_bbcode(e: Dictionary, mark_bb: String) -> String:
 	var dealt_raw: String = _amount(float(e.total))
 	if str(e.kind) == "art":
 		if int(e.hits) > 1:
-			return "%s%s [color=#7A6240]◈[/color] %s:\u00a0%s %s" % [mark_bb, who_bb, _bb_name(art_raw), _bb_dmg(dealt_raw), _bb_muted(tr("in %d\u00a0hits") % int(e.hits))]
+			return "%s%s [color=#7A6240]◈[/color] %s:\u00a0%s %s" % [mark_bb, who_bb, _bb_name(art_raw), _bb_dmg(dealt_raw), _bb_muted(_tr("ui.fight.in_hits_2", {"p0": int(e.hits)}))]
 		if int(e.hits) == 1:
 			return "%s%s [color=#7A6240]◈[/color] %s:\u00a0%s" % [mark_bb, who_bb, _bb_name(art_raw), _bb_dmg(dealt_raw)]
 		return "%s%s [color=#7A6240]◈[/color] %s" % [mark_bb, who_bb, _bb_name(art_raw)]
 	if int(e.count) > 1:
 		if FightLog.DEALT_AT.has(str(e.kind)):
 			var nm: String = (_hit_kind_name(str(e.hit_kind)) if str(e.art) == "" else art_raw) if str(e.kind) == "hit" else _pretty(str(e.art))
-			return "%s%s: %s %s, %s %s" % [mark_bb, who_bb, _bb_name(nm), _bb_muted("×%d" % int(e.count)), _bb_dmg(dealt_raw), _bb_muted(tr("total"))]
+			return "%s%s: %s %s, %s %s" % [mark_bb, who_bb, _bb_name(nm), _bb_muted("×%d" % int(e.count)), _bb_dmg(dealt_raw), _bb_muted(_tr("ui.fight.total_2"))]
 		return "%s%s  %s" % [mark_bb, _line_bbcode(rows[int(e.rows[0])]), _bb_muted("×%d" % int(e.count))]
 	return "%s%s" % [mark_bb, _line_bbcode(rows[int(e.rows[0])])]
 
@@ -1931,15 +1943,15 @@ func _pulse_bbcode(e: Dictionary, mark_bb: String) -> String:
 		var arts: PackedStringArray = []
 		for id in s.arts:
 			arts.append(_bb_name(_art_name(side, str(id))) + (_bb_muted(" ×%d" % int(s.arts[id])) if int(s.arts[id]) > 1 else ""))
-		var arts_bb: String = ", ".join(arts) if not arts.is_empty() else _bb_muted(tr("no art fired"))
+		var arts_bb: String = ", ".join(arts) if not arts.is_empty() else _bb_muted(_tr("ui.fight.no_art_fired"))
 		var by_type: PackedStringArray = []
 		for label in s.dealt:
 			by_type.append("%s %s" % [_type_name(str(label)), _amount(float(s.dealt[label]))])
 		var hp_s: String = _amount(maxf(0.0, float(s.hp))) if bool(s.seen) else "?"
 		var qi_s: String = _amount(maxf(0.0, float(s.qi))) if bool(s.seen) else "?"
-		var after_bb: String = _bb_muted("· %s %s %s, %s %s" % [tr("after"), hp_s, tr("health"), qi_s, tr("linh lực")])
+		var after_bb: String = _bb_muted("· %s %s %s, %s %s" % [_tr("ui.fight.after"), hp_s, _tr("ui.fight.health"), qi_s, _tr("ui.fight.linh_luc")])
 		if not by_type.is_empty():
-			parts.append("%s: %s · %s %s %s %s" % [_bb_who(side), arts_bb, _bb_muted(tr("dealt")), _bb_dmg(_amount(float(s.total))), _bb_muted("(%s)" % ", ".join(by_type)), after_bb])
+			parts.append("%s: %s · %s %s %s %s" % [_bb_who(side), arts_bb, _bb_muted(_tr("ui.fight.dealt")), _bb_dmg(_amount(float(s.total))), _bb_muted("(%s)" % ", ".join(by_type)), after_bb])
 		else:
 			parts.append("%s: %s %s" % [_bb_who(side), arts_bb, after_bb])
 	return "%s%s" % [mark_bb, "  [color=#786A56]│[/color]  ".join(parts)]
@@ -1970,7 +1982,7 @@ func _render_log() -> void:
 			"is_result": true,
 		})
 	if _is_blind_fight():
-		var blind_plain: String = tr("  Blind encounter: Fight Preparation talismans are OFF (Blind · Prep OFF). Phù Bảo follows your persistent Blind-Fight Auto-Arm setting.")
+		var blind_plain: String = _tr("ui.fight.blind_encounter_fight_preparation_talismans")
 		lines.append({
 			"id": "blind_notice",
 			"text": blind_plain,
@@ -1978,7 +1990,7 @@ func _render_log() -> void:
 			"bg": Color("#E6D7B6", 0.65),
 			"time": "",
 			"side_accent": Color("#8A6D3B"),
-			"bbcode": "[color=#5C3B00][b]%s[/b] %s[/color]" % [_bb_esc(tr("Blind encounter:")), _bb_esc(tr("Fight Preparation talismans are OFF (Blind · Prep OFF). Phù Bảo follows your persistent Blind-Fight Auto-Arm setting."))],
+			"bbcode": "[color=#5C3B00][b]%s[/b] %s[/color]" % [_bb_esc(_tr("ui.fight.blind_encounter")), _bb_esc(_tr("ui.fight.fight_preparation_talismans_are_off_blind_pr"))],
 		})
 	var overload_colour: Color = Color("#84191B") if not _colourblind else CB_OVERLOAD_PAPER
 	var overload_idx: int = 0
@@ -2063,7 +2075,7 @@ func _expansion(e: Dictionary) -> Array:
 			if str(r.kind) != "hit":
 				continue
 			var v: Array = Array(r.values)
-			var tpl: String = tr("{before} before defence, {dealt} dealt; {target} at {hp} health. The defence steps are not recorded yet.")
+			var tpl: String = _tr("ui.fight.before_defence_dealt_at_health_the_defence_s")
 			out.append({"row": int(i), "side": str(r.side), "text": tpl.format({"before": _amount(float(v[0]) if v.size() > 0 else 0.0),
 				"dealt": _amount(FightLog.dealt(r)), "target": _who(FightPlayback.foe_of(str(r.side))),
 				"hp": _amount(float(v[2]) if v.size() > 2 else 0.0)})})
@@ -2109,7 +2121,7 @@ func toggle_art_filter(side: String, art_id: String, art_name: String = "") -> v
 		return
 	var disp: String = art_name if art_name != "" else _art_name(side, art_id)
 	_art_filter = {"side": side, "art_id": art_id, "art_name": disp}
-	_art_filter_label.text = tr("Showing only %s") % disp
+	_art_filter_label.text = _tr("ui.fight.showing_only", {"p0": disp})
 	_art_filter_banner.visible = true
 	_sync_art_slot_selection()
 	_log_key = ""
@@ -2295,7 +2307,7 @@ func _rebuild_hit_breakdown() -> void:
 
 	var sub_lbl := Label.new()
 	sub_lbl.name = "HitBreakdownSubtitle"
-	sub_lbl.text = "%.2f\u00a0s · %s %s" % [t_ms / 1000.0, dtype_label, tr("damage")]
+	sub_lbl.text = "%.2f\u00a0s · %s %s" % [t_ms / 1000.0, dtype_label, _tr("ui.fight.damage")]
 	sub_lbl.add_theme_font_size_override("font_size", 12)
 	sub_lbl.add_theme_color_override("font_color", BREAKDOWN_SUBTITLE)
 	htitles.add_child(sub_lbl)
@@ -2303,7 +2315,7 @@ func _rebuild_hit_breakdown() -> void:
 	var close_btn := Button.new()
 	close_btn.name = "HitBreakdownCloseBtn"
 	close_btn.text = "×"
-	close_btn.accessibility_name = tr("Close hit breakdown")
+	close_btn.accessibility_name = _tr("ui.fight.close_hit_breakdown")
 	close_btn.custom_minimum_size = Vector2(32, 32)
 	close_btn.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	close_btn.add_theme_font_size_override("font_size", 18)
@@ -2320,7 +2332,7 @@ func _rebuild_hit_breakdown() -> void:
 	close_btn.add_theme_stylebox_override(&"pressed", csb)
 	for ck in [&"font_color", &"font_hover_color", &"font_pressed_color", &"font_focus_color"]:
 		close_btn.add_theme_color_override(ck, BREAKDOWN_TITLE)
-	TooltipLayer.set_tip(close_btn, tr("Close hit breakdown (Esc)"))
+	TooltipLayer.set_tip(close_btn, _tr("ui.fight.close_hit_breakdown_esc"))
 	close_btn.pressed.connect(close_hit_breakdown)
 	hrow.add_child(close_btn)
 
@@ -2380,27 +2392,27 @@ func _rebuild_hit_breakdown() -> void:
 		d.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		rows_box.add_child(d)
 
-	add_step.call(tr("Incoming (after offence and crit)"), _amount(raw_in))
+	add_step.call(_tr("ui.fight.incoming_after_offence_and_crit"), _amount(raw_in))
 	add_div.call()
-	add_step.call(tr("Stopped by resistance and block"), "−%s" % _amount(stopped))
+	add_step.call(_tr("ui.fight.stopped_by_resistance_and_block"), "−%s" % _amount(stopped))
 	if has_shields:
 		add_div.call()
-		add_step.call(tr("Soaked by ward shields"), "−%s" % _amount(ward_sh))
+		add_step.call(_tr("ui.fight.soaked_by_ward_shields"), "−%s" % _amount(ward_sh))
 		add_div.call()
-		add_step.call(tr("Soaked by the body shield"), "−%s" % _amount(body_sh))
+		add_step.call(_tr("ui.fight.soaked_by_the_body_shield"), "−%s" % _amount(body_sh))
 	add_div.call(1.5, Color(0.541, 0.451, 0.333, 0.72))
 	var loss_col: Color = Color("#8F3500") if _colourblind else Color("#84191B")
-	add_step.call(tr("Health lost"), _amount(hp_lost), BREAKDOWN_INK, 14, loss_col, "HitBreakdownTotalRow")
+	add_step.call(_tr("ui.fight.health_lost"), _amount(hp_lost), BREAKDOWN_INK, 14, loss_col, "HitBreakdownTotalRow")
 	if has_drain:
 		add_div.call()
-		add_step.call(tr("Linh lực paid to the ward (drain)"), _amount(drain), BREAKDOWN_MUTED, 12)
+		add_step.call(_tr("ui.fight.linh_luc_paid_to_the_ward_drain"), _amount(drain), BREAKDOWN_MUTED, 12)
 	if def_hp >= 0.0:
 		add_div.call()
-		add_step.call(tr("%s health after hit") % def_name, _amount(def_hp), BREAKDOWN_MUTED, 12)
+		add_step.call(_tr("ui.fight.health_after_hit", {"p0": def_name}), _amount(def_hp), BREAKDOWN_MUTED, 12)
 	if not has_shields:
 		var note_lbl := Label.new()
 		note_lbl.name = "HitBreakdownNote"
-		note_lbl.text = tr("Detailed ward and body shield splits are not recorded separately in this replay.")
+		note_lbl.text = _tr("ui.fight.detailed_ward_and_body_shield_splits_are_not")
 		note_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		note_lbl.add_theme_font_size_override("font_size", 11)
 		note_lbl.add_theme_color_override("font_color", BREAKDOWN_MUTED)
@@ -2449,24 +2461,24 @@ func _build_log_filters(parent: Control, title_row: Control) -> void:
 	var seg := HBoxContainer.new()
 	seg.add_theme_constant_override("separation", 0)
 	title_row.add_child(seg)
-	_filter_button(seg, "summary", tr("Summary"), tr("One line per event; repeats fold (click a line to open it)"), group)
-	_filter_button(seg, "full", tr("Full"), tr("One line per pulse: arts, damage by type, health and linh lực after"), group)
+	_filter_button(seg, "summary", _tr("ui.fight.summary"), _tr("ui.fight.one_line_per_event_repeats_fold_click_a_line"), group)
+	_filter_button(seg, "full", _tr("ui.fight.full"), _tr("ui.fight.one_line_per_pulse_arts_damage_by_type_healt"), group)
 	var flow := HFlowContainer.new()   # the filters: light chips by side and by kind (interaction-patterns.md)
 	flow.name = "LogFilterFlow"
 	flow.add_theme_constant_override("h_separation", 3)
 	flow.add_theme_constant_override("v_separation", 4)
 	parent.add_child(flow)
 	var show := Label.new()
-	show.text = tr("Show:")
+	show.text = _tr("ui.fight.show")
 	show.theme_type_variation = &"RowLabel"
 	show.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	flow.add_child(show)
-	_filter_button(flow, "A", tr("You"), tr("Show your lines"), null)
-	_filter_button(flow, "B", tr("Foe"), tr("Show the foe's lines"), null)
-	var names := {"damage": tr("Damage"), "arts": tr("Arts"), "companions": tr("Companions"), "stacks": tr("Stacks"), "status": tr("Status"),
-		"feeds": tr("Feeds"), "qi": tr("Linh lực")}
+	_filter_button(flow, "A", _tr("ui.fight.you"), _tr("ui.fight.show_your_lines"), null)
+	_filter_button(flow, "B", _tr("ui.fight.foe"), _tr("ui.fight.show_the_foe_s_lines"), null)
+	var names := {"damage": _tr("ui.fight.damage_2"), "arts": _tr("ui.fight.arts"), "companions": _tr("ui.fight.companions"), "stacks": _tr("ui.fight.stacks_2"), "status": _tr("ui.fight.status"),
+		"feeds": _tr("ui.fight.feeds_2"), "qi": _tr("ui.fight.linh_luc_2")}
 	for g in FightLog.FILTER_GROUPS:
-		_filter_button(flow, g, str(names[g]), tr("Show or hide {kind} lines").format({"kind": str(names[g]).to_lower()}), null)
+		_filter_button(flow, g, str(names[g]), _tr("ui.fight.show_or_hide_lines").format({"kind": str(names[g]).to_lower()}), null)
 
 
 func _filter_button(flow: Control, key: String, text: String, tip: String, grp: ButtonGroup) -> void:
@@ -2546,7 +2558,7 @@ func _amount(x: float) -> String:
 
 
 func _hit_kind_name(kind: String) -> String:
-	return tr("a companion") if kind == "companion" else tr("a basic attack")
+	return _tr("ui.fight.a_companion") if kind == "companion" else _tr("ui.fight.a_basic_attack")
 
 
 ## The art in [param side]'s slot [param i] (feeds name slots).
@@ -2554,7 +2566,7 @@ func _slot_art(side: String, i: int) -> String:
 	var arts: Array = Array((_fight.a if side == "A" else _fight.b).get("arts", []))
 	if i >= 0 and i < arts.size():
 		return _art_name(side, str(arts[i].id))
-	return tr("slot {n}").format({"n": i + 1})
+	return _tr("ui.fight.slot").format({"n": i + 1})
 
 
 # --- Overlay: floating numbers and link lines -------------------------------------------------------------------------
@@ -2675,7 +2687,7 @@ func _draw_overlay() -> void:
 func _callout_spec(g: Dictionary, alpha: float) -> Dictionary:
 	var dealt_sum: float = float(g.sum)
 	if dealt_sum > 0.0:
-		var prefix: String = tr("Hit") if bool(g.hit) else tr("Tick")
+		var prefix: String = _tr("ui.fight.hit") if bool(g.hit) else _tr("ui.fight.tick")
 		var c: Color = _hit_colour(g.row).lightened(0.18)
 		c.a = alpha
 		var hit_edge: Color = CB_DEBUFF if _colourblind else CALLOUT_HIT_BORDER
@@ -2683,7 +2695,7 @@ func _callout_spec(g: Dictionary, alpha: float) -> Dictionary:
 			"bg_color": Color(CALLOUT_BG, 0.94 * alpha), "border_color": Color(hit_edge, 0.95 * alpha),
 			"font_size": 16 if bool(g.hit) else 14}
 	var blk_edge: Color = CB_BUFF if _colourblind else CALLOUT_BLOCKED_BORDER
-	return {"text": tr("Blocked"), "text_color": Color(CALLOUT_BLOCKED_TEXT, alpha),
+	return {"text": _tr("ui.fight.blocked"), "text_color": Color(CALLOUT_BLOCKED_TEXT, alpha),
 		"bg_color": Color(CALLOUT_BG, 0.94 * alpha), "border_color": Color(blk_edge, 0.95 * alpha),
 		"font_size": 14}
 
@@ -3009,13 +3021,13 @@ func _apply_unit_frame_responsive() -> void:
 		var both_sh: bool = body_b != null and ward_b != null and body_b.visible and ward_b.visible
 		if body_b != null:
 			body_b.custom_minimum_size = Vector2(0, shield_h)
-			body_b.title = tr("Body") if both_sh else tr("Body shield")
-			body_b.note = "" if (both_sh or short) else tr("(start)")
+			body_b.title = _tr("ui.fight.body") if both_sh else _tr("ui.fight.body_shield")
+			body_b.note = "" if (both_sh or short) else _tr("ui.fight.start")
 			body_b.queue_redraw()
 		if ward_b != null:
 			ward_b.custom_minimum_size = Vector2(0, shield_h)
-			ward_b.title = tr("Ward") if both_sh else tr("Ward shield")
-			ward_b.note = "" if (both_sh or short) else tr("(start)")
+			ward_b.title = _tr("ui.fight.ward") if both_sh else _tr("ui.fight.ward_shield")
+			ward_b.note = "" if (both_sh or short) else _tr("ui.fight.start")
 			ward_b.queue_redraw()
 		var qi_b: FightStatBar = col.get("qi") as FightStatBar
 		if qi_b != null:
@@ -3049,7 +3061,7 @@ func _build_column(side: String, info: Dictionary) -> void:
 	portrait_wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	portrait_wrap.focus_mode = Control.FOCUS_ALL
 	portrait_wrap.mouse_filter = Control.MOUSE_FILTER_STOP
-	portrait_wrap.accessibility_name = "%s — %s" % [str(info.name), tr("Fighter dossier")]
+	portrait_wrap.accessibility_name = "%s — %s" % [str(info.name), _tr("ui.fight.fighter_dossier")]
 	var portrait: Control = Illustrated.medallion(ptex if ptex != null else PlaceholderArt.texture(), float(px))
 	portrait.set_anchors_preset(Control.PRESET_FULL_RECT)
 	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -3111,7 +3123,7 @@ func _build_column(side: String, info: Dictionary) -> void:
 	names.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var nm := Label.new()
 	nm.name = "FighterNameLabel"
-	nm.text = str(info.name) + ("  " + tr("(You)") if side == "A" else "")
+	nm.text = str(info.name) + ("  " + _tr("ui.fight.you_2") if side == "A" else "")
 	nm.theme_type_variation = &"WoodHeading"
 	if short:
 		nm.add_theme_font_size_override("font_size", 19)
@@ -3151,7 +3163,7 @@ func _build_column(side: String, info: Dictionary) -> void:
 	col.unit_info = unit_info
 	# Row 2 — Health bar
 	var bc: Dictionary = _cfg.get("bar_colors", {})
-	col.hp = _bar(unit_info, tr("Health"), str(bc.get("health", "#C04040")), mirror, tr("Health: at 0 this side is down."))
+	col.hp = _bar(unit_info, _tr("ui.fight.health_2"), str(bc.get("health", "#C04040")), mirror, _tr("ui.fight.health_at_0_this_side_is_down"))
 	col.hp.custom_minimum_size = Vector2(0, 24 if not short else 22)
 	col.hp.lag_enabled = true
 	col.hp.lag_hold_sec = float(_cfg.get("hp_lag_hold_ms", 150)) / 1000.0
@@ -3172,23 +3184,23 @@ func _build_column(side: String, info: Dictionary) -> void:
 	var has_ward: bool = ward_total > 0.0
 	var both_shields: bool = has_body and has_ward
 	var shield_h: int = 18 if not short else 16
-	var body_bar := _bar(shield_row, tr("Body") if both_shields else tr("Body shield"), str(bc.get("body", "#B08A5A")), mirror,
-		tr("The body shield sits over health; chaos and Soul pass it. Its drain is not in the record yet."))
+	var body_bar := _bar(shield_row, _tr("ui.fight.body") if both_shields else _tr("ui.fight.body_shield"), str(bc.get("body", "#B08A5A")), mirror,
+		_tr("ui.fight.the_body_shield_sits_over_health_chaos_and_s"))
 	body_bar.name = "BodyShieldBar"
 	body_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body_bar.custom_minimum_size = Vector2(0, shield_h)
-	body_bar.note = "" if (both_shields or short) else tr("(start)")
+	body_bar.note = "" if (both_shields or short) else _tr("ui.fight.start")
 	body_bar.visible = has_body
 	if has_body:
 		var body_max: float = body * float(_pb.max_hp[side])
 		body_bar.set_reading(body_max, body_max)
-	var ward_bar := _bar(shield_row, tr("Ward") if both_shields else tr("Ward shield"), str(bc.get("ward", "#7AB8D8")), mirror,
-		tr("Ward shields in slot order. Their soaking is not in the record yet."))
+	var ward_bar := _bar(shield_row, _tr("ui.fight.ward") if both_shields else _tr("ui.fight.ward_shield"), str(bc.get("ward", "#7AB8D8")), mirror,
+		_tr("ui.fight.ward_shields_in_slot_order_their_soaking_is"))
 	ward_bar.name = "WardShieldBar"
 	ward_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ward_bar.custom_minimum_size = Vector2(0, shield_h)
 	ward_bar.hatched = true
-	ward_bar.note = "" if (both_shields or short) else tr("(start)")
+	ward_bar.note = "" if (both_shields or short) else _tr("ui.fight.start")
 	ward_bar.visible = has_ward
 	if has_ward:
 		ward_bar.set_reading(ward_total, ward_total)
@@ -3199,8 +3211,8 @@ func _build_column(side: String, info: Dictionary) -> void:
 	col.ward = ward_bar
 	col.shield_row = shield_row
 	# Row 4 — Linh lực bar
-	col.qi = _bar(unit_info, tr("Linh lực"), str(bc.get("qi", "#1F5498")), mirror,
-		tr("Linh lực pays for arts and wards; the hatched end is reserved (wards and formation)."))
+	col.qi = _bar(unit_info, _tr("ui.fight.linh_luc_2"), str(bc.get("qi", "#1F5498")), mirror,
+		_tr("ui.fight.linh_luc_pays_for_arts_and_wards_the_hatched"))
 	col.qi.custom_minimum_size = Vector2(0, 22 if not short else 20)
 	col.qi.add_theme_color_override(&"text", QI_TEXT)
 	if mirror:
@@ -3213,8 +3225,8 @@ func _build_column(side: String, info: Dictionary) -> void:
 	# its board with the live art slots on its nodes, plain slots under it; the Plain Row is a row of slots
 	var dg: Dictionary = info.get("diagram", {})
 	var share: float = float(dg.get("share", 1.0))
-	var ftitle: String = (tr("FORMATION · %s · %s\u00a0%.0f\u00a0%%") % [str(dg.name), tr("laid") if share >= 1.0 else tr("carried"), share * 100.0]) if not dg.is_empty() else (tr("FORMATION · Plain Row"))
-	var ftitle_tip: String = (tr("%s (%s): %s") % [str(dg.name), str(dg.get("name_vi", "")), str(dg.get("idea", ""))]) if not dg.is_empty() else tr("Plain slots: no formation set, no rules, no reservation.")
+	var ftitle: String = (_tr("ui.fight.formation", {"p0": str(dg.name), "p1": _tr("ui.fight.laid") if share >= 1.0 else _tr("ui.fight.carried"), "p2": ("%.0f" % (share * 100.0))})) if not dg.is_empty() else (_tr("ui.fight.formation_plain_row"))
+	var ftitle_tip: String = (_tr("ui.fight.label_6", {"p0": str(dg.name), "p1": str(dg.get("name_vi", "")), "p2": str(dg.get("idea", ""))})) if not dg.is_empty() else _tr("ui.fight.plain_slots_no_formation_set_no_rules_no_res")
 	var fh := _row_title(box, ftitle, mirror, &"WoodRowLabel", ftitle_tip)
 	fh.name = "FormationTitle"
 	fh.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -3229,8 +3241,8 @@ func _build_column(side: String, info: Dictionary) -> void:
 		if dg.is_empty() and not Array(info.arts).is_empty():   # the Plain Row on the same board: a straight row of plain nodes
 			var pn: Array = []
 			for i in Array(info.arts).size():
-				pn.append({"n": i + 1, "polarity": "", "words": tr("a plain slot: no rule"), "pos": [i, 0], "open": true, "unlock": 1, "art": "", "art_name": "", "icon": "", "slot": i})
-			dg = {"plain": true, "name": tr("Plain Row"), "nodes": pn, "links": [], "figure": [{"shape": "poly", "points": [[-0.6, 0], [Array(info.arts).size() - 0.4, 0]], "closed": false}]}
+				pn.append({"n": i + 1, "polarity": "", "words": _tr("ui.fight.a_plain_slot_no_rule"), "pos": [i, 0], "open": true, "unlock": 1, "art": "", "art_name": "", "icon": "", "slot": i})
+			dg = {"plain": true, "name": _tr("ui.fight.plain_row"), "nodes": pn, "links": [], "figure": [{"shape": "poly", "points": [[-0.6, 0], [Array(info.arts).size() - 0.4, 0]], "closed": false}]}
 		if not dg.is_empty():
 			board = FormationBoard.new()
 			board.name = "FormationBoard"
@@ -3270,7 +3282,7 @@ func _build_column(side: String, info: Dictionary) -> void:
 			board.move_child(col.board_cb_overlay as Control, board.get_child_count() - 1)
 		arts_flow.visible = arts_flow.get_child_count() > 0
 	else:
-		var arts_flow: HFlowContainer = _slot_row(box, tr("ARTS"), mirror, ftitle_tip)
+		var arts_flow: HFlowContainer = _slot_row(box, _tr("ui.fight.arts_2"), mirror, ftitle_tip)
 		var section: PanelContainer = arts_flow.get_meta(&"rim") as PanelContainer
 		section.name = "CombatArtsSection"
 		section.size_flags_vertical = Control.SIZE_FILL
@@ -3280,7 +3292,7 @@ func _build_column(side: String, info: Dictionary) -> void:
 			var empty_art := FightSlot.new()
 			empty_art.set_px(spx)
 			empty_art.frame = "empty"
-			TooltipLayer.set_tip(empty_art, tr("No combat arts equipped"))
+			TooltipLayer.set_tip(empty_art, _tr("ui.fight.no_combat_arts_equipped"))
 			arts_flow.add_child(empty_art)
 		else:
 			for i in arts_arr.size():
@@ -3312,7 +3324,7 @@ func _build_column(side: String, info: Dictionary) -> void:
 	pair1.size_flags_vertical = Control.SIZE_FILL
 	box.add_child(pair1)
 	col.pair1 = pair1
-	var wflow := _slot_row(pair1, tr("WARDS"), mirror, tr("Ward slots: up, down and broken states are not in the record yet."))
+	var wflow := _slot_row(pair1, _tr("ui.fight.wards"), mirror, _tr("ui.fight.ward_slots_up_down_and_broken_states_are_not"))
 	var wpx: int = int(_cfg.get("ward_px", 40))
 	var wards: Array = Array(info.get("wards", []))
 	var side_tals: Array = _side_talismans(info)
@@ -3333,29 +3345,29 @@ func _build_column(side: String, info: Dictionary) -> void:
 		var empty := FightSlot.new()
 		empty.set_px(wpx)
 		empty.frame = "empty"
-		TooltipLayer.set_tip(empty, tr("No ward in this slot"))
+		TooltipLayer.set_tip(empty, _tr("ui.fight.no_ward_in_this_slot"))
 		wflow.add_child(empty)
 	for w in wards:
 		var ws := FightSlot.new()
 		ws.set_px(wpx)
 		ws.frame = "ward"
 		ws.icon = _ward_icon(w)
-		TooltipLayer.set_tip(ws, {"title": _pretty(str(w.id)), "fact": "%s · %s" % [tr("Ward"), _pretty(str(w.model))],
-			"lines": ["%s %s" % [tr("Cost"), HudReadouts.stones_text(float(w.cost))], "%s %s" % [tr("Drain"), HudReadouts.stones_text(float(w.drain))],
-				"%s %.1f\u00a0s · %s %.1f\u00a0s" % [tr("Cooldown"), float(w.cooldown), tr("up"), float(w.up)],
-				"%s %s · %s %s" % [tr("Shield"), HudReadouts.stones_text(float(w.shield)), tr("block"), HudReadouts.stones_text(float(w.block))]]})
+		TooltipLayer.set_tip(ws, {"title": _pretty(str(w.id)), "fact": "%s · %s" % [_tr("ui.fight.ward"), _pretty(str(w.model))],
+			"lines": ["%s %s" % [_tr("ui.fight.cost"), HudReadouts.stones_text(float(w.cost))], "%s %s" % [_tr("ui.fight.drain"), HudReadouts.stones_text(float(w.drain))],
+				"%s %.1f\u00a0s · %s %.1f\u00a0s" % [_tr("ui.fight.cooldown"), float(w.cooldown), _tr("ui.fight.up"), float(w.up)],
+				"%s %s · %s %s" % [_tr("ui.fight.shield"), HudReadouts.stones_text(float(w.shield)), _tr("ui.fight.block"), HudReadouts.stones_text(float(w.block))]]})
 		wflow.add_child(ws)
 	for wt in ward_tals:
 		var ts := _make_talisman_slot(wt, wpx, side)
 		wflow.add_child(ts)
 		col.talisman_slots[str(wt.get("template", wt.get("id", "")))] = ts
-	var iflow := _slot_row(pair1, tr("ITEMS"), mirror, tr("Combat talismans and Phù Bảo carried into this fight."))
+	var iflow := _slot_row(pair1, _tr("ui.fight.items"), mirror, _tr("ui.fight.combat_talismans_and_phu_bao_carried_into_th"))
 	if item_tals.is_empty() and side_pb.is_empty():
 		for _i in int(_cfg.get("item_slots", 2)):
 			var it := FightSlot.new()
 			it.set_px(wpx)
 			it.frame = "empty"
-			TooltipLayer.set_tip(it, tr("Item slot: no combat talismans slotted"))
+			TooltipLayer.set_tip(it, _tr("ui.fight.item_slot_no_combat_talismans_slotted"))
 			iflow.add_child(it)
 	else:
 		for it_t in item_tals:
@@ -3375,10 +3387,10 @@ func _build_column(side: String, info: Dictionary) -> void:
 	pair2.size_flags_vertical = Control.SIZE_FILL
 	box.add_child(pair2)
 	col.pair2 = pair2
-	col.buffs = _slot_row(pair2, tr("BUFFS"), mirror, tr("Element stacks that help this side: icon and count, green halo, ↑"), true)
+	col.buffs = _slot_row(pair2, _tr("ui.fight.buffs"), mirror, _tr("ui.fight.element_stacks_that_help_this_side_icon_and"), true)
 	col.buffs_rim = col.buffs.get_meta(&"rim")
 	col.buffs_title = col.buffs.get_meta(&"title_lbl")
-	col.debuffs = _slot_row(pair2, tr("DEBUFFS"), mirror, tr("Element stacks that hurt this side: icon and count, red dashed halo, ↓"), true)
+	col.debuffs = _slot_row(pair2, _tr("ui.fight.debuffs"), mirror, _tr("ui.fight.element_stacks_that_hurt_this_side_icon_and"), true)
 	col.debuffs_rim = col.debuffs.get_meta(&"rim")
 	col.debuffs_title = col.debuffs.get_meta(&"title_lbl")
 	if mirror and pair2.get_child_count() >= 2:
@@ -3389,7 +3401,7 @@ func _build_column(side: String, info: Dictionary) -> void:
 	pair3.size_flags_vertical = Control.SIZE_FILL
 	box.add_child(pair3)
 	col.pair3 = pair3
-	col.status = _slot_row(pair3, tr("STATUS"), mirror, tr("Statuses on this side, and the build's Effects that have fired"), true)
+	col.status = _slot_row(pair3, _tr("ui.fight.status_2"), mirror, _tr("ui.fight.statuses_on_this_side_and_the_build_s_effect"), true)
 	var nums := HBoxContainer.new()   # the fighter's key numbers (B2's slim row): the full sheet is the portrait's tooltip
 	nums.name = "KeyNumbers"
 	nums.add_theme_constant_override("separation", 3)
@@ -3398,8 +3410,8 @@ func _build_column(side: String, info: Dictionary) -> void:
 	if mirror and pair3.get_child_count() >= 2:
 		pair3.move_child(nums, 0)
 	var sh: Dictionary = info.get("sheet", {})
-	for kv in [[tr("Ward"), _amount(float(sh.get("ward_pts", 0.0)))], [tr("Block"), "%.2f" % float(info.get("block", 0.0))],
-			[tr("Evade"), "%.0f\u00a0%%" % (float(info.get("evade", 0.0)) * 100.0)], [tr("Crit"), "%.0f\u00a0%%" % (float(info.get("crit", 0.0)) * 100.0)]]:
+	for kv in [[_tr("ui.fight.ward"), _amount(float(sh.get("ward_pts", 0.0)))], [_tr("ui.fight.block_2"), "%.2f" % float(info.get("block", 0.0))],
+			[_tr("ui.fight.evade"), "%.0f\u00a0%%" % (float(info.get("evade", 0.0)) * 100.0)], [_tr("ui.fight.crit"), "%.0f\u00a0%%" % (float(info.get("crit", 0.0)) * 100.0)]]:
 		var t := PanelContainer.new()
 		var tsb := StyleBoxFlat.new()
 		tsb.bg_color = TRAY_PAPER_BG
@@ -3461,7 +3473,7 @@ func _build_companion_strip(side: String, col: Dictionary, box: Control, info: D
 	row.alignment = BoxContainer.ALIGNMENT_END if mirror else BoxContainer.ALIGNMENT_BEGIN
 	strip.add_child(row)
 	var hdr := Label.new()
-	hdr.text = tr("COMPANIONS")
+	hdr.text = _tr("ui.fight.companions_2")
 	hdr.add_theme_font_size_override("font_size", 11)
 	hdr.add_theme_color_override("font_color", Color("#C9A25A"))
 	hdr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -3517,14 +3529,14 @@ func _build_companion_strip(side: String, col: Dictionary, box: Control, info: D
 		tcol.add_child(cd_l)
 		tile.set_meta(&"cd_label", cd_l)
 		var tip_lines: Array = [
-			"%s · %s" % [tr(str(cd.get("kind", "companion")).capitalize()), _type_name(str(cd.get("dtype", "phys")))],
-			tr("Interval %.1f s") % float(cd.get("interval", cd.get("cd", 2.0))),
+			"%s · %s" % [_t_dyn(str(cd.get("kind", "companion")).capitalize()), _type_name(str(cd.get("dtype", "phys")))],
+			_tr("ui.fight.interval_s", {"p0": ("%.1f" % (float(cd.get("interval", cd.get("cd", 2.0)))))}),
 		]
 		if cnt > 0:
-			tip_lines.append(tr("Deployed: %d") % cnt)
+			tip_lines.append(_tr("ui.fight.deployed", {"p0": cnt}))
 		if float(cd.get("dmg", 0.0)) > 0.0:
-			tip_lines.append(tr("Base strike: %s") % _amount(float(cd.get("dmg", 0.0))))
-		TooltipLayer.set_tip(tile, {"title": cname, "fact": str(cd.get("role", tr("Companion"))), "lines": tip_lines})
+			tip_lines.append(_tr("ui.fight.base_strike", {"p0": _amount(float(cd.get("dmg", 0.0)))}))
+		TooltipLayer.set_tip(tile, {"title": cname, "fact": str(cd.get("role", _tr("ui.fight.companion"))), "lines": tip_lines})
 		row.add_child(tile)
 		col.comp_tiles.append(tile)
 	if comps.size() > 4:
@@ -3555,7 +3567,7 @@ func _build_companion_strip(side: String, col: Dictionary, box: Control, info: D
 			var ename: String = str(ec.get("name", ec.get("id", "Companion")))
 			var ecnt: int = int(ec.get("count", 0))
 			extra_lines.append(("%s ×%d" % [ename, ecnt]) if ecnt > 1 else ename)
-		TooltipLayer.set_tip(ov, {"title": tr("+%d more companions") % extra, "lines": extra_lines})
+		TooltipLayer.set_tip(ov, {"title": _tr("ui.fight.more_companions", {"p0": extra}), "lines": extra_lines})
 		row.add_child(ov)
 		col.comp_overflow = ov
 
@@ -3589,27 +3601,27 @@ func _sheet_tip(side: String, info: Dictionary) -> Dictionary:
 	if body_share > 0.0:
 		body_shield_val = "%s (%.0f%%)" % [_amount(body_share * hp_max), body_share * 100.0] if hp_max > 0.0 else ("%.0f%%" % (body_share * 100.0))
 	var dg: Dictionary = info.get("diagram", {})
-	var form_label: String = tr("Plain Row")
+	var form_label: String = _tr("ui.fight.plain_row")
 	if not dg.is_empty() and not bool(dg.get("plain", false)):
 		var share: float = float(dg.get("share", 1.0))
-		form_label = "%s · %s\u00a0%.0f\u00a0%%" % [str(dg.get("name", "")), tr("laid") if share >= 1.0 else tr("carried"), share * 100.0]
+		form_label = "%s · %s\u00a0%.0f\u00a0%%" % [str(dg.get("name", "")), _tr("ui.fight.laid") if share >= 1.0 else _tr("ui.fight.carried"), share * 100.0]
 	var lines: Array = [
-		tr("Health\u00a0{hp} · linh lực\u00a0{qi}").format({"hp": "%s / %s" % [_amount(hp_cur), _amount(hp_max)], "qi": "%s / %s" % [_amount(qi_cur), _amount(qi_max)]}),
-		tr("Ward\u00a0{pts} points, layer\u00a0{layer}, drain\u00a0{drain}").format({"pts": _amount(float(sh.get("ward_pts", 0.0))),
+		_tr("ui.fight.health_linh_luc").format({"hp": "%s / %s" % [_amount(hp_cur), _amount(hp_max)], "qi": "%s / %s" % [_amount(qi_cur), _amount(qi_max)]}),
+		_tr("ui.fight.ward_points_layer_drain").format({"pts": _amount(float(sh.get("ward_pts", 0.0))),
 			"layer": "%.2f" % float(sh.get("ward_layer", 1.0)), "drain": _amount(float(sh.get("drain", 0.0)))}),
-		tr("Body shield {share}\u00a0% of health · block\u00a0{block} points").format({"share": "%.0f" % (body_share * 100.0),
+		_tr("ui.fight.body_shield_of_health_block_points").format({"share": "%.0f" % (body_share * 100.0),
 			"block": _amount(float(info.get("block", 0.0)))}),
-		tr("Crit {crit}\u00a0% (×{mult}) · evade {evade}\u00a0%").format({"crit": "%.0f" % (float(info.get("crit", 0.0)) * 100.0),
+		_tr("ui.fight.crit_evade").format({"crit": "%.0f" % (float(info.get("crit", 0.0)) * 100.0),
 			"mult": "%.2f" % float(sh.get("crit_mult", 1.7)), "evade": "%.0f" % (float(info.get("evade", 0.0)) * 100.0)})]
 	var res: Dictionary = sh.get("resist", {})
 	if not res.is_empty():
 		var parts: PackedStringArray = []
 		for k in res:
 			parts.append("%s\u00a0%s" % [_type_name(str(k)), _amount(float(res[k]))])
-		lines.append(tr("Resistance: {list}").format({"list": ", ".join(parts)}))
+		lines.append(_tr("ui.fight.resistance").format({"list": ", ".join(parts)}))
 	else:
-		lines.append(tr("Resistance: none by type"))
-	lines.append(tr("Thần thức\u00a0{ds} · soul resistance\u00a0{soul}").format({"ds": "%.2f" % float(sh.get("divine_sense", 1.0)),
+		lines.append(_tr("ui.fight.resistance_none_by_type"))
+	lines.append(_tr("ui.fight.than_thuc_soul_resistance").format({"ds": "%.2f" % float(sh.get("divine_sense", 1.0)),
 		"soul": _amount(float(sh.get("soul_res", 0.0)))}))
 	var fact: String = "%s · %s" % [str(info.realm), str(info.get("roots", ""))]
 	if str(sh.get("power", "")) != "":
@@ -3619,7 +3631,7 @@ func _sheet_tip(side: String, info: Dictionary) -> Dictionary:
 		"id": "fighter:" + side,
 		"title": str(info.name),
 		"fact": fact,
-		"summary": sect_name if sect_name != "" else tr("Rogue Cultivator"),
+		"summary": sect_name if sect_name != "" else _tr("ui.fight.rogue_cultivator"),
 		"lines": lines,
 		"fighter_card": {
 			"hp_cur": hp_cur,
@@ -3660,19 +3672,19 @@ func _art_tip(side: String, i: int) -> Dictionary:
 	var art: Dictionary = info.arts[i]
 	var a: Dictionary = _state.get("sides", {}).get(side, {}).get("arts", {}).get(str(art.id), {})
 	var lines: Array = [
-		"%s\u00a0%d · %s\u00a0%s" % [tr("Fired"), int(a.get("count", 0)), tr("damage so far"), HudReadouts.stones_text(float(a.get("dmg", 0.0)))],
-		"%s %.0f\u00a0%%" % [tr("Charged"), _pb.charge(side, str(art.id), _t) * 100.0]]
+		"%s\u00a0%d · %s\u00a0%s" % [_tr("ui.fight.fired"), int(a.get("count", 0)), _tr("ui.fight.damage_so_far"), HudReadouts.stones_text(float(a.get("dmg", 0.0)))],
+		"%s %.0f\u00a0%%" % [_tr("ui.fight.charged"), _pb.charge(side, str(art.id), _t) * 100.0]]
 	if int(art.get("steps", 0)) > 0:
-		lines.append("%s %d / %d" % [tr("Step"), int(a.get("step", 0)), int(art.steps)])
+		lines.append("%s %d / %d" % [_tr("ui.fight.step"), int(a.get("step", 0)), int(art.steps)])
 	if bool(a.get("empowered", false)):
-		lines.append(tr("Empowered for its next firing"))
+		lines.append(_tr("ui.fight.empowered_for_its_next_firing"))
 	var kind: String = _pretty(str(art.get("dtype", "phys")))
 	if str(art.get("element", "")) != "":
 		kind = "%s · %s" % [_pretty(str(art.element)), kind]
 	if str(art.get("rule", "")) != "":
 		lines.push_front(str(art.rule))
 	return {"id": "%s:%d" % [side, i], "title": _art_name(side, str(art.id)),
-		"fact": "%s %.1f\u00a0s · %s %s %s" % [tr("Cooldown"), float(art.cd), tr("costs"), HudReadouts.stones_text(float(art.cost)), tr("linh lực")],
+		"fact": "%s %.1f\u00a0s · %s %s %s" % [_tr("ui.fight.cooldown"), float(art.cd), _tr("ui.fight.costs"), HudReadouts.stones_text(float(art.cost)), _tr("ui.fight.linh_luc")],
 		"summary": kind, "lines": lines}
 
 
@@ -3746,7 +3758,7 @@ func _slot_row(box: Control, text: String, mirror: bool, tip: String, show_empty
 		f.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var empty_lbl := Label.new()
 		empty_lbl.name = "EmptyTrayLabel"
-		empty_lbl.text = tr("none")
+		empty_lbl.text = _tr("ui.fight.none")
 		empty_lbl.add_theme_font_size_override("font_size", 13)
 		empty_lbl.add_theme_color_override("font_color", LOG_EMPTY_INK)
 		empty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if mirror else HORIZONTAL_ALIGNMENT_LEFT
@@ -3933,7 +3945,7 @@ func _apply_colourblind_styles() -> void:
 				bsb.border_color = CB_BUFF if _colourblind else TRAY_HAIRLINE
 				bsb.set_border_width_all(2 if _colourblind else 1)
 			var blbl: Label = col.buffs_title
-			blbl.text = tr("BUFFS ↑") if _colourblind else tr("BUFFS")
+			blbl.text = _tr("ui.fight.buffs_2") if _colourblind else _tr("ui.fight.buffs")
 			if _colourblind:
 				blbl.add_theme_color_override("font_color", CB_BUFF.darkened(0.25))
 			else:
@@ -3944,7 +3956,7 @@ func _apply_colourblind_styles() -> void:
 				dsb_rim.border_color = CB_DEBUFF if _colourblind else TRAY_HAIRLINE
 				dsb_rim.set_border_width_all(2 if _colourblind else 1)
 			var dlbl: Label = col.debuffs_title
-			dlbl.text = tr("DEBUFFS ↓") if _colourblind else tr("DEBUFFS")
+			dlbl.text = _tr("ui.fight.debuffs_2") if _colourblind else _tr("ui.fight.debuffs")
 			if _colourblind:
 				dlbl.add_theme_color_override("font_color", CB_DEBUFF.darkened(0.25))
 			else:
@@ -3983,7 +3995,7 @@ func _wire_art_slot(slot: FightSlot, side: String, art: Dictionary, idx: int) ->
 	slot.select_accent = _side_colour(sd)
 	slot.set_meta(&"art_side", sd)
 	slot.set_meta(&"art_id", aid)
-	slot.accessibility_name = "%s — %s" % [_art_name(sd, aid), tr("Click to filter fight log")]
+	slot.accessibility_name = "%s — %s" % [_art_name(sd, aid), _tr("ui.fight.click_to_filter_fight_log")]
 	slot.set_selected(str(_art_filter.get("side", "")) == sd and str(_art_filter.get("art_id", "")) == aid)
 	TooltipLayer.set_tip(slot, func(_at: Vector2) -> Dictionary: return _art_tip(sd, idx))
 	slot.slot_activated.connect(func(): toggle_art_filter(sd, aid, _art_name(sd, aid)))
@@ -4010,19 +4022,19 @@ static func _file_id(id: String) -> String:
 
 ## A damage label's shown name: a damage type's name (art bible 7.5), else the element or status id made readable.
 func _type_name(label: String) -> String:
-	var names: Dictionary = {"phys": tr("Physical"), "fire": tr("Fire"), "cold": tr("Cold"), "lightning": tr("Lightning"),
-		"force": tr("Force"), "chaos": tr("Chaos"), "soul": tr("Soul")}
+	var names: Dictionary = {"phys": _tr("ui.fight.physical"), "fire": _tr("ui.fight.fire"), "cold": _tr("ui.fight.cold"), "lightning": _tr("ui.fight.lightning"),
+		"force": _tr("ui.fight.force"), "chaos": _tr("ui.fight.chaos"), "soul": _tr("ui.fight.soul")}
 	return str(names.get(label, _pretty(label)))
 
 
 ## An art's shown name: its library name, else the id made readable; a basic attack's, companion's or trigger's name.
 func _art_name(side: String, id: String) -> String:
 	if id == "basic":
-		return tr("basic attack")
+		return _tr("ui.fight.basic_attack")
 	if id == "companion":
-		return tr("companion")
+		return _tr("ui.fight.companion_2")
 	if id.to_lower() == "trigger":
-		return tr("a triggered effect")
+		return _tr("ui.fight.a_triggered_effect")
 	var info: Dictionary = _fight.a if side == "A" else _fight.b
 	for art in info.get("arts", []):
 		if str(art.id) == id and str(art.get("name", "")) != "":
@@ -4107,14 +4119,14 @@ func _make_talisman_slot(td: Dictionary, px: int, side: String) -> FightSlot:
 	s.accessibility_name = "%s, %d remaining" % [nm, maxi(0, rem)]
 	TooltipLayer.set_tip(s, {
 		"title": "%s (T%d)" % [nm, int(td.get("tier", 0))],
-		"fact": tr("Remaining: ×%d · Combat Talisman") % maxi(0, rem),
-		"summary": str(td.get("summary", tr("Fires automatically when its guard is met and cooldown is ready."))),
+		"fact": _tr("ui.fight.remaining_combat_talisman", {"p0": maxi(0, rem)}),
+		"summary": str(td.get("summary", _tr("ui.fight.fires_automatically_when_its_guard_is_met_an"))),
 	})
 	return s
 
 
 func _make_phu_bao_slot(pb: Dictionary, px: int, side: String) -> FightSlot:
-	var nm: String = str(pb.get("name", tr("Talisman Treasure")))
+	var nm: String = str(pb.get("name", _tr("ui.fight.talisman_treasure")))
 	var chg: int = int(pb.get("charges", pb.get("run_pb_charges", 3)))
 	var max_chg: int = maxi(1, int(pb.get("max_charges", 3)))
 	var armed: bool = bool(pb.get("armed", true))
@@ -4128,8 +4140,8 @@ func _make_phu_bao_slot(pb: Dictionary, px: int, side: String) -> FightSlot:
 	s.corner_numeral = "%d/%d" % [maxi(0, chg), max_chg]
 	s.unarmed = not armed
 	s.exhausted = chg <= 0
-	var risk_line: String = tr("Gap +%d: pb_windup channel, Spiritual Power qi_cost, and Blood-Essence HP shortfall (unrefunded on interrupt).") % gap if gap >= 1 else tr("Same-tier seal: instant activation when guard is met and ARMED.")
-	var state_str: String = tr("Exhausted (0/%d)") % max_chg if chg <= 0 else (tr("ARMED (%d/%d)") % [chg, max_chg] if armed else tr("SAFE / Unarmed (%d/%d)") % [chg, max_chg])
+	var risk_line: String = _tr("ui.fight.gap_pb_windup_channel_spiritual_power_qi_cos_2", {"p0": gap}) if gap >= 1 else _tr("ui.fight.same_tier_seal_instant_activation_when_guard")
+	var state_str: String = _tr("ui.fight.exhausted_0", {"p0": max_chg}) if chg <= 0 else (_tr("ui.fight.armed_2", {"p0": chg, "p1": max_chg}) if armed else _tr("ui.fight.safe_unarmed", {"p0": chg, "p1": max_chg}))
 	s.accessibility_name = "%s, %s. %s" % [nm, state_str, risk_line]
 	TooltipLayer.set_tip(s, {
 		"title": "%s · %d/%d" % [nm, maxi(0, chg), max_chg],
@@ -4235,7 +4247,7 @@ func _render_talismans_used() -> void:
 			for rk in rd.keys():
 				var code: String = str(rd[rk])
 				var nice: String = str(NON_FIRE_REASON_LABELS.get(code, code))
-				reasons_list.append("%s — %s" % [_pretty(str(rk)), tr(nice)])
+				reasons_list.append("%s — %s" % [_pretty(str(rk)), _t_dyn(nice)])
 	var raw_pb_used: Variant = _fight.get("phu_bao_charges_used", 0)
 	var pb_used: int = int((raw_pb_used as Dictionary).get("A", 0)) if raw_pb_used is Dictionary else int(raw_pb_used)
 	var raw_blood: Variant = _fight.get("blood_essence_hp_paid", 0.0)
@@ -4247,7 +4259,7 @@ func _render_talismans_used() -> void:
 		_talismans_used_panel.visible = false
 		return
 	_talismans_used_btn.visible = true
-	_talismans_used_btn.text = tr("▾ Talismans Used") if _talismans_used_open else tr("▸ Talismans Used")
+	_talismans_used_btn.text = _tr("ui.fight.talismans_used") if _talismans_used_open else _tr("ui.fight.talismans_used_3")
 	_talismans_used_panel.visible = _talismans_used_open
 	if not _talismans_used_open:
 		return
@@ -4268,16 +4280,16 @@ func _render_talismans_used() -> void:
 		var nm: String = str(u.get("name", _pretty(str(u.get("template", "talisman")))))
 		var fired: int = int(u.get("fired", u.get("count", 1)))
 		var kept: int = int(u.get("preserved", u.get("kept", 0)))
-		var keep_part: String = (tr(" · %d preserved (p_keep)") % kept) if kept > 0 else ""
+		var keep_part: String = (_tr("ui.fight.preserved_p_keep", {"p0": kept})) if kept > 0 else ""
 		add_row.call("• %s: fired ×%d%s" % [nm, fired, keep_part], Color("#F4E5C0"))
 	if not pb_a.is_empty() or pb_used > 0:
 		var max_c: int = maxi(1, int(pb_a.get("max_charges", 3)))
 		var before_c: int = int(pb_a.get("start_charges", pb_a.get("charges", max_c)))
 		var after_c: int = maxi(0, before_c - pb_used)
-		add_row.call(tr("• Phù Bảo charges: %d/%d → %d/%d") % [before_c, max_c, after_c, max_c], Color("#D8CFC0"))
+		add_row.call(_tr("ui.fight.phu_bao_charges", {"p0": before_c, "p1": max_c, "p2": after_c, "p3": max_c}), Color("#D8CFC0"))
 		if after_c <= 0 and pb_used > 0:
-			add_row.call(tr("[!] Phù Bảo burned to ash (0/%d charges remaining).") % max_c, BLOOD_ESSENCE_COLOR)
+			add_row.call(_tr("ui.fight.phu_bao_burned_to_ash_0_charges_remaining", {"p0": max_c}), BLOOD_ESSENCE_COLOR)
 	if blood_paid > 0.0:
-		add_row.call(tr("• Blood-Essence paid: %s HP") % HudReadouts.stones_text(blood_paid), BLOOD_ESSENCE_COLOR)
+		add_row.call(_tr("ui.fight.blood_essence_paid_hp_2", {"p0": HudReadouts.stones_text(blood_paid)}), BLOOD_ESSENCE_COLOR)
 	for r_line in reasons_list:
-		add_row.call("• %s" % tr(str(r_line)), Color("#D8CFC0", 0.85))
+		add_row.call("• %s" % _t_dyn(str(r_line)), Color("#D8CFC0", 0.85))

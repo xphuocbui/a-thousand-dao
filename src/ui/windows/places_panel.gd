@@ -7,6 +7,18 @@ extends PanelContainer
 ## every action is a request through a signal.
 
 ## The player selected [param place_id] (the screen centres the map on it).
+## Dependency-injected localization runtime (set by MapScreen; falls back to HudReadouts.default_loc()).
+var loc: Loc = null
+
+func _loc() -> Loc:
+	return loc if loc != null else HudReadouts.default_loc()
+
+func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
+	return _loc().t(key, params, ctx)
+
+func _t_dyn(raw: String) -> String:
+	return HudReadouts.t_dyn(raw, _loc())
+
 signal place_selected(place_id: String)
 ## "Travel here" on [param place_id].
 signal travel_requested(place_id: String)
@@ -130,7 +142,7 @@ func _init() -> void:
 	head.add_theme_constant_override("separation", 6)
 	_outer.add_child(head)
 	_title.name = "TitleLabel"
-	_title.text = tr("Places")
+	_title.text = _t("ui.outliner.places")
 	_title.theme_type_variation = &"HeadingLabel"
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(_title)
@@ -142,8 +154,8 @@ func _init() -> void:
 	head.add_child(_count)
 	_close.name = "CloseButton"
 	_close.text = "×"
-	_close.accessibility_name = tr("Close")
-	TooltipLayer.set_tip(_close, tr("Close (Esc)"))
+	_close.accessibility_name = _t("ui.focus.close")
+	TooltipLayer.set_tip(_close, _t("ui.focus.close_esc"))
 	_style_chrome_button(_close)
 	_close.pressed.connect(close_panel)
 	head.add_child(_close)
@@ -178,8 +190,8 @@ func _init() -> void:
 	_outer.add_child(_clues_box)
 
 	_search.name = "SearchInput"
-	_search.placeholder_text = tr("Search places... (Ctrl+F)")
-	_search.accessibility_name = tr("Search places")
+	_search.placeholder_text = _t("ui.places.search_places_ctrl_f")
+	_search.accessibility_name = _t("ui.places.search_places")
 	_search.clear_button_enabled = true
 	_search.text_changed.connect(func(_t: String): _fill(true))
 	_outer.add_child(_search)
@@ -192,10 +204,10 @@ func _init() -> void:
 		var key: String = str(spec[0])
 		var chip := Button.new()
 		chip.name = "Filter_" + key
-		chip.text = tr(str(spec[1]))
+		chip.text = _t_dyn(str(spec[1]))
 		chip.toggle_mode = true
 		chip.button_pressed = key == _active_filter
-		chip.accessibility_name = tr("Filter: %s") % tr(str(spec[1]))
+		chip.accessibility_name = _t("ui.places.filter", {"p0": _t_dyn(str(spec[1]))})
 		chip.pressed.connect(_on_filter_chip.bind(key))
 		_filter_row.add_child(chip)
 		_chip_buttons[key] = chip
@@ -236,7 +248,7 @@ func _init() -> void:
 	buttons.add_theme_constant_override("separation", 8)
 	_outer.add_child(buttons)
 	_travel.name = "TravelButton"
-	_travel.text = tr("Travel here")
+	_travel.text = _t("ui.map.travel_here")
 	_travel.theme_type_variation = &"CommitButton"
 	_travel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_travel.disabled = true
@@ -245,7 +257,7 @@ func _init() -> void:
 			travel_requested.emit(_selected_id))
 	buttons.add_child(_travel)
 	_details.name = "DetailsButton"
-	_details.text = tr("Details (Enter)")
+	_details.text = _t("ui.places.details_enter")
 	_details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_details.disabled = true
 	_details.pressed.connect(func():
@@ -253,7 +265,7 @@ func _init() -> void:
 			details_requested.emit(_selected_id))
 	buttons.add_child(_details)
 	_open_market.name = "OpenMarketButton"
-	_open_market.text = tr("Open Market")
+	_open_market.text = _t("ui.places.open_market")
 	_open_market.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_open_market.disabled = true
 	_open_market.pressed.connect(func():
@@ -278,18 +290,18 @@ func _notification(what: int) -> void:
 func open_panel(here_name: String, here_actions: Array, locked: bool, rows: Array, clue_lines: Array, opener: Control) -> void:
 	_opener = opener
 	_here_name = here_name
-	_here.text = tr("You are here:") + " " + here_name
+	_here.text = _t("ui.places.you_are_here") + " " + here_name
 	_clear_children(_actions)
 	for k in here_actions:
 		var kind_s: String = str(k)
 		var b := Button.new()
 		b.name = "HereAction_" + kind_s
-		b.text = _kind_word(kind_s) + ((" [" + tr("Locked") + "]") if locked else "")
-		TooltipLayer.set_tip(b, tr("locked while an event waits (look only)") if locked else "")
+		b.text = _kind_word(kind_s) + ((" [" + _t("ui.common.locked") + "]") if locked else "")
+		TooltipLayer.set_tip(b, _t("ui.map.locked_while_an_event_waits_look_only") if locked else "")
 		b.pressed.connect(func(): action_requested.emit(kind_s))
 		_actions.add_child(b)
 	_actions.visible = not here_actions.is_empty()
-	_clues.text = (tr("Clue search areas:") + "\n" + "\n".join(clue_lines)) if not clue_lines.is_empty() else ""
+	_clues.text = (_t("ui.places.clue_search_areas") + "\n" + "\n".join(clue_lines)) if not clue_lines.is_empty() else ""
 	_clues_box.visible = not clue_lines.is_empty()
 	_rows = rows
 	_by_id.clear()
@@ -516,14 +528,14 @@ func _fill(reset_scroll: bool = false) -> void:
 	if _rows.is_empty():
 		_count.text = ""
 	elif matched.size() == _rows.size():
-		_count.text = tr("%d places") % matched.size()
+		_count.text = _t("ui.places.places", {"p0": matched.size()})
 	else:
-		_count.text = tr("%d / %d") % [matched.size(), _rows.size()]
+		_count.text = _t("ui.places.label", {"p0": matched.size(), "p1": _rows.size()})
 
 	if matched.is_empty():
 		var empty_lbl := Label.new()
 		empty_lbl.name = "EmptyLabel"
-		empty_lbl.text = tr("No places match this filter.")
+		empty_lbl.text = _t("ui.places.no_places_match_this_filter")
 		empty_lbl.theme_type_variation = &"RowLabel"
 		empty_lbl.add_theme_color_override("font_color", Color(Illustrated.INK, 0.78))
 		empty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -601,7 +613,7 @@ func _build_region_header(region: String, count: int, idx: int) -> PanelContaine
 	band.add_child(row)
 	var lbl := Label.new()
 	lbl.name = "RegionTitle"
-	lbl.text = region if region != "" else tr("Uncharted")
+	lbl.text = region if region != "" else _t("ui.places.uncharted")
 	lbl.theme_type_variation = &"RowLabel"
 	lbl.add_theme_color_override("font_color", Illustrated.INK)
 	lbl.add_theme_font_size_override("font_size", 13 if c else 14)
@@ -666,7 +678,7 @@ func _build_place_row(r: Dictionary) -> Dictionary:
 		left_flow.add_child(_make_pill("KindPill", kind_label, Illustrated.PAPER_TILE, Color(Illustrated.SEPIA, 0.72), Color(Illustrated.INK, 0.88), c))
 
 	if is_here:
-		left_flow.add_child(_make_pill("HerePill", tr("Here"), Illustrated.CINNABAR, Illustrated.BRASS, Illustrated.BONE, c))
+		left_flow.add_child(_make_pill("HerePill", _t("ui.places.here"), Illustrated.CINNABAR, Illustrated.BRASS, Illustrated.BONE, c))
 
 	var tags := HBoxContainer.new()
 	tags.name = "StatTags"
@@ -676,13 +688,13 @@ func _build_place_row(r: Dictionary) -> Dictionary:
 	tags.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line1.add_child(tags)
 
-	var qi_text: String = tr("Qi ×%.2f") % float(r.get("match", 0.0))
+	var qi_text: String = _t("ui.places.qi", {"p0": ("%.2f" % (float(r.get("match", 0.0))))})
 	tags.add_child(_make_pill("QiTag", qi_text, QI_PILL_BG, Color(QI_PILL_INK, 0.45), QI_PILL_INK, c))
 
 	var danger: int = int(r.get("danger", 0))
 	var d_bg: Color = DANGER_HIGH_BG if danger >= 4 else (DANGER_MID_BG if danger >= 2 else DANGER_LOW_BG)
 	var d_ink: Color = DANGER_HIGH_INK if danger >= 4 else (DANGER_MID_INK if danger >= 2 else Illustrated.INK)
-	tags.add_child(_make_pill("DangerTag", tr("Danger %d") % danger, d_bg, Color(d_ink, 0.45), d_ink, c))
+	tags.add_child(_make_pill("DangerTag", _t("ui.places.danger", {"p0": danger}), d_bg, Color(d_ink, 0.45), d_ink, c))
 
 	# Line 2: Muted ink held by ... + route info when computed + mission/event markers if present.
 	var sub := Label.new()
@@ -841,8 +853,8 @@ func _apply_selection(place_id: String, emit_signal: bool) -> void:
 	_travel.disabled = is_here
 	_details.disabled = false
 	_open_market.disabled = not (is_here and has_mkt)
-	var mkt_tip: String = tr("Open the local Market window") if (is_here and has_mkt) else (tr("Travel here to open this market") if has_mkt else tr("No market at this place"))
-	TooltipLayer.set_tip(_open_market, {"title": tr("Open Market"), "summary": mkt_tip})
+	var mkt_tip: String = _t("ui.places.open_the_local_market_window") if (is_here and has_mkt) else (_t("ui.places.travel_here_to_open_this_market") if has_mkt else _t("ui.places.no_market_at_this_place"))
+	TooltipLayer.set_tip(_open_market, {"title": _t("ui.places.open_market"), "summary": mkt_tip})
 	_update_route_card(r)
 	if emit_signal:
 		place_selected.emit(place_id)
@@ -856,25 +868,25 @@ func _update_route_card(r: Dictionary) -> void:
 
 func _route_summary_text(r: Dictionary) -> String:
 	if bool(r.get("here", false)):
-		return tr("You are here.")
+		return _t("ui.abode.you_are_here")
 	if not bool(r.get("seasons_known", false)):
 		return ""
 	var s: float = float(r.get("seasons", -1.0))
 	if s < 0.0:
-		return tr("No route you know of.")
-	var text: String = tr("Route:") + " %s, %s %d" % [_format_route_duration(r), tr("danger"), int(r.get("danger", 0))]
+		return _t("ui.places.no_route_you_know_of")
+	var text: String = _t("ui.places.route") + " %s, %s %d" % [_format_route_duration(r), _t("ui.places.danger_2"), int(r.get("danger", 0))]
 	if int(r.get("fee", -1)) >= 0:
-		text += ", " + tr("teleport fee") + " %d %s" % [int(r.fee), tr("linh thạch")]
+		text += ", " + _t("ui.places.teleport_fee") + " %d %s" % [int(r.fee), _t("ui.places.linh_thach")]
 	return text
 
 
 func _format_route_duration(r: Dictionary) -> String:
 	var s: float = float(r.get("seasons", -1.0))
-	var unit: String = tr("season") if absf(s - 1.0) < 0.05 else tr("seasons")
+	var unit: String = _t("ui.abode.season_2") if absf(s - 1.0) < 0.05 else _t("ui.map.seasons")
 	var base: String = "%.1f %s" % [s, unit]
 	var hops: int = int(r.get("hops", -1))
 	if hops > 0:
-		base += " (%d %s)" % [hops, tr("hop") if hops == 1 else tr("hops")]
+		base += " (%d %s)" % [hops, _t("ui.places.hop") if hops == 1 else _t("ui.places.hops")]
 	return base
 
 
@@ -882,16 +894,16 @@ func _row_sub_text(r: Dictionary) -> String:
 	var parts: PackedStringArray = []
 	var holder: String = str(r.get("holder", "")).strip_edges()
 	if holder != "":
-		parts.append(tr("Held by %s") % holder)
+		parts.append(_t("ui.places.held_by", {"p0": holder}))
 	if not bool(r.get("here", false)) and bool(r.get("seasons_known", false)):
 		var s: float = float(r.get("seasons", -1.0))
 		if s < 0.0:
-			parts.append(tr("No route"))
+			parts.append(_t("ui.places.no_route"))
 		else:
 			parts.append(_format_route_duration(r))
 	var people: int = int(r.get("people", -1))
 	if people >= 0:
-		parts.append((tr("%d person") if people == 1 else tr("%d people")) % people)
+		parts.append(_t("ui.places.d_person" if people == 1 else "ui.places.d_people", {"p0": people}))
 	var markers: PackedStringArray = _row_markers(r, people >= 0)
 	if not markers.is_empty():
 		parts.append(" · ".join(markers))
@@ -911,13 +923,13 @@ func _row_markers(r: Dictionary, has_people_count: bool) -> PackedStringArray:
 			out.append(label)
 	var mission_v: Variant = r.get("mission", "")
 	if (mission_v is String and str(mission_v) != "") or bool(r.get("has_mission", false)) or int(r.get("missions", 0)) > 0:
-		var m_lbl: String = str(mission_v) if (mission_v is String and str(mission_v) != "") else tr("Missions")
-		if not seen.has(m_lbl) and not seen.has(tr("Missions")):
+		var m_lbl: String = str(mission_v) if (mission_v is String and str(mission_v) != "") else _t("ui.places.missions")
+		if not seen.has(m_lbl) and not seen.has(_t("ui.places.missions")):
 			seen[m_lbl] = true
 			out.append(m_lbl)
 	var event_v: Variant = r.get("event", "")
 	if (event_v is String and str(event_v) != "") or bool(r.get("has_event", false)):
-		var e_lbl: String = str(event_v) if (event_v is String and str(event_v) != "") else tr("Event")
+		var e_lbl: String = str(event_v) if (event_v is String and str(event_v) != "") else _t("ui.places.event")
 		if not seen.has(e_lbl):
 			seen[e_lbl] = true
 			out.append(e_lbl)
@@ -927,36 +939,36 @@ func _row_markers(r: Dictionary, has_people_count: bool) -> PackedStringArray:
 func _row_tooltip(r: Dictionary) -> Dictionary:
 	var lines: Array = []
 	if str(r.get("region", "")) != "":
-		lines.append(tr("Region: %s") % str(r.region))
+		lines.append(_t("ui.places.region", {"p0": str(r.region)}))
 	var kind_s: String = _human_kind(str(r.get("kind", "")))
 	if kind_s != "":
-		lines.append(tr("Kind: %s") % kind_s)
-	lines.append(tr("Danger %d · Qi ×%.2f") % [int(r.get("danger", 0)), float(r.get("match", 0.0))])
+		lines.append(_t("ui.places.kind", {"p0": kind_s}))
+	lines.append(_t("ui.places.danger_qi", {"p0": int(r.get("danger", 0)), "p1": ("%.2f" % (float(r.get("match", 0.0))))}))
 	if str(r.get("holder", "")) != "":
-		lines.append(tr("Held by: %s") % str(r.holder))
+		lines.append(_t("ui.places.held_by_2", {"p0": str(r.holder)}))
 	if bool(r.get("here", false)):
-		lines.append(tr("You are here."))
+		lines.append(_t("ui.abode.you_are_here"))
 	elif bool(r.get("seasons_known", false)):
 		var s: float = float(r.get("seasons", -1.0))
-		lines.append(tr("Route: %s") % (tr("No route") if s < 0.0 else _format_route_duration(r)))
+		lines.append(_t("ui.places.route_2", {"p0": (_t("ui.places.no_route") if s < 0.0 else _format_route_duration(r))}))
 	var people: int = int(r.get("people", -1))
 	if people >= 0:
-		lines.append(tr("Known people: %d") % people)
+		lines.append(_t("ui.places.known_people", {"p0": people}))
 	var markers: PackedStringArray = _row_markers(r, false)
 	if not markers.is_empty():
-		lines.append(tr("Available: %s") % ", ".join(markers))
+		lines.append(_t("ui.places.available", {"p0": ", ".join(markers)}))
 	return {"id": str(r.id), "title": str(r.get("name", r.id)), "lines": lines}
 
 
 func _row_accessibility_name(r: Dictionary) -> String:
 	var bits: PackedStringArray = [str(r.get("name", r.id))]
 	if bool(r.get("here", false)):
-		bits.append(tr("Here"))
+		bits.append(_t("ui.places.here"))
 	var k: String = _human_kind(str(r.get("kind", "")))
 	if k != "":
 		bits.append(k)
-	bits.append(tr("Qi ×%.2f") % float(r.get("match", 0.0)))
-	bits.append(tr("Danger %d") % int(r.get("danger", 0)))
+	bits.append(_t("ui.places.qi", {"p0": ("%.2f" % (float(r.get("match", 0.0))))}))
+	bits.append(_t("ui.places.danger", {"p0": int(r.get("danger", 0))}))
 	var sub: String = _row_sub_text(r)
 	if sub != "":
 		bits.append(sub)
@@ -994,19 +1006,19 @@ func _human_kind(kind: String) -> String:
 	if kind == "":
 		return ""
 	if KIND_LABELS.has(kind):
-		return tr(str(KIND_LABELS[kind]))
+		return _t_dyn(str(KIND_LABELS[kind]))
 	var pretty: String = kind.replace("_", " ")
 	return pretty.substr(0, 1).to_upper() + pretty.substr(1)
 
 
 func _kind_word(kind: String) -> String:
 	match kind:
-		"market": return tr("Market")
-		"sect": return tr("Sect")
-		"work": return tr("Missions")
-		"people": return tr("People here")
-		"explore": return tr("Explore")
-		"refining": return tr("Artifact Refining")
+		"market": return _t("ui.map.market")
+		"sect": return _t("ui.map.sect")
+		"work": return _t("ui.places.missions")
+		"people": return _t("ui.map.people_here")
+		"explore": return _t("ui.map.explore")
+		"refining": return _t("ui.places.artifact_refining")
 	return kind
 
 
@@ -1093,6 +1105,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif ke.keycode in [KEY_ENTER, KEY_KP_ENTER] and _selected_id != "":
 		var owner_ctl: Control = get_viewport().gui_get_focus_owner()
 		if owner_ctl != null and (owner_ctl == self or is_ancestor_of(owner_ctl)) \
-				and not (owner_ctl is LineEdit) and not (owner_ctl is Button):
+				and not InputGuards.is_text_input_active(get_viewport()) and not (owner_ctl is Button):
 			details_requested.emit(_selected_id)
 			get_viewport().set_input_as_handled()

@@ -5,6 +5,18 @@ extends PanelContainer
 ## takes focus when it opens. Display only: choices and mercy decisions emit signals to the map screen.
 
 ## The player closed the summary.
+## Dependency-injected localization runtime (set by MapScreen; falls back to HudReadouts.default_loc()).
+var loc: Loc = null
+
+func _loc() -> Loc:
+	return loc if loc != null else HudReadouts.default_loc()
+
+func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
+	return _loc().t(key, params, ctx)
+
+func _t_dyn(raw: String) -> String:
+	return HudReadouts.t_dyn(raw, _loc())
+
 signal closed
 ## The player picked event option [param index] (0-based).
 signal option_chosen(index: int)
@@ -35,6 +47,38 @@ var _body := RichTextLabel.new()
 var _effects_box := VBoxContainer.new()
 var _buttons := VBoxContainer.new()
 var _choice_count: int = 1
+var _last_mode: String = ""
+var _last_summary_title: String = ""
+var _last_summary_lines: Array = []
+var _last_event: Dictionary = {}
+var _last_odds: Array = []
+var _last_mercy: Dictionary = {}
+
+
+## Re-renders an open summary, blocking Event Card, or Mercy modal in place on [signal Loc.locale_changed]
+## without dismissing the modal or resetting choices/odds (ADR-0010, AC-L10N-12).
+func refresh_locale() -> void:
+	if not visible:
+		return
+	var saved_scroll: int = _scroll.scroll_vertical
+	match _last_mode:
+		"event":
+			if not _last_event.is_empty():
+				show_event(_last_event, _last_odds)
+				_scroll.scroll_vertical = saved_scroll
+		"mercy":
+			if not _last_mercy.is_empty():
+				show_mercy_result(
+					str(_last_mercy.get("title", "")),
+					str(_last_mercy.get("check_line", "")),
+					Array(_last_mercy.get("effect_lines", [])),
+					str(_last_mercy.get("outcome_text", "")),
+					Dictionary(_last_mercy.get("mercy_info", {}))
+				)
+				_scroll.scroll_vertical = saved_scroll
+		"summary":
+			show_summary(_last_summary_title, _last_summary_lines)
+			_scroll.scroll_vertical = saved_scroll
 
 
 func _init() -> void:
@@ -124,6 +168,9 @@ func _ready() -> void:
 
 ## Shows the season summary [param lines] under [param title], with a primary CommitButton Continue control.
 func show_summary(title: String, lines: Array) -> void:
+	_last_mode = "summary"
+	_last_summary_title = title
+	_last_summary_lines = lines.duplicate(true)
 	showing_event = false
 	showing_mercy = false
 	_choice_count = 1
@@ -136,7 +183,7 @@ func show_summary(title: String, lines: Array) -> void:
 	_clear_buttons()
 	var b := Button.new()
 	b.name = "ContinueButton"
-	b.text = tr("Continue")
+	b.text = _t("ui.map.continue")
 	b.theme_type_variation = &"CommitButton"
 	b.custom_minimum_size = Vector2(160, 36)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_END
@@ -150,16 +197,14 @@ func show_summary(title: String, lines: Array) -> void:
 static func format_summary_line(raw: String) -> String:
 	if not raw.to_lower().contains("tree start"):
 		return raw
-	var guidance: String = TranslationServer.translate(
-		"Before opening your first Dao mark, you may switch starting element inside Đạo Đồ (D)."
-	)
+	var guidance: String = HudReadouts.default_loc().t("ui.centre.before_opening_your_first_dao_mark_you_may_s")
 	var re := RegEx.new()
 	re.compile("Before opening a Dao mark you may move it:\\s*'tree start\\s*<[^>]*>'\\.?")
 	var formatted: String = re.sub(raw, guidance, true)
 	if formatted.to_lower().contains("tree start"):
 		var fallback := RegEx.new()
 		fallback.compile("(?i)'?tree start(?:\\s*<[^>]*>)?'?")
-		formatted = fallback.sub(formatted, TranslationServer.translate("Đạo Đồ (D)"), true)
+		formatted = fallback.sub(formatted, HudReadouts.default_loc().t("ui.centre.ao_o_d"), true)
 	return formatted
 
 
@@ -171,13 +216,16 @@ func show_event(ev: Dictionary, odds: Array) -> void:
 	var choices: Array = Array(ev.get("choices", []))
 	if bool(ev.get("mercy_pending", false)) and choices.is_empty():
 		show_mercy_result(
-			str(ev.get("title", tr("Định đoạt sinh tử"))),
+			str(ev.get("title", _t("ui.map.inh_oat_sinh_tu"))),
 			str(ev.get("check_line", "")),
 			Array(ev.get("effect_lines", [])),
 			str(ev.get("text", "")),
 			ev
 		)
 		return
+	_last_mode = "event"
+	_last_event = ev.duplicate(true)
+	_last_odds = odds.duplicate(true)
 	showing_event = true
 	showing_mercy = false
 	_choice_count = maxi(1, choices.size())
@@ -209,17 +257,25 @@ func show_mercy_result(
 	outcome_text: String,
 	mercy_info: Dictionary = {}
 ) -> void:
+	_last_mode = "mercy"
+	_last_mercy = {
+		"title": title,
+		"check_line": check_line,
+		"effect_lines": effect_lines.duplicate(true),
+		"outcome_text": outcome_text,
+		"mercy_info": mercy_info.duplicate(true),
+	}
 	showing_event = true
 	showing_mercy = true
 	_choice_count = 2
 	_clear_badges()
 	_clear_effects()
-	_add_badge(tr("Định đoạt sinh tử (Mercy)"), Illustrated.CINNABAR, Illustrated.BONE)
+	_add_badge(_t("ui.outliner.inh_oat_sinh_tu_mercy"), Illustrated.CINNABAR, Illustrated.BONE)
 	var target_name: String = str(mercy_info.get("mercy_target_name", mercy_info.get("target_name", "")))
 	if target_name != "":
-		_add_badge(tr("Đối thủ: %s") % target_name, Illustrated.PAPER_TILE, Illustrated.INK)
+		_add_badge(_t("ui.centre.oi_thu", {"p0": target_name}), Illustrated.PAPER_TILE, Illustrated.INK)
 	_badges.visible = _badges.get_child_count() > 0
-	_title.text = title if title != "" else tr("Định đoạt sinh tử")
+	_title.text = title if title != "" else _t("ui.map.inh_oat_sinh_tu")
 
 	if check_line.strip_edges() != "":
 		_check_label.text = check_line
@@ -231,7 +287,7 @@ func show_mercy_result(
 	_scroll.scroll_vertical = 0
 
 	if not effect_lines.is_empty():
-		var inset_col: VBoxContainer = Illustrated.inset(_effects_box, tr("Kết quả & Ảnh hưởng"))
+		var inset_col: VBoxContainer = Illustrated.inset(_effects_box, _t("ui.centre.ket_qua_anh_huong"))
 		for raw_line in effect_lines:
 			var sline: String = str(raw_line).strip_edges()
 			if sline == "":
@@ -252,9 +308,9 @@ func show_mercy_result(
 	prompt_panel.add_child(pcol)
 
 	var prompt_lbl := Label.new()
-	prompt_lbl.text = tr("%s đã bại trận. Ngươi chọn tha mạng hay kết liễu?") % (
-		target_name if target_name != "" else tr("Đối thủ")
-	)
+	prompt_lbl.text = _t("ui.centre.a_bai_tran_nguoi_chon_tha_mang_hay_ket_lieu", {
+		"p0": target_name if target_name != "" else _t("ui.centre.oi_thu_2"),
+	})
 	prompt_lbl.theme_type_variation = &"RowLabel"
 	prompt_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	prompt_lbl.add_theme_color_override("font_color", Illustrated.CINNABAR)
@@ -266,23 +322,23 @@ func show_mercy_result(
 
 	var spare_btn := Button.new()
 	spare_btn.name = "MercySpare"
-	spare_btn.text = tr("Tha mạng (Spare)")
+	spare_btn.text = _t("ui.centre.tha_mang_spare")
 	spare_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	TooltipLayer.set_tip(spare_btn, {
-		"title": tr("Tha mạng (Spare)"),
-		"summary": tr("Giữ lại tính mạng đối thủ, ghi dấu ân oán (spared_by); người này có thể xuất hiện lại trong sự kiện sau."),
+		"title": _t("ui.centre.tha_mang_spare"),
+		"summary": _t("ui.centre.giu_lai_tinh_mang_oi_thu_ghi_dau_an_oan_spar"),
 	})
 	spare_btn.pressed.connect(func(): mercy_chosen.emit(false))
 	row.add_child(spare_btn)
 
 	var kill_btn := Button.new()
 	kill_btn.name = "MercyKill"
-	kill_btn.text = tr("Kết liễu (Kill)")
+	kill_btn.text = _t("ui.centre.ket_lieu_kill")
 	kill_btn.theme_type_variation = &"CommitButton"
 	kill_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	TooltipLayer.set_tip(kill_btn, {
-		"title": tr("Kết liễu (Kill)"),
-		"summary": tr("Đoạn tuyệt sinh cơ của đối thủ; ghi vào sử ký thế giới và có thể kết huyết thù với thân hữu của họ."),
+		"title": _t("ui.centre.ket_lieu_kill"),
+		"summary": _t("ui.centre.oan_tuyet_sinh_co_cua_oi_thu_ghi_vao_su_ky_t"),
 	})
 	kill_btn.pressed.connect(func(): mercy_chosen.emit(true))
 	row.add_child(kill_btn)
@@ -320,21 +376,21 @@ func _populate_event_badges(ev: Dictionary) -> void:
 	var story_name: String = str(ev.get("story_name", ""))
 	var story_stage: String = str(ev.get("story_stage", ""))
 	if story_name != "":
-		var st_txt: String = tr("Chuỗi sự kiện: %s") % story_name
+		var st_txt: String = _t("ui.centre.chuoi_su_kien", {"p0": story_name})
 		if story_stage != "":
 			st_txt += " · " + story_stage
 		_add_badge(st_txt, Illustrated.CINNABAR, Illustrated.BONE)
 	var followup_of: String = str(ev.get("followup_of", ""))
 	if followup_of != "":
-		_add_badge(tr("Tiếp nối: %s") % followup_of, Illustrated.PAPER_TILE, Illustrated.GILT)
+		_add_badge(_t("ui.centre.tiep_noi", {"p0": followup_of}), Illustrated.PAPER_TILE, Illustrated.GILT)
 	var ev_kind: String = str(ev.get("kind", ""))
 	var origin_badge: String = str(ev.get("origin_badge", ""))
 	if origin_badge != "":
 		_add_badge(origin_badge, Illustrated.PAPER_TILE, Illustrated.INK)
 	elif ev_kind == "hook" and str(ev.get("hook", "")) != "":
-		_add_badge(tr("Cơ duyên · %s") % str(ev.get("hook", "")), Illustrated.PAPER_TILE, Illustrated.INK)
+		_add_badge(_t("ui.centre.co_duyen", {"p0": str(ev.get("hook", ""))}), Illustrated.PAPER_TILE, Illustrated.INK)
 	elif ev_kind == "followup_only" and followup_of == "":
-		_add_badge(tr("Hậu quả tiếp nối"), Illustrated.PAPER_TILE, Illustrated.GILT)
+		_add_badge(_t("ui.centre.hau_qua_tiep_noi"), Illustrated.PAPER_TILE, Illustrated.GILT)
 	_badges.visible = _badges.get_child_count() > 0
 
 
@@ -407,14 +463,14 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 		var enemy_name: String = str(fight_odds.get("enemy_name", ""))
 		var f_lines: Array = []
 		if enemy_name != "":
-			f_lines.append(tr("Đối thủ: %s") % enemy_name)
+			f_lines.append(_t("ui.centre.oi_thu", {"p0": enemy_name}))
 		if float(fight_odds.get("player_power", 0.0)) > 0.0 or float(fight_odds.get("enemy_power", 0.0)) > 0.0:
-			f_lines.append(tr("Chiến lực: %.0f vs %.0f") % [float(fight_odds.get("player_power", 0.0)), float(fight_odds.get("enemy_power", 0.0))])
-		f_lines.append(tr("Tình huống: %s") % sit_label)
+			f_lines.append(_t("ui.centre.chien_luc_vs", {"p0": ("%.0f" % (float(fight_odds.get("player_power", 0.0)))), "p1": ("%.0f" % (float(fight_odds.get("enemy_power", 0.0))))}))
+		f_lines.append(_t("ui.centre.tinh_huong", {"p0": sit_label}))
 		tip_payload = {
-			"title": tr("Tỉ lệ giao đấu"),
+			"title": _t("ui.centre.ti_le_giao_au"),
 			"fact": "%d%% · %s" % [roundi(f_chance * 100.0), sit_label],
-			"summary": str(o.get("text", tr("Giao đấu quyết định thành bại."))),
+			"summary": str(o.get("text", _t("ui.centre.giao_au_quyet_inh_thanh_bai"))),
 			"lines": f_lines,
 		}
 		var pill := _odds_pill(pill_txt, Illustrated.CINNABAR if sit_key in ["ambush", "blind"] else Illustrated.GILT, tip_payload)
@@ -429,9 +485,9 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 			pill_txt += " · " + stat_lbl
 		var bd_lines: Array = Array(check_bd.get("lines", []))
 		tip_payload = {
-			"title": tr("Kiểm tra %s") % (stat_lbl if stat_lbl != "" else tr("chỉ số")),
+			"title": _t("ui.centre.kiem_tra", {"p0": (stat_lbl if stat_lbl != "" else _t("ui.centre.chi_so"))}),
 			"fact": "%d%%" % roundi(s_chance * 100.0),
-			"summary": str(o.get("text", tr("Độ khó: %.0f") % float(check_bd.get("difficulty", 50.0)))),
+			"summary": str(o.get("text", _t("ui.centre.o_kho", {"p0": ("%.0f" % (float(check_bd.get("difficulty", 50.0))))}))),
 			"lines": bd_lines,
 		}
 		var pill := _odds_pill(pill_txt, Illustrated.GILT, tip_payload)
@@ -440,7 +496,7 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 		if not bd_lines.is_empty():
 			var bdl := Label.new()
 			bdl.name = "CheckBreakdown_%d" % index
-			bdl.text = tr("Chi tiết kiểm tra: ") + " · ".join(bd_lines.map(func(x): return str(x)))
+			bdl.text = _t("ui.centre.chi_tiet_kiem_tra") + " · ".join(bd_lines.map(func(x): return str(x)))
 			bdl.theme_type_variation = &"RowLabel"
 			bdl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			bdl.add_theme_color_override("font_color", Color(Illustrated.INK, 0.78))
@@ -452,7 +508,7 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 	if cost_txt != "":
 		var cl := Label.new()
 		cl.name = "AlwaysCost_%d" % index
-		cl.text = tr("Chi phí chắc chắn: %s") % cost_txt
+		cl.text = _t("ui.centre.chi_phi_chac_chan", {"p0": cost_txt})
 		cl.theme_type_variation = &"RowLabel"
 		cl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		cl.add_theme_color_override("font_color", Illustrated.GILT)
@@ -468,10 +524,10 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 		hl.theme_type_variation = &"RowLabel"
 		hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		if is_deadly:
-			hl.text = tr("? · [!] Có thể tử vong")
+			hl.text = _t("ui.centre.co_the_tu_vong")
 			hl.add_theme_color_override("font_color", Illustrated.CINNABAR)
 		else:
-			hl.text = tr("? · Kết quả ẩn")
+			hl.text = _t("ui.centre.ket_qua_an")
 			hl.add_theme_color_override("font_color", Color(Illustrated.INK, 0.72))
 		col.add_child(hl)
 	elif out_summary != "":
@@ -486,12 +542,12 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 	# Disabled unaffordable state + explicit reason (AC-EV-42).
 	if not affordable:
 		b.disabled = true
-		var why: String = disable_reason if disable_reason != "" else tr("Không đủ điều kiện")
+		var why: String = disable_reason if disable_reason != "" else _t("ui.centre.khong_u_ieu_kien")
 		TooltipLayer.set_tip(b, {"title": label_txt, "summary": why})
 		top.add_child(_make_odds_badge(index, false, -1, label_txt, "", why))
 		var rl := Label.new()
 		rl.name = "DisableReason_%d" % index
-		rl.text = tr("Không thể chọn: %s") % why
+		rl.text = _t("ui.centre.khong_the_chon", {"p0": why})
 		rl.theme_type_variation = &"RowLabel"
 		rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		rl.add_theme_color_override("font_color", Illustrated.CINNABAR)
@@ -669,7 +725,7 @@ static func _make_odds_badge(index: int, ok: bool, pct: int, choice_label: Strin
 	if not ok:
 		sb.bg_color = RosewoodTheme.DISABLED_PAPER_BG
 		sb.border_color = Illustrated.SEPIA
-		lbl.text = TranslationServer.translate("Unavailable")
+		lbl.text = HudReadouts.default_loc().t("ui.centre.unavailable")
 		lbl.add_theme_color_override(&"font_color", RosewoodTheme.DISABLED_PAPER_INK)
 		if reason != "":
 			TooltipLayer.set_tip(pill, {"title": choice_label, "summary": reason})

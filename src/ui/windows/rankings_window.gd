@@ -25,7 +25,7 @@ func kind() -> String:
 
 
 func window_title(v: Dictionary) -> String:
-	return tr("Rankings") + ((": " + str(v.get("title", ""))) if str(v.get("title", "")) != "" else "")
+	return _t("ui.char.rankings") + ((": " + str(v.get("title", ""))) if str(v.get("title", "")) != "" else "")
 
 
 func first_focus() -> Control:
@@ -81,7 +81,7 @@ func _build() -> void:
 		var emblem_gap := Control.new()
 		emblem_gap.custom_minimum_size = Vector2(0, 4 if compact else 6)
 		body.add_child(emblem_gap)
-		var off_lbl := line(tr("Power Rankings is off in this run."))
+		var off_lbl := line(_t("ui.rank.power_rankings_is_off_in_this_run"))
 		off_lbl.theme_type_variation = &"HeadingLabel"
 		if compact:
 			off_lbl.add_theme_font_size_override("font_size", 20)
@@ -94,7 +94,7 @@ func _build() -> void:
 		card_margin.add_theme_constant_override("margin_top", 8 if compact else 14)
 		card_margin.add_theme_constant_override("margin_bottom", 8 if compact else 12)
 		body.add_child(card_margin)
-		var note_box: VBoxContainer = Illustrated.inset(card_margin, tr("Rated Panels"))
+		var note_box: VBoxContainer = Illustrated.inset(card_margin, _t("ui.rank.rated_panels"))
 		var note_panel: PanelContainer = note_box.get_parent() as PanelContainer
 		if note_panel != null:
 			var np_sb := Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 0.0, 2)
@@ -107,7 +107,7 @@ func _build() -> void:
 			note_panel.add_theme_stylebox_override("panel", np_sb)
 		note_box.add_theme_constant_override("separation", 8 if compact else 10)
 		var note := Label.new()
-		note.text = tr("Seasonal rating panels and the Vấn Đỉnh Bảng are disabled for this run. Cultivator power standings by realm are only tracked in runs started with ratings enabled.")
+		note.text = _t("ui.rank.seasonal_rating_panels_and_the_van_inh_bang")
 		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		note_box.add_child(note)
@@ -131,14 +131,14 @@ func _build() -> void:
 		hsb.content_margin_bottom = 5.0
 		hint_strip.add_theme_stylebox_override("panel", hsb)
 		var hint_lbl := Label.new()
-		hint_lbl.text = tr("Ratings are configured when starting a new run and cannot be toggled mid-run.")
+		hint_lbl.text = _t("ui.rank.ratings_are_configured_when_starting_a_new_r")
 		hint_lbl.theme_type_variation = &"RowLabel"
 		hint_lbl.add_theme_color_override("font_color", Color("#4E3A22"))
 		hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		hint_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		hint_strip.add_child(hint_lbl)
 		note_box.add_child(hint_strip)
-		bar_open(tr("Character"), "character")
+		bar_open(_t("ui.map.character"), "character")
 		return
 	header.add_theme_constant_override("separation", 4 if compact else 6)
 	var you := Label.new()
@@ -152,18 +152,18 @@ func _build() -> void:
 	if rank > 0:
 		# rule 9 (user decision 2026-11-24): one order by rating, provisional people mixed in by their estimate (marked ~)
 		var mine_prov: bool = str(my.state) == "provisional"
-		you.text = tr("You: %s\u00a0of\u00a0%d %s · power\u00a0%s%s") % [_ordinal(rank), int(v.get("total", 0)), str(v.title), "~" if mine_prov else "", HudReadouts.stones_text(float(my.power))] + \
-			(" (" + tr("stale") + ")" if str(my.state) == "stale" else "") + \
-			(("  ·  " + tr("~ %s still provisional (estimated until they fight rated matches)") % HudReadouts.stones_text(float(prov_n))) if prov_n > 0 else "")
+		you.text = _t("ui.rank.you_of_power", {"p0": _ordinal(rank), "p1": int(v.get("total", 0)), "p2": str(v.title), "p3": "~" if mine_prov else "", "p4": HudReadouts.stones_text(float(my.power))}) + \
+			(" (" + _t("ui.rank.stale") + ")" if str(my.state) == "stale" else "") + \
+			(("  ·  " + _t("ui.rank.still_provisional_estimated_until_they_fight", {"p0": HudReadouts.stones_text(float(prov_n))})) if prov_n > 0 else "")
 	else:
-		you.text = tr("You are not in this list (you are in %s).") % _realm_name(int(v.get("player_realm", 0)))
+		you.text = _t("ui.rank.you_are_not_in_this_list_you_are_in", {"p0": _realm_name(int(v.get("player_realm", 0)))})
 	you.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	TooltipLayer.set_tip(you, {"title": tr("Your power number"), "summary": tr("Your rating as a power number (each realm is ×10). Fights move it; the ranking shows them one season late. ~ while provisional; stale when your build changed since your last panel.")})
+	TooltipLayer.set_tip(you, {"title": _t("ui.rank.your_power_number"), "summary": _t("ui.rank.your_rating_as_a_power_number_each_realm_is")})
 	header.add_child(you)
 	var lb: Dictionary = v.get("last_batch", {})
 	if not lb.is_empty():
 		var bl := Label.new()
-		bl.text = tr("Shown one season late. Last season: %d\u00a0of\u00a0%d panels, %d\u00a0fights.") % [int(lb.panels), int(lb.queued), int(lb.panel_fights) + int(lb.pair_fights)]
+		bl.text = _t("ui.rank.shown_one_season_late_last_season_of_panels", {"p0": int(lb.panels), "p1": int(lb.queued), "p2": int(lb.panel_fights) + int(lb.pair_fights)})
 		bl.theme_type_variation = &"RowLabel"
 		bl.add_theme_color_override("font_color", Color("#4E3A22"))
 		bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -180,10 +180,10 @@ func _build() -> void:
 		pick.name = "RealmPick"
 		pick.get_popup().max_size = Vector2i(360, 320)
 		pick.custom_minimum_size = Vector2(0, ctrl_h)
-		pick.accessibility_name = tr("Which ranking")
+		pick.accessibility_name = _t("ui.rank.which_ranking")
 		for i in realm_names.size() + 1:
 			var key0: String = str(i) if i < realm_names.size() else "top"
-			pick.add_item(_realm_name(i) if i < realm_names.size() else tr("Vấn Đỉnh Bảng"), i)
+			pick.add_item(_realm_name(i) if i < realm_names.size() else _t("ui.rank.van_inh_bang"), i)
 			pick.set_item_metadata(i, key0)
 			if str(v.get("which", "")) == key0:
 				pick.select(i)
@@ -195,17 +195,17 @@ func _build() -> void:
 		t.name = "Tab_" + key
 		t.toggle_mode = true
 		t.custom_minimum_size = Vector2(0, ctrl_h)
-		t.text = _realm_name(i) if i < realm_names.size() else tr("Vấn Đỉnh Bảng")
+		t.text = _realm_name(i) if i < realm_names.size() else _t("ui.rank.van_inh_bang")
 		t.button_pressed = str(v.get("which", "")) == key
 		_style_tab_button(t, t.button_pressed)
-		t.accessibility_name = t.text + (", " + tr("selected") if t.button_pressed else "")
+		t.accessibility_name = t.text + (", " + _t("ui.dao_do.selected") if t.button_pressed else "")
 		t.pressed.connect(func(): open_requested.emit("rankings", key, ""))
 		tabs.add_child(t)
 	var tools := HBoxContainer.new()
 	tools.add_theme_constant_override("separation", 6 if compact else 8)
 	header.add_child(tools)
-	_search.placeholder_text = tr("Search names…  (Ctrl+F)")
-	_search.accessibility_name = tr("Search the ranking")
+	_search.placeholder_text = _t("ui.rank.search_names_ctrl_f")
+	_search.accessibility_name = _t("ui.rank.search_the_ranking")
 	_search.custom_minimum_size = Vector2(0, ctrl_h)
 	_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_search.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -214,7 +214,7 @@ func _build() -> void:
 	tools.add_child(_search)
 	var jump := Button.new()
 	jump.name = "JumpToMe"
-	jump.text = tr("Jump to me")
+	jump.text = _t("ui.rank.jump_to_me")
 	jump.custom_minimum_size = Vector2(0, ctrl_h)
 	jump.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	jump.disabled = rank <= 0
@@ -232,7 +232,7 @@ func _build() -> void:
 	_column_head()
 	if q != "":
 		var hits: Array = rows.filter(func(r): return TextNorm.fold(str(r.name)).contains(q))
-		_count.text = tr("%d matches") % hits.size()
+		_count.text = _t("ui.codex.matches", {"p0": hits.size()})
 		for r in hits:
 			_row(r)
 	else:
@@ -254,8 +254,8 @@ func _build() -> void:
 			_gap(last + 1, rows.size(), rows)
 	_count.visible = _count.text != ""
 	if rows.is_empty():
-		line(tr("Nobody is ranked here yet."), _into)
-	bar_open(tr("Character"), "character")
+		line(_t("ui.rank.nobody_is_ranked_here_yet"), _into)
+	bar_open(_t("ui.map.character"), "character")
 
 
 func _realm_name(i: int) -> String:
@@ -263,10 +263,7 @@ func _realm_name(i: int) -> String:
 
 
 func _ordinal(n: int) -> String:
-	var suffix: String = "th"
-	if n % 100 < 11 or n % 100 > 13:
-		suffix = {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
-	return tr("%d%s") % [n, suffix]
+	return _loc().fmt.format_ordinal(n)
 
 
 # The top three as cards: second, first, third (the first raised), each with its portrait, rank plaque and power.
@@ -306,7 +303,7 @@ func _podium(parent: Control, top: Array) -> void:
 		plq.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		col.add_child(plq)
 		var name := LinkButton.new()
-		name.text = str(r.name) + (" (" + tr("you") + ")" if bool(r.get("you", false)) else "")
+		name.text = str(r.name) + (" (" + _t("ui.rank.you") + ")" if bool(r.get("you", false)) else "")
 		LinkStyle.apply(name, "person", "neutral", "paper")
 		name.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		var pid: String = str(r.id)
@@ -314,14 +311,14 @@ func _podium(parent: Control, top: Array) -> void:
 			name.pressed.connect(func(): open_requested.emit("person", pid, ""))
 		col.add_child(name)
 		var who := Label.new()
-		who.text = " · ".join([str(r.sect) if str(r.sect) != "" else tr("loose cultivator"), str(r.stage)]
+		who.text = " · ".join([str(r.sect) if str(r.sect) != "" else _t("ui.rank.loose_cultivator"), str(r.stage)]
 			+ ([str(r.get("realm", ""))] if str(view.get("which", "")) == "top" else []))   # the top list holds two realms
 		who.theme_type_variation = &"RowLabel"
 		who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		who.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		col.add_child(who)
 		var pw := Label.new()
-		pw.text = tr("power") + " " + ("~" if str(r.state) == "provisional" else "") + HudReadouts.stones_text(float(r.power)) 			+ ((" (" + tr("stale") + ")") if str(r.state) == "stale" else "")   # the same markers as the table rows
+		pw.text = _t("ui.rank.power") + " " + ("~" if str(r.state) == "provisional" else "") + HudReadouts.stones_text(float(r.power)) 			+ ((" (" + _t("ui.rank.stale") + ")") if str(r.state) == "stale" else "")   # the same markers as the table rows
 		pw.theme_type_variation = &"HeadingLabel"
 		pw.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(pw)
@@ -368,11 +365,11 @@ func _column_head() -> void:
 	var h := HBoxContainer.new()
 	h.name = "ColumnHead"
 	h.add_theme_constant_override("separation", int(cw.sep))
-	var cols: Array = [["#", int(cw.rank), false], ["", int(cw.medal), false], [tr("Name"), 0, false],
-		[tr("Sect"), int(cw.sect), false], [tr("Stage"), int(cw.stage), false],
-		[tr("Power"), int(cw.power), true], [tr("Change"), int(cw.change), true], [tr("Fights"), int(cw.fights), true]]
+	var cols: Array = [["#", int(cw.rank), false], ["", int(cw.medal), false], [_t("ui.rank.name"), 0, false],
+		[_t("ui.map.sect"), int(cw.sect), false], [_t("ui.rank.stage"), int(cw.stage), false],
+		[_t("ui.fight_card.power"), int(cw.power), true], [_t("ui.char.change"), int(cw.change), true], [_t("ui.rank.fights"), int(cw.fights), true]]
 	if str(view.get("which", "")) == "top":
-		cols.insert(4, [tr("Realm"), int(cw.realm), false])   # the Vấn Đỉnh Bảng holds two realms (rule 9); after #, portrait, Name, Sect
+		cols.insert(4, [_t("ui.rank.realm"), int(cw.realm), false])   # the Vấn Đỉnh Bảng holds two realms (rule 9); after #, portrait, Name, Sect
 	if compact:
 		cols.remove_at(3)   # the compact layout drops the Sect column (after #, portrait, Name) (the sect is in the row's tooltip and name)
 	for spec in cols:
@@ -381,9 +378,9 @@ func _column_head() -> void:
 		l.theme_type_variation = &"RowLabel"
 		if bool(spec[2]):
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		if str(spec[0]) == tr("Change"):
+		if str(spec[0]) == _t("ui.char.change"):
 			l.mouse_filter = Control.MOUSE_FILTER_STOP
-			TooltipLayer.set_tip(l, {"title": tr("Change since last season"), "summary": tr("Places climbed (▲) or lost (▼) since the season's results before the latest; new: not in this list then.")})
+			TooltipLayer.set_tip(l, {"title": _t("ui.rank.change_since_last_season"), "summary": _t("ui.rank.places_climbed_or_lost_since_the_season_s_re")})
 		if int(spec[1]) > 0:
 			l.custom_minimum_size = Vector2(int(spec[1]), 0)
 		else:
@@ -412,7 +409,7 @@ func _row(r: Dictionary) -> void:
 	h.add_child(num_l)
 	h.add_child(Illustrated.medallion(PortraitPicker.texture_for(r.get("portrait", {})), float(cw.medal)))
 	var name := LinkButton.new()
-	name.text = str(r.name) + (" (" + tr("you") + ")" if you else "")
+	name.text = str(r.name) + (" (" + _t("ui.rank.you") + ")" if you else "")
 	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	LinkStyle.apply(name, "person", "neutral", "paper")
@@ -422,7 +419,7 @@ func _row(r: Dictionary) -> void:
 	h.add_child(name)
 	var prov: bool = str(r.state) == "provisional"
 	var cells2: Array = [[str(r.sect) if str(r.sect) != "" else "—", int(cw.sect), false], [str(r.stage), int(cw.stage), false],
-			[("~" if prov else "") + HudReadouts.stones_text(float(r.power)) + (" (" + tr("stale") + ")" if str(r.state) == "stale" else ""), int(cw.power), true],
+			[("~" if prov else "") + HudReadouts.stones_text(float(r.power)) + (" (" + _t("ui.rank.stale") + ")" if str(r.state) == "stale" else ""), int(cw.power), true],
 			[move_text(r), int(cw.change), true], ["%d" % int(r.n), int(cw.fights), true]]
 	if str(view.get("which", "")) == "top":
 		cells2.insert(1, [str(r.get("realm", "")), int(cw.realm), false])
@@ -441,11 +438,11 @@ func _row(r: Dictionary) -> void:
 		# among rated rows; when nearly everyone is still provisional (a new world) the header says so instead
 		h.modulate = Color(1, 1, 1, 0.68)
 	h.focus_mode = Control.FOCUS_ALL
-	h.accessibility_name = "%s, %s, %s, %s, %s %s%s, %d %s%s" % [_ordinal(int(r.rank)), str(r.name), str(r.sect) if str(r.sect) != "" else tr("no sect"), str(r.stage),
-		tr("power"), (tr("about") + " ") if prov else "", HudReadouts.stones_text(float(r.power)), int(r.n), tr("rated fights"), (", " + tr("you")) if you else ""]
-	h.accessibility_name += ", " + tr("since last season") + " " + {"new": tr("new in this list"), "=": tr("no change"), "—": tr("no results yet")}.get(move_text(r), move_text(r).replace("▲", tr("up ")).replace("▼", tr("down ")))
-	TooltipLayer.set_tip(h, {"id": pid, "title": str(r.name) + ((" · " + str(r.sect)) if str(r.sect) != "" else ""), "fact": tr("Rating %.1f = base %.1f + offset %+.1f") % [float(r.rating), float(r.base), float(r.offset)],
-		"summary": tr("Provisional: from realm and stage until a panel at this realm.") if prov else (tr("Stale: the build changed since the last panel.") if str(r.state) == "stale" else "")})
+	h.accessibility_name = "%s, %s, %s, %s, %s %s%s, %d %s%s" % [_ordinal(int(r.rank)), str(r.name), str(r.sect) if str(r.sect) != "" else _t("ui.rank.no_sect"), str(r.stage),
+		_t("ui.rank.power"), (_t("ui.rank.about") + " ") if prov else "", HudReadouts.stones_text(float(r.power)), int(r.n), _t("ui.rank.rated_fights"), (", " + _t("ui.rank.you")) if you else ""]
+	h.accessibility_name += ", " + _t("ui.rank.since_last_season") + " " + {"new": _t("ui.rank.new_in_this_list"), "=": _t("ui.rank.no_change"), "—": _t("ui.rank.no_results_yet")}.get(move_text(r), move_text(r).replace("▲", _t("ui.rank.up")).replace("▼", _t("ui.rank.down")))
+	TooltipLayer.set_tip(h, {"id": pid, "title": str(r.name) + ((" · " + str(r.sect)) if str(r.sect) != "" else ""), "fact": _t("ui.rank.rating_base_offset", {"p0": ("%.1f" % (float(r.rating))), "p1": ("%.1f" % (float(r.base))), "p2": ("%+.1f" % (float(r.offset)))}),
+		"summary": _t("ui.rank.provisional_from_realm_and_stage_until_a_pan") if prov else (_t("ui.rank.stale_the_build_changed_since_the_last_panel") if str(r.state) == "stale" else "")})
 	if you:
 		var frame := PanelContainer.new()
 		var fsb := Illustrated.box(Color("#EFE2BE"), Illustrated.BRASS, 2, 0.0, 3)
@@ -486,7 +483,7 @@ func _gap(a: int, b: int, rows: Array) -> void:
 	g.name = "Gap_" + key
 	g.flat = true
 	g.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	g.text = "  …  " + tr("ranks %d–%d: %d people (show)") % [a, b, b - a + 1]
+	g.text = "  …  " + _t("ui.rank.ranks_people_show", {"p0": a, "p1": b, "p2": b - a + 1})
 	g.pressed.connect(_open_gap.bind(key))
 	_into.add_child(g)
 

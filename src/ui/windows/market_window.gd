@@ -103,8 +103,8 @@ var _refusal_inv_btn: Button = null
 func _init() -> void:
 	super._init()
 	_search.name = "MarketSearch"
-	_search.placeholder_text = tr("Search items… (Ctrl+F)")
-	_search.accessibility_name = tr("Search items")
+	_search.placeholder_text = _t("ui.market.search_items_ctrl_f")
+	_search.accessibility_name = _t("ui.inv.search_items")
 	_search.custom_minimum_size = Vector2(120, 32)
 	_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_search.add_theme_font_size_override(&"font_size", 16)
@@ -119,9 +119,9 @@ func _init() -> void:
 	_cat_option.name = "CategoryOption"
 	_cat_option.custom_minimum_size = Vector2(132, 32)
 	_cat_option.add_theme_font_size_override(&"font_size", 16)
-	_cat_option.accessibility_name = tr("Category filter")
+	_cat_option.accessibility_name = _t("ui.market.category_filter")
 	_cat_option.item_selected.connect(_on_cat_option_selected)
-	TooltipLayer.set_tip(_cat_option, {"title": tr("Category filter"), "summary": tr("Filter market items by category.")})
+	TooltipLayer.set_tip(_cat_option, {"title": _t("ui.market.category_filter"), "summary": _t("ui.market.filter_market_items_by_category")})
 
 	_announce.name = "MarketLiveRegion"
 	_announce.visible = false
@@ -139,24 +139,24 @@ func hide_empty_bar() -> bool:
 
 func window_title(v: Dictionary) -> String:
 	if bool(v.get("gone", false)):
-		return tr("Market — Read-Only")
-	var pname: String = str(v.get("place_name", tr("Market")))
+		return _t("ui.market.market_read_only")
+	var pname: String = str(v.get("place_name", _t("ui.map.market")))
 	var pkind: String = str(v.get("place_kind", ""))
 	var klabel: String = str(PLACE_KIND_LABELS.get(pkind, pkind.replace("_", " ").capitalize()))
 	var max_t: int = int(v.get("max_tier_consumable", 0))
 	var tier_tag: String = " (T0–T%d)" % max_t if bool(v.get("has_market", false)) else ""
 	var state_tag: String = ""
 	if not bool(v.get("has_market", false)):
-		state_tag = tr("No Market")
+		state_tag = _t("ui.market.no_market")
 	elif not bool(v.get("is_here", true)):
-		state_tag = tr("Read-Only")
+		state_tag = _t("ui.barter.read_only")
 	else:
 		var acc: Dictionary = Dictionary(v.get("access", {}))
 		if bool(acc.get("ok", true)):
-			state_tag = tr("Open")
+			state_tag = _t("ui.market.open")
 		else:
 			var r: String = str(acc.get("reason", ""))
-			state_tag = tr("Closed") if r == "market_closed" else tr("Embargoed")
+			state_tag = _t("ui.market.closed") if r == "market_closed" else _t("ui.market.embargoed")
 	if klabel != "":
 		return "%s · %s%s · %s" % [pname, klabel, tier_tag, state_tag]
 	return "%s%s · %s" % [pname, tier_tag, state_tag]
@@ -425,13 +425,13 @@ func _build() -> void:
 	var ground_col: VBoxContainer = Illustrated.ground(body, 6 if compact else 8)
 
 	if gone:
-		_add_notice_banner(ground_col, "StaleReadOnlyBanner", tr("This settlement is no longer available — read-only."), AMBER_PAPER)
+		_add_notice_banner(ground_col, "StaleReadOnlyBanner", _t("ui.market.this_settlement_is_no_longer_available_read"), AMBER_PAPER)
 		return
 	if stale_ro:
-		_add_notice_banner(ground_col, "StaleReadOnlyBanner", tr("Not at %s — read-only. Prices and breakdowns stay inspectable.") % str(v.get("place_name", "")), AMBER_PAPER)
+		_add_notice_banner(ground_col, "StaleReadOnlyBanner", _t("ui.market.not_at_read_only_prices_and_breakdowns_stay", {"p0": str(v.get("place_name", ""))}), AMBER_PAPER)
 	if not has_mkt:
-		var empty_in: VBoxContainer = Illustrated.inset(ground_col, tr("No Local Market"))
-		var nl := _paper_label(tr("There is no market at %s. Visit a settlement with a market, or barter directly with a co-located cultivator.") % str(v.get("place_name", "")), 16, Illustrated.INK)
+		var empty_in: VBoxContainer = Illustrated.inset(ground_col, _t("ui.market.no_local_market"))
+		var nl := _paper_label(_t("ui.market.there_is_no_market_at_visit_a_settlement_wit", {"p0": str(v.get("place_name", ""))}), 16, Illustrated.INK)
 		nl.name = "NoMarketNotice"
 		empty_in.add_child(nl)
 		if _claim_open and not cb_items.is_empty() and compact:
@@ -440,8 +440,8 @@ func _build() -> void:
 
 	if not access_ok:
 		var r_code: String = str(acc.get("reason", "market_embargoed"))
-		var msg: String = str(acc.get("message", tr("Market closed to outsiders.")))
-		var title_tag: String = tr("Market Closed") if r_code == "market_closed" else tr("Market Embargoed")
+		var msg: String = str(acc.get("message", _t("ui.market.market_closed_to_outsiders")))
+		var title_tag: String = _t("ui.market.market_closed") if r_code == "market_closed" else _t("ui.market.market_embargoed")
 		_add_notice_banner(ground_col, "EmbargoBanner", "%s — %s" % [title_tag, msg], AMBER_PAPER)
 
 	# Compact mode swaps M5 body cleanly when Claim Box is expanded so M5 is never squeezed!
@@ -490,27 +490,24 @@ func _build_status_row(v: Dictionary, stale_ro: bool) -> void:
 	pool_lbl.add_theme_font_size_override(&"font_size", 16)
 	pool_lbl.add_theme_color_override(&"font_color", Illustrated.INK)
 	if not on_cont:
-		pool_lbl.text = tr("Pool: Direct Purse")
+		pool_lbl.text = _t("ui.market.pool_direct_purse")
 	elif compact:
-		pool_lbl.text = tr("Pool: %s") % HudReadouts.format_stones(pool_bal, _stone_fmt, false, true)
+		pool_lbl.text = _t("ui.market.pool", {"p0": HudReadouts.format_stones(pool_bal, _stone_fmt, false, true)})
 	else:
-		pool_lbl.text = tr("Pool: %s") % HudReadouts.format_stones(pool_bal, _stone_fmt, false, false)
-	pool_lbl.accessibility_name = tr("Commons Pool %s") % (tr("Direct Purse") if not on_cont else HudReadouts.format_stones_tooltip(pool_bal))
+		pool_lbl.text = _t("ui.market.pool", {"p0": HudReadouts.format_stones(pool_bal, _stone_fmt, false, false)})
+	pool_lbl.accessibility_name = _t("ui.market.commons_pool", {"p0": (_t("ui.market.direct_purse") if not on_cont else HudReadouts.format_stones_tooltip(pool_bal))})
 	var pool_lines: Array[String] = []
 	if on_cont:
-		pool_lines.append(tr("Current balance: %s") % HudReadouts.format_stones_tooltip(pool_bal))
-		pool_lines.append(tr("Season start pool: %s") % HudReadouts.format_stones(pool_start, _stone_fmt))
-		pool_lines.append(tr("Seasonal Pawn cap remaining: %s / %s (25%%)") % [
-			HudReadouts.format_stones(pawn_rem, _stone_fmt),
-			HudReadouts.format_stones(pawn_cap, _stone_fmt),
-		])
+		pool_lines.append(_t("ui.market.current_balance", {"p0": HudReadouts.format_stones_tooltip(pool_bal)}))
+		pool_lines.append(_t("ui.market.season_start_pool", {"p0": HudReadouts.format_stones(pool_start, _stone_fmt)}))
+		pool_lines.append(_t("ui.market.seasonal_pawn_cap_remaining_s_s_25", {"p0": HudReadouts.format_stones(pawn_rem, _stone_fmt), "p1": HudReadouts.format_stones(pawn_cap, _stone_fmt)}))
 	else:
-		pool_lines.append(tr("Off-continent direct purse settlement (no regional pool liquidity cap)."))
+		pool_lines.append(_t("ui.market.off_continent_direct_purse_settlement_no_reg"))
 	TooltipLayer.set_tip(pool_lbl, _with_first_use_hint({
 		"id": "market_pool",
-		"title": tr("Commons Pool Liquidity"),
-		"fact": HudReadouts.format_stones_tooltip(pool_bal) if on_cont else tr("Direct Purse"),
-		"summary": tr("Regional liquidity backing local market and Pavilion payouts this season."),
+		"title": _t("ui.market.commons_pool_liquidity"),
+		"fact": HudReadouts.format_stones_tooltip(pool_bal) if on_cont else _t("ui.market.direct_purse"),
+		"summary": _t("ui.market.regional_liquidity_backing_local_market_and"),
 		"lines": pool_lines,
 	}))
 	row.add_child(pool_lbl)
@@ -523,14 +520,14 @@ func _build_status_row(v: Dictionary, stale_ro: bool) -> void:
 	cargo_btn.theme_type_variation = &"TextButton"
 	cargo_btn.custom_minimum_size = Vector2(32, 32)
 	cargo_btn.add_theme_font_size_override(&"font_size", 16)
-	cargo_btn.text = (tr("%d/%d wt ›") if compact else tr("Cargo: %d/%d wt ›")) % [cw, ccap]
-	cargo_btn.accessibility_name = tr("Cargo %d of %d weight, open Inventory") % [cw, ccap]
+	cargo_btn.text = _t("ui.market.d_d_wt" if compact else "ui.market.cargo_d_d_wt", {"p0": cw, "p1": ccap})
+	cargo_btn.accessibility_name = _t("ui.barter.cargo_of_weight_open_inventory", {"p0": cw, "p1": ccap})
 	cargo_btn.pressed.connect(func(): open_requested.emit("inventory", "", ""))
 	TooltipLayer.set_tip(cargo_btn, {
 		"id": "market_cargo",
-		"title": tr("Cargo Capacity"),
-		"fact": tr("%d / %d wt (%d wt free)") % [cw, ccap, maxi(0, ccap - cw)],
-		"summary": tr("Click to open Inventory to equip a storage ring or free weight."),
+		"title": _t("ui.barter.cargo_capacity"),
+		"fact": _t("ui.barter.wt_wt_free", {"p0": cw, "p1": ccap, "p2": maxi(0, ccap - cw)}),
+		"summary": _t("ui.market.click_to_open_inventory_to_equip_a_storage_r"),
 	})
 	row.add_child(cargo_btn)
 
@@ -549,13 +546,13 @@ func _build_status_row(v: Dictionary, stale_ro: bool) -> void:
 		purse_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		purse_lbl.add_theme_font_size_override(&"font_size", 16)
 		purse_lbl.add_theme_color_override(&"font_color", Illustrated.INK)
-		purse_lbl.text = tr("Purse: %s") % HudReadouts.format_stones(purse_v, _stone_fmt)
-		purse_lbl.accessibility_name = tr("Your purse: %s") % HudReadouts.format_stones_tooltip(purse_v)
+		purse_lbl.text = _t("ui.market.purse", {"p0": HudReadouts.format_stones(purse_v, _stone_fmt)})
+		purse_lbl.accessibility_name = _t("ui.market.your_purse", {"p0": HudReadouts.format_stones_tooltip(purse_v)})
 		TooltipLayer.set_tip(purse_lbl, {
 			"id": "market_purse",
-			"title": tr("Spirit Stones (Linh Thạch)"),
+			"title": _t("ui.market.spirit_stones_linh_thach"),
 			"fact": HudReadouts.format_stones_tooltip(purse_v),
-			"summary": tr("Single integer currency; Plain / Graded toggle is purely cosmetic."),
+			"summary": _t("ui.market.single_integer_currency_plain_graded_toggle"),
 		})
 		row.add_child(purse_lbl)
 
@@ -564,15 +561,15 @@ func _build_status_row(v: Dictionary, stale_ro: bool) -> void:
 	fmt_btn.name = "StoneFormatToggle"
 	fmt_btn.custom_minimum_size = Vector2(76, 32)
 	fmt_btn.add_theme_font_size_override(&"font_size", 16)
-	fmt_btn.text = tr("Graded") if _stone_fmt == "graded" else tr("Plain")
+	fmt_btn.text = _t("ui.barter.graded") if _stone_fmt == "graded" else _t("ui.barter.plain")
 	_style_wood_button(fmt_btn, _stone_fmt == "graded")
-	fmt_btn.accessibility_name = tr("Spirit stone display: %s, press to switch") % fmt_btn.text
+	fmt_btn.accessibility_name = _t("ui.market.spirit_stone_display_press_to_switch", {"p0": fmt_btn.text})
 	fmt_btn.pressed.connect(_on_toggle_stone_format)
 	TooltipLayer.set_tip(fmt_btn, {
 		"id": "market_stone_format",
-		"title": tr("Spirit Stone Display Format"),
-		"fact": tr("Graded (100× tiers)") if _stone_fmt == "graded" else tr("Plain (grouped integers)"),
-		"summary": tr("Lossless display switch synced with Game Menu Settings. Never alters stored stones."),
+		"title": _t("ui.barter.spirit_stone_display_format"),
+		"fact": _t("ui.barter.graded_100_tiers") if _stone_fmt == "graded" else _t("ui.barter.plain_grouped_integers"),
+		"summary": _t("ui.market.lossless_display_switch_synced_with_game_men"),
 	})
 	row.add_child(fmt_btn)
 
@@ -584,15 +581,15 @@ func _build_status_row(v: Dictionary, stale_ro: bool) -> void:
 		cp.name = "ClaimPillBtn"
 		cp.custom_minimum_size = Vector2(96, 32)
 		cp.add_theme_font_size_override(&"font_size", 16)
-		cp.text = tr("Claim (%d) %s") % [cb_n, "▾" if _claim_open else "▸"]
+		cp.text = _t("ui.market.claim", {"p0": cb_n, "p1": "▾" if _claim_open else "▸"})
 		_style_wood_button(cp, _claim_open)
-		cp.accessibility_name = tr("Place Claim Box, %d unclaimed lots waiting%s") % [cb_n, (", " + tr("expanded")) if _claim_open else ""]
+		cp.accessibility_name = _t("ui.market.place_claim_box_unclaimed_lots_waiting", {"p0": cb_n, "p1": (", " + _t("ui.market.expanded")) if _claim_open else ""})
 		cp.pressed.connect(func(): set_claim_box_open(not _claim_open))
 		TooltipLayer.set_tip(cp, {
 			"id": "market_claim_pill",
-			"title": tr("Place Claim Box"),
-			"fact": tr("%d lots held safely here (never decays)") % cb_n,
-			"summary": tr("Collect won or returned auction items anytime — works even under Embargo.") if not stale_ro else tr("Travel here to collect held lots."),
+			"title": _t("ui.market.place_claim_box"),
+			"fact": _t("ui.market.lots_held_safely_here_never_decays", {"p0": cb_n}),
+			"summary": _t("ui.market.collect_won_or_returned_auction_items_anytim") if not stale_ro else _t("ui.market.travel_here_to_collect_held_lots"),
 		})
 		row.add_child(cp)
 		_claim_pill_btn = cp
@@ -602,7 +599,7 @@ func _on_toggle_stone_format() -> void:
 	var next_mode: String = "plain" if _stone_fmt == "graded" else "graded"
 	_stone_fmt = next_mode
 	view["spirit_stone_format"] = next_mode
-	_announce_polite(tr("Spirit Stone display set to Graded (100×)") if next_mode == "graded" else tr("Spirit Stone display set to Plain integers"))
+	_announce_polite(_t("ui.barter.spirit_stone_display_set_to_graded_100") if next_mode == "graded" else _t("ui.barter.spirit_stone_display_set_to_plain_integers"))
 	setting_changed.emit("spirit_stone_format", next_mode)
 	_rebuild()
 
@@ -626,17 +623,17 @@ func _build_tab_bar(v: Dictionary) -> void:
 		if raw_a is Dictionary:
 			var ad: Dictionary = raw_a as Dictionary
 			if str(ad.get("status", "")) == "open":
-				auc_tag = tr("Open!")
+				auc_tag = _t("ui.market.open_2")
 				break
 			var rem_s: int = int(ad.get("seasons_until_fire", 0))
 			if auc_tag == "" and rem_s > 0:
 				auc_tag = "T−%d" % rem_s
 
 	var specs: Array = [
-		["buy", tr("Buy") if compact else tr("Buy (%d)") % buy_n, tr("Buy, %d items") % buy_n],
-		["sell", tr("Sell") if compact else tr("Sell (%d)") % sell_n, tr("Sell, %d items") % sell_n],
-		["pavilion", tr("Pavilion") if compact else tr("Pavilion (%d)") % sc_n, tr("Vạn Bảo Lâu Pavilion, %d showcase items") % sc_n],
-		["auctions", (tr("Auctions (%s)") % auc_tag) if auc_tag != "" else tr("Auctions"), tr("Periodic Auctions")],
+		["buy", _t("ui.abode.buy") if compact else _t("ui.market.buy", {"p0": buy_n}), _t("ui.market.buy_items", {"p0": buy_n})],
+		["sell", _t("ui.barter.sell") if compact else _t("ui.market.sell", {"p0": sell_n}), _t("ui.market.sell_items", {"p0": sell_n})],
+		["pavilion", _t("ui.market.pavilion") if compact else _t("ui.market.pavilion_2", {"p0": sc_n}), _t("ui.market.van_bao_lau_pavilion_showcase_items", {"p0": sc_n})],
+		["auctions", (_t("ui.market.auctions", {"p0": auc_tag})) if auc_tag != "" else _t("ui.market.auctions_2"), _t("ui.market.periodic_auctions")],
 	]
 	for spec in specs:
 		var tid: String = str(spec[0])
@@ -650,9 +647,9 @@ func _build_tab_bar(v: Dictionary) -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.add_theme_font_size_override(&"font_size", 16)
 		_style_wood_button(b, active)
-		b.accessibility_name = "%s%s" % [str(spec[2]), (", " + tr("selected")) if active else ""]
+		b.accessibility_name = "%s%s" % [str(spec[2]), (", " + _t("ui.dao_do.selected")) if active else ""]
 		b.pressed.connect(set_tab.bind(tid))
-		TooltipLayer.set_tip(b, {"id": "tab_" + tid, "title": str(spec[2]), "summary": tr("Switch tab (Ctrl+Tab or LT/RT).")})
+		TooltipLayer.set_tip(b, {"id": "tab_" + tid, "title": str(spec[2]), "summary": _t("ui.barter.switch_tab_ctrl_tab_or_lt_rt")})
 		row.add_child(b)
 		_tab_buttons[tid] = b
 
@@ -695,11 +692,11 @@ func _build_search_and_filter(v: Dictionary) -> void:
 
 		var all_b := Button.new()
 		all_b.name = "CatChip_all"
-		all_b.text = tr("All")
+		all_b.text = _t("ui.inv.all")
 		all_b.custom_minimum_size = Vector2(44, 32)
 		all_b.add_theme_font_size_override(&"font_size", 16)
 		_style_wood_button(all_b, _category == "all")
-		all_b.accessibility_name = tr("All categories") + ((", " + tr("selected")) if _category == "all" else "")
+		all_b.accessibility_name = _t("ui.market.all_categories") + ((", " + _t("ui.dao_do.selected")) if _category == "all" else "")
 		all_b.pressed.connect(set_category.bind("all"))
 		chips.add_child(all_b)
 
@@ -707,7 +704,7 @@ func _build_search_and_filter(v: Dictionary) -> void:
 			var ck: String = str(pair[0])
 			if not present.has(ck):
 				continue   # Hide absent category chips at >= 1500 px!
-			var clbl: String = tr(str(pair[1]))
+			var clbl: String = _t_dyn(str(pair[1]))
 			var active: bool = _category == ck
 			var cb_btn := Button.new()
 			cb_btn.name = "CatChip_" + ck
@@ -715,7 +712,7 @@ func _build_search_and_filter(v: Dictionary) -> void:
 			cb_btn.custom_minimum_size = Vector2(44, 32)
 			cb_btn.add_theme_font_size_override(&"font_size", 16)
 			_style_wood_button(cb_btn, active)
-			cb_btn.accessibility_name = "%s%s" % [clbl, (", " + tr("selected")) if active else ""]
+			cb_btn.accessibility_name = "%s%s" % [clbl, (", " + _t("ui.dao_do.selected")) if active else ""]
 			cb_btn.pressed.connect(set_category.bind(ck))
 			chips.add_child(cb_btn)
 
@@ -723,7 +720,7 @@ func _build_search_and_filter(v: Dictionary) -> void:
 func _populate_cat_option(present: Dictionary) -> void:
 	_cat_option.clear()
 	var keys: Array[String] = ["all"]
-	_cat_option.add_item(tr("All"), 0)
+	_cat_option.add_item(_t("ui.inv.all"), 0)
 	var sel_idx: int = 0
 	for pair in CATEGORY_ORDER:
 		var ck: String = str(pair[0])
@@ -731,7 +728,7 @@ func _populate_cat_option(present: Dictionary) -> void:
 			continue
 		var idx: int = keys.size()
 		keys.append(ck)
-		_cat_option.add_item(tr(str(pair[1])), idx)
+		_cat_option.add_item(_t_dyn(str(pair[1])), idx)
 		if _category == ck:
 			sel_idx = idx
 	_cat_option.set_meta(&"cat_keys", keys)
@@ -762,14 +759,14 @@ func _on_search_changed(text: String) -> void:
 		_count.text = ""
 		_count.visible = false
 	else:
-		_count.text = ("%d/%d" if compact else tr("%d of %d match")) % [hit, total]
+		_count.text = ("%d/%d" % [hit, total]) if compact else _t("ui.market.d_of_d_match", {"p0": hit, "p1": total})
 		_count.visible = true
 
 
 # --- M2c Place Claim Box Inset ---------------------------------------------------
 
 func _build_claim_box_panel(parent: Control, cb: Dictionary, stale_ro: bool, max_scroll_h: int) -> void:
-	var inset_col: VBoxContainer = Illustrated.inset(parent, tr("Place Claim Box — Safe, Never Decays"))
+	var inset_col: VBoxContainer = Illustrated.inset(parent, _t("ui.market.place_claim_box_safe_never_decays"))
 	inset_col.get_parent().name = "ClaimBoxInset"
 	var place_id: String = str(cb.get("place_id", view.get("place_id", "")))
 	var cw: int = int(cb.get("cargo_weight", view.get("cargo_weight", 0)))
@@ -780,7 +777,7 @@ func _build_claim_box_panel(parent: Control, cb: Dictionary, stale_ro: bool, max
 	var top_bar := HBoxContainer.new()
 	top_bar.add_theme_constant_override(&"separation", 8)
 	inset_col.add_child(top_bar)
-	var head_lbl := _paper_label(tr("Cargo Headroom: %d wt free (%d / %d wt)") % [free_wt, cw, ccap], 16, Illustrated.INK)
+	var head_lbl := _paper_label(_t("ui.market.cargo_headroom_wt_free_wt", {"p0": free_wt, "p1": cw, "p2": ccap}), 16, Illustrated.INK)
 	head_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_bar.add_child(head_lbl)
 
@@ -794,19 +791,19 @@ func _build_claim_box_panel(parent: Control, cb: Dictionary, stale_ro: bool, max
 				rem_wt -= wt_i
 	var collect_all_why: String = ""
 	if stale_ro:
-		collect_all_why = tr("Travel to %s to collect") % str(cb.get("place_name", place_id))
+		collect_all_why = _t("ui.market.travel_to_to_collect", {"p0": str(cb.get("place_name", place_id))})
 	elif locked:
-		collect_all_why = tr("locked while an event waits")
+		collect_all_why = _t("ui.window.locked_event_waits")
 	elif fit_ids.is_empty():
-		collect_all_why = tr("Cargo full — free space in Inventory first")
-	var all_btn := _make_action_btn(tr("Collect All Fitting"), "CollectAllClaimBtn", top_bar, collect_all_why, compact)
+		collect_all_why = _t("ui.market.cargo_full_free_space_in_inventory_first")
+	var all_btn := _make_action_btn(_t("ui.market.collect_all_fitting"), "CollectAllClaimBtn", top_bar, collect_all_why, compact)
 	all_btn.custom_minimum_size = Vector2(128, 32)
 	all_btn.pressed.connect(func(): action_requested.emit("collect_claim_box", [place_id, fit_ids]))
 
 	if compact:
 		var back_btn := Button.new()
 		back_btn.name = "CloseClaimBoxBtn"
-		back_btn.text = tr("Back to Market")
+		back_btn.text = _t("ui.market.back_to_market")
 		back_btn.custom_minimum_size = Vector2(96, 32)
 		back_btn.add_theme_font_size_override(&"font_size", 16)
 		_style_wood_button(back_btn, false)
@@ -845,12 +842,12 @@ func _build_claim_box_panel(parent: Control, cb: Dictionary, stale_ro: bool, max
 		var c_why: String = ""
 		var cargo_short: int = maxi(0, wt - free_wt)
 		if stale_ro:
-			c_why = tr("Not at this settlement")
+			c_why = _t("ui.market.not_at_this_settlement")
 		elif locked:
-			c_why = tr("locked while an event waits")
+			c_why = _t("ui.window.locked_event_waits")
 		elif cargo_short > 0:
-			c_why = tr("Cargo full — free %d wt first") % cargo_short
-		var cbtn := _make_action_btn(tr("Collect"), "CollectClaim_" + iid, r, c_why, false)
+			c_why = _t("ui.market.cargo_full_free_wt_first", {"p0": cargo_short})
+		var cbtn := _make_action_btn(_t("ui.market.collect"), "CollectClaim_" + iid, r, c_why, false)
 		cbtn.custom_minimum_size = Vector2(84, 32)
 		cbtn.pressed.connect(func(): action_requested.emit("collect_claim_box", [place_id, [iid]]))
 		if _first_collect_btn == null and not cbtn.disabled:
@@ -861,7 +858,7 @@ func _build_claim_box_panel(parent: Control, cb: Dictionary, stale_ro: bool, max
 			inv_l.theme_type_variation = &"TextButton"
 			inv_l.custom_minimum_size = Vector2(32, 32)
 			inv_l.add_theme_font_size_override(&"font_size", 16)
-			inv_l.text = tr("Inventory ›")
+			inv_l.text = _t("ui.barter.inventory")
 			inv_l.pressed.connect(func(): open_requested.emit("inventory", "", ""))
 			r.add_child(inv_l)
 
@@ -892,21 +889,21 @@ func _build_buy_tab(v: Dictionary, body_col: VBoxContainer, side_col: VBoxContai
 		if group.is_empty():
 			continue
 		any_shown = true
-		var sec: VBoxContainer = section_in(body_col, "buy_" + ck, "%s (%d)" % [tr(str(pair[1])), group.size()])
+		var sec: VBoxContainer = section_in(body_col, "buy_" + ck, "%s (%d)" % [_t_dyn(str(pair[1])), group.size()])
 		for raw_it in group:
 			var it: Dictionary = raw_it as Dictionary
 			var iid: String = str(it.get("id", ""))
 			var badges: Array[String] = []
 			if bool(it.get("shelf_protected", false)):
-				badges.append(tr("Rule 18"))
+				badges.append(_t("ui.market.rule_18"))
 			if bool(it.get("is_raw", false)):
-				badges.append(tr("Raw Pool"))
+				badges.append(_t("ui.market.raw_pool"))
 			var sub_k: String = str(SUB_KIND_LABELS.get(str(it.get("kind", "")), ""))
 			if sub_k != "":
-				badges.append(tr(sub_k))
+				badges.append(_t_dyn(sub_k))
 			var orig_m: String = str(it.get("origin_market", ""))
 			if orig_m != "":
-				badges.append(tr("Origin: %s") % orig_m)
+				badges.append(_t("ui.market.origin", {"p0": orig_m}))
 			var btn: Button = _build_item_list_row(sec, it, "buy", int(it.get("price", 0)), badges, true)
 			if _first_row_btn == null:
 				_first_row_btn = btn
@@ -914,13 +911,13 @@ func _build_buy_tab(v: Dictionary, body_col: VBoxContainer, side_col: VBoxContai
 				picked = it
 
 	if not any_shown:
-		var emp: VBoxContainer = Illustrated.inset(body_col, tr("Tier-1 Stalls"))
-		var msg: String = tr("No items match this filter.") if _category != "all" else tr("No goods on stall this season.")
+		var emp: VBoxContainer = Illustrated.inset(body_col, _t("ui.market.tier_1_stalls"))
+		var msg: String = _t("ui.market.no_items_match_this_filter") if _category != "all" else _t("ui.market.no_goods_on_stall_this_season")
 		emp.add_child(_paper_label(msg, 16, Illustrated.INK))
 		if _category != "all":
 			var reset_b := Button.new()
 			reset_b.name = "ShowAllCategoriesBtn"
-			reset_b.text = tr("Show All")
+			reset_b.text = _t("ui.market.show_all")
 			reset_b.custom_minimum_size = Vector2(96, 32)
 			reset_b.add_theme_font_size_override(&"font_size", 16)
 			_style_wood_button(reset_b, false)
@@ -932,11 +929,11 @@ func _build_buy_tab(v: Dictionary, body_col: VBoxContainer, side_col: VBoxContai
 
 
 func _build_buy_selected_pane(v: Dictionary, side_col: VBoxContainer, it: Dictionary, stale_ro: bool, access_ok: bool) -> void:
-	var box: VBoxContainer = Illustrated.inset(side_col, tr("Selected"))
+	var box: VBoxContainer = Illustrated.inset(side_col, _t("ui.focus.selected"))
 	box.name = "SelectedPane"
 	box.add_theme_constant_override(&"separation", 3 if compact else 4)
 	if it.is_empty():
-		box.add_child(_paper_label(tr("Select an item to inspect price breakdown and buy."), 16, Illustrated.INK))
+		box.add_child(_paper_label(_t("ui.market.select_an_item_to_inspect_price_breakdown_an"), 16, Illustrated.INK))
 		return
 
 	var iid: String = str(it.get("id", ""))
@@ -956,10 +953,10 @@ func _build_buy_selected_pane(v: Dictionary, side_col: VBoxContainer, it: Dictio
 	# Price Breakdown link (structured Breakdown.to_dict().steps ONLY)
 	var bd: Dictionary = Dictionary(it.get("breakdown", {}))
 	var extra_notes: Array[String] = _item_extra_tooltip_notes(it, true)
-	_add_breakdown_row(box, tr("Unit") if compact else tr("Unit Price"), unit_p, bd, extra_notes, "BuyUnitPriceBreakdown")
+	_add_breakdown_row(box, _t("ui.market.unit") if compact else _t("ui.market.unit_price"), unit_p, bd, extra_notes, "BuyUnitPriceBreakdown")
 
 	if str(it.get("kind", "")) == "cong_phap":
-		box.add_child(_paper_label(tr(MANUAL_RESALE_WARN), 16, AMBER_PAPER))
+		box.add_child(_paper_label(_t_dyn(MANUAL_RESALE_WARN), 16, AMBER_PAPER))
 
 	# Bulk steppers: HFlowContainer (2 rows inside 290 px), HIDDEN when stack.qty == 1!
 	if stock_qty > 1:
@@ -969,31 +966,25 @@ func _build_buy_selected_pane(v: Dictionary, side_col: VBoxContainer, it: Dictio
 			_rebuild())
 
 	if compact:
-		box.add_child(_paper_label(tr("Total: %s (+%d wt) · %d/%d wt") % [
-			HudReadouts.format_stones(total_p, _stone_fmt), total_wt, cw + total_wt, ccap,
-		], 16, Illustrated.INK))
+		box.add_child(_paper_label(_t("ui.market.total_s_d_wt_d_d_wt", {"p0": HudReadouts.format_stones(total_p, _stone_fmt), "p1": total_wt, "p2": cw + total_wt, "p3": ccap}), 16, Illustrated.INK))
 	else:
-		box.add_child(_paper_label(tr("Total: %s (+%d wt)") % [HudReadouts.format_stones(total_p, _stone_fmt), total_wt], 16, Illustrated.INK))
-		box.add_child(_paper_label(tr("After: %s · %d/%d wt") % [
-			HudReadouts.format_stones(purse - total_p, _stone_fmt),
-			cw + total_wt,
-			ccap,
-		], 16, Illustrated.GILT))
+		box.add_child(_paper_label(_t("ui.market.total_wt", {"p0": HudReadouts.format_stones(total_p, _stone_fmt), "p1": total_wt}), 16, Illustrated.INK))
+		box.add_child(_paper_label(_t("ui.market.after_s_d_d_wt", {"p0": HudReadouts.format_stones(purse - total_p, _stone_fmt), "p1": cw + total_wt, "p2": ccap}), 16, Illustrated.GILT))
 
 	var why: String = ""
 	var cargo_short: int = maxi(0, (cw + total_wt) - ccap)
 	if stale_ro:
-		why = tr("Not at this settlement — read-only")
+		why = _t("ui.market.not_at_this_settlement_read_only")
 	elif not access_ok:
-		why = str(Dictionary(v.get("access", {})).get("message", tr("Market access restricted")))
+		why = str(Dictionary(v.get("access", {})).get("message", _t("ui.market.market_access_restricted")))
 	elif locked:
-		why = tr("locked while an event waits")
+		why = _t("ui.window.locked_event_waits")
 	elif total_p > purse:
-		why = tr("Need %s more") % HudReadouts.format_stones(total_p - purse, _stone_fmt)
+		why = _t("ui.market.need_more", {"p0": HudReadouts.format_stones(total_p - purse, _stone_fmt)})
 	elif cargo_short > 0:
-		why = tr("Cargo full — free %d wt first") % cargo_short
+		why = _t("ui.market.cargo_full_free_wt_first", {"p0": cargo_short})
 
-	var lbl_buy: String = tr("Buy %d (%s)") % [_qty, HudReadouts.format_stones(total_p, _stone_fmt)] if _qty > 1 else tr("Buy (%s)") % HudReadouts.format_stones(total_p, _stone_fmt)
+	var lbl_buy: String = _t("ui.market.buy_2", {"p0": _qty, "p1": HudReadouts.format_stones(total_p, _stone_fmt)}) if _qty > 1 else _t("ui.market.buy", {"p0": HudReadouts.format_stones(total_p, _stone_fmt)})
 	var b: Button = _make_action_btn(lbl_buy, "BuyCommitBtn", box, why, true)
 	b.pressed.connect(func(): action_requested.emit("buy_bulk", [place_id, iid, _qty]))
 	_side_first_btn = b
@@ -1024,7 +1015,7 @@ func _build_sell_tab(v: Dictionary, body_col: VBoxContainer, side_col: VBoxConta
 
 	# Dedicated Phù Bảo Private Collector Offer card
 	if not phu_baos.is_empty():
-		var pb_sec: VBoxContainer = section_in(body_col, "sell_phu_bao_collector", tr("Phù Bảo Private Collector (0.60×)"))
+		var pb_sec: VBoxContainer = section_in(body_col, "sell_phu_bao_collector", _t("ui.market.phu_bao_private_collector_0_60"))
 		pb_sec.get_parent().name = "PhuBaoCollectorCard"
 		for raw_pb in phu_baos:
 			var pb: Dictionary = raw_pb as Dictionary
@@ -1034,13 +1025,13 @@ func _build_sell_tab(v: Dictionary, body_col: VBoxContainer, side_col: VBoxConta
 			var max_c: int = maxi(1, int(inner_it.get("max_charges", pb.get("max_charges", 3))))
 			var badges: Array[String] = ["%d/%d" % [chg, max_c]]
 			if chg <= 0:
-				badges.append(tr("Spent"))
+				badges.append(_t("ui.market.spent"))
 			if bool(inner_it.get("bound", false)):
-				badges.append(tr("Bound"))
+				badges.append(_t("ui.barter.bound"))
 			if bool(inner_it.get("reserved", false)):
-				badges.append(tr("Reserved"))
+				badges.append(_t("ui.barter.reserved"))
 			if bool(pb.get("is_natal", false)):
-				badges.append(tr("Natal"))
+				badges.append(_t("ui.barter.natal"))
 			var offer_est: int = int(pb.get("collector_offer", int(floor(float(pb.get("price", 0))))))
 			var btn: Button = _build_item_list_row(pb_sec, pb, "collector", offer_est, badges, false)
 			if _first_row_btn == null:
@@ -1058,7 +1049,7 @@ func _build_sell_tab(v: Dictionary, body_col: VBoxContainer, side_col: VBoxConta
 		if group.is_empty():
 			continue
 		any_shown = true
-		var sec: VBoxContainer = section_in(body_col, "sell_" + ck, "%s (%d)" % [tr(str(pair[1])), group.size()])
+		var sec: VBoxContainer = section_in(body_col, "sell_" + ck, "%s (%d)" % [_t_dyn(str(pair[1])), group.size()])
 		for raw_it in group:
 			var it: Dictionary = raw_it as Dictionary
 			var iid: String = str(it.get("id", ""))
@@ -1071,8 +1062,8 @@ func _build_sell_tab(v: Dictionary, body_col: VBoxContainer, side_col: VBoxConta
 				picked_is_collector = false
 
 	if not any_shown:
-		var emp: VBoxContainer = Illustrated.inset(body_col, tr("Your Inventory"))
-		emp.add_child(_paper_label(tr("No items to sell."), 16, Illustrated.INK))
+		var emp: VBoxContainer = Illustrated.inset(body_col, _t("ui.market.your_inventory"))
+		emp.add_child(_paper_label(_t("ui.market.no_items_to_sell"), 16, Illustrated.INK))
 
 	_on_search_changed(_search.text)
 	_build_sell_selected_pane(v, side_col, picked, picked_is_collector, stale_ro, access_ok)
@@ -1083,23 +1074,23 @@ func _sell_item_badges(it: Dictionary) -> Array[String]:
 	var inner: Dictionary = Dictionary(it.get("item", {}))
 	var reason: String = str(it.get("outbound_reason", ""))
 	if bool(it.get("is_non_fungible", false)) and not bool(it.get("is_phu_bao", false)):
-		badges.append(tr("Tier-2"))
+		badges.append(_t("ui.market.tier_2"))
 	if bool(it.get("is_natal", false)):
-		badges.append(tr("Natal"))
+		badges.append(_t("ui.barter.natal"))
 	if bool(inner.get("bound", false)) or reason == "bound":
-		badges.append(tr("Bound"))
+		badges.append(_t("ui.barter.bound"))
 	if bool(inner.get("reserved", false)) or reason == "reserved":
-		badges.append(tr("Reserved"))
+		badges.append(_t("ui.barter.reserved"))
 	if bool(inner.get("consigned", false)) or reason == "consigned":
-		badges.append(tr("Consigned"))
+		badges.append(_t("ui.barter.consigned"))
 	if reason == "equipped":
-		badges.append(tr("Equipped"))
+		badges.append(_t("ui.barter.equipped"))
 	if reason == "planted":
-		badges.append(tr("Planted"))
+		badges.append(_t("ui.barter.planted"))
 	if reason == "forbidden_manual":
-		badges.append(tr("Forbidden"))
+		badges.append(_t("ui.market.forbidden"))
 	if bool(inner.get("is_phu_bao", false)) and int(inner.get("charges", 0)) <= 0:
-		badges.append(tr("Spent"))
+		badges.append(_t("ui.market.spent"))
 	if bool(inner.get("shelf_origin", false)) or bool(inner.get("market_bought", false)):
 		badges.append("0.55×")
 	if str(it.get("kind", "")) == "pill" and int(inner.get("max_uses", 0)) > 0:
@@ -1108,10 +1099,10 @@ func _sell_item_badges(it: Dictionary) -> Array[String]:
 
 
 func _build_sell_selected_pane(v: Dictionary, side_col: VBoxContainer, it: Dictionary, is_collector: bool, stale_ro: bool, access_ok: bool) -> void:
-	var box: VBoxContainer = Illustrated.inset(side_col, tr("Collector Offer") if is_collector else tr("Selected"))
+	var box: VBoxContainer = Illustrated.inset(side_col, _t("ui.market.collector_offer") if is_collector else _t("ui.focus.selected"))
 	box.name = "SelectedPane"
 	if it.is_empty():
-		box.add_child(_paper_label(tr("Select an item to inspect its sell price and breakdown."), 16, Illustrated.INK))
+		box.add_child(_paper_label(_t("ui.market.select_an_item_to_inspect_its_sell_price_and"), 16, Illustrated.INK))
 		return
 
 	var iid: String = str(it.get("id", ""))
@@ -1141,7 +1132,7 @@ func _build_sell_selected_pane(v: Dictionary, side_col: VBoxContainer, it: Dicti
 
 	_add_selected_item_header(box, it, stock_qty, wt_unit)
 	var bd: Dictionary = Dictionary(it.get("collector_breakdown", it.get("breakdown", {}))) if is_collector else Dictionary(it.get("breakdown", {}))
-	_add_breakdown_row(box, tr("Collector Offer") if is_collector else tr("Unit Price"), unit_p, bd, _item_extra_tooltip_notes(it, false), "SellUnitPriceBreakdown")
+	_add_breakdown_row(box, _t("ui.market.collector_offer") if is_collector else _t("ui.market.unit_price"), unit_p, bd, _item_extra_tooltip_notes(it, false), "SellUnitPriceBreakdown")
 
 	if not is_collector and stock_qty > 1 and not is_t2:
 		_add_bulk_stepper_cluster(box, stock_qty, func(new_q: int):
@@ -1155,48 +1146,41 @@ func _build_sell_selected_pane(v: Dictionary, side_col: VBoxContainer, it: Dicti
 	var triggers: Array[String] = []
 
 	if stale_ro:
-		why = tr("Not at this settlement — read-only")
+		why = _t("ui.market.not_at_this_settlement_read_only")
 	elif not access_ok:
-		why = str(Dictionary(v.get("access", {})).get("message", tr("Market access restricted")))
+		why = str(Dictionary(v.get("access", {})).get("message", _t("ui.market.market_access_restricted")))
 	elif locked:
-		why = tr("locked while an event waits")
+		why = _t("ui.window.locked_event_waits")
 	elif not bool(it.get("outbound_ok", true)):
-		why = str(it.get("outbound_message", it.get("outbound_reason", tr("Cannot sell this item"))))
+		why = str(it.get("outbound_message", it.get("outbound_reason", _t("ui.market.cannot_sell_this_item"))))
 	elif is_t2 and not is_collector:
-		why = tr("Tier-2 treasure — use the Pavilion, Barter, or Auctions tab")
+		why = _t("ui.market.tier_2_treasure_use_the_pavilion_barter_or_a")
 	elif on_cont:
 		if is_collector or (_qty == 1 and not is_raw):
 			if pool_floor < 1:
-				why = tr("Pool is empty (0 Spirit Stones available)")
+				why = _t("ui.market.pool_is_empty_0_spirit_stones_available")
 			elif pool_floor < total_offer:
 				payout = pool_floor
 				shortfall = total_offer - pool_floor
-				triggers.append(tr("• Pool can pay %s of %s — forfeit %s?") % [
-					HudReadouts.format_stones(payout, _stone_fmt),
-					HudReadouts.format_stones(total_offer, _stone_fmt),
-					HudReadouts.format_stones(shortfall, _stone_fmt),
-				])
+				triggers.append(_t("ui.market.pool_can_pay_s_of_s_forfeit_s", {"p0": HudReadouts.format_stones(payout, _stone_fmt), "p1": HudReadouts.format_stones(total_offer, _stone_fmt), "p2": HudReadouts.format_stones(shortfall, _stone_fmt)}))
 		elif pool_floor < total_offer:
-			why = tr("Pool cannot pay %s — lower qty or visit a larger market") % HudReadouts.format_stones(total_offer, _stone_fmt)
+			why = _t("ui.market.pool_cannot_pay_lower_qty_or_visit_a_larger", {"p0": HudReadouts.format_stones(total_offer, _stone_fmt)})
 
 	if bool(it.get("is_natal", false)):
 		var ns: int = int(it.get("natal_seasons", 0))
 		var npct: float = float(it.get("natal_bonus_pct", float(ns) * 0.5))
-		triggers.append(tr("• Breaks Natal bond (%d seasons, +%.1f%% permanently lost; 0 heart demon)") % [ns, npct])
+		triggers.append(_t("ui.market.breaks_natal_bond_seasons_permanently_lost_0", {"p0": ns, "p1": ("%.1f" % (npct))}))
 
 	if shortfall > 0:
-		box.add_child(_paper_label(tr("Payout Today: %s (Shortfall −%s)") % [
-			HudReadouts.format_stones(payout, _stone_fmt),
-			HudReadouts.format_stones(shortfall, _stone_fmt),
-		], 16, AMBER_PAPER))
+		box.add_child(_paper_label(_t("ui.market.payout_today_s_shortfall_s", {"p0": HudReadouts.format_stones(payout, _stone_fmt), "p1": HudReadouts.format_stones(shortfall, _stone_fmt)}), 16, AMBER_PAPER))
 	else:
-		box.add_child(_paper_label(tr("Payout: %s (−%d wt)") % [HudReadouts.format_stones(payout, _stone_fmt), wt_unit * _qty], 16, Illustrated.INK))
+		box.add_child(_paper_label(_t("ui.market.payout_wt", {"p0": HudReadouts.format_stones(payout, _stone_fmt), "p1": wt_unit * _qty}), 16, Illustrated.INK))
 
 	var act_name: String = "sell_phu_bao_collector" if is_collector else "sell_bulk"
 	var act_args: Array = [place_id, iid, {"confirm_shortfall": true, "confirm_natal": true, "confirmed": true}] if is_collector else [place_id, iid, _qty, {"confirm_shortfall": true, "confirm_natal": true, "confirmed": true}]
 	var btn_name: String = "SellCollectorBtn" if is_collector else "SellCommitBtn"
-	var btn_txt: String = (tr("Sell to Collector (%s)") % HudReadouts.format_stones(payout, _stone_fmt)) if is_collector else (
-		(tr("Sell %d (%s)") % [_qty, HudReadouts.format_stones(payout, _stone_fmt)]) if _qty > 1 else (tr("Sell (%s)") % HudReadouts.format_stones(payout, _stone_fmt)))
+	var btn_txt: String = (_t("ui.market.sell_to_collector", {"p0": HudReadouts.format_stones(payout, _stone_fmt)})) if is_collector else (
+		(_t("ui.market.sell_2", {"p0": _qty, "p1": HudReadouts.format_stones(payout, _stone_fmt)})) if _qty > 1 else (_t("ui.market.sell", {"p0": HudReadouts.format_stones(payout, _stone_fmt)})))
 
 	if not _armed.is_empty() and str(_armed.get("trigger_focus_name", "")) == btn_name:
 		_render_confirm_in_place(box)
@@ -1205,7 +1189,7 @@ func _build_sell_selected_pane(v: Dictionary, side_col: VBoxContainer, it: Dicti
 		if triggers.is_empty():
 			b.pressed.connect(func(): action_requested.emit(act_name, act_args))
 		else:
-			b.pressed.connect(_arm_confirm.bind(act_name, act_args, triggers, tr("Confirm Sell"), btn_name))
+			b.pressed.connect(_arm_confirm.bind(act_name, act_args, triggers, _t("ui.market.confirm_sell"), btn_name))
 		_side_first_btn = b
 		_add_inline_refusal_note(box, why, false)
 
@@ -1225,33 +1209,28 @@ func _build_pavilion_tab(v: Dictionary, body_col: VBoxContainer, side_col: VBoxC
 	# M5a Sub-Header
 	var sub := Illustrated.inset(body_col, "")
 	sub.get_parent().name = "PavilionSubHeader"
-	var sub_txt: String = tr("Seasonal Pawn Cap Remaining: %s / %s (25%% of start pool) · Showcase: %d / %d slots") % [
-		HudReadouts.format_stones(pawn_rem, _stone_fmt),
-		HudReadouts.format_stones(pawn_cap, _stone_fmt),
-		sc_items.size(),
-		sc_max,
-	] if on_cont else tr("Off-continent Pavilion · Direct Purse (no seasonal Pawn cap) · Showcase: %d / %d slots") % [sc_items.size(), sc_max]
+	var sub_txt: String = _t("ui.market.seasonal_pawn_cap_remaining_s_s_25_of_start", {"p0": HudReadouts.format_stones(pawn_rem, _stone_fmt), "p1": HudReadouts.format_stones(pawn_cap, _stone_fmt), "p2": sc_items.size(), "p3": sc_max}) if on_cont else _t("ui.market.off_continent_pavilion_direct_purse_no_seaso", {"p0": sc_items.size(), "p1": sc_max})
 	sub.add_child(_paper_label(sub_txt, 16, Illustrated.INK))
 
 	var picked: Dictionary = {}
 	var picked_mode: String = ""
 
 	# Showcase Section
-	var sc_sec: VBoxContainer = section_in(body_col, "pavilion_showcase", tr("Vạn Bảo Lâu — Appraised Showcase (1.80× Appraisal)"))
+	var sc_sec: VBoxContainer = section_in(body_col, "pavilion_showcase", _t("ui.market.van_bao_lau_appraised_showcase_1_80_appraisa"))
 	if sc_max <= 0:
-		var dest_nm: String = vault_dest if vault_dest != "" else tr("regional hub")
-		var vnote := _paper_label(tr("0 Showcase slots here — pawned treasures forward to %s Vault.") % dest_nm, 16, Illustrated.INK)
+		var dest_nm: String = vault_dest if vault_dest != "" else _t("ui.market.regional_hub")
+		var vnote := _paper_label(_t("ui.market.n_0_showcase_slots_here_pawned_treasures_for", {"p0": dest_nm}), 16, Illustrated.INK)
 		vnote.name = "VaultForwardNotice"
 		sc_sec.add_child(vnote)
 	elif sc_items.is_empty():
-		sc_sec.add_child(_paper_label(tr("No Showcase curiosities on display this year."), 16, Illustrated.INK))
+		sc_sec.add_child(_paper_label(_t("ui.market.no_showcase_curiosities_on_display_this_year"), 16, Illustrated.INK))
 	else:
 		for raw_s in sc_items:
 			if not (raw_s is Dictionary):
 				continue
 			var s_it: Dictionary = raw_s as Dictionary
 			var sid: String = str(s_it.get("id", ""))
-			var src_tag: String = tr("Pawned") if str(s_it.get("pavilion_source", "auto")) == "pawned" else tr("Curated")
+			var src_tag: String = _t("ui.market.pawned") if str(s_it.get("pavilion_source", "auto")) == "pawned" else _t("ui.market.curated")
 			var badges: Array[String] = [src_tag]
 			if str(s_it.get("kind", "")) == "cong_phap":
 				badges.append("0.55× Resale")
@@ -1263,9 +1242,9 @@ func _build_pavilion_tab(v: Dictionary, body_col: VBoxContainer, side_col: VBoxC
 				picked_mode = "showcase"
 
 	# Instant Pawn Desk Section
-	var pw_sec: VBoxContainer = section_in(body_col, "pavilion_pawn", tr("Instant Pawn Desk — Your Tier-2 Items (0.55×, qty=1)"))
+	var pw_sec: VBoxContainer = section_in(body_col, "pavilion_pawn", _t("ui.market.instant_pawn_desk_your_tier_2_items_0_55_qty"))
 	if pawn_items.is_empty():
-		pw_sec.add_child(_paper_label(tr("You carry no Tier-2 treasures eligible for the Pavilion Desk."), 16, Illustrated.INK))
+		pw_sec.add_child(_paper_label(_t("ui.market.you_carry_no_tier_2_treasures_eligible_for_t"), 16, Illustrated.INK))
 	else:
 		for raw_p in pawn_items:
 			if not (raw_p is Dictionary):
@@ -1275,19 +1254,19 @@ func _build_pavilion_tab(v: Dictionary, body_col: VBoxContainer, side_col: VBoxC
 			var inner: Dictionary = Dictionary(p_it.get("item", {}))
 			var badges: Array[String] = []
 			if bool(inner.get("unique", false)) or str(inner.get("named", "")) != "":
-				badges.append(tr("Unique"))
+				badges.append(_t("ui.barter.unique"))
 			if bool(p_it.get("is_natal", false)) or Array(p_it.get("warnings", [])).has("natal"):
-				badges.append(tr("Natal"))
+				badges.append(_t("ui.barter.natal"))
 			if bool(p_it.get("will_split", false)) or int(p_it.get("qty", 1)) > 1:
-				badges.append(tr("qty=1 split"))
+				badges.append(_t("ui.market.qty_1_split"))
 			if bool(p_it.get("is_forbidden_outside", false)):
-				badges.append(tr("Sect Forbidden -40"))
+				badges.append(_t("ui.market.sect_forbidden_40"))
 			if bool(p_it.get("is_capped", false)):
-				badges.append(tr("Capped!"))
+				badges.append(_t("ui.market.capped"))
 			if bool(inner.get("bound", false)):
-				badges.append(tr("Bound"))
+				badges.append(_t("ui.barter.bound"))
 			if bool(inner.get("reserved", false)):
-				badges.append(tr("Reserved"))
+				badges.append(_t("ui.barter.reserved"))
 			var offer_shown: int = int(p_it.get("capped_offer", p_it.get("offer_raw", 0)))
 			var btn: Button = _build_item_list_row(pw_sec, p_it, "pawn", offer_shown, badges, false)
 			if _first_row_btn == null:
@@ -1300,12 +1279,12 @@ func _build_pavilion_tab(v: Dictionary, body_col: VBoxContainer, side_col: VBoxC
 
 
 func _build_pavilion_selected_pane(v: Dictionary, side_col: VBoxContainer, it: Dictionary, mode: String, stale_ro: bool, access_ok: bool) -> void:
-	var title: String = tr("Selected (Showcase)") if mode == "showcase" else (tr("Selected (Pawn Offer)") if mode == "pawn" else tr("Selected"))
+	var title: String = _t("ui.market.selected_showcase") if mode == "showcase" else (_t("ui.market.selected_pawn_offer") if mode == "pawn" else _t("ui.focus.selected"))
 	var box: VBoxContainer = Illustrated.inset(side_col, title)
 	box.name = "SelectedPane"
 	box.add_theme_constant_override(&"separation", 3)
 	if it.is_empty():
-		box.add_child(_paper_label(tr("Select a Showcase curiosity or Tier-2 treasure to appraise."), 16, Illustrated.INK))
+		box.add_child(_paper_label(_t("ui.market.select_a_showcase_curiosity_or_tier_2_treasu"), 16, Illustrated.INK))
 		return
 
 	var iid: String = str(it.get("id", ""))
@@ -1313,14 +1292,14 @@ func _build_pavilion_selected_pane(v: Dictionary, side_col: VBoxContainer, it: D
 	var v_app: int = int(it.get("v_appraised", 0))
 	var bd: Dictionary = Dictionary(it.get("breakdown", {}))
 	_add_selected_item_header(box, it, int(it.get("qty", 1)), int(it.get("weight_unit", 0)))
-	box.add_child(_paper_label(tr("Appraisal (V): %s") % HudReadouts.format_stones(v_app, _stone_fmt), 16, Illustrated.INK))
+	box.add_child(_paper_label(_t("ui.market.appraisal_v", {"p0": HudReadouts.format_stones(v_app, _stone_fmt)}), 16, Illustrated.INK))
 
 	if mode == "showcase":
 		var price: int = int(it.get("price", 0))
 		var pawn_est: int = maxi(1, int(floor(float(v_app) * 0.55)))
-		_add_breakdown_row(box, tr("Showcase (1.80×)"), price, bd, _item_extra_tooltip_notes(it, true), "ShowcasePriceBreakdown")
+		_add_breakdown_row(box, _t("ui.market.showcase_1_80"), price, bd, _item_extra_tooltip_notes(it, true), "ShowcasePriceBreakdown")
 		if str(it.get("kind", "")) == "cong_phap":
-			box.add_child(_paper_label(tr(MANUAL_RESALE_WARN), 16, AMBER_PAPER))
+			box.add_child(_paper_label(_t_dyn(MANUAL_RESALE_WARN), 16, AMBER_PAPER))
 		var purse: int = int(v.get("player_stones", 0))
 		var cw: int = int(v.get("cargo_weight", 0))
 		var ccap: int = maxi(1, int(v.get("cargo_capacity", 30)))
@@ -1328,31 +1307,28 @@ func _build_pavilion_selected_pane(v: Dictionary, side_col: VBoxContainer, it: D
 		var cargo_short: int = maxi(0, (cw + wt_u) - ccap)
 		var why: String = ""
 		if stale_ro:
-			why = tr("Not at this settlement — read-only")
+			why = _t("ui.market.not_at_this_settlement_read_only")
 		elif not access_ok:
-			why = str(Dictionary(v.get("access", {})).get("message", tr("Market access restricted")))
+			why = str(Dictionary(v.get("access", {})).get("message", _t("ui.market.market_access_restricted")))
 		elif locked:
-			why = tr("locked while an event waits")
+			why = _t("ui.window.locked_event_waits")
 		elif price > purse:
-			why = tr("Need %s more") % HudReadouts.format_stones(price - purse, _stone_fmt)
+			why = _t("ui.market.need_more", {"p0": HudReadouts.format_stones(price - purse, _stone_fmt)})
 		elif cargo_short > 0:
-			why = tr("Cargo full — free %d wt first") % cargo_short
+			why = _t("ui.market.cargo_full_free_wt_first", {"p0": cargo_short})
 
 		# Trigger #7: Buying from Vạn Bảo Lâu Showcase prints 1.80x vs 0.55x Pawn spread!
 		var triggers: Array[String] = [
-			tr("• Showcase buy costs 1.80× (%s) vs 0.55× instant Pawn (%s) — 69%% spread loss if resold.") % [
-				HudReadouts.format_stones(price, _stone_fmt),
-				HudReadouts.format_stones(pawn_est, _stone_fmt),
-			],
+			_t("ui.market.showcase_buy_costs_1_80_s_vs_0_55_instant_pa", {"p0": HudReadouts.format_stones(price, _stone_fmt), "p1": HudReadouts.format_stones(pawn_est, _stone_fmt)}),
 		]
 		if str(it.get("kind", "")) == "cong_phap":
-			triggers.append("• " + tr(MANUAL_RESALE_WARN))
+			triggers.append("• " + _t_dyn(MANUAL_RESALE_WARN))
 
 		if not _armed.is_empty() and str(_armed.get("trigger_focus_name", "")) == "BuyShowcaseBtn":
 			_render_confirm_in_place(box)
 		else:
-			var b: Button = _make_action_btn(tr("Buy Showcase (%s)") % HudReadouts.format_stones(price, _stone_fmt), "BuyShowcaseBtn", box, why, true)
-			b.pressed.connect(_arm_confirm.bind("buy_showcase", [place_id, iid, true], triggers, tr("Confirm Buy"), "BuyShowcaseBtn"))
+			var b: Button = _make_action_btn(_t("ui.market.buy_showcase", {"p0": HudReadouts.format_stones(price, _stone_fmt)}), "BuyShowcaseBtn", box, why, true)
+			b.pressed.connect(_arm_confirm.bind("buy_showcase", [place_id, iid, true], triggers, _t("ui.market.confirm_buy"), "BuyShowcaseBtn"))
 			_side_first_btn = b
 			_add_inline_refusal_note(box, why, cargo_short > 0 and not stale_ro and not locked and access_ok)
 		return
@@ -1365,35 +1341,32 @@ func _build_pavilion_selected_pane(v: Dictionary, side_col: VBoxContainer, it: D
 	var inner: Dictionary = Dictionary(it.get("item", {}))
 	var is_forb_out: bool = bool(it.get("is_forbidden_outside", false))
 	var has_bm_bonus: bool = is_forb_out and not bool(inner.get("shelf_origin", false)) and not bool(inner.get("market_bought", false))
-	var rate_lbl: String = tr("Black-market Pawn (0.825×)") if has_bm_bonus else tr("Pawn (0.55×)")
+	var rate_lbl: String = _t("ui.market.black_market_pawn_0_825") if has_bm_bonus else _t("ui.market.pawn_0_55")
 	_add_breakdown_row(box, rate_lbl, offer_raw, bd, _item_extra_tooltip_notes(it, false), "PawnPriceBreakdown")
 
 	if bool(it.get("will_split", false)) or int(it.get("qty", 1)) > 1:
-		box.add_child(_paper_label(tr("Stack split: pawns exactly qty = 1 unit."), 16, Illustrated.INK))
+		box.add_child(_paper_label(_t("ui.market.stack_split_pawns_exactly_qty_1_unit"), 16, Illustrated.INK))
 
 	if is_capped and shortfall > 0:
-		box.add_child(_paper_label(tr("Payout: %s · Shortfall −%s") % [
-			HudReadouts.format_stones(capped_offer, _stone_fmt),
-			HudReadouts.format_stones(shortfall, _stone_fmt),
-		], 16, AMBER_PAPER))
+		box.add_child(_paper_label(_t("ui.market.payout_s_shortfall_s", {"p0": HudReadouts.format_stones(capped_offer, _stone_fmt), "p1": HudReadouts.format_stones(shortfall, _stone_fmt)}), 16, AMBER_PAPER))
 	else:
-		box.add_child(_paper_label(tr("Payout Today: %s") % HudReadouts.format_stones(capped_offer, _stone_fmt), 16, Illustrated.INK))
+		box.add_child(_paper_label(_t("ui.market.payout_today", {"p0": HudReadouts.format_stones(capped_offer, _stone_fmt)}), 16, Illustrated.INK))
 
 	if is_forb_out:
-		box.add_child(_paper_label(tr("Dest: Black-market absorbed (No Showcase)"), 16, AMBER_PAPER))
+		box.add_child(_paper_label(_t("ui.market.dest_black_market_absorbed_no_showcase"), 16, AMBER_PAPER))
 	else:
 		var sc_max: int = int(Dictionary(v.get("pavilion", {})).get("showcase_slot_max", 0))
-		box.add_child(_paper_label(tr("Dest: Showcase (held 2y)") if sc_max > 0 else tr("Dest: Regional Hub Vault (held 2y)"), 16, Illustrated.GILT))
+		box.add_child(_paper_label(_t("ui.market.dest_showcase_held_2y") if sc_max > 0 else _t("ui.market.dest_regional_hub_vault_held_2y"), 16, Illustrated.GILT))
 
 	var why: String = ""
 	if stale_ro:
-		why = tr("Not at this settlement — read-only")
+		why = _t("ui.market.not_at_this_settlement_read_only")
 	elif not access_ok:
-		why = str(Dictionary(v.get("access", {})).get("message", tr("Market access restricted")))
+		why = str(Dictionary(v.get("access", {})).get("message", _t("ui.market.market_access_restricted")))
 	elif locked:
-		why = tr("locked while an event waits")
+		why = _t("ui.window.locked_event_waits")
 	elif not bool(it.get("ok", true)):
-		why = str(it.get("message", it.get("reason", tr("Cannot pawn this item"))))
+		why = str(it.get("message", it.get("reason", _t("ui.market.cannot_pawn_this_item"))))
 
 	# Merge ALL applicable triggers (#1 Natal, #2 Pool Shortfall, #3 Unique/Signature, #6 Outside Forbidden Chân Truyền)
 	var triggers: Array[String] = []
@@ -1402,19 +1375,15 @@ func _build_pavilion_selected_pane(v: Dictionary, side_col: VBoxContainer, it: D
 	if is_nat:
 		var ns: int = int(it.get("natal_seasons", 0))
 		var npct: float = float(it.get("natal_bonus_pct", float(ns) * 0.5))
-		triggers.append(tr("• Breaks Natal bond (%d seasons, +%.1f%% lost)") % [ns, npct])
+		triggers.append(_t("ui.market.breaks_natal_bond_seasons_lost", {"p0": ns, "p1": ("%.1f" % (npct))}))
 	var is_unq: bool = bool(inner.get("unique", false)) or str(inner.get("named", "")) != "" or warns.has("unique")
 	if is_unq:
-		triggers.append(tr("• Unique heirloom pawned (re-buy costs 1.80×)"))
+		triggers.append(_t("ui.market.unique_heirloom_pawned_re_buy_costs_1_80"))
 	if is_capped and shortfall > 0:
-		triggers.append(tr("• Pool cap: pay %s of %s — forfeit %s") % [
-			HudReadouts.format_stones(capped_offer, _stone_fmt),
-			HudReadouts.format_stones(offer_raw, _stone_fmt),
-			HudReadouts.format_stones(shortfall, _stone_fmt),
-		])
+		triggers.append(_t("ui.market.pool_cap_pay_s_of_s_forfeit_s", {"p0": HudReadouts.format_stones(capped_offer, _stone_fmt), "p1": HudReadouts.format_stones(offer_raw, _stone_fmt), "p2": HudReadouts.format_stones(shortfall, _stone_fmt)}))
 	if is_forb_out:
 		var rate_s: String = "0.825×" if has_bm_bonus else "0.55×"
-		triggers.append(tr("• Sect-forbidden Chân Truyền (%s): arms −40 standing F16 leak risk") % rate_s)
+		triggers.append(_t("ui.market.sect_forbidden_legacy_arms_40_standing", {"p0": rate_s}))
 
 	var cflags := {
 		"confirm_natal": true,
@@ -1426,11 +1395,11 @@ func _build_pavilion_selected_pane(v: Dictionary, side_col: VBoxContainer, it: D
 	if not _armed.is_empty() and str(_armed.get("trigger_focus_name", "")) == "PawnCommitBtn":
 		_render_confirm_in_place(box)
 	else:
-		var b: Button = _make_action_btn(tr("Pawn (%s)") % HudReadouts.format_stones(capped_offer, _stone_fmt), "PawnCommitBtn", box, why, true)
+		var b: Button = _make_action_btn(_t("ui.market.pawn", {"p0": HudReadouts.format_stones(capped_offer, _stone_fmt)}), "PawnCommitBtn", box, why, true)
 		if triggers.is_empty():
 			b.pressed.connect(func(): action_requested.emit("pawn_item", [place_id, iid, cflags]))
 		else:
-			b.pressed.connect(_arm_confirm.bind("pawn_item", [place_id, iid, cflags], triggers, tr("Confirm Pawn"), "PawnCommitBtn"))
+			b.pressed.connect(_arm_confirm.bind("pawn_item", [place_id, iid, cflags], triggers, _t("ui.market.confirm_pawn"), "PawnCommitBtn"))
 		_side_first_btn = b
 		_add_inline_refusal_note(box, why, false)
 
@@ -1445,62 +1414,57 @@ func _build_auctions_tab(v: Dictionary, body_col: VBoxContainer, side_col: VBoxC
 		auc_detail = local_auc
 
 	# Local Auction Card
-	var lsec: VBoxContainer = section_in(body_col, "auction_local", tr("Periodic Auction (Đấu Giá Hội)"))
+	var lsec: VBoxContainer = section_in(body_col, "auction_local", _t("ui.market.periodic_auction_au_gia_hoi"))
 	if local_auc.is_empty():
-		lsec.add_child(_paper_label(tr("No local auction scheduled within 4 seasons (see Regional Calendar below)."), 16, Illustrated.INK))
+		lsec.add_child(_paper_label(_t("ui.market.no_local_auction_scheduled_within_4_seasons"), 16, Illustrated.INK))
 	else:
 		var aid: String = str(local_auc.get("id", ""))
 		var ast: String = str(local_auc.get("status", "announced"))
 		var s_rem: int = int(local_auc.get("seasons_until_fire", 0))
 		var lot_cnt: int = int(local_auc.get("lot_count", Array(auc_detail.get("lots", [])).size()))
 		if ast == "open":
-			lsec.add_child(_paper_label(tr("STATUS: OPEN (Season T · %d lots)") % lot_cnt, 16, Illustrated.INK))
-			var warn_t := _paper_label(tr("WARNING: Ending Season T before concluding will auto-resolve all remaining lots via NPC-only bidding (proceeds → purse; unsold/overflow → Place Claim Box)."), 16, AMBER_PAPER)
+			lsec.add_child(_paper_label(_t("ui.market.status_open_season_t_lots", {"p0": lot_cnt}), 16, Illustrated.INK))
+			var warn_t := _paper_label(_t("ui.market.warning_ending_season_t_before_concluding_wi"), 16, AMBER_PAPER)
 			warn_t.name = "EndOfTWarning"
 			lsec.add_child(warn_t)
 			var a_why: String = ""
 			if stale_ro:
-				a_why = tr("Not at this settlement — read-only")
+				a_why = _t("ui.market.not_at_this_settlement_read_only")
 			elif not access_ok:
-				a_why = str(Dictionary(v.get("access", {})).get("message", tr("Market access restricted")))
+				a_why = str(Dictionary(v.get("access", {})).get("message", _t("ui.market.market_access_restricted")))
 			elif locked:
-				a_why = tr("locked while an event waits")
-			var abtn: Button = _make_action_btn(tr("Attend Auction (0 Seasons — Full Screen)"), "AttendAuctionBtn", lsec, a_why, true)
+				a_why = _t("ui.window.locked_event_waits")
+			var abtn: Button = _make_action_btn(_t("ui.market.attend_auction_0_seasons_full_screen"), "AttendAuctionBtn", lsec, a_why, true)
 			abtn.pressed.connect(func(): action_requested.emit("auction_enter", [aid]))
 			_attend_btn = abtn
 		else:
-			lsec.add_child(_paper_label(tr("STATUS: ANNOUNCED — Fires in %d season(s) (T−%d) · %d lots") % [s_rem, s_rem, lot_cnt], 16, Illustrated.INK))
-			lsec.add_child(_paper_label(tr("Consignment open through T−1 (max %d player lots · qty=1 split).") % int(auc_detail.get("consign_max_lots", 2)), 16, Illustrated.GILT))
+			lsec.add_child(_paper_label(_t("ui.market.status_announced_fires_in_season_s_t_lots", {"p0": s_rem, "p1": s_rem, "p2": lot_cnt}), 16, Illustrated.INK))
+			lsec.add_child(_paper_label(_t("ui.market.consignment_open_through_t1_max_player_lots", {"p0": int(auc_detail.get("consign_max_lots", 2))}), 16, Illustrated.GILT))
 
 		# Catalog Preview
 		var lots: Array = Array(auc_detail.get("lots", []))
 		if not lots.is_empty():
-			var csec: VBoxContainer = section_in(body_col, "auction_catalog", tr("Catalog Preview (%d Lots)") % lots.size())
+			var csec: VBoxContainer = section_in(body_col, "auction_catalog", _t("ui.market.catalog_preview_lots", {"p0": lots.size()}))
 			for i in lots.size():
 				var lot: Dictionary = lots[i] as Dictionary
 				var lrow := HBoxContainer.new()
 				lrow.add_theme_constant_override(&"separation", 8)
 				csec.add_child(lrow)
 				var is_yours: bool = bool(lot.get("is_player_consignor", false))
-				var src_s: String = tr("Yours") if is_yours else (tr("House") if str(lot.get("source", "")) == "house" else tr("NPC"))
-				var ltext: String = tr("Lot %d [%s] %s · Res: %s") % [
-					i + 1,
-					src_s,
-					str(lot.get("name", lot.get("item_id", ""))),
-					HudReadouts.format_stones(float(lot.get("reserve", 0)), _stone_fmt),
-				]
+				var src_s: String = _t("ui.market.yours") if is_yours else (_t("ui.market.house") if str(lot.get("source", "")) == "house" else _t("ui.barter.npc"))
+				var ltext: String = _t("ui.market.lot_d_s_s_res_s", {"p0": i + 1, "p1": src_s, "p2": str(lot.get("name", lot.get("item_id", ""))), "p3": HudReadouts.format_stones(float(lot.get("reserve", 0)), _stone_fmt)})
 				var llbl := _paper_label(ltext, 16, _rarity_colour(int(lot.get("rarity", 1)), "paper"))
 				llbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				llbl.focus_mode = Control.FOCUS_ALL
 				llbl.mouse_filter = Control.MOUSE_FILTER_STOP
 				var lot_lines: Array[String] = [
-					tr("Appraisal (V): %s") % HudReadouts.format_stones(float(lot.get("v_appraised", 0)), _stone_fmt),
-					tr("Opening Reserve: %s") % HudReadouts.format_stones(float(lot.get("reserve", 0)), _stone_fmt),
+					_t("ui.market.appraisal_v", {"p0": HudReadouts.format_stones(float(lot.get("v_appraised", 0)), _stone_fmt)}),
+					_t("ui.auction.opening_reserve", {"p0": HudReadouts.format_stones(float(lot.get("reserve", 0)), _stone_fmt)}),
 				]
 				if str(lot.get("kind", "")) == "cong_phap":
-					lot_lines.append(tr(MANUAL_RESALE_WARN))
+					lot_lines.append(_t_dyn(MANUAL_RESALE_WARN))
 				if is_yours:
-					lot_lines.append(tr("Escrow locked: %s (2%% deposit)") % HudReadouts.format_stones(float(lot.get("reserved_listing_fee", lot.get("listing_fee", 0))), _stone_fmt))
+					lot_lines.append(_t("ui.market.escrow_locked_2_deposit", {"p0": HudReadouts.format_stones(float(lot.get("reserved_listing_fee", lot.get("listing_fee", 0))), _stone_fmt)}))
 				TooltipLayer.set_tip(llbl, {
 					"id": "auc_lot_" + str(lot.get("lot_id", i)),
 					"title": str(lot.get("name", "")),
@@ -1509,21 +1473,21 @@ func _build_auctions_tab(v: Dictionary, body_col: VBoxContainer, side_col: VBoxC
 				})
 				lrow.add_child(llbl)
 				if is_yours and ast == "announced":
-					var c_why: String = tr("Not at this settlement") if stale_ro else (tr("locked while an event waits") if locked else "")
+					var c_why: String = _t("ui.market.not_at_this_settlement") if stale_ro else (_t("ui.window.locked_event_waits") if locked else "")
 					var liid: String = str(lot.get("item_id", ""))
-					var cbtn: Button = _make_action_btn(tr("Cancel"), "CancelConsign_" + liid, lrow, c_why, false)
+					var cbtn: Button = _make_action_btn(_t("ui.dao_do.cancel"), "CancelConsign_" + liid, lrow, c_why, false)
 					cbtn.pressed.connect(func(): action_requested.emit("cancel_auction_consignment", [aid, liid]))
 
 	# Regional Calendar
 	var cal: Array = Array(v.get("regional_auctions", []))
-	var rsec: VBoxContainer = section_in(body_col, "auction_calendar", tr("Regional Auction Calendar (Next 4 Seasons)"))
+	var rsec: VBoxContainer = section_in(body_col, "auction_calendar", _t("ui.market.regional_auction_calendar_next_4_seasons"))
 	if cal.is_empty():
-		rsec.add_child(_paper_label(tr("No other regional auctions announced within 4 seasons."), 16, Illustrated.GILT))
+		rsec.add_child(_paper_label(_t("ui.market.no_other_regional_auctions_announced_within"), 16, Illustrated.GILT))
 	else:
 		for raw_c in cal:
 			if raw_c is Dictionary:
 				var cd: Dictionary = raw_c as Dictionary
-				var tag_t: String = tr("Open!") if str(cd.get("status", "")) == "open" else "T−%d" % int(cd.get("seasons_until_fire", 0))
+				var tag_t: String = _t("ui.market.open_2") if str(cd.get("status", "")) == "open" else "T−%d" % int(cd.get("seasons_until_fire", 0))
 				rsec.add_child(_paper_label("• %s — %s (%d lots)" % [str(cd.get("place_name", "")), tag_t, int(cd.get("lot_count", 0))], 16, Illustrated.INK))
 
 	# M6 Consign Lot Pane
@@ -1533,21 +1497,21 @@ func _build_auctions_tab(v: Dictionary, body_col: VBoxContainer, side_col: VBoxC
 func _build_consign_pane(v: Dictionary, side_col: VBoxContainer, local_auc: Dictionary, auc_detail: Dictionary, stale_ro: bool, access_ok: bool) -> void:
 	var c_used: int = int(auc_detail.get("consign_count", 0))
 	var c_max: int = maxi(1, int(auc_detail.get("consign_max_lots", 2)))
-	var box: VBoxContainer = Illustrated.inset(side_col, tr("Consign Lot (%d / %d used)") % [c_used, c_max])
+	var box: VBoxContainer = Illustrated.inset(side_col, _t("ui.market.consign_lot_used", {"p0": c_used, "p1": c_max}))
 	box.name = "ConsignPane"
 
 	if local_auc.is_empty():
-		box.add_child(_paper_label(tr("No local auction accepting consignments here."), 16, Illustrated.INK))
+		box.add_child(_paper_label(_t("ui.market.no_local_auction_accepting_consignments_here"), 16, Illustrated.INK))
 		return
 	var aid: String = str(local_auc.get("id", ""))
 	var ast: String = str(local_auc.get("status", "announced"))
 	if ast != "announced":
-		box.add_child(_paper_label(tr("Consignment closed (cutoff T−1 — auction is now Open)."), 16, AMBER_PAPER))
+		box.add_child(_paper_label(_t("ui.market.consignment_closed_cutoff_t1_auction_is_now"), 16, AMBER_PAPER))
 		return
 
 	var cands: Array = Array(Dictionary(v.get("pavilion", {})).get("pawn_candidates", []))
 	if cands.is_empty():
-		box.add_child(_paper_label(tr("No eligible Tier-2 treasures in inventory to consign."), 16, Illustrated.INK))
+		box.add_child(_paper_label(_t("ui.market.no_eligible_tier_2_treasures_in_inventory_to"), 16, Illustrated.INK))
 		return
 
 	var picked: Dictionary = {}
@@ -1580,14 +1544,14 @@ func _build_consign_pane(v: Dictionary, side_col: VBoxContainer, local_auc: Dict
 	if _reserve_amt < deposit or _reserve_amt > max_res:
 		_reserve_amt = clampi(int(round(float(v_app) * 0.85)), deposit, max_res)
 
-	box.add_child(_paper_label(tr("Appraisal (V): %s") % HudReadouts.format_stones(v_app, _stone_fmt), 16, Illustrated.INK))
+	box.add_child(_paper_label(_t("ui.market.appraisal_v", {"p0": HudReadouts.format_stones(v_app, _stone_fmt)}), 16, Illustrated.INK))
 	if int(picked.get("qty", 1)) > 1:
-		box.add_child(_paper_label(tr("Stack split: consigns qty = 1 unit."), 16, Illustrated.GILT))
+		box.add_child(_paper_label(_t("ui.market.stack_split_consigns_qty_1_unit"), 16, Illustrated.GILT))
 
 	var res_row := HBoxContainer.new()
 	res_row.add_theme_constant_override(&"separation", 6)
 	box.add_child(res_row)
-	res_row.add_child(_paper_label(tr("Reserve:"), 16, Illustrated.INK))
+	res_row.add_child(_paper_label(_t("ui.auction.reserve"), 16, Illustrated.INK))
 	var sp := SpinBox.new()
 	sp.name = "ReserveSpinBox"
 	sp.min_value = deposit
@@ -1596,7 +1560,7 @@ func _build_consign_pane(v: Dictionary, side_col: VBoxContainer, local_auc: Dict
 	sp.value = _reserve_amt
 	sp.custom_minimum_size = Vector2(120, 32)
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sp.accessibility_name = tr("Auction reserve price")
+	sp.accessibility_name = _t("ui.market.auction_reserve_price")
 	sp.value_changed.connect(_on_reserve_changed)
 	res_row.add_child(sp)
 	_reserve_spin = sp
@@ -1605,7 +1569,7 @@ func _build_consign_pane(v: Dictionary, side_col: VBoxContainer, local_auc: Dict
 	var cap_limit: int = int(floor(cap_ratio * float(v_app)))
 	var over_cap: bool = _reserve_amt > cap_limit
 	var warn_cap := _paper_label(
-		tr("• Above maximum NPC bidding cap (%s) — likely unsold, forfeiting your 2%% deposit.") % HudReadouts.format_stones(cap_limit, _stone_fmt),
+		_t("ui.market.above_maximum_npc_bidding_cap_likely_unsold", {"p0": HudReadouts.format_stones(cap_limit, _stone_fmt)}),
 		16,
 		AMBER_PAPER
 	)
@@ -1614,7 +1578,7 @@ func _build_consign_pane(v: Dictionary, side_col: VBoxContainer, local_auc: Dict
 	box.add_child(warn_cap)
 
 	var dep_terms := _paper_label(
-		tr("Deposit: %s (2%%) — 2%% deposit now · credited to 10%% fee if sold · refunded if cancelled before T · forfeited if unsold.") % HudReadouts.format_stones(deposit, _stone_fmt),
+		_t("ui.market.deposit_2_2_deposit_now_credited_to_10_fee_i", {"p0": HudReadouts.format_stones(deposit, _stone_fmt)}),
 		16,
 		Illustrated.GILT
 	)
@@ -1624,40 +1588,37 @@ func _build_consign_pane(v: Dictionary, side_col: VBoxContainer, local_auc: Dict
 	var purse: int = int(v.get("player_stones", 0))
 	var why: String = ""
 	if stale_ro:
-		why = tr("Not at this settlement — read-only")
+		why = _t("ui.market.not_at_this_settlement_read_only")
 	elif not access_ok:
-		why = str(Dictionary(v.get("access", {})).get("message", tr("Market access restricted")))
+		why = str(Dictionary(v.get("access", {})).get("message", _t("ui.market.market_access_restricted")))
 	elif locked:
-		why = tr("locked while an event waits")
+		why = _t("ui.window.locked_event_waits")
 	elif c_used >= c_max:
-		why = tr("Consignment limit reached (%d/%d)") % [c_used, c_max]
+		why = _t("ui.market.consignment_limit_reached", {"p0": c_used, "p1": c_max})
 	elif deposit > purse:
-		why = tr("Need %s for 2%% deposit") % HudReadouts.format_stones(deposit, _stone_fmt)
+		why = _t("ui.market.need_for_2_deposit", {"p0": HudReadouts.format_stones(deposit, _stone_fmt)})
 	elif bool(inner.get("bound", false)):
-		why = tr("Bound — cannot be consigned")
+		why = _t("ui.market.bound_cannot_be_consigned")
 	elif bool(inner.get("reserved", false)):
-		why = tr("Reserved for active crafting")
+		why = _t("ui.market.reserved_for_active_crafting")
 
 	# Trigger #5 (Auction consignment 2% deposit), merged with #1 (Natal) and #6 (Outside-territory Chân Truyền -40 F16)
 	var triggers: Array[String] = [
-		tr("• Escrows %s (2%% deposit) until fire season T — credited to 10%% fee if sold, refunded if cancelled < T, forfeited if unsold.") % HudReadouts.format_stones(deposit, _stone_fmt),
+		_t("ui.market.escrows_2_deposit_until_fire_season_t_credit", {"p0": HudReadouts.format_stones(deposit, _stone_fmt)}),
 	]
 	if over_cap:
-		triggers.append(tr("• Reserve %s exceeds max NPC cap %s — high risk of losing 2%% deposit.") % [
-			HudReadouts.format_stones(_reserve_amt, _stone_fmt),
-			HudReadouts.format_stones(cap_limit, _stone_fmt),
-		])
+		triggers.append(_t("ui.market.reserve_s_exceeds_max_npc_cap_s_high_risk_of", {"p0": HudReadouts.format_stones(_reserve_amt, _stone_fmt), "p1": HudReadouts.format_stones(cap_limit, _stone_fmt)}))
 	if bool(picked.get("is_natal", false)) or Array(picked.get("warnings", [])).has("natal"):
-		triggers.append(tr("• Breaks Natal bond immediately at consignment commit."))
+		triggers.append(_t("ui.market.breaks_natal_bond_immediately_at_consignment"))
 	if bool(picked.get("is_forbidden_outside", false)):
-		triggers.append(tr("• Sect-forbidden Chân Truyền: arms −40 standing F16 leak risk upon sale."))
+		triggers.append(_t("ui.market.sect_forbidden_legacy_arms_40_standing_2"))
 
 	var cflags := {"confirm_natal": true, "confirm_forbidden": true, "confirmed": true}
 	if not _armed.is_empty() and str(_armed.get("trigger_focus_name", "")) == "ConsignCommitBtn":
 		_render_confirm_in_place(box)
 	else:
-		var b: Button = _make_action_btn(tr("Consign Lot (%s deposit)") % HudReadouts.format_stones(deposit, _stone_fmt), "ConsignCommitBtn", box, why, true)
-		b.pressed.connect(_arm_confirm.bind("consign_auction_item", [aid, iid, _reserve_amt, cflags], triggers, tr("Confirm Consign"), "ConsignCommitBtn"))
+		var b: Button = _make_action_btn(_t("ui.market.consign_lot_deposit", {"p0": HudReadouts.format_stones(deposit, _stone_fmt)}), "ConsignCommitBtn", box, why, true)
+		b.pressed.connect(_arm_confirm.bind("consign_auction_item", [aid, iid, _reserve_amt, cflags], triggers, _t("ui.market.confirm_consign"), "ConsignCommitBtn"))
 		_side_first_btn = b
 		_add_inline_refusal_note(box, why, false)
 
@@ -1673,7 +1634,7 @@ func _on_reserve_changed(val: float) -> void:
 				var inner: Dictionary = Dictionary(pd.get("item", {}))
 				var v_app: int = maxi(1, int(pd.get("v_appraised", 1)))
 				var cap_limit: int = int(floor(effective_npc_cap_ratio(inner) * float(v_app)))
-				w.text = tr("• Above maximum NPC bidding cap (%s) — likely unsold, forfeiting your 2%% deposit.") % HudReadouts.format_stones(cap_limit, _stone_fmt)
+				w.text = _t("ui.market.above_maximum_npc_bidding_cap_likely_unsold", {"p0": HudReadouts.format_stones(cap_limit, _stone_fmt)})
 				w.visible = _reserve_amt > cap_limit
 				break
 
@@ -1794,23 +1755,23 @@ func _add_selected_item_header(box: Control, it: Dictionary, qty: int, wt_unit: 
 	var rword: String = _rarity_word(int(it.get("rarity", 1)))
 	col.add_child(_paper_label("%s · %s · T%d" % [rword, _category_title(display_kind(it)), int(it.get("tier", 0))], 16, Illustrated.GILT))
 	var origin: String = str(it.get("origin_market", ""))
-	var meta_s: String = (tr("%d stk · %d wt") % [qty, wt_unit]) if compact else (tr("Stock: %d · Wt: %d ea") % [qty, wt_unit])
+	var meta_s: String = (_t("ui.market.stk_wt", {"p0": qty, "p1": wt_unit})) if compact else (_t("ui.market.stock_wt_ea", {"p0": qty, "p1": wt_unit}))
 	if origin != "":
-		meta_s += " · " + (origin if compact else (tr("Origin: %s") % origin))
+		meta_s += " · " + (origin if compact else (_t("ui.market.origin", {"p0": origin})))
 	col.add_child(_paper_label(meta_s, 16, Illustrated.INK))
 
 
 func _add_breakdown_row(box: Control, label: String, amount: int, bd: Dictionary, extra_notes: Array[String], node_name: String) -> void:
 	var lbl := Label.new()
 	lbl.name = node_name
-	lbl.text = "%s: %s (%s)" % [label, HudReadouts.format_stones(amount, _stone_fmt), tr("Breakdown")]
+	lbl.text = "%s: %s (%s)" % [label, HudReadouts.format_stones(amount, _stone_fmt), _t("ui.barter.breakdown")]
 	lbl.focus_mode = Control.FOCUS_ALL
 	lbl.mouse_filter = Control.MOUSE_FILTER_STOP
 	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lbl.add_theme_font_size_override(&"font_size", 16)
 	lbl.add_theme_color_override(&"font_color", Illustrated.CINNABAR)   # Underlined cinnabar term on parchment ONLY (Art Bible §4)
 	var lines: Array[String] = HudReadouts.format_breakdown_steps(bd, _stone_fmt, true)
-	lines.append(tr("Exact value: %s") % HudReadouts.format_stones_tooltip(amount))
+	lines.append(_t("ui.barter.exact_value", {"p0": HudReadouts.format_stones_tooltip(amount)}))
 	for note in extra_notes:
 		if not lines.has(note):
 			lines.append(note)
@@ -1827,7 +1788,7 @@ func _add_breakdown_row(box: Control, label: String, amount: int, bd: Dictionary
 
 
 func _add_bulk_stepper_cluster(box: Control, max_qty: int, on_change: Callable) -> void:
-	var q_lbl := _paper_label(tr("Quantity: %d (max %d)") % [_qty, max_qty], 16, Illustrated.INK)
+	var q_lbl := _paper_label(_t("ui.barter.quantity_max", {"p0": _qty, "p1": max_qty}), 16, Illustrated.INK)
 	q_lbl.name = "BulkQtyLabel"
 	box.add_child(q_lbl)
 	var flow := HFlowContainer.new()
@@ -1840,7 +1801,7 @@ func _add_bulk_stepper_cluster(box: Control, max_qty: int, on_change: Callable) 
 		["StepM1", "−1", maxi(1, _qty - 1)],
 		["StepP1", "+1", mini(max_qty, _qty + 1)],
 		["StepP10", "+10", mini(max_qty, _qty + 10)],
-		["StepMax", tr("Max") if compact else (tr("Max (%d)") % max_qty), max_qty],
+		["StepMax", _t("ui.market.max") if compact else (_t("ui.barter.max_2", {"p0": max_qty})), max_qty],
 	]
 	for sp in steps:
 		var b := Button.new()
@@ -1851,7 +1812,7 @@ func _add_bulk_stepper_cluster(box: Control, max_qty: int, on_change: Callable) 
 		_style_wood_button(b, false)
 		var target_q: int = int(sp[2])
 		b.disabled = target_q == _qty
-		b.accessibility_name = tr("Set quantity to %d") % target_q
+		b.accessibility_name = _t("ui.barter.set_quantity_to", {"p0": target_q})
 		b.pressed.connect(on_change.bind(target_q))
 		flow.add_child(b)
 
@@ -1864,7 +1825,7 @@ func _arm_confirm(action: String, args: Array, lines: Array[String], confirm_lab
 		"confirm_label": confirm_label,
 		"trigger_focus_name": trigger_focus_name,
 	}
-	_announce_assertive(tr("Confirm required: %s Focus on Cancel.") % " ".join(lines))
+	_announce_assertive(_t("ui.barter.confirm_required_focus_on_cancel", {"p0": " ".join(lines)}))
 	_rebuild()
 
 
@@ -1876,7 +1837,7 @@ func _render_confirm_in_place(box: Control) -> void:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override(&"separation", 3)
 	panel.add_child(col)
-	var hdr := _paper_label(tr("CONFIRM IN PLACE"), 16, AMBER_PAPER)
+	var hdr := _paper_label(_t("ui.barter.confirm_in_place"), 16, AMBER_PAPER)
 	hdr.theme_type_variation = &"RowLabel"
 	col.add_child(hdr)
 	for ln in Array(_armed.get("lines", [])):
@@ -1890,7 +1851,7 @@ func _render_confirm_in_place(box: Control) -> void:
 	# Visual left-to-right matches Tab order: [Cancel] left & initially focused, [Confirm] right (single gold CommitButton)
 	var cancel_b := Button.new()
 	cancel_b.name = "ConfirmCancelBtn"
-	cancel_b.text = tr("Cancel")
+	cancel_b.text = _t("ui.dao_do.cancel")
 	cancel_b.custom_minimum_size = Vector2(88, 34)
 	cancel_b.add_theme_font_size_override(&"font_size", 16)
 	_style_wood_button(cancel_b, false)
@@ -1899,7 +1860,7 @@ func _render_confirm_in_place(box: Control) -> void:
 
 	var ok_b := Button.new()
 	ok_b.name = "ConfirmCommitBtn"
-	ok_b.text = str(_armed.get("confirm_label", tr("Confirm")))
+	ok_b.text = str(_armed.get("confirm_label", _t("ui.dao_do.confirm")))
 	ok_b.theme_type_variation = &"CommitButton"
 	ok_b.custom_minimum_size = Vector2(116, 34)
 	ok_b.add_theme_font_size_override(&"font_size", 16)
@@ -1963,7 +1924,7 @@ func _add_inline_refusal_note(box: Control, why: String, show_inv_link: bool) ->
 		ib.theme_type_variation = &"TextButton"
 		ib.custom_minimum_size = Vector2(32, 32)
 		ib.add_theme_font_size_override(&"font_size", 16)
-		ib.text = tr("Inventory ›")
+		ib.text = _t("ui.barter.inventory")
 		ib.pressed.connect(func(): open_requested.emit("inventory", "", ""))
 		row.add_child(ib)
 		_refusal_inv_btn = ib
@@ -1993,7 +1954,7 @@ func _build_item_tooltip(it: Dictionary, price: int, is_buy_channel: bool) -> Di
 		})
 	var summary_s: String = str(it.get("text", ""))
 	if bd_lines.is_empty():
-		bd_lines.append(tr("Price: %s") % HudReadouts.format_stones_tooltip(price))
+		bd_lines.append(_t("ui.dao_do.price", {"p0": HudReadouts.format_stones_tooltip(price)}))
 	return _with_first_use_hint({
 		"id": "mkt_item_" + str(it.get("id", "")),
 		"title": "%s (%s)" % [str(it.get("name", "")), _rarity_word(int(it.get("rarity", 1)))],
@@ -2008,15 +1969,15 @@ func _item_extra_tooltip_notes(it: Dictionary, is_buy_channel: bool) -> Array[St
 	var k: String = str(it.get("kind", ""))
 	var inner: Dictionary = Dictionary(it.get("item", {}))
 	if is_buy_channel and k == "cong_phap":
-		out.append(tr(MANUAL_RESALE_WARN))
+		out.append(_t_dyn(MANUAL_RESALE_WARN))
 	if k == "pill" and (int(inner.get("max_uses", 0)) > 0 or int(it.get("max_uses", 0)) > 0):
-		out.append(tr(ELIXIR_CAP_NOTE))
+		out.append(_t_dyn(ELIXIR_CAP_NOTE))
 	return out
 
 
 func _with_first_use_hint(tip: Dictionary) -> Dictionary:
 	if _first_use_hints_remaining > 0:
-		tip["footer_hint"] = tr(FIRST_USE_HINT)
+		tip["footer_hint"] = _t_dyn(FIRST_USE_HINT)
 	return tip
 
 
@@ -2038,7 +1999,7 @@ func _on_copyable_gui_input(event: InputEvent, ctl: Control) -> void:
 		var ke := event as InputEventKey
 		if ke.ctrl_pressed and ke.physical_keycode == KEY_C:
 			DisplayServer.clipboard_set(str(ctl.get_meta(&"copy_text", "")))
-			show_reply([tr("Copied to clipboard.")])
+			show_reply([_t("ui.auction.copied_to_clipboard")])
 			ctl.accept_event()
 
 
