@@ -1,7 +1,7 @@
 # ADR-0016: The Way (Đạo) 94-Way Graph Loader, Shared-Pool Persistence & Combat/UI Contract
 
 ## Status
-Accepted (2026-12-02, overnight Milestone 3 authorization under user's unattended M2 + M3 execution directive; **flagged for morning user review**). Closes pre-code Milestone 3 gate **`TR-dao-001`** (`docs/architecture/architecture-review-2026-11-29.md:128–131, 243`).
+Accepted (User-ratified 2026-12-02; originally authored 2026-12-02 under M3 execution directive, closing TR-dao-001) (`docs/architecture/architecture-review-2026-11-29.md:128–131, 243`).
 
 ## Date
 2026-12-02
@@ -10,7 +10,7 @@ Accepted (2026-12-02, overnight Milestone 3 authorization under user's unattende
 2026-12-02 (grounded against Godot 4.7.1, `design/gdd/dao.md` with Locked Ruling A1 synced 2026-11-29, `design/ux/dao-do-view.md`, `ADR-0001`–`ADR-0015`, `src/gameplay/dao_do/side_tree.gd`, `src/gameplay/character/stat_sheet.gd`, `src/gameplay/combat/fight/fighter_compiler.gd`, `native/fight_core/src/build_compiler.hpp`, `src/gameplay/combat/ranking/rating_service.gd`, and `src/ui/dao_do/dao_do_screen.gd`).
 
 ## Decision Makers
-Lead Architect (authored under user's overnight Milestone 2 + Milestone 3 execution authorization, closing `TR-dao-001` for morning user review), grounded in user decisions recorded in `design/gdd/dao.md` (2026-11-05 through 2026-11-11, plus **Locked Ruling A1** 2026-11-29) and `ADR-0001`–`ADR-0015`.
+User-ratified 2026-12-02; Lead Architect (originally authored 2026-12-02 under M3 execution directive, closing `TR-dao-001`), grounded in user decisions recorded in `design/gdd/dao.md` (2026-11-05 through 2026-11-11, plus **Locked Ruling A1** 2026-11-29) and `ADR-0001`–`ADR-0015`.
 
 ## Summary
 System `#39` The Way (*Đạo*) defines up to **94 broad Ways**, each a hand-authored planar cluster graph of `110–170` nodes (~150 default, ~14,100 nodes at full catalogue scale) sharing the single Đạo Đồ skill-point pool at a flat `2` points/node (`dao_node_cost = 2`, `dao_premium = 1.0`, Locked Ruling A1). To clear the mandatory pre-code gate for `m3-the-way-alpha` (`TR-dao-001`) without blocking Alpha on authoring all 94 Ways, this ADR defines the full **94-Way production schema** in `assets/data/dao.json` (`schema_version: 1`) — scoped to **12 flagship Ways** for Milestone 3 Alpha and extended purely via data additions in Phase D — alongside:

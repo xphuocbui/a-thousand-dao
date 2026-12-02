@@ -7,7 +7,7 @@ Staging Plan: `production/plans/phase-c-milestones.md` (Phase C Milestones M1–
 M1 Progress: **35/35 Done (100% COMPLETE)**
 M2 Progress: **24/24 Done (100% COMPLETE)** (`m2-achievements` 5/5 Done, `m2-progression-edges` 6/6 Done, `m2-guidance-and-dao-do` 7/7 Done, `m2-npc-builds` 6/6 Done)
 M3 Progress: **10/10 Done (100% COMPLETE — in-repo M3 scope)** (`m3-localization` 6/6 Done, `m3-the-way-alpha` 4/4 Done; `m3-audio-integration` decoupled M3b external handoff)
-Total Phase C Delivered: **69/69 Done (100% of in-repo M1–M3 scope)** (`10/10` Scenario Warnings `W1–W10` resolved; `16/16` ADRs incl. `ADR-0016` closing `TR-dao-001` flagged for morning user review)
+Total Phase C Delivered: **69/69 Done (100% of in-repo M1–M3 scope)** (`10/10` Scenario Warnings `W1–W10` resolved; `16/16` ADRs incl. `ADR-0016` closing `TR-dao-001` user-ratified 2026-12-02)
 
 | Milestone | Epic | Layer | System | GDD | Stories | Status |
 |-----------|------|-------|--------|-----|---------|--------|
