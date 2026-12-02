@@ -7,7 +7,7 @@ Accepted (approved by user 2026-12-01; spike verdict **GO**, `prototypes/native-
 2026-12-01
 
 ## Last Verified
-2026-12-01 (amended after full C++17 port `f21e384d`, OQ3 budgets `61821534`, Single-Engine Collapse Stages 1 & 2, and Tier 1 Native C++ Optimizations + Balanced Test Runner: `native/fight_core/src/` now hosts scoped per-call `std::thread` batching (`rating_batch.hpp`, `NativeLadder`, `NativeBatchCancel`), native Đạo Đồ allocator (`DaoDoAllocator`, `NativeDaoDoGraph`, `NativeDaoDoConfig`), and direct build compilation (`NativeLibrary`, `FightCore.compile_build_file()`, `build_compiler.hpp`) with `"rating_workers": 0` default; verified against Godot 4.7.1, godot-cpp `10.0.0-stable` `api_version=4.7`, MinGW g++ 16.2.0, SCons 4.11.1, all 3 Windows DLLs at 0 MinGW runtime DLL imports, `test_engine.py`, `parity_export.py --check --quick`, new parity/unit suites (`rating_native_batch_test.gd`, `dao_do_allocator_native_parity_test.gd`, `market_eval_delta_parity_test.gd`, `native_compile_parity_test.gd`), and 371-case `tools/run-tests-balanced.py` verification run with 0 Tier-1 failures)
+2026-12-02 (Tier 1 `fight_core` verified 2026-12-01 after full C++17 port `f21e384d`, OQ3 budgets `61821534`, Single-Engine Collapse Stages 1 & 2, and Tier 1 Native C++ Optimizations: `native/fight_core/src/` hosts scoped per-call `std::thread` batching (`rating_batch.hpp`, `NativeLadder`, `NativeBatchCancel`), native Đạo Đồ allocator (`DaoDoAllocator`, `NativeDaoDoGraph`, `NativeDaoDoConfig`), and direct build compilation (`NativeLibrary`, `FightCore.compile_build_file()`, `build_compiler.hpp`) with `"rating_workers": 0` default across all 3 Windows DLLs at 0 MinGW runtime DLL imports, `test_engine.py`, `parity_export.py --check --quick`, and 371-case `tools/run-tests-balanced.py`; **2026-12-02 cross-reference:** `native/fight_core/` left completely untouched by Tier 2B/2C, which added separate standalone `native/world_core/` (`bin/world_core.gdextension`) reusing prebuilt `native/godot-cpp` and ADR-0015's `ClassDB`-only adapter pattern via `WorldSimBackend`, plus `TestFixtures.cached_session()`/`cached_world()` and `tools/run-tests-balanced.py` `--prune-stale` / `max_unknown_per_bucket = 1`)
 
 ## Decision Makers
 The user (2026-11-30: commission the C++ GDExtension port of the fight core for the ×10 goal, keeping the game's spirit
@@ -253,8 +253,8 @@ The local native toolchain is installed and verified (2026-12-01): MinGW `g++ 16
      non-editor process.
 
 10. **Code location.**
-    - `native/fight_core/` holds `SConstruct`, `src/*.cpp|hpp` and a `.gdignore` so Godot does not scan it.
-    - `native/godot-cpp/` is the submodule, at the pinned `10.0.0-stable` tag.
+    - `native/fight_core/` holds `SConstruct`, `src/*.cpp|hpp` and a `.gdignore` so Godot does not scan it. (Tier 2B/2C's separate standalone world-simulation GDExtension lives in `native/world_core/` with `bin/world_core.gdextension` and zero touches to `native/fight_core/`, governed by `ADR-0014`.)
+    - `native/godot-cpp/` is the submodule, at the pinned `10.0.0-stable` tag (prebuilt static libraries reused by both `fight_core` and `world_core`).
     - `bin/fight_core.gdextension` is committed through a `.gitignore` negation, `!bin/fight_core.gdextension`.
     - `bin/windows/*.dll` and `bin/linux/*.so` are build outputs and are not committed.
     - The GDScript adapter, packer and selector live in `src/gameplay/combat/fight/native/`.
@@ -685,6 +685,11 @@ the single-DLL footprint (`0` extra DLLs or CI build jobs) and GDScript fallback
      (`rating_native_batch_test.gd`, `dao_do_allocator_native_parity_test.gd`, `market_eval_delta_parity_test.gd`,
      `native_compile_parity_test.gd`) all PASS; 371-case balanced verification run passed with `0` Tier-1 failures
      (only expected sibling M2 `m2-nb-003` `cast_ratings.json` digest drift, regen owned by `m2-nb-006`).
+
+### 2026-12-02 Cross-Reference — Separate `native/world_core/` GDExtension & Test Suite Speedup
+- **Zero coupling to `native/fight_core/`:** Tier 2B/2C world-simulation kernels (`NativeWorldGeo`, `WorldSimCore`, `NativeDaoDoTree`; `ADR-0014`) live in a **separate standalone C++17 GDExtension** (`native/world_core/`, `bin/world_core.gdextension`) that reuses the prebuilt `native/godot-cpp` static libraries with **zero edits to `native/fight_core/`** and zero MinGW runtime DLL imports (`objdump -p` verified: only `KERNEL32.dll` + `api-ms-win-crt-*`), plus Linux SCons + parity, ASan+UBSan `test_smoke.cpp` (11/11 suites), and Windows DLL verification in `.github/workflows/tests.yml`.
+- **Pattern reuse with distinct fallback policy:** `src/gameplay/world/world_sim_backend.gd` (`WorldSimBackend`) strictly follows ADR-0015's `ClassDB`-only discovery pattern (never naming native classes in GDScript). Unlike `FightBackend` (whose GDScript fight hot loop was retired in Stage 1), `WorldSimBackend` preserves **100% intact GDScript oracle fallback** honoring `WorldSimBackend.force_gdscript = true` and `WORLD_SIM_FORCE_GDSCRIPT=1` (bit-identical hashes across native and GDScript).
+- **Test Runner & Fixture Speedup:** `tools/run-tests-balanced.py` gained `--prune-stale` and `max_unknown_per_bucket = 1`, paired with process-wide `TestFixtures.cached_session()` / `cached_world()` (`DaoTestSuite` wrappers; 125+ suites migrated with zero assertions weakened; `session_reads_test.gd` `138 s -> 22.1 s`, `balance_harness_test.gd` `92 s -> 7.9 s`, top 12 suites `1,705 s -> 395.8 s` = **`4.31×`**).
 
 ## Related
 - `docs/architecture/adr-0001-combat-engine-in-godot.md` (the combat engine; amended 2026-12-01 for Alternative 1 reopening and Stage 1 + Stage 2 Single-Engine Collapse)
