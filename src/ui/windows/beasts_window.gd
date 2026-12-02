@@ -2153,7 +2153,9 @@ static func make_state_pill(text: String, tone: String = "wood", glyph: String =
 
 ## Renders a dark #1E2227 tile (1 px warm-ink shadow, NO outer glow) with strictly locked
 ## [param size_px] dimensions; uses [PlaceholderArt.texture] if unpainted/missing so thumbnails
-## never expand horizontally past their box.
+## never expand horizontally past their box. Tall portraits (h > w) are top-anchored aspect-filled
+## via an [AtlasTexture] so faces/heads fill both square roster thumbnails and portrait detail frames
+## without black pillarboxes or clipped heads.
 static func _make_companion_art(path: String, size_px: Vector2, what: String) -> Control:
 	var tex: Texture2D = Illustrated.tex(path)
 	var is_ph: bool = tex == null
@@ -2171,12 +2173,37 @@ static func _make_companion_art(path: String, size_px: Vector2, what: String) ->
 	sb.shadow_color = Color(WARM_INK_SHADOW, 0.45)
 	sb.shadow_size = 1
 	frame.add_theme_stylebox_override(&"panel", sb)
+	var inner := Vector2(maxf(16.0, size_px.x - 6.0), maxf(16.0, size_px.y - 6.0))
 	var r := TextureRect.new()
-	r.texture = PlaceholderArt.texture() if is_ph else tex
+	if is_ph:
+		r.texture = PlaceholderArt.texture()
+		r.stretch_mode = TextureRect.STRETCH_TILE
+	elif tex.get_height() > tex.get_width():
+		var tw: float = float(tex.get_width())
+		var th: float = float(tex.get_height())
+		var target_aspect: float = inner.x / inner.y
+		var tex_aspect: float = tw / th
+		if tex_aspect < target_aspect - 0.001:
+			var crop_h: float = clampf(tw / target_aspect, 1.0, th)
+			var at := AtlasTexture.new()
+			if tex is AtlasTexture:
+				var src := tex as AtlasTexture
+				at.atlas = src.atlas
+				at.region = Rect2(src.region.position.x, src.region.position.y, src.region.size.x, crop_h)
+			else:
+				at.atlas = tex
+				at.region = Rect2(0.0, 0.0, tw, crop_h)
+			r.texture = at
+		else:
+			r.texture = tex
+		r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		r.clip_contents = true
+	else:
+		r.texture = tex
+		r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	r.stretch_mode = TextureRect.STRETCH_TILE if is_ph else TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	r.custom_minimum_size = Vector2(maxf(16.0, size_px.x - 6.0), maxf(16.0, size_px.y - 6.0))
+	r.custom_minimum_size = inner
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.add_child(r)
 	if is_ph and size_px.x >= 80.0:

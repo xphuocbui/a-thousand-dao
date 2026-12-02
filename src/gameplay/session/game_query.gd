@@ -3599,6 +3599,25 @@ static func item_icon(it: Dictionary, icon_cache: Dictionary = {}) -> String:
 	return "res://assets/icons/items/cong_phap_.png" if k == "cong_phap" and _res_exists("res://assets/icons/items/cong_phap_.png", icon_cache) else ""
 
 
+## Resolves the painted portrait path for a Spirit Beast record [param rec]: returns an explicit
+## [code]portrait_path[/code] when set and present, else the authored cast portrait
+## [code]res://assets/portraits/cast/<cast_key>.webp[/code] (from [code]cast_key[/code] or
+## [code]key[/code]). Returns [code]""[/code] for unpainted/wild beasts so callers preserve
+## [PlaceholderArt] stripes.
+static func beast_portrait_path(rec: Dictionary, icon_cache: Dictionary = {}) -> String:
+	var explicit_path: String = str(rec.get("portrait_path", ""))
+	if explicit_path != "" and _res_exists(explicit_path, icon_cache):
+		return explicit_path
+	var ck: String = str(rec.get("cast_key", ""))
+	if ck == "":
+		ck = str(rec.get("key", ""))
+	if ck != "":
+		var p: String = "res://assets/portraits/cast/%s.webp" % ck
+		if _res_exists(p, icon_cache):
+			return p
+	return ""
+
+
 ## Formats a talent's C3 grade display (Character Stats rule 5, amended 2026-11-25; AC-NT-39):
 ## returns [param eff_grade] alone when it matches [param base_grade]; otherwise names the base grade
 ## and each NPC Traits talent tier on that talent (e.g. "Thượng (base Trung, Genius +20)").
@@ -5522,6 +5541,7 @@ static func _build_beasts_snapshot(s: GameSession) -> Dictionary:
 	var cfg_b: Dictionary = gd.file("creatures_linh_thu")
 	var cfg_i: Dictionary = gd.file("creatures_linh_trung")
 	var sh: StatSheet = s.sheet()
+	var icon_cache: Dictionary = _icon_cache(s)
 	var compiled: Dictionary = FighterCompiler.compile_companions(c, gd, db, sh)
 
 	# 1. Capacity & mode flags
@@ -5786,7 +5806,7 @@ static func _build_beasts_snapshot(s: GameSession) -> Dictionary:
 				"hooks_count": hooks_list.size(),
 				"hook_scale": hook_scale,
 			},
-			"portrait_path": str(rec.get("portrait_path", "")),
+			"portrait_path": beast_portrait_path(rec, icon_cache),
 			"breakdowns": {
 				"combat": b_combat_bd.to_dict(),
 				"feed": b_feed_bd.to_dict(),

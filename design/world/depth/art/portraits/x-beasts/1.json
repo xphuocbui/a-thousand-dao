@@ -1,0 +1,236 @@
+{
+ "_doc": "Hand-authored v4 xianxia Spirit Beast (Linh Thú) portrait prompts for all 21 canonical beasts in assets/data/world_history.json. Generated into design/world/depth/art/x-beasts-prompts.md and painted via tools/asset-pipeline/portraits/paint_beasts.py.",
+ "beasts": [
+  {
+   "key": "tieu_loan",
+   "name_hv": "Tiểu Loan",
+   "gloss": "Little Luan",
+   "species": "blue luan (thanh loan)",
+   "realm": "truc_co",
+   "owner_id": "ta_thanh_loan",
+   "style": "xianxia_beast",
+   "imagined": "First dawn in the high red-timber aviary loft of Bách Vũ Các above the misty jungle edge. A single pure note from a carved bone whistle has just carried up through the rafters; the sleek azure bird pauses mid-preen, tilts its crested head sharply toward the sound, and lets its twin streaming ribbon tail feathers drift down past the beam.",
+   "subject": "The moment: perched alert on a dark red-lacquered timber beam inside a misty jungle aviary loft at first dawn, a slender sky-blue spirit songbird pauses and cocks its head toward an unseen whistle note, facing three-quarter left with bright dark eyes alive. Signature mark, most important: a sleek, streamlined thrush-to-pheasant-proportioned azure spirit bird crowned by a delicate swept-back crest of three curved sky-blue plumes, a crisp jet-black mask stripe running straight through the eye, and twin narrow luminous sky-blue ribbon tail feathers twice its body length curving gracefully downward below the perch — smooth, solid-azure unspotted vanes edged cleanly in pale silver-cyan. Head and expression: narrow refined head in rich cerulean and pale cyan, sharp ink-black eye-stripe framing a glossy black bead eye with a crisp bright catchlight, slim dark ivory beak slightly closed, attentive and poised as if listening to one familiar call. Body and plumage: slender graceful chest and neatly folded wings layered in shimmering cobalt, azure, and pale sea-blue feathers edged in faint silver-cyan, fine slate-grey legs gripping the worn beam. Qi and realm presence: Trúc Cơ spirit beast, showing a faint shimmering veil of pale jade-green wood motes and a few tiny ember-gold sparks drifting lazily off its curved head crest and ribbon-tail tips. Setting and background: dark blurred red-timber rafters, shadowy netted aviary eaves, and drifting tropical morning mist with faint jungle fronds beyond. Light: warm green-gold dawn spirit-light from the upper left catching the azure crest, with a luminous silver-blue rim tracing the slender back and streaming tail."
+  },
+  {
+   "key": "que_tuoc",
+   "name_hv": "Quế Tước",
+   "gloss": "Cinnamon Sparrow",
+   "species": "cinnamon-wood spirit sparrow",
+   "realm": "luyen_khi",
+   "owner_id": "ta_thanh_loan",
+   "style": "xianxia_beast",
+   "imagined": "Warm mid-morning in the sunlit cinnamon groves near Bách Vũ Các after a stray fledgling wandered from the loft. The plump cinnamon-brown sparrow has perched on a fragrant bark bough and leans forward with puffed breast feathers, peering intently downward as it spots the lost bird in the leaves below.",
+   "subject": "The moment: perched snugly on a gnarled cinnamon-wood bough dusted with tiny pale blossoms at warm morning, a plump brown spirit sparrow leans slightly forward in three-quarter view, peering keenly downward as though tracking a stray companion through the leaves. Signature mark, most important: an unmistakably round, puffed-up little spirit sparrow silhouette dressed in rich warm cinnamon-bark browns and chestnut chevrons, with soft cream-buff cheeks each bearing a neat dark chestnut ear-spot, and tiny curled flecks of reddish cinnamon bark and golden pollen caught naturally along its warm breast down. Head and expression: rounded cinnamon-rufous crown, crisp pale brow line over glossy dark espresso eyes full of sharp homely alertness, sturdy short conical horn-coloured seed beak, head tipped inquisitively to one side. Body and plumage: compact, plump feathered torso fluffed slightly against the morning damp, layered wings patterned in warm russet, nutmeg, and dark umber bars with pale cream feather edging, short neatly tucked tail and delicate pinkish-brown claws gripping the textured bark. Qi and realm presence: Luyện Khí spirit beast, carrying only a subtle natural spirit sheen across its warm russet plumage and the faintest whisper of soft jade-amber vitality catching the tiny pollen specks in the air, quiet and understated. Setting and background: dark softly blurred jungle canopy of glossy deep-green cinnamon leaves, curled brown bark twigs, and pale morning mist dissolving behind the branch. Light: warm golden-green morning spirit-light from the upper left illuminating the round cheek and breast, with a gentle sunlit rim along the puffed crown and wing edge."
+  },
+  {
+   "key": "mac_vu",
+   "name_hv": "Mặc Vũ",
+   "gloss": "Ink Feather",
+   "species": "black spirit drongo",
+   "realm": "luyen_khi",
+   "owner_id": "ta_thanh_loan",
+   "style": "xianxia_beast",
+   "imagined": "Blue twilight over the high jungle eaves of Bách Vũ Các while every other bird in the loft has tucked its head to sleep. Alone on the outer wooden perch rail, the glossy black drongo stays wide awake, shoulders hunched forward and red eye burning as something rustles in the dark trees below.",
+   "subject": "The moment: braced forward in a taut, coiled crouch atop a weathered dark wooden rail on a twilight jungle balcony, a sleek black spirit drongo holds its wings slightly cracked open ready to dive, glaring straight out at the viewer with fierce solitary vigilance. Signature mark, most important: intensely glossy lacquer-black plumage with an oily blue-green sheen, ONE blazing bright crimson-red eye gleaming sharply like a live ember in its dark face, and a long sleek black tail split into a deep dramatic swallow-like fork splayed clearly below the perch rail. Head and expression: sleek flat-crowned black head slightly lowered in a predator's forward tilt, sharp slightly hooked black bill clamped shut, fierce unblinking ruby-red eye set under a stern brow ridge, bold, pugnacious, and wholly awake while the night settles. Body and plumage: trim, athletic songbird-raptor build with tight overlapping ink-black wing coverts catching metallic teal highlights, dark chest feathers bristled slightly at the throat, strong dark toes gripping the rough wood firmly. Qi and realm presence: Luyện Khí spirit beast, showing a restrained natural spirit sheen along the glossy black flight feathers and only the faintest ember-red spark of fire qi glinting around its crimson eye and wingtips, never overwhelming. Setting and background: dark blurred jungle eaves and shadowed black-green foliage dissolving into cool indigo twilight mist. Light: cool dusky twilight spirit-light from the upper left skimming the oily blue-black feathers, paired with a thin warm ember-tinted rim along the curved head and forked tail."
+  },
+  {
+   "key": "quy_thuoc",
+   "name_hv": "Quy Thước",
+   "gloss": "The Magpie That Came Home",
+   "species": "blue magpie (thanh thước)",
+   "realm": "luyen_khi",
+   "owner_id": "ta_thanh_thuoc",
+   "style": "xianxia_beast",
+   "imagined": "Late dusk on the wide wooden window sill of the moulting lofts at Bách Vũ Các, where loose shed feathers drift slowly through the rafters. The blue magpie sits completely still, looking down the empty jungle road it flew home alone years ago, its single stark white wing feather catching the last fading light.",
+   "subject": "The moment: perched motionless on a weathered dark-timber window sill of an open bird loft at dusk, a long-tailed blue magpie turns in three-quarter profile toward the viewer while keeping watch over the misty road outside. Signature mark, most important: ONE crisp pure-white primary flight feather standing out starkly against the deep cobalt and slate-blue folded wing facing the viewer, paired with a velvety jet-black hood covering head and throat, a bright coral-red bill, and a long graduated azure-blue tail tipped in clean white sweeping past the sill. Head and expression: sleek black-hooded head with a pale bluish nape patch, bright dark-amber eyes full of quiet steadfast melancholy, smooth coral-red beak closed cleanly. Body and plumage: slender graceful magpie build with pale grey-white underparts, rich cerulean mantle, wing angled neatly so the solitary white primary feather reads at a glance, coral-red legs gripping the worn sill. Qi and realm presence: Luyện Khí spirit beast, wearing a calm natural spirit luster along the blue wing coverts and a faint hush of pale jade-green wood stillness in the evening air. Setting and background: dark softly blurred loft interior framing misty dusk jungle treeline and a pale ribbon of road below, with two tiny shed feathers on the dark wood. Light: low warm amber-gold dusk light from the upper left catching the solitary white primary feather and coral bill, with a cool twilight rim along the black hood."
+  },
+  {
+   "key": "ngoc_dieu",
+   "name_hv": "Ngọc Điêu",
+   "gloss": "Jade Sable",
+   "species": "white ice sable",
+   "realm": "ket_dan",
+   "owner_id": "lam_tuyet_dieu",
+   "style": "xianxia_beast",
+   "imagined": "Moonlit stillness on the black basalt shore of Hàn Giao Chử amid the frozen northern tundra. Draped along a frost-crusted ledge like a discarded winter fur stole, the ancient Kết Đan white sable does not twitch a single whisker until an intruder steps onto the ice, when its jet-black bead eyes open and the cold air crystallises around it.",
+   "subject": "The moment: draped motionless along a frost-rimmed slab of black basalt above a frozen tundra lake at moonlit night, a snow-white ice sable rests its sinuous body like a living fur stole with forepaws tucked neatly, lifting its sleek head to fix the viewer with an ancient unblinking stare. Signature mark, most important: impossibly lush pure snow-white winter fur whose translucent guard hairs gleam like carved white jade, contrasted starkly by two glossy jet-black bead eyes, a tiny dark slate nose, pale frost crystals clinging to its long white whiskers, and a plush white cylindrical tail curling along the black stone. Head and expression: refined triangular mustelid head with soft rounded furred ears tipped in ice-silver, glossy black eyes gleaming with cold ancient intelligence, utterly composed, aloof, and regal. Body and coat: lithe sinuous sable torso cloaked in dense cloud-soft white winter pelt draped cleanly across dark volcanic stone, fine pale paws tucked neatly. Qi and realm presence: Kết Đan spirit beast, surrounded by luminous curling wisps of pale ice-blue and silver frost qi drifting slowly off its fur like freezing breath, with tiny crystalline motes suspended in the frigid air, radiating quiet golden-core majesty. Setting and background: dark softly blurred frozen northern tundra, coiling pressure ridges of pale glacier ice, and drifting indigo snow-mist beneath a cold night sky. Light: crisp silver-white moonlight from the upper left illuminating the jade-white pelt, with a crystalline ice-blue rim tracing the ears, whiskers, and plush tail."
+  },
+  {
+   "key": "han_tich",
+   "name_hv": "Hàn Tích",
+   "gloss": "Cold Spine",
+   "species": "frost wolf, leader of the Beast Hall pack",
+   "realm": "truc_co",
+   "owner_id": "lam_tuyet_dieu",
+   "style": "xianxia_beast",
+   "imagined": "A bitter blue-lit northern twilight on the wind-scoured snowfield beyond Hàn Giao Chử. Something deep under the frozen vein has grown faintly warm, and the great frost-wolf pack leader sits upright on a ridge, ruff crusted with rime and ears pricked sharply forward, sensing trouble before any human elder does.",
+   "subject": "The moment: seated upright and powerfully alert on a wind-swept snow ridge under cold northern twilight, a huge grey-white frost wolf turns its broad chest and frosted muzzle in three-quarter view toward the viewer, ears pricked sharply forward and thick ruff bristling against the biting wind. Signature mark, most important: a bold, unmistakable jet-black stripe of coarse guard fur running straight from the crown between its upright ears down the back of its neck and spine, framed by an exceptionally dense silver-white and pale-grey winter ruff visibly crusted with crisp white rime frost and tiny glittering ice needles along the cheek hair and shoulders. Head and expression: broad noble wolf head with a heavy silver-grey muzzle dusted in frost, piercing bright pale-amber eyes locked steadily forward with restless pack-leader alertness, dark lips closed firmly, pointed grey-white ears edged in black. Body and coat: broad, muscular lupine shoulders and deep chest clad in thick layered ash-grey and snow-white tundra fur, powerful bearing of an alpha northern spirit wolf. Qi and realm presence: Trúc Cơ spirit beast, with faint shimmering pale ice-blue motes and thin curling tendrils of cold frost vapour lifting off its rime-crusted ruff and warm breath into the freezing air. Setting and background: dark softly blurred snowfield under a deep slate-blue sky, distant jagged ice ridges, and drifting wind-blown snow mist. Light: cold silvery-blue moonlight from the upper left glinting brightly off the frosted ruff and amber eyes, with a crisp pale-cyan rim outlining the upright ears and black-striped neck."
+  },
+  {
+   "key": "han_vu",
+   "name_hv": "Hàn Vũ",
+   "gloss": "Cold Feather",
+   "species": "grey crane of the winter terrace",
+   "realm": "truc_co",
+   "owner_id": "cu_van_ly",
+   "style": "xianxia_beast",
+   "imagined": "A slicing winter gale roaring across the bare stone table of Thương Ưng Đài high above the plateau clouds. While snow drives sideways off the cliff rim, the winter terrace's lead grey crane balances effortlessly on one dark leg, long neck curved calmly into the blast and frost-white wingtips shining like cold steel.",
+   "subject": "The moment: standing poised on one slender dark leg atop a wind-scoured ledge of bare grey plateau rock in a winter gale, a tall grey spirit crane curves its long neck calmly into the wind and gazes at the viewer in three-quarter profile. Signature mark, most important: crisp frost-white wingtips and gleaming snow-white primary feather edges standing out sharply along its folded wings against iron-grey and slate-silver crane plumage, paired with wind-streamed white neck plumes and its unmistakable calm one-legged stance braced against driving winter mist. Head and expression: lean aristocratic slate-grey crane head with a narrow white stripe sweeping down the curved neck, a modest bare dull-crimson forehead patch, keen pale-gold eye slightly squinted against the gale, and a long spear-like pewter-grey beak. Body and plumage: tall wind-carved avian chest and tightly layered ash-grey wing coverts ending in bright frost-white tips, windswept tertial plumes streaming backward, one dark scaly leg braced firmly on bare rock with the other tucked neatly beneath the belly. Qi and realm presence: Trúc Cơ spirit beast, traced by sleek shimmering ribbons of pale silver-green wind qi and fine drifting air motes streaming cleanly off its frost-white wingtips like visible slipstreams. Setting and background: dark softly blurred winter storm sky, jagged plateau cliff edge, and racing bands of silver-grey cloud mist far below. Light: cold silver-white highland spirit-light from the upper left catching the white cheek stripe and frosted wingtips, with a crisp pale rim outlining the long neck."
+  },
+  {
+   "key": "bat_phi",
+   "name_hv": "Bất Phi",
+   "gloss": "Won't Fly",
+   "species": "crane chick of the nine marshes",
+   "realm": "luyen_khi",
+   "owner_id": "mai_lo_tuyet",
+   "style": "xianxia_beast",
+   "imagined": "Cool misty dawn among the tall green reeds of Cửu Cao Phái while the adult cranes circle overhead. Down on a dry woven-reed nest mat beside the still marsh water, the lame half-fledged chick cranes its fuzzy neck upward with oversized knobby knees tucked awkwardly beneath it, watching the sky it cannot yet reach.",
+   "subject": "The moment: sitting upright on a damp woven-reed mat beside a misty dawn marsh, a gangly half-fledged crane chick tilts its downy head upward toward the viewer with wide earnest dark eyes, stubby pin-feathered wings held slightly out for balance. Signature mark, most important: an unmistakable awkward lame juvenile crane silhouette — fuzzy ash-grey and pale buff natal down bursting with spiky emerging grey pin feathers on tiny stubby wings, resting on oversized knobby pinkish-grey legs and knees folded clumsily in front, with its slightly crooked left ankle wrapped neatly in a small clean band of reed-green silk cloth. Head and expression: oversized downy head tufted with wispy pale-tawny fluff at the crown, huge soulful dark-brown eyes brimming with quiet stubborn hope, pale yellowish-grey beak slightly parted, slender fuzzy neck craned upward. Body and plumage: ungainly adolescent chick torso covered in patchy fluffy ash-grey down mixed with half-grown slate juvenile feathers, ruffled wing-stubs far too small for flight. Qi and realm presence: Luyện Khí stage-zero spirit beast, carrying only the gentlest natural spirit brightness in its large dark eyes and a single delicate thread of cool dawn marsh air stirring its downy crown. Setting and background: dark softly blurred tall marsh reeds, silver-grey dawn mist rising off still water, and faint silhouettes of tall roost towers beyond. Light: soft pearly dawn spirit-light from the upper left illuminating the fuzzy down and wide eyes, with a gentle silvery rim catching every wispy strand."
+  },
+  {
+   "key": "thanh_dien",
+   "name_hv": "Thanh Điền",
+   "gloss": "Green Field",
+   "species": "crane king (hạc vương)",
+   "realm": "ket_dan",
+   "owner_id": "ung_hac_minh",
+   "style": "xianxia_beast",
+   "imagined": "First blue-gold light atop the highest red-lacquered roost tower of Cửu Cao Phái above the nine marshes. The three-hundred-year-old crane king half-mantles its sail-broad wings as the morning wind sweeps across the reed sea, lifting one mighty leg so the founder's antique bronze bell catches the dawn light.",
+   "subject": "The moment: perched regally atop a red-lacquered roost platform of woven reed above a misty dawn marsh, a colossal ancient crane king half-spreads its sail-broad wings behind its shoulders, lifting one dark leg forward while turning its crowned head with sovereign pride. Signature mark, most important: two unmistakable emblems — first, its monumental crane-king silhouette crowned with a vivid crimson-vermilion forehead patch, flowing silver-white cheek plumes, and sweeping obsidian-black wingtips over pearl-grey plumage; second, tied clearly around its raised dark ankle with a braided jade-green silk cord and tassel, the founder's Green Field Bell, a small round antique verdigris-patinated bronze bell gleaming with simple forged concentric rings. Head and expression: lofty ancient crane head held high on an arched muscular neck, sharp pale-gold eyes full of untamed three-century authority, long heavy pewter-ivory beak closed calmly. Body and plumage: vast chest and half-mantled sail-like wings layered in luminous pearl-grey, snow-white, and ink-black flight feathers, sweeping plumes trailing behind. Qi and realm presence: Kết Đan spirit beast, wreathed in luminous swirling ribbons of pale silver-green and white wind qi streaming off its vast wings, with glowing wind motes orbiting its crimson crown and antique bell, radiating golden-core grandeur. Setting and background: deep-blue dawn sky dissolving into drifting marsh mist, red-lacquered rail below, and silver reed marshes far beneath. Light: bright silver-gold dawn spirit-light from the upper left illuminating the pearl plumage and bronze bell, with a radiant rim along the wings."
+  },
+  {
+   "key": "tiem_anh",
+   "name_hv": "Tiềm Ảnh",
+   "gloss": "Hidden Shadow",
+   "species": "spirit lynx",
+   "realm": "luyen_khi",
+   "owner_id": "quan_tuyet_tung",
+   "style": "xianxia_beast",
+   "imagined": "Silent winter dusk in the snow-hushed pine woods of Lãnh Nguyệt Lâm near Liệp Hộ Thôn. Crouched motionless atop a frost-dusted granite boulder above the game trail, the hunter's grey spirit lynx watches a passing stranger with pale green eyes, its tall black ear tufts silhouetted sharply against the pale snow mist.",
+   "subject": "The moment: crouched low and motionless atop a snow-dusted mossy boulder beneath dark northern pines at winter dusk, a sleek grey spirit lynx rests its broad snow-padded forepaws beneath its chin and fixes the viewer with a cold, calculating three-quarter stare. Signature mark, most important: long, prominent, sharply pointed jet-black ear tufts rising cleanly from the tips of its triangular grey ears, framed by wide flared silvery-grey cheek ruffs streaked with dark charcoal bars and subtle dusky rosette spots dappling its pale winter shoulders. Head and expression: compact feline head with a short pale muzzle, crisp white chin whiskers, pale wintry jade-green eyes narrowed slightly with sly predatory stillness, dark nose, and upright ears swivelled sharply forward to catch every crunch in the snow. Body and coat: lean, coiled, muscular forest-cat build clad in dense frost-silver and ash-grey winter fur softened with pale buff undertones along the throat and chest, massive wide-spread paws gripping the cold mossy stone. Qi and realm presence: Luyện Khí spirit beast, showing a subtle natural spirit sheen along its silver-grey guard hairs and only a faint pale-green glint of wood vitality gleaming in its unblinking eyes, restrained and stealthy. Setting and background: dark softly blurred snow-laden pine boughs, shadowy northern spruce trunks, and drifting cold blue-grey forest mist. Light: cool silver-blue winter spirit-light from the upper left catching the pale cheek ruffs and frosty stone, with a crisp bright rim tipping the tall black ear tufts."
+  },
+  {
+   "key": "bat_phe",
+   "name_hv": "Bất Phệ",
+   "gloss": "Never Barks",
+   "species": "grey ridge hound",
+   "realm": "luyen_khi",
+   "owner_id": "an_thu_son",
+   "style": "xianxia_beast",
+   "imagined": "Overcast morning mist clinging to the rocky tiger trails above Ô Diêu Thôn on the Kinh Trập ridge. Sitting utterly silent on a grey limestone outcrop beside the path, the mountain hunter's grey ridge hound watches the fog-choked slope without a single growl or bark, old pale tiger-claw scars etched sharply across its closed muzzle.",
+   "subject": "The moment: seated solidly upright on a rugged moss-patched grey limestone outcrop along a misty mountain ridge trail at overcast dawn, a sturdy grey mountain hunting hound holds its scarred jaws clamped completely shut in absolute silence, staring steadily at the viewer in three-quarter view. Signature mark, most important: three unmistakable pale, raised healed claw scars slashing diagonally across the dark charcoal-grey bridge of its broad muzzle and cheek — old tiger-claw wounds — paired with a notched left ear tip, a bristling ridge of darker iron-grey hair running down the back of its thick neck, and jaws kept firmly closed in calm, silent stoic composure. Head and expression: solid, weathered square hound head with coarse iron-grey wire hair, deep dark-amber eyes full of grave, patient, unflinching loyalty, heavy dark brows, black nose, and quiet stoic composure. Body and coat: deep-chested, leanly muscled mountain ridge hound build covered in thick rough slate-grey and ash-flecked coat with paler grizzled fur at the chest and throat, tough weather-beaten bearing. Qi and realm presence: Luyện Khí spirit beast, displaying a subtle cool metallic-silver sheen along its coarse iron-grey coat and a faint steady gleam of resolute metal qi in its calm dark eyes, quiet and grounded. Setting and background: dark softly blurred rocky ridge scrub, jagged karst cave mouths dissolving into pale silver mist, and faint wisps of distant charcoal-kiln smoke. Light: cool silver-grey mountain spirit-light from the upper left throwing crisp clarity onto the three pale muzzle scars, with a soft pale rim along its bristled ridge and ears."
+  },
+  {
+   "key": "dap_van",
+   "name_hv": "Đạp Vân",
+   "gloss": "Cloud-Treader",
+   "species": "spirit horse (linh mã)",
+   "realm": "ket_dan",
+   "owner_id": "khau_muc_van",
+   "style": "xianxia_beast",
+   "imagined": "Golden dusk along the wide wooden paddock rail of Mục Vân Trang on the western plain after thirty-one unbroken festival races. Towering a hand above the rest of the herd, the aged Kết Đan stallion lifts his cloud-dappled neck into the rising evening wind, his snow-white aged muzzle calm and luminous mist drifting straight off his flowing mane.",
+   "subject": "The moment: standing beside a dark weathered wooden paddock rail on the open western plain at golden dusk, a monumental ancient grey spirit stallion lifts his noble head into the evening wind in heroic three-quarter chest-up portrait, long flowing white mane streaming across his arched neck. Signature mark, most important: three clear distinguishing details — first, a tall silver-grey coat richly dappled with soft cloud-like pearl-white rings across the arched neck and broad chest; second, a velvet muzzle gone completely pure snow-white with great age contrasting against his dappled grey face; third, around his muscular neck, the Packmate Collar, a finely braided dark leather and moss-green silk neck collar clasped with a smooth unmarked carved white-jade disc and polished silver rings. Head and expression: refined stallion head with wise, luminous pale sky-blue eyes, pricked silver-tipped ears, flared white nostrils, and quiet undefeated serenity. Body and coat: towering muscular equine crest, deep powerful chest cloaked in shimmering cloud-dappled grey coat, abundant silky snow-white mane and forelock tossing like drifting cloud wisps. Qi and realm presence: Kết Đan spirit beast, wreathed in luminous pearlescent wisps of silver-white wind and cloud qi coiling off its flowing mane alongside faint warm ochre-gold earth motes around its shoulders, projecting ancient golden-core grace. Setting and background: dark softly blurred evening grassland plain, dark wooden rail edge, and low pearl mist under a deepening indigo-gold sky. Light: warm golden-amber dusk spirit-light from the upper left catching the white muzzle and jade disc, with a radiant cloud-white rim illuminating the streaming mane."
+  },
+  {
+   "key": "hong_tong",
+   "name_hv": "Hồng Tông",
+   "gloss": "Red Mane",
+   "species": "spirit mare of the plain",
+   "realm": "truc_co",
+   "owner_id": "tan_thien_ly",
+   "style": "xianxia_beast",
+   "imagined": "A brisk wind-whipped spring morning at the north paddock fence of Mục Vân Trang. The compact chestnut broodmare who survived the killing snow of 1121 throws her head high over the weathered rail, ears half-pinned and blazing copper-red mane whipping like wildfire as she dares any challenger on the plain to step closer.",
+   "subject": "The moment: tossing her head defiantly in three-quarter chest-up portrait beside a weathered wooden paddock rail on a windswept plain at crisp morning, a compact fiery chestnut spirit mare flares her nostrils and stares boldly at the viewer with untamed spirit. Signature mark, most important: a wild, thick, wind-whipped mane and tossing forelock blazing in rich layered streaks of fiery copper, burnt orange, and red-gold like a wind-driven grass fire, contrasting vividly against her sleek burnished deep chestnut-bay coat, with a narrow crooked white blaze running down the bridge of her nose. Head and expression: strong, compact, expressive equine head held high, dark fierce eyes showing a proud alert flash of white at the corner, ears tipped sharply half-back in spirited defiance, flared nostrils, sturdy jaw. Body and coat: short-coupled, sturdy, deeply muscled plains-mare chest and powerful arched neck gleaming in polished dark mahogany-chestnut fur with subtle copper highlights, built for fierce steppe endurance. Qi and realm presence: Trúc Cơ spirit beast, surrounded by faint shimmering motes of warm ochre-gold earth qi and tiny amber-green sparks rising like dry-grass embers through her tossing fiery mane and across her shoulders. Setting and background: dark softly blurred windswept spring grassland, low timber paddock rail, and pale drifting morning mist against a moody slate-gold sky. Light: bright silver-gold morning spirit-light from the upper left striking the burnished chestnut coat, with a glowing copper-orange rim setting the flying red mane aflame."
+  },
+  {
+   "key": "xich_quan",
+   "name_hv": "Xích Quan",
+   "gloss": "Red Crest",
+   "species": "red-crested writ bird",
+   "realm": "truc_co",
+   "owner_id": "vu_ngo_dong",
+   "style": "xianxia_beast",
+   "imagined": "Bright morning high in the sunlit green crown of the colossal ancient wutong tree at Ngô Đồng Đình. The eldest writ bird of the court has just had a sealed crimson dispatch cylinder fastened to its leg and puffs out its emerald-and-gold chest on a thick bough, awaiting the word to launch south across the ridges.",
+   "subject": "The moment: perched proudly upright on a thick rough-barked grey bough of a colossal wutong tree amid dappled morning mist, a sturdy pigeon-sized messenger spirit bird puffs out its chest in crisp three-quarter view, poised and officious before taking flight. Signature mark, most important: a tall, bold upright crest of vivid scarlet-vermilion plumes crowning its head like a tiny flame banner, contrasted starkly against rich emerald-jade green back and wing feathers edged with subtle gold sheen, and a tiny sleek smooth unmarked red-lacquered bamboo message cylinder tied neatly with a thin gold cord around one scaly yellow leg. Head and expression: proud well-proportioned head with crimson-edged cheeks, bright glossy dark-amber eyes full of sharp dignified importance, clean slightly curved dark horn beak held level. Body and plumage: compact, sturdy messenger-bird build with deep emerald-green mantle and folded wings, warm jade-and-cream speckled breast feathers, strong neat yellow talons gripping the grey wutong bark. Qi and realm presence: Trúc Cơ spirit beast, accompanied by faint shimmering motes of warm red-gold fire qi and soft leaf-green wood light drifting gently around its vivid scarlet crest and folded wingtips. Setting and background: dark softly blurred canopy of broad lobed green wutong leaves, distant hints of red-lacquered mountain eaves, and warm morning mist. Light: bright dappled golden-green morning spirit-light from the upper left lighting the emerald wings, with a luminous warm scarlet-gold rim tracing the tall upright crest."
+  },
+  {
+   "key": "tieu_vi",
+   "name_hv": "Tiêu Vĩ",
+   "gloss": "Scorched Tail",
+   "species": "fighting bird of the great wutong",
+   "realm": "truc_co",
+   "owner_id": "vu_ngo_dong",
+   "style": "xianxia_beast",
+   "imagined": "Late amber afternoon high on an exposed deadwood snag of the ancient wutong tree overlooking the mountain ridges of Ngô Đồng Đình. The battle-scarred crimson fighting bird leans forward with hooked beak parted and wings slightly lifted, its long red tail feathers tipped in permanent black char from the Cinnabar Vein War catching faint drifting sparks.",
+   "subject": "The moment: crouched forward in a fierce battle-ready stance atop a jagged dark snag of ancient wutong bark high above mountain mist, a hawk-sized crimson spirit fighting bird raises its shoulders slightly and glares straight at the viewer in menacing three-quarter profile, long tail angled cleanly into the lower frame. Signature mark, most important: striking flame-scarlet and deep cinnabar-red raptor-like plumage whose long sweeping red tail feathers end abruptly in broad, unmistakable matte-black soot-charred tips — like burning embers quenched into black charcoal — paired with fierce piercing golden-amber eyes, a hooked dark gunmetal raptor beak slightly parted, and heavy curved black talons gripping the gnarled wood. Head and expression: sharp angular hawk-like head with slicked crimson crown feathers, heavy overhanging brow ridge giving a fierce predatory scowl, keen golden-yellow irises glowing with combat readiness, a small pale battle notch along the upper beak edge. Body and plumage: powerful, broad-shouldered hawk-sized fighting bird build with layered crimson, vermilion, and burnt-scarlet wing coverts, dark ember-edged primaries, and long dramatic black-charred tail plumes. Qi and realm presence: Trúc Cơ spirit beast, with vivid tiny glowing red-gold fire motes and thin curling wisps of ember heat rising from its scorched black tail tips and bristling shoulders like banked hearth coals. Setting and background: dark softly blurred gnarled wutong boughs, shadowed mountain ridges, and warm smoky-amber mist. Light: warm fiery amber spirit-light from the upper left catching the crimson breast and hooked beak, with a bright flame-gold rim outlining the ruffled crest and charred tail feathers."
+  },
+  {
+   "key": "ngu_cau",
+   "name_hv": "Ngư Cẩu",
+   "gloss": "Fish-Dog (Spirit Kingfisher)",
+   "species": "spirit kingfisher",
+   "realm": "luyen_khi",
+   "owner_id": "an_thuy_vu",
+   "style": "xianxia_beast",
+   "imagined": "Quiet midnight in the hushed aviary of Ngô Đồng Đình beside a dark carved stone water basin. Perched motionless on a slender mossy wutong twig just above the black water, the tiny electric-blue kingfisher keeps its dagger bill aimed downward and one bright dark eye fixed sharply on anyone foolish enough to come close.",
+   "subject": "The moment: perched compact and utterly motionless on a slender mossy wutong twig beside a quiet dark stone basin in a hushed night aviary, a tiny jewel-bright spirit kingfisher angles its long sharp bill slightly downward in crisp three-quarter view, watching the viewer with fierce miniature poise. Signature mark, most important: an unmistakable compact kingfisher silhouette — oversized head, short neat stub tail, a long straight dagger-sharp jet-black bill nearly as long as its body, dazzling iridescent electric turquoise-cobalt blue crown, back, and wing coverts flecked with tiny cyan highlights, crisp snow-white throat patch, and warm burnt-orange rust chest and cheek patches. Head and expression: sleek turquoise-barred crown, bold rust-orange ear patch and white neck flash, gleaming dark black eye sharp and territorial — small as a thumb yet ready to bite an unwary finger. Body and plumage: plump compact jewel-like avian torso with neatly folded electric-blue wings, warm cinnabar-orange belly, and tiny coral-red feet clenched firmly around the slender mossy twig. Qi and realm presence: Luyện Khí spirit beast, carrying only a natural jewel-like spirit iridescence gliding over its cobalt-blue feathers and a tiny hushed glimmer of pale jade-green and warm ember light in the dark night mist. Setting and background: dark softly blurred wutong boughs, shadowed aviary lattice, a hint of dark glassy water below, and faint nocturnal mist. Light: dim cool-green and pale gold nocturnal spirit-light from the upper left catching the white throat and electric-blue back, with a delicate bright cyan rim tracing the crown and long black dagger bill."
+  },
+  {
+   "key": "ngan_ti",
+   "name_hv": "Ngân Tị",
+   "gloss": "Silver Nose",
+   "species": "silver marten",
+   "realm": "luyen_khi",
+   "owner_id": "lo_da_huong",
+   "style": "xianxia_beast",
+   "imagined": "Golden late afternoon on the pine-shaded rocky dens of Ngân Điêu Đài at Thúy Vi Tông. Curled atop a warm mossy granite slab looking for all the world like a sleeping silver fur collar, the Marten Yard's finest herb-finder cracks one shrewd dark eye half-open and twitches its pale silver nose as a fresh whiff of spirit herb drifts past on the breeze.",
+   "subject": "The moment: curled lazily atop a sunlit mossy granite den stone in a quiet pine yard at golden hour, a sleek silver marten rests in a crescent like a plush fur collar with its chin over its paws, slyly opening one sharp dark eye while tilting its pale nose upward to catch a scent. Signature mark, most important: lustrous pure silver-white and pale-platinum spirit-bright fur contrasted by darker smoky pewter-grey paws and delicate dark ear rims, a distinctly pale glistening silver-pink nose lifted to sniff the breeze, and the sly contrast of one bright dark eye cracked alertly open while the other stays lazily lidded. Head and expression: dainty triangular marten face with rounded silver-rimmed ears, fine pale whiskers catching the sun, shrewd dark eye gleaming with quiet mischief and keen herb-hunting focus. Body and coat: slender, lithe silky-furred mustelid body coiled gracefully across textured stone, bushy silver-platinum tail curving neatly around its haunches, dark pewter-grey forepaws folded beneath the chin. Qi and realm presence: Luyện Khí spirit beast, showing a subtle natural silver-green sheen of wood qi gliding across its bright guard hairs and one or two faint golden-green pine-pollen motes drifting past its nose. Setting and background: dark softly blurred pine trunks, carved wooden yard hutches, moss-velveted rocks, and slanting golden haze. Light: warm golden-hour spirit-light from the upper left gilding the mossy stone and silver whiskers, with a bright silver-white rim tracing the curved back and bushy tail."
+  },
+  {
+   "key": "lao_hoang",
+   "name_hv": "Lão Hoàng",
+   "gloss": "Old Yellow",
+   "species": "spirit cow, lead of the cape herd",
+   "realm": "truc_co",
+   "owner_id": "uong_muc_dich",
+   "style": "xianxia_beast",
+   "imagined": "Warm late sun beneath the great spreading shade tree overlooking the coastal grass cape outside Mục Ca Thành. The ninety-year-old dun lead cow has halted dead in her tracks at the moment the herder's bamboo flute falls silent, turning her heavy scarred head calmly toward the viewer with her single unbroken horn catching the evening gold.",
+   "subject": "The moment: standing calm and monumental beneath the spreading boughs of a great shade tree on a coastal grass cape at warm late afternoon, an aged golden-dun spirit cow turns her heavy head in three-quarter chest-up portrait toward the viewer, broad ears angled forward as if listening for a stopped bamboo flute. Signature mark, most important: unmistakably asymmetric horns framed high and clear — her RIGHT horn sweeps outward and upward in a long smooth pale-ivory curve, while her LEFT horn is broken cleanly short halfway up into a blunt weathered stub! Paired with a rich warm yellow-ochre and golden-dun coat, a broad dark-shaded velvet muzzle, and deep soulful dark-brown eyes full of ninety years of patient wisdom. Head and expression: noble weathered bovine face with pale grey hairs dusting the brow around calm liquid dark eyes, soft drooping ears listening intently, gentle serene composure. Body and coat: sturdy broad shoulders, deep chest, and soft pendulous dewlap covered in sleek warm dun-yellow hair darker along the neck ridge. Qi and realm presence: Trúc Cơ spirit beast, bathed in a quiet shimmering haze of warm ochre-gold earth motes and soft pale-green wood light drifting serenely across her dun shoulders and intact horn. Setting and background: dark softly blurred gnarled shade-tree trunk and overhanging foliage, golden coastal grass, and low dry-stone herd walls fading into warm mist. Light: rich golden late-afternoon spirit-light from the upper left warming her dun coat and illuminating the blunt broken horn stub, with a soft amber rim along her shoulders."
+  },
+  {
+   "key": "lang_nhi",
+   "name_hv": "Lãng Nhi",
+   "gloss": "Wave Child",
+   "species": "spirit fur seal",
+   "realm": "luyen_khi",
+   "owner_id": "doan_to_ba",
+   "style": "xianxia_beast",
+   "imagined": "Pale cold dawn on the wet black granite terrace of Trạc Anh Đài where the clear stream meets the frost-coast sea. Just surfaced from a deep cold dive, the older grey fur seal hauls its sleek torso upright on the stone beside the gleaming silver fish it just brought ashore, its old torn foreflipper braced proudly on the wet rock.",
+   "subject": "The moment: hauled upright on a wet dark granite ledge beside cold foaming coastal surf at pale northern dawn, a sleek silver-grey spirit fur seal props its chest proudly on its foreflippers in three-quarter portrait, looking at the viewer with bright dark eyes while a gleaming silver sea-fish lies resting on the wet stone beside its flipper. Signature mark, most important: a prominent deep V-shaped healed tear notched cleanly out of the trailing edge of its propped dark slate-grey left foreflipper, paired with sleek wet silver-grey and pale pewter fur glistening with icy seawater beads, small external ear flaps, and long stiff pale ivory whiskers. Head and expression: smooth streamlined fur-seal head with a slightly pointed wet dark snout, expressive wide glossy obsidian eyes bright with loyal intelligence, long beaded whiskers fanning from a pale muzzle, lively and proud. Body and coat: strong barrel-chested marine mammal torso clad in dense wet silver-grey fur darkened to charcoal along the flippers, water droplets catching cool light across its rounded shoulders. Qi and realm presence: Luyện Khí spirit beast, showing a subtle natural liquid-blue spirit luster gliding over its wet silver coat and gleaming water beads, with a faint cool water-sheen in its dark eyes. Setting and background: dark softly blurred frost-coast granite shore, cold churning pale-grey surf, coastal fir silhouettes, and drifting white sea mist. Light: crisp cold pale-dawn spirit-light from the upper left illuminating the wet silver fur and notched foreflipper, with a frosty-silver rim along its head and whiskers."
+  },
+  {
+   "key": "tiem_nhi",
+   "name_hv": "Tiềm Nhi",
+   "gloss": "Diving Child",
+   "species": "spirit fur seal",
+   "realm": "luyen_khi",
+   "owner_id": "doan_to_ba",
+   "style": "xianxia_beast",
+   "imagined": "Cold silver morning out on the choppy frost-coast sea north of Trạc Anh Đài, where a pale ridge of drift ice glimmers on the horizon. Breaking chest-high out of the dark rolling swell, the smaller dark fur seal tilts its whiskered muzzle skyward and lets out a sharp, fearless bark at the distant pale wake of the white whale Old Ivory.",
+   "subject": "The moment: surging chest-high out of dark choppy northern coastal waves in dynamic three-quarter portrait, a small sleek dark spirit fur seal tilts its whiskered head sharply upward and parts its jaws in a crisp defiant warning bark, cold sea spray flying off its shoulders. Signature mark, most important: a notably small, slender, deep-dark fur seal dressed in rich glossy wet charcoal-black and dark espresso-brown fur glistening like polished wet obsidian, small pointed external ear flaps laid slightly back, bristling white whiskers beaded with icy spray, and its dark muzzle parted in a sharp barking call above foaming pale sea froth. Head and expression: compact feisty dark fur-seal face with wide fierce glossy black eyes glinting with defiance, small sharp white teeth glimpsed inside the barking mouth, wet dark nose tilted boldly toward the misty distance. Body and coat: trim agile wet charcoal-black shoulders and sleek neck breaking through swirling slate-blue water and white wave crests, bright droplets of icy seawater suspended around its coat. Qi and realm presence: Luyện Khí spirit beast, displaying a subtle natural sea-blue spirit sheen flashing across its glossy wet dark fur and flying droplets, restrained and lively. Setting and background: dark softly blurred northern open sea under drifting cold mist, dark rolling waves, and a faint pale northern ice shelf along the dim horizon. Light: cool silver-blue morning spirit-light from the upper left flashing off the wet charcoal coat and white spray, with a crisp ice-white rim tracing its barking muzzle."
+  },
+  {
+   "key": "thuong_muc",
+   "name_hv": "Thương Mục",
+   "gloss": "Grey Eye",
+   "species": "northern spirit eagle",
+   "realm": "luyen_khi",
+   "owner_id": "diem_lac_nhan",
+   "style": "xianxia_beast",
+   "imagined": "Crisp frost-silver morning atop the timber watchtower of Tuần Tùng Đường overlooking the snow-dusted pine road. With its stitched leather indoor hood set aside beside its talons on the frost-rimmed rail, the northern spirit eagle snaps its pale silver head around and fixes its piercing grey eyes on a distant movement between the pines.",
+   "subject": "The moment: perched tall and commanding atop a frost-rimmed dark timber watchtower rail overlooking snow-dusted northern pines at crisp cold dawn, a powerful northern spirit eagle snaps its head sharply in fierce three-quarter view to scan the road below, broad shoulders square and unyielding. Signature mark, most important: piercing luminous pale ice-grey and silver-grey irises gleaming coldly beneath a heavy shadowed brow ridge — the namesake Grey Eye — set in a striking pale frosted-silver and ash-white feathered head and nape contrasting crisply against dark charcoal-slate back feathers, with a small plain dark-brown stitched leather falconer's hood resting beside its curved black talons on the frosted rail. Head and expression: regal lethal northern raptor head with pale silver-white crown plumes, severe overhanging brow giving an unblinking hunter's glare, strong deeply hooked pale horn-yellow beak tipped in dark slate. Body and plumage: broad muscular eagle chest and thick overlapping dark grey-slate mantle feathers edged in faint frost-silver, feathered ash-grey legs fitted with a neat plain leather jess gripping the frosted wood. Qi and realm presence: Luyện Khí spirit beast, showing a cool restrained pale-silver sheen of wind qi glinting along its dark grey shoulder feathers and flashing sharply in its pale grey eye. Setting and background: dark softly blurred northern pine sea dusted with white frost, distant watchtower eaves, and cold silver-blue morning mist. Light: crisp cold white morning spirit-light from the upper left catching the pale silver head and piercing grey eye, with a frosty rim outlining the broad dark wings."
+  }
+ ]
+}

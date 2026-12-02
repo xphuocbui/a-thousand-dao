@@ -1,20 +1,28 @@
 """Painted item icons for the inventory (user 2026-11-24, the illustrated windows: "Inventory: needs item icons").
-One square icon per item template the game makes (item_factory.gd kinds): the 22 artifact bases, 11 herbs, 13
-materials, 12 pills, 4 talismans, 2 treasures and the công pháp manual by element (6); and (user 2026-11-24, "go do
-all 3") one per named legendary item in items_named.json (171, key named_<id>): its base's object made legendary,
-coloured by its element and themed by its name and family. Painted by OpenAI's image model at low quality; the rarity frame is
-drawn by the UI, so every icon is the object alone on the same dark ground.
+One square icon per item template the game makes (item_factory.gd kinds): the 22 artifact bases, 11 herbs, 25
+materials (13 original + 12 Phase D refining/beast materials), 12 pills, 4 talismans, 2 treasures and the công pháp
+manual by element (6); and (user 2026-11-24, "go do all 3") one per named legendary item in items_named.json (171,
+key named_<id>): its base's object made legendary, coloured by its element and themed by its name and family. Painted
+by OpenAI's image model at low quality; the rarity frame is drawn by the UI, so every icon is the object alone on the
+same dark ground.
 
 Masters: tools/asset-pipeline/icons/ai/openai/items/<key>.png (git-ignored with ai/). Game copies:
-assets/icons/items/<key>.png at 128 px, key = <kind>_<template id>. Usage: python -I tools/asset-pipeline/icons/gen_item_icons.py [test]
+assets/icons/items/<key>.png at 128 px, key = <kind>_<template id>.
+Usage:
+  python -I tools/asset-pipeline/icons/gen_item_icons.py [test | named-test]
+  python -I tools/asset-pipeline/icons/gen_item_icons.py --only key1,key2 [--dry] [--force]
 """
-import base64, concurrent.futures, json, os, sys, time, urllib.error, urllib.request
+import argparse, base64, concurrent.futures, json, os, sys, time, urllib.error, urllib.request
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 OUT = os.path.join(HERE, "ai", "openai", "items")
 GAME = os.path.join(ROOT, "assets", "icons", "items")
+MODEL = "gpt-image-2"
+QUALITY = "low"
+SIZE = "1024x1024"
+EST_COST_PER_IMAGE = 0.006  # USD estimate for gpt-image-2 1024x1024 low (matches gen_ai.py OPENAI_PRICE["low"])
 STYLE = ("A single inventory item icon for a historical grand-strategy RPG set in an original Chinese cultivation (xianxia) "
          "world: %s. The object alone, centred and filling about 80 %% of the square, three-quarter view, on a plain very dark "
          "warm-brown background with a soft vignette. Refined semi-realistic painting, crisp edges and strong contrast so it "
@@ -71,6 +79,79 @@ SUBJECT = {
     "material_yeu_thu_bi": "a rolled demon-beast hide",
     "material_linh_tuyen_thuy": "a glass vial of shining spirit-spring water",
     "material_dia_hoa_tinh": "a molten earth-fire crystal",
+    # refining & companion advancement materials (items_materials.json — Phase D 12 newer materials)
+    "material_huyen_thiet": (
+        "a squat, heavy hexagonal billet of forged meteorite-dark iron standing slightly angled, its dense "
+        "charcoal-black surface covered in shallow hammered facets and rough cast texture, with sharp beveled "
+        "top ridges catching crisp bright gunmetal-silver specular highlights under upper-left light and a faint "
+        "cool steel sheen separating its dark mass cleanly from the background"
+    ),
+    "material_han_thiet": (
+        "a long, slender, double-tapered bar of forged cold-vein spirit iron tilted diagonally, shaped with a "
+        "crisp diamond cross-section in gleaming frosted silver-blue metal, laced along its length with luminous "
+        "pale ice-white crystalline mineral veins and rimmed along its sharp metallic chamfers with delicate "
+        "crisp hoarfrost needles and a faint icy-white glint"
+    ),
+    "material_huyen_bang_thach": (
+        "a wide, jagged chunk of raw glacial ore cleaved in terraced horizontal stone ledges of dark slate-indigo "
+        "rock, deeply threaded with thick translucent mineral strata of rich sapphire-blue and pale glacier-cyan "
+        "ice catching bright upper-left highlights, dusted with crisp white frost along its rough upper ridges "
+        "and faint pale chill mist curling from its crevices"
+    ),
+    "material_yeu_vuong_cot": (
+        "a massive, sweeping crescent-curved ancient rib-horn bone from a demon-beast lord, formed of dense "
+        "weathered warm-ivory bone with burnished bronze-tinged patina and deep sculpted natural spiral ridges "
+        "running along its monumental arc, catching bright ivory highlights along its upper curve while a faint "
+        "warm golden-amber marrow glow radiates softly from its fractured hollow base"
+    ),
+    "material_thien_hoa_tinh": (
+        "an ethereal floating multi-pointed celestial star-prism crystal cluster of pure heavenly fire essence, "
+        "composed of razor-sharp translucent faceted needles radiating outward from a blindingly bright "
+        "incandescent white-gold core into luminous vermilion-orange flame crystal tips, completely free of rock "
+        "or stone, wreathed in crisp delicate curling wisps of pure golden-white solar fire"
+    ),
+    "material_thien_thuy_ngoc": (
+        "a smooth, lustrous upright teardrop-shaped cabochon gemstone of pure translucent azure-celadon and deep "
+        "cerulean celestial spirit jade, flawlessly polished without any metal setting, containing delicate "
+        "concentric glowing water ripples suspended inside its crystal-clear liquid heart, catching a crisp "
+        "bright white upper-left specular reflection and surrounded by a soft luminous sky-blue water-qi halo"
+    ),
+    "material_cuu_u_hoang_thach": (
+        "a heavy, uncarved stepped monolith block of dense abyssal earth stone with stark angular natural "
+        "cleavage ledges and broad flat shoulders, coloured in rich dark umber and weathered iron-brown rock "
+        "threaded with crisp gleaming antique-gold and warm-ochre mineral veins, catching warm upper-left rim "
+        "light while subtle low smoky-ochre earth qi settles heavily around its base"
+    ),
+    "material_hoa_hinh_yeu_dan": (
+        "an unmounted levitating iridescent demon beast core orb shifting across lustrous pearlescent "
+        "celadon-jade, moonlit opal, and deep rose-crimson sheen, its semi-translucent swirling mist interior "
+        "hinting at a faint shifting spirit silhouette within, encircled at a crisp diagonal tilt by two slender "
+        "luminous spirit-qi rings with bright specular upper-left highlights"
+    ),
+    "material_yeu_dan_kim": (
+        "a perfectly round, unadorned burnished-gold demon beast core sphere with mirror-smooth metallic-luster "
+        "surface and rich warm antique-gold tone, glowing from within with intense honey-amber internal radiance "
+        "and fine natural golden spirit filaments swirling visibly beneath its translucent glossy outer shell, "
+        "accented by a crisp bright white-gold crescent highlight on its upper-left curve"
+    ),
+    "material_yeu_hon_tinh": (
+        "an asymmetric upright cluster of razor-sharp jagged twin-spire dagger crystal shards formed of "
+        "translucent ghostly deep-indigo and spectral amethyst-violet spirit glass, leaning gently to the right, "
+        "with crisp icy-lavender faceted edges catching upper-left light and a bright flickering wisp of pale "
+        "silver-cyan soul-light visibly trapped glowing inside the taller central shard"
+    ),
+    "material_huyen_bang_tinh": (
+        "a pure, symmetrical blooming lotus-crown cluster of sharp diamond-faceted eternal ice crystals with zero "
+        "rock base, featuring a central upright faceted prism flanked by splayed translucent crystal petals in "
+        "deep sapphire-blue fading to brilliant frost-cyan at the tips, gleaming with razor-crisp white specular "
+        "edge highlights and faint delicate wisps of frozen vapour"
+    ),
+    "material_hau_tho_tinh": (
+        "a sturdy geometric cluster of three staggered thick hexagonal prism crystal pillars with flat beveled "
+        "six-sided caps, coloured in rich translucent warm amber-ochre and glowing honey-topaz primeval earth "
+        "crystal, firmly rooted at the bottom in a small rough dark charcoal-basalt rock bed, shining with bright "
+        "warm golden-amber inner radiance and crisp upper-left facet highlights"
+    ),
     # pills (items_recipes.json recipes): a small porcelain bottle or pills in a dish, coloured by effect
     "pill_tu_khi_dan": "three pale green pills in a small porcelain dish",
     "pill_thanh_doc_dan": "blue cleansing pills beside a white porcelain bottle",
@@ -124,12 +205,12 @@ def named_subjects():
 SUBJECT.update(named_subjects())
 
 
-def paint(key):
+def paint(key, force=False):
     full = os.path.join(OUT, key + ".png")
-    if os.path.exists(full):
+    if not force and os.path.exists(full):
         return key, "skip"
     text = STYLE % SUBJECT[key]
-    body = json.dumps({"model": "gpt-image-2", "prompt": text, "n": 1, "size": "1024x1024", "quality": "low"}).encode()
+    body = json.dumps({"model": MODEL, "prompt": text, "n": 1, "size": SIZE, "quality": QUALITY}).encode()
     req = urllib.request.Request("https://api.openai.com/v1/images/generations", data=body, headers={
         "Authorization": "Bearer " + os.environ["OPENAI_API_KEY"], "Content-Type": "application/json"})
     for attempt in range(3):
@@ -146,25 +227,83 @@ def paint(key):
                 continue
             return key, "error %s" % e
     os.makedirs(OUT, exist_ok=True)
-    open(full, "wb").write(base64.b64decode(r["data"][0]["b64_json"]))
-    json.dump({"prompt": text, "usage": r.get("usage")}, open(full[:-4] + "-meta.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    with open(full, "wb") as f:
+        f.write(base64.b64decode(r["data"][0]["b64_json"]))
+    meta = {
+        "model": MODEL,
+        "quality": QUALITY,
+        "size": SIZE,
+        "prompt": text,
+        "usage": r.get("usage"),
+    }
+    with open(full[:-4] + "-meta.json", "w", encoding="utf-8") as f:
+        json.dump(meta, f, ensure_ascii=False, indent=1)
     return key, "ok"
 
 
-def main():
+def parse_args(argv):
+    p = argparse.ArgumentParser(description="Generate and install painted 128x128 item icons via OpenAI.")
+    p.add_argument("preset", nargs="?", choices=["test", "named-test"], help="Legacy preset (test or named-test).")
+    p.add_argument("--only", default="", help="Comma-separated SUBJECT keys to process.")
+    p.add_argument("--dry", action="store_true", help="Print selected keys, prompts preview, and estimated cost without calling OpenAI.")
+    p.add_argument("--force", action="store_true", help="Repaint selected keys even if master PNG already exists.")
+    return p.parse_args(argv)
+
+
+def resolve_keys(args):
+    if args.only:
+        raw = [k.strip() for k in args.only.split(",") if k.strip()]
+        seen = set()
+        keys = []
+        missing = []
+        for k in raw:
+            if k in seen:
+                continue
+            seen.add(k)
+            if k not in SUBJECT:
+                missing.append(k)
+            else:
+                keys.append(k)
+        if missing:
+            raise SystemExit("Unknown key(s) in --only: " + ", ".join(missing))
+        if not keys:
+            raise SystemExit("--only produced an empty key list.")
+        return keys
     keys = list(SUBJECT)
-    if "test" in sys.argv:
+    if args.preset == "test":
         keys = ["artifact_phi_kiem", "herb_hoa_linh_chi", "material_yeu_dan", "pill_truc_co_dan", "talisman_hoa_cau"]
-    if "named-test" in sys.argv:
+    elif args.preset == "named-test":
         keys = [k for k in keys if k.startswith("named_")][:4]
+    return keys
+
+
+def main(argv=None):
+    args = parse_args(sys.argv[1:] if argv is None else argv)
+    keys = resolve_keys(args)
+    to_paint = [k for k in keys if args.force or not os.path.exists(os.path.join(OUT, k + ".png"))]
+    to_skip = [k for k in keys if k not in to_paint]
+    if args.dry:
+        est = len(to_paint) * EST_COST_PER_IMAGE
+        print(f"DRY RUN: {len(keys)} selected ({len(to_paint)} to paint, {len(to_skip)} existing skipped)")
+        print(f"Settings: model={MODEL}, quality={QUALITY}, size={SIZE} -> 128x128 RGB PNG")
+        print(f"Estimated OpenAI cost: ${est:.4f} USD (${EST_COST_PER_IMAGE:.3f}/image x {len(to_paint)})")
+        print("")
+        for i, key in enumerate(keys, 1):
+            status = "PAINT (force)" if (args.force and os.path.exists(os.path.join(OUT, key + ".png"))) else (
+                "PAINT" if key in to_paint else "SKIP (master exists)")
+            prompt = STYLE % SUBJECT[key]
+            print(f"[{i:02d}/{len(keys):02d}] {key} [{status}] ({len(SUBJECT[key].split())}w subject)")
+            print(f"  prompt: {prompt}")
+        return
     print(len(keys), "item icons")
     with concurrent.futures.ThreadPoolExecutor(6) as ex:
-        for key, res in ex.map(paint, keys):
+        for key, res in ex.map(lambda k: paint(k, force=args.force), keys):
             if res not in ("ok", "skip"):
                 print(key, res, flush=True)
     os.makedirs(GAME, exist_ok=True)
+    install_keys = keys if args.only else list(SUBJECT)
     n = 0
-    for key in SUBJECT:
+    for key in install_keys:
         src = os.path.join(OUT, key + ".png")
         if os.path.exists(src):
             Image.open(src).convert("RGB").resize((128, 128), Image.LANCZOS).save(os.path.join(GAME, key + ".png"))
