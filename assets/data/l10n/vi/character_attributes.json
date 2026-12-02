@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "locale": "vi",
+  "domain": "character_attributes",
+  "records": {
+    "ngo_tinh": {
+      "name": "Ngộ tính",
+      "desc": "Khả năng lĩnh hội công pháp, đốn ngộ, phát hiện đan phương và vượt qua bình cảnh."
+    },
+    "can_cot": {
+      "name": "Căn cốt",
+      "desc": "Tư chất nhục thân: khí huyết, kháng đan độc và luyện thể."
+    },
+    "than_hon": {
+      "name": "Thần hồn",
+      "desc": "Nền tảng thần thức: khống chế pháp bảo và dò xét xung quanh."
+    },
+    "khi_van": {
+      "name": "Khí vận",
+      "desc": "Cơ duyên, kỳ ngộ, kỳ trân hiếm gặp và tỉ lệ đại thành khi luyện chế."
+    },
+    "dao_tam": {
+      "name": "Đạo tâm",
+      "desc": "Bản tâm kiên định: chống lại tâm ma, tẩu hỏa nhập ma và ảo cảnh."
+    },
+    "mi_luc": {
+      "name": "Mị lực",
+      "desc": "Phong thái và uy tín: thiện cảm nhân vật, giá cả giao dịch và tin tức thu được."
+    },
+    "grade_ha": {
+      "name": "Hạ"
+    },
+    "grade_trung": {
+      "name": "Trung"
+    },
+    "grade_thuong": {
+      "name": "Thượng"
+    },
+    "grade_cuc_pham": {
+      "name": "Cực phẩm"
+    },
+    "grade_thien": {
+      "name": "Thiên"
+    },
+    "tan_tu": {
+      "name": "Tán tu",
+      "desc": "Một mình bước lên tiên đồ, không ràng buộc tông môn."
+    },
+    "tong_mon": {
+      "name": "Đệ tử tông môn",
+      "desc": "Gia nhập một tông môn ngay từ thuở sơ khai, có nơi nương tựa và sư môn."
+    },
+    "gia_toc": {
+      "name": "Tu chân thế gia",
+      "desc": "Xuất thân từ gia tộc tu tiên, mang theo linh thạch và vốn liếng ban đầu."
+    }
+  }
+}

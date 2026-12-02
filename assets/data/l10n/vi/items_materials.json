@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "locale": "vi",
+  "domain": "items_materials",
+  "records": {
+    "linh_thach_khoang": {
+      "name": "Linh Thạch Khoáng"
+    },
+    "tinh_thiet": {
+      "name": "Tinh Thiết"
+    },
+    "yeu_dan": {
+      "name": "Yêu Đan"
+    },
+    "han_ngoc": {
+      "name": "Hàn Ngọc"
+    },
+    "xich_dong": {
+      "name": "Xích Đồng"
+    },
+    "linh_moc_tam": {
+      "name": "Linh Mộc Tâm"
+    },
+    "huyen_hoang_thach": {
+      "name": "Huyền Hoàng Thạch"
+    },
+    "loi_kich_moc": {
+      "name": "Lôi Kích Mộc"
+    },
+    "tu_kim_sa": {
+      "name": "Tử Kim Sa"
+    },
+    "yeu_cot": {
+      "name": "Yêu Cốt"
+    },
+    "yeu_thu_bi": {
+      "name": "Yêu Thú Bì"
+    },
+    "linh_tuyen_thuy": {
+      "name": "Linh Tuyền Thủy"
+    },
+    "dia_hoa_tinh": {
+      "name": "Địa Hỏa Tinh"
+    },
+    "huyen_thiet": {
+      "name": "Huyền Thiết"
+    },
+    "han_thiet": {
+      "name": "Hàn Thiết"
+    },
+    "huyen_bang_thach": {
+      "name": "Huyền Băng Thạch"
+    },
+    "yeu_vuong_cot": {
+      "name": "Yêu Vương Cốt"
+    },
+    "thien_hoa_tinh": {
+      "name": "Thiên Hỏa Tinh"
+    },
+    "thien_thuy_ngoc": {
+      "name": "Thiên Thủy Ngọc"
+    },
+    "cuu_u_hoang_thach": {
+      "name": "Cửu U Hoàng Thạch"
+    },
+    "hoa_hinh_yeu_dan": {
+      "name": "Hóa Hình Yêu Đan"
+    },
+    "yeu_dan_kim": {
+      "name": "Kim Yêu Đan"
+    },
+    "yeu_hon_tinh": {
+      "name": "Yêu Hồn Tinh"
+    },
+    "huyen_bang_tinh": {
+      "name": "Huyền Băng Tinh"
+    },
+    "hau_tho_tinh": {
+      "name": "Hậu Thổ Tinh"
+    }
+  }
+}

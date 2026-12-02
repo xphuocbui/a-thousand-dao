@@ -1,0 +1,671 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "traits",
+  "records": {
+    "brave": {
+      "name": "Brave",
+      "summary": "Brave (personality trait)."
+    },
+    "cautious": {
+      "name": "Cautious",
+      "summary": "Cautious (personality trait)."
+    },
+    "calm": {
+      "name": "Calm",
+      "summary": "Calm (personality trait)."
+    },
+    "wrathful": {
+      "name": "Wrathful",
+      "summary": "Wrathful (personality trait)."
+    },
+    "content": {
+      "name": "Content",
+      "summary": "Content (personality trait)."
+    },
+    "ambitious": {
+      "name": "Ambitious",
+      "summary": "Ambitious (personality trait)."
+    },
+    "diligent": {
+      "name": "Diligent",
+      "summary": "Diligent (personality trait)."
+    },
+    "lazy": {
+      "name": "Lazy",
+      "summary": "Lazy (personality trait)."
+    },
+    "forgiving": {
+      "name": "Forgiving",
+      "summary": "Forgiving (personality trait)."
+    },
+    "vengeful": {
+      "name": "Vengeful",
+      "summary": "Vengeful (personality trait)."
+    },
+    "generous": {
+      "name": "Generous",
+      "summary": "Generous (personality trait)."
+    },
+    "greedy": {
+      "name": "Greedy",
+      "summary": "Greedy (personality trait)."
+    },
+    "gregarious": {
+      "name": "Gregarious",
+      "summary": "Gregarious (personality trait)."
+    },
+    "reclusive": {
+      "name": "Reclusive",
+      "summary": "Reclusive (personality trait)."
+    },
+    "honest": {
+      "name": "Honest",
+      "summary": "Honest (personality trait)."
+    },
+    "deceitful": {
+      "name": "Deceitful",
+      "summary": "Deceitful (personality trait)."
+    },
+    "humble": {
+      "name": "Humble",
+      "summary": "Humble (personality trait)."
+    },
+    "arrogant": {
+      "name": "Arrogant",
+      "summary": "Arrogant (personality trait)."
+    },
+    "just": {
+      "name": "Just",
+      "summary": "Just (personality trait)."
+    },
+    "arbitrary": {
+      "name": "Arbitrary",
+      "summary": "Arbitrary (personality trait)."
+    },
+    "patient": {
+      "name": "Patient",
+      "summary": "Patient (personality trait)."
+    },
+    "impatient": {
+      "name": "Impatient",
+      "summary": "Impatient (personality trait)."
+    },
+    "temperate": {
+      "name": "Temperate",
+      "summary": "Temperate (personality trait)."
+    },
+    "indulgent": {
+      "name": "Indulgent",
+      "summary": "Indulgent (personality trait)."
+    },
+    "trusting": {
+      "name": "Trusting",
+      "summary": "Trusting (personality trait)."
+    },
+    "paranoid": {
+      "name": "Paranoid",
+      "summary": "Paranoid (personality trait)."
+    },
+    "devout": {
+      "name": "Devout",
+      "summary": "Devout (personality trait)."
+    },
+    "pragmatic": {
+      "name": "Pragmatic",
+      "summary": "Pragmatic (personality trait)."
+    },
+    "stubborn": {
+      "name": "Stubborn",
+      "summary": "Stubborn (personality trait)."
+    },
+    "fickle": {
+      "name": "Fickle",
+      "summary": "Fickle (personality trait)."
+    },
+    "compassionate": {
+      "name": "Compassionate",
+      "summary": "Compassionate (personality trait)."
+    },
+    "callous": {
+      "name": "Callous",
+      "summary": "Callous (personality trait)."
+    },
+    "cruel": {
+      "name": "Cruel",
+      "summary": "Cruel (personality trait)."
+    },
+    "warlike": {
+      "name": "Warlike",
+      "summary": "Warlike (personality trait)."
+    },
+    "peaceable": {
+      "name": "Peaceable",
+      "summary": "Peaceable (personality trait)."
+    },
+    "loyal": {
+      "name": "Loyal",
+      "summary": "Loyal (personality trait)."
+    },
+    "faithless": {
+      "name": "Faithless",
+      "summary": "Faithless (personality trait)."
+    },
+    "strategist": {
+      "name": "Strategist",
+      "summary": "Strategist (callings trait)."
+    },
+    "steward": {
+      "name": "Steward",
+      "summary": "Steward (callings trait)."
+    },
+    "diplomat": {
+      "name": "Diplomat",
+      "summary": "Diplomat (callings trait)."
+    },
+    "merchant": {
+      "name": "Merchant",
+      "summary": "Merchant (callings trait)."
+    },
+    "teacher": {
+      "name": "Teacher",
+      "summary": "Teacher (callings trait)."
+    },
+    "schemer": {
+      "name": "Schemer",
+      "summary": "Schemer (callings trait)."
+    },
+    "alchemist": {
+      "name": "Alchemist",
+      "summary": "Alchemist (callings trait)."
+    },
+    "refiner": {
+      "name": "Refiner",
+      "summary": "Refiner (callings trait)."
+    },
+    "formation_master": {
+      "name": "Formation master",
+      "summary": "Formation master (callings trait)."
+    },
+    "talisman_maker": {
+      "name": "Talisman maker",
+      "summary": "Talisman maker (callings trait)."
+    },
+    "beast_tamer": {
+      "name": "Beast tamer",
+      "summary": "Beast tamer (callings trait)."
+    },
+    "herbalist": {
+      "name": "Herbalist",
+      "summary": "Herbalist (callings trait)."
+    },
+    "duelist": {
+      "name": "Duelist",
+      "summary": "Duelist (callings trait)."
+    },
+    "wanderer": {
+      "name": "Wanderer",
+      "summary": "Wanderer (callings trait)."
+    },
+    "spirit_eyed": {
+      "name": "Spirit-eyed",
+      "summary": "Spirit-eyed (fate trait)."
+    },
+    "hollow_souled": {
+      "name": "Hollow-souled",
+      "summary": "Hollow-souled (fate trait)."
+    },
+    "pure_hearted": {
+      "name": "Pure-hearted",
+      "summary": "Pure-hearted (fate trait)."
+    },
+    "demon_seeded": {
+      "name": "Demon-seeded",
+      "summary": "Demon-seeded (fate trait)."
+    },
+    "scarred": {
+      "name": "Scarred",
+      "summary": "Scarred (gained trait)."
+    },
+    "battle_hardened": {
+      "name": "Battle-hardened",
+      "summary": "Battle-hardened (gained trait)."
+    },
+    "shaken": {
+      "name": "Shaken",
+      "summary": "Shaken (gained trait)."
+    },
+    "renowned": {
+      "name": "Renowned",
+      "summary": "Renowned (gained trait)."
+    },
+    "disgraced": {
+      "name": "Disgraced",
+      "summary": "Disgraced (gained trait)."
+    },
+    "humbled": {
+      "name": "Humbled",
+      "summary": "Humbled (gained trait)."
+    },
+    "embittered": {
+      "name": "Embittered",
+      "summary": "Embittered (gained trait)."
+    },
+    "grudge": {
+      "name": "Grudge",
+      "summary": "Grudge (gained trait)."
+    },
+    "lovestruck": {
+      "name": "Lovestruck",
+      "summary": "Lovestruck (gained trait)."
+    },
+    "grieving": {
+      "name": "Grieving",
+      "summary": "Grieving (gained trait)."
+    },
+    "sworn_sibling": {
+      "name": "Sworn sibling",
+      "summary": "Sworn sibling (gained trait)."
+    },
+    "life_debt": {
+      "name": "Life-debt",
+      "summary": "Life-debt (gained trait)."
+    },
+    "hunted": {
+      "name": "Hunted",
+      "summary": "Hunted (gained trait)."
+    },
+    "enlightened": {
+      "name": "Enlightened",
+      "summary": "Enlightened (gained trait)."
+    },
+    "oath_bound": {
+      "name": "Oath-bound",
+      "summary": "Oath-bound (gained trait)."
+    },
+    "demon_tainted": {
+      "name": "Demon-tainted",
+      "summary": "Demon-tainted (gained trait)."
+    },
+    "sect_raised": {
+      "name": "Sect-raised",
+      "summary": "Taken in as a child; the sect is the only home they know."
+    },
+    "clan_heir": {
+      "name": "Clan heir",
+      "summary": "Born into a cultivating clan; resources early, duties always."
+    },
+    "mortal_noble": {
+      "name": "Mortal noble",
+      "summary": "A lord's or official's child; knows courts, rents and servants."
+    },
+    "scholar_family": {
+      "name": "Scholar's child",
+      "summary": "Grew up among books and examinations; reads old script."
+    },
+    "street_orphan": {
+      "name": "Street orphan",
+      "summary": "Survived alone in a city's gutters; trusts no one, misses nothing."
+    },
+    "village_born": {
+      "name": "Village-born",
+      "summary": "Farm or fishing folk; plain, hardy, close to the land."
+    },
+    "merchant_child": {
+      "name": "Merchant's child",
+      "summary": "Raised behind a counter; counts in their sleep."
+    },
+    "temple_raised": {
+      "name": "Temple-raised",
+      "summary": "Grew up in a monastery or shrine; rites and fasting are second nature."
+    },
+    "wild_raised": {
+      "name": "Wild-raised",
+      "summary": "Raised by hunters or beasts in the wilds; reads tracks before letters."
+    },
+    "war_orphan": {
+      "name": "War orphan",
+      "summary": "Lost their family to a sect war; remembers whose banner it was."
+    },
+    "servant_born": {
+      "name": "Servant-born",
+      "summary": "Born to the sect's servants; rose from sweeping halls."
+    },
+    "hermit_taught": {
+      "name": "Hermit-taught",
+      "summary": "Taught alone by a recluse in the mountains; odd habits, deep roots."
+    },
+    "quick_minded": {
+      "name": "Quick-minded / Brilliant / Genius",
+      "summary": "Comprehension (ngộ tính) gift.",
+      "tier_names": [
+        "Quick-minded",
+        "Brilliant",
+        "Genius"
+      ]
+    },
+    "slow_witted": {
+      "name": "Slow / Dim / Dull-witted",
+      "summary": "Comprehension flaw.",
+      "tier_names": [
+        "Slow",
+        "Dim",
+        "Dull-witted"
+      ]
+    },
+    "sturdy_frame": {
+      "name": "Sturdy / Robust / Iron-framed",
+      "summary": "Bone and body (căn cốt) gift.",
+      "tier_names": [
+        "Sturdy",
+        "Robust",
+        "Iron-framed"
+      ]
+    },
+    "frail_frame": {
+      "name": "Frail / Sickly / Broken-framed",
+      "summary": "Bone and body flaw.",
+      "tier_names": [
+        "Frail",
+        "Sickly",
+        "Broken-framed"
+      ]
+    },
+    "keen_soul": {
+      "name": "Keen / Deep / Vast-souled",
+      "summary": "Soul (thần hồn) gift: senses far, resists the soul arts.",
+      "tier_names": [
+        "Keen",
+        "Deep",
+        "Vast-souled"
+      ]
+    },
+    "thin_soul": {
+      "name": "Thin / Clouded / Empty-souled",
+      "summary": "Soul flaw.",
+      "tier_names": [
+        "Thin",
+        "Clouded",
+        "Empty-souled"
+      ]
+    },
+    "comely": {
+      "name": "Comely / Beautiful / Peerless",
+      "summary": "Charm (mị lực) gift.",
+      "tier_names": [
+        "Comely",
+        "Beautiful",
+        "Peerless"
+      ]
+    },
+    "homely": {
+      "name": "Plain / Homely / Scarred-faced",
+      "summary": "Charm flaw.",
+      "tier_names": [
+        "Plain",
+        "Homely",
+        "Scarred-faced"
+      ]
+    },
+    "lucky": {
+      "name": "Lucky / Blessed / Fate-touched",
+      "summary": "Fortune (khí vận) gift; tier 3 overlaps v1 Heaven-favoured and replaces it for new records.",
+      "tier_names": [
+        "Lucky",
+        "Blessed",
+        "Fate-touched"
+      ]
+    },
+    "unlucky": {
+      "name": "Unlucky / Ill-fated / Star-cursed",
+      "summary": "Fortune flaw; tier 3 overlaps v1 Ill-starred.",
+      "tier_names": [
+        "Unlucky",
+        "Ill-fated",
+        "Star-cursed"
+      ]
+    },
+    "steady_heart": {
+      "name": "Steady / Unshaken / Dao-hearted",
+      "summary": "Dao heart (đạo tâm) gift: resists heart demons, holds through bottlenecks.",
+      "tier_names": [
+        "Steady",
+        "Unshaken",
+        "Dao-hearted"
+      ]
+    },
+    "restless_heart": {
+      "name": "Restless / Wavering / Heart-cracked",
+      "summary": "Dao heart flaw.",
+      "tier_names": [
+        "Restless",
+        "Wavering",
+        "Heart-cracked"
+      ]
+    },
+    "sword_heart": {
+      "name": "Sword heart",
+      "summary": "Has become one with the sword; thinks in cuts."
+    },
+    "pill_fed": {
+      "name": "Pill-fed",
+      "summary": "Rose on pills more than on work; fast, but the foundation is loose."
+    },
+    "perfect_foundation": {
+      "name": "Flawless foundation",
+      "summary": "Built every stage without a crack; slow and sure."
+    },
+    "flawed_foundation": {
+      "name": "Cracked foundation",
+      "summary": "A rushed or damaged stage left a crack that every breakthrough tests."
+    },
+    "body_tempered": {
+      "name": "Body-tempered",
+      "summary": "Has tempered flesh and bone as hard as the art; takes blows others die of."
+    },
+    "formation_mind": {
+      "name": "Array mind",
+      "summary": "Sees the world as lines and nodes; lays arrays without thinking."
+    },
+    "beast_bonded": {
+      "name": "Beast-bonded",
+      "summary": "Shares a life-bond with a spirit beast; feels its hurt."
+    },
+    "frost_veined": {
+      "name": "Frost-veined",
+      "summary": "Ice has entered the meridians; cold to the touch, slow to bleed, slow to warm to anyone."
+    },
+    "fire_tempered": {
+      "name": "Fire-tempered",
+      "summary": "Fire runs hot in them: quick temper, quick pulse, quick hand."
+    },
+    "thunder_struck": {
+      "name": "Lightning-scarred",
+      "summary": "Survived a lightning strike or a failed tribulation wave; it still hums in them."
+    },
+    "poison_proof": {
+      "name": "Poison-proofed",
+      "summary": "Ate poisons for years to build a tolerance; poison is their tool too."
+    },
+    "deviation_survivor": {
+      "name": "Deviation survivor",
+      "summary": "Went through a qi deviation and lived; knows the edge from inside."
+    },
+    "heart_demon_victor": {
+      "name": "Heart-demon victor",
+      "summary": "Slew their own heart demon at a breakthrough; calm where others break."
+    },
+    "long_seclusion": {
+      "name": "Long-secluded",
+      "summary": "Spent decades in closed-door cultivation; deep, out of date, awkward."
+    },
+    "dual_cultivator": {
+      "name": "Dual cultivator",
+      "summary": "Cultivates with a Dao partner; each one's progress feeds the other."
+    },
+    "demonic_path": {
+      "name": "Demonic path",
+      "summary": "Cultivates by blood, souls or stolen qi; strong fast, hunted always."
+    },
+    "buddhist_path": {
+      "name": "Buddha's path",
+      "summary": "Cultivates by vows, abstinence and merit; slow to anger, terrible when roused."
+    },
+    "tribulation_survivor": {
+      "name": "Tribulation survivor",
+      "summary": "Faced heaven's lightning and lived (crossing a great gate or surviving a failed wave)."
+    },
+    "bloodline_awakened": {
+      "name": "Awakened bloodline",
+      "summary": "An ancestor's beast or immortal blood has woken in them."
+    },
+    "reborn_soul": {
+      "name": "Reborn soul",
+      "summary": "Carries memories of a past life (the world's rebirths); sometimes a stranger looks out of their eyes."
+    },
+    "pure_root_devotee": {
+      "name": "One-element devotee",
+      "summary": "Has cultivated a single element to the exclusion of all else."
+    },
+    "array_bound": {
+      "name": "Array-bound",
+      "summary": "Bound to a sect's great array as its keeper; strong inside it, weak far from it."
+    },
+    "pill_master_tongue": {
+      "name": "Pill-taster",
+      "summary": "Tastes a pill's flaws on the tongue; has eaten thousands."
+    },
+    "forge_scarred": {
+      "name": "Forge-scarred",
+      "summary": "Hands burned by a thousand smeltings; feels a blade's grain."
+    },
+    "tea_master": {
+      "name": "Tea master",
+      "summary": "Keeps a tea ritual; spirit teas calm the mind."
+    },
+    "poet": {
+      "name": "Poet",
+      "summary": "Writes verse; their poems travel further than they do."
+    },
+    "calligrapher": {
+      "name": "Calligrapher",
+      "summary": "Writes a hand that holds intent; talismans come easy."
+    },
+    "qin_player": {
+      "name": "Qin player",
+      "summary": "Plays the guqin; their music steadies or unsettles qi."
+    },
+    "go_player": {
+      "name": "Go player",
+      "summary": "Plays weiqi; sees ten moves ahead in politics too."
+    },
+    "collector": {
+      "name": "Collector",
+      "summary": "Hoards rare treasures, manuals or curios; will trade a favour for one."
+    },
+    "gambler": {
+      "name": "Gambler",
+      "summary": "Bets on stones, duels and fates."
+    },
+    "hunter": {
+      "name": "Hunter",
+      "summary": "Hunts spirit beasts for sport and parts."
+    },
+    "gardener": {
+      "name": "Gardener",
+      "summary": "Tends spirit herbs with love; talks to them."
+    },
+    "drinker": {
+      "name": "Drinker",
+      "summary": "Loves spirit wine more than is wise."
+    },
+    "chronicler": {
+      "name": "Chronicler",
+      "summary": "Keeps records of the world's affairs; knows every lineage."
+    },
+    "duel_seeker": {
+      "name": "Duel-seeker",
+      "summary": "Travels to fight the strong; collects defeats as gladly as wins."
+    },
+    "teacher_at_heart": {
+      "name": "Born teacher",
+      "summary": "Cannot see talent without wanting to shape it."
+    },
+    "pilgrim": {
+      "name": "Pilgrim",
+      "summary": "Walks to sacred summits and old ruins; never stays long."
+    },
+    "old_wound": {
+      "name": "Old wound",
+      "summary": "A wound that never closed properly; aches before rain."
+    },
+    "cracked_dantian": {
+      "name": "Cracked dantian",
+      "summary": "The dantian is damaged; linh lực leaks."
+    },
+    "meridian_scar": {
+      "name": "Scarred meridians",
+      "summary": "Meridians scarred by a deviation or a hostile art; arts come slow."
+    },
+    "lingering_poison": {
+      "name": "Lingering poison",
+      "summary": "A poison no one has cured; it flares in the cold months."
+    },
+    "cold_toxin": {
+      "name": "Cold toxin",
+      "summary": "Ice-cold qi lodged in the body (often from a failed Ice art)."
+    },
+    "fire_poison": {
+      "name": "Fire poison",
+      "summary": "Pill fire or forge fire turned inward; feverish, irritable."
+    },
+    "soul_wound": {
+      "name": "Soul wound",
+      "summary": "The soul itself is torn; forgets, sees things."
+    },
+    "maimed": {
+      "name": "Maimed",
+      "summary": "Lost an arm, a leg or an eye; fights differently now."
+    },
+    "blind": {
+      "name": "Blind",
+      "summary": "Sightless; divine sense sees for them."
+    },
+    "waning_years": {
+      "name": "Waning years",
+      "summary": "Near the end of their lifespan; desperate for a breakthrough or a legacy."
+    },
+    "drowns_in_wine": {
+      "name": "Drowns in wine",
+      "summary": "Copes with grief or failure by drinking."
+    },
+    "buried_in_seclusion": {
+      "name": "Hides in seclusion",
+      "summary": "Copes by closing the door and refusing the world."
+    },
+    "rage_flares": {
+      "name": "Rage flares",
+      "summary": "Copes by lashing out; a slight becomes a duel."
+    },
+    "obsessive_training": {
+      "name": "Obsessive training",
+      "summary": "Copes by training until they bleed."
+    },
+    "cold_detachment": {
+      "name": "Cold detachment",
+      "summary": "Copes by feeling nothing at all; people notice."
+    },
+    "vengeance_vow": {
+      "name": "Vow of vengeance",
+      "summary": "Copes by living for one revenge."
+    },
+    "faith_found": {
+      "name": "Found faith",
+      "summary": "Copes by turning to a temple's vows."
+    },
+    "hoarding": {
+      "name": "Hoarding",
+      "summary": "Copes by gathering stones and pills against a disaster that may come."
+    }
+  }
+}

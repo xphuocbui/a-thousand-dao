@@ -9778,3 +9778,264 @@ msgstr "đã khóa khi có sự kiện đang chờ"
 
 msgid "ui.window.open_target"
 msgstr "Mở {target}"
+
+msgid "ui.dao_do.ao_o_the_way"
+msgstr "Đạo Đồ — Đại Đạo (Đạo)"
+
+msgid "ui.dao_do.tab.the_way"
+msgstr "Đại Đạo (Đạo)"
+
+msgid "ui.dao_do.tab.the_way_count"
+msgstr "Đại Đạo ({count})"
+
+msgid "ui.way.advisor_unused_glimpse"
+msgstr "Cố vấn: Lần kiến Đạo của cảnh giới này chưa dùng (còn {unspent} điểm). Mỗi đồ hình Đạo gồm 110–170 nút ({cost} điểm/nút; {cap_pts} điểm tới đỉnh Đạo đầu tiên)."
+
+msgid "ui.way.apply_plan_tip"
+msgstr "Xác nhận mở các nút Đạo theo thứ tự với {cost} điểm/nút từ quỹ Đạo Đồ chung. Vĩnh viễn: không thể hoàn điểm."
+
+msgid "ui.way.canvas_a11y"
+msgstr "Đồ hình Đại Đạo. Di chuột hoặc dùng Shift+mũi tên để xem nút; nhấp hoặc nhấn Enter để lập lộ trình ngắn nhất với 2 điểm mỗi nút."
+
+msgid "ui.way.capstones_info"
+msgstr "Đỉnh Đạo ⓘ"
+
+msgid "ui.way.capstones_summary"
+msgstr "Đỉnh Đạo cách nút khởi đầu ít nhất 10 nút ({cost} điểm/nút) và định hình lối đánh kèm đánh đổi. Các Đỉnh Đạo đối nghịch không thể chọn cùng lúc."
+
+msgid "ui.way.capstones_title"
+msgstr "Đỉnh Đạo & Đối Nghịch"
+
+msgid "ui.way.capstones_word"
+msgstr "đỉnh Đạo"
+
+msgid "ui.way.centre_open_way_tip"
+msgstr "Căn giữa vào các nút Đạo đã mở (Home)"
+
+msgid "ui.way.click_nodes_to_plan_first"
+msgstr "Nhấp nút Đạo để lập lộ trình trước (2 điểm/nút)"
+
+msgid "ui.way.click_to_plan_pts"
+msgstr "Nhấp để lập kế hoạch: {pts} điểm ({cost} điểm/nút)"
+
+msgid "ui.way.click_to_plan_shortfall"
+msgstr "Nhấp để lập kế hoạch: {pts} điểm (thiếu {short} điểm)"
+
+msgid "ui.way.closes_label"
+msgstr "Đánh đổi"
+
+msgid "ui.way.confirm_apply_prompt"
+msgstr "Mở {nodes} nút Đạo với {pts}? Vĩnh viễn: Đại Đạo không hoàn điểm."
+
+msgid "ui.way.empty_glimpse_spent"
+msgstr "Chưa kiến ngộ Đạo nào (còn {unspent} điểm). Lượt kiến Đạo của cảnh giới này đã dùng; cảnh giới kế tiếp sẽ mở lượt mới."
+
+msgid "ui.way.empty_pre_foundation"
+msgstr "Chưa kiến ngộ Đạo nào (còn {unspent} điểm). Từ Trúc Cơ trở đi, mỗi cảnh giới có một lượt Kiến Đạo (110–170 nút, {cost} điểm/nút; {cap_pts} điểm tới đỉnh Đạo đầu tiên)."
+
+msgid "ui.way.empty_short"
+msgstr "Chưa chọn Đạo nào đã kiến ngộ."
+
+msgid "ui.way.err.no_legal_route"
+msgstr "Không có đường nối hợp lệ từ nút đã mở hoặc đang dự kiến."
+
+msgid "ui.way.err.rival_in_plan"
+msgstr "Bị khóa bởi Đỉnh Đạo đối nghịch trong kế hoạch: {name}."
+
+msgid "ui.way.err.rival_locked"
+msgstr "Bị khóa bởi Đỉnh Đạo đối nghịch."
+
+msgid "ui.way.err.shared_minor_held"
+msgstr "Hiệu ứng phụ dùng chung đã sở hữu từ một Đạo khác."
+
+msgid "ui.way.err.unknown_node"
+msgstr "Nút Đạo không xác định."
+
+msgid "ui.way.facet.root"
+msgstr "Khởi nguyên"
+
+msgid "ui.way.facets_prefix"
+msgstr "Ngũ Diện: {facets}"
+
+msgid "ui.way.fit_whole_way_tip"
+msgstr "Thu gọn toàn bộ đồ hình Đạo (0)"
+
+msgid "ui.way.glimpse.capstones_header"
+msgstr "Đỉnh Đạo ({count}):"
+
+msgid "ui.way.glimpse.capstones_preview"
+msgstr "Đỉnh Đạo ({count}): {names}"
+
+msgid "ui.way.glimpse.choose_named"
+msgstr "Chọn {name}"
+
+msgid "ui.way.glimpse.choose_placeholder"
+msgstr "Chọn một Đại Đạo"
+
+msgid "ui.way.glimpse.choose_tip_empty"
+msgstr "Hãy chọn một trong các Đại Đạo phía trên trước khi xác nhận."
+
+msgid "ui.way.glimpse.choose_tip_ready"
+msgstr "Bật xác nhận để kiến ngộ {name} và mở miễn phí nút khởi đầu trong thẻ Đại Đạo."
+
+msgid "ui.way.glimpse.chosen_title"
+msgstr "Đã Kiến Đạo"
+
+msgid "ui.way.glimpse.commit_failed"
+msgstr "Không thể xác nhận lựa chọn Kiến Đạo."
+
+msgid "ui.way.glimpse.committing"
+msgstr "Đang khắc ấn Kiến Đạo…"
+
+msgid "ui.way.glimpse.confirm_choose_btn"
+msgstr "Xác nhận: {name}"
+
+msgid "ui.way.glimpse.confirm_choose_prompt"
+msgstr "Kiến ngộ {name}? Vĩnh viễn: tiêu tốn lượt Kiến Đạo của cảnh giới này và mở đồ hình 110–170 nút."
+
+msgid "ui.way.glimpse.confirm_decline_btn"
+msgstr "Xác nhận Từ chối"
+
+msgid "ui.way.glimpse.confirm_decline_prompt"
+msgstr "Từ chối tất cả Đại Đạo được gợi ý? Hành động này dùng hết lượt Kiến Đạo cảnh giới hiện tại nhưng giữ các Đạo đó hợp lệ ở cảnh giới sau."
+
+msgid "ui.way.glimpse.context_line"
+msgstr "Điểm chung chưa dùng: {unspent} điểm · 1 lượt Kiến Đạo mỗi cảnh giới từ Trúc Cơ · Đồ hình 110–170 nút ({cost} điểm/nút; {cap_pts} điểm tới đỉnh Đạo đầu tiên)."
+
+msgid "ui.way.glimpse.decline_btn"
+msgstr "Từ chối (dùng lượt kiến Đạo cảnh giới này)"
+
+msgid "ui.way.glimpse.decline_tip"
+msgstr "Bỏ qua lượt Kiến Đạo của cảnh giới này mà không mở Đạo nào. Các Đạo được gợi ý vẫn có thể xuất hiện ở cảnh giới sau."
+
+msgid "ui.way.glimpse.declined_title"
+msgstr "Đã Bỏ Qua Kiến Đạo"
+
+msgid "ui.way.glimpse.five_facets"
+msgstr "Ngũ Diện"
+
+msgid "ui.way.glimpse.menu_tip"
+msgstr "Lưu, tải hoặc chỉnh cài đặt khi đang chờ chọn Kiến Đạo."
+
+msgid "ui.way.glimpse.offered_count"
+msgstr "{count} Gợi Ý"
+
+msgid "ui.way.glimpse.resumed_banner"
+msgstr "Đã khôi phục lượt Kiến Đạo từ bản lưu — các lựa chọn xác định được giữ nguyên."
+
+msgid "ui.way.glimpse.status_prompt"
+msgstr "Xem kỹ các Đại Đạo (di chuột hoặc nhấn Q/F2 xem Đỉnh Đạo), sau đó Chọn hoặc Từ chối."
+
+msgid "ui.way.glimpse.status_selected"
+msgstr "Đã chọn {name}. Nhấn Chọn để bật xác nhận, hoặc nhấn Q/F2 xem chi tiết Đỉnh Đạo."
+
+msgid "ui.way.glimpse.title"
+msgstr "Kiến Đạo — Lựa Chọn Đại Đạo"
+
+msgid "ui.way.grants_art"
+msgstr "Ban bí thuật Đạo hiếm: {art}"
+
+msgid "ui.way.kind.capstone"
+msgstr "Đỉnh Đạo"
+
+msgid "ui.way.kind.enabler_capstone"
+msgstr "Đỉnh Đạo (Khai Mở)"
+
+msgid "ui.way.kind.keystone_capstone"
+msgstr "Đỉnh Đạo (Trụ Cốt)"
+
+msgid "ui.way.kind.major_notable"
+msgstr "Nút Lớn (Chính)"
+
+msgid "ui.way.kind.minor_notable"
+msgstr "Nút Lớn (Phụ)"
+
+msgid "ui.way.kind.small"
+msgstr "Nút Nhỏ"
+
+msgid "ui.way.kind.start"
+msgstr "Nút Khởi Đầu"
+
+msgid "ui.way.marginal_cap_warn"
+msgstr "Cố vấn: {stat} +{marginal} hiệu lực (giới hạn từ +{raw} bởi trần 10 pp)"
+
+msgid "ui.way.marginal_curved"
+msgstr "Cố vấn: {stat} +{marginal} lợi ích biên (theo đường cong từ +{raw})"
+
+msgid "ui.way.my_nodes"
+msgstr "Nút của ta"
+
+msgid "ui.way.no_way_glimpsed_sub"
+msgstr "Các Đại Đạo đã kiến ngộ sẽ hiện tại đây cùng đồ hình riêng."
+
+msgid "ui.way.no_way_glimpsed_title"
+msgstr "Chưa Kiến Ngộ Đại Đạo"
+
+msgid "ui.way.no_ways_glimpsed_short"
+msgstr "Chưa kiến ngộ Đạo nào. Các Đạo chưa biết được ẩn cho tới khi kiến ngộ."
+
+msgid "ui.way.pending_way_plan_pts"
+msgstr "Kế hoạch Đạo ({nodes} nút · {pts} điểm):"
+
+msgid "ui.way.points_breakdown_short"
+msgstr "Đạo Đồ {dao} · Nhánh Phụ {side} · Đạo {way}"
+
+msgid "ui.way.req.met_prefix"
+msgstr "Đạt điều kiện: {req}"
+
+msgid "ui.way.req.min_elements"
+msgstr "≥ {count} linh căn cơ bản ≥ 30"
+
+msgid "ui.way.req.open"
+msgstr "Đạo Mở (Không yêu cầu)"
+
+msgid "ui.way.req.technique"
+msgstr "Công pháp: {kinds}"
+
+msgid "ui.way.rival_locked_tag"
+msgstr "Khóa Đối Nghịch"
+
+msgid "ui.way.rivals_label"
+msgstr "Đối nghịch"
+
+msgid "ui.way.route_summary"
+msgstr "Lộ trình ({nodes} nút · {pts} điểm):"
+
+msgid "ui.way.shared_minor_from"
+msgstr "Hiệu ứng phụ dùng chung đã có từ {way} (bỏ qua trùng lặp)."
+
+msgid "ui.way.shared_minor_suppressed"
+msgstr "Hiệu ứng phụ dùng chung đã sở hữu ở Đạo khác."
+
+msgid "ui.way.shared_pool_fact"
+msgstr "Còn {unspent} · Đạo Đồ {dao} · Nhánh Phụ {side} · Đạo {way}"
+
+msgid "ui.way.shared_pool_line"
+msgstr "Quỹ điểm chung: tổng {total} ({dao} Đạo Đồ · {side} Nhánh Phụ · {way} Đại Đạo · còn {unspent})"
+
+msgid "ui.way.shared_pool_summary"
+msgstr "Một quỹ điểm kỹ năng chung cho Đạo Đồ (1 điểm), Nhánh Phụ (1 điểm) và Đại Đạo (2 điểm/nút)."
+
+msgid "ui.way.start_node_free"
+msgstr "Nút khởi đầu (miễn phí khi kiến Đạo)"
+
+msgid "ui.way.state.glimpsed"
+msgstr "Đã Kiến"
+
+msgid "ui.way.state.keystoned"
+msgstr "Thành Trụ"
+
+msgid "ui.way.state.mastered"
+msgstr "Viên Mãn"
+
+msgid "ui.way.switcher_sub"
+msgstr "Đạo đã kiến ngộ (2 điểm/nút · quỹ chung)"
+
+msgid "ui.way.switcher_title"
+msgstr "Đại Đạo Đã Kiến"
+
+msgid "ui.way.tab_tooltip"
+msgstr "Đại Đạo (Đạo): đồ hình 110–170 nút dùng chung quỹ điểm Đạo Đồ với 2 điểm/nút."
+
+msgid "ui.way.whole_way"
+msgstr "Toàn Đạo"

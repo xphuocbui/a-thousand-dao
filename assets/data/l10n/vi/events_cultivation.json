@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "locale": "vi",
+  "domain": "events_cultivation",
+  "records": {
+    "ev_dao_glimpse_insight": {
+      "title": "Ngộ Đạo Khoảnh Khắc (Glimpse of The Way)",
+      "text": "Giữa lúc tĩnh tọa cảm ứng thiên địa linh khí, một tia đạo vận chợt lóe lên trong thức hải. Những mạch lý vốn tách rời bỗng nối liền thành hình, mở ra mấy con đường lớn để ngươi lựa chọn một Đạo làm căn cơ.",
+      "log": "{root} cảm ngộ thiên địa đạo vận và chạm tới ngưỡng cửa của Đạo."
+    }
+  }
+}

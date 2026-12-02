@@ -1,0 +1,162 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "events_templates",
+  "records": {
+    "lao_gia_ban_thao": {
+      "title": "Lão giả bán thảo dược",
+      "text": "Ở góc chợ {place}, một lão giả tên {npc} bày vài gốc linh thảo cũ kỹ. Ông nheo mắt nhìn ngươi: \"Gốc này đã tích tụ linh khí nhiều năm, chỉ bán cho người có duyên.\"",
+      "log": "{root} gặp lão giả bán linh thảo {npc} tại {place}."
+    },
+    "cuop_tu_chan_duong": {
+      "title": "Cướp tu chặn đường",
+      "text": "Trên đường qua {place}, {npc} ({npc_realm}) từ trong rừng bước ra, kiếm quang lóe lên: \"Để lại túi trữ vật, tha cho ngươi một mạng.\"",
+      "log": "{root} bị cướp tu {npc} chặn đường gần {place}."
+    },
+    "linh_thao_hoang_da": {
+      "title": "Linh thảo hoang dã",
+      "text": "Giữa vách đá ở {place}, ngươi ngửi thấy linh khí nồng đậm. Một gốc linh thảo mọc khuất sau rêu, không rõ đã bao nhiêu năm tuổi.",
+      "log": "{root} phát hiện linh thảo hoang dã tại {place}."
+    },
+    "dong_phu_co": {
+      "title": "Động phủ cổ",
+      "text": "Một trận pháp đã mục nát che lấp cửa động ở {place}. Bên trong thấp thoáng ánh sáng của cấm chế còn sót lại từ một vị tiền bối vô danh.",
+      "log": "{root} thăm dò một động phủ cổ gần {place}."
+    },
+    "yeu_thu": {
+      "title": "Yêu thú xuất hiện",
+      "text": "Đất ở {place} rung chuyển. Một con yêu thú ({npc_realm}) gầm lên, mắt đỏ rực nhìn chằm chằm vào ngươi.",
+      "log": "{root} chạm trán yêu thú tại {place}."
+    },
+    "don_ngo": {
+      "title": "Đốn ngộ",
+      "text": "Gió núi {place} thổi qua, mây trôi rồi tan. Trong khoảnh khắc ấy, một ý niệm lóe lên trong tâm trí ngươi như sấm sét giữa trời quang.",
+      "log": "{root} nảy sinh đốn ngộ giữa non nước {place}."
+    },
+    "dong_mon_nho_giup": {
+      "title": "Đồng môn nhờ giúp",
+      "text": "{npc} ({npc_realm}), đồng môn ở {sect}, tìm đến ngươi với vẻ mặt ngượng ngùng: \"Sư huynh, ta đang thiếu linh thạch mua dược liệu cho sư phụ, có thể giúp một tay?\"",
+      "log": "Đồng môn {npc} nhờ {root} giúp đỡ tại {place}."
+    },
+    "bi_canh_mo": {
+      "title": "Bí cảnh khai mở",
+      "text": "Cửa vào {place} rung chuyển, ánh sáng ngũ sắc tuôn ra. Nhiều tu sĩ đổ dồn tới, trong đó có {npc} ({npc_realm}) đang canh giữ lối vào sâu nhất.",
+      "log": "{root} chứng kiến bí cảnh khai mở tại {place} và chạm mặt {npc}."
+    },
+    "dau_gia_nho": {
+      "title": "Phiên đấu giá nhỏ",
+      "text": "Một phiên đấu giá nhỏ được tổ chức ở {place}. Món cuối cùng là một kiện pháp khí phủ đầy bụi, không ai để ý.",
+      "log": "{root} ghé xem một phiên đấu giá nhỏ ở {place}."
+    },
+    "tam_ma_xam_nhap": {
+      "title": "Tâm ma xâm nhập",
+      "text": "Nửa đêm, ngươi giật mình tỉnh giấc. Trong bóng tối, hình bóng của chính ngươi đang mỉm cười, thì thầm những điều ngươi muốn quên.",
+      "log": "Tâm ma quấy nhiễu {root} trong đêm thanh vắng."
+    },
+    "co_nhan": {
+      "title": "Gặp gỡ cố nhân",
+      "text": "{npc} ({npc_realm}) đang ngồi uống trà ở {place}. Nghe nói người này từng {npc_history}. Ánh mắt hai người chạm nhau.",
+      "log": "{root} tình cờ gặp lại cố nhân {npc} tại {place}."
+    },
+    "thuong_nhan_bi_nan": {
+      "title": "Thương nhân bị nạn",
+      "text": "Bên vệ đường gần {place}, thương nhân {npc} nằm thoi thóp bên cỗ xe đổ nát. Hàng hóa vương vãi, không có ai canh giữ.",
+      "log": "{root} bắt gặp thương nhân {npc} gặp nạn gần {place}."
+    },
+    "linh_can_qua_chin": {
+      "title": "Linh Căn Quả chín",
+      "text": "Sâu trong {place}, một gốc cây cổ thụ kết duy nhất một trái sáng như ngọc: Linh Căn Quả ngàn năm mới chín. Dưới gốc, {npc} cuộn mình canh giữ.",
+      "log": "{root} bắt gặp Linh Căn Quả chín giữa {place}."
+    },
+    "co_duyen_chi_diem": {
+      "title": "Cơ duyên: tiền bối chỉ điểm",
+      "text": "['Đêm ấy ở {place}, ngươi nghe tiếng sáo từ đỉnh núi. Một lão nhân áo xám ngồi trên tảng đá, nhìn ngươi như đã chờ từ lâu: \"Bình cảnh của ngươi, lão phu nhìn thấy rồi.\"', 'Giữa làn sương mặn ven {place}, một lão đạo sĩ cầm phất trần dừng bước nhìn khí tức đang nghẽn trong kinh mạch ngươi: \"Tâm khí đã tròn mà cửa ải còn đóng, để ta điểm hóa vài lời.\"', 'Trong góc trà quán yên tĩnh ở {place}, một vị tiền bối ẩn danh đặt chén trà xuống, khẽ gõ mặt bàn chỉ ra chỗ tắc nghẽn trong tu vi của ngươi: \"Phá cảnh không chỉ dựa sức mạnh.\"']",
+      "log": "{root} gặp tiền bối ẩn thế chỉ điểm phá cảnh tại {place}."
+    },
+    "co_duyen_linh_duoc": {
+      "title": "Cơ duyên: linh dược tự tìm đến",
+      "text": "['Một con linh thú nhỏ dẫn ngươi qua khe núi gần {place}. Dưới tán cây là đúng thứ linh dược ngươi đang thiếu cho lần đột phá này, tuổi vừa đủ.', 'Sau cơn mưa đêm tại {place}, mùi dược hương thanh mát theo gió dẫn ngươi tới một hốc đá ẩm. Giữa lớp rêu xanh mọc lên đúng gốc linh thảo ngươi đang tìm kiếm bấy lâu.', 'Lần theo mạch linh khí mỏng manh nơi rìa {place}, ngươi phát hiện một mảnh dược điền bỏ hoang từ thời cổ. Trong lớp đất cát còn sót lại đúng một gốc linh dược đã đủ năm tuổi.']",
+      "log": "{root} gặp cơ duyên tìm thấy linh dược phá cảnh gần {place}."
+    },
+    "co_duyen_di_dan": {
+      "title": "Cơ duyên: đan dược di lưu",
+      "text": "['Trong một động phủ sụp đổ gần {place}, giữa tro bụi trăm năm, một bình ngọc vẫn còn niêm phong. Trên nhãn là tên viên đan ngươi cần để phá cảnh.', 'Khi bước qua phế tích một tòa đan đường cũ gần {place}, thần thức ngươi chạm phải một ngăn đá ẩn sau lò luyện đổ nát. Bên trong đặt ngay ngắn một bình linh đan còn nguyên ấn phong.', 'Bên rìa rạn đá ngầm quanh {place}, sóng lớn đánh lộ một hộp ngọc khắc phù bảo tồn. Mở lớp bùn cát ra, trên thân bình hiện rõ tên viên đan phá cảnh ngươi đang mong đợi.']",
+      "log": "{root} tìm thấy bình đan dược di lưu trong động phủ gần {place}."
+    },
+    "co_duyen_ngo_dao": {
+      "title": "Cơ duyên: hóa thần ngộ đạo",
+      "text": "['Đứng trước biển mây cuộn trào tại {place}, Nguyên Anh trong đan điền ngươi bỗng cộng minh cùng thiên địa. Một tia đạo vận Hóa Thần thoáng hiện giữa khoảnh khắc trời đất giao hòa.', 'Trước tấm bia cổ nứt vỡ bị bỏ quên ở {place}, những nét khắc mờ nhạt bỗng sáng lên trong thần thức ngươi. Giữa tầng mây tĩnh lặng, ranh giới giữa Nguyên Anh và thiên địa chợt hé mở.', 'Đêm sao sáng rực trên vùng đất {place}, linh khí quanh thân ngươi ngừng chảy rồi xoay vần theo nhịp tinh tú. Đạo cơ Hóa Thần vốn xa vời nay chỉ cách ngươi một niệm tĩnh tâm.']",
+      "log": "{root} cảm ngộ đạo cơ Hóa Thần tại {place}."
+    },
+    "co_dong_phu": {
+      "title": "Cổ động phủ",
+      "text": "Sau vách đá {place} là một động phủ cổ, trên vách khắc đồ hình kinh mạch chưa từng thấy.",
+      "log": "{root} tìm thấy đồ hình cổ trong động phủ tại {place}."
+    },
+    "thien_co_chi_hinh": {
+      "title": "Thiên cơ chi hình",
+      "text": "Một giấc mộng lạ: dòng khí trong người ngươi vẽ nên một hình chưa ai từng đặt tên.",
+      "log": "{root} chiêm bao thấy thiên cơ đồ hình trong lúc tu hành."
+    },
+    "dao_an_co_vat": {
+      "title": "Cổ ngọc Đạo Đồ",
+      "text": "Giữa đống phế vật ở {place}, một phiến ngọc khắc đạo văn cổ tỏa sáng ấm áp khi ngươi chạm vào.",
+      "log": "{root} phát hiện một phiến cổ ngọc khắc đạo văn tại {place}."
+    },
+    "loan_collection": {
+      "title": "Chủ nợ tìm tới đòi linh thạch",
+      "text": "{npc} ({npc_realm}) chặn trước mặt ngươi tại {place}, sắc mặt lạnh băng: \"Khoản linh thạch năm xưa đã quá hạn. Hôm nay ngươi định trả hay định quỵt?\"",
+      "log": "{npc} tìm đến {root} tại {place} để đòi khoản nợ linh thạch."
+    },
+    "provoke_duel": {
+      "title": "Sinh tử quyết đấu",
+      "text": "Lời khiêu khích khiến {npc} ({npc_realm}) nổi giận, sát khí tràn ngập {place}. Đối phương đã rút binh khí, chỉ chờ ngươi bước ra nghênh chiến.",
+      "log": "{root} và {npc} bước vào sinh tử quyết đấu tại {place}."
+    },
+    "threat_ambush": {
+      "title": "Phản kích bất ngờ",
+      "text": "{npc} ({npc_realm}) không chịu khuất phục lời uy hiếp, lập tức bạo khởi ra tay ngay tại {place}!",
+      "log": "{npc} phản kích bất ngờ nhắm vào {root} tại {place}."
+    },
+    "on_talk_mac_quy_khu_first": {
+      "title": "Lão giả bên bờ Quy Khư",
+      "text": "{npc} ({npc_realm}) ngồi trước sóng lớn tại {place}, ánh mắt như nhìn xuyên qua hơn nghìn năm hưng phế: \"Ta chỉ đáp một câu hỏi mỗi năm. Hậu bối đến từ biển ngoài, ngươi muốn hỏi điều gì?\"",
+      "log": "{root} lần đầu vấn đạo cùng Mạc Quy Khư tại {place}."
+    },
+    "on_talk_thoi_khinh_hong_retreat": {
+      "title": "Vấn tâm trước tĩnh thất",
+      "text": "{npc} ({npc_realm}) đặt chén trà xuống, nhìn thẳng vào mắt ngươi tại {place}: \"Kẻ tu hành vội vã cầu thành thường ngã ngay trước cửa ải. Ngươi nói xem, vì sao ngươi bước lên tiên đồ?\"",
+      "log": "{root} nghe Thôi Khinh Hồng vấn tâm trước tĩnh thất tại {place}."
+    },
+    "on_talk_so_ngoc_ho_vessel": {
+      "title": "Băng tâm chiếu ảnh",
+      "text": "Hàn khí thanh khiết quanh {npc} ({npc_realm}) khiến không gian tại {place} tĩnh lặng như mặt gương. Bà khẽ hỏi: \"Giữa hỗn loạn trăm tông, ngươi giữ được mấy phần tĩnh khí?\"",
+      "log": "{root} diện kiến Sở Ngọc Hồ giữa hàn khí tại {place}."
+    },
+    "on_talk_phan_vat_hoa_ledger": {
+      "title": "Sổ vàng Thiên Bảo Trai",
+      "text": "{npc} ({npc_realm}) khép cuốn sổ ngọc, mỉm cười nhìn ngươi tại {place}: \"Khách mới ghé cửa, ta thích thử nhãn lực trước khi bàn chuyện lớn. Theo ngươi, thứ gì ở tu chân giới giữ giá bền nhất?\"",
+      "log": "{root} đàm đạo chữ tín và thương đạo cùng Phan Vật Hoa tại {place}."
+    },
+    "on_talk_spared_rival": {
+      "title": "Ân bất sát ngày cũ",
+      "text": "Gặp lại ngươi tại {place}, {npc} ({npc_realm}) dừng bước thật lâu rồi chắp tay cúi đầu: \"Trận cũ ngươi đã nương tay giữ lại mạng này. Ân ấy ta vẫn chưa quên.\"",
+      "log": "{root} gặp lại {npc}, người từng được tha mạng năm xưa tại {place}."
+    },
+    "tien_kiep_co_nhan": {
+      "title": "Cố nhân tiền kiếp",
+      "text": "Tại {place}, {npc} ({npc_realm}) chợt dừng bước nhìn ngươi thật lâu, ánh mắt thoáng hiện nét kinh ngạc: \"Thần thái của đạo hữu... thật giống một cố nhân ta từng quen biết nhiều năm trước.\"",
+      "log": "Cố nhân tiền kiếp {npc} nhận ra thần thái quen thuộc của {root} tại {place}."
+    },
+    "tien_kiep_cuu_thu": {
+      "title": "Ánh mắt ngờ vực từ kiếp trước",
+      "text": "Giữa dòng người ở {place}, {npc} ({npc_realm}) đột ngột chắn trước mặt ngươi, giọng trầm lạnh: \"Thủ pháp và khí tức của ngươi mang bóng dáng kẻ từng kết oán với ta năm xưa. Ngươi có quan hệ gì với người ấy?\"",
+      "log": "{npc} ngờ vực khí tức kiếp trước của {root} tại {place}."
+    },
+    "tien_kiep_di_vat": {
+      "title": "Dư âm kiếp cũ",
+      "text": "Đi ngang qua {place}, {npc} ({npc_realm}) ngẩn người khi nghe giọng ngươi, bâng khuâng nhắc về một tu sĩ đã khuất năm nào. \"Thói quen và khẩu khí ấy thật khiến người ta hoài niệm.\"",
+      "log": "{npc} bâng khuâng trước dư âm tiền kiếp của {root} tại {place}."
+    }
+  }
+}

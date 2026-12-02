@@ -683,7 +683,7 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 							_builds.refresh_power(pid_s)
 						else:
 							_builds.on_breakthrough(pid_s, seed_str, abs_season, update_power)
-						news.append(_log(year, season, "tick_breakthrough", texts, {"a": pid_s, "realm": realm_names[realm_index]}))
+						news.append(_log(year, season, "tick_breakthrough", texts, {"a": pid_s, "realm": realm_names[realm_index], "realm_index": realm_index}))
 			if is_beast:
 				s6_npc_beasts.append(p)
 			else:
@@ -1184,7 +1184,7 @@ func _s2_apply_breakthrough(sl: int, slot_recs: Array, year: int, season: int, s
 		_builds.refresh_power(pid_s)
 	else:
 		_builds.on_breakthrough(pid_s, seed_str, abs_season, update_power)
-	news.append(_log(year, season, "tick_breakthrough", texts, {"a": pid_s, "realm": _realm_names[new_rl]}))
+	news.append(_log(year, season, "tick_breakthrough", texts, {"a": pid_s, "realm": _realm_names[new_rl], "realm_index": new_rl}))
 	_db.mark_s2_dirty_slot(sl)
 
 
@@ -1729,7 +1729,7 @@ static func tie_cult_pct(p: Dictionary) -> float:
 ## inherits, else the items are Lost where the NPC died (item-database.md rule 14); a dead sect leader's successor
 ## takes the leadership. Returns the ids of the events logged.
 func old_age_death(p: Dictionary, year: int, season: int, living_list: Variant = null, inh_idx: Variant = null, money_opt: MoneyLedger = null) -> Array:
-	return npc_death(p, year, season, "Thọ nguyên cạn kiệt", "old_age", "", "tick_death", {"a": p.id, "realm": _gd.realm(int(p.realm_index)).name}, living_list, inh_idx, money_opt)
+	return npc_death(p, year, season, "Thọ nguyên cạn kiệt", "old_age", "", "tick_death", {"a": p.id, "realm": _gd.realm(int(p.realm_index)).name, "realm_index": int(p.realm_index)}, living_list, inh_idx, money_opt)
 
 
 ## An NPC dies of [param cause_key] (shown as [param cause]). With [param killer] "" a close relationship or the sect
@@ -2386,23 +2386,38 @@ func _log(year: int, season: int, type: String, texts: Dictionary, refs: Diction
 	var text: String = str(texts.get(type, type))
 	var people: Array = []
 	var places: Array = []
+	var text_params: Dictionary = {"year": year, "season": season}
 	for key in refs.keys():
-		var v: String = str(refs[key])
+		var raw_v: Variant = refs[key]
+		if raw_v is int or raw_v is float or raw_v is bool:
+			text_params[key] = raw_v
+			continue
+		var v: String = str(raw_v)
+		text_params[key] = v
 		var tname: String = _db.table_of(v)
 		var rec: Dictionary = {} if tname == "" else _db.get_record(tname, v)
-		text = text.replace("{%s}" % key, str(rec.get("name", v)) if not rec.is_empty() else v)
+		var disp: String = str(rec.get("name", v)) if not rec.is_empty() else v
+		text = text.replace("{%s}" % key, disp)
+		if not rec.is_empty() and disp != v:
+			text_params["%s_name" % str(key)] = disp
 		if tname == "people":
 			if not people.has(v):
 				people.append(v)
 		elif tname == "places":
 			places.append(v)
 	var is_news: bool = _is_newsworthy(type, people, refs)
-	return _db.log_event(year, season, type, text, people, places, [], {
+	var text_key: String = "history." + type
+	var eid: String = _db.log_event(year, season, type, text, people, places, [], {
 		"refs": refs,
 		"news": is_news,
-		"text_key": "history." + type,
-		"text_params": refs,
+		"text_key": text_key,
+		"text_params": text_params,
 	})
+	var ev_rec: Dictionary = _db.get_record("events", eid)
+	if not ev_rec.is_empty():
+		ev_rec["text_key"] = text_key
+		ev_rec["text_params"] = text_params.duplicate(true)
+	return eid
 
 
 ## Living World Tick Rule 12: determines whether a tick event reaches the player as tin đồn (`news: true`).

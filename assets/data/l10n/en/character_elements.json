@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "character_elements",
+  "records": {
+    "kim": {
+      "name": "Metal",
+      "role_desc": "Higher mission income and stronger Artifact Refining affinity."
+    },
+    "moc": {
+      "name": "Wood",
+      "role_desc": "Spirit herbs mature faster in your spirit fields."
+    },
+    "thuy": {
+      "name": "Water",
+      "role_desc": "Pill Toxicity fades faster and talisman ink costs drop."
+    },
+    "hoa": {
+      "name": "Fire",
+      "role_desc": "Higher alchemy success rate and pill quality."
+    },
+    "tho": {
+      "name": "Earth",
+      "role_desc": "More spirit field plots and lower formation upkeep."
+    },
+    "phong": {
+      "name": "Wind",
+      "desc": "Travel: long roads shorten beneath your stride."
+    },
+    "huyet": {
+      "name": "Blood",
+      "desc": "Vitality: blood that refuses to run dry."
+    },
+    "hu_khong": {
+      "name": "Void",
+      "desc": "Secret Domains and Fortuitous Encounters find their way to you."
+    },
+    "loi": {
+      "name": "Thunder",
+      "desc": "Smite: fierce lightning power with sharper tribulation resonance."
+    },
+    "am": {
+      "name": "Darkness",
+      "desc": "Concealment: veiled aura that slips past Divine Sense."
+    },
+    "hon_don": {
+      "name": "Primordial Chaos",
+      "desc": "Primordial Chaos: harmonizes all elements and opens ancient Dao marks."
+    },
+    "quang": {
+      "name": "Light",
+      "desc": "Radiance: pierces illusions and dispels dark miasma."
+    },
+    "bang": {
+      "name": "Ice",
+      "desc": "Stillness: calms Heart Demons with frost-clear focus."
+    },
+    "tier_1": {
+      "name": "Single Spiritual Root"
+    },
+    "tier_2": {
+      "name": "Dual Spiritual Root"
+    },
+    "tier_3": {
+      "name": "Triple Spiritual Root"
+    },
+    "tier_4": {
+      "name": "Quadruple Spiritual Root"
+    },
+    "tier_5": {
+      "name": "Five-Element Root"
+    }
+  }
+}

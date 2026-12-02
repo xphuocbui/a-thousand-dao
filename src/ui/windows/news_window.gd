@@ -141,7 +141,7 @@ func _build_chronicles_section(parent: Control, annals_list: Array) -> void:
 		var data: Dictionary = Dictionary(ev.get("data", {}))
 		var cid: String = str(data.get("id", ev.get("id", "chron_%d" % i)))
 		var title: String = str(data.get("title", data.get("name", cid)))
-		var text: String = str(ev.get("text", ""))
+		var text: String = _loc().render_chronicle(ev)
 		var year_n: int = int(ev.get("year", 0))
 		var season_n: int = int(ev.get("season", 0))
 
@@ -212,7 +212,7 @@ func _build_news_section(parent: Control, news_list: Array) -> void:
 		var ev: Dictionary = news_list[i] as Dictionary
 		var data: Dictionary = Dictionary(ev.get("data", {}))
 		var eid: String = str(ev.get("id", "news_%d" % i))
-		var text: String = str(ev.get("text", ""))
+		var text: String = _loc().render_chronicle(ev)
 		var year_n: int = int(ev.get("year", 0))
 		var season_n: int = int(ev.get("season", 0))
 		var is_major: bool = bool(data.get("newsworthy", false))
@@ -289,8 +289,8 @@ static func _filter_visible(items: Array) -> Array:
 	return out
 
 
-static func _season_name(season_idx: int) -> String:
-	return HudReadouts.default_loc().fmt.season_name(season_idx)
+func _season_name(season_idx: int) -> String:
+	return _loc().fmt.season_name(season_idx)
 
 
 func _on_search(text: String) -> void:

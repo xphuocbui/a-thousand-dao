@@ -1,0 +1,1990 @@
+{
+  "schema_version": 1,
+  "locale": "vi",
+  "domain": "items_named",
+  "records": {
+    "blade-edge-hiding-robe": {
+      "name": "Edge-Hiding Robe (Tàng Nhận Đạo Bào)"
+    },
+    "blade-mirror-trace-sword": {
+      "name": "Mirror-Trace Flying Sword (Kính Ngấn Phi Kiếm)"
+    },
+    "blade-rain-calling-sword": {
+      "name": "Rain-Calling Flying Sword (Hoán Vũ Phi Kiếm)"
+    },
+    "blade-sword-intent-jade": {
+      "name": "Sword-Intent Jade (Kiếm Ý Bội)"
+    },
+    "blade-sword-nest-flag": {
+      "name": "Sword-Nest Flag (Kiếm Sào Kỳ)"
+    },
+    "blade-thousand-cut-sword": {
+      "name": "Thousand-Cut Returning Sword (Thiên Trảm Hồi Kiếm)"
+    },
+    "blade-thread-edge-sword": {
+      "name": "Thread-Edge Flying Sword (Ti Nhận Phi Kiếm)"
+    },
+    "blade-tortoise-edge-armour": {
+      "name": "Tortoise-Edge Armour (Quy Nhận Giáp)"
+    },
+    "blade-twin-edge-sword": {
+      "name": "Twin-Edge Flying Sword (Song Nhận Phi Kiếm)"
+    },
+    "blade-unbroken-edge-ring": {
+      "name": "Ring of Unbroken Edges (Bất Đoạn Nhận Giới)"
+    },
+    "blade-whetted-ring": {
+      "name": "Whetted Edge Ring (Ma Phong Giới)"
+    },
+    "body-bone-cleaver": {
+      "name": "Bone Cleaver (Phách Cốt Phủ)"
+    },
+    "body-echo-skin-drum": {
+      "name": "Echo-Skin Drum (Hưởng Bì Cổ)"
+    },
+    "body-first-stand-pendant": {
+      "name": "Pendant of the First Stand (Tiên Lập Bội)"
+    },
+    "body-flesh-seal": {
+      "name": "Seal of Unbroken Flesh (Bất Hoại Nhục Ấn)"
+    },
+    "body-iron-gate-armour": {
+      "name": "Iron-Gate Armour (Thiết Môn Giáp)"
+    },
+    "body-iron-skin-ring": {
+      "name": "Ring of Renewed Iron Skin (Thiết Bì Phục Giới)"
+    },
+    "body-mountain-gate-shield": {
+      "name": "Mountain-Gate Shield (Sơn Môn Thuẫn)"
+    },
+    "body-mountain-hide-armour": {
+      "name": "Mountain-Hide Armour (Sơn Bì Giáp)"
+    },
+    "body-mountain-splitting-axe": {
+      "name": "Mountain-Splitting Axe (Phích Sơn Phủ)"
+    },
+    "body-pledge-anchor": {
+      "name": "Pledge Anchor (Thệ Cốt Mao)"
+    },
+    "body-stone-answer-ring": {
+      "name": "Ring of the Answering Stone (Ứng Thạch Giới)"
+    },
+    "body-stone-marrow-pendant": {
+      "name": "Stone-Marrow Pendant (Thạch Tủy Bội)"
+    },
+    "body-tempered-marrow-ring": {
+      "name": "Ring of Tempered Marrow (Luyện Tủy Giới)"
+    },
+    "body-vajra-hide-armour": {
+      "name": "Vajra-Hide Armour (Kim Cương Bì Giáp)"
+    },
+    "bt-black-backed-mirror": {
+      "name": "Black-Backed Mirror (Hắc Bối Kính)"
+    },
+    "bt-clear-heart-mirror": {
+      "name": "Clear-Heart Mirror (Băng Tâm Kính)"
+    },
+    "bt-coast-wine-gourd": {
+      "name": "Gourd of Coast Wine (Ngạn Tửu Hồ)"
+    },
+    "bt-fisher-sword": {
+      "name": "Fisher's Sword (Ngư Kiếm)"
+    },
+    "bt-frost-lotus-banner": {
+      "name": "Frost Lotus Banner (Sương Liên Kỳ)"
+    },
+    "bt-frost-star-ring": {
+      "name": "Frost Star Ring (Sương Tinh Giới)"
+    },
+    "bt-glacier-bastion-plate": {
+      "name": "Glacier Bastion Plate (Băng Bích Lũy Giáp)"
+    },
+    "bt-glazed-frost-sword": {
+      "name": "Glazed Frost (Lưu Ly Sương Kiếm)"
+    },
+    "bt-ice-hole-blade": {
+      "name": "Ice-Hole Blade (Băng Huyệt Đao)"
+    },
+    "bt-ice-knot-needle": {
+      "name": "Ice Knot Needle (Băng Kết Châm)"
+    },
+    "bt-ink-frost-robe": {
+      "name": "Ink-Frost Robe (Mặc Sương Bào)"
+    },
+    "bt-jade-vessel": {
+      "name": "Jade Vessel of the Ice Heart (Băng Tâm Ngọc Hồ)"
+    },
+    "bt-last-order-seal": {
+      "name": "Seal of the Last Order (Di Mệnh Ấn)"
+    },
+    "bt-locust-lid-shield": {
+      "name": "Locust-Wood Lid (Hòe Mộc Cái)"
+    },
+    "bt-locust-shade-seal": {
+      "name": "Seal of the Hundred and Eight Nodes (Bách Bát Tiết Ấn)"
+    },
+    "bt-pavilion-frost-seal": {
+      "name": "Frost Seal of the Pavilion (Băng Tâm Các Sương Ấn)"
+    },
+    "bt-plum-father-cape": {
+      "name": "Cape of Phó Thanh Mai (Thanh Mai Phi Phong)"
+    },
+    "bt-red-plum": {
+      "name": "Red Plum (Hồng Mai Kiếm)"
+    },
+    "bt-river-ice-gourd": {
+      "name": "River Ice Gourd (Giang Băng Hồ)"
+    },
+    "bt-seal-oil-coat": {
+      "name": "Seal-Oil Coat (Hải Báo Du Giáp)"
+    },
+    "bt-snow-step-sword": {
+      "name": "Snow Step (Tuyết Bộ Kiếm)"
+    },
+    "bt-white-plum": {
+      "name": "White Plum (Bạch Mai Kiếm)"
+    },
+    "bt-winter-robe": {
+      "name": "The Winter Robe (Hàn Y)"
+    },
+    "bth-claw-king-shell": {
+      "name": "Shell of the Claw King (Ngao Vương Thuẫn)"
+    },
+    "bth-crossing-lamp": {
+      "name": "Stern Lamp of the Crossing (Độ Đầu Đăng)"
+    },
+    "bth-ferry-token-ring": {
+      "name": "Ferry Token Ring (Độ Bài Giới)"
+    },
+    "bth-following-wind-fan": {
+      "name": "Fan of the Following Wind (Thuận Phong Phiến)"
+    },
+    "bth-phieu-bong-tide-mirror": {
+      "name": "Tide Mirror of Phiêu Bồng (Phiêu Bồng Triều Kính)"
+    },
+    "bth-shell-gatherer-robe": {
+      "name": "Shell-Gatherer's Robe (Bối Sa Bào)"
+    },
+    "bth-strait-crossing-coat": {
+      "name": "Coat of the Strait Crossing (Độ Hải Bào)"
+    },
+    "bvc-blue-luan-whistle": {
+      "name": "Blue Luan Whistle (Thanh Loan Địch)"
+    },
+    "bvc-moulted-feather-fan": {
+      "name": "Fan of Moulted Feathers (Thoái Vũ Phiến)"
+    },
+    "bvc-ninety-nine-feather-fan": {
+      "name": "Fan of Ninety-Nine Feathers (Cửu Thập Cửu Vũ Phiến)"
+    },
+    "cc-crane-down-robe": {
+      "name": "Robe of Crane Down (Hạc Nhung Bào)"
+    },
+    "cc-green-field-bell": {
+      "name": "Green Field Bell (Thanh Điền Linh)"
+    },
+    "cc-winter-terrace-cloak": {
+      "name": "Winter Terrace Cloak (Đông Đài Sưởng)"
+    },
+    "chc-first-weave-robe": {
+      "name": "Robe of the First Weave (Sơ Chức Bào)"
+    },
+    "chc-red-cloud-shuttle": {
+      "name": "Red Cloud Shuttle (Xích Hà Toa)"
+    },
+    "chc-season-woven-robe": {
+      "name": "Season-Woven Robe (Quý Chức Bào)"
+    },
+    "ck-counterweight-coin": {
+      "name": "Counterweight Coin (Đối Trọng Tiền)"
+    },
+    "ck-hallmark-seal": {
+      "name": "Hallmark Seal (Kim Ấn)"
+    },
+    "ck-house-weight": {
+      "name": "The House Weight (Các Cân)"
+    },
+    "ck-hundred-fold-crucible": {
+      "name": "Hundred-Fold Crucible (Bách Luyện Lô)"
+    },
+    "ck-refiner-robe": {
+      "name": "Robe of the Refiner (Luyện Kim Bào)"
+    },
+    "cl-captains-ring": {
+      "name": "Lost Captain's Ring (Thất Thuyền Chủ Giới)"
+    },
+    "cl-east-pillar-shield": {
+      "name": "East Pillar Shield (Đông Trụ Thuẫn)"
+    },
+    "cl-fathers-rope-knot": {
+      "name": "Father's Rope Knot (Phụ Thằng Kết)"
+    },
+    "cl-first-sheaf-bell": {
+      "name": "First Sheaf Bell (Đầu Hòa Chung)"
+    },
+    "cl-flood-year-coat": {
+      "name": "Flood-Year Coat (Hồng Niên Giáp)"
+    },
+    "cl-golden-reeling-needle": {
+      "name": "Golden Reeling Needle (Kim Trừu Châm)"
+    },
+    "cl-granary-seal": {
+      "name": "Granary Seal of Phong Đăng (Phong Đăng Thương Ấn)"
+    },
+    "cl-keystone-toll-seal": {
+      "name": "Keystone Toll Seal (Thu Kiều Ấn)"
+    },
+    "cl-locust-dye-robe": {
+      "name": "Locust-Dye Robe (Hòe Nhiễm Bào)"
+    },
+    "cl-misty-wave-mirror": {
+      "name": "Misty Wave Mirror (Yên Ba Kính)"
+    },
+    "cl-mulberry-thimble": {
+      "name": "Mulberry Thimble (Tang Điền Đỉnh)"
+    },
+    "cl-old-locust-seal": {
+      "name": "Old Locust Seal (Lão Hòe Ấn)"
+    },
+    "cl-returning-ink-pendant": {
+      "name": "Returning Ink Pendant (Quy Mặc Bội)"
+    },
+    "cl-seed-store-gourd": {
+      "name": "Seed-Store Gourd (Tàng Chủng Hồ)"
+    },
+    "cl-swallow-hall-fan": {
+      "name": "Swallow Hall Fan (Yến Đường Phiến)"
+    },
+    "cl-ta-hall-seal": {
+      "name": "Hall Seal of the Tạ (Tạ Đường Ấn)"
+    },
+    "cl-white-sand-robe": {
+      "name": "White Sands Robe (Bạch Sa Bào)"
+    },
+    "ct-armillary-ring": {
+      "name": "Ring of the Armillary (Tuyền Cơ Hoàn)"
+    },
+    "ct-dipper-array-flag": {
+      "name": "Flag of the Turning Dipper (Chuyển Đẩu Trận Kỳ)"
+    },
+    "ct-ecliptic-flag": {
+      "name": "Flag of the Ecliptic (Hoàng Đạo Kỳ)"
+    },
+    "ct-prioress-robe": {
+      "name": "Robe of the Armillary Keeper (Tuyền Cơ Bào)"
+    },
+    "ct-star-lake-mirror": {
+      "name": "Mirror of the Star-Fallen Lake (Tinh Lạc Kính)"
+    },
+    "cv-abbess-rain-robe": {
+      "name": "Robe of the Rain Abbess (Đảo Vũ Bào)"
+    },
+    "cv-rain-calling-banner": {
+      "name": "Banner That Calls the Grain Rain (Đảo Vũ Phan)"
+    },
+    "cv-season-seal": {
+      "name": "Seal of the Twenty-Four Seasons (Tiết Khí Ấn)"
+    },
+    "cv-seed-rice-gourd": {
+      "name": "Gourd of Seed Rice (Chủng Mễ Hồ Lô)"
+    },
+    "dm-bitter-well-gourd": {
+      "name": "The Bitter Well Gourd (Khổ Tỉnh Hồ Lô)"
+    },
+    "dm-black-wind-sabre": {
+      "name": "Black Wind Sabre (Hắc Phong Đao)"
+    },
+    "dm-blood-red-robe": {
+      "name": "The Blood-Red Robe (Huyết Y)"
+    },
+    "dm-blood-seal": {
+      "name": "The Blood-Ink Seal of Mặc (Mặc Thị Huyết Ấn)"
+    },
+    "dm-borrowed-wick-lamp": {
+      "name": "Lamp of Borrowed Wicks (Tá Tâm Đăng)"
+    },
+    "dm-cave-orchid-pendant": {
+      "name": "Cave Orchid Pendant (U Lan Bội)"
+    },
+    "dm-cracked-bell": {
+      "name": "The Cracked Bell of Đồng Sơn (Đồng Sơn Tàn Chung)"
+    },
+    "dm-ink-grinder-robe": {
+      "name": "Ink-Grinder's Robe (Ma Mặc Bào)"
+    },
+    "dm-ink-needle": {
+      "name": "The Ink-Drawing Needle (Thủ Mặc Châm)"
+    },
+    "dm-karst-lamp": {
+      "name": "Lamp of the Karst Children (Thạch Động Đăng)"
+    },
+    "dm-pedlar-robe": {
+      "name": "Pedlar's Robe (Hành Thương Bào)"
+    },
+    "dm-sons-lamp": {
+      "name": "A Mother's Lamp (Từ Mẫu Đăng)"
+    },
+    "dq-felt-rider-coat": {
+      "name": "Felt Rider's Coat (Chiên Kỵ Giáp)"
+    },
+    "dq-gamblers-ember-ring": {
+      "name": "Gambler's Ember Ring (Đổ Hỏa Giới)"
+    },
+    "dq-lost-silver-tally": {
+      "name": "Tally of the Lost Silver (Thất Ngân Bài)"
+    },
+    "dq-night-glow-cup": {
+      "name": "The First Night-Glow Cup (Dạ Quang Bôi)"
+    },
+    "dq-night-sabre": {
+      "name": "Night Sabre (Dạ Đao)"
+    },
+    "dq-red-feather-sabre": {
+      "name": "Red Feather (Xích Linh Đao)"
+    },
+    "earth-boulder-ring-mail": {
+      "name": "Boulder-Ring Mail (Cự Thạch Hoàn Giáp)"
+    },
+    "earth-boundary-flag": {
+      "name": "Boundary Flag of the Field Lord (Điền Chủ Giới Kỳ)"
+    },
+    "earth-clay-seal-ring": {
+      "name": "Clay Seal Ring (Nê Ấn Giới)"
+    },
+    "earth-deep-carrier-ring": {
+      "name": "Deep Carrier Ring (Thâm Tải Giới)"
+    },
+    "earth-dust-veil-robe": {
+      "name": "Robe of Settling Dust (Trần Lạc Đạo Bào)"
+    },
+    "earth-mountain-mooring-anchor": {
+      "name": "Mountain-Mooring Anchor (Hệ Sơn Mao)"
+    },
+    "earth-mountain-pressing-seal": {
+      "name": "Mountain-Pressing Seal (Áp Sơn Ấn)"
+    },
+    "earth-quarryman-pick": {
+      "name": "Quarryman's Pick (Thạch Công Phủ)"
+    },
+    "earth-remembering-stone-pendant": {
+      "name": "Pendant of the Remembering Stone (Thạch Ký Bội)"
+    },
+    "earth-slow-sand-needle": {
+      "name": "Slow-Sand Needle (Hoãn Sa Châm)"
+    },
+    "earth-stone-debt-necklace": {
+      "name": "Necklace of Stone Debt (Thạch Trái Liên)"
+    },
+    "earth-unmoving-gate-shield": {
+      "name": "Unmoving Gate Shield (Bất Động Môn Thuẫn)"
+    },
+    "fire-ashen-phoenix-fan": {
+      "name": "Ashen Phoenix Fan (Tro Phượng Phiến)"
+    },
+    "fire-blood-kindling-ring": {
+      "name": "Ring of Blood Kindling (Huyết Dẫn Giới)"
+    },
+    "fire-cinder-ring": {
+      "name": "Cinder Ring (Hỏa Tẫn Giới)"
+    },
+    "fire-cinder-steel-mail": {
+      "name": "Cindersteel Mail (Tẫn Thiết Giáp)"
+    },
+    "fire-ember-fan": {
+      "name": "Ember Fan (Tàn Hỏa Phiến)"
+    },
+    "fire-furnace-mouth-gourd": {
+      "name": "Furnace-Mouth Gourd (Lô Khẩu Hồ Lô)"
+    },
+    "fire-hearth-ember-ring": {
+      "name": "Ring of the Fed Hearth (Dưỡng Lô Giới)"
+    },
+    "fire-hearth-keeper-pendant": {
+      "name": "Hearth-Keeper Pendant (Thủ Lô Bội)"
+    },
+    "fire-long-ember-censer": {
+      "name": "Long-Ember Censer (Trường Tàn Hương Lô)"
+    },
+    "fire-phoenix-plume-armour": {
+      "name": "Phoenix Plume Armour (Phượng Vũ Giáp)"
+    },
+    "fire-red-sun-seal": {
+      "name": "Red Sun Seal (Hồng Nhật Ấn)"
+    },
+    "fire-smouldering-robe": {
+      "name": "Smouldering Robe (Âm Hỏa Đạo Bào)"
+    },
+    "fire-undying-ember-lantern": {
+      "name": "Undying Ember Lantern (Bất Diệt Tàn Đăng)"
+    },
+    "force-chaos-ash-to-void-pendant": {
+      "name": "Ash-to-Void Pendant (Hôi Hư Bội)"
+    },
+    "force-chaos-drain-signet": {
+      "name": "Draining Signet (Hấp Khí Giới)"
+    },
+    "force-chaos-foreclosure-seal": {
+      "name": "Seal of Foreclosure (Tịch Biên Ấn)"
+    },
+    "force-chaos-hollow-bell": {
+      "name": "Hollow Bell (Không Chung)"
+    },
+    "force-chaos-hollow-ring": {
+      "name": "Hollow Ring (Không Giới)"
+    },
+    "force-chaos-hollow-robe": {
+      "name": "Hollow Robe (Không Y)"
+    },
+    "force-chaos-last-bargain-locket": {
+      "name": "Locket of the Last Bargain (Tuyệt Khế Bội)"
+    },
+    "force-chaos-ledger-branding-iron": {
+      "name": "Ledger Branding Iron (Phế Trướng Lạc Thiết)"
+    },
+    "force-chaos-ledger-murmur-pendant": {
+      "name": "Ledger-Murmur Pendant (Phế Thanh Bội)"
+    },
+    "force-chaos-ledger-seal": {
+      "name": "Balance-Sheet Seal (Kết Toán Ấn)"
+    },
+    "force-chaos-null-plate": {
+      "name": "Null Plate (Hư Giáp)"
+    },
+    "force-chaos-open-vein-ring": {
+      "name": "Ring of the Open Vein (Khai Mạch Giới)"
+    },
+    "force-chaos-primordial-mirror": {
+      "name": "Mirror of Primordial Chaos (Hỗn Nguyên Kính)"
+    },
+    "force-chaos-shock-zither": {
+      "name": "Shock-Wave Zither (Chấn Ba Cầm)"
+    },
+    "general-bulwark-shield": {
+      "name": "Bulwark of the Road (Lộ Trình Thuẫn)"
+    },
+    "general-five-phase-flag": {
+      "name": "Five-Phase Flag (Ngũ Hành Kỳ)"
+    },
+    "general-heaven-purchasing-coin": {
+      "name": "Heaven-Purchasing Coin (Mãi Thiên Tiền)"
+    },
+    "general-hundred-patch-armour": {
+      "name": "Hundred-Patch Armour (Bách Nạp Giáp)"
+    },
+    "general-long-road-robe": {
+      "name": "Long-Road Robe (Trường Lộ Bào)"
+    },
+    "general-mirror-of-second-seat": {
+      "name": "Mirror of the Second Seat (Nhị Tòa Kính)"
+    },
+    "general-pilgrim-sword": {
+      "name": "Pilgrim's Flying Sword (Hành Hương Phi Kiếm)"
+    },
+    "general-seekers-pendant": {
+      "name": "Seeker's Pendant (Tầm Đạo Bội)"
+    },
+    "general-stitchwind-needles": {
+      "name": "Stitchwind Needles (Phùng Phong Châm)"
+    },
+    "general-talisman-bearer-ring": {
+      "name": "Talisman-Bearer's Ring (Phù Sứ Giới)"
+    },
+    "general-waking-lantern": {
+      "name": "Lantern of Waking (Tỉnh Mộng Đăng)"
+    },
+    "general-wayfarer-ring": {
+      "name": "Wayfarer's Ring (Hành Lữ Giới)"
+    },
+    "hc-canopy-furnace": {
+      "name": "Canopy Furnace (Hoa Cái Lô)"
+    },
+    "hc-cinnabar-robe": {
+      "name": "Cinnabar-Stained Robe (Chu Sa Bào)"
+    },
+    "hc-fume-censer": {
+      "name": "Censer of the Sealed Room (Phong Thất Lô)"
+    },
+    "hc-nine-cycle-gourd": {
+      "name": "Nine-Cycle Gourd (Cửu Chuyển Hồ Lô)"
+    },
+    "hc-sulphur-fan": {
+      "name": "Sulphur Fan (Lưu Hoàng Phiến)"
+    },
+    "hd-gracious-door-fan": {
+      "name": "Fan of the Gracious Door (Nhã Môn Phiến)"
+    },
+    "hd-longing-gourd": {
+      "name": "Gourd of Longing (Tương Tư Hồ Lô)"
+    },
+    "hd-phi-hong": {
+      "name": "Phi Hồng, Flying Red (Phi Hồng Kiếm)"
+    },
+    "hd-red-bean-robe": {
+      "name": "Robe of Red Beans (Hồng Đậu Bào)"
+    },
+    "hd-second-cup-pot": {
+      "name": "Pot of the Second Cup (Đệ Nhị Bôi Hồ)"
+    },
+    "hd-toadwood-ring": {
+      "name": "Toad-Wood Ring (Thiềm Mộc Nhẫn)"
+    },
+    "hd-trellis-needles": {
+      "name": "Bean-Trellis Needles (Đậu Giá Châm)"
+    },
+    "hlm-asking-axe": {
+      "name": "The Asking Axe (Vấn Thụ Phủ)"
+    },
+    "hlm-first-light-heart": {
+      "name": "Heart of First Light (Sơ Hiểu Tâm Mộc)"
+    },
+    "hlm-lead-raft-banner": {
+      "name": "Banner of the Lead Raft (Đầu Phiệt Kỳ)"
+    },
+    "hlm-white-wax-robe": {
+      "name": "White-Wax Warden's Robe (Bạch Lạp Bào)"
+    },
+    "hlo-coal-carrier-ring": {
+      "name": "Coal-Carrier's Ring (Đảm Thán Giới)"
+    },
+    "hlo-first-snow-jacket": {
+      "name": "The First Snow Jacket (Sơ Tuyết Giáp)"
+    },
+    "hlo-nine-year-ember": {
+      "name": "Nine-Year Ember (Cửu Niên Tẫn)"
+    },
+    "hlo-snow-melt-gourd": {
+      "name": "Snow-Melt Gourd (Tuyết Thủy Hồ)"
+    },
+    "hlo-steam-censer": {
+      "name": "Steam Censer (Chưng Khí Lô)"
+    },
+    "hlo-whale-road-spear": {
+      "name": "Whale Road Spear (Kình Lộ Mâu)"
+    },
+    "hn-frost-lotus-pin": {
+      "name": "Frost-Lotus Pin of Kiều Băng Liên (Băng Liên Trâm)"
+    },
+    "hn-moon-fish-lantern": {
+      "name": "Moon-Fish Lantern (Nguyệt Ngư Đăng)"
+    },
+    "hn-nacre-robe": {
+      "name": "Nacre Robe of Trầm Bích (Trầm Bích Trân Bào)"
+    },
+    "hn-tuyet-loc-fist-pearl": {
+      "name": "Fist Pearl of Tuyết Lộc (Tuyết Lộc Quyền Châu)"
+    },
+    "hs-between-the-notes-flute": {
+      "name": "Flute Between the Notes (Âm Gian Địch)"
+    },
+    "hs-blazing-sun-fan": {
+      "name": "Blazing Sun Fan (Diễm Dương Phiến)"
+    },
+    "hs-crane-bone-pendant": {
+      "name": "Crane-Bone Pendant (Hạc Cốt Bội)"
+    },
+    "hs-fifth-month-plum": {
+      "name": "Plum of the Fifth Month (Ngũ Nguyệt Mai)"
+    },
+    "hs-lone-crane": {
+      "name": "Lone Crane (Cô Hạc)"
+    },
+    "hs-mirror-of-seas-and-fields": {
+      "name": "Mirror of Seas and Fields (Thương Tang Kính)"
+    },
+    "hs-north-wind-breath": {
+      "name": "North-Wind Breath (Sóc Khí)"
+    },
+    "hs-pool-bell": {
+      "name": "Bell of the Still Pool (Đàm Ảnh Chung)"
+    },
+    "hs-purple-smoke-furnace": {
+      "name": "Purple Smoke Furnace (Tử Yên Lô)"
+    },
+    "hs-quy-khu-vase": {
+      "name": "Vase of the Abyss (Quy Khư Bình)"
+    },
+    "hs-scorched-robe": {
+      "name": "His Master's Scorched Robe (Tiêu Sư Bào)"
+    },
+    "hs-threadbare-robe": {
+      "name": "Threadbare Robe (Lam Lũ Bào)"
+    },
+    "hs-unmoving-hour-bead": {
+      "name": "Bead of the Unmoving Hour (Bất Động Thời Châu)"
+    },
+    "ht-dipper-talisman-seal": {
+      "name": "Dipper Talisman Seal (Bắc Đẩu Phù Ấn)"
+    },
+    "ht-rainfast-ink-gourd": {
+      "name": "Gourd of Rainfast Ink (Bất Tẩy Mặc Hồ)"
+    },
+    "ht-silver-candle": {
+      "name": "The Silver Candle (Ngân Chúc Đăng)"
+    },
+    "ice-black-ledger-mirror": {
+      "name": "Black Ledger Mirror (Huyền Trướng Kính)"
+    },
+    "ice-deep-freeze-ring": {
+      "name": "Deep Freeze Ring (Thâm Đống Giới)"
+    },
+    "ice-glacier-plate": {
+      "name": "Glacier Plate (Băng Xuyên Giáp)"
+    },
+    "ice-hoarfrost-fan": {
+      "name": "Hoarfrost Fan (Sương Phiến)"
+    },
+    "ice-hoarfrost-needle": {
+      "name": "Hoarfrost Needle (Sương Châm)"
+    },
+    "ice-hoarfrost-tide-shield": {
+      "name": "Hoarfrost Tide Shield (Sương Triều Thuẫn)"
+    },
+    "ice-moonrime-sword": {
+      "name": "Moonrime Flying Sword (Nguyệt Sương Phi Kiếm)"
+    },
+    "ice-rimed-band": {
+      "name": "Rimed Band (Sương Giới)"
+    },
+    "ice-sleeping-marrow-pendant": {
+      "name": "Sleeping Marrow Pendant (Miên Tủy Bội)"
+    },
+    "ice-stilled-thread-needle": {
+      "name": "Stilled Thread Needle (Đình Tuyến Châm)"
+    },
+    "ice-winter-toll-seal": {
+      "name": "Winter Toll Seal (Đông Toán Ấn)"
+    },
+    "ld-ferry-master-oilskin": {
+      "name": "Ferry Master's Oilskin (Độ Chủ Du Giáp)"
+    },
+    "ld-first-fleet-anchor": {
+      "name": "Anchor of the First Fleet (Sơ Hạm Mao)"
+    },
+    "ld-last-white-sail": {
+      "name": "The Last White Sail (Bạch Phàm Kỳ)"
+    },
+    "ld-nine-bend-toll-seal": {
+      "name": "Toll Seal of the Nine Bends (Cửu Khúc Quan Ấn)"
+    },
+    "lg-ice-hook": {
+      "name": "Ice Hook (Băng Câu)"
+    },
+    "lg-old-sitter-gourd": {
+      "name": "Old Sitter's Gourd (Lão Tọa Hồ)"
+    },
+    "lg-river-bottom-stone": {
+      "name": "River-Bottom Stone (Giang Để Thạch)"
+    },
+    "lg-sitting-robe": {
+      "name": "Ice-Hole Sitting Robe (Băng Huyệt Tọa Bào)"
+    },
+    "lg-snow-cape": {
+      "name": "Snow Cape of the Old Sitter (Tuyết Thoa)"
+    },
+    "lh-bolt-ice-bell": {
+      "name": "Bell of the Frozen Bolt (Ngưng Lôi Chung)"
+    },
+    "lh-cloud-bridge-flags": {
+      "name": "Cloud Bridge Flags (Vân Kiều Kỳ)"
+    },
+    "lh-cold-geese-sword": {
+      "name": "Cold Geese Sword (Hàn Nhạn Kiếm)"
+    },
+    "lh-crane-shoal-seal": {
+      "name": "Crane Shoal Prize Seal (Hạc Đinh Ấn)"
+    },
+    "lh-dao-sa-ferry-coat": {
+      "name": "Đào Sa Ferry Coat (Đào Sa Độ Y)"
+    },
+    "lh-dao-sa-nail-needles": {
+      "name": "Đào Sa Nail Needles (Đào Sa Đinh Châm)"
+    },
+    "lh-eight-marks-robe": {
+      "name": "Envoy's Robe of Eight Marks (Bát Ấn Sứ Bào)"
+    },
+    "lh-empty-frost-scabbard": {
+      "name": "Empty Frost Scabbard (Thanh Sương Không Sao)"
+    },
+    "lh-evening-glow-brush": {
+      "name": "Evening-Glow Brush (Vãn Hà Bút)"
+    },
+    "lh-evening-market-fan": {
+      "name": "Fan of the Evening Market (Vãn Thị Phiến)"
+    },
+    "lh-fathers-copper": {
+      "name": "Father's Copper (Phụ Đồng Tiền)"
+    },
+    "lh-geese-hall-war-coat": {
+      "name": "War Coat of the Geese Hall (Nhạn Đường Chiến Bào)"
+    },
+    "lh-gorge-anchor-seal": {
+      "name": "Gorge Anchor Seal (Hạp Mao Ấn)"
+    },
+    "lh-grey-felt-watch-coat": {
+      "name": "Watch-Coat of Grey Felt (Hôi Chiên Thủ Bào)"
+    },
+    "lh-grey-sisters-beads": {
+      "name": "Grey Sisters' Beads (Hôi Ni Châu)"
+    },
+    "lh-grey-walk-sword": {
+      "name": "Grey-Walk Sword (Hôi Hành Kiếm)"
+    },
+    "lh-last-ferry-anchor": {
+      "name": "Anchor of the Last Ferry (Mạt Độ Mao)"
+    },
+    "lh-lone-duck-ring": {
+      "name": "Lone Duck Ring (Cô Vụ Giới)"
+    },
+    "lh-miasma-edge-veil": {
+      "name": "Veil of the Miasma's Edge (Chướng Biên Sa)"
+    },
+    "lh-miasma-watch-lantern": {
+      "name": "Lantern of the Miasma Watch (Thủ Chướng Đăng)"
+    },
+    "lh-miners-gate-coat": {
+      "name": "Miner's Coat of the Gate (Khoáng Phu Bào)"
+    },
+    "lh-pear-branch-sword": {
+      "name": "Pear Branch (Lê Chi Kiếm)"
+    },
+    "lh-red-maple-gourd": {
+      "name": "Red Maple Gourd (Hồng Phong Hồ Lô)"
+    },
+    "lh-ruin-warden-anchor": {
+      "name": "Anchor of the Ruin Warden (Phế Thành Mao)"
+    },
+    "lh-scribes-reed-brush": {
+      "name": "Scribe's Reed Brush (Lô Bút)"
+    },
+    "lh-shell-coin-ring": {
+      "name": "Shell-Coin Ring (Bối Tiền Giới)"
+    },
+    "lh-snow-veil-robe": {
+      "name": "Snow Veil Robe (Tuyết Sa Đạo Bào)"
+    },
+    "lh-stern-lamp": {
+      "name": "Stern Lamp of the Evening Boats (Vãn Chu Đăng)"
+    },
+    "lh-sunset-cloud-robe": {
+      "name": "Robe of the Drifting Glow (Lạc Hà Bào)"
+    },
+    "lh-sunset-cloud-seal": {
+      "name": "Sunset Cloud Seal (Lạc Hà Ấn)"
+    },
+    "lh-thanh-suong": {
+      "name": "Thanh Sương, Blue Frost (Thanh Sương Kiếm)"
+    },
+    "lh-treasury-wall-armour": {
+      "name": "Treasury Wall Armour (Khố Bích Giáp)"
+    },
+    "lh-tu-dien": {
+      "name": "Tử Điện, Purple Lightning (Tử Điện Kiếm)"
+    },
+    "lh-van-gian-miner-lamp": {
+      "name": "Miner's Lamp of Vân Gian (Vân Gian Khoáng Đăng)"
+    },
+    "lh-vo-dinh-tally": {
+      "name": "Vô Định Tally (Vô Định Trù)"
+    },
+    "ln-bark-hide-vest": {
+      "name": "Bark-Hide Vest (Thụ Bì Giáp)"
+    },
+    "ln-ember-pendant": {
+      "name": "Ember Pendant (Hỏa Tẫn Bội)"
+    },
+    "ln-frost-digger-coat": {
+      "name": "Frost-Digger's Coat (Quật Sương Bào)"
+    },
+    "ln-lock-breaker-seal": {
+      "name": "Seal for Old Locks (Phá Tỏa Ấn)"
+    },
+    "ln-lynx-bone-axe": {
+      "name": "Lynx-Bone Axe (Linh Miêu Cốt Phủ)"
+    },
+    "ln-lynx-pelt-armour": {
+      "name": "Lynx-Pelt Armour (Linh Miêu Bì Giáp)"
+    },
+    "ln-old-bronze-lamp": {
+      "name": "Old Bronze Lamp (Cổ Đồng Đăng)"
+    },
+    "ln-pine-felling-axe": {
+      "name": "Pine-Felling Axe (Phạt Tùng Phủ)"
+    },
+    "ln-robber-ring": {
+      "name": "Ring of the Bobtail Chief (Đoản Vĩ Trại Hoàn)"
+    },
+    "ln-thawing-brazier": {
+      "name": "Thawing Brazier (Giải Băng Lô)"
+    },
+    "ls-arrow-scarred-armour": {
+      "name": "Arrow-Scarred Armour (Tiễn Ngân Giáp)"
+    },
+    "ls-black-wind-hook": {
+      "name": "Black Wind Hook (Hắc Phong Câu)"
+    },
+    "ls-door-shield": {
+      "name": "Shield of the Ruin Door (Phế Môn Thuẫn)"
+    },
+    "ls-false-cloud-seal": {
+      "name": "False Cloud Seal (Ngụy Vân Ấn)"
+    },
+    "ls-ferry-anchor": {
+      "name": "Ferry Stone (Độ Thạch Mao)"
+    },
+    "ls-folded-map-robe": {
+      "name": "Robe of Folded Maps (Điệp Đồ Bào)"
+    },
+    "ls-miasma-veil-robe": {
+      "name": "Robe of the Miasma Veil (Chướng Sa Bào)"
+    },
+    "ls-snare-wire-coins": {
+      "name": "Snare-Wire Coins (Liệp Sách Tiền)"
+    },
+    "ls-thu-am-goat-bell": {
+      "name": "Thụ Âm Goat Bell (Thụ Âm Dương Linh)"
+    },
+    "ls-thunder-pendant": {
+      "name": "Ridge-Thunder Pendant (Lĩnh Lôi Bội)"
+    },
+    "ls-thuy-khau-stern-lamp": {
+      "name": "Stern Lamp of Thủy Khẩu (Thủy Khẩu Vĩ Đăng)"
+    },
+    "ls-unlit-sail": {
+      "name": "Unlit Sail (Vô Đăng Phàm)"
+    },
+    "ls-white-wind-hook": {
+      "name": "White Wind Hook (Bạch Phong Câu)"
+    },
+    "ltp-cellar-leather": {
+      "name": "Cellar Leather (Hầm Tửu Giáp)"
+    },
+    "ltp-cut-wine-cask": {
+      "name": "Cask of the Cut Wine (Đoái Tửu Hồ)"
+    },
+    "ltp-hundred-jar-seal": {
+      "name": "Seal of the Hundred Jars (Bách Úng Ấn)"
+    },
+    "ltp-red-dawn-robe": {
+      "name": "Robe of the Red Dawn (Triêu Hà Bào)"
+    },
+    "ltp-sweet-dew-needles": {
+      "name": "Sweet Dew Needles (Cam Lộ Châm)"
+    },
+    "ltp-sweet-spring-cup": {
+      "name": "Cup of the Sweet Spring (Cam Tuyền Hồ)"
+    },
+    "metal-armoury-banner": {
+      "name": "Armoury Banner (Binh Khí Kỳ)"
+    },
+    "metal-black-nail-needle": {
+      "name": "Black-Nail Needle (Hắc Đinh Châm)"
+    },
+    "metal-blood-seasoned-whetstone": {
+      "name": "Blood-Seasoned Whetstone (Huyết Tẩm Ma Thạch)"
+    },
+    "metal-bronze-peal-bell": {
+      "name": "Bronze Peal Bell (Đồng Chung Hộ)"
+    },
+    "metal-clear-mind-jade": {
+      "name": "Clear-Mind Jade (Minh Tâm Ngọc Bội)"
+    },
+    "metal-copper-sling-coin": {
+      "name": "Copper Sling Coin (Đồng Tiền Tiêu)"
+    },
+    "metal-earthbind-anchor": {
+      "name": "Earthbind Anchor (Phược Địa Mao)"
+    },
+    "metal-giantfall-ring": {
+      "name": "Giantfall Ring (Đồ Cự Giới)"
+    },
+    "metal-heaven-minted-coin": {
+      "name": "Heaven-Minted Coin (Thiên Đúc Tiền Tiêu)"
+    },
+    "metal-hundred-edge-flying-sword": {
+      "name": "Hundred-Edge Flying Sword (Bách Nhận Phi Kiếm)"
+    },
+    "metal-iron-temper-ring": {
+      "name": "Iron Temper Ring (Thiết Thối Giới)"
+    },
+    "metal-ironwall-plate": {
+      "name": "Ironwall Plate (Thiết Bích Giáp)"
+    },
+    "metal-ninth-bell-ring": {
+      "name": "Ninth-Bell Ring (Cửu Chung Giới)"
+    },
+    "metal-ring-of-returning-edge": {
+      "name": "Ring of the Returning Edge (Phong Hồi Giới)"
+    },
+    "metal-tortoise-scale-armour": {
+      "name": "Tortoise-Scale Armour (Quy Lân Giáp)"
+    },
+    "metal-whetstone-jade-pendant": {
+      "name": "Whetstone Jade Pendant (Thạch Mài Ngọc Bội)"
+    },
+    "metal-woodsplitter-axe": {
+      "name": "Woodsplitter Axe (Phách Mộc Phủ)"
+    },
+    "mf-apricot-gourd": {
+      "name": "Apricot-Wood Gourd (Hạnh Mộc Hồ)"
+    },
+    "mf-azure-ring": {
+      "name": "Azure Ring (Thanh Hoàn)"
+    },
+    "mf-carried-array-flag": {
+      "name": "Flag of the Carried Array (Huề Trận Kỳ)"
+    },
+    "mf-clinic-pendant": {
+      "name": "Clinic Jade (Y Quán Ngọc)"
+    },
+    "mf-fog-bell": {
+      "name": "Fog Bell of Yên Ba (Yên Ba Vụ Chung)"
+    },
+    "mf-golden-valley-coin": {
+      "name": "Golden Valley Counting Coin (Kim Cốc Toán Tiền)"
+    },
+    "mf-golden-valley-seal": {
+      "name": "Golden Valley Ledger Seal (Kim Cốc Trướng Ấn)"
+    },
+    "mf-green-pearl": {
+      "name": "Green Pearl (Lục Châu)"
+    },
+    "mf-hull-armour": {
+      "name": "Hull-Plank Armour (Thuyền Bản Giáp)"
+    },
+    "mf-listening-bronze-mirror": {
+      "name": "Listening Bronze Mirror (Thính Kim Kính)"
+    },
+    "mf-loom-of-letters-seal": {
+      "name": "Loom of Letters Seal (Văn Cơ Ấn)"
+    },
+    "mf-losing-hand-ring": {
+      "name": "Ring of the Losing Hand (Thua Thủ Hoàn)"
+    },
+    "mf-paid-shield": {
+      "name": "Shield of the Paid Stand (Thuê Thủ Thuẫn)"
+    },
+    "mf-peach-spring-painting": {
+      "name": "Peach Spring Painting (Đào Nguyên Đồ)"
+    },
+    "mf-pigment-gourd": {
+      "name": "Gourd of Ground Vermilion (Chu Phấn Hồ)"
+    },
+    "mf-pledge-coin": {
+      "name": "Coin Bought at a Tenth (Thập Nhất Tiền)"
+    },
+    "mf-scorched-cloud-seal": {
+      "name": "Scorched Cloud Seal (Tiêu Vân Ấn)"
+    },
+    "mf-sea-crossing-anchor": {
+      "name": "Sea-Crossing Anchor (Tế Hải Mao)"
+    },
+    "mf-second-spring-needles": {
+      "name": "Second Spring Needles (Hồi Xuân Châm)"
+    },
+    "mf-surety-jade": {
+      "name": "Surety Jade (Bảo Chứng Ngọc)"
+    },
+    "mf-tu-house-ring": {
+      "name": "Ring of Fair Weights (Công Xứng Hoàn)"
+    },
+    "mf-tu-house-robe": {
+      "name": "Robe of the Counting House (Toán Phòng Bào)"
+    },
+    "mf-vault-robe": {
+      "name": "Robe of the Buried Vault (Mai Khố Bào)"
+    },
+    "mf-vermilion-azure-censer": {
+      "name": "Vermilion-Azure Censer (Đan Thanh Lô)"
+    },
+    "mf-way-out-knot": {
+      "name": "Way-Out Knot (Xuất Lộ Kết)"
+    },
+    "ml-answering-bell": {
+      "name": "Little Answering Bell (Ứng Hưởng Linh)"
+    },
+    "ml-jade-pendants": {
+      "name": "Jade Pendants (Bội Ngọc)"
+    },
+    "ml-lam-ngoc-chip": {
+      "name": "Lam Ngọc Jade Chip (Lam Ngọc Bội)"
+    },
+    "ml-luan-bell": {
+      "name": "Singing Luan Bell (Minh Loan Linh)"
+    },
+    "ml-ringing-rite-robe": {
+      "name": "Robe of the Ringing Rite (Minh Lễ Bào)"
+    },
+    "ml-winter-crack": {
+      "name": "The Winter Crack (Đông Liệt Chung)"
+    },
+    "mv-cloud-herding-lance": {
+      "name": "Cloud-Herding Lance (Mục Vân Mâu)"
+    },
+    "mv-dap-van-bridle-ring": {
+      "name": "Bridle Ring of Đạp Vân (Đạp Vân Bí Hoàn)"
+    },
+    "mv-herder-felt-armour": {
+      "name": "Herder's Felt Armour (Mục Chiên Giáp)"
+    },
+    "mv-ram-horn-pennant": {
+      "name": "Ram's-Horn Pennant (Dương Giác Kỳ)"
+    },
+    "mv-well-digger-plumb": {
+      "name": "Well-Digger's Plumb Stone (Tỉnh Truỵ Bội)"
+    },
+    "mv-whirlwind-abbey-habit": {
+      "name": "Habit of the Whirlwind Abbey (Phù Dao Đạo Y)"
+    },
+    "ngt-han-mai-snow-cloak": {
+      "name": "Snow Cloak of Hàn Mai (Hàn Mai Tuyết Bào)"
+    },
+    "ngt-plum-in-snow-sword": {
+      "name": "Plum in the Snow (Tuyết Trung Mai)"
+    },
+    "ngt-thach-khau-tiger-hide": {
+      "name": "Hide of the Thạch Khẩu Tiger (Thạch Khẩu Hổ Bì Giáp)"
+    },
+    "np-dawn-cloud-brush": {
+      "name": "Dawn Cloud Brush (Triêu Vân Bút)"
+    },
+    "np-dusk-rain-seal": {
+      "name": "Dusk Rain Seal (Mộ Vũ Ấn)"
+    },
+    "np-maple-scholar-robe": {
+      "name": "Maple Scholar's Robe (Phong Lâm Nho Bào)"
+    },
+    "np-mulberry-hemp-robe": {
+      "name": "Mulberry-Hemp Robe (Tang Ma Bào)"
+    },
+    "np-painted-beam-banner": {
+      "name": "Painted Beam Banner (Họa Đống Kỳ)"
+    },
+    "np-southern-cloud-seal": {
+      "name": "Southern Shore Cloud Seal (Nam Phố Vân Ấn)"
+    },
+    "nt-breath-cloth": {
+      "name": "The Founder's Breath Cloth (Hoán Tức Cân)"
+    },
+    "nt-first-file-banner": {
+      "name": "Banner of the First File (Đầu Hàng Kỳ)"
+    },
+    "nt-lake-drum": {
+      "name": "Drum of Lạc Nhạn Hồ (Lạc Nhạn Cổ)"
+    },
+    "nt-point-felt-coat": {
+      "name": "Felt Coat of the Point (Hàng Đầu Chiên Giáp)"
+    },
+    "nt-point-sword": {
+      "name": "Point of the File (Hàng Đầu Kiếm)"
+    },
+    "nt-rear-guard-shield": {
+      "name": "Shield of the Rear Guard (Hậu Vệ Thuẫn)"
+    },
+    "nv-cloud-washing-brush": {
+      "name": "Cloud-Washing Brush (Tẩy Vân Bút)"
+    },
+    "nv-mothers-portrait-brush": {
+      "name": "Mother's Portrait Brush (Mẫu Họa Bút)"
+    },
+    "nv-one-cloud-robe": {
+      "name": "Robe of One Cloud a Day (Nhất Nhật Nhất Vân Bào)"
+    },
+    "nv-plain-silk-scroll": {
+      "name": "Plain Silk Scroll (Tố Quyên Quyển)"
+    },
+    "nv-pool-house-mirror": {
+      "name": "Pool House Mirror (Ảnh Đường Kính)"
+    },
+    "nv-upside-down-sky-scroll": {
+      "name": "Scroll of the Upside-Down Sky (Đảo Thiên Quyển)"
+    },
+    "pm-ash-seat-censer": {
+      "name": "Censer of the Ash Seat (Niết Tọa Hương Lô)"
+    },
+    "pm-chrysanthemum-fan": {
+      "name": "Chrysanthemum Fan (Cúc Phiến)"
+    },
+    "pm-cuc-vien-leather": {
+      "name": "Leather of Cúc Viên (Cúc Viên Giáp)"
+    },
+    "pm-dan-huynh-pendant": {
+      "name": "Pendant of Dụ Đan Huỳnh (Đan Huỳnh Ngọc Bội)"
+    },
+    "pm-dawn-call-pipe": {
+      "name": "Dawn-Call Pipe (Triêu Minh Tiêu)"
+    },
+    "pm-dawn-jade": {
+      "name": "Dawn Jade (Hi Quang Ngọc Bội)"
+    },
+    "pm-dawn-plume-fan": {
+      "name": "Dawn-Plume Fan (Hi Vũ Phiến)"
+    },
+    "pm-first-silk-robe": {
+      "name": "Robe of the First Silk (Sơ Ti Bào)"
+    },
+    "pm-five-colour-robe": {
+      "name": "Five-Colour Plumage Robe (Ngũ Thải Vũ Y)"
+    },
+    "pm-left-wing-fan": {
+      "name": "Left Wing (Tả Dực Phiến)"
+    },
+    "pm-morning-light-robe": {
+      "name": "Robe of the Morning Light (Thần Quang Bào)"
+    },
+    "pm-morning-sun-fan": {
+      "name": "Fan of the Morning Sun (Triêu Dương Phiến)"
+    },
+    "pm-nest-lattice-seal": {
+      "name": "Nest-Lattice Seal (Sào Võng Ấn)"
+    },
+    "pm-nest-thread-banner": {
+      "name": "Nest-Thread Banner (Sào Ti Kỳ)"
+    },
+    "pm-remnant-score-zither": {
+      "name": "Remnant-Score Zither (Tàn Phổ Cầm)"
+    },
+    "pm-right-wing-fan": {
+      "name": "Right Wing (Hữu Dực Phiến)"
+    },
+    "pm-righteous-hall-mail": {
+      "name": "Mail of the Hall of Righteousness (Nghĩa Đường Giáp)"
+    },
+    "pm-rites-drum": {
+      "name": "Drum of the Hall of Rites (Lễ Đường Cổ)"
+    },
+    "pm-score-archive-robe": {
+      "name": "Robe of the Score Archive (Phổ Tàng Bào)"
+    },
+    "pm-siege-line-fan": {
+      "name": "Fan of the Siege Line (Vi Thành Phiến)"
+    },
+    "pm-tieu-thieu-quan": {
+      "name": "Panpipes of the Shao (Tiêu Thiều Quản)"
+    },
+    "pm-tower-rain-chain-sword": {
+      "name": "Tower Sword of the Rain-Chain (Vũ Liên Lâu Kiếm)"
+    },
+    "pm-vent-ash-robe": {
+      "name": "Robe of the Vent Ash (Hỏa Khẩu Tro Bào)"
+    },
+    "pm-virtue-hall-robe": {
+      "name": "Robe of the Hall of Virtue (Đức Điện Bào)"
+    },
+    "pm-writ-bird-banner": {
+      "name": "Banner of the Writ Birds (Truyền Thư Kỳ)"
+    },
+    "pm-wutong-leaf-robe": {
+      "name": "Robe of Wutong Leaves (Ngô Đồng Diệp Bào)"
+    },
+    "pm-wutong-seal": {
+      "name": "Seal of the Wutong (Ngô Đồng Ấn)"
+    },
+    "pm-wutong-twig-ring": {
+      "name": "Wutong Twig Ring (Ngô Đồng Chi Hoàn)"
+    },
+    "pvd-cinder-knuckle-ring": {
+      "name": "Cinder Knuckle (Tẫn Quyền Hoàn)"
+    },
+    "pvd-cradle-feather": {
+      "name": "Cradle Feather (Hồng Vũ Ngọc Bội)"
+    },
+    "pvd-moving-fire-hide": {
+      "name": "Hide Tempered in Moving Fire (Lưu Hỏa Bì Giáp)"
+    },
+    "pvd-sitting-stone-mail": {
+      "name": "Sitting-Stone Mail (Tọa Thạch Giáp)"
+    },
+    "pvd-weiqi-board-shield": {
+      "name": "Weiqi-Board Shield (Kỳ Bàn Thuẫn)"
+    },
+    "pvd-xich-ha-ky": {
+      "name": "Red Cloud Banner (Xích Hà Kỳ)"
+    },
+    "py-contract-blade": {
+      "name": "Blade of the Signed Contract (Thiêm Khế Kiếm)"
+    },
+    "py-contract-seal": {
+      "name": "Contract Seal of the Valley (Cốc Khế Ấn)"
+    },
+    "py-grey-sleeve": {
+      "name": "The Grey Sleeve (Phất Y Bào)"
+    },
+    "py-sleeve-token": {
+      "name": "Token from the Hall of Sleeves (Tụ Đường Phù)"
+    },
+    "soul-song-seal-clear-mind-robe": {
+      "name": "Clear-Mind Robe (Thanh Minh Bào)"
+    },
+    "soul-song-seal-echoing-ring": {
+      "name": "Echoing Ring (Hồi Âm Giới)"
+    },
+    "soul-song-seal-hushed-vigil-cuirass": {
+      "name": "Hushed Vigil Cuirass (Tĩnh Canh Giáp)"
+    },
+    "soul-song-seal-ledger-seal": {
+      "name": "Ledger Seal (Lục Ấn)"
+    },
+    "soul-song-seal-mourning-robe": {
+      "name": "Mourning Robe (Tang Y)"
+    },
+    "soul-song-seal-muffled-temple-bell": {
+      "name": "Muffled Temple Bell (Ám Chung)"
+    },
+    "soul-song-seal-ninth-vigil-heart-lamp": {
+      "name": "Ninth Vigil Heart-Lamp (Cửu Canh Tâm Đăng)"
+    },
+    "soul-song-seal-quiet-mind-ring": {
+      "name": "Quiet Mind Ring (Tĩnh Tâm Giới)"
+    },
+    "soul-song-seal-rain-listening-zither": {
+      "name": "Rain-Listening Zither (Thính Vũ Cầm)"
+    },
+    "soul-song-seal-sandalwood-censer": {
+      "name": "Sandalwood Censer (Đàn Hương Lô)"
+    },
+    "soul-song-seal-seal-bearers-ring": {
+      "name": "Seal-Bearer's Ring (Chấp Ấn Giới)"
+    },
+    "soul-song-seal-thousand-string-zither": {
+      "name": "Thousand-String Zither (Thiên Huyền Cầm)"
+    },
+    "soul-song-seal-toll-counting-needle": {
+      "name": "Toll-Counting Needle (Điểm Chung Châm)"
+    },
+    "soul-song-seal-waking-soul-jade": {
+      "name": "Waking-Soul Jade (Tỉnh Hồn Bội)"
+    },
+    "st-cold-night-lantern": {
+      "name": "The Lamp on a Cold Night (Hàn Dạ Đăng)"
+    },
+    "st-hundred-wards-flag": {
+      "name": "Flag of a Hundred Wards (Bách Phù Kỳ)"
+    },
+    "st-lantern-maker-brush": {
+      "name": "Lantern-Maker's Brush (Đăng Tượng Bút)"
+    },
+    "ta-canglang-harpoon": {
+      "name": "Canglang Harpoon (Thương Lãng Lao)"
+    },
+    "ta-goose-bone-beads": {
+      "name": "Roosting Geese Beads (Tê Nhạn Châu)"
+    },
+    "ta-sworn-ice-ring": {
+      "name": "Sworn-Ice Ring (Thệ Băng Giới)"
+    },
+    "ta-white-whale-coat": {
+      "name": "Coat of the Old Ivory (Lão Nha Kình Bì Giáp)"
+    },
+    "tb-crucible-lid": {
+      "name": "Crucible Lid Shield (Dã Lô Cái Thuẫn)"
+    },
+    "tb-furnace-apron": {
+      "name": "Red Gold Furnace Apron (Xích Kim Lô Giáp)"
+    },
+    "tb-grown-red-pearl": {
+      "name": "The Grown Red Pearl (Ôn Dưỡng Xích Châu)"
+    },
+    "tb-land-riches-seal": {
+      "name": "Seal of the Land's Riches (Vật Hoa Ấn)"
+    },
+    "tb-red-gold-furnace-sword": {
+      "name": "Red Gold Furnace Sword (Xích Kim Lô Kiếm)"
+    },
+    "tb-third-price-mirror": {
+      "name": "Mirror of the Third Price (Đệ Tam Giá Kính)"
+    },
+    "tc-cinder-censer": {
+      "name": "Cinder Censer of Lăng Tiêu (Lăng Tiêu Tẫn Lô)"
+    },
+    "tc-grain-rain-fan": {
+      "name": "Grain Rain Fan (Cốc Vũ Phiến)"
+    },
+    "tc-purple-lingzhi-gourd": {
+      "name": "Purple Lingzhi Gourd (Tử Chi Hồ Lô)"
+    },
+    "tc-terrace-bell": {
+      "name": "Bell of the Herb Terraces (Chi Điền Chung)"
+    },
+    "td-bridge-cutter": {
+      "name": "Bridge-Cutter (Đoạn Kiều)"
+    },
+    "td-broken-ice-flags": {
+      "name": "Flags That Broke the Ice (Phá Băng Kỳ)"
+    },
+    "td-clear-sound-zither": {
+      "name": "Zither of Clear Sound (Thanh Âm Cầm)"
+    },
+    "td-coiled-root-banner": {
+      "name": "Banner of the Coiled Roots (Bàn Căn Kỳ)"
+    },
+    "td-drowned-abbey-habit": {
+      "name": "Habit of the Drowned Abbey (Tĩnh Thủy Đạo Y)"
+    },
+    "td-ferry-rope-needles": {
+      "name": "Ferry-Rope Needles (Độ Thằng Châm)"
+    },
+    "td-ferryman-gourd": {
+      "name": "Ferryman's Gourd (Độ Gia Hồ Lô)"
+    },
+    "td-ford-governor-coat": {
+      "name": "Coat of the Cold Ford Governor (Hàn Tân Thủ Giáp)"
+    },
+    "td-ford-governor-lantern": {
+      "name": "Quay Lantern of the Cold Ford (Hàn Tân Kiều Đăng)"
+    },
+    "td-ford-governor-seal": {
+      "name": "Seal of the Cold Ford Governor (Hàn Tân Thủ Ấn)"
+    },
+    "td-hall-of-voices-robe": {
+      "name": "Robe of the Hall of Voices (Thanh Đường Bào)"
+    },
+    "td-keel-board-shield": {
+      "name": "Keel-Board Shield (Long Cốt Thuẫn)"
+    },
+    "td-last-bridge-knot": {
+      "name": "Knot of the Last Bridge (Mạt Kiều Kết)"
+    },
+    "td-listening-robe": {
+      "name": "Robe of the Listening Dawn (Thính Hiểu Bào)"
+    },
+    "td-moon-lake-mirror": {
+      "name": "Mirror of the Long Lake Moon (Trường Hồ Nguyệt Kính)"
+    },
+    "td-nine-bend-ring": {
+      "name": "Ring of the Nine Bends (Cửu Khúc Hoàn)"
+    },
+    "td-pine-heart-censer": {
+      "name": "Pine-Heart Censer (Tùng Tâm Lô)"
+    },
+    "td-pine-needle-tuning-pendant": {
+      "name": "Pine-Needle Tuning Pendant (Tùng Châm Điệu Bội)"
+    },
+    "td-pine-rain-fan": {
+      "name": "Fan of Rain on the Pines (Tùng Vũ Phiến)"
+    },
+    "td-pine-wave-seal": {
+      "name": "Seal of the Pine Waves (Tùng Đào Ấn)"
+    },
+    "td-quy-dieu-pearl": {
+      "name": "Pearl of Quy Điểu (Quy Điểu Châu Bội)"
+    },
+    "td-startled-goose-pin": {
+      "name": "Startled Goose Hairpin (Kinh Hồng Trâm)"
+    },
+    "td-still-water-lamp": {
+      "name": "Lamp of Still Water (Tĩnh Thủy Đăng)"
+    },
+    "td-twelfth-song-robe": {
+      "name": "Robe of the Twelfth Song (Thập Nhị Khúc Bào)"
+    },
+    "td-wandering-dragon-sash": {
+      "name": "Wandering Dragon Sash (Du Long Thao)"
+    },
+    "td-ward-song-seal": {
+      "name": "Ward-Song Seal (Hộ Ca Ấn)"
+    },
+    "td-white-wolf-fang": {
+      "name": "White Wolf King's Fang (Bạch Lang Vương Nha)"
+    },
+    "tht-coal-black-apron": {
+      "name": "Coal-Black Apron (Hắc Thán Vi)"
+    },
+    "tht-quench-robe": {
+      "name": "Robe of Quenched Iron (Tôi Thiết Bào)"
+    },
+    "tht-river-tongs": {
+      "name": "River Tongs (Hà Kiềm)"
+    },
+    "tht-star-brand": {
+      "name": "Star-Brand (Tinh Lạc Thiết)"
+    },
+    "tht-three-years-tax": {
+      "name": "Three Years' Tax (Tam Niên Thuế)"
+    },
+    "thunder-forked-light-sword": {
+      "name": "Forked-Light Sword (Phân Quang Lôi Kiếm)"
+    },
+    "thunder-heartbeat-of-heaven-drum": {
+      "name": "Heartbeat of Heaven Drum (Thiên Tâm Lôi Cổ)"
+    },
+    "thunder-lightning-step-charm": {
+      "name": "Lightning Step Charm (Lôi Bộ Bội)"
+    },
+    "thunder-ninth-tribulation-seal": {
+      "name": "Seal of the Ninth Tribulation (Cửu Kiếp Lôi Ấn)"
+    },
+    "thunder-peal-heart-pendant": {
+      "name": "Peal-Heart Pendant (Lôi Tâm Bội)"
+    },
+    "thunder-spark-needle": {
+      "name": "Spark Needle (Lôi Tinh Châm)"
+    },
+    "thunder-static-band": {
+      "name": "Static Band (Tĩnh Điện Giới)"
+    },
+    "thunder-stormcaller-drum": {
+      "name": "Stormcaller's Drum (Hô Lôi Cổ)"
+    },
+    "thunder-stormcloud-armour": {
+      "name": "Stormcloud Armour (Vân Lôi Giáp)"
+    },
+    "thunder-stormveil-robe": {
+      "name": "Stormveil Robe (Lôi Mạc Bào)"
+    },
+    "thunder-thunderclap-bell": {
+      "name": "Thunderclap Bell (Lôi Minh Chuông)"
+    },
+    "thunder-tribulation-rod": {
+      "name": "Tribulation Rod (Độ Kiếp Lôi Trượng)"
+    },
+    "thunder-winnings-band": {
+      "name": "Winnings Band (Lôi Thắng Giới)"
+    },
+    "tk-asking-blade": {
+      "name": "The Asking Blade (Vấn Phong)"
+    },
+    "tk-evening-sword": {
+      "name": "Evening Sword (Mộ Kiếm)"
+    },
+    "tk-map-coat": {
+      "name": "Hunter's Map Coat (Liệp Đồ Bào)"
+    },
+    "tp-autumn-grave-bell": {
+      "name": "Bell of the Autumn Graves (Thu Phần Chung)"
+    },
+    "tp-barred-door-robe": {
+      "name": "Robe of the Barred Door (Bế Môn Bào)"
+    },
+    "tp-grave-drum": {
+      "name": "Grave Drum (Phần Cổ)"
+    },
+    "tp-lined-winter-robe": {
+      "name": "Lined Winter Robe (Lót Đông Bào)"
+    },
+    "tp-nine-graves-zither": {
+      "name": "Zither of the Nine Graves (Cửu Phần Cầm)"
+    },
+    "tp-resentment-jade-seal": {
+      "name": "Seal of the Jade of Resentment (Hận Bích Ấn)"
+    },
+    "ts-caravan-shield": {
+      "name": "Caravan Shield (Thương Đội Thuẫn)"
+    },
+    "ts-lone-smoke-sabre": {
+      "name": "Lone Smoke (Cô Yên Đao)"
+    },
+    "ts-quench-hammer": {
+      "name": "Quenching Hammer (Thối Kim Chùy)"
+    },
+    "ttg-caravan-bell": {
+      "name": "The Caravan Bell of the Wolf Nights (Lang Dạ Đà Linh)"
+    },
+    "ttg-three-nights-coat": {
+      "name": "Warden's Coat of Three Nights (Tam Dạ Tuần Bào)"
+    },
+    "ttg-wolf-winter-bow": {
+      "name": "Wolf-Winter Bow (Lang Đông Cung)"
+    },
+    "ttv-fisher-oilskin": {
+      "name": "Fisher's Oilskin (Ngư Du Bào)"
+    },
+    "ttv-flood-terrace-fan": {
+      "name": "Fan of the Flood Terraces (Thủy Điền Phiến)"
+    },
+    "ttv-flowering-bell": {
+      "name": "Bell of the Flowering (Khai Hoa Chung)"
+    },
+    "ttv-rain-measure-gourd": {
+      "name": "Rain-Measure Gourd (Lượng Vũ Hồ Lô)"
+    },
+    "ttv-seed-picker-ring": {
+      "name": "Seed-Picker's Ring (Thái Chủng Nhẫn)"
+    },
+    "ttv-seed-warming-censer": {
+      "name": "Seed-Warming Censer (Ôn Chủng Lô)"
+    },
+    "tv-charcoal-clamp-robe": {
+      "name": "Charcoal-Clamp Robe (Thán Diêu Bào)"
+    },
+    "tv-cliff-bark-shield": {
+      "name": "Cliff Pine Bark (Nhai Tùng Bì)"
+    },
+    "tv-cove-wind-fan": {
+      "name": "Cove Wind Fan (Loan Phong Phiến)"
+    },
+    "tv-dong-lam-spear": {
+      "name": "Spear of the Quay (Thủ Ngạn Mâu)"
+    },
+    "tv-emerald-haze-seal": {
+      "name": "Seal of the Emerald Haze (Thúy Vi Ấn)"
+    },
+    "tv-empty-green-robe": {
+      "name": "Robe of the Empty Green (Không Thúy Y)"
+    },
+    "tv-founders-seed-gourd": {
+      "name": "Founder's Seed Gourd (Tổ Sư Chủng Hồ)"
+    },
+    "tv-foundling-cloth": {
+      "name": "Foundling's Cloth (Khí Nhi Bố)"
+    },
+    "tv-green-furnace": {
+      "name": "The Green Furnace (Thanh Lô)"
+    },
+    "tv-green-moss-mirror": {
+      "name": "Green Moss Mirror (Thanh Đài Kính)"
+    },
+    "tv-hundred-herb-gourd": {
+      "name": "Gourd of a Hundred Herbs (Bách Thảo Hồ)"
+    },
+    "tv-lime-kiln-jacket": {
+      "name": "Lime-Kiln Jacket (Thạch Hôi Giáp)"
+    },
+    "tv-lone-cypress-banner": {
+      "name": "Lone Cypress Banner (Cô Bách Kỳ)"
+    },
+    "tv-metal-wind-coat": {
+      "name": "Metal-Wind Coat (Kim Phong Giáp)"
+    },
+    "tv-polygala-needle": {
+      "name": "Polygala Needle (Viễn Chí Châm)"
+    },
+    "tv-poria-gourd": {
+      "name": "Poria Gourd (Phục Linh Hồ)"
+    },
+    "tv-pulse-needle": {
+      "name": "Pulse-Reading Needle (Thiết Mạch Châm)"
+    },
+    "tv-punt-pole": {
+      "name": "Evening Punt-Pole (Vãn Chu Cao)"
+    },
+    "tv-quay-lamp": {
+      "name": "Lamp of the Cold Ford Quay (Hàn Tân Đăng)"
+    },
+    "tv-ridge-jade-buckler": {
+      "name": "Ridge Jade Buckler (Lĩnh Ngọc Thuẫn)"
+    },
+    "tv-root-splitting-axe": {
+      "name": "Rock-Splitting Root Axe (Phá Thạch Căn Phủ)"
+    },
+    "tv-salt-chest-lock": {
+      "name": "Brass Lock of the Salt Chest (Diêm Rương Tỏa)"
+    },
+    "tv-salt-crust-robe": {
+      "name": "Salt-Crusted Deck Robe (Diêm Giáp Bào)"
+    },
+    "tv-salt-marsh-cape": {
+      "name": "Salt-Marsh Rain Cape (Diêm Trạch Thoa Y)"
+    },
+    "tv-weeping-willow-robe": {
+      "name": "Weeping Willow Robe (Thùy Liễu Bào)"
+    },
+    "tv-well-field-seal": {
+      "name": "Well-Field Seal (Tỉnh Điền Ấn)"
+    },
+    "tv-white-cloud-whisk": {
+      "name": "White Cloud Whisk (Bạch Vân Phất Trần)"
+    },
+    "tv-winter-quay-coat": {
+      "name": "Winter Quay Coat (Đông Ngạn Giáp)"
+    },
+    "tvl-amethyst-rod": {
+      "name": "Amethyst Rod (Tử Tinh Lôi Trượng)"
+    },
+    "tvl-apricot-rain-sword": {
+      "name": "Apricot Rain (Hạnh Vũ Kiếm)"
+    },
+    "tvl-charcoal-sword": {
+      "name": "Charcoal-Burner's Sword (Thán Kiếm)"
+    },
+    "tvl-cone-ash-ring": {
+      "name": "Ring of Cone Ash (Sơn Tro Nhẫn)"
+    },
+    "tvl-eaves-listening-bell": {
+      "name": "Bell Under the Eaves (Thính Diêm Linh)"
+    },
+    "tvl-echo-hall-mirror": {
+      "name": "Mirror of the Hall of Echoes (Hồi Âm Kính)"
+    },
+    "tvl-founders-rain-chain": {
+      "name": "The Founder's Rain-Chain (Tổ Sư Vũ Liên)"
+    },
+    "tvl-gate-drumstick": {
+      "name": "Drumstick of the Gate (Khải Lôi Cổ Chùy)"
+    },
+    "tvl-glass-flying-sword": {
+      "name": "Coloured-Glass Flying Sword (Lưu Ly Phi Kiếm)"
+    },
+    "tvl-glass-thread-robe": {
+      "name": "Glass-Thread Robe (Lưu Ly Ti Bào)"
+    },
+    "tvl-gold-sand-sword": {
+      "name": "Gold-Sand Sword (Sa Kim Kiếm)"
+    },
+    "tvl-innkeeper-robe": {
+      "name": "Innkeeper's Grey Robe (Khách Điếm Hôi Bào)"
+    },
+    "tvl-iron-rain-bell": {
+      "name": "Iron Rain Bell (Thiết Vũ Chung)"
+    },
+    "tvl-kinh-dien-mail": {
+      "name": "Mail of Kinh Điện (Kinh Điện Giáp)"
+    },
+    "tvl-market-night-bell": {
+      "name": "Bell of the Market Night (Thị Dạ Chung)"
+    },
+    "tvl-miners-drum": {
+      "name": "Miners' Drum of Tử Tinh (Tử Tinh Khoáng Cổ)"
+    },
+    "tvl-night-far-gone": {
+      "name": "Dạ Lan, the Sword of the Late Night (Dạ Lan Kiếm)"
+    },
+    "tvl-night-market-abacus": {
+      "name": "Abacus of the Night Market (Dạ Thị Toán Bàn)"
+    },
+    "tvl-night-rain-seal": {
+      "name": "Seal of the Night Rain Edict (Dạ Vũ Lệnh Ấn)"
+    },
+    "tvl-peach-lightning-sword": {
+      "name": "Peach-Wood Lightning Sword (Đào Mộc Lôi Kiếm)"
+    },
+    "tvl-snuffing-shears": {
+      "name": "Wick Shears of the Vaults (Hồn Khố Tiễn)"
+    },
+    "tvl-soul-vault-lamp": {
+      "name": "Lamp of the Soul Vaults (Hồn Khố Đăng)"
+    },
+    "tvl-storm-forge-hammer": {
+      "name": "Storm-Forge Hammer (Lôi Lô Chùy)"
+    },
+    "tvl-truce-jade": {
+      "name": "Jade of the Truce (Hòa Ước Ngọc Bội)"
+    },
+    "tvl-tuong-phi-tan": {
+      "name": "Spotted-Bamboo Umbrella (Tương Phi Tán)"
+    },
+    "tvl-umbrella-bearer-sword": {
+      "name": "Umbrella-Bearer's Sword (Chấp Tán Kiếm)"
+    },
+    "tvl-vein-keeper-brand": {
+      "name": "Vein-Keeper's Brand (Thủ Mạch Lạc Thiết)"
+    },
+    "tvl-washers-leather": {
+      "name": "Washer's Leather (Đãi Sa Giáp)"
+    },
+    "tx-archive-key": {
+      "name": "Key of Tàng Ước Các (Tàng Ước Thược)"
+    },
+    "tx-archive-robe": {
+      "name": "Robe of the Archive Keeper (Tàng Ước Bào)"
+    },
+    "tx-bac-than-an": {
+      "name": "North Star Seal (Bắc Thần Ấn)"
+    },
+    "tx-breaker-scale-coat": {
+      "name": "Scale Coat of the Broken Army (Phá Quân Lân Giáp)"
+    },
+    "tx-bridge-court-jade": {
+      "name": "Jade of the Bridge Court (Kiều Đình Ngọc Bội)"
+    },
+    "tx-bridge-court-robe": {
+      "name": "Robe of the Bridge Court (Kiều Đình Bào)"
+    },
+    "tx-compact-inkstone": {
+      "name": "Inkstone of the Compact (Bắc Thần Nghiễn)"
+    },
+    "tx-copyist-robe": {
+      "name": "Copyist's Sleeve Robe (Sao Lục Tụ Bào)"
+    },
+    "tx-copyist-seal": {
+      "name": "Copyist's Seal (Sao Lục Ấn)"
+    },
+    "tx-dao-quang-war-flag": {
+      "name": "War Flag of the Dao Quang Hall (Dao Quang Chiến Kỳ)"
+    },
+    "tx-dawn-charioteer": {
+      "name": "Dawn Charioteer (Hi Hòa Kiếm)"
+    },
+    "tx-dawn-flag": {
+      "name": "Flag of First Light (Hi Quang Kỳ)"
+    },
+    "tx-envoy-jade-tally": {
+      "name": "Envoy's Jade Tally (Sứ Tiết Ngọc Phù)"
+    },
+    "tx-envoy-robe": {
+      "name": "Robe of the Envoy (Sứ Thần Bào)"
+    },
+    "tx-heavenly-weight": {
+      "name": "Weight of the Heavenly Balance (Thiên Quyền Thạch)"
+    },
+    "tx-hidden-string-zither": {
+      "name": "Zither of the Hidden Strings (Tàng Huyền Cầm)"
+    },
+    "tx-iron-horse-banner": {
+      "name": "Armoured Horse Banner (Thiết Mã Kỳ)"
+    },
+    "tx-iron-horse-tally": {
+      "name": "Armoured Horse Tally (Thiết Mã Phù)"
+    },
+    "tx-level-of-the-seat": {
+      "name": "Level of the Seat (Chuẩn Bình Bội)"
+    },
+    "tx-marshal-spear": {
+      "name": "Spear of the Seventh File (Đệ Thất Hàng Thương)"
+    },
+    "tx-miasma-root-charm": {
+      "name": "Miasma-Root Charm (Chướng Căn Bội)"
+    },
+    "tx-needle-fan": {
+      "name": "Fan of Seven Needles (Thất Châm Phiến)"
+    },
+    "tx-pha-quan-spear": {
+      "name": "Army-Breaker Spear (Phá Quân Thương)"
+    },
+    "tx-plumb-line-sword": {
+      "name": "Plumb Line (Chuẩn Thằng Kiếm)"
+    },
+    "tx-seven-star-flag": {
+      "name": "Seven-Star Array Flag (Thất Tinh Trận Kỳ)"
+    },
+    "tx-seventh-star-drum": {
+      "name": "War Drum of the Seventh Star (Dao Quang Chiến Cổ)"
+    },
+    "tx-square-and-compass": {
+      "name": "Square-and-Compass Flag (Quy Củ Kỳ)"
+    },
+    "tx-steward-armour": {
+      "name": "Steward's Plate (Quản Sự Giáp)"
+    },
+    "tx-touchstone": {
+      "name": "Assayer's Touchstone (Thí Kim Thạch)"
+    },
+    "tx-waiting-stone": {
+      "name": "Waiting Stone (Đãi Thạch Bội)"
+    },
+    "va-bobtail-axe": {
+      "name": "Bobtail Axe (Đoản Vĩ Phủ)"
+    },
+    "va-milestone-flag": {
+      "name": "Milestone Flag (Lý Bia Kỳ)"
+    },
+    "va-mist-lock-lantern": {
+      "name": "Mist-Lock Lantern (Tỏa Vụ Đăng)"
+    },
+    "vh-held-rest-beads": {
+      "name": "Beads of the Held Rest (Đình Âm Niệm Châu)"
+    },
+    "vh-ravine-wind-robe": {
+      "name": "Robe of the Ravine Wind (Hác Phong Bào)"
+    },
+    "vh-stringless-zither": {
+      "name": "The Stringless Zither of Cầm Tượng (Cầm Tượng Vô Huyền Cầm)"
+    },
+    "vh-tung-phong-cam": {
+      "name": "Pine-Wind Zither (Tùng Phong Cầm)"
+    },
+    "vk-cloud-mother-mirror": {
+      "name": "Cloud Mother Mirror (Vân Mẫu Kính)"
+    },
+    "vk-empty-hall-bell": {
+      "name": "Bell of the Empty Hall (Không Đường Linh)"
+    },
+    "vk-hundred-echo-seal": {
+      "name": "Hundred-Echo Seal (Bách Hưởng Ấn)"
+    },
+    "vk-mica-reader-robe": {
+      "name": "Reader's Mica Robe (Vân Mẫu Độc Bào)"
+    },
+    "vk-rising-cloud-robe": {
+      "name": "Robe of the Rising Clouds (Vân Khởi Bào)"
+    },
+    "vk-thoi-censer": {
+      "name": "Censer of the Empty Mountain (Không Sơn Hương Lô)"
+    },
+    "vl-casters-apron": {
+      "name": "Bell-Caster's Apron (Chú Linh Bào)"
+    },
+    "vl-clear-bell": {
+      "name": "Clear Bell (Thanh Linh)"
+    },
+    "vl-last-blue-lamp": {
+      "name": "The Last Blue Lamp (Thanh Đăng)"
+    },
+    "vl-root-line-banner": {
+      "name": "Banner of the Root Line (Căn Tuyến Kỳ)"
+    },
+    "vtd-breakwater-seal": {
+      "name": "Breakwater Seal (Phá Lãng Ấn)"
+    },
+    "vtd-jetty-stone": {
+      "name": "Jetty Stone (Thạch Cơ Ngọc Bội)"
+    },
+    "vtd-kim-sa-seal": {
+      "name": "Seal of the Kim Sa Lamp (Kim Sa Ấn)"
+    },
+    "vtd-pearl-diver-robe": {
+      "name": "Robe of the Pearl Divers (Châu Lệ Bào)"
+    },
+    "vtd-sea-wall-shield": {
+      "name": "Sea-Wall Shield (Hải Đê Thuẫn)"
+    },
+    "vtd-unsleeping-lamp": {
+      "name": "Unsleeping Lamp (Bất Miên Đăng)"
+    },
+    "water-brimming-shield": {
+      "name": "Brimming Shield (Mãn Thuẫn)"
+    },
+    "water-dew-needle": {
+      "name": "Dew Needle (Lộ Châm)"
+    },
+    "water-dewdrop-ring": {
+      "name": "Dewdrop Ring (Lộ Châu Giới)"
+    },
+    "water-drowned-anchor": {
+      "name": "Drowned Anchor (Trầm Hải Mao)"
+    },
+    "water-mirror-of-the-drowned-moon": {
+      "name": "Mirror of the Drowned Moon (Nịch Nguyệt Kính)"
+    },
+    "water-moon-well-pendant": {
+      "name": "Moon-Well Pendant (Tỉnh Nguyệt Bội)"
+    },
+    "water-nine-fathom-seal": {
+      "name": "Nine-Fathom Abyss Seal (Cửu Tầm Uyên Ấn)"
+    },
+    "water-owed-water-pendant": {
+      "name": "Owed Water Pendant (Thiếu Thủy Bội)"
+    },
+    "water-returning-tide-ring": {
+      "name": "Ring of the Returning Tide (Hồi Triều Giới)"
+    },
+    "water-slack-tide-ring": {
+      "name": "Slack Tide Ring (Hoãn Triều Giới)"
+    },
+    "water-spring-censer": {
+      "name": "Underground Spring Censer (Địa Tuyền Hương Lô)"
+    },
+    "water-still-pool-gourd": {
+      "name": "Still-Pool Gourd (Tĩnh Trì Hồ Lô)"
+    },
+    "water-tide-bell": {
+      "name": "Tide Bell (Triều Chung)"
+    },
+    "water-undertow-mail": {
+      "name": "Undertow Mail (Ám Lưu Giáp)"
+    },
+    "wind-cloud-veil-robe": {
+      "name": "Cloud-Veil Robe (Vân Sa Đạo Bào)"
+    },
+    "wind-cloud-walker-mantle": {
+      "name": "Cloud-Walker's Mantle (Đằng Vân Bào)"
+    },
+    "wind-four-winds-banner": {
+      "name": "Four-Winds Banner (Tứ Phương Phong Kỳ)"
+    },
+    "wind-gale-feather-fan": {
+      "name": "Gale-Feather Fan (Phong Vũ Phiến)"
+    },
+    "wind-gale-step-ring": {
+      "name": "Gale-Step Ring (Phong Bộ Giới)"
+    },
+    "wind-heron-fan": {
+      "name": "Nine-Gale Heron Fan (Cửu Phong Lộ Phiến)"
+    },
+    "wind-hollow-echo-ring": {
+      "name": "Ring of Hollow Echoes (Không Hưởng Giới)"
+    },
+    "wind-scatter-gale-pendant": {
+      "name": "Scatter-Gale Pendant (Tán Phong Bội)"
+    },
+    "wind-slipstream-ring": {
+      "name": "Slipstream Ring (Phong Lưu Giới)"
+    },
+    "wind-slow-hour-needle": {
+      "name": "Slow-Hour Needle (Trì Thời Châm)"
+    },
+    "wind-swallow-tail-pendant": {
+      "name": "Swallow-Tail Pendant (Yến Vĩ Bội)"
+    },
+    "wind-windbreak-shield": {
+      "name": "Windbreak Shield (Cách Phong Thuẫn)"
+    },
+    "wood-bramble-needle": {
+      "name": "Bramble Needle (Kinh Cức Châm)"
+    },
+    "wood-cycle-seal": {
+      "name": "Verdant Cycle Seal (Thanh Hoàn Ấn)"
+    },
+    "wood-grave-silk-robe": {
+      "name": "Grave-Silk Robe (Mộ Ti Bào)"
+    },
+    "wood-heartwood-bulwark": {
+      "name": "Heartwood Bulwark (Tâm Mộc Thuẫn)"
+    },
+    "wood-heartwood-hatchet": {
+      "name": "Heartwood Hatchet (Tâm Mộc Phủ)"
+    },
+    "wood-ironbark-cuirass": {
+      "name": "Ironbark Cuirass (Thiết Bì Giáp)"
+    },
+    "wood-moss-ledger-robe": {
+      "name": "Moss-Ledger Robe (Đài Tịch Bào)"
+    },
+    "wood-packmate-collar": {
+      "name": "Packmate Collar (Bạn Thú Khuyên)"
+    },
+    "wood-sap-heart-pendant": {
+      "name": "Sap-Heart Pendant (Dịch Tâm Bội)"
+    },
+    "wood-slow-garden-ring": {
+      "name": "Ring of the Slow Garden (Hoãn Viên Giới)"
+    },
+    "wood-sprout-ring": {
+      "name": "Sprout Ring (Manh Nha Giới)"
+    },
+    "wood-thorn-seeding-ring": {
+      "name": "Thorn-Seeding Ring (Chủng Cức Giới)"
+    },
+    "wood-thousand-roots-banner": {
+      "name": "Thousand Roots Banner (Vạn Căn Kỳ)"
+    },
+    "wood-venom-drinker-pendant": {
+      "name": "Venom-Drinker's Pendant (Ẩm Độc Bội)"
+    },
+    "xl-bamboo-staff": {
+      "name": "Founder's Bamboo Staff (Trúc Trượng)"
+    },
+    "xl-guide-lamp": {
+      "name": "Guide's Lamp (Dẫn Lộ Đăng)"
+    },
+    "xl-pass-pendant": {
+      "name": "Pendant of the Pass (Quan Ải Ngọc Bội)"
+    },
+    "xl-road-mother-jade": {
+      "name": "Jade of the Road Mother (Lộ Mẫu Ngọc Bội)"
+    },
+    "xl-salt-carrier-jacket": {
+      "name": "Salt-Carrier's Jacket (Bối Diêm Giáp)"
+    },
+    "xl-straw-cape": {
+      "name": "One Straw Cape (Nhất Thoa Y)"
+    },
+    "yq-camellia-seed-pendant": {
+      "name": "Camellia Seed Pendant (Sơn Trà Bội)"
+    },
+    "yq-cold-furnace": {
+      "name": "The Cold Furnace (Lãnh Lô)"
+    },
+    "yq-dusk-field-robe": {
+      "name": "Robe of the Dusk Field (Mộ Điền Bào)"
+    },
+    "yq-evening-glow-furnace": {
+      "name": "Furnace of the Evening Glow (Mộ Quang Lô)"
+    },
+    "yq-last-light-gourd": {
+      "name": "Gourd of the Last Light (Tàn Quang Hồ Lô)"
+    },
+    "yq-purple-haze-gourd": {
+      "name": "Gourd of the Purple Haze (Tử Yên Hồ Lô)"
+    }
+  }
+}

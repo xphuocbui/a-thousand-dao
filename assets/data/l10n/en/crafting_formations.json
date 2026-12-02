@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "crafting_formations",
+  "records": {
+    "tu_linh": {
+      "name": "Spirit-Gathering Array"
+    },
+    "thanh_moc": {
+      "name": "Verdant-Wood Array"
+    },
+    "ho_son": {
+      "name": "Mountain-Guarding Array"
+    }
+  }
+}

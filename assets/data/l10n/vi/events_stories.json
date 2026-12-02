@@ -1,0 +1,187 @@
+{
+  "schema_version": 1,
+  "locale": "vi",
+  "domain": "events_stories",
+  "records": {
+    "story_chronicle_lang_dao_03": {
+      "name": "Thuế Bến Ngư Ca",
+      "log_done": "{player} phơi bày sự thật về khoản thuế trái lệnh của Lãng Đào Môn tại bến Ngư Ca.",
+      "log_failed": "Cuộc điều tra chuyện thuế bến Ngư Ca của {player} đứt đoạn giữa chừng.",
+      "log_timeout": "Dấu vết khoản thuế cũ ở bến Ngư Ca dần chìm vào quên lãng."
+    },
+    "story_chronicle_suong_tung_02": {
+      "name": "Chiếc Hộp Cấm Chế Ca Sư",
+      "log_done": "{player} mở niêm phong chiếc hộp ghi chép cấm chế bằng khúc hát giữa Sương Tùng và Tùng Đào.",
+      "log_failed": "Hành trình tìm chiếc hộp cấm chế của {player} dừng lại giữa chừng.",
+      "log_timeout": "Dấu vết khúc hát cấm chế năm 1135 tan vào sương núi."
+    },
+    "story_chronicle_thai_chi_04": {
+      "name": "Ánh Đèn Ruộng Dưới Thải Chi",
+      "log_done": "{player} làm sáng tỏ chuyện chủ cốc Thải Chi lặng lẽ cứu chữa kẻ cướp Lạc Hà năm 1174.",
+      "log_failed": "Ngươi dừng tìm hiểu chuyện ánh đèn đêm ở ruộng dưới Thải Chi.",
+      "log_timeout": "Ánh đèn đêm ở ruộng dưới Thải Chi chỉ còn là lời đồn mơ hồ."
+    },
+    "story_chronicle_van_hac_03": {
+      "name": "Bản Nhạc Không Chữ",
+      "log_done": "{player} khám phá bí mật bản nhạc không chữ giữa Tùng Đào Cung và Vạn Hác Viện.",
+      "log_failed": "Duyên tìm hiểu khúc nhạc cổ của {player} đứt đoạn giữa chừng.",
+      "log_timeout": "Câu chuyện về khúc nhạc cổ phai nhạt theo năm tháng."
+    },
+    "story_chronicle_clans_09": {
+      "name": "Sự Im Lặng Ở Phong Lâm",
+      "log_done": "{player} phát hiện sự cắt đứt âm thầm giữa hai họ Vương – Tạ tại Phong Lâm từ năm 1160.",
+      "log_failed": "Ngươi dừng tra xét chuyện hai họ Vương – Tạ ở Phong Lâm.",
+      "log_timeout": "Sự im lặng giữa hai họ Vương – Tạ vẫn không lời giải đáp."
+    },
+    "story_cast_mac_quy_khu": {
+      "name": "Lời Đáp Bên Quy Khư Bình",
+      "log_done": "{player} hoàn thành cuộc vấn đạo sâu xa cùng Mạc Quy Khư.",
+      "log_failed": "Duyên vấn đạo cùng Mạc Quy Khư dừng lại giữa chừng.",
+      "log_timeout": "Mùa xuân trôi qua, lời hẹn cùng Mạc Quy Khư lặng lẽ khép lại."
+    },
+    "story_cast_so_ngoc_ho": {
+      "name": "Ngọc Hồ Trận Rạn Nứt",
+      "log_done": "{player} góp sức gia cố Ngọc Hồ Trận cho Sở Ngọc Hồ và Băng Tâm Các.",
+      "log_failed": "Công việc trợ giúp Sở Ngọc Hồ bị gián đoạn.",
+      "log_timeout": "Thời cơ tu sửa Ngọc Hồ Trận đã qua đi theo năm tháng."
+    },
+    "story_cast_manh_da_vu": {
+      "name": "Bóng Đêm Đan Sơn Mạch",
+      "log_done": "{player} chứng kiến trọn vẹn nước cờ và bí mật của Mạnh Dạ Vũ.",
+      "log_failed": "Mối giao kết với Mạnh Dạ Vũ đứt gãy giữa chừng.",
+      "log_timeout": "Cơn mưa Thính Vũ Lâu lắng xuống, chuyện Đan Sơn Mạch tạm khép lại."
+    },
+    "story_cast_ngu_lam_son": {
+      "name": "Mạch Đá Cũ Thúy Vi",
+      "log_done": "{player} hiểu trọn tâm ý giữ gìn Thúy Vi Tông của Ngu Lam Sơn.",
+      "log_failed": "Chuyện thăm dò sơn môn cũ Thúy Vi dừng lại.",
+      "log_timeout": "Sương xanh phủ kín Thúy Vi, câu chuyện năm xưa lắng vào quá khứ."
+    },
+    "story_ancient_abode_three_visits": {
+      "name": "Động Phủ Ba Lần Gõ Cửa",
+      "log_done": "{player} mở trọn ba tầng cấm chế của cổ động phủ và thu hoạch di bảo.",
+      "log_failed": "Cổ động phủ sụp đổ trước khi {player} kịp mở tầng cuối.",
+      "log_timeout": "Dấu vết cổ động phủ bị đất đá che lấp theo thời gian."
+    },
+    "st_lang_dao_1": {
+      "title": "Lời thì thầm của lái đò sông lớn",
+      "text": "Bên bến nước gần {place}, một lão lái đò nhắc khẽ rằng trước Chiến tranh Đò Sông, thuyền Lạc Hà từng phải nộp một thứ thuế lạ ở bến Ngư Ca mà lệnh bài Tùng Đào chưa hề ghi."
+    },
+    "st_lang_dao_2": {
+      "title": "Bản sao phiếu thuế Ngư Ca",
+      "text": "Trong kho giấy cũ gần {place}, ngươi tìm thấy xấp phiếu thu đóng ấn chủ đò Lãng Đào từ năm 1162 — đúng mười năm trước khi chiến hỏa bùng nổ."
+    },
+    "st_lang_dao_3": {
+      "title": "Sự thật bến Ngư Ca ra ánh sáng",
+      "text": "Mọi mảnh ghép đã rõ: chính chủ đò Lãng Đào Môn đã tự ý thu thuế thuyền Lạc Hà tại bến Ngư Ca, châm ngòi cho mối oán kéo Tùng Đào Cung vào cuộc chiến."
+    },
+    "st_suong_tung_1": {
+      "title": "Khúc hát bày trận năm xưa",
+      "text": "Trong bia đá đổ gần {place}, ngươi nghe kể về một ca sư già của Trận Đường Tùng Đào từng bày cấm chế chỉ bằng tiếng hát — và người sáng lập Sương Tùng đã lén chép lại."
+    },
+    "st_suong_tung_2": {
+      "title": "Niêm phong âm luật dưới gốc tùng",
+      "text": "Một hốc đá cổ gần {place} cất giữ chiếc hộp gỗ sơn đen phủ đầy phù văn âm luật từ năm 1135."
+    },
+    "st_suong_tung_3": {
+      "title": "Bản chép cấm chế của Sương Tùng",
+      "text": "Bên trong hộp là những trang giấy chép nguyên vẹn các cấm chế mà vị ca sư già Trận Đường Tùng Đào từng bày bằng tiếng hát, có lời đề tay của người sáng lập Sương Tùng."
+    },
+    "st_thai_chi_1": {
+      "title": "Mùi thuốc đêm ở ruộng dưới",
+      "text": "Đêm xuống gần {place}, một dược đồng lớn tuổi lỡ miệng kể rằng năm 1174 từng thấy ánh đèn sáng suốt đêm ở ruộng dưới Thải Chi Cốc, nồng mùi thuốc trị kiếm thương."
+    },
+    "st_thai_chi_2": {
+      "title": "Sổ dược liệu khuyết trang",
+      "text": "Trong chòi phơi thuốc ở {place}, một quyển sổ phát thuốc năm 1174 ghi lượng lớn kim sang dược xuất kho không tên người nhận, kèm nét chữ mềm mại của cốc chủ."
+    },
+    "st_thai_chi_3": {
+      "title": "Lòng y giả dưới ánh đèn khuya",
+      "text": "Sự thật hiển lộ: năm 1174, giữa lúc hai phe gầm ghè, bà chủ thung lũng Thải Chi vẫn lặng lẽ chữa thương cho những kẻ cướp Lạc Hà bị thương ở Đào Sa rồi thả họ về nhà."
+    },
+    "st_van_hac_1": {
+      "title": "Phổ cầm lạ từ năm 1162",
+      "text": "Trên hiên đá Vạn Hác gần {place}, một khúc cầm phổ viết bằng ký hiệu của Vạn Hác Viện nhưng nhịp phách lại tựa tiếng gió qua rặng thông Tùng Đào khiến ngươi lưu tâm."
+    },
+    "st_van_hac_2": {
+      "title": "Dư âm cuộc tấu đàn kín",
+      "text": "Một cầm đồng cao tuổi nhớ lại đêm năm 1162: người kế vị của Tùng Đào từng ghé Vạn Hác Viện đàn một khúc riêng cho chưởng môn Hà Thính Tùng nghe đến tận khuya."
+    },
+    "st_van_hac_3": {
+      "title": "Kinh không chữ giữa rặng thông",
+      "text": "Ngươi đã chứng thực điều chưởng môn Vạn Hác từng nghe thấy năm 1162: Vi Thanh Âm đã gửi gắm bộ kinh không chữ của Tùng Đào vào cầm phổ Vạn Hác Viện để tránh thất truyền."
+    },
+    "st_clans_1": {
+      "title": "Trạm dịch bỏ trống tuyến thư",
+      "text": "Ở trạm dịch Phong Lâm gần {place}, sổ giao nhận thư từ nhà Vương sang nhà Tạ vốn đều đặn suốt hàng trăm năm bỗng đứt hẳn từ mùa thu năm 1160 mà không hề có lời giải thích."
+    },
+    "st_clans_2": {
+      "title": "Bức thư không bao giờ gửi",
+      "text": "Người đưa thư già ở {place} xác nhận: không có cãi vã, không có cáo thị — nhà Vương đơn giản ngừng viết cho nhà Tạ từ năm 1160, và chẳng ai ở Phong Lâm được thông báo."
+    },
+    "st_clans_3": {
+      "title": "Rạn nứt không tiếng động ở Phong Lâm",
+      "text": "Bằng chứng về sự im lặng từ năm 1160 giữa nhà Vương và nhà Tạ đã rõ ràng — một vết nứt ngầm định hình cả vùng Phong Lâm suốt bốn thập kỷ."
+    },
+    "st_mqk_1": {
+      "title": "Câu hỏi duy nhất trong năm",
+      "text": "Tại {place}, {other} ({other_realm}) hé mở một phần tâm sự và giao cho ngươi phép thử đầu tiên xoay quanh câu chuyện '{story_name}'."
+    },
+    "st_mqk_2": {
+      "title": "Bình cổ và dấu vết thiên kiếp",
+      "text": "Tiến sâu hơn vào chuyện cũ tại {place}, ngươi chạm tới bí mật mà {other} giấu kín bấy lâu."
+    },
+    "st_mqk_3": {
+      "title": "Lời đáp thật trước cổng Phù Tang",
+      "text": "Đến hồi kết của câu chuyện tại {place}, {other} ({other_realm}) bày tỏ lòng tin tuyệt đối và trao cho ngươi phần hậu lễ xứng đáng."
+    },
+    "st_snh_1": {
+      "title": "Hàn khí bất thường nơi Ngọc Hồ",
+      "text": "Tại {place}, {other} ({other_realm}) hé mở một phần tâm sự và giao cho ngươi phép thử đầu tiên xoay quanh câu chuyện '{story_name}'."
+    },
+    "st_snh_2": {
+      "title": "Vết rạn trong trận pháp hộ sơn",
+      "text": "Tiến sâu hơn vào chuyện cũ tại {place}, ngươi chạm tới bí mật mà {other} giấu kín bấy lâu."
+    },
+    "st_snh_3": {
+      "title": "Giữ vững Băng Tâm Các",
+      "text": "Đến hồi kết của câu chuyện tại {place}, {other} ({other_realm}) bày tỏ lòng tin tuyệt đối và trao cho ngươi phần hậu lễ xứng đáng."
+    },
+    "st_mdv_1": {
+      "title": "Mật lệnh nơi Thính Vũ Lâu",
+      "text": "Tại {place}, {other} ({other_realm}) hé mở một phần tâm sự và giao cho ngươi phép thử đầu tiên xoay quanh câu chuyện '{story_name}'."
+    },
+    "st_mdv_2": {
+      "title": "Hồi ức đoạn hậu ở Đan Sơn Mạch",
+      "text": "Tiến sâu hơn vào chuyện cũ tại {place}, ngươi chạm tới bí mật mà {other} giấu kín bấy lâu."
+    },
+    "st_mdv_3": {
+      "title": "Chọn người kế vị giữa cơn mưa sắt",
+      "text": "Đến hồi kết của câu chuyện tại {place}, {other} ({other_realm}) bày tỏ lòng tin tuyệt đối và trao cho ngươi phần hậu lễ xứng đáng."
+    },
+    "st_nls_1": {
+      "title": "Lý do dời sơn môn năm xưa",
+      "text": "Tại {place}, {other} ({other_realm}) hé mở một phần tâm sự và giao cho ngươi phép thử đầu tiên xoay quanh câu chuyện '{story_name}'."
+    },
+    "st_nls_2": {
+      "title": "Mạch Kim khắc Mộc dưới sườn cũ",
+      "text": "Tiến sâu hơn vào chuyện cũ tại {place}, ngươi chạm tới bí mật mà {other} giấu kín bấy lâu."
+    },
+    "st_nls_3": {
+      "title": "Gửi gắm sơn môn êm đềm",
+      "text": "Đến hồi kết của câu chuyện tại {place}, {other} ({other_realm}) bày tỏ lòng tin tuyệt đối và trao cho ngươi phần hậu lễ xứng đáng."
+    },
+    "st_abode_1": {
+      "title": "Lần ghé thứ nhất: tầng cấm chế ngoài",
+      "text": "Cửa đá động phủ cổ gần {place} được khóa bằng ba tầng cấm chế liên hoàn; lần này ngươi có thể thử mở tầng ngoài cùng."
+    },
+    "st_abode_2": {
+      "title": "Lần ghé thứ hai: dược viên khô cạn",
+      "text": "Bước vào tầng giữa động phủ tại {place}, dược viên cổ gần như khô héo nhưng vẫn còn sót vài gốc linh thảo bám rễ bên phiến đá khóa tầng trong."
+    },
+    "st_abode_3": {
+      "title": "Lần ghé thứ ba: thạch thất di bảo",
+      "text": "Thạch thất sâu nhất của cổ động phủ tại {place} hiện ra trước mắt: trên bàn đá là một bình linh thạch cổ cùng kiện pháp khí còn ánh quang."
+    }
+  }
+}

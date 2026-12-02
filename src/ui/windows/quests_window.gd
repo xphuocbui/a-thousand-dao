@@ -236,7 +236,7 @@ func _build_journal_tab(parent: Control, active_list: Array, completed_list: Arr
 		for raw_c in completed_list.slice(0, 8):
 			if not (raw_c is Dictionary):
 				continue
-			var cq: Dictionary = raw_c as Dictionary
+			var cq: Dictionary = _loc().render_quest(raw_c as Dictionary)
 			var row_l := Label.new()
 			row_l.text = "• [%s] %s — %s (%s)" % [
 				_tier_label(str(cq.get("tier", ""))),
@@ -248,7 +248,8 @@ func _build_journal_tab(parent: Control, active_list: Array, completed_list: Arr
 			cbox.add_child(row_l)
 
 
-func _add_active_quest_card(parent: Control, q: Dictionary) -> void:
+func _add_active_quest_card(parent: Control, raw_q: Dictionary) -> void:
+	var q: Dictionary = _loc().render_quest(raw_q)
 	var qid: String = str(q.get("id", ""))
 	var state_s: String = str(q.get("state", "active"))
 	var is_orphaned: bool = state_s == "orphaned"
@@ -414,7 +415,7 @@ func _build_offers_tab(
 
 func _add_offer_card(
 	parent: Control,
-	q: Dictionary,
+	raw_q: Dictionary,
 	active_count: int,
 	cap: int,
 	gain_w: float,
@@ -422,6 +423,7 @@ func _add_offer_card(
 	can_boon_global: bool,
 	is_board: bool
 ) -> void:
+	var q: Dictionary = _loc().render_quest(raw_q)
 	var qid: String = str(q.get("id", ""))
 	var tier: String = str(q.get("tier", "ordinary"))
 	var offer_kind: String = str(q.get("offer_kind", "board" if is_board else "person"))

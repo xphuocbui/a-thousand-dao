@@ -478,8 +478,23 @@ func resolve_mercy(c: Character, target_id: String, kill: bool, year: int = 0, s
 		var fl: Dictionary = Dictionary(rec.get("flags", {}))
 		fl["spared_by"] = c.id
 		rec["flags"] = fl
-		var line: String = "%s tha mạng cho %s." % [c.name, str(rec.get("name", target_id))]
-		_db.log_event(year, season, "mercy_spare", line, [c.id, target_id], [c.location_id], [], {"spared_by": c.id})
+		var target_name: String = str(rec.get("name", target_id))
+		var line: String = "%s tha mạng cho %s." % [c.name, target_name]
+		var spare_params := {
+			"actor_id": c.id,
+			"actor_name": c.name,
+			"target_id": target_id,
+			"target_name": target_name,
+			"place_id": c.location_id,
+			"year": year,
+			"season": season,
+		}
+		var spare_eid: String = _db.log_event(year, season, "mercy_spare", line, [c.id, target_id], [c.location_id], [], {
+			"spared_by": c.id,
+			"text_key": "history.mercy_spare",
+			"text_params": spare_params,
+		})
+		_attach_chronicle_meta(spare_eid, "history.mercy_spare", spare_params)
 		return {"ok": true, "killed": false, "target_id": target_id, "lines": [line]}
 	var cause: String = "Bị %s kết liễu" % c.name
 	if kill_npc_fn.is_valid():
@@ -488,7 +503,22 @@ func resolve_mercy(c: Character, target_id: String, kill: bool, year: int = 0, s
 		rec["alive"] = false
 		rec["death_cause"] = cause
 		rec["death_year"] = year
-		_db.log_event(year, season, "mercy_kill", "%s kết liễu %s." % [c.name, str(rec.get("name", target_id))], [c.id, target_id], [c.location_id], [], {"killer": c.id})
+		var k_target_name: String = str(rec.get("name", target_id))
+		var kill_params := {
+			"actor_id": c.id,
+			"actor_name": c.name,
+			"target_id": target_id,
+			"target_name": k_target_name,
+			"place_id": c.location_id,
+			"year": year,
+			"season": season,
+		}
+		var kill_eid: String = _db.log_event(year, season, "mercy_kill", "%s kết liễu %s." % [c.name, k_target_name], [c.id, target_id], [c.location_id], [], {
+			"killer": c.id,
+			"text_key": "history.mercy_kill",
+			"text_params": kill_params,
+		})
+		_attach_chronicle_meta(kill_eid, "history.mercy_kill", kill_params)
 	return {"ok": true, "killed": true, "target_id": target_id, "lines": ["%s kết liễu %s." % [c.name, str(rec.get("name", target_id))]]}
 
 
@@ -987,6 +1017,18 @@ func resolve_npc(
 		log_text = "%s: %s." % [str(npc_rec.get("name", pid)), str(event.get("title", eid))]
 	var is_newsworthy: bool = bool(event.get("newsworthy", false))
 	var reaches_news: bool = is_newsworthy or _player_knows_any(people, player_id, met_set_opt)
+	var npc_ev_params := {
+		"actor_id": pid,
+		"actor_name": str(npc_rec.get("name", pid)),
+		"target_id": other_id,
+		"place_id": place_id,
+		"template_id": eid,
+		"title": str(event.get("title", eid)),
+		"choice_index": choice_idx,
+		"success": success,
+		"year": year,
+		"season": season,
+	}
 	var ev_data := {
 		"template_id": eid,
 		"npc_event": true,
@@ -994,8 +1036,11 @@ func resolve_npc(
 		"news": reaches_news,
 		"choice_index": choice_idx,
 		"success": success,
+		"text_key": "history.npc_event",
+		"text_params": npc_ev_params,
 	}
 	var log_id: String = _db.log_event(year, season, "npc_event", log_text, people, places, [], ev_data)
+	_attach_chronicle_meta(log_id, "history.npc_event", npc_ev_params)
 	return {
 		"ok": true,
 		"choice_index": choice_idx,
@@ -1932,12 +1977,33 @@ func _direct_end_story(story_instance_id: String, status: String, year: int, sea
 		"root": str(root_rec.get("name", "")),
 		"story_name": str(rec.get("name", "")),
 	})
+	var story_params := {
+		"actor_id": str(rec.get("root_id", "")),
+		"actor_name": str(root_rec.get("name", "")),
+		"story_id": str(rec.get("story_id", "")),
+		"story_name": str(rec.get("name", "")),
+		"status": status,
+		"year": year,
+		"season": season,
+	}
 	var log_id: String = _db.log_event(year, season, "story_end", rendered, [str(rec.get("root_id", ""))], [], [], {
 		"story_id": str(rec.get("story_id", "")),
 		"story_instance_id": story_instance_id,
 		"status": status,
+		"text_key": "history.story_end",
+		"text_params": story_params,
 	})
+	_attach_chronicle_meta(log_id, "history.story_end", story_params)
 	return {"ok": true, "story": rec, "event_id": log_id}
+
+
+func _attach_chronicle_meta(event_id: String, text_key: String, text_params: Dictionary) -> void:
+	if _db == null or event_id.is_empty():
+		return
+	var ev_rec: Dictionary = _db.get_record("events", event_id)
+	if not ev_rec.is_empty():
+		ev_rec["text_key"] = text_key
+		ev_rec["text_params"] = text_params.duplicate(true)
 
 
 func _player_knows_any(person_ids: Array, player_id: String, met_set_opt: Variant = null) -> bool:

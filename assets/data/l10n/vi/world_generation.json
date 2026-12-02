@@ -1,0 +1,259 @@
+{
+  "schema_version": 1,
+  "locale": "vi",
+  "domain": "world_generation",
+  "records": {
+    "breakthrough": {
+      "text": "{a} đột phá {realm}."
+    },
+    "history.breakthrough": {
+      "text": "{a} đột phá {realm}."
+    },
+    "death_age": {
+      "text": "{a} ({realm}) thọ nguyên cạn kiệt, tọa hóa tại {place}."
+    },
+    "history.death_age": {
+      "text": "{a} ({realm}) thọ nguyên cạn kiệt, tọa hóa tại {place}."
+    },
+    "duel_win": {
+      "text": "{a} và {b} giao đấu tại {place}; {a} thắng."
+    },
+    "history.duel_win": {
+      "text": "{a} và {b} giao đấu tại {place}; {a} thắng."
+    },
+    "duel_kill": {
+      "text": "{a} chém giết {b} ({realm}) tại {place}."
+    },
+    "history.duel_kill": {
+      "text": "{a} chém giết {b} ({realm}) tại {place}."
+    },
+    "sect_war": {
+      "text": "{s1} và {s2} khai chiến; {s1} chiếm thượng phong."
+    },
+    "history.sect_war": {
+      "text": "{s1} và {s2} khai chiến; {s1} chiếm thượng phong."
+    },
+    "sect_war_fall": {
+      "text": "{s1} san bằng {s2}. {s2} từ đó tuyệt tích."
+    },
+    "history.sect_war_fall": {
+      "text": "{s1} san bằng {s2}. {s2} từ đó tuyệt tích."
+    },
+    "treasure_found": {
+      "text": "{a} tìm được {item} tại {place}."
+    },
+    "history.treasure_found": {
+      "text": "{a} tìm được {item} tại {place}."
+    },
+    "treasure_lost": {
+      "text": "{item} của {a} thất lạc tại {place}."
+    },
+    "history.treasure_lost": {
+      "text": "{item} của {a} thất lạc tại {place}."
+    },
+    "disciple": {
+      "text": "{a} thu {b} làm đệ tử."
+    },
+    "history.disciple": {
+      "text": "{a} thu {b} làm đệ tử."
+    },
+    "betrayal": {
+      "text": "{a} phản bội {s1}, gia nhập {s2}."
+    },
+    "history.betrayal": {
+      "text": "{a} phản bội {s1}, gia nhập {s2}."
+    },
+    "betrayal_rogue": {
+      "text": "{a} phản bội {s1}, trở thành tán tu."
+    },
+    "history.betrayal_rogue": {
+      "text": "{a} phản bội {s1}, trở thành tán tu."
+    },
+    "secret_realm": {
+      "text": "{place} khai mở; {a} là người đầu tiên bước vào."
+    },
+    "history.secret_realm": {
+      "text": "{place} khai mở; {a} là người đầu tiên bước vào."
+    },
+    "newcomer": {
+      "text": "{a} bước lên con đường tu tiên tại {place}."
+    },
+    "history.newcomer": {
+      "text": "{a} bước lên con đường tu tiên tại {place}."
+    },
+    "sect_founded": {
+      "text": "{a} khai sáng {s1} tại {place}."
+    },
+    "history.sect_founded": {
+      "text": "{a} khai sáng {s1} tại {place}."
+    },
+    "player_fund_building": {
+      "text": "{a} góp linh thạch xây công trình cho tông môn."
+    },
+    "history.player_fund_building": {
+      "text": "{a} góp linh thạch xây công trình cho tông môn."
+    },
+    "tick_breakthrough": {
+      "text": "Tin đồn: {a} vừa đột phá {realm}."
+    },
+    "history.tick_breakthrough": {
+      "text": "Tin đồn: {a} vừa đột phá {realm}."
+    },
+    "tick_death": {
+      "text": "{a} ({realm}) đã tọa hóa."
+    },
+    "history.tick_death": {
+      "text": "{a} ({realm}) đã tọa hóa."
+    },
+    "tick_succession": {
+      "text": "{a} kế nhiệm {b} làm tông chủ."
+    },
+    "history.tick_succession": {
+      "text": "{a} kế nhiệm {b} làm tông chủ."
+    },
+    "tick_item_decay": {
+      "text": "{item} thất lạc tại {place} đã mục nát theo năm tháng."
+    },
+    "history.tick_item_decay": {
+      "text": "{item} thất lạc tại {place} đã mục nát theo năm tháng."
+    },
+    "tick_duel": {
+      "text": "{a} và {b} đại chiến tại {place}; {winner} thắng."
+    },
+    "history.tick_duel": {
+      "text": "{a} và {b} đại chiến tại {place}; {winner} thắng."
+    },
+    "tick_duel_kill": {
+      "text": "{a} chém chết {b} trong trận đại chiến tại {place}."
+    },
+    "history.tick_duel_kill": {
+      "text": "{a} chém chết {b} trong trận đại chiến tại {place}."
+    },
+    "player_born": {
+      "text": "{a} bước lên con đường tu tiên tại {place}."
+    },
+    "history.player_born": {
+      "text": "{a} bước lên con đường tu tiên tại {place}."
+    },
+    "player_breakthrough": {
+      "text": "{a} đột phá {realm} thành công."
+    },
+    "history.player_breakthrough": {
+      "text": "{a} đột phá {realm} thành công."
+    },
+    "player_breakthrough_fail": {
+      "text": "{a} đột phá {realm} thất bại."
+    },
+    "history.player_breakthrough_fail": {
+      "text": "{a} đột phá {realm} thất bại."
+    },
+    "player_death": {
+      "text": "{a} qua đời: {cause}."
+    },
+    "history.player_death": {
+      "text": "{a} qua đời: {cause}."
+    },
+    "player_found_lost": {
+      "text": "{a} tìm thấy {item} thất lạc tại {place}."
+    },
+    "history.player_found_lost": {
+      "text": "{a} tìm thấy {item} thất lạc tại {place}."
+    },
+    "player_refined": {
+      "text": "{a} luyện thành {item}."
+    },
+    "history.player_refined": {
+      "text": "{a} luyện thành {item}."
+    },
+    "player_co_duyen": {
+      "text": "{a} gặp cơ duyên tại {place}."
+    },
+    "history.player_co_duyen": {
+      "text": "{a} gặp cơ duyên tại {place}."
+    },
+    "player_linh_can_changed": {
+      "text": "Linh căn của {a} biến đổi."
+    },
+    "history.player_linh_can_changed": {
+      "text": "Linh căn của {a} biến đổi."
+    },
+    "player_root_purified": {
+      "text": "Linh căn của {a} được tẩy luyện."
+    },
+    "history.player_root_purified": {
+      "text": "Linh căn của {a} được tẩy luyện."
+    },
+    "player_variant_awakened": {
+      "text": "Biến dị linh căn của {a} khai mở."
+    },
+    "history.player_variant_awakened": {
+      "text": "Biến dị linh căn của {a} khai mở."
+    },
+    "player_formation": {
+      "text": "{a} bố trí trận pháp tại động phủ ở {place}."
+    },
+    "history.player_formation": {
+      "text": "{a} bố trí trận pháp tại động phủ ở {place}."
+    },
+    "player_formation_decay": {
+      "text": "Trận pháp tại động phủ của {a} suy yếu vì thiếu linh thạch duy trì."
+    },
+    "history.player_formation_decay": {
+      "text": "Trận pháp tại động phủ của {a} suy yếu vì thiếu linh thạch duy trì."
+    },
+    "player_joined_sect": {
+      "text": "{a} bái nhập {s1}."
+    },
+    "history.player_joined_sect": {
+      "text": "{a} bái nhập {s1}."
+    },
+    "player_tribulation_survived": {
+      "text": "{a} vượt qua Thiên Kiếp ({waves} đợt), tấn cấp {realm}."
+    },
+    "history.player_tribulation_survived": {
+      "text": "{a} vượt qua Thiên Kiếp ({waves} đợt), tấn cấp {realm}."
+    },
+    "player_tribulation_failed": {
+      "text": "{a} vẫn lạc dưới Thiên Kiếp tại đợt {wave} trước {boss}."
+    },
+    "history.player_tribulation_failed": {
+      "text": "{a} vẫn lạc dưới Thiên Kiếp tại đợt {wave} trước {boss}."
+    },
+    "player_heir_succeeded": {
+      "text": "{a} kế thừa y bát của {b}, bước tiếp đạo đồ."
+    },
+    "history.player_heir_succeeded": {
+      "text": "{a} kế thừa y bát của {b}, bước tiếp đạo đồ."
+    },
+    "player_reborn": {
+      "text": "{a} tái sinh bước lên con đường tu tiên tại {place}."
+    },
+    "history.player_reborn": {
+      "text": "{a} tái sinh bước lên con đường tu tiên tại {place}."
+    },
+    "mercy_spare": {
+      "text": "{actor} tha mạng cho {target}."
+    },
+    "history.mercy_spare": {
+      "text": "{actor} tha mạng cho {target}."
+    },
+    "mercy_kill": {
+      "text": "{actor} kết liễu {target}."
+    },
+    "history.mercy_kill": {
+      "text": "{actor} kết liễu {target}."
+    },
+    "npc_event": {
+      "text": "{actor}: {title}."
+    },
+    "history.npc_event": {
+      "text": "{actor}: {title}."
+    },
+    "story_end": {
+      "text": "Câu chuyện '{story_name}' kết thúc ({status})."
+    },
+    "history.story_end": {
+      "text": "Câu chuyện '{story_name}' kết thúc ({status})."
+    }
+  }
+}

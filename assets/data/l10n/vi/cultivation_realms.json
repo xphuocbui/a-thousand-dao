@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "locale": "vi",
+  "domain": "cultivation_realms",
+  "records": {
+    "luyen_khi": {
+      "name": "Luyện Khí",
+      "stage_names": [
+        "Sơ kỳ",
+        "Trung kỳ",
+        "Hậu kỳ",
+        "Đại viên mãn"
+      ]
+    },
+    "truc_co": {
+      "name": "Trúc Cơ",
+      "stage_names": [
+        "Sơ kỳ",
+        "Trung kỳ",
+        "Hậu kỳ",
+        "Đại viên mãn"
+      ]
+    },
+    "ket_dan": {
+      "name": "Kết Đan",
+      "stage_names": [
+        "Sơ kỳ",
+        "Trung kỳ",
+        "Hậu kỳ",
+        "Đại viên mãn"
+      ]
+    },
+    "nguyen_anh": {
+      "name": "Nguyên Anh",
+      "stage_names": [
+        "Sơ kỳ",
+        "Trung kỳ",
+        "Hậu kỳ",
+        "Đại viên mãn"
+      ]
+    },
+    "hoa_than": {
+      "name": "Hóa Thần",
+      "stage_names": [
+        "Sơ kỳ",
+        "Trung kỳ",
+        "Hậu kỳ",
+        "Đại viên mãn"
+      ]
+    }
+  }
+}

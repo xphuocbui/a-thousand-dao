@@ -1,0 +1,301 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "character_stat_labels",
+  "records": {
+    "cultivation_speed_pct": {
+      "name": "Cultivation speed"
+    },
+    "cultivation_speed_per_element_pct": {
+      "name": "Cultivation speed per Spiritual Root element"
+    },
+    "attack_pct": {
+      "name": "Attack"
+    },
+    "defense_pct": {
+      "name": "Defense"
+    },
+    "khi_huyet_pct": {
+      "name": "Vitality"
+    },
+    "linh_luc_pct": {
+      "name": "Spiritual Power"
+    },
+    "than_thuc_pct": {
+      "name": "Divine Sense"
+    },
+    "tam_ma_resist_pct": {
+      "name": "Heart Demon resistance"
+    },
+    "dan_doc_resist_pct": {
+      "name": "Pill Toxicity resistance"
+    },
+    "dan_doc_decay": {
+      "name": "Pill Toxicity decay per season"
+    },
+    "dan_doc_no_penalty": {
+      "name": "Pill Toxicity no longer weakens pills"
+    },
+    "pill_effect_pct": {
+      "name": "Pill effect"
+    },
+    "herb_growth_pct": {
+      "name": "Herb growth speed"
+    },
+    "field_plots": {
+      "name": "Spirit Field plots"
+    },
+    "alchemy_success": {
+      "name": "Alchemy success"
+    },
+    "alchemy_yield": {
+      "name": "Pills per brew"
+    },
+    "breakthrough_chance": {
+      "name": "Breakthrough chance"
+    },
+    "lifespan_years": {
+      "name": "Lifespan"
+    },
+    "lifespan_pct": {
+      "name": "Lifespan"
+    },
+    "density_bonus": {
+      "name": "Spiritual Qi density"
+    },
+    "artifact_power_pct": {
+      "name": "Magic Treasure power"
+    },
+    "artifact_attack_pct": {
+      "name": "Magic Treasure attack"
+    },
+    "artifact_defense_pct": {
+      "name": "Magic Treasure defense"
+    },
+    "element_affinity_pct": {
+      "name": "Element match bonus"
+    },
+    "than_thuc_cost_pct": {
+      "name": "Divine Sense cost"
+    },
+    "single_artifact": {
+      "name": "Single Magic Treasure mastery"
+    },
+    "artifact_slots": {
+      "name": "Extra Magic Treasure slots"
+    },
+    "mission_income_pct": {
+      "name": "Mission income"
+    },
+    "travel_speed_pct": {
+      "name": "Travel speed"
+    },
+    "stealth": {
+      "name": "Stealth (fleeing or hiding)"
+    },
+    "refining_success": {
+      "name": "Artifact Refining success"
+    },
+    "refining_furnace": {
+      "name": "Earth-Fire Furnace level"
+    },
+    "formation_power_pct": {
+      "name": "Formation power"
+    },
+    "safe_failure": {
+      "name": "Failed breakthroughs cost no cultivation base and half Heart Demon"
+    },
+    "co_duyen_pct": {
+      "name": "Fortuitous Encounter frequency"
+    },
+    "qi_deviation_pct": {
+      "name": "Qi deviation chance"
+    },
+    "ngo_tinh": {
+      "name": "Comprehension"
+    },
+    "can_cot": {
+      "name": "Physique"
+    },
+    "than_hon": {
+      "name": "Soul Strength"
+    },
+    "khi_van": {
+      "name": "Fortune"
+    },
+    "dao_tam": {
+      "name": "Dao Heart"
+    },
+    "mi_luc": {
+      "name": "Presence"
+    },
+    "accuracy_pct": {
+      "name": "Accuracy"
+    },
+    "art_cost_health_pct": {
+      "name": "Art Vitality cost"
+    },
+    "art_cost_pct": {
+      "name": "Art Spiritual Power cost"
+    },
+    "art_speed_pct": {
+      "name": "Art cast speed"
+    },
+    "basic_speed_pct": {
+      "name": "Basic strike speed"
+    },
+    "beast_slots": {
+      "name": "Spirit Beast slots"
+    },
+    "block_rating": {
+      "name": "Block rating"
+    },
+    "body_shield_pct": {
+      "name": "Body shield"
+    },
+    "bonus_slots": {
+      "name": "Extra art slots"
+    },
+    "cast_ward_duration_pct": {
+      "name": "Cast ward duration"
+    },
+    "companion_health_pct": {
+      "name": "Companion Vitality & Endurance"
+    },
+    "companion_power_pct": {
+      "name": "Companion power"
+    },
+    "companion_speed_pct": {
+      "name": "Companion speed"
+    },
+    "convert_pct": {
+      "name": "Damage conversion"
+    },
+    "crit_chance_pct": {
+      "name": "Critical strike chance"
+    },
+    "crit_damage_pct": {
+      "name": "Critical strike damage"
+    },
+    "curse_effect_pct": {
+      "name": "Curse effect"
+    },
+    "escape_pct": {
+      "name": "Escape chance"
+    },
+    "evade_pct": {
+      "name": "Evade"
+    },
+    "formation_upkeep_pct": {
+      "name": "Formation upkeep"
+    },
+    "free_slots": {
+      "name": "Free art slots"
+    },
+    "healing_pct": {
+      "name": "Healing power"
+    },
+    "healing_taken_pct": {
+      "name": "Healing received"
+    },
+    "health_regen_inc_pct": {
+      "name": "Vitality regeneration increase"
+    },
+    "health_regen_pct": {
+      "name": "Vitality regeneration"
+    },
+    "leech_health_pct": {
+      "name": "Vitality leech"
+    },
+    "leech_linh_luc_pct": {
+      "name": "Spiritual Power leech"
+    },
+    "linh_luc_on_crit_pct": {
+      "name": "Spiritual Power on crit"
+    },
+    "linh_luc_on_hit_pct": {
+      "name": "Spiritual Power on hit"
+    },
+    "linh_luc_regen_inc_pct": {
+      "name": "Spiritual Power regeneration increase"
+    },
+    "linh_luc_regen_pct": {
+      "name": "Spiritual Power regeneration"
+    },
+    "pierce_pct": {
+      "name": "Pierce"
+    },
+    "pill_quality_chance": {
+      "name": "Pill quality chance"
+    },
+    "recharge_delay_pct": {
+      "name": "Ward recharge delay"
+    },
+    "refine_grade_chance": {
+      "name": "Artifact grade upgrade chance"
+    },
+    "reserve_eff_pct": {
+      "name": "Reservation efficiency"
+    },
+    "resist_pct": {
+      "name": "Resistance"
+    },
+    "resist_pen_pct": {
+      "name": "Resistance penetration"
+    },
+    "soul_res_pct": {
+      "name": "Soul resistance"
+    },
+    "stack_duration_pct": {
+      "name": "Stack duration"
+    },
+    "stack_effect_pct": {
+      "name": "Stack effect"
+    },
+    "stack_grant": {
+      "name": "Bonus stack granted"
+    },
+    "status_duration_pct": {
+      "name": "Status duration"
+    },
+    "status_resist_pct": {
+      "name": "Status resistance"
+    },
+    "swarm_control_pct": {
+      "name": "Swarm control capacity"
+    },
+    "talisman_altar": {
+      "name": "Talisman Altar level"
+    },
+    "talisman_ink_pct": {
+      "name": "Talisman ink cost"
+    },
+    "talisman_keep_pct": {
+      "name": "Talisman preservation"
+    },
+    "talisman_power_pct": {
+      "name": "Talisman power"
+    },
+    "talisman_stock": {
+      "name": "Talisman battle stock"
+    },
+    "talisman_success": {
+      "name": "Talisman crafting success"
+    },
+    "taming_chance": {
+      "name": "Spirit Beast taming chance"
+    },
+    "timer_resist_pct": {
+      "name": "Timed effect resistance"
+    },
+    "ward_bill_pct": {
+      "name": "Ward upkeep cost"
+    },
+    "ward_efficiency_pct": {
+      "name": "Ward efficiency"
+    },
+    "x_soul": {
+      "name": "Soul damage multiplier"
+    }
+  }
+}

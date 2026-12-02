@@ -1,0 +1,5446 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "dao_do_map",
+  "records": {
+    "0": {
+      "name": "Chaos start (Hỗn Độn)"
+    },
+    "36": {
+      "name": "Fire start"
+    },
+    "69": {
+      "name": "Earth start"
+    },
+    "104": {
+      "name": "Metal start"
+    },
+    "133": {
+      "name": "Water start"
+    },
+    "174": {
+      "name": "Ice start (Băng)"
+    },
+    "187": {
+      "name": "Wood start"
+    },
+    "296": {
+      "name": "Wind start (Phong)"
+    },
+    "520": {
+      "name": "Light start (Quang)"
+    },
+    "551": {
+      "name": "Thunder start (Lôi)"
+    },
+    "624": {
+      "name": "Darkness start (Ám)"
+    },
+    "680": {
+      "name": "Chaos Seed (Hỗn Độn Chủng)"
+    },
+    "681": {
+      "name": "Primal Body (Nguyên Thân)"
+    },
+    "682": {
+      "name": "Five Talents (Ngũ Tài)"
+    },
+    "686": {
+      "name": "The Limitless (Vô Cực)"
+    },
+    "687": {
+      "name": "Chaos Start (Hỗn Độn Khởi)"
+    },
+    "693": {
+      "name": "Fire Start (Hỏa Khởi)"
+    },
+    "695": {
+      "name": "First Spark (Toại Hỏa)"
+    },
+    "696": {
+      "name": "Warm Blood (Ôn Huyết)"
+    },
+    "700": {
+      "name": "Fire Root (Hỏa Căn)"
+    },
+    "705": {
+      "name": "Earth Start (Thổ Khởi)"
+    },
+    "707": {
+      "name": "Solid Ground (Kiên Địa)"
+    },
+    "713": {
+      "name": "Unwavering Faith (Tín Niệm)"
+    },
+    "715": {
+      "name": "Earth Root (Thổ Căn)"
+    },
+    "723": {
+      "name": "Metal Marrow (Kim Tủy)"
+    },
+    "725": {
+      "name": "Edge of Autumn (Thu Nhận)"
+    },
+    "727": {
+      "name": "Fine Steel (Tinh Cương)"
+    },
+    "730": {
+      "name": "Steel Frame (Cương Khu)"
+    },
+    "732": {
+      "name": "Metal Root (Kim Căn)"
+    },
+    "734": {
+      "name": "Tempered Bone (Luyện Cốt)"
+    },
+    "740": {
+      "name": "Wellspring (Thủy Nguyên)"
+    },
+    "744": {
+      "name": "Flowing Thought (Lưu Tư)"
+    },
+    "748": {
+      "name": "Calm Pool (Tĩnh Trì)"
+    },
+    "750": {
+      "name": "Water Root (Thủy Căn)"
+    },
+    "759": {
+      "name": "First Frost (Sơ Sương)"
+    },
+    "762": {
+      "name": "Cold Root (Hàn Căn)"
+    },
+    "765": {
+      "name": "Still Ice (Tĩnh Băng)"
+    },
+    "768": {
+      "name": "Frost Seed (Sương Chủng)"
+    },
+    "771": {
+      "name": "Frost Breath (Sương Tức)"
+    },
+    "774": {
+      "name": "Ice Root (Băng Căn)"
+    },
+    "778": {
+      "name": "Wood Start (Mộc Khởi)"
+    },
+    "780": {
+      "name": "Young Branch (Ấu Chi)"
+    },
+    "782": {
+      "name": "Wood Grain (Mộc Văn)"
+    },
+    "784": {
+      "name": "Green Root (Thanh Căn)"
+    },
+    "786": {
+      "name": "Lucky Sprout (Cát Nha)"
+    },
+    "788": {
+      "name": "Forest Floor (Lâm Địa)"
+    },
+    "790": {
+      "name": "Wood Root (Mộc Căn)"
+    },
+    "792": {
+      "name": "Rising Sap (Thăng Dịch)"
+    },
+    "797": {
+      "name": "Light Feet (Khinh Túc)"
+    },
+    "799": {
+      "name": "Wind Start (Phong Khởi)"
+    },
+    "801": {
+      "name": "Wind Edge (Phong Nhận)"
+    },
+    "803": {
+      "name": "Open Sky Breath (Thái Hư Tức)"
+    },
+    "806": {
+      "name": "Drifting (Phiêu Bồng)"
+    },
+    "808": {
+      "name": "Wind Rider (Kỵ Phong)"
+    },
+    "810": {
+      "name": "Wind Root (Phong Căn)"
+    },
+    "817": {
+      "name": "Morning Ray (Thần Hi)"
+    },
+    "819": {
+      "name": "Clear Sight (Minh Thị)"
+    },
+    "822": {
+      "name": "Sun Essence (Nhật Tinh)"
+    },
+    "824": {
+      "name": "Light Veil (Quang Mạc)"
+    },
+    "827": {
+      "name": "Radiance (Quang Huy)"
+    },
+    "829": {
+      "name": "Golden Glow (Kim Huy)"
+    },
+    "832": {
+      "name": "Warm Sun (Noãn Dương)"
+    },
+    "834": {
+      "name": "Light Root (Quang Căn)"
+    },
+    "843": {
+      "name": "Storm Heart (Lôi Tâm)"
+    },
+    "844": {
+      "name": "Spring Thunder (Xuân Lôi)"
+    },
+    "846": {
+      "name": "Thunder Root (Lôi Căn)"
+    },
+    "849": {
+      "name": "Thunder Seed (Lôi Chủng)"
+    },
+    "852": {
+      "name": "Night Eye (Dạ Nhãn)"
+    },
+    "855": {
+      "name": "Darkness Start (Ám Khởi)"
+    },
+    "859": {
+      "name": "Shadow Seed (Ảnh Chủng)"
+    },
+    "860": {
+      "name": "Dark Root (Ám Căn)"
+    },
+    "1427": {
+      "name": "Fire Seal (Hỏa Ấn)"
+    },
+    "1429": {
+      "name": "Pillar of Flame (Hỏa Trụ)"
+    },
+    "1433": {
+      "name": "Earth Seal (Thổ Ấn)"
+    },
+    "1435": {
+      "name": "Sky-Bearing Pillar (Kình Thiên Trụ)"
+    },
+    "1439": {
+      "name": "Metal Seal (Kim Ấn)"
+    },
+    "1441": {
+      "name": "Sword Spine (Kiếm Tích)"
+    },
+    "1445": {
+      "name": "Water Seal (Thủy Ấn)"
+    },
+    "1447": {
+      "name": "Heart Spring (Tâm Tuyền)"
+    },
+    "1451": {
+      "name": "Wood Seal (Mộc Ấn)"
+    },
+    "1453": {
+      "name": "Axis Tree (Trục Mộc)"
+    },
+    "1457": {
+      "name": "Wood and Fire (Mộc Hỏa)"
+    },
+    "1459": {
+      "name": "Kindled Wood (Nhiên Mộc)"
+    },
+    "1463": {
+      "name": "Fire and Earth (Hỏa Thổ)"
+    },
+    "1465": {
+      "name": "Ash Soil (Hôi Thổ)"
+    },
+    "1469": {
+      "name": "Earth and Metal (Thổ Kim)"
+    },
+    "1471": {
+      "name": "Ore Bed (Khoáng Sàng)"
+    },
+    "1475": {
+      "name": "Metal and Water (Kim Thủy)"
+    },
+    "1477": {
+      "name": "Cold Steel (Hàn Thiết)"
+    },
+    "2014": {
+      "name": "Fire Barrier (Hỏa Chướng)"
+    },
+    "2018": {
+      "name": "Ember Moat (Tẫn Hào)"
+    },
+    "2020": {
+      "name": "Frugal Flame (Kiệm Hỏa)"
+    },
+    "2026": {
+      "name": "Cool Draft (Lương Phong)"
+    },
+    "2027": {
+      "name": "Flash Ignition (Thuấn Nhiên)"
+    },
+    "2033": {
+      "name": "Bursting Sparks (Bính Hỏa)"
+    },
+    "2036": {
+      "name": "Vermilion Guard (Chu Tước Hộ)"
+    },
+    "2037": {
+      "name": "Hearth God (Táo Quân)"
+    },
+    "2041": {
+      "name": "Gentle Fire (Văn Hỏa)"
+    },
+    "2045": {
+      "name": "Creeping Embers (Mạn Tẫn)"
+    },
+    "2049": {
+      "name": "Flame Gate (Hỏa Môn)"
+    },
+    "2051": {
+      "name": "Crimson Palace (Giáng Cung)"
+    },
+    "2055": {
+      "name": "Striking Flame (Kích Hỏa)"
+    },
+    "2059": {
+      "name": "Fierce Fire (Vũ Hỏa)"
+    },
+    "2062": {
+      "name": "Melting Heat (Dung Nhiệt)"
+    },
+    "2063": {
+      "name": "Twin Suns (Song Nhật)"
+    },
+    "2067": {
+      "name": "Swift Blaze (Tật Diễm)"
+    },
+    "2071": {
+      "name": "Fireproof Robe (Tị Hỏa Y)"
+    },
+    "2074": {
+      "name": "Finger Flame (Chỉ Hỏa)"
+    },
+    "2077": {
+      "name": "Dawn Light (Thần Quang)"
+    },
+    "2080": {
+      "name": "Morning Glare (Triêu Huy)"
+    },
+    "2083": {
+      "name": "Warm Sunlight (Ôn Dương)"
+    },
+    "2086": {
+      "name": "Burning Sunbeam (Chước Dương)"
+    },
+    "2089": {
+      "name": "Setting Sun (Tà Dương)"
+    },
+    "2094": {
+      "name": "Sun Chariot (Nhật Xa)"
+    },
+    "2099": {
+      "name": "Dawn Blaze (Hiểu Diễm)"
+    },
+    "2102": {
+      "name": "Solar Flare (Nhật Diễm)"
+    },
+    "2103": {
+      "name": "Sun Lance (Nhật Mâu)"
+    },
+    "2107": {
+      "name": "Fire Sprite (Hỏa Linh)"
+    },
+    "2111": {
+      "name": "Fire Barrier (Hỏa Chướng)"
+    },
+    "2115": {
+      "name": "Ember Moat (Tẫn Hào)"
+    },
+    "2117": {
+      "name": "Frugal Flame (Kiệm Hỏa)"
+    },
+    "2123": {
+      "name": "Cool Draft (Lương Phong)"
+    },
+    "2124": {
+      "name": "Flash Ignition (Thuấn Nhiên)"
+    },
+    "2130": {
+      "name": "Bursting Sparks (Bính Hỏa)"
+    },
+    "2133": {
+      "name": "Vermilion Guard (Chu Tước Hộ)"
+    },
+    "2134": {
+      "name": "Hearth God (Táo Quân)"
+    },
+    "2138": {
+      "name": "Gentle Fire (Văn Hỏa)"
+    },
+    "2142": {
+      "name": "Creeping Embers (Mạn Tẫn)"
+    },
+    "2146": {
+      "name": "Flame Gate (Hỏa Môn)"
+    },
+    "2148": {
+      "name": "Crimson Palace (Giáng Cung)"
+    },
+    "2152": {
+      "name": "Striking Flame (Kích Hỏa)"
+    },
+    "2156": {
+      "name": "Fierce Fire (Vũ Hỏa)"
+    },
+    "2159": {
+      "name": "Melting Heat (Dung Nhiệt)"
+    },
+    "2160": {
+      "name": "Twin Suns (Song Nhật)"
+    },
+    "2163": {
+      "name": "Finger Flame (Chỉ Hỏa)"
+    },
+    "2166": {
+      "name": "Burning Resolve (Nhiên Chí)"
+    },
+    "2168": {
+      "name": "Steeled Heart (Kiên Tâm)"
+    },
+    "2173": {
+      "name": "Warm Jade (Ôn Ngọc)"
+    },
+    "2178": {
+      "name": "Small Flame (Vi Hỏa)"
+    },
+    "2183": {
+      "name": "Ember Glow (Tẫn Quang)"
+    },
+    "2185": {
+      "name": "Kindling (Dẫn Hỏa)"
+    },
+    "2189": {
+      "name": "Flare Lick (Diễm Thiệt)"
+    },
+    "2191": {
+      "name": "Tongue of Flame (Hỏa Thiệt)"
+    },
+    "2201": {
+      "name": "Noon Heat (Ngọ Nhiệt)"
+    },
+    "2203": {
+      "name": "True Flame (Chân Hỏa)"
+    },
+    "2205": {
+      "name": "Sun Disc (Thái Dương Luân)"
+    },
+    "2209": {
+      "name": "Sunspark (Nhật Tinh Hỏa)"
+    },
+    "2215": {
+      "name": "Red Lotus Fire (Hồng Liên Hỏa)"
+    },
+    "2219": {
+      "name": "Scorching Sun (Liệt Nhật)"
+    },
+    "2223": {
+      "name": "Wild Blaze (Cuồng Diễm)"
+    },
+    "2228": {
+      "name": "Small Flame (Vi Hỏa)"
+    },
+    "2233": {
+      "name": "Ember Glow (Tẫn Quang)"
+    },
+    "2235": {
+      "name": "Kindling (Dẫn Hỏa)"
+    },
+    "2239": {
+      "name": "Flare Lick (Diễm Thiệt)"
+    },
+    "2241": {
+      "name": "Tongue of Flame (Hỏa Thiệt)"
+    },
+    "2251": {
+      "name": "True Flame (Chân Hỏa)"
+    },
+    "2253": {
+      "name": "Noon Heat (Ngọ Nhiệt)"
+    },
+    "2255": {
+      "name": "Sun Disc (Thái Dương Luân)"
+    },
+    "2259": {
+      "name": "Red Lotus Fire (Hồng Liên Hỏa)"
+    },
+    "2263": {
+      "name": "Sun Drop (Nhật Tích)"
+    },
+    "2264": {
+      "name": "Molten Drop (Dung Tích)"
+    },
+    "2269": {
+      "name": "Sunfire Pearl (Nhật Hỏa Châu)"
+    },
+    "2273": {
+      "name": "Glint (Thiểm Quang)"
+    },
+    "2279": {
+      "name": "Odd Brew (Dị Luyện)"
+    },
+    "2283": {
+      "name": "Strange Pill Reborn (Dị Đan Hóa Sinh)"
+    },
+    "2288": {
+      "name": "Toxin-Burning Fire (Luyện Độc Hỏa)"
+    },
+    "2293": {
+      "name": "Burnt Dross (Phần Tra)"
+    },
+    "2297": {
+      "name": "Furnace Heart (Lô Tâm)"
+    },
+    "2299": {
+      "name": "Turning Flame (Chuyển Hỏa)"
+    },
+    "2301": {
+      "name": "Steady Hands (Ổn Thủ)"
+    },
+    "2302": {
+      "name": "Nine Turns (Cửu Chuyển)"
+    },
+    "2306": {
+      "name": "Furnace Fire (Lô Hỏa)"
+    },
+    "2312": {
+      "name": "Divided Furnace Flame (Đan Hỏa Phân Lô)"
+    },
+    "2316": {
+      "name": "Fire Lily (Hỏa Bách Hợp)"
+    },
+    "2318": {
+      "name": "Clean Burn (Tịnh Nhiên)"
+    },
+    "2322": {
+      "name": "Horizon Heat (Thiên Tế Nhiệt)"
+    },
+    "2325": {
+      "name": "Watching the Fire (Khán Hỏa)"
+    },
+    "2329": {
+      "name": "Furnace Spirit (Lô Linh)"
+    },
+    "2335": {
+      "name": "Odd Brew (Dị Luyện)"
+    },
+    "2339": {
+      "name": "Lucky Mutation (Hạnh Biến)"
+    },
+    "2344": {
+      "name": "Ready Remedy (Bị Dược)"
+    },
+    "2348": {
+      "name": "Pill Pouch (Đan Nang)"
+    },
+    "2349": {
+      "name": "Nine Turns (Cửu Chuyển)"
+    },
+    "2353": {
+      "name": "Furnace Fire (Lô Hỏa)"
+    },
+    "2355": {
+      "name": "Twin Furnace (Song Lô)"
+    },
+    "2362": {
+      "name": "Moon Embers (Nguyệt Tẫn)"
+    },
+    "2364": {
+      "name": "Night Brew (Dạ Luyện)"
+    },
+    "2369": {
+      "name": "Fire Lily (Hỏa Bách Hợp)"
+    },
+    "2374": {
+      "name": "Crown of the Furnace (Lô Quan)"
+    },
+    "2377": {
+      "name": "Bright Furnace (Minh Lô)"
+    },
+    "2380": {
+      "name": "Cinnabar Chamber (Đan Thất)"
+    },
+    "2382": {
+      "name": "Pill Cauldron (Đan Đỉnh)"
+    },
+    "2386": {
+      "name": "Jade Pill (Ngọc Đan)"
+    },
+    "2392": {
+      "name": "Warm Heart (Ôn Tâm)"
+    },
+    "2398": {
+      "name": "Heart of Flame (Hỏa Tâm)"
+    },
+    "2403": {
+      "name": "Smouldering Embers (Ám Tẫn)"
+    },
+    "2405": {
+      "name": "Ember Bed (Tẫn Sàng)"
+    },
+    "2409": {
+      "name": "Ash Lily (Hôi Bách Hợp)"
+    },
+    "2413": {
+      "name": "Ember Core (Tẫn Hạch)"
+    },
+    "2417": {
+      "name": "Clinging Embers (Phụ Tẫn)"
+    },
+    "2419": {
+      "name": "Ember Cocoon (Tẫn Kiển)"
+    },
+    "2428": {
+      "name": "Warm Heart (Ôn Tâm)"
+    },
+    "2434": {
+      "name": "Heart of Flame (Hỏa Tâm)"
+    },
+    "2439": {
+      "name": "Smouldering Embers (Ám Tẫn)"
+    },
+    "2441": {
+      "name": "Ember Bed (Tẫn Sàng)"
+    },
+    "2445": {
+      "name": "Ash Lily (Hôi Bách Hợp)"
+    },
+    "2449": {
+      "name": "Ember Core (Tẫn Hạch)"
+    },
+    "2454": {
+      "name": "Still Heart (Tĩnh Tâm)"
+    },
+    "2457": {
+      "name": "Fire Poison (Hỏa Độc)"
+    },
+    "2463": {
+      "name": "Phoenix Down (Phượng Nhung)"
+    },
+    "2465": {
+      "name": "Warm Ash (Ôn Hôi)"
+    },
+    "2467": {
+      "name": "Rekindled (Tái Nhiên)"
+    },
+    "2469": {
+      "name": "Second Breath (Hồi Khí)"
+    },
+    "2471": {
+      "name": "Rise From Ash (Dục Hỏa)"
+    },
+    "2476": {
+      "name": "Paired Phoenixes (Song Phượng)"
+    },
+    "2478": {
+      "name": "Twin Flames (Song Diễm)"
+    },
+    "2480": {
+      "name": "Candle Warmth (Ôn Chúc)"
+    },
+    "2488": {
+      "name": "Ash Cloak (Hôi Bào)"
+    },
+    "2489": {
+      "name": "Ember Rebirth (Tẫn Sinh)"
+    },
+    "2493": {
+      "name": "Phoenix Nest (Phượng Sào)"
+    },
+    "2494": {
+      "name": "Sun Crow's Wing (Ô Dực)"
+    },
+    "2502": {
+      "name": "Three-Legged Crow (Tam Túc Ô)"
+    },
+    "2504": {
+      "name": "Golden Feathers (Kim Vũ)"
+    },
+    "2506": {
+      "name": "Crow Over the Sun (Kim Ô Việt Nhật)"
+    },
+    "2511": {
+      "name": "Cinder Petals (Tẫn Biện)"
+    },
+    "2513": {
+      "name": "Cool Ash (Lãnh Hôi)"
+    },
+    "2515": {
+      "name": "Ash Lotus (Hôi Liên)"
+    },
+    "2517": {
+      "name": "Ember Spark (Tẫn Tinh)"
+    },
+    "2518": {
+      "name": "Ember Ward (Tẫn Thuẫn)"
+    },
+    "2524": {
+      "name": "Fire Lance (Hỏa Mâu)"
+    },
+    "2525": {
+      "name": "Twin Tongues (Song Thiệt)"
+    },
+    "2528": {
+      "name": "Heat Ward (Ngự Nhiệt)"
+    },
+    "2533": {
+      "name": "Clear Heart (Minh Tâm)"
+    },
+    "2534": {
+      "name": "Sun Crow's Wing (Ô Dực)"
+    },
+    "2542": {
+      "name": "Three-Legged Crow (Tam Túc Ô)"
+    },
+    "2544": {
+      "name": "Golden Feathers (Kim Vũ)"
+    },
+    "2546": {
+      "name": "Crow Over the Sun (Kim Ô Việt Nhật)"
+    },
+    "2551": {
+      "name": "Cinder Petals (Tẫn Biện)"
+    },
+    "2553": {
+      "name": "Cool Ash (Lãnh Hôi)"
+    },
+    "2555": {
+      "name": "Ash Lotus (Hôi Liên)"
+    },
+    "2558": {
+      "name": "Fire-Tempered Body (Hỏa Luyện Thân)"
+    },
+    "2562": {
+      "name": "Darting Flame (Thoán Hỏa)"
+    },
+    "2566": {
+      "name": "Flint Spark (Thạch Hỏa)"
+    },
+    "2568": {
+      "name": "Hot Spring (Ôn Tuyền)"
+    },
+    "2576": {
+      "name": "Needle of Flame (Hỏa Châm)"
+    },
+    "2579": {
+      "name": "Molten Shell (Dung Xác)"
+    },
+    "2586": {
+      "name": "Molten Core (Dung Hạch)"
+    },
+    "2591": {
+      "name": "Ember Armour (Tẫn Giáp)"
+    },
+    "2593": {
+      "name": "Ember Eye (Hỏa Nhãn)"
+    },
+    "2601": {
+      "name": "Dry Kindling (Can Sài)"
+    },
+    "2603": {
+      "name": "Rising Sparks (Phi Hỏa)"
+    },
+    "2606": {
+      "name": "Wood Feeds Fire (Mộc Sinh Hỏa)"
+    },
+    "2610": {
+      "name": "Incense Flame (Hương Hỏa)"
+    },
+    "2617": {
+      "name": "Kindling Scroll (Dẫn Hỏa Quyển)"
+    },
+    "2618": {
+      "name": "Searing Brand (Lạc Ấn)"
+    },
+    "2624": {
+      "name": "Long Smoulder (Trường Ám Hỏa)"
+    },
+    "2630": {
+      "name": "Fireball (Hỏa Cầu)"
+    },
+    "2631": {
+      "name": "Rolling Fire (Cổn Hỏa)"
+    },
+    "2634": {
+      "name": "Sparks on Grass (Tinh Hỏa)"
+    },
+    "2639": {
+      "name": "Long Burn (Cửu Thiêu)"
+    },
+    "2642": {
+      "name": "Prairie Fire (Liệu Nguyên Hỏa)"
+    },
+    "2647": {
+      "name": "Burning Fields (Phần Dã)"
+    },
+    "2649": {
+      "name": "Drifting Ash (Phi Hôi)"
+    },
+    "2658": {
+      "name": "Serpent Fire (Xà Hỏa)"
+    },
+    "2659": {
+      "name": "Split Flame (Phân Diễm)"
+    },
+    "2665": {
+      "name": "Seared (Chước Thương)"
+    },
+    "2668": {
+      "name": "White Heat (Bạch Nhiệt)"
+    },
+    "2672": {
+      "name": "Searing Will (Chước Ý)"
+    },
+    "2674": {
+      "name": "Will of Fire (Hỏa Ý)"
+    },
+    "2679": {
+      "name": "Piercing Heat (Thấu Nhiệt)"
+    },
+    "2682": {
+      "name": "Searing Thrust (Chước Thứ)"
+    },
+    "2683": {
+      "name": "White Gleam (Bạch Mang)"
+    },
+    "2688": {
+      "name": "White Flame (Bạch Diễm)"
+    },
+    "2692": {
+      "name": "Fire Taiji (Hỏa Thái Cực)"
+    },
+    "2696": {
+      "name": "Water in Fire (Hỏa Trung Thủy)"
+    },
+    "2700": {
+      "name": "Fire Balance (Thủy Hỏa Tương Tế)"
+    },
+    "2704": {
+      "name": "Calm Fire (Tĩnh Hỏa)"
+    },
+    "2709": {
+      "name": "Fire Crown (Hỏa Miện)"
+    },
+    "2710": {
+      "name": "Burning Diadem (Nhiên Quan)"
+    },
+    "2711": {
+      "name": "Crowned Flame (Quan Diễm)"
+    },
+    "2714": {
+      "name": "Fire Descends (Hỏa Giáng)"
+    },
+    "2718": {
+      "name": "Li Trigram (Ly Quái)"
+    },
+    "2720": {
+      "name": "Lotus Heart (Liên Tâm)"
+    },
+    "2727": {
+      "name": "Kan and Li (Khảm Ly)"
+    },
+    "2732": {
+      "name": "Magma Chamber (Dung Thất)"
+    },
+    "2736": {
+      "name": "Pyroclast (Hỏa Tiết)"
+    },
+    "2739": {
+      "name": "Volcano (Hỏa Sơn)"
+    },
+    "2742": {
+      "name": "Cinder Store (Tích Tẫn)"
+    },
+    "2745": {
+      "name": "Magma Vein (Dung Mạch)"
+    },
+    "2748": {
+      "name": "Lava Tide (Dung Triều)"
+    },
+    "2751": {
+      "name": "Ash Fall (Hôi Vũ)"
+    },
+    "2753": {
+      "name": "Lava Bloom (Dung Hoa)"
+    },
+    "2761": {
+      "name": "Red Edge (Hồng Nhận)"
+    },
+    "2763": {
+      "name": "Heated Steel (Xích Thiết)"
+    },
+    "2765": {
+      "name": "Forge Arm (Đoán Tý)"
+    },
+    "2767": {
+      "name": "Burning Blade (Hỏa Nhận)"
+    },
+    "2775": {
+      "name": "Quench (Thối Hỏa)"
+    },
+    "2782": {
+      "name": "Smith's Eye (Tượng Nhãn)"
+    },
+    "2784": {
+      "name": "Forge Glow (Lô Quang)"
+    },
+    "2788": {
+      "name": "Smith's Sun (Đoán Nhật)"
+    },
+    "2791": {
+      "name": "Forge Tongs (Đoán Kiềm)"
+    },
+    "2792": {
+      "name": "Hot Iron (Nhiệt Thiết)"
+    },
+    "2797": {
+      "name": "Hidden Embers (Phục Hỏa)"
+    },
+    "2800": {
+      "name": "Smoke Swallowing (Thôn Yên)"
+    },
+    "2803": {
+      "name": "Smouldering Qi (Âm Hỏa)"
+    },
+    "2811": {
+      "name": "Lamp Wick (Đăng Tâm)"
+    },
+    "2812": {
+      "name": "Soul-Burning Lamp (Phần Hồn Đăng)"
+    },
+    "2815": {
+      "name": "Rising Smoke (Khinh Yên)"
+    },
+    "2820": {
+      "name": "Lamp Oil (Đăng Du)"
+    },
+    "2823": {
+      "name": "Crown of Smoke (Yên Quan)"
+    },
+    "2827": {
+      "name": "Lamp of the Heart (Tâm Đăng)"
+    },
+    "2829": {
+      "name": "Fire Lotus Ward (Hỏa Liên Hộ)"
+    },
+    "2839": {
+      "name": "Banked Embers (Tàng Tẫn)"
+    },
+    "2843": {
+      "name": "Ember Heart (Ẩn Hỏa Tâm)"
+    },
+    "2848": {
+      "name": "Steady Flame (Ổn Hỏa)"
+    },
+    "2854": {
+      "name": "Banked Embers (Tàng Tẫn)"
+    },
+    "2858": {
+      "name": "Ember Heart (Ẩn Hỏa Tâm)"
+    },
+    "2863": {
+      "name": "Steady Flame (Ổn Hỏa)"
+    },
+    "2866": {
+      "name": "Soul Flame (Hồn Hỏa)"
+    },
+    "2868": {
+      "name": "Warm Meridians (Ôn Mạch)"
+    },
+    "2871": {
+      "name": "Soul Flame (Hồn Hỏa)"
+    },
+    "2873": {
+      "name": "Warm Meridians (Ôn Mạch)"
+    },
+    "2875": {
+      "name": "Scroll of Flame (Hỏa Quyển)"
+    },
+    "2885": {
+      "name": "Scroll of Flame (Hỏa Quyển)"
+    },
+    "2888": {
+      "name": "Furnace Wall (Lô Bích)"
+    },
+    "2891": {
+      "name": "Furnace Wall (Lô Bích)"
+    },
+    "2892": {
+      "name": "Ever-Burning Furnace (Vĩnh Nhiên Lô)"
+    },
+    "2893": {
+      "name": "Burning Lifespan (Nhiên Thọ)"
+    },
+    "2896": {
+      "name": "Last Light (Tàn Quang)"
+    },
+    "2901": {
+      "name": "Long Candle (Trường Chúc)"
+    },
+    "2904": {
+      "name": "Flare (Hồi Hỏa)"
+    },
+    "2905": {
+      "name": "Last Radiance (Hồi Quang Phản Chiếu)"
+    },
+    "2910": {
+      "name": "Last Light (Tàn Quang)"
+    },
+    "2915": {
+      "name": "Long Candle (Trường Chúc)"
+    },
+    "2918": {
+      "name": "Flare (Hồi Hỏa)"
+    },
+    "2919": {
+      "name": "Candle Flame (Chúc Diễm)"
+    },
+    "2922": {
+      "name": "Phoenix Cry (Phượng Minh)"
+    },
+    "2926": {
+      "name": "Soul Leaves the Body (Linh Hồn Xuất Khiếu)"
+    },
+    "2929": {
+      "name": "Phoenix Plume (Phượng Linh)"
+    },
+    "2933": {
+      "name": "Crimson Tail (Xích Vĩ)"
+    },
+    "2934": {
+      "name": "Rebirth Flame (Niết Bàn Hỏa)"
+    },
+    "2936": {
+      "name": "Undying Ember (Bất Diệt Hỏa)"
+    },
+    "2941": {
+      "name": "Five Virtues (Ngũ Đức)"
+    },
+    "2943": {
+      "name": "Burning Wings (Nhiên Dực)"
+    },
+    "2950": {
+      "name": "Phoenix Cry (Phượng Minh)"
+    },
+    "2954": {
+      "name": "Phoenix Rising (Phượng Thăng)"
+    },
+    "2957": {
+      "name": "Phoenix Plume (Phượng Linh)"
+    },
+    "2961": {
+      "name": "Crimson Tail (Xích Vĩ)"
+    },
+    "2962": {
+      "name": "Rebirth Flame (Niết Bàn Hỏa)"
+    },
+    "2964": {
+      "name": "Undying Ember (Bất Diệt Hỏa)"
+    },
+    "2969": {
+      "name": "Five Virtues (Ngũ Đức)"
+    },
+    "2971": {
+      "name": "Burning Wings (Nhiên Dực)"
+    },
+    "2978": {
+      "name": "Alchemist's Heart (Đan Tâm)"
+    },
+    "2979": {
+      "name": "Overheat (Quá Nhiệt)"
+    },
+    "2989": {
+      "name": "Palace Gate (Cung Môn)"
+    },
+    "2990": {
+      "name": "Nine Palaces (Cửu Cung)"
+    },
+    "2991": {
+      "name": "Granite Skin (Cương Phu)"
+    },
+    "2992": {
+      "name": "Stone Skin (Thạch Phu)"
+    },
+    "3004": {
+      "name": "Sunken Stance (Trầm Bộ)"
+    },
+    "3007": {
+      "name": "Palace Lantern (Cung Đăng)"
+    },
+    "3019": {
+      "name": "Formation Within a Formation (Trận Trung Trận)"
+    },
+    "3020": {
+      "name": "Nine Palaces (Cửu Cung)"
+    },
+    "3024": {
+      "name": "Sunken Stance (Trầm Bộ)"
+    },
+    "3028": {
+      "name": "Jade Stairs (Ngọc Giai)"
+    },
+    "3031": {
+      "name": "Quiet Court (Tĩnh Đình)"
+    },
+    "3035": {
+      "name": "Palace Lantern (Cung Đăng)"
+    },
+    "3039": {
+      "name": "Scripture Pavilion (Tàng Kinh Các)"
+    },
+    "3042": {
+      "name": "Central Peak (Trung Nhạc)"
+    },
+    "3046": {
+      "name": "Stone Hut (Thạch Ốc)"
+    },
+    "3051": {
+      "name": "Five Peaks (Ngũ Nhạc)"
+    },
+    "3061": {
+      "name": "Rammed Earth (Trúc Thổ)"
+    },
+    "3066": {
+      "name": "Road of Stones (Thạch Lộ)"
+    },
+    "3071": {
+      "name": "Thick Earth (Hậu Thổ)"
+    },
+    "3075": {
+      "name": "Steadfast Citadel (Kiên Thành)"
+    },
+    "3077": {
+      "name": "Gate Tower (Thành Lâu)"
+    },
+    "3082": {
+      "name": "Mine Shaft (Khoáng Tỉnh)"
+    },
+    "3085": {
+      "name": "Winding Path (Khúc Kính)"
+    },
+    "3089": {
+      "name": "Mountain on the Back (Phụ Sơn)"
+    },
+    "3093": {
+      "name": "Raw Ore (Nguyên Khoáng)"
+    },
+    "3094": {
+      "name": "Guardian Array (Thủ Hộ Trận)"
+    },
+    "3096": {
+      "name": "Night Watch (Dạ Tuần)"
+    },
+    "3101": {
+      "name": "Gatehouse (Môn Lâu)"
+    },
+    "3103": {
+      "name": "Keeper's Watch (Thủ Vọng)"
+    },
+    "3105": {
+      "name": "Array Keeper (Thủ Trận)"
+    },
+    "3108": {
+      "name": "Settled Heart (Định Tâm)"
+    },
+    "3111": {
+      "name": "Garrison (Trấn Thủ)"
+    },
+    "3115": {
+      "name": "Caldera (Hỏa Sơn Khẩu)"
+    },
+    "3118": {
+      "name": "Crater Lake (Thiên Trì)"
+    },
+    "3124": {
+      "name": "Boundary Stone (Giới Thạch)"
+    },
+    "3129": {
+      "name": "Climbing High (Đăng Cao)"
+    },
+    "3131": {
+      "name": "Gazing Peak (Vọng Nhạc)"
+    },
+    "3132": {
+      "name": "Living Array (Hoạt Trận)"
+    },
+    "3133": {
+      "name": "Array Lines (Trận Văn)"
+    },
+    "3134": {
+      "name": "Eye of the Array (Trận Nhãn)"
+    },
+    "3145": {
+      "name": "Quicksand Array (Lưu Sa Trận)"
+    },
+    "3148": {
+      "name": "Array Drill (Luyện Trận)"
+    },
+    "3151": {
+      "name": "Array Foundation (Trận Cơ)"
+    },
+    "3157": {
+      "name": "Geomancer's Compass (La Bàn)"
+    },
+    "3158": {
+      "name": "Central Peak (Trung Nhạc)"
+    },
+    "3162": {
+      "name": "Stone Hut (Thạch Ốc)"
+    },
+    "3167": {
+      "name": "Five Peaks (Ngũ Nhạc)"
+    },
+    "3177": {
+      "name": "Ore Seam (Khoáng Tầng)"
+    },
+    "3182": {
+      "name": "Smelter's Road (Dã Luyện Lộ)"
+    },
+    "3186": {
+      "name": "Mother Lode (Mẫu Khoáng)"
+    },
+    "3189": {
+      "name": "Mine Shaft (Khoáng Tỉnh)"
+    },
+    "3192": {
+      "name": "Winding Path (Khúc Kính)"
+    },
+    "3196": {
+      "name": "Mountain on the Back (Phụ Sơn)"
+    },
+    "3200": {
+      "name": "Raw Ore (Nguyên Khoáng)"
+    },
+    "3201": {
+      "name": "Miner's Gate (Khoáng Môn)"
+    },
+    "3202": {
+      "name": "Mountain Bones (Sơn Cốt)"
+    },
+    "3212": {
+      "name": "Lotus Peak (Liên Hoa Phong)"
+    },
+    "3214": {
+      "name": "Array Flag (Trận Kỳ)"
+    },
+    "3215": {
+      "name": "Living Array (Hoạt Trận)"
+    },
+    "3216": {
+      "name": "Array Lines (Trận Văn)"
+    },
+    "3217": {
+      "name": "Eye of the Array (Trận Nhãn)"
+    },
+    "3228": {
+      "name": "Barbican (Ủng Thành)"
+    },
+    "3230": {
+      "name": "Inner City (Nội Thành)"
+    },
+    "3233": {
+      "name": "Ley Point (Địa Huyệt)"
+    },
+    "3236": {
+      "name": "Array Gate (Trận Môn)"
+    },
+    "3242": {
+      "name": "Moving Mountains (Di Sơn)"
+    },
+    "3247": {
+      "name": "Outer Bailey (Ngoại Quách)"
+    },
+    "3250": {
+      "name": "Stone Bailey (Thạch Lũy)"
+    },
+    "3256": {
+      "name": "Iron Gate (Thiết Môn)"
+    },
+    "3258": {
+      "name": "Bulwark (Kiên Lũy)"
+    },
+    "3262": {
+      "name": "Rampart Crest (Lũy Đỉnh)"
+    },
+    "3267": {
+      "name": "Earthworks (Thổ Lũy)"
+    },
+    "3268": {
+      "name": "Mountain Pass (Quan Ải)"
+    },
+    "3274": {
+      "name": "Turtle Shell (Quy Giáp)"
+    },
+    "3277": {
+      "name": "Great Wall (Trường Thành)"
+    },
+    "3278": {
+      "name": "Earth Storehouse (Địa Khố)"
+    },
+    "3280": {
+      "name": "Loam (Thổ Nhưỡng)"
+    },
+    "3284": {
+      "name": "Seeping Spring (Thấm Tuyền)"
+    },
+    "3287": {
+      "name": "Deep Soil (Thâm Thổ)"
+    },
+    "3299": {
+      "name": "Five Grains (Ngũ Cốc)"
+    },
+    "3300": {
+      "name": "Tiller's Bones (Canh Phu Cốt)"
+    },
+    "3302": {
+      "name": "Paddy Fields (Thủy Điền)"
+    },
+    "3306": {
+      "name": "Irrigation (Dẫn Thủy)"
+    },
+    "3309": {
+      "name": "Terraced Fields (Thê Điền)"
+    },
+    "3314": {
+      "name": "Well-Field (Tỉnh Điền)"
+    },
+    "3317": {
+      "name": "Hidden Spring (U Tuyền)"
+    },
+    "3324": {
+      "name": "Crushed Stone (Toái Thạch)"
+    },
+    "3327": {
+      "name": "Millstone (Thạch Ma)"
+    },
+    "3330": {
+      "name": "Mountain Crashes Down (Thái Sơn Áp Đỉnh)"
+    },
+    "3336": {
+      "name": "Hill Fort (Sơn Trại)"
+    },
+    "3338": {
+      "name": "Stone City (Thạch Thành)"
+    },
+    "3344": {
+      "name": "Crag Fang (Nham Nha)"
+    },
+    "3349": {
+      "name": "Foothills (Sơn Cước)"
+    },
+    "3353": {
+      "name": "Mountainside (Sơn Yêu)"
+    },
+    "3357": {
+      "name": "Heavy as a Mountain (Trọng Như Sơn)"
+    },
+    "3360": {
+      "name": "Fired Clay (Đào Thổ)"
+    },
+    "3366": {
+      "name": "Kiln Hill (Diêu Sơn)"
+    },
+    "3371": {
+      "name": "Kiln Mouth (Diêu Khẩu)"
+    },
+    "3376": {
+      "name": "Pilgrim Trail (Triều Sơn Lộ)"
+    },
+    "3379": {
+      "name": "Steady Steps (Ổn Bộ)"
+    },
+    "3383": {
+      "name": "Terracotta Warrior (Đào Dũng)"
+    },
+    "3389": {
+      "name": "Clay Furnace (Thổ Lô)"
+    },
+    "3391": {
+      "name": "Kiln Fire (Diêu Hỏa)"
+    },
+    "3394": {
+      "name": "Kiln Glow (Diêu Quang)"
+    },
+    "3401": {
+      "name": "Bedrock (Bàn Thạch)"
+    },
+    "3403": {
+      "name": "Bedrock Root (Bàn Thạch Căn)"
+    },
+    "3409": {
+      "name": "Pilgrim Trail (Triều Sơn Lộ)"
+    },
+    "3412": {
+      "name": "Steady Steps (Ổn Bộ)"
+    },
+    "3416": {
+      "name": "Forbearance (Kham Nhẫn)"
+    },
+    "3421": {
+      "name": "Three Steps, One Bow (Tam Bộ Nhất Bái)"
+    },
+    "3425": {
+      "name": "Unshaken Heart (Bất Động Tâm)"
+    },
+    "3432": {
+      "name": "Gate of Faith (Tín Môn)"
+    },
+    "3438": {
+      "name": "Flying Peak (Phi Lai Phong)"
+    },
+    "3442": {
+      "name": "Stubborn Stone (Ngoan Thạch)"
+    },
+    "3448": {
+      "name": "Mountain Hollow (Sơn Cốc)"
+    },
+    "3449": {
+      "name": "Blessed Basin (Phúc Địa)"
+    },
+    "3453": {
+      "name": "Rolling Boulder (Cổn Thạch)"
+    },
+    "3460": {
+      "name": "Blessed Basin (Phúc Địa)"
+    },
+    "3461": {
+      "name": "Mountain Hollow (Sơn Cốc)"
+    },
+    "3465": {
+      "name": "Encircling Hills (Quần Sơn)"
+    },
+    "3475": {
+      "name": "Rampart (Thành Tường)"
+    },
+    "3487": {
+      "name": "Battlements (Nữ Tường)"
+    },
+    "3495": {
+      "name": "Mesa (Cao Nguyên)"
+    },
+    "3497": {
+      "name": "Altar of Earth (Địa Đàn)"
+    },
+    "3501": {
+      "name": "City Defender (Thủ Thành)"
+    },
+    "3504": {
+      "name": "Wall Brick (Thành Chuyên)"
+    },
+    "3509": {
+      "name": "Cornerstone (Cơ Thạch)"
+    },
+    "3513": {
+      "name": "Bastion (Bảo Lũy)"
+    },
+    "3516": {
+      "name": "Beacon Tower (Phong Hỏa Đài)"
+    },
+    "3519": {
+      "name": "Arrow Tower (Tiễn Lâu)"
+    },
+    "3523": {
+      "name": "City Gate (Thành Môn)"
+    },
+    "3526": {
+      "name": "Precipice (Tuyệt Bích)"
+    },
+    "3528": {
+      "name": "Stone Rain (Thạch Vũ)"
+    },
+    "3530": {
+      "name": "Sheer Drop (Huyền Nhai)"
+    },
+    "3533": {
+      "name": "Cliff Face (Thạch Bích)"
+    },
+    "3535": {
+      "name": "Mountain Splitter (Phách Sơn)"
+    },
+    "3537": {
+      "name": "Strange Crag (Kỳ Nham)"
+    },
+    "3541": {
+      "name": "Standing Stones (Lập Thạch)"
+    },
+    "3544": {
+      "name": "Stone Sentinel Maze (Bát Trận Đồ)"
+    },
+    "3546": {
+      "name": "Stone Beam (Thạch Lương)"
+    },
+    "3549": {
+      "name": "Merit Stele (Công Đức Bi)"
+    },
+    "3553": {
+      "name": "Flying Sand (Phi Sa Tẩu Thạch)"
+    },
+    "3557": {
+      "name": "Thousand Steps (Thiên Giai)"
+    },
+    "3561": {
+      "name": "Long Climb (Phàn Sơn)"
+    },
+    "3563": {
+      "name": "Shattered Stele (Đoạn Bi)"
+    },
+    "3569": {
+      "name": "Warding Stone (Trấn Thạch)"
+    },
+    "3574": {
+      "name": "Steady as Taishan (Ổn Như Thái Sơn)"
+    },
+    "3581": {
+      "name": "Stone Shield (Thạch Thuẫn)"
+    },
+    "3583": {
+      "name": "Hidden Grotto (Ẩn Động)"
+    },
+    "3591": {
+      "name": "Portable Cave Abode (Động Phủ Tùy Thân)"
+    },
+    "3592": {
+      "name": "Cave Mouth (Động Khẩu)"
+    },
+    "3596": {
+      "name": "Stone Moss (Thạch Đài)"
+    },
+    "3597": {
+      "name": "Medicine Mountain (Dược Sơn)"
+    },
+    "3601": {
+      "name": "Mountain Herbs (Sơn Thảo)"
+    },
+    "3608": {
+      "name": "Grotto-Heaven Array (Động Thiên Trận)"
+    },
+    "3613": {
+      "name": "Stalactite (Thạch Nhũ)"
+    },
+    "3618": {
+      "name": "Secluded Dwelling (U Cư)"
+    },
+    "3621": {
+      "name": "Herb Garden (Dược Viên)"
+    },
+    "3627": {
+      "name": "Loose Scree (Sa Thạch)"
+    },
+    "3635": {
+      "name": "Falling Rock (Lạc Thạch)"
+    },
+    "3637": {
+      "name": "Landslide (Sơn Băng)"
+    },
+    "3641": {
+      "name": "Chisel Strike (Tạc Thạch)"
+    },
+    "3646": {
+      "name": "Stalactite (Thạch Nhũ)"
+    },
+    "3651": {
+      "name": "Stone Quarry (Thạch Trường)"
+    },
+    "3654": {
+      "name": "Herb Garden (Dược Viên)"
+    },
+    "3660": {
+      "name": "Cairn (Thạch Trủng)"
+    },
+    "3663": {
+      "name": "Ancestral Shrine (Tổ Từ)"
+    },
+    "3668": {
+      "name": "Mineral Spring (Khoáng Tuyền)"
+    },
+    "3673": {
+      "name": "Longevity Rock (Thọ Thạch)"
+    },
+    "3678": {
+      "name": "Wayside Pavilion (Trường Đình)"
+    },
+    "3684": {
+      "name": "Cairn (Thạch Trủng)"
+    },
+    "3687": {
+      "name": "Ancestral Shrine (Tổ Từ)"
+    },
+    "3691": {
+      "name": "Ancestral Reverence (Kính Tổ)"
+    },
+    "3695": {
+      "name": "Tomb-Sweeping (Thanh Minh)"
+    },
+    "3700": {
+      "name": "Wayside Pavilion (Trường Đình)"
+    },
+    "3705": {
+      "name": "River Pebble (Noãn Thạch)"
+    },
+    "3709": {
+      "name": "River Pebble (Noãn Thạch)"
+    },
+    "3713": {
+      "name": "Root of Faith (Tín Căn)"
+    },
+    "3717": {
+      "name": "Root of Faith (Tín Căn)"
+    },
+    "3724": {
+      "name": "Earthen Gate (Thổ Môn)"
+    },
+    "3726": {
+      "name": "Open Sky (Không Thiên)"
+    },
+    "3727": {
+      "name": "No Ward (Vô Hộ)"
+    },
+    "3732": {
+      "name": "Ward Breaker (Phá Chướng)"
+    },
+    "3736": {
+      "name": "Heavy Star (Trọng Tinh)"
+    },
+    "3740": {
+      "name": "Falling Star (Lạc Tinh)"
+    },
+    "3745": {
+      "name": "Gravity (Trọng Lực)"
+    },
+    "3746": {
+      "name": "Mountain-Crushing Finger (Toái Sơn Chỉ)"
+    },
+    "3752": {
+      "name": "Ward Breaker (Phá Chướng)"
+    },
+    "3756": {
+      "name": "Heavy Star (Trọng Tinh)"
+    },
+    "3760": {
+      "name": "Falling Star (Lạc Tinh)"
+    },
+    "3765": {
+      "name": "Gravity (Trọng Lực)"
+    },
+    "3766": {
+      "name": "Mountain-Crushing Finger (Toái Sơn Chỉ)"
+    },
+    "3774": {
+      "name": "Cloud Head (Vân Đầu)"
+    },
+    "3776": {
+      "name": "Ruyi Sceptre (Như Ý Trượng)"
+    },
+    "3778": {
+      "name": "As You Wish (Như Ý)"
+    },
+    "3785": {
+      "name": "Cloud Head (Vân Đầu)"
+    },
+    "3787": {
+      "name": "Ruyi Sceptre (Như Ý Trượng)"
+    },
+    "3789": {
+      "name": "As You Wish (Như Ý)"
+    },
+    "3791": {
+      "name": "Jade Cong (Ngọc Tông)"
+    },
+    "3792": {
+      "name": "Opened Vein (Khai Mạch)"
+    },
+    "3793": {
+      "name": "Square Earth (Địa Phương)"
+    },
+    "3802": {
+      "name": "Earth Veins (Địa Mạch)"
+    },
+    "3807": {
+      "name": "Jade Cong (Ngọc Tông)"
+    },
+    "3808": {
+      "name": "Opened Vein (Khai Mạch)"
+    },
+    "3809": {
+      "name": "Square Earth (Địa Phương)"
+    },
+    "3818": {
+      "name": "Earth Veins (Địa Mạch)"
+    },
+    "3824": {
+      "name": "Valley Echo (Cốc Hưởng)"
+    },
+    "3825": {
+      "name": "Stone Drums (Thạch Cổ)"
+    },
+    "3829": {
+      "name": "Bronze Bell (Đồng Chung)"
+    },
+    "3833": {
+      "name": "Temple Bell (Tự Chung)"
+    },
+    "3837": {
+      "name": "Eave Tile (Ngõa Đương)"
+    },
+    "3838": {
+      "name": "Immovable Mountain (Bất Động Sơn)"
+    },
+    "3839": {
+      "name": "Earth Vein Tap (Địa Mạch Dẫn)"
+    },
+    "3844": {
+      "name": "Small Sword (Tiểu Kiếm)"
+    },
+    "3849": {
+      "name": "Small Sword (Tiểu Kiếm)"
+    },
+    "3853": {
+      "name": "Autumn Water Sword (Thu Thủy Kiếm)"
+    },
+    "3857": {
+      "name": "Autumn Water Sword (Thu Thủy Kiếm)"
+    },
+    "3860": {
+      "name": "Spirit Coin (Linh Tiền)"
+    },
+    "3870": {
+      "name": "Golden Lock (Kim Tỏa)"
+    },
+    "3873": {
+      "name": "Qiankun Circle (Càn Khôn Quyển)"
+    },
+    "3879": {
+      "name": "Iron Shirt (Thiết Bố Sam)"
+    },
+    "3886": {
+      "name": "Out of the Scabbard (Xuất Sao)"
+    },
+    "3887": {
+      "name": "Frost Moon (Sương Nguyệt)"
+    },
+    "3891": {
+      "name": "Snow Blade (Tuyết Nhận)"
+    },
+    "3895": {
+      "name": "Willow-Leaf Sabre (Liễu Diệp Đao)"
+    },
+    "3898": {
+      "name": "Chasing the Moon (Truy Nguyệt)"
+    },
+    "3899": {
+      "name": "Cold Gleam (Hàn Quang)"
+    },
+    "3900": {
+      "name": "Waning Moon (Tàn Nguyệt)"
+    },
+    "3909": {
+      "name": "Ring Sabre (Hoàn Đao)"
+    },
+    "3913": {
+      "name": "Sweeping Sabre (Hoành Đao)"
+    },
+    "3919": {
+      "name": "Out of the Scabbard (Xuất Sao)"
+    },
+    "3920": {
+      "name": "Frost Moon (Sương Nguyệt)"
+    },
+    "3924": {
+      "name": "Snow Blade (Tuyết Nhận)"
+    },
+    "3928": {
+      "name": "Ring Sabre (Hoàn Đao)"
+    },
+    "3932": {
+      "name": "Sweeping Sabre (Hoành Đao)"
+    },
+    "3935": {
+      "name": "Chasing the Moon (Truy Nguyệt)"
+    },
+    "3936": {
+      "name": "Moon Blade (Nguyệt Nhận)"
+    },
+    "3937": {
+      "name": "New Moon Cut (Tân Nguyệt Trảm)"
+    },
+    "3947": {
+      "name": "Willow-Leaf Sabre (Liễu Diệp Đao)"
+    },
+    "3953": {
+      "name": "Hanging Blade (Huyền Kiếm)"
+    },
+    "3957": {
+      "name": "Crane Wing (Hạc Dực)"
+    },
+    "3959": {
+      "name": "Vanguard (Tiên Phong)"
+    },
+    "3963": {
+      "name": "Wild Goose Formation (Nhạn Hành Trận)"
+    },
+    "3965": {
+      "name": "Arrowhead Array (Phong Thỉ Trận)"
+    },
+    "3969": {
+      "name": "Chained Swords (Liên Kiếm)"
+    },
+    "3973": {
+      "name": "Meteor Hammer (Lưu Tinh Chùy)"
+    },
+    "3975": {
+      "name": "Sword Rack (Kiếm Giá)"
+    },
+    "3979": {
+      "name": "Flying Sword (Phi Kiếm)"
+    },
+    "3981": {
+      "name": "Sword Array (Kiếm Trận)"
+    },
+    "3983": {
+      "name": "Hundred Swords (Bách Kiếm)"
+    },
+    "3985": {
+      "name": "Quick Blade (Khoái Kiếm)"
+    },
+    "3987": {
+      "name": "Myriad Cuts (Vạn Trảm)"
+    },
+    "3990": {
+      "name": "Ten Thousand Edges (Vạn Nhận)"
+    },
+    "3996": {
+      "name": "Battle Axe (Chiến Phủ)"
+    },
+    "3998": {
+      "name": "Mountain Cleave (Khai Sơn)"
+    },
+    "4002": {
+      "name": "Swift Draw (Bạt Kiếm)"
+    },
+    "4004": {
+      "name": "Blade Rain (Kiếm Vũ)"
+    },
+    "4010": {
+      "name": "Hanging Blade (Huyền Kiếm)"
+    },
+    "4013": {
+      "name": "Shield Boss (Thuẫn Tâm)"
+    },
+    "4015": {
+      "name": "Horse Stance (Mã Bộ)"
+    },
+    "4017": {
+      "name": "Bronze Shield (Đồng Thuẫn)"
+    },
+    "4024": {
+      "name": "Sword Rack (Kiếm Giá)"
+    },
+    "4028": {
+      "name": "Flying Sword (Phi Kiếm)"
+    },
+    "4030": {
+      "name": "Sword Array (Kiếm Trận)"
+    },
+    "4032": {
+      "name": "Twin Arms in Harmony (Song Khí Hợp Bích)"
+    },
+    "4034": {
+      "name": "Quick Blade (Khoái Kiếm)"
+    },
+    "4036": {
+      "name": "Myriad Cuts (Vạn Trảm)"
+    },
+    "4039": {
+      "name": "Ten Thousand Edges (Vạn Nhận)"
+    },
+    "4045": {
+      "name": "Battle Axe (Chiến Phủ)"
+    },
+    "4047": {
+      "name": "Mountain Cleave (Khai Sơn)"
+    },
+    "4056": {
+      "name": "Armour Piercer (Xuyên Giáp)"
+    },
+    "4058": {
+      "name": "Piercing Arrowhead (Xuyên Kim Tiễn)"
+    },
+    "4063": {
+      "name": "Shield Formation (Thuẫn Trận)"
+    },
+    "4067": {
+      "name": "Sword Case (Kiếm Hạp)"
+    },
+    "4071": {
+      "name": "Silver Ingot (Ngân Đĩnh)"
+    },
+    "4072": {
+      "name": "Horseshoe Gold (Mã Đề Kim)"
+    },
+    "4074": {
+      "name": "Treasury Seal (Khố Ấn)"
+    },
+    "4078": {
+      "name": "Treasure Pearl (Bảo Châu)"
+    },
+    "4083": {
+      "name": "Spade Money (Bố Tệ)"
+    },
+    "4085": {
+      "name": "Bronze Spade (Đồng Sạn)"
+    },
+    "4089": {
+      "name": "Smelting (Dã Luyện)"
+    },
+    "4092": {
+      "name": "Charm Coin (Yểm Thắng Tiền)"
+    },
+    "4099": {
+      "name": "Iron Fan (Thiết Phiến)"
+    },
+    "4103": {
+      "name": "Fan Edge (Phiến Phong)"
+    },
+    "4106": {
+      "name": "Ritual Bell (Pháp Linh)"
+    },
+    "4108": {
+      "name": "Dawn Toll (Hiểu Chung)"
+    },
+    "4110": {
+      "name": "Great Bell Toll (Hồng Chung)"
+    },
+    "4114": {
+      "name": "Soul-Calming Jade (Định Hồn Ngọc)"
+    },
+    "4119": {
+      "name": "Spade Money (Bố Tệ)"
+    },
+    "4121": {
+      "name": "Bronze Spade (Đồng Sạn)"
+    },
+    "4125": {
+      "name": "Heaven Trigram (Càn Quái)"
+    },
+    "4128": {
+      "name": "Lake Trigram (Đoài Quái)"
+    },
+    "4133": {
+      "name": "Bell Tower (Chung Lâu)"
+    },
+    "4137": {
+      "name": "Bronze Drum (Đồng Cổ)"
+    },
+    "4140": {
+      "name": "Three-Pointed Blade (Tam Tiêm Đao)"
+    },
+    "4141": {
+      "name": "Serpent Spear (Xà Mâu)"
+    },
+    "4144": {
+      "name": "Bone-Breaker (Toái Cốt)"
+    },
+    "4148": {
+      "name": "Jade Carving (Trác Ngọc)"
+    },
+    "4152": {
+      "name": "Bronze Wall (Đồng Tường)"
+    },
+    "4158": {
+      "name": "Binding Chain (Tỏa Liên)"
+    },
+    "4163": {
+      "name": "Heart-Guard Mirror (Hộ Tâm Kính)"
+    },
+    "4167": {
+      "name": "Three-Pointed Blade (Tam Tiêm Đao)"
+    },
+    "4168": {
+      "name": "Serpent Spear (Xà Mâu)"
+    },
+    "4172": {
+      "name": "Marrow Washing (Tẩy Tủy)"
+    },
+    "4177": {
+      "name": "Embroidery Needle (Tú Hoa Châm)"
+    },
+    "4180": {
+      "name": "Warding Bracers (Hộ Uyển)"
+    },
+    "4187": {
+      "name": "Heart-Guard Mirror (Hộ Tâm Kính)"
+    },
+    "4193": {
+      "name": "Ore Vein (Khoáng Mạch)"
+    },
+    "4197": {
+      "name": "Copper Cash (Đồng Tiền)"
+    },
+    "4202": {
+      "name": "Steel Whip (Cương Tiên)"
+    },
+    "4205": {
+      "name": "Lashing (Tiên Kích)"
+    },
+    "4207": {
+      "name": "Taut String (Khẩn Huyền)"
+    },
+    "4208": {
+      "name": "Arrow on the String (Tiễn Tại Huyền)"
+    },
+    "4214": {
+      "name": "Drawn Bow (Mãn Cung)"
+    },
+    "4216": {
+      "name": "Clear Gong (Thanh La)"
+    },
+    "4219": {
+      "name": "Gong Stroke (Minh La)"
+    },
+    "4223": {
+      "name": "Woken Mind (Tỉnh Tâm)"
+    },
+    "4230": {
+      "name": "Throwing Knives (Phi Đao)"
+    },
+    "4234": {
+      "name": "Chime Bells (Biên Chung)"
+    },
+    "4236": {
+      "name": "Mine Gallery (Khoáng Động)"
+    },
+    "4241": {
+      "name": "Sifting Gold (Đào Kim)"
+    },
+    "4246": {
+      "name": "Sword Heart (Kiếm Tâm)"
+    },
+    "4248": {
+      "name": "Point of the Blade (Kiếm Phong)"
+    },
+    "4250": {
+      "name": "Sword Intent (Kiếm Ý)"
+    },
+    "4252": {
+      "name": "Taut String (Khẩn Huyền)"
+    },
+    "4253": {
+      "name": "Arrow on the String (Tiễn Tại Huyền)"
+    },
+    "4259": {
+      "name": "Drawn Bow (Mãn Cung)"
+    },
+    "4264": {
+      "name": "Steel Whip (Cương Tiên)"
+    },
+    "4267": {
+      "name": "Lashing (Tiên Kích)"
+    },
+    "4270": {
+      "name": "Sword Rainbow (Kiếm Hồng)"
+    },
+    "4272": {
+      "name": "Crossguard (Kiếm Cách)"
+    },
+    "4278": {
+      "name": "Piercing the Willow (Xuyên Dương)"
+    },
+    "4280": {
+      "name": "Sword Bow (Kiếm Cung)"
+    },
+    "4285": {
+      "name": "Short Sword (Đoản Kiếm)"
+    },
+    "4287": {
+      "name": "Sword Shine (Kiếm Quang)"
+    },
+    "4288": {
+      "name": "Lodestone (Từ Thạch)"
+    },
+    "4292": {
+      "name": "Dowsing (Tầm Mạch)"
+    },
+    "4294": {
+      "name": "Hidden Cache (Tàng Bảo)"
+    },
+    "4296": {
+      "name": "Buried Vault (Kim Tàng Khố)"
+    },
+    "4299": {
+      "name": "Bell Rim (Chung Duyên)"
+    },
+    "4303": {
+      "name": "Golden Hum (Kim Âm)"
+    },
+    "4307": {
+      "name": "Golden Bell (Kim Chung Tráo)"
+    },
+    "4311": {
+      "name": "Dew Fan (Lộ Phiến)"
+    },
+    "4313": {
+      "name": "Hundred-Folded Steel (Bách Luyện Cương)"
+    },
+    "4315": {
+      "name": "Feather Fan (Vũ Phiến)"
+    },
+    "4319": {
+      "name": "Sickle Moon (Liêm Nguyệt)"
+    },
+    "4322": {
+      "name": "Harvest Sickle (Thu Liêm)"
+    },
+    "4326": {
+      "name": "Taigong Fishing (Thái Công Điếu Ngư)"
+    },
+    "4329": {
+      "name": "Golden Armour (Kim Giáp)"
+    },
+    "4334": {
+      "name": "Hidden Edge (Tàng Phong)"
+    },
+    "4336": {
+      "name": "Sleeve Blade (Tụ Lý Đao)"
+    },
+    "4340": {
+      "name": "Sunken Pearl (Trầm Châu)"
+    },
+    "4344": {
+      "name": "Wolf-Tooth Arrow (Lang Nha Tiễn)"
+    },
+    "4345": {
+      "name": "Barbed Arrow (Câu Tiễn)"
+    },
+    "4346": {
+      "name": "Fletching (Tiễn Vũ)"
+    },
+    "4349": {
+      "name": "Bell Rim (Chung Duyên)"
+    },
+    "4353": {
+      "name": "Golden Hum (Kim Âm)"
+    },
+    "4357": {
+      "name": "Golden Bell (Kim Chung Tráo)"
+    },
+    "4361": {
+      "name": "Dew Fan (Lộ Phiến)"
+    },
+    "4363": {
+      "name": "Hundred-Folded Steel (Bách Luyện Cương)"
+    },
+    "4365": {
+      "name": "Feather Fan (Vũ Phiến)"
+    },
+    "4368": {
+      "name": "Dew Drop (Lộ Châu)"
+    },
+    "4370": {
+      "name": "Autumn Dew (Thu Lộ)"
+    },
+    "4372": {
+      "name": "Cold Dawn (Hàn Hiểu)"
+    },
+    "4379": {
+      "name": "Long Spear (Trường Thương)"
+    },
+    "4384": {
+      "name": "Spear Thrust (Thứ Thương)"
+    },
+    "4387": {
+      "name": "Dew Drinking (Ẩm Lộ)"
+    },
+    "4389": {
+      "name": "White Dew (Bạch Lộ)"
+    },
+    "4395": {
+      "name": "Twin Knives (Song Đao)"
+    },
+    "4397": {
+      "name": "Cauldron Ear (Đỉnh Nhĩ)"
+    },
+    "4401": {
+      "name": "Treasure Glow (Bảo Quang)"
+    },
+    "4407": {
+      "name": "Plum Blossom Spear (Mai Hoa Thương)"
+    },
+    "4412": {
+      "name": "Ten-Year Grinding (Thập Niên Ma Kiếm)"
+    },
+    "4415": {
+      "name": "Whetstone Wheel (Ma Thạch Luân)"
+    },
+    "4418": {
+      "name": "Keen Edge (Phong Nhuệ)"
+    },
+    "4423": {
+      "name": "Nurtured Treasure (Ôn Dưỡng)"
+    },
+    "4424": {
+      "name": "Bronze Cauldron (Đồng Đỉnh)"
+    },
+    "4427": {
+      "name": "Spirit Furnace (Linh Lô)"
+    },
+    "4428": {
+      "name": "Forging Fire (Luyện Bảo Hỏa)"
+    },
+    "4432": {
+      "name": "Sword Sparks (Kiếm Hoa)"
+    },
+    "4433": {
+      "name": "Cauldron Ear (Đỉnh Nhĩ)"
+    },
+    "4437": {
+      "name": "Treasure Glow (Bảo Quang)"
+    },
+    "4443": {
+      "name": "Plum Blossom Spear (Mai Hoa Thương)"
+    },
+    "4448": {
+      "name": "Ten-Year Grinding (Thập Niên Ma Kiếm)"
+    },
+    "4451": {
+      "name": "Whetstone Wheel (Ma Thạch Luân)"
+    },
+    "4454": {
+      "name": "Keen Edge (Phong Nhuệ)"
+    },
+    "4459": {
+      "name": "Nurtured Treasure (Ôn Dưỡng)"
+    },
+    "4460": {
+      "name": "Bronze Cauldron (Đồng Đỉnh)"
+    },
+    "4463": {
+      "name": "Treasure Nurtured Within (Dưỡng Bảo Nội Thể)"
+    },
+    "4464": {
+      "name": "Forging Fire (Luyện Bảo Hỏa)"
+    },
+    "4469": {
+      "name": "Bellows (Phong Tương)"
+    },
+    "4476": {
+      "name": "Measured Breath (Điều Tức)"
+    },
+    "4478": {
+      "name": "Iron Discipline (Thiết Luật)"
+    },
+    "4480": {
+      "name": "Stern Rule (Nghiêm Quy)"
+    },
+    "4484": {
+      "name": "Iron Blood (Thiết Huyết)"
+    },
+    "4487": {
+      "name": "Vajra Body (Kim Cương Thân)"
+    },
+    "4489": {
+      "name": "Metal Skin (Kim Phu)"
+    },
+    "4490": {
+      "name": "Vajra Bones (Kim Cương Cốt)"
+    },
+    "4493": {
+      "name": "Precept Rod (Giới Xích)"
+    },
+    "4497": {
+      "name": "Proud Bones (Ngạo Cốt)"
+    },
+    "4502": {
+      "name": "Fasting Vows (Trai Giới)"
+    },
+    "4506": {
+      "name": "Golden Headband (Kim Cô)"
+    },
+    "4510": {
+      "name": "Hook Swords (Câu Kiếm)"
+    },
+    "4513": {
+      "name": "Tiger-Head Hooks (Hổ Đầu Câu)"
+    },
+    "4517": {
+      "name": "Iron Blood (Thiết Huyết)"
+    },
+    "4520": {
+      "name": "Blood Commands Spirit (Huyết Ngự Linh)"
+    },
+    "4522": {
+      "name": "Metal Skin (Kim Phu)"
+    },
+    "4523": {
+      "name": "Vajra Bones (Kim Cương Cốt)"
+    },
+    "4527": {
+      "name": "Bronze Skin, Iron Bones (Đồng Bì Thiết Cốt)"
+    },
+    "4530": {
+      "name": "Lung Qi (Phế Khí)"
+    },
+    "4535": {
+      "name": "Blood Spring (Huyết Tuyền)"
+    },
+    "4539": {
+      "name": "Spirit Marrow (Linh Tủy)"
+    },
+    "4542": {
+      "name": "Body Refining (Luyện Thể)"
+    },
+    "4543": {
+      "name": "Bone Forging (Đoán Cốt)"
+    },
+    "4550": {
+      "name": "Bleak Autumn (Túc Sát)"
+    },
+    "4551": {
+      "name": "Autumn Scythe (Thu Sát Liêm)"
+    },
+    "4552": {
+      "name": "Autumn Wind (Thu Phong)"
+    },
+    "4555": {
+      "name": "Death Star (Sát Tinh)"
+    },
+    "4557": {
+      "name": "Autumn Star (Thu Tinh)"
+    },
+    "4559": {
+      "name": "Flying Dart (Phi Tiêu)"
+    },
+    "4564": {
+      "name": "Eagle Claw (Ưng Trảo)"
+    },
+    "4566": {
+      "name": "Tiger Claw (Hổ Trảo)"
+    },
+    "4568": {
+      "name": "Sinew-Splitting (Phân Cân Thác Cốt)"
+    },
+    "4572": {
+      "name": "Rice Reaping (Cát Hòa)"
+    },
+    "4576": {
+      "name": "Autumn Execution (Thu Quyết)"
+    },
+    "4581": {
+      "name": "Start of Autumn (Lập Thu)"
+    },
+    "4588": {
+      "name": "Bleak Autumn (Túc Sát)"
+    },
+    "4589": {
+      "name": "Autumn Scythe (Thu Sát Liêm)"
+    },
+    "4590": {
+      "name": "Autumn Wind (Thu Phong)"
+    },
+    "4593": {
+      "name": "Death Star (Sát Tinh)"
+    },
+    "4595": {
+      "name": "Autumn Star (Thu Tinh)"
+    },
+    "4597": {
+      "name": "Flying Dart (Phi Tiêu)"
+    },
+    "4602": {
+      "name": "Eagle Claw (Ưng Trảo)"
+    },
+    "4604": {
+      "name": "Tiger Claw (Hổ Trảo)"
+    },
+    "4606": {
+      "name": "Sinew-Splitting (Phân Cân Thác Cốt)"
+    },
+    "4611": {
+      "name": "Frost Descent (Sương Giáng)"
+    },
+    "4615": {
+      "name": "Scythe Wind (Liêm Phong)"
+    },
+    "4621": {
+      "name": "Nine-Section Whip (Cửu Tiết Tiên)"
+    },
+    "4625": {
+      "name": "Sky Halberd (Phương Thiên Kích)"
+    },
+    "4628": {
+      "name": "Halberd Guard (Kích Vệ)"
+    },
+    "4633": {
+      "name": "Armour Breaker (Phá Giáp)"
+    },
+    "4637": {
+      "name": "Moon-Fang Halberd (Nguyệt Nha Kích)"
+    },
+    "4640": {
+      "name": "Sweeping Strike (Hoành Tảo)"
+    },
+    "4641": {
+      "name": "Halberd Shot at the Gate (Viên Môn Xạ Kích)"
+    },
+    "4647": {
+      "name": "Nine-Section Whip (Cửu Tiết Tiên)"
+    },
+    "4651": {
+      "name": "Sky Halberd (Phương Thiên Kích)"
+    },
+    "4654": {
+      "name": "Halberd Guard (Kích Vệ)"
+    },
+    "4657": {
+      "name": "Reclining Moon Glaive (Yển Nguyệt Đao)"
+    },
+    "4660": {
+      "name": "Forest of Halberds (Kích Lâm)"
+    },
+    "4661": {
+      "name": "Deflection (Hóa Kình)"
+    },
+    "4665": {
+      "name": "Thousand-Catty Drop (Thiên Cân Trụy)"
+    },
+    "4666": {
+      "name": "Sinew Changing (Dịch Cân)"
+    },
+    "4671": {
+      "name": "Horse-Cutting Sabre (Trảm Mã Đao)"
+    },
+    "4676": {
+      "name": "Great Blade (Đại Kiếm)"
+    },
+    "4677": {
+      "name": "Ten Thousand Swords Return (Vạn Kiếm Quy Tông)"
+    },
+    "4678": {
+      "name": "Called Blow (Báo Chiêu)"
+    },
+    "4681": {
+      "name": "Shoulder Guard (Hộ Kiên)"
+    },
+    "4684": {
+      "name": "Shoulder Guard (Hộ Kiên)"
+    },
+    "4688": {
+      "name": "Gold Essence (Kim Tinh)"
+    },
+    "4692": {
+      "name": "Gold Essence (Kim Tinh)"
+    },
+    "4696": {
+      "name": "Watching the Game (Quan Kỳ)"
+    },
+    "4704": {
+      "name": "Black Stone (Hắc Tử)"
+    },
+    "4706": {
+      "name": "White Stone (Bạch Tử)"
+    },
+    "4710": {
+      "name": "Eye Space (Nhãn Vị)"
+    },
+    "4714": {
+      "name": "Ladder (Chinh Tử)"
+    },
+    "4716": {
+      "name": "Ko Fight (Tranh Kiếp)"
+    },
+    "4718": {
+      "name": "Endgame (Thu Quan)"
+    },
+    "4722": {
+      "name": "Rotten Axe Handle (Lạn Kha)"
+    },
+    "4725": {
+      "name": "Bronze Mirror (Đồng Kính)"
+    },
+    "4727": {
+      "name": "Twin Reflection (Song Ảnh)"
+    },
+    "4729": {
+      "name": "Nine Linked Rings (Cửu Liên Hoàn)"
+    },
+    "4734": {
+      "name": "Mirror Sense (Kính Thức)"
+    },
+    "4739": {
+      "name": "Split Thought (Phân Niệm)"
+    },
+    "4744": {
+      "name": "Divided Divine Sense (Thần Thức Phân Hóa)"
+    },
+    "4749": {
+      "name": "Bright Mirror (Minh Kính)"
+    },
+    "4755": {
+      "name": "Red Gold (Xích Kim)"
+    },
+    "4758": {
+      "name": "Green Bronze (Thanh Đồng)"
+    },
+    "4761": {
+      "name": "Five Metals (Ngũ Kim)"
+    },
+    "4764": {
+      "name": "Snow Silver (Tuyết Ngân)"
+    },
+    "4770": {
+      "name": "Red Gold (Xích Kim)"
+    },
+    "4773": {
+      "name": "Green Bronze (Thanh Đồng)"
+    },
+    "4776": {
+      "name": "Five Metals (Ngũ Kim)"
+    },
+    "4779": {
+      "name": "Snow Silver (Tuyết Ngân)"
+    },
+    "4785": {
+      "name": "Demon-Revealing Mirror (Chiếu Yêu Kính)"
+    },
+    "4786": {
+      "name": "Autumn Harvest (Thu Hoạch)"
+    },
+    "4787": {
+      "name": "Unyielding Breath (Bất Khuất)"
+    },
+    "4794": {
+      "name": "Lull (Lãng Tĩnh)"
+    },
+    "4798": {
+      "name": "Lotus Petal (Liên Biện)"
+    },
+    "4805": {
+      "name": "Brimming Cup (Mãn Bôi)"
+    },
+    "4806": {
+      "name": "Water Film (Thủy Mô)"
+    },
+    "4810": {
+      "name": "Water Halo (Thủy Quang)"
+    },
+    "4813": {
+      "name": "Pale Moonlight (Đạm Nguyệt)"
+    },
+    "4817": {
+      "name": "Willow-Branch Water (Dương Chi Thủy)"
+    },
+    "4820": {
+      "name": "Pale Ink (Đạm Mặc)"
+    },
+    "4826": {
+      "name": "Abyssal Spring (Uyên Tuyền)"
+    },
+    "4830": {
+      "name": "Ink Pool (Mặc Trì)"
+    },
+    "4834": {
+      "name": "Cursive Script (Thảo Thư)"
+    },
+    "4836": {
+      "name": "Ink Stick (Mặc Đĩnh)"
+    },
+    "4838": {
+      "name": "Endless Talismans (Phù Lục Bất Tận)"
+    },
+    "4843": {
+      "name": "Long Brush (Trường Bút)"
+    },
+    "4848": {
+      "name": "Running Script (Hành Thư)"
+    },
+    "4851": {
+      "name": "Ink Trace (Mặc Ngân)"
+    },
+    "4858": {
+      "name": "Lull (Lãng Tĩnh)"
+    },
+    "4862": {
+      "name": "Lotus Petal (Liên Biện)"
+    },
+    "4869": {
+      "name": "Brimming Cup (Mãn Bôi)"
+    },
+    "4870": {
+      "name": "Water Film (Thủy Mô)"
+    },
+    "4874": {
+      "name": "Water Halo (Thủy Quang)"
+    },
+    "4877": {
+      "name": "Pale Moonlight (Đạm Nguyệt)"
+    },
+    "4881": {
+      "name": "Willow-Branch Water (Dương Chi Thủy)"
+    },
+    "4884": {
+      "name": "Thick Ink (Nùng Mặc)"
+    },
+    "4888": {
+      "name": "Walking on Water (Đạp Thủy)"
+    },
+    "4894": {
+      "name": "Abyssal Spring (Uyên Tuyền)"
+    },
+    "4898": {
+      "name": "Ink Pool (Mặc Trì)"
+    },
+    "4902": {
+      "name": "Cursive Script (Thảo Thư)"
+    },
+    "4907": {
+      "name": "Deep Pearl (Thâm Châu)"
+    },
+    "4909": {
+      "name": "Dark Water (Hắc Thủy)"
+    },
+    "4910": {
+      "name": "Heavy Water (Trọng Thủy)"
+    },
+    "4912": {
+      "name": "Black Abyss (Huyền Uyên)"
+    },
+    "4916": {
+      "name": "Black Pool (Hắc Đàm)"
+    },
+    "4919": {
+      "name": "Sunken Depths (Trầm Uyên)"
+    },
+    "4926": {
+      "name": "Eddy (Hồi Toàn)"
+    },
+    "4932": {
+      "name": "Whirlpool (Tuyền Qua)"
+    },
+    "4936": {
+      "name": "River Lotus (Hà Liên)"
+    },
+    "4940": {
+      "name": "Reflected Moon (Thủy Nguyệt)"
+    },
+    "4943": {
+      "name": "Still Pond (Tĩnh Đường)"
+    },
+    "4947": {
+      "name": "Mirror Lake (Kính Hồ)"
+    },
+    "4952": {
+      "name": "Rapids (Cấp Lưu)"
+    },
+    "4955": {
+      "name": "Fish Through the Net (Lậu Võng Ngư)"
+    },
+    "4959": {
+      "name": "Mirage (Thận Lâu)"
+    },
+    "4962": {
+      "name": "Whirling Step (Toàn Bộ)"
+    },
+    "4966": {
+      "name": "Lakeside Pavilion (Hồ Đình)"
+    },
+    "4970": {
+      "name": "Lone Angler (Độc Điếu)"
+    },
+    "4974": {
+      "name": "Whale Drinks (Kình Ẩm)"
+    },
+    "4978": {
+      "name": "Joy of the Fish (Ngư Lạc)"
+    },
+    "4979": {
+      "name": "Red Koi (Hồng Lý)"
+    },
+    "4984": {
+      "name": "Koi (Cẩm Lý)"
+    },
+    "4985": {
+      "name": "Golden Koi (Kim Lý)"
+    },
+    "4990": {
+      "name": "River Lotus (Hà Liên)"
+    },
+    "4993": {
+      "name": "River Bend (Hà Khúc)"
+    },
+    "4996": {
+      "name": "Drifting Boat (Phiêu Chu)"
+    },
+    "5000": {
+      "name": "Dao in Dreams (Mộng Trung Ngộ Đạo)"
+    },
+    "5003": {
+      "name": "Rising Tide (Trướng Triều)"
+    },
+    "5007": {
+      "name": "Ebb Tide (Thoái Triều)"
+    },
+    "5012": {
+      "name": "Moon over the Tide (Nguyệt Triều)"
+    },
+    "5015": {
+      "name": "Riding the Tide (Thừa Triều)"
+    },
+    "5019": {
+      "name": "Koi Current (Lý Lưu)"
+    },
+    "5021": {
+      "name": "River Spirit (Hà Linh)"
+    },
+    "5025": {
+      "name": "Ferry Crossing (Độ Khẩu)"
+    },
+    "5029": {
+      "name": "Estuary (Hà Khẩu)"
+    },
+    "5033": {
+      "name": "Ancient Well (Cổ Tỉnh)"
+    },
+    "5037": {
+      "name": "Settled Silt (Trầm Sa)"
+    },
+    "5040": {
+      "name": "Heart Like Water (Tâm Như Thủy)"
+    },
+    "5045": {
+      "name": "Yu's Gate (Vũ Môn)"
+    },
+    "5051": {
+      "name": "Knotted Cord (Kết Thằng)"
+    },
+    "5053": {
+      "name": "Endless Knot (Vô Tận Kết)"
+    },
+    "5055": {
+      "name": "Tangled Current (Loạn Lưu)"
+    },
+    "5059": {
+      "name": "Thousand Knots (Thiên Kết)"
+    },
+    "5062": {
+      "name": "Binding Spell (Phược Chú)"
+    },
+    "5065": {
+      "name": "Water Shackles (Thủy Tỏa)"
+    },
+    "5069": {
+      "name": "Ancient Well (Cổ Tỉnh)"
+    },
+    "5073": {
+      "name": "Settled Silt (Trầm Sa)"
+    },
+    "5076": {
+      "name": "Heart Like Water (Tâm Như Thủy)"
+    },
+    "5081": {
+      "name": "Yu's Gate (Vũ Môn)"
+    },
+    "5082": {
+      "name": "Carp Scales (Lý Lân)"
+    },
+    "5083": {
+      "name": "Against the Current (Nghịch Lưu)"
+    },
+    "5089": {
+      "name": "Carp at the Dragon Gate (Lý Ngư Khiêu Long Môn)"
+    },
+    "5091": {
+      "name": "Leaping Fish (Ngư Dược)"
+    },
+    "5097": {
+      "name": "Rowing Upstream (Nghịch Thủy Hành Chu)"
+    },
+    "5100": {
+      "name": "Water Classic (Thủy Kinh)"
+    },
+    "5103": {
+      "name": "Climbing the Falls (Đăng Bộc)"
+    },
+    "5107": {
+      "name": "Golden Scales (Kim Lân)"
+    },
+    "5111": {
+      "name": "Mermaid Tears (Giao Lệ)"
+    },
+    "5117": {
+      "name": "Snow Moon (Tuyết Nguyệt)"
+    },
+    "5118": {
+      "name": "Ice Sickle (Băng Liêm)"
+    },
+    "5122": {
+      "name": "Cold Moon (Hàn Nguyệt)"
+    },
+    "5130": {
+      "name": "Frozen Tears (Băng Lệ)"
+    },
+    "5133": {
+      "name": "Raging Tide (Nộ Triều)"
+    },
+    "5136": {
+      "name": "Ink Wave (Mặc Lãng)"
+    },
+    "5141": {
+      "name": "Clinging Weed (Triền Tảo)"
+    },
+    "5146": {
+      "name": "Sea Kelp (Hải Tảo)"
+    },
+    "5150": {
+      "name": "Black Vortex (Hắc Toàn)"
+    },
+    "5153": {
+      "name": "Water Siphon (Hấp Thủy)"
+    },
+    "5157": {
+      "name": "Water Wears Stone (Tích Thủy Xuyên Thạch)"
+    },
+    "5159": {
+      "name": "Water Clock (Lậu Khắc)"
+    },
+    "5164": {
+      "name": "Drifting Duckweed (Phù Bình)"
+    },
+    "5167": {
+      "name": "Bubble Shield (Phao Thuẫn)"
+    },
+    "5171": {
+      "name": "Paper Crane (Chỉ Hạc)"
+    },
+    "5173": {
+      "name": "Paper Guard (Chỉ Vệ)"
+    },
+    "5178": {
+      "name": "Paper Boat (Chỉ Thuyền)"
+    },
+    "5186": {
+      "name": "Paper Puppets (Chỉ Nhân)"
+    },
+    "5189": {
+      "name": "Paper Army (Chỉ Binh Trận)"
+    },
+    "5193": {
+      "name": "Paper Horse (Chỉ Mã)"
+    },
+    "5194": {
+      "name": "Chill (Hàn Khí)"
+    },
+    "5202": {
+      "name": "Snow Lotus (Tuyết Liên)"
+    },
+    "5203": {
+      "name": "Frost Bloom (Sương Hoa)"
+    },
+    "5207": {
+      "name": "Ice Lance (Băng Thương)"
+    },
+    "5212": {
+      "name": "Dewdrop (Lộ Tích)"
+    },
+    "5216": {
+      "name": "Morning Dew (Triêu Lộ)"
+    },
+    "5219": {
+      "name": "Falling Frost (Lạc Sương)"
+    },
+    "5221": {
+      "name": "Hailstones (Băng Bạc)"
+    },
+    "5226": {
+      "name": "Snowdrift (Tích Tuyết)"
+    },
+    "5227": {
+      "name": "Frost Shield (Hàn Thuẫn)"
+    },
+    "5232": {
+      "name": "Blizzard (Bạo Tuyết)"
+    },
+    "5235": {
+      "name": "Winter Pond (Hàn Đường)"
+    },
+    "5239": {
+      "name": "Snow Bud (Tuyết Nhụy)"
+    },
+    "5242": {
+      "name": "Geyser (Phún Tuyền)"
+    },
+    "5244": {
+      "name": "Water Arrow (Thủy Tiễn)"
+    },
+    "5246": {
+      "name": "Water Pillar (Thủy Trụ)"
+    },
+    "5250": {
+      "name": "Frost Blade (Sương Nhận)"
+    },
+    "5251": {
+      "name": "Undertow (Hồi Lưu)"
+    },
+    "5255": {
+      "name": "Swell (Dũng Lãng)"
+    },
+    "5261": {
+      "name": "Rolling Waves (Liên Ba)"
+    },
+    "5265": {
+      "name": "Breaker (Phách Lãng)"
+    },
+    "5269": {
+      "name": "Sleeping Lotus (Thụy Liên)"
+    },
+    "5270": {
+      "name": "Wave Flowers (Lãng Hoa)"
+    },
+    "5272": {
+      "name": "Curling Wave (Quyển Lãng)"
+    },
+    "5276": {
+      "name": "Sea Foam (Hải Mạt)"
+    },
+    "5278": {
+      "name": "Whitecap (Bạch Lãng)"
+    },
+    "5282": {
+      "name": "Racing Waves (Bôn Lãng)"
+    },
+    "5283": {
+      "name": "Clam Shell (Bạng Xác)"
+    },
+    "5289": {
+      "name": "Hidden Pearl (Ẩn Châu)"
+    },
+    "5293": {
+      "name": "Dragon-Spine Pump (Long Cốt Xa)"
+    },
+    "5302": {
+      "name": "Turning Paddles (Chuyển Trạo)"
+    },
+    "5303": {
+      "name": "Ceaseless Wheel (Bất Tức Luân)"
+    },
+    "5304": {
+      "name": "Mill Race (Thủy Xa)"
+    },
+    "5308": {
+      "name": "Dry in the Rain (Vũ Bất Triêm)"
+    },
+    "5312": {
+      "name": "Whirling Palm (Toàn Chưởng)"
+    },
+    "5315": {
+      "name": "Spinning Water (Toàn Thủy)"
+    },
+    "5316": {
+      "name": "Rain Mirror (Vũ Kính)"
+    },
+    "5320": {
+      "name": "Puddle (Thủy Oa)"
+    },
+    "5327": {
+      "name": "Drizzle (Tế Vũ)"
+    },
+    "5333": {
+      "name": "Water Needles (Thủy Châm)"
+    },
+    "5335": {
+      "name": "Rain Curtain (Vũ Liêm)"
+    },
+    "5338": {
+      "name": "Full Moon (Mãn Nguyệt)"
+    },
+    "5340": {
+      "name": "Moonlit Rain (Nguyệt Vũ)"
+    },
+    "5342": {
+      "name": "Water Reflection (Thủy Ảnh)"
+    },
+    "5348": {
+      "name": "Flower in the Mirror (Kính Hoa)"
+    },
+    "5351": {
+      "name": "Timely Rain (Thời Vũ)"
+    },
+    "5355": {
+      "name": "Sweet Dew (Cam Lộ)"
+    },
+    "5361": {
+      "name": "Cardinal Points (Tứ Phương)"
+    },
+    "5363": {
+      "name": "Wind Rose (Phong Bàn)"
+    },
+    "5365": {
+      "name": "Blink Mark (Thuấn Di Ấn)"
+    },
+    "5369": {
+      "name": "Misty Rain (Yên Vũ)"
+    },
+    "5374": {
+      "name": "Nourishing Rain (Cam Lâm)"
+    },
+    "5378": {
+      "name": "Moon Dew (Nguyệt Lộ)"
+    },
+    "5379": {
+      "name": "Rain on Bamboo (Vũ Trúc)"
+    },
+    "5382": {
+      "name": "Six-Petalled Snow (Lục Xuất Hoa)"
+    },
+    "5384": {
+      "name": "Bone-Piercing Cold (Hàn Triệt Cốt)"
+    },
+    "5386": {
+      "name": "North Wind (Bắc Phong)"
+    },
+    "5389": {
+      "name": "Ice Crystal (Băng Tinh)"
+    },
+    "5390": {
+      "name": "Clear Frost (Thanh Sương)"
+    },
+    "5395": {
+      "name": "Cold Wave (Hàn Ba)"
+    },
+    "5397": {
+      "name": "Frozen Lake (Băng Hồ)"
+    },
+    "5401": {
+      "name": "Frost Glint (Sương Quang)"
+    },
+    "5403": {
+      "name": "Ice Pupil (Băng Đồng)"
+    },
+    "5405": {
+      "name": "Ice Mirror (Băng Kính)"
+    },
+    "5411": {
+      "name": "Cold Fragrance (Hàn Hương)"
+    },
+    "5412": {
+      "name": "Ice Lotus (Băng Liên)"
+    },
+    "5414": {
+      "name": "Winter Plum (Hàn Mai)"
+    },
+    "5419": {
+      "name": "Ice Needle (Băng Châm)"
+    },
+    "5424": {
+      "name": "Frozen Falls (Băng Bộc)"
+    },
+    "5431": {
+      "name": "Ice Feather (Băng Vũ)"
+    },
+    "5432": {
+      "name": "Snow Crane (Tuyết Hạc)"
+    },
+    "5435": {
+      "name": "Creeping Frost (Sương Mạn)"
+    },
+    "5437": {
+      "name": "Ice Ring Seal (Băng Hoàn Ấn)"
+    },
+    "5441": {
+      "name": "Ice House (Băng Thất)"
+    },
+    "5445": {
+      "name": "Frost Crack (Băng Liệt)"
+    },
+    "5449": {
+      "name": "Spirit Canal (Linh Cừ)"
+    },
+    "5452": {
+      "name": "Grand Canal (Vận Hà)"
+    },
+    "5456": {
+      "name": "Water Eye (Thủy Nhãn)"
+    },
+    "5464": {
+      "name": "Twin Streams (Song Khê)"
+    },
+    "5467": {
+      "name": "Spirit Canal (Linh Cừ)"
+    },
+    "5470": {
+      "name": "Grand Canal (Vận Hà)"
+    },
+    "5477": {
+      "name": "Nine Bends (Cửu Khúc)"
+    },
+    "5480": {
+      "name": "Rainbow Bridge (Hồng Kiều)"
+    },
+    "5486": {
+      "name": "Pebble in the Pond (Đầu Thạch)"
+    },
+    "5490": {
+      "name": "Pebble in the Pond (Đầu Thạch)"
+    },
+    "5493": {
+      "name": "Lingering Ripples (Dư Ba)"
+    },
+    "5498": {
+      "name": "Water Ring Step (Thủy Hoàn Bộ)"
+    },
+    "5501": {
+      "name": "Lingering Ripples (Dư Ba)"
+    },
+    "5506": {
+      "name": "Water Ring Step (Thủy Hoàn Bộ)"
+    },
+    "5507": {
+      "name": "Flowing Water (Lưu Thủy)"
+    },
+    "5508": {
+      "name": "Still Water (Tĩnh Thủy)"
+    },
+    "5509": {
+      "name": "Still Water Heart (Tĩnh Thủy Tâm)"
+    },
+    "5515": {
+      "name": "Rising from Mud (Xuất Nê)"
+    },
+    "5518": {
+      "name": "Lotus Canopy (Hà Cái)"
+    },
+    "5521": {
+      "name": "Still Lake Lotus (Tĩnh Liên)"
+    },
+    "5524": {
+      "name": "Pure Bloom (Thanh Liên)"
+    },
+    "5527": {
+      "name": "Lotus Seed (Liên Tử)"
+    },
+    "5532": {
+      "name": "Celestial Ring (Thiên Hoàn)"
+    },
+    "5536": {
+      "name": "Pole Star (Bắc Thần)"
+    },
+    "5537": {
+      "name": "Night Sky (Dạ Không)"
+    },
+    "5540": {
+      "name": "Star Path (Tinh Lộ)"
+    },
+    "5544": {
+      "name": "Lunar Mansion (Nguyệt Túc)"
+    },
+    "5545": {
+      "name": "Star Chart (Tinh Đồ)"
+    },
+    "5553": {
+      "name": "Celestial Ring (Thiên Hoàn)"
+    },
+    "5557": {
+      "name": "Pole Star (Bắc Thần)"
+    },
+    "5558": {
+      "name": "Night Sky (Dạ Không)"
+    },
+    "5561": {
+      "name": "Star Path (Tinh Lộ)"
+    },
+    "5565": {
+      "name": "Lunar Mansion (Nguyệt Túc)"
+    },
+    "5566": {
+      "name": "Star Chart (Tinh Đồ)"
+    },
+    "5570": {
+      "name": "Double Abyss (Tập Khảm)"
+    },
+    "5574": {
+      "name": "Yielding Water (Nhu Thủy)"
+    },
+    "5576": {
+      "name": "Hidden Current (Ám Lưu)"
+    },
+    "5583": {
+      "name": "Water Trigram (Khảm Quái)"
+    },
+    "5585": {
+      "name": "Boundless Sea (Vô Biên Hải)"
+    },
+    "5586": {
+      "name": "Thousand Talismans (Thiên Phù)"
+    },
+    "5591": {
+      "name": "Deep Roots (Thâm Căn)"
+    },
+    "5595": {
+      "name": "Spreading Canopy (Quảng Ấm)"
+    },
+    "5597": {
+      "name": "World Tree (Kiến Mộc)"
+    },
+    "5601": {
+      "name": "Mossy Stone (Đài Thạch)"
+    },
+    "5604": {
+      "name": "Red Leaves (Hồng Diệp)"
+    },
+    "5606": {
+      "name": "Falling Leaves (Lạc Diệp)"
+    },
+    "5608": {
+      "name": "Autumn Maple (Đan Diệp)"
+    },
+    "5613": {
+      "name": "Ancient Tree (Cổ Thụ)"
+    },
+    "5614": {
+      "name": "Oak Grove (Tượng Lâm)"
+    },
+    "5618": {
+      "name": "Oak Heart (Tượng Tâm)"
+    },
+    "5621": {
+      "name": "Coiled Roots (Bàn Căn)"
+    },
+    "5624": {
+      "name": "Hundred Years (Bách Niên)"
+    },
+    "5625": {
+      "name": "Old Bark (Lão Bì)"
+    },
+    "5630": {
+      "name": "Rosary Pea (Tương Tư Đậu)"
+    },
+    "5635": {
+      "name": "Tree Spirit (Mộc Linh)"
+    },
+    "5641": {
+      "name": "Root Sprout (Căn Nha)"
+    },
+    "5644": {
+      "name": "Bitter Almond (Khổ Hạnh Nhân)"
+    },
+    "5649": {
+      "name": "Deep Roots (Thâm Căn)"
+    },
+    "5653": {
+      "name": "Spreading Canopy (Quảng Ấm)"
+    },
+    "5655": {
+      "name": "World Tree (Kiến Mộc)"
+    },
+    "5659": {
+      "name": "Mossy Stone (Đài Thạch)"
+    },
+    "5662": {
+      "name": "Red Leaves (Hồng Diệp)"
+    },
+    "5664": {
+      "name": "Falling Leaves (Lạc Diệp)"
+    },
+    "5666": {
+      "name": "Autumn Maple (Đan Diệp)"
+    },
+    "5671": {
+      "name": "Ancient Tree (Cổ Thụ)"
+    },
+    "5672": {
+      "name": "Oak Grove (Tượng Lâm)"
+    },
+    "5676": {
+      "name": "Oak Heart (Tượng Tâm)"
+    },
+    "5679": {
+      "name": "Coiled Roots (Bàn Căn)"
+    },
+    "5682": {
+      "name": "Hundred Years (Bách Niên)"
+    },
+    "5683": {
+      "name": "Old Bark (Lão Bì)"
+    },
+    "5688": {
+      "name": "Tree Spirit (Mộc Linh)"
+    },
+    "5692": {
+      "name": "Autumn Frost (Thu Sương)"
+    },
+    "5698": {
+      "name": "Root Sprout (Căn Nha)"
+    },
+    "5701": {
+      "name": "Bitter Almond (Khổ Hạnh Nhân)"
+    },
+    "5705": {
+      "name": "Spirit Grass (Linh Thảo)"
+    },
+    "5706": {
+      "name": "Spirit Seed (Linh Chủng)"
+    },
+    "5710": {
+      "name": "Herb Seed (Dược Chủng)"
+    },
+    "5713": {
+      "name": "Healing Herbs (Dược Thảo)"
+    },
+    "5715": {
+      "name": "Herb Plot (Dược Điền)"
+    },
+    "5716": {
+      "name": "Gardener (Viên Đinh)"
+    },
+    "5720": {
+      "name": "Hundred-Herb Garden (Bách Thảo Viên)"
+    },
+    "5723": {
+      "name": "Flower in Bud (Hàm Bao)"
+    },
+    "5732": {
+      "name": "Samara (Sí Quả)"
+    },
+    "5735": {
+      "name": "Winged Seed (Phi Chủng)"
+    },
+    "5738": {
+      "name": "Almond (Hạnh Nhân)"
+    },
+    "5741": {
+      "name": "Healing Herbs (Dược Thảo)"
+    },
+    "5743": {
+      "name": "Herb Plot (Dược Điền)"
+    },
+    "5744": {
+      "name": "Gardener (Viên Đinh)"
+    },
+    "5748": {
+      "name": "Hundred Herbs Kept Alive (Bách Thảo Tàng Linh)"
+    },
+    "5751": {
+      "name": "Flower in Bud (Hàm Bao)"
+    },
+    "5759": {
+      "name": "Wild Ginseng (Dã Nhân Sâm)"
+    },
+    "5765": {
+      "name": "Fiddlehead (Quyết Nha)"
+    },
+    "5768": {
+      "name": "Almond (Hạnh Nhân)"
+    },
+    "5773": {
+      "name": "Hanging Leaf (Thùy Diệp)"
+    },
+    "5778": {
+      "name": "Strangler Vine (Giảo Đằng)"
+    },
+    "5780": {
+      "name": "Creeping Vine (Mạn Đằng)"
+    },
+    "5782": {
+      "name": "Clinging Tendril (Triền Đằng)"
+    },
+    "5784": {
+      "name": "Binding Vine (Đằng La)"
+    },
+    "5786": {
+      "name": "Pruning (Tiễn Chi)"
+    },
+    "5791": {
+      "name": "Grafting (Giá Tiếp)"
+    },
+    "5796": {
+      "name": "Cursed Vine (Chú Đằng)"
+    },
+    "5800": {
+      "name": "Entwining (Triền Nhiễu)"
+    },
+    "5803": {
+      "name": "Taking Root (Trát Căn)"
+    },
+    "5806": {
+      "name": "Hooked Thorn (Câu Thích)"
+    },
+    "5810": {
+      "name": "Witch Knot (Chú Kết)"
+    },
+    "5813": {
+      "name": "Whipping Vine (Đằng Tiên)"
+    },
+    "5817": {
+      "name": "Vine Lock (Đằng Tỏa)"
+    },
+    "5822": {
+      "name": "Strangler Vine (Giảo Đằng)"
+    },
+    "5824": {
+      "name": "Creeping Vine (Mạn Đằng)"
+    },
+    "5826": {
+      "name": "Clinging Tendril (Triền Đằng)"
+    },
+    "5828": {
+      "name": "Binding Vine (Đằng La)"
+    },
+    "5830": {
+      "name": "Pruning (Tiễn Chi)"
+    },
+    "5835": {
+      "name": "Grafting (Giá Tiếp)"
+    },
+    "5839": {
+      "name": "Taking Root (Trát Căn)"
+    },
+    "5842": {
+      "name": "Hooked Thorn (Câu Thích)"
+    },
+    "5846": {
+      "name": "Witch Knot (Chú Kết)"
+    },
+    "5849": {
+      "name": "Whipping Vine (Đằng Tiên)"
+    },
+    "5852": {
+      "name": "Leech Vine (Hấp Huyết Đằng)"
+    },
+    "5854": {
+      "name": "Snare (La Võng)"
+    },
+    "5858": {
+      "name": "Strangling Grip (Giảo Sát)"
+    },
+    "5866": {
+      "name": "Beast-Taming Vine (Ngự Thú Đằng)"
+    },
+    "5871": {
+      "name": "Lotus Pad (Hà Diệp)"
+    },
+    "5873": {
+      "name": "Lotus Dew (Hà Lộ)"
+    },
+    "5876": {
+      "name": "Peony (Mẫu Đơn)"
+    },
+    "5877": {
+      "name": "Plum Blossom (Mai Hoa)"
+    },
+    "5886": {
+      "name": "Ripe Fruit (Thục Quả)"
+    },
+    "5891": {
+      "name": "Orchard (Quả Viên)"
+    },
+    "5896": {
+      "name": "Cherries (Anh Đào)"
+    },
+    "5899": {
+      "name": "Twin Cherries (Song Anh Đào)"
+    },
+    "5902": {
+      "name": "Curled Fern (Quyển Quyết)"
+    },
+    "5907": {
+      "name": "Unfolding Fern (Quyết Khai)"
+    },
+    "5911": {
+      "name": "Spirit Mushroom (Linh Khuẩn)"
+    },
+    "5915": {
+      "name": "Mushroom Cap (Khuẩn Cái)"
+    },
+    "5917": {
+      "name": "Lingzhi Ring (Linh Chi Hoàn)"
+    },
+    "5918": {
+      "name": "Lingzhi Cap (Linh Chi)"
+    },
+    "5922": {
+      "name": "Fairy Ring (Tiên Khuẩn Hoàn)"
+    },
+    "5931": {
+      "name": "Caterpillar Fungus (Trùng Thảo)"
+    },
+    "5935": {
+      "name": "Mushroom Grove (Khuẩn Lâm)"
+    },
+    "5939": {
+      "name": "Spore Cloud (Bào Tử Vân)"
+    },
+    "5944": {
+      "name": "Dandelion (Bồ Công Anh)"
+    },
+    "5946": {
+      "name": "Detox Brew (Giải Độc Thang)"
+    },
+    "5952": {
+      "name": "Dragon Coil (Long Bàn)"
+    },
+    "5954": {
+      "name": "Dragon Scales (Long Lân)"
+    },
+    "5956": {
+      "name": "Azure Claw (Thanh Trảo)"
+    },
+    "5958": {
+      "name": "Green Dragon (Thanh Long)"
+    },
+    "5961": {
+      "name": "Dragon Tail Lash (Long Vĩ Tiên)"
+    },
+    "5964": {
+      "name": "Dragon Whisker (Long Tu)"
+    },
+    "5968": {
+      "name": "Scale Blade (Lân Nhận)"
+    },
+    "5971": {
+      "name": "Dragon Talon (Long Trảo)"
+    },
+    "5975": {
+      "name": "Green Dragon Pearl (Thanh Long Châu)"
+    },
+    "5979": {
+      "name": "Dragon's Breath (Long Tức)"
+    },
+    "5984": {
+      "name": "Dragon Coil (Long Bàn)"
+    },
+    "5986": {
+      "name": "Dragon Scales (Long Lân)"
+    },
+    "5988": {
+      "name": "Azure Claw (Thanh Trảo)"
+    },
+    "5990": {
+      "name": "Green Dragon (Thanh Long)"
+    },
+    "5993": {
+      "name": "Dragon Tail Lash (Long Vĩ Tiên)"
+    },
+    "5996": {
+      "name": "Dragon Whisker (Long Tu)"
+    },
+    "5999": {
+      "name": "Dragon Talon (Long Trảo)"
+    },
+    "6002": {
+      "name": "Coiling Serpent (Bàn Xà)"
+    },
+    "6007": {
+      "name": "Dragon Leaf (Long Diệp)"
+    },
+    "6011": {
+      "name": "Dragon Vein (Long Mạch)"
+    },
+    "6014": {
+      "name": "Squirrel's Store (Tùng Thử Tàng)"
+    },
+    "6015": {
+      "name": "Acorn (Tượng Thực)"
+    },
+    "6019": {
+      "name": "Oak Seed (Tượng Tử)"
+    },
+    "6022": {
+      "name": "Victor's Crown (Quế Miện)"
+    },
+    "6026": {
+      "name": "Laurel Leaf (Nguyệt Quế Diệp)"
+    },
+    "6030": {
+      "name": "Laurel Wreath (Nguyệt Quế Hoàn)"
+    },
+    "6031": {
+      "name": "Drifting Seed (Phiêu Chủng)"
+    },
+    "6035": {
+      "name": "Seed of Fortune (Phúc Chủng)"
+    },
+    "6040": {
+      "name": "Zither String (Cầm Huyền)"
+    },
+    "6045": {
+      "name": "Zither Song (Cầm Âm)"
+    },
+    "6050": {
+      "name": "Garland (Hoa Hoàn)"
+    },
+    "6053": {
+      "name": "Seed Pod (Tử Giáp)"
+    },
+    "6059": {
+      "name": "Lucky Star (Cát Tinh)"
+    },
+    "6061": {
+      "name": "Peach Blossom Luck (Đào Hoa Vận)"
+    },
+    "6063": {
+      "name": "Chance Encounter (Kỳ Ngộ)"
+    },
+    "6066": {
+      "name": "Willow Leaf (Liễu Diệp)"
+    },
+    "6073": {
+      "name": "Spring Sprout (Xuân Nha)"
+    },
+    "6076": {
+      "name": "First Sprout (Sơ Nha)"
+    },
+    "6080": {
+      "name": "Two Leaves (Song Diệp)"
+    },
+    "6085": {
+      "name": "Willow Dance (Liễu Vũ)"
+    },
+    "6088": {
+      "name": "Bending Willow (Khúc Liễu)"
+    },
+    "6093": {
+      "name": "Weeping Willow (Thùy Liễu)"
+    },
+    "6095": {
+      "name": "Willow Tears (Liễu Lệ)"
+    },
+    "6098": {
+      "name": "Insects Awaken (Kinh Trập)"
+    },
+    "6100": {
+      "name": "Spring Rain (Xuân Vũ)"
+    },
+    "6103": {
+      "name": "New Leaf (Tân Diệp)"
+    },
+    "6108": {
+      "name": "Red Thread (Hồng Tuyến)"
+    },
+    "6111": {
+      "name": "Seed Pod (Tử Giáp)"
+    },
+    "6117": {
+      "name": "Seedling Field (Miêu Điền)"
+    },
+    "6118": {
+      "name": "Fir Needles (Sam Châm)"
+    },
+    "6121": {
+      "name": "Winter Green (Đông Thanh)"
+    },
+    "6125": {
+      "name": "Evergreen (Thường Thanh)"
+    },
+    "6126": {
+      "name": "Upright Trunk (Trực Can)"
+    },
+    "6131": {
+      "name": "Bamboo Staff (Trúc Trượng)"
+    },
+    "6133": {
+      "name": "Bamboo Joint (Trúc Tiết)"
+    },
+    "6135": {
+      "name": "Green Bamboo Strike (Thanh Trúc Kích)"
+    },
+    "6140": {
+      "name": "Grove Shade (Trúc Ấm)"
+    },
+    "6142": {
+      "name": "Bamboo Grove (Trúc Lâm)"
+    },
+    "6145": {
+      "name": "Swaying Bamboo (Diêu Trúc)"
+    },
+    "6149": {
+      "name": "Hollow Heart (Hư Tâm)"
+    },
+    "6151": {
+      "name": "Bamboo Flute (Trúc Địch)"
+    },
+    "6154": {
+      "name": "Hollow Bamboo (Không Trúc)"
+    },
+    "6158": {
+      "name": "Pine Resin (Tùng Chi)"
+    },
+    "6162": {
+      "name": "Bamboo Dart (Trúc Tiêu)"
+    },
+    "6163": {
+      "name": "Bamboo Spear (Trúc Thương)"
+    },
+    "6166": {
+      "name": "Pine Strength (Tùng Lực)"
+    },
+    "6169": {
+      "name": "Pine Bark (Tùng Bì)"
+    },
+    "6170": {
+      "name": "Pine Needle Tea (Tùng Châm Trà)"
+    },
+    "6176": {
+      "name": "Ginkgo (Bạch Quả)"
+    },
+    "6178": {
+      "name": "Living Fossil (Hoạt Hóa Thạch)"
+    },
+    "6183": {
+      "name": "Poison Tree (Độc Thụ)"
+    },
+    "6184": {
+      "name": "Gnarled Trunk (Lão Can)"
+    },
+    "6186": {
+      "name": "Thorn Bark (Thích Bì)"
+    },
+    "6187": {
+      "name": "Black Forest (Hắc Lâm)"
+    },
+    "6193": {
+      "name": "Plantain Fan (Ba Tiêu Phiến)"
+    },
+    "6194": {
+      "name": "Flying Leaves (Phi Diệp)"
+    },
+    "6195": {
+      "name": "Razor Leaf (Lợi Diệp)"
+    },
+    "6199": {
+      "name": "Serpent Fang (Xà Nha)"
+    },
+    "6202": {
+      "name": "Poison Ivy (Độc Đằng)"
+    },
+    "6203": {
+      "name": "Slow Venom (Mạn Độc)"
+    },
+    "6207": {
+      "name": "Jungle Miasma (Chướng Khí)"
+    },
+    "6215": {
+      "name": "Black Seeds (Hắc Sửu)"
+    },
+    "6217": {
+      "name": "Morning Glory (Khiên Ngưu)"
+    },
+    "6221": {
+      "name": "Poison Bloom (Độc Hoa)"
+    },
+    "6226": {
+      "name": "Poison Mist (Độc Vụ)"
+    },
+    "6227": {
+      "name": "Wutong Perch (Ngô Đồng Thê)"
+    },
+    "6239": {
+      "name": "Broad Leaf (Khoan Diệp)"
+    },
+    "6241": {
+      "name": "Dry Leaf (Khô Diệp)"
+    },
+    "6244": {
+      "name": "Kindling Leaf (Dẫn Hỏa Diệp)"
+    },
+    "6252": {
+      "name": "Thorn Hedge (Kinh Cức)"
+    },
+    "6254": {
+      "name": "Brambles (Kinh Tùng)"
+    },
+    "6258": {
+      "name": "Wutong Seed (Ngô Đồng Tử)"
+    },
+    "6263": {
+      "name": "Leaf Shield (Diệp Thuẫn)"
+    },
+    "6266": {
+      "name": "Thorn Armour (Kinh Giáp)"
+    },
+    "6270": {
+      "name": "Ivy (Thường Xuân)"
+    },
+    "6271": {
+      "name": "Clinging Ivy (Phụ Đằng)"
+    },
+    "6272": {
+      "name": "Ivy Wall (Đằng Tường)"
+    },
+    "6278": {
+      "name": "Seedling (Ấu Miêu)"
+    },
+    "6281": {
+      "name": "Strong Sapling (Tráng Miêu)"
+    },
+    "6287": {
+      "name": "New Growth (Tân Sinh)"
+    },
+    "6291": {
+      "name": "Tender Shoots (Nộn Chi)"
+    },
+    "6295": {
+      "name": "Forest Path (Lâm Kính)"
+    },
+    "6299": {
+      "name": "Growth Rings (Niên Luân)"
+    },
+    "6300": {
+      "name": "Spring Shoots (Xuân Duẩn)"
+    },
+    "6304": {
+      "name": "Green Grove (Thanh Lâm)"
+    },
+    "6308": {
+      "name": "Dew Gathering (Thái Lộ)"
+    },
+    "6312": {
+      "name": "Climbing Vine (Phan Đằng)"
+    },
+    "6317": {
+      "name": "Seedling (Ấu Miêu)"
+    },
+    "6320": {
+      "name": "Strong Sapling (Tráng Miêu)"
+    },
+    "6326": {
+      "name": "New Growth (Tân Sinh)"
+    },
+    "6330": {
+      "name": "Tender Shoots (Nộn Chi)"
+    },
+    "6334": {
+      "name": "Forest Path (Lâm Kính)"
+    },
+    "6340": {
+      "name": "Whirling Leaves (Toàn Diệp)"
+    },
+    "6343": {
+      "name": "Return of Spring (Xuân Hồi)"
+    },
+    "6347": {
+      "name": "Dew Gathering (Thái Lộ)"
+    },
+    "6351": {
+      "name": "Climbing Vine (Phan Đằng)"
+    },
+    "6357": {
+      "name": "Spirit Berries (Linh Quả)"
+    },
+    "6358": {
+      "name": "Vermilion Fruit (Chu Quả)"
+    },
+    "6359": {
+      "name": "Bitter Berries (Khổ Quả)"
+    },
+    "6362": {
+      "name": "Hidden Glade (U Cốc)"
+    },
+    "6364": {
+      "name": "Vine Trellis (Đằng Giá)"
+    },
+    "6367": {
+      "name": "Green Gate (Thanh Môn)"
+    },
+    "6371": {
+      "name": "Spirit Spring (Linh Tuyền)"
+    },
+    "6375": {
+      "name": "Venom Surge (Độc Dũng)"
+    },
+    "6380": {
+      "name": "Withering (Điêu Linh)"
+    },
+    "6383": {
+      "name": "Deep Rot (Hủ Bại)"
+    },
+    "6386": {
+      "name": "Venom Leaf (Độc Diệp)"
+    },
+    "6388": {
+      "name": "Bitter Leaf (Khổ Diệp)"
+    },
+    "6395": {
+      "name": "Spirit Spring (Linh Tuyền)"
+    },
+    "6399": {
+      "name": "Venom Surge (Độc Dũng)"
+    },
+    "6403": {
+      "name": "Taproot (Chủ Căn)"
+    },
+    "6407": {
+      "name": "Taproot (Chủ Căn)"
+    },
+    "6410": {
+      "name": "Divining Twig (Chiêm Chi)"
+    },
+    "6411": {
+      "name": "Green Sprig (Thanh Chi)"
+    },
+    "6414": {
+      "name": "Fortune Charm (Phúc Phù)"
+    },
+    "6416": {
+      "name": "Green Thorn (Thanh Thích)"
+    },
+    "6421": {
+      "name": "Rising Wind (Khởi Phong)"
+    },
+    "6426": {
+      "name": "Returning Wind (Hồi Phong)"
+    },
+    "6430": {
+      "name": "Sudden Gust (Đột Phong)"
+    },
+    "6433": {
+      "name": "Whistling Wind (Phong Khiếu)"
+    },
+    "6436": {
+      "name": "Raging Gale (Cuồng Phong)"
+    },
+    "6441": {
+      "name": "Wind Wave (Phong Lãng)"
+    },
+    "6446": {
+      "name": "Wind Needle (Phong Châm)"
+    },
+    "6451": {
+      "name": "Cloud Step (Vân Bộ)"
+    },
+    "6455": {
+      "name": "Riding the Wind (Ngự Phong)"
+    },
+    "6461": {
+      "name": "Fan Wind Blade (Phiến Phong Nhận)"
+    },
+    "6464": {
+      "name": "Wind Fan (Phong Phiến)"
+    },
+    "6466": {
+      "name": "Folding Fan (Chiết Phiến)"
+    },
+    "6471": {
+      "name": "Breeze (Vi Phong)"
+    },
+    "6475": {
+      "name": "Wind Sickle (Phong Liêm)"
+    },
+    "6479": {
+      "name": "Wind Escape (Phong Độn)"
+    },
+    "6483": {
+      "name": "Whirlwind (Toàn Phong)"
+    },
+    "6487": {
+      "name": "Beast Pen (Thú Lan)"
+    },
+    "6491": {
+      "name": "Beast Claw (Thú Trảo)"
+    },
+    "6495": {
+      "name": "Swift Hound (Tấn Khuyển)"
+    },
+    "6496": {
+      "name": "Spirit Garden (Linh Viên)"
+    },
+    "6497": {
+      "name": "Bare Rack (Không Giá)"
+    },
+    "6501": {
+      "name": "Beast Den (Thú Huyệt)"
+    },
+    "6505": {
+      "name": "Beast Den (Thú Huyệt)"
+    },
+    "6508": {
+      "name": "Gourd Neck (Hồ Lô Cảnh)"
+    },
+    "6510": {
+      "name": "Elixir Store (Dược Tàng)"
+    },
+    "6517": {
+      "name": "Vine Gourd (Đằng Hồ Lô)"
+    },
+    "6521": {
+      "name": "Sealed Stopper (Tắc Khẩu)"
+    },
+    "6523": {
+      "name": "Gourd of Ten Thousand Years (Vạn Niên Hồ Lô)"
+    },
+    "6529": {
+      "name": "Calabash Spirit (Hồ Lô Tinh)"
+    },
+    "6533": {
+      "name": "Ten Thousand Years (Vạn Niên)"
+    },
+    "6537": {
+      "name": "Spirit Lantern (Linh Đăng)"
+    },
+    "6539": {
+      "name": "Totem Pole (Đồ Đằng Trụ)"
+    },
+    "6542": {
+      "name": "Beast Soul Union (Thú Hồn Hợp Thể)"
+    },
+    "6547": {
+      "name": "Carved Faces (Khắc Diện)"
+    },
+    "6552": {
+      "name": "Ancestor Beast (Tổ Thú)"
+    },
+    "6557": {
+      "name": "Spirit Lantern (Linh Đăng)"
+    },
+    "6559": {
+      "name": "Totem Pole (Đồ Đằng Trụ)"
+    },
+    "6562": {
+      "name": "Beast-Soul Totem (Thú Hồn Đồ Đằng)"
+    },
+    "6567": {
+      "name": "Carved Faces (Khắc Diện)"
+    },
+    "6572": {
+      "name": "Ancestor Beast (Tổ Thú)"
+    },
+    "6574": {
+      "name": "Pack Howl (Lang Hống)"
+    },
+    "6578": {
+      "name": "Wolf King (Lang Vương)"
+    },
+    "6580": {
+      "name": "Ten Thousand Beasts, One Heart (Vạn Thú Đồng Tâm)"
+    },
+    "6582": {
+      "name": "Running Wolves (Bôn Lang)"
+    },
+    "6585": {
+      "name": "Hunting Ground (Liệp Trường)"
+    },
+    "6586": {
+      "name": "Howling at the Moon (Khiếu Nguyệt)"
+    },
+    "6596": {
+      "name": "Pack Howl (Lang Hống)"
+    },
+    "6600": {
+      "name": "Wolf King (Lang Vương)"
+    },
+    "6602": {
+      "name": "Wolf Pack (Lang Quần)"
+    },
+    "6604": {
+      "name": "Running Wolves (Bôn Lang)"
+    },
+    "6607": {
+      "name": "Hunting Ground (Liệp Trường)"
+    },
+    "6608": {
+      "name": "Howling at the Moon (Khiếu Nguyệt)"
+    },
+    "6618": {
+      "name": "Ten Thousand Poisons (Vạn Độc)"
+    },
+    "6619": {
+      "name": "Sun and Rain (Nhật Vũ)"
+    },
+    "6620": {
+      "name": "Crater Floor (Hỏa Khẩu Để)"
+    },
+    "6624": {
+      "name": "Ash Rim (Hôi Duyên)"
+    },
+    "6625": {
+      "name": "Lava Lake (Dung Nham Hồ)"
+    },
+    "6629": {
+      "name": "Smoke Rim (Yên Duyên)"
+    },
+    "6632": {
+      "name": "Outer Crater (Ngoại Hỏa Khẩu)"
+    },
+    "6637": {
+      "name": "Crater Wall (Hỏa Khẩu Bích)"
+    },
+    "6641": {
+      "name": "Crystal Seed (Tinh Chủng)"
+    },
+    "6646": {
+      "name": "Crystal Spire (Tinh Phong)"
+    },
+    "6653": {
+      "name": "Dew on Steel (Thiết Thượng Lộ)"
+    },
+    "6657": {
+      "name": "Metal Dew (Kim Lộ)"
+    },
+    "6660": {
+      "name": "Falling Dew (Lạc Lộ)"
+    },
+    "6663": {
+      "name": "Cold Drop (Hàn Tích)"
+    },
+    "6666": {
+      "name": "Reed Shoot (Vi Nha)"
+    },
+    "6669": {
+      "name": "Reed Root (Vi Căn)"
+    },
+    "6673": {
+      "name": "Bending Reed (Khúc Vi)"
+    },
+    "6674": {
+      "name": "Swaying Reeds (Diêu Vi)"
+    },
+    "6678": {
+      "name": "Marsh Reed (Trạch Vi)"
+    },
+    "6679": {
+      "name": "Reed Spear (Vi Thương)"
+    },
+    "6684": {
+      "name": "Torch Flame (Cự Hỏa)"
+    },
+    "6689": {
+      "name": "Pine Torch (Tùng Cự)"
+    },
+    "6692": {
+      "name": "Torch Shadows (Cự Ảnh)"
+    },
+    "6695": {
+      "name": "Resin Spark (Chi Hỏa)"
+    },
+    "6702": {
+      "name": "Zenith (Thiên Đỉnh)"
+    },
+    "6706": {
+      "name": "Solar Breeze (Dương Phong)"
+    },
+    "6711": {
+      "name": "Solar Wind (Nhật Phong)"
+    },
+    "6715": {
+      "name": "Solar Breeze (Dương Phong)"
+    },
+    "6720": {
+      "name": "Solar Wind (Nhật Phong)"
+    },
+    "6723": {
+      "name": "Lingering Light (Dư Quang)"
+    },
+    "6729": {
+      "name": "Long Day (Trường Nhật)"
+    },
+    "6732": {
+      "name": "Lingering Light (Dư Quang)"
+    },
+    "6738": {
+      "name": "Long Day (Trường Nhật)"
+    },
+    "6743": {
+      "name": "Pure Yang Ward (Thuần Dương Tráo)"
+    },
+    "6749": {
+      "name": "Sun Shield (Nhật Thuẫn)"
+    },
+    "6754": {
+      "name": "Pure Yang Ward (Thuần Dương Tráo)"
+    },
+    "6760": {
+      "name": "Sun Shield (Nhật Thuẫn)"
+    },
+    "6766": {
+      "name": "Sun Tongue (Nhật Thiệt)"
+    },
+    "6772": {
+      "name": "Sun Tongue (Nhật Thiệt)"
+    },
+    "6779": {
+      "name": "Dawn (Bình Minh)"
+    },
+    "6783": {
+      "name": "First Light (Sơ Quang)"
+    },
+    "6790": {
+      "name": "Daystar (Khải Minh)"
+    },
+    "6794": {
+      "name": "First Light (Sơ Quang)"
+    },
+    "6801": {
+      "name": "Noon Glare (Chính Ngọ)"
+    },
+    "6805": {
+      "name": "Dazzling Glare (Nhật Diệu)"
+    },
+    "6812": {
+      "name": "Noon Glare (Chính Ngọ)"
+    },
+    "6816": {
+      "name": "Dazzling Glare (Nhật Diệu)"
+    },
+    "6819": {
+      "name": "Solar Flame (Nhật Viêm)"
+    },
+    "6825": {
+      "name": "Sunfire (Nhật Hỏa)"
+    },
+    "6828": {
+      "name": "Solar Flame (Nhật Viêm)"
+    },
+    "6834": {
+      "name": "Sunfire (Nhật Hỏa)"
+    },
+    "6838": {
+      "name": "Corona Flare (Nhật Mang)"
+    },
+    "6845": {
+      "name": "Corona (Nhật Miện)"
+    },
+    "6851": {
+      "name": "Ten Suns (Thập Nhật)"
+    },
+    "6855": {
+      "name": "Corona Flare (Nhật Mang)"
+    },
+    "6862": {
+      "name": "Corona (Nhật Miện)"
+    },
+    "6868": {
+      "name": "Ten Suns (Thập Nhật)"
+    },
+    "6873": {
+      "name": "Flame Point (Diễm Phong)"
+    },
+    "6878": {
+      "name": "Flame Point (Diễm Phong)"
+    },
+    "6883": {
+      "name": "Cleansing Light (Tịnh Quang)"
+    },
+    "6890": {
+      "name": "Hot Spring Valley (Thang Cốc)"
+    },
+    "6895": {
+      "name": "Sun Halo (Nhật Vựng)"
+    },
+    "6901": {
+      "name": "Golden Light Mantra (Kim Quang Chú)"
+    },
+    "6904": {
+      "name": "Xihe Bathes the Suns (Hi Hòa Dục Nhật)"
+    },
+    "6914": {
+      "name": "Gentle Yang (Dương Hòa)"
+    },
+    "6919": {
+      "name": "Cleansing Light (Tịnh Quang)"
+    },
+    "6926": {
+      "name": "Hot Spring Valley (Thang Cốc)"
+    },
+    "6931": {
+      "name": "Sun Halo (Nhật Vựng)"
+    },
+    "6937": {
+      "name": "Golden Light Mantra (Kim Quang Chú)"
+    },
+    "6940": {
+      "name": "Xihe Bathes the Suns (Hi Hòa Dục Nhật)"
+    },
+    "6950": {
+      "name": "Gentle Yang (Dương Hòa)"
+    },
+    "6964": {
+      "name": "Ecliptic (Hoàng Đạo)"
+    },
+    "6969": {
+      "name": "Fusang Bough (Phù Tang Chi)"
+    },
+    "6972": {
+      "name": "Star Gauge (Tinh Quỹ)"
+    },
+    "6974": {
+      "name": "Celestial Sphere (Thiên Cầu)"
+    },
+    "6977": {
+      "name": "Reading Heaven's Secrets (Thiên Cơ Diễn Toán)"
+    },
+    "6990": {
+      "name": "Heaven's Clock (Thiên Khắc)"
+    },
+    "6996": {
+      "name": "Sun Path (Nhật Đạo)"
+    },
+    "7010": {
+      "name": "Ecliptic (Hoàng Đạo)"
+    },
+    "7015": {
+      "name": "Fusang Bough (Phù Tang Chi)"
+    },
+    "7018": {
+      "name": "Star Gauge (Tinh Quỹ)"
+    },
+    "7020": {
+      "name": "Celestial Sphere (Thiên Cầu)"
+    },
+    "7023": {
+      "name": "Armillary Sphere (Hồn Thiên Nghi)"
+    },
+    "7036": {
+      "name": "Heaven's Clock (Thiên Khắc)"
+    },
+    "7042": {
+      "name": "Sun Path (Nhật Đạo)"
+    },
+    "7051": {
+      "name": "Fusang Fruit (Phù Tang Quả)"
+    },
+    "7057": {
+      "name": "Brother Square Hole (Khổng Phương Huynh)"
+    },
+    "7061": {
+      "name": "Child of Fortune (Khí Vận Chi Tử)"
+    },
+    "7072": {
+      "name": "Lucky Day (Cát Nhật)"
+    },
+    "7079": {
+      "name": "Merchant's Luck (Thương Vận)"
+    },
+    "7088": {
+      "name": "Fusang Fruit (Phù Tang Quả)"
+    },
+    "7094": {
+      "name": "Brother Square Hole (Khổng Phương Huynh)"
+    },
+    "7098": {
+      "name": "Heaven's Favourite (Thiên Sủng)"
+    },
+    "7109": {
+      "name": "Lucky Day (Cát Nhật)"
+    },
+    "7116": {
+      "name": "Merchant's Luck (Thương Vận)"
+    },
+    "7117": {
+      "name": "Fusang Leaf (Phù Tang Diệp)"
+    },
+    "7122": {
+      "name": "Fusang Leaf (Phù Tang Diệp)"
+    },
+    "7131": {
+      "name": "Bathing in Light (Dục Quang)"
+    },
+    "7137": {
+      "name": "Morning Qi (Triêu Khí)"
+    },
+    "7140": {
+      "name": "Rising Sun (Húc Nhật)"
+    },
+    "7149": {
+      "name": "Yang Fire (Dương Hỏa)"
+    },
+    "7153": {
+      "name": "Sunrise Bough (Húc Chi)"
+    },
+    "7159": {
+      "name": "Bathing in Light (Dục Quang)"
+    },
+    "7165": {
+      "name": "Morning Qi (Triêu Khí)"
+    },
+    "7168": {
+      "name": "Rising Sun (Húc Nhật)"
+    },
+    "7177": {
+      "name": "Yang Fire (Dương Hỏa)"
+    },
+    "7181": {
+      "name": "Sunrise Bough (Húc Chi)"
+    },
+    "7183": {
+      "name": "Illusory Eyes (Huyễn Nhãn)"
+    },
+    "7184": {
+      "name": "Night Moth (Dạ Nga)"
+    },
+    "7205": {
+      "name": "Moth Wings (Nga Sí)"
+    },
+    "7206": {
+      "name": "Dust of Wings (Sí Phấn)"
+    },
+    "7215": {
+      "name": "Illusory Eyes (Huyễn Nhãn)"
+    },
+    "7216": {
+      "name": "Night Moth (Dạ Nga)"
+    },
+    "7237": {
+      "name": "Moth Wings (Nga Sí)"
+    },
+    "7238": {
+      "name": "Dust of Wings (Sí Phấn)"
+    },
+    "7247": {
+      "name": "Wandering Soul (Du Hồn)"
+    },
+    "7254": {
+      "name": "Wandering Soul (Du Hồn)"
+    },
+    "7264": {
+      "name": "Shadow Trail (Ảnh Tích)"
+    },
+    "7265": {
+      "name": "Shadow Steps (Ảnh Bộ)"
+    },
+    "7289": {
+      "name": "Shadow Trail (Ảnh Tích)"
+    },
+    "7290": {
+      "name": "Shadow Steps (Ảnh Bộ)"
+    },
+    "7317": {
+      "name": "Night Mist (Dạ Vụ)"
+    },
+    "7324": {
+      "name": "Night Mist (Dạ Vụ)"
+    },
+    "7330": {
+      "name": "Night Blade (Dạ Nhận)"
+    },
+    "7336": {
+      "name": "Night Blade (Dạ Nhận)"
+    },
+    "7342": {
+      "name": "Moon Veil (Nguyệt Sa)"
+    },
+    "7348": {
+      "name": "Moon Veil (Nguyệt Sa)"
+    },
+    "7353": {
+      "name": "Night Assassin (Dạ Thích)"
+    },
+    "7358": {
+      "name": "Night Assassin (Dạ Thích)"
+    },
+    "7366": {
+      "name": "Soul Ward (Hộ Hồn)"
+    },
+    "7374": {
+      "name": "Soul Ward (Hộ Hồn)"
+    },
+    "7381": {
+      "name": "New Moon (Sóc Nguyệt)"
+    },
+    "7389": {
+      "name": "Moonless Night (Vô Nguyệt Dạ)"
+    },
+    "7394": {
+      "name": "Waning Moon Slash (Tàn Nguyệt Trảm)"
+    },
+    "7395": {
+      "name": "Eclipse Edge (Thực Biên)"
+    },
+    "7402": {
+      "name": "Offering (Tế Phẩm)"
+    },
+    "7403": {
+      "name": "Demonic Path (Ma Đạo)"
+    },
+    "7408": {
+      "name": "Quiet Heart (Tĩnh Tâm)"
+    },
+    "7417": {
+      "name": "Eclipse (Nhật Thực)"
+    },
+    "7418": {
+      "name": "Shrine Gate (Từ Môn)"
+    },
+    "7419": {
+      "name": "Black Incense (Hắc Hương)"
+    },
+    "7432": {
+      "name": "Demon Whisper (Ma Ngữ)"
+    },
+    "7433": {
+      "name": "Calm Smoke (Tĩnh Yên)"
+    },
+    "7442": {
+      "name": "Censer (Hương Lô)"
+    },
+    "7443": {
+      "name": "Soul Lantern (Hồn Đăng)"
+    },
+    "7450": {
+      "name": "Prayer Beads (Niệm Châu)"
+    },
+    "7451": {
+      "name": "Blood Rite (Huyết Tế)"
+    },
+    "7460": {
+      "name": "Umbra (Bản Ảnh)"
+    },
+    "7461": {
+      "name": "Coiled Incense (Bàn Hương)"
+    },
+    "7468": {
+      "name": "Curling Smoke (Niểu Yên)"
+    },
+    "7469": {
+      "name": "Demon Eye (Ma Nhãn)"
+    },
+    "7472": {
+      "name": "Smoke Veil (Yên Mạc)"
+    },
+    "7473": {
+      "name": "Shadow Altar (Ảnh Đài)"
+    },
+    "7476": {
+      "name": "Sandalwood (Đàn Hương)"
+    },
+    "7477": {
+      "name": "Black Sun (Hắc Nhật)"
+    },
+    "7480": {
+      "name": "Demon Mark (Ma Ấn)"
+    },
+    "7481": {
+      "name": "Ash Altar (Hôi Đài)"
+    },
+    "7484": {
+      "name": "Hungry Shade (Ngạ Ảnh)"
+    },
+    "7485": {
+      "name": "Temple Silence (Tự Tĩnh)"
+    },
+    "7498": {
+      "name": "Corona of Night (Dạ Miện)"
+    },
+    "7499": {
+      "name": "Smoke Mirror (Yên Kính)"
+    },
+    "7502": {
+      "name": "Soul-Hooking Art (Câu Hồn)"
+    },
+    "7503": {
+      "name": "Joss Paper (Minh Chỉ)"
+    },
+    "7512": {
+      "name": "Penumbra (Bán Ảnh)"
+    },
+    "7513": {
+      "name": "Monk's Calm (Thiền Định)"
+    },
+    "7516": {
+      "name": "Heart Demon Rising (Tâm Ma Khởi)"
+    },
+    "7517": {
+      "name": "Last Incense (Tàn Hương)"
+    },
+    "7534": {
+      "name": "Incense Smoke (Hương Yên)"
+    },
+    "7535": {
+      "name": "Heart Demon Turned to Strength (Tâm Ma Hóa Lực)"
+    },
+    "7536": {
+      "name": "Devouring Mouth (Phệ Khẩu)"
+    },
+    "7539": {
+      "name": "Silent Step (Tĩnh Bộ)"
+    },
+    "7543": {
+      "name": "Bottomless (Vô Để)"
+    },
+    "7548": {
+      "name": "Gnawing (Phệ Giảo)"
+    },
+    "7549": {
+      "name": "Moonlight Hide (Nguyệt Ẩn)"
+    },
+    "7556": {
+      "name": "Dream Lotus (Mộng Liên)"
+    },
+    "7557": {
+      "name": "False Face (Giả Diện)"
+    },
+    "7564": {
+      "name": "Marrow Draw (Hấp Tủy)"
+    },
+    "7565": {
+      "name": "Unseen (Vô Hình)"
+    },
+    "7569": {
+      "name": "Moon Drinker (Ẩm Nguyệt)"
+    },
+    "7570": {
+      "name": "Held Breath (Bế Tức)"
+    },
+    "7579": {
+      "name": "Feast (Thịnh Yến)"
+    },
+    "7580": {
+      "name": "Shadow Bloom (Ảnh Hoa)"
+    },
+    "7583": {
+      "name": "Draining Palm (Hấp Chưởng)"
+    },
+    "7584": {
+      "name": "Veil of Night (Dạ Sa)"
+    },
+    "7599": {
+      "name": "Moon Root (Nguyệt Căn)"
+    },
+    "7600": {
+      "name": "Night Lotus (Dạ Liên)"
+    },
+    "7605": {
+      "name": "Hidden Petal (Ẩn Biện)"
+    },
+    "7606": {
+      "name": "Essence Thief (Thâu Tinh)"
+    },
+    "7625": {
+      "name": "Hood (Đấu Bồng)"
+    },
+    "7626": {
+      "name": "Hunger (Cơ Ngạ)"
+    },
+    "7631": {
+      "name": "Cowl's Shadow (Mạo Ảnh)"
+    },
+    "7632": {
+      "name": "Lunar Lotus (Nguyệt Liên)"
+    },
+    "7635": {
+      "name": "Concealed Breath (Liễm Tức Ẩn Thân)"
+    },
+    "7636": {
+      "name": "Great Essence-Draining Art (Hấp Tinh Đại Pháp)"
+    },
+    "7657": {
+      "name": "Icicle (Băng Trụ)"
+    },
+    "7667": {
+      "name": "Ice Shell (Băng Xác)"
+    },
+    "7672": {
+      "name": "Shattered Ice (Toái Băng)"
+    },
+    "7677": {
+      "name": "Frozen Ward (Băng Hộ)"
+    },
+    "7682": {
+      "name": "Clear Ice (Thanh Băng)"
+    },
+    "7687": {
+      "name": "Icicle Crown (Băng Quan)"
+    },
+    "7692": {
+      "name": "Plate Ice (Băng Phiến)"
+    },
+    "7704": {
+      "name": "Window Frost (Song Sương)"
+    },
+    "7710": {
+      "name": "Cold Iron (Băng Thiết)"
+    },
+    "7716": {
+      "name": "Ice-Jade Skin (Băng Cơ)"
+    },
+    "7722": {
+      "name": "Frost Plate (Sương Giáp)"
+    },
+    "7728": {
+      "name": "Glacier (Băng Hà)"
+    },
+    "7740": {
+      "name": "Hoarfrost (Ngưng Sương)"
+    },
+    "7744": {
+      "name": "Frost Thorn (Sương Thứ)"
+    },
+    "7748": {
+      "name": "Rime (Băng Sương)"
+    },
+    "7752": {
+      "name": "Frost Star (Sương Tinh)"
+    },
+    "7756": {
+      "name": "Winter Star (Đông Tinh)"
+    },
+    "7760": {
+      "name": "Cold Snap (Hàn Lưu)"
+    },
+    "7765": {
+      "name": "Dark Clouds (Hắc Vân)"
+    },
+    "7766": {
+      "name": "Nine Strikes (Cửu Kích)"
+    },
+    "7788": {
+      "name": "Heaven's Test (Thiên Khảo)"
+    },
+    "7790": {
+      "name": "Burning Life to Break Through (Thiêu Thọ Phá Cảnh)"
+    },
+    "7802": {
+      "name": "Thunder Marrow (Lôi Tủy)"
+    },
+    "7806": {
+      "name": "Life After Tribulation (Kiếp Hậu Dư Sinh)"
+    },
+    "7811": {
+      "name": "Gathering Tribulation (Tụ Kiếp)"
+    },
+    "7821": {
+      "name": "Heaven's Rumble (Thiên Lôi Minh)"
+    },
+    "7835": {
+      "name": "Cloud Soaring (Đằng Vân)"
+    },
+    "7836": {
+      "name": "Cloud Sea (Vân Hải)"
+    },
+    "7847": {
+      "name": "Cloud Veil (Vân Mạc)"
+    },
+    "7856": {
+      "name": "Storm Rain (Bạo Vũ)"
+    },
+    "7867": {
+      "name": "Cloudburst (Sậu Vũ)"
+    },
+    "7875": {
+      "name": "Clear Sky (Tình Không)"
+    },
+    "7879": {
+      "name": "Rainbow (Thải Hồng)"
+    },
+    "7885": {
+      "name": "Arc Cloud (Hồ Vân)"
+    },
+    "7889": {
+      "name": "Ball Lightning (Lôi Cầu)"
+    },
+    "7896": {
+      "name": "Gathering Clouds (Tụ Vân)"
+    },
+    "7900": {
+      "name": "Thunderhead (Lôi Vân)"
+    },
+    "7905": {
+      "name": "Swift Thunder (Tấn Lôi)"
+    },
+    "7908": {
+      "name": "Flicker Strike (Thiểm Kích)"
+    },
+    "7913": {
+      "name": "Thunder Net (Lôi Võng)"
+    },
+    "7916": {
+      "name": "Thunder Thread (Lôi Ti)"
+    },
+    "7921": {
+      "name": "Swift Thunder (Tấn Lôi)"
+    },
+    "7924": {
+      "name": "Flicker Strike (Thiểm Kích)"
+    },
+    "7929": {
+      "name": "Lightning Dodge (Tị Lôi)"
+    },
+    "7932": {
+      "name": "Flash Step (Thiểm Bộ)"
+    },
+    "7937": {
+      "name": "Lightning Dodge (Tị Lôi)"
+    },
+    "7940": {
+      "name": "Flash Step (Thiểm Bộ)"
+    },
+    "7943": {
+      "name": "Lightning Serpent (Lôi Xà)"
+    },
+    "7946": {
+      "name": "Hidden Bolt (Ám Lôi)"
+    },
+    "7949": {
+      "name": "Lightning Serpent (Lôi Xà)"
+    },
+    "7956": {
+      "name": "Flashing Feet (Điện Túc)"
+    },
+    "7959": {
+      "name": "Thunder Step (Lôi Bộ)"
+    },
+    "7965": {
+      "name": "Splitting Sky (Liệt Không)"
+    },
+    "7970": {
+      "name": "Seeking Bolt (Tầm Lôi)"
+    },
+    "7973": {
+      "name": "Branching Bolt (Chi Lôi)"
+    },
+    "7978": {
+      "name": "Flash and Roar (Điện Thiểm Lôi Minh)"
+    },
+    "7982": {
+      "name": "Twin Thunder (Song Lôi)"
+    },
+    "7987": {
+      "name": "Bolt from the Blue (Tình Thiên Phích Lịch)"
+    },
+    "7990": {
+      "name": "Divided Lightning (Phân Lôi)"
+    },
+    "7996": {
+      "name": "War Drum (Chiến Cổ)"
+    },
+    "7998": {
+      "name": "Drumroll (Cấp Cổ)"
+    },
+    "8002": {
+      "name": "Kui Drum (Quỳ Cổ)"
+    },
+    "8006": {
+      "name": "Heaven Drum (Thiên Cổ)"
+    },
+    "8010": {
+      "name": "Five Drums (Ngũ Lôi Cổ)"
+    },
+    "8016": {
+      "name": "Lightning Whip (Lôi Tiên)"
+    },
+    "8018": {
+      "name": "Storm Eye (Phong Nhãn)"
+    },
+    "8022": {
+      "name": "Purple Mansion (Tử Phủ)"
+    },
+    "8026": {
+      "name": "Rolling Thunder (Cổn Lôi)"
+    },
+    "8030": {
+      "name": "Purple Storm (Tử Lôi Bạo)"
+    },
+    "8036": {
+      "name": "Thunder Eye (Lôi Nhãn)"
+    },
+    "8039": {
+      "name": "Far Sight (Thiên Lý Nhãn)"
+    },
+    "8041": {
+      "name": "Thunder God's Gaze (Lôi Thần Mục)"
+    },
+    "8048": {
+      "name": "Struck Bones (Lôi Kích Cốt)"
+    },
+    "8051": {
+      "name": "Scorched Skin (Tiêu Phu)"
+    },
+    "8053": {
+      "name": "Tempered by Lightning (Lôi Luyện)"
+    },
+    "8060": {
+      "name": "Lightning Rod (Lôi Trượng)"
+    },
+    "8065": {
+      "name": "Lightning to Earth (Lôi Nhập Địa)"
+    },
+    "8068": {
+      "name": "Grounding Rod (Tiếp Địa)"
+    },
+    "8073": {
+      "name": "Thunder Trident (Lôi Xoa)"
+    },
+    "8076": {
+      "name": "Falling Thunder (Lạc Lôi)"
+    },
+    "8082": {
+      "name": "Sky-Breaking Blow (Phá Thiên Kích)"
+    },
+    "8084": {
+      "name": "Thousand-Jin Swing (Thiên Cân)"
+    },
+    "8088": {
+      "name": "Thunder Anvil (Lôi Châm)"
+    },
+    "8092": {
+      "name": "Thunderclap (Lôi Đình)"
+    },
+    "8096": {
+      "name": "Heaven's Hammer (Thiên Phạt Chùy)"
+    },
+    "8100": {
+      "name": "Inner Yin (Nội Âm)"
+    },
+    "8105": {
+      "name": "Inner Yang (Nội Dương)"
+    },
+    "8107": {
+      "name": "Yang Thunder (Dương Lôi)"
+    },
+    "8115": {
+      "name": "Thunder Fan (Lôi Phiến)"
+    },
+    "8117": {
+      "name": "Hundred Bolts (Bách Lôi)"
+    },
+    "8122": {
+      "name": "Jade Counterstrike (Ngọc Phản Kích)"
+    },
+    "8127": {
+      "name": "Sky Gate (Thiên Môn)"
+    },
+    "8129": {
+      "name": "Open Heavens (Khai Thiên)"
+    },
+    "8133": {
+      "name": "Shattered Seal (Toái Ấn)"
+    },
+    "8134": {
+      "name": "Seal Breaker (Phá Ấn)"
+    },
+    "8137": {
+      "name": "Returning Spark (Hồi Điện)"
+    },
+    "8142": {
+      "name": "Wandering Spark (Du Điện)"
+    },
+    "8146": {
+      "name": "Shattered Seal (Toái Ấn)"
+    },
+    "8147": {
+      "name": "Seal Breaker (Phá Ấn)"
+    },
+    "8153": {
+      "name": "Split Boulder (Khai Nham)"
+    },
+    "8155": {
+      "name": "Stone Cleaver (Phách Thạch)"
+    },
+    "8160": {
+      "name": "Twin Channels (Song Mạch)"
+    },
+    "8162": {
+      "name": "Charged Path (Điện Lộ)"
+    },
+    "8167": {
+      "name": "Wind Tribulation (Phong Kiếp)"
+    },
+    "8168": {
+      "name": "Fire Tribulation (Hỏa Kiếp)"
+    },
+    "8171": {
+      "name": "Thunder Tribulation (Lôi Kiếp)"
+    },
+    "8184": {
+      "name": "Static (Tĩnh Điện)"
+    },
+    "8185": {
+      "name": "Coursing Thunder (Lôi Mạch)"
+    },
+    "8188": {
+      "name": "Lingering Thunder (Dư Lôi)"
+    },
+    "8191": {
+      "name": "Before Form (Tiên Hình)"
+    },
+    "8197": {
+      "name": "Before Heaven (Tiên Thiên Bát Quái)"
+    },
+    "8202": {
+      "name": "Primal Edge (Nguyên Phong)"
+    },
+    "8208": {
+      "name": "Chaos Edge (Hỗn Độn Phong)"
+    },
+    "8213": {
+      "name": "Two Forms (Lưỡng Nghi)"
+    },
+    "8219": {
+      "name": "Twin Technique Cultivation (Song Tu Công Pháp)"
+    },
+    "8224": {
+      "name": "Qi Source (Khí Nguyên)"
+    },
+    "8230": {
+      "name": "Primordial Breath (Nguyên Khí)"
+    },
+    "8235": {
+      "name": "Yang Within Yin (Âm Trung Dương)"
+    },
+    "8241": {
+      "name": "Yin and Yang (Âm Dương)"
+    },
+    "8246": {
+      "name": "Gift of Chaos (Hỗn Độn Thiên Phú)"
+    },
+    "8252": {
+      "name": "Mutation Awakening (Biến Dị Khai Mở)"
+    },
+    "8257": {
+      "name": "Five Phases (Ngũ Hành)"
+    },
+    "8263": {
+      "name": "Five Phases Cycle (Ngũ Hành Luân Chuyển)"
+    },
+    "8268": {
+      "name": "Newborn Heart (Xích Tử Tâm)"
+    },
+    "8274": {
+      "name": "Undivided Mind (Hỗn Nguyên Tâm)"
+    },
+    "8279": {
+      "name": "Hollow Footing (Hư Túc)"
+    },
+    "8285": {
+      "name": "Void Step (Hư Bộ)"
+    },
+    "8290": {
+      "name": "Origin Breath (Nguyên Tức)"
+    },
+    "8296": {
+      "name": "Return to Origin (Quy Nguyên)"
+    },
+    "8300": {
+      "name": "Chaos Spark (Hỗn Tinh)"
+    },
+    "8301": {
+      "name": "Mixed Flame (Tạp Diễm)"
+    },
+    "8309": {
+      "name": "Twisting Fire (Triền Hỏa)"
+    },
+    "8310": {
+      "name": "Heat Haze (Dương Diễm)"
+    },
+    "8313": {
+      "name": "Purple Flame (Tử Diễm)"
+    },
+    "8330": {
+      "name": "First Fire (Sơ Hỏa)"
+    },
+    "8331": {
+      "name": "Leaping Flame (Khiêu Diễm)"
+    },
+    "8341": {
+      "name": "Chaos Flame (Hỗn Độn Hỏa)"
+    },
+    "8346": {
+      "name": "Smoke and Flame (Yên Hỏa)"
+    },
+    "8352": {
+      "name": "Void Fire (Hư Hỏa)"
+    },
+    "8361": {
+      "name": "Embers Kept (Lưu Tẫn)"
+    },
+    "8375": {
+      "name": "Hearthstone (Táo Thạch)"
+    },
+    "8384": {
+      "name": "Inner Warmth (Nội Ôn)"
+    },
+    "8385": {
+      "name": "Family Altar (Gia Đàn)"
+    },
+    "8388": {
+      "name": "Home Fire (Gia Hỏa)"
+    },
+    "8392": {
+      "name": "Hearth (Táo Hỏa)"
+    },
+    "8397": {
+      "name": "Glowing Coals (Xích Thán)"
+    },
+    "8409": {
+      "name": "Bright Spark (Diệu Tinh)"
+    },
+    "8415": {
+      "name": "Spark Store (Tích Tinh)"
+    },
+    "8418": {
+      "name": "Kindle (Điểm Hỏa)"
+    },
+    "8420": {
+      "name": "Spark of Origin (Nguyên Hỏa Tinh)"
+    },
+    "8432": {
+      "name": "Quick Flame (Tốc Hỏa)"
+    },
+    "8435": {
+      "name": "Purple Earth (Tử Thổ)"
+    },
+    "8436": {
+      "name": "Spinning Earth (Thiên Toàn Địa Chuyển)"
+    },
+    "8457": {
+      "name": "Chaos Ground (Hỗn Thổ)"
+    },
+    "8463": {
+      "name": "First Foothold (Lập Túc)"
+    },
+    "8471": {
+      "name": "Firm Resolve (Kiên Chí)"
+    },
+    "8479": {
+      "name": "Ridge Line (Sơn Tích)"
+    },
+    "8488": {
+      "name": "Mountain Trail (Sơn Kính)"
+    },
+    "8491": {
+      "name": "Rock Spine (Thạch Tích)"
+    },
+    "8505": {
+      "name": "Steady Ground (Ổn Địa)"
+    },
+    "8517": {
+      "name": "Hill Spring (Sơn Tuyền)"
+    },
+    "8522": {
+      "name": "Cliff Hold (Thủ Nhai)"
+    },
+    "8542": {
+      "name": "Chaos Blade (Hỗn Nhận)"
+    },
+    "8543": {
+      "name": "Blood-Drinking Blade (Ẩm Huyết Đao)"
+    },
+    "8546": {
+      "name": "Purple Steel (Tử Cương)"
+    },
+    "8556": {
+      "name": "Shadow Blade (Ảnh Nhận)"
+    },
+    "8568": {
+      "name": "Chaos Temper (Hỗn Luyện)"
+    },
+    "8573": {
+      "name": "Void Edge (Hư Nhận)"
+    },
+    "8579": {
+      "name": "Sword Hum (Kiếm Minh)"
+    },
+    "8582": {
+      "name": "First Cut (Sơ Trảm)"
+    },
+    "8586": {
+      "name": "Edge Revealed (Phong Mang Sơ Lộ)"
+    },
+    "8597": {
+      "name": "Sword Bones (Kiếm Cốt)"
+    },
+    "8599": {
+      "name": "Honed (Lệ Phong)"
+    },
+    "8605": {
+      "name": "Cold Edge (Hàn Phong)"
+    },
+    "8609": {
+      "name": "Steel Breath (Cương Khí)"
+    },
+    "8610": {
+      "name": "Resolute (Cương Nghị)"
+    },
+    "8622": {
+      "name": "Hard Bones (Ngạnh Cốt)"
+    },
+    "8633": {
+      "name": "Clean Cut (Nhất Đao Lưỡng Đoạn)"
+    },
+    "8637": {
+      "name": "Whetted (Lợi Nhận)"
+    },
+    "8638": {
+      "name": "Whetstone Grit (Lệ Thạch)"
+    },
+    "8645": {
+      "name": "True Aim (Thần Chuẩn)"
+    },
+    "8650": {
+      "name": "Severing Blade (Đoạn Nhận)"
+    },
+    "8653": {
+      "name": "Purple Edge (Tử Phong)"
+    },
+    "8657": {
+      "name": "Blade Breath (Kiếm Khí)"
+    },
+    "8664": {
+      "name": "Tide Pull (Khiên Triều)"
+    },
+    "8674": {
+      "name": "Dark Current (Hắc Lưu)"
+    },
+    "8680": {
+      "name": "Murky Waters (Trọc Thủy)"
+    },
+    "8689": {
+      "name": "Leading Wave (Tiền Lãng)"
+    },
+    "8692": {
+      "name": "Chaos Tide (Hỗn Triều)"
+    },
+    "8702": {
+      "name": "Spray (Phi Mạt)"
+    },
+    "8711": {
+      "name": "Riptide (Cuồng Lưu)"
+    },
+    "8715": {
+      "name": "Deep Swirl (Thâm Toàn)"
+    },
+    "8721": {
+      "name": "Crest (Lãng Đầu)"
+    },
+    "8726": {
+      "name": "Purple Tide (Tử Triều)"
+    },
+    "8732": {
+      "name": "Pure Stream (Thanh Khê)"
+    },
+    "8734": {
+      "name": "Bubbling Spring (Dũng Tuyền)"
+    },
+    "8743": {
+      "name": "Cool Water (Lương Thủy)"
+    },
+    "8748": {
+      "name": "Reflecting Pool (Chiếu Trì)"
+    },
+    "8764": {
+      "name": "Mind-Washing Water (Tẩy Tâm Thủy)"
+    },
+    "8768": {
+      "name": "Dragon Well (Long Tỉnh)"
+    },
+    "8772": {
+      "name": "Spring Source (Tuyền Nguyên)"
+    },
+    "8773": {
+      "name": "Clear Spring (Thanh Tuyền)"
+    },
+    "8775": {
+      "name": "Ripples (Liên Y)"
+    },
+    "8785": {
+      "name": "Chaos Root (Hỗn Mộc)"
+    },
+    "8793": {
+      "name": "Rooted Chaos (Hỗn Căn)"
+    },
+    "8797": {
+      "name": "Overgrowth (Mạn Sinh)"
+    },
+    "8800": {
+      "name": "Corpse Fungus (Thi Khuẩn)"
+    },
+    "8803": {
+      "name": "Iron Roots (Thiết Căn)"
+    },
+    "8805": {
+      "name": "Purple Vine (Tử Đằng)"
+    },
+    "8819": {
+      "name": "Rotting Wood (Hủ Mộc)"
+    },
+    "8824": {
+      "name": "Leaf Blade (Diệp Nhận)"
+    },
+    "8828": {
+      "name": "Bramble Coil (Kinh Triền)"
+    },
+    "8833": {
+      "name": "Living Sap (Thụ Dịch)"
+    },
+    "8834": {
+      "name": "Creeping Chaos (Hỗn Mạn)"
+    },
+    "8837": {
+      "name": "Green Lash (Thanh Tiên)"
+    },
+    "8844": {
+      "name": "Twisted Root (Khúc Căn)"
+    },
+    "8849": {
+      "name": "Thorned Vine (Thích Đằng)"
+    },
+    "8852": {
+      "name": "Dark Sap (Hắc Dịch)"
+    },
+    "8856": {
+      "name": "Lucky Clover (Cát Tường Thảo)"
+    },
+    "8860": {
+      "name": "Leaf Bud (Diệp Nha)"
+    },
+    "8863": {
+      "name": "Dewy Leaf (Lộ Diệp)"
+    },
+    "8872": {
+      "name": "Green Vein (Diệp Mạch)"
+    },
+    "8873": {
+      "name": "Green Breath (Thanh Khí)"
+    },
+    "8874": {
+      "name": "Sunlit Leaf (Dương Diệp)"
+    },
+    "8876": {
+      "name": "First Leaf (Sơ Diệp)"
+    },
+    "8879": {
+      "name": "Spring Wind (Xuân Phong)"
+    },
+    "8889": {
+      "name": "Four Leaves (Tứ Diệp)"
+    },
+    "8901": {
+      "name": "Leaf Shade (Diệp Ảnh)"
+    },
+    "8902": {
+      "name": "Fresh Green (Tân Lục)"
+    },
+    "8912": {
+      "name": "Leaf Litter (Hủ Diệp)"
+    },
+    "8915": {
+      "name": "Unfurling (Thư Diệp)"
+    },
+    "8922": {
+      "name": "Yellow Springs (Hoàng Tuyền)"
+    },
+    "8926": {
+      "name": "Sealed Earth (Phong Thổ)"
+    },
+    "8933": {
+      "name": "Yellow Springs (Hoàng Tuyền)"
+    },
+    "8937": {
+      "name": "Sealed Earth (Phong Thổ)"
+    },
+    "8943": {
+      "name": "Embryonic Breath (Thai Tức Quy Nguyên)"
+    },
+    "8948": {
+      "name": "Tortoise Slumber (Quy Miên)"
+    },
+    "8955": {
+      "name": "Black Tortoise (Huyền Quy)"
+    },
+    "8960": {
+      "name": "Tortoise Slumber (Quy Miên)"
+    },
+    "8966": {
+      "name": "Flying Eaves (Phi Diêm)"
+    },
+    "8969": {
+      "name": "Cloud Gate (Vân Môn)"
+    },
+    "8974": {
+      "name": "Flying Eaves (Phi Diêm)"
+    },
+    "8977": {
+      "name": "Cloud Gate (Vân Môn)"
+    },
+    "8979": {
+      "name": "Jade Spire (Ngọc Tháp)"
+    },
+    "8984": {
+      "name": "Jade Spire (Ngọc Tháp)"
+    },
+    "8992": {
+      "name": "Immortal Pearl (Tiên Châu)"
+    },
+    "8994": {
+      "name": "Heaven's Eye (Thiên Nhãn)"
+    },
+    "8995": {
+      "name": "Sun That Never Sets (Bất Lạc Nhật)"
+    },
+    "8996": {
+      "name": "Glass Meridians (Lưu Ly Kinh Mạch)"
+    },
+    "8997": {
+      "name": "Hidden Moon (Ẩn Nguyệt)"
+    },
+    "8998": {
+      "name": "Fire Feeds Fire (Dĩ Hỏa Dưỡng Hỏa)"
+    },
+    "8999": {
+      "name": "Layered Earth (Hậu Thổ Tích)"
+    },
+    "9000": {
+      "name": "Keen Edge (Lợi Phong)"
+    },
+    "9001": {
+      "name": "Frost Seal (Băng Phong)"
+    },
+    "9002": {
+      "name": "Ageless Pine (Vạn Niên Tùng)"
+    },
+    "9003": {
+      "name": "Rising Tide (Triều Dâng)"
+    },
+    "9004": {
+      "name": "Ebb Tide (Triều Rút)"
+    },
+    "9005": {
+      "name": "Utmost Yang (Dương Cực)"
+    },
+    "9006": {
+      "name": "Utmost Yin (Âm Cực)"
+    },
+    "9007": {
+      "name": "Nirvana (Niết Bàn)"
+    },
+    "9008": {
+      "name": "Fire Lotus (Hỏa Liên)"
+    },
+    "9009": {
+      "name": "Mountain's Weight (Sơn Nhạc Trọng)"
+    },
+    "9010": {
+      "name": "Earthen Armour (Thổ Giáp)"
+    },
+    "9011": {
+      "name": "Metal Begets Water (Kim Sinh Thủy)"
+    },
+    "9012": {
+      "name": "Hundred Refinements (Bách Luyện)"
+    },
+    "9013": {
+      "name": "Water Begets Wood (Thủy Sinh Mộc)"
+    },
+    "9014": {
+      "name": "Returning Wave (Hồi Lãng)"
+    },
+    "9015": {
+      "name": "Strangling Vines (Đằng Triền)"
+    },
+    "9016": {
+      "name": "Wood Begets Fire (Mộc Sinh Hỏa)"
+    }
+  }
+}

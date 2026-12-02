@@ -1994,8 +1994,10 @@ func _write_build_fields(rec: Dictionary, c: Character, update_power: bool, extr
 	rec["tree_nodes"] = c.tree_nodes.duplicate()
 	rec["tree_points"] = c.tree_points
 	rec["tree_baseline"] = c.tree_baseline
-	rec["ways_unlocked"] = Character.normalize_ways_unlocked(c.ways_unlocked)
-	rec["way_nodes_open"] = Character.normalize_way_nodes_open(c.way_nodes_open)
+	if not c.ways_unlocked.is_empty() or rec.has("ways_unlocked"):
+		rec["ways_unlocked"] = Character.normalize_ways_unlocked(c.ways_unlocked)
+	if not c.way_nodes_open.is_empty() or rec.has("way_nodes_open"):
+		rec["way_nodes_open"] = Character.normalize_way_nodes_open(c.way_nodes_open)
 	rec["capabilities"] = c.capabilities.duplicate()
 	rec["linh_can"] = c.linh_can.to_dict()
 	rec["techniques"] = c.techniques.duplicate(true)

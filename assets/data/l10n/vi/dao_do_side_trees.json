@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "locale": "vi",
+  "domain": "dao_do_side_trees",
+  "records": {
+    "tech_kim": {
+      "title": "Canh Kim Mạch",
+      "subtitle": "Cây phụ công pháp · Kim & Kiếm Đạo"
+    },
+    "tech_moc": {
+      "title": "Thanh Mộc Mạch",
+      "subtitle": "Cây phụ công pháp · Sinh Cơ & Trường Thọ"
+    },
+    "tech_thuy": {
+      "title": "Huyền Thủy Mạch",
+      "subtitle": "Cây phụ công pháp · Linh Lực & Hộ Thuẫn"
+    },
+    "tech_hoa": {
+      "title": "Xích Diễm Mạch",
+      "subtitle": "Cây phụ công pháp · Hỏa Bạo & Đan Đạo"
+    },
+    "tech_tho": {
+      "title": "Hậu Thổ Mạch",
+      "subtitle": "Cây phụ công pháp · Phòng Thủ & Trận Pháp"
+    },
+    "tech_body": {
+      "title": "Kim Thân Mạch",
+      "subtitle": "Cây phụ luyện thể · Nhục Thân & Hộ Thể"
+    },
+    "tech_general": {
+      "title": "Hỗn Nguyên Mạch",
+      "subtitle": "Cây phụ công pháp · Cân Bằng & Ngộ Đạo"
+    },
+    "item_blade": {
+      "title": "Phi Kiếm Khí Linh",
+      "subtitle": "Cây phụ pháp bảo · Kiếm Khí & Sắc Bén"
+    },
+    "item_defence": {
+      "title": "Hộ Giáp Khí Linh",
+      "subtitle": "Cây phụ pháp bảo · Giáp Trụ & Hộ Thuẫn"
+    },
+    "item_vessel": {
+      "title": "Bảo Khí Linh Mạch",
+      "subtitle": "Cây phụ pháp bảo · Linh Mạch & Pháp Khí"
+    }
+  }
+}

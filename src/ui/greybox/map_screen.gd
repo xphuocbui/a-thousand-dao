@@ -59,6 +59,7 @@ const _BeastsWindow := preload("res://src/ui/windows/beasts_window.gd")
 const _BeastsWindowScene := preload("res://src/ui/windows/beasts_window.tscn")
 const _CompanionMaterialPicker := preload("res://src/ui/windows/companion_material_picker.gd")
 const _PerkPickerOverlay := preload("res://src/ui/windows/perk_picker_overlay.gd")
+const _WayGlimpseModal := preload("res://src/ui/dao_do/way_glimpse_modal.gd")
 const _AlertRow := preload("res://src/ui/hud/alert_row.gd")
 const _OnboardingHintBanner := preload("res://src/ui/hud/onboarding_hint_banner.gd")
 
@@ -183,6 +184,7 @@ var _current_event_odds: Array = []
 var _beasts_win: GameWindow = null                    # design/ux/beasts-window.md (m1-sb-009, hotkey B)
 var _mat_picker: Control = _CompanionMaterialPicker.new()   # Z7 multi-item material picker (advance_beast / evolve_swarm)
 var _perk_picker: PerkPickerOverlay = _PerkPickerOverlay.new()   # Z7 Birth / Succession Destiny Perk picker (m2-pe-006)
+var _way_glimpse_modal: WayGlimpseModal = _WayGlimpseModal.new() # Z7 The Way (Đạo) glimpse modal (m3-way-004)
 var _z7_modal_holder: CenterContainer = null          # Z7 Natal / Tame decision window container over _dim
 var _z7_modal_opener: Control = null
 var _codex_store: CodexStore = null      # profile-level Thiên Thư store (user://codex.json in play, "" in test runs)
@@ -268,7 +270,7 @@ func _ready() -> void:
 	for e in paper.errors:
 		push_warning("theme: " + str(e))
 	theme = wood.theme
-	for w in [_panel, _places, _centre, _comparison, _win, _menu, _mat_picker, _perk_picker]:
+	for w in [_panel, _places, _centre, _comparison, _win, _menu, _mat_picker, _perk_picker, _way_glimpse_modal]:
 		(w as Control).theme = paper.theme
 		(w as Control).theme_type_variation = &"WindowPanel"
 	if _z7_modal_holder != null:
@@ -759,6 +761,7 @@ func _shot_and_quit(path: String) -> void:
 			_centre.showing_event = false
 			_centre.showing_mercy = false
 			_perk_picker.close_picker()
+			_way_glimpse_modal.close_modal()
 			_tips.close_all()
 			_toast_stack.clear_all()
 			_hint_banner.clear_hint()
@@ -1066,6 +1069,70 @@ func _shot_and_quit(path: String) -> void:
 					_perk_picker.open_picker(sp_view, _end_turn)
 					_perk_picker.select_perk("thien_do_ky_duyen")
 					_process_dim()
+					await _frames(4)
+				"the_way_tab":
+					_perk_picker.close_picker()
+					_way_glimpse_modal.close_modal()
+					_open_full("dao_do")
+					_hint_banner.clear_hint()
+					await _frames(2)
+					var wf: Dictionary = _the_way_tab_fixture()
+					var st_wf: Dictionary = _dao_do_side_trees_fixture()
+					_dao_do_screen.side_trees_reader = func() -> Dictionary: return st_wf
+					_dao_do_screen.ways_reader = func() -> Dictionary: return wf
+					_dao_do_screen.way_effect_rules = _way_effect_rules_map()
+					var dv_w: Dictionary = GameQuery.dao_do(session)
+					dv_w["points"] = int(wf.get("points", 5))
+					dv_w["open_marks_count"] = int(wf.get("open_dao_marks", 12))
+					dv_w["side_tree_points_spent"] = int(wf.get("side_tree_points_spent", 4))
+					dv_w["way_points_spent"] = int(wf.get("way_points_spent", 26))
+					dv_w["points_total"] = int(wf.get("points_total", 47))
+					_dao_do_screen.show_view(dv_w, DaoDoScreen.TAB_THE_WAY, false)
+					await _frames(2)
+					var wgv: WayGraphView = _dao_do_screen.way_graph_view()
+					wgv.fit_graph()
+					# Plan a 2-node (4 pts) route in Kiếm Đạo (nodes #2 & #11 on Sword Heart branch), leaving 1 pt unspent
+					# so adjacent frontier nodes display shortfall markers (-1), and inspect Nhất Kiếm (#155)
+					wgv.plan_route_to(11)
+					await _frames(2)
+					wgv.fit_graph()
+					var wcan: Control = wgv.graph_canvas()
+					var card_anchor: Vector2 = Vector2(12.0, 12.0) if wcan.size.x < 1200.0 else Vector2(20.0, 18.0)
+					wgv.call("_show_card", 155, card_anchor)
+					# Open compact TooltipLayer capstone breakdown anchored to the Way header's Capstones button (top-right)
+					if _tips != null and wgv._btn_capstones != null:
+						var ctip: Dictionary = wgv.capstone_tooltip_content()
+						_tips.chain.open_keyboard(_tips._source_id(wgv._btn_capstones, ctip), ctip)
+						_tips._root_source = wgv._btn_capstones
+						_tips._sync()
+						_tips._place_all()
+					_hint_banner.clear_hint()
+					await _frames(4)
+				"the_way_glimpse_modal":
+					_close_full()
+					_fight.close_screen()
+					_win.close_panel()
+					_perk_picker.close_picker()
+					var gm_view: Dictionary = _WayGlimpseModal.sample_view(gd, ["kiem", "hoa", "thoi"])
+					_way_glimpse_modal.open_modal(gm_view, _end_turn)
+					_way_glimpse_modal.select_way("kiem")
+					_process_dim()
+					await _frames(3)
+					# Open compact TooltipLayer card breakdown: on 1080p beside card 3 (right margin),
+					# on 720p anchored at bottom-right beside Decline so all 3 cards' names/titles/requirements/descriptions stay 100% readable
+					if _tips != null:
+						var is_wide: bool = get_viewport_rect().size.x >= 1500.0
+						var tip_src: Control = _way_glimpse_modal.card_control("thoi") if is_wide else _way_glimpse_modal._decline_btn
+						var gtip: Dictionary = _way_glimpse_modal.card_tooltip_content("thoi")
+						if tip_src != null and not gtip.is_empty():
+							if not is_wide:
+								gtip["summary"] = ""
+								gtip["lines"] = Array(gtip.get("lines", [])).slice(0, 2)
+							_tips.chain.open_keyboard(_tips._source_id(tip_src, gtip), gtip)
+							_tips._root_source = tip_src
+							_tips._sync()
+							_tips._place_all()
+					_hint_banner.clear_hint()
 					await _frames(4)
 				"character_fate_tab":
 					_close_full()
@@ -1634,6 +1701,8 @@ func _process(_delta: float) -> void:
 			_on_start_new_game_done(out)
 		"commit_perk":
 			_on_commit_perk_done(out)
+		"way_pick_glimpse":
+			_on_way_pick_glimpse_done(out)
 		"event_preview":
 			_on_event_preview_done(out)
 		"multi_run":
@@ -1661,7 +1730,7 @@ func _on_world_ready(out: Dictionary) -> void:
 	_season_earned_achievements.clear()
 	consume_newly_earned_achievements(Dictionary(out.get("result", {})))
 	var shot: String = _arg_value("--shot-and-quit", "")
-	if not _open_perk_picker_if_pending(false):
+	if not _open_perk_picker_if_pending(false) and not _open_way_glimpse_if_pending(false):
 		var init_lines: Array = _append_season_achievement_echo(Array(out.result.get("lines", [])))
 		_centre_summary(_t("ui.map.a_new_life"), init_lines)
 	if shot != "":
@@ -2233,6 +2302,11 @@ func _build_layout() -> void:
 	_perk_picker.menu_requested.connect(func():
 		var cur_f: Control = get_viewport().gui_get_focus_owner() if get_viewport() != null else null
 		_open_menu("menu", cur_f if (cur_f != null and _perk_picker.is_ancestor_of(cur_f)) else _menu_button))
+	centre_box.add_child(_way_glimpse_modal)
+	_way_glimpse_modal.way_chosen.connect(_on_way_glimpse_chosen)
+	_way_glimpse_modal.menu_requested.connect(func():
+		var cur_f: Control = get_viewport().gui_get_focus_owner() if get_viewport() != null else null
+		_open_menu("menu", cur_f if (cur_f != null and _way_glimpse_modal.is_ancestor_of(cur_f)) else _menu_button))
 	_z7_modal_holder = CenterContainer.new()
 	_z7_modal_holder.name = "CompanionZ7ModalHolder"
 	_z7_modal_holder.visible = false
@@ -2301,6 +2375,7 @@ func _build_layout() -> void:
 	_dao_do_screen.node_reader = func(id: int, pending: Array) -> Dictionary: return {} if _busy() else GameQuery.dao_do_node(session, id, pending)
 	_dao_do_screen.plan_summary_reader = func(pending: Array) -> Array: return [] if (_busy() or session == null) else GameQuery.dao_do_plan_summary(session, pending)
 	_dao_do_screen.side_trees_reader = func() -> Dictionary: return {} if (_busy() or session == null) else GameQuery.side_trees(session)
+	_dao_do_screen.ways_reader = func() -> Dictionary: return {} if (_busy() or session == null) else GameQuery.dao_ways(session)
 	_dao_do_screen.on_canvas_hover = func() -> void:
 		if _tips != null and _tips.is_open() and not _tips.chain.is_locked():
 			_tips.close_all()
@@ -2380,14 +2455,15 @@ func _greybox_theme() -> Theme:
 func _process_dim() -> void:
 	var mp_open: bool = _mat_picker != null and _mat_picker.visible
 	var pp_open: bool = _perk_picker != null and _perk_picker.visible
+	var wg_open: bool = _way_glimpse_modal != null and _way_glimpse_modal.visible
 	var z7_open: bool = _z7_modal_holder != null and _z7_modal_holder.visible
-	_dim.visible = _centre.visible or _comparison.visible or mp_open or pp_open or z7_open or _job_kind in ["choose", "mercy", "commit_perk"]
+	_dim.visible = _centre.visible or _comparison.visible or mp_open or pp_open or wg_open or z7_open or _job_kind in ["choose", "mercy", "commit_perk", "way_pick_glimpse"]
 
 
 func _has_blocking_event() -> bool:
 	if session == null or _busy():
 		return false
-	return str(session.pending_blocker().get("kind", "none")) in ["perk_pick", "event", "mercy"]
+	return str(session.pending_blocker().get("kind", "none")) in ["perk_pick", "way_glimpse", "event", "mercy"]
 
 
 func _show_loading(text: String) -> void:
@@ -3516,6 +3592,9 @@ func _try_end_turn() -> void:
 	if str(session.pending_blocker().get("kind", "none")) == "perk_pick":
 		_open_perk_picker_if_pending(false)
 		return
+	if str(session.pending_blocker().get("kind", "none")) == "way_glimpse":
+		_open_way_glimpse_if_pending(false)
+		return
 	if session.has_pending_mercy():
 		_show_event()
 		_turn_note.text = _t("ui.map.decide_whether_to_spare_or_kill_your_defeate")
@@ -3573,6 +3652,9 @@ func _centre_summary(title: String, lines: Array) -> void:
 
 func _on_centre_closed() -> void:
 	turn.window_open = false
+	if str(session.pending_blocker().get("kind", "none")) == "way_glimpse":
+		if _open_way_glimpse_if_pending(false):
+			return
 	if _summary_pending_event or session.has_pending_event() or session.has_pending_mercy():
 		_summary_pending_event = false
 		_show_event()
@@ -3724,6 +3806,9 @@ func _on_choice_done(result: Dictionary) -> void:
 		_refresh_turn_button()
 		return
 	lines = _append_season_achievement_echo(lines)
+	if str(session.pending_blocker().get("kind", "none")) == "way_glimpse":
+		if _open_way_glimpse_if_pending(false):
+			return
 	_centre_summary(_t("ui.map.outcome"), lines)
 
 
@@ -3861,6 +3946,7 @@ func _setup_windows() -> void:
 	_pins = OutlinerPins.new("" if test_run else "user://outliner_pins.cfg", int(_wcfg.get("outliner_pins_max", 12)))
 	_dao_do_screen.cfg = _wcfg.get("dao_do", {})
 	_dao_do_screen.tree = DaoDoTree.load_map(gd)   # the static v5 map, the screen's own copy (no session object)
+	_dao_do_screen.way_effect_rules = _way_effect_rules_map()
 	_layout_right_rail.call_deferred()
 
 
@@ -4352,6 +4438,8 @@ func _on_window_action(_kind: String, action: String, args: Array) -> void:
 			act = session.tree_allocate.bind(int(args[0]), false)
 		"side_tree_apply":
 			act = session.side_tree_apply.bind(str(args[0]), Array(args[1]))
+		"way_apply":
+			act = session.way_apply.bind(str(args[0]), Array(args[1]))
 		"learn_talisman_pattern":
 			var pat_iid: String = str(args[0].get("item_id", "")) if (args.size() > 0 and args[0] is Dictionary) else (str(args[0]) if args.size() > 0 else "")
 			act = session.learn_talisman_pattern.bind(pat_iid)
@@ -5093,6 +5181,8 @@ func _init_loc_and_a11y() -> void:
 		_mat_picker.set("loc", loc)
 	if _perk_picker != null:
 		_perk_picker.set("loc", loc)
+	if _way_glimpse_modal != null:
+		_way_glimpse_modal.set("loc", loc)
 	if turn != null:
 		turn.loc = loc
 	if _a11y_live_region == null:
@@ -5194,6 +5284,8 @@ func _on_locale_changed(new_locale: String) -> void:
 	_win.refresh_locale()
 	_full.refresh_locale()
 	_centre.refresh_locale()
+	if _way_glimpse_modal != null and _way_glimpse_modal.visible:
+		_way_glimpse_modal.refresh_locale()
 	_tips.refresh_locale()
 	if _menu != null:
 		if session != null and not _busy() and not GameQuery.player(session).is_empty():
@@ -5918,6 +6010,7 @@ func _on_load_done(out: Dictionary) -> void:
 	_places.close_panel()
 	_full.close_screen()
 	_perk_picker.close_picker()
+	_way_glimpse_modal.close_modal()
 	_set_zones_shown(true)
 	_menu.set_busy(false, "")
 	_menu.close_menu()
@@ -5935,6 +6028,9 @@ func _on_load_done(out: Dictionary) -> void:
 		return
 	if str(session.pending_blocker().get("kind", "none")) == "perk_pick":
 		if _open_perk_picker_if_pending(true):
+			return
+	if str(session.pending_blocker().get("kind", "none")) == "way_glimpse":
+		if _open_way_glimpse_if_pending(true):
 			return
 	var loaded_lines: Array = _append_season_achievement_echo(Array(out.get("lines", [])))
 	_centre_summary(_t("ui.map.game_loaded"), loaded_lines)
@@ -5972,6 +6068,7 @@ func _on_start_new_game_done(out: Dictionary) -> void:
 	_places.close_panel()
 	_full.close_screen()
 	_perk_picker.close_picker()
+	_way_glimpse_modal.close_modal()
 	_set_zones_shown(true)
 	_menu.set_busy(false, "")
 	_menu.close_menu()
@@ -6053,6 +6150,83 @@ func _on_commit_perk_done(result: Dictionary) -> void:
 	_full.refresh()
 	var done_lines: Array = _append_season_achievement_echo(Array(result.get("lines", [])))
 	_centre_summary(_t("ui.map.destiny_perk_chosen"), done_lines)
+
+
+## Pure read-only helper: extracts `effect_name -> rule_text` from frozen `gd.file("combat_effects")`.
+func _way_effect_rules_map() -> Dictionary:
+	var out: Dictionary = {}
+	if gd == null or gd.registry == null or not gd.registry.has_file("combat_effects"):
+		return out
+	var ef_map: Variant = gd.file("combat_effects").get("effects", {})
+	if ef_map is Dictionary:
+		for ek in (ef_map as Dictionary):
+			var ev: Variant = (ef_map as Dictionary)[ek]
+			if ev is Dictionary and str((ev as Dictionary).get("rule", "")) != "":
+				out[str(ek)] = str((ev as Dictionary)["rule"])
+	return out
+
+
+## Inspects `session.pending_blocker()` and pure-peek `GameQuery.dao_ways(session)`; opens
+## `_way_glimpse_modal` when a Way Glimpse offer (`pending_blocker().kind == "way_glimpse"`) is waiting.
+func _open_way_glimpse_if_pending(resumed: bool = false) -> bool:
+	if session == null or _busy():
+		return false
+	var blk: Dictionary = session.pending_blocker()
+	if str(blk.get("kind", "none")) != "way_glimpse":
+		return false
+	var wdata: Dictionary = GameQuery.dao_ways(session)
+	var pend: Dictionary = Dictionary(wdata.get("pending_way_glimpse", {}))
+	if Array(pend.get("offer_cards", [])).is_empty():
+		return false
+	var cv: Dictionary = GameQuery.character(session, "")
+	var gview: Dictionary = _WayGlimpseModal.build_view(wdata, _way_effect_rules_map(), {
+		"name": str(cv.get("name", "")),
+		"realm_label": str(cv.get("realm_label", "")),
+		"resumed": resumed,
+	})
+	_tips.close_all()
+	_centre.hide_window()
+	turn.window_open = true
+	_way_glimpse_modal.reduced_motion = bool(_settings.value("reduced_motion")) if _settings != null else false
+	_way_glimpse_modal.open_modal(gview, _end_turn)
+	_process_dim()
+	return true
+
+
+## Dispatches `session.way_pick_glimpse(way_id)` off the main thread via BackgroundCall (`ADR-0006`).
+func _on_way_glimpse_chosen(way_id: String) -> void:
+	if _busy() or session == null:
+		return
+	_tips.close_all()
+	_way_glimpse_modal.set_busy(true, _t("ui.way.glimpse.committing"))
+	_job_kind = "way_pick_glimpse"
+	turn.resolving = true
+	_process_dim()
+	_job.start(func() -> Dictionary:
+		return session.run(session.way_pick_glimpse.bind(way_id)))
+
+
+## Handles off-thread `way_pick_glimpse()` completion: updates HUD, refreshes DaoDoScreen, and shows outcome.
+func _on_way_pick_glimpse_done(result: Dictionary) -> void:
+	turn.resolving = false
+	if not bool(result.get("ok", false)):
+		_way_glimpse_modal.set_busy(false, "")
+		var err_lines: Array = Array(result.get("lines", [_t("ui.way.glimpse.commit_failed")]))
+		_way_glimpse_modal.show_error(" ".join(err_lines.map(func(x): return str(x))))
+		_refresh()
+		_process_dim()
+		return
+	_way_glimpse_modal.close_modal()
+	turn.window_open = _centre.visible
+	_process_dim()
+	consume_newly_earned_achievements(result)
+	_rebuild_places()
+	_refresh()
+	_win.refresh()
+	_full.refresh()
+	var done_lines: Array = _append_season_achievement_echo(Array(result.get("lines", [])))
+	var title_k: String = "ui.way.glimpse.declined_title" if bool(result.get("declined", false)) else "ui.way.glimpse.chosen_title"
+	_centre_summary(_t(title_k), done_lines)
 
 
 func _on_quit_requested(save_first: bool) -> void:
@@ -6195,7 +6369,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	var owner_ctl: Control = get_viewport().gui_get_focus_owner()
-	if (_mat_picker != null and _mat_picker.visible) or (_perk_picker != null and _perk_picker.visible) or (_z7_modal_holder != null and _z7_modal_holder.visible):
+	if (_mat_picker != null and _mat_picker.visible) or (_perk_picker != null and _perk_picker.visible) or (_way_glimpse_modal != null and _way_glimpse_modal.visible) or (_z7_modal_holder != null and _z7_modal_holder.visible):
 		if key == KEY_ESCAPE:
 			_on_escape(owner_ctl)
 			get_viewport().set_input_as_handled()
@@ -6254,12 +6428,14 @@ func _on_escape(owner_ctl: Control) -> void:
 	var card: bool = _centre.visible and _centre.showing_event
 	var mp_open: bool = _mat_picker != null and _mat_picker.visible
 	var pp_open: bool = _perk_picker != null and _perk_picker.visible
+	var wg_open: bool = _way_glimpse_modal != null and _way_glimpse_modal.visible
 	var z7_open: bool = _z7_modal_holder != null and _z7_modal_holder.visible
 	var notice_open: bool = _profile_notice_panel != null and is_instance_valid(_profile_notice_panel) and _profile_notice_panel.visible
 	var pp_modal_now: bool = pp_open and not _tips.is_open()
+	var wg_modal_now: bool = wg_open and not _tips.is_open()
 	var text_active: bool = InputGuards.is_text_input_active(get_viewport())
 	var is_running_multi: bool = _multi_active or _sealing_strip.visible
-	match EscRouter.pick({"modal_open": _comparison.visible or mp_open or pp_modal_now or z7_open or notice_open, "focus": focus, "tooltip_open": _tips.is_open(),
+	match EscRouter.pick({"modal_open": _comparison.visible or mp_open or pp_modal_now or wg_modal_now or z7_open or notice_open, "focus": focus, "tooltip_open": _tips.is_open(),
 			"running": is_running_multi, "text_input_active": text_active,
 			"z7_open": _centre.visible, "card_blocking": card, "panel_open": _panel.visible or _people_list.visible or _win.visible, "places_open": _places.visible}):
 		"modal":
@@ -6270,6 +6446,10 @@ func _on_escape(owner_ctl: Control) -> void:
 			elif mp_open:
 				_mat_picker.call("handle_escape")
 				_process_dim()
+			elif wg_modal_now:
+				if not _way_glimpse_modal.cancel_inline():
+					var wg_opener: Control = owner_ctl if (owner_ctl != null and _way_glimpse_modal.is_ancestor_of(owner_ctl)) else _menu_button
+					_open_menu("menu", wg_opener)
 			elif pp_modal_now:
 				var pp_opener: Control = owner_ctl if (owner_ctl != null and _perk_picker.is_ancestor_of(owner_ctl)) else _menu_button
 				_open_menu("menu", pp_opener)
@@ -6412,7 +6592,7 @@ func _notification(what: int) -> void:
 
 func _free_unparented_member_nodes() -> void:
 	if _dao_do_screen != null and is_instance_valid(_dao_do_screen):
-		for dnode in [_dao_do_screen._minimap, _dao_do_screen._canvas, _dao_do_screen._card, _dao_do_screen._card_box, _dao_do_screen._side_tree_view]:
+		for dnode in [_dao_do_screen._minimap, _dao_do_screen._canvas, _dao_do_screen._card, _dao_do_screen._card_box, _dao_do_screen._side_tree_view, _dao_do_screen._way_graph_view]:
 			if dnode != null and is_instance_valid(dnode) and (dnode as Node).get_parent() == null:
 				(dnode as Node).free()
 	for n in [
@@ -6424,7 +6604,7 @@ func _free_unparented_member_nodes() -> void:
 		_succession_screen, _refining_screen, _talisman_screen, _sealing_strip, _sealing_label,
 		_sealing_bar, _sealing_stop_btn, _sealing_step_btn, _sealing_inspect_btn, _sealing_cancel_btn,
 		_multi_strip, _multi_label, _multi_bar, _multi_stop_btn, _multi_step_btn, _multi_end_btn,
-		_mat_picker, _menu_dim, _borders_button, _outliner, _tips, _centre, _dim,
+		_mat_picker, _perk_picker, _way_glimpse_modal, _menu_dim, _borders_button, _outliner, _tips, _centre, _dim,
 	]:
 		if n != null and is_instance_valid(n) and (n as Node).get_parent() == null:
 			(n as Node).free()
@@ -8448,6 +8628,8 @@ func _on_alert_activated(alert: Dictionary) -> void:
 			_show_event()
 		"perk_pick":
 			_open_perk_picker_if_pending(false)
+		"way_glimpse":
+			_open_way_glimpse_if_pending(false)
 		"succession":
 			_open_full("succession")
 		"tribulation":
@@ -8513,8 +8695,9 @@ func _build_hint_ui_context() -> Dictionary:
 
 
 func _refresh_onboarding_hint(is_locale_rebuild: bool = false) -> void:
-	var on_side_trees: bool = _full != null and _full.visible and _full.current() is DaoDoScreen and _dao_do_screen.active_tab() == DaoDoScreen.TAB_SIDE_TREES
-	if session == null or _busy() or _settings == null or _centre.visible or _comparison.visible or _fight.visible or _tips.is_open() or on_side_trees:
+	var on_sub_tab: bool = _full != null and _full.visible and _full.current() is DaoDoScreen and _dao_do_screen.active_tab() != DaoDoScreen.TAB_DAO_DO
+	var wg_open: bool = _way_glimpse_modal != null and _way_glimpse_modal.visible
+	if session == null or _busy() or _settings == null or _centre.visible or _comparison.visible or _fight.visible or _tips.is_open() or on_sub_tab or wg_open:
 		_hint_banner.clear_hint()
 		_layout_bottom_toolbar.call_deferred()
 		return
@@ -8930,4 +9113,106 @@ func _dao_do_side_trees_fixture() -> Dictionary:
 		"next_points": "Next: level 4 +1, Luyện Khí trung kỳ +13, Trúc Cơ breakthrough +31",
 		"event_waiting": false,
 		"trees": [t_kim, t_hoa, t_sword],
+	}
+
+
+## Display-only The Way (`Đạo`) fixture for `the_way_tab` visual evidence captures (`m3-way-004`, `AC-DAO-15`).
+## Reads Way graphs strictly from frozen `gd` (`DaoWay`); never mutates session or WorldDB.
+func _the_way_tab_fixture() -> Dictionary:
+	var cost_per: int = DaoWay.node_cost(gd)
+	var unspent_pts: int = 5
+	var kiem_path: PackedInt32Array = DaoWay.shortest_path(gd, "kiem", 0, 155)
+	var kiem_open: Array = []
+	for nid in kiem_path:
+		kiem_open.append(int(nid))
+	for extra in [1, 3, 7, 9]:
+		if not kiem_open.has(extra):
+			kiem_open.append(extra)
+	var build_way := func(wid: String, open_ids: Array, forced_state: String) -> Dictionary:
+		var w: Dictionary = DaoWay.way(gd, wid)
+		if w.is_empty():
+			return {}
+		var start_id: int = int(w.get("start_id", 0))
+		var open_set: Dictionary = {start_id: true}
+		for oid in open_ids:
+			open_set[int(oid)] = true
+		var nodes_out: Array = []
+		for raw_n in DaoWay.way_nodes(gd, wid):
+			var nd: Dictionary = (raw_n as Dictionary).duplicate(true)
+			var nid: int = int(nd.get("id", -1))
+			var is_open: bool = open_set.has(nid)
+			var is_adj: bool = false
+			if not is_open:
+				for nb in DaoWay.neighbors(gd, wid, nid):
+					if open_set.has(nb):
+						is_adj = true
+						break
+			var is_rival_locked: bool = (wid == "kiem" and nid == 156 and open_set.has(155))
+			var mod_lines: Array = []
+			for raw_m in Array(nd.get("mods", [])):
+				var m: Dictionary = raw_m as Dictionary
+				var st: String = str(m.get("stat", ""))
+				var val: float = float(m.get("value", 0.0))
+				var sc: Array = Array(m.get("scope", []))
+				var suf: String = (" [%s]" % ",".join(PackedStringArray(sc))) if not sc.is_empty() else ""
+				mod_lines.append(gd.format_mod(st, val) + suf)
+			nd["open"] = is_open
+			nd["cost"] = 0 if (is_open or nid == start_id) else cost_per
+			nd["adjacent"] = is_adj
+			nd["buyable"] = (not is_open) and is_adj and (not is_rival_locked) and (unspent_pts >= cost_per)
+			nd["affordable"] = unspent_pts >= cost_per
+			nd["shortfall"] = 0 if is_open else maxi(0, cost_per - unspent_pts)
+			nd["rival_locked"] = is_rival_locked
+			nd["lock_reason_code"] = "rival_locked" if is_rival_locked else ("already_open" if is_open else "")
+			nd["lock_reason"] = "Rival to Nhất Kiếm (One Sword) (Kiếm Đạo)." if is_rival_locked else ""
+			nd["shared_minor_duplicate"] = false
+			nd["shared_minor_source_way"] = ""
+			nd["dead_end"] = false
+			nd["mod_lines"] = mod_lines
+			nd["marginal_gains"] = []
+			nd["cap_warning"] = false
+			nd["advisor_warning_id"] = ""
+			nd["advisor_text"] = ""
+			nodes_out.append(nd)
+		var spent_in: int = maxi(0, open_set.size() - 1) * cost_per
+		return {
+			"id": wid,
+			"name": str(w.get("name", wid)),
+			"title": str(w.get("title", "")),
+			"gloss": str(w.get("gloss", "")),
+			"summary": str(w.get("summary", "")),
+			"category": str(w.get("category", "")),
+			"accent": str(w.get("accent", "#C8D6E5")),
+			"start_id": start_id,
+			"state": forced_state,
+			"points_spent": spent_in,
+			"open_nodes": open_set.keys(),
+			"facets": Array(w.get("facets", [])).duplicate(true),
+			"theme_stats": Array(w.get("theme_stats", [])).duplicate(true),
+			"nodes": nodes_out,
+			"edges": DaoWay.way_edges(gd, wid).duplicate(true),
+		}
+	var w_kiem: Dictionary = build_way.call("kiem", kiem_open, "keystoned")
+	var w_hoa: Dictionary = build_way.call("hoa", [0], "glimpsed")
+	var thoi_all: Array = []
+	for nv in DaoWay.way_nodes(gd, "thoi"):
+		thoi_all.append(int((nv as Dictionary).get("id", 0)))
+	var w_thoi: Dictionary = build_way.call("thoi", thoi_all, "mastered")
+	var way_spent_total: int = int(w_kiem.get("points_spent", 0))
+	return {
+		"points": unspent_pts,
+		"open_dao_marks": 12,
+		"side_tree_points_spent": 4,
+		"way_points_spent": way_spent_total,
+		"points_total": unspent_pts + 12 + 4 + way_spent_total,
+		"node_cost": cost_per,
+		"realm": 1,
+		"glimpse_realm_min": 1,
+		"can_glimpse": true,
+		"way_glimpses_used": {},
+		"ways_unlocked": ["kiem", "hoa", "thoi"],
+		"next_points": "Next: Trúc Cơ trung kỳ +13, Kết Đan breakthrough +31",
+		"event_waiting": false,
+		"pending_way_glimpse": {},
+		"ways": [w_kiem, w_hoa, w_thoi],
 	}

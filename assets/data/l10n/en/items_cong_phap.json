@@ -1,0 +1,805 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "items_cong_phap",
+  "records": {
+    "tier.hoang": {
+      "name": "Yellow Tier"
+    },
+    "tier.huyen": {
+      "name": "Profound Tier"
+    },
+    "tier.dia": {
+      "name": "Earth Tier"
+    },
+    "tier.thien": {
+      "name": "Heaven Tier"
+    },
+    "dia_kim": {
+      "name": "Canh Kim Địa Quyết"
+    },
+    "thien_kim": {
+      "name": "Canh Kim Thiên Kinh"
+    },
+    "dia_moc": {
+      "name": "Thanh Mộc Địa Quyết"
+    },
+    "thien_moc": {
+      "name": "Thanh Mộc Thiên Kinh"
+    },
+    "dia_thuy": {
+      "name": "Huyền Thủy Địa Quyết"
+    },
+    "thien_thuy": {
+      "name": "Huyền Thủy Thiên Kinh"
+    },
+    "dia_hoa": {
+      "name": "Xích Diễm Địa Quyết"
+    },
+    "thien_hoa": {
+      "name": "Xích Diễm Thiên Kinh"
+    },
+    "dia_tho": {
+      "name": "Hậu Thổ Địa Quyết"
+    },
+    "thien_tho": {
+      "name": "Hậu Thổ Thiên Kinh"
+    },
+    "loi_de_chan_kinh": {
+      "name": "Lôi Đế Chân Kinh"
+    },
+    "phong_hanh_quyet": {
+      "name": "Phong Hành Quyết"
+    },
+    "kim_cang_the": {
+      "name": "Kim Cang Thể"
+    },
+    "long_tuong_cong": {
+      "name": "Long Tượng Công"
+    },
+    "am_anh_bi_thuat": {
+      "name": "Ám Ảnh Bí Thuật"
+    },
+    "afterimage-sword-canon": {
+      "name": "Afterimage Sword Canon (Tàn Ảnh Kiếm Kinh)"
+    },
+    "hunters-reach-canon": {
+      "name": "Hunter's Reach Canon (Liệp Trình Kinh)"
+    },
+    "debt-ledger-blade": {
+      "name": "Debt Ledger Blade (Huyết Trái Đao Lục)"
+    },
+    "drawn-out-edge-canon": {
+      "name": "Drawn-Out Edge Canon (Trì Nhận Kinh)"
+    },
+    "unbroken-flesh-canon": {
+      "name": "Unbroken Flesh Canon (Bất Hoại Nhục Kinh)"
+    },
+    "hundred-echo-palm-scripture": {
+      "name": "Hundred Echo Palm Scripture (Bách Hưởng Chưởng Kinh)"
+    },
+    "mountain-bone-body-art": {
+      "name": "Mountain Bone Body Art (Sơn Cốt Thể Thuật)"
+    },
+    "mountain-heart-canon": {
+      "name": "Mountain Heart Canon (Sơn Tâm Kinh)"
+    },
+    "deep-vein-scripture": {
+      "name": "Deep Vein Scripture (Thâm Mạch Kinh)"
+    },
+    "red-sun-scripture": {
+      "name": "Red Sun Scripture (Xích Nhật Kinh)"
+    },
+    "ashen-phoenix-canon": {
+      "name": "Ashen Phoenix Canon (Hôi Phượng Điển)"
+    },
+    "scorch-fist-primer": {
+      "name": "Scorch Fist Primer (Chước Quyền Sơ Giải)"
+    },
+    "hollow-tide-scripture": {
+      "name": "Hollow Tide Scripture (Không Triều Kinh)"
+    },
+    "ruin-ledger-scripture": {
+      "name": "Ruin Ledger Scripture (Phế Trướng Kinh)"
+    },
+    "tearing-force-rites": {
+      "name": "Tearing Force Rites (Xé Chấn Nghi)"
+    },
+    "formless-ruin-canon": {
+      "name": "Formless Ruin Canon (Vô Hình Phế Kinh)"
+    },
+    "hundred-arts-sage-canon": {
+      "name": "Hundred Arts Sage Canon (Bách Pháp Hiền Kinh)"
+    },
+    "winter-toll-canon": {
+      "name": "Winter Toll Canon (Đông Toán Kinh)"
+    },
+    "stilled-hour-sutra": {
+      "name": "Stilled Hour Sutra (Đình Thời Kinh)"
+    },
+    "nine-temper-scripture": {
+      "name": "Nine-Temper Scripture (Cửu Luyện Kinh)"
+    },
+    "hundred-blades-canon": {
+      "name": "Hundred-Blades Canon (Bách Nhận Kinh)"
+    },
+    "iron-hide-manual": {
+      "name": "Iron Hide Manual (Thiết Bì Quyết)"
+    },
+    "hundred-call-breath": {
+      "name": "Hundred-Call Breath (Bách Minh Tức)"
+    },
+    "roosting-branch-canon": {
+      "name": "Roosting Branch Canon (Thê Chi Kinh)"
+    },
+    "moulted-feather-fan": {
+      "name": "Moulted Feather Fan (Thoái Vũ Phiến Quyết)"
+    },
+    "woven-cage-breath": {
+      "name": "Woven Cage Breath (Biên Lung Tức)"
+    },
+    "clear-frost-breath": {
+      "name": "Clear Frost Breathing Primer (Thanh Sương Thổ Nạp Quyết)"
+    },
+    "jade-vessel-ice-heart-canon": {
+      "name": "Jade Vessel Ice-Heart Canon (Ngọc Hồ Băng Tâm Kinh)"
+    },
+    "snow-plum-sword": {
+      "name": "Snow Plum Sword Method (Tuyết Mai Kiếm Quyết)"
+    },
+    "frost-lotus-array-canon": {
+      "name": "Frost Lotus Array Canon (Sương Liên Trận Kinh)"
+    },
+    "warm-hearth-breath": {
+      "name": "Warm Hearth Breathing (Noãn Táo Thổ Nạp Pháp)"
+    },
+    "duckweed-drift-primer": {
+      "name": "Duckweed Drift Primer (Phù Bình Quyết)"
+    },
+    "touchstone-primer": {
+      "name": "Touchstone Primer (Thí Kim Quyết)"
+    },
+    "true-gold-canon": {
+      "name": "True Gold Canon (Chân Kim Kinh)"
+    },
+    "hundred-refinings-art": {
+      "name": "Hundred Refinings (Bách Luyện Pháp)"
+    },
+    "mulberry-leaf-breath": {
+      "name": "Mulberry Leaf Breath (Tang Diệp Tức)"
+    },
+    "unbroken-thread-canon": {
+      "name": "Unbroken Thread Canon (Bất Đoạn Ti Kinh)"
+    },
+    "fire-in-the-thread": {
+      "name": "Fire in the Thread (Hỏa Chức Quyết)"
+    },
+    "indigo-vat-canon": {
+      "name": "Indigo Vat Canon (Thanh Đỉnh Kinh)"
+    },
+    "vat-stirring-breath": {
+      "name": "Vat-Stirring Breathing (Khuấy Đỉnh Pháp)"
+    },
+    "mulberry-row-breath": {
+      "name": "Mulberry-Row Breathing (Tang Lũng Tức)"
+    },
+    "locust-shade-breathing": {
+      "name": "Locust-Shade Breathing (Hòe Âm Thổ Nạp Công)"
+    },
+    "twin-span-pillar-method": {
+      "name": "Twin Span Pillar Method (Song Kiều Trụ Pháp)"
+    },
+    "returning-swallow-breath": {
+      "name": "Returning Swallow Breath (Quy Yến Tức)"
+    },
+    "seed-store-method": {
+      "name": "Seed Store Method (Tàng Chủng Pháp)"
+    },
+    "reeling-thread-breath": {
+      "name": "Reeling Thread Breath (Trừu Ti Tức)"
+    },
+    "seedling-breath-primer": {
+      "name": "Seedling Breath Primer (Ương Tức Quyết)"
+    },
+    "good-rain-canon": {
+      "name": "Canon of the Good Rain (Hảo Vũ Kinh)"
+    },
+    "rite-of-the-grain-rain": {
+      "name": "Rite of the Grain Rain (Cốc Vũ Nghi)"
+    },
+    "star-pacing-primer": {
+      "name": "Star-Pacing Primer (Bộ Cương Quyết)"
+    },
+    "bowing-stars-canon": {
+      "name": "Bowing Stars Canon (Củng Tinh Kinh)"
+    },
+    "armillary-array-canon": {
+      "name": "Armillary Array Canon (Tuyền Cơ Trận Kinh)"
+    },
+    "star-lake-mirror": {
+      "name": "Mirror of the Star-Fallen Lake (Tinh Lạc Kính Quyết)"
+    },
+    "marsh-reed-breath": {
+      "name": "Reed Marsh Breath (Lô Đãng Tức Pháp)"
+    },
+    "crane-bond-rite": {
+      "name": "Crane Bond Rite (Hạc Khế Thuật)"
+    },
+    "red-sand-sabre-primer": {
+      "name": "Red Sand Sabre Primer (Xích Sa Đao Quyết)"
+    },
+    "night-glow-blood-sabre-canon": {
+      "name": "Night-Glow Blood Sabre Canon (Dạ Quang Huyết Đao Kinh)"
+    },
+    "blood-ink-canon": {
+      "name": "Blood-Ink Canon (Huyết Mặc Kinh)"
+    },
+    "shade-orchid-breath": {
+      "name": "Shade Orchid Breathing (U Lan Tức Pháp)"
+    },
+    "red-debt-rite": {
+      "name": "Rite of the Red Debt (Xích Trái Nghi)"
+    },
+    "borrowed-wick-sutra": {
+      "name": "Sutra of the Borrowed Wick (Tá Đăng Kinh)"
+    },
+    "black-wind-blood-sabre": {
+      "name": "Black Wind Blood Sabre (Hắc Phong Huyết Đao)"
+    },
+    "withered-branch-method": {
+      "name": "Withered Branch Method (Khô Chi Pháp)"
+    },
+    "black-ice-method": {
+      "name": "Black Ice Method (Hắc Băng Quyết)"
+    },
+    "copper-mountain-bell-canon": {
+      "name": "Copper Mountain Bell Canon (Đồng Sơn Tàn Chung Kinh)"
+    },
+    "night-moth-karst-canon": {
+      "name": "Night Moth Karst Canon (U Lan Dạ Nga Kinh)"
+    },
+    "pearl-diver-breath": {
+      "name": "Pearl Diver's Breath (Tiềm Châu Tức)"
+    },
+    "moon-holding-scripture": {
+      "name": "Moon-Holding Scripture (Hàm Nguyệt Kinh)"
+    },
+    "nacre-over-grit-canon": {
+      "name": "Nacre Over Grit Canon (Bao Sa Thành Châu Quyết)"
+    },
+    "still-water-mirror-canon": {
+      "name": "Still Water Mirror Canon (Chỉ Thủy Giám Kinh)"
+    },
+    "north-wind-cold-light-sword": {
+      "name": "North Wind, Cold Light Sword (Sóc Khí Hàn Quang Kiếm)"
+    },
+    "purple-smoke-furnace-canon": {
+      "name": "Purple Smoke Furnace Canon (Tử Yên Lô Kinh)"
+    },
+    "falling-plum-flute-canon": {
+      "name": "Falling Plum Flute Canon (Lạc Mai Địch Kinh)"
+    },
+    "lone-crane-metal-canon": {
+      "name": "Lone Crane Metal Canon (Cô Hạc Kim Kinh)"
+    },
+    "vermilion-tide-breath": {
+      "name": "Vermilion Tide Breath (Chu Hải Thổ Nạp Pháp)"
+    },
+    "raft-and-root-primer": {
+      "name": "Raft-and-Root Primer (Phiệt Căn Quyết)"
+    },
+    "night-beside-the-tree": {
+      "name": "Night Beside the Tree (Túc Thụ Quyết)"
+    },
+    "spring-flood-raft-art": {
+      "name": "Spring Flood Raft Art (Xuân Lũ Phiệt Pháp)"
+    },
+    "cinnabar-washing-primer": {
+      "name": "Cinnabar-Washing Primer (Đào Sa Quyết)"
+    },
+    "canopy-furnace-canon": {
+      "name": "Canopy Furnace Canon (Hoa Cái Lô Kinh)"
+    },
+    "nine-cycle-mercury-art": {
+      "name": "Nine-Cycle Mercury Art (Cửu Chuyển Hống Pháp)"
+    },
+    "sulphur-lung-breath": {
+      "name": "Sulphur Lung Breath (Hoàng Phế Tức)"
+    },
+    "ink-grinding-breath": {
+      "name": "Ink-Grinding Breath (Ma Mặc Tức)"
+    },
+    "painted-dipper-canon": {
+      "name": "Painted Dipper Canon (Họa Đẩu Kinh)"
+    },
+    "rainfast-ink-art": {
+      "name": "Rain-Fast Ink Art (Vũ Bất Hóa Mặc Pháp)"
+    },
+    "red-bean-primer": {
+      "name": "Red Bean Primer (Hồng Đậu Quyết)"
+    },
+    "canon-of-longing": {
+      "name": "Canon of Longing (Tương Tư Kinh)"
+    },
+    "snow-hearth-primer": {
+      "name": "Snow Hearth Primer (Tuyết Táo Quyết)"
+    },
+    "water-over-fire-canon": {
+      "name": "Water Over Fire Canon (Ký Tế Lô Kinh)"
+    },
+    "whale-road-harpoon": {
+      "name": "Whale Road Harpoon (Kình Lộ Tiêu Pháp)"
+    },
+    "broth-kettle-breath": {
+      "name": "Broth-Kettle Breath (Phủ Thang Thổ Nạp Pháp)"
+    },
+    "satchel-hall-healing-canon": {
+      "name": "Satchel Hall Healing Canon (Thanh Nang Dưỡng Mạch Kinh)"
+    },
+    "evening-dust-primer": {
+      "name": "Evening Dust Primer (Mộ Trần Quyết)"
+    },
+    "sunset-cloud-canon": {
+      "name": "Drifting Sunset Cloud True Canon (Lạc Hà Chân Kinh)"
+    },
+    "evening-song-of-the-boats": {
+      "name": "Fishing Boats Sing at Dusk (Ngư Chu Xướng Vãn Khúc)"
+    },
+    "evening-ferry-breath": {
+      "name": "Evening Ferry Breathing (Vãn Độ Thổ Nạp Pháp)"
+    },
+    "bellows-and-hearth-breath": {
+      "name": "Bellows and Hearth Breathing (Phong Táo Thổ Nạp Pháp)"
+    },
+    "anvil-thunder-canon": {
+      "name": "Anvil-Thunder Forging Canon (Châm Lôi Đoán Kinh)"
+    },
+    "long-sky-one-colour": {
+      "name": "Autumn Water and the Long Sky (Thu Thủy Trường Thiên Kinh)"
+    },
+    "ferry-pole-primer": {
+      "name": "Ferry Pole Primer (Sanh Độ Quyết)"
+    },
+    "washing-waves-canon": {
+      "name": "Washing Waves Canon (Lãng Đào Kinh)"
+    },
+    "nine-bends-art": {
+      "name": "Nine Bends Art (Cửu Khúc Quyết)"
+    },
+    "ice-fish-boat-breath": {
+      "name": "Ice-Fish Boat Breathing (Băng Ngư Thuyền Tức Pháp)"
+    },
+    "lone-line-sitting-canon": {
+      "name": "Lone Line Sitting Canon (Độc Điếu Tọa Kinh)"
+    },
+    "gate-sword-primer": {
+      "name": "Gate Sword Primer (Sơn Môn Kiếm Quyết)"
+    },
+    "pear-blossom-snow-sword": {
+      "name": "Pear Blossom Snow Sword (Lê Hoa Tuyết Kiếm)"
+    },
+    "sealed-cold-sutra": {
+      "name": "Sealed Cold Sutra (Phong Hàn Kinh)"
+    },
+    "dew-gathering-breath": {
+      "name": "Dew-Gathering Breath (Thu Lộ Tức)"
+    },
+    "hundred-herb-mending-scripture": {
+      "name": "Hundred-Herb Mending Scripture (Bách Thảo Bổ Kinh)"
+    },
+    "sweet-spring-wine-rite": {
+      "name": "Sweet Spring Wine Rite (Lễ Tửu Quyết)"
+    },
+    "yoke-and-axle-breath": {
+      "name": "Yoke and Axle Breathing (Ách Trục Thổ Nạp Pháp)"
+    },
+    "censer-smoke-manual": {
+      "name": "Censer Smoke Manual (Lô Yên Quyết)"
+    },
+    "golden-valley-ledger-canon": {
+      "name": "Golden Valley Ledger Canon (Kim Cốc Trướng Kinh)"
+    },
+    "second-spring-needle-art": {
+      "name": "Second Spring Needle Art (Hồi Xuân Châm Pháp)"
+    },
+    "loom-of-letters-array": {
+      "name": "Loom of Letters Array Canon (Văn Cơ Trận Kinh)"
+    },
+    "buried-vault-coin-canon": {
+      "name": "Buried Vault Coin Canon (Mai Khố Tiền Kinh)"
+    },
+    "bronze-sounding-canon": {
+      "name": "Bronze Sounding Canon (Thính Kim Khấu Điển)"
+    },
+    "market-scale-breath": {
+      "name": "Market Scale Breath (Thị Xứng Công)"
+    },
+    "river-road-breath": {
+      "name": "River Road Breath (Giang Lộ Công)"
+    },
+    "clay-mould-primer": {
+      "name": "Clay Mould Primer (Phạm Thổ Quyết)"
+    },
+    "singing-luan-bell-canon": {
+      "name": "Singing Luan Bell Canon (Minh Loan Chung Kinh)"
+    },
+    "hanging-bells-array": {
+      "name": "Hanging Bells Array (Huyền Chung Trận)"
+    },
+    "unstruck-bell-canon": {
+      "name": "Canon of the Unstruck Bell (Bất Kích Chung Kinh)"
+    },
+    "cloud-herd-body-canon": {
+      "name": "Cloud-Herding Body Canon (Mục Vân Thể Kinh)"
+    },
+    "herd-call": {
+      "name": "Herd Call (Quần Mã Hiệu)"
+    },
+    "river-ice-groom-breath": {
+      "name": "River-Ice Bucket Breath (Hàn Trì Đam Tức Pháp)"
+    },
+    "mulberry-ink-primer": {
+      "name": "Mulberry Ink Primer (Tang Mặc Quyết)"
+    },
+    "southern-shore-cloud-canon": {
+      "name": "Southern Shore Cloud Canon (Nam Phố Vân Kinh)"
+    },
+    "painted-beams-dawn-flight": {
+      "name": "Painted Beams, Dawn Flight (Họa Đống Triêu Phi)"
+    },
+    "cold-plum-sword-primer": {
+      "name": "Cold Plum Sword Primer (Hàn Mai Kiếm Quyết)"
+    },
+    "plum-through-snow-sword-canon": {
+      "name": "Plum Through Snow Sword Canon (Mai Xuyên Tuyết Kiếm Kinh)"
+    },
+    "lone-branch-sword": {
+      "name": "Lone Branch Sword (Độc Chi Kiếm)"
+    },
+    "wild-geese-formation-canon": {
+      "name": "Wild Geese Formation Canon (Nhạn Trận Kinh)"
+    },
+    "spring-levy-drum": {
+      "name": "Drum of the Spring Levy (Xuân Điểm Cổ Pháp)"
+    },
+    "walking-out-of-the-grey": {
+      "name": "Walking Out of the Grey (Xuất Hôi Đoạn Hậu Pháp)"
+    },
+    "ink-grinding-primer": {
+      "name": "Ink-Grinding Primer (Ma Mặc Quyết)"
+    },
+    "idle-cloud-reflection-canon": {
+      "name": "Idle Cloud Reflection Canon (Nhàn Vân Đàm Ảnh Kinh)"
+    },
+    "living-scroll-art": {
+      "name": "Living Scroll Art (Hoạt Quyển Thuật)"
+    },
+    "old-reflection-art": {
+      "name": "Painting the Old Reflection (Họa Cựu Ảnh Pháp)"
+    },
+    "vent-sitting-breath": {
+      "name": "Vent-Sitting Breath (Tọa Huyệt Tức)"
+    },
+    "burning-feather-body-canon": {
+      "name": "Burning Feather Body Canon (Phần Vũ Thể Kinh)"
+    },
+    "red-wall-rebirth": {
+      "name": "Red Wall Rebirth (Xích Thành Niết Bàn)"
+    },
+    "charcoal-pit-breath": {
+      "name": "Charcoal-Pit Breath (Thán Khanh Tức)"
+    },
+    "dry-road-sword-primer": {
+      "name": "Dry Road Sword Primer (Hạn Lộ Kiếm Quyết)"
+    },
+    "contract-sword-canon": {
+      "name": "Contract Sword Canon (Khế Kiếm Kinh)"
+    },
+    "brushed-sleeve-step": {
+      "name": "Brushed Sleeve Step (Phất Y Bộ)"
+    },
+    "wutong-dawn-breath": {
+      "name": "Wutong Dawn Breath (Ngô Đồng Triêu Tức Quyết)"
+    },
+    "five-virtue-phoenix-canon": {
+      "name": "Five-Virtue Phoenix Canon (Ngũ Đức Phượng Hoàng Kinh)"
+    },
+    "morning-sun-feather-fan": {
+      "name": "Morning Sun Feather Fan (Triêu Dương Vũ Phiến Quyết)"
+    },
+    "shao-remnant-score": {
+      "name": "Shao Remnant Score (Thiều Âm Tàn Phổ)"
+    },
+    "nine-shao-advent": {
+      "name": "Nine Shao Phoenix Advent (Cửu Thành Lai Nghi Kinh)"
+    },
+    "hearth-ash-breath": {
+      "name": "Hearth-Ash Breathing (Lô Hôi Thổ Nạp Pháp)"
+    },
+    "pine-paper-talisman-primer": {
+      "name": "Pine Paper Talisman Primer (Tùng Chỉ Phù Quyết)"
+    },
+    "frost-pine-ward-canon": {
+      "name": "Frost Pine Ward Canon (Sương Tùng Phù Kinh)"
+    },
+    "lantern-ward-art": {
+      "name": "Lantern Ward Art (Hộ Đăng Quyết)"
+    },
+    "tracker-sword-primer": {
+      "name": "Tracker's Sword Primer (Tầm Tung Kiếm Quyết)"
+    },
+    "asking-blade-canon": {
+      "name": "Asking the Blade Canon (Vấn Phong Kiếm Kinh)"
+    },
+    "seal-listening-art": {
+      "name": "Listening at the Seal (Thính Ấn Thuật)"
+    },
+    "lingzhi-pickers-song": {
+      "name": "Lingzhi Pickers' Song (Thải Chi Ca)"
+    },
+    "shang-mountain-lingzhi-canon": {
+      "name": "Shang Mountain Lingzhi Canon (Thương Sơn Chi Kinh)"
+    },
+    "hundred-herbs-tasting": {
+      "name": "Hundred Herbs Tasting (Bách Thảo Thường Quyết)"
+    },
+    "grain-rain-canon": {
+      "name": "Grain Rain Canon (Cốc Vũ Kinh)"
+    },
+    "heaven-treasure-refining-canon": {
+      "name": "Heaven's Treasure Refining Canon (Thiên Bảo Luyện Kinh)"
+    },
+    "appraisers-eye": {
+      "name": "Appraiser's Eye (Giám Bảo Nhãn)"
+    },
+    "warm-nurtured-treasure-sutra": {
+      "name": "Warm-Nurtured Treasure Sutra (Ôn Dưỡng Bảo Kinh)"
+    },
+    "brook-wash-breath": {
+      "name": "Brook-Wash Breathing (Khê Thủy Tẩy Trần Pháp)"
+    },
+    "weighing-stone-primer": {
+      "name": "Weighing-Stone Primer (Quyền Thạch Quyết)"
+    },
+    "dipper-handle-canon": {
+      "name": "Dipper Handle Canon (Đẩu Bính Kinh)"
+    },
+    "heavenly-pivot-true-canon": {
+      "name": "Heavenly Pivot True Canon (Thiên Xu Chân Kinh)"
+    },
+    "boundary-stele-array-canon": {
+      "name": "Boundary Stele Array Canon (Giới Bi Trận Kinh)"
+    },
+    "army-breaker-spear": {
+      "name": "Army-Breaker Spear (Phá Quân Thương Quyết)"
+    },
+    "water-clock-breath": {
+      "name": "Water-Clock Breathing (Lậu Khắc Thổ Nạp Pháp)"
+    },
+    "rain-on-bronze-primer": {
+      "name": "Rain on Bronze Primer (Vũ Đả Đồng Quyết)"
+    },
+    "rain-chain-sword-scripture": {
+      "name": "Rain-Chain Sword Scripture (Vũ Liên Kiếm Kinh)"
+    },
+    "thunder-in-the-rain-canon": {
+      "name": "Canon of the Thunder Heard in the Rain (Văn Lôi Kinh)"
+    },
+    "lightning-rod-sword": {
+      "name": "Lightning-Rod Sword Method (Dẫn Lôi Kiếm Quyết)"
+    },
+    "listening-rain-sutra": {
+      "name": "Sutra of Listening to the Rain (Thính Vũ Chân Kinh)"
+    },
+    "opening-thunder-canon": {
+      "name": "Canon of Opening the Thunder (Khải Lôi Kinh)"
+    },
+    "black-toad-venom-manual": {
+      "name": "Black Toad Venom Scripture (Ô Thiềm Độc Kinh)"
+    },
+    "rain-cistern-breath": {
+      "name": "Rain Cistern Breathing (Vũ Trì Thổ Nạp Pháp)"
+    },
+    "stone-stove-breath": {
+      "name": "Stone Stove Breathing (Thạch Táo Thổ Nạp Pháp)"
+    },
+    "star-quench-canon": {
+      "name": "Star-Quench Canon (Thối Tinh Kinh)"
+    },
+    "fallen-star-forging-rite": {
+      "name": "Rite of the Fallen Star (Vẫn Tinh Đoán Pháp)"
+    },
+    "grave-sweeping-chant": {
+      "name": "Grave-Sweeping Chant (Tảo Mộ Ca)"
+    },
+    "autumn-grave-canon": {
+      "name": "Canon of the Autumn Graves (Thu Phần Kinh)"
+    },
+    "jade-of-resentment-ward": {
+      "name": "Ward of the Jade of Resentment (Hận Bích Trận)"
+    },
+    "seed-and-soil-primer": {
+      "name": "Seed and Soil Primer (Chủng Thổ Quyết)"
+    },
+    "emerald-haze-canon": {
+      "name": "Emerald Haze True Canon (Thúy Vi Chân Kinh)"
+    },
+    "haze-walk": {
+      "name": "Haze Walk (Vụ Bộ)"
+    },
+    "rock-splitting-root": {
+      "name": "Rock-Splitting Root (Liệt Thạch Căn Quyết)"
+    },
+    "green-furnace-canon": {
+      "name": "Green Furnace Canon (Thanh Lô Kinh)"
+    },
+    "empty-mountain-sutra": {
+      "name": "Empty Mountain Sutra (Không Sơn Kinh)"
+    },
+    "thanh-nang-balm-canon": {
+      "name": "Thanh Nang Balm Canon (Thanh Nang Dưỡng Sinh Kinh)"
+    },
+    "bich-ngoc-chisel-canon": {
+      "name": "Bich Ngoc Chisel Canon (Bích Ngọc Trác Thạch Công)"
+    },
+    "cliff-hearth-breath": {
+      "name": "Cliff Hearth Breath (Nhai Táo Tức Công)"
+    },
+    "canglang-body-canon": {
+      "name": "Canglang Washing Body Canon (Thương Lãng Trạc Thể Kinh)"
+    },
+    "whale-line-harpoon": {
+      "name": "Whale-Line Harpoon Rite (Kình Tác Lao Pháp)"
+    },
+    "sand-wall-primer": {
+      "name": "Sand Wall Primer (Sa Tường Quyết)"
+    },
+    "sand-holding-sabre-canon": {
+      "name": "Sand-Holding Sabre Canon (Trấn Sa Đao Kinh)"
+    },
+    "sword-washing-temper": {
+      "name": "Sword-Washing Spring Temper (Tẩy Kiếm Thối Pháp)"
+    },
+    "rain-on-bamboo-breath": {
+      "name": "Rain-on-Bamboo Breath (Trúc Vũ Tức)"
+    },
+    "flooded-field-verse": {
+      "name": "Flooded Field Verse (Thủy Điền Quyết)"
+    },
+    "sixty-year-flower": {
+      "name": "Sixty-Year Flower (Lục Thập Niên Hoa)"
+    },
+    "furrow-iron-breath": {
+      "name": "Furrow-Iron Breath (Lê Thiết Tức)"
+    },
+    "pine-warden-staff-and-bow-canon": {
+      "name": "Pine Warden's Staff and Bow Canon (Tuần Tùng Côn Cung Kinh)"
+    },
+    "three-nights-on-the-road": {
+      "name": "Three Nights on the Road (Tam Dạ Thủ Lộ Quyết)"
+    },
+    "wolf-winter-arrow": {
+      "name": "Wolf-Winter Arrow (Lang Đông Tiễn)"
+    },
+    "listening-pine-primer": {
+      "name": "Listening Pine Primer (Thính Tùng Quyết)"
+    },
+    "pine-wave-true-canon": {
+      "name": "Pine Wave True Canon (Tùng Đào Chân Kinh)"
+    },
+    "pine-rain-canon": {
+      "name": "Rain on the Pine Sea Canon (Tùng Hải Vũ Kinh)"
+    },
+    "startled-goose-step": {
+      "name": "Startled Goose Step (Kinh Hồng Bộ)"
+    },
+    "hearth-simmer-breath": {
+      "name": "Hearth-Simmer Breath (Táo Hạ Văn Hỏa Quyết)"
+    },
+    "bark-and-timber-breath": {
+      "name": "Bark-and-Timber Breath (Mộc Thạch Phụ Trọng Công)"
+    },
+    "pine-wind-fingering": {
+      "name": "Pine Wind Fingering (Tùng Phong Chỉ Pháp)"
+    },
+    "ten-thousand-ravines-zither-canon": {
+      "name": "Ten Thousand Ravines Zither Canon (Vạn Hác Cầm Kinh)"
+    },
+    "the-monks-rest": {
+      "name": "The Monk's Rest (Tăng Hưu Khúc)"
+    },
+    "water-ends-primer": {
+      "name": "Walking to Where the Water Ends (Hành Đáo Thủy Cùng Quyết)"
+    },
+    "sitting-cloud-canon": {
+      "name": "Sit and Watch the Clouds Rise (Tọa Khán Vân Khởi Kinh)"
+    },
+    "cloud-mother-seal": {
+      "name": "Cloud Mother Seal (Vân Mẫu Ấn)"
+    },
+    "lamp-ward-seal-canon": {
+      "name": "Lamp-Ward Seal Canon (Thủ Đăng Ấn Kinh)"
+    },
+    "tide-reading-gaze": {
+      "name": "Tide-Reading Gaze (Quan Triều Mục)"
+    },
+    "last-lamp-vigil": {
+      "name": "Last Lamp Vigil (Tàn Đăng Thủ Dạ)"
+    },
+    "road-mist-primer": {
+      "name": "Road Mist Primer (Lộ Vụ Quyết)"
+    },
+    "mist-lock-array-canon": {
+      "name": "Mist-Lock Array Canon (Tỏa Vụ Trận Kinh)"
+    },
+    "hidden-gate-array": {
+      "name": "Gate Hidden in Mist (Vụ Ẩn Môn Trận)"
+    },
+    "charcoal-burners-primer": {
+      "name": "Charcoal-Burner's Primer (Thiêu Thán Quyết)"
+    },
+    "canopy-bell-canon": {
+      "name": "Canon of the Bells in the Canopy (Lâm Linh Kinh)"
+    },
+    "molten-bronze-litany": {
+      "name": "Molten Bronze Litany (Dung Đồng Kệ)"
+    },
+    "listening-bell-seal": {
+      "name": "Seal of the Listening Bell (Văn Linh Ấn)"
+    },
+    "calm-wind-staff-canon": {
+      "name": "Staff Canon of the Calmed Wind and Waves (Định Phong Trượng Kinh)"
+    },
+    "straw-sandal-step-primer": {
+      "name": "Straw Sandal Step Primer (Mang Hài Bộ Quyết)"
+    },
+    "unheeding-rain-heart-method": {
+      "name": "Heart That Does Not Listen to the Rain (Mạc Thính Tâm Pháp)"
+    },
+    "dusk-gathering-primer": {
+      "name": "Dusk Gathering Primer (Vãn Thái Quyết)"
+    },
+    "evening-haze-furnace": {
+      "name": "Evening Haze Furnace Art (Yên Quang Lô Pháp)"
+    },
+    "gathered-haze-canon": {
+      "name": "Gathered Haze Canon (Ngưng Yên Kinh)"
+    },
+    "hollow-bell-canon": {
+      "name": "Hollow Bell Canon (Hư Chung Kinh)"
+    },
+    "nine-seal-ledger": {
+      "name": "Nine Seal Ledger (Cửu Ấn Lục)"
+    },
+    "thorn-and-ink-verses": {
+      "name": "Thorn and Ink Verses (Cức Mặc Thi)"
+    },
+    "thousand-bolt-scripture": {
+      "name": "Thousand-Bolt Scripture (Thiên Lôi Kinh)"
+    },
+    "heavenly-tribulation-scripture": {
+      "name": "Heavenly Tribulation Scripture (Thiên Kiếp Kinh)"
+    },
+    "still-moon-tide-scripture": {
+      "name": "Still Moon Tide Scripture (Tĩnh Nguyệt Triều Kinh)"
+    },
+    "undertow-litany": {
+      "name": "Undertow Litany (Hạ Lưu Kệ)"
+    },
+    "returning-wake-verse": {
+      "name": "Returning Wake Verse (Hồi Lưu Thi)"
+    },
+    "gale-courier-scripture": {
+      "name": "Gale Courier Scripture (Phong Sứ Kinh)"
+    },
+    "slow-hour-scripture": {
+      "name": "Slow Hour Scripture (Trì Thời Kinh)"
+    },
+    "verdant-cycle-scripture": {
+      "name": "Verdant Cycle Scripture (Thanh Hoàn Kinh)"
+    },
+    "rotting-canopy-canon": {
+      "name": "Rotting Canopy Canon (Hủ Quan Điển)"
+    }
+  }
+}

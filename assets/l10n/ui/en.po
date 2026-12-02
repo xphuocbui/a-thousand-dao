@@ -9782,3 +9782,264 @@ msgstr "locked while an event waits"
 
 msgid "ui.window.open_target"
 msgstr "Open {target}"
+
+msgid "ui.dao_do.ao_o_the_way"
+msgstr "Đạo Đồ — The Way (Đạo)"
+
+msgid "ui.dao_do.tab.the_way"
+msgstr "The Way (Đạo)"
+
+msgid "ui.dao_do.tab.the_way_count"
+msgstr "The Way ({count})"
+
+msgid "ui.way.advisor_unused_glimpse"
+msgstr "Advisor: This realm's Way Glimpse is unused ({unspent} unspent pts). Each Way graph spans 110–170 nodes ({cost} pts/node; {cap_pts} pts to first capstone)."
+
+msgid "ui.way.apply_plan_tip"
+msgstr "Commits the planned Way nodes in order at {cost} pts/node from the shared Đạo Đồ pool. Permanent: The Way is never refunded."
+
+msgid "ui.way.canvas_a11y"
+msgstr "The Way planar graph canvas. Hover or use Shift+arrows to inspect nodes; click or press Enter to plan shortest route at 2 points per node."
+
+msgid "ui.way.capstones_info"
+msgstr "Capstones ⓘ"
+
+msgid "ui.way.capstones_summary"
+msgstr "Capstones sit at least 10 nodes from start ({cost} pts/node) and reshape your build at a closing price. Rival capstones cannot be held together."
+
+msgid "ui.way.capstones_title"
+msgstr "Capstones & Rivals"
+
+msgid "ui.way.capstones_word"
+msgstr "capstones"
+
+msgid "ui.way.centre_open_way_tip"
+msgstr "Centre on your open Way nodes (Home)"
+
+msgid "ui.way.click_nodes_to_plan_first"
+msgstr "Click Way nodes to plan a shortest route first (2 pts/node)"
+
+msgid "ui.way.click_to_plan_pts"
+msgstr "Click to plan: {pts} pts ({cost} pts/node)"
+
+msgid "ui.way.click_to_plan_shortfall"
+msgstr "Click to plan: {pts} pts (short {short} pts)"
+
+msgid "ui.way.closes_label"
+msgstr "Closes"
+
+msgid "ui.way.confirm_apply_prompt"
+msgstr "Open {nodes} Way node(s) for {pts}? Permanent: The Way is never refunded."
+
+msgid "ui.way.empty_glimpse_spent"
+msgstr "No Ways glimpsed yet ({unspent} unspent pts). This realm's glimpse allowance has been used; the next realm opens a new glimpse."
+
+msgid "ui.way.empty_pre_foundation"
+msgstr "No Ways glimpsed yet ({unspent} unspent pts). From Foundation Establishment (Trúc Cơ) onward, each realm offers one Way Glimpse (110–170 nodes at {cost} pts/node; {cap_pts} pts to first capstone)."
+
+msgid "ui.way.empty_short"
+msgstr "No glimpsed Way selected."
+
+msgid "ui.way.err.no_legal_route"
+msgstr "No legal path from open or planned nodes."
+
+msgid "ui.way.err.rival_in_plan"
+msgstr "Blocked by rival capstone in current plan: {name}."
+
+msgid "ui.way.err.rival_locked"
+msgstr "Blocked by a mutually exclusive rival capstone."
+
+msgid "ui.way.err.shared_minor_held"
+msgstr "Shared minor Effect is already held through another Way."
+
+msgid "ui.way.err.unknown_node"
+msgstr "Unknown Way node."
+
+msgid "ui.way.facet.root"
+msgstr "Origin"
+
+msgid "ui.way.facets_prefix"
+msgstr "Five Facets: {facets}"
+
+msgid "ui.way.fit_whole_way_tip"
+msgstr "Fit the whole Way graph (0)"
+
+msgid "ui.way.glimpse.capstones_header"
+msgstr "Capstones ({count}):"
+
+msgid "ui.way.glimpse.capstones_preview"
+msgstr "Capstones ({count}): {names}"
+
+msgid "ui.way.glimpse.choose_named"
+msgstr "Choose {name}"
+
+msgid "ui.way.glimpse.choose_placeholder"
+msgstr "Select a Way"
+
+msgid "ui.way.glimpse.choose_tip_empty"
+msgstr "Select one of the offered Ways above before choosing."
+
+msgid "ui.way.glimpse.choose_tip_ready"
+msgstr "Arms confirmation to glimpse {name} and unlock its free start node in The Way tab."
+
+msgid "ui.way.glimpse.chosen_title"
+msgstr "Way Glimpsed"
+
+msgid "ui.way.glimpse.commit_failed"
+msgstr "Could not commit Way Glimpse choice."
+
+msgid "ui.way.glimpse.committing"
+msgstr "Inscribing your glimpse of The Way…"
+
+msgid "ui.way.glimpse.confirm_choose_btn"
+msgstr "Confirm: {name}"
+
+msgid "ui.way.glimpse.confirm_choose_prompt"
+msgstr "Glimpse {name}? Permanent: uses this realm's glimpse allowance and unlocks its 110–170 node graph."
+
+msgid "ui.way.glimpse.confirm_decline_btn"
+msgstr "Confirm Decline"
+
+msgid "ui.way.glimpse.confirm_decline_prompt"
+msgstr "Decline all offered Ways? This uses this realm's glimpse allowance while keeping offered Ways eligible in future realms."
+
+msgid "ui.way.glimpse.context_line"
+msgstr "Unspent shared points: {unspent} pts · 1 glimpse per realm from Foundation Establishment · Way graphs hold 110–170 nodes ({cost} pts/node; {cap_pts} pts to first capstone)."
+
+msgid "ui.way.glimpse.decline_btn"
+msgstr "Decline (uses this realm's glimpse)"
+
+msgid "ui.way.glimpse.decline_tip"
+msgstr "Let this realm's glimpse fade without unlocking a Way. Spends this realm's allowance; offered Ways stay eligible in later realms."
+
+msgid "ui.way.glimpse.declined_title"
+msgstr "Glimpse Declined"
+
+msgid "ui.way.glimpse.five_facets"
+msgstr "Five Facets"
+
+msgid "ui.way.glimpse.menu_tip"
+msgstr "Save, load, or adjust settings while your Way Glimpse waits."
+
+msgid "ui.way.glimpse.offered_count"
+msgstr "{count} Offered"
+
+msgid "ui.way.glimpse.resumed_banner"
+msgstr "Resumed saved Way Glimpse offer — your deterministic choices were preserved across reload."
+
+msgid "ui.way.glimpse.status_prompt"
+msgstr "Inspect the offered Ways (hover or press Q/F2 for full capstone details), then Choose one or Decline."
+
+msgid "ui.way.glimpse.status_selected"
+msgstr "Selected {name}. Click Choose to arm confirmation, or press Q/F2 to inspect full capstone details."
+
+msgid "ui.way.glimpse.title"
+msgstr "Glimpse of The Way (Kiến Đạo)"
+
+msgid "ui.way.grants_art"
+msgstr "Grants rare Way art: {art}"
+
+msgid "ui.way.kind.capstone"
+msgstr "Capstone"
+
+msgid "ui.way.kind.enabler_capstone"
+msgstr "Capstone (Enabler)"
+
+msgid "ui.way.kind.keystone_capstone"
+msgstr "Capstone (Keystone)"
+
+msgid "ui.way.kind.major_notable"
+msgstr "Major Notable"
+
+msgid "ui.way.kind.minor_notable"
+msgstr "Minor Notable"
+
+msgid "ui.way.kind.small"
+msgstr "Small Node"
+
+msgid "ui.way.kind.start"
+msgstr "Start Node"
+
+msgid "ui.way.marginal_cap_warn"
+msgstr "Advisor: {stat} +{marginal} effective (clamped from +{raw} by 10 pp q-extras ceiling)"
+
+msgid "ui.way.marginal_curved"
+msgstr "Advisor: {stat} +{marginal} marginal gain (curved from +{raw})"
+
+msgid "ui.way.my_nodes"
+msgstr "My nodes"
+
+msgid "ui.way.no_way_glimpsed_sub"
+msgstr "Glimpsed Ways appear here with their authored planar graphs."
+
+msgid "ui.way.no_way_glimpsed_title"
+msgstr "No Way Glimpsed Yet"
+
+msgid "ui.way.no_ways_glimpsed_short"
+msgstr "No Ways glimpsed yet. Unknown Ways are hidden until glimpsed."
+
+msgid "ui.way.pending_way_plan_pts"
+msgstr "Pending Way plan ({nodes} nodes · {pts} pts):"
+
+msgid "ui.way.points_breakdown_short"
+msgstr "Đạo Đồ {dao} · Side {side} · Way {way}"
+
+msgid "ui.way.req.met_prefix"
+msgstr "Requirement Met: {req}"
+
+msgid "ui.way.req.min_elements"
+msgstr "{count}+ Base Elements ≥ 30"
+
+msgid "ui.way.req.open"
+msgstr "Open Way (No Requirement)"
+
+msgid "ui.way.req.technique"
+msgstr "Technique: {kinds}"
+
+msgid "ui.way.rival_locked_tag"
+msgstr "Rival Locked"
+
+msgid "ui.way.rivals_label"
+msgstr "Rivals"
+
+msgid "ui.way.route_summary"
+msgstr "Route ({nodes} nodes · {pts} pts):"
+
+msgid "ui.way.shared_minor_from"
+msgstr "Shared minor Effect already held via {way} (duplicate suppressed)."
+
+msgid "ui.way.shared_minor_suppressed"
+msgstr "Shared minor Effect already held via another Way."
+
+msgid "ui.way.shared_pool_fact"
+msgstr "{unspent} unspent · Đạo Đồ {dao} · Side {side} · Way {way}"
+
+msgid "ui.way.shared_pool_line"
+msgstr "Shared pool: {total} total ({dao} Đạo Đồ · {side} Side-Trees · {way} The Way · {unspent} unspent)"
+
+msgid "ui.way.shared_pool_summary"
+msgstr "One shared skill-point pool across Đạo Đồ (1 pt), Side-Trees (1 pt), and The Way (2 pts/node)."
+
+msgid "ui.way.start_node_free"
+msgstr "Start node (free on glimpse)"
+
+msgid "ui.way.state.glimpsed"
+msgstr "Glimpsed"
+
+msgid "ui.way.state.keystoned"
+msgstr "Keystoned"
+
+msgid "ui.way.state.mastered"
+msgstr "Mastered"
+
+msgid "ui.way.switcher_sub"
+msgstr "Glimpsed Ways (2 pts/node · shared pool)"
+
+msgid "ui.way.switcher_title"
+msgstr "Glimpsed Ways"
+
+msgid "ui.way.tab_tooltip"
+msgstr "The Way (Đạo): authored 110–170 node planar graphs sharing the Đạo Đồ skill-point pool at 2 pts/node."
+
+msgid "ui.way.whole_way"
+msgstr "Whole Way"

@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "locale": "vi",
+  "domain": "crafting_formations",
+  "records": {
+    "tu_linh": {
+      "name": "Tụ Linh Trận"
+    },
+    "thanh_moc": {
+      "name": "Thanh Mộc Trận"
+    },
+    "ho_son": {
+      "name": "Hộ Sơn Trận"
+    }
+  }
+}

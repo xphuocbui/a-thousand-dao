@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "creatures_linh_thu",
+  "records": {
+    "crane_raptor": {
+      "name": "Crane & Raptor"
+    },
+    "spirit_bird": {
+      "name": "Spirit Bird"
+    },
+    "wolf_hound": {
+      "name": "Wolf & Hound"
+    },
+    "spirit_steed": {
+      "name": "Spirit Steed"
+    },
+    "sable_marten": {
+      "name": "Sable & Marten"
+    },
+    "lynx_tiger": {
+      "name": "Lynx & Tiger"
+    },
+    "cattle_turtle": {
+      "name": "Earth Ox & Tortoise"
+    },
+    "seal_aquatic": {
+      "name": "Aquatic Spirit"
+    }
+  }
+}

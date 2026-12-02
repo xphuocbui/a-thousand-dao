@@ -1,0 +1,133 @@
+{
+  "schema_version": 1,
+  "locale": "vi",
+  "domain": "items_artifacts",
+  "records": {
+    "grade.pham": {
+      "name": "Phàm phẩm"
+    },
+    "grade.ha": {
+      "name": "Hạ phẩm"
+    },
+    "grade.trung": {
+      "name": "Trung phẩm"
+    },
+    "grade.thuong": {
+      "name": "Thượng phẩm"
+    },
+    "grade.cuc": {
+      "name": "Cực phẩm"
+    },
+    "tier.luyen_khi": {
+      "name": "Pháp khí"
+    },
+    "tier.truc_co": {
+      "name": "Pháp bảo"
+    },
+    "tier.ket_dan": {
+      "name": "Linh bảo"
+    },
+    "tier.nguyen_anh": {
+      "name": "Thông thiên linh bảo"
+    },
+    "tier.hoa_than": {
+      "name": "Tiên khí phỏng chế"
+    },
+    "phi_kiem": {
+      "name": "Phi Kiếm"
+    },
+    "an": {
+      "name": "Ấn"
+    },
+    "chuong": {
+      "name": "Chuông"
+    },
+    "ho_lo": {
+      "name": "Hồ Lô"
+    },
+    "thuan": {
+      "name": "Thuẫn"
+    },
+    "giap": {
+      "name": "Giáp"
+    },
+    "phien": {
+      "name": "Phiến"
+    },
+    "cham": {
+      "name": "Châm"
+    },
+    "ky": {
+      "name": "Kỳ"
+    },
+    "phu": {
+      "name": "Phủ"
+    },
+    "tien_tieu": {
+      "name": "Tiền Tiêu"
+    },
+    "cam": {
+      "name": "Cầm"
+    },
+    "mao": {
+      "name": "Mao"
+    },
+    "co": {
+      "name": "Cổ"
+    },
+    "kinh": {
+      "name": "Kính"
+    },
+    "huong_lo": {
+      "name": "Hương Lô"
+    },
+    "dang": {
+      "name": "Đăng"
+    },
+    "lac_thiet": {
+      "name": "Lạc Thiết"
+    },
+    "loi_truong": {
+      "name": "Lôi Trượng"
+    },
+    "nhan": {
+      "name": "Nhẫn"
+    },
+    "ngoc_boi": {
+      "name": "Ngọc Bội"
+    },
+    "dao_bao": {
+      "name": "Đạo Bào"
+    },
+    "affix.liet": {
+      "word": "Liệt"
+    },
+    "affix.kien": {
+      "word": "Kiên"
+    },
+    "affix.linh": {
+      "word": "Linh"
+    },
+    "affix.tu_khi": {
+      "word": "Tụ Khí"
+    },
+    "affix.ho_than": {
+      "word": "Hộ Thân"
+    },
+    "affix.duong_sinh": {
+      "word": "Dưỡng Sinh"
+    },
+    "affix.tinh_tam": {
+      "word": "Tĩnh Tâm"
+    },
+    "affix.phuc_duyen": {
+      "word": "Phúc Duyên"
+    },
+    "affix.nguyen_to": {
+      "word": "Ngũ Hành"
+    },
+    "affix.thiet_bich": {
+      "word": "Thiết Bích"
+    }
+  }
+}

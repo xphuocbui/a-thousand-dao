@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "items_materials",
+  "records": {
+    "linh_thach_khoang": {
+      "name": "Spirit Stone Ore"
+    },
+    "tinh_thiet": {
+      "name": "Refined Iron"
+    },
+    "yeu_dan": {
+      "name": "Demon Core"
+    },
+    "han_ngoc": {
+      "name": "Frost Jade"
+    },
+    "xich_dong": {
+      "name": "Crimson Copper"
+    },
+    "linh_moc_tam": {
+      "name": "Spirit Wood Heart"
+    },
+    "huyen_hoang_thach": {
+      "name": "Profound Yellow Stone"
+    },
+    "loi_kich_moc": {
+      "name": "Lightning-Struck Wood"
+    },
+    "tu_kim_sa": {
+      "name": "Purple Gold Sand"
+    },
+    "yeu_cot": {
+      "name": "Demon Bone"
+    },
+    "yeu_thu_bi": {
+      "name": "Demon Beast Hide"
+    },
+    "linh_tuyen_thuy": {
+      "name": "Spirit Spring Water"
+    },
+    "dia_hoa_tinh": {
+      "name": "Earth-Fire Crystal"
+    },
+    "huyen_thiet": {
+      "name": "Profound Iron"
+    },
+    "han_thiet": {
+      "name": "Frost Iron"
+    },
+    "huyen_bang_thach": {
+      "name": "Profound Ice Stone"
+    },
+    "yeu_vuong_cot": {
+      "name": "Demon King Bone"
+    },
+    "thien_hoa_tinh": {
+      "name": "Heaven-Fire Crystal"
+    },
+    "thien_thuy_ngoc": {
+      "name": "Heaven-Water Jade"
+    },
+    "cuu_u_hoang_thach": {
+      "name": "Nine-Nether Yellow Stone"
+    },
+    "hoa_hinh_yeu_dan": {
+      "name": "Transformed Demon Core"
+    },
+    "yeu_dan_kim": {
+      "name": "Golden Demon Core"
+    },
+    "yeu_hon_tinh": {
+      "name": "Demon Soul Crystal"
+    },
+    "huyen_bang_tinh": {
+      "name": "Profound Ice Crystal"
+    },
+    "hau_tho_tinh": {
+      "name": "Thick-Earth Crystal"
+    }
+  }
+}

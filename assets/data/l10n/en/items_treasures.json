@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "items_treasures",
+  "records": {
+    "linh_can_qua": {
+      "name": "Spiritual Root Fruit",
+      "desc": "A fruit that ripens once a millennium; eating it awakens a new Spiritual Root."
+    },
+    "dao_an": {
+      "name": "Dao Seal",
+      "desc": "A Dao Seal key: spent once to unlock a hidden cluster on the Đạo Đồ."
+    }
+  }
+}

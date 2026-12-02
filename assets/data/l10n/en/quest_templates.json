@@ -1,0 +1,1225 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "quest_templates",
+  "records": {
+    "qt_errand_herb_delivery": {
+      "name": "Deliver Spirit Herbs for {offerer}",
+      "stake_text": "{offerer} urgently needs fresh spirit herbs after recent troubles at {place}.",
+      "offer_text": [
+        "{offerer} asks you to deliver a batch of fresh spirit herbs to {target_place} before the deadline."
+      ],
+      "stages": [
+        {
+          "title": "Reach the rendezvous at {target_place}",
+          "text": [
+            "Travel to {target_place} and notify the recipient."
+          ]
+        },
+        {
+          "title": "Deliver the herbs to {target_person}",
+          "text": [
+            "Hand the qualified batch of spirit herbs directly to the steward."
+          ]
+        }
+      ]
+    },
+    "qt_errand_pill_dispatch": {
+      "name": "Urgent Pill Brew for {offerer}",
+      "stake_text": "{offerer} is short on restorative pills after skirmishes near {place}.",
+      "offer_text": [
+        "{offerer} hires you to brew a fresh batch of pills and deliver them before the deadline."
+      ],
+      "stages": [
+        {
+          "title": "Brew the medicinal pills",
+          "text": [
+            "Fire the furnace and refine a fresh batch of pills after accepting the commission."
+          ]
+        },
+        {
+          "title": "Deliver the pills to {offerer}",
+          "text": [
+            "Present the freshly brewed pills to {offerer} at {place}."
+          ]
+        }
+      ]
+    },
+    "qt_errand_patrol_duty": {
+      "name": "Patrol the Outskirts of {place}",
+      "stake_text": "The sect needs the borderlands around {place} kept quiet this season.",
+      "offer_text": [
+        "The sect posted a notice recruiting cultivators to patrol the outskirts of {place} and report back."
+      ],
+      "stages": [
+        {
+          "title": "Reach the watchpoint at {target_place}",
+          "text": [
+            "Travel to {target_place} and inspect for suspicious tracks."
+          ]
+        },
+        {
+          "title": "Stand watch along the perimeter",
+          "text": [
+            "Spend seasons on guard duty to keep the routes orderly."
+          ]
+        },
+        {
+          "title": "Report your findings",
+          "text": [
+            "Return to {place} and give a full account of what you observed."
+          ]
+        }
+      ]
+    },
+    "qt_errand_sealed_letter": {
+      "name": "Carry {offerer}'s Sealed Letter",
+      "stake_text": "{offerer} must send a confidential missive without exposing their movements.",
+      "offer_text": [
+        "{offerer} entrusts you with a wax-sealed letter to be delivered in person at {target_place}."
+      ],
+      "stages": [
+        {
+          "title": "Meet the recipient at {target_place}",
+          "text": [
+            "Locate the contact at {target_place} and exchange the recognition phrase."
+          ]
+        },
+        {
+          "title": "Hand over the sealed letter",
+          "text": [
+            "Verify their identity, deliver the letter, and receive their reply."
+          ]
+        }
+      ]
+    },
+    "qt_errand_ore_requisition": {
+      "name": "Gather Spirit Ore at {place}",
+      "stake_text": "{offerer} lacks mineral stock to repair spirit tools.",
+      "offer_text": [
+        "{offerer} needs a batch of pure mineral ore to reforge their armaments."
+      ],
+      "stages": [
+        {
+          "title": "Inspect the ore sample",
+          "text": [
+            "Examine the reference ore requested by {offerer} at {place}."
+          ]
+        },
+        {
+          "title": "Deliver the mineral stock",
+          "text": [
+            "Submit enough ore meeting the agreed grade."
+          ]
+        }
+      ]
+    },
+    "qt_errand_talisman_stock": {
+      "name": "Inscribe Protective Talismans for {offerer}",
+      "stake_text": "{offerer} is preparing for a long journey and needs spare talismans.",
+      "offer_text": [
+        "{offerer} asks you to inscribe a few fresh defensive talismans before their departure."
+      ],
+      "stages": [
+        {
+          "title": "Inscribe fresh talismans",
+          "text": [
+            "Focus your Spiritual Power to draw new talismans per {offerer}'s specifications."
+          ]
+        },
+        {
+          "title": "Deliver the talismans",
+          "text": [
+            "Hand the newly inscribed talismans directly to {offerer}."
+          ]
+        }
+      ]
+    },
+    "qt_errand_debt_reminder": {
+      "name": "Collect an Old Debt for {offerer}",
+      "stake_text": "{offerer} has an overdue loan that remains unpaid.",
+      "offer_text": [
+        "{offerer} asks you to visit the debtor in person and recover the loaned Spirit Stones."
+      ],
+      "stages": [
+        {
+          "title": "Locate the debtor at {target_place}",
+          "text": [
+            "Inquire after the debtor's whereabouts around {target_place}."
+          ]
+        },
+        {
+          "title": "Press the repayment",
+          "text": [
+            "Present the loan contract and persuade the debtor to settle."
+          ]
+        },
+        {
+          "title": "Return the recovered stones",
+          "text": [
+            "Deliver the recovered Spirit Stones back to {offerer}."
+          ]
+        }
+      ]
+    },
+    "qt_errand_market_audit": {
+      "name": "Audit the Market of {place}",
+      "stake_text": "The market district around {place} needs its ledgers and warehouse stock reconciled.",
+      "offer_text": [
+        "The stewards at {place} are hiring someone to audit the market for a full season."
+      ],
+      "stages": [
+        {
+          "title": "Audit the storehouses",
+          "text": [
+            "Spend the season cross-checking ledgers against stored spirit materials."
+          ]
+        },
+        {
+          "title": "Report discrepancies",
+          "text": [
+            "Present the audit findings to the stewards at {place}."
+          ]
+        }
+      ]
+    },
+    "qt_errand_herb_gathering": {
+      "name": "Forage Wild Herbs Near {place}",
+      "stake_text": "{offerer} needs wild-grown medicinal herbs from beyond {place}.",
+      "offer_text": [
+        "{offerer} invites you into the wilds around {target_place} to harvest fresh spirit herbs."
+      ],
+      "stages": [
+        {
+          "title": "Enter the valley of {target_place}",
+          "text": [
+            "Follow the spirit veins to the herb patches near {target_place}."
+          ]
+        },
+        {
+          "title": "Harvest with care",
+          "text": [
+            "Clear the miasma and gather the herbs intact."
+          ]
+        },
+        {
+          "title": "Deliver the herbs to {offerer}",
+          "text": [
+            "Bring the fresh spirit herbs back to {offerer}."
+          ]
+        }
+      ]
+    },
+    "qt_errand_sparring_partner": {
+      "name": "Probe a Rival's Strength for {offerer}",
+      "stake_text": "{offerer} wants to gauge the true strength of a newcomer near {place}.",
+      "offer_text": [
+        "{offerer} asks you to hold a non-lethal spar to test the opponent's techniques."
+      ],
+      "stages": [
+        {
+          "title": "Meet {target_person}",
+          "text": [
+            "Seek out {target_person} and agree to a fair bout."
+          ]
+        },
+        {
+          "title": "Spar with {target_person}",
+          "text": [
+            "Best {target_person} in a non-lethal sparring match."
+          ]
+        }
+      ]
+    },
+    "qt_errand_steward_escort": {
+      "name": "Escort {offerer}'s Caravan",
+      "stake_text": "{offerer}'s cargo along the road near {place} is short of guards.",
+      "offer_text": [
+        "{offerer} hires you to guard their merchant convoy safely to {target_place}."
+      ],
+      "stages": [
+        {
+          "title": "Guard the road",
+          "text": [
+            "Stay beside the convoy and watch for bandits and wild beasts."
+          ]
+        },
+        {
+          "title": "Complete delivery at {target_place}",
+          "text": [
+            "Bring the cargo safely within the walls of {target_place}."
+          ]
+        }
+      ]
+    },
+    "qt_errand_archive_copy": {
+      "name": "Transcribe Ancient Records for {offerer}",
+      "stake_text": "{offerer} needs a copy of regional chronicles archived at {place}.",
+      "offer_text": [
+        "{offerer} asks you to carefully copy an ancient treatise that cannot leave the archive."
+      ],
+      "stages": [
+        {
+          "title": "Collate the ancient text",
+          "text": [
+            "Read and verify faded passages in the original scroll."
+          ]
+        },
+        {
+          "title": "Transcribe the jade slip",
+          "text": [
+            "Carefully copy the text and seal the jade slip for delivery."
+          ]
+        }
+      ]
+    },
+    "qt_ordinary_multi_supply": {
+      "name": "Relay Supply Run for {offerer}",
+      "stake_text": "{offerer}'s supply line around {place} has been disrupted and must be restored.",
+      "offer_text": [
+        "{offerer} commissions you to gather supplies, brew pills, and deliver them to the outpost at {target_place}."
+      ],
+      "stages": [
+        {
+          "title": "Collect the requisition and seal",
+          "text": [
+            "Review the urgent supply manifest with {offerer}."
+          ]
+        },
+        {
+          "title": "Brew the supply batch",
+          "text": [
+            "Refine a fresh batch of pills meeting the specification."
+          ]
+        },
+        {
+          "title": "Deliver to {target_place}",
+          "text": [
+            "Carry the pills to {target_place} and hand them to the outpost keeper."
+          ]
+        }
+      ]
+    },
+    "qt_ordinary_forge_commission": {
+      "name": "Forge a Spirit Tool for {offerer}",
+      "stake_text": "{offerer} needs a new spirit armament to replace a cracked one.",
+      "offer_text": [
+        "{offerer} commissions you to forge an armament to blueprint and verify its balance."
+      ],
+      "stages": [
+        {
+          "title": "Receive the forging blueprint",
+          "text": [
+            "Review the exact specifications and element {offerer} requires."
+          ]
+        },
+        {
+          "title": "Forge the armament",
+          "text": [
+            "Temper the billet in furnace flame until the spirit runes settle."
+          ]
+        },
+        {
+          "title": "Hand over the finished piece",
+          "text": [
+            "Present the newly forged armament to {offerer} for inspection."
+          ]
+        }
+      ]
+    },
+    "qt_ordinary_frontier_sweep": {
+      "name": "Sweep the Frontier of {target_place}",
+      "stake_text": "Unusual disturbances along the border near {place} call for a multi-season patrol.",
+      "offer_text": [
+        "The sect assigns you an extended sweep to clear the road toward {target_place}."
+      ],
+      "stages": [
+        {
+          "title": "Scout the approaches to {target_place}",
+          "text": [
+            "Establish a forward watchpost along the route to {target_place}."
+          ]
+        },
+        {
+          "title": "Extended frontier sweep",
+          "text": [
+            "Hold the line across multiple seasons, driving off beasts and raiders."
+          ]
+        },
+        {
+          "title": "Submit the frontier report",
+          "text": [
+            "Deliver the cleared route map back to {place}."
+          ]
+        }
+      ]
+    },
+    "qt_ordinary_rival_reprimand": {
+      "name": "Teach a Troublemaker a Lesson",
+      "stake_text": "{offerer} suffered an insult from a rival and wants face restored without creating a blood feud.",
+      "offer_text": [
+        "{offerer} asks you to defeat their rival decisively while strictly sparing their life."
+      ],
+      "stages": [
+        {
+          "title": "Track down {adversary}",
+          "text": [
+            "Find where {adversary} is staying and issue a formal challenge."
+          ]
+        },
+        {
+          "title": "Defeat {adversary}",
+          "text": [
+            "Subdue {adversary} in open combat without dealing a fatal blow."
+          ]
+        },
+        {
+          "title": "Report the victory",
+          "text": [
+            "Return to {place} and inform {offerer} of the outcome."
+          ]
+        }
+      ]
+    },
+    "qt_ordinary_cultivation_vow": {
+      "name": "Pact of Advancement with {offerer}",
+      "stake_text": "{offerer} expects to see your cultivation advance before an upcoming gathering.",
+      "offer_text": [
+        "{offerer} challenges you to advance a cultivation step before attending the gathering at {place}."
+      ],
+      "stages": [
+        {
+          "title": "Reach the promised cultivation step",
+          "text": [
+            "Dedicate yourself to cultivation until you meet the agreed threshold."
+          ]
+        },
+        {
+          "title": "Keep your vow to {offerer}",
+          "text": [
+            "Return to {place} and demonstrate your progress."
+          ]
+        }
+      ]
+    },
+    "qt_ordinary_stranger_search": {
+      "name": "Track a Missing Witness",
+      "stake_text": "{offerer} needs to locate a wandering cultivator holding a crucial clue.",
+      "offer_text": [
+        "{offerer} asks you to find a witness hiding near {target_place} and obtain their testimony."
+      ],
+      "stages": [
+        {
+          "title": "Find the witness",
+          "text": [
+            "Follow leads to meet the witness around {target_place}."
+          ]
+        },
+        {
+          "title": "Secure the evidence",
+          "text": [
+            "Persuade the witness to hand over their recorded token."
+          ]
+        },
+        {
+          "title": "Report to {offerer}",
+          "text": [
+            "Bring the evidence back to {offerer} at {place}."
+          ]
+        }
+      ]
+    },
+    "qt_ordinary_alchemy_chain": {
+      "name": "Apothecary Chain for {offerer}",
+      "stake_text": "{offerer} needs herbs gathered, pills refined, and stock delivered to the apothecary.",
+      "offer_text": [
+        "{offerer} entrusts you with an end-to-end alchemy commission around {place}."
+      ],
+      "stages": [
+        {
+          "title": "Supply raw herbs",
+          "text": [
+            "Deliver prepared spirit herbs to the apothecary hall."
+          ]
+        },
+        {
+          "title": "Refine the finished pills",
+          "text": [
+            "Brew a fresh batch of pills yourself."
+          ]
+        },
+        {
+          "title": "Deliver to the apothecary",
+          "text": [
+            "Transport the completed pills to the storehouse at {target_place}."
+          ]
+        }
+      ]
+    },
+    "qt_ordinary_talisman_ward": {
+      "name": "Raise a Talisman Ward Around {place}",
+      "stake_text": "{offerer} wants to reinforce the defenses of {place} with a fresh talisman array.",
+      "offer_text": [
+        "{offerer} needs you to inscribe a set of protective talismans and place them around {place}."
+      ],
+      "stages": [
+        {
+          "title": "Inscribe the ward talismans",
+          "text": [
+            "Draw the required number of talismans to match the array diagram."
+          ]
+        },
+        {
+          "title": "Place the array anchors",
+          "text": [
+            "Affix the talismans to spirit-vein nodes around {place}."
+          ]
+        },
+        {
+          "title": "Test the perimeter",
+          "text": [
+            "Channel Spiritual Qi to verify the ward's stability."
+          ]
+        }
+      ]
+    },
+    "qt_ordinary_sect_mediation": {
+      "name": "Mediate a Territory Dispute",
+      "stake_text": "A drawn-out resource dispute is eroding sect prestige around {place}.",
+      "offer_text": [
+        "The sect dispatches you as an envoy to mediate between both sides."
+      ],
+      "stages": [
+        {
+          "title": "Meet the opposing envoy",
+          "text": [
+            "Travel to {target_place} and hear the other side's terms."
+          ]
+        },
+        {
+          "title": "Negotiate the settlement",
+          "text": [
+            "Propose a fair division of yields acceptable to both parties."
+          ]
+        },
+        {
+          "title": "Seal the accord",
+          "text": [
+            "Oversee the signing and affix the sect seal at {place}."
+          ]
+        }
+      ]
+    },
+    "qt_ordinary_ruin_survey": {
+      "name": "Survey Ancient Ruins at {target_place}",
+      "stake_text": "{offerer} learned that a ruin near {target_place} recently exposed a lower chamber.",
+      "offer_text": [
+        "{offerer} asks you to explore {target_place}, chart the chambers, and bring back a specimen."
+      ],
+      "stages": [
+        {
+          "title": "Locate the ruin entrance",
+          "text": [
+            "Traverse rough ground to reach the ruin gate at {target_place}."
+          ]
+        },
+        {
+          "title": "Chart the subterranean hall",
+          "text": [
+            "Record active restrictions and stone chamber layouts."
+          ]
+        },
+        {
+          "title": "Disarm an outer mechanism",
+          "text": [
+            "Open an ancient stone coffer and withdraw safely."
+          ]
+        },
+        {
+          "title": "Present the chart to {offerer}",
+          "text": [
+            "Deliver all notes and rubbings at {place}."
+          ]
+        }
+      ]
+    },
+    "qt_ordinary_beast_cull": {
+      "name": "Clear Rampaging Beasts at {target_place}",
+      "stake_text": "Fierce beasts prowling {target_place} have halted local gathering.",
+      "offer_text": [
+        "{offerer} hires you to clear the beast den at {target_place} and bring back proof."
+      ],
+      "stages": [
+        {
+          "title": "Track the beasts",
+          "text": [
+            "Follow tracks to the lair at {target_place}."
+          ]
+        },
+        {
+          "title": "Drive out the pack",
+          "text": [
+            "Spend a season culling and scattering the rampaging beasts."
+          ]
+        },
+        {
+          "title": "Deliver trophies as proof",
+          "text": [
+            "Submit harvested beast materials as confirmation."
+          ]
+        }
+      ]
+    },
+    "qt_ordinary_trade_caravan": {
+      "name": "Open a Trade Route for {offerer}",
+      "stake_text": "{offerer} wants to reopen commerce between {place} and {target_place}.",
+      "offer_text": [
+        "{offerer} asks you to scout the route, deliver sample goods, and sign a new trade pact."
+      ],
+      "stages": [
+        {
+          "title": "Deliver samples to {target_place}",
+          "text": [
+            "Carry {offerer}'s trade samples to the guildhouse at {target_place}."
+          ]
+        },
+        {
+          "title": "Negotiate terms",
+          "text": [
+            "Settle pricing discounts and recurring shipment schedules."
+          ]
+        },
+        {
+          "title": "Return the signed contract",
+          "text": [
+            "Bring the sealed agreement back to {offerer} at {place}."
+          ]
+        }
+      ]
+    },
+    "qt_ordinary_sect_debt_collect": {
+      "name": "Collect Overdue Sect Tribute",
+      "stake_text": "A branch hall has fallen behind on tribute, leaving the sect treasury short.",
+      "offer_text": [
+        "The sect orders you to inspect the ledgers at {target_place} and collect the full tribute."
+      ],
+      "stages": [
+        {
+          "title": "Arrive at the {target_place} branch",
+          "text": [
+            "Present the sect command token at {target_place}."
+          ]
+        },
+        {
+          "title": "Audit the tribute books",
+          "text": [
+            "Reconcile every income and outlay line of the branch hall."
+          ]
+        },
+        {
+          "title": "Deposit into the treasury",
+          "text": [
+            "Deliver the full tribute back to the vaults at {place}."
+          ]
+        }
+      ]
+    },
+    "qt_ordinary_formation_repair": {
+      "name": "Clear a Blocked Spirit Vein",
+      "stake_text": "A branch spirit vein near {place} has collapsed, thinning local Spiritual Qi.",
+      "offer_text": [
+        "{offerer} asks you to craft guiding talismans and clear the blocked vein."
+      ],
+      "stages": [
+        {
+          "title": "Prepare vein-guiding talismans",
+          "text": [
+            "Inscribe specialized talismans to harmonize Spiritual Qi flow."
+          ]
+        },
+        {
+          "title": "Find the blockage at {target_place}",
+          "text": [
+            "Survey the earth vein to pinpoint the collapsed rock strata."
+          ]
+        },
+        {
+          "title": "Unblock the spirit vein",
+          "text": [
+            "Use talismans and cultivation power to restore steady qi flow."
+          ]
+        },
+        {
+          "title": "Verify qi density",
+          "text": [
+            "Measure restored Spiritual Qi density with {offerer} at {place}."
+          ]
+        }
+      ]
+    },
+    "qt_major_feud_strike": {
+      "name": "Counterstrike Against {adversary}",
+      "stake_text": "{offerer} is determined to break {adversary}'s power over a historic grudge.",
+      "offer_text": [
+        "{offerer} hands you a comprehensive secret plan to strike back at {adversary}."
+      ],
+      "stages": [
+        {
+          "title": "Plan the counterstrike",
+          "text": [
+            "Study vulnerabilities in {adversary}'s supply lines with {offerer}."
+          ]
+        },
+        {
+          "title": "Sever rival revenues",
+          "text": [
+            "Disrupt {adversary}'s storehouses and income streams."
+          ]
+        },
+        {
+          "title": "Confront {adversary} directly",
+          "text": [
+            "Defeat {adversary} and shatter their momentum."
+          ]
+        },
+        {
+          "title": "Return in triumph",
+          "text": [
+            "Return to {place} to claim a major reward from {offerer}."
+          ]
+        }
+      ]
+    },
+    "qt_major_blood_reckoning": {
+      "name": "Blood Reckoning with {adversary}",
+      "stake_text": "{offerer} refuses to share the heavens with {adversary} and spares no expense to end the threat.",
+      "offer_text": [
+        "{offerer} asks you to settle a life-and-death blood feud with {adversary} once and for all."
+      ],
+      "stages": [
+        {
+          "title": "Prepare sealing talismans",
+          "text": [
+            "Inscribe space-locking talismans so the target cannot flee."
+          ]
+        },
+        {
+          "title": "Pinpoint {adversary}",
+          "text": [
+            "Lock onto {adversary}'s location at {target_place}."
+          ]
+        },
+        {
+          "title": "Decisive battle with {adversary}",
+          "text": [
+            "Strike down {adversary}—this bout leaves no retreat."
+          ]
+        },
+        {
+          "title": "Bring proof to {offerer}",
+          "text": [
+            "Deliver the confirmation token to {offerer} at {place}."
+          ]
+        }
+      ]
+    },
+    "qt_major_sect_rank_rise": {
+      "name": "Aid {offerer}'s Rise in the Sect",
+      "stake_text": "{offerer} needs a grand merit to claim higher standing in the sect.",
+      "offer_text": [
+        "{offerer} promises rich rewards if you help complete a landmark merit before the review."
+      ],
+      "stages": [
+        {
+          "title": "Brew high-grade pills",
+          "text": [
+            "Refine a superior batch of pills as an offering to the sect."
+          ]
+        },
+        {
+          "title": "Present the pills at {target_place}",
+          "text": [
+            "Deliver the medicinal offering on time for inspection."
+          ]
+        },
+        {
+          "title": "Assist critical sect duties",
+          "text": [
+            "Spend several seasons helping {offerer} handle vital sect affairs."
+          ]
+        },
+        {
+          "title": "Witness the promotion",
+          "text": [
+            "Step into the main hall beside {offerer} to receive commendation."
+          ]
+        }
+      ]
+    },
+    "qt_major_nascent_insight": {
+      "name": "Glimpse of Deity Transformation",
+      "stake_text": "{offerer} uncovered an ancient stele near {place} bearing clues to Deity Transformation.",
+      "offer_text": [
+        "{offerer} invites a Nascent Soul peer to decipher the ancient carvings and share the insight."
+      ],
+      "stages": [
+        {
+          "title": "Enter the ancient sanctum",
+          "text": [
+            "Seek the Dao-inscribed cliff face at {target_place}."
+          ]
+        },
+        {
+          "title": "Meditate on the carvings",
+          "text": [
+            "Spend seasons absorbing the lingering Dao resonance in the stone."
+          ]
+        },
+        {
+          "title": "Record the Dao marks",
+          "text": [
+            "Use a talisman array to transcribe the celestial flow."
+          ]
+        },
+        {
+          "title": "Awaken a flash of insight",
+          "text": [
+            "Compare interpretations with {offerer} to grasp a sliver of Deity Transformation."
+          ]
+        }
+      ]
+    },
+    "qt_major_dao_enlightenment": {
+      "name": "Ancient Dao Mark Reliquary",
+      "stake_text": "{offerer} needs a partner to unseal a hidden array guarding ancient Dao marks at {target_place}.",
+      "offer_text": [
+        "{offerer} promises to share Đạo Đồ insights if you help open the sealed chamber."
+      ],
+      "stages": [
+        {
+          "title": "Prepare array materials",
+          "text": [
+            "Contribute key minerals to unlock the stone gate for {offerer}."
+          ]
+        },
+        {
+          "title": "Rendezvous at {target_place}",
+          "text": [
+            "Join {offerer} before the hidden array entrance."
+          ]
+        },
+        {
+          "title": "Break the outer restriction",
+          "text": [
+            "Combine your strength to dissolve the chamber's seal."
+          ]
+        },
+        {
+          "title": "Comprehend the Dao mark",
+          "text": [
+            "Absorb a point of Đạo Đồ insight carved into the ancient stele."
+          ]
+        }
+      ]
+    },
+    "qt_major_grand_forge": {
+      "name": "Cast a Sect-Guarding Treasure",
+      "stake_text": "{offerer} is overseeing the forging of a vital Magic Treasure and needs an able assistant.",
+      "offer_text": [
+        "{offerer} invites you to contribute ores, forge support blanks, and tend the furnace flame."
+      ],
+      "stages": [
+        {
+          "title": "Contribute prime refined ore",
+          "text": [
+            "Supply key minerals for the treasure blank."
+          ]
+        },
+        {
+          "title": "Forge stabilizing tools",
+          "text": [
+            "Craft auxiliary implements to steady the earth-fire vein."
+          ]
+        },
+        {
+          "title": "Tend the furnace fire",
+          "text": [
+            "Keep unbroken vigil over the flame throughout the tempering."
+          ]
+        },
+        {
+          "title": "Unseal the finished treasure",
+          "text": [
+            "As the treasure emerges, lingering Spiritual Power tempers your physique."
+          ]
+        }
+      ]
+    },
+    "qt_major_sanctuary_defense": {
+      "name": "Hold the Spirit Vein Against Raiders",
+      "stake_text": "{offerer}'s vital spirit vein faces an imminent attempt to seize it.",
+      "offer_text": [
+        "{offerer} calls upon you to reinforce the arrays and hold the site against waves of attackers."
+      ],
+      "stages": [
+        {
+          "title": "Prepare defensive talismans",
+          "text": [
+            "Inscribe a reserve of ward talismans for the outpost."
+          ]
+        },
+        {
+          "title": "Deploy to {target_place}",
+          "text": [
+            "Reach the spirit vein at {target_place} without delay."
+          ]
+        },
+        {
+          "title": "Hold the line",
+          "text": [
+            "Repel repeated assaults and keep the spirit vein intact."
+          ]
+        },
+        {
+          "title": "Seal the pact of gratitude",
+          "text": [
+            "With the vein secured, {offerer} presents a generous reward."
+          ]
+        }
+      ]
+    },
+    "qt_major_medicine_expedition": {
+      "name": "Expedition for a Rare Antidote",
+      "stake_text": "Someone close to {offerer} has been struck by a bizarre poison requiring a rare cure.",
+      "offer_text": [
+        "{offerer} asks you to brave perilous wilds, gather the catalyst herb, brew the antidote, and save them."
+      ],
+      "stages": [
+        {
+          "title": "Enter the perilous wilds of {target_place}",
+          "text": [
+            "Locate the miasmic marsh where the exotic herb grows."
+          ]
+        },
+        {
+          "title": "Harvest the catalyst",
+          "text": [
+            "Wait patiently for the bloom to open and harvest it whole."
+          ]
+        },
+        {
+          "title": "Brew the antidote pill",
+          "text": [
+            "Fuse the catalyst into a pure detoxifying elixir."
+          ]
+        },
+        {
+          "title": "Deliver the cure in time",
+          "text": [
+            "Hand the antidote pill to {offerer} before it is too late."
+          ]
+        }
+      ]
+    },
+    "qt_major_hidden_ledger": {
+      "name": "Recover the Secret Ledger at {target_place}",
+      "stake_text": "{offerer} uncovered traces of a secret ledger that can expose a rival's conspiracy.",
+      "offer_text": [
+        "{offerer} commissions you to follow the trail, seize the ledger, and bring it before the hall."
+      ],
+      "stages": [
+        {
+          "title": "Contact the informant",
+          "text": [
+            "Meet the mysterious source at {target_place}."
+          ]
+        },
+        {
+          "title": "Decipher the cipher",
+          "text": [
+            "Pinpoint the ledger's hiding spot in the old storehouse."
+          ]
+        },
+        {
+          "title": "Retrieve the ledger",
+          "text": [
+            "Slip inside and claim the ledger without leaving a trace."
+          ]
+        },
+        {
+          "title": "Expose the truth",
+          "text": [
+            "Deliver the ledger to {offerer} in open assembly."
+          ]
+        }
+      ]
+    },
+    "qt_major_trial_ascent": {
+      "name": "{offerer}'s Trial of Inheritance",
+      "stake_text": "{offerer} seeks a determined cultivator worthy of inheriting part of their Dao insights.",
+      "offer_text": [
+        "{offerer} sets a multi-stage trial spanning cultivation, alchemy, and steadfastness."
+      ],
+      "stages": [
+        {
+          "title": "Meet the cultivation threshold",
+          "text": [
+            "Advance your cultivation base to the benchmark set by {offerer}."
+          ]
+        },
+        {
+          "title": "Trial of Alchemy",
+          "text": [
+            "Refine a flawless batch of pills."
+          ]
+        },
+        {
+          "title": "Trial of the Dao Heart",
+          "text": [
+            "Meditate through a full season of Heart Demon testing."
+          ]
+        },
+        {
+          "title": "Receive direct instruction",
+          "text": [
+            "Receive personal guidance directly from {offerer}."
+          ]
+        }
+      ]
+    },
+    "qt_legendary_bang_tam_frost_seal": {
+      "name": "The Băng Tâm Seal and the Cold Pool Vow",
+      "stake_text": "Sở Ngọc Hồ needs a trusted hand to mend an ancient seal cracking beneath the Băng Tâm frost pool.",
+      "offer_text": [
+        "{offerer} sends a secret mandate: stabilize the Ancient Cold Pool Seal and claim a treasure beyond ordinary rank."
+      ],
+      "stages": [
+        {
+          "title": "Receive the Cold Pool mandate",
+          "text": [
+            "Hear the hidden chronicle of the ancient seal from {offerer}."
+          ]
+        },
+        {
+          "title": "Prepare frost materials",
+          "text": [
+            "Supply cold-essence materials to mend the fractured seal."
+          ]
+        },
+        {
+          "title": "Forge the frost lock",
+          "text": [
+            "Craft a specialized conduit to channel glacial qi into the array core."
+          ]
+        },
+        {
+          "title": "Guard the pool depths",
+          "text": [
+            "Endure biting frost for seasons until the seal knits whole."
+          ]
+        },
+        {
+          "title": "Claim the heirloom treasure",
+          "text": [
+            "With the seal restored, {offerer} opens the vault to grant a rare treasure."
+          ]
+        }
+      ]
+    },
+    "qt_legendary_phu_tang_gate": {
+      "name": "Mạc Quy Khư's Footsteps of Phù Tang",
+      "stake_text": "Mạc Quy Khư left behind vein coordinates pointing toward the Phù Tang Gate on Dục Nhật Đảo.",
+      "offer_text": [
+        "{offerer} invites you to trace the ancient Phù Tang chart and link five marks leading to a primordial relic."
+      ],
+      "stages": [
+        {
+          "title": "Seek the ancient stele",
+          "text": [
+            "Travel to {target_place} to locate sun-and-moon carvings from the founding era."
+          ]
+        },
+        {
+          "title": "Unlock the Thiên Nguyên seal",
+          "text": [
+            "Cross-check the ancient calendar to release the hidden mechanism."
+          ]
+        },
+        {
+          "title": "Inscribe sun-guiding talismans",
+          "text": [
+            "Draw specialized talismans to part the mists of the ancient domain."
+          ]
+        },
+        {
+          "title": "Explore the Phù Tang fringes",
+          "text": [
+            "Step into the spatial rift to retrieve the ancient relic."
+          ]
+        },
+        {
+          "title": "Return with the relic",
+          "text": [
+            "The primordial treasure rests safely in your hands."
+          ]
+        }
+      ]
+    },
+    "qt_legendary_thinh_vu_shadow_war": {
+      "name": "Shadow Banner of Thính Vũ and the Northern Front",
+      "stake_text": "Mạnh Dạ Vũ intends to overturn the northern board with a decisive blow against a bitter rival.",
+      "offer_text": [
+        "{offerer} entrusts you with a five-step covert operation to dismantle the rival faction in the shadows."
+      ],
+      "stages": [
+        {
+          "title": "Draft the shadow plan",
+          "text": [
+            "Receive the key target dossier for {adversary}'s faction."
+          ]
+        },
+        {
+          "title": "Shatter the supply chain",
+          "text": [
+            "Systematically sever {adversary}'s logistical lifelines."
+          ]
+        },
+        {
+          "title": "Craft suppressing talismans",
+          "text": [
+            "Prepare array talismans to pin the enemy in the final clash."
+          ]
+        },
+        {
+          "title": "Strike down {adversary}",
+          "text": [
+            "Defeat {adversary} in a decisive showdown."
+          ]
+        },
+        {
+          "title": "Settle the board",
+          "text": [
+            "The campaign concludes; your legendary reward is delivered in person."
+          ]
+        }
+      ]
+    },
+    "qt_legendary_thien_bao_ledger": {
+      "name": "Phan Vật Hoa's Golden Ledger of Thiên Bảo",
+      "stake_text": "Phan Vật Hoa must recover an heirloom trade charter tied to the Thiên Bảo vault.",
+      "offer_text": [
+        "{offerer} pledges a rare beyond-cap treasure in exchange for the complete ancient trade charter."
+      ],
+      "stages": [
+        {
+          "title": "Verify the golden seal",
+          "text": [
+            "Receive the charter copy and secret Thiên Bảo verification stamp."
+          ]
+        },
+        {
+          "title": "Travel to the guild at {target_place}",
+          "text": [
+            "Track the merchant house holding the other half of the charter."
+          ]
+        },
+        {
+          "title": "Post the redemption pledge",
+          "text": [
+            "Offer prime materials to redeem the original deed."
+          ]
+        },
+        {
+          "title": "Preside over the grand settlement",
+          "text": [
+            "Close the century-old debt at the formal ledger review."
+          ]
+        },
+        {
+          "title": "Open the Thiên Bảo vault",
+          "text": [
+            "House Phan keeps its word and awards you a treasure beyond ordinary rank."
+          ]
+        }
+      ]
+    },
+    "qt_legendary_tung_dao_canon": {
+      "name": "Thôi Khinh Hồng's Wordless Zither Score",
+      "stake_text": "Thôi Khinh Hồng seeks a fated cultivator to complete an ancient zither score missing its final two movements.",
+      "offer_text": [
+        "{offerer} sends you to recover the lost notation, string the zither anew, and grasp its Dao resonance."
+      ],
+      "stages": [
+        {
+          "title": "Listen to the pine winds at {target_place}",
+          "text": [
+            "Visit the ancient pine grove to capture the cadence of heaven and earth."
+          ]
+        },
+        {
+          "title": "Craft spirit-silk zither strings",
+          "text": [
+            "Forge resonant strings from refined spirit materials."
+          ]
+        },
+        {
+          "title": "Present the ancient strings",
+          "text": [
+            "Deliver the spirit silk to restring the heirloom zither."
+          ]
+        },
+        {
+          "title": "Attune the duet",
+          "text": [
+            "Steady your Soul Strength to harmonize with every note of the Dao melody."
+          ]
+        },
+        {
+          "title": "Complete the score",
+          "text": [
+            "The Dao chord resounds, tempering your Soul Strength anew."
+          ]
+        }
+      ]
+    },
+    "qt_legendary_thuy_vi_legacy": {
+      "name": "Testament of Không Sơn and Mount Thúy Vi",
+      "stake_text": "Ngu Lam Sơn traced clues to a lost heirloom of Không Sơn Viện from ages past.",
+      "offer_text": [
+        "{offerer} invites you to unseal the ancient peak and recover the heirloom before rivals arrive."
+      ],
+      "stages": [
+        {
+          "title": "Study the Không Sơn testament",
+          "text": [
+            "Consult the missing mountain chart inside the archive."
+          ]
+        },
+        {
+          "title": "Find the ruined mountain gate",
+          "text": [
+            "Set foot on the wild peak bearing the marks of Không Sơn Viện."
+          ]
+        },
+        {
+          "title": "Brew miasma-warding pills",
+          "text": [
+            "Prepare elixirs to withstand millennium-old mountain miasma."
+          ]
+        },
+        {
+          "title": "Unseal the ancient hall",
+          "text": [
+            "Pass through the grand protective array and claim the relic box."
+          ]
+        },
+        {
+          "title": "Inherit the ancient treasure",
+          "text": [
+            "The heirloom of the ancient peak emerges in dazzling radiance."
+          ]
+        }
+      ]
+    }
+  }
+}
