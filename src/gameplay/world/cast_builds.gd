@@ -112,6 +112,15 @@ static func make(gd: GameData, tree: DaoDoTree, db: WorldDB, items: ItemFactory,
 		var id: String = _learn(gd, db, items, c, str(aux[i].get("tech", "")), int(aux[i].get("layer", 1)), false)
 		if id != "":
 			c.aux_tech[i] = id
+	# Step 2b: Core Formation+ deterministic cast Way assignment (dao.md Rule 11, Formulas D3).
+	# Uses constant seed "cast" (not game_seed) so every cast elder's Way & build_sig are seed-independent (AC-PR-58).
+	if not c.is_player:
+		if b.has("ways_unlocked"):
+			c.ways_unlocked = Character.normalize_ways_unlocked(b["ways_unlocked"])
+		elif p.has("ways_unlocked"):
+			c.ways_unlocked = Character.normalize_ways_unlocked(p["ways_unlocked"])
+		elif c.realm_index >= 2 and bool(b.get("roll_dao_way", true)):
+			DaoWay.npc_roll_way(c, gd, db, "cast", null, year, 0)
 	# Step 3: Đạo Đồ (strictly BEFORE gear equipping so tree than_thuc_pct, artifact_slots, and Caps #2/#3 are live)
 	var tb: Dictionary = b.get("tree", {})
 	var start_id: String = str(tb.get("start", ""))
@@ -119,7 +128,9 @@ static func make(gd: GameData, tree: DaoDoTree, db: WorldDB, items: ItemFactory,
 	if start < 0:
 		start = tree.npc_start(c.linh_can, gd)
 	c.tree_nodes = [start] if start >= 0 else []
-	c.tree_points = builds.tree_points_for(c.realm_index, c.stage)
+	var pts_total: int = builds.tree_points_for(c.realm_index, c.stage)
+	var split: Dictionary = DaoWay.npc_point_split(c, gd, pts_total)
+	c.tree_points = int(split.map_points)
 	var exception: String = str(p.get("exception", ""))
 	BuildGenerator.open_tree_targets(c, gd, tree, Array(tb.get("targets", [])))
 	if c.tree_points > 0 and sect_id != "" and not BuildGenerator.is_lineage_exempt(c, exception):

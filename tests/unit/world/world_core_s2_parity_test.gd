@@ -593,3 +593,105 @@ func test_7_edge_e_trait_fades_coping_waning_and_natal_pause_parity() -> void:
 	assert_true(Array(nat_w.db.get_record("people", p_wane_add).npc_traits.get("health", [])).has("waning_years"), "waning_years granted on threshold cross")
 	assert_false(Array(nat_w.db.get_record("people", p_wane_rem).npc_traits.get("health", [])).has("waning_years"), "waning_years removed when outside threshold")
 	_assert_snapshots_equal(gd_w.db.to_dict(true), nat_w.db.to_dict(true), "edge_e_traits_waning_natal", 1e-12)
+
+
+# =================================================================================================
+# Test 8 (Balance Tuning P1-2): Per-realm stage_chance_by_realm [18, 28, 60, 120, 220] & scalar compat
+# =================================================================================================
+
+func test_8_per_realm_stage_chance_array_and_scalar_compat_parity() -> void:
+	var gd_base: GameData = _no_intake_gd(false)
+	var ns_cfg: Variant = gd_base.world_gen().tick.get("npc_cultivation_seasons_per_stage")
+	assert_true(ns_cfg is Array, "shipped npc_cultivation_seasons_per_stage must be a per-realm Array")
+	assert_eq(ns_cfg, [18, 28, 60, 120, 220], "shipped per-realm seasons per stage matches P1-2 [18, 28, 60, 120, 220]")
+
+	# Clone GameData with talent_gamma = 0.0 so tp_mult == 1.0 cleanly isolates per-realm stage rates.
+	var files: Dictionary = {}
+	for k in gd_base.registry.files().keys():
+		files[str(k)] = gd_base.registry.files()[k]
+	var wg_arr: Dictionary = (files["world_generation"] as Dictionary).duplicate(true)
+	wg_arr["tick"]["talent_gamma"] = 0.0
+	files["world_generation"] = wg_arr
+	var gd_arr := GameData.new()
+	gd_arr.setup(DataRegistry.from_files(files))
+	gd_arr.freeze()
+
+	var w := _minimal_world(gd_arr)
+	var db: WorldDB = w.db
+	var pl_id: String = str(w.place_id)
+	var r0_ids: Array = []
+	var r3_ids: Array = []
+	for i in 200:
+		var p0: String = w.builds.create_person(rng(8000 + i), {"realm_index": 0, "stage": 0, "age": 20.0, "location_id": pl_id})
+		var rec0: Dictionary = db.get_record("people", p0)
+		rec0["prov"] = 0.0
+		rec0["stone_boost"] = 0.0
+		rec0.erase("tie_rows")
+		r0_ids.append(p0)
+		var p3: String = w.builds.create_person(rng(8500 + i), {"realm_index": 3, "stage": 0, "age": 220.0, "location_id": pl_id})
+		var rec3: Dictionary = db.get_record("people", p3)
+		rec3["prov"] = 0.0
+		rec3["stone_boost"] = 0.0
+		rec3.erase("tie_rows")
+		r3_ids.append(p3)
+
+	var gd_w := _clone_ticker_world(gd_arr, db, false)
+	var nat_w := _clone_ticker_world(gd_arr, db, false)
+	var rg := rng(8888)
+	var rn := rng(8888)
+	for step in 12:
+		_WorldSimBackend.force_gdscript = true
+		gd_w.ticker.tick(rg, 1200 + step / 4, step % 4)
+		_WorldSimBackend.force_gdscript = false
+		nat_w.ticker.tick(rn, 1200 + step / 4, step % 4)
+		assert_eq(rn.state, rg.state, "per-realm stage_chance season %d: bit-identical rng.state" % step)
+
+	var r0_gd: int = 0
+	var r0_nat: int = 0
+	var r3_gd: int = 0
+	var r3_nat: int = 0
+	for pid in r0_ids:
+		r0_gd += int(gd_w.db.get_record("people", str(pid)).get("stage", 0))
+		r0_nat += int(nat_w.db.get_record("people", str(pid)).get("stage", 0))
+	for pid in r3_ids:
+		r3_gd += int(gd_w.db.get_record("people", str(pid)).get("stage", 0))
+		r3_nat += int(nat_w.db.get_record("people", str(pid)).get("stage", 0))
+
+	assert_eq(r0_nat, r0_gd, "R0 total stage gains match between native and GDScript")
+	assert_eq(r3_nat, r3_gd, "R3 total stage gains match between native and GDScript")
+	assert_true(r0_nat > 0, "R0 NPCs progressed at least one stage (%d)" % r0_nat)
+	assert_true(r0_nat > 2 * r3_nat, "R0 (N=18) stage progression (%d) must strictly exceed 2x R3 (N=120) (%d)" % [r0_nat, r3_nat])
+	_assert_snapshots_equal(gd_w.db.to_dict(true), nat_w.db.to_dict(true), "p1_2_per_realm_stage_chance", 1e-12)
+
+	# Backward-compatibility check: scalar override (= 1) applies uniformly across all realms.
+	var wg_scl: Dictionary = wg_arr.duplicate(true)
+	wg_scl["tick"]["npc_cultivation_seasons_per_stage"] = 1
+	var files_scl: Dictionary = files.duplicate()
+	files_scl["world_generation"] = wg_scl
+	var gd_scl := GameData.new()
+	gd_scl.setup(DataRegistry.from_files(files_scl))
+	gd_scl.freeze()
+
+	var ws := _minimal_world(gd_scl)
+	var dbs: WorldDB = ws.db
+	var pls: String = str(ws.place_id)
+	var s_r0: String = ws.builds.create_person(rng(8901), {"realm_index": 0, "stage": 0, "age": 20.0, "location_id": pls})
+	var s_r3: String = ws.builds.create_person(rng(8902), {"realm_index": 3, "stage": 0, "age": 220.0, "location_id": pls})
+	dbs.get_record("people", s_r0)["prov"] = 0.0
+	dbs.get_record("people", s_r0)["stone_boost"] = 0.0
+	dbs.get_record("people", s_r3)["prov"] = 0.0
+	dbs.get_record("people", s_r3)["stone_boost"] = 0.0
+
+	var gd_s := _clone_ticker_world(gd_scl, dbs, false)
+	var nat_s := _clone_ticker_world(gd_scl, dbs, false)
+	var rgs := rng(8999)
+	var rns := rng(8999)
+	_WorldSimBackend.force_gdscript = true
+	gd_s.ticker.tick(rgs, 1200, 0)
+	_WorldSimBackend.force_gdscript = false
+	nat_s.ticker.tick(rns, 1200, 0)
+
+	assert_eq(rns.state, rgs.state, "scalar override: bit-identical rng.state")
+	assert_eq(int(nat_s.db.get_record("people", s_r0).get("stage", 0)), 1, "scalar=1 advances R0 stage 0 -> 1")
+	assert_eq(int(nat_s.db.get_record("people", s_r3).get("stage", 0)), 1, "scalar=1 advances R3 stage 0 -> 1")
+	_assert_snapshots_equal(gd_s.db.to_dict(true), nat_s.db.to_dict(true), "p1_2_scalar_compat", 1e-12)

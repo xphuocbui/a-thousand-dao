@@ -219,8 +219,8 @@
       }
     },
     "wmix": {
-      "ore": 0.7,
-      "special": 0.3
+      "ore": 0.8,
+      "special": 0.2
     },
     "d_scale_range": [
       0.5,
@@ -473,6 +473,16 @@
     "bid_step_rate": 0.05,
     "sect_support_frac": 0.15,
     "min_lots": 4,
-    "max_lots": 8
+    "max_lots": 8,
+    "house_category_weights": {
+      "artifact": 39,
+      "storage": 16,
+      "diagram_manual": 13,
+      "phu_bao": 12,
+      "artifact_blueprint": 7,
+      "insect_brood": 5,
+      "talisman_pattern": 5,
+      "beast_egg": 3
+    }
   }
 }

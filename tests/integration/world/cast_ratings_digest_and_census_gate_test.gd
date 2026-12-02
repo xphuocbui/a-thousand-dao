@@ -52,7 +52,8 @@ static func _shipped_gd() -> GameData:
 func test_ac1_selective_cast_asset_digest_and_tamper_invalidation() -> void:
 	var shipped := TestFixtures.game_data()
 
-	# 1. CAST_ASSET_FILES registers creatures_linh_thu and creatures_linh_trung; conditional diagram files gate on npc_use.
+	# 1. CAST_ASSET_FILES registers dao, creatures_linh_thu, and creatures_linh_trung; conditional diagram files gate on npc_use.
+	assert_true(RatingService.CAST_ASSET_FILES.has("dao"), "CAST_ASSET_FILES includes dao")
 	assert_true(RatingService.CAST_ASSET_FILES.has("creatures_linh_thu"), "CAST_ASSET_FILES includes creatures_linh_thu")
 	assert_true(RatingService.CAST_ASSET_FILES.has("creatures_linh_trung"), "CAST_ASSET_FILES includes creatures_linh_trung")
 	assert_true(RatingService.CAST_DIAGRAM_ASSET_FILES.has("crafting_diagrams"), "CAST_DIAGRAM_ASSET_FILES includes crafting_diagrams")
@@ -307,7 +308,8 @@ func test_ac2_and_ac3_shipped_cast_ratings_5000_npc_census_and_budgets() -> void
 	assert_eq(BuildGenerator.alloc_timeout_count, 0, "0 allocator timeouts during 5,000-NPC worldgen")
 	assert_true(wg_ms <= 30000, "5,000-NPC worldgen completed in %d ms (<= 30,000 ms budget)" % wg_ms)
 
-	# 3. Census counts: >= 5,000 living cultivators, 21 authored beasts, <= 80 procedural beasts, <= 40 colonies.
+	# 3. Census counts: >= 5,000 living cultivators, 21 authored beasts, <= 80 procedural beasts, <= 40 colonies,
+	#    plus Balance Tuning P1-4 living R2-R4 authored cast Way cohort (seed-independent across game seeds).
 	var living_cult := 0
 	var authored_beasts := 0
 	var proc_beasts := 0
@@ -316,6 +318,10 @@ func test_ac2_and_ac3_shipped_cast_ratings_5000_npc_census_and_budgets() -> void
 	var bad_realm := 0
 	var bad_col_tier := 0
 	var bad_owner := 0
+	var cast_by_r := [0, 0, 0, 0, 0]
+	var cast_way_by_r := [0, 0, 0, 0, 0]
+	var cast_way_bad_facts := 0
+	var cast_way_non_abstract := 0
 	for p in db.all("people"):
 		if not bool(p.get("alive", false)) or bool(p.get("is_player", false)):
 			continue
@@ -335,6 +341,16 @@ func test_ac2_and_ac3_shipped_cast_ratings_5000_npc_census_and_budgets() -> void
 						bad_owner += 1
 			continue
 		living_cult += 1
+		if str(p.get("cast_key", "")) != "":
+			var cr: int = clampi(int(p.get("realm_index", 0)), 0, 4)
+			cast_by_r[cr] = int(cast_by_r[cr]) + 1
+			var cwu: Array = Array(p.get("ways_unlocked", []))
+			if not cwu.is_empty():
+				cast_way_by_r[cr] = int(cast_way_by_r[cr]) + 1
+				if cwu.size() != 1 or not Dictionary(p.get("way_nodes_open", {})).is_empty():
+					cast_way_non_abstract += 1
+				if DaoWay.npc_way_facts(db, str(p.id)).size() != 1:
+					cast_way_bad_facts += 1
 		var cols: Array = Array(p.get("insect_colonies", []))
 		if not cols.is_empty():
 			proc_colonies += cols.size()
@@ -354,6 +370,16 @@ func test_ac2_and_ac3_shipped_cast_ratings_5000_npc_census_and_budgets() -> void
 	assert_eq(bad_realm, 0, "0 procedural beasts exceed owner realm")
 	assert_eq(bad_col_tier, 0, "0 procedural colonies exceed min(1, owner realm)")
 	assert_eq(bad_owner, 0, "0 companion owners lack ngu_thu >= 1 / beast_tamer")
+	assert_eq(int(cast_way_by_r[0]) + int(cast_way_by_r[1]), 0, "0 R0-R1 authored cast hold a Way at Year 0")
+	var cast_r2_plus_total: int = int(cast_by_r[2]) + int(cast_by_r[3]) + int(cast_by_r[4])
+	var cast_r2_plus_ways: int = int(cast_way_by_r[2]) + int(cast_way_by_r[3]) + int(cast_way_by_r[4])
+	assert_eq(cast_r2_plus_total, 202, "202 living authored R2-R4 cast elders")
+	assert_true(cast_r2_plus_ways >= 80 and cast_r2_plus_ways <= 125,
+		"R2-R4 authored cast Way holders %d/%d inside [80..125] (~50%% npc_dao_chance)" % [cast_r2_plus_ways, cast_r2_plus_total])
+	assert_true(int(cast_way_by_r[2]) > 0 and int(cast_way_by_r[3]) > 0 and int(cast_way_by_r[4]) > 0,
+		"R2 (%d), R3 (%d), and R4 (%d) authored cast all have Day-1 Way holders" % [int(cast_way_by_r[2]), int(cast_way_by_r[3]), int(cast_way_by_r[4])])
+	assert_eq(cast_way_non_abstract, 0, "all cast Way holders carry exactly 1 abstract Way")
+	assert_eq(cast_way_bad_facts, 0, "every cast Way holder has exactly 1 WorldDB npc_dao_way fact")
 
 	# 4. RatingService.worldgen() hits 1,769 / 1,769 precomputed cast/beasts (0 fallback misses, AC-PR-58).
 	var bg := BuildGenerator.new(shipped, tree, db)
@@ -389,8 +415,9 @@ func test_ac2_and_ac3_shipped_cast_ratings_5000_npc_census_and_budgets() -> void
 	var tick_rng := RandomNumberGenerator.new()
 	tick_rng.seed = 202
 	var year: int = int(hist.start_year)
+	var last_news: Array = []
 	for s in 4:
-		ticker.tick(tick_rng, year, s)
+		last_news = ticker.tick(tick_rng, year, s)
 		var chk: Dictionary = MoneyLedger.new(db).season_check()
 		assert_true(absf(float(chk.get("gap", 0.0))) < 1e-6,
 			"Formula H money conservation season %d: |gap|=%.9f < 1e-6" % [s, absf(float(chk.get("gap", 0.0)))])
@@ -398,7 +425,15 @@ func test_ac2_and_ac3_shipped_cast_ratings_5000_npc_census_and_budgets() -> void
 	for p in db.living_raw():
 		if bool(p.get("alive", false)) and not bool(p.get("is_beast", false)) and not bool(p.get("is_player", false)):
 			living_after += 1
-	assert_true(living_after >= 5000, "living cultivators after 4 ticks == %d (>= 5,000)" % living_after)
+	var post_s4_kills := 0
+	for eid in last_news:
+		var ev: Dictionary = db.get_record("events", str(eid))
+		if str(ev.get("type", "")) == "tick_duel_kill":
+			post_s4_kills += 1
+	assert_true(living_after + post_s4_kills >= 5000,
+		"living cultivators after 4 ticks (%d) + final-season S5 duel kills (%d) >= 5,000" % [living_after, post_s4_kills])
+	assert_true(post_s4_kills <= 1,
+		"final-season S5 duel kills (%d) <= 1" % post_s4_kills)
 
 
 func test_ac3_allocator_budgets_at_120_and_566_points() -> void:
@@ -438,3 +473,98 @@ func test_ac3_allocator_budgets_at_120_and_566_points() -> void:
 		assert_true(dt2 <= 50.0, "566-pt allocation took %.3f ms (<= 50.0 ms)" % dt2)
 
 	assert_eq(BuildGenerator.alloc_timeout_count, 0, "BuildGenerator.alloc_timeout_count == 0 across all trials")
+
+
+func test_p1_4_cast_elder_ways_seed_independent_and_standin_cast_ac_pr_58() -> void:
+	var gd := TestFixtures.game_data()
+	var tree := TestFixtures.tree()
+	var items := ItemFactory.new(gd)
+
+	# 1. CastBuilds.make deterministic seed-independent Way roll + Formulas D3 npc_point_split across distinct game seeds.
+	var base_b := {
+		"root": {"elements": {"kim": 80.0, "hoa": 50.0}},
+		"thien_phu": {"ngo_tinh": 70, "can_cot": 65, "than_hon": 68, "khi_van": 55, "dao_tam": 72, "mi_luc": 50},
+		"archetype": "kiem_tu",
+		"stage": 0,
+		"main": {"tech": "dia_kim", "layer": 7},
+		"aux": [],
+		"gear": [{"base": "phi_kiem", "grade": 2, "element": "kim"}],
+		"tree": {"start": "kim", "targets": []},
+		"skills": {},
+	}
+	var db_a := WorldDB.new()
+	var db_b := WorldDB.new()
+	var bg_a := BuildGenerator.new(gd, tree, db_a)
+	var bg_b := BuildGenerator.new(gd, tree, db_b)
+	var rs_a := RatingService.new(gd, db_a)
+	var rs_b := RatingService.new(gd, db_b)
+	var found_with_way := false
+	var found_without_way := false
+	for i in 30:
+		var p := {"key": "probe_cast_way_%d" % i, "name": "Elder %d" % i, "sex": "M", "born": 900, "realm": "ket_dan"}
+		var pid_a: String = db_a.add("people", {"name": p.name})
+		var pid_b: String = db_b.add("people", {"name": p.name})
+		var ca: Character = CastBuilds.make(gd, tree, db_a, items, bg_a, p, base_b, pid_a, "", "truong_lao", "", 1200, "101")
+		var cb: Character = CastBuilds.make(gd, tree, db_b, items, bg_b, p, base_b, pid_b, "", "truong_lao", "", 1200, "7")
+		assert_eq(ca.ways_unlocked, cb.ways_unlocked, "CastBuilds elder %s ways_unlocked identical between game_seed 101 and 7" % p.key)
+		assert_eq(ca.tree_nodes, cb.tree_nodes, "CastBuilds elder %s tree_nodes identical across game seeds" % p.key)
+		assert_eq(rs_a.build_sig(db_a.get_record("people", pid_a)), rs_b.build_sig(db_b.get_record("people", pid_b)),
+			"CastBuilds elder %s build_sig identical between game_seed 101 and 7" % p.key)
+		var spent_a: int = maxi(0, ca.tree_nodes.size() - 1) + ca.tree_points
+		if not ca.ways_unlocked.is_empty():
+			found_with_way = true
+			assert_eq(spent_a, 121, "CastBuilds Way holder spends map_points=121 (not 161) at Core Formation early")
+			assert_eq(DaoWay.npc_way_facts(db_a, pid_a).size(), 1, "CastBuilds Way holder logs 1 npc_dao_way fact")
+		else:
+			found_without_way = true
+			assert_eq(spent_a, 161, "CastBuilds Dao-less elder spends full points_total=161 at Core Formation early")
+		if found_with_way and found_without_way:
+			break
+	assert_true(found_with_way and found_without_way, "CastBuilds rolled both Way-bearing and Dao-less Core Formation elders")
+
+	# 2. Explicit authored b.ways_unlocked overrides the deterministic roll cleanly.
+	var override_b: Dictionary = base_b.duplicate(true)
+	override_b["ways_unlocked"] = ["kiem"]
+	var db_ov := WorldDB.new()
+	var pid_ov: String = db_ov.add("people", {"name": "Authored Way"})
+	var c_ov: Character = CastBuilds.make(gd, tree, db_ov, items, BuildGenerator.new(gd, tree, db_ov),
+		{"key": "probe_authored_way", "name": "Authored Way", "sex": "F", "born": 900, "realm": "ket_dan"},
+		override_b, pid_ov, "", "truong_lao", "", 1200, "101")
+	assert_eq(c_ov.ways_unlocked, ["kiem"], "explicit authored b.ways_unlocked preserved")
+	assert_eq(maxi(0, c_ov.tree_nodes.size() - 1) + c_ov.tree_points, 121, "explicit authored Way applies Formulas D3 npc_point_split")
+
+	# 3. Stand-in cast via BuildGenerator.create_person(created_by="cast") uses constant seed "cast" across game seeds.
+	var db_s1 := WorldDB.new()
+	var db_s2 := WorldDB.new()
+	var bg_s1 := BuildGenerator.new(gd, tree, db_s1)
+	var bg_s2 := BuildGenerator.new(gd, tree, db_s2)
+	var standin_with_way := false
+	for j in 30:
+		var r1 := RandomNumberGenerator.new()
+		var r2 := RandomNumberGenerator.new()
+		r1.seed = RngUtils.stable_hash("standin_cast_%d" % j)
+		r2.seed = r1.seed
+		var opts_base := {
+			"realm_index": 2,
+			"stage": 0,
+			"archetype": "kiem_tu",
+			"linh_can": {"elements": {"kim": 75.0}},
+			"created_by": "cast",
+			"tree_alloc_budget_ms": 0.0,
+		}
+		var o1: Dictionary = opts_base.duplicate(true)
+		var o2: Dictionary = opts_base.duplicate(true)
+		o1["game_seed"] = "101"
+		o2["game_seed"] = "7"
+		var sp1: String = bg_s1.create_person(r1, o1)
+		var sp2: String = bg_s2.create_person(r2, o2)
+		var rec1: Dictionary = db_s1.get_record("people", sp1)
+		var rec2: Dictionary = db_s2.get_record("people", sp2)
+		assert_eq(Array(rec1.get("ways_unlocked", [])), Array(rec2.get("ways_unlocked", [])),
+			"stand-in cast %s ways_unlocked identical across game_seed 101 and 7" % sp1)
+		if not Array(rec1.get("ways_unlocked", [])).is_empty():
+			standin_with_way = true
+			var sp_spent: int = maxi(0, Array(rec1.get("tree_nodes", [])).size() - 1) + int(rec1.get("tree_points", 0))
+			assert_eq(sp_spent, 121, "stand-in cast Way holder receives map_points=121")
+			break
+	assert_true(standin_with_way, "stand-in cast (created_by == 'cast') rolls deterministic Day-1 Way")

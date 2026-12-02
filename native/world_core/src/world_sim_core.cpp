@@ -1176,6 +1176,7 @@ Dictionary WorldSimCore::step_s2_people_batch(const Dictionary &params) {
 	PackedFloat64Array pe_gate_lo = dict_get_f64(params, "pe_gate_lo");
 	PackedFloat64Array pe_gate_hi = dict_get_f64(params, "pe_gate_hi");
 	PackedFloat64Array pe_gate_pow = dict_get_f64(params, "pe_gate_pow");
+	PackedFloat64Array stage_chance_by_realm = dict_get_f64(params, "stage_chance_by_realm");
 
 	int32_t n_slots = static_cast<int32_t>(age.size());
 	int32_t n_living = static_cast<int32_t>(living_slots.size());
@@ -1256,6 +1257,8 @@ Dictionary WorldSimCore::step_s2_people_batch(const Dictionary &params) {
 	in.season_years = dict_get_double(params, "season_years", 0.25);
 	in.abs_season = dict_get_i32(params, "abs_season", 0);
 	in.stage_chance = dict_get_double(params, "stage_chance", 0.0);
+	in.stage_chance_by_realm = ptr_or_null(stage_chance_by_realm);
+	in.n_stage_chance_realms = static_cast<int32_t>(stage_chance_by_realm.size());
 	in.waning_share = dict_get_double(params, "waning_share", 0.10);
 	in.fated_bt_p = dict_get_double(params, "fated_bt_p", 0.0);
 	in.lifespan_frac = dict_get_double(params, "lifespan_frac", 0.15);

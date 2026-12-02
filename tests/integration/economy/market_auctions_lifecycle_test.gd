@@ -1149,3 +1149,82 @@ func test_ac4_open_window_auto_resolve_claim_box_death_hooks_save_load_and_tick_
 	ol_sess.shutdown()
 	ct_sess.shutdown()
 	sess.shutdown()
+
+
+# ==================================================================================
+# P1-1: Data-Driven auction.house_category_weights & Uniform Fallback
+# ==================================================================================
+
+func test_house_category_weights_drive_deterministic_draws_and_uniform_fallback() -> void:
+	var gd: GameData = _make_gd(false)
+	var auc_cfg: Dictionary = _MarketAuctions.config(gd)
+	var weights_v: Variant = auc_cfg.get("house_category_weights", null)
+	assert_true(weights_v is Dictionary and not (weights_v as Dictionary).is_empty(), "economy.json defines auction.house_category_weights")
+	var wmap: Dictionary = weights_v as Dictionary
+	var w_sum: float = 0.0
+	for cat in _MarketAuctions._HOUSE_CATS:
+		assert_true(wmap.has(cat), "house_category_weights includes canonical category '%s'" % cat)
+		w_sum += float(wmap.get(cat, 0.0))
+	_assert_near(w_sum, 100.0, 1e-6, "house_category_weights sums to 100")
+
+	# 1) Deterministic weighted category draws across 1,000 seeded rolls
+	var n_draws: int = 1000
+	var r_a := rng(20261202)
+	var r_b := rng(20261202)
+	var counts: Dictionary = {}
+	for _i in n_draws:
+		var cat_a: String = _MarketAuctions.pick_house_category(gd, r_a)
+		var cat_b: String = _MarketAuctions.pick_house_category(gd, r_b)
+		assert_eq(cat_a, cat_b, "pick_house_category is deterministic for identical RNG seed")
+		counts[cat_a] = int(counts.get(cat_a, 0)) + 1
+
+	for cat in _MarketAuctions._HOUSE_CATS:
+		_assert_gt(float(int(counts.get(cat, 0))), 0.0, "Every canonical category '%s' remains represented" % cat)
+	var art_cnt: int = int(counts.get("artifact", 0))
+	var sto_cnt: int = int(counts.get("storage", 0))
+	var egg_cnt: int = int(counts.get("beast_egg", 0))
+	_assert_gt(float(art_cnt), 330.0, "artifact share (~39%%) clearly dominates weighted house lots")
+	_assert_gt(float(sto_cnt), 115.0, "storage share (~16%%) exceeds uniform 1/8 baseline")
+	_assert_lt(float(egg_cnt), 65.0, "beast_egg share (~3%%) stays rare compared to uniform 1/8")
+	_assert_gt(float(art_cnt), float(sto_cnt), "artifact count exceeds storage count")
+	_assert_gt(float(sto_cnt), float(egg_cnt * 2), "storage count clearly dominates beast_egg")
+
+	# 2) Spawned House items follow the weighted category distribution
+	var items := ItemFactory.new(gd)
+	var house_pools: Dictionary = _MarketAuctions._house_pool_for(gd, items)
+	var r_spawn := rng(20261203)
+	var spawned_kinds: Dictionary = {}
+	for _i in 240:
+		var hit: Dictionary = _MarketAuctions._spawn_house_lot_item(gd, items, r_spawn, true, house_pools)
+		assert_false(hit.is_empty(), "Weighted House lot spawn produces a valid item")
+		var hk: String = str(hit.get("kind", ""))
+		spawned_kinds[hk] = int(spawned_kinds.get(hk, 0)) + 1
+	_assert_gt(float(int(spawned_kinds.get("artifact", 0))), float(int(spawned_kinds.get("beast_egg", 0)) * 5), "Spawned House artifacts dominate beast_egg lots")
+	_assert_gt(float(int(spawned_kinds.get("storage", 0))), float(int(spawned_kinds.get("beast_egg", 0)) * 2), "Spawned House storage rings dominate beast_egg lots")
+
+	# 3) Legacy fallback: absent or empty house_category_weights falls back cleanly to uniform _HOUSE_CATS
+	for mode in ["missing", "empty"]:
+		var files_copy: Dictionary = gd.registry.files().duplicate()
+		var econ_copy: Dictionary = gd.file("economy").duplicate(true)
+		var auc_copy: Dictionary = (econ_copy["auction"] as Dictionary)
+		if mode == "missing":
+			auc_copy.erase("house_category_weights")
+		else:
+			auc_copy["house_category_weights"] = {}
+		files_copy["economy"] = econ_copy
+		var legacy_gd := GameData.new()
+		legacy_gd.setup(DataRegistry.from_files(files_copy))
+
+		var r_leg := rng(991177)
+		var r_ref := rng(991177)
+		var leg_counts: Dictionary = {}
+		for _i in n_draws:
+			var got_cat: String = _MarketAuctions.pick_house_category(legacy_gd, r_leg)
+			var exp_cat: String = _MarketAuctions._HOUSE_CATS[r_ref.randi_range(0, _MarketAuctions._HOUSE_CATS.size() - 1)]
+			assert_eq(got_cat, exp_cat, "Legacy (%s) fallback matches exact uniform _HOUSE_CATS draw" % mode)
+			leg_counts[got_cat] = int(leg_counts.get(got_cat, 0)) + 1
+		# Uniform 1/8 across 1,000 draws -> each category near 125 (well within [85, 165])
+		for cat in _MarketAuctions._HOUSE_CATS:
+			var c_val: int = int(leg_counts.get(cat, 0))
+			_assert_gt(float(c_val), 85.0, "Legacy (%s) uniform count for '%s' >= 85" % [mode, cat])
+			_assert_lt(float(c_val), 165.0, "Legacy (%s) uniform count for '%s' <= 165" % [mode, cat])

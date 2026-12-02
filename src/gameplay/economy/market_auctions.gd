@@ -37,6 +37,8 @@ const AUCTION_OWNER_PREFIX := "auction:"
 const CLAIM_OWNER_PREFIX := "claim:"
 const PENDING_REFUND_KEY := "_pending_auction_refund"
 
+## Canonical House-lot category key order for `auction.house_category_weights`
+## (and uniform `1/8` fallback when weights are absent/empty).
 const _HOUSE_CATS: Array[String] = [
 	"artifact",
 	"phu_bao",
@@ -95,6 +97,34 @@ static func config(gd: GameData) -> Dictionary:
 		return {}
 	var raw: Variant = gd.file(WorldEconomy.FILE).get("auction", null)
 	return raw as Dictionary if raw is Dictionary else {}
+
+
+## Picks a House-lot category deterministically in canonical `_HOUSE_CATS` key order
+## using `auction.house_category_weights` from `assets/data/economy.json`.
+## Falls back to a uniform `1/8` draw over `_HOUSE_CATS` when `house_category_weights`
+## is absent, empty, or contains no positive weights for canonical categories.
+static func pick_house_category(gd: GameData, arng: RandomNumberGenerator) -> String:
+	var raw_w: Variant = config(gd).get("house_category_weights", null)
+	if raw_w is Dictionary and not (raw_w as Dictionary).is_empty():
+		var wmap: Dictionary = raw_w as Dictionary
+		var cats: Array[String] = []
+		var weights: Array[float] = []
+		var total: float = 0.0
+		for cat in _HOUSE_CATS:
+			var w: float = maxf(0.0, float(wmap.get(cat, 0.0)))
+			if w > 0.0:
+				cats.append(cat)
+				weights.append(w)
+				total += w
+		if total > 0.0:
+			var u: float = arng.randf() * total
+			var acc: float = 0.0
+			for i in cats.size():
+				acc += weights[i]
+				if u < acc:
+					return cats[i]
+			return cats[cats.size() - 1]
+	return _HOUSE_CATS[arng.randi_range(0, _HOUSE_CATS.size() - 1)]
 
 
 ## Owner id used for items held in escrow by auction [param auction_id].
@@ -3059,7 +3089,7 @@ static func _spawn_house_max_uses_pill(gd: GameData, items: ItemFactory, arng: R
 
 static func _spawn_house_lot_item(gd: GameData, items: ItemFactory, arng: RandomNumberGenerator, is_great_seat: bool, house_pools: Dictionary = {}) -> Dictionary:
 	var pools: Dictionary = house_pools if not house_pools.is_empty() else _house_pool_for(gd, items)
-	var cat: String = _HOUSE_CATS[arng.randi_range(0, _HOUSE_CATS.size() - 1)]
+	var cat: String = pick_house_category(gd, arng)
 	match cat:
 		"artifact":
 			var tier: int = arng.randi_range(2, 4) if is_great_seat else arng.randi_range(2, 3)

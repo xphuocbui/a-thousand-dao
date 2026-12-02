@@ -650,8 +650,9 @@ func create_person(rng: RandomNumberGenerator, opts: Dictionary = {}) -> String:
 		if not c.is_player:
 			if opts.has("ways_unlocked"):
 				c.ways_unlocked = Character.normalize_ways_unlocked(opts["ways_unlocked"])
-			elif c.realm_index >= 2 and created_by != "cast" and bool(opts.get("roll_dao_way", true)):
-				DaoWay.npc_roll_way(c, _gd, _db, _resolve_grow_seed(str(opts.get("game_seed", ""))))
+			elif c.realm_index >= 2 and bool(opts.get("roll_dao_way", true)):
+				var way_seed: String = "cast" if created_by == "cast" else _resolve_grow_seed(str(opts.get("game_seed", "")))
+				DaoWay.npc_roll_way(c, _gd, _db, way_seed)
 		var alloc_budget_ms: float = float(opts.get("tree_alloc_budget_ms", NAN))
 		_allocate_tree(c, rng, arch_id, alloc_budget_ms, exception)
 		var pre_sheet: StatSheet = _equip_build(c, rng, arch_id)

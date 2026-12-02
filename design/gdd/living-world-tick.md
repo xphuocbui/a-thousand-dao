@@ -2,11 +2,12 @@
 
 > **Status**: Designed 2026-11-15 (pending review; lean mode, no specialist lenses run)
 > **Author**: user + Claude
-> **Last Updated**: 2026-11-30 (doc-hygiene sync per `architecture-review-2026-11-29.md`: aligned Rule 7, States and Transitions, `AC-LW-13`, and OQ 4/6 S5 world-duel prose with Accepted `ADR-0014` Decision 2b [S5], `power-rankings.md` Rule 11 / Formulas F `RatingService.world_fight()`, and `npc-builds.md` F7 `duel_kill_p`)
+> **Last Updated**: 2026-12-02 (Balance Tuning P1-2: `tick.npc_cultivation_seasons_per_stage` updated from scalar `14` to per-realm array `[18, 28, 60, 120, 220]` with scalar override compatibility in Formulas A, Formulas H, and Cross-References)
 > **Last Verified**: 2026-11-15
 > **Implements Pillar**: A World That Remembers; Every Season Counts (game-concept.md § Game Pillars); anti-pillar: not a granular world simulation
 > **Amended 2026-11-25** (user rulings, world-depth pass: `design/world/depth/DECISIONS-2026-11-25.md` group 11): the intake floor `world_cultivators_min` is 5,000, was 3,000 (Formulas C, Edge Cases, AC-LW-09, AC-LW-27).
 > **Amended 2026-11-29** (back-links synced from Approved `#16`, `#18`, `#19`, `#20` GDDs + Holistic Fix Pass): Spirit Beasts (`#19`) `WorldTicker` lifecycle, pre-aging player-beast skip, `beast_lifespan`, conserved `BeastKeeper.npc_season()`, and `npc_death()` hooks; Market (`#20`) season-`T` `"open"` / end-of-`T` `GameSession._pass_season` auto-resolve, `MarketAuctions.on_person_death` ordering, `T−4..T−1` `s_spend` saving pause, and `T−2` `SeasonBatch` `"m"` mirror wave; Formulas E `bonus_ceilings` retired in favor of canonical `bonus_curves` (`lifespan_frac: 0.15`, `character-stats.md` Rule 14); single authoritative S1–S11 tick sequence ratified reconciling `world_ticker.gd`, `npc-builds.md:54` pre-stub intake, and `BeastKeeper.npc_season()` (B9); `WorldTicker` `db.log_event()` `text_key`/`text_params` contract added for mid-save locale switching (W10).
+> **Amended 2026-12-02** (Balance Tuning P1-2): `tick.npc_cultivation_seasons_per_stage` changed from scalar `14` to per-realm array `[18, 28, 60, 120, 220]` (matching realm lifespans `120 / 200 / 500 / 1,000 / 2,000` yrs so at live post-M1 `econ_mult` `1.2–1.6×`, NPCs take ~11 / 17 / 33 / 59 / 102 yrs to reach peak stage instead of 6.5–8.7 yrs across all realms; backward-compatible with scalar `int`/`float` override).
 
 ## Summary
 
@@ -124,16 +125,16 @@ A person's life state, owned by World DB, changes here only as **Alive → Dead*
 
 ### A. Stage chance
 
-`p_stage_i = min( m_i / max(N_stage, 1), 1 )`
+`p_stage_i = min( m_i / max(N_stage[r], 1), 1 )`
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| N_stage | int | ≥ 1 | data file (`world_generation.json` tick.`npc_cultivation_seasons_per_stage`) | Seasons the average unboosted NPC takes per stage; 14 (was 12: the money speed-up, ×1.16 on average, user decision 2026-11-20, brings the average back to 12; retune 2026-11-21, stage_boost_probe.gd) |
+| N_stage[r] | int[] (or scalar int/float) | ≥ 1 per realm | data file (`world_generation.json` tick.`npc_cultivation_seasons_per_stage`) | Per-realm seasons the average unboosted NPC takes per stage: `[18, 28, 60, 120, 220]` for R0–R4 (Balance Tuning P1-2, 2026-12-02: calibrated against realm lifespans `120 / 200 / 500 / 1,000 / 2,000` yrs under post-M1 `econ_mult` `1.2–1.6×` census so NPCs take ~11 / 17 / 33 / 59 / 102 yrs to reach peak stage instead of 6.5–8.7 yrs across all realms; backward-compatible with scalar `int`/`float` override which fills all realms uniformly; was scalar 14 on 2026-11-21, originally 12) |
 | m_i | float | 0.5 – 2.0 before normalising | Formulas H | The person's talent and place multiplier; 1 for an owned beast |
 | p_stage_i | float | (0, 1] | calculated | The person's chance per season of one stage |
 
-**Output Range:** (0, 1]; 1 at N_stage ≤ m_i. **Example:** at m_i 1, N_stage 12 gives 0.0833 a season, a mean of 12 seasons (3 years) per stage. At m_i 1.55 it is 0.129 (about 8 seasons); at 0.63 it is 0.053 (about 19 seasons).
+**Output Range:** (0, 1]; 1 at `N_stage[r] ≤ m_i`. **Example:** at `m_i = 1`, R0 (`N_stage[0] = 18`) gives `0.0556`/season (mean 18 unboosted seasons, ~11 yrs to peak stage at live `econ_mult`); R3 (`N_stage[3] = 120`) gives `0.00833`/season (mean 120 unboosted seasons, ~59 yrs to peak stage at live `econ_mult`). At `m_i = 1.55` in R0 it is `0.0861` (~11.6 seasons); at `m_i = 0.63` in R0 it is `0.0350` (~28.6 seasons).
 
 ### B. Breakthrough
 
@@ -247,7 +248,7 @@ A bulk run of *n* seasons (rule 18) costs `n · T_tick`; a century (400 seasons)
 | mean(s) | float | > 0 | calculated | Mean of `s_i` over the same people |
 | m_i | float | ≈ 0.5 – 2.0 | calculated | The multiplier used in Formulas A |
 
-`mean_raw` and `mean(s)` are recomputed once a year, in Spring, at the start of S2; a person created mid-year uses the current means. Dividing by `mean(s)` keeps the world's average stage speed equal to `1 / N_stage` **by construction**, so Realms' calibration of the average climb holds. The spread can still move realm shares (talented people reach the bình cảnh sooner), so AC-LW-27 re-checks Realms' headcounts. γ, `m_lo` and `m_hi` are guesses.
+`mean_raw` and `mean(s)` are recomputed once a year, in Spring, at the start of S2; a person created mid-year uses the current means. Dividing by `mean(s)` keeps the world's average stage speed equal to `1 / N_stage[r]` **by construction**, so Realms' calibration of the average climb holds. The spread can still move realm shares (talented people reach the bình cảnh sooner), so AC-LW-27 re-checks Realms' headcounts. γ, `m_lo` and `m_hi` are guesses.
 
 **Output Range:** `m_i` from about `m_lo / mean(s)` to `m_hi / mean(s)`; the mean of `m_i` is exactly 1. **Example:** a strong root (factor 2.0) at a seat of density 1.5 gives raw 3.0; with mean_raw 1.2, (2.5)^0.5 = 1.58; with mean(s) 1.02, m = 1.55, about 8 seasons a stage. A weak root (0.5) at density 1.0: (0.417)^0.5 = 0.645, m = 0.63, about 19 seasons.
 
@@ -378,7 +379,7 @@ A season must pass without a visible stall: the main thread finishes the tick wi
 | This GDD says | Source |
 |---|---|
 | Headcount 5,000, floor 5,000 (2026-11-25: floor 5,000, was 3,000), intake by target not population | canh-gioi.md rule 12 |
-| Stage chance 1/12 as built; fate rolled once per realm | canh-gioi.md, `world_ticker.gd` |
+| Stage chance per-realm `1/N_stage[r]` (`[18, 28, 60, 120, 220]`, P1-2 2026-12-02; scalar override supported); fate rolled once per realm | canh-gioi.md, `world_ticker.gd` |
 | Sect tick order (great, then vassals), F17 intake, succession rule 15 | sects.md (season tick, F17, rule 15) |
 | Economy tick after the Sects tick and Travel & Map production; `W_dead` | regional-economy-trade.md rule 19, Formulas |
 | NPC events after the tick's own steps | event-engine.md rule 19 |

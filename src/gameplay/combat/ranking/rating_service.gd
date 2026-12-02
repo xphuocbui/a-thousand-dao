@@ -44,7 +44,7 @@ const WORKERS_FILE := "combat_rating_workers"
 ## Offline precomputed full-panel base ratings for living authored cast and beasts (Core Rule 16a).
 const CAST_RATINGS_FILE := "cast_ratings"
 ## Build/combat data files hashed into cast_ratings.json's asset_digest beyond combat_rankings.json data_version.
-const CAST_ASSET_FILES := ["combat_library", "dao_do_map", "items_sets", "items_named", "items_cong_phap", "traits", "combat_rules", "creatures_linh_thu", "creatures_linh_trung"]
+const CAST_ASSET_FILES := ["combat_library", "dao", "dao_do_map", "items_sets", "items_named", "items_cong_phap", "traits", "combat_rules", "creatures_linh_thu", "creatures_linh_trung"]
 ## Diagram and sect-teaching data files additionally hashed into cast_asset_digest when crafting_diagrams.json:npc_use == true (npc-builds.md Rule 12).
 const CAST_DIAGRAM_ASSET_FILES := ["crafting_diagrams", "sects_teaching"]
 

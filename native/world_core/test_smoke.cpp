@@ -2342,7 +2342,103 @@ void test_people_and_talent_place_solver() {
 			CHECK(oout.out_rng_state == 999ULL); // beast did not roll stage because owner died first!
 		}
 
-		std::printf("[PASS] people solve_s2_people_batch (5,022 living, leader checkpoint, beast orphan, %zu stage-ups, %zu BTs)\n",
+		// Per-realm stage_chance_by_realm vs scalar fallback (Balance Tuning P1-2).
+		{
+			constexpr int32_t N_PER = 200;
+			constexpr int32_t N_TOT = N_PER * 2;
+			std::vector<int32_t> ls_p(N_TOT);
+			std::vector<double> age_p(N_TOT);
+			std::vector<uint8_t> fl_p(N_TOT, wc::PPL_FLAG_ALIVE);
+			std::vector<int32_t> rl_p(N_TOT);
+			std::vector<int32_t> st_p(N_TOT, 0);
+			for (int32_t k = 0; k < N_TOT; ++k) {
+				ls_p[k] = k;
+				rl_p[k] = (k < N_PER) ? 0 : 3;
+				age_p[k] = (k < N_PER) ? 20.0 : 220.0;
+			}
+			const double sc_arr[5] = { 1.0 / 18.0, 1.0 / 28.0, 1.0 / 60.0, 1.0 / 120.0, 1.0 / 220.0 };
+			wc::Pcg32 prng;
+			prng.seed(20261202ULL);
+
+			wc::S2PeopleInputs pin;
+			pin.n_slots = N_TOT;
+			pin.n_living = N_TOT;
+			pin.n_realms = N_REALMS;
+			pin.living_slots = ls_p.data();
+			pin.age = age_p.data();
+			pin.flags = fl_p.data();
+			pin.realm = rl_p.data();
+			pin.stage = st_p.data();
+			pin.realm_lifespans = realm_lifespans;
+			pin.beast_lifespans = beast_lifespans;
+			pin.realm_max_stages = realm_max_stages;
+			pin.season_years = 0.25;
+			pin.stage_chance = sc_arr[0];
+			pin.stage_chance_by_realm = sc_arr;
+			pin.n_stage_chance_realms = 5;
+			pin.tp_use_formula = false;
+			pin.tp_inv_mean_s = 1.0;
+			pin.has_traits_file = false;
+			pin.track_families = false;
+
+			int32_t r0_ups = 0;
+			int32_t r3_ups = 0;
+			uint64_t cur_state = prng.state;
+			std::vector<double> cur_age = age_p;
+			std::vector<int32_t> cur_st = st_p;
+			for (int32_t s_i = 0; s_i < 12; ++s_i) {
+				pin.age = cur_age.data();
+				pin.stage = cur_st.data();
+				pin.rng_state = cur_state;
+				wc::S2PeopleOutputs pout;
+				wc::solve_s2_people_batch(pin, pout);
+				for (int32_t sl : pout.stage_up_slots) {
+					if (sl < N_PER) {
+						r0_ups += 1;
+					} else {
+						r3_ups += 1;
+					}
+				}
+				cur_age = pout.age;
+				cur_st = pout.stage;
+				cur_state = pout.out_rng_state;
+			}
+			CHECK(r0_ups > 0 && r3_ups >= 0 && r0_ups > 2 * r3_ups);
+
+			// Uniform per-realm array must be bit-identical to scalar fallback (nullptr / n=0).
+			const double unif_sc[5] = { 0.125, 0.125, 0.125, 0.125, 0.125 };
+			wc::S2PeopleInputs u_arr = pin;
+			u_arr.age = age_p.data();
+			u_arr.stage = st_p.data();
+			u_arr.rng_state = prng.state;
+			u_arr.stage_chance = 0.0; // must be ignored when stage_chance_by_realm is set
+			u_arr.stage_chance_by_realm = unif_sc;
+			u_arr.n_stage_chance_realms = 5;
+
+			wc::S2PeopleInputs u_scl = u_arr;
+			u_scl.stage_chance = 0.125;
+			u_scl.stage_chance_by_realm = nullptr;
+			u_scl.n_stage_chance_realms = 0;
+
+			wc::S2PeopleOutputs out_arr, out_scl;
+			wc::solve_s2_people_batch(u_arr, out_arr);
+			wc::solve_s2_people_batch(u_scl, out_scl);
+			CHECK(out_arr.out_rng_state == out_scl.out_rng_state);
+			CHECK(out_arr.stage_up_slots == out_scl.stage_up_slots);
+			CHECK(out_arr.stage == out_scl.stage);
+
+			// Short array clamping + exact 1.0 vs 0.0 deterministic check.
+			const double edge_sc[2] = { 0.0, 1.0 }; // R0 -> 0.0, R3 (clamped to idx 1) -> 1.0
+			wc::S2PeopleInputs u_clamp = u_arr;
+			u_clamp.stage_chance_by_realm = edge_sc;
+			u_clamp.n_stage_chance_realms = 2;
+			wc::S2PeopleOutputs out_clamp;
+			wc::solve_s2_people_batch(u_clamp, out_clamp);
+			CHECK(out_clamp.stage_up_slots.size() == static_cast<size_t>(N_PER));
+			CHECK(out_clamp.stage[0] == 0 && out_clamp.stage[N_PER] == 1);
+		}
+
+		std::printf("[PASS] people solve_s2_people_batch (5,022 living, leader checkpoint, beast orphan, per-realm stage_chance, %zu stage-ups, %zu BTs)\n",
 				out1.stage_up_slots.size() + out2.stage_up_slots.size(),
 				out1.breakthrough_slots.size() + out2.breakthrough_slots.size());
 	}

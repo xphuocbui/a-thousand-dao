@@ -100,6 +100,8 @@ struct S2PeopleInputs {
 	double season_years = 0.25;
 	int32_t abs_season = 0;
 	double stage_chance = 0.0;
+	const double *stage_chance_by_realm = nullptr; // [n_stage_chance_realms] optional per-realm override
+	int32_t n_stage_chance_realms = 0;
 	double waning_share = 0.10;
 	double fated_bt_p = 0.0;
 	double lifespan_frac = 0.15;
@@ -425,7 +427,10 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 					tp_mult = detail::ppl_clamp_d(s_val, in.tp_m_lo, in.tp_m_hi) * in.tp_inv_mean_s;
 				}
 			}
-			const double p_stage = std::min(in.stage_chance * tp_mult, 1.0);
+			const double sc_base = (in.stage_chance_by_realm != nullptr && in.n_stage_chance_realms > 0)
+					? in.stage_chance_by_realm[std::clamp(realm_index, int32_t{0}, in.n_stage_chance_realms - 1)]
+					: in.stage_chance;
+			const double p_stage = std::min(sc_base * tp_mult, 1.0);
 			// RNG draw site #1: stage progression roll.
 			if (static_cast<double>(pcg.randf()) < p_stage * em_v * (1.0 + tie_pct * 0.01)) {
 				stage_w[sl] = stage + 1;

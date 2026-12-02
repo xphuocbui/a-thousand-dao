@@ -260,7 +260,6 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 	var texts: Dictionary = _gd.world_gen().history.texts
 	var season_years: float = 1.0 / float(_gd.cultivation_rules().seasons_per_year)
 	var news: Array = []
-	var stage_chance: float = 1.0 / maxf(float(cfg.npc_cultivation_seasons_per_stage), 1.0)
 	var abs_season: int = MapChange.abs_season(year, season)
 	Ties.set_now(_db, abs_season)   # NPC Relationships: the clock tie fades read
 	var money: MoneyLedger = null
@@ -313,6 +312,23 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 	var has_traits_file: bool = _gd.registry.has_file(NpcTraits.FILE)
 	var waning_share: float = float(NpcTraits.catalogue(_gd).file.get("roll_v2", {}).get("waning_share", 0.10)) if has_traits_file else 0.10
 	var realm_count: int = _realm_lifespans.size()
+	var r_count: int = maxi(1, realm_count)
+	var stage_chance_by_realm := PackedFloat64Array()
+	stage_chance_by_realm.resize(r_count)
+	var raw_ns: Variant = cfg.get("npc_cultivation_seasons_per_stage", 14)
+	if raw_ns == null:
+		raw_ns = 14
+	if raw_ns is Array:
+		var ns_arr: Array = raw_ns as Array
+		if ns_arr.is_empty():
+			stage_chance_by_realm.fill(1.0 / 14.0)
+		else:
+			var last_ns_i: int = ns_arr.size() - 1
+			for rl in r_count:
+				stage_chance_by_realm[rl] = 1.0 / maxf(1.0, float(ns_arr[mini(rl, last_ns_i)]))
+	else:
+		stage_chance_by_realm.fill(1.0 / maxf(1.0, float(raw_ns)))
+	var stage_chance: float = stage_chance_by_realm[0]
 	var realm_lifespans: PackedFloat64Array = _realm_lifespans
 	var beast_lifespans: PackedFloat64Array = _beast_lifespans
 	var realm_max_stages: PackedInt32Array = _realm_max_stages
@@ -418,7 +434,7 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 	var ran_native_s2: bool = false
 	if use_native_s2:
 		var nat_s2: Dictionary = _run_s2_people_native(
-			rng, year, season, abs_season, season_years, stage_chance, waning_share, fated_bt_p,
+			rng, year, season, abs_season, season_years, stage_chance, stage_chance_by_realm, waning_share, fated_bt_p,
 			tp_ctx, tp_use_formula, tp_gamma, tp_inv_mean_raw, tp_inv_mean_s, tp_m_lo, tp_m_hi,
 			tp_curve_lut, tp_q_cache, has_traits_file, waning_touches_slots, update_power,
 			seed_str, player_id, texts, news, money,
@@ -645,7 +661,8 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 							q_clamped = qf if qf > 0.1 else 0.1
 						var ratio_tp: float = maxf(root_f * q_clamped, 1e-9) * tp_inv_mean_raw
 						tp_mult = clampf(sqrt(ratio_tp) if tp_is_sqrt else pow(ratio_tp, tp_gamma), tp_m_lo, tp_m_hi) * tp_inv_mean_s
-				var p_stage: float = minf(stage_chance * tp_mult, 1.0)
+				var sc_base: float = stage_chance_by_realm[clampi(realm_index, 0, r_count - 1)]
+				var p_stage: float = minf(sc_base * tp_mult, 1.0)
 				var em_v: float = econ_mult if (has_econ_soa and not is_beast) else ((1.0 + float(p.get("prov", 0.0))) * (1.0 + float(p.get("stone_boost", 0.0))))
 				if rng.randf() < p_stage * em_v * (1.0 + tie_pct * 0.01):
 					if not p.has("level_peak"):
@@ -1315,6 +1332,7 @@ func _run_s2_people_native(
 	abs_season: int,
 	season_years: float,
 	stage_chance: float,
+	stage_chance_by_realm: PackedFloat64Array,
 	waning_share: float,
 	fated_bt_p: float,
 	tp_ctx: Dictionary,
@@ -1480,6 +1498,7 @@ func _run_s2_people_native(
 			"season_years": season_years,
 			"abs_season": abs_season,
 			"stage_chance": stage_chance,
+			"stage_chance_by_realm": stage_chance_by_realm,
 			"waning_share": waning_share,
 			"fated_bt_p": fated_bt_p,
 			"lifespan_frac": _lifespan_frac,
