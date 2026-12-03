@@ -59,7 +59,7 @@ const _VALID_DAMAGE_TYPES := {
 const _RARE_STATS := {
 	"bonus_slots": true, "free_slots": true, "field_plots": true, "alchemy_yield": true,
 	"stack_grant": true, "bonus_ward_slots": true, "beast_slots": true, "talisman_stock": true,
-	"artifact_slots": true, "status_stack_cap": true,
+	"artifact_slots": true,
 }
 const _FORBIDDEN_EXACT := {
 	"resist_cap_pct": true, "crit_cap_pct": true, "crit_mult_cap": true, "c_comp_cap": true,

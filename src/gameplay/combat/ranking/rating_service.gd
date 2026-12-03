@@ -276,6 +276,12 @@ func build_sig(person: Dictionary) -> String:
 				arr_i.sort()
 				norm_way_nodes[str(wk)] = arr_i
 		parts.append(["ways", norm_ways_u, norm_way_nodes])
+	# R15b The Avatar Walks (5th Dao slot): include non-empty avatar_way_id so taking or changing the 5th Way
+	# invalidates cached ratings while keeping empty/absent avatar_way_id signatures bit-identical.
+	var raw_avatar_way: Variant = person.get("avatar_way_id", "")
+	var avatar_way_s: String = str(raw_avatar_way).strip_edges() if raw_avatar_way != null else ""
+	if avatar_way_s != "":
+		parts.append(["avatar_way", avatar_way_s])
 	# Đạo Đồ Cluster Mastery: append normalized dao_do_masteries only when non-empty so existing
 	# player/NPC build_sig hashes (and all 1,769 precomputed cast_ratings.json entries) stay bit-identical.
 	var raw_masteries: Variant = person.get("dao_do_masteries", null)

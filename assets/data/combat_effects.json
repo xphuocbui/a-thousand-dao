@@ -3565,6 +3565,13 @@
     },
     "Blood Drinker": {
       "rule": "When your hit removes enemy health, you restore 6 % of what it dealt. Direct hits only, never ticks or trigger hits.",
+      "hosts": [
+        "item",
+        "dao"
+      ],
+      "host_dao": [
+        "kiem"
+      ],
       "records": [
         {
           "id": "eff:Blood Drinker",
@@ -5285,6 +5292,13 @@
     "Called Blow": {
       "rule": "Your crit chance is counted on a visible meter, not rolled (Effects Formulas A). Closes: crit chance cap 0.50 -> 0.35.",
       "source": "Đạo Đồ",
+      "hosts": [
+        "dao_do",
+        "dao"
+      ],
+      "host_dao": [
+        "kiem"
+      ],
       "records": [
         {
           "id": "eff:Called Blow",
@@ -8508,6 +8522,13 @@
     },
     "Echo": {
       "rule": "When one of your arts lands a hit, it has a 25 % chance to strike again for free: c_trig 0.5, same tags, once per firing, inside the trigger budget.",
+      "hosts": [
+        "item",
+        "dao"
+      ],
+      "host_dao": [
+        "kiem"
+      ],
       "records": [
         {
           "id": "eff:Echo",
@@ -11218,6 +11239,13 @@
     "Flowing Water": {
       "rule": "When you crit, your other arts' timers shorten by 0.5 s (3 firings a pulse). Closes (tree keystone): your art costs +40 %.",
       "source": "Đạo Đồ",
+      "hosts": [
+        "dao_do",
+        "dao"
+      ],
+      "host_dao": [
+        "kiem"
+      ],
       "records": [
         {
           "id": "eff:Flowing Water",
@@ -14719,6 +14747,13 @@
     "Heaven's Verdict": {
       "rule": "Your slow Thunder arts deal L5 +20 against a foe below half health.",
       "source": "Đạo Đồ",
+      "hosts": [
+        "dao_do",
+        "dao"
+      ],
+      "host_dao": [
+        "loi"
+      ],
       "records": [
         {
           "id": "eff:Heaven's Verdict",
@@ -20847,6 +20882,13 @@
     "Nirvana": {
       "rule": "Once per fight, the blow that would kill you leaves you at 30 % health instead. Closes: healing taken -30 %.",
       "source": "Đạo Đồ",
+      "hosts": [
+        "dao_do",
+        "dao"
+      ],
+      "host_dao": [
+        "hoa"
+      ],
       "records": [
         {
           "id": "eff:Nirvana",
@@ -23222,6 +23264,13 @@
     },
     "Opening Cut": {
       "rule": "When a Physical hit of yours crits, it applies one Bleed stack, once per hit.",
+      "hosts": [
+        "item",
+        "dao"
+      ],
+      "host_dao": [
+        "kiem"
+      ],
       "records": [
         {
           "id": "eff:Opening Cut",
@@ -32845,6 +32894,13 @@
     },
     "Steady Breath": {
       "rule": "While your linh luc is at 50 % or above, arts in this piece's scope deal more: L5 +12, scope set by the host.",
+      "hosts": [
+        "item",
+        "dao"
+      ],
+      "host_dao": [
+        "kiem"
+      ],
       "records": [
         {
           "id": "eff:Steady Breath",
@@ -49397,6 +49453,13 @@
     "Wildfire": {
       "rule": "When one of your Burn batches runs out, half its stacks rekindle as a new batch for 2 pulses, once per batch.",
       "source": "Đạo Đồ",
+      "hosts": [
+        "dao_do",
+        "dao"
+      ],
+      "host_dao": [
+        "hoa"
+      ],
       "records": [
         {
           "id": "eff:Wildfire",

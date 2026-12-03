@@ -122,6 +122,43 @@ func test_an_injury_mastery_or_khi_van_is_not_a_build_change_but_a_stage_is_ac_p
 	assert_eq(str(r.state), RatingService.STALE, "a stage change is (AC-PR-07)")
 
 
+func test_avatar_way_id_invalidates_build_sig_and_empty_matches_omitted() -> void:
+	# R15b The Avatar Walks (5th Dao slot): non-empty avatar_way_id changes build_sig,
+	# while empty avatar_way_id stays bit-identical to an omitted key.
+	var gd := game_data()
+	var db := WorldDB.new()
+	var rs := RatingService.new(gd, db)
+	var c := TestFixtures.character({"hoa": 50}, 50, 4, 0)
+	c.id = "p_avatar_sig"
+	var rec_omitted: Dictionary = c.to_dict()
+	rec_omitted.erase("avatar_way_id")
+	var rec_empty: Dictionary = rec_omitted.duplicate(true)
+	rec_empty["avatar_way_id"] = ""
+	var sig_omitted: String = rs.build_sig(rec_omitted)
+	var sig_empty: String = rs.build_sig(rec_empty)
+	assert_eq(sig_empty, sig_omitted, "empty avatar_way_id produces bit-identical build_sig to omitted key")
+
+	var rec_kiem: Dictionary = rec_empty.duplicate(true)
+	rec_kiem["avatar_way_id"] = "kiem"
+	var sig_kiem: String = rs.build_sig(rec_kiem)
+	assert_true(sig_kiem != sig_omitted, "setting avatar_way_id changes build_sig")
+
+	var rec_hoa: Dictionary = rec_empty.duplicate(true)
+	rec_hoa["avatar_way_id"] = "hoa"
+	var sig_hoa: String = rs.build_sig(rec_hoa)
+	assert_true(sig_hoa != sig_kiem, "changing avatar_way_id changes build_sig")
+
+	# Verify refresh_person marks a Rated fighter Stale when avatar_way_id is set
+	db.put("people", rec_empty)
+	var rr: Dictionary = rs.refresh_person(rec_empty)
+	rr["state"] = RatingService.RATED
+	rr["sig"] = sig_empty
+	rr["version"] = str(rs.knob("data_version"))
+	rec_empty["avatar_way_id"] = "kiem"
+	rs.refresh_person(rec_empty)
+	assert_eq(str(rr.state), RatingService.STALE, "setting avatar_way_id marks Rated fighter Stale")
+
+
 func _gd_with_cast_ratings(patch_cast: Variant) -> GameData:
 	var base := game_data()
 	var files_copy: Dictionary = base.registry.files().duplicate()

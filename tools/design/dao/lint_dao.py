@@ -42,7 +42,7 @@ VALID_DAMAGE_TYPES = {"physical", "force", "fire", "cold", "lightning", "light",
 
 RARE_STATS = {
     "bonus_slots", "free_slots", "field_plots", "alchemy_yield", "stack_grant",
-    "bonus_ward_slots", "beast_slots", "talisman_stock", "artifact_slots", "status_stack_cap",
+    "bonus_ward_slots", "beast_slots", "talisman_stock", "artifact_slots",
 }
 FORBIDDEN_CAP_OR_MULT_EXACT = {
     "resist_cap_pct", "crit_cap_pct", "crit_mult_cap", "c_comp_cap", "q_extras_ceiling_pp",

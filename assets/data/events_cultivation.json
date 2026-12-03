@@ -10,9 +10,7 @@
         "any"
       ],
       "conditions": {
-        "type": "realm_min",
-        "scope": "root",
-        "value": 1
+        "type": "player_can_glimpse_way"
       },
       "npc": {
         "mode": "none"
