@@ -9776,6 +9776,32 @@ func shutdown() -> void:
 	_finish_ratings(false)
 
 
+## Safety net when a [GameSession] is dropped without calling [method shutdown]: cancels and joins any
+## in-flight [SeasonBatch] background threads inline so the process never exits under a live rating thread
+## or worker pool. Completely idempotent after an explicit [method shutdown].
+## Inline (no method calls or lambdas on a RefCounted with refcount 0 to avoid refcount resurrection/double-free).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		_multi_run = {}
+		_multi_stop_latched = false
+		_bulk_left = -1
+		_bulk_share = 0
+		_bulk_rem = 0
+		_bulk_overshoot = false
+		var prev: SeasonBatch = _rating_prev
+		var curr: SeasonBatch = _rating_batch
+		_rating_prev = null
+		_rating_batch = null
+		if prev != null:
+			prev.cancel()
+		if curr != null:
+			curr.cancel()
+		if prev != null:
+			prev.finish()
+		if curr != null:
+			curr.finish()
+
+
 ## Action. Releases any active transient stepped multi-season bulk counters and `_multi_run` handle
 ## WITHOUT cancelling persisted Phù Bảo `sealing_job` by default (ADR-0011 Section 4, time-and-turn.md Rule 7).
 ## Pass `{"cancel_sealing": true}` to explicitly cancel an active `sealing_job` (`Cancelled` before `Drawn`),
@@ -9876,15 +9902,24 @@ func _roll_ratings() -> void:
 ## Completes every pending batch and applies them, oldest first ([param apply] false stops and drops them instead:
 ## quitting, or a life or world being replaced). Tools and tests use it to flush the lag.
 func _finish_ratings(apply: bool = true) -> void:
-	var pending: Array = [_rating_prev, _rating_batch].filter(func(b): return b != null)
+	var prev: SeasonBatch = _rating_prev
+	var curr: SeasonBatch = _rating_batch
 	_rating_prev = null
 	_rating_batch = null
-	for b in pending:
-		if not apply:
-			b.cancel()   # its results are dropped: a running batch stops at its next fight
-			b.finish()
-		else:
-			_apply_batch(b)
+	if not apply:
+		if prev != null:
+			prev.cancel()   # its results are dropped: a running batch stops at its next fight
+		if curr != null:
+			curr.cancel()
+		if prev != null:
+			prev.finish()
+		if curr != null:
+			curr.finish()
+		return
+	if prev != null:
+		_apply_batch(prev)
+	if curr != null:
+		_apply_batch(curr)
 
 
 ## Completes [param b] (waits for its background run, or runs it now) and applies it.

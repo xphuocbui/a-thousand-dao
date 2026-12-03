@@ -50,9 +50,27 @@ var _batches: int = 0
 var _pids: Array = []
 var _wave: int = 0
 var _broken := false
+var _cancelled := false
+var _cancel_token: RefCounted = null
 ## Injectable file-write / rename seams for deterministic fault-injection testing (ADR-0012 AC-DC-20).
 var _write_var_fn: Callable = Callable()
 var _rename_fn: Callable = Callable()
+
+
+## Attaches an optional thread-safe [code]NativeBatchCancel[/code] token checked during [method begin] and [method run].
+func set_cancel_token(token: RefCounted) -> void:
+	_cancel_token = token
+
+
+## Requests immediate cooperative cancellation of any active [method begin] or [method run] wave.
+func cancel() -> void:
+	_cancelled = true
+	if _cancel_token != null:
+		_cancel_token.call(&"cancel")
+
+
+func _is_cancelled() -> bool:
+	return _cancelled or (_cancel_token != null and bool(_cancel_token.call(&"is_cancelled")))
 
 
 func _init(gd: GameData, workers_v: int, timeout_v: float, shared_from: RatingWorkerPool = null) -> void:
@@ -129,11 +147,11 @@ func begin(builds: Dictionary) -> bool:
 	_holds_gate = true
 	_broken = false
 	_wave = 0
-	if workers <= 0 or is_worker_context():
+	if workers <= 0 or _is_cancelled() or is_worker_context():
 		_broken = true
 		_release()
 		return false
-	if not _prepare():
+	if not _prepare() or _is_cancelled():
 		_broken = true
 		_release()
 		return false
@@ -143,16 +161,16 @@ func begin(builds: Dictionary) -> bool:
 		_broken = true
 		_release()
 		return false
-	if not _write_atomic_var(_batch_dir.path_join("batch.bin"), {"data_file": _data_file, "builds": builds, "idle_s": timeout_s}):
+	if _is_cancelled() or not _write_atomic_var(_batch_dir.path_join("batch.bin"), {"data_file": _data_file, "builds": builds, "idle_s": timeout_s}):
+		end()
 		_broken = true
-		_release()
 		return false
 	var exe: String = OS.get_executable_path()
 	var backend_name: String = FightBackend.effective_name()
 	_pids = []
 	var refused := false
 	_env_gate.lock()
-	if OS.get_environment(WORKER_ENV_VAR) == "1":
+	if OS.get_environment(WORKER_ENV_VAR) == "1" or _is_cancelled():
 		refused = true
 	else:
 		var had_env: bool = OS.has_environment(WORKER_ENV_VAR)
@@ -160,6 +178,9 @@ func begin(builds: Dictionary) -> bool:
 		OS.set_environment(WORKER_ENV_VAR, "1")
 		var is_tpl: bool = OS.has_feature("template")
 		for wi in workers:
+			if _is_cancelled():
+				refused = true
+				break
 			var argv: PackedStringArray = build_worker_args(_batch_dir, wi, workers, is_tpl, "", backend_name)
 			_pids.append(OS.create_process(exe, argv))
 		if had_env:
@@ -167,7 +188,7 @@ func begin(builds: Dictionary) -> bool:
 		else:
 			OS.unset_environment(WORKER_ENV_VAR)
 	_env_gate.unlock()
-	if refused or _pids.any(func(p): return int(p) <= 0):
+	if refused or _is_cancelled() or _pids.any(func(p): return int(p) <= 0):
 		end()
 		_broken = true
 		return false
@@ -181,7 +202,7 @@ func run(tasks: Array) -> Array:
 	results.resize(tasks.size())
 	last_done = 0
 	last_failed = tasks.size()
-	if tasks.is_empty() or _broken or _pids.is_empty():
+	if tasks.is_empty() or _broken or _pids.is_empty() or _is_cancelled():
 		return results
 	_wave += 1
 	var t0: int = Time.get_ticks_msec()
@@ -196,6 +217,9 @@ func run(tasks: Array) -> Array:
 	var work_max: float = 0.0
 	var waiting: Array = range(outs.size())
 	while not waiting.is_empty():
+		if _is_cancelled():
+			_broken = true
+			break
 		var still: Array = []
 		for wi in waiting:
 			if FileAccess.file_exists(outs[wi]):
@@ -211,6 +235,10 @@ func run(tasks: Array) -> Array:
 			_broken = true
 			break
 		OS.delay_msec(2)
+	if _is_cancelled():
+		if FileAccess.file_exists(job_path):
+			DirAccess.remove_absolute(job_path)
+		return results
 	for wi in outs.size():
 		var rf := FileAccess.open(outs[wi], FileAccess.READ)
 		if rf == null:
@@ -246,12 +274,16 @@ func end() -> void:
 	var qf := FileAccess.open(_batch_dir.path_join("quit"), FileAccess.WRITE)
 	if qf != null:
 		qf.close()
+	var grace_ms: int = 200 if _is_cancelled() else 2000
 	var t0: int = Time.get_ticks_msec()
 	for pid in _pids:
-		while int(pid) > 0 and OS.is_process_running(int(pid)) and Time.get_ticks_msec() - t0 < 2000:
+		while int(pid) > 0 and OS.is_process_running(int(pid)) and Time.get_ticks_msec() - t0 < grace_ms:
 			OS.delay_msec(2)
 		if int(pid) > 0 and OS.is_process_running(int(pid)):
 			OS.kill(int(pid))
+			var tk: int = Time.get_ticks_msec()
+			while OS.is_process_running(int(pid)) and Time.get_ticks_msec() - tk < 500:
+				OS.delay_msec(2)
 	_pids = []
 	for name in DirAccess.get_files_at(_batch_dir):
 		DirAccess.remove_absolute(_batch_dir.path_join(name))
@@ -342,9 +374,12 @@ func _notification(what: int) -> void:
 		for pid in _pids:
 			if int(pid) > 0 and OS.is_process_running(int(pid)):
 				OS.kill(int(pid))
+		_pids = []
 		if _batch_dir != "":
 			for name in DirAccess.get_files_at(_batch_dir):
 				DirAccess.remove_absolute(_batch_dir.path_join(name))
 			DirAccess.remove_absolute(_batch_dir)
+			_batch_dir = ""
 		if _holds_gate:
+			_holds_gate = false
 			_gate.unlock()

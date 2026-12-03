@@ -129,10 +129,10 @@ func add_mirror(auction_id: String, npc_id: String, item_id: String, duel_idx: i
 func run(threaded: bool) -> void:
 	if _cancel_token == null:
 		_cancel_token = FightBackend.make_batch_cancel()
-	elif not _cancelled:
-		_cancel_token.call(&"reset")
 	if _cancelled and _cancel_token != null:
 		_cancel_token.call(&"cancel")
+	if pool != null and _cancel_token != null:
+		pool.set_cancel_token(_cancel_token)
 	_use_pool = pool != null and not _cancelled and pool.begin(builds)
 	var left: int = panel_budget
 	var next := 0
@@ -143,18 +143,21 @@ func run(threaded: bool) -> void:
 			reserve += panels[next].max_fights
 			_admitted.append(panels[next])
 			next += 1
-		if _admitted.is_empty():
+		if _admitted.is_empty() or _cancelled:
 			break
 		_run_panels(threaded)
+		if _cancelled:
+			break
 		for p in _admitted:
 			left -= int(p.result.get("fights", 0))
 			panel_fights += int(p.result.get("fights", 0))
 	_admitted = []
-	var room: int = maxi(0, budget - panel_fights)
-	_todo = pairs.slice(0, mini(room, pairs.size()))
-	_run_pairs(threaded)
-	pair_fights = _todo.size()
-	_todo = []
+	if not _cancelled:
+		var room: int = maxi(0, budget - panel_fights)
+		_todo = pairs.slice(0, mini(room, pairs.size()))
+		_run_pairs(threaded)
+		pair_fights = _todo.size() if not _cancelled else 0
+		_todo = []
 	if not _cancelled and not mirrors.is_empty():
 		_todo_mirrors = mirrors.duplicate()
 		_run_mirrors(threaded)
@@ -355,6 +358,19 @@ static func from_results(service: RatingService, d: Dictionary) -> SeasonBatch:
 
 ## Starts [method run] on a background thread (threaded inside); [method finish] waits for it.
 func start() -> void:
+	if _thread != null:
+		return
+	if _cancel_token == null:
+		_cancel_token = FightBackend.make_batch_cancel()
+	elif not _cancelled:
+		_cancel_token.call(&"reset")
+	if _cancelled and _cancel_token != null:
+		_cancel_token.call(&"cancel")
+	if pool != null:
+		if _cancel_token != null:
+			pool.set_cancel_token(_cancel_token)
+		if _cancelled:
+			pool.cancel()
 	_thread = Thread.new()
 	_thread.start(run.bind(true))
 
@@ -364,13 +380,33 @@ func cancel() -> void:
 	_cancelled = true
 	if _cancel_token != null:
 		_cancel_token.call(&"cancel")
+	if pool != null:
+		pool.cancel()
 
 
 ## Waits for a [method start]ed run to end (returns at once when none is running).
 func finish() -> void:
 	if _thread != null:
-		_thread.wait_to_finish()
+		var t: Thread = _thread
 		_thread = null
+		if t.is_started():
+			t.wait_to_finish()
+
+
+## Defense-in-depth teardown if a [SeasonBatch] is ever dropped directly without [method finish].
+## Inline (no method calls or lambdas on a RefCounted with refcount 0).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		_cancelled = true
+		if _cancel_token != null:
+			_cancel_token.call(&"cancel")
+		if pool != null:
+			pool.cancel()
+		if _thread != null:
+			var t: Thread = _thread
+			_thread = null
+			if t.is_started():
+				t.wait_to_finish()
 
 
 ## Runs the admitted panels: in worker processes when [member pool] is set, otherwise in one native std::thread batch.
@@ -476,6 +512,8 @@ func _run_panels_native(jobs: Array[PanelJob], threaded: bool) -> void:
 				jobs[i].result = item["result"]
 				jobs[i].counts = item["counts"]
 		return
+	if _cancelled:
+		return
 	# Safe fallback if native batch failed (e.g. synthetic ladder without typical fighters).
 	var keep: Array[PanelJob] = _admitted
 	_admitted = jobs
@@ -508,6 +546,8 @@ func _run_pairs_native(todo: Array[PairFight], threaded: bool) -> void:
 		for i in n:
 			if scores[i] >= 0.0:
 				todo[i].score = scores[i]
+		return
+	if _cancelled:
 		return
 	var keep: Array[PairFight] = _todo
 	_todo = todo
@@ -552,6 +592,8 @@ func _run_mirrors_native(todo: Array[MirrorEval], threaded: bool) -> void:
 				var wc: String = "A" if wc_b == 0 else ("B" if wc_b == 1 else "D")
 				todo[valid_indices[k]].result = [wc, a_hp[k], b_hp[k]]
 			return
+	if _cancelled:
+		return
 	var keep: Array[MirrorEval] = _todo_mirrors
 	_todo_mirrors = todo
 	_each(_todo_mirrors.size(), _mirror_task, threaded)

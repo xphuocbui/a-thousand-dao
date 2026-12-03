@@ -1,7 +1,7 @@
 # Bug: the session reads suite crashes or hangs at exit
 
 > **Found:** 2026-11-22 overnight (full suite, `tests/unit/session` exited 139). **Root cause and test fix:**
-> 2026-11-23. **Status:** the test is fixed; the engine-side weakness is **open** (see Follow-up).
+> 2026-11-23. **Engine fix:** 2026-12-03. **Status:** **Fixed** (test workaround + engine-side `NOTIFICATION_PREDELETE` teardown guard + regression suite verified).
 
 ## Symptom
 `tests/unit/session/session_reads_test.gd` passed every case, then the process failed at "Run dispose test
@@ -35,11 +35,28 @@ and the process exited under the thread.
 `s.shutdown()` added at the end of both cases. The suite then exits 0 with and without `-d`, with 0 script errors
 (8 cases pass).
 
-## Follow-up (open, not ours to change: Power Rankings code)
-The weakness is general: **any `GameSession` dropped without `shutdown()` leaves its season batch thread running**,
-and the process can then crash or hang at exit. Tests and screens must remember to call it. Options for the owner
-of `src/gameplay/session/` and `src/gameplay/combat/ranking/`:
-1. Join or cancel the batch when the session is freed (`NOTIFICATION_PREDELETE` on `GameSession` calls
-   `_finish_ratings(false)`), so forgetting is safe.
-2. A test helper that creates sessions and always shuts them down in `after_test`.
-3. A check in the parallel test runner that flags a suite exiting non-zero after all its cases passed.
+## Engine Fix (2026-12-03)
+- **`src/gameplay/session/game_session.gd`**:
+  - Added an inline `NOTIFICATION_PREDELETE` teardown guard in `_notification(what: int)` that clears transient multi-season bulk state, snapshots and clears `_rating_prev` and `_rating_batch` to `null`, cancels both in-flight `SeasonBatch` instances first, and then joins both via `finish()` while each `SeasonBatch` still holds `refcount >= 1`. Runs strictly inline (no instance method calls or lambdas on `self` at refcount 0, preventing Godot 4.7.1 `RefCounted` refcount resurrection / double-free) and is completely idempotent after explicit `shutdown()`.
+  - Updated `_finish_ratings(apply: bool = true)` to remove the lambda filter and cancel both pending batches before joining either when `apply == false`.
+- **`src/gameplay/combat/ranking/season_batch.gd`**:
+  - Eliminated the `_cancel_token` startup data race by initializing/wiring `NativeBatchCancel` (and forwarding it to `pool`) in `start()` on the caller thread before spawning `_thread`.
+  - Forwarded `cancel()` to `pool.cancel()`, guarded `run()` (`_run_panels` loop, `_run_pairs`, and native fallback paths) against continuing after `_cancelled`, made `finish()` idempotent (`_thread = null` before `t.wait_to_finish()`), and added an inline `NOTIFICATION_PREDELETE` defense-in-depth thread join guard.
+- **`src/gameplay/combat/ranking/rating_worker_pool.gd`**:
+  - Added thread-safe cooperative cancellation (`set_cancel_token()`, `cancel()`, `_is_cancelled()`) checked across `begin()` (before/during worker process spawn, cleaning up via `end()` and releasing `_gate`) and `run()` (breaking out of the wave wait loop within 2 ms on cancel).
+  - Updated `end()` to use a `200 ms` grace period when cancelled (vs `2000 ms` normal), wait briefly for killed PIDs to exit before deleting `_batch_dir`, and cleared `_pids`/`_batch_dir`/`_holds_gate` inline in `_notification(NOTIFICATION_PREDELETE)`.
+
+## Verification (2026-12-03)
+- Added dedicated regression suite `tests/integration/session/session_predelete_teardown_test.gd` (5 test cases) covering:
+  1. Dropping `GameSession` immediately after `new_game()` with `ratings_background = true` without calling `shutdown()`
+  2. Dropping `GameSession` mid-season after `_start_ratings()` with both `_rating_prev` and `_rating_batch` active without calling `shutdown()`
+  3. Explicit `shutdown()` (called twice) followed by drop / `NOTIFICATION_PREDELETE` idempotency
+  4. Dropping `GameSession` without `shutdown()` while `rating_workers = 2` (`RatingWorkerPool`) is active, confirming worker cleanup and `_gate` mutex release
+  5. Repeated immediate (0 ms) and delayed (15 ms) drops without `shutdown()`
+- Verified with balanced GdUnit4 runner:
+  - `python -I tools/run-tests-balanced.py tests/integration/session/session_predelete_teardown_test.gd` -> **PASS** (5/5 cases, 0 errors, 0 failures, 0 orphans, exit 0, 28.8s)
+  - `python -I tools/run-tests-balanced.py tests/unit/session/ tests/integration/session/ tests/unit/ranking/ --jobs 10` -> **PASS** (195/195 cases across 22 suites in 7 buckets, 0 errors, 0 failures, 0 orphans, exit 0, 61.9s wall)
+
+## Remaining Follow-up (non-blocking)
+- Optional: a test helper that creates sessions and shuts them down in `after_test` (no longer required for crash safety now that `GameSession` cleans up in `NOTIFICATION_PREDELETE`).
+- Optional: runner-level check flagging any suite exiting non-zero after all cases pass (`tools/run-tests-balanced.py` already fails buckets on any non-zero exit code).
