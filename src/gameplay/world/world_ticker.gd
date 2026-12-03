@@ -21,7 +21,11 @@ var _builds: BuildGenerator
 ## Power Rankings (rule 11): when set and enabled, a duel is Formulas F's roll on the two ratings instead of chiến lực.
 var ratings: RatingService
 ## Event Engine (#23, Rules 19-20): when set, runs the off-screen NPC seasonal event step after S8b.
-var event_engine: _EventEngine
+var event_engine: _EventEngine:
+	set(v):
+		event_engine = v
+		if event_engine != null and _db != null and _gd != null:
+			_warm_event_engine_caches()
 ## The last season's money flows by kind (WorldMoney.season), for the harness and the economy probe.
 var last_money: Dictionary = {}
 ## Optional per-step timing sink (Dictionary of step_key -> microseconds). When null (default), zero timing calls run.
@@ -239,10 +243,117 @@ func _needs_auction_death_cleanup(pid_s: String) -> bool:
 	return (_tick_active_consignors as Dictionary).has(pid_s)
 
 
+## Pre-warms pure read-only WorldDB indices, People Sim SoA, baked native geography,
+## and static economy/province lookup caches for ([param gd], [param db]) so Season 0
+## (and Turn 1 after loading a save) avoids cold-start spikes without mutating any
+## simulation record or consuming any RNG stream. Safe and idempotent to call repeatedly.
+static func warm_world_caches(gd: GameData, db: WorldDB) -> void:
+	if gd == null or db == null:
+		return
+	var has_reg: bool = gd.registry != null
+	var n_people: int = db.count("people")
+	var n_places: int = db.count("places")
+	var n_items: int = db.count("items")
+	if n_items > 0:
+		if not db._lost_on:
+			db.lost_items()
+		if not db._ix_on:
+			db.items_of("__warm__")
+	if n_people > 0:
+		if not db._kids_on:
+			db.children_of("__warm__")
+		if not db._dead_ix_on:
+			db.ensure_dead_index()
+		if not db._inh_on:
+			db.inheritance_index()
+	if _WorldSimBackend.is_native_available() and n_people > 0 and has_reg and not gd.realms().is_empty():
+		var cur_pl_id: String = db.player_id()
+		if not db._s2_soa_ready or db._s2_gd_id != gd.get_instance_id() \
+				or db._s2_player_id != cur_pl_id \
+				or db._s2_age.size() != db._slot_recs.size() \
+				or db._s2_last_counts[0] != n_places \
+				or db._s2_last_counts[1] != db.count("sects") \
+				or db._s2_last_counts[2] != db.count("regions"):
+			db.ensure_people_soa({"gd": gd, "player_id": cur_pl_id})
+		if n_places > 0 and gd.registry.has_file("world_generation") and gd.registry.has_file("character_attributes"):
+			var tp_ctx: Dictionary = TalentPlace.season_ctx(gd, db, {})
+			TalentPlace.place_q_packed(gd, db, tp_ctx.q_cache)
+	if _WorldSimBackend.is_native_available() and db.count(Provinces.TABLE) > 0 and db.has_record("world", "w_meta") \
+			and has_reg and gd.registry.has_file(MapProduction.DATA_FILE) and gd.registry.has_file(Provinces.FILE):
+		var geo_bundle: Dictionary = _WorldSimBackend.pack_world_geo_cached(gd, db)
+		if not geo_bundle.is_empty():
+			MapProduction._prepare_native_geo_meta(gd, geo_bundle)
+	if db.count(Provinces.TABLE) > 0 and has_reg \
+			and gd.registry.has_file(ProvinceBuildings.FILE) and gd.registry.has_file(MapProduction.DATA_FILE):
+		ProvinceBuildings.cached_bldg_stats(gd, db)
+		ProvinceBuildings.cached_world_totals(gd, db)
+	if has_reg and gd.registry.has_file(GreatProjects.DATA_FILE) and gd.registry.has_file(ContinentData.DATA_FILE):
+		GreatProjects._geo_index(gd)
+	if n_places > 0:
+		_MarketAuctions._ensure_place_cache(db)
+		if db.count("regions") > 0 and has_reg and gd.registry.has_file(MapProduction.DATA_FILE):
+			WorldMoney._mine_places(db)
+			WorldMoney._site_places_soa(gd, db)
+	if has_reg and gd.registry.has_file("items_recipes") and gd.registry.has_file("crafting_refining") \
+			and gd.registry.has_file(Talismans.CONFIG_FILE):
+		CraftEconomy._recipe_meta(gd)
+
+
+func _ensure_geo_cache() -> void:
+	var cur_db_id: int = _db.get_instance_id()
+	var cur_n_places: int = _db.count("places")
+	var cur_n_sects: int = _db.count("sects")
+	var cur_n_regions: int = _db.count("regions")
+	if _geo_db_id == cur_db_id and _geo_n_places == cur_n_places \
+			and _geo_n_sects == cur_n_sects and _geo_n_regions == cur_n_regions:
+		return
+	_geo_place_region = WorldEconomy.place_region_map(_db)
+	_geo_sect_ids = PackedStringArray()
+	_geo_sid_to_idx = {}
+	for s_rec in _db.all("sects"):
+		var sid_k: String = str(s_rec.id)
+		_geo_sid_to_idx[sid_k] = _geo_sect_ids.size()
+		_geo_sect_ids.append(sid_k)
+	_geo_reg_ids = PackedStringArray()
+	_geo_rid_to_idx = {}
+	for r_rec in _db.all("regions"):
+		var rid_k: String = str(r_rec.id)
+		_geo_rid_to_idx[rid_k] = _geo_reg_ids.size()
+		_geo_reg_ids.append(rid_k)
+	_geo_place_ridx = {}
+	for pl_k in _geo_place_region:
+		_geo_place_ridx[pl_k] = int(_geo_rid_to_idx.get(_geo_place_region[pl_k], -1))
+	_geo_db_id = cur_db_id
+	_geo_n_places = cur_n_places
+	_geo_n_sects = cur_n_sects
+	_geo_n_regions = cur_n_regions
+
+
+func _warm_event_engine_caches() -> void:
+	if event_engine == null or _db == null or _gd == null or _db.count("people") <= 256:
+		return
+	event_engine._sync_npc_people_index()
+	if event_engine._templates != null and _gd.registry != null \
+			and _gd.registry.has_file("events_templates") and _gd.registry.has_file("events_hooks"):
+		event_engine._templates.npc_capable_templates()
+	if _gd.registry != null and _gd.registry.has_file(NpcTraits.FILE) and _gd.registry.has_file("character_edges"):
+		_EventEngine._ensure_co_duyen_cache(_gd)
+
+
 func _init(gd: GameData, db: WorldDB, builds: BuildGenerator) -> void:
 	_gd = gd
 	_db = db
 	_builds = builds
+	if _gd != null and _db != null and _db.count("people") > 256:
+		warm_world_caches(_gd, _db)
+		var has_reg: bool = _gd.registry != null
+		if has_reg and _gd.registry.has_file("world_generation") and _gd.registry.has_file("character_edges") \
+				and _gd.registry.has_file("dao_do_capabilities") and _gd.registry.has_file(ProvinceBuildings.FILE):
+			_ensure_s2_luts()
+		if _db.count("places") > 0:
+			_ensure_geo_cache()
+			if has_reg and _gd.registry.has_file("world_generation"):
+				_settled_places()
 
 
 ## Advances the world by one season in canonical ADR-0014 S1-S11 order on the single caller thread.
@@ -364,32 +475,10 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 	var tp_q_cache: Dictionary = tp_ctx.q_cache
 	var tp_use_formula: bool = tp_gamma > 0.0 and tp_mean_raw > 0.0
 
-	var cur_db_id: int = _db.get_instance_id()
-	var cur_n_places: int = _db.count("places")
-	var cur_n_sects: int = _db.count("sects")
-	var cur_n_regions: int = _db.count("regions")
-	if _geo_db_id != cur_db_id or _geo_n_places != cur_n_places \
-			or _geo_n_sects != cur_n_sects or _geo_n_regions != cur_n_regions:
-		_geo_place_region = WorldEconomy.place_region_map(_db)
-		_geo_sect_ids = PackedStringArray()
-		_geo_sid_to_idx = {}
-		for s_rec in _db.all("sects"):
-			var sid_k: String = str(s_rec.id)
-			_geo_sid_to_idx[sid_k] = _geo_sect_ids.size()
-			_geo_sect_ids.append(sid_k)
-		_geo_reg_ids = PackedStringArray()
-		_geo_rid_to_idx = {}
-		for r_rec in _db.all("regions"):
-			var rid_k: String = str(r_rec.id)
-			_geo_rid_to_idx[rid_k] = _geo_reg_ids.size()
-			_geo_reg_ids.append(rid_k)
-		_geo_place_ridx = {}
-		for pl_k in _geo_place_region:
-			_geo_place_ridx[pl_k] = int(_geo_rid_to_idx.get(_geo_place_region[pl_k], -1))
-		_geo_db_id = cur_db_id
-		_geo_n_places = cur_n_places
-		_geo_n_sects = cur_n_sects
-		_geo_n_regions = cur_n_regions
+	_ensure_geo_cache()
+	var cur_n_places: int = _geo_n_places
+	var cur_n_sects: int = _geo_n_sects
+	var cur_n_regions: int = _geo_n_regions
 	var place_region: Dictionary = _geo_place_region
 	var soa_sect_ids: PackedStringArray = _geo_sect_ids
 	var soa_sid_to_idx: Dictionary = _geo_sid_to_idx

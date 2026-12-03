@@ -124,6 +124,12 @@ func generate(rng: RandomNumberGenerator, game_seed: String = "") -> WorldDB:
 		"map_version": str(_gd.file(ContinentData.DATA_FILE).get("map_version", "")), "seed": _seed, "ledger": ledger,
 		"provinces_version": int(_gd.file(Provinces.FILE).get("provinces_version", 0))})
 	Market.new(_gd, _db, ItemFactory.new(_gd)).stock_guaranteed()
+	# Pre-warm read-only WorldDB indices, People Sim SoA, NativeWorldGeo (with final w_meta.seed),
+	# and static economy/province/interaction caches so Season 0 avoids cold-start spikes (ADR-0014).
+	if _gd.registry != null and _gd.registry.has_file(InteractionRules.INTERACTIONS_FILE) \
+			and _db.get_record("world", InteractionService.LOANS_REC).is_empty():
+		InteractionService.tick_world_season(_gd, _db, current_year * 4, current_year, 0, "")
+	WorldTicker.warm_world_caches(_gd, _db)
 	return _db
 
 
