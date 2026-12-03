@@ -192,7 +192,7 @@ Without provinces the economy can only see 20 regions, and the land's variety ne
      member), scripture pavilion (members' technique tier), meditation chamber (breakthrough step at the bottleneck) and
      recruitment hall (intake weight). Their numbers and hooks are in
      `design/quick-specs/province-building-catalogue.md`. Great projects stay the famous unique versions.
-   - **Great projects** (`design/world/great_projects_proposal.md`): staged, 2–5 stages, one slot.
+   - **Great projects** (`design/gdd/great-projects.md` `#49`; `design/world/great_projects_proposal.md`): staged, `N_k ≥ 1` (`2–5` at launch) plus uncapped Refinement Tiers (`R ≥ 1`). Each eligible place holds **1 dedicated monument slot** separate from ordinary province building slots (F5), with at most **1** active `work_phase != "idle"` Great Project per province at a time (`great-projects.md` Rule 2).
    - **Where a building acts** (user decision 2026-11-24): cultivation buildings act at the province's seat
      settlement. A production building acts on the province's sites of its kind (mine works on mines, hunting lodge on
      beast lairs, spirit fields on spirit veins and hot springs; vein dressing on every site). Logistics and society
@@ -287,7 +287,7 @@ Without provinces the economy can only see 20 regions, and the land's variety ne
     sects spend after the economy, so a sect's orders and upkeep act at the next season's province step, a one-season
     lag; ADR-0008.)* Steps:
     0. modifiers age and shocks strike (rule 12, added 2026-11-24);
-    1. buildings advance (construction, upkeep paid or missed);
+    1. buildings advance (construction, upkeep paid or missed), including Great Projects (`#49`, `great-projects.md` Rule 8) iterating sparsely over `db.table("great_projects")` (`≤ 2.0 ms` budget) and invoking `ProvinceBuildings.on_province_buildings_changed(...)`, `invalidate_proj(...)`, and `invalidate_bills(...)` when monument state, stage, or holder changes;
     2. population updates (once a year, at the first season);
     3. production;
     4. infrastructure, usage and access;
@@ -394,7 +394,7 @@ year until it reaches C (so P 20, C 12, fed gives 16); it never grows past C.
 | P, P0, C | float | ≥ 0 | this formula | Population now, at the start, and capacity (not the market price `P[m,k]`, which no longer appears in Provinces) |
 | P_set[s] | float | ≥ 0 | Travel & Map H2 (size weight × livability) | A settlement's mortal population, in settlement-weight units |
 | cap0 | float | 0.2 | data file *(guess)* | Room to grow at the start, so provinces grow a little in peace |
-| cap_b | float | 0.05 per level (granary), 0.03 per level (spirit fields) | building data *(guess)* | Capacity from buildings |
+| cap_b | float | 0.05 per level (granary), 0.03 per level (spirit fields); plus `linh_dien` `+0.04 · (s + ln(1+R))` (`great-projects.md` `#49`) | building data *(guess)*; `great_projects` | Capacity from buildings and Great Projects |
 | g | float | 0.03 | data file *(guess)* | Growth a year toward capacity (about 0.56 % of C at three quarters full, 0.75 % of C at its peak, half full) |
 | cover_st | float | ≥ 0 | Regional Economy & Trade E: last season's mean cover `c[m,k]` of band-1 staple classes (`["herb1", "beast1"]` only — `Provinces._staple_cover()`, `provinces.gd:326–330`, excluding `"beast2"` per `spirit-beasts.md` `AC-SB-24b`) in the province's market, read at the yearly step (the raw market cover; access does not enter it, see OQ 8) | How fed it was |
 | famine_cover | float | 0.6, > 0 | data file *(guess)* | Below this the province starves (a divisor, so never 0) |
@@ -432,7 +432,7 @@ output is counted only in its gatherers' `prod`
 | out_H[p,k] | float | ≥ 0 | Travel & Map H, H2 (this season: reserve, workforce, demand, scar) | Place output |
 | inc, more | float | about −0.8 to +1 | province modifiers (rule 12) | Increased (summed) and more (multiplied) production by kind |
 | staff_lvl | float | 1.0 population unit per level, > 0 (a divisor) | data file *(guess)* | People a building level needs to run fully |
-| level_b | int | 0 and up (no highest level, rule 8) | building state | A building's effective level (0 while a first build or repair is under construction, or while Unpaid or Ruined; the built level during an upgrade) |
+| level_b | int | 0 and up (no highest level, rule 8) | building state | A building's effective level (0 while a first build or repair is under construction, or while Unpaid or Ruined; the built level during an upgrade). For Great Projects (`#49`), `linh_dien` adds `out[gp, herb] = +150 · (s + ln(1+R))` into `Σ_b out[b,k]` at `0` staff (`great-projects.md` Rule 3, F4) |
 | own[w,k] | float | ≥ 0 | places and outposts of wilderness province w | Its own output, before its own modifiers and before what reaches it from farther wilderness |
 | prod_wild[w,k] | float | ≥ 0 | this formula | What w passes on: its own output with w's own modifiers (a blight on w cuts only its own output, not what passes through), plus what reaches it from farther wilderness; the gatherer's modifiers apply to the share on arrival |
 
@@ -480,7 +480,7 @@ wilderness province has no infrastructure and no access (its output is gathered,
 | i_road | float | 40 per road tile | data file *(guess)* | A median province (13 roads: 520) carries its median 470 of output |
 | river[v], river_cap | int | 0–63 (median 6); 20 | map (river tiles) | A navigable river carries goods cheaply, up to a cap |
 | i_river | float | 25 per river tile | data file *(guess)* | Up to 500 from a river |
-| infra[b] | float | road +200 per level, caravan post +400 per level, landing +500 per level (needs a river or coast); read at the effective `level_b` (F4) | building data *(guess)* | Logistics buildings |
+| infra[b] | float | road +200 per level, caravan post +400 per level, landing +500 per level (needs a river or coast); read at the effective `level_b` (F4); plus Great Projects (`#49`) `infra[gp]` (`thien_the +300`, `thuong_hoi_quan +350`, `hai_de +400` per effective tier) | building data *(guess)*; `great_projects` | Logistics buildings and Great Projects |
 | D_loc[v,k] | float | ≥ 0 | Regional Economy & Trade C and L1 (the province's own demand, last season's value, in base value) | What it eats itself is not shipped |
 | start_access_min | float | 0.5 | data file *(guess)* | No province starts below this (rule 10) |
 | infra_old[v], usage_0[v] | float | ≥ 0 | calculated once at world generation | Old roads and porters: the flat top-up that lifts a province to `start_access_min` against its starting usage; part of the land, uses no slot, cannot be ruined (rule 10). `usage_0` is `usage` at world generation with `D_loc` = 0 (the whole production value, as measured below) |
@@ -579,7 +579,7 @@ and `land_element_means` at every Fated birth (rule 3a; its rule 2, Formulas A2 
 | Spirit Beasts (#19) | Soft | `Provinces._staple_cover()` (`provinces.gd:326–330`) scoped strictly to band-1 staples `["herb1", "beast1"]` so opening `"beast2"` never triggers false mortal province famines (`spirit-beasts.md` `AC-SB-24b`) |
 | Event Engine (#23) | Soft | Famine, under-connection and finished works as event hooks |
 | Living World Tick (#28) | Soft | Population changes and struck states, for news |
-| Great projects (`design/world/great_projects_proposal.md`) | Soft | A province slot for each staged project |
+| Great Projects (#49, `design/gdd/great-projects.md`) | Soft | Dedicated 1-per-place monument slot (separate from F5), sparse S6 step 1 + `ProvinceBuildings` dirty-cache hooks, `cap_b` (F3), `out[gp, herb]` (F4), `infra[gp]` (F6), shock mitigation (`ho_thanh_dai_tran` multiplicative with `warding_wall`), `works_due` last priority (`ADR-0008` D7) |
 | Game UI (HUD, map) | Soft | Province panel, province map mode, borders |
 
 **Not a dependency:** Cave Abode (#47). Home works stay on the player's place (Travel & Map rule 32); they are not
@@ -614,7 +614,7 @@ needed to its rules yet). The list as it was planned:
 | `item-database.md` | Base value per good class | F1, F6 |
 | `spirit-herbs.md` | Herb site outputs by element | Through F4 |
 | `world-generation.md` | Places and settlements the provinces are built from | Rule 1 |
-| `design/world/great_projects_proposal.md` | Staged projects, 2–5 stages, one slot | Rule 8 |
+| `great-projects.md` (`#49`) & `design/world/great_projects_proposal.md` | Dedicated monument slot, sparse S6 step 1, `ProvinceBuildings` dirty-cache hooks, `cap_b`, `out[gp, herb]`, `infra[gp]`, shock mitigation, `works_due` priority | Rules 8, 12, 13; F3, F4, F6; Dependencies |
 | `artifact-refining.md` | `artifact_forge` (`+3/level` `refining_success` + Master Refiner Commission) | Rule 8; Dependencies |
 | `talismans.md` | `talisman_hall` (`+3/level` `talisman_success`, non-stacking with home `talisman_altar`) | Rule 8; Dependencies |
 | `spirit-beasts.md` | `AC-SB-24b` band-1 staple scoping (`["herb1", "beast1"]`) in `Provinces._staple_cover()` (`provinces.gd:326–330`) | Formula F3; Dependencies |

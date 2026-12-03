@@ -7,7 +7,7 @@ Accepted (User-ratified 2026-12-02; originally authored 2026-12-02 under M3 exec
 2026-12-02
 
 ## Last Verified
-2026-12-02 (grounded against Godot 4.7.1, `design/gdd/dao.md` with Locked Ruling A1 synced 2026-11-29, `design/ux/dao-do-view.md`, `ADR-0001`–`ADR-0015`, `src/gameplay/dao_do/side_tree.gd`, `src/gameplay/character/stat_sheet.gd`, `src/gameplay/combat/fight/fighter_compiler.gd`, `native/fight_core/src/build_compiler.hpp`, `src/gameplay/combat/ranking/rating_service.gd`, and `src/ui/dao_do/dao_do_screen.gd`).
+2026-12-03 (grounded against Godot 4.7.1, `design/gdd/dao.md` R2 `/design-review` `APPROVED` 2026-12-03, `assets/data/dao.json` 93-Way packed pure-JSON wire format, `assets/data/combat_effects.json`, `src/gameplay/dao/dao_way.gd`, `src/gameplay/items/treasure_effects.gd`, `src/gameplay/combat/ranking/rating_service.gd`, and `src/ui/dao_do/dao_do_screen.gd`).
 
 ## Decision Makers
 User-ratified 2026-12-02; Lead Architect (originally authored 2026-12-02 under M3 execution directive, closing `TR-dao-001`), grounded in user decisions recorded in `design/gdd/dao.md` (2026-11-05 through 2026-11-11, plus **Locked Ruling A1** 2026-11-29) and `ADR-0001`–`ADR-0015`.
@@ -386,6 +386,24 @@ static func dao_ways(s: GameSession) -> Dictionary
 - `tests/integration/dao/dao_way_session_test.gd` verifies `AC-DAO-04`–`09`, `13`, `14`, `17`, `18`, `19`, `24`, shared-pool invariant, `SAVE_VERSION = 3` round-trip, and `GameQuery.dao_ways()` pure-peek immutability.
 - `tests/integration/dao/dao_way_combat_and_npc_test.gd` + Python `test_engine.py` & `parity_export.py --check --quick` verify Way capstones in `FightCore`, `RatingService.build_sig(p)`, and `AC-DAO-11`, `12`, `16`, `25`.
 - `tests/integration/ui/ui_the_way_test.gd` + `ui_frontend_rule_test.gd` + `ui_no_builtin_tooltips_test.gd` pass with `0` violations, and 4 retained PNG screenshots in `production/qa/evidence/` pass visual inspection at `1280×720` and `1920×1080` (`AC-DAO-15`).
+
+## Amendment (2026-12-03) — Shipped 93-Way Packed Format, R15b Avatar Slot, Themed Glimpses & `dao_slip`
+
+Supersedes the pre-Wave-3 12-Way Alpha scope notes above where expanded by the shipped 2026-12-02/03 implementation (all core `ADR-0016` invariants — `dao_node_cost = 2`, `dao_premium = 1.0`, `SAVE_VERSION = 3`, single C++17 `FightCore`, and `GameQuery` pure-peek — remain unchanged):
+
+1. **Packed Pure-JSON 93-Way Wire Format (`assets/data/dao.json`, `DaoWay._decode_packed_way()`):**
+   - Ships all **93 live Ways** across 10 categories (`13,817` nodes, `16,935` edges, `330` capstones, `1,722` unique Way Effects across `1,723` Dao-hosted `combat_effects.json` entries including `1` Way Art rider `song-of-heavens-pipes`, with `0` legacy omissions; `#83` ◇ *Binh Đạo* is archived whole pending a future mass-battle extension).
+   - Each Way stores geometry, modifiers, and edges in compact pure-JSON packed arrays/strings (`nodes_pack` incl. optional col-8 `art`, `mods_pack`, `edges_pack`, plus `node_count` and `edge_count` integrity fields) so `DataRegistry.load_dir()` passes pure-JSON validation, recursive `freeze()`, and `data.bin` snapshotting within the `< 15 ms` / `<= 4 MB` budgets. `DaoWay` decodes lazily into a thread-safe weak-cached CSR `PackedInt32Array` adjacency index without mutating frozen `GameData`, and `lint_dao.py` / `DaoWay.validate_catalog()` validate unpacked node records.
+2. **R15b 5th Dao Slot (*The Avatar Walks* / `phan_than`):**
+   - Opening *The Avatar Walks* raises `DaoWay.max_ways(c, gd)` from `BASE_MAX_WAYS = 4` to `AVATAR_MAX_WAYS = 5`, activates the once-per-life `"avatar"` glimpse slot key (`DaoWay.AVATAR_GLIMPSE_KEY = "avatar"`, `DaoWay.glimpse_slot_key()`), persists the 5th Way ID in additive `SAVE_VERSION = 3` field `Character.avatar_way_id`, and scales stat-line values of `avatar_way_id` by `AVATAR_STAT_SCALE = 0.5` across `add_mods_to_sheet()`, `add_mods_numeric()`, and `add_mods_combat()` while preserving Effects and capstones at full effect.
+   - `RatingService.build_sig(p)` (`src/gameplay/combat/ranking/rating_service.gd`) fingerprints normalized `ways_unlocked`, `way_nodes_open`, **and non-empty `avatar_way_id`** (tested in `rating_service_test.gd`) so R15b 5th-Way stat scaling invalidates cached Elo ratings directly.
+3. **Themed Glimpses, Event Engine World Content & Year-0 Cast Daos:**
+   - `DaoWay.roll_glimpse_offer()` supports optional `preferred_ways`, `preferred_category`, and `offer_bonus` (e.g., `+1` at Lineage Sanctums for up to 4 cards), pinning eligible matching Ways to Card #1+ via keyed stream `"dao_offer_themed:<seed>:<cid>:<slot>:<theme>"` (still `0` draws on `session.rng`, strictly obeying `meets_requirement()`).
+   - `EventConditions` implements `player_has_way`, `player_can_glimpse_way`, and `npc_has_scripted_dao`, driving `ev_dao_glimpse_natural_pulse`, `ev_dao_glimpse_insight` (gated on `player_can_glimpse_way`), **10** bespoke Category Lineage Heritage Stories (20 stage events), **93** bespoke player Way Comprehension Trials (`ev_dao_trial_<way_id>`), and **202** living Kết Đan+ Year-0 Cast Elders (`133` Held + `69` Scripted Awakening via `npc_dao_awaken`).
+4. **Way-Attuned & Unattuned `dao_slip` (*Đạo Giản*, `TreasureEffects._use_dao_slip()`):**
+   - Non-fungible Way-attuned slips (`way_id != ""`, awarded by Way Trials) pin `way_id` to Card #1 (`source_event: "dao_slip:<way_id>"`) when unheld & eligible, or consume for Dao Resonance (`+1 tree_point` once per Way tracked in `dao_slip_res:<way_id>`, `0.15 × stage_cost` tu vi and `-5` tâm ma on repeats) when already held. Unattuned slips (`way_id == ""`, awarded by the 10 Lineage Heritage Stories) open a generic unpinned glimpse (`source_event: "dao_slip"`). Ineligible uses refuse cleanly and retain the item in inventory.
+5. **Track B/C `FightCore` & UI Integration:**
+   - Single C++17 `FightCore` executes Track B/C primitives (`R4` `free_slots[kind]`, `R8` situation-gated `prep_choices` exposed in `FightScreen`, `R9` `ground_tag` domains, `R30` `swap_loadout`/`remove_art`/`copy_foe_art`/`max_guards_per_art`, `R35` `batch_grow`/`batch_decay_*`, `R37` `snap_cd_to_pulse`/`cost_over_pulse`/`body_as_L3`/`unscoped_to_scope`/`leech_on_ticks`) with zero engine forks.
 
 ## Related
 - `design/gdd/dao.md` (`#39` The Way, Locked Ruling A1 2026-11-29)

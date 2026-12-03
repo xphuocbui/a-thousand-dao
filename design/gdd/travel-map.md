@@ -403,6 +403,7 @@ names rather than a place.
       about twice the last, so the world grows richer over time, quickly at first and then slowly.
     - **Upkept works** (a sect's gathering arrays, worked mines) give larger gains that fade back when their upkeep
       stops.
+    - **Great Projects (`design/gdd/great-projects.md` `#49`):** named, place-specific multi-stage Layer-2 monuments (arbitrary `stages` array, `2–5` stages at launch, plus uncapped Refinement Tiers `R ≥ 1`; 4 upkept, 6 permanent) occupying **1 dedicated monument slot per eligible place** separate from ordinary province building slots. Each completed stage swaps the place's near-map miniature (`assets/map/places/stages/manifest.json`) and Stage `N_k` unlocks a far-map inked emblem alongside its Signature Landmark Perk (`great-projects.md` Rules 1–6, F4).
 32. **Home works (layer 1).** A character's improvements to their own home benefit only that character, and only at their
     home: a personal gathering formation, a tended cave abode, a private field. They follow the same two kinds as layer 2,
     with no caps either (user decision 2026-11-24; the abode's grade prices their levels, Cave Abode F3). If the home is left, its home works stop counting for the character. An abandoned home's
@@ -583,7 +584,7 @@ The stacked_match formula is defined as:
 |----------|------|-------|--------|-------------|
 | D4 | float | 0.3–2.4 | calculated (C) | Land density, scars included |
 | ΔD3; c3 | float | 0+; 1.0 | calculated; data file (`density_cap_l3`) | Blessed land or secret. Targets: large 0.5–1.0, small 0.3–0.6, secret 0.1–0.3 *(guess)* |
-| ΔD2p, ΔD2u | float | 0+ | calculated | Shared works (province buildings), permanent and upkept; no layer cap (user decision 2026-11-24; the old c2p 0.1 and c2u 0.5 are removed) |
+| ΔD2p, ΔD2u | float | 0+ | calculated | Shared works (province buildings and Great Projects `#49`: `tu_linh_dai_tran` `ΔD2u`, `linh_mach_cu` `ΔD2p` & `Δs_2`, `great-projects.md` F4), permanent and upkept; no layer cap (user decision 2026-11-24; the old c2p 0.1 and c2u 0.5 are removed) |
 | ΔD1p, ΔD1u | float | 0+ | calculated | Home works, no layer cap (user decision 2026-11-24; the old c1p 0.1 and c1u 0.75 are removed); Tụ Linh Trận is ΔD1u (0.15 per level, times formation power), its level is bounded only by the Trận Pháp skill cap (+2 with Capability #15, Formations F3), so a formation build keeps scaling home density up to D_cap |
 | density_bonus | float | 0+ | calculated (stat sheet) | The personal stat from the tree and items only, shown on its own line. Tụ Linh Trận no longer writes it: it counts once, as ΔD1u (re-ruled 2026-11-10); Realms' "place density plus `density_bonus`" reads the stacked density |
 | D_cap | — | removed | — | The overall density cap (3.0) is removed (user decision 2026-11-24); only settled homes keep a cap, `settled_density_cap` (Formula M) |
@@ -764,6 +765,7 @@ costs 1.0: the sea part is walked around.
   - If `Σ_{t=1..N} Δt_boost(t) ≤ S_max`: `T_eff = Σ_{t=1..N} Δt_boost(t)`.
   - If `Σ_{t=1..N} Δt_boost(t) > S_max`: let `k` be the first tile where `Σ_{t=1..k} Δt_boost(t) ≥ S_max`, let `rem = S_max − Σ_{t < k} Δt_boost(t)`, and let **`α = clamp(rem / Δt_boost(k), 0.0, 1.0)`** be the boosted fraction of tile `k` (clamped for IEEE-754 safety). Then `T_eff = S_max + (1 − α) · Δt_base(k) + Σ_{t > k} Δt_base(t)` (flight drain reads `v_fly_eff(tsp + 100)` on boosted tiles/fraction and `v_fly_eff(tsp)` on post-cap tiles/fraction; consumed on departure).
 - **Combined `suc_dia` + `an_than` departure order, `p_keep` RNG order, & deduction order (`#18` Rule 5 & F7):** At most `1` `suc_dia` and `1` `an_than` may be toggled per non-teleport departure. When both are ON, `suc_dia` computes compressed tile durations and stretches `s = 1..ceil(T_eff)` FIRST (Formula D), `an_than` then applies `m_conceal(s) = 0.50` to stretches `s ≤ 3` of that compressed itinerary (Formula E), and departure `p_keep` RNG rolls execute in fixed order: **(1) `suc_dia` → (2) `an_than`**. Unkept talismans deduct via `#18`'s **universal multi-stack deduction order**: `bound: true` stacks first, then lexicographically smallest `origin_market`, then lowest `item_id`.
+- **Great Projects (`#49`, `great-projects.md` Rule 3 & F4):** `thien_the` multiplies terrain cost `c_t` on mountain/karst/highland/gorge tiles entering/leaving its place by `1/(1 + 0.15·E)` (`> 0`) and lifts leftover arrival `η` by `+20% · (1 − 1/(1 + 0.5(1+R)))`; `hai_de` multiplies travel time on coastal and river port routes anchored at its port by `1/(1 + 0.12·E)` (`> 0`).
 
 ### E. Encounters (rule 13)
 
@@ -776,6 +778,8 @@ filtered by biome. On a mixed tile `h[d_t]` is `Σ_p w_p · h[d_p] / Σ_p w_p` o
 biome is rolled by share; a character keeping to one part uses that part's `h[d_p]` and biome (rule 13).
 
 **Concealment Talisman (`an_than`, fixed Tier 1, `#18`, `talismans.md` F7, opt-in OFF by default):** When toggled ON at departure (consumed on departure), applies piecewise stretch multiplier **`m_conceal(s) = conceal_hazard_mult (0.50)` if `s ≤ conceal_max_seasons (3)`, else `1.0`** (`s = 4+` runs unmodified). When combined with `suc_dia`, Formula D compresses stretches first, `an_than` halves hazard on stretches `s ≤ 3` of the compressed itinerary, and departure `p_keep` RNG draws run **(1) `suc_dia` → (2) `an_than`** with the universal multi-stack deduction order (`bound: true` → smallest `origin_market` → lowest `item_id`).
+
+**Great Projects (`#49`, `great-projects.md` Rule 3 & F4):** `thien_the` multiplies province encounter hazard `h[d_t]` by `1/(1 + 0.30(1+R))`, and `hai_de` multiplies coastal and river port route storm/encounter hazard `h[d_t]` by `1/(1 + 0.35(1+R))` (multiple province mitigations take `min` multiplier per `great-projects.md` Rule 2).
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
@@ -834,7 +838,7 @@ The herb_fit formula is defined as:
 
 `fit = f_e · f_T · f_R · f_D`; `f_e = e_floor + (1 − e_floor) · min(1, s'_e / s_full)`; `f_T = clamp(1 − max(0, |T − T_i| − tol_T) / fall_T, 0, 1)`; `f_R` the same on rainfall; `f_D = min(1, D / D_need)²` (1 when D_need is 0)
 
-The herb_growth formula is defined as: `growth = g_max · fit` when `fit ≥ plant_floor`; otherwise the herb cannot be planted (linear: user decision 2026-11-10).
+The herb_growth formula is defined as: `growth = g_max · fit` when `fit ≥ plant_floor`; otherwise the herb cannot be planted (linear: user decision 2026-11-10). *(Great Projects `#49`: completed `linh_mach_cu` lifts herb `fit` for the vein's element at its place via divide-the-miss `fit' = 1 − (1 − fit) / (1 + 0.25(1+R))` ∈ `[0, 1]`, `great-projects.md` Rule 3 & F4.)*
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
@@ -926,7 +930,7 @@ The reserve_factor formula is defined as:
 
 The reserve_update formula is defined as:
 
-`reserve' = clamp(reserve − max(0, E − S) + recover_rate · reserve_max · max(0, 1 − E / S), reserve_floor · reserve_max, reserve_max)` with `E = production`, `S = sustain_frac · base_output`, `reserve_max = reserve_seasons · base_output`
+`reserve' = clamp(reserve − max(0, E − S) + recover_rate · reserve_max · max(0, 1 − E / S), reserve_floor · reserve_max, reserve_max)` with `E = production`, `S = sustain_frac · base_output`, `reserve_max = reserve_seasons · base_output`. *(Great Projects `#49`: completed `linh_mach_cu` multiplies excess reserve drain `max(0, E − S)` on non-`linh_thach` sites in the province by `1 / (1 + 0.25(1+R))`; strictly excludes `linh_thach` per `growth_skip_kinds`, `great-projects.md` Rule 3 & F4.)*
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
@@ -1062,14 +1066,14 @@ The furnishing formula is defined as: `ΔD1_furnish = furnish_per_grade · grade
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
 | prebuilt_density | float | village 0.10, town 0.20, sect hall 0.20, market 0.25, city 0.30, sect seat 0.40 | data file *(guess)* | Layer 2 upkept works at game start |
-| settled_density_cap | float | 1.8 | data file *(guess)* | A settled home's density stays below what an own base or a blessed land can reach (no cap there since 2026-11-24). `settled_match_cap` (×1.3) is removed (user decision 2026-11-13) |
+| settled_density_cap | float | 1.8 (up to <2.10 with `tu_linh_dai_tran`) | data file *(guess)*; `great_projects` | A settled home's density stays below what an own base or a blessed land can reach (no cap there since 2026-11-24). `settled_match_cap` (×1.3) is removed (user decision 2026-11-13); completed `tu_linh_dai_tran` (`great-projects.md` `#49` F4) lifts city `settled_density_cap` by `+0.30 · (1 − 1/(1 + 0.5(1+R)))` |
 | linh_thach_max | int | 80 / 600 / 5,000 / 40,000 / 300,000 | data file (`events_budgets.json`) | The renter's realm budget |
 | rent_frac, buy_seasons | float, int | 0.02, 40 | data file *(guess)* | Rent share and purchase multiple |
 | D_residence | float | 0.6–1.8 | calculated (B) | The residence's stacked density |
 | npc_settled_share | float | 0.85 | data file (user decision) | Share of NPCs living in settlements and sect grounds |
 | settle_weight | int | city 8, town 4, sect hall 4, market 3, village 1 | data file *(guess)* | How settled NPCs spread |
 | npc_wild_pick_top | float | QR 0.25, FE 0.15, CF 0.08, NS 0.04, DT 0.02 | data file (0.25 user decision; the realm ladder a guess) | Outside NPCs pick among the best share of spots for their root in their region; narrower and better as realm rises |
-| grade, max_grade | int | 1–5; village 2, town and sect hall 3, market and city 4, sect seat 5 | calculated; data file *(guess)* | Residence grade; the best a place kind offers |
+| grade, max_grade | int | 1–5; village 2, town and sect hall 3, market and city 4, sect seat 5 | calculated; data file *(guess)*; `great_projects` | Residence grade; the best a place kind offers (completed `tinh_that` lifts `max_grade` by `+1` at Stage 1 / `+2` at Stage 2, capped at `5`, honoring `grade_realm_min`, `great-projects.md` `#49` Rule 3) |
 | furnish_per_grade | float | 0.05 | data file *(guess)* | Layer 1 density a residence's furnishing adds per grade |
 | grade_realm_min | int | grade 4 Core Formation, grade 5 Nascent Soul | data file *(guess)* | Least realm to rent or buy the top grades |
 
@@ -1187,6 +1191,7 @@ late in life; that shifts how many reach Nascent Soul and Hóa Thần (about 27 
 | Debug Terminal (#36), Game UI (#37), Guidance (#35) | Soft | The map, stat blocks with each layer's line, the known map, herb fit lines | `#36` Approved (`debug-terminal.md`), `#35` Designed (`guidance-layer.md`), `#37` UX specs |
 | Balance Harness (#33) | Hard | Map targets on the one map; the Realms re-run with the uncapped match | Approved (`design/gdd/balance-harness.md`) |
 | Map build and map check (new tool) | Hard | Index images (fine map and tiles) to the stored map: tile mixes (rule 2) and Formulas C; map targets | Prototype generator: `tools/design/map/continent_gen.py` |
+| Great Projects (#49) | Soft | Place kinds, tiles, features, spirit veins, routes, Layer-2 `ΔD2u`/`ΔD2p`/`Δs_2` (B), `c_t`/coastal & river port speed & `η` (D), `h[d_t]` (E), `fit'` (G), non-`linh_thach` reserve drain cut (I), `ΔD_scar`, `settled_density_cap` & `max_grade` (M), near-map stage sprite swap & far-map inked emblem | Approved (`design/gdd/great-projects.md`); lists this system |
 
 **Bidirectional check.** Realms, Character Stats, Quests, Heavenly Tribulation and the Đạo Đồ list this system.
 **Spiritual Roots, Combat and the Item Database do not**, so a back-reference row is added to each when this GDD is
@@ -1205,6 +1210,9 @@ finished (with the user's approval). Realms' existing rows also need wording for
 - **Talismans** (`#18`, Approved, `design/gdd/talismans.md` Rule 5 & F7): `suc_dia` (Earth-Shrinking, T2) piecewise `α = clamp(rem / Δt_boost(k), 0.0, 1.0)` cutoff at `2.0` boosted seasons in Formula D; `an_than` (Concealment, T1) piecewise `m_conceal(s) = 0.50` for stretches `s ≤ 3` in Formula E; combined departure evaluation Formula D → Formula E, `p_keep` RNG draw order **(1) `suc_dia` → (2) `an_than`**, and universal multi-stack deduction order (`bound: true` → smallest `origin_market` → lowest `item_id`).
 - **Spirit Beasts & Spirit Insects** (`#19`, Approved, `design/gdd/spirit-beasts.md` Rule 6 & OQ #2): single highest eligible (`injured_seasons == 0` AND `loyalty >= loyalty_min`, Active or Benched) `mount` `travel_speed_pct` (`+15..+55`, non-stacking) feeds Formula D via `StatSheet.build()`, and owned beasts relocate automatically on `travel()`, `teleport()`, and `blink()`.
 - **Market & Spirit Stone Economy** (`#20`, Approved, `design/gdd/market.md` Rule 3 & OQ #3h): `Market.ensure_stock` fires on `travel()`, `teleport()` (after `player.location_id = dest_id`), and `blink()` (after `player.location_id = dest_id`), alongside `new_game`/`rebirth`/`succeed_heir()` and post-`_check_secret_realm_transitions()` in `_pass_season`, via `ADR-0002` `game_seed`-keyed RNG.
+
+**Back-links written 2026-12-03** (`#49` Approved):
+- **Great Projects** (`#49`, Approved, `design/gdd/great-projects.md` Rules 1–6, F4): dedicated 1-per-place monument slot (`2–5` named stages at launch + uncapped Refinement Tiers `R ≥ 1`), near-map stage sprite swap (`assets/map/places/stages/manifest.json`), far-map inked emblem at Stage `N_k`, Layer-2 `ΔD2u`/`ΔD2p`/`Δs_2` (Formula B), terrain `c_t`/coastal & river port speed & `η` (Formula D), `h[d_t]` hazard cuts (Formula E), `fit'` uplift (Formula G), non-`linh_thach` reserve drain cut (Formula I), `ΔD_scar` cut, and `settled_density_cap` / `max_grade` lifts (Formula M).
 
 ## Visual/Audio Requirements
 
@@ -1288,6 +1296,7 @@ finished (with the user's approval). Realms' existing rows also need wording for
 | `design/gdd/market.md` | `#20` (**Approved**): Rule 3 & OQ #3h `Market.ensure_stock` triggers on `travel()`, `teleport()`, `blink()`, `new_game`/`rebirth`/`succeed_heir()`, and post-`_check_secret_realm_transitions()` in `_pass_season` |
 | `design/gdd/formations.md`, `design/gdd/cave-abode.md` | `#17` & `#47` (**Approved**): Tụ Linh Trận home gathering array (layer-1 upkept work, cost, density bonus, upkeep); supersedes `design/quick-specs/luyen-khi-and-tran-phap.md` |
 | `design/gdd/progression-edges.md` | `#11` (**Designed**): Rule 7 & F4 Channel 3 `co_duyen_pct` discovery multiplier (`m_disc`, `p_detect_eff`) in Formula F |
+| `design/gdd/great-projects.md` | `#49` (**Approved**): Rule 31 & Formulas B/D/E/G/I/M dedicated monument slot, near-map stage sprite swap (`manifest.json`), far-map inked emblem, Layer-2 `ΔD2u`/`ΔD2p`/`Δs_2`, `c_t`/coastal & river port speed/`η`, `h[d_t]`, `fit'`, non-`linh_thach` reserve drain cut, `ΔD_scar`, `settled_density_cap` & `max_grade` |
 | `design/gdd/systems-index.md` | #43 Regional Economy & Trade (the contract's reader), #26 Sects, #17 Formations, #37 Game UI (art style open) |
 | `assets/data/world_generation.json`, `crafting_formations.json`, `items_herbs.json` | Replaced travel keys; formation upkeep becomes seasonal; new herb climate keys |
 | `src/gameplay/world/world_generator.gd`, `world_db.gd`, `src/gameplay/session/game_session.gd` (travel), `formations.gd`, `market.gd`, the terminal views | Code the rework touches |

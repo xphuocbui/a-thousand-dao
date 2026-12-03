@@ -55,7 +55,7 @@
 #   in any other shape is reported as unsupported layout, with its number.
 
 version: 1
-last_updated: "2026-12-02"
+last_updated: "2026-12-03"
 
 # ─── ENTITIES ────────────────────────────────────────────────────────────────
 # Named game-world objects: enemies, NPCs, characters, factions, bosses.
@@ -371,11 +371,12 @@ formulas:
     variables:
       - E
       - dao_offer_size
-    output_range: [1, 3]
-    expression: "offer = first min(dao_offer_size, |E|) of a uniform Fisher-Yates shuffle of E; E = qualified, not yet glimpsed Daos"
-    notes: "One draw per entry offered; reproducible from the seed. Output range is [1, dao_offer_size] (1-3 at the default)."
+      - offer_bonus
+    output_range: [1, 4]
+    expression: "offer = first min(dao_offer_size + offer_bonus, |E|) of a keyed Fisher-Yates shuffle of E (generic) or pinned preferred_ways/preferred_category followed by keyed fill (themed); E = qualified, not yet glimpsed Daos"
+    notes: "Zero draws on session.rng; reproducible from seed. Generic uses dao_offer:<seed>:<cid>:<slot>; themed pinning (Way Trials, Way-attuned dao_slip, Lineage Heritage Stories with offer_bonus=1) pins eligible preferred_ways/preferred_category first via dao_offer_themed:<seed>:<cid>:<slot>:<theme> while strictly obeying meets_requirement(). Output range is [1, dao_offer_size + offer_bonus] (1-3 default, up to 4 with Lineage offer_bonus=1)."
     added: 2026-11-05
-    revised: 2026-11-06
+    revised: "2026-12-03"
   - name: npc_dao
     status: active
     source: design/gdd/dao.md
@@ -734,11 +735,11 @@ formulas:
       - A_r
       - R_a
       - R_b
-    output_range: "E in (0, 1); live 2026-12-01 Option A measured anchors [1000.0, 21378.797, 43346.86, 65443.402, 87781.361] (illustrative test anchors 1000/5400/9800/14200/18300)"
+    output_range: "E in (0, 1); live 2026-12-03 k_max=416 measured anchors [1000.0, 21483.988, 43525.128, 65567.805, 87704.369] (illustrative test anchors 1000/5400/9800/14200/18300)"
     expression: "E = 1/(1+10^((R_b-R_a)/400)); A_0 = 1000; A_r (r >= 1) measured by ladder_calibration"
-    notes: "Power Rankings Formulas A. Revised 2026-12-01 (ADR-0015 OQ3 Option A recalibration at calibration_fights=800/calibration_probe_fights=80 + struck-answers-ward per_pulse: 2 refresh over Locked Ruling A4 Option B U[4]=1758.33 & BLOCK_UNIT[4]=48.181, data_version e7b92e27924224a1, health_elo 2089.448): true Elo, realm steps 20,378.8 / 21,968.1 / 22,096.5 / 22,338.0 (0 saturation errors across 2,560 gaps; cast_ratings.json asset_digest 30aafe32abc10e53, 0/1,769 off-top clipping, 3/1,769 R2 off-bottom at 19,075.8; OQ 10 closed)."
+    notes: "Power Rankings Formulas A. Revised 2026-12-03 (k_max=416 ladder widening over 2026-12-01 ADR-0015 OQ3 Option A calibration at calibration_fights=800/calibration_probe_fights=80 & Locked Ruling A4 Option B U[4]=1758.33 & BLOCK_UNIT[4]=48.181, data_version bbb503143e78d83c, health_elo 2187.62): true Elo, realm steps 20,484.0 / 22,041.1 / 22,042.7 / 22,136.6 (4,160 rung gaps, 0 saturation errors; cast_ratings.json 1,769 entries, 0/1,769 clipping across all 5 realms; OQ 10 closed)."
     added: 2026-11-14
-    revised: "2026-12-01"
+    revised: "2026-12-03"
   - name: panel_base
     status: active
     source: design/gdd/power-rankings.md
@@ -782,11 +783,11 @@ formulas:
       - calibration_probe_fights
       - prior_games
       - S
-    output_range: "live 2026-12-01 rung gaps 21.3-348.4 Elo (56.0-149.1 near typical; illustrative 200-280); health_elo 2,089.448 (illustrative ~3,000)"
+    output_range: "live 2026-12-03 rung gaps 62.7-140.8 Elo within +/-32 rungs of typical (up to 706.4 in k_max=416 tails; illustrative 200-280); health_elo 2,187.62 (illustrative ~3,000)"
     expression: "gap_{r,k} = 400*log10(s'/(1-s')), s' = (S + prior_games*0.5)/(N + prior_games); L_{r,k+1} = L_{r,k} + gap; A_{r+1} = panel_base search of typical r+1 on ladder r; health_elo = gap(health x1.2)/log10(1.2)"
-    notes: "Power Rankings Formulas C; export tool, once per data version; fails when an adjacent-rung share is above 0.99. Live 2026-12-01 Option A calibration (data_version e7b92e27924224a1, rung_div = 32, k_max = 256, calibration_fights = 800, calibration_probe_fights = 80): 2,560 rung gaps, 0 saturation errors, ladder spans R0 -27,185.2..28,074.9 through R4 64,055.5..109,683.6."
+    notes: "Power Rankings Formulas C; export tool, once per data version; fails when an adjacent-rung share is above 0.99. Live 2026-12-03 k_max=416 calibration (data_version bbb503143e78d83c, rung_div = 32, k_max = 416, 833 rungs/realm, calibration_fights = 800, calibration_probe_fights = 80): 4,160 rung gaps, 0 saturation errors, ladder spans R0 -32,582.4..45,551.2 through R4 59,744.2..122,739.27 (0/1,769 cast clips)."
     added: 2026-11-14
-    revised: "2026-12-01"
+    revised: "2026-12-03"
   - name: offset_update
     status: active
     source: design/gdd/power-rankings.md
@@ -2153,12 +2154,13 @@ formulas:
     variables:
       - V_q0
       - band_edges
+      - V_lo
       - D_cal
     output_range: tier [1, 6]
-    expression: "tier = 1 + #(pill_band_edges < V_q0); D_min = max(band floor, 0.05*D_cal); plan_ref = D_cal*(1 + dk*(c_ref-1)); price/stock by RET Formulas D, E"
-    notes: "Trade Goods Formula E. ~15 classes (pill 1-5, artifact 1-6, talisman ~1-4). pill dk 0.05 s_cap 3 c_ref 1.5 eps 0.7 P 0.6/1.8/2.5 delta 1.15; talisman 0.03/3/1.5/0.7 0.6/1.8/2.5 1.20; artifact 0.01/6/2.0/0.6 0.7/1.6/2.2 1.10 (guesses). Amends RET rule 4 (pending #43 revision)."
+    expression: "tier = 1 + #(pill_band_edges < V_q0); D_min = max(V_lo[tier], 0.05*D_cal); plan_ref = D_cal*(1 + dk*(c_ref-1)); price/stock by RET Formulas D, E"
+    notes: "Trade Goods Formula E. ~15 classes (pill 1-5, artifact 1-6, talisman ~1-4). V_lo[tier] = [1, 10, 25, 40, 50, 60] (economy.json:crafted.v_lo, recalibrated 2026-12-03 from band floors [1, 20, 150, 1500, 8000, 60000] to unpin sparse high-tier classes). pill dk 0.05 s_cap 3 c_ref 1.5 eps 0.7 P 0.6/1.8/2.5 delta 1.15; talisman 0.03/3/1.5/0.7 0.6/1.8/2.5 1.20; artifact 0.01/6/2.0/0.6 0.7/1.6/2.2 1.10 (guesses). Amends RET rule 4 (pending #43 revision)."
     added: 2026-11-14
-    revised: ""
+    revised: "2026-12-03"
   - name: craft_plan
     status: active
     source: design/gdd/trade-goods.md
@@ -4790,6 +4792,63 @@ constants:
     notes: "Retired 2026-11-05: npc_dao power_mult is now points_total / (points_total - P_npc), power-neutral, so no separate maximum exists."
     added: 2026-11-05
     revised: 2026-11-05
+  - name: AVATAR_MAX_WAYS
+    status: active
+    source: design/gdd/dao.md
+    referenced_by:
+      - design/gdd/dao.md
+      - design/gdd/character-stats.md
+      - docs/architecture/adr-0016-the-way-94-way-graph-loader.md
+    value: 5
+    unit: Ways per life (R15b)
+    notes: "DaoWay.AVATAR_MAX_WAYS: opening Phan Than Dao's capstone The Avatar Walks (R15b) raises the per-life Way cap from BASE_MAX_WAYS (4) to 5 via the dedicated 'avatar' glimpse slot key."
+    added: 2026-12-03
+    revised: ""
+  - name: AVATAR_STAT_SCALE
+    status: active
+    source: design/gdd/dao.md
+    referenced_by:
+      - design/gdd/dao.md
+      - design/gdd/character-stats.md
+      - docs/architecture/adr-0016-the-way-94-way-graph-loader.md
+    value: 0.5
+    unit: stat-line scale factor (R15b)
+    notes: "DaoWay.AVATAR_STAT_SCALE: stat-line multiplier applied to the R15b 5th Way (Character.avatar_way_id) across StatSheet, add_mods_numeric(), and add_mods_combat(), while its Effects and capstones remain at full effect."
+    added: 2026-12-03
+    revised: ""
+  - name: dao_slip_resonance_points
+    status: active
+    source: design/gdd/dao.md
+    referenced_by:
+      - design/gdd/dao.md
+      - design/gdd/item-database.md
+    value: 1
+    unit: Dao Do skill point (first resonance per Way)
+    notes: "First time a player studies a Way-attuned dao_slip whose way_id is already held (tracked via persistent EventStore flag dao_slip_res:<way_id>), grants +1 tree_points (TreasureEffects._use_dao_slip())."
+    added: 2026-12-03
+    revised: ""
+  - name: dao_slip_resonance_tu_vi_share
+    status: active
+    source: design/gdd/dao.md
+    referenced_by:
+      - design/gdd/dao.md
+      - design/gdd/item-database.md
+    value: 0.15
+    unit: fraction of stage_cost (repeat resonance)
+    notes: "Repeat study of a Way-attuned dao_slip whose way_id is already held grants 0.15 * stage_cost tu vi (plus dao_slip_resonance_tam_ma) via TreasureEffects._use_dao_slip()."
+    added: 2026-12-03
+    revised: ""
+  - name: dao_slip_resonance_tam_ma
+    status: active
+    source: design/gdd/dao.md
+    referenced_by:
+      - design/gdd/dao.md
+      - design/gdd/item-database.md
+    value: -5
+    unit: tam ma delta (repeat resonance)
+    notes: "Repeat study of a Way-attuned dao_slip whose way_id is already held reduces tam ma by 5 alongside dao_slip_resonance_tu_vi_share."
+    added: 2026-12-03
+    revised: ""
   - name: vitality_floor
     status: active
     source: design/gdd/canh-gioi.md
@@ -7110,11 +7169,11 @@ constants:
     source: design/gdd/power-rankings.md
     referenced_by:
       - design/gdd/power-rankings.md
-    value: 256
+    value: 416
     unit: rungs either side of typical
-    notes: "Power Rankings Formulas B; 256 live (was 192 in 2026-11-14; illustrative 32); x1/256 to x256 at rung_div 32."
+    notes: "Power Rankings Formulas B; 416 live (833 rungs/realm, x1/8,192 to x8,192 at rung_div 32; was 256 in 2026-12-01 and 192 in 2026-11-14; illustrative 32)."
     added: 2026-11-14
-    revised: "2026-11-29"
+    revised: "2026-12-03"
   - name: rankings_probe_fights
     status: active
     source: design/gdd/power-rankings.md

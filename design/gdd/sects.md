@@ -115,7 +115,7 @@ nothing in this paragraph fixes a number.
    Map's price, and each level above costs ×2 more again (Provinces rule 9). Holdings prices production buildings and
    granaries, Trade logistics buildings and market halls (which set a province's market access, Regional Economy &
    Trade Formula A), Military warding walls, Institutions cultivation buildings and great-project stages. Tracks stay
-   sect-wide levels.
+   sect-wide levels. Great Projects (`design/gdd/great-projects.md` `#49`) price every stage and Refinement Tier off Institutions (`free_level = ceil(I / 2)`, F2); NPC sects allocate up to `gp_invest_share` (`0.25`) of funded non-mission track `invest` (`WorldMoney._treasury_rule`, zero double-burn) into their active Shared Construction Pool, bill Upkept monument upkeep last in `SectWorks.upkeep` (`ADR-0008` D7), and collect conserved `great_project_fee` outsider access revenue.
 10. **Treasury.** Income is the sect's share of production and trade after its vassals' tribute, plus tribute from
     vassals, plus a fee on the missions posted on its boards. Mission rewards are paid by the **client** (towns,
     merchants, villages, out of the production the sect does not collect); the sect keeps a fee (user decision 2026-11-14).
@@ -531,7 +531,7 @@ The treasury formula is defined as:
 `Inc = Inc_mine + Inc_goods + Inc_tariff + tf · trade_mult · share_s · Turn_m + Σ trib_in + fee · Σ board_cash` · `tf = tf0 + tf_step · Tax` · `share_s = V_own[s] / Σ_{s' in m} V_own[s']`
 `Cost = Σ_r n_r · stip_r − kind + (1 − goods_frac) · (Σ upkeep + works_due) + trib_out + war_cost + draw` · `draw = draw_mult · stip_head` *(cash only, user decision 2026-11-14: the in-kind share of stipends, upkeep and works is paid from collected goods and shows only as lower `Inc_goods`, so it is not also a cost)*
 `R = 4 · Cost` · `invest = max(0, Tr + Inc − Cost − R) · inv_frac` · `Tr' = Tr + Inc − Cost − c_inv · invest` · `c_inv = inv_miss + (1 − inv_miss) · (1 − goods_frac)`
-*(Regional Economy & Trade Formula H, design-review 7, user decision 2026-11-14: `invest` is the only spender of a treasury's surplus. `inv_miss` (0.5) of it is posted as missions from the treasury, with no mission fee on the sect's own board; the rest goes to the track F19 picks, where the `goods_frac` share is met in kind from collected goods, lowering `Inc_goods`, and only the cash half leaves the treasury. So `Tr'` subtracts the cash share `c_inv` (0.75), not all of `invest`. A player head cannot take missions from their own sect's treasury.)*
+*(Regional Economy & Trade Formula H, design-review 7, user decision 2026-11-14: `invest` is the only spender of a treasury's surplus. `inv_miss` (0.5) of it is posted as missions from the treasury, with no mission fee on the sect's own board; the rest goes to the track F19 picks, where the `goods_frac` share is met in kind from collected goods, lowering `Inc_goods`, and only the cash half leaves the treasury. So `Tr'` subtracts the cash share `c_inv` (0.75), not all of `invest`. A player head cannot take missions from their own sect's treasury. When a sect holds an active `"funding"` Great Project [`great-projects.md` `#49` Rule 7, F3], `WorldMoney._treasury_rule` allocates `npc_alloc ≤ gp_invest_share (0.25) · funded_track` bounded by its already-clamped `burned` cash leg — splitting `gp_cash` into `"burn_great_project"` and `burned − gp_cash` into `"works"` with zero double-burn, and passing `t.track − npc_alloc` to `SectWorks.build_best` & `SectEconomy.invest`.)*
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
@@ -546,7 +546,7 @@ The treasury formula is defined as:
 | fee | float | 0.20 | data file | The sect's fee on missions posted on its boards, paid by the client on top of the reward |
 | board_cash | float | ≥ 0 | F12 | Cash paid out on the sect's boards this season |
 | n_r, stip_r | int | stip 3 / 20 / 50 / 325 / 2,500 | World DB; built (yearly ÷ 4) | Members and stipend by realm |
-| works_due | float | ≥ 0 | Travel & Map Formula L (`works_upkeep_due_lt`) | Upkeep of layer-2 works |
+| works_due | float | ≥ 0 | Travel & Map Formula L (`works_upkeep_due_lt`) | Upkeep of layer-2 works plus Upkept Great Projects (`#49`, billed last in `SectWorks.upkeep` after `production, logistics, society, cultivation` per `ADR-0008` D7, splitting GP cash into `"burn_great_project"` and ordinary works into `"works_upkeep"`) |
 | kind, goods_frac | float | ≥ 0; 0.5 | Regional Economy & Trade Formula I (`kind_stipend`), Formula C | Stipends paid in goods (pills and herbs), and the share of upkeep and works met in kind; neither is cash |
 | war_cost | float | ≥ 0 | F9 | Cost of a war season |
 | R | float | ≥ 0 | calculated | One year's reserve; the Thriving test |
@@ -693,7 +693,7 @@ The war_strength formula is defined as:
 |----------|------|-------|--------|-------------|
 | p_r | int | 1 / 8 / 60 / 400 / 3,000 | data file (starts equal to `income_realm_scale`) | Power of one member of each realm |
 | mil_mult | float | ≥ 1 | F2 | Military |
-| def | float | 1.2 in the defender's seat region, else 1 | data file | Formations bonus |
+| def | float | 1.2 in the defender's seat region, else 1 (up to <1.28 / <1.08 with `ho_thanh_dai_tran`) | data file; `great_projects` | Formations bonus (`1.20` seat region / `1.00` non-seat border region); completed intact `ho_thanh_dai_tran` (`great-projects.md` `#49` Rule 3, F4) adds `+0.08 · (1 − 1/(1 + 0.5(1+R)))` (taking `max` per region) |
 | lv | float | 0.25 | data file | Levy share of a vassal's strength |
 | loy_f | float | Loyal 1; Restless 0.5; Defiant 0 | data file | How much of the levy comes |
 | S_v | float | > 0 | F8 | Each vassal's own strength |
@@ -791,7 +791,7 @@ replacement, seeded
 **Contribution** is priced at about 1 per linh thạch of market value in the sect's stock (manuals, pills, treasures),
 and it never converts back to linh thạch. A gift to the sect earns 0.5 contribution per linh thạch, with goods valued at
 the sell ratio (0.6), so buying contribution is never cheaper than the market. The client pays `cash · (1 + fee)`
-and the fee goes to the sect (F3).
+and the fee goes to the sect (F3). Completed `tang_kinh_cac` (`design/gdd/great-projects.md` `#49` Rule 3, F4) adds `+1.0 · (s + ln(1+R))` Institutions-level equivalent (`max` per sect) to sect manual stock refill & mission-board breadth; player pledges to a sect's Great Project earn `gp_cp_per_lt = 0.5` contribution/LT **strictly for members of `holder_id`** (`0` for non-members, `#49` F3).
 
 **Output Range:** cash up to Kết Đan matches the built income. Above it, cash is at most 10 % of the board sect's
 income, so high-realm players earn most of their pay as contribution and seek great sects' boards.
@@ -1220,6 +1220,7 @@ earns contribution faster than a sect's stock refills). Each needs the 400-seaso
 | Đạo Đồ (new, 2026-11-25) | Soft | `lineage.tree_route` (2-4 notable ids) that NPC build generation prefers for a sect's members | Owed (`dao-do.md`) |
 | NPC Build Generation (#24) (new, 2026-11-25) | Soft | `npc-builds.md` Rules 2b & 5e: `scripture_pavilion` ordering before `_step_random_fill`/`_intake`, Rule 20b `lineage` & `tree_route` execution, and `khach_khanh` skip | Designed (`npc-builds.md`) |
 | Travel & Map (#25) (density, new 2026-11-25) | Soft | `seat_array_density` added to the seat place's density (rule 3a, F22) | Owed |
+| Great Projects (#49) | Soft | `free_level = ceil(I / 2)` (F2), `npc_alloc` bounded inside `_treasury_rule`'s clamped `burned` & `works_due` last-priority billing in `SectWorks.upkeep` (`ADR-0008` D7) (F3), `ho_thanh_dai_tran` `def` lift (F8), `tang_kinh_cac` Institutions equivalent & member-only pledge `cp_gain` (F12), `St`, `open_out[1..4]`, `great_project_fee` | Yes (`great-projects.md` lists `#26`) |
 
 **Back-links:** Realms (`canh-gioi.md`), Combat (`combat.md`), Quests, Cultivation Techniques and Item Database already list Sects.
 *(Amended 2026-11-25.)* Character Stats now needs a line: Sects reads realm and, for no-lean sects, one talent
@@ -1227,7 +1228,7 @@ earns contribution faster than a sect's stock refills). Each needs the 400-seaso
 NPC Relationships, Đạo Đồ, Travel & Map and Character Stats (rows marked "Owed" above). *(All seven written
 2026-11-25.)* **Back-link 2026-11-25:** World Generation (#27, rules 8a, 16, 16a; Formulas F, G) draws its random
 members under rule 20c's admission and `recruit_by`, places the moved seats (rule 3a) and sizes their founder's arrays
-(F22 here = its Formula G).
+(F22 here = its Formula G). **Back-link 2026-12-03:** Great Projects (`#49`, `design/gdd/great-projects.md` Rules 7–10, F1–F5, F8, F12) records `npc_alloc` inside `WorldMoney._treasury_rule`, `SectWorks.upkeep` last-priority billing (`"burn_great_project"` / `"works_upkeep"`), `ho_thanh_dai_tran` F8 `def` lift (`1.20` seat / `1.00` non-seat, `max` per region), `tang_kinh_cac` F12 Institutions equivalent (`max` per sect), member-only pledge `cp_gain`, and conserved `great_project_fee` outsider revenue.
 
 ## Acceptance Criteria
 

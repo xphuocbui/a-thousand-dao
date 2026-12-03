@@ -1,58 +1,30 @@
 # The Way (Đạo)
 
-> **Status**: In Review (design-review 2026-11-10: NEEDS REVISION, 1 blocking; findings and user answers applied the same day, see `reviews/dao-review-2026-11-10.md`; re-review: confirming re-review 2026-11-10 (NEEDS REVISION) answered and fixed the same day, see `reviews/dao-rereview-2026-11-10.md`)
-> **Author**: user + Claude
-> **Last Updated**: 2026-11-10 (graph Ways, Effects and arts, consolidated catalogue: revision in progress, needs a fresh /design-review)
-> **Last Verified**: 2026-11-10
+> **Status**: Approved (R2 full /design-review APPROVED 2026-12-03, 0 blocking; code/data parity fixes B1/B2/R7/N2 landed 2026-12-03; review log design/gdd/reviews/dao-review-log.md)
+> **Author**: user + Claude (synced 2026-12-03 against `main` `d7528ec33` & `ADR-0016`)
+> **Last Updated**: 2026-12-03 (R2 full /design-review APPROVED; code/data parity fixes B1/B2/R7/N2 & doc hygiene sync applied)
+> **Last Verified**: 2026-12-03 (verified against `assets/data/dao.json`, `assets/data/combat_effects.json`, `assets/data/events_templates.json`, `assets/data/events_hooks.json`, `assets/data/events_stories.json`, `assets/data/items_treasures.json`, `assets/data/world_history.json`, `src/gameplay/dao/dao_way.gd`, and `ADR-0016`)
 > **Implements Pillar**: Pillar 1 (Your Dao, Your Name), Pillar 3 (Power Is Built, Not Given), Pillar 4 (Every Season Counts); touches Pillar 5 (A World That Remembers)
 
 ## Summary
 
-The Way (Đạo) is the system of Daos: Sword, Space, Time, Yin and Yang, and many more. A
-character glimpses a Dao through an event, picks it from three offered, and builds its graph
-of about 150 nodes, drawn in clusters like a Đạo Đồ land, with the same skill points that buy Dao marks,
-at a flat 2 points a node (Locked Ruling A1, 2026-11-29). Each stat node carries twice a single map node's
-value for twice the point cost (exact W/pt parity with the Đạo Đồ), so Ways win on unique Effects and capstones
-rather than 2× raw flat stats. A Dao defines builds with stat lines, Effects and several capstones (an art is rare), and
-NPCs from Core Formation hold Daos too. It exists because Pillar 1 wants distinct builds, and
-a Dao is the strongest way to tell two lives apart.
+The Way (Đạo) is the system of comprehended Daos (ngộ đạo): **93 shipped Ways** across 10 categories (from the 94-Way roster; `#83` ◇ *Binh Đạo* is archived whole pending a future mass-battle extension), built from the 12 Wave 1 Alpha flagship Ways, 12 Wave 2 Cast flagship Ways, and 69 Wave 3–6 Ways (`13,817` total nodes, `16,935` edges, `330` capstones, `1,722` unique Way Effects across `1,724` Effect nodes, and `1` rare Way Art). A character glimpses a Dao through organic world pulses, bespoke category lineage heritage stories, Way comprehension trials, or Way-attuned or unattuned Dao Slips (`dao_slip`), picks one from three offered (or four with a lineage `offer_bonus`), and builds its planar cluster graph of `147–158` nodes (band `110–170`, default `150`) with the same skill-point pool that buys Đạo Đồ Dao marks and Side-Tree ranks, at a flat `2` points a node (Locked Ruling A1, `dao_node_cost = 2`, `dao_premium = 1.0`). Each stat node carries twice a single Đạo Đồ node's W for twice the point cost (exact W/pt parity with `#10` Đạo Đồ; live priced mean `1.947–1.997 W/pt` vs `>= 1.86` floor), so Ways win on unique Effects, Track B/C combat rules, and build-defining capstones rather than 2× flat stat inflation. A life holds up to **4 Ways** (one glimpse per realm from Foundation Establishment), plus the sole **R15b** exception (*Phân Thân Đạo*'s capstone *The Avatar Walks*) unlocking a **5th Dao slot** at `0.5×` stat-line scaling. Core Formation+ NPCs hold at most one Dao (50% target roll on R2–R4, plus all **202** living Kết Đan+ Year-0 cast elders mapped deterministically to exact live canonical Ways: `133` Held + `69` Scripted Awakening).
 
-> **Quick reference** — Layer: `Feature` · Priority: `Alpha (provisional)` · Key deps: `Spiritual Roots (Linh Căn), Đạo Đồ, Character Stats, Modifier System, Effects System, Event Engine`; soft: `Cultivation Techniques, Realms & Bottlenecks, Combat (arts)`
+> **Quick reference** — Layer: `Feature` · Priority: `Alpha → Shipped 93-Way Catalogue` · Governing ADR: `ADR-0016` (`Accepted`) · Key deps: `Spiritual Roots (Linh Căn), Đạo Đồ (#10), Character Stats (#7), Modifier System (#40), Effects System (#41), Event Engine (#23), Combat / FightCore (#21, ADR-0015), Item Database (#13, dao_slip), Localization (#34)`; soft: `Cultivation Techniques (#9), Realms & Bottlenecks (#8), Heavenly Tribulation (#22), Quests (#31), NPC Builds (#24), Living World Tick (#28)`
 
 ## Overview
 
-The Way (Đạo) is the system of comprehended Daos (ngộ đạo): Sword, Space, Time, Yin and
-Yang, and many more. A Dao is not rolled into the root. An event gives a character a glimpse
-of one, and the character then builds it up by spending skill points on its graph: stat
-lines, Effects (rules) and capstones (keystones) that define the build; arts come from cultivation techniques, and a Dao holds one only rarely. A Dao is a specialisation the character pays for. Every node costs 2 of the same points that buy Dao marks
-on the Đạo Đồ (Locked Ruling A1, 2026-11-29); a stat node holds twice a single map node's W for twice the point
-cost (exact W/pt parity with Đạo Đồ `#10`), so Ways earn their points through unique Effects and build-defining
-capstones rather than raw 2× flat stat inflation. The root and the cultivation technique (công pháp)
-are prerequisites, never the source. One glimpse a realm caps a life at four Daos, and the
-points cap how deep each one goes. From Core Formation (Kết Đan), an NPC may hold one Dao,
-rolled abstractly like its breakthrough fate, so a Sword master or a Space god can exist in
-the world.
+The Way (Đạo) is the system of comprehended Daos (ngộ đạo): Sword, Space, Time, Yin and Yang, and 89 more shipped across **93 live Ways** in `assets/data/dao.json`. A Dao is never rolled into a character's spiritual root. Events, category lineage sanctums, Way comprehension trials, or Way-attuned or unattuned Dao Comprehension Slips (`dao_slip`) grant a glimpse of a Way, and the player builds its graph inside the 3rd `D1` tab of `DaoDoScreen` (`TAB_THE_WAY`) by spending shared Đạo Đồ skill points on stat lines, Effects (rules), Track B/C combat primitives, and capstones (keystones/enablers). Arts still come primarily from cultivation techniques (công pháp); across the 93 shipped Ways only **1** Way (`cam`, Cầm Đạo) holds a rare Way Art (*Song of Heaven's Pipes* / `song-of-heavens-pipes`).
 
-The system exists because Pillar 1 asks for more distinct builds, and the Way is where the
-strongest distinction lives: two lives with the same root and technique can diverge by Dao,
-and two lives with the same Dao can diverge by facet. It serves Pillar 3, since a Dao is
-built by choosing nodes, and Pillar 4, since the points come from levels and breakthroughs,
-which cost seasons. It also gives the 22 mutations moved out of the root (Spiritual Roots rule 16) a
-home, consolidated into broad Ways with new Daos beside them, each hosting several builds.
+A Dao is a specialisation the character pays for. Every node costs a flat **`dao_node_cost = 2`** from the single shared `Character.tree_points` pool (Locked Ruling A1, 2026-11-29); a stat node holds twice a single map node's W for twice the point cost (`dao_premium = 1.0`, exact W/pt parity with `#10` Đạo Đồ), so Ways earn their points through unique Effects and build-defining capstones rather than raw 2× flat stat inflation. Bought nodes are permanent (no player respec). One glimpse per realm from Foundation Establishment caps a normal life at **4 Ways**, with **Phân Thân Đạo**'s capstone *The Avatar Walks* (`R15b`) as the sole exception granting a **5th Dao slot** whose stat lines scale at `0.5×`. From Core Formation (Kết Đan), random NPCs roll at `50%` per realm (`npc_dao_chance = 0.5`) to hold one abstract Dao (`npc_dao_share = 0.25`, `power_mult = 1.330–1.333`), while Year-0 historical cast elders hold deterministic canonical Ways (`133` Held + `69` Scripted Awakening = `202` living Kết Đan+ cast on exact live Ways).
+
+The system exists because Pillar 1 asks for distinct builds, and the Way is where the strongest build distinction lives: two lives with the same root and technique diverge by Dao, and two lives on the same Dao diverge by facet and capstone. It serves Pillar 3 (power is built by deliberate node/capstone trade-offs against Đạo Đồ and Side-Trees), Pillar 4 (points come from levels and breakthroughs, which cost seasons), and Pillar 5 (glimpses, capstone purchases, and NPC/cast Dao comprehension are written as World Database history). It also gives the 22 mutations moved out of the spiritual root (Spiritual Roots rule 16) a permanent home inside broad Ways alongside newly authored Daos.
 
 ## Player Fantasy
 
-A Way is not given. One season, in a waterfall's noise or a dying master's last words, the character glimpses
-something larger than a technique: the turning of the four seasons, the loneliness of a sword, the patience of an
-old man fishing a cold river. Three Ways show themselves and one is taken. From then on the player owns a map of
-that idea, a constellation of small truths with a few great ones at its edges, and every node bought there feels
-like understanding, not bookkeeping: each step costs two points and buys a heavier stat mark leading toward
-rules and capstones no ordinary Đạo Đồ land can grant.
+A Way is not given. One season — in a sudden resonance atop a spirit peak (`ev_dao_glimpse_natural_pulse`), inside an ancient weapon-tomb or star-observatory sanctum (one of 10 category lineage stories), before a blade-split dewdrop at a Way trial (`ev_dao_trial_*`), or while studying a Way-attuned or unattuned jade **Đạo Giản** (`dao_slip`) — the character glimpses something larger than a technique: the turning of the four seasons, the loneliness of a sword, the patience of an old man fishing a cold river. Three Ways (or four at a lineage sanctum) present themselves in `WayGlimpseModal`, and one is taken. From then on the player opens `The Way` tab beside the Đạo Đồ and owns a planar constellation of small truths with great capstones at its outer rims; every node costs two shared points and moves the build toward rules no ordinary Đạo Đồ land can grant — unfolding a Domain (`Vực Đạo`), locking pre-fight Vows or Laws (`Thiền Đạo`, `Thiên Đạo`), stealing an enemy's art mid-fight (`Thâu Đạo`), or walking a fifth Dao through an Avatar (`Phân Thân Đạo`).
 
-Two lives with the same root and the same technique stop being the same person once their Ways differ, and two
-lives on the same Way part again at its capstones. The name a build earns (One Sword, Winter Never Ends, the Lone
-Angler) is the name the world remembers: a Sword master is a fact the World Database keeps, and NPCs who walked a Way
-before you are waiting in it.
+Two lives with the same root and the same technique stop being the same person once their Ways differ, and two lives on the same Way part again at its capstones. The name a build earns (*One Sword*, *Winter Never Ends*, *Within My Domain, I Decide*) is the name the world remembers: glimpses and capstones are logged in the World Database, and 202 named Kết Đan+ elders across the continent already walk — or awaken into — their own canonical Ways.
 
 ## Detailed Design
 
@@ -60,240 +32,181 @@ before you are waiting in it.
 
 **What a Dao is**
 
-1. **A Dao is a small graph, drawn to its theme** (user decision 2026-11-10, replacing the 20-node tree).
-   Each Dao (data: `dao.json`) has an id, a name with its Hán-Việt form, a requirement (rule 5), its
-   theme stats (rule 12) and 110–170 nodes (default 150), each with a position and its edges (user decision
-   2026-11-10: ×2–3 the earlier 45-node graph; the Sword pilot holds 158):
-   - the **start**: one node, given free at the glimpse;
-   - **roads**: a few travel nodes from the start into each facet, stat lines with the Way's road modifier;
-   - **five facets**: named sectors of the graph, each one face of the theme (rule 12), each holding several
-     **clusters** (figures of small nodes and notables, as on the Đạo Đồ) hung on its road nodes and
-     chained beyond them;
-   - the **capstones**: the Dao's keystones, 2–6 nodes (`dao_keystone_count`, default 5), usually one on a
-     short stem beyond each facet's outer cluster (user decision 2026-11-10: "why not all 3, if not more?").
+1. **A Dao is a planar cluster graph with its own unique outline** (`assets/data/dao.json`, `schema_version: 1`, governed by `ADR-0016`).
+   Each of the **93 shipped Ways** has a canonical `id` (stored in sorted ascending `id` order), Hán-Việt `name`, poetic `title` (*hiệu*), English `gloss`, `summary`, one of 10 canonical `category` IDs, `accent` hex colour, globally unique `silhouette` name (generated via `tools/design/dao/silhouette_lib.py` and compiled by `tools/design/dao/export_dao.py`), `req` (rule 5), `theme_stats` (rule 12), `facets` (exactly 5), and `110–170` nodes (`147–158` live, mean `148.57`, default `150`; total `13,817` nodes and `16,935` edges across all 93 Ways):
+   - the **start** (`start_id = 0`): one node, given free at the glimpse (`93` total);
+   - **roads**: `10` travel nodes per Way leading from the start into the five facets, always stat lines (`930` total);
+   - **five facets**: named sectors of the graph, each one face of the theme (rule 12), holding clusters of **small** stat nodes (`9,674` total) and **notable** nodes (`2,790` total);
+   - the **capstones**: the Dao's signatures, `2–6` per Way (`dao_keystone_min = 2`, `dao_keystone_max = 6`, default `5`; `330` total across 93 Ways: five Ways with 2, thirty-seven with 3, forty-seven with 4, three with 5, and `kiem` with 6), placed at BFS depth `>= 10` nodes (`11–14` live = `22–28` points at `dao_node_cost = 2`).
 
-   It is a graph drawn by hand with the Đạo Đồ kit and its authoring rules
-   (`design/research/dao-do-land-authoring.md`): roads carry clusters, a cluster joins at its nearest node,
-   notables come after two or three small nodes, figures are chosen for the theme. The Sword pilot fans five
-   facets upward from a start at the bottom (user: "actually looks pretty good"). **Each Dao gets its own
-   outline** (user decision 2026-11-11), still a cluster graph drawn with the kit; the Sword fan used by drafts
-   (Hỏa's on the Sword layout) is a placeholder. A silhouette of the Dao (a sword shape) was tried and dropped (user: "bad"). The data lint
-   requires that the graph is connected, that every node is reachable from the start, and that no two edges
-   cross. A node has
-   a kind (rule 3) and its content. Adding a Dao is a data change, never a rule change.
-2. **The catalogue holds broad Ways** (user decisions 2026-11-07 and 2026-11-10). It starts from the 22
-   mutations moved out of the root (Spiritual Roots rule 16: Lava, Gravity, Life, Poison, Mist, Sword,
-   Heavenly Thunder, Destruction, Death, Pill Fire, Spirit Farming, Refined Metal, Array, Soul,
-   Illusion, Stars, Space, Yin, Yang, Reincarnation, Taiji and Time), consolidated: a seed broad enough
-   to host several builds stays a Dao, and a narrow seed lives on as a facet of a broader one (Yin, Yang
-   and Taiji in one Yin and Yang Dao, for example). New broad Daos sit beside them. The Catalogue
-   section maps every seed to its Dao or facet, so none is lost. A seed's old effect (Pill Fire's
-   `alchemy_success`, Time's herb ageing) becomes nodes in the graph that holds it, under rule 4.
-3. **Four node kinds** (user decision 2026-11-10, consistency N4 and N11).
-   - **Stat line:** catalogue modifiers (Modifier System) on the stat sheet, with the Dao and node as
-     their source (Character Stats' provider interface), priced in W (Formulas D1). Small and road
-     nodes are always stat lines; a notable is a stat line, an Effect or (rarely) an art.
-   - **Effect:** one Effect record (Effects System rule 1) of tier `minor` or `major`, whose `hosts`
-     lists the Way. It is unpriced, like every Effect, and the facet slot table (rule 10) bounds how many
-     a Dao holds. Capstones and `major` Effects belong to one Dao; a `minor` Effect may come from a shared pool
-     that several Ways host (user decision 2026-11-10, review D-04). The Effect record names the Daos that host it
-     (`host_dao`, a list; Effects System rule 1). A character holds a shared `minor` once: buying it through a second
-     Dao is refused and names the Dao it came from, as for a rival (re-review D-R03). At most `dao_shared_minor_max`
-     (4) of a Dao's `minor` slots hold shared Effects (re-review D-R04). This replaces the earlier passive ability with its own W credit and `npc_effect`.
-   - **Art (rare):** an art in Combat's format (Combat rule 13), its damage parts typed (Combat Damage Types
-     rule 1) and its `more` sized in layer points (Modifier System rule 12). The hold on arts is lifted
-     now that Combat is designed, but **arts come from cultivation techniques (công pháp), not from the Way**
-     (user decision 2026-11-10): most Daos hold no art, a few hold one, and a Dao with two is an exception
-     the Catalogue names (rule 10 and Formulas D1 part 4). An art is bounded by Combat's art rules (its strength follows its
-     linh lực cost) and by the art slot it takes in a fight. An art's rider, if it has one, is an Effect
-     and counts as one `minor` in the slot table.
-   - **Capstone:** exactly one Effect of tier `keystone` or `enabler`, one of the Dao's signatures (rule 12),
-     paid for by what it closes (Effects System rule 14). It may also carry one rare modifier (Modifier
-     System rule 13: a Way capstone is a listed host) and stat lines. A character may hold several
-     capstones of one Dao. Two whose rules contradict are marked rival in the data (Effects System rule 13),
-     and only one of a rival pair can be bought.
-4. **No cap raises and no root factors.** A Dao's **stat lines** may not raise a cap that Character Stats still keeps
-   (the q-extras ceiling, the crit caps) or multiply the whole cultivation rate, lifespan or breakthrough chance;
-   breakthrough and heart-demon Effects are the one exception, below (re-review D-R01). Lifespan, herb
-   growth and alchemy now follow diminishing-return curves with no clamp (Character Stats rule 14, revised
-   2026-11-10), so a Dao's lines on them add through the curve like any other source. A stat line is an
-   additive modifier and is not a multiplier, but cultivation speed has no ceiling, so one Dao's
-   `cultivation_speed_pct` lines are held to `dao_rate_cap_pct` (10 %) by the lint (Formulas D1
-   part 5; user decision 2026-11-06). The cap is per Dao, so four Daos may give +40 %; AC-DAO-10 checks the gates
-   with the most Daos a life can hold (review D-11). Realms & Bottlenecks'
-   gate odds are calibrated without them, and re-running that calibration is the price of
-   adding one. Any breakthrough chance a stat line gives counts under the q-extras ceiling
-   (`q_extras_ceiling_pp`, 10 pp) and nowhere else: it is a separate q-extras source, not the
-   Đạo Đồ tree's contribution, so the tree's own curve (`tree_breakthrough_k`, Đạo Đồ Formulas F) neither
-   limits it nor is raised by it (user decision 2026-11-06). Realms & Bottlenecks lists the Way
-   among the q extras. **Effects** that change breakthrough or heart-demon odds (a riskier breakthrough for a
-   reward, rerolled odds, heart demon gain or decay) may go beyond that ceiling (user decision 2026-11-10, review
-   D-05): each such Effect carries a bot fixture (AC-DAO-29), and the Realms calibration is re-run with them
-   (Realms & Bottlenecks' recalibration open question).
-   **Cap shifts** (Đạo shared rule R14, user decision 2026-11-11; retired caps scrubbed 2026-11-29): stat lines still never raise a cap, but a
-   **capstone** may shift one of Combat's live caps (the crit multiplier, pierce, L5 on one hit, `cooldown_min`, the evade
-   cap, `soul_lockout` and the like; retired combat caps such as `resist_cap_pct` and `c_comp_cap` are never valid
-   targets). A Dao holds **at most one cap-shift
-   capstone**, and its `closes` must cost something the build feels. A capstone that writes a layer total
-   (R15d, Effects rule 6) is held to the same one per Dao. Like every Effect they stay unpriced until the game is
-   finished (Effects rule 4).
-5. **Requirement.** A Dao names what it needs from the root and technique: elements at a
-   minimum purity of `dao_req_purity_min` (30; user decision 2026-11-10, review D-12), a variant, or a technique
-   kind. The old mutation's parents are the natural
-   start (Lava: Fire and Earth). The requirement is checked at the glimpse (rule 6), not again.
+   On disk, `assets/data/dao.json` stores each Way's geometry, modifiers, and edges in compact pure-JSON packed strings (`nodes_pack`, `mods_pack`, `edges_pack`, with `node_count` and `edge_count` integrity fields) so `DataRegistry.load_dir()` passes pure-JSON validation, recursive `freeze()`, and `data.bin` snapshotting within `< 15 ms` load and `<= 4 MB` RAM (`ADR-0012`, `ADR-0016`). At runtime, `DaoWay` (`src/gameplay/dao/dao_way.gd`) decodes lazily into a thread-safe weak-cached CSR `PackedInt32Array` adjacency index without mutating frozen `GameData`. Both `tools/design/dao/lint_dao.py` and `DaoWay.validate_catalog()` verify connectivity, full reachability from `start_id`, zero edge crossings, `MIN_SPACING >= 0.6`, `GRAZE_THRESHOLD >= 0.25`, unique `silhouette`, and all Formulas D1 invariants. Adding a Dao is a pure data change, never a rule change.
+
+2. **The shipped catalogue holds 93 broad Ways across 10 categories** (expanded across 6 waves from the 94-Way roster: Wave 1 = 12 Alpha flagship Ways, Wave 2 = 12 Cast flagship Ways, Waves 3–6 = 69 remaining Ways via `tools/design/dao/waves/wave3.py`..`wave6.py`). The 10 canonical `dao.json` categories are `arms` (5), `arts` (11), `companion` (3), `craft` (3), `defense` (7), `element` (15), `heaven` (12), `life` (12), `rules` (15), and `soul` (10). **`#83` ◇ Binh Đạo** (*Thiên Quân Vạn Mã*) is the sole Way from the 94-Way roster excluded from `dao.json` and archived whole for a future mass-battle combat extension (since four of its five facets require mass-battle troops). All 22 mutations relocated from Spiritual Roots rule 16 live inside the 93 shipped Ways (see Catalogue seed mapping), and 100% of Way metadata and Effect names/summaries ship with bilingual VI/EN Tier-2 P0 localization overlays (`assets/data/l10n/{vi,en}/{dao,combat_effects}.json`).
+
+3. **Four node kinds** (`start`, `road`/`small`, `notable`, `capstone`):
+   - **Stat line:** catalogue modifiers (Modifier System) on the stat sheet with `StatSheet.KIND_WAY` and structured Breakdown source `"The Way: <way> — <node>"`, priced in W (Formulas D1). Start carries no mods; road (`930`) and small (`9,674`) nodes are always stat lines; of `2,790` notables, `1,395` are stat notables.
+   - **Effect:** one Effect record in the shared `assets/data/combat_effects.json` vocabulary (`2,188` total entries, of which `1,723` carry Dao hosting metadata — all `1,722` unique Way Effect names placed across `1,724` Effect/capstone nodes in `dao.json` with `0` legacy omissions, plus `1` Way Art rider *Song of Heaven's Pipes* — and `274` are out-of-fight `not_run: true` records). `hosts`/`host_dao` validation runs on unpacked `dao.json` node records (synthesized by `DaoWay._decode_packed_way()` and checked by `lint_dao.py` and `DaoWay.validate_catalog()`). Notable Effects have tier `major` (`465` live, `5` per Way) or `minor` (`929` live). Capstones and `major` Effects belong to a single Way; `minor` Effects may come from a shared pool up to `dao_shared_minor_max` (`4`) per Way (`2` shared minors live in `dao.json`: *Stand Fast* on `nghich`/`tho` and *Water Takes the Shape* on `thoi`/`thuy`). A character holds a shared `minor` once: buying a pure-Effect shared `minor` already held via another Way is refused and names the owning Way; if the node also carries stat lines, the duplicate Effect is suppressed while path traversal remains allowed (`ADR-0016` Decision 2).
+   - **Art (rare):** an art ID referencing `assets/data/combat_library.json` (packed in optional col-8 of `nodes_pack`), bounded by Combat rule 13 and the catalogue slot table. Across the 93 shipped Ways, **1** Way (`cam`, Cầm Đạo) carries 1 art (`song-of-heavens-pipes`, *Song of Heaven's Pipes / Thiên Lại Khúc* from `design/arts/part-dao.json`), well under `dao_art_share_max` (`20%`) and `dao_two_art_max` (`2`). Buying a Way art adds it to `DaoWay.held_arts(c, gd)` / available combat arts without forcing a loadout slot.
+   - **Capstone:** one Effect of tier `keystone` (`316` live) or `enabler` (`14` live), paid for by what its `closes` rules out (Effects System rule 14), plus optional stat lines and at most one rare modifier (`_RARE_STATS`). A character may hold multiple capstones of one Way unless they are mutually exclusive rivals (`100` capstones declare symmetric intra- or cross-Way `rivals` in `dao.json`).
+
+4. **No cap raises and no root factors.** A Dao's **stat lines** may never raise a cap that Character Stats keeps (`_FORBIDDEN_EXACT`: `resist_cap_pct`, `crit_cap_pct`, `crit_mult_cap`, `c_comp_cap`, `q_extras_ceiling_pp`, `evade_cap`, `pierce_cap`, `stack_cap`, `status_stack_cap` on stat lines, or whole-rate multipliers `cultivation_speed_mult`, `lifespan_mult`, `breakthrough_mult`, `root_mult`, `purity_mult`). Lifespan, herb growth, and alchemy follow diminishing-return curves with no clamp (Character Stats rule 14). One Dao's `cultivation_speed_pct` stat lines sum to at most `dao_rate_cap_pct` (`10.0%`; live maximum across all 93 Ways is **`7.20%`**). Any breakthrough chance from a Way stat line enters via `StatSheet.KIND_WAY` (`KIND_WAY != KIND_TREE`), routing cleanly into `other_breakthrough()` under the `10 pp` `q_extras_ceiling_pp` ceiling without inflating Đạo Đồ's `tree_breakthrough_k` curve. **Effects** that modify breakthrough or heart-demon odds may exceed that ceiling (each tested via bot fixtures, `AC-DAO-29`). **Cap shifts** (`R14`): a Dao holds **at most one cap-shift capstone** targeting a live Combat cap (`cooldown_min`, `soul_lockout`, crit multiplier, pierce, evade cap, etc.; retired caps like `resist_cap_pct` and `c_comp_cap` are forbidden), and at most one capstone that overwrites a layer total (`R15d`).
+
+5. **Requirement (`req`).** A Way declares its prerequisite checked **once at the glimpse** (`DaoWay.meets_requirement()`, never re-checked after unlock):
+   - `{}` (empty): **open Way** — **78** live Ways (far exceeding `dao_open_min = 6`).
+   - `elements`: all named base elements at purity `>= max(dao_req_purity_min, threshold)` (`30`) — e.g., `kim`, `moc`, `thuy`, `hoa`, `tho`, `doc` (`moc >= 30`), `ngoc` (`tho >= 30`), `thai_duong` (`hoa >= 30`), `vu` (`thuy >= 30`).
+   - `elements_any`: at least one named element at purity `>= 30` — `dan` (`moc >= 30` or `hoa >= 30`).
+   - `elements_at_least`: at least `count` of the 5 base elements at purity `>= purity` — `ngu_hanh` (`3` base elements at `>= 30`).
+   - `variants` / `variant`: owned derived variant at purity `>= 30` — `bang`, `hon_don`, `loi`, `phong`.
+   - `min_base_elements` / `tech_kinds`: supported in `DaoWay.meets_requirement()` for future or custom data.
+   Total gated Ways in shipped `dao.json`: **15**.
 
 **Gaining a Dao**
 
-6. **A glimpse opens a Dao.** An event effect `dao_glimpse` presents an offer of up to `dao_offer_size` (3, +1 per Effect source: Effects rule 16) Daos
-   the character qualifies for and has not glimpsed (Formulas D2). The player's pick is made
-   inside the effect, before it resolves, and the effect opens exactly that one Dao (Event
-   Engine, provisional contract). A glimpse
-   gives only the graph to look at: no points and no stats. At most `dao_glimpses_per_realm`
-   are given per realm, so a Dao stays an event in a life. Points already spent on Dao marks are
-   gone, so the Guidance Layer's Advisor tells the player, from the first realm that allows a
-   glimpse, that this realm's glimpse is still unused and that Dao nodes need unspent points (UI
-   Requirements; user decision 2026-11-06). The Way reserves nothing.
-7. **Points buy nodes.** A node is bought with the same skill points that buy Đạo Đồ
-   Dao marks (Đạo Đồ points, paid by Realms & Bottlenecks' levels and breakthroughs). Every
-   node costs a flat `dao_node_cost`, **2 points**, whatever it gives (Locked Ruling A1, 2026-11-29, raised from 1 to
-   give exact W/pt parity with Đạo Đồ `#10` so Ways win on unique Effects and capstones rather than 2× raw flat stats).
-   There is no separate currency and no study time (user decision 2026-11-05). A character buys a node only in a Dao it has glimpsed.
-8. **Order within a graph.** A node can be bought if it shares an edge with a
-   node already bought, as on the Đạo Đồ. Each capstone is placed so that every route to it is
-   long: the shortest path from the start to any capstone holds at least `dao_capstone_depth` (10) nodes (costing at
-   least `20` points at `dao_node_cost = 2`),
-   and the outer band has no roads, so it runs through clusters (the data lint checks the depth; 2026-11-10,
-   replacing "one whole branch and one node in each other branch"). A bought node is never refunded (as on the Đạo Đồ).
-9. **Glimpses cap the count, points cap the depth.** One glimpse a realm from Foundation
-   Establishment (rule 6) means at most one new Dao per realm: four in a life on the current ladder, Foundation
-   Establishment to Deity Transformation. How deep each goes is what the
-   character's points allow, and each point spent here is not spent on a Dao mark (user
-   decision 2026-11-05). No other rule limits the count or the depth, with one exception: **Phân Thân's capstone,
-   The Avatar Walks**, opens a **fifth Dao** at a real cost stated in its `closes` (Đạo shared rule R15b, user
-   decision 2026-11-11). Nothing else raises the count.
+6. **A glimpse opens a Dao (generic and themed pinning).** An Event Engine `"dao_glimpse"` effect (player-only; stripped from NPC resolution) or a Way-attuned or unattuned `dao_slip` treasure opens `GameSession.pending_way_glimpse` with up to `dao_offer_size` (`3`, plus any `offer_bonus` such as `+1` from Lineage Heritage sanctums) distinct eligible Ways rolled via `DaoWay.roll_glimpse_offer()` (Formulas D2, zero draws on `session.rng`):
+   - **Generic glimpse:** uniform keyed Fisher–Yates over `eligible_ways` (`dao_offer:<seed>:<cid>:<realm>` or `:avatar`).
+   - **Themed glimpse (`preferred_ways` / `preferred_category`):** pins matching eligible un-unlocked Ways (strictly obeying `meets_requirement()`) to the front (Card #1+) using keyed shuffle (`dao_offer_themed:<seed>:<cid>:<slot>:<theme>`) and fills remaining slots from the rest of `eligible_ways`.
+   - **Blocker & resolution:** `GameSession.pending_blocker()` prioritizes `life_over -> perk_pick -> way_glimpse -> event -> mercy -> none`, blocking turn actions until resolved via `GameSession.way_pick_glimpse(way_id)`. Picking an offered `way_id` unlocks the Way with its free `start_id` node, marks the active glimpse slot key (`str(realm_index)` or `"avatar"`) used, logs one `"dao_glimpse"` WorldDB event, and re-rates the player. Declining (`way_id == ""`) spends the slot key while leaving all offered Ways eligible in future realms. If `eligible_ways` is empty, the glimpse skips cleanly without spending the allowance (`AC-DAO-17`).
+   - **Allowance & Advisor:** At most `dao_glimpses_per_realm` (`1`) glimpse per realm from `dao_glimpse_realm_min` (`1`, Foundation Establishment); unused realm glimpses do not carry forward. The Advisor (`src/gameplay/session/advisor.gd`) surfaces `dao_glimpse_unused` while a realm's glimpse remains available.
 
-   **Nothing carries to a new life by default** (R15a, 2026-11-11). Only pieces of Luân Hồi (Memory of Lives) and
-   Sư (Pass the Lamp) pass on a small inheritance named in their records (one remembered technique, a lineage
-   bonus), reported when the character dies.
-10. **Stat nodes match the Đạo Đồ per point, and a facet's rules are bounded by slots.**
-    - **Stat nodes match Đạo Đồ W/pt (Locked Ruling A1, 2026-11-29).** At `dao_node_cost = 2` and `dao_premium = 1.0`,
-      a small or road node is worth `2.4 W` (`1.2 W/pt`, matching a 1-point map small node) and a stat notable `16 W`
-      (`8.0 W/pt`, matching a 1-point map notable). Each individual node is twice a single map node's size because it
-      costs twice as many points, so Ways compete on their unique Effects and build-defining capstones rather than
-      strictly dominating Đạo Đồ `#10` on raw flat stats. Formulas D1 lints every
-      stat-line node, not only the average, so the parity band holds for the nodes a player actually buys.
-    - **Effects and arts are bounded by the facet slot table** (user decision 2026-11-10, "Balanced";
-      Effects System rule 4 asks each host for one):
+7. **Points buy nodes from one shared pool.** Every Way node costs a flat **`dao_node_cost = 2`** from `Character.tree_points`, shared identically with `#10` Đạo Đồ (`1 pt/mark`) and Side-Trees (`1 pt/rank`):
+   $$\text{unspent} = \text{points\_total} - \text{open\_dao\_marks} - \text{side\_tree\_points\_spent} - \text{way\_points\_spent}$$
+   `SideTree.shared_point_budget()` incorporates `DaoWay.points_spent_total(c, gd)` so `D1 Points`, `GameQuery.dao_do()`, `GameQuery.side_trees()`, and `GameQuery.dao_ways()` always agree (`AC-DAO-08`). Allocation is atomic and all-or-nothing via `DaoWay.apply_allocations()` / `GameSession.way_apply(way_id, node_ids)`. There is no separate Dao currency and no study time.
+
+8. **Order within a graph & no respec.** A node can be bought only in a glimpsed Way when it shares an edge with an already-open node (or an earlier node in the same batch; `start_id` is owned free at the glimpse). Every capstone sits at BFS shortest-path depth `>= dao_capstone_depth` (`10` nodes / `20` pts; live shipped depth is `11–14` nodes = `22–28` pts). Bought nodes are permanent and never refunded by player action; the sole refund case is idempotent load-time data migration (`DaoWay.reconcile_character()` under `SAVE_VERSION = 3`) if a future patch removes a previously bought node or Way (`AC-DAO-13`, `19`, `24`).
+
+9. **4-Way Cap + R15b *Phân Thân* 5th Dao Slot.** On the 5-realm ladder (`0..4`), one glimpse per realm from Foundation Establishment (`1..4`) yields `BASE_MAX_WAYS = 4` Ways per life. The **sole exception** is **R15b**: opening *Phân Thân Đạo* (`phan_than`)'s capstone ***The Avatar Walks*** (*Hóa Thân Hành Thế*):
+   - Raises `DaoWay.max_ways(c, gd)` from `4` to `AVATAR_MAX_WAYS = 5`.
+   - Unlocks a dedicated once-per-life glimpse slot key `DaoWay.AVATAR_GLIMPSE_KEY = "avatar"` (usable once the current realm's normal glimpse is spent or once 4 Ways are held, via any glimpse event or `dao_slip`).
+   - Persists the chosen 5th Way ID in `Character.avatar_way_id` (additive `SAVE_VERSION = 3` field).
+   - Scales every stat-line modifier from `avatar_way_id` by **`AVATAR_STAT_SCALE = 0.5`** (`0.5×`) across all three `StatSheet` paths (`add_mods_to_sheet`, `add_mods_numeric`, `add_mods_combat`), while its Effects, capstones, and world triggers apply normally.
+
+   **Nothing carries to a new life by default** (`R15a`). Only specific inheritance records in *Luân Hồi Đạo* and *Sư Đạo* pass a bounded legacy noted on death.
+
+10. **Stat nodes match Đạo Đồ W/pt parity, and a facet's rules are bounded by slots.**
+    - **Stat nodes (Locked Ruling A1):** At `dao_node_cost = 2` and `dao_premium = 1.0`, every small or road node targets `2.4 W ± 20%` (`1.92–2.88 W` = `1.2 W/pt`) and every stat notable targets `16.0 W ± 20%` (`12.8–19.2 W` = `8.0 W/pt`), with priced mean `>= 1.86 W/pt` (`0.72 · 1.0 · 2.58`). Every one of the 93 shipped Ways passes (`1.947–1.997 W/pt` live).
+    - **Facet slot table** (linted per Way and across the full catalogue):
 
       | Where | `major` Effects | `minor` Effects | Arts | Stat lines |
       |---|---|---|---|---|
       | Each facet (its notables) | at most 1 | at most 2 | at most 1, and only as the Dao's art | the other notables and every small node |
-      | Start and roads | none | none | none | all |
-      | Each capstone (2–6) | — | — | — | one `keystone` or `enabler` Effect, plus optional stat lines and one rare modifier |
-      | Whole Dao | at most 5 | at most 10 | **0 as a rule; 1 rarely; 2 only as a named exception** | everything else |
+      | Start and roads | none | none | none | all (`start` has 0 mods) |
+      | Each capstone (`2–6`) | — | — | — | one `keystone` or `enabler` Effect, plus optional stat lines and at most one rare modifier |
+      | Whole Dao | at most 5 | at most 10 | **0 as a rule; 1 rarely (`cam`); 2 max named exception** | everything else |
 
-      **Arts are rare** (user decision 2026-11-10: "very rarely a Dao has an art, and even rarer more than
-      one; arts usually come from công pháp"). Across the catalogue, at most `dao_art_share_max` (20 %) of
-      Daos hold any art, and at most `dao_two_art_max` (2) Daos hold two. A Dao holds an art only when the
-      art is its theme's own (a Sound Dao's song, say) and no technique could carry it as well.
-      A facet's `major` Effect usually sits at its far end, so the facet pays off for going deep. An
-      art's rider counts as a `minor`.
-    - The extra should stop at the gates: rule 4 still holds and the gate odds read no power stat,
-      but a stat line that speeds cultivation or brewing could still shift them, so AC-DAO-10 tests it.
-      How strong the unpriced Effects and arts make a Dao is measured by the balance harness (Open
-      Question 4), not by a price.
+      Across the catalogue, at most `dao_art_share_max` (`20%`; live `1/93 = 1.08%`) of Ways hold an art and at most `dao_two_art_max` (`2`; live `0`) hold two.
 
-**NPCs**
+**NPCs and Deterministic Year-0 Cast Elders**
 
-11. **NPCs hold Daos from Core Formation** by an abstract roll, like their breakthrough fate
-    (user decision 2026-11-05). An NPC holds **at most one Dao**: it keeps its first
-    successful roll and later rolls are ignored (review decision 2026-11-05). The Dao points
-    `P_npc` (Formulas D3) are deducted from the points the Đạo Đồ allocator gives the
-    NPC, and those points are worth `dao_premium` (`1.0`, exact W/pt parity under Locked Ruling A1) times what they buy
-    on the map, the same W/pt rate the player gets (rule 10). The Dao's effect is a power
-    multiplier, not the graph, and it emits no per-season simulation. The Dao's id is stored in
-    the NPC's record and written to the World Database as a fact when it is rolled, so the
-    world can name a Sword master (Pillar 5; AC-DAO-25).
+11. **Random NPC Way assignment & deterministic Cast Elder Ways.**
+    - **Random NPCs (R2–R4, 50% target):** When an ordinary NPC is generated at `realm_index >= 2` (Core Formation+) in `BuildGenerator` or advances into a new realm `>= 2` in `WorldTicker` while `ways_unlocked.is_empty()`, `DaoWay.npc_roll_way()` seeds a deterministic local RNG with `RngUtils.stable_hash("npc_dao:%s:%s:%d" % [game_seed_str, npc_id, realm_index])` and rolls at `npc_dao_chance = 0.5`. On success, it picks uniformly from `eligible_ways` in canonical sorted ID order, stores `c.ways_unlocked = [way_id]` (at most 1 Way; never rolls again), and writes one WorldDB `"npc_dao_way"` fact (`AC-DAO-12`, `25`). Its Dao point split `P_npc` (Formulas D3) is deducted from the Đạo Đồ allocator (`map_points = points_total - P_npc`) and applied via `DaoWay.npc_power_mult()` (`1.330–1.333` at `dao_premium = 1.0`, `npc_dao_share = 0.25`) with zero per-node NPC graph state (`AC-DAO-11`, `16`).
+    - **Deterministic Year-0 Cast Elder Ways (`assets/data/world_history.json` `cast_builds`, synced via `tools/design/world/sync_cast_dao.py`):** All **202** living Kết Đan+ cast elders (173 Kết Đan, 27 Nguyên Anh, 2 Hóa Thần) are mapped `100%` onto exact live canonical Ways (`0` Alpha fallbacks):
+      - **133 Held at Year 0:** start with `ways_unlocked`, `canonical_dao`, and `dao_facet` populated deterministically.
+      - **69 Scripted Awakenings:** start with `scripted_dao` (`way_id`, `facet`, `trigger` in `on_kd_late_or_na` / `on_na_breakthrough`, `awakened: false`) and awaken either upon reaching their authored realm/stage trigger (`DaoWay.try_awaken_scripted()` / `try_awaken_scripted_rec()`) or via their **69 bespoke playable awakening stories** (`story_dao_awaken_<key>` / `st_dao_awaken_<key>` in `assets/data/events_stories.json`) gated by `npc_has_scripted_dao` and resolved by `npc_dao_awaken`, logging one `"npc_dao_way"` WorldDB fact.
 
 **Theme**
 
-12. **A graph belongs to its Dao.** Every node comes from its Dao's theme (user decision
-    2026-11-06): with the name hidden, a player can tell the Dao from its nodes. Sword's graph is
-    blades and cutting, a craft Dao's is the furnace and the field, Time's is years and ageing.
-    - **Stat lines** use only the Dao's `theme_stats`, a list in its data. There is no filler:
-      a line any Dao could hold belongs on the Đạo Đồ instead.
-    - **Capstones and `major` Effects** belong to one Dao: no such id appears in two Daos' graphs. `minor`
-      Effects may be shared from a common pool (rule 3), at most `dao_shared_minor_max` (4) per Dao, so the
-      name-hidden test (AC-DAO-20) still holds.
-    - **Each facet** is a named face of the theme, and should open its own build direction (the
-      library rule: a Dao hosts many builds, never one). The **capstones** are the Dao's signatures,
-      each an effect a build is named for, usually each closer to a different facet.
-    - **The shape** reads as the Dao too (rule 1).
-    - **Theme comes before combat value.** A craft Dao needs no attack line. Its craft keys
-      (`alchemy_success`, `herb_growth_pct`, lifespan) add through Character Stats' curves, so most of a craft
-      Dao's strength is Effects, and its stat lines use its uncapped theme keys.
+12. **A graph belongs to its Dao.** Every node comes from its Dao's theme: stat lines use only `theme_stats` (validated by `lint_dao.py` and `DaoWay.validate_catalog()`), capstones and `major` Effects are globally unique to one Way, shared `minor` Effects are capped at `dao_shared_minor_max` (`4`) per Way, each of the 5 facets opens a distinct build direction, and every Way uses its own unique planar silhouette. Craft and utility Daos prioritize thematic Effects and uncapped curved keys over generic combat stats.
 
-**What the player cannot do:** buy a node in a Dao it has not glimpsed; buy a node not joined to one
-already bought (or to the start); refund a node; make a stat line raise a cap or multiply a whole rate (breakthrough
-and heart-demon Effects excepted, rule 4).
+**What the player cannot do:** buy a node in an unglimpsed Dao; buy a node not adjacent to an open node; refund a bought node; hold more than 4 Ways without *The Avatar Walks* (`R15b`, max 5); hold both sides of a rival capstone pair; buy a duplicate pure-Effect shared `minor`; or add a stat line that raises a forbidden cap or multiplies a whole rate.
+
+---
+
+### Track B & Track C Exotic Combat and Dao Hooks (Shipped)
+
+All Way combat Effects execute inside the single C++17 `FightCore` engine (`ADR-0001`, `ADR-0015`, `native/fight_core/src/`) via `assets/data/combat_effects.json` and `FighterCompiler.character_build_file()` (`d["tree_effects"]` + owned Way arts) with **zero GDScript combat loops and zero engine forks**. Across the 93 shipped Ways, **358** Way Effects were upgraded onto Track B primitives (`a442752c5`) and **67** Way Effects onto Track C exotic hooks (`e9dda9427`):
+
+- **Track B Combat Primitives (`a442752c5`):**
+  - Expanded status registry (`MAXST` 32→64) with 16 data-driven statuses/curses (`eroded`, `weighed`, `heat_haze`, `blinded`, `veiled`, `fogged`, `drowned`, `rift`, `pressed`, `paralytic`, `sealed_qi`, `afraid`, `possessed`, `hooked`, `ghost_fire`, `snared`), R27/R28 `cleanse_resist`, `dur_stack`, per-dtype `sundered`, tag/dtype-filtered `status_immune`, and `status_chance`.
+  - 18 combat `MOD_KEYS` (`tick_evade`, `double_block`, `convert_least_resisted`, `soul_lockout_per_art`, `untargetable`, `companion_sink`, `body_stops_chaos`/`soul`, `shield_floor`, `shield_no_wear`, `sweep_wards`, `max_hit_hp_share`, `ignore_dampen`, `immune_foe_on_hit`, `no_conditional_l5`, `escape_instant`/`sure`, `foe_layer_clip`), R11 `soul_part` `x_soul` scaling, R7/R37 `growing` counter drain, R29 `StateDef.override_element`, `STANDARD_TAGS` (+8 tags), `Profile.tags` (`has_tag.*`), `Profile.life` (`life.*`), live `divine_sense_lead`, and `design/arts/part-dao.json` (*Song of Heaven's Pipes* Way Art + `feint`/`forbidden` arts).
+- **Track C Exotic Combat & Dao Hooks (`e9dda9427`):**
+
+  | Rule / Hook | Shipped Mechanism | Hosting Ways (Live Count) |
+  |---|---|---|
+  | **R4 `free_slots[kind]`** | Conditional free equipment/art/pill/talisman/artifact slot exemptions inside fight loadout compilation | 9 Effects across `can_khon`, `kim`, `hoa`, `dan`, `vu`, `chuong`, `hu_thuc` |
+  | **R8 `prep_choices`** | Pre-fight preparation choices with situation gating (`foreseen`, `ambush`, `blind`), `DaoWay.prep_choice_catalog()` / `available_prep_choices()`, `FightScreen` R8 selector UI, and Advisor preset | 12 prep sources: `hoang_tuyen` (`depth`, `lantern`), `thien` (`vows`), `thien_dao` (`rule`, `rewrite`), `kiep` (`trials`), `ti` (`webs`), `vuc` (`rules`), `hoang` (`decree`), `ma` (`sacrifice`), `luan_hoi` (`path`), `ky_go` (`sacrifice`) |
+  | **R9 `ground_tag` / Domains** | Active combat ground-tag & *Vực Đạo* Domain rules rewriting fight conditions inside unfolded domains/landscapes | 7 Effects across `vuc` (*Domain Lord*, *Endless Domain*, *Unfold the Domain*, *Within My Domain, I Decide*) and `hoa_paint` (*Quick Sketch*, *The Painted World*, *Unroll the Landscape*) |
+  | **R15b *Phân Thân* 5th Dao** | Capstone *The Avatar Walks* unlocks `max_ways = 5`, `"avatar"` glimpse slot, `Character.avatar_way_id`, and `0.5×` stat-line scaling across all 3 `StatSheet` paths | `phan_than` (*The Avatar Walks*) |
+  | **R30 Art/Loadout Ops & Two Guards** | `swap_loadout` mid-fight loadout swaps; `remove_art` art sacrifice; `copy_foe_art` (`last_seen_foe_art_id`) art theft; `DaoWay.max_guards_per_art() == 2` | `luan_hoi` (2 `swap_loadout`), `ky_go` (2 `remove_art` + *Every Move Was Planned* 2 guards), `thau` (4 `copy_foe_art`) |
+  | **R35 Batch Counter Ops** | `batch_grow` and `batch_decay_*` multi-stack growth/decay ticks with `merge_last` guard | `moc` (1 `batch_grow`, 1 `batch_decay`), `hoa_lac` (1 `batch_decay`) |
+  | **R37 Exotic Pulse & Layer Ops** | `snap_cd_to_pulse` (rhythm cooldown snapping), `cost_over_pulse` (staggered blood cost), `body_as_L3` (body shield scaling L3), `unscoped_to_scope` (narrow obsession conversion), `leech_on_ticks` (tick life-leech) | `vu_dance` (*Keep Time*), `huyet` (*Clot*), `the` (*Flesh Made Saint*), `si` (*Forget the Self*), `ma` (*Demon Body*) |
+
+---
+
+### Player-Facing Dao World Content & Dao Slips (Shipped)
+
+Implemented in `8ae685bdd` with `0` `EventDataValidator` errors/warnings and 100% VI/EN localization overlays:
+
+1. **Event Engine Conditions (`src/gameplay/events/event_conditions.gd`):**
+   - `player_has_way`: fast record-level check (`DaoWay.has_way_rec()`) supporting `way_id`, `category`, `min_count`, optional derived `state` (`glimpsed`/`keystoned`/`mastered`), and boolean `value`.
+   - `player_can_glimpse_way`: checks whether the player has an open glimpse slot (current realm or R15b `"avatar"`) AND qualifies for at least one matching un-unlocked Way (`way_id` and/or `category`, via `DaoWay.can_glimpse_way()`).
+   - `npc_has_scripted_dao` / `npc_dao_awaken`: drives the 69 Cast Awakening stories.
+2. **Organic Glimpse Pulses:**
+   - **`ev_dao_glimpse_natural_pulse`** (`assets/data/events_templates.json`): world-pulse event (`weight: 8`, `npc_capable: false`) gated on `player_can_glimpse_way`, boosted **`2.0×`** at a bottleneck (`at_bottleneck: true`) and **`1.5×`** at `peak`, `spirit_vein`, or `blessed_land`. Offers (1) gaze for a generic `dao_glimpse`, (2) channel the inspiration into `0.10–0.16` stage tu vi and `-5` tâm ma without spending the glimpse, or (3) let it pass.
+   - **`ev_dao_glimpse_insight`** (`assets/data/events_cultivation.json`): cultivation-seclusion glimpse pulse (`weight: 12`, `realm_min: 1`, gated on `player_can_glimpse_way`).
+3. **10 Bespoke Dao Category Lineage Heritage Stories (`assets/data/events_stories.json`):**
+   One 2-stage story per canonical `dao.json` category (`story_dao_lineage_<cat>`, **20 stage events** `st_dao_lineage_<cat>_1` → `_2`): `arms`, `arts`, `companion`, `craft`, `defense`, `element`, `heaven`, `life`, `rules`, `soul`. Stage 1 discovers a category omen and builds story variable `resonance >= 1`; Stage 2 enters the lineage sanctum and offers:
+   - Category-themed `dao_glimpse` (`preferred_category: <cat>`, `offer_bonus: 1`, showing up to 4 cards) gated by `player_can_glimpse_way(category)`;
+   - Resonance training (`+1 tree_point`, `0.22–0.34` stage tu vi, `-6` tâm ma) gated by `player_has_way(category)`;
+   - Transcribing an unattuned `dao_slip` treasure (`way_id == ""`) via a category-matched stat check across the 10 stories (`ngo_tinh` ×5, `than_hon` ×2, `dao_tam` ×2, `can_cot` ×1); or
+   - Courteous departure.
+4. **93 Bespoke Player Way Comprehension Trials (`assets/data/events_hooks.json`):**
+   One `once_per_life`, `cooldown_seasons: 20`, `weight: 3`, `npc_capable: false` hook event per live Way (`ev_dao_trial_<way_id>`), distributed across 6 gameplay hooks (`on_arrive`: 54, `on_discover`: 16, `on_fight_end`: 9, `on_breakthrough`: 6, `on_secret_realm`: 4, `on_tribulation_end`: 4), weighted **`2.5×`** when `player_can_glimpse_way(way_id)` and **`2.0×`** when `player_has_way(way_id)`. Each trial offers:
+   - Way-pinned `dao_glimpse` (`preferred_ways: [<way_id>]`) if `player_can_glimpse_way(way_id)`;
+   - Deepening resonance (`+1 tree_point`, tu vi, `-6` tâm ma) if `player_has_way(way_id)`;
+   - Inscribing a non-fungible Way-attuned `dao_slip` (`treasure: "dao_slip", way_id: "<way_id>"`); or
+   - Modest tu vi and departure.
+5. **Dao Comprehension Slips (`dao_slip` / *Đạo Giản*, `assets/data/items_treasures.json`) — Way-Attuned & Unattuned:**
+   `rarity: 4`, `base_value: 800`, `effect: {"type": "dao_glimpse_slip"}`. Way Trials grant non-fungible Way-attuned slips via `ItemFactory.treasure("dao_slip", {"way_id": "<way_id>"})` with per-instance `way_id` metadata (non-fungible across Ways; validated by `EventValidator` & `EventDataValidator`), while the 10 Lineage Heritage Stories award unattuned slips (`way_id == ""`). Using a slip via `GameSession.use_item()` → `TreasureEffects._use_dao_slip()` resolves in four paths:
+   - **Way-attuned (`way_id != ""`), Way not yet held & eligible to glimpse:** consumes the slip, rolls a keyed offer pinning `way_id` as Card #1 (`0` draws on `session.rng`), opens `pending_way_glimpse` (`source_event: "dao_slip:<way_id>"`), and logs a `"dao_glimpse_slip"` WorldDB event.
+   - **Way-attuned (`way_id != ""`), Way already held (Dao Resonance):** consumes the slip — on the **first resonance per Way** (tracked persistently via `EventStore` flag `dao_slip_res:<way_id>`) grants **`+1` Đạo Đồ skill point** (`tree_points += 1`); on **repeat slips** of the same Way grants **`0.15 × stage_cost`** tu vi and **`-5` tâm ma**; logs a `"dao_slip_resonance"` WorldDB event.
+   - **Unattuned (`way_id == ""`) & eligible to glimpse:** has no resonance branch; verifies `DaoWay.eligible_ways(c, gd)` is non-empty, consumes the slip, triggers a generic unpinned glimpse offer (`0` draws on `session.rng`), opens `pending_way_glimpse` (`source_event: "dao_slip"`), and logs a `"dao_glimpse_slip"` WorldDB event.
+   - **Ineligible (Qi Refining, realm glimpse spent, Way cap reached, unmet `req` for an attuned `way_id`, or empty `eligible_ways` for an unattuned slip):** refuses cleanly with a specific reason (`realm_too_low`, `way_cap_reached`, `glimpse_already_used`, `requirement_unmet`, `no_eligible_ways`) and **keeps the slip in inventory**.
+
+---
 
 ### States and Transitions
 
-Each Dao is in one of four states for a character. Nothing is ever lost.
+Each Dao is in one of four derived states for a character (`DaoWay.way_state()`). Nothing is ever lost.
 
 | State | Becomes | When | Guard |
 |---|---|---|---|
-| Unknown | Glimpsed | A `dao_glimpse` event effect resolves on this Dao | The requirement is met, the Dao is not already glimpsed, and this realm's glimpses are under `dao_glimpses_per_realm` |
-| Glimpsed | Glimpsed (node bought) | The player buys a node | The node shares an edge with a bought node (the start is owned from the glimpse), and the character has `dao_node_cost` unspent points |
-| Glimpsed | Keystoned | A first capstone is bought while other nodes remain | The capstone shares an edge with a bought node (the layout makes that at least `dao_capstone_depth` [10] nodes / 20 points in) and no rival of it is held |
-| Glimpsed or Keystoned | Mastered | The last remaining buyable node is bought | Every node of the graph is bought except the rivals of capstones held (a full graph costs about `dao_full_points` [298], less `dao_node_cost` [2] points per rival given up) |
-| Mastered | — | Terminal | A Dao is never lost and never refunded. The one exception is a data change that adds nodes: states are derived, so the Dao reads as Keystoned until the new nodes are bought (Edge Cases) |
+| Unknown | Glimpsed | `GameSession.way_pick_glimpse(way_id)` resolves a `dao_glimpse` event or `dao_slip` offer | `meets_requirement()` holds, Way is not already unlocked, `ways_unlocked.size() < max_ways()` (`4`, or `5` with R15b *The Avatar Walks*), and an open glimpse slot (`str(realm_index)` or `"avatar"`) exists |
+| Glimpsed | Glimpsed (node bought) | `GameSession.way_apply(way_id, node_ids)` buys non-capstone node(s) | Each node shares an edge with an open or earlier-in-batch node (`start_id` is open at glimpse), `node_ids.size() * dao_node_cost <= tree_points`, and no pure-Effect duplicate shared `minor` conflict |
+| Glimpsed | Keystoned | A first capstone is bought while other buyable nodes remain | Adjacent to an open node (BFS depth `>= 10` nodes / `20` pts; live `11–14` nodes = `22–28` pts) and no symmetric rival capstone is held |
+| Glimpsed or Keystoned | Mastered | The last remaining non-rival buyable node is bought | Every node of the graph is open except capstones rival to held capstones (`~292–314` pts at `c = 2`, minus `2` pts per excluded rival) |
+| Mastered | — | Terminal | Never lost or player-refunded. If a future data patch adds nodes, derived state reads `Keystoned` until bought (Edge Cases) |
 
-Keystoned and Mastered are derived from the nodes bought, not stored. A capstone can be the
-last node bought (rule 8 does not ask for every node), and then the Dao goes from
-Glimpsed straight to Mastered. **A World Database event is written when a capstone is
-bought, whatever else is bought**, so that purchase writes exactly one event whether it leaves
-nodes or completes the graph (AC-DAO-14). Reaching Mastered by any other node writes none.
-
-"Fully built" in this GDD means Mastered. Keystoned is reachable far earlier: the shortest route to
-a capstone is at least 10 nodes (20 points) of a default graph's 149 buyable nodes (298 points). "Keystone" and "capstone" name
-the same nodes; the state keeps its name. **Each capstone bought writes its own World Database event**
-(revised 2026-11-10 with several capstones). An NPC goes Unknown → Glimpsed by
-its roll (rule 11) and has no per-node state.
+`Keystoned` and `Mastered` are derived from `c.ways_unlocked` and `c.way_nodes_open`, never stored. **Each capstone purchased writes exactly one `"dao_capstone"` World Database event** (even when transitioning directly from `Glimpsed` to `Mastered`); buying the final non-capstone node writes none (`AC-DAO-14`). An NPC goes `Unknown → Glimpsed` via `npc_roll_way()`, Year-0 cast seeding, or `try_awaken_scripted()` with no per-node state.
 
 ### Interactions with Other Systems
 
-Spiritual Roots, Character Stats, Cultivation Techniques, Realms & Bottlenecks, the Đạo Đồ, the Item
-Database, Combat (with Combat Damage Types and Combat Defence & Healing), the Modifier System, the Effects System,
-Heavenly Tribulation and Quests have GDDs. Every other interface is provisional.
+All core interfaces are now **shipped and governed by `ADR-0016`** (with `ADR-0001`–`ADR-0015`).
 
 | System | Direction | Data | Interface owner |
 |---|---|---|---|
-| Đạo Đồ | in / out | in: the character's points (its Formulas A) and its W-per-point target. Out: the points spent on Dao nodes, which are not available for Dao marks. One shared pool | Đạo Đồ (the points); this GDD (Dao costs) |
-| Spiritual Roots (Linh Căn) | in | the root as a read-only requirement: elements, purities, variants | Spiritual Roots |
-| Cultivation Techniques (Công Pháp) | in | a technique's kind and tier, as a requirement | Cultivation Techniques |
-| Character Stats | out | the Dao's stat lines as modifiers, with the Dao and node as their source; Effect and capstone nodes as Effect records (Effects System) | Character Stats (provider interface); this GDD (the lines) |
-| Realms & Bottlenecks | in | the realm, for the glimpse limit; the gate calibration this GDD must not break (rule 4) | Realms & Bottlenecks |
-| Event Engine | in | the `dao_glimpse` effect, which grants access to a Dao | Event Engine (provisional; no GDD) |
-| Combat (and Damage Types, Defence & Healing) | out | art nodes in Combat rule 13's format; Effects that act in fights | Combat (art format); this GDD (which arts a Dao holds) |
-| Modifier System, Effects System | in | the stat-line catalogue and W prices; the Effect record, tiers and host rules | Modifier System; Effects System |
-| NPC Builds, Living World Tick | out / in | an NPC's Dao roll at Core Formation, and its `power_mult` (Formulas D3) | NPC Builds |
-| World Database | out | a glimpse and each capstone bought are recorded as events; an NPC's Dao is recorded as a fact on its record (Pillar 5) | World Database |
-| Save/Load | out | per character: the Daos glimpsed and the nodes bought; per NPC: its Dao id | Save/Load |
-| Guidance Layer, Debug Terminal, Game UI | out | the Dao list, each graph with costs, what is buyable and what is unaffordable, the glimpse notice, and migrated Advisor hints (unused glimpse `dao_glimpse_unused`, pre-buy marginal-gain preview on curved stats, duplicate shared-node dead-end marker; `design/gdd/guidance-layer.md`) | Guidance Layer (Designed, `guidance-layer.md`) |
+| Đạo Đồ (`#10`) & Side-Trees | in / out | Shared `Character.tree_points` pool (`SideTree.shared_point_budget()` subtracts `DaoWay.points_spent_total()`); W/pt parity target (`w̄ = 2.58`, `dao_premium = 1.0`) | Đạo Đồ (total points); this GDD / `DaoWay` (Way costs) |
+| Spiritual Roots (`#6`) | in | Read-only root elements, purities, and derived variants for `meets_requirement()` (`dao_req_purity_min = 30`) | Spiritual Roots |
+| Cultivation Techniques (`#9`) | in | Technique kinds for optional `req.tech_kinds` checks | Cultivation Techniques |
+| Character Stats (`#7`) | out | `StatSheet` Phase 8 (`KIND_WAY`, `O(1)` empty fast-exit) across `build()`, `build_numeric()`, and `_build_combat_pre_item_into()`; structured Breakdown `"The Way: <w> — <n>"`; R15b `0.5×` scale on `avatar_way_id` | Character Stats (`ADR-0013`); `DaoWay` |
+| Realms & Bottlenecks (`#8`) | in | `realm_index` for glimpse allowance (`>= 1`), ladder totals for NPC `P_npc`, and gate calibration | Realms & Bottlenecks |
+| Event Engine (`#23`) | in / out | `"dao_glimpse"` effect (generic & themed `preferred_ways`/`preferred_category`/`offer_bonus`), `"npc_dao_awaken"` effect, `player_has_way`, `player_can_glimpse_way`, `npc_has_scripted_dao` conditions; 1 natural pulse, 10 lineage stories, 93 trials, 69 cast awakenings | Event Engine & `ADR-0016` |
+| Item Database (`#13`) | in / out | Non-fungible Way-attuned & unattuned `dao_slip` (*Đạo Giản*, `dao_glimpse_slip`) via `ItemFactory.treasure()` & `TreasureEffects._use_dao_slip()` | Item Database & `TreasureEffects` |
+| Combat / `FightCore` (`#21`, `ADR-0015`) | out | `FighterCompiler.character_build_file()` appends `DaoWay.held_effects()` to `d["tree_effects"]` and `DaoWay.held_arts()` to combat arts; Track B/C ops & R8 `PREP_CHOICES` run inside the single C++17 `FightCore` engine | Combat (`ADR-0001`, `ADR-0015`); `DaoWay` |
+| Power Ratings (`ADR-0003`) | out | `RatingService.build_sig(p)` (`rating_service.gd`) fingerprints normalized `ways_unlocked`, `way_nodes_open`, and non-empty `avatar_way_id` (verified in `rating_service_test.gd`; NPC Way scaling invalidates via `ways_unlocked` + `level`); `way_apply()` / `way_pick_glimpse()` sync & re-rate | `RatingService` |
+| Modifier System (`#40`) & Effects System (`#41`) | in | W pricing, scope tiers, and shared `assets/data/combat_effects.json` Effect registry (`2,188` entries) | Modifier System; Effects System |
+| NPC Builds (`#24`) & Living World Tick (`#28`) | out / in | Core Formation+ 50% `npc_roll_way()`, `npc_point_split()` / `npc_power_mult()`, Year-0 202 Cast Elders (`cast_builds`), and scripted awakenings | NPC Builds & `WorldTicker` |
+| World Database (`#4`) | out | `"dao_glimpse"`, `"dao_glimpse_slip"`, `"dao_slip_resonance"`, `"dao_capstone"`, and `"npc_dao_way"` facts (`Pillar 5`) | World Database |
+| Save/Load (`#5`, `ADR-0011`) | out | Additive `SAVE_VERSION = 3` fields: `Character.ways_unlocked`, `way_nodes_open`, `way_glimpses_used`, `avatar_way_id`, `canonical_dao`, `dao_facet`, `scripted_dao`; `GameSession.pending_way_glimpse`; idempotent `DaoWay.reconcile_character()` refunds | Save/Load (`ADR-0011`, `ADR-0016`) |
+| Localization (`#34`, `ADR-0010`) | out | 100% VI/EN Tier-2 P0 overlays (`assets/data/l10n/{vi,en}/{dao,combat_effects,events_*,items_treasures}.json`) and `Loc` UI keys | Localization |
+| Guidance Layer (`#35`) & Game UI (`#37`) | out | `GameQuery.dao_ways(s)` pure-peek DTO, `DaoDoScreen` 3rd `D1` tab (`TAB_THE_WAY`), `WayGraphView`, `WayGlimpseModal`, `FightScreen` R8 prep selector, and `Advisor` hints (`dao_glimpse_unused`, marginal-gain preview, shared-minor marker, R8 preset) | Guidance Layer; Game UI (`ADR-0005`, `ADR-0006`) |
 
-### Catalogue (provisional)
+### Catalogue (Shipped: 93 Live Ways in `assets/data/dao.json`)
 
-> **Status: roster draft, 2026-11-10.** User decisions: consolidate the seeds into broad Ways; double the list;
-> then a romantic pass ("the Đạo should be a bit more romantic … like Thái Dương, Thái Âm, Ngũ Hành, Tứ Thời"):
-> poetic names drawn from classical images, a Way's player-facing name is **Hán-Việt first** with the English as
-> its gloss, and four mundane Ways folded into others. Then a short-name pass ("something sounds cool alone on its
-> own, like Đao Đạo and Xạ Đạo"): every Way is named by a short **X Đạo**, and the poetic phrase is kept as its
-> title (hiệu), shown under the name, e.g. **Điếu Đạo** · *Hàn Giang Độc Điếu*. Each Way is a facet list and a capstone idea, not yet a
-> graph. Graphs are drawn one Way at a time as Đạo Đồ kit regions,
-> `tools/design/dao_do_rework/regions/dao_<slug>.py`; the first is Kiếm Đạo (the pilot, approved 2026-11-10).
-> Requirements are first guesses and use the root's element purity (Spiritual Roots), at least `dao_req_purity_min` (30); "—" means none,
-> and those Ways count toward `dao_open_min`. A † marks a Way or facet that holds a seed moved out of the root.
+> **Status: 93/93 live Ways shipped (`847619600`), upgraded with Track B (`a442752c5`) & Track C (`e9dda9427`) combat/Dao hooks and 100% VI/EN Tier-2 P0 localization overlays.**
+> **Rollout summary:** Wave 1 (12 Alpha flagship Ways: `kiem`, `kim`, `moc`, `thuy`, `hoa`, `tho`, `loi`, `am_duong`, `thoi`, `can_khon`, `hon`, `nghich`) + Wave 2 (12 Cast flagship Ways: `bang`, `cam`, `dan`, `hoa_paint`, `hon_don`, `ky_craft`, `nhan_qua`, `thu`, `thu_keep`, `tieu_dao`, `tran_array`, `vo_vi`) + Waves 3–6 (`wave3`: 14, `wave4a`: 12, `wave4b`: 12, `wave5`: 16, `wave6`: 15 = 69 Ways) = **93 live Ways** (`78` open, `15` gated; `13,817` nodes, `16,935` edges, `330` capstones, `1,722` unique Effects across `1,724` Effect/capstone nodes, `1` rare Way Art `song-of-heavens-pipes` on `cam`).
+> **Canonical `dao.json` categories (10):** `arms` (5), `arts` (11), `companion` (3), `craft` (3), `defense` (7), `element` (15), `heaven` (12), `life` (12), `rules` (15), `soul` (10). Each Way has a unique planar silhouette (`tools/design/dao/silhouette_lib.py`) compiled by `tools/design/dao/export_dao.py` and linted by `tools/design/dao/lint_dao.py` + `DaoWay.validate_catalog()`.
+> **Excluded / archived from the 94-Way roster:** **`#83` ◇ Binh Đạo** (*Thiên Quân Vạn Mã*) is archived whole pending a future mass-battle extension (bringing the 94-entry thematic roster below to **93 live Ways**).
+> Requirements below use `dao_req_purity_min = 30`; "—" means open (`req: {}`, 78 live Ways). A † marks a Way or facet carrying a seed relocated from Spiritual Roots rule 16.
 
 **Heaven and Earth** (the great patterns)
 
@@ -370,10 +283,10 @@ Heavenly Tribulation and Quests have GDDs. Every other interface is provisional.
 
 | # | Way | Needs | Five facets | Capstone idea |
 |---|---|---|---|---|
-| 52 | **Kiếm Đạo** · *Kiếm Tâm Thông Minh* (the Sword; a Sword Heart, Clear and Bright) † | — | Kiếm Ý (Sword Intent: crit, pierce) · Phi Kiếm (Flying Swords) · Kiếm Thể (Edge Body: Physical thể tu) · Hàn Phong (Cold Edge) · Kiếm Tâm (Sword Heart: thần thức) | Drawn: Nhất Kiếm, Vạn Kiếm Quy Tông, Báo Chiêu, Đông Bất Tận, Tâm Bất Động, Thân Tức Kiếm |
-| 53 | **Đao Đạo** · *Cuồng Đao* (the Mad Saber) | — (needs a `saber` form tag) | Trọng Đao (Heavy Saber) · Hoành Tảo (Sweeping Cut) · Đao Ý (Saber Intent) · Huyết Đao (Blood Saber) · Hồi Đao (Return Stroke: counters) | One cut splits the sky |
-| 54 | **Thương Đạo** · *Phá Quân* (the Army-Breaker: Spear) | — (needs a `spear` form tag) | Xuyên Thấu (Piercing) · Trường Thương (Reach: first strike) · Xung Phong (Charge) · Thương Trận (Spear Wall: counters) · Long Thương (Dragon Spear: combos) | The point goes through |
-| 55 | **Xạ Đạo** · *Xạ Nhật* (Shooting the Suns: Bow) | — (needs a `bow` form tag) | Viễn Xạ (Long Shot) · Tiễn Vũ (Rain of Arrows) · Ưng Nhãn (Hawk's Eye: crit, accuracy) · Linh Tiễn (Spirit Arrows) · Truy Tung (Tracking: hunts, creatures; from Hunting) | Never a miss |
+| 52 | **Kiếm Đạo** · *Kiếm Tâm Thông Minh* (the Sword; a Sword Heart, Clear and Bright) † | — | Kiếm Ý (Sword Intent: crit, pierce) · Phi Kiếm (Flying Swords) · Kiếm Thể (Edge Body: Physical thể tu) · Hàn Phong (Cold Edge) · Kiếm Tâm (Sword Heart: thần thức) | Shipped (`kiem`, 158n, 6 capstones): Nhất Kiếm, Vạn Kiếm Quy Tông, Báo Chiêu, Đông Bất Tận, Tâm Bất Động, Thân Tức Kiếm |
+| 53 | **Đao Đạo** · *Cuồng Đao* (the Mad Saber) | — | Trọng Đao (Heavy Saber) · Hoành Tảo (Sweeping Cut) · Đao Ý (Saber Intent) · Huyết Đao (Blood Saber) · Hồi Đao (Return Stroke: counters) | One cut splits the sky (`dao_arm`, 149n) |
+| 54 | **Thương Đạo** · *Phá Quân* (the Army-Breaker: Spear) | — | Xuyên Thấu (Piercing) · Trường Thương (Reach: first strike) · Xung Phong (Charge) · Thương Trận (Spear Wall: counters) · Long Thương (Dragon Spear: combos) | The point goes through (`thuong`, 149n) |
+| 55 | **Xạ Đạo** · *Xạ Nhật* (Shooting the Suns: Bow) | — | Viễn Xạ (Long Shot) · Tiễn Vũ (Rain of Arrows) · Ưng Nhãn (Hawk's Eye: crit, accuracy) · Linh Tiễn (Spirit Arrows) · Truy Tung (Tracking: hunts, creatures; from Hunting) | Never a miss (`xa`, 150n) |
 | 56 | **Chưởng Đạo** · *Thiên Thủ* (a Thousand Hands: Palm) | — | Trọng Chưởng (Heavy Palm: Force) · Chưởng Phong (Palm Wind) · Nội Kình (Inner Strike: through wards) · Hỏa Chưởng (Burning Palm) · Thiên Chưởng (a Thousand Palms: many hits) | One palm, a mountain falls |
 | 57 | **Ấn Đạo** · *Pháp Ấn* (Dharma Seals) | — | Ấn Liên (Seal Chains: combos) · Phược Ấn (Binding Seals) · Thiên Ấn (Heaven Seals: big slow arts) · Khoái Ấn (Quick Seals) · Hộ Ấn (Seal Wards) | A seal for every answer |
 | 58 | **Vũ Đạo** · *Nghê Thường* (the Rainbow Robe: Dance) | — | Tiết Tấu (Rhythm: art timing) · Xoay (Spin: several targets) · Uyển Chuyển (Grace: evade) · Kiếm Vũ (Sword Dance) · ◇ Hội (Festival: allies' power) | The fight is a dance |
@@ -390,7 +303,7 @@ Heavenly Tribulation and Quests have GDDs. Every other interface is provisional.
 | 64 | **Đan Đạo** · *Cửu Chuyển* (the Nine Turnings: Pill) † | Wood or Fire | Đan Lô (the Furnace) · Linh Điền (Spirit Fields)† · Hàn Đan (Cold Pill) · Linh Thiện (Spirit Food: buffs; from Cuisine) · Y Đạo (Medicine: healing) | Every pill is perfect |
 | 65 | **Trận Đạo** · *Phong Thủy* (Wind and Water: Geomancy) † | — | Trận Pháp (Arrays)† · Linh Mạch (Spirit Veins) · Phù Lục (Talismans) · Hộ Trận (Ward Arrays) · Động Phủ (the Cave Dwelling: home ground) | A formation within the body |
 | 66 | **Họa Đạo** · *Thi Họa* (Poetry and Painting) | — | Mặc Thú (Ink Beasts: summons) · Sơn Thủy (Landscape: ground) · Chân Dung (Portrait: copies) · Bút Pháp (Brushstroke: combos) · Thi Quyển (the Living Scroll: stored arts) | What is drawn becomes real |
-| 67 | **Cầm Đạo** · *Thiên Lại* (the Pipes of Heaven: Music) | — | Cầm (the Zither: Force, soul) · Chiến Cổ (the War Drum: companions) · Tiêu (the Flute: calm) · Cộng Hưởng (Resonance: stacking hits) · Vô Thanh (Silence: stops enemy arts) | The song decides the fight |
+| 67 | **Cầm Đạo** · *Thiên Lại* (the Pipes of Heaven: Music) | — | Cầm (the Zither: Force, soul) · Chiến Cổ (the War Drum: companions) · Tiêu (the Flute: calm) · Cộng Hưởng (Resonance: stacking hits) · Vô Thanh (Silence: stops enemy arts) | The song decides the fight (`cam`, 147n; sole shipped Way Art `song-of-heavens-pipes`) |
 | 68 | **Kỳ Đạo** · *Nhất Cục Thiên Hạ* (the Way of Go; the World in One Game) | — | Tiên Tri (Foresight: guards, slot order) · Bố Cục (the Opening: art order) · Hư Chiêu Kỳ (Feints, counters) · Khí Tử (Sacrifice: give up to gain) · Tàn Cục (Endgame: late-fight power) | Every move was planned |
 | 69 | **Tửu Đạo** · *Túy Tiên* (the Drunken Immortal) | — | Túy Quyền (Drunken Fist: erratic evade) · Ủ Rượu (Brewing: spirit wine) · Hỏa Tửu (Fire Wine) · Cuồng Hoan (Revelry: heart demon down) · Say Mèm (Hangover: cost for power) | Drunk is enlightened |
 | 70 | **Ti Đạo** · *Hồng Tuyến* (the Red Thread) | — | Sợi Duyên (Fate Threads) · Trói (Binding: slowing) · Mạng Nhện (the Web: traps) · Dây Rối (Puppet Strings) · Thiên Y (Silk Armour) | Every thread leads to you |
@@ -404,7 +317,7 @@ Heavenly Tribulation and Quests have GDDs. Every other interface is provisional.
 | 73 | **Thú Đạo** · *Bách Thú* (a Hundred Beasts) | — | Linh Khế (Spirit Bond: loyalty, companion share) · Bầy (the Pack) · Thú Thể (Beast Body: borrowed traits) · ◇ Tọa Kỵ (Mounts) · Săn (the Hunt: creatures, materials; from Hunting) | One heart in many bodies |
 | 74 | **Long Đạo** · *Chân Long* (the True Dragon) | — | Long Huyết (Dragon Blood: vitality) · Long Lân (Scales: shields) · Long Ngâm (the Roar: fear, silence) · Long Tàng (the Hoard: treasures) · Hô Vũ (Rain-Calling: Water, Lightning) | The dragon wakes |
 | 75 | **Hóa Đạo** · *Vạn Hóa* (Ten Thousand Changes) | — | Thú Hình (Beast Forms) · Cự Hình (Giant Form) · Tiểu Hình (Small Form: evade, stealth) · Nguyên Tố Hình (Elemental Form) · Biến Hóa (switching forms mid-fight) | Any shape, any answer |
-| 76 | **Phân Thân Đạo** · *Nhất Khí Hóa Tam* (One Breath, Three Bodies) | — | Phân Thân (Split Self: a clone fights) · Kính Ảnh (Mirror Images: evade) · Hóa Thân (an Avatar Body) · Đồng Tâm (Shared Mind: thần thức) · Thiên Thủ Phân Thân (Many Hands: art slots, rare) | There are three of you |
+| 76 | **Phân Thân Đạo** · *Nhất Khí Hóa Tam* (One Breath, Three Bodies) | — | Phân Thân (Split Self: a clone fights) · Kính Ảnh (Mirror Images: evade) · Hóa Thân (an Avatar Body) · Đồng Tâm (Shared Mind: thần thức) · Thiên Thủ Phân Thân (Many Hands: art slots, rare) | There are three of you (`phan_than`, 147n; R15b capstone *The Avatar Walks* unlocks 5th Dao slot at `0.5×` stat lines) |
 
 **People and the world**
 
@@ -446,457 +359,335 @@ Tình Đạo and Vô Tình.
 
 **Archived for future extensions (◇; user decision 2026-11-10, review D-03).** Combat is one fighter plus attached
 companions; it has no allies, party, mounts, disciples, troops, taunt or world followers, and Effects System rule 5
-has nothing to read them. The facets marked ◇ wait for that extension and are recorded in Combat's future plans
-(combat.md Open Question 27). A Way with a ◇ facet is drawn with a replacement facet chosen when it is drawn; Binh
-Đạo (#83) is archived whole, since four of its five facets are mass battle. Thần Đạo's Hương Hỏa also leans on
-followers and should be reshaped onto shrines and ground when drawn.
+has nothing to read them. The facets marked ◇ were replaced with solo/companion-compatible facets when authored across
+Waves 2–6 (while remaining recorded in Combat's future multi-fighter plans). **`#83` ◇ Binh Đạo** is archived whole and
+excluded from `assets/data/dao.json`, since four of its five facets require mass-battle troops — leaving **93 live Ways**.
+*Thần Đạo* (`than`) was authored onto shrines, faith-as-aura, and manifestation mechanics without needing party allies.
 
-**Open (roster):**
-- Đao Đạo, Thương Đạo and Xạ Đạo need new form tags beside sword, palm, seal, beast and formation (Combat rule 6,
-  Modifier System rule 9).
-- Overlaps to keep apart while drawing: Huyết Đạo, Sát Đạo and Diệt Đạo; Thể Đạo, Cốt Đạo, Thổ Đạo and
-  Kim Đạo's Thối Thể; Quang Đạo, Bồ Đề, Thái Dương and Âm Dương's Dương; Vụ Đạo, Băng Đạo, Thái Âm and Âm
-  Dương's Âm; Sinh Tử Đạo, Hoàng Tuyền, Bỉ Ngạn, Quỷ Đạo and Luân Hồi; Tâm Đạo, Thiền Đạo and Tình Đạo; Nhân Quả and
-  Luân Hồi; Động Tĩnh and Hư Thực with Kỳ Đạo; Nghịch Đạo with Nhẫn Đạo; Vô Vi Đạo with Thiền Đạo; Cô Đạo with Vô Tình (its Cô Độc facet); Đại Đạo with Kiếm Đạo's One Sword; Vực Đạo with Trận Đạo's Động Phủ; Kiếp Đạo with Lôi Đạo's tribulation facet; Long Đạo with Thú Đạo and Hóa Đạo; Phân Thân Đạo with Huyễn Đạo; Ti Đạo with Kỹ Đạo's puppets; Vũ Đạo with Phong Đạo; Thái Âm's Triều Tịch with Thủy Đạo's Triều; Thái Dương's Bình Minh with Quang Đạo's Thự Quang (both opening bursts); Hỏa Đạo's Đan Hỏa with Đan Đạo's Đan Lô (review D-15). Each graph keeps its facets
-  distinct from its neighbours' (rule 12).
+**Shipped roster notes:**
+- All weapon form tags (`saber`, `spear`, `bow`, plus Track B's 8 additional `STANDARD_TAGS`) are live in `FightCore`, so `#53` *Đao Đạo* (`dao_arm`), `#54` *Thương Đạo* (`thuong`), and `#55` *Xạ Đạo* (`xa`) ship as open Ways with zero blockers.
+- All 93 Ways maintain distinct `theme_stats`, unique `silhouette` geometry, and globally unique `major` Effects and capstones, verified by `lint_dao.py --check --selftest` and `DaoWay.validate_catalog()` (`0` errors).
 
 ## Formulas
 
-Values marked *guess* need a bot run and a content pass before they are trusted. Stat lines
-are priced with the Đạo Đồ's weights (its Formulas F1, in W: 1 W is the value of +1 %
-attack).
+Stat lines are priced with the Đạo Đồ's weights (its Formulas F1, in W: 1 W is the value of +1 % attack). All formulas below are implemented in `src/gameplay/dao/dao_way.gd` and validated against the 93 shipped Ways in `assets/data/dao.json` (`lint_dao.py --check --selftest` and `DaoWay.validate_catalog()`).
 
-### D1. A Dao's cost and value
+### D1. A Dao's cost, value, and R15b Avatar scaling
 
-The dao_node_value formula is defined as:
+The `dao_node_value` formula is defined as:
 
-`cost(n) = c` ; `W_small = m · c · s` ; `W_notable = m · c · b` ; `C_dao = c · (N − 1)`
+`cost(n) = c` ; `W_small = m · c · s` ; `W_notable = m · c · b` ; `C_dao = c · (N − 1)` ; `effective_stat(w, v) = (0.5 · v if w == avatar_way_id else v)`
 
-and a data lint on every Dao, five parts (revised 2026-11-10 for graph Ways; updated 2026-11-29 per Locked Ruling A1
-to 2 points a node at exact W/pt parity with Đạo Đồ `#10`, keeping the 2.4 W small and 16 W notable node sizes, with
-Effects and arts bounded by slots):
-1. **size and shape:** `110 ≤ N ≤ 170`; the graph is connected and every node is reachable from the start; no two
-   edges cross and no node sits closer than 0.6 to another or on a link (the Đạo Đồ kit's checks); each
-   facet's clusters lie in its own sector; every capstone's shortest route from the start holds at least
-   `dao_capstone_depth` (10) nodes (20 points at `c = 2`); the Dao holds 2–6 capstones;
-2. **each stat node:** a small or road node is `(1 ± t) · W_small` and a stat notable is `(1 ± t) · W_notable`, with
-   `t` = `dao_node_tol` 0.2, so no node is a trap or a jackpot. Capstones' stat lines, if any, are not held to a band;
-3. **the mean:** the W per point over the Dao's priced nodes (`W_node / c`) is at least `0.72 · m · w̄` (`1.86 W/pt`
-   at `m = 1.0`, `w̄ = 2.58`; was `3.72 W/pt` when `m = 2`, `c = 1`), so stat-node parity holds for the graph as a whole.
-   This implies the same floor of about 10 % stat notables among priced nodes (`(2.4(1 − f) + 16f) / 2 ≥ 1.86` gives
-   `f ≥ 0.097`; the Sword pilot has 15 of 136, 11 %), so a Dao heavy in Effect
-   notables must still carry stat notables (re-review D-R11);
-4. **the slot table** (rule 10): Effects and arts sit only on notables; per facet at most 1 `major` Effect and
-   2 `minor` Effects (an art's rider counts as one); per Dao at most 1 art, or 2 if the Catalogue names the Dao as
-   an exception; across the catalogue at most `dao_art_share_max` of Daos hold an art and at most
-   `dao_two_art_max` hold two; road nodes are stat lines only; each capstone is exactly one Effect of tier
-   `keystone` or `enabler` and at most one rare modifier, and rival pairs are marked both ways; across the whole
-   catalogue, two capstones whose `closes` contradicts the other's payload are marked rival even in different
-   Daos (review D-09); capstones and `major` Effects are unique to one Dao, `minor` Effects may be shared, at most
-   `dao_shared_minor_max` (4) of them per Dao;
-5. **the rate cap.** One Dao's `cultivation_speed_pct` lines sum to at most `dao_rate_cap_pct` (10 %), worth
-   10 × 2.2 = 22 W (rule 4). This is the only per-key limit. The 2026-11-06 key-headroom lint (a ceiling times the
-   key's price on `alchemy_success`, `herb_growth_pct` and lifespan) is dropped (user decision 2026-11-10, review
-   D-01): Character Stats rule 14 turned those ceilings into diminishing-return curves with no clamp, so the curves
-   keep stacking in check and AC-DAO-10 guards the gates.
+and a 5-part automated data lint on every Dao (`tools/design/dao/lint_dao.py` and `DaoWay.validate_catalog()`), calibrated under Locked Ruling A1 (`c = 2`, `m = 1.0`, exact W/pt parity with Đạo Đồ `#10`):
+1. **size and shape:** `110 ≤ N ≤ 170` (live 93 Ways: `147–158`, mean `148.57`, total `13,817` nodes / `16,935` edges); connected and fully reachable from `start_id`; zero edge crossings, `MIN_SPACING ≥ 0.6`, `GRAZE_THRESHOLD ≥ 0.25`, globally unique `silhouette`; each facet's clusters lie in its sector; every capstone's BFS depth from start holds at least `dao_capstone_depth` (`10` nodes = `20` pts; live range **`11–14` nodes = `22–28` pts**); each Way holds `2–6` capstones (live total **`330`** capstones).
+2. **each stat node:** a small or road node is `(1 ± t) · W_small` (`1.92–2.88 W`) and a stat notable is `(1 ± t) · W_notable` (`12.8–19.2 W`), with `t = dao_node_tol = 0.2`, so no node is a trap or a jackpot. Capstones' optional stat lines are not held to a band.
+3. **the mean:** the W per point over the Dao's priced nodes (`W_node / c`) is at least `0.72 · m · w̄` (`1.86 W/pt` at `m = 1.0`, `w̄ = 2.58`), implying `≥ 9.7%` stat notables among priced nodes. All 93 shipped Ways pass with live priced means **`1.947–1.997 W/pt`**.
+4. **the slot table** (rule 10): Effects and arts sit only on notables; per facet at most `1` `major` and `2` `minor` Effects (an art's rider counts as one); per Dao at most `1` art (or `2` if named an exception); across the catalogue at most `dao_art_share_max` (`20%`; live **`1/93 = 1.08%`** — `cam`'s `song-of-heavens-pipes`) hold an art and at most `dao_two_art_max` (`2`; live **`0`**) hold two; start and road nodes are stat lines only (`start` has 0 mods); each capstone is one `keystone` or `enabler` Effect (`316` keystone + `14` enabler live) and at most one rare modifier (`_RARE_STATS`), with symmetric intra- and cross-Way rival pairs (`100` capstones declaring rivals); capstones and `major` Effects (`465` live) are unique to one Way, and shared `minor` Effects are capped at `dao_shared_minor_max` (`4`) per Way (`2` shared minors live).
+5. **the rate cap:** one Dao's `cultivation_speed_pct` lines sum to at most `dao_rate_cap_pct` (`10.0%`, worth `22 W`; live maximum across all 93 Ways is **`7.20%`**). Curved keys (`alchemy_success`, `herb_growth_pct`, `lifespan`) pass through Character Stats rule 14's diminishing-return curves with no per-key lint cap.
 
-The cost is flat (`2` points per node), so strong and weak nodes cost the same, as on the Đạo Đồ. Stat nodes match
-Đạo Đồ W/pt node by node (`1.2 W/pt` small, `8.0 W/pt` notable); Effects and the rare art carry no W (Effects System
-rule 4) and are held by the slot table. The
-curves are character-wide, so several Daos on one key share their diminishing return; the Advisor shows the
-marginal gain before a buy (Edge Cases).
+**R15b Avatar 5th Dao stat scaling:** When a character unlocks a 5th Way via *Phân Thân Đạo*'s capstone *The Avatar Walks* (`c.avatar_way_id != ""`), every stat-line modifier value on `avatar_way_id` is multiplied by `AVATAR_STAT_SCALE = 0.5` across `add_mods_to_sheet()`, `add_mods_numeric()`, and `add_mods_combat()`. Its Effects, capstones, and world hooks apply at full rules strength.
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| c | int | 2 | data file (`dao_node_cost`) | Points per node, flat (Locked Ruling A1, 2026-11-29, raised from 1 for exact W/pt parity with Đạo Đồ `#10`) |
-| m | float | 1.0 | data file (`dao_premium`) | W/pt multiple against the Đạo Đồ (`1.0` = exact W/pt parity under Locked Ruling A1; was `2` at `c = 1`) |
-| s, b | float | 1.2, 8 | Modifier System (`grade_small`, `grade_notable`) | The map's small and notable budgets in W |
-| w̄ | float | 2.58 | Đạo Đồ Formulas A2 (`w̄_target`; 2.07 before 2026-11-19) | Mean W per point on the map |
-| `dao_rate_cap_pct` | float | 10 | data file, *guess* | Most `cultivation_speed_pct` one Dao may give, in percent (user decision 2026-11-06) |
-| N | int | 110–170 | data file (`dao_node_count` 150) | Nodes in a Dao, the start included (user decision 2026-11-10: ×2–3 the 45-node graph; the Sword pilot holds 158) |
-| K | int | 2–6 | data file (`dao_keystone_count` 5) | Capstones in a Dao |
-| t | float | 0.2 | data file (`dao_node_tol`), *guess* | How far one stat node may sit from its budget |
-| `dao_capstone_depth` | int | 10 | data file, *guess* | Fewest nodes on any route from the start to any capstone (`20` points at `c = 2`; Sword pilot: `11–12` nodes = `22–24` points) |
-| W(n) | float | small 1.92–2.88, notable 12.8–19.2 | calculated | A stat node's value: its modifiers priced by the Modifier System (Formulas C); `1.2 W/pt` small and `8.0 W/pt` notable at `c = 2` |
-| C_dao | int | 218–338 | calculated (`dao_full_points` 298) | Points a fully built (Mastered) Dao costs at `c = 2`; the start is free |
+| c | int | 2 | `dao.json` (`dao_node_cost`) | Points per node, flat (Locked Ruling A1) |
+| m | float | 1.0 | `dao.json` (`dao_premium`) | W/pt multiple against Đạo Đồ (`1.0` = exact W/pt parity) |
+| s, b | float | 1.2, 8 | Modifier System (`grade_small`, `grade_notable`) | Map small and notable W budgets |
+| w̄ | float | 2.58 | Đạo Đồ Formulas A2 (`w̄_target`) | Mean W per point on Đạo Đồ v5 |
+| `dao_rate_cap_pct` | float | 10.0 | `dao.json` | Max `cultivation_speed_pct` per Way (`7.20%` live max) |
+| N | int | 110–170 (live 147–158) | `dao.json` (`dao_node_count` 150) | Nodes per Way including free start (`13,817` total live) |
+| K | int | 2–6 | `dao.json` (`dao_keystone_min/max`, default 5) | Capstones per Way (`330` total live) |
+| t | float | 0.2 | `dao.json` (`dao_node_tol`) | Allowed band around `W_small` / `W_notable` |
+| `dao_capstone_depth` | int | 10 (live 11–14) | `dao.json` | Minimum BFS nodes from start to any capstone (`20` pts min; `22–28` pts live) |
+| `AVATAR_STAT_SCALE` | float | 0.5 | `DaoWay` (R15b) | Stat-line multiplier on the 5th Dao (`avatar_way_id`) |
+| W(n) | float | small 1.92–2.88, notable 12.8–19.2 | calculated | Priced stat-node value (`1.2 W/pt` small, `8.0 W/pt` notable at `c = 2`) |
+| C_dao | int | 218–338 (live 292–314) | calculated (`dao_full_points` 298) | Full Mastery points at `c = 2` (start free) |
 
-**Output Range:** at the defaults (`c = 2`, `m = 1.0`), small and road nodes are `2.4 W ± 20 %` (`1.2 W/pt`) and stat
-notables `16 W ± 20 %` (`8.0 W/pt`); the bands move with the knobs. A default Mastered Dao (`149` buyable nodes) costs
-**298 points**, a little over half of a life's 566. With the Sword pilot's mix (121 small or road nodes, 15 stat
-notables) its stat lines are worth about `121 × 2.4 + 15 × 16 = 530 W` (`1.95 W/pt` over its 136 priced nodes / 272
-points, passing the `1.86 W/pt` floor; `1.69 W/pt` over all 314 mastery points against `810 W` on Đạo Đồ v5 at
-`w̄ = 2.58`, because its 15 Effect notables and 6 capstones — 42 points — carry unpriced rules instead of flat W).
-Four Mastered Daos would need about **1,192 points** (more than twice a life's 566), so a life masters at most one or
-commits to selected facets and capstones across 2–4 glimpsed Daos while still building deeply in the Đạo Đồ. Open
-Question 4 measures the whole with the balance harness.
+**Output Range:** At defaults (`c = 2`, `m = 1.0`), small/road nodes are `2.4 W ± 20%` (`1.2 W/pt`) and stat notables `16 W ± 20%` (`8.0 W/pt`). A default Mastered Way (`149` buyable nodes) costs **298 points** (live range `292–314` pts), just over half a life's `566` points. Four Mastered Ways would need ~`1,192` points (five with R15b ~`1,490`), so a life masters at most one or cherry-picks facets and capstones across 2–5 glimpsed Ways while still building deeply in the Đạo Đồ.
 
-**Example:** the Sword pilot (`tools/design/dao_do_rework/regions/dao_sword.py`, approved 2026-11-10):
-158 nodes, the start free, so **314 points** to master (`157` buyable nodes × `2` pts). A facet holds a big
-constellation at the end of its road, one figure chained beyond it and one or two figures on its road nodes; Sword
-Intent's notables are 2 `minor` Effects, 1 `major` (Flowing Water) and stat notables at 16 W (`8.0 W/pt`), which the
-slot table allows. Its capstones sit `11–12` nodes (`22–24` points) from the start, so `dao_capstone_depth` 10 nodes
-holds. A small node of +1.8 pp sword crit chance and +1.8 % sword damage is `1.8 × 1.0 ÷ 1.5 + 1.8 × 1.0 ÷ 1.5 = 2.4 W`
-(`1.2 W/pt`), inside `1.92–2.88`.
+**Example:** `kiem` (*Kiếm Đạo · Kiếm Tâm Thông Minh*): `158` nodes, start free → **314 points** to master (`157` buyable × `2` pts), `121` small/road nodes, `15` stat notables, `15` Effect notables (`1` `major` + `2` `minor` per facet), `0` arts, and `6` capstones at BFS depth `11–12` (`22–24` pts). Its stat lines yield `~530 W` (`1.95 W/pt` over `136` priced nodes / `272` pts, passing `≥ 1.86 W/pt`).
 
-### D2. The glimpse offer
+### D2. The glimpse offer (generic & themed pinning)
 
-The dao_offer formula is defined as:
+The `dao_offer` formula is defined as:
 
-`E = {d : requirement(d) met, d not yet glimpsed}` ; `offer = the first min(dao_offer_size, |E|) entries of a uniform shuffle of E`
+`E = {d : requirement(d) met, d not yet glimpsed}` ; `k = min(dao_offer_size + offer_bonus, |E|)` ; `offer = first k entries of keyed Fisher–Yates shuffle of E`
 
-A character is given `dao_glimpses_per_realm` glimpses in each realm from `dao_glimpse_realm_min`
-(Foundation Establishment); the glimpse happens when an event resolves it (the Event Engine
-owns the rate). The shuffle is a Fisher–Yates over E in stable `dao.json` id order (never the display number, so inserting or renumbering a Way changes no seeded offer; review D-16), one uniform draw per
-swap, so the offer is reproducible from the seed. Exactly: with k = min(`dao_offer_size`, |E|), for i = 0 … k−1
-take j = i + randint(|E| − i) and swap entries i and j; the offer is entries 0 … k−1. That is k
-draws (two for |E| = 2, even though the last has one outcome), from the seeded stream named
-`dao_offer`, so no other stream shifts.
+A character receives `dao_glimpses_per_realm` (`1`) realm glimpse per realm from `dao_glimpse_realm_min` (`1`, Foundation Establishment) up to `max_ways` (`4`, or `5` with R15b's `"avatar"` slot key).
+- **Generic path (`preferred_ways` and `preferred_category` empty):** Fisher–Yates over `E` in canonical sorted `dao.json` `id` order using local `RandomNumberGenerator` seeded with `RngUtils.stable_hash("dao_offer:%s:%s:%s" % [seed, cid, slot_key])` (`slot_key = str(realm_index)` or `"avatar"`). Draws exactly `k` times and consumes **0** draws from `session.rng`.
+- **Themed pinning path (`preferred_ways` and/or `preferred_category` non-empty — used by `dao_slip`, 10 Lineage Heritage Stories, and 93 Way Trials):** Pins eligible matching Ways from `preferred_ways` (authored order) followed by keyed-shuffled matching `preferred_category` Ways (`"dao_offer_themed:%s:%s:%s:%s"`), strictly obeying `meets_requirement()`, then fills any remaining slots up to `k` from the rest of `E` (`"dao_offer_themed:...:fill"`).
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| `dao_glimpses_per_realm` | int | 1 | data file | Glimpses a realm allows (user decision 2026-11-05) |
-| `dao_glimpse_realm_min` | int | 1 | data file | First realm that allows one: Foundation Establishment (user decision 2026-11-05) |
-| `dao_offer_size` | int | 3 | data file | Daos shown per glimpse; the player picks one (user decision 2026-11-05) |
-| `dao_open_min` | int | 6 | data file lint | Daos with no root or technique requirement. Invariant, linted on the data: `dao_open_min ≥ dao_offer_size + 4·dao_glimpses_per_realm − 1`, so E always holds a full offer after every earlier glimpse (4 realms allow a glimpse). At the defaults 3 + 4 − 1 = 6 |
-| \|E\| | int | 6+ | calculated | Daos on offer |
+| `dao_glimpses_per_realm` | int | 1 | `dao.json` | Normal glimpses per realm |
+| `dao_glimpse_realm_min` | int | 1 | `dao.json` | First eligible realm: Foundation Establishment |
+| `dao_offer_size` | int | 3 | `dao.json` | Base Ways shown per glimpse (`+offer_bonus`, e.g., `+1` at Lineage Sanctums) |
+| `dao_open_min` | int | 6 (live **78**) | `dao.json` lint | Base invariant: `dao_open_min ≥ dao_offer_size + 4·dao_glimpses_per_realm − 1` (`6` for 4 base realms at 3 cards; under R15b 5th Way with 4 held + Lineage `offer_bonus = 1`, `≥ 8` open Ways are needed for a full 4-card offer; both satisfied by `78` live open Ways) |
+| `BASE_MAX_WAYS` / `AVATAR_MAX_WAYS` | int | 4 / 5 | `DaoWay` | Life Way cap (5 only with R15b *The Avatar Walks*) |
+| \|E\| | int | 78–93 (new life) | calculated | Eligible un-unlocked Ways |
 
-**Output Range:** an offer of 3 whenever the catalogue holds six open Daos. A life gets up to four
-glimpses (Foundation Establishment to Deity Transformation).
+**Output Range:** An offer of `3` (or `4` with `offer_bonus = 1`) whenever `|E| >= k`; guaranteed full offer across all 4 normal realms + the R15b 5th slot because `78` open Ways exist.
 
-**Example:** a character qualifies for 9 Daos and has already glimpsed 2 of them, so |E| = 7.
-Three draws pick the offer from those 7. The player takes one, and the other two return to E.
+### D3. An NPC's Dao & Year-0 Cast Elders
 
-### D3. An NPC's Dao
-
-The npc_dao formula is defined as:
+The `npc_dao` formula is defined as:
 
 `P_npc = min(C_dao, ⌊npc_dao_share · points_total(level)⌋)` ; `map_points = points_total − P_npc` ;
 `power_mult = (map_points + dao_premium · P_npc) ÷ map_points`
 
-An NPC rolls once per realm entered from Core Formation, with chance `npc_dao_chance`, until
-its first success (rule 11: at most one Dao). On success it takes one Dao uniformly from those
-it qualifies for. The Đạo Đồ allocator gets `map_points`, and `power_mult` multiplies the
-resulting combat power, as a capability's `npc_effect` does. `power_mult` restores the W the deducted points would have bought on the map scaled by `dao_premium` (`1.0`, exact W/pt
-parity under Locked Ruling A1, 2026-11-29), so an NPC with a Dao is flat-stat-neutral against one without until its
-unpriced Effects/capstones are modelled. It assumes map power is close to linear in points, which a bot run
-must confirm (Open Question 5).
+- **Random NPCs (Core Formation+, `realm_index >= 2`):** Roll once per realm entered while `ways_unlocked.is_empty()` with `npc_dao_chance` (`0.5`) via keyed RNG `"npc_dao:<seed>:<npc_id>:<realm>"` until the first success (at most 1 Way). On success, pick uniformly from `eligible_ways` and write one WorldDB `"npc_dao_way"` fact.
+- **Year-0 Cast Elders (`assets/data/world_history.json` `cast_builds`):** All **202** living Kết Đan+ cast elders use deterministic canonical assignments (`133` Held at Year 0 + `69` Scripted Awakening, `0` Alpha fallbacks) and share the same `npc_point_split()` / `npc_power_mult()` combat scaling once their Way is active (with zero per-node NPC graph state).
+
+The Đạo Đồ allocator receives `map_points`, and `power_mult` multiplies compiled combat power (`FighterCompiler` NPC Way multiplier). At `dao_premium = 1.0`, `power_mult` restores the deducted map points at exact `1.00×` flat-stat parity against a Dao-less NPC of the same level (`1.330–1.333` on `map_points`).
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| `npc_dao_chance` | float | 0.5 | data file, *guess* | Chance of a Dao per realm from Core Formation, until the first success |
-| `npc_dao_share` | float | 0.25 | data file, *guess* | Share of an NPC's points it has put into its Dao |
-| `dao_premium` | float | 1.0 | data file (Formulas D1) | What a Dao point is worth against a map point (`1.0` = exact W/pt parity under Locked Ruling A1; was `2`) |
-| points_total(level) | int | 161–566 | Đạo Đồ Formulas A | The NPC's points: an NPC's level is the first level of its stage |
-| P_npc | int | 40–141 | calculated | Points put into the Dao, deducted from the map |
-| map_points | int | 121–425 | calculated | Points the Đạo Đồ allocator gets |
+| `npc_dao_chance` | float | 0.5 | `dao.json` | Roll chance per realm from Core Formation until first success |
+| `npc_dao_share` | float | 0.25 | `dao.json` | Share of NPC points assigned to its Way |
+| `dao_premium` | float | 1.0 | `dao.json` (Formulas D1) | W/pt ratio vs Đạo Đồ (`1.0` = exact W/pt parity) |
+| `points_total(level)` | int | 161–566 | Đạo Đồ Formulas A | NPC total points at stage's first level |
+| `P_npc` | int | 40–141 | calculated | Points deducted from Đạo Đồ allocator |
+| `map_points` | int | 121–425 | calculated | Points passed to Đạo Đồ allocator |
 
-**Output Range:** `power_mult` `1.00` (no Dao) to `1.333` (at `dao_premium = 1.0`, `npc_dao_share = 0.25`). Below the
-cap it is a plateau of `1.330–1.333` at the Đạo Đồ's stage totals (161 points, Core Formation early: `1.331`; 216, Core
-Formation great perfection: `1.333`; 278, Nascent Soul early: `1.330`; 458, Deity Transformation early: `1.331`; 566:
-`1.332`). With a 298-point Dao (`c = 2`, `N = 150`) the cap would bind only from 1,192 points, well past a life's 566,
-so it never binds. The ratio `P_npc ÷ points_total` never exceeds `npc_dao_share`, so `power_mult` never exceeds
-`1 + 1.0 × 0.25 ÷ 0.75 = 1.333`.
-`power_mult` acts on the smaller map allocation, so the raw-stat gain over an NPC of the same level with no Dao is
-`(points_total + (dao_premium − 1) · P_npc) ÷ points_total = 1.00` (exact W/pt parity at `dao_premium = 1.0`).
-`npc_dao_power_max` is retired. The NPC model prices only the points; a Dao's unpriced Effects (and rare art) are not
-in it, so the harness check (Open Question 5) measures their real combat uplift once Ways are built.
+**Output Range:** `power_mult` `1.000` (no Way) to `1.333` (`161 → P_npc=40, map=121, 1.331`; `216 → 54, 162, 1.333`; `278 → 69, 209, 1.330`; `458 → 114, 344, 1.331`; `566 → 141, 425, 1.332`; cap `C_dao = 298` never binds below 1,192 points).
 
-**Example:** a Core Formation NPC at level 41 has 161 points, so `P_npc = min(298, ⌊40.25⌋) = 40`,
-`map_points = 121` and `power_mult = (121 + 40) ÷ 121 =` **1.331** (exact W/pt parity with a Dao-less NPC of that
-level). A Nascent Soul NPC at its first level has 278 points, so `P_npc = ⌊69.5⌋ = 69`, `map_points = 209` and
-`power_mult = (209 + 69) ÷ 209 =` **1.330**.
+**Example:** A Core Formation early NPC (level 41, `161` points) has `P_npc = 40`, `map_points = 121`, `power_mult = 161 / 121 = 1.331`. A Nascent Soul early NPC (`278` points) has `P_npc = 69`, `map_points = 209`, `power_mult = 278 / 209 = 1.330`.
 
 ## Edge Cases
 
-**Glimpses**
+**Glimpses, R15b & Dao Slips**
 
-- **If fewer Daos qualify than `dao_offer_size`:** the offer shows what exists. The catalogue lint
-  keeps `dao_open_min` Daos open, so an empty offer cannot happen in shipped data. If E were empty, the glimpse
-  is skipped and the realm's allowance is kept.
-- **If a glimpse event arrives after the realm's allowance is used:** the Event Engine's
-  validator refuses the effect, and the event plays without it.
-- **If the character skips a realm's glimpse:** the allowance is lost with the realm. It does not
-  carry forward.
-- **If the player declines every offered Dao:** nothing is granted and the allowance is used.
-  Self-made lives glimpse like any other life, and no life has a Dao at birth.
+- **If fewer Daos qualify than `dao_offer_size`:** the offer shows what exists. With **78** open Daos live (`dao_open_min = 6`), an empty offer cannot happen in shipped data; if `E` were ever empty, the glimpse skips and keeps the allowance.
+- **If a glimpse event arrives after the realm's allowance is used:** `EventValidator` refuses the effect unless the player holds an unused R15b `"avatar"` slot (`DaoWay.glimpse_slot_key() != ""`), and the event plays without it.
+- **If the character skips a realm's glimpse:** the realm's allowance is lost on realm-up and does not carry forward.
+- **If the player declines every offered Dao:** nothing is granted, the active slot key (`str(realm)` or `"avatar"`) is marked used, and all offered Ways remain in `E`.
+- **If the player opens *The Avatar Walks* (`R15b`):** the `"avatar"` slot activates once the current realm's normal glimpse is spent (or at 4 Ways). Picking a Way into the `"avatar"` slot sets `c.avatar_way_id` and scales that Way's stat lines at `0.5×` while keeping its Effects intact. Declining the `"avatar"` offer spends `"avatar"` permanently for that life.
+- **If a themed `dao_glimpse` names a `preferred_ways` or `preferred_category` the player already holds or does not qualify for:** ineligible or already-held IDs are skipped (never bypassing `meets_requirement()`), and the offer fills deterministically from the remaining eligible pool.
+- **If the player uses a `dao_slip` while ineligible** (Qi Refining, realm glimpse already spent, Way cap reached, unmet `req` for an attuned `way_id`, or empty `eligible_ways` for an unattuned slip): `TreasureEffects._use_dao_slip()` refuses cleanly with a specific reason and **retains the slip** in inventory. For a Way-attuned slip (`way_id != ""`) whose Way is already held, the slip is consumed for Dao Resonance (`+1 tree_point` once per Way via `dao_slip_res:<way_id>`, or `0.15 × stage_cost` tu vi and `-5` tâm ma on repeats); an unattuned slip (`way_id == ""`) has no resonance branch and opens a generic unpinned glimpse when eligible.
+- **Self-made lives glimpse like any other life, and no life has a Dao at birth.**
 
 **Buying**
 
-- **If a node costs more than the character's unspent points:** the buy is refused and the
-  shortfall is shown. A glimpsed Dao is always visible, with every cost.
-- **If a node's stat line is on a curve key** (lifespan, herb growth, alchemy; Character Stats rule 14): it adds
-  through the curve like every other source, and before the buy the Advisor shows its marginal gain (`design/gdd/guidance-layer.md`, migrated pre-buy marginal-gain preview on curved stats). On a key that
-  still clamps (the q-extras ceiling, crit caps) it is clamped and the sheet shows the clamp line.
-- **If a Dao's Effect does the same thing as a Đạo Đồ keystone or another host's Effect:** both
-  apply and stack, unless the Effect's own `limits` say otherwise (Effects System). A Dao's capstones and
-  `major` Effects have their own ids (rule 12).
-- **If a character already holds a shared `minor` through one Dao and tries to buy it in another:** the buy is
-  refused and the screen names the Dao it is held through (rule 3). The node stays buyable for the path's sake only
-  if it also carries a stat line; otherwise it is a dead end the Advisor marks (`design/gdd/guidance-layer.md`, migrated duplicate shared-node dead-end marker).
-- **If a node is not joined to anything bought:** the buy is refused and the screen shows the nearest
-  bought node it could be reached from.
-- **If the character has points but no glimpsed Dao:** the points go to the Đạo Đồ as
-  before. The Way never forces a spend.
-- **There is no respec.** A bought node stays, and a point spent here is never returned to the map.
+- **If a node costs more than the character's unspent points:** the buy is refused and names the exact shortfall. A glimpsed Dao is always visible with every cost.
+- **If a node's stat line is on a curve key** (lifespan, herb growth, alchemy; Character Stats rule 14): it adds through the curve like every other source, and before the buy the Advisor shows its marginal gain (`design/gdd/guidance-layer.md`). On a key that still clamps (the `10 pp` q-extras ceiling, crit caps) it is clamped and `StatSheet` shows the clamp line.
+- **If a Dao's Effect overlaps with a Đạo Đồ keystone or another host's Effect:** both apply and stack unless the Effect's `limits` say otherwise (Effects System). Capstones and `major` Effects have globally unique IDs.
+- **If a character already holds a shared `minor` through one Dao and tries to buy it in another:** if pure Effect, the buy is refused naming the owning Way (`DaoWay.shared_minor_owner()`) and marked as a dead end by the Advisor; if the node also carries stat lines, the duplicate Effect is suppressed while path traversal stays allowed (`ADR-0016` Decision 2).
+- **If a node is not adjacent to an open node (or earlier node in the same batch):** the buy is refused and shows the nearest open node (`DaoWay.nearest_open_node()`).
+- **If the character has points but no glimpsed Dao:** points go to the Đạo Đồ or Side-Trees as before; the Way never forces a spend.
+- **There is no player respec.** A bought node stays, and a point spent here is never returned by player action.
 
-**Requirements and changes**
+**Requirements and data changes (`SAVE_VERSION = 3`)**
 
-- **If the root or technique changes after a glimpse:** the Dao stays. The requirement was
-  checked once, at the glimpse (rule 5). A root never loses anything (Spiritual Roots rule 14).
-- **If a Dao's data changes between versions:** a node bought under the old data keeps its points,
-  and a save refers to nodes by id. A removed node is refunded as unspent points, the one case a
-  refund happens. A node that needed the removed one keeps its purchase: the prerequisite is
-  checked only at buy time, so nothing already bought is lost or locked.
-- **If a data change adds nodes to a Dao the character has Mastered:** nothing is taken away.
-  The Dao reads as Keystoned again (states are derived; the keystone stays bought), the new nodes are buyable,
-  and no capstone's World Database event is written a second time.
-- **If a glimpsed Dao is deleted from the catalogue:** its bought nodes are refunded as unspent
-  points (the same single refund case), and it leaves the Dao list. A save that refers to it
-  loads without error. The catalogue lint still has to hold `dao_open_min` after the deletion.
-- **If a glimpsed Dao's requirement changes in the data:** the Dao stays (the requirement was
-  checked once, at the glimpse). Only Daos not yet glimpsed are offered under the new requirement.
+- **If the root or technique changes after a glimpse:** the Dao stays; `meets_requirement()` is checked once at the glimpse.
+- **If a future patch removes a node from a Dao:** `DaoWay.reconcile_character()` refunds `dao_node_cost` (`2`) per removed non-start node into `c.tree_points` on load (idempotent) while keeping all surviving bought nodes open, even if they were originally reached through the removed node (`AC-DAO-13`, `19`).
+- **If a future patch adds nodes to a Mastered Dao:** nothing is revoked; derived `way_state()` reads `"keystoned"`, the new nodes are buyable, and no second capstone WorldDB event is written (`AC-DAO-24`).
+- **If a glimpsed Dao is deleted from `dao.json`:** `reconcile_character()` refunds `bought_non_start * dao_node_cost` into `c.tree_points`, removes the deleted ID from `ways_unlocked`/`way_nodes_open`, and loads cleanly (`AC-DAO-24`).
+- **If a glimpsed Dao's `req` changes in data:** already-glimpsed Ways stay unlocked; only unglimpsed Ways evaluate the updated `req`.
 
-**Arts and Effects**
+**Arts, Effects, and R8 Prep Choices**
 
-- **If a character owns more Way arts than art slots:** the extra arts are owned but not slotted; the
-  slot order decides which fight (Combat rule 13). Buying an art never forces a slot.
-- **If a capstone is rival to one the character already holds (in this Dao or another host):** the buy is refused and the
-  screen names the rival (Effects System rule 13). The points are not spent.
+- **If a character owns more arts than art slots:** owned Way arts (e.g., `cam`'s `song-of-heavens-pipes`) appear in available arts without forcing a loadout slot (Combat rule 13).
+- **If a capstone is rival to one already held (intra- or cross-Way):** the buy is refused naming the rival (`DaoWay.rival_conflict()`), spending 0 points.
+- **If a fight is Ambush or Blind with R8 `prep_choices`:** `DaoWay.available_prep_choices(c, gd, situation)` filters to choices allowed in that situation and enforces situation caps (e.g., `ti` *Quick Web* caps at `1` in Blind; `thien_vows` / `kiep_trials` / `ma_sacrifice` require Foreseen).
 
-**NPCs**
+**NPCs & Cast Elders**
 
-- **If an NPC is generated at Core Formation or higher:** it rolls once for its current realm, not
-  for earlier ones.
-- **If an NPC's roll succeeds but it qualifies for no Dao:** it holds none, and the roll counts as
-  failed, so it rolls again in its next realm. The `dao_open_min` lint keeps Daos with no
-  requirement in the catalogue, so this cannot happen in shipped data.
-- **If an NPC dies:** its Dao stays in its record. The World Database keeps it as history.
-- **If a world is small:** a 3,000-cultivator world has about 1.7 Deity Transformation NPCs, so a
-  Dao held only by Deity Transformation NPCs may not exist in that world. That is allowed. (2026-11-25: floor
-  5,000, was 3,000; World Generation Open Question 8. The smallest world now has about 3 Deity Transformation NPCs,
-  so the case is rarer but still allowed.)
+- **If an ordinary NPC is generated at Core Formation or higher:** it rolls once for its current realm only, not for earlier realms (`AC-DAO-12`).
+- **If an NPC's roll succeeds but it qualifies for no Dao:** it holds none and retries in its next realm (unreachable with 78 open Ways in shipped data).
+- **If a scripted cast elder reaches their trigger (`on_kd_late_or_na` / `on_na_breakthrough`) before their awakening story fires:** `DaoWay.try_awaken_scripted()` / `try_awaken_scripted_rec()` awakens their canonical Way automatically and marks `scripted_dao.awakened = true`, preventing duplicate awakening events.
+- **If an NPC dies:** its Way remains in its WorldDB record as history (`Pillar 5`).
+- **If a world is small:** at the 5,000-cultivator minimum floor (`~3` Deity Transformation NPCs), a Way held only at top realms may not appear in every seed; that is allowed.
 
 ## Dependencies
 
-Spiritual Roots, Character Stats, Cultivation Techniques, Realms & Bottlenecks, the Đạo Đồ, the Item
-Database, Combat (with its Damage Types and Defence & Healing sub-systems), the Modifier System, the Effects System,
-Heavenly Tribulation and Quests have GDDs. Every other interface is provisional. When each remaining GDD is written,
-it must list the Way in its own Dependencies section.
+All core dependencies are implemented and governed by `ADR-0001`–`ADR-0016`.
 
 **Upstream: this system cannot work without them (hard)**
 
 | # | System | What the Way needs from it |
 |---|---|---|
-| 1 | Data-Driven Config | `dao.json`: the catalogue, trees, requirements and the keys in Formulas |
-| 2 | Deterministic Simulation Core | The seeded shuffle for the offer, the NPC roll, and Breakdown for every cost and line |
-| 6 | Spiritual Roots (Linh Căn) | The root as a read-only requirement: elements, purities and variants |
-| 7 | Character Stats | The stat sheet that takes a Dao's lines as modifiers, with their source |
-| 40 | Modifier System | The stat-line catalogue and its W prices (Formulas D1) |
-| 41 | Effects System | The Effect record, tiers and host rules for Effect and capstone nodes |
-| 10 | Đạo Đồ | The points a character has (its Formulas A) and the W-per-point target node values are set against |
-| 23 | Event Engine | The `dao_glimpse` effect: without it no character can gain a Dao |
+| 1 | Data-Driven Config (`ADR-0012`) | `assets/data/dao.json` (`schema_version: 1`, packed pure JSON) loaded via `DataRegistry`/`GameData` |
+| 2 | Deterministic Simulation Core (`ADR-0002`) | Keyed `RandomNumberGenerator` (`dao_offer`, `dao_offer_themed`, `npc_dao`) and structured `Breakdown` |
+| 6 | Spiritual Roots (Linh Căn) | Read-only elements, purities, and variants for `meets_requirement()` (`dao_req_purity_min = 30`) |
+| 7 | Character Stats (`ADR-0013`) | `StatSheet` Phase 8 (`KIND_WAY`, `O(1)` empty fast-exit) across all 3 build paths & diminishing-return curves |
+| 40 | Modifier System | Stat-line catalogue, integer grid quantization, and W pricing (Formulas D1) |
+| 41 | Effects System | Shared `assets/data/combat_effects.json` Effect registry (`2,188` entries), tiers, `hosts`, and rival rules |
+| 10 | Đạo Đồ (`ADR-0004`) | Shared `Character.tree_points` pool (`SideTree.shared_point_budget()`) and `w̄ = 2.58` W/pt parity target |
+| 23 | Event Engine | `"dao_glimpse"` (generic & themed), `"npc_dao_awaken"`, `player_has_way`, `player_can_glimpse_way`, `npc_has_scripted_dao` |
 
 **Upstream: needed for a part of the system (soft)**
 
 | # | System | What it supplies | Without it |
 |---|---|---|---|
-| 9 | Cultivation Techniques | A technique's kind and tier, as a requirement | A Dao can only require roots |
-| 8 | Realms & Bottlenecks | The realm, for the glimpse allowance; the gate odds Daos must not break | No glimpse allowance by realm |
-| 21 | Combat | The art format (rule 13) and the fight art nodes act in | No art nodes ship |
-| 22 | Heavenly Tribulation (Thiên Kiếp) | The tribulation that Lôi, Kiếp and Nghịch Đạo act on (it lists the Way) | Those facets have nothing to act on |
-| 31 | Quests | Quests and standing for Hiệp Đạo's Du Hiệp and Bồ Đề Đạo's Thiện Hạnh (it lists the Way) | Those facets read nothing |
-| 13 | Item Database | Artifact slots and refining for Kim Đạo and Kỹ Đạo | Those facets fall back to stat lines |
-| 24 / 28 | NPC Build Generation, Living World Tick | The NPC roll at Core Formation | Only the player holds Daos |
-| 11 Progression Edges (design order #10) | A birth or sect edge that grants an early glimpse (Open Question 6) | The glimpse allowance stays at `dao_glimpses_per_realm` |
+| 9 | Cultivation Techniques | Technique kinds for optional `req.tech_kinds` | Ways require roots only |
+| 8 | Realms & Bottlenecks | Realm index for glimpse allowance (`>= 1`), ladder totals, and gate calibration | No per-realm glimpse cadence |
+| 21 | Combat / `FightCore` (`ADR-0015`) | Single C++17 fight engine executing Track B/C ops, R8 `PREP_CHOICES`, and Way art `song-of-heavens-pipes` | Out-of-fight stat lines only |
+| 13 | Item Database | Non-fungible Way-attuned & unattuned `dao_slip` (*Đạo Giản*, `items_treasures.json`) & `TreasureEffects._use_dao_slip()` | Glimpses come from events only |
+| 22 | Heavenly Tribulation (Thiên Kiếp) | Tribulation events & `on_tribulation_end` trial hooks for Lôi, Kiếp, and Nghịch Đạo | Those trials/facets have no tribulation hook |
+| 31 | Quests | Quests and standing for Hiệp Đạo and Bồ Đề Đạo | Those facets fall back to stat lines |
+| 24 / 28 | NPC Builds, Living World Tick | Random R2–R4 50% NPC roll, `npc_point_split()`, Year-0 202 Cast Elders, and scripted awakenings | Only the player holds Ways |
+| 11 | Progression Edges | Optional future birth/sect early-glimpse edge (Open Question 6) | Glimpse cadence stays `dao_glimpses_per_realm = 1` |
 
 **Downstream: systems that depend on the Way**
 
 | # | System | What it takes |
 |---|---|---|
-| 10 | Đạo Đồ | The points spent on Dao nodes, which its unspent figure subtracts |
-| 6 | Spiritual Roots | Open Question 9 is answered here: the relocated mutations are Daos |
-| 9 | Cultivation Techniques | Open Question 11 closes: no shipped template names a relocated id |
-| 23 | Event Engine | A new effect, `dao_glimpse`, with a per-realm limit |
-| 21 | Combat | Way arts and fight Effects |
-| 35 / 36 / 37 | Guidance Layer (`Designed`, `guidance-layer.md`), Debug Terminal, Game UI | The Dao list, trees with costs, the glimpse offer, and migrated Advisor hints (unused glimpse `dao_glimpse_unused`, pre-buy marginal-gain preview on curved stats, duplicate shared-node dead-end marker) |
-| 5 | Save/Load | The Daos glimpsed and the nodes bought |
+| 10 | Đạo Đồ & Side-Trees | Subtracts `DaoWay.points_spent_total()` from shared unspent points |
+| 6 | Spiritual Roots | Relocated mutations live here (Spiritual Roots rule 16) |
+| 9 | Cultivation Techniques | No shipped template names a relocated root mutation |
+| 23 | Event Engine | `ev_dao_glimpse_natural_pulse`, 10 Lineage Stories (20 events), 93 Way Trials, 69 Cast Awakening Stories |
+| 21 | Combat / `RatingService` (`ADR-0003`) | `d["tree_effects"]`, Way arts, R8 prep choices, NPC `power_mult`, and `RatingService.build_sig(p)` invalidation |
+| 34 | Localization (`ADR-0010`) | 100% VI/EN Tier-2 P0 overlays for `dao.json`, `combat_effects.json`, `events_*`, `items_treasures.json` |
+| 35 / 36 / 37 | Guidance Layer, Debug Terminal, Game UI (`ADR-0005`, `ADR-0006`) | `GameQuery.dao_ways(s)`, `DaoDoScreen` `TAB_THE_WAY`, `WayGraphView`, `WayGlimpseModal`, `FightScreen` R8 prep selector, `Advisor` hints |
+| 5 | Save/Load (`ADR-0011`) | Additive `SAVE_VERSION = 3` Way fields and idempotent load-time `reconcile_character()` refunds |
 
-**Cycle and how it is broken:** the Way and the Đạo Đồ share one pool of points. The
-Đạo Đồ owns the total (its Formulas A); the Way keeps its own count of points spent, and
-the map's unspent figure is the total minus both counts. Neither system calls the other each turn.
+**Cycle and how it is broken:** The Way, Đạo Đồ, and Side-Trees share `Character.tree_points`. Đạo Đồ owns `points_total`; `SideTree.shared_point_budget()` subtracts open Đạo Đồ marks, Side-Tree ranks, and `DaoWay.points_spent_total()` without per-turn cross-calls.
 
-**Combat sub-systems (back-references added by the Combat revision #43, 2026-11-08).** This system and the four
-systems split out of Combat depend on each other as follows.
-
-- **Modifier System (#40):** Way nodes carry catalogue modifiers at its W prices, including `more` on L2.
-- **Effects System (#41):** Way nodes and capstones host Effects (conditions, triggers, keystones).
-- **Combat Damage Types (#21b):** a Way art node declares its damage parts and types.
-- **Combat Defence & Healing (#21a):** ward spells and heal arts may be Way content.
+**Combat sub-systems (`#21a`, `#21b`, `#40`, `#41`):**
+- **Modifier System (`#40`):** Way nodes carry catalogue modifiers at W prices, including `more` on L2.
+- **Effects System (`#41`):** Way nodes and capstones host `1,722` unique Effects across `assets/data/combat_effects.json`.
+- **Combat Damage Types (`#21b`):** Way arts (`song-of-heavens-pipes`) and combat Effects declare typed damage parts.
+- **Combat Defence & Healing (`#21a`):** Ward, block, body-shield (`body_as_L3`), and sustain Effects run directly in `FightCore`.
 
 ## Tuning Knobs
 
-All live in `dao.json` (Formulas D1–D3). Safe ranges are guesses until the bot run (Open
-Question 4, 5).
+All core constants live in `assets/data/dao.json` (`constants`) with R15b and `dao_slip` constants in `DaoWay` / `TreasureEffects`.
 
-| Knob | Value | Safe range | What it moves |
+| Knob | Shipped Value | Safe range | What it moves |
 |---|---|---|---|
-| `dao_node_cost` | 2 | 1–3 | Points per node, flat (Locked Ruling A1, 2026-11-29, raised from 1). Moves a Dao's total cost and stat-node budgets (Formulas D1) with it |
-| `dao_premium` | 1.0 | 1.0–1.5 | W/pt ratio against Đạo Đồ `#10` (`1.0` = exact W/pt parity under Locked Ruling A1; higher lets raw Dao flat stats outshine the map) |
-| `dao_node_count`, `dao_full_points` | 150, 298 | 110–170, 218–338 at cost 2 | How much of a life's points a Dao takes (1 Mastered Dao ≈ 298 of 566, 4 Mastered ≈ 1,192, so a life masters at most one or dips into facets/capstones), and the authoring load |
-| `dao_capstone_depth` | 10 | 8–16 | How deep the signatures sit: minimum nodes from start (`20` points at `c = 2`) before a Dao names the build |
-| `dao_keystone_count` | 5 | 2–6 | How many signatures a Dao offers, and so how many builds it names |
-| `dao_shared_minor_max` | 4 | 2–6 | How many of a Dao's `minor` slots may hold shared-pool Effects (rule 3, re-review D-R04). Higher makes Daos blur together |
-| `dao_rate_cap_pct` | 10 | 5–15 | Most cultivation speed one Dao may give (Formulas D1 part 5). Higher lets a Dao speed the climb and could shift the gate calibration |
-| `dao_node_tol` | 0.2 | 0.1–0.3 | How far one stat node may sit from W_small or W_notable. Wider lets a node be a jackpot or a trap (replaces `dao_branch_tol`, `dao_route_floor` and `dao_ability_credit`, retired 2026-11-10) |
-| `dao_req_purity_min` | 30 | 20–50 | Least purity of a required element at the glimpse (rule 5; review D-12) |
-| Data size | 94 Ways × about 150 nodes ≈ 14,000 nodes in `dao.json` | load once at start; a save stores bought node ids per Dao | Load time and save size (review D-17) |
-| Facet slot table | 1 major, 2 minor per facet | ±1 per kind, by the harness | How rule-heavy a Dao is against its stat lines (rule 10) |
-| `dao_art_share_max`, `dao_two_art_max` | 0.2, 2 | 0–0.3; 0–3 | How often a Dao carries an art instead of leaving arts to techniques (user decision 2026-11-10: rare) |
-| `dao_glimpses_per_realm` | 1 | 1 (2 only if `dao_open_min` ≥ offer + 7, so at offer 3 and not at offer 4, which needs 11 against a ceiling of 10) | Daos per life (4 at 1) |
-| `dao_glimpse_realm_min` | 1 (Foundation Establishment) | 1–2 | When the first Dao can come |
-| `dao_offer_size` | 3 | 2–4 | Choice at a glimpse; the invariant in Formulas D2 must hold (at 4 it needs `dao_open_min` ≥ 7) |
-| `dao_open_min` | 6 | 6–10, and never below `dao_offer_size + 4·dao_glimpses_per_realm − 1` | How many Daos anyone can be offered |
-| `npc_dao_chance` | 0.5 | 0.2–0.8 | How common Dao-holding NPCs are |
-| `npc_dao_share` | 0.25 | 0.1–0.30 | NPC points in the Dao; `power_mult` caps at `1 + dao_premium × share ÷ (1 − share)`, so `0.30` at `dao_premium = 1.0` gives `1.429` |
+| `dao_node_cost` | 2 | 1–3 | Flat points per node (Locked Ruling A1); scales `C_dao` and `W_small`/`W_notable` |
+| `dao_premium` | 1.0 | 1.0–1.5 | W/pt ratio vs Đạo Đồ (`1.0` = exact W/pt parity) |
+| `dao_node_count`, `dao_full_points` | 150, 298 (live 147–158 / 292–314) | 110–170, 218–338 at `c = 2` | Point share of a life's 566 points per Mastered Way |
+| `dao_capstone_depth` | 10 (live 11–14) | 8–16 | Minimum BFS nodes (`20` pts at `c = 2`; `22–28` live) before a build-defining capstone |
+| `dao_keystone_min` / `dao_keystone_max` | 2 / 6 (default 5) | 2–6 | Signature capstones per Way (`330` total live) |
+| `dao_shared_minor_max` | 4 | 2–6 | Max shared-pool `minor` Effects per Way (`2` shared minors live globally) |
+| `dao_rate_cap_pct` | 10.0 (live max 7.20%) | 5–15 | Max `cultivation_speed_pct` per Way (guards Realms gate calibration) |
+| `dao_node_tol` | 0.2 | 0.1–0.3 | Per-node W band tolerance around `W_small` / `W_notable` |
+| `dao_req_purity_min` | 30 | 20–50 | Minimum element/variant purity checked at glimpse |
+| Shipped data scale | **93 Ways**, `13,817` nodes, `16,935` edges (packed JSON) | `< 15 ms` load, `<= 4 MB` RAM (`ADR-0016`) | Startup load, `data.bin` snapshot size, and CSR cache footprint |
+| Facet slot table | 1 `major`, 2 `minor` per facet | ±1 per kind | Rule density vs flat stat lines |
+| `dao_art_share_max`, `dao_two_art_max` | 0.2, 2 (live `1/93 = 1.08%`, `0`) | 0–0.3; 0–3 | Rarity of Way arts vs cultivation techniques |
+| `dao_glimpses_per_realm` | 1 | 1 | Normal Daos per life (`4` across R1–R4) |
+| `dao_glimpse_realm_min` | 1 (Foundation Establishment) | 1–2 | Earliest realm for glimpses |
+| `dao_offer_size` | 3 (`+1` Lineage sanctum `offer_bonus`) | 2–4 | Offer cards in `WayGlimpseModal` |
+| `dao_open_min` | 6 (live **78**) | `>= dao_offer_size + 4·glimpses - 1` (`>= 8` for full 4-card R15b + `offer_bonus = 1`) | Guaranteed full offer for any character (including R15b 5th Way + Lineage `offer_bonus = 1`; satisfied by `78` live open Ways) |
+| `AVATAR_MAX_WAYS` / `AVATAR_STAT_SCALE` | 5 / 0.5 (`DaoWay`, R15b) | 5 / 0.4–0.6 | 5th Dao slot cap and stat-line scaling for *The Avatar Walks* |
+| `dao_slip` resonance | `+1` point (1st/Way); `0.15 × stage_cost` tu vi, `-5` tâm ma (repeat) | 1 pt; 0.10–0.20 stage | Reward for studying a `dao_slip` of an already-held Way (`TreasureEffects`) |
+| `npc_dao_chance` | 0.5 | 0.2–0.8 | Core Formation+ random NPC Way prevalence (50% target on R2–R4) |
+| `npc_dao_share` | 0.25 | 0.10–0.30 | NPC points allocated to Way (`power_mult <= 1.333` at `dao_premium = 1.0`) |
 
 ## Visual/Audio Requirements
 
-Deferred. Each Dao will want an identity (colour, sigil and sound) when the Game UI and Audio
-are designed.
+- **Per-Way visual identity:** Each of the 93 shipped Ways defines a distinct `accent` hex colour and unique planar `silhouette` rendered in `WayGraphView` (`src/ui/dao_do/way_graph_view.gd`), using widened non-feathered `CanvasItem` lines compatible with Godot 4.7.
+- **Audio:** Dedicated Way glimpse and capstone SFX cues hook into `#38` Audio Integration (`audio_config.json`) without blocking gameplay.
 
 ## Game Feel
 
-Not specified at this tier. Intent for later work:
-- **A glimpse** is a moment: `dao_offer_size` Daos offered, one chosen, and a graph to look at whose shape is the Dao.
-- **A node** feels like a real commitment: two points buy a heavier themed stat mark on the path toward unique Effects and capstones.
-- **A facet's far end** pays off: its `major` Effect changes how the build plays.
-- **A capstone** is the payoff that names the build; a Dao offers several, so two lives in one Dao can be named differently.
-- **A graph** reads as its Dao: every node sounds like Sword, or Time, and like nothing else.
+- **A glimpse** is a milestone: `WayGlimpseModal` presents `3` (or `4` at a Lineage Sanctum) Ways with Hán-Việt name, poetic *hiệu*, English gloss, 5 facets, and capstone tease; themed trials and Way-attuned `dao_slip` treasures reliably pin the sought Way to Card #1 (while unattuned slips open a generic offer).
+- **A node** is a weighty decision: `2` shared points per node compete directly with Đạo Đồ marks and Side-Tree ranks, pushing toward unique Effects and outer-rim capstones.
+- **A facet's far end** pays off: its `major` Effect transforms how the build fights or cultivates.
+- **A capstone** names the build: `2–6` distinct capstones per Way (`330` total) let two lives in the same Way play completely differently.
+- **A graph** reads as its Way: unique planar silhouettes, themed modifiers, and zero generic filler.
 
 ## UI Requirements
 
-Specified for the Debug Terminal now and the Game UI later.
-- **The Dao list** shows each Dao as unknown (not shown), glimpsed, keystoned or mastered.
-- **A graph** shows every node in its authored layout with its kind (stat, Effect with its tier, art,
-  capstone) and what it gives, which nodes are buyable now (joined to a bought node), the flat cost,
-  and the shortfall when the character cannot afford one. Facets are named on the drawing.
-- **The offer** lists `dao_offer_size` Daos (three at the default) with their requirements and a one-line description.
-- **The Advisor** shows a stat line's marginal gain before a buy on a curve key, and warns when it would sit above a
-  cap.
-- **Drawing a graph:** the Debug Terminal lists nodes by facet; the Game UI draws the authored layout (about 150
-  nodes, as the Đạo Đồ viewer does) and must stay responsive at that size (review D-17).
-- **The unused-glimpse heads-up:** from Foundation Establishment, while the realm's glimpse is
-  unused, the Advisor says so, shows the character's unspent points, and notes that a Dao graph
-  is 110–170 nodes (218–338 points at 2 points/node) and its first capstone at least 10 nodes (20 points). It is information only and never forces or blocks a spend.
-- **The shared pool:** the unspent count is the same figure the Đạo Đồ shows.
+Shipped across `DaoDoScreen` (`src/ui/dao_do/dao_do_screen.gd`), `WayGraphView` (`src/ui/dao_do/way_graph_view.gd`), `WayGlimpseModal` (`src/ui/dao_do/way_glimpse_modal.gd`), `FightScreen` (R8 prep selector), and `Advisor` (`src/gameplay/session/advisor.gd`), governed by `ADR-0005`, `ADR-0006`, `ADR-0010`, and `ADR-0016`:
+
+- **`DaoDoScreen` 3rd `D1` tab (`TAB_THE_WAY`):** Sits beside `Đạo Đồ` and `Side-Trees`, sharing the unified `D1` Points counter (`Points: <unspent> unspent · <open> Đạo Đồ · <side> Side · <way> Way`), `EscRouter` **Keep / Discard / Cancel** uncommitted-plan guard, and R15b 5th-slot indicator when *The Avatar Walks* is open.
+- **`WayGraphView`:** Lists only glimpsed Ways with derived state badges (`Glimpsed` / `Keystoned` / `Mastered`) and points spent; renders the selected Way's `147–158` planar nodes and edges with zoom/pan, facet sector labels, buyable frontier highlights, shortest-path multi-node planning (`2 pts/node`), shortfall markers, rival-capstone and duplicate-shared-minor lock reasons, mouse-transparent `D3` Node card (`AccessibilityServer.LIVE_POLITE`, `>= 4.5:1` contrast), `TooltipLayer` tooltips (`0` built-in `tooltip_text`), and `Confirm in place` `Apply plan` (`action_requested("way_apply", [way_id, node_ids])`).
+- **`WayGlimpseModal`:** Opens automatically when `GameSession.pending_blocker().kind == "way_glimpse"`; renders `3` (or `4` with `offer_bonus`) Way cards with Hán-Việt name, *hiệu*, English gloss, requirement met, 5 facets preview, and capstone tease, plus `Confirm in place` `Choose` and explicit `Decline (uses this realm's glimpse)` committing via `GameSession.way_pick_glimpse(way_id)`.
+- **`FightScreen` R8 Prep Selector:** Displays unlocked R8 `PREP_CHOICES` permitted by the current fight situation (`foreseen`/`ambush`/`blind`) alongside the Advisor preset.
+- **Pure-Peek Boundary & Advisor:** All UI reads flow through `GameQuery.dao_ways(s)` (deep-copied pure JSON; `0` mutation to `to_dict()` / `rng.state`). `Advisor` provides `dao_glimpse_unused` (from Foundation Establishment while the realm's glimpse is open, disappearing once used), pre-buy marginal-gain preview on curved stats, and duplicate shared-minor dead-end markers.
 
 ## Cross-References
 
 | Document | What it must say or do |
 |---|---|
+| `docs/architecture/adr-0016-the-way-94-way-graph-loader.md` | Governing `Accepted` ADR for `dao.json`, `DaoWay`, `SAVE_VERSION = 3`, `StatSheet` Phase 8, `FightCore`, and `DaoDoScreen` `TAB_THE_WAY` |
 | `design/gdd/linh-can.md` | Open Question 9 is answered by this GDD, and rule 16 points here |
 | `design/gdd/cong-phap.md` | Open Question 11 closes: no shipped template names a relocated mutation |
-| `design/gdd/dao-do.md` | List the Way in Dependencies: its unspent points subtract the Way's spent count |
-| `design/gdd/character-stats.md` | A Dao is a new modifier source on the stat sheet |
-| `design/gdd/canh-gioi.md` | The gate calibration holds because Daos add no cap raise (rule 4); a Dao stat line's breakthrough chance is a q-extras source under the 10 pp ceiling, while Effects on breakthrough and heart-demon odds may exceed it and need the recalibration (2026-11-10, review D-05) (added 2026-11-06) |
-| `design/gdd/systems-index.md` | Row 39 and the design order |
-| `design/registry/entities.yaml` | The keys and formulas above |
+| `design/gdd/dao-do.md` | Shared `Character.tree_points` pool subtracts `DaoWay.points_spent_total()` |
+| `design/gdd/character-stats.md` | `StatSheet.KIND_WAY` Phase 8 provider and R15b `0.5×` Avatar scaling |
+| `design/gdd/canh-gioi.md` | Gate calibration holds (`dao_rate_cap_pct <= 10%`); Way breakthrough stat lines count under `10 pp` `q_extras_ceiling_pp`, while breakthrough/heart-demon Effects may exceed it (`AC-DAO-29`) |
+| `design/ux/dao-do-view.md` | `D1` 3rd tab (`The Way`), shared Points badge, `WayGraphView`, and `WayGlimpseModal` |
+| `design/gdd/guidance-layer.md` | Migrated `#39` Advisor hooks (`dao_glimpse_unused`, curved marginal-gain preview, shared-minor marker, R8 preset) |
+| `design/gdd/systems-index.md` | Row 39 and shipped status |
+| `design/registry/entities.yaml` | Keys and formulas (`D1`–`D3`) |
 
 ## Acceptance Criteria
 
-Evidence: Logic and Integration tests under `tests/unit/dao/`, Config/Data checks of `dao.json`,
-and UI transcripts under `production/qa/evidence/debug-terminal/`.
+Evidence: Logic & Integration tests under `tests/unit/dao/` and `tests/integration/dao/`, Config/Data linters (`tools/design/dao/lint_dao.py`, `export_dao.py --check`, `EventDataValidator`, `sync_cast_dao.py --check`), C++/Python combat parity (`test_engine.py`, `parity_export.py --check --quick`, `compile_parity_export.py --check`), and windowed UI tests & screenshots (`tests/integration/ui/ui_the_way_test.gd`, `production/qa/evidence/`).
 
 **Costs and data**
 
-- **AC-DAO-01** [Config/Data] Every Dao in `dao.json` has 110–170 nodes; at the defaults (`dao_node_cost = 2`,
+- **AC-DAO-01** [Config/Data] Every Dao in `assets/data/dao.json` (all 93 shipped Ways) has 110–170 nodes (`147–158` live); at the defaults (`dao_node_cost = 2`,
   `dao_premium = 1.0`, Locked Ruling A1) every small and road node is `1.92–2.88 W` (`1.2 W/pt ± 20 %`) and every stat
   notable `12.8–19.2 W` (`8.0 W/pt ± 20 %`), and the W per point over priced nodes (`W_node / c`) is at least `1.86`
-  (`0.72 · 1.0 · 2.58`, Formulas D1 parts 2–3). A fixture small node at `1.8 W` or `3.0 W` fails, and so does a
+  (`0.72 · 1.0 · 2.58`, Formulas D1 parts 2–3; live range `1.947–1.997 W/pt`). A fixture small node at `1.8 W` or `3.0 W` fails, and so does a
   notable at `12 W` or `20 W`. With `dao_premium = 1.5` at `c = 2`, the bands scale to `2.88–4.32` and `19.2–28.8 W`.
 - **AC-DAO-27** [Config/Data] Graph lint (Formulas D1 part 1). A fixture Dao fails if: a node is
   unreachable from the start; two edges cross; two nodes sit closer than 0.6; a capstone is `9` nodes (`18` points at
-  `c = 2`) from the start; or the Dao holds 1 or 7 capstones. The Sword pilot passes (capstones at `11–12` nodes /
-  `22–24` points).
-  The Formulas D1 example Dao passes.
+  `c = 2`) from the start; or the Dao holds 1 or 7 capstones. All 93 shipped Ways (including `kiem` at `11–12` nodes / `22–24` points and overall capstone BFS depth `11–14`) pass.
 - **AC-DAO-28** [Config/Data] Slot table (rule 10, Formulas D1 part 4). A fixture facet with 2 `major`
   Effects, or 3 `minor` (an art's rider counting as one) fails; a Dao with 2 arts not named as an exception, or
-  any Dao with 3, fails; a catalogue where more than 20 % of Daos hold an art, or 3 Daos hold two, fails; a small or road node
+  any Dao with 3, fails; a catalogue where more than 20 % of Daos hold an art, or 3 Daos hold two, fails (live: `1/93 = 1.08%`, `0` with two); a small or road node
   holding an Effect fails; a capstone with no Effect, two Effects, an Effect of tier `major`, or two rare
   modifiers fails; a rival mark on one capstone of a pair but not the other fails; a fixture pair in two different
-  Daos whose `closes` and payload contradict (One Sword's single sword art against a capstone that needs several)
-  fails until both are marked rival. Every Effect a Dao holds lists the Way in its `hosts` (Effects System rule 13).
+  Daos whose `closes` and payload contradict fails until both are marked rival. On unpacked `dao.json` node records (synthesized by `DaoWay._decode_packed_way()` and checked by `lint_dao.py` and `DaoWay.validate_catalog()`), every Effect a Dao holds lists `"dao"` in `hosts` and its hosting Way(s) in `host_dao` (in `assets/data/combat_effects.json`, `1,723` entries carry Dao hosting metadata: all `1,722` unique Way Effect names in `dao.json` with `0` legacy omissions plus `1` Way Art rider *Song of Heaven's Pipes*; rule 3).
 - **AC-DAO-26** [Config/Data] Rate cap (Formulas D1 part 5). A fixture Dao with 12 `alchemy_success` lines passes
-  (the key-headroom check was dropped 2026-11-10); a fixture Dao whose
-  `cultivation_speed_pct` lines sum to 11 % fails at the default `dao_rate_cap_pct` 10 and passes
-  at exactly 10 %. A fixture Dao with the same lines on an uncapped key passes.
-- **AC-DAO-21** [Config/Data] At least `dao_open_min` Daos have no root or technique
-  requirement, and `dao_open_min ≥ dao_offer_size + 4·dao_glimpses_per_realm − 1` holds. The
-  lint also fails when a deletion drops the open count below the invariant.
-- **AC-DAO-22** [Config/Data] No stat line carries a ceiling raise or a root factor, and none multiplies a
+  (curved key); a fixture Dao whose `cultivation_speed_pct` lines sum to 11 % fails at `dao_rate_cap_pct = 10.0` and passes
+  at `10.0 %` (live max across all 93 Ways: `7.20 %`). A fixture Dao with the same lines on an uncapped key passes.
+- **AC-DAO-21** [Config/Data] At least `dao_open_min` (`6`) Daos have no root or technique
+  requirement (live: **78** open Ways), and the base 4-realm invariant `dao_open_min ≥ dao_offer_size + 4·dao_glimpses_per_realm − 1` holds (under R15b 5th-Way slot with 4 Ways held + Lineage `offer_bonus = 1`, `≥ 8` open Ways are required for a full 4-card offer, also satisfied by the `78` live open Ways). The
+  lint fails when a deletion drops the open count below the invariant.
+- **AC-DAO-22** [Config/Data] No stat line carries a forbidden cap raise or root factor, and none multiplies a
   whole cultivation rate, lifespan or breakthrough chance (rule 4). Effects on breakthrough or heart-demon odds are
-  the exception (rule 4, AC-DAO-29): a fixture Kiếp Hiểm Phá passes this criterion. Every art node passes Combat's art
-  record validation (Combat rule 13) and its damage parts are typed.
+  the exception (rule 4, AC-DAO-29). Every art node (`cam`'s `song-of-heavens-pipes`) passes Combat's art record validation and has typed damage parts.
 - **AC-DAO-23** [Config/Data] Every stat line uses only its Dao's `theme_stats`. No capstone or `major` Effect id
-  appears in two Daos; a `minor` Effect may, and lists every hosting Dao in `host_dao` (a fixture `minor` shared by
-  two Daos passes; a shared `major` fails). A Dao with five shared `minor` Effects fails (`dao_shared_minor_max` 4).
-  A character holding a shared `minor` through one Dao is refused it in a second Dao (rule 3).
+  appears in two Daos; a `minor` Effect may, and lists every hosting Dao in `host_dao`. A Dao with five shared `minor` Effects fails (`dao_shared_minor_max = 4`).
+  A character holding a shared `minor` through one Dao is refused a pure-Effect duplicate in a second Dao (rule 3; stat-carrying path nodes suppress the duplicate Effect).
 - **AC-DAO-02** [Logic] Formulas D1 (Locked Ruling A1): every node costs `2` points (`dao_node_cost = 2`), whether a
   small node, a notable, an Effect, an art or a capstone; the start is free; `W_small` is `2.4 W` (`1.2 W/pt`) and
   `W_notable` is `16 W` (`8.0 W/pt`) at `dao_premium = 1.0`.
-- **AC-DAO-03** [Logic] The Formulas D1 example (the Sword pilot) has 158 nodes and costs `314` points to master
-  (`157` buyable nodes × `2` pts; the start free); it holds 121 small or road nodes, 15 stat notables, 15 Effect
-  notables (1 `major` and 2 `minor` per facet), no art and 6 capstones, each `11–12` nodes (`22–24` points) from the
+- **AC-DAO-03** [Logic] The Formulas D1 example (`kiem`, Kiếm Đạo) has `158` nodes and costs `314` points to master
+  (`157` buyable nodes × `2` pts; start free); it holds `121` small or road nodes, `15` stat notables, `15` Effect
+  notables (`1` `major` and `2` `minor` per facet), `0` arts and `6` capstones, each `11–12` nodes (`22–24` points) from the
   start; it passes the lint.
 
 **Glimpses**
 
-- **AC-DAO-04** [Logic] With |E| = 7 the offer holds three distinct Daos and draws one value per
-  entry offered. With |E| = 2 it holds two. The same seed gives the same offer.
+- **AC-DAO-04** [Logic] With |E| = 7 the generic offer holds three distinct Daos and draws one value per
+  entry offered from the keyed `dao_offer` stream (`0` draws on `session.rng`). With |E| = 2 it holds two. The same seed gives the same offer.
 - **AC-DAO-05** [Logic] A Qi Refining character is given no glimpse. From Foundation
-  Establishment, each realm allows one; a second `dao_glimpse` in the same realm is refused, and
-  an unused allowance does not carry into the next realm.
+  Establishment, each realm allows one; a second `dao_glimpse` in the same realm is refused (unless the R15b `"avatar"` slot is open), and
+  an unused realm allowance does not carry into the next realm.
 - **AC-DAO-06** [Logic] A Dao whose requirement the root does not meet is never offered; a Fire Way is offered at Fire purity 30 and not at 29 (`dao_req_purity_min`). A
   glimpsed Dao stays after a technique change.
 
 **Buying**
 
 - **AC-DAO-07** [Logic] A node in an unglimpsed Dao is refused. The start is owned at the glimpse;
-  any other node is refused until a node sharing an edge with it is bought. A capstone is refused until
-  a neighbour of it is bought, and while its rival is held. A buy below cost is refused and names the shortfall. No node is ever
-  refunded.
+  any other node is refused until an adjacent node is open. A capstone is refused until
+  a neighbour is open, and while its rival is held. A buy below cost is refused and names the shortfall. No node is ever
+  refunded by player action.
 - **AC-DAO-08** [Integration] A character with 350 points who masters a 298-point Dao (`149` buyable nodes at `2`
-  points each) has 52 left, and the Đạo Đồ allocation sees 52. The map refuses a 53rd Dao mark.
-- **AC-DAO-09** [Logic] A Dao's breakthrough-chance line above the q-extras ceiling is clamped and the sheet shows
+  points each) has 52 left, and the Đạo Đồ / Side-Tree shared budget sees 52. The map refuses a 53rd Dao mark.
+- **AC-DAO-09** [Logic] A Dao's breakthrough-chance line above the q-extras ceiling is clamped and `StatSheet` shows
   the clamp line. A Dao's herb-growth line adds through Character Stats' curve (no clamp line).
-- **AC-DAO-10** [Integration, Bot: `autoplay.gd`] `autoplay.gd --edge on --perk dao_cot --dao <id>` (the Đạo Cốt perk is
-  AC-CG-31's fixture, not a Dao). The `--dao` flag is a test hook: it grants the glimpse of
-  `<id>` on entering Foundation Establishment, bypassing the Event Engine, and buys nodes of that graph in
-  node-id order (each joined to one already bought) as the points allow; the graph is Mastered only from Core
-  Formation on. The three stat-line-only test Daos are fixtures in the test data: one whose lines are all
-  cultivation speed (held to the rate cap), one all alchemy and brewing success, and one all Dao heart and
-  comprehension, each at the top of the bands (121 small nodes at 2.88 W and 36 stat notables at 19.2 W across 314
-  points, about 3.31 W per point) so they are the worst case for rule 10. They check the gate calibration beyond what shipped
-  data can reach. At each gate (Foundation Establishment to Core Formation, Core Formation to Nascent Soul, Nascent
-  Soul to Deity Transformation) the Realms gate runs stay inside AC-CG-31's windows. The run is repeated with four
-  such Daos (a glimpse in every realm from Foundation Establishment), so the per-Dao rate cap summed over Daos has
-  not moved the gate calibration either (review D-11, D-13).
+- **AC-DAO-10** [Integration, Bot: `autoplay.gd`] `autoplay.gd --edge on --perk dao_cot --dao <id>` verifies worst-case stat-line-only fixture Daos (cultivation speed at rate cap, alchemy/brewing, Dao heart/comprehension) across single and four-Dao lives stay inside AC-CG-31's Realms gate windows. *(Prerequisite — linked to Open Question 4: `tools/balance/autoplay.gd` does not yet accept `--dao <id>`; add this CLI flag in the Phase D balance-harness pass.)*
 - **AC-DAO-29** [Integration, Bot: `autoplay.gd`] Each Effect that changes breakthrough or heart-demon odds (rule 4)
-  has a bot fixture; the Realms gate runs with it are recorded for the Realms recalibration, and the Effect may push
-  the odds past the q-extras ceiling (user decision 2026-11-10, review D-05).
+  has a bot fixture; the Realms gate runs with it are recorded for Realms recalibration, and the Effect may push
+  odds past the `10 pp` q-extras ceiling.
 
 **NPCs**
 
 - **AC-DAO-11** [Logic] Formulas D3 at `dao_full_points = 298` and `dao_premium = 1.0`, on the Đạo Đồ's stage totals:
-  161 points (Core Formation early) gives `P_npc = 40`, `map_points = 121`, `power_mult = 1.331`; 216 (Core Formation
-  great perfection) `P_npc = 54`, `map_points = 162`, `power_mult = 1.333`; 278 (Nascent Soul early) `P_npc = 69`,
-  `map_points = 209`, `power_mult = 1.330`; 458 (Deity Transformation early) `P_npc = 114`, `map_points = 344`,
-  `power_mult = 1.331`; 566 `P_npc = 141`, `map_points = 425`, `power_mult = 1.332` (each ±0.001; the cap never binds).
+  `161` points gives `P_npc = 40`, `map_points = 121`, `power_mult = 1.331`; `216` gives `54`, `162`, `1.333`; `278` gives `69`,
+  `209`, `1.330`; `458` gives `114`, `344`, `1.331`; `566` gives `141`, `425`, `1.332` (each ±0.001; cap never binds).
   An NPC with no Dao has `power_mult = 1.000`.
-- **AC-DAO-12** [Logic] Over 16,000 NPC rolls at `npc_dao_chance` 0.5, 50 % ± 1.6 pp succeed. An
+- **AC-DAO-12** [Logic] Over 16,000 NPC rolls at `npc_dao_chance = 0.5`, `50% ± 1.6 pp` succeed. An
   NPC generated at Core Formation rolls once, for its current realm only. An NPC that has a Dao
   makes no further roll in later realms and still holds exactly that one Dao. With test data
   where an NPC qualifies for no Dao, a successful roll leaves it with none and it rolls again in
@@ -904,54 +695,56 @@ and UI transcripts under `production/qa/evidence/debug-terminal/`.
 
 **Persistence and the world**
 
-- **AC-DAO-13** [Integration] A save round trip keeps every Dao glimpsed and node bought. A node
-  removed from the data comes back as unspent points.
-- **AC-DAO-14** [Integration] A glimpse and each capstone purchase write one World Database
-  event each. Buying a capstone as the last node (Glimpsed straight to Mastered) writes exactly one
+- **AC-DAO-13** [Integration] A `SAVE_VERSION = 3` save round trip keeps every Dao glimpsed, node bought, glimpse allowance used, `avatar_way_id`, and `pending_way_glimpse`. A node removed from `dao.json` comes back as unspent points via `DaoWay.reconcile_character()`.
+- **AC-DAO-14** [Integration] A glimpse (`"dao_glimpse"`) and each capstone purchase (`"dao_capstone"`) write one World Database
+  event each. Buying a capstone as the last node (Glimpsed straight to Mastered) writes exactly one `"dao_capstone"`
   event. Buying the last non-capstone node of a Keystoned Dao writes none.
 
 **UI**
 
-- **AC-DAO-15** [UI] A retained screenshot or transcript shows, each as its own item: the Dao
-  list with unknown / glimpsed / keystoned / mastered states, a graph with every cost and the
-  unaffordable nodes marked with their shortfall and the buyable nodes marked, the offer of `dao_offer_size` Daos with their requirements and
-  one-line descriptions, the Advisor's marginal-gain note before a buy, and the unused-glimpse
-  heads-up with the unspent count (at Foundation Establishment with the glimpse unused, and
-  absent once it is used).
+- **AC-DAO-15** [UI] Retained screenshots and UI tests (`ui_the_way_test.gd`) show: the Dao
+  list with glimpsed / keystoned / mastered states, the planar graph with flat `2`-pt costs, unaffordable shortfall markers, and buyable frontier highlights, the `WayGlimpseModal` offer of `dao_offer_size` Ways with requirements and descriptions, the Advisor's marginal-gain preview on curved stats, and the `dao_glimpse_unused` heads-up with unspent points (present while unused at Foundation Establishment, absent once used).
 
 **Added by the 2026-11-05 and 2026-11-06 reviews**
 
 - **AC-DAO-16** [Integration] An NPC with a Dao (Formulas D3): the Đạo Đồ allocator is
   called with `map_points`, not `points_total`, and the resulting combat power is multiplied by
-  `power_mult`. An NPC with no Dao is called with `points_total` and a multiplier of 1.000.
-- **AC-DAO-17** [Logic] With E empty the glimpse is skipped and the realm's allowance is kept; a
-  declined offer uses the allowance and leaves every offered Dao in E.
-- **AC-DAO-18** [Integration] A Dao stat line and a Đạo Đồ Dao mark that give breakthrough chance both apply.
-  The Dao line's share counts only under the 10 pp q-extras ceiling (a Dao Effect on breakthrough odds may exceed
-  it, rule 4 and AC-DAO-29):
-  with the tree's curve giving 8 pp (Đạo Đồ Formulas F) and a Dao line of 4 pp, the extras clamp at 10 pp
-  and the sheet shows the clamp line. With the tree's curve at 5.5 pp and a Dao line of 4 pp, the extras are 9.5 pp
-  and nothing is clamped.
-- **AC-DAO-19** [Logic] A node removed by a data change is refunded, and a node that needed it
-  stays bought.
+  `power_mult`. An NPC with no Dao is called with `points_total` and a multiplier of `1.000`.
+- **AC-DAO-17** [Logic] With `E` empty the glimpse is skipped and the realm's allowance is kept; a
+  declined offer uses the allowance and leaves every offered Dao in `E`.
+- **AC-DAO-18** [Integration] A Dao stat line (`KIND_WAY`) and a Đạo Đồ Dao mark (`KIND_TREE`) that give breakthrough chance both apply.
+  The Dao line's share counts only under the `10 pp` q-extras ceiling (a Dao Effect on breakthrough odds may exceed
+  it, rule 4 and AC-DAO-29): with the tree's curve at `8 pp` and a Dao line of `4 pp`, extras clamp at `10 pp`
+  and `StatSheet` shows the clamp line; with `5.5 pp` + `4 pp`, extras are `9.5 pp` unclamped.
+- **AC-DAO-19** [Logic] A node removed by a data change is refunded, and a node that needed it stays bought.
 - **AC-DAO-20** [Config/Data, human sign-off] A content review of the shipped catalogue: for each Dao, shown its
   nodes and shape with the name hidden, at least 2 of 3 reviewers name it, and each of its five facets
-  is a named face of the theme that opens its own build direction (rule 12). A Dao that fails goes back to the content pass.
+  is a named face of the theme that opens its own build direction (rule 12).
 - **AC-DAO-24** [Logic] Edge Cases: a data change that adds a node to a Mastered Dao leaves it
   Keystoned and writes no second keystone event. A deleted glimpsed Dao refunds its
   bought nodes and the save loads. A changed requirement leaves a glimpsed Dao in place.
-- **AC-DAO-25** [Integration] An NPC that rolls a Dao has its id in its record and one World
-  Database fact for it, and the id survives a save round trip. An NPC with no Dao has neither.
+- **AC-DAO-25** [Integration] An NPC that rolls or awakens a Dao has its id in its record and one World
+  Database `"npc_dao_way"` fact for it, and the id survives a save round trip. An NPC with no Dao has neither.
+
+**Added for Shipped 93-Way, Track B/C, World Content & Cast Dao (2026-12-03)**
+
+- **AC-DAO-30** [Logic / Integration] **R15b Fifth Dao (*The Avatar Walks*):** Opening *The Avatar Walks* in `phan_than` raises `DaoWay.max_ways()` from `4` to `5`, activates the `"avatar"` glimpse slot key (`DaoWay.glimpse_slot_key()`), persists `Character.avatar_way_id` under `SAVE_VERSION = 3`, and scales all stat-line values from `avatar_way_id` by `0.5×` across `add_mods_to_sheet()`, `add_mods_numeric()`, and `add_mods_combat()` while its Effects and capstones remain fully active.
+- **AC-DAO-31** [Integration] **Track B & Track C Exotic Combat Hooks:** All 12 `PREP_CHOICES` sources obey Foreseen/Ambush/Blind situation gating and caps (`DaoWay.available_prep_choices()`); R4 `free_slots[kind]`, R9 `ground_tag` domains (`vuc`, `hoa_paint`), R30 (`swap_loadout`, `remove_art`, `copy_foe_art` / `last_seen_foe_art_id`, `max_guards_per_art() == 2` for `ky_go`), R35 (`batch_grow` / `batch_decay_*` with `merge_last`), and R37 (`snap_cd_to_pulse`, `cost_over_pulse`, `body_as_L3`, `unscoped_to_scope`, `leech_on_ticks`) pass C++/Python fight and compile parity (`test_engine.py`, `parity_export --check --quick`, `compile_parity_export --check`) with zero engine forks.
+- **AC-DAO-32** [Integration] **Player-Facing Dao World Content & Conditions:** `EventConditions` evaluates `player_has_way` (`true` iff held Ways satisfy `way_id`, `category`, `min_count`, and optional derived `state` in `"glimpsed"`/`"keystoned"`/`"mastered"`; `false` when unmet; inverted when `value: false`) and `player_can_glimpse_way` (`true` iff an open realm or R15b `"avatar"` glimpse slot exists and at least one unheld Way matching optional `way_id`/`category` passes `meets_requirement()`; `false` at Qi Refining, with spent slot, at Way cap, or with unmet `req`; inverted when `value: false`); `ev_dao_glimpse_natural_pulse` gates on `player_can_glimpse_way`; all 10 Dao Category Lineage Heritage Stories (20 stage events in `events_stories.json`) and all 93 bespoke Way Comprehension Trials (`ev_dao_trial_<way_id>` in `events_hooks.json`) pass `EventDataValidator` (`0` errors/warnings), have 100% VI/EN overlays, and pin eligible matching Ways via `preferred_category` / `preferred_ways` with `0` draws on `session.rng`.
+- **AC-DAO-33** [Logic / Integration] **Dao Slips (`dao_slip`) — Way-Attuned & Unattuned:** `ItemFactory.treasure("dao_slip", {"way_id": ...})` preserves distinct per-Way `way_id` metadata; using an attuned slip (`way_id != ""`) for an unheld eligible Way consumes the slip and opens `pending_way_glimpse` with `way_id` pinned as Card #1 (`source_event: "dao_slip:<way_id>"`, `"dao_glimpse_slip"` WorldDB event); using an attuned slip for an already-held Way consumes it for Dao Resonance (`+1 tree_point` once per Way via persistent `dao_slip_res:<way_id>`, then `0.15 × stage_cost` tu vi and `-5` tâm ma on repeats, `"dao_slip_resonance"` WorldDB event); using an unattuned slip (`way_id == ""`, as awarded by the 10 Lineage Heritage Stories) has no resonance branch and either consumes the slip to trigger a generic unpinned glimpse (`source_event: "dao_slip"`, `"dao_glimpse_slip"` WorldDB event) or refuses with `no_eligible_ways` when `DaoWay.eligible_ways()` is empty; any ineligible use (`realm_too_low`, `way_cap_reached`, `glimpse_already_used`, `requirement_unmet`, `no_eligible_ways`) refuses cleanly and retains the slip in inventory.
+- **AC-DAO-34** [Config/Data / Integration] **Year-0 Cast Elder Ways & 69 Scripted Awakenings:** All 202 living Kết Đan+ cast elders in `assets/data/world_history.json` (`cast_builds`) map 100% onto exact live canonical Ways (`133` Held + `69` Scripted, `0` Alpha fallbacks, verified by `sync_cast_dao.py --check`), and `npc_has_scripted_dao` / `npc_dao_awaken` + `DaoWay.try_awaken_scripted()` awaken scripted elders cleanly with exactly one `"npc_dao_way"` WorldDB fact.
+- **AC-DAO-35** [UI] **Shipped `DaoDoScreen` `TAB_THE_WAY`, `WayGraphView`, `WayGlimpseModal` & R8 Selector:** `DaoDoScreen` activates the 3rd `D1` tab (`TAB_THE_WAY`) sharing the unified `D1` Points counter and `EscRouter` guard; `WayGraphView` plans and commits via `way_apply`; `WayGlimpseModal` commits `Choose`/`Decline` via `way_pick_glimpse`; `FightScreen` exposes situation-gated R8 prep choices; `GameQuery.dao_ways(s)` is strictly pure-peek (`0` mutation to `to_dict()` / `rng.state`); and all tooltips route through `TooltipLayer` (`0` built-in `tooltip_text`).
 
 ## Open Questions
 
 | # | Question | Owner | Blocks |
 |---|---|---|---|
-| 1 | The `dao_glimpse` contract: which events grant it, how often (the rate), and what the validator checks. The Event Engine is already implemented, so read its code before settling the contract. The rate also decides how often the unused-glimpse heads-up fires | Event Engine | Any Dao in play |
-| 2 | The catalogue (in progress 2026-11-10): the consolidated roster, then a graph of about 150 nodes for each Way (Sword pilot v2 approved 2026-11-10), each from its theme (rule 12), with each Way's requirement and `theme_stats`. Pilot: Sword. Graphs live in `tools/design/dao_do_rework/regions/dao_<slug>.py` | game-designer, user | Content pass |
-| 3 | **Closed 2026-11-10:** Combat is designed; arts follow Combat rule 13 and are bounded by its art rules and the slot table, so they need no W credit | — | — |
-| 4 | The slot table, `dao_node_tol` 0.2, `dao_capstone_depth` 10 nodes (20 points) and `dao_keystone_count` 5 are guesses (several capstones in one life may stack strongly: the harness checks a Dao with all its non-rival capstones), and Effects and arts are unpriced. Under Locked Ruling A1 (`dao_node_cost = 2`, `dao_premium = 1.0`), stat nodes match Đạo Đồ W/pt (`1.2` small / `8.0` notable; the Sword pilot's stat lines give about `530 W` over `314` mastery points vs `810 W` on the map, with its 15 Effect notables and 6 capstones providing the unique build payoff). Measure a life with one, two and four Daos against combat and NPC power with the balance harness once the pilot and a few Ways exist | systems-designer | A content pass and a bot run |
-| 5 | `npc_dao_chance` and `npc_dao_share` are guesses, and so is the assumption behind `power_mult` (map power close to linear in points). At `dao_premium = 1.0`, `power_mult` is stat-neutral against a Dao-less NPC of the same level; a bot run must measure the real combat uplift of unpriced Effects/capstones, check the joint NPC uplift with the Đạo Đồ's road purity and keystones (Đạo Đồ Open Question 8), and re-run the world census, since stronger NPCs may change who dies | NPC Builds, bot run | AC-DAO-11, 12 |
-| 6 | May a perk or a sect grant an early glimpse (a birth edge)? It would touch Progression Edges | game-designer | The edge |
-| 7 | Do Dao trees sit on the Đạo Đồ screen or on their own? | ux-designer | The UI |
-| 8 | **Closed 2026-11-10:** Combat is designed, so the Way ships with arts and Effects; its tier in the index stays Alpha (provisional) | — | — |
+| 1 | **Closed 2026-12-03 (`8ae685bdd` / `ADR-0016`):** Event Engine contract settled and shipped: `"dao_glimpse"` (generic + themed `preferred_ways`/`preferred_category`/`offer_bonus`), `player_has_way` / `player_can_glimpse_way`, organic `ev_dao_glimpse_natural_pulse`, `ev_dao_glimpse_insight`, 10 Lineage Heritage Stories (20 events), 93 Way Trials (`ev_dao_trial_*`), and non-fungible `dao_slip` treasures | — | — |
+| 2 | **Closed 2026-12-02 (`847619600`):** Full 93-Way catalogue shipped across Waves 1–6 in `assets/data/dao.json` (`13,817` nodes, `330` capstones, `1,722` unique Effects, `0` lint errors); `#83` ◇ *Binh Đạo* archived whole for future mass-battle extension | — | — |
+| 3 | **Closed 2026-11-10 (`a442752c5`):** Combat is live; `cam`'s rare Way Art (`song-of-heavens-pipes`) follows Combat rule 13 and the catalogue slot table (`1/93 = 1.08% <= 20%`) | — | — |
+| 4 | Post-93-Way macro balance pass: verify combat uplift of 1–4 Ways (and R15b 5th Way) with unpriced Track B/C Effects and multi-capstone combinations across realms in a dedicated balance harness run (Locked Ruling A1 stat parity is verified at `1.947–1.997 W/pt`) | systems-designer | Release balance tuning |
+| 5 | NPC Way combat uplift & census pass: `npc_dao_chance = 0.5` and `npc_dao_share = 0.25` give exact flat-stat parity (`power_mult = 1.330–1.333` at `dao_premium = 1.0`) and 50-year census passes (`Y50=[3530,1168,260,39,3]`), but NPCs remain abstract without concrete per-node Effects; decide in release balance whether NPCs need a small Effect uplift or remain abstract | NPC Builds, systems-designer | Release balance tuning |
+| 6 | May a Progression Edge (`#11`, birth or sect perk) grant an early glimpse before Foundation Establishment or an extra realm glimpse? Not shipped yet; remains an optional future content hook | game-designer | Optional Progression Edge |
+| 7 | **Closed 2026-12-02 (`ADR-0016` / `ae49508fb`):** Shipped on `DaoDoScreen`'s 3rd `D1` tab (`TAB_THE_WAY`) with `WayGraphView`, unified `D1` Points counter, and `WayGlimpseModal` | — | — |
+| 8 | **Closed 2026-11-10:** Combat is live and The Way ships with full Track B/C Effects and 1 rare Way Art | — | — |
+| 9 | Multi-fighter / mass-battle extension (`#83` ◇ *Binh Đạo* and 31 parked multi-fighter records in `design/world/depth/builds/postponed-2026-11-26.json`): restore `#83` *Binh Đạo* only if multi-fighter combat is added post-Alpha | combat / game-designer | Future multi-fighter expansion |

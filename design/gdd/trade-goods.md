@@ -416,7 +416,7 @@ steady state)
 |----------|------|-------|--------|-------------|
 | band_edges | int[] | 20, 150, 1,500, 8,000, 60,000 | Item Database Formula A (`pill_band_edges`) | Value bands; tiers 1–6 |
 | V_q0 | int | ≥ 1 | Item Database Formulas C, D | Value at quality 0 (a pill's recipe price; an artifact's or talisman's own value), so quality never moves an item to another class |
-| V_lo[tier] | int | 1 / 20 / 150 / 1,500 / 8,000 / 60,000 | constant (the band floors) | Demand floor of about one item, so one sale cannot crash a high-tier class |
+| V_lo[tier] | int | 1 / 10 / 25 / 40 / 50 / 60 | data file (`economy.json:crafted.v_lo`) | Modest per-tier demand floor (recalibrated 2026-12-03 from the band floors `1 / 20 / 150 / 1,500 / 8,000 / 60,000`, which inflated `D_min` on sparse high-tier classes like `artifact5/6`, `talisman4`, and `pill4/5` and pinned them at `P_max`) |
 | D_cal[m,c] | float | ≥ 0 | calibration tool | Season-0 demand of class c in market m |
 
 | Kind | dk | s_cap | c_ref | ε | P_min | P_max | P_maxeff | δ |
@@ -823,7 +823,7 @@ tests live in `tests/unit/trade_goods/`.
 - **FX-TG-HERB2**: a two-good herb band-2 class, Băng Tâm Thảo (V 60, world share 0.04) and Xích Huyết Đằng (0.96); σ 0.12,
   η 0.18, `wsh_min` 0.005, class P 1.0; market S holds 0.15 / 0.85, market N holds 0 / 1.0; a city, `p_loc` 1.0, Mị lực
   50 (ch 0), untagged, `slip` stubbed to 1.
-- **FX-TG-CRAFT**: one market, a tier-3 pill class (V_q0 400), plan = plan_ref 2,000, D_min 150; inputs Hỏa Linh Chi
+- **FX-TG-CRAFT**: one market, a tier-3 pill class (V_q0 400), plan = plan_ref 2,000, D_min 100 (`max(V_lo[3]=25, 0.05·D_cal)`); inputs Hỏa Linh Chi
   (herb band 1) a 0.8 and Xích Đồng (ore band 1) a 0.2, both sf 1; μ 2.5, ps 0.8; P_pill 1.30, P_herb1 1.0, P_ore1 1.1;
   cover 1.5 (= c_ref) unless stated; κ 0.5, λ_c 0.5, c_lo 0.1, α_p 0.3, δ_p 1.15, φ_p 0.05; input fill 1 unless stated;
   crafting places in two regions with sw 8 and 4, both at access 1.
@@ -925,8 +925,8 @@ tests live in `tests/unit/trade_goods/`.
 
 **Crafted classes**
 - **AC-TG-17** [Logic] Formula E. **THEN** V_q0 400 gives tier **3**, 150 gives 2, 151 gives 3, 60,000 gives 5 and
-  60,001 gives 6; a quality change never changes the tier; D_min at tier 3 is **150** for D_cal 2,000 and **500** for
-  D_cal 10,000.
+  60,001 gives 6; a quality change never changes the tier; D_min at tier 3 (`V_lo[3] = 25`) is **25** for D_cal 200,
+  **100** for D_cal 2,000 and **500** for D_cal 10,000.
 - **AC-TG-18** [Logic] Formula E, calibration. **GIVEN** a pill class with D_cal 2,000 and no shocks, **THEN** plan_ref
   is **2,050**, starting stock **950**, and cover 1.5 and P 1.000 hold for 40 seasons (within 1e-6); an artifact class
   starts with stock 0.99 · D.
