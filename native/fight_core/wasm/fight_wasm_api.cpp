@@ -843,7 +843,7 @@ struct WasmPanelProbe {
 };
 
 inline double wasm_solve_base(const std::vector<WasmPanelProbe> &probes, double start_rating,
-		const std::vector<double> &ladder_row, int k_max, double prior) {
+		const std::vector<double> &ladder_row, int k_min, double prior) {
 	constexpr int BISECT_STEPS = 60;
 	double lo = ladder_row.front() - 2000.0;
 	double hi = ladder_row.back() + 2000.0;
@@ -856,7 +856,7 @@ inline double wasm_solve_base(const std::vector<WasmPanelProbe> &probes, double 
 		double got = prior * wasm_expected_score(mid, start_rating);
 		for (const WasmPanelProbe &p : probes) {
 			got += static_cast<double>(p.fights)
-					* wasm_expected_score(mid, ladder_row[static_cast<size_t>(p.k + k_max)]);
+					* wasm_expected_score(mid, ladder_row[static_cast<size_t>(p.k - k_min)]);
 		}
 		if (got < want) {
 			lo = mid;
@@ -870,6 +870,7 @@ inline double wasm_solve_base(const std::vector<WasmPanelProbe> &probes, double 
 struct WasmPanelWalk {
 	enum Phase { PHASE_INIT = 0, PHASE_STEP = 1, PHASE_BISECT = 2, PHASE_DONE = 3 };
 	Phase phase = PHASE_INIT;
+	int k_min = 0;
 	int k_max = 0;
 	int step = 64;
 	int bracket_stop = 1;
@@ -880,8 +881,9 @@ struct WasmPanelWalk {
 	int last_win = 0;
 	int last_loss = 0;
 
-	void init(int p_k_max, int p_start_k, int p_step, int p_bracket_stop, int p_fights) {
+	void init(int p_k_min, int p_k_max, int p_start_k, int p_step, int p_bracket_stop, int p_fights) {
 		phase = PHASE_INIT;
+		k_min = p_k_min;
 		k_max = p_k_max;
 		step = p_step;
 		bracket_stop = p_bracket_stop;
@@ -896,7 +898,7 @@ struct WasmPanelWalk {
 	bool done() const { return phase == PHASE_DONE; }
 
 	int clamp_k(int v) const {
-		if (v < -k_max) return -k_max;
+		if (v < k_min) return k_min;
 		if (v > k_max) return k_max;
 		return v;
 	}
@@ -941,7 +943,7 @@ struct WasmPanelWalk {
 					last_loss = cur_k;
 				}
 			}
-			if ((has_win && has_loss && last_loss > last_win) || std::abs(cur_k) == k_max) {
+			if ((has_win && has_loss && last_loss > last_win) || cur_k == k_min || cur_k == k_max) {
 				enter_bisect();
 				return;
 			}
@@ -1387,14 +1389,15 @@ FC_WASM_EXPORT char *fc_wasm_rate_build(
 	if (k_max < 0) {
 		k_max = static_cast<int>((ladder_row.size() - 1) / 2);
 	}
-	if (ladder_row.size() != static_cast<size_t>(2 * k_max + 1)) {
-		return make_error_json("ladder row length does not match 2 * k_max + 1");
+	const int k_min = static_cast<int>(jnum(lad_root, "k_min", static_cast<double>(-k_max)));
+	if (k_min > k_max || ladder_row.size() != static_cast<size_t>(k_max - k_min + 1)) {
+		return make_error_json("ladder row length does not match k_max - k_min + 1");
 	}
 	const int rung_div = static_cast<int>(jnum(lad_root, "rung_div", 32.0));
 	const int cold_step = static_cast<int>(jnum(lad_root, "cold_step", 64.0));
 	const int bracket_stop = static_cast<int>(jnum(lad_root, "bracket_stop", 1.0));
 	const double prior_games = jnum(lad_root, "prior_games", 1.0);
-	const int start_k = std::max(-k_max, std::min(k_max, static_cast<int>(jnum(lad_root, "start_k", 0.0))));
+	const int start_k = std::max(k_min, std::min(k_max, static_cast<int>(jnum(lad_root, "start_k", 0.0))));
 	const int fights_per_probe = (n_probe > 0) ? n_probe : static_cast<int>(jnum(lad_root, "probe_fights", 8.0));
 	if (rung_div < 1 || cold_step < 1 || bracket_stop < 1 || fights_per_probe < 1) {
 		return make_error_json("invalid ladder knobs (rung_div, cold_step, bracket_stop, n_probe must be >= 1)");
@@ -1426,7 +1429,7 @@ FC_WASM_EXPORT char *fc_wasm_rate_build(
 
 	// Run exact single-threaded PanelSearch walk, scaling only probed rungs on demand.
 	WasmPanelWalk walk;
-	walk.init(k_max, start_k, cold_step, bracket_stop, fights_per_probe);
+	walk.init(k_min, k_max, start_k, cold_step, bracket_stop, fights_per_probe);
 
 	std::unordered_map<int, int> counts;
 	std::vector<WasmPanelProbe> probes;
@@ -1466,8 +1469,8 @@ FC_WASM_EXPORT char *fc_wasm_rate_build(
 		walk.advance(s);
 	}
 
-	const double start_rating = ladder_row[static_cast<size_t>(start_k + k_max)];
-	const double rating = wasm_solve_base(probes, start_rating, ladder_row, k_max, prior_games);
+	const double start_rating = ladder_row[static_cast<size_t>(start_k - k_min)];
+	const double rating = wasm_solve_base(probes, start_rating, ladder_row, k_min, prior_games);
 	const int64_t power_number = wasm_formula_e_power_number(rating, anchors, power_base);
 
 	const auto t1 = std::chrono::steady_clock::now();

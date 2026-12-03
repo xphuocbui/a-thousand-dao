@@ -307,6 +307,7 @@ static func _run_compute(workers: int, check_mode: bool) -> int:
 	var per_realm_bases: Array = [[], [], [], [], []]
 	var per_realm_off_top: Array = [0, 0, 0, 0, 0]
 	var per_realm_off_bot: Array = [0, 0, 0, 0, 0]
+	var k_min: int = rs.ladder.k_min
 	var k_max: int = rs.ladder.k_max
 	for ck in keys:
 		var res: Dictionary = panel_results[ck]
@@ -316,11 +317,11 @@ static func _run_compute(workers: int, check_mode: bool) -> int:
 		total_fights += fights_v
 		per_realm_bases[r].append(base_v)
 		var clipped_top: bool = base_v >= rs.ladder.rung_rating(r, k_max)
-		var clipped_bot: bool = base_v <= rs.ladder.rung_rating(r, -k_max)
+		var clipped_bot: bool = base_v <= rs.ladder.rung_rating(r, k_min)
 		for pr in Array(res.get("probes", [])):
 			if int(pr[0]) == k_max and float(pr[2]) >= float(pr[1]):
 				clipped_top = true
-			if int(pr[0]) == -k_max and float(pr[2]) <= 0.0:
+			if int(pr[0]) == k_min and float(pr[2]) <= 0.0:
 				clipped_bot = true
 		if clipped_top:
 			per_realm_off_top[r] = int(per_realm_off_top[r]) + 1
@@ -378,7 +379,7 @@ static func _run_compute(workers: int, check_mode: bool) -> int:
 			continue
 		var med: float = float(bs[bs.size() / 2])
 		var cap: float = rs.ladder.rung_rating(r, k_max)
-		var flr: float = rs.ladder.rung_rating(r, -k_max)
+		var flr: float = rs.ladder.rung_rating(r, k_min)
 		var anc: float = float(rs.ladder.anchors[r]) if r < rs.ladder.anchors.size() else 0.0
 		print("  R%d: n=%d min=%.1f med=%.1f max=%.1f anchor=%.1f flr=%.1f cap=%.1f off_bot=%d off_top=%d" % [
 			r, bs.size(), float(bs[0]), med, float(bs[-1]), anc, flr, cap, int(per_realm_off_bot[r]), int(per_realm_off_top[r])])

@@ -289,9 +289,9 @@ func test_ac2_and_ac3_shipped_cast_ratings_5000_npc_census_and_budgets() -> void
 		var e: Dictionary = entries[ck]
 		var r: int = clampi(int(e.get("realm", 0)), 0, 4)
 		var b: float = float(e.get("base", 0.0))
-		if b <= ladder.rung_rating(r, -ladder.k_max) or b >= ladder.rung_rating(r, ladder.k_max):
+		if b <= ladder.rung_rating(r, ladder.k_min) or b >= ladder.rung_rating(r, ladder.k_max):
 			clipped_count += 1
-	assert_eq(clipped_count, 0, "0 cast/beast entries clip ladder ends (±%d)" % ladder.k_max)
+	assert_eq(clipped_count, 0, "0 cast/beast entries clip ladder ends [%d, %d]" % [ladder.k_min, ladder.k_max])
 	assert_true(float(entries["thoi_khinh_hong"].base) > float(entries["mac_quy_khu"].base),
 		"thoi_khinh_hong > mac_quy_khu on regenerated cast_ratings.json")
 

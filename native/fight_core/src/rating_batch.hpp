@@ -108,17 +108,18 @@ inline Profile scale_profile_rung(const Profile &base, double g) {
 
 // Immutable pre-scaled ladder rungs for all realms (safe to read concurrently from worker threads).
 struct LadderData {
+	int k_min = 0;
 	int k_max = 0;
 	int rung_div = 1;
-	std::vector<std::vector<double>> ladders;  // [realm][k + k_max]
-	std::vector<std::vector<Profile>> rungs;   // [realm][k + k_max]
+	std::vector<std::vector<double>> ladders;  // [realm][k - k_min]
+	std::vector<std::vector<Profile>> rungs;   // [realm][k - k_min]
 
 	int realm_count() const {
 		return static_cast<int>(ladders.size());
 	}
 
 	const Profile &rung_profile(int realm, int k) const {
-		return at_checked(at_checked(rungs, static_cast<size_t>(realm)), static_cast<size_t>(k + k_max));
+		return at_checked(at_checked(rungs, static_cast<size_t>(realm)), static_cast<size_t>(k - k_min));
 	}
 
 	const std::vector<double> &ladder_row(int realm) const {
@@ -127,9 +128,10 @@ struct LadderData {
 };
 
 inline bool build_ladder_data(const std::vector<const Profile *> &typical_profiles,
-		const std::vector<std::vector<double>> &ladders, int k_max, int rung_div, LadderData &out, std::string &err) {
-	if (k_max < 0) {
-		err = "k_max must be >= 0";
+		const std::vector<std::vector<double>> &ladders, int k_min, int k_max, int rung_div, LadderData &out,
+		std::string &err) {
+	if (k_min > k_max) {
+		err = "k_min must be <= k_max";
 		return false;
 	}
 	if (rung_div <= 0) {
@@ -140,7 +142,7 @@ inline bool build_ladder_data(const std::vector<const Profile *> &typical_profil
 		err = "typical_profiles and ladders must be non-empty and have matching realm count";
 		return false;
 	}
-	const size_t n_rungs = static_cast<size_t>(2 * k_max + 1);
+	const size_t n_rungs = static_cast<size_t>(k_max - k_min + 1);
 	for (size_t r = 0; r < ladders.size(); r++) {
 		if (typical_profiles[r] == nullptr) {
 			err = "null typical profile for realm " + std::to_string(r);
@@ -152,6 +154,7 @@ inline bool build_ladder_data(const std::vector<const Profile *> &typical_profil
 		}
 	}
 
+	out.k_min = k_min;
 	out.k_max = k_max;
 	out.rung_div = rung_div;
 	out.ladders = ladders;
@@ -161,7 +164,7 @@ inline bool build_ladder_data(const std::vector<const Profile *> &typical_profil
 	for (size_t r = 0; r < typical_profiles.size(); r++) {
 		out.rungs[r].reserve(n_rungs);
 		const Profile &base = *typical_profiles[r];
-		for (int k = -k_max; k <= k_max; k++) {
+		for (int k = k_min; k <= k_max; k++) {
 			const double g = std::pow(2.0, static_cast<double>(k) / denom);
 			out.rungs[r].push_back(scale_profile_rung(base, g));
 		}
@@ -209,7 +212,7 @@ struct PanelJobOut {
 
 // Exact match to PanelSearch.solve_base() (src/gameplay/combat/ranking/panel_search.gd:25-40).
 inline double solve_base(const std::vector<PanelProbeOut> &probes, double start_rating,
-		const std::vector<double> &ladder_row, int k_max, double prior) {
+		const std::vector<double> &ladder_row, int k_min, double prior) {
 	constexpr int BISECT_STEPS = 60;
 	double lo = ladder_row.front() - 2000.0;
 	double hi = ladder_row.back() + 2000.0;
@@ -221,7 +224,7 @@ inline double solve_base(const std::vector<PanelProbeOut> &probes, double start_
 		const double mid = (lo + hi) / 2.0;
 		double got = prior * expected_score(mid, start_rating);
 		for (const PanelProbeOut &p : probes) {
-			got += static_cast<double>(p.fights) * expected_score(mid, ladder_row[static_cast<size_t>(p.k + k_max)]);
+			got += static_cast<double>(p.fights) * expected_score(mid, ladder_row[static_cast<size_t>(p.k - k_min)]);
 		}
 		if (got < want) {
 			lo = mid;
@@ -238,6 +241,7 @@ struct PanelWalkState {
 	enum Phase { PHASE_INIT = 0, PHASE_STEP = 1, PHASE_BISECT = 2, PHASE_DONE = 3 };
 
 	Phase phase = PHASE_INIT;
+	int k_min = 0;
 	int k_max = 0;
 	int start_k = 0;
 	int step = 1;
@@ -249,8 +253,9 @@ struct PanelWalkState {
 	int last_win = 0;
 	int last_loss = 0;
 
-	void init(int p_k_max, int p_start_k, int p_step, int p_bracket_stop, int p_fights) {
+	void init(int p_k_min, int p_k_max, int p_start_k, int p_step, int p_bracket_stop, int p_fights) {
 		phase = PHASE_INIT;
+		k_min = p_k_min;
 		k_max = p_k_max;
 		start_k = p_start_k;
 		step = p_step;
@@ -268,8 +273,8 @@ struct PanelWalkState {
 	}
 
 	int clamp_k(int v) const {
-		if (v < -k_max) {
-			return -k_max;
+		if (v < k_min) {
+			return k_min;
 		}
 		if (v > k_max) {
 			return k_max;
@@ -317,7 +322,7 @@ struct PanelWalkState {
 					last_loss = cur_k;
 				}
 			}
-			if ((has_win && has_loss && last_loss > last_win) || std::abs(cur_k) == k_max) {
+			if ((has_win && has_loss && last_loss > last_win) || cur_k == k_min || cur_k == k_max) {
 				enter_bisect();
 				return;
 			}
@@ -515,7 +520,7 @@ inline void run_single_panel_inline(Fight &f, const FightOptions &opt, const Lad
 	const int stop = job.coarse ? knobs.coarse_bracket : 1;
 
 	PanelWalkState walk;
-	walk.init(ladder.k_max, job.start_k, step0, stop, fights);
+	walk.init(ladder.k_min, ladder.k_max, job.start_k, step0, stop, fights);
 
 	std::unordered_map<int, int> counts = job.counts;
 	std::vector<PanelProbeOut> probes;
@@ -552,8 +557,8 @@ inline void run_single_panel_inline(Fight &f, const FightOptions &opt, const Lad
 	}
 
 	const std::vector<double> &lad = ladder.ladder_row(job.realm);
-	const double start_rating = lad[static_cast<size_t>(job.start_k + ladder.k_max)];
-	out.base = solve_base(probes, start_rating, lad, ladder.k_max, knobs.prior_games);
+	const double start_rating = lad[static_cast<size_t>(job.start_k - ladder.k_min)];
+	out.base = solve_base(probes, start_rating, lad, ladder.k_min, knobs.prior_games);
 	out.fights = total_fights;
 	out.probes = std::move(probes);
 	out.counts = std::move(counts);
@@ -753,7 +758,7 @@ inline void run_panels_batch(const Constants &k, const LadderData &ladder, const
 		const int step0 = job.warm ? knobs.warm_step : knobs.cold_step;
 		const int fights = job.coarse ? knobs.coarse_probe_fights : knobs.probe_fights;
 		const int stop = job.coarse ? knobs.coarse_bracket : 1;
-		states[j].walk.init(ladder.k_max, job.start_k, step0, stop, fights);
+		states[j].walk.init(ladder.k_min, ladder.k_max, job.start_k, step0, stop, fights);
 		states[j].counts = job.counts;
 		states[j].probes.reserve(16);
 		max_wave_fights += static_cast<size_t>(std::max(1, fights));
@@ -845,8 +850,8 @@ inline void run_panels_batch(const Constants &k, const LadderData &ladder, const
 		}
 		const PanelJobIn &job = jobs[j];
 		const std::vector<double> &lad = ladder.ladder_row(job.realm);
-		const double start_rating = lad[static_cast<size_t>(job.start_k + ladder.k_max)];
-		out[j].base = solve_base(ap.probes, start_rating, lad, ladder.k_max, knobs.prior_games);
+		const double start_rating = lad[static_cast<size_t>(job.start_k - ladder.k_min)];
+		out[j].base = solve_base(ap.probes, start_rating, lad, ladder.k_min, knobs.prior_games);
 		out[j].fights = ap.total_fights;
 		out[j].probes = std::move(ap.probes);
 		out[j].counts = std::move(ap.counts);

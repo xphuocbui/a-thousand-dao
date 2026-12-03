@@ -20,12 +20,13 @@ const REFERENCE_FILE := "combat_reference_fighters"
 
 ## The knobs and measured data as read (combat_rankings.json).
 var data: Dictionary = {}
+var k_min: int = 0
 var k_max: int = 0
 var rung_div: int = 1
 var anchors: PackedFloat64Array = []
 ## Problems found while loading; empty when the ladder is usable.
 var errors: PackedStringArray = []
-var _ladders: Array = []          # PackedFloat64Array per realm, index k + k_max
+var _ladders: Array = []          # PackedFloat64Array per realm, index k - k_min
 var _typical: Array = []          # resolved typical fighter records per realm
 var _power_base: PackedFloat64Array = []
 var _k: CombatConstants
@@ -48,6 +49,7 @@ static func from_dict(d: Dictionary, typical: Array, power_base: Array, k: Comba
 	var lad := RatingLadder.new()
 	lad.data = d
 	lad.k_max = int(d.get("k_max", 0))
+	lad.k_min = int(d.get("k_min", -lad.k_max))
 	lad.rung_div = int(d.get("rung_div", 1))
 	lad.anchors = PackedFloat64Array(d.get("anchors", []))
 	for row in d.get("ladders", []):
@@ -60,14 +62,14 @@ static func from_dict(d: Dictionary, typical: Array, power_base: Array, k: Comba
 	return lad
 
 
-## Realm [param r]'s ladder ratings, rung k at index k + k_max.
+## Realm [param r]'s ladder ratings, rung k at index k - k_min.
 func ladder(r: int) -> PackedFloat64Array:
 	return _ladders[r]
 
 
 ## L_{r,k}: the calibrated rating of rung [param k] of realm [param r].
 func rung_rating(r: int, k: int) -> float:
-	return _ladders[r][k + k_max]
+	return _ladders[r][k - k_min]
 
 
 ## The rung nearest [param rating] on realm [param r]'s ladder (a warm search starts there; Formulas B).
@@ -80,7 +82,7 @@ func nearest_rung(r: int, rating: float) -> int:
 		if dd < best_d:
 			best_d = dd
 			best = i
-	return best - k_max
+	return best + k_min
 
 
 ## The fighter at rung [param k] of realm [param r] (the rung rule), loaded once and cached. Null with [member errors]
@@ -185,14 +187,14 @@ static func _clone_rung_profile(src: FighterProfile, rung_id: String, g: float) 
 ## Builds every rung of realm [param r] now. The cache fills lazily otherwise, which is not safe while worker threads
 ## read it: a season batch prebuilds the realms its panels use before it runs, on the main thread.
 func prebuild(r: int) -> void:
-	for k in range(-k_max, k_max + 1):
+	for k in range(k_min, k_max + 1):
 		rung_profile(r, k)
 
 
 ## Formulas G: the ladder read at strength [param f] (rung k = rung_div log2 f), linear between rungs and clamped to
 ## the ladder's ends.
 func rating_at_strength(r: int, f: float) -> float:
-	var k: float = clampf(float(rung_div) * log(f) / log(2.0), -float(k_max), float(k_max))
+	var k: float = clampf(float(rung_div) * log(f) / log(2.0), float(k_min), float(k_max))
 	var lo: int = floori(k)
 	var hi: int = mini(lo + 1, k_max)
 	var t: float = k - float(lo)

@@ -36,8 +36,9 @@ _TYPICALS_CACHE = None
 
 # rung_div 32 (not the GDD's first guess of 4): measured 2026-11-14, one rung at rung_div 4 wins 96-100 % because a
 # rung scales linh lực as well as offence and health, and linh lực decides sustain fights; at 32 a rung wins 66-69 %
-# (about 120 Elo). The rung-counted knobs (k_max, warm_step, cold_step, coarse_bracket) scale with it.
-# k_max 416 spans strength x1/8192..x8192 (2^(±416/32) = 2^(±13); widened from 256 so capped R4 builds keep ~+13.8k Elo headroom).
+# (about 120 Elo). The rung-counted knobs (k_min, k_max, warm_step, cold_step, coarse_bracket) scale with it.
+# Asymmetric ladder k_min -256 .. k_max 416 (673 rungs/realm) spans strength x1/256..x8192 (2^(-8)..2^(+13)):
+# eliminates the fatigue-draw stalemate tail at k <= -297 while keeping ~+13.3k Elo R4 ceiling headroom.
 # ADR-0015 OQ3 Option A (2026-12-01, enabled by 0.293 ms/fight release-export C++ native speed-up):
 # probe_fights 4->8, coarse_probe_fights 2->4, match_fights [1,2,2,0,0]->[2,4,4,0,0],
 # season_fight_budget 10000->60000, worldgen_fight_budget 8000->60000,
@@ -46,6 +47,7 @@ KNOBS = {
     "enabled": True,
     "A_0": 1000.0,
     "rung_div": 32,
+    "k_min": -256,
     "k_max": 416,
     "probe_fights": 8,
     "coarse_probe_fights": 4,
@@ -116,8 +118,9 @@ def solve_base(probes, start_rating, ladder, prior):
     return (lo + hi) / 2.0
 
 
-def search(probe, ladder, k_max, start_k, step, bracket_stop, fights, prior):
+def search(probe, ladder, k_max, start_k, step, bracket_stop, fights, prior, k_min=None):
     """Formulas B's search. probe(k, fights) -> score. Returns (base, probes as (k, fights, score))."""
+    lo_k = -k_max if k_min is None else k_min
     done = []
 
     def run(k):
@@ -129,7 +132,7 @@ def search(probe, ladder, k_max, start_k, step, bracket_stop, fights, prior):
     won = run(k)
     last_win, last_loss = (k, None) if won else (None, k)
     while True:
-        nk = max(-k_max, min(k_max, k + (step if won else -step)))
+        nk = max(lo_k, min(k_max, k + (step if won else -step)))
         if nk == k:
             break
         k = nk
@@ -140,7 +143,7 @@ def search(probe, ladder, k_max, start_k, step, bracket_stop, fights, prior):
             last_loss = k if last_loss is None or k < last_loss else last_loss
         if last_win is not None and last_loss is not None and last_loss > last_win:
             break
-        if abs(k) == k_max:
+        if k == lo_k or k == k_max:
             break
         step *= 2
     if last_win is not None and last_loss is not None and last_loss > last_win:
@@ -150,8 +153,8 @@ def search(probe, ladder, k_max, start_k, step, bracket_stop, fights, prior):
                 last_win = mid
             else:
                 last_loss = mid
-    rungs = [(ladder[kp + k_max], n, s) for kp, n, s in done]
-    return solve_base(rungs, ladder[start_k + k_max], ladder, prior), done
+    rungs = [(ladder[kp - lo_k], n, s) for kp, n, s in done]
+    return solve_base(rungs, ladder[start_k - lo_k], ladder, prior), done
 
 
 def default_workers():
@@ -190,6 +193,11 @@ def _run_health_task(task):
 def calibrate(workers=None):
     knobs = dict(KNOBS)
     rd, km, prior = knobs["rung_div"], knobs["k_max"], knobs["prior_games"]
+    kmin = knobs.get("k_min", -km)
+    if kmin > 0 or km < 0 or kmin > km:
+        raise SystemExit("invalid ladder bounds: k_min=%d, k_max=%d (must satisfy k_min <= 0 <= k_max)" % (kmin, km))
+    n_gaps = km - kmin
+    zero_idx = -kmin
     n_cal = knobs["calibration_fights"]
     typicals = _typicals()
     n_workers = default_workers() if workers is None else max(1, int(workers))
@@ -198,10 +206,10 @@ def calibrate(workers=None):
     # so any --workers value produces byte-for-byte identical output.
     gap_tasks = []
     for r in range(5):
-        for k in range(-km, km):
-            idx = r * (2 * km) + (k + km)
+        for k in range(kmin, km):
+            idx = r * n_gaps + (k - kmin)
             gap_tasks.append((r, k, rd, n_cal, prior, 1 + idx * n_cal))
-    health_seed_base = 1 + 5 * (2 * km) * n_cal
+    health_seed_base = 1 + 5 * n_gaps * n_cal
     health_tasks = [(r, n_cal, prior, health_seed_base + r * n_cal) for r in range(5)]
 
     if n_workers == 1:
@@ -235,11 +243,11 @@ def calibrate(workers=None):
     anchor_seed = health_seed_base + 5 * n_cal
     for r in range(5):
         gaps = gaps_by_realm[r]
-        ladder = [0.0] * (2 * km + 1)
-        ladder[km] = anchors[r]
-        for i in range(km, 2 * km):
+        ladder = [0.0] * (n_gaps + 1)
+        ladder[zero_idx] = anchors[r]
+        for i in range(zero_idx, n_gaps):
             ladder[i + 1] = ladder[i] + gaps[i]
-        for i in range(km, 0, -1):
+        for i in range(zero_idx, 0, -1):
             ladder[i - 1] = ladder[i] - gaps[i - 1]
         ladders.append(ladder)
         if r < 4:
@@ -251,7 +259,7 @@ def calibrate(workers=None):
                 s = score(nxt, rung_record(typicals[r], k, rd), n, anchor_seed)
                 anchor_seed += n
                 return s
-            base, _ = search(probe, ladder, km, 0, knobs["cold_step"], 1, fights, prior)
+            base, _ = search(probe, ladder, km, 0, knobs["cold_step"], 1, fights, prior, k_min=kmin)
             anchors.append(base)
     health_elo = sum(gaps_h) / len(gaps_h) / math.log10(1.2)
     return knobs, anchors, ladders, health_elo
@@ -272,7 +280,7 @@ def build(workers=None):
                    "tools/design/combat_sim/export_rankings_calibration.py; do not edit the measured fields by hand. "
                    "Knobs: the GDD's Tuning Knobs (enabled is the feature flag). anchors: A_r, each realm's typical "
                    "fighter's rating (A_0 fixed, the rest measured, Formulas C). ladders[r]: the rating of rungs "
-                   "-k_max..k_max of realm r's ladder (index k + k_max; rung rule in the exporter's doc: stage_mult, "
+                   "k_min..k_max of realm r's ladder (index k - k_min; rung rule in the exporter's doc: stage_mult, "
                    "n_body and n_qi x g, block and body_block / g, g = 2^(k / (2 rung_div))). health_elo: Elo per "
                    "tenfold of health (Formulas F). data_version: hash of the combat data the ladder was measured on; "
                    "a mismatch at load marks every fighter Stale.",
@@ -298,8 +306,9 @@ def main(argv):
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
     d = json.loads(text)
+    zero_idx = -d.get("k_min", -d["k_max"])
     print("wrote %s: anchors %s, health_elo %.0f, rung gap realm 0 at typical %.1f" % (
-        OUT, d["anchors"], d["health_elo"], d["ladders"][0][d["k_max"] + 1] - d["ladders"][0][d["k_max"]]))
+        OUT, d["anchors"], d["health_elo"], d["ladders"][0][zero_idx + 1] - d["ladders"][0][zero_idx]))
     return 0
 
 

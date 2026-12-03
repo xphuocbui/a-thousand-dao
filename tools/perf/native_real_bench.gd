@@ -752,7 +752,7 @@ func _run_soak_mode() -> void:
 			(stats["errors"] as Array).append("ladder load: %s" % "; ".join(ladder.errors))
 	else:
 		for r in 5:
-			for k_rung in range(-ladder.k_max, ladder.k_max + 1):
+			for k_rung in range(ladder.k_min, ladder.k_max + 1):
 				var rp: FighterProfile = ladder.rung_profile(r, k_rung)
 				if rp == null:
 					stats["compile_errors"] = int(stats["compile_errors"]) + 1

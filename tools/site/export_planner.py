@@ -803,10 +803,12 @@ def build_wasm_lib(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
     typical = fighters_src.get("typical") or []
     power_base = [float(r["power_base"]) for r in (realms_raw.get("realms") or [])]
 
+    k_max_val = int(rankings.get("k_max", 256))
     ladder = {
         "anchors": [float(a) for a in (rankings.get("anchors") or [])],
         "ladders": rankings.get("ladders") or [],
-        "k_max": int(rankings.get("k_max", 256)),
+        "k_min": int(rankings.get("k_min", -k_max_val)),
+        "k_max": k_max_val,
         "rung_div": int(rankings.get("rung_div", 32)),
         "cold_step": int(rankings.get("cold_step", 64)),
         "prior_games": float(rankings.get("prior_games", 1.0)),
@@ -884,13 +886,15 @@ def run_selftest(dataset: dict[str, Any], wasm_lib: dict[str, Any] | None = None
             errors.append(f"wasm_lib items_sets.sets expected >= 150, got {len(sets)}")
         lad = wasm_lib.get("ladder") or {}
         k_max = int(lad.get("k_max", 0))
+        k_min = int(lad.get("k_min", -k_max))
         ladders = lad.get("ladders") or []
         if len(lad.get("anchors") or []) != 5:
             errors.append("wasm_lib.ladder.anchors must have 5 entries")
         if len(lad.get("power_base") or []) != 5:
             errors.append("wasm_lib.ladder.power_base must have 5 entries")
-        if len(ladders) != 5 or any(len(row) != 2 * k_max + 1 for row in ladders):
-            errors.append(f"wasm_lib.ladder.ladders must have 5 rows of length {2 * k_max + 1}")
+        expected_len = k_max - k_min + 1
+        if len(ladders) != 5 or any(len(row) != expected_len for row in ladders):
+            errors.append(f"wasm_lib.ladder.ladders must have 5 rows of length {expected_len}")
         if len(wasm_lib.get("typical") or []) != 5:
             errors.append("wasm_lib.typical must have 5 realm profiles")
 

@@ -601,7 +601,7 @@ func panel_core(p: RefCounted, r: int, fid: String, warm: bool, start_k: int, co
 			counts[key] = idx + 1
 			s += fight_score(p, rung, base_seed + idx, i % 2 == 0)
 		return s
-	return PanelSearch.search(probe, ladder.ladder(r), ladder.k_max, start_k, step, stop, fights, float(_knobs.prior_games))
+	return PanelSearch.search(probe, ladder.ladder(r), ladder.k_max, start_k, step, stop, fights, float(_knobs.prior_games), ladder.k_min)
 
 
 ## One fight's score for [param p] against [param q]: 1 a win, 0.5 a draw or the time limit, 0 a loss; [param p] is
@@ -830,7 +830,7 @@ func apply_batch(b: SeasonBatch) -> void:
 		rec["seeds"] = {"season": b.season, "counts": p.counts}
 		_set_base(rec, float(p.result.base), p.realm, p.coarse, p.sig)
 		for pr in p.result.probes:   # Edge Cases: off the ladder's end, the id is logged
-			if (int(pr[0]) == ladder.k_max and float(pr[2]) >= float(pr[1])) or (int(pr[0]) == -ladder.k_max and float(pr[2]) <= 0.0):
+			if (int(pr[0]) == ladder.k_max and float(pr[2]) >= float(pr[1])) or (int(pr[0]) == ladder.k_min and float(pr[2]) <= 0.0):
 				log_lines.append("panel of %s ran off its ladder's end (rung %d)" % [p.id, int(pr[0])])
 	var fought: Array = b.pairs.filter(func(f): return f.score >= 0.0)
 	fought.sort_custom(func(x, y):
@@ -1096,12 +1096,13 @@ func _panel_fight_bounds(start_k: int, warm: bool, coarse: bool) -> Array:
 		var most := 0
 		var least := 1 << 30
 		var km: int = ladder.k_max
-		for t in range(-km - 1, km + 1):
+		var kmin: int = ladder.k_min
+		for t in range(kmin - 1, km + 1):
 			var count: Array = [0]
 			var run := func(k: int) -> bool:
 				count[0] += 1
 				return k <= t
-			PanelSearch.walk(run, km, start_k, step, stop)
+			PanelSearch.walk(run, km, start_k, step, stop, kmin)
 			var c_val: int = int(count[0])
 			if c_val > most:
 				most = c_val

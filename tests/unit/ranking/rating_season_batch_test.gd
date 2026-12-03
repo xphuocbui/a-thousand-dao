@@ -279,7 +279,7 @@ func _rung_batch(rs: RatingService, panels: int, pairs: int) -> SeasonBatch:
 		pj.id = "p%d" % (i + 1)
 		pj.realm = 0
 		pj.profile = rs.ladder.rung_profile(0, 3 * i)
-		pj.max_fights = PanelSearch.max_fights(rs.ladder.k_max, 0, int(rs.knob("cold_step")), 1, int(rs.knob("probe_fights")))
+		pj.max_fights = PanelSearch.max_fights(rs.ladder.k_max, 0, int(rs.knob("cold_step")), 1, int(rs.knob("probe_fights")), rs.ladder.k_min)
 		b.panels.append(pj)
 	var met := {}
 	for i in pairs:
@@ -311,7 +311,7 @@ func test_share_left_by_panels_goes_to_pair_fights_ac_pr_25() -> void:
 	b.budget = 200
 	b.panel_budget = 100
 	b.run(false)
-	var max_one: int = PanelSearch.max_fights(rs.ladder.k_max, 0, int(rs.knob("cold_step")), 1, int(rs.knob("probe_fights")))
+	var max_one: int = PanelSearch.max_fights(rs.ladder.k_max, 0, int(rs.knob("cold_step")), 1, int(rs.knob("probe_fights")), rs.ladder.k_min)
 	assert_true(b.panel_fights <= max_one, "one panel (%d <= %d)" % [b.panel_fights, max_one])
 	assert_eq(b.pair_fights, 200 - b.panel_fights, "the rest are pair fights")
 

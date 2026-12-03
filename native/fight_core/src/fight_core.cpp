@@ -529,6 +529,7 @@ void NativeLibrary::_bind_methods() {
 
 void NativeLadder::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_error"), &NativeLadder::get_error);
+	ClassDB::bind_method(D_METHOD("get_k_min"), &NativeLadder::get_k_min);
 	ClassDB::bind_method(D_METHOD("get_k_max"), &NativeLadder::get_k_max);
 	ClassDB::bind_method(D_METHOD("get_rung_div"), &NativeLadder::get_rung_div);
 	ClassDB::bind_method(D_METHOD("get_realm_count"), &NativeLadder::get_realm_count);
@@ -546,8 +547,8 @@ void FightCore::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("pack_library", "k", "lib_dict"), &FightCore::pack_library);
 	ClassDB::bind_method(D_METHOD("compile_build_file", "k", "lib", "build_file"), &FightCore::compile_build_file);
 	ClassDB::bind_method(D_METHOD("scale_profile_rung", "base_profile", "g"), &FightCore::scale_profile_rung);
-	ClassDB::bind_method(D_METHOD("pack_ladder", "k", "typical_profiles", "ladders", "k_max", "rung_div"),
-			&FightCore::pack_ladder);
+	ClassDB::bind_method(D_METHOD("pack_ladder", "k", "typical_profiles", "ladders", "k_max", "rung_div", "k_min"),
+			&FightCore::pack_ladder, DEFVAL(0x7FFFFFFF));
 	ClassDB::bind_method(D_METHOD("rng_probe", "seed", "n"), &FightCore::rng_probe);
 	ClassDB::bind_method(D_METHOD("stable_hash_probe", "s"), &FightCore::stable_hash_probe);
 	ClassDB::bind_method(D_METHOD("is_debug_build"), &FightCore::is_debug_build);
@@ -648,7 +649,7 @@ Ref<NativeProfile> FightCore::scale_profile_rung(const Ref<NativeProfile> &base_
 }
 
 Ref<NativeLadder> FightCore::pack_ladder(const Ref<NativeConstants> &kref, const Array &typical_profiles,
-		const Array &ladders, int k_max, int rung_div) {
+		const Array &ladders, int k_max, int rung_div, int k_min) {
 	Ref<NativeLadder> out;
 	out.instantiate();
 	if (kref.is_null() || !kref->error.is_empty()) {
@@ -699,8 +700,9 @@ Ref<NativeLadder> FightCore::pack_ladder(const Ref<NativeConstants> &kref, const
 			return out;
 		}
 	}
+	const int eff_k_min = (k_min == 0x7FFFFFFF) ? -k_max : k_min;
 	std::string err;
-	if (!fc::build_ladder_data(typ_ptrs, lad_rows, k_max, rung_div, out->data, err)) {
+	if (!fc::build_ladder_data(typ_ptrs, lad_rows, eff_k_min, k_max, rung_div, out->data, err)) {
 		out->error = to_godot_utf8(err);
 		ERR_PRINT(String("FightCore::pack_ladder: ") + out->error);
 	}
@@ -819,6 +821,7 @@ Array FightCore::run_panels_batch(const Ref<NativeConstants> &kref, const Ref<Na
 	}
 
 	const int realm_count = ladder->data.realm_count();
+	const int k_min = ladder->data.k_min;
 	const int k_max = ladder->data.k_max;
 	std::vector<fc::PanelJobIn> native_jobs;
 	native_jobs.reserve(static_cast<size_t>(n));
@@ -842,7 +845,7 @@ Array FightCore::run_panels_batch(const Ref<NativeConstants> &kref, const Ref<Na
 			ERR_PRINT("FightCore::run_panels_batch: job realm out of range");
 			return out;
 		}
-		if (start_k < -k_max || start_k > k_max) {
+		if (start_k < k_min || start_k > k_max) {
 			ERR_PRINT("FightCore::run_panels_batch: job start_k out of range");
 			return out;
 		}

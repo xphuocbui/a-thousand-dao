@@ -71,6 +71,7 @@ public:
 	godot::String error;
 
 	godot::String get_error() const { return error; }
+	int get_k_min() const { return data.k_min; }
 	int get_k_max() const { return data.k_max; }
 	int get_rung_div() const { return data.rung_div; }
 	int get_realm_count() const { return data.realm_count(); }
@@ -106,7 +107,7 @@ public:
 			const godot::Ref<NativeLibrary> &lib, const godot::Dictionary &build_file);
 	godot::Ref<NativeProfile> scale_profile_rung(const godot::Ref<NativeProfile> &base_profile, double g);
 	godot::Ref<NativeLadder> pack_ladder(const godot::Ref<NativeConstants> &k, const godot::Array &typical_profiles,
-			const godot::Array &ladders, int k_max, int rung_div);
+			const godot::Array &ladders, int k_max, int rung_div, int k_min = 0x7FFFFFFF);
 	godot::PackedFloat64Array rng_probe(int64_t seed, int n);
 	int64_t stable_hash_probe(const godot::String &s) const;
 	bool is_debug_build() const;

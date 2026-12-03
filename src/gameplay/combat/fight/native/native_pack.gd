@@ -873,7 +873,7 @@ static func pack_profile_cached(core: Object, nk: RefCounted, k: CombatConstants
 
 ## Packs [param ladder] through [param core] once per ([RatingLadder], [code]NativeConstants[/code]) pair and caches
 ## the resulting [code]NativeLadder[/code] handle weakly. Only packs the realm-typical [code]k = 0[/code] profiles;
-## C++ scales all [code]2 * k_max + 1[/code] rungs per realm directly. Returns [code]null[/code] on failure.
+## C++ scales all [code]k_max - k_min + 1[/code] rungs per realm directly. Returns [code]null[/code] on failure.
 static func pack_ladder_cached(core: Object, nk: RefCounted, k: CombatConstants, ladder: RatingLadder) -> RefCounted:
 	if core == null or nk == null or k == null or ladder == null or not ladder.errors.is_empty():
 		return null
@@ -912,7 +912,7 @@ static func pack_ladder_cached(core: Object, nk: RefCounted, k: CombatConstants,
 		typical_handles[r] = packed_p["handle"]
 		ladders_arr[r] = ladder.ladder(r)
 
-	var nl_var: Variant = core.call(&"pack_ladder", nk, typical_handles, ladders_arr, ladder.k_max, ladder.rung_div)
+	var nl_var: Variant = core.call(&"pack_ladder", nk, typical_handles, ladders_arr, ladder.k_max, ladder.rung_div, ladder.k_min)
 	if not (nl_var is RefCounted):
 		push_error("NativeFightPack: FightCore.pack_ladder returned non-RefCounted handle")
 		return null

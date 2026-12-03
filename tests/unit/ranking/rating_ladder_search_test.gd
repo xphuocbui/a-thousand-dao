@@ -92,3 +92,45 @@ func test_provisional_reads_the_ladder_at_stage_strength() -> void:
 	assert_near(prov, 6127.0, 1.0, "about 6,127")
 	assert_eq(lad.power_number(prov), 1460, "power 1,460")
 	assert_near(lad.provisional(1, 0, gd), 5400.0, 1e-9, "stage 0 is the anchor")
+
+
+func test_asymmetric_ladder_k_min_and_legacy_fallback() -> void:
+	# Backward compatibility: omitting k_min defaults k_min to -k_max.
+	var sym := _test_rating_ladder()
+	assert_eq(sym.k_min, -32, "omitted k_min defaults to -k_max")
+	assert_eq(sym.k_max, 32, "k_max preserved")
+	assert_near(sym.rung_rating(1, 0), 5400.0, 1e-9, "symmetric rung 0 == anchor")
+
+	# Asymmetric ladder: k in [-16, +32] (49 rungs, index = k - k_min = k + 16).
+	var rows: Array = []
+	for r in 5:
+		var row := PackedFloat64Array()
+		for k in range(-16, 33):
+			row.append(ANCHORS[r] + 240.0 * k)
+		rows.append(row)
+	var asym := RatingLadder.from_dict({"k_min": -16, "k_max": 32, "rung_div": 4, "anchors": ANCHORS, "ladders": rows}, [], POWER_BASE)
+	assert_eq(asym.k_min, -16, "asymmetric k_min read")
+	assert_eq(asym.k_max, 32, "asymmetric k_max read")
+	assert_eq(asym.ladder(1).size(), 49, "asymmetric row length == k_max - k_min + 1")
+	assert_near(asym.rung_rating(1, -16), 5400.0 - 240.0 * 16.0, 1e-9, "rung k_min at index 0")
+	assert_near(asym.rung_rating(1, 0), 5400.0, 1e-9, "rung 0 at index -k_min")
+	assert_near(asym.rung_rating(1, 32), 5400.0 + 240.0 * 32.0, 1e-9, "rung k_max at last index")
+	assert_eq(asym.nearest_rung(1, 5400.0 - 240.0 * 25.0), -16, "nearest_rung clamps at k_min")
+	assert_eq(asym.nearest_rung(1, 5400.0), 0, "nearest_rung at anchor is 0")
+	assert_eq(asym.nearest_rung(1, 5400.0 + 240.0 * 40.0), 32, "nearest_rung clamps at k_max")
+	assert_near(asym.rating_at_strength(1, 1.0 / 65536.0), asym.rung_rating(1, -16), 1e-9, "rating_at_strength clamps at k_min")
+	assert_near(asym.rating_at_strength(1, 1.0), 5400.0, 1e-9, "rating_at_strength(1.0) == anchor")
+	assert_near(asym.rating_at_strength(1, 65536.0), asym.rung_rating(1, 32), 1e-9, "rating_at_strength clamps at k_max")
+
+	var asym_row: PackedFloat64Array = asym.ladder(1)
+	var sweep_hi: Dictionary = PanelSearch.search(func(_k, n): return float(n), asym_row, 32, 0, 8, 1, 4, 1.0, -16)
+	assert_eq(sweep_hi.probes.map(func(p): return p[0]), [0, 8, 24, 32], "asymmetric sweep hits +k_max")
+	var sweep_lo: Dictionary = PanelSearch.search(func(_k, _n): return 0.0, asym_row, 32, 0, 8, 1, 4, 1.0, -16)
+	assert_eq(sweep_lo.probes.map(func(p): return p[0]), [0, -8, -16], "asymmetric loss stops at k_min = -16")
+	assert_true(float(sweep_lo.base) < asym.rung_rating(1, -16), "loss sweep base sits below k_min rating")
+
+	# Asymmetric max_fights bound must hold across every threshold t in [k_min - 1, k_max].
+	var bound: int = PanelSearch.max_fights(32, 0, 8, 1, 4, -16)
+	for t in range(-17, 33):
+		var res: Dictionary = PanelSearch.search(func(k, n): return float(n) if k <= t else 0.0, asym_row, 32, 0, 8, 1, 4, 1.0, -16)
+		assert_true(int(res.fights) <= bound, "asymmetric threshold %d fights %d <= %d" % [t, int(res.fights), bound])
