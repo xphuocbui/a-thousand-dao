@@ -455,20 +455,445 @@
     return path;
   }
 
-  function allocateDaoDoTargets(startKey, targetNids, catalog) {
-    const st = catalog.daoDo.startByKey.get(startKey) || catalog.daoDo.starts[0];
+  const REALM_DAO_DO_BUDGET = [51, 120, 216, 357, 566];
+  const ARCHETYPE_FOCUS_ELS = {
+    kiem_tu: ["kim"],
+    dan_su: ["hoa", "moc"],
+    the_tu: ["tho"],
+    tran_su: ["tho", "kim"],
+    linh_thuc_su: ["moc", "thuy"],
+    phap_tu: ["thuy", "hoa"],
+    tan_tu: []
+  };
+  const _defaultTreeCache = new WeakMap();
+
+  function getRealmDaoDoBudget(realmIdx, catalog) {
+    const r = clamp(Number.isFinite(Number(realmIdx)) ? Math.round(Number(realmIdx)) : 2, 0, 4);
+    const realms = catalog && catalog.daoDo && Array.isArray(catalog.daoDo.realms) ? catalog.daoDo.realms : null;
+    if (realms && realms[r] && Number(realms[r].points) > 0) {
+      return Math.round(Number(realms[r].points));
+    }
+    return REALM_DAO_DO_BUDGET[r] || 216;
+  }
+
+  function _heapPush(heap, item) {
+    heap.push(item);
+    let i = heap.length - 1;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      const a = heap[i];
+      const b = heap[p];
+      if (a[0] > b[0] || (a[0] === b[0] && a[1] < b[1])) {
+        heap[i] = b;
+        heap[p] = a;
+        i = p;
+      } else {
+        break;
+      }
+    }
+  }
+
+  function _heapPop(heap) {
+    const top = heap[0];
+    const last = heap.pop();
+    const len = heap.length;
+    if (len > 0) {
+      heap[0] = last;
+      let i = 0;
+      while (true) {
+        const l = (i << 1) + 1;
+        const r = l + 1;
+        let best = i;
+        if (l < len && (heap[l][0] > heap[best][0] || (heap[l][0] === heap[best][0] && heap[l][1] < heap[best][1]))) {
+          best = l;
+        }
+        if (r < len && (heap[r][0] > heap[best][0] || (heap[r][0] === heap[best][0] && heap[r][1] < heap[best][1]))) {
+          best = r;
+        }
+        if (best === i) break;
+        const tmp = heap[i];
+        heap[i] = heap[best];
+        heap[best] = tmp;
+        i = best;
+      }
+    }
+    return top;
+  }
+
+  function allocateDaoDoTargets(startKey, targetNids, catalog, opts) {
+    const dd = catalog && catalog.daoDo;
+    if (!dd) return { startKey: startKey || "kim", allocated: [] };
+    const st = dd.startByKey.get(startKey) || dd.starts[0];
     if (!st) return { startKey: startKey || "kim", allocated: [] };
+
+    const options = opts && typeof opts === "object" ? opts : null;
+    const budget = options && Number(options.budget) > 0 ? Math.round(Number(options.budget)) : 0;
     const alloc = new Set([st.idx]);
+
+    // Phase 1: BFS-connect startKey to every authored targetNid (clamped to budget if provided)
     for (const nid of (targetNids || [])) {
-      const idx = catalog.daoDo.idxByNid.get(Number(nid));
+      if (budget > 0 && alloc.size - 1 >= budget) break;
+      const idx = dd.idxByNid.get(Number(nid));
       if (idx == null || alloc.has(idx)) continue;
       const path = bfsDaoDoPath(alloc, idx, catalog);
-      for (const p of path) alloc.add(p);
+      for (let i = 0; i < path.length; i++) {
+        if (budget > 0 && alloc.size - 1 >= budget) break;
+        alloc.add(path[i]);
+      }
     }
+
+    // Backwards-compatible early exit when no budget expansion was requested
+    if (budget <= 0 || alloc.size - 1 >= budget) {
+      return {
+        startKey: st.key,
+        allocated: Array.from(alloc).sort((a, b) => a - b)
+      };
+    }
+
+    // Phase 2: Deterministic cluster-guided + priority-frontier expansion up to full realm budget
+    const realmIdx = options.realm != null ? clamp(Math.round(Number(options.realm)), 0, 4) : 2;
+    const capRealmMin = (dd.rules && dd.rules.cap_realm_min != null) ? Number(dd.rules.cap_realm_min) : 2;
+    const rootEls = options.rootElements || {};
+    const rootVars = options.rootVariants || {};
+    const archId = String(options.archetype || "");
+
+    const focusWeights = Object.create(null);
+    let ownedBaseCount = 0;
+    for (const [el, pur] of Object.entries(rootEls)) {
+      const p = Number(pur);
+      if (p > 0) {
+        ownedBaseCount++;
+        focusWeights[el] = 0.5 + 0.5 * Math.min(1.0, p / 100.0);
+      }
+    }
+    for (const [vl, pur] of Object.entries(rootVars)) {
+      const p = Number(pur);
+      if (p > 0) {
+        focusWeights[vl] = 0.5 + 0.5 * Math.min(1.0, p / 100.0);
+      }
+    }
+    for (const af of (ARCHETYPE_FOCUS_ELS[archId] || [])) {
+      if (!focusWeights[af]) focusWeights[af] = 0.65;
+    }
+    if (!Object.keys(focusWeights).length) {
+      focusWeights[st.key] = 0.85;
+    }
+    const chaosAllowed = Boolean(focusWeights.hon_don || ownedBaseCount >= 5);
+
+    const isBody = archId === "the_tu";
+    const isSword = archId === "kiem_tu";
+    const isFormation = archId === "tran_su";
+    const STAT_NORM = {
+      attack_pct:             { w: isBody ? 3.6 : 5.5, div: 6.0 },
+      crit_chance_pct:        { w: 3.2, div: 4.0 },
+      crit_damage_pct:        { w: 3.0, div: 10.0 },
+      art_speed_pct:          { w: 3.2, div: 4.0 },
+      basic_speed_pct:        { w: 1.5, div: 6.0 },
+      resist_pen_pct:         { w: 1.6, div: 35.0 },
+      pierce_pct:             { w: 2.2, div: 4.0 },
+      artifact_power_pct:     { w: isSword ? 3.5 : 2.2, div: 4.0 },
+      stack_effect_pct:       { w: 2.0, div: 8.0 },
+      stack_grant:            { w: 2.0, div: 1.0 },
+      khi_huyet_pct:          { w: isBody ? 4.5 : 2.2, div: 5.0 },
+      linh_luc_pct:           { w: isBody ? 1.2 : 2.0, div: 5.0 },
+      defense_pct:            { w: isBody ? 3.2 : 1.8, div: 4.0 },
+      resist_pct:             { w: isBody ? 2.2 : 1.3, div: 30.0 },
+      ward_efficiency_pct:    { w: 1.5, div: 4.0 },
+      block_rating:           { w: isBody ? 2.5 : 1.2, div: 6.0 },
+      body_shield_pct:        { w: isBody ? 3.0 : 1.2, div: 4.0 },
+      linh_luc_regen_pct:     { w: 1.4, div: 0.4 },
+      linh_luc_regen_inc_pct: { w: 1.2, div: 6.0 },
+      health_regen_pct:       { w: isBody ? 2.2 : 1.0, div: 0.4 },
+      health_regen_inc_pct:   { w: isBody ? 1.8 : 0.9, div: 6.0 },
+      healing_pct:            { w: 0.8, div: 5.0 },
+      evade_pct:              { w: 1.1, div: 2.0 },
+      than_thuc_pct:          { w: 1.0, div: 4.0 },
+      formation_power_pct:    { w: isFormation ? 3.0 : 0.6, div: 5.0 }
+    };
+
+    const ddAreas = dd.areas;
+    const ddNodes = dd.nodes;
+    const ddStats = dd.stats;
+    const ddAdj = dd.adj;
+    const areaScaleCache = new Float64Array(ddAreas.length);
+    const areaMatchCache = new Uint8Array(ddAreas.length);
+    for (let ai = 0; ai < ddAreas.length; ai++) {
+      const a = String(ddAreas[ai] || "exact");
+      if (!a || a === "exact" || a === "center" || a === "neutral") {
+        areaScaleCache[ai] = 1.0;
+        areaMatchCache[ai] = 0;
+      } else if (a === "chaos" || a === "hon_don") {
+        areaScaleCache[ai] = chaosAllowed ? 1.0 : 0.25;
+        areaMatchCache[ai] = chaosAllowed ? 1 : 0;
+      } else if (a.startsWith("el:")) {
+        const el = a.slice(3);
+        const fw = focusWeights[el] || 0;
+        areaScaleCache[ai] = fw > 0 ? fw : 0.25;
+        areaMatchCache[ai] = fw > 0 ? 1 : 0;
+      } else if (a.startsWith("var:")) {
+        const vl = a.slice(4);
+        const fw = focusWeights[vl] || 0;
+        areaScaleCache[ai] = fw > 0 ? fw : 0.25;
+        areaMatchCache[ai] = fw > 0 ? 1 : 0;
+      } else if (a.startsWith("border:")) {
+        let best = 0.25;
+        let matched = 0;
+        const parts = a.slice(7).split(":");
+        for (let pi = 0; pi < parts.length; pi++) {
+          const fw = focusWeights[parts[pi]] || 0;
+          if (fw > 0) {
+            matched = 1;
+            if (fw > best) best = fw;
+          }
+        }
+        areaScaleCache[ai] = best;
+        areaMatchCache[ai] = matched;
+      } else {
+        areaScaleCache[ai] = 0.5;
+        areaMatchCache[ai] = 0;
+      }
+    }
+
+    function canAutoTake(idx) {
+      const nd = ddNodes[idx];
+      if (!nd) return false;
+      const kind = nd[3];
+      // Do not auto-pick unauthored Keystones (may impose harsh drawbacks like no_ward / single_artifact)
+      if (kind === dd.kindKs) return false;
+      if (kind === dd.kindCap && realmIdx < capRealmMin) return false;
+      return true;
+    }
+
+    function nodeStatScore(idx) {
+      const nd = ddNodes[idx];
+      if (!nd || !Array.isArray(nd[9])) return 0.0;
+      const payload = nd[9];
+      let sum = 0.0;
+      for (let i = 0; i < payload.length; i++) {
+        const mod = payload[i];
+        const stInfo = ddStats[mod[0]];
+        if (!stInfo) continue;
+        const cfg = STAT_NORM[stInfo[0]];
+        if (!cfg) continue;
+        sum += cfg.w * clamp(Math.abs(Number(mod[1])) / cfg.div, 0.4, 2.5);
+      }
+      return sum * (areaScaleCache[nd[4]] || 1.0);
+    }
+
+    // Single BFS from Phase-1 allocation for cluster distance ranking
+    const n = dd.n;
+    const dist = new Int32Array(n);
+    dist.fill(-1);
+    const bq = new Int32Array(n);
+    let qh = 0;
+    let qt = 0;
+    for (const s of alloc) {
+      if (s >= 0 && s < n) {
+        dist[s] = 0;
+        bq[qt++] = s;
+      }
+    }
+    while (qh < qt) {
+      const u = bq[qh++];
+      const nb = ddAdj[u];
+      const du = dist[u] + 1;
+      for (let i = 0; i < nb.length; i++) {
+        const v = nb[i];
+        if (dist[v] === -1) {
+          dist[v] = du;
+          bq[qt++] = v;
+        }
+      }
+    }
+
+    // Phase 2a: Rank matching-element combat clusters and connect top Notables + cluster nodes
+    const clusters = (dd.masteries && Array.isArray(dd.masteries.clusters)) ? dd.masteries.clusters : [];
+    const rankedClusters = [];
+    for (let ci = 0; ci < clusters.length; ci++) {
+      const cl = clusters[ci];
+      if (!cl.notableIdxs || !cl.notableIdxs.length) continue;
+      const n0 = cl.notableIdxs[0];
+      const nd0 = ddNodes[n0];
+      if (!nd0) continue;
+      if ((areaScaleCache[nd0[4]] || 0) < 0.5) continue;
+      // Avoid over-targeting dedicated penetration clusters (keeps realistic Ward mitigation ratios)
+      if (cl.group && cl.group.id === "penetration") continue;
+      let clVal = 0.0;
+      for (let ni = 0; ni < cl.nodeIdxs.length; ni++) {
+        clVal += nodeStatScore(cl.nodeIdxs[ni]);
+      }
+      if (clVal <= 2.5) continue;
+      const d = dist[n0] >= 0 ? dist[n0] : 999;
+      const eff = clVal / (Math.max(1.0, d * 0.7) + cl.nodeIdxs.length * 0.55);
+      rankedClusters.push({ cl, eff, notableIdx: n0 });
+    }
+    rankedClusters.sort((a, b) => (b.eff - a.eff) || (a.cl.id - b.cl.id));
+
+    const clusterPhaseCap = Math.floor(budget * 0.88);
+    for (let ri = 0; ri < rankedClusters.length; ri++) {
+      if (alloc.size - 1 >= clusterPhaseCap) break;
+      const rc = rankedClusters[ri];
+      if (!alloc.has(rc.notableIdx)) {
+        const path = bfsDaoDoPath(alloc, rc.notableIdx, catalog);
+        if (!path.length || (alloc.size - 1 + path.length) > budget) continue;
+        // Skip paths that would forcibly pass through an unauthored Keystone
+        let safePath = true;
+        for (let pi = 0; pi < path.length; pi++) {
+          if (!canAutoTake(path[pi])) {
+            safePath = false;
+            break;
+          }
+        }
+        if (!safePath) continue;
+        for (let pi = 0; pi < path.length; pi++) alloc.add(path[pi]);
+      }
+      // Allocate valuable connected nodes inside this cluster
+      let progressed = true;
+      while (progressed && alloc.size - 1 < budget) {
+        progressed = false;
+        for (let ni = 0; ni < rc.cl.nodeIdxs.length; ni++) {
+          const idx = rc.cl.nodeIdxs[ni];
+          if (alloc.has(idx) || alloc.size - 1 >= budget) continue;
+          if (!canAutoTake(idx)) continue;
+          if (nodeStatScore(idx) <= 0.4 && ddNodes[idx][3] !== dd.kindNot) continue;
+          const nb = ddAdj[idx];
+          for (let j = 0; j < nb.length; j++) {
+            if (alloc.has(nb[j])) {
+              alloc.add(idx);
+              progressed = true;
+              break;
+            }
+          }
+        }
+      }
+    }
+
+    // Phase 2b: Deterministic Max-Heap frontier fill for remaining budget
+    const kindBase = [1.0, 0.8, 1.0, 4.5, 1.5, 2.0];
+    const seen = new Uint8Array(n);
+    const heap = [];
+    for (const u of alloc) seen[u] = 1;
+
+    function frontierScore(idx) {
+      const nd = ddNodes[idx];
+      const base = kindBase[nd[3]] || 1.0;
+      const ai = nd[4];
+      const sc = areaScaleCache[ai] || 1.0;
+      const focusMult = areaMatchCache[ai] ? 2.0 : 1.0;
+      return (base * focusMult + nodeStatScore(idx) * 2.2) * sc;
+    }
+
+    for (const u of alloc) {
+      const nb = ddAdj[u];
+      for (let i = 0; i < nb.length; i++) {
+        const v = nb[i];
+        if (!seen[v] && canAutoTake(v)) {
+          seen[v] = 1;
+          _heapPush(heap, [frontierScore(v), v]);
+        }
+      }
+    }
+
+    while (alloc.size - 1 < budget && heap.length > 0) {
+      const best = _heapPop(heap);
+      const u = best[1];
+      if (alloc.has(u)) continue;
+      alloc.add(u);
+      const nb = ddAdj[u];
+      for (let i = 0; i < nb.length; i++) {
+        const v = nb[i];
+        if (!seen[v] && canAutoTake(v)) {
+          seen[v] = 1;
+          _heapPush(heap, [frontierScore(v), v]);
+        }
+      }
+    }
+
     return {
       startKey: st.key,
       allocated: Array.from(alloc).sort((a, b) => a - b)
     };
+  }
+
+  function autoPickDaoDoMasteries(allocatedIdxs, realmIdx, catalog, opts) {
+    const budget = getMasteryBudget(realmIdx, false, catalog);
+    if (budget <= 0 || !catalog || !catalog.daoDo) return {};
+    const dd = catalog.daoDo;
+    const unlocked = getUnlockedClusters(allocatedIdxs, catalog);
+    if (!unlocked.length) return {};
+    const allocSet = allocatedIdxs instanceof Set ? allocatedIdxs : new Set(allocatedIdxs || []);
+    const options = opts && typeof opts === "object" ? opts : {};
+    const rootEls = options.rootElements || {};
+    const rootVars = options.rootVariants || {};
+    const archId = String(options.archetype || "");
+
+    const focusGroups = new Set();
+    for (const el of [...Object.keys(rootEls), ...Object.keys(rootVars)]) {
+      if (el === "hoa") focusGroups.add("fire_offense");
+      else if (el === "thuy" || el === "bang") focusGroups.add("water_ice");
+      else if (el === "moc" || el === "phong") focusGroups.add("wood_wind");
+      else if (el === "tho") focusGroups.add("earth_weight");
+      else if (el === "kim") focusGroups.add("metal_blade");
+      else if (el === "loi" || el === "quang" || el === "am" || el === "hon_don") focusGroups.add("variant_chaos");
+    }
+    if (archId === "kiem_tu") focusGroups.add("metal_blade");
+
+    const OFF_STATS = new Set([
+      "attack_pct", "crit_damage_pct", "crit_chance_pct", "art_speed_pct",
+      "artifact_power_pct", "stack_effect_pct", "stack_grant", "basic_speed_pct"
+    ]);
+    const DEF_STATS = new Set([
+      "khi_huyet_pct", "linh_luc_pct", "defense_pct", "resist_pct",
+      "body_shield_pct", "resist_pen_pct", "pierce_pct", "ward_efficiency_pct", "block_rating"
+    ]);
+
+    const cands = [];
+    for (let ci = 0; ci < unlocked.length; ci++) {
+      const cl = unlocked[ci];
+      const grp = cl.group;
+      if (!grp || !Array.isArray(grp.options)) continue;
+      let inv = 0;
+      for (let ni = 0; ni < cl.nodeIdxs.length; ni++) {
+        if (allocSet.has(cl.nodeIdxs[ni])) inv++;
+      }
+      let gBase = 0.8;
+      if (focusGroups.has(grp.id)) gBase = 4.0;
+      else if (["crit_precision", "art_tempo", "metal_blade", "vitality_regen", "guard_ward", "linh_luc_flow", "ailment_curse"].includes(grp.id)) gBase = 2.8;
+      else if (grp.id === "penetration") gBase = 2.1;
+      else if (["fire_offense", "water_ice", "wood_wind", "earth_weight", "variant_chaos"].includes(grp.id)) gBase = 1.4;
+
+      for (let oi = 0; oi < grp.options.length; oi++) {
+        const opt = grp.options[oi];
+        if (!opt || !opt.id) continue;
+        let sc = gBase;
+        if (Number(opt.amp || opt.cluster_amp_pct || 0) > 0) {
+          sc += Math.min(3.5, inv * 0.55);
+        }
+        const mods = Array.isArray(opt.mods) ? opt.mods : [];
+        for (let mi = 0; mi < mods.length; mi++) {
+          const stInfo = dd.stats[mods[mi][0]];
+          if (!stInfo) continue;
+          const sk = stInfo[0];
+          if (OFF_STATS.has(sk)) sc += 1.8;
+          else if (DEF_STATS.has(sk)) sc += 1.0;
+        }
+        cands.push({ cid: cl.id, optIdx: oi, optId: opt.id, score: sc });
+      }
+    }
+
+    cands.sort((a, b) => (b.score - a.score) || (a.cid - b.cid) || (a.optIdx - b.optIdx));
+    const picks = {};
+    const seenOptIds = new Set();
+    let count = 0;
+    for (let i = 0; i < cands.length && count < budget; i++) {
+      const c = cands[i];
+      const ck = String(c.cid);
+      if (picks[ck] != null || seenOptIds.has(c.optId)) continue;
+      seenOptIds.add(c.optId);
+      picks[ck] = c.optIdx;
+      count++;
+    }
+    return picks;
   }
 
   /* ========================================================================
@@ -582,44 +1007,78 @@
   /* ========================================================================
    * 3. Default Build & Preset Hydration (Cast, Đạo Way, Tree, Share Code)
    * ======================================================================== */
+  const DEFAULT_CONFIG_BASE = {
+    targetKind: "typical",
+    targetRealm: 2,
+    customTarget: {
+      ward_pts: 615,
+      body_pts: 0,
+      resist: 0,
+      block: 16.4,
+      evade: 0,
+      hp_mult: 1.0,
+      dps_mult: 1.0
+    },
+    wardActive: true,
+    targetBurning: false,
+    targetPoisoned: false,
+    targetSundered: false,
+    targetExposed: false,
+    stance: "composed",
+    elementResonance: false,
+    formationSituation: "laid",
+    freeformMasteries: false
+  };
+
+  const DEFAULT_THIEN_PHU = {
+    ngo_tinh: 68,
+    can_cot: 64,
+    than_hon: 66,
+    khi_van: 55,
+    dao_tam: 65,
+    mi_luc: 52
+  };
+
   function createDefaultBuild(catalog) {
-    const st = catalog && catalog.daoDo.startByKey.get("kim");
+    const st = catalog && catalog.daoDo && catalog.daoDo.startByKey.get("kim");
     const kiemWay = catalog && catalog.waysById.get("kiem");
     const defaultWayNodes = kiemWay ? pickWayNodesByBudget(kiemWay, 18, "") : [0];
-    // Give default Core Formation build a starter path of ~24 Đạo Đồ nodes from Kim start
-    let defaultAlloc = st ? [st.idx] : [];
-    if (st && catalog && catalog.daoDo.adj) {
-      const vis = new Set([st.idx]);
-      const q = [st.idx];
-      while (q.length && vis.size < 28) {
-        const u = q.shift();
-        for (const v of (catalog.daoDo.adj[u] || [])) {
-          if (!vis.has(v)) {
-            vis.add(v);
-            q.push(v);
-            if (vis.size >= 28) break;
-          }
-        }
+    const defaultRootEls = { kim: 78, tho: 55 };
+
+    // Allocate full Core Formation (R2 = 216 pts) Đạo Đồ budget + 2 Cluster Masteries (cached per catalog)
+    let defaultDaoDo = { startKey: st ? st.key : "kim", allocated: st ? [st.idx] : [] };
+    let defaultMasteries = {};
+    if (catalog && catalog.daoDo && catalog.daoDo.adj) {
+      let cached = _defaultTreeCache.get(catalog);
+      if (!cached) {
+        const budget = getRealmDaoDoBudget(2, catalog);
+        const res = allocateDaoDoTargets(st ? st.key : "kim", [], catalog, {
+          budget,
+          realm: 2,
+          rootElements: defaultRootEls,
+          archetype: "kiem_tu"
+        });
+        const mast = autoPickDaoDoMasteries(res.allocated, 2, catalog, {
+          rootElements: defaultRootEls,
+          archetype: "kiem_tu"
+        });
+        cached = { daoDo: res, masteries: mast };
+        _defaultTreeCache.set(catalog, cached);
       }
-      defaultAlloc = Array.from(vis).sort((a, b) => a - b);
+      defaultDaoDo = { startKey: cached.daoDo.startKey, allocated: cached.daoDo.allocated.slice() };
+      defaultMasteries = Object.assign({}, cached.masteries);
     }
+
     return {
       name: "Core Formation Sword Cultivator",
       castId: "",
       realm: 2,
       stage: 1,
       root: {
-        elements: { kim: 78, tho: 55 },
+        elements: Object.assign({}, defaultRootEls),
         variants: {}
       },
-      thienPhu: {
-        ngo_tinh: 68,
-        can_cot: 64,
-        than_hon: 66,
-        khi_van: 55,
-        dao_tam: 65,
-        mi_luc: 52
-      },
+      thienPhu: Object.assign({}, DEFAULT_THIEN_PHU),
       perk: "",
       traits: [],
       mainTech: { id: "dia_kim", layer: 9 },
@@ -640,76 +1099,56 @@
       diagram: { id: "truong_xa", level: 2, skill: 2, slotArts: [] },
       talismans: [],
       companions: { beast: null, insect: null },
-      daoDo: {
-        startKey: st ? st.key : "kim",
-        allocated: defaultAlloc
-      },
-      daoDoMasteries: {},
+      daoDo: defaultDaoDo,
+      daoDoMasteries: defaultMasteries,
       daoWays: [{ id: "kiem", nodes: defaultWayNodes }],
-      config: {
-        targetKind: "baseline",
-        targetRealm: 2,
-        customTarget: {
-          ward_pts: 615,
-          body_pts: 0,
-          resist: 0,
-          block: 16.4,
-          evade: 0,
-          hp_mult: 1.0,
-          dps_mult: 1.0
-        },
-        wardActive: true,
-        targetBurning: false,
-        targetPoisoned: false,
-        targetSundered: false,
-        targetExposed: false,
-        stance: "composed",
-        elementResonance: false,
-        formationSituation: "laid",
-        freeformMasteries: false
-      }
+      config: Object.assign({}, DEFAULT_CONFIG_BASE, {
+        customTarget: Object.assign({}, DEFAULT_CONFIG_BASE.customTarget)
+      })
     };
   }
 
   function normalizeBuild(raw, catalog) {
-    const def = createDefaultBuild(catalog);
-    if (!raw || typeof raw !== "object") return def;
-    const b = Object.assign({}, def, raw);
-    b.realm = clamp(Number.isFinite(Number(b.realm)) ? Math.round(Number(b.realm)) : 2, 0, 4);
-    b.stage = clamp(Number.isFinite(Number(b.stage)) ? Math.round(Number(b.stage)) : 0, 0, 3);
-    b.root = {
-      elements: Object.assign({}, (raw.root && raw.root.elements) || {}),
-      variants: Object.assign({}, (raw.root && raw.root.variants) || {})
+    if (!raw || typeof raw !== "object") return createDefaultBuild(catalog);
+    const b = {
+      name: raw.name != null ? String(raw.name) : "Build",
+      castId: raw.castId ? String(raw.castId) : "",
+      realm: clamp(Number.isFinite(Number(raw.realm)) ? Math.round(Number(raw.realm)) : 2, 0, 4),
+      stage: clamp(Number.isFinite(Number(raw.stage)) ? Math.round(Number(raw.stage)) : 0, 0, 3),
+      root: {
+        elements: Object.assign({}, (raw.root && raw.root.elements) || {}),
+        variants: Object.assign({}, (raw.root && raw.root.variants) || {})
+      },
+      thienPhu: Object.assign({}, DEFAULT_THIEN_PHU, raw.thienPhu || {}),
+      perk: raw.perk ? String(raw.perk) : "",
+      traits: Array.isArray(raw.traits) ? raw.traits.slice() : [],
+      mainTech: raw.mainTech && raw.mainTech.id ? { id: String(raw.mainTech.id), layer: Number(raw.mainTech.layer) || 1 } : { id: "", layer: 1 },
+      secondTech: raw.secondTech && raw.secondTech.id ? { id: String(raw.secondTech.id), layer: Number(raw.secondTech.layer) || 1 } : { id: "", layer: 1 },
+      auxTechs: Array.isArray(raw.auxTechs) ? raw.auxTechs.filter((x) => x && x.id).map((x) => ({ id: String(x.id), layer: Number(x.layer) || 1 })) : [],
+      gear: Array.isArray(raw.gear) ? raw.gear.map((g) => deepClone(g)) : [],
+      arts: Array.isArray(raw.arts) ? raw.arts.filter((a) => a && a.id).map((a) => ({ id: String(a.id), enabled: a.enabled !== false })) : [],
+      primaryArtId: raw.primaryArtId ? String(raw.primaryArtId) : "",
+      diagram: Object.assign({ id: "", level: 1, skill: 1, slotArts: [] }, raw.diagram || {}),
+      talismans: Array.isArray(raw.talismans) ? raw.talismans.slice() : [],
+      companions: Object.assign({ beast: null, insect: null }, raw.companions || {}),
+      daoDo: Object.assign({ startKey: "kim", allocated: [] }, raw.daoDo || {}),
+      daoDoMasteries: normalizeDaoDoMasteries(raw.daoDoMasteries || (raw.daoDo && raw.daoDo.masteries) || {}, catalog),
+      daoWays: Array.isArray(raw.daoWays) ? raw.daoWays.map((w) => ({ id: String(w.id), nodes: Array.isArray(w.nodes) ? w.nodes.slice() : [0], facet: w.facet || "" })) : [],
+      config: Object.assign({}, DEFAULT_CONFIG_BASE, raw.config || {})
     };
-    b.thienPhu = Object.assign({}, def.thienPhu, raw.thienPhu || {});
-    b.traits = Array.isArray(raw.traits) ? raw.traits.slice() : [];
-    b.mainTech = raw.mainTech && raw.mainTech.id ? { id: String(raw.mainTech.id), layer: Number(raw.mainTech.layer) || 1 } : { id: "", layer: 1 };
-    b.secondTech = raw.secondTech && raw.secondTech.id ? { id: String(raw.secondTech.id), layer: Number(raw.secondTech.layer) || 1 } : { id: "", layer: 1 };
-    b.auxTechs = Array.isArray(raw.auxTechs) ? raw.auxTechs.filter((x) => x && x.id).map((x) => ({ id: String(x.id), layer: Number(x.layer) || 1 })) : [];
-    b.gear = Array.isArray(raw.gear) ? raw.gear.map((g) => deepClone(g)) : [];
-    b.arts = Array.isArray(raw.arts) ? raw.arts.filter((a) => a && a.id).map((a) => ({ id: String(a.id), enabled: a.enabled !== false })) : [];
-    b.diagram = Object.assign({ id: "", level: 1, skill: 1, slotArts: [] }, raw.diagram || {});
-    b.talismans = Array.isArray(raw.talismans) ? raw.talismans.slice() : [];
-    b.companions = Object.assign({ beast: null, insect: null }, raw.companions || {});
-    b.daoDo = Object.assign({ startKey: "kim", allocated: [] }, raw.daoDo || {});
-    const rawMasteries = raw.daoDoMasteries || (raw.daoDo && raw.daoDo.masteries) || {};
-    b.daoDoMasteries = normalizeDaoDoMasteries(rawMasteries, catalog);
-    b.daoWays = Array.isArray(raw.daoWays) ? raw.daoWays.map((w) => ({ id: String(w.id), nodes: Array.isArray(w.nodes) ? w.nodes.slice() : [0], facet: w.facet || "" })) : [];
-    b.config = Object.assign({}, def.config, raw.config || {});
-    b.config.customTarget = Object.assign({}, def.config.customTarget, (raw.config && raw.config.customTarget) || {});
+    b.config.customTarget = Object.assign({}, DEFAULT_CONFIG_BASE.customTarget, (raw.config && raw.config.customTarget) || {});
     return b;
   }
 
   function autoCollectArts(build, catalog) {
-    const out = [];
+    const candidates = [];
     const seen = new Set();
     const maxSlots = (catalog.P.engine && catalog.P.engine.lib_constants.slots_by_realm[build.realm]) || 5;
 
-    function pushArt(aid) {
+    function addCandidate(aid, orderBias) {
       if (!aid || seen.has(aid) || !catalog.artsById.has(aid)) return;
-      if (out.length >= maxSlots) return;
       seen.add(aid);
-      out.push({ id: aid, enabled: true });
+      candidates.push({ id: aid, def: catalog.artsById.get(aid), seq: candidates.length, orderBias });
     }
 
     const techEntries = [build.mainTech, build.secondTech, ...(build.auxTechs || [])];
@@ -719,7 +1158,7 @@
       if (!tdef) continue;
       for (const ab of (tdef.abilities || [])) {
         if ((te.layer || 1) >= (ab.unlock_layer || 1)) {
-          pushArt(ab.id || ab.ability_id);
+          addCandidate(ab.id || ab.ability_id, 0);
         }
       }
     }
@@ -729,18 +1168,53 @@
         const nd = catalog.namedById.get(g.id);
         if (nd) {
           for (const a of (nd.arts || [])) {
-            pushArt(typeof a === "string" ? a : a.id);
+            addCandidate(typeof a === "string" ? a : a.id, 1);
           }
         }
       } else if (g.base) {
         const bd = catalog.basesById.get(g.base);
         if (bd && (bd.roles || []).includes("weapon") && bd.common_art) {
-          pushArt(bd.common_art);
+          addCandidate(bd.common_art, 1);
         }
       }
     }
 
-    return out;
+    for (const dw of (build.daoWays || [])) {
+      if (!dw || !dw.id) continue;
+      const wdef = catalog.waysById.get(dw.id);
+      if (wdef && Array.isArray(wdef.arts)) {
+        for (const a of wdef.arts) {
+          addCandidate(typeof a === "string" ? a : a.id, 2);
+        }
+      }
+    }
+
+    const rootEls = (build.root && build.root.elements) || {};
+    const rootVars = (build.root && build.root.variants) || {};
+    function artPriority(cand) {
+      const a = cand.def || {};
+      const cArt = Number(a.c_art || 0);
+      if (cArt <= 0) return -1;
+      const cd = Math.max(1.0, Number(a.cooldown != null ? a.cooldown : 3.0));
+      const elPur = Number(rootEls[a.element] || rootVars[a.element] || 0);
+      const elMult = elPur > 0 ? (1.0 + 0.35 * Math.min(1.0, elPur / 100.0)) : 1.0;
+      return (cArt / cd + cArt * 0.35) * elMult;
+    }
+
+    // Prioritize damaging arts (c_art > 0) first by element match & DPS coefficient, then utility/ward/heal arts
+    candidates.sort((a, b) => {
+      const da = (a.def && Number(a.def.c_art || 0) > 0) ? 1 : 0;
+      const db = (b.def && Number(b.def.c_art || 0) > 0) ? 1 : 0;
+      if (da !== db) return db - da;
+      if (da === 1) {
+        const pa = artPriority(a);
+        const pb = artPriority(b);
+        if (Math.abs(pb - pa) > 1e-6) return pb - pa;
+      }
+      return a.seq - b.seq;
+    });
+
+    return candidates.slice(0, maxSlots).map((c) => ({ id: c.id, enabled: true }));
   }
 
   function fromCast(castId, catalog) {
@@ -777,15 +1251,34 @@
       else if (Array.isArray(tr)) traits.push({ id: tr[0], tier: tr[1] || 1 });
     }
 
-    let daoDo = { startKey: "kim", allocated: [] };
+    const rootElements = (preset.rt && preset.rt.e) || {};
+    const rootVariants = (preset.rt && preset.rt.v) || {};
+    const realmBudget = getRealmDaoDoBudget(preset.r, catalog);
+    let startKey = "kim";
+    let targetNids = [];
     if (Array.isArray(preset.tr) && preset.tr.length >= 2) {
-      daoDo = allocateDaoDoTargets(preset.tr[0], preset.tr[1], catalog);
+      startKey = preset.tr[0];
+      targetNids = preset.tr[1] || [];
     } else {
-      const topEl = Object.entries((preset.rt && preset.rt.e) || {}).sort((a, b) => b[1] - a[1])[0];
-      const stKey = (topEl && catalog.daoDo.startByKey.has(topEl[0])) ? topEl[0] : "kim";
-      const stObj = catalog.daoDo.startByKey.get(stKey);
-      daoDo = { startKey: stKey, allocated: stObj ? [stObj.idx] : [] };
+      const topEl = Object.entries(rootElements).sort((a, b) => b[1] - a[1])[0];
+      startKey = (topEl && catalog.daoDo.startByKey.has(topEl[0])) ? topEl[0] : "kim";
     }
+    const daoDo = allocateDaoDoTargets(startKey, targetNids, catalog, {
+      budget: realmBudget,
+      realm: preset.r,
+      rootElements,
+      rootVariants,
+      archetype: preset.ar || ""
+    });
+
+    const hasAuthoredMasteries = preset.ms && typeof preset.ms === "object" && Object.keys(preset.ms).length > 0;
+    const daoDoMasteries = hasAuthoredMasteries
+      ? preset.ms
+      : autoPickDaoDoMasteries(daoDo.allocated, preset.r, catalog, {
+          rootElements,
+          rootVariants,
+          archetype: preset.ar || ""
+        });
 
     const daoWays = [];
     const wayIds = [];
@@ -810,8 +1303,8 @@
         realm: preset.r,
         stage: preset.st || 0,
         root: {
-          elements: (preset.rt && preset.rt.e) || {},
-          variants: (preset.rt && preset.rt.v) || {}
+          elements: rootElements,
+          variants: rootVariants
         },
         thienPhu: tp,
         perk: "",
@@ -826,10 +1319,10 @@
         talismans: [],
         companions: { beast: null, insect: null },
         daoDo,
-        daoDoMasteries: preset.ms || {},
+        daoDoMasteries,
         daoWays,
         config: {
-          targetKind: "baseline",
+          targetKind: "typical",
           targetRealm: preset.r
         }
       },
@@ -924,13 +1417,33 @@
     b.root = { elements: els, variants: vars };
     const stKey = Object.keys(els)[0];
     const stObj = catalog.daoDo.startByKey.get(stKey) || catalog.daoDo.starts[0];
-    b.daoDo = { startKey: stObj ? stObj.key : "kim", allocated: stObj ? [stObj.idx] : [] };
-    b.daoDoMasteries = {};
+    const resolvedStartKey = stObj ? stObj.key : "kim";
+    b.daoDo = allocateDaoDoTargets(resolvedStartKey, [], catalog, {
+      budget: getRealmDaoDoBudget(2, catalog),
+      realm: 2,
+      rootElements: els,
+      rootVariants: vars,
+      archetype: wayId === "kiem" ? "kiem_tu" : ""
+    });
+    b.daoDoMasteries = autoPickDaoDoMasteries(b.daoDo.allocated, 2, catalog, {
+      rootElements: els,
+      rootVariants: vars,
+      archetype: wayId === "kiem" ? "kiem_tu" : ""
+    });
     b.daoWays = [{ id: wayId, nodes: pickWayNodesByBudget(wdef, 18, ""), facet: "" }];
-    // Slot Way's arts if any
+    b.config.targetKind = "typical";
+    b.config.targetRealm = 2;
+    // Slot Way's arts if any (prioritizing damaging arts first)
     if (Array.isArray(wdef.arts) && wdef.arts.length) {
-      b.arts = wdef.arts.slice(0, 5).map((a) => ({ id: typeof a === "string" ? a : a.id, enabled: true }))
-        .filter((a) => catalog.artsById.has(a.id));
+      const wayArts = wdef.arts
+        .map((a) => (typeof a === "string" ? a : a.id))
+        .filter((aid) => catalog.artsById.has(aid));
+      wayArts.sort((a, c) => {
+        const ca = Number((catalog.artsById.get(a) || {}).c_art || 0);
+        const cc = Number((catalog.artsById.get(c) || {}).c_art || 0);
+        return (cc > 0 ? 1 : 0) - (ca > 0 ? 1 : 0) || cc - ca;
+      });
+      b.arts = wayArts.slice(0, 5).map((id) => ({ id, enabled: true }));
       if (b.arts.length) b.primaryArtId = b.arts[0].id;
     }
     return b;
@@ -2264,7 +2777,9 @@
 
     const artBreakdowns = [];
     let totalArtsDps = 0;
+    let totalRawArtsDps = 0;
     let totalDotDps = 0;
+    let totalRawDotDps = 0;
     let totalArtQiPerSec = 0;
     let totalHitsPerSec = 0;
     let totalCritsPerSec = 0;
@@ -2359,11 +2874,13 @@
         }
       }
 
+      const rawArtDps = rawAvgHit / effCd;
       const artDps = effAvgHit / effCd;
       peakSingleHit = Math.max(peakSingleHit, effCritHit);
 
       // Elemental Burn/Poison & Bleed DoT contribution
       let dotDps = 0;
+      let rawDotDps = 0;
       if (Array.isArray(a.debuff) && a.debuff.length >= 2 && (engEl === "fire" || engEl === "wood")) {
         const stacksPerCast = Number(a.debuff[0]) || 0;
         const dur = Number(a.debuff[1]) || 4;
@@ -2371,13 +2888,16 @@
         const tickCoef = engEl === "fire" ? ENG.DEBUFF.fire.burn : ENG.DEBUFF.wood.poison;
         const sp = stackPowerFor(engEl, "debuff");
         const dotRaw = steadyStacks * tickCoef * sp * uAtt * offRes.M * suppFactor;
+        rawDotDps += dotRaw;
         dotDps += dotRaw * tMit;
       }
       for (const st of (a.statuses || [])) {
         if (st && st.id === "bleed") {
           const stDef = ENG.STATUS.bleed;
           const steady = Math.min(stDef.cap || 5, ((st.stacks || 1) * (st.dur || stDef.dur)) / effCd);
-          dotDps += steady * stDef.c_tick * uAtt * offRes.M * suppFactor * tMit;
+          const bleedRaw = steady * stDef.c_tick * uAtt * offRes.M * suppFactor;
+          rawDotDps += bleedRaw;
+          dotDps += bleedRaw * tMit;
         }
       }
 
@@ -2388,7 +2908,9 @@
       if (a.qi_restore) totalQiRestorePerSec += (Number(a.qi_restore) * qiMax) / effCd;
 
       totalArtsDps += artDps;
+      totalRawArtsDps += rawArtDps;
       totalDotDps += dotDps;
+      totalRawDotDps += rawDotDps;
       totalArtQiPerSec += qiPerSec;
       if (cArt > 0) {
         totalHitsPerSec += 1.0 / effCd;
@@ -2417,9 +2939,12 @@
         targetEffR: tEffR,
         targetMit: tMit,
         rawAvgHit,
+        rawCritHit,
         effAvgHit,
         effCritHit,
+        rawDps: rawArtDps,
         dps: artDps,
+        rawDotDps,
         dotDps,
         qiCost,
         qiPerSec,
@@ -2442,13 +2967,17 @@
       const sp = stackPowerFor("fire", "debuff");
       const baseOff = evalOffenceM([unscopedL1.total, ownUnscopedL2 + typicalL2StandIn, baseL3, baseL4, baseL5], K.layer_caps, K.l1_soft, FD.l1_floor);
       const tR = Math.max(0, (target.ward_pts || 0) - targetShred);
-      totalDotDps += 5 * ENG.DEBUFF.fire.burn * sp * uAtt * baseOff.M * (100 / (100 + tR));
+      const burnRaw = 5 * ENG.DEBUFF.fire.burn * sp * uAtt * baseOff.M;
+      totalRawDotDps += burnRaw;
+      totalDotDps += burnRaw * (100 / (100 + tR));
     }
     if (build.config.targetPoisoned && !artBreakdowns.some((x) => x.engEl === "wood" && x.dotDps > 0)) {
       const sp = stackPowerFor("wood", "debuff");
       const baseOff = evalOffenceM([unscopedL1.total, ownUnscopedL2 + typicalL2StandIn, baseL3, baseL4, baseL5], K.layer_caps, K.l1_soft, FD.l1_floor);
       const tR = Math.max(0, (target.ward_pts || 0) - targetShred);
-      totalDotDps += 5 * ENG.DEBUFF.wood.poison * sp * uAtt * baseOff.M * (100 / (100 + tR));
+      const poisRaw = 5 * ENG.DEBUFF.wood.poison * sp * uAtt * baseOff.M;
+      totalRawDotDps += poisRaw;
+      totalDotDps += poisRaw * (100 / (100 + tR));
     }
 
     // Basic Attack DPS
@@ -2466,13 +2995,17 @@
     const bCritM = clamp(FD.crit[1] + queryMod("crit_mult", basicCtx).total / 100.0, 1, 4);
     const bSupp = 1.0 - ENG.SUPP[clamp(target.realm - realmIdx, 0, 4)] * (1.0 - clamp(queryMod("pierce", basicCtx).total / 100.0, 0, K.pierce_cap));
     const bTR = Math.max(0, (target.ward_pts || 0) + (target.body_pts || 0) - targetShred - queryMod("pen", basicCtx).total);
-    const bHit = Math.max(K.min_hit, uAtt * basicCoef * bOff.M * (1 + bCritC * (bCritM - 1)) * bSupp * (100 / (100 + bTR)) - targetBlockHp);
+    const bRawHit = uAtt * basicCoef * bOff.M * (1 + bCritC * (bCritM - 1)) * bSupp;
+    const bMit = 100.0 / (100.0 + bTR);
+    const bHit = Math.max(K.min_hit, bRawHit * bMit - targetBlockHp);
+    const rawBasicDps = bRawHit / basicCd;
     const basicDps = bHit / basicCd;
     totalHitsPerSec += 1.0 / basicCd;
     totalCritsPerSec += bCritC / basicCd;
 
     // Companion DPS (Beast + Insect Colony)
     let companionDps = 0;
+    let rawCompanionDps = 0;
     let companionPowerShare = 0;
     const compPowerMult = Math.max(0.0, 1.0 + queryMod("companion_power", null).total / 100.0);
     const compSpeedMult = Math.max(0.01, 1.0 + queryMod("companion_speed", null).total / 100.0);
@@ -2489,8 +3022,11 @@
       const loyMult = 0.85 + 0.15 * clamp(((cb.loyalty != null ? cb.loyalty : 80) - 30) / 70, 0, 1);
       const cComp = Math.max(0, uRatio * stRatio * baseShare * (1.0 + natalPct / 100.0) * loyMult) * compPowerMult;
       const cdBase = K.basic_cooldown / Math.max(0.01, (1.0 + (cb.isNatal ? 0.15 : 0.0)) * compSpeedMult);
-      const cHit = Math.max(K.min_hit, uAtt * Math.min(1.0, cComp) * bOff.M * bSupp * (100 / (100 + bTR)));
-      const cDps = cHit / Math.max(K.cooldown_min, cdBase);
+      const cRawHit = uAtt * Math.min(1.0, cComp) * bOff.M * bSupp;
+      const cHit = Math.max(K.min_hit, cRawHit * bMit);
+      const effCompCd = Math.max(K.cooldown_min, cdBase);
+      const cDps = cHit / effCompCd;
+      rawCompanionDps += cRawHit / effCompCd;
       companionDps += cDps;
       companionPowerShare += cComp;
       compList.push({ kind: "beast", id: cb.familyId, cComp, cd: cdBase, dps: cDps });
@@ -2500,14 +3036,18 @@
       const cnt = Math.max(1, Number(ci.count) || 50);
       const cComp = Math.min(0.65, 0.08 * Math.log2(1 + cnt / 10)) * compPowerMult;
       const cdBase = K.basic_cooldown / compSpeedMult;
-      const cHit = Math.max(K.min_hit, uAtt * cComp * bOff.M * bSupp * (100 / (100 + bTR)));
-      const cDps = cHit / Math.max(K.cooldown_min, cdBase);
+      const cRawHit = uAtt * cComp * bOff.M * bSupp;
+      const cHit = Math.max(K.min_hit, cRawHit * bMit);
+      const effCompCd = Math.max(K.cooldown_min, cdBase);
+      const cDps = cHit / effCompCd;
+      rawCompanionDps += cRawHit / effCompCd;
       companionDps += cDps;
       companionPowerShare += cComp;
       compList.push({ kind: "insect", id: ci.speciesId, count: cnt, cComp, cd: cdBase, dps: cDps });
     }
 
     let talismanDps = 0;
+    let rawTalismanDps = 0;
     if (hasSlottedHoaCau) {
       // Slotted Fireball Talisman: 0-qi Fire hit scaled on U_r[tier] (c_art=2.6, cd=3.0s)
       const talFireCtx = { dtype: "fire", element: "fire", tags: ["talisman", "hoa", "fire", "hit"], kind: "attack", art_id: "hoa_cau", group: "" };
@@ -2516,12 +3056,16 @@
         K.layer_caps, K.l1_soft, FD.l1_floor
       );
       const tR = Math.max(0, (target.ward_pts || 0) - targetShred - queryMod("pen", talFireCtx).total);
-      const tHit = Math.max(K.min_hit, U * 2.6 * talismanPowerMult * tOff.M * bSupp * (100 / (100 + tR)));
+      const tRawHit = U * 2.6 * talismanPowerMult * tOff.M * bSupp;
+      const tHit = Math.max(K.min_hit, tRawHit * (100 / (100 + tR)));
+      rawTalismanDps = tRawHit / 3.0;
       talismanDps = tHit / 3.0;
     }
 
     const scaledDotDps = totalDotDps * talismanDotMult;
+    const scaledRawDotDps = totalRawDotDps * talismanDotMult;
     const totalDps = totalArtsDps + basicDps + scaledDotDps + companionDps + talismanDps;
+    const rawTotalDps = totalRawArtsDps + rawBasicDps + scaledRawDotDps + rawCompanionDps + rawTalismanDps;
 
     // --- 17. Linh Lực Economy & Sustain (`fight_engine.hpp` line 1430) ---
     const regenBonus = queryMod("regen", null).total;
@@ -2575,18 +3119,31 @@
       artBreakdowns.find((a) => a.id === build.primaryArtId) ||
       artBreakdowns.slice().sort((a, b) => b.dps - a.dps)[0] ||
       null;
+    const primaryDmgArt = (primaryArt && primaryArt.cArt > 0)
+      ? primaryArt
+      : (artBreakdowns.find((a) => a.cArt > 0) || null);
+    const refTargetMit = primaryDmgArt ? primaryDmgArt.targetMit : bMit;
+    const targetMitPct = (1.0 - refTargetMit) * 100.0;
 
     return {
       build,
       summary: {
         totalDps,
+        rawTotalDps,
         artsDps: totalArtsDps,
+        rawArtsDps: totalRawArtsDps,
         basicDps,
+        rawBasicDps,
         dotDps: scaledDotDps,
+        rawDotDps: scaledRawDotDps,
         talismanDps,
+        rawTalismanDps,
         companionDps,
+        rawCompanionDps,
+        targetMitPct,
         mainArtDps: primaryArt ? primaryArt.dps : basicDps,
         singleHit: primaryArt ? primaryArt.effAvgHit : bHit,
+        rawSingleHit: primaryArt ? primaryArt.rawAvgHit : bRawHit,
         critBurst: Math.max(peakSingleHit, primaryArt ? primaryArt.effCritHit : bHit),
         ehp,
         hpMax,
@@ -3117,6 +3674,8 @@
     return {
       dpsDelta: b.totalDps - a.totalDps,
       dpsPct: pct(b.totalDps, a.totalDps),
+      rawDpsDelta: (b.rawTotalDps || 0) - (a.rawTotalDps || 0),
+      rawDpsPct: pct(b.rawTotalDps || 0, a.rawTotalDps || 0),
       mainArtDelta: b.mainArtDps - a.mainArtDps,
       mainArtPct: pct(b.mainArtDps, a.mainArtDps),
       singleHitDelta: b.singleHit - a.singleHit,
@@ -3214,7 +3773,9 @@
     encodeDaoDoAllocation,
     decodeDaoDoAllocation,
     bfsDaoDoPath,
+    getRealmDaoDoBudget,
     allocateDaoDoTargets,
+    autoPickDaoDoMasteries,
     getMasteryBudget,
     getUnlockedClusters,
     normalizeDaoDoMasteries,

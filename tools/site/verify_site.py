@@ -7,9 +7,9 @@ Checks:
   3. `site/data/site_meta.js` size < 1.5 MB, all 7 live sections marked `status: "live"`,
      all expected search kinds indexed, plus `site/data/map_geo.data.js` integrity
   4. All 8 HTML pages + all external JS files (including `site/assets/world_map.js`,
-     `site/assets/shell.js`, `site/planner/engine.js`, and all `.data.js` bundles) pass
-     `node --check`, contain ZERO external `http://`/`https://` CDN links, and all relative
-     `<link>`/`<script>` paths exist on disk
+     `site/assets/shell.js`, `site/assets/entity_tooltip.js`, `site/planner/engine.js`,
+     and all `.data.js` bundles) pass `node --check`, contain ZERO external `http://`/`https://`
+     CDN links, and all relative `<link>`/`<script>` paths exist on disk
   5. Every media path referenced across `site_meta.js`, all 8 `.data.js` bundles (including
      all 126 `map/paper_hi/near_<cx>_<cy>.jpg` tiles, 18 `map/symbols/*.png` icons,
      `map/map_paper_overview.jpg`, and `map/map_near_relief.jpg`), and HTML/JS exists on disk
@@ -227,9 +227,13 @@ def check_html_js_offline(v: Verifier) -> None:
     world_map_js = SITE_DIR / "assets" / "world_map.js"
     if not world_map_js.is_file():
         v.fail("Missing required runtime script: site/assets/world_map.js")
+    entity_tooltip_js = SITE_DIR / "assets" / "entity_tooltip.js"
+    if not entity_tooltip_js.is_file():
+        v.fail("Missing required runtime script: site/assets/entity_tooltip.js")
     ext_js_files = [
         SITE_DIR / "assets" / "config.js",
         SITE_DIR / "assets" / "shell.js",
+        entity_tooltip_js,
         world_map_js,
         SITE_DIR / "planner" / "engine.js",
         *sorted(SITE_DATA_DIR.glob("*.js")),
@@ -283,10 +287,11 @@ def check_html_js_offline(v: Verifier) -> None:
                 if _node_check_code(body, f"site/{rel_page} inline <script #{idx_s}>", v):
                     inline_checked += 1
 
-    # Also check CSS, shell.js, world_map.js, config.js, planner/engine.js & wasm_benchmark.js for any external CDN URLs
+    # Also check CSS, shell.js, entity_tooltip.js, world_map.js, config.js, planner/engine.js & wasm_benchmark.js for any external CDN URLs
     cdn_check_paths = [
         SITE_DIR / "assets" / "theme.css",
         SITE_DIR / "assets" / "shell.js",
+        SITE_DIR / "assets" / "entity_tooltip.js",
         SITE_DIR / "assets" / "world_map.js",
         SITE_DIR / "assets" / "config.js",
         SITE_DIR / "planner" / "engine.js",
@@ -569,23 +574,45 @@ const cat = PE.createCatalog(
   sandbox.window.DAO_DO_DATA
 );
 
-// 1. Default build calculation
+// 1. Default R2 build calculation (full 216-pt budget + 2 masteries + typical target + raw/mit readouts)
 const defBuild = PE.createDefaultBuild(cat);
 const defRes = PE.calculate(defBuild, cat);
-assert(Number.isFinite(defRes.summary.totalDps) && defRes.summary.totalDps > 0, 'Default totalDps must be positive');
+assert.strictEqual(defBuild.config.targetKind, 'typical', 'Default targetKind should be typical');
+assert.strictEqual(defRes.daoDo.spent, 216, 'Default R2 build must allocate full 216-pt budget');
+assert.strictEqual(defRes.daoDo.masteries.spent, 2, 'Default R2 build must allocate 2 Cluster Masteries');
+assert(Number.isFinite(defRes.summary.totalDps) && defRes.summary.totalDps > 200, 'Default R2 effDPS must exceed 200');
+assert(Number.isFinite(defRes.summary.rawTotalDps) && defRes.summary.rawTotalDps > defRes.summary.totalDps * 3, 'Default rawTotalDps must exceed 3x post-Ward totalDps');
+assert(Number.isFinite(defRes.summary.targetMitPct) && defRes.summary.targetMitPct > 50, 'Default targetMitPct must reflect target Ward absorption');
 assert(Number.isFinite(defRes.summary.ehp) && defRes.summary.ehp > 0, 'Default EHP must be positive');
 assert(defRes.summary.combatPower > 0, 'Default combatPower must be positive');
 assert(defRes.arts.length >= 1, 'Default build should evaluate arts');
 
-// 2. Cast preset load + Set bonus activation (1,748 living cast)
+// 2. Cast preset load + Set bonus activation + full R4 budgets & damaging-first art ordering
 assert(cat.castList.length >= 1700, 'Expected >= 1700 living cast presets');
-const castWithSet = cat.castList.find((c) => Array.isArray(c.gr) && c.gr.length >= 3) || cat.castList[0];
-assert(castWithSet, 'Expected at least one cast preset with named gear');
-const castBuild = PE.fromCast(castWithSet.id, cat);
-const castRes = PE.calculate(castBuild, cat);
-assert(Number.isFinite(castRes.summary.totalDps) && castRes.summary.totalDps > 0, 'Cast DPS must be positive');
-assert(Number.isFinite(castRes.summary.ehp) && castRes.summary.ehp > 0, 'Cast EHP must be positive');
-assert(castRes.gear.activeSets.some((s) => s.bonuses.some((b) => b.unlocked)), 'Cast preset should activate at least one set bonus');
+const tkhBuild = PE.fromCast('thoi_khinh_hong', cat);
+assert(tkhBuild, 'Expected thoi_khinh_hong cast preset');
+const tkhRes = PE.calculate(tkhBuild, cat);
+assert.strictEqual(tkhBuild.config.targetKind, 'typical', 'Cast targetKind should default to typical');
+assert.strictEqual(tkhRes.daoDo.spent, 566, 'Thoi Khinh Hong (R4) must allocate full 566-pt budget');
+assert.strictEqual(tkhRes.daoDo.masteries.spent, 8, 'Thoi Khinh Hong (R4) must allocate 8 Cluster Masteries');
+assert.strictEqual(tkhBuild.arts[0] && tkhBuild.arts[0].id, 'the-white-wolf-falls', 'Damaging art must be prioritized first');
+assert(tkhRes.summary.totalDps > 5000, 'Thoi Khinh Hong (R4) effDPS must exceed 5,000');
+assert(tkhRes.summary.rawTotalDps > 50000, 'Thoi Khinh Hong (R4) rawTotalDps must exceed 50,000');
+assert(tkhRes.summary.ttKill < 400, 'Thoi Khinh Hong (R4) TTK must drop well below 863s');
+assert(tkhRes.gear.activeSets.some((s) => s.bonuses.some((b) => b.unlocked)), 'Cast preset should activate at least one set bonus');
+
+const mqkBuild = PE.fromCast('mac_quy_khu', cat);
+assert(mqkBuild, 'Expected mac_quy_khu cast preset');
+const mqkRes = PE.calculate(mqkBuild, cat);
+assert.strictEqual(mqkRes.daoDo.spent, 566, 'Mac Quy Khu (R4) must allocate full 566-pt budget');
+assert.strictEqual(mqkRes.daoDo.masteries.spent, 8, 'Mac Quy Khu (R4) must allocate 8 Cluster Masteries');
+assert(mqkRes.summary.totalDps > 15000, 'Mac Quy Khu (R4) offensive effDPS must exceed 15,000');
+assert(mqkRes.summary.rawTotalDps > 100000, 'Mac Quy Khu (R4) rawTotalDps must exceed 100,000');
+assert(mqkRes.summary.ttKill < 120, 'Mac Quy Khu (R4) TTK must be realistic (<120s)');
+
+const castBuild = tkhBuild;
+const castRes = tkhRes;
+const castWithSet = cat.castById.get('thoi_khinh_hong');
 
 // 3. Item & Set swap delta (bt-black-and-white 2/2)
 const swapBuild = JSON.parse(JSON.stringify(defBuild));
@@ -629,9 +656,12 @@ assert(Math.abs(decRes.summary.ehp - castRes.summary.ehp) < 1e-3, 'Share code EH
 
 console.log(JSON.stringify({
   defaultDps: Number(defRes.summary.totalDps.toFixed(1)),
+  defaultRawDps: Math.round(defRes.summary.rawTotalDps),
   castName: castWithSet.n,
   castDps: Number(castRes.summary.totalDps.toFixed(1)),
+  castRawDps: Math.round(castRes.summary.rawTotalDps),
   castEhp: Math.round(castRes.summary.ehp),
+  mqkDps: Math.round(mqkRes.summary.totalDps),
   swapDpsPct: Number(swapDiff.dpsPct.toFixed(1)),
   treeNodes: treeDec.allocated.length,
   shareLen: shareCode.length
@@ -757,11 +787,30 @@ async function run() {
   assert.ok(Number.isFinite(bench.avg_dps) && bench.avg_dps > 0, 'avg_dps must be positive');
   assert.ok(Number.isFinite(bench.avg_t_sec) && bench.avg_t_sec > 0, 'avg_t_sec must be positive');
 
+  // Verify Thoi Khinh Hong (R4) real fight_core.wasm benchmark + Formula E rating via WasmBenchmark
+  const vm = require('node:vm');
+  const sb = { window: {} };
+  vm.createContext(sb);
+  for (const f of ['planner.data.js', 'codex.data.js', 'dao.data.js', 'dao_do.data.js']) {
+    vm.runInContext(fs.readFileSync(path.join(root, 'site', 'data', f), 'utf8'), sb);
+  }
+  const PE = require(path.join(root, 'site', 'planner', 'engine.js'));
+  const WB = require(path.join(root, 'site', 'planner', 'wasm_benchmark.js'));
+  const cat = PE.createCatalog(sb.window.PLANNER_DATA, sb.window.CODEX_DATA, sb.window.DAO_DATA, sb.window.DAO_DO_DATA);
+  const tkhBuild = PE.fromCast('thoi_khinh_hong', cat);
+  const tkhWasm = await WB.runBenchmark(tkhBuild, cat, { targetKind: 'typical', targetRealm: 4, nFights: 8, includeRating: true });
+  assert.equal(tkhWasm.ok, true, 'TKH WASM benchmark failed: ' + tkhWasm.error);
+  assert.ok(tkhWasm.avg_dps > 5000, 'TKH WASM avg_dps must exceed 5,000, got ' + tkhWasm.avg_dps);
+  assert.ok(tkhWasm.win_rate >= 0.5, 'TKH WASM win_rate must be >= 50%, got ' + tkhWasm.win_rate);
+  assert.ok(tkhWasm.power_number > 2000000, 'TKH Formula E power must exceed 2M, got ' + tkhWasm.power_number);
+
   console.log(JSON.stringify({
     version: mod._fc_wasm_version(),
     n_fights: bench.n_fights,
     avg_dps: Number(bench.avg_dps.toFixed(1)),
     avg_t_sec: Number(bench.avg_t_sec.toFixed(2)),
+    tkh_wasm_dps: Math.round(tkhWasm.avg_dps),
+    tkh_power: Math.round(tkhWasm.power_number),
     elapsed_ms: Number((bench.elapsed_ms || 0).toFixed(2)),
   }));
 }
@@ -962,6 +1011,106 @@ def check_dist_dry_run(v: Verifier) -> None:
             )
 
 
+def check_entity_tooltip_runtime(v: Verifier) -> None:
+    print("10. Running Node VM resolution check on site/assets/entity_tooltip.js ...")
+    node_script = r"""
+const fs = require('fs');
+const vm = require('vm');
+const path = require('path');
+const assert = require('assert');
+
+const root = process.cwd();
+const win = {
+  location: { pathname: '/site/dao/index.html', href: 'file:///site/dao/index.html', hash: '' },
+  addEventListener: () => {},
+  removeEventListener: () => {},
+};
+const sandbox = {
+  window: win,
+  globalThis: win,
+  location: win.location,
+  console,
+  URLSearchParams,
+  encodeURIComponent,
+  decodeURIComponent,
+  setTimeout,
+  clearTimeout,
+};
+vm.createContext(sandbox);
+
+for (const rel of [
+  'site/assets/config.js',
+  'site/assets/shell.js',
+  'site/assets/entity_tooltip.js',
+  'site/data/codex.data.js',
+  'site/data/dao.data.js',
+  'site/data/history.data.js',
+  'site/data/places.data.js',
+]) {
+  vm.runInContext(fs.readFileSync(path.join(root, rel), 'utf8'), sandbox, { filename: rel });
+}
+
+const ET = sandbox.window.EntityTooltip;
+assert(ET && typeof ET === 'object', 'window.EntityTooltip must be exported');
+for (const fn of ['url', 'attrs', 'linkHtml', 'infoBtnHtml', 'renderHtml', 'canResolve', 'refreshIndexes', 'hide']) {
+  assert.strictEqual(typeof ET[fn], 'function', 'EntityTooltip.' + fn + ' must be a function');
+}
+
+const CODEX = sandbox.window.CODEX_DATA;
+const DAO = sandbox.window.DAO_DATA;
+const HIST = sandbox.window.HISTORY_DATA;
+const PLACES = sandbox.window.PLACES_DATA;
+
+const samples = [
+  ['art', CODEX.tabs.arts[0].id, true],
+  ['item', CODEX.tabs.items.named[0].id, true],
+  ['cong_phap', CODEX.tabs.cong_phap.templates[0].id, true],
+  ['trait', CODEX.tabs.traits.list[0].id, true],
+  ['dao', DAO.ways[0].id, true],
+  ['diagram', CODEX.tabs.formations.diagrams[0].id, true],
+  ['set', CODEX.tabs.sets[0].id, true],
+  ['effect', DAO.effects[0][0], false],
+  ['sect', HIST.sects[0].id, true],
+  ['place', String(PLACES.places[0].id), true],
+  ['char', Object.keys(HIST.people_lookup)[0], true],
+];
+
+ET.refreshIndexes();
+const checked = [];
+for (const [type, id, expectUrl] of samples) {
+  assert.strictEqual(ET.canResolve(type, id), true, `canResolve(${type}, ${id}) must be true`);
+  const html = ET.renderHtml(type, id, { showFooter: expectUrl });
+  assert(typeof html === 'string' && html.includes('et-head'), `renderHtml(${type}, ${id}) must return tooltip markup`);
+  assert(!/\bundefined\b/.test(html), `renderHtml(${type}, ${id}) must not contain 'undefined'`);
+  assert(!/\bNaN\b/.test(html), `renderHtml(${type}, ${id}) must not contain 'NaN'`);
+  const u = ET.url(type, id);
+  if (expectUrl) {
+    assert(typeof u === 'string' && u.length > 0, `url(${type}, ${id}) must be non-empty`);
+  }
+  const attrStr = ET.attrs(type, id);
+  assert(attrStr.includes('data-entity-type=') && attrStr.includes('data-entity-id='), `attrs(${type}, ${id}) invalid`);
+  const link = ET.linkHtml(type, id, 'Sample');
+  assert(!/\btitle\s*=/.test(link), `linkHtml(${type}, ${id}) must not emit native title= attribute`);
+  checked.push(`${type}:${id}`);
+}
+
+console.log(JSON.stringify({ resolved: checked.length, types: samples.map(s => s[0]) }));
+"""
+    proc = subprocess.run(
+        ["node", "-e", node_script],
+        cwd=str(REPO_ROOT),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    if proc.returncode == 0:
+        v.ok(f"EntityTooltip Node VM resolution check passed (0 undefined/NaN): {proc.stdout.strip()}")
+    else:
+        err = (proc.stderr or proc.stdout).strip().splitlines()[:8]
+        v.fail(f"EntityTooltip Node VM check failed (rc={proc.returncode}): {' | '.join(err)}")
+
+
 def main() -> int:
     v = Verifier()
     check_exporters_and_build(v)
@@ -973,6 +1122,7 @@ def main() -> int:
     check_wasm_engine(v)
     check_progression_and_mastery_data(v)
     check_dist_dry_run(v)
+    check_entity_tooltip_runtime(v)
 
     print("\n" + "=" * 72)
     if v.failures:

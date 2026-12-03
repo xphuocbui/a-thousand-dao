@@ -636,6 +636,13 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  text-decoration: none;
+  transition: border-color 0.12s, background 0.12s, color 0.12s;
+}
+a.sect-pill:hover {
+  text-decoration: none;
+  border-color: var(--brass);
+  color: var(--brass-bright);
 }
 .place-card-look {
   margin: 0;
@@ -1749,6 +1756,7 @@
 
 <script src="../assets/config.js"></script>
 <script src="../assets/shell.js"></script>
+<script src="../assets/entity_tooltip.js"></script>
 <script src="../data/site_meta.js"></script>
 <script src="../data/map_geo.data.js"></script>
 <script src="../assets/world_map.js"></script>
@@ -1758,11 +1766,16 @@
   "use strict";
 
   const S = window.SiteShell;
+  const ET = window.EntityTooltip;
   const DATA = window.PLACES_DATA;
 
   if (!S || !DATA) {
     document.body.innerHTML = '<div class="page-container"><div class="empty-state">Failed to load Places data bundle (<code>../data/places.data.js</code>). Run <code>python -I tools/site/export_places.py</code>.</div></div>';
     return;
+  }
+
+  function etAttrs(type, id, extra) {
+    return (ET && typeof ET.attrs === "function") ? ET.attrs(type, id, extra) : "";
   }
 
   /* ========================================================================
@@ -2238,6 +2251,7 @@
    * View Switching
    * ======================================================================== */
   function setView(nextView, opts) {
+    if (ET && typeof ET.hide === "function") ET.hide();
     state.view = nextView;
     for (const btn of document.querySelectorAll(".view-btn")) {
       const active = btn.dataset.view === nextView;
@@ -2314,7 +2328,7 @@
             <span class="region-gloss">${S.esc(r.gloss)}</span>
           </div>
           <div class="region-meta-pills">
-            ${holder ? `<a class="cross-link" href="${S.esc(S.sectUrl(holder.key))}">⛩ ${S.esc(holder.name)}</a>` : ""}
+            ${holder ? `<a class="cross-link" href="${S.esc(S.sectUrl(holder.key))}" ${etAttrs("sect", holder.key)}>⛩ ${S.esc(holder.name)}</a>` : ""}
             <span class="pill">${S.fmtNum(r.illustrated_count)} ${S.esc(S.t("illustrated", "minh họa"))} · ${S.fmtNum(r.place_count)} ${S.esc(S.t("total places", "tổng địa điểm"))}</span>
             <span class="pill">${r.mean_temp_c}°C · ${S.fmtNum(r.mean_rain_mm)} mm</span>
             <span class="pill">${S.fmtNum(r.tiles)} ${S.esc(S.t("tiles", "ô bản đồ"))}</span>
@@ -2399,7 +2413,7 @@
             ${p.name_han ? `<span class="place-card-han">${S.esc(p.name_han)}</span>` : ""}
           </div>
           <div class="place-card-pills">
-            ${sect ? `<span class="sect-pill">${S.esc(sect.name)}</span>` : `<span class="badge">${S.esc(S.t("Unheld / Wild", "Vô Chủ"))}</span>`}
+            ${sect ? `<a class="sect-pill" href="${S.esc(S.sectUrl(sect.key))}" ${etAttrs("sect", sect.key)}>${S.esc(sect.name)}</a>` : `<span class="badge">${S.esc(S.t("Unheld / Wild", "Vô Chủ"))}</span>`}
             ${p.qi && p.qi.dom ? `<span class="el-pill el-${S.esc(p.qi.dom)}">${S.esc(S.elementName(p.qi.dom))}</span>` : ""}
           </div>
           ${p.look ? `<p class="place-card-look">${S.esc(p.look)}</p>` : ""}
@@ -2511,7 +2525,7 @@
                 ${r && r.gloss ? `<span class="region-gloss">${S.esc(r.gloss)}</span>` : ""}
               </div>
               <div class="region-chapter-actions">
-                ${holder ? `<a class="cross-link" href="${S.esc(S.sectUrl(holder.key))}">${S.esc(holder.name)}</a>` : ""}
+                ${holder ? `<a class="cross-link" href="${S.esc(S.sectUrl(holder.key))}" ${etAttrs("sect", holder.key)}>${S.esc(holder.name)}</a>` : ""}
                 <span class="badge">${items.length} ${S.esc(S.t("shown", "địa danh"))}</span>
                 <button type="button" class="btn btn-xs" data-map-region="${rid}">&#129517; ${S.esc(S.t("Map", "Bản Đồ"))}</button>
               </div>
@@ -2549,9 +2563,26 @@
     return { settled, kMeta, layer2, layer1 };
   }
 
+  function getNearbyPlaces(place, limit) {
+    const cap = limit || 5;
+    const cands = [];
+    for (const o of PLACES) {
+      if (o.id === place.id) continue;
+      const dx = (o.x || 0) - (place.x || 0);
+      const dy = (o.y || 0) - (place.y || 0);
+      const d2 = dx * dx + dy * dy;
+      // Slightly prefer illustrated/named landmarks & same-region neighbors
+      const weight = (o.art ? 1.0 : 1.85) * (o.region === place.region ? 0.85 : 1.0);
+      cands.push({ p: o, score: d2 * weight });
+    }
+    cands.sort((a, b) => a.score - b.score || a.p.id - b.p.id);
+    return cands.slice(0, cap).map(c => c.p);
+  }
+
   function openPlaceDossier(placeId, openMobile) {
     const pl = placeById.get(Number(placeId));
     if (!pl) return;
+    if (ET && typeof ET.hide === "function") ET.hide();
     if (state.selectedPlaceId !== pl.id) {
       state.selectedPlaceId = pl.id;
       state.dossierArtStage = 0;
@@ -2774,7 +2805,7 @@
         const rName = res.realm ? S.realmName(res.realm) : "";
         const tierCls = res.is_beast ? "tier-beast" : (res.tier ? "tier-" + res.tier : "");
         return `
-          <a class="resident-row" href="${S.esc(S.charUrl(res.key))}">
+          <a class="resident-row" href="${S.esc(S.charUrl(res.key))}" ${etAttrs("char", res.key)}>
             <div class="resident-main">
               <span class="resident-name">${S.esc(res.name)}${res.name_han ? ` <span style="font-family:var(--font-han);color:var(--text-muted);font-weight:400;">${S.esc(res.name_han)}</span>` : ""}</span>
               <span class="resident-sub">${S.esc(res.role || (res.sect && SECTS[res.sect] ? SECTS[res.sect].name : S.t("Resident", "Cư dân")))}${!res.alive ? ` · ${S.esc(S.t("Historical", "Cố nhân"))}` : ""}</span>
@@ -2820,6 +2851,19 @@
       `;
     }
 
+    // Neighboring / Nearby Places
+    const nearby = getNearbyPlaces(p, 5);
+    const nearbyHtml = nearby.length
+      ? `
+        <div class="section-card">
+          <h3 class="section-title">${S.esc(S.t("Nearby Places", "Địa Danh Lân Cận"))}</h3>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            ${nearby.map(np => `<button type="button" class="jump-link" data-open-place="${np.id}" ${etAttrs("place", np.id, { link: true })}>📍 ${S.esc(np.name)}</button>`).join("")}
+          </div>
+        </div>
+      `
+      : "";
+
     host.innerHTML = `
       ${artStageHtml}
       <div class="dossier-head">
@@ -2848,8 +2892,8 @@
         <div class="meta-item">
           <span class="meta-k">${S.esc(S.t("Controlling Sect", "Tông Môn Cai Quản"))}</span>
           <span class="meta-v">
-            ${holder ? `<a class="cross-link" href="${S.esc(S.sectUrl(holder.key))}">${S.esc(holder.name)}</a>` : S.esc(S.t("Unheld Wild", "Vô Chủ"))}
-            ${territory && (!holder || territory.key !== holder.key) ? `<div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${S.esc(S.t("Domain:", "Cương vực:"))} <a class="cross-link-subtle" href="${S.esc(S.sectUrl(territory.key))}">${S.esc(territory.name)}</a></div>` : ""}
+            ${holder ? `<a class="cross-link" href="${S.esc(S.sectUrl(holder.key))}" ${etAttrs("sect", holder.key)}>${S.esc(holder.name)}</a>` : S.esc(S.t("Unheld Wild", "Vô Chủ"))}
+            ${territory && (!holder || territory.key !== holder.key) ? `<div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${S.esc(S.t("Domain:", "Cương vực:"))} <a class="cross-link-subtle" href="${S.esc(S.sectUrl(territory.key))}" ${etAttrs("sect", territory.key)}>${S.esc(territory.name)}</a></div>` : ""}
           </span>
         </div>
         <div class="meta-item">
@@ -2861,12 +2905,13 @@
           <span class="meta-v"><b style="color:var(--jade);font-family:var(--font-mono);">${p.density.toFixed(3)}</b> · ${S.esc(S.t("Tier", "Cấp"))} <b style="color:var(--crimson);font-family:var(--font-mono);">${p.danger}</b></span>
         </div>
         ${p.founded != null ? `<div class="meta-item"><span class="meta-k">${S.esc(S.t("Founded", "Thành Lập"))}</span><span class="meta-v">${S.esc(S.t(`Year ${p.founded}`, `Năm ${p.founded}`))}</span></div>` : ""}
-        ${seatSect ? `<div class="meta-item"><span class="meta-k">${S.esc(S.t("Active Seat Of", "Sơn Môn Hiện Tại"))}</span><span class="meta-v"><a class="cross-link" href="${S.esc(S.sectUrl(seatSect.key))}">${S.esc(seatSect.name)}</a></span></div>` : ""}
-        ${hallSect ? `<div class="meta-item"><span class="meta-k">${S.esc(S.t("Ancestral Hall Of", "Cố Địa Tông Môn"))}</span><span class="meta-v"><a class="cross-link" href="${S.esc(S.sectUrl(hallSect.key))}">${S.esc(hallSect.name)}</a></span></div>` : ""}
+        ${seatSect ? `<div class="meta-item"><span class="meta-k">${S.esc(S.t("Active Seat Of", "Sơn Môn Hiện Tại"))}</span><span class="meta-v"><a class="cross-link" href="${S.esc(S.sectUrl(seatSect.key))}" ${etAttrs("sect", seatSect.key)}>${S.esc(seatSect.name)}</a></span></div>` : ""}
+        ${hallSect ? `<div class="meta-item"><span class="meta-k">${S.esc(S.t("Ancestral Hall Of", "Cố Địa Tông Môn"))}</span><span class="meta-v"><a class="cross-link" href="${S.esc(S.sectUrl(hallSect.key))}" ${etAttrs("sect", hallSect.key)}>${S.esc(hallSect.name)}</a></span></div>` : ""}
       </div>
 
       ${qiHtml}
       ${proseBlocks.length ? `<div class="section-card">${proseBlocks.join("")}</div>` : ""}
+      ${nearbyHtml}
       ${worksHtml}
       ${residentsHtml}
       ${eventsHtml}
@@ -3135,13 +3180,13 @@
               ${accessPill}
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
-              <button type="button" class="btn btn-xs btn-brass" data-open-place="${g.host_place_id}">
+              <button type="button" class="btn btn-xs btn-brass" data-open-place="${g.host_place_id}" ${etAttrs("place", g.host_place_id, { link: true })}>
                 &#128205; ${S.esc(g.host_place_name)} (${S.esc(g.host_region_name)})
               </button>
-              <button type="button" class="btn btn-xs" data-locate-place="${g.host_place_id}">
+              <button type="button" class="btn btn-xs" data-locate-place="${g.host_place_id}" ${etAttrs("place", g.host_place_id, { link: true })}>
                 &#129517; ${S.esc(S.t("Map", "Bản Đồ"))}
               </button>
-              ${g.starting.founder_sect ? `<a class="cross-link" href="${S.esc(S.sectUrl(g.starting.founder_sect))}">${S.esc(g.starting.founder_sect_name)}</a>` : ""}
+              ${g.starting.founder_sect ? `<a class="cross-link" href="${S.esc(S.sectUrl(g.starting.founder_sect))}" ${etAttrs("sect", g.starting.founder_sect)}>${S.esc(g.starting.founder_sect_name)}</a>` : ""}
             </div>
           </div>
         </div>
@@ -3981,6 +4026,7 @@
         document.getElementById("atlasSubbar").scrollIntoView({ behavior: "smooth", block: "start" });
         return;
       }
+      if (e.target.closest("a[href]")) return;
       const card = e.target.closest(".place-card[data-place-id]");
       if (card) {
         openPlaceDossier(Number(card.dataset.placeId), true);
@@ -4017,6 +4063,13 @@
         const pid = Number(locateBtn.dataset.locatePlace);
         closeMobileDossier();
         setView("map", { focusPlaceId: pid });
+        return;
+      }
+      const openPlBtn = e.target.closest("[data-open-place]");
+      if (openPlBtn) {
+        const pid = Number(openPlBtn.dataset.openPlace);
+        openPlaceDossier(pid, false);
+        if (state.view === "map") focusMapOnPlace(pid);
         return;
       }
       const openProjBtn = e.target.closest("[data-open-project]");

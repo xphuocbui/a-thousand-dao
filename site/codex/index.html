@@ -688,8 +688,11 @@
 
 <script src="../assets/config.js"></script>
 <script src="../assets/shell.js"></script>
+<script src="../assets/entity_tooltip.js"></script>
 <script src="../data/site_meta.js"></script>
 <script src="../data/codex.data.js"></script>
+<script src="../data/dao.data.js"></script>
+<script src="../data/history.data.js"></script>
 <script>
 (function () {
   "use strict";
@@ -706,6 +709,31 @@
   const norm = S.norm;
   const t = S.t;
   const fmtNum = S.fmtNum;
+  const ET = window.EntityTooltip || null;
+
+  function etAttrs(type, id, extra) {
+    if (ET && typeof ET.attrs === "function") return ET.attrs(type, id, extra);
+    if (!type || id == null || id === "") return "";
+    return `data-entity-type="${esc(type)}" data-entity-id="${esc(String(id))}"`;
+  }
+
+  function etCanResolve(type, id) {
+    return Boolean(ET && typeof ET.canResolve === "function" && ET.canResolve(type, id));
+  }
+
+  function etHide() {
+    if (ET && typeof ET.hide === "function") ET.hide();
+  }
+
+  function effectKeyFor(raw) {
+    if (!raw || !ET || typeof ET.canResolve !== "function") return "";
+    const s = String(raw).trim();
+    if (!s) return "";
+    if (ET.canResolve("effect", s)) return s;
+    const spaced = s.replace(/_/g, " ");
+    if (spaced !== s && ET.canResolve("effect", spaced)) return spaced;
+    return "";
+  }
 
   /* ========================================================================
    * Lookups & Bilingual Human-Readable Stat / Domain Formatters (Zero Raw JSON)
@@ -970,7 +998,15 @@
     const meta = S.ELEMENT_META[elId];
     if (!meta) return `<span class="badge">${esc(elId)}</span>`;
     const lbl = S.lang() === "vi" ? meta.vi : meta.en;
-    return `<span class="el-pill el-${esc(elId)}">${esc(meta.han)} ${esc(lbl)}</span>`;
+    return `<span class="el-pill el-${esc(elId)}" ${etAttrs("root", elId)}>${esc(meta.han)} ${esc(lbl)}</span>`;
+  }
+
+  function elemJumpBtnHtml(elId) {
+    if (!elId) return "";
+    const meta = S.ELEMENT_META[elId];
+    if (!meta) return `<span class="badge">${esc(elId)}</span>`;
+    const lbl = S.lang() === "vi" ? meta.vi : meta.en;
+    return `<button type="button" class="el-pill el-${esc(elId)}" style="cursor:pointer" data-jump-tab="traits" data-jump-sub="roots" data-jump-id="${esc(elId)}" ${etAttrs("root", elId, { link: true })}>${esc(meta.han)} ${esc(lbl)} &nearr;</button>`;
   }
 
   function gradeBadgeHtml(gradeIdx) {
@@ -1738,7 +1774,10 @@
           <td class="num">${a.c_art ? a.c_art + "×" : (a.c_heal ? `+${a.c_heal}×` : "—")}</td>
           <td class="num">${a.cooldown ? a.cooldown + "s" : "—"}</td>
           <td class="num">${a.cost_share ? Math.round(a.cost_share * 100) + "%" : "0%"}</td>
-          <td>${(a.tags || []).slice(0, 4).map(tg => `<span class="tag-chip" data-tag="${esc(formatArtTag(tg))}">${esc(formatArtTag(tg))}</span>`).join(" ")}</td>
+          <td>${(a.tags || []).slice(0, 4).map(tg => {
+            const efk = effectKeyFor(tg);
+            return `<span class="tag-chip" data-tag="${esc(formatArtTag(tg))}"${efk ? " " + etAttrs("effect", efk) : ""}>${esc(formatArtTag(tg))}</span>`;
+          }).join(" ")}</td>
         </tr>`;
       }).join("")}</tbody></table></div>`;
     } else {
@@ -1822,7 +1861,7 @@
           <td class="num">${b.attack || 0}</td>
           <td class="num">${b.defense || 0}</td>
           <td class="num">${fmtNum(b.base_value)}</td>
-          <td>${cArt ? `<a class="jump-link" href="#tab=arts&id=${esc(cArt.id)}">${esc(bText(cArt.name))} &nearr;</a>` : "—"}</td>
+          <td>${cArt ? `<a class="jump-link" href="#tab=arts&id=${esc(cArt.id)}" ${etAttrs("art", cArt.id)}>${esc(bText(cArt.name))} &nearr;</a>` : "—"}</td>
         </tr>`;
       }).join("")}</tbody></table></div>`;
       wireCardClicks(host, "base");
@@ -1961,9 +2000,9 @@
             <div><strong>${esc(bText(it.name))}</strong>${bAlt(it.name) ? `<div style="font-size:11px;color:var(--text-muted)">${esc(bAlt(it.name))}</div>` : ""}</div>
           </div></td>
           <td>${gradeBadgeHtml(it.grade)}</td>
-          <td>${esc(bDef ? bText(bDef.name) : it.base)}</td>
+          <td><span ${etAttrs("base", it.base)}>${esc(bDef ? bText(bDef.name) : it.base)}</span></td>
           <td>${it.element ? elemPillHtml(it.element) : "—"}</td>
-          <td>${it.set ? `<span class="badge realm-2">★ ${esc(bText(it.set.name))}</span>` : ""}${it.holder_char ? ` <span style="font-size:11.5px;color:var(--text-muted)">${esc(it.holder_char.name)}</span>` : ""}</td>
+          <td>${it.set ? `<span class="badge realm-2" ${etAttrs("set", it.set.id)}>★ ${esc(bText(it.set.name))}</span>` : ""}${it.holder_char ? ` <span style="font-size:11.5px;color:var(--text-muted)" ${etAttrs("char", it.holder_char.id)}>${esc(it.holder_char.name)}</span>` : ""}</td>
           <td class="num">${(it.modifiers || []).length}m / ${(it.effects || []).length}e</td>
         </tr>`;
       }).join("")}</tbody></table></div>`;
@@ -1980,12 +2019,12 @@
               ${bAlt(it.name) ? `<div class="cx-subtitle">${esc(bAlt(it.name))}</div>` : ""}
               <div class="badge-row" style="margin:5px 0 0">
                 ${gradeBadgeHtml(it.grade)}
-                <span class="badge">${esc(bDef ? bText(bDef.name) : it.base)}</span>
+                <span class="badge" ${etAttrs("base", it.base)}>${esc(bDef ? bText(bDef.name) : it.base)}</span>
                 ${it.element ? elemPillHtml(it.element) : ""}
               </div>
             </div>
           </div>
-          ${it.set ? `<div style="font-size:11.5px;color:var(--jade)">★ ${esc(t("Set", "Bộ"))}: <strong>${esc(bText(it.set.name))}</strong> (${it.set.pieces})</div>` : ""}
+          ${it.set ? `<div style="font-size:11.5px;color:var(--jade)">★ ${esc(t("Set", "Bộ"))}: <strong ${etAttrs("set", it.set.id)}>${esc(bText(it.set.name))}</strong> (${it.set.pieces})</div>` : ""}
           ${firstEff ? `<div class="cx-excerpt"><strong style="color:var(--brass)">${esc(bText(firstEff.name))}:</strong> ${esc(bText(firstEff.rule))}</div>` :
             ((it.modifiers || []).length ? `<div class="cx-excerpt">${it.modifiers.slice(0, 2).map(m => `${m.value > 0 ? "+" : ""}${m.value}${m.key.endsWith("_pct") ? "%" : ""} ${formatStatKey(m.key)}`).join(" · ")}</div>` : "")}
           <div class="cx-stat-mini">
@@ -1993,7 +2032,7 @@
             ${(it.effects || []).length ? `<span><strong>${it.effects.length}</strong> ${esc(t("effect", "hiệu ứng"))}</span>` : ""}
             ${(it.arts || []).length ? `<span><strong>${it.arts.length}</strong> ${esc(t("art", "chiêu"))}</span>` : ""}
             ${(it.wards || []).length ? `<span><strong>${it.wards.length}</strong> ${esc(t("ward", "hộ tráo"))}</span>` : ""}
-            ${it.holder_char ? `<span style="margin-left:auto;color:var(--brass)">${esc(it.holder_char.name)}</span>` : ""}
+            ${it.holder_char ? `<span style="margin-left:auto;color:var(--brass)" ${etAttrs("char", it.holder_char.id)}>${esc(it.holder_char.name)}</span>` : ""}
           </div>
         </article>`;
       }).join("")}</div>`;
@@ -2045,7 +2084,7 @@
           <div class="cx-head">
             <div style="display:flex;gap:3px;flex-shrink:0">
               ${(s.pieces || []).slice(0, 3).map(p => p.icon
-                ? `<img class="tbl-icon" style="width:36px;height:36px" src="${esc(S.mediaUrl(p.icon))}" alt="" loading="lazy">`
+                ? `<img class="tbl-icon" style="width:36px;height:36px" src="${esc(S.mediaUrl(p.icon))}" alt="" loading="lazy" ${etAttrs("item", p.id)}>`
                 : "").join("")}
             </div>
             <div class="cx-title-col">
@@ -2082,7 +2121,7 @@
         </div>
         <div class="badge-row" style="margin:0">
           ${cpTierBadgeHtml(te.tier)}
-          <span class="badge">${esc(bText(te.tech_name))}</span>
+          <span class="badge" ${etAttrs("cong_phap", te.tech_id)}>${esc(bText(te.tech_name))}</span>
           ${(te.elements || []).map(elemPillHtml).join("")}
         </div>
         <p class="effect-box-rule" style="margin:0">${esc(bText(te.rule))}</p>
@@ -2537,8 +2576,8 @@
         </div>
         ${b.appearance ? `<div class="cx-excerpt">${esc(b.appearance)}</div>` : ""}
         <div class="cx-stat-mini">
-          ${b.owner_id ? `<span>${esc(t("Master", "Chủ"))}: <a class="cross-link-subtle" href="${esc(S.charUrl(b.owner_id))}">${esc(b.owner_name)}</a></span>` : `<span>${esc(t("Wild / Unbound", "Hoang dã"))}</span>`}
-          <a class="cross-link-subtle" style="margin-left:auto" href="${esc(S.charUrl(b.id))}">${esc(t("Character Dossier", "Hồ Sơ"))} &nearr;</a>
+          ${b.owner_id ? `<span>${esc(t("Master", "Chủ"))}: <a class="cross-link-subtle" href="${esc(S.charUrl(b.owner_id))}" ${etAttrs("char", b.owner_id)}>${esc(b.owner_name)}</a></span>` : `<span>${esc(t("Wild / Unbound", "Hoang dã"))}</span>`}
+          <a class="cross-link-subtle" style="margin-left:auto" href="${esc(S.charUrl(b.id))}" ${etAttrs(etCanResolve("char", b.id) ? "char" : "beast", b.id)}>${esc(t("Character Dossier", "Hồ Sơ"))} &nearr;</a>
         </div>
       </article>`;
     }).join("")}</div>`;
@@ -2627,7 +2666,7 @@
           </div></td>
           <td><span class="badge tcat-${esc(tr.category === "fate" ? "fate_given" : tr.category === "callings" ? "calling" : tr.category)}">${esc(bText(catNameById[tr.category] || tr.category))}</span></td>
           <td style="font-size:12px">${esc(summary)}</td>
-          <td style="font-size:11.5px;color:var(--crimson)">${(tr.opposed || []).map(op => TRAIT_BY_ID[op] ? bText(TRAIT_BY_ID[op].name) : op).map(esc).join(", ") || "—"}</td>
+          <td style="font-size:11.5px;color:var(--crimson)">${(tr.opposed || []).map(op => `<span ${etAttrs("trait", op)}>${esc(TRAIT_BY_ID[op] ? bText(TRAIT_BY_ID[op].name) : op)}</span>`).join(", ") || "—"}</td>
         </tr>`;
       }).join("")}</tbody></table></div>`;
     } else {
@@ -2697,7 +2736,7 @@
       host.innerHTML = `${bannerHtml}<div class="codex-grid wide">${list.map(g => {
         const sel = state.selectedKind === "mastery" && state.selectedId === g.id ? " selected" : "";
         return `<article class="cx-card${sel}" data-select-id="${esc(g.id)}" style="border-top:3px solid ${esc(g.accent || "var(--brass)")}">
-          <div class="cx-head">
+          <div class="cx-head" ${etAttrs("mastery", g.id, { link: true, hint: t("Click to inspect mastery choices", "Nhấn để xem 5 lựa chọn tinh thông") })}>
             <div class="cx-icon" style="border-color:${esc(g.accent || "var(--brass)")}">
               <span class="cx-icon-glyph" style="color:${esc(g.accent || "var(--brass)")}">精</span>
             </div>
@@ -2773,7 +2812,7 @@
             ${esc(bText(summary.rewards) || t("Every live Great Way has a bespoke world trial, paired with 10 two-stage Category Lineage Heritage Stories awarding focused Dao Glimpses, +1 Đạo Đồ resonance points, or Dao Slips.", "Mỗi Đại Đạo đều sở hữu một Khảo Nghiệm riêng, song hành cùng 10 Chuỗi Truyền Thừa hai hồi ban thưởng Ngộ Đạo định hướng, +1 điểm Đạo Đồ hoặc Đạo Giản."))}
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:6px">
-            <button type="button" class="btn btn-sm" data-jump-tab="items" data-jump-sub="treasures" data-jump-id="dao_slip">${esc(t("Inspect Dao Slips", "Xem Đạo Giản"))} &nearr;</button>
+            <button type="button" class="btn btn-sm" data-jump-tab="items" data-jump-sub="treasures" data-jump-id="dao_slip" ${etAttrs("treasure", "dao_slip", { link: true })}>${esc(t("Inspect Dao Slips", "Xem Đạo Giản"))} &nearr;</button>
             <a class="btn btn-sm btn-brass" href="${esc(S.pageUrl("dao/index.html"))}">${esc(t("Đạo Catalogue (93)", "Đạo Lục (93)"))} &nearr;</a>
           </div>
         </div>`;
@@ -2809,7 +2848,7 @@
               ${(st.place_kinds || []).length ? ` · <strong>${esc(t("Sites", "Địa Thế"))}:</strong> ${esc(st.place_kinds.map(formatPlaceKind).join(", "))}` : ""}
             </div>
             <div class="way-chip-row">
-              ${(st.ways || []).slice(0, 6).map(w => `<a class="way-chip-link" href="${esc(S.daoUrl(w.id))}">${esc(bText(w.name))} &nearr;</a>`).join("")}
+              ${(st.ways || []).slice(0, 6).map(w => `<a class="way-chip-link" href="${esc(S.daoUrl(w.id))}" ${etAttrs("dao", w.id)}>${esc(bText(w.name))} &nearr;</a>`).join("")}
               ${(st.ways || []).length > 6 ? `<span class="badge">+${st.ways.length - 6} ${esc(t("more", "khác"))}</span>` : ""}
             </div>
           </article>`;
@@ -2838,7 +2877,7 @@
             <div class="cx-head">
               ${iconBoxHtml("", cat ? cat.han : "悟")}
               <div class="cx-title-col">
-                <h3 class="cx-title">${esc(bText(tr.way_name))}${bText(tr.way_title) ? ` · <span style="font-weight:400;color:var(--brass)">${esc(bText(tr.way_title))}</span>` : ""}</h3>
+                <h3 class="cx-title"><span ${etAttrs("dao", tr.way_id)}>${esc(bText(tr.way_name))}</span>${bText(tr.way_title) ? ` · <span style="font-weight:400;color:var(--brass)">${esc(bText(tr.way_title))}</span>` : ""}</h3>
                 <div class="cx-subtitle">${esc(bText(tr.title))}</div>
                 <div class="badge-row" style="margin-top:5px">
                   ${cat ? `<span class="badge">${esc(bText(cat.name))}</span>` : ""}
@@ -2850,7 +2889,7 @@
             <div class="cx-excerpt">${esc(bText(tr.excerpt))}</div>
             <div class="cx-stat-mini">
               <span>${esc((tr.regions || []).length ? tr.regions.join(" · ") : t("Across Continent", "Khắp Đại Lục"))}</span>
-              <a class="cross-link-subtle" style="margin-left:auto" href="${esc(S.daoUrl(tr.way_id))}">${esc(t("Inspect Way", "Xem Đại Đạo"))} &nearr;</a>
+              <a class="cross-link-subtle" style="margin-left:auto" href="${esc(S.daoUrl(tr.way_id))}" ${etAttrs("dao", tr.way_id)}>${esc(t("Inspect Way", "Xem Đại Đạo"))} &nearr;</a>
             </div>
           </article>`;
         }).join("")}</div>` : `<div class="empty-state">${esc(t("No Way Comprehension Trials match your filters.", "Không tìm thấy khảo nghiệm nào phù hợp."))}</div>`}`;
@@ -3012,7 +3051,10 @@
   function renderWikiProse(text) {
     if (!text) return "";
     return esc(text).replace(/\[\[([a-z0-9_]+)\|([^\]]+)\]\]/gi, (_, tid, lbl) => {
-      return `<span class="wiki-ref" data-gloss-jump="${esc(tid)}">${lbl}</span>`;
+      const attrs = GLOSS_BY_ID[tid]
+        ? " " + etAttrs("glossary", tid, { link: true, hint: t("Click to jump to glossary term ↗", "Nhấn để mở thuật ngữ ↗") })
+        : "";
+      return `<span class="wiki-ref" tabindex="0" role="button" data-gloss-jump="${esc(tid)}"${attrs}>${lbl}</span>`;
     });
   }
 
@@ -3027,6 +3069,7 @@
   }
 
   function selectItem(kind, id, updateUrl) {
+    etHide();
     state.selectedKind = kind;
     state.selectedId = id;
     if (updateUrl) syncHash();
@@ -3039,6 +3082,7 @@
   }
 
   function jumpToCodex(tab, id, sub) {
+    etHide();
     resetFiltersForTab(tab, false);
     if (sub) state.sub = sub;
     state.selectedId = id || null;
@@ -3109,6 +3153,7 @@
       const rl = ROLE_LABELS[a.role] || { en: a.role, vi: a.role };
       const srcL = ART_SOURCE_LABELS[a.source] || { en: a.source, vi: a.source };
       const glyph = a.element && S.ELEMENT_META[a.element] ? S.ELEMENT_META[a.element].han : "武";
+      const artEffKey = effectKeyFor(typeof a.name === "object" ? a.name.en : a.name);
       host.innerHTML = `
         <div class="dossier-head">
           ${iconBoxHtml(a.icon, glyph, "lg frame-3")}
@@ -3129,7 +3174,7 @@
           <div class="stat-box"><div class="lbl">${esc(t("Qi Cost", "Linh Lực"))}</div><div class="val">${Math.round((a.cost_share || 0) * 100)}%</div></div>
           <div class="stat-box"><div class="lbl">${esc(t("Kind", "Loại"))}</div><div class="val">${esc(a.kind === "phys" ? t("Phys", "Vật Lý") : t("Elem", "Pháp"))}</div></div>
         </div>
-        ${a.rule ? `<div class="effect-box"><div class="effect-box-head"><span class="effect-box-title">${esc(t("Combat Mechanics & Effect", "Quy Tắc & Hiệu Ứng Chiến Đấu"))}</span></div><p class="effect-box-rule">${esc(a.rule)}</p></div>` : ""}
+        ${a.rule ? `<div class="effect-box"><div class="effect-box-head"><span class="effect-box-title"${artEffKey ? " " + etAttrs("effect", artEffKey) : ""}>${esc(t("Combat Mechanics & Effect", "Quy Tắc & Hiệu Ứng Chiến Đấu"))}</span></div><p class="effect-box-rule">${esc(a.rule)}</p></div>` : ""}
         <div class="meta-grid">
           ${a.c_heal ? `<div class="meta-item"><span class="meta-k">${esc(t("Heal Coeff", "Hệ Số Hồi"))}</span><span class="meta-v">${a.c_heal}×</span></div>` : ""}
           ${a.hp_cost ? `<div class="meta-item"><span class="meta-k">${esc(t("HP Cost", "Hao Khí Huyết"))}</span><span class="meta-v">${Math.round(a.hp_cost * 100)}%</span></div>` : ""}
@@ -3140,11 +3185,14 @@
           ${a.charges ? `<div class="meta-item"><span class="meta-k">${esc(t("Charges", "Tích Lũy"))}</span><span class="meta-v">${a.charges}</span></div>` : ""}
           <div class="meta-item full"><span class="meta-k">ID</span><span class="meta-v" style="font-family:var(--font-mono);font-size:11.5px">${esc(a.id)}</span></div>
         </div>
-        ${(a.tags || []).length ? `<div class="section-card"><h4 class="section-title">${esc(t("Tags", "Nhãn Phân Loại"))}</h4><div style="display:flex;flex-wrap:wrap;gap:5px">${a.tags.map(tg => `<span class="tag-chip" data-tag-jump="${esc(formatArtTag(tg))}">${esc(formatArtTag(tg))}</span>`).join("")}</div></div>` : ""}
+        ${(a.tags || []).length ? `<div class="section-card"><h4 class="section-title">${esc(t("Tags", "Nhãn Phân Loại"))}</h4><div style="display:flex;flex-wrap:wrap;gap:5px">${a.tags.map(tg => {
+          const efk = effectKeyFor(tg);
+          return `<span class="tag-chip" data-tag-jump="${esc(formatArtTag(tg))}"${efk ? " " + etAttrs("effect", efk) : ""}>${esc(formatArtTag(tg))}</span>`;
+        }).join("")}</div></div>` : ""}
         ${(a.granted_by || []).length ? `<div class="section-card"><h4 class="section-title">${esc(t("Granted By", "Nguồn Nhận Được"))}</h4><div style="display:flex;flex-wrap:wrap;gap:5px">${a.granted_by.map(g => {
-          if (g.kind === "tech") return `<button type="button" class="jump-link" data-jump-tab="cong_phap" data-jump-id="${esc(g.id)}">${esc(bText(g.name))} (L${g.unlock_layer || 1}) &nearr;</button>`;
-          if (g.kind === "item") return `<button type="button" class="jump-link" data-jump-tab="items" data-jump-id="${esc(g.id)}">${esc(bText(g.name))} &nearr;</button>`;
-          return `<span class="badge">${esc(t("Base", "Phôi"))}: ${esc(bText(g.name))}</span>`;
+          if (g.kind === "tech") return `<button type="button" class="jump-link" data-jump-tab="cong_phap" data-jump-id="${esc(g.id)}" ${etAttrs("cong_phap", g.id, { sub: `L${g.unlock_layer || 1}`, link: true })}>${esc(bText(g.name))} (L${g.unlock_layer || 1}) &nearr;</button>`;
+          if (g.kind === "item") return `<button type="button" class="jump-link" data-jump-tab="items" data-jump-id="${esc(g.id)}" ${etAttrs("item", g.id, { link: true })}>${esc(bText(g.name))} &nearr;</button>`;
+          return `<button type="button" class="jump-link" data-jump-tab="items" data-jump-sub="bases" data-jump-id="${esc(g.id)}" ${etAttrs("base", g.id, { link: true })}>${esc(t("Base", "Phôi"))}: ${esc(bText(g.name))} &nearr;</button>`;
         }).join("")}</div></div>` : ""}
       `;
     } else if (kind === "item") {
@@ -3160,7 +3208,7 @@
             ${bAlt(it.name) ? `<div class="dossier-sub">${esc(bAlt(it.name))}</div>` : ""}
             <div class="badge-row" style="margin:6px 0 0">
               ${gradeBadgeHtml(it.grade)}
-              <span class="badge">${esc(bDef ? bText(bDef.name) : it.base)}</span>
+              <button type="button" class="badge" style="cursor:pointer" data-jump-tab="items" data-jump-sub="bases" data-jump-id="${esc(it.base)}" ${etAttrs("base", it.base, { link: true })}>${esc(bDef ? bText(bDef.name) : it.base)} &nearr;</button>
               ${it.element ? elemPillHtml(it.element) : ""}
               ${it.unique ? `<span class="badge grade-4">${esc(t("Unique", "Độc Nhất"))}</span>` : ""}
             </div>
@@ -3171,22 +3219,25 @@
           <div class="meta-item"><span class="meta-k">${esc(t("Slot / Role", "Vị Trí"))}</span><span class="meta-v">${esc(t(rLbl.en, rLbl.vi) || "—")}</span></div>
           <div class="meta-item"><span class="meta-k">${esc(t("Family", "Hệ Dòng"))}</span><span class="meta-v">${esc(it.family || "—")}</span></div>
           <div class="meta-item"><span class="meta-k">${esc(t("Sources", "Nguồn Rơi"))}</span><span class="meta-v">${esc((it.sources || []).join(", ") || "—")}</span></div>
-          ${it.holder_char ? `<div class="meta-item"><span class="meta-k">${esc(t("Canonical Wielder", "Chủ Nhân"))}</span><span class="meta-v"><a class="cross-link" href="${esc(S.charUrl(it.holder_char.id))}">${esc(it.holder_char.name)} &nearr;</a></span></div>` : ""}
+          ${it.holder_char ? `<div class="meta-item"><span class="meta-k">${esc(t("Canonical Wielder", "Chủ Nhân"))}</span><span class="meta-v"><a class="cross-link" href="${esc(S.charUrl(it.holder_char.id))}" ${etAttrs("char", it.holder_char.id)}>${esc(it.holder_char.name)} &nearr;</a></span></div>` : ""}
         </div>
         ${it.set ? `<div class="section-card">
           <h4 class="section-title">${esc(t("Set Membership", "Thuộc Bộ Trang Bị"))}</h4>
-          <button type="button" class="jump-link" data-jump-tab="sets" data-jump-id="${esc(it.set.id)}">★ ${esc(bText(it.set.name))} (${it.set.pieces} ${esc(t("pieces", "món"))}) &nearr;</button>
+          <button type="button" class="jump-link" data-jump-tab="sets" data-jump-id="${esc(it.set.id)}" ${etAttrs("set", it.set.id, { link: true })}>★ ${esc(bText(it.set.name))} (${it.set.pieces} ${esc(t("pieces", "món"))}) &nearr;</button>
         </div>` : ""}
         ${(it.modifiers || []).length ? `<div class="section-card"><h4 class="section-title">${esc(t("Stat Modifiers", "Thuộc Tính Cộng Thêm"))}</h4><ul class="mod-list">${it.modifiers.map(formatModRowHtml).join("")}</ul></div>` : ""}
-        ${(it.effects || []).map(ef => `<div class="effect-box">
-          <div class="effect-box-head"><span class="effect-box-title">✦ ${esc(bText(ef.name))}</span></div>
+        ${(it.effects || []).map(ef => {
+          const efKey = effectKeyFor(typeof ef.name === "object" ? ef.name.en : ef.name);
+          return `<div class="effect-box">
+          <div class="effect-box-head"><span class="effect-box-title"${efKey ? " " + etAttrs("effect", efKey) : ""}>✦ ${esc(bText(ef.name))}</span></div>
           <p class="effect-box-rule">${esc(bText(ef.rule))}</p>
           ${ef.closes ? `<div class="effect-box-closes"><strong>${esc(t("Tradeoff", "Đánh đổi"))}:</strong> ${esc(ef.closes)}</div>` : ""}
-        </div>`).join("")}
+        </div>`;
+        }).join("")}
         ${(it.arts || []).length ? `<div class="section-card"><h4 class="section-title">${esc(t("Granted Combat Arts", "Chiêu Thức Bản Mệnh"))}</h4>${it.arts.map(a => `<div class="effect-box" style="margin-bottom:6px">
           <div class="effect-box-head">
-            <span class="effect-box-title">${esc(bText(a.name))}</span>
-            ${ART_BY_ID[a.id] ? `<button type="button" class="jump-link" data-jump-tab="arts" data-jump-id="${esc(a.id)}">${esc(t("Inspect Art", "Xem Chiêu"))} &nearr;</button>` : ""}
+            <span class="effect-box-title"${ART_BY_ID[a.id] ? " " + etAttrs("art", a.id) : ""}>${esc(bText(a.name))}</span>
+            ${ART_BY_ID[a.id] ? `<button type="button" class="jump-link" data-jump-tab="arts" data-jump-id="${esc(a.id)}" ${etAttrs("art", a.id, { link: true })}>${esc(t("Inspect Art", "Xem Chiêu"))} &nearr;</button>` : ""}
           </div>
           ${a.rule ? `<p class="effect-box-rule">${esc(a.rule)}</p>` : ""}
         </div>`).join("")}</div>` : ""}
@@ -3216,7 +3267,7 @@
               <span class="badge">${esc(t("Artifact Base", "Chủng Loại Pháp Bảo"))}</span>
               ${(b.roles || []).map(r => `<span class="badge">${esc(ITEM_ROLE_LABELS[r] ? t(ITEM_ROLE_LABELS[r].en, ITEM_ROLE_LABELS[r].vi) : r)}</span>`).join("")}
             </div>
-            <div class="dossier-actions">${copyBtnHtml("items", b.id)}</div>
+            <div class="dossier-actions">${copyBtnHtml("items", b.id, "bases")}</div>
           </div>
         </div>
         <div class="stat-strip">
@@ -3227,12 +3278,12 @@
         </div>
         ${cArt ? `<div class="section-card">
           <h4 class="section-title">${esc(t("Default Common Art", "Chiêu Thức Mặc Định"))}</h4>
-          <button type="button" class="jump-link" data-jump-tab="arts" data-jump-id="${esc(cArt.id)}">${esc(bText(cArt.name))} &nearr;</button>
+          <button type="button" class="jump-link" data-jump-tab="arts" data-jump-id="${esc(cArt.id)}" ${etAttrs("art", cArt.id, { link: true })}>${esc(bText(cArt.name))} &nearr;</button>
         </div>` : ""}
         ${namedWithBase.length ? `<div class="section-card">
           <h4 class="section-title">${esc(t("Named Artifacts of This Type", "Pháp Bảo Hữu Danh Cùng Loại"))} (${namedWithBase.length})</h4>
           <div style="display:flex;flex-wrap:wrap;gap:5px">${namedWithBase.slice(0, 18).map(ni =>
-            `<button type="button" class="jump-link" data-jump-tab="items" data-jump-id="${esc(ni.id)}">${esc(bText(ni.name))} &nearr;</button>`
+            `<button type="button" class="jump-link" data-jump-tab="items" data-jump-id="${esc(ni.id)}" ${etAttrs("item", ni.id, { link: true })}>${esc(bText(ni.name))} &nearr;</button>`
           ).join("")}${namedWithBase.length > 18 ? `<span class="badge">+${namedWithBase.length - 18} ${esc(t("more", "khác"))}</span>` : ""}</div>
         </div>` : ""}
       `;
@@ -3250,16 +3301,16 @@
               ${elemPillHtml(rt.id)}
               <span class="badge">${esc(isVar ? (rt.origin === "innate" ? t("Innate Variant", "Biến Dị Tiên Thiên") : t("Fusion Variant", "Biến Dị Tổ Hợp")) : t("Five Elements Base", "Ngũ Hành Chính Hệ"))}</span>
             </div>
-            <div class="dossier-actions">${copyBtnHtml("traits", rt.id)}</div>
+            <div class="dossier-actions">${copyBtnHtml("traits", rt.id, "roots")}</div>
           </div>
         </div>
         ${bText(rt.role_desc || rt.desc) ? `<div class="effect-box"><p class="effect-box-rule">${esc(bText(rt.role_desc || rt.desc))}</p></div>` : ""}
         ${!isVar ? `<div class="meta-grid">
-          <div class="meta-item"><span class="meta-k">${esc(t("Generates (Tương Sinh)", "Tương Sinh"))}</span><span class="meta-v">${elemPillHtml(rt.generates)}</span></div>
-          <div class="meta-item"><span class="meta-k">${esc(t("Counters (Tương Khắc)", "Tương Khắc"))}</span><span class="meta-v">${elemPillHtml(rt.counters)}</span></div>
+          <div class="meta-item"><span class="meta-k">${esc(t("Generates (Tương Sinh)", "Tương Sinh"))}</span><span class="meta-v">${elemJumpBtnHtml(rt.generates)}</span></div>
+          <div class="meta-item"><span class="meta-k">${esc(t("Counters (Tương Khắc)", "Tương Khắc"))}</span><span class="meta-v">${elemJumpBtnHtml(rt.counters)}</span></div>
         </div>` : ((rt.requires || []).length ? `<div class="section-card">
           <h4 class="section-title">${esc(t("Required Parent Elements", "Ngũ Hành Tổ Hợp"))}</h4>
-          <div class="badge-row">${rt.requires.map(elemPillHtml).join("")}</div>
+          <div class="badge-row">${rt.requires.map(elemJumpBtnHtml).join("")}</div>
         </div>` : "")}
         ${(rt.effects || []).length ? `<div class="section-card">
           <h4 class="section-title">${esc(t("Purity Scaling Effects", "Hiệu Ứng Theo Độ Thuần Linh Căn"))}</h4>
@@ -3293,7 +3344,7 @@
         <div class="section-card">
           <h4 class="section-title">${esc(t("Set Pieces (Click to Inspect)", "Các Món Trong Bộ (Nhấp để Xem)"))}</h4>
           <div style="display:flex;flex-wrap:wrap;gap:6px">
-            ${(s.pieces || []).map(p => `<button type="button" class="set-piece-chip" data-jump-tab="items" data-jump-id="${esc(p.id)}">
+            ${(s.pieces || []).map(p => `<button type="button" class="set-piece-chip" data-jump-tab="items" data-jump-id="${esc(p.id)}" ${etAttrs("item", p.id, { link: true })}>
               ${p.icon ? `<img src="${esc(S.mediaUrl(p.icon))}" alt="">` : ""}
               <span>${esc(bText(p.name))}</span>
             </button>`).join("")}
@@ -3342,7 +3393,7 @@
           return `<li class="item-row">
             <div style="display:flex;align-items:center;gap:7px">
               ${adef && adef.icon ? `<img class="tbl-icon" style="width:24px;height:24px" src="${esc(S.mediaUrl(adef.icon))}" alt="">` : ""}
-              <button type="button" class="cross-link-subtle" style="background:none;border:none;padding:0;cursor:pointer;font-weight:600;text-align:left" data-jump-tab="arts" data-jump-id="${esc(ab.id)}">${esc(adef ? bText(adef.name) : ab.id)} &nearr;</button>
+              <button type="button" class="cross-link-subtle" style="background:none;border:none;padding:0;cursor:pointer;font-weight:600;text-align:left" data-jump-tab="arts" data-jump-id="${esc(ab.id)}" ${etAttrs("art", ab.id, { sub: `${t("Layer", "Tầng")} ${ab.unlock_layer}`, link: true })}>${esc(adef ? bText(adef.name) : ab.id)} &nearr;</button>
             </div>
             <span class="badge">L${ab.unlock_layer}</span>
           </li>`;
@@ -3511,13 +3562,13 @@
             <div class="dossier-sub">${esc(b.species)}${b.gloss ? ` · ${esc(b.gloss)}` : ""}</div>
             <div class="badge-row" style="margin:6px 0 0">${realmBadgeHtml(b.realm)} ${(b.elements || []).concat(b.variants || []).map(elemPillHtml).join("")}</div>
             <div class="dossier-actions">
-              <a class="btn btn-xs btn-brass" href="${esc(S.charUrl(b.id))}">${esc(t("Full Character Dossier", "Hồ Sơ Chi Tiết"))} &nearr;</a>
+              <a class="btn btn-xs btn-brass" href="${esc(S.charUrl(b.id))}" ${etAttrs(etCanResolve("char", b.id) ? "char" : "beast", b.id)}>${esc(t("Full Character Dossier", "Hồ Sơ Chi Tiết"))} &nearr;</a>
             </div>
           </div>
         </div>
         <div class="meta-grid">
-          <div class="meta-item"><span class="meta-k">${esc(t("Master / Owner", "Chủ Nhân"))}</span><span class="meta-v">${b.owner_id ? `<a class="cross-link" href="${esc(S.charUrl(b.owner_id))}">${esc(b.owner_name)} &nearr;</a>` : esc(t("Wild / Unbound", "Hoang dã"))}</span></div>
-          <div class="meta-item"><span class="meta-k">${esc(t("Home", "Cư Ngụ"))}</span><span class="meta-v">${b.home_id != null ? `<a class="cross-link" href="${esc(S.placeUrl(b.home_id))}">${esc(b.home_name || String(b.home_id))} &nearr;</a>` : "—"}</span></div>
+          <div class="meta-item"><span class="meta-k">${esc(t("Master / Owner", "Chủ Nhân"))}</span><span class="meta-v">${b.owner_id ? `<a class="cross-link" href="${esc(S.charUrl(b.owner_id))}" ${etAttrs("char", b.owner_id)}>${esc(b.owner_name)} &nearr;</a>` : esc(t("Wild / Unbound", "Hoang dã"))}</span></div>
+          <div class="meta-item"><span class="meta-k">${esc(t("Home", "Cư Ngụ"))}</span><span class="meta-v">${b.home_id != null ? `<a class="cross-link" href="${esc(S.placeUrl(b.home_id))}" ${etAttrs("place", b.home_id)}>${esc(b.home_name || String(b.home_id))} &nearr;</a>` : "—"}</span></div>
         </div>
         ${b.appearance ? `<div class="lore-block"><h4>${esc(t("Appearance", "Diện Mạo"))}</h4><p>${esc(b.appearance)}</p></div>` : ""}
       `;
@@ -3580,7 +3631,7 @@
         ${tr.trigger ? `<div class="lore-block" style="margin-top:10px"><h4>${esc(t("Acquisition Trigger", "Điều Kiện Hình Thành"))}</h4><p>${esc(String(tr.trigger).replace(/_/g, " "))}</p></div>` : ""}
         ${(tr.opposed || []).length ? `<div class="section-card" style="margin-top:10px"><h4 class="section-title">${esc(t("Conflicting / Opposed Traits", "Đặc Tính Tương Khắc"))}</h4><div style="display:flex;flex-wrap:wrap;gap:5px">${tr.opposed.map(op => {
           const ot = TRAIT_BY_ID[op];
-          return `<button type="button" class="jump-link" data-jump-tab="traits" data-jump-id="${esc(op)}">${esc(ot ? bText(ot.name) : op)}</button>`;
+          return `<button type="button" class="jump-link" data-jump-tab="traits" data-jump-id="${esc(op)}" ${etAttrs("trait", op, { link: true })}>${esc(ot ? bText(ot.name) : op)} &nearr;</button>`;
         }).join("")}</div></div>` : ""}
       `;
     } else if (kind === "realm") {
@@ -3738,7 +3789,7 @@
         <div class="section-card">
           <h4 class="section-title">${esc(t("Lineage Great Ways", "Các Đại Đạo Thuộc Hệ"))} (${st.way_count})</h4>
           <div class="way-chip-row">
-            ${(st.ways || []).map(w => `<a class="way-chip-link" href="${esc(S.daoUrl(w.id))}">${esc(bText(w.name))}${bText(w.title) ? ` · ${esc(bText(w.title))}` : ""} &nearr;</a>`).join("")}
+            ${(st.ways || []).map(w => `<a class="way-chip-link" href="${esc(S.daoUrl(w.id))}" ${etAttrs("dao", w.id)}>${esc(bText(w.name))}${bText(w.title) ? ` · ${esc(bText(w.title))}` : ""} &nearr;</a>`).join("")}
           </div>
         </div>
       `;
@@ -3758,13 +3809,13 @@
               ${realmBadgeHtml(tr.min_realm)}+
             </div>
             <div class="dossier-actions">
-              <a class="btn btn-xs btn-brass" href="${esc(S.daoUrl(tr.way_id))}">${esc(t("Inspect Way on Đạo Catalogue", "Xem Đại Đạo Trên Đạo Lục"))} &nearr;</a>
+              <a class="btn btn-xs btn-brass" href="${esc(S.daoUrl(tr.way_id))}" ${etAttrs("dao", tr.way_id)}>${esc(t("Inspect Way on Đạo Catalogue", "Xem Đại Đạo Trên Đạo Lục"))} &nearr;</a>
               ${copyBtnHtml("progression", tr.id, "dao_lineage")}
             </div>
           </div>
         </div>
         <div class="meta-grid">
-          <div class="meta-item"><span class="meta-k">${esc(t("Linked Great Way", "Đại Đạo Liên Kết"))}</span><span class="meta-v"><a class="cross-link" href="${esc(S.daoUrl(tr.way_id))}">${esc(bText(tr.way_name))}${bText(tr.way_title) ? ` (${esc(bText(tr.way_title))})` : ""} &nearr;</a></span></div>
+          <div class="meta-item"><span class="meta-k">${esc(t("Linked Great Way", "Đại Đạo Liên Kết"))}</span><span class="meta-v"><a class="cross-link" href="${esc(S.daoUrl(tr.way_id))}" ${etAttrs("dao", tr.way_id)}>${esc(bText(tr.way_name))}${bText(tr.way_title) ? ` (${esc(bText(tr.way_title))})` : ""} &nearr;</a></span></div>
           <div class="meta-item"><span class="meta-k">${esc(t("Trigger Hook", "Dịp Kích Hoạt"))}</span><span class="meta-v">${esc(formatDaoHook(tr.hook))}</span></div>
           <div class="meta-item"><span class="meta-k">${esc(t("Regions", "Châu Vực"))}</span><span class="meta-v">${esc((tr.regions || []).length ? tr.regions.join(" · ") : t("Across Continent", "Khắp Đại Lục"))}</span></div>
           <div class="meta-item"><span class="meta-k">${esc(t("Site Types", "Địa Thế"))}</span><span class="meta-v">${esc((tr.place_kinds || []).map(formatPlaceKind).join(", ") || "—")}</span></div>
@@ -3798,9 +3849,16 @@
       });
     }
     for (const wr of host.querySelectorAll("[data-gloss-jump]")) {
-      wr.addEventListener("click", () => {
+      const jumpGloss = () => {
         if (GLOSS_BY_ID[wr.dataset.glossJump]) {
           selectItem("glossary", wr.dataset.glossJump, true);
+        }
+      };
+      wr.addEventListener("click", jumpGloss);
+      wr.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          jumpGloss();
         }
       });
     }

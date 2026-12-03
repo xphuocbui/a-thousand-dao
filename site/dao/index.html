@@ -1093,6 +1093,37 @@
 .pract-sub {
   font-size: 11.5px;
   color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.pract-sect-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--brass-soft);
+  border: 1px solid var(--brass-border);
+  color: var(--brass);
+  font-size: 10.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.12s, background 0.12s, color 0.12s;
+}
+.pract-sect-pill:hover {
+  text-decoration: none;
+  border-color: var(--brass);
+  color: var(--brass-bright);
+}
+.pract-card { cursor: pointer; }
+.pract-name-link {
+  color: inherit;
+  text-decoration: none;
+}
+.pract-name-link:hover {
+  color: var(--brass);
+  text-decoration: none;
 }
 .pract-facet {
   font-size: 11px;
@@ -1272,17 +1303,24 @@
 
 <script src="../assets/config.js"></script>
 <script src="../assets/shell.js"></script>
+<script src="../assets/entity_tooltip.js"></script>
 <script src="../data/site_meta.js"></script>
 <script src="../data/dao.data.js"></script>
+<script src="../data/codex.data.js"></script>
 <script>
 (function () {
   "use strict";
 
   const S = window.SiteShell;
+  const ET = window.EntityTooltip;
   const DATA = window.DAO_DATA;
   if (!S || !DATA) {
     document.body.innerHTML = '<div style="padding:40px;text-align:center;color:#d5a356">Failed to load Đạo Catalogue data bundle.</div>';
     return;
+  }
+
+  function etAttrs(type, id, extra) {
+    return (ET && typeof ET.attrs === "function") ? ET.attrs(type, id, extra) : "";
   }
 
   S.init({
@@ -1789,8 +1827,8 @@
         const shown = w.practitioners.slice(0, 4);
         const extra = w.practitioners.length - shown.length;
         const tip = w.practitioners.map(p => p.name).join(", ");
-        avatarHtml = `<div class="avatar-stack" title="${S.esc(tip)}">` +
-          shown.map(p => `<span class="avatar-dot">${p.portrait ? `<img src="${S.esc(S.mediaUrl(p.portrait))}" alt="${S.esc(p.name)}" loading="lazy">` : ""}</span>`).join("") +
+        avatarHtml = `<div class="avatar-stack" aria-label="${S.esc(tip)}">` +
+          shown.map(p => `<span class="avatar-dot" ${etAttrs("char", p.id)}>${p.portrait ? `<img src="${S.esc(S.mediaUrl(p.portrait))}" alt="${S.esc(p.name)}" loading="lazy">` : ""}</span>`).join("") +
           (extra > 0 ? `<span class="avatar-more">+${extra}</span>` : "") +
           `</div>`;
       } else {
@@ -1976,6 +2014,7 @@
     document.getElementById("inspSheet").classList.remove("open");
     document.body.style.overflow = "";
     hideTooltip();
+    if (ET && typeof ET.hide === "function") ET.hide();
     if (!skipHash) syncHash();
   }
 
@@ -2139,7 +2178,7 @@
 
     // Effect prose
     if (fx) {
-      bodyHtml += `<div class="effect-box">
+      bodyHtml += `<div class="effect-box" ${etAttrs("effect", fx.id)}>
         <div class="effect-box-title">${S.esc(fx.name)}</div>
         <p class="effect-box-prose">${S.esc(fx.rule)}</p>
       </div>`;
@@ -2156,11 +2195,12 @@
     // Way Art block
     if (artId && DATA.arts[artId]) {
       const a = DATA.arts[artId];
+      const artUrl = S.codexUrl("arts", a.id);
       bodyHtml += `<div class="effect-box" style="border-color:var(--crimson)">
-        <div class="effect-box-title">★ ${S.esc(S.t("Unlocks Way Art: ", "Mở Khóa Đạo Chiêu: ") + S.pick(a.name))}</div>
+        <div class="effect-box-title">★ ${S.esc(S.t("Unlocks Way Art: ", "Mở Khóa Đạo Chiêu: "))}<a class="entity-ref-link" href="${S.esc(artUrl)}" ${etAttrs("art", a.id)}>${S.esc(S.pick(a.name))}<span class="entity-ref-arrow" aria-hidden="true">↗</span></a></div>
         <p class="effect-box-prose">${S.esc(a.rule)}</p>
         <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
-          <a class="cross-link" href="${S.esc(S.codexUrl("arts", a.id))}">${S.esc(S.t("Inspect in Codex →", "Xem trong Bách Khoa →"))}</a>
+          <a class="cross-link" href="${S.esc(artUrl)}" ${etAttrs("art", a.id)}>${S.esc(S.t("Inspect in Codex →", "Xem trong Bách Khoa →"))}</a>
         </div>
       </div>`;
     }
@@ -2182,7 +2222,7 @@
           const rnid = Number(parts[1]);
           const rname = nodeName(rw, rnid);
           const sameWay = rw.id === way.id;
-          return `<button type="button" class="jump-link" data-jump-way="${S.esc(rw.id)}" data-jump-node="${rnid}">
+          return `<button type="button" class="jump-link" data-jump-way="${S.esc(rw.id)}" data-jump-node="${rnid}" ${etAttrs("dao", rw.id, { sub: rname, link: true })}>
             ⚔ ${S.esc(rname)}${sameWay ? "" : " · " + S.esc(rw.name)}
           </button>`;
         }
@@ -2200,7 +2240,7 @@
       if (others.length) {
         bodyHtml += `<div style="margin-top:8px">
           <div class="meta-k" style="margin-bottom:3px">${S.esc(S.t("Shared Minor Effect Also In", "Hiệu Ứng Tiểu Chung Với"))}</div>
-          <div>${others.map(wid => `<button type="button" class="jump-link" data-jump-way="${S.esc(wid)}">${S.esc(WAY_BY_ID[wid].name)}</button>`).join("")}</div>
+          <div>${others.map(wid => `<button type="button" class="jump-link" data-jump-way="${S.esc(wid)}" ${etAttrs("dao", wid, { link: true })}>${S.esc(WAY_BY_ID[wid].name)}</button>`).join("")}</div>
         </div>`;
       }
     }
@@ -2213,7 +2253,10 @@
         <div class="neighbor-chips">${nbs.map(nbId => {
           const nbNt = way.nodes[nbId];
           const nbIcon = nbNt[2] === "K" ? "★ " : (nbNt[2] === "N" ? "◆ " : "");
-          return `<button type="button" class="neighbor-chip" data-select-node="${nbId}">${nbIcon}${S.esc(nodeName(way, nbId))}</button>`;
+          const nbArt = nbNt.length > 10 ? nbNt[10] : "";
+          const nbFx = getNodeEffect(nbNt);
+          const nbTip = nbArt ? etAttrs("art", nbArt) : (nbFx ? etAttrs("effect", nbFx.id) : "");
+          return `<button type="button" class="neighbor-chip" data-select-node="${nbId}" ${nbTip}>${nbIcon}${S.esc(nodeName(way, nbId))}</button>`;
         }).join("")}</div>
       </div>`;
     }
@@ -2244,7 +2287,10 @@
             const isSel = cid === nid;
             const cTier = cnt.length > 7 && cnt[7] === "E" ? "E" : "K";
             const d = state.depths ? state.depths[cid] : -1;
-            return `<li class="item-row" style="cursor:pointer;${isSel ? "border-color:var(--brass);background:var(--brass-soft)" : ""}" data-focus-node="${cid}">
+            const cArt = cnt.length > 10 ? cnt[10] : "";
+            const cFx = getNodeEffect(cnt);
+            const cTip = cArt ? etAttrs("art", cArt) : (cFx ? etAttrs("effect", cFx.id) : "");
+            return `<li class="item-row" style="cursor:pointer;${isSel ? "border-color:var(--brass);background:var(--brass-soft)" : ""}" data-focus-node="${cid}" ${cTip}>
               <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600">${S.esc(nodeName(way, cid))}</span>
               <span style="display:inline-flex;gap:4px;align-items:center;flex-shrink:0">
                 <span class="badge ${cTier === "E" ? "kind-E" : "kind-K"}">${cTier === "E" ? S.t("Enabler", "Khởi Cơ") : S.t("Keystone", "Đạo Ấn")}</span>
@@ -2375,13 +2421,20 @@
               ${mods.length ? `<ul class="mod-list" style="margin-bottom:2px">${mods.map(m =>
                 `<li class="mod-line"><span>${S.esc(m.text)}</span>${m.scopes.length ? `<span class="scope-tags">${m.scopes.map(sc => `<span class="scope-tag">${S.esc(sc)}</span>`).join("")}</span>` : ""}</li>`
               ).join("")}</ul>` : ""}
-              ${fx ? `<div class="effect-box" style="margin-bottom:2px"><div class="effect-box-title">${S.esc(fx.name)}</div><p class="effect-box-prose">${S.esc(fx.rule)}</p></div>` : ""}
+              ${fx ? `<div class="effect-box" style="margin-bottom:2px" ${etAttrs("effect", fx.id)}><div class="effect-box-title">${S.esc(fx.name)}</div><p class="effect-box-prose">${S.esc(fx.rule)}</p></div>` : ""}
               ${closes ? `<div class="closes-box" style="margin-bottom:2px"><strong>${S.esc(S.t("Closes", "Đánh đổi"))}</strong><div>${S.esc(closes)}</div></div>` : ""}
-              ${artId && DATA.arts[artId] ? `<div class="effect-box" style="margin-bottom:2px;border-color:var(--crimson)"><div class="effect-box-title">★ ${S.esc(S.pick(DATA.arts[artId].name))}</div><p class="effect-box-prose">${S.esc(DATA.arts[artId].rule)}</p></div>` : ""}
-              ${rivals.length ? `<div style="font-size:11.5px;color:var(--crimson)">⚔ ${S.esc(S.t("Rival:", "Xung khắc:"))} ${rivals.map(r => {
+              ${artId && DATA.arts[artId] ? `<div class="effect-box" style="margin-bottom:2px;border-color:var(--crimson)"><div class="effect-box-title">★ <a class="entity-ref-link" href="${S.esc(S.codexUrl("arts", artId))}" ${etAttrs("art", artId)}>${S.esc(S.pick(DATA.arts[artId].name))}<span class="entity-ref-arrow" aria-hidden="true">↗</span></a></div><p class="effect-box-prose">${S.esc(DATA.arts[artId].rule)}</p></div>` : ""}
+              ${rivals.length ? `<div style="font-size:11.5px;color:var(--crimson);display:flex;flex-wrap:wrap;align-items:center;gap:4px"><span>⚔ ${S.esc(S.t("Rival:", "Xung khắc:"))}</span> ${rivals.map(r => {
                 const ps = String(r).split(":");
-                return (ps.length === 2 && WAY_BY_ID[ps[0]]) ? S.esc(nodeName(WAY_BY_ID[ps[0]], Number(ps[1]))) : S.esc(r);
-              }).join(", ")}</div>` : ""}
+                if (ps.length === 2 && WAY_BY_ID[ps[0]]) {
+                  const rw = WAY_BY_ID[ps[0]];
+                  const rnid = Number(ps[1]);
+                  const rname = nodeName(rw, rnid);
+                  const sameWay = rw.id === way.id;
+                  return `<button type="button" class="jump-link" data-jump-way="${S.esc(rw.id)}" data-jump-node="${rnid}" ${etAttrs("dao", rw.id, { sub: rname, link: true })}>${S.esc(rname)}${sameWay ? "" : " · " + S.esc(rw.name)}</button>`;
+                }
+                return `<span class="badge">${S.esc(r)}</span>`;
+              }).join("")}</div>` : ""}
               <div class="knc-foot">
                 <span>#${id}</span>
                 <button type="button" class="btn btn-xs btn-brass" data-locate-node="${id}">${S.esc(S.t("Locate on Graph →", "Xem trên Tinh Đồ →"))}</button>
@@ -2441,12 +2494,13 @@
       const nid = a.nodeId;
       const depth = state.depths && nid != null ? state.depths[nid] : -1;
       const costPct = a.cost_share != null ? Math.round(a.cost_share * 100) + "%" : "—";
+      const artUrl = S.codexUrl("arts", a.id);
       return `<article class="art-feature-card">
         <div class="badge-row">
           <span class="badge kind-A">★ ${S.esc(S.t("Rare Way Art", "Đạo Chiêu Hiếm"))}</span>
           ${(a.tags || []).map(tg => `<span class="badge">${S.esc(DATA.scopes[tg] ? S.pick(DATA.scopes[tg]) : tg)}</span>`).join("")}
         </div>
-        <h3>${S.esc(S.pick(a.name))}</h3>
+        <h3><a class="entity-ref-link" href="${S.esc(artUrl)}" ${etAttrs("art", a.id)}>${S.esc(S.pick(a.name))}<span class="entity-ref-arrow" aria-hidden="true">↗</span></a></h3>
         <div class="art-metrics">
           <div class="art-metric"><span>${S.esc(S.t("Power Coef", "Hệ Số Chiêu"))}</span><strong>${a.c_art != null ? a.c_art + "×" : "—"}</strong></div>
           <div class="art-metric"><span>${S.esc(S.t("Cooldown", "Hồi Chiêu"))}</span><strong>${a.cooldown != null ? a.cooldown + "s" : "—"}</strong></div>
@@ -2456,7 +2510,7 @@
         <p style="margin:0 0 14px;font-size:13.5px;line-height:1.6;color:var(--text)">${S.esc(a.rule)}</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button type="button" class="btn btn-brass btn-sm" data-locate-node="${nid}">${S.esc(S.t("Locate Node on Graph →", "Xem Nút Trên Tinh Đồ →"))}</button>
-          <a class="btn btn-sm" href="${S.esc(S.codexUrl("arts", a.id))}">${S.esc(S.t("Inspect in Combat Codex →", "Xem trong Bách Khoa Chiêu Thức →"))}</a>
+          <a class="btn btn-sm" href="${S.esc(artUrl)}" ${etAttrs("art", a.id)}>${S.esc(S.t("Inspect in Combat Codex →", "Xem trong Bách Khoa Chiêu Thức →"))}</a>
         </div>
       </article>`;
     }).join("");
@@ -2501,25 +2555,29 @@
           const rTxt = rMeta ? `${S.realmName(p.realm)} · ${S.realmStageName(p.realm, p.stage)}` : p.realm;
           const statusBadge = p.held
             ? `<span class="badge status-live">${S.esc(S.t("Active Way", "Đang Tu"))}</span>`
-            : `<span class="badge status-soon" title="${S.esc(formatTrigger(p.trigger || ""))}">${S.esc(S.t("Scripted Awakening", "Cơ Duyên Thức Tỉnh"))}</span>`;
-          return `<a class="pract-card" href="${S.esc(S.charUrl(p.id))}">
-            <div class="pract-portrait">
+            : `<span class="badge status-soon" aria-label="${S.esc(formatTrigger(p.trigger || ""))}">${S.esc(S.t("Scripted Awakening", "Cơ Duyên Thức Tỉnh"))}</span>`;
+          const charHref = S.charUrl(p.id);
+          const sectHtml = p.sectId
+            ? `<a class="pract-sect-pill" href="${S.esc(S.sectUrl(p.sectId))}" ${etAttrs("sect", p.sectId)}>${S.esc(p.sect)}</a>`
+            : (p.sect ? `<span>${S.esc(p.sect)}</span>` : "");
+          return `<article class="pract-card" data-char-href="${S.esc(charHref)}" ${etAttrs("char", p.id, { link: true })}>
+            <a class="pract-portrait" href="${S.esc(charHref)}" ${etAttrs("char", p.id)}>
               ${p.portrait ? `<img src="${S.esc(S.mediaUrl(p.portrait))}" alt="${S.esc(p.name)}" loading="lazy">` : ""}
-            </div>
+            </a>
             <div class="pract-info">
               <div class="pract-name-row">
-                <span class="pract-name">${S.esc(p.name)}</span>
+                <a class="pract-name pract-name-link" href="${S.esc(charHref)}" ${etAttrs("char", p.id)}>${S.esc(p.name)}</a>
                 ${p.han ? `<span class="pract-han">${S.esc(p.han)}</span>` : ""}
               </div>
               <div class="badge-row" style="margin-bottom:2px">
                 <span class="badge realm-${rIdx}">${S.esc(rTxt)}</span>
                 ${statusBadge}
               </div>
-              <div class="pract-sub">${S.esc(p.sect)}${p.power ? ` · <strong>${S.esc(S.fmtPower(p.power))}</strong>` : ""}</div>
+              <div class="pract-sub">${sectHtml}${p.power ? `<span>· <strong>${S.esc(S.fmtPower(p.power))}</strong></span>` : ""}</div>
               ${p.facet ? `<div class="pract-facet">${S.esc(S.t("Facet: ", "Nhánh: ") + p.facet)}</div>` : ""}
               ${!p.held && p.trigger ? `<div class="pract-sub" style="font-size:10.5px;color:var(--text-dim)">${S.esc(S.t("Awakens: ", "Thức tỉnh: ") + formatTrigger(p.trigger))}</div>` : ""}
             </div>
-          </a>`;
+          </article>`;
         }).join("")}
       </div>
     `;
@@ -3152,9 +3210,16 @@
 
     const jumpEl = e.target.closest("[data-jump-way]");
     if (jumpEl) {
+      if (ET && typeof ET.hide === "function") ET.hide();
       const targetWid = jumpEl.dataset.jumpWay;
       const targetNode = jumpEl.dataset.jumpNode != null ? Number(jumpEl.dataset.jumpNode) : null;
       openInspector(targetWid, { tab: "graph", node: targetNode, centerOnNode: targetNode != null, pushHash: true });
+      return;
+    }
+
+    const practCard = !e.target.closest("a[href]") ? e.target.closest(".pract-card[data-char-href]") : null;
+    if (practCard) {
+      window.location.href = practCard.dataset.charHref;
       return;
     }
 

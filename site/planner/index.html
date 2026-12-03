@@ -384,9 +384,91 @@
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  cursor: pointer;
 }
-.root-cell-name { font-weight: 600; font-size: 12.5px; display: flex; align-items: center; gap: 5px; }
+.root-cell-name {
+  font-weight: 600;
+  font-size: 12.5px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.entity-inline-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.select-with-info {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.select-with-info .pob-select {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.entity-preview-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--inset);
+  border: 1px solid var(--border);
+  font-size: 11.5px;
+}
+.talisman-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 8px;
+  transition: border-color 0.12s, background 0.12s;
+}
+.talisman-row:hover {
+  border-color: var(--brass-border);
+  background: var(--card-hover);
+}
+.talisman-row.is-active {
+  border-color: var(--brass-dim);
+}
+.talisman-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  flex: 1 1 auto;
+  min-width: 0;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.talisman-label:hover { color: var(--text); }
+.talisman-label input { accent-color: var(--brass); cursor: pointer; margin-top: 2px; flex-shrink: 0; }
+.loaded-cast-badge {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  margin-bottom: 8px;
+  border-radius: 7px;
+  background: var(--panel);
+  border: 1px solid var(--brass-border);
+}
+.chip-tag .entity-info-btn {
+  width: 17px;
+  height: 17px;
+  font-size: 10px;
+  border-radius: 999px;
+}
 
 /* Thiên Phú Sliders */
 .tp-grid {
@@ -919,6 +1001,7 @@
 
 <script src="../assets/config.js"></script>
 <script src="../assets/shell.js"></script>
+<script src="../assets/entity_tooltip.js"></script>
 <script src="../data/site_meta.js"></script>
 <script src="../data/planner.data.js"></script>
 <script src="../data/codex.data.js"></script>
@@ -932,11 +1015,34 @@
 
   const S = window.SiteShell;
   const PE = window.PlannerEngine;
+  const ET = window.EntityTooltip;
   S.init({
     pageId: "planner",
     titleEn: "Build Planner",
     titleVi: "Phối Đồ & Phân Tích"
   });
+
+  function etAttrs(type, id, extra) {
+    return ET && id != null && id !== "" ? ET.attrs(type, id, extra) : "";
+  }
+
+  function etInfoBtn(type, id, opts) {
+    if (!ET || id == null || id === "") return "";
+    const o = Object.assign({ target: "_blank" }, opts || {});
+    const html = ET.infoBtnHtml(type, id, o);
+    return html ? html.replace(/^<a /, '<a onclick="event.stopPropagation()" ') : "";
+  }
+
+  function etLink(type, id, labelHtml, opts) {
+    if (!ET || id == null || id === "") return labelHtml || "";
+    const o = Object.assign({ target: "_blank" }, opts || {});
+    const html = ET.linkHtml(type, id, labelHtml, o);
+    return html ? html.replace(/^<a /, '<a onclick="event.stopPropagation()" ') : (labelHtml || "");
+  }
+
+  function hideEntityTooltip() {
+    if (ET && typeof ET.hide === "function") ET.hide();
+  }
 
   const catalog = PE.createCatalog(
     window.PLANNER_DATA,
@@ -1328,6 +1434,13 @@
     } else {
       avatarEl.textContent = "籌";
     }
+    if (UI.build.castId) {
+      avatarEl.setAttribute("data-entity-type", "char");
+      avatarEl.setAttribute("data-entity-id", UI.build.castId);
+    } else {
+      avatarEl.removeAttribute("data-entity-type");
+      avatarEl.removeAttribute("data-entity-id");
+    }
 
     const rBadge = document.getElementById("topRealmBadge");
     rBadge.className = `badge realm-${UI.build.realm}`;
@@ -1360,6 +1473,12 @@
       ? `<span style="color:var(--crimson);font-weight:700">${esc(t("Dry in", "Cạn sau"))} ${fmtDec(sum.timeToDry, 1)}s</span>`
       : `<span style="color:var(--jade);font-weight:600">${esc(t("Infinite Sustain", "Linh Lực Bền Vững"))}</span>`;
 
+    const duelTip = t(
+      "Cultivation duels are 30–60s sustain fights: active Wards absorb ~80–90% of raw hit damage until Linh Lực runs dry.",
+      "Đấu pháp tu tiên là trận bền bỉ 30–60 giây: Hộ Thân Pháp Tráo hấp thụ ~80–90% sát thương gốc cho tới khi cạn Linh Lực."
+    );
+    const tMitDisp = Math.max(0, sum.targetMitPct || 0);
+
     document.getElementById("leftSummaryHost").innerHTML = `
       <div class="pob-card">
         <div class="pob-card-head">
@@ -1368,33 +1487,36 @@
         </div>
 
         <div class="kpi-hero">
-          <div class="kpi-box wide">
+          <div class="kpi-box wide" title="${esc(duelTip)}">
             <div class="kpi-lbl">
-              <span>${esc(t("Total Effective DPS", "Tổng DPS Hiệu Dụng"))}</span>
+              <span>${esc(t("Effective DPS (Post-Ward)", "DPS Hiệu Dụng (Sau Tráo)"))} <span style="opacity:0.75;cursor:help" title="${esc(duelTip)}">ⓘ</span></span>
               ${snapDiff ? deltaBadge(snapDiff.dpsPct, "", false, true) : ""}
             </div>
             <div class="kpi-val">${esc(fmtCompact(sum.totalDps))} <span style="font-size:11px;color:var(--text-dim);font-weight:500">/s</span></div>
+            <div class="kpi-sub" style="color:var(--text-muted);font-weight:600">
+              <span>${esc(t("Raw DPS", "DPS Gốc (Trước Tráo)"))}: <strong class="tabular" style="color:var(--text)">${esc(fmtCompact(sum.rawTotalDps || 0))}/s</strong> · ${esc(t("Target Ward", "Kháng Tráo"))} <strong class="tabular" style="color:var(--amber)">-${fmtDec(tMitDisp, 0)}%</strong></span>
+            </div>
             <div class="kpi-sub">
               <span>${esc(t("Arts", "Chiêu"))} ${esc(fmtCompact(sum.artsDps))} · ${esc(t("Basic", "Thường"))} ${esc(fmtCompact(sum.basicDps))}${sum.dotDps > 0.1 ? ` · DoT ${esc(fmtCompact(sum.dotDps))}` : ""}${sum.companionDps > 0.1 ? ` · ${esc(t("Comp", "Thú"))} ${esc(fmtCompact(sum.companionDps))}` : ""}</span>
             </div>
           </div>
 
-          <div class="kpi-box">
+          <div class="kpi-box" title="${esc(t("Post-Ward effective hit vs pre-Ward raw hit on your primary combat art.", "Sát thương hiệu dụng sau Tráo so với sát thương gốc trước Tráo của chiêu chủ lực."))}">
             <div class="kpi-lbl">
-              <span>${esc(t("Single-Hit", "Một Đòn"))}</span>
+              <span>${esc(t("Eff. Single-Hit", "Đòn Hiệu Dụng"))}</span>
               ${snapDiff ? deltaBadge(snapDiff.singleHitPct, "", false, true) : ""}
             </div>
             <div class="kpi-val sm">${esc(fmtCompact(sum.singleHit))}</div>
-            <div class="kpi-sub"><span>${esc(t("Burst", "Bạo"))}: ${esc(fmtCompact(sum.critBurst))}</span></div>
+            <div class="kpi-sub"><span>${esc(t("Raw", "Gốc"))}: ${esc(fmtCompact(sum.rawSingleHit || 0))} · ${esc(t("Burst", "Bạo"))}: ${esc(fmtCompact(sum.critBurst))}</span></div>
           </div>
 
-          <div class="kpi-box">
+          <div class="kpi-box" title="${esc(duelTip)}">
             <div class="kpi-lbl">
-              <span>${esc(t("Effective HP", "Máu Hiệu Dụng"))}</span>
+              <span>${esc(t("HP / EHP · TTK", "HP / EHP · Hạ Gục"))}</span>
               ${snapDiff ? deltaBadge(snapDiff.ehpPct, "", false, true) : ""}
             </div>
             <div class="kpi-val sm azure">${esc(fmtCompact(sum.ehp))}</div>
-            <div class="kpi-sub"><span>HP ${esc(fmtCompact(sum.hpMax))} · ${fmtDec(sum.mitPct, 0)}%</span></div>
+            <div class="kpi-sub"><span>HP ${esc(fmtCompact(sum.hpMax))} · ${esc(t("TTK", "Hạ"))} ${fmtDec(Math.min(999, sum.ttKill), 1)}s</span></div>
           </div>
 
           <div class="kpi-box wide ${dryWarn ? "warn" : "good"}">
@@ -1466,8 +1588,8 @@
             <span class="stat-kv-k">${esc(t("EHP vs Target", "EHP so Mục Tiêu"))}</span>
             <span class="stat-kv-v">${fmtDec(sum.ehpVsTargetRatio, 2)}×</span>
           </div>
-          <div class="stat-kv">
-            <span class="stat-kv-k">${esc(t("Est. TTK / TTD", "Hạ Gục / Trụ Đòn"))}</span>
+          <div class="stat-kv" title="${esc(duelTip)}">
+            <span class="stat-kv-k">${esc(t("Est. TTK / TTD", "Hạ Gục / Trụ Đòn"))} <span style="opacity:0.7;cursor:help">ⓘ</span></span>
             <span class="stat-kv-v">${fmtDec(Math.min(999, sum.ttKill), 1)}s / ${fmtDec(Math.min(999, sum.ttDie), 1)}s</span>
           </div>
         </div>
@@ -1767,6 +1889,7 @@
     `).join("");
     bar.querySelectorAll("[data-tab]").forEach((btn) => {
       btn.addEventListener("click", () => {
+        hideEntityTooltip();
         UI.activeTab = btn.dataset.tab;
         renderTabsBar();
         renderActiveTab();
@@ -1840,15 +1963,19 @@
               const val = isVar ? (b.root.variants[eid] || 0) : (b.root.elements[eid] || 0);
               const owned = val > 0;
               const roadP = r.character.roadPurity[eid] || 0;
-              return `<div class="root-cell${owned ? " owned" : ""}" style="--el-col:${em.color}" data-root-cell="${eid}">
-                <label class="root-cell-head">
-                  <span class="root-cell-name">
+              const rootSub = owned ? `${t("Purity", "Thuần Độ")} ${val}${roadP > 0 ? ` (+${roadP.toFixed(0)})` : ""}` : "";
+              return `<div class="root-cell${owned ? " owned" : ""}" style="--el-col:${em.color}" data-root-cell="${eid}" ${etAttrs("root", eid, rootSub)}>
+                <div class="root-cell-head">
+                  <label class="root-cell-name">
                     <input type="checkbox" data-root-toggle="${eid}" data-is-var="${isVar ? 1 : 0}"${owned ? " checked" : ""} style="accent-color:${em.color}">
                     <span style="font-family:var(--font-han);color:${em.color}">${esc(em.han)}</span>
                     <span>${esc(S.lang() === "vi" ? em.vi : em.en)}</span>
+                  </label>
+                  <span class="entity-inline-actions">
+                    <span class="tabular" style="font-size:11.5px;color:${owned ? em.color : "var(--text-dim)"}">${owned ? val : "—"}${roadP > 0 ? `+${roadP.toFixed(0)}` : ""}</span>
+                    ${etInfoBtn("root", eid)}
                   </span>
-                  <span class="tabular" style="font-size:11.5px;color:${owned ? em.color : "var(--text-dim)"}">${owned ? val : "—"}${roadP > 0 ? `+${roadP.toFixed(0)}` : ""}</span>
-                </label>
+                </div>
                 ${owned ? `<input class="pob-slider" type="range" min="10" max="100" step="1" value="${val}" data-root-slider="${eid}" data-is-var="${isVar ? 1 : 0}">` : ""}
               </div>`;
             }).join("")}
@@ -1884,19 +2011,29 @@
           <div class="pob-card">
             <div class="pob-card-head">
               <div class="pob-card-title">${esc(t("Destiny Perk (Thiên Mệnh)", "Thiên Mệnh / Cơ Duyên"))}</div>
+              ${(() => {
+                const activePerk = b.perk ? (RULES.perks || []).find((pk) => pk.id === b.perk) : null;
+                return activePerk
+                  ? `<span class="entity-inline-actions"><span class="badge status-live" ${etAttrs("perk", activePerk.id)}>${esc(activePerk.name)}</span>${etInfoBtn("perk", activePerk.id)}</span>`
+                  : "";
+              })()}
             </div>
             <div class="picker-list" id="ovPerkList" style="max-height:290px">
               <div class="picker-row${!b.perk ? " is-active" : ""}" data-perk="">
                 <div class="picker-main"><div><div class="picker-title">${esc(t("None", "Không chọn"))}</div><div class="picker-sub">${esc(t("Baseline cultivator without birth perk", "Tu sĩ bình thường không có Thiên Mệnh"))}</div></div></div>
               </div>
               ${(RULES.perks || []).map((pk) => `
-                <div class="picker-row${b.perk === pk.id ? " is-active" : ""}" data-perk="${esc(pk.id)}">
+                <div class="picker-row${b.perk === pk.id ? " is-active" : ""}" data-perk="${esc(pk.id)}" ${etAttrs("perk", pk.id)}>
                   <div class="picker-main">
-                    <div>
+                    <div style="min-width:0">
                       <div class="picker-title">${esc(pk.name)}</div>
                       <div class="picker-sub">${esc(pk.desc)}</div>
                     </div>
                   </div>
+                  <span class="entity-inline-actions">
+                    ${b.perk === pk.id ? `<span class="badge status-live">✓</span>` : ""}
+                    ${etInfoBtn("perk", pk.id)}
+                  </span>
                 </div>
               `).join("")}
             </div>
@@ -1913,7 +2050,7 @@
                 const tier = typeof tr === "object" && tr.tier ? ` T${tr.tier}` : "";
                 const trObj = catalog.traitsById.get(tid);
                 const trLabel = S.capFirst(trObj ? bi(trObj.name, formatKeyLabel(tid)) : formatKeyLabel(tid));
-                return `<span class="chip-tag">${esc(trLabel)}${esc(tier)}<button type="button" data-rm-trait="${i}">&times;</button></span>`;
+                return `<span class="chip-tag" ${etAttrs("trait", tid, tier ? tier.trim() : "")}><span>${esc(trLabel)}${esc(tier)}</span>${etInfoBtn("trait", tid)}<button type="button" data-rm-trait="${i}" aria-label="${esc(t("Remove", "Gỡ"))}">&times;</button></span>`;
               }).join("") : `<span style="font-size:11.5px;color:var(--text-dim)">${esc(t("No traits selected.", "Chưa chọn đặc tính nào."))}</span>`}
             </div>
             <div style="display:flex;gap:6px;margin-bottom:7px">
@@ -1926,7 +2063,7 @@
             <div class="picker-list" id="ovTraitPicker" style="max-height:220px">
               ${traitsFiltered.map((tr) => {
                 const act = activeTraitIds.has(tr.id);
-                return `<div class="picker-row${act ? " is-active" : ""}" data-add-trait="${esc(tr.id)}" data-trait-cat="${esc(tr.category)}">
+                return `<div class="picker-row${act ? " is-active" : ""}" data-add-trait="${esc(tr.id)}" data-trait-cat="${esc(tr.category)}" ${etAttrs("trait", tr.id)}>
                   <div class="picker-main">
                     ${tr.icon ? `<img class="item-icon-xs" loading="lazy" src="${esc(S.mediaUrl(tr.icon))}" alt="">` : ""}
                     <div style="min-width:0">
@@ -1934,7 +2071,10 @@
                       <div class="picker-sub">${esc(formatTraitCat(tr.category))}</div>
                     </div>
                   </div>
-                  <span class="badge">${act ? "✓" : "+"}</span>
+                  <span class="entity-inline-actions">
+                    ${etInfoBtn("trait", tr.id)}
+                    <span class="badge">${act ? "✓" : "+"}</span>
+                  </span>
                 </div>`;
               }).join("")}
             </div>
@@ -1992,7 +2132,8 @@
         showHoverDiff(row.querySelector(".picker-title").textContent, cand);
       });
       row.addEventListener("mouseleave", clearHoverDiff);
-      row.addEventListener("click", () => {
+      row.addEventListener("click", (e) => {
+        if (e.target.closest(".entity-info-btn, .entity-ref-link")) return;
         UI.build.perk = pid;
         recomputeAndRender();
       });
@@ -2025,7 +2166,8 @@
         showHoverDiff(row.querySelector(".picker-title").textContent, cand);
       });
       row.addEventListener("mouseleave", clearHoverDiff);
-      row.addEventListener("click", () => {
+      row.addEventListener("click", (e) => {
+        if (e.target.closest(".entity-info-btn, .entity-ref-link")) return;
         const idx = UI.build.traits.findIndex((x) => (typeof x === "string" ? x : x.id) === tid);
         if (idx >= 0) UI.build.traits.splice(idx, 1);
         else UI.build.traits.push(isTal ? { id: tid, tier: 2 } : tid);
@@ -2114,8 +2256,9 @@
                   <th>${esc(t("Combat Art", "Chiêu Thức"))}</th>
                   <th class="num-col" title="${esc(t("Combat Art Power Coefficient", "Hệ Số Sát Thương Chiêu Thức"))}">${esc(t("Art Coeff.", "Hệ Số Chiêu"))}</th>
                   <th class="num-col">CD</th>
-                  <th class="num-col">${esc(t("Avg Hit", "TB Đòn"))}</th>
-                  <th class="num-col">DPS</th>
+                  <th class="num-col" title="${esc(t("Pre-Ward, pre-Block average hit damage", "Sát thương trung bình trước Hộ Thân Tráo và Đỡ Đòn"))}">${esc(t("Raw Hit", "Đòn Gốc"))}</th>
+                  <th class="num-col" title="${esc(t("Post-Ward, post-Block effective hit damage against active target", "Sát thương hiệu dụng sau Tráo và Đỡ Đòn trước mục tiêu hiện tại"))}">${esc(t("Eff. Hit", "Sau Tráo"))}</th>
+                  <th class="num-col" title="${esc(t("Effective post-Ward DPS including DoT", "DPS hiệu dụng sau Tráo gồm cả sát thương theo thời gian"))}">${esc(t("Eff. DPS", "DPS Thực"))}</th>
                   <th class="num-col">Qi/s</th>
                   <th></th>
                 </tr>
@@ -2126,31 +2269,42 @@
                   const ac = artCalcById.get(entry.id);
                   const isPri = b.primaryArtId === entry.id;
                   const em = def && def.element ? S.ELEMENT_META[def.element] : null;
+                  const hasDmg = ac && ac.cArt > 0;
+                  const artMitTip = ac
+                    ? t(
+                        `Raw DPS: ${fmtCompact((ac.rawDps || 0) + (ac.rawDotDps || 0))}/s · Target Ward -${fmtDec(Math.max(0, (1 - ac.targetMit) * 100), 0)}%`,
+                        `DPS Gốc: ${fmtCompact((ac.rawDps || 0) + (ac.rawDotDps || 0))}/s · Kháng Tráo -${fmtDec(Math.max(0, (1 - ac.targetMit) * 100), 0)}%`
+                      )
+                    : "";
                   return `<tr>
                     <td style="white-space:nowrap">
                       <input type="checkbox" data-art-en="${idx}"${entry.enabled ? " checked" : ""} style="accent-color:var(--brass)">
                       <button type="button" class="btn btn-xs btn-ghost" data-art-pri="${esc(entry.id)}" title="${esc(t("Set Primary Art", "Đặt làm Chiêu Chủ Lực"))}" style="color:${isPri ? "var(--brass)" : "var(--text-dim)"}">${isPri ? "★" : "☆"}</button>
                     </td>
                     <td>
-                      <div style="display:flex;align-items:center;gap:7px">
-                        ${def && def.icon ? `<img class="item-icon-xs" loading="lazy" src="${esc(S.mediaUrl(def.icon))}" alt="">` : ""}
-                        <div>
-                          <div style="font-weight:600">${esc(def ? bi(def.name, entry.id) : entry.id)}</div>
-                          <div style="font-size:10.5px;color:var(--text-dim)">
-                            ${em ? `<span style="color:${em.color}">${esc(em.han)} ${esc(S.lang() === "vi" ? em.vi : em.en)}</span>` : "Phys"}
-                            ${ac && ac.nodeBonus ? ` · <span style="color:var(--jade)">${esc(ac.nodeBonus)}</span>` : ""}
+                      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px" ${etAttrs("art", entry.id)}>
+                        <div style="display:flex;align-items:center;gap:7px;min-width:0">
+                          ${def && def.icon ? `<img class="item-icon-xs" loading="lazy" src="${esc(S.mediaUrl(def.icon))}" alt="">` : ""}
+                          <div style="min-width:0">
+                            <div style="font-weight:600">${esc(def ? bi(def.name, entry.id) : entry.id)}</div>
+                            <div style="font-size:10.5px;color:var(--text-dim)">
+                              ${em ? `<span style="color:${em.color}">${esc(em.han)} ${esc(S.lang() === "vi" ? em.vi : em.en)}</span>` : "Phys"}
+                              ${ac && ac.nodeBonus ? ` · <span style="color:var(--jade)">${esc(ac.nodeBonus)}</span>` : ""}
+                            </div>
                           </div>
                         </div>
+                        ${etInfoBtn("art", entry.id)}
                       </div>
                     </td>
                     <td class="num-col">${def ? fmtDec(def.c_art || 0, 2) : "—"}</td>
                     <td class="num-col">${ac ? fmtDec(ac.effCd, 2) + "s" : "—"}</td>
-                    <td class="num-col">${ac ? esc(fmtCompact(ac.effAvgHit)) : "—"}</td>
-                    <td class="num-col" style="color:var(--brass);font-weight:700">${ac ? esc(fmtCompact(ac.dps + ac.dotDps)) : "0"}</td>
+                    <td class="num-col" style="color:var(--text-muted)">${hasDmg ? esc(fmtCompact(ac.rawAvgHit)) : "—"}</td>
+                    <td class="num-col">${hasDmg ? esc(fmtCompact(ac.effAvgHit)) : "—"}</td>
+                    <td class="num-col" style="color:var(--brass);font-weight:700" title="${esc(artMitTip)}">${ac ? esc(fmtCompact(ac.dps + ac.dotDps)) : "0"}</td>
                     <td class="num-col" style="color:var(--azure)">${ac ? fmtDec(ac.qiPerSec, 1) : "0"}</td>
                     <td><button type="button" class="btn btn-xs btn-ghost" data-art-rm="${idx}">&times;</button></td>
                   </tr>`;
-                }).join("") : `<tr><td colspan="8" style="text-align:center;color:var(--text-dim);padding:16px">${esc(t("No arts slotted (evaluating Realm Typical fallback kit). Pick any art below!", "Chưa gắn chiêu (đang tính theo bộ mẫu cảnh giới). Chọn chiêu bên dưới!"))}</td></tr>`}
+                }).join("") : `<tr><td colspan="9" style="text-align:center;color:var(--text-dim);padding:16px">${esc(t("No arts slotted (evaluating Realm Typical fallback kit). Pick any art below!", "Chưa gắn chiêu (đang tính theo bộ mẫu cảnh giới). Chọn chiêu bên dưới!"))}</td></tr>`}
               </tbody>
             </table>
           </div>
@@ -2178,7 +2332,7 @@
                 const em = a.element ? S.ELEMENT_META[a.element] : null;
                 const has = slottedIds.has(a.id);
                 const tagsStr = (a.tags || []).slice(0, 3).map(formatKeyLabel).join(", ");
-                return `<div class="picker-row${has ? " is-active" : ""}" data-pick-art="${esc(a.id)}">
+                return `<div class="picker-row${has ? " is-active" : ""}" data-pick-art="${esc(a.id)}" ${etAttrs("art", a.id)}>
                   <div class="picker-main">
                     ${a.icon ? `<img class="item-icon-xs" loading="lazy" src="${esc(S.mediaUrl(a.icon))}" alt="">` : ""}
                     <div style="min-width:0">
@@ -2188,7 +2342,10 @@
                       </div>
                     </div>
                   </div>
-                  <span class="badge">${has ? "✓" : "+"}</span>
+                  <span class="entity-inline-actions">
+                    ${etInfoBtn("art", a.id)}
+                    <span class="badge">${has ? "✓" : "+"}</span>
+                  </span>
                 </div>`;
               }).join("")}
             </div>
@@ -2200,15 +2357,22 @@
               ${r.diagram ? `<span class="badge">S = ×${fmtDec(r.diagram.S, 2)} · -${fmtDec(r.diagram.reserved * 100, 1)}% Qi</span>` : ""}
             </div>
             <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap">
-              <select id="diagSelect" class="pob-select" style="flex:1">
-                <option value="">${esc(t("None (Plain Art Slots)", "Không dùng Trận Đồ"))}</option>
-                ${catalog.diagramsList.map((dg) => `<option value="${esc(dg.id)}"${b.diagram.id === dg.id ? " selected" : ""}>[G${dg.grade}] ${esc(bi(dg.name, dg.id))}</option>`).join("")}
-              </select>
+              <div class="select-with-info" style="flex:1 1 200px" ${curDg ? etAttrs("diagram", curDg.id, `Lv ${b.diagram.level || 1}/${curDg.max_level || 3}`) : ""}>
+                <select id="diagSelect" class="pob-select">
+                  <option value="">${esc(t("None (Plain Art Slots)", "Không dùng Trận Đồ"))}</option>
+                  ${catalog.diagramsList.map((dg) => `<option value="${esc(dg.id)}"${b.diagram.id === dg.id ? " selected" : ""}>[G${dg.grade}] ${esc(bi(dg.name, dg.id))}</option>`).join("")}
+                </select>
+                ${curDg ? etInfoBtn("diagram", curDg.id) : ""}
+              </div>
               ${curDg ? `<label style="display:flex;align-items:center;gap:6px;font-size:12px"><span>Lv</span><input id="diagLevel" class="pob-input tabular" type="number" min="1" max="${curDg.max_level || 3}" value="${b.diagram.level || 1}" style="width:52px"></label>` : ""}
             </div>
-            <div class="diagram-svg-box">${renderDiagramSvg(curDg, b.diagram.level || 1)}</div>
+            <div class="diagram-svg-box" ${curDg ? etAttrs("diagram", curDg.id, `Lv ${b.diagram.level || 1}/${curDg.max_level || 3}`) : ""}>${renderDiagramSvg(curDg, b.diagram.level || 1)}</div>
             ${curDg ? `
-              <div style="font-size:11.5px;color:var(--text-muted);margin-top:8px">${esc(curDg.idea || "")}</div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px">
+                <strong style="font-size:12.5px;color:var(--brass)" ${etAttrs("diagram", curDg.id)}>${etLink("diagram", curDg.id, esc(bi(curDg.name, curDg.id)), { arrow: true })}</strong>
+                <span class="badge">G${curDg.grade} · Lv ${b.diagram.level || 1}/${curDg.max_level || 3}</span>
+              </div>
+              <div style="font-size:11.5px;color:var(--text-muted);margin-top:4px">${esc(curDg.idea || "")}</div>
               <div class="stat-kv-list" style="margin-top:6px">
                 ${(r.diagram ? r.diagram.openNodes : []).map((nd, i) => `
                   <div class="stat-kv">
@@ -2271,7 +2435,8 @@
         showHoverDiff(row.querySelector(".picker-title").textContent, cand);
       });
       row.addEventListener("mouseleave", clearHoverDiff);
-      row.addEventListener("click", () => {
+      row.addEventListener("click", (e) => {
+        if (e.target.closest(".entity-info-btn, .entity-ref-link")) return;
         const idx = UI.build.arts.findIndex((x) => x.id === aid);
         if (idx >= 0) UI.build.arts.splice(idx, 1);
         else {
@@ -2361,13 +2526,15 @@
               const sel = UI.selectedGearSlot === sd.key;
               const nd = it && it.kind === "named" ? catalog.namedById.get(it.id) : null;
               const icon = nd ? nd.icon : (it && catalog.basesById.get(it.base)?.icon);
+              const etType = it ? (it.kind === "named" ? "item" : "base") : "";
+              const etId = it ? (it.kind === "named" ? it.id : it.base) : "";
               return `<div class="gear-slot${sel ? " selected" : ""}" data-select-slot="${sd.key}">
                 <div class="gear-slot-top">
                   <span>${esc(t(sd.labelEn, sd.labelVi))}</span>
-                  ${it ? `<button type="button" class="btn btn-xs btn-ghost" data-unequip="${it.idx}" title="Remove">&times;</button>` : ""}
+                  ${it ? `<span class="entity-inline-actions">${etInfoBtn(etType, etId)}<button type="button" class="btn btn-xs btn-ghost" data-unequip="${it.idx}" aria-label="${esc(t("Remove", "Gỡ"))}">&times;</button></span>` : ""}
                 </div>
                 ${it ? `
-                  <div class="gear-item-row">
+                  <div class="gear-item-row" ${etAttrs(etType, etId)}>
                     ${icon ? `<img class="item-icon-sm" loading="lazy" src="${esc(S.mediaUrl(icon))}" alt="">` : ""}
                     <div style="min-width:0">
                       <div class="picker-title">${esc(nd ? bi(nd.name, it.name) : it.name)}</div>
@@ -2382,12 +2549,14 @@
               const nd = it.kind === "named" ? catalog.namedById.get(it.id) : null;
               const icon = nd ? nd.icon : (catalog.basesById.get(it.base)?.icon);
               const isOver = !it.active;
+              const etType = it.kind === "named" ? "item" : "base";
+              const etId = it.kind === "named" ? it.id : it.base;
               return `<div class="gear-slot${isOver ? " overflow" : ""}" data-select-slot="extra">
                 <div class="gear-slot-top">
                   <span>${esc(isOver ? t("OVERFLOW (Inactive)", "QUÁ TẢI (Không kích)") : `${t("Extra Slot", "Ô Phụ")} #${ei + 1}`)}</span>
-                  <button type="button" class="btn btn-xs btn-ghost" data-unequip="${it.idx}">&times;</button>
+                  <span class="entity-inline-actions">${etInfoBtn(etType, etId)}<button type="button" class="btn btn-xs btn-ghost" data-unequip="${it.idx}" aria-label="${esc(t("Remove", "Gỡ"))}">&times;</button></span>
                 </div>
-                <div class="gear-item-row">
+                <div class="gear-item-row" ${etAttrs(etType, etId)}>
                   ${icon ? `<img class="item-icon-sm" loading="lazy" src="${esc(S.mediaUrl(icon))}" alt="">` : ""}
                   <div style="min-width:0">
                     <div class="picker-title">${esc(nd ? bi(nd.name, it.name) : it.name)}</div>
@@ -2414,8 +2583,11 @@
               ${r.gear.activeSets.map((st) => `
                 <div style="background:var(--panel);border:1px solid ${st.equippedCount >= 2 ? "var(--brass-border)" : "var(--border)"};border-radius:7px;padding:8px 10px">
                   <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-                    <strong style="color:var(--brass)">${esc(bi(st.name, st.id))}</strong>
-                    <span class="badge ${st.equippedCount >= st.totalPieces ? "status-live" : ""}">${st.equippedCount}/${st.totalPieces}</span>
+                    <strong style="color:var(--brass)" ${etAttrs("set", st.id)}>${etLink("set", st.id, esc(bi(st.name, st.id)), { arrow: false })}</strong>
+                    <span class="entity-inline-actions">
+                      <span class="badge ${st.equippedCount >= st.totalPieces ? "status-live" : ""}">${st.equippedCount}/${st.totalPieces}</span>
+                      ${etInfoBtn("set", st.id)}
+                    </span>
                   </div>
                   <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px">
                     ${st.pieces.map((pc) => {
@@ -2423,18 +2595,24 @@
                       const worn = st.equippedIds.includes(pid);
                       const pName = typeof pc === "string" ? pid : bi(pc.name, pid);
                       return worn
-                        ? `<span class="badge status-live">✓ ${esc(pName)}</span>`
-                        : `<button type="button" class="btn btn-xs" data-equip-set-piece="${esc(pid)}">+ ${esc(pName)}</button>`;
+                        ? `<span class="badge status-live" ${etAttrs("item", pid)}>✓ ${esc(pName)}</span>`
+                        : `<button type="button" class="btn btn-xs" data-equip-set-piece="${esc(pid)}" ${etAttrs("item", pid)}>+ ${esc(pName)}</button>`;
                     }).join("")}
                   </div>
                   <div style="margin-top:6px;display:flex;flex-direction:column;gap:3px;font-size:11.5px">
-                    ${st.bonuses.map((bn) => `
+                    ${st.bonuses.map((bn) => {
+                      const efKey = bn.effect
+                        ? (typeof bn.effect === "string"
+                            ? bn.effect
+                            : (typeof bn.effect.name === "object" ? (bn.effect.name.en || bn.effect.name.vi || "") : (bn.effect.name || "")))
+                        : "";
+                      return `
                       <div style="color:${bn.unlocked ? "var(--jade)" : "var(--text-dim)"}">
                         <strong>(${bn.pieces}/${st.totalPieces})</strong>
                         ${(bn.modifiers || []).map((m) => `${esc(formatStatKey(m.key))} ${m.value >= 0 ? "+" : ""}${m.value}`).join(", ")}
-                        ${bn.effect ? ` · ★ ${esc(typeof bn.effect === "string" ? bn.effect : bi(bn.effect.name))}` : ""}
-                      </div>
-                    `).join("")}
+                        ${bn.effect ? ` · <span style="cursor:help" ${etAttrs("effect", efKey)}>★ ${esc(typeof bn.effect === "string" ? bn.effect : bi(bn.effect.name))}</span>` : ""}
+                      </div>`;
+                    }).join("")}
                   </div>
                 </div>
               `).join("")}
@@ -2472,33 +2650,54 @@
                 const modPreview = (it.modifiers || []).slice(0, 3).map((m) => `${formatStatKey(m.key)} ${m.value > 0 ? "+" : ""}${m.value}`).join(" · ");
                 const baseDef = it.base ? catalog.basesById.get(it.base) : null;
                 const roleOrBase = it.role ? formatGearRole(it.role) : (baseDef ? bi(baseDef.name, formatKeyLabel(it.base)) : formatKeyLabel(it.base));
-                return `<div class="picker-row" data-pick-named="${esc(it.id)}">
+                return `<div class="picker-row" data-pick-named="${esc(it.id)}" ${etAttrs("item", it.id)}>
                   <div class="picker-main">
                     ${it.icon ? `<img class="item-icon-sm" loading="lazy" src="${esc(S.mediaUrl(it.icon))}" alt="">` : ""}
                     <div style="min-width:0">
                       <div class="picker-title">
                         ${esc(bi(it.name, it.id))}
                         <span class="badge grade-${it.grade || 0}" style="margin-left:4px;font-size:10px">G${it.grade || 0}</span>
-                        ${sets.length ? `<span class="badge" style="font-size:10px;color:var(--brass)">${esc(t("Set", "Bộ"))}</span>` : ""}
+                        ${sets.length ? `<span class="badge" style="font-size:10px;color:var(--brass)" ${etAttrs("set", sets[0].id)}>${esc(t("Set", "Bộ"))}</span>` : ""}
                       </div>
                       <div class="picker-sub">
                         ${em ? `<span style="color:${em.color}">${esc(em.han)}</span> ` : ""}${esc(roleOrBase)}${modPreview ? ` · ${esc(modPreview)}` : ""}
                       </div>
                     </div>
                   </div>
-                  <span class="btn btn-xs">${esc(t("Equip", "Đeo"))}</span>
+                  <span class="entity-inline-actions">
+                    ${etInfoBtn("item", it.id)}
+                    <span class="btn btn-xs">${esc(t("Equip", "Đeo"))}</span>
+                  </span>
                 </div>`;
               }).join("")}
             </div>
           ` : `
+            ${(() => {
+              const draftBase = catalog.basesById.get(UI.customDraft.base);
+              return `
             <div class="two-col" id="customCraftBox">
               <div style="display:flex;flex-direction:column;gap:8px">
                 <label class="cfg-row"><span>${esc(t("Item Name", "Tên Pháp Bảo"))}</span><input id="ccName" class="pob-input" value="${esc(UI.customDraft.name)}" style="width:62%"></label>
-                <label class="cfg-row"><span>${esc(t("Base Type (22)", "Phôi (22 loại)"))}</span>
-                  <select id="ccBase" class="pob-select" style="width:62%">
-                    ${catalog.basesList.map((bs) => `<option value="${esc(bs.id)}"${UI.customDraft.base === bs.id ? " selected" : ""}>${esc(bs.name)} (ATK ${bs.attack} / DEF ${bs.defense})</option>`).join("")}
-                  </select>
-                </label>
+                <div class="cfg-row" ${etAttrs("base", UI.customDraft.base)}>
+                  <span>${esc(t("Base Type (22)", "Phôi (22 loại)"))}</span>
+                  <div class="select-with-info" style="width:62%">
+                    <select id="ccBase" class="pob-select">
+                      ${catalog.basesList.map((bs) => `<option value="${esc(bs.id)}"${UI.customDraft.base === bs.id ? " selected" : ""}>${esc(bs.name)} (ATK ${bs.attack} / DEF ${bs.defense})</option>`).join("")}
+                    </select>
+                    ${etInfoBtn("base", UI.customDraft.base)}
+                  </div>
+                </div>
+                ${draftBase ? `
+                  <div class="entity-preview-strip" ${etAttrs("base", draftBase.id)}>
+                    <div style="display:flex;align-items:center;gap:7px;min-width:0">
+                      ${draftBase.icon ? `<img class="item-icon-xs" loading="lazy" src="${esc(S.mediaUrl(draftBase.icon))}" alt="">` : ""}
+                      <div style="min-width:0">
+                        <div style="font-weight:600;color:var(--text)">${etLink("base", draftBase.id, esc(bi(draftBase.name, draftBase.id)), { arrow: false })}</div>
+                        <div style="font-size:10.5px;color:var(--text-muted)">${esc(formatGearRole(draftBase.role || ""))} · ATK ${draftBase.attack} / DEF ${draftBase.defense}</div>
+                      </div>
+                    </div>
+                  </div>
+                ` : ""}
                 <label class="cfg-row"><span>${esc(t("Realm Tier", "Phẩm Cấp Cảnh Giới"))}</span>
                   <select id="ccTier" class="pob-select" style="width:62%">
                     ${RULES.artifacts.tiers.map((tr, ti) => `<option value="${ti}"${UI.customDraft.tier === ti ? " selected" : ""}>T${ti} · ${esc(tr.name)} (×${tr.power_scale})</option>`).join("")}
@@ -2532,7 +2731,8 @@
                   <button type="button" class="btn btn-sm btn-brass" id="btnCraftEquip">${esc(t("Craft & Equip", "Luyện & Trang Bị"))}</button>
                 </div>
               </div>
-            </div>
+            </div>`;
+            })()}
           `}
         </div>
       </div>
@@ -2541,7 +2741,7 @@
     // Wire events
     host.querySelectorAll("[data-select-slot]").forEach((el) => {
       el.addEventListener("click", (e) => {
-        if (e.target.closest("[data-unequip]")) return;
+        if (e.target.closest("[data-unequip], .entity-info-btn, .entity-ref-link")) return;
         UI.selectedGearSlot = el.dataset.selectSlot;
         const sdef = slotDefs.find((x) => x.key === UI.selectedGearSlot);
         UI.gearRoleFilter = sdef ? sdef.role : "";
@@ -2593,7 +2793,8 @@
           showHoverDiff(row.querySelector(".picker-title").textContent, cand);
         });
         row.addEventListener("mouseleave", clearHoverDiff);
-        row.addEventListener("click", () => {
+        row.addEventListener("click", (e) => {
+          if (e.target.closest(".entity-info-btn, .entity-ref-link")) return;
           equipItemForSlot(UI.build, { kind: "named", id: iid });
           recomputeAndRender();
         });
@@ -2606,8 +2807,12 @@
         UI.customDraft.grade = Number(host.querySelector("#ccGrade").value);
         UI.customDraft.element = host.querySelector("#ccElement").value;
       };
-      ["#ccName", "#ccBase", "#ccTier", "#ccGrade", "#ccElement"].forEach((sel) => {
+      ["#ccName", "#ccTier", "#ccGrade", "#ccElement"].forEach((sel) => {
         host.querySelector(sel).addEventListener("change", syncDraft);
+      });
+      host.querySelector("#ccBase").addEventListener("change", () => {
+        syncDraft();
+        renderActiveTab();
       });
       host.querySelectorAll("[data-af-stat]").forEach((sel) => {
         sel.addEventListener("change", () => { UI.customDraft.affixes[Number(sel.dataset.afStat)].stat = sel.value; });
@@ -2657,6 +2862,8 @@
 
     const beast = b.companions.beast;
     const insect = b.companions.insect;
+    const beastFam = beast && beast.familyId ? catalog.beastFamiliesById.get(beast.familyId) : null;
+    const insectDef = insect && insect.speciesId ? catalog.insectsById.get(insect.speciesId) : null;
 
     host.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:12px">
@@ -2672,10 +2879,14 @@
                 : (td.harmony < 0.99 ? t("Overcoming ×" + td.harmony, "Tương Khắc ×" + td.harmony) : t("Neutral ×1.0", "Trung Hòa ×1.0"));
               return `<div style="background:var(--panel);border:1px solid ${td.usable ? "var(--border)" : "var(--crimson)"};border-radius:7px;padding:9px 11px">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-                  <div style="display:flex;align-items:center;gap:8px">
+                  <div style="display:flex;align-items:center;gap:8px;min-width:0" ${etAttrs("cong_phap", td.id, `Lv ${td.layer}/${td.maxLayers}`)}>
                     ${def && def.icon ? `<img class="item-icon-sm" loading="lazy" src="${esc(S.mediaUrl(def.icon))}" alt="">` : ""}
-                    <div>
-                      <div style="font-weight:700">${esc(def ? bi(def.name, td.id) : td.name)} <span class="badge" style="margin-left:4px">${esc(formatCpSlot(td.slot))}</span></div>
+                    <div style="min-width:0">
+                      <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-weight:700">
+                        <span>${esc(def ? bi(def.name, td.id) : td.name)}</span>
+                        <span class="badge">${esc(formatCpSlot(td.slot))}</span>
+                        ${etInfoBtn("cong_phap", td.id)}
+                      </div>
                       <div style="font-size:11px;color:${td.usable ? "var(--text-muted)" : "var(--crimson)"}">
                         ${td.usable ? `${esc(harmLbl)} · ${esc(t("Bonus scale", "Hệ số thưởng"))} ×${fmtDec(td.scale, 2)}` : esc(t("Root incompatible — grants nothing!", "Linh căn không tương thích!"))}
                       </div>
@@ -2684,7 +2895,7 @@
                   <div style="display:flex;align-items:center;gap:8px">
                     <span class="tabular" style="font-size:11.5px">Lv ${td.layer}/${td.maxLayers}</span>
                     <input class="pob-slider" type="range" min="1" max="${td.maxLayers}" value="${td.layer}" data-cp-layer="${td.slot}:${idx}" style="width:110px">
-                    <button type="button" class="btn btn-xs btn-ghost" data-cp-rm="${td.slot}:${esc(td.id)}">&times;</button>
+                    <button type="button" class="btn btn-xs btn-ghost" data-cp-rm="${td.slot}:${esc(td.id)}" aria-label="${esc(t("Remove", "Gỡ"))}">&times;</button>
                   </div>
                 </div>
               </div>`;
@@ -2709,7 +2920,7 @@
             </div>
             <div class="picker-list">
               ${filteredCp.map((cp) => `
-                <div class="picker-row" data-pick-cp="${esc(cp.id)}" data-cp-kind="${esc(cp.tech_kind)}">
+                <div class="picker-row" data-pick-cp="${esc(cp.id)}" data-cp-kind="${esc(cp.tech_kind)}" ${etAttrs("cong_phap", cp.id)}>
                   <div class="picker-main">
                     ${cp.icon ? `<img class="item-icon-xs" loading="lazy" src="${esc(S.mediaUrl(cp.icon))}" alt="">` : ""}
                     <div style="min-width:0">
@@ -2717,7 +2928,10 @@
                       <div class="picker-sub">${(cp.elements || []).map((el) => S.elementName(el)).join(", ") || t("Any", "Mọi Hành")} · ${(cp.bonuses || []).map((x) => `${formatStatKey(x.stat)} +${x.value}`).join(", ")}</div>
                     </div>
                   </div>
-                  <span class="btn btn-xs">${cp.tech_kind === "main" ? esc(t("Set Main", "Chủ Tu")) : esc(t("Add Aux", "Phụ Tu"))}</span>
+                  <span class="entity-inline-actions">
+                    ${etInfoBtn("cong_phap", cp.id)}
+                    <span class="btn btn-xs">${cp.tech_kind === "main" ? esc(t("Set Main", "Chủ Tu")) : esc(t("Add Aux", "Phụ Tu"))}</span>
+                  </span>
                 </div>
               `).join("")}
             </div>
@@ -2730,12 +2944,24 @@
                 ${r.companions.find((c) => c.kind === "beast") ? `<span class="badge status-live">+${esc(fmtCompact(r.companions.find((c) => c.kind === "beast").dps))} DPS</span>` : ""}
               </div>
               <div class="cfg-grid">
-                <label class="cfg-row"><span>${esc(t("Beast Family", "Chủng Tộc"))}</span>
-                  <select id="beastFamilySel" class="pob-select" style="width:60%">
-                    <option value="">${esc(t("None", "Không có"))}</option>
-                    ${catalog.beastFamiliesList.map((bf) => `<option value="${esc(bf.id)}"${beast && beast.familyId === bf.id ? " selected" : ""}>${esc(bi(bf.name, bf.id))}</option>`).join("")}
-                  </select>
-                </label>
+                <div class="cfg-row" ${beastFam ? etAttrs("beast", beastFam.id) : ""}>
+                  <span>${esc(t("Beast Family", "Chủng Tộc"))}</span>
+                  <div class="select-with-info" style="width:60%">
+                    <select id="beastFamilySel" class="pob-select">
+                      <option value="">${esc(t("None", "Không có"))}</option>
+                      ${catalog.beastFamiliesList.map((bf) => `<option value="${esc(bf.id)}"${beast && beast.familyId === bf.id ? " selected" : ""}>${esc(bi(bf.name, bf.id))}</option>`).join("")}
+                    </select>
+                    ${beastFam ? etInfoBtn("beast", beastFam.id) : ""}
+                  </div>
+                </div>
+                ${beastFam ? `
+                  <div class="entity-preview-strip" ${etAttrs("beast", beastFam.id)}>
+                    <div style="min-width:0">
+                      <div style="font-weight:600;color:var(--text)">${etLink("beast", beastFam.id, esc(bi(beastFam.name, beastFam.id)), { arrow: false })}</div>
+                      <div style="font-size:10.5px;color:var(--text-muted)">${beastFam.default_element ? esc(S.elementName(beastFam.default_element)) : esc(t("Neutral", "Trung Lập"))}${beastFam.mount_eligible ? ` · ${esc(t("Mountable", "Cưỡi Được"))}` : ""}</div>
+                    </div>
+                  </div>
+                ` : ""}
                 ${beast ? `
                   <label class="cfg-row"><span>${esc(t("Beast Realm", "Cảnh Giới Linh Thú"))}</span>
                     <select id="beastRealmSel" class="pob-select" style="width:60%">
@@ -2755,12 +2981,27 @@
                 ${r.companions.find((c) => c.kind === "insect") ? `<span class="badge status-live">+${esc(fmtCompact(r.companions.find((c) => c.kind === "insect").dps))} DPS</span>` : ""}
               </div>
               <div class="cfg-grid">
-                <label class="cfg-row"><span>${esc(t("Insect Species", "Loài Linh Trùng"))}</span>
-                  <select id="insectSpecSel" class="pob-select" style="width:60%">
-                    <option value="">${esc(t("None", "Không có"))}</option>
-                    ${catalog.insectsList.map((ins) => `<option value="${esc(ins.id)}"${insect && insect.speciesId === ins.id ? " selected" : ""}>${esc(bi(ins.name, ins.id))}</option>`).join("")}
-                  </select>
-                </label>
+                <div class="cfg-row" ${insectDef ? etAttrs("insect", insectDef.id) : ""}>
+                  <span>${esc(t("Insect Species", "Loài Linh Trùng"))}</span>
+                  <div class="select-with-info" style="width:60%">
+                    <select id="insectSpecSel" class="pob-select">
+                      <option value="">${esc(t("None", "Không có"))}</option>
+                      ${catalog.insectsList.map((ins) => `<option value="${esc(ins.id)}"${insect && insect.speciesId === ins.id ? " selected" : ""}>${esc(bi(ins.name, ins.id))}</option>`).join("")}
+                    </select>
+                    ${insectDef ? etInfoBtn("insect", insectDef.id) : ""}
+                  </div>
+                </div>
+                ${insectDef ? `
+                  <div class="entity-preview-strip" ${etAttrs("insect", insectDef.id)}>
+                    <div style="display:flex;align-items:center;gap:7px;min-width:0">
+                      ${insectDef.icon ? `<img class="item-icon-xs" loading="lazy" src="${esc(S.mediaUrl(insectDef.icon))}" alt="">` : ""}
+                      <div style="min-width:0">
+                        <div style="font-weight:600;color:var(--text)">${etLink("insect", insectDef.id, esc(bi(insectDef.name, insectDef.id)), { arrow: false })}</div>
+                        <div style="font-size:10.5px;color:var(--text-muted)">${insectDef.element ? esc(S.elementName(insectDef.element)) : esc(t("Swarm", "Trùng Đàn"))}${insectDef.species_cd_mult != null ? ` · CD ×${insectDef.species_cd_mult}` : ""}</div>
+                      </div>
+                    </div>
+                  </div>
+                ` : ""}
                 ${insect ? `
                   <label class="cfg-row"><span>${esc(t("Swarm Size", "Số Lượng Đàn"))}</span><span class="tabular">${fmtNum(insect.count || 60)}</span></label>
                   <input class="pob-slider" id="insectCntSlider" type="range" min="10" max="1000" step="10" value="${insect.count || 60}">
@@ -2777,14 +3018,17 @@
                 ${catalog.talismansList.filter((tl) => tl.category === "slotted_combat" || tl.category === "fight_prep").map((tl) => {
                   const on = (b.talismans || []).includes(tl.id);
                   const catLbl = tl.category === "slotted_combat" ? t("Slotted", "Gắn Ô") : t("Prep", "Chuẩn Bị");
-                  return `<label class="cfg-check" data-tal-hover="${esc(tl.id)}" style="background:var(--panel);border:1px solid ${on ? "var(--brass-dim)" : "var(--border)"};border-radius:6px;padding:6px 8px;align-items:flex-start">
-                    <input type="checkbox" data-tal-toggle="${esc(tl.id)}"${on ? " checked" : ""} style="margin-top:2px">
-                    <span style="flex:1;min-width:0">
-                      <span style="font-weight:600;color:var(--text)">${esc(bi(tl.name, tl.id))}</span>
-                      <span class="badge" style="font-size:9.5px;margin-left:5px">${esc(catLbl)}</span>
-                      <div style="font-size:10.5px;color:var(--text-dim);margin-top:2px">${esc(tl.desc || "")}</div>
-                    </span>
-                  </label>`;
+                  return `<div class="talisman-row${on ? " is-active" : ""}" data-tal-hover="${esc(tl.id)}" ${etAttrs("talisman", tl.id)}>
+                    <label class="talisman-label">
+                      <input type="checkbox" data-tal-toggle="${esc(tl.id)}"${on ? " checked" : ""}>
+                      <span style="flex:1;min-width:0">
+                        <span style="font-weight:600;color:var(--text)">${esc(bi(tl.name, tl.id))}</span>
+                        <span class="badge" style="font-size:9.5px;margin-left:5px">${esc(catLbl)}</span>
+                        <div style="font-size:10.5px;color:var(--text-dim);margin-top:2px">${esc(tl.desc || "")}</div>
+                      </span>
+                    </label>
+                    ${etInfoBtn("talisman", tl.id)}
+                  </div>`;
                 }).join("")}
               </div>
             </div>
@@ -2842,7 +3086,8 @@
         showHoverDiff(row.querySelector(".picker-title").textContent, cand);
       });
       row.addEventListener("mouseleave", clearHoverDiff);
-      row.addEventListener("click", () => {
+      row.addEventListener("click", (e) => {
+        if (e.target.closest(".entity-info-btn, .entity-ref-link")) return;
         applyCp(UI.build);
         recomputeAndRender();
       });
@@ -3060,9 +3305,10 @@
             ${b.daoWays.map((w) => {
               const wd = catalog.waysById.get(w.id);
               const isEd = editWayEntry && editWayEntry.id === w.id;
-              return `<span class="chip-tag" style="${isEd ? "border-color:var(--brass);background:var(--brass-soft)" : ""};cursor:pointer" data-edit-way="${esc(w.id)}">
+              return `<span class="chip-tag" style="${isEd ? "border-color:var(--brass);background:var(--brass-soft)" : ""};cursor:pointer" data-edit-way="${esc(w.id)}" ${etAttrs("dao", w.id, `${w.nodes.length} ${t("nodes", "nút")}`)}>
                 <span>${esc(wd ? wd.name : w.id)} (${w.nodes.length})</span>
-                <button type="button" data-rm-way="${esc(w.id)}">&times;</button>
+                ${etInfoBtn("dao", w.id)}
+                <button type="button" data-rm-way="${esc(w.id)}" aria-label="${esc(t("Remove", "Gỡ"))}">&times;</button>
               </span>`;
             }).join("")}
           </div>
@@ -3070,8 +3316,11 @@
           ${editWayDef ? `
             <div style="background:var(--panel);border:1px solid var(--border);border-radius:7px;padding:9px 10px;margin-bottom:10px">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
-                <strong style="color:var(--brass)">${esc(editWayDef.name)}</strong>
-                <span class="tabular" style="font-size:11.5px">${editWayEntry.nodes.length} / ${editWayDef.nodes.length} ${esc(t("nodes", "nút"))}</span>
+                <strong style="color:var(--brass)" ${etAttrs("dao", editWayDef.id)}>${etLink("dao", editWayDef.id, esc(editWayDef.name), { arrow: false })}</strong>
+                <span class="entity-inline-actions">
+                  <span class="tabular" style="font-size:11.5px">${editWayEntry.nodes.length} / ${editWayDef.nodes.length} ${esc(t("nodes", "nút"))}</span>
+                  ${etInfoBtn("dao", editWayDef.id)}
+                </span>
               </div>
               <label class="cfg-row" style="margin-bottom:4px">
                 <span style="font-size:11.5px;color:var(--text-muted)">${esc(t("Quick Node Budget", "Ngân Sách Nút Nhanh"))}</span>
@@ -3102,14 +3351,17 @@
           <div class="picker-list" style="max-height:170px">
             ${waysFiltered.map((w) => {
               const has = b.daoWays.some((x) => x.id === w.id);
-              return `<div class="picker-row${has ? " is-active" : ""}" data-add-way="${esc(w.id)}">
+              return `<div class="picker-row${has ? " is-active" : ""}" data-add-way="${esc(w.id)}" ${etAttrs("dao", w.id)}>
                 <div class="picker-main">
                   <div style="min-width:0">
                     <div class="picker-title">${esc(w.name)} <span style="font-size:11px;color:var(--text-muted)">${esc(w.title || "")}</span></div>
                     <div class="picker-sub">${esc(bi(w.gloss))}</div>
                   </div>
                 </div>
-                <span class="badge">${has ? "✓" : "+"}</span>
+                <span class="entity-inline-actions">
+                  ${etInfoBtn("dao", w.id)}
+                  <span class="badge">${has ? "✓" : "+"}</span>
+                </span>
               </div>`;
             }).join("")}
           </div>
@@ -3148,14 +3400,15 @@
               return `
                 <div class="mastery-cluster${hasPick ? " has-pick" : ""}" style="--grp-col:${esc(grp.color || "#d9a85a")}">
                   <div class="mastery-cl-head">
-                    <div class="mastery-cl-title">
+                    <div class="mastery-cl-title" ${etAttrs("mastery", grp.id)}>
                       <span class="mastery-dot"></span>
                       <span>${esc(t(grp.en, grp.vi))}</span>
                       <span class="badge" style="font-size:10px">#${cl.id}</span>
+                      ${etInfoBtn("mastery", grp.id)}
                     </div>
                     <div style="display:flex;align-items:center;gap:6px">
                       <span class="tabular" style="font-size:11px;color:var(--text-dim)">${allocInCluster}/${cl.nodeIdxs.length} ${esc(t("marks", "nút"))}</span>
-                      ${hasPick ? `<button type="button" class="btn btn-xs btn-ghost" data-mastery-clear="${cl.id}" title="${esc(t("Clear Mastery", "Bỏ Tinh Thông"))}">&times;</button>` : ""}
+                      ${hasPick ? `<button type="button" class="btn btn-xs btn-ghost" data-mastery-clear="${cl.id}" aria-label="${esc(t("Clear Mastery", "Bỏ Tinh Thông"))}">&times;</button>` : ""}
                     </div>
                   </div>
                   <div class="mastery-opt-list">
@@ -3297,7 +3550,7 @@
     // Wire Đạo Way events
     host.querySelectorAll("[data-edit-way]").forEach((el) => {
       el.addEventListener("click", (e) => {
-        if (e.target.closest("[data-rm-way]")) return;
+        if (e.target.closest("[data-rm-way], .entity-info-btn, .entity-ref-link")) return;
         UI.activeWayEditId = el.dataset.editWay;
         renderActiveTab();
       });
@@ -3351,7 +3604,8 @@
     });
     host.querySelectorAll("[data-add-way]").forEach((row) => {
       const wid = row.dataset.addWay;
-      row.addEventListener("click", () => {
+      row.addEventListener("click", (e) => {
+        if (e.target.closest(".entity-info-btn, .entity-ref-link")) return;
         if (!UI.build.daoWays.some((w) => w.id === wid) && UI.build.daoWays.length < 4) {
           const wd = catalog.waysById.get(wid);
           UI.build.daoWays.push({ id: wid, nodes: PE.pickWayNodesByBudget(wd, 12, ""), facet: "" });
@@ -3386,9 +3640,12 @@
         <div class="pob-card">
           <div class="pob-card-head">
             <div class="pob-card-title">${esc(t("Offence Layer Breakdown (L1–L5)", "Phân Tích 5 Tầng Công Kích (L1–L5)"))}</div>
-            <select id="calcsArtSel" class="pob-select">
-              ${r.arts.map((a) => `<option value="${esc(a.id)}"${inspected && inspected.id === a.id ? " selected" : ""}>${esc(bi(a.name, a.id))}</option>`).join("")}
-            </select>
+            <div class="entity-inline-actions">
+              <select id="calcsArtSel" class="pob-select">
+                ${r.arts.map((a) => `<option value="${esc(a.id)}"${inspected && inspected.id === a.id ? " selected" : ""}>${esc(bi(a.name, a.id))}</option>`).join("")}
+              </select>
+              ${inspected && catalog.artsById.has(inspected.id) ? etInfoBtn("art", inspected.id) : ""}
+            </div>
           </div>
           <div class="pob-table-wrap">
             <table class="pob-table">
@@ -3416,7 +3673,12 @@
                 <tr style="background:var(--brass-soft)">
                   <td colspan="3"><strong>${esc(t("Combined Offence Multiplier M = Π(1 + eff_i / 100)", "Tổng Bội Số Công Kích M = Π(1 + eff_i / 100)"))}</strong></td>
                   <td class="num-col" style="color:var(--brass-bright);font-weight:700">×${fmtDec(off.M, 3)}</td>
-                  <td style="font-size:11px;color:var(--text-muted)">${inspected ? `U×Stage (${fmtDec(r.character.U * r.character.stageMult, 1)}) × ${esc(t("Art Coeff.", "Hệ số chiêu"))} (${fmtDec(inspected.cArt, 2)}) × Crit (×${fmtDec(inspected.expectedCrit, 2)}) × Mit (${fmtDec(inspected.targetMit * 100, 1)}%) − Block (${fmtCompact(r.target.blockHp)}) = ${fmtCompact(inspected.effAvgHit)}` : ""}</td>
+                  <td style="font-size:11px;color:var(--text-muted)">${inspected ? `${esc(t("Raw Hit", "Đòn Gốc"))}: <strong class="tabular" style="color:var(--text)">${esc(fmtCompact(inspected.rawAvgHit))}</strong> (U×Stage ${fmtDec(r.character.U * r.character.stageMult, 1)} × ${esc(t("Coeff.", "Hệ số"))} ${fmtDec(inspected.cArt, 2)} × M × Crit ×${fmtDec(inspected.expectedCrit, 2)}) &rarr; ×${fmtDec(inspected.targetMit * 100, 1)}% (${esc(t("Ward", "Tráo"))} -${fmtDec(Math.max(0, (1 - inspected.targetMit) * 100), 0)}%) − ${esc(t("Block", "Đỡ"))} ${esc(fmtCompact(r.target.blockHp))} = <strong class="tabular" style="color:var(--brass)">${esc(fmtCompact(inspected.effAvgHit))}</strong> ${esc(t("Eff. Hit", "Đòn Thực"))}` : ""}</td>
+                </tr>
+                <tr>
+                  <td colspan="3"><strong>${esc(t("Total Rotation DPS: Raw (Pre-Ward) → Effective (Post-Ward)", "Tổng DPS Chuỗi Chiêu: Gốc (Trước Tráo) → Hiệu Dụng (Sau Tráo)"))}</strong></td>
+                  <td class="num-col" style="color:var(--brass);font-weight:700">${esc(fmtCompact(sum.totalDps))}/s</td>
+                  <td style="font-size:11px;color:var(--text-muted)">${esc(t("Raw DPS", "DPS Gốc"))}: <strong class="tabular" style="color:var(--text)">${esc(fmtCompact(sum.rawTotalDps || 0))}/s</strong> (${esc(t("Arts", "Chiêu"))} ${esc(fmtCompact(sum.rawArtsDps || 0))} · ${esc(t("Basic", "Thường"))} ${esc(fmtCompact(sum.rawBasicDps || 0))}${sum.rawDotDps > 0.1 ? ` · DoT ${esc(fmtCompact(sum.rawDotDps))}` : ""}) · ${esc(t("Target Ward Mitigation", "Kháng Tráo Mục Tiêu"))}: <strong class="tabular" style="color:var(--amber)">-${fmtDec(Math.max(0, sum.targetMitPct || 0), 1)}%</strong></td>
                 </tr>
               </tbody>
             </table>
@@ -3466,7 +3728,7 @@
           ${r.effects.length ? `
             <div style="display:flex;flex-direction:column;gap:7px">
               ${r.effects.map((ef) => `
-                <div style="background:var(--panel);border:1px solid var(--border);border-radius:7px;padding:8px 10px">
+                <div style="background:var(--panel);border:1px solid var(--border);border-radius:7px;padding:8px 10px" ${etAttrs("effect", ef.short, ef.source)}>
                   <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
                     <strong style="color:var(--brass)">${esc(ef.short)}</strong>
                     <div style="display:flex;gap:5px">
@@ -3530,11 +3792,12 @@
       cmpHost.innerHTML = "";
     }
 
+    const castPreset = UI.build.castId ? catalog.castById.get(UI.build.castId) : null;
     const castLink = UI.build.castId
-      ? `<a class="btn btn-xs" href="${esc(S.charUrl(UI.build.castId))}">${esc(t("Character Dossier", "Hồ Sơ Nhân Vật"))} &nearr;</a>`
+      ? `<a class="btn btn-xs" href="${esc(S.charUrl(UI.build.castId))}" target="_blank" rel="noopener" ${etAttrs("char", UI.build.castId)}>${esc(t("Character Dossier", "Hồ Sơ Nhân Vật"))} &nearr;</a>`
       : "";
     const daoLink = UI.build.daoWays[0]
-      ? `<a class="btn btn-xs" href="${esc(S.daoUrl(UI.build.daoWays[0].id))}">${esc(t("Inspect Đạo Way", "Xem Đạo Lộ"))} &nearr;</a>`
+      ? `<a class="btn btn-xs" href="${esc(S.daoUrl(UI.build.daoWays[0].id))}" target="_blank" rel="noopener" ${etAttrs("dao", UI.build.daoWays[0].id)}>${esc(t("Inspect Đạo Way", "Xem Đạo Lộ"))} &nearr;</a>`
       : "";
 
     document.getElementById("rightManifestHost").innerHTML = `
@@ -3542,6 +3805,18 @@
         <div class="pob-card-head">
           <div class="pob-card-title">${esc(t("Active Build Manifest", "Tóm Tắt Cấu Hình"))}</div>
         </div>
+        ${UI.build.castId ? `
+          <div class="loaded-cast-badge" ${etAttrs("char", UI.build.castId)}>
+            <div style="display:flex;align-items:center;gap:7px;min-width:0">
+              ${castPreset && castPreset.pt ? `<img class="item-icon-xs" style="object-fit:cover;object-position:top" loading="lazy" src="${esc(S.mediaUrl(castPreset.pt))}" alt="">` : ""}
+              <div style="min-width:0">
+                <div style="font-size:10px;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-dim)">${esc(t("Loaded Cast", "Nhân Vật Đã Nạp"))}</div>
+                <div style="font-weight:700;font-size:12px;color:var(--brass);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${etLink("char", UI.build.castId, esc(castPreset ? castPreset.n : UI.build.name), { arrow: false })}</div>
+              </div>
+            </div>
+            ${etInfoBtn("char", UI.build.castId, { ariaLabel: t("Open Character Dossier", "Mở Hồ Sơ Nhân Vật") })}
+          </div>
+        ` : ""}
         <div class="stat-kv-list">
           <div class="stat-kv"><span class="stat-kv-k">${esc(t("Active Arts", "Chiêu Thức"))}</span><span class="stat-kv-v">${r.arts.length} / ${r.character.maxArtSlots}</span></div>
           <div class="stat-kv"><span class="stat-kv-k">${esc(t("Controlled Gear", "Pháp Bảo Đang Dùng"))}</span><span class="stat-kv-v">${r.gear.used.length}${r.gear.overflow.length ? ` (+${r.gear.overflow.length} over)` : ""}</span></div>
@@ -3556,14 +3831,14 @@
           <div style="margin-top:9px;padding-top:8px;border-top:1px solid var(--border)">
             <div style="font-size:11px;color:var(--text-dim);margin-bottom:5px;text-transform:uppercase;letter-spacing:0.04em">${esc(t("Key Effects", "Hiệu Ứng Nổi Bật"))}</div>
             <div class="chip-list">
-              ${r.effects.slice(0, 8).map((ef) => `<span class="badge">${esc(ef.short)}</span>`).join("")}
+              ${r.effects.slice(0, 8).map((ef) => `<span class="badge" style="cursor:help" ${etAttrs("effect", ef.short, ef.source)}>${esc(ef.short)}</span>`).join("")}
             </div>
           </div>
         ` : ""}
         <div style="margin-top:10px;padding-top:9px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:6px">
           ${castLink}
           ${daoLink}
-          <a class="btn btn-xs" href="${esc(S.codexUrl("arts"))}">${esc(t("Codex", "Bách Khoa"))} &nearr;</a>
+          <a class="btn btn-xs" href="${esc(S.codexUrl("arts"))}" target="_blank" rel="noopener">${esc(t("Codex", "Bách Khoa"))} &nearr;</a>
         </div>
       </div>
     `;
@@ -3573,6 +3848,7 @@
    * MODALS: Load from Cast (1,748) & Import Share Code
    * ======================================================================== */
   function openCastModal() {
+    hideEntityTooltip();
     const modal = document.getElementById("castModal");
     document.getElementById("castModalTitle").textContent = t("Load Cultivator Build from Living Cast (1,748)", "Nạp Cấu Hình Từ 1.748 Nhân Vật Hiện Thế");
     const rSel = document.getElementById("castRealmFilter");
@@ -3596,7 +3872,7 @@
       `${fmtNum(matches.length)} ${t("cultivators matching", "tu sĩ phù hợp")} (${t("showing top", "hiển thị")} ${Math.min(60, matches.length)})`;
     const list = document.getElementById("castResultsList");
     list.innerHTML = matches.slice(0, 60).map((c) => `
-      <div class="cast-row" data-load-cast="${esc(c.id)}">
+      <div class="cast-row" data-load-cast="${esc(c.id)}" ${etAttrs("char", c.id)}>
         ${c.pt ? `<img class="cast-thumb" loading="lazy" src="${esc(S.mediaUrl(c.pt))}" alt="">` : `<div class="cast-thumb"></div>`}
         <div style="flex:1;min-width:0">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
@@ -3608,14 +3884,19 @@
             #${c.rk} · ${esc(c.s || "Tán Tu")}${c.dao ? ` · ${esc(c.dao)}` : ""} · ${esc(t("Power", "CL"))} ${esc(S.fmtPower(c.pw))}
           </div>
         </div>
-        <span class="btn btn-xs btn-brass">${esc(t("Load", "Nạp"))}</span>
+        <span class="entity-inline-actions">
+          ${etInfoBtn("char", c.id, { ariaLabel: t("Open Character Dossier", "Mở Hồ Sơ Nhân Vật") })}
+          <span class="btn btn-xs btn-brass">${esc(t("Load", "Nạp"))}</span>
+        </span>
       </div>
     `).join("");
 
     list.querySelectorAll("[data-load-cast]").forEach((row) => {
-      row.addEventListener("click", () => {
+      row.addEventListener("click", (e) => {
+        if (e.target.closest(".entity-info-btn, .entity-ref-link")) return;
         const loaded = PE.fromCast(row.dataset.loadCast, catalog);
         if (loaded) {
+          hideEntityTooltip();
           UI.build = loaded;
           UI.activeWayEditId = loaded.daoWays[0]?.id || "";
           document.getElementById("castModal").classList.remove("open");
@@ -3658,6 +3939,7 @@
   });
 
   document.getElementById("btnImportCode").addEventListener("click", () => {
+    hideEntityTooltip();
     document.getElementById("importModalTitle").textContent = t("Import Build URL or Code", "Nhập URL hoặc Mã Cấu Hình");
     document.getElementById("importModalCancel").textContent = t("Cancel", "Hủy");
     document.getElementById("importModalApply").textContent = t("Import Build", "Nạp Cấu Hình");

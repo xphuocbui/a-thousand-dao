@@ -862,6 +862,41 @@
   font-size: 12px;
   line-height: 1.45;
 }
+a.formation-badge {
+  color: var(--brass);
+  border-color: var(--brass-border);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+a.formation-badge:hover {
+  text-decoration: none;
+  background: var(--brass-soft);
+  border-color: var(--brass);
+  color: var(--brass-bright);
+}
+a.formation-row {
+  color: var(--text);
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s;
+}
+a.formation-row:hover {
+  text-decoration: none;
+  border-color: var(--brass-border);
+  background: var(--card-hover);
+}
+a.formation-row:hover strong {
+  color: var(--brass);
+}
+button.minor-lord-btn {
+  font: inherit;
+  cursor: pointer;
+}
+button.minor-lord-btn:hover {
+  border-color: var(--brass-border);
+  color: var(--brass);
+}
 
 /* Reader Feed Cards */
 .feed-count-bar {
@@ -1904,19 +1939,62 @@
 
 <script src="../assets/config.js"></script>
 <script src="../assets/shell.js"></script>
+<script src="../assets/entity_tooltip.js"></script>
 <script src="../data/site_meta.js"></script>
 <script src="../data/map_geo.data.js"></script>
 <script src="../assets/world_map.js"></script>
 <script src="../data/history.data.js"></script>
+<script src="../data/codex.data.js"></script>
 <script>
 (function () {
   "use strict";
 
   const S = window.SiteShell;
+  const ET = window.EntityTooltip;
   const D = window.HISTORY_DATA;
   if (!S || !D) {
     document.body.innerHTML = '<div class="page-container"><div class="empty-state">Missing SiteShell or HISTORY_DATA bundle. Run <code>python -I tools/site/export_history.py</code>.</div></div>';
     return;
+  }
+
+  function etAttrs(type, id, extra) {
+    return (ET && typeof ET.attrs === "function") ? ET.attrs(type, id, extra) : "";
+  }
+
+  // Match History legendary_items keys/names to canonical Codex Named Item IDs
+  const CODEX_NAMED_ITEMS = (window.CODEX_DATA && window.CODEX_DATA.tabs && window.CODEX_DATA.tabs.items && Array.isArray(window.CODEX_DATA.tabs.items.named))
+    ? window.CODEX_DATA.tabs.items.named
+    : [];
+  const CODEX_ITEM_BY_ID = new Map();
+  const CODEX_ITEM_BY_VI = new Map();
+  const CODEX_ITEM_BY_EN = new Map();
+  for (const it of CODEX_NAMED_ITEMS) {
+    if (!it || !it.id) continue;
+    CODEX_ITEM_BY_ID.set(String(it.id), String(it.id));
+    if (it.name && typeof it.name === "object") {
+      if (it.name.vi) CODEX_ITEM_BY_VI.set(String(it.name.vi).trim().toLowerCase(), String(it.id));
+      if (it.name.en) CODEX_ITEM_BY_EN.set(String(it.name.en).trim().toLowerCase(), String(it.id));
+    }
+  }
+  const LEGENDARY_TO_CODEX_ID = Object.create(null);
+  for (const [hk, hv] of Object.entries(D.legendary_items || {})) {
+    const hyph = String(hk).replace(/_/g, "-");
+    let matched = CODEX_ITEM_BY_ID.get(hk) || CODEX_ITEM_BY_ID.get(hyph) || "";
+    if (!matched) {
+      const suffix = "-" + hyph;
+      const hit = CODEX_NAMED_ITEMS.find(it => it && it.id && String(it.id).endsWith(suffix));
+      if (hit) matched = String(hit.id);
+    }
+    if (!matched && hv && hv.name) {
+      matched = CODEX_ITEM_BY_VI.get(String(hv.name).trim().toLowerCase()) || "";
+    }
+    if (!matched && hv && hv.gloss_en) {
+      matched = CODEX_ITEM_BY_EN.get(String(hv.gloss_en).trim().toLowerCase()) || "";
+    }
+    if (matched) LEGENDARY_TO_CODEX_ID[hk] = matched;
+  }
+  function resolveCodexItemId(histKey) {
+    return (histKey && LEGENDARY_TO_CODEX_ID[histKey]) ? LEGENDARY_TO_CODEX_ID[histKey] : "";
   }
 
   /* ========================================================================
@@ -2292,7 +2370,7 @@
       const sec = SECT_BY_ID[sid];
       if (!sec) continue;
       parts.push(
-        `<button type="button" class="entity-chip" data-open-sect="${esc(sid)}">` +
+        `<button type="button" class="entity-chip" data-open-sect="${esc(sid)}" ${etAttrs("sect", sid, { link: true })}>` +
         `<span class="entity-chip-dot" style="background:${esc(sectMapColor(sec))}"></span>` +
         `<span>${esc(sec.name)}</span>` +
         `</button>`
@@ -2305,15 +2383,25 @@
         ? `<img class="entity-chip-avatar" src="${esc(S.mediaUrl(p.p))}" alt="" loading="lazy">`
         : `<span class="entity-chip-dot" style="background:${esc((S.REALM_META[p.r] || S.REALM_META[0]).color)}"></span>`;
       parts.push(
-        `<a class="entity-chip" href="${esc(S.charUrl(pid))}">${img}<span>${esc(p.n)}</span></a>`
+        `<a class="entity-chip" href="${esc(S.charUrl(pid))}" ${etAttrs("char", pid)}>${img}<span>${esc(p.n)}</span></a>`
       );
     }
     if (ev.place != null) {
       const pl = D.places_lookup[String(ev.place)];
       if (pl) {
         parts.push(
-          `<a class="entity-chip" href="${esc(S.placeUrl(ev.place))}">` +
+          `<a class="entity-chip" href="${esc(S.placeUrl(ev.place))}" ${etAttrs("place", ev.place)}>` +
           `<span>📍 ${esc(pl.n)}</span></a>`
+        );
+      }
+    }
+    if (ev.item) {
+      const it = D.legendary_items && D.legendary_items[ev.item];
+      const codexItemId = resolveCodexItemId(ev.item);
+      if (it && codexItemId) {
+        parts.push(
+          `<a class="entity-chip" href="${esc(S.codexUrl("items", codexItemId))}" ${etAttrs("item", codexItemId)}>` +
+          `<span>◈ ${esc(it.name)}</span></a>`
         );
       }
     }
@@ -3180,7 +3268,7 @@
       return (
         `<button type="button" class="sov-seg${hl}" data-sov-sect="${esc(e.sid)}" ` +
         `style="width:${wPct.toFixed(2)}%;background:${esc(e.color)}" ` +
-        `title="${esc(tip)}" aria-label="${esc(tip)}">` +
+        `${etAttrs("sect", e.sid, { sub: `${e.pct}% (${e.regs.length}/${totalRegs})`, link: true })} aria-label="${esc(tip)}">` +
         `<span class="sov-seg-lbl">${esc(label)}</span>` +
         `</button>`
       );
@@ -3266,7 +3354,7 @@
       const sec = SECT_BY_ID[sid];
       if (!sec) return "";
       return (
-        `<button type="button" class="entity-chip" data-callout-sect="${esc(sid)}">` +
+        `<button type="button" class="entity-chip" data-callout-sect="${esc(sid)}" ${etAttrs("sect", sid, { link: true })}>` +
         `<span class="entity-chip-dot" style="background:${esc(sectMapColor(sec))}"></span>` +
         `<span>${esc(sec.name)}</span>` +
         `</button>`
@@ -3462,7 +3550,14 @@
     const era = D.eras[ev.era] || D.eras[0];
     const war = ev.war ? WAR_BY_KEY[ev.war] : null;
     const item = ev.item ? D.legendary_items[ev.item] : null;
+    const itemCodexId = ev.item ? resolveCodexItemId(ev.item) : "";
     const linksHtml = renderEntityChips(ev);
+
+    const itemHeadingHtml = item
+      ? (itemCodexId
+          ? `<a class="entity-ref-link" href="${esc(S.codexUrl("items", itemCodexId))}" ${etAttrs("item", itemCodexId)}><strong>◈ ${esc(item.name)} ${esc(item.name_han)}</strong><span class="entity-ref-arrow" aria-hidden="true">↗</span></a>`
+          : `<strong>◈ ${esc(item.name)} ${esc(item.name_han)}</strong>`)
+      : "";
 
     host.innerHTML =
       `<div class="spotlight-card">` +
@@ -3480,7 +3575,7 @@
         ? `<div class="war-banner-mini"><strong>⚔ ${esc(t(war.name_en, war.name_hv))} (${war.years[0]}–${war.years[1]})</strong><br>${esc(t(war.outcome_en, war.outcome_vi))}</div>`
         : "") +
       (item
-        ? `<div class="relic-banner-mini"><strong>◈ ${esc(item.name)} ${esc(item.name_han)}</strong> · ${esc(t(item.gloss_en, item.gloss_vi))}<br>${esc(t(item.story_en, item.story_vi))}</div>`
+        ? `<div class="relic-banner-mini">${itemHeadingHtml} · ${esc(t(item.gloss_en, item.gloss_vi))}<br>${esc(t(item.story_en, item.story_vi))}</div>`
         : "") +
       (linksHtml ? `<div class="spotlight-links">${linksHtml}</div>` : "") +
       `</div>`;
@@ -3935,14 +4030,14 @@
         const av = ld.portrait
           ? `<img class="mini-leader-img" src="${esc(S.mediaUrl(ld.portrait))}" alt="" loading="lazy">`
           : `<span class="mini-leader-fallback">${esc((ld.name_han || ld.name).slice(0, 1))}</span>`;
-        return `<a class="mini-leader" href="${esc(S.charUrl(ld.id))}" data-stop-card="1" title="${esc(rankLabel(ld.rank))}">${av}<span>${esc(ld.name)}</span></a>`;
+        return `<a class="mini-leader" href="${esc(S.charUrl(ld.id))}" data-stop-card="1" ${etAttrs("char", ld.id, { sub: rankLabel(ld.rank) })} aria-label="${esc(ld.name + " · " + rankLabel(ld.rank))}">${av}<span>${esc(ld.name)}</span></a>`;
       }).join("");
       const vassalHtml = (sec.vassals || []).map(vid => {
         const v = SECT_BY_ID[vid];
-        return v ? `<button type="button" class="vassal-chip" data-open-sect="${esc(vid)}" data-stop-card="1">${esc(v.name)}</button>` : "";
+        return v ? `<button type="button" class="vassal-chip" data-open-sect="${esc(vid)}" data-stop-card="1" ${etAttrs("sect", vid, { link: true })}>${esc(v.name)}</button>` : "";
       }).join("");
       const teachPreview = (sec.teaching || []).slice(0, 4).map(tf =>
-        `<span class="badge">${esc(t(tf.name_en, tf.name_vi))}</span>`
+        `<a class="badge formation-badge" href="${esc(S.codexUrl("formations", tf.id))}" data-stop-card="1" ${etAttrs("diagram", tf.id, { sub: rankLabel(tf.rank) })}>${esc(t(tf.name_en, tf.name_vi))}</a>`
       ).join("");
       const ch = (sec.name_han || sec.name).slice(0, 1);
 
@@ -3970,7 +4065,7 @@
         `<div class="stat-box"><div class="lbl">${esc(t("Annals", "Sử Lục"))}</div><div class="val">${sec.event_count}</div></div>` +
         `</div>` +
         `<div style="font-size:12px;color:var(--text-muted)"><strong>${esc(t("Territories:", "Cương Thổ:"))}</strong> ${esc(regNames)}` +
-        (sec.seat_place_name ? ` · <a class="cross-link-subtle" href="${esc(S.placeUrl(sec.seat_place_id))}" data-stop-card="1">📍 ${esc(sec.seat_place_name)}</a>` : "") +
+        (sec.seat_place_name ? ` · <a class="cross-link-subtle" href="${esc(S.placeUrl(sec.seat_place_id))}" data-stop-card="1" ${etAttrs("place", sec.seat_place_id)}>📍 ${esc(sec.seat_place_name)}</a>` : "") +
         `</div>` +
         (leadersHtml ? `<div><div class="vassal-tree-lbl">${esc(t("Apex Cultivators", "Cao Thủ Trụ Cột"))}</div><div class="great-leaders-row">${leadersHtml}</div></div>` : "") +
         (teachPreview ? `<div class="badge-row" style="margin-bottom:0"><span class="vassal-tree-lbl" style="margin:3px 4px 0 0">${esc(t("Formations:", "Trận Đồ:"))}</span>${teachPreview}${sec.teaching.length > 4 ? `<span class="badge">+${sec.teaching.length - 4}</span>` : ""}</div>` : "") +
@@ -4023,14 +4118,17 @@
         `<th class="num">${esc(t("Events", "Sử"))}</th>` +
         `</tr></thead><tbody>` +
         minors.map(s => {
-          const lord = s.lord && SECT_BY_ID[s.lord] ? SECT_BY_ID[s.lord].name : t("Independent", "Độc Lập");
+          const lordObj = s.lord && SECT_BY_ID[s.lord] ? SECT_BY_ID[s.lord] : null;
+          const lordCell = lordObj
+            ? `<button type="button" class="entity-chip" data-open-sect="${esc(lordObj.id)}" data-stop-card="1" ${etAttrs("sect", lordObj.id, { link: true })}>${esc(lordObj.name)}</button>`
+            : esc(t("Independent", "Độc Lập"));
           const reg = REGION_BY_ID[s.seat_region] ? REGION_BY_ID[s.seat_region].name : "—";
           const els = (s.leans || []).map(el => `<span class="el-pill el-${esc(el)}">${esc(S.elementName(el))}</span>`).join(" ");
           return (
             `<tr data-open-sect="${esc(s.id)}">` +
             `<td><strong>${esc(s.name)}</strong> <span class="minor-card-han">${esc(s.name_han)}</span><div style="font-size:11.5px;color:var(--text-muted)">${esc(t(s.gloss_en, s.gloss_vi))}</div></td>` +
             `<td><span class="badge align-${esc(s.alignment)}">${esc(alignLabel(s.alignment))}</span></td>` +
-            `<td>${esc(lord)}</td>` +
+            `<td>${lordCell}</td>` +
             `<td>${esc(reg)}</td>` +
             `<td>${els}</td>` +
             `<td>${esc(specLabel(s.specialty))}${s.craft ? `<div style="font-size:11px;color:var(--text-muted)">${esc(s.craft)}</div>` : ""}</td>` +
@@ -4058,13 +4156,15 @@
         `<div style="font-size:12px;color:var(--text-muted)">${esc(t(s.gloss_en, s.gloss_vi))}</div>` +
         `<div class="badge-row" style="margin-bottom:0">` +
         `<span class="badge align-${esc(s.alignment)}">${esc(alignLabel(s.alignment))}</span>` +
-        `<span class="badge">${lord ? esc(lord.name) : esc(t("Independent", "Độc Lập"))}</span>` +
+        (lord
+          ? `<button type="button" class="badge minor-lord-btn" data-open-sect="${esc(lord.id)}" data-stop-card="1" ${etAttrs("sect", lord.id, { link: true })}>${esc(lord.name)}</button>`
+          : `<span class="badge">${esc(t("Independent", "Độc Lập"))}</span>`) +
         `${els}` +
         `</div>` +
         (s.craft ? `<div style="font-size:12px;color:var(--text-muted)">✦ ${esc(s.craft)}</div>` : "") +
         `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:6px;border-top:1px solid var(--border);font-size:11.5px;color:var(--text-muted)">` +
         `<span>${esc(reg)} · ${s.living_count} ${esc(t("members", "đệ tử"))}</span>` +
-        `<span>${head ? esc(head.name) : ""}</span>` +
+        (head ? `<a class="cross-link-subtle" href="${esc(S.charUrl(head.id))}" data-stop-card="1" ${etAttrs("char", head.id, { sub: rankLabel(head.rank) })}>${esc(head.name)}</a>` : `<span></span>`) +
         `</div>` +
         `</article>`
       );
@@ -4106,6 +4206,7 @@
   function openSectDrawer(sectId, skipHash) {
     const sec = SECT_BY_ID[sectId];
     if (!sec) return;
+    if (ET && typeof ET.hide === "function") ET.hide();
     if (state.playing) stopPlay();
     state.openSectId = sectId;
     const isFallen = sec.status === "fallen";
@@ -4140,7 +4241,7 @@
       `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">` +
       `<button type="button" class="btn btn-xs btn-brass" id="drawerShowOnMapBtn">🗺 ${esc(t("Locate on Chronicle Map", "Xem Trên Bản Đồ"))}</button>` +
       `<button type="button" class="btn btn-xs" id="drawerCopySectBtn">🔗 ${esc(t("Copy #sect Link", "Chép Liên Kết"))}</button>` +
-      (sec.seat_place_id != null ? `<a class="btn btn-xs" href="${esc(S.placeUrl(sec.seat_place_id))}">📍 ${esc(sec.seat_place_name || t("Sect Seat", "Sơn Môn"))}</a>` : "") +
+      (sec.seat_place_id != null ? `<a class="btn btn-xs" href="${esc(S.placeUrl(sec.seat_place_id))}" ${etAttrs("place", sec.seat_place_id)}>📍 ${esc(sec.seat_place_name || t("Sect Seat", "Sơn Môn"))}</a>` : "") +
       `</div>`;
 
     // Build Drawer Body
@@ -4210,13 +4311,13 @@
       const lord = SECT_BY_ID[sec.lord];
       polRows.push(
         `<div style="margin-bottom:8px"><div class="vassal-tree-lbl">${esc(t("Sworn Overlord", "Tông Chủ Thượng"))}</div>` +
-        `<button type="button" class="entity-chip" data-open-sect="${esc(lord.id)}"><span class="entity-chip-dot" style="background:${esc(lord.color)}"></span>${esc(lord.name)} (${esc(lord.name_han)})</button></div>`
+        `<button type="button" class="entity-chip" data-open-sect="${esc(lord.id)}" ${etAttrs("sect", lord.id, { link: true })}><span class="entity-chip-dot" style="background:${esc(lord.color)}"></span>${esc(lord.name)} (${esc(lord.name_han)})</button></div>`
       );
     }
     if (sec.vassals && sec.vassals.length) {
       const vChips = sec.vassals.map(vid => {
         const v = SECT_BY_ID[vid];
-        return v ? `<button type="button" class="vassal-chip" data-open-sect="${esc(vid)}">${esc(v.name)}</button>` : "";
+        return v ? `<button type="button" class="vassal-chip" data-open-sect="${esc(vid)}" ${etAttrs("sect", vid, { link: true })}>${esc(v.name)}</button>` : "";
       }).join("");
       polRows.push(`<div style="margin-bottom:8px"><div class="vassal-tree-lbl">${esc(t("Vassal Sects", "Chư Hầu Phụ Tông"))} (${sec.vassals.length})</div><div class="vassal-chips">${vChips}</div></div>`);
     }
@@ -4225,7 +4326,7 @@
         const other = SECT_BY_ID[g.other];
         const wNames = (g.wars || []).map(wk => WAR_BY_KEY[wk] ? t(WAR_BY_KEY[wk].name_en, WAR_BY_KEY[wk].name_hv) : wk).join(", ");
         return other
-          ? `<button type="button" class="entity-chip" data-open-sect="${esc(other.id)}" style="border-color:rgba(194,89,73,0.45)">⚔ ${esc(other.name)} (${g.score})${wNames ? ` · ${esc(wNames)}` : ""}</button>`
+          ? `<button type="button" class="entity-chip" data-open-sect="${esc(other.id)}" ${etAttrs("sect", other.id, { link: true })} style="border-color:rgba(194,89,73,0.45)">⚔ ${esc(other.name)} (${g.score})${wNames ? ` · ${esc(wNames)}` : ""}</button>`
           : "";
       }).join("");
       polRows.push(`<div><div class="vassal-tree-lbl">${esc(t("Historical Grudges", "Thù Hận Lịch Sử"))}</div><div class="vassal-chips">${gChips}</div></div>`);
@@ -4241,7 +4342,7 @@
           ? `<img class="leader-avatar" src="${esc(S.mediaUrl(ld.portrait))}" alt="" loading="lazy">`
           : `<div class="leader-avatar-sigil">${esc((ld.name_han || ld.name).slice(0, 1))}</div>`;
         return (
-          `<a class="leader-card" href="${esc(S.charUrl(ld.id))}">` +
+          `<a class="leader-card" href="${esc(S.charUrl(ld.id))}" ${etAttrs("char", ld.id, { sub: rankLabel(ld.rank) })}>` +
           `${av}` +
           `<div style="min-width:0;flex:1">` +
           `<div style="display:flex;align-items:baseline;justify-content:space-between;gap:6px">` +
@@ -4258,7 +4359,7 @@
       const pHtml = sec.notable_people.slice(0, 8).map(pid => {
         const p = D.people_lookup[pid];
         if (!p) return "";
-        return `<a class="entity-chip" href="${esc(S.charUrl(pid))}">${esc(p.n)} <span style="opacity:0.75">${esc(S.realmName(p.r))}</span></a>`;
+        return `<a class="entity-chip" href="${esc(S.charUrl(pid))}" ${etAttrs("char", pid)}>${esc(p.n)} <span style="opacity:0.75">${esc(S.realmName(p.r))}</span></a>`;
       }).join("");
       sections.push(`<div class="section-card"><h3 class="section-title">${esc(t("Remembered Figures", "Nhân Vật Lưu Danh"))}</h3><div class="vassal-chips">${pHtml}</div></div>`);
     }
@@ -4266,8 +4367,8 @@
     // Taught Combat Formations
     if (!isFallen && sec.teaching && sec.teaching.length) {
       const fRows = sec.teaching.map(tf =>
-        `<div class="item-row"><span><strong>${esc(t(tf.name_en, tf.name_vi))}</strong></span>` +
-        `<span style="display:inline-flex;gap:5px"><span class="badge grade-${tf.grade}">G${tf.grade}</span><span class="badge">${esc(rankLabel(tf.rank))}</span></span></div>`
+        `<a class="item-row formation-row" href="${esc(S.codexUrl("formations", tf.id))}" ${etAttrs("diagram", tf.id, { sub: rankLabel(tf.rank) })}><span><strong>${esc(t(tf.name_en, tf.name_vi))}</strong><span class="entity-ref-arrow" aria-hidden="true">↗</span></span>` +
+        `<span style="display:inline-flex;gap:5px"><span class="badge grade-${tf.grade}">G${tf.grade}</span><span class="badge">${esc(rankLabel(tf.rank))}</span></span></a>`
       ).join("");
       sections.push(`<div class="section-card"><h3 class="section-title">${esc(t("Taught Combat Formations (Trận Đồ)", "Trận Đồ Truyền Thụ"))} (${sec.teaching.length})</h3><div class="list-clean">${fRows}</div></div>`);
     }
@@ -4277,7 +4378,11 @@
       const itHtml = sec.legendary_items.map(ik => {
         const it = D.legendary_items[ik];
         if (!it) return "";
-        return `<div class="relic-banner-mini" style="margin-top:0;margin-bottom:6px"><strong>◈ ${esc(it.name)} ${esc(it.name_han)}</strong>${it.made_year != null ? ` (${esc(yearLabel(it.made_year))})` : ""}<br>${esc(t(it.story_en, it.story_vi))}</div>`;
+        const codexItemId = resolveCodexItemId(ik);
+        const titleHtml = codexItemId
+          ? `<a class="entity-ref-link" href="${esc(S.codexUrl("items", codexItemId))}" ${etAttrs("item", codexItemId)}><strong>◈ ${esc(it.name)} ${esc(it.name_han)}</strong><span class="entity-ref-arrow" aria-hidden="true">↗</span></a>`
+          : `<strong>◈ ${esc(it.name)} ${esc(it.name_han)}</strong>`;
+        return `<div class="relic-banner-mini" style="margin-top:0;margin-bottom:6px">${titleHtml}${it.made_year != null ? ` (${esc(yearLabel(it.made_year))})` : ""}<br>${esc(t(it.story_en, it.story_vi))}</div>`;
       }).join("");
       sections.push(`<div class="section-card"><h3 class="section-title">${esc(t("Legendary Relics", "Trấn Tông Pháp Bảo"))}</h3>${itHtml}</div>`);
     }
@@ -4326,6 +4431,7 @@
     state.openSectId = null;
     document.getElementById("sectDrawer").classList.remove("open");
     document.getElementById("sectDrawerBackdrop").classList.remove("open");
+    if (ET && typeof ET.hide === "function") ET.hide();
     if (!skipHash) syncHash(false);
   }
 
