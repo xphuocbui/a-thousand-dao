@@ -48,12 +48,12 @@ const CB_FIRE_COLOUR := Color("#E69F00")   # Okabe-Ito warm orange-gold (replace
 const CB_FAM_COLOURS := {"offence": "#E69F00", "sustain": "#56B4E9"}
 ## Minimum map-unit clearance from every sigil anchor to every tree node (strictly >= 0.72 with safety margin).
 const SIGIL_MIN_NODE_CLEARANCE := 0.74
-## Minimum map-unit clearance between two Cluster Mastery sigil anchors.
-const SIGIL_MIN_SIGIL_CLEARANCE := 0.72
-## Rendered sigil radius in map units (kept compact so adjacent icons stay unobstructed).
-const SIGIL_RADIUS_WORLD := 0.32
-## Hit-test radius in map units (node_at always takes priority over mastery_sigil_at).
-const SIGIL_HIT_RADIUS_WORLD := 0.42
+## Minimum map-unit clearance between two Cluster Mastery sigil anchors (strictly >= 0.72).
+const SIGIL_MIN_SIGIL_CLEARANCE := 0.78
+## Rendered sigil radius in map units (kept compact so tight arcs stay breathing cleanly).
+const SIGIL_RADIUS_WORLD := 0.30
+## Hit-test radius in map units (node_at always takes strict priority over mastery_sigil_at).
+const SIGIL_HIT_RADIUS_WORLD := 0.40
 const MASTERY_GROUP_ACCENTS := {
 	"fire_offense": "#E86A3A",
 	"water_ice": "#3DA6D6",
@@ -121,10 +121,15 @@ var _pulse: float = 0.0
 var _icon: Dictionary = {}             # node id -> [sheet index, Rect2 region, frame, tint]
 var _sheets: Array = []                # Texture2D per sheet (mipmapped)
 var _hole: Dictionary = {}
+## Cached precomputed Mastery sigil layout keyed by `tree.get_instance_id()` (invalidated if node count changes).
+static var _sigil_layout_cache: Dictionary = {}
+
 var _sigil_cids := PackedInt32Array()
 var _sigil_pos := PackedVector2Array()
 var _sigil_index: Dictionary = {}      # cluster_id -> index in _sigil_cids / _sigil_pos
 var _sigil_group: Dictionary = {}      # cluster_id -> mastery group_id
+var _sigil_members: Dictionary = {}    # cluster_id -> PackedInt32Array of indices into _pos
+var _sigil_notables: Dictionary = {}   # cluster_id -> PackedInt32Array of indices into _pos
 var _mastery_unlocked: Dictionary = {} # cluster_id -> true
 var _mastery_committed: Dictionary = {}# cluster_id -> mastery_id
 var _mastery_planned: Dictionary = {}  # cluster_id -> mastery_id
@@ -368,6 +373,21 @@ func mastery_sigil_screen_pos(cluster_id: int) -> Vector2:
 ## Mastery group ID for [param cluster_id], or `""` if none.
 func mastery_sigil_group(cluster_id: int) -> String:
 	return str(_sigil_group.get(cluster_id, ""))
+
+
+## Cached `_pos` indices of all member nodes in [param cluster_id], or an empty array if none.
+func mastery_sigil_member_indices(cluster_id: int) -> PackedInt32Array:
+	return _sigil_members.get(cluster_id, PackedInt32Array()) as PackedInt32Array
+
+
+## Cached `_pos` indices of notable nodes in [param cluster_id], or an empty array if none.
+func mastery_sigil_notable_indices(cluster_id: int) -> PackedInt32Array:
+	return _sigil_notables.get(cluster_id, PackedInt32Array()) as PackedInt32Array
+
+
+## Clears the static precomputed sigil layout cache (useful for cold-solve tests).
+static func clear_sigil_layout_cache() -> void:
+	_sigil_layout_cache.clear()
 
 
 ## Accent colour for Mastery [param group_id], respecting red-green colorblind mode.
@@ -629,6 +649,7 @@ func _draw() -> void:
 	if not gold.is_empty():
 		draw_multiline(gold, Color(_c("line_open"), 0.35), maxf(3.6, _scale * 0.46))
 		draw_multiline(gold, _c("line_open"), maxf(2.0, _scale * 0.22))
+	_draw_mastery_tethers(view)
 	for i in _ids.size():
 		var p: Vector2 = _pos[i]
 		if not view.has_point(p):
@@ -671,6 +692,7 @@ func _draw() -> void:
 			draw_arc(sp, rr + maxf(3.0, _scale * 0.15), 0.0, TAU, 28, Color(_c("match"), a2), maxf(1.5, _scale * 0.08))
 		if id == _sel or id == _hover:
 			draw_arc(sp, rr + maxf(2.0, _scale * 0.08), 0.0, TAU, 28, Color(1, 1, 1, 0.9 if id == _sel else 0.6), 2.0)
+	_draw_mastery_cluster_halo(view, icons_on)
 	_draw_mastery_sigils(view)
 
 
@@ -751,23 +773,61 @@ func _build_mastery_sigils(tree: DaoDoTree) -> void:
 	_sigil_pos.clear()
 	_sigil_index.clear()
 	_sigil_group.clear()
+	_sigil_members.clear()
+	_sigil_notables.clear()
 	if tree == null or _pos.is_empty():
 		return
+	var cache_key: int = tree.get_instance_id()
+	var cached: Variant = _sigil_layout_cache.get(cache_key, null)
+	if cached is Dictionary:
+		var cd: Dictionary = cached as Dictionary
+		if int(cd.get("node_count", -1)) == _pos.size() \
+				and is_instance_id_valid(cache_key) \
+				and is_same(instance_from_id(cache_key), tree):
+			_sigil_cids = (cd["cids"] as PackedInt32Array).duplicate()
+			_sigil_pos = (cd["pos"] as PackedVector2Array).duplicate()
+			_sigil_index = (cd["index"] as Dictionary).duplicate()
+			_sigil_group = (cd["group"] as Dictionary).duplicate()
+			_sigil_members = (cd["members"] as Dictionary).duplicate()
+			_sigil_notables = (cd["notables"] as Dictionary).duplicate()
+			return
+
 	var cell_inv: float = 0.5   # 2.0 map-unit spatial hash cell
 	var node_grid: Dictionary = {}
-	for p in _pos:
+	for i in _ids.size():
+		var p: Vector2 = _pos[i]
 		var cell := Vector2i(int(floor(p.x * cell_inv)), int(floor(p.y * cell_inv)))
 		if not node_grid.has(cell):
 			node_grid[cell] = []
-		(node_grid[cell] as Array).append(p)
+		(node_grid[cell] as Array).append([_ids[i], p])
+
+	var edge_grid: Dictionary = {}
+	for ei in range(0, _edges.size(), 2):
+		var ea: Vector2 = _edges[ei]
+		var eb: Vector2 = _edges[ei + 1]
+		var min_gx: int = int(floor(minf(ea.x, eb.x) * cell_inv))
+		var max_gx: int = int(floor(maxf(ea.x, eb.x) * cell_inv))
+		var min_gy: int = int(floor(minf(ea.y, eb.y) * cell_inv))
+		var max_gy: int = int(floor(maxf(ea.y, eb.y) * cell_inv))
+		var seg: Array = [ea, eb]
+		for gx in range(min_gx, max_gx + 1):
+			for gy in range(min_gy, max_gy + 1):
+				var ecell := Vector2i(gx, gy)
+				if not edge_grid.has(ecell):
+					edge_grid[ecell] = []
+				(edge_grid[ecell] as Array).append(seg)
+
 	var sigil_grid: Dictionary = {}
 	var min_node_sq: float = SIGIL_MIN_NODE_CLEARANCE * SIGIL_MIN_NODE_CLEARANCE
 	var min_sig_sq: float = SIGIL_MIN_SIGIL_CLEARANCE * SIGIL_MIN_SIGIL_CLEARANCE
-	var radii: Array[float] = [0.85, 1.15, 1.45, 1.80, 2.20, 2.65, 3.20, 3.80]
 	var dirs := PackedVector2Array()
-	for ai in 16:
-		var ang: float = float(ai) * (TAU / 16.0)
-		dirs.append(Vector2(cos(ang), sin(ang)))
+	dirs.resize(12)
+	for ai in 12:
+		var ang: float = float(ai) * (TAU / 12.0)
+		dirs[ai] = Vector2(cos(ang), sin(ang))
+	var center_radii: Array[float] = [0.55, 0.90, 1.30, 1.80]
+	var notable_radii: Array[float] = [0.92, 1.25]
+	var fallback_radii: Array[float] = [2.35, 2.95, 3.60]
 
 	var cids: Array[int] = DaoDoMastery.non_keystone_clusters(tree)
 	for cid in cids:
@@ -777,84 +837,293 @@ func _build_mastery_sigils(tree: DaoDoTree) -> void:
 		var c_nodes: Array[int] = DaoDoMastery.cluster_nodes(tree, cid)
 		if c_nodes.is_empty():
 			continue
+		var own_id_set: Dictionary = {}
+		var own_pts := PackedVector2Array()
+		var member_idx := PackedInt32Array()
 		var sum_all := Vector2.ZERO
-		var n_all: int = 0
 		for nid in c_nodes:
 			if _index.has(nid):
-				sum_all += _pos[int(_index[nid])]
-				n_all += 1
-		if n_all == 0:
+				var idx: int = int(_index[nid])
+				var np: Vector2 = _pos[idx]
+				own_id_set[nid] = true
+				own_pts.append(np)
+				member_idx.append(idx)
+				sum_all += np
+		if own_pts.is_empty():
 			continue
-		var centroid: Vector2 = sum_all / float(n_all)
+		var centroid: Vector2 = sum_all / float(own_pts.size())
+
 		var not_ids: Array[int] = DaoDoMastery.cluster_notables(tree, cid)
+		var not_pts := PackedVector2Array()
+		var notable_idx := PackedInt32Array()
 		var sum_not := Vector2.ZERO
-		var n_not: int = 0
 		for nid in not_ids:
 			if _index.has(nid):
-				sum_not += _pos[int(_index[nid])]
-				n_not += 1
-		var notable_c: Vector2 = (sum_not / float(n_not)) if n_not > 0 else centroid
+				var idx2: int = int(_index[nid])
+				var np2: Vector2 = _pos[idx2]
+				not_pts.append(np2)
+				notable_idx.append(idx2)
+				sum_not += np2
+		var notable_c: Vector2 = (sum_not / float(not_pts.size())) if not not_pts.is_empty() else centroid
 
 		var anchor: Vector2 = centroid
-		var found: bool = _sigil_clear(centroid, node_grid, sigil_grid, cell_inv, min_node_sq, min_sig_sq)
-		if not found:
-			for r in radii:
-				var best_score: float = INF
+		# Phase 1 (Dead-center symmetry fast-path)
+		var pr0: Vector4 = _probe_sigil_candidate(
+			centroid, own_id_set, own_pts, node_grid, edge_grid, sigil_grid, cell_inv, min_node_sq, min_sig_sq
+		)
+		var locked_center: bool = (
+			pr0.x >= 0.0
+			and pr0.x >= 0.78
+			and pr0.w >= 0.48
+			and pr0.z >= pr0.y
+			and pr0.z >= 0.95
+			and pr0.y <= 1.65
+		)
+		if not locked_center:
+			# Phase 2 (Pocket scorer)
+			var best_sc: float = -INF
+			var has_best: bool = false
+			if pr0.x >= 0.0:
+				best_sc = _score_sigil_candidate(centroid, pr0, not_pts, centroid, notable_c)
+				anchor = centroid
+				has_best = true
+			var cands := PackedVector2Array()
+			cands.append(notable_c)
+			cands.append((centroid + notable_c) * 0.5)
+			for r in center_radii:
 				for dvec in dirs:
-					var cand: Vector2 = centroid + dvec * r
-					if _sigil_clear(cand, node_grid, sigil_grid, cell_inv, min_node_sq, min_sig_sq):
-						var sc: float = cand.distance_squared_to(notable_c)
-						if sc < best_score - 1e-6:
-							best_score = sc
-							anchor = cand
-							found = true
-				if found:
-					break
-		if not found:
-			for r in radii:
-				var best_score2: float = INF
-				for dvec in dirs:
-					var cand2: Vector2 = notable_c + dvec * r
-					if _sigil_clear(cand2, node_grid, sigil_grid, cell_inv, min_node_sq, min_sig_sq):
-						var sc2: float = cand2.distance_squared_to(centroid)
-						if sc2 < best_score2 - 1e-6:
-							best_score2 = sc2
-							anchor = cand2
-							found = true
-				if found:
-					break
+					cands.append(centroid + dvec * r)
+			var max_n: int = mini(not_pts.size(), 2)
+			for ni in max_n:
+				var npos: Vector2 = not_pts[ni]
+				for r in notable_radii:
+					for dvec in dirs:
+						cands.append(npos + dvec * r)
+			for cand in cands:
+				var pr: Vector4 = _probe_sigil_candidate(
+					cand, own_id_set, own_pts, node_grid, edge_grid, sigil_grid, cell_inv, min_node_sq, min_sig_sq
+				)
+				if pr.x < 0.0:
+					continue
+				var sc: float = _score_sigil_candidate(cand, pr, not_pts, centroid, notable_c)
+				if not has_best or sc > best_sc + 1e-6:
+					best_sc = sc
+					anchor = cand
+					has_best = true
+			if not has_best:
+				for r in fallback_radii:
+					for dvec in dirs:
+						var fcand: Vector2 = centroid + dvec * r
+						var fpr: Vector4 = _probe_sigil_candidate(
+							fcand, own_id_set, own_pts, node_grid, edge_grid, sigil_grid, cell_inv, min_node_sq, min_sig_sq
+						)
+						if fpr.x < 0.0:
+							continue
+						var fsc: float = _score_sigil_candidate(fcand, fpr, not_pts, centroid, notable_c)
+						if not has_best or fsc > best_sc + 1e-6:
+							best_sc = fsc
+							anchor = fcand
+							has_best = true
+					if has_best:
+						break
+
 		_sigil_index[cid] = _sigil_cids.size()
 		_sigil_cids.append(cid)
 		_sigil_pos.append(anchor)
 		_sigil_group[cid] = gid
+		_sigil_members[cid] = member_idx
+		_sigil_notables[cid] = notable_idx
 		var scell := Vector2i(int(floor(anchor.x * cell_inv)), int(floor(anchor.y * cell_inv)))
 		if not sigil_grid.has(scell):
 			sigil_grid[scell] = []
 		(sigil_grid[scell] as Array).append(anchor)
 
+	if _sigil_layout_cache.size() >= 16:
+		_sigil_layout_cache.clear()
+	_sigil_layout_cache[cache_key] = {
+		"node_count": _pos.size(),
+		"cids": _sigil_cids.duplicate(),
+		"pos": _sigil_pos.duplicate(),
+		"index": _sigil_index.duplicate(),
+		"group": _sigil_group.duplicate(),
+		"members": _sigil_members.duplicate(),
+		"notables": _sigil_notables.duplicate(),
+	}
 
-static func _sigil_clear(
+
+static func _dist_sq_point_segment(p: Vector2, a: Vector2, b: Vector2) -> float:
+	var ab: Vector2 = b - a
+	var len_sq: float = ab.length_squared()
+	if len_sq <= 1e-12:
+		return p.distance_squared_to(a)
+	var t: float = clampf((p - a).dot(ab) / len_sq, 0.0, 1.0)
+	var proj: Vector2 = a + ab * t
+	return p.distance_squared_to(proj)
+
+
+static func _probe_sigil_candidate(
 	p: Vector2,
+	own_id_set: Dictionary,
+	own_pts: PackedVector2Array,
 	node_grid: Dictionary,
+	edge_grid: Dictionary,
 	sigil_grid: Dictionary,
 	cell_inv: float,
 	min_node_sq: float,
 	min_sig_sq: float
-) -> bool:
+) -> Vector4:
 	var gx: int = int(floor(p.x * cell_inv))
 	var gy: int = int(floor(p.y * cell_inv))
+	var d_nd_sq: float = 1e18
+	var d_for_sq: float = 1e18
 	for dx in range(-1, 2):
 		for dy in range(-1, 2):
 			var cell := Vector2i(gx + dx, gy + dy)
 			if node_grid.has(cell):
-				for np in node_grid[cell] as Array:
-					if p.distance_squared_to(np as Vector2) < min_node_sq:
-						return false
+				for item in node_grid[cell] as Array:
+					var np: Vector2 = item[1] as Vector2
+					var d2: float = p.distance_squared_to(np)
+					if d2 < min_node_sq:
+						return Vector4(-1.0, 0.0, 0.0, 0.0)
+					if d2 < d_nd_sq:
+						d_nd_sq = d2
+					if not own_id_set.has(int(item[0])) and d2 < d_for_sq:
+						d_for_sq = d2
 			if sigil_grid.has(cell):
 				for sp in sigil_grid[cell] as Array:
 					if p.distance_squared_to(sp as Vector2) < min_sig_sq:
-						return false
-	return true
+						return Vector4(-1.0, 0.0, 0.0, 0.0)
+	var d_own_sq: float = 1e18
+	for op in own_pts:
+		var do2: float = p.distance_squared_to(op)
+		if do2 < d_own_sq:
+			d_own_sq = do2
+	if d_own_sq < d_nd_sq:
+		d_nd_sq = d_own_sq
+	var d_ed_sq: float = 1e18
+	for dx in range(-1, 2):
+		for dy in range(-1, 2):
+			var ecell := Vector2i(gx + dx, gy + dy)
+			if edge_grid.has(ecell):
+				for seg in edge_grid[ecell] as Array:
+					var de2: float = _dist_sq_point_segment(p, seg[0] as Vector2, seg[1] as Vector2)
+					if de2 < d_ed_sq:
+						d_ed_sq = de2
+	return Vector4(
+		sqrt(d_nd_sq) if d_nd_sq < 1e17 else 3.0,
+		sqrt(d_own_sq) if d_own_sq < 1e17 else 3.0,
+		sqrt(d_for_sq) if d_for_sq < 1e17 else 3.0,
+		sqrt(d_ed_sq) if d_ed_sq < 1e17 else 3.0
+	)
+
+
+static func _score_sigil_candidate(
+	p: Vector2,
+	pr: Vector4,
+	not_pts: PackedVector2Array,
+	centroid: Vector2,
+	notable_c: Vector2
+) -> float:
+	var d_nd: float = pr.x
+	var d_own: float = pr.y
+	var d_for: float = pr.z
+	var d_ed: float = pr.w
+	var d_ctr: float = p.distance_to(centroid)
+	var d_notc: float = p.distance_to(notable_c)
+	var d_not_avg: float = d_notc
+	if not not_pts.is_empty():
+		var sum_n: float = 0.0
+		for np in not_pts:
+			sum_n += p.distance_to(np)
+		d_not_avg = sum_n / float(not_pts.size())
+	var edge_score: float = minf(d_ed, 0.70) * 6.0 - maxf(0.0, 0.48 - d_ed) * 32.0
+	var own_margin: float = minf(d_for - d_own, 1.0) * 5.0 - maxf(0.0, d_own - d_for) * 20.0
+	var foreign_breath: float = minf(d_for, 1.50) * 2.2
+	var node_breath: float = minf(d_nd, 1.10) * 1.8
+	var sym_pull: float = -absf(d_own - 1.00) * 2.2 - d_not_avg * 1.35 - minf(d_ctr, 2.5) * 0.90 - minf(d_notc, 2.5) * 0.70
+	return edge_score + own_margin + foreign_breath + node_breath + sym_pull
+
+
+func _draw_mastery_tethers(view: Rect2) -> void:
+	if _sigil_cids.is_empty():
+		return
+	var show_unlocked: bool = _scale >= icons_from * 0.45
+	for i in _sigil_cids.size():
+		var cid: int = _sigil_cids[i]
+		var is_committed: bool = _mastery_committed.has(cid)
+		var is_planned: bool = _mastery_planned.has(cid)
+		var is_unlocked: bool = _mastery_unlocked.has(cid)
+		var is_hot: bool = (cid == _hover_mastery or cid == _sel_mastery)
+		if not is_committed and not is_planned and not is_unlocked and not is_hot:
+			continue
+		if not is_committed and not is_planned and not is_hot and not (is_unlocked and show_unlocked):
+			continue
+		var not_indices: PackedInt32Array = _sigil_notables.get(cid, PackedInt32Array()) as PackedInt32Array
+		if not_indices.is_empty():
+			continue
+		var w: Vector2 = _sigil_pos[i]
+		var sp: Vector2 = to_screen(w)
+		var line_col: Color
+		var line_w: float
+		if is_committed:
+			line_col = Color("#E9C46A", 0.90 if is_hot else 0.52)
+			line_w = 2.2 if is_hot else 1.6
+		elif is_planned:
+			line_col = Color("#9FD3FF", 0.90 if is_hot else 0.54)
+			line_w = 2.2 if is_hot else 1.6
+		elif is_unlocked:
+			line_col = Color("#D8B464", 0.88 if is_hot else 0.38)
+			line_w = 2.1 if is_hot else 1.4
+		else:
+			var gid: String = str(_sigil_group.get(cid, ""))
+			var accent: Color = mastery_accent_colour(gid)
+			line_col = Color(accent.lightened(0.18), 0.72)
+			line_w = 1.6
+		var max_nots: int = mini(not_indices.size(), 4)
+		var draw_mid_dot: bool = is_hot or is_committed or is_planned
+		for ni in max_nots:
+			var idx: int = not_indices[ni]
+			if idx < 0 or idx >= _pos.size():
+				continue
+			var nw: Vector2 = _pos[idx]
+			if not (view.has_point(w) or view.has_point(nw)):
+				continue
+			var np_s: Vector2 = to_screen(nw)
+			draw_line(sp, np_s, line_col, line_w, true)
+			if draw_mid_dot:
+				draw_circle((sp + np_s) * 0.5, 2.0, line_col)
+
+
+func _draw_mastery_cluster_halo(view: Rect2, icons_on: bool) -> void:
+	var hot_cid: int = _sel_mastery if _sel_mastery >= 0 else _hover_mastery
+	if hot_cid < 0 or not _sigil_members.has(hot_cid):
+		return
+	var members: PackedInt32Array = _sigil_members[hot_cid] as PackedInt32Array
+	if members.is_empty():
+		return
+	var ring_col: Color
+	if _mastery_committed.has(hot_cid):
+		ring_col = Color("#F6D782", 0.80)
+	elif _mastery_planned.has(hot_cid):
+		ring_col = Color("#9FD3FF", 0.80)
+	elif _mastery_unlocked.has(hot_cid):
+		ring_col = Color("#F6D782", 0.80)
+	else:
+		var gid: String = str(_sigil_group.get(hot_cid, ""))
+		var accent: Color = mastery_accent_colour(gid)
+		ring_col = Color(accent.lightened(0.25), 0.80)
+	for idx in members:
+		if idx < 0 or idx >= _pos.size():
+			continue
+		var p: Vector2 = _pos[idx]
+		if not view.has_point(p):
+			continue
+		var id: int = _ids[idx]
+		var k: String = _kind[idx]
+		var np_screen: Vector2 = to_screen(p)
+		var rr: float = (_icon_d(id, k) * 0.5 if icons_on else _dot_r(k)) * _scale
+		var ring_r: float = rr + maxf(2.0, _scale * 0.08)
+		draw_arc(np_screen, ring_r, 0.0, TAU, 24, ring_col, 2.2, true)
 
 
 func _draw_mastery_sigils(view: Rect2) -> void:
@@ -864,7 +1133,7 @@ func _draw_mastery_sigils(view: Rect2) -> void:
 	var show_unlocked: bool = _scale >= icons_from * 0.45
 	var reduced: bool = _is_reduced_motion()
 	var pulse_a: float = 0.85 if reduced else 0.42 + 0.55 * absf(sin(_pulse * PI))
-	var rad: float = clampf(SIGIL_RADIUS_WORLD * _scale, 4.5, 22.0)
+	var rad: float = clampf(SIGIL_RADIUS_WORLD * _scale, 4.5, 20.0)
 
 	for i in _sigil_cids.size():
 		var w: Vector2 = _sigil_pos[i]

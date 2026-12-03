@@ -459,3 +459,171 @@ func test_popover_and_card_deduplicate_summary_vs_mod_lines_and_fit_1080p() -> v
 		"all 5 options + header + footer fit without vertical scroll clipping (box=%.1f scroll=%.1f pop=%.1f)" % [
 			scr._mastery_box.size.y, scr._mastery_scroll.size.y, pop.size.y])
 	s.shutdown()
+
+
+func test_all_863_mastery_sigils_clear_edges_and_prefer_own_cluster() -> void:
+	_data()
+	DaoDoCanvas.clear_sigil_layout_cache()
+	var t0: int = Time.get_ticks_usec()
+	var c := _make_canvas()
+	var cold_ms: float = float(Time.get_ticks_usec() - t0) / 1000.0
+
+	var t1: int = Time.get_ticks_usec()
+	var c_cached := _make_canvas()
+	var warm_ms: float = float(Time.get_ticks_usec() - t1) / 1000.0
+
+	var cids: PackedInt32Array = c.mastery_sigil_clusters()
+	assert_eq(cids.size(), 863, "all 863 non-keystone clusters receive a Mastery sigil")
+	assert_eq(c_cached.mastery_sigil_count(), 863, "cached canvas builds identical sigil count")
+
+	# Build spatial hashes for all tree nodes and all undirected tree edges
+	var cell_inv: float = 0.5
+	var node_grid: Dictionary = {}
+	var pos_by_id: Dictionary = {}
+	for raw_id in _tree.nodes:
+		var nid: int = int(raw_id)
+		var nd: Dictionary = _tree.nodes[raw_id]
+		var np := Vector2(float(nd.get("x", 0.0)), float(nd.get("y", 0.0)))
+		pos_by_id[nid] = np
+		var cell := Vector2i(int(floor(np.x * cell_inv)), int(floor(np.y * cell_inv)))
+		if not node_grid.has(cell):
+			node_grid[cell] = []
+		(node_grid[cell] as Array).append([nid, np])
+
+	var edge_grid: Dictionary = {}
+	var edge_count: int = 0
+	for raw_id in _tree.nodes:
+		var u: int = int(raw_id)
+		var pa: Vector2 = pos_by_id[u]
+		for nb in _tree.neighbors(u):
+			var v: int = int(nb)
+			if v <= u or not pos_by_id.has(v):
+				continue
+			var pb: Vector2 = pos_by_id[v]
+			var min_gx: int = int(floor(minf(pa.x, pb.x) * cell_inv))
+			var max_gx: int = int(floor(maxf(pa.x, pb.x) * cell_inv))
+			var min_gy: int = int(floor(minf(pa.y, pb.y) * cell_inv))
+			var max_gy: int = int(floor(maxf(pa.y, pb.y) * cell_inv))
+			var seg: Array = [pa, pb]
+			for gx in range(min_gx, max_gx + 1):
+				for gy in range(min_gy, max_gy + 1):
+					var ecell := Vector2i(gx, gy)
+					if not edge_grid.has(ecell):
+						edge_grid[ecell] = []
+					(edge_grid[ecell] as Array).append(seg)
+			edge_count += 1
+	assert_true(edge_count > 8000, "all undirected tree edges indexed (%d)" % edge_count)
+
+	var sigil_grid: Dictionary = {}
+	var worst_node_dist: float = INF
+	var worst_sigil_dist: float = INF
+	var worst_edge_dist: float = INF
+	var worst_foreign_dist: float = INF
+	var edge_lt_035: int = 0
+	var edge_lt_045: int = 0
+	var closer_to_foreign: int = 0
+	var foreign_lt_090: int = 0
+	var empty_members: int = 0
+	var empty_notables: int = 0
+
+	for cid in cids:
+		var p: Vector2 = c.mastery_sigil_world_pos(cid)
+		assert_eq(p, c_cached.mastery_sigil_world_pos(cid), "cached anchor matches cold solve for cluster %d" % cid)
+		var mem_idx: PackedInt32Array = c.mastery_sigil_member_indices(cid)
+		var not_idx: PackedInt32Array = c.mastery_sigil_notable_indices(cid)
+		if mem_idx.is_empty():
+			empty_members += 1
+		if not_idx.is_empty():
+			empty_notables += 1
+
+		var own_nodes: Array[int] = DaoDoMastery.cluster_nodes(_tree, cid)
+		var own_set: Dictionary = {}
+		var d_own: float = INF
+		for nid in own_nodes:
+			own_set[nid] = true
+			if pos_by_id.has(nid):
+				var d0: float = p.distance_to(pos_by_id[nid] as Vector2)
+				if d0 < d_own:
+					d_own = d0
+
+		var gx: int = int(floor(p.x * cell_inv))
+		var gy: int = int(floor(p.y * cell_inv))
+		var d_nd: float = INF
+		var d_for: float = INF
+		var d_ed: float = INF
+		for dx in range(-2, 3):
+			for dy in range(-2, 3):
+				var cell := Vector2i(gx + dx, gy + dy)
+				if node_grid.has(cell):
+					for item in node_grid[cell] as Array:
+						var nid: int = int(item[0])
+						var np: Vector2 = item[1] as Vector2
+						var d: float = p.distance_to(np)
+						if d < d_nd:
+							d_nd = d
+						if not own_set.has(nid) and d < d_for:
+							d_for = d
+				if abs(dx) <= 1 and abs(dy) <= 1:
+					if sigil_grid.has(cell):
+						for sp in sigil_grid[cell] as Array:
+							var ds: float = p.distance_to(sp as Vector2)
+							if ds < worst_sigil_dist:
+								worst_sigil_dist = ds
+					if edge_grid.has(cell):
+						for seg in edge_grid[cell] as Array:
+							var de: float = sqrt(DaoDoCanvas._dist_sq_point_segment(p, seg[0] as Vector2, seg[1] as Vector2))
+							if de < d_ed:
+								d_ed = de
+
+		if d_nd < worst_node_dist:
+			worst_node_dist = d_nd
+		if d_ed < worst_edge_dist:
+			worst_edge_dist = d_ed
+		if d_for < worst_foreign_dist:
+			worst_foreign_dist = d_for
+		if d_ed < 0.35:
+			edge_lt_035 += 1
+		if d_ed < 0.45:
+			edge_lt_045 += 1
+		if d_for < d_own:
+			closer_to_foreign += 1
+		if d_for < 0.90:
+			foreign_lt_090 += 1
+
+		var scell := Vector2i(gx, gy)
+		if not sigil_grid.has(scell):
+			sigil_grid[scell] = []
+		(sigil_grid[scell] as Array).append(p)
+
+	print(
+		"MASTERY_SIGIL_METRICS cold_ms=%.2f warm_ms=%.2f worst_node=%.4f worst_sigil=%.4f worst_edge=%.4f worst_foreign=%.4f edge_lt_035=%d edge_lt_045=%d closer_to_foreign=%d foreign_lt_090=%d" % [
+			cold_ms, warm_ms, worst_node_dist, worst_sigil_dist, worst_edge_dist, worst_foreign_dist,
+			edge_lt_035, edge_lt_045, closer_to_foreign, foreign_lt_090
+		]
+	)
+	assert_eq(empty_members, 0, "all 863 clusters populate _sigil_members")
+	assert_eq(empty_notables, 0, "all 863 clusters populate _sigil_notables")
+	assert_true(worst_node_dist >= 0.72 and worst_node_dist < INF, "min sigil-to-node distance >= 0.72 (got %.4f)" % worst_node_dist)
+	assert_true(worst_sigil_dist >= 0.72 and worst_sigil_dist < INF, "min sigil-to-sigil distance >= 0.72 (got %.4f)" % worst_sigil_dist)
+	assert_eq(edge_lt_035, 0, "zero sigils sit on top of an edge segment (< 0.35); worst=%.4f" % worst_edge_dist)
+	assert_eq(edge_lt_045, 0, "zero sigils crowd an edge segment (< 0.45); worst=%.4f" % worst_edge_dist)
+	assert_eq(closer_to_foreign, 0, "zero sigils are closer to a foreign node than their own cluster")
+	assert_eq(foreign_lt_090, 0, "zero sigils crowd a foreign node (< 0.90); worst=%.4f" % worst_foreign_dist)
+
+	# Exercise diegetic tether + cluster halo draw paths across locked-hovered, unlocked, planned, and committed states
+	var cid0: int = int(cids[0])
+	var cid1: int = int(cids[1])
+	var cid2: int = int(cids[2])
+	var cid3: int = int(cids[3])
+	c.centre_at(c.mastery_sigil_world_pos(cid0))
+	c.zoom_by(12.0)
+	c.set_mastery_state([cid0, cid1, cid2], {str(cid0): "fire_cluster_amp"}, {str(cid1): "water_cluster_amp"}, 2)
+	c.select_mastery(cid0)
+	await get_tree().process_frame
+	c.select_mastery(cid1)
+	await get_tree().process_frame
+	c.select_mastery(cid2)
+	await get_tree().process_frame
+	c.select_mastery(cid3)   # locked + selected halo & tether path
+	await get_tree().process_frame
+	assert_true(c.drawn_sigils >= 1, "at least one mastery sigil drawn in zoomed view")
