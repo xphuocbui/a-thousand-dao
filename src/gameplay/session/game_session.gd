@@ -3731,6 +3731,7 @@ func set_prep_choice_preset(source_id: String, choice_id: Variant) -> Dictionary
 
 ## UI-friendly entry point for R8 Fight Preparation Choice updates: accepts either `(source_id, value)` or
 ## a single `{source_id, value, persist: bool = true}` Dictionary (matching `FightScreen.fight_prep_changed`).
+## Action. Returns `{ok, code, reason, source_id, value, presets, events, lines}`; call through `run()` (ADR-0006).
 func set_fight_prep_choice(source_id_or_params: Variant, value: Variant = null) -> Dictionary:
 	var sid: String = ""
 	var val: Variant = value
@@ -3770,6 +3771,7 @@ func set_fight_prep_choice(source_id_or_params: Variant, value: Variant = null) 
 
 ## Applies Advisor's conservative R8 preparation preset for [param situation_or_params] (`"foreseen"`, `"ambush"`,
 ## or `"blind"`) to both `_fight_prep_choices` and `player.prep_choice_presets`.
+## Action. Returns `{ok, code, reason, situation, presets, applied, events, lines}`; call through `run()` (ADR-0006).
 func apply_advisor_prep_preset(situation_or_params: Variant = "foreseen") -> Dictionary:
 	var g: Dictionary = _guard(false)
 	if not bool(g.ok):
@@ -3806,6 +3808,7 @@ func apply_advisor_prep_preset(situation_or_params: Variant = "foreseen") -> Dic
 
 ## Sets or clears Si Đạo *Forget the Self* chosen tag (`player.si_chosen_tag`; R37).
 ## Allowed in-context during preparation; pass `""` to clear.
+## Action. Returns `{ok, code, reason, tag, events, lines}`; call through `run()` (ADR-0006).
 func set_si_chosen_tag(tag_or_params: Variant) -> Dictionary:
 	var g: Dictionary = _guard(false)
 	if not bool(g.ok):

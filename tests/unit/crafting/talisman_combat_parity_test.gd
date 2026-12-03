@@ -391,13 +391,20 @@ func test_ac2_formations_17_prep_blind_and_power_rankings() -> void:
 	Diagrams.apply(gd, prof_safe, diag_adj, ["tal:hoa_cau:t2", "pb_f17"], 1.0, 1.0)
 	_near(prof_safe.arts[0].m_mult, 1.0, 1e-6, "SAFE Phu Bao reads empty so adj_mod does not trigger")
 
-	# Power Rankings exclusion: rating diff with vs without slotted talismans & Phu Bao is 0.0
+	# Power Rankings exclusion: build file and rating diff with vs without slotted talismans & Phu Bao is 0.0
+	var sheet_with := StatSheet.build(c, gd, db, null)
+	var db_clean := WorldDB.new()
+	var c_clean := _make_char(db_clean, c.id, 2, 0, 5)
+	var sheet_clean := StatSheet.build(c_clean, gd, db_clean, null)
+	var bf_rank_with: Dictionary = FighterCompiler.character_build_file(c, gd, db, sheet_with, [], {"for_ranking": true})
+	var bf_rank_without: Dictionary = FighterCompiler.character_build_file(c_clean, gd, db_clean, sheet_clean, [], {"for_ranking": true})
+	assert_eq(JSON.stringify(bf_rank_with, "", true), JSON.stringify(bf_rank_without, "", true),
+			"Power Rankings build file excludes slotted talismans & Phu Bao identically")
 	var rs := RatingService.new(gd, db)
-	var r_with: Dictionary = rs.run_panel(c, sheet, 777, 1, true)
+	var r_with: Dictionary = rs.run_panel(c, sheet_with, 777, 1, true)
 	assert_true(bool(r_with.ok))
-	var c_clean := _make_char(db, "p_f17_clean", 2, 0, 5)
-	c_clean.id = c.id
-	var r_without: Dictionary = rs.run_panel(c_clean, StatSheet.build(c_clean, gd, db, null), 777, 1, true)
+	var rs_clean := RatingService.new(gd, db_clean)
+	var r_without: Dictionary = rs_clean.run_panel(c_clean, sheet_clean, 777, 1, true)
 	assert_true(bool(r_without.ok))
 	_near(float(r_with.base) - float(r_without.base), 0.0, 1e-9, "Power Rankings rating diff with vs without talismans/Phu Bao is 0.0")
 

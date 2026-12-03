@@ -214,6 +214,41 @@ func _count_material_qty(db: WorldDB, owner_id: String, tpl: String, only_unrese
 	return total
 
 
+## Returns a T2 sealing session that has completed Tick 1 cleanly (`seasons_remaining == 1`,
+## not paused by an incidental queued world hook such as `on_secret_realm`), ready for Tick 2 assertions.
+## Fails closed if Tick 1 errors, finishes early, or pauses for any non-event stop reason.
+func _session_after_clean_tick1(start_seed: int, mode: String = "one_life", with_heir: bool = false) -> Dictionary:
+	for cand in range(start_seed, start_seed + 64):
+		var s := _session(cand, mode)
+		var fx: Dictionary = _setup_t2_sealer(s, 10000, 20.0, false)
+		var home_p: Dictionary = s.db.get_record("places", s.player.home_id)
+		if home_p.has("qi") and home_p.qi is Dictionary:
+			home_p.qi["abode"] = {}
+			home_p.qi["layer1"] = {}
+		var heir_id: String = ""
+		var heir_lt_before: int = 0
+		if with_heir:
+			heir_id = _make_living_heir(s)
+			heir_lt_before = int(s.db.get_record("people", heir_id).get("linh_thach", 0))
+		var b: Dictionary = s.multi_begin("seal_phu_bao", {
+			"tier": 2,
+			"sealed_art_id": "fire_sword_direct",
+			"pattern_id": "phu_bao_t2",
+			"art_def": fx.art_def,
+		})
+		if not bool(b.get("ok", false)):
+			return {"ok": false, "reason": "multi_begin failed: %s" % str(b)}
+		var st1: Dictionary = s.multi_step()
+		if not bool(st1.get("ok", false)) or bool(st1.get("done", false)):
+			return {"ok": false, "reason": "Tick 1 unexpected result: %s" % str(st1)}
+		if bool(st1.get("paused", false)):
+			if str(st1.get("stop_reason", "")) == "blocking_event":
+				continue
+			return {"ok": false, "reason": "Tick 1 paused for non-event reason: %s" % str(st1)}
+		return {"ok": true, "session": s, "fx": fx, "seed": cand, "heir_id": heir_id, "heir_lt_before": heir_lt_before}
+	return {"ok": false, "reason": "no uninterrupted Tick 1 seed found in [%d, %d)" % [start_seed, start_seed + 64]}
+
+
 # --- AC-1: Multi-Season Escrow, Live Drawn Stats, Purse Math, & Sealing Exhaustion ---------------
 
 func test_ac1_multi_season_sealing_escrow_live_drawn_stats_purse_math_and_exhaustion() -> void:
@@ -524,15 +559,11 @@ func test_ac2_excluded_art_whitelist_market_sell_pending_resolution_and_voluntar
 
 	# 5. Voluntary cancel on pending_resolution == true (attached multi_end({cancel_sealing: true}))
 	#    aborts BEFORE Drawn: restores 7,875 LT on both live & DB, re-merges 20 + 10 -> 30, 0 ink, 0 exhaustion.
-	var sc := _session(18201)
-	var fxc: Dictionary = _setup_t2_sealer(sc, 10000, 20.0, false)
-	var home_c: Dictionary = sc.db.get_record("places", sc.player.home_id)
-	if home_c.has("qi") and home_c.qi is Dictionary:
-		home_c.qi["abode"] = {}
-		home_c.qi["layer1"] = {}
-	sc.multi_begin("seal_phu_bao", {"tier": 2, "sealed_art_id": "fire_sword_direct", "pattern_id": "phu_bao_t2", "art_def": fxc.art_def})
-	sc.multi_step()
+	var sc_setup: Dictionary = _session_after_clean_tick1(18201)
+	assert_true(bool(sc_setup.ok), "voluntary-cancel fixture completed Tick 1 cleanly: %s" % str(sc_setup.get("reason", "")))
+	var sc: GameSession = sc_setup.session
 	var sc_t2: Dictionary = sc.multi_step({"boundary_event": _non_fatal_event(sc.player.location_id)})
+	assert_true(bool(sc_t2.ok) and bool(sc_t2.paused), "Tick 2 paused on boundary event")
 	assert_true(bool((sc.player.sealing_job as Dictionary).pending_resolution), "paused at pending_resolution == true")
 	var pb_count_before: int = sc.db.items_of(sc.player.id).filter(func(x): return bool(x.get("is_phu_bao", false))).size()
 	var c_att: Dictionary = sc.multi_end({"cancel_sealing": true})
@@ -549,15 +580,11 @@ func test_ac2_excluded_art_whitelist_market_sell_pending_resolution_and_voluntar
 	assert_eq(pb_count_after, pb_count_before, "0 Phù Bảo produced when cancelling at pending_resolution == true")
 
 	# 6. Detached post-reload cancel via cancel_sealing_job().
-	var sd := _session(18202)
-	var fxd: Dictionary = _setup_t2_sealer(sd, 10000, 20.0, false)
-	var home_d: Dictionary = sd.db.get_record("places", sd.player.home_id)
-	if home_d.has("qi") and home_d.qi is Dictionary:
-		home_d.qi["abode"] = {}
-		home_d.qi["layer1"] = {}
-	sd.multi_begin("seal_phu_bao", {"tier": 2, "sealed_art_id": "fire_sword_direct", "pattern_id": "phu_bao_t2", "art_def": fxd.art_def})
-	sd.multi_step()
-	sd.multi_step({"boundary_event": _non_fatal_event(sd.player.location_id)})
+	var sd_setup: Dictionary = _session_after_clean_tick1(18202)
+	assert_true(bool(sd_setup.ok), "detached-cancel fixture completed Tick 1 cleanly: %s" % str(sd_setup.get("reason", "")))
+	var sd: GameSession = sd_setup.session
+	var sd_t2: Dictionary = sd.multi_step({"boundary_event": _non_fatal_event(sd.player.location_id)})
+	assert_true(bool(sd_t2.ok) and bool(sd_t2.paused), "detached-cancel Tick 2 paused on boundary event")
 	var saved_json: String = JSON.stringify(sd.to_dict(), "", false, true)
 	var sd_reloaded := _empty_session()
 	assert_true(bool(sd_reloaded.load_dict(JSON.parse_string(saved_json)).ok), "reloaded paused sealing save")
@@ -602,16 +629,11 @@ func test_ac3_w1_death_cleanup_hook_all_three_paths_and_heirless_and_continue_mo
 	assert_near(MoneyLedger.new(s_a.db, s_a.player).season_check().gap, 0.0, 1e-6, "Path (a): Formula H gap == 0")
 
 	# Path (b): Final-tick boundary death (old-age on Tick 2 — Cancelled BEFORE Drawn).
-	var s_b := _session(18302, "one_life")
-	var fx_b: Dictionary = _setup_t2_sealer(s_b, 10000, 20.0, false)
-	var home_b: Dictionary = s_b.db.get_record("places", s_b.player.home_id)
-	if home_b.has("qi") and home_b.qi is Dictionary:
-		home_b.qi["abode"] = {}
-		home_b.qi["layer1"] = {}
-	var heir_b: String = _make_living_heir(s_b)
-	var heir_lt_before_b: int = int(s_b.db.get_record("people", heir_b).get("linh_thach", 0))
-	s_b.multi_begin("seal_phu_bao", {"tier": 2, "sealed_art_id": "fire_sword_direct", "pattern_id": "phu_bao_t2", "art_def": fx_b.art_def})
-	s_b.multi_step()
+	var sb_setup: Dictionary = _session_after_clean_tick1(18302, "one_life", true)
+	assert_true(bool(sb_setup.ok), "Path (b): completed Tick 1 cleanly: %s" % str(sb_setup.get("reason", "")))
+	var s_b: GameSession = sb_setup.session
+	var heir_b: String = str(sb_setup.heir_id)
+	var heir_lt_before_b: int = int(sb_setup.heir_lt_before)
 	var ls_b: float = CultivationRules.lifespan(s_b.player, s_b.gd, s_b.sheet()).total
 	s_b.player.age = ls_b - 0.1
 	var step_b: Dictionary = s_b.multi_step()
@@ -628,15 +650,10 @@ func test_ac3_w1_death_cleanup_hook_all_three_paths_and_heirless_and_continue_mo
 	assert_near(MoneyLedger.new(s_b.db, s_b.player).season_check().gap, 0.0, 1e-6, "Path (b): Formula H gap == 0")
 
 	# Path (c): Death inside blocking event choose() while paused at pending_resolution == true.
-	var s_c := _session(18303, "one_life")
-	var fx_c: Dictionary = _setup_t2_sealer(s_c, 10000, 20.0, false)
-	var home_c: Dictionary = s_c.db.get_record("places", s_c.player.home_id)
-	if home_c.has("qi") and home_c.qi is Dictionary:
-		home_c.qi["abode"] = {}
-		home_c.qi["layer1"] = {}
-	var heir_c: String = _make_living_heir(s_c)
-	s_c.multi_begin("seal_phu_bao", {"tier": 2, "sealed_art_id": "fire_sword_direct", "pattern_id": "phu_bao_t2", "art_def": fx_c.art_def})
-	s_c.multi_step()
+	var sc_setup_c: Dictionary = _session_after_clean_tick1(18303, "one_life", true)
+	assert_true(bool(sc_setup_c.ok), "Path (c): completed Tick 1 cleanly: %s" % str(sc_setup_c.get("reason", "")))
+	var s_c: GameSession = sc_setup_c.session
+	var heir_c: String = str(sc_setup_c.heir_id)
 	var st_c2: Dictionary = s_c.multi_step({"boundary_event": _fatal_event(s_c.player.location_id)})
 	assert_true(bool(st_c2.paused) and bool((s_c.player.sealing_job as Dictionary).pending_resolution), "Path (c): paused on fatal event at pending_resolution == true")
 	s_c.db.sync_purse(heir_c)
