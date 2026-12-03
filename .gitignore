@@ -216,3 +216,6 @@ design/map/continent-11/art/near/hybrid_test2/
 
 # paper-map repaint work files (tools/asset-pipeline/map/terrain/paper_hybrid.py)
 design/map/continent-11/art/paper/
+
+# Cloudflare Wrangler local state/cache
+.wrangler/
