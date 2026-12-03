@@ -1384,9 +1384,10 @@ func _show_mastery_card(cluster_id: int, at: Vector2) -> void:
 				spoken.append(oname)
 				var osum: String = str(od.get("summary", ""))
 				if osum != "":
-					_card_label(osum, NOTE_COLOUR, 15)
-				for ml in Array(od.get("mod_lines", [])):
-					_card_label(str(ml), STAT_COLOUR, 15)
+					_card_label(osum, STAT_COLOUR, 15)
+				else:
+					for ml in Array(od.get("mod_lines", [])):
+						_card_label(str(ml), STAT_COLOUR, 15)
 				break
 		_card_box.add_child(HSeparator.new())
 		var hint_s: String = _t("ui.dao_do.mastery.card_active_hint") if chosen != "" else _t("ui.dao_do.mastery.card_staged_hint")
@@ -1500,10 +1501,10 @@ func _build_mastery_popover(dto: Dictionary, at: Vector2) -> void:
 		var row_panel := PanelContainer.new()
 		row_panel.name = "MasteryOpt_" + opt_id
 		row_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row_panel.custom_minimum_size = Vector2(390, 48)
+		row_panel.custom_minimum_size = Vector2(390, 42)
 		var rsb := StyleBoxFlat.new()
 		rsb.set_corner_radius_all(3)
-		rsb.set_content_margin_all(8)
+		rsb.set_content_margin_all(7)
 		if is_committed:
 			rsb.bg_color = Color("#2C1E12")
 			rsb.border_color = Color("#F3CE74")
@@ -1523,7 +1524,7 @@ func _build_mastery_popover(dto: Dictionary, at: Vector2) -> void:
 		row_panel.add_theme_stylebox_override(&"panel", rsb)
 
 		var row_col := VBoxContainer.new()
-		row_col.add_theme_constant_override("separation", 3)
+		row_col.add_theme_constant_override("separation", 2)
 		row_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row_panel.add_child(row_col)
 
@@ -1577,21 +1578,21 @@ func _build_mastery_popover(dto: Dictionary, at: Vector2) -> void:
 			sum_lbl.text = opt_sum
 			sum_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			sum_lbl.add_theme_font_size_override("font_size", 13)
-			sum_lbl.add_theme_color_override("font_color", HINT_COLOUR if (is_selectable or is_committed or is_planned) else NOTE_COLOUR)
+			sum_lbl.add_theme_color_override("font_color", STAT_COLOUR if (is_selectable or is_committed or is_planned) else NOTE_COLOUR)
 			row_col.add_child(sum_lbl)
-
-		var detail_parts: PackedStringArray = []
-		if amp_pct > 0.0:
-			detail_parts.append(_t("ui.dao_do.mastery.cluster_amp_line", {"pct": ("%.0f" % amp_pct)}))
-		for ml in mod_lines:
-			detail_parts.append(str(ml))
-		if not detail_parts.is_empty():
-			var mod_lbl := Label.new()
-			mod_lbl.text = " · ".join(detail_parts)
-			mod_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			mod_lbl.add_theme_font_size_override("font_size", 13)
-			mod_lbl.add_theme_color_override("font_color", STAT_COLOUR if (is_selectable or is_committed or is_planned) else Color(STAT_COLOUR, 0.72))
-			row_col.add_child(mod_lbl)
+		else:
+			var detail_parts: PackedStringArray = []
+			if amp_pct > 0.0:
+				detail_parts.append(_t("ui.dao_do.mastery.cluster_amp_line", {"pct": ("%.0f" % amp_pct)}))
+			for ml in mod_lines:
+				detail_parts.append(str(ml))
+			if not detail_parts.is_empty():
+				var mod_lbl := Label.new()
+				mod_lbl.text = " · ".join(detail_parts)
+				mod_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				mod_lbl.add_theme_font_size_override("font_size", 13)
+				mod_lbl.add_theme_color_override("font_color", STAT_COLOUR if (is_selectable or is_committed or is_planned) else Color(STAT_COLOUR, 0.72))
+				row_col.add_child(mod_lbl)
 
 		if not is_committed and not is_planned and (is_taken_other or not is_selectable):
 			var reason_txt: String = disable_reason
@@ -1657,7 +1658,7 @@ func _build_mastery_popover(dto: Dictionary, at: Vector2) -> void:
 	if area.x < 480.0:
 		area = Vector2(1280.0, 640.0)
 	var pop_w: float = clampf(448.0, 380.0, area.x - 24.0)
-	var max_h: float = clampf(area.y - 24.0, 320.0, 560.0)
+	var max_h: float = clampf(area.y - 24.0, 320.0, 720.0)
 	_mastery_popover.custom_minimum_size = Vector2(pop_w, 0.0)
 	_mastery_popover.reset_size()
 	var content_h: float = _mastery_box.get_combined_minimum_size().y + 28.0

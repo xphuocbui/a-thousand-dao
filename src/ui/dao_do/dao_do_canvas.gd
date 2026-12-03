@@ -51,9 +51,9 @@ const SIGIL_MIN_NODE_CLEARANCE := 0.74
 ## Minimum map-unit clearance between two Cluster Mastery sigil anchors.
 const SIGIL_MIN_SIGIL_CLEARANCE := 0.72
 ## Rendered sigil radius in map units (kept compact so adjacent icons stay unobstructed).
-const SIGIL_RADIUS_WORLD := 0.28
+const SIGIL_RADIUS_WORLD := 0.32
 ## Hit-test radius in map units (node_at always takes priority over mastery_sigil_at).
-const SIGIL_HIT_RADIUS_WORLD := 0.36
+const SIGIL_HIT_RADIUS_WORLD := 0.42
 const MASTERY_GROUP_ACCENTS := {
 	"fire_offense": "#E86A3A",
 	"water_ice": "#3DA6D6",
@@ -864,7 +864,7 @@ func _draw_mastery_sigils(view: Rect2) -> void:
 	var show_unlocked: bool = _scale >= icons_from * 0.45
 	var reduced: bool = _is_reduced_motion()
 	var pulse_a: float = 0.85 if reduced else 0.42 + 0.55 * absf(sin(_pulse * PI))
-	var rad: float = clampf(SIGIL_RADIUS_WORLD * _scale, 4.0, 18.0)
+	var rad: float = clampf(SIGIL_RADIUS_WORLD * _scale, 4.5, 22.0)
 
 	for i in _sigil_cids.size():
 		var w: Vector2 = _sigil_pos[i]
@@ -884,37 +884,43 @@ func _draw_mastery_sigils(view: Rect2) -> void:
 
 		if is_committed:
 			# Gold-sealed active Cluster Mastery (visible at every zoom level)
-			var sr: float = maxf(rad * 1.15, 5.5)
-			draw_circle(sp, sr * 1.38, Color("#E3B860", 0.30))
-			draw_colored_polygon(_regular_polygon(sp, sr, 8, PI / 8.0), Color(accent.darkened(0.25), 0.96))
-			draw_polyline(_closed_polygon(sp, sr, 8, PI / 8.0), Color("#F3CE74"), maxf(2.0, sr * 0.24), true)
-			draw_colored_polygon(_regular_polygon(sp, sr * 0.52, 4, 0.0), Color("#FFF4D4", 0.96))
+			var sr: float = maxf(rad * 1.35, 7.0)
+			draw_circle(sp, sr * 1.58, Color("#E3B860", 0.38))
+			draw_colored_polygon(_regular_polygon(sp, sr, 8, PI / 8.0), Color(accent.darkened(0.22), 0.97))
+			draw_polyline(_closed_polygon(sp, sr, 8, PI / 8.0), Color("#FFE08A"), maxf(2.6, sr * 0.25), true)
+			draw_polyline(_closed_polygon(sp, sr * 0.76, 8, PI / 8.0), Color("#F3CE74", 0.85), 1.2, true)
+			draw_colored_polygon(_regular_polygon(sp, sr * 0.50, 4, 0.0), Color("#FFF7DF", 0.98))
 		elif is_planned:
-			# Planned Cluster Mastery: cyan-ringed octagon with filled accent diamond
-			var pr: float = maxf(rad * 1.10, 5.0)
-			draw_colored_polygon(_regular_polygon(sp, pr, 8, PI / 8.0), Color("#132333", 0.94))
-			draw_polyline(_closed_polygon(sp, pr, 8, PI / 8.0), Color("#9FD3FF"), maxf(2.0, pr * 0.22), true)
-			draw_colored_polygon(_regular_polygon(sp, pr * 0.52, 4, 0.0), Color(accent, 0.95))
-			draw_polyline(_closed_polygon(sp, pr * 1.30, 8, PI / 8.0), Color("#9FD3FF", 0.65), 1.3, true)
+			# Planned Cluster Mastery: cyan-ringed octagon with soft halo and filled accent diamond
+			var pr: float = maxf(rad * 1.28, 6.5)
+			draw_circle(sp, pr * 1.50, Color("#7FC8FF", 0.28))
+			draw_colored_polygon(_regular_polygon(sp, pr, 8, PI / 8.0), Color("#122638", 0.96))
+			draw_polyline(_closed_polygon(sp, pr, 8, PI / 8.0), Color("#9FD3FF"), maxf(2.4, pr * 0.24), true)
+			draw_colored_polygon(_regular_polygon(sp, pr * 0.52, 4, 0.0), Color(accent, 0.96))
+			draw_polyline(_closed_polygon(sp, pr * 1.36, 8, PI / 8.0), Color("#9FD3FF", 0.78), 1.6, true)
 		elif is_unlocked:
 			# Unlocked & unallocated: antique gold octagonal frame + accent diamond; pulses when points remain
-			var ur: float = maxf(rad * 1.05, 4.8)
-			draw_colored_polygon(_regular_polygon(sp, ur, 8, PI / 8.0), Color("#1B120D", 0.92))
-			var rim_col: Color = Color("#E9C46A") if _mastery_remaining > 0 else Color("#C4A56B", 0.85)
-			draw_polyline(_closed_polygon(sp, ur, 8, PI / 8.0), rim_col, maxf(1.6, ur * 0.20), true)
-			draw_colored_polygon(_regular_polygon(sp, ur * 0.44, 4, 0.0), Color(accent, 0.90))
+			var ur: float = maxf(rad * 1.22, 6.0)
 			if _mastery_remaining > 0:
-				draw_polyline(_closed_polygon(sp, ur * 1.36, 8, PI / 8.0), Color("#E9C46A", pulse_a), maxf(1.4, ur * 0.16), true)
+				draw_circle(sp, ur * 1.48, Color("#E9C46A", 0.14 + 0.16 * pulse_a))
+			draw_colored_polygon(_regular_polygon(sp, ur, 8, PI / 8.0), Color("#23170F", 0.95))
+			var rim_col: Color = Color("#F2CE74") if _mastery_remaining > 0 else Color("#C8AA70", 0.88)
+			var rim_w: float = maxf(2.2, ur * 0.22) if _mastery_remaining > 0 else maxf(1.8, ur * 0.19)
+			draw_polyline(_closed_polygon(sp, ur, 8, PI / 8.0), rim_col, rim_w, true)
+			draw_colored_polygon(_regular_polygon(sp, ur * 0.48, 4, 0.0), Color(accent, 0.95))
+			if _mastery_remaining > 0:
+				draw_polyline(_closed_polygon(sp, ur * 1.38, 8, PI / 8.0), Color("#F2CE74", pulse_a), maxf(1.6, ur * 0.18), true)
 		else:
 			# Locked cluster: subtle etched brass octagon (brightens gently on hover)
-			var lr: float = maxf(rad * 0.88, 3.8)
-			var la: float = 0.68 if is_hot else 0.30
-			draw_colored_polygon(_regular_polygon(sp, lr, 8, PI / 8.0), Color("#120D0A", 0.45 if is_hot else 0.22))
-			draw_polyline(_closed_polygon(sp, lr, 8, PI / 8.0), Color("#9A845C", la), 1.2, true)
-			draw_polyline(_closed_polygon(sp, lr * 0.42, 4, 0.0), Color(accent, la * 0.9), 1.1, true)
+			var lr: float = maxf(rad * 0.86, 4.0)
+			var rim_a: float = 0.72 if is_hot else 0.36
+			var dia_a: float = 0.68 if is_hot else 0.34
+			draw_colored_polygon(_regular_polygon(sp, lr, 8, PI / 8.0), Color("#120D0A", 0.48 if is_hot else 0.24))
+			draw_polyline(_closed_polygon(sp, lr, 8, PI / 8.0), Color("#9A845C", rim_a), 1.2, true)
+			draw_polyline(_closed_polygon(sp, lr * 0.42, 4, 0.0), Color(accent, dia_a), 1.1, true)
 
 		if is_hot:
-			var hr: float = maxf(rad * 1.48, 7.5)
+			var hr: float = maxf(rad * 1.62, 8.5)
 			draw_polyline(_closed_polygon(sp, hr, 8, PI / 8.0), Color(1.0, 1.0, 1.0, 0.92 if cid == _sel_mastery else 0.68), 1.8, true)
 
 

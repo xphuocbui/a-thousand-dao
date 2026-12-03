@@ -322,3 +322,140 @@ func test_popover_staging_taken_elsewhere_dismissal_and_session_apply() -> void:
 	assert_true(committed_btn != null and committed_btn.disabled and committed_btn.text == "Active", "opt0 marked Active")
 	assert_true(taken_btn != null and taken_btn.disabled and taken_btn.text == "Taken", "opt1 marked Taken on cluster A")
 	s.shutdown()
+
+
+func test_popover_and_card_deduplicate_summary_vs_mod_lines_and_fit_1080p() -> void:
+	var s: GameSession = _make_session(86)
+	var scr: DaoDoScreen = _make_screen(s)
+	scr.size = Vector2(1920, 1080)
+	await get_tree().process_frame
+
+	var mock_cid: int = 777
+	var mock_dto: Dictionary = {
+		"valid": true,
+		"cluster_id": mock_cid,
+		"group_id": "fire_offense",
+		"group_name": "Flame Mastery",
+		"accent": "#E86A3A",
+		"budget": 4,
+		"remaining_after_plan": 3,
+		"unlocked": true,
+		"unlocked_committed": true,
+		"chosen_mastery_id": "opt_with_summary",
+		"planned_mastery_id": "",
+		"allow_reallocate": false,
+		"options": [
+			{
+				"id": "opt_with_summary",
+				"name": "Blazing Amplification",
+				"summary": "+20% to all modifiers in this cluster and +12% Fire damage",
+				"cluster_amp_pct": 20.0,
+				"mod_lines": ["+12% Sát thương Hỏa (legacy fallback)"],
+				"committed": true,
+				"planned": false,
+				"taken_elsewhere": false,
+				"selectable": false,
+				"disable_reason": "",
+			},
+			{
+				"id": "opt_fallback_only",
+				"name": "Raw Stat Fallback",
+				"summary": "",
+				"cluster_amp_pct": 15.0,
+				"mod_lines": ["+10% Fire Penetration", "+5% Burn Chance"],
+				"committed": false,
+				"planned": false,
+				"taken_elsewhere": false,
+				"selectable": true,
+				"disable_reason": "",
+			},
+			{
+				"id": "opt_three",
+				"name": "Cinder Surge",
+				"summary": "+15% Ignition damage over time against burning targets",
+				"cluster_amp_pct": 0.0,
+				"mod_lines": ["+15% Sát thương Thiêu Đốt (duplicate)"],
+				"committed": false,
+				"planned": false,
+				"taken_elsewhere": false,
+				"selectable": true,
+				"disable_reason": "",
+			},
+			{
+				"id": "opt_four",
+				"name": "Ashen Resilience",
+				"summary": "+8% Fire Resistance and +4% Linh Lực recovery while ignited",
+				"cluster_amp_pct": 0.0,
+				"mod_lines": ["+8% Kháng Hỏa (duplicate)"],
+				"committed": false,
+				"planned": false,
+				"taken_elsewhere": false,
+				"selectable": true,
+				"disable_reason": "",
+			},
+			{
+				"id": "opt_disabled_reason",
+				"name": "Solar Nova",
+				"summary": "+25% Fire critical strike multiplier on skills with Fire tag",
+				"cluster_amp_pct": 0.0,
+				"mod_lines": ["+25% Bội số Bạo kích Hỏa (duplicate)"],
+				"committed": false,
+				"planned": false,
+				"taken_elsewhere": true,
+				"selectable": false,
+				"disable_reason": "Already chosen in another Flame Mastery cluster on your Dao Do tree.",
+			},
+		],
+	}
+	scr.mastery_reader = func(_cid: int, _pn: Array, _pm: Dictionary) -> Dictionary:
+		return mock_dto
+
+	assert_true(scr.open_mastery_popover(mock_cid, Vector2(600, 320)), "mock popover opens")
+	await get_tree().process_frame
+
+	# 1. Option with non-empty summary renders summary ONCE and does NOT render duplicate mod_lines or amp line
+	var row_sum: PanelContainer = scr.mastery_popover().find_child("MasteryOpt_opt_with_summary", true, false) as PanelContainer
+	assert_true(row_sum != null, "MasteryOpt_opt_with_summary exists")
+	var sum_texts: Array[String] = []
+	for lbl in row_sum.find_children("*", "Label", true, false):
+		sum_texts.append((lbl as Label).text)
+	var sum_joined: String = "\n".join(sum_texts)
+	var sum_hits: int = 0
+	for t in sum_texts:
+		if t == "+20% to all modifiers in this cluster and +12% Fire damage":
+			sum_hits += 1
+	assert_eq(sum_hits, 1, "summary rendered exactly once when present: %s" % sum_joined)
+	assert_false(sum_joined.contains("legacy fallback"), "mod_lines suppressed when summary is non-empty: %s" % sum_joined)
+
+	# 2. Option with empty summary falls back to rendering cluster_amp_line + mod_lines
+	var row_fb: PanelContainer = scr.mastery_popover().find_child("MasteryOpt_opt_fallback_only", true, false) as PanelContainer
+	assert_true(row_fb != null, "MasteryOpt_opt_fallback_only exists")
+	var fb_texts: Array[String] = []
+	for lbl in row_fb.find_children("*", "Label", true, false):
+		fb_texts.append((lbl as Label).text)
+	var fb_joined: String = "\n".join(fb_texts)
+	assert_true(fb_joined.contains("+10% Fire Penetration"), "fallback renders mod_lines when summary is empty: %s" % fb_joined)
+	assert_true(fb_joined.contains("+5% Burn Chance"), "fallback renders all mod_lines when summary is empty: %s" % fb_joined)
+	assert_true(fb_joined.contains("15"), "fallback includes cluster_amp_pct when summary is empty: %s" % fb_joined)
+
+	# 3. Hover card (_show_mastery_card) also deduplicates summary vs mod_lines and falls back when summary == ""
+	scr._show_mastery_card(mock_cid, Vector2(500, 300))
+	var card_with_sum: String = scr.card_text()
+	assert_true(card_with_sum.contains("+20% to all modifiers in this cluster and +12% Fire damage"), "card shows summary")
+	assert_false(card_with_sum.contains("legacy fallback"), "card suppresses mod_lines when summary is non-empty: %s" % card_with_sum)
+
+	var fallback_dto: Dictionary = mock_dto.duplicate(true)
+	fallback_dto["chosen_mastery_id"] = "opt_fallback_only"
+	scr.mastery_reader = func(_cid: int, _pn: Array, _pm: Dictionary) -> Dictionary:
+		return fallback_dto
+	scr._show_mastery_card(mock_cid, Vector2(500, 300))
+	var card_fb: String = scr.card_text()
+	assert_true(card_fb.contains("+10% Fire Penetration") and card_fb.contains("+5% Burn Chance"), "card falls back to mod_lines when summary is empty: %s" % card_fb)
+
+	# 4. At 1920x1080, 5 options (including 1 disabled with a 2-line reason) fit cleanly without vertical scroll clipping
+	var pop: PanelContainer = scr.mastery_popover()
+	assert_true(pop.size.y <= 720.0 + 1.0, "popover height clamped within 720px at 1080p (got %.1f)" % pop.size.y)
+	assert_true(scr._mastery_box.size.y <= scr._mastery_scroll.size.y + 1.0,
+		"all 5 options + header + footer fit without vertical scroll clipping (box=%.1f scroll=%.1f pop=%.1f)" % [
+			scr._mastery_box.size.y, scr._mastery_scroll.size.y, pop.size.y])
+	s.shutdown()
