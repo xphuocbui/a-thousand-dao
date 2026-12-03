@@ -613,7 +613,7 @@ func _build_banner(v: Dictionary) -> void:
 	pc.add_child(sub)
 	group.add_child(plate)
 
-	var h: float = 76.0 if compact else 142.0
+	var h: float = 155.0 if compact else 210.0
 	_picture = Illustrated.framed(tex, Vector2(0, h), _t("ui.illus.no_painting_yet"))
 	_picture.name = "Banner"
 	_picture.size_flags_horizontal = Control.SIZE_EXPAND_FILL

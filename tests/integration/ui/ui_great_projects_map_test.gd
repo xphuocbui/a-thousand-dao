@@ -87,7 +87,7 @@ func test_far_map_emblem_visibility_quiet_default_zoom_band_and_tooltip() -> voi
 	assert_int(items.size()).is_greater_equal(8)
 
 	# All 10 canonical Great Project kinds resolve borderless Style-G woodblock symbols (gp_<kind>.png, zero kanji boxes).
-	for kind in MapView.GP_CANONICAL_STAGE_CIDS.keys():
+	for kind in MapView.GP_KINDS:
 		var sym_tex: Texture2D = map_view.far_emblem_texture_for(str(kind))
 		assert_object(sym_tex).is_not_null()
 
@@ -202,20 +202,26 @@ func test_far_map_emblem_visibility_quiet_default_zoom_band_and_tooltip() -> voi
 	ms._refresh()
 
 
-func test_near_map_stage_art_canonical_fallback_zero_pills_and_reduced_motion() -> void:
+func test_near_map_style_g_silhouettes_standing_tiers_zero_pills_and_reduced_motion() -> void:
 	var ms: Control = _mount_screen(7)
 	var map_view: MapView = ms._map
 	var items: Array = GameQuery.map_great_projects(ms.session)
 
-	# All 8/8 Year-0 landmarks resolve valid non-null stage sprite textures via ResourceLoader.
+	# Static guard: MapView must never draw dark circular assets/map/places/stages/*.png photos on the map canvas.
+	var map_view_src: String = FileAccess.get_file_as_string("res://src/ui/map/map_view.gd")
+	assert_str(map_view_src).not_contains("assets/map/places/stages")
+
+	# All 8/8 Year-0 landmarks resolve borderless Style-G woodblock silhouettes (gp_<kind>.png) on the near map.
 	for cid in [5, 39, 21, 12, 34, 33, 47, 181]:
 		var rec: Dictionary = _find_by_cid(items, cid)
 		assert_bool(rec.is_empty()).is_false()
-		assert_bool(bool(rec.get("has_custom_stage_art", false))).is_true()
-		var tex: Texture2D = map_view.stage_sprite_texture_for(str(rec.place_id))
+		var pid_c: String = str(rec.place_id)
+		var expected_key: String = "gp_%s.png" % str(rec.kind)
+		assert_str(map_view.near_gp_symbol_key_for(pid_c)).is_equal(expected_key)
+		var tex: Texture2D = map_view.near_gp_symbol_texture_for(pid_c)
 		assert_object(tex).is_not_null()
 
-	# Find three distinct non-example known places for canonical fallback, damaged step-down, and Stage-0 base checks.
+	# Find three distinct non-example known places for partial, damaged, and Stage-0 unbuilt checks.
 	var known: Array = GameQuery.known_places(ms.session)
 	var gp_ids: Dictionary = {}
 	for raw in items:
@@ -334,6 +340,7 @@ func test_near_map_stage_art_canonical_fallback_zero_pills_and_reduced_motion() 
 	})
 
 	# Set building (3s), unpaid (2/4), damaged, and funding states on Year-0 example places.
+	var pid5: String = str(_find_by_cid(fixture, 5).place_id)
 	var pid12: String = str(_find_by_cid(fixture, 12).place_id)
 	var pid47: String = str(_find_by_cid(fixture, 47).place_id)
 	var pid34: String = str(_find_by_cid(fixture, 34).place_id)
@@ -349,7 +356,6 @@ func test_near_map_stage_art_canonical_fallback_zero_pills_and_reduced_motion() 
 			d["unpaid_seasons"] = 2
 		elif p_id == pid34:
 			d["standing_state"] = "damaged"
-			d["stage_sprite_key"] = "hai_de_34_1.png"   # stepped down to stage - 1
 		elif p_id == pid33:
 			d["work_phase"] = "funding"
 		fixture[i] = d
@@ -357,23 +363,53 @@ func test_near_map_stage_art_canonical_fallback_zero_pills_and_reduced_motion() 
 	map_view._set_px(12.0)
 	map_view.set_great_projects(fixture)
 
-	# Non-example built place resolves canonical painted diorama miniature (linh_dien_4_2.png) seamlessly via ResourceLoader.
-	assert_str(map_view.stage_sprite_key_for(non_ex_pid)).is_equal("linh_dien_4_2.png")
-	assert_object(map_view.stage_sprite_texture_for(non_ex_pid)).is_not_null()
+	# Completed & Intact (cid 5): full grand Style-G size (58..66 px) & crisp warm ivory modulate.
+	var vis_done: Dictionary = map_view.near_gp_visual_for(pid5, 12.0)
+	assert_bool(bool(vis_done.get("active", false))).is_true()
+	assert_str(str(vis_done.get("tier", ""))).is_equal("completed")
+	assert_str(str(vis_done.get("key", ""))).is_equal("gp_ho_thanh_dai_tran.png")
+	assert_float(float(vis_done.get("side", 0.0))).is_greater_equal(MapView.GP_NEAR_COMPLETED_MIN_PX)
+	assert_float(float(vis_done.get("side", 0.0))).is_less_equal(MapView.GP_NEAR_COMPLETED_MAX_PX)
+	assert_bool((vis_done.get("modulate") as Color).is_equal_approx(MapView.GP_NEAR_COMPLETED_MODULATE)).is_true()
 
-	# Non-example damaged Stage 2/4 steps down to canonical stage-1 diorama miniature (ho_thanh_dai_tran_5_1.png).
-	assert_str(map_view.stage_sprite_key_for(non_ex_dmg_pid)).is_equal("ho_thanh_dai_tran_5_1.png")
-	assert_object(map_view.stage_sprite_texture_for(non_ex_dmg_pid)).is_not_null()
+	# Partial / Rising (non-example Stage 2/3 intact): ~82% scale & soft muted ivory modulate.
+	var vis_part: Dictionary = map_view.near_gp_visual_for(non_ex_pid, 12.0)
+	assert_bool(bool(vis_part.get("active", false))).is_true()
+	assert_str(str(vis_part.get("tier", ""))).is_equal("partial")
+	assert_str(str(vis_part.get("key", ""))).is_equal("gp_linh_dien.png")
+	assert_float(float(vis_part.get("scale_factor", 0.0))).is_equal_approx(MapView.GP_NEAR_PARTIAL_SCALE, 0.001)
+	assert_float(float(vis_part.get("side", 0.0))).is_less(float(vis_done.get("side", 0.0)))
+	assert_bool((vis_part.get("modulate") as Color).is_equal_approx(MapView.GP_NEAR_PARTIAL_MODULATE)).is_true()
 
-	# Stage 0 / unbuilt reverts cleanly to base place sprite (null stage texture).
-	assert_str(map_view.stage_sprite_key_for(non_ex_unbuilt_pid)).is_equal("")
-	assert_object(map_view.stage_sprite_texture_for(non_ex_unbuilt_pid)).is_null()
+	# Unpaid (pid47): soft cool weathered stone modulate.
+	var vis_unpaid: Dictionary = map_view.near_gp_visual_for(pid47, 12.0)
+	assert_bool(bool(vis_unpaid.get("active", false))).is_true()
+	assert_str(str(vis_unpaid.get("tier", ""))).is_equal("unpaid")
+	assert_bool((vis_unpaid.get("modulate") as Color).is_equal_approx(MapView.GP_NEAR_UNPAID_MODULATE)).is_true()
 
-	# Year-0 unpaid keeps built sprite (subtle dimmed modulate); Year-0 damaged renders stepped-down stage-1 sprite.
-	assert_object(map_view.stage_sprite_texture_for(pid47)).is_not_null()
-	assert_object(map_view.stage_sprite_texture_for(pid34)).is_not_null()
+	# Damaged (non-example Stage 2/4 & pid34): ~80% scale & weathered sepia modulate.
+	var vis_dmg: Dictionary = map_view.near_gp_visual_for(non_ex_dmg_pid, 12.0)
+	assert_bool(bool(vis_dmg.get("active", false))).is_true()
+	assert_str(str(vis_dmg.get("tier", ""))).is_equal("damaged")
+	assert_str(str(vis_dmg.get("key", ""))).is_equal("gp_ho_thanh_dai_tran.png")
+	assert_float(float(vis_dmg.get("scale_factor", 0.0))).is_equal_approx(MapView.GP_NEAR_DAMAGED_SCALE, 0.001)
+	assert_bool((vis_dmg.get("modulate") as Color).is_equal_approx(MapView.GP_NEAR_DAMAGED_MODULATE)).is_true()
+	assert_str(str(map_view.near_gp_visual_for(pid34, 12.0).get("tier", ""))).is_equal("damaged")
 
-	# ZERO floating white/parchment rectangular pills (Stage X/N, ||!, 3s, hammer/cracked-stone) on the near diorama map!
+	# Stage 0 / unbuilt reverts cleanly to normal base settlement symbol (inactive GP silhouette).
+	assert_str(map_view.near_gp_symbol_key_for(non_ex_unbuilt_pid)).is_equal("")
+	assert_object(map_view.near_gp_symbol_texture_for(non_ex_unbuilt_pid)).is_null()
+	assert_bool(bool(map_view.near_gp_visual_for(non_ex_unbuilt_pid, 12.0).get("active", true))).is_false()
+
+	# Hit-testing covers the bottom-grounded Style-G monument silhouette cleanly at near zoom.
+	assert_bool(map_view.jump_to_place(pid12, 12.0)).is_true()
+	var p12_rec: Dictionary = map_view._place_by_id.get(pid12, {})
+	if not p12_rec.is_empty():
+		var at12: Vector2 = map_view.tile_to_local(p12_rec.tile)
+		var hit12: Dictionary = map_view._place_at(at12 - Vector2(0.0, 22.0))
+		assert_str(str(hit12.get("id", ""))).is_equal(pid12)
+
+	# ZERO floating white/parchment rectangular pills (Stage X/N, ||!, 3s, hammer/cracked-stone) on the near map!
 	for check_pid in [non_ex_pid, non_ex_dmg_pid, non_ex_unbuilt_pid, pid12, pid47, pid34, pid33]:
 		assert_object(map_view.near_pill_control(check_pid)).is_null()
 	for child in map_view._gp_layer.get_children():

@@ -310,7 +310,7 @@ Displayed inside a place's sub-card in **`P3 Places`** (and mirrored identically
 
 ### Compact Layout Adaptation (`<= 1500 px` / `1280×720`)
 
-- `P2` Hero Banner reduces from `142 px` to `76 px` height; cartouche stretches full banner width.
+- `P2` Hero Banner uses true `16:9` proportions matching native `1536×864` place paintings: `210 px` desktop (`1920×1080`, ~`386×210`) and `155 px` compact (`1280×720`, ~`356×155`), keeping almost `100%` of the landscape painting uncut beneath the carved title strip.
 - `P2` Stat Strip switches from `2×2` to a `4×1` horizontal row (`Dev.` abbreviation for Development with full `"Development"` in `accessibility_name` and tooltip).
 - `P3` parchment insets — including Great Project cards, `HFlowContainer` state pills, preset pledge chips (`[Min] [Patron] [25%] [50%] [Finish Stage]`), and Active Landmark Perk Banners — tighten padding and wrap vertically cleanly while maintaining **zero horizontal scroll** (`SCROLL_MODE_SHOW_NEVER`) and crisp legibility under the `design/art/art-bible.md` §7.11 recommended type scale + `>= 4.5:1` contrast + `75%–150%` `UiScale`.
 
@@ -320,7 +320,7 @@ Displayed inside a place's sub-card in **`P3 Places`** (and mirrored identically
 - **Map hover**: At region zoom, hovering open land names the province under the cursor.
 - **v2 Place visibility**: Every holding is common knowledge (`v2_holdings_from_px = 8 px`; sect seats visible at all zooms); wild places are discovered by travel (`v2_places_from_px = 14 px`).
 - **Great Projects Map Visuals (`great-projects.md` Visual/Audio Requirements, `AC-GP-22`/`23`)**:
-  - **Near Map**: Swaps the place's miniature from `assets/map/places/stages/manifest.json` for `effective_stage >= 1` (using `stage − 1` when `damaged`, dimmed rim + non-colour glyph when `unpaid`), or keeps the place's base miniature + crisp printed `Stage S/N` pill if custom art is unauthored. Clicking opens `PlacePanel` / `ProvinceWindow` (`P3 Works`).
+  - **Near Map**: Renders the unified borderless Style-G cream-and-sepia woodblock silhouette (`res://assets/map/symbols/gp_<kind>.png`, matching `great_seat.png`/`city.png`/`town.png`; zero dark circular stage photos and zero floating pills) whenever `stage >= 1` — full grand size (`58–66 px`, warm ivory) when completed & intact, `~82%` muted ivory when partial/rising, cool weathered stone when `unpaid`, and `~80%` weathered sepia when `damaged` (reverting to base settlement symbol at Stage `0`/unbuilt). Clicking opens `PlacePanel` / `ProvinceWindow` (`P3 Works`).
   - **Far Map**: Draws one monochrome inked landmark emblem beside the place name strictly when `stage == N_k` and `standing_state == "intact"` (using printed ink seal glyph or `PlaceholderArt` fallback until all 10 silhouettes ship; disappears if `unpaid` or knocked below `N_k`). Clicking opens `ProvinceWindow` scrolled directly to `P3 Works` (`focus_place_id`).
 - **Province Map Modes (Z4 bar, synced with `AC-PV-26`)**:
   - **Development**: Tints provinces pale-to-deep red with a colourblind-safe legend + numeric/hatch tier cues on hover/legend.
@@ -356,7 +356,7 @@ Displayed inside a place's sub-card in **`P3 Places`** (and mirrored identically
 | **Error / Action Refused** | Any Great Project or `fund_building` action fails or `BackgroundCall` returns non-`Dictionary` / `{ok: false}` | Zero mutation; `Refusal note` (`2,000 ms`) appears beside the triggering control and plain-language recovery message prints in `P4 Reply strip` (`AccessibilityServer.LIVE_ASSERTIVE`) |
 | **Stale / Invalid Province ID** | `GameQuery.province` returns `{}` | Body displays `"This province record is unavailable."`; `<` / `>` history arrows remain functional; zero error |
 | **Missing Art (`PlaceholderArt`)** | No catalogue painting for any place in `art_order` (or missing far-map emblem asset) | Hero banner renders `PlaceholderArt` stripes + `"PLACEHOLDER · No painting yet"` tooltip at exact banner height; unauthored near-map stage uses base sprite + printed stage pill (`AC-GP-23`) |
-| **Compact (`<= 1500 px` / `1280×720`)** | Viewport layout width `<= 1500 px` | `76 px` banner, `4×1` stat strip, wrapping `HFlowContainer` pills & pledge presets, zero horizontal scroll (`SCROLL_MODE_SHOW_NEVER`) |
+| **Compact (`<= 1500 px` / `1280×720`)** | Viewport layout width `<= 1500 px` | `155 px` true-`16:9` banner (`210 px` desktop), `4×1` stat strip, wrapping `HFlowContainer` pills & pledge presets, zero horizontal scroll (`SCROLL_MODE_SHOW_NEVER`) |
 | **Timed Elements Summary** | Cross-screen timed feedback | `tooltip_delay` `300 ms`, `tooltip_lock_delay` `1,000 ms`, `tooltip_close_grace` `300 ms`, `refusal_seconds` `2,000 ms`, `resolve_notice_delay` `300 ms`. Armed `Confirm in place` and open inline Pledge Stepper / Commission Picker **never time out** |
 
 ---

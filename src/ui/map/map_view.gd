@@ -45,26 +45,31 @@ const MODE_DEV := "development"
 const MODE_GOODS := "goods"
 const LABEL_EDGE_MARGIN := 8.0
 const HUD_TOP_BAR_EXCLUSION_Y := 78.0
-const GP_STAGE_SPRITES_DIR := "res://assets/map/places/stages"
 const GP_SYMBOL_DIR := "res://assets/map/symbols"
 const GP_MIN_HIT_LAYOUT_PX := 32.0   # >= 24x24 screen px at 75% UiScale (AC-HUD-GP-06)
 const GP_DEFAULT_RUIN_SEASONS := 4
-const GP_UNPAID_MODULATE := Color(0.76, 0.72, 0.66, 0.92)
-const GP_FALLBACK_STAGE_TILES := 7.5
-## Canonical example continent IDs used for diegetic near-map diorama miniatures when a non-example place
-## builds a Great Project without its own custom stage painting (`res://assets/map/places/stages/<kind>_<cid>_<s>.png`).
-const GP_CANONICAL_STAGE_CIDS := {
-	"tu_linh_dai_tran": 39,
-	"linh_mach_cu": 145,
-	"linh_dien": 4,
-	"thien_the": 33,
-	"thuong_hoi_quan": 47,
-	"hai_de": 34,
-	"ho_thanh_dai_tran": 5,
-	"tang_kinh_cac": 21,
-	"dan_lo": 12,
-	"tinh_that": 181,
-}
+## All 10 canonical Great Project kinds, each backed by a borderless Style-G woodblock silhouette (`gp_<kind>.png`).
+const GP_KINDS: Array[String] = [
+	"tu_linh_dai_tran",
+	"linh_mach_cu",
+	"linh_dien",
+	"thien_the",
+	"thuong_hoi_quan",
+	"hai_de",
+	"ho_thanh_dai_tran",
+	"tang_kinh_cac",
+	"dan_lo",
+	"tinh_that",
+]
+## Near-map Style-G monument silhouette visual grammar (matches great_seat.png / city.png; zero circular stage photos).
+const GP_NEAR_COMPLETED_MIN_PX := 58.0
+const GP_NEAR_COMPLETED_MAX_PX := 66.0
+const GP_NEAR_PARTIAL_SCALE := 0.82
+const GP_NEAR_DAMAGED_SCALE := 0.80
+const GP_NEAR_COMPLETED_MODULATE := Color(1.0, 0.99, 0.92, 1.0)
+const GP_NEAR_PARTIAL_MODULATE := Color(0.93, 0.90, 0.85, 0.95)
+const GP_NEAR_UNPAID_MODULATE := Color(0.76, 0.74, 0.70, 0.88)
+const GP_NEAR_DAMAGED_MODULATE := Color(0.84, 0.74, 0.68, 0.90)
 ## Goods map-mode category colours (standard and Okabe-Ito colourblind-safe palettes).
 const GOODS_COLOURS := {
 	"herb": Color(0.36, 0.60, 0.28),
@@ -189,7 +194,6 @@ var _province_outline_cache: Dictionary = {}   # province_id -> Array[PackedVect
 var _gp_layer := Control.new()       # mounted behind _layer so MapBubbles win click priority near transition band
 var _great_projects: Array = []      # [{place_id, continent_id, kind, stage, max_stages, ...}]
 var _gp_by_place: Dictionary = {}    # place_id -> gp Dictionary
-var _gp_stage_textures: Dictionary = {}    # stage_sprite_key -> Texture2D (or null)
 var _gp_emblem_textures: Dictionary = {}   # kind -> Texture2D (or null)
 var _gp_emblem_nodes: Dictionary = {}      # place_id -> Control (Element 36 borderless far-map woodblock symbol)
 var _gp_monument_tweens: Array = []        # tracked so Reduced Motion enforces strictly 0 active monument tweens
@@ -625,6 +629,12 @@ func _place_label_box_size(p: Dictionary) -> Vector2:
 
 ## Estimated screen-space footprint (silhouette or marker) for place [param p] at local point [param at].
 func _place_footprint_rect(p: Dictionary, at: Vector2, w: float, dot: float, far_seat_px: float) -> Rect2:
+	var pid: String = str(p.get("id", ""))
+	if w >= 0.35 and _gp_by_place.has(pid):
+		var gp_vis: Dictionary = near_gp_visual_for(pid)
+		if bool(gp_vis.get("active", false)):
+			var gp_side: float = float(gp_vis.get("side", GP_NEAR_COMPLETED_MIN_PX))
+			return Rect2(at - Vector2(gp_side * 0.46, gp_side * 0.88), Vector2(gp_side * 0.92, gp_side * 0.90))
 	var kind: String = str(p.get("kind", ""))
 	var full_side: float = _place_symbol_side(p)
 	if kind == "great_seat" and full_side > 0.0:
@@ -702,7 +712,12 @@ func _relayout() -> void:
 		var place_rec: Dictionary = _place_by_id.get(pid, {})
 		var sym_side: float = _place_symbol_side(place_rec) if not place_rec.is_empty() else 0.0
 		var eff_w: float = w
-		if not place_rec.is_empty() and str(place_rec.get("kind", "")) == "great_seat" and sym_side > 0.0:
+		if w >= 0.5 and _gp_by_place.has(pid):
+			var gp_vis: Dictionary = near_gp_visual_for(pid, sc)
+			if bool(gp_vis.get("active", false)):
+				sym_side = float(gp_vis.get("side", sym_side))
+				eff_w = 1.0
+		elif not place_rec.is_empty() and str(place_rec.get("kind", "")) == "great_seat" and sym_side > 0.0:
 			sym_side = lerpf(far_seat_px, sym_side, w)
 			eff_w = 1.0
 		var group_tile: Vector2i = (ordered[0] as MapBubble).tile
@@ -845,29 +860,33 @@ func _draw_map() -> void:
 		var kind: String = str(p.get("kind", ""))
 		var pid: String = str(p.id)
 		var gp: Dictionary = _gp_by_place.get(pid, {})
-		var stage_tex: Texture2D = stage_sprite_texture_for(pid) if (not gp.is_empty() and w > 0.0) else null
+		var gp_vis: Dictionary = near_gp_visual_for(pid, sc) if (not gp.is_empty() and w > 0.0) else {}
+		var gp_tex: Texture2D = gp_vis.get("tex", null) as Texture2D if bool(gp_vis.get("active", false)) else null
 		var tex: Texture2D = _place_symbol(p)
 		var full_side: float = _place_symbol_side(p)
 		var draw_side: float = 0.0
-		if stage_tex != null and w > 0.0:
-			var st_tile: Vector2i = _gp_manifest_tile(gp, p.tile)
-			var st_at: Vector2 = tile_to_local(st_tile)
-			var st_tiles: float = float(gp.get("size_tiles", 0.0))
-			var st_side: float = (st_tiles * sc) if st_tiles > 0.0 else _gp_fallback_stage_side(gp, full_side, sc)
-			var st_rect := Rect2(st_at - Vector2(st_side, st_side) * 0.5, Vector2(st_side, st_side))
-			var is_unpaid: bool = str(gp.get("standing_state", "")) == "unpaid"
-			var st_col: Color = Color(GP_UNPAID_MODULATE.r, GP_UNPAID_MODULATE.g, GP_UNPAID_MODULATE.b, GP_UNPAID_MODULATE.a * w) if is_unpaid else (Color(1.12, 1.04, 0.85, w) if hover else Color(1.0, 1.0, 1.0, w))
-			draw_texture_rect(stage_tex, st_rect, false, st_col)
-			var fp_side: float = clampf(st_side * 0.55, 28.0, 76.0)
-			draw_side = fp_side
-			_take_box(taken, Rect2(st_at - Vector2(fp_side * 0.5, fp_side * 0.5), Vector2(fp_side, fp_side)))
+		if gp_tex != null and w > 0.0:
+			var gp_side: float = float(gp_vis.get("side", GP_NEAR_COMPLETED_MIN_PX))
+			var gp_mod: Color = gp_vis.get("modulate", GP_NEAR_COMPLETED_MODULATE) as Color
+			var gp_col: Color = Color(
+				minf(gp_mod.r * 1.12, 1.16),
+				minf(gp_mod.g * 1.07, 1.12),
+				minf(gp_mod.b * 0.94, 1.02),
+				minf(gp_mod.a + 0.06, 1.0) * w
+			) if hover else Color(gp_mod.r, gp_mod.g, gp_mod.b, gp_mod.a * w)
+			# Borderless Style-G woodblock silhouette grounded on the place tile (matching great_seat.png / city.png).
+			_draw_ellipse(at + Vector2(0.0, 1.5), gp_side * 0.38, gp_side * 0.13, Color(0.11, 0.07, 0.04, 0.30 * gp_mod.a * w))
+			draw_texture_rect(gp_tex, Rect2(at - Vector2(gp_side * 0.5, gp_side * 0.90), Vector2(gp_side, gp_side)), false, gp_col)
+			draw_side = gp_side
+			if w >= 0.35:
+				_take_box(taken, Rect2(at - Vector2(gp_side * 0.46, gp_side * 0.88), Vector2(gp_side * 0.92, gp_side * 0.90)))
 			if p.id == _destination_id:
-				draw_arc(st_at, fp_side * 0.56, 0.0, TAU, 32, Color(1.0, 0.85, 0.25, w), 2.2, false)
-		if stage_tex != null and w >= 0.5:
-			pass   # staged miniature cleanly swaps the base miniature at region/local zoom (AC-HUD-GP-03)
+				draw_arc(at - Vector2(0.0, gp_side * 0.42), gp_side * 0.54, 0.0, TAU, 32, Color(1.0, 0.85, 0.25, 0.95 * w), 2.2, true)
+		if gp_tex != null and w >= 0.5:
+			pass   # Style-G monument silhouette cleanly replaces the base place sprite on the near map (AC-HUD-GP-03)
 		elif kind == "great_seat":
 			if tex != null and full_side > 0.0:
-				var seat_a: float = (1.0 - w) if stage_tex != null else 1.0
+				var seat_a: float = (1.0 - w) if gp_tex != null else 1.0
 				draw_side = lerpf(far_seat_px, full_side, w)
 				var plinth_a: float = lerpf(0.88, 0.36, w) * seat_a
 				_draw_ellipse(at + Vector2(0.0, 2.0), draw_side * 0.42, draw_side * 0.16, Color(0.11, 0.07, 0.04, 0.48 * seat_a))
@@ -890,7 +909,7 @@ func _draw_map() -> void:
 				if p.id == _destination_id:
 					draw_arc(at, gr + 6.0, 0.0, TAU, 24, Color(1.0, 0.85, 0.25, 0.95), 2.0, true)
 		elif tex != null and full_side > 0.0:
-			if w > 0.0 and stage_tex == null:
+			if w > 0.0 and gp_tex == null:
 				draw_side = full_side
 				var unlabeled_hamlet: bool = kind == "village" and not hover and not _all_names and p.id != _player_place and p.id != _destination_id
 				var alpha_sym: float = (village_unlabeled_a * w) if unlabeled_hamlet else ((0.86 * w) if kind == "village" else w)
@@ -925,13 +944,13 @@ func _draw_map() -> void:
 			var rk: int = clampi(_label_rank(p), 0, 3)
 			var dr: float = dot * lerpf(float(_rank_scale[rk]), 0.95, w) if not hover else dot * 1.15
 			var da: float = lerpf(float(_rank_alpha[rk]), 0.92, w) if not hover else 1.0
-			if stage_tex != null and w > 0.0:
+			if gp_tex != null and w > 0.0:
 				da *= maxf(0.0, 1.0 - w * 2.0)
 			if da > 0.01:
 				_diamond(at, dr + 1.4, Color(0.17, 0.11, 0.06, da))
 				_diamond(at, dr, Color(0.96, 0.86, 0.54, da) if hover else Color(0.85, 0.80, 0.66, da))
 				_take_box(taken, Rect2(at - Vector2(dr + 3.0, dr + 3.0), Vector2((dr + 3.0) * 2.0, (dr + 3.0) * 2.0)))
-			if p.id == _destination_id and stage_tex == null:
+			if p.id == _destination_id and gp_tex == null:
 				draw_arc(at, dr + 6.0, 0.0, TAU, 24, Color(1.0, 0.85, 0.25), 2.0, true)
 		if w >= 0.5 and (hover or _all_names or kind != "village" or not gp.is_empty()):
 			label_queue.append({"p": p, "at": at, "kind": kind, "draw_side": draw_side, "hover": hover})
@@ -1122,14 +1141,20 @@ func place_label_layout(font: Font = null) -> Array:
 		if not view.has_point(at):
 			continue
 		var kind: String = str(p.get("kind", ""))
+		var pid: String = str(p.get("id", ""))
 		var full_side: float = _place_symbol_side(p)
 		var draw_side: float = 0.0
-		if kind == "great_seat" and full_side > 0.0:
-			draw_side = lerpf(far_seat_px, full_side, w)
-		elif full_side > 0.0 and w > 0.0:
-			draw_side = full_side
+		if w >= 0.5 and _gp_by_place.has(pid):
+			var gp_vis: Dictionary = near_gp_visual_for(pid, sc)
+			if bool(gp_vis.get("active", false)):
+				draw_side = float(gp_vis.get("side", GP_NEAR_COMPLETED_MIN_PX))
+		if draw_side <= 0.0:
+			if kind == "great_seat" and full_side > 0.0:
+				draw_side = lerpf(far_seat_px, full_side, w)
+			elif full_side > 0.0 and w > 0.0:
+				draw_side = full_side
 		_take_box(taken, _place_footprint_rect(p, at, w, dot, far_seat_px))
-		if w >= 0.5 and (hover or _all_names or kind != "village"):
+		if w >= 0.5 and (hover or _all_names or kind != "village" or _gp_by_place.has(pid)):
 			label_queue.append({"p": p, "at": at, "kind": kind, "draw_side": draw_side, "hover": hover})
 	for b in _layer.get_children():
 		var mb: MapBubble = b
@@ -2460,26 +2485,22 @@ func _place_at(pos: Vector2) -> Dictionary:
 		if _place_hidden_at(p, sc):
 			continue   # not drawn this far out (_draw), so not hit either
 		var d: float = minf(tile_to_local(p.tile).distance_to(pos), _marker_at(p).distance_to(pos))
+		var pid: String = str(p.get("id", ""))
 		var full_side: float = _place_symbol_side(p)
 		var side: float = 0.0
-		if str(p.get("kind", "")) == "great_seat" and full_side > 0.0:
-			side = lerpf(far_seat_px, full_side, w)
-		elif w >= 0.5:
-			side = full_side
+		if w >= 0.5 and _gp_by_place.has(pid):
+			var gp_vis: Dictionary = near_gp_visual_for(pid, sc)
+			if bool(gp_vis.get("active", false)):
+				side = float(gp_vis.get("side", GP_NEAR_COMPLETED_MIN_PX))
+		if side <= 0.0:
+			if str(p.get("kind", "")) == "great_seat" and full_side > 0.0:
+				side = lerpf(far_seat_px, full_side, w)
+			elif w >= 0.5:
+				side = full_side
 		if side > 0.0:   # anywhere on a symbol counts as on the place
-			var r := Rect2(_marker_at(p) - Vector2(side * 0.45, side * 0.9), Vector2(side * 0.9, side * 0.9))
+			var r := Rect2(_marker_at(p) - Vector2(side * 0.46, side * 0.90), Vector2(side * 0.92, side * 0.92))
 			if r.has_point(pos):
 				d = 0.0
-		if d > 0.0 and w >= 0.5:
-			var pid: String = str(p.get("id", ""))
-			if _gp_by_place.has(pid) and stage_sprite_texture_for(pid) != null:
-				var gp: Dictionary = _gp_by_place[pid]
-				var st_at: Vector2 = tile_to_local(_gp_manifest_tile(gp, p.tile))
-				var st_tiles: float = float(gp.get("size_tiles", 0.0))
-				var st_side: float = (st_tiles * sc) if st_tiles > 0.0 else _gp_fallback_stage_side(gp, full_side, sc)
-				var fp_side: float = clampf(st_side * 0.55, 28.0, 76.0)
-				if Rect2(st_at - Vector2(fp_side * 0.5, fp_side * 0.5), Vector2(fp_side, fp_side)).has_point(pos):
-					d = 0.0
 		if d < best_d:
 			best_d = d
 			best = p
@@ -2883,11 +2904,10 @@ static func is_far_emblem_active(gp: Dictionary) -> bool:
 	return max_s > 0 and stg >= max_s and ss == "intact"
 
 
-## Resolves the near-map painted diorama stage sprite filename for [param place_id]:
-## uses the place's custom `stage_sprite_key` when `has_custom_stage_art == true`, or falls back to the
-## canonical painted diorama miniature `<kind>_<canonical_cid>_<display_stage>.png` for non-example built landmarks.
-## Returns `""` when unbuilt (`stage <= 0`) or stepped down to `0` (e.g. Stage 1 damaged).
-func stage_sprite_key_for(place_id: String) -> String:
+## Resolves the unified Style-G woodblock silhouette filename (`gp_<kind>.png`) for a built Great Project
+## (`stage >= 1`, `standing_state != "unbuilt"`) on the near map. Returns `""` for Stage 0 / unbuilt sites
+## (which draw their normal base settlement symbol only).
+func near_gp_symbol_key_for(place_id: String) -> String:
 	if not _gp_by_place.has(place_id):
 		return ""
 	var gp: Dictionary = _gp_by_place[place_id]
@@ -2895,40 +2915,79 @@ func stage_sprite_key_for(place_id: String) -> String:
 	var ss: String = str(gp.get("standing_state", "unbuilt"))
 	if stg <= 0 or ss == "unbuilt":
 		return ""
-	if bool(gp.get("has_custom_stage_art", false)):
-		var sp_key: String = str(gp.get("stage_sprite_key", "")).strip_edges()
-		if sp_key != "":
-			return sp_key
-	var display_stage: int = 0
-	if ss == "damaged":
-		display_stage = maxi(0, stg - 1)
-	elif ss == "unpaid":
-		display_stage = stg
-	else:
-		var eff: int = int(gp.get("effective_stage", stg))
-		display_stage = eff if eff > 0 else stg
-	if display_stage <= 0:
-		return ""
 	var kind: String = str(gp.get("kind", "")).strip_edges()
-	if not GP_CANONICAL_STAGE_CIDS.has(kind):
+	if kind == "":
 		return ""
-	return "%s_%d_%d.png" % [kind, int(GP_CANONICAL_STAGE_CIDS[kind]), display_stage]
+	return "gp_%s.png" % kind
 
 
-## Resolves and caches the near-map painted diorama stage sprite texture for [param place_id]
-## (custom manifest sprite or canonical kind fallback) strictly via `ResourceLoader.exists` + `load()`.
-## Returns `null` for Stage 0 / unbuilt / damaged-to-0 monuments or missing texture resources.
-func stage_sprite_texture_for(place_id: String) -> Texture2D:
-	var sp_key: String = stage_sprite_key_for(place_id)
-	if sp_key == "":
+## Resolves and caches the near-map Style-G woodblock silhouette texture (`res://assets/map/symbols/gp_<kind>.png`)
+## for [param place_id]. Returns `null` for Stage 0 / unbuilt sites (so the base settlement symbol draws instead).
+func near_gp_symbol_texture_for(place_id: String) -> Texture2D:
+	if not _gp_by_place.has(place_id):
 		return null
-	if not _gp_stage_textures.has(sp_key):
-		var path: String = sp_key if sp_key.begins_with("res://") else (GP_STAGE_SPRITES_DIR + "/" + sp_key)
-		_gp_stage_textures[sp_key] = (load(path) as Texture2D) if ResourceLoader.exists(path) else null
-	return _gp_stage_textures[sp_key] as Texture2D
+	var gp: Dictionary = _gp_by_place[place_id]
+	var stg: int = int(gp.get("stage", 0))
+	var ss: String = str(gp.get("standing_state", "unbuilt"))
+	if stg <= 0 or ss == "unbuilt":
+		return null
+	var kind: String = str(gp.get("kind", "")).strip_edges()
+	if kind == "":
+		return null
+	return far_emblem_texture_for(kind)
 
 
-## Returns the borderless Style-G woodblock far-map landmark texture (`res://assets/map/symbols/gp_<kind>.png`)
+## Computes the near-map Style-G silhouette visual parameters for [param place_id] at zoom [param sc]:
+## completed & intact (`stage == max_stages`, full grand `58..66 px`, warm ivory), partial/rising (`~82%`, muted ivory),
+## unpaid (weathered cool stone), and damaged (`~80%`, weathered sepia). Inactive (`active = false`) for Stage 0 / unbuilt.
+func near_gp_visual_for(place_id: String, sc: float = -1.0) -> Dictionary:
+	var inactive := {"active": false, "key": "", "tex": null, "side": 0.0, "scale_factor": 0.0, "modulate": Color.WHITE, "tier": "unbuilt"}
+	if not _gp_by_place.has(place_id):
+		return inactive
+	var gp: Dictionary = _gp_by_place[place_id]
+	var stg: int = int(gp.get("stage", 0))
+	var max_s: int = int(gp.get("max_stages", 0))
+	var ss: String = str(gp.get("standing_state", "unbuilt"))
+	if stg <= 0 or ss == "unbuilt":
+		return inactive
+	var kind: String = str(gp.get("kind", "")).strip_edges()
+	if kind == "":
+		return inactive
+	var tex: Texture2D = far_emblem_texture_for(kind)
+	if tex == null:
+		return inactive
+	var use_sc: float = sc if sc > 0.0 else tile_scale()
+	var near_from: float = float(_zcfg.get("near_from_px", 6.6))
+	var zoom_t: float = clampf((use_sc - near_from) / 11.4, 0.0, 1.0)
+	var completed_px: float = lerpf(GP_NEAR_COMPLETED_MIN_PX, GP_NEAR_COMPLETED_MAX_PX, zoom_t)
+	var is_completed: bool = max_s > 0 and stg >= max_s
+	var scale_factor: float = 1.0
+	var mod: Color = GP_NEAR_COMPLETED_MODULATE
+	var tier: String = "completed"
+	if ss == "damaged":
+		scale_factor = GP_NEAR_DAMAGED_SCALE
+		mod = GP_NEAR_DAMAGED_MODULATE
+		tier = "damaged"
+	elif ss == "unpaid":
+		scale_factor = 1.0 if is_completed else GP_NEAR_PARTIAL_SCALE
+		mod = GP_NEAR_UNPAID_MODULATE
+		tier = "unpaid"
+	elif not is_completed:
+		scale_factor = GP_NEAR_PARTIAL_SCALE
+		mod = GP_NEAR_PARTIAL_MODULATE
+		tier = "partial"
+	return {
+		"active": true,
+		"key": "gp_%s.png" % kind,
+		"tex": tex,
+		"side": completed_px * scale_factor,
+		"scale_factor": scale_factor,
+		"modulate": mod,
+		"tier": tier,
+	}
+
+
+## Returns the borderless Style-G woodblock landmark texture (`res://assets/map/symbols/gp_<kind>.png`)
 ## for [param kind], loaded strictly via `ResourceLoader.exists` + `load()`.
 func far_emblem_texture_for(kind: String) -> Texture2D:
 	return _gp_emblem_texture_info(kind).get("tex", null) as Texture2D
@@ -2951,7 +3010,7 @@ func visible_far_emblems() -> Array:
 	return out
 
 
-## Floating near-map text pills are retired in favour of pure diegetic painted diorama art; always returns null.
+## Floating near-map text pills are retired in favour of unified Style-G woodblock silhouettes; always returns null.
 func near_pill_control(_place_id: String) -> Control:
 	return null
 
@@ -3016,15 +3075,6 @@ func _gp_manifest_tile(gp: Dictionary, fallback: Vector2i) -> Vector2i:
 	if gt is Vector2i:
 		return gt as Vector2i
 	return fallback
-
-
-func _gp_fallback_stage_side(gp: Dictionary, full_side: float, sc: float) -> float:
-	var cid: int = int(gp.get("continent_id", -1))
-	var base_spr: Dictionary = _sprites.get(str(cid), {}) if cid >= 0 else {}
-	var tiles: float = float(base_spr.get("size_tiles", GP_FALLBACK_STAGE_TILES))
-	if tiles <= 0.0:
-		tiles = GP_FALLBACK_STAGE_TILES
-	return maxf(full_side, tiles * sc)
 
 
 func _gp_emblem_texture_info(kind: String) -> Dictionary:

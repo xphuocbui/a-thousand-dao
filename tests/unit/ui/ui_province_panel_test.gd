@@ -348,7 +348,10 @@ func test_illustrated_province_uses_painted_stat_icons_gloss_separator_and_fund_
 
 func test_province_compact_720p_header_stays_trim_with_sticky_tabs() -> void:
 	var w_full := _window(_view())
+	var full_banner: Control = w_full.header.find_child("Banner", true, false) as Control
 	var full_strip: GridContainer = w_full.header.find_child("StatStrip", true, false) as GridContainer
+	assert_true(full_banner != null and full_banner.custom_minimum_size.y >= 208.0 and full_banner.custom_minimum_size.y <= 212.0,
+		"1080p banner uses true 16:9 height (~210 px) so province paintings show uncut")
 	assert_eq(full_strip.columns, 2, "1080p uses 2x2 StatStrip")
 
 	var w: ProvinceWindow = auto_free(ProvinceWindow.new())
@@ -358,8 +361,8 @@ func test_province_compact_720p_header_stays_trim_with_sticky_tabs() -> void:
 	var banner: Control = w.header.find_child("Banner", true, false) as Control
 	var strip: GridContainer = w.header.find_child("StatStrip", true, false) as GridContainer
 	var tabs: HBoxContainer = w.header.find_child("SectionTabs", true, false) as HBoxContainer
-	assert_true(banner != null and banner.custom_minimum_size.y >= 74.0 and banner.custom_minimum_size.y <= 80.0,
-		"compact banner shrinks to ~74-80px so Overview + Land sit above the fold at 720p")
+	assert_true(banner != null and banner.custom_minimum_size.y >= 153.0 and banner.custom_minimum_size.y <= 157.0,
+		"compact banner uses true 16:9 height (~155 px) so province paintings show uncut at 720p")
 	assert_true(strip != null and strip.columns == 4 and strip.get_child_count() == 4,
 		"compact 720p collapses StatStrip into a 1-row 4-cell horizontal strip")
 	for k in ["population", "development", "access", "main_good"]:
