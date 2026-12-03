@@ -11005,3 +11005,24 @@ msgstr "You have an uncommitted Đạo Đồ plan ({marks} marks, {masteries} Ma
 
 msgid "ui.dao_do.mastery.apply_needs_route_tip"
 msgstr "Use toolbar Apply to commit the pending route and staged Mastery together."
+
+msgid "ui.dao_do.mastery.mode_badge"
+msgstr "◆ Mastery Mode: {remaining}/{budget}"
+
+msgid "ui.dao_do.mastery.mode_badge_staged"
+msgstr "◆ Mastery Mode: {remaining}/{budget} (-{staged})"
+
+msgid "ui.dao_do.mastery.mode_hint"
+msgstr "Click or press M to toggle Mastery Mode (hover any cluster node to inspect or pick)."
+
+msgid "ui.dao_do.mastery.node_card_active"
+msgstr "◆ Cluster Mastery: {name}"
+
+msgid "ui.dao_do.mastery.node_card_staged"
+msgstr "◈ Staged Mastery: {name}"
+
+msgid "ui.dao_do.mastery.node_card_available"
+msgstr "◆ Cluster Mastery available ({remaining} remaining — press M)."
+
+msgid "ui.dao_do.mastery.card_click_cluster"
+msgstr "Click any node in this cluster to choose a Mastery ({remaining} remaining)."

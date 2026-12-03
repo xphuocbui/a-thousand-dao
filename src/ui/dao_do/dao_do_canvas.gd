@@ -25,10 +25,12 @@ func _t_dyn(raw: String) -> String:
 signal hovered(node_id: int, at: Vector2)
 ## A node was clicked.
 signal selected(node_id: int)
-## The pointer is over a Cluster Mastery sigil (-1 when over none); [param at] is canvas coordinates.
+## The pointer is over a Cluster Mastery sigil or cluster (-1 when over none); [param at] is canvas coordinates.
 signal mastery_hovered(cluster_id: int, at: Vector2)
-## An unlocked, planned, or committed Cluster Mastery sigil was clicked.
+## An unlocked, planned, or committed Cluster Mastery sigil (or cluster in Mastery Mode) was clicked.
 signal mastery_sigil_clicked(cluster_id: int)
+## A Cluster Mastery cluster was clicked in Mastery Mode (-1 when clicking outside any Mastery cluster); [param at] is canvas coordinates.
+signal mastery_cluster_clicked(cluster_id: int, at: Vector2)
 
 ## Colours by role (ui_windows.json dao_do.colours).
 var colours: Dictionary = {}
@@ -42,6 +44,8 @@ var icons_from: float = 9.0
 var reduced_motion: bool = false
 ## Red-green colorblind mode: swaps Wood (green) and Fire (red) land rings & dots to Okabe-Ito high-distinction hues.
 var colourblind: bool = false
+## Archived floating Cluster Mastery sigil mode (kept intact for reference/tests; disabled by default in favor of Mastery Mode).
+var show_mastery_sigils: bool = false
 
 const CB_WOOD_COLOUR := Color("#56B4E9")   # Okabe-Ito sky blue (replaces Wood green)
 const CB_FIRE_COLOUR := Color("#E69F00")   # Okabe-Ito warm orange-gold (replaces Fire red)
@@ -124,6 +128,11 @@ var _hole: Dictionary = {}
 ## Cached precomputed Mastery sigil layout keyed by `tree.get_instance_id()` (invalidated if node count changes).
 static var _sigil_layout_cache: Dictionary = {}
 
+var _tree_ref: DaoDoTree = null
+var _sigils_built: bool = false
+var _mastery_mode: bool = false
+var _node_cluster: Dictionary = {}     # node_id -> cluster_id (non-keystone clusters with a valid Mastery group)
+var _cluster_edges: Dictionary = {}    # cluster_id -> PackedInt32Array of pairs [idx_a, idx_b, ...]
 var _sigil_cids := PackedInt32Array()
 var _sigil_pos := PackedVector2Array()
 var _sigil_index: Dictionary = {}      # cluster_id -> index in _sigil_cids / _sigil_pos
@@ -189,7 +198,7 @@ func _has_pulsing_mastery() -> bool:
 func _needs_process() -> bool:
 	if _is_reduced_motion():
 		return false
-	return not _matches.is_empty() or _has_pulsing_mastery()
+	return not _matches.is_empty() or (_has_pulsing_mastery() and (_mastery_mode or show_mastery_sigils))
 
 
 ## Loads the map from [param tree] (static data).
@@ -247,7 +256,9 @@ func setup(tree: DaoDoTree) -> void:
 		for p in _pos:
 			r = r.expand(p)
 		_bounds = r
-	_build_mastery_sigils(tree)
+	_build_cluster_index(tree)
+	if show_mastery_sigils:
+		ensure_mastery_sigils()
 	_fitted = false
 	fit()
 
@@ -338,7 +349,7 @@ func set_mastery_state(unlocked: Array, committed: Dictionary, planned: Dictiona
 	queue_redraw()
 
 
-## Highlights [param cluster_id]'s Mastery sigil (-1 for none).
+## Highlights [param cluster_id]'s Mastery sigil or cluster (-1 for none).
 func select_mastery(cluster_id: int) -> void:
 	if _sel_mastery == cluster_id:
 		return
@@ -346,18 +357,72 @@ func select_mastery(cluster_id: int) -> void:
 	queue_redraw()
 
 
+## Enables or disables interactive Cluster Mastery Mode on the canvas.
+func set_mastery_mode(on: bool) -> void:
+	if _mastery_mode == on:
+		return
+	_mastery_mode = on
+	_route.clear()
+	_hover = -1
+	_hover_mastery = -1
+	if not _mastery_mode:
+		_sel_mastery = -1
+	set_process(_needs_process())
+	queue_redraw()
+
+
+## True while interactive Cluster Mastery Mode is active on the canvas.
+func is_mastery_mode() -> bool:
+	return _mastery_mode
+
+
+## Cluster ID for [param node_id] if it belongs to a valid non-keystone Mastery cluster, or -1.
+func node_cluster_id(node_id: int) -> int:
+	return int(_node_cluster.get(node_id, -1))
+
+
+## Screen-space anchor for [param cluster_id]: first notable if present, else centroid of member nodes.
+func cluster_screen_anchor(cluster_id: int) -> Vector2:
+	var nots: PackedInt32Array = _sigil_notables.get(cluster_id, PackedInt32Array()) as PackedInt32Array
+	for idx in nots:
+		if idx >= 0 and idx < _pos.size():
+			return to_screen(_pos[idx])
+	var members: PackedInt32Array = _sigil_members.get(cluster_id, PackedInt32Array()) as PackedInt32Array
+	if not members.is_empty():
+		var sum := Vector2.ZERO
+		var n: int = 0
+		for idx in members:
+			if idx >= 0 and idx < _pos.size():
+				sum += _pos[idx]
+				n += 1
+		if n > 0:
+			return to_screen(sum / float(n))
+	return size * 0.5
+
+
+## Lazily computes archived floating Cluster Mastery sigil anchors when requested.
+func ensure_mastery_sigils() -> void:
+	if _sigils_built or _tree_ref == null or _pos.is_empty():
+		return
+	_build_mastery_sigils(_tree_ref)
+	_sigils_built = true
+
+
 ## Total number of precomputed non-keystone Cluster Mastery sigil anchors (863 on v5 map).
 func mastery_sigil_count() -> int:
+	ensure_mastery_sigils()
 	return _sigil_cids.size()
 
 
 ## All non-keystone cluster IDs that have a Mastery sigil anchor, sorted ascending.
 func mastery_sigil_clusters() -> PackedInt32Array:
+	ensure_mastery_sigils()
 	return _sigil_cids
 
 
 ## World-space position of [param cluster_id]'s Mastery sigil anchor, or [constant Vector2.INF] if none.
 func mastery_sigil_world_pos(cluster_id: int) -> Vector2:
+	ensure_mastery_sigils()
 	if not _sigil_index.has(cluster_id):
 		return Vector2.INF
 	return _sigil_pos[int(_sigil_index[cluster_id])]
@@ -365,6 +430,7 @@ func mastery_sigil_world_pos(cluster_id: int) -> Vector2:
 
 ## Screen-space position of [param cluster_id]'s Mastery sigil anchor, or [constant Vector2.ZERO] if none.
 func mastery_sigil_screen_pos(cluster_id: int) -> Vector2:
+	ensure_mastery_sigils()
 	if not _sigil_index.has(cluster_id):
 		return Vector2.ZERO
 	return to_screen(_sigil_pos[int(_sigil_index[cluster_id])])
@@ -398,8 +464,11 @@ func mastery_accent_colour(group_id: String, fallback_hex: String = "#E9C46A") -
 	return Color.from_string(hex, Color("#E9C46A"))
 
 
-## The Cluster Mastery sigil under screen point [param p], or -1.
+## The Cluster Mastery sigil under screen point [param p], or -1 (returns -1 when archived floating sigils are disabled).
 func mastery_sigil_at(p: Vector2, slop: float = 10.0) -> int:
+	if not show_mastery_sigils:
+		return -1
+	ensure_mastery_sigils()
 	if _sigil_cids.is_empty():
 		return -1
 	var w: Vector2 = to_world(p)
@@ -641,15 +710,26 @@ func _draw() -> void:
 			base.append(sa)
 			base.append(sb)
 	if not base.is_empty():
-		draw_multiline(base, _c("line"), maxf(1.5, _scale * 0.14))
+		var base_col: Color = Color(_c("line"), 0.32) if _mastery_mode else _c("line")
+		draw_multiline(base, base_col, maxf(1.5, _scale * 0.14))
 	if not route.is_empty():
-		draw_multiline(route, _c("line_route"), maxf(2.0, _scale * 0.20))
+		var route_col: Color = Color(_c("line_route"), 0.50) if _mastery_mode else _c("line_route")
+		draw_multiline(route, route_col, maxf(2.0, _scale * 0.20))
 	if not plan.is_empty():
-		draw_multiline(plan, _c("line_plan"), maxf(2.0, _scale * 0.22))
+		var plan_col: Color = Color(_c("line_plan"), 0.50) if _mastery_mode else _c("line_plan")
+		draw_multiline(plan, plan_col, maxf(2.0, _scale * 0.22))
 	if not gold.is_empty():
-		draw_multiline(gold, Color(_c("line_open"), 0.35), maxf(3.6, _scale * 0.46))
-		draw_multiline(gold, _c("line_open"), maxf(2.0, _scale * 0.22))
-	_draw_mastery_tethers(view)
+		if _mastery_mode:
+			draw_multiline(gold, Color(_c("line_open"), 0.18), maxf(3.6, _scale * 0.46))
+			draw_multiline(gold, Color(_c("line_open"), 0.50), maxf(2.0, _scale * 0.22))
+		else:
+			draw_multiline(gold, Color(_c("line_open"), 0.35), maxf(3.6, _scale * 0.46))
+			draw_multiline(gold, _c("line_open"), maxf(2.0, _scale * 0.22))
+	if _mastery_mode:
+		_draw_mastery_mode_edges(view)
+	else:
+		_draw_normal_mastery_edge_auras(view)
+		_draw_mastery_tethers(view)
 	for i in _ids.size():
 		var p: Vector2 = _pos[i]
 		if not view.has_point(p):
@@ -660,6 +740,14 @@ func _draw() -> void:
 		var sp: Vector2 = to_screen(p)
 		var state: String = "open" if _open.has(id) else ("planned" if _planned.has(id) or _route.has(id) else ("frontier" if _frontier.has(id) else "rest"))
 		var bright: float = float(DIM[state])
+		if _mastery_mode:
+			var ncid: int = int(_node_cluster.get(id, -1))
+			if ncid < 0:
+				bright *= 0.38
+			elif ncid == _hover_mastery or ncid == _sel_mastery or _mastery_unlocked.has(ncid) or _mastery_committed.has(ncid) or _mastery_planned.has(ncid):
+				bright = 1.0
+			else:
+				bright *= 0.55 if state == "rest" else 0.62
 		if icons_on and _icon.has(id):
 			var ic: Array = _icon[id]
 			var dpx: float = _icon_d(id, k) * _scale
@@ -672,28 +760,35 @@ func _draw() -> void:
 				drawn_icons += 1
 				# the enamel ring in the land's colour, inside the frame (the viewer's ring); swaps Wood/Fire in colourblind mode
 				var hole: float = float(_hole.get(str(ic[2]), 0.3))
-				var ring_a: float = minf(1.0, 0.85 * bright + (0.14 if state == "rest" else 0.0))
+				var ring_a: float = minf(1.0, 0.85 * bright + (0.14 if state == "rest" and not _mastery_mode else 0.0))
 				var ring_col: Color = _land_ring_colour(i, ic[3] as Color)
 				draw_arc(sp, (hole + 0.007) * dpx, 0.0, TAU, 28, Color(ring_col, ring_a), maxf(1.2, 0.016 * dpx))
 		else:
 			var r: float = maxf(1.2, _dot_r(k) * _scale)
 			var col: Color = _dot_colour(i, k)
-			draw_circle(sp, r, col if state != "rest" else col.darkened(0.32))
+			var draw_col: Color = col if state != "rest" else col.darkened(0.32)
+			if _mastery_mode and bright < 0.99:
+				draw_col = draw_col.darkened(clampf(1.0 - bright, 0.0, 0.72))
+			draw_circle(sp, r, draw_col)
 			if _gated[i] == 1 and state != "open":
-				draw_circle(sp, r, Color(_c("chaos"), 0.5))
+				draw_circle(sp, r, Color(_c("chaos"), 0.5 * (bright if _mastery_mode else 1.0)))
 		var rr: float = (_icon_d(id, k) * 0.5 if icons_on else _dot_r(k)) * _scale
-		if state == "rest" and icons_on:
+		if state == "rest" and icons_on and not _mastery_mode:
 			var rim_c: Color = REST_GATED_RIM_COLOUR if _gated[i] == 1 else REST_RIM_COLOUR
 			draw_arc(sp, rr, 0.0, TAU, 28, rim_c, maxf(1.0, _scale * 0.028))
-		if state == "frontier":
+		if state == "frontier" and not _mastery_mode:
 			draw_arc(sp, rr + maxf(1.0, _scale * 0.05), 0.0, TAU, 28, Color(_c("ring_frontier"), 0.7), maxf(1.0, _scale * 0.04))
 		if _matches.has(id):
 			var a2: float = 1.0 if _is_reduced_motion() else 0.35 + 0.65 * absf(sin(_pulse * PI))
 			draw_arc(sp, rr + maxf(3.0, _scale * 0.15), 0.0, TAU, 28, Color(_c("match"), a2), maxf(1.5, _scale * 0.08))
-		if id == _sel or id == _hover:
+		if not _mastery_mode and (id == _sel or id == _hover):
 			draw_arc(sp, rr + maxf(2.0, _scale * 0.08), 0.0, TAU, 28, Color(1, 1, 1, 0.9 if id == _sel else 0.6), 2.0)
-	_draw_mastery_cluster_halo(view, icons_on)
-	_draw_mastery_sigils(view)
+	if _mastery_mode:
+		_draw_mastery_mode_nodes(view, icons_on)
+	else:
+		_draw_normal_mastery_marks(view, icons_on)
+		_draw_mastery_cluster_halo(view, icons_on)
+		_draw_mastery_sigils(view)
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -711,25 +806,38 @@ func _gui_input(event: InputEvent) -> void:
 				_dragging = false
 			else:
 				if not _dragging:
-					var id: int = node_at(mb.position)
-					if id >= 0:
-						_sel_mastery = -1
-						select(id)
-						selected.emit(id)
-					else:
-						var cid: int = mastery_sigil_at(mb.position)
-						if cid >= 0:
-							select(-1)
-							if _mastery_unlocked.has(cid) or _mastery_committed.has(cid) or _mastery_planned.has(cid):
-								_sel_mastery = cid
-								queue_redraw()
-								mastery_sigil_clicked.emit(cid)
-							else:
-								mastery_hovered.emit(cid, mb.position)
+					if _mastery_mode:
+						var id_m: int = node_at(mb.position)
+						var cid_m: int = int(_node_cluster.get(id_m, -1)) if id_m >= 0 else -1
+						if cid_m >= 0:
+							_sel_mastery = cid_m
+							queue_redraw()
+							mastery_cluster_clicked.emit(cid_m, mb.position)
+							mastery_sigil_clicked.emit(cid_m)
 						else:
 							_sel_mastery = -1
-							select(-1)
-							selected.emit(-1)
+							queue_redraw()
+							mastery_cluster_clicked.emit(-1, mb.position)
+					else:
+						var id: int = node_at(mb.position)
+						if id >= 0:
+							_sel_mastery = -1
+							select(id)
+							selected.emit(id)
+						else:
+							var cid: int = mastery_sigil_at(mb.position)
+							if cid >= 0:
+								select(-1)
+								if _mastery_unlocked.has(cid) or _mastery_committed.has(cid) or _mastery_planned.has(cid):
+									_sel_mastery = cid
+									queue_redraw()
+									mastery_sigil_clicked.emit(cid)
+								else:
+									mastery_hovered.emit(cid, mb.position)
+							else:
+								_sel_mastery = -1
+								select(-1)
+								selected.emit(-1)
 				_drag_from = Vector2.INF
 			grab_focus()
 			accept_event()
@@ -739,10 +847,20 @@ func _gui_input(event: InputEvent) -> void:
 			if _dragging or mm.position.distance_to(_drag_from) > 4.0:
 				_dragging = true
 				pan(mm.relative)
-				hovered.emit(-1, mm.position)
+				if not _mastery_mode:
+					hovered.emit(-1, mm.position)
 				if _hover_mastery != -1:
 					_hover_mastery = -1
 					mastery_hovered.emit(-1, mm.position)
+		elif _mastery_mode:
+			var h_m: int = node_at(mm.position)
+			var cid_h: int = int(_node_cluster.get(h_m, -1)) if h_m >= 0 else -1
+			var need_rd_m: bool = (h_m != _hover) or (cid_h != _hover_mastery)
+			_hover = h_m
+			_hover_mastery = cid_h
+			if need_rd_m:
+				queue_redraw()
+			mastery_hovered.emit(cid_h, mm.position)
 		else:
 			var h: int = node_at(mm.position)
 			if h >= 0:
@@ -766,6 +884,60 @@ func _gui_input(event: InputEvent) -> void:
 				if need_rd2:
 					queue_redraw()
 				mastery_hovered.emit(mh, mm.position)
+
+
+func _build_cluster_index(tree: DaoDoTree) -> void:
+	_tree_ref = tree
+	_sigils_built = false
+	_node_cluster.clear()
+	_cluster_edges.clear()
+	_sigil_cids.clear()
+	_sigil_pos.clear()
+	_sigil_index.clear()
+	_sigil_group.clear()
+	_sigil_members.clear()
+	_sigil_notables.clear()
+	if tree == null or _pos.is_empty():
+		return
+	var edge_buckets: Dictionary = {}
+	var cids: Array[int] = DaoDoMastery.non_keystone_clusters(tree)
+	for cid in cids:
+		var gid: String = DaoDoMastery.cluster_group(tree, cid)
+		if gid == "":
+			continue
+		var c_nodes: Array[int] = DaoDoMastery.cluster_nodes(tree, cid)
+		if c_nodes.is_empty():
+			continue
+		var member_idx := PackedInt32Array()
+		for nid in c_nodes:
+			if _index.has(nid):
+				member_idx.append(int(_index[nid]))
+				_node_cluster[nid] = cid
+		if member_idx.is_empty():
+			continue
+		var notable_idx := PackedInt32Array()
+		for nid in DaoDoMastery.cluster_notables(tree, cid):
+			if _index.has(nid):
+				notable_idx.append(int(_index[nid]))
+		_sigil_group[cid] = gid
+		_sigil_members[cid] = member_idx
+		_sigil_notables[cid] = notable_idx
+		edge_buckets[cid] = []
+	for ei in range(0, _edge_ids.size(), 2):
+		var ia: int = _edge_ids[ei]
+		var ib: int = _edge_ids[ei + 1]
+		var ca: int = int(_node_cluster.get(ia, -1))
+		if ca >= 0 and ca == int(_node_cluster.get(ib, -1)):
+			var bucket: Array = edge_buckets[ca] as Array
+			bucket.append(int(_index[ia]))
+			bucket.append(int(_index[ib]))
+	for cid in edge_buckets:
+		var arr: Array = edge_buckets[cid] as Array
+		var packed := PackedInt32Array()
+		packed.resize(arr.size())
+		for k in arr.size():
+			packed[k] = int(arr[k])
+		_cluster_edges[cid] = packed
 
 
 func _build_mastery_sigils(tree: DaoDoTree) -> void:
@@ -1044,7 +1216,224 @@ static func _score_sigil_candidate(
 	return edge_score + own_margin + foreign_breath + node_breath + sym_pull
 
 
+func _draw_normal_mastery_edge_auras(view: Rect2) -> void:
+	if _mastery_committed.is_empty() and _mastery_planned.is_empty():
+		return
+	var aura_comm := PackedVector2Array()
+	var aura_plan := PackedVector2Array()
+	var active_cids: Array = _mastery_committed.keys()
+	for pk in _mastery_planned:
+		if not _mastery_committed.has(pk):
+			active_cids.append(pk)
+	for raw_cid in active_cids:
+		var cid: int = int(raw_cid)
+		var is_committed: bool = _mastery_committed.has(cid)
+		var cedges: PackedInt32Array = _cluster_edges.get(cid, PackedInt32Array()) as PackedInt32Array
+		for ei in range(0, cedges.size(), 2):
+			var idx_a: int = cedges[ei]
+			var idx_b: int = cedges[ei + 1]
+			var id_a: int = _ids[idx_a]
+			var id_b: int = _ids[idx_b]
+			if not ((_open.has(id_a) or _planned.has(id_a)) and (_open.has(id_b) or _planned.has(id_b))):
+				continue
+			var pa: Vector2 = _pos[idx_a]
+			var pb: Vector2 = _pos[idx_b]
+			if not (view.has_point(pa) or view.has_point(pb)):
+				continue
+			var sa: Vector2 = to_screen(pa)
+			var sb: Vector2 = to_screen(pb)
+			if is_committed:
+				aura_comm.append(sa)
+				aura_comm.append(sb)
+			else:
+				aura_plan.append(sa)
+				aura_plan.append(sb)
+	if not aura_plan.is_empty():
+		draw_multiline(aura_plan, Color("#9FD3FF", 0.45), maxf(3.8, _scale * 0.40))
+	if not aura_comm.is_empty():
+		draw_multiline(aura_comm, Color("#FFE08A", 0.42), maxf(4.2, _scale * 0.44))
+
+
+func _draw_normal_mastery_marks(view: Rect2, icons_on: bool) -> void:
+	if _mastery_committed.is_empty() and _mastery_planned.is_empty():
+		return
+	var active_cids: Array = _mastery_committed.keys()
+	for pk in _mastery_planned:
+		if not _mastery_committed.has(pk):
+			active_cids.append(pk)
+	for raw_cid in active_cids:
+		var cid: int = int(raw_cid)
+		var is_committed: bool = _mastery_committed.has(cid)
+		var nots: PackedInt32Array = _sigil_notables.get(cid, PackedInt32Array()) as PackedInt32Array
+		if nots.is_empty():
+			continue
+		var target_nots := PackedInt32Array()
+		for idx in nots:
+			if idx >= 0 and idx < _ids.size():
+				var nid: int = _ids[idx]
+				if _open.has(nid) or _planned.has(nid):
+					target_nots.append(idx)
+		if target_nots.is_empty():
+			target_nots = nots
+		var gid: String = str(_sigil_group.get(cid, ""))
+		var accent: Color = mastery_accent_colour(gid)
+		for idx in target_nots:
+			_draw_notable_mastery_crest(idx, is_committed, accent, view, icons_on, true)
+
+
+func _draw_notable_mastery_crest(idx: int, is_committed: bool, accent: Color, view: Rect2, icons_on: bool, draw_shimmer: bool) -> void:
+	if idx < 0 or idx >= _pos.size():
+		return
+	var w: Vector2 = _pos[idx]
+	if not view.has_point(w):
+		return
+	var nid: int = _ids[idx]
+	var sp: Vector2 = to_screen(w)
+	var rr: float = (_icon_d(nid, "notable") * 0.5 if icons_on else _dot_r("notable")) * _scale
+	if draw_shimmer:
+		draw_arc(
+			sp,
+			rr + maxf(2.0, _scale * 0.06),
+			0.0,
+			TAU,
+			32,
+			Color("#F6D478", 0.82) if is_committed else Color("#9FD3FF", 0.85),
+			maxf(1.8, _scale * 0.045),
+			true
+		)
+	var crest_pos: Vector2 = sp + Vector2(0.0, -rr)
+	var cr: float = clampf(rr * 0.30, 4.5, 11.5)
+	if is_committed:
+		draw_circle(crest_pos, cr * 1.45, Color("#E9C46A", 0.38))
+		draw_colored_polygon(_regular_polygon(crest_pos, cr, 4, 0.0), Color(accent.darkened(0.32), 0.98))
+		draw_polyline(_closed_polygon(crest_pos, cr, 4, 0.0), Color("#FFE89C"), 1.8, true)
+		draw_colored_polygon(_regular_polygon(crest_pos, cr * 0.46, 4, 0.0), Color("#FFF7DF", 0.98))
+	else:
+		draw_circle(crest_pos, cr * 1.45, Color("#7FC8FF", 0.34))
+		draw_colored_polygon(_regular_polygon(crest_pos, cr, 4, 0.0), Color("#142A3E", 0.98))
+		draw_polyline(_closed_polygon(crest_pos, cr, 4, 0.0), Color("#9FD3FF"), 1.8, true)
+		draw_colored_polygon(_regular_polygon(crest_pos, cr * 0.46, 4, 0.0), Color("#E4F5FF", 0.98))
+
+
+func _draw_mastery_mode_edges(view: Rect2) -> void:
+	if _sigil_group.is_empty():
+		return
+	var reduced: bool = _is_reduced_motion()
+	var pulse_a: float = 0.85 if reduced else 0.42 + 0.55 * absf(sin(_pulse * PI))
+	for raw_cid in _sigil_group:
+		var cid: int = int(raw_cid)
+		if cid == _hover_mastery or cid == _sel_mastery:
+			continue
+		_draw_mastery_cluster_edge_set(cid, view, pulse_a, false)
+	if _sel_mastery >= 0 and _sigil_group.has(_sel_mastery):
+		_draw_mastery_cluster_edge_set(_sel_mastery, view, pulse_a, true)
+	if _hover_mastery >= 0 and _hover_mastery != _sel_mastery and _sigil_group.has(_hover_mastery):
+		_draw_mastery_cluster_edge_set(_hover_mastery, view, pulse_a, true)
+
+
+func _draw_mastery_cluster_edge_set(cid: int, view: Rect2, pulse_a: float, is_hot: bool) -> void:
+	var cedges: PackedInt32Array = _cluster_edges.get(cid, PackedInt32Array()) as PackedInt32Array
+	if cedges.is_empty():
+		return
+	var segs := PackedVector2Array()
+	for ei in range(0, cedges.size(), 2):
+		var pa: Vector2 = _pos[cedges[ei]]
+		var pb: Vector2 = _pos[cedges[ei + 1]]
+		if view.has_point(pa) or view.has_point(pb):
+			segs.append(to_screen(pa))
+			segs.append(to_screen(pb))
+	if segs.is_empty():
+		return
+	var is_committed: bool = _mastery_committed.has(cid)
+	var is_planned: bool = _mastery_planned.has(cid)
+	var is_unlocked: bool = _mastery_unlocked.has(cid)
+	var gid: String = str(_sigil_group.get(cid, ""))
+	var accent: Color = mastery_accent_colour(gid)
+	if is_hot:
+		var hot_col: Color = Color("#FFE89C") if is_committed else (Color("#B5E2FF") if is_planned else (Color("#FFE89C") if is_unlocked else accent.lightened(0.32)))
+		draw_multiline(segs, Color(hot_col, 0.42), maxf(7.5, _scale * 0.56))
+		draw_multiline(segs, Color(hot_col, 0.98), maxf(2.8, _scale * 0.24))
+	elif is_committed:
+		draw_multiline(segs, Color("#F3CE74", 0.32), maxf(5.5, _scale * 0.44))
+		draw_multiline(segs, Color("#F3CE74", 0.85), maxf(2.4, _scale * 0.22))
+	elif is_planned:
+		draw_multiline(segs, Color("#9FD3FF", 0.34), maxf(5.5, _scale * 0.44))
+		draw_multiline(segs, Color("#9FD3FF", 0.88), maxf(2.4, _scale * 0.22))
+	elif is_unlocked:
+		var ucol: Color = Color("#E9C46A") if _mastery_remaining > 0 else Color("#C4A56B")
+		var ua: float = (0.48 + 0.42 * pulse_a) if _mastery_remaining > 0 else 0.55
+		draw_multiline(segs, Color(ucol, ua * 0.38), maxf(5.2, _scale * 0.40))
+		draw_multiline(segs, Color(ucol, ua), maxf(2.2, _scale * 0.20))
+	else:
+		draw_multiline(segs, Color(accent, 0.24), maxf(1.6, _scale * 0.14))
+
+
+func _draw_mastery_mode_nodes(view: Rect2, icons_on: bool) -> void:
+	if _sigil_group.is_empty():
+		return
+	var reduced: bool = _is_reduced_motion()
+	var pulse_a: float = 0.85 if reduced else 0.42 + 0.55 * absf(sin(_pulse * PI))
+	for raw_cid in _sigil_group:
+		var cid: int = int(raw_cid)
+		if cid == _hover_mastery or cid == _sel_mastery:
+			continue
+		if not _mastery_committed.has(cid) and not _mastery_planned.has(cid) and not _mastery_unlocked.has(cid):
+			continue
+		_draw_mastery_mode_cluster_nodes(cid, view, icons_on, pulse_a, false)
+	if _sel_mastery >= 0 and _sigil_group.has(_sel_mastery):
+		_draw_mastery_mode_cluster_nodes(_sel_mastery, view, icons_on, pulse_a, true)
+	if _hover_mastery >= 0 and _hover_mastery != _sel_mastery and _sigil_group.has(_hover_mastery):
+		_draw_mastery_mode_cluster_nodes(_hover_mastery, view, icons_on, pulse_a, true)
+
+
+func _draw_mastery_mode_cluster_nodes(cid: int, view: Rect2, icons_on: bool, pulse_a: float, is_hot: bool) -> void:
+	var members: PackedInt32Array = _sigil_members.get(cid, PackedInt32Array()) as PackedInt32Array
+	if members.is_empty():
+		return
+	var is_committed: bool = _mastery_committed.has(cid)
+	var is_planned: bool = _mastery_planned.has(cid)
+	var is_unlocked: bool = _mastery_unlocked.has(cid)
+	var gid: String = str(_sigil_group.get(cid, ""))
+	var accent: Color = mastery_accent_colour(gid)
+	var hot_col: Color = Color("#FFE89C") if is_committed else (Color("#B5E2FF") if is_planned else (Color("#FFE89C") if is_unlocked else accent.lightened(0.32)))
+	var unlk_a: float = (0.38 + 0.46 * pulse_a) if _mastery_remaining > 0 else 0.45
+	for idx in members:
+		if idx < 0 or idx >= _pos.size():
+			continue
+		var p: Vector2 = _pos[idx]
+		if not view.has_point(p):
+			continue
+		var nid: int = _ids[idx]
+		var nk: String = _kind[idx]
+		var sp: Vector2 = to_screen(p)
+		var rr: float = (_icon_d(nid, nk) * 0.5 if icons_on else _dot_r(nk)) * _scale
+		if is_hot:
+			draw_arc(sp, rr + 3.5, 0.0, TAU, 28, Color(hot_col, 0.38), 5.0, true)
+			draw_arc(sp, rr + 2.5, 0.0, TAU, 28, Color(hot_col, 0.96), 2.4, true)
+		elif is_committed:
+			draw_arc(sp, rr + 2.0, 0.0, TAU, 24, Color("#F3CE74", 0.70), 1.8, true)
+		elif is_planned:
+			draw_arc(sp, rr + 2.0, 0.0, TAU, 24, Color("#9FD3FF", 0.78), 1.8, true)
+		elif is_unlocked:
+			draw_arc(sp, rr + 2.2, 0.0, TAU, 24, Color("#E9C46A", unlk_a), 2.0, true)
+	if is_committed or is_planned:
+		var nots: PackedInt32Array = _sigil_notables.get(cid, PackedInt32Array()) as PackedInt32Array
+		var target_nots := PackedInt32Array()
+		for idx in nots:
+			if idx >= 0 and idx < _ids.size():
+				var nid2: int = _ids[idx]
+				if _open.has(nid2) or _planned.has(nid2):
+					target_nots.append(idx)
+		if target_nots.is_empty():
+			target_nots = nots
+		for idx in target_nots:
+			_draw_notable_mastery_crest(idx, is_committed, accent, view, icons_on, false)
+
+
 func _draw_mastery_tethers(view: Rect2) -> void:
+	if not show_mastery_sigils:
+		return
+	ensure_mastery_sigils()
 	if _sigil_cids.is_empty():
 		return
 	var show_unlocked: bool = _scale >= icons_from * 0.45
@@ -1127,6 +1516,9 @@ func _draw_mastery_cluster_halo(view: Rect2, icons_on: bool) -> void:
 
 
 func _draw_mastery_sigils(view: Rect2) -> void:
+	if not show_mastery_sigils:
+		return
+	ensure_mastery_sigils()
 	if _sigil_cids.is_empty():
 		return
 	var show_locked: bool = _scale >= icons_from * 0.75

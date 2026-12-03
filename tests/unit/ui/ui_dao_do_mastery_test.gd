@@ -98,6 +98,12 @@ func _find_two_same_group_clusters() -> Array:
 func test_all_863_cluster_sigils_meet_clearance_and_determinism() -> void:
 	var c1 := _make_canvas()
 	var c2 := _make_canvas()
+	assert_false(c1.show_mastery_sigils, "archived floating sigils default to disabled")
+	assert_false(c2.show_mastery_sigils, "second canvas also disables floating sigils by default")
+	c1.show_mastery_sigils = true
+	c2.show_mastery_sigils = true
+	c1.ensure_mastery_sigils()
+	c2.ensure_mastery_sigils()
 	var cids: PackedInt32Array = c1.mastery_sigil_clusters()
 	assert_eq(c1.mastery_sigil_count(), 863, "all 863 non-keystone clusters receive a Mastery sigil")
 	assert_eq(c2.mastery_sigil_count(), 863, "second canvas builds identical sigil count")
@@ -158,6 +164,9 @@ func test_all_863_cluster_sigils_meet_clearance_and_determinism() -> void:
 
 func test_canvas_sigil_click_signal_colorblind_and_reduced_motion() -> void:
 	var c := _make_canvas()
+	assert_false(c.show_mastery_sigils, "show_mastery_sigils defaults to false")
+	c.show_mastery_sigils = true
+	c.ensure_mastery_sigils()
 	var cids: PackedInt32Array = c.mastery_sigil_clusters()
 	var cid: int = int(cids[0])
 	var wpos: Vector2 = c.mastery_sigil_world_pos(cid)
@@ -464,12 +473,17 @@ func test_popover_and_card_deduplicate_summary_vs_mod_lines_and_fit_1080p() -> v
 func test_all_863_mastery_sigils_clear_edges_and_prefer_own_cluster() -> void:
 	_data()
 	DaoDoCanvas.clear_sigil_layout_cache()
-	var t0: int = Time.get_ticks_usec()
 	var c := _make_canvas()
+	assert_false(c.show_mastery_sigils, "floating sigils archived/disabled by default")
+	c.show_mastery_sigils = true
+	var t0: int = Time.get_ticks_usec()
+	c.ensure_mastery_sigils()
 	var cold_ms: float = float(Time.get_ticks_usec() - t0) / 1000.0
 
-	var t1: int = Time.get_ticks_usec()
 	var c_cached := _make_canvas()
+	c_cached.show_mastery_sigils = true
+	var t1: int = Time.get_ticks_usec()
+	c_cached.ensure_mastery_sigils()
 	var warm_ms: float = float(Time.get_ticks_usec() - t1) / 1000.0
 
 	var cids: PackedInt32Array = c.mastery_sigil_clusters()
@@ -627,3 +641,183 @@ func test_all_863_mastery_sigils_clear_edges_and_prefer_own_cluster() -> void:
 	c.select_mastery(cid3)   # locked + selected halo & tether path
 	await get_tree().process_frame
 	assert_true(c.drawn_sigils >= 1, "at least one mastery sigil drawn in zoomed view")
+
+
+func test_mastery_mode_toggle_esc_cluster_hover_and_node_click_popover() -> void:
+	var s: GameSession = _make_session(87)
+	var pair: Array = _find_two_same_group_clusters()
+	assert_eq(pair.size(), 3, "found two clusters sharing a Mastery group")
+	var cid_unlocked: int = int(pair[1])
+	var cid_locked: int = int(pair[2])
+	var not_a: int = int(DaoDoMastery.cluster_notables(_tree, cid_unlocked)[0])
+	if not s.player.tree_nodes.has(not_a):
+		s.player.tree_nodes.append(not_a)
+	s.sync_player()
+
+	var scr: DaoDoScreen = _make_screen(s)
+	var c: DaoDoCanvas = scr.canvas()
+	assert_false(c.show_mastery_sigils, "floating sigils disabled by default on screen canvas")
+	assert_false(scr.is_mastery_mode(), "screen starts in Normal Mode")
+	assert_false(c.is_mastery_mode(), "canvas starts in Normal Mode")
+
+	# Normal mode renders zero floating octagon sigils
+	c.centre_on(not_a, 24.0)
+	await get_tree().process_frame
+	assert_eq(c.drawn_sigils, 0, "Normal Mode draws zero floating sigils")
+
+	# Pick a non-notable member node if available (otherwise the notable) to verify ANY node in cluster works
+	var members_u: Array[int] = DaoDoMastery.cluster_nodes(_tree, cid_unlocked)
+	var target_nid: int = not_a
+	for mn in members_u:
+		if mn != not_a:
+			target_nid = mn
+			break
+	assert_eq(c.node_cluster_id(target_nid), cid_unlocked, "node_cluster_id maps cluster member to its cluster")
+	assert_false(c.mastery_sigil_member_indices(cid_unlocked).is_empty(), "cluster member indices populated without building sigils")
+	assert_false((c._cluster_edges.get(cid_unlocked, PackedInt32Array()) as PackedInt32Array).is_empty(), "cluster internal edges populated")
+
+	# Clicking toolbar MasteryBadge button toggles Mastery Mode ON
+	scr._mastery_badge.pressed.emit()
+	assert_true(scr.is_mastery_mode(), "clicking MasteryBadge activates Mastery Mode")
+	assert_true(c.is_mastery_mode(), "canvas synced to Mastery Mode")
+	assert_true(scr.mastery_badge_text().contains("Mastery Mode"), "badge switches to Mastery Mode label: %s" % scr.mastery_badge_text())
+
+	# Mastery Mode also draws zero floating octagon sigils
+	c.centre_on(target_nid, 24.0)
+	await get_tree().process_frame
+	assert_eq(c.drawn_sigils, 0, "Mastery Mode draws zero floating sigils")
+
+	# Hovering ANY node in the unlocked cluster illuminates the whole cluster and shows cluster hover card
+	var spos_u: Vector2 = c.screen_pos_of(target_nid)
+	var mm := InputEventMouseMotion.new()
+	mm.position = spos_u
+	c._gui_input(mm)
+	await get_tree().process_frame
+	assert_eq(c._hover_mastery, cid_unlocked, "hovering any cluster node sets _hover_mastery to cluster_id")
+	var dto_u: Dictionary = GameQuery.dao_do_cluster_mastery(s, cid_unlocked, [], {}, scr._loc())
+	var hcard_u: String = scr.card_text()
+	assert_true(hcard_u.contains(str(dto_u.get("group_name", ""))), "Mastery Mode hover card shows group name: %s" % hcard_u)
+	assert_true(hcard_u.contains("Click any node in this cluster"), "Mastery Mode hover card uses cluster click prompt: %s" % hcard_u)
+
+	# Hovering a locked cluster's node previews all 5 option names above the locked hint
+	var locked_nodes: Array[int] = DaoDoMastery.cluster_nodes(_tree, cid_locked)
+	var locked_nid: int = int(locked_nodes[0])
+	c.centre_on(locked_nid, 24.0)
+	await get_tree().process_frame
+	var mm_lk := InputEventMouseMotion.new()
+	mm_lk.position = c.screen_pos_of(locked_nid)
+	c._gui_input(mm_lk)
+	await get_tree().process_frame
+	assert_eq(c._hover_mastery, cid_locked, "hovering locked cluster node illuminates locked cluster")
+	var dto_lk: Dictionary = GameQuery.dao_do_cluster_mastery(s, cid_locked, [], {}, scr._loc())
+	var hcard_lk: String = scr.card_text()
+	for raw_opt in Array(dto_lk.get("options", [])):
+		var oname: String = str((raw_opt as Dictionary).get("name", ""))
+		assert_true(hcard_lk.contains("◇ " + oname), "locked cluster hover card previews option '%s': %s" % [oname, hcard_lk])
+
+	# Clicking ANY node in the unlocked cluster opens MasteryPopover and stages an option
+	c.centre_on(target_nid, 24.0)
+	await get_tree().process_frame
+	var click_pos: Vector2 = c.screen_pos_of(target_nid)
+	var mb_down := InputEventMouseButton.new()
+	mb_down.button_index = MOUSE_BUTTON_LEFT
+	mb_down.pressed = true
+	mb_down.position = click_pos
+	var mb_up := InputEventMouseButton.new()
+	mb_up.button_index = MOUSE_BUTTON_LEFT
+	mb_up.pressed = false
+	mb_up.position = click_pos
+	c._gui_input(mb_down)
+	c._gui_input(mb_up)
+	await get_tree().process_frame
+	assert_true(scr.is_mastery_popover_open(), "clicking cluster node in Mastery Mode opens MasteryPopover")
+	assert_eq(scr.open_mastery_popover_cluster(), cid_unlocked, "popover opened for clicked cluster")
+
+	var opt0_id: String = str((Array(dto_u.get("options", []))[0] as Dictionary).get("id", ""))
+	var opt0_btn: Button = scr.mastery_popover().find_child("MasteryOptBtn_" + opt0_id, true, false) as Button
+	assert_true(opt0_btn != null and not opt0_btn.disabled, "option 0 selectable in Mastery Mode popover")
+	opt0_btn.pressed.emit()
+	assert_eq(scr.mastery_plan(), {str(cid_unlocked): opt0_id}, "Mastery staged from Mastery Mode popover")
+	assert_true(scr.mastery_badge_text().contains("Mastery Mode") and scr.mastery_badge_text().contains("(-1)"),
+		"Mastery Mode badge shows staged count: %s" % scr.mastery_badge_text())
+
+	# Pressing Esc first closes the open popover while keeping Mastery Mode active
+	var esc := InputEventKey.new()
+	esc.physical_keycode = KEY_ESCAPE
+	esc.pressed = true
+	scr._unhandled_input(esc)
+	assert_false(scr.is_mastery_popover_open(), "first Esc closes MasteryPopover")
+	assert_true(scr.is_mastery_mode(), "first Esc stays in Mastery Mode")
+
+	# Pressing Esc again exits Mastery Mode cleanly
+	scr._unhandled_input(esc)
+	assert_false(scr.is_mastery_mode(), "second Esc exits Mastery Mode")
+	assert_false(c.is_mastery_mode(), "canvas exited Mastery Mode")
+	assert_false(scr.mastery_badge_text().contains("Mastery Mode"), "badge returns to Normal Mode text: %s" % scr.mastery_badge_text())
+
+	# Pressing M toggles Mastery Mode back on, and switching tab exits Mastery Mode
+	var key_m := InputEventKey.new()
+	key_m.physical_keycode = KEY_M
+	key_m.pressed = true
+	scr._unhandled_input(key_m)
+	assert_true(scr.is_mastery_mode(), "pressing M activates Mastery Mode")
+	scr.switch_tab(DaoDoScreen.TAB_SIDE_TREES, true)
+	assert_false(scr.is_mastery_mode(), "switching away from Dao Do tab exits Mastery Mode")
+	s.shutdown()
+
+
+func test_normal_mode_node_card_mastery_summary_and_crest_draw() -> void:
+	var s: GameSession = _make_session(88)
+	var pair: Array = _find_two_same_group_clusters()
+	assert_eq(pair.size(), 3, "found two clusters sharing a Mastery group")
+	var cid_a: int = int(pair[1])
+	var cid_b: int = int(pair[2])
+	var not_a: int = int(DaoDoMastery.cluster_notables(_tree, cid_a)[0])
+	var not_b: int = int(DaoDoMastery.cluster_notables(_tree, cid_b)[0])
+	if not s.player.tree_nodes.has(not_a):
+		s.player.tree_nodes.append(not_a)
+	if not s.player.tree_nodes.has(not_b):
+		s.player.tree_nodes.append(not_b)
+	s.sync_player()
+
+	var scr: DaoDoScreen = _make_screen(s)
+	var c: DaoDoCanvas = scr.canvas()
+	assert_false(scr.is_mastery_mode(), "starts in Normal Mode")
+	assert_false(c.show_mastery_sigils, "floating sigils disabled")
+
+	# Hovering a node in an unlocked cluster with points remaining shows available hint in Normal Mode
+	scr._show_card(not_a, Vector2(400, 300))
+	var card_avail: String = scr.card_text()
+	assert_true(card_avail.contains("Cluster Mastery available"), "Normal Mode node card hints available Mastery: %s" % card_avail)
+
+	# Stage a Mastery on cluster A and hover its notable in Normal Mode -> shows Staged Mastery + summary
+	var dto_a: Dictionary = GameQuery.dao_do_cluster_mastery(s, cid_a, [], {}, scr._loc())
+	var opt0: Dictionary = Array(dto_a.get("options", []))[0] as Dictionary
+	var opt0_id: String = str(opt0.get("id", ""))
+	var opt0_name: String = str(opt0.get("name", ""))
+	assert_true(scr.stage_mastery(cid_a, opt0_id), "staged Mastery on cluster A")
+	scr._show_card(not_a, Vector2(400, 300))
+	var card_staged: String = scr.card_text()
+	assert_true(card_staged.contains("Staged Mastery") and card_staged.contains(opt0_name),
+		"Normal Mode node card shows staged Mastery name: %s" % card_staged)
+
+	# Commit cluster A Mastery and stage cluster B Mastery, exercise Normal Mode draw with crests & edge auras
+	var res: Dictionary = s.tree_mastery_apply({str(cid_a): opt0_id})
+	assert_true(bool(res.get("ok", false)), "tree_mastery_apply committed cluster A Mastery")
+	scr.show_view(GameQuery.dao_do(s), DaoDoScreen.TAB_DAO_DO, false)
+	var opt1: Dictionary = Array(dto_a.get("options", []))[1] as Dictionary
+	var opt1_id: String = str(opt1.get("id", ""))
+	assert_true(scr.stage_mastery(cid_b, opt1_id), "staged Mastery on cluster B")
+
+	scr._show_card(not_a, Vector2(400, 300))
+	var card_active: String = scr.card_text()
+	assert_true(card_active.contains("Cluster Mastery: " + opt0_name),
+		"Normal Mode node card shows active committed Mastery: %s" % card_active)
+	var opt0_sum: String = str(opt0.get("summary", ""))
+	if opt0_sum != "":
+		assert_true(card_active.contains(opt0_sum), "Normal Mode node card includes committed Mastery summary: %s" % card_active)
+
+	c.centre_on(not_a, 24.0)
+	await get_tree().process_frame
+	assert_eq(c.drawn_sigils, 0, "Normal Mode renders crests and edge auras with zero floating sigils")
+	s.shutdown()

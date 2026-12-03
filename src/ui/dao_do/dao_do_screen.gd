@@ -75,7 +75,8 @@ var _card_box := VBoxContainer.new()
 var _mastery_popover := PanelContainer.new()
 var _mastery_scroll := ScrollContainer.new()
 var _mastery_box := VBoxContainer.new()
-var _mastery_badge := Label.new()
+var _mastery_badge := Button.new()
+var _mastery_mode: bool = false
 var _search := LineEdit.new()
 var _count := Label.new()
 var _apply := Button.new()
@@ -147,6 +148,36 @@ func open_mastery_popover_cluster() -> int:
 ## Current text of the toolbar Cluster Mastery points badge (for tests).
 func mastery_badge_text() -> String:
 	return _mastery_badge.text
+
+
+## True while interactive Cluster Mastery Mode is active on the Đạo Đồ canvas.
+func is_mastery_mode() -> bool:
+	return _mastery_mode
+
+
+## Toggles interactive Cluster Mastery Mode on or off.
+func set_mastery_mode(on: bool) -> void:
+	var want: bool = on and (_active_tab == TAB_DAO_DO)
+	if _mastery_mode == want:
+		_mastery_badge.set_pressed_no_signal(_mastery_mode)
+		return
+	_mastery_mode = want
+	_mastery_badge.set_pressed_no_signal(_mastery_mode)
+	if _mastery_mode:
+		_hide_card()
+		_canvas.set_route([])
+		_sel = -1
+		_canvas.select(-1)
+	else:
+		close_mastery_popover()
+		_hover_mastery_cid = -1
+		_hide_card()
+	_canvas.set_mastery_mode(_mastery_mode)
+	_build_bar()
+
+
+func _on_mastery_badge_pressed() -> void:
+	set_mastery_mode(not _mastery_mode)
 
 
 ## The pending side-tree allocations for the active side tree, for tests.
@@ -284,6 +315,11 @@ func switch_tab(target_tab: String, force: bool = false) -> bool:
 		return false
 	_armed = ""
 	_active_tab = target_tab
+	if _active_tab != TAB_DAO_DO and _mastery_mode:
+		_mastery_mode = false
+		_mastery_badge.set_pressed_no_signal(false)
+		_hover_mastery_cid = -1
+		_canvas.set_mastery_mode(false)
 	_hide_card()
 	close_mastery_popover()
 	_way_graph_view.clear_selection()
@@ -311,6 +347,9 @@ func cancel_inline() -> bool:
 		_armed = ""
 		_build_bar()
 		return true
+	if _mastery_mode:
+		set_mastery_mode(false)
+		return true
 	if _active_tab == TAB_THE_WAY and _way_graph_view.clear_selection():
 		return true
 	if _sel >= 0:
@@ -334,6 +373,11 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 		_active_tab = TAB_THE_WAY
 	elif section == TAB_DAO_DO:
 		_active_tab = TAB_DAO_DO
+	if _active_tab != TAB_DAO_DO and _mastery_mode:
+		_mastery_mode = false
+		_mastery_badge.set_pressed_no_signal(false)
+		_hover_mastery_cid = -1
+		_canvas.set_mastery_mode(false)
 	var open: Array = Array(v.get("open", []))
 	_plan = _plan.filter(func(n): return not open.has(int(n)))   # marks opened meanwhile drop out of the plan
 	_prune_mastery_plan()
@@ -444,6 +488,7 @@ func _set_up_layout() -> void:
 	_canvas.selected.connect(_on_click)
 	_canvas.mastery_hovered.connect(_on_mastery_hover)
 	_canvas.mastery_sigil_clicked.connect(_on_mastery_sigil_clicked)
+	_canvas.mastery_cluster_clicked.connect(_on_mastery_cluster_clicked)
 	_canvas.gui_input.connect(_canvas_keys)
 	_search.placeholder_text = _t("ui.dao_do.search_ctrl_f")
 	_search.accessibility_name = _t("ui.dao_do.search_the_ao_o")
@@ -746,25 +791,92 @@ func _build_bar() -> void:
 	TooltipLayer.set_tip(_counters, points_tooltip_content)
 	g_pts.add_child(_counters)
 
-	# D1 Cluster Mastery Points badge (`Đạo Đồ` tab; secondary currency separate from shared tree points)
+	# D1 Cluster Mastery Points toggle button (`Đạo Đồ` tab; toggles interactive Mastery Mode)
 	if is_main:
 		var g_mast: HBoxContainer = group.call("mastery")
+		var has_unlocked_clusters: bool = not _effective_unlocked_mastery_clusters().is_empty()
 		_mastery_badge.name = "MasteryBadge"
-		_mastery_badge.text = _t("ui.dao_do.mastery.badge_staged", {
-			"remaining": mastery_rem_after, "budget": mastery_budget, "staged": mastery_cost,
-		}) if mastery_cost > 0 else _t("ui.dao_do.mastery.badge", {
-			"remaining": mastery_rem, "budget": mastery_budget,
-		})
-		_mastery_badge.theme_type_variation = &"WoodHeading"
-		_mastery_badge.add_theme_font_size_override("font_size", 15)
-		_mastery_badge.add_theme_color_override("font_color", STAT_COLOUR if mastery_rem_after > 0 else HINT_COLOUR)
-		_mastery_badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_mastery_badge.toggle_mode = true
+		_mastery_badge.set_pressed_no_signal(_mastery_mode)
+		_mastery_badge.custom_minimum_size = Vector2(0, TOOLBAR_CONTROL_H)
 		_mastery_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_mastery_badge.mouse_filter = Control.MOUSE_FILTER_STOP
 		_mastery_badge.focus_mode = Control.FOCUS_ALL
+		if _mastery_mode:
+			_mastery_badge.text = _t("ui.dao_do.mastery.mode_badge_staged", {
+				"remaining": mastery_rem_after, "budget": mastery_budget, "staged": mastery_cost,
+			}) if mastery_cost > 0 else _t("ui.dao_do.mastery.mode_badge", {
+				"remaining": mastery_rem, "budget": mastery_budget,
+			})
+		else:
+			_mastery_badge.text = _t("ui.dao_do.mastery.badge_staged", {
+				"remaining": mastery_rem_after, "budget": mastery_budget, "staged": mastery_cost,
+			}) if mastery_cost > 0 else _t("ui.dao_do.mastery.badge", {
+				"remaining": mastery_rem, "budget": mastery_budget,
+			})
+		_mastery_badge.add_theme_font_size_override("font_size", 15)
+		if _mastery_mode:
+			var m_act := Illustrated.box(ACTIVE_START_BG, ACTIVE_START_BORDER, 2, 0.0, 3)
+			m_act.content_margin_left = 10.0
+			m_act.content_margin_right = 10.0
+			m_act.content_margin_top = 4.0
+			m_act.content_margin_bottom = 4.0
+			var m_act_hov := Illustrated.box(Color("#422A1B"), Color("#F3CE74"), 2, 0.0, 3)
+			m_act_hov.content_margin_left = 10.0
+			m_act_hov.content_margin_right = 10.0
+			m_act_hov.content_margin_top = 4.0
+			m_act_hov.content_margin_bottom = 4.0
+			_mastery_badge.add_theme_stylebox_override(&"normal", m_act)
+			_mastery_badge.add_theme_stylebox_override(&"pressed", m_act)
+			_mastery_badge.add_theme_stylebox_override(&"hover", m_act_hov)
+			_mastery_badge.add_theme_stylebox_override(&"hover_pressed", m_act_hov)
+			_mastery_badge.add_theme_color_override(&"font_color", Color("#FFE89C"))
+			_mastery_badge.add_theme_color_override(&"font_pressed_color", Color("#FFE89C"))
+			_mastery_badge.add_theme_color_override(&"font_hover_color", Illustrated.BONE)
+			_mastery_badge.add_theme_color_override(&"font_hover_pressed_color", Illustrated.BONE)
+		elif mastery_rem_after > 0 and has_unlocked_clusters:
+			var m_ready := Illustrated.box(Color("#2B1C12"), Color("#D9B25F"), 1, 0.0, 3)
+			m_ready.content_margin_left = 10.0
+			m_ready.content_margin_right = 10.0
+			m_ready.content_margin_top = 4.0
+			m_ready.content_margin_bottom = 4.0
+			var m_ready_hov := Illustrated.box(Color("#382417"), Color("#F2CE74"), 1, 0.0, 3)
+			m_ready_hov.content_margin_left = 10.0
+			m_ready_hov.content_margin_right = 10.0
+			m_ready_hov.content_margin_top = 4.0
+			m_ready_hov.content_margin_bottom = 4.0
+			_mastery_badge.add_theme_stylebox_override(&"normal", m_ready)
+			_mastery_badge.add_theme_stylebox_override(&"pressed", m_ready_hov)
+			_mastery_badge.add_theme_stylebox_override(&"hover", m_ready_hov)
+			_mastery_badge.add_theme_stylebox_override(&"hover_pressed", m_ready_hov)
+			_mastery_badge.add_theme_color_override(&"font_color", STAT_COLOUR)
+			_mastery_badge.add_theme_color_override(&"font_pressed_color", STAT_COLOUR)
+			_mastery_badge.add_theme_color_override(&"font_hover_color", Illustrated.BONE)
+			_mastery_badge.add_theme_color_override(&"font_hover_pressed_color", Illustrated.BONE)
+		else:
+			var m_idle := Illustrated.box(Color("#241710"), Color(Illustrated.BRASS_DIM, 0.85), 1, 0.0, 3)
+			m_idle.content_margin_left = 10.0
+			m_idle.content_margin_right = 10.0
+			m_idle.content_margin_top = 4.0
+			m_idle.content_margin_bottom = 4.0
+			var m_idle_hov := Illustrated.box(Color("#322016"), Illustrated.BRASS, 1, 0.0, 3)
+			m_idle_hov.content_margin_left = 10.0
+			m_idle_hov.content_margin_right = 10.0
+			m_idle_hov.content_margin_top = 4.0
+			m_idle_hov.content_margin_bottom = 4.0
+			_mastery_badge.add_theme_stylebox_override(&"normal", m_idle)
+			_mastery_badge.add_theme_stylebox_override(&"pressed", m_idle_hov)
+			_mastery_badge.add_theme_stylebox_override(&"hover", m_idle_hov)
+			_mastery_badge.add_theme_stylebox_override(&"hover_pressed", m_idle_hov)
+			_mastery_badge.add_theme_color_override(&"font_color", STAT_COLOUR if mastery_rem_after > 0 else HINT_COLOUR)
+			_mastery_badge.add_theme_color_override(&"font_pressed_color", Illustrated.BONE)
+			_mastery_badge.add_theme_color_override(&"font_hover_color", Illustrated.BONE)
+			_mastery_badge.add_theme_color_override(&"font_hover_pressed_color", Illustrated.BONE)
 		_mastery_badge.accessibility_name = _t("ui.dao_do.mastery.badge_a11y", {
 			"remaining": mastery_rem_after, "budget": mastery_budget,
 		})
+		if not _mastery_badge.pressed.is_connected(_on_mastery_badge_pressed):
+			_mastery_badge.pressed.connect(_on_mastery_badge_pressed)
 		TooltipLayer.set_tip(_mastery_badge, mastery_badge_tooltip_content)
 		g_mast.add_child(_mastery_badge)
 
@@ -1200,11 +1312,25 @@ func _on_mastery_hover(cluster_id: int, at: Vector2) -> void:
 
 
 func _on_mastery_sigil_clicked(cluster_id: int) -> void:
-	if cluster_id < 0 or _active_tab != TAB_DAO_DO:
+	if _mastery_mode or cluster_id < 0 or _active_tab != TAB_DAO_DO:
 		return
 	_close_transient_hover_tips()
-	var at: Vector2 = _canvas.mastery_sigil_screen_pos(cluster_id)
+	var at: Vector2 = _mastery_popover_anchor(cluster_id)
 	open_mastery_popover(cluster_id, at)
+
+
+func _on_mastery_cluster_clicked(cluster_id: int, at: Vector2) -> void:
+	if _active_tab != TAB_DAO_DO:
+		return
+	if cluster_id < 0:
+		close_mastery_popover()
+		return
+	_close_transient_hover_tips()
+	open_mastery_popover(cluster_id, at)
+
+
+func _mastery_popover_anchor(cluster_id: int) -> Vector2:
+	return _canvas.mastery_sigil_screen_pos(cluster_id) if _canvas.show_mastery_sigils else _canvas.cluster_screen_anchor(cluster_id)
 
 
 ## Opens the Cluster Mastery Picker popover for [param cluster_id] beside [param at] (canvas coords).
@@ -1216,10 +1342,13 @@ func open_mastery_popover(cluster_id: int, at: Vector2 = Vector2.INF) -> bool:
 	var dto: Dictionary = mastery_reader.call(cluster_id, _plan, _mastery_plan)
 	if dto.is_empty() or not bool(dto.get("valid", false)):
 		return false
-	var pos_at: Vector2 = at if at != Vector2.INF else _canvas.mastery_sigil_screen_pos(cluster_id)
+	var pos_at: Vector2 = at if at != Vector2.INF else _mastery_popover_anchor(cluster_id)
 	var unlocked: bool = bool(dto.get("unlocked", false))
 	var chosen: String = str(dto.get("chosen_mastery_id", ""))
 	if not unlocked and chosen == "":
+		if is_mastery_popover_open():
+			close_mastery_popover()
+			_canvas.select_mastery(cluster_id)
 		_show_mastery_card(cluster_id, pos_at)
 		return false
 	_hide_card()
@@ -1268,6 +1397,7 @@ func stage_mastery(cluster_id: int, mastery_id: String) -> bool:
 			show_reply([refuse_msg])
 		return false
 	_mastery_plan[ckey] = mid
+	_card_id = -2
 	_refresh_state()
 	_build_bar()
 	if is_mastery_popover_open():
@@ -1281,6 +1411,7 @@ func unstage_mastery(cluster_id: int) -> bool:
 	if not _mastery_plan.has(ckey):
 		return false
 	_mastery_plan.erase(ckey)
+	_card_id = -2
 	_refresh_state()
 	_build_bar()
 	if is_mastery_popover_open():
@@ -1296,7 +1427,7 @@ func _refresh_open_mastery_popover() -> void:
 	if dto.is_empty() or not bool(dto.get("valid", false)):
 		close_mastery_popover()
 		return
-	var pos_at: Vector2 = _canvas.mastery_sigil_screen_pos(_mastery_open_cid)
+	var pos_at: Vector2 = _mastery_popover_anchor(_mastery_open_cid)
 	_build_mastery_popover(dto, pos_at)
 
 
@@ -1314,6 +1445,7 @@ func mastery_badge_tooltip_content(_at: Vector2 = Vector2.INF) -> Dictionary:
 		"remaining": rem, "spent": spent, "budget": budget,
 	})
 	var lines: Array = []
+	lines.append(_t("ui.dao_do.mastery.mode_hint"))
 	var curve_arr: Array = Array(v.get("mastery_budget_by_realm", [0, 1, 2, 4, 8]))
 	var curve_parts: PackedStringArray = []
 	for cv in curve_arr:
@@ -1395,7 +1527,8 @@ func _show_mastery_card(cluster_id: int, at: Vector2) -> void:
 		spoken.append(hint_s)
 	elif unlocked:
 		if rem_after > 0:
-			var ch_s: String = _t("ui.dao_do.mastery.card_click_choose", {"remaining": rem_after})
+			var ch_key: String = "ui.dao_do.mastery.card_click_cluster" if _mastery_mode else "ui.dao_do.mastery.card_click_choose"
+			var ch_s: String = _t(ch_key, {"remaining": rem_after})
 			_card_label(ch_s, HINT_COLOUR, 15)
 			spoken.append(ch_s)
 		else:
@@ -1403,8 +1536,19 @@ func _show_mastery_card(cluster_id: int, at: Vector2) -> void:
 			_card_label(np_s, WARN_COLOUR, 15)
 			spoken.append(np_s)
 	else:
+		var opts: Array = Array(dto.get("options", []))
+		var shown_opts: int = 0
+		for raw_opt in opts:
+			if raw_opt is Dictionary:
+				var oname: String = str((raw_opt as Dictionary).get("name", ""))
+				if oname != "":
+					_card_label("  ◇ " + oname, NOTE_COLOUR, 14)
+					spoken.append(oname)
+					shown_opts += 1
+		if shown_opts > 0:
+			_card_box.add_child(HSeparator.new())
 		var lk_s: String = _t("ui.dao_do.mastery.card_locked", {"group": gname})
-		_card_label(lk_s, NOTE_COLOUR, 15)
+		_card_label(lk_s, HINT_COLOUR, 15)
 		spoken.append(lk_s)
 	_card.accessibility_name = ". ".join(spoken)
 	_card.reset_size()
@@ -1803,6 +1947,39 @@ func _show_card(id: int, at: Vector2) -> void:
 			for e in gains:
 				_card_label("  %s %s → %s" % [str(e), LinhCan.fmt(float(now_p.get(e, 0.0))), LinhCan.fmt(float(now_p.get(e, 0.0)) + float(gains[e]))], AFFINITY_COLOUR, 16)
 		spoken.append(status_s)
+		if mastery_reader.is_valid():
+			var mcid: int = _canvas.node_cluster_id(id)
+			if mcid >= 0:
+				var mdto: Dictionary = mastery_reader.call(mcid, _plan, _mastery_plan)
+				if not mdto.is_empty() and bool(mdto.get("valid", false)):
+					var m_chosen: String = str(mdto.get("chosen_mastery_id", ""))
+					var m_planned: String = str(mdto.get("planned_mastery_id", ""))
+					var m_opt_id: String = m_chosen if m_chosen != "" else m_planned
+					if m_opt_id != "":
+						_card_box.add_child(HSeparator.new())
+						var m_name: String = m_opt_id
+						var m_sum: String = ""
+						for ro in Array(mdto.get("options", [])):
+							if ro is Dictionary and str((ro as Dictionary).get("id", "")) == m_opt_id:
+								var od: Dictionary = ro as Dictionary
+								m_name = str(od.get("name", m_opt_id))
+								m_sum = str(od.get("summary", ""))
+								if m_sum == "":
+									var mls: Array = Array(od.get("mod_lines", []))
+									if not mls.is_empty():
+										m_sum = str(mls[0])
+								break
+						var m_hdr: String = _t("ui.dao_do.mastery.node_card_active", {"name": m_name}) if m_chosen != "" else _t("ui.dao_do.mastery.node_card_staged", {"name": m_name})
+						var m_col: Color = STAT_COLOUR if m_chosen != "" else Color("#9FD3FF")
+						_card_label(m_hdr, m_col, 15)
+						spoken.append(m_hdr)
+						if m_sum != "":
+							_card_label(m_sum, m_col if m_chosen != "" else Color("#BFE3FF"), 14)
+							spoken.append(m_sum)
+					elif bool(mdto.get("unlocked", false)) and int(mdto.get("remaining_after_plan", 0)) > 0:
+						var avail_s: String = _t("ui.dao_do.mastery.node_card_available", {"remaining": int(mdto.get("remaining_after_plan", 0))})
+						_card_label(avail_s, HINT_COLOUR, 14)
+						spoken.append(avail_s)
 		_card.accessibility_name = ". ".join(spoken)
 		_card.reset_size()
 	_card.visible = true
@@ -2094,10 +2271,20 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey:
 		var ke := event as InputEventKey
-		if ke.is_pressed() and not ke.is_echo() and ke.physical_keycode == KEY_ESCAPE and is_mastery_popover_open():
-			close_mastery_popover()
-			get_viewport().set_input_as_handled()
-			return
+		if ke.is_pressed() and not ke.is_echo() and ke.physical_keycode == KEY_ESCAPE:
+			if is_mastery_popover_open():
+				close_mastery_popover()
+				get_viewport().set_input_as_handled()
+				return
+			if _mastery_mode:
+				set_mastery_mode(false)
+				get_viewport().set_input_as_handled()
+				return
+		if ke.is_pressed() and not ke.is_echo() and not ke.ctrl_pressed and not ke.alt_pressed and not ke.meta_pressed and ke.physical_keycode == KEY_M:
+			if _active_tab == TAB_DAO_DO and not _search.has_focus() and not is_ime_active() and _armed == "":
+				set_mastery_mode(not _mastery_mode)
+				get_viewport().set_input_as_handled()
+				return
 		if ke.is_pressed() and not ke.is_echo() and ke.ctrl_pressed and ke.physical_keycode == KEY_F:
 			if _active_tab == TAB_DAO_DO or _active_tab == TAB_THE_WAY:
 				_search.grab_focus()

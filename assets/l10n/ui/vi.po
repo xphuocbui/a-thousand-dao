@@ -11001,3 +11001,24 @@ msgstr "Bạn đang có kế hoạch Đạo Đồ chưa chốt ({marks} đạo v
 
 msgid "ui.dao_do.mastery.apply_needs_route_tip"
 msgstr "Dùng nút Áp Dụng trên thanh công cụ để chốt cả lộ trình và Tinh Thông cùng lúc."
+
+msgid "ui.dao_do.mastery.mode_badge"
+msgstr "◆ Chế Độ Tinh Thông: {remaining}/{budget}"
+
+msgid "ui.dao_do.mastery.mode_badge_staged"
+msgstr "◆ Chế Độ Tinh Thông: {remaining}/{budget} (-{staged})"
+
+msgid "ui.dao_do.mastery.mode_hint"
+msgstr "Nhấn hoặc bấm phím M để bật/tắt Chế Độ Tinh Thông (rê chuột lên bất kỳ đạo văn nào trong cụm để xem hoặc chọn)."
+
+msgid "ui.dao_do.mastery.node_card_active"
+msgstr "◆ Tinh Thông Đạo Cụm: {name}"
+
+msgid "ui.dao_do.mastery.node_card_staged"
+msgstr "◈ Tinh Thông Chờ Áp Dụng: {name}"
+
+msgid "ui.dao_do.mastery.node_card_available"
+msgstr "◆ Có thể chọn Tinh Thông Đạo Cụm (còn {remaining} điểm — bấm M)."
+
+msgid "ui.dao_do.mastery.card_click_cluster"
+msgstr "Nhấn bất kỳ đạo văn nào trong cụm này để chọn Tinh Thông (còn {remaining} điểm)."
