@@ -241,6 +241,7 @@ var _tips := TooltipLayer.new()
 var _tips_canvas: CanvasLayer = null
 var _market_win: MarketWindow = null
 var _barter_win: BarterWindow = null
+var _economy_win: EconomyWindow = null
 var _auction_screen: AuctionHouse = null
 var _barter_appraisal_token: int = 0
 var _barter_appraisal_active_token: int = 0
@@ -2377,6 +2378,8 @@ func _build_layout() -> void:
 	_win.register(_market_win)           # Two-Tier Market, Vạn Bảo Lâu Pavilion, Auctions & Claim Box (m1-mk-009)
 	_barter_win = BarterWindow.new()
 	_win.register(_barter_win)           # Direct NPC Barter Tier-1 & Tier-2 Tray (m1-mk-010)
+	_economy_win = EconomyWindow.new()
+	_win.register(_economy_win)          # World & Regional Economy Ledger (Trade Goods & Markets), hotkey E
 	_beasts_win.connect("material_picker_requested", _on_beasts_material_picker_requested)
 	_beasts_win.connect("natal_decision_requested", _on_beasts_natal_decision_requested)
 	_beasts_win.connect("pin_requested", _on_pin)
@@ -2503,6 +2506,11 @@ func _build_layout() -> void:
 		var ev_beasts := InputEventKey.new()
 		ev_beasts.physical_keycode = KEY_B
 		InputMap.action_add_event(&"ui_open_beasts", ev_beasts)
+	if not InputMap.has_action(&"ui_open_economy"):
+		InputMap.add_action(&"ui_open_economy")
+		var ev_econ := InputEventKey.new()
+		ev_econ.physical_keycode = KEY_E
+		InputMap.action_add_event(&"ui_open_economy", ev_econ)
 	_tribulation_screen.confirm_cancelled.connect(_close_full)
 	_tribulation_screen.watch_fight_requested.connect(_on_tribulation_watch_fight)
 	_tribulation_screen.continue_requested.connect(_on_tribulation_continue)
@@ -3228,6 +3236,7 @@ func _set_province_mode(mode: String) -> void:
 	if session == null:
 		return
 	var colours: Dictionary = {}
+	var goods_map: Dictionary = {}
 	var provs: Array = GameQuery.provinces(session)
 	if mode == "development":
 		var top: float = 1.0
@@ -3240,15 +3249,29 @@ func _set_province_mode(mode: String) -> void:
 	elif mode == "goods":
 		var hue: Dictionary = MapView.goods_palette(_map.is_colourblind())
 		for r in provs:
-			var g: String = str(r.get("stats", {}).get("main_good", ""))
+			var st: Dictionary = Dictionary(r.get("stats", {}))
+			var pid_i: int = int(r.id)
+			var g: String = str(st.get("main_good", ""))
 			for k in hue:
 				if g.begins_with(k):
 					var c: Color = hue[k]
-					colours[int(r.id)] = Color(c, 0.85 if str(r.get("kind", "")) == "settlement" else 0.45)
+					colours[pid_i] = Color(c, 0.85 if str(r.get("kind", "")) == "settlement" else 0.45)
+			var g_icon: String = str(st.get("main_good_icon", ""))
+			var g_item: String = str(st.get("main_good_item", ""))
+			var g_name: String = str(st.get("main_good_item_name", ""))
+			if g_icon != "" or g_item != "" or g != "":
+				goods_map[pid_i] = {
+					"icon": g_icon,
+					"good_id": g_item,
+					"class_id": g,
+					"name": g_name if g_name != "" else g,
+					"kind": str(r.get("kind", "")),
+				}
 	_active_map_mode = mode
 	for k in _mode_buttons:
 		(_mode_buttons[k] as Button).set_pressed_no_signal(k == mode)
 	_map.set_province_colours(colours, mode)
+	_map.set_province_goods(goods_map if mode == "goods" else {})
 	_update_mode_legend(mode)
 	_layout_bottom_toolbar()
 	_layout_bottom_toolbar.call_deferred()
@@ -3302,10 +3325,10 @@ func _update_mode_legend(mode: String) -> void:
 	else:
 		var gpal: Dictionary = MapView.goods_palette(_map.is_colourblind())
 		var entries: Array = [
-			[gpal["herb"], _t("ui.map.herbs")],
-			[gpal["ore"], _t("ui.map.ore")],
-			[gpal["beast"], _t("ui.map.beasts")],
-			[gpal["special"], _t("ui.map.specialties")],
+			[gpal["herb"], _t("ui.map.herbs"), "res://assets/icons/trade_goods/class_herb1.png"],
+			[gpal["ore"], _t("ui.map.ore"), "res://assets/icons/trade_goods/class_ore1.png"],
+			[gpal["beast"], _t("ui.map.beasts"), "res://assets/icons/trade_goods/class_beast1.png"],
+			[gpal["special"], _t("ui.map.specialties"), "res://assets/icons/trade_goods/class_special1.png"],
 		]
 		for entry in entries:
 			var item := HBoxContainer.new()
@@ -3322,6 +3345,18 @@ func _update_mode_legend(mode: String) -> void:
 			csb.set_corner_radius_all(2)
 			chip.add_theme_stylebox_override(&"panel", csb)
 			item.add_child(chip)
+			var gtex: Texture2D = MapView.good_icon_texture(str(entry[2]))
+			if gtex != null:
+				var ic := TextureRect.new()
+				ic.name = "LegendClassIcon"
+				ic.texture = gtex
+				ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				ic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				ic.custom_minimum_size = Vector2(16, 16)
+				ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				item.add_child(ic)
 			var lbl := Label.new()
 			lbl.text = str(entry[1])
 			lbl.add_theme_font_size_override("font_size", 11)
@@ -3781,6 +3816,10 @@ func _on_turn_done(result: Dictionary) -> void:
 	_season_gp_events = _process_season_great_project_events(result)
 	_rebuild_places()
 	_refresh()
+	if _active_map_mode != "":
+		_set_province_mode(_active_map_mode)
+	if _win.visible:
+		_win.refresh()
 	_audio.on_action_result("end_season", result)
 	_sync_music_context()
 	consume_newly_earned_achievements(result)
@@ -4013,7 +4052,10 @@ func _setup_windows() -> void:
 	_init_loc_and_a11y()
 	CharacterWindow.configure_talent_tiers(GameQuery.talent_tier_map_from_data(gd))
 	_win.history_max = int(_wcfg.get("history_max", 20))
-	_win.widths = _wcfg.get("widths", {})
+	var w_widths: Dictionary = Dictionary(_wcfg.get("widths", {})).duplicate()
+	if not w_widths.has("economy"):
+		w_widths["economy"] = 0.68
+	_win.widths = w_widths
 	for wk in ["character", "sect"]:
 		if _win.window(wk) != null:
 			_win.window(wk).style = _wcfg.get("illustrated", {})
@@ -4092,6 +4134,20 @@ func _setup_windows() -> void:
 		_win_btn_meta[kind] = {"label": label, "key": key_str, "built": built, "badge": badge}
 		_win_buttons[kind] = b
 		_z2_box.add_child(b)
+	if not _win_buttons.has("economy"):
+		var econ_lbl: String = _t_dyn("Economy")
+		var econ_btn := Button.new()
+		econ_btn.name = "EconomyButton"
+		econ_btn.text = econ_lbl + " (E)"
+		econ_btn.pressed.connect(func(): _toggle_window("economy", econ_btn))
+		_win_icon(econ_btn, "res://assets/icons/trade_goods/class_ore1.png")
+		var econ_badge: Control = _attach_hotkey_badge(econ_btn, "E")
+		_win_btn_meta["economy"] = {"label": econ_lbl, "key": "E", "built": true, "badge": econ_badge}
+		_win_buttons["economy"] = econ_btn
+		_z2_box.add_child(econ_btn)
+		var prov_btn: Button = _win_buttons.get("provinces", null) as Button
+		if prov_btn != null and prov_btn.get_parent() == _z2_box:
+			_z2_box.move_child(econ_btn, prov_btn.get_index() + 1)
 	if _outliner_plate == null:
 		_outliner_plate = PanelContainer.new()   # the outliner on a carved wood plate, positioned cleanly below Z2
 		_outliner_plate.theme_type_variation = &"WoodPanel"
@@ -4125,9 +4181,12 @@ func _setup_windows() -> void:
 
 ## Puts the window's painted medallion on its Z2 button, left of the label (weak-point review 2026-11-24 #7).
 func _win_icon(b: Button, path: String) -> void:
-	if path == "" or not ResourceLoader.exists(path):
+	if path == "":
 		return
-	b.icon = load(path)
+	var tex: Texture2D = load(path) if ResourceLoader.exists(path) else EconomyWindow.load_icon_texture(path)
+	if tex == null:
+		return
+	b.icon = tex
 	b.expand_icon = false
 	b.add_theme_constant_override("icon_max_width", 26)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -4150,6 +4209,12 @@ func _window_for_key(key: Key) -> String:
 				return "beasts"
 	elif key == KEY_B:
 		return "beasts"
+	if InputMap.has_action(&"ui_open_economy"):
+		for ev in InputMap.action_get_events(&"ui_open_economy"):
+			if ev is InputEventKey and ((ev as InputEventKey).physical_keycode == key or (ev as InputEventKey).keycode == key):
+				return "economy"
+	elif key == KEY_E:
+		return "economy"
 	return ""
 
 
@@ -4172,7 +4237,7 @@ func _open_window(kind: String, subject: String = "", section: String = "", open
 	var cx: CodexWindow = _win.window("codex") as CodexWindow
 	if cx != null:
 		cx.cfg = _wcfg
-	for qk in ["quests", "news", "beasts", "market", "barter"]:
+	for qk in ["quests", "news", "beasts", "market", "barter", "economy"]:
 		var qnw: GameWindow = _win.window(qk)
 		if qnw != null and "cfg" in qnw:
 			qnw.set("cfg", _wcfg)
@@ -4192,7 +4257,7 @@ func _sync_compact_windows(refresh_open: bool = false) -> void:
 		return
 	var is_compact: bool = get_viewport_rect().size.x < float(_wcfg.get("compact_width", 1500))
 	var win_changed: bool = false
-	for k in ["character", "inventory", "relationships", "rankings", "sect", "wiki", "codex", "quests", "news", "provinces", "places", "beasts", "market", "barter"]:
+	for k in ["character", "inventory", "relationships", "rankings", "sect", "wiki", "codex", "quests", "news", "provinces", "places", "beasts", "market", "barter", "economy"]:
 		var win_node: GameWindow = _win.window(k)
 		if win_node != null:
 			if win_node.compact != is_compact:
@@ -4407,6 +4472,8 @@ func _read_window(kind: String, subject: String) -> Dictionary:
 			return qv
 		"news":
 			return GameQuery.event_news(session)
+		"economy":
+			return GameQuery.economy_view(session)
 		"tribulation":
 			return _tribulation_view(subject)
 		"succession":
@@ -5510,6 +5577,16 @@ func _sync_hud_chrome_locale() -> void:
 				btn.accessibility_name = label
 			else:
 				btn.text = label + ((" (%s)" % key_str) if built and key_str != "" else "")
+	var econ_btn: Button = _win_buttons.get("economy", null) as Button
+	if econ_btn != null and is_instance_valid(econ_btn):
+		var econ_lbl: String = _t_dyn("Economy")
+		if _win_btn_meta.has("economy"):
+			(_win_btn_meta["economy"] as Dictionary)["label"] = econ_lbl
+		if _rail_compact:
+			econ_btn.text = ""
+			econ_btn.accessibility_name = econ_lbl + " (E)"
+		else:
+			econ_btn.text = econ_lbl + " (E)"
 	if session != null and not _busy() and not GameQuery.player(session).is_empty():
 		var clock: Dictionary = GameQuery.clock(session)
 		var season_lbl: String = _loc().fmt.season_name(int(clock.get("season", 0)))
@@ -9018,7 +9095,7 @@ func _on_alert_activated(alert: Dictionary) -> void:
 			if gp_ev.is_empty():
 				gp_ev = {"place_id": subj}
 			jump_to_great_project(gp_ev)
-		"character", "inventory", "relationships", "rankings", "sect", "quests", "news", "beasts", "market", "barter", "codex", "wiki":
+		"character", "inventory", "relationships", "rankings", "sect", "quests", "news", "beasts", "market", "barter", "codex", "wiki", "economy":
 			_open_window(tw, "", subj, _end_turn)
 		_:
 			_open_comparison(turn.focus if turn != null else TurnController.FOCUS_CULTIVATE, turn.destination_id if turn != null else "")
@@ -10391,7 +10468,7 @@ func _setup_gp_province_fixture() -> void:
 	_map.zoom_fit()
 	_sync_compact_windows(false)
 	var prov_num: int = 89
-	for p_v in session.db.all("places"):
+	for p_v in GameQuery.known_places(session):
 		if p_v is Dictionary and int((p_v as Dictionary).get("continent_id", -1)) == 39:
 			var vid39: String = str((p_v as Dictionary).get("province_id", ""))
 			if vid39.begins_with("v") and vid39.substr(1).is_valid_int():

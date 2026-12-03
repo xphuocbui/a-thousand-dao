@@ -1698,7 +1698,7 @@ static func _reserved_amount(info: Dictionary, qi_max: float) -> float:
 func _stack_chip(side: String, el: String, tot: Dictionary, buff: bool) -> Dictionary:
 	var left: String = _tr("ui.fight.no_time_limit") if float(tot.until) < 0.0 else _tr("ui.fight.s_left", {"p0": ("%.1f" % (((float(tot.until) - _t) / 1000.0)))})
 	var word: String = _tr("ui.fight.buff") if buff else _tr("ui.fight.debuff")
-	return {"key": "%s:%s" % ["b" if buff else "d", el], "icon": _icon("status/%s_%s.png" % ["buff" if buff else "debuff", el]),
+	return {"key": "%s:%s" % ["b" if buff else "d", el], "icon": _icon("status/%s_%s.png" % ["buff" if buff else "debuff", _file_id(el)]),
 		"count": str(int(round(float(tot.n)))), "polarity": "buff" if buff else "debuff", "short": _pretty(el),
 		"tip": {"title": "%s %s ×%d" % [_pretty(el), _tr("ui.fight.stacks"), int(round(float(tot.n)))],
 			"fact": "%s · %s" % [word, left],
@@ -1800,6 +1800,8 @@ func _effect_tint(eid: String, ename: String) -> Color:
 		return Color("#B060FF")
 	if key.contains("wind") or key.contains("gale"):
 		return Color("#B5F5E0")
+	if key.contains("dark") or key.contains("shadow") or key.contains("shade") or key.contains("veil") or key.contains("night") or key.contains("moon") or key.contains("ghost"):
+		return Color("#9B59E0")
 	return Color("#C9A25A")
 
 
@@ -4003,7 +4005,7 @@ func _flow(box: Control, mirror: bool) -> HFlowContainer:
 	var f := HFlowContainer.new()
 	f.alignment = FlowContainer.ALIGNMENT_END if mirror else FlowContainer.ALIGNMENT_BEGIN
 	f.add_theme_constant_override("h_separation", 6)
-	f.add_theme_constant_override("v_separation", 4)
+	f.add_theme_constant_override("v_separation", 6)
 	f.custom_minimum_size = Vector2(0, 32)
 	box.add_child(f)
 	return f
@@ -4015,12 +4017,26 @@ func _load_texture(path: String) -> Texture2D:
 	if _icon_cache.has(path):
 		return _icon_cache[path] as Texture2D
 	var tex: Texture2D = null
+	var abs_p: String = ProjectSettings.globalize_path(path)
+	var use_disk_image: bool = false
 	if ResourceLoader.exists(path):
-		tex = load(path) as Texture2D
-	elif FileAccess.file_exists(path):
-		var img := Image.load_from_file(ProjectSettings.globalize_path(path))
-		if img != null and not img.is_empty():
-			tex = ImageTexture.create_from_image(img)
+		# If a loose source PNG on disk is newer than its .import sidecar (replaced before editor reimport),
+		# load the fresh disk image directly so updated transparency/art takes effect immediately.
+		var abs_imp: String = ProjectSettings.globalize_path(path + ".import")
+		if abs_p != "" and abs_imp != "" and FileAccess.file_exists(abs_p) and FileAccess.file_exists(abs_imp):
+			var src_mtime: int = FileAccess.get_modified_time(abs_p)
+			var imp_mtime: int = FileAccess.get_modified_time(abs_imp)
+			if src_mtime > 0 and imp_mtime > 0 and src_mtime > imp_mtime:
+				use_disk_image = true
+		if not use_disk_image:
+			tex = load(path) as Texture2D
+	if tex == null and abs_p != "":
+		var dir := DirAccess.open(abs_p.get_base_dir())
+		if dir != null and dir.file_exists(abs_p.get_file()):
+			var img := Image.load_from_file(abs_p)
+			if img != null and not img.is_empty():
+				img.generate_mipmaps()
+				tex = ImageTexture.create_from_image(img)
 	_icon_cache[path] = tex
 	return tex
 
@@ -4065,32 +4081,13 @@ func _ward_icon(w: Dictionary) -> Texture2D:
 	return _first_icon(candidates)
 
 
-## Draws Okabe-Ito sky-blue (#2B7BBA) vs vermilion (#D55E00) ring + ↑/↓ badge overlays on buff/debuff chips in colourblind mode
-## when FightChip.colourblind is not already active.
+## Draws Okabe-Ito sky-blue (#2B7BBA) vs vermilion (#D55E00) border on un-iconed fallback buff/debuff pills
+## in colourblind mode when FightChip.colourblind is not already active (iconed chips remain borderless & arrow-free).
 func _draw_chip_cb_overlay(chip: FightChip) -> void:
-	if not _colourblind or chip.colourblind or not (chip.polarity in ["buff", "debuff"]):
+	if not _colourblind or chip.colourblind or not (chip.polarity in ["buff", "debuff"]) or chip.icon != null:
 		return
-	var is_buff: bool = chip.polarity == "buff"
-	var c: Color = CB_BUFF if is_buff else CB_DEBUFF
-	var glyph: String = "↑" if is_buff else "↓"
-	var font: Font = chip.get_theme_default_font()
-	if chip.icon != null:
-		if is_buff:
-			chip.draw_arc(chip.size * 0.5, chip.size.x * 0.5 - 1.0, 0.0, TAU, 32, Color(c, 0.98), 2.0, true)
-		else:
-			for i in 12:
-				var a0: float = TAU * i / 12.0
-				chip.draw_arc(chip.size * 0.5, chip.size.x * 0.5 - 1.0, a0, a0 + TAU / 24.0, 4, Color(c, 0.98), 2.2, true)
-		var pr := Rect2(Vector2(0, 0), Vector2(13, 15))
-		chip.draw_rect(pr, Color(0.043, 0.051, 0.063, 0.95))
-		chip.draw_rect(pr, c, false, 1.5)
-		if font != null:
-			chip.draw_string(font, Vector2(2, 12), glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, c.lightened(0.35))
-	else:
-		chip.draw_rect(Rect2(Vector2.ZERO, chip.size), c, false, 2.0)
-		if font != null:
-			var cy: float = (chip.size.y + font.get_ascent(12) - font.get_descent(12)) * 0.5
-			chip.draw_string(font, Vector2(6.0, cy), glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, c.lightened(0.35))
+	var c: Color = CB_BUFF if chip.polarity == "buff" else CB_DEBUFF
+	chip.draw_rect(Rect2(Vector2.ZERO, chip.size), c, false, 2.0)
 
 
 ## Polarity ring/pip colour for open FormationBoard nodes: Okabe-Ito sky-blue (#2B7BBA) / vermilion (#D55E00) in
@@ -4327,10 +4324,12 @@ func _make_talisman_slot(td: Dictionary, px: int, side: String) -> FightSlot:
 	s.set_px(px)
 	s.frame = "ward" if tmpl == "kim_cuong" else "art"
 	s.talisman_kind = tmpl if (tmpl == "kim_cuong" or tmpl == "than_hanh") else "talisman"
-	var icon_rel: String = str(td.get("icon", "items/item_talisman_%s.png" % _file_id(tmpl)))
+	var icon_rel: String = str(td.get("icon", "items/talisman_%s.png" % _file_id(tmpl)))
 	s.icon = _icon(icon_rel)
 	if s.icon == null:
-		s.icon = _icon("items/item_talisman.png")
+		s.icon = _icon("items/item_talisman_%s.png" % _file_id(tmpl))
+	if s.icon == null:
+		s.icon = _icon("items/artifact_phu.png")
 	var el: String = str(td.get("element", "")).to_lower()
 	var el_hex: String = str(_cfg.get("element_colors", {}).get(el, ""))
 	if el_hex != "":

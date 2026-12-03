@@ -11026,3 +11026,216 @@ msgstr "◆ Cluster Mastery available ({remaining} remaining — press M)."
 
 msgid "ui.dao_do.mastery.card_click_cluster"
 msgstr "Click any node in this cluster to choose a Mastery ({remaining} remaining)."
+
+msgid "ui.dyn.economy"
+msgstr "Economy"
+
+msgid "ui.dyn.world_economy"
+msgstr "World Economy"
+
+msgid "ui.dyn.economy_ledger"
+msgstr "Economy Ledger"
+
+msgid "ui.dyn.trade_goods"
+msgstr "Trade Goods"
+
+msgid "ui.dyn.regional_markets"
+msgstr "Regional Markets"
+
+msgid "ui.dyn.also_known_for"
+msgstr "Also known for:"
+
+msgid "ui.dyn.inspect_world_trade_good_prices_regional_markets_and_top_produce"
+msgstr "Inspect world trade-good prices, regional markets, and top producers."
+
+msgid "ui.dyn.inspect_regional_trade_good_prices_stocks_and_top_producers"
+msgstr "Inspect regional trade-good prices, stocks, and top producers."
+
+msgid "ui.dyn.infra"
+msgstr "Infra"
+
+msgid "ui.dyn.province_values"
+msgstr "Province Values"
+
+msgid "ui.dyn.this_province_record_is_unavailable"
+msgstr "This province record is unavailable."
+
+msgid "ui.dyn.works"
+msgstr "Works"
+
+msgid "ui.economy.title_world"
+msgstr "World Economy"
+
+msgid "ui.economy.title_ledger"
+msgstr "Economy Ledger"
+
+msgid "ui.economy.no_data"
+msgstr "No live economic data is available right now."
+
+msgid "ui.economy.tab.goods"
+msgstr "Trade Goods"
+
+msgid "ui.economy.tab.markets"
+msgstr "Regional Markets"
+
+msgid "ui.economy.tab.goods_count"
+msgstr "Trade Goods ({n})"
+
+msgid "ui.economy.tab.markets_count"
+msgstr "Regional Markets ({n})"
+
+msgid "ui.economy.summary.world_output"
+msgstr "WORLD OUTPUT"
+
+msgid "ui.economy.summary.goods_active"
+msgstr "{active} / {total} goods active"
+
+msgid "ui.economy.summary.markets_links"
+msgstr "MARKETS & LINKS"
+
+msgid "ui.economy.summary.markets_count"
+msgstr "{n} Markets"
+
+msgid "ui.economy.summary.active_links"
+msgstr "{n} active trade links"
+
+msgid "ui.economy.summary.specialties"
+msgstr "SPECIALTIES"
+
+msgid "ui.economy.summary.specialties_active"
+msgstr "{n} Active"
+
+msgid "ui.economy.summary.regional_signature"
+msgstr "Regional signature goods"
+
+msgid "ui.economy.summary.your_market"
+msgstr "YOUR MARKET"
+
+msgid "ui.economy.summary.avg_index"
+msgstr "{pct}% avg index"
+
+msgid "ui.economy.summary.unattached"
+msgstr "Unattached"
+
+msgid "ui.economy.filter.all"
+msgstr "All"
+
+msgid "ui.economy.filter.herb"
+msgstr "Herbs"
+
+msgid "ui.economy.filter.ore"
+msgstr "Ore"
+
+msgid "ui.economy.filter.beast"
+msgstr "Beast"
+
+msgid "ui.economy.filter.special"
+msgstr "Special"
+
+msgid "ui.economy.filter.specialties_only"
+msgstr "✦ Specialties Only"
+
+msgid "ui.economy.search_placeholder"
+msgstr "Search goods by name, id, element..."
+
+msgid "ui.economy.sort.prefix"
+msgstr "Sort: {label}"
+
+msgid "ui.economy.sort.output"
+msgstr "Output"
+
+msgid "ui.economy.sort.local_price"
+msgstr "Local Price %"
+
+msgid "ui.economy.sort.rarity"
+msgstr "Rarity"
+
+msgid "ui.economy.sort.name"
+msgstr "Name"
+
+msgid "ui.economy.ledger_heading"
+msgstr "Goods Ledger ({n})"
+
+msgid "ui.economy.no_matches"
+msgstr "No trade goods match the current filters."
+
+msgid "ui.economy.dossier.heading"
+msgstr "Good Detail Dossier"
+
+msgid "ui.economy.dossier.empty"
+msgstr "Select a trade good from the ledger to inspect global supply, market prices, and producing provinces."
+
+msgid "ui.economy.dossier.specialty_badge"
+msgstr "✦ Specialty"
+
+msgid "ui.economy.dossier.regional_specialty"
+msgstr "✦ Regional Specialty"
+
+msgid "ui.economy.dossier.world_output"
+msgstr "WORLD OUTPUT"
+
+msgid "ui.economy.dossier.world_stock"
+msgstr "WORLD STOCK"
+
+msgid "ui.economy.dossier.local_price"
+msgstr "LOCAL PRICE"
+
+msgid "ui.economy.dossier.arbitrage"
+msgstr "ARBITRAGE"
+
+msgid "ui.economy.dossier.top_provinces"
+msgstr "TOP PRODUCING PROVINCES"
+
+msgid "ui.economy.dossier.main_good"
+msgstr "Main Good"
+
+msgid "ui.economy.dossier.regional_prices"
+msgstr "REGIONAL MARKET PRICES"
+
+msgid "ui.economy.dossier.col_market"
+msgstr "Market"
+
+msgid "ui.economy.dossier.col_index"
+msgstr "Index"
+
+msgid "ui.economy.dossier.col_unit"
+msgstr "Unit"
+
+msgid "ui.economy.dossier.col_stock"
+msgstr "Stock"
+
+msgid "ui.economy.dossier.col_supply"
+msgstr "Supply"
+
+msgid "ui.economy.dossier.crafting_uses"
+msgstr "CRAFTING USES"
+
+msgid "ui.economy.dossier.general_commodity"
+msgstr "General trade commodity."
+
+msgid "ui.economy.markets.you_are_here"
+msgstr "You are here"
+
+msgid "ui.economy.markets.top_produced"
+msgstr "TOP PRODUCED GOODS"
+
+msgid "ui.economy.markets.specialties"
+msgstr "REGIONAL SPECIALTIES"
+
+msgid "ui.economy.markets.class_prices"
+msgstr "CLASS PRICE INDICES"
+
+msgid "ui.economy.markets.active_links"
+msgstr "ACTIVE TRADE LINKS ({n})"
+
+msgid "ui.economy.markets.no_links"
+msgstr "No open trade corridors from this market."
+
+msgid "ui.economy.markets.export"
+msgstr "Export ↑"
+
+msgid "ui.economy.markets.import"
+msgstr "Import ↓"
+
+msgid "ui.economy.markets.balanced"
+msgstr "Balanced ←→"

@@ -167,6 +167,28 @@ static func building_icon_texture(kind: String) -> Texture2D:
 	return _load_art_texture(building_icon_path(kind))
 
 
+## Resolves the backgroundless 128x128 trade-good icon path for [param good_id], falling back to the
+## [param fallback_class] summary icon when [param good_id] is blank.
+static func trade_good_icon_path(good_id: String, fallback_class: String = "") -> String:
+	if good_id != "":
+		return "res://assets/icons/trade_goods/%s.png" % good_id
+	if fallback_class != "":
+		return "res://assets/icons/trade_goods/class_%s.png" % fallback_class
+	return ""
+
+
+## Loads the backgroundless 128x128 trade-good icon via ResourceLoader (with unimported-PNG headless fallback),
+## trying [param good_id] first and falling back to [code]class_<fallback_class>.png[/code].
+static func trade_good_icon_texture(good_id: String, fallback_class: String = "") -> Texture2D:
+	if good_id != "":
+		var tex: Texture2D = _load_art_texture("res://assets/icons/trade_goods/%s.png" % good_id)
+		if tex != null:
+			return tex
+	if fallback_class != "":
+		return _load_art_texture("res://assets/icons/trade_goods/class_%s.png" % fallback_class)
+	return null
+
+
 ## Resolves the stage-reactive panoramic banner path for a Great Project (falls back to <kind>.png).
 static func great_project_banner_path(kind: String, stage: int, standing_state: String = "intact") -> String:
 	if kind == "":
@@ -255,7 +277,7 @@ func _sync_wing_chrome() -> void:
 	_wing_panel.custom_minimum_size = Vector2(332 if compact else 352, 0) if _wing_panel.visible else Vector2.ZERO
 	_style_hinge_button(_wing_toggle, compact)
 	_wing_toggle.button_pressed = _works_wing_open
-	_wing_toggle.text = "◂" if _works_wing_open else "▸"
+	_wing_toggle.text = "◀" if _works_wing_open else "▶"
 	var works_lbl: String = _t_dyn("Works")
 	_wing_toggle.accessibility_name = "%s %s" % [works_lbl, _wing_toggle.text]
 	TooltipLayer.set_tip(_wing_toggle, {
@@ -265,7 +287,7 @@ func _sync_wing_chrome() -> void:
 	if _tab_buttons.has("works"):
 		var wb: Button = _tab_buttons["works"] as Button
 		if is_instance_valid(wb):
-			wb.text = works_lbl + (" ◂" if _works_wing_open else " ▸")
+			wb.text = works_lbl + (" ◀" if _works_wing_open else " ▶")
 
 
 static func _style_hinge_button(b: Button, is_compact: bool) -> void:
@@ -805,42 +827,36 @@ func _build_economy(v: Dictionary, box: VBoxContainer) -> void:
 	var card_pad: float = 4.0 if compact else 5.0
 	var body_fs: int = 13 if compact else 14
 	var sub_fs: int = 12 if compact else 13
+	var market_id: String = str(v.get("market_id", ""))
+	var main_item_id: String = str(st.get("main_good_item", ""))
 
 	if str(v.get("kind", "")) == "wilderness":
-		var oh := Label.new()
-		oh.text = _t("ui.province.output_gathered_by_its_neighbours")
-		oh.theme_type_variation = &"RowLabel"
-		oh.add_theme_font_size_override("font_size", body_fs)
-		oh.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		box.add_child(oh)
-		if own.is_empty():
+		box.add_child(_build_economy_header(_t("ui.province.output_gathered_by_its_neighbours"), market_id, main_item_id, body_fs))
+		var own_goods: Array = Array(st.get("own_goods", []))
+		var by_cls: Dictionary = Dictionary(st.get("goods_by_class", {}))
+		var class_totals: Dictionary = own.duplicate()
+		if class_totals.is_empty() and not own_goods.is_empty():
+			for raw_og in own_goods:
+				if raw_og is Dictionary:
+					var og: Dictionary = raw_og as Dictionary
+					var gc: String = str(og.get("good_class", ""))
+					if gc != "":
+						class_totals[gc] = float(class_totals.get(gc, 0.0)) + float(og.get("value", og.get("own_value", 0.0)))
+		if class_totals.is_empty():
 			var none_o := Label.new()
 			none_o.text = _t("ui.province.no_recorded_output")
 			none_o.add_theme_color_override("font_color", Color(Illustrated.INK, 0.78))
 			none_o.add_theme_font_size_override("font_size", body_fs)
 			box.add_child(none_o)
-		for k in own:
-			var ocard := PanelContainer.new()
-			ocard.add_theme_stylebox_override("panel", Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.6), 1, card_pad, 2))
-			ocard.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			box.add_child(ocard)
-			var orow := HBoxContainer.new()
-			orow.add_theme_constant_override("separation", 6 if compact else 8)
-			ocard.add_child(orow)
-			var gl := Label.new()
-			gl.text = good_name(str(k))
-			gl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			gl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			gl.add_theme_color_override("font_color", Illustrated.INK)
-			gl.add_theme_font_size_override("font_size", body_fs)
-			orow.add_child(gl)
-			var vl := Label.new()
-			vl.text = "%.0f" % float(own[k])
-			vl.theme_type_variation = &"RowLabel"
-			vl.add_theme_color_override("font_color", Illustrated.GILT)
-			vl.add_theme_font_size_override("font_size", body_fs)
-			vl.size_flags_horizontal = Control.SIZE_SHRINK_END
-			orow.add_child(vl)
+		else:
+			var max_own: float = 1.0
+			for k in class_totals:
+				max_own = maxf(max_own, float(class_totals[k]))
+			for k in class_totals:
+				var ck: String = str(k)
+				var cval: float = float(class_totals[k])
+				var cgoods: Array = _class_goods_for(ck, own_goods, by_cls, true)
+				box.add_child(_build_class_production_card(ck, cval, max_own, 0.0, cgoods, card_pad, body_fs, sub_fs))
 		var to: Array = Array(v.get("passes_to", []))
 		if not to.is_empty():
 			var sep := ColorRect.new()
@@ -872,59 +888,29 @@ func _build_economy(v: Dictionary, box: VBoxContainer) -> void:
 				pcol.add_child(Illustrated.gauge(share_f, Illustrated.BRASS, 5.0 if compact else 6.0))
 		return
 
-	var hdr := Label.new()
-	hdr.text = _t("ui.province.production_a_season")
-	hdr.theme_type_variation = &"RowLabel"
-	hdr.add_theme_font_size_override("font_size", body_fs)
-	box.add_child(hdr)
+	box.add_child(_build_economy_header(_t("ui.province.production_a_season"), market_id, main_item_id, body_fs))
 	if prod.is_empty():
 		var none_p := Label.new()
 		none_p.text = _t("ui.province.no_recorded_output")
 		none_p.add_theme_color_override("font_color", Color(Illustrated.INK, 0.78))
 		none_p.add_theme_font_size_override("font_size", body_fs)
 		box.add_child(none_p)
-	for k in prod:
-		var card := PanelContainer.new()
-		card.add_theme_stylebox_override("panel", Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.6), 1, card_pad, 2))
-		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		box.add_child(card)
-		var col := VBoxContainer.new()
-		col.add_theme_constant_override("separation", 1 if compact else 2)
-		card.add_child(col)
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 6 if compact else 8)
-		col.add_child(row)
-		var gl := Label.new()
-		gl.text = good_name(str(k))
-		gl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		gl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		gl.add_theme_color_override("font_color", Illustrated.INK)
-		gl.add_theme_font_size_override("font_size", body_fs)
-		row.add_child(gl)
-		var vl := Label.new()
-		vl.text = "%.0f" % float(prod[k])
-		vl.theme_type_variation = &"RowLabel"
-		vl.add_theme_color_override("font_color", Illustrated.GILT)
-		vl.add_theme_font_size_override("font_size", body_fs)
-		vl.size_flags_horizontal = Control.SIZE_SHRINK_END
-		row.add_child(vl)
-		var from_wild: float = float(prod[k]) - float(own.get(k, 0.0))
-		if from_wild > 0.5:
-			var wl := Label.new()
-			wl.text = _t("ui.province.from_the_wilds", {"p0": ("%.0f" % (from_wild))})
-			wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			wl.add_theme_color_override("font_color", Color(Illustrated.INK, 0.78))
-			wl.add_theme_font_size_override("font_size", sub_fs)
-			col.add_child(wl)
-	var sec: Array = Array(st.get("secondary_goods", []))
-	if not sec.is_empty():
-		var sl := Label.new()
-		sl.text = _t("ui.province.also_known_for", {"p0": ", ".join(sec.map(func(g): return good_name(str(g))))})
-		sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		sl.add_theme_color_override("font_color", Color(Illustrated.INK, 0.85))
-		sl.add_theme_font_size_override("font_size", sub_fs)
-		box.add_child(sl)
+	else:
+		var prod_goods: Array = Array(st.get("production_goods", []))
+		var by_cls: Dictionary = Dictionary(st.get("goods_by_class", {}))
+		var max_prod: float = 1.0
+		for k in prod:
+			max_prod = maxf(max_prod, float(prod[k]))
+		for k in prod:
+			var ck: String = str(k)
+			var cval: float = float(prod[k])
+			var from_wild: float = cval - float(own.get(k, 0.0))
+			var cgoods: Array = _class_goods_for(ck, prod_goods, by_cls, false)
+			box.add_child(_build_class_production_card(ck, cval, max_prod, from_wild, cgoods, card_pad, body_fs, sub_fs))
+	var sec_items: Array = Array(st.get("secondary_good_items", []))
+	var sec_classes: Array = Array(st.get("secondary_goods", []))
+	if not sec_items.is_empty() or not sec_classes.is_empty():
+		_build_secondary_goods_strip(sec_items, sec_classes, box, sub_fs)
 	var sep := ColorRect.new()
 	sep.color = Color(Illustrated.BRASS_DIM, 0.45)
 	sep.custom_minimum_size = Vector2(0, 1)
@@ -961,6 +947,418 @@ func _build_economy(v: Dictionary, box: VBoxContainer) -> void:
 		var acc_f: float = clampf(float(acc), 0.0, 1.0)
 		var fill_c: Color = Color("#2E6B5E") if acc_f >= 0.8 else (Illustrated.BRASS if acc_f >= 0.5 else Illustrated.CINNABAR)
 		mcol.add_child(Illustrated.gauge(acc_f, fill_c, 6.0 if compact else 8.0))
+
+
+func _build_economy_header(title_text: String, market_id: String, main_item_id: String, body_fs: int) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.name = "EconomyHeaderRow"
+	row.add_theme_constant_override("separation", 6)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var hdr := Label.new()
+	hdr.name = "EconomyHeading"
+	hdr.text = title_text
+	hdr.theme_type_variation = &"RowLabel"
+	hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hdr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hdr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hdr.add_theme_font_size_override("font_size", body_fs)
+	row.add_child(hdr)
+	var econ_btn := Button.new()
+	econ_btn.name = "OpenWorldEconomyBtn"
+	econ_btn.text = _t_dyn("World Economy") + " ›"
+	econ_btn.custom_minimum_size = Vector2(0, 26 if compact else 28)
+	econ_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
+	econ_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	econ_btn.add_theme_font_size_override(&"font_size", 11 if compact else 12)
+	econ_btn.accessibility_name = _t_dyn("World Economy")
+	_style_compact_brass_button(econ_btn)
+	TooltipLayer.set_tip(econ_btn, {
+		"title": _t_dyn("World Economy"),
+		"summary": _t_dyn("Inspect world trade-good prices, regional markets, and top producers."),
+	})
+	econ_btn.pressed.connect(func(): open_requested.emit("economy", market_id, main_item_id))
+	row.add_child(econ_btn)
+	return row
+
+
+static func _class_goods_for(class_id: String, flat_goods: Array, by_cls: Dictionary, prefer_flat: bool) -> Array:
+	if not prefer_flat and by_cls.has(class_id):
+		var bucket: Array = Array(by_cls[class_id])
+		if not bucket.is_empty():
+			return bucket
+	var filtered: Array = []
+	for raw_g in flat_goods:
+		if raw_g is Dictionary and str((raw_g as Dictionary).get("good_class", "")) == class_id:
+			filtered.append(raw_g)
+	if not filtered.is_empty():
+		return filtered
+	if prefer_flat and by_cls.has(class_id):
+		return Array(by_cls[class_id])
+	return []
+
+
+func _build_class_production_card(
+	class_id: String,
+	class_val: float,
+	max_class_val: float,
+	from_wild: float,
+	class_goods: Array,
+	card_pad: float,
+	body_fs: int,
+	sub_fs: int
+) -> PanelContainer:
+	var card := PanelContainer.new()
+	card.name = "ClassProdCard_" + class_id
+	card.add_theme_stylebox_override("panel", Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.6), 1, card_pad, 2))
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 2 if compact else 3)
+	card.add_child(col)
+
+	var row := HBoxContainer.new()
+	row.name = "ClassHeader_" + class_id
+	row.add_theme_constant_override("separation", 6 if compact else 8)
+	col.add_child(row)
+	var cls_tex: Texture2D = trade_good_icon_texture("", class_id)
+	if cls_tex != null:
+		var cls_px: float = 24.0 if compact else 28.0
+		var ic := TextureRect.new()
+		ic.name = "ClassIcon_" + class_id
+		ic.texture = cls_tex
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		ic.custom_minimum_size = Vector2(cls_px, cls_px)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(ic)
+	var gl := Label.new()
+	gl.text = good_name(class_id)
+	gl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	gl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	gl.add_theme_color_override("font_color", Illustrated.INK)
+	gl.add_theme_font_size_override("font_size", body_fs)
+	row.add_child(gl)
+	var vl := Label.new()
+	vl.text = "%.0f" % class_val
+	vl.theme_type_variation = &"RowLabel"
+	vl.add_theme_color_override("font_color", Color("#6E4600"))
+	vl.add_theme_font_size_override("font_size", body_fs)
+	vl.size_flags_horizontal = Control.SIZE_SHRINK_END
+	vl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(vl)
+
+	var share: float = clampf(class_val / maxf(1.0, max_class_val), 0.0, 1.0)
+	var gauge: ProgressBar = Illustrated.gauge(share, Illustrated.BRASS, 4.0 if compact else 5.0)
+	gauge.name = "ClassShareGauge_" + class_id
+	col.add_child(gauge)
+
+	if from_wild > 0.5:
+		var wl := Label.new()
+		wl.text = _t("ui.province.from_the_wilds", {"p0": ("%.0f" % (from_wild))})
+		wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		wl.add_theme_color_override("font_color", Color(Illustrated.INK, 0.78))
+		wl.add_theme_font_size_override("font_size", sub_fs)
+		col.add_child(wl)
+
+	if not class_goods.is_empty():
+		var glist := VBoxContainer.new()
+		glist.name = "ClassGoodsList_" + class_id
+		glist.add_theme_constant_override("separation", 2 if compact else 3)
+		glist.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.add_child(glist)
+		for raw_g in class_goods:
+			if raw_g is Dictionary:
+				glist.add_child(_build_trade_good_row(raw_g as Dictionary, sub_fs))
+	return card
+
+
+func _build_trade_good_row(g: Dictionary, sub_fs: int) -> PanelContainer:
+	var gid: String = str(g.get("id", ""))
+	var gname: String = str(g.get("name", gid))
+	var gclass: String = str(g.get("good_class", ""))
+	var gval: float = float(g.get("value", g.get("own_value", 0.0)))
+	var units_est: float = float(g.get("units_est", 0.0))
+	var is_spec: bool = bool(g.get("is_specialty", false))
+	var icon_path: String = str(g.get("icon", ""))
+	var gtex: Texture2D = _load_art_texture(icon_path) if icon_path != "" else null
+	if gtex == null:
+		gtex = trade_good_icon_texture(gid, gclass)
+
+	var wrap := PanelContainer.new()
+	wrap.name = "TradeGoodItem_" + gid
+	wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	wrap.add_theme_stylebox_override(&"panel", StyleBoxEmpty.new())
+
+	var btn := Button.new()
+	btn.name = "TradeGoodRow_" + gid
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	btn.custom_minimum_size = Vector2(0, 28 if compact else 30)
+	_style_trade_good_row_btn(btn)
+	btn.accessibility_name = "%s · %.0f%s" % [gname, gval, (" · Specialty" if is_spec else "")]
+	var tip: Dictionary = _trade_good_tooltip(g)
+	TooltipLayer.set_tip(btn, tip)
+	TooltipLayer.set_tip(wrap, tip)
+	btn.pressed.connect(func(): open_requested.emit("economy", "good:" + gid, ""))
+	wrap.add_child(btn)
+
+	var pad := MarginContainer.new()
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pad.add_theme_constant_override("margin_left", 5)
+	pad.add_theme_constant_override("margin_right", 6)
+	pad.add_theme_constant_override("margin_top", 2)
+	pad.add_theme_constant_override("margin_bottom", 2)
+	wrap.add_child(pad)
+
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 5 if compact else 6)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pad.add_child(row)
+
+	if gtex != null:
+		var ic := TextureRect.new()
+		ic.name = "GoodIcon"
+		ic.texture = gtex
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		ic.custom_minimum_size = Vector2(22, 22)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(ic)
+
+	var nl := Label.new()
+	nl.name = "GoodName"
+	nl.text = gname
+	nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	nl.clip_text = true
+	nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	nl.add_theme_color_override("font_color", Illustrated.INK)
+	nl.add_theme_font_size_override("font_size", sub_fs)
+	nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(nl)
+
+	if is_spec:
+		var sp := _make_specialty_pill(compact)
+		sp.name = "SpecialtyBadge"
+		row.add_child(sp)
+
+	var out_s: String = "%.0f" % gval
+	if units_est >= 0.5:
+		out_s += " (≈%d)" % int(round(units_est))
+	var vl := Label.new()
+	vl.name = "GoodOutput"
+	vl.text = out_s
+	vl.theme_type_variation = &"RowLabel"
+	vl.add_theme_color_override("font_color", Color("#6E4600"))
+	vl.add_theme_font_size_override("font_size", 11 if compact else 12)
+	vl.size_flags_horizontal = Control.SIZE_SHRINK_END
+	vl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	vl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(vl)
+	return wrap
+
+
+func _build_secondary_goods_strip(sec_items: Array, sec_classes: Array, box: VBoxContainer, sub_fs: int) -> void:
+	var wrap := VBoxContainer.new()
+	wrap.name = "SecondaryGoodsSection"
+	wrap.add_theme_constant_override("separation", 3)
+	wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_child(wrap)
+
+	var lbl := Label.new()
+	lbl.text = _t_dyn("Also known for:")
+	lbl.add_theme_color_override("font_color", Color(Illustrated.INK, 0.85))
+	lbl.add_theme_font_size_override("font_size", sub_fs)
+	wrap.add_child(lbl)
+
+	var flow := HFlowContainer.new()
+	flow.name = "SecondaryGoodsChips"
+	flow.add_theme_constant_override("h_separation", 5)
+	flow.add_theme_constant_override("v_separation", 4)
+	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	wrap.add_child(flow)
+
+	if not sec_items.is_empty():
+		for raw_si in sec_items:
+			if not (raw_si is Dictionary):
+				continue
+			var si: Dictionary = raw_si as Dictionary
+			var sid: String = str(si.get("id", ""))
+			var sname: String = str(si.get("name", sid))
+			var scls: String = str(si.get("good_class", ""))
+			var is_spec: bool = bool(si.get("is_specialty", false))
+			var sicon_p: String = str(si.get("icon", ""))
+			var stex: Texture2D = _load_art_texture(sicon_p) if sicon_p != "" else null
+			if stex == null:
+				stex = trade_good_icon_texture(sid, scls)
+
+			var chip := PanelContainer.new()
+			chip.name = "SecondaryGoodChip_" + sid
+			chip.add_theme_stylebox_override(&"panel", StyleBoxEmpty.new())
+			var cbtn := Button.new()
+			cbtn.name = "SecondaryGoodBtn_" + sid
+			cbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			cbtn.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			cbtn.custom_minimum_size = Vector2(0, 24 if compact else 26)
+			_style_trade_good_row_btn(cbtn)
+			cbtn.accessibility_name = sname
+			var ctip: Dictionary = _trade_good_tooltip(si)
+			TooltipLayer.set_tip(cbtn, ctip)
+			TooltipLayer.set_tip(chip, ctip)
+			cbtn.pressed.connect(func(): open_requested.emit("economy", "good:" + sid, ""))
+			chip.add_child(cbtn)
+
+			var cpad := MarginContainer.new()
+			cpad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			cpad.add_theme_constant_override("margin_left", 5)
+			cpad.add_theme_constant_override("margin_right", 6)
+			cpad.add_theme_constant_override("margin_top", 2)
+			cpad.add_theme_constant_override("margin_bottom", 2)
+			chip.add_child(cpad)
+
+			var crow := HBoxContainer.new()
+			crow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			crow.add_theme_constant_override("separation", 4)
+			cpad.add_child(crow)
+			if stex != null:
+				var cic := TextureRect.new()
+				cic.name = "ChipIcon"
+				cic.texture = stex
+				cic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				cic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				cic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				cic.custom_minimum_size = Vector2(18, 18)
+				cic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				cic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				crow.add_child(cic)
+			var cl := Label.new()
+			cl.text = ("✦ " + sname) if is_spec else sname
+			cl.add_theme_color_override("font_color", Illustrated.CINNABAR if is_spec else Illustrated.INK)
+			cl.add_theme_font_size_override("font_size", 11 if compact else 12)
+			cl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			cl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			crow.add_child(cl)
+			flow.add_child(chip)
+	else:
+		for raw_sc in sec_classes:
+			var sc: String = str(raw_sc)
+			var stex: Texture2D = trade_good_icon_texture("", sc)
+			var chip := PanelContainer.new()
+			chip.name = "SecondaryClassChip_" + sc
+			var csb := Illustrated.recess(Color("#EFE4C6"), Color(Illustrated.BRASS_DIM, 0.55), 1, 3.0, 3)
+			csb.content_margin_left = 5.0
+			csb.content_margin_right = 6.0
+			csb.content_margin_top = 2.0
+			csb.content_margin_bottom = 2.0
+			chip.add_theme_stylebox_override(&"panel", csb)
+			var crow := HBoxContainer.new()
+			crow.add_theme_constant_override("separation", 4)
+			chip.add_child(crow)
+			if stex != null:
+				var cic := TextureRect.new()
+				cic.name = "ChipIcon"
+				cic.texture = stex
+				cic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				cic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				cic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				cic.custom_minimum_size = Vector2(18, 18)
+				cic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				cic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				crow.add_child(cic)
+			var cl := Label.new()
+			cl.text = good_name(sc)
+			cl.add_theme_color_override("font_color", Illustrated.INK)
+			cl.add_theme_font_size_override("font_size", 11 if compact else 12)
+			cl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			crow.add_child(cl)
+			flow.add_child(chip)
+
+
+static func _style_trade_good_row_btn(b: Button) -> void:
+	var norm := StyleBoxFlat.new()
+	norm.bg_color = Color("#EDE2C4")
+	norm.border_color = Color(Illustrated.BRASS_DIM, 0.45)
+	norm.set_border_width_all(1)
+	norm.set_corner_radius_all(3)
+	var hov := norm.duplicate() as StyleBoxFlat
+	hov.bg_color = Color("#F5EBD0")
+	hov.border_color = Color("#6E4600")
+	var prs := norm.duplicate() as StyleBoxFlat
+	prs.bg_color = Color("#E1D2AA")
+	prs.border_color = Color("#6E4600")
+	b.add_theme_stylebox_override(&"normal", norm)
+	b.add_theme_stylebox_override(&"hover", hov)
+	b.add_theme_stylebox_override(&"pressed", prs)
+	b.add_theme_stylebox_override(&"hover_pressed", prs)
+	b.add_theme_stylebox_override(&"focus", RosewoodTheme.focus_ring(Color("#6E4600"), RosewoodTheme.FOCUS_INNER))
+
+
+static func _make_specialty_pill(is_compact: bool) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("#F5E2B8")
+	sb.border_color = Illustrated.CINNABAR
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(3)
+	sb.content_margin_left = 4.0
+	sb.content_margin_right = 4.0
+	sb.content_margin_top = 0.0
+	sb.content_margin_bottom = 0.0
+	p.add_theme_stylebox_override(&"panel", sb)
+	var l := Label.new()
+	l.text = "✦ Specialty"
+	l.add_theme_color_override("font_color", Illustrated.CINNABAR)
+	l.add_theme_font_size_override("font_size", 10 if is_compact else 11)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(l)
+	return p
+
+
+static func _trade_good_tooltip(g: Dictionary) -> Dictionary:
+	var gname: String = str(g.get("name", g.get("id", "")))
+	var gclass: String = str(g.get("good_class", ""))
+	var gval: float = float(g.get("value", g.get("own_value", 0.0)))
+	var own_v: float = float(g.get("own_value", gval))
+	var wild_v: float = float(g.get("from_wilds", 0.0))
+	var unit_v: float = float(g.get("unit_value", 0.0))
+	var units_est: float = float(g.get("units_est", 0.0))
+	var rarity: int = int(g.get("rarity", 0))
+	var elem_k: String = str(g.get("element", "")).to_lower()
+	var elem_lbl: String = str(_ELEMENT_LABELS.get(elem_k, elem_k.capitalize())) if elem_k != "" else ""
+	var is_spec: bool = bool(g.get("is_specialty", false))
+	var lines: Array[String] = []
+	if unit_v > 0.0:
+		lines.append("Unit value: %d linh thạch" % int(round(unit_v)))
+	if rarity > 0 or elem_lbl != "":
+		var re_bits: Array[String] = []
+		if rarity > 0:
+			re_bits.append("Rarity %d" % rarity)
+		if elem_lbl != "":
+			re_bits.append("Element: %s" % elem_lbl)
+		lines.append(" · ".join(re_bits))
+	if wild_v > 0.5:
+		lines.append("Own output: %.0f  ·  From wilds: %.0f" % [own_v, wild_v])
+	elif own_v > 0.0:
+		lines.append("Own output: %.0f / season" % own_v)
+	if is_spec:
+		lines.append("✦ Regional specialty — rare geographic supply")
+	lines.append("Click to inspect world prices & producers")
+	var fact_s: String = "%.0f / season" % gval
+	if units_est >= 0.5:
+		fact_s += " (≈ %d units)" % int(round(units_est))
+	return {
+		"title": gname + (" ✦" if is_spec else ""),
+		"fact": fact_s if gval > 0.0 else good_name(gclass),
+		"summary": good_name(gclass) if gclass != "" else gname,
+		"lines": lines,
+	}
 
 
 ## Collapses identical duplicate building entries (same kind, name, level, state, target) into grouped rows in
@@ -1010,7 +1408,7 @@ func _build_works_wing(v: Dictionary, box: VBoxContainer) -> void:
 	if not _is_stacked_wing():
 		var close_w := Button.new()
 		close_w.name = "WorksWingCloseBtn"
-		close_w.text = "◂"
+		close_w.text = "◀"
 		close_w.custom_minimum_size = Vector2(24, 24)
 		close_w.accessibility_name = _t("ui.focus.close")
 		TooltipLayer.set_tip(close_w, {"title": _t_dyn("Works"), "summary": _t("ui.focus.close_esc")})
@@ -1875,7 +2273,16 @@ func _stat_strip(v: Dictionary) -> GridContainer:
 	var st: Dictionary = v.get("stats", {})
 	var wild: bool = str(v.get("kind", "")) == "wilderness"
 	var acc: Variant = st.get("access", null)
-	var good: String = str(st.get("main_good", ""))
+	var good_raw: Variant = st.get("main_good", "")
+	var good: String = str(good_raw) if good_raw != null else ""
+	var main_item_id: String = str(st.get("main_good_item", ""))
+	var main_item_name: String = str(st.get("main_good_item_name", ""))
+	var main_icon_path: String = str(st.get("main_good_icon", ""))
+	var main_display: String = main_item_name if main_item_name != "" else (good_name(good) if good != "" else _t("ui.fight.none"))
+	var main_tex: Texture2D = _load_art_texture(main_icon_path) if main_icon_path != "" else null
+	if main_tex == null:
+		main_tex = trade_good_icon_texture(main_item_id, good)
+	var main_tip: Dictionary = _main_good_tooltip(st, good, main_item_id, main_display)
 	var items: Array = [
 		["population", _t("ui.province.population"), "—" if wild else "%s / %s" % [people(float(st.get("population", 0)), mortals_per_unit, _loc()),
 				people(float(st.get("capacity", 0)), mortals_per_unit, _loc())],
@@ -1886,21 +2293,63 @@ func _stat_strip(v: Dictionary) -> GridContainer:
 		["access", _t("ui.province.access"), "—" if acc == null else "%d %%" % int(round(float(acc) * 100.0)),
 			_t("ui.province.market_access_infrastructure_usage_at_most_1"),
 			_t("ui.province.access")],
-		["main_good", _t("ui.province.main_good"), good_name(good) if good != "" else _t("ui.fight.none"), _t("ui.province.the_class_with_the_largest_potential_provinc"),
+		["main_good", _t("ui.province.main_good"), main_display, _t("ui.province.the_class_with_the_largest_potential_provinc"),
 			_t("ui.province.main_good")],
 	]
 	for it in items:
-		var icon_path: String = str(STAT_ICONS.get(str(it[0]), ""))
-		var icon_tex: Texture2D = Illustrated.tex(icon_path)
+		var key_s: String = str(it[0])
+		var icon_tex: Texture2D = main_tex if key_s == "main_good" else Illustrated.tex(str(STAT_ICONS.get(key_s, "")))
 		var tile: PanelContainer
 		if compact:
 			tile = _compact_stat_cell(icon_tex, str(it[4]), str(it[2]), str(it[1]))
 		else:
 			tile = Illustrated.tile(icon_tex, str(it[1]), str(it[2]), "", 0.0)
-		tile.name = "Stat_" + str(it[0])
-		TooltipLayer.set_tip(tile, {"title": str(it[1]), "fact": str(it[2]), "summary": str(it[3])})
+		tile.name = "Stat_" + key_s
+		var tip_d: Dictionary = main_tip if key_s == "main_good" else {"title": str(it[1]), "fact": str(it[2]), "summary": str(it[3])}
+		TooltipLayer.set_tip(tile, tip_d)
 		strip.add_child(tile)
 	return strip
+
+
+func _main_good_tooltip(st: Dictionary, good_class: String, main_item_id: String, display_name: String) -> Dictionary:
+	var flagship: Dictionary = {}
+	if main_item_id != "":
+		for src_key in ["production_goods", "own_goods"]:
+			for raw_g in Array(st.get(src_key, [])):
+				if raw_g is Dictionary and str((raw_g as Dictionary).get("id", "")) == main_item_id:
+					flagship = raw_g as Dictionary
+					break
+			if not flagship.is_empty():
+				break
+	var eff_class: String = str(flagship.get("good_class", good_class))
+	var lines: Array[String] = []
+	if eff_class != "":
+		lines.append("Class: %s" % good_name(eff_class))
+	if not flagship.is_empty():
+		var rarity: int = int(flagship.get("rarity", 0))
+		var elem_k: String = str(flagship.get("element", "")).to_lower()
+		var elem_lbl: String = str(_ELEMENT_LABELS.get(elem_k, elem_k.capitalize())) if elem_k != "" else ""
+		if rarity > 0 or elem_lbl != "":
+			var re_bits: Array[String] = []
+			if rarity > 0:
+				re_bits.append("Rarity %d" % rarity)
+			if elem_lbl != "":
+				re_bits.append("Element: %s" % elem_lbl)
+			lines.append(" · ".join(re_bits))
+		if bool(flagship.get("is_specialty", false)):
+			lines.append("✦ Regional specialty")
+		var val: float = float(flagship.get("value", flagship.get("own_value", 0.0)))
+		var units_est: float = float(flagship.get("units_est", 0.0))
+		if val > 0.0:
+			lines.append("Output: %.0f / season%s" % [val, (" (≈ %d units)" % int(round(units_est))) if units_est >= 0.5 else ""])
+	var tip: Dictionary = {
+		"title": _t("ui.province.main_good"),
+		"fact": display_name,
+		"summary": _t("ui.province.the_class_with_the_largest_potential_provinc"),
+	}
+	if not lines.is_empty():
+		tip["lines"] = lines
+	return tip
 
 
 func _compact_stat_cell(icon: Texture2D, label_s: String, value_s: String, full_label_s: String = "") -> PanelContainer:

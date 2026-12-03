@@ -64,6 +64,7 @@ const MANUAL_RESALE_WARN := "Market-bought manual (max 0.55× resale)"
 const ELIXIR_CAP_NOTE := "0.79× private-elixir NPC cap"
 
 static var _first_use_hints_remaining: int = 3
+static var _trade_tex_cache: Dictionary = {}  # res:// path -> Texture2D or null
 
 ## ui_windows.json config (rarity_words, inventory.kind_order).
 var cfg: Dictionary = {}
@@ -556,6 +557,22 @@ func _build_status_row(v: Dictionary, stale_ro: bool) -> void:
 		})
 		row.add_child(purse_lbl)
 
+	# World Economy shortcut -> open_requested("economy", market_id, "")
+	var econ_btn := Button.new()
+	econ_btn.name = "MarketWorldEconomyBtn"
+	econ_btn.custom_minimum_size = Vector2(32, 32)
+	econ_btn.add_theme_font_size_override(&"font_size", 16)
+	econ_btn.text = _t_dyn("World Economy") + " ›"
+	_style_wood_button(econ_btn, false)
+	econ_btn.accessibility_name = _t_dyn("World Economy")
+	econ_btn.pressed.connect(func(): open_requested.emit("economy", str(v.get("market_id", "")), ""))
+	TooltipLayer.set_tip(econ_btn, {
+		"id": "market_world_economy",
+		"title": _t_dyn("World Economy"),
+		"summary": _t_dyn("Inspect regional trade-good prices, stocks, and top producers."),
+	})
+	row.add_child(econ_btn)
+
 	# Plain / Graded quick-toggle
 	var fmt_btn := Button.new()
 	fmt_btn.name = "StoneFormatToggle"
@@ -833,7 +850,7 @@ func _build_claim_box_panel(parent: Control, cb: Dictionary, stale_ro: bool, max
 		r.add_theme_constant_override(&"separation", 8)
 		list_host.add_child(r)
 
-		r.add_child(_make_item_icon(str(it.get("icon", "")), int(it.get("rarity", 1)), 36))
+		r.add_child(_make_item_icon(str(it.get("icon", "")), int(it.get("rarity", 1)), 36, it))
 		var info := _paper_label("%s  ·  %d wt" % [str(it.get("name", iid)), wt], 16, _rarity_colour(int(it.get("rarity", 1)), "paper"))
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1673,7 +1690,7 @@ func _build_item_list_row(parent: Control, it: Dictionary, bucket: String, price
 	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(hbox)
 
-	hbox.add_child(_make_item_icon(str(it.get("icon", "")), rarity, 46 if compact else 54))
+	hbox.add_child(_make_item_icon(str(it.get("icon", "")), rarity, 46 if compact else 54, it))
 
 	var mid := VBoxContainer.new()
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1744,7 +1761,7 @@ func _add_selected_item_header(box: Control, it: Dictionary, qty: int, wt_unit: 
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override(&"separation", 6 if compact else 8)
 	box.add_child(h)
-	h.add_child(_make_item_icon(str(it.get("icon", "")), int(it.get("rarity", 1)), 44 if compact else 60))
+	h.add_child(_make_item_icon(str(it.get("icon", "")), int(it.get("rarity", 1)), 44 if compact else 60, it))
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override(&"separation", 1 if compact else 2)
@@ -1908,13 +1925,14 @@ func _make_action_btn(text: String, node_name: String, parent: Control, reason: 
 func _add_inline_refusal_note(box: Control, why: String, show_inv_link: bool) -> void:
 	if why == "":
 		return
-	var row := HFlowContainer.new()
+	var row := VBoxContainer.new()
 	row.name = "RefusalRow"
-	row.add_theme_constant_override(&"h_separation", 6)
-	row.add_theme_constant_override(&"v_separation", 4)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_theme_constant_override(&"separation", 4)
 	box.add_child(row)
 	var rl := _paper_label(why, 16, AMBER_PAPER)
 	rl.name = "RefusalNote"
+	rl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rl.accessibility_live = AccessibilityServer.LIVE_ASSERTIVE
 	row.add_child(rl)
 	_refusal_label = rl
@@ -1923,6 +1941,7 @@ func _add_inline_refusal_note(box: Control, why: String, show_inv_link: bool) ->
 		ib.name = "RefusalInventoryLink"
 		ib.theme_type_variation = &"TextButton"
 		ib.custom_minimum_size = Vector2(32, 32)
+		ib.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		ib.add_theme_font_size_override(&"font_size", 16)
 		ib.text = _t("ui.barter.inventory")
 		ib.pressed.connect(func(): open_requested.emit("inventory", "", ""))
@@ -2124,14 +2143,106 @@ static func _style_wood_button(b: Button, active: bool) -> void:
 	b.add_theme_color_override(&"font_disabled_color", Color("#B5A58A"))
 
 
-func _make_item_icon(icon_path: String, rarity: int, px: int) -> PanelContainer:
+static func _art_path_exists(path: String) -> bool:
+	if path == "":
+		return false
+	if ResourceLoader.exists(path):
+		return true
+	var abs_p: String = ProjectSettings.globalize_path(path)
+	if abs_p == "":
+		return false
+	var dir := DirAccess.open(abs_p.get_base_dir())
+	return dir != null and dir.file_exists(abs_p.get_file())
+
+
+static func _load_trade_texture(path: String) -> Texture2D:
+	if path == "":
+		return null
+	if _trade_tex_cache.has(path):
+		return _trade_tex_cache[path] as Texture2D
+	var tex: Texture2D = null
+	if ResourceLoader.exists(path):
+		tex = load(path) as Texture2D
+	else:
+		var abs_p: String = ProjectSettings.globalize_path(path)
+		if abs_p != "":
+			var dir := DirAccess.open(abs_p.get_base_dir())
+			if dir != null and dir.file_exists(abs_p.get_file()):
+				var img := Image.load_from_file(abs_p)
+				if img != null and not img.is_empty():
+					img.generate_mipmaps()
+					tex = ImageTexture.create_from_image(img)
+	_trade_tex_cache[path] = tex
+	return tex
+
+
+## Resolves raw trade goods ([code]kind in ["herb", "material"][/code]) to their backgroundless RGBA icon under
+## [code]res://assets/icons/trade_goods/<id>.png[/code]. Returns [code]""[/code] for all other item kinds.
+static func _trade_good_cutout_path(item: Dictionary) -> String:
+	var k: String = str(item.get("kind", ""))
+	if k != "herb" and k != "material":
+		return ""
+	var icon_s: String = str(item.get("icon", ""))
+	if icon_s.begins_with("res://assets/icons/trade_goods/") and icon_s.ends_with(".png") and _art_path_exists(icon_s):
+		return icon_s
+	var tid: String = str(item.get("template_id", ""))
+	if tid == "":
+		tid = str(item.get("template", ""))
+	if tid == "" and item.get("item", null) is Dictionary:
+		var inner: Dictionary = item["item"] as Dictionary
+		tid = str(inner.get("template_id", ""))
+		if tid == "":
+			tid = str(inner.get("template", ""))
+	if tid == "" and icon_s != "":
+		var fname: String = icon_s.get_file()
+		if fname.begins_with("herb_") and fname.ends_with(".png"):
+			tid = fname.substr(5, fname.length() - 9)
+		elif fname.begins_with("material_") and fname.ends_with(".png"):
+			tid = fname.substr(9, fname.length() - 13)
+	if tid == "":
+		return ""
+	var candidate: String = "res://assets/icons/trade_goods/%s.png" % tid
+	return candidate if _art_path_exists(candidate) else ""
+
+
+func _make_item_icon(icon_path: String, rarity: int, px: int, item: Dictionary = {}) -> PanelContainer:
 	var frame := PanelContainer.new()
 	frame.custom_minimum_size = Vector2(px, px)
 	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var cutout_path: String = _trade_good_cutout_path(item) if not item.is_empty() else ""
+	if cutout_path != "":
+		var cutout_tex: Texture2D = _load_trade_texture(cutout_path)
+		if cutout_tex != null:
+			frame.name = "TradeGoodIconSlot"
+			# Transparent cutout slot on parchment with a crisp rarity bar on the left (zero opaque dark-brown square).
+			var sb := StyleBoxFlat.new()
+			sb.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+			sb.border_color = _rarity_colour(rarity, "paper")
+			sb.border_width_left = 3
+			sb.border_width_top = 0
+			sb.border_width_right = 0
+			sb.border_width_bottom = 0
+			sb.set_corner_radius_all(2)
+			sb.content_margin_left = 4.0
+			sb.content_margin_right = 1.0
+			sb.content_margin_top = 1.0
+			sb.content_margin_bottom = 1.0
+			frame.add_theme_stylebox_override(&"panel", sb)
+			frame.set_meta(&"trade_good_icon_path", cutout_path)
+			var cpic := TextureRect.new()
+			cpic.name = "ItemIconTexture"
+			cpic.texture = cutout_tex
+			cpic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			cpic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			cpic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			cpic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			frame.add_child(cpic)
+			return frame
 	frame.add_theme_stylebox_override(&"panel", Illustrated.box(ROSEWOOD_DARK, _rarity_colour(rarity, "wood"), 2, 2.0, 3))
 	var tex: Texture2D = Illustrated.tex(icon_path)
 	var pic := TextureRect.new()
+	pic.name = "ItemIconTexture"
 	pic.texture = tex if tex != null else PlaceholderArt.texture()
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED if tex != null else TextureRect.STRETCH_TILE
@@ -2196,6 +2307,7 @@ static func sample_view(stone_format_mode: String = "plain", embargoed: bool = f
 	}
 	return {
 		"place_id": "lac_ha_seat",
+		"market_id": "mk:lac_ha",
 		"place_name": "Lạc Hà Tiên Thành",
 		"place_kind": "great_seat",
 		"has_market": true,

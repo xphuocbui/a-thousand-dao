@@ -1142,29 +1142,123 @@ static func _holder_sect(s: GameSession, holder: String) -> Dictionary:
 ## A place's authored look, lore and history (assets/data/world_place_lore.json, keyed by the continent place id the
 ## world record carries): {look, lore, history, special, levels, projects}; {} when the place has none.
 ## The provinces' records (assets/data/world_provinces.json, branch provinces-v2: land, places, lore and the start
-## record; design/ux/province-panel.md). Read-only: the data file, shared, not copied.
+## record; design/ux/province-panel.md). Returns shallow copies enriched with live stats and named main trade good
+## metadata when live province records exist (or bake fallback icons otherwise).
 static func provinces(s: GameSession) -> Array:
+	if s == null or s.gd == null:
+		return []
 	var shapes: Array = s.gd.file("world_provinces").get("provinces", [])
-	if s.db == null or s.db.count(Provinces.TABLE) == 0:
-		return shapes
+	var has_live: bool = s.db != null and s.db.count(Provinces.TABLE) > 0
+	if has_live:
+		Provinces.flush_values(s.db)
 	# provinces-runtime Stage 8: the map modes read the live development, goods, population and access (shallow copies)
 	var out: Array = []
 	for r in shapes:
-		var live: Dictionary = s.db.get_record(Provinces.TABLE, Provinces.rid(int(r.get("id", 0))))
-		if live.is_empty():
-			out.append(r)
-			continue
+		var live: Dictionary = s.db.get_record(Provinces.TABLE, Provinces.rid(int(r.get("id", 0)))) if has_live else {}
 		var c: Dictionary = Dictionary(r).duplicate()
 		var st: Dictionary = Dictionary(r.get("stats", {})).duplicate()
-		_live_numbers(st, live)
+		if live.is_empty():
+			_enrich_bake_good_fields(st, s.gd)
+		else:
+			_live_numbers(st, live, s.gd)
 		c["stats"] = st
 		out.append(c)
 	return out
 
 
+# Canonical trade-good icon path: individual good icon when main_good_item is set, else class icon, else "".
+static func _trade_good_icon(good_id: String, good_class: String = "") -> String:
+	if good_id != "":
+		return "res://assets/icons/trade_goods/%s.png" % good_id
+	if good_class != "":
+		return "res://assets/icons/trade_goods/class_%s.png" % good_class
+	return ""
+
+
+static func _trade_good_class_icon(good_class: String) -> String:
+	return ("res://assets/icons/trade_goods/class_%s.png" % good_class) if good_class != "" else ""
+
+
+static func _trade_good_display_name(gd: GameData, good_id: String) -> String:
+	if good_id == "":
+		return ""
+	if gd == null:
+		return good_id
+	var h: Dictionary = gd.herb(good_id)
+	if not h.is_empty():
+		return str(h.get("name", good_id))
+	var m: Dictionary = gd.material(good_id)
+	if not m.is_empty():
+		return str(m.get("name", good_id))
+	return good_id
+
+
+static func _trade_good_meta(gd: GameData, good_id: String) -> Dictionary:
+	var kind: String = WorldEconomy.kind_of(gd, good_id) if gd != null else "ore"
+	var good_class: String = WorldEconomy.class_of(gd, good_id) if gd != null else "ore1"
+	var h: Dictionary = gd.herb(good_id) if gd != null else {}
+	var name_s: String = good_id
+	var element_s: String = ""
+	var rarity_i: int = 1
+	var uval: float = 1.0
+	var weight_f: float = 1.0
+	if not h.is_empty():
+		name_s = str(h.get("name", good_id))
+		kind = "herb"
+		element_s = str(h.get("element", ""))
+		rarity_i = int(h.get("rarity", 1))
+		uval = TradeGoods.unit_value(gd, good_id)
+		weight_f = float(h.get("weight", 1.0))
+	elif gd != null:
+		var m: Dictionary = gd.material(good_id)
+		if not m.is_empty():
+			name_s = str(m.get("name", good_id))
+			element_s = str(m.get("element", ""))
+			rarity_i = int(m.get("rarity", 1))
+			uval = TradeGoods.unit_value(gd, good_id)
+			weight_f = float(m.get("weight", 1.0))
+	return {
+		"id": good_id,
+		"name": name_s,
+		"kind": kind,
+		"good_class": good_class,
+		"element": element_s,
+		"rarity": rarity_i,
+		"unit_value": uval,
+		"weight": weight_f,
+		"icon": _trade_good_icon(good_id, good_class),
+		"class_icon": _trade_good_class_icon(good_class),
+	}
+
+
+# Highest-output individual named trade good ID from a {good_id: value} map, tie-broken deterministically by id.
+static func _top_good_id(val_map: Dictionary) -> String:
+	var best_id: String = ""
+	var best_v: float = 0.0
+	for g_k in val_map:
+		var gv: float = float(val_map[g_k])
+		if gv <= 0.0:
+			continue
+		var gs: String = str(g_k)
+		if best_id == "" or gv > best_v + 1e-9 or (absf(gv - best_v) <= 1e-9 and gs < best_id):
+			best_id = gs
+			best_v = gv
+	return best_id
+
+
+static func _enrich_bake_good_fields(st: Dictionary, gd: GameData) -> void:
+	var main_item: String = str(st.get("main_good_item", ""))
+	var mg_v: Variant = st.get("main_good", null)
+	var mg_cls: String = "" if mg_v == null else str(mg_v)
+	st["main_good_item"] = main_item
+	st["main_good_item_name"] = _trade_good_display_name(gd, main_item) if main_item != "" else ""
+	st["main_good_icon"] = _trade_good_icon(main_item, mg_cls)
+
+
 # The live numbers a province view and the map modes share: population, capacity, development (built levels plus
-# population units, the panel's index), main and secondary goods, slots, access, infrastructure and usage (F6).
-static func _live_numbers(st: Dictionary, live: Dictionary) -> void:
+# population units, the panel's index), main and secondary goods, named main good item/icon, slots, access,
+# infrastructure and usage (F6).
+static func _live_numbers(st: Dictionary, live: Dictionary, gd: GameData = null) -> void:
 	var levels: int = 0
 	for b in live.get("buildings", []):
 		if str(b.get("state", "")) != "cancelled":
@@ -1172,8 +1266,18 @@ static func _live_numbers(st: Dictionary, live: Dictionary) -> void:
 	st["population"] = snappedf(float(live.get("population", 0.0)), 0.01)
 	st["capacity"] = snappedf(float(live.get("capacity", live.get("population", 0.0))), 0.01)
 	st["development"] = int(round(float(levels) + float(live.get("population", 0.0))))
-	st["main_good"] = null if str(live.get("main_good", "")) == "" else str(live.main_good)
+	var mg_str: String = str(live.get("main_good", ""))
+	st["main_good"] = null if mg_str == "" else mg_str
 	st["secondary_goods"] = Array(live.get("secondary_goods", [])).duplicate()
+	var pv: Dictionary = Dictionary(live.get("production_value", {}))
+	var main_item: String = _top_good_id(pv)
+	if main_item == "":
+		main_item = _top_good_id(Dictionary(live.get("own_value", {})))
+	if main_item == "" and str(st.get("main_good_item", "")) != "":
+		main_item = str(st.get("main_good_item", ""))
+	st["main_good_item"] = main_item
+	st["main_good_item_name"] = _trade_good_display_name(gd, main_item) if main_item != "" else ""
+	st["main_good_icon"] = _trade_good_icon(main_item, mg_str)
 	st["slots"] = int(live.get("slots", st.get("slots", 0)))
 	if str(live.get("kind", "")) == "settlement":
 		st["access"] = snappedf(float(live.get("access", 1.0)), 0.001)
@@ -1182,11 +1286,109 @@ static func _live_numbers(st: Dictionary, live: Dictionary) -> void:
 		st["usage"] = int(round(float(live.get("usage", 0.0))))
 
 
+static func _region_production_map(db: WorldDB) -> Dictionary:
+	if db == null:
+		return {}
+	var by_region: Dictionary = {}
+	var prov_regions: Dictionary = {}
+	if db.count(Provinces.TABLE) > 0:
+		Provinces.flush_values(db)
+		for v in db.all(Provinces.TABLE):
+			if str(v.get("kind", "")) != "settlement":
+				continue
+			var rid: String = str(v.get("region_id", ""))
+			if rid == "":
+				continue
+			var pv: Dictionary = Dictionary(v.get("production_value", {}))
+			if pv.is_empty():
+				continue
+			prov_regions[rid] = true
+			var acc: Dictionary = by_region.get(rid, {})
+			for g_k in pv:
+				var gv: float = float(pv[g_k])
+				if gv > 0.0:
+					var gs: String = str(g_k)
+					acc[gs] = float(acc.get(gs, 0.0)) + gv
+			by_region[rid] = acc
+	for r in db.all("regions"):
+		var rid: String = str(r.get("id", ""))
+		if rid == "" or prov_regions.has(rid):
+			continue
+		var rpv: Dictionary = Dictionary(r.get("production_value", {}))
+		if rpv.is_empty():
+			continue
+		var acc: Dictionary = {}
+		for g_k in rpv:
+			var gv: float = float(rpv[g_k])
+			if gv > 0.0:
+				acc[str(g_k)] = gv
+		if not acc.is_empty():
+			by_region[rid] = acc
+	return by_region
+
+
+static func _world_specialties(gd: GameData, db: WorldDB, by_region_opt: Dictionary = {}) -> Dictionary:
+	if gd == null or db == null:
+		return {}
+	var econ_cfg: Dictionary = gd.file(WorldEconomy.FILE)
+	if econ_cfg.is_empty() or not econ_cfg.has("goods"):
+		return {}
+	var by_region: Dictionary = by_region_opt if not by_region_opt.is_empty() else _region_production_map(db)
+	if by_region.is_empty():
+		return {}
+	return TradeGoods.specialties(econ_cfg, by_region, TradeGoods.unit_value_map(gd))
+
+
+static func _province_good_rows(gd: GameData, src_map: Dictionary, own_map: Dictionary, spec_map: Dictionary, own_only: bool) -> Array[Dictionary]:
+	var pairs: Array = []
+	for g_k in src_map:
+		var gv: float = float(src_map[g_k])
+		if gv <= 0.0:
+			continue
+		pairs.append([str(g_k), gv])
+	pairs.sort_custom(func(a: Array, b: Array) -> bool:
+		var va: float = float(a[1])
+		var vb: float = float(b[1])
+		if absf(va - vb) > 1e-9:
+			return va > vb
+		return str(a[0]) < str(b[0])
+	)
+	var out: Array[Dictionary] = []
+	for p in pairs:
+		var gid: String = str(p[0])
+		var val: float = float(p[1])
+		var own_v: float = val if own_only else float(own_map.get(gid, 0.0))
+		var wild_v: float = 0.0 if own_only else maxf(0.0, val - own_v)
+		var meta: Dictionary = _trade_good_meta(gd, gid)
+		var uval: float = maxf(1.0, float(meta.unit_value))
+		out.append({
+			"id": gid,
+			"name": str(meta.name),
+			"good_class": str(meta.good_class),
+			"kind": str(meta.kind),
+			"element": str(meta.element),
+			"rarity": int(meta.rarity),
+			"value": snappedf(val, 0.01),
+			"own_value": snappedf(own_v, 0.01),
+			"from_wilds": snappedf(wild_v, 0.01),
+			"unit_value": uval,
+			"units_est": snappedf(val / uval, 0.01),
+			"is_specialty": spec_map.has(gid),
+			"icon": str(meta.icon),
+			"class_icon": str(meta.class_icon),
+		})
+	return out
+
+
 ## The province window's view (design/ux/province-panel.md) for province [param province_id]: a copy of its record
-## plus region_name, holder_name (the region's great sect), lord_name (a minor sect seated in the province, Provinces
-## rule 2), place_ids ({continent id: session place id} for the places the player knows, the links) and art_order
-## (continent ids, seat first, to look for a painting). {} for an unknown id. A copy.
+## plus region_id, market_id, region_name, holder_name (the region's great sect), lord_name (a minor sect seated
+## in the province, Provinces rule 2), place_ids ({continent id: session place id} for the places the player knows,
+## the links), art_order (continent ids, seat first, to look for a painting), and rich named trade-good breakdowns
+## (main_good_item, main_good_item_name, main_good_icon, production_goods, own_goods, goods_by_class,
+## secondary_good_items). {} for an unknown id. A copy.
 static func province(s: GameSession, province_id: int) -> Dictionary:
+	if s == null or s.gd == null:
+		return {}
 	var shapes: Array = s.gd.file("world_provinces").get("provinces", [])
 	var shape: Dictionary = {}
 	if province_id >= 1 and province_id <= shapes.size() and int((shapes[province_id - 1] as Dictionary).get("id", -1)) == province_id:
@@ -1201,31 +1403,35 @@ static func province(s: GameSession, province_id: int) -> Dictionary:
 	var rec: Dictionary = shape.duplicate(true)
 	var live: Dictionary = s.db.get_record(Provinces.TABLE, Provinces.rid(province_id)) if s.db != null else {}
 	var region: Dictionary = {}
-	if not live.is_empty() and str(live.get("region_id", "")) != "":
-		region = s.db.get_record("regions", str(live.region_id))
-	if region.is_empty():
-		var want_reg: int = int(rec.get("region", 0))
-		for r in s.db.all("regions"):
-			if int(r.get("continent_id", -1)) == want_reg:
-				region = r
-				break
+	if s.db != null:
+		if not live.is_empty() and str(live.get("region_id", "")) != "":
+			region = s.db.get_record("regions", str(live.region_id))
+		if region.is_empty():
+			var want_reg: int = int(rec.get("region", 0))
+			for r in s.db.all("regions"):
+				if int(r.get("continent_id", -1)) == want_reg:
+					region = r
+					break
+	rec["region_id"] = str(region.get("id", "")) if not region.is_empty() else str(live.get("region_id", ""))
+	rec["market_id"] = WorldEconomy.market_of_region(s.db, region) if (s.db != null and not region.is_empty()) else ""
 	rec["region_name"] = str(region.get("name", ""))
 	var holder: String = str(region.get("holder", ""))
-	rec["holder_name"] = str(s.db.get_record("sects", holder).get("name", "")) if holder != "" else ""
+	rec["holder_name"] = str(s.db.get_record("sects", holder).get("name", "")) if (s.db != null and holder != "") else ""
 	var by_cid: Dictionary = {}
-	if not live.is_empty() and live.has("places"):
-		for pid in Array(live["places"]):
-			var p: Dictionary = s.db.get_record("places", str(pid))
-			if not p.is_empty():
+	if s.db != null:
+		if not live.is_empty() and live.has("places"):
+			for pid in Array(live["places"]):
+				var p: Dictionary = s.db.get_record("places", str(pid))
+				if not p.is_empty():
+					by_cid[int(p.get("continent_id", -1))] = p
+			var sp_id: String = str(live.get("seat_place", ""))
+			if sp_id != "":
+				var sp: Dictionary = s.db.get_record("places", sp_id)
+				if not sp.is_empty():
+					by_cid[int(sp.get("continent_id", -1))] = sp
+		else:
+			for p in s.db.all("places"):
 				by_cid[int(p.get("continent_id", -1))] = p
-		var sp_id: String = str(live.get("seat_place", ""))
-		if sp_id != "":
-			var sp: Dictionary = s.db.get_record("places", sp_id)
-			if not sp.is_empty():
-				by_cid[int(sp.get("continent_id", -1))] = sp
-	else:
-		for p in s.db.all("places"):
-			by_cid[int(p.get("continent_id", -1))] = p
 	var ids: Dictionary = {}
 	var order: Array = []
 	if rec.get("seat_place") != null:
@@ -1241,7 +1447,7 @@ static func province(s: GameSession, province_id: int) -> Dictionary:
 			continue
 		if _shown(s, p):
 			ids[str(cid)] = str(p.id)
-		if str(p.get("kind", "")) == "minor_seat" and str(p.get("sect_id", "")) != "" and str(rec.lord_name) == "":
+		if s.db != null and str(p.get("kind", "")) == "minor_seat" and str(p.get("sect_id", "")) != "" and str(rec.lord_name) == "":
 			rec["lord_name"] = str(s.db.get_record("sects", str(p.sect_id)).get("name", ""))
 	rec["place_ids"] = ids
 	rec["art_order"] = order
@@ -1265,7 +1471,39 @@ static func province(s: GameSession, province_id: int) -> Dictionary:
 		st["main_good"] = null if str(live.get("main_good", "")) == "" else str(live.main_good)
 		st["secondary_goods"] = Array(live.get("secondary_goods", [])).duplicate()
 		st["population"] = snappedf(float(live.get("population", 0.0)), 0.01)
-		_live_numbers(st, live)   # Stage 8: population, capacity, development, access, infrastructure, usage
+		_live_numbers(st, live, s.gd)   # Stage 8: population, capacity, development, main_good_item/icon, access, infra, usage
+		var spec_map: Dictionary = _world_specialties(s.gd, s.db)
+		var raw_prod: Dictionary = Dictionary(live.get("production_value", {}))
+		var raw_own: Dictionary = Dictionary(live.get("own_value", {}))
+		var eff_prod: Dictionary = raw_prod if not raw_prod.is_empty() else raw_own
+		var prod_goods: Array[Dictionary] = _province_good_rows(s.gd, eff_prod, raw_own, spec_map, false)
+		var own_goods: Array[Dictionary] = _province_good_rows(s.gd, raw_own, raw_own, spec_map, true)
+		var by_cls: Dictionary = {}
+		for row in prod_goods:
+			var gc: String = str(row.good_class)
+			if not by_cls.has(gc):
+				var bucket: Array[Dictionary] = []
+				by_cls[gc] = bucket
+			(by_cls[gc] as Array).append(row.duplicate(true))
+		var main_item_id: String = str(st.get("main_good_item", ""))
+		var sec_items: Array[Dictionary] = []
+		for row in prod_goods:
+			if str(row.id) == main_item_id:
+				continue
+			sec_items.append({
+				"id": str(row.id),
+				"name": str(row.name),
+				"good_class": str(row.good_class),
+				"value": float(row.value),
+				"icon": str(row.icon),
+				"is_specialty": bool(row.is_specialty),
+			})
+			if sec_items.size() >= 3:
+				break
+		st["production_goods"] = prod_goods
+		st["own_goods"] = own_goods
+		st["goods_by_class"] = by_cls
+		st["secondary_good_items"] = sec_items
 		# Stage 2: the live buildings with their states (the panel lists kind, name and level)
 		st["buildings"] = Array(live.get("buildings", [])).filter(func(b): return str(b.get("state", "")) != "cancelled").map(func(b):
 			return {"kind": str(b.kind), "name": str(ProvinceBuildings.kind(s.gd, str(b.kind)).get("name", b.kind)),
@@ -1280,7 +1518,763 @@ static func province(s: GameSession, province_id: int) -> Dictionary:
 		st["states"] = Array(live.get("states", ["normal"])).duplicate()
 		rec["stats"] = st
 		rec["orders"] = province_orders(s, province_id)   # Stage 8: what the player could fund here
+	else:
+		var st_empty: Dictionary = rec.get("stats", {})
+		_enrich_bake_good_fields(st_empty, s.gd)
+		var empty_prod: Array[Dictionary] = []
+		var empty_own: Array[Dictionary] = []
+		var empty_sec: Array[Dictionary] = []
+		st_empty["production_goods"] = empty_prod
+		st_empty["own_goods"] = empty_own
+		st_empty["goods_by_class"] = {}
+		st_empty["secondary_good_items"] = empty_sec
+		rec["stats"] = st_empty
 	return rec
+
+
+static func _good_crafting_uses(gd: GameData, good_id: String, kind: String, rarity: int, element: String) -> Array[String]:
+	var uses: Array[String] = []
+	if gd == null:
+		return uses
+	if kind == "herb":
+		var h: Dictionary = gd.herb(good_id)
+		var h_elems: Array = Array(h.get("elements", []))
+		if h_elems.is_empty() and element != "":
+			h_elems = [element]
+		var elem_matches: Array[String] = []
+		for r_v in gd.recipes():
+			if not (r_v is Dictionary):
+				continue
+			var r: Dictionary = r_v as Dictionary
+			var rname: String = str(r.get("name", r.get("id", "")))
+			var direct: bool = false
+			var by_el: bool = false
+			for ing_v in Array(r.get("ingredients", [])):
+				if not (ing_v is Dictionary):
+					continue
+				var ing: Dictionary = ing_v as Dictionary
+				if str(ing.get("herb", "")) == good_id or str(ing.get("usual", "")) == good_id:
+					direct = true
+				elif str(ing.get("element", "")) != "" and h_elems.has(str(ing.get("element", ""))):
+					by_el = true
+			if direct and not uses.has(rname):
+				uses.append(rname)
+			elif by_el and not elem_matches.has(rname):
+				elem_matches.append(rname)
+		if uses.is_empty():
+			for em in elem_matches:
+				uses.append(em)
+				if uses.size() >= 3:
+					break
+		if uses.is_empty():
+			uses.append("Alchemy")
+		return uses
+	if good_id == "linh_thach_khoang":
+		uses.append("Spirit Stone Smelting")
+		return uses
+	var ref_min: Array = Array(gd.file("crafting_refining").get("min_rarity", [1, 2, 3, 4, 4]))
+	var ref_max_t: int = 0
+	for i in ref_min.size():
+		if rarity >= int(ref_min[i]):
+			ref_max_t = i + 1
+	if ref_max_t == 1:
+		uses.append("Artifacts (T1)")
+	elif ref_max_t > 1:
+		uses.append("Artifacts (T1–T%d)" % ref_max_t)
+	var tal_min: Array = Array(gd.file("crafting_talismans").get("min_rarity", [1, 2, 3, 4, 4]))
+	var tal_max_t: int = 0
+	for i in tal_min.size():
+		if rarity >= int(tal_min[i]):
+			tal_max_t = i + 1
+	if tal_max_t == 1:
+		uses.append("Talismans (T1)")
+	elif tal_max_t > 1:
+		uses.append("Talismans (T1–T%d)" % tal_max_t)
+	if kind == "ore" and (good_id == "huyen_hoang_thach" or element == "tho"):
+		uses.append("Formations")
+	elif kind == "beast" and (good_id.contains("yeu_dan") or good_id == "yeu_hon_tinh"):
+		uses.append("Spirit Beasts & Insects")
+	elif kind == "special":
+		uses.append("High-Tier Catalysts")
+	return uses
+
+
+## Pure read-only snapshot of the Trade Goods & World Economy ledger (ADR-0006 deep copy, zero mutations,
+## safe on null or uninitialized sessions). Returns summary KPIs, all 36 catalogued raw trade goods with
+## global output/stock/pricing/top provinces/market prices/crafting uses, all active regional markets with
+## specialties/top goods/class prices/trade links, and raw class aggregates (herb1..3, ore1..2, beast1..2,
+## special1..2).
+static func economy_view(s: GameSession) -> Dictionary:
+	var empty_summary := {
+		"total_goods": 0,
+		"active_goods": 0,
+		"specialty_count": 0,
+		"market_count": 0,
+		"active_links": 0,
+		"world_output_lt": 0.0,
+		"world_stock_lt": 0.0,
+	}
+	if s == null:
+		var empty_goods: Array[Dictionary] = []
+		var empty_markets: Array[Dictionary] = []
+		var empty_classes: Array[Dictionary] = []
+		return {
+			"season": 0,
+			"year": 0,
+			"player_market_id": "",
+			"player_region_id": "",
+			"player_region_name": "",
+			"summary": empty_summary,
+			"goods": empty_goods,
+			"markets": empty_markets,
+			"classes": empty_classes,
+		}
+	var gd: GameData = s.gd
+	var db: WorldDB = s.db
+	var season_i: int = s.season
+	var year_i: int = s.year
+	var player_region_id: String = ""
+	var player_region_name: String = ""
+	var player_market_id: String = ""
+	if db != null and s.player != null and str(s.player.location_id) != "":
+		var pl_rec: Dictionary = db.get_record("places", str(s.player.location_id))
+		player_region_id = str(pl_rec.get("region_id", ""))
+		if player_region_id != "":
+			var pr_rec: Dictionary = db.get_record("regions", player_region_id)
+			player_region_name = str(pr_rec.get("name", ""))
+			player_market_id = WorldEconomy.market_of_region(db, pr_rec)
+	if gd == null:
+		var empty_goods2: Array[Dictionary] = []
+		var empty_markets2: Array[Dictionary] = []
+		var empty_classes2: Array[Dictionary] = []
+		return {
+			"season": season_i,
+			"year": year_i,
+			"player_market_id": player_market_id,
+			"player_region_id": player_region_id,
+			"player_region_name": player_region_name,
+			"summary": empty_summary,
+			"goods": empty_goods2,
+			"markets": empty_markets2,
+			"classes": empty_classes2,
+		}
+
+	# 1. Build the canonical catalogue of all 36 raw trade goods (11 herbs + 25 materials).
+	var catalog_ids: Array[String] = []
+	var catalog_set: Dictionary = {}
+	var catalog_meta: Dictionary = {}
+	for h_v in gd.herbs():
+		if not (h_v is Dictionary):
+			continue
+		var hid: String = str((h_v as Dictionary).get("id", ""))
+		if hid == "" or catalog_set.has(hid):
+			continue
+		catalog_set[hid] = true
+		catalog_ids.append(hid)
+		catalog_meta[hid] = _trade_good_meta(gd, hid)
+	for m_v in gd.materials():
+		if not (m_v is Dictionary):
+			continue
+		var mid_g: String = str((m_v as Dictionary).get("id", ""))
+		if mid_g == "" or catalog_set.has(mid_g):
+			continue
+		catalog_set[mid_g] = true
+		catalog_ids.append(mid_g)
+		catalog_meta[mid_g] = _trade_good_meta(gd, mid_g)
+
+	var kind_order := {"herb": 0, "ore": 1, "beast": 2, "special": 3}
+	catalog_ids.sort_custom(func(a: String, b: String) -> bool:
+		var ma: Dictionary = catalog_meta[a]
+		var mb: Dictionary = catalog_meta[b]
+		var ka: int = int(kind_order.get(str(ma.kind), 99))
+		var kb: int = int(kind_order.get(str(mb.kind), 99))
+		if ka != kb:
+			return ka < kb
+		var ra: int = int(ma.rarity)
+		var rb: int = int(mb.rarity)
+		if ra != rb:
+			return ra < rb
+		return a < b
+	)
+
+	var class_list: Array = WorldEconomy.class_ids(gd)
+	var econ_cfg: Dictionary = gd.file(WorldEconomy.FILE)
+	var uval_map: Dictionary = TradeGoods.unit_value_map(gd)
+
+	# 2. Index sects, regions, markets, provinces, production, and specialties from WorldDB.
+	var sect_names: Dictionary = {}
+	var reg_names: Dictionary = {}
+	var reg_holder_names: Dictionary = {}
+	var reg_to_market: Dictionary = {}
+	var market_recs: Array = []
+	var market_by_id: Dictionary = {}
+	var market_hub_rid: Dictionary = {}
+	var market_reg_name: Dictionary = {}
+	var market_holder_name: Dictionary = {}
+	var market_prov_count: Dictionary = {}
+	var market_settle_acc_sum: Dictionary = {}
+	var market_settle_acc_n: Dictionary = {}
+	var by_region: Dictionary = {}
+	var good_provs: Dictionary = {}   # gid -> Array[Dictionary]
+
+	if db != null:
+		for sec in db.all("sects"):
+			sect_names[str(sec.get("id", ""))] = str(sec.get("name", ""))
+		for reg in db.all("regions"):
+			var rid: String = str(reg.get("id", ""))
+			reg_names[rid] = str(reg.get("name", ""))
+			var h_id: String = str(reg.get("holder", ""))
+			reg_holder_names[rid] = str(sect_names.get(h_id, "")) if h_id != "" else ""
+		for m_rec in db.all(WorldEconomy.TABLE):
+			var mid_s: String = str(m_rec.get("id", ""))
+			if not mid_s.begins_with("mk:"):
+				continue
+			market_recs.append(m_rec)
+			market_by_id[mid_s] = m_rec
+		market_recs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.id) < str(b.id))
+		for m_rec in market_recs:
+			var mid_s: String = str(m_rec.id)
+			var m_sect: String = str(m_rec.get("sect_id", ""))
+			var h_name: String = str(sect_names.get(m_sect, ""))
+			market_holder_name[mid_s] = h_name
+			var m_regs: Dictionary = Dictionary(m_rec.get("regions", {}))
+			var hub_rid: String = ""
+			var hub_pid: String = str(m_rec.get("hub_place_id", ""))
+			if hub_pid != "":
+				hub_rid = str(db.get_record("places", hub_pid).get("region_id", ""))
+			if hub_rid == "" or (not m_regs.is_empty() and not m_regs.has(hub_rid)):
+				var rkeys: Array = m_regs.keys()
+				rkeys.sort()
+				hub_rid = str(rkeys[0]) if not rkeys.is_empty() else ""
+			market_hub_rid[mid_s] = hub_rid
+			var r_disp: String = str(reg_names.get(hub_rid, ""))
+			market_reg_name[mid_s] = r_disp if r_disp != "" else h_name
+			for rid_k in m_regs:
+				reg_to_market[str(rid_k)] = mid_s
+			market_prov_count[mid_s] = 0
+			market_settle_acc_sum[mid_s] = 0.0
+			market_settle_acc_n[mid_s] = 0
+
+		# Aggregate province production (settlements only for totals to prevent wild double-counting) and province metadata.
+		var prov_regions_populated: Dictionary = {}
+		if db.count(Provinces.TABLE) > 0:
+			Provinces.flush_values(db)
+			for v in db.all(Provinces.TABLE):
+				var rid: String = str(v.get("region_id", ""))
+				var mid_v: String = str(reg_to_market.get(rid, ""))
+				if mid_v != "":
+					market_prov_count[mid_v] = int(market_prov_count.get(mid_v, 0)) + 1
+				if str(v.get("kind", "")) != "settlement":
+					continue
+				if mid_v != "":
+					market_settle_acc_sum[mid_v] = float(market_settle_acc_sum.get(mid_v, 0.0)) + float(v.get("access", 1.0))
+					market_settle_acc_n[mid_v] = int(market_settle_acc_n.get(mid_v, 0)) + 1
+				var pv: Dictionary = Dictionary(v.get("production_value", {}))
+				if pv.is_empty():
+					continue
+				if rid != "":
+					prov_regions_populated[rid] = true
+				var main_g: String = _top_good_id(pv)
+				var vid_s: String = str(v.get("id", ""))
+				var pid_num: int = int(vid_s.substr(1)) if vid_s.begins_with("v") and vid_s.substr(1).is_valid_int() else 0
+				var pname: String = str(v.get("name", vid_s))
+				var rname: String = str(reg_names.get(rid, ""))
+				var hname: String = str(reg_holder_names.get(rid, ""))
+				var reg_acc: Dictionary = by_region.get(rid, {}) if rid != "" else {}
+				for g_k in pv:
+					var gid_s: String = str(g_k)
+					if not catalog_set.has(gid_s):
+						continue
+					var gv: float = float(pv[g_k])
+					if gv <= 0.0:
+						continue
+					if rid != "":
+						reg_acc[gid_s] = float(reg_acc.get(gid_s, 0.0)) + gv
+					if not good_provs.has(gid_s):
+						good_provs[gid_s] = []
+					(good_provs[gid_s] as Array).append({
+						"province_id": pid_num,
+						"name": pname,
+						"region_name": rname,
+						"holder_name": hname,
+						"value": gv,
+						"is_main_good": gid_s == main_g,
+					})
+				if rid != "":
+					by_region[rid] = reg_acc
+
+		# Fallback to region.production_value for regions without live settlement province production.
+		for reg in db.all("regions"):
+			var rid: String = str(reg.get("id", ""))
+			if rid == "" or prov_regions_populated.has(rid):
+				continue
+			var rpv: Dictionary = Dictionary(reg.get("production_value", {}))
+			if rpv.is_empty():
+				continue
+			var reg_acc: Dictionary = {}
+			for g_k in rpv:
+				var gid_s: String = str(g_k)
+				if not catalog_set.has(gid_s):
+					continue
+				var gv: float = float(rpv[g_k])
+				if gv > 0.0:
+					reg_acc[gid_s] = gv
+			if not reg_acc.is_empty():
+				by_region[rid] = reg_acc
+
+	var spec_map: Dictionary = _world_specialties(gd, db, by_region)
+
+	# 3. Per-good and per-market seasonal output & stock + per-(market, class) scarcity tables.
+	var good_world_out: Dictionary = {}
+	var good_producing_regs: Dictionary = {}
+	var market_good_out: Dictionary = {}
+	var market_total_out: Dictionary = {}
+	for m_rec in market_recs:
+		var mid_s: String = str(m_rec.id)
+		market_good_out[mid_s] = {}
+		market_total_out[mid_s] = 0.0
+	for rid in by_region:
+		var rmap: Dictionary = by_region[rid]
+		var mid_r: String = str(reg_to_market.get(rid, ""))
+		for gid_s in rmap:
+			var gv: float = float(rmap[gid_s])
+			if gv <= 0.0:
+				continue
+			good_world_out[gid_s] = float(good_world_out.get(gid_s, 0.0)) + gv
+			good_producing_regs[gid_s] = int(good_producing_regs.get(gid_s, 0)) + 1
+			if mid_r != "":
+				var mg_d: Dictionary = market_good_out[mid_r]
+				mg_d[gid_s] = float(mg_d.get(gid_s, 0.0)) + gv
+				market_total_out[mid_r] = float(market_total_out[mid_r]) + gv
+
+	var wsh_rec: Dictionary = db.get_record(WorldEconomy.TABLE, "mk_world_shares") if db != null else {}
+	var scarcity_by_mc: Dictionary = {}   # mid -> {cid -> {good -> sf}}
+	var good_world_stock: Dictionary = {}
+	var market_total_stock: Dictionary = {}
+	for m_rec in market_recs:
+		var mid_s: String = str(m_rec.id)
+		scarcity_by_mc[mid_s] = {}
+		var m_stock_tot: float = 0.0
+		var m_cls: Dictionary = Dictionary(m_rec.get("classes", {}))
+		for cid_k in m_cls:
+			var cid_s: String = str(cid_k)
+			var c_rec: Dictionary = Dictionary(m_cls[cid_k])
+			var c_pool: Dictionary = Dictionary(c_rec.get("pool", {}))
+			for g_k in c_pool:
+				var gid_s: String = str(g_k)
+				var sv: float = float(c_pool[g_k])
+				if sv > 0.0 and catalog_set.has(gid_s):
+					good_world_stock[gid_s] = float(good_world_stock.get(gid_s, 0.0)) + sv
+					m_stock_tot += sv
+			var wsh_c: Dictionary = Dictionary(wsh_rec.get(cid_s, {}))
+			if not wsh_c.is_empty() and econ_cfg.has("goods"):
+				scarcity_by_mc[mid_s][cid_s] = TradeGoods.scarcity(econ_cfg, c_pool, wsh_c, uval_map)
+			else:
+				scarcity_by_mc[mid_s][cid_s] = {}
+		market_total_stock[mid_s] = m_stock_tot
+
+	# 4. Build the 36 goods rows.
+	var player_market: Dictionary = market_by_id.get(player_market_id, {})
+	var player_reg_pi: Dictionary = Dictionary(db.get_record("regions", player_region_id).get("price_index", {})) if (db != null and player_region_id != "") else {}
+	var goods_out: Array[Dictionary] = []
+	var active_goods_n: int = 0
+	var spec_count_n: int = 0
+	var world_output_sum: float = 0.0
+	var world_stock_sum: float = 0.0
+	var class_out_sum: Dictionary = {}
+	var class_stock_sum: Dictionary = {}
+
+	for gid_s in catalog_ids:
+		var meta: Dictionary = catalog_meta[gid_s]
+		var cid_s: String = str(meta.good_class)
+		var uval: float = float(meta.unit_value)
+		var w_out: float = float(good_world_out.get(gid_s, 0.0))
+		var w_stk: float = float(good_world_stock.get(gid_s, 0.0))
+		world_output_sum += w_out
+		world_stock_sum += w_stk
+		class_out_sum[cid_s] = float(class_out_sum.get(cid_s, 0.0)) + w_out
+		class_stock_sum[cid_s] = float(class_stock_sum.get(cid_s, 0.0)) + w_stk
+		if w_out > 0.0 or w_stk > 0.0:
+			active_goods_n += 1
+		var is_spec: bool = spec_map.has(gid_s)
+		if is_spec:
+			spec_count_n += 1
+
+		# Market prices (markets where this good has stock or supply, sorted by unit_price asc).
+		var m_prices: Array[Dictionary] = []
+		var all_mult_sum: float = 0.0
+		var all_mult_n: int = 0
+		for m_rec in market_recs:
+			var mid_s: String = str(m_rec.id)
+			var m_cls: Dictionary = Dictionary(m_rec.get("classes", {}))
+			var c_rec: Dictionary = Dictionary(m_cls.get(cid_s, {}))
+			var cls_p: float = float(c_rec.get("p", 1.0))
+			var sf: float = float(Dictionary(scarcity_by_mc.get(mid_s, {}).get(cid_s, {})).get(gid_s, 1.0))
+			var p_mult: float = cls_p * sf
+			all_mult_sum += p_mult
+			all_mult_n += 1
+			var stk: float = float(Dictionary(c_rec.get("pool", {})).get(gid_s, 0.0))
+			var sup: float = float(Dictionary(market_good_out.get(mid_s, {})).get(gid_s, 0.0))
+			if stk > 0.0 or sup > 0.0:
+				m_prices.append({
+					"market_id": mid_s,
+					"region_id": str(market_hub_rid.get(mid_s, "")),
+					"region_name": str(market_reg_name.get(mid_s, "")),
+					"holder_name": str(market_holder_name.get(mid_s, "")),
+					"price_mult": snappedf(p_mult, 0.001),
+					"scarcity": snappedf(sf, 0.001),
+					"unit_price": snappedf(uval * p_mult, 0.1),
+					"stock": snappedf(stk, 0.1),
+					"supply": snappedf(sup, 0.1),
+				})
+		m_prices.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			var pa: float = float(a.unit_price)
+			var pb: float = float(b.unit_price)
+			if absf(pa - pb) > 1e-6:
+				return pa < pb
+			return str(a.market_id) < str(b.market_id)
+		)
+
+		var avg_mult: float = 1.0
+		if not m_prices.is_empty():
+			var mp_sum: float = 0.0
+			for mp in m_prices:
+				mp_sum += float(mp.price_mult)
+			avg_mult = mp_sum / float(m_prices.size())
+		elif all_mult_n > 0:
+			avg_mult = all_mult_sum / float(all_mult_n)
+
+		var local_cls_p: float = 1.0
+		var local_sf: float = 1.0
+		var local_stk: float = 0.0
+		if not player_market.is_empty():
+			var pc_rec: Dictionary = Dictionary(Dictionary(player_market.get("classes", {})).get(cid_s, {}))
+			local_cls_p = float(player_reg_pi.get(cid_s, float(pc_rec.get("p", 1.0))))
+			local_sf = float(Dictionary(scarcity_by_mc.get(player_market_id, {}).get(cid_s, {})).get(gid_s, 1.0))
+			local_stk = float(Dictionary(pc_rec.get("pool", {})).get(gid_s, 0.0))
+		var local_mult: float = local_cls_p * local_sf
+
+		var min_m := {"market_id": "", "region_name": "", "price_mult": 1.0, "unit_price": snappedf(uval, 0.1)}
+		var max_m := {"market_id": "", "region_name": "", "price_mult": 1.0, "unit_price": snappedf(uval, 0.1)}
+		if not m_prices.is_empty():
+			var lo_mp: Dictionary = m_prices[0]
+			var hi_mp: Dictionary = m_prices[m_prices.size() - 1]
+			min_m = {
+				"market_id": str(lo_mp.market_id),
+				"region_name": str(lo_mp.region_name),
+				"price_mult": float(lo_mp.price_mult),
+				"unit_price": float(lo_mp.unit_price),
+			}
+			max_m = {
+				"market_id": str(hi_mp.market_id),
+				"region_name": str(hi_mp.region_name),
+				"price_mult": float(hi_mp.price_mult),
+				"unit_price": float(hi_mp.unit_price),
+			}
+
+		var top_p: Array[Dictionary] = []
+		if good_provs.has(gid_s):
+			var raw_p: Array = good_provs[gid_s]
+			raw_p.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+				var va: float = float(a.value)
+				var vb: float = float(b.value)
+				if absf(va - vb) > 1e-9:
+					return va > vb
+				return int(a.province_id) < int(b.province_id)
+			)
+			for i in mini(6, raw_p.size()):
+				var pr: Dictionary = raw_p[i]
+				top_p.append({
+					"province_id": int(pr.province_id),
+					"name": str(pr.name),
+					"region_name": str(pr.region_name),
+					"holder_name": str(pr.holder_name),
+					"value": snappedf(float(pr.value), 0.1),
+					"is_main_good": bool(pr.is_main_good),
+				})
+
+		goods_out.append({
+			"id": gid_s,
+			"name": str(meta.name),
+			"kind": str(meta.kind),
+			"good_class": cid_s,
+			"element": str(meta.element),
+			"rarity": int(meta.rarity),
+			"unit_value": uval,
+			"weight": float(meta.weight),
+			"icon": str(meta.icon),
+			"class_icon": str(meta.class_icon),
+			"is_specialty": is_spec,
+			"producing_regions": int(good_producing_regs.get(gid_s, 0)),
+			"world_output": snappedf(w_out, 0.1),
+			"world_stock": snappedf(w_stk, 0.1),
+			"avg_price_mult": snappedf(avg_mult, 0.001),
+			"local_price_mult": snappedf(local_mult, 0.001),
+			"local_scarcity": snappedf(local_sf, 0.001),
+			"local_stock": snappedf(local_stk, 0.1),
+			"local_unit_price": snappedf(uval * local_mult, 0.1),
+			"min_market": min_m,
+			"max_market": max_m,
+			"top_provinces": top_p,
+			"market_prices": m_prices,
+			"used_in_crafts": _good_crafting_uses(gd, gid_s, str(meta.kind), int(meta.rarity), str(meta.element)),
+		})
+
+	# 5. Open trade links & non-double-counted directional flow estimates per link.
+	var open_links: Array = WorldEconomy.links(gd, db) if db != null else []
+	var links_by_market: Dictionary = {}
+	for m_rec in market_recs:
+		var empty_links: Array[Dictionary] = []
+		links_by_market[str(m_rec.id)] = empty_links
+	# Pre-index per-exporter open partner weights per class so total estimated flows never exceed actual exports.
+	var exp_weight_sum: Dictionary = {}   # "mid|cid" -> float
+	for l_v in open_links:
+		if not (l_v is Dictionary):
+			continue
+		var l: Dictionary = l_v as Dictionary
+		var aid: String = str(l.get("a", ""))
+		var bid: String = str(l.get("b", ""))
+		var ma: Dictionary = market_by_id.get(aid, {})
+		var mb: Dictionary = market_by_id.get(bid, {})
+		if ma.is_empty() or mb.is_empty():
+			continue
+		var ma_cls: Dictionary = Dictionary(ma.get("classes", {}))
+		var mb_cls: Dictionary = Dictionary(mb.get("classes", {}))
+		for cid_k in ma_cls:
+			if not mb_cls.has(cid_k):
+				continue
+			var ca: Dictionary = Dictionary(ma_cls[cid_k])
+			var cb: Dictionary = Dictionary(mb_cls[cid_k])
+			var pa: float = float(ca.get("p", 1.0))
+			var pb: float = float(cb.get("p", 1.0))
+			if pb > pa:
+				var w_ab: float = (pb - pa) * minf(float(ca.get("exp", 0.0)), float(cb.get("imp", 0.0)))
+				if w_ab > 0.0:
+					var wk: String = "%s|%s" % [aid, str(cid_k)]
+					exp_weight_sum[wk] = float(exp_weight_sum.get(wk, 0.0)) + w_ab
+			elif pa > pb:
+				var w_ba: float = (pa - pb) * minf(float(cb.get("exp", 0.0)), float(ca.get("imp", 0.0)))
+				if w_ba > 0.0:
+					var wk2: String = "%s|%s" % [bid, str(cid_k)]
+					exp_weight_sum[wk2] = float(exp_weight_sum.get(wk2, 0.0)) + w_ba
+
+	for l_v in open_links:
+		if not (l_v is Dictionary):
+			continue
+		var l: Dictionary = l_v as Dictionary
+		var aid: String = str(l.get("a", ""))
+		var bid: String = str(l.get("b", ""))
+		var ma: Dictionary = market_by_id.get(aid, {})
+		var mb: Dictionary = market_by_id.get(bid, {})
+		if ma.is_empty() or mb.is_empty():
+			continue
+		var ab_flow: float = 0.0
+		var ba_flow: float = 0.0
+		if l.has("flow_lt"):
+			ab_flow = float(l.get("flow_lt", 0.0))
+		else:
+			var ma_cls: Dictionary = Dictionary(ma.get("classes", {}))
+			var mb_cls: Dictionary = Dictionary(mb.get("classes", {}))
+			for cid_k in ma_cls:
+				if not mb_cls.has(cid_k):
+					continue
+				var ca: Dictionary = Dictionary(ma_cls[cid_k])
+				var cb: Dictionary = Dictionary(mb_cls[cid_k])
+				var pa: float = float(ca.get("p", 1.0))
+				var pb: float = float(cb.get("p", 1.0))
+				if pb > pa:
+					var a_exp: float = float(ca.get("exp", 0.0))
+					var w_ab: float = (pb - pa) * minf(a_exp, float(cb.get("imp", 0.0)))
+					var denom: float = float(exp_weight_sum.get("%s|%s" % [aid, str(cid_k)], 0.0))
+					if w_ab > 0.0 and denom > 0.0:
+						ab_flow += a_exp * (w_ab / denom) * pa
+				elif pa > pb:
+					var b_exp: float = float(cb.get("exp", 0.0))
+					var w_ba: float = (pa - pb) * minf(b_exp, float(ca.get("imp", 0.0)))
+					var denom2: float = float(exp_weight_sum.get("%s|%s" % [bid, str(cid_k)], 0.0))
+					if w_ba > 0.0 and denom2 > 0.0:
+						ba_flow += b_exp * (w_ba / denom2) * pb
+		var tot_flow: float = snappedf(ab_flow + ba_flow, 0.1)
+		var dir_a: String = "balanced"
+		var dir_b: String = "balanced"
+		if ab_flow > ba_flow * 1.1 and ab_flow > 0.0:
+			dir_a = "export"
+			dir_b = "import"
+		elif ba_flow > ab_flow * 1.1 and ba_flow > 0.0:
+			dir_a = "import"
+			dir_b = "export"
+		(links_by_market[aid] as Array).append({
+			"other_market_id": bid,
+			"other_region_name": str(market_reg_name.get(bid, "")),
+			"flow_lt": tot_flow,
+			"direction": dir_a,
+		})
+		(links_by_market[bid] as Array).append({
+			"other_market_id": aid,
+			"other_region_name": str(market_reg_name.get(aid, "")),
+			"flow_lt": tot_flow,
+			"direction": dir_b,
+		})
+
+	# 6. Build markets array sorted by total_output descending.
+	var markets_out: Array[Dictionary] = []
+	for m_rec in market_recs:
+		var mid_s: String = str(m_rec.id)
+		var m_regs: Dictionary = Dictionary(m_rec.get("regions", {}))
+		var m_cls: Dictionary = Dictionary(m_rec.get("classes", {}))
+		var cls_prices: Dictionary = {}
+		var p_sum: float = 0.0
+		var p_n: int = 0
+		for cid_k in m_cls:
+			var pv_c: float = float(Dictionary(m_cls[cid_k]).get("p", 1.0))
+			cls_prices[str(cid_k)] = snappedf(pv_c, 0.001)
+			p_sum += pv_c
+			p_n += 1
+		var avg_p: float = (p_sum / float(p_n)) if p_n > 0 else 1.0
+
+		var acc_sum: float = 0.0
+		var acc_n: int = 0
+		for rid_k in m_regs:
+			var rm: Dictionary = Dictionary(m_regs[rid_k])
+			if rm.has("acc"):
+				acc_sum += float(rm.get("acc", 1.0))
+				acc_n += 1
+		var avg_acc: float = 1.0
+		if acc_n > 0:
+			avg_acc = acc_sum / float(acc_n)
+		elif int(market_settle_acc_n.get(mid_s, 0)) > 0:
+			avg_acc = float(market_settle_acc_sum[mid_s]) / float(market_settle_acc_n[mid_s])
+
+		var m_specs: Array[Dictionary] = []
+		for gid_s in catalog_ids:
+			if not spec_map.has(gid_s):
+				continue
+			var spec_regs: Array = Array(spec_map[gid_s])
+			var belongs: bool = false
+			for s_rid in spec_regs:
+				if m_regs.has(str(s_rid)):
+					belongs = true
+					break
+			if belongs:
+				var meta: Dictionary = catalog_meta[gid_s]
+				m_specs.append({
+					"id": gid_s,
+					"name": str(meta.name),
+					"icon": str(meta.icon),
+					"good_class": str(meta.good_class),
+				})
+
+		var mg_d: Dictionary = Dictionary(market_good_out.get(mid_s, {}))
+		var mg_pairs: Array = []
+		for gid_s in mg_d:
+			var gv: float = float(mg_d[gid_s])
+			if gv > 0.0:
+				mg_pairs.append([str(gid_s), gv])
+		mg_pairs.sort_custom(func(a: Array, b: Array) -> bool:
+			var va: float = float(a[1])
+			var vb: float = float(b[1])
+			if absf(va - vb) > 1e-9:
+				return va > vb
+			return str(a[0]) < str(b[0])
+		)
+		var top_g: Array[Dictionary] = []
+		for i in mini(5, mg_pairs.size()):
+			var gid_s: String = str(mg_pairs[i][0])
+			var meta: Dictionary = catalog_meta[gid_s]
+			top_g.append({
+				"id": gid_s,
+				"name": str(meta.name),
+				"icon": str(meta.icon),
+				"good_class": str(meta.good_class),
+				"value": snappedf(float(mg_pairs[i][1]), 0.1),
+			})
+
+		var m_links: Array[Dictionary] = []
+		if links_by_market.has(mid_s):
+			m_links = links_by_market[mid_s]
+		m_links.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			var fa: float = float(a.flow_lt)
+			var fb: float = float(b.flow_lt)
+			if absf(fa - fb) > 1e-6:
+				return fa > fb
+			return str(a.other_market_id) < str(b.other_market_id)
+		)
+
+		markets_out.append({
+			"market_id": mid_s,
+			"region_id": str(market_hub_rid.get(mid_s, "")),
+			"region_name": str(market_reg_name.get(mid_s, "")),
+			"holder_name": str(market_holder_name.get(mid_s, "")),
+			"is_player_here": mid_s == player_market_id and player_market_id != "",
+			"avg_price_mult": snappedf(avg_p, 0.001),
+			"total_output": snappedf(float(market_total_out.get(mid_s, 0.0)), 0.1),
+			"total_stock": snappedf(float(market_total_stock.get(mid_s, 0.0)), 0.1),
+			"province_count": int(market_prov_count.get(mid_s, 0)),
+			"avg_access": snappedf(avg_acc, 0.001),
+			"specialties": m_specs,
+			"top_goods": top_g,
+			"class_prices": cls_prices,
+			"links": m_links,
+		})
+
+	markets_out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var oa: float = float(a.total_output)
+		var ob: float = float(b.total_output)
+		if absf(oa - ob) > 1e-6:
+			return oa > ob
+		return str(a.market_id) < str(b.market_id)
+	)
+
+	# 7. Build raw good class summaries (herb1..3, ore1..2, beast1..2, special1..2).
+	var classes_out: Array[Dictionary] = []
+	for cid_v in class_list:
+		var cid_s: String = str(cid_v)
+		var kind_s: String = WorldEconomy.kind_of_class(cid_s)
+		var band_str: String = cid_s.substr(kind_s.length())
+		var band_i: int = int(band_str) if band_str.is_valid_int() else 1
+		var cp_sum: float = 0.0
+		var cp_n: int = 0
+		for m_rec in market_recs:
+			var m_cls: Dictionary = Dictionary(m_rec.get("classes", {}))
+			if m_cls.has(cid_s):
+				cp_sum += float(Dictionary(m_cls[cid_s]).get("p", 1.0))
+				cp_n += 1
+		var avg_cp: float = (cp_sum / float(cp_n)) if cp_n > 0 else 1.0
+		var loc_cp: float = 1.0
+		if not player_market.is_empty():
+			var pc_rec: Dictionary = Dictionary(Dictionary(player_market.get("classes", {})).get(cid_s, {}))
+			loc_cp = float(player_reg_pi.get(cid_s, float(pc_rec.get("p", 1.0))))
+		var c_stk: float = float(class_stock_sum.get(cid_s, 0.0))
+		classes_out.append({
+			"id": cid_s,
+			"kind": kind_s,
+			"rarity_band": band_i,
+			"icon": _trade_good_class_icon(cid_s),
+			"world_output": snappedf(float(class_out_sum.get(cid_s, 0.0)), 0.1),
+			"world_stock": snappedf(c_stk, 0.1),
+			"avg_price_mult": snappedf(avg_cp, 0.001),
+			"local_price_mult": snappedf(loc_cp, 0.001),
+		})
+
+	return {
+		"season": season_i,
+		"year": year_i,
+		"player_market_id": player_market_id,
+		"player_region_id": player_region_id,
+		"player_region_name": player_region_name,
+		"summary": {
+			"total_goods": catalog_ids.size(),
+			"active_goods": active_goods_n,
+			"specialty_count": spec_count_n,
+			"market_count": markets_out.size(),
+			"active_links": open_links.size(),
+			"world_output_lt": snappedf(world_output_sum, 0.1),
+			"world_stock_lt": snappedf(world_stock_sum, 0.1),
+		},
+		"goods": goods_out,
+		"markets": markets_out,
+		"classes": classes_out,
+	}
 
 
 ## Formula J's price of home work [param id] at [param level] with the grade's surcharge (Cave Abode F3).
@@ -3642,6 +4636,52 @@ static func practice_fight(s: GameSession, person_id: String, fight_prep: Dictio
 			add_tech.call(str(ak))
 		for tk in c.techniques.keys():
 			add_tech.call(str(tk))
+		var c_sheet: StatSheet = player_sheet if c == s.player else foe_sheet
+		var stock_cap: int = Talismans.fight_stock_cap(c_sheet, s.gd)
+		var slotted_combat: Array = []
+		for raw_st in c.slotted_talismans:
+			if not (raw_st is Dictionary):
+				continue
+			var st: Dictionary = (raw_st as Dictionary).duplicate(true)
+			var tpl: String = str(st.get("template", ""))
+			if tpl == "":
+				continue
+			var t_tier: int = int(st.get("tier", 0))
+			var tdef: Dictionary = Talismans.def_of(s.gd, tpl)
+			var qty: int = Talismans.owned_talisman_qty(s.db, c.id, tpl, t_tier)
+			var uses: int = mini(maxi(0, qty), stock_cap)
+			st["name"] = str(tdef.get("name", tpl))
+			st["owned_qty"] = qty
+			st["uses_per_fight"] = uses
+			st["uses"] = uses
+			st["remaining"] = uses
+			st["category"] = str(tdef.get("category", "slotted_combat"))
+			st["element"] = str(tdef.get("element", ""))
+			slotted_combat.append(st)
+		var slotted_phu_bao: Dictionary = {}
+		if c.slotted_phu_bao is Dictionary and not c.slotted_phu_bao.is_empty():
+			var pb_id: String = str(c.slotted_phu_bao.get("item_id", ""))
+			var pb_rec: Dictionary = s.db.get_record("items", pb_id) if pb_id != "" else {}
+			if not pb_rec.is_empty():
+				var pb_tier: int = int(pb_rec.get("tier", 2))
+				var pb_charges: int = int(pb_rec.get("charges", 0))
+				var pb_armed: bool = bool(fight_prep.get("phu_bao_armed", s._fight_prep_talismans.get("phu_bao_armed", false))) if c == s.player else bool(pb_rec.get("blind_auto_arm", true))
+				slotted_phu_bao = {
+					"item_id": pb_id,
+					"name": str(pb_rec.get("name", "Talisman Treasure")),
+					"tier": pb_tier,
+					"owner_realm": c.realm_index,
+					"charges": pb_charges,
+					"start_charges": pb_charges,
+					"max_charges": int(pb_rec.get("max_charges", 3)),
+					"sealed_art_id": str(pb_rec.get("sealed_art_id", "")),
+					"sealed_element": str(pb_rec.get("sealed_element", "")),
+					"gap": maxi(0, pb_tier - c.realm_index),
+					"armed": pb_armed,
+					"blind_auto_arm": bool(c.slotted_phu_bao.get("blind_auto_arm", pb_rec.get("blind_auto_arm", true))),
+					"safety_latch_armed": pb_armed,
+					"guard_spec": Array(c.slotted_phu_bao.get("guard_spec", [])).duplicate(true),
+				}
 		return {"name": c.name, "realm": s.gd.realm_label(c.realm_index, c.stage), "roots": c.linh_can.describe(s.gd),
 			"roots_grade": roots_grade, "roots_list": roots_list, "sect_name": sect_name, "techniques": techniques,
 			"portrait": portrait_of(s, {"id": c.id, "cast_key": str(s.db.get_record("people", c.id).get("cast_key", "")), "gender": c.gender,
@@ -3652,6 +4692,7 @@ static func practice_fight(s: GameSession, person_id: String, fight_prep: Dictio
 			"wards": wards, "shields": shields, "body_shield": prof.body_shield, "block": prof.block,
 			"evade": prof.evade, "crit": prof.crit, "reserved": prof.reserved, "feeds": prof.feeds.duplicate(true),
 			"effects": prof.effects.map(func(e): return e.id), "effect_info": effect_info, "items": [],
+			"slotted_combat": slotted_combat, "slotted_phu_bao": slotted_phu_bao,
 			"sheet": {"ward_pts": prof.ward_pts, "ward_layer": prof.ward_layer, "drain": prof.drain, "resist": prof.resist.duplicate(),
 				"soul_res": prof.soul_res, "divine_sense": prof.divine_sense, "crit_mult": prof.crit_mult, "hregen": prof.hregen,
 				"healing": prof.healing, "power": str(s.power_of_person(c.id).get("text", ""))}}

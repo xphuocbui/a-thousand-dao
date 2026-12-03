@@ -1,11 +1,13 @@
 class_name FightChip
 extends Control
 ## A status chip on the fight screen (design/ux/interaction-patterns.md, Status chip; art bible 7.4, 7.6):
-## - When [member icon] is set: icon tile with polarity halo (round green buff / dashed red debuff), ↑/↓ pip, and a
-##   crisp near-black count backing plate (#0B0D10 at 90 %, 1 px #1E2227 border, #F4F1E8 tabular numerals, >= 11 px).
+## - When [member icon] is set: unobstructed icon tile (no circular border ring, no ↑/↓ arrow pip) at the top
+##   (`base_px x base_px`), with the count/stack numeral seated directly below the icon on a compact near-black
+##   backing plate (#0B0D10 at 90 %, 1 px #1E2227 border, #F4F1E8 12 px tabular numerals; zero overlap with icon).
 ## - When [member icon] is null: a compact horizontal pill badge with subtle elemental/semantic tint, readable label,
 ##   and a separate recessed count badge on the right (never cramming raw text into a 32x32 square). Display only.
 
+const COUNT_BAND_H := 16
 const PLATE_BG := Color(0.043, 0.051, 0.063, 0.90)   # #0B0D10 at 90% (art bible 7.6)
 const PLATE_EDGE := Color("#1E2227")
 const PLATE_TEXT := Color("#F4F1E8")
@@ -44,11 +46,12 @@ func _init() -> void:
 	focus_exited.connect(queue_redraw)
 
 
-## Sizes the chip: square [param base_px] when an icon is present, or a compact horizontal pill when un-iconed.
+## Sizes the chip: `(base_px, base_px + 16)` when an icon and count are present, `(base_px, base_px)` for a
+## count-less icon, or a compact horizontal pill when un-iconed.
 func fit_size(base_px: int = 32) -> void:
 	_base_px = base_px
 	if icon != null:
-		custom_minimum_size = Vector2(base_px, base_px)
+		custom_minimum_size = Vector2(base_px, base_px + COUNT_BAND_H) if count != "" else Vector2(base_px, base_px)
 		return
 	var font: Font = get_theme_default_font()
 	var label_txt: String = _pill_label()
@@ -56,8 +59,7 @@ func fit_size(base_px: int = 32) -> void:
 	var count_w: float = 0.0
 	if count != "":
 		count_w = (font.get_string_size(count, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x if font != null else float(count.length() * 7)) + 14.0
-	var pip_w: float = 12.0 if polarity in ["buff", "debuff"] else 0.0
-	var total_w: float = clampf(14.0 + pip_w + label_w + count_w, float(base_px) * 2.0, 152.0)
+	var total_w: float = clampf(14.0 + label_w + count_w, float(base_px) * 2.0, 152.0)
 	custom_minimum_size = Vector2(total_w, maxf(32.0, float(base_px)))
 
 
@@ -68,24 +70,32 @@ func _pill_label() -> String:
 	return s
 
 
+## Returns the unobstructed top destination rect for [member icon] (`_base_px x _base_px`, no inset).
+func _icon_rect(r: Rect2) -> Rect2:
+	var side: float = minf(float(_base_px), minf(r.size.x, r.size.y))
+	return Rect2(Vector2((r.size.x - side) * 0.5, 0.0), Vector2(side, side))
+
+
+## Returns the destination rect for the below-icon count backing plate (y = `_base_px + 1`, height 15, centered).
+func _count_plate_rect(font: Font) -> Rect2:
+	var fs: int = 12
+	var ts_x: float = font.get_string_size(count, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x if font != null else float(count.length() * 7)
+	var chip_w: float = size.x if size.x > 0.0 else float(_base_px)
+	var pw: float = clampf(ts_x + 8.0, 18.0, chip_w)
+	var ph: float = 15.0
+	var px: float = (chip_w - pw) * 0.5
+	var py: float = float(_base_px) + 1.0
+	return Rect2(Vector2(px, py), Vector2(pw, ph))
+
+
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	var font: Font = get_theme_default_font()
 	if icon != null:
-		draw_texture_rect(icon, r, false)
-		var buff_c: Color = CB_BUFF_COL if colourblind else BUFF_COL
-		var debuff_c: Color = CB_DEBUFF_COL if colourblind else DEBUFF_COL
-		match polarity:
-			"buff":
-				draw_arc(size * 0.5, size.x * 0.5 - 1.0, 0.0, TAU, 32, Color(buff_c, 0.95), 1.8 if colourblind else 1.5, true)
-				_pip(font, "↑", buff_c.lightened(0.35) if colourblind else buff_c)
-			"debuff":
-				for i in 12:   # dashed: the debuff halo's shape differs from the buff's (accessibility: never colour alone)
-					var a0: float = TAU * i / 12.0
-					draw_arc(size * 0.5, size.x * 0.5 - 1.0, a0, a0 + TAU / 24.0, 4, Color(debuff_c, 0.95), 2.0, true)
-				_pip(font, "↓", debuff_c.lightened(0.35) if colourblind else debuff_c)
+		# Draw icon cleanly unobstructed at the top (no circular border ring, no ↑/↓ arrow pip).
+		draw_texture_rect(icon, _icon_rect(r), false)
 		if count != "":
-			_draw_count_plate(font, Vector2(size.x - 1.0, size.y - 1.0))
+			_draw_count_plate_below(font)
 	else:
 		_draw_fallback_pill(font, r)
 	if has_focus():
@@ -112,12 +122,6 @@ func _draw_fallback_pill(font: Font, r: Rect2) -> void:
 	draw_style_box(pill, r)
 	var x: float = 6.0
 	var cy: float = (size.y + font.get_ascent(12) - font.get_descent(12)) * 0.5
-	if polarity == "buff":
-		draw_string(font, Vector2(x, cy), "↑", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, buff_c.lightened(0.35) if colourblind else BUFF_COL)
-		x += 11.0
-	elif polarity == "debuff":
-		draw_string(font, Vector2(x, cy), "↓", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, debuff_c.lightened(0.35) if colourblind else DEBUFF_COL)
-		x += 11.0
 	var right_reserve: float = 6.0
 	if count != "":
 		var cw: float = font.get_string_size(count, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
@@ -139,20 +143,14 @@ func _draw_fallback_pill(font: Font, r: Rect2) -> void:
 			draw_rect(Rect2(track.position, Vector2(fill_w, track.size.y)), progress_color)
 
 
-func _draw_count_plate(font: Font, anchor_br: Vector2) -> void:
+func _draw_count_plate_below(font: Font) -> void:
 	var fs: int = 12
+	var pr: Rect2 = _count_plate_rect(font)
+	draw_rect(pr, PLATE_BG)
+	draw_rect(pr, PLATE_EDGE, false, 1.0)
+	if font == null:
+		return
 	var ts: Vector2 = font.get_string_size(count, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
-	var pw: float = ts.x + 6.0
-	var ph: float = 15.0
-	var pr := Rect2(Vector2(maxf(0.0, anchor_br.x - pw), maxf(0.0, anchor_br.y - ph)), Vector2(pw, ph))
-	draw_rect(pr, PLATE_BG)
-	draw_rect(pr, PLATE_EDGE, false, 1.0)
-	var ty: float = pr.position.y + (ph + font.get_ascent(fs) - font.get_descent(fs)) * 0.5
-	draw_string(font, Vector2(pr.position.x + 3.0, ty), count, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, PLATE_TEXT)
-
-
-func _pip(font: Font, glyph: String, c: Color) -> void:
-	var pr := Rect2(Vector2(0, 0), Vector2(12, 14))
-	draw_rect(pr, PLATE_BG)
-	draw_rect(pr, PLATE_EDGE, false, 1.0)
-	draw_string(font, Vector2(2, 11), glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, c)
+	var tx: float = pr.position.x + (pr.size.x - ts.x) * 0.5
+	var ty: float = pr.position.y + (pr.size.y + font.get_ascent(fs) - font.get_descent(fs)) * 0.5
+	draw_string(font, Vector2(tx, ty), count, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, PLATE_TEXT)

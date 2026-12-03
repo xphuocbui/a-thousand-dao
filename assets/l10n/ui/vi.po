@@ -11022,3 +11022,216 @@ msgstr "◆ Có thể chọn Tinh Thông Đạo Cụm (còn {remaining} điểm 
 
 msgid "ui.dao_do.mastery.card_click_cluster"
 msgstr "Nhấn bất kỳ đạo văn nào trong cụm này để chọn Tinh Thông (còn {remaining} điểm)."
+
+msgid "ui.dyn.economy"
+msgstr "Kinh Tế"
+
+msgid "ui.dyn.world_economy"
+msgstr "Kinh Tế Thế Giới"
+
+msgid "ui.dyn.economy_ledger"
+msgstr "Sổ Kinh Tế"
+
+msgid "ui.dyn.trade_goods"
+msgstr "Thương Phẩm"
+
+msgid "ui.dyn.regional_markets"
+msgstr "Thị Trường Khu Vực"
+
+msgid "ui.dyn.also_known_for"
+msgstr "Còn nổi danh về:"
+
+msgid "ui.dyn.inspect_world_trade_good_prices_regional_markets_and_top_produce"
+msgstr "Xem giá thương phẩm toàn cõi, thị trường khu vực và các châu sản xuất chính."
+
+msgid "ui.dyn.inspect_regional_trade_good_prices_stocks_and_top_producers"
+msgstr "Xem giá thương phẩm khu vực, tồn kho và các châu sản xuất chính."
+
+msgid "ui.dyn.infra"
+msgstr "Hạ Tầng"
+
+msgid "ui.dyn.province_values"
+msgstr "Chỉ Số Châu"
+
+msgid "ui.dyn.this_province_record_is_unavailable"
+msgstr "Không có dữ liệu châu này."
+
+msgid "ui.dyn.works"
+msgstr "Công Trình"
+
+msgid "ui.economy.title_world"
+msgstr "Kinh Tế Thế Giới"
+
+msgid "ui.economy.title_ledger"
+msgstr "Sổ Kinh Tế"
+
+msgid "ui.economy.no_data"
+msgstr "Hiện chưa có dữ liệu kinh tế trực tiếp."
+
+msgid "ui.economy.tab.goods"
+msgstr "Thương Phẩm"
+
+msgid "ui.economy.tab.markets"
+msgstr "Thị Trường Khu Vực"
+
+msgid "ui.economy.tab.goods_count"
+msgstr "Thương Phẩm ({n})"
+
+msgid "ui.economy.tab.markets_count"
+msgstr "Thị Trường Khu Vực ({n})"
+
+msgid "ui.economy.summary.world_output"
+msgstr "SẢN LƯỢNG TOÀN CÕI"
+
+msgid "ui.economy.summary.goods_active"
+msgstr "{active} / {total} mặt hàng hoạt động"
+
+msgid "ui.economy.summary.markets_links"
+msgstr "THỊ TRƯỜNG & TUYẾN BUÔN"
+
+msgid "ui.economy.summary.markets_count"
+msgstr "{n} Thị Trường"
+
+msgid "ui.economy.summary.active_links"
+msgstr "{n} tuyến giao thương"
+
+msgid "ui.economy.summary.specialties"
+msgstr "ĐẶC SẢN"
+
+msgid "ui.economy.summary.specialties_active"
+msgstr "{n} Đang Có"
+
+msgid "ui.economy.summary.regional_signature"
+msgstr "Thương phẩm đặc hữu khu vực"
+
+msgid "ui.economy.summary.your_market"
+msgstr "THỊ TRƯỜNG HIỆN TẠI"
+
+msgid "ui.economy.summary.avg_index"
+msgstr "Chỉ số TB {pct}%"
+
+msgid "ui.economy.summary.unattached"
+msgstr "Chưa thuộc khu vực"
+
+msgid "ui.economy.filter.all"
+msgstr "Tất Cả"
+
+msgid "ui.economy.filter.herb"
+msgstr "Linh Thảo"
+
+msgid "ui.economy.filter.ore"
+msgstr "Khoáng Thạch"
+
+msgid "ui.economy.filter.beast"
+msgstr "Yêu Vật"
+
+msgid "ui.economy.filter.special"
+msgstr "Kỳ Vật"
+
+msgid "ui.economy.filter.specialties_only"
+msgstr "✦ Chỉ Đặc Sản"
+
+msgid "ui.economy.search_placeholder"
+msgstr "Tìm thương phẩm theo tên, mã, ngũ hành..."
+
+msgid "ui.economy.sort.prefix"
+msgstr "Sắp xếp: {label}"
+
+msgid "ui.economy.sort.output"
+msgstr "Sản Lượng"
+
+msgid "ui.economy.sort.local_price"
+msgstr "Giá Địa Phương %"
+
+msgid "ui.economy.sort.rarity"
+msgstr "Phẩm Cấp"
+
+msgid "ui.economy.sort.name"
+msgstr "Tên"
+
+msgid "ui.economy.ledger_heading"
+msgstr "Sổ Thương Phẩm ({n})"
+
+msgid "ui.economy.no_matches"
+msgstr "Không có thương phẩm phù hợp bộ lọc hiện tại."
+
+msgid "ui.economy.dossier.heading"
+msgstr "Hồ Sơ Thương Phẩm"
+
+msgid "ui.economy.dossier.empty"
+msgstr "Chọn một thương phẩm trong sổ để xem nguồn cung toàn cõi, giá thị trường và các châu sản xuất."
+
+msgid "ui.economy.dossier.specialty_badge"
+msgstr "✦ Đặc Sản"
+
+msgid "ui.economy.dossier.regional_specialty"
+msgstr "✦ Đặc Sản Khu Vực"
+
+msgid "ui.economy.dossier.world_output"
+msgstr "SẢN LƯỢNG TOÀN CÕI"
+
+msgid "ui.economy.dossier.world_stock"
+msgstr "TỒN KHO TOÀN CÕI"
+
+msgid "ui.economy.dossier.local_price"
+msgstr "GIÁ ĐỊA PHƯƠNG"
+
+msgid "ui.economy.dossier.arbitrage"
+msgstr "CHÊNH LỆCH GIÁ"
+
+msgid "ui.economy.dossier.top_provinces"
+msgstr "CÁC CHÂU SẢN XUẤT CHÍNH"
+
+msgid "ui.economy.dossier.main_good"
+msgstr "Sản Vật Chính"
+
+msgid "ui.economy.dossier.regional_prices"
+msgstr "GIÁ TẠI CÁC THỊ TRƯỜNG"
+
+msgid "ui.economy.dossier.col_market"
+msgstr "Thị Trường"
+
+msgid "ui.economy.dossier.col_index"
+msgstr "Chỉ Số"
+
+msgid "ui.economy.dossier.col_unit"
+msgstr "Đơn Giá"
+
+msgid "ui.economy.dossier.col_stock"
+msgstr "Tồn Kho"
+
+msgid "ui.economy.dossier.col_supply"
+msgstr "Nguồn Cung"
+
+msgid "ui.economy.dossier.crafting_uses"
+msgstr "CÔNG DỤNG CHẾ TÁC"
+
+msgid "ui.economy.dossier.general_commodity"
+msgstr "Thương phẩm thông dụng."
+
+msgid "ui.economy.markets.you_are_here"
+msgstr "Bạn đang ở đây"
+
+msgid "ui.economy.markets.top_produced"
+msgstr "THƯƠNG PHẨM CHỦ LỰC"
+
+msgid "ui.economy.markets.specialties"
+msgstr "ĐẶC SẢN KHU VỰC"
+
+msgid "ui.economy.markets.class_prices"
+msgstr "CHỈ SỐ GIÁ THEO NHÓM"
+
+msgid "ui.economy.markets.active_links"
+msgstr "TUYẾN GIAO THƯƠNG ({n})"
+
+msgid "ui.economy.markets.no_links"
+msgstr "Chưa có tuyến giao thương mở từ thị trường này."
+
+msgid "ui.economy.markets.export"
+msgstr "Xuất ↑"
+
+msgid "ui.economy.markets.import"
+msgstr "Nhập ↓"
+
+msgid "ui.economy.markets.balanced"
+msgstr "Cân bằng ←→"

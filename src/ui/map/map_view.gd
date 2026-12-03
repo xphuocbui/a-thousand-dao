@@ -182,10 +182,14 @@ var _alive: AliveLayer = null          # the alive layer: the shader's clock and
 var _alive_cfg: Dictionary = {}
 var _prov_names: Array = []   # [{name, at (tile), kind}] from the provinces file (v2)
 var _prov_name_by_id: Dictionary = {}   # province id -> name, for the hover
+var _prov_kind_by_id: Dictionary = {}   # province id -> "settlement" | "wilderness"
 var _prov_at: Dictionary = {}   # province id -> its inner point (tile), for the panel's map picture
 var _line_boxes: Dictionary = {}   # "bold" / "thin" / "prov" -> each line's bounding box in tiles (draw culling)
 var _prov_tint: ImageTexture = null   # the province map mode's colours (null: off)
 var _province_mode: String = MODE_TERRAIN
+var _prov_goods: Dictionary = {}      # province_id (int) -> {icon, good_id, class_id, name, kind}
+var _prov_goods_order: Array[int] = [] # pre-sorted province_ids (settlements & larger provinces first)
+static var _good_icon_cache: Dictionary = {}   # res:// path -> Texture2D or null
 var _prov_ids := PackedByteArray()   # u16 per tile: the province id (greybox.province_ids_file)
 var _selected_province: int = 0      # currently selected province id (0 when none)
 var _prov_bounds: Dictionary = {}    # province_id -> Rect2i tile bounds (precomputed on index load)
@@ -820,6 +824,10 @@ func _draw_map() -> void:
 			[1.1, Color(1.0, 0.969, 0.82, 0.75)],
 		])
 	draw_parts["borders"] = Time.get_ticks_usec() - t_b
+	if _province_mode == MODE_GOODS and not _prov_goods.is_empty():
+		var t_g: int = Time.get_ticks_usec()
+		_draw_province_goods()
+		draw_parts["goods_icons"] = Time.get_ticks_usec() - t_g
 	if w > 0.0 and not _hi.is_empty() and not terrain:
 		_draw_hi(w)
 	if w > 0.0 and _near != null and _place_art_on_map:
@@ -1750,13 +1758,16 @@ func _load_provinces(path: String) -> void:
 		return
 	_prov_names = []
 	_prov_name_by_id = {}
+	_prov_kind_by_id = {}
 	_prov_at = {}
 	for p in (parsed as Dictionary).get("provinces", []):
-		_prov_region[int(p.id)] = int(p.region)
+		var pid_i: int = int(p.id)
+		_prov_region[pid_i] = int(p.region)
+		_prov_kind_by_id[pid_i] = str(p.get("kind", ""))
 		if str(p.get("name", "")) != "":
-			_prov_name_by_id[int(p.id)] = str(p.name)
+			_prov_name_by_id[pid_i] = str(p.name)
 		if p.has("label_at"):
-			_prov_at[int(p.id)] = Vector2(float(p.label_at[0]), float(p.label_at[1])) + Vector2(0.5, 0.5)
+			_prov_at[pid_i] = Vector2(float(p.label_at[0]), float(p.label_at[1])) + Vector2(0.5, 0.5)
 		if str(p.get("name", "")) != "" and p.has("label_at"):   # the province names drawn at mid zoom
 			_prov_names.append({"name": str(p.name), "at": Vector2(float(p.label_at[0]), float(p.label_at[1])) + Vector2(0.5, 0.5),
 				"kind": str(p.get("kind", ""))})
@@ -2525,9 +2536,14 @@ func set_province_colours(colours: Dictionary, mode: String = MODE_TERRAIN) -> v
 	if colours.is_empty() or _prov_ids.is_empty():
 		_prov_tint = null
 		_province_mode = MODE_TERRAIN
+		_prov_goods.clear()
+		_prov_goods_order.clear()
 		queue_redraw()
 		return
 	_province_mode = mode
+	if mode != MODE_GOODS:
+		_prov_goods.clear()
+		_prov_goods_order.clear()
 	var w: int = _grid_size.x
 	var h: int = _grid_size.y
 	var data := PackedByteArray()
@@ -2542,6 +2558,173 @@ func set_province_colours(colours: Dictionary, mode: String = MODE_TERRAIN) -> v
 			data[i * 4 + 3] = c.a8
 	_prov_tint = ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, data))
 	queue_redraw()
+
+
+## Sets per-province trade-good icon metadata for EU5/Victoria 3 [constant MODE_GOODS] map mode:
+## [param goods_by_province] maps province_id (int) -> {"icon", "good_id", "class_id", "name", "kind"}.
+## Passing an empty dictionary clears the goods icon layer.
+func set_province_goods(goods_by_province: Dictionary) -> void:
+	_prov_goods.clear()
+	_prov_goods_order.clear()
+	if goods_by_province.is_empty():
+		queue_redraw()
+		return
+	for raw_k in goods_by_province:
+		var pid: int = int(raw_k)
+		var entry_v: Variant = goods_by_province[raw_k]
+		if pid <= 0 or not (entry_v is Dictionary):
+			continue
+		var d: Dictionary = entry_v as Dictionary
+		var icon_p: String = str(d.get("icon", ""))
+		var cls_s: String = str(d.get("class_id", ""))
+		if icon_p == "" and cls_s != "":
+			icon_p = "res://assets/icons/trade_goods/class_%s.png" % cls_s
+		if icon_p == "":
+			continue
+		_prov_goods[pid] = {
+			"icon": icon_p,
+			"good_id": str(d.get("good_id", "")),
+			"class_id": cls_s,
+			"name": str(d.get("name", "")),
+			"kind": str(d.get("kind", _prov_kind_by_id.get(pid, ""))),
+		}
+		_prov_goods_order.append(pid)
+	# Settlement provinces & larger provinces draw first so decluttering reveals capitals first at far zoom.
+	_prov_goods_order.sort_custom(func(a: int, b: int) -> bool:
+		var sa: bool = str((_prov_goods[a] as Dictionary).get("kind", "")) == "settlement"
+		var sb: bool = str((_prov_goods[b] as Dictionary).get("kind", "")) == "settlement"
+		if sa != sb:
+			return sa
+		var ba: Rect2i = _prov_bounds.get(a, Rect2i(0, 0, 1, 1))
+		var bb: Rect2i = _prov_bounds.get(b, Rect2i(0, 0, 1, 1))
+		var area_a: int = ba.size.x * ba.size.y
+		var area_b: int = bb.size.x * bb.size.y
+		if area_a != area_b:
+			return area_a > area_b
+		return a < b
+	)
+	queue_redraw()
+
+
+## Shallow copy of active per-province goods icon entries (for tests and inspection).
+func province_goods() -> Dictionary:
+	return _prov_goods.duplicate()
+
+
+## Resolves a backgroundless trade-good PNG texture via ResourceLoader with an unimported-PNG Image.load_from_file fallback.
+static func good_icon_texture(path: String) -> Texture2D:
+	if path == "":
+		return null
+	if _good_icon_cache.has(path):
+		return _good_icon_cache[path] as Texture2D
+	var tex: Texture2D = null
+	if ResourceLoader.exists(path):
+		tex = load(path) as Texture2D
+	else:
+		var abs_p: String = ProjectSettings.globalize_path(path)
+		if abs_p != "":
+			var dir := DirAccess.open(abs_p.get_base_dir())
+			if dir != null and dir.file_exists(abs_p.get_file()):
+				var img := Image.load_from_file(abs_p)
+				if img != null and not img.is_empty():
+					img.generate_mipmaps()
+					tex = ImageTexture.create_from_image(img)
+	_good_icon_cache[path] = tex
+	return tex
+
+
+## Computes the decluttered screen-space draw plan for trade-good cutout icons in [constant MODE_GOODS].
+func goods_icon_draw_plan() -> Array[Dictionary]:
+	var plan: Array[Dictionary] = []
+	if _province_mode != MODE_GOODS or _prov_goods_order.is_empty():
+		return plan
+	var sc: float = tile_scale()
+	var org: Vector2 = _origin()
+	var view_rect := Rect2(Vector2(-48.0, -48.0), size + Vector2(96.0, 96.0))
+	var cell_px: float = 40.0
+	var grid_taken: Dictionary = {}   # Vector2i -> Array[Rect2]
+	var base_px: float = clampf(sc * 3.4, 16.0, 36.0)
+	for pid in _prov_goods_order:
+		var entry: Dictionary = _prov_goods[pid] as Dictionary
+		var at_tile: Vector2 = Vector2(-1.0, -1.0)
+		if _prov_at.has(pid):
+			at_tile = _prov_at[pid] as Vector2
+		elif _prov_bounds.has(pid):
+			var b0: Rect2i = _prov_bounds[pid] as Rect2i
+			at_tile = Vector2(float(b0.position.x) + float(b0.size.x) * 0.5, float(b0.position.y) + float(b0.size.y) * 0.5)
+		if at_tile.x < 0.0:
+			continue
+		var center: Vector2 = org + at_tile * sc
+		if size.x > 0.0 and size.y > 0.0 and not view_rect.has_point(center):
+			continue
+		var is_settle: bool = str(entry.get("kind", "")) == "settlement"
+		var prov_span_px: float = 0.0
+		if _prov_bounds.has(pid):
+			var pb: Rect2i = _prov_bounds[pid] as Rect2i
+			prov_span_px = minf(float(pb.size.x), float(pb.size.y)) * sc
+		# Skip tiny wilderness provinces when zoomed far out; zooming in reveals every province smoothly.
+		if prov_span_px > 0.0:
+			var min_span: float = 10.0 if is_settle else (16.0 if sc < 6.0 else 11.0)
+			if prov_span_px < min_span:
+				continue
+		var icon_px: float = base_px
+		if prov_span_px > 0.0:
+			icon_px = clampf(minf(base_px, prov_span_px * 0.78), 16.0, 36.0)
+		if is_settle:
+			icon_px = minf(36.0, icon_px * 1.06)
+		var dst := Rect2(center - Vector2(icon_px, icon_px) * 0.5, Vector2(icon_px, icon_px))
+		var hit_box := dst.grow(3.0)
+		# Screen-space spatial-hash collision check to prevent icon pile-ups when zoomed out.
+		var x0: int = int(floor(hit_box.position.x / cell_px))
+		var x1: int = int(floor(hit_box.end.x / cell_px))
+		var y0: int = int(floor(hit_box.position.y / cell_px))
+		var y1: int = int(floor(hit_box.end.y / cell_px))
+		var overlaps: bool = false
+		for gx in range(x0, x1 + 1):
+			for gy in range(y0, y1 + 1):
+				var bucket_k := Vector2i(gx, gy)
+				if not grid_taken.has(bucket_k):
+					continue
+				for r_prev in Array(grid_taken[bucket_k]):
+					if (r_prev as Rect2).intersects(hit_box):
+						overlaps = true
+						break
+				if overlaps:
+					break
+			if overlaps:
+				break
+		if overlaps:
+			continue
+		var tex: Texture2D = good_icon_texture(str(entry.get("icon", "")))
+		if tex == null:
+			var cls_s: String = str(entry.get("class_id", ""))
+			if cls_s != "":
+				tex = good_icon_texture("res://assets/icons/trade_goods/class_%s.png" % cls_s)
+		if tex == null:
+			continue
+		for gx in range(x0, x1 + 1):
+			for gy in range(y0, y1 + 1):
+				var bucket_k := Vector2i(gx, gy)
+				if not grid_taken.has(bucket_k):
+					grid_taken[bucket_k] = []
+				(grid_taken[bucket_k] as Array).append(hit_box)
+		plan.append({
+			"province_id": pid,
+			"rect": dst,
+			"tex": tex,
+			"good_id": str(entry.get("good_id", "")),
+			"icon": str(entry.get("icon", "")),
+		})
+	return plan
+
+
+## Stamps each province's backgroundless trade-good cutout icon with a subtle dark drop-shadow in [constant MODE_GOODS].
+func _draw_province_goods() -> void:
+	for item in goods_icon_draw_plan():
+		var tex: Texture2D = item["tex"] as Texture2D
+		var dst: Rect2 = item["rect"] as Rect2
+		draw_texture_rect(tex, Rect2(dst.position + Vector2(1.0, 1.5), dst.size), false, Color(0.06, 0.04, 0.02, 0.55))
+		draw_texture_rect(tex, dst, false, Color(1.0, 1.0, 1.0, 0.96))
 
 
 ## The province's own piece of the painted map, for the province panel when none of its places has a painting

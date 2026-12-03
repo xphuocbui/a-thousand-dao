@@ -301,7 +301,7 @@ func test_effect_chip_3_tier_resolver_override_autoprobe_and_parent_art_fallback
 	var fc: FightChip = status_flow.get_child(0) as FightChip
 	assert_true(fc.icon != null, "rendered FightChip for Seed Sow 2 carries painted icon")
 	assert_eq(fc.count, "2")
-	assert_eq(fc.custom_minimum_size, Vector2(32, 32), "iconed Seed Sow chip renders as square 32x32 tile instead of text-only pill")
+	assert_eq(fc.custom_minimum_size, Vector2(32, 48), "iconed Seed Sow chip renders as 32x48 icon+below-count tile instead of text-only pill")
 	# Tier 1: ui_hud.json fight_screen.effect_icons override beats Tier 3 art_icon
 	var garden_chip: Dictionary = fs._effect_chip("B", "eff:Spirit Garden", 1, null)
 	assert_true(garden_chip.icon != null)

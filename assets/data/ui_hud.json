@@ -430,7 +430,8 @@
       "ice": "#C8F8FF",
       "thunder": "#B060FF",
       "wind": "#B5F5E0",
-      "lightning": "#B060FF"
+      "lightning": "#B060FF",
+      "dark": "#9B59E0"
     },
     "item_slots": 2,
     "status_icons": {

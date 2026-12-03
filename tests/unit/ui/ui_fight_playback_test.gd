@@ -86,7 +86,10 @@ func test_uniconed_fight_chip_sizes_as_readable_pill() -> void:
 	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
 	chip.icon = ImageTexture.create_from_image(img)
 	chip.fit_size(32)
-	assert_eq(chip.custom_minimum_size, Vector2(32, 32), "iconed chip stays a 32x32 square")
+	assert_eq(chip.custom_minimum_size, Vector2(32, 48), "iconed chip with count reserves 16px count band below the 32x32 icon")
+	chip.count = ""
+	chip.fit_size(32)
+	assert_eq(chip.custom_minimum_size, Vector2(32, 32), "iconed chip without count stays a 32x32 square")
 
 
 func test_formation_board_feed_labels_stay_within_bounds_and_separate_at_720p() -> void:

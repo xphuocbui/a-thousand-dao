@@ -273,7 +273,7 @@ func refresh() -> void:
 	var e: Dictionary = _history[_at]
 	var w: GameWindow = _windows[e.kind]
 	var y: int = w.scroll.scroll_vertical
-	if _show(str(e.kind), str(e.subject), ""):
+	if _show(str(e.kind), str(e.subject), "", true):
 		_restore_scroll.call_deferred(w, y)
 
 
@@ -378,13 +378,15 @@ func _step() -> void:
 		current().focus_later(f)
 
 
-func _show(kind: String, subject: String, section: String) -> bool:
+func _show(kind: String, subject: String, section: String, is_refresh: bool = false) -> bool:
 	var v: Dictionary = reader.call(kind, subject)
 	if v.is_empty():
 		return false
 	for k in _windows:
 		(_windows[k] as Control).visible = k == kind
 	var w: GameWindow = _windows[kind]
+	if not is_refresh and (subject != "" or section != "") and w.has_method("set_pending_focus"):
+		w.call("set_pending_focus", subject, section)
 	w.show_view(v, section, bool(is_locked.call()))
 	_apply_window_width(w)
 	_title.text = w.window_title(v)
@@ -403,7 +405,8 @@ func sync_width() -> void:
 func _apply_window_width(w: GameWindow) -> void:
 	if w == null:
 		return
-	var base_share: float = float(widths.get(w.kind(), default_share))
+	var fallback_share: float = 0.68 if w.kind() == "economy" else default_share
+	var base_share: float = float(widths.get(w.kind(), fallback_share))
 	if w.has_method("desired_width_px"):
 		var vp_w: float = get_viewport_rect().size.x if is_inside_tree() else 1920.0
 		if vp_w < 480.0:
