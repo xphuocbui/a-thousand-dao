@@ -119,6 +119,7 @@ func test_sect_income_follows_formula_i() -> void:
 func test_stone_cultivation_follows_formula_j() -> void:
 	# a Core Formation NPC (rate 200, reserve 1,200) with 3,000 stones; basket 50
 	var cfg := _cfg()
+	cfg.money.s_spend = 0.3   # the GDD worked example's s_spend (the shipped s_spend is tuned to the continent)
 	var sp := EconomyRules.npc_spend(cfg, 2, 3000.0, 50.0)
 	assert_eq(sp.basket_spend, 50.0, "the basket first")
 	assert_eq(sp.fill, 1.0, "a full basket")

@@ -27,6 +27,15 @@ const MAX_TURNS := 14000
 ## Brews the plant plan keeps planted ahead.
 const CFG_RECIPES := 4
 const VALID_POLICIES := ["competent", "bare", "ceiling"]
+const HERB_FIT_RELOCATE_MIN := 0.45
+const PERK_PRIORITY := [
+	"dao_cot", "to_truyen_linh_dien", "dan_tam", "co_ngoc_tan_hon",
+	"tho_nguyen", "linh_can_thuan_tinh", "bat_diet_dao_tam", "thien_do_ky_duyen",
+]
+const WAY_CATEGORY_WEIGHTS := {
+	"life": 15.0, "craft": 14.0, "heaven": 12.0, "element": 10.0,
+	"defense": 8.0, "soul": 6.0, "arms": 5.0, "arts": 5.0, "rules": 4.0, "companion": 3.0,
+}
 
 
 func _init() -> void:
@@ -171,6 +180,14 @@ class Runner extends RefCounted:
 			"bt_attempts": 0, "crafts": 0, "trips": 0, "max_lt": 0, "target": "",
 			"next_trip_year": 0, "pill_sources": [], "builds": 0, "refines": 0,
 			"turn": 0, "use": {}, "odds": {}, "first_lines": {}, "unreachable": {},
+			"perk_picks": 0, "way_glimpses": 0, "relocations": 0,
+			"mastery_picks": 0, "way_nodes": 0, "talismans_drawn": 0,
+			"gp_pledges": 0, "gp_pledged_lt": 0, "gp_accesses": 0,
+			"auctions_entered": 0, "auction_bids": 0, "auction_wins": 0,
+			"companions_bought": 0, "beasts_hatched": 0,
+			"relocate_target": "", "next_relocate_year": 0, "next_gp_pledge_year": 0,
+			"next_talisman_year": 0, "next_companion_buy_year": 0, "next_hatch_year": 0,
+			"auctions_done": {},
 		}
 
 
@@ -231,9 +248,34 @@ class Runner extends RefCounted:
 		return st
 
 
-	## Executes one autoplay decision turn (handling mercy, events, breakthrough, and policy actions).
+	## Executes one autoplay decision turn (handling blocking modals, breakthrough, and policy actions).
 	func step(s: GameSession, st: Dictionary) -> void:
 		var c: Character = s.player
+		if not s.pending_perk_offer.is_empty():
+			st["perk_picks"] = int(st.get("perk_picks", 0)) + 1
+			st.use["perk_pick"] = int(st.use.get("perk_pick", 0)) + 1
+			var chosen_perk: String = _pick_best_perk(s)
+			var pr: Dictionary = s.commit_perk(chosen_perk)
+			if not bool(pr.get("ok", false)) and not s.pending_perk_offer.is_empty():
+				for raw_p in s.pending_perk_offer:
+					var pid: String = str(raw_p)
+					if pid != chosen_perk and bool(s.commit_perk(pid).get("ok", false)):
+						break
+			return
+		if s.has_pending_way_glimpse():
+			st["way_glimpses"] = int(st.get("way_glimpses", 0)) + 1
+			st.use["way_glimpse"] = int(st.use.get("way_glimpse", 0)) + 1
+			var chosen_way: String = _pick_best_way(s)
+			var wr: Dictionary = s.way_pick_glimpse(chosen_way)
+			if not bool(wr.get("ok", false)) and s.has_pending_way_glimpse():
+				var offer: Array = Array(s.pending_way_glimpse.get("offer", []))
+				for raw_w in offer:
+					var wid: String = str(raw_w)
+					if wid != chosen_way and bool(s.way_pick_glimpse(wid).get("ok", false)):
+						break
+				if s.has_pending_way_glimpse():
+					s.way_pick_glimpse("")
+			return
 		if s.has_pending_mercy():
 			st["mercy_events"] = int(st.get("mercy_events", 0)) + 1
 			st.use["mercy"] = int(st.use.get("mercy", 0)) + 1
@@ -256,7 +298,7 @@ class Runner extends RefCounted:
 			return
 		if breakthrough_if_ready(s, st):
 			return
-		spend_points(s)
+		spend_points(s, st)
 		if maybe_technique(s, st):
 			return
 		st.turn = int(st.turn) + 1
@@ -266,11 +308,14 @@ class Runner extends RefCounted:
 			travel_step(s, st)
 			return
 		var pl: Dictionary = plan(s)
+		if maybe_relocate_home(s, st, pl):
+			return
 		if gather(s, st, pl):
 			return
 		if c.location_id == c.home_id:
 			if tend_field(s, pl):
 				return
+			at_market_shop(s, st, pl)
 		elif not at_market_shop(s, st, pl) and not (bool(st.get("working", false)) and Advisor.can_work_here(s)):
 			st.target = c.home_id
 			return
@@ -595,8 +640,65 @@ class Runner extends RefCounted:
 		return false
 
 
-	func spend_points(s: GameSession) -> void:
+	## Picks the highest-value offered Destiny Perk (honoring explicit [member perk_id] if offered).
+	func _pick_best_perk(s: GameSession) -> String:
+		var offers: Array = s.pending_perk_offer
+		if offers.is_empty():
+			return ""
+		if perk_id != "" and offers.has(perk_id):
+			return perk_id
+		for pref in PERK_PRIORITY:
+			if offers.has(pref):
+				return pref
+		var best_id: String = str(offers[0])
+		var best_sc: float = -INF
+		for raw_pid in offers:
+			var pid: String = str(raw_pid)
+			var pdef: Dictionary = ProgressionEdges.perk(gd, pid)
+			var sc: float = 0.0
+			for fx in pdef.get("effects", []):
+				if fx is Dictionary:
+					sc += float(TREE_WEIGHTS.get(str((fx as Dictionary).get("stat", "")), 0.5)) * float((fx as Dictionary).get("value", 0.0))
+			if sc > best_sc:
+				best_sc = sc
+				best_id = pid
+		return best_id
+
+
+	## Picks a compatible offered Way for a pending Way Glimpse (or "" to decline at Way cap).
+	func _pick_best_way(s: GameSession) -> String:
 		var c: Character = s.player
+		if c.ways_unlocked.size() >= DaoWay.max_ways(c, gd):
+			return ""
+		var offer: Array = Array(s.pending_way_glimpse.get("offer", []))
+		if offer.is_empty():
+			return ""
+		var best_wid: String = ""
+		var best_sc: float = -INF
+		for raw_wid in offer:
+			var wid: String = str(raw_wid)
+			if wid == "" or c.ways_unlocked.has(wid):
+				continue
+			var w: Dictionary = DaoWay.way(gd, wid)
+			if w.is_empty():
+				continue
+			var sc: float = 100.0 if DaoWay.meets_requirement(c, gd, w) else 0.0
+			sc += float(WAY_CATEGORY_WEIGHTS.get(str(w.get("category", "")), 4.0))
+			var req_v: Variant = w.get("req", null)
+			if req_v is Dictionary and c.linh_can != null:
+				var els_v: Variant = (req_v as Dictionary).get("elements", null)
+				if els_v is Dictionary:
+					for ek in (els_v as Dictionary):
+						sc += c.linh_can.purity(str(ek)) * 0.1
+			if sc > best_sc:
+				best_sc = sc
+				best_wid = wid
+		return best_wid
+
+
+	func spend_points(s: GameSession, st: Dictionary = {}) -> void:
+		var c: Character = s.player
+		_spend_way_points(s, st)
 		while c.tree_points > 0:
 			var best: int = -1
 			var best_score: float = -INF
@@ -610,7 +712,121 @@ class Runner extends RefCounted:
 					best_score = sc
 					best = nid
 			if best == -1 or not s.tree_allocate(best, false).ok:
-				return
+				break
+		_spend_mastery_points(s, st)
+
+
+	## Allocates available Đạo Đồ Cluster Mastery points on unlocked non-keystone clusters.
+	func _spend_mastery_points(s: GameSession, st: Dictionary) -> void:
+		var c: Character = s.player
+		var unspent: int = DaoDoMastery.points_unspent(c, gd)
+		if unspent <= 0:
+			return
+		var unlocked: Array[int] = DaoDoMastery.unlocked_clusters(c, tree)
+		if unlocked.is_empty():
+			return
+		var taken: Dictionary = DaoDoMastery.taken_mastery_ids(c)
+		var picks: Array = []
+		var sim_masteries: Dictionary = c.dao_do_masteries.duplicate(true)
+		for cid in unlocked:
+			if picks.size() >= unspent:
+				break
+			var ckey: String = str(cid)
+			if sim_masteries.has(ckey):
+				continue
+			var gid: String = DaoDoMastery.cluster_group(tree, cid)
+			if gid == "":
+				continue
+			var opts: Array = DaoDoMastery.group_options(gd, gid)
+			var best_mid: String = ""
+			var best_sc: float = -INF
+			for raw_opt in opts:
+				if not (raw_opt is Dictionary):
+					continue
+				var opt: Dictionary = raw_opt as Dictionary
+				var mid: String = str(opt.get("id", ""))
+				if mid == "" or taken.has(mid):
+					continue
+				if not bool(DaoDoMastery.can_allocate(c, gd, tree, cid, mid, sim_masteries).get("ok", false)):
+					continue
+				var sc: float = 0.0
+				for m in opt.get("mods", []):
+					if m is Dictionary:
+						sc += float(TREE_WEIGHTS.get(str((m as Dictionary).get("stat", "")), 0.3)) * float((m as Dictionary).get("value", 0.0))
+				if sc > best_sc:
+					best_sc = sc
+					best_mid = mid
+			if best_mid != "":
+				picks.append({"cluster_id": cid, "mastery_id": best_mid})
+				taken[best_mid] = cid
+				sim_masteries[ckey] = best_mid
+		if picks.is_empty():
+			return
+		var mr: Dictionary = s.tree_mastery_apply(picks)
+		if bool(mr.get("ok", false)):
+			var n_applied: int = Array(mr.get("applied", [])).size()
+			if not st.is_empty():
+				st["mastery_picks"] = int(st.get("mastery_picks", 0)) + n_applied
+				st.use["mastery"] = int(st.use.get("mastery", 0)) + n_applied
+
+
+	## Spends shared skill points on unlocked Ways when affordable without starving the main tree.
+	func _spend_way_points(s: GameSession, st: Dictionary) -> void:
+		var c: Character = s.player
+		if c.ways_unlocked.is_empty():
+			return
+		var cost: int = DaoWay.node_cost(gd)
+		if cost <= 0 or c.tree_points < cost:
+			return
+		var total_way_nodes: int = 0
+		for raw_wid in c.ways_unlocked:
+			var wid_s: String = str(raw_wid)
+			total_way_nodes += maxi(0, Array(c.way_nodes_open.get(wid_s, [])).size() - 1)
+		var target_way_nodes: int = maxi(2, c.tree_nodes.size() / 3)
+		if total_way_nodes >= target_way_nodes:
+			return
+		var best_wid: String = ""
+		var best_nid: int = -1
+		var best_sc: float = -INF
+		for raw_wid in c.ways_unlocked:
+			var wid: String = str(raw_wid)
+			var w: Dictionary = DaoWay.way(gd, wid)
+			if w.is_empty():
+				continue
+			var open_arr: Array = Array(c.way_nodes_open.get(wid, []))
+			if open_arr.is_empty():
+				open_arr = [int(w.get("start_id", 0))]
+			var open_set: Dictionary = {}
+			for ox in open_arr:
+				open_set[int(ox)] = true
+			var seen_cand: Dictionary = {}
+			for ox in open_arr:
+				for nb in DaoWay.neighbors(gd, wid, int(ox)):
+					var nbi: int = int(nb)
+					if open_set.has(nbi) or seen_cand.has(nbi):
+						continue
+					seen_cand[nbi] = true
+					if not bool(DaoWay.validate_allocations(c, gd, wid, [nbi]).get("ok", false)):
+						continue
+					var nd: Dictionary = DaoWay.node(gd, wid, nbi)
+					var sc: float = 0.0
+					for m in nd.get("mods", []):
+						if m is Dictionary:
+							sc += float(TREE_WEIGHTS.get(str((m as Dictionary).get("stat", "")), 0.25)) * float((m as Dictionary).get("value", 0.0))
+					var kind: String = str(nd.get("kind", ""))
+					if kind == "capstone":
+						sc += 10.0
+					elif kind == "notable":
+						sc += 3.0
+					if sc > best_sc:
+						best_sc = sc
+						best_wid = wid
+						best_nid = nbi
+		if best_wid != "" and best_nid >= 0:
+			var wr: Dictionary = s.way_apply(best_wid, [best_nid])
+			if bool(wr.get("ok", false)) and not st.is_empty():
+				st["way_nodes"] = int(st.get("way_nodes", 0)) + 1
+				st.use["way_node"] = int(st.use.get("way_node", 0)) + 1
 
 
 	func node_value(nid: int, c: Character) -> float:
@@ -622,8 +838,187 @@ class Runner extends RefCounted:
 		return v
 
 
+	## True when the player's Đan Đạo level is still below the current breakthrough recipe's min_level.
+	func _needs_alchemy_training(s: GameSession, pl: Dictionary) -> bool:
+		var recipe: Dictionary = pl.get("recipe", {})
+		if recipe.is_empty() or not pl.get("pill", {}).is_empty():
+			return false
+		return s.player.skill_level(Alchemy.SKILL) < int(recipe.get("min_level", 1))
+
+
+	## Returns true when [param herb_id] is in the realm seed catalog and plantable at the player's home.
+	func _can_plant_seed_here(s: GameSession, herb_id: String) -> bool:
+		if herb_id == "":
+			return false
+		var t: Dictionary = gd.herb(herb_id)
+		if t.is_empty():
+			return false
+		if not ItemFactory.is_basic_herb(t) and not s.field.is_seed_allowed_at_realm(herb_id, s.player.realm_index):
+			return false
+		var home: Dictionary = s.db.get_record("places", s.player.home_id)
+		var hf: Dictionary = HerbFit.fit(gd, t, home, s.db)
+		return bool(hf.get("plantable", false))
+
+
+	## Collects unique herb template IDs whose HerbFit matters for the active breakthrough plan
+	## (plus `ngung_khi_thao` while Đan Đạo < recipe.min_level).
+	func _plan_fit_herbs(s: GameSession, pl: Dictionary) -> Array[String]:
+		var out: Array[String] = []
+		var seen: Dictionary = {}
+		for stt in pl.get("statuses", []):
+			var hid: String = str(stt.get("herb", ""))
+			if hid != "" and not seen.has(hid) and not gd.herb(hid).is_empty():
+				seen[hid] = true
+				out.append(hid)
+		if _needs_alchemy_training(s, pl) and not seen.has("ngung_khi_thao") and not gd.herb("ngung_khi_thao").is_empty():
+			seen["ngung_khi_thao"] = true
+			out.append("ngung_khi_thao")
+		return out
+
+
+	## Evaluates `{plantable_count, min_fit, sum_fit, needs_relocate}` across [param herbs] at [param place].
+	func _place_herb_fit_summary(s: GameSession, place: Dictionary, herbs: Array[String]) -> Dictionary:
+		var plantable_count: int = 0
+		var min_fit: float = 1.0
+		var sum_fit: float = 0.0
+		var needs_relocate: bool = false
+		for hid in herbs:
+			var hf: Dictionary = HerbFit.fit(gd, gd.herb(hid), place, s.db)
+			var raw_fit: float = float(hf.get("fit", -1.0))
+			var eff_fit: float = 1.0 if raw_fit < 0.0 else raw_fit
+			var ok_p: bool = bool(hf.get("plantable", true))
+			if ok_p:
+				plantable_count += 1
+			else:
+				needs_relocate = true
+			if raw_fit >= 0.0 and raw_fit < HERB_FIT_RELOCATE_MIN:
+				needs_relocate = true
+			min_fit = minf(min_fit, eff_fit)
+			sum_fit += eff_fit
+		return {
+			"plantable_count": plantable_count,
+			"min_fit": min_fit,
+			"sum_fit": sum_fit,
+			"needs_relocate": needs_relocate,
+		}
+
+
+	## Relocates the player's home residence when any plan herb (or `ngung_khi_thao` while Đan Đạo
+	## < recipe.min_level) has HerbFit < 0.45 or is unplantable at `c.home_id`. Travels to the
+	## nearest known settled place maximizing plan HerbFit with an affordable grade-1 residence
+	## and calls `s.take_residence(1, false)`. Never soft-locks when none better or unaffordable.
+	func maybe_relocate_home(s: GameSession, st: Dictionary, pl: Dictionary) -> bool:
+		var c: Character = s.player
+		var pending_dest: String = str(st.get("relocate_target", ""))
+		if pending_dest != "":
+			if c.location_id == pending_dest:
+				st["relocate_target"] = ""
+				var tr: Dictionary = s.take_residence(1, false)
+				if bool(tr.get("ok", false)):
+					st["relocations"] = int(st.get("relocations", 0)) + 1
+					st.use["relocate"] = int(st.use.get("relocate", 0)) + 1
+					st["next_relocate_year"] = s.year + 5
+					return true
+				st["next_relocate_year"] = s.year + 3
+				return false
+			if _can_target_place(s, st, pending_dest):
+				st.target = pending_dest
+				return true
+			st["relocate_target"] = ""
+			st["next_relocate_year"] = s.year + 3
+			return false
+		if pl.is_empty() or pl.get("recipe", {}).is_empty() or not pl.get("pill", {}).is_empty():
+			return false
+		if s.year < int(st.get("next_relocate_year", 0)):
+			return false
+		var want_herbs: Array[String] = _plan_fit_herbs(s, pl)
+		if want_herbs.is_empty():
+			return false
+		var home: Dictionary = s.db.get_record("places", c.home_id)
+		if home.is_empty() or home.get("qi", {}).is_empty():
+			return false
+		var home_eval: Dictionary = _place_herb_fit_summary(s, home, want_herbs)
+		if not bool(home_eval.needs_relocate):
+			return false
+		var mcfg: Dictionary = MapWorks.cfg(gd)
+		if c.realm_index < int(mcfg.get("grade_realm_min", {}).get("1", 0)):
+			return false
+		var furnish_g1: float = float(mcfg.get("furnish_per_grade", 0.05))
+		var at: Dictionary = s.db.get_record("places", c.location_id)
+		var has_at_tile: bool = at.has("tile") and (at.tile is Array) and (at.tile as Array).size() >= 2
+		var cand_ids: Array = s.knowledge.places.keys() if s.knowledge != null else s.db.all("places").map(func(x): return str(x.id))
+		var best_pid: String = ""
+		var best_plantable: int = -1
+		var best_meets_min: bool = false
+		var best_score: float = -INF
+		for raw_pid in cand_ids:
+			var pid: String = str(raw_pid)
+			if pid == "" or pid == c.home_id:
+				continue
+			if pid != c.location_id and not _can_target_place(s, st, pid):
+				continue
+			var p: Dictionary = s.db.get_record("places", pid)
+			if p.is_empty() or p.get("qi", {}).is_empty() or not MapWorks.settled(gd, p):
+				continue
+			if bool(p.get("destroyed", false)) or bool(p.get("closed", false)):
+				continue
+			if c.sect_id != "" and str(p.get("sect_id", "")) == c.sect_id:
+				continue
+			if CaveAbode.effective_max_grade(gd, s.db, p) < 1:
+				continue
+			var d_res: float = float(LandQi.stacked_density(gd, c, p.qi, float(p.density), 0.0, 0.0, 0.0, s.db, pid).total) + furnish_g1
+			var rent: int = MapWorks.rent(gd, c.realm_index, d_res)
+			var min_budget: int = maxi(rent * 4, rent + 10) if rent > 0 else 0
+			if c.linh_thach < min_budget:
+				continue
+			var ev: Dictionary = _place_herb_fit_summary(s, p, want_herbs)
+			var p_cnt: int = int(ev.plantable_count)
+			var m_fit: float = float(ev.min_fit)
+			var h_cnt: int = int(home_eval.plantable_count)
+			var h_fit: float = float(home_eval.min_fit)
+			var improves: bool = (p_cnt > h_cnt) or (p_cnt == h_cnt and m_fit >= h_fit + 0.10)
+			if not improves:
+				continue
+			var dist: float = 0.0
+			if has_at_tile and p.has("tile") and (p.tile is Array) and (p.tile as Array).size() >= 2:
+				dist = float(maxi(absi(int(p.tile[0]) - int(at.tile[0])), absi(int(p.tile[1]) - int(at.tile[1]))))
+			var meets_min: bool = m_fit >= HERB_FIT_RELOCATE_MIN
+			var avg_fit: float = float(ev.sum_fit) / maxf(1.0, float(want_herbs.size()))
+			var sc: float = m_fit + 0.30 * avg_fit - 0.004 * dist
+			var better: bool = false
+			if best_pid == "":
+				better = true
+			elif p_cnt != best_plantable:
+				better = p_cnt > best_plantable
+			elif meets_min != best_meets_min:
+				better = meets_min
+			else:
+				better = sc > best_score
+			if better:
+				best_pid = pid
+				best_plantable = p_cnt
+				best_meets_min = meets_min
+				best_score = sc
+		if best_pid == "":
+			st["next_relocate_year"] = s.year + 5
+			return false
+		if c.location_id == best_pid:
+			var tr2: Dictionary = s.take_residence(1, false)
+			if bool(tr2.get("ok", false)):
+				st["relocations"] = int(st.get("relocations", 0)) + 1
+				st.use["relocate"] = int(st.use.get("relocate", 0)) + 1
+				st["next_relocate_year"] = s.year + 5
+				return true
+			st["next_relocate_year"] = s.year + 3
+			return false
+		st["relocate_target"] = best_pid
+		st.target = best_pid
+		return true
+
+
 	## Plants, harvests and transplants for the breakthrough plan; fills spare plots with
-	## cheap herbs for Đan Đạo training. Returns true when it did something (free actions).
+	## cheap herbs for Đan Đạo training. Skips unplantable herbs instead of breaking early.
+	## Returns true when it did something (free actions).
 	func tend_field(s: GameSession, pl: Dictionary) -> bool:
 		var c: Character = s.player
 		var acted: bool = false
@@ -636,8 +1031,11 @@ class Runner extends RefCounted:
 			var cmd: String = str(stt.command)
 			if cmd.begins_with("harvest "):
 				acted = s.harvest(int(cmd.get_slice(" ", 1))).ok or acted
-			elif cmd.begins_with("plant ") and c.linh_thach >= int(gd.herb(stt.herb).seed_price):
-				acted = s.plant(cmd.get_slice(" ", 1)).ok or acted
+			elif cmd.begins_with("plant "):
+				var arg: String = cmd.get_slice(" ", 1)
+				var is_item: bool = s.db.has_record("items", arg)
+				if is_item or c.linh_thach >= int(gd.herb(stt.herb).seed_price):
+					acted = s.plant(arg).ok or acted
 		var ages: Dictionary = {}
 		for ing in pl.get("recipe", {}).get("ingredients", []):
 			if Alchemy.is_herb_entry(ing):
@@ -651,13 +1049,50 @@ class Runner extends RefCounted:
 			if ages.has(h2.template) and float(h2.age) >= float(ages[h2.template]):
 				acted = s.harvest(int(p)).ok or acted
 		var recipe: Dictionary = pl.get("recipe", {})
-		while not recipe.is_empty() and s.field.free_plot(c, s.sheet()) != -1:
-			var herb: String = Advisor.next_plant(s, recipe, CFG_RECIPES)
-			if Advisor.next_plant(s, recipe, 1) == "" and c.skill_level(Alchemy.SKILL) < int(recipe.min_level) + 1:
-				herb = "ngung_khi_thao" if s.field.planted(c).values().filter(func(h): return h.template == "ngung_khi_thao").is_empty() else herb
-			if herb == "" or c.linh_thach < int(gd.herb(herb).seed_price) or not s.plant(herb).ok:
+		if recipe.is_empty():
+			return acted
+		var sh: StatSheet = s.sheet()
+		var skip_herbs: Dictionary = {}
+		var max_fills: int = maxi(1, s.field.plot_count(c, sh))
+		for _fill_i in max_fills:
+			if s.field.free_plot(c, sh) == -1:
 				break
-			acted = true
+			var planted_one: bool = false
+			var need_train: bool = c.skill_level(Alchemy.SKILL) < int(recipe.get("min_level", 1)) + 1
+			var cands: Array[String] = []
+			if need_train and Advisor.next_plant(s, recipe, 1) == "":
+				var ng_planted: int = s.field.planted(c).values().filter(func(h): return h.template == "ngung_khi_thao").size()
+				if ng_planted < 2:
+					cands.append("ngung_khi_thao")
+			var adv_next: String = Advisor.next_plant(s, recipe, CFG_RECIPES)
+			if adv_next != "" and not cands.has(adv_next):
+				cands.append(adv_next)
+			for ing in recipe.get("ingredients", []):
+				var hid: String = str(ing.herb) if Alchemy.is_herb_entry(ing) else Alchemy.basic_herb(gd, str(ing.element))
+				if hid != "" and not cands.has(hid):
+					var owned_cnt: int = s.db.items_of(c.id).filter(func(i): return i.kind == "herb" and i.template == hid).size()
+					if owned_cnt < CFG_RECIPES * 2:
+						cands.append(hid)
+			if need_train:
+				for train_h in ["ngung_khi_thao", "thanh_tam_lien"]:
+					if not cands.has(train_h):
+						cands.append(train_h)
+			for cand in cands:
+				if skip_herbs.has(cand):
+					continue
+				if not _can_plant_seed_here(s, cand):
+					skip_herbs[cand] = true
+					continue
+				if c.linh_thach < int(gd.herb(cand).get("seed_price", 0)):
+					skip_herbs[cand] = true
+					continue
+				if s.plant(cand).ok:
+					acted = true
+					planted_one = true
+					break
+				skip_herbs[cand] = true
+			if not planted_one:
+				break
 		return acted
 
 
@@ -665,7 +1100,7 @@ class Runner extends RefCounted:
 		var c: Character = s.player
 		var recipe: Dictionary = pl.get("recipe", {})
 		if not recipe.is_empty():
-			if s.alchemy.find_ingredients(c, recipe).ok and c.skill_level(Alchemy.SKILL) + 1 >= int(recipe.min_level) and c.linh_thach >= s.alchemy.fuel(recipe):
+			if s.alchemy.find_ingredients(c, recipe).ok and c.skill_level(Alchemy.SKILL) + 1 >= int(recipe.min_level) and c.linh_thach >= s.alchemy.fuel(recipe, c):
 				if s.craft(recipe.id).ok:
 					st.crafts = int(st.crafts) + 1
 					return true
@@ -673,11 +1108,11 @@ class Runner extends RefCounted:
 		st.use["crafttry"] = int(st.use.get("crafttry", 0)) + 1
 		if c.skill_level(Alchemy.SKILL) >= want:
 			return false
-		for rid in ["hoang_long_dan", "tu_khi_dan"]:
+		for rid in ["hoang_long_dan", "tu_khi_dan", "thanh_doc_dan"]:
 			var r: Dictionary = gd.recipe(rid)
 			if r.is_empty():
 				continue
-			if c.skill_level(Alchemy.SKILL) + 1 >= int(r.min_level) and s.alchemy.find_ingredients(c, r).ok and not reserved(pl, r) and c.linh_thach >= s.alchemy.fuel(r):
+			if c.skill_level(Alchemy.SKILL) + 1 >= int(r.min_level) and s.alchemy.find_ingredients(c, r).ok and not reserved(pl, r) and c.linh_thach >= s.alchemy.fuel(r, c):
 				if s.craft(rid).ok:
 					st.crafts = int(st.crafts) + 1
 					return true
@@ -703,6 +1138,11 @@ class Runner extends RefCounted:
 	func invest(s: GameSession, st: Dictionary, pl: Dictionary) -> bool:
 		var c: Character = s.player
 		var reserve: int = money_needed(s, pl) + s.formations.upkeep(c) * 5 + int(st.get("tech_price", 0))
+		_invest_great_projects(s, st, reserve)
+		_invest_auctions(s, st, reserve)
+		_invest_buy_starter_companion(s, st, reserve)
+		if _invest_hatch_beast(s, st, reserve):
+			return true
 		if c.location_id == c.home_id and home_up(s, reserve):
 			st.builds = int(st.builds) + 1
 			return true
@@ -713,12 +1153,231 @@ class Runner extends RefCounted:
 					st.builds = int(st.builds) + 1
 					s.formation_build(fid)
 					return true
+		if _invest_draw_talisman(s, st, reserve):
+			return true
 		var base: String = "phi_kiem"
 		var rk: Dictionary = s.refinery.check(c, base, c.realm_index)
 		if rk.ok and c.linh_thach - int(rk.fuel) >= reserve * 2:
 			st.refines = int(st.refines) + 1
 			s.refine(base, c.realm_index)
 			return true
+		return false
+
+
+	## Lightweight Great Projects hook (0-season): enables affordable active-perk access passes
+	## at the current place/home and pledges surplus LT into funding Great Projects in-province.
+	func _invest_great_projects(s: GameSession, st: Dictionary, reserve: int) -> void:
+		if s.db == null or s.db.count(GreatProjects.TABLE) <= 0:
+			return
+		var c: Character = s.player
+		var check_places: Array[String] = [c.location_id]
+		if c.home_id != "" and c.home_id != c.location_id:
+			check_places.append(c.home_id)
+		for pid in check_places:
+			if pid == "" or c.gp_access_toggles.has(pid):
+				continue
+			var rec: Dictionary = GreatProjects.place_record(s.db, pid)
+			if rec.is_empty():
+				continue
+			var chk: Dictionary = GreatProjects.access_check(gd, s.db, c, pid)
+			if not bool(chk.get("ok", false)) or str(chk.get("access_tier", "")) == "passive":
+				continue
+			var fee: int = int(chk.get("fee", 0))
+			if fee > 0 and c.linh_thach - fee < reserve + fee * 4:
+				continue
+			var tr: Dictionary = s.toggle_great_project_access(pid, true)
+			if bool(tr.get("ok", false)):
+				st["gp_accesses"] = int(st.get("gp_accesses", 0)) + 1
+				st.use["gp_access"] = int(st.use.get("gp_access", 0)) + 1
+		if s.year < int(st.get("next_gp_pledge_year", 0)):
+			return
+		var cur_place: Dictionary = s.db.get_record("places", c.location_id)
+		var prov_id: String = str(cur_place.get("province_id", ""))
+		if prov_id == "":
+			return
+		var min_pledge_cfg: int = int(GreatProjects.constants(gd).get("min_pledge", 100))
+		for raw_rec in GreatProjects.province_records(s.db, prov_id):
+			if not (raw_rec is Dictionary):
+				continue
+			var rec: Dictionary = raw_rec as Dictionary
+			if str(rec.get("work_phase", "")) != GreatProjects.PHASE_FUNDING:
+				continue
+			var rem_lt: int = maxi(0, int(rec.get("target_cost", 0)) - int(rec.get("pool_lt", 0)))
+			if rem_lt <= 0:
+				continue
+			var min_p: int = mini(rem_lt, min_pledge_cfg)
+			var surplus: int = c.linh_thach - reserve * 2
+			if surplus < min_p:
+				continue
+			var amt: int = mini(rem_lt, maxi(min_p, mini(500, surplus / 4)))
+			if amt < min_p or c.linh_thach - amt < reserve * 2:
+				continue
+			var pr: Dictionary = s.pledge_great_project(str(rec.get("place_id", "")), amt)
+			if bool(pr.get("ok", false)):
+				st["gp_pledges"] = int(st.get("gp_pledges", 0)) + 1
+				st["gp_pledged_lt"] = int(st.get("gp_pledged_lt", 0)) + amt
+				st.use["gp_pledge"] = int(st.use.get("gp_pledge", 0)) + 1
+				st["next_gp_pledge_year"] = s.year + 4
+				return
+			st["next_gp_pledge_year"] = s.year + 2
+			return
+
+
+	## Lightweight Great-Seat/City Auction hook (0-season): enters an open auction at the current
+	## settlement when holding surplus LT, bids conservatively on relevant lots, then leaves cleanly.
+	func _invest_auctions(s: GameSession, st: Dictionary, reserve: int) -> void:
+		if s.db == null or s.db.count(MarketAuctions.TABLE) <= 0:
+			return
+		var c: Character = s.player
+		if c.linh_thach <= reserve + 50:
+			return
+		var done_map: Dictionary = st.get("auctions_done", {})
+		for raw_a in s.db.all(MarketAuctions.TABLE):
+			if not (raw_a is Dictionary):
+				continue
+			var auc: Dictionary = raw_a as Dictionary
+			if str(auc.get("status", "")) != "open" or str(auc.get("place_id", "")) != c.location_id:
+				continue
+			var aid: String = str(auc.get("id", ""))
+			if aid == "" or done_map.has(aid):
+				continue
+			done_map[aid] = true
+			st["auctions_done"] = done_map
+			var er: Dictionary = s.auction_enter(aid)
+			if not bool(er.get("ok", false)):
+				return
+			st["auctions_entered"] = int(st.get("auctions_entered", 0)) + 1
+			st.use["auction_enter"] = int(st.use.get("auction_enter", 0)) + 1
+			for _step_i in 24:
+				var cur_auc: Dictionary = s.db.get_record(MarketAuctions.TABLE, aid)
+				if cur_auc.is_empty() or str(cur_auc.get("status", "")) != "open":
+					break
+				var ls: Dictionary = cur_auc.get("live_state", {}) as Dictionary if cur_auc.get("live_state", null) is Dictionary else {}
+				if not bool(ls.get("active", false)):
+					break
+				var lots: Array = cur_auc.get("lots", []) as Array if cur_auc.get("lots", null) is Array else []
+				var lidx: int = int(ls.get("lot_idx", 0))
+				if lidx < 0 or lidx >= lots.size():
+					break
+				var lot: Dictionary = lots[lidx] as Dictionary
+				if str(lot.get("status", "pending")) != "pending":
+					break
+				var leader: String = str(ls.get("leader_id", ""))
+				var cur_bid: int = int(ls.get("current_bid", 0))
+				var need_bid: int = maxi(1, int(lot.get("reserve", 1))) if leader == "" else (cur_bid + MarketAuctions.bid_step(gd, cur_bid))
+				var item_rec: Dictionary = s.db.get_record("items", str(lot.get("item_id", "")))
+				var kind: String = str(item_rec.get("kind", lot.get("kind", "")))
+				var relevant: bool = kind in ["pill", "herb", "cong_phap", "artifact", "talisman", "beast_egg", "treasure"]
+				var can_bid: bool = relevant \
+					and str(lot.get("consignor_id", "")) != c.id \
+					and leader != c.id \
+					and not bool(ls.get("player_passed", false))
+				var appraised: int = maxi(need_bid, int(lot.get("appraised_value", need_bid)))
+				var max_willing: int = mini(c.linh_thach - reserve, int(float(appraised) * 1.35))
+				if can_bid and need_bid <= max_willing and need_bid <= c.linh_thach:
+					var br: Dictionary = s.auction_bid(aid, need_bid)
+					if bool(br.get("ok", false)):
+						st["auction_bids"] = int(st.get("auction_bids", 0)) + 1
+						st.use["auction_bid"] = int(st.use.get("auction_bid", 0)) + 1
+						if bool(br.get("lot_settled", false)) and str(Dictionary(br.get("settlement", {})).get("winner_id", "")) == c.id:
+							st["auction_wins"] = int(st.get("auction_wins", 0)) + 1
+						continue
+				var pr: Dictionary = s.auction_pass(aid)
+				if not bool(pr.get("ok", false)):
+					break
+			var after_auc: Dictionary = s.db.get_record(MarketAuctions.TABLE, aid)
+			if not after_auc.is_empty() and str(after_auc.get("status", "")) == "open":
+				s.auction_leave(aid)
+			return
+
+
+	## Lightweight Sect Beast Hall hook (0-season): purchases one starter beast egg when affordable
+	## and the player owns no beasts or unhatched eggs yet.
+	func _invest_buy_starter_companion(s: GameSession, st: Dictionary, reserve: int) -> void:
+		if s.beasts == null or s.market == null or s.year < int(st.get("next_companion_buy_year", 0)):
+			return
+		var c: Character = s.player
+		if not s.beasts.owned(c).is_empty():
+			return
+		for it in s.db.items_of(c.id):
+			if str(it.get("kind", "")) == "beast_egg":
+				return
+		var cand_sects: Array[String] = []
+		if c.sect_id != "":
+			cand_sects.append(c.sect_id)
+		var here: Dictionary = s.db.get_record("places", c.location_id)
+		for k in ["sect_id", "holder"]:
+			var sid: String = str(here.get(k, ""))
+			if sid != "" and not cand_sects.has(sid) and not s.db.get_record("sects", sid).is_empty():
+				cand_sects.append(sid)
+		for sid in cand_sects:
+			var offers: Array = s.market.sect_beast_hall_offers(sid)
+			for raw_off in offers:
+				if not (raw_off is Dictionary):
+					continue
+				var off: Dictionary = raw_off as Dictionary
+				if str(off.get("offer_kind", "")) != "beast_egg":
+					continue
+				var price: int = int(off.get("price", 0))
+				if price <= 0 or c.linh_thach - price < reserve + 100:
+					continue
+				var br: Dictionary = s.buy_sect_starter_companion(sid, "beast_egg")
+				if bool(br.get("ok", false)):
+					st["companions_bought"] = int(st.get("companions_bought", 0)) + 1
+					st.use["buy_companion"] = int(st.use.get("buy_companion", 0)) + 1
+					st["next_companion_buy_year"] = s.year + 20
+					return
+				st["next_companion_buy_year"] = s.year + 3
+				return
+
+
+	## Lightweight beast hatching hook (1-season): hatches an owned beast_egg when no beast is owned yet.
+	func _invest_hatch_beast(s: GameSession, st: Dictionary, reserve: int) -> bool:
+		if s.beasts == null or s.year < int(st.get("next_hatch_year", 0)):
+			return false
+		var c: Character = s.player
+		if not s.beasts.owned(c).is_empty() or c.linh_thach < reserve:
+			return false
+		for it in s.db.items_of(c.id):
+			if str(it.get("kind", "")) != "beast_egg":
+				continue
+			var hr: Dictionary = s.hatch_beast(str(it.id))
+			if bool(hr.get("ok", false)):
+				st["beasts_hatched"] = int(st.get("beasts_hatched", 0)) + 1
+				st.use["hatch_beast"] = int(st.use.get("hatch_beast", 0)) + 1
+				return true
+			st["next_hatch_year"] = s.year + 2
+			return false
+		return false
+
+
+	## Lightweight Talisman drawing hook (1-season): draws a basic combat/prep talisman occasionally
+	## when surplus materials and LT are available.
+	func _invest_draw_talisman(s: GameSession, st: Dictionary, reserve: int) -> bool:
+		if s.talismans == null or s.year < int(st.get("next_talisman_year", 0)):
+			return false
+		if int(st.get("talismans_drawn", 0)) >= 6:
+			return false
+		var c: Character = s.player
+		if c.linh_thach < reserve + 30:
+			return false
+		var phu_lv: int = c.skill_level(s.talismans.skill())
+		var target_tier: int = mini(c.realm_index, phu_lv / 2)
+		var sh: StatSheet = s.sheet()
+		for tid in ["kim_cuong", "hoa_cau", "liet_hoa_phu", "canh_kim_phu"]:
+			var pv: Dictionary = s.talismans.preview_draw(c, sh, tid, target_tier)
+			if not bool(pv.get("ok", false)):
+				continue
+			var ink: int = int(pv.get("ink", 0))
+			if c.linh_thach - ink < reserve + 20:
+				continue
+			var dr: Dictionary = s.draw_talisman({"template_id": tid, "tier": target_tier})
+			if bool(dr.get("ok", false)):
+				st["talismans_drawn"] = int(st.get("talismans_drawn", 0)) + 1
+				st.use["draw_talisman"] = int(st.use.get("draw_talisman", 0)) + 1
+				st["next_talisman_year"] = s.year + 6
+				return true
+		st["next_talisman_year"] = s.year + 2
 		return false
 
 
@@ -787,6 +1446,15 @@ class Runner extends RefCounted:
 		for stt in pl.statuses:
 			if not stt.ready and stt.command == "" and not str(stt.text).contains("growing"):
 				need = true
+		if not need and _needs_alchemy_training(s, pl):
+			var c: Character = s.player
+			var tu_khi: Dictionary = gd.recipe("tu_khi_dan")
+			var thanh_doc: Dictionary = gd.recipe("thanh_doc_dan")
+			var can_craft_train: bool = (not tu_khi.is_empty() and s.alchemy.find_ingredients(c, tu_khi).ok) \
+				or (not thanh_doc.is_empty() and s.alchemy.find_ingredients(c, thanh_doc).ok)
+			var growing_train: bool = s.field.planted(c).values().any(func(h): return h.template == "ngung_khi_thao" or h.template == "thanh_tam_lien")
+			if not can_craft_train and (not growing_train or c.skill_level(Alchemy.SKILL) + 1 < int(pl.recipe.get("min_level", 1))) and c.linh_thach >= 12:
+				need = true
 		if not need:
 			return false
 		var market: String = nearest_market(s, st)
@@ -808,6 +1476,23 @@ class Runner extends RefCounted:
 			if it.kind == "material" and bought < 3 and s.market.buy_price(s.player, sh, it) * 4 <= s.player.linh_thach - money_needed(s, pl):
 				if s.buy(it.id).ok:
 					bought += 1
+		if _needs_alchemy_training(s, pl):
+			var tu_khi: Dictionary = gd.recipe("tu_khi_dan")
+			var train_bought: int = 0
+			for it in s.market.stock(place.id):
+				if train_bought >= 4:
+					break
+				if it.kind != "herb":
+					continue
+				if str(it.template) != "ngung_khi_thao" and str(it.template) != "thanh_tam_lien":
+					continue
+				var price_t: int = s.market.buy_price(s.player, sh, it)
+				if price_t <= 0 or s.player.linh_thach - price_t < 5:
+					continue
+				if not tu_khi.is_empty() and s.alchemy.find_ingredients(s.player, tu_khi).ok and train_bought >= 2:
+					break
+				if s.buy(it.id).ok:
+					train_bought += 1
 		for it in s.market.stock(place.id):
 			var price: int = s.market.buy_price(s.player, sh, it)
 			if price > s.player.linh_thach:
@@ -1017,6 +1702,16 @@ class Runner extends RefCounted:
 				"death_median": median_text(sel.map(func(r): return float(r.death_age))),
 				"max_lt_median": median_text(sel.map(func(r): return float(r.max_lt))),
 			}
+		var loop_totals := {
+			"perk_picks": 0, "way_glimpses": 0, "relocations": 0,
+			"mastery_picks": 0, "way_nodes": 0, "talismans_drawn": 0,
+			"gp_pledges": 0, "gp_pledged_lt": 0, "gp_accesses": 0,
+			"auctions_entered": 0, "auction_bids": 0, "auction_wins": 0,
+			"companions_bought": 0, "beasts_hatched": 0,
+		}
+		for r in rows:
+			for lk in loop_totals.keys():
+				loop_totals[lk] = int(loop_totals[lk]) + int(r.get(lk, 0))
 		return {
 			"probe": "autoplay",
 			"policy": policy,
@@ -1030,6 +1725,7 @@ class Runner extends RefCounted:
 			"attempts_by_gate": attempts_by_gate,
 			"per_step": per_step,
 			"by_origin": by_origin,
+			"loop_totals": loop_totals,
 		}
 
 
@@ -1104,6 +1800,20 @@ class Runner extends RefCounted:
 				"trips": int(r.trips),
 				"builds": int(r.builds),
 				"refines": int(r.refines),
+				"perk_picks": int(r.get("perk_picks", 0)),
+				"way_glimpses": int(r.get("way_glimpses", 0)),
+				"relocations": int(r.get("relocations", 0)),
+				"mastery_picks": int(r.get("mastery_picks", 0)),
+				"way_nodes": int(r.get("way_nodes", 0)),
+				"talismans_drawn": int(r.get("talismans_drawn", 0)),
+				"gp_pledges": int(r.get("gp_pledges", 0)),
+				"gp_pledged_lt": int(r.get("gp_pledged_lt", 0)),
+				"gp_accesses": int(r.get("gp_accesses", 0)),
+				"auctions_entered": int(r.get("auctions_entered", 0)),
+				"auction_bids": int(r.get("auction_bids", 0)),
+				"auction_wins": int(r.get("auction_wins", 0)),
+				"companions_bought": int(r.get("companions_bought", 0)),
+				"beasts_hatched": int(r.get("beasts_hatched", 0)),
 				"home": str(r.get("home", "")),
 				"cause": str(r.cause),
 				"reached": reached_str,

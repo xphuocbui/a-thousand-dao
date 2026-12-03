@@ -555,6 +555,24 @@ func trait_key(pid: String) -> String:
 	return pid if trait_seed == "" else "%s:%s" % [trait_seed, pid]
 
 
+## Expected years for an NPC to climb from stage 0 to peak stage (`stage_count(r) - 1`) in realm [param realm_index],
+## derived from `world_generation.json:tick.npc_cultivation_seasons_per_stage` and `seasons_per_year`.
+static func realm_climb_years(gd: GameData, realm_index: int) -> float:
+	var st_max: int = maxi(0, gd.stage_count(realm_index) - 1)
+	if st_max <= 0:
+		return 0.0
+	var spy: float = maxf(1.0, float(gd.cultivation_rules().get("seasons_per_year", 4)))
+	var tick_cfg: Dictionary = gd.world_gen().get("tick", {})
+	var raw_ns: Variant = tick_cfg.get("npc_cultivation_seasons_per_stage", 14.0)
+	var seasons_per_stage: float = 14.0
+	if raw_ns is Array and not (raw_ns as Array).is_empty():
+		var ns_arr: Array = raw_ns as Array
+		seasons_per_stage = maxf(1.0, float(ns_arr[clampi(realm_index, 0, ns_arr.size() - 1)]))
+	else:
+		seasons_per_stage = maxf(1.0, float(raw_ns))
+	return float(st_max) * seasons_per_stage / spy
+
+
 func create_person(rng: RandomNumberGenerator, opts: Dictionary = {}) -> String:
 	var wg: Dictionary = _gd.world_gen()
 	var people_cfg: Dictionary = wg.people
@@ -562,7 +580,25 @@ func create_person(rng: RandomNumberGenerator, opts: Dictionary = {}) -> String:
 	c.is_beast = bool(opts.get("is_beast", false))
 	c.realm_index = clampi(int(opts.get("realm_index", roll_realm(rng))), 0, _gd.realms().size() - 1)
 	var st_max: int = _gd.stage_count(c.realm_index) - 1
-	c.stage = clampi(int(opts.get("stage", rng.randi_range(0, st_max))), 0, st_max)
+	var lifespan: float = float(_gd.realm(c.realm_index).lifespan)
+	var min_age: float = float(people_cfg.age_min_by_realm[c.realm_index])
+	var max_age: float = maxf(min_age + 1.0, lifespan * float(people_cfg.age_max_lifespan_frac))
+	var age_span: float = maxf(1.0, max_age - min_age)
+	var t_stage: float = realm_climb_years(_gd, c.realm_index)
+	var eq_stage_rolled: bool = false
+	if opts.has("stage"):
+		c.stage = clampi(int(opts["stage"]), 0, st_max)
+	elif not c.is_beast and st_max > 0:
+		# Equilibrium renewal seeding: f_climb = min(0.9, T_stage[r] / (L[r] - age_min[r])) start climbing (stages 0..st_max-1);
+		# the remaining 1 - f_climb start mature at peak stage with fate_start_share[r] already rolled.
+		var f_climb: float = clampf(t_stage / age_span, 0.0, 0.9)
+		if rng.randf() < f_climb:
+			c.stage = rng.randi_range(0, st_max - 1)
+		else:
+			c.stage = st_max
+		eq_stage_rolled = true
+	else:
+		c.stage = clampi(rng.randi_range(0, st_max), 0, st_max)
 	c.level = _stage_first_level_fast(c.realm_index, c.stage)
 	c.level_peak = c.level
 	c.tu_vi = 0.0
@@ -602,9 +638,19 @@ func create_person(rng: RandomNumberGenerator, opts: Dictionary = {}) -> String:
 	if not c.is_beast:
 		arch_id = _fit_archetype(rng, arch_id, c.linh_can)
 		c.archetype = arch_id
-	var lifespan: float = float(_gd.realm(c.realm_index).lifespan)
-	var min_age: float = float(people_cfg.age_min_by_realm[c.realm_index])
-	c.age = float(opts.get("age", rng.randf_range(min_age, maxf(min_age + 1.0, lifespan * float(people_cfg.age_max_lifespan_frac)))))
+	if opts.has("age"):
+		c.age = float(opts["age"])
+	elif eq_stage_rolled:
+		var climb_cap: float = minf(t_stage, age_span * 0.9)
+		if c.stage < st_max:
+			var step_y: float = climb_cap / float(st_max)
+			var a_lo: float = min_age + float(c.stage) * step_y
+			var a_hi: float = min_age + float(c.stage + 1) * step_y
+			c.age = rng.randf_range(a_lo, maxf(a_lo, a_hi))
+		else:
+			c.age = rng.randf_range(min_age + climb_cap, max_age)
+	else:
+		c.age = rng.randf_range(min_age, max_age)
 	c.sect_id = str(opts.get("sect_id", ""))
 	c.sect_rank = str(opts.get("sect_rank", ""))
 	c.location_id = str(opts.get("location_id", ""))
@@ -613,17 +659,18 @@ func create_person(rng: RandomNumberGenerator, opts: Dictionary = {}) -> String:
 
 	c.id = str(opts.get("id", ""))   # a person whose id was reserved earlier (WorldBuilder's cast)
 	c.master_id = str(opts.get("master_id", ""))   # Sects rule 20a: a master given at joining
+	var birthplace: String = str(opts.get("birthplace", ""))
+	var created_by: String = str(opts.get("created_by", "worldgen"))
 	var q0: Array = ProgressionEdges.config(_gd).npc.get("fate_start_share", [])
-	if not c.is_beast and c.stage == _gd.stage_count(c.realm_index) - 1 and c.realm_index < _gd.realms().size() - 1:
+	var is_mature_cast: bool = created_by == "cast" and c.age > min_age + t_stage
+	if not c.is_beast and (c.stage == st_max or is_mature_cast) and c.realm_index < _gd.realms().size() - 1:
 		# Authored p.fates[r] takes precedence over fate_start_share[r] with 0 RNG draws (PE-B05, AC-PE-19).
 		var af: Variant = ProgressionEdges.authored_fate(opts, c.realm_index) if opts.has("fates") else null
 		if af != null:
 			c.bt_fate = {"realm": c.realm_index, "ok": bool(af), "authored": true}
 		elif c.realm_index < q0.size():
-			# World Generation fate0: a person starting at a gate has rolled its fate already, at a mature gate's share
+			# World Generation fate0: a person starting at a gate (or mature Year-0 cast) has rolled its fate already, at a mature gate's share
 			c.bt_fate = {"realm": c.realm_index, "ok": rng.randf() < float(q0[c.realm_index])}
-	var birthplace: String = str(opts.get("birthplace", ""))
-	var created_by: String = str(opts.get("created_by", "worldgen"))
 	var pid: String = c.id if c.id != "" else _db.reserve_id("people")
 	c.id = pid
 	var defer_tp: bool = bool(opts.get("defer_traits_and_power", false))

@@ -37,7 +37,7 @@ _TYPICALS_CACHE = None
 # rung_div 32 (not the GDD's first guess of 4): measured 2026-11-14, one rung at rung_div 4 wins 96-100 % because a
 # rung scales linh lực as well as offence and health, and linh lực decides sustain fights; at 32 a rung wins 66-69 %
 # (about 120 Elo). The rung-counted knobs (k_max, warm_step, cold_step, coarse_bracket) scale with it.
-# k_max 256 spans strength x1/256..x256 (Power Rankings Rule 4: 2^(±256/32) = 2^(±8)).
+# k_max 416 spans strength x1/8192..x8192 (2^(±416/32) = 2^(±13); widened from 256 so capped R4 builds keep ~+13.8k Elo headroom).
 # ADR-0015 OQ3 Option A (2026-12-01, enabled by 0.293 ms/fight release-export C++ native speed-up):
 # probe_fights 4->8, coarse_probe_fights 2->4, match_fights [1,2,2,0,0]->[2,4,4,0,0],
 # season_fight_budget 10000->60000, worldgen_fight_budget 8000->60000,
@@ -46,7 +46,7 @@ KNOBS = {
     "enabled": True,
     "A_0": 1000.0,
     "rung_div": 32,
-    "k_max": 256,
+    "k_max": 416,
     "probe_fights": 8,
     "coarse_probe_fights": 4,
     "warm_step": 16,

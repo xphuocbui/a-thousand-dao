@@ -409,3 +409,169 @@ func test_npc_cohort_shutdown_freeze_and_per_gate_output() -> void:
 	var tsv_lines: PackedStringArray = NpcCohort.format_tsv(res).split("\n", false)
 	assert_eq(tsv_lines.size(), 1 + 2 * expected_gates, "npc_cohort --tsv has header + 2 cohorts x 4 gates rows")
 
+
+# --- 5. Autoplay Blocking Modals, HerbFit Relocation, Mastery/Way & Telemetry -------------
+
+func test_autoplay_blocking_modals_perk_and_way_glimpse_resolve() -> void:
+	var gd: GameData = _fresh_frozen_gd(20, false)
+	var tree := _tree_for(gd)
+	var s := _autoplay_session(gd, tree)
+	var runner := Autoplay.Runner.new(gd, tree, {})
+	var st: Dictionary = Autoplay.Runner.make_state(505, "tan_tu")
+
+	# Pending Destiny Perk offer resolves before any other action and picks top-priority perk.
+	s.pending_perk_offer = ["tho_nguyen", "dao_cot"]
+	s.pending_perk_context = "birth"
+	runner.step(s, st)
+	assert_true(s.pending_perk_offer.is_empty(), "step clears pending_perk_offer cleanly")
+	assert_eq(int(st.perk_picks), 1, "perk_picks counter incremented")
+	assert_true(s.player.perks.has("dao_cot"), "autoplay chooses highest-priority offered perk")
+
+	# Pending Way Glimpse resolves cleanly by picking an offered eligible Way.
+	s.player.realm_index = 1
+	var elig: Array = DaoWay.eligible_ways(s.player, gd)
+	assert_false(elig.is_empty(), "R1 player has at least one eligible Way")
+	var offered_way: String = str(elig[0])
+	s.pending_way_glimpse = {"realm": 1, "slot_key": "1", "offer": [offered_way], "source_event": "test"}
+	assert_true(s.has_pending_way_glimpse(), "session enters pending_way_glimpse state")
+	runner.step(s, st)
+	assert_false(s.has_pending_way_glimpse(), "step clears pending_way_glimpse cleanly")
+	assert_eq(int(st.way_glimpses), 1, "way_glimpses counter incremented")
+	assert_true(s.player.ways_unlocked.has(offered_way), "autoplay unlocks the offered Way")
+	s.shutdown()
+
+
+func test_autoplay_herbfit_relocate_and_tend_field_skip_unplantable() -> void:
+	var gd: GameData = _fresh_frozen_gd(20, false)
+	var tree := _tree_for(gd)
+	var s := _autoplay_session(gd, tree)
+	var runner := Autoplay.Runner.new(gd, tree, {})
+	var st: Dictionary = Autoplay.Runner.make_state(606, "tan_tu")
+	var c: Character = s.player
+	c.linh_thach = 500
+	var pl: Dictionary = runner.plan(s)
+	var want_herbs: Array[String] = runner._plan_fit_herbs(s, pl)
+	assert_true(want_herbs.has("ngung_khi_thao"), "Dan Dao 0 plan_fit_herbs includes ngung_khi_thao")
+
+	# Find a known settled place with poor/unplantable fit and another with good fit for testing.
+	var bad_pid: String = ""
+	var good_pid: String = ""
+	for p in s.db.all("places"):
+		var pid: String = str(p.id)
+		if p.get("qi", {}).is_empty() or not MapWorks.settled(gd, p) or bool(p.get("sealed", false)):
+			continue
+		if CaveAbode.effective_max_grade(gd, s.db, p) < 1:
+			continue
+		var ev: Dictionary = runner._place_herb_fit_summary(s, p, want_herbs)
+		if bad_pid == "" and bool(ev.needs_relocate):
+			bad_pid = pid
+		if good_pid == "" and not bool(ev.needs_relocate):
+			good_pid = pid
+		if bad_pid != "" and good_pid != "":
+			break
+	if bad_pid != "" and good_pid != "":
+		if s.knowledge != null:
+			s.knowledge.places[bad_pid] = true
+			s.knowledge.places[good_pid] = true
+		c.home_id = bad_pid
+		c.location_id = bad_pid
+		var reloc_started: bool = runner.maybe_relocate_home(s, st, pl)
+		assert_true(reloc_started, "maybe_relocate_home initiates travel from low-HerbFit home")
+		var target_pid: String = str(st.relocate_target)
+		assert_true(target_pid != "" and target_pid != bad_pid, "relocate_target points to a better settled place")
+		# Arrive at destination and take residence.
+		st.target = ""
+		c.location_id = target_pid
+		var took: bool = runner.maybe_relocate_home(s, st, pl)
+		assert_true(took, "maybe_relocate_home calls take_residence(1, false) on arrival")
+		assert_eq(c.home_id, target_pid, "home_id updated to relocated place")
+		assert_eq(int(st.relocations), 1, "relocations counter incremented")
+
+	# Verify tend_field skips an unplantable herb instead of breaking out of the plot loop.
+	var skip_pid: String = ""
+	for p in s.db.all("places"):
+		var pid: String = str(p.id)
+		if p.get("qi", {}).is_empty() or bool(p.get("sealed", false)):
+			continue
+		var ng_ok: bool = bool(HerbFit.fit(gd, gd.herb("ngung_khi_thao"), p, s.db).get("plantable", false))
+		var hlc_ok: bool = bool(HerbFit.fit(gd, gd.herb("hoa_linh_chi"), p, s.db).get("plantable", false))
+		if ng_ok and not hlc_ok:
+			skip_pid = pid
+			break
+	if skip_pid != "":
+		c.home_id = skip_pid
+		c.location_id = skip_pid
+		# Clear existing planted herbs so free plots are available.
+		for plot_i in s.field.planted(c).keys():
+			s.harvest(int(plot_i))
+		var synthetic_pl := {
+			"recipe": {
+				"id": "truc_co_dan",
+				"min_level": 2,
+				"ingredients": [
+					{"herb": "hoa_linh_chi", "min_age": 5, "qty": 1},
+				],
+			},
+			"tag": "truc_co_dan",
+			"pill": {},
+			"statuses": [{"herb": "hoa_linh_chi", "ready": false, "command": "", "text": "unplantable"}],
+		}
+		var tended: bool = runner.tend_field(s, synthetic_pl)
+		assert_true(tended, "tend_field skips unplantable hoa_linh_chi and plants fallback training herb")
+		assert_true(s.field.planted(c).values().any(func(h): return h.template == "ngung_khi_thao"), "ngung_khi_thao planted despite unplantable plan herb")
+	s.shutdown()
+
+
+func test_autoplay_mastery_way_and_additive_json_telemetry() -> void:
+	var gd: GameData = _fresh_frozen_gd(20, false)
+	var tree := _tree_for(gd)
+	var s := _autoplay_session(gd, tree)
+	var runner := Autoplay.Runner.new(gd, tree, {})
+	var st: Dictionary = Autoplay.Runner.make_state(707, "tan_tu")
+	var c: Character = s.player
+
+	# Unlock a non-keystone cluster notable and grant R1 peak level (11..40) for 1 Mastery Point.
+	c.realm_index = 1
+	c.level = 15
+	c.level_peak = 15
+	var nk_clusters: Array[int] = DaoDoMastery.non_keystone_clusters(tree)
+	assert_false(nk_clusters.is_empty(), "tree has non-keystone mastery clusters")
+	var notables: Array[int] = DaoDoMastery.cluster_notables(tree, nk_clusters[0])
+	assert_false(notables.is_empty(), "mastery cluster has a notable node")
+	if not c.tree_nodes.has(notables[0]):
+		c.tree_nodes.append(notables[0])
+
+	# Unlock an eligible Way and grant tree_points for Way + tree allocation.
+	var elig: Array = DaoWay.eligible_ways(c, gd)
+	assert_false(elig.is_empty(), "R1 player has eligible Ways")
+	var wid: String = str(elig[0])
+	c.ways_unlocked.append(wid)
+	c.way_nodes_open[wid] = [int(DaoWay.way(gd, wid).get("start_id", 0))]
+	c.tree_points = DaoWay.node_cost(gd) + 1
+
+	runner.spend_points(s, st)
+	assert_true(int(st.mastery_picks) >= 1, "spend_points allocates available Cluster Mastery")
+	assert_true(int(st.way_nodes) >= 1, "spend_points allocates unlocked Way nodes when affordable")
+
+	# Verify additive JSON telemetry preserves all legacy fields and adds new counters.
+	st["death_age"] = 90.0
+	st["final"] = "Trúc Cơ"
+	st["final_realm"] = 1
+	st["lt"] = 100
+	st["dan_dao"] = 2
+	st["cause"] = "old_age"
+	var summary: Dictionary = runner.build_summary([st], ["tan_tu"], 0.1)
+	var parsed: Variant = JSON.parse_string(runner.format_json([st], summary))
+	assert_true(parsed is Dictionary, "JSON parses cleanly")
+	var pd: Dictionary = parsed as Dictionary
+	assert_true(pd.summary.has("loop_totals"), "summary exposes additive loop_totals")
+	var life0: Dictionary = pd.lives[0]
+	for k in [
+		"perk_picks", "way_glimpses", "relocations", "mastery_picks", "way_nodes",
+		"talismans_drawn", "gp_pledges", "gp_pledged_lt", "gp_accesses",
+		"auctions_entered", "auction_bids", "auction_wins", "companions_bought", "beasts_hatched",
+	]:
+		assert_true(life0.has(k), "life JSON exposes additive counter '%s'" % k)
+		assert_true(pd.summary.loop_totals.has(k), "summary.loop_totals exposes '%s'" % k)
+	s.shutdown()
+

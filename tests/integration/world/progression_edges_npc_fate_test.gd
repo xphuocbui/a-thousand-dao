@@ -405,10 +405,12 @@ func test_ac3_consistent_db_passing_caps_meditation_chamber_and_callers() -> voi
 	assert_true(odds_line.contains("23%"), "TerminalViews.show displays 23%% (0.228 with db, not 21%%): %s" % odds_line)
 	assert_true(odds_line.contains("Meditation chamber 4"), "TerminalViews.show lists Meditation chamber 4: %s" % odds_line)
 
-	# Caller parity 2: world_census.note_fates() passes db
-	rec["bt_fate"] = {"realm": 1, "ok": true}
+	# Caller parity 2: world_census.note_fates() passes db (mark Year-0 mature cast fates in `seen` first, matching world_census)
 	var seen: Dictionary = {}
 	var stats: Dictionary = {"arrivals": [0.0, 0.0, 0.0, 0.0], "fated": [0.0, 0.0, 0.0, 0.0], "p": [0.0, 0.0, 0.0, 0.0]}
+	_WorldCensus.note_fates(gd, s.db, seen, stats, false)
+	rec["bt_fate"] = {"realm": 1, "ok": true}
+	seen.erase(npc_id)
 	_WorldCensus.note_fates(gd, s.db, seen, stats, true)
 	assert_near(float(stats.p[1]), with_db.total, 1e-9, "world_census.note_fates matches npc_step_chance(rec, gd, db)")
 

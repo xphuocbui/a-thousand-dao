@@ -31,7 +31,7 @@
       1000
     ],
     "absorb_cap": 0.5,
-    "s_spend": 0.3,
+    "s_spend": 0.25,
     "pool_band": [
       3,
       5
@@ -326,11 +326,11 @@
     "_doc": "Trade Goods Formulas E-H (CraftEconomy): pill classes by tier (Item Database pill_band_edges), with the pill row of classes' price and stock parameters. v_lo: each tier's demand floor (about one item). tp_by_realm: the pill tier each realm's basket buys. Craft plan: kappa (answer to price over input cost), lambda (to cover), c_lo, alpha_p (inertia), delta_p (largest move), phi_p (floor as a share of the plan at rest), fill_tol (no windup below it), rho_ref (the plan at rest drifts toward demand by this share a season, user decision 2026-11-21). ps: workshop success. Guesses.",
     "v_lo": [
       1,
-      20,
-      150,
-      1500,
-      8000,
-      60000
+      10,
+      25,
+      40,
+      50,
+      60
     ],
     "tp_by_realm": [
       1,
