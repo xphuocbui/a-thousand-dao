@@ -1,0 +1,3663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Đạo Đồ — Interactive Skill Tree · Cultivation Compendium</title>
+<link rel="stylesheet" href="../assets/theme.css">
+<style>
+/* ==========================================================================
+ * Đạo Đồ Interactive Skill Tree — Carved Rosewood, Obsidian Starfield & Gold
+ * ========================================================================== */
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+}
+
+.daodo-app {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - var(--nav-height));
+  height: calc(100dvh - var(--nav-height));
+  width: 100%;
+  overflow: hidden;
+  background: #060911;
+}
+[data-theme="light"] .daodo-app {
+  background: #efe6d4;
+}
+
+/* ---- Top Sub-Toolbar (Carved Rosewood) ---- */
+.dd-toolbar {
+  position: relative;
+  z-index: 25;
+  background: var(--bg-elev);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.32);
+  flex-shrink: 0;
+}
+
+.dd-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  flex-wrap: wrap;
+}
+.dd-bar-row + .dd-bar-row {
+  border-top: 1px solid var(--border);
+  padding: 5px 14px;
+  background: var(--panel);
+}
+
+/* Search Box + Jumpable Dropdown */
+.dd-search-wrap {
+  position: relative;
+  flex: 1 1 250px;
+  max-width: 420px;
+  min-width: 180px;
+}
+.dd-search-input {
+  width: 100%;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 104px 6px 30px;
+  font-size: 12.5px;
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.14s, box-shadow 0.14s;
+}
+.dd-search-input:focus {
+  border-color: var(--brass);
+  box-shadow: 0 0 0 2px var(--brass-soft);
+}
+.dd-search-icon {
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--brass);
+  font-size: 13px;
+  pointer-events: none;
+}
+.dd-search-controls {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.dd-match-badge {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--brass-bright);
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--brass-soft);
+  white-space: nowrap;
+  display: none;
+}
+.dd-match-badge.visible { display: inline-block; }
+.dd-search-nav-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 4px;
+  font-size: 11px;
+  line-height: 1;
+  display: none;
+}
+.dd-search-nav-btn.visible { display: inline-flex; align-items: center; justify-content: center; }
+.dd-search-nav-btn:hover { background: var(--card-hover); color: var(--text); }
+
+.dd-search-dropdown {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 0;
+  right: 0;
+  max-height: 360px;
+  overflow-y: auto;
+  background: var(--bg-elev);
+  border: 1px solid var(--brass-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  z-index: 50;
+  display: none;
+  padding: 5px;
+}
+.dd-search-dropdown.open { display: block; }
+.dd-search-hit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  padding: 6px 9px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+  color: var(--text);
+}
+.dd-search-hit:hover, .dd-search-hit.active {
+  background: var(--card-hover);
+  border-color: var(--brass-border);
+}
+.dd-hit-main { min-width: 0; flex: 1; }
+.dd-hit-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dd-hit-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dd-hit-tag {
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text-muted);
+}
+.dd-hit-tag.kind-keystone { color: #ff8a5c; border-color: rgba(255, 138, 92, 0.45); background: rgba(255, 138, 92, 0.12); }
+.dd-hit-tag.kind-capability { color: #67d6b0; border-color: rgba(103, 214, 176, 0.45); background: rgba(103, 214, 176, 0.12); }
+.dd-hit-tag.kind-notable { color: var(--brass-bright); border-color: var(--brass-border); background: var(--brass-soft); }
+
+/* Toolbar Right Group */
+.dd-toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.dd-toolbar-sep {
+  width: 1px;
+  height: 20px;
+  background: var(--border);
+  margin: 0 2px;
+}
+
+.dd-pts-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, rgba(213, 163, 86, 0.20), rgba(150, 100, 27, 0.08));
+  border: 1px solid var(--brass-border);
+  color: var(--brass-bright);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s, border-color 0.14s;
+}
+.dd-pts-pill:hover {
+  background: rgba(213, 163, 86, 0.28);
+  border-color: var(--brass);
+}
+.dd-pts-pill.over {
+  border-color: var(--crimson);
+  color: #ff8a73;
+  background: var(--crimson-soft);
+}
+
+/* Quick Land Jump Bar */
+.dd-land-bar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex: 1 1 auto;
+}
+.dd-land-bar::-webkit-scrollbar { display: none; }
+
+.dd-land-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3.5px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.13s;
+}
+.dd-land-pill:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+  background: var(--card-hover);
+}
+.dd-land-pill.active {
+  color: var(--brass-bright);
+  border-color: var(--brass-border);
+  background: var(--brass-soft);
+}
+.dd-land-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: 0 0 6px currentColor;
+}
+.dd-land-han {
+  font-family: var(--font-han);
+  font-size: 12px;
+  opacity: 0.9;
+}
+.dd-land-divider {
+  width: 1px;
+  height: 15px;
+  background: var(--border);
+  flex-shrink: 0;
+  margin: 0 2px;
+}
+
+/* ---- Main Workspace: Canvas Stage + Collapsible Planner Sidebar ---- */
+.dd-body {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.dd-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#treeCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+#treeCanvas.dragging { cursor: grabbing; }
+#treeCanvas.hovering { cursor: pointer; }
+
+/* ---- Floating Minimap (Bottom Left) ---- */
+.dd-minimap-wrap {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  z-index: 15;
+  background: rgba(12, 10, 9, 0.88);
+  border: 1px solid var(--brass-border);
+  border-radius: var(--radius);
+  padding: 5px;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(6px);
+}
+[data-theme="light"] .dd-minimap-wrap {
+  background: rgba(250, 244, 232, 0.92);
+}
+#minimapCanvas {
+  display: block;
+  width: 164px;
+  height: 164px;
+  border-radius: 5px;
+  cursor: crosshair;
+}
+.dd-minimap-toggle {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--card);
+  color: var(--text-muted);
+  font-size: 11px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.dd-minimap-wrap.collapsed #minimapCanvas { display: none; }
+.dd-minimap-wrap.collapsed {
+  padding: 4px 8px;
+}
+.dd-minimap-wrap.collapsed .dd-minimap-toggle {
+  position: static;
+  width: auto;
+  height: auto;
+  padding: 3px 7px;
+  border: none;
+  background: transparent;
+}
+
+/* ---- Floating Zoom & Status Controls (Bottom Right of Canvas) ---- */
+.dd-canvas-hud {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+.dd-zoom-cluster {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  border-radius: var(--radius);
+  background: rgba(20, 15, 12, 0.90);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(6px);
+}
+[data-theme="light"] .dd-zoom-cluster {
+  background: rgba(251, 247, 239, 0.94);
+}
+.dd-zoom-cluster .btn {
+  padding: 4px 8px;
+  font-size: 12px;
+  min-width: 28px;
+}
+.dd-status-chip {
+  pointer-events: none;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(16, 12, 10, 0.80);
+  border: 1px solid var(--border);
+}
+[data-theme="light"] .dd-status-chip {
+  background: rgba(251, 247, 239, 0.88);
+}
+
+/* Legend Pill (Top Left of Canvas) */
+.dd-legend-chip {
+  position: absolute;
+  left: 14px;
+  top: 12px;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 5px 10px;
+  border-radius: 7px;
+  background: rgba(18, 14, 11, 0.82);
+  border: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--text-muted);
+  backdrop-filter: blur(5px);
+  pointer-events: none;
+}
+[data-theme="light"] .dd-legend-chip {
+  background: rgba(251, 247, 239, 0.88);
+}
+.dd-leg-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.dd-leg-swatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+/* ---- Floating PoE-Style Node Tooltip ---- */
+.dd-tooltip {
+  position: fixed;
+  z-index: 70;
+  width: 344px;
+  max-width: calc(100vw - 24px);
+  background: linear-gradient(180deg, rgba(31, 22, 16, 0.97) 0%, rgba(19, 14, 10, 0.98) 100%);
+  border: 1px solid var(--brass-border);
+  border-radius: 9px;
+  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(236, 197, 123, 0.22);
+  padding: 12px 14px;
+  pointer-events: none;
+  display: none;
+  color: #efe5d6;
+}
+[data-theme="light"] .dd-tooltip {
+  background: linear-gradient(180deg, rgba(255, 252, 245, 0.98) 0%, rgba(246, 238, 224, 0.98) 100%);
+  color: #241b14;
+  box-shadow: 0 14px 36px rgba(45, 28, 12, 0.24);
+}
+.dd-tooltip.visible { display: block; }
+.dd-tooltip.pinned {
+  pointer-events: auto;
+  border-color: var(--brass);
+}
+
+.dd-tip-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 8px;
+}
+.dd-tip-icon-box {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: radial-gradient(circle, rgba(213, 163, 86, 0.14), rgba(8, 10, 16, 0.9));
+  border: 1px solid var(--border-strong);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.dd-tip-icon-box canvas {
+  width: 52px;
+  height: 52px;
+  display: block;
+}
+.dd-tip-title-col { min-width: 0; flex: 1; }
+.dd-tip-title {
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--brass-bright);
+}
+.dd-tip-title.kind-keystone { color: #ff966b; }
+[data-theme="light"] .dd-tip-title.kind-keystone { color: #b83d18; }
+.dd-tip-title.kind-capability { color: #74e0bc; }
+[data-theme="light"] .dd-tip-title.kind-capability { color: #197458; }
+
+.dd-tip-alt {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-top: 1px;
+}
+.dd-tip-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+.dd-tip-badge {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 1.5px 6px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+.dd-tip-badge.chaos-gate {
+  color: #c89eff;
+  border-color: rgba(163, 122, 204, 0.5);
+  background: rgba(163, 122, 204, 0.16);
+}
+.dd-tip-badge.allocated {
+  color: var(--brass-bright);
+  border-color: var(--brass-border);
+  background: var(--brass-soft);
+}
+
+.dd-tip-mods {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-bottom: 8px;
+}
+.dd-tip-mod-line {
+  font-size: 12.5px;
+  color: #edd087;
+  line-height: 1.38;
+}
+[data-theme="light"] .dd-tip-mod-line { color: #7a4f0c; font-weight: 600; }
+.dd-tip-mod-line.purity { color: #7ec8a4; }
+[data-theme="light"] .dd-tip-mod-line.purity { color: #1f6f50; }
+.dd-tip-mod-line.pending { color: var(--text-dim); font-style: italic; }
+
+.dd-tip-box {
+  padding: 7px 9px;
+  border-radius: 6px;
+  margin-bottom: 7px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.dd-tip-box.effect {
+  background: rgba(213, 163, 86, 0.10);
+  border: 1px solid rgba(213, 163, 86, 0.30);
+  color: var(--text);
+}
+.dd-tip-box.capability {
+  background: rgba(90, 163, 130, 0.12);
+  border: 1px solid rgba(90, 163, 130, 0.36);
+  color: var(--text);
+}
+.dd-tip-box.closes {
+  background: rgba(194, 89, 73, 0.14);
+  border: 1px solid rgba(194, 89, 73, 0.40);
+  color: #ffb09c;
+}
+[data-theme="light"] .dd-tip-box.closes { color: #9c2b1b; }
+.dd-tip-box-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  opacity: 0.85;
+  margin-bottom: 2px;
+}
+
+.dd-tip-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--border);
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+.dd-tip-foot.can-alloc { color: #87d6ff; }
+[data-theme="light"] .dd-tip-foot.can-alloc { color: #1c5f94; }
+.dd-tip-foot.over-budget { color: #ff8a73; }
+[data-theme="light"] .dd-tip-foot.over-budget { color: #a83320; }
+.dd-tip-foot.can-refund { color: #ff9c7a; }
+[data-theme="light"] .dd-tip-foot.can-refund { color: #a83c24; }
+
+.dd-tip-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 9px;
+}
+.dd-tip-actions .btn { flex: 1; }
+
+/* ---- Right Collapsible Planner Sidebar ---- */
+.dd-sidebar {
+  width: 348px;
+  max-width: 90vw;
+  flex-shrink: 0;
+  background: var(--bg-elev);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  z-index: 20;
+  box-shadow: -6px 0 24px rgba(0, 0, 0, 0.35);
+  transition: width 0.2s ease, opacity 0.18s ease;
+}
+.dd-sidebar.collapsed {
+  width: 0;
+  overflow: hidden;
+  border-left: none;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dd-side-head {
+  padding: 12px 14px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+  flex-shrink: 0;
+}
+.dd-side-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+.dd-side-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 15.5px;
+  color: var(--brass);
+}
+
+.dd-budget-bar-wrap {
+  margin-bottom: 10px;
+}
+.dd-budget-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  margin-bottom: 4px;
+}
+.dd-budget-track {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--inset);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.dd-budget-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #b88235, #ecc57b);
+  border-radius: 999px;
+  transition: width 0.2s ease;
+}
+.dd-budget-fill.over {
+  background: linear-gradient(90deg, #c25949, #ff8a6b);
+}
+
+.dd-config-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+.dd-field label {
+  display: block;
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin-bottom: 3px;
+  font-weight: 600;
+}
+.dd-field select {
+  width: 100%;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 7px;
+  font-size: 12px;
+  outline: none;
+}
+.dd-field select:focus { border-color: var(--brass); }
+
+.dd-side-scroll {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 10px 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dd-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 6px;
+}
+.dd-sec-count {
+  font-family: var(--font-mono);
+  color: var(--brass);
+}
+
+.dd-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.dd-node-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3.5px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  font-size: 11.5px;
+  cursor: pointer;
+  max-width: 100%;
+  transition: border-color 0.12s, background 0.12s;
+}
+.dd-node-chip:hover {
+  border-color: var(--brass-border);
+  background: var(--card-hover);
+}
+.dd-node-chip.keystone {
+  border-color: rgba(255, 138, 92, 0.45);
+  background: rgba(255, 138, 92, 0.10);
+  color: #ffa27c;
+}
+[data-theme="light"] .dd-node-chip.keystone { color: #a63414; }
+.dd-node-chip.capability {
+  border-color: rgba(90, 163, 130, 0.45);
+  background: rgba(90, 163, 130, 0.12);
+  color: #7ee0b9;
+}
+[data-theme="light"] .dd-node-chip.capability { color: #196b4d; }
+
+.dd-stat-group {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  overflow: hidden;
+}
+.dd-stat-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 9px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.dd-stat-group-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+.dd-stat-rows {
+  padding: 5px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.dd-stat-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  padding: 1.5px 0;
+}
+.dd-stat-name {
+  color: var(--text-muted);
+  min-width: 0;
+}
+.dd-stat-scope {
+  font-size: 10.5px;
+  color: var(--text-dim);
+}
+.dd-stat-val {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--brass-bright);
+  flex-shrink: 0;
+}
+
+.dd-empty-note {
+  font-size: 12px;
+  color: var(--text-dim);
+  line-height: 1.5;
+  padding: 8px 10px;
+  border: 1px dashed var(--border);
+  border-radius: 7px;
+  background: var(--panel);
+}
+
+.dd-side-foot {
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.dd-side-foot-row {
+  display: flex;
+  gap: 6px;
+}
+.dd-side-foot-row .btn { flex: 1; }
+
+/* ---- Side Trees & Capabilities Modal Drawer ---- */
+.dd-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  background: rgba(6, 5, 4, 0.76);
+  backdrop-filter: blur(5px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+.dd-modal-backdrop.open { display: flex; }
+
+.dd-modal {
+  width: min(1080px, 100%);
+  height: min(760px, calc(100vh - 36px));
+  background: var(--bg-elev);
+  border: 1px solid var(--brass-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.dd-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+}
+.dd-modal-tabs {
+  display: flex;
+  gap: 6px;
+}
+.dd-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+}
+
+/* Side Trees Split View */
+.dd-st-list {
+  width: 280px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--border);
+  background: var(--panel);
+  overflow-y: auto;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.dd-st-group-lbl {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-dim);
+  padding: 8px 6px 3px;
+}
+.dd-st-item {
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  color: var(--text);
+  transition: background 0.12s, border-color 0.12s;
+}
+.dd-st-item:hover { background: var(--card); }
+.dd-st-item.active {
+  background: var(--brass-soft);
+  border-color: var(--brass-border);
+}
+.dd-st-item-title { font-size: 12.5px; font-weight: 600; color: var(--text); }
+.dd-st-item.active .dd-st-item-title { color: var(--brass-bright); }
+.dd-st-item-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+.dd-st-detail {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.dd-st-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.dd-st-header h3 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 18px;
+  color: var(--brass);
+}
+.dd-st-canvas-box {
+  position: relative;
+  height: 330px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: radial-gradient(circle at 50% 50%, #141a2b 0%, #090c14 100%);
+  overflow: hidden;
+}
+[data-theme="light"] .dd-st-canvas-box {
+  background: radial-gradient(circle at 50% 50%, #f8f1e4 0%, #e7dac2 100%);
+}
+.dd-st-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.dd-st-node-g { cursor: pointer; }
+.dd-st-node-g:hover circle { filter: brightness(1.22); }
+
+.dd-st-nodes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 9px;
+}
+.dd-st-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 9px 11px;
+  cursor: pointer;
+  transition: border-color 0.12s;
+}
+.dd-st-card:hover { border-color: var(--border-strong); }
+.dd-st-card.ranked { border-color: var(--brass-border); background: var(--brass-soft); }
+.dd-st-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.dd-st-card-name { font-weight: 700; font-size: 12.5px; color: var(--text); }
+.dd-st-rank-pill {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--brass-bright);
+  flex-shrink: 0;
+}
+.dd-st-card-desc { font-size: 11.5px; color: var(--text-muted); margin-top: 4px; line-height: 1.4; }
+
+/* Capabilities View */
+.dd-caps-pane {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.dd-caps-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 10px;
+}
+.dd-cap-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 11px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dd-cap-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.dd-cap-name {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--brass-bright);
+}
+.dd-cap-sub { font-size: 11.5px; color: var(--text-muted); }
+.dd-cap-desc { font-size: 12.5px; color: var(--text); line-height: 1.45; flex: 1; }
+.dd-cap-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* Responsive Mobile Tweaks */
+@media (max-width: 900px) {
+  .dd-sidebar {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(350px, 92vw);
+  }
+  .dd-legend-chip { display: none; }
+  .dd-minimap-wrap { left: 10px; bottom: 10px; }
+  #minimapCanvas { width: 120px; height: 120px; }
+  .dd-modal-body { flex-direction: column; }
+  .dd-st-list {
+    width: 100%;
+    max-height: 165px;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+}
+</style>
+</head>
+<body>
+<div class="daodo-app" id="daodoApp">
+  <!-- Top Toolbar -->
+  <section class="dd-toolbar" aria-label="Đạo Đồ controls">
+    <div class="dd-bar-row">
+      <div class="dd-search-wrap">
+        <span class="dd-search-icon" aria-hidden="true">&#128269;</span>
+        <input id="ddSearch" class="dd-search-input" type="text" autocomplete="off" spellcheck="false"
+               data-i18n-ph-en="Search stats, keystones, effects, elements..."
+               data-i18n-ph-vi="Tìm chỉ số, đạo ấn, hiệu ứng, linh căn...">
+        <div class="dd-search-controls">
+          <span id="ddMatchBadge" class="dd-match-badge"></span>
+          <button type="button" id="ddMatchPrev" class="dd-search-nav-btn" title="Previous match">&#9664;</button>
+          <button type="button" id="ddMatchNext" class="dd-search-nav-btn" title="Next match">&#9654;</button>
+          <button type="button" id="ddSearchClear" class="dd-search-nav-btn" title="Clear">&times;</button>
+        </div>
+        <div id="ddSearchDropdown" class="dd-search-dropdown" role="listbox"></div>
+      </div>
+
+      <div class="dd-toolbar-group">
+        <div class="segmented" role="group" aria-label="Render mode">
+          <button type="button" id="lodAuto" class="active" data-i18n-en="Auto" data-i18n-vi="Tự động">Auto</button>
+          <button type="button" id="lodIcons" data-i18n-en="Icons" data-i18n-vi="Biểu tượng">Icons</button>
+          <button type="button" id="lodDots" data-i18n-en="Dots" data-i18n-vi="Điểm">Dots</button>
+        </div>
+
+        <button type="button" id="colorModeBtn" class="btn btn-sm" title="Switch dot colors between Stat Family and Element Land"></button>
+        <button type="button" id="cbToggleBtn" class="btn btn-sm" title="Red-green colorblind Wood/Fire palette">CB</button>
+
+        <span class="dd-toolbar-sep" aria-hidden="true"></span>
+
+        <button type="button" id="openSideTreesBtn" class="btn btn-sm">
+          <span data-i18n-en="Side Trees" data-i18n-vi="Cây Phụ">Side Trees</span>
+          <span class="tab-count" id="sideTreesCount">10</span>
+        </button>
+        <button type="button" id="openCapsBtn" class="btn btn-sm">
+          <span data-i18n-en="Capabilities" data-i18n-vi="Năng Lực">Capabilities</span>
+          <span class="tab-count" id="capsCount">25</span>
+        </button>
+
+        <button type="button" id="toggleSidebarBtn" class="dd-pts-pill" title="Toggle Planner Sidebar">
+          <span id="ptsPillText">0 / 216</span>
+          <span aria-hidden="true">&#9776;</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Quick Land Jump Bar -->
+    <div class="dd-bar-row">
+      <div class="dd-land-bar" id="ddLandBar" role="toolbar" aria-label="Quick jump to element lands"></div>
+    </div>
+  </section>
+
+  <!-- Main Workspace -->
+  <div class="dd-body">
+    <div class="dd-stage" id="ddStage">
+      <canvas id="treeCanvas" aria-label="Interactive Đạo Đồ passive skill tree. Drag to pan, scroll to zoom, click to allocate."></canvas>
+
+      <!-- Far-Zoom Family Legend -->
+      <div class="dd-legend-chip" id="ddLegend"></div>
+
+      <!-- Interactive Minimap -->
+      <div class="dd-minimap-wrap" id="ddMinimapWrap">
+        <button type="button" class="dd-minimap-toggle" id="ddMinimapToggle" title="Toggle minimap">&minus;</button>
+        <canvas id="minimapCanvas" width="164" height="164" aria-label="Skill tree minimap"></canvas>
+      </div>
+
+      <!-- Zoom & Status HUD -->
+      <div class="dd-canvas-hud">
+        <div class="dd-zoom-cluster">
+          <button type="button" class="btn btn-xs" id="btnUndo" title="Undo (Ctrl+Z)" disabled>&#8630;</button>
+          <button type="button" class="btn btn-xs" id="btnZoomOut" title="Zoom out">&minus;</button>
+          <button type="button" class="btn btn-xs" id="btnZoomIn" title="Zoom in">+</button>
+          <button type="button" class="btn btn-xs" id="btnFitAll" title="Fit whole tree">&#8981; <span data-i18n-en="Fit" data-i18n-vi="Vừa khung">Fit</span></button>
+          <button type="button" class="btn btn-xs" id="btnCenterStart" title="Center on Start Root">&#9678;</button>
+        </div>
+        <div class="dd-status-chip" id="ddStatusChip">8,051 nodes</div>
+      </div>
+    </div>
+
+    <!-- Collapsible Planner Sidebar -->
+    <aside class="dd-sidebar" id="ddSidebar" aria-label="Tree Planner Summary">
+      <div class="dd-side-head">
+        <div class="dd-side-title-row">
+          <h2 class="dd-side-title" data-i18n-en="Đạo Đồ Planner" data-i18n-vi="Hoạch Định Đạo Đồ">Đạo Đồ Planner</h2>
+          <button type="button" class="btn btn-xs btn-ghost" id="closeSidebarBtn" title="Collapse sidebar">&times;</button>
+        </div>
+
+        <div class="dd-budget-bar-wrap">
+          <div class="dd-budget-meta">
+            <span id="budgetLabel">Points Spent</span>
+            <strong id="budgetNums" style="font-family:var(--font-mono);color:var(--brass-bright);">0 / 216</strong>
+          </div>
+          <div class="dd-budget-track">
+            <div class="dd-budget-fill" id="budgetFill" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div class="dd-config-grid">
+          <div class="dd-field">
+            <label for="startSelect" data-i18n-en="Dao Source Start" data-i18n-vi="Khởi Điểm Đạo Nguyên">Dao Source Start</label>
+            <select id="startSelect"></select>
+          </div>
+          <div class="dd-field">
+            <label for="realmSelect" data-i18n-en="Realm Budget" data-i18n-vi="Ngân Sách Cảnh Giới">Realm Budget</label>
+            <select id="realmSelect"></select>
+          </div>
+        </div>
+      </div>
+
+      <div class="dd-side-scroll" id="ddSidebarBody"></div>
+
+      <div class="dd-side-foot">
+        <div class="dd-side-foot-row">
+          <button type="button" class="btn btn-sm btn-brass" id="btnCopyShare" data-i18n-en="Copy Tree URL" data-i18n-vi="Chép Liên Kết">Copy Tree URL</button>
+          <button type="button" class="btn btn-sm" id="btnResetTree" data-i18n-en="Reset" data-i18n-vi="Đặt Lại">Reset</button>
+        </div>
+        <a id="btnSendPlanner" class="btn btn-sm btn-brass" href="../planner/index.html" style="width:100%;" data-i18n-en="Send Tree to Build Planner &rarr;" data-i18n-vi="Gửi Sang Phối Đồ &rarr;">Send Tree to Build Planner &rarr;</a>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- Floating PoE-Style Tooltip / Pinned Inspector -->
+<div class="dd-tooltip" id="ddTooltip" role="tooltip"></div>
+
+<!-- Side Trees & Capabilities Modal -->
+<div class="dd-modal-backdrop" id="ddModalBackdrop" role="dialog" aria-modal="true" aria-label="Side Trees and Capabilities">
+  <div class="dd-modal">
+    <div class="dd-modal-head">
+      <div class="dd-modal-tabs">
+        <button type="button" class="btn btn-sm active" id="modalTabSide" data-i18n-en="Side Trees (10)" data-i18n-vi="Cây Phụ (10)">Side Trees (10)</button>
+        <button type="button" class="btn btn-sm" id="modalTabCaps" data-i18n-en="Capabilities (25)" data-i18n-vi="Năng Lực (25)">Capabilities (25)</button>
+      </div>
+      <button type="button" class="btn btn-xs" id="ddModalClose">&times;</button>
+    </div>
+    <div class="dd-modal-body" id="ddModalBody"></div>
+  </div>
+</div>
+
+<script src="../assets/config.js"></script>
+<script src="../assets/shell.js"></script>
+<script src="../data/site_meta.js"></script>
+<script src="../data/dao_do.data.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  const DATA = window.DAO_DO_DATA;
+  const S = window.SiteShell;
+  if (!DATA || !S) {
+    document.body.innerHTML = "<div style='padding:32px;color:#efe5d6;font-family:sans-serif'>Failed to load Đạo Đồ data bundle.</div>";
+    return;
+  }
+
+  /* ========================================================================
+   * 1. Init SiteShell & Constants
+   * ======================================================================== */
+  S.init({
+    pageId: "dao-do",
+    titleEn: "Đạo Đồ — Interactive Skill Tree",
+    titleVi: "Đạo Đồ — Thiên Đạo Tinh Đồ"
+  });
+
+  const N = DATA.nodes.length;
+  const KINDS = DATA.kinds;           // ["start","road","small","notable","keystone","capability"]
+  const AREAS = DATA.areas;
+  const STATS = DATA.stats;           // [key, en, vi, unit, famIdx]
+  const SCOPES = DATA.scopes;         // [key, en, vi]
+  const EFFECTS = DATA.effects;       // {k, en, vi, rule, rule_vi?}
+  const CAPS = DATA.capabilities;     // {id, en, vi, tier, desc, desc_vi?, idx, nid}
+  const STARTS = DATA.starts;
+  const LANDS = DATA.lands;
+  const REALMS = DATA.realms;
+  const FAMILIES = DATA.families;
+  const RING_COLORS = DATA.ringColors;
+  const GRANTS = DATA.grants;
+  const META = DATA.meta;
+  const RULES = DATA.rules;
+  const ATLAS = DATA.atlas;
+  const SIDE_TREES = DATA.sideTrees;
+
+  const KIND_START = 0, KIND_ROAD = 1, KIND_SMALL = 2, KIND_NOTABLE = 3, KIND_KEYSTONE = 4, KIND_CAP = 5;
+  const ICON_D = { start: 1.79, road: 0.53, small: 0.68, notable: 1.02, capability: 1.15, keystone: 1.62 };
+  const DOT_R = [0.88, 0.27, 0.34, 0.54, 0.84, 0.60];
+  const CB_WOOD = "#56B4E9";
+  const CB_FIRE = "#E69F00";
+  const CB_FAM = { 0: "#E69F00", 2: "#56B4E9" };
+
+  const AREA_LABELS = {
+    exact: { en: "Exact (Unscaled)", vi: "Cố Định (Không nhân Thuần Độ)" },
+    chaos: { en: "Chaos Land (Hỗn Độn)", vi: "Đất Hỗn Độn" }
+  };
+
+  /* ========================================================================
+   * 2. Fast Typed-Array Graph, Spatial Grid & Bilingual Lookups
+   * ======================================================================== */
+  const nodeId = new Int32Array(N);
+  const nodeX = new Float32Array(N);
+  const nodeY = new Float32Array(N);
+  const nodeKind = new Uint8Array(N);
+  const nodeArea = new Uint8Array(N);
+  const nodeFam = new Int8Array(N);
+  const nodeFlags = new Uint8Array(N);
+  const nodeRing = new Uint8Array(N);
+  const nodeSprite = new Int16Array(N);
+  const idToIdx = new Map();
+  const capById = new Map();
+  for (const c of CAPS) capById.set(c.id, c);
+
+  // Spatial hash for O(1) hit-testing
+  const CELL = 4.0;
+  const spatialGrid = new Map();
+
+  for (let i = 0; i < N; i++) {
+    const nd = DATA.nodes[i];
+    nodeId[i] = nd[0];
+    nodeX[i] = nd[1];
+    nodeY[i] = nd[2];
+    nodeKind[i] = nd[3];
+    nodeArea[i] = nd[4];
+    nodeFam[i] = nd[5];
+    nodeFlags[i] = nd[6];
+    nodeRing[i] = nd[7];
+    nodeSprite[i] = nd[8];
+    idToIdx.set(nd[0], i);
+
+    const gk = (Math.floor(nd[1] / CELL) << 16) ^ (Math.floor(nd[2] / CELL) & 0xffff);
+    let bucket = spatialGrid.get(gk);
+    if (!bucket) { bucket = []; spatialGrid.set(gk, bucket); }
+    bucket.push(i);
+  }
+
+  // Build CSR adjacency list for ultra-fast BFS (<0.3ms)
+  const deg = new Int32Array(N);
+  const E_FLAT = DATA.edges;
+  for (let i = 0; i < E_FLAT.length; i += 2) {
+    deg[E_FLAT[i]]++;
+    deg[E_FLAT[i + 1]]++;
+  }
+  const adjOff = new Int32Array(N + 1);
+  for (let i = 0; i < N; i++) adjOff[i + 1] = adjOff[i] + deg[i];
+  const adjDst = new Int32Array(adjOff[N]);
+  const adjCur = new Int32Array(adjOff.subarray(0, N));
+  for (let i = 0; i < E_FLAT.length; i += 2) {
+    const a = E_FLAT[i], b = E_FLAT[i + 1];
+    adjDst[adjCur[a]++] = b;
+    adjDst[adjCur[b]++] = a;
+  }
+
+  // Reusable BFS scratch buffers
+  const bfsQueue = new Int32Array(N);
+  const bfsParent = new Int32Array(N);
+  const bfsVis = new Int32Array(N);
+  let bfsStamp = 1;
+
+  // Register Keystones + Capabilities in global Ctrl+K search
+  const extraGlobalSearch = [];
+  for (let i = 0; i < N; i++) {
+    const k = nodeKind[i];
+    if (k === KIND_KEYSTONE || k === KIND_CAP) {
+      const pair = getNodeTitlePair(i);
+      extraGlobalSearch.push({
+        k: "dao",
+        id: "dd-" + nodeId[i],
+        n: pair.en,
+        nv: pair.vi,
+        s: k === KIND_KEYSTONE ? "Đạo Đồ Keystone (Dao Seal)" : "Đạo Đồ Capability Notable",
+        sv: k === KIND_KEYSTONE ? "Đạo Đồ · Đạo Ấn" : "Đạo Đồ · Năng Lực",
+        u: "dao-do/index.html#node=" + nodeId[i]
+      });
+    }
+  }
+  S.registerSearchItems(extraGlobalSearch);
+
+  /* ========================================================================
+   * 3. Bilingual Formatting Helpers
+   * ======================================================================== */
+  function splitParenTitle(raw) {
+    const m = /^(.*?)\s*\(([^()]+)\)\s*$/.exec(raw || "");
+    if (m) return { en: m[1].trim(), vi: m[2].trim() };
+    return { en: raw || "", vi: raw || "" };
+  }
+
+  function getNodeTitlePair(idx) {
+    const m = META[idx];
+    if (m && m.n) {
+      if (m.nv) {
+        const sp = splitParenTitle(m.n);
+        return { en: sp.en, vi: m.nv };
+      }
+      return splitParenTitle(m.n);
+    }
+    const k = nodeKind[idx];
+    if (k === KIND_ROAD) return { en: "Dao Road", vi: "Đạo Lộ" };
+    if (k === KIND_SMALL) return { en: "Small Dao Mark", vi: "Tiểu Đạo Văn" };
+    if (k === KIND_NOTABLE) return { en: "Notable Dao Mark", vi: "Đại Đạo Văn" };
+    if (k === KIND_CAP) return { en: "Capability Seal", vi: "Năng Lực Đạo Văn" };
+    if (k === KIND_KEYSTONE) return { en: "Dao Seal (Keystone)", vi: "Đạo Ấn" };
+    return { en: "Dao Source", vi: "Đạo Nguyên" };
+  }
+
+  function getNodeTitle(idx) {
+    const p = getNodeTitlePair(idx);
+    return S.lang() === "vi" ? p.vi : p.en;
+  }
+
+  function getNodeAltTitle(idx) {
+    const p = getNodeTitlePair(idx);
+    if (p.en === p.vi) return "";
+    return S.lang() === "vi" ? p.en : p.vi;
+  }
+
+  function kindLabel(k) {
+    switch (k) {
+      case KIND_START: return S.t("Dao Source", "Đạo Nguyên");
+      case KIND_ROAD: return S.t("Purity Road", "Đạo Lộ Thuần Độ");
+      case KIND_SMALL: return S.t("Small Mark", "Tiểu Đạo Văn");
+      case KIND_NOTABLE: return S.t("Notable", "Đại Đạo Văn");
+      case KIND_CAP: return S.t("Capability", "Năng Lực");
+      case KIND_KEYSTONE: return S.t("Dao Seal · Keystone", "Đạo Ấn");
+      default: return "";
+    }
+  }
+
+  function areaLabel(areaIdx) {
+    const a = AREAS[areaIdx] || "exact";
+    if (AREA_LABELS[a]) return S.t(AREA_LABELS[a].en, AREA_LABELS[a].vi);
+    const parts = a.split(":");
+    if (parts[0] === "el" || parts[0] === "var") {
+      const el = S.ELEMENT_META[parts[1]];
+      if (el) {
+        return S.lang() === "vi"
+          ? `Vực ${el.vi} (${el.han})`
+          : `${el.en} Land (${el.vi})`;
+      }
+    }
+    if (parts[0] === "border" && parts.length >= 3) {
+      const e1 = S.ELEMENT_META[parts[1]];
+      const e2 = S.ELEMENT_META[parts[2]];
+      if (e1 && e2) {
+        return S.lang() === "vi"
+          ? `Biên Giới ${e1.vi}–${e2.vi}`
+          : `${e1.en}–${e2.en} Border`;
+      }
+    }
+    return a;
+  }
+
+  function formatModVal(val, unit) {
+    const sign = val >= 0 ? "+" : "";
+    const n = Number.isInteger(val) ? String(val) : String(Number(val.toFixed(2)));
+    if (unit === "pct") return `${sign}${n}%`;
+    if (unit === "years") return `${sign}${n} ${S.t("yrs", "năm")}`;
+    if (unit === "flag") return val > 0 ? S.t("Enabled", "Kích hoạt") : S.t("Disabled", "Tắt");
+    return `${sign}${n}`;
+  }
+
+  function formatModLine(mod, mult) {
+    const st = STATS[mod[0]];
+    const val = (mult != null ? mod[1] * mult : mod[1]);
+    const label = S.lang() === "vi" ? st[2] : st[1];
+    const unit = st[3];
+    let text = unit === "flag"
+      ? `${label}`
+      : `${formatModVal(val, unit)} ${label}`;
+    if (mod.length > 2 && mod[2] && mod[2].length) {
+      const scStr = mod[2].map(si => S.lang() === "vi" ? SCOPES[si][2] : SCOPES[si][1]).join(", ");
+      text += ` [${scStr}]`;
+    }
+    return text;
+  }
+
+  function formatRoadGrants(grantIdx) {
+    const g = GRANTS[grantIdx];
+    if (!g) return [];
+    const rp = RULES.road_purity || 0.5;
+    const keys = Object.keys(g);
+    if (keys.length === 5) {
+      return [S.t(
+        `+${Number((rp * g[keys[0]]).toFixed(2))} Purity to all 5 Base Elements`,
+        `+${Number((rp * g[keys[0]]).toFixed(2))} Thuần Độ cho cả 5 hệ Ngũ Hành`
+      )];
+    }
+    return keys.map(elKey => {
+      const amt = Number((rp * g[elKey]).toFixed(2));
+      const em = S.ELEMENT_META[elKey];
+      const name = em ? (S.lang() === "vi" ? em.vi : `${em.en} (${em.vi})`) : elKey;
+      return S.t(`+${amt} ${name} Purity`, `+${amt} Thuần Độ ${name}`);
+    });
+  }
+
+  /* ========================================================================
+   * 4. Lazy Search Index (Built Once on First Search)
+   * ======================================================================== */
+  let searchHay = null;
+  function ensureSearchIndex() {
+    if (searchHay) return;
+    searchHay = new Array(N);
+    for (let i = 0; i < N; i++) {
+      const parts = [];
+      const m = META[i];
+      if (m) {
+        if (m.n) parts.push(m.n);
+        if (m.nv) parts.push(m.nv);
+        if (m.c != null) {
+          const cap = capById.get(m.c);
+          if (cap) parts.push(cap.en, cap.vi, cap.desc, cap.desc_vi || "", cap.tier);
+        }
+        if (m.e != null) {
+          const ef = EFFECTS[m.e];
+          if (ef) parts.push(ef.en, ef.vi, ef.rule, ef.rule_vi || "");
+        }
+        if (m.cl) parts.push(m.cl);
+      }
+      const k = nodeKind[i];
+      if (k === KIND_KEYSTONE) parts.push("keystone dao seal dao an");
+      else if (k === KIND_CAP) parts.push("capability nang luc notable");
+      else if (k === KIND_NOTABLE) parts.push("notable dai dao van");
+      else if (k === KIND_ROAD) parts.push("road purity dao lo thuan do");
+      else if (k === KIND_START) parts.push("start dao source khoi diem dao nguyen");
+
+      const a = AREAS[nodeArea[i]];
+      if (a) {
+        parts.push(a);
+        const ap = a.split(":");
+        for (let t = 1; t < ap.length; t++) {
+          const em = S.ELEMENT_META[ap[t]];
+          if (em) parts.push(em.en, em.vi);
+        }
+      }
+      const payload = DATA.nodes[i][9];
+      if (Array.isArray(payload)) {
+        for (const mod of payload) {
+          const st = STATS[mod[0]];
+          parts.push(st[0], st[1], st[2]);
+          if (mod[2]) {
+            for (const si of mod[2]) parts.push(SCOPES[si][0], SCOPES[si][1], SCOPES[si][2]);
+          }
+        }
+      } else if (k === KIND_ROAD && GRANTS[payload]) {
+        for (const ek of Object.keys(GRANTS[payload])) {
+          const em = S.ELEMENT_META[ek];
+          if (em) parts.push(ek, em.en, em.vi);
+        }
+      }
+      searchHay[i] = S.norm(parts.join(" "));
+    }
+  }
+
+  /* ========================================================================
+   * 5. Application State (Camera, Allocation, Hover, Search, Settings)
+   * ======================================================================== */
+  const state = {
+    startKey: "kim",
+    startIdx: STARTS.find(x => x.key === "kim")?.idx ?? STARTS[0].idx,
+    realmIdx: 2, // Core Formation (216 pts) default
+    allocated: new Set(),
+    frontier: new Set(),
+    undoStack: [],
+
+    // Interaction
+    hoverIdx: -1,
+    pinnedIdx: -1,
+    previewPath: [],     // unallocated nodes in BFS shortest path
+    previewSet: new Set(),
+    previewOverBudget: false,
+    refundSet: new Set(), // allocated nodes that would be refunded on click
+
+    // Search
+    query: "",
+    matches: [],
+    matchSet: new Set(),
+    matchCursor: -1,
+
+    // Visual preferences
+    lodMode: "auto",     // "auto" | "icons" | "dots"
+    colorMode: "family", // "family" | "land"
+    colorblind: false,
+    sidebarOpen: window.innerWidth > 960,
+    activeLand: "all",
+
+    // Camera (screen = world * s + t)
+    view: { s: 4, tx: 0, ty: 0 },
+    anim: null,          // smooth flyTo animation state
+    pulsePhase: 0,
+
+    // Side trees modal
+    modalTab: "side",
+    activeSideTreeId: SIDE_TREES.templates[0]?.id || "tech_kim",
+    sideRanks: {}        // { templateId: { nodeId: rank } }
+  };
+
+  function getBudget() {
+    return REALMS[state.realmIdx]?.points ?? 216;
+  }
+
+  function getSpentPoints() {
+    // Start node costs 0 points
+    return Math.max(0, state.allocated.size - 1);
+  }
+
+  function rebuildFrontier() {
+    state.frontier.clear();
+    for (const u of state.allocated) {
+      const end = adjOff[u + 1];
+      for (let e = adjOff[u]; e < end; e++) {
+        const v = adjDst[e];
+        if (!state.allocated.has(v)) state.frontier.add(v);
+      }
+    }
+  }
+
+  function initStartAllocation(startKey, keepHistory) {
+    const st = STARTS.find(x => x.key === startKey) || STARTS[0];
+    if (keepHistory && state.allocated.size > 0) {
+      state.undoStack.push({ startKey: state.startKey, alloc: Array.from(state.allocated) });
+      if (state.undoStack.length > 40) state.undoStack.shift();
+    }
+    state.startKey = st.key;
+    state.startIdx = st.idx;
+    state.allocated.clear();
+    state.allocated.add(st.idx);
+    rebuildFrontier();
+    clearHoverPreviews();
+    updateUndoBtn();
+  }
+
+  function clearHoverPreviews() {
+    state.previewPath = [];
+    state.previewSet.clear();
+    state.previewOverBudget = false;
+    state.refundSet.clear();
+  }
+
+  /* ========================================================================
+   * 6. BFS Shortest Path & PoE-Style Orphan Refund Computation
+   * ======================================================================== */
+  function computeShortestPathTo(targetIdx) {
+    if (targetIdx < 0 || state.allocated.has(targetIdx)) return [];
+    const stamp = ++bfsStamp;
+    let head = 0, tail = 0;
+
+    // Seed BFS from every currently allocated node
+    for (const u of state.allocated) {
+      bfsVis[u] = stamp;
+      bfsParent[u] = -1;
+      bfsQueue[tail++] = u;
+    }
+
+    let found = false;
+    while (head < tail) {
+      const u = bfsQueue[head++];
+      const end = adjOff[u + 1];
+      for (let e = adjOff[u]; e < end; e++) {
+        const v = adjDst[e];
+        if (bfsVis[v] === stamp) continue;
+        bfsVis[v] = stamp;
+        bfsParent[v] = u;
+        if (v === targetIdx) {
+          found = true;
+          head = tail;
+          break;
+        }
+        bfsQueue[tail++] = v;
+      }
+    }
+    if (!found) return [];
+    const path = [];
+    let cur = targetIdx;
+    while (cur !== -1 && !state.allocated.has(cur)) {
+      path.push(cur);
+      cur = bfsParent[cur];
+    }
+    path.reverse();
+    return path;
+  }
+
+  function computeRefundOrphans(removeIdx) {
+    if (removeIdx < 0 || removeIdx === state.startIdx || !state.allocated.has(removeIdx)) return [];
+    // BFS from startIdx over allocated \ {removeIdx}
+    const stamp = ++bfsStamp;
+    let head = 0, tail = 0;
+    bfsVis[state.startIdx] = stamp;
+    bfsQueue[tail++] = state.startIdx;
+
+    while (head < tail) {
+      const u = bfsQueue[head++];
+      const end = adjOff[u + 1];
+      for (let e = adjOff[u]; e < end; e++) {
+        const v = adjDst[e];
+        if (v === removeIdx || bfsVis[v] === stamp || !state.allocated.has(v)) continue;
+        bfsVis[v] = stamp;
+        bfsQueue[tail++] = v;
+      }
+    }
+    const removed = [];
+    for (const u of state.allocated) {
+      if (bfsVis[u] !== stamp) removed.push(u);
+    }
+    return removed;
+  }
+
+  function updateHoverPreviews(idx) {
+    clearHoverPreviews();
+    if (idx < 0) return;
+    if (state.allocated.has(idx)) {
+      if (idx !== state.startIdx) {
+        const orphans = computeRefundOrphans(idx);
+        for (const o of orphans) state.refundSet.add(o);
+      }
+    } else {
+      const path = computeShortestPathTo(idx);
+      state.previewPath = path;
+      for (const p of path) state.previewSet.add(p);
+      state.previewOverBudget = (getSpentPoints() + path.length) > getBudget();
+    }
+  }
+
+  function toggleNodeAllocation(idx) {
+    if (idx < 0) return;
+    if (idx === state.startIdx) {
+      S.toast(S.t("Start Dao Source is always owned (0 pts).", "Đạo Nguyên khởi điểm luôn được sở hữu (0 điểm)."));
+      return;
+    }
+
+    if (state.allocated.has(idx)) {
+      const toRemove = computeRefundOrphans(idx);
+      if (!toRemove.length) return;
+      state.undoStack.push({ startKey: state.startKey, alloc: Array.from(state.allocated) });
+      if (state.undoStack.length > 40) state.undoStack.shift();
+      for (const r of toRemove) state.allocated.delete(r);
+      rebuildFrontier();
+      updateHoverPreviews(state.hoverIdx);
+      onAllocationChanged();
+      if (toRemove.length > 1) {
+        S.toast(S.t(
+          `Refunded ${toRemove.length} nodes (incl. ${toRemove.length - 1} dependent).`,
+          `Đã hoàn ${toRemove.length} đạo văn (gồm ${toRemove.length - 1} nhánh phụ thuộc).`
+        ));
+      }
+    } else {
+      const path = computeShortestPathTo(idx);
+      if (!path.length) return;
+      const budget = getBudget();
+      const spent = getSpentPoints();
+      if (spent + path.length > budget) {
+        S.toast(S.t(
+          `Needs ${path.length} pts (only ${Math.max(0, budget - spent)} left). Raise Realm Budget to allocate.`,
+          `Cần ${path.length} điểm (chỉ còn ${Math.max(0, budget - spent)}). Tăng Ngân Sách Cảnh Giới để cộng.`
+        ));
+        return;
+      }
+      state.undoStack.push({ startKey: state.startKey, alloc: Array.from(state.allocated) });
+      if (state.undoStack.length > 40) state.undoStack.shift();
+      for (const p of path) state.allocated.add(p);
+      rebuildFrontier();
+      updateHoverPreviews(state.hoverIdx);
+      onAllocationChanged();
+    }
+  }
+
+  function undoAllocation() {
+    if (!state.undoStack.length) return;
+    const prev = state.undoStack.pop();
+    const st = STARTS.find(x => x.key === prev.startKey) || STARTS[0];
+    state.startKey = st.key;
+    state.startIdx = st.idx;
+    state.allocated = new Set(prev.alloc);
+    rebuildFrontier();
+    updateHoverPreviews(state.hoverIdx);
+    onAllocationChanged();
+  }
+
+  /* ========================================================================
+   * 7. Compact Shareable URL Encoding (Delta-Varint + URL-Safe Base64)
+   * ======================================================================== */
+  function encodeAllocation() {
+    const idxs = Array.from(state.allocated).filter(i => i !== state.startIdx).sort((a, b) => a - b);
+    if (!idxs.length) return `v1.${state.startKey}.${state.realmIdx}`;
+    const bytes = [];
+    let prev = 0;
+    for (const v of idxs) {
+      let d = v - prev;
+      prev = v;
+      while (d >= 0x80) {
+        bytes.push((d & 0x7f) | 0x80);
+        d >>>= 7;
+      }
+      bytes.push(d);
+    }
+    let bin = "";
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    const b64 = btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    return `v1.${state.startKey}.${state.realmIdx}.${b64}`;
+  }
+
+  function decodeAllocation(str) {
+    if (!str || typeof str !== "string") return false;
+    const parts = str.split(".");
+    if (parts[0] !== "v1" || parts.length < 2) return false;
+    const st = STARTS.find(x => x.key === parts[1]);
+    if (!st) return false;
+    const rIdx = parts.length >= 3 ? parseInt(parts[2], 10) : state.realmIdx;
+    if (Number.isInteger(rIdx) && rIdx >= 0 && rIdx < REALMS.length) {
+      state.realmIdx = rIdx;
+    }
+    state.startKey = st.key;
+    state.startIdx = st.idx;
+    state.allocated.clear();
+    state.allocated.add(st.idx);
+
+    if (parts.length >= 4 && parts[3]) {
+      try {
+        let b64 = parts[3].replace(/-/g, "+").replace(/_/g, "/");
+        while (b64.length % 4) b64 += "=";
+        const bin = atob(b64);
+        let acc = 0, shift = 0, val = 0;
+        for (let i = 0; i < bin.length; i++) {
+          const b = bin.charCodeAt(i);
+          val |= (b & 0x7f) << shift;
+          if ((b & 0x80) === 0) {
+            acc += val;
+            if (acc >= 0 && acc < N) state.allocated.add(acc);
+            val = 0;
+            shift = 0;
+          } else {
+            shift += 7;
+          }
+        }
+      } catch (_) {
+        return false;
+      }
+    }
+    rebuildFrontier();
+    return true;
+  }
+
+  /* ========================================================================
+   * 8. Sprite Sheet Async Loader & Procedural Starfield
+   * ======================================================================== */
+  const sheetImgs = new Array(ATLAS.sheets.length).fill(null);
+  const sheetReady = new Array(ATLAS.sheets.length).fill(false);
+
+  function loadSpriteSheets() {
+    for (let i = 0; i < ATLAS.sheets.length; i++) {
+      const rel = ATLAS.sheets[i];
+      if (!rel) continue;
+      const img = new Image();
+      img.decoding = "async";
+      img.onload = () => {
+        sheetImgs[i] = img;
+        sheetReady[i] = true;
+        scheduleDraw();
+        if (state.hoverIdx >= 0 || state.pinnedIdx >= 0) renderTooltip(state.pinnedIdx >= 0 ? state.pinnedIdx : state.hoverIdx);
+      };
+      img.src = S.mediaUrl(rel);
+    }
+  }
+
+  // Deterministic celestial starfield
+  const STARS = [];
+  (function initStars() {
+    let seed = 133791;
+    function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+    for (let i = 0; i < 240; i++) {
+      STARS.push({
+        u: rnd(), v: rnd(),
+        r: 0.45 + rnd() * 1.35,
+        a: 0.14 + rnd() * 0.48,
+        tint: rnd() > 0.72 ? "#f2d89b" : (rnd() > 0.45 ? "#b7d0f5" : "#ffffff")
+      });
+    }
+  })();
+
+  /* ========================================================================
+   * 9. High-DPI Canvas Renderer & Offscreen Minimap
+   * ======================================================================== */
+  const stage = document.getElementById("ddStage");
+  const cv = document.getElementById("treeCanvas");
+  const ctx = cv.getContext("2d", { alpha: false });
+  const miniCv = document.getElementById("minimapCanvas");
+  const miniCtx = miniCv.getContext("2d");
+
+  let W = 800, H = 600, dpr = 1;
+  let drawQueued = false;
+  let animRaf = 0;
+  let miniBaseCanvas = null;
+  let miniTheme = "";
+
+  const [BX0, BY0, BX1, BY1] = DATA.bounds;
+  const BW = BX1 - BX0;
+  const BH = BY1 - BY0;
+
+  function resizeCanvas() {
+    const rect = stage.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const prevCx = W > 0 ? (W * 0.5 - state.view.tx) / state.view.s : 0;
+    const prevCy = H > 0 ? (H * 0.5 - state.view.ty) / state.view.s : 0;
+    const hadSize = W > 0 && H > 0 && cv.width > 0;
+
+    dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    W = rect.width;
+    H = rect.height;
+    cv.width = Math.round(W * dpr);
+    cv.height = Math.round(H * dpr);
+
+    if (hadSize) {
+      state.view.tx = W * 0.5 - prevCx * state.view.s;
+      state.view.ty = H * 0.5 - prevCy * state.view.s;
+    }
+    scheduleDraw();
+  }
+
+  function fitView(cx, cy, span, animate) {
+    const targetS = Math.max(0.8, Math.min(90, Math.min(W, H) / Math.max(span, 10) * 0.92));
+    const targetTx = W * 0.5 - cx * targetS;
+    const targetTy = H * 0.5 - cy * targetS;
+    const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!animate || reduced) {
+      state.anim = null;
+      state.view.s = targetS;
+      state.view.tx = targetTx;
+      state.view.ty = targetTy;
+      scheduleDraw();
+      return;
+    }
+    state.anim = {
+      t0: performance.now(),
+      dur: 380,
+      s0: state.view.s, tx0: state.view.tx, ty0: state.view.ty,
+      s1: targetS, tx1: targetTx, ty1: targetTy
+    };
+    ensureAnimLoop();
+  }
+
+  function fitAll(animate) {
+    const s = Math.min((W - 44) / BW, (H - 44) / BH);
+    const cx = (BX0 + BX1) * 0.5;
+    const cy = (BY0 + BY1) * 0.5;
+    const span = Math.min(W, H) / Math.max(s, 0.5) * 0.92;
+    fitView(cx, cy, span, animate);
+  }
+
+  function screenToWorld(px, py) {
+    return [(px - state.view.tx) / state.view.s, (py - state.view.ty) / state.view.s];
+  }
+
+  function zoomAt(factor, px, py) {
+    state.anim = null;
+    const nextS = Math.max(0.85, Math.min(110, state.view.s * factor));
+    const ratio = nextS / state.view.s;
+    state.view.tx = px - (px - state.view.tx) * ratio;
+    state.view.ty = py - (py - state.view.ty) * ratio;
+    state.view.s = nextS;
+    scheduleDraw();
+  }
+
+  function getDotColor(idx) {
+    const k = nodeKind[idx];
+    const light = S.theme() === "light";
+    if (k === KIND_KEYSTONE) return light ? "#c84323" : "#ef6c4d";
+    if (k === KIND_CAP) return light ? "#198060" : "#5fd0b4";
+    if (k === KIND_NOTABLE) return light ? "#a87216" : "#e3b659";
+    if (k === KIND_START) return light ? "#5e3d0a" : "#f7efe0";
+    if (k === KIND_ROAD) return light ? "#9b8b72" : "#6c6252";
+
+    if (state.colorMode === "land") {
+      const a = AREAS[nodeArea[idx]];
+      if (state.colorblind) {
+        if (a === "el:moc" || a === "border:thuy:moc") return CB_WOOD;
+        if (a === "el:hoa" || a === "border:hoa:tho") return CB_FIRE;
+      }
+      if (a.startsWith("el:") || a.startsWith("var:")) {
+        return S.elementColor(a.slice(a.indexOf(":") + 1));
+      }
+      if (a === "chaos") return "#c06eb8";
+      return RING_COLORS[nodeRing[idx]] || "#c9a050";
+    }
+
+    // Stat-family coloring (matches in-game DaoDoCanvas)
+    const fi = nodeFam[idx];
+    if (fi >= 0) {
+      if (state.colorblind && CB_FAM[fi]) return CB_FAM[fi];
+      return FAMILIES[fi].color;
+    }
+    return light ? "#87765e" : "#6d6354";
+  }
+
+  function getRingColor(idx) {
+    if (state.colorblind) {
+      const a = AREAS[nodeArea[idx]];
+      if (a === "el:moc" || a === "border:thuy:moc") return CB_WOOD;
+      if (a === "el:hoa" || a === "border:hoa:tho") return CB_FIRE;
+    }
+    return RING_COLORS[nodeRing[idx]] || "#E8D08A";
+  }
+
+  function shouldDrawIcons() {
+    if (state.lodMode === "dots") return false;
+    if (state.lodMode === "icons") return true;
+    return state.view.s >= 8.5;
+  }
+
+  function scheduleDraw() {
+    if (drawQueued) return;
+    drawQueued = true;
+    requestAnimationFrame(() => {
+      drawQueued = false;
+      draw();
+    });
+  }
+
+  function ensureAnimLoop() {
+    if (animRaf) return;
+    function step(now) {
+      let keepGoing = false;
+      if (state.anim) {
+        const a = state.anim;
+        const p = Math.min(1, (now - a.t0) / a.dur);
+        const e = 1 - Math.pow(1 - p, 3);
+        state.view.s = a.s0 + (a.s1 - a.s0) * e;
+        state.view.tx = a.tx0 + (a.tx1 - a.tx0) * e;
+        state.view.ty = a.ty0 + (a.ty1 - a.ty0) * e;
+        if (p >= 1) state.anim = null;
+        else keepGoing = true;
+      }
+      if (state.matches.length > 0 && !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+        state.pulsePhase = (now * 0.004) % (Math.PI * 2);
+        keepGoing = true;
+      }
+      draw();
+      if (keepGoing) {
+        animRaf = requestAnimationFrame(step);
+      } else {
+        animRaf = 0;
+      }
+    }
+    animRaf = requestAnimationFrame(step);
+  }
+
+  function draw() {
+    if (!W || !H) return;
+    const { s, tx, ty } = state.view;
+    const light = S.theme() === "light";
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // 1. Atmospheric Background
+    if (light) {
+      const grad = ctx.createRadialGradient(W * 0.5, H * 0.5, 20, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+      grad.addColorStop(0, "#f8f2e5");
+      grad.addColorStop(1, "#e5d8c0");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+    } else {
+      const grad = ctx.createRadialGradient(W * 0.5, H * 0.5, 30, W * 0.5, H * 0.5, Math.max(W, H) * 0.75);
+      grad.addColorStop(0, "#101728");
+      grad.addColorStop(0.55, "#090d18");
+      grad.addColorStop(1, "#05070d");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle parallax celestial starfield
+      for (let i = 0; i < STARS.length; i++) {
+        const st = STARS[i];
+        const sx = ((st.u * W + tx * 0.04) % W + W) % W;
+        const sy = ((st.v * H + ty * 0.04) % H + H) % H;
+        ctx.globalAlpha = st.a;
+        ctx.fillStyle = st.tint;
+        ctx.fillRect(sx, sy, st.r, st.r);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // World space transform
+    ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * tx, dpr * ty);
+    const invS = 1 / s;
+    const pad = 4;
+    const vx0 = -tx * invS - pad;
+    const vy0 = -ty * invS - pad;
+    const vx1 = (W - tx) * invS + pad;
+    const vy1 = (H - ty) * invS + pad;
+
+    // 2. Elemental Land Nebula Glows & Celestial Compass Rings
+    const glows = [
+      { x: 0, y: 0, r: 34, c: light ? "rgba(155,95,180,0.08)" : "rgba(165,98,214,0.12)" },
+      { x: 0, y: -54, r: 46, c: light ? "rgba(214,96,69,0.08)" : "rgba(225,86,58,0.09)" },
+      { x: 54, y: -18, r: 44, c: light ? "rgba(181,139,82,0.08)" : "rgba(195,146,72,0.09)" },
+      { x: 32, y: 44, r: 44, c: light ? "rgba(205,170,65,0.08)" : "rgba(218,186,86,0.09)" },
+      { x: -34, y: 47, r: 44, c: light ? "rgba(65,135,214,0.08)" : "rgba(66,138,224,0.10)" },
+      { x: -53, y: -16, r: 46, c: light ? "rgba(68,162,98,0.08)" : "rgba(74,178,108,0.09)" },
+      { x: 0, y: -122, r: 36, c: light ? "rgba(214,180,68,0.09)" : "rgba(242,214,104,0.10)" },
+      { x: 0, y: 106, r: 38, c: light ? "rgba(96,102,150,0.08)" : "rgba(116,120,192,0.10)" },
+      { x: -120, y: 37, r: 36, c: light ? "rgba(148,96,214,0.08)" : "rgba(164,116,232,0.10)" }
+    ];
+    for (const g of glows) {
+      if (g.x + g.r < vx0 || g.x - g.r > vx1 || g.y + g.r < vy0 || g.y - g.r > vy1) continue;
+      const rg = ctx.createRadialGradient(g.x, g.y, 1, g.x, g.y, g.r);
+      rg.addColorStop(0, g.c);
+      rg.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = rg;
+      ctx.beginPath();
+      ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Subtle engraved Taiji / Wu Xing architectural compass rings at center
+    if (vx0 < 95 && vx1 > -95 && vy0 < 95 && vy1 > -95) {
+      ctx.strokeStyle = light ? "rgba(150,108,42,0.14)" : "rgba(213,163,86,0.09)";
+      ctx.lineWidth = Math.max(0.12, invS * 0.9);
+      for (const rr of [27, 68, 94]) {
+        ctx.beginPath();
+        ctx.arc(0, 0, rr, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    // 3. Edges (4 batched layers: base, preview, refund, allocated gold)
+    ctx.lineCap = "round";
+    const basePath = new Path2D();
+    const goldPath = new Path2D();
+    const previewPath2D = new Path2D();
+    const refundPath2D = new Path2D();
+
+    const alloc = state.allocated;
+    const prevSet = state.previewSet;
+    const refSet = state.refundSet;
+    const hasPrev = prevSet.size > 0;
+    const hasRef = refSet.size > 0;
+
+    for (let i = 0; i < E_FLAT.length; i += 2) {
+      const a = E_FLAT[i], b = E_FLAT[i + 1];
+      const ax = nodeX[a], ay = nodeY[a], bx = nodeX[b], by = nodeY[b];
+      if ((ax < vx0 && bx < vx0) || (ax > vx1 && bx > vx1) || (ay < vy0 && by < vy0) || (ay > vy1 && by > vy1)) continue;
+
+      const oa = alloc.has(a), ob = alloc.has(b);
+      if (oa && ob) {
+        if (hasRef && (refSet.has(a) || refSet.has(b))) {
+          refundPath2D.moveTo(ax, ay);
+          refundPath2D.lineTo(bx, by);
+        } else {
+          goldPath.moveTo(ax, ay);
+          goldPath.lineTo(bx, by);
+        }
+      } else if (hasPrev && (prevSet.has(a) || prevSet.has(b)) && (prevSet.has(a) || oa) && (prevSet.has(b) || ob)) {
+        previewPath2D.moveTo(ax, ay);
+        previewPath2D.lineTo(bx, by);
+      } else {
+        basePath.moveTo(ax, ay);
+        basePath.lineTo(bx, by);
+      }
+    }
+
+    // Draw Base Edges
+    ctx.strokeStyle = light ? "#bba789" : "#3a3126";
+    ctx.lineWidth = Math.max(0.14, invS * 1.15);
+    ctx.stroke(basePath);
+
+    // Draw Preview Path Edges
+    if (hasPrev) {
+      const colGlow = state.previewOverBudget ? "rgba(255,105,82,0.36)" : "rgba(120,210,255,0.34)";
+      const colCore = state.previewOverBudget ? "#ff7d66" : "#8ddbff";
+      ctx.strokeStyle = colGlow;
+      ctx.lineWidth = Math.max(0.38, invS * 4.0);
+      ctx.stroke(previewPath2D);
+      ctx.strokeStyle = colCore;
+      ctx.lineWidth = Math.max(0.20, invS * 2.0);
+      ctx.stroke(previewPath2D);
+    }
+
+    // Draw Refund Warning Edges
+    if (hasRef) {
+      ctx.strokeStyle = "rgba(255,112,86,0.38)";
+      ctx.lineWidth = Math.max(0.42, invS * 4.4);
+      ctx.stroke(refundPath2D);
+      ctx.strokeStyle = "#ff7c61";
+      ctx.lineWidth = Math.max(0.22, invS * 2.2);
+      ctx.stroke(refundPath2D);
+    }
+
+    // Draw Active Allocated Gold Edges
+    ctx.strokeStyle = light ? "rgba(180,120,22,0.34)" : "rgba(232,188,92,0.34)";
+    ctx.lineWidth = Math.max(0.46, invS * 4.6);
+    ctx.stroke(goldPath);
+    ctx.strokeStyle = light ? "#b67916" : "#ecc162";
+    ctx.lineWidth = Math.max(0.22, invS * 2.1);
+    ctx.stroke(goldPath);
+
+    // 4. Nodes (Hybrid Sprite-Sheet & Procedural Vector LOD)
+    const iconsOn = shouldDrawIcons();
+    const rects = ATLAS.rects;
+    const holes = ATLAS.hole;
+    const frontier = state.frontier;
+    const matchSet = state.matchSet;
+    const hasMatches = matchSet.size > 0;
+    const pulseAlpha = 0.42 + 0.58 * Math.abs(Math.sin(state.pulsePhase));
+    const activeSel = state.pinnedIdx >= 0 ? state.pinnedIdx : state.hoverIdx;
+
+    for (let i = 0; i < N; i++) {
+      const x = nodeX[i], y = nodeY[i];
+      if (x < vx0 || x > vx1 || y < vy0 || y > vy1) continue;
+
+      const k = nodeKind[i];
+      const isOpen = alloc.has(i);
+      const isPrev = hasPrev && prevSet.has(i);
+      const isRef = hasRef && refSet.has(i);
+      const isFront = !isOpen && frontier.has(i);
+      const isGated = (nodeFlags[i] & 1) !== 0;
+
+      const kName = KINDS[k];
+      const spIdx = nodeSprite[i];
+      let drewSprite = false;
+
+      if (iconsOn && spIdx >= 0) {
+        const rect = rects[spIdx];
+        const img = sheetImgs[rect[0]];
+        if (img && sheetReady[rect[0]]) {
+          const diam = ICON_D[kName] || 0.68;
+          const half = diam * 0.5;
+          ctx.globalAlpha = isOpen ? 1.0 : (isPrev ? 0.96 : (isFront ? 0.85 : (light ? 0.78 : 0.66)));
+          ctx.drawImage(img, rect[1], rect[2], rect[3], rect[3], x - half, y - half, diam, diam);
+          ctx.globalAlpha = 1.0;
+
+          // Enamel ring in land color
+          const holeR = (holes[kName] || 0.3) + 0.007;
+          ctx.strokeStyle = getRingColor(i);
+          ctx.lineWidth = Math.max(0.018 * diam, invS * 1.1);
+          ctx.globalAlpha = isOpen ? 0.95 : (isFront ? 0.78 : 0.60);
+          ctx.beginPath();
+          ctx.arc(x, y, holeR * diam, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.globalAlpha = 1.0;
+
+          if (isGated && !isOpen) {
+            ctx.fillStyle = "rgba(155, 107, 255, 0.20)";
+            ctx.beginPath();
+            ctx.arc(x, y, half * 0.92, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          if (isOpen) {
+            ctx.strokeStyle = isRef ? "#ff7659" : (light ? "#b87914" : "#f5cf74");
+            ctx.lineWidth = Math.max(0.055, invS * 1.7);
+            ctx.beginPath();
+            ctx.arc(x, y, half * 1.04, 0, Math.PI * 2);
+            ctx.stroke();
+          } else if (isPrev) {
+            ctx.strokeStyle = state.previewOverBudget ? "#ff7a61" : "#8ddbff";
+            ctx.lineWidth = Math.max(0.055, invS * 1.6);
+            ctx.beginPath();
+            ctx.arc(x, y, half * 1.06, 0, Math.PI * 2);
+            ctx.stroke();
+          } else if (isFront) {
+            ctx.strokeStyle = light ? "rgba(150,100,27,0.65)" : "rgba(232,217,168,0.68)";
+            ctx.lineWidth = Math.max(0.04, invS * 1.1);
+            ctx.beginPath();
+            ctx.arc(x, y, half * 1.08, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          drewSprite = true;
+        }
+      }
+
+      if (!drewSprite) {
+        const minPx = k === KIND_KEYSTONE ? 3.5 : (k === KIND_START ? 4.0 : (k === KIND_NOTABLE || k === KIND_CAP ? 2.5 : 1.5));
+        const r = Math.max(DOT_R[k], invS * minPx);
+        const col = getDotColor(i);
+
+        // Keystone / Start outer celestial halo
+        if (k === KIND_START) {
+          ctx.strokeStyle = light ? "rgba(150,100,27,0.55)" : "rgba(224,185,102,0.55)";
+          ctx.lineWidth = Math.max(0.08, invS * 1.2);
+          ctx.beginPath();
+          ctx.arc(x, y, r * 1.42, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (k === KIND_KEYSTONE) {
+          ctx.strokeStyle = light ? "rgba(195,68,36,0.45)" : "rgba(235,175,92,0.45)";
+          ctx.lineWidth = Math.max(0.06, invS * 1.0);
+          ctx.beginPath();
+          ctx.arc(x, y, r * 1.32, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = isOpen
+          ? (isRef ? "#ff7456" : (light ? "#c48418" : "#f5cb6c"))
+          : (isPrev ? (state.previewOverBudget ? "#ff7d66" : "#8ddbff") : col);
+        ctx.globalAlpha = isOpen || isPrev || isFront || k === KIND_KEYSTONE || k === KIND_START ? 1.0 : (light ? 0.78 : 0.72);
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1.0;
+
+        if (k === KIND_NOTABLE || k === KIND_CAP || k === KIND_KEYSTONE || isOpen) {
+          ctx.strokeStyle = isOpen
+            ? (isRef ? "#ffd2c7" : "#fff2c6")
+            : (k === KIND_KEYSTONE ? "#f0c878" : (k === KIND_CAP ? "#9bf0d4" : (light ? "#5c4014" : "#221a12")));
+          ctx.lineWidth = Math.max(0.06, invS * 0.95);
+          ctx.stroke();
+        }
+        if (isGated && !isOpen) {
+          ctx.fillStyle = "rgba(155, 107, 255, 0.36)";
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Search Match Pulsing Ring
+      if (hasMatches && matchSet.has(i)) {
+        const rr = iconsOn && spIdx >= 0 ? (ICON_D[kName] || 0.68) * 0.56 : Math.max(DOT_R[k], invS * 3.0);
+        ctx.strokeStyle = light ? `rgba(186, 110, 12, ${pulseAlpha})` : `rgba(255, 214, 102, ${pulseAlpha})`;
+        ctx.lineWidth = Math.max(0.14, invS * 2.5);
+        ctx.beginPath();
+        ctx.arc(x, y, rr + Math.max(0.28, invS * 4.5), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Hover / Pinned Reticle
+      if (i === activeSel) {
+        const rr = iconsOn && spIdx >= 0 ? (ICON_D[kName] || 0.68) * 0.56 : Math.max(DOT_R[k], invS * 3.0);
+        ctx.strokeStyle = light ? "#241b14" : "#ffffff";
+        ctx.lineWidth = Math.max(0.10, invS * 2.0);
+        ctx.beginPath();
+        ctx.arc(x, y, rr + Math.max(0.16, invS * 3.0), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    // 5. Subtle Land Watermark Labels at Medium/Far Zoom
+    if (s < 11) {
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const labelAlpha = Math.max(0, Math.min(0.68, (11 - s) / 6.5));
+      ctx.globalAlpha = labelAlpha;
+      const fs = Math.max(3.6, invS * 12);
+      ctx.font = `700 ${fs}px 'SiteLiterata', 'SiteNotoCJK', 'Noto Serif', 'Times New Roman', serif`;
+      for (const ld of LANDS) {
+        if (ld.id === "all" || ld.id === "hub" || ld.id === "bang" || ld.id === "phong") continue;
+        const lbl = S.lang() === "vi" ? `${ld.han} ${ld.vi}` : `${ld.han} ${ld.en}`;
+        ctx.fillStyle = light ? "rgba(38,26,14,0.85)" : "rgba(6,9,17,0.75)";
+        ctx.fillText(lbl, ld.cx + invS * 1.1, ld.cy + invS * 1.1);
+        ctx.fillStyle = ld.color;
+        ctx.fillText(lbl, ld.cx, ld.cy);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // 6. Update Minimap & Status
+    drawMinimap();
+    const zoomPct = Math.round((s / 14) * 100);
+    document.getElementById("ddStatusChip").textContent =
+      `${S.fmtNum(N)} ${S.t("nodes", "nút")} · ${zoomPct}%`;
+  }
+
+  function ensureMinimapBase() {
+    const curTheme = S.theme();
+    if (miniBaseCanvas && miniTheme === curTheme) return;
+    miniTheme = curTheme;
+    miniBaseCanvas = document.createElement("canvas");
+    miniBaseCanvas.width = 164;
+    miniBaseCanvas.height = 164;
+    const mctx = miniBaseCanvas.getContext("2d");
+    const light = curTheme === "light";
+    mctx.fillStyle = light ? "#efe6d4" : "#070a12";
+    mctx.fillRect(0, 0, 164, 164);
+
+    const pad = 6;
+    const ms = Math.min((164 - pad * 2) / BW, (164 - pad * 2) / BH);
+    const ox = (164 - BW * ms) * 0.5 - BX0 * ms;
+    const oy = (164 - BH * ms) * 0.5 - BY0 * ms;
+
+    for (let i = 0; i < N; i++) {
+      const mx = nodeX[i] * ms + ox;
+      const my = nodeY[i] * ms + oy;
+      const k = nodeKind[i];
+      mctx.fillStyle = k === KIND_KEYSTONE ? "#ef6c4d"
+        : (k === KIND_START ? "#f0e5c8"
+        : (light ? "rgba(92,74,52,0.52)" : "rgba(186,166,132,0.42)"));
+      const sz = k === KIND_KEYSTONE || k === KIND_START ? 2.2 : 1.1;
+      mctx.fillRect(mx - sz * 0.5, my - sz * 0.5, sz, sz);
+    }
+  }
+
+  function drawMinimap() {
+    if (document.getElementById("ddMinimapWrap").classList.contains("collapsed")) return;
+    ensureMinimapBase();
+    miniCtx.drawImage(miniBaseCanvas, 0, 0);
+
+    const pad = 6;
+    const ms = Math.min((164 - pad * 2) / BW, (164 - pad * 2) / BH);
+    const ox = (164 - BW * ms) * 0.5 - BX0 * ms;
+    const oy = (164 - BH * ms) * 0.5 - BY0 * ms;
+
+    // Allocated gold dots
+    miniCtx.fillStyle = "#f2c96b";
+    for (const i of state.allocated) {
+      miniCtx.fillRect(nodeX[i] * ms + ox - 1.3, nodeY[i] * ms + oy - 1.3, 2.6, 2.6);
+    }
+
+    // Search match teal dots
+    if (state.matches.length) {
+      miniCtx.fillStyle = "#5fd0b4";
+      for (const i of state.matches) {
+        miniCtx.fillRect(nodeX[i] * ms + ox - 1.3, nodeY[i] * ms + oy - 1.3, 2.6, 2.6);
+      }
+    }
+
+    // Viewport rectangle
+    const [wx0, wy0] = screenToWorld(0, 0);
+    const [wx1, wy1] = screenToWorld(W, H);
+    const rx = wx0 * ms + ox;
+    const ry = wy0 * ms + oy;
+    const rw = (wx1 - wx0) * ms;
+    const rh = (wy1 - wy0) * ms;
+    miniCtx.strokeStyle = "#ecc57b";
+    miniCtx.lineWidth = 1.4;
+    miniCtx.strokeRect(rx, ry, rw, rh);
+    miniCtx.fillStyle = "rgba(236, 197, 123, 0.10)";
+    miniCtx.fillRect(rx, ry, rw, rh);
+  }
+
+  /* ========================================================================
+   * 10. Hit-Testing & Floating Tooltip / Pinned Inspector
+   * ======================================================================== */
+  function pickNode(px, py) {
+    const [wx, wy] = screenToWorld(px, py);
+    const gx = Math.floor(wx / CELL);
+    const gy = Math.floor(wy / CELL);
+    const iconsOn = shouldDrawIcons();
+    const minWorldSlop = 13 / state.view.s;
+
+    let best = -1;
+    let bestD2 = Infinity;
+
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        const gk = ((gx + dx) << 16) ^ ((gy + dy) & 0xffff);
+        const bucket = spatialGrid.get(gk);
+        if (!bucket) continue;
+        for (let b = 0; b < bucket.length; b++) {
+          const i = bucket[b];
+          const kName = KINDS[nodeKind[i]];
+          const hitR = Math.max(minWorldSlop, iconsOn ? (ICON_D[kName] || 0.68) * 0.52 : DOT_R[nodeKind[i]] * 1.2);
+          const ddx = nodeX[i] - wx;
+          const ddy = nodeY[i] - wy;
+          const d2 = ddx * ddx + ddy * ddy;
+          if (d2 <= hitR * hitR && d2 < bestD2) {
+            bestD2 = d2;
+            best = i;
+          }
+        }
+      }
+    }
+    return best;
+  }
+
+  const tipEl = document.getElementById("ddTooltip");
+
+  function positionTooltip(clientX, clientY, pinned) {
+    if (!tipEl.classList.contains("visible")) return;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const tw = tipEl.offsetWidth || 344;
+    const th = tipEl.offsetHeight || 220;
+
+    if (pinned) {
+      const left = Math.max(12, Math.min(vw - tw - 12, (vw - tw) * 0.5));
+      const top = Math.max(64, vh - th - 16);
+      tipEl.style.left = left + "px";
+      tipEl.style.top = top + "px";
+      return;
+    }
+
+    let left = clientX + 18;
+    let top = clientY + 14;
+    if (left + tw + 12 > vw) left = clientX - tw - 18;
+    if (left < 10) left = 10;
+    if (top + th + 12 > vh) top = vh - th - 12;
+    if (top < 62) top = 62;
+    tipEl.style.left = left + "px";
+    tipEl.style.top = top + "px";
+  }
+
+  function drawTooltipIcon(canvasEl, idx) {
+    const c = canvasEl.getContext("2d");
+    const sz = 52;
+    c.clearRect(0, 0, sz, sz);
+    const spIdx = nodeSprite[idx];
+    if (spIdx >= 0) {
+      const rect = ATLAS.rects[spIdx];
+      const img = sheetImgs[rect[0]];
+      if (img && sheetReady[rect[0]]) {
+        c.drawImage(img, rect[1], rect[2], rect[3], rect[3], 0, 0, sz, sz);
+        const kName = KINDS[nodeKind[idx]];
+        const hole = (ATLAS.hole[kName] || 0.3) + 0.008;
+        c.strokeStyle = getRingColor(idx);
+        c.lineWidth = 2;
+        c.beginPath();
+        c.arc(sz * 0.5, sz * 0.5, hole * sz, 0, Math.PI * 2);
+        c.stroke();
+        return;
+      }
+    }
+    // Vector fallback
+    const col = getDotColor(idx);
+    c.fillStyle = col;
+    c.beginPath();
+    c.arc(sz * 0.5, sz * 0.5, 16, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = "#ecc57b";
+    c.lineWidth = 2.5;
+    c.stroke();
+  }
+
+  function renderTooltip(idx, clientX, clientY, pinned) {
+    if (idx < 0) {
+      tipEl.classList.remove("visible", "pinned");
+      return;
+    }
+    const k = nodeKind[idx];
+    const kName = KINDS[k];
+    const title = getNodeTitle(idx);
+    const alt = getNodeAltTitle(idx);
+    const m = META[idx] || {};
+    const isOpen = state.allocated.has(idx);
+    const isGated = (nodeFlags[idx] & 1) !== 0;
+    const payload = DATA.nodes[idx][9];
+
+    let modsHtml = "";
+    if (k === KIND_ROAD) {
+      for (const line of formatRoadGrants(payload)) {
+        modsHtml += `<div class="dd-tip-mod-line purity">${S.esc(line)}</div>`;
+      }
+    } else if (Array.isArray(payload) && payload.length) {
+      for (const mod of payload) {
+        modsHtml += `<div class="dd-tip-mod-line">${S.esc(formatModLine(mod))}</div>`;
+      }
+    } else if (k === KIND_START) {
+      modsHtml += `<div class="dd-tip-mod-line purity">${S.esc(S.t("Origin Dao Source — owned free (0 pts)", "Đạo Nguyên khởi điểm — miễn phí (0 điểm)"))}</div>`;
+    }
+    if (m.p && m.p.length) {
+      for (const p of m.p) {
+        const st = STATS[p[0]];
+        const lbl = S.lang() === "vi" ? st[2] : st[1];
+        modsHtml += `<div class="dd-tip-mod-line pending">${S.esc(lbl)} (${S.t("upcoming system", "hệ thống sắp mở")})</div>`;
+      }
+    }
+
+    let extraHtml = "";
+    if (m.c != null) {
+      const cap = capById.get(m.c);
+      if (cap) {
+        const capDesc = S.lang() === "vi" && cap.desc_vi ? cap.desc_vi : cap.desc;
+        extraHtml += `<div class="dd-tip-box capability">
+          <div class="dd-tip-box-label">${S.esc(S.t("Capability", "Năng Lực"))} · ${S.esc(cap.tier)} · ${S.esc(S.t("Requires Core Formation+", "Cần Kết Đan trở lên"))}</div>
+          <div>${S.esc(capDesc)}</div>
+        </div>`;
+      }
+    }
+    if (m.e != null) {
+      const ef = EFFECTS[m.e];
+      if (ef) {
+        const ruleTxt = S.lang() === "vi" && ef.rule_vi ? ef.rule_vi : ef.rule;
+        extraHtml += `<div class="dd-tip-box effect">
+          <div class="dd-tip-box-label">${S.esc(S.t("Keystone Effect", "Hiệu Ứng Đạo Ấn"))}</div>
+          <div>${S.esc(ruleTxt)}</div>
+        </div>`;
+      }
+    }
+    if (m.cl) {
+      extraHtml += `<div class="dd-tip-box closes">
+        <div class="dd-tip-box-label">${S.esc(S.t("Closes / Trade-off", "Cấm Kỵ / Đánh Đổi"))}</div>
+        <div>${S.esc(m.cl)}</div>
+      </div>`;
+    }
+
+    // Path cost / refund footer
+    let footClass = "";
+    let footText = "";
+    const spent = getSpentPoints();
+    const budget = getBudget();
+    const left = Math.max(0, budget - spent);
+
+    if (idx === state.startIdx) {
+      footText = S.t("Active Starting Dao Source", "Đạo Nguyên khởi điểm hiện tại");
+    } else if (isOpen) {
+      const rc = state.refundSet.size || computeRefundOrphans(idx).length;
+      footClass = "can-refund";
+      footText = rc > 1
+        ? S.t(`Click to refund · frees ${rc} pts (incl. ${rc - 1} dependent)`, `Nhấn để hoàn · trả ${rc} điểm (gồm ${rc - 1} phụ thuộc)`)
+        : S.t("Click to refund · frees 1 pt", "Nhấn để hoàn · trả 1 điểm");
+    } else {
+      const path = (idx === state.hoverIdx && state.previewPath.length) ? state.previewPath : computeShortestPathTo(idx);
+      const cost = path.length;
+      if (spent + cost > budget) {
+        footClass = "over-budget";
+        footText = S.t(`Shortest path: ${cost} pts (only ${left} left)`, `Đường ngắn nhất: ${cost} điểm (chỉ còn ${left})`);
+      } else {
+        footClass = "can-alloc";
+        footText = S.t(`Click to allocate · +${cost} pts (${left - cost} left)`, `Nhấn để cộng · +${cost} điểm (còn ${left - cost})`);
+      }
+    }
+
+    let pinnedActions = "";
+    if (pinned) {
+      const actLabel = idx === state.startIdx
+        ? S.t("Start Root", "Khởi Điểm")
+        : (isOpen ? S.t("Refund Node", "Hoàn Điểm") : S.t("Allocate Path", "Cộng Đường Này"));
+      pinnedActions = `<div class="dd-tip-actions">
+        ${idx !== state.startIdx ? `<button type="button" class="btn btn-xs btn-brass" id="tipActToggle">${S.esc(actLabel)}</button>` : ""}
+        <button type="button" class="btn btn-xs" id="tipActCopy">${S.esc(S.t("Copy Node Link", "Chép Link Nút"))}</button>
+        <button type="button" class="btn btn-xs" id="tipActClose">&times;</button>
+      </div>`;
+    }
+
+    tipEl.innerHTML = `
+      <div class="dd-tip-head">
+        <div class="dd-tip-icon-box"><canvas id="tipIconCv" width="52" height="52"></canvas></div>
+        <div class="dd-tip-title-col">
+          <div class="dd-tip-title kind-${kName}">${S.esc(title)}</div>
+          ${alt ? `<div class="dd-tip-alt">${S.esc(alt)}</div>` : ""}
+          <div class="dd-tip-badges">
+            <span class="dd-tip-badge">${S.esc(kindLabel(k))}</span>
+            <span class="dd-tip-badge">${S.esc(areaLabel(nodeArea[idx]))}</span>
+            ${isGated ? `<span class="dd-tip-badge chaos-gate">${S.esc(S.t("Chaos Gate >30", "Cổng Hỗn Độn >30"))}</span>` : ""}
+            ${isOpen ? `<span class="dd-tip-badge allocated">${S.esc(S.t("Allocated", "Đã Cộng"))}</span>` : ""}
+          </div>
+        </div>
+      </div>
+      ${modsHtml ? `<div class="dd-tip-mods">${modsHtml}</div>` : ""}
+      ${extraHtml}
+      <div class="dd-tip-foot ${footClass}">
+        <span>${S.esc(footText)}</span>
+        <span style="font-family:var(--font-mono);opacity:0.75;">#${nodeId[idx]}</span>
+      </div>
+      ${pinnedActions}
+    `;
+
+    const iconCv = document.getElementById("tipIconCv");
+    if (iconCv) drawTooltipIcon(iconCv, idx);
+
+    tipEl.classList.add("visible");
+    tipEl.classList.toggle("pinned", Boolean(pinned));
+    positionTooltip(clientX ?? W * 0.5, clientY ?? H * 0.5, Boolean(pinned));
+
+    if (pinned) {
+      const btnToggle = document.getElementById("tipActToggle");
+      if (btnToggle) btnToggle.onclick = () => { toggleNodeAllocation(idx); renderTooltip(idx, clientX, clientY, true); };
+      const btnCopy = document.getElementById("tipActCopy");
+      if (btnCopy) btnCopy.onclick = () => {
+        const url = location.href.split("#")[0] + "#node=" + nodeId[idx];
+        S.copyText(url, btnCopy, S.t("Copied!", "Đã chép!"));
+      };
+      const btnClose = document.getElementById("tipActClose");
+      if (btnClose) btnClose.onclick = () => { state.pinnedIdx = -1; renderTooltip(-1); scheduleDraw(); };
+    }
+  }
+
+  /* ========================================================================
+   * 11. Live Allocated Stats Summary Sidebar
+   * ======================================================================== */
+  function updateUndoBtn() {
+    document.getElementById("btnUndo").disabled = state.undoStack.length === 0;
+  }
+
+  function renderSidebar() {
+    const spent = getSpentPoints();
+    const budget = getBudget();
+    const pct = budget >= 9999 ? Math.min(100, (spent / 566) * 100) : Math.min(100, (spent / Math.max(1, budget)) * 100);
+    const over = spent > budget;
+    const budgetText = budget >= 9999 ? `${spent} / ∞` : `${spent} / ${budget}`;
+
+    document.getElementById("ptsPillText").textContent = budgetText;
+    document.getElementById("toggleSidebarBtn").classList.toggle("over", over);
+    document.getElementById("budgetLabel").textContent = S.t("Points Spent", "Điểm Đã Dùng");
+    document.getElementById("budgetNums").textContent = budgetText;
+    const fill = document.getElementById("budgetFill");
+    fill.style.width = pct.toFixed(1) + "%";
+    fill.classList.toggle("over", over);
+
+    // Sync Build Planner link with encoded tree
+    const encoded = encodeAllocation();
+    const plannerLink = document.getElementById("btnSendPlanner");
+    plannerLink.href = S.plannerUrl({
+      tree: encoded,
+      start: state.startKey,
+      realm: REALMS[state.realmIdx]?.id || "ket_dan"
+    });
+
+    // Aggregate all allocated nodes
+    const keystones = [];
+    const caps = [];
+    const notables = [];
+    let roadCount = 0;
+    const roadPurity = {};
+    // Map: famIdx -> Map(statKey+scopeKey -> { statIdx, scopeIdxs, val })
+    const byFam = [[], [], [], [], []];
+    const aggMaps = [new Map(), new Map(), new Map(), new Map(), new Map()];
+
+    for (const i of state.allocated) {
+      const k = nodeKind[i];
+      if (k === KIND_KEYSTONE) keystones.push(i);
+      else if (k === KIND_CAP) caps.push(i);
+      else if (k === KIND_NOTABLE) notables.push(i);
+      else if (k === KIND_ROAD) {
+        roadCount++;
+        const g = GRANTS[DATA.nodes[i][9]];
+        if (g) {
+          const rp = RULES.road_purity || 0.5;
+          for (const [ek, share] of Object.entries(g)) {
+            roadPurity[ek] = (roadPurity[ek] || 0) + rp * share;
+          }
+        }
+      }
+
+      const payload = DATA.nodes[i][9];
+      if (Array.isArray(payload)) {
+        for (const mod of payload) {
+          const stIdx = mod[0];
+          const val = mod[1];
+          const sc = mod[2] || [];
+          const fIdx = STATS[stIdx][4];
+          const key = stIdx + "|" + sc.join(",");
+          const mp = aggMaps[fIdx];
+          let entry = mp.get(key);
+          if (!entry) {
+            entry = { stIdx, sc, val: 0 };
+            mp.set(key, entry);
+            byFam[fIdx].push(entry);
+          }
+          entry.val += val;
+        }
+      }
+    }
+
+    const body = document.getElementById("ddSidebarBody");
+    if (spent === 0) {
+      body.innerHTML = `
+        <div class="dd-empty-note">
+          <strong>${S.esc(S.t("Click any node to start planning!", "Nhấn vào bất kỳ đạo văn nào để hoạch định!"))}</strong><br>
+          ${S.esc(S.t(
+            "Hover any unallocated node to preview the shortest BFS path & point cost. Click to allocate the full path; click an allocated node to refund it and any dependent branch.",
+            "Di chuột lên nút chưa cộng để xem trước đường ngắn nhất & số điểm cần. Nhấn để cộng cả nhánh; nhấn lại vào nút đã cộng để hoàn điểm cả nhánh phụ thuộc."
+          ))}
+        </div>
+      `;
+      return;
+    }
+
+    let html = "";
+
+    // Keystones & Capabilities
+    if (keystones.length || caps.length) {
+      html += `<div>
+        <div class="dd-sec-head">
+          <span>${S.esc(S.t("Dao Seals & Capabilities", "Đạo Ấn & Năng Lực"))}</span>
+          <span class="dd-sec-count">${keystones.length + caps.length}</span>
+        </div>
+        <div class="dd-chip-list">
+          ${keystones.map(i => `<button type="button" class="dd-node-chip keystone" data-jump="${i}">&#10022; ${S.esc(getNodeTitle(i))}</button>`).join("")}
+          ${caps.map(i => `<button type="button" class="dd-node-chip capability" data-jump="${i}">&#9670; ${S.esc(getNodeTitle(i))}</button>`).join("")}
+        </div>
+      </div>`;
+    }
+
+    // Notables
+    if (notables.length) {
+      html += `<div>
+        <div class="dd-sec-head">
+          <span>${S.esc(S.t("Allocated Notables", "Đại Đạo Văn Đã Cộng"))}</span>
+          <span class="dd-sec-count">${notables.length}</span>
+        </div>
+        <div class="dd-chip-list">
+          ${notables.map(i => `<button type="button" class="dd-node-chip" data-jump="${i}">${S.esc(getNodeTitle(i))}</button>`).join("")}
+        </div>
+      </div>`;
+    }
+
+    // Road Purity Summary
+    const purEntries = Object.entries(roadPurity).sort((a, b) => b[1] - a[1]);
+    if (purEntries.length) {
+      html += `<div class="dd-stat-group">
+        <div class="dd-stat-group-head">
+          <span><span class="dd-stat-group-dot" style="background:#5fd0b4"></span>${S.esc(S.t("Road Purity Gained", "Thuần Độ Từ Đạo Lộ"))}</span>
+          <span class="dd-sec-count">${roadCount} ${S.t("roads", "lộ")}</span>
+        </div>
+        <div class="dd-stat-rows">
+          ${purEntries.map(([ek, v]) => {
+            const em = S.ELEMENT_META[ek];
+            const nm = em ? (S.lang() === "vi" ? em.vi : `${em.en} (${em.vi})`) : ek;
+            return `<div class="dd-stat-row">
+              <span class="dd-stat-name">${S.esc(nm)}</span>
+              <span class="dd-stat-val" style="color:#7ec8a4">+${Number(v.toFixed(2))}</span>
+            </div>`;
+          }).join("")}
+        </div>
+      </div>`;
+    }
+
+    // Grouped Aggregated Stats (Offense, Defense, Sustain, Cultivation, Utility/Craft)
+    for (let f = 0; f < FAMILIES.length; f++) {
+      const list = byFam[f];
+      if (!list.length) continue;
+      list.sort((a, b) => Math.abs(b.val) - Math.abs(a.val));
+      const fam = FAMILIES[f];
+      html += `<div class="dd-stat-group">
+        <div class="dd-stat-group-head">
+          <span><span class="dd-stat-group-dot" style="background:${fam.color}"></span>${S.esc(S.t(fam.en, fam.vi))}</span>
+          <span class="dd-sec-count">${list.length}</span>
+        </div>
+        <div class="dd-stat-rows">
+          ${list.map(e => {
+            const st = STATS[e.stIdx];
+            const lbl = S.lang() === "vi" ? st[2] : st[1];
+            const scTxt = e.sc.length ? ` [${e.sc.map(si => S.lang() === "vi" ? SCOPES[si][2] : SCOPES[si][1]).join(", ")}]` : "";
+            return `<div class="dd-stat-row">
+              <span class="dd-stat-name">${S.esc(lbl)}<span class="dd-stat-scope">${S.esc(scTxt)}</span></span>
+              <span class="dd-stat-val">${S.esc(formatModVal(e.val, st[3]))}</span>
+            </div>`;
+          }).join("")}
+        </div>
+      </div>`;
+    }
+
+    body.innerHTML = html;
+    for (const btn of body.querySelectorAll("[data-jump]")) {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.jump);
+        flyToNode(idx, true);
+      });
+    }
+  }
+
+  function onAllocationChanged() {
+    updateUndoBtn();
+    renderSidebar();
+    syncHashAlloc();
+    scheduleDraw();
+  }
+
+  function syncHashAlloc() {
+    const params = S.getHashParams();
+    if (getSpentPoints() > 0) {
+      params.alloc = encodeAllocation();
+    } else {
+      delete params.alloc;
+    }
+    S.setHashParams(params);
+  }
+
+  /* ========================================================================
+   * 12. Search & Jumpable Results
+   * ======================================================================== */
+  const searchInput = document.getElementById("ddSearch");
+  const searchDrop = document.getElementById("ddSearchDropdown");
+  const matchBadge = document.getElementById("ddMatchBadge");
+  const matchPrev = document.getElementById("ddMatchPrev");
+  const matchNext = document.getElementById("ddMatchNext");
+  const searchClear = document.getElementById("ddSearchClear");
+
+  const KIND_SEARCH_PRIORITY = { [KIND_KEYSTONE]: 0, [KIND_CAP]: 1, [KIND_NOTABLE]: 2, [KIND_START]: 3, [KIND_SMALL]: 4, [KIND_ROAD]: 5 };
+
+  function runSearch(rawQ, openDropdown) {
+    state.query = rawQ || "";
+    const q = S.norm(state.query.trim());
+    state.matches = [];
+    state.matchSet.clear();
+    state.matchCursor = -1;
+
+    if (!q) {
+      matchBadge.classList.remove("visible");
+      matchPrev.classList.remove("visible");
+      matchNext.classList.remove("visible");
+      searchClear.classList.remove("visible");
+      searchDrop.classList.remove("open");
+      scheduleDraw();
+      return;
+    }
+
+    ensureSearchIndex();
+    const tokens = q.split(/\s+/).filter(Boolean);
+    for (let i = 0; i < N; i++) {
+      const hay = searchHay[i];
+      let ok = true;
+      for (let t = 0; t < tokens.length; t++) {
+        if (hay.indexOf(tokens[t]) === -1) { ok = false; break; }
+      }
+      if (ok) {
+        state.matches.push(i);
+        state.matchSet.add(i);
+      }
+    }
+
+    state.matches.sort((a, b) =>
+      (KIND_SEARCH_PRIORITY[nodeKind[a]] - KIND_SEARCH_PRIORITY[nodeKind[b]]) ||
+      (nodeId[a] - nodeId[b])
+    );
+
+    const cnt = state.matches.length;
+    matchBadge.textContent = cnt ? S.fmtNum(cnt) : "0";
+    matchBadge.classList.add("visible");
+    matchPrev.classList.toggle("visible", cnt > 0);
+    matchNext.classList.toggle("visible", cnt > 0);
+    searchClear.classList.add("visible");
+
+    renderSearchDropdown();
+    if (openDropdown) searchDrop.classList.add("open");
+    ensureAnimLoop();
+  }
+
+  function renderSearchDropdown() {
+    if (!state.query.trim()) {
+      searchDrop.classList.remove("open");
+      return;
+    }
+    if (!state.matches.length) {
+      searchDrop.innerHTML = `<div style="padding:12px;text-align:center;font-size:12px;color:var(--text-muted)">${S.esc(S.t("No matching Dao marks.", "Không tìm thấy đạo văn phù hợp."))}</div>`;
+      return;
+    }
+    const shown = state.matches.slice(0, 40);
+    searchDrop.innerHTML = shown.map((idx, pos) => {
+      const k = nodeKind[idx];
+      const kName = KINDS[k];
+      const payload = DATA.nodes[idx][9];
+      let sub = areaLabel(nodeArea[idx]);
+      if (Array.isArray(payload) && payload.length) {
+        sub = formatModLine(payload[0]) + (payload.length > 1 ? ` · +${payload.length - 1}` : "");
+      } else if (k === KIND_ROAD) {
+        sub = formatRoadGrants(payload)[0] || sub;
+      }
+      return `<button type="button" class="dd-search-hit${pos === state.matchCursor ? " active" : ""}" data-spos="${pos}">
+        <div class="dd-hit-main">
+          <div class="dd-hit-name">${S.esc(getNodeTitle(idx))}</div>
+          <div class="dd-hit-sub">${S.esc(sub)}</div>
+        </div>
+        <span class="dd-hit-tag kind-${kName}">${S.esc(kindLabel(k))}</span>
+      </button>`;
+    }).join("") + (state.matches.length > 40
+      ? `<div style="padding:6px 10px;font-size:11px;color:var(--text-dim);text-align:center;">${S.esc(S.t(`Showing top 40 of ${S.fmtNum(state.matches.length)} matches (all highlighted on tree)`, `Hiển thị 40/${S.fmtNum(state.matches.length)} kết quả (tất cả đều phát sáng trên đồ)`))}</div>`
+      : "");
+
+    for (const btn of searchDrop.querySelectorAll("[data-spos]")) {
+      btn.addEventListener("click", () => {
+        const pos = Number(btn.dataset.spos);
+        jumpToMatch(pos);
+        searchDrop.classList.remove("open");
+      });
+    }
+  }
+
+  function jumpToMatch(pos) {
+    if (!state.matches.length) return;
+    state.matchCursor = ((pos % state.matches.length) + state.matches.length) % state.matches.length;
+    const idx = state.matches[state.matchCursor];
+    matchBadge.textContent = `${state.matchCursor + 1}/${state.matches.length}`;
+    flyToNode(idx, true);
+  }
+
+  function flyToNode(idx, pinCard) {
+    if (idx < 0 || idx >= N) return;
+    fitView(nodeX[idx], nodeY[idx], 22, true);
+    state.hoverIdx = idx;
+    updateHoverPreviews(idx);
+    if (pinCard) {
+      state.pinnedIdx = idx;
+      renderTooltip(idx, W * 0.5, H * 0.5, true);
+    }
+    scheduleDraw();
+  }
+
+  /* ========================================================================
+   * 13. Quick Land Jump Bar, Selectors & Legend Rendering
+   * ======================================================================== */
+  function renderLandBar() {
+    const bar = document.getElementById("ddLandBar");
+    let html = "";
+    let addedDivider = false;
+    for (const ld of LANDS) {
+      if (!ld.primary && !addedDivider) {
+        html += `<span class="dd-land-divider" aria-hidden="true"></span>`;
+        addedDivider = true;
+      }
+      const label = S.lang() === "vi" ? ld.vi : ld.en;
+      const active = state.activeLand === ld.id ? " active" : "";
+      html += `<button type="button" class="dd-land-pill${active}" data-land="${ld.id}">
+        <span class="dd-land-dot" style="background:${ld.color};color:${ld.color}"></span>
+        <span class="dd-land-han">${S.esc(ld.han)}</span>
+        <span>${S.esc(label)}</span>
+      </button>`;
+    }
+    bar.innerHTML = html;
+    for (const btn of bar.querySelectorAll("[data-land]")) {
+      btn.addEventListener("click", () => {
+        const lid = btn.dataset.land;
+        jumpToLand(lid, true);
+      });
+    }
+  }
+
+  function jumpToLand(lid, animate) {
+    const ld = LANDS.find(x => x.id === lid);
+    if (!ld) return;
+    state.activeLand = lid;
+    for (const b of document.querySelectorAll("#ddLandBar .dd-land-pill")) {
+      b.classList.toggle("active", b.dataset.land === lid);
+    }
+    if (lid === "all") {
+      fitAll(animate);
+    } else {
+      fitView(ld.cx, ld.cy, ld.span, animate);
+    }
+  }
+
+  function renderSelectors() {
+    const startSel = document.getElementById("startSelect");
+    startSel.innerHTML = STARTS.map(st => {
+      const lbl = S.lang() === "vi" ? `${st.han} ${st.vi}` : `${st.han} ${st.en} (${st.vi})`;
+      return `<option value="${st.key}"${st.key === state.startKey ? " selected" : ""}>${S.esc(lbl)}</option>`;
+    }).join("");
+
+    const realmSel = document.getElementById("realmSelect");
+    realmSel.innerHTML = REALMS.map((r, idx) => {
+      const pts = r.points >= 9999 ? "∞" : `${r.points} pts`;
+      const lbl = `${S.t(r.en, r.vi)} (${pts})`;
+      return `<option value="${idx}"${idx === state.realmIdx ? " selected" : ""}>${S.esc(lbl)}</option>`;
+    }).join("");
+  }
+
+  function renderLegend() {
+    const leg = document.getElementById("ddLegend");
+    const colorBtn = document.getElementById("colorModeBtn");
+    colorBtn.textContent = state.colorMode === "family"
+      ? S.t("Colors: Stat Family", "Màu: Nhóm Chỉ Số")
+      : S.t("Colors: Element Land", "Màu: Vực Ngũ Hành");
+
+    if (state.colorMode === "family") {
+      leg.innerHTML = FAMILIES.map((f, idx) => {
+        const col = (state.colorblind && CB_FAM[idx]) ? CB_FAM[idx] : f.color;
+        return `<span class="dd-leg-item"><span class="dd-leg-swatch" style="background:${col}"></span>${S.esc(S.t(f.en, f.vi))}</span>`;
+      }).join("") + `<span class="dd-leg-item"><span class="dd-leg-swatch" style="background:#ef6c4d"></span>${S.esc(S.t("Keystone", "Đạo Ấn"))}</span>`;
+    } else {
+      const els = ["kim", "moc", "thuy", "hoa", "tho", "hon_don"];
+      leg.innerHTML = els.map(ek => {
+        const em = S.ELEMENT_META[ek];
+        let col = em.color;
+        if (state.colorblind && ek === "moc") col = CB_WOOD;
+        if (state.colorblind && ek === "hoa") col = CB_FIRE;
+        return `<span class="dd-leg-item"><span class="dd-leg-swatch" style="background:${col}"></span>${S.esc(S.t(em.en, em.vi))}</span>`;
+      }).join("");
+    }
+  }
+
+  /* ========================================================================
+   * 14. Side Trees (10) & Capabilities (25) Modal Drawer
+   * ======================================================================== */
+  const modalBackdrop = document.getElementById("ddModalBackdrop");
+  const modalBody = document.getElementById("ddModalBody");
+
+  function openModal(tab) {
+    state.modalTab = tab || "side";
+    document.getElementById("modalTabSide").classList.toggle("active", state.modalTab === "side");
+    document.getElementById("modalTabCaps").classList.toggle("active", state.modalTab === "caps");
+    modalBackdrop.classList.add("open");
+    renderModalContent();
+  }
+
+  function closeModal() {
+    modalBackdrop.classList.remove("open");
+  }
+
+  function getSideRankMap(tid) {
+    if (!state.sideRanks[tid]) state.sideRanks[tid] = {};
+    return state.sideRanks[tid];
+  }
+
+  function canRankSideNode(tmpl, node, rankMap) {
+    const cur = rankMap[node.id] || 0;
+    if (cur >= node.max_rank) return false;
+    if (!node.parents || !node.parents.length) return true;
+    return node.parents.some(pid => (rankMap[pid] || 0) > 0);
+  }
+
+  function renderSideTreesPane() {
+    const tmpls = SIDE_TREES.templates;
+    const techs = tmpls.filter(t => t.kind === "technique");
+    const items = tmpls.filter(t => t.kind !== "technique");
+    const active = tmpls.find(t => t.id === state.activeSideTreeId) || tmpls[0];
+    const rMap = getSideRankMap(active.id);
+
+    const spentSide = Object.values(rMap).reduce((a, b) => a + b, 0);
+    const maxSide = active.nodes.reduce((a, n) => a + n.max_rank, 0);
+
+    // Build SVG edges & nodes from normalized (x, y)
+    const nodeById = {};
+    for (const n of active.nodes) nodeById[n.id] = n;
+    const W_SVG = 640, H_SVG = 330, PAD_X = 68, PAD_Y = 38;
+    const px = n => PAD_X + n.x * (W_SVG - PAD_X * 2);
+    const py = n => PAD_Y + n.y * (H_SVG - PAD_Y * 2);
+
+    let svgEdges = "";
+    for (const n of active.nodes) {
+      const rChild = rMap[n.id] || 0;
+      for (const pid of n.parents) {
+        const p = nodeById[pid];
+        if (!p) continue;
+        const rPar = rMap[pid] || 0;
+        const lit = rChild > 0 && rPar > 0;
+        svgEdges += `<line x1="${px(p)}" y1="${py(p)}" x2="${px(n)}" y2="${py(n)}" stroke="${lit ? "#ecc162" : "#4b3e2e"}" stroke-width="${lit ? 3.2 : 2}" stroke-linecap="round" />`;
+      }
+    }
+
+    const elCol = S.elementColor(active.element);
+    let svgNodes = "";
+    for (const n of active.nodes) {
+      const cx = px(n), cy = py(n);
+      const rk = rMap[n.id] || 0;
+      const unlockable = canRankSideNode(active, n, rMap);
+      const rad = n.kind === "capstone" ? 21 : (n.kind === "notable" || n.kind === "root" ? 17 : 13.5);
+      const fill = rk > 0 ? "#2e2112" : (unlockable ? "#1b1d26" : "#121319");
+      const stroke = rk > 0 ? "#f0c874" : (unlockable ? elCol : "#554b3e");
+      const title = S.lang() === "vi" ? n.vi : n.en;
+      svgNodes += `<g class="dd-st-node-g" data-stnode="${S.esc(n.id)}">
+        <circle cx="${cx}" cy="${cy}" r="${rad}" fill="${fill}" stroke="${stroke}" stroke-width="${rk > 0 ? 2.8 : 1.8}" />
+        <text x="${cx}" y="${cy + 3.5}" text-anchor="middle" fill="${rk > 0 ? "#ffe29a" : "#d8ccb8"}" font-family="monospace" font-size="11" font-weight="700">${rk}/${n.max_rank}</text>
+        <text x="${cx}" y="${cy + rad + 13}" text-anchor="middle" fill="#e6dcc9" font-size="10.5" font-weight="600">${S.esc(title.length > 22 ? title.slice(0, 21) + "…" : title)}</text>
+      </g>`;
+    }
+
+    // Aggregate active side-tree stats
+    const sideTotals = new Map();
+    for (const n of active.nodes) {
+      const rk = rMap[n.id] || 0;
+      if (!rk) continue;
+      for (const mod of n.mods) {
+        const key = mod[0] + "|" + (mod[2] || []).join(",");
+        const prev = sideTotals.get(key) || { stIdx: mod[0], sc: mod[2] || [], val: 0 };
+        prev.val += mod[1] * rk;
+        sideTotals.set(key, prev);
+      }
+    }
+
+    modalBody.innerHTML = `
+      <div class="dd-st-list">
+        <div class="dd-st-group-lbl">${S.esc(S.t("Cultivation Techniques (7)", "Công Pháp (7)"))}</div>
+        ${techs.map(t => `<button type="button" class="dd-st-item${t.id === active.id ? " active" : ""}" data-stid="${t.id}">
+          <div class="dd-st-item-title">${S.esc(S.t(t.title_en, t.title_vi))}</div>
+          <div class="dd-st-item-sub">${S.esc(S.t(t.sub_en, t.sub_vi))}</div>
+        </button>`).join("")}
+        <div class="dd-st-group-lbl">${S.esc(S.t("Artifact Resonance (3)", "Pháp Bảo Khí Linh (3)"))}</div>
+        ${items.map(t => `<button type="button" class="dd-st-item${t.id === active.id ? " active" : ""}" data-stid="${t.id}">
+          <div class="dd-st-item-title">${S.esc(S.t(t.title_en, t.title_vi))}</div>
+          <div class="dd-st-item-sub">${S.esc(S.t(t.sub_en, t.sub_vi))}</div>
+        </button>`).join("")}
+      </div>
+      <div class="dd-st-detail">
+        <div class="dd-st-header">
+          <div>
+            <h3>${S.esc(S.t(active.title_en, active.title_vi))}</h3>
+            <div style="font-size:12px;color:var(--text-muted)">${S.esc(S.t(active.sub_en, active.sub_vi))} · ${S.esc(S.t("Shares the main Đạo Đồ point pool", "Dùng chung điểm Đạo Đồ chính"))}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="dd-st-rank-pill">${spentSide} / ${maxSide} ${S.t("pts", "điểm")}</span>
+            <button type="button" class="btn btn-xs" id="stResetBtn">${S.esc(S.t("Reset Preview", "Đặt lại"))}</button>
+          </div>
+        </div>
+
+        <div class="dd-st-canvas-box">
+          <svg class="dd-st-svg" viewBox="0 0 ${W_SVG} ${H_SVG}" preserveAspectRatio="xMidYMid meet">
+            ${svgEdges}
+            ${svgNodes}
+          </svg>
+        </div>
+
+        ${sideTotals.size ? `<div style="display:flex;flex-wrap:wrap;gap:6px;">
+          ${Array.from(sideTotals.values()).map(e => `<span class="badge" style="border-color:var(--brass-border);color:var(--brass-bright);background:var(--brass-soft);padding:3px 8px;border-radius:6px;font-size:12px;">${S.esc(formatModLine([e.stIdx, e.val, e.sc]))}</span>`).join("")}
+        </div>` : `<div style="font-size:12px;color:var(--text-muted)">${S.esc(S.t("Click nodes in the diagram or cards below to preview rank scaling (right-click to remove rank).", "Nhấn vào nút trên sơ đồ hoặc thẻ bên dưới để thử cộng cấp (chuột phải để giảm cấp)."))}</div>`}
+
+        <div class="dd-st-nodes-grid">
+          ${active.nodes.map(n => {
+            const rk = rMap[n.id] || 0;
+            const title = S.lang() === "vi" ? n.vi : n.en;
+            const alt = S.lang() === "vi" ? n.en : n.vi;
+            return `<div class="dd-st-card${rk > 0 ? " ranked" : ""}" data-stcard="${S.esc(n.id)}">
+              <div class="dd-st-card-head">
+                <div>
+                  <div class="dd-st-card-name">${S.esc(title)}</div>
+                  ${alt !== title ? `<div style="font-size:10.5px;color:var(--text-dim)">${S.esc(alt)}</div>` : ""}
+                </div>
+                <span class="dd-st-rank-pill">${rk}/${n.max_rank}</span>
+              </div>
+              <div>
+                ${n.mods.map(mod => `<div class="dd-tip-mod-line" style="font-size:11.5px">${S.esc(formatModLine(mod, Math.max(1, rk)))} ${n.max_rank > 1 && rk === 0 ? S.t("/ rank", "/ cấp") : ""}</div>`).join("")}
+              </div>
+              ${n.desc ? `<div class="dd-st-card-desc">${S.esc(n.desc)}</div>` : ""}
+            </div>`;
+          }).join("")}
+        </div>
+      </div>
+    `;
+
+    for (const btn of modalBody.querySelectorAll("[data-stid]")) {
+      btn.addEventListener("click", () => {
+        state.activeSideTreeId = btn.dataset.stid;
+        renderSideTreesPane();
+      });
+    }
+    const resetBtn = document.getElementById("stResetBtn");
+    if (resetBtn) resetBtn.addEventListener("click", () => {
+      state.sideRanks[active.id] = {};
+      renderSideTreesPane();
+    });
+
+    function bumpSideNode(nid, delta) {
+      const node = nodeById[nid];
+      if (!node) return;
+      const cur = rMap[nid] || 0;
+      if (delta > 0) {
+        if (canRankSideNode(active, node, rMap)) {
+          rMap[nid] = cur + 1;
+        } else if (cur >= node.max_rank) {
+          // cycle down on click when full
+          rMap[nid] = 0;
+        } else {
+          // auto-rank parent chain root -> node for smooth UX
+          const stack = [node];
+          const visited = new Set([nid]);
+          while (stack.length) {
+            const c = stack.pop();
+            for (const pid of c.parents) {
+              if ((rMap[pid] || 0) === 0 && !visited.has(pid) && nodeById[pid]) {
+                visited.add(pid);
+                rMap[pid] = 1;
+                stack.push(nodeById[pid]);
+              }
+            }
+          }
+          rMap[nid] = cur + 1;
+        }
+      } else if (cur > 0) {
+        rMap[nid] = cur - 1;
+      }
+      renderSideTreesPane();
+    }
+
+    for (const g of modalBody.querySelectorAll("[data-stnode], [data-stcard]")) {
+      const nid = g.dataset.stnode || g.dataset.stcard;
+      g.addEventListener("click", () => bumpSideNode(nid, 1));
+      g.addEventListener("contextmenu", e => { e.preventDefault(); bumpSideNode(nid, -1); });
+    }
+  }
+
+  function renderCapabilitiesPane() {
+    modalBody.innerHTML = `
+      <div class="dd-caps-pane">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <div style="font-size:12.5px;color:var(--text-muted)">${S.esc(S.t(
+            "25 launch Capabilities embedded across Đạo Đồ notables (unlockable from Core Formation / Kết Đan onward).",
+            "25 Năng Lực đặc biệt nằm rải rác trên các Đại Đạo Văn (mở từ cảnh giới Kết Đan trở lên)."
+          ))}</div>
+          <input id="capFilterInput" type="text" placeholder="${S.esc(S.t("Filter capabilities...", "Lọc năng lực..."))}"
+                 style="background:var(--card);border:1px solid var(--border);border-radius:6px;padding:5px 9px;min-width:210px;outline:none;">
+        </div>
+        <div class="dd-caps-grid" id="capsGridHost"></div>
+      </div>
+    `;
+
+    function drawCapsGrid(qRaw) {
+      const q = S.norm((qRaw || "").trim());
+      const host = document.getElementById("capsGridHost");
+      const list = CAPS.filter(c => {
+        if (!q) return true;
+        return S.norm([c.en, c.vi, c.tier, c.desc, c.desc_vi || ""].join(" ")).includes(q);
+      });
+      host.innerHTML = list.map(c => {
+        const title = S.lang() === "vi" ? c.vi : c.en;
+        const alt = S.lang() === "vi" ? c.en : c.vi;
+        const desc = S.lang() === "vi" && c.desc_vi ? c.desc_vi : c.desc;
+        return `<div class="dd-cap-card">
+          <div class="dd-cap-card-head">
+            <div>
+              <div class="dd-cap-name">${S.esc(title)}</div>
+              <div class="dd-cap-sub">${S.esc(alt)}</div>
+            </div>
+            <span class="dd-tip-badge" style="color:#67d6b0;border-color:rgba(103,214,176,0.4)">${S.esc(c.tier)}</span>
+          </div>
+          <div class="dd-cap-desc">${S.esc(desc)}</div>
+          <div class="dd-cap-foot">
+            <span>${S.esc(c.idx >= 0 ? areaLabel(nodeArea[c.idx]) : "")} · #${c.nid}</span>
+            <button type="button" class="btn btn-xs btn-brass" data-locate-cap="${c.idx}">${S.esc(S.t("Locate on Tree", "Xem trên Đồ"))}</button>
+          </div>
+        </div>`;
+      }).join("");
+
+      for (const btn of host.querySelectorAll("[data-locate-cap]")) {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.dataset.locateCap);
+          closeModal();
+          flyToNode(idx, true);
+        });
+      }
+    }
+
+    drawCapsGrid("");
+    document.getElementById("capFilterInput").addEventListener("input", e => drawCapsGrid(e.target.value));
+  }
+
+  function renderModalContent() {
+    if (state.modalTab === "caps") renderCapabilitiesPane();
+    else renderSideTreesPane();
+  }
+
+  /* ========================================================================
+   * 15. Pointer, Wheel, Pinch-Zoom, Minimap & Keyboard Events
+   * ======================================================================== */
+  const pointers = new Map();
+  let dragStart = null;
+  let dragged = false;
+  let pinch = null;
+
+  cv.addEventListener("pointerdown", e => {
+    if (e.button === 2) return;
+    cv.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.offsetX, y: e.offsetY, type: e.pointerType });
+    dragStart = { x: e.offsetX, y: e.offsetY };
+    dragged = false;
+    state.anim = null;
+
+    if (pointers.size === 2) {
+      const [a, b] = Array.from(pointers.values());
+      pinch = {
+        d: Math.hypot(a.x - b.x, a.y - b.y) || 1,
+        s: state.view.s,
+        tx: state.view.tx,
+        ty: state.view.ty,
+        cx: (a.x + b.x) * 0.5,
+        cy: (a.y + b.y) * 0.5
+      };
+    }
+  });
+
+  cv.addEventListener("pointermove", e => {
+    const x = e.offsetX, y = e.offsetY;
+    if (pointers.has(e.pointerId)) {
+      const prev = pointers.get(e.pointerId);
+      pointers.set(e.pointerId, { x, y, type: e.pointerType });
+
+      if (pointers.size === 2 && pinch) {
+        const [a, b] = Array.from(pointers.values());
+        const dist = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+        const k = dist / pinch.d;
+        const nextS = Math.max(0.85, Math.min(110, pinch.s * k));
+        const realK = nextS / pinch.s;
+        state.view.s = nextS;
+        state.view.tx = pinch.cx - (pinch.cx - pinch.tx) * realK;
+        state.view.ty = pinch.cy - (pinch.cy - pinch.ty) * realK;
+        dragged = true;
+        renderTooltip(-1);
+        scheduleDraw();
+        return;
+      }
+
+      if (dragStart && Math.hypot(x - dragStart.x, y - dragStart.y) > 4) {
+        dragged = true;
+        cv.classList.add("dragging");
+      }
+      if (dragged) {
+        state.view.tx += x - prev.x;
+        state.view.ty += y - prev.y;
+        if (state.pinnedIdx < 0) renderTooltip(-1);
+        scheduleDraw();
+        return;
+      }
+    }
+
+    // Hover picking (desktop mouse/pen)
+    if (e.pointerType !== "touch") {
+      const hit = pickNode(x, y);
+      cv.classList.toggle("hovering", hit >= 0);
+      if (hit !== state.hoverIdx) {
+        state.hoverIdx = hit;
+        if (state.pinnedIdx < 0) {
+          updateHoverPreviews(hit);
+          renderTooltip(hit, e.clientX, e.clientY, false);
+        }
+        scheduleDraw();
+      } else if (hit >= 0 && state.pinnedIdx < 0) {
+        positionTooltip(e.clientX, e.clientY, false);
+      }
+    }
+  });
+
+  cv.addEventListener("pointerup", e => {
+    const p = pointers.get(e.pointerId);
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) pinch = null;
+    cv.classList.remove("dragging");
+
+    if (!dragged && p) {
+      const hit = pickNode(e.offsetX, e.offsetY);
+      if (hit < 0) {
+        if (state.pinnedIdx >= 0) {
+          state.pinnedIdx = -1;
+          renderTooltip(-1);
+          scheduleDraw();
+        }
+      } else if (p.type === "touch" || e.shiftKey) {
+        // Touch or Shift+Click pins rich inspector card with action buttons
+        state.hoverIdx = hit;
+        state.pinnedIdx = hit;
+        updateHoverPreviews(hit);
+        renderTooltip(hit, e.clientX, e.clientY, true);
+        scheduleDraw();
+      } else {
+        // Desktop click allocates shortest path or refunds node+orphans directly!
+        state.pinnedIdx = -1;
+        state.hoverIdx = hit;
+        toggleNodeAllocation(hit);
+        renderTooltip(hit, e.clientX, e.clientY, false);
+      }
+    }
+  });
+
+  cv.addEventListener("pointercancel", e => {
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) pinch = null;
+    cv.classList.remove("dragging");
+  });
+
+  cv.addEventListener("pointerleave", () => {
+    if (state.pinnedIdx < 0) {
+      state.hoverIdx = -1;
+      clearHoverPreviews();
+      renderTooltip(-1);
+      scheduleDraw();
+    }
+  });
+
+  cv.addEventListener("contextmenu", e => {
+    e.preventDefault();
+    const hit = pickNode(e.offsetX, e.offsetY);
+    if (hit >= 0) {
+      state.hoverIdx = hit;
+      state.pinnedIdx = hit;
+      updateHoverPreviews(hit);
+      renderTooltip(hit, e.clientX, e.clientY, true);
+      scheduleDraw();
+    }
+  });
+
+  cv.addEventListener("wheel", e => {
+    e.preventDefault();
+    const k = Math.exp(-e.deltaY * 0.0014);
+    zoomAt(k, e.offsetX, e.offsetY);
+  }, { passive: false });
+
+  // Minimap click / drag panning
+  let miniDragging = false;
+  function panFromMinimap(e) {
+    const r = miniCv.getBoundingClientRect();
+    const mx = e.clientX - r.left;
+    const my = e.clientY - r.top;
+    const pad = 6;
+    const ms = Math.min((164 - pad * 2) / BW, (164 - pad * 2) / BH);
+    const ox = (164 - BW * ms) * 0.5 - BX0 * ms;
+    const oy = (164 - BH * ms) * 0.5 - BY0 * ms;
+    const wx = (mx - ox) / ms;
+    const wy = (my - oy) / ms;
+    state.anim = null;
+    state.view.tx = W * 0.5 - wx * state.view.s;
+    state.view.ty = H * 0.5 - wy * state.view.s;
+    scheduleDraw();
+  }
+  miniCv.addEventListener("pointerdown", e => { miniDragging = true; miniCv.setPointerCapture(e.pointerId); panFromMinimap(e); });
+  miniCv.addEventListener("pointermove", e => { if (miniDragging) panFromMinimap(e); });
+  miniCv.addEventListener("pointerup", () => { miniDragging = false; });
+
+  /* ========================================================================
+   * 16. Wire Toolbar, Sidebar & Modal Controls
+   * ======================================================================== */
+  searchInput.addEventListener("input", () => runSearch(searchInput.value, true));
+  searchInput.addEventListener("focus", () => { if (state.query.trim()) searchDrop.classList.add("open"); });
+  searchInput.addEventListener("keydown", e => {
+    if (e.key === "Enter" && state.matches.length) {
+      e.preventDefault();
+      jumpToMatch(e.shiftKey ? state.matchCursor - 1 : state.matchCursor + 1);
+      searchDrop.classList.remove("open");
+    } else if (e.key === "Escape") {
+      searchDrop.classList.remove("open");
+      searchInput.blur();
+    }
+  });
+  document.addEventListener("click", e => {
+    if (!e.target.closest(".dd-search-wrap")) searchDrop.classList.remove("open");
+  });
+  matchPrev.addEventListener("click", () => jumpToMatch(state.matchCursor - 1));
+  matchNext.addEventListener("click", () => jumpToMatch(state.matchCursor + 1));
+  searchClear.addEventListener("click", () => { searchInput.value = ""; runSearch("", false); });
+
+  // LOD buttons
+  for (const [id, mode] of [["lodAuto", "auto"], ["lodIcons", "icons"], ["lodDots", "dots"]]) {
+    document.getElementById(id).addEventListener("click", () => {
+      state.lodMode = mode;
+      for (const bid of ["lodAuto", "lodIcons", "lodDots"]) {
+        document.getElementById(bid).classList.toggle("active", bid === id);
+      }
+      scheduleDraw();
+    });
+  }
+
+  document.getElementById("colorModeBtn").addEventListener("click", () => {
+    state.colorMode = state.colorMode === "family" ? "land" : "family";
+    renderLegend();
+    scheduleDraw();
+  });
+
+  document.getElementById("cbToggleBtn").addEventListener("click", e => {
+    state.colorblind = !state.colorblind;
+    e.currentTarget.classList.toggle("active", state.colorblind);
+    renderLegend();
+    scheduleDraw();
+  });
+
+  // Sidebar open/collapse
+  const sidebarEl = document.getElementById("ddSidebar");
+  function setSidebarOpen(open) {
+    state.sidebarOpen = open;
+    sidebarEl.classList.toggle("collapsed", !open);
+    setTimeout(resizeCanvas, 220);
+  }
+  document.getElementById("toggleSidebarBtn").addEventListener("click", () => setSidebarOpen(!state.sidebarOpen));
+  document.getElementById("closeSidebarBtn").addEventListener("click", () => setSidebarOpen(false));
+
+  // Minimap collapse
+  const miniWrap = document.getElementById("ddMinimapWrap");
+  const miniTog = document.getElementById("ddMinimapToggle");
+  miniTog.addEventListener("click", () => {
+    const c = miniWrap.classList.toggle("collapsed");
+    miniTog.textContent = c ? S.t("Map", "Bản đồ") : "−";
+    if (!c) drawMinimap();
+  });
+
+  // Start Root & Realm selectors
+  document.getElementById("startSelect").addEventListener("change", e => {
+    initStartAllocation(e.target.value, true);
+    onAllocationChanged();
+    fitView(nodeX[state.startIdx], nodeY[state.startIdx], 38, true);
+  });
+  document.getElementById("realmSelect").addEventListener("change", e => {
+    state.realmIdx = Number(e.target.value) || 0;
+    onAllocationChanged();
+  });
+
+  // Planner actions
+  document.getElementById("btnUndo").addEventListener("click", undoAllocation);
+  document.getElementById("btnResetTree").addEventListener("click", () => {
+    if (getSpentPoints() === 0) return;
+    initStartAllocation(state.startKey, true);
+    onAllocationChanged();
+    S.toast(S.t("Tree reset to Start Dao Source.", "Đã đặt lại cây về Đạo Nguyên khởi điểm."));
+  });
+  document.getElementById("btnCopyShare").addEventListener("click", e => {
+    const encoded = encodeAllocation();
+    const url = location.href.split("#")[0] + "#alloc=" + encodeURIComponent(encoded);
+    S.setHashParams({ alloc: encoded });
+    S.copyText(url, e.currentTarget, S.t("Link Copied!", "Đã Chép Link!"));
+  });
+
+  // Zoom controls
+  document.getElementById("btnZoomIn").addEventListener("click", () => zoomAt(1.35, W * 0.5, H * 0.5));
+  document.getElementById("btnZoomOut").addEventListener("click", () => zoomAt(1 / 1.35, W * 0.5, H * 0.5));
+  document.getElementById("btnFitAll").addEventListener("click", () => jumpToLand("all", true));
+  document.getElementById("btnCenterStart").addEventListener("click", () => fitView(nodeX[state.startIdx], nodeY[state.startIdx], 34, true));
+
+  // Modal controls
+  document.getElementById("openSideTreesBtn").addEventListener("click", () => openModal("side"));
+  document.getElementById("openCapsBtn").addEventListener("click", () => openModal("caps"));
+  document.getElementById("modalTabSide").addEventListener("click", () => openModal("side"));
+  document.getElementById("modalTabCaps").addEventListener("click", () => openModal("caps"));
+  document.getElementById("ddModalClose").addEventListener("click", closeModal);
+  modalBackdrop.addEventListener("click", e => { if (e.target === modalBackdrop) closeModal(); });
+
+  // Keyboard shortcuts
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") {
+      if (modalBackdrop.classList.contains("open")) { closeModal(); return; }
+      if (state.pinnedIdx >= 0) { state.pinnedIdx = -1; renderTooltip(-1); scheduleDraw(); return; }
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
+      e.preventDefault();
+      searchInput.focus();
+      searchInput.select();
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+      if (document.activeElement !== searchInput) {
+        e.preventDefault();
+        undoAllocation();
+      }
+    }
+  });
+
+  /* ========================================================================
+   * 17. Live Language & Theme Subscriptions + Deep-Link Hydration
+   * ======================================================================== */
+  S.onLangChange(() => {
+    renderLandBar();
+    renderSelectors();
+    renderLegend();
+    renderSidebar();
+    if (state.query.trim()) renderSearchDropdown();
+    if (state.pinnedIdx >= 0) renderTooltip(state.pinnedIdx, W * 0.5, H * 0.5, true);
+    if (modalBackdrop.classList.contains("open")) renderModalContent();
+    scheduleDraw();
+  });
+
+  S.onThemeChange(() => {
+    miniBaseCanvas = null;
+    scheduleDraw();
+  });
+
+  function applyHashRoute(isInitial) {
+    const p = S.getHashParams();
+    let cameraSet = false;
+
+    if (p.alloc) {
+      if (decodeAllocation(p.alloc)) {
+        renderSelectors();
+        renderSidebar();
+        updateUndoBtn();
+      }
+    }
+    if (p.q) {
+      searchInput.value = p.q;
+      runSearch(p.q, false);
+      if (state.matches.length) {
+        jumpToMatch(0);
+        cameraSet = true;
+      }
+    }
+    if (p.node != null && p.node !== "") {
+      const idx = idToIdx.get(Number(p.node));
+      if (idx !== undefined) {
+        flyToNode(idx, true);
+        cameraSet = true;
+      }
+    } else if (p.land) {
+      const lid = p.land.toLowerCase();
+      if (LANDS.some(x => x.id === lid)) {
+        jumpToLand(lid, !isInitial);
+        cameraSet = true;
+      }
+    }
+
+    if (!cameraSet && isInitial) {
+      if (getSpentPoints() > 0) {
+        fitView(nodeX[state.startIdx], nodeY[state.startIdx], 52, false);
+      } else {
+        fitAll(false);
+      }
+    }
+  }
+
+  window.addEventListener("hashchange", () => applyHashRoute(false));
+
+  /* ========================================================================
+   * 18. Boot Sequence
+   * ======================================================================== */
+  document.getElementById("sideTreesCount").textContent = String(SIDE_TREES.templates.length);
+  document.getElementById("capsCount").textContent = String(CAPS.length);
+
+  initStartAllocation("kim", false);
+  setSidebarOpen(state.sidebarOpen);
+  renderLandBar();
+  renderSelectors();
+  renderLegend();
+  renderSidebar();
+
+  resizeCanvas();
+  new ResizeObserver(resizeCanvas).observe(stage);
+  applyHashRoute(true);
+  loadSpriteSheets();
+  scheduleDraw();
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => scheduleDraw());
+  }
+})();
+</script>
+</body>
+</html>

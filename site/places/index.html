@@ -1,0 +1,4313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Places &amp; Great Projects · Cultivation Compendium</title>
+<link rel="stylesheet" href="../assets/theme.css">
+<style>
+:root { --subbar-height: 112px; }
+
+/* ==========================================================================
+ * Editorial Hero Banner
+ * ========================================================================== */
+.places-hero {
+  position: relative;
+  overflow: hidden;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-elev);
+  padding: 28px 20px 22px;
+}
+.places-hero-bg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center 42%;
+  opacity: 0.22;
+  filter: sepia(0.28) saturate(0.85) contrast(1.05);
+  pointer-events: none;
+  transform: scale(1.03);
+}
+[data-theme="light"] .places-hero-bg {
+  opacity: 0.20;
+  filter: sepia(0.18) contrast(0.95);
+}
+.places-hero-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 90% at 20% 0%, rgba(213, 163, 86, 0.16), transparent 65%),
+    linear-gradient(180deg, rgba(21, 17, 14, 0.52) 0%, rgba(21, 17, 14, 0.88) 72%, var(--bg) 100%);
+  pointer-events: none;
+}
+[data-theme="light"] .places-hero-scrim {
+  background:
+    radial-gradient(ellipse 80% 90% at 20% 0%, rgba(150, 100, 27, 0.13), transparent 65%),
+    linear-gradient(180deg, rgba(251, 247, 239, 0.56) 0%, rgba(244, 238, 226, 0.90) 76%, var(--bg) 100%);
+}
+.places-hero-inner {
+  position: relative;
+  z-index: 2;
+  max-width: var(--container-max);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.hero-top-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px 20px;
+}
+.hero-title-group { max-width: 720px; }
+.hero-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--brass-soft);
+  border: 1px solid var(--brass-border);
+  color: var(--brass);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.hero-kicker-han {
+  font-family: var(--font-han);
+  font-size: 13px;
+  letter-spacing: 0.12em;
+}
+.places-hero h1 {
+  margin: 0 0 6px;
+  font-family: var(--font-serif);
+  font-size: clamp(24px, 3.6vw, 36px);
+  font-weight: 700;
+  line-height: 1.14;
+  color: var(--text);
+  letter-spacing: 0.01em;
+}
+.places-hero h1 .accent { color: var(--brass); }
+.places-hero-sub {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+/* View Switcher & KPI Strip */
+.hero-bottom-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+}
+.kpi-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.kpi-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+}
+.kpi-val {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--brass);
+}
+.kpi-lbl {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+.kpi-note {
+  font-size: 11px;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+}
+
+.view-switcher {
+  display: inline-flex;
+  background: var(--panel);
+  border: 1px solid var(--brass-border);
+  border-radius: 9px;
+  padding: 3px;
+  gap: 3px;
+  box-shadow: var(--shadow);
+}
+.view-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 7px 14px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s;
+  white-space: nowrap;
+}
+.view-btn:hover { color: var(--text); background: var(--card); }
+.view-btn.active {
+  background: var(--brass-soft);
+  border-color: var(--brass-border);
+  color: var(--brass-bright);
+}
+.view-btn-count {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  opacity: 0.85;
+}
+
+/* ==========================================================================
+ * Sticky Filter Subbar (Atlas)
+ * ========================================================================== */
+.atlas-subbar {
+  position: sticky;
+  top: var(--nav-height);
+  z-index: 35;
+  background: var(--bg-elev);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.22);
+}
+.atlas-filters-row {
+  max-width: 1680px;
+  margin: 0 auto;
+  padding: 10px 20px 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.atlas-kinds-row {
+  max-width: 1680px;
+  margin: 0 auto;
+  padding: 0 20px 9px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.kind-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.13s;
+  white-space: nowrap;
+}
+.kind-chip:hover { color: var(--text); border-color: var(--border-strong); }
+.kind-chip.active {
+  background: var(--brass-soft);
+  border-color: var(--brass-border);
+  color: var(--brass);
+  font-weight: 600;
+}
+.kind-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3);
+}
+.kind-cnt {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  opacity: 0.72;
+}
+
+.toggle-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.13s;
+  white-space: nowrap;
+}
+.toggle-chip:hover { color: var(--text); border-color: var(--border-strong); }
+.toggle-chip.active {
+  background: var(--brass-soft);
+  border-color: var(--brass-border);
+  color: var(--brass);
+  font-weight: 600;
+}
+
+/* ==========================================================================
+ * Region Spotlight Banner & Chapter Headers
+ * ========================================================================== */
+.region-banner {
+  background: linear-gradient(135deg, var(--card) 0%, var(--panel) 100%);
+  border: 1px solid var(--brass-border);
+  border-radius: var(--radius-lg);
+  padding: 16px 18px;
+  margin-bottom: 18px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px 18px;
+  align-items: start;
+}
+.region-banner-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 10px;
+  margin-bottom: 4px;
+}
+.region-banner h2 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 22px;
+  color: var(--brass);
+}
+.region-han {
+  font-family: var(--font-han);
+  font-size: 18px;
+  color: var(--text-muted);
+}
+.region-gloss {
+  font-size: 13.5px;
+  color: var(--text-muted);
+  font-style: italic;
+}
+.region-meta-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.region-biomes-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.biome-tag {
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+.biome-tag b {
+  font-family: var(--font-mono);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.region-chapter {
+  margin-bottom: 26px;
+}
+.region-chapter-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding-bottom: 8px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.region-chapter-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+.region-chapter-title h2 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  color: var(--brass);
+}
+.region-chapter-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ==========================================================================
+ * Place Cards Grid
+ * ========================================================================== */
+.places-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(242px, 1fr));
+  gap: 15px;
+}
+.place-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.14s, border-color 0.14s, box-shadow 0.14s;
+}
+.place-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--brass-border);
+  box-shadow: var(--shadow);
+}
+.place-card.selected {
+  border-color: var(--brass);
+  box-shadow: 0 0 0 2px var(--brass-soft), var(--shadow);
+}
+
+/* Square Framed Painted Sprite Container */
+.place-art-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(circle at 50% 48%, rgba(235, 214, 175, 0.24) 0%, rgba(164, 130, 82, 0.10) 48%, rgba(16, 12, 9, 0.92) 88%),
+    #14100c;
+  border-bottom: 1px solid var(--border);
+}
+[data-theme="light"] .place-art-frame {
+  background:
+    radial-gradient(circle at 50% 48%, #fbf5e6 0%, #ede2c9 56%, #d9cab0 96%),
+    #e8dcc4;
+}
+.place-art-frame::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  border: 1px solid rgba(213, 163, 86, 0.20);
+  pointer-events: none;
+}
+.place-art-frame img {
+  position: relative;
+  z-index: 1;
+  width: 92%;
+  height: 92%;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.42));
+  transition: opacity 0.28s ease, transform 0.22s ease;
+}
+.place-card:hover .place-art-frame img {
+  transform: scale(1.045);
+}
+
+/* Warm Rosewood Shimmer Skeleton & Smooth Painting Fade-in */
+@keyframes rosewoodShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+.img-shimmer-host {
+  position: relative;
+}
+.img-shimmer-host::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    110deg,
+    rgba(28, 20, 15, 0.78) 18%,
+    rgba(72, 49, 34, 0.56) 38%,
+    rgba(110, 74, 46, 0.42) 50%,
+    rgba(72, 49, 34, 0.56) 62%,
+    rgba(28, 20, 15, 0.78) 82%
+  );
+  background-size: 240% 100%;
+  transition: opacity 0.26s ease;
+}
+[data-theme="light"] .img-shimmer-host::before {
+  background: linear-gradient(
+    110deg,
+    rgba(232, 219, 196, 0.80) 18%,
+    rgba(247, 238, 222, 0.88) 42%,
+    rgba(255, 250, 240, 0.92) 50%,
+    rgba(247, 238, 222, 0.88) 58%,
+    rgba(232, 219, 196, 0.80) 82%
+  );
+  background-size: 240% 100%;
+}
+.img-shimmer-host.is-loading::before {
+  opacity: 1;
+  animation: rosewoodShimmer 1.65s linear infinite;
+}
+.fade-img {
+  opacity: 0;
+  transition: opacity 0.28s ease, transform 0.22s ease;
+}
+.fade-img.loaded {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .img-shimmer-host.is-loading::before { animation: none; }
+  .fade-img { transition: none; opacity: 1; }
+}
+
+/* Cartographic Fallback Frame for non-illustrated settlements/wilds */
+.place-art-fallback {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background-repeat: no-repeat;
+  background-size: 620% auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.place-art-fallback-scrim {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(18, 14, 10, 0.24) 0%, rgba(18, 14, 10, 0.72) 85%);
+}
+[data-theme="light"] .place-art-fallback-scrim {
+  background: radial-gradient(circle at 50% 50%, rgba(251, 247, 239, 0.18) 0%, rgba(235, 224, 204, 0.72) 88%);
+}
+.place-fallback-crest {
+  position: relative;
+  z-index: 2;
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(20, 15, 11, 0.82);
+  border: 1.5px solid var(--brass-border);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+}
+[data-theme="light"] .place-fallback-crest {
+  background: rgba(251, 247, 239, 0.90);
+}
+.place-fallback-han {
+  font-family: var(--font-han);
+  font-size: 24px;
+  color: var(--brass);
+  line-height: 1.1;
+}
+.place-fallback-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  margin-top: 3px;
+}
+
+.card-overlays-top {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 4px;
+  pointer-events: none;
+}
+.card-overlays-bot {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  right: 8px;
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 4px;
+  pointer-events: none;
+}
+.overlay-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-size: 10.5px;
+  font-weight: 600;
+  background: rgba(18, 14, 10, 0.84);
+  color: #f3e8d6;
+  border: 1px solid rgba(213, 163, 86, 0.28);
+  backdrop-filter: blur(4px);
+}
+[data-theme="light"] .overlay-tag {
+  background: rgba(251, 247, 239, 0.92);
+  color: #241b14;
+  border-color: rgba(150, 100, 27, 0.35);
+}
+.overlay-tag.special {
+  background: rgba(150, 95, 22, 0.92);
+  color: #fff6e5;
+  border-color: #f0c97a;
+}
+.overlay-tag.gp {
+  background: rgba(132, 38, 36, 0.92);
+  color: #fff3eb;
+  border-color: #f0a87a;
+}
+.overlay-tag.array {
+  background: rgba(48, 86, 130, 0.92);
+  color: #e6f4ff;
+  border-color: #8cc4f0;
+}
+
+.place-card-body {
+  padding: 11px 13px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 auto;
+}
+.place-card-title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+.place-card-name {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.25;
+}
+.place-card-han {
+  font-family: var(--font-han);
+  font-size: 12.5px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+.place-card-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.sect-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1.5px 7px;
+  border-radius: 999px;
+  background: var(--brass-soft);
+  border: 1px solid var(--brass-border);
+  color: var(--brass);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.place-card-look {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.place-card-foot {
+  margin-top: auto;
+  padding-top: 7px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+}
+.qi-chip {
+  color: var(--jade);
+  font-weight: 600;
+}
+.danger-chip { color: var(--crimson); }
+
+/* ==========================================================================
+ * Sticky Place Dossier Pane
+ * ========================================================================== */
+.dossier-art-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  max-height: 310px;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--brass-border);
+  background:
+    radial-gradient(circle at 50% 48%, rgba(235, 214, 175, 0.26) 0%, rgba(164, 130, 82, 0.12) 48%, rgba(14, 10, 8, 0.94) 90%),
+    #120e0b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 10px;
+  cursor: zoom-in;
+}
+[data-theme="light"] .dossier-art-stage {
+  background:
+    radial-gradient(circle at 50% 48%, #fbf5e6 0%, #ece0c6 56%, #d5c5a8 96%),
+    #e6d8be;
+}
+.dossier-art-stage img {
+  position: relative;
+  z-index: 2;
+  width: 92%;
+  height: 92%;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.45));
+}
+.dossier-zoom-hint {
+  position: absolute;
+  right: 9px;
+  bottom: 9px;
+  z-index: 4;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: rgba(16, 12, 9, 0.80);
+  color: #efe5d6;
+  border: 1px solid rgba(213, 163, 86, 0.35);
+}
+.dossier-level-tabs {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 12px;
+}
+.dossier-head {
+  margin-bottom: 10px;
+}
+.dossier-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.dossier-name {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 22px;
+  color: var(--brass);
+  line-height: 1.2;
+}
+.dossier-han {
+  font-family: var(--font-han);
+  font-size: 16px;
+  color: var(--text-muted);
+  margin-left: 6px;
+}
+.dossier-gloss {
+  margin: 3px 0 0;
+  font-size: 13px;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+/* Mini Continent 11 Pin-Locator Preview (HiDPI Canvas + Exact Region & Sect Borders) */
+.minimap-card {
+  position: relative;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  background: var(--inset);
+  margin-bottom: 12px;
+}
+.minimap-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  cursor: pointer;
+}
+.minimap-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.minimap-sect-pill {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: rgba(16, 12, 9, 0.82);
+  border: 1px solid rgba(213, 163, 86, 0.34);
+  color: #f3e8d6;
+  font-size: 10.5px;
+  font-weight: 600;
+  pointer-events: none;
+  backdrop-filter: blur(4px);
+}
+[data-theme="light"] .minimap-sect-pill {
+  background: rgba(251, 247, 239, 0.90);
+  color: #241b14;
+  border-color: rgba(140, 91, 20, 0.36);
+}
+.minimap-pin {
+  position: absolute;
+  z-index: 4;
+  width: 13px;
+  height: 13px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--crimson);
+  border: 2px solid #fff8eb;
+  box-shadow: 0 0 0 3px rgba(194, 89, 73, 0.45), 0 2px 8px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+}
+.minimap-pin::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 2px solid #ecc57b;
+  animation: pinPulse 2.1s infinite ease-out;
+}
+@keyframes pinPulse {
+  0% { transform: scale(0.7); opacity: 0.9; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+.minimap-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+/* Elemental Qi Bar */
+.qi-stacked {
+  display: flex;
+  height: 9px;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  margin: 6px 0 8px;
+}
+.qi-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+/* Dossier Great Project Callout */
+.dossier-gp-callout {
+  background: linear-gradient(135deg, rgba(213, 163, 86, 0.16), rgba(194, 89, 73, 0.10));
+  border: 1px solid var(--brass-border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dossier-gp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.dossier-gp-title {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--brass);
+}
+
+/* Works list inside Dossier */
+.works-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.work-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  font-size: 12px;
+}
+.work-item-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.work-item-name { font-weight: 600; color: var(--text); }
+.work-item-cost { font-family: var(--font-mono); font-size: 11px; color: var(--brass); }
+.work-item-eff { font-size: 11.5px; color: var(--text-muted); }
+
+/* Resident rows */
+.resident-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.resident-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 9px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color 0.12s, background 0.12s;
+}
+.resident-row:hover {
+  text-decoration: none;
+  border-color: var(--brass-border);
+  background: var(--card-hover);
+}
+.resident-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.resident-name {
+  font-weight: 600;
+  font-size: 12.5px;
+  color: var(--text);
+}
+.resident-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.resident-badges {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+ * Great Projects Showcase View
+ * ========================================================================== */
+.gp-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  margin-bottom: 18px;
+  padding: 12px 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+.gp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.gp-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.gp-card.highlighted,
+.gp-card.kb-focused {
+  border-color: var(--brass);
+  box-shadow: 0 0 0 2px var(--brass-soft), var(--shadow-lg);
+}
+.gp-card:focus {
+  outline: none;
+}
+.gp-card:focus-visible {
+  border-color: var(--brass);
+  box-shadow: 0 0 0 2px var(--brass-soft), var(--shadow-lg);
+}
+.gp-card-header {
+  padding: 16px 20px 14px;
+  background: linear-gradient(135deg, var(--bg-elev) 0%, var(--panel) 100%);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 18px;
+}
+.gp-title-wrap h2 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 22px;
+  color: var(--brass);
+  line-height: 1.2;
+}
+.gp-alt-name {
+  font-size: 13.5px;
+  color: var(--text-muted);
+  font-weight: 500;
+  margin-left: 8px;
+}
+.gp-role {
+  margin: 6px 0 0;
+  max-width: 78ch;
+  font-size: 13.5px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+.gp-status-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+.gp-card-body {
+  display: grid;
+  grid-template-columns: minmax(300px, 420px) 1fr;
+  gap: 0;
+}
+
+/* Interactive Stage Progression Filmstrip & Slider */
+.gp-visual-col {
+  padding: 18px;
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.gp-stage-hero {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  max-height: 330px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--brass-border);
+  background:
+    radial-gradient(circle at 50% 48%, rgba(235, 214, 175, 0.28) 0%, rgba(164, 130, 82, 0.12) 48%, rgba(14, 10, 8, 0.95) 90%),
+    #120e0b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: zoom-in;
+}
+[data-theme="light"] .gp-stage-hero {
+  background:
+    radial-gradient(circle at 50% 48%, #fbf5e6 0%, #ede0c4 56%, #d5c4a6 96%),
+    #e8dcc4;
+}
+.gp-stage-hero img {
+  position: absolute;
+  inset: 4%;
+  width: 92%;
+  height: 92%;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.45));
+  transition: opacity 0.28s ease;
+}
+.gp-stage-hero img.gp-stage-img-prev {
+  z-index: 1;
+  pointer-events: none;
+}
+.gp-stage-hero img.gp-stage-img-cur {
+  z-index: 2;
+}
+.gp-stage-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 4;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: rgba(16, 12, 9, 0.86);
+  border: 1px solid var(--brass-border);
+  color: #f3e8d6;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.gp-stage-hero .dossier-zoom-hint {
+  z-index: 4;
+}
+.gp-kbd-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+}
+.gp-kbd-hint kbd {
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 10px;
+}
+.gp-slider-box {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.gp-slider-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gp-range {
+  flex: 1 1 auto;
+  accent-color: var(--brass);
+  cursor: pointer;
+}
+.gp-stage-caption {
+  font-size: 12.5px;
+  color: var(--text);
+  line-height: 1.45;
+  min-height: 38px;
+}
+.gp-stage-cost-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  border-top: 1px solid var(--border);
+  padding-top: 6px;
+}
+.gp-filmstrip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
+  gap: 6px;
+}
+.gp-thumb {
+  position: relative;
+  border: 1.5px solid var(--border);
+  border-radius: 7px;
+  padding: 3px;
+  background: var(--card);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  transition: border-color 0.13s, transform 0.13s;
+}
+.gp-thumb:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+.gp-thumb.active {
+  border-color: var(--brass);
+  background: var(--brass-soft);
+}
+.gp-thumb img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+  display: block;
+}
+.gp-thumb-lbl {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.gp-thumb.active .gp-thumb-lbl { color: var(--brass); }
+.gp-thumb-y0 {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  font-size: 9px;
+  color: var(--brass);
+  font-weight: 700;
+}
+
+/* Details Column */
+.gp-details-col {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.gp-specs-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.gp-spec-box {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 8px 10px;
+}
+.gp-spec-k {
+  display: block;
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+.gp-spec-v {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+.gp-levers-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 9px;
+}
+.gp-lever-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--brass);
+  border-radius: 7px;
+  padding: 9px 11px;
+}
+.gp-lever-card.cat-cultivation { border-left-color: var(--azure); }
+.gp-lever-card.cat-economy { border-left-color: var(--brass); }
+.gp-lever-card.cat-logistics { border-left-color: var(--jade); }
+.gp-lever-card.cat-defense { border-left-color: var(--crimson); }
+.gp-lever-card.cat-crafting { border-left-color: var(--amethyst); }
+.gp-lever-lbl {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  font-weight: 700;
+  margin-bottom: 3px;
+}
+.gp-lever-val {
+  font-size: 13px;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.gp-perk-card {
+  background: linear-gradient(135deg, rgba(213, 163, 86, 0.12) 0%, var(--panel) 100%);
+  border: 1px solid var(--brass-border);
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+.gp-perk-kicker {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--brass);
+  font-weight: 700;
+  margin-bottom: 3px;
+}
+.gp-perk-title {
+  margin: 0 0 5px;
+  font-family: var(--font-serif);
+  font-size: 16.5px;
+  color: var(--text);
+}
+.gp-perk-summary {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.gp-perk-bullets {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.5px;
+  color: var(--text);
+}
+.gp-elig-box {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 9px 12px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+.gp-elig-box strong { color: var(--text); }
+
+/* ==========================================================================
+ * Interactive Continent 11 Map Locator View
+ * ========================================================================== */
+.map-stage-col {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 14px 18px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.map-controls-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 9px 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.map-controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.map-layers-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 7px;
+  border-top: 1px solid var(--border);
+}
+.map-layers-lbl {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-dim);
+  margin-right: 2px;
+}
+.map-controls-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+.map-viewport {
+  position: relative;
+  width: 100%;
+  height: clamp(460px, 68vh, 760px);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--brass-border);
+  background: #0d0a08;
+  box-shadow: var(--shadow);
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+.map-viewport.dragging { cursor: grabbing; }
+.map-canvas-el {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.map-hud-zoom {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(18, 14, 10, 0.86);
+  border: 1px solid var(--brass-border);
+  border-radius: 7px;
+  padding: 4px;
+  backdrop-filter: blur(6px);
+}
+[data-theme="light"] .map-hud-zoom {
+  background: rgba(251, 247, 239, 0.92);
+}
+.map-hud-zoom button:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+}
+.map-zoom-readout {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--brass);
+  padding: 0 6px;
+  min-width: 46px;
+  text-align: center;
+}
+.map-hd-tag {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 1.5px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  background: transparent;
+  transition: all 0.18s ease;
+}
+.map-hd-tag.active {
+  color: var(--brass-bright);
+  border-color: var(--brass-border);
+  background: var(--brass-soft);
+}
+.map-zoom-limit-pill {
+  position: absolute;
+  right: 12px;
+  bottom: 54px;
+  z-index: 6;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: rgba(22, 16, 11, 0.92);
+  border: 1px solid var(--brass-border);
+  color: var(--brass-bright);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  backdrop-filter: blur(6px);
+}
+[data-theme="light"] .map-zoom-limit-pill {
+  background: rgba(251, 247, 239, 0.96);
+  color: var(--brass);
+}
+.map-zoom-limit-pill.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+.map-hud-coords {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 210px);
+  padding: 5px 11px;
+  border-radius: 7px;
+  background: rgba(18, 14, 10, 0.86);
+  border: 1px solid var(--brass-hairline);
+  color: #e8dcc8;
+  font-size: 11.5px;
+  pointer-events: none;
+  backdrop-filter: blur(6px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+[data-theme="light"] .map-hud-coords {
+  background: rgba(251, 247, 239, 0.92);
+  color: #241b14;
+  border-color: rgba(140, 91, 20, 0.32);
+}
+.hud-sect-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 1.5px rgba(255, 248, 235, 0.55);
+}
+.hud-reg-name {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  color: var(--brass-bright);
+}
+[data-theme="light"] .hud-reg-name {
+  color: var(--brass);
+}
+.hud-sep { opacity: 0.55; }
+.hud-tile {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  opacity: 0.72;
+  margin-left: 2px;
+}
+.map-loading-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 5;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: rgba(18, 14, 10, 0.84);
+  border: 1px solid var(--brass-border);
+  color: var(--brass);
+  font-size: 11.5px;
+  font-weight: 600;
+  display: none;
+}
+.map-loading-badge.show { display: inline-flex; }
+
+/* Floating Map Hover Tooltip */
+.map-tooltip {
+  position: absolute;
+  z-index: 12;
+  pointer-events: none;
+  display: none;
+  width: 256px;
+  background: var(--bg-elev);
+  border: 1px solid var(--brass-border);
+  border-radius: 9px;
+  box-shadow: var(--shadow-lg);
+  padding: 9px 10px;
+  gap: 9px;
+  align-items: center;
+}
+.map-tooltip.show { display: flex; }
+.map-tooltip-thumb {
+  width: 54px;
+  height: 54px;
+  border-radius: 7px;
+  flex-shrink: 0;
+  background: radial-gradient(circle, rgba(235, 214, 175, 0.25), rgba(16, 12, 9, 0.92));
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.map-tooltip-thumb img {
+  width: 94%;
+  height: 94%;
+  object-fit: contain;
+}
+.map-tooltip-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.map-tooltip-name {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 13.5px;
+  color: var(--brass);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.map-tooltip-meta {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.map-tooltip-stats {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-dim);
+}
+
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 8px 10px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.view-panel { display: none; }
+.view-panel.active { display: block; }
+
+/* Responsive adjustments */
+@media (max-width: 960px) {
+  .gp-card-body { grid-template-columns: 1fr; }
+  .gp-visual-col { border-right: none; border-bottom: 1px solid var(--border); }
+  .gp-specs-grid { grid-template-columns: repeat(2, 1fr); }
+  .region-banner { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .atlas-filters-row, .atlas-kinds-row { padding-left: 12px; padding-right: 12px; }
+  .places-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+  .view-switcher { width: 100%; overflow-x: auto; }
+  .view-btn { flex: 1 1 auto; justify-content: center; padding: 6px 10px; font-size: 12px; }
+  .map-viewport { height: 420px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Editorial Hero Banner -->
+<section class="places-hero">
+  <div id="heroBg" class="places-hero-bg" aria-hidden="true"></div>
+  <div class="places-hero-scrim" aria-hidden="true"></div>
+  <div class="places-hero-inner">
+    <div class="hero-top-row">
+      <div class="hero-title-group">
+        <div class="hero-kicker">
+          <span class="hero-kicker-han">九州輿圖</span>
+          <span id="heroKickerText">Continent 11 Cartographic Atlas</span>
+        </div>
+        <h1 id="heroTitle">Places &amp; <span class="accent">Great Projects</span></h1>
+        <p id="heroSub" class="places-hero-sub">
+          Explore every region, sect seat, walled city, spirit vein, and ten monumental Great Projects across the continent — complete with painted artwork, lore, chronicle events, and interactive map positioning.
+        </p>
+      </div>
+    </div>
+    <div class="hero-bottom-row">
+      <div id="kpiStrip" class="kpi-strip"></div>
+      <div class="view-switcher" role="tablist" aria-label="Places views">
+        <button type="button" class="view-btn active" data-view="atlas" role="tab" aria-selected="true">
+          <span aria-hidden="true">&#128214;</span>
+          <span id="tabAtlasLbl">Places Atlas</span>
+          <span id="tabAtlasCnt" class="view-btn-count"></span>
+        </button>
+        <button type="button" class="view-btn" data-view="projects" role="tab" aria-selected="false">
+          <span aria-hidden="true">&#9961;</span>
+          <span id="tabProjectsLbl">Great Projects</span>
+          <span id="tabProjectsCnt" class="view-btn-count"></span>
+        </button>
+        <button type="button" class="view-btn" data-view="map" role="tab" aria-selected="false">
+          <span aria-hidden="true">&#129517;</span>
+          <span id="tabMapLbl">Interactive Map</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Sticky Atlas Filters Subbar (visible in Atlas view) -->
+<div id="atlasSubbar" class="atlas-subbar">
+  <div class="atlas-filters-row">
+    <div class="search-box">
+      <input id="atlasSearch" type="text" autocomplete="off" spellcheck="false" placeholder="Search places, regions, sects, lore...">
+      <button type="button" id="atlasSearchClear" class="search-clear" aria-label="Clear search">&times;</button>
+    </div>
+
+    <select id="regionSelect" class="filter-select" aria-label="Filter by region"></select>
+
+    <div class="segmented" role="group" aria-label="Scope">
+      <button type="button" id="scopeIllustrated" class="active">Illustrated (254)</button>
+      <button type="button" id="scopeAll">All (1,494)</button>
+    </div>
+
+    <button type="button" id="toggleSpecial" class="toggle-chip">★ Special</button>
+    <button type="button" id="toggleGP" class="toggle-chip">◆ Great Project</button>
+    <button type="button" id="toggleArray" class="toggle-chip">⟡ Array</button>
+
+    <select id="sortSelect" class="filter-select" aria-label="Sort places"></select>
+
+    <div class="segmented" role="group" aria-label="Layout">
+      <button type="button" id="layoutGrid" class="active">Grid</button>
+      <button type="button" id="layoutRegion">By Region</button>
+    </div>
+
+    <button type="button" id="resetFiltersBtn" class="btn btn-sm btn-ghost">Reset</button>
+  </div>
+  <div id="kindChipsRow" class="atlas-kinds-row" aria-label="Filter by place kind"></div>
+</div>
+
+<!-- Shared Workspace (Atlas + Map share the Sticky Place Dossier Pane) -->
+<div id="sharedWorkspace" class="workspace">
+  <!-- View 1: Places Atlas -->
+  <main id="viewAtlas" class="main-col view-panel active">
+    <div id="regionBannerHost"></div>
+    <div id="atlasToolbarMeta" class="toolbar-meta"></div>
+    <div id="atlasContent"></div>
+    <div id="atlasPagerBottom" class="toolbar-meta" style="margin-top:16px;"></div>
+  </main>
+
+  <!-- View 3: Interactive Map Locator -->
+  <section id="viewMap" class="map-stage-col view-panel">
+    <div class="map-controls-bar">
+      <div class="map-controls-row">
+        <div class="map-controls-group">
+          <div class="segmented" role="group" aria-label="Map layer">
+            <button type="button" data-map-layer="paper" class="active" id="btnLayerPaper">Paper (HD)</button>
+            <button type="button" data-map-layer="relief" id="btnLayerRelief">Relief (HD)</button>
+          </div>
+          <select id="mapRegionFocus" class="filter-select" aria-label="Focus region"></select>
+          <div class="segmented" role="group" aria-label="Map scope">
+            <button type="button" id="mapScopeIllustrated" class="active">254 Illustrated</button>
+            <button type="button" id="mapScopeAll">All 1,494</button>
+          </div>
+        </div>
+        <div class="map-controls-group">
+          <button type="button" id="mapToggleGP" class="toggle-chip">◆ Projects Only</button>
+          <button type="button" id="mapResetBtn" class="btn btn-sm">Fit Continent</button>
+        </div>
+      </div>
+      <div class="map-layers-row" role="group" aria-label="Map overlay layers">
+        <span id="mapLayersLbl" class="map-layers-lbl">Layers:</span>
+        <button type="button" id="mapToggleSectBorders" class="toggle-chip active">Sect Borders</button>
+        <button type="button" id="mapToggleWash" class="toggle-chip active">Territory Wash</button>
+        <button type="button" id="mapToggleRegionLines" class="toggle-chip active">Region Lines</button>
+        <button type="button" id="mapToggleSectLabels" class="toggle-chip active">Sect Labels</button>
+        <button type="button" id="mapToggleSymbols" class="toggle-chip active">Map Symbols</button>
+        <button type="button" id="mapToggleLabels" class="toggle-chip">Region Names</button>
+      </div>
+    </div>
+
+    <div id="mapViewport" class="map-viewport">
+      <canvas id="mapCanvas" class="map-canvas-el"></canvas>
+      <div id="mapLoadingBadge" class="map-loading-badge">Loading map layer...</div>
+      <div id="mapCoordsHud" class="map-hud-coords">Drag to pan · Scroll to zoom · Click pin or region</div>
+      <div id="mapZoomLimitPill" class="map-zoom-limit-pill" role="status" aria-live="polite">Max crisp zoom</div>
+      <div class="map-hud-zoom">
+        <button type="button" id="mapZoomOut" class="btn btn-xs" aria-label="Zoom out">&minus;</button>
+        <span id="mapZoomReadout" class="map-zoom-readout">100%</span>
+        <span id="mapHdTag" class="map-hd-tag" title="High-resolution tile streaming">HD</span>
+        <button type="button" id="mapZoomIn" class="btn btn-xs" aria-label="Zoom in">+</button>
+        <button type="button" id="mapZoomFit" class="btn btn-xs" aria-label="Reset zoom">&#8634;</button>
+      </div>
+      <div id="mapTooltip" class="map-tooltip" role="tooltip"></div>
+    </div>
+
+    <div id="mapLegend" class="map-legend"></div>
+  </section>
+
+  <!-- Sticky Place Dossier Drawer (shared by Atlas & Map) -->
+  <div id="dossierBackdrop" class="dossier-backdrop"></div>
+  <aside id="dossierPane" class="dossier-pane" aria-label="Place dossier">
+    <button type="button" id="dossierCloseMobile" class="btn btn-sm dossier-close-mobile">&larr; Back</button>
+    <div id="dossierBody"></div>
+  </aside>
+</div>
+
+<!-- View 2: Great Projects Showcase (full page container width) -->
+<div id="viewProjects" class="page-container view-panel">
+  <div class="gp-toolbar">
+    <div id="gpFilterPills" class="filter-pills"></div>
+    <select id="gpJumpSelect" class="filter-select" aria-label="Jump to Great Project"></select>
+  </div>
+  <div id="gpList" class="gp-list"></div>
+</div>
+
+<!-- Lightbox Overlay -->
+<div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Artwork preview">
+  <img id="lightboxImg" src="" alt="">
+  <div id="lightboxCaption" class="lightbox-caption"></div>
+  <button type="button" id="lightboxClose" class="btn btn-sm">Close (Esc)</button>
+</div>
+
+<footer class="site-footer">
+  <div class="site-footer-inner">
+    <span id="footerLeft">Cultivation World Compendium · Continent 11 Places &amp; Great Projects</span>
+    <span id="footerRight">All artwork &amp; coordinates verified from live game data</span>
+  </div>
+</footer>
+
+<script src="../assets/config.js"></script>
+<script src="../assets/shell.js"></script>
+<script src="../data/site_meta.js"></script>
+<script src="../data/map_geo.data.js"></script>
+<script src="../assets/world_map.js"></script>
+<script src="../data/places.data.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  const S = window.SiteShell;
+  const DATA = window.PLACES_DATA;
+
+  if (!S || !DATA) {
+    document.body.innerHTML = '<div class="page-container"><div class="empty-state">Failed to load Places data bundle (<code>../data/places.data.js</code>). Run <code>python -I tools/site/export_places.py</code>.</div></div>';
+    return;
+  }
+
+  /* ========================================================================
+   * Lookup Indices & Normalized Search Cache
+   * ======================================================================== */
+  const REGIONS = DATA.regions || [];
+  const PLACES = DATA.places || [];
+  const PROJECTS = DATA.great_projects || [];
+  const META = DATA.meta || {};
+  const SECTS = META.sects || {};
+  const KINDS = META.place_kinds || [];
+  const BIOMES = META.biomes || {};
+  const WORKS_META = META.works || {};
+
+  const regionById = new Map();
+  for (const r of REGIONS) regionById.set(r.id, r);
+
+  const placeById = new Map();
+  for (const p of PLACES) placeById.set(p.id, p);
+
+  const kindById = new Map();
+  for (const k of KINDS) kindById.set(k.id, k);
+
+  const projectByKey = new Map();
+  for (const g of PROJECTS) projectByKey.set(g.key, g);
+
+  // Canonical Year-1,200 region ownership & sect heraldry metadata for WorldMapEngine.drawTerritories
+  const FALLBACK_SECT_COLORS = {
+    thien_xu: "#d5a356",
+    tung_dao: "#4fa37a",
+    lac_ha: "#d17652",
+    thinh_vu: "#9f6ee0",
+    bang_tam: "#68b8db",
+    thuy_vi: "#6eb874",
+    phuong_minh: "#d9564c"
+  };
+  const REGION_OWNERS = Object.create(null);
+  for (const r of REGIONS) {
+    if (r.holder) REGION_OWNERS[r.id] = r.holder;
+  }
+  const SECT_META = Object.create(null);
+  for (const [sk, sv] of Object.entries(SECTS)) {
+    SECT_META[sk] = {
+      name: sv.name,
+      name_han: sv.name_han || "",
+      color: sv.color || FALLBACK_SECT_COLORS[sk] || FALLBACK_SECT_COLORS[sv.lord] || "#d5a356"
+    };
+  }
+  function sectColor(sectKey) {
+    return (SECT_META[sectKey] && SECT_META[sectKey].color) || "#d5a356";
+  }
+
+  const SYMBOL_PLACE_KINDS = new Set([
+    "great_seat", "minor_seat", "sect_hall",
+    "city", "market", "town", "village", "mine"
+  ]);
+  function symbolKeyForPlace(p) {
+    const geo = window.MAP_GEO_DATA;
+    if (p.great_project && p.great_project.kind) {
+      const gpKey = "gp_" + p.great_project.kind;
+      if (!geo || !geo.symbols || geo.symbols[gpKey]) return gpKey;
+    }
+    if (SYMBOL_PLACE_KINDS.has(p.kind)) {
+      if (!geo || !geo.symbols || geo.symbols[p.kind]) return p.kind;
+    }
+    return "";
+  }
+
+  function prefersReducedMotion() {
+    try {
+      return Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  // Smooth fade-in & warm rosewood shimmer skeleton lifecycle for painted images
+  function wireFadeImages(rootEl) {
+    if (!rootEl) return;
+    const imgs = rootEl.querySelectorAll("img.fade-img");
+    for (const img of imgs) {
+      const host = img.closest(".img-shimmer-host");
+      const done = () => {
+        img.classList.add("loaded");
+        if (host) host.classList.remove("is-loading");
+      };
+      if (img.complete && img.naturalWidth > 0) {
+        done();
+      } else {
+        if (host) host.classList.add("is-loading");
+        img.addEventListener("load", done, { once: true });
+        img.addEventListener("error", done, { once: true });
+      }
+    }
+  }
+
+  // Precompute diacritic-insensitive search haystacks for instant filtering
+  const placeHay = new Map();
+  for (const p of PLACES) {
+    const r = regionById.get(p.region);
+    const sect = p.holder ? SECTS[p.holder] : null;
+    const terr = p.territory ? SECTS[p.territory] : null;
+    const k = kindById.get(p.kind);
+    const parts = [
+      p.name, p.name_han, p.gloss, p.former_name, String(p.id),
+      r ? r.name : "", r ? r.gloss : "",
+      sect ? sect.name : "", terr ? terr.name : "",
+      k ? k.en : "", k ? k.vi : "",
+      p.biome, p.look, p.lore, p.history,
+      (p.planned_works || []).join(" ")
+    ];
+    placeHay.set(p.id, S.norm(parts.filter(Boolean).join(" ")));
+  }
+
+  /* ========================================================================
+   * Application State
+   * ======================================================================== */
+  const PAGE_SIZE = 48;
+
+  const state = {
+    view: "atlas",           // "atlas" | "projects" | "map"
+    search: "",
+    region: "",              // "" or integer region id string
+    kind: "",                // "" or place kind id
+    scope: "illustrated",    // "illustrated" | "all"
+    onlySpecial: false,
+    onlyGP: false,
+    onlyArray: false,
+    sort: "region",          // "region" | "name" | "density" | "danger" | "residents" | "events"
+    layout: "grid",          // "grid" | "region"
+    page: 1,
+    selectedPlaceId: null,
+    dossierArtStage: 0,      // 0 = base, 1 = level+1, 2 = level+2
+
+    // Great Projects state
+    gpFilter: "all",         // "all" | "active" | "blueprint" | "permanent" | "upkept"
+    gpSelectedKey: "",
+    gpFocusedKey: "",        // currently keyboard-focused Great Project card
+    gpStageMap: {},          // key -> currently previewed stage index (0 = before, 1..N)
+
+    // Interactive Map state (powered by WorldMapEngine)
+    mapLayer: "paper",       // "paper" | "relief"
+    mapScope: "illustrated", // "illustrated" | "all"
+    mapKind: "",             // "" or kind id
+    mapShowSectBorders: true,
+    mapShowWash: true,
+    mapShowRegionBorders: true,
+    mapShowSectLabels: true,
+    mapShowSymbols: true,
+    mapShowLabels: false,    // Region Names overlay (optional; Sect Labels ON by default)
+    mapOnlyGP: false,
+    mapFocusRegion: "",
+    mapHoveredId: null,
+    mapHoveredRegionId: 0
+  };
+
+  // Default each Great Project preview slider to its Year-0 stage (or final stage if Stage 0)
+  for (const g of PROJECTS) {
+    state.gpStageMap[g.key] = g.starting && g.starting.active ? g.starting.stage : g.max_stage;
+  }
+
+  /* ========================================================================
+   * Localized Helper Strings
+   * ======================================================================== */
+  function kindLabel(kid) {
+    const k = kindById.get(kid);
+    return k ? S.t(k.en, k.vi) : kid;
+  }
+  function kindColor(kid) {
+    const k = kindById.get(kid);
+    return k ? k.color : "#d5a356";
+  }
+  function biomeLabel(b) {
+    if (!b) return "—";
+    const m = BIOMES[String(b).toLowerCase()];
+    return m ? S.t(m.en, m.vi) : b;
+  }
+  function hasFlag(p, fl) {
+    return Array.isArray(p.flags) && p.flags.indexOf(fl) !== -1;
+  }
+  function flagLabel(fl) {
+    const map = {
+      port: ["Port", "Hải Cảng"],
+      river: ["River", "Ven Sông"],
+      coast: ["Coast", "Duyên Hải"],
+      on_road: ["On Road", "Trên Quan Lộ"],
+      array: ["Teleport Array", "Truyền Tống Trận"],
+      special: ["Special Landmark", "Thắng Cảnh Đặc Sắc"]
+    };
+    const pair = map[fl];
+    return pair ? S.t(pair[0], pair[1]) : fl;
+  }
+  function cadenceLabel(c) {
+    const map = {
+      yearly_array: ["Yearly upkeep tick", "Thu theo năm (kỳ trận)"],
+      per_season: ["Per-season pass", "Thu theo mùa"],
+      per_use: ["Per action use", "Thu mỗi lần dùng"]
+    };
+    const pair = map[c];
+    return pair ? S.t(pair[0], pair[1]) : S.t("Passive (Free)", "Thụ động (Miễn phí)");
+  }
+
+  /* ========================================================================
+   * Filtering & Sorting (Atlas)
+   * ======================================================================== */
+  function getFilteredPlaces(overrideScope) {
+    const scope = overrideScope || state.scope;
+    const q = S.norm(state.search.trim());
+    const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+    const regFilter = state.region ? Number(state.region) : 0;
+
+    const list = [];
+    for (const p of PLACES) {
+      if (scope === "illustrated" && !p.art) continue;
+      if (regFilter && p.region !== regFilter) continue;
+      if (state.kind && p.kind !== state.kind) continue;
+      if (state.onlySpecial && !hasFlag(p, "special")) continue;
+      if (state.onlyGP && !p.great_project) continue;
+      if (state.onlyArray && !hasFlag(p, "array")) continue;
+      if (tokens.length) {
+        const hay = placeHay.get(p.id) || "";
+        let ok = true;
+        for (const tok of tokens) {
+          if (hay.indexOf(tok) === -1) { ok = false; break; }
+        }
+        if (!ok) continue;
+      }
+      list.push(p);
+    }
+
+    const kindRank = {};
+    KINDS.forEach((k, idx) => { kindRank[k.id] = idx; });
+
+    list.sort((a, b) => {
+      if (state.sort === "name") {
+        return a.name.localeCompare(b.name, S.lang() === "vi" ? "vi" : "en") || (a.id - b.id);
+      }
+      if (state.sort === "density") {
+        return (b.density - a.density) || (a.id - b.id);
+      }
+      if (state.sort === "danger") {
+        return (b.danger - a.danger) || (b.density - a.density) || (a.id - b.id);
+      }
+      if (state.sort === "residents") {
+        return ((b.resident_count || 0) - (a.resident_count || 0)) || (a.id - b.id);
+      }
+      if (state.sort === "events") {
+        return (((b.events || []).length) - ((a.events || []).length)) || (a.id - b.id);
+      }
+      // Default: region -> illustrated first -> kind importance -> id
+      const rd = a.region - b.region;
+      if (rd !== 0) return rd;
+      const ad = (a.art ? 0 : 1) - (b.art ? 0 : 1);
+      if (ad !== 0) return ad;
+      const kd = (kindRank[a.kind] ?? 99) - (kindRank[b.kind] ?? 99);
+      if (kd !== 0) return kd;
+      return a.id - b.id;
+    });
+
+    return list;
+  }
+
+  /* ========================================================================
+   * URL Hash Sync & Deep Links
+   * ======================================================================== */
+  function syncHash() {
+    const params = {};
+    if (state.view !== "atlas") params.view = state.view;
+    if (state.view === "projects") {
+      if (state.gpSelectedKey) params.project = state.gpSelectedKey;
+    } else {
+      if (state.selectedPlaceId != null) params.id = state.selectedPlaceId;
+      if (state.view === "atlas" && state.region) params.region = state.region;
+      if (state.view === "map" && state.mapFocusRegion) params.region = state.mapFocusRegion;
+    }
+    S.setHashParams(params);
+  }
+
+  function applyHashParams() {
+    const h = S.getHashParams();
+    if (h.project && projectByKey.has(h.project)) {
+      state.view = "projects";
+      state.gpSelectedKey = h.project;
+      return;
+    }
+    if (h.view === "projects" || h.view === "map" || h.view === "atlas") {
+      state.view = h.view;
+    } else if (state.view === "projects" && (h.id != null || h.region != null)) {
+      state.view = "atlas";
+    }
+    if (h.region != null && h.region !== "" && regionById.has(Number(h.region))) {
+      state.region = String(Number(h.region));
+      state.mapFocusRegion = state.region;
+    } else if (h.id != null && h.id !== "") {
+      state.region = "";
+    }
+    if (h.id != null && h.id !== "") {
+      const pid = Number(h.id);
+      const pl = placeById.get(pid);
+      if (pl) {
+        state.selectedPlaceId = pid;
+        state.dossierArtStage = 0;
+        if (!pl.art) {
+          state.scope = "all";
+          state.mapScope = "all";
+        }
+      }
+    } else if (h.region != null && h.region !== "") {
+      state.selectedPlaceId = null;
+    }
+  }
+
+  /* ========================================================================
+   * Hero, Static I18n & Controls Rendering
+   * ======================================================================== */
+  function renderHeroAndChrome() {
+    const bgEl = document.getElementById("heroBg");
+    if (bgEl && META.maps && META.maps.paper) {
+      bgEl.style.backgroundImage = `url("${S.mediaUrl(META.maps.paper)}")`;
+    }
+    const c = META.counts || {};
+    document.getElementById("heroKickerText").textContent = S.t(
+      "Continent 11 Cartographic Atlas",
+      "Bản Đồ Địa Chí Châu Lục Thập Nhất"
+    );
+    document.getElementById("heroTitle").innerHTML = S.t(
+      'Places &amp; <span class="accent">Great Projects</span>',
+      'Địa Danh &amp; <span class="accent">Đại Công Trình</span>'
+    );
+    document.getElementById("heroSub").textContent = S.t(
+      "Survey all 20 regions, 254 hand-painted landmarks (1,494 total places), and 10 multi-stage Great Projects across Continent 11 — with lore, residents, chronicle history, and interactive map positioning.",
+      "Khám phá toàn bộ 20 châu vực, 254 địa danh vẽ tay (1.494 địa điểm toàn lục địa) và 10 Đại Công Trình đa giai đoạn trên Châu Lục Thập Nhất — đầy đủ truyền thuyết, nhân vật cư trú, biên niên sử và định vị bản đồ tương tác."
+    );
+
+    document.getElementById("kpiStrip").innerHTML = `
+      <div class="kpi-chip">
+        <span class="kpi-val">${S.fmtNum(c.regions)}</span>
+        <span class="kpi-lbl">${S.esc(S.t("Regions", "Châu Vực"))}</span>
+      </div>
+      <div class="kpi-chip">
+        <span class="kpi-val">${S.fmtNum(c.places_illustrated)}</span>
+        <span class="kpi-lbl">${S.esc(S.t("Named Places", "Địa Danh Vẽ Tay"))}</span>
+        <span class="kpi-note">(${S.fmtNum(c.places_total)} ${S.esc(S.t("total", "tổng"))})</span>
+      </div>
+      <div class="kpi-chip">
+        <span class="kpi-val">${S.fmtNum(c.great_projects)}</span>
+        <span class="kpi-lbl">${S.esc(S.t("Great Projects", "Đại Công Trình"))}</span>
+        <span class="kpi-note">(${c.starting_projects} ${S.esc(S.t("Year 0", "Năm 0"))})</span>
+      </div>
+      <div class="kpi-chip">
+        <span class="kpi-val">${S.fmtNum(c.places_special)}</span>
+        <span class="kpi-lbl">${S.esc(S.t("Special Sites", "Thắng Cảnh"))}</span>
+      </div>
+    `;
+
+    document.getElementById("tabAtlasLbl").textContent = S.t("Places Atlas", "Địa Danh Lục");
+    document.getElementById("tabAtlasCnt").textContent = S.fmtNum(c.places_illustrated);
+    document.getElementById("tabProjectsLbl").textContent = S.t("Great Projects", "Đại Công Trình");
+    document.getElementById("tabProjectsCnt").textContent = S.fmtNum(c.great_projects);
+    document.getElementById("tabMapLbl").textContent = S.t("Interactive Map", "Bản Đồ Tương Tác");
+
+    document.getElementById("atlasSearch").placeholder = S.t(
+      "Search places, regions, sects, lore...",
+      "Tìm địa danh, châu vực, tông môn, truyền thuyết..."
+    );
+    document.getElementById("scopeIllustrated").textContent = S.t(
+      `Illustrated (${c.places_illustrated})`,
+      `Minh Họa (${c.places_illustrated})`
+    );
+    document.getElementById("scopeAll").textContent = S.t(
+      `All (${S.fmtNum(c.places_total)})`,
+      `Tất Cả (${S.fmtNum(c.places_total)})`
+    );
+    document.getElementById("toggleSpecial").textContent = S.t("★ Special", "★ Thắng Cảnh");
+    document.getElementById("toggleGP").textContent = S.t("◆ Great Project", "◆ Đại Công Trình");
+    document.getElementById("toggleArray").textContent = S.t("⟡ Array", "⟡ Truyền Tống");
+    document.getElementById("layoutGrid").textContent = S.t("Grid", "Lưới");
+    document.getElementById("layoutRegion").textContent = S.t("By Region", "Theo Châu");
+    document.getElementById("resetFiltersBtn").textContent = S.t("Reset", "Đặt lại");
+
+    document.getElementById("btnLayerPaper").textContent = S.t("Paper (HD)", "Bản Đồ Giấy (HD)");
+    document.getElementById("btnLayerRelief").textContent = S.t("Relief (HD)", "Địa Hình (HD)");
+    document.getElementById("mapScopeIllustrated").textContent = S.t("254 Illustrated", "254 Minh Họa");
+    document.getElementById("mapScopeAll").textContent = S.t("All 1,494", "Toàn bộ 1.494");
+    document.getElementById("mapLayersLbl").textContent = S.t("Layers:", "Lớp bản đồ:");
+    document.getElementById("mapToggleSectBorders").textContent = S.t("Sect Borders", "Biên Giới Tông Môn");
+    document.getElementById("mapToggleWash").textContent = S.t("Territory Wash", "Sắc Lãnh Thổ");
+    document.getElementById("mapToggleRegionLines").textContent = S.t("Region Lines", "Ranh Châu Vực");
+    document.getElementById("mapToggleSectLabels").textContent = S.t("Sect Labels", "Tên Tông Môn");
+    document.getElementById("mapToggleSymbols").textContent = S.t("Map Symbols", "Biểu Tượng Bản Đồ");
+    document.getElementById("mapToggleLabels").textContent = S.t("Region Names", "Tên Châu Vực");
+    document.getElementById("mapToggleGP").textContent = S.t("◆ Projects Only", "◆ Chỉ Đại Công Trình");
+    document.getElementById("mapResetBtn").textContent = S.t("Fit Continent", "Vừa Toàn Lục Địa");
+    document.getElementById("mapZoomLimitPill").textContent = S.t("Max crisp zoom", "Giới hạn phóng sắc nét");
+    document.getElementById("dossierCloseMobile").textContent = S.t("← Back to List", "← Quay lại");
+    document.getElementById("lightboxClose").textContent = S.t("Close (Esc)", "Đóng (Esc)");
+
+    document.getElementById("footerLeft").textContent = S.t(
+      "Cultivation World Compendium · Continent 11 Places & Great Projects",
+      "Bách Khoa Tu Tiên · Địa Danh & Đại Công Trình Châu Lục Thập Nhất"
+    );
+    document.getElementById("footerRight").textContent = S.t(
+      "All painted artwork, coordinates & stage sprites verified from live game data",
+      "Toàn bộ tranh địa danh, tọa độ và hình ảnh giai đoạn đều xuất trực tiếp từ dữ liệu trò chơi"
+    );
+
+    populateSelects();
+  }
+
+  function populateSelects() {
+    const regSel = document.getElementById("regionSelect");
+    const mapRegSel = document.getElementById("mapRegionFocus");
+    const regOpts = [`<option value="">${S.esc(S.t("All 20 Regions", "Tất Cả 20 Châu Vực"))}</option>`];
+    for (const r of REGIONS) {
+      const cnt = state.scope === "illustrated" ? r.illustrated_count : r.place_count;
+      regOpts.push(
+        `<option value="${r.id}">${S.esc(r.name)} — ${S.esc(r.gloss)} (${cnt})</option>`
+      );
+    }
+    regSel.innerHTML = regOpts.join("");
+    regSel.value = state.region;
+
+    const mapRegOpts = [`<option value="">${S.esc(S.t("Focus Region...", "Phóng tới Châu Vực..."))}</option>`];
+    for (const r of REGIONS) {
+      mapRegOpts.push(`<option value="${r.id}">${S.esc(r.name)} (${S.esc(r.holder_name || "—")})</option>`);
+    }
+    mapRegSel.innerHTML = mapRegOpts.join("");
+    mapRegSel.value = state.mapFocusRegion;
+
+    const sortSel = document.getElementById("sortSelect");
+    const sorts = [
+      ["region", S.t("Sort: Region & Role", "Sắp xếp: Châu & Vai trò")],
+      ["name", S.t("Sort: Name (A–Z)", "Sắp xếp: Tên (A–Z)")],
+      ["density", S.t("Sort: Qi Density ↓", "Sắp xếp: Linh Khí ↓")],
+      ["danger", S.t("Sort: Danger ↓", "Sắp xếp: Nguy Hiểm ↓")],
+      ["residents", S.t("Sort: Residents ↓", "Sắp xếp: Cư Dân ↓")],
+      ["events", S.t("Sort: Chronicle Events ↓", "Sắp xếp: Sự Kiện ↓")]
+    ];
+    sortSel.innerHTML = sorts.map(([v, l]) => `<option value="${v}">${S.esc(l)}</option>`).join("");
+    sortSel.value = state.sort;
+  }
+
+  function renderKindChips() {
+    const row = document.getElementById("kindChipsRow");
+    const counts = {};
+    for (const p of PLACES) {
+      if (state.scope === "illustrated" && !p.art) continue;
+      if (state.region && p.region !== Number(state.region)) continue;
+      counts[p.kind] = (counts[p.kind] || 0) + 1;
+    }
+    const total = Object.values(counts).reduce((a, b) => a + b, 0);
+    const pills = [
+      `<button type="button" class="kind-chip${state.kind === "" ? " active" : ""}" data-kind="">
+        <span>${S.esc(S.t("All Kinds", "Mọi Loại"))}</span>
+        <span class="kind-cnt">${S.fmtNum(total)}</span>
+      </button>`
+    ];
+    for (const k of KINDS) {
+      const cnt = counts[k.id] || 0;
+      if (cnt === 0 && state.kind !== k.id) continue;
+      pills.push(
+        `<button type="button" class="kind-chip${state.kind === k.id ? " active" : ""}" data-kind="${S.esc(k.id)}">
+          <span class="kind-dot" style="background:${S.esc(k.color)}"></span>
+          <span>${S.esc(S.t(k.en, k.vi))}</span>
+          <span class="kind-cnt">${S.fmtNum(cnt)}</span>
+        </button>`
+      );
+    }
+    row.innerHTML = pills.join("");
+  }
+
+  /* ========================================================================
+   * View Switching
+   * ======================================================================== */
+  function setView(nextView, opts) {
+    state.view = nextView;
+    for (const btn of document.querySelectorAll(".view-btn")) {
+      const active = btn.dataset.view === nextView;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+    }
+    document.getElementById("atlasSubbar").style.display = nextView === "atlas" ? "" : "none";
+    document.getElementById("sharedWorkspace").style.display = nextView === "projects" ? "none" : "flex";
+    document.getElementById("viewAtlas").classList.toggle("active", nextView === "atlas");
+    document.getElementById("viewMap").classList.toggle("active", nextView === "map");
+    document.getElementById("viewProjects").classList.toggle("active", nextView === "projects");
+
+    if (nextView === "atlas") {
+      syncBeaconLoop();
+      renderAtlas();
+    } else if (nextView === "projects") {
+      syncBeaconLoop();
+      renderProjectsView();
+      if (state.gpSelectedKey) {
+        state.gpFocusedKey = state.gpSelectedKey;
+        setTimeout(() => {
+          const card = document.getElementById("gp-" + state.gpSelectedKey);
+          if (card) card.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 40);
+      }
+    } else if (nextView === "map") {
+      renderMapLegend();
+      ensureMapInitialized();
+      resizeMapCanvas();
+      updateCoordsHud(null);
+      if (opts && opts.focusPlaceId) {
+        focusMapOnPlace(opts.focusPlaceId);
+      } else if (opts && opts.focusRegionId) {
+        focusMapOnRegion(opts.focusRegionId);
+      } else {
+        drawMap();
+      }
+      syncBeaconLoop();
+    }
+
+    if (nextView !== "projects") {
+      renderDossier();
+    }
+    if (!opts || !opts.skipHash) syncHash();
+  }
+
+  /* ========================================================================
+   * View 1: Places Atlas Rendering
+   * ======================================================================== */
+  function renderRegionBanner() {
+    const host = document.getElementById("regionBannerHost");
+    if (!state.region) {
+      host.innerHTML = "";
+      return;
+    }
+    const r = regionById.get(Number(state.region));
+    if (!r) { host.innerHTML = ""; return; }
+    const holder = r.holder ? SECTS[r.holder] : null;
+    const biomeHtml = (r.biomes || []).slice(0, 5).map(b =>
+      `<span class="biome-tag">${S.esc(S.t(b.en, b.vi))} <b>${b.share}%</b></span>`
+    ).join("");
+    const neighHtml = (r.neighbours || []).map(nid => {
+      const nr = regionById.get(nid);
+      if (!nr) return "";
+      return `<button type="button" class="jump-link" data-jump-region="${nid}">${S.esc(nr.name)}</button>`;
+    }).join("");
+
+    host.innerHTML = `
+      <div class="region-banner">
+        <div>
+          <div class="region-banner-head">
+            <h2>${S.esc(r.name)}</h2>
+            ${r.name_han ? `<span class="region-han">${S.esc(r.name_han)}</span>` : ""}
+            <span class="region-gloss">${S.esc(r.gloss)}</span>
+          </div>
+          <div class="region-meta-pills">
+            ${holder ? `<a class="cross-link" href="${S.esc(S.sectUrl(holder.key))}">⛩ ${S.esc(holder.name)}</a>` : ""}
+            <span class="pill">${S.fmtNum(r.illustrated_count)} ${S.esc(S.t("illustrated", "minh họa"))} · ${S.fmtNum(r.place_count)} ${S.esc(S.t("total places", "tổng địa điểm"))}</span>
+            <span class="pill">${r.mean_temp_c}°C · ${S.fmtNum(r.mean_rain_mm)} mm</span>
+            <span class="pill">${S.fmtNum(r.tiles)} ${S.esc(S.t("tiles", "ô bản đồ"))}</span>
+          </div>
+          <div class="region-biomes-bar">${biomeHtml}</div>
+          ${neighHtml ? `<div style="margin-top:8px;font-size:12px;color:var(--text-muted);">${S.esc(S.t("Borders:", "Giáp ranh:"))} ${neighHtml}</div>` : ""}
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end;">
+          <button type="button" class="btn btn-brass btn-sm" data-map-region="${r.id}">
+            &#129517; ${S.esc(S.t("Locate on Map", "Xem trên Bản Đồ"))}
+          </button>
+          <button type="button" class="btn btn-xs" id="clearRegionBannerBtn">
+            ${S.esc(S.t("All 20 Regions", "Xem cả 20 Châu"))}
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderPlaceCardHtml(p) {
+    const r = regionById.get(p.region);
+    const sect = p.holder ? SECTS[p.holder] : null;
+    const isSel = state.selectedPlaceId === p.id;
+    const isSpecial = hasFlag(p, "special");
+    const isArray = hasFlag(p, "array");
+    const gp = p.great_project;
+    const lvlArtCount = (p.levels || []).filter(l => l.art).length;
+    const kColor = kindColor(p.kind);
+
+    let artHtml;
+    if (p.art) {
+      artHtml = `<img class="fade-img" src="${S.esc(S.mediaUrl(p.art))}" alt="${S.esc(p.name)}" loading="lazy" decoding="async">`;
+    } else {
+      const mapUrl = S.mediaUrl(META.maps.paper);
+      const posX = (p.x * 100).toFixed(2);
+      const posY = (p.y * 100).toFixed(2);
+      const hanChar = (p.name_han || p.name || "?").slice(0, 1);
+      artHtml = `
+        <div class="place-art-fallback" style="background-image:url('${S.esc(mapUrl)}');background-position:${posX}% ${posY}%;">
+          <div class="place-art-fallback-scrim"></div>
+          <div class="place-fallback-crest">
+            <span class="place-fallback-han">${S.esc(hanChar)}</span>
+            <span class="place-fallback-dot" style="background:${S.esc(kColor)}"></span>
+          </div>
+        </div>
+      `;
+    }
+
+    const topRight = [];
+    if (gp) {
+      topRight.push(`<span class="overlay-tag gp">◆ ${S.esc(S.t("Project", "Đại Công Trình"))}</span>`);
+    } else if (isSpecial) {
+      topRight.push(`<span class="overlay-tag special">★</span>`);
+    }
+    if (isArray) {
+      topRight.push(`<span class="overlay-tag array" title="${S.esc(flagLabel("array"))}">⟡</span>`);
+    }
+
+    const botRight = lvlArtCount > 0
+      ? `<span class="overlay-tag">+${lvlArtCount} ${S.esc(S.t("Lv", "Cấp"))}</span>`
+      : "";
+
+    const evCount = (p.events || []).length;
+    const resCount = p.resident_count || 0;
+
+    return `
+      <article class="place-card${isSel ? " selected" : ""}" data-place-id="${p.id}" tabindex="0" role="button">
+        <div class="place-art-frame${p.art ? " img-shimmer-host is-loading" : ""}">
+          ${artHtml}
+          <div class="card-overlays-top">
+            <span class="overlay-tag"><span class="kind-dot" style="background:${S.esc(kColor)}"></span>${S.esc(kindLabel(p.kind))}</span>
+            <div style="display:flex;gap:4px;">${topRight.join("")}</div>
+          </div>
+          <div class="card-overlays-bot">
+            <span class="overlay-tag">${S.esc(r ? r.name : "")}</span>
+            ${botRight}
+          </div>
+        </div>
+        <div class="place-card-body">
+          <div class="place-card-title-row">
+            <h3 class="place-card-name">${S.esc(p.name)}</h3>
+            ${p.name_han ? `<span class="place-card-han">${S.esc(p.name_han)}</span>` : ""}
+          </div>
+          <div class="place-card-pills">
+            ${sect ? `<span class="sect-pill">${S.esc(sect.name)}</span>` : `<span class="badge">${S.esc(S.t("Unheld / Wild", "Vô Chủ"))}</span>`}
+            ${p.qi && p.qi.dom ? `<span class="el-pill el-${S.esc(p.qi.dom)}">${S.esc(S.elementName(p.qi.dom))}</span>` : ""}
+          </div>
+          ${p.look ? `<p class="place-card-look">${S.esc(p.look)}</p>` : ""}
+          <div class="place-card-foot">
+            <span class="qi-chip">${S.esc(S.t("Qi", "Linh"))} ${p.density.toFixed(2)}</span>
+            <span class="danger-chip">${S.esc(S.t("Dng", "Hiểm"))} ${p.danger}</span>
+            <span>${resCount ? `👤 ${resCount}` : ""}${resCount && evCount ? " · " : ""}${evCount ? `📜 ${evCount}` : ""}</span>
+          </div>
+        </div>
+      </article>
+    `;
+  }
+
+  function renderPagerHtml(total, totalPages) {
+    if (totalPages <= 1) return "";
+    return `
+      <div class="pager">
+        <button type="button" class="btn btn-xs" data-page="${state.page - 1}" ${state.page <= 1 ? "disabled" : ""}>&larr; ${S.esc(S.t("Prev", "Trước"))}</button>
+        <span>${state.page} / ${totalPages}</span>
+        <button type="button" class="btn btn-xs" data-page="${state.page + 1}" ${state.page >= totalPages ? "disabled" : ""}>${S.esc(S.t("Next", "Sau"))} &rarr;</button>
+      </div>
+    `;
+  }
+
+  function renderAtlas() {
+    // Sync filter button active classes
+    document.getElementById("scopeIllustrated").classList.toggle("active", state.scope === "illustrated");
+    document.getElementById("scopeAll").classList.toggle("active", state.scope === "all");
+    document.getElementById("toggleSpecial").classList.toggle("active", state.onlySpecial);
+    document.getElementById("toggleGP").classList.toggle("active", state.onlyGP);
+    document.getElementById("toggleArray").classList.toggle("active", state.onlyArray);
+    document.getElementById("layoutGrid").classList.toggle("active", state.layout === "grid");
+    document.getElementById("layoutRegion").classList.toggle("active", state.layout === "region");
+    document.getElementById("atlasSearchClear").classList.toggle("visible", state.search.length > 0);
+
+    renderKindChips();
+    renderRegionBanner();
+
+    const matches = getFilteredPlaces();
+    const total = matches.length;
+    const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    if (state.page > totalPages) state.page = totalPages;
+    if (state.page < 1) state.page = 1;
+
+    // Auto-select first match on desktop if nothing selected yet
+    if (state.selectedPlaceId == null && matches.length && window.innerWidth > 960) {
+      state.selectedPlaceId = matches[0].id;
+      state.dossierArtStage = 0;
+    }
+
+    const metaBar = document.getElementById("atlasToolbarMeta");
+    const bottomPager = document.getElementById("atlasPagerBottom");
+    const content = document.getElementById("atlasContent");
+
+    // Check if widening scope from illustrated -> all would find more results during search
+    let widenHint = "";
+    if (state.scope === "illustrated" && state.search.trim()) {
+      const allMatches = getFilteredPlaces("all");
+      if (allMatches.length > total) {
+        widenHint = ` <button type="button" class="jump-link" id="widenScopeBtn">${S.esc(S.t(
+          `+${allMatches.length - total} more in All 1,494 Places`,
+          `+${allMatches.length - total} kết quả khác trong toàn bộ 1.494 địa danh`
+        ))}</button>`;
+      }
+    }
+
+    const startIdx = (state.page - 1) * PAGE_SIZE;
+    const endIdx = Math.min(total, startIdx + PAGE_SIZE);
+    const slice = state.layout === "grid" ? matches.slice(startIdx, endIdx) : matches.slice(startIdx, endIdx);
+
+    const showingTxt = total
+      ? S.t(
+          `Showing ${S.fmtNum(startIdx + 1)}–${S.fmtNum(endIdx)} of ${S.fmtNum(total)} places`,
+          `Hiển thị ${S.fmtNum(startIdx + 1)}–${S.fmtNum(endIdx)} trên ${S.fmtNum(total)} địa danh`
+        )
+      : S.t("No places match the current filters.", "Không có địa danh nào khớp bộ lọc hiện tại.");
+
+    const pagerHtml = renderPagerHtml(total, totalPages);
+    metaBar.innerHTML = `<div>${S.esc(showingTxt)}${widenHint}</div>${pagerHtml}`;
+    bottomPager.innerHTML = pagerHtml ? `<div></div>${pagerHtml}` : "";
+
+    if (!total) {
+      content.innerHTML = `
+        <div class="empty-state">
+          <p style="margin:0 0 10px;">${S.esc(S.t("No matching places found in this view.", "Không tìm thấy địa danh nào phù hợp."))}</p>
+          ${widenHint || `<button type="button" class="btn btn-brass btn-sm" id="emptyResetBtn">${S.esc(S.t("Clear All Filters", "Xóa Toàn Bộ Bộ Lọc"))}</button>`}
+        </div>
+      `;
+      return;
+    }
+
+    if (state.layout === "region") {
+      // Group slice by region preserving order
+      const groups = new Map();
+      for (const p of slice) {
+        if (!groups.has(p.region)) groups.set(p.region, []);
+        groups.get(p.region).push(p);
+      }
+      const sections = [];
+      for (const [rid, items] of groups.entries()) {
+        const r = regionById.get(rid);
+        const holder = r && r.holder ? SECTS[r.holder] : null;
+        sections.push(`
+          <section class="region-chapter">
+            <div class="region-chapter-head">
+              <div class="region-chapter-title">
+                <h2>${S.esc(r ? r.name : ("Region " + rid))}</h2>
+                ${r && r.name_han ? `<span class="region-han">${S.esc(r.name_han)}</span>` : ""}
+                ${r && r.gloss ? `<span class="region-gloss">${S.esc(r.gloss)}</span>` : ""}
+              </div>
+              <div class="region-chapter-actions">
+                ${holder ? `<a class="cross-link" href="${S.esc(S.sectUrl(holder.key))}">${S.esc(holder.name)}</a>` : ""}
+                <span class="badge">${items.length} ${S.esc(S.t("shown", "địa danh"))}</span>
+                <button type="button" class="btn btn-xs" data-map-region="${rid}">&#129517; ${S.esc(S.t("Map", "Bản Đồ"))}</button>
+              </div>
+            </div>
+            <div class="places-grid">${items.map(renderPlaceCardHtml).join("")}</div>
+          </section>
+        `);
+      }
+      content.innerHTML = sections.join("");
+    } else {
+      content.innerHTML = `<div class="places-grid">${slice.map(renderPlaceCardHtml).join("")}</div>`;
+    }
+    wireFadeImages(content);
+  }
+
+  /* ========================================================================
+   * Shared Place Dossier Rendering (Atlas + Interactive Map)
+   * ======================================================================== */
+  function getRelevantWorksForPlace(p) {
+    const kMeta = kindById.get(p.kind) || {};
+    const settled = Boolean(kMeta.settled);
+    const allWorks = WORKS_META.works || [];
+    const layer2 = [];
+    const layer1 = [];
+
+    for (const w of allWorks) {
+      if (w.layer === 2) {
+        if (w.id === "worked_mine" && p.kind !== "mine" && p.kind !== "spirit_vein") continue;
+        if (w.id === "sect_array" && !settled) continue;
+        layer2.push(w);
+      } else {
+        layer1.push(w);
+      }
+    }
+    return { settled, kMeta, layer2, layer1 };
+  }
+
+  function openPlaceDossier(placeId, openMobile) {
+    const pl = placeById.get(Number(placeId));
+    if (!pl) return;
+    if (state.selectedPlaceId !== pl.id) {
+      state.selectedPlaceId = pl.id;
+      state.dossierArtStage = 0;
+    }
+    renderDossier();
+    // Highlight selected card in Atlas without re-rendering full grid
+    for (const el of document.querySelectorAll(".place-card.selected")) {
+      el.classList.remove("selected");
+    }
+    const card = document.querySelector(`.place-card[data-place-id="${pl.id}"]`);
+    if (card) card.classList.add("selected");
+
+    if (openMobile && window.innerWidth <= 960) {
+      document.getElementById("dossierPane").classList.add("open");
+      document.getElementById("dossierBackdrop").classList.add("open");
+      window.requestAnimationFrame(() => drawDossierMiniMap(pl));
+    }
+    if (state.view === "map") {
+      drawMap();
+      syncBeaconLoop();
+    }
+    syncHash();
+  }
+
+  function closeMobileDossier() {
+    document.getElementById("dossierPane").classList.remove("open");
+    document.getElementById("dossierBackdrop").classList.remove("open");
+  }
+
+  function renderDossier() {
+    const host = document.getElementById("dossierBody");
+    const p = state.selectedPlaceId != null ? placeById.get(state.selectedPlaceId) : null;
+    if (!p) {
+      host.innerHTML = `<div class="dossier-empty">
+        <p>${S.esc(S.t("Select any place card or map pin to inspect its dossier, artwork, works, notable residents, and recorded history.", "Chọn bất kỳ địa danh hoặc ghim bản đồ nào để xem hồ sơ, tranh vẽ, công trình, cư dân nổi bật và biên niên sử."))}</p>
+      </div>`;
+      return;
+    }
+
+    const r = regionById.get(p.region);
+    const holder = p.holder ? SECTS[p.holder] : null;
+    const territory = p.territory ? SECTS[p.territory] : null;
+    const seatSect = p.seat_of ? SECTS[p.seat_of] : null;
+    const hallSect = p.hall_of ? SECTS[p.hall_of] : null;
+    const levels = p.levels || [];
+    const paintedLevels = levels.filter(l => l.art);
+
+    // Determine currently displayed artwork (base vs level +1 / +2)
+    let activeArt = p.art || "";
+    let activeArtCaption = p.name;
+    if (state.dossierArtStage > 0) {
+      const lv = paintedLevels.find(l => l.stage === state.dossierArtStage);
+      if (lv && lv.art) {
+        activeArt = lv.art;
+        activeArtCaption = `${p.name} · ${S.t("Level", "Cấp")} +${lv.stage}`;
+      }
+    }
+
+    let artStageHtml = "";
+    if (activeArt) {
+      const url = S.mediaUrl(activeArt);
+      artStageHtml = `
+        <div class="dossier-art-stage img-shimmer-host is-loading" data-lightbox-src="${S.esc(url)}" data-lightbox-cap="${S.esc(activeArtCaption)}">
+          <img class="fade-img" src="${S.esc(url)}" alt="${S.esc(activeArtCaption)}" decoding="async">
+          <span class="dossier-zoom-hint">&#128269; ${S.esc(S.t("Expand Art", "Phóng to tranh"))}</span>
+        </div>
+      `;
+      if (paintedLevels.length) {
+        artStageHtml += `
+          <div class="dossier-level-tabs">
+            <button type="button" class="btn btn-xs${state.dossierArtStage === 0 ? " active" : ""}" data-art-stage="0">${S.esc(S.t("Base Painting", "Nguyên Bản"))}</button>
+            ${paintedLevels.map(l => `<button type="button" class="btn btn-xs${state.dossierArtStage === l.stage ? " active" : ""}" data-art-stage="${l.stage}">${S.esc(S.t("Growth", "Phát Triển"))} +${l.stage}</button>`).join("")}
+          </div>
+        `;
+      }
+    }
+
+    // Mini Continent 11 pin-locator (HiDPI canvas on map_paper_overview.jpg + exact region polygon & sect border)
+    const regSectKey = (r && r.holder) || p.territory || p.holder || "";
+    const regSect = regSectKey ? SECTS[regSectKey] : null;
+    const regSectCol = regSectKey ? sectColor(regSectKey) : "#b89660";
+    const minimapHtml = `
+      <div class="minimap-card">
+        <div class="minimap-wrap" data-locate-place="${p.id}" title="${S.esc(S.t("Click to open on Interactive Map", "Nhấn để mở trên Bản Đồ Tương Tác"))}">
+          <canvas id="dossierMiniCanvas" class="minimap-canvas" aria-label="${S.esc(S.t("Continent 11 Locator", "Định vị Châu Lục 11"))}"></canvas>
+          ${regSect ? `<span class="minimap-sect-pill"><span class="hud-sect-dot" style="background:${S.esc(regSectCol)}"></span>${S.esc(regSect.name)}</span>` : ""}
+          <div class="minimap-pin" style="left:${(p.x * 100).toFixed(3)}%;top:${(p.y * 100).toFixed(3)}%;"></div>
+        </div>
+        <div class="minimap-foot">
+          <span>${S.esc(S.t("Tile", "Tọa độ"))} [${p.tile[0]}, ${p.tile[1]}] · ${S.esc(r ? r.name : "")}</span>
+          <button type="button" class="btn btn-xs btn-brass" data-locate-place="${p.id}">
+            &#129517; ${S.esc(S.t("Focus Map", "Mở Bản Đồ"))}
+          </button>
+        </div>
+      </div>
+    `;
+
+    // Great Project badge/callout if present
+    let gpCalloutHtml = "";
+    if (p.great_project) {
+      const gp = projectByKey.get(p.great_project.kind);
+      if (gp) {
+        const stTxt = p.great_project.is_starting
+          ? S.t(`Active at Year 0 · Stage ${p.great_project.stage} / ${gp.max_stage}`, `Năm 0: Giai đoạn ${p.great_project.stage} / ${gp.max_stage}`)
+          : S.t(`Showcase Monument Site · Stage 0 at Year 0`, `Địa điểm mẫu Đại Công Trình · Bậc 0 năm 0`);
+        gpCalloutHtml = `
+          <div class="dossier-gp-callout">
+            <div class="dossier-gp-head">
+              <span class="dossier-gp-title">◆ ${S.esc(S.t(gp.name_en, gp.name_vi))}</span>
+              <span class="badge status-live">${S.esc(stTxt)}</span>
+            </div>
+            <div style="font-size:12px;color:var(--text-muted);">${S.esc(S.t(gp.perk.name_en, gp.perk.name_vi))} — ${S.esc(S.t(gp.perk.summary_en, gp.perk.summary_vi))}</div>
+            <div>
+              <button type="button" class="btn btn-xs btn-brass" data-open-project="${S.esc(gp.key)}">
+                ${S.esc(S.t("Inspect Great Project & Stages →", "Xem Đại Công Trình & Giai Đoạn →"))}
+              </button>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    // Flags row
+    const flagsHtml = (p.flags || []).map(fl => {
+      const cls = fl === "special" ? "status-soon" : (fl === "array" ? "realm-1" : "");
+      return `<span class="badge ${cls}">${S.esc(flagLabel(fl))}</span>`;
+    }).join("");
+
+    // Elemental Qi breakdown
+    let qiHtml = "";
+    if (p.qi && p.qi.base) {
+      const baseEntries = Object.entries(p.qi.base).sort((a, b) => b[1] - a[1]);
+      const varEntries = Object.entries(p.qi.var || {}).sort((a, b) => b[1] - a[1]);
+      const segs = baseEntries.map(([el, pct]) =>
+        `<div style="width:${pct}%;background:${S.esc(S.elementColor(el))};" title="${S.esc(S.elementName(el))}: ${pct}%"></div>`
+      ).join("");
+      const pills = baseEntries.map(([el, pct]) =>
+        `<span class="el-pill el-${S.esc(el)}">${S.esc(S.elementName(el))} ${pct}%</span>`
+      ).concat(varEntries.map(([el, pct]) =>
+        `<span class="el-pill el-${S.esc(el)}" style="border-style:dashed;">✦ ${S.esc(S.elementName(el))} ${pct}%</span>`
+      )).join("");
+      qiHtml = `
+        <div class="section-card">
+          <h3 class="section-title">${S.esc(S.t("Ambient Spiritual Qi", "Linh Khí Địa Mạch"))}</h3>
+          <div class="qi-stacked">${segs}</div>
+          <div class="qi-legend">${pills}</div>
+        </div>
+      `;
+    }
+
+    // Prose sections: Look, Lore, History, Levels
+    const proseBlocks = [];
+    if (p.look) {
+      proseBlocks.push(`<div class="lore-block"><h4>${S.esc(S.t("Appearance & Setting", "Cảnh Quan"))}</h4><p>${S.esc(p.look)}</p></div>`);
+    }
+    if (p.lore) {
+      proseBlocks.push(`<div class="lore-block"><h4>${S.esc(S.t("World Lore", "Phong Thổ & Truyền Thuyết"))}</h4><p>${S.esc(p.lore)}</p></div>`);
+    }
+    if (p.history) {
+      proseBlocks.push(`<div class="lore-block"><h4>${S.esc(S.t("Recorded History", "Lịch Sử Ghi Chép"))}</h4><p>${S.esc(p.history)}</p></div>`);
+    }
+    if (p.note) {
+      proseBlocks.push(`<div class="lore-block"><h4>${S.esc(S.t("Literary Note", "Điển Cố Tên Gọi"))}</h4><p style="font-style:italic;color:var(--text-muted);">${S.esc(p.note)}</p></div>`);
+    }
+    if (levels.length) {
+      const lvlRows = levels.map(l =>
+        `<div class="work-item"><div class="work-item-top"><span class="work-item-name">${S.esc(S.t(`Settlement Level +${l.stage}`, `Cấp Phát Triển +${l.stage}`))}</span>${l.art ? `<button type="button" class="btn btn-xs" data-art-stage="${l.stage}">${S.esc(S.t("Preview", "Xem tranh"))}</button>` : ""}</div><div class="work-item-eff">${S.esc(l.desc || "")}</div></div>`
+      ).join("");
+      proseBlocks.push(`<div class="lore-block"><h4>${S.esc(S.t("Visual Growth Stages", "Các Cấp Mở Rộng"))}</h4><div class="works-grid">${lvlRows}</div></div>`);
+    }
+
+    // Available Works & Buildings
+    const { settled, kMeta, layer2, layer1 } = getRelevantWorksForPlace(p);
+    const worksHeaderFacts = [];
+    if (settled && kMeta.prebuilt_density != null) {
+      worksHeaderFacts.push(`<span class="badge">${S.esc(S.t("Prebuilt Qi", "Linh Khí Sẵn"))}: +${kMeta.prebuilt_density.toFixed(2)}</span>`);
+    }
+    if (kMeta.max_grade != null) {
+      worksHeaderFacts.push(`<span class="badge">${S.esc(S.t("Max Abode Grade", "Động Phủ Tối Đa"))}: ${kMeta.max_grade}</span>`);
+    }
+    if (settled && p.kind !== "great_seat" && p.kind !== "minor_seat") {
+      worksHeaderFacts.push(`<span class="badge">${S.esc(S.t("Settled Cap", "Trần Đô Thị"))}: ${WORKS_META.settled_density_cap}</span>`);
+    }
+    const plannedHtml = (p.planned_works || []).length
+      ? `<div style="margin-bottom:8px;font-size:12px;color:var(--text-muted);">${S.esc(S.t("Local Landmarks / Works:", "Công trình đặc trưng:"))} ${(p.planned_works || []).map(x => `<span class="pill" style="margin:2px 3px 0 0;">${S.esc(x)}</span>`).join("")}</div>`
+      : "";
+    const renderWorkRow = (w) => `
+      <div class="work-item">
+        <div class="work-item-top">
+          <span class="work-item-name">${S.esc(S.t(w.name_en, w.name_vi))} <span style="font-weight:400;color:var(--text-dim);">(${S.esc(w.kind === "upkept" ? S.t("Upkept", "Duy trì") : S.t("Permanent", "Vĩnh viễn"))})</span></span>
+          <span class="work-item-cost">${S.fmtNum(w.cost_lt)} LT${w.upkeep ? ` · ${w.upkeep}/s` : ""}</span>
+        </div>
+        <div class="work-item-eff">${S.esc(S.t(w.effect_en, w.effect_vi))}</div>
+      </div>
+    `;
+    const worksHtml = `
+      <div class="section-card">
+        <h3 class="section-title">${S.esc(S.t("Available Works & Abodes", "Công Trình & Động Phủ"))}</h3>
+        ${worksHeaderFacts.length ? `<div class="badge-row">${worksHeaderFacts.join("")}</div>` : ""}
+        ${plannedHtml}
+        <details>
+          <summary style="cursor:pointer;font-size:12px;font-weight:600;color:var(--brass);margin-bottom:6px;">
+            ${S.esc(S.t(`Layer-2 Shared Works (${layer2.length}) & Layer-1 Home Works (${layer1.length})`, `Công trình chung Tầng 2 (${layer2.length}) & Động phủ Tầng 1 (${layer1.length})`))}
+          </summary>
+          <div style="font-size:11px;text-transform:uppercase;color:var(--text-muted);margin:6px 0 4px;">${S.esc(S.t("Layer 2 — Shared Land & Sect Works", "Tầng 2 — Công trình Chung & Tông Môn"))}</div>
+          <div class="works-grid" style="margin-bottom:8px;">${layer2.map(renderWorkRow).join("")}</div>
+          <div style="font-size:11px;text-transform:uppercase;color:var(--text-muted);margin:6px 0 4px;">${S.esc(S.t("Layer 1 — Personal Cave Abode Works", "Tầng 1 — Công trình Động Phủ Cá Nhân"))}</div>
+          <div class="works-grid">${layer1.map(renderWorkRow).join("")}</div>
+        </details>
+      </div>
+    `;
+
+    // Notable Residents
+    const residents = p.residents || [];
+    let residentsHtml = "";
+    if (residents.length) {
+      const resRows = residents.map(res => {
+        const rMeta = S.REALM_BY_ID ? S.REALM_BY_ID[res.realm] : null;
+        const rIdx = rMeta ? rMeta.index : 0;
+        const rName = res.realm ? S.realmName(res.realm) : "";
+        const tierCls = res.is_beast ? "tier-beast" : (res.tier ? "tier-" + res.tier : "");
+        return `
+          <a class="resident-row" href="${S.esc(S.charUrl(res.key))}">
+            <div class="resident-main">
+              <span class="resident-name">${S.esc(res.name)}${res.name_han ? ` <span style="font-family:var(--font-han);color:var(--text-muted);font-weight:400;">${S.esc(res.name_han)}</span>` : ""}</span>
+              <span class="resident-sub">${S.esc(res.role || (res.sect && SECTS[res.sect] ? SECTS[res.sect].name : S.t("Resident", "Cư dân")))}${!res.alive ? ` · ${S.esc(S.t("Historical", "Cố nhân"))}` : ""}</span>
+            </div>
+            <div class="resident-badges">
+              ${rName ? `<span class="badge realm-${rIdx}">${S.esc(rName)}</span>` : ""}
+              ${tierCls ? `<span class="badge ${tierCls}">${res.is_beast ? S.esc(S.t("Beast", "Thú")) : S.esc(res.tier)}</span>` : ""}
+            </div>
+          </a>
+        `;
+      }).join("");
+      const moreNote = (p.resident_count || 0) > residents.length
+        ? `<div style="margin-top:6px;font-size:11.5px;color:var(--text-muted);">${S.esc(S.t(`Showing top ${residents.length} of ${p.resident_count} recorded residents (${p.living_count || 0} living).`, `Hiển thị ${residents.length} nhân vật tiêu biểu trong tổng ${p.resident_count} cư dân (${p.living_count || 0} còn sống).`))}</div>`
+        : "";
+      residentsHtml = `
+        <div class="section-card">
+          <h3 class="section-title">${S.esc(S.t(`Notable Residents (${p.living_count || 0} Living · ${p.resident_count || 0} Total)`, `Nhân Vật Cư Trú (${p.living_count || 0} Đương Thời · ${p.resident_count || 0} Tổng)`))}</h3>
+          <div class="resident-list">${resRows}</div>
+          ${moreNote}
+        </div>
+      `;
+    }
+
+    // Chronicle Events
+    const events = p.events || [];
+    let eventsHtml = "";
+    if (events.length) {
+      const evCards = events.map(ev => `
+        <div class="event-card">
+          <div class="event-meta">
+            <span class="event-year">${S.esc(S.t(`Year ${ev.year}`, `Năm ${ev.year}`))}</span>
+            ${ev.kind ? `<span class="badge">${S.esc(ev.kind.replace(/_/g, " "))}</span>` : ""}
+            <a class="cross-link" style="margin-left:auto;" href="${S.esc(S.historyUrl(ev.id))}">${S.esc(S.t("Chronicle →", "Sử Ký →"))}</a>
+          </div>
+          <p class="event-text">${S.esc(S.t(ev.text_en, ev.text_vi))}</p>
+        </div>
+      `).join("");
+      eventsHtml = `
+        <div class="section-card">
+          <h3 class="section-title">${S.esc(S.t(`Chronicle Events (${events.length})`, `Sự Kiện Biên Niên Sử (${events.length})`))}</h3>
+          ${evCards}
+        </div>
+      `;
+    }
+
+    host.innerHTML = `
+      ${artStageHtml}
+      <div class="dossier-head">
+        <div class="dossier-title-row">
+          <div>
+            <h2 class="dossier-name">${S.esc(p.name)}${p.name_han ? `<span class="dossier-han">${S.esc(p.name_han)}</span>` : ""}</h2>
+            ${p.gloss ? `<p class="dossier-gloss">${S.esc(p.gloss)}</p>` : ""}
+            ${p.former_name ? `<p class="dossier-gloss">${S.esc(S.t("Formerly:", "Tên cũ:"))} ${S.esc(p.former_name)}</p>` : ""}
+          </div>
+          <button type="button" class="btn btn-xs" id="copyPlaceLinkBtn" title="${S.esc(S.t("Copy direct link", "Sao chép liên kết"))}">&#128279;</button>
+        </div>
+        <div class="badge-row" style="margin-top:8px;">
+          <span class="badge"><span class="kind-dot" style="background:${S.esc(kindColor(p.kind))}"></span>${S.esc(kindLabel(p.kind))}</span>
+          ${flagsHtml}
+        </div>
+      </div>
+
+      ${gpCalloutHtml}
+      ${minimapHtml}
+
+      <div class="meta-grid">
+        <div class="meta-item">
+          <span class="meta-k">${S.esc(S.t("Region", "Châu Vực"))}</span>
+          <span class="meta-v">${r ? `<button type="button" class="jump-link" data-jump-region="${r.id}">${S.esc(r.name)}</button>` : "—"}</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-k">${S.esc(S.t("Controlling Sect", "Tông Môn Cai Quản"))}</span>
+          <span class="meta-v">
+            ${holder ? `<a class="cross-link" href="${S.esc(S.sectUrl(holder.key))}">${S.esc(holder.name)}</a>` : S.esc(S.t("Unheld Wild", "Vô Chủ"))}
+            ${territory && (!holder || territory.key !== holder.key) ? `<div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${S.esc(S.t("Domain:", "Cương vực:"))} <a class="cross-link-subtle" href="${S.esc(S.sectUrl(territory.key))}">${S.esc(territory.name)}</a></div>` : ""}
+          </span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-k">${S.esc(S.t("Biome & Elevation", "Địa Hình & Độ Cao"))}</span>
+          <span class="meta-v">${S.esc(biomeLabel(p.biome))} · ${p.elev.toFixed(2)} km</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-k">${S.esc(S.t("Qi Density / Danger", "Linh Khí / Nguy Hiểm"))}</span>
+          <span class="meta-v"><b style="color:var(--jade);font-family:var(--font-mono);">${p.density.toFixed(3)}</b> · ${S.esc(S.t("Tier", "Cấp"))} <b style="color:var(--crimson);font-family:var(--font-mono);">${p.danger}</b></span>
+        </div>
+        ${p.founded != null ? `<div class="meta-item"><span class="meta-k">${S.esc(S.t("Founded", "Thành Lập"))}</span><span class="meta-v">${S.esc(S.t(`Year ${p.founded}`, `Năm ${p.founded}`))}</span></div>` : ""}
+        ${seatSect ? `<div class="meta-item"><span class="meta-k">${S.esc(S.t("Active Seat Of", "Sơn Môn Hiện Tại"))}</span><span class="meta-v"><a class="cross-link" href="${S.esc(S.sectUrl(seatSect.key))}">${S.esc(seatSect.name)}</a></span></div>` : ""}
+        ${hallSect ? `<div class="meta-item"><span class="meta-k">${S.esc(S.t("Ancestral Hall Of", "Cố Địa Tông Môn"))}</span><span class="meta-v"><a class="cross-link" href="${S.esc(S.sectUrl(hallSect.key))}">${S.esc(hallSect.name)}</a></span></div>` : ""}
+      </div>
+
+      ${qiHtml}
+      ${proseBlocks.length ? `<div class="section-card">${proseBlocks.join("")}</div>` : ""}
+      ${worksHtml}
+      ${residentsHtml}
+      ${eventsHtml}
+    `;
+
+    wireFadeImages(host);
+    drawDossierMiniMap(p);
+  }
+
+  let miniMapOverviewRec = null;
+  function getMiniMapOverviewImage(onReady) {
+    if (!miniMapOverviewRec) {
+      const geoLayers = window.MAP_GEO_DATA && window.MAP_GEO_DATA.layers;
+      const rel = (geoLayers && geoLayers.paper_overview)
+        || (META.maps && META.maps.overview)
+        || "map/map_paper_overview.jpg";
+      const img = new Image();
+      img.decoding = "async";
+      miniMapOverviewRec = { img, loaded: false, failed: false, waiters: [] };
+      img.onload = () => {
+        miniMapOverviewRec.loaded = true;
+        const list = miniMapOverviewRec.waiters.splice(0);
+        for (const fn of list) {
+          try { fn(); } catch (_) {}
+        }
+      };
+      img.onerror = () => {
+        miniMapOverviewRec.failed = true;
+        miniMapOverviewRec.waiters.length = 0;
+      };
+      img.src = S.mediaUrl(rel);
+    }
+    if (miniMapOverviewRec.loaded) {
+      if (onReady) onReady();
+    } else if (!miniMapOverviewRec.failed && onReady) {
+      miniMapOverviewRec.waiters.push(onReady);
+    }
+    return miniMapOverviewRec;
+  }
+
+  function drawDossierMiniMap(place) {
+    const p = place || (state.selectedPlaceId != null ? placeById.get(state.selectedPlaceId) : null);
+    if (!p) return;
+    const canvas = document.getElementById("dossierMiniCanvas");
+    if (!canvas) return;
+    const wrap = canvas.parentElement;
+    const rect = wrap ? wrap.getBoundingClientRect() : null;
+    const w = Math.max(200, Math.round(rect && rect.width > 20 ? rect.width : 340));
+    const h = Math.max(133, Math.round(rect && rect.height > 20 ? rect.height : (w * 2) / 3));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+
+    ctx.fillStyle = S.theme() === "light" ? "#dfd3bc" : "#15100c";
+    ctx.fillRect(0, 0, w, h);
+
+    const rec = getMiniMapOverviewImage(() => {
+      if (state.selectedPlaceId === p.id) drawDossierMiniMap(p);
+    });
+    if (rec && rec.loaded) {
+      ctx.drawImage(rec.img, 0, 0, w, h);
+    }
+
+    // Overlay exact region polygon & controlling Sect border from window.MAP_GEO_DATA
+    const geo = window.MAP_GEO_DATA;
+    const WME = window.WorldMapEngine;
+    if (geo && WME && typeof WME.drawTerritories === "function") {
+      const gridW = (geo.grid && geo.grid[0]) || 540;
+      const gridH = (geo.grid && geo.grid[1]) || 360;
+      const r = regionById.get(p.region);
+      const regHolder = (r && r.holder) || p.territory || p.holder || null;
+      const miniView = {
+        width: w,
+        height: h,
+        dpr,
+        fitW: w,
+        fitH: h,
+        drawW: w,
+        drawH: h,
+        tx: 0,
+        ty: 0,
+        zoom: 0.72,
+        pxPerTile: w / gridW,
+        mode: "paper",
+        gridW,
+        gridH,
+        worldToScreen: (nx, ny) => [nx * w, ny * h]
+      };
+      WME.drawTerritories(ctx, miniView, {
+        regionOwners: REGION_OWNERS,
+        sectMeta: SECT_META,
+        showWash: true,
+        showSectBorders: true,
+        showRegionBorders: false,
+        showSectLabels: false,
+        highlightSectId: regHolder,
+        highlightRegionId: p.region,
+        washAlpha: 0.18,
+        geo
+      });
+    }
+
+    // Luminous golden halo centered beneath the pulsing place pin
+    const px = p.x * w;
+    const py = p.y * h;
+    const grad = ctx.createRadialGradient(px, py, 2, px, py, 18);
+    grad.addColorStop(0, "rgba(240, 202, 130, 0.72)");
+    grad.addColorStop(0.55, "rgba(213, 163, 86, 0.22)");
+    grad.addColorStop(1, "rgba(213, 163, 86, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(px, py, 18, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  /* ========================================================================
+   * View 2: Great Projects Showcase Rendering
+   * ======================================================================== */
+  function renderProjectsView() {
+    const filterPillsHost = document.getElementById("gpFilterPills");
+    const activeCount = PROJECTS.filter(g => g.starting.active).length;
+    const blueprintCount = PROJECTS.length - activeCount;
+    const permCount = PROJECTS.filter(g => !g.upkept).length;
+    const upkeptCount = PROJECTS.length - permCount;
+
+    const filters = [
+      ["all", S.t(`All Projects (${PROJECTS.length})`, `Tất Cả (${PROJECTS.length})`)],
+      ["active", S.t(`Year-0 Active (${activeCount})`, `Hoạt Động Năm 0 (${activeCount})`)],
+      ["blueprint", S.t(`Blueprint Ready (${blueprintCount})`, `Sẵn Sàng Xây (${blueprintCount})`)],
+      ["permanent", S.t(`Permanent (${permCount})`, `Vĩnh Viễn (${permCount})`)],
+      ["upkept", S.t(`Upkept (${upkeptCount})`, `Cần Duy Trì (${upkeptCount})`)]
+    ];
+    filterPillsHost.innerHTML = filters.map(([k, lbl]) =>
+      `<button type="button" class="filter-pill${state.gpFilter === k ? " active" : ""}" data-gp-filter="${k}">${S.esc(lbl)}</button>`
+    ).join("");
+
+    const jumpSel = document.getElementById("gpJumpSelect");
+    jumpSel.innerHTML = [
+      `<option value="">${S.esc(S.t("Jump to Great Project...", "Đi tới Đại Công Trình..."))}</option>`
+    ].concat(PROJECTS.map(g =>
+      `<option value="${S.esc(g.key)}">${S.esc(S.t(g.name_en, g.name_vi))} (${S.esc(g.host_place_name)})</option>`
+    )).join("");
+    jumpSel.value = state.gpSelectedKey || "";
+
+    const shown = PROJECTS.filter(g => {
+      if (state.gpFilter === "active") return g.starting.active;
+      if (state.gpFilter === "blueprint") return !g.starting.active;
+      if (state.gpFilter === "permanent") return !g.upkept;
+      if (state.gpFilter === "upkept") return g.upkept;
+      return true;
+    });
+
+    const listHost = document.getElementById("gpList");
+    listHost.innerHTML = shown.map(renderProjectCardHtml).join("");
+    wireFadeImages(listHost);
+    if (!state.gpFocusedKey && shown.length) {
+      state.gpFocusedKey = state.gpSelectedKey || shown[0].key;
+    }
+    syncFocusedProjectHighlight();
+  }
+
+  function syncFocusedProjectHighlight() {
+    for (const el of document.querySelectorAll(".gp-card.kb-focused")) {
+      el.classList.remove("kb-focused");
+    }
+    if (state.gpFocusedKey) {
+      const card = document.getElementById("gp-" + state.gpFocusedKey);
+      if (card) card.classList.add("kb-focused");
+    }
+  }
+
+  function setFocusedProjectCard(gpKey) {
+    if (!gpKey || !projectByKey.has(gpKey)) return;
+    if (state.gpFocusedKey !== gpKey) {
+      state.gpFocusedKey = gpKey;
+      syncFocusedProjectHighlight();
+    }
+  }
+
+  function renderProjectCardHtml(g) {
+    const curStage = state.gpStageMap[g.key] != null ? state.gpStageMap[g.key] : g.max_stage;
+    const isHighlighted = state.gpSelectedKey === g.key;
+    const isKbFocused = state.gpFocusedKey === g.key;
+    const primaryTitle = S.t(g.name_en, g.name_vi);
+    const secondaryTitle = S.lang() === "vi" ? g.name_en : g.name_vi;
+
+    // Resolve current stage visual & caption
+    const stObj = curStage === 0 ? null : g.stages[curStage - 1];
+    const activeArt = stObj ? S.mediaUrl(stObj.art) : S.mediaUrl(g.before_art);
+    const stageBadgeTxt = curStage === 0
+      ? S.t("BEFORE", "TRƯỚC KHI XÂY")
+      : S.t(`STAGE ${curStage} / ${g.max_stage}`, `GIAI ĐOẠN ${curStage} / ${g.max_stage}`);
+    const captionTxt = stObj
+      ? S.t(stObj.what_en, stObj.what_vi)
+      : S.t(
+          `Base state of ${g.host_place_name} before construction begins.`,
+          `Hiện trạng ban đầu của ${g.host_place_name} trước khi khởi công.`
+        );
+    const stageCostTxt = stObj
+      ? `${S.esc(S.t("Stage Cost", "Chi phí bậc này"))}: ${S.fmtNum(stObj.cost_lt)} LT · ${g.seas0} ${S.esc(S.t("seasons", "mùa"))}`
+      : S.esc(S.t("Unbuilt baseline (Stage 0)", "Nền tảng ban đầu (Bậc 0)"));
+
+    // Filmstrip thumbnails (0 = Before, 1..N = Stages)
+    const thumbs = [];
+    thumbs.push(`
+      <button type="button" class="gp-thumb img-shimmer-host is-loading${curStage === 0 ? " active" : ""}" data-gp-key="${S.esc(g.key)}" data-gp-stage="0">
+        <img class="fade-img" src="${S.esc(S.mediaUrl(g.before_art))}" alt="Before" loading="lazy" decoding="async">
+        <span class="gp-thumb-lbl">${S.esc(S.t("Base", "Gốc"))}</span>
+      </button>
+    `);
+    for (const st of g.stages) {
+      const isY0 = g.starting.active && g.starting.stage === st.stage;
+      thumbs.push(`
+        <button type="button" class="gp-thumb img-shimmer-host is-loading${curStage === st.stage ? " active" : ""}" data-gp-key="${S.esc(g.key)}" data-gp-stage="${st.stage}">
+          ${isY0 ? `<span class="gp-thumb-y0" title="${S.esc(S.t("Year-0 starting stage", "Giai đoạn khởi đầu Năm 0"))}">★</span>` : ""}
+          <img class="fade-img" src="${S.esc(S.mediaUrl(st.art))}" alt="Stage ${st.stage}" loading="lazy" decoding="async">
+          <span class="gp-thumb-lbl">S${st.stage}</span>
+        </button>
+      `);
+    }
+
+    // Status pill
+    const statusPill = g.starting.active
+      ? `<span class="badge status-live">★ ${S.esc(S.t(`Year 0: Stage ${g.starting.stage}/${g.max_stage}`, `Năm 0: Bậc ${g.starting.stage}/${g.max_stage}`))}${g.starting.founder_sect_name ? ` · ${S.esc(g.starting.founder_sect_name)}` : ` · ${S.esc(S.t("Wild Unheld", "Vô Chủ"))}`}</span>`
+      : `<span class="badge status-soon">${S.esc(S.t("Year 0: Stage 0 (Blueprint Ready)", "Năm 0: Bậc 0 (Sẵn Sàng Khởi Công)"))}</span>`;
+
+    const maintPill = g.upkept
+      ? `<span class="badge tier-B">${S.esc(S.t("Upkept Monument", "Công Trình Duy Trì"))}</span>`
+      : `<span class="badge realm-2">${S.esc(S.t("Permanent Monument", "Công Trình Vĩnh Viễn"))}</span>`;
+
+    const accessPill = g.access_class === "passive_active"
+      ? `<span class="badge realm-1">${S.esc(S.t("Passive + Active Perk", "Thụ Động + Chủ Động"))}</span>`
+      : `<span class="badge">${S.esc(S.t("Passive World Lever", "Hiệu Ứng Thụ Động"))}</span>`;
+
+    const leversHtml = (g.levers || []).map(lv => `
+      <div class="gp-lever-card cat-${S.esc(lv.category || "economy")}">
+        <div class="gp-lever-lbl">${S.esc(S.t(lv.label_en, lv.label_vi))}</div>
+        <div class="gp-lever-val">${S.esc(S.t(lv.value_en, lv.value_vi))}</div>
+      </div>
+    `).join("");
+
+    const perkBullets = (g.perk.bullets || []).map(b =>
+      `<li>${S.esc(S.t(b.en, b.vi))}</li>`
+    ).join("");
+
+    const feeDisplay = g.fee_base > 0
+      ? `${S.fmtNum(g.fee_base)} LT`
+      : S.t("Free", "Miễn phí");
+
+    return `
+      <article id="gp-${S.esc(g.key)}" class="gp-card${isHighlighted ? " highlighted" : ""}${isKbFocused ? " kb-focused" : ""}" data-gp-card="${S.esc(g.key)}" tabindex="0">
+        <div class="gp-card-header">
+          <div class="gp-title-wrap">
+            <h2>${S.esc(primaryTitle)}<span class="gp-alt-name">${S.esc(secondaryTitle)}</span></h2>
+            <p class="gp-role">${S.esc(S.t(g.role_en, g.role_vi))}</p>
+          </div>
+          <div class="gp-status-col">
+            <div style="display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end;">
+              ${statusPill}
+              ${maintPill}
+              ${accessPill}
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+              <button type="button" class="btn btn-xs btn-brass" data-open-place="${g.host_place_id}">
+                &#128205; ${S.esc(g.host_place_name)} (${S.esc(g.host_region_name)})
+              </button>
+              <button type="button" class="btn btn-xs" data-locate-place="${g.host_place_id}">
+                &#129517; ${S.esc(S.t("Map", "Bản Đồ"))}
+              </button>
+              ${g.starting.founder_sect ? `<a class="cross-link" href="${S.esc(S.sectUrl(g.starting.founder_sect))}">${S.esc(g.starting.founder_sect_name)}</a>` : ""}
+            </div>
+          </div>
+        </div>
+
+        <div class="gp-card-body">
+          <div class="gp-visual-col">
+            <div class="gp-stage-hero img-shimmer-host is-loading" data-lightbox-src="${S.esc(activeArt)}" data-lightbox-cap="${S.esc(`${primaryTitle} — ${stageBadgeTxt} (${g.host_place_name})`)}">
+              <img class="gp-stage-img-prev" src="" alt="" aria-hidden="true" style="opacity:0;">
+              <img class="gp-stage-img-cur fade-img" src="${S.esc(activeArt)}" alt="${S.esc(primaryTitle)} ${S.esc(stageBadgeTxt)}" decoding="async">
+              <span class="gp-stage-badge">${S.esc(stageBadgeTxt)}</span>
+              <span class="dossier-zoom-hint">&#128269; ${S.esc(S.t("Zoom", "Phóng to"))}</span>
+            </div>
+
+            <div class="gp-slider-box">
+              <div class="gp-slider-controls">
+                <button type="button" class="btn btn-xs" data-gp-step="${S.esc(g.key)}" data-delta="-1" ${curStage <= 0 ? "disabled" : ""} aria-label="${S.esc(S.t("Previous stage", "Giai đoạn trước"))}">&lsaquo;</button>
+                <input type="range" class="gp-range" min="0" max="${g.max_stage}" step="1" value="${curStage}" data-gp-range="${S.esc(g.key)}" aria-label="Stage progression">
+                <button type="button" class="btn btn-xs" data-gp-step="${S.esc(g.key)}" data-delta="1" ${curStage >= g.max_stage ? "disabled" : ""} aria-label="${S.esc(S.t("Next stage", "Giai đoạn sau"))}">&rsaquo;</button>
+              </div>
+              <div class="gp-stage-caption">${S.esc(captionTxt)}</div>
+              <div class="gp-stage-cost-row">
+                <span data-gp-cost>${stageCostTxt}</span>
+                <span class="gp-kbd-hint"><kbd>&larr;</kbd><kbd>&rarr;</kbd> · ${S.esc(S.t(`★ Year-0`, `★ Năm 0`))}</span>
+              </div>
+            </div>
+
+            <div class="gp-filmstrip">${thumbs.join("")}</div>
+          </div>
+
+          <div class="gp-details-col">
+            <div class="gp-specs-grid">
+              <div class="gp-spec-box">
+                <span class="gp-spec-k">${S.esc(S.t("Base Cost (S1)", "Chi Phí Bậc 1"))}</span>
+                <span class="gp-spec-v">${S.fmtNum(g.c0)} LT</span>
+              </div>
+              <div class="gp-spec-box">
+                <span class="gp-spec-k">${S.esc(S.t("Stages & Growth", "Số Bậc & Hệ Số"))}</span>
+                <span class="gp-spec-v">${g.max_stage} · &times;${g.g_stage}</span>
+              </div>
+              <div class="gp-spec-box">
+                <span class="gp-spec-k">${S.esc(S.t("Build Time", "Thời Gian Xây"))}</span>
+                <span class="gp-spec-v">${g.seas0} ${S.esc(S.t("seas/stg", "mùa/bậc"))}</span>
+              </div>
+              <div class="gp-spec-box">
+                <span class="gp-spec-k">${S.esc(S.t("Outsider Fee", "Phí Ngoại Tông"))}</span>
+                <span class="gp-spec-v">${S.esc(feeDisplay)}</span>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="section-title">${S.esc(S.t("Per-Stage World Levers (Scales with Refinement)", "Tác Động Theo Giai Đoạn (Tăng theo Tinh Luyện)"))}</h3>
+              <div class="gp-levers-grid">${leversHtml}</div>
+            </div>
+
+            <div class="gp-perk-card">
+              <div class="gp-perk-kicker">✦ ${S.esc(S.t(`Signature Landmark Perk · Unlocked at Stage ${g.max_stage}`, `Đặc Quyền Danh Thắng · Mở Khóa Ở Bậc ${g.max_stage}`))} · ${S.esc(cadenceLabel(g.access_cadence))}</div>
+              <h3 class="gp-perk-title">${S.esc(S.t(g.perk.name_en, g.perk.name_vi))} <span style="font-size:13px;color:var(--text-muted);font-weight:400;">(${S.esc(S.lang() === "vi" ? g.perk.name_en : g.perk.name_vi)})</span></h3>
+              <p class="gp-perk-summary">${S.esc(S.t(g.perk.summary_en, g.perk.summary_vi))}</p>
+              <ul class="gp-perk-bullets">${perkBullets}</ul>
+            </div>
+
+            <div class="gp-elig-box">
+              <strong>${S.esc(S.t("Where It Can Be Built:", "Điều Kiện Địa Danh Xây Dựng:"))}</strong>
+              ${S.esc(S.t(g.eligibility.summary_en, g.eligibility.summary_vi))}
+            </div>
+          </div>
+        </div>
+      </article>
+    `;
+  }
+
+  function updateProjectCardStage(gpKey, nextStage) {
+    const g = projectByKey.get(gpKey);
+    if (!g) return;
+    const clamped = Math.max(0, Math.min(g.max_stage, Number(nextStage)));
+    const prevStage = state.gpStageMap[gpKey];
+    state.gpStageMap[gpKey] = clamped;
+    setFocusedProjectCard(gpKey);
+
+    const card = document.getElementById("gp-" + gpKey);
+    if (!card) return;
+    if (prevStage === clamped) return;
+
+    const primaryTitle = S.t(g.name_en, g.name_vi);
+    const stObj = clamped === 0 ? null : g.stages[clamped - 1];
+    const nextArt = stObj ? S.mediaUrl(stObj.art) : S.mediaUrl(g.before_art);
+    const stageBadgeTxt = clamped === 0
+      ? S.t("BEFORE", "TRƯỚC KHI XÂY")
+      : S.t(`STAGE ${clamped} / ${g.max_stage}`, `GIAI ĐOẠN ${clamped} / ${g.max_stage}`);
+    const captionTxt = stObj
+      ? S.t(stObj.what_en, stObj.what_vi)
+      : S.t(
+          `Base state of ${g.host_place_name} before construction begins.`,
+          `Hiện trạng ban đầu của ${g.host_place_name} trước khi khởi công.`
+        );
+    const stageCostTxt = stObj
+      ? `${S.t("Stage Cost", "Chi phí bậc này")}: ${S.fmtNum(stObj.cost_lt)} LT · ${g.seas0} ${S.t("seasons", "mùa")}`
+      : S.t("Unbuilt baseline (Stage 0)", "Nền tảng ban đầu (Bậc 0)");
+
+    // Smooth crossfade on stage preview image in-place (preserving keyboard focus!)
+    const hero = card.querySelector(".gp-stage-hero");
+    const curImg = card.querySelector(".gp-stage-img-cur");
+    const prevImg = card.querySelector(".gp-stage-img-prev");
+    if (hero) {
+      hero.dataset.lightboxSrc = nextArt;
+      hero.dataset.lightboxCap = `${primaryTitle} — ${stageBadgeTxt} (${g.host_place_name})`;
+    }
+    if (curImg && prevImg) {
+      const oldSrc = curImg.getAttribute("src") || "";
+      if (oldSrc && oldSrc !== nextArt && !prefersReducedMotion()) {
+        prevImg.src = oldSrc;
+        prevImg.style.opacity = "1";
+      }
+      const token = String((Number(curImg.dataset.xfadeToken || "0") || 0) + 1);
+      curImg.dataset.xfadeToken = token;
+      curImg.alt = `${primaryTitle} ${stageBadgeTxt}`;
+      curImg.classList.remove("loaded");
+      if (hero) hero.classList.add("is-loading");
+
+      const finishReveal = () => {
+        if (curImg.dataset.xfadeToken !== token) return;
+        curImg.classList.add("loaded");
+        if (hero) hero.classList.remove("is-loading");
+        prevImg.style.opacity = "0";
+      };
+
+      const onImgReady = () => {
+        if (typeof curImg.decode === "function") {
+          curImg.decode().then(finishReveal, finishReveal);
+        } else {
+          finishReveal();
+        }
+      };
+
+      curImg.addEventListener("load", onImgReady, { once: true });
+      curImg.addEventListener("error", finishReveal, { once: true });
+      curImg.src = nextArt;
+      if (curImg.complete && curImg.naturalWidth > 0) {
+        requestAnimationFrame(finishReveal);
+      }
+    }
+
+    const badgeEl = card.querySelector(".gp-stage-badge");
+    if (badgeEl) badgeEl.textContent = stageBadgeTxt;
+    const capEl = card.querySelector(".gp-stage-caption");
+    if (capEl) capEl.textContent = captionTxt;
+    const costEl = card.querySelector("[data-gp-cost]");
+    if (costEl) costEl.textContent = stageCostTxt;
+    const rng = card.querySelector("[data-gp-range]");
+    if (rng) rng.value = String(clamped);
+
+    const prevBtn = card.querySelector('[data-gp-step][data-delta="-1"]');
+    if (prevBtn) prevBtn.disabled = clamped <= 0;
+    const nextBtn = card.querySelector('[data-gp-step][data-delta="1"]');
+    if (nextBtn) nextBtn.disabled = clamped >= g.max_stage;
+
+    for (const th of card.querySelectorAll(".gp-thumb[data-gp-stage]")) {
+      th.classList.toggle("active", Number(th.dataset.gpStage) === clamped);
+    }
+  }
+
+  /* ========================================================================
+   * View 3: Interactive Continent 11 Map Locator (WorldMapEngine HD)
+   * ======================================================================== */
+  let mapEngine = null;
+  let beaconRafId = 0;
+  let zoomLimitTimer = 0;
+  let lastHoverInfo = null;
+
+  function syncBeaconLoop() {
+    const shouldRun = Boolean(
+      mapEngine &&
+      state.view === "map" &&
+      state.selectedPlaceId != null &&
+      !prefersReducedMotion()
+    );
+    if (shouldRun && !beaconRafId) {
+      const tick = () => {
+        if (!mapEngine || state.view !== "map" || state.selectedPlaceId == null) {
+          beaconRafId = 0;
+          return;
+        }
+        mapEngine.requestRender();
+        beaconRafId = window.requestAnimationFrame(tick);
+      };
+      beaconRafId = window.requestAnimationFrame(tick);
+    } else if (!shouldRun && beaconRafId) {
+      window.cancelAnimationFrame(beaconRafId);
+      beaconRafId = 0;
+    }
+  }
+
+  function showZoomLimitToast(zoomInfo) {
+    if (!zoomInfo || !zoomInfo.atMax) return;
+    const pill = document.getElementById("mapZoomLimitPill");
+    if (!pill) return;
+    pill.textContent = S.t("Max crisp zoom", "Giới hạn phóng sắc nét");
+    pill.classList.add("show");
+    if (zoomLimitTimer) window.clearTimeout(zoomLimitTimer);
+    zoomLimitTimer = window.setTimeout(() => {
+      pill.classList.remove("show");
+      zoomLimitTimer = 0;
+    }, 1850);
+  }
+
+  function updateZoomHud(zoomInfo) {
+    if (!zoomInfo) return;
+    const readout = document.getElementById("mapZoomReadout");
+    const zoomInBtn = document.getElementById("mapZoomIn");
+    const zoomOutBtn = document.getElementById("mapZoomOut");
+    const hdTag = document.getElementById("mapHdTag");
+    if (readout) readout.textContent = zoomInfo.fitPercent + "%";
+    if (zoomInBtn) zoomInBtn.disabled = Boolean(zoomInfo.atMax);
+    if (zoomOutBtn) zoomOutBtn.disabled = Boolean(zoomInfo.atMin);
+    if (hdTag) {
+      const isHi = Boolean(zoomInfo.hiActive);
+      hdTag.classList.toggle("active", isHi);
+      hdTag.title = isHi
+        ? S.t("Paper HD tiles active (48px/tile)", "Đang hiển thị mảnh bản đồ HD (48px/ô)")
+        : (zoomInfo.mode === "relief"
+            ? S.t("Near Relief HD (6480×4320)", "Bản đồ địa hình HD (6480×4320)")
+            : S.t("Paper Overview (6480×4320) · Zoom in for 48px/tile HD", "Tổng quan giấy (6480×4320) · Phóng to để tải chi tiết HD"));
+    }
+  }
+
+  function updateCoordsHud(info) {
+    const hud = document.getElementById("mapCoordsHud");
+    if (!hud) return;
+    lastHoverInfo = info || null;
+
+    if (info && info.regionId > 0) {
+      const r = regionById.get(info.regionId);
+      const sectKey = r && r.holder ? r.holder : "";
+      const sect = sectKey ? SECTS[sectKey] : null;
+      const col = sectKey ? sectColor(sectKey) : "#b89660";
+      const tx = Math.floor(Math.max(0, Math.min(0.9999, info.nx)) * META.grid[0]);
+      const ty = Math.floor(Math.max(0, Math.min(0.9999, info.ny)) * META.grid[1]);
+      hud.innerHTML = `
+        <span class="hud-sect-dot" style="background:${S.esc(col)}"></span>
+        <span class="hud-reg-name">${S.esc(r ? r.name : ("Region " + info.regionId))}</span>
+        <span class="hud-sep">&middot;</span>
+        <span>${S.esc(sect ? sect.name : S.t("Unheld Wild", "Vô Chủ"))}</span>
+        <span class="hud-tile">[${tx}, ${ty}]</span>
+      `;
+      return;
+    }
+
+    if (info && info.nx >= 0 && info.nx <= 1 && info.ny >= 0 && info.ny <= 1) {
+      const tx = Math.floor(info.nx * META.grid[0]);
+      const ty = Math.floor(info.ny * META.grid[1]);
+      hud.innerHTML = `
+        <span>${S.esc(S.t("Outer Sea", "Biển Khơi"))}</span>
+        <span class="hud-tile">[${tx}, ${ty}]</span>
+      `;
+      return;
+    }
+
+    if (state.mapFocusRegion) {
+      const r = regionById.get(Number(state.mapFocusRegion));
+      if (r) {
+        const sect = r.holder ? SECTS[r.holder] : null;
+        const col = r.holder ? sectColor(r.holder) : "#b89660";
+        hud.innerHTML = `
+          <span class="hud-sect-dot" style="background:${S.esc(col)}"></span>
+          <span class="hud-reg-name">${S.esc(r.name)}</span>
+          <span class="hud-sep">&middot;</span>
+          <span>${S.esc(sect ? sect.name : S.t("Unheld Wild", "Vô Chủ"))}</span>
+          <span class="hud-tile">${S.esc(S.t("Click sea to clear", "Nhấn biển để bỏ chọn"))}</span>
+        `;
+        return;
+      }
+    }
+
+    hud.textContent = S.t(
+      "Drag to pan · Scroll to zoom · Click any pin or region",
+      "Kéo để di chuyển · Cuộn để phóng · Nhấn ghim hoặc châu vực"
+    );
+  }
+
+  function getMapVisiblePlaces() {
+    const out = [];
+    for (const p of PLACES) {
+      if (state.mapScope === "illustrated" && !p.art) continue;
+      if (state.mapOnlyGP && !p.great_project) continue;
+      if (state.mapKind && p.kind !== state.mapKind) continue;
+      out.push(p);
+    }
+    return out;
+  }
+
+  function shouldDrawPaintedSymbol(p, zoom, isSel, isHov) {
+    if (!state.mapShowSymbols) return false;
+    const symKey = symbolKeyForPlace(p);
+    if (!symKey) return false;
+    if (p.great_project || p.kind === "great_seat") return true;
+    if (isSel || isHov || state.mapKind === p.kind) return true;
+    if (p.kind === "minor_seat" || p.kind === "city") {
+      return zoom >= 1.15 || state.mapScope === "illustrated";
+    }
+    if (p.kind === "market" || p.kind === "sect_hall") {
+      return zoom >= 1.45;
+    }
+    // town, village, mine
+    return zoom >= 1.9;
+  }
+
+  function symbolSizeForPlace(p, zoom, isSel, isHov) {
+    const zScale = Math.pow(Math.max(0.95, zoom), 0.34);
+    let base = 18;
+    if (p.great_project) base = 27;
+    else if (p.kind === "great_seat") base = 25;
+    else if (p.kind === "minor_seat" || p.kind === "city") base = 19;
+    else if (p.kind === "market" || p.kind === "sect_hall") base = 17;
+    else base = 15;
+    let sz = base * zScale;
+    if (isSel) sz += 5;
+    else if (isHov) sz += 3.5;
+    return Math.min(44, sz);
+  }
+
+  function drawJewelDot(ctx, sx, sy, p, zoomBoost, isSel, isHov) {
+    const color = kindColor(p.kind);
+    let r = p.art ? (4.4 * zoomBoost) : (2.7 * zoomBoost);
+    if (p.kind === "great_seat") r = 6.2 * zoomBoost;
+    else if (p.great_project) r = 5.8 * zoomBoost;
+    if (isHov || isSel) r += 2.2;
+
+    ctx.beginPath();
+    ctx.arc(sx, sy, r, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+
+    // Subtle lacquer jewel highlight
+    if (r >= 3.2) {
+      ctx.beginPath();
+      ctx.arc(sx - r * 0.28, sy - r * 0.28, Math.max(0.9, r * 0.30), 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255, 250, 238, 0.52)";
+      ctx.fill();
+    }
+
+    ctx.lineWidth = isSel ? 2.4 : (p.art ? 1.45 : 0.85);
+    ctx.strokeStyle = isSel ? "#fff9eb" : (isHov ? "#ffffff" : "rgba(18, 12, 8, 0.88)");
+    ctx.stroke();
+
+    if (p.great_project) {
+      ctx.beginPath();
+      ctx.arc(sx, sy, r + 3.2, 0, Math.PI * 2);
+      ctx.lineWidth = 1.7;
+      ctx.strokeStyle = "#f2c874";
+      ctx.stroke();
+    }
+    return r;
+  }
+
+  function drawMapOverlays(ctx, view, engine) {
+    // 1. Year-1,200 Sect Borders, Territory Wash, Region Lines & Calligraphic Sect Labels
+    const hlRegion = state.mapFocusRegion
+      ? Number(state.mapFocusRegion)
+      : (state.mapHoveredRegionId || null);
+
+    engine.drawTerritories({
+      regionOwners: REGION_OWNERS,
+      sectMeta: SECT_META,
+      showWash: state.mapShowWash,
+      showSectBorders: state.mapShowSectBorders,
+      showRegionBorders: state.mapShowRegionBorders,
+      showSectLabels: state.mapShowSectLabels,
+      highlightRegionId: hlRegion,
+      highlightSectId: null,
+      washAlpha: view.mode === "relief" ? 0.16 : 0.22
+    });
+
+    // 2. Optional Region Names calligraphy overlay (user-toggleable)
+    if (state.mapShowLabels) {
+      ctx.save();
+      const fontSize = Math.max(10.5, Math.min(16, 11 * Math.sqrt(view.zoom)));
+      ctx.font = `700 ${fontSize.toFixed(1)}px 'SiteLiterata', 'Noto Serif', 'Times New Roman', serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const centroids = (window.MAP_GEO_DATA && window.MAP_GEO_DATA.regionCentroids) || {};
+      for (const r of REGIONS) {
+        const c = centroids[String(r.id)];
+        const nx = c ? c.x : r.centre[0];
+        const ny = c ? c.y : r.centre[1];
+        const [rx, ry] = view.worldToScreen(nx, ny);
+        if (rx < -90 || rx > view.width + 90 || ry < -30 || ry > view.height + 30) continue;
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = "rgba(18, 12, 8, 0.80)";
+        ctx.strokeText(r.name, rx, ry);
+        ctx.fillStyle = "#f5e6c8";
+        ctx.fillText(r.name, rx, ry);
+      }
+      ctx.restore();
+    }
+
+    // 3. Plot places in 3 depth passes: background -> major/symbolized -> selected/hovered on top
+    const visible = getMapVisiblePlaces();
+    const zoomBoost = Math.pow(Math.max(0.95, view.zoom), 0.30);
+    const WME = window.WorldMapEngine;
+    const selPlace = state.selectedPlaceId != null ? placeById.get(state.selectedPlaceId) : null;
+
+    for (let pass = 0; pass < 3; pass++) {
+      // Right before drawing the top pass (selected/hovered), pulse the animated golden beacon
+      if (pass === 2 && selPlace && view.isVisible(selPlace.x, selPlace.y, 84)) {
+        const progress01 = (performance.now() % 2300) / 2300;
+        WME.drawEventBeacon(ctx, view, selPlace.x, selPlace.y, "#f0ca82", progress01);
+      }
+
+      for (let i = 0; i < visible.length; i++) {
+        const p = visible[i];
+        const isSel = state.selectedPlaceId === p.id;
+        const isHov = state.mapHoveredId === p.id;
+        const isMajor = Boolean(p.art || p.great_project || p.kind === "great_seat");
+
+        if (pass === 0 && (isMajor || isSel || isHov)) continue;
+        if (pass === 1 && (!isMajor || isSel || isHov)) continue;
+        if (pass === 2 && !isSel && !isHov) continue;
+
+        if (!view.isVisible(p.x, p.y, 44)) continue;
+        const [sx, sy] = view.worldToScreen(p.x, p.y);
+        const useSymbol = shouldDrawPaintedSymbol(p, view.zoom, isSel, isHov);
+
+        let topOffset = 8;
+        if (useSymbol) {
+          const symKey = symbolKeyForPlace(p);
+          const sz = symbolSizeForPlace(p, view.zoom, isSel, isHov);
+          // Subtle golden medallion glow behind Great Projects & hovered/selected symbols
+          if (p.great_project || isSel || isHov) {
+            ctx.save();
+            const auraR = sz * 0.62;
+            const g = ctx.createRadialGradient(sx, sy, 2, sx, sy, auraR);
+            g.addColorStop(0, isSel ? "rgba(248, 218, 146, 0.52)" : "rgba(236, 194, 108, 0.36)");
+            g.addColorStop(1, "rgba(236, 194, 108, 0)");
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(sx, sy, auraR, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+          const drew = WME.drawSymbol(ctx, symKey, sx, sy, sz, {
+            fallbackColor: kindColor(p.kind),
+            anchorY: 0.55,
+            shadow: true,
+            shadowColor: "rgba(10, 7, 4, 0.62)",
+            shadowBlur: Math.max(4, sz * 0.18),
+            onLoad: () => engine.requestRender()
+          });
+          topOffset = drew ? sz * 0.56 : 9;
+        } else {
+          const r = drawJewelDot(ctx, sx, sy, p, zoomBoost, isSel, isHov);
+          topOffset = r + 3;
+        }
+
+        // Draw place name label when zoomed in, hovered, or selected
+        if (isSel || isHov || (view.zoom >= 2.55 && p.art) || (view.zoom >= 1.75 && (p.great_project || p.kind === "great_seat"))) {
+          ctx.save();
+          ctx.font = `${isSel || isHov ? "700" : "600"} 11.5px 'Segoe UI', sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "bottom";
+          ctx.lineWidth = 3.2;
+          ctx.strokeStyle = "rgba(15, 10, 7, 0.90)";
+          ctx.strokeText(p.name, sx, sy - topOffset - 3);
+          ctx.fillStyle = isSel ? "#f5d792" : (p.great_project ? "#ffe8b0" : "#fff7ea");
+          ctx.fillText(p.name, sx, sy - topOffset - 3);
+          ctx.restore();
+        }
+      }
+    }
+  }
+
+  function drawMap() {
+    if (mapEngine) mapEngine.requestRender();
+  }
+
+  function resizeMapCanvas() {
+    if (mapEngine) mapEngine.resize();
+  }
+
+  function fitMapToViewport(animate) {
+    if (mapEngine) mapEngine.fit(Boolean(animate));
+  }
+
+  function focusMapOnPlace(placeId) {
+    const p = placeById.get(Number(placeId));
+    if (!p || !mapEngine) return;
+    if (!p.art) {
+      state.mapScope = "all";
+      document.getElementById("mapScopeIllustrated").classList.remove("active");
+      document.getElementById("mapScopeAll").classList.add("active");
+      renderMapLegend();
+    }
+    const targetZ = Math.min(mapEngine.getMaxZoom(), 3.2);
+    mapEngine.flyTo(p.x, p.y, targetZ, 480);
+    syncBeaconLoop();
+  }
+
+  function focusMapOnRegion(regionId) {
+    const r = regionById.get(Number(regionId));
+    if (!r || !mapEngine) { fitMapToViewport(true); return; }
+    const centroids = window.MAP_GEO_DATA && window.MAP_GEO_DATA.regionCentroids;
+    const c = centroids && centroids[String(r.id)];
+    const bb = (c && c.bbox) || r.bbox;
+    mapEngine.fitToBounds(bb[0], bb[1], bb[2], bb[3], 0.14, 460);
+    updateCoordsHud(null);
+  }
+
+  function hitTestMapPin(sx, sy) {
+    if (!mapEngine) return null;
+    const view = mapEngine.getView();
+    const visible = getMapVisiblePlaces();
+    let best = null;
+    let bestScore = 20;
+    for (let i = 0; i < visible.length; i++) {
+      const p = visible[i];
+      if (!view.isVisible(p.x, p.y, 40)) continue;
+      const [px, py] = view.worldToScreen(p.x, p.y);
+      const d = Math.hypot(sx - px, sy - py);
+      const isSymbolized = shouldDrawPaintedSymbol(p, view.zoom, state.selectedPlaceId === p.id, state.mapHoveredId === p.id);
+      const maxHitR = isSymbolized ? Math.max(15, symbolSizeForPlace(p, view.zoom, false, false) * 0.56) : 14;
+      if (d <= maxHitR) {
+        const score = d - (p.art ? 1.8 : 0) - (p.great_project ? 2.2 : 0) - (p.kind === "great_seat" ? 1.5 : 0);
+        if (score < bestScore) {
+          bestScore = score;
+          best = p;
+        }
+      }
+    }
+    return best;
+  }
+
+  function positionMapTooltip(p, sx, sy) {
+    const tip = document.getElementById("mapTooltip");
+    if (!p || !mapEngine) {
+      tip.classList.remove("show");
+      return;
+    }
+    const view = mapEngine.getView();
+    const r = regionById.get(p.region);
+    const sect = p.holder ? SECTS[p.holder] : null;
+    const thumbHtml = p.art
+      ? `<div class="map-tooltip-thumb"><img src="${S.esc(S.mediaUrl(p.art))}" alt=""></div>`
+      : `<div class="map-tooltip-thumb"><span class="kind-dot" style="width:14px;height:14px;background:${S.esc(kindColor(p.kind))}"></span></div>`;
+
+    tip.innerHTML = `
+      ${thumbHtml}
+      <div class="map-tooltip-body">
+        <div class="map-tooltip-name">${S.esc(p.name)}</div>
+        <div class="map-tooltip-meta">${S.esc(kindLabel(p.kind))} · ${S.esc(r ? r.name : "")}</div>
+        <div class="map-tooltip-meta">${sect ? S.esc(sect.name) : S.esc(S.t("Unheld Wild", "Vô Chủ"))}${p.great_project ? ` · ◆ ${S.esc(S.t("Great Project", "Đại Công Trình"))}` : ""}</div>
+        <div class="map-tooltip-stats">${S.esc(S.t("Qi", "Linh"))} ${p.density.toFixed(2)} · ${S.esc(S.t("Danger", "Hiểm"))} ${p.danger}</div>
+      </div>
+    `;
+    const left = sx + 16 + 260 > view.width ? Math.max(8, sx - 270) : sx + 16;
+    const top = sy + 12 + 86 > view.height ? Math.max(8, sy - 92) : sy + 12;
+    tip.style.left = left + "px";
+    tip.style.top = top + "px";
+    tip.classList.add("show");
+  }
+
+  function renderMapLegend() {
+    const host = document.getElementById("mapLegend");
+    const counts = {};
+    for (const p of PLACES) {
+      if (state.mapScope === "illustrated" && !p.art) continue;
+      if (state.mapOnlyGP && !p.great_project) continue;
+      counts[p.kind] = (counts[p.kind] || 0) + 1;
+    }
+    const total = Object.values(counts).reduce((a, b) => a + b, 0);
+    const chips = [
+      `<button type="button" class="kind-chip${state.mapKind === "" ? " active" : ""}" data-map-kind="">
+        <span>${S.esc(S.t("All Pins", "Mọi Ghim"))}</span>
+        <span class="kind-cnt">${S.fmtNum(total)}</span>
+      </button>`
+    ];
+    for (const k of KINDS) {
+      const cnt = counts[k.id] || 0;
+      if (cnt === 0 && state.mapKind !== k.id) continue;
+      chips.push(
+        `<button type="button" class="kind-chip${state.mapKind === k.id ? " active" : ""}" data-map-kind="${S.esc(k.id)}">
+          <span class="kind-dot" style="background:${S.esc(k.color)}"></span>
+          <span>${S.esc(S.t(k.en, k.vi))}</span>
+          <span class="kind-cnt">${S.fmtNum(cnt)}</span>
+        </button>`
+      );
+    }
+    host.innerHTML = chips.join("");
+  }
+
+  function ensureMapInitialized() {
+    if (mapEngine) return;
+    const WME = window.WorldMapEngine;
+    const vp = document.getElementById("mapViewport");
+    const canvas = document.getElementById("mapCanvas");
+    const badge = document.getElementById("mapLoadingBadge");
+    if (!WME || !vp || !canvas) return;
+
+    // Preload all 18 painted woodblock symbols asynchronously
+    WME.preloadSymbols(null, () => {
+      if (mapEngine) mapEngine.requestRender();
+    });
+
+    mapEngine = WME.create({
+      canvas,
+      container: vp,
+      geo: window.MAP_GEO_DATA,
+      mode: state.mapLayer,
+      enablePaperHi: true,
+      minFitScale: 0.95,
+      maxFitScalePaper: 4.5,
+      maxFitScaleRelief: 3.0,
+      onRender: drawMapOverlays,
+      onViewChange: (_view, zoomInfo) => {
+        updateZoomHud(zoomInfo);
+        positionMapTooltip(null, 0, 0);
+      },
+      onZoomLimit: (zoomInfo) => {
+        showZoomLimitToast(zoomInfo);
+      },
+      onLoadChange: (status) => {
+        if (!badge) return;
+        if (status && status.loading) {
+          badge.textContent = S.t("Unfurling Continent 11 (HD)...", "Đang tải bản đồ Châu Lục 11 (HD)...");
+          badge.classList.add("show");
+        } else {
+          badge.classList.remove("show");
+        }
+      },
+      onHover: (info) => {
+        updateCoordsHud(info);
+        const hit = hitTestMapPin(info.sx, info.sy);
+        const nextHov = hit ? hit.id : null;
+        const nextReg = info.regionId || 0;
+        vp.style.cursor = (hit || nextReg > 0) ? "pointer" : "grab";
+        if (nextHov !== state.mapHoveredId || nextReg !== state.mapHoveredRegionId) {
+          state.mapHoveredId = nextHov;
+          state.mapHoveredRegionId = nextReg;
+          mapEngine.requestRender();
+        }
+        positionMapTooltip(hit, info.sx, info.sy);
+      },
+      onHoverLeave: () => {
+        vp.style.cursor = "grab";
+        let changed = false;
+        if (state.mapHoveredId != null) {
+          state.mapHoveredId = null;
+          changed = true;
+        }
+        if (state.mapHoveredRegionId !== 0) {
+          state.mapHoveredRegionId = 0;
+          changed = true;
+        }
+        if (changed && mapEngine) mapEngine.requestRender();
+        positionMapTooltip(null, 0, 0);
+        updateCoordsHud(null);
+      },
+      onClick: (info) => {
+        const hit = hitTestMapPin(info.sx, info.sy);
+        if (hit) {
+          openPlaceDossier(hit.id, true);
+          return;
+        }
+        if (info.regionId > 0) {
+          state.mapFocusRegion = String(info.regionId);
+          const sel = document.getElementById("mapRegionFocus");
+          if (sel) sel.value = state.mapFocusRegion;
+          focusMapOnRegion(info.regionId);
+          syncHash();
+        } else if (state.mapFocusRegion) {
+          state.mapFocusRegion = "";
+          const sel = document.getElementById("mapRegionFocus");
+          if (sel) sel.value = "";
+          updateCoordsHud(null);
+          if (mapEngine) mapEngine.requestRender();
+          syncHash();
+        }
+      }
+    });
+
+    updateZoomHud(mapEngine.getZoomInfo());
+  }
+
+  /* ========================================================================
+   * Lightbox
+   * ======================================================================== */
+  function openLightbox(src, caption) {
+    const lb = document.getElementById("lightbox");
+    document.getElementById("lightboxImg").src = src;
+    document.getElementById("lightboxImg").alt = caption || "";
+    document.getElementById("lightboxCaption").textContent = caption || "";
+    lb.classList.add("open");
+  }
+  function closeLightbox() {
+    document.getElementById("lightbox").classList.remove("open");
+  }
+
+  /* ========================================================================
+   * Event Wiring
+   * ======================================================================== */
+  function bindEvents() {
+    // Top view switcher
+    document.querySelector(".view-switcher").addEventListener("click", (e) => {
+      const btn = e.target.closest(".view-btn");
+      if (!btn) return;
+      setView(btn.dataset.view);
+    });
+
+    // Atlas search & filters
+    const searchInput = document.getElementById("atlasSearch");
+    searchInput.addEventListener("input", () => {
+      state.search = searchInput.value;
+      state.page = 1;
+      renderAtlas();
+    });
+    document.getElementById("atlasSearchClear").addEventListener("click", () => {
+      state.search = "";
+      searchInput.value = "";
+      state.page = 1;
+      renderAtlas();
+      searchInput.focus();
+    });
+
+    document.getElementById("regionSelect").addEventListener("change", (e) => {
+      state.region = e.target.value;
+      state.page = 1;
+      renderAtlas();
+      syncHash();
+    });
+    document.getElementById("sortSelect").addEventListener("change", (e) => {
+      state.sort = e.target.value;
+      state.page = 1;
+      renderAtlas();
+    });
+    document.getElementById("scopeIllustrated").addEventListener("click", () => {
+      state.scope = "illustrated";
+      state.page = 1;
+      populateSelects();
+      renderAtlas();
+    });
+    document.getElementById("scopeAll").addEventListener("click", () => {
+      state.scope = "all";
+      state.page = 1;
+      populateSelects();
+      renderAtlas();
+    });
+    document.getElementById("toggleSpecial").addEventListener("click", () => {
+      state.onlySpecial = !state.onlySpecial;
+      state.page = 1;
+      renderAtlas();
+    });
+    document.getElementById("toggleGP").addEventListener("click", () => {
+      state.onlyGP = !state.onlyGP;
+      state.page = 1;
+      renderAtlas();
+    });
+    document.getElementById("toggleArray").addEventListener("click", () => {
+      state.onlyArray = !state.onlyArray;
+      state.page = 1;
+      renderAtlas();
+    });
+    document.getElementById("layoutGrid").addEventListener("click", () => {
+      state.layout = "grid";
+      renderAtlas();
+    });
+    document.getElementById("layoutRegion").addEventListener("click", () => {
+      state.layout = "region";
+      renderAtlas();
+    });
+
+    const resetAllFilters = () => {
+      state.search = "";
+      searchInput.value = "";
+      state.region = "";
+      state.kind = "";
+      state.onlySpecial = false;
+      state.onlyGP = false;
+      state.onlyArray = false;
+      state.sort = "region";
+      state.page = 1;
+      populateSelects();
+      renderAtlas();
+      syncHash();
+    };
+    document.getElementById("resetFiltersBtn").addEventListener("click", resetAllFilters);
+
+    document.getElementById("kindChipsRow").addEventListener("click", (e) => {
+      const chip = e.target.closest("[data-kind]");
+      if (!chip) return;
+      state.kind = chip.dataset.kind;
+      state.page = 1;
+      renderAtlas();
+    });
+
+    // Atlas main column delegation (cards, pager, region jumps, widen scope)
+    document.getElementById("viewAtlas").addEventListener("click", (e) => {
+      const widen = e.target.closest("#widenScopeBtn");
+      if (widen) {
+        state.scope = "all";
+        state.page = 1;
+        populateSelects();
+        renderAtlas();
+        return;
+      }
+      if (e.target.closest("#emptyResetBtn")) {
+        resetAllFilters();
+        return;
+      }
+      if (e.target.closest("#clearRegionBannerBtn")) {
+        state.region = "";
+        state.page = 1;
+        populateSelects();
+        renderAtlas();
+        syncHash();
+        return;
+      }
+      const mapRegBtn = e.target.closest("[data-map-region]");
+      if (mapRegBtn) {
+        const rid = Number(mapRegBtn.dataset.mapRegion);
+        state.mapFocusRegion = String(rid);
+        document.getElementById("mapRegionFocus").value = String(rid);
+        setView("map", { focusRegionId: rid });
+        return;
+      }
+      const jumpReg = e.target.closest("[data-jump-region]");
+      if (jumpReg) {
+        state.region = jumpReg.dataset.jumpRegion;
+        state.page = 1;
+        populateSelects();
+        renderAtlas();
+        syncHash();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+      const pgBtn = e.target.closest("[data-page]");
+      if (pgBtn && !pgBtn.disabled) {
+        state.page = Number(pgBtn.dataset.page);
+        renderAtlas();
+        document.getElementById("atlasSubbar").scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
+      const card = e.target.closest(".place-card[data-place-id]");
+      if (card) {
+        openPlaceDossier(Number(card.dataset.placeId), true);
+      }
+    });
+
+    document.getElementById("viewAtlas").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        const card = e.target.closest(".place-card[data-place-id]");
+        if (card) {
+          e.preventDefault();
+          openPlaceDossier(Number(card.dataset.placeId), true);
+        }
+      }
+    });
+
+    // Dossier pane interactions
+    document.getElementById("dossierCloseMobile").addEventListener("click", closeMobileDossier);
+    document.getElementById("dossierBackdrop").addEventListener("click", closeMobileDossier);
+    document.getElementById("dossierBody").addEventListener("click", (e) => {
+      const lb = e.target.closest("[data-lightbox-src]");
+      if (lb) {
+        openLightbox(lb.dataset.lightboxSrc, lb.dataset.lightboxCap);
+        return;
+      }
+      const artStageBtn = e.target.closest("[data-art-stage]");
+      if (artStageBtn) {
+        state.dossierArtStage = Number(artStageBtn.dataset.artStage);
+        renderDossier();
+        return;
+      }
+      const locateBtn = e.target.closest("[data-locate-place]");
+      if (locateBtn) {
+        const pid = Number(locateBtn.dataset.locatePlace);
+        closeMobileDossier();
+        setView("map", { focusPlaceId: pid });
+        return;
+      }
+      const openProjBtn = e.target.closest("[data-open-project]");
+      if (openProjBtn) {
+        state.gpSelectedKey = openProjBtn.dataset.openProject;
+        state.gpFilter = "all";
+        closeMobileDossier();
+        setView("projects");
+        return;
+      }
+      const jumpReg = e.target.closest("[data-jump-region]");
+      if (jumpReg) {
+        state.region = jumpReg.dataset.jumpRegion;
+        state.page = 1;
+        closeMobileDossier();
+        populateSelects();
+        setView("atlas");
+        return;
+      }
+      if (e.target.closest("#copyPlaceLinkBtn")) {
+        syncHash();
+        S.copyText(window.location.href, null, S.t("Place link copied!", "Đã chép liên kết địa danh!"));
+      }
+    });
+
+    // Great Projects Showcase interactions
+    document.getElementById("gpFilterPills").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-gp-filter]");
+      if (!btn) return;
+      state.gpFilter = btn.dataset.gpFilter;
+      renderProjectsView();
+    });
+    document.getElementById("gpJumpSelect").addEventListener("change", (e) => {
+      const k = e.target.value;
+      state.gpSelectedKey = k;
+      if (k) {
+        state.gpFocusedKey = k;
+        state.gpFilter = "all";
+        renderProjectsView();
+        syncHash();
+        const card = document.getElementById("gp-" + k);
+        if (card) {
+          card.scrollIntoView({ behavior: "smooth", block: "start" });
+          card.focus({ preventScroll: true });
+        }
+      }
+    });
+    document.getElementById("gpList").addEventListener("focusin", (e) => {
+      const card = e.target.closest(".gp-card[data-gp-card]");
+      if (card) setFocusedProjectCard(card.dataset.gpCard);
+    });
+    document.getElementById("gpList").addEventListener("click", (e) => {
+      const card = e.target.closest(".gp-card[data-gp-card]");
+      if (card) setFocusedProjectCard(card.dataset.gpCard);
+
+      const lb = e.target.closest("[data-lightbox-src]");
+      if (lb) {
+        openLightbox(lb.dataset.lightboxSrc, lb.dataset.lightboxCap);
+        return;
+      }
+      const thumb = e.target.closest("[data-gp-stage]");
+      if (thumb) {
+        updateProjectCardStage(thumb.dataset.gpKey, Number(thumb.dataset.gpStage));
+        return;
+      }
+      const stepBtn = e.target.closest("[data-gp-step]");
+      if (stepBtn && !stepBtn.disabled) {
+        const k = stepBtn.dataset.gpStep;
+        const cur = state.gpStageMap[k] != null ? state.gpStageMap[k] : 0;
+        updateProjectCardStage(k, cur + Number(stepBtn.dataset.delta));
+        return;
+      }
+      const openPl = e.target.closest("[data-open-place]");
+      if (openPl) {
+        const pid = Number(openPl.dataset.openPlace);
+        state.selectedPlaceId = pid;
+        state.dossierArtStage = 0;
+        setView("atlas");
+        openPlaceDossier(pid, true);
+        return;
+      }
+      const locPl = e.target.closest("[data-locate-place]");
+      if (locPl) {
+        const pid = Number(locPl.dataset.locatePlace);
+        state.selectedPlaceId = pid;
+        state.dossierArtStage = 0;
+        setView("map", { focusPlaceId: pid });
+      }
+    });
+    document.getElementById("gpList").addEventListener("input", (e) => {
+      const rng = e.target.closest("[data-gp-range]");
+      if (!rng) return;
+      updateProjectCardStage(rng.dataset.gpRange, Number(rng.value));
+    });
+
+    // Interactive Map toolbar & layer toggle interactions
+    for (const btn of document.querySelectorAll("[data-map-layer]")) {
+      btn.addEventListener("click", () => {
+        state.mapLayer = btn.dataset.mapLayer;
+        for (const b of document.querySelectorAll("[data-map-layer]")) {
+          b.classList.toggle("active", b.dataset.mapLayer === state.mapLayer);
+        }
+        if (mapEngine) {
+          mapEngine.setMode(state.mapLayer);
+          updateZoomHud(mapEngine.getZoomInfo());
+        }
+      });
+    }
+    document.getElementById("mapRegionFocus").addEventListener("change", (e) => {
+      state.mapFocusRegion = e.target.value;
+      if (state.mapFocusRegion) {
+        focusMapOnRegion(Number(state.mapFocusRegion));
+      } else {
+        fitMapToViewport(true);
+        updateCoordsHud(null);
+      }
+      syncHash();
+    });
+    document.getElementById("mapScopeIllustrated").addEventListener("click", () => {
+      state.mapScope = "illustrated";
+      document.getElementById("mapScopeIllustrated").classList.add("active");
+      document.getElementById("mapScopeAll").classList.remove("active");
+      renderMapLegend();
+      drawMap();
+    });
+    document.getElementById("mapScopeAll").addEventListener("click", () => {
+      state.mapScope = "all";
+      document.getElementById("mapScopeAll").classList.add("active");
+      document.getElementById("mapScopeIllustrated").classList.remove("active");
+      renderMapLegend();
+      drawMap();
+    });
+    document.getElementById("mapToggleSectBorders").addEventListener("click", (e) => {
+      state.mapShowSectBorders = !state.mapShowSectBorders;
+      e.currentTarget.classList.toggle("active", state.mapShowSectBorders);
+      drawMap();
+    });
+    document.getElementById("mapToggleWash").addEventListener("click", (e) => {
+      state.mapShowWash = !state.mapShowWash;
+      e.currentTarget.classList.toggle("active", state.mapShowWash);
+      drawMap();
+    });
+    document.getElementById("mapToggleRegionLines").addEventListener("click", (e) => {
+      state.mapShowRegionBorders = !state.mapShowRegionBorders;
+      e.currentTarget.classList.toggle("active", state.mapShowRegionBorders);
+      drawMap();
+    });
+    document.getElementById("mapToggleSectLabels").addEventListener("click", (e) => {
+      state.mapShowSectLabels = !state.mapShowSectLabels;
+      e.currentTarget.classList.toggle("active", state.mapShowSectLabels);
+      drawMap();
+    });
+    document.getElementById("mapToggleSymbols").addEventListener("click", (e) => {
+      state.mapShowSymbols = !state.mapShowSymbols;
+      e.currentTarget.classList.toggle("active", state.mapShowSymbols);
+      drawMap();
+    });
+    document.getElementById("mapToggleLabels").addEventListener("click", (e) => {
+      state.mapShowLabels = !state.mapShowLabels;
+      e.currentTarget.classList.toggle("active", state.mapShowLabels);
+      drawMap();
+    });
+    document.getElementById("mapToggleGP").addEventListener("click", (e) => {
+      state.mapOnlyGP = !state.mapOnlyGP;
+      e.currentTarget.classList.toggle("active", state.mapOnlyGP);
+      renderMapLegend();
+      drawMap();
+    });
+    document.getElementById("mapResetBtn").addEventListener("click", () => {
+      state.mapFocusRegion = "";
+      state.mapKind = "";
+      state.mapOnlyGP = false;
+      document.getElementById("mapRegionFocus").value = "";
+      document.getElementById("mapToggleGP").classList.remove("active");
+      renderMapLegend();
+      fitMapToViewport(true);
+      updateCoordsHud(null);
+      syncHash();
+    });
+    document.getElementById("mapZoomIn").addEventListener("click", () => {
+      if (mapEngine) mapEngine.zoomBy(1.38, null, null, true);
+    });
+    document.getElementById("mapZoomOut").addEventListener("click", () => {
+      if (mapEngine) mapEngine.zoomBy(1 / 1.38, null, null, true);
+    });
+    document.getElementById("mapZoomFit").addEventListener("click", () => fitMapToViewport(true));
+    document.getElementById("mapLegend").addEventListener("click", (e) => {
+      const chip = e.target.closest("[data-map-kind]");
+      if (!chip) return;
+      state.mapKind = chip.dataset.mapKind;
+      renderMapLegend();
+      drawMap();
+    });
+
+    // Lightbox close & global keyboard shortcuts (Esc + Great Project ArrowLeft/ArrowRight)
+    document.getElementById("lightboxClose").addEventListener("click", closeLightbox);
+    document.getElementById("lightbox").addEventListener("click", (e) => {
+      if (e.target === e.currentTarget) closeLightbox();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeLightbox();
+        closeMobileDossier();
+        return;
+      }
+      if (
+        state.view === "projects" &&
+        (e.key === "ArrowLeft" || e.key === "ArrowRight") &&
+        !document.getElementById("lightbox").classList.contains("open")
+      ) {
+        const tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : "";
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+        const cardEl = (e.target && e.target.closest && e.target.closest(".gp-card[data-gp-card]"))
+          || (state.gpFocusedKey && document.getElementById("gp-" + state.gpFocusedKey))
+          || (state.gpSelectedKey && document.getElementById("gp-" + state.gpSelectedKey))
+          || document.querySelector("#gpList .gp-card[data-gp-card]");
+        if (!cardEl) return;
+        const gpKey = cardEl.dataset.gpCard;
+        if (!gpKey || !projectByKey.has(gpKey)) return;
+        e.preventDefault();
+        const cur = state.gpStageMap[gpKey] != null ? state.gpStageMap[gpKey] : 0;
+        updateProjectCardStage(gpKey, cur + (e.key === "ArrowRight" ? 1 : -1));
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      if (state.view !== "projects" && state.selectedPlaceId != null) {
+        drawDossierMiniMap();
+      }
+    });
+
+    // Hash navigation support (back/forward or clicking Ctrl+K link to another place on this page)
+    window.addEventListener("hashchange", () => {
+      applyHashParams();
+      populateSelects();
+      setView(state.view, {
+        skipHash: true,
+        focusPlaceId: state.view === "map" ? state.selectedPlaceId : null,
+        focusRegionId: state.view === "map" && !state.selectedPlaceId && state.mapFocusRegion ? Number(state.mapFocusRegion) : null
+      });
+    });
+  }
+
+  /* ========================================================================
+   * Bootstrap via SiteShell.init
+   * ======================================================================== */
+  const gpSearchEntries = PROJECTS.map(g => ({
+    k: "project",
+    id: g.key,
+    en: g.name_en,
+    vi: g.name_vi,
+    subEn: `Great Project · ${g.host_place_name} (${g.host_region_name})`,
+    subVi: `Đại Công Trình · ${g.host_place_name} (${g.host_region_name})`,
+    u: `places/index.html#project=${encodeURIComponent(g.key)}`
+  }));
+
+  S.init({
+    pageId: "places",
+    titleEn: "Places & Great Projects",
+    titleVi: "Địa Danh & Đại Công Trình",
+    searchIndex: gpSearchEntries
+  });
+
+  applyHashParams();
+  renderHeroAndChrome();
+  bindEvents();
+
+  S.onLangChange(() => {
+    renderHeroAndChrome();
+    if (state.view === "atlas") renderAtlas();
+    if (state.view === "projects") renderProjectsView();
+    if (state.view === "map") {
+      renderMapLegend();
+      updateCoordsHud(lastHoverInfo);
+      if (mapEngine) updateZoomHud(mapEngine.getZoomInfo());
+      drawMap();
+    }
+    if (state.view !== "projects") renderDossier();
+  });
+
+  S.onThemeChange(() => {
+    if (state.view === "map") drawMap();
+    if (state.view !== "projects" && state.selectedPlaceId != null) drawDossierMiniMap();
+  });
+
+  setView(state.view, {
+    skipHash: true,
+    focusPlaceId: state.view === "map" ? state.selectedPlaceId : null,
+    focusRegionId: state.view === "map" && !state.selectedPlaceId && state.mapFocusRegion ? Number(state.mapFocusRegion) : null
+  });
+})();
+</script>
+</body>
+</html>

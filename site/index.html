@@ -1,0 +1,1672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cultivation World Compendium</title>
+<link rel="stylesheet" href="./assets/theme.css">
+<style>
+/* ==========================================================================
+ * Flagship Compendium Landing Portal — Editorial Xianxia Styling
+ * ========================================================================== */
+
+.hero {
+  position: relative;
+  border-bottom: 1px solid var(--border);
+  box-shadow: inset 0 -1px 0 var(--brass-hairline);
+  padding: 58px 20px 64px;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--bg-elev);
+}
+.hero::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 3px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, var(--brass-border) 22%, var(--brass) 50%, var(--brass-border) 78%, transparent 100%);
+  opacity: 0.65;
+  pointer-events: none;
+  z-index: 3;
+}
+.hero-bg {
+  position: absolute;
+  inset: -6%;
+  z-index: -3;
+  background-size: cover;
+  background-position: center 38%;
+  background-repeat: no-repeat;
+  filter: saturate(0.76) contrast(1.06) brightness(0.45);
+  transform: scale(1.03);
+  opacity: 0;
+  transition: opacity 0.6s ease-out, filter 0.25s ease;
+}
+.hero-bg.is-ready {
+  opacity: 1;
+}
+[data-theme="light"] .hero-bg {
+  filter: saturate(0.58) contrast(0.96) brightness(1.02) opacity(0.35);
+}
+.hero-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background:
+    radial-gradient(ellipse 72% 85% at 50% 10%, rgba(217, 168, 90, 0.16) 0%, transparent 66%),
+    radial-gradient(ellipse 95% 90% at 50% 45%, rgba(21, 17, 14, 0.34) 0%, rgba(21, 17, 14, 0.88) 78%, var(--bg) 100%),
+    linear-gradient(180deg, rgba(21, 17, 14, 0.56) 0%, rgba(21, 17, 14, 0.25) 45%, var(--bg) 100%);
+  pointer-events: none;
+}
+[data-theme="light"] .hero-vignette {
+  background:
+    radial-gradient(ellipse 70% 80% at 50% 5%, rgba(140, 91, 20, 0.14) 0%, transparent 68%),
+    radial-gradient(ellipse 92% 92% at 50% 44%, rgba(244, 238, 226, 0.44) 0%, rgba(244, 238, 226, 0.88) 76%, var(--bg) 100%),
+    linear-gradient(180deg, rgba(251, 247, 239, 0.68) 0%, rgba(244, 238, 226, 0.45) 55%, var(--bg) 100%);
+}
+.hero-watermark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -52%);
+  z-index: -1;
+  font-family: var(--font-han);
+  font-size: clamp(220px, 34vw, 390px);
+  line-height: 1;
+  color: var(--brass);
+  opacity: 0.055;
+  pointer-events: none;
+  user-select: none;
+}
+[data-theme="light"] .hero-watermark { opacity: 0.07; }
+
+.hero-inner {
+  max-width: 920px;
+  margin: 0 auto;
+  text-align: center;
+  position: relative;
+  z-index: 2;
+}
+.hero-seal {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 15px;
+  border-radius: 999px;
+  background: rgba(24, 18, 14, 0.72);
+  border: 1px solid var(--brass-border);
+  box-shadow: 0 0 0 1px var(--brass-hairline) inset;
+  color: var(--brass-bright);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+  backdrop-filter: blur(6px);
+}
+[data-theme="light"] .hero-seal {
+  background: rgba(255, 253, 249, 0.84);
+  color: var(--brass);
+}
+.hero-seal-han {
+  font-family: var(--font-han);
+  font-size: 14.5px;
+  letter-spacing: 0.14em;
+}
+.hero h1 {
+  margin: 0 0 12px;
+  font-family: var(--font-serif);
+  font-size: clamp(32px, 5vw, 50px);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--text);
+  letter-spacing: 0.015em;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45);
+}
+[data-theme="light"] .hero h1 { text-shadow: 0 1px 10px rgba(255, 252, 244, 0.9); }
+.hero h1 .accent { color: var(--brass-bright); }
+[data-theme="light"] .hero h1 .accent { color: var(--brass); }
+
+.hero-sub {
+  margin: 0 auto 26px;
+  max-width: 700px;
+  font-size: 15.5px;
+  color: var(--text-muted);
+  line-height: 1.62;
+}
+[data-theme="light"] .hero-sub { color: #43362a; }
+
+/* Instant Omnibox Search */
+.hero-search-wrap {
+  max-width: 660px;
+  margin: 0 auto 18px;
+  position: relative;
+  text-align: left;
+}
+.hero-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  background: rgba(29, 23, 19, 0.92);
+  border: 1px solid var(--brass-border);
+  box-shadow: 0 0 0 1px var(--brass-hairline) inset, var(--shadow-lg);
+  border-radius: 12px;
+  padding: 11px 15px;
+  backdrop-filter: blur(10px);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+[data-theme="light"] .hero-search-bar {
+  background: rgba(255, 253, 249, 0.96);
+}
+.hero-search-bar:focus-within {
+  border-color: var(--brass);
+  box-shadow: 0 0 0 3px var(--brass-soft), var(--shadow-lg);
+}
+.hero-search-bar input {
+  flex: 1 1 auto;
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 15px;
+  color: var(--text);
+}
+.hero-search-bar input::placeholder { color: var(--text-dim); }
+.hero-search-dropdown {
+  display: none;
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 0;
+  right: 0;
+  z-index: 50;
+  background: var(--bg-elev);
+  border: 1px solid var(--brass-border);
+  border-radius: 11px;
+  box-shadow: var(--shadow-lg);
+  padding: 6px;
+  max-height: 390px;
+  overflow-y: auto;
+}
+.hero-search-dropdown.open { display: block; }
+.hero-drop-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px 4px;
+  margin-top: 4px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+/* Quick-Jump Pills */
+.hero-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.hero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(29, 23, 19, 0.78);
+  border: 1px solid var(--border-strong);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+  backdrop-filter: blur(6px);
+  transition: color 0.14s, border-color 0.14s, background 0.14s, transform 0.14s;
+}
+[data-theme="light"] .hero-pill {
+  background: rgba(255, 253, 249, 0.86);
+  color: var(--text-muted);
+}
+.hero-pill:hover {
+  text-decoration: none;
+  color: var(--brass-bright);
+  border-color: var(--brass-border);
+  background: var(--card-hover);
+  transform: translateY(-1px);
+}
+[data-theme="light"] .hero-pill:hover { color: var(--brass); }
+.hero-pill-han {
+  font-family: var(--font-han);
+  color: var(--brass);
+  font-size: 12.5px;
+}
+
+/* Live World Stats Strip */
+.world-stats {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 12px;
+  margin-top: -26px;
+  margin-bottom: 40px;
+  position: relative;
+  z-index: 6;
+}
+.wstat-card {
+  display: block;
+  background: var(--card);
+  background-image: var(--card-sheen);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 12px 13px;
+  text-align: center;
+  box-shadow: 0 0 0 1px rgba(217, 168, 90, 0.08) inset, var(--shadow);
+  color: var(--text);
+  text-decoration: none;
+  transition: transform 0.14s, border-color 0.14s, box-shadow 0.14s;
+}
+.wstat-card:hover {
+  text-decoration: none;
+  transform: translateY(-2px);
+  border-color: var(--brass-border);
+  box-shadow: 0 0 0 1px var(--brass-hairline) inset, var(--shadow-lg);
+}
+.wstat-val {
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--brass);
+  line-height: 1.18;
+}
+.wstat-lbl {
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+/* Editorial Section Headings */
+.portal-section { margin-bottom: 44px; }
+.portal-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 10px;
+}
+.portal-section-title-group {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.portal-section-han {
+  font-family: var(--font-han);
+  font-size: 16px;
+  color: var(--brass);
+  opacity: 0.82;
+}
+.portal-section-head h2 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 21px;
+  color: var(--brass);
+  letter-spacing: 0.015em;
+}
+.portal-section-head .sub {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+/* New Player Orientation Strip (3-Step Guide) */
+.guide-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.guide-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 17px 15px;
+  background: var(--card);
+  background-image: var(--card-sheen);
+  border: 1px solid var(--border);
+  box-shadow: 0 0 0 1px rgba(217, 168, 90, 0.08) inset, var(--shadow);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.guide-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, var(--step-accent, var(--brass)) 28%, var(--step-accent, var(--brass)) 72%, transparent 100%);
+  opacity: 0.82;
+}
+.guide-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--brass-border);
+  box-shadow: 0 0 0 1px var(--brass-hairline) inset, var(--shadow-lg);
+}
+.guide-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.guide-step-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--step-accent, var(--brass));
+  background: var(--panel);
+  border: 1px solid var(--brass-border);
+  box-shadow: 0 0 0 1px var(--brass-hairline) inset;
+  flex-shrink: 0;
+}
+.guide-eyebrow {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--step-accent, var(--brass));
+}
+.guide-title {
+  margin: 1px 0 0;
+  font-family: var(--font-serif);
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.25;
+}
+.guide-desc {
+  margin: 0;
+  font-size: 12.8px;
+  color: var(--text-muted);
+  line-height: 1.52;
+}
+.guide-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.guide-actions .btn {
+  flex: 1 1 auto;
+  font-size: 12px;
+  padding: 5px 10px;
+}
+
+/* Visual Compendium Showcase Cards */
+.dest-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 18px;
+}
+.dest-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  background-image: var(--card-sheen);
+  border: 1px solid var(--border);
+  box-shadow: 0 0 0 1px rgba(217, 168, 90, 0.09) inset, var(--shadow);
+  border-radius: var(--radius-lg);
+  color: var(--text);
+  text-decoration: none;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.16s, border-color 0.16s, box-shadow 0.16s, background 0.16s;
+}
+.dest-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent 0%, var(--card-accent, var(--brass)) 25%, var(--card-accent, var(--brass)) 75%, transparent 100%);
+  opacity: 0.85;
+  z-index: 3;
+}
+.dest-card:hover {
+  text-decoration: none;
+  transform: translateY(-3px);
+  border-color: var(--brass-border);
+  background: var(--card-hover);
+  box-shadow: 0 0 0 1px var(--brass-hairline) inset, var(--shadow-lg);
+}
+.dest-card.upcoming { opacity: 0.84; }
+
+/* Card Visual Banner */
+.dest-media {
+  position: relative;
+  height: 132px;
+  background: var(--inset);
+  border-bottom: 1px solid var(--border);
+  overflow: hidden;
+}
+.dest-media-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  transition: transform 0.35s ease;
+}
+.dest-card:hover .dest-media-img { transform: scale(1.04); }
+.dest-media-fade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(16, 12, 9, 0.08) 0%, rgba(16, 12, 9, 0.18) 55%, rgba(22, 17, 13, 0.88) 100%);
+  pointer-events: none;
+}
+[data-theme="light"] .dest-media-fade {
+  background: linear-gradient(180deg, rgba(255, 253, 249, 0.04) 0%, rgba(33, 24, 17, 0.14) 55%, rgba(33, 24, 17, 0.62) 100%);
+}
+.dest-media-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  backdrop-filter: blur(6px);
+}
+.dest-media-stat {
+  position: absolute;
+  bottom: 9px;
+  left: 12px;
+  z-index: 2;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: #f3e6cf;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+}
+
+/* Characters Triptych Banner */
+.dest-triptych {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  height: 100%;
+  gap: 2px;
+  background: var(--inset);
+}
+.dest-triptych img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 16%;
+  display: block;
+  transition: transform 0.35s ease;
+}
+.dest-card:hover .dest-triptych img { transform: scale(1.04); }
+
+/* Codex Icon Mosaic Banner */
+.dest-codex-mosaic {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 18px;
+  background:
+    radial-gradient(ellipse 80% 90% at 50% 40%, rgba(81, 172, 164, 0.22), transparent 72%),
+    linear-gradient(135deg, #161d1c 0%, #1d1713 100%);
+}
+.dest-codex-slot {
+  width: 50px;
+  height: 50px;
+  border-radius: 9px;
+  background: rgba(18, 14, 11, 0.85);
+  border: 1px solid var(--brass-border);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s ease;
+}
+.dest-card:hover .dest-codex-slot { transform: translateY(-2px); }
+.dest-codex-slot img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+/* Bespoke SVG Constellation / Orbit / Planner Motifs */
+.dest-motif {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.dest-motif svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.dest-motif-dao {
+  background:
+    radial-gradient(ellipse 75% 85% at 50% 45%, rgba(169, 129, 210, 0.28), transparent 70%),
+    linear-gradient(135deg, #1b1426 0%, #151118 100%);
+}
+.dest-motif-daodo {
+  background:
+    radial-gradient(ellipse 75% 85% at 50% 50%, rgba(98, 154, 197, 0.28), transparent 70%),
+    linear-gradient(135deg, #111b27 0%, #151318 100%);
+}
+.dest-motif-planner {
+  background:
+    radial-gradient(ellipse 75% 85% at 50% 50%, rgba(216, 155, 70, 0.22), transparent 70%),
+    linear-gradient(135deg, #211912 0%, #15110e 100%);
+}
+
+.dest-body {
+  padding: 15px 17px 15px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex: 1 1 auto;
+  gap: 11px;
+}
+.dest-title-wrap { display: flex; align-items: center; gap: 10px; }
+.dest-seal {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-han);
+  font-size: 19px;
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+  color: var(--card-accent, var(--brass));
+  flex-shrink: 0;
+}
+.dest-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 16.5px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.25;
+}
+.dest-han {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.dest-desc {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.52;
+}
+.dest-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.dest-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.dest-cta {
+  font-weight: 600;
+  color: var(--brass);
+}
+
+/* Featured Cultivators Strip */
+.featured-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(154px, 1fr));
+  gap: 13px;
+}
+.feat-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: 0 0 0 1px rgba(217, 168, 90, 0.08) inset;
+  border-radius: var(--radius);
+  overflow: hidden;
+  color: var(--text);
+  text-decoration: none;
+  transition: transform 0.14s, border-color 0.14s, box-shadow 0.14s;
+}
+.feat-card:hover {
+  text-decoration: none;
+  transform: translateY(-3px);
+  border-color: var(--brass-border);
+  box-shadow: 0 0 0 1px var(--brass-hairline) inset, var(--shadow);
+}
+.feat-portrait {
+  position: relative;
+  aspect-ratio: 2 / 3;
+  background: var(--inset);
+  overflow: hidden;
+}
+.feat-portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  display: block;
+  transition: transform 0.3s ease;
+}
+.feat-card:hover .feat-portrait img { transform: scale(1.04); }
+.feat-rank {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(145, 96, 22, 0.92);
+  color: #fff6e5;
+  border: 1px solid #f0c97a;
+}
+.feat-power {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(16, 12, 9, 0.84);
+  color: #f0ca82;
+  border: 1px solid rgba(217, 168, 90, 0.38);
+}
+.feat-body { padding: 9px 10px 10px; }
+.feat-name {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 13.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.feat-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 2px;
+}
+
+/* Featured Great Projects Strip */
+.gp-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(212px, 1fr));
+  gap: 14px;
+}
+.gp-tile {
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  color: var(--text);
+  text-decoration: none;
+  transition: transform 0.14s, border-color 0.14s, box-shadow 0.14s;
+}
+.gp-tile:hover {
+  text-decoration: none;
+  transform: translateY(-3px);
+  border-color: var(--brass-border);
+  box-shadow: var(--shadow);
+}
+.gp-art-wrap {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  background: var(--inset);
+  overflow: hidden;
+}
+.gp-art-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.32s ease;
+}
+.gp-tile:hover .gp-art-wrap img { transform: scale(1.05); }
+.gp-stage-pill {
+  position: absolute;
+  bottom: 7px;
+  right: 7px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(16, 12, 9, 0.82);
+  color: #f0ca82;
+  border: 1px solid rgba(217, 168, 90, 0.4);
+}
+.gp-tile-body { padding: 10px 12px 11px; }
+.gp-tile-name {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--text);
+  line-height: 1.25;
+}
+.gp-tile-sub {
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Featured Flagship Dao Ways Strip */
+.dao-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 13px;
+}
+.dao-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 15px 13px;
+  background: var(--card);
+  background-image: radial-gradient(ellipse 90% 60% at 50% -15%, color-mix(in srgb, var(--way-accent, #d9a85a) 18%, transparent), transparent 72%);
+  border: 1px solid var(--border);
+  border-top: 2.5px solid var(--way-accent, var(--brass));
+  border-radius: var(--radius);
+  color: var(--text);
+  text-decoration: none;
+  transition: transform 0.14s, border-color 0.14s, box-shadow 0.14s;
+}
+.dao-tile:hover {
+  text-decoration: none;
+  transform: translateY(-2px);
+  border-color: var(--brass-border);
+  box-shadow: var(--shadow);
+}
+.dao-tile-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.dao-tile-name {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--text);
+}
+.dao-tile-title {
+  font-size: 11.5px;
+  color: var(--way-accent, var(--brass));
+  font-weight: 600;
+}
+.dao-tile-gloss {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.45;
+  margin-top: 4px;
+}
+.dao-tile-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-dim);
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+/* Editorial Footer */
+.portal-footer {
+  border-top: 1px solid var(--border);
+  background: var(--bg-elev);
+  padding: 28px 20px 30px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+.portal-footer-grid {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1.5fr 1.6fr 1fr;
+  gap: 20px 28px;
+  align-items: start;
+}
+.pf-brand {
+  font-family: var(--font-serif);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--brass);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.pf-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.pf-links a {
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.pf-links a:hover { color: var(--brass); }
+.pf-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  align-items: center;
+}
+.pf-meta {
+  max-width: var(--container-max);
+  margin: 18px auto 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
+
+@media (max-width: 960px) {
+  .world-stats { grid-template-columns: repeat(3, 1fr); margin-top: -18px; }
+  .guide-grid { grid-template-columns: 1fr; }
+  .portal-footer-grid { grid-template-columns: 1fr; }
+  .pf-controls { justify-content: flex-start; }
+}
+@media (max-width: 600px) {
+  .world-stats { grid-template-columns: repeat(2, 1fr); }
+  .dest-grid { grid-template-columns: 1fr; }
+  .hero { padding: 36px 14px 44px; }
+  .dest-codex-slot { width: 42px; height: 42px; }
+}
+</style>
+</head>
+<body>
+
+<section class="hero">
+  <div class="hero-bg" id="heroBg" aria-hidden="true"></div>
+  <div class="hero-vignette" aria-hidden="true"></div>
+  <div class="hero-watermark" aria-hidden="true">道</div>
+  <div class="hero-inner">
+    <div class="hero-seal">
+      <span class="hero-seal-han">大道無疆</span>
+      <span id="heroEra">Year 1200 · Living World Compendium</span>
+    </div>
+    <h1 id="heroTitle">Cultivation World <span class="accent">Compendium</span></h1>
+    <p class="hero-sub" id="heroSub">
+      The canonical illustrated encyclopedia of Continent 11 — every living cultivator, Spirit Beast, sect, twelve-century chronicle, hand-painted peak, Đạo Way, Đạo Đồ star-node, combat art, and relic in one bilingual offline archive.
+    </p>
+    <div class="hero-search-wrap">
+      <div class="hero-search-bar">
+        <span style="color:var(--brass);font-size:16px" aria-hidden="true">&#128269;</span>
+        <input id="heroSearchInput" type="text" autocomplete="off" spellcheck="false"
+               placeholder="Search 4,695 characters, sects, places, events, Đạo ways, arts, relics, keystones...">
+        <button type="button" class="btn btn-xs btn-brass" id="heroSearchModalBtn">Ctrl+K</button>
+      </div>
+      <div id="heroSearchDropdown" class="hero-search-dropdown"></div>
+    </div>
+    <div class="hero-pills" id="heroQuickPills"></div>
+  </div>
+</section>
+
+<div class="page-container">
+  <div class="world-stats" id="worldStatsGrid"></div>
+
+  <section class="portal-section" id="guideSection" aria-labelledby="secGuideTitle">
+    <div class="portal-section-head">
+      <div class="portal-section-title-group">
+        <span class="portal-section-han" aria-hidden="true">引</span>
+        <h2 id="secGuideTitle">New Player Guide</h2>
+      </div>
+      <span class="sub" id="secGuideSub">Three quick steps to explore Continent 11, master Đạo paths, and theorycraft your build</span>
+    </div>
+    <div class="guide-grid" id="guideGrid"></div>
+  </section>
+
+  <section class="portal-section">
+    <div class="portal-section-head">
+      <div class="portal-section-title-group">
+        <span class="portal-section-han" aria-hidden="true">藏經閣</span>
+        <h2 id="secExploreTitle">Explore the Compendium</h2>
+      </div>
+      <span class="sub" id="secExploreSub">Seven live interconnected archives &amp; PoB-style analytical Build Planner, built directly from canonical game data</span>
+    </div>
+    <div class="dest-grid" id="destGrid"></div>
+  </section>
+
+  <section class="portal-section" id="featuredSection" style="display:none">
+    <div class="portal-section-head">
+      <div class="portal-section-title-group">
+        <span class="portal-section-han" aria-hidden="true">天榜</span>
+        <h2 id="secFeaturedTitle">Apex Figures of the Realm</h2>
+      </div>
+      <a class="cross-link-subtle" id="secFeaturedLink" href="./characters/index.html">View all 1,930 &rarr;</a>
+    </div>
+    <div class="featured-grid" id="featuredGrid"></div>
+  </section>
+
+  <section class="portal-section" id="projectsSection" style="display:none">
+    <div class="portal-section-head">
+      <div class="portal-section-title-group">
+        <span class="portal-section-han" aria-hidden="true">奇觀</span>
+        <h2 id="secProjectsTitle">Monumental Great Projects</h2>
+      </div>
+      <a class="cross-link-subtle" id="secProjectsLink" href="./places/index.html#view=projects">Explore all 10 projects &rarr;</a>
+    </div>
+    <div class="gp-strip" id="projectsGrid"></div>
+  </section>
+
+  <section class="portal-section" id="daoSection" style="display:none">
+    <div class="portal-section-head">
+      <div class="portal-section-title-group">
+        <span class="portal-section-han" aria-hidden="true">大道</span>
+        <h2 id="secDaoTitle">Flagship Đạo Ways</h2>
+      </div>
+      <a class="cross-link-subtle" id="secDaoLink" href="./dao/index.html">Inspect all 93 Đạo Ways &rarr;</a>
+    </div>
+    <div class="dao-strip" id="daoGrid"></div>
+  </section>
+</div>
+
+<footer class="portal-footer">
+  <div class="portal-footer-grid">
+    <div>
+      <div class="pf-brand"><span class="site-brand-seal" aria-hidden="true">道</span><span id="pfBrandTitle">Cultivation Compendium</span></div>
+      <div id="footerLeft">Offline-first bilingual encyclopedia built directly from canonical game data.</div>
+    </div>
+    <nav class="pf-links" id="footerLinks" aria-label="Compendium sections"></nav>
+    <div class="pf-controls">
+      <button type="button" class="btn btn-xs" id="pfSearchBtn">&#128269; Ctrl+K</button>
+      <button type="button" class="btn btn-xs" id="pfShortcutsBtn">Keyboard Shortcuts (?)</button>
+      <button type="button" class="btn btn-xs" id="pfLangBtn">EN / VI</button>
+      <button type="button" class="btn btn-xs" id="pfThemeBtn">Dark / Light</button>
+    </div>
+  </div>
+  <div class="pf-meta">
+    <span id="pfIndexSummary"></span>
+    <span id="footerRight"></span>
+  </div>
+</footer>
+
+<script src="./assets/config.js"></script>
+<script src="./assets/shell.js"></script>
+<script src="./data/site_meta.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  const S = window.SiteShell;
+  S.init({
+    pageId: "home",
+    titleEn: "Cultivation World Compendium",
+    titleVi: "Bách Khoa Toàn Thư Tu Tiên"
+  });
+
+  const META = window.SITE_META || {
+    counts: {}, sections: {}, showcase_media: {},
+    featured: [], featured_projects: [], featured_dao: [], searchIndex: []
+  };
+  const esc = S.esc;
+  const fmtNum = S.fmtNum;
+  const t = S.t;
+
+  const HERO_QUICK_PILLS = [
+    { han: "籌", en: "Build Planner", vi: "Trình Phối Đồ", href: "./planner/index.html" },
+    { han: "榜", en: "Top Cultivators", vi: "Thiên Bảng Cao Thủ", href: "./characters/index.html" },
+    { han: "道", en: "93 Đạo Ways", vi: "93 Đạo Lộ", href: "./dao/index.html" },
+    { han: "圖", en: "Continent Map", vi: "Bản Đồ Đại Lục", href: "./places/index.html#view=map" },
+    { han: "築", en: "Great Projects", vi: "Đại Công Trình", href: "./places/index.html#view=projects" },
+    { han: "史", en: "61 Sects & Annals", vi: "61 Tông Môn & Sử Ký", href: "./history/index.html#tab=sects" },
+    { han: "星", en: "Đạo Đồ Skill Tree", vi: "Tinh Bàn Đạo Đồ", href: "./dao-do/index.html" },
+    { han: "劍", en: "Combat Arts", vi: "Chiêu Thức", href: "./codex/index.html#tab=arts" }
+  ];
+
+  const DAO_MOTIF_SVG = `
+    <svg viewBox="0 0 360 132" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <g stroke="rgba(196,162,238,0.34)" stroke-width="1" fill="none">
+        <circle cx="180" cy="66" r="50" stroke-dasharray="3 4"/>
+        <circle cx="180" cy="66" r="28" stroke="rgba(217,168,90,0.45)"/>
+        <path d="M56 96 L112 44 L180 66 L246 38 L306 84"/>
+        <path d="M90 108 L180 66 L262 100"/>
+        <path d="M112 44 L180 22 L246 38"/>
+      </g>
+      <g fill="#f0ca82">
+        <circle cx="180" cy="66" r="6" fill="#d9a85a"/>
+        <circle cx="180" cy="66" r="11" fill="none" stroke="#f0ca82" stroke-width="1.2" opacity="0.7"/>
+        <circle cx="112" cy="44" r="3.4" fill="#c79cf2"/>
+        <circle cx="246" cy="38" r="3.4" fill="#7ec8e8"/>
+        <circle cx="180" cy="22" r="2.8" fill="#f0ca82"/>
+        <circle cx="56" cy="96" r="2.6" fill="#e89a78"/>
+        <circle cx="306" cy="84" r="2.8" fill="#6ac4b1"/>
+        <circle cx="90" cy="108" r="2.2" fill="#c79cf2"/>
+        <circle cx="262" cy="100" r="2.4" fill="#f0ca82"/>
+      </g>
+      <text x="180" y="72" text-anchor="middle" font-family="'SiteNotoCJK', KaiTi, STKaiti, 'Noto Serif SC', 'SiteLiterata', serif" font-size="16" fill="#1b1426" font-weight="700">道</text>
+    </svg>`;
+
+  const DAODO_MOTIF_SVG = `
+    <svg viewBox="0 0 360 132" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <g fill="none">
+        <ellipse cx="180" cy="66" rx="132" ry="48" stroke="rgba(217,168,90,0.22)" stroke-width="1"/>
+        <ellipse cx="180" cy="66" rx="92" ry="38" stroke="rgba(98,154,197,0.38)" stroke-width="1.2" stroke-dasharray="4 3"/>
+        <circle cx="180" cy="66" r="46" stroke="rgba(217,168,90,0.44)" stroke-width="1.2"/>
+        <circle cx="180" cy="66" r="21" stroke="rgba(240,202,130,0.68)" stroke-width="1.5"/>
+        <line x1="60" y1="66" x2="300" y2="66" stroke="rgba(217,168,90,0.18)" stroke-width="1"/>
+        <line x1="180" y1="10" x2="180" y2="122" stroke="rgba(217,168,90,0.18)" stroke-width="1"/>
+        <line x1="115" y1="24" x2="245" y2="108" stroke="rgba(98,154,197,0.24)" stroke-width="1"/>
+        <line x1="245" y1="24" x2="115" y2="108" stroke="rgba(98,154,197,0.24)" stroke-width="1"/>
+      </g>
+      <g>
+        <circle cx="180" cy="66" r="7" fill="#d9a85a"/>
+        <circle cx="134" cy="66" r="4" fill="#d6b85a"/>
+        <circle cx="226" cy="66" r="4" fill="#58a86a"/>
+        <circle cx="180" cy="20" r="4" fill="#4d8fd6"/>
+        <circle cx="180" cy="112" r="4" fill="#d66045"/>
+        <circle cx="115" cy="24" r="3.2" fill="#a474e8"/>
+        <circle cx="245" cy="24" r="3.2" fill="#6ac4b1"/>
+        <circle cx="115" cy="108" r="3.2" fill="#7ec8e8"/>
+        <circle cx="245" cy="108" r="3.2" fill="#e8cf72"/>
+        <circle cx="78" cy="46" r="2.2" fill="#f0ca82" opacity="0.7"/>
+        <circle cx="282" cy="86" r="2.2" fill="#f0ca82" opacity="0.7"/>
+      </g>
+    </svg>`;
+
+  const PLANNER_MOTIF_SVG = `
+    <svg viewBox="0 0 360 132" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <g fill="none" stroke="rgba(217,168,90,0.32)" stroke-width="1">
+        <rect x="64" y="20" width="232" height="92" rx="8" stroke-dasharray="4 4"/>
+        <polygon points="180,26 218,48 218,84 180,106 142,84 142,48" stroke="rgba(217,168,90,0.58)" stroke-width="1.3"/>
+        <circle cx="180" cy="66" r="20" stroke="rgba(240,202,130,0.52)"/>
+        <line x1="88" y1="42" x2="132" y2="42"/>
+        <line x1="88" y1="54" x2="124" y2="54"/>
+        <line x1="228" y1="78" x2="272" y2="78"/>
+        <line x1="236" y1="90" x2="272" y2="90"/>
+      </g>
+      <text x="180" y="73" text-anchor="middle" font-family="'SiteNotoCJK', KaiTi, STKaiti, 'Noto Serif SC', 'SiteLiterata', serif" font-size="22" fill="#d9a85a" opacity="0.9">籌</text>
+    </svg>`;
+
+  const DESTINATIONS = [
+    {
+      id: "characters",
+      href: "./characters/index.html",
+      han: "人",
+      accent: "#d9a85a",
+      en: "Characters & Spirit Beasts",
+      vi: "Nhân Vật & Linh Thú",
+      descEn: "Browse every living cultivator across five realms, bonded Spirit Beasts, and historical legends with portraits, Formula E power rankings, traits, builds, and ties.",
+      descVi: "Tra cứu toàn bộ tu sĩ hiện thế qua ngũ đại cảnh giới, linh thú khế ước và nhân vật lịch sử kèm chân dung, bảng xếp hạng chiến lực, đặc tính, công pháp và quan hệ.",
+      tagsEn: ["1,930 Portraits", "Power Ladder", "Traits", "Builds", "Ties"],
+      tagsVi: ["1.930 Chân Dung", "Thiên Bảng", "Đặc Tính", "Công Pháp", "Quan Hệ"],
+      stat: (c) => `${fmtNum(c.characters_total || 1930)} ${t("cast & beasts", "nhân vật & linh thú")}`,
+      renderMedia: (sm) => {
+        const ports = (sm.char_portraits || []).slice(0, 3);
+        if (ports.length) {
+          return `<div class="dest-triptych">${ports.map(p => `<img loading="lazy" src="${esc(S.mediaUrl(p))}" alt="">`).join("")}</div>`;
+        }
+        return `<div class="dest-motif dest-motif-planner">${PLANNER_MOTIF_SVG}</div>`;
+      }
+    },
+    {
+      id: "places",
+      href: "./places/index.html",
+      han: "地",
+      accent: "#5ea987",
+      en: "Places & Great Projects",
+      vi: "Địa Danh & Đại Công Trình",
+      descEn: "Survey 20 regions and 254 hand-painted landmarks (1,494 total places) on seamless 6K HD Cartography with Live Sect Borders, woodblock symbols, spiritual veins, residents, and 10 multi-stage Great Projects.",
+      descVi: "Khảo sát 20 châu vực và 254 địa danh vẽ tay (1.494 địa điểm) trên Bản Đồ HD 6K kèm Biên Giới Tông Môn Động, biểu tượng khắc gỗ, linh mạch, nhân vật cư trú và 10 Đại Công Trình đa giai đoạn.",
+      tagsEn: ["HD Cartography", "Live Sect Borders", "254 Illustrated", "10 Great Projects"],
+      tagsVi: ["Bản Đồ HD 6K", "Biên Giới Tông Môn", "254 Địa Danh Vẽ Tay", "10 Đại Công Trình"],
+      stat: (c) => `${fmtNum(c.places_illustrated || 254)} ${t("painted", "vẽ tay")} · ${fmtNum(c.places || 1494)} ${t("total", "tổng")}`,
+      renderMedia: (sm) => sm.places_art
+        ? `<img class="dest-media-img" loading="lazy" src="${esc(S.mediaUrl(sm.places_art))}" alt="">`
+        : `<div class="dest-motif dest-motif-planner">${PLANNER_MOTIF_SVG}</div>`
+    },
+    {
+      id: "history",
+      href: "./history/index.html",
+      han: "史",
+      accent: "#c75d4d",
+      en: "World History & Sects",
+      vi: "Thế Giới Sử & Tông Môn",
+      descEn: "Scrub through 1,200 years of chronicles on an HD Cartography canvas with Live Sect Borders: 61 active & fallen sects, 239 landmark events, 16 major wars, diplomatic lineages, and relics.",
+      descVi: "Lần theo 1.200 năm biên niên sử trên Bản Đồ HD với Biên Giới Tông Môn Động: 61 tông môn hiện đại & cổ tông, 239 sự kiện trọng đại, 16 cuộc đại chiến và thánh vật truyền thừa.",
+      tagsEn: ["Live Sect Borders", "HD Cartography", "61 Sects", "239 Landmarks", "16 Wars"],
+      tagsVi: ["Biên Giới Tông Môn Động", "Bản Đồ HD", "61 Tông Môn", "239 Đại Sự Kiện", "16 Đại Chiến"],
+      stat: (c) => `${fmtNum((c.sects || 50) + (c.fallen_sects || 11))} ${t("sects", "tông môn")} · ${fmtNum(c.events || 965)} ${t("events", "sự kiện")}`,
+      renderMedia: (sm) => (sm.history_map || sm.hero_map)
+        ? `<img class="dest-media-img" loading="lazy" src="${esc(S.mediaUrl(sm.history_map || sm.hero_map))}" alt="">`
+        : `<div class="dest-motif dest-motif-planner">${PLANNER_MOTIF_SVG}</div>`
+    },
+    {
+      id: "dao",
+      href: "./dao/index.html",
+      han: "道",
+      accent: "#a981d2",
+      en: "Đạo Catalogue",
+      vi: "Đạo Lục",
+      descEn: "Inspect all 93 authored Đạo Ways — from Sword, Alchemy, and Ice to Music, Karma, and Primordial Chaos — with interactive facet constellations, capstones, and practitioners.",
+      descVi: "Nghiên cứu toàn bộ 93 Đạo Lộ — từ Kiếm Đạo, Đan Đạo, Băng Đạo đến Cầm Đạo, Nhân Quả và Hỗn Độn — kèm tinh đồ đạo tượng, đỉnh điểm và cao thủ đại diện.",
+      tagsEn: ["93 Đạo Ways", "13,817 Nodes", "Constellation View", "Practitioners"],
+      tagsVi: ["93 Đạo Lộ", "13.817 Điểm Nút", "Tinh Đồ Đạo Tượng", "Cao Thủ"],
+      stat: (c) => `${fmtNum(c.dao_ways || 93)} ${t("Đạo Ways", "Đạo Lộ")} · ${fmtNum(c.dao_nodes || 13817)} ${t("nodes", "nút")}`,
+      renderMedia: () => `<div class="dest-motif dest-motif-dao">${DAO_MOTIF_SVG}</div>`
+    },
+    {
+      id: "dao-do",
+      href: "./dao-do/index.html",
+      han: "圖",
+      accent: "#629ac5",
+      en: "Đạo Đồ Skill Tree",
+      vi: "Đạo Đồ Tinh Bàn",
+      descEn: "Navigate the 8,051-node interactive Đạo Đồ passive constellation: pan & zoom WebGL-smooth canvas, test allocations, inspect 43 Keystones, 25 Capabilities, and share URLs.",
+      descVi: "Khám phá tinh bàn Đạo Đồ 8.051 điểm nút: phóng to thu nhỏ mượt mà, thử phối điểm, tra cứu 43 Đạo Ấn, 25 Năng Lực và chia sẻ đường dẫn lộ trình.",
+      tagsEn: ["8,051 Nodes", "43 Keystones", "25 Capabilities", "Build Allocation"],
+      tagsVi: ["8.051 Điểm Nút", "43 Đạo Ấn", "25 Năng Lực", "Thử Phối Điểm"],
+      stat: (c) => `${fmtNum(c.dao_do_nodes || 8051)} ${t("nodes", "nút")} · ${fmtNum(c.dao_do_keystones || 43)} ${t("keystones", "đạo ấn")}`,
+      renderMedia: () => `<div class="dest-motif dest-motif-daodo">${DAODO_MOTIF_SVG}</div>`
+    },
+    {
+      id: "codex",
+      href: "./codex/index.html",
+      han: "典",
+      accent: "#51aca4",
+      en: "Game Codex",
+      vi: "Bách Khoa Hệ Thống",
+      descEn: "Complete PoEDB-style reference for Combat Arts, Named Artifacts, Equipment Sets, Công Pháp Manuals, Formation Diagrams, Alchemy, Spirit Beasts, Traits, Roots & Glossary.",
+      descVi: "Từ điển toàn diện về Chiêu Thức, Pháp Bảo Danh Phẩm, Bộ Trang Bị, Công Pháp, Chiến Trận Đồ, Đan Dược, Linh Thú, Đặc Tính, Linh Căn và Từ Điển Hán-Việt.",
+      tagsEn: ["619 Arts", "661 Relics", "262 Công Pháp", "50 Formations", "82 Glossary"],
+      tagsVi: ["619 Chiêu Thức", "661 Pháp Bảo", "262 Công Pháp", "50 Trận Đồ", "82 Từ Điển"],
+      stat: (c) => `${fmtNum((c.arts || 619) + (c.named_items || 661) + (c.cong_phap || 262) + (c.sets || 166))} ${t("core entries", "mục chính")}`,
+      renderMedia: (sm) => {
+        const icons = (sm.codex_icons || []).slice(0, 5);
+        if (icons.length) {
+          return `<div class="dest-codex-mosaic">${icons.map(ic =>
+            `<span class="dest-codex-slot"><img loading="lazy" src="${esc(S.mediaUrl(ic))}" alt=""></span>`
+          ).join("")}</div>`;
+        }
+        return `<div class="dest-motif dest-motif-planner">${PLANNER_MOTIF_SVG}</div>`;
+      }
+    },
+    {
+      id: "planner",
+      href: "./planner/index.html",
+      han: "籌",
+      accent: "#d89b46",
+      en: "Build Planner",
+      vi: "Trình Phối Đồ & Công Pháp",
+      descEn: "Path-of-Building style analytical theorycraft workstation — live DPS, EHP, Linh Lực sustain, L1–L5 breakdowns, hover swap deltas, set detection, and 1-click import from 1,748 living cast.",
+      descVi: "Trạm tính toán xây dựng nhân vật kiểu Path of Building — tính DPS, EHP, cân bằng Linh Lực, phân rã tầng L1–L5, so sánh chênh lệch khi di chuột, kích hoạt bộ và nạp 1.748 nhân vật.",
+      tagsEn: ["Live DPS & EHP", "1,748 Cast Presets", "Hover Diffs", "A/B Compare", "Shareable URL"],
+      tagsVi: ["Tính DPS & EHP", "1.748 Nhân Vật Mẫu", "So Sánh Trực Tiếp", "Đối Chiếu A/B", "Chia Sẻ URL"],
+      stat: (c) => `${fmtNum(c.planner_presets || 1748)} ${t("cast presets", "nhân vật mẫu")} · 5 ${t("realms", "cảnh giới")}`,
+      renderMedia: () => `<div class="dest-motif dest-motif-planner">${PLANNER_MOTIF_SVG}</div>`
+    }
+  ];
+
+  let heroBgInit = false;
+
+  function loadHeroBackdrop(sm) {
+    const heroBg = document.getElementById("heroBg");
+    if (!heroBg || heroBgInit) return;
+    heroBgInit = true;
+    const primaryRel = "map/map_paper_overview.jpg";
+    const fallbackRel = (sm.hero_map && sm.hero_map !== primaryRel) ? sm.hero_map : "map/map_far_paper.jpg";
+    const applyBg = (url) => {
+      heroBg.style.backgroundImage = `url("${url}")`;
+      heroBg.classList.add("is-ready");
+    };
+    const primaryUrl = S.mediaUrl(primaryRel);
+    const probe = new Image();
+    probe.decoding = "async";
+    probe.onload = () => applyBg(primaryUrl);
+    probe.onerror = () => {
+      const fbUrl = S.mediaUrl(fallbackRel);
+      const fb = new Image();
+      fb.onload = () => applyBg(fbUrl);
+      fb.onerror = () => applyBg(fbUrl);
+      fb.src = fbUrl;
+    };
+    probe.src = primaryUrl;
+    if (probe.complete && probe.naturalWidth > 0) {
+      applyBg(primaryUrl);
+    }
+  }
+
+  function renderPage() {
+    const c = META.counts || {};
+    const sm = META.showcase_media || {};
+    const yr = META.start_year || 1200;
+
+    // Atmospheric 6K hero backdrop with graceful fallback & smooth fade-in
+    loadHeroBackdrop(sm);
+
+    document.getElementById("heroEra").textContent = S.lang() === "vi"
+      ? `Thiên Nguyên Năm ${yr} · Bách Khoa Thế Giới Tu Tiên`
+      : `Year ${yr} · Living World Compendium`;
+    document.getElementById("heroTitle").innerHTML = S.lang() === "vi"
+      ? `Bách Khoa <span class="accent">Tu Tiên Chí</span>`
+      : `Cultivation World <span class="accent">Compendium</span>`;
+    document.getElementById("heroSub").textContent = t(
+      "The canonical illustrated encyclopedia of Continent 11 — every living cultivator, Spirit Beast, sect, twelve-century chronicle, hand-painted peak, Đạo Way, Đạo Đồ star-node, combat art, and relic in one bilingual offline archive.",
+      "Bộ bách khoa minh họa chính thức của Châu Lục Thập Nhất — toàn bộ tu sĩ hiện thế, linh thú, tông môn, biên niên sử 1.200 năm, danh sơn vẽ tay, Đạo Lộ, tinh bàn Đạo Đồ, chiêu thức và pháp bảo trong một kho lưu trữ song ngữ ngoại tuyến."
+    );
+    document.getElementById("heroSearchInput").placeholder = t(
+      `Search ${fmtNum((META.searchIndex || []).length)} characters, sects, places, events, Đạo ways, arts, relics, keystones...`,
+      `Tìm trong ${fmtNum((META.searchIndex || []).length)} nhân vật, tông môn, địa danh, sự kiện, đạo lộ, chiêu thức, pháp bảo, đạo ấn...`
+    );
+
+    document.getElementById("heroQuickPills").innerHTML = HERO_QUICK_PILLS.map(p =>
+      `<a class="hero-pill" href="${esc(p.href)}"><span class="hero-pill-han" aria-hidden="true">${esc(p.han)}</span><span>${esc(t(p.en, p.vi))}</span></a>`
+    ).join("");
+
+    // Live World Stats Strip (clickable!)
+    const statItems = [
+      { val: fmtNum(c.characters_total || 1930), en: "Cast & Spirit Beasts", vi: "Nhân Vật & Linh Thú", href: "./characters/index.html" },
+      { val: fmtNum(c.places_illustrated || 254), en: "Painted Places", vi: "Địa Danh Vẽ Tay", href: "./places/index.html" },
+      { val: fmtNum((c.sects || 50) + (c.fallen_sects || 11)), en: "Active & Fallen Sects", vi: "Tông Môn (Hiện & Cổ)", href: "./history/index.html#tab=sects" },
+      { val: fmtNum(c.dao_ways || 93), en: "Authored Đạo Ways", vi: "Đạo Lộ Tu Hành", href: "./dao/index.html" },
+      { val: fmtNum(c.dao_do_nodes || 8051), en: "Đạo Đồ Nodes", vi: "Điểm Nút Đạo Đồ", href: "./dao-do/index.html" },
+      { val: fmtNum((c.arts || 619) + (c.named_items || 661)), en: "Combat Arts & Relics", vi: "Chiêu Thức & Pháp Bảo", href: "./codex/index.html" }
+    ];
+    document.getElementById("worldStatsGrid").innerHTML = statItems.map(st => `
+      <a class="wstat-card" href="${esc(st.href)}">
+        <div class="wstat-val">${esc(st.val)}</div>
+        <div class="wstat-lbl">${esc(t(st.en, st.vi))}</div>
+      </a>
+    `).join("");
+
+    // New Player Guide / Orientation Strip (3-step journey)
+    document.getElementById("secGuideTitle").textContent = t("New Player Guide", "Bắt Đầu Khám Phá");
+    document.getElementById("secGuideSub").textContent = t(
+      "Three quick steps to explore Continent 11, master Đạo paths, and craft your build",
+      "Ba bước nhanh để khám phá Châu Lục Thập Nhất, thông hiểu Đạo Lộ và phối đồ chuẩn xác"
+    );
+    const sectTotal = (c.sects || 50) + (c.fallen_sects || 11);
+    const guideSteps = [
+      {
+        num: "01",
+        accent: "#5ea987",
+        eyebrowEn: "Step 1 · Orientation",
+        eyebrowVi: "Bước 1 · Khởi Đầu",
+        titleEn: "The World & Sects",
+        titleVi: "Thế Giới & Tông Môn",
+        descEn: `${fmtNum(yr)} years of Continent 11 history, ${fmtNum(sectTotal)} sects, and ${fmtNum(c.places_illustrated || 254)} painted landmarks.`,
+        descVi: `${fmtNum(yr)} năm biên niên sử Châu Lục Thập Nhất, ${fmtNum(sectTotal)} tông môn và ${fmtNum(c.places_illustrated || 254)} địa danh vẽ tay.`,
+        links: [
+          { href: "./history/index.html", en: "World History →", vi: "Thế Giới Sử →" },
+          { href: "./places/index.html", en: "Places & Atlas →", vi: "Địa Danh →" }
+        ]
+      },
+      {
+        num: "02",
+        accent: "#a981d2",
+        eyebrowEn: "Step 2 · Foundations",
+        eyebrowVi: "Bước 2 · Căn Cơ",
+        titleEn: "Realms, Đạo & Codex",
+        titleVi: "Cảnh Giới, Đạo Lộ & Bách Khoa",
+        descEn: `${fmtNum(c.dao_ways || 93)} romantic Đạo Ways, ${fmtNum(c.arts || 619)} Arts, ${fmtNum(c.named_items || 661)} Named Relics, ${fmtNum(c.sets || 166)} Sets & ${fmtNum(c.glossary || 82)} Hán-Việt terms.`,
+        descVi: `${fmtNum(c.dao_ways || 93)} Đạo Lộ lãng mạn, ${fmtNum(c.arts || 619)} Chiêu Thức, ${fmtNum(c.named_items || 661)} Pháp Bảo, ${fmtNum(c.sets || 166)} Bộ Trang Bị & ${fmtNum(c.glossary || 82)} thuật ngữ Hán-Việt.`,
+        links: [
+          { href: "./dao/index.html", en: "Đạo Catalogue →", vi: "Đạo Lục →" },
+          { href: "./codex/index.html", en: "Game Codex →", vi: "Bách Khoa →" }
+        ]
+      },
+      {
+        num: "03",
+        accent: "#d89b46",
+        eyebrowEn: "Step 3 · Mastery",
+        eyebrowVi: "Bước 3 · Tinh Thông",
+        titleEn: "Tree & Build Craft",
+        titleVi: "Tinh Bàn & Phối Đồ",
+        descEn: `Chart your ${fmtNum(c.dao_do_nodes || 8051)}-node Đạo Đồ and calculate live DPS, EHP & Linh Lực sustain.`,
+        descVi: `Hoạch định tinh bàn Đạo Đồ ${fmtNum(c.dao_do_nodes || 8051)} điểm nút và tính toán trực tiếp DPS, EHP & hồi phục Linh Lực.`,
+        links: [
+          { href: "./dao-do/index.html", en: "Đạo Đồ Tree →", vi: "Đạo Đồ →" },
+          { href: "./planner/index.html", en: "Build Planner →", vi: "Phối Đồ →" }
+        ]
+      }
+    ];
+    document.getElementById("guideGrid").innerHTML = guideSteps.map(st => `
+      <article class="guide-card" style="--step-accent:${st.accent}">
+        <div>
+          <div class="guide-head">
+            <span class="guide-step-badge" aria-hidden="true">${esc(st.num)}</span>
+            <div>
+              <div class="guide-eyebrow">${esc(t(st.eyebrowEn, st.eyebrowVi))}</div>
+              <h3 class="guide-title">${esc(t(st.titleEn, st.titleVi))}</h3>
+            </div>
+          </div>
+          <p class="guide-desc" style="margin-top:9px">${esc(t(st.descEn, st.descVi))}</p>
+        </div>
+        <div class="guide-actions">
+          ${st.links.map((lk, idx) => `<a class="btn btn-xs${idx === 0 ? " btn-brass" : ""}" href="${esc(lk.href)}">${esc(t(lk.en, lk.vi))}</a>`).join("")}
+        </div>
+      </article>
+    `).join("");
+
+    // Compendium Showcase Cards
+    document.getElementById("secExploreTitle").textContent = t("Explore the Compendium", "Khám Phá Các Chuyên Mục");
+    document.getElementById("secExploreSub").textContent = t(
+      "Seven live interconnected sections including the PoB-style Build Planner, generated directly from canonical game data",
+      "Bảy chuyên mục chính thức gồm cả Trình Phối Đồ phân tích trực tiếp, xuất từ dữ liệu gốc của trò chơi"
+    );
+
+    const sectionsReady = META.sections || {};
+    document.getElementById("destGrid").innerHTML = DESTINATIONS.map(d => {
+      const secObj = sectionsReady[d.id] || {};
+      const isReady = Boolean(secObj.ready || secObj.status === "live");
+      const badgeHtml = isReady
+        ? `<span class="badge status-live dest-media-badge">${esc(t("Live", "Sẵn sàng"))}</span>`
+        : `<span class="badge status-soon dest-media-badge">${esc(t("Coming Soon", "Sắp ra mắt"))}</span>`;
+      const tags = S.lang() === "vi" ? d.tagsVi : d.tagsEn;
+      const ctaTxt = isReady
+        ? (d.id === "planner" ? `${t("Open Planner", "Mở Bàn Phối Đồ")} →` : `${t("Open Archive", "Mở Chuyên Mục")} →`)
+        : t("Upcoming", "Sắp mở");
+      const cardTag = isReady ? "a" : "div";
+      const hrefAttr = isReady ? ` href="${esc(d.href)}"` : "";
+      return `<${cardTag} class="dest-card${isReady ? "" : " upcoming"}"${hrefAttr} style="--card-accent:${d.accent}">
+        <div class="dest-media">
+          ${d.renderMedia(sm)}
+          <div class="dest-media-fade"></div>
+          ${badgeHtml}
+          <span class="dest-media-stat">${esc(d.stat(c))}</span>
+        </div>
+        <div class="dest-body">
+          <div>
+            <div class="dest-title-wrap">
+              <span class="dest-seal" aria-hidden="true">${esc(d.han)}</span>
+              <div>
+                <h3 class="dest-title">${esc(t(d.en, d.vi))}</h3>
+                <div class="dest-han">${esc(S.lang() === "vi" ? d.en : d.vi)}</div>
+              </div>
+            </div>
+            <p class="dest-desc">${esc(t(d.descEn, d.descVi))}</p>
+          </div>
+          <div>
+            <div class="dest-tags" style="margin-bottom:10px">
+              ${tags.map(tg => `<span class="pill">${esc(tg)}</span>`).join("")}
+            </div>
+            <div class="dest-foot">
+              <span>${esc(d.stat(c))}</span>
+              <span class="dest-cta">${esc(ctaTxt)}</span>
+            </div>
+          </div>
+        </div>
+      </${cardTag}>`;
+    }).join("");
+
+    // Featured Apex Cultivators
+    const featured = Array.isArray(META.featured) ? META.featured : [];
+    const featSec = document.getElementById("featuredSection");
+    if (featured.length) {
+      featSec.style.display = "";
+      document.getElementById("secFeaturedTitle").textContent = t("Apex Figures of the Realm", "Thiên Bảng Cao Thủ");
+      document.getElementById("secFeaturedLink").innerHTML = `${esc(t("View all", "Xem toàn bộ"))} ${fmtNum(c.characters_total || 1930)} &rarr;`;
+      document.getElementById("featuredGrid").innerHTML = featured.map(f => {
+        const imgHtml = f.portrait
+          ? `<img loading="lazy" src="${esc(S.mediaUrl(f.portrait))}" alt="${esc(f.name)}">`
+          : "";
+        const realmStr = S.lang() === "vi" ? (f.realm_vi || f.realm_en) : (f.realm_en || f.realm_vi);
+        return `<a class="feat-card" href="${esc(S.charUrl(f.id))}">
+          <div class="feat-portrait">
+            ${imgHtml}
+            <span class="feat-rank">#${f.rank}</span>
+            <span class="feat-power">${esc(S.fmtPower(f.power))}</span>
+          </div>
+          <div class="feat-body">
+            <div class="feat-name" title="${esc(f.name)}">${esc(f.name)}</div>
+            <div class="feat-sub">${esc(f.sect || "Tán Tu")}</div>
+            <div class="feat-sub" style="color:var(--brass)">${esc(realmStr)}</div>
+          </div>
+        </a>`;
+      }).join("");
+    }
+
+    // Featured Great Projects
+    const projects = Array.isArray(META.featured_projects) ? META.featured_projects : [];
+    const projSec = document.getElementById("projectsSection");
+    if (projects.length) {
+      projSec.style.display = "";
+      document.getElementById("secProjectsTitle").textContent = t("Monumental Great Projects", "Kỳ Quan & Đại Công Trình");
+      document.getElementById("secProjectsLink").innerHTML = `${esc(t("Explore all", "Xem toàn bộ"))} ${fmtNum(c.great_projects || 10)} ${esc(t("projects", "công trình"))} &rarr;`;
+      document.getElementById("projectsGrid").innerHTML = projects.map(g => `
+        <a class="gp-tile" href="${esc(S.pageUrl("places/index.html#project=" + encodeURIComponent(g.key)))}">
+          <div class="gp-art-wrap">
+            ${g.art ? `<img loading="lazy" src="${esc(S.mediaUrl(g.art))}" alt="${esc(t(g.name_en, g.name_vi))}">` : ""}
+            <span class="gp-stage-pill">${g.stages} ${esc(t("Stages", "Giai Đoạn"))}</span>
+          </div>
+          <div class="gp-tile-body">
+            <div class="gp-tile-name">${esc(t(g.name_en, g.name_vi))}</div>
+            <div class="gp-tile-sub">${esc(g.host_place)}${g.host_region ? ` · ${esc(g.host_region)}` : ""}</div>
+          </div>
+        </a>
+      `).join("");
+    }
+
+    // Featured Flagship Dao Ways
+    const daos = Array.isArray(META.featured_dao) ? META.featured_dao : [];
+    const daoSec = document.getElementById("daoSection");
+    if (daos.length) {
+      daoSec.style.display = "";
+      document.getElementById("secDaoTitle").textContent = t("Flagship Đạo Ways", "Đạo Lộ Tiêu Biểu");
+      document.getElementById("secDaoLink").innerHTML = `${esc(t("Inspect all", "Khám phá đủ"))} ${fmtNum(c.dao_ways || 93)} ${esc(t("Đạo Ways", "Đạo Lộ"))} &rarr;`;
+      document.getElementById("daoGrid").innerHTML = daos.map(w => {
+        const elPills = (w.elements || []).slice(0, 2).map(eid => {
+          const em = S.ELEMENT_META[eid];
+          if (!em) return "";
+          return `<span class="el-pill el-${esc(eid)}" style="font-size:10px;padding:1px 6px">${esc(em.han)} ${esc(S.lang() === "vi" ? em.vi : em.en)}</span>`;
+        }).join("");
+        return `<a class="dao-tile" href="${esc(S.daoUrl(w.id))}" style="--way-accent:${esc(w.accent || "#d9a85a")}">
+          <div>
+            <div class="dao-tile-head">
+              <span class="dao-tile-name">${esc(w.name)}</span>
+              ${w.title ? `<span class="dao-tile-title">${esc(w.title)}</span>` : ""}
+            </div>
+            <div class="dao-tile-gloss">${esc(t(w.gloss_en, w.gloss_vi))}</div>
+            ${elPills ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:8px">${elPills}</div>` : ""}
+          </div>
+          <div class="dao-tile-foot">
+            <span>${fmtNum(w.nodes)} ${esc(t("nodes", "nút"))}</span>
+            <span>${fmtNum(w.practitioners)} ${esc(t("masters", "cao thủ"))}</span>
+          </div>
+        </a>`;
+      }).join("");
+    }
+
+    // Editorial Footer
+    document.getElementById("pfBrandTitle").textContent = t("Cultivation Compendium", "Tu Tiên Chí");
+    document.getElementById("footerLeft").textContent = t(
+      "Offline-first bilingual encyclopedia built directly from canonical game data.",
+      "Kho bách khoa song ngữ hoạt động hoàn toàn ngoại tuyến, xuất trực tiếp từ dữ liệu trò chơi."
+    );
+    document.getElementById("footerLinks").innerHTML = S.NAV_SECTIONS
+      .filter(s => s.id !== "home")
+      .map(s => `<a href="${esc(S.pageUrl(s.path))}">${esc(t(s.en, s.vi))}</a>`)
+      .join("");
+    document.getElementById("pfShortcutsBtn").textContent = t("Keyboard Shortcuts (?)", "Phím Tắt (?)");
+    document.getElementById("pfLangBtn").textContent = S.lang() === "vi" ? "Tiếng Việt → EN" : "English → VI";
+    document.getElementById("pfThemeBtn").textContent = S.theme() === "light"
+      ? t("☾ Dark Hardwood", "☾ Nền Gỗ Tối")
+      : t("☀ Archival Paper", "☀ Giấy Cổ Sáng");
+    document.getElementById("pfIndexSummary").textContent = t(
+      `${fmtNum((META.searchIndex || []).length)} searchable records indexed across 7 live sections · Press Ctrl+K anywhere`,
+      `${fmtNum((META.searchIndex || []).length)} mục dữ liệu tìm kiếm tức thì trên 7 chuyên mục chính thức · Nhấn Ctrl+K ở bất kỳ đâu`
+    );
+    document.getElementById("footerRight").textContent = META.world_history_version
+      ? `World ${META.world_history_version.slice(0, 8)} · Data v${META.world_data_version || 1}`
+      : "";
+  }
+
+  /* Inline Hero Omnibox Search with Keyboard Navigation */
+  const heroInput = document.getElementById("heroSearchInput");
+  const heroDrop = document.getElementById("heroSearchDropdown");
+  const rawIdx = Array.isArray(META.searchIndex) ? META.searchIndex : [];
+  const normIdx = rawIdx.map(it => {
+    const em = it.el && S.ELEMENT_META[it.el] ? `${S.ELEMENT_META[it.el].en} ${S.ELEMENT_META[it.el].vi} ${S.ELEMENT_META[it.el].han}` : "";
+    const rm = (it.rl != null && S.REALM_META[it.rl]) ? `${S.REALM_META[it.rl].en} ${S.REALM_META[it.rl].vi}` : "";
+    return {
+      raw: it,
+      hay: S.norm([it.n, it.nv, it.h, it.id, it.s, it.sv, em, rm, it.k].join(" "))
+    };
+  });
+
+  let heroMatches = [];
+  let heroActiveIdx = 0;
+
+  function updateHeroHighlight() {
+    const els = heroDrop.querySelectorAll("a.site-search-item");
+    els.forEach((el, i) => {
+      const act = i === heroActiveIdx;
+      el.classList.toggle("active", act);
+      if (act && el.scrollIntoView) el.scrollIntoView({ block: "nearest" });
+    });
+  }
+
+  function renderHeroDropdown() {
+    const q = S.norm(heroInput.value.trim());
+    if (!q) {
+      heroDrop.classList.remove("open");
+      heroDrop.innerHTML = "";
+      heroMatches = [];
+      heroActiveIdx = 0;
+      return;
+    }
+    const tokens = q.split(/\s+/).filter(Boolean);
+    const hits = [];
+    for (const row of normIdx) {
+      let ok = true;
+      for (const tok of tokens) {
+        if (row.hay.indexOf(tok) === -1) { ok = false; break; }
+      }
+      if (!ok) continue;
+      const it = row.raw;
+      const primary = S.norm(S.lang() === "vi" ? (it.nv || it.n) : it.n);
+      const secondary = S.norm(S.lang() === "vi" ? it.n : (it.nv || it.n));
+      let score = 0;
+      if (primary === q || secondary === q) score += 120;
+      else if (primary.startsWith(q) || secondary.startsWith(q)) score += 70;
+      else if (primary.indexOf(q) !== -1 || secondary.indexOf(q) !== -1) score += 35;
+      if (it.k === "character" || it.k === "dao" || it.k === "sect" || it.k === "project" || it.k === "keystone") score += 6;
+      if (it.rl === 4) score += 3;
+      hits.push({ it, score });
+    }
+    hits.sort((a, b) => b.score - a.score || (a.it.n || "").localeCompare(b.it.n || ""));
+    heroMatches = hits.slice(0, 12).map(h => h.it);
+    heroActiveIdx = 0;
+
+    if (!heroMatches.length) {
+      heroDrop.innerHTML = `<div class="site-search-empty">${esc(t("No matches found.", "Không tìm thấy kết quả."))}</div>`;
+    } else {
+      heroDrop.innerHTML = heroMatches.map((it, idx) => {
+        const title = t(it.n, it.nv || it.n);
+        const sub = t(it.s, it.sv || it.s);
+        const href = S.pageUrl(it.u);
+        return `<a class="site-search-item${idx === 0 ? " active" : ""}" href="${esc(href)}">
+          <div class="site-search-item-main">
+            <div class="site-search-item-title">
+              <span>${esc(title)}</span>
+              ${it.h ? `<span class="site-search-item-han">${esc(it.h)}</span>` : ""}
+            </div>
+            ${sub ? `<div class="site-search-item-sub">${esc(sub)}</div>` : ""}
+          </div>
+          ${S.renderSearchMetaPills(it)}
+        </a>`;
+      }).join("") + `<div class="hero-drop-foot">
+        <span>${fmtNum(hits.length)} ${esc(t("matches across all 6 archives", "kết quả trên toàn bộ 6 chuyên mục"))}</span>
+        <button type="button" class="btn btn-xs" id="heroOpenFullSearch">${esc(t("Filter by category (Ctrl+K)", "Lọc theo nhóm (Ctrl+K)"))}</button>
+      </div>`;
+      const openBtn = document.getElementById("heroOpenFullSearch");
+      if (openBtn) {
+        openBtn.addEventListener("click", () => {
+          heroDrop.classList.remove("open");
+          S.openSearch(heroInput.value.trim());
+        });
+      }
+    }
+    heroDrop.classList.add("open");
+  }
+
+  heroInput.addEventListener("input", renderHeroDropdown);
+  heroInput.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" && heroMatches.length) {
+      e.preventDefault();
+      heroActiveIdx = (heroActiveIdx + 1) % heroMatches.length;
+      updateHeroHighlight();
+    } else if (e.key === "ArrowUp" && heroMatches.length) {
+      e.preventDefault();
+      heroActiveIdx = (heroActiveIdx - 1 + heroMatches.length) % heroMatches.length;
+      updateHeroHighlight();
+    } else if (e.key === "Escape") {
+      heroDrop.classList.remove("open");
+      heroInput.blur();
+    } else if (e.key === "Enter") {
+      const target = heroMatches[heroActiveIdx];
+      if (target) {
+        e.preventDefault();
+        window.location.href = S.pageUrl(target.u);
+      }
+    }
+  });
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".hero-search-wrap")) heroDrop.classList.remove("open");
+  });
+  document.getElementById("heroSearchModalBtn").addEventListener("click", () => {
+    S.openSearch(heroInput.value.trim());
+  });
+  document.getElementById("pfSearchBtn").addEventListener("click", () => S.openSearch());
+  document.getElementById("pfShortcutsBtn").addEventListener("click", () => S.openShortcuts());
+  document.getElementById("pfLangBtn").addEventListener("click", () => S.setLang(S.lang() === "vi" ? "en" : "vi"));
+  document.getElementById("pfThemeBtn").addEventListener("click", () => S.setTheme(S.theme() === "light" ? "dark" : "light"));
+
+  S.onLangChange(() => {
+    renderPage();
+    if (heroDrop.classList.contains("open")) renderHeroDropdown();
+  });
+  S.onThemeChange(() => {
+    renderPage();
+  });
+
+  renderPage();
+})();
+</script>
+</body>
+</html>

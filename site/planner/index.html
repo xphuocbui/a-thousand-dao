@@ -1,0 +1,3205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build Planner · Cultivation World Compendium</title>
+<link rel="stylesheet" href="../assets/theme.css">
+<style>
+/* ==========================================================================
+ * Path-of-Building Analytical Build Planner — Workstation Styling
+ * Carved Rosewood & Burnished Brass (dark) + Warm Archival Parchment (light)
+ * ========================================================================== */
+
+.tabular { font-variant-numeric: tabular-nums; font-family: var(--font-mono); }
+
+/* Sticky Planner Toolbar */
+.planner-subbar {
+  position: sticky;
+  top: var(--nav-height);
+  z-index: 40;
+  background: var(--bg-elev);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.24);
+}
+.planner-bar-inner {
+  max-width: 1760px;
+  margin: 0 auto;
+  padding: 8px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+.planner-identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 280px;
+}
+.planner-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 7px;
+  border: 1px solid var(--brass-border);
+  background: var(--inset);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-han);
+  font-size: 18px;
+  color: var(--brass);
+  flex-shrink: 0;
+}
+.planner-avatar img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+.build-name-input {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--text);
+  min-width: 180px;
+  max-width: 310px;
+  width: 100%;
+}
+.build-name-input:focus { border-color: var(--brass); outline: none; }
+.planner-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* 3-Column PoB Workstation Grid */
+.pob-shell {
+  max-width: 1760px;
+  margin: 0 auto;
+  padding: 14px 16px 40px;
+  display: grid;
+  grid-template-columns: 312px minmax(0, 1fr) 292px;
+  gap: 14px;
+  align-items: start;
+}
+.pob-shell.right-collapsed {
+  grid-template-columns: 312px minmax(0, 1fr);
+}
+.pob-shell.right-collapsed .pob-right { display: none; }
+
+/* Sticky Side Rails */
+.pob-left, .pob-right {
+  position: sticky;
+  top: calc(var(--nav-height) + 58px);
+  max-height: calc(100vh - var(--nav-height) - 70px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-right: 2px;
+}
+
+/* Cards & Panels */
+.pob-card {
+  background: var(--card);
+  background-image: var(--card-sheen);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 11px 12px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+}
+.pob-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+.pob-card-title {
+  font-family: var(--font-serif);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--brass);
+  letter-spacing: 0.02em;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pob-card-sub {
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+/* Live Hover Delta Banner */
+.delta-banner {
+  border: 1px solid var(--brass-border);
+  background: linear-gradient(135deg, rgba(217, 168, 90, 0.14), rgba(29, 23, 19, 0.92));
+  border-radius: var(--radius);
+  padding: 9px 11px;
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+[data-theme="light"] .delta-banner {
+  background: linear-gradient(135deg, rgba(140, 91, 20, 0.11), rgba(255, 253, 248, 0.96));
+}
+.delta-banner.active { display: flex; }
+.delta-banner-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--brass-bright);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+[data-theme="light"] .delta-banner-title { color: var(--brass); }
+.delta-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.d-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  font-weight: 700;
+  border: 1px solid transparent;
+}
+.d-pos { color: var(--jade); background: var(--jade-soft); border-color: rgba(94, 169, 135, 0.38); }
+.d-neg { color: var(--crimson); background: var(--crimson-soft); border-color: rgba(199, 93, 77, 0.38); }
+.d-neu { color: var(--text-muted); background: var(--panel); border-color: var(--border); }
+
+/* Headline KPI Grid */
+.kpi-hero {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.kpi-box {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 8px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.kpi-box.wide { grid-column: 1 / -1; }
+.kpi-box.warn { border-color: rgba(199, 93, 77, 0.55); background: var(--crimson-soft); }
+.kpi-box.good { border-color: rgba(94, 169, 135, 0.45); }
+.kpi-lbl {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.kpi-val {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--brass-bright);
+}
+[data-theme="light"] .kpi-val { color: var(--brass); }
+.kpi-val.sm { font-size: 15px; color: var(--text); }
+.kpi-val.jade { color: var(--jade); }
+.kpi-val.crimson { color: var(--crimson); }
+.kpi-val.azure { color: var(--azure); }
+.kpi-sub {
+  font-size: 11px;
+  color: var(--text-dim);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.stat-kv-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}
+.stat-kv {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  padding: 2px 0;
+  border-bottom: 1px dashed rgba(130, 108, 86, 0.22);
+}
+.stat-kv:last-child { border-bottom: none; }
+.stat-kv-k { color: var(--text-muted); }
+.stat-kv-v { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 600; color: var(--text); }
+
+/* Benchmark Gauge */
+.gauge-bar-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--inset);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  margin: 5px 0 4px;
+}
+.gauge-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--crimson), var(--amber), var(--jade));
+  transition: width 0.18s ease;
+}
+
+/* Config Form Controls inside Left Rail */
+.cfg-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 12px;
+}
+.cfg-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cfg-check {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 12px;
+  padding: 2px 0;
+}
+.cfg-check:hover { color: var(--text); }
+.cfg-check input { accent-color: var(--brass); cursor: pointer; }
+.pob-select, .pob-input {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 4px 8px;
+  color: var(--text);
+  font-size: 12px;
+}
+.pob-select:focus, .pob-input:focus { border-color: var(--brass); outline: none; }
+.pob-slider {
+  width: 100%;
+  accent-color: var(--brass);
+  cursor: pointer;
+}
+
+/* Center Tabbed Workspace */
+.pob-center {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pob-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.pob-tabs::-webkit-scrollbar { display: none; }
+.pob-tab {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background 0.13s, color 0.13s, border-color 0.13s;
+}
+.pob-tab:hover { background: var(--card); color: var(--text); }
+.pob-tab.active {
+  background: var(--brass-soft);
+  border-color: var(--brass-border);
+  color: var(--brass);
+}
+.pob-tab-cnt {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+/* Grids inside Center Tabs */
+.two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.three-col { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+
+/* Spiritual Root Matrix */
+.root-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 8px;
+}
+.root-cell {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 7px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: border-color 0.12s;
+}
+.root-cell.owned {
+  border-color: var(--el-col, var(--brass-border));
+  background: var(--card);
+}
+.root-cell-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  cursor: pointer;
+}
+.root-cell-name { font-weight: 600; font-size: 12.5px; display: flex; align-items: center; gap: 5px; }
+
+/* Thiên Phú Sliders */
+.tp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 9px;
+}
+.tp-row {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 8px 10px;
+}
+.tp-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+/* Paperdoll Slots */
+.paperdoll-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 9px;
+}
+.gear-slot {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 10px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: border-color 0.14s, background 0.14s;
+  position: relative;
+}
+.gear-slot:hover { border-color: var(--border-strong); background: var(--card-hover); }
+.gear-slot.selected { border-color: var(--brass); box-shadow: 0 0 0 2px var(--brass-soft); }
+.gear-slot.overflow { border-color: rgba(199, 93, 77, 0.65); background: var(--crimson-soft); }
+.gear-slot-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-dim);
+}
+.gear-item-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.item-icon-sm {
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  background: var(--inset);
+  border: 1px solid var(--border);
+  object-fit: contain;
+  padding: 2px;
+  flex-shrink: 0;
+}
+.item-icon-xs {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  background: var(--inset);
+  border: 1px solid var(--border);
+  object-fit: contain;
+  padding: 1px;
+  flex-shrink: 0;
+}
+
+/* Scrollable Picker Lists */
+.picker-list {
+  max-height: 350px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-right: 3px;
+}
+.picker-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 9px;
+  border-radius: 6px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: border-color 0.1s, background 0.1s;
+}
+.picker-row:hover {
+  border-color: var(--brass-border);
+  background: var(--card-hover);
+}
+.picker-row.is-active {
+  border-color: var(--jade);
+  background: var(--jade-soft);
+}
+.picker-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.picker-title {
+  font-weight: 600;
+  font-size: 12.5px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.picker-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Data Tables (Arts & Calcs) */
+.pob-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 7px; }
+.pob-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.pob-table th {
+  text-align: left;
+  padding: 7px 9px;
+  background: var(--panel);
+  color: var(--text-muted);
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.pob-table td {
+  padding: 7px 9px;
+  border-bottom: 1px solid rgba(130, 108, 86, 0.16);
+  vertical-align: middle;
+}
+.pob-table tr:last-child td { border-bottom: none; }
+.pob-table tr:hover td { background: rgba(217, 168, 90, 0.04); }
+.num-col { text-align: right !important; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* Inline SVG Formation Preview */
+.diagram-svg-box {
+  background: var(--inset);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+  min-height: 156px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.diagram-svg-box svg { width: 100%; height: 156px; display: block; }
+
+/* Mini Đạo Đồ Canvas */
+.mini-tree-wrap {
+  background: var(--inset);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  position: relative;
+}
+.mini-tree-wrap canvas { width: 100%; height: 220px; display: block; }
+
+/* Active Chips */
+.chip-list { display: flex; flex-wrap: wrap; gap: 5px; }
+.chip-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+  font-size: 11.5px;
+  color: var(--text);
+}
+.chip-tag button {
+  background: transparent;
+  border: none;
+  color: var(--text-dim);
+  cursor: pointer;
+  padding: 0 2px;
+  font-size: 13px;
+  line-height: 1;
+}
+.chip-tag button:hover { color: var(--crimson); }
+
+/* Modals (Cast Picker & Import Code) */
+.pob-modal-bg {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  background: rgba(8, 6, 4, 0.74);
+  backdrop-filter: blur(4px);
+  align-items: flex-start;
+  justify-content: center;
+  padding: 7vh 16px 24px;
+}
+.pob-modal-bg.open { display: flex; }
+.pob-modal {
+  width: 100%;
+  max-width: 780px;
+  max-height: 82vh;
+  background: var(--bg-elev);
+  border: 1px solid var(--brass-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.pob-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+}
+.pob-modal-body {
+  padding: 12px 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cast-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s;
+}
+.cast-row:hover { border-color: var(--brass-border); background: var(--card-hover); }
+.cast-thumb {
+  width: 36px;
+  height: 44px;
+  border-radius: 5px;
+  object-fit: cover;
+  object-position: top;
+  background: var(--inset);
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+/* Calcs Source Ledger */
+.calc-source-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 6px;
+  font-size: 11.5px;
+}
+.calc-source-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: var(--panel);
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 1280px) {
+  .pob-shell { grid-template-columns: 296px minmax(0, 1fr); }
+  .pob-right { display: none; }
+}
+@media (max-width: 900px) {
+  .pob-shell { grid-template-columns: 1fr; }
+  .pob-left { position: static; max-height: none; overflow: visible; }
+  .two-col, .three-col { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="planner-subbar">
+  <div class="planner-bar-inner">
+    <div class="planner-identity">
+      <div class="planner-avatar" id="buildAvatar" aria-hidden="true">籌</div>
+      <input id="buildNameInput" class="build-name-input" type="text" maxlength="64" aria-label="Build Name">
+      <span class="badge" id="topRealmBadge">Core Formation</span>
+      <span class="badge" id="topPowerBadge" style="font-family:var(--font-mono)">—</span>
+    </div>
+    <div class="planner-actions">
+      <button type="button" class="btn btn-sm btn-brass" id="btnLoadCast"></button>
+      <button type="button" class="btn btn-sm" id="btnCompare"></button>
+      <button type="button" class="btn btn-sm" id="btnShareUrl"></button>
+      <button type="button" class="btn btn-sm" id="btnImportCode"></button>
+      <button type="button" class="btn btn-sm btn-ghost" id="btnResetBuild"></button>
+    </div>
+  </div>
+</div>
+
+<div class="pob-shell" id="pobShell">
+  <!-- LEFT RAIL: Live PoB Summary & Configuration -->
+  <aside class="pob-left" id="pobLeft">
+    <div class="delta-banner" id="hoverDeltaBanner" role="status" aria-live="polite"></div>
+    <div id="leftSummaryHost"></div>
+    <div id="leftBenchmarkHost"></div>
+    <div id="leftConfigHost"></div>
+  </aside>
+
+  <!-- CENTER WORKSPACE: 6 Clean Tabs -->
+  <main class="pob-center">
+    <nav class="pob-tabs" id="pobTabs" role="tablist" aria-label="Build Planner Sections"></nav>
+    <div id="pobTabContent"></div>
+  </main>
+
+  <!-- RIGHT RAIL: Snapshot Compare & Active Build Context -->
+  <aside class="pob-right" id="pobRight">
+    <div id="rightCompareHost"></div>
+    <div id="rightManifestHost"></div>
+  </aside>
+</div>
+
+<!-- Load from Cast Modal (All 1,748 Living Cast) -->
+<div class="pob-modal-bg" id="castModal" role="dialog" aria-modal="true" aria-label="Load Cast Build">
+  <div class="pob-modal">
+    <div class="pob-modal-head">
+      <strong id="castModalTitle" style="font-family:var(--font-serif);color:var(--brass);font-size:16px"></strong>
+      <button type="button" class="btn btn-xs" id="castModalClose">&times;</button>
+    </div>
+    <div class="pob-modal-body">
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input id="castSearchInput" class="pob-input" type="text" style="flex:1 1 220px" autocomplete="off">
+        <select id="castRealmFilter" class="pob-select"></select>
+      </div>
+      <div id="castCountHint" style="font-size:11.5px;color:var(--text-dim)"></div>
+      <div id="castResultsList" class="picker-list" style="max-height:56vh"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Import Share Code Modal -->
+<div class="pob-modal-bg" id="importModal" role="dialog" aria-modal="true" aria-label="Import Build Code">
+  <div class="pob-modal" style="max-width:560px">
+    <div class="pob-modal-head">
+      <strong id="importModalTitle" style="font-family:var(--font-serif);color:var(--brass);font-size:15px"></strong>
+      <button type="button" class="btn btn-xs" id="importModalClose">&times;</button>
+    </div>
+    <div class="pob-modal-body">
+      <textarea id="importCodeInput" class="pob-input" rows="4" style="width:100%;font-family:var(--font-mono);font-size:11.5px"></textarea>
+      <div style="display:flex;justify-content:flex-end;gap:8px">
+        <button type="button" class="btn btn-sm" id="importModalCancel"></button>
+        <button type="button" class="btn btn-sm btn-brass" id="importModalApply"></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/config.js"></script>
+<script src="../assets/shell.js"></script>
+<script src="../data/site_meta.js"></script>
+<script src="../data/planner.data.js"></script>
+<script src="../data/codex.data.js"></script>
+<script src="../data/dao.data.js"></script>
+<script src="../data/dao_do.data.js"></script>
+<script src="./engine.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  const S = window.SiteShell;
+  const PE = window.PlannerEngine;
+  S.init({
+    pageId: "planner",
+    titleEn: "Build Planner",
+    titleVi: "Phối Đồ & Phân Tích"
+  });
+
+  const catalog = PE.createCatalog(
+    window.PLANNER_DATA,
+    window.CODEX_DATA,
+    window.DAO_DATA,
+    window.DAO_DO_DATA
+  );
+
+  const esc = S.esc;
+  const t = S.t;
+  const fmtNum = S.fmtNum;
+
+  const UI = {
+    activeTab: "overview",
+    build: PE.createDefaultBuild(catalog),
+    calc: null,
+    snapshotA: null,
+    snapshotCalc: null,
+    selectedGearSlot: "weapon",
+    gearPickerMode: "named", // "named" | "custom"
+    gearSearch: "",
+    gearRoleFilter: "",
+    gearElFilter: "",
+    artSearch: "",
+    artElFilter: "",
+    artRoleFilter: "",
+    cpSearch: "",
+    cpKindFilter: "",
+    traitSearch: "",
+    traitCatFilter: "",
+    ddSearch: "",
+    ddFilterKind: "keystone",
+    waySearch: "",
+    activeWayEditId: "",
+    calcsArtId: "",
+    customDraft: {
+      name: "Forged Spirit Sword",
+      base: "phi_kiem",
+      tier: 2,
+      grade: 3,
+      element: "kim",
+      affixes: [{ stat: "artifact_attack_pct", value: 25 }]
+    }
+  };
+
+  function bi(obj, fallback) {
+    if (obj == null) return fallback || "";
+    if (typeof obj === "string") return obj;
+    return S.t(obj.en || obj.vi || fallback || "", obj.vi || obj.en || fallback || "");
+  }
+
+  const TRAIT_CAT_LABELS = {
+    calling: { en: "Calling", vi: "Thiên Mệnh" },
+    callings: { en: "Calling", vi: "Thiên Mệnh" },
+    fate: { en: "Fate-Given", vi: "Tiên Thiên Mệnh Cách" },
+    fate_given: { en: "Fate-Given", vi: "Tiên Thiên Mệnh Cách" },
+    talent: { en: "Talent", vi: "Tư Chất" },
+    personality: { en: "Personality", vi: "Tính Cách" },
+    path: { en: "Path", vi: "Đạo Lộ" },
+    lifestyle: { en: "Lifestyle", vi: "Lối Sống" },
+    upbringing: { en: "Upbringing", vi: "Xuất Thân" },
+    gained: { en: "Gained", vi: "Hậu Thiên" },
+    health: { en: "Health", vi: "Thể Trạng" },
+    coping: { en: "Coping", vi: "Ứng Phó" }
+  };
+
+  const GEAR_ROLE_LABELS = {
+    weapon: { en: "Weapon", vi: "Binh Khí" },
+    body_gear: { en: "Body Armour", vi: "Hộ Giáp" },
+    ward_gear: { en: "Ward Focus", vi: "Hộ Tráo Khí" },
+    ring: { en: "Ring", vi: "Giới Chỉ" },
+    necklace: { en: "Necklace / Jade", vi: "Ngọc Bội" },
+    utility: { en: "Utility Treasure", vi: "Phụ Trợ Pháp Bảo" }
+  };
+
+  const SLOT_LABELS = {
+    weapon: { en: "Weapon", vi: "Vũ Khí" },
+    armour: { en: "Armour / Robe", vi: "Pháp Y / Giáp" },
+    "ring:0": { en: "Ring 1", vi: "Nhẫn 1" },
+    "ring:1": { en: "Ring 2", vi: "Nhẫn 2" },
+    necklace: { en: "Necklace / Jade", vi: "Ngọc Bội" },
+    extra: { en: "Extra Slot", vi: "Ô Phụ" }
+  };
+
+  const TECH_KIND_LABELS = {
+    main: { en: "Main", vi: "Chủ Tu" },
+    secret: { en: "Secret", vi: "Bí Pháp" },
+    body: { en: "Body", vi: "Luyện Thể" }
+  };
+
+  const CP_SLOT_LABELS = {
+    main: { en: "MAIN", vi: "CHỦ TU" },
+    second: { en: "SECOND", vi: "PHỤ TU 2" },
+    aux: { en: "AUX", vi: "PHỤ TU" }
+  };
+
+  const ART_ROLE_LABELS = {
+    attack: { en: "Attack", vi: "Công Kích" },
+    ward: { en: "Ward / Shield", vi: "Hộ Tráo" },
+    heal: { en: "Healing", vi: "Trị Liệu" },
+    stance: { en: "Stance / State", vi: "Thế / Trạng Thái" },
+    curse: { en: "Curse / Hex", vi: "Nguyền Rủa" },
+    utility: { en: "Utility", vi: "Hỗ Trợ" }
+  };
+
+  const STAT_LABELS = {
+    accuracy_pct: ["Accuracy", "Chính Xác"],
+    art_cost_health_pct: ["Art Health Cost", "Tiêu Hao Khí Huyết Chiêu"],
+    art_cost_pct: ["Art Qi Cost", "Tiêu Hao Linh Lực Chiêu"],
+    art_speed_pct: ["Art Cast Speed", "Tốc Độ Thi Triển"],
+    artifact_attack_pct: ["Artifact Attack", "Công Kích Pháp Bảo"],
+    artifact_defense_pct: ["Artifact Defense", "Phòng Ngự Pháp Bảo"],
+    artifact_slots: ["Artifact Slots", "Ô Pháp Bảo"],
+    attack_pct: ["Attack Power", "Công Kích"],
+    basic_speed_pct: ["Basic Attack Speed", "Tốc Độ Đánh Thường"],
+    block_rating: ["Block Rating", "Chỉ Số Đỡ Đòn"],
+    body_shield_pct: ["Body Shield", "Hộ Thể Hộ Thuẫn"],
+    breakthrough_chance: ["Breakthrough Chance", "Tỉ Lệ Đột Phá"],
+    can_cot: ["Physique (Căn Cốt)", "Căn Cốt"],
+    cast_ward_duration_pct: ["Ward Duration", "Thời Lượng Hộ Tráo"],
+    co_duyen_pct: ["Fortuity (Cơ Duyên)", "Cơ Duyên"],
+    companion_health_pct: ["Companion Vitality", "Khí Huyết Linh Sủng"],
+    companion_power_pct: ["Companion Power", "Chiến Lực Linh Sủng"],
+    companion_speed_pct: ["Companion Speed", "Tốc Độ Linh Sủng"],
+    convert_pct: ["Damage Conversion", "Chuyển Hóa Sát Thương"],
+    crit_chance_pct: ["Critical Chance", "Tỉ Lệ Bạo Kích"],
+    crit_damage_pct: ["Critical Damage", "Sát Thương Bạo Kích"],
+    cultivation_speed_pct: ["Cultivation Speed", "Tốc Độ Tu Luyện"],
+    curse_effect_pct: ["Curse Effect", "Hiệu Lực Nguyền Rủa"],
+    damage_more: ["More Damage", "Sát Thương Khuếch Đại"],
+    damage_pct: ["Damage", "Sát Thương"],
+    dao_tam: ["Dao Heart (Đạo Tâm)", "Đạo Tâm"],
+    defense_pct: ["Defense", "Phòng Ngự"],
+    element_affinity_pct: ["Elemental Affinity", "Thân Hòa Nguyên Tố"],
+    escape_pct: ["Escape Chance", "Tỉ Lệ Thoát Thân"],
+    evade_pct: ["Evasion", "Né Tránh"],
+    formation_power_pct: ["Formation Power", "Uy Lực Trận Pháp"],
+    healing_pct: ["Healing Power", "Hồi Phục"],
+    healing_taken_pct: ["Healing Received", "Hồi Phục Nhận Vào"],
+    health_regen_inc_pct: ["Health Regen", "Hồi Khí Huyết"],
+    khi_huyet_pct: ["Vitality (Khí Huyết)", "Khí Huyết"],
+    khi_van: ["Fortune (Khí Vận)", "Khí Vận"],
+    leech_health_pct: ["Health Leech", "Hút Khí Huyết"],
+    leech_linh_luc_pct: ["Qi Leech", "Hút Linh Lực"],
+    lifespan_pct: ["Lifespan", "Thọ Nguyên"],
+    linh_luc_on_crit_pct: ["Qi on Crit", "Hồi Linh Lực Khi Bạo"],
+    linh_luc_on_hit_pct: ["Qi on Hit", "Hồi Linh Lực Khi Đánh Trúng"],
+    linh_luc_pct: ["Max Linh Lực", "Linh Lực Tối Đa"],
+    linh_luc_regen_inc_pct: ["Qi Regen", "Hồi Linh Lực"],
+    mi_luc: ["Charisma (Mị Lực)", "Mị Lực"],
+    ngo_tinh: ["Comprehension (Ngộ Tính)", "Ngộ Tính"],
+    pierce_pct: ["Defense Pierce", "Xuyên Giáp"],
+    resist_pct: ["Resistance", "Kháng Tính"],
+    resist_pen_pct: ["Resist Pen.", "Xuyên Kháng"],
+    soul_res_pct: ["Soul Resist", "Kháng Thần Hồn"],
+    stack_duration_pct: ["Stack Duration", "Thời Lượng Tầng"],
+    stack_effect_pct: ["Stack Effect", "Hiệu Lực Tầng"],
+    stack_grant: ["Extra Stacks", "Tầng Cộng Thêm"],
+    status_duration_pct: ["Status Duration", "Thời Lượng Trạng Thái"],
+    status_resist_pct: ["Status Resist", "Kháng Trạng Thái"],
+    tam_ma_resist_pct: ["Heart-Demon Resist", "Kháng Tâm Ma"],
+    than_hon: ["Soul (Thần Hồn)", "Thần Hồn"],
+    than_thuc_pct: ["Divine Sense (Thần Thức)", "Thần Thức"],
+    timer_resist_pct: ["Seal Resist", "Kháng Trì Hoãn"],
+    ward_efficiency_pct: ["Ward Efficiency", "Hiệu Suất Hộ Tráo"],
+    x_soul: ["Soul Scaling", "Hệ Số Thần Hồn"]
+  };
+
+  function formatKeyLabel(raw) {
+    if (!raw) return "";
+    return String(raw)
+      .split(/[_\s]+/)
+      .filter(Boolean)
+      .map((w) => S.capFirst(w))
+      .join(" ");
+  }
+
+  function formatStatKey(key) {
+    const entry = STAT_LABELS[key];
+    if (entry) return S.lang() === "vi" ? entry[1] : entry[0];
+    return formatKeyLabel(String(key || "").replace(/_pct$/, ""));
+  }
+
+  function formatTraitCat(cat) {
+    const entry = TRAIT_CAT_LABELS[cat];
+    return entry ? t(entry.en, entry.vi) : formatKeyLabel(cat);
+  }
+
+  function formatGearRole(role) {
+    const entry = GEAR_ROLE_LABELS[role];
+    return entry ? t(entry.en, entry.vi) : formatKeyLabel(role);
+  }
+
+  function formatSlotLabel(slotKey) {
+    const entry = SLOT_LABELS[slotKey];
+    return entry ? t(entry.en, entry.vi) : formatKeyLabel(slotKey);
+  }
+
+  function formatTechKind(kind) {
+    const entry = TECH_KIND_LABELS[kind];
+    return entry ? t(entry.en, entry.vi) : formatKeyLabel(kind);
+  }
+
+  function formatCpSlot(slot) {
+    const entry = CP_SLOT_LABELS[slot];
+    return entry ? t(entry.en, entry.vi) : formatKeyLabel(slot);
+  }
+
+  function formatArtRole(role) {
+    const entry = ART_ROLE_LABELS[role];
+    return entry ? t(entry.en, entry.vi) : formatKeyLabel(role);
+  }
+
+  function formatDaoDoArea(area) {
+    if (!area || area === "exact") return t("Core Constellation", "Tinh Bàn Chính");
+    if (area === "chaos") return t("Primordial Chaos", "Hỗn Độn");
+    const elShort = (id) => {
+      const m = S.ELEMENT_META[id];
+      return m ? (S.lang() === "vi" ? m.vi : m.en) : formatKeyLabel(id);
+    };
+    if (area.startsWith("el:") || area.startsWith("var:")) {
+      return elShort(area.split(":")[1]);
+    }
+    if (area.startsWith("border:")) {
+      const parts = area.split(":");
+      return `${elShort(parts[1])} / ${elShort(parts[2])} ${t("Border", "Giao Giới")}`;
+    }
+    return formatKeyLabel(area);
+  }
+
+  function fmtDec(n, digits) {
+    if (n == null || !Number.isFinite(Number(n))) return "—";
+    const d = digits != null ? digits : 1;
+    return Number(n).toLocaleString(S.lang() === "vi" ? "vi-VN" : "en-US", {
+      minimumFractionDigits: d,
+      maximumFractionDigits: d
+    });
+  }
+
+  function fmtCompact(n) {
+    if (n == null || !Number.isFinite(Number(n))) return "—";
+    const abs = Math.abs(n);
+    const sign = n < 0 ? "-" : "";
+    if (abs >= 1e6) return sign + (abs / 1e6).toFixed(2) + "M";
+    if (abs >= 1e4) return sign + (abs / 1e3).toFixed(1) + "K";
+    if (abs >= 100) return sign + Math.round(abs).toLocaleString(S.lang() === "vi" ? "vi-VN" : "en-US");
+    return sign + abs.toFixed(1);
+  }
+
+  function deltaBadge(val, suffix, invert, isPct) {
+    if (val == null || !Number.isFinite(val) || Math.abs(val) < 0.05) {
+      return `<span class="d-badge d-neu">0${esc(suffix || "")}</span>`;
+    }
+    const good = invert ? val < 0 : val > 0;
+    const cls = good ? "d-pos" : "d-neg";
+    const sign = val > 0 ? "+" : "";
+    const txt = isPct ? `${sign}${val.toFixed(1)}%` : `${sign}${fmtCompact(val)}`;
+    return `<span class="d-badge ${cls}">${esc(txt)}${suffix ? " " + esc(suffix) : ""}</span>`;
+  }
+
+  /* ========================================================================
+   * Live Hover Diff Preview System (Instant PoB green/red diffs)
+   * ======================================================================== */
+  function showHoverDiff(label, candidateBuild) {
+    const banner = document.getElementById("hoverDeltaBanner");
+    if (!banner || !UI.calc || !candidateBuild) return;
+    const candCalc = PE.calculate(candidateBuild, catalog);
+    const d = PE.diff(UI.calc, candCalc);
+    if (!d) return;
+    banner.innerHTML = `
+      <div class="delta-banner-title">${esc(t("Preview:", "Thử nghiệm:"))} ${esc(label)}</div>
+      <div class="delta-pills">
+        ${deltaBadge(d.dpsPct, "DPS", false, true)}
+        ${deltaBadge(d.ehpPct, "EHP", false, true)}
+        ${deltaBadge(d.qiDelta, "qi/s", false, false)}
+        ${deltaBadge(d.powerPct, t("Pwr", "CL"), false, true)}
+      </div>
+    `;
+    banner.classList.add("active");
+  }
+
+  function clearHoverDiff() {
+    const banner = document.getElementById("hoverDeltaBanner");
+    if (banner) banner.classList.remove("active");
+  }
+
+  function cloneBuild() {
+    return JSON.parse(JSON.stringify(UI.build));
+  }
+
+  /* ========================================================================
+   * Deep-Link & URL Hash Ingestion (#cast=, #dao=, #tree=, #alloc=, #build=)
+   * ======================================================================== */
+  function applyInboundHash() {
+    const params = S.getHashParams();
+    if (params.build) {
+      const dec = PE.decodeBuild(params.build, catalog);
+      if (dec) {
+        UI.build = dec;
+        S.toast(t("Loaded shared build!", "Đã nạp cấu hình chia sẻ!"));
+        return;
+      }
+    }
+    if (params.cast) {
+      const loaded = PE.fromCast(params.cast, catalog);
+      if (loaded) {
+        UI.build = loaded;
+        S.toast(`${t("Loaded cast build:", "Đã nạp nhân vật:")} ${loaded.name}`);
+        return;
+      }
+    }
+    if (params.dao) {
+      const loaded = PE.fromDaoWay(params.dao, catalog);
+      if (loaded) {
+        UI.build = loaded;
+        UI.activeTab = "dao";
+        UI.activeWayEditId = params.dao;
+        return;
+      }
+    }
+    const treeCode = params.tree || params.alloc;
+    if (treeCode) {
+      const decTree = PE.decodeDaoDoAllocation(treeCode, catalog);
+      if (decTree) {
+        UI.build.daoDo = { startKey: decTree.startKey, allocated: decTree.allocated };
+        if (params.realm) {
+          const rObj = S.REALM_BY_ID[params.realm];
+          if (rObj) {
+            UI.build.realm = rObj.index;
+            UI.build.config.targetRealm = rObj.index;
+          }
+        } else {
+          UI.build.realm = decTree.realmIdx;
+          UI.build.config.targetRealm = decTree.realmIdx;
+        }
+        UI.activeTab = "dao";
+        S.toast(`${t("Imported Đạo Đồ tree:", "Đã nhập Đạo Đồ:")} ${Math.max(0, decTree.allocated.length - 1)} ${t("pts", "điểm")}`);
+      }
+    }
+  }
+
+  /* ========================================================================
+   * Recalculate & Render Pipeline
+   * ======================================================================== */
+  function recomputeAndRender() {
+    UI.calc = PE.calculate(UI.build, catalog);
+    if (UI.snapshotA) {
+      UI.snapshotCalc = PE.calculate(UI.snapshotA, catalog);
+    } else {
+      UI.snapshotCalc = null;
+    }
+    clearHoverDiff();
+    renderTopBar();
+    renderLeftRail();
+    renderTabsBar();
+    renderActiveTab();
+    renderRightRail();
+  }
+
+  function renderTopBar() {
+    const r = UI.calc;
+    const nameIn = document.getElementById("buildNameInput");
+    if (document.activeElement !== nameIn) nameIn.value = UI.build.name;
+
+    const avatarEl = document.getElementById("buildAvatar");
+    const castPreset = UI.build.castId ? catalog.castById.get(UI.build.castId) : null;
+    if (castPreset && castPreset.pt) {
+      avatarEl.innerHTML = `<img src="${esc(S.mediaUrl(castPreset.pt))}" alt="${esc(castPreset.n)}">`;
+    } else {
+      avatarEl.textContent = "籌";
+    }
+
+    const rBadge = document.getElementById("topRealmBadge");
+    rBadge.className = `badge realm-${UI.build.realm}`;
+    rBadge.textContent = `${S.realmName(UI.build.realm)} · ${S.realmStageName(UI.build.realm, UI.build.stage)}`;
+
+    document.getElementById("topPowerBadge").textContent =
+      `${t("Power", "Chiến Lực")}: ${S.fmtPower(r.summary.combatPower)}`;
+
+    document.getElementById("btnLoadCast").textContent = t("Load from Cast (1,748)", "Nạp Nhân Vật (1.748)");
+    const cmpBtn = document.getElementById("btnCompare");
+    cmpBtn.textContent = UI.snapshotA
+      ? t("Comparing vs Snapshot A ✕", "Đang So Sánh Bản A ✕")
+      : t("Pin Compare Snapshot", "Ghim So Sánh A/B");
+    cmpBtn.classList.toggle("active", Boolean(UI.snapshotA));
+    document.getElementById("btnShareUrl").textContent = t("Copy Share URL", "Chép Link Chia Sẻ");
+    document.getElementById("btnImportCode").textContent = t("Import Code", "Nhập Mã");
+    document.getElementById("btnResetBuild").textContent = t("Reset", "Đặt Lại");
+  }
+
+  /* ========================================================================
+   * LEFT RAIL: Headline KPIs, Benchmark Gauge & Target Config
+   * ======================================================================== */
+  function renderLeftRail() {
+    const r = UI.calc;
+    const sum = r.summary;
+    const snapDiff = UI.snapshotCalc ? PE.diff(UI.snapshotCalc, r) : null;
+    const dryWarn = Number.isFinite(sum.timeToDry);
+
+    const sustainSub = dryWarn
+      ? `<span style="color:var(--crimson);font-weight:700">${esc(t("Dry in", "Cạn sau"))} ${fmtDec(sum.timeToDry, 1)}s</span>`
+      : `<span style="color:var(--jade);font-weight:600">${esc(t("Infinite Sustain", "Linh Lực Bền Vững"))}</span>`;
+
+    document.getElementById("leftSummaryHost").innerHTML = `
+      <div class="pob-card">
+        <div class="pob-card-head">
+          <div class="pob-card-title">${esc(t("Live Build Summary", "Tổng Hợp Chỉ Số"))}</div>
+          ${sum.usingTypicalFallback ? `<span class="badge" title="${esc(t("No arts slotted — using Realm Typical kit", "Chưa gắn chiêu — dùng bộ mẫu"))}">${esc(t("Typical Kit", "Bộ Mẫu"))}</span>` : ""}
+        </div>
+
+        <div class="kpi-hero">
+          <div class="kpi-box wide">
+            <div class="kpi-lbl">
+              <span>${esc(t("Total Effective DPS", "Tổng DPS Hiệu Dụng"))}</span>
+              ${snapDiff ? deltaBadge(snapDiff.dpsPct, "", false, true) : ""}
+            </div>
+            <div class="kpi-val">${esc(fmtCompact(sum.totalDps))} <span style="font-size:11px;color:var(--text-dim);font-weight:500">/s</span></div>
+            <div class="kpi-sub">
+              <span>${esc(t("Arts", "Chiêu"))} ${esc(fmtCompact(sum.artsDps))} · ${esc(t("Basic", "Thường"))} ${esc(fmtCompact(sum.basicDps))}${sum.dotDps > 0.1 ? ` · DoT ${esc(fmtCompact(sum.dotDps))}` : ""}${sum.companionDps > 0.1 ? ` · ${esc(t("Comp", "Thú"))} ${esc(fmtCompact(sum.companionDps))}` : ""}</span>
+            </div>
+          </div>
+
+          <div class="kpi-box">
+            <div class="kpi-lbl">
+              <span>${esc(t("Single-Hit", "Một Đòn"))}</span>
+              ${snapDiff ? deltaBadge(snapDiff.singleHitPct, "", false, true) : ""}
+            </div>
+            <div class="kpi-val sm">${esc(fmtCompact(sum.singleHit))}</div>
+            <div class="kpi-sub"><span>${esc(t("Burst", "Bạo"))}: ${esc(fmtCompact(sum.critBurst))}</span></div>
+          </div>
+
+          <div class="kpi-box">
+            <div class="kpi-lbl">
+              <span>${esc(t("Effective HP", "Máu Hiệu Dụng"))}</span>
+              ${snapDiff ? deltaBadge(snapDiff.ehpPct, "", false, true) : ""}
+            </div>
+            <div class="kpi-val sm azure">${esc(fmtCompact(sum.ehp))}</div>
+            <div class="kpi-sub"><span>HP ${esc(fmtCompact(sum.hpMax))} · ${fmtDec(sum.mitPct, 0)}%</span></div>
+          </div>
+
+          <div class="kpi-box wide ${dryWarn ? "warn" : "good"}">
+            <div class="kpi-lbl">
+              <span>${esc(t("Net Linh Lực Sustain", "Cân Bằng Linh Lực"))}</span>
+              ${snapDiff ? deltaBadge(snapDiff.qiDelta, "qi/s", false, false) : ""}
+            </div>
+            <div class="kpi-val sm ${dryWarn ? "crimson" : "jade"}">${sum.netQiPerSec >= 0 ? "+" : ""}${fmtDec(sum.netQiPerSec, 1)} qi/s</div>
+            <div class="kpi-sub">
+              <span>+${fmtDec(sum.qiRegenPerSec + sum.qiRecoveryPerSec, 1)} / -${fmtDec(sum.totalQiDrainPerSec, 1)}</span>
+              ${sustainSub}
+            </div>
+          </div>
+        </div>
+
+        <div class="stat-kv-list">
+          <div class="stat-kv">
+            <span class="stat-kv-k">${esc(t("Crit Chance / Mult", "Bạo Kích / Sát Thương Bạo"))}</span>
+            <span class="stat-kv-v">${fmtDec(sum.critChance * 100, 1)}% / ×${fmtDec(sum.critMult, 2)}</span>
+          </div>
+          <div class="stat-kv">
+            <span class="stat-kv-k">${esc(t("Cast Speed (Primary)", "Tốc Độ Xuất Chiêu"))}</span>
+            <span class="stat-kv-v">×${fmtDec(sum.castSpeed, 2)}</span>
+          </div>
+          <div class="stat-kv">
+            <span class="stat-kv-k">${esc(t("Ward Resist / Block", "Hộ Thuẫn / Đỡ Đòn"))}</span>
+            <span class="stat-kv-v">${Math.round(sum.wardPts)} pts / ${esc(fmtCompact(sum.blockHp))}</span>
+          </div>
+          <div class="stat-kv">
+            <span class="stat-kv-k">${esc(t("Evade / HP Regen", "Né Tránh / Hồi Huyết"))}</span>
+            <span class="stat-kv-v">${fmtDec(sum.evadeChance * 100, 1)}% / +${fmtDec(sum.hpRegenPerSec, 1)}/s</span>
+          </div>
+          <div class="stat-kv">
+            <span class="stat-kv-k">${esc(t("Usable Linh Lực", "Linh Lực Khả Dụng"))}</span>
+            <span class="stat-kv-v">${esc(fmtCompact(sum.qiUsable))} <span style="color:var(--text-dim);font-weight:400">(${fmtDec(sum.reservedPct, 0)}% res)</span></span>
+          </div>
+          <div class="stat-kv">
+            <span class="stat-kv-k">${esc(t("Offence Multiplier M", "Hệ Số Công Kích M"))}</span>
+            <span class="stat-kv-v" style="color:var(--brass)">×${fmtDec(r.primaryArt ? r.primaryArt.offRes.M : r.layers.unscopedOffence.M, 2)}</span>
+          </div>
+          <div class="stat-kv">
+            <span class="stat-kv-k">${esc(t("Chiến Lực (Power)", "Chiến Lực Tổng"))}</span>
+            <span class="stat-kv-v">${esc(S.fmtPower(sum.combatPower))}</span>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const winPct = sum.winChance * 100;
+    const winTone = winPct >= 55 ? "var(--jade)" : (winPct >= 40 ? "var(--amber)" : "var(--crimson)");
+    document.getElementById("leftBenchmarkHost").innerHTML = `
+      <div class="pob-card">
+        <div class="pob-card-head">
+          <div class="pob-card-title">${esc(t("Benchmark Gauge", "Thước Đo Thực Chiến"))}</div>
+          <span class="tabular" style="font-size:12px;font-weight:700;color:${winTone}">${fmtDec(winPct, 1)}%</span>
+        </div>
+        <div style="font-size:11.5px;color:var(--text-muted)">
+          vs <strong style="color:var(--text)">${esc(r.target.name)}</strong> (${esc(S.realmName(r.target.realm))})
+        </div>
+        <div class="gauge-bar-track"><div class="gauge-bar-fill" style="width:${Math.min(100, Math.max(2, winPct)).toFixed(1)}%"></div></div>
+        <div class="stat-kv-list" style="margin-top:4px">
+          <div class="stat-kv">
+            <span class="stat-kv-k">${esc(t("DPS vs Target", "DPS so Mục Tiêu"))}</span>
+            <span class="stat-kv-v">${fmtDec(sum.dpsVsTargetRatio, 2)}×</span>
+          </div>
+          <div class="stat-kv">
+            <span class="stat-kv-k">${esc(t("EHP vs Target", "EHP so Mục Tiêu"))}</span>
+            <span class="stat-kv-v">${fmtDec(sum.ehpVsTargetRatio, 2)}×</span>
+          </div>
+          <div class="stat-kv">
+            <span class="stat-kv-k">${esc(t("Est. TTK / TTD", "Hạ Gục / Trụ Đòn"))}</span>
+            <span class="stat-kv-v">${fmtDec(Math.min(999, sum.ttKill), 1)}s / ${fmtDec(Math.min(999, sum.ttDie), 1)}s</span>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const cfg = UI.build.config;
+    const customSliders = cfg.targetKind === "custom" ? `
+      <div style="border-top:1px solid var(--border);padding-top:7px;margin-top:4px;display:flex;flex-direction:column;gap:6px">
+        <label class="cfg-row"><span>${esc(t("Target Ward Pts", "Hộ Thuẫn Mục Tiêu"))}</span><span class="tabular">${Math.round(cfg.customTarget.ward_pts)}</span></label>
+        <input class="pob-slider" type="range" min="0" max="1500" step="15" value="${cfg.customTarget.ward_pts}" data-ct="ward_pts">
+        <label class="cfg-row"><span>${esc(t("Target Resist", "Kháng Mục Tiêu"))}</span><span class="tabular">${Math.round(cfg.customTarget.resist)}</span></label>
+        <input class="pob-slider" type="range" min="-100" max="500" step="10" value="${cfg.customTarget.resist}" data-ct="resist">
+        <label class="cfg-row"><span>${esc(t("Target Block", "Đỡ Đòn Mục Tiêu"))}</span><span class="tabular">${cfg.customTarget.block}</span></label>
+        <input class="pob-slider" type="range" min="0" max="150" step="2" value="${cfg.customTarget.block}" data-ct="block">
+      </div>
+    ` : "";
+
+    document.getElementById("leftConfigHost").innerHTML = `
+      <div class="pob-card">
+        <div class="pob-card-head">
+          <div class="pob-card-title">${esc(t("Target & Conditions", "Mục Tiêu & Điều Kiện"))}</div>
+        </div>
+        <div class="cfg-grid">
+          <div class="cfg-row">
+            <span style="color:var(--text-muted)">${esc(t("Target Profile", "Mẫu Đối Thủ"))}</span>
+            <select id="cfgTargetKind" class="pob-select">
+              <option value="baseline"${cfg.targetKind === "baseline" ? " selected" : ""}>${esc(t("Realm Baseline Peer", "Đồng Cảnh Cơ Bản"))}</option>
+              <option value="typical"${cfg.targetKind === "typical" ? " selected" : ""}>${esc(t("Realm Typical (Arena)", "Tiêu Chuẩn Đấu Trường"))}</option>
+              <option value="top_end"${cfg.targetKind === "top_end" ? " selected" : ""}>${esc(t("Realm Top-End", "Đỉnh Phong Cảnh Giới"))}</option>
+              <option value="top_end_the_tu"${cfg.targetKind === "top_end_the_tu" ? " selected" : ""}>${esc(t("Top-End Body Cult.", "Thể Tu Đỉnh Phong"))}</option>
+              <option value="custom"${cfg.targetKind === "custom" ? " selected" : ""}>${esc(t("Custom Sliders", "Tùy Chỉnh"))}</option>
+            </select>
+          </div>
+          <div class="cfg-row">
+            <span style="color:var(--text-muted)">${esc(t("Target Realm", "Cảnh Giới Địch"))}</span>
+            <select id="cfgTargetRealm" class="pob-select">
+              ${S.REALM_META.map((rm) => `<option value="${rm.index}"${cfg.targetRealm === rm.index ? " selected" : ""}>${esc(S.realmName(rm.index))}</option>`).join("")}
+            </select>
+          </div>
+          ${customSliders}
+          <div class="cfg-row" style="margin-top:2px">
+            <span style="color:var(--text-muted)">${esc(t("Combat Stance", "Thế Chiến Đấu"))}</span>
+            <select id="cfgStance" class="pob-select">
+              <option value="composed"${cfg.stance === "composed" ? " selected" : ""}>${esc(t("Composed", "Trầm Ổn"))}</option>
+              <option value="pressing"${cfg.stance === "pressing" ? " selected" : ""}>${esc(t("Pressing (+10 L5)", "Áp Sát (+10 L5)"))}</option>
+            </select>
+          </div>
+          <div class="cfg-row">
+            <span style="color:var(--text-muted)">${esc(t("Formation Prep", "Trận Đồ"))}</span>
+            <select id="cfgFormSit" class="pob-select">
+              <option value="laid"${cfg.formationSituation === "laid" ? " selected" : ""}>${esc(t("Laid (100%)", "Bày Sẵn (100%)"))}</option>
+              <option value="carried"${cfg.formationSituation === "carried" ? " selected" : ""}>${esc(t("Carried (70%)", "Mang Theo (70%)"))}</option>
+              <option value="blind"${cfg.formationSituation === "blind" ? " selected" : ""}>${esc(t("Blind (50%)", "Bất Ngờ (50%)"))}</option>
+            </select>
+          </div>
+          <div style="border-top:1px solid var(--border);padding-top:6px;display:flex;flex-direction:column;gap:3px">
+            <label class="cfg-check"><input type="checkbox" data-cfg="wardActive"${cfg.wardActive ? " checked" : ""}><span>${esc(t("Full Ward Active", "Bật Hộ Thân Pháp Trận"))}</span></label>
+            <label class="cfg-check"><input type="checkbox" data-cfg="elementResonance"${cfg.elementResonance ? " checked" : ""}><span>${esc(t("Element Resonance (+12 L4)", "Cộng Hưởng Linh Mạch (+12 L4)"))}</span></label>
+            <label class="cfg-check"><input type="checkbox" data-cfg="targetBurning"${cfg.targetBurning ? " checked" : ""}><span>${esc(t("Target Burning (5 Fire stacks)", "Địch Thiêu Đốt (5 tầng Hỏa)"))}</span></label>
+            <label class="cfg-check"><input type="checkbox" data-cfg="targetPoisoned"${cfg.targetPoisoned ? " checked" : ""}><span>${esc(t("Target Poisoned (5 Wood stacks)", "Địch Trúng Độc (5 tầng Mộc)"))}</span></label>
+            <label class="cfg-check"><input type="checkbox" data-cfg="targetSundered"${cfg.targetSundered ? " checked" : ""}><span>${esc(t("Target Sundered (-150 Resist)", "Địch Phá Giáp (-150 Kháng)"))}</span></label>
+            <label class="cfg-check"><input type="checkbox" data-cfg="targetExposed"${cfg.targetExposed ? " checked" : ""}><span>${esc(t("Target Exposed (-100 All Res)", "Địch Lộ Sơ Hở (-100 Toàn Kháng)"))}</span></label>
+          </div>
+        </div>
+      </div>
+    `;
+
+    // Wire config controls
+    const host = document.getElementById("leftConfigHost");
+    host.querySelector("#cfgTargetKind").addEventListener("change", (e) => {
+      UI.build.config.targetKind = e.target.value;
+      recomputeAndRender();
+    });
+    host.querySelector("#cfgTargetRealm").addEventListener("change", (e) => {
+      UI.build.config.targetRealm = Number(e.target.value);
+      recomputeAndRender();
+    });
+    host.querySelector("#cfgStance").addEventListener("change", (e) => {
+      UI.build.config.stance = e.target.value;
+      recomputeAndRender();
+    });
+    host.querySelector("#cfgFormSit").addEventListener("change", (e) => {
+      UI.build.config.formationSituation = e.target.value;
+      recomputeAndRender();
+    });
+    host.querySelectorAll("[data-cfg]").forEach((cb) => {
+      cb.addEventListener("change", () => {
+        UI.build.config[cb.dataset.cfg] = cb.checked;
+        recomputeAndRender();
+      });
+    });
+    host.querySelectorAll("[data-ct]").forEach((sl) => {
+      sl.addEventListener("input", () => {
+        UI.build.config.customTarget[sl.dataset.ct] = Number(sl.value);
+        recomputeAndRender();
+      });
+    });
+  }
+
+  /* ========================================================================
+   * CENTER TABS BAR
+   * ======================================================================== */
+  function renderTabsBar() {
+    const r = UI.calc;
+    const tabs = [
+      { id: "overview", en: "Overview & Identity", vi: "Cảnh Giới & Linh Căn", cnt: `${Object.keys(r.character.rootElements).length}R` },
+      { id: "arts", en: "Arts & Formation", vi: "Chiêu Thức & Trận Đồ", cnt: `${UI.build.arts.filter((a) => a.enabled).length}/${r.character.maxArtSlots}` },
+      { id: "gear", en: "Equipment & Sets", vi: "Pháp Bảo & Bộ", cnt: `${r.gear.used.length}` },
+      { id: "tech", en: "Công Pháp & Beasts", vi: "Công Pháp & Linh Thú", cnt: `${r.techDetails.length}` },
+      { id: "dao", en: "Đạo Đồ & Đạo Way", vi: "Đạo Đồ & Đạo Lộ", cnt: `${r.daoDo.spent}p` },
+      { id: "calcs", en: "Calcs", vi: "Chi Tiết Công Thức", cnt: `${r.effects.length}fx` }
+    ];
+    const bar = document.getElementById("pobTabs");
+    bar.innerHTML = tabs.map((tb) => `
+      <button type="button" class="pob-tab${UI.activeTab === tb.id ? " active" : ""}" data-tab="${tb.id}" role="tab" aria-selected="${UI.activeTab === tb.id}">
+        <span>${esc(t(tb.en, tb.vi))}</span>
+        <span class="pob-tab-cnt">${esc(tb.cnt)}</span>
+      </button>
+    `).join("");
+    bar.querySelectorAll("[data-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        UI.activeTab = btn.dataset.tab;
+        renderTabsBar();
+        renderActiveTab();
+      });
+    });
+  }
+
+  function renderActiveTab() {
+    const host = document.getElementById("pobTabContent");
+    if (UI.activeTab === "overview") renderTabOverview(host);
+    else if (UI.activeTab === "arts") renderTabArts(host);
+    else if (UI.activeTab === "gear") renderTabGear(host);
+    else if (UI.activeTab === "tech") renderTabTech(host);
+    else if (UI.activeTab === "dao") renderTabDao(host);
+    else if (UI.activeTab === "calcs") renderTabCalcs(host);
+  }
+
+  /* ========================================================================
+   * TAB 1: OVERVIEW & IDENTITY
+   * ======================================================================== */
+  function renderTabOverview(host) {
+    const b = UI.build;
+    const r = UI.calc;
+    const RULES = catalog.P.rules;
+    const gradeBands = RULES.grade_bands || [];
+
+    function gradeLabel(val) {
+      for (const gb of gradeBands) {
+        if (val <= gb.max) return gb.name;
+      }
+      return "Thiên";
+    }
+
+    // Traits list filtered
+    const qTr = S.norm(UI.traitSearch);
+    const activeTraitIds = new Set(b.traits.map((x) => (typeof x === "string" ? x : x.id)));
+    const traitsFiltered = catalog.traitsList.filter((tr) => {
+      if (UI.traitCatFilter && tr.category !== UI.traitCatFilter) return false;
+      if (!qTr) return true;
+      return S.norm(`${bi(tr.name)} ${tr.id} ${tr.category}`).includes(qTr);
+    }).slice(0, 48);
+
+    const allRootIds = [...PE.BASE_ELEMENTS, ...PE.VARIANT_ELEMENTS];
+
+    host.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="pob-card">
+          <div class="pob-card-head">
+            <div class="pob-card-title">${esc(t("Realm & Cultivation Stage", "Cảnh Giới & Tiểu Cảnh"))}</div>
+            <span class="pob-card-sub tabular">U = ${r.character.U} · Stage ×${fmtDec(r.character.stageMult, 2)}</span>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between">
+            <div class="segmented" id="ovRealmSeg">
+              ${S.REALM_META.map((rm) => `<button type="button" class="${b.realm === rm.index ? "active" : ""}" data-realm="${rm.index}">${esc(S.realmName(rm.index))}</button>`).join("")}
+            </div>
+            <div class="segmented" id="ovStageSeg">
+              ${[0, 1, 2, 3].map((st) => `<button type="button" class="${b.stage === st ? "active" : ""}" data-stage="${st}">${esc(S.realmStageName(b.realm, st))}</button>`).join("")}
+            </div>
+          </div>
+        </div>
+
+        <div class="pob-card">
+          <div class="pob-card-head">
+            <div class="pob-card-title">${esc(t("Spiritual Root (Linh Căn)", "Linh Căn & Độ Thuần Khiết"))}</div>
+            <span class="pob-card-sub">${r.character.generatingPairs.length} ${esc(t("generating pairs (+3% cult. speed each)", "cặp Tương Sinh (+3% tốc độ tu luyện)"))}</span>
+          </div>
+          <div class="root-grid" id="ovRootGrid">
+            ${allRootIds.map((eid) => {
+              const em = S.ELEMENT_META[eid] || { en: eid, vi: eid, han: "", color: "#d9a85a", isVariant: false };
+              const isVar = em.isVariant;
+              const val = isVar ? (b.root.variants[eid] || 0) : (b.root.elements[eid] || 0);
+              const owned = val > 0;
+              const roadP = r.character.roadPurity[eid] || 0;
+              return `<div class="root-cell${owned ? " owned" : ""}" style="--el-col:${em.color}" data-root-cell="${eid}">
+                <label class="root-cell-head">
+                  <span class="root-cell-name">
+                    <input type="checkbox" data-root-toggle="${eid}" data-is-var="${isVar ? 1 : 0}"${owned ? " checked" : ""} style="accent-color:${em.color}">
+                    <span style="font-family:var(--font-han);color:${em.color}">${esc(em.han)}</span>
+                    <span>${esc(S.lang() === "vi" ? em.vi : em.en)}</span>
+                  </span>
+                  <span class="tabular" style="font-size:11.5px;color:${owned ? em.color : "var(--text-dim)"}">${owned ? val : "—"}${roadP > 0 ? `+${roadP.toFixed(0)}` : ""}</span>
+                </label>
+                ${owned ? `<input class="pob-slider" type="range" min="10" max="100" step="1" value="${val}" data-root-slider="${eid}" data-is-var="${isVar ? 1 : 0}">` : ""}
+              </div>`;
+            }).join("")}
+          </div>
+        </div>
+
+        <div class="pob-card">
+          <div class="pob-card-head">
+            <div class="pob-card-title">${esc(t("Six Innate Talents (Thiên Phú)", "Lục Đại Thiên Phú"))}</div>
+            <span class="pob-card-sub">${esc(t("Effective values include traits, perks, Công Pháp & Đạo Đồ", "Giá trị hiệu dụng đã cộng đặc tính, công pháp & Đạo Đồ"))}</span>
+          </div>
+          <div class="tp-grid" id="ovTpGrid">
+            ${RULES.thien_phu.map((tp) => {
+              const baseV = b.thienPhu[tp.id] || 45;
+              const effV = Math.round(r.character.effTalent[tp.id] || baseV);
+              const delta = effV - baseV;
+              return `<div class="tp-row">
+                <div class="tp-head">
+                  <strong style="font-size:12.5px">${esc(bi(tp.name, tp.id))}</strong>
+                  <span class="tabular" style="font-size:12px">
+                    ${baseV}${delta !== 0 ? ` <span style="color:${delta > 0 ? "var(--jade)" : "var(--crimson)"}">(${delta > 0 ? "+" : ""}${delta} → ${effV})</span>` : ""}
+                    <span class="badge" style="margin-left:4px;font-size:10px">${esc(gradeLabel(effV))}</span>
+                  </span>
+                </div>
+                <input class="pob-slider" type="range" min="1" max="100" step="1" value="${baseV}" data-tp-slider="${tp.id}">
+                <div style="font-size:10.5px;color:var(--text-dim);margin-top:2px">${esc(bi(tp.desc))}</div>
+              </div>`;
+            }).join("")}
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="pob-card">
+            <div class="pob-card-head">
+              <div class="pob-card-title">${esc(t("Destiny Perk (Thiên Mệnh)", "Thiên Mệnh / Cơ Duyên"))}</div>
+            </div>
+            <div class="picker-list" id="ovPerkList" style="max-height:290px">
+              <div class="picker-row${!b.perk ? " is-active" : ""}" data-perk="">
+                <div class="picker-main"><div><div class="picker-title">${esc(t("None", "Không chọn"))}</div><div class="picker-sub">${esc(t("Baseline cultivator without birth perk", "Tu sĩ bình thường không có Thiên Mệnh"))}</div></div></div>
+              </div>
+              ${(RULES.perks || []).map((pk) => `
+                <div class="picker-row${b.perk === pk.id ? " is-active" : ""}" data-perk="${esc(pk.id)}">
+                  <div class="picker-main">
+                    <div>
+                      <div class="picker-title">${esc(pk.name)}</div>
+                      <div class="picker-sub">${esc(pk.desc)}</div>
+                    </div>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+
+          <div class="pob-card">
+            <div class="pob-card-head">
+              <div class="pob-card-title">${esc(t("Traits (Đặc Tính)", "Đặc Tính Nhân Vật"))}</div>
+              <span class="pob-card-sub">${b.traits.length} ${esc(t("active", "đang kích hoạt"))}</span>
+            </div>
+            <div class="chip-list" id="ovActiveTraits" style="margin-bottom:8px">
+              ${b.traits.length ? b.traits.map((tr, i) => {
+                const tid = typeof tr === "string" ? tr : tr.id;
+                const tier = typeof tr === "object" && tr.tier ? ` T${tr.tier}` : "";
+                const trObj = catalog.traitsById.get(tid);
+                const trLabel = S.capFirst(trObj ? bi(trObj.name, formatKeyLabel(tid)) : formatKeyLabel(tid));
+                return `<span class="chip-tag">${esc(trLabel)}${esc(tier)}<button type="button" data-rm-trait="${i}">&times;</button></span>`;
+              }).join("") : `<span style="font-size:11.5px;color:var(--text-dim)">${esc(t("No traits selected.", "Chưa chọn đặc tính nào."))}</span>`}
+            </div>
+            <div style="display:flex;gap:6px;margin-bottom:7px">
+              <input id="ovTraitSearch" class="pob-input" type="text" value="${esc(UI.traitSearch)}" placeholder="${esc(t("Filter traits...", "Lọc đặc tính..."))}" style="flex:1">
+              <select id="ovTraitCat" class="pob-select">
+                <option value="">${esc(t("All", "Tất cả"))}</option>
+                ${["personality", "callings", "fate", "gained", "upbringing", "talent", "path", "lifestyle", "health", "coping"].map((c) => `<option value="${c}"${UI.traitCatFilter === c ? " selected" : ""}>${esc(formatTraitCat(c))}</option>`).join("")}
+              </select>
+            </div>
+            <div class="picker-list" id="ovTraitPicker" style="max-height:220px">
+              ${traitsFiltered.map((tr) => {
+                const act = activeTraitIds.has(tr.id);
+                return `<div class="picker-row${act ? " is-active" : ""}" data-add-trait="${esc(tr.id)}" data-trait-cat="${esc(tr.category)}">
+                  <div class="picker-main">
+                    ${tr.icon ? `<img class="item-icon-xs" loading="lazy" src="${esc(S.mediaUrl(tr.icon))}" alt="">` : ""}
+                    <div style="min-width:0">
+                      <div class="picker-title">${esc(S.capFirst(bi(tr.name, formatKeyLabel(tr.id))))}</div>
+                      <div class="picker-sub">${esc(formatTraitCat(tr.category))}</div>
+                    </div>
+                  </div>
+                  <span class="badge">${act ? "✓" : "+"}</span>
+                </div>`;
+              }).join("")}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    // Wire events
+    host.querySelectorAll("[data-realm]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const nr = Number(btn.dataset.realm);
+        UI.build.realm = nr;
+        UI.build.config.targetRealm = nr;
+        recomputeAndRender();
+      });
+    });
+    host.querySelectorAll("[data-stage]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        UI.build.stage = Number(btn.dataset.stage);
+        recomputeAndRender();
+      });
+    });
+    host.querySelectorAll("[data-root-toggle]").forEach((cb) => {
+      cb.addEventListener("change", () => {
+        const eid = cb.dataset.rootToggle;
+        const isVar = cb.dataset.isVar === "1";
+        const bucket = isVar ? UI.build.root.variants : UI.build.root.elements;
+        if (cb.checked) bucket[eid] = 75;
+        else delete bucket[eid];
+        recomputeAndRender();
+      });
+    });
+    host.querySelectorAll("[data-root-slider]").forEach((sl) => {
+      sl.addEventListener("input", () => {
+        const eid = sl.dataset.rootSlider;
+        const isVar = sl.dataset.isVar === "1";
+        if (isVar) UI.build.root.variants[eid] = Number(sl.value);
+        else UI.build.root.elements[eid] = Number(sl.value);
+        recomputeAndRender();
+      });
+    });
+    host.querySelectorAll("[data-tp-slider]").forEach((sl) => {
+      sl.addEventListener("input", () => {
+        UI.build.thienPhu[sl.dataset.tpSlider] = Number(sl.value);
+        recomputeAndRender();
+      });
+    });
+    host.querySelectorAll("[data-perk]").forEach((row) => {
+      const pid = row.dataset.perk;
+      row.addEventListener("mouseenter", () => {
+        if (pid === UI.build.perk) return;
+        const cand = cloneBuild();
+        cand.perk = pid;
+        showHoverDiff(row.querySelector(".picker-title").textContent, cand);
+      });
+      row.addEventListener("mouseleave", clearHoverDiff);
+      row.addEventListener("click", () => {
+        UI.build.perk = pid;
+        recomputeAndRender();
+      });
+    });
+    host.querySelectorAll("[data-rm-trait]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        UI.build.traits.splice(Number(btn.dataset.rmTrait), 1);
+        recomputeAndRender();
+      });
+    });
+    const trSearch = host.querySelector("#ovTraitSearch");
+    trSearch.addEventListener("input", () => {
+      UI.traitSearch = trSearch.value;
+      renderActiveTab();
+      const el = document.getElementById("ovTraitSearch");
+      if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    });
+    host.querySelector("#ovTraitCat").addEventListener("change", (e) => {
+      UI.traitCatFilter = e.target.value;
+      renderActiveTab();
+    });
+    host.querySelectorAll("[data-add-trait]").forEach((row) => {
+      const tid = row.dataset.addTrait;
+      const isTal = row.dataset.traitCat === "talent";
+      row.addEventListener("mouseenter", () => {
+        const cand = cloneBuild();
+        const idx = cand.traits.findIndex((x) => (typeof x === "string" ? x : x.id) === tid);
+        if (idx >= 0) cand.traits.splice(idx, 1);
+        else cand.traits.push(isTal ? { id: tid, tier: 2 } : tid);
+        showHoverDiff(row.querySelector(".picker-title").textContent, cand);
+      });
+      row.addEventListener("mouseleave", clearHoverDiff);
+      row.addEventListener("click", () => {
+        const idx = UI.build.traits.findIndex((x) => (typeof x === "string" ? x : x.id) === tid);
+        if (idx >= 0) UI.build.traits.splice(idx, 1);
+        else UI.build.traits.push(isTal ? { id: tid, tier: 2 } : tid);
+        recomputeAndRender();
+      });
+    });
+  }
+
+  /* ========================================================================
+   * TAB 2: ARTS & FORMATION DIAGRAM
+   * ======================================================================== */
+  function renderDiagramSvg(dg, level) {
+    if (!dg) {
+      return `<div style="font-size:12px;color:var(--text-dim)">${esc(t("No Combat Formation selected. Choose any of the 50 diagrams below to apply node polarity & feed bonuses.", "Chưa chọn Chiến Trận Đồ. Chọn một trong 50 trận đồ để nhận thưởng cực tính & nối chiêu."))}</div>`;
+    }
+    const nodes = (dg.nodes || []).map((n, i) => Object.assign({}, n, { idx: i + 1 }));
+    const openSet = new Set(nodes.filter((n) => (n.unlock || 1) <= level).map((n) => n.idx));
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const n of nodes) {
+      const p = n.pos || [0, 0];
+      minX = Math.min(minX, p[0]); maxX = Math.max(maxX, p[0]);
+      minY = Math.min(minY, p[1]); maxY = Math.max(maxY, p[1]);
+    }
+    const spanX = Math.max(1.2, maxX - minX);
+    const spanY = Math.max(1.0, maxY - minY);
+    const padX = 40, padY = 26, W = 420, H = 150;
+    const tx = (x) => padX + ((x - minX) / spanX) * (W - padX * 2);
+    const ty = (y) => H - padY - ((y - minY) / spanY) * (H - padY * 2);
+
+    const linksSvg = (dg.links || []).map((lk) => {
+      const aIdx = (lk.from || lk.a || 1) - 1;
+      const bIdx = (lk.to || lk.b || 1) - 1;
+      const na = nodes[aIdx], nb = nodes[bIdx];
+      if (!na || !nb) return "";
+      const isOpen = (lk.unlock || 1) <= level;
+      const x1 = tx(na.pos[0]), y1 = ty(na.pos[1]);
+      const x2 = tx(nb.pos[0]), y2 = ty(nb.pos[1]);
+      const isFeed = lk.kind === "feed";
+      const col = isOpen ? (isFeed ? "#d9a85a" : "#629ac5") : "rgba(140,120,100,0.28)";
+      return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="${isOpen ? 2 : 1}" ${isFeed ? "" : 'stroke-dasharray="4 3"'}/>`;
+    }).join("");
+
+    const nodesSvg = nodes.map((n) => {
+      const x = tx(n.pos[0]), y = ty(n.pos[1]);
+      const isOpen = openSet.has(n.idx);
+      const col = !isOpen ? "#5a4d42" : (n.polarity === "+" ? "#5ea987" : (n.polarity === "-" ? "#c75d4d" : "#d9a85a"));
+      return `<g>
+        <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${isOpen ? 12 : 9}" fill="${isOpen ? "rgba(26,20,16,0.92)" : "rgba(26,20,16,0.45)"}" stroke="${col}" stroke-width="${isOpen ? 2 : 1.2}"/>
+        <text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="middle" font-family="Consolas,monospace" font-size="11" font-weight="700" fill="${col}">${esc(n.polarity || "+")}</text>
+      </g>`;
+    }).join("");
+
+    return `<svg viewBox="0 0 ${W} ${H}" aria-label="${esc(bi(dg.name))}">${linksSvg}${nodesSvg}</svg>`;
+  }
+
+  function renderTabArts(host) {
+    const b = UI.build;
+    const r = UI.calc;
+    const qA = S.norm(UI.artSearch);
+    const slottedIds = new Set(b.arts.map((a) => a.id));
+    const filteredArts = catalog.artsList.filter((a) => {
+      if (UI.artElFilter && a.element !== UI.artElFilter) return false;
+      if (UI.artRoleFilter && a.role !== UI.artRoleFilter) return false;
+      if (!qA) return true;
+      return S.norm(`${bi(a.name)} ${a.id} ${(a.tags || []).join(" ")} ${a.rule || ""}`).includes(qA);
+    }).slice(0, 60);
+
+    const artCalcById = new Map(r.arts.map((a) => [a.id, a]));
+    const curDg = b.diagram && b.diagram.id ? catalog.diagramsById.get(b.diagram.id) : null;
+
+    host.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="pob-card">
+          <div class="pob-card-head">
+            <div class="pob-card-title">${esc(t("Slotted Combat Arts", "Chiêu Thức Đang Gắn"))} <span class="badge">${b.arts.filter((x) => x.enabled).length} / ${r.character.maxArtSlots}</span></div>
+            <div style="display:flex;gap:6px">
+              <button type="button" class="btn btn-xs btn-brass" id="btnAutoArts">${esc(t("Sync Auto Arts", "Tự Động Gắn Từ Công Pháp & Đồ"))}</button>
+              <button type="button" class="btn btn-xs" id="btnClearArts">${esc(t("Clear", "Xóa Hết"))}</button>
+            </div>
+          </div>
+          <div class="pob-table-wrap">
+            <table class="pob-table">
+              <thead>
+                <tr>
+                  <th></th>
+                  <th>${esc(t("Combat Art", "Chiêu Thức"))}</th>
+                  <th class="num-col" title="${esc(t("Combat Art Power Coefficient", "Hệ Số Sát Thương Chiêu Thức"))}">${esc(t("Art Coeff.", "Hệ Số Chiêu"))}</th>
+                  <th class="num-col">CD</th>
+                  <th class="num-col">${esc(t("Avg Hit", "TB Đòn"))}</th>
+                  <th class="num-col">DPS</th>
+                  <th class="num-col">Qi/s</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                ${b.arts.length ? b.arts.map((entry, idx) => {
+                  const def = catalog.artsById.get(entry.id);
+                  const ac = artCalcById.get(entry.id);
+                  const isPri = b.primaryArtId === entry.id;
+                  const em = def && def.element ? S.ELEMENT_META[def.element] : null;
+                  return `<tr>
+                    <td style="white-space:nowrap">
+                      <input type="checkbox" data-art-en="${idx}"${entry.enabled ? " checked" : ""} style="accent-color:var(--brass)">
+                      <button type="button" class="btn btn-xs btn-ghost" data-art-pri="${esc(entry.id)}" title="${esc(t("Set Primary Art", "Đặt làm Chiêu Chủ Lực"))}" style="color:${isPri ? "var(--brass)" : "var(--text-dim)"}">${isPri ? "★" : "☆"}</button>
+                    </td>
+                    <td>
+                      <div style="display:flex;align-items:center;gap:7px">
+                        ${def && def.icon ? `<img class="item-icon-xs" loading="lazy" src="${esc(S.mediaUrl(def.icon))}" alt="">` : ""}
+                        <div>
+                          <div style="font-weight:600">${esc(def ? bi(def.name, entry.id) : entry.id)}</div>
+                          <div style="font-size:10.5px;color:var(--text-dim)">
+                            ${em ? `<span style="color:${em.color}">${esc(em.han)} ${esc(S.lang() === "vi" ? em.vi : em.en)}</span>` : "Phys"}
+                            ${ac && ac.nodeBonus ? ` · <span style="color:var(--jade)">${esc(ac.nodeBonus)}</span>` : ""}
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="num-col">${def ? fmtDec(def.c_art || 0, 2) : "—"}</td>
+                    <td class="num-col">${ac ? fmtDec(ac.effCd, 2) + "s" : "—"}</td>
+                    <td class="num-col">${ac ? esc(fmtCompact(ac.effAvgHit)) : "—"}</td>
+                    <td class="num-col" style="color:var(--brass);font-weight:700">${ac ? esc(fmtCompact(ac.dps + ac.dotDps)) : "0"}</td>
+                    <td class="num-col" style="color:var(--azure)">${ac ? fmtDec(ac.qiPerSec, 1) : "0"}</td>
+                    <td><button type="button" class="btn btn-xs btn-ghost" data-art-rm="${idx}">&times;</button></td>
+                  </tr>`;
+                }).join("") : `<tr><td colspan="8" style="text-align:center;color:var(--text-dim);padding:16px">${esc(t("No arts slotted (evaluating Realm Typical fallback kit). Pick any art below!", "Chưa gắn chiêu (đang tính theo bộ mẫu cảnh giới). Chọn chiêu bên dưới!"))}</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="pob-card">
+            <div class="pob-card-head">
+              <div class="pob-card-title">${esc(t("Add Combat Art (619)", "Kho Chiêu Thức (619)"))}</div>
+              <span class="pob-card-sub">${esc(t("Hover for live DPS diff", "Di chuột xem chênh lệch DPS"))}</span>
+            </div>
+            <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap">
+              <input id="artSearchInput" class="pob-input" type="text" value="${esc(UI.artSearch)}" placeholder="${esc(t("Search arts, tags...", "Tìm chiêu, thẻ..."))}" style="flex:1 1 140px">
+              <select id="artElFilter" class="pob-select">
+                <option value="">${esc(t("All Elements", "Mọi Hành"))}</option>
+                ${Object.values(S.ELEMENT_META).map((em) => `<option value="${em.id}"${UI.artElFilter === em.id ? " selected" : ""}>${esc(em.han)} ${esc(S.lang() === "vi" ? em.vi : em.en)}</option>`).join("")}
+              </select>
+              <select id="artRoleFilter" class="pob-select">
+                <option value="">${esc(t("All Roles", "Mọi Loại"))}</option>
+                ${["attack", "ward", "heal", "stance", "curse", "utility"].map((rl) => `<option value="${rl}"${UI.artRoleFilter === rl ? " selected" : ""}>${esc(formatArtRole(rl))}</option>`).join("")}
+              </select>
+            </div>
+            <div class="picker-list" id="artCatalogList">
+              ${filteredArts.map((a) => {
+                const em = a.element ? S.ELEMENT_META[a.element] : null;
+                const has = slottedIds.has(a.id);
+                const tagsStr = (a.tags || []).slice(0, 3).map(formatKeyLabel).join(", ");
+                return `<div class="picker-row${has ? " is-active" : ""}" data-pick-art="${esc(a.id)}">
+                  <div class="picker-main">
+                    ${a.icon ? `<img class="item-icon-xs" loading="lazy" src="${esc(S.mediaUrl(a.icon))}" alt="">` : ""}
+                    <div style="min-width:0">
+                      <div class="picker-title">${esc(bi(a.name, a.id))}</div>
+                      <div class="picker-sub">
+                        ${em ? `<span style="color:${em.color}">${esc(em.han)}</span> ` : ""}${esc(t("Coeff.", "Hệ số"))} ${fmtDec(a.c_art || 0, 2)}× · CD ${fmtDec(a.cooldown || 3, 1)}s${tagsStr ? ` · ${esc(tagsStr)}` : ""}
+                      </div>
+                    </div>
+                  </div>
+                  <span class="badge">${has ? "✓" : "+"}</span>
+                </div>`;
+              }).join("")}
+            </div>
+          </div>
+
+          <div class="pob-card">
+            <div class="pob-card-head">
+              <div class="pob-card-title">${esc(t("Combat Formation Diagram (50)", "Chiến Trận Đồ (50)"))}</div>
+              ${r.diagram ? `<span class="badge">S = ×${fmtDec(r.diagram.S, 2)} · -${fmtDec(r.diagram.reserved * 100, 1)}% Qi</span>` : ""}
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap">
+              <select id="diagSelect" class="pob-select" style="flex:1">
+                <option value="">${esc(t("None (Plain Art Slots)", "Không dùng Trận Đồ"))}</option>
+                ${catalog.diagramsList.map((dg) => `<option value="${esc(dg.id)}"${b.diagram.id === dg.id ? " selected" : ""}>[G${dg.grade}] ${esc(bi(dg.name, dg.id))}</option>`).join("")}
+              </select>
+              ${curDg ? `<label style="display:flex;align-items:center;gap:6px;font-size:12px"><span>Lv</span><input id="diagLevel" class="pob-input tabular" type="number" min="1" max="${curDg.max_level || 3}" value="${b.diagram.level || 1}" style="width:52px"></label>` : ""}
+            </div>
+            <div class="diagram-svg-box">${renderDiagramSvg(curDg, b.diagram.level || 1)}</div>
+            ${curDg ? `
+              <div style="font-size:11.5px;color:var(--text-muted);margin-top:8px">${esc(curDg.idea || "")}</div>
+              <div class="stat-kv-list" style="margin-top:6px">
+                ${(r.diagram ? r.diagram.openNodes : []).map((nd, i) => `
+                  <div class="stat-kv">
+                    <span class="stat-kv-k">${esc(t("Slot", "Ô"))} ${i + 1} (${esc(nd.polarity)})</span>
+                    <span class="stat-kv-v">${nd.rule && nd.rule.key ? `${esc(formatStatKey(nd.rule.key))} ${nd.rule.value >= 0 ? "+" : ""}${fmtDec(nd.polarity === "-" ? nd.rule.value * r.diagram.share : nd.rule.value * r.diagram.S * r.diagram.share, 1)}%` : esc(formatKeyLabel(nd.rule?.type || "") || "—")}</span>
+                  </div>
+                `).join("")}
+              </div>
+            ` : ""}
+          </div>
+        </div>
+      </div>
+    `;
+
+    // Wire events
+    host.querySelector("#btnAutoArts").addEventListener("click", () => {
+      UI.build.arts = PE.autoCollectArts(UI.build, catalog);
+      if (UI.build.arts.length) UI.build.primaryArtId = UI.build.arts[0].id;
+      recomputeAndRender();
+    });
+    host.querySelector("#btnClearArts").addEventListener("click", () => {
+      UI.build.arts = [];
+      UI.build.primaryArtId = "";
+      recomputeAndRender();
+    });
+    host.querySelectorAll("[data-art-en]").forEach((cb) => {
+      cb.addEventListener("change", () => {
+        UI.build.arts[Number(cb.dataset.artEn)].enabled = cb.checked;
+        recomputeAndRender();
+      });
+    });
+    host.querySelectorAll("[data-art-pri]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        UI.build.primaryArtId = btn.dataset.artPri;
+        recomputeAndRender();
+      });
+    });
+    host.querySelectorAll("[data-art-rm]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        UI.build.arts.splice(Number(btn.dataset.artRm), 1);
+        recomputeAndRender();
+      });
+    });
+    const aSearch = host.querySelector("#artSearchInput");
+    aSearch.addEventListener("input", () => {
+      UI.artSearch = aSearch.value;
+      renderActiveTab();
+      const el = document.getElementById("artSearchInput");
+      if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    });
+    host.querySelector("#artElFilter").addEventListener("change", (e) => { UI.artElFilter = e.target.value; renderActiveTab(); });
+    host.querySelector("#artRoleFilter").addEventListener("change", (e) => { UI.artRoleFilter = e.target.value; renderActiveTab(); });
+    host.querySelectorAll("[data-pick-art]").forEach((row) => {
+      const aid = row.dataset.pickArt;
+      row.addEventListener("mouseenter", () => {
+        const cand = cloneBuild();
+        const idx = cand.arts.findIndex((x) => x.id === aid);
+        if (idx >= 0) cand.arts.splice(idx, 1);
+        else cand.arts.push({ id: aid, enabled: true });
+        showHoverDiff(row.querySelector(".picker-title").textContent, cand);
+      });
+      row.addEventListener("mouseleave", clearHoverDiff);
+      row.addEventListener("click", () => {
+        const idx = UI.build.arts.findIndex((x) => x.id === aid);
+        if (idx >= 0) UI.build.arts.splice(idx, 1);
+        else {
+          UI.build.arts.push({ id: aid, enabled: true });
+          if (!UI.build.primaryArtId) UI.build.primaryArtId = aid;
+        }
+        recomputeAndRender();
+      });
+    });
+    host.querySelector("#diagSelect").addEventListener("change", (e) => {
+      UI.build.diagram.id = e.target.value;
+      UI.build.diagram.level = 1;
+      recomputeAndRender();
+    });
+    const dLv = host.querySelector("#diagLevel");
+    if (dLv) {
+      dLv.addEventListener("change", () => {
+        UI.build.diagram.level = Math.max(1, Number(dLv.value) || 1);
+        recomputeAndRender();
+      });
+    }
+  }
+
+  /* ========================================================================
+   * TAB 3: EQUIPMENT & SETS (Paperdoll + 661 Named Relics + Custom Crafter)
+   * ======================================================================== */
+  function renderTabGear(host) {
+    const b = UI.build;
+    const r = UI.calc;
+    const RULES = catalog.P.rules;
+    const allResolved = [...r.gear.used, ...r.gear.overflow];
+
+    const slotDefs = [
+      { key: "weapon", labelEn: "Weapon", labelVi: "Vũ Khí", role: "weapon", idx: 0 },
+      { key: "armour", labelEn: "Armour / Robe", labelVi: "Pháp Y / Giáp", role: "body_gear", idx: 0 },
+      { key: "ring:0", labelEn: "Ring 1", labelVi: "Nhẫn 1", role: "ring", idx: 0 },
+      { key: "ring:1", labelEn: "Ring 2", labelVi: "Nhẫn 2", role: "ring", idx: 1 },
+      { key: "necklace", labelEn: "Necklace / Jade", labelVi: "Ngọc Bội", role: "necklace", idx: 0 }
+    ];
+
+    function itemForBaseSlot(sdef) {
+      const slotName = sdef.key.split(":")[0];
+      const matching = allResolved.filter((g) => g.assignedSlot === slotName);
+      return matching[sdef.idx] || null;
+    }
+
+    const extraItems = allResolved.filter((g) => g.assignedSlot === "extra" || g.assignedSlot === "overflow");
+    const qG = S.norm(UI.gearSearch);
+    const filteredNamed = catalog.namedList.filter((it) => {
+      if (UI.gearRoleFilter && it.role !== UI.gearRoleFilter) return false;
+      if (UI.gearElFilter && it.element !== UI.gearElFilter) return false;
+      if (!qG) return true;
+      return S.norm(`${bi(it.name)} ${it.id} ${it.base} ${it.family || ""}`).includes(qG);
+    }).slice(0, 60);
+
+    function equipItemForSlot(cand, itemSpec) {
+      const targetSlot = UI.selectedGearSlot.split(":")[0];
+      if (targetSlot !== "extra") {
+        // Replace existing piece in that base slot if any
+        const sdef = slotDefs.find((x) => x.key === UI.selectedGearSlot);
+        const existing = sdef ? itemForBaseSlot(sdef) : null;
+        if (existing) {
+          cand.gear.splice(existing.idx, 1, Object.assign({}, itemSpec, { slot: targetSlot }));
+          return;
+        }
+        cand.gear.push(Object.assign({}, itemSpec, { slot: targetSlot }));
+      } else {
+        cand.gear.push(Object.assign({}, itemSpec, { slot: "extra" }));
+      }
+    }
+
+    host.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="pob-card">
+          <div class="pob-card-head">
+            <div class="pob-card-title">${esc(t("Equipped Artifacts & Paperdoll", "Trang Bị Pháp Bảo"))}</div>
+            <span class="pob-card-sub tabular">
+              ${esc(t("Extra Slots", "Ô Phụ"))}: <strong>${r.gear.extraUsed}/${r.gear.extraLimit}</strong>
+              · ${esc(t("Next at Thần Thức", "Ô kế tại Thần Thức"))} ${Math.round(r.character.nextSlotThanThuc)}
+              · L3 = +${fmtDec(r.layers.L3, 1)}
+            </span>
+          </div>
+
+          <div class="paperdoll-grid">
+            ${slotDefs.map((sd) => {
+              const it = itemForBaseSlot(sd);
+              const sel = UI.selectedGearSlot === sd.key;
+              const nd = it && it.kind === "named" ? catalog.namedById.get(it.id) : null;
+              const icon = nd ? nd.icon : (it && catalog.basesById.get(it.base)?.icon);
+              return `<div class="gear-slot${sel ? " selected" : ""}" data-select-slot="${sd.key}">
+                <div class="gear-slot-top">
+                  <span>${esc(t(sd.labelEn, sd.labelVi))}</span>
+                  ${it ? `<button type="button" class="btn btn-xs btn-ghost" data-unequip="${it.idx}" title="Remove">&times;</button>` : ""}
+                </div>
+                ${it ? `
+                  <div class="gear-item-row">
+                    ${icon ? `<img class="item-icon-sm" loading="lazy" src="${esc(S.mediaUrl(icon))}" alt="">` : ""}
+                    <div style="min-width:0">
+                      <div class="picker-title">${esc(nd ? bi(nd.name, it.name) : it.name)}</div>
+                      <div class="picker-sub tabular">ATK ${esc(fmtCompact(it.effectiveAttack))} · DEF ${esc(fmtCompact(it.effectiveDefense))}</div>
+                    </div>
+                  </div>
+                ` : `<div style="font-size:11.5px;color:var(--text-dim);padding:6px 0">${esc(t("Empty — click to equip", "Trống — nhấn để chọn"))}</div>`}
+              </div>`;
+            }).join("")}
+
+            ${extraItems.map((it, ei) => {
+              const nd = it.kind === "named" ? catalog.namedById.get(it.id) : null;
+              const icon = nd ? nd.icon : (catalog.basesById.get(it.base)?.icon);
+              const isOver = !it.active;
+              return `<div class="gear-slot${isOver ? " overflow" : ""}" data-select-slot="extra">
+                <div class="gear-slot-top">
+                  <span>${esc(isOver ? t("OVERFLOW (Inactive)", "QUÁ TẢI (Không kích)") : `${t("Extra Slot", "Ô Phụ")} #${ei + 1}`)}</span>
+                  <button type="button" class="btn btn-xs btn-ghost" data-unequip="${it.idx}">&times;</button>
+                </div>
+                <div class="gear-item-row">
+                  ${icon ? `<img class="item-icon-sm" loading="lazy" src="${esc(S.mediaUrl(icon))}" alt="">` : ""}
+                  <div style="min-width:0">
+                    <div class="picker-title">${esc(nd ? bi(nd.name, it.name) : it.name)}</div>
+                    <div class="picker-sub tabular">ATK ${esc(fmtCompact(it.effectiveAttack))} · DEF ${esc(fmtCompact(it.effectiveDefense))}</div>
+                  </div>
+                </div>
+              </div>`;
+            }).join("")}
+
+            <div class="gear-slot${UI.selectedGearSlot === "extra" ? " selected" : ""}" data-select-slot="extra" style="border-style:dashed;justify-content:center;align-items:center;min-height:76px">
+              <div style="font-weight:600;color:var(--brass)">+ ${esc(t("Add Extra Artifact", "Thêm Pháp Bảo Ô Phụ"))}</div>
+              <div style="font-size:11px;color:var(--text-dim)">${r.gear.extraUsed}/${r.gear.extraLimit} ${esc(t("used", "đang dùng"))}</div>
+            </div>
+          </div>
+        </div>
+
+        ${r.gear.activeSets.length ? `
+          <div class="pob-card">
+            <div class="pob-card-head">
+              <div class="pob-card-title">${esc(t("Detected Equipment Sets", "Bộ Trang Bị Phát Hiện"))}</div>
+              <span class="pob-card-sub">${r.gear.activeSets.filter((s) => s.equippedCount >= 2).length} ${esc(t("active", "đang kích hoạt"))}</span>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              ${r.gear.activeSets.map((st) => `
+                <div style="background:var(--panel);border:1px solid ${st.equippedCount >= 2 ? "var(--brass-border)" : "var(--border)"};border-radius:7px;padding:8px 10px">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                    <strong style="color:var(--brass)">${esc(bi(st.name, st.id))}</strong>
+                    <span class="badge ${st.equippedCount >= st.totalPieces ? "status-live" : ""}">${st.equippedCount}/${st.totalPieces}</span>
+                  </div>
+                  <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px">
+                    ${st.pieces.map((pc) => {
+                      const pid = typeof pc === "string" ? pc : pc.id;
+                      const worn = st.equippedIds.includes(pid);
+                      const pName = typeof pc === "string" ? pid : bi(pc.name, pid);
+                      return worn
+                        ? `<span class="badge status-live">✓ ${esc(pName)}</span>`
+                        : `<button type="button" class="btn btn-xs" data-equip-set-piece="${esc(pid)}">+ ${esc(pName)}</button>`;
+                    }).join("")}
+                  </div>
+                  <div style="margin-top:6px;display:flex;flex-direction:column;gap:3px;font-size:11.5px">
+                    ${st.bonuses.map((bn) => `
+                      <div style="color:${bn.unlocked ? "var(--jade)" : "var(--text-dim)"}">
+                        <strong>(${bn.pieces}/${st.totalPieces})</strong>
+                        ${(bn.modifiers || []).map((m) => `${esc(formatStatKey(m.key))} ${m.value >= 0 ? "+" : ""}${m.value}`).join(", ")}
+                        ${bn.effect ? ` · ★ ${esc(typeof bn.effect === "string" ? bn.effect : bi(bn.effect.name))}` : ""}
+                      </div>
+                    `).join("")}
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        ` : ""}
+
+        <div class="pob-card">
+          <div class="pob-card-head">
+            <div class="pob-card-title">
+              ${esc(t("Equip into:", "Trang bị vào:"))} <span class="badge">${esc(formatSlotLabel(UI.selectedGearSlot))}</span>
+            </div>
+            <div class="segmented">
+              <button type="button" class="${UI.gearPickerMode === "named" ? "active" : ""}" data-gmode="named">${esc(t("661 Named Relics", "661 Pháp Bảo Danh Phẩm"))}</button>
+              <button type="button" class="${UI.gearPickerMode === "custom" ? "active" : ""}" data-gmode="custom">${esc(t("Craft Custom Artifact", "Luyện Pháp Bảo Tùy Chỉnh"))}</button>
+            </div>
+          </div>
+
+          ${UI.gearPickerMode === "named" ? `
+            <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap">
+              <input id="gearSearchInput" class="pob-input" type="text" value="${esc(UI.gearSearch)}" placeholder="${esc(t("Search named relics, sets, bases...", "Tìm pháp bảo, bộ, loại..."))}" style="flex:1 1 180px">
+              <select id="gearRoleFilter" class="pob-select">
+                <option value="">${esc(t("All Roles", "Mọi Loại"))}</option>
+                ${["weapon", "body_gear", "ward_gear", "ring", "necklace", "utility"].map((rl) => `<option value="${rl}"${UI.gearRoleFilter === rl ? " selected" : ""}>${esc(formatGearRole(rl))}</option>`).join("")}
+              </select>
+              <select id="gearElFilter" class="pob-select">
+                <option value="">${esc(t("All Elements", "Mọi Hành"))}</option>
+                ${Object.values(S.ELEMENT_META).map((em) => `<option value="${em.id}"${UI.gearElFilter === em.id ? " selected" : ""}>${esc(em.han)} ${esc(S.lang() === "vi" ? em.vi : em.en)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="picker-list" id="namedRelicList">
+              ${filteredNamed.map((it) => {
+                const em = it.element ? S.ELEMENT_META[it.element] : null;
+                const sets = catalog.pieceToSets.get(it.id) || [];
+                const modPreview = (it.modifiers || []).slice(0, 3).map((m) => `${formatStatKey(m.key)} ${m.value > 0 ? "+" : ""}${m.value}`).join(" · ");
+                const baseDef = it.base ? catalog.basesById.get(it.base) : null;
+                const roleOrBase = it.role ? formatGearRole(it.role) : (baseDef ? bi(baseDef.name, formatKeyLabel(it.base)) : formatKeyLabel(it.base));
+                return `<div class="picker-row" data-pick-named="${esc(it.id)}">
+                  <div class="picker-main">
+                    ${it.icon ? `<img class="item-icon-sm" loading="lazy" src="${esc(S.mediaUrl(it.icon))}" alt="">` : ""}
+                    <div style="min-width:0">
+                      <div class="picker-title">
+                        ${esc(bi(it.name, it.id))}
+                        <span class="badge grade-${it.grade || 0}" style="margin-left:4px;font-size:10px">G${it.grade || 0}</span>
+                        ${sets.length ? `<span class="badge" style="font-size:10px;color:var(--brass)">${esc(t("Set", "Bộ"))}</span>` : ""}
+                      </div>
+                      <div class="picker-sub">
+                        ${em ? `<span style="color:${em.color}">${esc(em.han)}</span> ` : ""}${esc(roleOrBase)}${modPreview ? ` · ${esc(modPreview)}` : ""}
+                      </div>
+                    </div>
+                  </div>
+                  <span class="btn btn-xs">${esc(t("Equip", "Đeo"))}</span>
+                </div>`;
+              }).join("")}
+            </div>
+          ` : `
+            <div class="two-col" id="customCraftBox">
+              <div style="display:flex;flex-direction:column;gap:8px">
+                <label class="cfg-row"><span>${esc(t("Item Name", "Tên Pháp Bảo"))}</span><input id="ccName" class="pob-input" value="${esc(UI.customDraft.name)}" style="width:62%"></label>
+                <label class="cfg-row"><span>${esc(t("Base Type (22)", "Phôi (22 loại)"))}</span>
+                  <select id="ccBase" class="pob-select" style="width:62%">
+                    ${catalog.basesList.map((bs) => `<option value="${esc(bs.id)}"${UI.customDraft.base === bs.id ? " selected" : ""}>${esc(bs.name)} (ATK ${bs.attack} / DEF ${bs.defense})</option>`).join("")}
+                  </select>
+                </label>
+                <label class="cfg-row"><span>${esc(t("Realm Tier", "Phẩm Cấp Cảnh Giới"))}</span>
+                  <select id="ccTier" class="pob-select" style="width:62%">
+                    ${RULES.artifacts.tiers.map((tr, ti) => `<option value="${ti}"${UI.customDraft.tier === ti ? " selected" : ""}>T${ti} · ${esc(tr.name)} (×${tr.power_scale})</option>`).join("")}
+                  </select>
+                </label>
+                <label class="cfg-row"><span>${esc(t("Quality Grade", "Phẩm Chất"))}</span>
+                  <select id="ccGrade" class="pob-select" style="width:62%">
+                    ${RULES.artifacts.grades.map((gr, gi) => `<option value="${gi}"${UI.customDraft.grade === gi ? " selected" : ""}>G${gi} · ${esc(gr.name)} (×${gr.power_mult})</option>`).join("")}
+                  </select>
+                </label>
+                <label class="cfg-row"><span>${esc(t("Element", "Ngũ Hành"))}</span>
+                  <select id="ccElement" class="pob-select" style="width:62%">
+                    <option value="">${esc(t("None", "Vô Hành"))}</option>
+                    ${PE.BASE_ELEMENTS.map((eid) => `<option value="${eid}"${UI.customDraft.element === eid ? " selected" : ""}>${esc(S.elementName(eid))}</option>`).join("")}
+                  </select>
+                </label>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:8px">
+                <div style="font-size:12px;font-weight:600;color:var(--brass)">${esc(t("Rolled Affixes (up to 4)", "Từ Tố Luyện Chế (tối đa 4)"))}</div>
+                ${UI.customDraft.affixes.map((af, ai) => `
+                  <div style="display:flex;gap:6px;align-items:center">
+                    <select class="pob-select" data-af-stat="${ai}" style="flex:1">
+                      ${RULES.artifacts.affixes.map((ad) => `<option value="${esc(ad.stat)}"${af.stat === ad.stat ? " selected" : ""}>${esc(ad.word || ad.id)} (${esc(formatStatKey(ad.stat))})</option>`).join("")}
+                    </select>
+                    <input class="pob-input tabular" type="number" step="1" value="${af.value}" data-af-val="${ai}" style="width:68px">
+                    <button type="button" class="btn btn-xs btn-ghost" data-af-rm="${ai}">&times;</button>
+                  </div>
+                `).join("")}
+                <div style="display:flex;gap:8px;margin-top:4px">
+                  ${UI.customDraft.affixes.length < 4 ? `<button type="button" class="btn btn-xs" id="btnAddAffix">+ ${esc(t("Add Affix", "Thêm Từ Tố"))}</button>` : ""}
+                  <button type="button" class="btn btn-sm btn-brass" id="btnCraftEquip">${esc(t("Craft & Equip", "Luyện & Trang Bị"))}</button>
+                </div>
+              </div>
+            </div>
+          `}
+        </div>
+      </div>
+    `;
+
+    // Wire events
+    host.querySelectorAll("[data-select-slot]").forEach((el) => {
+      el.addEventListener("click", (e) => {
+        if (e.target.closest("[data-unequip]")) return;
+        UI.selectedGearSlot = el.dataset.selectSlot;
+        const sdef = slotDefs.find((x) => x.key === UI.selectedGearSlot);
+        UI.gearRoleFilter = sdef ? sdef.role : "";
+        renderActiveTab();
+      });
+    });
+    host.querySelectorAll("[data-unequip]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        UI.build.gear.splice(Number(btn.dataset.unequip), 1);
+        recomputeAndRender();
+      });
+    });
+    host.querySelectorAll("[data-equip-set-piece]").forEach((btn) => {
+      const pid = btn.dataset.equipSetPiece;
+      btn.addEventListener("mouseenter", () => {
+        const cand = cloneBuild();
+        cand.gear.push({ kind: "named", id: pid });
+        showHoverDiff(btn.textContent, cand);
+      });
+      btn.addEventListener("mouseleave", clearHoverDiff);
+      btn.addEventListener("click", () => {
+        UI.build.gear.push({ kind: "named", id: pid });
+        recomputeAndRender();
+      });
+    });
+    host.querySelectorAll("[data-gmode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        UI.gearPickerMode = btn.dataset.gmode;
+        renderActiveTab();
+      });
+    });
+
+    if (UI.gearPickerMode === "named") {
+      const gSearch = host.querySelector("#gearSearchInput");
+      gSearch.addEventListener("input", () => {
+        UI.gearSearch = gSearch.value;
+        renderActiveTab();
+        const el = document.getElementById("gearSearchInput");
+        if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+      });
+      host.querySelector("#gearRoleFilter").addEventListener("change", (e) => { UI.gearRoleFilter = e.target.value; renderActiveTab(); });
+      host.querySelector("#gearElFilter").addEventListener("change", (e) => { UI.gearElFilter = e.target.value; renderActiveTab(); });
+      host.querySelectorAll("[data-pick-named]").forEach((row) => {
+        const iid = row.dataset.pickNamed;
+        row.addEventListener("mouseenter", () => {
+          const cand = cloneBuild();
+          equipItemForSlot(cand, { kind: "named", id: iid });
+          showHoverDiff(row.querySelector(".picker-title").textContent, cand);
+        });
+        row.addEventListener("mouseleave", clearHoverDiff);
+        row.addEventListener("click", () => {
+          equipItemForSlot(UI.build, { kind: "named", id: iid });
+          recomputeAndRender();
+        });
+      });
+    } else {
+      const syncDraft = () => {
+        UI.customDraft.name = host.querySelector("#ccName").value;
+        UI.customDraft.base = host.querySelector("#ccBase").value;
+        UI.customDraft.tier = Number(host.querySelector("#ccTier").value);
+        UI.customDraft.grade = Number(host.querySelector("#ccGrade").value);
+        UI.customDraft.element = host.querySelector("#ccElement").value;
+      };
+      ["#ccName", "#ccBase", "#ccTier", "#ccGrade", "#ccElement"].forEach((sel) => {
+        host.querySelector(sel).addEventListener("change", syncDraft);
+      });
+      host.querySelectorAll("[data-af-stat]").forEach((sel) => {
+        sel.addEventListener("change", () => { UI.customDraft.affixes[Number(sel.dataset.afStat)].stat = sel.value; });
+      });
+      host.querySelectorAll("[data-af-val]").forEach((inp) => {
+        inp.addEventListener("change", () => { UI.customDraft.affixes[Number(inp.dataset.afVal)].value = Number(inp.value) || 0; });
+      });
+      host.querySelectorAll("[data-af-rm]").forEach((btn) => {
+        btn.addEventListener("click", () => { UI.customDraft.affixes.splice(Number(btn.dataset.afRm), 1); renderActiveTab(); });
+      });
+      const addAf = host.querySelector("#btnAddAffix");
+      if (addAf) {
+        addAf.addEventListener("click", () => {
+          syncDraft();
+          UI.customDraft.affixes.push({ stat: "khi_huyet_pct", value: 12 });
+          renderActiveTab();
+        });
+      }
+      const craftBtn = host.querySelector("#btnCraftEquip");
+      craftBtn.addEventListener("mouseenter", () => {
+        syncDraft();
+        const cand = cloneBuild();
+        equipItemForSlot(cand, Object.assign({ kind: "custom", id: "custom_" + Date.now() }, JSON.parse(JSON.stringify(UI.customDraft))));
+        showHoverDiff(UI.customDraft.name || UI.customDraft.base, cand);
+      });
+      craftBtn.addEventListener("mouseleave", clearHoverDiff);
+      craftBtn.addEventListener("click", () => {
+        syncDraft();
+        equipItemForSlot(UI.build, Object.assign({ kind: "custom", id: "custom_" + Date.now() }, JSON.parse(JSON.stringify(UI.customDraft))));
+        recomputeAndRender();
+      });
+    }
+  }
+
+  /* ========================================================================
+   * TAB 4: CÔNG PHÁP, TALISMANS & COMPANIONS
+   * ======================================================================== */
+  function renderTabTech(host) {
+    const b = UI.build;
+    const r = UI.calc;
+    const qC = S.norm(UI.cpSearch);
+    const filteredCp = catalog.cpList.filter((cp) => {
+      if (UI.cpKindFilter && cp.tech_kind !== UI.cpKindFilter) return false;
+      if (!qC) return true;
+      return S.norm(`${bi(cp.name)} ${cp.id} ${(cp.elements || []).join(" ")}`).includes(qC);
+    }).slice(0, 60);
+
+    const beast = b.companions.beast;
+    const insect = b.companions.insect;
+
+    host.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="pob-card">
+          <div class="pob-card-head">
+            <div class="pob-card-title">${esc(t("Equipped Công Pháp Manuals", "Công Pháp Đang Tu Luyện"))}</div>
+            <span class="pob-card-sub tabular">${esc(t("Tech Power", "Công Lực"))}: ×${fmtDec(r.character.techPower, 2)} · ${esc(t("Comp. Mult", "Ngộ Tính"))}: ×${fmtDec(r.character.compStrength, 2)}</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            ${r.techDetails.length ? r.techDetails.map((td, idx) => {
+              const def = catalog.cpById.get(td.id);
+              const harmLbl = td.harmony > 1.01 ? t("Generating ×" + td.harmony, "Tương Sinh ×" + td.harmony)
+                : (td.harmony < 0.99 ? t("Overcoming ×" + td.harmony, "Tương Khắc ×" + td.harmony) : t("Neutral ×1.0", "Trung Hòa ×1.0"));
+              return `<div style="background:var(--panel);border:1px solid ${td.usable ? "var(--border)" : "var(--crimson)"};border-radius:7px;padding:9px 11px">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+                  <div style="display:flex;align-items:center;gap:8px">
+                    ${def && def.icon ? `<img class="item-icon-sm" loading="lazy" src="${esc(S.mediaUrl(def.icon))}" alt="">` : ""}
+                    <div>
+                      <div style="font-weight:700">${esc(def ? bi(def.name, td.id) : td.name)} <span class="badge" style="margin-left:4px">${esc(formatCpSlot(td.slot))}</span></div>
+                      <div style="font-size:11px;color:${td.usable ? "var(--text-muted)" : "var(--crimson)"}">
+                        ${td.usable ? `${esc(harmLbl)} · ${esc(t("Bonus scale", "Hệ số thưởng"))} ×${fmtDec(td.scale, 2)}` : esc(t("Root incompatible — grants nothing!", "Linh căn không tương thích!"))}
+                      </div>
+                    </div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <span class="tabular" style="font-size:11.5px">Lv ${td.layer}/${td.maxLayers}</span>
+                    <input class="pob-slider" type="range" min="1" max="${td.maxLayers}" value="${td.layer}" data-cp-layer="${td.slot}:${idx}" style="width:110px">
+                    <button type="button" class="btn btn-xs btn-ghost" data-cp-rm="${td.slot}:${esc(td.id)}">&times;</button>
+                  </div>
+                </div>
+              </div>`;
+            }).join("") : `<div style="font-size:12px;color:var(--text-dim)">${esc(t("No Công Pháp equipped (crude Tech Power 0.5×). Pick a Main & Auxiliary manual below.", "Chưa chọn Công Pháp. Chọn chủ tu & phụ tu bên dưới."))}</div>`}
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="pob-card">
+            <div class="pob-card-head">
+              <div class="pob-card-title">${esc(t("Công Pháp Library (262)", "Tàng Kinh Các (262)"))}</div>
+              <span class="pob-card-sub">${esc(t("Hover for live diff", "Di chuột xem chênh lệch"))}</span>
+            </div>
+            <div style="display:flex;gap:6px;margin-bottom:8px">
+              <input id="cpSearchInput" class="pob-input" type="text" value="${esc(UI.cpSearch)}" placeholder="${esc(t("Search manuals...", "Tìm công pháp..."))}" style="flex:1">
+              <select id="cpKindFilter" class="pob-select">
+                <option value="">${esc(t("All Kinds", "Mọi Loại"))}</option>
+                <option value="main"${UI.cpKindFilter === "main" ? " selected" : ""}>Main (Chủ Tu)</option>
+                <option value="secret"${UI.cpKindFilter === "secret" ? " selected" : ""}>Secret (Bí Pháp)</option>
+                <option value="body"${UI.cpKindFilter === "body" ? " selected" : ""}>Body (Luyện Thể)</option>
+              </select>
+            </div>
+            <div class="picker-list">
+              ${filteredCp.map((cp) => `
+                <div class="picker-row" data-pick-cp="${esc(cp.id)}" data-cp-kind="${esc(cp.tech_kind)}">
+                  <div class="picker-main">
+                    ${cp.icon ? `<img class="item-icon-xs" loading="lazy" src="${esc(S.mediaUrl(cp.icon))}" alt="">` : ""}
+                    <div style="min-width:0">
+                      <div class="picker-title">${esc(bi(cp.name, cp.id))} <span class="badge" style="font-size:10px">T${cp.tier} · ${esc(formatTechKind(cp.tech_kind))}</span></div>
+                      <div class="picker-sub">${(cp.elements || []).map((el) => S.elementName(el)).join(", ") || t("Any", "Mọi Hành")} · ${(cp.bonuses || []).map((x) => `${formatStatKey(x.stat)} +${x.value}`).join(", ")}</div>
+                    </div>
+                  </div>
+                  <span class="btn btn-xs">${cp.tech_kind === "main" ? esc(t("Set Main", "Chủ Tu")) : esc(t("Add Aux", "Phụ Tu"))}</span>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <div class="pob-card">
+              <div class="pob-card-head">
+                <div class="pob-card-title">${esc(t("Spirit Beast Companion", "Linh Thú Đồng Hành"))}</div>
+                ${r.companions.find((c) => c.kind === "beast") ? `<span class="badge status-live">+${esc(fmtCompact(r.companions.find((c) => c.kind === "beast").dps))} DPS</span>` : ""}
+              </div>
+              <div class="cfg-grid">
+                <label class="cfg-row"><span>${esc(t("Beast Family", "Chủng Tộc"))}</span>
+                  <select id="beastFamilySel" class="pob-select" style="width:60%">
+                    <option value="">${esc(t("None", "Không có"))}</option>
+                    ${catalog.beastFamiliesList.map((bf) => `<option value="${esc(bf.id)}"${beast && beast.familyId === bf.id ? " selected" : ""}>${esc(bi(bf.name, bf.id))}</option>`).join("")}
+                  </select>
+                </label>
+                ${beast ? `
+                  <label class="cfg-row"><span>${esc(t("Beast Realm", "Cảnh Giới Linh Thú"))}</span>
+                    <select id="beastRealmSel" class="pob-select" style="width:60%">
+                      ${S.REALM_META.map((rm) => `<option value="${rm.index}"${beast.realm === rm.index ? " selected" : ""}>${esc(S.realmName(rm.index))}</option>`).join("")}
+                    </select>
+                  </label>
+                  <label class="cfg-row"><span>${esc(t("Loyalty", "Trung Thành"))}</span><span class="tabular">${beast.loyalty || 80}</span></label>
+                  <input class="pob-slider" id="beastLoySlider" type="range" min="30" max="100" value="${beast.loyalty || 80}">
+                  <label class="cfg-check"><input type="checkbox" id="beastNatalChk"${beast.isNatal ? " checked" : ""}><span>${esc(t("Natal Bonded Beast (+15% power & speed)", "Bản Mệnh Linh Thú (+15% uy lực & tốc độ)"))}</span></label>
+                ` : ""}
+              </div>
+            </div>
+
+            <div class="pob-card">
+              <div class="pob-card-head">
+                <div class="pob-card-title">${esc(t("Spirit Insect Colony", "Linh Trùng Quần"))}</div>
+                ${r.companions.find((c) => c.kind === "insect") ? `<span class="badge status-live">+${esc(fmtCompact(r.companions.find((c) => c.kind === "insect").dps))} DPS</span>` : ""}
+              </div>
+              <div class="cfg-grid">
+                <label class="cfg-row"><span>${esc(t("Insect Species", "Loài Linh Trùng"))}</span>
+                  <select id="insectSpecSel" class="pob-select" style="width:60%">
+                    <option value="">${esc(t("None", "Không có"))}</option>
+                    ${catalog.insectsList.map((ins) => `<option value="${esc(ins.id)}"${insect && insect.speciesId === ins.id ? " selected" : ""}>${esc(bi(ins.name, ins.id))}</option>`).join("")}
+                  </select>
+                </label>
+                ${insect ? `
+                  <label class="cfg-row"><span>${esc(t("Swarm Size", "Số Lượng Đàn"))}</span><span class="tabular">${fmtNum(insect.count || 60)}</span></label>
+                  <input class="pob-slider" id="insectCntSlider" type="range" min="10" max="1000" step="10" value="${insect.count || 60}">
+                ` : ""}
+              </div>
+            </div>
+
+            <div class="pob-card">
+              <div class="pob-card-head">
+                <div class="pob-card-title">${esc(t("Combat & Fight-Start Talismans", "Phù Lục Chiến Đấu & Chuẩn Bị"))}</div>
+                <span class="pob-card-sub">${(b.talismans || []).length} ${esc(t("active", "đang dùng"))}</span>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:5px">
+                ${catalog.talismansList.filter((tl) => tl.category === "slotted_combat" || tl.category === "fight_prep").map((tl) => {
+                  const on = (b.talismans || []).includes(tl.id);
+                  const catLbl = tl.category === "slotted_combat" ? t("Slotted", "Gắn Ô") : t("Prep", "Chuẩn Bị");
+                  return `<label class="cfg-check" data-tal-hover="${esc(tl.id)}" style="background:var(--panel);border:1px solid ${on ? "var(--brass-dim)" : "var(--border)"};border-radius:6px;padding:6px 8px;align-items:flex-start">
+                    <input type="checkbox" data-tal-toggle="${esc(tl.id)}"${on ? " checked" : ""} style="margin-top:2px">
+                    <span style="flex:1;min-width:0">
+                      <span style="font-weight:600;color:var(--text)">${esc(bi(tl.name, tl.id))}</span>
+                      <span class="badge" style="font-size:9.5px;margin-left:5px">${esc(catLbl)}</span>
+                      <div style="font-size:10.5px;color:var(--text-dim);margin-top:2px">${esc(tl.desc || "")}</div>
+                    </span>
+                  </label>`;
+                }).join("")}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    // Wire events
+    host.querySelectorAll("[data-cp-layer]").forEach((sl) => {
+      sl.addEventListener("input", () => {
+        const [slot, rawIdx] = sl.dataset.cpLayer.split(":");
+        const val = Number(sl.value);
+        if (slot === "main") UI.build.mainTech.layer = val;
+        else if (slot === "second") UI.build.secondTech.layer = val;
+        else {
+          const td = r.techDetails[Number(rawIdx)];
+          const ax = UI.build.auxTechs.find((x) => x.id === td.id);
+          if (ax) ax.layer = val;
+        }
+        recomputeAndRender();
+      });
+    });
+    host.querySelectorAll("[data-cp-rm]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const [slot, id] = btn.dataset.cpRm.split(":");
+        if (slot === "main") UI.build.mainTech = { id: "", layer: 1 };
+        else if (slot === "second") UI.build.secondTech = { id: "", layer: 1 };
+        else UI.build.auxTechs = UI.build.auxTechs.filter((x) => x.id !== id);
+        recomputeAndRender();
+      });
+    });
+    const cpS = host.querySelector("#cpSearchInput");
+    cpS.addEventListener("input", () => {
+      UI.cpSearch = cpS.value;
+      renderActiveTab();
+      const el = document.getElementById("cpSearchInput");
+      if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    });
+    host.querySelector("#cpKindFilter").addEventListener("change", (e) => { UI.cpKindFilter = e.target.value; renderActiveTab(); });
+    host.querySelectorAll("[data-pick-cp]").forEach((row) => {
+      const cid = row.dataset.pickCp;
+      const kind = row.dataset.cpKind;
+      const def = catalog.cpById.get(cid);
+      const applyCp = (target) => {
+        const layer = Math.min(def.layers || 9, Math.max(3, (target.realm + 1) * 3));
+        if (kind === "main") target.mainTech = { id: cid, layer };
+        else {
+          if (!target.auxTechs.some((x) => x.id === cid)) target.auxTechs.push({ id: cid, layer });
+        }
+      };
+      row.addEventListener("mouseenter", () => {
+        const cand = cloneBuild();
+        applyCp(cand);
+        showHoverDiff(row.querySelector(".picker-title").textContent, cand);
+      });
+      row.addEventListener("mouseleave", clearHoverDiff);
+      row.addEventListener("click", () => {
+        applyCp(UI.build);
+        recomputeAndRender();
+      });
+    });
+
+    host.querySelector("#beastFamilySel").addEventListener("change", (e) => {
+      if (!e.target.value) UI.build.companions.beast = null;
+      else UI.build.companions.beast = { familyId: e.target.value, realm: UI.build.realm, stage: UI.build.stage, loyalty: 85, isNatal: false };
+      recomputeAndRender();
+    });
+    if (host.querySelector("#beastRealmSel")) {
+      host.querySelector("#beastRealmSel").addEventListener("change", (e) => { UI.build.companions.beast.realm = Number(e.target.value); recomputeAndRender(); });
+      host.querySelector("#beastLoySlider").addEventListener("input", (e) => { UI.build.companions.beast.loyalty = Number(e.target.value); recomputeAndRender(); });
+      host.querySelector("#beastNatalChk").addEventListener("change", (e) => { UI.build.companions.beast.isNatal = e.target.checked; recomputeAndRender(); });
+    }
+    host.querySelector("#insectSpecSel").addEventListener("change", (e) => {
+      if (!e.target.value) UI.build.companions.insect = null;
+      else UI.build.companions.insect = { speciesId: e.target.value, count: 120 };
+      recomputeAndRender();
+    });
+    if (host.querySelector("#insectCntSlider")) {
+      host.querySelector("#insectCntSlider").addEventListener("input", (e) => { UI.build.companions.insect.count = Number(e.target.value); recomputeAndRender(); });
+    }
+    host.querySelectorAll("[data-tal-hover]").forEach((row) => {
+      const tid = row.dataset.talHover;
+      row.addEventListener("mouseenter", () => {
+        const cand = cloneBuild();
+        if (!Array.isArray(cand.talismans)) cand.talismans = [];
+        const i = cand.talismans.indexOf(tid);
+        if (i >= 0) cand.talismans.splice(i, 1);
+        else cand.talismans.push(tid);
+        const tlDef = catalog.talismansList.find((x) => x.id === tid);
+        showHoverDiff(tlDef ? bi(tlDef.name, tid) : tid, cand);
+      });
+      row.addEventListener("mouseleave", clearHoverDiff);
+    });
+    host.querySelectorAll("[data-tal-toggle]").forEach((chk) => {
+      chk.addEventListener("change", () => {
+        const tid = chk.dataset.talToggle;
+        if (!Array.isArray(UI.build.talismans)) UI.build.talismans = [];
+        if (chk.checked) {
+          if (!UI.build.talismans.includes(tid)) UI.build.talismans.push(tid);
+        } else {
+          UI.build.talismans = UI.build.talismans.filter((x) => x !== tid);
+        }
+        recomputeAndRender();
+      });
+    });
+  }
+
+  /* ========================================================================
+   * TAB 5: ĐẠO ĐỒ & ĐẠO WAY
+   * ======================================================================== */
+  function drawMiniDaoDoCanvas(canvas) {
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const dpr = window.devicePixelRatio || 1;
+    const w = canvas.clientWidth || 440;
+    const h = canvas.clientHeight || 220;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.scale(dpr, dpr);
+
+    const nodes = catalog.daoDo.nodes;
+    const allocSet = new Set(UI.build.daoDo.allocated || []);
+    const bounds = catalog.DD.bounds || { minX: -120, maxX: 120, minY: -120, maxY: 120 };
+    const sx = (w - 24) / Math.max(1, bounds.maxX - bounds.minX);
+    const sy = (h - 24) / Math.max(1, bounds.maxY - bounds.minY);
+    const sc = Math.min(sx, sy);
+    const ox = w / 2 - ((bounds.minX + bounds.maxX) / 2) * sc;
+    const oy = h / 2 - ((bounds.minY + bounds.maxY) / 2) * sc;
+
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = S.theme() === "light" ? "#ebe2d2" : "#120e0b";
+    ctx.fillRect(0, 0, w, h);
+
+    // Draw background constellation silhouette
+    ctx.fillStyle = S.theme() === "light" ? "rgba(120, 95, 65, 0.25)" : "rgba(180, 155, 125, 0.16)";
+    for (let i = 0; i < nodes.length; i += 2) {
+      const x = ox + nodes[i][1] * sc;
+      const y = oy + nodes[i][2] * sc;
+      ctx.fillRect(x, y, 1.3, 1.3);
+    }
+
+    // Draw allocated edges & golden nodes
+    const edges = catalog.DD.edges || [];
+    ctx.strokeStyle = "rgba(217, 168, 90, 0.72)";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (let i = 0; i < edges.length; i += 2) {
+      const a = edges[i], b = edges[i + 1];
+      if (allocSet.has(a) && allocSet.has(b)) {
+        ctx.moveTo(ox + nodes[a][1] * sc, oy + nodes[a][2] * sc);
+        ctx.lineTo(ox + nodes[b][1] * sc, oy + nodes[b][2] * sc);
+      }
+    }
+    ctx.stroke();
+
+    for (const idx of allocSet) {
+      const nd = nodes[idx];
+      if (!nd) continue;
+      const x = ox + nd[1] * sc;
+      const y = oy + nd[2] * sc;
+      const k = nd[3];
+      ctx.beginPath();
+      ctx.arc(x, y, k === catalog.daoDo.kindKs || k === catalog.daoDo.kindCap ? 3.5 : 2.1, 0, Math.PI * 2);
+      ctx.fillStyle = k === catalog.daoDo.kindKs ? "#f0ca82" : (k === catalog.daoDo.kindCap ? "#6ac4b1" : "#d9a85a");
+      ctx.fill();
+    }
+  }
+
+  function renderTabDao(host) {
+    const b = UI.build;
+    const r = UI.calc;
+    const ddBudget = (catalog.daoDo.realms[b.realm] && catalog.daoDo.realms[b.realm].points) || 216;
+    const allocSet = new Set(b.daoDo.allocated || []);
+    const encTree = PE.encodeDaoDoAllocation(b.daoDo.startKey, b.realm, b.daoDo.allocated, catalog);
+    const fullDaoDoHref = S.pageUrl(`dao-do/index.html#alloc=${encodeURIComponent(encTree)}`);
+
+    const qDd = S.norm(UI.ddSearch);
+    const poolIdxs = UI.ddFilterKind === "keystone" ? catalog.daoDo.keystoneIdxs : catalog.daoDo.capIdxs;
+    const ddItems = poolIdxs.map((idx) => {
+      const nd = catalog.daoDo.nodes[idx];
+      const m = catalog.daoDo.meta[String(idx)] || {};
+      const title = m.n || `Node #${nd[0]}`;
+      return { idx, nid: nd[0], title, area: catalog.daoDo.areas[nd[4]] || "exact", active: allocSet.has(idx) };
+    }).filter((x) => !qDd || S.norm(`${x.title} ${x.area} ${x.nid}`).includes(qDd));
+
+    // Active Đạo Way selector
+    if (!UI.activeWayEditId && b.daoWays.length) UI.activeWayEditId = b.daoWays[0].id;
+    const editWayEntry = b.daoWays.find((w) => w.id === UI.activeWayEditId) || b.daoWays[0] || null;
+    const editWayDef = editWayEntry ? catalog.waysById.get(editWayEntry.id) : null;
+    const editWayOpenSet = new Set(editWayEntry ? editWayEntry.nodes : []);
+
+    const qWay = S.norm(UI.waySearch);
+    const waysFiltered = catalog.waysList.filter((w) => {
+      if (!qWay) return true;
+      return S.norm(`${w.name} ${w.title || ""} ${w.id} ${(w.elements || []).join(" ")}`).includes(qWay);
+    }).slice(0, 40);
+
+    const wayCapstones = editWayDef
+      ? editWayDef.nodes.map((nd, idx) => ({ idx, nd })).filter((x) => x.nd[2] === "K" || x.nd[2] === "N").slice(0, 40)
+      : [];
+
+    host.innerHTML = `
+      <div class="two-col">
+        <!-- Đạo Đồ Panel -->
+        <div class="pob-card">
+          <div class="pob-card-head">
+            <div class="pob-card-title">${esc(t("Đạo Đồ Passive Constellation", "Tinh Bàn Đạo Đồ (8.051 Nút)"))}</div>
+            <a class="btn btn-xs btn-brass" href="${esc(fullDaoDoHref)}">${esc(t("Open in Full Đạo Đồ", "Mở Đạo Đồ Đầy Đủ"))} &nearr;</a>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+            <label style="display:flex;align-items:center;gap:6px;font-size:12px">
+              <span style="color:var(--text-muted)">${esc(t("Start Root", "Khởi Điểm"))}:</span>
+              <select id="ddStartSel" class="pob-select">
+                ${catalog.daoDo.starts.map((st) => `<option value="${esc(st.key)}"${b.daoDo.startKey === st.key ? " selected" : ""}>${esc(st.key)}</option>`).join("")}
+              </select>
+            </label>
+            <span class="tabular" style="font-size:12px;color:${r.daoDo.spent > ddBudget ? "var(--crimson)" : "var(--brass)"}">
+              <strong>${r.daoDo.spent}</strong> / ${ddBudget} ${esc(t("pts", "điểm"))}
+            </span>
+          </div>
+          <div class="mini-tree-wrap"><canvas id="miniDaoDoCanvas"></canvas></div>
+
+          <div style="display:flex;gap:6px;margin:9px 0 7px;flex-wrap:wrap">
+            <div class="segmented">
+              <button type="button" class="${UI.ddFilterKind === "keystone" ? "active" : ""}" data-ddkind="keystone">${esc(t("43 Keystones", "43 Đạo Ấn"))}</button>
+              <button type="button" class="${UI.ddFilterKind === "capability" ? "active" : ""}" data-ddkind="capability">${esc(t("25 Capabilities", "25 Năng Lực"))}</button>
+            </div>
+            <input id="ddSearchInput" class="pob-input" type="text" value="${esc(UI.ddSearch)}" placeholder="${esc(t("Filter...", "Lọc..."))}" style="flex:1">
+          </div>
+          <div class="picker-list" style="max-height:270px">
+            ${ddItems.map((it) => `
+              <div class="picker-row${it.active ? " is-active" : ""}" data-dd-toggle="${it.idx}">
+                <div class="picker-main">
+                  <div style="min-width:0">
+                    <div class="picker-title">${esc(it.title)}</div>
+                    <div class="picker-sub">${esc(formatDaoDoArea(it.area))} · #${it.nid}</div>
+                  </div>
+                </div>
+                <span class="badge">${it.active ? "✓" : "+ Path"}</span>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+
+        <!-- Đạo Way Panel -->
+        <div class="pob-card">
+          <div class="pob-card-head">
+            <div class="pob-card-title">${esc(t("Đạo Ways (93 Live Ways)", "Đạo Lộ Tu Hành (93 Đạo)"))}</div>
+            <span class="pob-card-sub">${b.daoWays.length} / 4 ${esc(t("active", "đang chọn"))}</span>
+          </div>
+
+          <div class="chip-list" style="margin-bottom:8px">
+            ${b.daoWays.map((w) => {
+              const wd = catalog.waysById.get(w.id);
+              const isEd = editWayEntry && editWayEntry.id === w.id;
+              return `<span class="chip-tag" style="${isEd ? "border-color:var(--brass);background:var(--brass-soft)" : ""};cursor:pointer" data-edit-way="${esc(w.id)}">
+                <span>${esc(wd ? wd.name : w.id)} (${w.nodes.length})</span>
+                <button type="button" data-rm-way="${esc(w.id)}">&times;</button>
+              </span>`;
+            }).join("")}
+          </div>
+
+          ${editWayDef ? `
+            <div style="background:var(--panel);border:1px solid var(--border);border-radius:7px;padding:9px 10px;margin-bottom:10px">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
+                <strong style="color:var(--brass)">${esc(editWayDef.name)}</strong>
+                <span class="tabular" style="font-size:11.5px">${editWayEntry.nodes.length} / ${editWayDef.nodes.length} ${esc(t("nodes", "nút"))}</span>
+              </div>
+              <label class="cfg-row" style="margin-bottom:4px">
+                <span style="font-size:11.5px;color:var(--text-muted)">${esc(t("Quick Node Budget", "Ngân Sách Nút Nhanh"))}</span>
+                <input class="pob-slider" id="wayBudgetSlider" type="range" min="1" max="${Math.min(80, editWayDef.nodes.length)}" value="${Math.min(80, editWayEntry.nodes.length)}" style="width:58%">
+              </label>
+              <div style="font-size:11px;color:var(--text-dim);margin-bottom:6px">${esc(t("Click any Capstone or Notable below to allocate shortest path (hover for diff):", "Nhấn Đỉnh Điểm / Đại Nút để cộng đường ngắn nhất (di chuột xem chênh lệch):"))}</div>
+              <div class="picker-list" style="max-height:185px">
+                ${wayCapstones.map(({ idx, nd }) => {
+                  const isOpen = editWayOpenSet.has(idx);
+                  const isCap = nd[2] === "K";
+                  const pal = nd[4] >= 0 ? editWayDef.modPalette[nd[4]] : [];
+                  const mStr = (pal || []).slice(0, 2).map((m) => `${formatStatKey(m[0])} ${m[1] > 0 ? "+" : ""}${m[1]}`).join(" · ");
+                  return `<div class="picker-row${isOpen ? " is-active" : ""}" data-way-node="${idx}">
+                    <div class="picker-main">
+                      <div style="min-width:0">
+                        <div class="picker-title">${isCap ? "★ " : ""}${esc(nd[5] || `Node #${idx}`)}</div>
+                        <div class="picker-sub">${esc(isCap ? t("Capstone", "Đỉnh Điểm") : t("Notable", "Đại Nút"))}${mStr ? ` · ${esc(mStr)}` : ""}</div>
+                      </div>
+                    </div>
+                    <span class="badge">${isOpen ? "✓" : "+"}</span>
+                  </div>`;
+                }).join("")}
+              </div>
+            </div>
+          ` : ""}
+
+          <input id="waySearchInput" class="pob-input" type="text" value="${esc(UI.waySearch)}" placeholder="${esc(t("Add another Đạo Way (search 93 ways)...", "Thêm Đạo Lộ (tìm trong 93 Đạo)..."))}" style="width:100%;margin-bottom:7px">
+          <div class="picker-list" style="max-height:170px">
+            ${waysFiltered.map((w) => {
+              const has = b.daoWays.some((x) => x.id === w.id);
+              return `<div class="picker-row${has ? " is-active" : ""}" data-add-way="${esc(w.id)}">
+                <div class="picker-main">
+                  <div style="min-width:0">
+                    <div class="picker-title">${esc(w.name)} <span style="font-size:11px;color:var(--text-muted)">${esc(w.title || "")}</span></div>
+                    <div class="picker-sub">${esc(bi(w.gloss))}</div>
+                  </div>
+                </div>
+                <span class="badge">${has ? "✓" : "+"}</span>
+              </div>`;
+            }).join("")}
+          </div>
+        </div>
+      </div>
+    `;
+
+    drawMiniDaoDoCanvas(document.getElementById("miniDaoDoCanvas"));
+
+    // Wire Đạo Đồ events
+    host.querySelector("#ddStartSel").addEventListener("change", (e) => {
+      const st = catalog.daoDo.startByKey.get(e.target.value);
+      if (st) {
+        UI.build.daoDo = { startKey: st.key, allocated: [st.idx] };
+        recomputeAndRender();
+      }
+    });
+    host.querySelectorAll("[data-ddkind]").forEach((btn) => {
+      btn.addEventListener("click", () => { UI.ddFilterKind = btn.dataset.ddkind; renderActiveTab(); });
+    });
+    const ddS = host.querySelector("#ddSearchInput");
+    ddS.addEventListener("input", () => {
+      UI.ddSearch = ddS.value;
+      renderActiveTab();
+      const el = document.getElementById("ddSearchInput");
+      if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    });
+    host.querySelectorAll("[data-dd-toggle]").forEach((row) => {
+      const idx = Number(row.dataset.ddToggle);
+      const toggleNode = (target) => {
+        const set = new Set(target.daoDo.allocated || []);
+        if (set.has(idx)) {
+          set.delete(idx);
+        } else {
+          const path = PE.bfsDaoDoPath(set, idx, catalog);
+          for (const p of path) set.add(p);
+          set.add(idx);
+        }
+        target.daoDo.allocated = Array.from(set).sort((a, b) => a - b);
+      };
+      row.addEventListener("mouseenter", () => {
+        const cand = cloneBuild();
+        toggleNode(cand);
+        showHoverDiff(row.querySelector(".picker-title").textContent, cand);
+      });
+      row.addEventListener("mouseleave", clearHoverDiff);
+      row.addEventListener("click", () => {
+        toggleNode(UI.build);
+        recomputeAndRender();
+      });
+    });
+
+    // Wire Đạo Way events
+    host.querySelectorAll("[data-edit-way]").forEach((el) => {
+      el.addEventListener("click", (e) => {
+        if (e.target.closest("[data-rm-way]")) return;
+        UI.activeWayEditId = el.dataset.editWay;
+        renderActiveTab();
+      });
+    });
+    host.querySelectorAll("[data-rm-way]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        UI.build.daoWays = UI.build.daoWays.filter((w) => w.id !== btn.dataset.rmWay);
+        if (UI.activeWayEditId === btn.dataset.rmWay) UI.activeWayEditId = UI.build.daoWays[0]?.id || "";
+        recomputeAndRender();
+      });
+    });
+    const wbSl = host.querySelector("#wayBudgetSlider");
+    if (wbSl && editWayDef) {
+      wbSl.addEventListener("input", () => {
+        const entry = UI.build.daoWays.find((w) => w.id === editWayDef.id);
+        if (entry) entry.nodes = PE.pickWayNodesByBudget(editWayDef, Number(wbSl.value), entry.facet || "");
+        recomputeAndRender();
+      });
+    }
+    host.querySelectorAll("[data-way-node]").forEach((row) => {
+      const nIdx = Number(row.dataset.wayNode);
+      const toggleWNode = (target) => {
+        const entry = target.daoWays.find((w) => w.id === editWayDef.id);
+        if (!entry) return;
+        const set = new Set(entry.nodes);
+        if (set.has(nIdx)) set.delete(nIdx);
+        else {
+          for (const p of PE.bfsDaoWayPath(editWayDef, set, nIdx)) set.add(p);
+          set.add(nIdx);
+        }
+        entry.nodes = Array.from(set).sort((a, b) => a - b);
+      };
+      row.addEventListener("mouseenter", () => {
+        const cand = cloneBuild();
+        toggleWNode(cand);
+        showHoverDiff(row.querySelector(".picker-title").textContent, cand);
+      });
+      row.addEventListener("mouseleave", clearHoverDiff);
+      row.addEventListener("click", () => {
+        toggleWNode(UI.build);
+        recomputeAndRender();
+      });
+    });
+    const wS = host.querySelector("#waySearchInput");
+    wS.addEventListener("input", () => {
+      UI.waySearch = wS.value;
+      renderActiveTab();
+      const el = document.getElementById("waySearchInput");
+      if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    });
+    host.querySelectorAll("[data-add-way]").forEach((row) => {
+      const wid = row.dataset.addWay;
+      row.addEventListener("click", () => {
+        if (!UI.build.daoWays.some((w) => w.id === wid) && UI.build.daoWays.length < 4) {
+          const wd = catalog.waysById.get(wid);
+          UI.build.daoWays.push({ id: wid, nodes: PE.pickWayNodesByBudget(wd, 12, ""), facet: "" });
+        }
+        UI.activeWayEditId = wid;
+        recomputeAndRender();
+      });
+    });
+  }
+
+  /* ========================================================================
+   * TAB 6: CALCS (Signature PoB Full Transparent Math Ledger)
+   * ======================================================================== */
+  function renderTabCalcs(host) {
+    const r = UI.calc;
+    const sum = r.summary;
+    const def = r.defence;
+    const inspected = r.arts.find((a) => a.id === UI.calcsArtId) || r.primaryArt || r.arts[0] || null;
+    if (inspected) UI.calcsArtId = inspected.id;
+    const off = inspected ? inspected.offRes : r.layers.unscopedOffence;
+    const lVec = inspected ? inspected.layersVec : [r.layers.L1, r.layers.L2, r.layers.L3, r.layers.L4, r.layers.L5];
+    const layerNames = [
+      { id: "L1", en: "L1 · Attack % (soft 200 / cap 400)", vi: "L1 · Công Kích % (mềm 200 / trần 400)", src: inspected ? inspected.sources.L1 : [] },
+      { id: "L2", en: "L2 · Damage More (cap 300)", vi: "L2 · Bội Số Sát Thương (trần 300)", src: inspected ? inspected.sources.L2 : [] },
+      { id: "L3", en: "L3 · Artifact Gear Layer (cap 250)", vi: "L3 · Tầng Pháp Bảo (trần 250)", src: [{ source: `Controlled Gear ATK (${fmtCompact(r.gear.totalArtAtk)}) / Realm Unit`, value: r.layers.L3 }] },
+      { id: "L4", en: "L4 · Prep & Resonance (cap 150)", vi: "L4 · Chuẩn Bị & Cộng Hưởng (trần 150)", src: inspected ? inspected.sources.L4 : [] },
+      { id: "L5", en: "L5 · Conditional & Stance (cap 100)", vi: "L5 · Điều Kiện & Thế Chiến (trần 100)", src: inspected ? inspected.sources.L5 : [] }
+    ];
+
+    host.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="pob-card">
+          <div class="pob-card-head">
+            <div class="pob-card-title">${esc(t("Offence Layer Breakdown (L1–L5)", "Phân Tích 5 Tầng Công Kích (L1–L5)"))}</div>
+            <select id="calcsArtSel" class="pob-select">
+              ${r.arts.map((a) => `<option value="${esc(a.id)}"${inspected && inspected.id === a.id ? " selected" : ""}>${esc(bi(a.name, a.id))}</option>`).join("")}
+            </select>
+          </div>
+          <div class="pob-table-wrap">
+            <table class="pob-table">
+              <thead>
+                <tr>
+                  <th>${esc(t("Layer", "Tầng"))}</th>
+                  <th class="num-col">${esc(t("Raw Pts", "Điểm Gốc"))}</th>
+                  <th class="num-col">${esc(t("Effective", "Hiệu Dụng"))}</th>
+                  <th class="num-col">${esc(t("Factor", "Hệ Số"))}</th>
+                  <th>${esc(t("Top Sources", "Nguồn Chính"))}</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${layerNames.map((ln, i) => `
+                  <tr>
+                    <td><strong>${esc(t(ln.en, ln.vi))}</strong></td>
+                    <td class="num-col">${fmtDec(lVec[i], 1)}</td>
+                    <td class="num-col">${fmtDec(off.eff[i], 1)}</td>
+                    <td class="num-col" style="color:var(--brass);font-weight:700">×${fmtDec(off.factors[i], 3)}</td>
+                    <td style="font-size:11px;color:var(--text-muted)">
+                      ${ln.src.length ? ln.src.slice(0, 4).map((s) => `${esc(s.source)} (${s.value >= 0 ? "+" : ""}${fmtDec(s.value, 1)})`).join(" · ") : (i === 1 && r.layers.L2StandIn > 0 ? `Typical L2 stand-in (+${fmtDec(r.layers.L2StandIn, 1)})` : "Realm baseline")}
+                    </td>
+                  </tr>
+                `).join("")}
+                <tr style="background:var(--brass-soft)">
+                  <td colspan="3"><strong>${esc(t("Combined Offence Multiplier M = Π(1 + eff_i / 100)", "Tổng Bội Số Công Kích M = Π(1 + eff_i / 100)"))}</strong></td>
+                  <td class="num-col" style="color:var(--brass-bright);font-weight:700">×${fmtDec(off.M, 3)}</td>
+                  <td style="font-size:11px;color:var(--text-muted)">${inspected ? `U×Stage (${fmtDec(r.character.U * r.character.stageMult, 1)}) × ${esc(t("Art Coeff.", "Hệ số chiêu"))} (${fmtDec(inspected.cArt, 2)}) × Crit (×${fmtDec(inspected.expectedCrit, 2)}) × Mit (${fmtDec(inspected.targetMit * 100, 1)}%) − Block (${fmtCompact(r.target.blockHp)}) = ${fmtCompact(inspected.effAvgHit)}` : ""}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="pob-card">
+            <div class="pob-card-head">
+              <div class="pob-card-title">${esc(t("Defence, Ward & EHP Ledger", "Sổ Cái Phòng Thủ, Hộ Thuẫn & EHP"))}</div>
+            </div>
+            <div class="stat-kv-list">
+              <div class="stat-kv"><span class="stat-kv-k">n_body / Body HP (16·U·n·4·g)</span><span class="stat-kv-v">${fmtDec(r.character.nBody, 2)} / ${esc(fmtCompact(sum.hpMax))}</span></div>
+              <div class="stat-kv"><span class="stat-kv-k">Ward Gear a_w / Body Gear a_b</span><span class="stat-kv-v">${fmtDec(def.aW, 2)} / ${fmtDec(def.aB, 2)}</span></div>
+              <div class="stat-kv"><span class="stat-kv-k">ws_base / Ward Efficiency (we)</span><span class="stat-kv-v">+${fmtDec(def.wsBase, 1)}% / +${fmtDec(def.weMain, 1)}%</span></div>
+              <div class="stat-kv"><span class="stat-kv-k">Ward Layers [W2, W3, W4, W5]</span><span class="stat-kv-v">[${def.wLayers.map((x) => Math.round(x)).join(", ")}] → ×${fmtDec(def.mW, 2)}</span></div>
+              <div class="stat-kv"><span class="stat-kv-k">Main Ward Pts / Extra Ward Pts</span><span class="stat-kv-v">${Math.round(def.mainWardPts)} / +${Math.round(sum.extraWardPts)}</span></div>
+              <div class="stat-kv"><span class="stat-kv-k">Resist Mitigation 100/(100+R)</span><span class="stat-kv-v">${fmtDec(sum.mitPct, 1)}% (×${fmtDec(def.resistEhpMult, 2)} EHP)</span></div>
+              <div class="stat-kv"><span class="stat-kv-k">Block Rating → Flat Block HP</span><span class="stat-kv-v">${fmtDec(sum.blockRating, 1)} → ${esc(fmtCompact(sum.blockHp))} (×${fmtDec(def.blockEhpMult, 2)})</span></div>
+              <div class="stat-kv"><span class="stat-kv-k">Body + Ward Shields / Evade</span><span class="stat-kv-v">${esc(fmtCompact(sum.totalShieldHp))} / ${fmtDec(sum.evadeChance * 100, 1)}%</span></div>
+              <div class="stat-kv"><span class="stat-kv-k"><strong>Total Effective HP (EHP)</strong></span><span class="stat-kv-v" style="color:var(--azure)">${esc(fmtCompact(sum.ehp))}</span></div>
+            </div>
+          </div>
+
+          <div class="pob-card">
+            <div class="pob-card-head">
+              <div class="pob-card-title">${esc(t("Linh Lực Sustain Ledger", "Sổ Cái Kinh Tế Linh Lực"))}</div>
+            </div>
+            <div class="stat-kv-list">
+              <div class="stat-kv"><span class="stat-kv-k">n_qi / Max Linh Lực (26·U·n_qi)</span><span class="stat-kv-v">${fmtDec(r.character.nQi, 2)} / ${esc(fmtCompact(sum.qiMax))}</span></div>
+              <div class="stat-kv"><span class="stat-kv-k">Reserved Share / Usable Pool</span><span class="stat-kv-v">${fmtDec(sum.reservedPct, 1)}% / ${esc(fmtCompact(sum.qiUsable))}</span></div>
+              <div class="stat-kv"><span class="stat-kv-k">Base Regen (3.5% + k·ln)</span><span class="stat-kv-v" style="color:var(--jade)">+${fmtDec(sum.qiRegenPerSec, 1)} /s</span></div>
+              <div class="stat-kv"><span class="stat-kv-k">On-Hit / Crit / Leech Recovery</span><span class="stat-kv-v" style="color:var(--jade)">+${fmtDec(sum.qiRecoveryPerSec, 1)} /s</span></div>
+              <div class="stat-kv"><span class="stat-kv-k">Active Arts Spend / s</span><span class="stat-kv-v" style="color:var(--crimson)">-${fmtDec(sum.artQiPerSec, 1)} /s</span></div>
+              <div class="stat-kv"><span class="stat-kv-k">Ward Upkeep Drain / s (vs Target)</span><span class="stat-kv-v" style="color:var(--crimson)">-${fmtDec(sum.wardDrainPerSec, 1)} /s</span></div>
+              <div class="stat-kv"><span class="stat-kv-k"><strong>Net Linh Lực / s</strong></span><span class="stat-kv-v" style="color:${sum.netQiPerSec >= 0 ? "var(--jade)" : "var(--crimson)"}">${sum.netQiPerSec >= 0 ? "+" : ""}${fmtDec(sum.netQiPerSec, 1)} /s</span></div>
+              <div class="stat-kv"><span class="stat-kv-k">Time-to-Dry</span><span class="stat-kv-v">${Number.isFinite(sum.timeToDry) ? fmtDec(sum.timeToDry, 1) + " s" : "∞ (Sustainable)"}</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pob-card">
+          <div class="pob-card-head">
+            <div class="pob-card-title">${esc(t("Active Conditional & Trigger Effects", "Hiệu Ứng Đặc Biệt & Kích Hoạt Đang Có"))} <span class="badge">${r.effects.length}</span></div>
+            <span class="pob-card-sub">${esc(t("Static lines & always-on mods applied automatically; triggered mechanics documented here", "Dòng tĩnh đã cộng thẳng; cơ chế kích hoạt hiển thị đầy đủ bên dưới"))}</span>
+          </div>
+          ${r.effects.length ? `
+            <div style="display:flex;flex-direction:column;gap:7px">
+              ${r.effects.map((ef) => `
+                <div style="background:var(--panel);border:1px solid var(--border);border-radius:7px;padding:8px 10px">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                    <strong style="color:var(--brass)">${esc(ef.short)}</strong>
+                    <div style="display:flex;gap:5px">
+                      <span class="badge">${esc(ef.source)}</span>
+                      ${ef.conditional ? `<span class="badge" style="color:var(--amethyst)">${esc(t("Triggered", "Kích Hoạt"))}</span>` : `<span class="badge status-live">${esc(t("Always-On", "Thường Trực"))}</span>`}
+                    </div>
+                  </div>
+                  <div style="font-size:12px;color:var(--text-muted);margin-top:4px;line-height:1.48">${esc(bi(ef.rule, t("Rule text in Codex.", "Xem chi tiết trong Bách Khoa.")))}</div>
+                </div>
+              `).join("")}
+            </div>
+          ` : `<div style="font-size:12px;color:var(--text-dim)">${esc(t("No special Effects active on current build.", "Hiện chưa có Hiệu Ứng đặc biệt nào."))}</div>`}
+          <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font-size:11px;color:var(--text-dim);display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px">
+            <span>${esc(t("Engine: Pure JS Analytical Formula Core (faithful to StatSheet + FighterCompiler + FightCore)", "Động cơ tính toán: Pure JS Analytical Core (khớp StatSheet + FighterCompiler + FightCore)"))}</span>
+            <span>${PE.getBenchmarkBackend() ? "WASM Dummy Benchmark: Connected" : "Optional WASM Benchmark Seam: Ready"}</span>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const sel = host.querySelector("#calcsArtSel");
+    if (sel) {
+      sel.addEventListener("change", () => {
+        UI.calcsArtId = sel.value;
+        renderActiveTab();
+      });
+    }
+  }
+
+  /* ========================================================================
+   * RIGHT RAIL: Snapshot Compare A vs B & Active Build Manifest
+   * ======================================================================== */
+  function renderRightRail() {
+    const r = UI.calc;
+    const cmpHost = document.getElementById("rightCompareHost");
+    if (UI.snapshotA && UI.snapshotCalc) {
+      const d = PE.diff(UI.snapshotCalc, r);
+      cmpHost.innerHTML = `
+        <div class="pob-card" style="border-color:var(--brass-border)">
+          <div class="pob-card-head">
+            <div class="pob-card-title">${esc(t("Compare: Snapshot A → Live B", "So Sánh: Bản A → Hiện Tại B"))}</div>
+            <button type="button" class="btn btn-xs" id="btnClearSnap">&times;</button>
+          </div>
+          <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:6px">
+            A: <strong>${esc(UI.snapshotA.name)}</strong>
+          </div>
+          <div class="stat-kv-list">
+            <div class="stat-kv"><span class="stat-kv-k">DPS</span><span>${deltaBadge(d.dpsPct, "", false, true)}</span></div>
+            <div class="stat-kv"><span class="stat-kv-k">Single-Hit</span><span>${deltaBadge(d.singleHitPct, "", false, true)}</span></div>
+            <div class="stat-kv"><span class="stat-kv-k">EHP</span><span>${deltaBadge(d.ehpPct, "", false, true)}</span></div>
+            <div class="stat-kv"><span class="stat-kv-k">Qi / s</span><span>${deltaBadge(d.qiDelta, "qi/s", false, false)}</span></div>
+            <div class="stat-kv"><span class="stat-kv-k">${esc(t("Power", "Chiến Lực"))}</span><span>${deltaBadge(d.powerPct, "", false, true)}</span></div>
+          </div>
+        </div>
+      `;
+      cmpHost.querySelector("#btnClearSnap").addEventListener("click", () => {
+        UI.snapshotA = null;
+        recomputeAndRender();
+      });
+    } else {
+      cmpHost.innerHTML = "";
+    }
+
+    const castLink = UI.build.castId
+      ? `<a class="btn btn-xs" href="${esc(S.charUrl(UI.build.castId))}">${esc(t("Character Dossier", "Hồ Sơ Nhân Vật"))} &nearr;</a>`
+      : "";
+    const daoLink = UI.build.daoWays[0]
+      ? `<a class="btn btn-xs" href="${esc(S.daoUrl(UI.build.daoWays[0].id))}">${esc(t("Inspect Đạo Way", "Xem Đạo Lộ"))} &nearr;</a>`
+      : "";
+
+    document.getElementById("rightManifestHost").innerHTML = `
+      <div class="pob-card">
+        <div class="pob-card-head">
+          <div class="pob-card-title">${esc(t("Active Build Manifest", "Tóm Tắt Cấu Hình"))}</div>
+        </div>
+        <div class="stat-kv-list">
+          <div class="stat-kv"><span class="stat-kv-k">${esc(t("Active Arts", "Chiêu Thức"))}</span><span class="stat-kv-v">${r.arts.length} / ${r.character.maxArtSlots}</span></div>
+          <div class="stat-kv"><span class="stat-kv-k">${esc(t("Controlled Gear", "Pháp Bảo Đang Dùng"))}</span><span class="stat-kv-v">${r.gear.used.length}${r.gear.overflow.length ? ` (+${r.gear.overflow.length} over)` : ""}</span></div>
+          <div class="stat-kv"><span class="stat-kv-k">${esc(t("Active Sets", "Bộ Kích Hoạt"))}</span><span class="stat-kv-v">${r.gear.activeSets.filter((s) => s.equippedCount >= 2).length}</span></div>
+          <div class="stat-kv"><span class="stat-kv-k">${esc(t("Đạo Đồ Spent", "Điểm Đạo Đồ"))}</span><span class="stat-kv-v">${r.daoDo.spent}</span></div>
+          <div class="stat-kv"><span class="stat-kv-k">${esc(t("Keystones / Caps", "Đạo Ấn / Năng Lực"))}</span><span class="stat-kv-v">${r.daoDo.activeKeystones.length} / ${r.daoDo.activeCapabilities.length}</span></div>
+          <div class="stat-kv"><span class="stat-kv-k">${esc(t("Đạo Ways", "Đạo Lộ"))}</span><span class="stat-kv-v">${UI.build.daoWays.length}</span></div>
+          <div class="stat-kv"><span class="stat-kv-k">${esc(t("Active Effects", "Hiệu Ứng"))}</span><span class="stat-kv-v">${r.effects.length}</span></div>
+        </div>
+        ${r.effects.length ? `
+          <div style="margin-top:9px;padding-top:8px;border-top:1px solid var(--border)">
+            <div style="font-size:11px;color:var(--text-dim);margin-bottom:5px;text-transform:uppercase;letter-spacing:0.04em">${esc(t("Key Effects", "Hiệu Ứng Nổi Bật"))}</div>
+            <div class="chip-list">
+              ${r.effects.slice(0, 8).map((ef) => `<span class="badge">${esc(ef.short)}</span>`).join("")}
+            </div>
+          </div>
+        ` : ""}
+        <div style="margin-top:10px;padding-top:9px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:6px">
+          ${castLink}
+          ${daoLink}
+          <a class="btn btn-xs" href="${esc(S.codexUrl("arts"))}">${esc(t("Codex", "Bách Khoa"))} &nearr;</a>
+        </div>
+      </div>
+    `;
+  }
+
+  /* ========================================================================
+   * MODALS: Load from Cast (1,748) & Import Share Code
+   * ======================================================================== */
+  function openCastModal() {
+    const modal = document.getElementById("castModal");
+    document.getElementById("castModalTitle").textContent = t("Load Cultivator Build from Living Cast (1,748)", "Nạp Cấu Hình Từ 1.748 Nhân Vật Hiện Thế");
+    const rSel = document.getElementById("castRealmFilter");
+    rSel.innerHTML = `<option value="">${esc(t("All Realms", "Mọi Cảnh Giới"))}</option>` +
+      S.REALM_META.map((rm) => `<option value="${rm.index}">${esc(S.realmName(rm.index))}</option>`).join("");
+    document.getElementById("castSearchInput").placeholder = t("Search by name, sect, or Đạo way...", "Tìm theo tên, tông môn hoặc Đạo Lộ...");
+    modal.classList.add("open");
+    renderCastResults();
+    setTimeout(() => document.getElementById("castSearchInput").focus(), 20);
+  }
+
+  function renderCastResults() {
+    const q = S.norm(document.getElementById("castSearchInput").value.trim());
+    const rFilter = document.getElementById("castRealmFilter").value;
+    const matches = catalog.castList.filter((c) => {
+      if (rFilter !== "" && String(c.r) !== rFilter) return false;
+      if (!q) return true;
+      return S.norm(`${c.n} ${c.nh || ""} ${c.s || ""} ${c.dao || ""} ${c.id}`).includes(q);
+    });
+    document.getElementById("castCountHint").textContent =
+      `${fmtNum(matches.length)} ${t("cultivators matching", "tu sĩ phù hợp")} (${t("showing top", "hiển thị")} ${Math.min(60, matches.length)})`;
+    const list = document.getElementById("castResultsList");
+    list.innerHTML = matches.slice(0, 60).map((c) => `
+      <div class="cast-row" data-load-cast="${esc(c.id)}">
+        ${c.pt ? `<img class="cast-thumb" loading="lazy" src="${esc(S.mediaUrl(c.pt))}" alt="">` : `<div class="cast-thumb"></div>`}
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <strong>${esc(c.n)}</strong>
+            ${c.nh ? `<span style="font-family:var(--font-han);color:var(--brass);font-size:12px">${esc(c.nh)}</span>` : ""}
+            <span class="badge realm-${c.r}" style="font-size:10px">${esc(S.realmName(c.r))}</span>
+          </div>
+          <div style="font-size:11.5px;color:var(--text-muted)">
+            #${c.rk} · ${esc(c.s || "Tán Tu")}${c.dao ? ` · ${esc(c.dao)}` : ""} · ${esc(t("Power", "CL"))} ${esc(S.fmtPower(c.pw))}
+          </div>
+        </div>
+        <span class="btn btn-xs btn-brass">${esc(t("Load", "Nạp"))}</span>
+      </div>
+    `).join("");
+
+    list.querySelectorAll("[data-load-cast]").forEach((row) => {
+      row.addEventListener("click", () => {
+        const loaded = PE.fromCast(row.dataset.loadCast, catalog);
+        if (loaded) {
+          UI.build = loaded;
+          UI.activeWayEditId = loaded.daoWays[0]?.id || "";
+          document.getElementById("castModal").classList.remove("open");
+          S.setHashParams({ cast: loaded.castId });
+          recomputeAndRender();
+          S.toast(`${t("Loaded:", "Đã nạp:")} ${loaded.name}`);
+        }
+      });
+    });
+  }
+
+  /* ========================================================================
+   * TOP BAR & GLOBAL EVENTS
+   * ======================================================================== */
+  document.getElementById("buildNameInput").addEventListener("input", (e) => {
+    UI.build.name = e.target.value;
+  });
+  document.getElementById("btnLoadCast").addEventListener("click", openCastModal);
+  document.getElementById("castModalClose").addEventListener("click", () => document.getElementById("castModal").classList.remove("open"));
+  document.getElementById("castModal").addEventListener("click", (e) => { if (e.target.id === "castModal") e.target.classList.remove("open"); });
+  document.getElementById("castSearchInput").addEventListener("input", renderCastResults);
+  document.getElementById("castRealmFilter").addEventListener("change", renderCastResults);
+
+  document.getElementById("btnCompare").addEventListener("click", () => {
+    if (UI.snapshotA) {
+      UI.snapshotA = null;
+      S.toast(t("Comparison cleared", "Đã tắt so sánh"));
+    } else {
+      UI.snapshotA = cloneBuild();
+      S.toast(t("Pinned Snapshot A — modify build to see live A→B diffs!", "Đã ghim Bản A — chỉnh sửa để xem chênh lệch trực tiếp!"));
+    }
+    recomputeAndRender();
+  });
+
+  document.getElementById("btnShareUrl").addEventListener("click", (e) => {
+    const code = PE.encodeBuild(UI.build);
+    S.setHashParams({ build: code });
+    const fullUrl = window.location.href;
+    S.copyText(fullUrl, e.currentTarget, t("URL Copied!", "Đã chép URL!"));
+  });
+
+  document.getElementById("btnImportCode").addEventListener("click", () => {
+    document.getElementById("importModalTitle").textContent = t("Import Build URL or Code", "Nhập URL hoặc Mã Cấu Hình");
+    document.getElementById("importModalCancel").textContent = t("Cancel", "Hủy");
+    document.getElementById("importModalApply").textContent = t("Import Build", "Nạp Cấu Hình");
+    document.getElementById("importCodeInput").value = "";
+    document.getElementById("importCodeInput").placeholder = t("Paste a #build=... URL or b1.... build code here", "Dán đường dẫn #build=... hoặc mã b1.... tại đây");
+    document.getElementById("importModal").classList.add("open");
+    setTimeout(() => document.getElementById("importCodeInput").focus(), 20);
+  });
+  const closeImport = () => document.getElementById("importModal").classList.remove("open");
+  document.getElementById("importModalClose").addEventListener("click", closeImport);
+  document.getElementById("importModalCancel").addEventListener("click", closeImport);
+  document.getElementById("importModal").addEventListener("click", (e) => { if (e.target.id === "importModal") closeImport(); });
+  document.getElementById("importModalApply").addEventListener("click", () => {
+    let raw = document.getElementById("importCodeInput").value.trim();
+    const m = raw.match(/build=([^&\s]+)/);
+    if (m) raw = decodeURIComponent(m[1]);
+    const dec = PE.decodeBuild(raw, catalog);
+    if (dec) {
+      UI.build = dec;
+      closeImport();
+      recomputeAndRender();
+      S.toast(t("Build imported!", "Đã nạp cấu hình!"));
+    } else {
+      S.toast(t("Invalid build code.", "Mã cấu hình không hợp lệ."));
+    }
+  });
+
+  document.getElementById("btnResetBuild").addEventListener("click", () => {
+    UI.build = PE.createDefaultBuild(catalog);
+    UI.snapshotA = null;
+    S.setHashParams({});
+    recomputeAndRender();
+    S.toast(t("Build reset to default", "Đã đặt lại cấu hình mặc định"));
+  });
+
+  window.addEventListener("hashchange", () => {
+    applyInboundHash();
+    recomputeAndRender();
+  });
+
+  S.onLangChange(() => recomputeAndRender());
+  S.onThemeChange(() => {
+    if (UI.activeTab === "dao") drawMiniDaoDoCanvas(document.getElementById("miniDaoDoCanvas"));
+  });
+
+  // Boot!
+  applyInboundHash();
+  recomputeAndRender();
+})();
+</script>
+</body>
+</html>

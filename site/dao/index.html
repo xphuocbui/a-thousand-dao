@@ -1,0 +1,3345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đạo Catalogue · Cultivation Compendium</title>
+<link rel="stylesheet" href="../assets/theme.css">
+<style>
+/* ==========================================================================
+ * Đạo Catalogue (The Way — 93 Live Ways) — Page Styles
+ * Extends ../assets/theme.css (Carved Hardwood & Burnished Brass / Parchment)
+ * ========================================================================== */
+
+/* Celestial Xianxia Hero */
+.dao-hero {
+  position: relative;
+  border-bottom: 1px solid var(--border);
+  background:
+    radial-gradient(ellipse 68% 85% at 50% -12%, rgba(213, 163, 86, 0.17), transparent 68%),
+    radial-gradient(ellipse 40% 55% at 15% 20%, rgba(163, 122, 204, 0.08), transparent 70%),
+    radial-gradient(ellipse 40% 55% at 85% 20%, rgba(90, 163, 130, 0.08), transparent 70%),
+    linear-gradient(180deg, var(--bg-elev) 0%, var(--bg) 100%);
+  padding: 34px 20px 30px;
+  overflow: hidden;
+}
+[data-theme="light"] .dao-hero {
+  background:
+    radial-gradient(ellipse 68% 85% at 50% -12%, rgba(150, 100, 27, 0.13), transparent 68%),
+    radial-gradient(ellipse 40% 55% at 15% 20%, rgba(109, 71, 153, 0.06), transparent 70%),
+    radial-gradient(ellipse 40% 55% at 85% 20%, rgba(46, 118, 87, 0.06), transparent 70%),
+    linear-gradient(180deg, var(--bg-elev) 0%, var(--bg) 100%);
+}
+.dao-hero-inner {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  text-align: center;
+  position: relative;
+  z-index: 2;
+}
+.dao-hero-seal {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 13px;
+  border-radius: 999px;
+  background: var(--brass-soft);
+  border: 1px solid var(--brass-border);
+  color: var(--brass);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 11px;
+}
+.dao-hero-seal .han {
+  font-family: var(--font-han);
+  font-size: 14px;
+  letter-spacing: 0.12em;
+}
+.dao-hero h1 {
+  margin: 0 0 8px;
+  font-family: var(--font-serif);
+  font-size: clamp(26px, 3.6vw, 38px);
+  font-weight: 700;
+  line-height: 1.16;
+  color: var(--text);
+  letter-spacing: 0.015em;
+}
+.dao-hero h1 .accent { color: var(--brass); }
+.dao-hero-sub {
+  margin: 0 auto 22px;
+  max-width: 720px;
+  font-size: 14.5px;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
+/* KPI Strip */
+.dao-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+  max-width: 960px;
+  margin: 0 auto;
+}
+.dao-kpi {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 11px 10px;
+  text-align: center;
+  box-shadow: var(--shadow);
+}
+.dao-kpi-val {
+  font-family: var(--font-mono);
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--brass);
+  line-height: 1.2;
+}
+.dao-kpi-lbl {
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* Sticky Filter Subbar */
+.dao-subbar {
+  position: sticky;
+  top: var(--nav-height);
+  z-index: 30;
+  background: var(--bg-elev);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.24);
+}
+.dao-filter-row {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px 8px;
+}
+.dao-el-row {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 20px 10px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.el-filter-pill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.13s;
+}
+.el-filter-pill:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+  background: var(--card-hover);
+}
+.el-filter-pill.active {
+  background: var(--brass-soft);
+  border-color: var(--brass-border);
+  color: var(--brass);
+}
+.el-filter-pill .el-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.el-filter-pill .el-han {
+  font-family: var(--font-han);
+  font-size: 12px;
+  opacity: 0.9;
+}
+.el-filter-pill .el-cnt {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  opacity: 0.72;
+}
+.toggle-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5.5px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.13s;
+}
+.toggle-chip:hover { color: var(--text); border-color: var(--border-strong); }
+.toggle-chip.active {
+  background: var(--brass-soft);
+  border-color: var(--brass-border);
+  color: var(--brass);
+}
+
+/* Gallery Container */
+.dao-gallery-wrap {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: 18px 20px 60px;
+}
+.dao-results-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 14px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+.dao-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(292px, 1fr));
+  gap: 16px;
+}
+
+/* Way Gallery Card */
+.way-card {
+  position: relative;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.way-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--brass-border);
+  box-shadow: var(--shadow-lg);
+}
+.way-card:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+
+/* Constellation Preview Stage */
+.way-constellation {
+  position: relative;
+  height: 152px;
+  background:
+    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--way-accent, #d5a356) 15%, transparent) 0%, transparent 72%),
+    linear-gradient(180deg, #120e0b 0%, #19130f 100%);
+  border-bottom: 1px solid var(--border);
+  overflow: hidden;
+}
+[data-theme="light"] .way-constellation {
+  background:
+    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--way-accent, #96641b) 16%, transparent) 0%, transparent 72%),
+    linear-gradient(180deg, #211b15 0%, #2a221b 100%);
+}
+.way-constellation svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.way-card:hover .way-constellation svg {
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--way-accent, #d5a356) 35%, transparent));
+}
+.way-stage-top {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  pointer-events: none;
+}
+.way-stage-pill {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+  backdrop-filter: blur(4px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(16, 12, 9, 0.78);
+  color: #e6dac8;
+  white-space: nowrap;
+}
+.way-stage-pill.open {
+  border-color: rgba(90, 163, 130, 0.45);
+  color: #9be0c0;
+}
+.way-stage-pill.secret {
+  border-color: rgba(194, 89, 73, 0.55);
+  background: rgba(58, 22, 18, 0.86);
+  color: #f7b0a3;
+}
+.way-stage-pill.art-pill {
+  border-color: rgba(236, 197, 123, 0.75);
+  background: rgba(96, 62, 14, 0.88);
+  color: #ffe29e;
+}
+.way-stage-right {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* Way Card Content */
+.way-body {
+  padding: 13px 14px 12px;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  gap: 6px;
+}
+.way-head-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.way-name {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.2;
+}
+.way-title-hieu {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 12.5px;
+  color: var(--brass);
+  line-height: 1.25;
+}
+.way-gloss {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  line-height: 1.3;
+}
+.way-summary {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-dim);
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.way-els {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+.way-els .el-pill {
+  font-size: 10.5px;
+  padding: 1px 6px;
+}
+.way-req-line {
+  font-size: 11px;
+  color: var(--crimson);
+  font-weight: 600;
+}
+.way-footer {
+  margin-top: auto;
+  padding-top: 9px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.way-counts {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.way-counts strong { color: var(--text); font-weight: 700; }
+
+/* Mini Practitioner Avatar Stack */
+.avatar-stack {
+  display: flex;
+  align-items: center;
+}
+.avatar-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid var(--card);
+  box-shadow: 0 0 0 1px var(--brass-border);
+  overflow: hidden;
+  background: var(--panel);
+  margin-left: -6px;
+  flex-shrink: 0;
+}
+.avatar-dot:first-child { margin-left: 0; }
+.avatar-dot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  display: block;
+}
+.avatar-more {
+  margin-left: 4px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--brass);
+}
+.avatar-none {
+  font-size: 10.5px;
+  color: var(--text-dim);
+  font-style: italic;
+}
+
+/* ==========================================================================
+ * Interactive Way Inspector (Full-Focus Overlay Workspace)
+ * ========================================================================== */
+
+.inspector-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 88;
+  background: rgba(7, 5, 3, 0.78);
+  backdrop-filter: blur(5px);
+}
+.inspector-backdrop.open { display: block; }
+
+.inspector-sheet {
+  display: none;
+  position: fixed;
+  inset: 16px;
+  z-index: 90;
+  max-width: 1560px;
+  margin: 0 auto;
+  background: var(--bg-elev);
+  border: 1px solid var(--brass-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  flex-direction: column;
+  overflow: hidden;
+}
+.inspector-sheet.open { display: flex; }
+
+.insp-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 18px;
+  padding: 15px 20px 12px;
+  background:
+    radial-gradient(ellipse 55% 120% at 8% 0%, color-mix(in srgb, var(--insp-accent, #d5a356) 16%, transparent), transparent 65%),
+    var(--card);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.insp-title-block {
+  min-width: 0;
+  flex: 1 1 420px;
+}
+.insp-name-line {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 11px;
+}
+.insp-name {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.15;
+}
+.insp-hieu {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 16px;
+  color: var(--brass);
+}
+.insp-gloss {
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.insp-summary {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  max-width: 820px;
+  line-height: 1.48;
+}
+.insp-meta-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+}
+.insp-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.insp-tabs-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 20px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  overflow-x: auto;
+}
+.insp-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.insp-tab-btn {
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 10px 13px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: color 0.13s, border-color 0.13s;
+}
+.insp-tab-btn:hover { color: var(--text); }
+.insp-tab-btn.active {
+  color: var(--brass);
+  border-bottom-color: var(--brass);
+}
+.insp-tab-cnt {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+.insp-tab-btn.active .insp-tab-cnt {
+  background: var(--brass-soft);
+  border-color: var(--brass-border);
+  color: var(--brass);
+}
+.insp-quick-stats {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.insp-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Tab 1: Overview & Interactive Graph */
+.graph-split {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 390px;
+}
+.graph-stage-col {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--inset);
+}
+.graph-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  z-index: 5;
+}
+.graph-search-wrap {
+  position: relative;
+  flex: 1 1 200px;
+  max-width: 300px;
+}
+.graph-search-wrap input {
+  width: 100%;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 26px 5px 9px;
+  font-size: 12px;
+  outline: none;
+}
+.graph-search-wrap input:focus { border-color: var(--brass); }
+.graph-search-meta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--brass);
+  white-space: nowrap;
+}
+.graph-zoom-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.facet-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  background: var(--bg-elev);
+  border-bottom: 1px solid var(--border);
+}
+.facet-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.13s;
+}
+.facet-chip:hover { color: var(--text); border-color: var(--border-strong); }
+.facet-chip.active {
+  color: var(--text);
+  border-color: var(--facet-color, var(--brass));
+  background: color-mix(in srgb, var(--facet-color, var(--brass)) 18%, var(--card));
+}
+.facet-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--facet-color, var(--brass));
+}
+.canvas-host {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 320px;
+  overflow: hidden;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+.canvas-host.dragging { cursor: grabbing; }
+.canvas-host canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.canvas-legend {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  background: rgba(16, 12, 9, 0.82);
+  border: 1px solid var(--border);
+  font-size: 10.5px;
+  color: #d8cbb8;
+  pointer-events: none;
+  backdrop-filter: blur(4px);
+}
+[data-theme="light"] .canvas-legend {
+  background: rgba(251, 247, 239, 0.90);
+  color: var(--text-muted);
+}
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.legend-shape {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+}
+.legend-shape.start { border-radius: 50%; border: 2px solid #f7d983; background: #fff4cc; }
+.legend-shape.small { border-radius: 50%; background: #8a7d6b; width: 6px; height: 6px; }
+.legend-shape.notable { transform: rotate(45deg); background: #d5a356; width: 8px; height: 8px; }
+.legend-shape.capstone { transform: rotate(45deg); border: 2px solid #ffdf80; background: #a86b15; width: 10px; height: 10px; }
+.legend-shape.art { border-radius: 50%; border: 2px solid #f29ca8; background: #e8cf72; width: 10px; height: 10px; }
+
+/* PoE-Style Hover Tooltip */
+.node-tooltip {
+  display: none;
+  position: absolute;
+  z-index: 25;
+  width: min(320px, 82vw);
+  pointer-events: none;
+  background: rgba(21, 16, 12, 0.96);
+  border: 1px solid var(--brass-border);
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+  color: #efe5d6;
+}
+[data-theme="light"] .node-tooltip {
+  background: rgba(255, 253, 248, 0.98);
+  color: #241b14;
+  box-shadow: 0 10px 26px rgba(40, 26, 12, 0.22);
+}
+.node-tooltip.visible { display: block; }
+.ntt-head {
+  padding: 8px 11px 7px;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(90deg, var(--brass-soft), transparent);
+}
+.ntt-name {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 13.5px;
+  color: var(--brass-bright);
+  line-height: 1.25;
+}
+.ntt-sub {
+  margin-top: 2px;
+  font-size: 10.5px;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ntt-body {
+  padding: 8px 11px 9px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.ntt-mod {
+  color: #93c4f5;
+  margin-bottom: 2px;
+}
+[data-theme="light"] .ntt-mod { color: #205485; }
+.ntt-eff {
+  margin-top: 4px;
+  color: var(--text);
+}
+.ntt-closes {
+  margin-top: 6px;
+  padding: 5px 7px;
+  border-radius: 5px;
+  background: var(--crimson-soft);
+  border: 1px solid rgba(194, 89, 73, 0.35);
+  color: #f0a497;
+  font-size: 11px;
+}
+[data-theme="light"] .ntt-closes { color: #8f2d1e; }
+
+/* Right Inspector Detail Sidebar */
+.graph-detail-col {
+  border-left: 1px solid var(--border);
+  background: var(--bg-elev);
+  overflow-y: auto;
+  padding: 14px 16px 28px;
+  scrollbar-width: thin;
+}
+.detail-card {
+  background: var(--card);
+  border: 1px solid var(--brass-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+.detail-card-head {
+  padding: 11px 13px 10px;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(135deg, var(--brass-soft), transparent 75%);
+}
+.detail-node-name {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 16.5px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.25;
+}
+.detail-card-body {
+  padding: 11px 13px 13px;
+  font-size: 12.5px;
+}
+.mod-list {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.mod-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 5px 8px;
+  border-radius: 5px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: #93c4f5;
+  font-weight: 600;
+  font-size: 12px;
+}
+[data-theme="light"] .mod-line { color: #205485; }
+.scope-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.scope-tag {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--card);
+  border: 1px solid var(--border-strong);
+  color: var(--text-muted);
+}
+.effect-box {
+  padding: 9px 11px;
+  border-radius: 6px;
+  background: var(--panel);
+  border: 1px solid var(--brass-border);
+  margin-bottom: 8px;
+}
+.effect-box-title {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--brass);
+  margin-bottom: 4px;
+}
+.effect-box-prose {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text);
+}
+.closes-box {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--crimson-soft);
+  border: 1px solid rgba(194, 89, 73, 0.42);
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+.closes-box strong {
+  color: var(--crimson);
+  text-transform: uppercase;
+  font-size: 10.5px;
+  letter-spacing: 0.05em;
+  display: block;
+  margin-bottom: 2px;
+}
+.neighbor-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+.neighbor-chip {
+  font-size: 11px;
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: border-color 0.12s, color 0.12s;
+}
+.neighbor-chip:hover {
+  border-color: var(--brass-border);
+  color: var(--brass);
+}
+
+/* Kind & Tier Badges */
+.kind-K { background: rgba(213, 163, 86, 0.22); color: #f7cf7c; border-color: rgba(213, 163, 86, 0.55); }
+.kind-E { background: rgba(90, 163, 130, 0.22); color: #8fe3be; border-color: rgba(90, 163, 130, 0.55); }
+.kind-N { background: rgba(163, 122, 204, 0.22); color: #d6b6f7; border-color: rgba(163, 122, 204, 0.50); }
+.kind-A { background: rgba(194, 89, 73, 0.24); color: #ffb3a6; border-color: rgba(236, 197, 123, 0.65); }
+.kind-S { background: var(--brass-soft); color: var(--brass); border-color: var(--brass-border); }
+[data-theme="light"] .kind-K { background: #faecc8; color: #7a4c09; border-color: #d6a756; }
+[data-theme="light"] .kind-E { background: #ddf2e8; color: #1f6345; border-color: #7bbfa0; }
+[data-theme="light"] .kind-N { background: #efe4fa; color: #5b2f8c; border-color: #bc98e3; }
+[data-theme="light"] .kind-A { background: #fae1dc; color: #8f2d1e; border-color: #dc8e81; }
+
+/* Scrollable Tab Content Areas (Capstones & Notables, Arts, Practitioners) */
+.insp-scroll {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 16px 20px 32px;
+  scrollbar-width: thin;
+}
+.sub-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.key-nodes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: 12px;
+}
+.key-node-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  transition: border-color 0.14s, box-shadow 0.14s;
+}
+.key-node-card.is-capstone {
+  border-color: var(--brass-border);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--brass-soft) 55%, var(--card)) 0%, var(--card) 55px);
+}
+.key-node-card:hover {
+  border-color: var(--brass);
+  box-shadow: var(--shadow);
+}
+.knc-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.knc-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+.knc-foot {
+  margin-top: auto;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* Way Arts Tab */
+.art-feature-card {
+  background: var(--card);
+  border: 1px solid var(--brass-border);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+  max-width: 760px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow);
+}
+.art-feature-card h3 {
+  margin: 0 0 6px;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  color: var(--brass);
+}
+.art-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 12px;
+}
+.art-metric {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+.art-metric span {
+  display: block;
+  font-size: 10px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.art-metric strong {
+  font-family: var(--font-mono);
+  color: var(--brass);
+}
+
+/* Practitioners Grid */
+.pract-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+.pract-card {
+  display: flex;
+  gap: 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px;
+  color: var(--text);
+  text-decoration: none;
+  transition: transform 0.14s, border-color 0.14s, box-shadow 0.14s;
+}
+.pract-card:hover {
+  text-decoration: none;
+  transform: translateY(-2px);
+  border-color: var(--brass-border);
+  box-shadow: var(--shadow);
+}
+.pract-portrait {
+  width: 68px;
+  height: 98px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--inset);
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.pract-portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  display: block;
+}
+.pract-info {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pract-name-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.pract-name {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 14.5px;
+  color: var(--text);
+}
+.pract-han {
+  font-family: var(--font-han);
+  font-size: 12px;
+  color: var(--brass);
+}
+.pract-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+.pract-facet {
+  font-size: 11px;
+  color: var(--text-dim);
+  font-style: italic;
+}
+
+/* Responsive */
+@media (max-width: 1020px) {
+  .graph-split {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(360px, 56%) minmax(220px, 44%);
+  }
+  .graph-detail-col {
+    border-left: none;
+    border-top: 1px solid var(--border);
+  }
+}
+@media (max-width: 780px) {
+  .dao-kpi-strip { grid-template-columns: repeat(3, 1fr); }
+  .inspector-sheet { inset: 0; border-radius: 0; border: none; }
+  .insp-header { padding: 12px 14px 10px; }
+  .insp-tabs-bar { padding: 0 12px; }
+  .insp-scroll { padding: 12px 14px 28px; }
+  .dao-filter-row, .dao-el-row { padding-left: 12px; padding-right: 12px; }
+  .dao-gallery-wrap { padding: 14px 12px 44px; }
+}
+@media (max-width: 520px) {
+  .dao-kpi-strip { grid-template-columns: repeat(2, 1fr); }
+  .dao-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<main id="pageMain">
+  <!-- Hero Header + KPI Strip -->
+  <section class="dao-hero">
+    <div class="dao-hero-inner">
+      <div class="dao-hero-seal">
+        <span class="han">道錄</span>
+        <span data-i18n-en="THE WAY · NINETY-THREE PATHS" data-i18n-vi="ĐẠO LỤC · CHÍN MƯƠI BA ĐẠO LỘ">THE WAY · NINETY-THREE PATHS</span>
+      </div>
+      <h1>
+        <span class="accent" data-i18n-en="Đạo Catalogue" data-i18n-vi="Đạo Lục">Đạo Catalogue</span>
+        <span data-i18n-en="— Constellations of the Way" data-i18n-vi="— Tinh Đồ Cửu Thập Tam Đạo">— Constellations of the Way</span>
+      </h1>
+      <p class="dao-hero-sub"
+         data-i18n-en="Every cultivator who glimpses Heaven and Earth chooses a personal Way: a ~150-node constellation of five poetic facets, stat lattices, combat rules, and build-defining capstones. Explore all 93 live Ways, inspect every node interactively, and trace their living masters."
+         data-i18n-vi="Mỗi tu sĩ ngộ thiên địa đều chọn một Đạo Lộ riêng: tinh đồ ~150 tiết điểm gồm năm phân nhánh, hệ thống chỉ số, quy tắc chiến đấu và Đạo Ấn định hình lối đánh. Khám phá trọn vẹn 93 Đạo Lộ, soi từng tiết điểm và các cao nhân đương thời.">
+        Every cultivator who glimpses Heaven and Earth chooses a personal Way: a ~150-node constellation of five poetic facets, stat lattices, combat rules, and build-defining capstones. Explore all 93 live Ways, inspect every node interactively, and trace their living masters.
+      </p>
+      <div class="dao-kpi-strip" id="daoKpiStrip"></div>
+    </div>
+  </section>
+
+  <!-- Sticky Filter Bar -->
+  <section class="dao-subbar" aria-label="Filters">
+    <div class="dao-filter-row">
+      <div class="search-box">
+        <input id="daoSearch" type="text" autocomplete="off" spellcheck="false"
+               data-i18n-ph-en="Search Way, title (hiệu), gloss, facet, capstone, effect, or practitioner..."
+               data-i18n-ph-vi="Tìm Đạo, hiệu, nghĩa, phân nhánh, đỉnh đạo, hiệu ứng hoặc tu sĩ...">
+        <button type="button" class="search-clear" id="daoSearchClear" aria-label="Clear search">&times;</button>
+      </div>
+
+      <div class="segmented" id="accessSeg" role="group" aria-label="Access">
+        <button type="button" data-access="all" class="active" data-i18n-en="All" data-i18n-vi="Tất cả">All</button>
+        <button type="button" data-access="open" data-i18n-en="Open (78)" data-i18n-vi="Mở (78)">Open (78)</button>
+        <button type="button" data-access="secret" data-i18n-en="Secret (15)" data-i18n-vi="Bí Truyền (15)">Secret (15)</button>
+      </div>
+
+      <select id="catSelect" class="filter-select" aria-label="Dao Family"></select>
+
+      <button type="button" class="toggle-chip" id="toggleArt">
+        <span aria-hidden="true">★</span>
+        <span data-i18n-en="Has Way Art" data-i18n-vi="Có Đạo Chiêu">Has Way Art</span>
+      </button>
+      <button type="button" class="toggle-chip" id="togglePract">
+        <span aria-hidden="true">◈</span>
+        <span data-i18n-en="Has Practitioners" data-i18n-vi="Có Tu Sĩ">Has Practitioners</span>
+      </button>
+
+      <select id="sortSelect" class="filter-select" aria-label="Sort Ways"></select>
+    </div>
+
+    <div class="dao-el-row" id="elementPills" role="group" aria-label="Element Filter"></div>
+  </section>
+
+  <!-- Gallery -->
+  <section class="dao-gallery-wrap">
+    <div class="dao-results-bar">
+      <div id="resultsSummary"></div>
+      <button type="button" class="btn btn-xs" id="resetFiltersBtn" style="display:none"
+              data-i18n-en="Reset filters" data-i18n-vi="Đặt lại bộ lọc">Reset filters</button>
+    </div>
+    <div class="dao-grid" id="daoGrid"></div>
+    <div class="empty-state" id="daoEmpty" style="display:none"></div>
+  </section>
+</main>
+
+<!-- Full-Focus Interactive Way Inspector -->
+<div class="inspector-backdrop" id="inspBackdrop"></div>
+<section class="inspector-sheet" id="inspSheet" role="dialog" aria-modal="true" aria-labelledby="inspName">
+  <header class="insp-header" id="inspHeader">
+    <div class="insp-title-block">
+      <div class="insp-name-line">
+        <h2 class="insp-name" id="inspName"></h2>
+        <span class="insp-hieu" id="inspHieu"></span>
+      </div>
+      <div class="insp-gloss" id="inspGloss"></div>
+      <p class="insp-summary" id="inspSummary"></p>
+      <div class="insp-meta-pills" id="inspMetaPills"></div>
+    </div>
+    <div class="insp-actions">
+      <a class="btn btn-brass btn-sm" id="inspPlannerBtn" href="#">
+        <span aria-hidden="true">✦</span>
+        <span data-i18n-en="Open in Build Planner" data-i18n-vi="Mở trong Phối Đồ">Open in Build Planner</span>
+      </a>
+      <button type="button" class="btn btn-sm" id="inspCopyBtn" data-i18n-en="Copy Link" data-i18n-vi="Chép Liên Kết">Copy Link</button>
+      <button type="button" class="btn btn-sm" id="inspPrevBtn" title="Previous Way">&#8592;</button>
+      <button type="button" class="btn btn-sm" id="inspNextBtn" title="Next Way">&#8594;</button>
+      <button type="button" class="btn btn-sm" id="inspCloseBtn" aria-label="Close">&times;</button>
+    </div>
+  </header>
+
+  <nav class="insp-tabs-bar" aria-label="Way inspector tabs">
+    <div class="insp-tabs" id="inspTabs"></div>
+    <div class="insp-quick-stats" id="inspQuickStats"></div>
+  </nav>
+
+  <div class="insp-body" id="inspBody">
+    <!-- Tab 1: Interactive Graph + Node Sidebar -->
+    <div class="graph-split" id="tabPaneGraph">
+      <div class="graph-stage-col">
+        <div class="graph-toolbar">
+          <div class="graph-search-wrap">
+            <input id="nodeSearchInput" type="text" autocomplete="off" spellcheck="false"
+                   data-i18n-ph-en="Find node, stat, or effect in this Way..."
+                   data-i18n-ph-vi="Tìm tiết điểm, chỉ số, hiệu ứng trong Đạo này...">
+            <button type="button" class="search-clear" id="nodeSearchClear">&times;</button>
+          </div>
+          <span class="graph-search-meta" id="nodeSearchMeta"></span>
+          <div class="graph-zoom-controls">
+            <button type="button" class="btn btn-xs" id="zoomOutBtn" title="Zoom out">&minus;</button>
+            <button type="button" class="btn btn-xs" id="zoomFitBtn" data-i18n-en="Fit" data-i18n-vi="Vừa khung">Fit</button>
+            <button type="button" class="btn btn-xs" id="zoomInBtn" title="Zoom in">+</button>
+          </div>
+        </div>
+        <div class="facet-bar" id="facetBar"></div>
+        <div class="canvas-host" id="canvasHost">
+          <canvas id="daoCanvas"></canvas>
+          <div class="node-tooltip" id="nodeTooltip"></div>
+          <div class="canvas-legend" id="canvasLegend"></div>
+        </div>
+      </div>
+      <aside class="graph-detail-col" id="graphDetailCol"></aside>
+    </div>
+
+    <!-- Tab 2: Capstones & Notables -->
+    <div class="insp-scroll" id="tabPaneNodes" style="display:none"></div>
+
+    <!-- Tab 3: Way Arts -->
+    <div class="insp-scroll" id="tabPaneArts" style="display:none"></div>
+
+    <!-- Tab 4: Practitioners -->
+    <div class="insp-scroll" id="tabPanePract" style="display:none"></div>
+  </div>
+</section>
+
+<footer class="site-footer">
+  <div class="site-footer-inner">
+    <span data-i18n-en="Cultivation World Compendium · Đạo Catalogue (The Way)" data-i18n-vi="Tu Tiên Chí · Đạo Lục (93 Đạo Lộ)">Cultivation World Compendium · Đạo Catalogue (The Way)</span>
+    <span id="footerMeta"></span>
+  </div>
+</footer>
+
+<script src="../assets/config.js"></script>
+<script src="../assets/shell.js"></script>
+<script src="../data/site_meta.js"></script>
+<script src="../data/dao.data.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  const S = window.SiteShell;
+  const DATA = window.DAO_DATA;
+  if (!S || !DATA) {
+    document.body.innerHTML = '<div style="padding:40px;text-align:center;color:#d5a356">Failed to load Đạo Catalogue data bundle.</div>';
+    return;
+  }
+
+  S.init({
+    pageId: "dao",
+    titleEn: "Đạo Catalogue — The 93 Ways",
+    titleVi: "Đạo Lục — 93 Đạo Lộ"
+  });
+
+  const ELEMENT_ORDER = [
+    "kim", "moc", "thuy", "hoa", "tho",
+    "phong", "huyet", "hu_khong", "loi", "am", "hon_don", "quang", "bang"
+  ];
+
+  // Five distinct, harmonious celestial facet hues (dark & light friendly)
+  const FACET_COLORS_DARK = ["#e8be6b", "#68c79e", "#6bb3e8", "#c28cf0", "#eb8393"];
+  const FACET_COLORS_LIGHT = ["#9c6614", "#1f7854", "#246699", "#6e42a6", "#a83848"];
+
+  const WAYS = DATA.ways || [];
+  const WAY_BY_ID = Object.create(null);
+  const CAT_BY_ID = Object.create(null);
+  for (const c of (DATA.categories || [])) CAT_BY_ID[c.id] = c;
+
+  // Build rich pre-indexed search haystacks per Way (includes capstones, notables, effects, facets, practitioners!)
+  for (const w of WAYS) {
+    WAY_BY_ID[w.id] = w;
+    const parts = [
+      w.id, w.name, w.title,
+      typeof w.gloss === "string" ? w.gloss : (w.gloss.en + " " + w.gloss.vi),
+      typeof w.summary === "string" ? w.summary : (w.summary.en + " " + w.summary.vi),
+      w.category,
+      (CAT_BY_ID[w.category] ? CAT_BY_ID[w.category].en + " " + CAT_BY_ID[w.category].vi : "")
+    ];
+    for (const el of (w.elements || [])) {
+      const em = S.ELEMENT_META[el];
+      if (em) parts.push(em.id, em.en, em.vi, em.han);
+    }
+    for (const f of (w.facets || [])) {
+      parts.push(f.name, f.gloss, f.smallName);
+    }
+    for (const nt of (w.nodes || [])) {
+      if (nt[5]) parts.push(nt[5]);
+      if (nt.length > 6 && nt[6] != null) {
+        const fx = DATA.effects[nt[6]];
+        if (fx) {
+          parts.push(fx[0]);
+          parts.push(typeof fx[1] === "string" ? fx[1] : (fx[1].en + " " + fx[1].vi));
+          parts.push(typeof fx[2] === "string" ? fx[2] : (fx[2].en + " " + fx[2].vi));
+        }
+      }
+      if (nt.length > 8 && nt[8]) parts.push(nt[8]);
+      if (nt.length > 10 && nt[10]) {
+        const a = DATA.arts[nt[10]];
+        if (a) parts.push(a.id, typeof a.name === "string" ? a.name : (a.name.en + " " + a.name.vi), a.rule || "");
+      }
+    }
+    for (const p of (w.practitioners || [])) {
+      parts.push(p.name, p.han, p.sect, p.facet || "");
+    }
+    w._hay = S.norm(parts.join(" "));
+  }
+
+  // ---- Application State ----
+  const state = {
+    query: "",
+    access: "all",       // "all" | "open" | "secret"
+    category: "all",
+    element: "all",      // "all" | "none" | elementId
+    hasArt: false,
+    hasPract: false,
+    sort: "name",        // "name" | "element" | "nodes" | "capstones" | "practitioners"
+    filtered: WAYS.slice(),
+    // Inspector state
+    activeWayId: null,
+    activeTab: "graph",  // "graph" | "nodes" | "arts" | "practitioners"
+    selectedNodeId: null,
+    hoveredNodeId: null,
+    activeFacetIdx: -1,
+    nodeQuery: "",
+    nodeMatches: new Set(),
+    // Sub-filter for Capstones & Notables tab
+    knFilter: "all",     // "all" | "capstone" | "major" | "minor" | "stat"
+    knFacet: -1,
+    knQuery: "",
+    // Graph cache for currently open Way
+    adj: null,
+    depths: null,
+    shortestPathNodes: new Set(),
+    shortestPathEdges: new Set(),
+    // Camera state for canvas
+    cam: { x: 0, y: 0, scale: 18, fitReady: false },
+    drag: { active: false, moved: false, startX: 0, startY: 0, camX: 0, camY: 0 }
+  };
+
+  // ---- Helper Utilities ----
+
+  function facetColors() {
+    return S.theme() === "light" ? FACET_COLORS_LIGHT : FACET_COLORS_DARK;
+  }
+
+  function catLabel(catId) {
+    const c = CAT_BY_ID[catId];
+    return c ? S.t(c.en, c.vi) : catId;
+  }
+
+  function nodeName(way, nid) {
+    const nt = way.nodes[nid];
+    if (!nt) return "#" + nid;
+    if (nt[5]) return nt[5];
+    if (nt[2] === "R") return way.roadName || S.t("Dao Road", "Đạo Lộ");
+    if (nt[2] === "s" && nt[3] >= 0 && way.facets[nt[3]]) {
+      return way.facets[nt[3]].smallName || way.facets[nt[3]].name;
+    }
+    return "#" + nid;
+  }
+
+  function nodeDisplayKind(nt) {
+    if (nt.length > 10 && nt[10]) return "art";
+    const k = nt[2];
+    if (k === "S") return "start";
+    if (k === "K") return "capstone";
+    if (k === "N") return "notable";
+    if (k === "R") return "road";
+    return "small";
+  }
+
+  function kindLabel(nt) {
+    const dk = nodeDisplayKind(nt);
+    const tier = nt.length > 7 ? nt[7] : "";
+    if (dk === "art") return S.t("Way Art", "Đạo Chiêu");
+    if (dk === "start") return S.t("Origin (Glimpse)", "Khởi Điểm");
+    if (dk === "capstone") {
+      if (tier === "E") return S.t("Capstone · Enabler", "Đỉnh Đạo · Khởi Cơ");
+      return S.t("Capstone · Keystone", "Đỉnh Đạo · Đạo Ấn");
+    }
+    if (dk === "notable") {
+      if (tier === "M") return S.t("Notable · Major Effect", "Tiết Điểm Lớn · Đại Hiệu Ứng");
+      if (tier === "m") return S.t("Notable · Minor Effect", "Tiết Điểm Lớn · Tiểu Hiệu Ứng");
+      return S.t("Notable", "Tiết Điểm Lớn");
+    }
+    if (dk === "road") return S.t("Road Node", "Đạo Lộ");
+    return S.t("Small Node", "Tiết Điểm Nhỏ");
+  }
+
+  function kindBadgeClass(nt) {
+    const dk = nodeDisplayKind(nt);
+    const tier = nt.length > 7 ? nt[7] : "";
+    if (dk === "art") return "kind-A";
+    if (dk === "start") return "kind-S";
+    if (dk === "capstone") return tier === "E" ? "kind-E" : "kind-K";
+    if (dk === "notable") return "kind-N";
+    return "";
+  }
+
+  function formatModNum(val, unit) {
+    const sign = val > 0 ? "+" : "";
+    const abs = Math.abs(val);
+    let numStr;
+    if (Number.isInteger(val)) {
+      numStr = String(val);
+    } else if (abs >= 10) {
+      numStr = Number(val.toFixed(1)).toString();
+    } else {
+      numStr = Number(val.toFixed(2)).toString();
+    }
+    if (unit === "pct") return sign + numStr + "%";
+    return sign + numStr;
+  }
+
+  function formatMod(mod) {
+    const statKey = mod[0];
+    const val = mod[1];
+    const scopes = mod[2] || [];
+    const meta = DATA.stats[statKey];
+    const unit = meta ? meta.u : (statKey.endsWith("_pct") ? "pct" : "flat");
+    const label = meta ? S.pick(meta.n) : statKey.replace(/_/g, " ");
+    const numStr = formatModNum(val, unit);
+    const scopeLabels = scopes.map(sc => {
+      const sv = DATA.scopes[sc];
+      return sv ? S.pick(sv) : sc;
+    });
+    return { text: `${numStr} ${label}`, scopes: scopeLabels };
+  }
+
+  function getNodeMods(way, nt) {
+    const mi = nt[4];
+    if (mi == null || mi < 0 || !way.modPalette[mi]) return [];
+    return way.modPalette[mi].map(formatMod);
+  }
+
+  function getNodeEffect(nt) {
+    if (nt.length <= 6 || nt[6] == null) return null;
+    const fx = DATA.effects[nt[6]];
+    if (!fx) return null;
+    return {
+      id: fx[0],
+      name: S.pick(fx[1]),
+      rule: S.pick(fx[2])
+    };
+  }
+
+  function formatReqText(req) {
+    if (!req || typeof req !== "object") return "";
+    const chunks = [];
+    const fmtEl = (el) => {
+      const m = S.ELEMENT_META[el];
+      if (!m) return el;
+      return S.lang() === "vi" ? m.vi : `${m.en} (${m.vi})`;
+    };
+    if (req.elements) {
+      const parts = Object.entries(req.elements).map(([k, v]) => `${fmtEl(k)} ≥ ${v}`);
+      if (parts.length) chunks.push(parts.join(" & "));
+    }
+    if (req.elements_any) {
+      const parts = Object.entries(req.elements_any).map(([k, v]) => `${fmtEl(k)} ≥ ${v}`);
+      if (parts.length) chunks.push(parts.join(S.t(" or ", " hoặc ")));
+    }
+    if (req.variants || req.variant) {
+      const obj = req.variants || req.variant;
+      const parts = Object.entries(obj).map(([k, v]) => `${fmtEl(k)} ${S.t("Variant", "Biến dị")} ≥ ${v}`);
+      if (parts.length) chunks.push(parts.join(" & "));
+    }
+    if (req.elements_at_least) {
+      const eal = req.elements_at_least;
+      chunks.push(S.t(
+        `≥ ${eal.count} Base Elements at ≥ ${eal.purity} purity`,
+        `≥ ${eal.count} Ngũ Hành thuần độ ≥ ${eal.purity}`
+      ));
+    }
+    return chunks.join(" · ");
+  }
+
+  function formatTrigger(trig) {
+    const map = {
+      on_kd_late_or_na: ["Core Formation Late / Nascent Soul", "Kết Đan Hậu Kỳ / Nguyên Anh"],
+      on_na_breakthrough: ["Nascent Soul Breakthrough", "Đột phá Nguyên Anh"],
+      on_kd_breakthrough: ["Core Formation Breakthrough", "Đột phá Kết Đan"]
+    };
+    const hit = map[trig];
+    return hit ? S.t(hit[0], hit[1]) : trig.replace(/_/g, " ");
+  }
+
+  // ---- Miniature Inline SVG Constellation Generator ----
+
+  function renderMiniConstellationSVG(way) {
+    const [minX, minY, maxX, maxY] = way.bounds;
+    const spanX = Math.max(1, maxX - minX);
+    const spanY = Math.max(1, maxY - minY);
+    const W = 260, H = 152, PAD = 16;
+    const scale = Math.min((W - PAD * 2) / spanX, (H - PAD * 2) / spanY);
+    const ox = (W - spanX * scale) * 0.5 - minX * scale;
+    const oy = (H - spanY * scale) * 0.5 - minY * scale;
+
+    const sx = (x) => (x * scale + ox).toFixed(1);
+    const sy = (y) => (H - (y * scale + oy)).toFixed(1);
+
+    // Combine all edges into a single compact <path> for ultra-fast DOM rendering
+    const edges = way.edges;
+    const nodes = way.nodes;
+    let d = "";
+    for (let i = 0; i < edges.length; i += 2) {
+      const a = nodes[edges[i]];
+      const b = nodes[edges[i + 1]];
+      if (!a || !b) continue;
+      d += `M${sx(a[0])} ${sy(a[1])}L${sx(b[0])} ${sy(b[1])}`;
+    }
+
+    let smallDots = "";
+    let notableDots = "";
+    let specialDots = "";
+    const acc = S.esc(way.accent || "#d5a356");
+
+    for (let i = 0; i < nodes.length; i++) {
+      const nt = nodes[i];
+      const cx = sx(nt[0]);
+      const cy = sy(nt[1]);
+      const dk = nodeDisplayKind(nt);
+      if (dk === "start") {
+        specialDots += `<circle cx="${cx}" cy="${cy}" r="4.6" fill="#fff3c4" stroke="${acc}" stroke-width="1.6"/>`;
+      } else if (dk === "art") {
+        specialDots += `<circle cx="${cx}" cy="${cy}" r="5.2" fill="#ffe082" stroke="#f07882" stroke-width="1.8"/>`;
+      } else if (dk === "capstone") {
+        specialDots += `<circle cx="${cx}" cy="${cy}" r="3.9" fill="#f5cf76" stroke="#18120c" stroke-width="1.1"/>`;
+      } else if (dk === "notable") {
+        notableDots += `<circle cx="${cx}" cy="${cy}" r="2.1" fill="${acc}" opacity="0.92"/>`;
+      } else {
+        smallDots += `<circle cx="${cx}" cy="${cy}" r="1.1" fill="${acc}" opacity="0.48"/>`;
+      }
+    }
+
+    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      <path d="${d}" fill="none" stroke="${acc}" stroke-opacity="0.34" stroke-width="1.05" stroke-linecap="round"/>
+      <g>${smallDots}</g>
+      <g>${notableDots}</g>
+      <g>${specialDots}</g>
+    </svg>`;
+  }
+
+  // ---- KPI Strip & Filter Chrome Rendering ----
+
+  function renderKpiStrip() {
+    const c = DATA.counts;
+    const kpis = [
+      { val: S.fmtNum(c.ways), en: "Live Ways", vi: "Đạo Lộ" },
+      { val: `${c.open} / ${c.secret}`, en: "Open / Secret", vi: "Mở / Bí Truyền" },
+      { val: S.fmtNum(c.nodes), en: "Constellation Nodes", vi: "Tiết Điểm Tinh Đồ" },
+      { val: S.fmtNum(c.capstones), en: "Capstones", vi: "Đạo Ấn Đỉnh" },
+      { val: S.fmtNum(c.practitioners), en: "Canonical Practitioners", vi: "Tu Sĩ Đương Thời" }
+    ];
+    document.getElementById("daoKpiStrip").innerHTML = kpis.map(k => `
+      <div class="dao-kpi">
+        <div class="dao-kpi-val">${S.esc(k.val)}</div>
+        <div class="dao-kpi-lbl">${S.esc(S.t(k.en, k.vi))}</div>
+      </div>
+    `).join("");
+
+    const footerMeta = document.getElementById("footerMeta");
+    if (footerMeta) {
+      footerMeta.textContent = S.t(
+        `${c.ways} Ways · ${S.fmtNum(c.nodes)} Nodes · ${S.fmtNum(c.effects)} Effects · ${DATA.constants.dao_node_cost} pts/node`,
+        `${c.ways} Đạo Lộ · ${S.fmtNum(c.nodes)} Tiết điểm · ${S.fmtNum(c.effects)} Hiệu ứng · ${DATA.constants.dao_node_cost} điểm/nút`
+      );
+    }
+  }
+
+  function renderFilterControls() {
+    // Category select
+    const catCounts = Object.create(null);
+    for (const w of WAYS) catCounts[w.category] = (catCounts[w.category] || 0) + 1;
+    const catSel = document.getElementById("catSelect");
+    const opts = [`<option value="all">${S.esc(S.t("All Families (93)", "Mọi Phân Nhóm (93)"))}</option>`];
+    for (const c of DATA.categories) {
+      const cnt = catCounts[c.id] || 0;
+      opts.push(`<option value="${S.esc(c.id)}"${state.category === c.id ? " selected" : ""}>${S.esc(S.t(c.en, c.vi))} (${cnt})</option>`);
+    }
+    catSel.innerHTML = opts.join("");
+    catSel.value = state.category;
+
+    // Sort select
+    const sortSel = document.getElementById("sortSelect");
+    const sortOpts = [
+      ["name", "Sort: Name (A–Z)", "Sắp xếp: Tên (A–Z)"],
+      ["element", "Sort: Element / Family", "Sắp xếp: Nguyên Tố / Nhóm"],
+      ["nodes", "Sort: Nodes (Most)", "Sắp xếp: Nhiều Tiết Điểm"],
+      ["capstones", "Sort: Capstones (Most)", "Sắp xếp: Nhiều Đạo Ấn Đỉnh"],
+      ["practitioners", "Sort: Practitioners (Most)", "Sắp xếp: Nhiều Tu Sĩ"]
+    ];
+    sortSel.innerHTML = sortOpts.map(([v, en, vi]) =>
+      `<option value="${v}"${state.sort === v ? " selected" : ""}>${S.esc(S.t(en, vi))}</option>`
+    ).join("");
+    sortSel.value = state.sort;
+
+    // Element pills (All + 13 elements + Non-Elemental)
+    const elCounts = Object.create(null);
+    let nonElCount = 0;
+    for (const w of WAYS) {
+      if (!w.elements || !w.elements.length) nonElCount++;
+      for (const e of (w.elements || [])) elCounts[e] = (elCounts[e] || 0) + 1;
+    }
+
+    const pills = [
+      `<button type="button" class="el-filter-pill${state.element === "all" ? " active" : ""}" data-el="all">
+        <span>${S.esc(S.t("All Elements", "Mọi Nguyên Tố"))}</span>
+        <span class="el-cnt">${WAYS.length}</span>
+      </button>`
+    ];
+    for (const elId of ELEMENT_ORDER) {
+      const m = S.ELEMENT_META[elId];
+      if (!m) continue;
+      const cnt = elCounts[elId] || 0;
+      const lbl = S.lang() === "vi" ? m.vi : m.en;
+      const isActive = state.element === elId;
+      pills.push(
+        `<button type="button" class="el-filter-pill${isActive ? " active" : ""}" data-el="${elId}"
+                 style="${isActive ? `border-color:${m.color};color:${m.color};background:color-mix(in srgb,${m.color} 15%,var(--card))` : ""}">
+          <span class="el-dot" style="background:${m.color}"></span>
+          <span class="el-han">${m.han}</span>
+          <span>${S.esc(lbl)}</span>
+          <span class="el-cnt">${cnt}</span>
+        </button>`
+      );
+    }
+    pills.push(
+      `<button type="button" class="el-filter-pill${state.element === "none" ? " active" : ""}" data-el="none">
+        <span>${S.esc(S.t("Non-Elemental", "Vô Hệ"))}</span>
+        <span class="el-cnt">${nonElCount}</span>
+      </button>`
+    );
+    document.getElementById("elementPills").innerHTML = pills.join("");
+
+    // Access segmented active state
+    for (const btn of document.querySelectorAll("#accessSeg button")) {
+      btn.classList.toggle("active", btn.dataset.access === state.access);
+    }
+    document.getElementById("toggleArt").classList.toggle("active", state.hasArt);
+    document.getElementById("togglePract").classList.toggle("active", state.hasPract);
+  }
+
+  // ---- Filtering & Gallery Rendering ----
+
+  function applyFilters() {
+    const q = S.norm(state.query.trim());
+    const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+
+    const out = WAYS.filter(w => {
+      if (state.access === "open" && !w.open) return false;
+      if (state.access === "secret" && w.open) return false;
+      if (state.category !== "all" && w.category !== state.category) return false;
+      if (state.element === "none") {
+        if (w.elements && w.elements.length > 0) return false;
+      } else if (state.element !== "all") {
+        if (!w.elements || !w.elements.includes(state.element)) return false;
+      }
+      if (state.hasArt && (!w.counts || w.counts.arts <= 0)) return false;
+      if (state.hasPract && (!w.counts || w.counts.practitioners <= 0)) return false;
+      if (tokens.length) {
+        for (const tok of tokens) {
+          if (w._hay.indexOf(tok) === -1) return false;
+        }
+      }
+      return true;
+    });
+
+    out.sort((a, b) => {
+      if (state.sort === "nodes") {
+        return (b.counts.nodes - a.counts.nodes) || a.name.localeCompare(b.name, "vi");
+      }
+      if (state.sort === "capstones") {
+        return (b.counts.capstones - a.counts.capstones) || (b.counts.nodes - a.counts.nodes) || a.name.localeCompare(b.name, "vi");
+      }
+      if (state.sort === "practitioners") {
+        return (b.counts.practitioners - a.counts.practitioners) || a.name.localeCompare(b.name, "vi");
+      }
+      if (state.sort === "element") {
+        const ea = a.elements[0] ? ELEMENT_ORDER.indexOf(a.elements[0]) : 99;
+        const eb = b.elements[0] ? ELEMENT_ORDER.indexOf(b.elements[0]) : 99;
+        return (ea - eb) || a.category.localeCompare(b.category) || a.name.localeCompare(b.name, "vi");
+      }
+      return a.name.localeCompare(b.name, "vi");
+    });
+
+    state.filtered = out;
+    renderGallery();
+  }
+
+  function hasActiveFilters() {
+    return !!(
+      state.query.trim() ||
+      state.access !== "all" ||
+      state.category !== "all" ||
+      state.element !== "all" ||
+      state.hasArt ||
+      state.hasPract
+    );
+  }
+
+  function renderGallery() {
+    const grid = document.getElementById("daoGrid");
+    const empty = document.getElementById("daoEmpty");
+    const summary = document.getElementById("resultsSummary");
+    const resetBtn = document.getElementById("resetFiltersBtn");
+
+    const n = state.filtered.length;
+    const total = WAYS.length;
+    summary.innerHTML = S.t(
+      `Showing <strong>${n}</strong> of ${total} live Ways`,
+      `Hiển thị <strong>${n}</strong> / ${total} Đạo Lộ`
+    );
+    resetBtn.style.display = hasActiveFilters() ? "inline-flex" : "none";
+
+    if (!n) {
+      grid.innerHTML = "";
+      empty.style.display = "block";
+      empty.innerHTML = `<p style="margin:0 0 10px">${S.esc(S.t(
+        "No Đạo Ways match your current filters.",
+        "Không có Đạo Lộ nào phù hợp bộ lọc hiện tại."
+      ))}</p><button type="button" class="btn btn-brass btn-sm" id="emptyResetBtn">${S.esc(S.t("Clear all filters", "Xóa mọi bộ lọc"))}</button>`;
+      document.getElementById("emptyResetBtn").addEventListener("click", resetFilters);
+      return;
+    }
+
+    empty.style.display = "none";
+    grid.innerHTML = state.filtered.map(w => {
+      const gloss = S.pick(w.gloss);
+      const sum = S.pick(w.summary);
+      const accessBadge = w.open
+        ? `<span class="way-stage-pill open">${S.esc(S.t("Open", "Mở"))}</span>`
+        : `<span class="way-stage-pill secret">${S.esc(S.t("Secret", "Bí Truyền"))}</span>`;
+      const artBadge = w.counts.arts > 0
+        ? `<span class="way-stage-pill art-pill">★ ${S.esc(S.t("Way Art", "Đạo Chiêu"))}</span>`
+        : "";
+      const catBadge = `<span class="way-stage-pill">${S.esc(catLabel(w.category))}</span>`;
+
+      const elHtml = (w.elements || []).slice(0, 5).map(elId => {
+        const m = S.ELEMENT_META[elId];
+        if (!m) return "";
+        const lbl = S.lang() === "vi" ? m.vi : m.en;
+        return `<span class="el-pill el-${elId}"><span>${m.han}</span><span>${S.esc(lbl)}</span></span>`;
+      }).join("");
+
+      const reqHtml = !w.open ? `<div class="way-req-line">${S.esc(S.t("Requires: ", "Yêu cầu: ") + formatReqText(w.req))}</div>` : "";
+
+      let avatarHtml = "";
+      if (w.practitioners && w.practitioners.length) {
+        const shown = w.practitioners.slice(0, 4);
+        const extra = w.practitioners.length - shown.length;
+        const tip = w.practitioners.map(p => p.name).join(", ");
+        avatarHtml = `<div class="avatar-stack" title="${S.esc(tip)}">` +
+          shown.map(p => `<span class="avatar-dot">${p.portrait ? `<img src="${S.esc(S.mediaUrl(p.portrait))}" alt="${S.esc(p.name)}" loading="lazy">` : ""}</span>`).join("") +
+          (extra > 0 ? `<span class="avatar-more">+${extra}</span>` : "") +
+          `</div>`;
+      } else {
+        avatarHtml = `<span class="avatar-none">${S.esc(S.t("Unwalked", "Chưa có tu sĩ"))}</span>`;
+      }
+
+      return `<article class="way-card" data-way-id="${S.esc(w.id)}" tabindex="0" style="--way-accent:${S.esc(w.accent)}">
+        <div class="way-constellation">
+          ${renderMiniConstellationSVG(w)}
+          <div class="way-stage-top">
+            ${accessBadge}
+            <div class="way-stage-right">${artBadge}${catBadge}</div>
+          </div>
+        </div>
+        <div class="way-body">
+          <div class="way-head-row">
+            <h3 class="way-name">${S.esc(w.name)}</h3>
+          </div>
+          <div class="way-title-hieu">· ${S.esc(w.title)}</div>
+          <div class="way-gloss">${S.esc(gloss)}</div>
+          ${reqHtml}
+          ${elHtml ? `<div class="way-els">${elHtml}</div>` : ""}
+          <p class="way-summary">${S.esc(sum)}</p>
+          <div class="way-footer">
+            <div class="way-counts">
+              <span><strong>${w.counts.nodes}</strong> ${S.esc(S.t("nodes", "nút"))}</span>
+              <span><strong>${w.counts.capstones}</strong> ${S.esc(S.t("capstones", "đỉnh"))}</span>
+            </div>
+            ${avatarHtml}
+          </div>
+        </div>
+      </article>`;
+    }).join("");
+  }
+
+  function resetFilters() {
+    state.query = "";
+    state.access = "all";
+    state.category = "all";
+    state.element = "all";
+    state.hasArt = false;
+    state.hasPract = false;
+    document.getElementById("daoSearch").value = "";
+    document.getElementById("daoSearchClear").classList.remove("visible");
+    syncHash();
+    renderFilterControls();
+    applyFilters();
+  }
+
+  // ---- Graph Adjacency & BFS Shortest Path ----
+
+  function buildWayGraphCache(way) {
+    const n = way.nodes.length;
+    const adj = Array.from({ length: n }, () => []);
+    const edges = way.edges;
+    for (let i = 0; i < edges.length; i += 2) {
+      const u = edges[i];
+      const v = edges[i + 1];
+      if (u >= 0 && u < n && v >= 0 && v < n) {
+        adj[u].push(v);
+        adj[v].push(u);
+      }
+    }
+    const dist = new Int32Array(n);
+    const parent = new Int32Array(n);
+    dist.fill(-1);
+    parent.fill(-1);
+    const s = way.startId || 0;
+    if (s >= 0 && s < n) {
+      dist[s] = 0;
+      parent[s] = s;
+      const q = [s];
+      let head = 0;
+      while (head < q.length) {
+        const u = q[head++];
+        const du = dist[u] + 1;
+        for (const v of adj[u]) {
+          if (dist[v] === -1) {
+            dist[v] = du;
+            parent[v] = u;
+            q.push(v);
+          }
+        }
+      }
+    }
+    state.adj = adj;
+    state.depths = dist;
+    state.parents = parent;
+  }
+
+  function computeShortestPathTo(way, targetId) {
+    state.shortestPathNodes.clear();
+    state.shortestPathEdges.clear();
+    if (targetId == null || !state.parents || targetId < 0 || targetId >= way.nodes.length) return;
+    if (state.depths[targetId] < 0) return;
+    let cur = targetId;
+    const startId = way.startId || 0;
+    let guard = 0;
+    while (cur >= 0 && guard++ < way.nodes.length + 2) {
+      state.shortestPathNodes.add(cur);
+      if (cur === startId) break;
+      const p = state.parents[cur];
+      if (p < 0 || p === cur) break;
+      const lo = Math.min(cur, p);
+      const hi = Math.max(cur, p);
+      state.shortestPathEdges.add(lo + ":" + hi);
+      cur = p;
+    }
+  }
+
+  // ---- Interactive Inspector Lifecycle ----
+
+  function syncHash(push) {
+    const params = {};
+    if (state.element !== "all") params.el = state.element;
+    if (state.activeWayId) {
+      params.id = state.activeWayId;
+      if (state.activeTab !== "graph") params.tab = state.activeTab;
+      if (state.selectedNodeId != null && state.activeTab === "graph") {
+        params.node = state.selectedNodeId;
+      }
+    }
+    S.setHashParams(params, { push: !!push });
+  }
+
+  function openInspector(wayId, opts) {
+    const way = WAY_BY_ID[wayId];
+    if (!way) return;
+    const options = opts || {};
+    const changedWay = state.activeWayId !== wayId;
+    state.activeWayId = wayId;
+
+    if (changedWay) {
+      buildWayGraphCache(way);
+      state.activeFacetIdx = -1;
+      state.nodeQuery = "";
+      state.nodeMatches.clear();
+      state.knFilter = "all";
+      state.knFacet = -1;
+      state.knQuery = "";
+      const nsInput = document.getElementById("nodeSearchInput");
+      if (nsInput) nsInput.value = "";
+      const nsClear = document.getElementById("nodeSearchClear");
+      if (nsClear) nsClear.classList.remove("visible");
+      state.cam.fitReady = false;
+    }
+
+    state.activeTab = options.tab || "graph";
+    if (options.node != null && way.nodes[options.node]) {
+      state.selectedNodeId = Number(options.node);
+    } else if (changedWay || state.selectedNodeId == null) {
+      state.selectedNodeId = way.startId || 0;
+    }
+    state.hoveredNodeId = null;
+    computeShortestPathTo(way, state.selectedNodeId);
+
+    document.getElementById("inspBackdrop").classList.add("open");
+    document.getElementById("inspSheet").classList.add("open");
+    document.body.style.overflow = "hidden";
+
+    renderInspector();
+
+    if (state.activeTab === "graph") {
+      requestAnimationFrame(() => {
+        resizeCanvas();
+        if (options.centerOnNode && state.selectedNodeId != null) {
+          centerCameraOnNode(way, state.selectedNodeId, true);
+        } else if (!state.cam.fitReady) {
+          fitCameraToWay(way);
+        }
+        drawGraph();
+      });
+    }
+
+    if (!options.skipHash) syncHash(!!options.pushHash);
+  }
+
+  function closeInspector(skipHash) {
+    state.activeWayId = null;
+    state.selectedNodeId = null;
+    state.hoveredNodeId = null;
+    document.getElementById("inspBackdrop").classList.remove("open");
+    document.getElementById("inspSheet").classList.remove("open");
+    document.body.style.overflow = "";
+    hideTooltip();
+    if (!skipHash) syncHash();
+  }
+
+  function stepInspectorWay(delta) {
+    if (!state.activeWayId) return;
+    const list = state.filtered.length ? state.filtered : WAYS;
+    const idx = list.findIndex(w => w.id === state.activeWayId);
+    const nextIdx = idx === -1 ? 0 : (idx + delta + list.length) % list.length;
+    openInspector(list[nextIdx].id, { tab: state.activeTab });
+  }
+
+  function renderInspector() {
+    const way = WAY_BY_ID[state.activeWayId];
+    if (!way) return;
+
+    document.getElementById("inspHeader").style.setProperty("--insp-accent", way.accent || "#d5a356");
+    document.getElementById("inspName").textContent = way.name;
+    document.getElementById("inspHieu").textContent = "· " + way.title;
+    document.getElementById("inspGloss").textContent = S.pick(way.gloss);
+    document.getElementById("inspSummary").textContent = S.pick(way.summary);
+
+    // Meta pills
+    const pills = [];
+    if (way.open) {
+      pills.push(`<span class="badge status-live">${S.esc(S.t("Open Way", "Đạo Mở"))}</span>`);
+    } else {
+      pills.push(`<span class="badge tier-A">${S.esc(S.t("Secret · ", "Bí Truyền · ") + formatReqText(way.req))}</span>`);
+    }
+    pills.push(`<span class="badge">${S.esc(catLabel(way.category))}</span>`);
+    for (const elId of (way.elements || [])) {
+      const m = S.ELEMENT_META[elId];
+      if (!m) continue;
+      pills.push(`<span class="el-pill el-${elId}"><span>${m.han}</span><span>${S.esc(S.lang() === "vi" ? m.vi : m.en)}</span></span>`);
+    }
+    pills.push(`<span class="badge">${DATA.constants.dao_node_cost} ${S.esc(S.t("pts / node", "điểm / nút"))}</span>`);
+    document.getElementById("inspMetaPills").innerHTML = pills.join("");
+
+    // Planner button
+    const planBtn = document.getElementById("inspPlannerBtn");
+    planBtn.href = S.plannerUrl({ dao: way.id });
+
+    // Tabs
+    const keyNodeCnt = way.counts.capstones + way.counts.notables;
+    const tabs = [
+      { id: "graph", en: "Overview & Graph", vi: "Tổng Quan & Tinh Đồ", cnt: way.counts.nodes },
+      { id: "nodes", en: "Capstones & Notables", vi: "Đỉnh Đạo & Tiết Điểm Lớn", cnt: keyNodeCnt },
+      { id: "arts", en: "Way Arts", vi: "Đạo Chiêu", cnt: way.counts.arts },
+      { id: "practitioners", en: "Practitioners", vi: "Tu Sĩ Tu Tập", cnt: way.counts.practitioners }
+    ];
+    document.getElementById("inspTabs").innerHTML = tabs.map(tb => `
+      <button type="button" class="insp-tab-btn${state.activeTab === tb.id ? " active" : ""}" data-tab="${tb.id}">
+        <span>${S.esc(S.t(tb.en, tb.vi))}</span>
+        <span class="insp-tab-cnt">${tb.cnt}</span>
+      </button>
+    `).join("");
+
+    document.getElementById("inspQuickStats").textContent = S.t(
+      `${way.counts.nodes} nodes · ${way.counts.edges} edges · ${way.counts.capstones} capstones`,
+      `${way.counts.nodes} nút · ${way.counts.edges} nối · ${way.counts.capstones} đỉnh đạo`
+    );
+
+    // Show/hide tab panes
+    document.getElementById("tabPaneGraph").style.display = state.activeTab === "graph" ? "grid" : "none";
+    document.getElementById("tabPaneNodes").style.display = state.activeTab === "nodes" ? "block" : "none";
+    document.getElementById("tabPaneArts").style.display = state.activeTab === "arts" ? "block" : "none";
+    document.getElementById("tabPanePract").style.display = state.activeTab === "practitioners" ? "block" : "none";
+
+    if (state.activeTab === "graph") {
+      renderFacetBar(way);
+      renderCanvasLegend();
+      renderNodeDetailSidebar(way);
+      updateNodeSearchMeta();
+    } else if (state.activeTab === "nodes") {
+      renderKeyNodesTab(way);
+    } else if (state.activeTab === "arts") {
+      renderArtsTab(way);
+    } else if (state.activeTab === "practitioners") {
+      renderPractitionersTab(way);
+    }
+  }
+
+  function renderFacetBar(way) {
+    const colors = facetColors();
+    const chips = [
+      `<button type="button" class="facet-chip${state.activeFacetIdx === -1 ? " active" : ""}" data-fi="-1">
+        <span>${S.esc(S.t("All 5 Facets", "Cả 5 Phân Nhánh"))}</span>
+      </button>`
+    ];
+    way.facets.forEach((f, idx) => {
+      const col = colors[idx % colors.length];
+      chips.push(
+        `<button type="button" class="facet-chip${state.activeFacetIdx === idx ? " active" : ""}" data-fi="${idx}" style="--facet-color:${col}">
+          <span class="facet-dot"></span>
+          <span>${S.esc(f.name)}</span>
+          <span style="opacity:.7;font-weight:400">(${S.esc(f.gloss)})</span>
+        </button>`
+      );
+    });
+    document.getElementById("facetBar").innerHTML = chips.join("");
+  }
+
+  function renderCanvasLegend() {
+    document.getElementById("canvasLegend").innerHTML = `
+      <span class="legend-item"><span class="legend-shape start"></span>${S.esc(S.t("Start", "Khởi"))}</span>
+      <span class="legend-item"><span class="legend-shape small"></span>${S.esc(S.t("Minor / Road", "Nhỏ / Lộ"))}</span>
+      <span class="legend-item"><span class="legend-shape notable"></span>${S.esc(S.t("Notable", "Lớn"))}</span>
+      <span class="legend-item"><span class="legend-shape capstone"></span>${S.esc(S.t("Capstone", "Đỉnh Đạo"))}</span>
+      <span class="legend-item"><span class="legend-shape art"></span>${S.esc(S.t("Way Art", "Đạo Chiêu"))}</span>
+    `;
+  }
+
+  // ---- Node Detail Sidebar (Graph Tab) ----
+
+  function renderNodeDetailSidebar(way) {
+    const col = document.getElementById("graphDetailCol");
+    const nid = state.selectedNodeId;
+    if (nid == null || !way.nodes[nid]) {
+      col.innerHTML = `<div class="dossier-empty">${S.esc(S.t(
+        "Click any star in the constellation to inspect its modifiers, rules, and shortest path.",
+        "Nhấn vào bất kỳ tiết điểm nào trên tinh đồ để xem chỉ số, quy tắc và đường ngắn nhất."
+      ))}</div>`;
+      return;
+    }
+
+    const nt = way.nodes[nid];
+    const name = nodeName(way, nid);
+    const dk = nodeDisplayKind(nt);
+    const fi = nt[3];
+    const facet = fi >= 0 ? way.facets[fi] : null;
+    const colors = facetColors();
+    const fCol = fi >= 0 ? colors[fi % colors.length] : way.accent;
+    const mods = getNodeMods(way, nt);
+    const fx = getNodeEffect(nt);
+    const closes = nt.length > 8 ? nt[8] : "";
+    const rivals = nt.length > 9 && Array.isArray(nt[9]) ? nt[9] : [];
+    const artId = nt.length > 10 ? nt[10] : "";
+    const sharedHosts = nt.length > 11 && Array.isArray(nt[11]) ? nt[11] : [];
+    const depth = state.depths ? state.depths[nid] : -1;
+    const ptsCost = depth >= 0 ? depth * DATA.constants.dao_node_cost : 0;
+
+    let bodyHtml = "";
+
+    // Path & investment summary
+    if (depth >= 0) {
+      bodyHtml += `<div class="stat-strip" style="grid-template-columns:repeat(3,1fr)">
+        <div class="stat-box"><div class="lbl">${S.esc(S.t("Node ID", "Mã Nút"))}</div><div class="val">#${nid}</div></div>
+        <div class="stat-box"><div class="lbl">${S.esc(S.t("Min Depth", "Độ Sâu"))}</div><div class="val">${depth}</div></div>
+        <div class="stat-box"><div class="lbl">${S.esc(S.t("Path Cost", "Điểm Đạo"))}</div><div class="val">${ptsCost}</div></div>
+      </div>`;
+    }
+
+    // Stat Modifiers
+    if (mods.length) {
+      bodyHtml += `<ul class="mod-list">` + mods.map(m => `
+        <li class="mod-line">
+          <span>${S.esc(m.text)}</span>
+          ${m.scopes.length ? `<span class="scope-tags">${m.scopes.map(sc => `<span class="scope-tag">${S.esc(sc)}</span>`).join("")}</span>` : ""}
+        </li>
+      `).join("") + `</ul>`;
+    }
+
+    // Effect prose
+    if (fx) {
+      bodyHtml += `<div class="effect-box">
+        <div class="effect-box-title">${S.esc(fx.name)}</div>
+        <p class="effect-box-prose">${S.esc(fx.rule)}</p>
+      </div>`;
+    }
+
+    // Closes tradeoff
+    if (closes) {
+      bodyHtml += `<div class="closes-box">
+        <strong>${S.esc(S.t("Closes (Tradeoff)", "Đánh Đổi (Khóa Lối)"))}</strong>
+        <div>${S.esc(closes)}</div>
+      </div>`;
+    }
+
+    // Way Art block
+    if (artId && DATA.arts[artId]) {
+      const a = DATA.arts[artId];
+      bodyHtml += `<div class="effect-box" style="border-color:var(--crimson)">
+        <div class="effect-box-title">★ ${S.esc(S.t("Unlocks Way Art: ", "Mở Khóa Đạo Chiêu: ") + S.pick(a.name))}</div>
+        <p class="effect-box-prose">${S.esc(a.rule)}</p>
+        <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
+          <a class="cross-link" href="${S.esc(S.codexUrl("arts", a.id))}">${S.esc(S.t("Inspect in Codex →", "Xem trong Bách Khoa →"))}</a>
+        </div>
+      </div>`;
+    }
+
+    // Start node flavor
+    if (dk === "start") {
+      bodyHtml += `<p style="margin:0 0 8px;color:var(--text-muted)">${S.esc(S.t(
+        "The threshold node unlocked upon glimpsing this Way. All branches radiate outward from here at 2 Đạo Đồ points per step.",
+        "Tiết điểm khởi nguyên mở ngay khi ngộ Đạo này. Mọi phân nhánh tỏa ra từ đây với chi phí 2 điểm Đạo Đồ mỗi bước."
+      ))}</p>`;
+    }
+
+    // Rival capstones
+    if (rivals.length) {
+      const rivalLinks = rivals.map(ref => {
+        const parts = String(ref).split(":");
+        if (parts.length === 2 && WAY_BY_ID[parts[0]]) {
+          const rw = WAY_BY_ID[parts[0]];
+          const rnid = Number(parts[1]);
+          const rname = nodeName(rw, rnid);
+          const sameWay = rw.id === way.id;
+          return `<button type="button" class="jump-link" data-jump-way="${S.esc(rw.id)}" data-jump-node="${rnid}">
+            ⚔ ${S.esc(rname)}${sameWay ? "" : " · " + S.esc(rw.name)}
+          </button>`;
+        }
+        return `<span class="badge">${S.esc(ref)}</span>`;
+      }).join("");
+      bodyHtml += `<div style="margin-top:8px">
+        <div class="meta-k" style="margin-bottom:3px">${S.esc(S.t("Mutually Exclusive Rival(s)", "Đỉnh Đạo Xung Khắc"))}</div>
+        <div>${rivalLinks}</div>
+      </div>`;
+    }
+
+    // Shared Minor Effect across Ways
+    if (sharedHosts.length > 1) {
+      const others = sharedHosts.filter(h => h !== way.id && WAY_BY_ID[h]);
+      if (others.length) {
+        bodyHtml += `<div style="margin-top:8px">
+          <div class="meta-k" style="margin-bottom:3px">${S.esc(S.t("Shared Minor Effect Also In", "Hiệu Ứng Tiểu Chung Với"))}</div>
+          <div>${others.map(wid => `<button type="button" class="jump-link" data-jump-way="${S.esc(wid)}">${S.esc(WAY_BY_ID[wid].name)}</button>`).join("")}</div>
+        </div>`;
+      }
+    }
+
+    // Connected neighbor nodes
+    const nbs = (state.adj && state.adj[nid]) ? state.adj[nid] : [];
+    if (nbs.length) {
+      bodyHtml += `<div style="margin-top:10px;padding-top:9px;border-top:1px solid var(--border)">
+        <div class="meta-k">${S.esc(S.t("Connected Neighbors", "Tiết Điểm Liền Kề"))} (${nbs.length})</div>
+        <div class="neighbor-chips">${nbs.map(nbId => {
+          const nbNt = way.nodes[nbId];
+          const nbIcon = nbNt[2] === "K" ? "★ " : (nbNt[2] === "N" ? "◆ " : "");
+          return `<button type="button" class="neighbor-chip" data-select-node="${nbId}">${nbIcon}${S.esc(nodeName(way, nbId))}</button>`;
+        }).join("")}</div>
+      </div>`;
+    }
+
+    // Way Overview quick jump cards (Capstones + Facets)
+    const capNodes = [];
+    for (let i = 0; i < way.nodes.length; i++) {
+      if (way.nodes[i][2] === "K") capNodes.push(i);
+    }
+
+    col.innerHTML = `
+      <div class="detail-card">
+        <div class="detail-card-head">
+          <div class="badge-row" style="margin-bottom:5px">
+            <span class="badge ${kindBadgeClass(nt)}">${S.esc(kindLabel(nt))}</span>
+            ${facet ? `<span class="badge" style="border-color:${fCol};color:${fCol}">${S.esc(facet.name)} · ${S.esc(facet.gloss)}</span>` : ""}
+          </div>
+          <h3 class="detail-node-name">${S.esc(name)}</h3>
+        </div>
+        <div class="detail-card-body">${bodyHtml}</div>
+      </div>
+
+      <div class="section-card">
+        <h4 class="section-title">${S.esc(S.t("Capstones in this Way", "Đỉnh Đạo Trong Tinh Đồ"))} (${capNodes.length})</h4>
+        <ul class="list-clean">
+          ${capNodes.map(cid => {
+            const cnt = way.nodes[cid];
+            const isSel = cid === nid;
+            const cTier = cnt.length > 7 && cnt[7] === "E" ? "E" : "K";
+            const d = state.depths ? state.depths[cid] : -1;
+            return `<li class="item-row" style="cursor:pointer;${isSel ? "border-color:var(--brass);background:var(--brass-soft)" : ""}" data-focus-node="${cid}">
+              <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600">${S.esc(nodeName(way, cid))}</span>
+              <span style="display:inline-flex;gap:4px;align-items:center;flex-shrink:0">
+                <span class="badge ${cTier === "E" ? "kind-E" : "kind-K"}">${cTier === "E" ? S.t("Enabler", "Khởi Cơ") : S.t("Keystone", "Đạo Ấn")}</span>
+                ${d >= 0 ? `<span style="font-family:var(--font-mono);font-size:10.5px;color:var(--text-muted)">${d * DATA.constants.dao_node_cost}p</span>` : ""}
+              </span>
+            </li>`;
+          }).join("")}
+        </ul>
+      </div>
+
+      <div class="section-card">
+        <h4 class="section-title">${S.esc(S.t("Five Facets", "Ngũ Đại Phân Nhánh"))}</h4>
+        <ul class="list-clean">
+          ${way.facets.map((f, idx) => {
+            const fc = colors[idx % colors.length];
+            const cnt = way.nodes.filter(x => x[3] === idx).length;
+            return `<li class="item-row" style="cursor:pointer;${state.activeFacetIdx === idx ? "border-color:" + fc : ""}" data-toggle-facet="${idx}">
+              <span style="display:inline-flex;align-items:center;gap:6px">
+                <span class="facet-dot" style="--facet-color:${fc}"></span>
+                <strong>${S.esc(f.name)}</strong>
+                <span style="color:var(--text-muted);font-size:11.5px">${S.esc(f.gloss)}</span>
+              </span>
+              <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-dim)">${cnt}</span>
+            </li>`;
+          }).join("")}
+        </ul>
+      </div>
+    `;
+  }
+
+  // ---- Tab 2: Capstones & Notables List ----
+
+  function renderKeyNodesTab(way) {
+    const pane = document.getElementById("tabPaneNodes");
+    const colors = facetColors();
+
+    const allKey = [];
+    for (let i = 0; i < way.nodes.length; i++) {
+      const nt = way.nodes[i];
+      if (nt[2] === "K" || nt[2] === "N") {
+        allKey.push({ id: i, nt });
+      }
+    }
+
+    const q = S.norm(state.knQuery.trim());
+    const filtered = allKey.filter(({ id, nt }) => {
+      const tier = nt.length > 7 ? nt[7] : "";
+      if (state.knFilter === "capstone" && nt[2] !== "K") return false;
+      if (state.knFilter === "major" && !(nt[2] === "N" && tier === "M")) return false;
+      if (state.knFilter === "minor" && !(nt[2] === "N" && tier === "m")) return false;
+      if (state.knFilter === "stat" && !(nt[2] === "N" && !tier && !(nt.length > 10 && nt[10]))) return false;
+      if (state.knFacet !== -1 && nt[3] !== state.knFacet) return false;
+      if (q) {
+        const fx = getNodeEffect(nt);
+        const mods = getNodeMods(way, nt).map(m => m.text).join(" ");
+        const hay = S.norm([nodeName(way, id), fx ? fx.name + " " + fx.rule : "", nt[8] || "", mods].join(" "));
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+
+    // Sort: Capstones first, then Way Arts, then Major Effects, then Minor Effects, then Stat Notables
+    const rank = (nt) => {
+      if (nt[2] === "K") return 0;
+      if (nt.length > 10 && nt[10]) return 1;
+      const tier = nt.length > 7 ? nt[7] : "";
+      if (tier === "M") return 2;
+      if (tier === "m") return 3;
+      return 4;
+    };
+    filtered.sort((a, b) => (rank(a.nt) - rank(b.nt)) || (a.nt[3] - b.nt[3]) || (a.id - b.id));
+
+    const cntCap = allKey.filter(x => x.nt[2] === "K").length;
+    const cntMaj = allKey.filter(x => x.nt[2] === "N" && x.nt[7] === "M").length;
+    const cntMin = allKey.filter(x => x.nt[2] === "N" && x.nt[7] === "m").length;
+    const cntStat = allKey.filter(x => x.nt[2] === "N" && !x.nt[7] && !(x.nt[10])).length;
+
+    const filterBtns = [
+      ["all", S.t(`All (${allKey.length})`, `Tất cả (${allKey.length})`)],
+      ["capstone", S.t(`Capstones (${cntCap})`, `Đỉnh Đạo (${cntCap})`)],
+      ["major", S.t(`Major Effects (${cntMaj})`, `Đại Hiệu Ứng (${cntMaj})`)],
+      ["minor", S.t(`Minor Effects (${cntMin})`, `Tiểu Hiệu Ứng (${cntMin})`)],
+      ["stat", S.t(`Stat Notables (${cntStat})`, `Chỉ Số Lớn (${cntStat})`)]
+    ];
+
+    pane.innerHTML = `
+      <div class="sub-toolbar">
+        <div class="search-box" style="max-width:300px">
+          <input id="knSearchInput" type="text" value="${S.esc(state.knQuery)}" autocomplete="off" spellcheck="false"
+                 placeholder="${S.esc(S.t("Filter capstones, notables, or effects...", "Lọc đỉnh đạo, tiết điểm lớn, hiệu ứng..."))}">
+        </div>
+        <div class="filter-pills">
+          ${filterBtns.map(([k, lbl]) =>
+            `<button type="button" class="filter-pill${state.knFilter === k ? " active" : ""}" data-kn-filter="${k}">${S.esc(lbl)}</button>`
+          ).join("")}
+        </div>
+        <select class="filter-select" id="knFacetSel">
+          <option value="-1">${S.esc(S.t("All Facets", "Mọi Phân Nhánh"))}</option>
+          ${way.facets.map((f, idx) =>
+            `<option value="${idx}"${state.knFacet === idx ? " selected" : ""}>${S.esc(f.name)} (${S.esc(f.gloss)})</option>`
+          ).join("")}
+        </select>
+      </div>
+
+      ${!filtered.length
+        ? `<div class="empty-state">${S.esc(S.t("No matching nodes in this Way.", "Không có tiết điểm nào khớp."))}</div>`
+        : `<div class="key-nodes-grid">${filtered.map(({ id, nt }) => {
+            const isCap = nt[2] === "K";
+            const fi = nt[3];
+            const facet = fi >= 0 ? way.facets[fi] : null;
+            const fc = fi >= 0 ? colors[fi % colors.length] : way.accent;
+            const mods = getNodeMods(way, nt);
+            const fx = getNodeEffect(nt);
+            const closes = nt.length > 8 ? nt[8] : "";
+            const artId = nt.length > 10 ? nt[10] : "";
+            const depth = state.depths ? state.depths[id] : -1;
+            const rivals = nt.length > 9 && Array.isArray(nt[9]) ? nt[9] : [];
+
+            return `<article class="key-node-card${isCap ? " is-capstone" : ""}">
+              <div class="knc-head">
+                <h4 class="knc-title">${S.esc(nodeName(way, id))}</h4>
+                <span class="badge ${kindBadgeClass(nt)}">${S.esc(kindLabel(nt))}</span>
+              </div>
+              <div class="badge-row" style="margin-bottom:2px">
+                ${facet ? `<span class="badge" style="border-color:${fc};color:${fc}">${S.esc(facet.name)} · ${S.esc(facet.gloss)}</span>` : ""}
+                ${depth >= 0 ? `<span class="badge">${S.esc(S.t("Depth", "Sâu"))} ${depth} · ${depth * DATA.constants.dao_node_cost} ${S.esc(S.t("pts", "đ"))}</span>` : ""}
+              </div>
+              ${mods.length ? `<ul class="mod-list" style="margin-bottom:2px">${mods.map(m =>
+                `<li class="mod-line"><span>${S.esc(m.text)}</span>${m.scopes.length ? `<span class="scope-tags">${m.scopes.map(sc => `<span class="scope-tag">${S.esc(sc)}</span>`).join("")}</span>` : ""}</li>`
+              ).join("")}</ul>` : ""}
+              ${fx ? `<div class="effect-box" style="margin-bottom:2px"><div class="effect-box-title">${S.esc(fx.name)}</div><p class="effect-box-prose">${S.esc(fx.rule)}</p></div>` : ""}
+              ${closes ? `<div class="closes-box" style="margin-bottom:2px"><strong>${S.esc(S.t("Closes", "Đánh đổi"))}</strong><div>${S.esc(closes)}</div></div>` : ""}
+              ${artId && DATA.arts[artId] ? `<div class="effect-box" style="margin-bottom:2px;border-color:var(--crimson)"><div class="effect-box-title">★ ${S.esc(S.pick(DATA.arts[artId].name))}</div><p class="effect-box-prose">${S.esc(DATA.arts[artId].rule)}</p></div>` : ""}
+              ${rivals.length ? `<div style="font-size:11.5px;color:var(--crimson)">⚔ ${S.esc(S.t("Rival:", "Xung khắc:"))} ${rivals.map(r => {
+                const ps = String(r).split(":");
+                return (ps.length === 2 && WAY_BY_ID[ps[0]]) ? S.esc(nodeName(WAY_BY_ID[ps[0]], Number(ps[1]))) : S.esc(r);
+              }).join(", ")}</div>` : ""}
+              <div class="knc-foot">
+                <span>#${id}</span>
+                <button type="button" class="btn btn-xs btn-brass" data-locate-node="${id}">${S.esc(S.t("Locate on Graph →", "Xem trên Tinh Đồ →"))}</button>
+              </div>
+            </article>`;
+          }).join("")}</div>`
+      }
+    `;
+
+    const inp = document.getElementById("knSearchInput");
+    if (inp) {
+      inp.addEventListener("input", () => {
+        state.knQuery = inp.value;
+        renderKeyNodesTab(way);
+        const refocus = document.getElementById("knSearchInput");
+        if (refocus) { refocus.focus(); refocus.setSelectionRange(refocus.value.length, refocus.value.length); }
+      });
+    }
+    const fsel = document.getElementById("knFacetSel");
+    if (fsel) {
+      fsel.addEventListener("change", () => {
+        state.knFacet = Number(fsel.value);
+        renderKeyNodesTab(way);
+      });
+    }
+  }
+
+  // ---- Tab 3: Way Arts ----
+
+  function renderArtsTab(way) {
+    const pane = document.getElementById("tabPaneArts");
+    const artIds = way.arts || [];
+    if (!artIds.length) {
+      pane.innerHTML = `<div class="empty-state" style="max-width:680px;margin:24px auto">
+        <div style="font-family:var(--font-han);font-size:28px;color:var(--brass);margin-bottom:8px">道法自然</div>
+        <h3 style="margin:0 0 8px;font-family:var(--font-serif);color:var(--text)">${S.esc(S.t(
+          "No Exclusive Way Art in " + way.name,
+          way.name + " Không Mở Đạo Chiêu Riêng"
+        ))}</h3>
+        <p style="margin:0 0 14px;line-height:1.55">${S.esc(S.t(
+          "Way Arts are intentionally rare across the 93 Ways. " + way.name + " expresses its mastery through its 5 facets, stat lattices, combat rules, and " + way.counts.capstones + " build-defining capstones rather than gating a dedicated active art.",
+          "Đạo Chiêu vốn cực hiếm trong 93 Đạo Lộ. " + way.name + " thể hiện uy lực qua 5 phân nhánh, mạng lưới chỉ số, quy tắc chiến đấu và " + way.counts.capstones + " Đỉnh Đạo định hình lối đánh thay vì mở một chiêu thức riêng."
+        ))}</p>
+        <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn btn-brass btn-sm" id="artsJumpNodesBtn">${S.esc(S.t("Browse Capstones & Notables", "Xem Đỉnh Đạo & Tiết Điểm Lớn"))}</button>
+          <a class="btn btn-sm" href="${S.esc(S.codexUrl("arts"))}">${S.esc(S.t("Browse All Combat Arts in Codex →", "Xem Chiêu Thức trong Bách Khoa →"))}</a>
+        </div>
+      </div>`;
+      const jb = document.getElementById("artsJumpNodesBtn");
+      if (jb) jb.addEventListener("click", () => { state.activeTab = "nodes"; renderInspector(); syncHash(); });
+      return;
+    }
+
+    pane.innerHTML = artIds.map(aid => {
+      const a = DATA.arts[aid];
+      if (!a) return "";
+      const nid = a.nodeId;
+      const depth = state.depths && nid != null ? state.depths[nid] : -1;
+      const costPct = a.cost_share != null ? Math.round(a.cost_share * 100) + "%" : "—";
+      return `<article class="art-feature-card">
+        <div class="badge-row">
+          <span class="badge kind-A">★ ${S.esc(S.t("Rare Way Art", "Đạo Chiêu Hiếm"))}</span>
+          ${(a.tags || []).map(tg => `<span class="badge">${S.esc(DATA.scopes[tg] ? S.pick(DATA.scopes[tg]) : tg)}</span>`).join("")}
+        </div>
+        <h3>${S.esc(S.pick(a.name))}</h3>
+        <div class="art-metrics">
+          <div class="art-metric"><span>${S.esc(S.t("Power Coef", "Hệ Số Chiêu"))}</span><strong>${a.c_art != null ? a.c_art + "×" : "—"}</strong></div>
+          <div class="art-metric"><span>${S.esc(S.t("Cooldown", "Hồi Chiêu"))}</span><strong>${a.cooldown != null ? a.cooldown + "s" : "—"}</strong></div>
+          <div class="art-metric"><span>${S.esc(S.t("Qi Cost", "Tiêu Linh Lực"))}</span><strong>${costPct}</strong></div>
+          ${depth >= 0 ? `<div class="art-metric"><span>${S.esc(S.t("Unlock Depth", "Độ Sâu Mở"))}</span><strong>${depth} (${depth * DATA.constants.dao_node_cost} pts)</strong></div>` : ""}
+        </div>
+        <p style="margin:0 0 14px;font-size:13.5px;line-height:1.6;color:var(--text)">${S.esc(a.rule)}</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn btn-brass btn-sm" data-locate-node="${nid}">${S.esc(S.t("Locate Node on Graph →", "Xem Nút Trên Tinh Đồ →"))}</button>
+          <a class="btn btn-sm" href="${S.esc(S.codexUrl("arts", a.id))}">${S.esc(S.t("Inspect in Combat Codex →", "Xem trong Bách Khoa Chiêu Thức →"))}</a>
+        </div>
+      </article>`;
+    }).join("");
+  }
+
+  // ---- Tab 4: Practitioners ----
+
+  function renderPractitionersTab(way) {
+    const pane = document.getElementById("tabPanePract");
+    const list = way.practitioners || [];
+    if (!list.length) {
+      pane.innerHTML = `<div class="empty-state" style="max-width:640px;margin:24px auto">
+        <div style="font-family:var(--font-han);font-size:28px;color:var(--brass);margin-bottom:8px">無人問津</div>
+        <h3 style="margin:0 0 8px;font-family:var(--font-serif);color:var(--text)">${S.esc(S.t(
+          "Unwalked in the Current Era",
+          "Chưa Có Cao Nhân Đương Thời"
+        ))}</h3>
+        <p style="margin:0;line-height:1.55">${S.esc(S.t(
+          "No living Core Formation (Kết Đan) or higher cultivator in Year 1200 currently walks " + way.name + ". Its pinnacle awaits a cultivator who glimpses it.",
+          "Năm 1200 chưa có tu sĩ Kết Đan trở lên nào đang tu tập " + way.name + ". Đỉnh cao của Đạo này vẫn đang chờ hữu duyên nhân."
+        ))}</p>
+      </div>`;
+      return;
+    }
+
+    const heldCnt = list.filter(p => p.held).length;
+    const scriptedCnt = list.length - heldCnt;
+
+    pane.innerHTML = `
+      <div style="margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+        <div style="font-size:12.5px;color:var(--text-muted)">
+          ${S.esc(S.t(
+            `${list.length} canonical Core Formation+ practitioners (${heldCnt} active · ${scriptedCnt} scripted awakening)`,
+            `${list.length} tu sĩ Kết Đan+ trong thế giới (${heldCnt} đã ngộ · ${scriptedCnt} cơ duyên thức tỉnh)`
+          ))}
+        </div>
+      </div>
+      <div class="pract-grid">
+        ${list.map(p => {
+          const rMeta = S.REALM_BY_ID[p.realm];
+          const rIdx = rMeta ? rMeta.index : 0;
+          const rTxt = rMeta ? `${S.realmName(p.realm)} · ${S.realmStageName(p.realm, p.stage)}` : p.realm;
+          const statusBadge = p.held
+            ? `<span class="badge status-live">${S.esc(S.t("Active Way", "Đang Tu"))}</span>`
+            : `<span class="badge status-soon" title="${S.esc(formatTrigger(p.trigger || ""))}">${S.esc(S.t("Scripted Awakening", "Cơ Duyên Thức Tỉnh"))}</span>`;
+          return `<a class="pract-card" href="${S.esc(S.charUrl(p.id))}">
+            <div class="pract-portrait">
+              ${p.portrait ? `<img src="${S.esc(S.mediaUrl(p.portrait))}" alt="${S.esc(p.name)}" loading="lazy">` : ""}
+            </div>
+            <div class="pract-info">
+              <div class="pract-name-row">
+                <span class="pract-name">${S.esc(p.name)}</span>
+                ${p.han ? `<span class="pract-han">${S.esc(p.han)}</span>` : ""}
+              </div>
+              <div class="badge-row" style="margin-bottom:2px">
+                <span class="badge realm-${rIdx}">${S.esc(rTxt)}</span>
+                ${statusBadge}
+              </div>
+              <div class="pract-sub">${S.esc(p.sect)}${p.power ? ` · <strong>${S.esc(S.fmtPower(p.power))}</strong>` : ""}</div>
+              ${p.facet ? `<div class="pract-facet">${S.esc(S.t("Facet: ", "Nhánh: ") + p.facet)}</div>` : ""}
+              ${!p.held && p.trigger ? `<div class="pract-sub" style="font-size:10.5px;color:var(--text-dim)">${S.esc(S.t("Awakens: ", "Thức tỉnh: ") + formatTrigger(p.trigger))}</div>` : ""}
+            </div>
+          </a>`;
+        }).join("")}
+      </div>
+    `;
+  }
+
+  // ---- Interactive Pan/Zoom Constellation Canvas ----
+
+  const canvas = document.getElementById("daoCanvas");
+  const canvasHost = document.getElementById("canvasHost");
+  const ctx = canvas.getContext("2d");
+
+  function resizeCanvas() {
+    if (!canvasHost) return;
+    const rect = canvasHost.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, Math.floor(rect.width));
+    const h = Math.max(1, Math.floor(rect.height));
+    if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function worldToScreen(wx, wy) {
+    const rect = canvasHost.getBoundingClientRect();
+    return {
+      x: rect.width * 0.5 + (wx - state.cam.x) * state.cam.scale,
+      y: rect.height * 0.5 - (wy - state.cam.y) * state.cam.scale
+    };
+  }
+
+  function screenToWorld(sx, sy) {
+    const rect = canvasHost.getBoundingClientRect();
+    return {
+      x: (sx - rect.width * 0.5) / state.cam.scale + state.cam.x,
+      y: -(sy - rect.height * 0.5) / state.cam.scale + state.cam.y
+    };
+  }
+
+  function fitCameraToWay(way) {
+    const rect = canvasHost.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const [minX, minY, maxX, maxY] = way.bounds;
+    const spanX = Math.max(2, maxX - minX);
+    const spanY = Math.max(2, maxY - minY);
+    const pad = 48;
+    const sc = Math.min((rect.width - pad * 2) / spanX, (rect.height - pad * 2) / spanY);
+    state.cam.x = (minX + maxX) * 0.5;
+    state.cam.y = (minY + maxY) * 0.5;
+    state.cam.scale = Math.max(4, Math.min(48, sc));
+    state.cam.fitReady = true;
+  }
+
+  function centerCameraOnNode(way, nid, zoomIn) {
+    const nt = way.nodes[nid];
+    if (!nt) return;
+    state.cam.x = nt[0];
+    state.cam.y = nt[1];
+    if (zoomIn) {
+      state.cam.scale = Math.max(state.cam.scale, 22);
+    }
+    state.cam.fitReady = true;
+  }
+
+  function nodeRadius(nt, scale) {
+    const dk = nodeDisplayKind(nt);
+    const s = Math.max(0.72, Math.min(1.45, scale / 18));
+    if (dk === "capstone") return 11.5 * s;
+    if (dk === "art") return 11.5 * s;
+    if (dk === "start") return 10.5 * s;
+    if (dk === "notable") return 7.4 * s;
+    if (dk === "road") return 4.2 * s;
+    return 4.0 * s;
+  }
+
+  function drawStar(c, cx, cy, spikes, outerR, innerR) {
+    let rot = -Math.PI / 2;
+    const step = Math.PI / spikes;
+    c.beginPath();
+    for (let i = 0; i < spikes * 2; i++) {
+      const r = i % 2 === 0 ? outerR : innerR;
+      const x = cx + Math.cos(rot) * r;
+      const y = cy + Math.sin(rot) * r;
+      if (i === 0) c.moveTo(x, y);
+      else c.lineTo(x, y);
+      rot += step;
+    }
+    c.closePath();
+  }
+
+  function drawDiamond(c, cx, cy, r) {
+    c.beginPath();
+    c.moveTo(cx, cy - r);
+    c.lineTo(cx + r, cy);
+    c.lineTo(cx, cy + r);
+    c.lineTo(cx - r, cy);
+    c.closePath();
+  }
+
+  function drawGraph() {
+    const way = WAY_BY_ID[state.activeWayId];
+    if (!way || state.activeTab !== "graph") return;
+    resizeCanvas();
+    const rect = canvasHost.getBoundingClientRect();
+    const W = rect.width;
+    const H = rect.height;
+    if (!W || !H) return;
+
+    const isLight = S.theme() === "light";
+    const colors = facetColors();
+    const acc = way.accent || "#d5a356";
+
+    // 1. Atmospheric starry / parchment backdrop
+    ctx.clearRect(0, 0, W, H);
+    const bgGrad = ctx.createRadialGradient(W * 0.5, H * 0.5, 20, W * 0.5, H * 0.5, Math.max(W, H) * 0.65);
+    if (isLight) {
+      bgGrad.addColorStop(0, "#fbf6ea");
+      bgGrad.addColorStop(1, "#eae0cb");
+    } else {
+      bgGrad.addColorStop(0, "#1c1612");
+      bgGrad.addColorStop(1, "#0e0b08");
+    }
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle astrolabe compass rings centered on Start node
+    const startNt = way.nodes[way.startId || 0];
+    if (startNt) {
+      const sp = worldToScreen(startNt[0], startNt[1]);
+      ctx.save();
+      ctx.strokeStyle = isLight ? "rgba(150, 100, 27, 0.10)" : "rgba(213, 163, 86, 0.08)";
+      ctx.lineWidth = 1;
+      for (const rr of [5, 10, 15, 20]) {
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, rr * state.cam.scale, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Precompute screen positions
+    const nodes = way.nodes;
+    const n = nodes.length;
+    const pts = new Array(n);
+    for (let i = 0; i < n; i++) {
+      pts[i] = worldToScreen(nodes[i][0], nodes[i][1]);
+    }
+
+    const activeF = state.activeFacetIdx;
+    const hasSearch = state.nodeMatches.size > 0;
+    const selId = state.selectedNodeId;
+    const hovId = state.hoveredNodeId;
+
+    // 2. Draw Edges
+    const edges = way.edges;
+    for (let i = 0; i < edges.length; i += 2) {
+      const u = edges[i];
+      const v = edges[i + 1];
+      const pu = pts[u], pv = pts[v];
+      if (!pu || !pv) continue;
+      const lo = Math.min(u, v), hi = Math.max(u, v);
+      const onPath = state.shortestPathEdges.has(lo + ":" + hi);
+      const nu = nodes[u], nv = nodes[v];
+      const dim = activeF !== -1 && nu[3] !== activeF && nv[3] !== activeF && nu[2] !== "S" && nv[2] !== "S";
+
+      ctx.beginPath();
+      ctx.moveTo(pu.x, pu.y);
+      ctx.lineTo(pv.x, pv.y);
+      if (onPath) {
+        ctx.strokeStyle = isLight ? "#b57414" : "#f5cf76";
+        ctx.lineWidth = 3.0;
+        ctx.globalAlpha = 0.95;
+      } else {
+        ctx.strokeStyle = isLight ? "#7a6852" : acc;
+        ctx.lineWidth = 1.35;
+        ctx.globalAlpha = dim ? 0.12 : (isLight ? 0.34 : 0.36);
+      }
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    // 3. Draw Rival Arc if selected or hovered node has in-Way rivals
+    const focusForRival = hovId != null ? hovId : selId;
+    if (focusForRival != null && nodes[focusForRival]) {
+      const fnt = nodes[focusForRival];
+      const rivals = fnt.length > 9 && Array.isArray(fnt[9]) ? fnt[9] : [];
+      for (const ref of rivals) {
+        const ps = String(ref).split(":");
+        if (ps.length === 2 && ps[0] === way.id) {
+          const rid = Number(ps[1]);
+          if (pts[rid]) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.setLineDash([6, 5]);
+            ctx.strokeStyle = "#d95548";
+            ctx.lineWidth = 2;
+            ctx.moveTo(pts[focusForRival].x, pts[focusForRival].y);
+            ctx.lineTo(pts[rid].x, pts[rid].y);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+      }
+    }
+
+    // 4. Draw Nodes
+    for (let i = 0; i < n; i++) {
+      const nt = nodes[i];
+      const p = pts[i];
+      const dk = nodeDisplayKind(nt);
+      const fi = nt[3];
+      const col = fi >= 0 ? colors[fi % colors.length] : (isLight ? "#8f611b" : "#f0cb78");
+      const r = nodeRadius(nt, state.cam.scale);
+      const isSel = i === selId;
+      const isHov = i === hovId;
+      const isPath = state.shortestPathNodes.has(i);
+      const isMatch = state.nodeMatches.has(i);
+      const dim = (activeF !== -1 && fi !== activeF && dk !== "start") || (hasSearch && !isMatch && !isSel && !isHov);
+
+      ctx.save();
+      ctx.globalAlpha = dim ? 0.20 : 1;
+
+      // Search match halo
+      if (isMatch) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r + 6.5, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(245, 207, 118, 0.25)";
+        ctx.fill();
+        ctx.strokeStyle = "#f5cf76";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      // Selection / Hover ring
+      if (isSel || isHov) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r + (isSel ? 5.5 : 4), 0, Math.PI * 2);
+        ctx.strokeStyle = isSel ? (isLight ? "#9c5e0e" : "#ffe18f") : (isLight ? "#5c4735" : "#efe5d6");
+        ctx.lineWidth = isSel ? 2.4 : 1.6;
+        ctx.stroke();
+      }
+
+      if (dk === "start") {
+        // Double-ringed celestial origin seal
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r + 2.5, 0, Math.PI * 2);
+        ctx.fillStyle = isLight ? "rgba(150, 100, 27, 0.18)" : "rgba(245, 207, 118, 0.22)";
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+        ctx.fillStyle = isLight ? "#fff6dc" : "#fff2c6";
+        ctx.fill();
+        ctx.strokeStyle = isLight ? "#96641b" : "#d5a356";
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+      } else if (dk === "art") {
+        // Radiant crimson-gold 8-point Way Art star
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r + 4, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(224, 96, 84, 0.26)";
+        ctx.fill();
+        drawStar(ctx, p.x, p.y, 8, r + 1.5, r * 0.52);
+        ctx.fillStyle = "#ffe082";
+        ctx.fill();
+        ctx.strokeStyle = "#d95548";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      } else if (dk === "capstone") {
+        const isEnabler = nt.length > 7 && nt[7] === "E";
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r + 3.5, 0, Math.PI * 2);
+        ctx.fillStyle = isEnabler ? "rgba(90, 163, 130, 0.24)" : "rgba(213, 163, 86, 0.24)";
+        ctx.fill();
+        drawStar(ctx, p.x, p.y, 6, r + 0.8, r * 0.58);
+        ctx.fillStyle = isEnabler ? (isLight ? "#2a855f" : "#68d4a6") : (isLight ? "#b57414" : "#f5cf76");
+        ctx.fill();
+        ctx.strokeStyle = isLight ? "#241b14" : "#18120c";
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      } else if (dk === "notable") {
+        const hasFx = nt.length > 6 && nt[6] != null;
+        drawDiamond(ctx, p.x, p.y, r);
+        ctx.fillStyle = col;
+        ctx.fill();
+        ctx.strokeStyle = hasFx ? (isLight ? "#241b14" : "#fff0c4") : (isLight ? "#4d3c2b" : "#1a140f");
+        ctx.lineWidth = hasFx ? 1.8 : 1.2;
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+        ctx.fillStyle = isPath
+          ? (isLight ? "#b57414" : "#f5cf76")
+          : (dk === "road" ? (isLight ? "#8f7e69" : "#786958") : col);
+        ctx.fill();
+        ctx.strokeStyle = isLight ? "#f4eee2" : "#14100c";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      // Labels for Capstones, Way Arts, Start, and hovered/selected notables (or all notables when zoomed in)
+      const showLabel =
+        dk === "capstone" ||
+        dk === "art" ||
+        dk === "start" ||
+        isSel ||
+        isHov ||
+        isMatch ||
+        (dk === "notable" && state.cam.scale >= 22);
+
+      if (showLabel && !dim) {
+        const raw = nodeName(way, i);
+        // Short clean label on canvas (trim parenthetical gloss if crowded, unless selected/hovered)
+        const label = (isSel || isHov || state.cam.scale >= 26) ? raw : raw.split(" (")[0];
+        ctx.font = (dk === "capstone" || dk === "art" || isSel)
+          ? "600 11.5px 'SiteLiterata', 'Noto Serif', 'Times New Roman', serif"
+          : "500 10.5px 'Segoe UI', system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        const ty = p.y + r + 4;
+        const tw = ctx.measureText(label).width;
+        ctx.fillStyle = isLight ? "rgba(251, 247, 239, 0.86)" : "rgba(16, 12, 9, 0.80)";
+        ctx.fillRect(p.x - tw * 0.5 - 4, ty - 1, tw + 8, 14);
+        ctx.fillStyle = (dk === "capstone" || dk === "art")
+          ? (isLight ? "#7a4c09" : "#f5cf76")
+          : (isLight ? "#241b14" : "#efe5d6");
+        ctx.fillText(label, p.x, ty);
+      }
+
+      ctx.restore();
+    }
+  }
+
+  function hitTestNode(way, sx, sy) {
+    let bestId = null;
+    let bestDist = Infinity;
+    for (let i = 0; i < way.nodes.length; i++) {
+      const nt = way.nodes[i];
+      const p = worldToScreen(nt[0], nt[1]);
+      const r = Math.max(10, nodeRadius(nt, state.cam.scale) + 5);
+      const dx = sx - p.x;
+      const dy = sy - p.y;
+      const d2 = dx * dx + dy * dy;
+      if (d2 <= r * r && d2 < bestDist) {
+        bestDist = d2;
+        bestId = i;
+      }
+    }
+    return bestId;
+  }
+
+  function showTooltip(way, nid, sx, sy) {
+    const tt = document.getElementById("nodeTooltip");
+    const nt = way.nodes[nid];
+    if (!tt || !nt) return;
+    const fi = nt[3];
+    const facet = fi >= 0 ? way.facets[fi] : null;
+    const mods = getNodeMods(way, nt);
+    const fx = getNodeEffect(nt);
+    const closes = nt.length > 8 ? nt[8] : "";
+    const artId = nt.length > 10 ? nt[10] : "";
+    const depth = state.depths ? state.depths[nid] : -1;
+
+    let body = "";
+    if (mods.length) {
+      body += mods.map(m => `<div class="ntt-mod">${S.esc(m.text)}${m.scopes.length ? ` <span style="opacity:.75">[${S.esc(m.scopes.join(", "))}]</span>` : ""}</div>`).join("");
+    }
+    if (fx) {
+      const shortRule = fx.rule.length > 220 ? fx.rule.slice(0, 217) + "…" : fx.rule;
+      body += `<div class="ntt-eff"><strong>${S.esc(fx.name)}:</strong> ${S.esc(shortRule)}</div>`;
+    }
+    if (artId && DATA.arts[artId]) {
+      body += `<div class="ntt-eff" style="color:var(--brass)">★ ${S.esc(S.t("Unlocks Art: ", "Mở Chiêu: ") + S.pick(DATA.arts[artId].name))}</div>`;
+    }
+    if (closes) {
+      body += `<div class="ntt-closes"><strong>${S.esc(S.t("Closes: ", "Đánh đổi: "))}</strong>${S.esc(closes)}</div>`;
+    }
+    if (!body) {
+      body = `<div style="color:var(--text-muted)">${S.esc(S.t("Origin threshold of " + way.name, "Khởi điểm của " + way.name))}</div>`;
+    }
+
+    tt.innerHTML = `
+      <div class="ntt-head">
+        <div class="ntt-name">${S.esc(nodeName(way, nid))}</div>
+        <div class="ntt-sub">
+          <span>${S.esc(kindLabel(nt))}</span>
+          ${facet ? `<span>· ${S.esc(facet.name)}</span>` : ""}
+          ${depth >= 0 ? `<span>· ${depth * DATA.constants.dao_node_cost} ${S.esc(S.t("pts", "đ"))}</span>` : ""}
+        </div>
+      </div>
+      <div class="ntt-body">${body}</div>
+    `;
+    tt.classList.add("visible");
+
+    const hostRect = canvasHost.getBoundingClientRect();
+    const ttW = tt.offsetWidth || 300;
+    const ttH = tt.offsetHeight || 140;
+    let left = sx + 16;
+    let top = sy - 12;
+    if (left + ttW > hostRect.width - 10) left = Math.max(10, sx - ttW - 16);
+    if (top + ttH > hostRect.height - 10) top = Math.max(10, hostRect.height - ttH - 10);
+    if (top < 10) top = 10;
+    tt.style.left = left + "px";
+    tt.style.top = top + "px";
+  }
+
+  function hideTooltip() {
+    const tt = document.getElementById("nodeTooltip");
+    if (tt) tt.classList.remove("visible");
+  }
+
+  function updateNodeSearch() {
+    const way = WAY_BY_ID[state.activeWayId];
+    state.nodeMatches.clear();
+    if (!way) return;
+    const q = S.norm(state.nodeQuery.trim());
+    if (q) {
+      for (let i = 0; i < way.nodes.length; i++) {
+        const nt = way.nodes[i];
+        const fx = getNodeEffect(nt);
+        const mods = getNodeMods(way, nt).map(m => m.text + " " + m.scopes.join(" ")).join(" ");
+        const facet = nt[3] >= 0 && way.facets[nt[3]] ? (way.facets[nt[3]].name + " " + way.facets[nt[3]].gloss) : "";
+        const hay = S.norm([nodeName(way, i), facet, mods, fx ? fx.name + " " + fx.rule : "", nt[8] || ""].join(" "));
+        if (hay.indexOf(q) !== -1) state.nodeMatches.add(i);
+      }
+    }
+    updateNodeSearchMeta();
+    drawGraph();
+  }
+
+  function updateNodeSearchMeta() {
+    const el = document.getElementById("nodeSearchMeta");
+    if (!el) return;
+    if (!state.nodeQuery.trim()) {
+      el.textContent = "";
+      return;
+    }
+    el.textContent = S.t(
+      `${state.nodeMatches.size} match(es)`,
+      `${state.nodeMatches.size} kết quả`
+    );
+  }
+
+  // ---- Event Wiring ----
+
+  // Filter controls
+  const searchInp = document.getElementById("daoSearch");
+  const searchClear = document.getElementById("daoSearchClear");
+  searchInp.addEventListener("input", () => {
+    state.query = searchInp.value;
+    searchClear.classList.toggle("visible", !!state.query);
+    applyFilters();
+  });
+  searchClear.addEventListener("click", () => {
+    state.query = "";
+    searchInp.value = "";
+    searchClear.classList.remove("visible");
+    applyFilters();
+    searchInp.focus();
+  });
+
+  document.getElementById("accessSeg").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-access]");
+    if (!btn) return;
+    state.access = btn.dataset.access;
+    renderFilterControls();
+    applyFilters();
+  });
+
+  document.getElementById("catSelect").addEventListener("change", (e) => {
+    state.category = e.target.value;
+    applyFilters();
+  });
+
+  document.getElementById("sortSelect").addEventListener("change", (e) => {
+    state.sort = e.target.value;
+    applyFilters();
+  });
+
+  document.getElementById("toggleArt").addEventListener("click", () => {
+    state.hasArt = !state.hasArt;
+    renderFilterControls();
+    applyFilters();
+  });
+
+  document.getElementById("togglePract").addEventListener("click", () => {
+    state.hasPract = !state.hasPract;
+    renderFilterControls();
+    applyFilters();
+  });
+
+  document.getElementById("elementPills").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-el]");
+    if (!btn) return;
+    const next = btn.dataset.el;
+    state.element = (state.element === next && next !== "all") ? "all" : next;
+    renderFilterControls();
+    applyFilters();
+    syncHash();
+  });
+
+  document.getElementById("resetFiltersBtn").addEventListener("click", resetFilters);
+
+  // Gallery card click / keyboard open
+  document.getElementById("daoGrid").addEventListener("click", (e) => {
+    const card = e.target.closest(".way-card[data-way-id]");
+    if (!card) return;
+    openInspector(card.dataset.wayId, { pushHash: true });
+  });
+  document.getElementById("daoGrid").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      const card = e.target.closest(".way-card[data-way-id]");
+      if (!card) return;
+      e.preventDefault();
+      openInspector(card.dataset.wayId, { pushHash: true });
+    }
+  });
+
+  // Inspector chrome controls
+  document.getElementById("inspBackdrop").addEventListener("click", () => closeInspector());
+  document.getElementById("inspCloseBtn").addEventListener("click", () => closeInspector());
+  document.getElementById("inspPrevBtn").addEventListener("click", () => stepInspectorWay(-1));
+  document.getElementById("inspNextBtn").addEventListener("click", () => stepInspectorWay(1));
+  document.getElementById("inspCopyBtn").addEventListener("click", (e) => {
+    S.copyText(window.location.href, e.currentTarget, S.t("Copied!", "Đã chép!"));
+  });
+
+  document.getElementById("inspTabs").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-tab]");
+    if (!btn || !state.activeWayId) return;
+    state.activeTab = btn.dataset.tab;
+    renderInspector();
+    syncHash();
+    if (state.activeTab === "graph") {
+      requestAnimationFrame(() => {
+        resizeCanvas();
+        if (!state.cam.fitReady) fitCameraToWay(WAY_BY_ID[state.activeWayId]);
+        drawGraph();
+      });
+    }
+  });
+
+  // Facet bar click
+  document.getElementById("facetBar").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-fi]");
+    if (!btn || !state.activeWayId) return;
+    const fi = Number(btn.dataset.fi);
+    state.activeFacetIdx = state.activeFacetIdx === fi ? -1 : fi;
+    renderFacetBar(WAY_BY_ID[state.activeWayId]);
+    renderNodeDetailSidebar(WAY_BY_ID[state.activeWayId]);
+    drawGraph();
+  });
+
+  // In-Way node search
+  const nodeSearchInp = document.getElementById("nodeSearchInput");
+  const nodeSearchClr = document.getElementById("nodeSearchClear");
+  nodeSearchInp.addEventListener("input", () => {
+    state.nodeQuery = nodeSearchInp.value;
+    nodeSearchClr.classList.toggle("visible", !!state.nodeQuery);
+    updateNodeSearch();
+  });
+  nodeSearchInp.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && state.nodeMatches.size > 0 && state.activeWayId) {
+      const firstId = state.nodeMatches.values().next().value;
+      const way = WAY_BY_ID[state.activeWayId];
+      state.selectedNodeId = firstId;
+      computeShortestPathTo(way, firstId);
+      centerCameraOnNode(way, firstId, true);
+      renderNodeDetailSidebar(way);
+      drawGraph();
+      syncHash();
+    }
+  });
+  nodeSearchClr.addEventListener("click", () => {
+    state.nodeQuery = "";
+    nodeSearchInp.value = "";
+    nodeSearchClr.classList.remove("visible");
+    updateNodeSearch();
+    nodeSearchInp.focus();
+  });
+
+  // Zoom buttons
+  document.getElementById("zoomInBtn").addEventListener("click", () => {
+    state.cam.scale = Math.min(72, state.cam.scale * 1.28);
+    drawGraph();
+  });
+  document.getElementById("zoomOutBtn").addEventListener("click", () => {
+    state.cam.scale = Math.max(4, state.cam.scale / 1.28);
+    drawGraph();
+  });
+  document.getElementById("zoomFitBtn").addEventListener("click", () => {
+    const way = WAY_BY_ID[state.activeWayId];
+    if (way) { fitCameraToWay(way); drawGraph(); }
+  });
+
+  // Delegated clicks inside Inspector Body (neighbor select, capstone focus, locate on graph, rival/cross-Way jumps, kn filters)
+  document.getElementById("inspBody").addEventListener("click", (e) => {
+    const way = WAY_BY_ID[state.activeWayId];
+    if (!way) return;
+
+    const locateBtn = e.target.closest("[data-locate-node]");
+    if (locateBtn) {
+      const nid = Number(locateBtn.dataset.locateNode);
+      openInspector(way.id, { tab: "graph", node: nid, centerOnNode: true });
+      return;
+    }
+
+    const focusEl = e.target.closest("[data-focus-node]");
+    if (focusEl) {
+      const nid = Number(focusEl.dataset.focusNode);
+      state.selectedNodeId = nid;
+      computeShortestPathTo(way, nid);
+      centerCameraOnNode(way, nid, false);
+      renderNodeDetailSidebar(way);
+      drawGraph();
+      syncHash();
+      return;
+    }
+
+    const selEl = e.target.closest("[data-select-node]");
+    if (selEl) {
+      const nid = Number(selEl.dataset.selectNode);
+      state.selectedNodeId = nid;
+      computeShortestPathTo(way, nid);
+      renderNodeDetailSidebar(way);
+      drawGraph();
+      syncHash();
+      return;
+    }
+
+    const jumpEl = e.target.closest("[data-jump-way]");
+    if (jumpEl) {
+      const targetWid = jumpEl.dataset.jumpWay;
+      const targetNode = jumpEl.dataset.jumpNode != null ? Number(jumpEl.dataset.jumpNode) : null;
+      openInspector(targetWid, { tab: "graph", node: targetNode, centerOnNode: targetNode != null, pushHash: true });
+      return;
+    }
+
+    const facetToggle = e.target.closest("[data-toggle-facet]");
+    if (facetToggle) {
+      const fi = Number(facetToggle.dataset.toggleFacet);
+      state.activeFacetIdx = state.activeFacetIdx === fi ? -1 : fi;
+      renderFacetBar(way);
+      renderNodeDetailSidebar(way);
+      drawGraph();
+      return;
+    }
+
+    const knBtn = e.target.closest("button[data-kn-filter]");
+    if (knBtn) {
+      state.knFilter = knBtn.dataset.knFilter;
+      renderKeyNodesTab(way);
+    }
+  });
+
+  // Canvas Pointer & Wheel Interactions
+  canvasHost.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    canvasHost.setPointerCapture(e.pointerId);
+    state.drag.active = true;
+    state.drag.moved = false;
+    state.drag.startX = e.clientX;
+    state.drag.startY = e.clientY;
+    state.drag.camX = state.cam.x;
+    state.drag.camY = state.cam.y;
+    canvasHost.classList.add("dragging");
+  });
+
+  canvasHost.addEventListener("pointermove", (e) => {
+    const way = WAY_BY_ID[state.activeWayId];
+    if (!way) return;
+    const rect = canvasHost.getBoundingClientRect();
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
+
+    if (state.drag.active) {
+      const dx = e.clientX - state.drag.startX;
+      const dy = e.clientY - state.drag.startY;
+      if (Math.hypot(dx, dy) > 4) state.drag.moved = true;
+      state.cam.x = state.drag.camX - dx / state.cam.scale;
+      state.cam.y = state.drag.camY + dy / state.cam.scale;
+      hideTooltip();
+      drawGraph();
+      return;
+    }
+
+    const hit = hitTestNode(way, sx, sy);
+    if (hit !== state.hoveredNodeId) {
+      state.hoveredNodeId = hit;
+      canvasHost.style.cursor = hit != null ? "pointer" : "grab";
+      drawGraph();
+    }
+    if (hit != null) {
+      showTooltip(way, hit, sx, sy);
+    } else {
+      hideTooltip();
+    }
+  });
+
+  canvasHost.addEventListener("pointerup", (e) => {
+    const way = WAY_BY_ID[state.activeWayId];
+    const wasMoved = state.drag.moved;
+    state.drag.active = false;
+    canvasHost.classList.remove("dragging");
+    if (!wasMoved && way) {
+      const rect = canvasHost.getBoundingClientRect();
+      const hit = hitTestNode(way, e.clientX - rect.left, e.clientY - rect.top);
+      if (hit != null) {
+        state.selectedNodeId = hit;
+        computeShortestPathTo(way, hit);
+        renderNodeDetailSidebar(way);
+        drawGraph();
+        syncHash();
+      }
+    }
+  });
+
+  canvasHost.addEventListener("pointerleave", () => {
+    if (!state.drag.active) {
+      state.hoveredNodeId = null;
+      hideTooltip();
+      drawGraph();
+    }
+  });
+
+  canvasHost.addEventListener("wheel", (e) => {
+    const way = WAY_BY_ID[state.activeWayId];
+    if (!way) return;
+    e.preventDefault();
+    const rect = canvasHost.getBoundingClientRect();
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
+    const before = screenToWorld(sx, sy);
+    const factor = e.deltaY < 0 ? 1.16 : 1 / 1.16;
+    state.cam.scale = Math.max(4, Math.min(72, state.cam.scale * factor));
+    const after = screenToWorld(sx, sy);
+    state.cam.x += before.x - after.x;
+    state.cam.y += before.y - after.y;
+    drawGraph();
+  }, { passive: false });
+
+  // Keyboard shortcuts
+  document.addEventListener("keydown", (e) => {
+    if (!state.activeWayId) return;
+    if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT")) {
+      if (e.key === "Escape") e.target.blur();
+      return;
+    }
+    if (e.key === "Escape") {
+      closeInspector();
+    } else if (e.key === "ArrowLeft") {
+      stepInspectorWay(-1);
+    } else if (e.key === "ArrowRight") {
+      stepInspectorWay(1);
+    }
+  });
+
+  window.addEventListener("resize", () => {
+    if (state.activeWayId && state.activeTab === "graph") {
+      resizeCanvas();
+      drawGraph();
+    }
+  });
+
+  // ---- Deep-Link Hash Routing ----
+
+  function applyHashRoute() {
+    const h = S.getHashParams();
+    if (h.el && (ELEMENT_ORDER.includes(h.el) || h.el === "none")) {
+      state.element = h.el;
+    } else if (!h.id && state.element !== "all") {
+      state.element = "all";
+    }
+    renderFilterControls();
+    applyFilters();
+
+    if (h.id && WAY_BY_ID[h.id]) {
+      const nodeNum = h.node != null && h.node !== "" ? Number(h.node) : null;
+      const validTab = ["graph", "nodes", "arts", "practitioners"].includes(h.tab) ? h.tab : "graph";
+      openInspector(h.id, {
+        tab: nodeNum != null ? "graph" : validTab,
+        node: Number.isInteger(nodeNum) ? nodeNum : null,
+        centerOnNode: Number.isInteger(nodeNum),
+        skipHash: true
+      });
+    } else if (state.activeWayId) {
+      closeInspector(true);
+    }
+  }
+
+  window.addEventListener("hashchange", applyHashRoute);
+
+  // ---- Language & Theme Live Reactivity ----
+
+  S.onLangChange(() => {
+    renderKpiStrip();
+    renderFilterControls();
+    applyFilters();
+    if (state.activeWayId) {
+      renderInspector();
+      if (state.activeTab === "graph") drawGraph();
+    }
+  });
+
+  S.onThemeChange(() => {
+    if (state.activeWayId) {
+      renderInspector();
+      if (state.activeTab === "graph") drawGraph();
+    }
+  });
+
+  // ---- Boot ----
+  renderKpiStrip();
+  applyHashRoute();
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => {
+      if (state.activeWayId && state.activeTab === "graph") drawGraph();
+    });
+  }
+})();
+</script>
+</body>
+</html>

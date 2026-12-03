@@ -1,0 +1,4878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>World History &amp; Sects Chronicle · Cultivation Compendium</title>
+<link rel="stylesheet" href="../assets/theme.css">
+<style>
+:root { --subbar-height: 52px; }
+
+/* ==========================================================================
+ * Chronicle Masthead / Hero
+ * ========================================================================== */
+.chron-hero {
+  position: relative;
+  border-bottom: 1px solid var(--border);
+  background:
+    radial-gradient(ellipse 75% 95% at 50% -18%, rgba(213, 163, 86, 0.16), transparent 72%),
+    linear-gradient(180deg, var(--bg-elev) 0%, var(--bg) 100%);
+  padding: 28px 20px 22px;
+  overflow: hidden;
+}
+[data-theme="light"] .chron-hero {
+  background:
+    radial-gradient(ellipse 75% 95% at 50% -18%, rgba(150, 100, 27, 0.14), transparent 72%),
+    linear-gradient(180deg, var(--bg-elev) 0%, var(--bg) 100%);
+}
+.chron-hero-watermark {
+  position: absolute;
+  right: max(16px, 4vw);
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: var(--font-han);
+  font-size: clamp(68px, 10vw, 130px);
+  line-height: 1;
+  color: var(--brass);
+  opacity: 0.065;
+  pointer-events: none;
+  user-select: none;
+  letter-spacing: 0.12em;
+}
+.chron-hero-inner {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  position: relative;
+  z-index: 2;
+}
+.chron-hero-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px 24px;
+}
+.chron-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: var(--brass-soft);
+  border: 1px solid var(--brass-border);
+  color: var(--brass);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.chron-eyebrow-han {
+  font-family: var(--font-han);
+  font-size: 13px;
+  letter-spacing: 0.12em;
+}
+.chron-hero h1 {
+  margin: 0 0 6px;
+  font-family: var(--font-serif);
+  font-size: clamp(24px, 3.2vw, 34px);
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--text);
+}
+.chron-hero h1 .accent { color: var(--brass); }
+.chron-hero-sub {
+  margin: 0;
+  max-width: 700px;
+  font-size: 13.5px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+.chron-kpi-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.chron-kpi {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  cursor: pointer;
+  transition: border-color 0.14s, background 0.14s, transform 0.14s;
+}
+.chron-kpi:hover {
+  border-color: var(--brass-border);
+  background: var(--card-hover);
+  transform: translateY(-1px);
+}
+.chron-kpi-val {
+  font-family: var(--font-mono);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--brass);
+}
+.chron-kpi-lbl {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+/* Mode Tabs Subbar */
+.chron-subbar {
+  position: sticky;
+  top: var(--nav-height);
+  z-index: 40;
+  background: var(--bg-elev);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+}
+.chron-subbar-inner {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: 8px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+.mode-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.mode-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 7px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s;
+}
+.mode-tab:hover {
+  color: var(--text);
+  background: var(--card);
+  border-color: var(--border);
+}
+.mode-tab.active {
+  color: var(--brass);
+  background: var(--brass-soft);
+  border-color: var(--brass-border);
+}
+.mode-tab-han {
+  font-family: var(--font-han);
+  font-size: 13px;
+  opacity: 0.78;
+}
+.subbar-year-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-muted);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+}
+.subbar-year-pill strong { color: var(--brass); }
+
+.mode-panel { display: none; }
+.mode-panel.active { display: block; }
+
+/* ==========================================================================
+ * Mode 1: Interactive Chronicle Map Workspace
+ * ========================================================================== */
+.atlas-shell {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - var(--nav-height) - 52px);
+  min-height: 620px;
+  background: var(--bg);
+}
+.atlas-split {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.48fr) minmax(350px, 0.92fr);
+  overflow: hidden;
+}
+
+/* Left: Continent 11 Interactive Map Canvas */
+.atlas-stage-col {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--inset);
+  border-right: 1px solid var(--border);
+  overflow: hidden;
+}
+.atlas-toolbar {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  z-index: 12;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  pointer-events: none;
+}
+.atlas-toolbar-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 8px;
+  background: rgba(21, 17, 14, 0.86);
+  border: 1px solid var(--border-strong);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--shadow);
+  pointer-events: auto;
+}
+[data-theme="light"] .atlas-toolbar-group {
+  background: rgba(251, 247, 239, 0.92);
+}
+.atlas-tool-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  border-radius: 5px;
+  padding: 4px 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.12s;
+}
+.atlas-tool-btn:hover:not(:disabled) { color: var(--text); background: var(--card); }
+.atlas-tool-btn.active {
+  color: var(--brass);
+  background: var(--brass-soft);
+  border-color: var(--brass-border);
+}
+.atlas-tool-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+.atlas-zoom-readout {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  padding: 0 5px;
+  min-width: 44px;
+  text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.atlas-hd-tag {
+  display: none;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: var(--jade-soft);
+  color: var(--jade);
+  border: 1px solid rgba(94, 169, 135, 0.4);
+}
+.atlas-hd-tag.visible { display: inline-block; }
+
+.zoom-limit-badge {
+  position: absolute;
+  top: 52px;
+  right: 12px;
+  z-index: 16;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(21, 17, 14, 0.92);
+  border: 1px solid var(--brass-border);
+  color: var(--brass-bright);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  box-shadow: var(--shadow);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-4px) scale(0.96);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+[data-theme="light"] .zoom-limit-badge {
+  background: rgba(255, 251, 242, 0.96);
+  color: var(--brass);
+}
+.zoom-limit-badge.visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  animation: zoomLimitPulse 0.45s ease;
+}
+@keyframes zoomLimitPulse {
+  0% { transform: translateY(-2px) scale(0.95); }
+  45% { transform: translateY(0) scale(1.04); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+.atlas-viewport {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+.atlas-viewport.hover-clickable { cursor: pointer; }
+.atlas-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* Bottom-Left Cartographic Region Hover Readout Chip */
+.carto-hover-chip {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 13;
+  display: none;
+  align-items: center;
+  gap: 7px;
+  max-width: min(360px, calc(100% - 20px));
+  padding: 5px 10px;
+  border-radius: 7px;
+  background: rgba(20, 15, 12, 0.90);
+  border: 1px solid var(--brass-border);
+  box-shadow: var(--shadow);
+  color: #f3e9d8;
+  font-size: 11.5px;
+  backdrop-filter: blur(8px);
+  pointer-events: auto;
+}
+[data-theme="light"] .carto-hover-chip {
+  background: rgba(255, 252, 245, 0.95);
+  color: #241b14;
+}
+.carto-hover-chip.visible { display: inline-flex; }
+.carto-hover-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: 0 0 6px currentColor;
+}
+.carto-hover-reg {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.carto-hover-sep { color: var(--text-dim); }
+.carto-hover-sect {
+  color: var(--brass);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.carto-hover-link {
+  border: 1px solid var(--brass-border);
+  background: var(--brass-soft);
+  color: var(--brass);
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.carto-hover-link:hover { background: var(--card-hover); }
+
+/* Docked Calligraphic Event Callout Banner (inside .reader-col) */
+.event-callout {
+  flex-shrink: 0;
+  max-height: 0;
+  background: linear-gradient(165deg, rgba(28, 22, 17, 0.98) 0%, rgba(19, 15, 11, 0.99) 100%);
+  border-top: 0 solid var(--callout-color, var(--brass));
+  border-bottom: 0 solid var(--brass-border);
+  color: var(--text);
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: max-height 0.24s ease, opacity 0.2s ease, border-width 0.2s ease;
+}
+[data-theme="light"] .event-callout {
+  background: linear-gradient(165deg, rgba(255, 252, 245, 0.98) 0%, rgba(246, 238, 223, 0.99) 100%);
+}
+.event-callout.visible {
+  max-height: 280px;
+  border-top-width: 2px;
+  border-bottom-width: 1px;
+  opacity: 1;
+  pointer-events: auto;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
+}
+.event-callout-body {
+  padding: 10px 13px 10px;
+}
+.event-callout-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 6px;
+  margin-bottom: 5px;
+}
+.event-callout-year {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 1.5px 7px;
+  border-radius: 999px;
+  background: var(--brass-soft);
+  border: 1px solid var(--brass-border);
+  color: var(--brass);
+}
+.event-callout-era {
+  font-size: 11px;
+  color: var(--text-muted);
+  padding: 1.5px 6px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+}
+.event-callout-kind {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1.5px 7px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  background: rgba(255, 255, 255, 0.04);
+}
+.event-callout-queue {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-dim);
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+}
+.event-callout-actions {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.event-callout-title {
+  margin: 0 0 4px;
+  font-family: var(--font-serif);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.25;
+}
+.event-callout-prose {
+  margin: 0 0 7px;
+  font-size: 12px;
+  line-height: 1.48;
+  color: var(--text-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.event-callout-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.event-callout-sects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+.event-callout-pause-hint {
+  font-size: 10px;
+  color: var(--brass);
+  font-style: italic;
+  display: none;
+}
+.event-callout.hover-paused .event-callout-pause-hint {
+  display: inline;
+}
+.event-callout-progress-track {
+  height: 3px;
+  width: 100%;
+  background: rgba(217, 168, 90, 0.16);
+  overflow: hidden;
+}
+.event-callout-progress-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, var(--brass) 0%, var(--brass-bright) 100%);
+  transform-origin: left center;
+  transition: none;
+}
+
+/* Floating Map Tooltip & Legend */
+.atlas-tooltip {
+  display: none;
+  position: absolute;
+  z-index: 25;
+  max-width: 290px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: rgba(21, 17, 14, 0.95);
+  border: 1px solid var(--brass-border);
+  box-shadow: var(--shadow-lg);
+  color: #f3e9d8;
+  font-size: 12px;
+  pointer-events: none;
+  line-height: 1.4;
+}
+[data-theme="light"] .atlas-tooltip {
+  background: rgba(255, 252, 245, 0.97);
+  color: #241b14;
+}
+.atlas-tooltip.visible { display: block; }
+.atlas-tooltip-head {
+  font-weight: 700;
+  color: var(--brass);
+  margin-bottom: 2px;
+  font-size: 12.5px;
+}
+.atlas-legend {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 11;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 4px 9px;
+  border-radius: 7px;
+  background: rgba(21, 17, 14, 0.84);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 10.5px;
+  backdrop-filter: blur(6px);
+  pointer-events: auto;
+  transition: opacity 0.18s;
+}
+[data-theme="light"] .atlas-legend {
+  background: rgba(251, 247, 239, 0.90);
+}
+.legend-item { display: inline-flex; align-items: center; gap: 4px; }
+.legend-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+.legend-diamond { width: 6px; height: 6px; transform: rotate(45deg); display: inline-block; }
+
+/* Live Continent Sovereignty Stacked Bar */
+.sovereignty-dock {
+  position: relative;
+  flex-shrink: 0;
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+  padding: 6px 18px 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sov-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.sov-title {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.sov-title-han {
+  font-family: var(--font-han);
+  color: var(--brass);
+  font-weight: 400;
+}
+.sov-readout {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sov-readout strong { color: var(--brass); }
+.sov-bar {
+  display: flex;
+  width: 100%;
+  height: 18px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--inset);
+  border: 1px solid var(--border-strong);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+.sov-seg {
+  position: relative;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 5px;
+  border: none;
+  border-right: 1px solid rgba(18, 12, 8, 0.55);
+  color: #16100b;
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+  transition: width 0.28s ease, filter 0.14s ease, opacity 0.14s ease;
+}
+.sov-seg:last-child { border-right: none; }
+.sov-seg.wild {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(128, 116, 102, 0.34),
+    rgba(128, 116, 102, 0.34) 5px,
+    rgba(92, 82, 70, 0.24) 5px,
+    rgba(92, 82, 70, 0.24) 10px
+  );
+  color: var(--text-muted);
+  cursor: default;
+}
+.sov-seg:not(.wild):hover,
+.sov-seg.highlighted {
+  filter: brightness(1.16);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 248, 224, 0.85);
+  z-index: 2;
+}
+.sov-seg-lbl {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.28);
+}
+.sov-seg.wild .sov-seg-lbl {
+  text-shadow: none;
+}
+
+/* Right: Synced Chronicle Reader */
+.reader-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--bg-elev);
+}
+.reader-head {
+  padding: 12px 14px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+  flex-shrink: 0;
+}
+.reader-era-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.reader-year-badge {
+  font-family: var(--font-mono);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--brass);
+}
+.reader-era-name {
+  font-family: var(--font-serif);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+.reader-era-han {
+  font-family: var(--font-han);
+  color: var(--brass);
+  font-size: 13px;
+  margin-left: 5px;
+}
+.reader-era-gist {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+.reader-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 7px;
+}
+.reader-search {
+  flex: 1 1 150px;
+  min-width: 120px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 9px;
+  font-size: 12.5px;
+  outline: none;
+}
+.reader-search:focus { border-color: var(--brass); }
+.reader-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.cat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2.5px 7.5px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.12s;
+}
+.cat-chip:hover { color: var(--text); border-color: var(--border-strong); }
+.cat-chip.active {
+  background: var(--brass-soft);
+  border-color: var(--brass-border);
+  color: var(--brass);
+}
+.cat-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+
+.reader-scroll {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 12px 14px 20px;
+  scrollbar-width: thin;
+}
+
+/* Spotlight Event Card */
+.spotlight-card {
+  background: linear-gradient(160deg, var(--card) 0%, var(--panel) 100%);
+  border: 1px solid var(--brass-border);
+  border-left: 3px solid var(--brass);
+  border-radius: var(--radius);
+  padding: 12px 13px;
+  margin-bottom: 12px;
+  box-shadow: var(--shadow);
+}
+.spotlight-title {
+  margin: 4px 0 6px;
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+.spotlight-prose {
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 1.58;
+  color: var(--text);
+}
+.spotlight-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+.entity-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2.5px 8px;
+  border-radius: 5px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+  transition: border-color 0.12s, background 0.12s;
+}
+.entity-chip:hover {
+  text-decoration: none;
+  border-color: var(--brass-border);
+  background: var(--card-hover);
+  color: var(--brass);
+}
+.entity-chip-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.entity-chip-avatar {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: top;
+  flex-shrink: 0;
+}
+.war-banner-mini {
+  margin-top: 8px;
+  padding: 7px 9px;
+  border-radius: 6px;
+  background: var(--crimson-soft);
+  border: 1px solid rgba(194, 89, 73, 0.35);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.relic-banner-mini {
+  margin-top: 8px;
+  padding: 7px 9px;
+  border-radius: 6px;
+  background: var(--brass-soft);
+  border: 1px solid var(--brass-border);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+/* Reader Feed Cards */
+.feed-count-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+.chron-item {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--ev-color, var(--border-strong));
+  border-radius: 7px;
+  padding: 9px 11px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: border-color 0.13s, background 0.13s, transform 0.12s;
+}
+.chron-item:hover {
+  background: var(--card-hover);
+  border-color: var(--border-strong);
+  border-left-color: var(--ev-color, var(--brass));
+}
+.chron-item.selected {
+  background: var(--brass-soft);
+  border-color: var(--brass);
+  border-left: 3px solid var(--brass-bright);
+  box-shadow: 0 0 0 1px var(--brass-border), 0 4px 14px rgba(217, 168, 90, 0.16);
+}
+.chron-item-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  margin-bottom: 4px;
+}
+.chron-item-title {
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--text);
+  margin-bottom: 3px;
+}
+.chron-item-body {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 1.5;
+  margin: 0;
+}
+.tier-landmark {
+  background: var(--brass-soft);
+  color: var(--brass);
+  border-color: var(--brass-border);
+}
+.tier-hidden {
+  background: var(--amethyst-soft);
+  color: var(--amethyst);
+  border-color: rgba(163, 122, 204, 0.45);
+}
+
+/* Bottom Year Scrubber & Era Bar */
+.scrubber-dock {
+  flex-shrink: 0;
+  background: var(--bg-elev);
+  border-top: 1px solid var(--brass-border);
+  padding: 8px 18px 10px;
+  box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.28);
+}
+.scrubber-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 7px;
+}
+.scrubber-play-group {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.scrubber-play-opts {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-left: 6px;
+  border-left: 1px solid var(--border);
+}
+.scrubber-filter-select {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--text);
+  padding: 3px 7px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+}
+.scrubber-filter-select:focus { border-color: var(--brass); }
+.scrubber-toggle-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.12s;
+}
+.scrubber-toggle-pill:hover { color: var(--text); border-color: var(--border-strong); }
+.scrubber-toggle-pill.active {
+  color: var(--brass);
+  background: var(--brass-soft);
+  border-color: var(--brass-border);
+}
+.scrubber-year-display {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 130px;
+}
+.scrubber-year-num {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--brass);
+  line-height: 1;
+}
+.scrubber-year-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+.scrubber-track-wrap {
+  flex: 1 1 280px;
+  min-width: 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.scrubber-sparkline {
+  width: 100%;
+  height: 20px;
+  display: block;
+}
+.scrubber-range {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--brass);
+  cursor: pointer;
+}
+.era-bar {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+.era-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  text-align: left;
+  min-width: 0;
+  transition: all 0.13s;
+}
+.era-btn:hover {
+  border-color: var(--border-strong);
+  background: var(--card-hover);
+}
+.era-btn.active {
+  background: var(--brass-soft);
+  border-color: var(--brass-border);
+}
+.era-btn-span {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--brass);
+  font-weight: 700;
+}
+.era-btn-title {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  width: 100%;
+}
+
+/* ==========================================================================
+ * Mode 2: Sects Directory
+ * ========================================================================== */
+.dir-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 8px 0 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.dir-section-head h2 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 21px;
+  color: var(--brass);
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.dir-section-han {
+  font-family: var(--font-han);
+  font-size: 17px;
+  color: var(--text-muted);
+  font-weight: 400;
+}
+.dir-section-desc {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+/* 7 Great Sects Showcase Cards */
+.great-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(390px, 1fr));
+  gap: 16px;
+  margin-bottom: 34px;
+}
+.great-card {
+  position: relative;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--sect-color, var(--brass));
+  border-radius: var(--radius-lg);
+  padding: 16px 18px 15px;
+  overflow: hidden;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+.great-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--sect-color, var(--brass));
+  box-shadow: var(--shadow-lg);
+}
+.great-card-han-bg {
+  position: absolute;
+  right: 10px;
+  top: 6px;
+  font-family: var(--font-han);
+  font-size: 62px;
+  line-height: 1;
+  color: var(--sect-color, var(--brass));
+  opacity: 0.09;
+  pointer-events: none;
+  user-select: none;
+}
+.great-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  position: relative;
+  z-index: 2;
+}
+.heraldry-seal {
+  width: 42px;
+  height: 42px;
+  border-radius: 9px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-han);
+  font-size: 22px;
+  font-weight: 700;
+  color: #16110d;
+  background: var(--sect-color, var(--brass));
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.32), inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+.great-card-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.2;
+}
+.great-card-han {
+  font-family: var(--font-han);
+  font-size: 14px;
+  color: var(--brass);
+  margin-left: 6px;
+  font-weight: 400;
+}
+.great-card-gloss {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+.great-card-lore {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.great-leaders-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.mini-leader {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px 3px 3px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  font-size: 11.5px;
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color 0.12s;
+}
+.mini-leader:hover {
+  text-decoration: none;
+  border-color: var(--brass-border);
+  color: var(--brass);
+}
+.mini-leader-img {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: top;
+  background: var(--inset);
+  border: 1px solid var(--border-strong);
+}
+.mini-leader-fallback {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--inset);
+  border: 1px solid var(--border-strong);
+  font-family: var(--font-han);
+  font-size: 11px;
+  color: var(--brass);
+}
+.vassal-tree-box {
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+}
+.vassal-tree-lbl {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-dim);
+  margin-bottom: 5px;
+  font-weight: 700;
+}
+.vassal-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.vassal-chip {
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.12s;
+}
+.vassal-chip:hover {
+  color: var(--brass);
+  border-color: var(--brass-border);
+  background: var(--brass-soft);
+}
+
+/* Alignment Badges */
+.align-chinh { background: var(--jade-soft); color: var(--jade); border-color: rgba(90, 163, 130, 0.45); }
+.align-trung { background: var(--brass-soft); color: var(--brass); border-color: var(--brass-border); }
+.align-ma { background: var(--crimson-soft); color: var(--crimson); border-color: rgba(194, 89, 73, 0.45); }
+.align-fallen { background: rgba(140, 126, 114, 0.22); color: var(--text-muted); border-color: var(--border-strong); }
+
+/* Minor Sects Filter Bar & Grid */
+.dir-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 14px;
+}
+.minor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 12px;
+  margin-bottom: 36px;
+}
+.minor-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--sect-color, var(--brass));
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  transition: transform 0.13s, border-color 0.13s, box-shadow 0.13s;
+}
+.minor-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--brass-border);
+  border-left-color: var(--sect-color, var(--brass));
+  box-shadow: var(--shadow);
+}
+.minor-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.minor-card-name {
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+.minor-card-han {
+  font-family: var(--font-han);
+  font-size: 12.5px;
+  color: var(--brass);
+  margin-left: 5px;
+}
+
+/* Fallen Sects Memorial Archive */
+.fallen-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 13px;
+}
+.fallen-card {
+  position: relative;
+  background: linear-gradient(160deg, var(--panel) 0%, var(--card) 100%);
+  border: 1px solid var(--border);
+  border-top: 2px dashed var(--border-strong);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  overflow: hidden;
+  transition: transform 0.13s, border-color 0.13s, box-shadow 0.13s;
+}
+.fallen-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--brass-border);
+  box-shadow: var(--shadow);
+}
+.fallen-han-bg {
+  position: absolute;
+  right: 10px;
+  bottom: 4px;
+  font-family: var(--font-han);
+  font-size: 46px;
+  color: var(--text-dim);
+  opacity: 0.08;
+  pointer-events: none;
+}
+.fallen-span {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--crimson);
+}
+
+/* ==========================================================================
+ * Mode 3: Timeline & Regional Annals
+ * ========================================================================== */
+.tl-controls {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 14px 16px;
+  margin-bottom: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tl-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+.tl-group {
+  margin-bottom: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-elev);
+  overflow: hidden;
+}
+.tl-group-head {
+  padding: 14px 18px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  cursor: pointer;
+}
+.tl-group-head:hover { background: var(--card); }
+.tl-group-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--brass);
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tl-group-han {
+  font-family: var(--font-han);
+  font-size: 15px;
+  color: var(--text-muted);
+  font-weight: 400;
+}
+.tl-group-gist {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  max-width: 820px;
+}
+.tl-group-body {
+  padding: 14px 18px 18px;
+}
+.tl-stream {
+  position: relative;
+  padding-left: 22px;
+  border-left: 2px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tl-card {
+  position: relative;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 11px 14px;
+  transition: border-color 0.14s, box-shadow 0.14s;
+}
+.tl-card::before {
+  content: "";
+  position: absolute;
+  left: -29px;
+  top: 16px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--ev-color, var(--brass));
+  border: 2px solid var(--bg-elev);
+  box-shadow: 0 0 0 1px var(--border-strong);
+}
+.tl-card.highlighted {
+  border-color: var(--brass);
+  box-shadow: 0 0 0 2px var(--brass-soft), var(--shadow);
+}
+.tl-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 5px;
+}
+.tl-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.tl-card-title {
+  margin: 0 0 5px;
+  font-family: var(--font-serif);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+.tl-card-prose {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 1.58;
+  color: var(--text);
+}
+.region-pills-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+/* ==========================================================================
+ * Slide-Over Sect Dossier Drawer
+ * ========================================================================== */
+.sect-drawer-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 88;
+  background: rgba(8, 6, 4, 0.66);
+  backdrop-filter: blur(3px);
+}
+.sect-drawer-backdrop.open { display: block; }
+
+.sect-drawer {
+  display: none;
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(560px, 96vw);
+  z-index: 92;
+  background: var(--bg-elev);
+  border-left: 1px solid var(--brass-border);
+  box-shadow: -12px 0 42px rgba(0, 0, 0, 0.6);
+  flex-direction: column;
+  overflow: hidden;
+}
+.sect-drawer.open { display: flex; }
+
+.sect-drawer-head {
+  position: relative;
+  padding: 16px 20px 14px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  border-top: 3px solid var(--sect-color, var(--brass));
+  flex-shrink: 0;
+}
+.sect-drawer-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 16px 20px 32px;
+  scrollbar-width: thin;
+}
+.realm-dist-bar {
+  display: flex;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  margin: 6px 0 8px;
+}
+.leader-card {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  text-decoration: none;
+  color: var(--text);
+  transition: border-color 0.13s, background 0.13s;
+}
+.leader-card:hover {
+  text-decoration: none;
+  border-color: var(--brass-border);
+  background: var(--card-hover);
+}
+.leader-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: top;
+  flex-shrink: 0;
+  background: var(--inset);
+  border: 1px solid var(--border-strong);
+}
+.leader-avatar-sigil {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--inset);
+  border: 1px solid var(--border-strong);
+  font-family: var(--font-han);
+  font-size: 18px;
+  color: var(--brass);
+}
+
+/* ==========================================================================
+ * Responsive
+ * ========================================================================== */
+@media (max-width: 1020px) {
+  .atlas-shell { height: auto; min-height: 0; }
+  .atlas-split {
+    grid-template-columns: 1fr;
+    overflow: visible;
+  }
+  .atlas-stage-col {
+    height: 56vh;
+    min-height: 360px;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+  .reader-col { max-height: 62vh; }
+  .era-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+  .great-grid { grid-template-columns: 1fr; }
+  .era-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chron-hero-watermark { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- Editorial Hero Header -->
+<section class="chron-hero">
+  <div class="chron-hero-watermark" aria-hidden="true">天元紀年</div>
+  <div class="chron-hero-inner">
+    <div class="chron-hero-top">
+      <div>
+        <div class="chron-eyebrow">
+          <span class="chron-eyebrow-han">天元曆 · 〇至千二百年</span>
+          <span data-i18n-en="Year 0 → Year 1,200 Chronicle" data-i18n-vi="Biên Niên Sử Năm 0 → Năm 1.200">Year 0 → Year 1,200 Chronicle</span>
+        </div>
+        <h1>
+          <span data-i18n-en="World History &amp; " data-i18n-vi="Thế Giới Sử &amp; ">World History &amp; </span><span class="accent" data-i18n-en="Sects Chronicle" data-i18n-vi="Tông Môn Chí">Sects Chronicle</span>
+        </h1>
+        <p class="chron-hero-sub"
+           data-i18n-en="Twelve centuries of the Thiên Nguyên calendar across Continent 11 — from the first opening of Phù Tang Cảnh to the eve of Year 1,200, charting the rise of the Seven Great Sects, the fall of eleven ancient houses, sixteen wars, and 965 regional annals."
+           data-i18n-vi="Mười hai thế kỷ lịch Thiên Nguyên trên Đại Lục 11 — từ lần khai mở đầu tiên của Phù Tang Cảnh đến trước thềm năm 1.200, ghi lại sự hưng thịnh của Thất Đại Tông Môn, sự diệt vong của mười một cổ tông, mười sáu cuộc chiến và 965 biên niên sử địa phương.">
+          Twelve centuries of the Thiên Nguyên calendar across Continent 11 — from the first opening of Phù Tang Cảnh to the eve of Year 1,200, charting the rise of the Seven Great Sects, the fall of eleven ancient houses, sixteen wars, and 965 regional annals.
+        </p>
+      </div>
+    </div>
+    <div class="chron-kpi-strip" id="heroKpiStrip"></div>
+  </div>
+</section>
+
+<!-- Sticky Mode Tabs -->
+<div class="chron-subbar">
+  <div class="chron-subbar-inner">
+    <div class="mode-tabs" role="tablist" aria-label="Chronicle views">
+      <button type="button" class="mode-tab active" data-tab="map" role="tab" aria-selected="true">
+        <span class="mode-tab-han">輿圖</span>
+        <span data-i18n-en="Interactive Chronicle Map" data-i18n-vi="Bản Đồ Biên Niên">Interactive Chronicle Map</span>
+      </button>
+      <button type="button" class="mode-tab" data-tab="sects" role="tab" aria-selected="false">
+        <span class="mode-tab-han">宗門</span>
+        <span data-i18n-en="Sects Directory" data-i18n-vi="Danh Lục Tông Môn">Sects Directory</span>
+      </button>
+      <button type="button" class="mode-tab" data-tab="timeline" role="tab" aria-selected="false">
+        <span class="mode-tab-han">編年</span>
+        <span data-i18n-en="Timeline &amp; Regional Annals" data-i18n-vi="Biên Niên &amp; Châu Chí">Timeline &amp; Regional Annals</span>
+      </button>
+    </div>
+    <div class="subbar-year-pill" id="subbarYearPill"></div>
+  </div>
+</div>
+
+<!-- ========================================================================
+     MODE 1: INTERACTIVE CHRONICLE MAP
+     ======================================================================== -->
+<section id="panel-map" class="mode-panel active">
+  <div class="atlas-shell">
+    <div class="atlas-split">
+      <!-- Left: Interactive Continent 11 Map -->
+      <div class="atlas-stage-col" id="atlasStageCol">
+        <div class="atlas-toolbar">
+          <div class="atlas-toolbar-group" role="group" aria-label="Map style">
+            <button type="button" class="atlas-tool-btn active" data-map-style="paper" data-i18n-en="Paper (HD)" data-i18n-vi="Bản Đồ Giấy (HD)">Paper (HD)</button>
+            <button type="button" class="atlas-tool-btn" data-map-style="relief" data-i18n-en="Relief (HD)" data-i18n-vi="Địa Hình (HD)">Relief (HD)</button>
+          </div>
+          <div class="atlas-toolbar-group" role="group" aria-label="Map layers">
+            <button type="button" class="atlas-tool-btn active" id="toggleSectBordersLayer" data-i18n-en="Sect Borders" data-i18n-vi="Biên Giới Tông">Sect Borders</button>
+            <button type="button" class="atlas-tool-btn active" id="toggleWashLayer" data-i18n-en="Territory Wash" data-i18n-vi="Màu Lãnh Thổ">Territory Wash</button>
+            <button type="button" class="atlas-tool-btn active" id="toggleRegionBordersLayer" data-i18n-en="Region Lines" data-i18n-vi="Ranh Châu Vực">Region Lines</button>
+            <button type="button" class="atlas-tool-btn active" id="toggleSectLabelsLayer" data-i18n-en="Sect Labels" data-i18n-vi="Tên Tông Môn">Sect Labels</button>
+            <button type="button" class="atlas-tool-btn active" id="toggleSeatsLayer" data-i18n-en="Sect Seats" data-i18n-vi="Sơn Môn">Sect Seats</button>
+            <button type="button" class="atlas-tool-btn active" id="toggleEventsLayer" data-i18n-en="Events" data-i18n-vi="Sự Kiện">Events</button>
+          </div>
+          <div class="atlas-toolbar-group" role="group" aria-label="Zoom controls">
+            <button type="button" class="atlas-tool-btn" id="zoomOutBtn" title="Zoom out">−</button>
+            <span class="atlas-zoom-readout" id="zoomReadout">100%</span>
+            <span class="atlas-hd-tag" id="zoomHdTag" title="48px/tile HD tiles streaming">HD</span>
+            <button type="button" class="atlas-tool-btn" id="zoomInBtn" title="Zoom in">+</button>
+            <button type="button" class="atlas-tool-btn" id="zoomFitBtn" data-i18n-en="Fit" data-i18n-vi="Vừa Khung">Fit</button>
+          </div>
+        </div>
+
+        <div class="zoom-limit-badge" id="zoomLimitBadge" aria-live="polite"></div>
+
+        <div class="atlas-viewport" id="atlasViewport">
+          <canvas id="atlasCanvas" class="atlas-canvas" aria-label="Continent 11 Chronicle Map"></canvas>
+          <div class="atlas-tooltip" id="atlasTooltip"></div>
+        </div>
+
+        <div class="carto-hover-chip" id="cartoHoverChip"></div>
+
+        <div class="atlas-legend" id="atlasLegend"></div>
+      </div>
+
+      <!-- Right: Synced Chronicle Reader -->
+      <aside class="reader-col">
+        <div class="reader-head">
+          <div class="reader-era-row">
+            <div>
+              <span class="reader-era-name" id="readerEraName"></span>
+              <span class="reader-era-han" id="readerEraHan"></span>
+            </div>
+            <span class="reader-year-badge" id="readerYearBadge">Y1200</span>
+          </div>
+          <p class="reader-era-gist" id="readerEraGist"></p>
+
+          <div class="reader-controls">
+            <input type="text" id="mapSearchInput" class="reader-search"
+                   data-i18n-ph-en="Filter chronicle events, sects, people..."
+                   data-i18n-ph-vi="Lọc sự kiện, tông môn, nhân vật..."
+                   placeholder="Filter chronicle events, sects, people...">
+            <select id="mapWindowSelect" class="filter-select" aria-label="Time window">
+              <option value="25">±25y</option>
+              <option value="5">±5y</option>
+              <option value="era">Era</option>
+              <option value="upto">0 → Year</option>
+            </select>
+            <button type="button" class="btn btn-xs" id="mapLandmarksBtn" data-i18n-en="Landmarks" data-i18n-vi="Mốc Lớn">Landmarks</button>
+          </div>
+          <div class="reader-cats" id="mapCatChips"></div>
+        </div>
+
+        <div class="event-callout" id="eventCalloutBanner" role="status" aria-live="polite">
+          <div class="event-callout-body" id="eventCalloutBody"></div>
+          <div class="event-callout-progress-track">
+            <div class="event-callout-progress-fill" id="eventCalloutProgress"></div>
+          </div>
+        </div>
+
+        <div class="reader-scroll" id="readerScroll">
+          <div id="spotlightHost"></div>
+          <div class="feed-count-bar" id="readerCountBar"></div>
+          <div id="readerFeed"></div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Live Continent Sovereignty Bar (directly below map viewport, above Year Scrubber) -->
+    <div class="sovereignty-dock" id="sovereigntyDock">
+      <div class="sov-head">
+        <span class="sov-title">
+          <span class="sov-title-han">九州版圖</span>
+          <span data-i18n-en="Continent 11 Sovereignty" data-i18n-vi="Cương Thổ Đại Lục 11">Continent 11 Sovereignty</span>
+        </span>
+        <span class="sov-readout" id="sovReadout"></span>
+      </div>
+      <div class="sov-bar" id="sovereigntyBar" role="region" aria-label="Continent 11 territory share by sect"></div>
+    </div>
+
+    <!-- Bottom Docked Year Scrubber & Era Bar -->
+    <div class="scrubber-dock">
+      <div class="scrubber-top">
+        <div class="scrubber-play-group">
+          <button type="button" class="btn btn-sm btn-brass" id="playPauseBtn">▶ Play</button>
+          <button type="button" class="btn btn-xs" id="playSpeedBtn" title="Playback speed">1×</button>
+          <button type="button" class="btn btn-xs" id="prevEventBtn" title="Previous event (←)">◀</button>
+          <button type="button" class="btn btn-xs" id="nextEventBtn" title="Next event (→)">▶</button>
+          <div class="scrubber-play-opts">
+            <select id="playFilterSelect" class="scrubber-filter-select" aria-label="Playback stop filter">
+              <option value="landmarks">Stop on: Landmarks</option>
+              <option value="wars_borders">Stop on: Wars &amp; Borders</option>
+              <option value="all">Stop on: All Events</option>
+            </select>
+            <button type="button" class="scrubber-toggle-pill active" id="togglePauseOnEvents" data-i18n-en="Pause on Events" data-i18n-vi="Dừng Sự Kiện">Pause on Events</button>
+            <button type="button" class="scrubber-toggle-pill active" id="toggleAutoPan" data-i18n-en="Auto-pan" data-i18n-vi="Tự Dịch Bản Đồ">Auto-pan</button>
+          </div>
+        </div>
+        <div class="scrubber-year-display">
+          <span class="scrubber-year-num" id="scrubberYearNum">1200</span>
+          <span class="scrubber-year-sub" id="scrubberYearSub">/ 1200</span>
+        </div>
+        <div class="scrubber-track-wrap">
+          <svg class="scrubber-sparkline" id="scrubberSparkline" viewBox="0 0 120 20" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <input type="range" id="yearScrubber" class="scrubber-range" min="0" max="1200" value="1200" step="1" aria-label="Chronicle year">
+        </div>
+      </div>
+      <div class="era-bar" id="eraBar"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================================================================
+     MODE 2: SECTS DIRECTORY
+     ======================================================================== -->
+<section id="panel-sects" class="mode-panel">
+  <div class="page-container">
+    <!-- 7 Great Sects -->
+    <div class="dir-section-head">
+      <h2>
+        <span data-i18n-en="The Seven Great Sects" data-i18n-vi="Thất Đại Tông Môn">The Seven Great Sects</span>
+        <span class="dir-section-han">七大宗門</span>
+      </h2>
+      <span class="dir-section-desc"
+            data-i18n-en="Sovereign powers governing the twenty regions of Continent 11 in Year 1,200."
+            data-i18n-vi="Bảy đại thế lực chấp chưởng hai mươi châu vực Đại Lục 11 vào năm 1.200.">
+        Sovereign powers governing the twenty regions of Continent 11 in Year 1,200.
+      </span>
+    </div>
+    <div class="great-grid" id="greatSectsGrid"></div>
+
+    <!-- 43 Minor Sects -->
+    <div class="dir-section-head">
+      <h2>
+        <span data-i18n-en="The Forty-Three Minor Sects" data-i18n-vi="Tứ Thập Tam Tiểu Tông">The Forty-Three Minor Sects</span>
+        <span class="dir-section-han">四十三小宗</span>
+      </h2>
+      <span class="dir-section-desc" id="minorCountDesc"></span>
+    </div>
+
+    <div class="dir-filters">
+      <div class="search-box">
+        <input type="text" id="sectSearchInput"
+               data-i18n-ph-en="Search minor sects by name, Hán tự, craft, region..."
+               data-i18n-ph-vi="Tìm tiểu tông theo tên, Hán tự, nghề, châu vực..."
+               placeholder="Search minor sects by name, Hán tự, craft, region...">
+        <button type="button" class="search-clear" id="sectSearchClear">&times;</button>
+      </div>
+      <select id="sectLordFilter" class="filter-select" aria-label="Filter by overlord"></select>
+      <select id="sectAlignFilter" class="filter-select" aria-label="Filter by alignment"></select>
+      <select id="sectElementFilter" class="filter-select" aria-label="Filter by element"></select>
+      <select id="sectSpecFilter" class="filter-select" aria-label="Filter by specialty"></select>
+      <div class="segmented" role="group" aria-label="View mode">
+        <button type="button" id="minorViewGrid" class="active" data-i18n-en="Grid" data-i18n-vi="Lưới">Grid</button>
+        <button type="button" id="minorViewTable" data-i18n-en="Table" data-i18n-vi="Bảng">Table</button>
+      </div>
+    </div>
+    <div id="minorSectsHost"></div>
+
+    <!-- 11 Fallen Sects -->
+    <div class="dir-section-head" style="margin-top:34px;">
+      <h2>
+        <span data-i18n-en="Memorial Archive · The Eleven Fallen Sects" data-i18n-vi="Cổ Tông Bia Ký · Thập Nhất Cổ Tông">Memorial Archive · The Eleven Fallen Sects</span>
+        <span class="dir-section-han">十一古宗</span>
+      </h2>
+      <span class="dir-section-desc"
+            data-i18n-en="Houses extinguished by war, calamity, tribulation, or lost lineage between Year 70 and Year 1,003."
+            data-i18n-vi="Mười một tông môn đã diệt vong vì chiến họa, thiên tai, thiên kiếp hoặc tuyệt tự từ năm 70 đến năm 1.003.">
+        Houses extinguished by war, calamity, tribulation, or lost lineage between Year 70 and Year 1,003.
+      </span>
+    </div>
+    <div class="fallen-grid" id="fallenSectsGrid"></div>
+  </div>
+</section>
+
+<!-- ========================================================================
+     MODE 3: TIMELINE & REGIONAL ANNALS
+     ======================================================================== -->
+<section id="panel-timeline" class="mode-panel">
+  <div class="page-container">
+    <div class="tl-controls">
+      <div class="tl-row">
+        <div class="segmented" role="group" aria-label="Group timeline by">
+          <button type="button" class="active" data-tl-group="era" data-i18n-en="By Historical Era (6)" data-i18n-vi="Theo Kỷ Nguyên (6)">By Historical Era (6)</button>
+          <button type="button" data-tl-group="region" data-i18n-en="By Region (20)" data-i18n-vi="Theo Châu Vực (20)">By Region (20)</button>
+          <button type="button" data-tl-group="war" data-i18n-en="The 16 Wars" data-i18n-vi="16 Cuộc Chiến">The 16 Wars</button>
+        </div>
+        <div class="search-box">
+          <input type="text" id="tlSearchInput"
+                 data-i18n-ph-en="Search all 965 chronicle entries, sects, people, places..."
+                 data-i18n-ph-vi="Tìm trong cả 965 biên niên sử, tông môn, nhân vật, địa danh..."
+                 placeholder="Search all 965 chronicle entries, sects, people, places...">
+          <button type="button" class="search-clear" id="tlSearchClear">&times;</button>
+        </div>
+        <select id="tlTierFilter" class="filter-select" aria-label="Filter by tier"></select>
+        <select id="tlRegionFilter" class="filter-select" aria-label="Filter by region"></select>
+        <select id="tlSortSelect" class="filter-select" aria-label="Sort order">
+          <option value="asc">0 → 1,200</option>
+          <option value="desc">1,200 → 0</option>
+        </select>
+        <button type="button" class="btn btn-xs" id="tlResetBtn" data-i18n-en="Reset" data-i18n-vi="Đặt Lại">Reset</button>
+      </div>
+      <div class="tl-row">
+        <div class="reader-cats" id="tlCatChips"></div>
+        <span style="margin-left:auto;font-size:12px;color:var(--text-muted);" id="tlResultSummary"></span>
+      </div>
+    </div>
+
+    <div id="timelineHost"></div>
+  </div>
+</section>
+
+<!-- ========================================================================
+     SECT DOSSIER SLIDE-OVER DRAWER
+     ======================================================================== -->
+<div class="sect-drawer-backdrop" id="sectDrawerBackdrop"></div>
+<aside class="sect-drawer" id="sectDrawer" role="dialog" aria-modal="true" aria-label="Sect Dossier">
+  <div class="sect-drawer-head" id="sectDrawerHead"></div>
+  <div class="sect-drawer-body" id="sectDrawerBody"></div>
+</aside>
+
+<script src="../assets/config.js"></script>
+<script src="../assets/shell.js"></script>
+<script src="../data/site_meta.js"></script>
+<script src="../data/map_geo.data.js"></script>
+<script src="../assets/world_map.js"></script>
+<script src="../data/history.data.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  const S = window.SiteShell;
+  const D = window.HISTORY_DATA;
+  if (!S || !D) {
+    document.body.innerHTML = '<div class="page-container"><div class="empty-state">Missing SiteShell or HISTORY_DATA bundle. Run <code>python -I tools/site/export_history.py</code>.</div></div>';
+    return;
+  }
+
+  /* ========================================================================
+   * Indexed Lookups & Constants
+   * ======================================================================== */
+  const CAT_BY_ID = {};
+  for (const c of D.categories) CAT_BY_ID[c.id] = c;
+
+  const ALL_SECTS = D.sects.concat(D.fallen_sects);
+  const SECT_BY_ID = {};
+  for (const s of ALL_SECTS) SECT_BY_ID[s.id] = s;
+
+  // Weathered antique heraldry colors for the 11 Fallen Sects so ancient houses
+  // have distinct, readable historical borders & washes before their fall.
+  const FALLEN_HISTORICAL_COLORS = {
+    cuu_thieu: "#b87492",
+    khai_loi: "#b58d52",
+    khong_son: "#799e8b",
+    ho_thien: "#7a9db8",
+    xich_thanh: "#c26c53",
+    han_giang: "#6ca6b5",
+    lac_anh: "#c2829b",
+    co_pham: "#6c82a8",
+    thon_hai: "#9e5e5e",
+    pha_quan: "#a66c56",
+    kim_coc: "#b59a5b"
+  };
+
+  function sectMapColor(sec) {
+    if (!sec) return "#d5a356";
+    if (sec.status === "fallen" && FALLEN_HISTORICAL_COLORS[sec.id]) {
+      return FALLEN_HISTORICAL_COLORS[sec.id];
+    }
+    return sec.color || "#d5a356";
+  }
+
+  // WorldMapEngine.drawTerritories metadata for all 61 sects (living + fallen)
+  const SECT_META = {};
+  for (const s of ALL_SECTS) {
+    SECT_META[s.id] = {
+      name: s.name,
+      nameEn: s.name,
+      nameVi: s.name,
+      name_en: s.name,
+      name_vi: s.name,
+      name_han: s.name_han || "",
+      color: sectMapColor(s),
+      tier: s.tier != null ? s.tier : (s.kind === "great" ? 1 : (s.kind === "minor" ? 2 : 3))
+    };
+  }
+
+  const REGION_BY_ID = {};
+  const LAND_CHANGE_EVENT_IDS = new Set();
+  for (const r of D.regions) {
+    REGION_BY_ID[r.id] = r;
+    for (const ch of (r.history || [])) {
+      if (ch.event) LAND_CHANGE_EVENT_IDS.add(ch.event);
+    }
+  }
+
+  const WAR_BY_KEY = {};
+  for (const w of D.wars) WAR_BY_KEY[w.key] = w;
+
+  const BORDER_EVENT_KINDS = new Set([
+    "sect_founded", "sect_fall", "claim", "grant", "oath", "compact",
+    "truce", "judgement", "war_start", "war_end", "sect_war", "siege",
+    "battle", "raid"
+  ]);
+
+  const CRIMSON_EVENT_KINDS = new Set([
+    "war_start", "war_end", "siege", "raid", "battle", "sect_war", "sect_fall",
+    "execution", "hostage", "captive", "disaster", "city_burned", "city_ruined",
+    "city_abandoned", "tribulation_death", "deviation", "loss", "shipwreck",
+    "ship_lost", "flood", "drought", "natural", "exodus", "death"
+  ]);
+  const JADE_EVENT_KINDS = new Set([
+    "sect_founded", "founding", "hall_founded", "city_founded", "camp_founded",
+    "settlement", "birth", "breakthrough", "seat_moved", "rescue"
+  ]);
+  const GOLD_EVENT_KINDS = new Set([
+    "ascension", "realm_opened", "realm_sealed", "item_made", "item_found",
+    "item_taken", "item_passed", "item_lost", "treasure", "discovery", "mine",
+    "craft", "forge", "technique", "technique_made", "array_laid", "seal_laid",
+    "seal_renewed", "abode_sealed", "tribulation", "omen"
+  ]);
+  const AZURE_EVENT_KINDS = new Set([
+    "compact", "truce", "pact", "oath", "judgement", "edict", "licence",
+    "intervention", "claim", "grant", "headship", "council", "envoy",
+    "petition", "marriage", "meeting", "gift", "trade", "road_moved",
+    "contract", "tribute", "tale", "custom", "festival", "rite", "beast",
+    "hidden", "secret", "province", "appointment", "doctrine"
+  ]);
+
+  const EVENT_BY_ID = {};
+  const EVENTS_BY_SECT = {};
+  const EVENTS_BY_YEAR = new Map();
+  for (const ev of D.events) {
+    EVENT_BY_ID[ev.id] = ev;
+    if (!EVENTS_BY_YEAR.has(ev.year)) EVENTS_BY_YEAR.set(ev.year, []);
+    EVENTS_BY_YEAR.get(ev.year).push(ev);
+    ev._hay = S.norm([
+      ev.id, ev.year, ev.title_en, ev.title_vi, ev.en, ev.vi, ev.kind,
+      (ev.sects || []).map(id => SECT_BY_ID[id] ? SECT_BY_ID[id].name + " " + SECT_BY_ID[id].name_han : id).join(" "),
+      (ev.people || []).map(id => D.people_lookup[id] ? D.people_lookup[id].n : id).join(" "),
+      ev.place != null && D.places_lookup[String(ev.place)] ? D.places_lookup[String(ev.place)].n : "",
+      ev.region != null && REGION_BY_ID[ev.region] ? REGION_BY_ID[ev.region].name : ""
+    ].join(" "));
+    for (const sid of (ev.sects || [])) {
+      if (!EVENTS_BY_SECT[sid]) EVENTS_BY_SECT[sid] = [];
+      EVENTS_BY_SECT[sid].push(ev);
+    }
+  }
+
+  for (const s of ALL_SECTS) {
+    s._hay = S.norm([
+      s.id, s.name, s.name_han, s.gloss_en, s.gloss_vi, s.craft || "",
+      s.seat_place_name || "",
+      (s.regions || []).map(rid => REGION_BY_ID[rid] ? REGION_BY_ID[rid].name : "").join(" "),
+      s.lord && SECT_BY_ID[s.lord] ? SECT_BY_ID[s.lord].name : ""
+    ].join(" "));
+  }
+
+  const RANK_LABELS = {
+    tong_chu: { en: "Sect Master", vi: "Tông Chủ" },
+    thai_thuong: { en: "Grand Elder", vi: "Thái Thượng Trưởng Lão" },
+    retired_head: { en: "Retired Head", vi: "Lão Tông Chủ" },
+    truong_lao: { en: "Elder", vi: "Trưởng Lão" },
+    chan_truyen: { en: "True Disciple", vi: "Chân Truyền" },
+    chap_su: { en: "Steward", vi: "Chấp Sự" },
+    khach_khanh: { en: "Guest Elder", vi: "Khách Khanh" },
+    noi_mon: { en: "Inner Disciple", vi: "Nội Môn" },
+    ngoai_mon: { en: "Outer Disciple", vi: "Ngoại Môn" },
+    tap_dich: { en: "Servant Disciple", vi: "Tạp Dịch" }
+  };
+
+  const ALIGN_LABELS = {
+    chinh: { en: "Righteous · Chính Đạo", vi: "Chính Đạo" },
+    trung: { en: "Neutral · Trung Lập", vi: "Trung Lập" },
+    ma: { en: "Demonic · Ma Đạo", vi: "Ma Đạo" },
+    fallen: { en: "Fallen House", vi: "Cổ Tông" }
+  };
+
+  /* ========================================================================
+   * Application State & WorldMapEngine Runtime
+   * ======================================================================== */
+  const state = {
+    tab: "map",           // "map" | "sects" | "timeline"
+    year: D.meta.start_year || 1200,
+    mapStyle: "paper",    // "paper" | "relief"
+    showSectBorders: true,
+    showWash: true,
+    showRegionBorders: true,
+    showSectLabels: true,
+    showSeats: true,
+    showEvents: true,
+    mapWindow: "era",     // "5" | "25" | "era" | "upto"
+    mapLandmarksOnly: false,
+    mapCat: "all",
+    mapSearch: "",
+    selectedEventId: null,
+    activeEventId: null,
+    calloutVisible: false,
+    selectedRegionId: null,
+    hoverRegionId: 0,
+    hoverSectId: null,
+    hoverBarSectId: null,
+    openSectId: null,
+
+    // Playback state
+    playing: false,
+    playSpeed: 1,
+    playFilter: "landmarks", // "landmarks" | "wars_borders" | "all"
+    pauseOnEvents: true,
+    autoPan: true,
+
+    // Map engine init
+    mapInitialized: false,
+
+    // Sects directory filters
+    sectSearch: "",
+    sectLord: "all",
+    sectAlign: "all",
+    sectElement: "all",
+    sectSpec: "all",
+    minorView: "grid",
+
+    // Timeline filters
+    tlGroup: "era",       // "era" | "region" | "war"
+    tlSearch: "",
+    tlCat: "all",
+    tlTier: "all",
+    tlRegion: "all",
+    tlSort: "asc",
+    tlCollapsed: {},
+    tlLimits: {}
+  };
+
+  let mapEngine = null;
+  let lastFilteredMapEvents = [];
+  let lastRegionOwners = {};
+  const flashExpiry = Object.create(null); // { [regionId]: timestampMs }
+  const FLASH_DURATION_MS = 1450;
+  let zoomLimitTimer = null;
+
+  // Screen-space hit targets populated on every canvas render
+  const hitTargets = {
+    events: [], // { ev, sx, sy, r }
+    seats: []   // { sec, sx, sy, r }
+  };
+
+  // Cinematic rAF playback controller + overlay animation loop
+  const playback = {
+    phase: "idle",        // "idle" | "advancing" | "dwelling"
+    lastFrameTs: 0,
+    yearAccum: 0,
+    yearQueue: [],
+    queueIndex: 0,
+    queueTotal: 0,
+    dwellElapsed: 0,
+    dwellDuration: 2200,
+    hoverPaused: false,
+    lastFeedSyncTs: 0
+  };
+  let overlayRafId = 0;
+
+  /* ========================================================================
+   * Helpers
+   * ======================================================================== */
+  function t(en, vi) { return S.t(en, vi); }
+  function esc(v) { return S.esc(v); }
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+
+  function eraForYear(y) {
+    for (const era of D.eras) {
+      if (y >= era.from && y <= era.to) return era;
+    }
+    return D.eras[D.eras.length - 1];
+  }
+
+  function regionHolderAtYear(region, y) {
+    let holder = "";
+    for (const ch of (region.history || [])) {
+      if (ch.year <= y) holder = ch.to || "";
+      else break;
+    }
+    if (!holder && y >= D.meta.start_year && !(region.history && region.history.length)) {
+      holder = region.holder || "";
+    }
+    if (holder) {
+      const sec = SECT_BY_ID[holder];
+      if (sec) {
+        if (sec.founded != null && y < sec.founded) return "";
+        if (sec.status === "fallen" && sec.fell != null && y >= sec.fell) return "";
+      }
+    }
+    return holder;
+  }
+
+  function computeRegionOwners(y) {
+    const owners = Object.create(null);
+    for (const rg of D.regions) {
+      const h = regionHolderAtYear(rg, y);
+      if (h) owners[rg.id] = h;
+    }
+    return owners;
+  }
+
+  function setYearWithFlashes(nextYear) {
+    const clamped = clamp(Math.round(nextYear), 0, D.meta.start_year || 1200);
+    if (clamped === state.year) return false;
+    const prevOwners = computeRegionOwners(state.year);
+    const nextOwners = computeRegionOwners(clamped);
+    const now = performance.now();
+    let anyFlash = false;
+    for (const rg of D.regions) {
+      if ((prevOwners[rg.id] || "") !== (nextOwners[rg.id] || "")) {
+        flashExpiry[rg.id] = now + FLASH_DURATION_MS;
+        anyFlash = true;
+      }
+    }
+    state.year = clamped;
+    lastRegionOwners = nextOwners;
+    if (anyFlash) ensureOverlayLoop();
+    return true;
+  }
+
+  function getActiveFlashMap(now) {
+    let hasAny = false;
+    const out = Object.create(null);
+    for (const k of Object.keys(flashExpiry)) {
+      const rem = flashExpiry[k] - now;
+      if (rem <= 0) {
+        delete flashExpiry[k];
+      } else {
+        const u = rem / FLASH_DURATION_MS;
+        const pulse = clamp(u * 0.72 + Math.abs(Math.sin((1 - u) * Math.PI * 2.2)) * 0.32 * u, 0, 1);
+        out[k] = pulse;
+        hasAny = true;
+      }
+    }
+    return hasAny ? out : null;
+  }
+
+  function eventBeaconColor(ev) {
+    if (!ev) return "#eab954";
+    const k = ev.kind || "";
+    if (CRIMSON_EVENT_KINDS.has(k)) return "#d95348";
+    if (JADE_EVENT_KINDS.has(k)) return "#4da87d";
+    if (GOLD_EVENT_KINDS.has(k)) return "#eab954";
+    if (AZURE_EVENT_KINDS.has(k)) return "#5898cc";
+    if (ev.cat === "war" || ev.cat === "calamity") return "#d95348";
+    if (ev.cat === "realm" || ev.cat === "treasure") return "#eab954";
+    if (ev.cat === "biography") return "#4da87d";
+    return "#5898cc";
+  }
+
+  function matchesPlayFilter(ev, filterOverride) {
+    const f = filterOverride || state.playFilter;
+    if (f === "all") return true;
+    if (f === "wars_borders") {
+      return ev.cat === "war" || Boolean(ev.war) || BORDER_EVENT_KINDS.has(ev.kind) || LAND_CHANGE_EVENT_IDS.has(ev.id);
+    }
+    return ev.tier === "landmark";
+  }
+
+  function alignLabel(code) {
+    const m = ALIGN_LABELS[code] || ALIGN_LABELS.trung;
+    return t(m.en, m.vi);
+  }
+
+  function rankLabel(code) {
+    const m = RANK_LABELS[code];
+    return m ? t(m.en, m.vi) : (code || "");
+  }
+
+  function specLabel(code) {
+    const m = (D.meta.specialties || {})[code];
+    return m ? t(m.en, m.vi) : (code || "");
+  }
+
+  function catLabel(catId) {
+    const c = CAT_BY_ID[catId];
+    return c ? t(c.en, c.vi) : catId;
+  }
+
+  function catColor(catId) {
+    const c = CAT_BY_ID[catId];
+    return c ? c.color : "#d5a356";
+  }
+
+  function catIcon(catId) {
+    const c = CAT_BY_ID[catId];
+    return c ? c.icon : "•";
+  }
+
+  function yearLabel(y) {
+    return S.lang() === "vi" ? `Năm ${y}` : `Year ${y}`;
+  }
+
+  function tierBadgeHtml(tier) {
+    if (tier === "landmark") {
+      return `<span class="badge tier-landmark">★ ${esc(t("Landmark", "Mốc Lớn"))}</span>`;
+    }
+    if (tier === "hidden") {
+      return `<span class="badge tier-hidden">◈ ${esc(t("Hidden Archive", "Bí Lục"))}</span>`;
+    }
+    return `<span class="badge">${esc(t("Annal", "Dã Sử"))}</span>`;
+  }
+
+  function renderEntityChips(ev) {
+    const parts = [];
+    for (const sid of (ev.sects || [])) {
+      const sec = SECT_BY_ID[sid];
+      if (!sec) continue;
+      parts.push(
+        `<button type="button" class="entity-chip" data-open-sect="${esc(sid)}">` +
+        `<span class="entity-chip-dot" style="background:${esc(sectMapColor(sec))}"></span>` +
+        `<span>${esc(sec.name)}</span>` +
+        `</button>`
+      );
+    }
+    for (const pid of (ev.people || [])) {
+      const p = D.people_lookup[pid];
+      if (!p) continue;
+      const img = p.p
+        ? `<img class="entity-chip-avatar" src="${esc(S.mediaUrl(p.p))}" alt="" loading="lazy">`
+        : `<span class="entity-chip-dot" style="background:${esc((S.REALM_META[p.r] || S.REALM_META[0]).color)}"></span>`;
+      parts.push(
+        `<a class="entity-chip" href="${esc(S.charUrl(pid))}">${img}<span>${esc(p.n)}</span></a>`
+      );
+    }
+    if (ev.place != null) {
+      const pl = D.places_lookup[String(ev.place)];
+      if (pl) {
+        parts.push(
+          `<a class="entity-chip" href="${esc(S.placeUrl(ev.place))}">` +
+          `<span>📍 ${esc(pl.n)}</span></a>`
+        );
+      }
+    }
+    if (ev.region != null) {
+      const rg = REGION_BY_ID[ev.region];
+      if (rg) {
+        parts.push(
+          `<button type="button" class="entity-chip" data-jump-region="${rg.id}">` +
+          `<span>🗺 ${esc(rg.name)}</span></button>`
+        );
+      }
+    }
+    return parts.join("");
+  }
+
+  /* ========================================================================
+   * URL Hash Sync
+   * ======================================================================== */
+  function syncHash(push) {
+    const params = {};
+    if (state.tab !== "map") params.tab = state.tab;
+    if (state.tab === "map" && state.year !== D.meta.start_year) params.year = state.year;
+    if (state.selectedEventId) params.event = state.selectedEventId;
+    if (state.openSectId) params.sect = state.openSectId;
+    if (state.tab === "timeline" && state.tlRegion !== "all") params.region = state.tlRegion;
+    else if (state.selectedRegionId != null && state.tab === "map") params.region = state.selectedRegionId;
+    S.setHashParams(params, { push: !!push });
+  }
+
+  function applyHashParams() {
+    const p = S.getHashParams();
+    if (p.tab && (p.tab === "map" || p.tab === "sects" || p.tab === "timeline")) {
+      state.tab = p.tab;
+    }
+    if (p.year != null && p.year !== "") {
+      const y = Math.max(0, Math.min(1200, parseInt(p.year, 10) || 0));
+      state.year = y;
+    }
+    if (p.region != null && p.region !== "") {
+      const rid = parseInt(p.region, 10);
+      if (REGION_BY_ID[rid]) {
+        state.selectedRegionId = rid;
+        state.tlRegion = String(rid);
+        if (!p.tab) {
+          state.tab = "timeline";
+          state.tlGroup = "region";
+        }
+      }
+    }
+    if (p.event && EVENT_BY_ID[p.event]) {
+      const ev = EVENT_BY_ID[p.event];
+      state.selectedEventId = ev.id;
+      state.activeEventId = ev.id;
+      state.calloutVisible = true;
+      state.year = ev.year;
+      if (!p.tab) state.tab = "map";
+    }
+    if (p.sect && SECT_BY_ID[p.sect]) {
+      state.openSectId = p.sect;
+      if (!p.tab) state.tab = "sects";
+    } else if (!p.sect) {
+      state.openSectId = null;
+    }
+    lastRegionOwners = computeRegionOwners(state.year);
+  }
+
+  /* ========================================================================
+   * Hero KPI Strip & Mode Switching
+   * ======================================================================== */
+  function renderHeroKpis() {
+    const c = D.meta.counts;
+    const items = [
+      { val: S.fmtNum(c.years), lbl: t("Years", "Năm Sử"), act: () => switchTab("map") },
+      { val: S.fmtNum(c.events), lbl: t("Chronicle Events", "Sự Kiện"), act: () => switchTab("timeline") },
+      { val: S.fmtNum(c.living_sects), lbl: t("Living Sects", "Tông Môn"), act: () => switchTab("sects") },
+      { val: S.fmtNum(c.fallen_sects), lbl: t("Fallen Sects", "Cổ Tông"), act: () => { switchTab("sects"); setTimeout(() => document.getElementById("fallenSectsGrid").scrollIntoView({ behavior: "smooth" }), 50); } },
+      { val: S.fmtNum(c.regions), lbl: t("Regions", "Châu Vực"), act: () => { state.tlGroup = "region"; switchTab("timeline"); } },
+      { val: S.fmtNum(c.wars), lbl: t("Wars", "Cuộc Chiến"), act: () => { state.tlGroup = "war"; switchTab("timeline"); } }
+    ];
+    const host = document.getElementById("heroKpiStrip");
+    host.innerHTML = items.map((it, idx) =>
+      `<button type="button" class="chron-kpi" data-kpi-idx="${idx}">` +
+      `<span class="chron-kpi-val">${esc(it.val)}</span>` +
+      `<span class="chron-kpi-lbl">${esc(it.lbl)}</span>` +
+      `</button>`
+    ).join("");
+    host.querySelectorAll(".chron-kpi").forEach(btn => {
+      btn.addEventListener("click", () => items[Number(btn.dataset.kpiIdx)].act());
+    });
+  }
+
+  function renderSubbarYearPill() {
+    const era = eraForYear(state.year);
+    const pill = document.getElementById("subbarYearPill");
+    pill.innerHTML =
+      `<span>${esc(t("Chronicle Cursor:", "Mốc Thời Gian:"))}</span>` +
+      `<strong>${esc(yearLabel(state.year))}</strong>` +
+      `<span>· ${esc(t(era.name_en, era.name_vi))}</span>`;
+  }
+
+  function switchTab(nextTab, skipHash) {
+    state.tab = nextTab;
+    if (nextTab !== "map") stopPlay();
+    document.querySelectorAll(".mode-tab").forEach(btn => {
+      const isAct = btn.dataset.tab === nextTab;
+      btn.classList.toggle("active", isAct);
+      btn.setAttribute("aria-selected", isAct ? "true" : "false");
+    });
+    document.querySelectorAll(".mode-panel").forEach(p => {
+      p.classList.toggle("active", p.id === "panel-" + nextTab);
+    });
+    if (nextTab === "map") {
+      ensureMapEngine();
+      renderMapAll();
+      requestAnimationFrame(() => {
+        if (!mapEngine) return;
+        mapEngine.resize();
+        if (!state.mapInitialized) {
+          mapEngine.fit(false);
+          state.mapInitialized = true;
+          if (state.selectedEventId && EVENT_BY_ID[state.selectedEventId]) {
+            const ev = EVENT_BY_ID[state.selectedEventId];
+            if (ev.x != null && ev.y != null) {
+              mapEngine.flyTo(ev.x, ev.y, 1.6, 480);
+            }
+          }
+        } else {
+          mapEngine.requestRender();
+        }
+        ensureOverlayLoop();
+      });
+    } else if (nextTab === "sects") {
+      renderSectsDirectory();
+    } else if (nextTab === "timeline") {
+      renderTimeline();
+    }
+    if (!skipHash) syncHash(false);
+  }
+
+  /* ========================================================================
+   * MODE 1: INTERACTIVE CHRONICLE MAP (WorldMapEngine Canvas2D)
+   * ======================================================================== */
+  function ensureMapEngine() {
+    if (mapEngine || !window.WorldMapEngine) return;
+    const canvas = document.getElementById("atlasCanvas");
+    const container = document.getElementById("atlasViewport");
+    if (!canvas || !container) return;
+
+    mapEngine = window.WorldMapEngine.create({
+      canvas,
+      container,
+      mode: state.mapStyle,
+      enablePaperHi: true,
+      fitPadding: 6,
+      onRender: renderCanvasOverlay,
+      onViewChange: handleMapViewChange,
+      onZoomLimit: handleZoomLimit,
+      onClick: handleCanvasClick,
+      onHover: handleCanvasHover,
+      onHoverLeave: handleCanvasHoverLeave
+    });
+
+    window.WorldMapEngine.preloadSymbols(
+      ["great_seat", "minor_seat", "sect_hall"],
+      () => { if (mapEngine) mapEngine.requestRender(); }
+    );
+  }
+
+  function handleMapViewChange(view, zoomInfo) {
+    const readout = document.getElementById("zoomReadout");
+    if (readout) readout.textContent = zoomInfo.fitPercent + "%";
+    const hdTag = document.getElementById("zoomHdTag");
+    if (hdTag) hdTag.classList.toggle("visible", Boolean(zoomInfo.hiActive));
+    const zoomInBtn = document.getElementById("zoomInBtn");
+    const zoomOutBtn = document.getElementById("zoomOutBtn");
+    if (zoomInBtn) zoomInBtn.disabled = Boolean(zoomInfo.atMax);
+    if (zoomOutBtn) zoomOutBtn.disabled = Boolean(zoomInfo.atMin);
+  }
+
+  function handleZoomLimit(zoomInfo) {
+    if (!zoomInfo || !zoomInfo.atMax) return;
+    const badge = document.getElementById("zoomLimitBadge");
+    if (!badge) return;
+    badge.textContent = t(
+      `Max crisp zoom · ${zoomInfo.fitPercent}%`,
+      `Giới hạn phóng sắc nét · ${zoomInfo.fitPercent}%`
+    );
+    badge.classList.remove("visible");
+    // Force reflow so pulse animation replays cleanly
+    void badge.offsetWidth;
+    badge.classList.add("visible");
+    if (zoomLimitTimer) clearTimeout(zoomLimitTimer);
+    zoomLimitTimer = setTimeout(() => {
+      badge.classList.remove("visible");
+    }, 1850);
+  }
+
+  function flyToNorm(nx, ny, targetZoom, durationMs) {
+    if (!mapEngine || nx == null || ny == null) return;
+    mapEngine.flyTo(nx, ny, targetZoom, durationMs != null ? durationMs : 520);
+  }
+
+  function panToNorm(nx, ny, minZoom) {
+    if (!mapEngine || nx == null || ny == null) return;
+    const curZ = mapEngine.getView().zoom || 1;
+    const tz = minZoom ? Math.max(curZ, minZoom) : curZ;
+    mapEngine.flyTo(nx, ny, tz, 500);
+  }
+
+  function updateMapStyleButtons() {
+    document.querySelectorAll("[data-map-style]").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.mapStyle === state.mapStyle);
+    });
+  }
+
+  function showMapTooltipAt(sx, sy, html) {
+    const tip = document.getElementById("atlasTooltip");
+    const vp = document.getElementById("atlasViewport");
+    if (!tip || !vp) return;
+    const rect = vp.getBoundingClientRect();
+    tip.innerHTML = html;
+    tip.classList.add("visible");
+    const x = Math.min(rect.width - 300, Math.max(10, sx + 14));
+    const y = Math.min(rect.height - 115, Math.max(52, sy + 14));
+    tip.style.left = x + "px";
+    tip.style.top = y + "px";
+  }
+
+  function hideMapTooltip() {
+    const tip = document.getElementById("atlasTooltip");
+    if (tip) tip.classList.remove("visible");
+  }
+
+  function renderCartoHoverChip() {
+    const chip = document.getElementById("cartoHoverChip");
+    if (!chip) return;
+    const rid = state.hoverRegionId || state.selectedRegionId || 0;
+    const rg = rid ? REGION_BY_ID[rid] : null;
+    if (!rg) {
+      chip.classList.remove("visible");
+      chip.innerHTML = "";
+      return;
+    }
+    const hId = lastRegionOwners[rg.id] || regionHolderAtYear(rg, state.year);
+    const hSect = hId ? SECT_BY_ID[hId] : null;
+    const dotCol = hSect ? sectMapColor(hSect) : "#8c7f70";
+    const sectLabel = hSect ? hSect.name : t("Unclaimed / Wild", "Vô Chủ / Hoang Dã");
+    const showAction = state.selectedRegionId === rg.id;
+
+    chip.innerHTML =
+      `<span class="carto-hover-dot" style="background:${esc(dotCol)};color:${esc(dotCol)}"></span>` +
+      `<span class="carto-hover-reg">${esc(rg.name)}</span>` +
+      `<span class="carto-hover-sep">·</span>` +
+      `<span class="carto-hover-sect">${esc(sectLabel)}</span>` +
+      (showAction
+        ? `<button type="button" class="carto-hover-link" data-jump-region="${rg.id}">${esc(t("Annals ›", "Châu Chí ›"))}</button>`
+        : "");
+    chip.classList.add("visible");
+  }
+
+  /* ---- Battle Arcs for War & Multi-Sect Events ---- */
+  function getBattleArcPairs(ev) {
+    if (!ev) return [];
+    const pairs = [];
+    const seen = new Set();
+    const addPair = (idA, idB) => {
+      if (!idA || !idB || idA === idB) return;
+      const a = SECT_BY_ID[idA];
+      const b = SECT_BY_ID[idB];
+      if (!a || !b || a.x == null || b.x == null) return;
+      const key = idA < idB ? idA + "|" + idB : idB + "|" + idA;
+      if (seen.has(key)) return;
+      seen.add(key);
+      pairs.push([a, b]);
+    };
+
+    if (ev.war && WAR_BY_KEY[ev.war]) {
+      const sides = WAR_BY_KEY[ev.war].sides || [];
+      if (sides.length >= 2) {
+        for (const sA of sides[0]) {
+          for (const sB of sides[1]) {
+            if (pairs.length < 4) addPair(sA, sB);
+          }
+        }
+      }
+    }
+    if (!pairs.length && ev.sects && ev.sects.length >= 2) {
+      const valid = ev.sects.filter(id => SECT_BY_ID[id] && SECT_BY_ID[id].x != null);
+      for (let i = 1; i < Math.min(valid.length, 4); i++) {
+        addPair(valid[0], valid[i]);
+      }
+    }
+    return pairs;
+  }
+
+  function drawBattleArcs(ctx, view, ev, now) {
+    const pairs = getBattleArcPairs(ev);
+    if (!pairs.length) return;
+    const isWar = Boolean(ev.war) || ev.cat === "war" || CRIMSON_EVENT_KINDS.has(ev.kind);
+    const primaryCol = isWar ? "#d9564c" : "#eab954";
+    const highlightCol = isWar ? "#f2c374" : "#fff0c4";
+
+    ctx.save();
+    ctx.lineCap = "round";
+    for (const [secA, secB] of pairs) {
+      const pA = view.worldToScreen(secA.x, secA.y);
+      const pB = view.worldToScreen(secB.x, secB.y);
+      const dx = pB[0] - pA[0];
+      const dy = pB[1] - pA[1];
+      const dist = Math.hypot(dx, dy);
+      if (dist < 14) continue;
+
+      const mx = (pA[0] + pB[0]) * 0.5;
+      const my = (pA[1] + pB[1]) * 0.5;
+      let nx = -dy / dist;
+      let ny = dx / dist;
+      // Prefer bowing slightly upward for visual balance
+      if (ny > 0.25) { nx = -nx; ny = -ny; }
+      const bow = clamp(dist * 0.22, 20, 88);
+      const cx = mx + nx * bow;
+      const cy = my + ny * bow;
+
+      // Dark lacquer casing
+      ctx.setLineDash([]);
+      ctx.strokeStyle = "rgba(16, 10, 7, 0.72)";
+      ctx.lineWidth = 4.6;
+      ctx.beginPath();
+      ctx.moveTo(pA[0], pA[1]);
+      ctx.quadraticCurveTo(cx, cy, pB[0], pB[1]);
+      ctx.stroke();
+
+      // Subtle glowing gradient arc
+      const grad = ctx.createLinearGradient(pA[0], pA[1], pB[0], pB[1]);
+      grad.addColorStop(0, primaryCol);
+      grad.addColorStop(0.5, highlightCol);
+      grad.addColorStop(1, primaryCol);
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 2.2;
+      ctx.globalAlpha = 0.88;
+      ctx.beginPath();
+      ctx.moveTo(pA[0], pA[1]);
+      ctx.quadraticCurveTo(cx, cy, pB[0], pB[1]);
+      ctx.stroke();
+
+      // Marching energy highlight dashes
+      ctx.setLineDash([7, 10]);
+      ctx.lineDashOffset = -(now * 0.032);
+      ctx.strokeStyle = "rgba(255, 246, 218, 0.88)";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(pA[0], pA[1]);
+      ctx.quadraticCurveTo(cx, cy, pB[0], pB[1]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Apex clash spark (t = 0.5 on quadratic Bezier)
+      const apexX = 0.25 * pA[0] + 0.5 * cx + 0.25 * pB[0];
+      const apexY = 0.25 * pA[1] + 0.5 * cy + 0.25 * pB[1];
+      ctx.globalAlpha = 0.95;
+      ctx.fillStyle = "rgba(18, 12, 8, 0.9)";
+      ctx.beginPath();
+      ctx.arc(apexX, apexY, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = primaryCol;
+      ctx.beginPath();
+      ctx.arc(apexX, apexY, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  /* ---- Main Canvas2D Overlay Render Hook ---- */
+  function renderCanvasOverlay(ctx, view, engine) {
+    const now = performance.now();
+    const regionOwners = computeRegionOwners(state.year);
+    lastRegionOwners = regionOwners;
+    const activeFlashes = getActiveFlashMap(now);
+    const hlSect = state.hoverBarSectId || state.hoverSectId || null;
+    const hlReg = state.hoverRegionId || state.selectedRegionId || null;
+
+    // 1. Dynamic Year-by-Year Sect Territory Borders, Wash, Region Lines & Labels
+    engine.drawTerritories({
+      regionOwners,
+      sectMeta: SECT_META,
+      showWash: state.showWash,
+      showSectBorders: state.showSectBorders,
+      showRegionBorders: state.showRegionBorders,
+      showSectLabels: state.showSectLabels,
+      flashRegions: activeFlashes,
+      highlightSectId: hlSect,
+      highlightRegionId: hlReg,
+      washAlpha: state.mapStyle === "relief" ? 0.18 : 0.24
+    });
+
+    // 2. Curved Battle Arcs for spotlighted war / multi-sect event
+    const spotId = state.activeEventId || state.selectedEventId;
+    const spotEv = spotId ? EVENT_BY_ID[spotId] : null;
+    if (spotEv) {
+      drawBattleArcs(ctx, view, spotEv, now);
+    }
+
+    // 3. Sect Seats (Real painted great_seat / minor_seat symbols)
+    hitTargets.seats.length = 0;
+    if (state.showSeats) {
+      const z = view.zoom || 1;
+      const minorSize = clamp(15 * Math.pow(z, 0.30), 13, 25);
+      const greatSize = clamp(25 * Math.pow(z, 0.34), 22, 40);
+      const ancientSize = clamp(20 * Math.pow(z, 0.32), 18, 32);
+
+      // 3a. Living Minor Sects
+      for (const sec of D.sects) {
+        if (sec.kind === "great" || sec.founded > state.year) continue;
+        if (sec.x == null || sec.y == null) continue;
+        const pt = view.worldToScreen(sec.x, sec.y);
+        const sx = pt[0], sy = pt[1];
+        if (sx < -30 || sx > view.width + 30 || sy < -30 || sy > view.height + 30) continue;
+
+        const isHl = hlSect === sec.id || (hlSect && sec.lord === hlSect);
+        const alpha = (hlSect && !isHl) ? 0.45 : 0.94;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        // Subtle heraldry footing dot
+        ctx.fillStyle = "rgba(18, 12, 8, 0.85)";
+        ctx.beginPath();
+        ctx.arc(sx, sy + 2, 4.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = sec.color || "#d5a356";
+        ctx.beginPath();
+        ctx.arc(sx, sy + 2, 3.0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        engine.drawSymbol("minor_seat", sx, sy, isHl ? minorSize * 1.18 : minorSize, {
+          anchorY: 0.68,
+          alpha,
+          fallbackColor: sec.color
+        });
+        hitTargets.seats.push({ sec, sx, sy, r: Math.max(10, minorSize * 0.48) });
+      }
+
+      // 3b. Fallen Sects (active painted seat while alive; weathered ruin memorial after fall)
+      for (const fs of D.fallen_sects) {
+        if (fs.founded > state.year) continue;
+        if (fs.x == null || fs.y == null) continue;
+        const pt = view.worldToScreen(fs.x, fs.y);
+        const sx = pt[0], sy = pt[1];
+        if (sx < -30 || sx > view.width + 30 || sy < -30 || sy > view.height + 30) continue;
+
+        const isDead = state.year >= fs.fell;
+        const fCol = sectMapColor(fs);
+        const isHl = hlSect === fs.id;
+        if (!isDead) {
+          ctx.save();
+          ctx.fillStyle = "rgba(18, 12, 8, 0.82)";
+          ctx.beginPath();
+          ctx.arc(sx, sy + 2, 6.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = fCol;
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+          ctx.restore();
+
+          engine.drawSymbol("great_seat", sx, sy, isHl ? ancientSize * 1.15 : ancientSize, {
+            anchorY: 0.68,
+            alpha: (hlSect && !isHl) ? 0.48 : 0.96,
+            fallbackColor: fCol
+          });
+          hitTargets.seats.push({ sec: fs, sx, sy, r: Math.max(12, ancientSize * 0.5) });
+        } else {
+          // Memorial ruin marker after fall
+          ctx.save();
+          ctx.globalAlpha = isHl ? 1 : 0.72;
+          ctx.fillStyle = "rgba(38, 30, 24, 0.88)";
+          ctx.strokeStyle = isHl ? "#f0ca82" : "#bfb2a0";
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([2.5, 2]);
+          ctx.beginPath();
+          ctx.arc(sx, sy, 6.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.strokeStyle = "#e8dccb";
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.moveTo(sx - 2.6, sy - 2.6);
+          ctx.lineTo(sx + 2.6, sy + 2.6);
+          ctx.moveTo(sx + 2.6, sy - 2.6);
+          ctx.lineTo(sx - 2.6, sy + 2.6);
+          ctx.stroke();
+          ctx.restore();
+          hitTargets.seats.push({ sec: fs, sx, sy, r: 10 });
+        }
+      }
+
+      // 3c. Living Great Sects (prominent painted great_seat symbols + heraldry seal ring)
+      for (const sec of D.sects) {
+        if (sec.kind !== "great" || sec.founded > state.year) continue;
+        if (sec.x == null || sec.y == null) continue;
+        const pt = view.worldToScreen(sec.x, sec.y);
+        const sx = pt[0], sy = pt[1];
+        if (sx < -40 || sx > view.width + 40 || sy < -40 || sy > view.height + 40) continue;
+
+        const isHl = hlSect === sec.id;
+        const alpha = (hlSect && !isHl) ? 0.5 : 1;
+        const drawSz = isHl ? greatSize * 1.16 : greatSize;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        // Soft gilded & heraldry pedestal ring
+        ctx.fillStyle = "rgba(16, 11, 8, 0.86)";
+        ctx.beginPath();
+        ctx.arc(sx, sy + 3, 8.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = sec.color || "#d5a356";
+        ctx.lineWidth = isHl ? 2.6 : 2.0;
+        ctx.stroke();
+        ctx.restore();
+
+        engine.drawSymbol("great_seat", sx, sy, drawSz, {
+          anchorY: 0.70,
+          alpha,
+          fallbackColor: sec.color
+        });
+
+        // Subtle seat nameplate when zoomed in or hovered (avoids colliding with territory labels at 100%)
+        if (z >= 1.55 || isHl) {
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.font = "700 10.5px 'Segoe UI', 'Noto Sans', sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "top";
+          const lbl = sec.name;
+          const tw = ctx.measureText(lbl).width;
+          const bx = sx - tw * 0.5 - 6;
+          const by = sy + 10;
+          ctx.fillStyle = "rgba(18, 13, 9, 0.88)";
+          ctx.strokeStyle = sec.color || "#d5a356";
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          if (typeof ctx.roundRect === "function") ctx.roundRect(bx, by, tw + 12, 17, 4);
+          else ctx.rect(bx, by, tw + 12, 17);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = "#f7eedd";
+          ctx.fillText(lbl, sx, by + 3);
+          ctx.restore();
+        }
+
+        hitTargets.seats.push({ sec, sx, sy, r: Math.max(15, drawSz * 0.52) });
+      }
+    }
+
+    // 4. Chronicle Event Pins
+    hitTargets.events.length = 0;
+    if (state.showEvents) {
+      const geoEvents = lastFilteredMapEvents.filter(e => e.x != null && e.y != null);
+      // Draw historic first, then window, then exact-year so active pins always sit on top
+      const buckets = { historic: [], window: [], exact: [] };
+      for (const ev of geoEvents) {
+        if (ev.id === spotId) continue;
+        const dist = Math.abs(ev.year - state.year);
+        if (dist <= 3) buckets.exact.push(ev);
+        else if (dist <= 30 || ev.tier === "landmark") buckets.window.push(ev);
+        else buckets.historic.push(ev);
+      }
+
+      const drawPinList = (arr, radius, alpha, halo) => {
+        for (const ev of arr) {
+          const pt = view.worldToScreen(ev.x, ev.y);
+          const sx = pt[0], sy = pt[1];
+          if (sx < -20 || sx > view.width + 20 || sy < -20 || sy > view.height + 20) continue;
+          const col = eventBeaconColor(ev);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          if (halo) {
+            ctx.fillStyle = "rgba(240, 202, 130, 0.28)";
+            ctx.beginPath();
+            ctx.arc(sx, sy, radius + 3.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.fillStyle = col;
+          ctx.strokeStyle = "rgba(16, 11, 8, 0.94)";
+          ctx.lineWidth = halo ? 1.8 : 1.3;
+          ctx.beginPath();
+          ctx.arc(sx, sy, radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+          hitTargets.events.push({ ev, sx, sy, r: Math.max(10, radius + 4.5) });
+        }
+      };
+
+      drawPinList(buckets.historic, 3.2, 0.52, false);
+      drawPinList(buckets.window, 4.8, 0.90, false);
+      drawPinList(buckets.exact, 6.4, 1.0, true);
+    }
+
+    // 5. Spotlight Event Animated Beacon + Compact Leader-Line Pin Tag (always drawn on top)
+    if (spotEv && spotEv.x != null && spotEv.y != null) {
+      const beaconProgress = (now % 1650) / 1650;
+      const bCol = eventBeaconColor(spotEv);
+      window.WorldMapEngine.drawEventBeacon(ctx, view, spotEv.x, spotEv.y, bCol, beaconProgress);
+      const pt = view.worldToScreen(spotEv.x, spotEv.y);
+      const dwellFrac = (state.playing && playback.phase === "dwelling")
+        ? clamp(1 - playback.dwellElapsed / Math.max(1, playback.dwellDuration), 0, 1)
+        : null;
+      drawSpotlightPinTag(ctx, view, pt[0], pt[1], spotEv, bCol, dwellFrac);
+      hitTargets.events.push({ ev: spotEv, sx: pt[0], sy: pt[1], r: 16 });
+    }
+  }
+
+  function drawRoundedRectPath(ctx, x, y, w, h, r) {
+    const rad = Math.min(r, w * 0.5, h * 0.5);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.lineTo(x + w - rad, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+    ctx.lineTo(x + w, y + h - rad);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+    ctx.lineTo(x + rad, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+    ctx.lineTo(x, y + rad);
+    ctx.quadraticCurveTo(x, y, x + rad, y);
+    ctx.closePath();
+  }
+
+  function drawSpotlightPinTag(ctx, view, sx, sy, ev, col, dwellFrac) {
+    if (sx < -40 || sx > view.width + 40 || sy < -40 || sy > view.height + 40) return;
+
+    const rawTitle = t(ev.title_en, ev.title_vi) || "";
+    const fullLabel = `Y${ev.year} · ${rawTitle}`;
+    const label = fullLabel.length > 28 ? fullLabel.slice(0, 27) + "…" : fullLabel;
+
+    ctx.save();
+    ctx.font = "600 11px 'Inter', system-ui, -apple-system, sans-serif";
+    const textW = Math.ceil(ctx.measureText(label).width);
+    const padX = 8;
+    const pillW = textW + padX * 2;
+    const pillH = 22;
+
+    const offsetX = 16;
+    const offsetY = -20;
+    const flipLeft = (sx + offsetX + pillW > view.width - 10);
+    const flipBelow = (sy + offsetY - pillH < 10);
+
+    let tagX = flipLeft ? (sx - offsetX - pillW) : (sx + offsetX);
+    let tagY = flipBelow ? (sy + 16) : (sy + offsetY - pillH);
+    tagX = clamp(tagX, 8, Math.max(8, view.width - pillW - 8));
+    tagY = clamp(tagY, 8, Math.max(8, view.height - pillH - 8));
+
+    const anchorX = flipLeft ? (tagX + pillW) : tagX;
+    const anchorY = tagY + pillH * 0.5;
+
+    // Subtle dwell countdown ring around beacon when paused during playback
+    if (dwellFrac != null) {
+      ctx.strokeStyle = "rgba(232, 193, 122, 0.90)";
+      ctx.lineWidth = 1.75;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 13, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * dwellFrac);
+      ctx.stroke();
+    }
+
+    // Thin 1px leader line from beacon to pill edge
+    ctx.strokeStyle = col;
+    ctx.globalAlpha = 0.82;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(anchorX, anchorY);
+    ctx.stroke();
+
+    // Dark lacquer pill with brass/kind border
+    ctx.globalAlpha = 1;
+    drawRoundedRectPath(ctx, tagX, tagY, pillW, pillH, 6);
+    ctx.fillStyle = "rgba(18, 14, 11, 0.92)";
+    ctx.fill();
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Micro-progress underline inside pill during playback dwell
+    if (dwellFrac != null && dwellFrac > 0) {
+      ctx.save();
+      drawRoundedRectPath(ctx, tagX + 1, tagY + 1, pillW - 2, pillH - 2, 5);
+      ctx.clip();
+      ctx.fillStyle = "rgba(217, 168, 90, 0.92)";
+      ctx.fillRect(tagX + 1, tagY + pillH - 3, (pillW - 2) * dwellFrac, 2);
+      ctx.restore();
+    }
+
+    // Label text
+    ctx.fillStyle = "#f4ead7";
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+    ctx.fillText(label, tagX + padX, tagY + pillH * 0.5 + 0.5);
+    ctx.restore();
+  }
+
+  /* ---- Canvas Hit-Testing (Hover & Click) ---- */
+  function hitTestCanvasOverlays(sx, sy) {
+    // 1. Check Event pins (top-most first)
+    for (let i = hitTargets.events.length - 1; i >= 0; i--) {
+      const item = hitTargets.events[i];
+      if (Math.hypot(sx - item.sx, sy - item.sy) <= item.r) {
+        return { type: "event", item: item.ev };
+      }
+    }
+    // 2. Check Sect Seats (top-most first, Great Sects are last so prioritized)
+    for (let i = hitTargets.seats.length - 1; i >= 0; i--) {
+      const item = hitTargets.seats[i];
+      if (Math.hypot(sx - item.sx, sy - item.sy) <= item.r) {
+        return { type: "seat", item: item.sec };
+      }
+    }
+    return null;
+  }
+
+  function handleCanvasHover(info) {
+    const vp = document.getElementById("atlasViewport");
+    const hit = hitTestCanvasOverlays(info.sx, info.sy);
+    const prevReg = state.hoverRegionId;
+    const prevSect = state.hoverSectId;
+
+    state.hoverRegionId = info.regionId || 0;
+    state.hoverSectId = (hit && hit.type === "seat") ? hit.item.id : null;
+
+    if (vp) vp.classList.toggle("hover-clickable", Boolean(hit));
+
+    if (hit && hit.type === "event") {
+      const ev = hit.item;
+      const prose = t(ev.en, ev.vi);
+      const excerpt = prose.length > 140 ? prose.slice(0, 138) + "…" : prose;
+      showMapTooltipAt(
+        info.sx,
+        info.sy,
+        `<div class="atlas-tooltip-head">${esc(yearLabel(ev.year))} · ${esc(t(ev.title_en, ev.title_vi))}</div><div>${esc(excerpt)}</div>`
+      );
+    } else if (hit && hit.type === "seat") {
+      const sec = hit.item;
+      const sub = sec.status === "fallen"
+        ? `${sec.founded}–${sec.fell} · ${t(sec.cause_en, sec.cause_vi)}`
+        : `${alignLabel(sec.alignment)} · ${t("Est.", "Lập")} ${sec.founded} · ${sec.living_count} ${t("members", "đệ tử")}`;
+      showMapTooltipAt(
+        info.sx,
+        info.sy,
+        `<div class="atlas-tooltip-head">${esc(sec.name)} ${esc(sec.name_han)}</div><div>${esc(sub)}</div>`
+      );
+    } else {
+      hideMapTooltip();
+    }
+
+    if (prevReg !== state.hoverRegionId || prevSect !== state.hoverSectId) {
+      renderCartoHoverChip();
+      if (mapEngine) mapEngine.requestRender();
+    }
+  }
+
+  function handleCanvasHoverLeave() {
+    const vp = document.getElementById("atlasViewport");
+    if (vp) vp.classList.remove("hover-clickable");
+    hideMapTooltip();
+    if (state.hoverRegionId || state.hoverSectId) {
+      state.hoverRegionId = 0;
+      state.hoverSectId = null;
+      renderCartoHoverChip();
+      if (mapEngine) mapEngine.requestRender();
+    }
+  }
+
+  function handleCanvasClick(info) {
+    const hit = hitTestCanvasOverlays(info.sx, info.sy);
+    if (hit && hit.type === "event") {
+      stopPlay();
+      selectEventOnMap(hit.item.id, false, { showCallout: true });
+      return;
+    }
+    if (hit && hit.type === "seat") {
+      stopPlay();
+      openSectDrawer(hit.item.id);
+      return;
+    }
+    if (info.regionId && REGION_BY_ID[info.regionId]) {
+      state.selectedRegionId = (state.selectedRegionId === info.regionId) ? null : info.regionId;
+      renderCartoHoverChip();
+      if (mapEngine) mapEngine.requestRender();
+      syncHash(false);
+    } else if (state.selectedRegionId != null) {
+      state.selectedRegionId = null;
+      renderCartoHoverChip();
+      if (mapEngine) mapEngine.requestRender();
+      syncHash(false);
+    }
+  }
+
+  /* ---- Live Continent Sovereignty Stacked Bar ---- */
+  function renderSovereigntyBar() {
+    const bar = document.getElementById("sovereigntyBar");
+    const readout = document.getElementById("sovReadout");
+    if (!bar) return;
+
+    const owners = computeRegionOwners(state.year);
+    const totalRegs = D.regions.length || 20;
+    const bySect = new Map();
+    const wildRegs = [];
+
+    for (const rg of D.regions) {
+      const h = owners[rg.id] || "";
+      if (!h) {
+        wildRegs.push(rg);
+      } else {
+        if (!bySect.has(h)) bySect.set(h, []);
+        bySect.get(h).push(rg);
+      }
+    }
+
+    const entries = [];
+    bySect.forEach((regs, sid) => {
+      const sec = SECT_BY_ID[sid];
+      entries.push({
+        sid,
+        sec,
+        regs,
+        pct: Math.round((regs.length / totalRegs) * 100),
+        isGreat: sec && sec.kind === "great",
+        color: sectMapColor(sec)
+      });
+    });
+
+    entries.sort((a, b) => {
+      if (a.isGreat !== b.isGreat) return a.isGreat ? -1 : 1;
+      if (b.regs.length !== a.regs.length) return b.regs.length - a.regs.length;
+      return a.sid.localeCompare(b.sid);
+    });
+
+    const defaultSummary = () => {
+      const heldCount = totalRegs - wildRegs.length;
+      const sovCount = entries.length;
+      if (!sovCount) {
+        return `${yearLabel(state.year)} · <strong>${esc(t("100% Wild & Unclaimed", "100% Hoang Sơ Chưa Khai Phá"))}</strong>`;
+      }
+      return (
+        `${esc(yearLabel(state.year))} · ` +
+        `<strong>${sovCount}</strong> ${esc(t(sovCount === 1 ? "sovereign sect" : "sovereign sects", "tông môn chấp chưởng"))} · ` +
+        `${heldCount}/${totalRegs} ${esc(t("regions governed", "châu vực đã quy thuộc"))}` +
+        (wildRegs.length ? ` · ${Math.round((wildRegs.length / totalRegs) * 100)}% ${esc(t("wild", "vô chủ"))}` : "")
+      );
+    };
+
+    if (readout && !state.hoverBarSectId) {
+      readout.innerHTML = defaultSummary();
+    }
+
+    const segsHtml = entries.map(e => {
+      const wPct = (e.regs.length / totalRegs) * 100;
+      const name = e.sec ? e.sec.name : e.sid;
+      const han = e.sec && e.sec.name_han ? ` (${e.sec.name_han})` : "";
+      const regList = e.regs.map(r => r.name).join(", ");
+      const tip = `${name}${han} · ${e.pct}% (${e.regs.length}/${totalRegs}): ${regList}`;
+      const showFull = wPct >= 14;
+      const showPct = wPct >= 5;
+      const label = showFull ? `${name} ${e.pct}%` : (showPct ? `${e.pct}%` : "");
+      const hl = state.hoverBarSectId === e.sid ? " highlighted" : "";
+      return (
+        `<button type="button" class="sov-seg${hl}" data-sov-sect="${esc(e.sid)}" ` +
+        `style="width:${wPct.toFixed(2)}%;background:${esc(e.color)}" ` +
+        `title="${esc(tip)}" aria-label="${esc(tip)}">` +
+        `<span class="sov-seg-lbl">${esc(label)}</span>` +
+        `</button>`
+      );
+    });
+
+    if (wildRegs.length) {
+      const wPct = (wildRegs.length / totalRegs) * 100;
+      const pctInt = Math.round(wPct);
+      const regList = wildRegs.map(r => r.name).join(", ");
+      const wildName = t("Unclaimed / Wild", "Vô Chủ / Hoang Dã");
+      const tip = `${wildName} · ${pctInt}% (${wildRegs.length}/${totalRegs}): ${regList}`;
+      const label = wPct >= 14 ? `${wildName} ${pctInt}%` : (wPct >= 5 ? `${pctInt}%` : "");
+      segsHtml.push(
+        `<div class="sov-seg wild" data-sov-wild="1" style="width:${wPct.toFixed(2)}%" title="${esc(tip)}">` +
+        `<span class="sov-seg-lbl">${esc(label)}</span>` +
+        `</div>`
+      );
+    }
+
+    bar.innerHTML = segsHtml.join("");
+
+    bar.querySelectorAll("[data-sov-sect]").forEach(btn => {
+      const sid = btn.dataset.sovSect;
+      const entry = entries.find(x => x.sid === sid);
+      btn.addEventListener("pointerenter", () => {
+        state.hoverBarSectId = sid;
+        btn.classList.add("highlighted");
+        if (readout && entry) {
+          const name = entry.sec ? entry.sec.name : sid;
+          const han = entry.sec && entry.sec.name_han ? ` ${entry.sec.name_han}` : "";
+          const regs = entry.regs.map(r => r.name).join(", ");
+          readout.innerHTML =
+            `<strong>${esc(name)}${esc(han)}</strong> · ${entry.pct}% (${entry.regs.length}/${totalRegs}) — ${esc(regs)}`;
+        }
+        if (mapEngine) mapEngine.requestRender();
+      });
+      btn.addEventListener("pointerleave", () => {
+        if (state.hoverBarSectId === sid) state.hoverBarSectId = null;
+        btn.classList.remove("highlighted");
+        if (readout) readout.innerHTML = defaultSummary();
+        if (mapEngine) mapEngine.requestRender();
+      });
+      btn.addEventListener("click", () => {
+        stopPlay();
+        openSectDrawer(sid);
+      });
+    });
+
+    const wildEl = bar.querySelector("[data-sov-wild]");
+    if (wildEl) {
+      wildEl.addEventListener("pointerenter", () => {
+        if (readout) {
+          const pctInt = Math.round((wildRegs.length / totalRegs) * 100);
+          readout.innerHTML =
+            `<strong>${esc(t("Unclaimed / Wild", "Vô Chủ / Hoang Dã"))}</strong> · ${pctInt}% (${wildRegs.length}/${totalRegs}) — ${esc(wildRegs.map(r => r.name).join(", "))}`;
+        }
+      });
+      wildEl.addEventListener("pointerleave", () => {
+        if (readout) readout.innerHTML = defaultSummary();
+      });
+    }
+  }
+
+  /* ---- Docked Calligraphic Event Callout Banner ---- */
+  function renderEventCalloutBanner() {
+    const banner = document.getElementById("eventCalloutBanner");
+    const body = document.getElementById("eventCalloutBody");
+    const prog = document.getElementById("eventCalloutProgress");
+    if (!banner || !body) return;
+
+    const evId = state.activeEventId || state.selectedEventId;
+    const ev = (state.calloutVisible && evId) ? EVENT_BY_ID[evId] : null;
+    if (!ev) {
+      banner.classList.remove("visible", "hover-paused");
+      return;
+    }
+
+    const era = D.eras[ev.era] || D.eras[0];
+    const col = eventBeaconColor(ev);
+    const prose = t(ev.en, ev.vi);
+    const excerpt = prose.length > 210 ? prose.slice(0, 208) + "…" : prose;
+    const sectPills = (ev.sects || []).slice(0, 4).map(sid => {
+      const sec = SECT_BY_ID[sid];
+      if (!sec) return "";
+      return (
+        `<button type="button" class="entity-chip" data-callout-sect="${esc(sid)}">` +
+        `<span class="entity-chip-dot" style="background:${esc(sectMapColor(sec))}"></span>` +
+        `<span>${esc(sec.name)}</span>` +
+        `</button>`
+      );
+    }).join("");
+
+    const queueBadge = (state.playing && playback.queueTotal > 1)
+      ? `<span class="event-callout-queue">${playback.queueIndex + 1}/${playback.queueTotal}</span>`
+      : "";
+    const skipLabel = state.playing
+      ? t("Skip ›", "Bỏ Qua ›")
+      : t("Next ›", "Tiếp ›");
+
+    banner.style.setProperty("--callout-color", col);
+    body.innerHTML =
+      `<div class="event-callout-head">` +
+      `<span class="event-callout-year">${esc(yearLabel(ev.year))}</span>` +
+      `<span class="event-callout-era">${esc(t(era.name_en, era.name_vi))}</span>` +
+      `<span class="event-callout-kind" style="color:${esc(col)}">${esc(catIcon(ev.cat))} ${esc(catLabel(ev.cat))}</span>` +
+      queueBadge +
+      `<div class="event-callout-actions">` +
+      `<button type="button" class="btn btn-xs" id="calloutSkipBtn">${esc(skipLabel)}</button>` +
+      `<button type="button" class="btn btn-xs btn-brass" id="calloutOpenBtn">${esc(t("Open", "Chi Tiết"))}</button>` +
+      `<button type="button" class="btn btn-xs btn-ghost" id="calloutCloseBtn" aria-label="Close">&times;</button>` +
+      `</div>` +
+      `</div>` +
+      `<h4 class="event-callout-title">${esc(t(ev.title_en, ev.title_vi))}</h4>` +
+      `<p class="event-callout-prose">${esc(excerpt)}</p>` +
+      `<div class="event-callout-footer">` +
+      `<div class="event-callout-sects">${sectPills}</div>` +
+      `<span class="event-callout-pause-hint">${esc(t("Paused while reading", "Tạm dừng để đọc"))}</span>` +
+      `</div>`;
+
+    banner.classList.add("visible");
+
+    if (prog) {
+      if (state.playing && playback.phase === "dwelling") {
+        const frac = clamp(1 - playback.dwellElapsed / Math.max(1, playback.dwellDuration), 0, 1);
+        prog.style.transform = `scaleX(${frac.toFixed(4)})`;
+      } else {
+        prog.style.transform = "scaleX(1)";
+      }
+    }
+
+    const skipBtn = document.getElementById("calloutSkipBtn");
+    if (skipBtn) {
+      skipBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (state.playing && playback.phase === "dwelling") {
+          advancePlaybackQueue();
+        } else {
+          stepMilestone(1);
+        }
+      });
+    }
+    const openBtn = document.getElementById("calloutOpenBtn");
+    if (openBtn) {
+      openBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        stopPlay();
+        state.selectedEventId = ev.id;
+        renderSpotlightEvent();
+        const scroll = document.getElementById("readerScroll");
+        if (scroll) scroll.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    }
+    const closeBtn = document.getElementById("calloutCloseBtn");
+    if (closeBtn) {
+      closeBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        state.calloutVisible = false;
+        banner.classList.remove("visible", "hover-paused");
+      });
+    }
+    body.querySelectorAll("[data-callout-sect]").forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        stopPlay();
+        openSectDrawer(btn.dataset.calloutSect);
+      });
+    });
+  }
+
+  function renderSparkline() {
+    const bins = new Array(120).fill(0);
+    for (const ev of D.events) {
+      const b = Math.min(119, Math.floor(ev.year / 10));
+      bins[b] += ev.tier === "landmark" ? 2.2 : 1;
+    }
+    const maxV = Math.max(1, ...bins);
+    const bars = bins.map((v, i) => {
+      const h = Math.max(1, (v / maxV) * 18);
+      const y = 20 - h;
+      const active = Math.floor(state.year / 10) === i;
+      const fill = active ? "var(--brass-bright)" : "var(--brass)";
+      const op = active ? "1" : "0.42";
+      return `<rect x="${i + 0.15}" y="${y.toFixed(1)}" width="0.7" height="${h.toFixed(1)}" fill="${fill}" opacity="${op}"/>`;
+    }).join("");
+    document.getElementById("scrubberSparkline").innerHTML = bars;
+  }
+
+  function renderEraBar() {
+    const curEra = eraForYear(state.year);
+    const bar = document.getElementById("eraBar");
+    bar.innerHTML = D.eras.map(era => {
+      const active = era.index === curEra.index ? " active" : "";
+      return (
+        `<button type="button" class="era-btn${active}" data-era-idx="${era.index}">` +
+        `<span class="era-btn-span">${era.from}–${era.to} · ${esc(era.name_han)}</span>` +
+        `<span class="era-btn-title">${esc(t(era.name_en, era.name_vi))}</span>` +
+        `</button>`
+      );
+    }).join("");
+    bar.querySelectorAll(".era-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const era = D.eras[Number(btn.dataset.eraIdx)];
+        if (!era) return;
+        stopPlay();
+        const firstLm = D.events.find(e => e.era === era.index && e.tier === "landmark");
+        setYearWithFlashes(firstLm ? firstLm.year : era.from);
+        if (firstLm) {
+          selectEventOnMap(firstLm.id, true, { showCallout: true });
+        } else {
+          state.selectedEventId = null;
+          state.activeEventId = null;
+          state.calloutVisible = false;
+          renderMapAll();
+          syncHash(false);
+        }
+      });
+    });
+  }
+
+  function renderMapCatChips() {
+    const host = document.getElementById("mapCatChips");
+    const chips = [{ id: "all", en: "All", vi: "Tất Cả", color: "var(--brass)" }].concat(D.categories);
+    host.innerHTML = chips.map(c => {
+      const act = state.mapCat === c.id ? " active" : "";
+      return (
+        `<button type="button" class="cat-chip${act}" data-map-cat="${esc(c.id)}">` +
+        `<span class="cat-dot" style="background:${esc(c.color)}"></span>` +
+        `<span>${esc(t(c.en, c.vi))}</span>` +
+        `</button>`
+      );
+    }).join("");
+    host.querySelectorAll(".cat-chip").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.mapCat = btn.dataset.mapCat;
+        renderMapAll();
+      });
+    });
+  }
+
+  function renderAtlasLegend() {
+    const leg = document.getElementById("atlasLegend");
+    if (!leg) return;
+    leg.innerHTML =
+      `<span class="legend-item"><span class="legend-dot" style="background:#d95348"></span>${esc(t("War / Fall", "Chiến / Diệt"))}</span>` +
+      `<span class="legend-item"><span class="legend-dot" style="background:#4da87d"></span>${esc(t("Founding", "Khai Sơn"))}</span>` +
+      `<span class="legend-item"><span class="legend-dot" style="background:#eab954"></span>${esc(t("Relic / Realm", "Bảo / Bí Cảnh"))}</span>` +
+      `<span class="legend-item"><span class="legend-dot" style="background:#5898cc"></span>${esc(t("Pact / Annal", "Ước / Sử"))}</span>`;
+  }
+
+  function getFilteredMapEvents() {
+    const era = eraForYear(state.year);
+    const q = S.norm(state.mapSearch.trim());
+    const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+    const win = state.mapWindow;
+
+    return D.events.filter(ev => {
+      if (state.mapLandmarksOnly && ev.tier !== "landmark") return false;
+      if (state.mapCat !== "all" && ev.cat !== state.mapCat) return false;
+      if (win === "5" && Math.abs(ev.year - state.year) > 5) return false;
+      if (win === "25" && Math.abs(ev.year - state.year) > 25) return false;
+      if (win === "era" && ev.era !== era.index) return false;
+      if (win === "upto" && ev.year > state.year) return false;
+      if (tokens.length) {
+        for (const tok of tokens) {
+          if (ev._hay.indexOf(tok) === -1) return false;
+        }
+      }
+      return true;
+    });
+  }
+
+  function renderSpotlightEvent() {
+    const host = document.getElementById("spotlightHost");
+    const ev = state.selectedEventId ? EVENT_BY_ID[state.selectedEventId] : null;
+    if (!ev) {
+      host.innerHTML = "";
+      return;
+    }
+    const era = D.eras[ev.era] || D.eras[0];
+    const war = ev.war ? WAR_BY_KEY[ev.war] : null;
+    const item = ev.item ? D.legendary_items[ev.item] : null;
+    const linksHtml = renderEntityChips(ev);
+
+    host.innerHTML =
+      `<div class="spotlight-card">` +
+      `<div class="chron-item-head">` +
+      `<span class="event-year">${esc(yearLabel(ev.year))}</span>` +
+      `${tierBadgeHtml(ev.tier)}` +
+      `<span class="badge" style="color:${esc(catColor(ev.cat))};border-color:${esc(catColor(ev.cat))}66">${esc(catIcon(ev.cat))} ${esc(catLabel(ev.cat))}</span>` +
+      `<span class="badge">${esc(t(era.name_en, era.name_vi))}</span>` +
+      `<button type="button" class="btn btn-xs" style="margin-left:auto" id="copySpotEventBtn" title="Copy link">#${esc(ev.id)}</button>` +
+      `<button type="button" class="btn btn-xs btn-ghost" id="closeSpotEventBtn">&times;</button>` +
+      `</div>` +
+      `<div class="spotlight-title">${esc(t(ev.title_en, ev.title_vi))}</div>` +
+      `<p class="spotlight-prose">${esc(t(ev.en, ev.vi))}</p>` +
+      (war
+        ? `<div class="war-banner-mini"><strong>⚔ ${esc(t(war.name_en, war.name_hv))} (${war.years[0]}–${war.years[1]})</strong><br>${esc(t(war.outcome_en, war.outcome_vi))}</div>`
+        : "") +
+      (item
+        ? `<div class="relic-banner-mini"><strong>◈ ${esc(item.name)} ${esc(item.name_han)}</strong> · ${esc(t(item.gloss_en, item.gloss_vi))}<br>${esc(t(item.story_en, item.story_vi))}</div>`
+        : "") +
+      (linksHtml ? `<div class="spotlight-links">${linksHtml}</div>` : "") +
+      `</div>`;
+
+    document.getElementById("copySpotEventBtn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      const url = location.href.split("#")[0] + "#event=" + encodeURIComponent(ev.id);
+      S.copyText(url, e.currentTarget, t("Copied!", "Đã chép!"));
+    });
+    document.getElementById("closeSpotEventBtn").addEventListener("click", () => {
+      state.selectedEventId = null;
+      state.activeEventId = null;
+      state.calloutVisible = false;
+      renderMapAll();
+      syncHash(false);
+    });
+  }
+
+  function scrollReaderToEvent(evId) {
+    const scroll = document.getElementById("readerScroll");
+    const feed = document.getElementById("readerFeed");
+    if (!scroll || !feed || !evId) return;
+    const safeId = (window.CSS && typeof window.CSS.escape === "function") ? window.CSS.escape(evId) : String(evId).replace(/"/g, '\\"');
+    const card = feed.querySelector(`[data-ev-id="${safeId}"]`);
+    if (!card) return;
+    const cardTop = card.offsetTop;
+    const cardBot = cardTop + card.offsetHeight;
+    const viewTop = scroll.scrollTop;
+    const viewBot = viewTop + scroll.clientHeight;
+    if (cardTop < viewTop + 12 || cardBot > viewBot - 12) {
+      scroll.scrollTo({ top: Math.max(0, cardTop - 20), behavior: "smooth" });
+    }
+  }
+
+  function renderReaderFeed(filteredEvents) {
+    const era = eraForYear(state.year);
+    document.getElementById("readerEraName").textContent = t(era.name_en, era.name_vi);
+    document.getElementById("readerEraHan").textContent = era.name_han;
+    document.getElementById("readerYearBadge").textContent = yearLabel(state.year);
+    document.getElementById("readerEraGist").textContent = t(era.summary_en, era.summary_vi);
+
+    // Update select option labels for active language
+    const winSel = document.getElementById("mapWindowSelect");
+    winSel.options[0].text = t("±25 years", "±25 năm");
+    winSel.options[1].text = t("±5 years", "±5 năm");
+    winSel.options[2].text = t("Current Era", "Trong Kỷ Này");
+    winSel.options[3].text = t("Year 0 → Now", "Từ Năm 0 → Nay");
+    winSel.value = state.mapWindow;
+
+    document.getElementById("mapLandmarksBtn").classList.toggle("active", state.mapLandmarksOnly);
+
+    const activeId = state.activeEventId || state.selectedEventId;
+    const ordered = filteredEvents.slice().sort((a, b) => {
+      if (a.id === activeId && b.id !== activeId) return -1;
+      if (b.id === activeId && a.id !== activeId) return 1;
+      const da = Math.abs(a.year - state.year);
+      const db = Math.abs(b.year - state.year);
+      if (da !== db) return da - db;
+      if (a.tier !== b.tier) return a.tier === "landmark" ? -1 : 1;
+      return a.year - b.year;
+    });
+
+    const countBar = document.getElementById("readerCountBar");
+    countBar.innerHTML =
+      `<span><strong>${S.fmtNum(ordered.length)}</strong> ${esc(t("chronicle records in view", "ghi chép trong khung thời gian"))}</span>` +
+      `<span>${esc(t("Click any card to focus on map", "Nhấn để định vị trên bản đồ"))}</span>`;
+
+    const feed = document.getElementById("readerFeed");
+    if (!ordered.length) {
+      feed.innerHTML = `<div class="empty-state">${esc(t("No chronicle events match these filters at this year. Try switching the window to 'Current Era' or clearing filters.", "Không có sự kiện nào khớp bộ lọc tại mốc năm này. Thử chuyển phạm vi sang 'Trong Kỷ Này' hoặc xóa bộ lọc."))}</div>`;
+      return;
+    }
+
+    const slice = ordered.slice(0, 120);
+    feed.innerHTML = slice.map(ev => {
+      const sel = ev.id === activeId ? " selected" : "";
+      const prose = t(ev.en, ev.vi);
+      const excerpt = prose.length > 170 ? prose.slice(0, 168) + "…" : prose;
+      return (
+        `<article class="chron-item${sel}" data-ev-id="${esc(ev.id)}" style="--ev-color:${esc(eventBeaconColor(ev))}">` +
+        `<div class="chron-item-head">` +
+        `<span class="event-year">${esc(yearLabel(ev.year))}</span>` +
+        `${tierBadgeHtml(ev.tier)}` +
+        `<span class="badge" style="color:${esc(catColor(ev.cat))}">${esc(catIcon(ev.cat))} ${esc(catLabel(ev.cat))}</span>` +
+        (ev.x != null ? `<span style="margin-left:auto;font-size:10.5px;color:var(--text-dim)">📍</span>` : "") +
+        `</div>` +
+        `<div class="chron-item-title">${esc(t(ev.title_en, ev.title_vi))}</div>` +
+        `<p class="chron-item-body">${esc(excerpt)}</p>` +
+        `</article>`
+      );
+    }).join("") + (ordered.length > 120
+      ? `<div style="text-align:center;padding:10px;font-size:12px;color:var(--text-muted)">${esc(t(`Showing closest 120 of ${ordered.length} events — switch to Timeline tab to browse all.`, `Đang hiển thị 120 sự kiện gần nhất trên ${ordered.length} — chuyển sang tab Biên Niên để xem toàn bộ.`))}</div>`
+      : "");
+  }
+
+  function updatePlaybackLabels() {
+    const sel = document.getElementById("playFilterSelect");
+    if (sel) {
+      sel.options[0].text = t("Stop on: Landmarks (239)", "Dừng: Mốc Lớn (239)");
+      sel.options[1].text = t("Stop on: Wars & Borders", "Dừng: Chiến & Cương Thổ");
+      sel.options[2].text = t("Stop on: All Events (965)", "Dừng: Tất Cả (965)");
+      sel.value = state.playFilter;
+    }
+    const pauseBtn = document.getElementById("togglePauseOnEvents");
+    if (pauseBtn) pauseBtn.classList.toggle("active", state.pauseOnEvents);
+    const panBtn = document.getElementById("toggleAutoPan");
+    if (panBtn) panBtn.classList.toggle("active", state.autoPan);
+  }
+
+  function renderMapAll(opts) {
+    const light = Boolean(opts && opts.light);
+    document.getElementById("yearScrubber").value = String(state.year);
+    document.getElementById("scrubberYearNum").textContent = String(state.year);
+    document.getElementById("scrubberYearSub").textContent = `/ ${D.meta.start_year} · ${eraForYear(state.year).name_han}`;
+    renderSubbarYearPill();
+    updateMapStyleButtons();
+    renderSovereigntyBar();
+    renderCartoHoverChip();
+    renderSparkline();
+    renderEraBar();
+    renderEventCalloutBanner();
+
+    const filtered = getFilteredMapEvents();
+    lastFilteredMapEvents = filtered;
+
+    if (!light) {
+      updatePlaybackLabels();
+      renderMapCatChips();
+      renderAtlasLegend();
+      renderSpotlightEvent();
+      renderReaderFeed(filtered);
+    }
+
+    if (mapEngine) {
+      mapEngine.requestRender();
+    }
+    ensureOverlayLoop();
+  }
+
+  function spotlightEvent(ev, opts) {
+    if (!ev) return;
+    const o = opts || {};
+    state.selectedEventId = ev.id;
+    state.activeEventId = ev.id;
+    state.calloutVisible = o.showCallout !== false;
+
+    if (ev.year !== state.year) {
+      setYearWithFlashes(ev.year);
+    }
+
+    renderMapAll();
+    if (o.scrollReader !== false) {
+      requestAnimationFrame(() => scrollReaderToEvent(ev.id));
+    }
+
+    if (ev.x != null && ev.y != null && mapEngine) {
+      const wantPan = o.forcePan || (o.autoPan && state.autoPan);
+      if (wantPan) {
+        const view = mapEngine.getView();
+        const pad = Math.min(84, Math.min(view.width, view.height) * 0.16);
+        const insideComfortable = view.isVisible(ev.x, ev.y, -pad);
+        if (o.forcePan || !insideComfortable) {
+          const targetZ = Math.max(view.zoom, 1.55);
+          mapEngine.flyTo(ev.x, ev.y, targetZ, 540);
+        }
+      }
+    }
+    ensureOverlayLoop();
+  }
+
+  function selectEventOnMap(evId, doPan, opts) {
+    const ev = EVENT_BY_ID[evId];
+    if (!ev) return;
+    if (state.mapCat !== "all" && ev.cat !== state.mapCat) state.mapCat = "all";
+    if (state.mapLandmarksOnly && ev.tier !== "landmark") state.mapLandmarksOnly = false;
+    spotlightEvent(ev, {
+      forcePan: Boolean(doPan),
+      showCallout: !(opts && opts.showCallout === false),
+      scrollReader: true
+    });
+    syncHash(false);
+  }
+
+  /* ========================================================================
+   * Cinematic Event-Indicating Chronicle Player (rAF Engine)
+   * ======================================================================== */
+  function dwellDurationForSpeed(speed) {
+    if (speed >= 4) return 850;
+    if (speed >= 2) return 1350;
+    return 2200;
+  }
+
+  function yearsPerSecForSpeed(speed) {
+    if (speed >= 4) return 40;
+    if (speed >= 2) return 19;
+    return 9;
+  }
+
+  function updatePlayButton() {
+    const btn = document.getElementById("playPauseBtn");
+    if (btn) {
+      btn.textContent = state.playing
+        ? t("⏸ Pause", "⏸ Tạm Dừng")
+        : t("▶ Play", "▶ Chạy Sử");
+    }
+    const spd = document.getElementById("playSpeedBtn");
+    if (spd) spd.textContent = state.playSpeed + "×";
+  }
+
+  function stopPlay() {
+    state.playing = false;
+    playback.phase = "idle";
+    playback.yearQueue = [];
+    playback.queueIndex = 0;
+    playback.queueTotal = 0;
+    playback.hoverPaused = false;
+    const banner = document.getElementById("eventCalloutBanner");
+    if (banner) banner.classList.remove("hover-paused");
+    updatePlayButton();
+    renderEventCalloutBanner();
+  }
+
+  function enterDwellOnQueueIndex(idx) {
+    const ev = playback.yearQueue[idx];
+    if (!ev) {
+      playback.phase = "advancing";
+      playback.yearQueue = [];
+      playback.queueIndex = 0;
+      playback.queueTotal = 0;
+      return;
+    }
+    playback.phase = "dwelling";
+    playback.queueIndex = idx;
+    playback.dwellElapsed = 0;
+    playback.dwellDuration = dwellDurationForSpeed(state.playSpeed);
+    spotlightEvent(ev, { autoPan: true, showCallout: true, scrollReader: true });
+  }
+
+  function advancePlaybackQueue() {
+    if (!state.playing) return;
+    if (playback.queueIndex + 1 < playback.yearQueue.length) {
+      enterDwellOnQueueIndex(playback.queueIndex + 1);
+    } else {
+      playback.phase = "advancing";
+      playback.yearQueue = [];
+      playback.queueIndex = 0;
+      playback.queueTotal = 0;
+      playback.yearAccum = 0;
+      if (state.year >= D.meta.start_year) {
+        stopPlay();
+      }
+    }
+  }
+
+  function togglePlay() {
+    if (state.playing) {
+      stopPlay();
+      return;
+    }
+    if (state.year >= D.meta.start_year) {
+      setYearWithFlashes(0);
+      state.selectedEventId = null;
+      state.activeEventId = null;
+      state.calloutVisible = false;
+      renderMapAll();
+    }
+    state.playing = true;
+    playback.phase = "advancing";
+    playback.lastFrameTs = performance.now();
+    playback.yearAccum = 0;
+    playback.yearQueue = [];
+    playback.queueIndex = 0;
+    playback.queueTotal = 0;
+    updatePlayButton();
+
+    // If starting exactly on a year with matching event(s) and Pause on Events is ON (e.g. Year 0)
+    const startMatches = (EVENTS_BY_YEAR.get(state.year) || []).filter(e => matchesPlayFilter(e));
+    if (state.pauseOnEvents && startMatches.length && state.year === 0) {
+      playback.yearQueue = startMatches;
+      playback.queueTotal = startMatches.length;
+      enterDwellOnQueueIndex(0);
+    }
+
+    ensureOverlayLoop();
+  }
+
+  function stepMilestone(dir) {
+    stopPlay();
+    const list = D.events.filter(e => matchesPlayFilter(e));
+    if (!list.length) return;
+    const curId = state.activeEventId || state.selectedEventId;
+    const curIdx = curId ? list.findIndex(e => e.id === curId) : -1;
+    let target = null;
+
+    if (curIdx >= 0 && list[curIdx].year === state.year) {
+      const nextIdx = (curIdx + (dir > 0 ? 1 : -1) + list.length) % list.length;
+      target = list[nextIdx];
+    } else if (dir > 0) {
+      target = list.find(e => e.year > state.year) || list[0];
+    } else {
+      for (let i = list.length - 1; i >= 0; i--) {
+        if (list[i].year < state.year) { target = list[i]; break; }
+      }
+      if (!target) target = list[list.length - 1];
+    }
+    if (target) {
+      selectEventOnMap(target.id, true, { showCallout: true });
+    }
+  }
+
+  /* ---- Unified Overlay & Playback rAF Driver ---- */
+  function needsOverlayLoop(now) {
+    if (state.tab !== "map") return false;
+    if (state.playing) return true;
+    for (const k of Object.keys(flashExpiry)) {
+      if (flashExpiry[k] > now) return true;
+    }
+    if (state.activeEventId || state.selectedEventId) return true;
+    return false;
+  }
+
+  function ensureOverlayLoop() {
+    if (overlayRafId) return;
+    if (!needsOverlayLoop(performance.now())) return;
+    playback.lastFrameTs = performance.now();
+    overlayRafId = requestAnimationFrame(overlayLoopTick);
+  }
+
+  function overlayLoopTick(now) {
+    overlayRafId = 0;
+    if (state.tab !== "map") return;
+
+    const dt = Math.min(100, Math.max(0, now - (playback.lastFrameTs || now)));
+    playback.lastFrameTs = now;
+
+    // 1. Advance Chronicle Player
+    if (state.playing) {
+      if (playback.phase === "dwelling") {
+        if (!playback.hoverPaused) {
+          playback.dwellElapsed += dt;
+        }
+        const prog = document.getElementById("eventCalloutProgress");
+        if (prog) {
+          const frac = clamp(1 - playback.dwellElapsed / Math.max(1, playback.dwellDuration), 0, 1);
+          prog.style.transform = `scaleX(${frac.toFixed(4)})`;
+        }
+        if (playback.dwellElapsed >= playback.dwellDuration) {
+          advancePlaybackQueue();
+        }
+      } else if (playback.phase === "advancing") {
+        playback.yearAccum += (dt / 1000) * yearsPerSecForSpeed(state.playSpeed);
+        const steps = Math.floor(playback.yearAccum);
+        if (steps >= 1) {
+          playback.yearAccum -= steps;
+          let hitDwell = false;
+          const prevEraIdx = eraForYear(state.year).index;
+
+          for (let s = 0; s < steps; s++) {
+            const nextY = state.year + 1;
+            if (nextY > D.meta.start_year) {
+              setYearWithFlashes(D.meta.start_year);
+              renderMapAll();
+              stopPlay();
+              hitDwell = true;
+              break;
+            }
+            setYearWithFlashes(nextY);
+            const matches = (EVENTS_BY_YEAR.get(nextY) || []).filter(e => matchesPlayFilter(e));
+            if (matches.length) {
+              if (state.pauseOnEvents) {
+                playback.yearQueue = matches;
+                playback.queueTotal = matches.length;
+                enterDwellOnQueueIndex(0);
+                hitDwell = true;
+                break;
+              } else {
+                state.selectedEventId = matches[0].id;
+                state.activeEventId = matches[0].id;
+                state.calloutVisible = true;
+              }
+            }
+          }
+
+          if (!hitDwell) {
+            const eraChanged = eraForYear(state.year).index !== prevEraIdx;
+            const feedDue = eraChanged || (now - playback.lastFeedSyncTs > 220);
+            if (feedDue) playback.lastFeedSyncTs = now;
+            renderMapAll({ light: !feedDue });
+          }
+        }
+      }
+    }
+
+    // 2. Request canvas repaint for animated beacons, battle arcs, or territory flashes
+    if (mapEngine) {
+      mapEngine.requestRender();
+    }
+
+    if (needsOverlayLoop(now)) {
+      overlayRafId = requestAnimationFrame(overlayLoopTick);
+    }
+  }
+
+  /* ========================================================================
+   * MODE 2: SECTS DIRECTORY
+   * ======================================================================== */
+  function populateSectFilterDropdowns() {
+    const lordSel = document.getElementById("sectLordFilter");
+    const alignSel = document.getElementById("sectAlignFilter");
+    const elSel = document.getElementById("sectElementFilter");
+    const specSel = document.getElementById("sectSpecFilter");
+
+    const curLord = state.sectLord;
+    const curAlign = state.sectAlign;
+    const curEl = state.sectElement;
+    const curSpec = state.sectSpec;
+
+    const greats = D.sects.filter(s => s.kind === "great");
+    lordSel.innerHTML =
+      `<option value="all">${esc(t("All Overlords", "Mọi Tông Chủ Thượng"))}</option>` +
+      `<option value="independent">${esc(t("Independent Sects", "Độc Lập (Không Phụ Thuộc)"))}</option>` +
+      greats.map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join("");
+    lordSel.value = curLord;
+
+    alignSel.innerHTML =
+      `<option value="all">${esc(t("All Alignments", "Mọi Chính/Tà"))}</option>` +
+      `<option value="chinh">${esc(alignLabel("chinh"))}</option>` +
+      `<option value="trung">${esc(alignLabel("trung"))}</option>` +
+      `<option value="ma">${esc(alignLabel("ma"))}</option>`;
+    alignSel.value = curAlign;
+
+    const usedEls = new Set();
+    for (const s of D.sects) for (const el of (s.leans || [])) usedEls.add(el);
+    elSel.innerHTML =
+      `<option value="all">${esc(t("All Elements", "Mọi Ngũ Hành / Hệ"))}</option>` +
+      Array.from(usedEls).sort().map(el => `<option value="${esc(el)}">${esc(S.elementName(el))}</option>`).join("");
+    elSel.value = curEl;
+
+    specSel.innerHTML =
+      `<option value="all">${esc(t("All Specialties", "Mọi Sở Trường"))}</option>` +
+      Object.keys(D.meta.specialties || {}).map(sp => `<option value="${esc(sp)}">${esc(specLabel(sp))}</option>`).join("");
+    specSel.value = curSpec;
+  }
+
+  function renderGreatSects() {
+    const greats = D.sects.filter(s => s.kind === "great");
+    const host = document.getElementById("greatSectsGrid");
+    host.innerHTML = greats.map(sec => {
+      const regNames = (sec.regions || []).map(rid => REGION_BY_ID[rid] ? REGION_BY_ID[rid].name : `R${rid}`).join(" · ");
+      const elPills = (sec.leans || []).map(el => `<span class="el-pill el-${esc(el)}">${esc(S.elementName(el))}</span>`).join("");
+      const leadersHtml = (sec.top_leaders || []).slice(0, 4).map(ld => {
+        const av = ld.portrait
+          ? `<img class="mini-leader-img" src="${esc(S.mediaUrl(ld.portrait))}" alt="" loading="lazy">`
+          : `<span class="mini-leader-fallback">${esc((ld.name_han || ld.name).slice(0, 1))}</span>`;
+        return `<a class="mini-leader" href="${esc(S.charUrl(ld.id))}" data-stop-card="1" title="${esc(rankLabel(ld.rank))}">${av}<span>${esc(ld.name)}</span></a>`;
+      }).join("");
+      const vassalHtml = (sec.vassals || []).map(vid => {
+        const v = SECT_BY_ID[vid];
+        return v ? `<button type="button" class="vassal-chip" data-open-sect="${esc(vid)}" data-stop-card="1">${esc(v.name)}</button>` : "";
+      }).join("");
+      const teachPreview = (sec.teaching || []).slice(0, 4).map(tf =>
+        `<span class="badge">${esc(t(tf.name_en, tf.name_vi))}</span>`
+      ).join("");
+      const ch = (sec.name_han || sec.name).slice(0, 1);
+
+      return (
+        `<article class="great-card" data-open-sect="${esc(sec.id)}" style="--sect-color:${esc(sec.color)}">` +
+        `<div class="great-card-han-bg" aria-hidden="true">${esc(sec.name_han)}</div>` +
+        `<div class="great-card-head">` +
+        `<div class="heraldry-seal">${esc(ch)}</div>` +
+        `<div style="min-width:0;flex:1">` +
+        `<h3 class="great-card-title">${esc(sec.name)}<span class="great-card-han">${esc(sec.name_han)}</span></h3>` +
+        `<div class="great-card-gloss">${esc(t(sec.gloss_en, sec.gloss_vi))}</div>` +
+        `</div>` +
+        `</div>` +
+        `<div class="badge-row" style="margin-bottom:0">` +
+        `<span class="badge align-${esc(sec.alignment)}">${esc(alignLabel(sec.alignment))}</span>` +
+        `<span class="badge">${esc(t("Est.", "Lập"))} ${sec.founded}</span>` +
+        `<span class="badge">${esc(specLabel(sec.specialty))}</span>` +
+        `${elPills}` +
+        `</div>` +
+        `<p class="great-card-lore">${esc(t(sec.lore_en, sec.lore_vi))}</p>` +
+        `<div class="stat-strip" style="margin-bottom:0">` +
+        `<div class="stat-box"><div class="lbl">${esc(t("Living", "Tại Thế"))}</div><div class="val">${S.fmtNum(sec.living_count)}</div></div>` +
+        `<div class="stat-box"><div class="lbl">${esc(t("Vassals", "Phụ Tông"))}</div><div class="val">${sec.vassals.length}</div></div>` +
+        `<div class="stat-box"><div class="lbl">${esc(t("Regions", "Châu Vực"))}</div><div class="val">${sec.regions.length}</div></div>` +
+        `<div class="stat-box"><div class="lbl">${esc(t("Annals", "Sử Lục"))}</div><div class="val">${sec.event_count}</div></div>` +
+        `</div>` +
+        `<div style="font-size:12px;color:var(--text-muted)"><strong>${esc(t("Territories:", "Cương Thổ:"))}</strong> ${esc(regNames)}` +
+        (sec.seat_place_name ? ` · <a class="cross-link-subtle" href="${esc(S.placeUrl(sec.seat_place_id))}" data-stop-card="1">📍 ${esc(sec.seat_place_name)}</a>` : "") +
+        `</div>` +
+        (leadersHtml ? `<div><div class="vassal-tree-lbl">${esc(t("Apex Cultivators", "Cao Thủ Trụ Cột"))}</div><div class="great-leaders-row">${leadersHtml}</div></div>` : "") +
+        (teachPreview ? `<div class="badge-row" style="margin-bottom:0"><span class="vassal-tree-lbl" style="margin:3px 4px 0 0">${esc(t("Formations:", "Trận Đồ:"))}</span>${teachPreview}${sec.teaching.length > 4 ? `<span class="badge">+${sec.teaching.length - 4}</span>` : ""}</div>` : "") +
+        (vassalHtml ? `<div class="vassal-tree-box"><div class="vassal-tree-lbl">${esc(t("Sworn Vassal Sects", "Chư Hầu Phụ Tông"))} (${sec.vassals.length})</div><div class="vassal-chips">${vassalHtml}</div></div>` : "") +
+        `</article>`
+      );
+    }).join("");
+  }
+
+  function renderMinorSects() {
+    const q = S.norm(state.sectSearch.trim());
+    const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+    const minors = D.sects.filter(s => {
+      if (s.kind !== "minor") return false;
+      if (state.sectLord === "independent" && s.lord) return false;
+      if (state.sectLord !== "all" && state.sectLord !== "independent" && s.lord !== state.sectLord) return false;
+      if (state.sectAlign !== "all" && s.alignment !== state.sectAlign) return false;
+      if (state.sectElement !== "all" && !(s.leans || []).includes(state.sectElement)) return false;
+      if (state.sectSpec !== "all" && s.specialty !== state.sectSpec) return false;
+      if (tokens.length) {
+        for (const tok of tokens) {
+          if (s._hay.indexOf(tok) === -1) return false;
+        }
+      }
+      return true;
+    });
+
+    document.getElementById("minorCountDesc").textContent =
+      t(`Showing ${minors.length} of 43 minor sects`, `Hiển thị ${minors.length} / 43 tiểu tông`);
+    document.getElementById("minorViewGrid").classList.toggle("active", state.minorView === "grid");
+    document.getElementById("minorViewTable").classList.toggle("active", state.minorView === "table");
+
+    const host = document.getElementById("minorSectsHost");
+    if (!minors.length) {
+      host.innerHTML = `<div class="empty-state">${esc(t("No minor sects match the active filters.", "Không có tiểu tông nào khớp bộ lọc hiện tại."))}</div>`;
+      return;
+    }
+
+    if (state.minorView === "table") {
+      host.innerHTML =
+        `<div class="table-wrap"><table class="data-table"><thead><tr>` +
+        `<th>${esc(t("Sect", "Tông Môn"))}</th>` +
+        `<th>${esc(t("Alignment", "Chính/Tà"))}</th>` +
+        `<th>${esc(t("Overlord", "Tông Chủ Thượng"))}</th>` +
+        `<th>${esc(t("Region", "Châu Vực"))}</th>` +
+        `<th>${esc(t("Elements", "Hệ"))}</th>` +
+        `<th>${esc(t("Specialty / Craft", "Sở Trường / Nghề"))}</th>` +
+        `<th class="num">${esc(t("Est.", "Lập"))}</th>` +
+        `<th class="num">${esc(t("Roster", "Đệ Tử"))}</th>` +
+        `<th class="num">${esc(t("Events", "Sử"))}</th>` +
+        `</tr></thead><tbody>` +
+        minors.map(s => {
+          const lord = s.lord && SECT_BY_ID[s.lord] ? SECT_BY_ID[s.lord].name : t("Independent", "Độc Lập");
+          const reg = REGION_BY_ID[s.seat_region] ? REGION_BY_ID[s.seat_region].name : "—";
+          const els = (s.leans || []).map(el => `<span class="el-pill el-${esc(el)}">${esc(S.elementName(el))}</span>`).join(" ");
+          return (
+            `<tr data-open-sect="${esc(s.id)}">` +
+            `<td><strong>${esc(s.name)}</strong> <span class="minor-card-han">${esc(s.name_han)}</span><div style="font-size:11.5px;color:var(--text-muted)">${esc(t(s.gloss_en, s.gloss_vi))}</div></td>` +
+            `<td><span class="badge align-${esc(s.alignment)}">${esc(alignLabel(s.alignment))}</span></td>` +
+            `<td>${esc(lord)}</td>` +
+            `<td>${esc(reg)}</td>` +
+            `<td>${els}</td>` +
+            `<td>${esc(specLabel(s.specialty))}${s.craft ? `<div style="font-size:11px;color:var(--text-muted)">${esc(s.craft)}</div>` : ""}</td>` +
+            `<td class="num">${s.founded}</td>` +
+            `<td class="num">${s.living_count}</td>` +
+            `<td class="num">${s.event_count}</td>` +
+            `</tr>`
+          );
+        }).join("") +
+        `</tbody></table></div>`;
+      return;
+    }
+
+    host.innerHTML = `<div class="minor-grid">` + minors.map(s => {
+      const lord = s.lord && SECT_BY_ID[s.lord] ? SECT_BY_ID[s.lord] : null;
+      const reg = REGION_BY_ID[s.seat_region] ? REGION_BY_ID[s.seat_region].name : "";
+      const head = (s.top_leaders || [])[0];
+      const els = (s.leans || []).map(el => `<span class="el-pill el-${esc(el)}">${esc(S.elementName(el))}</span>`).join("");
+      return (
+        `<article class="minor-card" data-open-sect="${esc(s.id)}" style="--sect-color:${esc(s.color)}">` +
+        `<div class="minor-card-head">` +
+        `<div><span class="minor-card-name">${esc(s.name)}</span><span class="minor-card-han">${esc(s.name_han)}</span></div>` +
+        `<span class="badge">${esc(t("Y", "N"))}${s.founded}</span>` +
+        `</div>` +
+        `<div style="font-size:12px;color:var(--text-muted)">${esc(t(s.gloss_en, s.gloss_vi))}</div>` +
+        `<div class="badge-row" style="margin-bottom:0">` +
+        `<span class="badge align-${esc(s.alignment)}">${esc(alignLabel(s.alignment))}</span>` +
+        `<span class="badge">${lord ? esc(lord.name) : esc(t("Independent", "Độc Lập"))}</span>` +
+        `${els}` +
+        `</div>` +
+        (s.craft ? `<div style="font-size:12px;color:var(--text-muted)">✦ ${esc(s.craft)}</div>` : "") +
+        `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:6px;border-top:1px solid var(--border);font-size:11.5px;color:var(--text-muted)">` +
+        `<span>${esc(reg)} · ${s.living_count} ${esc(t("members", "đệ tử"))}</span>` +
+        `<span>${head ? esc(head.name) : ""}</span>` +
+        `</div>` +
+        `</article>`
+      );
+    }).join("") + `</div>`;
+  }
+
+  function renderFallenSects() {
+    const host = document.getElementById("fallenSectsGrid");
+    host.innerHTML = D.fallen_sects.map(fs => {
+      const regNames = (fs.regions || []).map(rid => REGION_BY_ID[rid] ? REGION_BY_ID[rid].name : "").filter(Boolean).join(" · ");
+      return (
+        `<article class="fallen-card" data-open-sect="${esc(fs.id)}">` +
+        `<div class="fallen-han-bg" aria-hidden="true">${esc(fs.name_han)}</div>` +
+        `<div class="minor-card-head">` +
+        `<div><span class="minor-card-name">${esc(fs.name)}</span><span class="minor-card-han">${esc(fs.name_han)}</span></div>` +
+        `<span class="fallen-span">${fs.founded} – ${fs.fell}</span>` +
+        `</div>` +
+        `<div style="font-size:12px;color:var(--text-muted)">${esc(t(fs.gloss_en, fs.gloss_vi))}</div>` +
+        `<p style="margin:2px 0 4px;font-size:12.5px;line-height:1.5;color:var(--text)">${esc(t(fs.cause_en, fs.cause_vi))}</p>` +
+        `<div style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--text-dim);margin-top:auto;padding-top:6px;border-top:1px dashed var(--border)">` +
+        `<span>${esc(regNames || t("Continent 11", "Đại Lục 11"))} · ${fs.lifespan} ${esc(t("yrs", "năm"))}</span>` +
+        `<span>${fs.event_count} ${esc(t("records", "sử lục"))}</span>` +
+        `</div>` +
+        `</article>`
+      );
+    }).join("");
+  }
+
+  function renderSectsDirectory() {
+    populateSectFilterDropdowns();
+    renderGreatSects();
+    renderMinorSects();
+    renderFallenSects();
+  }
+
+  /* ========================================================================
+   * SECT DOSSIER DRAWER
+   * ======================================================================== */
+  function openSectDrawer(sectId, skipHash) {
+    const sec = SECT_BY_ID[sectId];
+    if (!sec) return;
+    if (state.playing) stopPlay();
+    state.openSectId = sectId;
+    const isFallen = sec.status === "fallen";
+
+    const drawer = document.getElementById("sectDrawer");
+    const backdrop = document.getElementById("sectDrawerBackdrop");
+    const head = document.getElementById("sectDrawerHead");
+    const body = document.getElementById("sectDrawerBody");
+
+    head.style.setProperty("--sect-color", sec.color);
+    const ch = (sec.name_han || sec.name).slice(0, 1);
+    head.innerHTML =
+      `<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px">` +
+      `<div style="display:flex;align-items:center;gap:12px;min-width:0">` +
+      `<div class="heraldry-seal" style="--sect-color:${esc(sec.color)}">${esc(ch)}</div>` +
+      `<div style="min-width:0">` +
+      `<h2 style="margin:0;font-family:var(--font-serif);font-size:20px;color:var(--text)">${esc(sec.name)} <span style="font-family:var(--font-han);color:var(--brass);font-size:16px">${esc(sec.name_han)}</span></h2>` +
+      `<div style="font-size:12.5px;color:var(--text-muted);margin-top:2px">${esc(t(sec.gloss_en, sec.gloss_vi))}</div>` +
+      `</div>` +
+      `</div>` +
+      `<button type="button" class="btn btn-xs" id="closeSectDrawerBtn">&times;</button>` +
+      `</div>` +
+      `<div class="badge-row" style="margin:10px 0 0">` +
+      `<span class="badge align-${esc(sec.alignment)}">${esc(alignLabel(sec.alignment))}</span>` +
+      (isFallen
+        ? `<span class="badge status-dead">${sec.founded} – ${sec.fell} (${sec.lifespan} ${esc(t("yrs", "năm"))})</span>`
+        : `<span class="badge">${esc(sec.kind === "great" ? t("Great Sect", "Đại Tông Môn") : t("Minor Sect", "Tiểu Tông"))}</span>` +
+          `<span class="badge">${esc(t("Founded", "Khai Sơn"))} ${sec.founded}</span>` +
+          (sec.specialty ? `<span class="badge">${esc(specLabel(sec.specialty))}</span>` : "") +
+          (sec.leans || []).map(el => `<span class="el-pill el-${esc(el)}">${esc(S.elementName(el))}</span>`).join("")) +
+      `</div>` +
+      `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">` +
+      `<button type="button" class="btn btn-xs btn-brass" id="drawerShowOnMapBtn">🗺 ${esc(t("Locate on Chronicle Map", "Xem Trên Bản Đồ"))}</button>` +
+      `<button type="button" class="btn btn-xs" id="drawerCopySectBtn">🔗 ${esc(t("Copy #sect Link", "Chép Liên Kết"))}</button>` +
+      (sec.seat_place_id != null ? `<a class="btn btn-xs" href="${esc(S.placeUrl(sec.seat_place_id))}">📍 ${esc(sec.seat_place_name || t("Sect Seat", "Sơn Môn"))}</a>` : "") +
+      `</div>`;
+
+    // Build Drawer Body
+    const sections = [];
+
+    // 1. Stat strip
+    if (isFallen) {
+      sections.push(
+        `<div class="stat-strip">` +
+        `<div class="stat-box"><div class="lbl">${esc(t("Founded", "Khai Sơn"))}</div><div class="val">${sec.founded}</div></div>` +
+        `<div class="stat-box"><div class="lbl">${esc(t("Fell", "Diệt Môn"))}</div><div class="val">${sec.fell}</div></div>` +
+        `<div class="stat-box"><div class="lbl">${esc(t("Lifespan", "Tồn Tại"))}</div><div class="val">${sec.lifespan}y</div></div>` +
+        `<div class="stat-box"><div class="lbl">${esc(t("Chronicle", "Sử Lục"))}</div><div class="val">${sec.event_count}</div></div>` +
+        `</div>`
+      );
+      sections.push(
+        `<div class="section-card"><h3 class="section-title">${esc(t("Cause of Fall", "Nguyên Nhân Diệt Vong"))}</h3>` +
+        `<p style="margin:0;font-size:13px;line-height:1.55">${esc(t(sec.cause_en, sec.cause_vi))}</p></div>`
+      );
+    } else {
+      sections.push(
+        `<div class="stat-strip">` +
+        `<div class="stat-box"><div class="lbl">${esc(t("Living Roster", "Đệ Tử Tại Thế"))}</div><div class="val">${S.fmtNum(sec.living_count)}</div></div>` +
+        `<div class="stat-box"><div class="lbl">${esc(t("Ancestors", "Tiền Bối"))}</div><div class="val">${S.fmtNum(sec.dead_count)}</div></div>` +
+        `<div class="stat-box"><div class="lbl">${esc(sec.kind === "great" ? t("Vassals", "Phụ Tông") : t("Loyalty", "Trung Thành"))}</div><div class="val">${sec.kind === "great" ? sec.vassals.length : (sec.loyalty != null ? sec.loyalty : "—")}</div></div>` +
+        `<div class="stat-box"><div class="lbl">${esc(t("Annals", "Sử Lục"))}</div><div class="val">${sec.event_count}</div></div>` +
+        `</div>`
+      );
+
+      // Lore & Craft
+      sections.push(
+        `<div class="section-card"><h3 class="section-title">${esc(t("Founding & Identity", "Nguồn Gốc & Bản Sắc"))}</h3>` +
+        `<p style="margin:0 0 6px;font-size:13px;line-height:1.55">${esc(t(sec.lore_en, sec.lore_vi))}</p>` +
+        (sec.craft ? `<div style="font-size:12px;color:var(--brass)">✦ ${esc(t("Signature Craft:", "Sở Trường Chế Tác:"))} ${esc(sec.craft)}</div>` : "") +
+        `</div>`
+      );
+
+      // Realm Distribution
+      const totalLiv = Math.max(1, sec.living_count);
+      const dist = sec.realm_dist || [0, 0, 0, 0, 0];
+      const barSegs = dist.map((cnt, idx) => {
+        if (!cnt) return "";
+        const pct = (cnt / totalLiv) * 100;
+        const rm = S.REALM_META[idx] || S.REALM_META[0];
+        return `<div style="width:${pct.toFixed(1)}%;background:${rm.color}" title="${esc(S.realmName(idx))}: ${cnt}"></div>`;
+      }).join("");
+      const distLabels = dist.map((cnt, idx) =>
+        cnt > 0 ? `<span class="badge realm-${idx}">${esc(S.realmName(idx))}: ${cnt}</span>` : ""
+      ).join("");
+      sections.push(
+        `<div class="section-card"><h3 class="section-title">${esc(t("Cultivation Roster Breakdown", "Phân Bố Cảnh Giới"))}</h3>` +
+        `<div class="realm-dist-bar">${barSegs}</div>` +
+        `<div class="badge-row" style="margin-bottom:0">${distLabels}</div></div>`
+      );
+    }
+
+    // Territories / Overlord / Vassals / Grudges
+    const polRows = [];
+    if (sec.regions && sec.regions.length) {
+      const rChips = sec.regions.map(rid => {
+        const rg = REGION_BY_ID[rid];
+        return rg ? `<button type="button" class="entity-chip" data-jump-region="${rid}">🗺 ${esc(rg.name)} (${esc(rg.name_han)})</button>` : "";
+      }).join("");
+      polRows.push(`<div style="margin-bottom:8px"><div class="vassal-tree-lbl">${esc(isFallen ? t("Former Lands", "Cương Thổ Xưa") : t("Territories", "Cương Thổ"))}</div><div class="vassal-chips">${rChips}</div></div>`);
+    }
+    if (sec.lord && SECT_BY_ID[sec.lord]) {
+      const lord = SECT_BY_ID[sec.lord];
+      polRows.push(
+        `<div style="margin-bottom:8px"><div class="vassal-tree-lbl">${esc(t("Sworn Overlord", "Tông Chủ Thượng"))}</div>` +
+        `<button type="button" class="entity-chip" data-open-sect="${esc(lord.id)}"><span class="entity-chip-dot" style="background:${esc(lord.color)}"></span>${esc(lord.name)} (${esc(lord.name_han)})</button></div>`
+      );
+    }
+    if (sec.vassals && sec.vassals.length) {
+      const vChips = sec.vassals.map(vid => {
+        const v = SECT_BY_ID[vid];
+        return v ? `<button type="button" class="vassal-chip" data-open-sect="${esc(vid)}">${esc(v.name)}</button>` : "";
+      }).join("");
+      polRows.push(`<div style="margin-bottom:8px"><div class="vassal-tree-lbl">${esc(t("Vassal Sects", "Chư Hầu Phụ Tông"))} (${sec.vassals.length})</div><div class="vassal-chips">${vChips}</div></div>`);
+    }
+    if (sec.grudges && sec.grudges.length) {
+      const gChips = sec.grudges.map(g => {
+        const other = SECT_BY_ID[g.other];
+        const wNames = (g.wars || []).map(wk => WAR_BY_KEY[wk] ? t(WAR_BY_KEY[wk].name_en, WAR_BY_KEY[wk].name_hv) : wk).join(", ");
+        return other
+          ? `<button type="button" class="entity-chip" data-open-sect="${esc(other.id)}" style="border-color:rgba(194,89,73,0.45)">⚔ ${esc(other.name)} (${g.score})${wNames ? ` · ${esc(wNames)}` : ""}</button>`
+          : "";
+      }).join("");
+      polRows.push(`<div><div class="vassal-tree-lbl">${esc(t("Historical Grudges", "Thù Hận Lịch Sử"))}</div><div class="vassal-chips">${gChips}</div></div>`);
+    }
+    if (polRows.length) {
+      sections.push(`<div class="section-card"><h3 class="section-title">${esc(t("Domain & Politics", "Cương Thổ & Bang Giao"))}</h3>${polRows.join("")}</div>`);
+    }
+
+    // Leadership (living) or Notable Historical Figures (fallen)
+    if (!isFallen && sec.top_leaders && sec.top_leaders.length) {
+      const ldHtml = sec.top_leaders.map(ld => {
+        const av = ld.portrait
+          ? `<img class="leader-avatar" src="${esc(S.mediaUrl(ld.portrait))}" alt="" loading="lazy">`
+          : `<div class="leader-avatar-sigil">${esc((ld.name_han || ld.name).slice(0, 1))}</div>`;
+        return (
+          `<a class="leader-card" href="${esc(S.charUrl(ld.id))}">` +
+          `${av}` +
+          `<div style="min-width:0;flex:1">` +
+          `<div style="display:flex;align-items:baseline;justify-content:space-between;gap:6px">` +
+          `<strong>${esc(ld.name)} <span style="font-family:var(--font-han);color:var(--brass);font-size:12px">${esc(ld.name_han)}</span></strong>` +
+          `<span class="badge realm-${ld.realm_idx}">${esc(S.realmName(ld.realm_idx))}</span>` +
+          `</div>` +
+          `<div style="font-size:11.5px;color:var(--text-muted)">${esc(rankLabel(ld.rank))}${ld.power ? ` · ⚡ ${esc(S.fmtPower(ld.power))}` : ""}</div>` +
+          (ld.role_en ? `<div style="font-size:11.5px;color:var(--text-dim);margin-top:2px">${esc(t(ld.role_en, ld.role_vi))}</div>` : "") +
+          `</div></a>`
+        );
+      }).join("");
+      sections.push(`<div class="section-card"><h3 class="section-title">${esc(t("Leadership & Top Cultivators", "Chưởng Môn & Cao Thủ"))}</h3><div style="display:flex;flex-direction:column;gap:7px">${ldHtml}</div></div>`);
+    } else if (isFallen && sec.notable_people && sec.notable_people.length) {
+      const pHtml = sec.notable_people.slice(0, 8).map(pid => {
+        const p = D.people_lookup[pid];
+        if (!p) return "";
+        return `<a class="entity-chip" href="${esc(S.charUrl(pid))}">${esc(p.n)} <span style="opacity:0.75">${esc(S.realmName(p.r))}</span></a>`;
+      }).join("");
+      sections.push(`<div class="section-card"><h3 class="section-title">${esc(t("Remembered Figures", "Nhân Vật Lưu Danh"))}</h3><div class="vassal-chips">${pHtml}</div></div>`);
+    }
+
+    // Taught Combat Formations
+    if (!isFallen && sec.teaching && sec.teaching.length) {
+      const fRows = sec.teaching.map(tf =>
+        `<div class="item-row"><span><strong>${esc(t(tf.name_en, tf.name_vi))}</strong></span>` +
+        `<span style="display:inline-flex;gap:5px"><span class="badge grade-${tf.grade}">G${tf.grade}</span><span class="badge">${esc(rankLabel(tf.rank))}</span></span></div>`
+      ).join("");
+      sections.push(`<div class="section-card"><h3 class="section-title">${esc(t("Taught Combat Formations (Trận Đồ)", "Trận Đồ Truyền Thụ"))} (${sec.teaching.length})</h3><div class="list-clean">${fRows}</div></div>`);
+    }
+
+    // Legendary Relics
+    if (sec.legendary_items && sec.legendary_items.length) {
+      const itHtml = sec.legendary_items.map(ik => {
+        const it = D.legendary_items[ik];
+        if (!it) return "";
+        return `<div class="relic-banner-mini" style="margin-top:0;margin-bottom:6px"><strong>◈ ${esc(it.name)} ${esc(it.name_han)}</strong>${it.made_year != null ? ` (${esc(yearLabel(it.made_year))})` : ""}<br>${esc(t(it.story_en, it.story_vi))}</div>`;
+      }).join("");
+      sections.push(`<div class="section-card"><h3 class="section-title">${esc(t("Legendary Relics", "Trấn Tông Pháp Bảo"))}</h3>${itHtml}</div>`);
+    }
+
+    // Full Sect Chronicle
+    const sEvs = EVENTS_BY_SECT[sec.id] || [];
+    const evHtml = sEvs.length
+      ? sEvs.map(ev =>
+          `<div class="event-card" style="cursor:pointer" data-jump-map-ev="${esc(ev.id)}">` +
+          `<div class="event-meta"><span class="event-year">${esc(yearLabel(ev.year))}</span>${tierBadgeHtml(ev.tier)}<span class="badge" style="color:${esc(catColor(ev.cat))}">${esc(catLabel(ev.cat))}</span></div>` +
+          `<div style="font-weight:600;font-size:12.5px;margin-bottom:3px">${esc(t(ev.title_en, ev.title_vi))}</div>` +
+          `<div class="event-text">${esc(t(ev.en, ev.vi))}</div>` +
+          `</div>`
+        ).join("")
+      : `<div style="font-size:12.5px;color:var(--text-muted)">${esc(t("No chronicle events recorded.", "Chưa có sự kiện biên niên."))}</div>`;
+    sections.push(`<div class="section-card"><h3 class="section-title">${esc(t("Sect Chronicle", "Biên Niên Tông Môn"))} (${sEvs.length})</h3>${evHtml}</div>`);
+
+    body.innerHTML = sections.join("");
+    body.scrollTop = 0;
+
+    drawer.classList.add("open");
+    backdrop.classList.add("open");
+
+    document.getElementById("closeSectDrawerBtn").addEventListener("click", closeSectDrawer);
+    document.getElementById("drawerShowOnMapBtn").addEventListener("click", () => {
+      closeSectDrawer(true);
+      const targetYear = isFallen ? Math.min(sec.fell, Math.max(sec.founded, sec.fell - 1)) : D.meta.start_year;
+      setYearWithFlashes(targetYear);
+      switchTab("map");
+      requestAnimationFrame(() => {
+        if (mapEngine && sec.x != null && sec.y != null) {
+          const curZ = mapEngine.getView().zoom || 1;
+          mapEngine.flyTo(sec.x, sec.y, Math.max(curZ, 1.9), 520);
+        }
+      });
+    });
+    document.getElementById("drawerCopySectBtn").addEventListener("click", (e) => {
+      const url = location.href.split("#")[0] + "#sect=" + encodeURIComponent(sec.id);
+      S.copyText(url, e.currentTarget, t("Copied!", "Đã chép!"));
+    });
+
+    if (!skipHash) syncHash(true);
+  }
+
+  function closeSectDrawer(skipHash) {
+    state.openSectId = null;
+    document.getElementById("sectDrawer").classList.remove("open");
+    document.getElementById("sectDrawerBackdrop").classList.remove("open");
+    if (!skipHash) syncHash(false);
+  }
+
+  /* ========================================================================
+   * MODE 3: TIMELINE & REGIONAL ANNALS
+   * ======================================================================== */
+  function populateTimelineFilters() {
+    const tierSel = document.getElementById("tlTierFilter");
+    tierSel.innerHTML =
+      `<option value="all">${esc(t("All Tiers (965)", "Mọi Hạng (965)"))}</option>` +
+      `<option value="landmark">${esc(t("Landmarks Only (239)", "Chỉ Mốc Lớn (239)"))}</option>` +
+      `<option value="annal">${esc(t("Regional Annals (721)", "Chỉ Dã Sử Châu Vực (721)"))}</option>` +
+      `<option value="hidden">${esc(t("Hidden Archives (5)", "Chỉ Bí Lục (5)"))}</option>`;
+    tierSel.value = state.tlTier;
+
+    const regSel = document.getElementById("tlRegionFilter");
+    regSel.innerHTML =
+      `<option value="all">${esc(t("All 20 Regions", "Cả 20 Châu Vực"))}</option>` +
+      D.regions.map(rg => `<option value="${rg.id}">${esc(rg.name)} (${rg.total_events})</option>`).join("");
+    regSel.value = state.tlRegion;
+
+    document.getElementById("tlSortSelect").value = state.tlSort;
+
+    document.querySelectorAll("[data-tl-group]").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.tlGroup === state.tlGroup);
+    });
+
+    const catHost = document.getElementById("tlCatChips");
+    const chips = [{ id: "all", en: "All", vi: "Tất Cả", color: "var(--brass)" }].concat(D.categories);
+    catHost.innerHTML = chips.map(c => {
+      const act = state.tlCat === c.id ? " active" : "";
+      return (
+        `<button type="button" class="cat-chip${act}" data-tl-cat="${esc(c.id)}">` +
+        `<span class="cat-dot" style="background:${esc(c.color)}"></span>` +
+        `<span>${esc(t(c.en, c.vi))}</span>` +
+        `</button>`
+      );
+    }).join("");
+    catHost.querySelectorAll(".cat-chip").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.tlCat = btn.dataset.tlCat;
+        renderTimeline();
+      });
+    });
+  }
+
+  function renderTimelineCard(ev) {
+    const hl = ev.id === state.selectedEventId ? " highlighted" : "";
+    const war = ev.war ? WAR_BY_KEY[ev.war] : null;
+    const links = renderEntityChips(ev);
+    return (
+      `<article class="tl-card${hl}" id="tl-ev-${esc(ev.id)}" style="--ev-color:${esc(catColor(ev.cat))}">` +
+      `<div class="tl-card-head">` +
+      `<div class="tl-card-meta">` +
+      `<span class="event-year">${esc(yearLabel(ev.year))}</span>` +
+      `${tierBadgeHtml(ev.tier)}` +
+      `<span class="badge" style="color:${esc(catColor(ev.cat))};border-color:${esc(catColor(ev.cat))}66">${esc(catIcon(ev.cat))} ${esc(catLabel(ev.cat))}</span>` +
+      (war ? `<span class="badge tier-A">⚔ ${esc(t(war.name_en, war.name_hv))}</span>` : "") +
+      `</div>` +
+      `<div style="display:inline-flex;gap:5px">` +
+      (ev.x != null ? `<button type="button" class="btn btn-xs" data-jump-map-ev="${esc(ev.id)}">🗺 ${esc(t("Map", "Bản Đồ"))}</button>` : "") +
+      `<button type="button" class="btn btn-xs btn-ghost" data-copy-ev="${esc(ev.id)}" title="Copy bookmark">#${esc(ev.id)}</button>` +
+      `</div>` +
+      `</div>` +
+      `<h4 class="tl-card-title">${esc(t(ev.title_en, ev.title_vi))}</h4>` +
+      `<p class="tl-card-prose">${esc(t(ev.en, ev.vi))}</p>` +
+      (links ? `<div class="spotlight-links">${links}</div>` : "") +
+      `</article>`
+    );
+  }
+
+  function renderTimeline() {
+    populateTimelineFilters();
+    const q = S.norm(state.tlSearch.trim());
+    const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+
+    let list = D.events.filter(ev => {
+      if (state.tlCat !== "all" && ev.cat !== state.tlCat) return false;
+      if (state.tlTier !== "all" && ev.tier !== state.tlTier) return false;
+      if (state.tlRegion !== "all" && String(ev.region) !== state.tlRegion) return false;
+      if (tokens.length) {
+        for (const tok of tokens) {
+          if (ev._hay.indexOf(tok) === -1) return false;
+        }
+      }
+      return true;
+    });
+
+    if (state.tlSort === "desc") {
+      list = list.slice().reverse();
+    }
+
+    document.getElementById("tlResultSummary").textContent =
+      `${S.fmtNum(list.length)} / ${S.fmtNum(D.events.length)} ${t("events", "sự kiện")}`;
+
+    const host = document.getElementById("timelineHost");
+    if (!list.length) {
+      host.innerHTML = `<div class="empty-state">${esc(t("No chronicle entries match your filters.", "Không tìm thấy biên niên sử phù hợp."))}</div>`;
+      return;
+    }
+
+    let groups = [];
+    if (state.tlGroup === "era") {
+      const byEra = new Map();
+      for (const era of D.eras) byEra.set(era.index, []);
+      for (const ev of list) byEra.get(ev.era).push(ev);
+      const eraOrder = state.tlSort === "desc" ? D.eras.slice().reverse() : D.eras;
+      for (const era of eraOrder) {
+        const evs = byEra.get(era.index) || [];
+        if (!evs.length) continue;
+        groups.push({
+          key: era.id,
+          title: `${t(era.name_en, era.name_vi)} (${era.from}–${era.to})`,
+          han: era.name_han,
+          gist: t(era.summary_en, era.summary_vi),
+          meta: `${evs.length} ${t("events", "sự kiện")} · ${era.war_count} ${t("wars", "chiến dịch")}`,
+          events: evs
+        });
+      }
+    } else if (state.tlGroup === "region") {
+      const byReg = new Map();
+      for (const rg of D.regions) byReg.set(rg.id, []);
+      const unreg = [];
+      for (const ev of list) {
+        if (ev.region != null && byReg.has(ev.region)) byReg.get(ev.region).push(ev);
+        else unreg.push(ev);
+      }
+      for (const rg of D.regions) {
+        const evs = byReg.get(rg.id) || [];
+        if (!evs.length) continue;
+        const holder = SECT_BY_ID[rg.holder];
+        const biomeTxt = (rg.biomes || []).map(b => `${b.name} ${b.share}%`).join(" · ");
+        groups.push({
+          key: "reg_" + rg.id,
+          title: rg.name,
+          han: rg.name_han,
+          gist: `${t(rg.gloss_en, rg.gloss_vi)} — ${holder ? t("Held by ", "Thuộc ") + holder.name : ""}${biomeTxt ? ` · ${biomeTxt}` : ""}`,
+          meta: `${evs.length} ${t("events", "sự kiện")} (${rg.landmark_count} ${t("landmarks", "mốc lớn")})`,
+          events: evs
+        });
+      }
+      if (unreg.length) {
+        groups.push({
+          key: "reg_continent",
+          title: t("Continent-Wide & Wandering Annals", "Biên Niên Toàn Đại Lục & Du Hiệp"),
+          han: "天下",
+          gist: t("Events spanning multiple seas, roads, or hidden hermits across Continent 11.", "Những sự kiện trải rộng khắp đại lục, hải vực hoặc ẩn sĩ giang hồ."),
+          meta: `${unreg.length} ${t("events", "sự kiện")}`,
+          events: unreg
+        });
+      }
+    } else {
+      // Group by the 16 canonical wars
+      const warOrder = state.tlSort === "desc" ? D.wars.slice().reverse() : D.wars;
+      const listIds = new Set(list.map(e => e.id));
+      for (const w of warOrder) {
+        const evs = (w.events || []).map(id => EVENT_BY_ID[id]).filter(e => e && listIds.has(e.id));
+        if (state.tlSort === "desc") evs.reverse();
+        const sideLabels = (w.sides || []).map(side =>
+          side.map(sk => SECT_BY_ID[sk] ? SECT_BY_ID[sk].name : sk).join(" + ")
+        ).join(" vs. ");
+        // Show all 16 wars if no narrow search hides them, or only matching ones
+        if (!evs.length && (tokens.length || state.tlRegion !== "all" || (state.tlCat !== "all" && state.tlCat !== "war"))) continue;
+        groups.push({
+          key: "war_" + w.key,
+          title: `${t(w.name_en, w.name_hv)} (${w.years[0]}–${w.years[1]})`,
+          han: w.name_hv !== w.name_en ? w.name_hv : "",
+          gist: `${sideLabels} — ${t(w.outcome_en, w.outcome_vi)}`,
+          meta: `${evs.length} ${t("linked events", "sự kiện liên quan")}`,
+          events: evs
+        });
+      }
+    }
+
+    if (!groups.length) {
+      host.innerHTML = `<div class="empty-state">${esc(t("No matching groups found.", "Không có nhóm nào khớp bộ lọc."))}</div>`;
+      return;
+    }
+
+    host.innerHTML = groups.map(g => {
+      const hasSel = state.selectedEventId && g.events.some(e => e.id === state.selectedEventId);
+      if (hasSel) {
+        state.tlCollapsed[g.key] = false;
+        const idx = g.events.findIndex(e => e.id === state.selectedEventId);
+        if (idx >= (state.tlLimits[g.key] || 40)) state.tlLimits[g.key] = idx + 10;
+      }
+      const collapsed = !!state.tlCollapsed[g.key];
+      const limit = state.tlLimits[g.key] || 40;
+      const shown = g.events.slice(0, limit);
+      const moreCount = g.events.length - shown.length;
+      return (
+        `<section class="tl-group" data-group-key="${esc(g.key)}">` +
+        `<div class="tl-group-head" data-toggle-group="${esc(g.key)}">` +
+        `<div>` +
+        `<h3 class="tl-group-title"><span>${collapsed ? "▸" : "▾"} ${esc(g.title)}</span>${g.han ? `<span class="tl-group-han">${esc(g.han)}</span>` : ""}</h3>` +
+        `<p class="tl-group-gist">${esc(g.gist)}</p>` +
+        `</div>` +
+        `<span class="badge">${esc(g.meta)}</span>` +
+        `</div>` +
+        (collapsed ? "" :
+          `<div class="tl-group-body">` +
+          (shown.length
+            ? `<div class="tl-stream">${shown.map(renderTimelineCard).join("")}</div>`
+            : `<div style="font-size:12.5px;color:var(--text-muted)">${esc(t("Summary war record — no sub-events match the active filter.", "Bản tóm lược chiến dịch — không có sự kiện con khớp bộ lọc."))}</div>`) +
+          (moreCount > 0
+            ? `<div style="text-align:center;margin-top:12px"><button type="button" class="btn btn-sm btn-brass" data-expand-group="${esc(g.key)}">${esc(t(`Show remaining ${moreCount} events`, `Hiển thị thêm ${moreCount} sự kiện`))}</button></div>`
+            : "") +
+          `</div>`) +
+        `</section>`
+      );
+    }).join("");
+  }
+
+  /* ========================================================================
+   * Event Wiring & Delegation
+   * ======================================================================== */
+  function wireInteractions() {
+    // Mode tabs
+    document.querySelectorAll(".mode-tab").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    // Map style switcher (Paper HD / Relief HD)
+    document.querySelectorAll("[data-map-style]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const mode = btn.dataset.mapStyle === "relief" ? "relief" : "paper";
+        state.mapStyle = mode;
+        updateMapStyleButtons();
+        if (mapEngine) {
+          mapEngine.setMode(mode);
+        }
+      });
+    });
+
+    // Crisp map layer toggle pills
+    const bindLayerToggle = (id, key) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener("click", () => {
+        state[key] = !state[key];
+        el.classList.toggle("active", state[key]);
+        if (mapEngine) mapEngine.requestRender();
+      });
+    };
+    bindLayerToggle("toggleSectBordersLayer", "showSectBorders");
+    bindLayerToggle("toggleWashLayer", "showWash");
+    bindLayerToggle("toggleRegionBordersLayer", "showRegionBorders");
+    bindLayerToggle("toggleSectLabelsLayer", "showSectLabels");
+    bindLayerToggle("toggleSeatsLayer", "showSeats");
+    bindLayerToggle("toggleEventsLayer", "showEvents");
+
+    // Zoom controls (WorldMapEngine anti-blur clamped)
+    document.getElementById("zoomInBtn").addEventListener("click", () => {
+      if (mapEngine) mapEngine.zoomBy(1.32, null, null, true);
+    });
+    document.getElementById("zoomOutBtn").addEventListener("click", () => {
+      if (mapEngine) mapEngine.zoomBy(1 / 1.32, null, null, true);
+    });
+    document.getElementById("zoomFitBtn").addEventListener("click", () => {
+      if (mapEngine) mapEngine.fit(true);
+    });
+
+    // Floating Event Callout Banner hover-pause (lets the reader finish reading!)
+    const calloutBanner = document.getElementById("eventCalloutBanner");
+    if (calloutBanner) {
+      calloutBanner.addEventListener("pointerenter", () => {
+        if (state.playing && playback.phase === "dwelling") {
+          playback.hoverPaused = true;
+          calloutBanner.classList.add("hover-paused");
+        }
+      });
+      calloutBanner.addEventListener("pointerleave", () => {
+        if (playback.hoverPaused) {
+          playback.hoverPaused = false;
+          calloutBanner.classList.remove("hover-paused");
+        }
+      });
+    }
+
+    // Reader controls
+    document.getElementById("mapSearchInput").addEventListener("input", (e) => {
+      state.mapSearch = e.target.value;
+      renderMapAll();
+    });
+    document.getElementById("mapWindowSelect").addEventListener("change", (e) => {
+      state.mapWindow = e.target.value;
+      renderMapAll();
+    });
+    document.getElementById("mapLandmarksBtn").addEventListener("click", () => {
+      state.mapLandmarksOnly = !state.mapLandmarksOnly;
+      renderMapAll();
+    });
+    document.getElementById("readerFeed").addEventListener("click", (e) => {
+      const card = e.target.closest("[data-ev-id]");
+      if (card) {
+        stopPlay();
+        selectEventOnMap(card.dataset.evId, true, { showCallout: true });
+      }
+    });
+
+    // Year Scrubber & Cinematic Playback controls
+    const scrubber = document.getElementById("yearScrubber");
+    scrubber.addEventListener("input", (e) => {
+      stopPlay();
+      setYearWithFlashes(Number(e.target.value));
+      renderMapAll();
+    });
+    scrubber.addEventListener("change", () => syncHash(false));
+    document.getElementById("playPauseBtn").addEventListener("click", togglePlay);
+    document.getElementById("playSpeedBtn").addEventListener("click", () => {
+      state.playSpeed = state.playSpeed === 1 ? 2 : (state.playSpeed === 2 ? 4 : 1);
+      if (state.playing && playback.phase === "dwelling") {
+        playback.dwellDuration = dwellDurationForSpeed(state.playSpeed);
+      }
+      updatePlayButton();
+    });
+    document.getElementById("prevEventBtn").addEventListener("click", () => stepMilestone(-1));
+    document.getElementById("nextEventBtn").addEventListener("click", () => stepMilestone(1));
+
+    const playFilterSel = document.getElementById("playFilterSelect");
+    if (playFilterSel) {
+      playFilterSel.addEventListener("change", (e) => {
+        state.playFilter = e.target.value;
+      });
+    }
+    const pauseToggle = document.getElementById("togglePauseOnEvents");
+    if (pauseToggle) {
+      pauseToggle.addEventListener("click", () => {
+        state.pauseOnEvents = !state.pauseOnEvents;
+        pauseToggle.classList.toggle("active", state.pauseOnEvents);
+        if (!state.pauseOnEvents && state.playing && playback.phase === "dwelling") {
+          advancePlaybackQueue();
+        }
+      });
+    }
+    const autoPanToggle = document.getElementById("toggleAutoPan");
+    if (autoPanToggle) {
+      autoPanToggle.addEventListener("click", () => {
+        state.autoPan = !state.autoPan;
+        autoPanToggle.classList.toggle("active", state.autoPan);
+      });
+    }
+
+    // Sects Directory filters
+    const secSearch = document.getElementById("sectSearchInput");
+    const secClear = document.getElementById("sectSearchClear");
+    secSearch.addEventListener("input", () => {
+      state.sectSearch = secSearch.value;
+      secClear.classList.toggle("visible", !!secSearch.value);
+      renderMinorSects();
+    });
+    secClear.addEventListener("click", () => {
+      secSearch.value = "";
+      state.sectSearch = "";
+      secClear.classList.remove("visible");
+      renderMinorSects();
+    });
+    document.getElementById("sectLordFilter").addEventListener("change", (e) => { state.sectLord = e.target.value; renderMinorSects(); });
+    document.getElementById("sectAlignFilter").addEventListener("change", (e) => { state.sectAlign = e.target.value; renderMinorSects(); });
+    document.getElementById("sectElementFilter").addEventListener("change", (e) => { state.sectElement = e.target.value; renderMinorSects(); });
+    document.getElementById("sectSpecFilter").addEventListener("change", (e) => { state.sectSpec = e.target.value; renderMinorSects(); });
+    document.getElementById("minorViewGrid").addEventListener("click", () => { state.minorView = "grid"; renderMinorSects(); });
+    document.getElementById("minorViewTable").addEventListener("click", () => { state.minorView = "table"; renderMinorSects(); });
+
+    // Timeline filters
+    document.querySelectorAll("[data-tl-group]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.tlGroup = btn.dataset.tlGroup;
+        renderTimeline();
+      });
+    });
+    const tlSearch = document.getElementById("tlSearchInput");
+    const tlClear = document.getElementById("tlSearchClear");
+    tlSearch.addEventListener("input", () => {
+      state.tlSearch = tlSearch.value;
+      tlClear.classList.toggle("visible", !!tlSearch.value);
+      renderTimeline();
+    });
+    tlClear.addEventListener("click", () => {
+      tlSearch.value = "";
+      state.tlSearch = "";
+      tlClear.classList.remove("visible");
+      renderTimeline();
+    });
+    document.getElementById("tlTierFilter").addEventListener("change", (e) => { state.tlTier = e.target.value; renderTimeline(); });
+    document.getElementById("tlRegionFilter").addEventListener("change", (e) => { state.tlRegion = e.target.value; renderTimeline(); syncHash(false); });
+    document.getElementById("tlSortSelect").addEventListener("change", (e) => { state.tlSort = e.target.value; renderTimeline(); });
+    document.getElementById("tlResetBtn").addEventListener("click", () => {
+      state.tlSearch = "";
+      state.tlCat = "all";
+      state.tlTier = "all";
+      state.tlRegion = "all";
+      state.tlSort = "asc";
+      tlSearch.value = "";
+      tlClear.classList.remove("visible");
+      renderTimeline();
+      syncHash(false);
+    });
+
+    // Global delegated clicks for sect drawer triggers, region jumps, map jumps, timeline toggles
+    document.body.addEventListener("click", (e) => {
+      if (e.target.closest("[data-stop-card]")) {
+        const innerSect = e.target.closest("[data-open-sect]");
+        if (innerSect && innerSect.hasAttribute("data-stop-card")) {
+          e.stopPropagation();
+          openSectDrawer(innerSect.dataset.openSect);
+        }
+        return;
+      }
+      const openSec = e.target.closest("[data-open-sect]");
+      if (openSec) {
+        e.stopPropagation();
+        openSectDrawer(openSec.dataset.openSect);
+        return;
+      }
+      const jumpReg = e.target.closest("[data-jump-region]");
+      if (jumpReg) {
+        e.stopPropagation();
+        closeSectDrawer(true);
+        state.tlGroup = "region";
+        state.tlRegion = String(jumpReg.dataset.jumpRegion);
+        switchTab("timeline");
+        return;
+      }
+      const jumpMapEv = e.target.closest("[data-jump-map-ev]");
+      if (jumpMapEv) {
+        e.stopPropagation();
+        closeSectDrawer(true);
+        const evId = jumpMapEv.dataset.jumpMapEv;
+        switchTab("map");
+        requestAnimationFrame(() => selectEventOnMap(evId, true));
+        return;
+      }
+      const copyEv = e.target.closest("[data-copy-ev]");
+      if (copyEv) {
+        e.stopPropagation();
+        const url = location.href.split("#")[0] + "#tab=timeline&event=" + encodeURIComponent(copyEv.dataset.copyEv);
+        S.copyText(url, copyEv, t("Copied!", "Đã chép!"));
+        return;
+      }
+      const togGrp = e.target.closest("[data-toggle-group]");
+      if (togGrp) {
+        const gk = togGrp.dataset.toggleGroup;
+        state.tlCollapsed[gk] = !state.tlCollapsed[gk];
+        renderTimeline();
+        return;
+      }
+      const expGrp = e.target.closest("[data-expand-group]");
+      if (expGrp) {
+        const gk = expGrp.dataset.expandGroup;
+        state.tlLimits[gk] = 10000;
+        renderTimeline();
+      }
+    });
+
+    document.getElementById("sectDrawerBackdrop").addEventListener("click", () => closeSectDrawer(false));
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (state.openSectId) {
+          closeSectDrawer(false);
+          return;
+        }
+        if (state.calloutVisible) {
+          state.calloutVisible = false;
+          renderEventCalloutBanner();
+          return;
+        }
+      }
+      if (state.tab !== "map" || state.openSectId) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : "";
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (e.target && e.target.isContentEditable)) return;
+      if (document.querySelector(".modal-backdrop.open")) return;
+
+      if (e.code === "Space" || e.key === " ") {
+        e.preventDefault();
+        togglePlay();
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        stepMilestone(1);
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        stepMilestone(-1);
+      }
+    });
+    window.addEventListener("resize", () => {
+      if (state.tab === "map" && mapEngine) mapEngine.resize();
+    });
+    window.addEventListener("hashchange", () => {
+      applyHashParams();
+      renderAll();
+    });
+  }
+
+  /* ========================================================================
+   * Render Orchestrator & Initialization
+   * ======================================================================== */
+  function renderAll() {
+    renderHeroKpis();
+    renderSubbarYearPill();
+    updatePlayButton();
+    switchTab(state.tab, true);
+    if (state.openSectId && SECT_BY_ID[state.openSectId]) {
+      openSectDrawer(state.openSectId, true);
+    } else {
+      closeSectDrawer(true);
+    }
+    if (state.tab === "timeline" && state.selectedEventId) {
+      requestAnimationFrame(() => {
+        const el = document.getElementById("tl-ev-" + state.selectedEventId);
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+    }
+  }
+
+  // Register extra wars & landmark events into global Ctrl+K modal
+  const extraSearch = [];
+  for (const w of D.wars) {
+    const targetHash = (w.events && w.events.length)
+      ? `#event=${encodeURIComponent(w.events[0])}`
+      : `#year=${w.years[0]}`;
+    extraSearch.push({
+      k: "history",
+      id: w.key,
+      n: `${w.name_en} (${w.years[0]}–${w.years[1]})`,
+      nv: `${w.name_hv} (${w.years[0]}–${w.years[1]})`,
+      s: w.outcome_en.slice(0, 90),
+      sv: w.outcome_vi.slice(0, 90),
+      u: `history/index.html${targetHash}`
+    });
+  }
+
+  S.init({
+    pageId: "history",
+    titleEn: "World History & Sects Chronicle",
+    titleVi: "Thế Giới Sử & Tông Môn Chí",
+    searchIndex: extraSearch
+  });
+
+  wireInteractions();
+  applyHashParams();
+  renderAll();
+
+  S.onLangChange(() => {
+    renderAll();
+  });
+})();
+</script>
+</body>
+</html>
