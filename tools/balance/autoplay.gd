@@ -5,7 +5,7 @@ extends SceneTree
 ##
 ##   Godot_console.exe --headless --path . -s res://tools/balance/autoplay.gd -- \
 ##       [--seeds 101,202,303] [--origins tan_tu,gia_toc,tong_mon] [--elements 0|1..5]
-##       [--edge on|off] [--perk any|<id>] [--ratings off|on] [--tribulation on|off]
+##       [--edge on|off] [--perk any|<id>] [--dao <id>] [--ratings off|on] [--tribulation on|off]
 ##       [--policy competent|bare|ceiling] [--world 300] [--max-turns 14000]
 ##       [--verbose] [--json | --tsv]
 ##
@@ -14,6 +14,8 @@ extends SceneTree
 ## --policy competent|bare|ceiling selects the macro fixture policy (canh-gioi.md AC-CG-40b/60).
 ## --edge off plays baseline lives (no thiên mệnh, no starting items, no cơ duyên) to tune
 ## the 3-in-10 baseline; --edge on (default) plays the main character with a random perk.
+## --dao <id> steers Way glimpses and Way point allocation toward the named Way from dao.json
+## (unlocking it via its R1+ glimpse slot when eligible, dao.md AC-DAO-10); empty by default.
 ## --elements N plays Tự Định characters with N elements at purity 60 and all thiên phú 50,
 ## isolating the linh căn curve; 0 (default) rolls characters like Thiên Định.
 
@@ -49,6 +51,11 @@ func _init() -> void:
 	apply_overrides(gd, cfg)
 	gd.setup(gd.registry)
 	gd.freeze()
+	var dao_chk: Dictionary = validate_dao_id(gd, str(cfg.get("dao_id", "")))
+	if not bool(dao_chk.get("ok", false)):
+		printerr("ARG ERROR: " + str(dao_chk.get("error", "")))
+		quit(1)
+		return
 	var tree := DaoDoTree.load_map(gd)
 	var runner := Runner.new(gd, tree, cfg)
 	var rows: Array = []
@@ -76,7 +83,8 @@ func _init() -> void:
 
 ## Parses CLI arguments safely without crashing on empty or missing values.
 static func parse_args(args: PackedStringArray) -> Dictionary:
-	var raw_seeds: Array = _list_arg(args, "--seeds", "101,202,303,404,505,606")
+	var seeds_flag: String = "--seeds" if args.has("--seeds") else ("--seed" if args.has("--seed") else "--seeds")
+	var raw_seeds: Array = _list_arg(args, seeds_flag, "101,202,303,404,505,606")
 	var seeds: Array = []
 	for x in raw_seeds:
 		var sx: String = str(x).strip_edges()
@@ -84,7 +92,8 @@ static func parse_args(args: PackedStringArray) -> Dictionary:
 			seeds.append(int(sx))
 	if seeds.is_empty():
 		seeds = [101, 202, 303, 404, 505, 606]
-	var origins: Array = _list_arg(args, "--origins", "tan_tu,gia_toc,tong_mon")
+	var origins_flag: String = "--origins" if args.has("--origins") else ("--origin" if args.has("--origin") else "--origins")
+	var origins: Array = _list_arg(args, origins_flag, "tan_tu,gia_toc,tong_mon")
 	if origins.is_empty():
 		origins = ["tan_tu", "gia_toc", "tong_mon"]
 	var raw_el: String = _scalar_arg(args, "--elements", "0")
@@ -94,6 +103,8 @@ static func parse_args(args: PackedStringArray) -> Dictionary:
 	var raw_trib: String = _scalar_arg(args, "--tribulation", "on").to_lower()
 	var raw_perk: String = _scalar_arg(args, "--perk", "any")
 	var perk_id: String = "" if raw_perk == "any" else raw_perk
+	var raw_dao: String = _scalar_arg(args, "--dao", "").strip_edges()
+	var dao_id: String = "" if (raw_dao.to_lower() == "any" or raw_dao.to_lower() == "none") else raw_dao
 	var raw_policy: String = _scalar_arg(args, "--policy", "competent").to_lower()
 	var policy: String = raw_policy if VALID_POLICIES.has(raw_policy) else "competent"
 	var raw_world: String = _scalar_arg(args, "--world", "300")
@@ -106,6 +117,7 @@ static func parse_args(args: PackedStringArray) -> Dictionary:
 		"elements": elements,
 		"edge_on": raw_edge != "off" and raw_edge != "false",
 		"perk_id": perk_id,
+		"dao_id": dao_id,
 		"ratings_on": raw_ratings == "on" or raw_ratings == "true",
 		"tribulation_on": raw_trib != "off" and raw_trib != "false",
 		"policy": policy,
@@ -116,6 +128,20 @@ static func parse_args(args: PackedStringArray) -> Dictionary:
 		"tsv": args.has("--tsv"),
 		"data_dir": _scalar_arg(args, "--data-dir", GameData.DEFAULT_DIR),
 	}
+
+
+## Validates an optional `--dao <id>` flag against frozen `assets/data/dao.json`.
+static func validate_dao_id(gd: GameData, p_dao_id: String) -> Dictionary:
+	var clean: String = p_dao_id.strip_edges()
+	if clean == "":
+		return {"ok": true, "dao_id": "", "error": ""}
+	if DaoWay.way(gd, clean).is_empty():
+		return {
+			"ok": false,
+			"dao_id": clean,
+			"error": "Unknown --dao id '%s' (not found in assets/data/dao.json; %d ways available)" % [clean, DaoWay.way_ids(gd).size()],
+		}
+	return {"ok": true, "dao_id": clean, "error": ""}
 
 
 ## Applies pre-freeze in-memory overrides to [param gd].
@@ -152,6 +178,7 @@ class Runner extends RefCounted:
 	var verbose: bool = false
 	var edge_on: bool = true
 	var perk_id: String = ""
+	var dao_id: String = ""
 	var tribulation_on: bool = true
 	var ratings_on: bool = false
 	var policy: String = "competent"
@@ -165,6 +192,7 @@ class Runner extends RefCounted:
 		verbose = bool(cfg.get("verbose", false))
 		edge_on = bool(cfg.get("edge_on", true))
 		perk_id = str(cfg.get("perk_id", ""))
+		dao_id = str(cfg.get("dao_id", "")).strip_edges()
 		tribulation_on = bool(cfg.get("tribulation_on", true))
 		ratings_on = bool(cfg.get("ratings_on", false))
 		policy = str(cfg.get("policy", "competent"))
@@ -185,6 +213,7 @@ class Runner extends RefCounted:
 			"gp_pledges": 0, "gp_pledged_lt": 0, "gp_accesses": 0,
 			"auctions_entered": 0, "auction_bids": 0, "auction_wins": 0,
 			"companions_bought": 0, "beasts_hatched": 0,
+			"dao_requested": "", "dao_unlocked": false, "dao_nodes": 0, "ways_unlocked": [],
 			"relocate_target": "", "next_relocate_year": 0, "next_gp_pledge_year": 0,
 			"next_talisman_year": 0, "next_companion_buy_year": 0, "next_hatch_year": 0,
 			"auctions_done": {},
@@ -244,6 +273,10 @@ class Runner extends RefCounted:
 		st["tribulation"] = s.tribulation_enabled
 		st["policy"] = policy
 		st["edge"] = edge_on
+		st["dao_requested"] = dao_id
+		st["ways_unlocked"] = c.ways_unlocked.duplicate()
+		st["dao_unlocked"] = dao_id != "" and c.ways_unlocked.has(dao_id)
+		st["dao_nodes"] = maxi(0, Array(c.way_nodes_open.get(dao_id, [])).size() - 1) if bool(st["dao_unlocked"]) else 0
 		s.shutdown()
 		return st
 
@@ -298,6 +331,7 @@ class Runner extends RefCounted:
 			return
 		if breakthrough_if_ready(s, st):
 			return
+		_ensure_requested_dao(s, st)
 		spend_points(s, st)
 		if maybe_technique(s, st):
 			return
@@ -666,6 +700,7 @@ class Runner extends RefCounted:
 
 
 	## Picks a compatible offered Way for a pending Way Glimpse (or "" to decline at Way cap).
+	## Honors explicit [member dao_id] whenever offered and not yet unlocked (AC-DAO-10).
 	func _pick_best_way(s: GameSession) -> String:
 		var c: Character = s.player
 		if c.ways_unlocked.size() >= DaoWay.max_ways(c, gd):
@@ -673,6 +708,8 @@ class Runner extends RefCounted:
 		var offer: Array = Array(s.pending_way_glimpse.get("offer", []))
 		if offer.is_empty():
 			return ""
+		if dao_id != "" and offer.has(dao_id) and not c.ways_unlocked.has(dao_id) and not DaoWay.way(gd, dao_id).is_empty():
+			return dao_id
 		var best_wid: String = ""
 		var best_sc: float = -INF
 		for raw_wid in offer:
@@ -694,6 +731,38 @@ class Runner extends RefCounted:
 				best_sc = sc
 				best_wid = wid
 		return best_wid
+
+
+	## When `--dao <id>` is active (AC-DAO-10), steers the character's first open R1+ Way Glimpse
+	## slot to unlock the requested Way cleanly through [method GameSession.way_pick_glimpse].
+	## No-op when `dao_id` is empty, already unlocked, or the character has no open glimpse slot.
+	func _ensure_requested_dao(s: GameSession, st: Dictionary) -> bool:
+		if dao_id == "":
+			return false
+		var c: Character = s.player
+		if c == null or c.ways_unlocked.has(dao_id):
+			return false
+		if s.has_pending_way_glimpse():
+			return false
+		if DaoWay.way(gd, dao_id).is_empty():
+			return false
+		var slot_key: String = DaoWay.glimpse_slot_key(c, gd)
+		if slot_key == "":
+			return false
+		s.pending_way_glimpse = {
+			"realm": c.realm_index,
+			"slot_key": slot_key,
+			"offer": [dao_id],
+			"source_event": "autoplay_dao_cli",
+		}
+		var wr: Dictionary = s.way_pick_glimpse(dao_id)
+		if bool(wr.get("ok", false)):
+			if not st.is_empty():
+				st["way_glimpses"] = int(st.get("way_glimpses", 0)) + 1
+				st.use["way_glimpse"] = int(st.use.get("way_glimpse", 0)) + 1
+			return true
+		s.pending_way_glimpse = {}
+		return false
 
 
 	func spend_points(s: GameSession, st: Dictionary = {}) -> void:
@@ -818,6 +887,8 @@ class Runner extends RefCounted:
 						sc += 10.0
 					elif kind == "notable":
 						sc += 3.0
+					if dao_id != "" and wid == dao_id:
+						sc += 50.0
 					if sc > best_sc:
 						best_sc = sc
 						best_wid = wid
@@ -1716,6 +1787,7 @@ class Runner extends RefCounted:
 			"probe": "autoplay",
 			"policy": policy,
 			"edge": edge_on,
+			"dao": dao_id,
 			"tribulation": tribulation_on,
 			"ratings": ratings_on,
 			"world_size": world_size,
@@ -1731,8 +1803,9 @@ class Runner extends RefCounted:
 
 	func format_summary_lines(rows: Array, origins: Array, summary: Dictionary) -> PackedStringArray:
 		var out: PackedStringArray = PackedStringArray()
-		out.append("Summary (median ages; n = lives; edge %s; tribulation %s; policy %s; world %d):" % [
-			"on" if edge_on else "off", "on" if tribulation_on else "off", policy, world_size
+		var dao_suffix: String = ("; dao %s" % dao_id) if dao_id != "" else ""
+		out.append("Summary (median ages; n = lives; edge %s; tribulation %s; policy %s; world %d%s):" % [
+			"on" if edge_on else "off", "on" if tribulation_on else "off", policy, world_size, dao_suffix
 		])
 		var gates: PackedStringArray = PackedStringArray()
 		for g in summary.per_gate:
@@ -1814,6 +1887,10 @@ class Runner extends RefCounted:
 				"auction_wins": int(r.get("auction_wins", 0)),
 				"companions_bought": int(r.get("companions_bought", 0)),
 				"beasts_hatched": int(r.get("beasts_hatched", 0)),
+				"dao_requested": str(r.get("dao_requested", dao_id)),
+				"dao_unlocked": bool(r.get("dao_unlocked", false)),
+				"dao_nodes": int(r.get("dao_nodes", 0)),
+				"ways_unlocked": Array(r.get("ways_unlocked", [])).duplicate(),
 				"home": str(r.get("home", "")),
 				"cause": str(r.cause),
 				"reached": reached_str,

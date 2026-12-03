@@ -126,8 +126,20 @@ func test_cli_flag_parsing_all_probes() -> void:
 	assert_eq(ap.policy, "bare", "autoplay --policy bare")
 	assert_false(ap.ratings_on, "autoplay --ratings off")
 	assert_eq(ap.perk_id, "", "autoplay --perk any maps to empty string")
+	assert_eq(ap.dao_id, "", "autoplay --dao omitted defaults to empty string")
 	assert_true(ap.json, "autoplay --json")
 	assert_eq(ap.world_size, 120, "autoplay --world")
+
+	var ap_dao: Dictionary = Autoplay.parse_args(PackedStringArray(["--dao", "kiem"]))
+	assert_eq(ap_dao.dao_id, "kiem", "autoplay --dao kiem parses exact Way id")
+	var ap_dao_alias: Dictionary = Autoplay.parse_args(PackedStringArray(["--seed", "101", "--origin", "gia_toc", "--dao", "kiem"]))
+	assert_eq(ap_dao_alias.seeds, [101], "autoplay --seed singular alias parses cleanly")
+	assert_eq(ap_dao_alias.origins, ["gia_toc"], "autoplay --origin singular alias parses cleanly")
+	assert_eq(ap_dao_alias.dao_id, "kiem", "autoplay --dao works alongside --seed/--origin")
+	var ap_dao_empty: Dictionary = Autoplay.parse_args(PackedStringArray(["--dao", ""]))
+	assert_eq(ap_dao_empty.dao_id, "", "autoplay empty --dao falls back to empty string")
+	var ap_dao_any: Dictionary = Autoplay.parse_args(PackedStringArray(["--dao", "any"]))
+	assert_eq(ap_dao_any.dao_id, "", "autoplay --dao any maps to empty string")
 
 	var ap_perk: Dictionary = Autoplay.parse_args(PackedStringArray(["--perk", "company_perk", "--tribulation", "on", "--policy", "ceiling", "--tsv"]))
 	assert_eq(ap_perk.perk_id, "company_perk", "autoplay --perk uses exact match, not substring replace")
@@ -573,5 +585,83 @@ func test_autoplay_mastery_way_and_additive_json_telemetry() -> void:
 	]:
 		assert_true(life0.has(k), "life JSON exposes additive counter '%s'" % k)
 		assert_true(pd.summary.loop_totals.has(k), "summary.loop_totals exposes '%s'" % k)
+	s.shutdown()
+
+
+func test_autoplay_dao_cli_validation_steering_and_json() -> void:
+	var gd: GameData = _fresh_frozen_gd(20, false)
+	var tree := _tree_for(gd)
+
+	# 1. Validation against assets/data/dao.json
+	var v_empty: Dictionary = Autoplay.validate_dao_id(gd, "")
+	assert_true(bool(v_empty.ok), "empty --dao passes validation")
+	var v_kiem: Dictionary = Autoplay.validate_dao_id(gd, "kiem")
+	assert_true(bool(v_kiem.ok), "known Way 'kiem' passes validation")
+	var v_bad: Dictionary = Autoplay.validate_dao_id(gd, "nonexistent_way_xyz")
+	assert_false(bool(v_bad.ok), "unknown Way id fails validation")
+	assert_true(str(v_bad.error).contains("nonexistent_way_xyz"), "validation error names offending Way id")
+
+	# 2. Way Glimpse preference: --dao kiem beats higher-weight life-category Way ('co', weight 15 vs arms 5)
+	var s_pref := _autoplay_session(gd, tree)
+	s_pref.player.realm_index = 1
+	assert_false(DaoWay.way(gd, "co").is_empty(), "'co' life-category Way exists in dao.json")
+	assert_false(DaoWay.way(gd, "kiem").is_empty(), "'kiem' arms-category Way exists in dao.json")
+	s_pref.pending_way_glimpse = {"realm": 1, "slot_key": "1", "offer": ["co", "kiem"], "source_event": "test"}
+	var default_runner := Autoplay.Runner.new(gd, tree, {})
+	assert_eq(default_runner._pick_best_way(s_pref), "co", "without --dao, higher-weight 'co' is preferred over 'kiem'")
+	var kiem_runner := Autoplay.Runner.new(gd, tree, {"dao_id": "kiem"})
+	assert_eq(kiem_runner._pick_best_way(s_pref), "kiem", "with --dao kiem, 'kiem' overrides category weights")
+	var st_pref: Dictionary = Autoplay.Runner.make_state(808, "tan_tu")
+	kiem_runner.step(s_pref, st_pref)
+	assert_false(s_pref.has_pending_way_glimpse(), "step resolves pending Way Glimpse cleanly")
+	assert_true(s_pref.player.ways_unlocked.has("kiem"), "step unlocks requested 'kiem' Way from glimpse")
+	s_pref.shutdown()
+
+	# 3. Direct R1+ steering via _ensure_requested_dao respects R0 floor (AC-DAO-05), unlocks at R1+,
+	#    and prioritizes requested Way in _spend_way_points + JSON output.
+	var s := _autoplay_session(gd, tree)
+	var st: Dictionary = Autoplay.Runner.make_state(909, "gia_toc")
+	var c: Character = s.player
+	c.realm_index = 0
+	assert_false(kiem_runner._ensure_requested_dao(s, st), "R0 character does not unlock Way early (AC-DAO-05)")
+	assert_false(c.ways_unlocked.has("kiem"), "R0 ways_unlocked stays empty")
+
+	c.realm_index = 1
+	c.tree_points = DaoWay.node_cost(gd) + 1
+	var unlocked: bool = kiem_runner._ensure_requested_dao(s, st)
+	assert_true(unlocked, "R1 character with open glimpse slot unlocks requested 'kiem' Way")
+	assert_true(c.ways_unlocked.has("kiem"), "'kiem' added to player.ways_unlocked")
+	assert_true(bool(c.way_glimpses_used.get("1", false)), "R1 glimpse allowance legitimately marked spent")
+	assert_eq(int(st.way_glimpses), 1, "way_glimpses counter incremented on steered unlock")
+
+	# Add a second unlocked Way ('co') and confirm _spend_way_points prioritizes 'kiem'.
+	c.ways_unlocked.append("co")
+	c.way_nodes_open["co"] = [int(DaoWay.way(gd, "co").get("start_id", 0))]
+	kiem_runner._spend_way_points(s, st)
+	assert_true(Array(c.way_nodes_open.get("kiem", [])).size() > 1, "_spend_way_points prioritizes requested 'kiem' Way")
+	assert_eq(Array(c.way_nodes_open.get("co", [])).size(), 1, "non-requested Way does not steal first allocation from 'kiem'")
+
+	# 4. JSON output cleanly records requested/held Ways and node count.
+	st["death_age"] = 95.0
+	st["final"] = "Trúc Cơ"
+	st["final_realm"] = 1
+	st["lt"] = 120
+	st["dan_dao"] = 2
+	st["cause"] = "old_age"
+	st["dao_requested"] = "kiem"
+	st["ways_unlocked"] = c.ways_unlocked.duplicate()
+	st["dao_unlocked"] = c.ways_unlocked.has("kiem")
+	st["dao_nodes"] = maxi(0, Array(c.way_nodes_open.get("kiem", [])).size() - 1)
+	var summary: Dictionary = kiem_runner.build_summary([st], ["gia_toc"], 0.1)
+	assert_eq(str(summary.get("dao", "")), "kiem", "summary records requested --dao id")
+	var parsed: Variant = JSON.parse_string(kiem_runner.format_json([st], summary))
+	assert_true(parsed is Dictionary, "JSON parses cleanly with --dao telemetry")
+	var pd: Dictionary = parsed as Dictionary
+	assert_eq(str(pd.summary.get("dao", "")), "kiem", "JSON summary.dao == 'kiem'")
+	var life0: Dictionary = pd.lives[0]
+	assert_eq(str(life0.get("dao_requested", "")), "kiem", "JSON life.dao_requested == 'kiem'")
+	assert_true(bool(life0.get("dao_unlocked", false)), "JSON life.dao_unlocked == true")
+	assert_true(Array(life0.get("ways_unlocked", [])).has("kiem"), "JSON life.ways_unlocked contains 'kiem'")
+	assert_true(int(life0.get("dao_nodes", 0)) >= 1, "JSON life.dao_nodes tracks allocated nodes")
 	s.shutdown()
 

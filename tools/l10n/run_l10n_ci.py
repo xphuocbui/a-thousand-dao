@@ -78,6 +78,8 @@ REQUIRED_EXCLUDE_GLOBS = (
     "reports/*",
     "docs/*",
     "addons/gdUnit4/*",
+    "dist/*",
+    "site/*",
 )
 
 MAX_CJK_FONT_BYTES = 4 * 1024 * 1024       # 4.0 MiB
