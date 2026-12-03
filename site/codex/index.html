@@ -486,6 +486,154 @@
 }
 .info-banner strong { color: var(--text); }
 
+/* Cluster Masteries & Dao Lineage / Comprehension Trials */
+.mastery-opt-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.mastery-opt-row {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.mastery-opt-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+.mastery-opt-name {
+  font-weight: 700;
+  color: var(--text);
+  font-size: 12.5px;
+}
+.mastery-opt-desc {
+  color: var(--text-muted);
+  font-size: 11.5px;
+}
+.mastery-amp-pill {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--brass-soft);
+  border: 1px solid var(--brass-border);
+  color: var(--brass-bright);
+  white-space: nowrap;
+}
+[data-theme="light"] .mastery-amp-pill { color: var(--brass); }
+
+.section-divider-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 18px 0 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+.section-divider-head:first-of-type { margin-top: 4px; }
+.section-divider-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--brass-bright);
+}
+[data-theme="light"] .section-divider-title { color: var(--brass); }
+
+.lineage-stage-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.lineage-stage-row {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 12px;
+  color: var(--text);
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.lineage-stage-num {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--brass);
+  flex-shrink: 0;
+}
+
+.way-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.way-chip-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--panel);
+  border: 1px solid var(--brass-border);
+  color: var(--brass-bright);
+  text-decoration: none;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+.way-chip-link:hover {
+  background: var(--brass-soft);
+  border-color: var(--brass);
+  text-decoration: none;
+}
+[data-theme="light"] .way-chip-link { color: var(--brass); }
+
+.hook-summary-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.hook-chip-btn {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: border-color 0.12s, background 0.12s, color 0.12s;
+}
+.hook-chip-btn:hover { border-color: var(--border-strong); color: var(--text); }
+.hook-chip-btn.active {
+  background: var(--brass-soft);
+  border-color: var(--brass-border);
+  color: var(--brass);
+  font-weight: 600;
+}
+.hook-chip-btn strong {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--brass);
+}
+
 @media (max-width: 960px) {
   .codex-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
 }
@@ -572,21 +720,24 @@
     { id: "alchemy", en: "Alchemy & Materials", vi: "Đan Dược & Vật Liệu", count: DATA.counts.recipes + DATA.counts.herbs + DATA.counts.materials },
     { id: "creatures", en: "Beasts & Insects", vi: "Linh Thú & Linh Trùng", count: DATA.counts.beasts + DATA.counts.beast_families + DATA.counts.insects },
     { id: "traits", en: "Traits & Roots", vi: "Đặc Tính & Linh Căn", count: DATA.counts.traits + DATA.counts.elements + DATA.counts.variants },
-    { id: "progression", en: "Realms & Achievements", vi: "Cảnh Giới & Thành Tựu", count: DATA.counts.realms + DATA.counts.perks + DATA.counts.achievements },
+    { id: "progression", en: "Realms & Progression", vi: "Cảnh Giới & Tiến Trình", count: DATA.counts.realms + (DATA.counts.masteries || 0) + (DATA.counts.lineage_stories || 0) + (DATA.counts.dao_trials || 0) + DATA.counts.perks + DATA.counts.achievements },
     { id: "glossary", en: "Hán-Việt Glossary", vi: "Từ Điển Hán-Việt", count: DATA.counts.glossary }
   ];
 
-  // Complete bilingual label table for all 71 stat / modifier keys
+  // Complete bilingual label table for all stat / modifier keys
   const STAT_LABELS = {
     accuracy_pct: ["Accuracy", "Chính Xác", "%"],
     alchemy_success: ["Alchemy Success", "Tỉ Lệ Luyện Đan", "%"],
+    alchemy_yield: ["Alchemy Yield", "Sản Lượng Luyện Đan", ""],
     art_cost_health_pct: ["Art Health Cost", "Tiêu Hao Khí Huyết Chiêu", "%"],
     art_cost_pct: ["Art Qi Cost", "Tiêu Hao Linh Lực Chiêu", "%"],
     art_speed_pct: ["Art Cast Speed", "Tốc Độ Thi Triển", "%"],
     artifact_attack_pct: ["Artifact Attack", "Công Kích Pháp Bảo", "%"],
+    artifact_power_pct: ["Magic Treasure Power", "Uy Lực Pháp Bảo", "%"],
     artifact_slots: ["Artifact Slots", "Ô Pháp Bảo", ""],
     attack_pct: ["Attack Power", "Công Kích", "%"],
     basic_speed_pct: ["Basic Attack Speed", "Tốc Độ Đánh Thường", "%"],
+    beast_slots: ["Spirit Beast Slots", "Ô Linh Thú", ""],
     block_rating: ["Block Rating", "Chỉ Số Đỡ Đòn", ""],
     body_shield_pct: ["Body Shield", "Hộ Thể Hộ Thuẫn", "%"],
     breakthrough_chance: ["Breakthrough Chance", "Tỉ Lệ Đột Phá", "%"],
@@ -603,6 +754,7 @@
     curse_effect_pct: ["Curse Effect", "Hiệu Lực Nguyền Rủa", "%"],
     damage_more: ["More Damage (Mult)", "Sát Thương Khuếch Đại", "%"],
     damage_pct: ["Damage", "Sát Thương", "%"],
+    dan_doc_decay: ["Pill Toxicity Decay", "Tiêu Tán Đan Độc", ""],
     dan_doc_resist_pct: ["Pill Toxicity Resist", "Kháng Đan Độc", "%"],
     dao_tam: ["Dao Heart (Đạo Tâm)", "Đạo Tâm", ""],
     defense_pct: ["Defense", "Phòng Ngự", "%"],
@@ -613,7 +765,8 @@
     formation_power_pct: ["Formation Power", "Uy Lực Trận Pháp", "%"],
     healing_pct: ["Healing Power", "Hồi Phục", "%"],
     healing_taken_pct: ["Healing Received", "Hồi Phục Nhận Vào", "%"],
-    health_regen_inc_pct: ["Health Regeneration", "Hồi Khí Huyết", "%"],
+    health_regen_inc_pct: ["Health Regeneration Inc.", "Tăng Hồi Khí Huyết", "%"],
+    health_regen_pct: ["Health Regen / Pulse", "Hồi Khí Huyết Mỗi Nhịp", "%"],
     herb_growth_pct: ["Herb Growth Speed", "Tốc Độ Sinh Trưởng Thảo", "%"],
     khi_huyet_pct: ["Vitality (Khí Huyết)", "Khí Huyết", "%"],
     khi_van: ["Fortune (Khí Vận)", "Khí Vận", ""],
@@ -624,14 +777,17 @@
     linh_luc_on_crit_pct: ["Qi on Critical", "Hồi Linh Lực Khi Bạo Kích", "%"],
     linh_luc_on_hit_pct: ["Qi on Hit", "Hồi Linh Lực Khi Đánh Trúng", "%"],
     linh_luc_pct: ["Max Spiritual Power", "Linh Lực Tối Đa", "%"],
-    linh_luc_regen_inc_pct: ["Qi Regeneration", "Hồi Phục Linh Lực", "%"],
+    linh_luc_regen_inc_pct: ["Qi Regeneration Inc.", "Tăng Hồi Phục Linh Lực", "%"],
+    linh_luc_regen_pct: ["Qi Regen / Pulse", "Hồi Linh Lực Mỗi Nhịp", "%"],
     mi_luc: ["Charisma (Mị Lực)", "Mị Lực", ""],
     mission_income_pct: ["Mission Income", "Thu Nhập Nhiệm Vụ", "%"],
     ngo_tinh: ["Comprehension (Ngộ Tính)", "Ngộ Tính", ""],
     pierce_pct: ["Defense Pierce", "Xuyên Giáp", "%"],
     pill_effect_pct: ["Pill Potency", "Dược Hiệu Đan Dược", "%"],
     qi_deviation_pct: ["Qi Deviation Risk", "Nguy Cơ Tẩu Hỏa", "%"],
+    refine_grade_chance: ["Refine Grade Upgrade", "Tỉ Lệ Nâng Phẩm Luyện Bảo", ""],
     refining_success: ["Artifact Refining Success", "Tỉ Lệ Luyện Khí", "%"],
+    reserve_eff_pct: ["Reservation Efficiency", "Hiệu Suất Bảo Lưu Linh Lực", "%"],
     resist_pct: ["Resistance", "Kháng Tính", "%"],
     resist_pen_pct: ["Resistance Penetration", "Xuyên Kháng", "%"],
     safe_failure: ["Safe Breakthrough Failure", "Đột Phá Thất Bại An Toàn", "flag"],
@@ -642,11 +798,17 @@
     status_duration_pct: ["Status Duration", "Thời Lượng Trạng Thái", "%"],
     status_resist_pct: ["Status Resistance", "Kháng Trạng Thái", "%"],
     stealth: ["Stealth", "Ẩn Thân", ""],
+    swarm_control_pct: ["Swarm Control Budget", "Hạn Mức Khống Chế Trùng Đàn", "%"],
+    talisman_keep_pct: ["Talisman Preservation", "Bảo Toàn Phù Lục", "%"],
+    talisman_power_pct: ["Talisman Power", "Uy Lực Phù Lục", "%"],
+    talisman_stock: ["Talisman Fight Stock", "Phù Dự Trữ Chiến Đấu", ""],
     tam_ma_resist_pct: ["Heart-Demon Resist", "Kháng Tâm Ma", "%"],
+    taming_chance: ["Beast Taming Chance", "Tỉ Lệ Thuần Phục Linh Thú", ""],
     than_hon: ["Soul (Thần Hồn)", "Thần Hồn", ""],
     than_thuc_pct: ["Divine Sense (Thần Thức)", "Thần Thức", "%"],
     timer_resist_pct: ["Seal/Timer Resist", "Kháng Trì Hoãn", "%"],
     travel_speed_pct: ["Travel Speed", "Tốc Độ Di Chuyển", "%"],
+    ward_bill_pct: ["Foe Ward Drain Bill", "Tiêu Hao Hộ Thuẫn Địch", "%"],
     ward_efficiency_pct: ["Ward Efficiency", "Hiệu Suất Hộ Tráo", "%"],
     x_soul: ["Soul Damage Scaling", "Hệ Số Sát Thương Hồn", "%"],
     density_bonus: ["Spirit Qi Density", "Nồng Độ Linh Khí", "%"]
@@ -737,6 +899,54 @@
   for (const gt of DATA.tabs.glossary.tiers) GLOSS_TIER_BY_ID[gt.id] = gt;
   const ACH_CAT_BY_ID = Object.create(null);
   for (const c of DATA.tabs.progression.achievement_categories) ACH_CAT_BY_ID[c.id] = c;
+  const TREASURE_BY_ID = Object.create(null);
+  for (const tr of (DATA.tabs.items.treasures || [])) TREASURE_BY_ID[tr.id] = tr;
+  const MASTERY_BY_ID = Object.create(null);
+  for (const m of (DATA.tabs.progression.masteries || [])) MASTERY_BY_ID[m.id] = m;
+  const DAO_LINEAGE = DATA.tabs.progression.dao_lineage || { categories: [], hook_labels: {}, place_kind_labels: {}, stories: [], trial_summary: {}, trials: [] };
+  const LINEAGE_STORY_BY_ID = Object.create(null);
+  for (const st of (DAO_LINEAGE.stories || [])) LINEAGE_STORY_BY_ID[st.id] = st;
+  const DAO_TRIAL_BY_ID = Object.create(null);
+  for (const tr of (DAO_LINEAGE.trials || [])) DAO_TRIAL_BY_ID[tr.id] = tr;
+  const DAO_CAT_BY_ID = Object.create(null);
+  for (const c of (DAO_LINEAGE.categories || [])) DAO_CAT_BY_ID[c.id] = c;
+
+  const SCOPE_LABELS = {
+    fire: ["Fire", "Hỏa"],
+    cold: ["Cold", "Hàn"],
+    lightning: ["Lightning", "Lôi"],
+    light: ["Light", "Quang"],
+    chaos: ["Chaos", "Hỗn Độn"],
+    physical: ["Physical", "Vật Lý"],
+    sword: ["Sword", "Kiếm"],
+    buff: ["Buff", "Tăng Ích"],
+    debuff: ["Debuff", "Bất Lợi"],
+    curse: ["Curse", "Chú Thuật"],
+    poison: ["Poison", "Độc"],
+    bleed: ["Bleed", "Xuất Huyết"],
+    over_time: ["Over Time", "Duy Trì"]
+  };
+
+  function treasureGlyph(tid) {
+    if (tid === "linh_can_qua") return "果";
+    if (tid === "dao_an") return "印";
+    if (tid === "dao_slip") return "簡";
+    return "寶";
+  }
+
+  function formatDaoHook(hk) {
+    if (!hk) return "";
+    const lkp = DAO_LINEAGE.hook_labels && DAO_LINEAGE.hook_labels[hk];
+    if (lkp) return bText(lkp);
+    return String(hk).replace(/[_-]+/g, " ").replace(/\b\w/g, ch => ch.toUpperCase());
+  }
+
+  function formatPlaceKind(pk) {
+    if (!pk) return "";
+    const lkp = DAO_LINEAGE.place_kind_labels && DAO_LINEAGE.place_kind_labels[pk];
+    if (lkp) return bText(lkp);
+    return String(pk).replace(/[_-]+/g, " ").replace(/\b\w/g, ch => ch.toUpperCase());
+  }
 
   /* ========================================================================
    * Bilingual & Formatting Helpers
@@ -806,7 +1016,8 @@
     const arr = Array.isArray(scope) ? scope : [scope];
     return arr.map(s => {
       if (S.ELEMENT_META[s]) return S.lang() === "vi" ? S.ELEMENT_META[s].vi : S.ELEMENT_META[s].en;
-      return String(s).replace(/_/g, " ");
+      if (SCOPE_LABELS[s]) return S.lang() === "vi" ? SCOPE_LABELS[s][1] : SCOPE_LABELS[s][0];
+      return String(s).replace(/_/g, " ").replace(/\b\w/g, ch => ch.toUpperCase());
     }).join(", ");
   }
 
@@ -880,6 +1091,7 @@
     if (ty === "tam_ma") return `${eff.value > 0 ? "+" : ""}${eff.value} ${t("Heart-Demon (Tâm Ma)", "Tâm Ma")}`;
     if (ty === "add_element") return `${t("Awakens new Spiritual Root", "Khai mở Linh Căn mới")} (${(eff.purity || []).join("–")} ${t("purity", "thuần độ")})`;
     if (ty === "unseal_item") return t("Unseals a hidden Đạo Seal cluster", "Giải phong Đạo Ấn ẩn");
+    if (ty === "dao_glimpse_slip") return t("Focused Dao Glimpse (Way pinned as Card #1) or once-per-Way +1 Đạo Đồ resonance point", "Ngộ Đạo Định Hướng (cố định Thẻ #1) hoặc +1 điểm Đạo Đồ cộng minh (một lần mỗi Đại Đạo)");
     return Object.entries(eff).filter(([k]) => k !== "type").map(([k, v]) => `${formatStatKey(k)}: ${v}`).join(" · ") || ty;
   }
 
@@ -1246,6 +1458,14 @@
         ]);
     } else if (tab === "progression" && sub === "achievements") {
       extraHtml = makeSelectHtml("flt1", state.f1, "All Categories (6)", "Mọi Nhóm (6)", DATA.tabs.progression.achievement_categories.map(c => ({ v: c.id, l: bText(c.name) })));
+    } else if (tab === "progression" && sub === "dao_lineage") {
+      extraHtml =
+        makeSelectHtml("flt1", state.f1, "All Dao Categories (10)", "Mọi Hệ Đại Đạo (10)", (DAO_LINEAGE.categories || []).map(c => ({ v: c.id, l: `${c.han} ${bText(c.name)} (${c.trial_count})` }))) +
+        makeSelectHtml("flt2", state.f2, "All World Hooks (6)", "Mọi Dịp Kích Hoạt (6)", Object.keys(DAO_LINEAGE.hook_labels || {}).map(hk => ({ v: hk, l: formatDaoHook(hk) }))) +
+        makeSelectHtml("flt3", state.f3, "All Realm Gates", "Mọi Cảnh Giới", [
+          { v: "0", l: `${S.realmName(0)}+` },
+          { v: "1", l: `${S.realmName(1)}+` }
+        ]);
     } else if (tab === "glossary") {
       extraHtml = makeSelectHtml("flt1", state.f1, "All Glossary Tiers", "Mọi Cấp Thuật Ngữ", DATA.tabs.glossary.tiers.map(gt => ({ v: gt.id, l: `${gt.id} · ${bText(gt.name)}` })));
     }
@@ -1342,6 +1562,8 @@
     } else if (tab === "progression") {
       btns = [
         { id: "realms", en: `Cultivation Realms (${DATA.counts.realms})`, vi: `Cảnh Giới Tu Luyện (${DATA.counts.realms})` },
+        { id: "masteries", en: `Cluster Masteries (${DATA.counts.masteries || 0})`, vi: `Tinh Thông Cụm Đạo (${DATA.counts.masteries || 0})` },
+        { id: "dao_lineage", en: `Dao Lineage (${DATA.counts.lineage_stories || 0}) & Trials (${DATA.counts.dao_trials || 0})`, vi: `Truyền Thừa (${DATA.counts.lineage_stories || 0}) & Khảo Nghiệm (${DATA.counts.dao_trials || 0})` },
         { id: "perks", en: `Destiny Perks (${DATA.counts.perks})`, vi: `Thiên Mệnh / Cơ Duyên (${DATA.counts.perks})` },
         { id: "achievements", en: `Achievements (${DATA.counts.achievements})`, vi: `Thành Tựu (${DATA.counts.achievements})` }
       ];
@@ -1362,9 +1584,13 @@
         state.page = 1;
         state.f1 = ""; state.f2 = ""; state.f3 = ""; state.f4 = "";
         state.sort = "name";
+        state.selectedId = null;
+        state.selectedKind = null;
+        syncHash();
         renderSubViewBar();
         renderFiltersBar();
         renderTabContent();
+        renderDossier();
       });
     }
   }
@@ -1623,23 +1849,58 @@
     }
 
     if (sub === "treasures") {
-      const list = DATA.tabs.items.treasures;
+      const list = (DATA.tabs.items.treasures || []).filter(tr => matchesQuery(qNorm, [
+        tr.id,
+        typeof tr.name === "object" ? tr.name.en : tr.name,
+        typeof tr.name === "object" ? tr.name.vi : "",
+        bText(tr.desc), bAlt(tr.desc),
+        bText(tr.mechanics), bAlt(tr.mechanics),
+        bText(tr.sources)
+      ]));
       hidePager(`${fmtNum(list.length)} ${t("World Treasures", "Thiên Địa Kỳ Bảo")}`);
-      host.innerHTML = `<div class="codex-grid wide">${list.map(tr => `<article class="cx-card grade-frame-4">
-        <div class="cx-head">
-          ${iconBoxHtml(tr.icon, "寶", "lg frame-4")}
-          <div class="cx-title-col">
-            <h3 class="cx-title">${esc(bText(tr.name))}</h3>
-            ${bAlt(tr.name) ? `<div class="cx-subtitle">${esc(bAlt(tr.name))}</div>` : ""}
-            <div class="badge-row" style="margin-top:6px">
-              <span class="badge grade-4">${esc(t("Rarity", "Phẩm"))} ${tr.rarity}</span>
-              <span class="badge">${fmtNum(tr.base_value)} ${esc(t("Spirit Stones", "Linh Thạch"))}</span>
+      if (!list.length) {
+        host.innerHTML = `<div class="empty-state">${esc(t("No World Treasures match your search.", "Không tìm thấy kỳ bảo nào phù hợp."))}</div>`;
+        return;
+      }
+      host.innerHTML = `<div class="codex-grid wide">${list.map(tr => {
+        const sel = state.selectedKind === "treasure" && state.selectedId === tr.id ? " selected" : "";
+        const mechText = bText(tr.mechanics) || formatPillEffect(tr.effect);
+        const isSlip = tr.id === "dao_slip";
+        const isSeal = tr.id === "dao_an";
+        return `<article class="cx-card grade-frame-4${sel}" data-select-id="${esc(tr.id)}">
+          <div class="cx-head">
+            ${iconBoxHtml(tr.icon, treasureGlyph(tr.id), "lg frame-4")}
+            <div class="cx-title-col">
+              <h3 class="cx-title">${esc(bText(tr.name))}</h3>
+              ${bAlt(tr.name) ? `<div class="cx-subtitle">${esc(bAlt(tr.name))}</div>` : ""}
+              <div class="badge-row" style="margin-top:6px">
+                <span class="badge grade-4">${esc(t("Rarity", "Phẩm"))} ${tr.rarity}</span>
+                <span class="badge">${fmtNum(tr.base_value)} ${esc(t("Spirit Stones", "Linh Thạch"))}</span>
+                ${isSlip ? `<span class="badge realm-2">${esc(t("Dao Glimpse / +1 Resonance", "Ngộ Đạo / +1 Cộng Minh"))}</span>` : ""}
+              </div>
             </div>
           </div>
-        </div>
-        <p style="margin:0;font-size:13px;color:var(--text)">${esc(bText(tr.desc))}</p>
-        <div class="effect-box" style="margin:0"><div class="effect-box-rule"><strong>${esc(t("Effect", "Hiệu ứng"))}:</strong> ${esc(formatPillEffect(tr.effect))}</div></div>
-      </article>`).join("")}</div>`;
+          <p style="margin:0;font-size:13px;color:var(--text)">${esc(bText(tr.desc))}</p>
+          <div class="effect-box" style="margin:0">
+            <div class="effect-box-head"><span class="effect-box-title">${esc(t("Mechanics", "Cơ Chế Sử Dụng"))}</span></div>
+            <div class="effect-box-rule">${esc(mechText)}</div>
+          </div>
+          ${bText(tr.sources) ? `<div style="font-size:11.5px;color:var(--text-muted)"><strong>${esc(t("Sources", "Nguồn Nhận"))}:</strong> ${esc(bText(tr.sources))}</div>` : ""}
+          <div class="cx-stat-mini">
+            ${isSlip ? `<button type="button" class="jump-link" data-jump-tab="progression" data-jump-sub="dao_lineage">${esc(t("Lineage Stories & Trials", "Truyền Thừa & Khảo Nghiệm"))} &nearr;</button>
+              <a class="cross-link-subtle" style="margin-left:auto" href="${esc(S.pageUrl("dao/index.html"))}">${esc(t("Đạo Catalogue", "Đạo Lục"))} &nearr;</a>` : ""}
+            ${isSeal ? `<a class="cross-link-subtle" href="${esc(S.daoDoUrl())}">${esc(t("Explore Hidden Clusters on Đạo Đồ", "Xem Cụm Đạo Ấn Trên Đạo Đồ"))} &nearr;</a>` : ""}
+            ${!isSlip && !isSeal ? `<button type="button" class="jump-link" data-jump-tab="traits" data-jump-sub="roots">${esc(t("Inspect Spiritual Roots", "Xem Hệ Thống Linh Căn"))} &nearr;</button>` : ""}
+          </div>
+        </article>`;
+      }).join("")}</div>`;
+      wireCardClicks(host, "treasure");
+      for (const jb of host.querySelectorAll("[data-jump-tab]")) {
+        jb.addEventListener("click", (e) => {
+          e.stopPropagation();
+          jumpToCodex(jb.dataset.jumpTab, jb.dataset.jumpId || null, jb.dataset.jumpSub || "");
+        });
+      }
       return;
     }
 
@@ -2393,8 +2654,233 @@
     wireCardClicks(host, "trait");
   }
 
-  /* ---- 9. REALMS, DESTINY PERKS & ACHIEVEMENTS ---- */
+  /* ---- 9. REALMS, CLUSTER MASTERIES, DAO LINEAGE & ACHIEVEMENTS ---- */
   function renderProgressionTab(host, qNorm, sub) {
+    if (sub === "masteries") {
+      const mm = DATA.tabs.progression.mastery_meta || { budget_by_realm: [0, 1, 2, 4, 8], total_groups: 19, total_choices: 95 };
+      const allGroups = DATA.tabs.progression.masteries || [];
+      const list = allGroups.filter(g => matchesQuery(qNorm, [
+        g.id,
+        typeof g.name === "object" ? g.name.en : g.name,
+        typeof g.name === "object" ? g.name.vi : "",
+        (g.options || []).map(o => [
+          o.id,
+          typeof o.name === "object" ? o.name.en : o.name,
+          typeof o.name === "object" ? o.name.vi : "",
+          typeof o.desc === "object" ? o.desc.en : o.desc,
+          typeof o.desc === "object" ? o.desc.vi : "",
+          (o.mods || []).map(m => formatStatKey(m.stat)).join(" ")
+        ].join(" ")).join(" ")
+      ]));
+      const totalMatchedChoices = list.reduce((acc, g) => acc + (g.options || []).length, 0);
+      hidePager(S.lang() === "vi"
+        ? `${fmtNum(list.length)} / ${fmtNum(allGroups.length)} nhóm Tinh Thông Cụm Đạo · ${fmtNum(totalMatchedChoices)} lựa chọn`
+        : `${fmtNum(list.length)} of ${fmtNum(allGroups.length)} Cluster Mastery Groups · ${fmtNum(totalMatchedChoices)} choices`);
+
+      const budgetStr = (mm.budget_by_realm || []).map((v, idx) => `${S.realmName(idx)}: <strong>${v}</strong>`).join(" · ");
+      const bannerHtml = `
+        <div class="info-banner" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
+          <div>
+            <strong>${esc(t("Đạo Đồ Cluster Mastery Budget by Realm", "Hạn Mức Tinh Thông Cụm Đạo Theo Cảnh Giới"))}:</strong> ${budgetStr}
+            <br>${esc(mm.allow_reallocate
+              ? t("Allocating a Cluster's capstone unlocks 1 of 5 signature Masteries for that cluster.", "Khai mở Đại Khiếu của cụm cho phép chọn 1 trong 5 Tinh Thông đặc trưng.")
+              : t("Allocating a Cluster's capstone lets you seal 1 of 5 signature Masteries permanently per life (every group also offers a +25% Cluster Confluence option).", "Khai mở Đại Khiếu của cụm cho phép ấn định vĩnh viễn 1 trong 5 Tinh Thông mỗi kiếp (mỗi nhóm đều có lựa chọn Hội Tụ +25% hiệu lực cụm)."))}
+          </div>
+          <a class="btn btn-sm btn-brass" href="${esc(S.daoDoUrl())}">${esc(t("Plan on Đạo Đồ", "Phối Điểm Trên Đạo Đồ"))} &nearr;</a>
+        </div>`;
+
+      if (!list.length) {
+        host.innerHTML = `${bannerHtml}<div class="empty-state">${esc(t("No Cluster Masteries match your search.", "Không tìm thấy nhóm Tinh Thông nào phù hợp."))}</div>`;
+        return;
+      }
+
+      host.innerHTML = `${bannerHtml}<div class="codex-grid wide">${list.map(g => {
+        const sel = state.selectedKind === "mastery" && state.selectedId === g.id ? " selected" : "";
+        return `<article class="cx-card${sel}" data-select-id="${esc(g.id)}" style="border-top:3px solid ${esc(g.accent || "var(--brass)")}">
+          <div class="cx-head">
+            <div class="cx-icon" style="border-color:${esc(g.accent || "var(--brass)")}">
+              <span class="cx-icon-glyph" style="color:${esc(g.accent || "var(--brass)")}">精</span>
+            </div>
+            <div class="cx-title-col">
+              <h3 class="cx-title">${esc(bText(g.name))}</h3>
+              ${bAlt(g.name) ? `<div class="cx-subtitle">${esc(bAlt(g.name))}</div>` : ""}
+              <div class="badge-row" style="margin-top:5px">
+                <span class="badge realm-2">${(g.options || []).length} ${esc(t("Choices", "Lựa Chọn"))}</span>
+                <a class="way-chip-link" href="${esc(S.daoDoUrl())}">${esc(t("Plan on Đạo Đồ", "Mở Đạo Đồ"))} &nearr;</a>
+              </div>
+            </div>
+          </div>
+          <ul class="mastery-opt-list">
+            ${(g.options || []).map(opt => `<li class="mastery-opt-row">
+              <div class="mastery-opt-head">
+                <span class="mastery-opt-name">${esc(bText(opt.name))}</span>
+                ${opt.cluster_amp_pct ? `<span class="mastery-amp-pill">+${opt.cluster_amp_pct}% ${esc(t("Cluster", "Cụm"))}</span>` : ""}
+              </div>
+              <div class="mastery-opt-desc">${esc(bText(opt.desc))}</div>
+            </li>`).join("")}
+          </ul>
+        </article>`;
+      }).join("")}</div>`;
+      wireCardClicks(host, "mastery");
+      return;
+    }
+
+    if (sub === "dao_lineage") {
+      const storiesAll = DAO_LINEAGE.stories || [];
+      const trialsAll = DAO_LINEAGE.trials || [];
+      const summary = DAO_LINEAGE.trial_summary || {};
+
+      const stories = storiesAll.filter(st => {
+        if (state.f1 && st.category !== state.f1) return false;
+        if (state.f2 && st.hook !== state.f2) return false;
+        if (state.f3 !== "" && String(st.min_realm) !== state.f3) return false;
+        return matchesQuery(qNorm, [
+          st.id, st.category,
+          bText(st.category_name), bAlt(st.category_name),
+          bText(st.name), bAlt(st.name),
+          (st.regions || []).join(" "),
+          (st.place_kinds || []).map(formatPlaceKind).join(" "),
+          (st.stages || []).map(s => bText(s.title) + " " + bAlt(s.title) + " " + bText(s.text)).join(" "),
+          (st.ways || []).map(w => w.id + " " + bText(w.name) + " " + bText(w.title)).join(" ")
+        ]);
+      });
+
+      const trials = trialsAll.filter(tr => {
+        if (state.f1 && tr.category !== state.f1) return false;
+        if (state.f2 && tr.hook !== state.f2) return false;
+        if (state.f3 !== "" && String(tr.min_realm) !== state.f3) return false;
+        return matchesQuery(qNorm, [
+          tr.id, tr.way_id, tr.category,
+          bText(tr.way_name), bAlt(tr.way_name),
+          bText(tr.way_title), bAlt(tr.way_title),
+          bText(tr.way_gloss),
+          bText(tr.title), bAlt(tr.title),
+          bText(tr.text), bAlt(tr.text),
+          formatDaoHook(tr.hook),
+          (tr.regions || []).join(" "),
+          (tr.place_kinds || []).map(formatPlaceKind).join(" ")
+        ]);
+      });
+
+      hidePager(S.lang() === "vi"
+        ? `${fmtNum(stories.length)} / ${storiesAll.length} Chuỗi Truyền Thừa · ${fmtNum(trials.length)} / ${trialsAll.length} Khảo Nghiệm Ngộ Đạo`
+        : `${fmtNum(stories.length)} of ${storiesAll.length} Lineage Stories · ${fmtNum(trials.length)} of ${trialsAll.length} Comprehension Trials`);
+
+      const bannerHtml = `
+        <div class="info-banner" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
+          <div>
+            <strong>${esc(t("10 Dao Category Lineage Heritage Stories & 93 Way Comprehension Trials", "10 Chuỗi Truyền Thừa Đại Đạo & 93 Khảo Nghiệm Ngộ Đạo"))}:</strong>
+            ${esc(bText(summary.rewards) || t("Every live Great Way has a bespoke world trial, paired with 10 two-stage Category Lineage Heritage Stories awarding focused Dao Glimpses, +1 Đạo Đồ resonance points, or Dao Slips.", "Mỗi Đại Đạo đều sở hữu một Khảo Nghiệm riêng, song hành cùng 10 Chuỗi Truyền Thừa hai hồi ban thưởng Ngộ Đạo định hướng, +1 điểm Đạo Đồ hoặc Đạo Giản."))}
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <button type="button" class="btn btn-sm" data-jump-tab="items" data-jump-sub="treasures" data-jump-id="dao_slip">${esc(t("Inspect Dao Slips", "Xem Đạo Giản"))} &nearr;</button>
+            <a class="btn btn-sm btn-brass" href="${esc(S.pageUrl("dao/index.html"))}">${esc(t("Đạo Catalogue (93)", "Đạo Lục (93)"))} &nearr;</a>
+          </div>
+        </div>`;
+
+      const storiesHtml = `
+        <div class="section-divider-head">
+          <h3 class="section-divider-title">${esc(t("Dao Category Lineage Heritage Stories", "Chuỗi Truyền Thừa Thập Đại Đạo Hệ"))} (${stories.length}/${storiesAll.length})</h3>
+          <span style="font-size:12px;color:var(--text-muted)">${esc(t("2-stage regional heritage chains · Click any card for full story stages", "Chuỗi 2 hồi theo châu vực · Nhấp thẻ để xem trọn nội dung"))}</span>
+        </div>
+        ${stories.length ? `<div class="codex-grid wide">${stories.map(st => {
+          const sel = state.selectedKind === "lineage_story" && state.selectedId === st.id ? " selected" : "";
+          return `<article class="cx-card grade-frame-3${sel}" data-select-kind="lineage_story" data-select-id="${esc(st.id)}">
+            <div class="cx-head">
+              ${iconBoxHtml("", st.han || "道", "frame-3")}
+              <div class="cx-title-col">
+                <h3 class="cx-title">${esc(bText(st.name))}</h3>
+                ${bAlt(st.name) ? `<div class="cx-subtitle">${esc(bAlt(st.name))}</div>` : ""}
+                <div class="badge-row" style="margin-top:5px">
+                  <span class="badge realm-3">${esc(st.han || "")} ${esc(bText(st.category_name))}</span>
+                  ${realmBadgeHtml(st.min_realm)}+
+                  <span class="badge">${st.way_count} ${esc(t("Ways", "Đại Đạo"))}</span>
+                </div>
+              </div>
+            </div>
+            <div class="lineage-stage-list">
+              ${(st.stages || []).map((stg, idx) => `<div class="lineage-stage-row">
+                <span class="lineage-stage-num">S${idx + 1}</span>
+                <span>${esc(bText(stg.title))}</span>
+              </div>`).join("")}
+            </div>
+            <div style="font-size:11.5px;color:var(--text-muted)">
+              <strong>${esc(t("Regions", "Châu Vực"))}:</strong> ${esc((st.regions || []).join(" · "))}
+              ${(st.place_kinds || []).length ? ` · <strong>${esc(t("Sites", "Địa Thế"))}:</strong> ${esc(st.place_kinds.map(formatPlaceKind).join(", "))}` : ""}
+            </div>
+            <div class="way-chip-row">
+              ${(st.ways || []).slice(0, 6).map(w => `<a class="way-chip-link" href="${esc(S.daoUrl(w.id))}">${esc(bText(w.name))} &nearr;</a>`).join("")}
+              ${(st.ways || []).length > 6 ? `<span class="badge">+${st.ways.length - 6} ${esc(t("more", "khác"))}</span>` : ""}
+            </div>
+          </article>`;
+        }).join("")}</div>` : `<div class="empty-state">${esc(t("No Lineage Heritage Stories match your filters.", "Không tìm thấy chuỗi truyền thừa nào phù hợp."))}</div>`}`;
+
+      const hookSummaryHtml = (summary.by_hook || []).length ? `
+        <div class="hook-summary-strip">
+          <button type="button" class="hook-chip-btn${!state.f2 ? " active" : ""}" data-hook-filter="">
+            ${esc(t("All Hooks", "Tất Cả"))} <strong>${trialsAll.length}</strong>
+          </button>
+          ${(summary.by_hook || []).map(hk => `<button type="button" class="hook-chip-btn${state.f2 === hk.id ? " active" : ""}" data-hook-filter="${esc(hk.id)}">
+            ${esc(bText(hk.label))} <strong>${hk.count}</strong>
+          </button>`).join("")}
+        </div>` : "";
+
+      const trialsHtml = `
+        <div class="section-divider-head">
+          <h3 class="section-divider-title">${esc(t("Way Comprehension Trials", "Khảo Nghiệm Ngộ Đạo Cửu Thập Tam Đại Đạo"))} (${trials.length}/${trialsAll.length})</h3>
+          <span style="font-size:12px;color:var(--text-muted)">${esc(t("1 bespoke trial per Great Way · Links directly to Đạo Catalogue", "Mỗi Đại Đạo một khảo nghiệm riêng · Liên kết thẳng tới Đạo Lục"))}</span>
+        </div>
+        ${hookSummaryHtml}
+        ${trials.length ? `<div class="codex-grid">${trials.map(tr => {
+          const sel = state.selectedKind === "dao_trial" && state.selectedId === tr.id ? " selected" : "";
+          const cat = DAO_CAT_BY_ID[tr.category];
+          return `<article class="cx-card${sel}" data-select-kind="dao_trial" data-select-id="${esc(tr.id)}">
+            <div class="cx-head">
+              ${iconBoxHtml("", cat ? cat.han : "悟")}
+              <div class="cx-title-col">
+                <h3 class="cx-title">${esc(bText(tr.way_name))}${bText(tr.way_title) ? ` · <span style="font-weight:400;color:var(--brass)">${esc(bText(tr.way_title))}</span>` : ""}</h3>
+                <div class="cx-subtitle">${esc(bText(tr.title))}</div>
+                <div class="badge-row" style="margin-top:5px">
+                  ${cat ? `<span class="badge">${esc(bText(cat.name))}</span>` : ""}
+                  <span class="badge realm-1">${esc(formatDaoHook(tr.hook))}</span>
+                  ${realmBadgeHtml(tr.min_realm)}+
+                </div>
+              </div>
+            </div>
+            <div class="cx-excerpt">${esc(bText(tr.excerpt))}</div>
+            <div class="cx-stat-mini">
+              <span>${esc((tr.regions || []).length ? tr.regions.join(" · ") : t("Across Continent", "Khắp Đại Lục"))}</span>
+              <a class="cross-link-subtle" style="margin-left:auto" href="${esc(S.daoUrl(tr.way_id))}">${esc(t("Inspect Way", "Xem Đại Đạo"))} &nearr;</a>
+            </div>
+          </article>`;
+        }).join("")}</div>` : `<div class="empty-state">${esc(t("No Way Comprehension Trials match your filters.", "Không tìm thấy khảo nghiệm nào phù hợp."))}</div>`}`;
+
+      host.innerHTML = bannerHtml + storiesHtml + trialsHtml;
+
+      // Wire mixed card selection (lineage_story + dao_trial)
+      for (const el of host.querySelectorAll("[data-select-id]")) {
+        el.addEventListener("click", (e) => {
+          if (e.target.closest("a, button, .tag-chip")) return;
+          selectItem(el.dataset.selectKind || "dao_trial", el.dataset.selectId, true);
+        });
+      }
+      for (const hb of host.querySelectorAll("[data-hook-filter]")) {
+        hb.addEventListener("click", () => {
+          state.f2 = hb.dataset.hookFilter || "";
+          const sel2 = document.getElementById("flt2");
+          if (sel2) sel2.value = state.f2;
+          renderTabContent();
+        });
+      }
+      for (const jb of host.querySelectorAll("[data-jump-tab]")) {
+        jb.addEventListener("click", (e) => {
+          e.stopPropagation();
+          jumpToCodex(jb.dataset.jumpTab, jb.dataset.jumpId || null, jb.dataset.jumpSub || "");
+        });
+      }
+      return;
+    }
+
     if (sub === "perks") {
       const list = DATA.tabs.progression.perks.filter(p => matchesQuery(qNorm, [p.id, p.name, p.desc]));
       hidePager(`${fmtNum(list.length)} ${t("Destiny Perks (Thiên Mệnh / Cơ Duyên)", "Thiên Mệnh / Cơ Duyên")}`);
@@ -2556,7 +3042,7 @@
     resetFiltersForTab(tab, false);
     if (sub) state.sub = sub;
     state.selectedId = id || null;
-    state.selectedKind = inferKind(tab, state.sub);
+    state.selectedKind = id ? inferKind(tab, state.sub, id) : null;
     syncHash();
     renderAll();
     if (id) {
@@ -2567,16 +3053,20 @@
     }
   }
 
-  function inferKind(tab, sub) {
+  function inferKind(tab, sub, id) {
     if (tab === "arts") return "art";
-    if (tab === "items") return sub === "bases" ? "base" : "item";
+    if (tab === "items") return sub === "bases" ? "base" : (sub === "treasures" ? "treasure" : "item");
     if (tab === "sets") return "set";
     if (tab === "cong_phap") return "cong_phap";
     if (tab === "formations") return sub === "talismans" ? "talisman" : "diagram";
     if (tab === "alchemy") return sub === "herbs" ? "herb" : (sub === "materials" ? "material" : "recipe");
     if (tab === "creatures") return sub === "insects" ? "insect" : "beast";
     if (tab === "traits") return sub === "roots" ? "root" : "trait";
-    if (tab === "progression") return "realm";
+    if (tab === "progression") {
+      if (sub === "masteries") return "mastery";
+      if (sub === "dao_lineage") return (id && LINEAGE_STORY_BY_ID[id]) ? "lineage_story" : "dao_trial";
+      return "realm";
+    }
     if (tab === "glossary") return "glossary";
     return null;
   }
@@ -2610,8 +3100,8 @@
       return;
     }
 
-    const copyBtnHtml = (tabId, itemId) =>
-      `<button type="button" class="btn btn-xs" id="copyDeepLinkBtn" data-copy-url="${esc(window.location.href.split("#")[0] + "#tab=" + encodeURIComponent(tabId) + "&id=" + encodeURIComponent(itemId))}">${esc(t("Copy Link", "Sao chép liên kết"))}</button>`;
+    const copyBtnHtml = (tabId, itemId, subId) =>
+      `<button type="button" class="btn btn-xs" id="copyDeepLinkBtn" data-copy-url="${esc(window.location.href.split("#")[0] + "#tab=" + encodeURIComponent(tabId) + (subId ? "&sub=" + encodeURIComponent(subId) : "") + "&id=" + encodeURIComponent(itemId))}">${esc(t("Copy Link", "Sao chép liên kết"))}</button>`;
 
     if (kind === "art") {
       const a = ART_BY_ID[id];
@@ -3145,6 +3635,149 @@
         ${bText(tm.body) ? `<div class="lore-block"><h4>${esc(t("Detailed Explanation", "Giải Thích Chi Tiết"))}</h4><p>${renderWikiProse(bText(tm.body))}</p></div>` : ""}
         ${tm.en_rich ? `<div class="meta-grid"><div class="meta-item full"><span class="meta-k">${esc(t("Rich EN Format", "Dạng Hiển Thị Chuẩn"))}</span><span class="meta-v">${esc(tm.en_rich)}</span></div>${tm.context_notes ? `<div class="meta-item full"><span class="meta-k">${esc(t("Context Notes", "Ghi Chú Ngữ Cảnh"))}</span><span class="meta-v">${esc(tm.context_notes)}</span></div>` : ""}</div>` : ""}
       `;
+    } else if (kind === "treasure") {
+      const tr = TREASURE_BY_ID[id];
+      if (!tr) return;
+      const mechText = bText(tr.mechanics) || formatPillEffect(tr.effect);
+      const isSlip = tr.id === "dao_slip";
+      const isSeal = tr.id === "dao_an";
+      host.innerHTML = `
+        <div class="dossier-head">
+          ${iconBoxHtml(tr.icon, treasureGlyph(tr.id), "lg frame-4")}
+          <div class="cx-title-col">
+            <h2 class="dossier-title">${esc(bText(tr.name))}</h2>
+            ${bAlt(tr.name) ? `<div class="dossier-sub">${esc(bAlt(tr.name))}</div>` : ""}
+            <div class="badge-row" style="margin:6px 0 0">
+              <span class="badge grade-4">${esc(t("World Treasure", "Thiên Địa Kỳ Bảo"))}</span>
+              <span class="badge">${esc(t("Rarity", "Phẩm"))} ${tr.rarity}</span>
+              <span class="badge">${fmtNum(tr.base_value)} LT</span>
+            </div>
+            <div class="dossier-actions">${copyBtnHtml("items", tr.id, "treasures")}</div>
+          </div>
+        </div>
+        <div class="lore-block" style="margin-bottom:10px"><h4>${esc(t("Description", "Mô Tả"))}</h4><p>${esc(bText(tr.desc))}</p></div>
+        <div class="effect-box">
+          <div class="effect-box-head"><span class="effect-box-title">${esc(t("Usage & Mechanics", "Cơ Chế Sử Dụng"))}</span></div>
+          <p class="effect-box-rule">${esc(mechText)}</p>
+        </div>
+        ${bText(tr.sources) ? `<div class="section-card"><h4 class="section-title">${esc(t("Acquisition Sources", "Nguồn Nhận Được"))}</h4><p style="margin:0;font-size:12.5px;color:var(--text)">${esc(bText(tr.sources))}</p></div>` : ""}
+        <div class="section-card">
+          <h4 class="section-title">${esc(t("Related Compendium Pages", "Liên Kết Liên Quan"))}</h4>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            ${isSlip ? `<button type="button" class="jump-link" data-jump-tab="progression" data-jump-sub="dao_lineage">${esc(t("10 Lineage Stories & 93 Trials", "10 Truyền Thừa & 93 Khảo Nghiệm"))} &nearr;</button>
+              <a class="cross-link" href="${esc(S.pageUrl("dao/index.html"))}">${esc(t("Đạo Catalogue (93 Ways)", "Đạo Lục (93 Đại Đạo)"))} &nearr;</a>
+              <a class="cross-link" href="${esc(S.daoDoUrl())}">${esc(t("Đạo Đồ Skill Tree", "Bản Đồ Đạo Đồ"))} &nearr;</a>` : ""}
+            ${isSeal ? `<a class="cross-link" href="${esc(S.daoDoUrl())}">${esc(t("Explore Hidden Clusters on Đạo Đồ", "Xem Cụm Đạo Ấn Trên Đạo Đồ"))} &nearr;</a>` : ""}
+            ${!isSlip && !isSeal ? `<button type="button" class="jump-link" data-jump-tab="traits" data-jump-sub="roots">${esc(t("Spiritual Roots Reference", "Hệ Thống Linh Căn"))} &nearr;</button>` : ""}
+          </div>
+        </div>
+      `;
+    } else if (kind === "mastery") {
+      const g = MASTERY_BY_ID[id];
+      if (!g) return;
+      host.innerHTML = `
+        <div class="dossier-head">
+          <div class="cx-icon lg" style="border-color:${esc(g.accent || "var(--brass)")}">
+            <span class="cx-icon-glyph" style="color:${esc(g.accent || "var(--brass)")}">精</span>
+          </div>
+          <div class="cx-title-col">
+            <h2 class="dossier-title">${esc(bText(g.name))}</h2>
+            ${bAlt(g.name) ? `<div class="dossier-sub">${esc(bAlt(g.name))}</div>` : ""}
+            <div class="badge-row" style="margin:6px 0 0">
+              <span class="badge realm-2">${esc(t("Cluster Mastery", "Tinh Thông Cụm Đạo"))}</span>
+              <span class="badge">${(g.options || []).length} ${esc(t("Choices", "Lựa Chọn"))}</span>
+            </div>
+            <div class="dossier-actions">
+              <a class="btn btn-xs btn-brass" href="${esc(S.daoDoUrl())}">${esc(t("Plan on Đạo Đồ", "Phối Điểm Đạo Đồ"))} &nearr;</a>
+              ${copyBtnHtml("progression", g.id, "masteries")}
+            </div>
+          </div>
+        </div>
+        <div class="section-card">
+          <h4 class="section-title">${esc(t("5 Signature Mastery Choices", "5 Lựa Chọn Tinh Thông Đặc Trưng"))}</h4>
+          ${(g.options || []).map(opt => `<div class="effect-box">
+            <div class="effect-box-head">
+              <span class="effect-box-title">${esc(bText(opt.name))}</span>
+              ${opt.cluster_amp_pct ? `<span class="mastery-amp-pill">+${opt.cluster_amp_pct}% ${esc(t("Cluster Amp", "Khuếch Đại Cụm"))}</span>` : ""}
+            </div>
+            ${bAlt(opt.name) ? `<div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">${esc(bAlt(opt.name))}</div>` : ""}
+            <p class="effect-box-rule" style="margin-bottom:${(opt.mods || []).length ? "6px" : "0"}">${esc(bText(opt.desc))}</p>
+            ${(opt.mods || []).length ? `<ul class="mod-list">${opt.mods.map(formatModRowHtml).join("")}</ul>` : ""}
+          </div>`).join("")}
+        </div>
+      `;
+    } else if (kind === "lineage_story") {
+      const st = LINEAGE_STORY_BY_ID[id];
+      if (!st) return;
+      host.innerHTML = `
+        <div class="dossier-head">
+          ${iconBoxHtml("", st.han || "道", "lg frame-3")}
+          <div class="cx-title-col">
+            <h2 class="dossier-title">${esc(bText(st.name))}</h2>
+            ${bAlt(st.name) ? `<div class="dossier-sub">${esc(bAlt(st.name))}</div>` : ""}
+            <div class="badge-row" style="margin:6px 0 0">
+              <span class="badge realm-3">${esc(st.han || "")} ${esc(bText(st.category_name))}</span>
+              ${realmBadgeHtml(st.min_realm)}+
+              <span class="badge">${esc(formatDaoHook(st.hook))}</span>
+            </div>
+            <div class="dossier-actions">${copyBtnHtml("progression", st.id, "dao_lineage")}</div>
+          </div>
+        </div>
+        <div class="meta-grid">
+          <div class="meta-item"><span class="meta-k">${esc(t("Regions", "Châu Vực"))}</span><span class="meta-v">${esc((st.regions || []).join(" · ") || "—")}</span></div>
+          <div class="meta-item"><span class="meta-k">${esc(t("Site Types", "Loại Địa Điểm"))}</span><span class="meta-v">${esc((st.place_kinds || []).map(formatPlaceKind).join(", ") || "—")}</span></div>
+        </div>
+        <div class="effect-box">
+          <div class="effect-box-head"><span class="effect-box-title">${esc(t("Completion Rewards", "Phần Thưởng Hoàn Thành"))}</span></div>
+          <p class="effect-box-rule">${esc(bText(st.rewards))}</p>
+        </div>
+        ${(st.stages || []).map((stg, idx) => `<div class="lore-block" style="margin-bottom:10px">
+          <h4>${esc(t("Stage", "Hồi"))} ${idx + 1}: ${esc(bText(stg.title))}</h4>
+          <p>${esc(bText(stg.text))}</p>
+        </div>`).join("")}
+        <div class="section-card">
+          <h4 class="section-title">${esc(t("Lineage Great Ways", "Các Đại Đạo Thuộc Hệ"))} (${st.way_count})</h4>
+          <div class="way-chip-row">
+            ${(st.ways || []).map(w => `<a class="way-chip-link" href="${esc(S.daoUrl(w.id))}">${esc(bText(w.name))}${bText(w.title) ? ` · ${esc(bText(w.title))}` : ""} &nearr;</a>`).join("")}
+          </div>
+        </div>
+      `;
+    } else if (kind === "dao_trial") {
+      const tr = DAO_TRIAL_BY_ID[id];
+      if (!tr) return;
+      const cat = DAO_CAT_BY_ID[tr.category];
+      host.innerHTML = `
+        <div class="dossier-head">
+          ${iconBoxHtml("", cat ? cat.han : "悟", "lg frame-3")}
+          <div class="cx-title-col">
+            <h2 class="dossier-title">${esc(bText(tr.title))}</h2>
+            ${bAlt(tr.title) ? `<div class="dossier-sub">${esc(bAlt(tr.title))}</div>` : ""}
+            <div class="badge-row" style="margin:6px 0 0">
+              ${cat ? `<span class="badge realm-3">${esc(cat.han)} ${esc(bText(cat.name))}</span>` : ""}
+              <span class="badge realm-1">${esc(formatDaoHook(tr.hook))}</span>
+              ${realmBadgeHtml(tr.min_realm)}+
+            </div>
+            <div class="dossier-actions">
+              <a class="btn btn-xs btn-brass" href="${esc(S.daoUrl(tr.way_id))}">${esc(t("Inspect Way on Đạo Catalogue", "Xem Đại Đạo Trên Đạo Lục"))} &nearr;</a>
+              ${copyBtnHtml("progression", tr.id, "dao_lineage")}
+            </div>
+          </div>
+        </div>
+        <div class="meta-grid">
+          <div class="meta-item"><span class="meta-k">${esc(t("Linked Great Way", "Đại Đạo Liên Kết"))}</span><span class="meta-v"><a class="cross-link" href="${esc(S.daoUrl(tr.way_id))}">${esc(bText(tr.way_name))}${bText(tr.way_title) ? ` (${esc(bText(tr.way_title))})` : ""} &nearr;</a></span></div>
+          <div class="meta-item"><span class="meta-k">${esc(t("Trigger Hook", "Dịp Kích Hoạt"))}</span><span class="meta-v">${esc(formatDaoHook(tr.hook))}</span></div>
+          <div class="meta-item"><span class="meta-k">${esc(t("Regions", "Châu Vực"))}</span><span class="meta-v">${esc((tr.regions || []).length ? tr.regions.join(" · ") : t("Across Continent", "Khắp Đại Lục"))}</span></div>
+          <div class="meta-item"><span class="meta-k">${esc(t("Site Types", "Địa Thế"))}</span><span class="meta-v">${esc((tr.place_kinds || []).map(formatPlaceKind).join(", ") || "—")}</span></div>
+        </div>
+        <div class="lore-block" style="margin-bottom:10px">
+          <h4>${esc(t("Trial Encounter", "Kỳ Ngộ Khảo Nghiệm"))}</h4>
+          <p>${esc(bText(tr.text))}</p>
+        </div>
+        <div class="effect-box">
+          <div class="effect-box-head"><span class="effect-box-title">${esc(t("Trial Outcomes", "Phần Thưởng Khảo Nghiệm"))}</span></div>
+          <p class="effect-box-rule">${esc(bText(DAO_LINEAGE.trial_summary && DAO_LINEAGE.trial_summary.rewards) || t("Way-focused Dao Glimpse, +1 Đạo Đồ resonance point, or a Way-inscribed Dao Slip.", "Ngộ Đạo định hướng, +1 điểm Đạo Đồ, hoặc Đạo Giản khắc Đại Đạo này."))}</p>
+        </div>
+      `;
     }
 
     // Wire interactive buttons inside dossier
@@ -3153,7 +3786,7 @@
       copyBtn.addEventListener("click", () => S.copyText(copyBtn.dataset.copyUrl, copyBtn));
     }
     for (const jb of host.querySelectorAll("[data-jump-tab]")) {
-      jb.addEventListener("click", () => jumpToCodex(jb.dataset.jumpTab, jb.dataset.jumpId));
+      jb.addEventListener("click", () => jumpToCodex(jb.dataset.jumpTab, jb.dataset.jumpId || null, jb.dataset.jumpSub || ""));
     }
     for (const tg of host.querySelectorAll("[data-tag-jump]")) {
       tg.addEventListener("click", () => {
@@ -3179,6 +3812,7 @@
 
   function syncHash() {
     const params = { tab: state.tab };
+    if (state.sub && state.sub !== DEFAULT_SUB[state.tab]) params.sub = state.sub;
     if (state.selectedId) params.id = state.selectedId;
     S.setHashParams(params);
   }
@@ -3192,8 +3826,9 @@
     if (hp.sub) state.sub = hp.sub;
     if (hp.id) {
       // Detect right subtab if deep-linking into sub-collections
-      if (state.tab === "items" && !ITEM_BY_ID[hp.id] && BASE_BY_ID[hp.id]) {
-        state.sub = "bases";
+      if (state.tab === "items" && !ITEM_BY_ID[hp.id]) {
+        if (BASE_BY_ID[hp.id]) state.sub = "bases";
+        else if (TREASURE_BY_ID[hp.id]) state.sub = "treasures";
       } else if (state.tab === "traits" && !TRAIT_BY_ID[hp.id] && ROOT_BY_ID[hp.id]) {
         state.sub = "roots";
       } else if (state.tab === "formations" && !DIAGRAM_BY_ID[hp.id] && DATA.tabs.formations.talismans.some(x => x.id === hp.id)) {
@@ -3203,9 +3838,12 @@
         else if (MAT_BY_ID[hp.id]) state.sub = "materials";
       } else if (state.tab === "creatures" && DATA.tabs.creatures.insects.some(x => x.id === hp.id)) {
         state.sub = "insects";
+      } else if (state.tab === "progression") {
+        if (MASTERY_BY_ID[hp.id]) state.sub = "masteries";
+        else if (LINEAGE_STORY_BY_ID[hp.id] || DAO_TRIAL_BY_ID[hp.id]) state.sub = "dao_lineage";
       }
       state.selectedId = hp.id;
-      state.selectedKind = inferKind(state.tab, state.sub);
+      state.selectedKind = inferKind(state.tab, state.sub, hp.id);
       ensureSelectedPageVisible();
     }
   }
@@ -3214,8 +3852,8 @@
     const c = DATA.counts;
     document.getElementById("pageHeading").textContent = t("Game Codex", "Bách Khoa Toàn Thư");
     document.getElementById("headerMeta").textContent = S.lang() === "vi"
-      ? `${fmtNum(c.arts)} chiêu thức · ${fmtNum(c.items)} pháp bảo · ${fmtNum(c.sets)} bộ · ${fmtNum(c.cong_phap)} công pháp · ${fmtNum(c.diagrams)} trận đồ · ${fmtNum(c.traits)} đặc tính · ${fmtNum(c.glossary)} thuật ngữ`
-      : `${fmtNum(c.arts)} arts · ${fmtNum(c.items)} artifacts · ${fmtNum(c.sets)} sets · ${fmtNum(c.cong_phap)} công pháp · ${fmtNum(c.diagrams)} diagrams · ${fmtNum(c.traits)} traits · ${fmtNum(c.glossary)} glossary`;
+      ? `${fmtNum(c.arts)} chiêu thức · ${fmtNum(c.items)} pháp bảo · ${fmtNum(c.sets)} bộ · ${fmtNum(c.cong_phap)} công pháp · ${fmtNum(c.diagrams)} trận đồ · ${fmtNum(c.masteries || 0)} tinh thông · ${fmtNum(c.dao_trials || 0)} khảo nghiệm · ${fmtNum(c.glossary)} thuật ngữ`
+      : `${fmtNum(c.arts)} arts · ${fmtNum(c.items)} artifacts · ${fmtNum(c.sets)} sets · ${fmtNum(c.cong_phap)} công pháp · ${fmtNum(c.diagrams)} diagrams · ${fmtNum(c.masteries || 0)} masteries · ${fmtNum(c.dao_trials || 0)} trials · ${fmtNum(c.glossary)} glossary`;
     document.getElementById("btnViewGrid").textContent = t("Cards", "Thẻ");
     document.getElementById("btnViewTable").textContent = t("Table", "Bảng");
     document.getElementById("btnPrev").innerHTML = `&larr; ${esc(t("Prev", "Trước"))}`;
@@ -3237,7 +3875,7 @@
     if (sb) document.documentElement.style.setProperty("--subbar-height", sb.offsetHeight + "px");
   }
 
-  // Register Codex-only records (arts, diagrams, glossary) into Ctrl+K search modal
+  // Register Codex-only records (arts, treasures, diagrams, masteries, lineage stories, glossary) into Ctrl+K search modal
   const extraSearch = [];
   for (const a of DATA.tabs.arts) {
     extraSearch.push({
@@ -3248,6 +3886,15 @@
       u: `codex/index.html#tab=arts&id=${a.id}`
     });
   }
+  for (const tr of (DATA.tabs.items.treasures || [])) {
+    extraSearch.push({
+      k: "item", id: tr.id,
+      n: typeof tr.name === "object" ? tr.name.en : tr.name,
+      nv: typeof tr.name === "object" ? tr.name.vi : tr.name,
+      s: "World Treasure", sv: "Thiên Địa Kỳ Bảo",
+      u: `codex/index.html#tab=items&sub=treasures&id=${tr.id}`
+    });
+  }
   for (const d of DATA.tabs.formations.diagrams) {
     extraSearch.push({
       k: "item", id: d.id,
@@ -3255,6 +3902,24 @@
       nv: typeof d.name === "object" ? d.name.vi : d.name,
       s: "Formation Diagram", sv: "Chiến Trận Đồ",
       u: `codex/index.html#tab=formations&id=${d.id}`
+    });
+  }
+  for (const m of (DATA.tabs.progression.masteries || [])) {
+    extraSearch.push({
+      k: "keystone", id: m.id,
+      n: typeof m.name === "object" ? m.name.en : m.name,
+      nv: typeof m.name === "object" ? m.name.vi : m.name,
+      s: "Cluster Mastery (5 choices)", sv: "Tinh Thông Cụm Đạo (5 lựa chọn)",
+      u: `codex/index.html#tab=progression&sub=masteries&id=${m.id}`
+    });
+  }
+  for (const st of (DAO_LINEAGE.stories || [])) {
+    extraSearch.push({
+      k: "event", id: st.id,
+      n: typeof st.name === "object" ? st.name.en : st.name,
+      nv: typeof st.name === "object" ? st.name.vi : st.name,
+      s: "Dao Lineage Heritage Story", sv: "Truyền Thừa Đại Đạo",
+      u: `codex/index.html#tab=progression&sub=dao_lineage&id=${st.id}`
     });
   }
   for (const tm of DATA.tabs.glossary.terms) {

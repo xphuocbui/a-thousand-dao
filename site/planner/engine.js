@@ -35,6 +35,7 @@
   ]);
 
   let _wasmBenchmarkBackend = null;
+  let _wasmBenchmarkBackendName = "";
 
   function clamp(v, lo, hi) {
     return v < lo ? lo : (v > hi ? hi : v);
@@ -216,6 +217,69 @@
       capByNid.set(cap.nid, cap);
     }
 
+    // Cluster Masteries index (19 groups, 863 non-keystone clusters, budgetByRealm [0,1,2,4,8])
+    const ddMastRaw = DD.masteries || {};
+    const ddMastBudget = Array.isArray(ddMastRaw.budgetByRealm) && ddMastRaw.budgetByRealm.length
+      ? ddMastRaw.budgetByRealm.map(Number)
+      : [0, 1, 2, 4, 8];
+    const ddMastGroups = Array.isArray(ddMastRaw.groups) ? ddMastRaw.groups : [];
+    const ddMastGroupById = new Map();
+    const ddMastOptionById = new Map();
+    for (let gi = 0; gi < ddMastGroups.length; gi++) {
+      const grp = ddMastGroups[gi];
+      if (!grp || !grp.id) continue;
+      ddMastGroupById.set(grp.id, grp);
+      const opts = Array.isArray(grp.options) ? grp.options : [];
+      for (let oi = 0; oi < opts.length; oi++) {
+        const opt = opts[oi];
+        if (opt && opt.id) {
+          ddMastOptionById.set(opt.id, { groupIdx: gi, optIdx: oi, group: grp, opt });
+        }
+      }
+    }
+    const ddMetaObj = DD.meta || {};
+    const ddMastClusters = [];
+    const ddMastClusterById = new Map();
+    for (const rawCl of (Array.isArray(ddMastRaw.clusters) ? ddMastRaw.clusters : [])) {
+      if (!rawCl || rawCl.id == null) continue;
+      const cid = Number(rawCl.id);
+      const grp = ddMastGroups[rawCl.groupIdx] || null;
+      const notableIds = Array.isArray(rawCl.notableIds) ? rawCl.notableIds.map(Number) : [];
+      const nodeIds = Array.isArray(rawCl.nodeIds) ? rawCl.nodeIds.map(Number) : [];
+      const notableIdxs = [];
+      for (const nid of notableIds) {
+        const ni = ddIdxByNid.get(nid);
+        if (ni != null) notableIdxs.push(ni);
+      }
+      const nodeIdxs = [];
+      for (const nid of nodeIds) {
+        const ni = ddIdxByNid.get(nid);
+        if (ni != null) nodeIdxs.push(ni);
+      }
+      let firstNotableName = "";
+      for (const ni of notableIdxs) {
+        const mn = ddMetaObj[String(ni)] && ddMetaObj[String(ni)].n;
+        if (mn) {
+          firstNotableName = mn;
+          break;
+        }
+      }
+      const clObj = {
+        id: cid,
+        groupIdx: Number(rawCl.groupIdx),
+        cx: Number(rawCl.cx || 0),
+        cy: Number(rawCl.cy || 0),
+        notableIds,
+        nodeIds,
+        notableIdxs,
+        nodeIdxs,
+        group: grp,
+        label: firstNotableName || (grp ? grp.en : `Cluster #${cid}`)
+      };
+      ddMastClusters.push(clObj);
+      ddMastClusterById.set(cid, clObj);
+    }
+
     return {
       P,
       C,
@@ -263,14 +327,22 @@
         scopes: DD.scopes || [],
         grants: DD.grants || [],
         effects: DD.effects || [],
-        meta: DD.meta || {},
+        meta: ddMetaObj,
         rules: DD.rules || {},
         realms: DD.realms || [],
         capabilities: DD.capabilities || [],
         capByNid,
         keystoneIdxs: ddKeystoneIdxs,
         capIdxs: ddCapIdxs,
-        notableIdxs: ddNotableIdxs
+        notableIdxs: ddNotableIdxs,
+        masteries: {
+          budgetByRealm: ddMastBudget,
+          groups: ddMastGroups,
+          groupById: ddMastGroupById,
+          optionById: ddMastOptionById,
+          clusters: ddMastClusters,
+          clusterById: ddMastClusterById
+        }
       }
     };
   }
@@ -400,6 +472,114 @@
   }
 
   /* ========================================================================
+   * 2b. Đạo Đồ Cluster Mastery Helpers (wire-compatible with site/dao-do/index.html)
+   * ======================================================================== */
+  function getMasteryBudget(realmIdx, freeform, catalog) {
+    if (freeform) return Infinity;
+    const arr = (catalog && catalog.daoDo && catalog.daoDo.masteries && catalog.daoDo.masteries.budgetByRealm)
+      || [0, 1, 2, 4, 8];
+    const r = clamp(Number.isFinite(Number(realmIdx)) ? Math.round(Number(realmIdx)) : 0, 0, arr.length - 1);
+    return Number(arr[r] || 0);
+  }
+
+  function getUnlockedClusters(allocatedIdxs, catalog) {
+    const mast = catalog && catalog.daoDo && catalog.daoDo.masteries;
+    if (!mast || !Array.isArray(mast.clusters)) return [];
+    const allocSet = allocatedIdxs instanceof Set ? allocatedIdxs : new Set(allocatedIdxs || []);
+    if (!allocSet.size) return [];
+    const out = [];
+    for (const cl of mast.clusters) {
+      if (!cl.group) continue;
+      for (let i = 0; i < cl.notableIdxs.length; i++) {
+        if (allocSet.has(cl.notableIdxs[i])) {
+          out.push(cl);
+          break;
+        }
+      }
+    }
+    return out;
+  }
+
+  function normalizeDaoDoMasteries(rawMap, catalog) {
+    const out = {};
+    if (!rawMap || typeof rawMap !== "object") return out;
+    const mast = catalog && catalog.daoDo && catalog.daoDo.masteries;
+    const clusterById = mast ? mast.clusterById : null;
+    const optionById = mast ? mast.optionById : null;
+    const entries = Object.entries(rawMap).sort((a, b) => Number(a[0]) - Number(b[0]));
+    for (const [rawCid, rawVal] of entries) {
+      const cid = parseInt(rawCid, 10);
+      if (!Number.isInteger(cid) || cid < 0) continue;
+      let optIdx = -1;
+      if (typeof rawVal === "number" && Number.isInteger(rawVal)) {
+        optIdx = rawVal;
+      } else if (typeof rawVal === "string") {
+        const trimmed = rawVal.trim();
+        if (/^\d+$/.test(trimmed)) {
+          optIdx = parseInt(trimmed, 10);
+        } else if (optionById && optionById.has(trimmed)) {
+          const hit = optionById.get(trimmed);
+          const cl = clusterById ? clusterById.get(cid) : null;
+          if (!cl || !cl.group || cl.group.id === hit.group.id) {
+            optIdx = hit.optIdx;
+          }
+        }
+      }
+      if (optIdx < 0) continue;
+      if (clusterById) {
+        const cl = clusterById.get(cid);
+        if (!cl || !cl.group || optIdx >= (cl.group.options || []).length) continue;
+      }
+      out[String(cid)] = optIdx;
+    }
+    return out;
+  }
+
+  function encodeDaoDoMasteries(masteries) {
+    if (!masteries || typeof masteries !== "object") return "";
+    const pairs = [];
+    for (const [k, v] of Object.entries(masteries)) {
+      const cid = parseInt(k, 10);
+      const optIdx = parseInt(v, 10);
+      if (Number.isInteger(cid) && cid >= 0 && Number.isInteger(optIdx) && optIdx >= 0) {
+        pairs.push([cid, optIdx]);
+      }
+    }
+    if (!pairs.length) return "";
+    pairs.sort((a, b) => a[0] - b[0]);
+    return pairs.map(([cid, optIdx]) => `${cid}:${optIdx}`).join(",");
+  }
+
+  function decodeDaoDoMasteries(str, allocatedIdxs, catalog) {
+    const out = {};
+    if (!str || typeof str !== "string") return out;
+    const mast = catalog && catalog.daoDo && catalog.daoDo.masteries;
+    if (!mast) return out;
+    const checkUnlock = allocatedIdxs != null;
+    const unlockedSet = checkUnlock
+      ? new Set(getUnlockedClusters(allocatedIdxs, catalog).map((c) => c.id))
+      : null;
+    const seenOptIds = new Set();
+    for (const token of str.split(",")) {
+      const t = token.trim();
+      if (!t) continue;
+      const sep = t.indexOf(":");
+      if (sep <= 0) continue;
+      const cid = parseInt(t.slice(0, sep), 10);
+      const optIdx = parseInt(t.slice(sep + 1), 10);
+      const cl = mast.clusterById.get(cid);
+      if (!cl || !cl.group) continue;
+      if (!Number.isInteger(optIdx) || optIdx < 0 || optIdx >= cl.group.options.length) continue;
+      if (checkUnlock && !unlockedSet.has(cid)) continue;
+      const opt = cl.group.options[optIdx];
+      if (!opt || seenOptIds.has(opt.id)) continue;
+      seenOptIds.add(opt.id);
+      out[String(cid)] = optIdx;
+    }
+    return out;
+  }
+
+  /* ========================================================================
    * 3. Default Build & Preset Hydration (Cast, Đạo Way, Tree, Share Code)
    * ======================================================================== */
   function createDefaultBuild(catalog) {
@@ -464,6 +644,7 @@
         startKey: st ? st.key : "kim",
         allocated: defaultAlloc
       },
+      daoDoMasteries: {},
       daoWays: [{ id: "kiem", nodes: defaultWayNodes }],
       config: {
         targetKind: "baseline",
@@ -484,7 +665,8 @@
         targetExposed: false,
         stance: "composed",
         elementResonance: false,
-        formationSituation: "laid"
+        formationSituation: "laid",
+        freeformMasteries: false
       }
     };
   }
@@ -510,6 +692,8 @@
     b.talismans = Array.isArray(raw.talismans) ? raw.talismans.slice() : [];
     b.companions = Object.assign({ beast: null, insect: null }, raw.companions || {});
     b.daoDo = Object.assign({ startKey: "kim", allocated: [] }, raw.daoDo || {});
+    const rawMasteries = raw.daoDoMasteries || (raw.daoDo && raw.daoDo.masteries) || {};
+    b.daoDoMasteries = normalizeDaoDoMasteries(rawMasteries, catalog);
     b.daoWays = Array.isArray(raw.daoWays) ? raw.daoWays.map((w) => ({ id: String(w.id), nodes: Array.isArray(w.nodes) ? w.nodes.slice() : [0], facet: w.facet || "" })) : [];
     b.config = Object.assign({}, def.config, raw.config || {});
     b.config.customTarget = Object.assign({}, def.config.customTarget, (raw.config && raw.config.customTarget) || {});
@@ -642,6 +826,7 @@
         talismans: [],
         companions: { beast: null, insect: null },
         daoDo,
+        daoDoMasteries: preset.ms || {},
         daoWays,
         config: {
           targetKind: "baseline",
@@ -740,6 +925,7 @@
     const stKey = Object.keys(els)[0];
     const stObj = catalog.daoDo.startByKey.get(stKey) || catalog.daoDo.starts[0];
     b.daoDo = { startKey: stObj ? stObj.key : "kim", allocated: stObj ? [stObj.idx] : [] };
+    b.daoDoMasteries = {};
     b.daoWays = [{ id: wayId, nodes: pickWayNodesByBudget(wdef, 18, ""), facet: "" }];
     // Slot Way's arts if any
     if (Array.isArray(wdef.arts) && wdef.arts.length) {
@@ -770,6 +956,7 @@
       tl: build.talismans && build.talismans.length ? build.talismans : undefined,
       cp: (build.companions && (build.companions.beast || build.companions.insect)) ? build.companions : undefined,
       dd: build.daoDo,
+      ms: build.daoDoMasteries && Object.keys(build.daoDoMasteries).length ? build.daoDoMasteries : undefined,
       dw: build.daoWays,
       cf: build.config
     };
@@ -809,6 +996,7 @@
           talismans: obj.tl || [],
           companions: obj.cp || { beast: null, insect: null },
           daoDo: obj.dd || { startKey: "kim", allocated: [] },
+          daoDoMasteries: obj.ms || {},
           daoWays: obj.dw || [],
           config: obj.cf || {}
         },
@@ -941,7 +1129,7 @@
       return Math.max(0.0, 1.0 + total(stat) / 100.0);
     }
 
-    function registerEffect(rawName, source, fallbackRule) {
+    function registerEffect(rawName, source, fallbackRule, origin) {
       const short = shortEffectName(rawName);
       if (!short || seenEffectNames.has(short)) return;
       seenEffectNames.add(short);
@@ -950,6 +1138,7 @@
         name: rawName,
         short,
         source,
+        origin: origin || "",
         rule: (fxDef && fxDef.rule) || fallbackRule || "",
         conditional: Boolean(fxDef && fxDef.conditional),
         notRun: Boolean(fxDef && fxDef.not_run),
@@ -1109,8 +1298,85 @@
       if (typeof mInfo.e === "number" && ddEffects[mInfo.e]) {
         const efObj = ddEffects[mInfo.e];
         const efKey = efObj.k || efObj.en || nodeLabel;
-        registerEffect(efKey, kind === catalog.daoDo.kindKs ? "Đạo Đồ Keystone" : "Đạo Đồ Crown", efObj.rule || "");
+        registerEffect(efKey, kind === catalog.daoDo.kindKs ? "Đạo Đồ Keystone" : "Đạo Đồ Crown", efObj.rule || "", "tree");
       }
+    }
+
+    // Pass 2b: Đạo Đồ Cluster Masteries (exact DaoDoMastery parity: direct mods + effect + cluster_amp_pct)
+    const mastCatalog = catalog.daoDo.masteries || { budgetByRealm: [0, 1, 2, 4, 8], groups: [], clusters: [], clusterById: new Map() };
+    const unlockedClusters = getUnlockedClusters(ddAllocSet, catalog);
+    const unlockedClusterSet = new Set(unlockedClusters.map((c) => c.id));
+    const masteryBudget = getMasteryBudget(realmIdx, Boolean(build.config && build.config.freeformMasteries), catalog);
+    const activeMasteries = [];
+    const seenMasteryOptIds = new Set();
+    const rawMasteryEntries = Object.entries(build.daoDoMasteries || {}).sort((a, b) => Number(a[0]) - Number(b[0]));
+
+    for (const [rawCid, rawOptIdx] of rawMasteryEntries) {
+      if (activeMasteries.length >= masteryBudget) break;
+      const cid = parseInt(rawCid, 10);
+      const optIdx = parseInt(rawOptIdx, 10);
+      if (!Number.isInteger(cid) || !unlockedClusterSet.has(cid)) continue;
+      const cl = mastCatalog.clusterById.get(cid);
+      if (!cl || !cl.group || !Array.isArray(cl.group.options)) continue;
+      if (!Number.isInteger(optIdx) || optIdx < 0 || optIdx >= cl.group.options.length) continue;
+      const opt = cl.group.options[optIdx];
+      if (!opt || seenMasteryOptIds.has(opt.id)) continue;
+      seenMasteryOptIds.add(opt.id);
+
+      const mSrc = `Đạo Đồ Mastery: ${opt.en || opt.id}`;
+      for (const mod of (opt.mods || [])) {
+        const stInfo = ddStats[mod[0]];
+        if (!stInfo) continue;
+        const stKey = stInfo[0];
+        const val = Number(mod[1]);
+        const sc = (mod[2] || [])
+          .map((si) => {
+            const sv = ddScopes[si];
+            return Array.isArray(sv) ? String(sv[0]) : (sv != null ? String(sv) : "");
+          })
+          .filter(Boolean);
+        addMod(mSrc, stKey, val, "tree", sc);
+      }
+
+      if (opt.effect) {
+        registerEffect(opt.effect, "Đạo Đồ Mastery", opt.desc_en || "", "mastery");
+      }
+
+      const ampPct = Number(opt.amp || opt.cluster_amp_pct || 0);
+      if (ampPct !== 0) {
+        const ampFactor = ampPct / 100.0;
+        for (const ni of cl.nodeIdxs) {
+          if (!ddAllocSet.has(ni)) continue;
+          const nd = ddNodes[ni];
+          if (!nd) continue;
+          const payload = nd[9];
+          if (!Array.isArray(payload)) continue;
+          const scale = treeNodeScale(nd[4]);
+          for (const mod of payload) {
+            const stInfo = ddStats[mod[0]];
+            if (!stInfo) continue;
+            const stKey = stInfo[0];
+            const val = Number(mod[1]) * scale * ampFactor;
+            const sc = (mod[2] || [])
+              .map((si) => {
+                const sv = ddScopes[si];
+                return Array.isArray(sv) ? String(sv[0]) : (sv != null ? String(sv) : "");
+              })
+              .filter(Boolean);
+            addMod(mSrc, stKey, val, "tree", sc);
+          }
+        }
+      }
+
+      activeMasteries.push({
+        cid,
+        optIdx,
+        groupId: cl.group.id,
+        optId: opt.id,
+        amp: ampPct,
+        opt,
+        cl
+      });
     }
 
     // Capabilities stat lines (StatSheet._add_capability_mods)
@@ -1150,7 +1416,7 @@
           if (Array.isArray(efTuple)) {
             const efShort = String(efTuple[0] || nodeName);
             const efRule = efTuple[2] || "";
-            registerEffect(efShort, `Đạo Way: ${wdef.name}`, efRule);
+            registerEffect(efShort, `Đạo Way: ${wdef.name}`, efRule, "way");
           }
         }
       }
@@ -1307,7 +1573,7 @@
         const uLyr = typeof ef === "object" ? (ef.unlock_layer || 1) : 1;
         if (te.layer >= uLyr) {
           const eName = typeof ef === "string" ? ef : (ef.name || "");
-          registerEffect(eName, `Công Pháp: ${tName}`, (typeof ef === "object" && ef.rule) || "");
+          registerEffect(eName, `Công Pháp: ${tName}`, (typeof ef === "object" && ef.rule) || "", "tech");
         }
       }
     }
@@ -1536,7 +1802,7 @@
       for (const ef of (rec.effects || [])) {
         const eName = typeof ef === "string" ? ef : (ef.name || "");
         const eRule = typeof ef === "object" ? (ef.rule || "") : "";
-        registerEffect(eName, `Item: ${rec.name}`, eRule);
+        registerEffect(eName, `Item: ${rec.name}`, eRule, "item");
       }
     }
 
@@ -1568,7 +1834,7 @@
               ? b.effect
               : (typeof b.effect.name === "string" ? b.effect.name : (b.effect.name && b.effect.name.en) || "");
             const efRule = typeof b.effect === "object" ? (b.effect.rule || "") : "";
-            registerEffect(efName, `Set: ${setName} (${equippedCount}/${pieces.length})`, efRule);
+            registerEffect(efName, `Set: ${setName} (${equippedCount}/${pieces.length})`, efRule, "set");
           }
         }
       }
@@ -1596,7 +1862,7 @@
       if (!def || ef.notRun) continue;
       for (const sf of (def.sheet_from || [])) {
         const val = total(sf.from) * Number(sf.factor);
-        addMod(`Effect: ${ef.short}`, sf.key, val, "effect");
+        addMod(`Effect: ${ef.short}`, sf.key, val, "effect_sheet_from");
       }
       for (const stLn of (def.static || [])) {
         addMod(`Effect: ${ef.short}`, stLn.key, Number(stLn.value), "effect", stLn.scope);
@@ -2366,9 +2632,12 @@
         rootElements,
         rootVariants,
         roadPurity,
+        purityEngine,
+        ownedBaseKeysCount: ownedBaseKeys.length,
         generatingPairs,
         chaosGateOpen,
         khiHuyetMaxChar,
+        khiHuyetMult: multStat("khi_huyet_pct"),
         charLinhLuc,
         slotThanThuc,
         senseStep,
@@ -2376,6 +2645,8 @@
         techPower,
         compStrength,
         bodyCompStrength,
+        nBodyPre,
+        nQiPre,
         nBody,
         nQi,
         maxArtSlots
@@ -2386,6 +2657,7 @@
         L2Own: ownUnscopedL2,
         L2StandIn: typicalL2StandIn,
         L3: baseL3,
+        L3Raw: l3GearPts,
         L4: baseL4,
         L5: baseL5,
         unscopedOffence: evalOffenceM([unscopedL1.total, ownUnscopedL2 + typicalL2StandIn, baseL3, baseL4, baseL5], K.layer_caps, K.l1_soft, FD.l1_floor)
@@ -2427,10 +2699,26 @@
       arts: artBreakdowns,
       primaryArt,
       companions: compList,
+      talismans: {
+        active: activeTalismans,
+        prepPts,
+        talismanPowerMult,
+        talismanBodyB4,
+        talismanShieldW4,
+        hasSlottedKimCuong,
+        hasSlottedHoaCau
+      },
       daoDo: {
         spent: Math.max(0, ddAllocSet.size - 1),
         activeCapabilities: Array.from(activeCapabilities).sort((a, b) => a - b),
-        activeKeystones
+        activeKeystones,
+        masteries: {
+          budget: masteryBudget,
+          spent: activeMasteries.length,
+          active: activeMasteries,
+          unlocked: unlockedClusters,
+          takenOptIds: Array.from(seenMasteryOptIds)
+        }
       },
       target: {
         name: target.name,
@@ -2445,6 +2733,7 @@
         name: e.name,
         short: e.short,
         source: e.source,
+        origin: e.origin,
         rule: e.rule,
         conditional: e.conditional,
         notRun: e.notRun
@@ -2452,6 +2741,372 @@
       plainMods,
       scopedMods
     };
+  }
+
+  /* ========================================================================
+   * 4b. Compile Planner Build -> Canonical `build_file` JSON for `fight_core.wasm`
+   *     Exact parity with `FighterCompiler.character_build_file` & `BuildFileCompiler`.
+   * ======================================================================== */
+  const SWORD_BASES = new Set([
+    "phi_kiem", "kiem", "truong_kiem", "song_kiem", "thuan_kiem", "doan_kiem", "trong_kiem"
+  ]);
+
+  function appendBuildFileModLine(lines, key, value, scope) {
+    if (!key || !Number.isFinite(value) || Math.abs(value) < 1e-9) return;
+    const sc = Array.isArray(scope) && scope.length ? scope.slice() : null;
+    if (key === "art_cost_pct" && Math.abs(value) > 95.0) {
+      let rem = value;
+      while (Math.abs(rem) > 95.0) {
+        const chunk = rem > 0 ? 95.0 : -95.0;
+        const ln = { key, value: chunk };
+        if (sc) ln.scope = sc.slice();
+        lines.push(ln);
+        rem -= chunk;
+      }
+      if (Math.abs(rem) > 1e-9) {
+        const tail = { key, value: rem };
+        if (sc) tail.scope = sc.slice();
+        lines.push(tail);
+      }
+      return;
+    }
+    const ln = { key, value };
+    if (sc) ln.scope = sc;
+    lines.push(ln);
+  }
+
+  function toBuildFile(rawBuild, catalog) {
+    const calc = calculate(rawBuild, catalog);
+    const build = calc.build;
+    const P = catalog.P;
+    const ENG = P.engine;
+    const K = ENG.K;
+    const LC = ENG.lib_constants;
+    const CM = ENG.CHARACTER_MODS || {};
+    const RULES = P.rules;
+    const fgCfg = RULES.combat_rules.fighter_gear;
+    const realmIdx = calc.character.realmIdx;
+    const typicalBuild = ENG.typical[realmIdx];
+    const combatKeySet = new Set([
+      ...Object.keys(CM.passive || {}),
+      ...(CM.static || [])
+    ]);
+
+    // 1. Collect all non-item, non-effect combat modifier lines (Đạo Đồ + Cluster Masteries +
+    //    cluster_amp_pct + Đạo Ways + Công Pháp + Traits + Perk + Root + Capabilities + sheet_from)
+    const lines = [];
+    for (const [stat, arr] of Object.entries(calc.plainMods || {})) {
+      if (!combatKeySet.has(stat)) continue;
+      let sum = 0.0;
+      for (const m of arr) {
+        if (m.kind === "item" || m.kind === "effect") continue;
+        sum += m.value;
+      }
+      if (Math.abs(sum) > 1e-9) {
+        appendBuildFileModLine(lines, stat, sum, null);
+      }
+    }
+    for (const sm of (calc.scopedMods || [])) {
+      if (!combatKeySet.has(sm.stat)) continue;
+      if (sm.kind === "item" || sm.kind === "effect") continue;
+      appendBuildFileModLine(lines, sm.stat, sm.value, sm.scope);
+    }
+
+    // 2. Named items + custom gear affixes & common wards
+    const items = [];
+    const customWards = [];
+    let carriedSword = 0;
+    for (const rec of (calc.gear.used || [])) {
+      if (rec.base && SWORD_BASES.has(rec.base)) carriedSword++;
+      if (rec.kind === "named" && rec.named) {
+        items.push(rec.named);
+      } else {
+        for (const af of (rec.affixes || [])) {
+          const stKey = af.stat || af.key;
+          if (combatKeySet.has(stKey)) {
+            appendBuildFileModLine(lines, stKey, Number(af.value), af.scope);
+          }
+        }
+        const roles = rec.roles || [];
+        const bWard = P.base_wards && rec.base ? P.base_wards[rec.base] : null;
+        if (bWard && roles.length && (roles[0] === "body_gear" || roles[0] === "ward_gear")) {
+          customWards.push({
+            name: rec.name || rec.base,
+            fields: deepClone(bWard),
+            source: `item ${rec.name || rec.id}`,
+            own_slot: roles[0] === "body_gear"
+          });
+        }
+      }
+    }
+
+    // 3. L2 stand-in adjustment (match FighterCompiler lines 358-368: no double-counting)
+    let ownUnscopedL2 = 0.0;
+    for (const ln of lines) {
+      if (ln.key === "damage_more" && (!ln.scope || !ln.scope.length)) {
+        ownUnscopedL2 += Number(ln.value || 0);
+      }
+    }
+    for (const iid of items) {
+      const nd = catalog.namedById.get(iid);
+      for (const m of (nd && nd.modifiers) || []) {
+        if ((m.key || m.stat) === "damage_more" && (!m.scope || !m.scope.length)) {
+          ownUnscopedL2 += Number(m.value || 0);
+        }
+      }
+    }
+
+    const baseLayers = Array.isArray(typicalBuild.layers)
+      ? typicalBuild.layers.map(Number)
+      : [0.0, 40.0, 40.0, 20.0, 10.0];
+    const layers = [
+      0.0,
+      Math.max(0.0, baseLayers[1] - ownUnscopedL2),
+      calc.layers.L3Raw,
+      baseLayers[3],
+      baseLayers[4]
+    ];
+
+    // 4. Ward & Body gear defence (pre-sheet gear terms; defense_pct/ward_efficiency_pct come via modifiers)
+    const aW = calc.defence.aW;
+    const aB = calc.defence.aB;
+    const wsGear = 100.0 * fgCfg.ward_gear_scale * aW;
+    const wardObj = {
+      ws_base: wsGear,
+      we: wsGear,
+      layers: [40.0, 100.0 * fgCfg.layer_gear_scale * aW, 20.0, 10.0],
+      block: fgCfg.flesh_block * (calc.character.nBodyPre * calc.character.khiHuyetMult) + fgCfg.gear_block * Math.min(aW, 1.0)
+    };
+    const tal = calc.talismans || {};
+    if (tal.talismanShieldW4 > 0) {
+      wardObj.shield_prep_pts = tal.talismanShieldW4;
+    }
+
+    // 5. Slotted Arts (+ Slotted Combat Talismans, else realm typical fallback)
+    const maxSlots = calc.character.maxArtSlots;
+    const arts = [];
+    const seenArts = new Set();
+    for (const a of (build.arts || [])) {
+      if (!a || !a.enabled || !a.id || seenArts.has(a.id)) continue;
+      if (!catalog.artsById.has(a.id)) continue;
+      if (arts.length >= maxSlots) break;
+      seenArts.add(a.id);
+      arts.push({ lib: a.id });
+    }
+    if (!arts.length) {
+      for (const ta of (typicalBuild.arts || []).slice(0, maxSlots)) {
+        arts.push(deepClone(ta));
+      }
+    }
+    if (tal.hasSlottedHoaCau) {
+      arts.push({
+        id: `tal:hoa_cau:t${realmIdx}`,
+        c_art: 2.6,
+        cost_share: 0.0,
+        cooldown: 3.0,
+        element: "fire",
+        kind: "elem",
+        tags: ["talisman", "hoa", "fire", "hit"],
+        is_talisman: true,
+        talisman_tier: realmIdx,
+        talisman_stock: 4,
+        talisman_template: "hoa_cau",
+        talisman_free_slot: true
+      });
+    }
+    if (tal.hasSlottedKimCuong) {
+      arts.push({
+        id: `tal:kim_cuong:t${realmIdx}`,
+        c_art: 0.0,
+        cost_share: 0.0,
+        cooldown: 6.0,
+        element: "",
+        kind: "phys",
+        tags: ["talisman", "ward"],
+        is_talisman: true,
+        talisman_tier: realmIdx,
+        talisman_stock: 4,
+        talisman_ward_s: 4.5,
+        talisman_ward_dur: 4.0,
+        talisman_template: "kim_cuong",
+        talisman_free_slot: true
+      });
+    }
+
+    // 6. Công Pháp layers & Effects, Đạo Đồ / Cluster Mastery / Đạo Way tree_effects
+    const techLayers = {};
+    for (const td of (calc.techDetails || [])) {
+      if (td.usable && td.id) techLayers[td.id] = Math.max(1, Math.round(td.layer || 1));
+    }
+    const techEffects = [];
+    const treeEffects = [];
+    const seenTechEf = new Set();
+    const seenTreeEf = new Set();
+    for (const ef of (calc.effects || [])) {
+      if (!ef || !ef.short || !P.effects || !P.effects[ef.short]) continue;
+      if (ef.origin === "tech") {
+        if (!seenTechEf.has(ef.short)) {
+          seenTechEf.add(ef.short);
+          techEffects.push(ef.short);
+        }
+      } else if (ef.origin === "tree" || ef.origin === "way" || ef.origin === "mastery") {
+        if (!seenTreeEf.has(ef.short)) {
+          seenTreeEf.add(ef.short);
+          treeEffects.push(ef.short);
+        }
+      }
+    }
+
+    // 7. Inline effects (Capability #16 + Fight-Start Prep offensive talismans)
+    const inlineEffects = [];
+    const activeCaps = new Set(calc.daoDo.activeCapabilities || []);
+    if (activeCaps.has(16)) {
+      inlineEffects.push({
+        id: "cap:16:closes",
+        on: "always",
+        do: [
+          { mod: { dmg_more: -0.15, kind: "art" } },
+          { mod: { dmg_more: -0.15, kind: "basic" } },
+          { mod: { cost_red: -0.15 } }
+        ]
+      });
+    }
+    for (const tid of (tal.active || [])) {
+      const pPts = Number(tal.prepPts || 0);
+      if (pPts <= 0) continue;
+      if (tid === "liet_hoa_phu") {
+        inlineEffects.push({
+          id: "prep:liet_hoa_phu",
+          on: "always",
+          do: [{ mod: { L4: pPts, element: "fire" } }]
+        });
+      } else if (tid === "canh_kim_phu") {
+        inlineEffects.push({
+          id: "prep:canh_kim_phu",
+          on: "always",
+          do: [{ mod: { L4: pPts, element: "metal" } }]
+        });
+      } else if (tid === "doc_sat_phu") {
+        inlineEffects.push({
+          id: "prep:doc_sat_phu",
+          on: "always",
+          do: [{ mod: { L4: pPts, tags: ["over_time"] } }]
+        });
+      }
+    }
+
+    // 8. Companions (strictly allowed keys: c, dtype, cd, tags, comp_id, comp_name, comp_kind, count)
+    const companions = [];
+    for (const cp of (calc.companions || [])) {
+      if (!cp || !(cp.cComp > 0)) continue;
+      if (cp.kind === "beast") {
+        const bf = catalog.beastFamiliesById.get(cp.id);
+        const dt = (bf && bf.default_dtype) || "phys";
+        companions.push({
+          c: Math.min(1.0, cp.cComp),
+          dtype: dt,
+          cd: Math.max(K.cooldown_min, cp.cd || K.basic_cooldown),
+          tags: ["companion", "beast", `beast:${cp.id}`],
+          comp_id: `beast:${cp.id}`,
+          comp_name: bf ? (typeof bf.name === "string" ? bf.name : (bf.name.en || cp.id)) : cp.id,
+          comp_kind: "beast",
+          count: 1
+        });
+      } else if (cp.kind === "insect") {
+        const ins = catalog.insectsById.get(cp.id);
+        companions.push({
+          c: Math.min(1.0, cp.cComp),
+          dtype: "phys",
+          cd: Math.max(K.cooldown_min, cp.cd || K.basic_cooldown),
+          tags: ["companion", "insect", `insect:${cp.id}`],
+          comp_id: `insect:${cp.id}`,
+          comp_name: ins ? (typeof ins.name === "string" ? ins.name : (ins.name.en || cp.id)) : cp.id,
+          comp_kind: "insect",
+          count: Math.max(1, Math.round(cp.count || 50))
+        });
+      }
+    }
+
+    // Assemble canonical build_file dictionary (strictly allowed BuildFileCompiler keys!)
+    const out = {
+      name: String(build.name || "Planner Build"),
+      realm: realmIdx,
+      layers,
+      n_body: calc.character.nBodyPre,
+      n_qi: calc.character.nQiPre,
+      ward: wardObj,
+      arts,
+      items,
+      modifiers: lines,
+      purity: Object.assign({}, calc.character.purityEngine || {}),
+      stage_mult: calc.character.stageMult,
+      life: {
+        dao_tam: Number((calc.character.effTalent && calc.character.effTalent.dao_tam) || 50),
+        dan_doc: 0.0,
+        age_years: 60.0
+      }
+    };
+
+    if (aB > 0 || tal.talismanBodyB4 > 0) {
+      out.body = {
+        layers: [0.0, 100.0 * fgCfg.layer_gear_scale * aB, tal.talismanBodyB4 || 0.0, 0.0],
+        block: fgCfg.gear_block * aB
+      };
+    }
+    if (customWards.length) out.wards = customWards;
+    if (Object.keys(techLayers).length) out.tech_layers = techLayers;
+    if (techEffects.length) out.tech_effects = techEffects;
+    if (treeEffects.length) {
+      out.tree_effects = treeEffects;
+      out.tree_lines_on_sheet = false;
+      out.counts = {
+        empty_extra_slots: Math.max(0, calc.gear.extraLimit - calc.gear.extraUsed),
+        carried_sword: carriedSword,
+        root_elements: calc.character.ownedBaseKeysCount
+      };
+    }
+    const bonusSlots = Math.round(
+      (calc.plainMods.bonus_slots || []).reduce((acc, m) => acc + Number(m.value || 0), 0)
+    );
+    if (bonusSlots !== 0) out.bonus_slots = bonusSlots;
+    if (inlineEffects.length) out.effects = inlineEffects;
+    if (companions.length) {
+      out.companions = activeCaps.has(17) ? companions.slice(0, 1) : companions;
+      if (activeCaps.has(17)) out.max_companions = 1;
+    }
+
+    // Optional Combat Formation Diagram payload (`apply_diagram_payload`)
+    if (calc.diagram && calc.diagram.id && catalog.diagramsById.has(calc.diagram.id)) {
+      const dg = catalog.diagramsById.get(calc.diagram.id);
+      const openCount = (calc.diagram.openNodes || []).length;
+      if (openCount > 0 && openCount <= maxSlots) {
+        const placement = [];
+        for (let i = 0; i < openCount; i++) {
+          const aRec = arts[i];
+          placement.push(aRec ? (aRec.lib || aRec.id || "") : "");
+        }
+        const wardEffTotal = (calc.plainMods.ward_efficiency_pct || [])
+          .reduce((acc, m) => acc + Number(m.value || 0), 0);
+        out.diagram = {
+          record: {
+            id: dg.id,
+            grade: dg.grade || 0,
+            max_level: dg.max_level || 3,
+            reserve_share: dg.reserve_share || 0,
+            nodes: dg.nodes || [],
+            links: dg.links || []
+          },
+          level: calc.diagram.level || 1,
+          slots: maxSlots,
+          eff: wardEffTotal,
+          s: calc.diagram.S,
+          share: calc.diagram.share,
+          placement
+        };
+      }
+    }
+
+    return out;
   }
 
   function diff(baseRes, candRes) {
@@ -2476,12 +3131,21 @@
     };
   }
 
-  /* Optional extension seam for a future headless WASM fight_core dummy benchmark */
-  function registerBenchmarkBackend(fn) {
-    _wasmBenchmarkBackend = typeof fn === "function" ? fn : null;
+  /* Extension seam for headless WASM fight_core dummy benchmark */
+  function registerBenchmarkBackend(nameOrBackend, maybeBackend) {
+    if (typeof nameOrBackend === "string") {
+      _wasmBenchmarkBackendName = nameOrBackend;
+      _wasmBenchmarkBackend = maybeBackend || null;
+    } else {
+      _wasmBenchmarkBackendName = nameOrBackend ? "default" : "";
+      _wasmBenchmarkBackend = nameOrBackend || null;
+    }
   }
 
-  function getBenchmarkBackend() {
+  function getBenchmarkBackend(name) {
+    if (name && _wasmBenchmarkBackendName && name !== _wasmBenchmarkBackendName) {
+      return null;
+    }
     return _wasmBenchmarkBackend;
   }
 
@@ -2551,9 +3215,15 @@
     decodeDaoDoAllocation,
     bfsDaoDoPath,
     allocateDaoDoTargets,
+    getMasteryBudget,
+    getUnlockedClusters,
+    normalizeDaoDoMasteries,
+    encodeDaoDoMasteries,
+    decodeDaoDoMasteries,
     encodeBuild,
     decodeBuild,
     calculate,
+    toBuildFile,
     diff,
     registerBenchmarkBackend,
     getBenchmarkBackend

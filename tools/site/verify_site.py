@@ -20,7 +20,13 @@ Checks:
   7. Functional Node calculation verification of `site/planner/engine.js`:
      - Default build calculation, Cast preset load & set activation, item/set swap delta,
        talisman toggle delta, Đạo Way preset, Đạo Đồ `#tree=` roundtrip, and `#build=` share code roundtrip
-  8. `build_site.py --dist <tmp> --dry-run` succeeds cleanly (exit 0)
+  8. WASM Combat Engine verification (`site/assets/wasm/fight_core.{js,wasm}`):
+     - Existence, < 1.2 MB ceiling, 0 `SharedArrayBuffer` refs, Node.js WASM smoke check (init + 1-fight benchmark)
+  9. Progression & Mastery data verification:
+     - `DAO_DO_DATA.masteries` (19 groups, 95 options, 863 clusters)
+     - `CODEX_DATA` (`dao_slip`, 19 masteries, 10 lineage stories, 93 trials, 80 clean glossary terms with 0 `dev_`)
+ 10. `build_site.py --dist <tmp> --dry-run`, `--dist <tmp> --web-optimize --dry-run`, and
+     sample zero-blur sharpness unit check on `optimize_media_file()`
 """
 
 from __future__ import annotations
@@ -43,6 +49,8 @@ from build_site import (  # noqa: E402
     EXPORTER_ORDER,
     collect_referenced_media,
     load_data_bundle,
+    load_fullres_portrait_paths,
+    optimize_media_file,
     run_exporter_script,
 )
 from common import ASSETS_DIR, REPO_ROOT, SITE_DATA_DIR, SITE_DIR  # noqa: E402
@@ -60,6 +68,7 @@ HTML_PAGES: tuple[str, ...] = (
 
 LIVE_SECTIONS: tuple[str, ...] = ("characters", "places", "history", "dao", "dao-do", "codex", "planner")
 SITE_META_MAX_BYTES: int = 1_500_000  # 1.5 MB ceiling
+WASM_MAX_BYTES: int = 1_200_000  # 1.2 MB ceiling for fight_core.wasm
 
 ALLOWED_HASH_PARAMS: dict[str, set[str]] = {
     "characters/index.html": {"id", "char", "tab", "sect", "trait"},
@@ -74,7 +83,8 @@ ALLOWED_HASH_PARAMS: dict[str, set[str]] = {
 EXPECTED_SEARCH_KINDS: set[str] = {
     "character", "beast", "sect", "region", "place", "project",
     "event", "history", "dao", "art", "item", "set", "tech",
-    "formation", "trait", "root", "glossary", "keystone", "capability",
+    "formation", "trait", "root", "glossary", "mastery", "lineage",
+    "keystone", "capability",
 }
 
 
@@ -224,12 +234,19 @@ def check_html_js_offline(v: Verifier) -> None:
         SITE_DIR / "planner" / "engine.js",
         *sorted(SITE_DATA_DIR.glob("*.js")),
     ]
+    wasm_bench_js = SITE_DIR / "planner" / "wasm_benchmark.js"
+    if wasm_bench_js.is_file():
+        ext_js_files.append(wasm_bench_js)
+    wasm_core_js = SITE_DIR / "assets" / "wasm" / "fight_core.js"
+    if wasm_core_js.is_file():
+        ext_js_files.append(wasm_core_js)
     js_ok = 0
     for jf in ext_js_files:
         if _node_check_file(jf, v):
             js_ok += 1
     if js_ok == len(ext_js_files):
-        v.ok(f"All {js_ok} external JS files passed node --check")
+        extra_note = " (incl. wasm_benchmark.js)" if wasm_bench_js.is_file() else ""
+        v.ok(f"All {js_ok} external JS files passed node --check{extra_note}")
 
     script_tag_re = re.compile(r"<script([^>]*)>([\s\S]*?)</script>", re.IGNORECASE)
     href_re = re.compile(r'<link[^>]+href="([^"]+)"', re.IGNORECASE)
@@ -266,14 +283,17 @@ def check_html_js_offline(v: Verifier) -> None:
                 if _node_check_code(body, f"site/{rel_page} inline <script #{idx_s}>", v):
                     inline_checked += 1
 
-    # Also check CSS, shell.js, world_map.js, config.js & planner/engine.js for any external CDN URLs
-    for asset_path in (
+    # Also check CSS, shell.js, world_map.js, config.js, planner/engine.js & wasm_benchmark.js for any external CDN URLs
+    cdn_check_paths = [
         SITE_DIR / "assets" / "theme.css",
         SITE_DIR / "assets" / "shell.js",
         SITE_DIR / "assets" / "world_map.js",
         SITE_DIR / "assets" / "config.js",
         SITE_DIR / "planner" / "engine.js",
-    ):
+    ]
+    if wasm_bench_js.is_file():
+        cdn_check_paths.append(wasm_bench_js)
+    for asset_path in cdn_check_paths:
         txt = asset_path.read_text(encoding="utf-8")
         if cdn_re.search(txt):
             v.fail(f"External HTTP(S) reference found in {asset_path.relative_to(REPO_ROOT)}")
@@ -347,11 +367,14 @@ def check_cross_page_links(meta: dict[str, Any], v: Verifier) -> None:
     daodo_node_ids = {int(n[0]) for n in daodo["nodes"]}
 
     codex_tabs = codex["tabs"]
+    prog_tab = codex_tabs.get("progression") or {}
+    dao_lineage = prog_tab.get("dao_lineage") or {}
     codex_sets_by_tab: dict[str, set[str]] = {
         "arts": {str(a["id"]) for a in codex_tabs["arts"]},
         "items": (
             {str(i["id"]) for i in codex_tabs["items"]["named"]}
             | {str(b["id"]) for b in codex_tabs["items"]["bases"]}
+            | {str(tr["id"]) for tr in codex_tabs["items"].get("treasures", [])}
         ),
         "sets": {str(s["id"]) for s in codex_tabs["sets"]},
         "cong_phap": {str(t["id"]) for t in codex_tabs["cong_phap"]["templates"]},
@@ -373,7 +396,14 @@ def check_cross_page_links(meta: dict[str, Any], v: Verifier) -> None:
             | {str(e["id"]) for e in codex_tabs["traits"]["elements"]}
             | {str(vr["id"]) for vr in codex_tabs["traits"]["variants"]}
         ),
-        "progression": {str(r["id"]) for r in codex_tabs["progression"]["realms"]},
+        "progression": (
+            {str(r["id"]) for r in prog_tab.get("realms", [])}
+            | {str(m["id"]) for m in prog_tab.get("masteries", [])}
+            | {str(st["id"]) for st in dao_lineage.get("stories", [])}
+            | {str(tr["id"]) for tr in dao_lineage.get("trials", [])}
+            | {str(pk["id"]) for pk in prog_tab.get("perks", [])}
+            | {str(ac["id"]) for ac in prog_tab.get("achievements", [])}
+        ),
         "glossary": {str(g["id"]) for g in codex_tabs["glossary"]["terms"]},
     }
 
@@ -622,8 +652,212 @@ console.log(JSON.stringify({
         v.fail(f"Planner engine functional tests failed (rc={proc.returncode}): {' | '.join(err)}")
 
 
+def check_wasm_engine(v: Verifier) -> None:
+    print("7. Checking WASM combat engine artifacts & running Node.js WASM smoke check ...")
+    wasm_js = SITE_DIR / "assets" / "wasm" / "fight_core.js"
+    wasm_bin = SITE_DIR / "assets" / "wasm" / "fight_core.wasm"
+
+    if not wasm_js.is_file() or not wasm_bin.is_file():
+        v.fail("Missing WASM artifact(s): expected site/assets/wasm/fight_core.js and fight_core.wasm")
+        return
+
+    wasm_size = wasm_bin.stat().st_size
+    if wasm_size >= WASM_MAX_BYTES:
+        v.fail(f"fight_core.wasm exceeds 1.2 MB budget: {wasm_size:,} bytes")
+    else:
+        v.ok(f"WASM artifacts present: fight_core.wasm = {wasm_size:,} bytes ({wasm_size / 1024:.1f} KiB) < 1.2 MB")
+
+    sab_re = re.compile(r"\bSharedArrayBuffer\b")
+    sab_files: list[str] = []
+    for candidate in (wasm_js, SITE_DIR / "planner" / "wasm_benchmark.js"):
+        if candidate.is_file():
+            txt = candidate.read_text(encoding="utf-8", errors="replace")
+            if sab_re.search(txt):
+                sab_files.append(str(candidate.relative_to(REPO_ROOT)))
+    if sab_files:
+        v.fail(f"SharedArrayBuffer reference(s) found (breaks GitHub Pages without COOP/COEP): {', '.join(sab_files)}")
+    else:
+        v.ok("Zero SharedArrayBuffer references in WASM JS glue / benchmark runner")
+
+    node_wasm_smoke = r"""
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+async function run() {
+  const root = process.cwd();
+  const dataDir = path.join(root, 'assets', 'data');
+  const createFightCoreWasm = require(path.join(root, 'site', 'assets', 'wasm', 'fight_core.js'));
+  const mod = await createFightCoreWasm();
+  assert.equal(mod._fc_wasm_version(), 1, 'fc_wasm_version should be 1');
+
+  function allocUtf8(str) {
+    const bytes = mod.lengthBytesUTF8(str) + 1;
+    const ptr = mod._fc_wasm_alloc(bytes);
+    if (!ptr) throw new Error('fc_wasm_alloc returned null');
+    mod.stringToUTF8(str, ptr, bytes);
+    return ptr;
+  }
+
+  function callJson(fn) {
+    const ptr = fn();
+    if (!ptr) throw new Error('WASM returned null: ' + mod.UTF8ToString(mod._fc_wasm_last_error()));
+    try {
+      return JSON.parse(mod.UTF8ToString(ptr));
+    } finally {
+      mod._fc_wasm_free_str(ptr);
+    }
+  }
+
+  const combatEngineText = fs.readFileSync(path.join(dataDir, 'combat_engine.json'), 'utf8');
+  const libraryText = JSON.stringify({
+    combat_library: JSON.parse(fs.readFileSync(path.join(dataDir, 'combat_library.json'), 'utf8')),
+    combat_effects: JSON.parse(fs.readFileSync(path.join(dataDir, 'combat_effects.json'), 'utf8')),
+    items_sets: JSON.parse(fs.readFileSync(path.join(dataDir, 'items_sets.json'), 'utf8')),
+  });
+
+  const pConst = allocUtf8(combatEngineText);
+  const pLib = allocUtf8(libraryText);
+  const initRc = mod._fc_wasm_init(pConst, pLib);
+  mod._fc_wasm_free(pConst);
+  mod._fc_wasm_free(pLib);
+  assert.equal(initRc, 0, 'fc_wasm_init failed: ' + mod.UTF8ToString(mod._fc_wasm_last_error()));
+
+  const typicals = JSON.parse(
+    fs.readFileSync(path.join(dataDir, 'combat_reference_fighters.json'), 'utf8')
+  ).fighters.typical;
+
+  const sampleBuild = {
+    name: 'WASM Smoke Sword Cultivator',
+    realm: 2,
+    layers: [140.0, 90.0, 80.0, 35.0, 20.0],
+    n_body: 3.1,
+    n_qi: 3.0,
+    ward: { ws_base: 52.0 },
+    arts: [
+      { lib: 'blade-thousand-cut-return' },
+      { lib: 'phantom-sword' },
+      { lib: 'triple-draw' },
+      { lib: 'flying-sword' },
+    ],
+    items: ['blade-thousand-cut-sword', 'blade-edge-hiding-robe'],
+    modifiers: [{ key: 'attack_pct', value: 25.0 }],
+    purity: { metal: 78.0, earth: 55.0 },
+  };
+
+  const pBld = allocUtf8(JSON.stringify(sampleBuild));
+  const pTyp = allocUtf8(JSON.stringify(typicals[2]));
+  const bench = callJson(() => mod._fc_wasm_benchmark_build(pBld, pTyp, 1, 2, 1, 42));
+  mod._fc_wasm_free(pBld);
+  mod._fc_wasm_free(pTyp);
+
+  assert.equal(bench.ok, true, '1-fight benchmark failed: ' + bench.error);
+  assert.equal(bench.n_fights, 1);
+  assert.equal(bench.wins + bench.losses + bench.draws + bench.timeouts + bench.flights, 1);
+  assert.ok(Number.isFinite(bench.avg_dps) && bench.avg_dps > 0, 'avg_dps must be positive');
+  assert.ok(Number.isFinite(bench.avg_t_sec) && bench.avg_t_sec > 0, 'avg_t_sec must be positive');
+
+  console.log(JSON.stringify({
+    version: mod._fc_wasm_version(),
+    n_fights: bench.n_fights,
+    avg_dps: Number(bench.avg_dps.toFixed(1)),
+    avg_t_sec: Number(bench.avg_t_sec.toFixed(2)),
+    elapsed_ms: Number((bench.elapsed_ms || 0).toFixed(2)),
+  }));
+}
+
+run().catch((err) => {
+  console.error(err && err.stack ? err.stack : String(err));
+  process.exit(1);
+});
+"""
+    proc = subprocess.run(
+        ["node", "-e", node_wasm_smoke],
+        cwd=str(REPO_ROOT),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    if proc.returncode == 0:
+        v.ok(f"Node.js WASM smoke test passed (init + 1-fight benchmark): {proc.stdout.strip()}")
+    else:
+        err = (proc.stderr or proc.stdout).strip().splitlines()[:8]
+        v.fail(f"Node.js WASM smoke test failed (rc={proc.returncode}): {' | '.join(err)}")
+
+
+def check_progression_and_mastery_data(v: Verifier) -> None:
+    print("8. Checking DAO_DO_DATA.masteries and CODEX_DATA progression & clean glossary ...")
+    daodo = load_data_bundle("dao_do.data.js")
+    masteries = daodo.get("masteries")
+    if not isinstance(masteries, dict):
+        v.fail("DAO_DO_DATA.masteries missing or not an object")
+    else:
+        groups = masteries.get("groups") or []
+        clusters = masteries.get("clusters") or []
+        budgets = masteries.get("budgetByRealm") or []
+        opt_count = sum(len(g.get("options") or []) for g in groups if isinstance(g, dict))
+        if len(groups) != 19 or opt_count != 95 or len(clusters) != 863 or len(budgets) != 5:
+            v.fail(
+                f"DAO_DO_DATA.masteries count mismatch: groups={len(groups)} (want 19), "
+                f"options={opt_count} (want 95), clusters={len(clusters)} (want 863), "
+                f"budgetByRealm={len(budgets)} (want 5)"
+            )
+        else:
+            v.ok(
+                f"DAO_DO_DATA.masteries verified ({len(groups)} groups, {opt_count} options, "
+                f"{len(clusters)} clusters, {len(budgets)} realm budgets)"
+            )
+
+    codex = load_data_bundle("codex.data.js")
+    tabs = codex.get("tabs") or {}
+    treasures = (tabs.get("items") or {}).get("treasures") or []
+    has_dao_slip = any(isinstance(t, dict) and t.get("id") == "dao_slip" for t in treasures)
+
+    prog = tabs.get("progression") or {}
+    cx_masteries = prog.get("masteries") or []
+    cx_mastery_opts = sum(len(m.get("options") or []) for m in cx_masteries if isinstance(m, dict))
+    dao_lineage = prog.get("dao_lineage") or {}
+    stories = dao_lineage.get("stories") or []
+    trials = dao_lineage.get("trials") or []
+
+    glossary_terms = (tabs.get("glossary") or {}).get("terms") or []
+    dev_terms = [
+        str(t.get("id") or "")
+        for t in glossary_terms
+        if isinstance(t, dict)
+        and (
+            "dev_" in str(t.get("id") or "").lower()
+            or "dev_" in str(t.get("en") or "").lower()
+            or "dev_" in str(t.get("vi") or "").lower()
+        )
+    ]
+
+    codex_errs: list[str] = []
+    if not has_dao_slip:
+        codex_errs.append("missing dao_slip in tabs.items.treasures")
+    if len(cx_masteries) != 19 or cx_mastery_opts != 95:
+        codex_errs.append(f"masteries={len(cx_masteries)}/{cx_mastery_opts} (want 19/95)")
+    if len(stories) != 10:
+        codex_errs.append(f"lineage_stories={len(stories)} (want 10)")
+    if len(trials) != 93:
+        codex_errs.append(f"dao_trials={len(trials)} (want 93)")
+    if len(glossary_terms) != 80:
+        codex_errs.append(f"glossary_terms={len(glossary_terms)} (want 80)")
+    if dev_terms:
+        codex_errs.append(f"dev_ glossary terms found: {dev_terms[:5]}")
+
+    if codex_errs:
+        v.fail(f"CODEX_DATA progression/glossary check failed: {'; '.join(codex_errs)}")
+    else:
+        v.ok(
+            f"CODEX_DATA verified (dao_slip present, {len(cx_masteries)} masteries / {cx_mastery_opts} options, "
+            f"{len(stories)} lineage stories, {len(trials)} trials, {len(glossary_terms)} clean glossary terms / 0 dev_)"
+        )
+
+
 def check_dist_dry_run(v: Verifier) -> None:
-    print("7. Checking build_site.py --dist --dry-run ...")
+    print("9. Checking build_site.py --dist --dry-run, --web-optimize --dry-run & sharpness unit check ...")
     with tempfile.TemporaryDirectory(prefix="compendium_dist_dryrun_") as tmpdir:
         proc = subprocess.run(
             [sys.executable, "-I", str(_THIS_DIR / "build_site.py"), "--dist", tmpdir, "--dry-run"],
@@ -639,6 +873,94 @@ def check_dist_dry_run(v: Verifier) -> None:
         else:
             v.fail(f"Dist dry-run failed (rc={proc.returncode}): {proc.stderr.strip() or proc.stdout.strip()}")
 
+        proc_opt = subprocess.run(
+            [
+                sys.executable, "-I", str(_THIS_DIR / "build_site.py"),
+                "--dist", tmpdir, "--web-optimize", "--dry-run",
+            ],
+            cwd=str(REPO_ROOT),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        if (
+            proc_opt.returncode == 0
+            and "DIST DRY-RUN OK" in proc_opt.stdout
+            and "--web-optimize" in proc_opt.stdout
+            and "0 map/icon downscales" in proc_opt.stdout
+        ):
+            v.ok("Dist --web-optimize --dry-run OK (0 map/icon downscales policy verified)")
+        else:
+            v.fail(
+                f"Dist --web-optimize --dry-run failed (rc={proc_opt.returncode}): "
+                f"{proc_opt.stderr.strip() or proc_opt.stdout.strip()}"
+            )
+
+    # Unit-level sharpness & compression check on 4 real sample assets in a temp dir
+    try:
+        from PIL import Image  # noqa: PLC0415
+    except ImportError:
+        v.fail("Pillow not installed; cannot run --web-optimize sample sharpness unit test")
+        return
+
+    fullres_portraits = load_fullres_portrait_paths()
+    existing_media, _ = collect_referenced_media()
+    tile_rel = next((r for r in existing_media if r.startswith("map/paper_hi/near_") and r.endswith(".jpg")), "")
+    icon_rel = next((r for r in existing_media if r.startswith("map/symbols/") and r.endswith(".png")), "")
+    tier_a_rel = next(
+        (r for r in existing_media if r.startswith("portraits/cast/") and r in fullres_portraits),
+        "",
+    )
+    tier_b_rel = next(
+        (r for r in existing_media if r.startswith("portraits/cast/") and r not in fullres_portraits),
+        "",
+    )
+
+    if not all((tile_rel, icon_rel, tier_a_rel, tier_b_rel)):
+        v.fail("Could not locate all 4 sample media categories for --web-optimize unit check")
+        return
+
+    with tempfile.TemporaryDirectory(prefix="compendium_webopt_sample_") as sample_tmp:
+        tmp_root = Path(sample_tmp)
+        sample_errs: list[str] = []
+
+        # 1. paper_hi tile: exact native 1968x1968 preserved, never downscaled
+        r_tile = optimize_media_file(ASSETS_DIR / tile_rel, tmp_root / tile_rel, tile_rel, fullres_portraits)
+        with Image.open(tmp_root / tile_rel) as im_tile:
+            if im_tile.size != (1968, 1968) or r_tile["downscaled"]:
+                sample_errs.append(f"tile {tile_rel}: got {im_tile.size}, downscaled={r_tile['downscaled']}")
+
+        # 2. PNG symbol icon: exact native 128x128 preserved, never downscaled
+        r_icon = optimize_media_file(ASSETS_DIR / icon_rel, tmp_root / icon_rel, icon_rel, fullres_portraits)
+        with Image.open(tmp_root / icon_rel) as im_icon:
+            if im_icon.size != (128, 128) or r_icon["downscaled"]:
+                sample_errs.append(f"icon {icon_rel}: got {im_icon.size}, downscaled={r_icon['downscaled']}")
+
+        # 3. Tier-A portrait: full native 1024x1536 preserved, never downscaled
+        r_ta = optimize_media_file(ASSETS_DIR / tier_a_rel, tmp_root / tier_a_rel, tier_a_rel, fullres_portraits)
+        with Image.open(tmp_root / tier_a_rel) as im_ta:
+            if im_ta.size != (1024, 1536) or r_ta["downscaled"]:
+                sample_errs.append(f"Tier-A {tier_a_rel}: got {im_ta.size}, downscaled={r_ta['downscaled']}")
+
+        # 4. Tier-B/C portrait: retina 768x1152 WebP, smaller than original
+        r_tb = optimize_media_file(ASSETS_DIR / tier_b_rel, tmp_root / tier_b_rel, tier_b_rel, fullres_portraits)
+        with Image.open(tmp_root / tier_b_rel) as im_tb:
+            if im_tb.size != (768, 1152) or r_tb["out_bytes"] >= r_tb["orig_bytes"]:
+                sample_errs.append(
+                    f"Tier-B {tier_b_rel}: got {im_tb.size}, {r_tb['orig_bytes']} -> {r_tb['out_bytes']}"
+                )
+
+        if sample_errs:
+            v.fail(f"--web-optimize sharpness sample check failed: {'; '.join(sample_errs)}")
+        else:
+            v.ok(
+                f"--web-optimize sharpness unit check passed "
+                f"(tile={r_tile['out_size']} {r_tile['orig_bytes']//1024}KB->{r_tile['out_bytes']//1024}KB, "
+                f"icon={r_icon['out_size']}, Tier-A={r_ta['out_size']}, "
+                f"Tier-B={r_tb['out_size']} {r_tb['orig_bytes']//1024}KB->{r_tb['out_bytes']//1024}KB)"
+            )
+
 
 def main() -> int:
     v = Verifier()
@@ -648,6 +970,8 @@ def main() -> int:
     check_media_paths(v)
     check_cross_page_links(meta, v)
     check_planner_engine_math(v)
+    check_wasm_engine(v)
+    check_progression_and_mastery_data(v)
     check_dist_dry_run(v)
 
     print("\n" + "=" * 72)

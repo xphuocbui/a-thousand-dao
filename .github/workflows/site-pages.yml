@@ -1,0 +1,93 @@
+name: Deploy Compendium Site to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "tools/site/**"
+      - "assets/data/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build, Verify & Package Site
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          lfs: false
+
+      - name: Pull site media from Git LFS (maps & portraits only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          git lfs pull --include="assets/map/**/*.jpg,assets/portraits/**/*.webp"
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Pillow for zero-blur web optimization
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -I -m pip install --upgrade --no-user pillow
+          python -I -c "import PIL; print('Pillow', PIL.__version__)"
+
+      - name: Build site data bundles
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -I tools/site/build_site.py
+
+      - name: Run full site verification suite
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -I tools/site/verify_site.py
+
+      - name: Package optimized public site bundle (_site)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -I tools/site/build_site.py --dist _site --web-optimize
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

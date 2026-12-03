@@ -1051,6 +1051,403 @@ html, body {
   color: var(--text-muted);
 }
 
+/* ---- Cluster Mastery Toolbar Toggle, Sidebar Chips & Carved-Brass Picker Drawer ---- */
+.dd-mastery-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: var(--card);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s, border-color 0.14s, box-shadow 0.14s, color 0.14s;
+  white-space: nowrap;
+}
+.dd-mastery-btn:hover {
+  background: var(--card-hover);
+  border-color: var(--brass-border);
+  color: var(--brass-bright);
+}
+.dd-mastery-btn .dd-m-crest {
+  color: #67d6b0;
+  font-size: 12px;
+  line-height: 1;
+}
+.dd-mastery-btn .dd-m-count {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--brass-bright);
+}
+.dd-mastery-btn.has-ready {
+  border-color: rgba(103, 214, 176, 0.55);
+  box-shadow: 0 0 0 1px rgba(103, 214, 176, 0.18);
+}
+.dd-mastery-btn.active {
+  background: linear-gradient(135deg, rgba(90, 163, 130, 0.28), rgba(213, 163, 86, 0.22));
+  border-color: #67d6b0;
+  color: #e9fff6;
+  box-shadow: 0 0 14px rgba(103, 214, 176, 0.28), inset 0 1px 0 rgba(236, 197, 123, 0.25);
+}
+[data-theme="light"] .dd-mastery-btn.active {
+  background: linear-gradient(135deg, rgba(25, 116, 88, 0.16), rgba(180, 125, 32, 0.16));
+  border-color: #197458;
+  color: #144d3b;
+}
+.dd-mastery-btn.active .dd-m-count {
+  background: rgba(12, 26, 20, 0.55);
+  border-color: rgba(103, 214, 176, 0.55);
+  color: #9bf5d7;
+}
+[data-theme="light"] .dd-mastery-btn.active .dd-m-count {
+  background: rgba(25, 116, 88, 0.14);
+  border-color: rgba(25, 116, 88, 0.4);
+  color: #144d3b;
+}
+.dd-mastery-btn.over {
+  border-color: var(--crimson);
+  color: #ff9c86;
+  background: var(--crimson-soft);
+}
+.dd-mastery-btn.over .dd-m-count {
+  color: #ff9c86;
+  border-color: var(--crimson);
+}
+
+/* Mastery Mode Top Banner on Stage */
+.dd-mastery-banner {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 16;
+  display: none;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(24, 34, 30, 0.94), rgba(14, 20, 18, 0.96));
+  border: 1px solid rgba(103, 214, 176, 0.55);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.52);
+  color: #d9f7ec;
+  font-size: 12px;
+  backdrop-filter: blur(6px);
+  max-width: calc(100% - 28px);
+}
+[data-theme="light"] .dd-mastery-banner {
+  background: linear-gradient(180deg, rgba(244, 251, 247, 0.96), rgba(232, 244, 238, 0.97));
+  border-color: rgba(25, 116, 88, 0.55);
+  color: #154d3b;
+}
+.dd-mastery-banner.visible { display: inline-flex; }
+.dd-mastery-banner strong { color: var(--brass-bright); font-family: var(--font-serif); }
+[data-theme="light"] .dd-mastery-banner strong { color: #7a4f0c; }
+
+/* Carved-Brass Mastery Picker Drawer (floating over stage) */
+.dd-mastery-drawer {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  bottom: 12px;
+  width: 392px;
+  max-width: calc(100% - 24px);
+  z-index: 32;
+  display: none;
+  flex-direction: column;
+  background: linear-gradient(180deg, rgba(31, 22, 16, 0.98) 0%, rgba(19, 14, 10, 0.99) 100%);
+  border: 1px solid var(--brass-border);
+  border-radius: 10px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(236, 197, 123, 0.24);
+  overflow: hidden;
+  color: var(--text);
+}
+[data-theme="light"] .dd-mastery-drawer {
+  background: linear-gradient(180deg, rgba(255, 252, 245, 0.98) 0%, rgba(245, 236, 221, 0.99) 100%);
+  box-shadow: 0 16px 40px rgba(45, 28, 12, 0.26);
+}
+.dd-mastery-drawer.open { display: flex; }
+
+.dd-md-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px 10px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(213, 163, 86, 0.06);
+  flex-shrink: 0;
+}
+.dd-md-accent {
+  width: 4px;
+  min-height: 44px;
+  align-self: stretch;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+.dd-md-head-main { min-width: 0; flex: 1; }
+.dd-md-title {
+  font-family: var(--font-serif);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--brass-bright);
+  line-height: 1.25;
+}
+.dd-md-alt {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-top: 1px;
+}
+.dd-md-desc {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.42;
+  margin-top: 5px;
+}
+.dd-md-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-top: 7px;
+}
+
+.dd-md-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dd-md-notice {
+  padding: 8px 10px;
+  border-radius: 7px;
+  font-size: 12px;
+  line-height: 1.42;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text-muted);
+}
+.dd-md-notice.locked {
+  border-color: rgba(213, 163, 86, 0.35);
+  background: rgba(213, 163, 86, 0.08);
+  color: var(--text);
+}
+.dd-md-notice.over {
+  border-color: rgba(194, 89, 73, 0.45);
+  background: rgba(194, 89, 73, 0.12);
+  color: #ffb09c;
+}
+[data-theme="light"] .dd-md-notice.over { color: #9c2b1b; }
+.dd-md-notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 7px;
+}
+
+.dd-md-opt {
+  position: relative;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--card);
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: border-color 0.14s, background 0.14s, box-shadow 0.14s;
+}
+.dd-md-opt.selectable { cursor: pointer; }
+.dd-md-opt.selectable:hover {
+  border-color: var(--brass);
+  background: var(--card-hover);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+.dd-md-opt.chosen {
+  cursor: pointer;
+  border-color: #f3ce74;
+  background: linear-gradient(135deg, rgba(213, 163, 86, 0.20), rgba(90, 163, 130, 0.10));
+  box-shadow: 0 0 0 1px rgba(243, 206, 116, 0.35), 0 6px 18px rgba(0, 0, 0, 0.30);
+}
+[data-theme="light"] .dd-md-opt.chosen {
+  border-color: #b87914;
+  background: linear-gradient(135deg, rgba(213, 163, 86, 0.22), rgba(25, 116, 88, 0.10));
+}
+.dd-md-opt.disabled {
+  opacity: 0.72;
+  background: var(--panel);
+  border-color: var(--border);
+}
+
+.dd-md-opt-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.dd-md-opt-name {
+  font-family: var(--font-serif);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.25;
+}
+.dd-md-opt.chosen .dd-md-opt-name { color: var(--brass-bright); }
+[data-theme="light"] .dd-md-opt.chosen .dd-md-opt-name { color: #7a4f0c; }
+.dd-md-opt-sub {
+  font-size: 11px;
+  color: var(--text-dim);
+  margin-top: 1px;
+}
+.dd-md-opt-state {
+  flex-shrink: 0;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text-muted);
+}
+.dd-md-opt.chosen .dd-md-opt-state {
+  color: #ffe8a3;
+  border-color: rgba(243, 206, 116, 0.65);
+  background: rgba(213, 163, 86, 0.24);
+}
+[data-theme="light"] .dd-md-opt.chosen .dd-md-opt-state {
+  color: #6b4308;
+  border-color: #b87914;
+}
+.dd-md-opt.selectable .dd-md-opt-state {
+  color: #8ee6c8;
+  border-color: rgba(103, 214, 176, 0.45);
+  background: rgba(90, 163, 130, 0.14);
+}
+[data-theme="light"] .dd-md-opt.selectable .dd-md-opt-state {
+  color: #145e46;
+  border-color: rgba(25, 116, 88, 0.45);
+}
+
+.dd-md-amp-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-start;
+  padding: 2.5px 8px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #9bf5d7;
+  background: rgba(90, 163, 130, 0.18);
+  border: 1px solid rgba(103, 214, 176, 0.48);
+}
+[data-theme="light"] .dd-md-amp-pill {
+  color: #145c44;
+  background: rgba(25, 116, 88, 0.12);
+  border-color: rgba(25, 116, 88, 0.42);
+}
+.dd-md-opt-mods {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dd-md-opt-prose {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+.dd-md-opt-taken {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  color: #ff9c7a;
+  padding-top: 3px;
+  border-top: 1px dashed var(--border);
+}
+[data-theme="light"] .dd-md-opt-taken { color: #a83c24; }
+
+.dd-md-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 9px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--card);
+  flex-shrink: 0;
+}
+
+/* Sidebar Mastery Budget & Chips */
+.dd-mastery-bar-wrap {
+  margin-bottom: 10px;
+}
+.dd-budget-fill.mastery {
+  background: linear-gradient(90deg, #3c8f73, #7de3be);
+}
+.dd-node-chip.mastery {
+  border-color: rgba(103, 214, 176, 0.48);
+  background: rgba(90, 163, 130, 0.12);
+  color: var(--text);
+  padding-right: 5px;
+}
+.dd-node-chip.mastery:hover {
+  border-color: var(--brass);
+  background: rgba(213, 163, 86, 0.16);
+}
+.dd-m-chip-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  transform: rotate(45deg);
+  flex-shrink: 0;
+}
+.dd-m-chip-amp {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: #7ee0b9;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: rgba(90, 163, 130, 0.20);
+}
+[data-theme="light"] .dd-m-chip-amp { color: #166047; }
+.dd-m-chip-rm {
+  margin-left: 2px;
+  padding: 0 4px;
+  border-radius: 4px;
+  color: var(--text-muted);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.dd-m-chip-rm:hover {
+  color: #ff8a73;
+  background: rgba(194, 89, 73, 0.20);
+}
+.dd-mastery-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 7px;
+  border: 1px dashed rgba(103, 214, 176, 0.48);
+  background: rgba(90, 163, 130, 0.08);
+  font-size: 11.5px;
+  color: var(--text);
+}
+
 /* Responsive Mobile Tweaks */
 @media (max-width: 900px) {
   .dd-sidebar {
@@ -1059,6 +1456,15 @@ html, body {
     right: 0;
     bottom: 0;
     width: min(350px, 92vw);
+  }
+  .dd-mastery-drawer {
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: auto;
+    max-width: none;
+    max-height: 76%;
   }
   .dd-legend-chip { display: none; }
   .dd-minimap-wrap { left: 10px; bottom: 10px; }
@@ -1104,6 +1510,12 @@ html, body {
 
         <span class="dd-toolbar-sep" aria-hidden="true"></span>
 
+        <button type="button" id="masteryModeBtn" class="dd-mastery-btn" aria-pressed="false" title="Toggle Cluster Mastery Mode (M)">
+          <span class="dd-m-crest" aria-hidden="true">&#9670;</span>
+          <span id="masteryModeLabel" data-i18n-en="Mastery Mode" data-i18n-vi="Chế Độ Tinh Thông">Mastery Mode</span>
+          <span class="dd-m-count" id="masteryCountPill">0 / 2</span>
+        </button>
+
         <button type="button" id="openSideTreesBtn" class="btn btn-sm">
           <span data-i18n-en="Side Trees" data-i18n-vi="Cây Phụ">Side Trees</span>
           <span class="tab-count" id="sideTreesCount">10</span>
@@ -1133,6 +1545,12 @@ html, body {
 
       <!-- Far-Zoom Family Legend -->
       <div class="dd-legend-chip" id="ddLegend"></div>
+
+      <!-- Active Mastery Mode Hint Banner -->
+      <div class="dd-mastery-banner" id="ddMasteryBanner" role="status" aria-live="polite"></div>
+
+      <!-- Carved-Brass Cluster Mastery Picker Drawer -->
+      <div class="dd-mastery-drawer" id="ddMasteryDrawer" role="dialog" aria-label="Cluster Mastery Picker"></div>
 
       <!-- Interactive Minimap -->
       <div class="dd-minimap-wrap" id="ddMinimapWrap">
@@ -1168,6 +1586,16 @@ html, body {
           </div>
           <div class="dd-budget-track">
             <div class="dd-budget-fill" id="budgetFill" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div class="dd-mastery-bar-wrap">
+          <div class="dd-budget-meta">
+            <span id="masteryBudgetLabel">Masteries</span>
+            <strong id="masteryBudgetNums" style="font-family:var(--font-mono);color:#7ee0b9;">0 / 2</strong>
+          </div>
+          <div class="dd-budget-track">
+            <div class="dd-budget-fill mastery" id="masteryBudgetFill" style="width:0%"></div>
           </div>
         </div>
 
@@ -1254,6 +1682,10 @@ html, body {
   const RULES = DATA.rules;
   const ATLAS = DATA.atlas;
   const SIDE_TREES = DATA.sideTrees;
+  const MASTERIES = DATA.masteries || { budgetByRealm: [0, 1, 2, 4, 8], groups: [], clusters: [] };
+  const MAST_BUDGET = MASTERIES.budgetByRealm || [0, 1, 2, 4, 8];
+  const MAST_GROUPS = MASTERIES.groups || [];
+  const MAST_CLUSTERS = MASTERIES.clusters || [];
 
   const KIND_START = 0, KIND_ROAD = 1, KIND_SMALL = 2, KIND_NOTABLE = 3, KIND_KEYSTONE = 4, KIND_CAP = 5;
   const ICON_D = { start: 1.79, road: 0.53, small: 0.68, notable: 1.02, capability: 1.15, keystone: 1.62 };
@@ -1328,6 +1760,62 @@ html, body {
   const bfsParent = new Int32Array(N);
   const bfsVis = new Int32Array(N);
   let bfsStamp = 1;
+
+  // Cluster Mastery spatial & membership indexes (863 non-keystone clusters)
+  const clusterById = new Map();
+  const nodeToClusterId = new Int32Array(N).fill(-1);
+  const sigilGrid = new Map();
+  const masteryClusters = [];
+
+  for (let ci = 0; ci < MAST_CLUSTERS.length; ci++) {
+    const raw = MAST_CLUSTERS[ci];
+    const grp = MAST_GROUPS[raw.groupIdx];
+    if (!grp) continue;
+    const nodeIdxs = [];
+    for (const nid of raw.nodeIds) {
+      const idx = idToIdx.get(nid);
+      if (idx !== undefined) {
+        nodeIdxs.push(idx);
+        nodeToClusterId[idx] = raw.id;
+      }
+    }
+    const notableIdxs = [];
+    for (const nid of raw.notableIds) {
+      const idx = idToIdx.get(nid);
+      if (idx !== undefined) notableIdxs.push(idx);
+    }
+    const rec = {
+      id: raw.id,
+      groupIdx: raw.groupIdx,
+      group: grp,
+      cx: raw.cx,
+      cy: raw.cy,
+      notableIds: raw.notableIds,
+      nodeIds: raw.nodeIds,
+      notableIdxs,
+      nodeIdxs,
+      edges: []
+    };
+    clusterById.set(raw.id, rec);
+    masteryClusters.push(rec);
+
+    const gk = (Math.floor(raw.cx / CELL) << 16) ^ (Math.floor(raw.cy / CELL) & 0xffff);
+    let bucket = sigilGrid.get(gk);
+    if (!bucket) { bucket = []; sigilGrid.set(gk, bucket); }
+    bucket.push(rec);
+  }
+
+  // Pre-collect intra-cluster edges for glowing Mastery Mode outlines
+  for (let i = 0; i < E_FLAT.length; i += 2) {
+    const a = E_FLAT[i], b = E_FLAT[i + 1];
+    const ca = nodeToClusterId[a];
+    if (ca >= 0 && ca === nodeToClusterId[b]) {
+      const cl = clusterById.get(ca);
+      if (cl) {
+        cl.edges.push(a, b);
+      }
+    }
+  }
 
   // Register Keystones + Capabilities in global Ctrl+K search
   const extraGlobalSearch = [];
@@ -1519,6 +2007,15 @@ html, body {
           if (em) parts.push(ek, em.en, em.vi);
         }
       }
+      if (k === KIND_NOTABLE || k === KIND_CAP) {
+        const cid = nodeToClusterId[i];
+        if (cid >= 0) {
+          const cl = clusterById.get(cid);
+          if (cl && cl.group) {
+            parts.push("mastery tinh thong", cl.group.en, cl.group.vi);
+          }
+        }
+      }
       searchHay[i] = S.norm(parts.join(" "));
     }
   }
@@ -1533,6 +2030,13 @@ html, body {
     allocated: new Set(),
     frontier: new Set(),
     undoStack: [],
+
+    // Cluster Masteries
+    masteryMode: false,
+    masteries: new Map(),       // clusterId -> optIdx (0..4)
+    unlockedClusters: new Set(), // clusterIds with >=1 allocated notable/capability
+    hoverClusterId: -1,
+    openMasteryCid: -1,
 
     // Interaction
     hoverIdx: -1,
@@ -1575,6 +2079,71 @@ html, body {
     return Math.max(0, state.allocated.size - 1);
   }
 
+  function getMasteryBudget() {
+    const r = REALMS[state.realmIdx];
+    if (r && r.points >= 9999) return Infinity;
+    return MAST_BUDGET[state.realmIdx] ?? 0;
+  }
+
+  function getMasterySpent() {
+    return state.masteries.size;
+  }
+
+  function getMasteryColor(grp) {
+    if (!grp) return "#E9C46A";
+    if (state.colorblind && grp.cbColor) return grp.cbColor;
+    return grp.color || "#E9C46A";
+  }
+
+  function pushUndoSnapshot() {
+    state.undoStack.push({
+      startKey: state.startKey,
+      alloc: Array.from(state.allocated),
+      masteries: Array.from(state.masteries.entries())
+    });
+    if (state.undoStack.length > 40) state.undoStack.shift();
+  }
+
+  function rebuildUnlockedClusters(pruneInvalid) {
+    state.unlockedClusters.clear();
+    for (const i of state.allocated) {
+      const k = nodeKind[i];
+      if (k === KIND_NOTABLE || k === KIND_CAP) {
+        const cid = nodeToClusterId[i];
+        if (cid >= 0) state.unlockedClusters.add(cid);
+      }
+    }
+    const pruned = [];
+    if (pruneInvalid) {
+      for (const [cid, optIdx] of Array.from(state.masteries.entries())) {
+        if (!state.unlockedClusters.has(cid)) {
+          state.masteries.delete(cid);
+          pruned.push([cid, optIdx]);
+        }
+      }
+    }
+    return pruned;
+  }
+
+  function getTakenOptionCluster(optId, excludeCid) {
+    for (const [cid, oIdx] of state.masteries.entries()) {
+      if (cid === excludeCid) continue;
+      const cl = clusterById.get(cid);
+      const opt = cl && cl.group ? cl.group.options[oIdx] : null;
+      if (opt && opt.id === optId) return cid;
+    }
+    return -1;
+  }
+
+  function hasPulsingMastery() {
+    const budget = getMasteryBudget();
+    if (getMasterySpent() >= budget) return false;
+    for (const cid of state.unlockedClusters) {
+      if (!state.masteries.has(cid)) return true;
+    }
+    return false;
+  }
+
   function rebuildFrontier() {
     state.frontier.clear();
     for (const u of state.allocated) {
@@ -1588,15 +2157,16 @@ html, body {
 
   function initStartAllocation(startKey, keepHistory) {
     const st = STARTS.find(x => x.key === startKey) || STARTS[0];
-    if (keepHistory && state.allocated.size > 0) {
-      state.undoStack.push({ startKey: state.startKey, alloc: Array.from(state.allocated) });
-      if (state.undoStack.length > 40) state.undoStack.shift();
+    if (keepHistory && (state.allocated.size > 0 || state.masteries.size > 0)) {
+      pushUndoSnapshot();
     }
     state.startKey = st.key;
     state.startIdx = st.idx;
     state.allocated.clear();
     state.allocated.add(st.idx);
+    state.masteries.clear();
     rebuildFrontier();
+    rebuildUnlockedClusters(false);
     clearHoverPreviews();
     updateUndoBtn();
   }
@@ -1702,13 +2272,18 @@ html, body {
     if (state.allocated.has(idx)) {
       const toRemove = computeRefundOrphans(idx);
       if (!toRemove.length) return;
-      state.undoStack.push({ startKey: state.startKey, alloc: Array.from(state.allocated) });
-      if (state.undoStack.length > 40) state.undoStack.shift();
+      pushUndoSnapshot();
       for (const r of toRemove) state.allocated.delete(r);
       rebuildFrontier();
+      const pruned = rebuildUnlockedClusters(true);
       updateHoverPreviews(state.hoverIdx);
       onAllocationChanged();
-      if (toRemove.length > 1) {
+      if (pruned.length) {
+        S.toast(S.t(
+          `Refunded ${toRemove.length} node(s) & removed ${pruned.length} locked Cluster Mastery.`,
+          `Đã hoàn ${toRemove.length} đạo văn & gỡ ${pruned.length} Tinh Thông bị khóa.`
+        ));
+      } else if (toRemove.length > 1) {
         S.toast(S.t(
           `Refunded ${toRemove.length} nodes (incl. ${toRemove.length - 1} dependent).`,
           `Đã hoàn ${toRemove.length} đạo văn (gồm ${toRemove.length - 1} nhánh phụ thuộc).`
@@ -1726,10 +2301,10 @@ html, body {
         ));
         return;
       }
-      state.undoStack.push({ startKey: state.startKey, alloc: Array.from(state.allocated) });
-      if (state.undoStack.length > 40) state.undoStack.shift();
+      pushUndoSnapshot();
       for (const p of path) state.allocated.add(p);
       rebuildFrontier();
+      rebuildUnlockedClusters(false);
       updateHoverPreviews(state.hoverIdx);
       onAllocationChanged();
     }
@@ -1742,7 +2317,9 @@ html, body {
     state.startKey = st.key;
     state.startIdx = st.idx;
     state.allocated = new Set(prev.alloc);
+    state.masteries = new Map(prev.masteries || []);
     rebuildFrontier();
+    rebuildUnlockedClusters(true);
     updateHoverPreviews(state.hoverIdx);
     onAllocationChanged();
   }
@@ -1768,6 +2345,39 @@ html, body {
     for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
     const b64 = btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     return `v1.${state.startKey}.${state.realmIdx}.${b64}`;
+  }
+
+  function encodeMasteries() {
+    if (!state.masteries.size) return "";
+    return Array.from(state.masteries.entries())
+      .sort((a, b) => a[0] - b[0])
+      .map(([cid, optIdx]) => `${cid}:${optIdx}`)
+      .join(",");
+  }
+
+  function decodeMasteries(str) {
+    state.masteries.clear();
+    if (!str || typeof str !== "string") return false;
+    const seenOptIds = new Set();
+    let loaded = 0;
+    for (const token of str.split(",")) {
+      const t = token.trim();
+      if (!t) continue;
+      const sep = t.indexOf(":");
+      if (sep <= 0) continue;
+      const cid = parseInt(t.slice(0, sep), 10);
+      const optIdx = parseInt(t.slice(sep + 1), 10);
+      const cl = clusterById.get(cid);
+      if (!cl || !cl.group) continue;
+      if (!Number.isInteger(optIdx) || optIdx < 0 || optIdx >= cl.group.options.length) continue;
+      if (!state.unlockedClusters.has(cid)) continue;
+      const opt = cl.group.options[optIdx];
+      if (!opt || seenOptIds.has(opt.id)) continue;
+      seenOptIds.add(opt.id);
+      state.masteries.set(cid, optIdx);
+      loaded++;
+    }
+    return loaded > 0;
   }
 
   function decodeAllocation(str) {
@@ -1808,6 +2418,7 @@ html, body {
       }
     }
     rebuildFrontier();
+    rebuildUnlockedClusters(true);
     return true;
   }
 
@@ -2000,7 +2611,8 @@ html, body {
         if (p >= 1) state.anim = null;
         else keepGoing = true;
       }
-      if (state.matches.length > 0 && !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+      const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (!reduced && (state.matches.length > 0 || hasPulsingMastery())) {
         state.pulsePhase = (now * 0.004) % (Math.PI * 2);
         keepGoing = true;
       }
@@ -2012,6 +2624,189 @@ html, body {
       }
     }
     animRaf = requestAnimationFrame(step);
+  }
+
+  function drawMasteryClusterEdges(vx0, vy0, vx1, vy1, invS, light) {
+    if (!masteryClusters.length) return;
+    if (!state.masteryMode) {
+      // Subtle golden/jade aura along allocated intra-cluster edges of mastered clusters
+      if (!state.masteries.size) return;
+      const auraPath = new Path2D();
+      for (const cid of state.masteries.keys()) {
+        const cl = clusterById.get(cid);
+        if (!cl || !cl.edges.length) continue;
+        for (let ei = 0; ei < cl.edges.length; ei += 2) {
+          const a = cl.edges[ei], b = cl.edges[ei + 1];
+          if (!state.allocated.has(a) || !state.allocated.has(b)) continue;
+          const ax = nodeX[a], ay = nodeY[a], bx = nodeX[b], by = nodeY[b];
+          if ((ax < vx0 && bx < vx0) || (ax > vx1 && bx > vx1) || (ay < vy0 && by < vy0) || (ay > vy1 && by > vy1)) continue;
+          auraPath.moveTo(ax, ay);
+          auraPath.lineTo(bx, by);
+        }
+      }
+      ctx.strokeStyle = light ? "rgba(25, 130, 96, 0.36)" : "rgba(103, 214, 176, 0.42)";
+      ctx.lineWidth = Math.max(0.56, invS * 5.2);
+      ctx.stroke(auraPath);
+      return;
+    }
+
+    // Mastery Mode: group-colored intra-cluster edges with bright emphasis on unlocked/chosen/hovered clusters
+    for (let ci = 0; ci < masteryClusters.length; ci++) {
+      const cl = masteryClusters[ci];
+      if (!cl.edges.length) continue;
+      if (cl.cx < vx0 - 9 || cl.cx > vx1 + 9 || cl.cy < vy0 - 9 || cl.cy > vy1 + 9) continue;
+      const isChosen = state.masteries.has(cl.id);
+      const isUnlocked = state.unlockedClusters.has(cl.id);
+      const isHot = cl.id === state.hoverClusterId || cl.id === state.openMasteryCid;
+      const accent = getMasteryColor(cl.group);
+
+      ctx.beginPath();
+      let any = false;
+      for (let ei = 0; ei < cl.edges.length; ei += 2) {
+        const a = cl.edges[ei], b = cl.edges[ei + 1];
+        const ax = nodeX[a], ay = nodeY[a], bx = nodeX[b], by = nodeY[b];
+        if ((ax < vx0 && bx < vx0) || (ax > vx1 && bx > vx1) || (ay < vy0 && by < vy0) || (ay > vy1 && by > vy1)) continue;
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(bx, by);
+        any = true;
+      }
+      if (!any) continue;
+
+      ctx.strokeStyle = accent;
+      ctx.globalAlpha = isHot ? 0.92 : (isChosen ? 0.85 : (isUnlocked ? 0.68 : (light ? 0.32 : 0.24)));
+      ctx.lineWidth = Math.max(isHot || isChosen ? 0.30 : 0.20, invS * (isHot ? 3.2 : (isChosen ? 2.6 : (isUnlocked ? 2.0 : 1.3))));
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawDiamond(cx, cy, r) {
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - r);
+    ctx.lineTo(cx + r, cy);
+    ctx.lineTo(cx, cy + r);
+    ctx.lineTo(cx - r, cy);
+    ctx.closePath();
+  }
+
+  function drawStar4(cx, cy, rOuter, rInner) {
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const ang = (i * Math.PI) / 4 - Math.PI / 2;
+      const rr = (i % 2 === 0) ? rOuter : rInner;
+      const px = cx + Math.cos(ang) * rr;
+      const py = cy + Math.sin(ang) * rr;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+  }
+
+  function drawMasterySigils(vx0, vy0, vx1, vy1, s, invS, light, pulseAlpha) {
+    if (!masteryClusters.length) return;
+    const modeOn = state.masteryMode;
+    const hasPts = getMasterySpent() < getMasteryBudget();
+    const showLocked = modeOn && s >= 2.1;
+
+    for (let ci = 0; ci < masteryClusters.length; ci++) {
+      const cl = masteryClusters[ci];
+      const cx = cl.cx, cy = cl.cy;
+      if (cx < vx0 || cx > vx1 || cy < vy0 || cy > vy1) continue;
+
+      const isChosen = state.masteries.has(cl.id);
+      const isUnlocked = state.unlockedClusters.has(cl.id);
+      const isHot = cl.id === state.hoverClusterId || cl.id === state.openMasteryCid;
+
+      if (!isChosen && !isUnlocked && !showLocked && !isHot) continue;
+
+      const accent = getMasteryColor(cl.group);
+
+      if (isChosen) {
+        // Radiant filled medallion
+        const r = Math.max(0.36, invS * 6.2);
+        // Outer golden halo
+        ctx.fillStyle = light ? "rgba(184, 121, 20, 0.24)" : "rgba(243, 206, 116, 0.28)";
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * 1.48, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Dark carved base + accent core
+        ctx.fillStyle = light ? "#2b1e12" : "#16100a";
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = accent;
+        ctx.globalAlpha = 0.88;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * 0.82, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+
+        // Bright double brass rim
+        ctx.strokeStyle = light ? "#b67916" : "#ffe296";
+        ctx.lineWidth = Math.max(0.06, invS * 1.6);
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Luminous 4-point inner star
+        ctx.fillStyle = "#fff8e2";
+        drawStar4(cx, cy, r * 0.62, r * 0.22);
+        ctx.fill();
+      } else if (isUnlocked) {
+        // Glowing brass/emerald ring ready to choose
+        const r = Math.max(0.34, invS * 5.6);
+        if (hasPts) {
+          ctx.strokeStyle = light ? `rgba(25, 138, 102, ${0.30 + 0.45 * pulseAlpha})` : `rgba(103, 214, 176, ${0.26 + 0.50 * pulseAlpha})`;
+          ctx.lineWidth = Math.max(0.07, invS * 1.8);
+          ctx.beginPath();
+          ctx.arc(cx, cy, r * (1.28 + 0.14 * pulseAlpha), 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.fillStyle = light ? "rgba(250, 244, 232, 0.92)" : "rgba(18, 22, 20, 0.92)";
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = hasPts ? (light ? "#197458" : "#74e4be") : (light ? "#a87216" : "#d5a356");
+        ctx.lineWidth = Math.max(0.06, invS * 1.6);
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Inner accent diamond
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = Math.max(0.045, invS * 1.2);
+        drawDiamond(cx, cy, r * 0.56);
+        ctx.stroke();
+      } else {
+        // Locked cluster in Mastery Mode: subtle muted diamond
+        const r = Math.max(0.24, invS * (isHot ? 5.0 : 3.6));
+        ctx.fillStyle = light ? "rgba(248, 240, 226, 0.85)" : "rgba(14, 16, 22, 0.82)";
+        ctx.globalAlpha = isHot ? 0.96 : 0.72;
+        drawDiamond(cx, cy, r);
+        ctx.fill();
+
+        ctx.strokeStyle = accent;
+        ctx.globalAlpha = isHot ? 1.0 : (light ? 0.65 : 0.52);
+        ctx.lineWidth = Math.max(0.04, invS * (isHot ? 1.6 : 1.1));
+        drawDiamond(cx, cy, r);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      if (isHot) {
+        const hr = Math.max(0.46, invS * 7.8);
+        ctx.strokeStyle = cl.id === state.openMasteryCid
+          ? (light ? "#9a630a" : "#ffe396")
+          : (light ? "#241b14" : "#ffffff");
+        ctx.lineWidth = Math.max(0.08, invS * 1.9);
+        ctx.beginPath();
+        ctx.arc(cx, cy, hr, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
   }
 
   function draw() {
@@ -2129,11 +2924,13 @@ html, body {
 
     // Draw Base Edges
     ctx.strokeStyle = light ? "#bba789" : "#3a3126";
+    ctx.globalAlpha = state.masteryMode ? 0.34 : 1.0;
     ctx.lineWidth = Math.max(0.14, invS * 1.15);
     ctx.stroke(basePath);
+    ctx.globalAlpha = 1.0;
 
     // Draw Preview Path Edges
-    if (hasPrev) {
+    if (hasPrev && !state.masteryMode) {
       const colGlow = state.previewOverBudget ? "rgba(255,105,82,0.36)" : "rgba(120,210,255,0.34)";
       const colCore = state.previewOverBudget ? "#ff7d66" : "#8ddbff";
       ctx.strokeStyle = colGlow;
@@ -2145,7 +2942,7 @@ html, body {
     }
 
     // Draw Refund Warning Edges
-    if (hasRef) {
+    if (hasRef && !state.masteryMode) {
       ctx.strokeStyle = "rgba(255,112,86,0.38)";
       ctx.lineWidth = Math.max(0.42, invS * 4.4);
       ctx.stroke(refundPath2D);
@@ -2155,12 +2952,17 @@ html, body {
     }
 
     // Draw Active Allocated Gold Edges
+    ctx.globalAlpha = state.masteryMode ? 0.45 : 1.0;
     ctx.strokeStyle = light ? "rgba(180,120,22,0.34)" : "rgba(232,188,92,0.34)";
     ctx.lineWidth = Math.max(0.46, invS * 4.6);
     ctx.stroke(goldPath);
     ctx.strokeStyle = light ? "#b67916" : "#ecc162";
     ctx.lineWidth = Math.max(0.22, invS * 2.1);
     ctx.stroke(goldPath);
+    ctx.globalAlpha = 1.0;
+
+    // Cluster Mastery Edge Auras / Group Outlines
+    drawMasteryClusterEdges(vx0, vy0, vx1, vy1, invS, light);
 
     // 4. Nodes (Hybrid Sprite-Sheet & Procedural Vector LOD)
     const iconsOn = shouldDrawIcons();
@@ -2170,7 +2972,7 @@ html, body {
     const matchSet = state.matchSet;
     const hasMatches = matchSet.size > 0;
     const pulseAlpha = 0.42 + 0.58 * Math.abs(Math.sin(state.pulsePhase));
-    const activeSel = state.pinnedIdx >= 0 ? state.pinnedIdx : state.hoverIdx;
+    const activeSel = state.masteryMode ? -1 : (state.pinnedIdx >= 0 ? state.pinnedIdx : state.hoverIdx);
 
     for (let i = 0; i < N; i++) {
       const x = nodeX[i], y = nodeY[i];
@@ -2178,10 +2980,19 @@ html, body {
 
       const k = nodeKind[i];
       const isOpen = alloc.has(i);
-      const isPrev = hasPrev && prevSet.has(i);
-      const isRef = hasRef && refSet.has(i);
-      const isFront = !isOpen && frontier.has(i);
+      const isPrev = !state.masteryMode && hasPrev && prevSet.has(i);
+      const isRef = !state.masteryMode && hasRef && refSet.has(i);
+      const isFront = !state.masteryMode && !isOpen && frontier.has(i);
       const isGated = (nodeFlags[i] & 1) !== 0;
+
+      // In Mastery Mode, gently dim nodes outside unlocked/chosen/hovered mastery clusters
+      let modeDim = 1.0;
+      if (state.masteryMode) {
+        const ncid = nodeToClusterId[i];
+        if (ncid < 0) modeDim = 0.36;
+        else if (ncid === state.hoverClusterId || ncid === state.openMasteryCid || state.masteries.has(ncid) || state.unlockedClusters.has(ncid)) modeDim = 1.0;
+        else modeDim = 0.56;
+      }
 
       const kName = KINDS[k];
       const spIdx = nodeSprite[i];
@@ -2193,7 +3004,7 @@ html, body {
         if (img && sheetReady[rect[0]]) {
           const diam = ICON_D[kName] || 0.68;
           const half = diam * 0.5;
-          ctx.globalAlpha = isOpen ? 1.0 : (isPrev ? 0.96 : (isFront ? 0.85 : (light ? 0.78 : 0.66)));
+          ctx.globalAlpha = (isOpen ? 1.0 : (isPrev ? 0.96 : (isFront ? 0.85 : (light ? 0.78 : 0.66)))) * modeDim;
           ctx.drawImage(img, rect[1], rect[2], rect[3], rect[3], x - half, y - half, diam, diam);
           ctx.globalAlpha = 1.0;
 
@@ -2201,7 +3012,7 @@ html, body {
           const holeR = (holes[kName] || 0.3) + 0.007;
           ctx.strokeStyle = getRingColor(i);
           ctx.lineWidth = Math.max(0.018 * diam, invS * 1.1);
-          ctx.globalAlpha = isOpen ? 0.95 : (isFront ? 0.78 : 0.60);
+          ctx.globalAlpha = (isOpen ? 0.95 : (isFront ? 0.78 : 0.60)) * modeDim;
           ctx.beginPath();
           ctx.arc(x, y, holeR * diam, 0, Math.PI * 2);
           ctx.stroke();
@@ -2260,7 +3071,7 @@ html, body {
         ctx.fillStyle = isOpen
           ? (isRef ? "#ff7456" : (light ? "#c48418" : "#f5cb6c"))
           : (isPrev ? (state.previewOverBudget ? "#ff7d66" : "#8ddbff") : col);
-        ctx.globalAlpha = isOpen || isPrev || isFront || k === KIND_KEYSTONE || k === KIND_START ? 1.0 : (light ? 0.78 : 0.72);
+        ctx.globalAlpha = (isOpen || isPrev || isFront || k === KIND_KEYSTONE || k === KIND_START ? 1.0 : (light ? 0.78 : 0.72)) * modeDim;
         ctx.beginPath();
         ctx.arc(x, y, r, 0, Math.PI * 2);
         ctx.fill();
@@ -2271,13 +3082,17 @@ html, body {
             ? (isRef ? "#ffd2c7" : "#fff2c6")
             : (k === KIND_KEYSTONE ? "#f0c878" : (k === KIND_CAP ? "#9bf0d4" : (light ? "#5c4014" : "#221a12")));
           ctx.lineWidth = Math.max(0.06, invS * 0.95);
+          ctx.globalAlpha = modeDim;
           ctx.stroke();
+          ctx.globalAlpha = 1.0;
         }
         if (isGated && !isOpen) {
           ctx.fillStyle = "rgba(155, 107, 255, 0.36)";
+          ctx.globalAlpha = modeDim;
           ctx.beginPath();
           ctx.arc(x, y, r, 0, Math.PI * 2);
           ctx.fill();
+          ctx.globalAlpha = 1.0;
         }
       }
 
@@ -2301,6 +3116,9 @@ html, body {
         ctx.stroke();
       }
     }
+
+    // 4b. Cluster Mastery Sigils (collision-free at cluster anchors)
+    drawMasterySigils(vx0, vy0, vx1, vy1, s, invS, light, pulseAlpha);
 
     // 5. Subtle Land Watermark Labels at Medium/Far Zoom
     if (s < 11) {
@@ -2373,6 +3191,16 @@ html, body {
       miniCtx.fillRect(nodeX[i] * ms + ox - 1.3, nodeY[i] * ms + oy - 1.3, 2.6, 2.6);
     }
 
+    // Active Cluster Mastery emerald medallions
+    if (state.masteries.size) {
+      miniCtx.fillStyle = "#74e4be";
+      for (const cid of state.masteries.keys()) {
+        const cl = clusterById.get(cid);
+        if (!cl) continue;
+        miniCtx.fillRect(cl.cx * ms + ox - 2.0, cl.cy * ms + oy - 2.0, 4.0, 4.0);
+      }
+    }
+
     // Search match teal dots
     if (state.matches.length) {
       miniCtx.fillStyle = "#5fd0b4";
@@ -2430,7 +3258,457 @@ html, body {
     return best;
   }
 
+  function pickMasterySigil(px, py, includeLocked) {
+    if (!masteryClusters.length) return -1;
+    const [wx, wy] = screenToWorld(px, py);
+    const gx = Math.floor(wx / CELL);
+    const gy = Math.floor(wy / CELL);
+    const hitR = Math.max(12 / state.view.s, 0.44);
+    const hitR2 = hitR * hitR;
+
+    let bestCid = -1;
+    let bestD2 = Infinity;
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        const gk = ((gx + dx) << 16) ^ ((gy + dy) & 0xffff);
+        const bucket = sigilGrid.get(gk);
+        if (!bucket) continue;
+        for (let b = 0; b < bucket.length; b++) {
+          const cl = bucket[b];
+          if (!includeLocked && !state.masteries.has(cl.id) && !state.unlockedClusters.has(cl.id)) continue;
+          const ddx = cl.cx - wx;
+          const ddy = cl.cy - wy;
+          const d2 = ddx * ddx + ddy * ddy;
+          if (d2 <= hitR2 && d2 < bestD2) {
+            bestD2 = d2;
+            bestCid = cl.id;
+          }
+        }
+      }
+    }
+    return bestCid;
+  }
+
   const tipEl = document.getElementById("ddTooltip");
+  const masteryDrawerEl = document.getElementById("ddMasteryDrawer");
+  const masteryBannerEl = document.getElementById("ddMasteryBanner");
+
+  function renderMasteryTooltip(cid, clientX, clientY) {
+    const cl = clusterById.get(cid);
+    if (!cl || !cl.group) {
+      tipEl.classList.remove("visible", "pinned");
+      return;
+    }
+    const grp = cl.group;
+    const title = S.t(grp.en, grp.vi);
+    const alt = S.lang() === "vi" ? grp.en : grp.vi;
+    const isUnlocked = state.unlockedClusters.has(cid);
+    const chosenIdx = state.masteries.has(cid) ? state.masteries.get(cid) : -1;
+    const chosenOpt = chosenIdx >= 0 ? grp.options[chosenIdx] : null;
+    const accent = getMasteryColor(grp);
+
+    let bodyHtml = "";
+    if (chosenOpt) {
+      const oName = S.t(chosenOpt.en, chosenOpt.vi);
+      const oDesc = S.capFirst(S.t(chosenOpt.desc_en, chosenOpt.desc_vi));
+      const modsHtml = (chosenOpt.mods || []).map(m => `<div class="dd-tip-mod-line">${S.esc(formatModLine(m))}</div>`).join("");
+      const ampHtml = chosenOpt.amp > 0
+        ? `<div class="dd-tip-mod-line purity">+${chosenOpt.amp}% ${S.esc(S.t("Cluster Amplification (allocated marks in this cluster)", "Khuếch Đại Cụm (đạo văn đã cộng trong cụm)"))}</div>`
+        : "";
+      bodyHtml = `<div class="dd-tip-box capability">
+        <div class="dd-tip-box-label">&#9670; ${S.esc(S.t("Active Mastery", "Tinh Thông Đang Chọn"))}</div>
+        <div style="font-weight:700;margin-bottom:3px;color:var(--brass-bright)">${S.esc(oName)}</div>
+        ${ampHtml}
+        ${modsHtml}
+        ${oDesc ? `<div style="font-size:11.5px;color:var(--text-muted);margin-top:4px;">${S.esc(oDesc)}</div>` : ""}
+      </div>`;
+    } else {
+      const desc = S.capFirst(S.t(grp.desc_en, grp.desc_vi));
+      bodyHtml = `<div style="font-size:12px;color:var(--text-muted);line-height:1.42;margin-bottom:8px;">${S.esc(desc)}</div>`;
+      bodyHtml += `<div class="dd-tip-mods">${grp.options.map(o => {
+        const takenAt = getTakenOptionCluster(o.id, cid);
+        const tag = o.amp > 0 ? ` (+${o.amp}%)` : "";
+        const takenTxt = takenAt >= 0 ? ` · ${S.t("Taken", "Đã chọn")}` : "";
+        return `<div class="dd-tip-mod-line${takenAt >= 0 ? " pending" : ""}">&#9671; ${S.esc(S.t(o.en, o.vi) + tag + takenTxt)}</div>`;
+      }).join("")}</div>`;
+    }
+
+    const rem = getMasteryBudget() - getMasterySpent();
+    let footClass = "";
+    let footText = "";
+    if (chosenOpt) {
+      footClass = "can-alloc";
+      footText = S.t("Click sigil to swap or remove Mastery", "Nhấn ấn ký để đổi hoặc gỡ Tinh Thông");
+    } else if (isUnlocked) {
+      if (rem > 0) {
+        footClass = "can-alloc";
+        footText = S.t("Click sigil to choose a Cluster Mastery", "Nhấn ấn ký để chọn Tinh Thông Cụm");
+      } else {
+        footClass = "over-budget";
+        footText = S.t("No Mastery Points left (raise Realm Budget)", "Hết điểm Tinh Thông (tăng Cảnh Giới)");
+      }
+    } else {
+      footText = S.t("Allocate a Notable in this cluster to unlock", "Cộng 1 Đại Đạo Văn trong cụm để mở khóa");
+    }
+
+    tipEl.innerHTML = `
+      <div class="dd-tip-head">
+        <div class="dd-tip-icon-box" style="border-color:${S.esc(accent)};box-shadow:0 0 12px ${S.esc(accent)}44;">
+          <span style="font-size:24px;color:${S.esc(accent)};line-height:1;">${chosenOpt ? "&#9670;" : "&#9671;"}</span>
+        </div>
+        <div class="dd-tip-title-col">
+          <div class="dd-tip-title" style="color:${S.esc(accent)}">${S.esc(title)}</div>
+          ${alt && alt !== title ? `<div class="dd-tip-alt">${S.esc(alt)}</div>` : ""}
+          <div class="dd-tip-badges">
+            <span class="dd-tip-badge">${S.esc(S.t("Cluster Mastery", "Tinh Thông Cụm"))}</span>
+            ${chosenOpt
+              ? `<span class="dd-tip-badge allocated">${S.esc(S.t("Mastered", "Đã Tinh Thông"))}</span>`
+              : (isUnlocked
+                ? `<span class="dd-tip-badge" style="color:#74e4be;border-color:rgba(103,214,176,0.45);">${S.esc(S.t("Unlocked", "Đã Mở Khóa"))}</span>`
+                : `<span class="dd-tip-badge">${S.esc(S.t("Locked", "Chưa Mở"))}</span>`)}
+          </div>
+        </div>
+      </div>
+      ${bodyHtml}
+      <div class="dd-tip-foot ${footClass}">
+        <span>${S.esc(footText)}</span>
+        <span style="font-family:var(--font-mono);opacity:0.75;">C#${cid}</span>
+      </div>
+    `;
+    tipEl.classList.add("visible");
+    tipEl.classList.remove("pinned");
+    positionTooltip(clientX ?? W * 0.5, clientY ?? H * 0.5, false);
+  }
+
+  /* ========================================================================
+   * 10b. Cluster Mastery Mode & Carved-Brass Mastery Picker Drawer
+   * ======================================================================== */
+  function updateMasteryModeBanner() {
+    if (!state.masteryMode) {
+      masteryBannerEl.classList.remove("visible");
+      return;
+    }
+    const spent = getMasterySpent();
+    const budget = getMasteryBudget();
+    const budgetStr = budget === Infinity ? `${spent} / ∞` : `${spent} / ${budget}`;
+    const unlockedCount = state.unlockedClusters.size;
+    masteryBannerEl.innerHTML = `
+      <strong>&#9670; ${S.esc(S.t("Mastery Mode", "Chế Độ Tinh Thông"))}</strong>
+      <span>${S.esc(S.t(
+        `${budgetStr} chosen · ${unlockedCount} unlocked cluster(s) · Click any cluster sigil`,
+        `${budgetStr} đã chọn · ${unlockedCount} cụm đã mở · Nhấn ấn ký cụm bất kỳ`
+      ))}</span>
+      <button type="button" class="btn btn-xs" id="exitMasteryBannerBtn">${S.esc(S.t("Exit (Esc)", "Thoát (Esc)"))}</button>
+    `;
+    masteryBannerEl.classList.add("visible");
+    const ex = document.getElementById("exitMasteryBannerBtn");
+    if (ex) ex.onclick = () => setMasteryMode(false);
+  }
+
+  function setMasteryMode(on) {
+    const next = Boolean(on);
+    state.masteryMode = next;
+    const btn = document.getElementById("masteryModeBtn");
+    if (btn) {
+      btn.classList.toggle("active", next);
+      btn.setAttribute("aria-pressed", String(next));
+    }
+    if (next) {
+      state.pinnedIdx = -1;
+      state.hoverIdx = -1;
+      clearHoverPreviews();
+      renderTooltip(-1);
+    } else {
+      state.hoverClusterId = -1;
+      closeMasteryDrawer();
+      renderTooltip(-1);
+    }
+    updateMasteryModeBanner();
+    if (hasPulsingMastery()) ensureAnimLoop();
+    scheduleDraw();
+  }
+
+  function openMasteryDrawer(cid) {
+    const cl = clusterById.get(cid);
+    if (!cl || !cl.group) return;
+    state.openMasteryCid = cid;
+    state.pinnedIdx = -1;
+    renderTooltip(-1);
+    renderMasteryDrawer();
+    masteryDrawerEl.classList.add("open");
+    scheduleDraw();
+  }
+
+  function closeMasteryDrawer() {
+    if (state.openMasteryCid < 0 && !masteryDrawerEl.classList.contains("open")) return;
+    state.openMasteryCid = -1;
+    masteryDrawerEl.classList.remove("open");
+    scheduleDraw();
+  }
+
+  function flyToCluster(cid, openDrawer) {
+    const cl = clusterById.get(cid);
+    if (!cl) return;
+    fitView(cl.cx, cl.cy, 20, true);
+    if (openDrawer) openMasteryDrawer(cid);
+    else scheduleDraw();
+  }
+
+  function selectClusterMastery(cid, optIdx) {
+    const cl = clusterById.get(cid);
+    if (!cl || !cl.group) return;
+    const opt = cl.group.options[optIdx];
+    if (!opt) return;
+
+    if (!state.unlockedClusters.has(cid)) {
+      S.toast(S.t(
+        "Allocate at least one Notable in this cluster first.",
+        "Hãy cộng ít nhất 1 Đại Đạo Văn trong cụm này trước."
+      ));
+      return;
+    }
+
+    const cur = state.masteries.has(cid) ? state.masteries.get(cid) : -1;
+    if (cur === optIdx) {
+      removeClusterMastery(cid);
+      return;
+    }
+
+    const takenAt = getTakenOptionCluster(opt.id, cid);
+    if (takenAt >= 0) {
+      S.toast(S.t(
+        `"${S.t(opt.en, opt.vi)}" is already chosen in Cluster #${takenAt}.`,
+        `"${S.t(opt.en, opt.vi)}" đã được chọn ở cụm #${takenAt}.`
+      ));
+      return;
+    }
+
+    const budget = getMasteryBudget();
+    if (cur < 0 && getMasterySpent() >= budget) {
+      S.toast(S.t(
+        `No Mastery Points left (${getMasterySpent()} / ${budget}). Raise Realm Budget to add more.`,
+        `Hết điểm Tinh Thông (${getMasterySpent()} / ${budget}). Tăng Ngân Sách Cảnh Giới để chọn thêm.`
+      ));
+      return;
+    }
+
+    pushUndoSnapshot();
+    state.masteries.set(cid, optIdx);
+    onAllocationChanged();
+    if (state.openMasteryCid === cid) renderMasteryDrawer();
+  }
+
+  function removeClusterMastery(cid) {
+    if (!state.masteries.has(cid)) return;
+    pushUndoSnapshot();
+    state.masteries.delete(cid);
+    onAllocationChanged();
+    if (state.openMasteryCid === cid) renderMasteryDrawer();
+  }
+
+  function renderMasteryDrawer() {
+    const cid = state.openMasteryCid;
+    const cl = clusterById.get(cid);
+    if (!cl || !cl.group) {
+      masteryDrawerEl.classList.remove("open");
+      return;
+    }
+    const grp = cl.group;
+    const accent = getMasteryColor(grp);
+    const title = S.t(grp.en, grp.vi);
+    const alt = S.lang() === "vi" ? grp.en : grp.vi;
+    const desc = S.capFirst(S.t(grp.desc_en, grp.desc_vi));
+    const isUnlocked = state.unlockedClusters.has(cid);
+    const chosenIdx = state.masteries.has(cid) ? state.masteries.get(cid) : -1;
+    const spent = getMasterySpent();
+    const budget = getMasteryBudget();
+    const rem = budget === Infinity ? Infinity : Math.max(0, budget - spent);
+    const budgetLabel = budget === Infinity ? `${spent} / ∞` : `${spent} / ${budget}`;
+
+    let allocInCluster = 0;
+    for (const ni of cl.nodeIdxs) {
+      if (state.allocated.has(ni)) allocInCluster++;
+    }
+
+    let noticeHtml = "";
+    if (!isUnlocked) {
+      // Find nearest notable in this cluster so user can optionally allocate right from drawer
+      let bestNot = -1, bestCost = Infinity;
+      for (const nIdx of cl.notableIdxs) {
+        const p = computeShortestPathTo(nIdx);
+        if (p.length && p.length < bestCost) {
+          bestCost = p.length;
+          bestNot = nIdx;
+        }
+      }
+      const canAfford = bestNot >= 0 && (getSpentPoints() + bestCost <= getBudget());
+      noticeHtml = `<div class="dd-md-notice locked">
+        <div><strong>${S.esc(S.t("Cluster Locked", "Cụm Chưa Mở Khóa"))}</strong> — ${S.esc(S.t(
+          "Allocate at least one Notable in this cluster to unlock its 5 Mastery choices.",
+          "Cộng ít nhất 1 Đại Đạo Văn trong cụm này để mở khóa 5 lựa chọn Tinh Thông."
+        ))}</div>
+        <div class="dd-md-notice-actions">
+          ${bestNot >= 0 ? `<button type="button" class="btn btn-xs ${canAfford ? "btn-brass" : ""}" id="mdAllocNotableBtn" ${canAfford ? "" : "disabled"}>
+            ${S.esc(S.t(
+              `Allocate "${getNodeTitle(bestNot)}" (+${bestCost} pts)`,
+              `Cộng "${getNodeTitle(bestNot)}" (+${bestCost} điểm)`
+            ))}
+          </button>` : ""}
+          ${cl.notableIdxs.map(ni => `<button type="button" class="btn btn-xs" data-md-jump-node="${ni}">${S.esc(getNodeTitle(ni))}</button>`).join("")}
+        </div>
+      </div>`;
+    } else if (chosenIdx < 0 && rem <= 0) {
+      noticeHtml = `<div class="dd-md-notice over">
+        ${S.esc(budget === 0
+          ? S.t("Qi Refining grants 0 Mastery Points. Switch Realm Budget to Foundation Est.+ (or Freeform) to choose Masteries.", "Cảnh giới Luyện Khí có 0 điểm Tinh Thông. Chuyển Ngân Sách sang Trúc Cơ trở lên (hoặc Tự Do) để chọn Tinh Thông.")
+          : S.t(`All ${budget} Mastery Points for this Realm are spent. Remove another Mastery or raise Realm Budget.`, `Đã dùng hết ${budget} điểm Tinh Thông của Cảnh Giới này. Gỡ Tinh Thông khác hoặc tăng Ngân Sách Cảnh Giới.`)
+        )}
+      </div>`;
+    }
+
+    const optsHtml = grp.options.map((opt, oIdx) => {
+      const isChosen = chosenIdx === oIdx;
+      const takenAt = getTakenOptionCluster(opt.id, cid);
+      const isTakenOther = takenAt >= 0;
+      const canPick = isUnlocked && !isTakenOther && (isChosen || chosenIdx >= 0 || rem > 0);
+      const cls = isChosen ? "chosen" : (canPick ? "selectable" : "disabled");
+      const glyph = isChosen ? "&#9670;" : (isTakenOther ? "&#10007;" : "&#9671;");
+      const oTitle = S.t(opt.en, opt.vi);
+      const oAlt = S.lang() === "vi" ? opt.en : opt.vi;
+      const oDesc = S.capFirst(S.t(opt.desc_en, opt.desc_vi));
+      const stateLabel = isChosen
+        ? S.t("Active", "Đang Chọn")
+        : (isTakenOther
+          ? S.t("Taken", "Đã Chọn")
+          : (!isUnlocked
+            ? S.t("Locked", "Chưa Mở")
+            : (canPick ? (chosenIdx >= 0 ? S.t("Swap", "Đổi") : S.t("Select", "Chọn")) : S.t("0 Pts", "Hết Điểm"))));
+
+      const ampPill = opt.amp > 0
+        ? `<div class="dd-md-amp-pill">&#10022; +${opt.amp}% ${S.esc(S.t(
+            `Cluster Amplification (${allocInCluster}/${cl.nodeIdxs.length} marks allocated)`,
+            `Khuếch Đại Cụm (${allocInCluster}/${cl.nodeIdxs.length} đạo văn đã cộng)`
+          ))}</div>`
+        : "";
+
+      const modsHtml = (opt.mods || []).length
+        ? `<div class="dd-md-opt-mods">${opt.mods.map(m => `<div class="dd-tip-mod-line" style="font-size:12px;">${S.esc(formatModLine(m))}</div>`).join("")}</div>`
+        : "";
+
+      let effHtml = "";
+      if (opt.effect != null && opt.effect >= 0 && EFFECTS[opt.effect]) {
+        const ef = EFFECTS[opt.effect];
+        const ruleTxt = S.capFirst(S.lang() === "vi" && ef.rule_vi ? ef.rule_vi : ef.rule);
+        effHtml = `<div class="dd-tip-box effect" style="margin:3px 0 0;">
+          <div class="dd-tip-box-label">${S.esc(S.t(ef.en, ef.vi))}</div>
+          <div>${S.esc(ruleTxt)}</div>
+        </div>`;
+      }
+
+      const takenRow = isTakenOther
+        ? `<div class="dd-md-opt-taken">
+            <span>${S.esc(S.t(`Already active in Cluster #${takenAt}`, `Đã chọn tại Cụm #${takenAt}`))}</span>
+            <button type="button" class="btn btn-xs" data-md-goto="${takenAt}">${S.esc(S.t("Locate", "Xem"))}</button>
+          </div>`
+        : "";
+
+      return `<div class="dd-md-opt ${cls}" data-md-opt="${oIdx}" role="button" tabindex="${canPick || isChosen ? "0" : "-1"}" aria-pressed="${isChosen}">
+        <div class="dd-md-opt-top">
+          <div style="min-width:0;flex:1;">
+            <div class="dd-md-opt-name">${glyph} ${S.esc(oTitle)}</div>
+            ${oAlt && oAlt !== oTitle ? `<div class="dd-md-opt-sub">${S.esc(oAlt)}</div>` : ""}
+          </div>
+          <span class="dd-md-opt-state">${S.esc(stateLabel)}</span>
+        </div>
+        ${ampPill}
+        ${modsHtml}
+        ${effHtml}
+        ${oDesc ? `<div class="dd-md-opt-prose">${S.esc(oDesc)}</div>` : ""}
+        ${takenRow}
+      </div>`;
+    }).join("");
+
+    masteryDrawerEl.innerHTML = `
+      <div class="dd-md-head">
+        <div class="dd-md-accent" style="background:${S.esc(accent)}"></div>
+        <div class="dd-md-head-main">
+          <div class="dd-md-title" style="color:${S.esc(accent)}">&#9670; ${S.esc(title)}</div>
+          ${alt && alt !== title ? `<div class="dd-md-alt">${S.esc(alt)}</div>` : ""}
+          <div class="dd-md-desc">${S.esc(desc)}</div>
+          <div class="dd-md-meta">
+            <span class="dd-tip-badge" style="font-family:var(--font-mono);">C#${cid}</span>
+            <span class="dd-tip-badge" style="color:#74e4be;border-color:rgba(103,214,176,0.42);">${S.esc(S.t("Masteries", "Tinh Thông"))}: ${S.esc(budgetLabel)}</span>
+            <span class="dd-tip-badge">${allocInCluster}/${cl.nodeIdxs.length} ${S.esc(S.t("marks", "đạo văn"))}</span>
+          </div>
+        </div>
+        <button type="button" class="btn btn-xs btn-ghost" id="mdCloseBtn" title="Close">&times;</button>
+      </div>
+      <div class="dd-md-body">
+        ${noticeHtml}
+        ${optsHtml}
+      </div>
+      <div class="dd-md-foot">
+        <button type="button" class="btn btn-xs" id="mdCenterBtn">&#9678; ${S.esc(S.t("Center Cluster", "Tâm Cụm"))}</button>
+        ${chosenIdx >= 0
+          ? `<button type="button" class="btn btn-xs" id="mdRemoveBtn" style="color:#ff9c86;border-color:rgba(194,89,73,0.45);">${S.esc(S.t("Remove Mastery", "Gỡ Tinh Thông"))}</button>`
+          : `<span style="font-size:11px;color:var(--text-dim);">${S.esc(S.t("1 unique option globally", "Mỗi lựa chọn duy nhất toàn đồ"))}</span>`}
+      </div>
+    `;
+
+    document.getElementById("mdCloseBtn").onclick = closeMasteryDrawer;
+    document.getElementById("mdCenterBtn").onclick = () => fitView(cl.cx, cl.cy, 18, true);
+    const rmBtn = document.getElementById("mdRemoveBtn");
+    if (rmBtn) rmBtn.onclick = () => removeClusterMastery(cid);
+
+    const allocBtn = document.getElementById("mdAllocNotableBtn");
+    if (allocBtn) {
+      allocBtn.onclick = () => {
+        let bestNot = -1, bestCost = Infinity;
+        for (const nIdx of cl.notableIdxs) {
+          const p = computeShortestPathTo(nIdx);
+          if (p.length && p.length < bestCost) {
+            bestCost = p.length;
+            bestNot = nIdx;
+          }
+        }
+        if (bestNot >= 0) {
+          toggleNodeAllocation(bestNot);
+          renderMasteryDrawer();
+        }
+      };
+    }
+
+    for (const jbtn of masteryDrawerEl.querySelectorAll("[data-md-jump-node]")) {
+      jbtn.addEventListener("click", () => {
+        const idx = Number(jbtn.dataset.mdJumpNode);
+        if (state.masteryMode) setMasteryMode(false);
+        else closeMasteryDrawer();
+        flyToNode(idx, true);
+      });
+    }
+
+    for (const gbtn of masteryDrawerEl.querySelectorAll("[data-md-goto]")) {
+      gbtn.addEventListener("click", e => {
+        e.stopPropagation();
+        const targetCid = Number(gbtn.dataset.mdGoto);
+        flyToCluster(targetCid, true);
+      });
+    }
+
+    for (const card of masteryDrawerEl.querySelectorAll("[data-md-opt]")) {
+      const oIdx = Number(card.dataset.mdOpt);
+      card.addEventListener("click", () => {
+        if (card.classList.contains("disabled")) return;
+        selectClusterMastery(cid, oIdx);
+      });
+      card.addEventListener("keydown", e => {
+        if ((e.key === "Enter" || e.key === " ") && !card.classList.contains("disabled")) {
+          e.preventDefault();
+          selectClusterMastery(cid, oIdx);
+        }
+      });
+    }
+  }
 
   function positionTooltip(clientX, clientY, pinned) {
     if (!tipEl.classList.contains("visible")) return;
@@ -2577,6 +3855,24 @@ html, body {
       }
     }
 
+    const nodeCid = (k === KIND_NOTABLE || k === KIND_CAP) ? nodeToClusterId[idx] : -1;
+    const nodeCluster = nodeCid >= 0 ? clusterById.get(nodeCid) : null;
+    if (nodeCluster && nodeCluster.group) {
+      const mCol = getMasteryColor(nodeCluster.group);
+      const mTitle = S.t(nodeCluster.group.en, nodeCluster.group.vi);
+      const mChosenIdx = state.masteries.has(nodeCid) ? state.masteries.get(nodeCid) : -1;
+      const mChosenOpt = mChosenIdx >= 0 ? nodeCluster.group.options[mChosenIdx] : null;
+      const mLine = mChosenOpt
+        ? `${S.t("Active", "Đang chọn")}: ${S.t(mChosenOpt.en, mChosenOpt.vi)}`
+        : (state.unlockedClusters.has(nodeCid)
+          ? S.t("Unlocked — click cluster sigil to choose Mastery", "Đã mở — nhấn ấn ký cụm để chọn Tinh Thông")
+          : S.t("Allocating unlocks 5 Cluster Mastery choices", "Cộng nút này mở 5 lựa chọn Tinh Thông Cụm"));
+      extraHtml += `<div class="dd-tip-box capability" style="border-color:${S.esc(mCol)}66;">
+        <div class="dd-tip-box-label" style="color:${S.esc(mCol)}">&#9670; ${S.esc(mTitle)}</div>
+        <div>${S.esc(mLine)}</div>
+      </div>`;
+    }
+
     let pinnedActions = "";
     if (pinned) {
       const actLabel = idx === state.startIdx
@@ -2584,6 +3880,7 @@ html, body {
         : (isOpen ? S.t("Refund Node", "Hoàn Điểm") : S.t("Allocate Path", "Cộng Đường Này"));
       pinnedActions = `<div class="dd-tip-actions">
         ${idx !== state.startIdx ? `<button type="button" class="btn btn-xs btn-brass" id="tipActToggle">${S.esc(actLabel)}</button>` : ""}
+        ${nodeCluster ? `<button type="button" class="btn btn-xs" id="tipActMastery">&#9670; ${S.esc(S.t("Mastery", "Tinh Thông"))}</button>` : ""}
         <button type="button" class="btn btn-xs" id="tipActCopy">${S.esc(S.t("Copy Node Link", "Chép Link Nút"))}</button>
         <button type="button" class="btn btn-xs" id="tipActClose">&times;</button>
       </div>`;
@@ -2622,6 +3919,8 @@ html, body {
     if (pinned) {
       const btnToggle = document.getElementById("tipActToggle");
       if (btnToggle) btnToggle.onclick = () => { toggleNodeAllocation(idx); renderTooltip(idx, clientX, clientY, true); };
+      const btnMast = document.getElementById("tipActMastery");
+      if (btnMast && nodeCluster) btnMast.onclick = () => { openMasteryDrawer(nodeCid); };
       const btnCopy = document.getElementById("tipActCopy");
       if (btnCopy) btnCopy.onclick = () => {
         const url = location.href.split("#")[0] + "#node=" + nodeId[idx];
@@ -2654,24 +3953,65 @@ html, body {
     fill.style.width = pct.toFixed(1) + "%";
     fill.classList.toggle("over", over);
 
-    // Sync Build Planner link with encoded tree
+    // Sync Cluster Mastery toolbar badge & sidebar budget bar
+    const mSpent = getMasterySpent();
+    const mBudget = getMasteryBudget();
+    const mOver = mSpent > mBudget;
+    const mBudgetText = mBudget === Infinity ? `${mSpent} / ∞` : `${mSpent} / ${mBudget}`;
+    const mPct = mBudget === Infinity
+      ? Math.min(100, (mSpent / 8) * 100)
+      : (mBudget > 0 ? Math.min(100, (mSpent / mBudget) * 100) : (mSpent > 0 ? 100 : 0));
+
+    let readyClusters = 0;
+    for (const cid of state.unlockedClusters) {
+      if (!state.masteries.has(cid)) readyClusters++;
+    }
+    const mBtn = document.getElementById("masteryModeBtn");
+    document.getElementById("masteryCountPill").textContent = mBudgetText;
+    mBtn.classList.toggle("over", mOver);
+    mBtn.classList.toggle("has-ready", !state.masteryMode && readyClusters > 0 && mSpent < mBudget);
+    document.getElementById("masteryBudgetLabel").textContent = S.t("Cluster Masteries", "Tinh Thông Cụm");
+    document.getElementById("masteryBudgetNums").textContent = mBudgetText;
+    const mFill = document.getElementById("masteryBudgetFill");
+    mFill.style.width = mPct.toFixed(1) + "%";
+    mFill.classList.toggle("over", mOver);
+    updateMasteryModeBanner();
+
+    // Sync Build Planner link with encoded tree & masteries
     const encoded = encodeAllocation();
+    const encodedMasteries = encodeMasteries();
     const plannerLink = document.getElementById("btnSendPlanner");
     plannerLink.href = S.plannerUrl({
       tree: encoded,
       start: state.startKey,
-      realm: REALMS[state.realmIdx]?.id || "ket_dan"
+      realm: REALMS[state.realmIdx]?.id || "ket_dan",
+      masteries: encodedMasteries
     });
 
-    // Aggregate all allocated nodes
+    // Aggregate all allocated nodes + chosen Cluster Masteries + cluster_amp_pct amplifications
     const keystones = [];
     const caps = [];
     const notables = [];
     let roadCount = 0;
     const roadPurity = {};
-    // Map: famIdx -> Map(statKey+scopeKey -> { statIdx, scopeIdxs, val })
+    // Map: famIdx -> Map(statKey+scopeKey -> { stIdx, sc, val })
     const byFam = [[], [], [], [], []];
     const aggMaps = [new Map(), new Map(), new Map(), new Map(), new Map()];
+
+    function addAggMod(stIdx, val, sc) {
+      if (!val) return;
+      const fIdx = STATS[stIdx][4];
+      const scArr = sc || [];
+      const key = stIdx + "|" + scArr.join(",");
+      const mp = aggMaps[fIdx];
+      let entry = mp.get(key);
+      if (!entry) {
+        entry = { stIdx, sc: scArr, val: 0 };
+        mp.set(key, entry);
+        byFam[fIdx].push(entry);
+      }
+      entry.val += val;
+    }
 
     for (const i of state.allocated) {
       const k = nodeKind[i];
@@ -2692,19 +4032,30 @@ html, body {
       const payload = DATA.nodes[i][9];
       if (Array.isArray(payload)) {
         for (const mod of payload) {
-          const stIdx = mod[0];
-          const val = mod[1];
-          const sc = mod[2] || [];
-          const fIdx = STATS[stIdx][4];
-          const key = stIdx + "|" + sc.join(",");
-          const mp = aggMaps[fIdx];
-          let entry = mp.get(key);
-          if (!entry) {
-            entry = { stIdx, sc, val: 0 };
-            mp.set(key, entry);
-            byFam[fIdx].push(entry);
+          addAggMod(mod[0], mod[1], mod[2]);
+        }
+      }
+    }
+
+    // Apply chosen Cluster Mastery direct mods & cluster_amp_pct amplification (matching DaoDoMastery)
+    const chosenMasteryEntries = [];
+    for (const [cid, optIdx] of Array.from(state.masteries.entries()).sort((a, b) => a[0] - b[0])) {
+      const cl = clusterById.get(cid);
+      const opt = cl && cl.group ? cl.group.options[optIdx] : null;
+      if (!cl || !opt) continue;
+      chosenMasteryEntries.push({ cid, cl, opt });
+      for (const mod of (opt.mods || [])) {
+        addAggMod(mod[0], mod[1], mod[2]);
+      }
+      if (opt.amp > 0) {
+        const ampFactor = opt.amp / 100;
+        for (const ni of cl.nodeIdxs) {
+          if (!state.allocated.has(ni)) continue;
+          const payload = DATA.nodes[ni][9];
+          if (!Array.isArray(payload)) continue;
+          for (const mod of payload) {
+            addAggMod(mod[0], mod[1] * ampFactor, mod[2]);
           }
-          entry.val += val;
         }
       }
     }
@@ -2715,8 +4066,8 @@ html, body {
         <div class="dd-empty-note">
           <strong>${S.esc(S.t("Click any node to start planning!", "Nhấn vào bất kỳ đạo văn nào để hoạch định!"))}</strong><br>
           ${S.esc(S.t(
-            "Hover any unallocated node to preview the shortest BFS path & point cost. Click to allocate the full path; click an allocated node to refund it and any dependent branch.",
-            "Di chuột lên nút chưa cộng để xem trước đường ngắn nhất & số điểm cần. Nhấn để cộng cả nhánh; nhấn lại vào nút đã cộng để hoàn điểm cả nhánh phụ thuộc."
+            "Hover any unallocated node to preview the shortest BFS path & point cost. Click to allocate the full path; allocate any Notable to unlock its Cluster Mastery.",
+            "Di chuột lên nút chưa cộng để xem trước đường ngắn nhất & số điểm cần. Nhấn để cộng cả nhánh; cộng Đại Đạo Văn để mở khóa Tinh Thông Cụm."
           ))}
         </div>
       `;
@@ -2724,6 +4075,39 @@ html, body {
     }
 
     let html = "";
+
+    // Cluster Masteries Section (chosen chips + quick CTA when unlocked clusters are ready)
+    if (chosenMasteryEntries.length || (readyClusters > 0 && mSpent < mBudget)) {
+      html += `<div>
+        <div class="dd-sec-head">
+          <span>&#9670; ${S.esc(S.t("Cluster Masteries", "Tinh Thông Cụm"))}</span>
+          <span class="dd-sec-count">${S.esc(mBudgetText)}</span>
+        </div>`;
+      if (chosenMasteryEntries.length) {
+        html += `<div class="dd-chip-list" style="margin-bottom:${readyClusters > 0 && mSpent < mBudget ? "7px" : "0"};">
+          ${chosenMasteryEntries.map(({ cid, cl, opt }) => {
+            const col = getMasteryColor(cl.group);
+            const nm = S.t(opt.en, opt.vi);
+            return `<span class="dd-node-chip mastery" data-jump-cluster="${cid}" role="button" tabindex="0" title="${S.esc(S.t(cl.group.en, cl.group.vi))} (C#${cid})">
+              <span class="dd-m-chip-dot" style="background:${S.esc(col)}"></span>
+              <span>${S.esc(nm)}</span>
+              ${opt.amp > 0 ? `<span class="dd-m-chip-amp">+${opt.amp}%</span>` : ""}
+              <span class="dd-m-chip-rm" data-rm-mastery="${cid}" title="${S.esc(S.t("Remove", "Gỡ"))}">&times;</span>
+            </span>`;
+          }).join("")}
+        </div>`;
+      }
+      if (readyClusters > 0 && mSpent < mBudget) {
+        html += `<div class="dd-mastery-cta">
+          <span>${S.esc(S.t(
+            `${readyClusters} unlocked cluster(s) ready`,
+            `${readyClusters} cụm đã mở sẵn sàng`
+          ))}</span>
+          <button type="button" class="btn btn-xs btn-brass" id="sideOpenMasteryBtn">${S.esc(S.t("Choose Mastery", "Chọn Tinh Thông"))}</button>
+        </div>`;
+      }
+      html += `</div>`;
+    }
 
     // Keystones & Capabilities
     if (keystones.length || caps.length) {
@@ -2805,12 +4189,39 @@ html, body {
         flyToNode(idx, true);
       });
     }
+    for (const chip of body.querySelectorAll("[data-jump-cluster]")) {
+      chip.addEventListener("click", () => {
+        const cid = Number(chip.dataset.jumpCluster);
+        flyToCluster(cid, true);
+      });
+    }
+    for (const rm of body.querySelectorAll("[data-rm-mastery]")) {
+      rm.addEventListener("click", e => {
+        e.stopPropagation();
+        removeClusterMastery(Number(rm.dataset.rmMastery));
+      });
+    }
+    const openMBtn = document.getElementById("sideOpenMasteryBtn");
+    if (openMBtn) {
+      openMBtn.addEventListener("click", () => {
+        // Jump straight to first ready unlocked cluster and open Mastery Picker!
+        for (const cid of state.unlockedClusters) {
+          if (!state.masteries.has(cid)) {
+            flyToCluster(cid, true);
+            return;
+          }
+        }
+        setMasteryMode(true);
+      });
+    }
   }
 
   function onAllocationChanged() {
     updateUndoBtn();
     renderSidebar();
     syncHashAlloc();
+    if (state.openMasteryCid >= 0) renderMasteryDrawer();
+    if (hasPulsingMastery()) ensureAnimLoop();
     scheduleDraw();
   }
 
@@ -2820,6 +4231,12 @@ html, body {
       params.alloc = encodeAllocation();
     } else {
       delete params.alloc;
+    }
+    const mCode = encodeMasteries();
+    if (mCode) {
+      params.masteries = mCode;
+    } else {
+      delete params.masteries;
     }
     S.setHashParams(params);
   }
@@ -3350,17 +4767,55 @@ html, body {
 
     // Hover picking (desktop mouse/pen)
     if (e.pointerType !== "touch") {
-      const hit = pickNode(x, y);
-      cv.classList.toggle("hovering", hit >= 0);
-      if (hit !== state.hoverIdx) {
-        state.hoverIdx = hit;
-        if (state.pinnedIdx < 0) {
-          updateHoverPreviews(hit);
-          renderTooltip(hit, e.clientX, e.clientY, false);
+      if (state.masteryMode) {
+        let hitCid = pickMasterySigil(x, y, true);
+        if (hitCid < 0) {
+          const hitNd = pickNode(x, y);
+          if (hitNd >= 0) hitCid = nodeToClusterId[hitNd];
         }
-        scheduleDraw();
-      } else if (hit >= 0 && state.pinnedIdx < 0) {
-        positionTooltip(e.clientX, e.clientY, false);
+        cv.classList.toggle("hovering", hitCid >= 0);
+        if (hitCid !== state.hoverClusterId) {
+          state.hoverClusterId = hitCid;
+          if (hitCid >= 0) renderMasteryTooltip(hitCid, e.clientX, e.clientY);
+          else renderTooltip(-1);
+          scheduleDraw();
+        } else if (hitCid >= 0) {
+          positionTooltip(e.clientX, e.clientY, false);
+        }
+        return;
+      }
+
+      const hit = pickNode(x, y);
+      if (hit >= 0) {
+        cv.classList.add("hovering");
+        const prevCid = state.hoverClusterId;
+        state.hoverClusterId = -1;
+        if (hit !== state.hoverIdx || prevCid >= 0) {
+          state.hoverIdx = hit;
+          if (state.pinnedIdx < 0) {
+            updateHoverPreviews(hit);
+            renderTooltip(hit, e.clientX, e.clientY, false);
+          }
+          scheduleDraw();
+        } else if (state.pinnedIdx < 0) {
+          positionTooltip(e.clientX, e.clientY, false);
+        }
+      } else {
+        const hitCid = pickMasterySigil(x, y, false);
+        cv.classList.toggle("hovering", hitCid >= 0);
+        const needRedraw = state.hoverIdx !== -1 || state.hoverClusterId !== hitCid;
+        state.hoverIdx = -1;
+        state.hoverClusterId = hitCid;
+        if (needRedraw) {
+          if (state.pinnedIdx < 0) {
+            clearHoverPreviews();
+            if (hitCid >= 0) renderMasteryTooltip(hitCid, e.clientX, e.clientY);
+            else renderTooltip(-1);
+          }
+          scheduleDraw();
+        } else if (hitCid >= 0 && state.pinnedIdx < 0) {
+          positionTooltip(e.clientX, e.clientY, false);
+        }
       }
     }
   });
@@ -3372,8 +4827,28 @@ html, body {
     cv.classList.remove("dragging");
 
     if (!dragged && p) {
+      if (state.masteryMode) {
+        let hitCid = pickMasterySigil(e.offsetX, e.offsetY, true);
+        if (hitCid < 0) {
+          const hitNd = pickNode(e.offsetX, e.offsetY);
+          if (hitNd >= 0) hitCid = nodeToClusterId[hitNd];
+        }
+        if (hitCid >= 0) {
+          openMasteryDrawer(hitCid);
+        } else {
+          closeMasteryDrawer();
+        }
+        return;
+      }
+
       const hit = pickNode(e.offsetX, e.offsetY);
       if (hit < 0) {
+        const hitCid = pickMasterySigil(e.offsetX, e.offsetY, false);
+        if (hitCid >= 0) {
+          openMasteryDrawer(hitCid);
+          return;
+        }
+        if (state.openMasteryCid >= 0) closeMasteryDrawer();
         if (state.pinnedIdx >= 0) {
           state.pinnedIdx = -1;
           renderTooltip(-1);
@@ -3405,6 +4880,7 @@ html, body {
   cv.addEventListener("pointerleave", () => {
     if (state.pinnedIdx < 0) {
       state.hoverIdx = -1;
+      state.hoverClusterId = -1;
       clearHoverPreviews();
       renderTooltip(-1);
       scheduleDraw();
@@ -3413,6 +4889,11 @@ html, body {
 
   cv.addEventListener("contextmenu", e => {
     e.preventDefault();
+    if (state.masteryMode) {
+      const hitCid = pickMasterySigil(e.offsetX, e.offsetY, true);
+      if (hitCid >= 0) openMasteryDrawer(hitCid);
+      return;
+    }
     const hit = pickNode(e.offsetX, e.offsetY);
     if (hit >= 0) {
       state.hoverIdx = hit;
@@ -3420,6 +4901,9 @@ html, body {
       updateHoverPreviews(hit);
       renderTooltip(hit, e.clientX, e.clientY, true);
       scheduleDraw();
+    } else {
+      const hitCid = pickMasterySigil(e.offsetX, e.offsetY, false);
+      if (hitCid >= 0) openMasteryDrawer(hitCid);
     }
   });
 
@@ -3493,7 +4977,13 @@ html, body {
     state.colorblind = !state.colorblind;
     e.currentTarget.classList.toggle("active", state.colorblind);
     renderLegend();
+    renderSidebar();
+    if (state.openMasteryCid >= 0) renderMasteryDrawer();
     scheduleDraw();
+  });
+
+  document.getElementById("masteryModeBtn").addEventListener("click", () => {
+    setMasteryMode(!state.masteryMode);
   });
 
   // Sidebar open/collapse
@@ -3517,6 +5007,7 @@ html, body {
 
   // Start Root & Realm selectors
   document.getElementById("startSelect").addEventListener("change", e => {
+    closeMasteryDrawer();
     initStartAllocation(e.target.value, true);
     onAllocationChanged();
     fitView(nodeX[state.startIdx], nodeY[state.startIdx], 38, true);
@@ -3529,15 +5020,19 @@ html, body {
   // Planner actions
   document.getElementById("btnUndo").addEventListener("click", undoAllocation);
   document.getElementById("btnResetTree").addEventListener("click", () => {
-    if (getSpentPoints() === 0) return;
+    if (getSpentPoints() === 0 && getMasterySpent() === 0) return;
+    closeMasteryDrawer();
     initStartAllocation(state.startKey, true);
     onAllocationChanged();
     S.toast(S.t("Tree reset to Start Dao Source.", "Đã đặt lại cây về Đạo Nguyên khởi điểm."));
   });
   document.getElementById("btnCopyShare").addEventListener("click", e => {
     const encoded = encodeAllocation();
-    const url = location.href.split("#")[0] + "#alloc=" + encodeURIComponent(encoded);
-    S.setHashParams({ alloc: encoded });
+    const mCode = encodeMasteries();
+    const hashObj = { alloc: encoded };
+    if (mCode) hashObj.masteries = mCode;
+    S.setHashParams(hashObj);
+    const url = location.href.split("#")[0] + "#alloc=" + encodeURIComponent(encoded) + (mCode ? "&masteries=" + encodeURIComponent(mCode) : "");
     S.copyText(url, e.currentTarget, S.t("Link Copied!", "Đã Chép Link!"));
   });
 
@@ -3557,8 +5052,13 @@ html, body {
 
   // Keyboard shortcuts
   document.addEventListener("keydown", e => {
+    const tag = (document.activeElement && document.activeElement.tagName || "").toLowerCase();
+    const typing = tag === "input" || tag === "textarea" || tag === "select";
+
     if (e.key === "Escape") {
       if (modalBackdrop.classList.contains("open")) { closeModal(); return; }
+      if (state.openMasteryCid >= 0) { closeMasteryDrawer(); return; }
+      if (state.masteryMode) { setMasteryMode(false); return; }
       if (state.pinnedIdx >= 0) { state.pinnedIdx = -1; renderTooltip(-1); scheduleDraw(); return; }
     }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
@@ -3566,9 +5066,14 @@ html, body {
       searchInput.focus();
       searchInput.select();
     } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
-      if (document.activeElement !== searchInput) {
+      if (!typing) {
         e.preventDefault();
         undoAllocation();
+      }
+    } else if (!e.ctrlKey && !e.metaKey && !e.altKey && !typing && e.key.toLowerCase() === "m") {
+      if (!modalBackdrop.classList.contains("open")) {
+        e.preventDefault();
+        setMasteryMode(!state.masteryMode);
       }
     }
   });
@@ -3581,6 +5086,7 @@ html, body {
     renderSelectors();
     renderLegend();
     renderSidebar();
+    if (state.openMasteryCid >= 0) renderMasteryDrawer();
     if (state.query.trim()) renderSearchDropdown();
     if (state.pinnedIdx >= 0) renderTooltip(state.pinnedIdx, W * 0.5, H * 0.5, true);
     if (modalBackdrop.classList.contains("open")) renderModalContent();
@@ -3598,10 +5104,14 @@ html, body {
 
     if (p.alloc) {
       if (decodeAllocation(p.alloc)) {
+        if (p.masteries) decodeMasteries(p.masteries);
         renderSelectors();
         renderSidebar();
         updateUndoBtn();
       }
+    } else if (p.masteries) {
+      decodeMasteries(p.masteries);
+      renderSidebar();
     }
     if (p.q) {
       searchInput.value = p.q;
@@ -3611,7 +5121,13 @@ html, body {
         cameraSet = true;
       }
     }
-    if (p.node != null && p.node !== "") {
+    if (p.mastery != null && p.mastery !== "") {
+      const mCid = Number(p.mastery);
+      if (clusterById.has(mCid)) {
+        flyToCluster(mCid, true);
+        cameraSet = true;
+      }
+    } else if (p.node != null && p.node !== "") {
       const idx = idToIdx.get(Number(p.node));
       if (idx !== undefined) {
         flyToNode(idx, true);

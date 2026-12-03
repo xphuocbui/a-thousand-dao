@@ -4,6 +4,7 @@
 Reads canonical read-only game data under `assets/data/` and `assets/data/l10n/{en,vi}/`
 and writes:
   - `site/data/planner.data.js`   (`window.PLANNER_DATA = ...;`)
+  - `site/data/wasm_lib.json`     (lazy-loaded JSON for headless `fight_core.wasm` benchmarks)
   - `site/data/planner.json`      (optional with `--json`)
 
 Designed to pair cleanly with the sibling compendium bundles loaded by
@@ -47,13 +48,16 @@ if str(_THIS_DIR) not in sys.path:
 
 from common import (  # noqa: E402
     REPO_ROOT,
+    SITE_DATA_DIR,
     asset_rel,
     bilingual,
+    check_files_match,
     l10n_field,
     l10n_pair,
     load_data,
     load_l10n,
     power_number,
+    render_json_bytes,
     write_data_bundle,
 )
 
@@ -88,6 +92,15 @@ ART_EXTRA_KEYS: tuple[str, ...] = (
 
 def _strip_empty(d: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in d.items() if v not in (None, "", [], {})}
+
+
+def _strip_doc(obj: Any) -> Any:
+    """Recursively strip documentation-only keys (`_doc`, `_comment`) to keep wasm_lib.json lean."""
+    if isinstance(obj, dict):
+        return {k: _strip_doc(v) for k, v in obj.items() if k not in ("_doc", "_comment")}
+    if isinstance(obj, list):
+        return [_strip_doc(x) for x in obj]
+    return obj
 
 
 def _compact_benchmark(raw: dict[str, Any]) -> dict[str, Any]:
@@ -736,6 +749,13 @@ def build_dataset(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
             preset["gr"] = gear_compact
         if tr_compact:
             preset["tr"] = tr_compact
+        raw_masteries = (
+            cb.get("dao_do_masteries")
+            or (tree_raw.get("masteries") if isinstance(tree_raw, dict) else None)
+            or p.get("dao_do_masteries")
+        )
+        if isinstance(raw_masteries, dict) and raw_masteries:
+            preset["ms"] = {str(k): v for k, v in sorted(raw_masteries.items(), key=lambda kv: str(kv[0]))}
         if trs_compact:
             preset["trs"] = trs_compact
         if isinstance(cb.get("skills"), dict) and cb["skills"]:
@@ -769,7 +789,50 @@ def build_dataset(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
     }
 
 
-def run_selftest(dataset: dict[str, Any]) -> list[str]:
+def build_wasm_lib(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
+    """Build compact lazy-loaded JSON payload consumed by site/planner/wasm_benchmark.js."""
+    eng = _strip_doc(load_data("combat_engine.json"))
+    lib = _strip_doc(load_data("combat_library.json"))
+    fx = _strip_doc(load_data("combat_effects.json"))
+    sets = _strip_doc(load_data("items_sets.json"))
+    rankings = load_data("combat_rankings.json")
+    ref = load_data("combat_reference_fighters.json")
+    realms_raw = load_data("cultivation_realms.json")
+
+    fighters_src = ref.get("fighters") or {}
+    typical = fighters_src.get("typical") or []
+    power_base = [float(r["power_base"]) for r in (realms_raw.get("realms") or [])]
+
+    ladder = {
+        "anchors": [float(a) for a in (rankings.get("anchors") or [])],
+        "ladders": rankings.get("ladders") or [],
+        "k_max": int(rankings.get("k_max", 256)),
+        "rung_div": int(rankings.get("rung_div", 32)),
+        "cold_step": int(rankings.get("cold_step", 64)),
+        "prior_games": float(rankings.get("prior_games", 1.0)),
+        "typical": typical,
+        "power_base": power_base,
+    }
+
+    return {
+        "schema_version": 1,
+        "combat_engine": eng,
+        "library": {
+            "combat_library": lib,
+            "combat_effects": fx,
+            "items_sets": sets,
+        },
+        "ladder": ladder,
+        "typical": typical,
+        "reference_fighters": {
+            "typical": typical,
+            "top_end": fighters_src.get("top_end") or [],
+            "top_end_the_tu": fighters_src.get("top_end_the_tu") or [],
+        },
+    }
+
+
+def run_selftest(dataset: dict[str, Any], wasm_lib: dict[str, Any] | None = None) -> list[str]:
     errors: list[str] = []
     counts = dataset.get("counts") or {}
     if counts.get("benchmarks") != 15:
@@ -802,30 +865,68 @@ def run_selftest(dataset: dict[str, Any]) -> list[str]:
     if missing_pt:
         errors.append(f"{missing_pt} cast preset portrait(s) missing under assets/")
 
+    if wasm_lib is not None:
+        w_eng = wasm_lib.get("combat_engine") or {}
+        for req_k in ("K", "U", "SUPP", "BLOCK_UNIT", "STATUS", "CHARACTER_MODS"):
+            if req_k not in w_eng:
+                errors.append(f"wasm_lib.combat_engine missing {req_k}")
+        w_lib = wasm_lib.get("library") or {}
+        cl = w_lib.get("combat_library") or {}
+        fx = (w_lib.get("combat_effects") or {}).get("effects") or {}
+        sets = (w_lib.get("items_sets") or {}).get("sets") or []
+        if len(cl.get("arts") or {}) < 600:
+            errors.append(f"wasm_lib combat_library.arts expected >= 600, got {len(cl.get('arts') or {})}")
+        if len(cl.get("items") or {}) < 650:
+            errors.append(f"wasm_lib combat_library.items expected >= 650, got {len(cl.get('items') or {})}")
+        if len(fx) < 2000:
+            errors.append(f"wasm_lib combat_effects.effects expected >= 2000, got {len(fx)}")
+        if len(sets) < 150:
+            errors.append(f"wasm_lib items_sets.sets expected >= 150, got {len(sets)}")
+        lad = wasm_lib.get("ladder") or {}
+        k_max = int(lad.get("k_max", 0))
+        ladders = lad.get("ladders") or []
+        if len(lad.get("anchors") or []) != 5:
+            errors.append("wasm_lib.ladder.anchors must have 5 entries")
+        if len(lad.get("power_base") or []) != 5:
+            errors.append("wasm_lib.ladder.power_base must have 5 entries")
+        if len(ladders) != 5 or any(len(row) != 2 * k_max + 1 for row in ladders):
+            errors.append(f"wasm_lib.ladder.ladders must have 5 rows of length {2 * k_max + 1}")
+        if len(wasm_lib.get("typical") or []) != 5:
+            errors.append("wasm_lib.typical must have 5 realm profiles")
+
     return errors
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Export Build Planner calculation payload.")
+    parser = argparse.ArgumentParser(description="Export Build Planner calculation payload & WASM benchmark library.")
     parser.add_argument("--json", action="store_true", help="Also write site/data/planner.json")
-    parser.add_argument("--check", action="store_true", help="Verify site/data/planner.data.js matches generated bytes")
-    parser.add_argument("--selftest", action="store_true", help="Validate generated planner dataset invariants")
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Verify site/data/planner.data.js and site/data/wasm_lib.json match generated bytes",
+    )
+    parser.add_argument("--selftest", action="store_true", help="Validate generated planner & wasm_lib invariants")
     args = parser.parse_args(argv)
 
     dataset = build_dataset(REPO_ROOT)
+    wasm_lib = build_wasm_lib(REPO_ROOT)
 
     if args.selftest:
-        errs = run_selftest(dataset)
+        errs = run_selftest(dataset, wasm_lib)
         if errs:
             for e in errs:
                 print(f"SELFTEST FAIL: {e}", file=sys.stderr)
             return 1
         c = dataset["counts"]
+        w_arts = len(wasm_lib["library"]["combat_library"]["arts"])
+        w_fx = len(wasm_lib["library"]["combat_effects"]["effects"])
         print(
             f"SELFTEST OK: {c['cast_presets']} cast presets, {c['benchmarks']} benchmarks, "
-            f"{c['effects']} effects, {c['art_extras']} art_extras, {c['item_combat']} item_combat"
+            f"{c['effects']} effects, {c['art_extras']} art_extras, {c['item_combat']} item_combat, "
+            f"wasm_lib ({w_arts} arts, {w_fx} effects, 5 ladder realms)"
         )
-        return 0
+        if not args.check:
+            return 0
 
     diffs = write_data_bundle(
         name="planner",
@@ -834,19 +935,26 @@ def main(argv: list[str] | None = None) -> int:
         write_json=args.json,
         check=args.check,
     )
+    wasm_path = SITE_DATA_DIR / "wasm_lib.json"
+    wasm_bytes = render_json_bytes(wasm_lib, compact=True)
     if args.check:
+        diffs.extend(check_files_match({wasm_path: wasm_bytes}))
         if diffs:
             for d in diffs:
                 print(d, file=sys.stderr)
             return 1
-        print("CHECK OK: site/data/planner.data.js is up to date.")
+        print("CHECK OK: site/data/planner.data.js and site/data/wasm_lib.json are up to date.")
         return 0
 
-    out_path = REPO_ROOT / "site" / "data" / "planner.data.js"
+    SITE_DATA_DIR.mkdir(parents=True, exist_ok=True)
+    wasm_path.write_bytes(wasm_bytes)
+
+    out_path = SITE_DATA_DIR / "planner.data.js"
     size_kb = out_path.stat().st_size / 1024.0
+    wasm_kb = wasm_path.stat().st_size / 1024.0
     c = dataset["counts"]
     print(
-        f"Wrote site/data/planner.data.js ({size_kb:.1f} KB) — "
+        f"Wrote site/data/planner.data.js ({size_kb:.1f} KB) and site/data/wasm_lib.json ({wasm_kb:.1f} KB) — "
         f"{c['cast_presets']} cast presets, {c['benchmarks']} benchmarks, {c['effects']} effects."
     )
     return 0

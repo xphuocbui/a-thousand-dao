@@ -138,6 +138,506 @@ SCOPE_LABELS: dict[str, tuple[str, str]] = {
 
 _PAREN_RE = re.compile(r"^(.*?)\s*\(([^()]+)\)\s*$")
 
+# Canonical 19 Cluster Mastery groups matching DaoDoMastery.VALID_GROUPS
+MASTERY_GROUP_ORDER: tuple[str, ...] = (
+    "fire_offense",
+    "water_ice",
+    "wood_wind",
+    "earth_weight",
+    "metal_blade",
+    "variant_chaos",
+    "crit_precision",
+    "art_tempo",
+    "penetration",
+    "ailment_curse",
+    "vitality_regen",
+    "linh_luc_flow",
+    "guard_ward",
+    "evasion_shadow",
+    "soul_mind",
+    "companion",
+    "formation_alchemy",
+    "cult_breakthrough",
+    "cult_talents",
+)
+
+# Colorblind-safe overrides matching DaoDoCanvas.CB_MASTERY_ACCENTS
+MASTERY_CB_ACCENTS: dict[str, str] = {
+    "fire_offense": "#E69F00",
+    "penetration": "#D55E00",
+    "vitality_regen": "#CC79A7",
+    "wood_wind": "#56B4E9",
+    "companion": "#0072B2",
+}
+
+MASTERY_GROUP_DESC: dict[str, tuple[str, str]] = {
+    "fire_offense": (
+        "Ignites Fire arts, burn debuff stacking, cast haste, and Fire resistance penetration.",
+        "Cường hóa chiêu thức hệ Hỏa, tầng thiêu đốt, tốc độ xuất chiêu và xuyên kháng Hỏa.",
+    ),
+    "water_ice": (
+        "Deepens Water & Ice arts, frost debuff control, cold penetration, and tidal flow.",
+        "Tăng uy lực hệ Thủy & Băng, khống chế hàn sương, xuyên kháng Hàn và lưu chuyển linh lực.",
+    ),
+    "wood_wind": (
+        "Strengthens Wood poison debuffs, Wind cast cadence, and regenerative vitality buffs.",
+        "Cường hóa độc đằng hệ Mộc, tốc độ chiêu thức hệ Phong và tăng ích hồi phục sinh cơ.",
+    ),
+    "earth_weight": (
+        "Amplifies Earth offense, heavy debuff snares, ward-draining blows, and stone bulwarks.",
+        "Tăng công kích hệ Thổ, tầng làm chậm trầm áp, bào mòn hộ thuẫn địch và phòng ngự bàn thạch.",
+    ),
+    "metal_blade": (
+        "Hones Metal & Sword arts, Magic Treasure conduits, artifact power, and forge crafting.",
+        "Tinh luyện Kim & Kiếm đạo, mở rộng ô pháp bảo, uy lực bảo khí và kỹ nghệ luyện khí.",
+    ),
+    "variant_chaos": (
+        "Channels Thunder, Light, Darkness, and Primordial Chaos offense and penetration.",
+        "Vận dụng sức mạnh dị nguyên Lôi, Quang, Ám và Hỗn Độn cùng khả năng xuyên kháng.",
+    ),
+    "crit_precision": (
+        "Sharpens critical strike chance, critical damage, accuracy, pierce, and crit spirit return.",
+        "Nâng cao tỉ lệ và sát thương chí mạng, độ chính xác, xuyên phá và hồi linh khi bạo kích.",
+    ),
+    "art_tempo": (
+        "Accelerates art cast speed, basic strikes, Spiritual Power frugality, and reservation efficiency.",
+        "Tăng tốc độ xuất chiêu, đánh thường, tiết kiệm tiêu hao và hiệu suất bảo lưu linh lực.",
+    ),
+    "penetration": (
+        "Breaks enemy defenses with all-element and Physical penetration, realm pierce, and ward drain.",
+        "Phá phòng địch bằng xuyên kháng toàn hệ và Vật Lý, vượt cảnh xuyên phá và bào hộ thuẫn.",
+    ),
+    "ailment_curse": (
+        "Empowers curses, extends debuff and element stack durations, and quickens hex casting.",
+        "Cường hóa chú thuật, kéo dài thời gian trạng thái và tầng ngũ hành, đẩy nhanh tốc độ chú.",
+    ),
+    "vitality_regen": (
+        "Expands Vitality pools, per-pulse regeneration, healing power, and sanguine leech.",
+        "Mở rộng khí huyết, hồi phục mỗi nhịp, tăng hiệu quả trị liệu và hút huyết dưỡng nguyên.",
+    ),
+    "linh_luc_flow": (
+        "Enlarges Spiritual Power reserves, regen circulation, siphon leech, and on-hit recovery.",
+        "Tăng trữ lượng linh lực, chu thiên hồi linh, hút linh bổ nguyên và hồi linh khi trúng đòn.",
+    ),
+    "guard_ward": (
+        "Fortifies body shields, ward efficiency and duration, all-element resistances, and blocking.",
+        "Củng cố hộ thể cương khí, hiệu suất và thời lượng hộ thuẫn, kháng tính toàn hệ và đỡ đòn.",
+    ),
+    "evasion_shadow": (
+        "Elevates evade chance, stealth concealment, escape odds, and overland travel speed.",
+        "Nâng cao thân pháp né tránh, ẩn tức tàng hình, độn pháp thoát thân và tốc độ du hành.",
+    ),
+    "soul_mind": (
+        "Expands Divine Sense, Soul damage, Heart Demon resistance, and mental status clarity.",
+        "Khuếch trương thần thức, sát thương thần hồn, kháng tâm ma và thanh minh kháng trạng thái.",
+    ),
+    "companion": (
+        "Boosts Spirit Beast slots, taming odds, companion ferocity, endurance, and swarm command.",
+        "Tăng ô linh thú, tỉ lệ thuần phục, uy lực, sức bền linh thú và hạn mức khống chế trùng đàn.",
+    ),
+    "formation_alchemy": (
+        "Enhances Formations, Spiritual Qi density, Pill refinement purity, yield, and Talisman arsenals.",
+        "Cường hóa trận pháp, mật độ linh khí, luyện đan tịnh hóa, sản lượng đan và dự trữ phù lục.",
+    ),
+    "cult_breakthrough": (
+        "Speeds cultivation, improves breakthrough odds and lifespan, destiny windfalls, and Spirit Fields.",
+        "Tăng tốc tu luyện, tỉ lệ đột phá, thọ nguyên, tần suất cơ duyên, thu nhập và linh điền.",
+    ),
+    "cult_talents": (
+        "Raises innate Thiên Phú talents: Soul Strength, Physique, Comprehension, Dao Heart, Fortune, and Presence.",
+        "Nâng cao thiên phú bẩm sinh: Thần hồn, Căn cốt, Ngộ tính, Đạo tâm, Khí vận và Mị lực.",
+    ),
+}
+
+SIGIL_MIN_NODE_CLEARANCE = 0.74
+SIGIL_MIN_SIGIL_CLEARANCE = 0.78
+
+
+def _offense_group_from_scope(scope: list[str]) -> str:
+    """Exact port of DaoDoMastery._offense_group_from_scope."""
+    for s in scope:
+        if s in ("over_time", "poison", "burn"):
+            return "ailment_curse"
+    for s in scope:
+        if s == "companion":
+            return "companion"
+    for s in scope:
+        if s in ("formation", "talisman"):
+            return "formation_alchemy"
+    for s in scope:
+        if s in ("hoa", "fire", "physical>fire"):
+            return "fire_offense"
+    for s in scope:
+        if s in ("thuy", "bang", "cold"):
+            return "water_ice"
+    for s in scope:
+        if s in ("moc", "phong"):
+            return "wood_wind"
+    for s in scope:
+        if s in ("tho", "slow"):
+            return "earth_weight"
+    for s in scope:
+        if s in ("kim", "sword", "physical"):
+            return "metal_blade"
+    for s in scope:
+        if s in ("loi", "lightning", "light", "chaos"):
+            return "variant_chaos"
+    return ""
+
+
+def _offense_group_from_area(area: str) -> str:
+    """Exact port of DaoDoMastery._offense_group_from_area."""
+    if area in ("el:hoa", "border:moc:hoa"):
+        return "fire_offense"
+    if area in ("el:thuy", "border:kim:thuy"):
+        return "water_ice"
+    if area in ("el:moc", "border:thuy:moc", "var:phong"):
+        return "wood_wind"
+    if area in ("el:tho", "border:hoa:tho"):
+        return "earth_weight"
+    if area in ("el:kim", "border:tho:kim"):
+        return "metal_blade"
+    return "variant_chaos"
+
+
+def _classify_cluster_nodes(ns: list[dict[str, Any]]) -> str:
+    """Exact port of DaoDoMastery._classify_cluster_nodes (matches Godot runtime 100%)."""
+    w_stat: dict[str, float] = {}
+    areas: dict[str, int] = {}
+    offense_groups: dict[str, float] = {}
+
+    for nd in ns:
+        area = str(nd.get("area") or "exact")
+        areas[area] = areas.get(area, 0) + 1
+        mods = nd.get("mods")
+        if not isinstance(mods, list):
+            continue
+        for m in mods:
+            if not isinstance(m, dict):
+                continue
+            st = str(m.get("stat") or "")
+            if not st:
+                continue
+            w = float(m.get("w", 1.0))
+            w_stat[st] = w_stat.get(st, 0.0) + w
+            if st in ("attack_pct", "convert_pct"):
+                sc = m.get("scope")
+                if isinstance(sc, list) and sc:
+                    og = _offense_group_from_scope([str(x) for x in sc])
+                    if og:
+                        offense_groups[og] = offense_groups.get(og, 0.0) + w
+
+    if not w_stat:
+        return ""
+
+    dom_stat = ""
+    best_w = -1.0
+    for st_k, wv in w_stat.items():
+        if wv > best_w + 1e-9:
+            best_w = wv
+            dom_stat = st_k
+
+    dom_area = "exact"
+    best_a = -1
+    for a_k, ac in areas.items():
+        if ac > best_a:
+            best_a = ac
+            dom_area = a_k
+
+    if dom_stat in ("attack_pct", "convert_pct"):
+        if offense_groups:
+            best_og = ""
+            best_ow = -1.0
+            for og_k, ow in offense_groups.items():
+                if ow > best_ow + 1e-9:
+                    best_ow = ow
+                    best_og = og_k
+            if best_og:
+                return best_og
+        return _offense_group_from_area(dom_area)
+
+    if dom_stat in ("artifact_power_pct", "artifact_defense_pct", "artifact_attack_pct", "refining_success"):
+        return "metal_blade"
+    if dom_stat in ("crit_chance_pct", "crit_damage_pct", "accuracy_pct"):
+        return "crit_precision"
+    if dom_stat in ("art_speed_pct", "basic_speed_pct", "art_cost_pct", "reserve_eff_pct"):
+        return "art_tempo"
+    if dom_stat in ("resist_pen_pct", "pierce_pct"):
+        return "penetration"
+    if dom_stat in ("stack_effect_pct", "stack_duration_pct", "status_duration_pct", "curse_effect_pct"):
+        return "ailment_curse"
+    if dom_stat in ("khi_huyet_pct", "health_regen_pct", "health_regen_inc_pct", "healing_pct", "healing_taken_pct"):
+        return "vitality_regen"
+    if dom_stat in (
+        "linh_luc_pct",
+        "linh_luc_regen_pct",
+        "linh_luc_regen_inc_pct",
+        "linh_luc_on_hit_pct",
+        "linh_luc_on_crit_pct",
+        "leech_linh_luc_pct",
+    ):
+        return "linh_luc_flow"
+    if dom_stat in ("block_rating", "defense_pct", "ward_efficiency_pct", "ward_bill_pct", "body_shield_pct", "resist_pct"):
+        return "guard_ward"
+    if dom_stat in ("evade_pct", "stealth", "escape_pct", "travel_speed_pct"):
+        return "evasion_shadow"
+    if dom_stat in ("soul_res_pct", "x_soul", "than_thuc_pct", "tam_ma_resist_pct", "status_resist_pct", "timer_resist_pct"):
+        return "soul_mind"
+    if dom_stat in ("companion_power_pct", "companion_health_pct", "companion_speed_pct"):
+        return "companion"
+    if dom_stat in ("formation_power_pct", "pill_effect_pct", "alchemy_success", "dan_doc_resist_pct", "dan_doc_decay", "herb_growth_pct"):
+        return "formation_alchemy"
+    if dom_stat in (
+        "cultivation_speed_pct",
+        "breakthrough_chance",
+        "lifespan_pct",
+        "co_duyen_pct",
+        "mission_income_pct",
+        "qi_deviation_pct",
+        "density_bonus",
+    ):
+        return "cult_breakthrough"
+    if dom_stat in ("than_hon", "can_cot", "ngo_tinh", "dao_tam", "khi_van", "mi_luc"):
+        return "cult_talents"
+    return _offense_group_from_area(dom_area)
+
+
+def _dist_sq_point_segment(px: float, py: float, ax: float, ay: float, bx: float, by: float) -> float:
+    abx = bx - ax
+    aby = by - ay
+    len_sq = abx * abx + aby * aby
+    if len_sq <= 1e-12:
+        dx = px - ax
+        dy = py - ay
+        return dx * dx + dy * dy
+    t = ((px - ax) * abx + (py - ay) * aby) / len_sq
+    if t < 0.0:
+        t = 0.0
+    elif t > 1.0:
+        t = 1.0
+    proj_x = ax + abx * t
+    proj_y = ay + aby * t
+    dx = px - proj_x
+    dy = py - proj_y
+    return dx * dx + dy * dy
+
+
+def _probe_sigil_candidate(
+    px: float,
+    py: float,
+    own_id_set: set[int],
+    own_pts: list[tuple[float, float]],
+    node_grid: dict[tuple[int, int], list[tuple[int, float, float]]],
+    edge_grid: dict[tuple[int, int], list[tuple[float, float, float, float]]],
+    sigil_grid: dict[tuple[int, int], list[tuple[float, float]]],
+    cell_inv: float,
+    min_node_sq: float,
+    min_sig_sq: float,
+) -> tuple[float, float, float, float]:
+    gx = math.floor(px * cell_inv)
+    gy = math.floor(py * cell_inv)
+    d_nd_sq = 1e18
+    d_for_sq = 1e18
+    for dx in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            cell = (gx + dx, gy + dy)
+            nb = node_grid.get(cell)
+            if nb:
+                for nid, nx, ny in nb:
+                    ddx = px - nx
+                    ddy = py - ny
+                    d2 = ddx * ddx + ddy * ddy
+                    if d2 < min_node_sq:
+                        return (-1.0, 0.0, 0.0, 0.0)
+                    if d2 < d_nd_sq:
+                        d_nd_sq = d2
+                    if nid not in own_id_set and d2 < d_for_sq:
+                        d_for_sq = d2
+            sb = sigil_grid.get(cell)
+            if sb:
+                for sx, sy in sb:
+                    ddx = px - sx
+                    ddy = py - sy
+                    if ddx * ddx + ddy * ddy < min_sig_sq:
+                        return (-1.0, 0.0, 0.0, 0.0)
+    d_own_sq = 1e18
+    for ox, oy in own_pts:
+        ddx = px - ox
+        ddy = py - oy
+        do2 = ddx * ddx + ddy * ddy
+        if do2 < d_own_sq:
+            d_own_sq = do2
+    if d_own_sq < d_nd_sq:
+        d_nd_sq = d_own_sq
+    d_ed_sq = 1e18
+    for dx in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            eb = edge_grid.get((gx + dx, gy + dy))
+            if eb:
+                for ax, ay, bx, by in eb:
+                    de2 = _dist_sq_point_segment(px, py, ax, ay, bx, by)
+                    if de2 < d_ed_sq:
+                        d_ed_sq = de2
+    return (
+        math.sqrt(d_nd_sq) if d_nd_sq < 1e17 else 3.0,
+        math.sqrt(d_own_sq) if d_own_sq < 1e17 else 3.0,
+        math.sqrt(d_for_sq) if d_for_sq < 1e17 else 3.0,
+        math.sqrt(d_ed_sq) if d_ed_sq < 1e17 else 3.0,
+    )
+
+
+def _score_sigil_candidate(
+    px: float,
+    py: float,
+    pr: tuple[float, float, float, float],
+    not_pts: list[tuple[float, float]],
+    cx: float,
+    cy: float,
+    ncx: float,
+    ncy: float,
+) -> float:
+    d_nd, d_own, d_for, d_ed = pr
+    d_ctr = math.hypot(px - cx, py - cy)
+    d_notc = math.hypot(px - ncx, py - ncy)
+    if not_pts:
+        d_not_avg = sum(math.hypot(px - nx, py - ny) for nx, ny in not_pts) / len(not_pts)
+    else:
+        d_not_avg = d_notc
+    edge_score = min(d_ed, 0.70) * 6.0 - max(0.0, 0.48 - d_ed) * 32.0
+    own_margin = min(d_for - d_own, 1.0) * 5.0 - max(0.0, d_own - d_for) * 20.0
+    foreign_breath = min(d_for, 1.50) * 2.2
+    node_breath = min(d_nd, 1.10) * 1.8
+    sym_pull = -abs(d_own - 1.00) * 2.2 - d_not_avg * 1.35 - min(d_ctr, 2.5) * 0.90 - min(d_notc, 2.5) * 0.70
+    return edge_score + own_margin + foreign_breath + node_breath + sym_pull
+
+
+def _solve_cluster_sigil_anchors(
+    nodes_out: list[list[Any]],
+    edges_flat: list[int],
+    id_to_idx: dict[int, int],
+    cluster_entries: list[tuple[int, int, list[int], list[int]]],
+) -> list[dict[str, Any]]:
+    """Collision-free sigil anchor placement matching DaoDoCanvas._build_mastery_sigils."""
+    cell_inv = 0.5
+    node_grid: dict[tuple[int, int], list[tuple[int, float, float]]] = defaultdict(list)
+    for nd in nodes_out:
+        nid = int(nd[0])
+        nx = float(nd[1])
+        ny = float(nd[2])
+        node_grid[(math.floor(nx * cell_inv), math.floor(ny * cell_inv))].append((nid, nx, ny))
+
+    edge_grid: dict[tuple[int, int], list[tuple[float, float, float, float]]] = defaultdict(list)
+    for ei in range(0, len(edges_flat), 2):
+        na = nodes_out[edges_flat[ei]]
+        nb = nodes_out[edges_flat[ei + 1]]
+        ax, ay = float(na[1]), float(na[2])
+        bx, by = float(nb[1]), float(nb[2])
+        seg = (ax, ay, bx, by)
+        for gx in range(math.floor(min(ax, bx) * cell_inv), math.floor(max(ax, bx) * cell_inv) + 1):
+            for gy in range(math.floor(min(ay, by) * cell_inv), math.floor(max(ay, by) * cell_inv) + 1):
+                edge_grid[(gx, gy)].append(seg)
+
+    sigil_grid: dict[tuple[int, int], list[tuple[float, float]]] = defaultdict(list)
+    min_node_sq = SIGIL_MIN_NODE_CLEARANCE * SIGIL_MIN_NODE_CLEARANCE
+    min_sig_sq = SIGIL_MIN_SIGIL_CLEARANCE * SIGIL_MIN_SIGIL_CLEARANCE
+    dirs = [(math.cos(i * (math.tau / 12.0)), math.sin(i * (math.tau / 12.0))) for i in range(12)]
+    center_radii = (0.55, 0.90, 1.30, 1.80)
+    notable_radii = (0.92, 1.25)
+    fallback_radii = (2.35, 2.95, 3.60)
+
+    out: list[dict[str, Any]] = []
+    for cid, g_idx, notable_ids, node_ids in cluster_entries:
+        own_id_set = set(node_ids)
+        own_pts: list[tuple[float, float]] = []
+        sx = 0.0
+        sy = 0.0
+        for nid in node_ids:
+            nd = nodes_out[id_to_idx[nid]]
+            nx, ny = float(nd[1]), float(nd[2])
+            own_pts.append((nx, ny))
+            sx += nx
+            sy += ny
+        cx = sx / len(own_pts)
+        cy = sy / len(own_pts)
+
+        not_pts: list[tuple[float, float]] = []
+        nsx = 0.0
+        nsy = 0.0
+        for nid in notable_ids:
+            nd = nodes_out[id_to_idx[nid]]
+            nx, ny = float(nd[1]), float(nd[2])
+            not_pts.append((nx, ny))
+            nsx += nx
+            nsy += ny
+        ncx = (nsx / len(not_pts)) if not_pts else cx
+        ncy = (nsy / len(not_pts)) if not_pts else cy
+
+        ax, ay = cx, cy
+        pr0 = _probe_sigil_candidate(
+            cx, cy, own_id_set, own_pts, node_grid, edge_grid, sigil_grid, cell_inv, min_node_sq, min_sig_sq
+        )
+        locked_center = (
+            pr0[0] >= 0.0
+            and pr0[0] >= 0.78
+            and pr0[3] >= 0.48
+            and pr0[2] >= pr0[1]
+            and pr0[2] >= 0.95
+            and pr0[1] <= 1.65
+        )
+        if not locked_center:
+            best_sc = -math.inf
+            has_best = False
+            if pr0[0] >= 0.0:
+                best_sc = _score_sigil_candidate(cx, cy, pr0, not_pts, cx, cy, ncx, ncy)
+                ax, ay = cx, cy
+                has_best = True
+            cands: list[tuple[float, float]] = [(ncx, ncy), ((cx + ncx) * 0.5, (cy + ncy) * 0.5)]
+            for r in center_radii:
+                for dx, dy in dirs:
+                    cands.append((cx + dx * r, cy + dy * r))
+            for nx, ny in not_pts[:2]:
+                for r in notable_radii:
+                    for dx, dy in dirs:
+                        cands.append((nx + dx * r, ny + dy * r))
+            for cand_x, cand_y in cands:
+                pr = _probe_sigil_candidate(
+                    cand_x, cand_y, own_id_set, own_pts, node_grid, edge_grid, sigil_grid, cell_inv, min_node_sq, min_sig_sq
+                )
+                if pr[0] < 0.0:
+                    continue
+                sc = _score_sigil_candidate(cand_x, cand_y, pr, not_pts, cx, cy, ncx, ncy)
+                if not has_best or sc > best_sc + 1e-6:
+                    best_sc = sc
+                    ax, ay = cand_x, cand_y
+                    has_best = True
+            if not has_best:
+                for r in fallback_radii:
+                    for dx, dy in dirs:
+                        cand_x, cand_y = cx + dx * r, cy + dy * r
+                        pr = _probe_sigil_candidate(
+                            cand_x, cand_y, own_id_set, own_pts, node_grid, edge_grid, sigil_grid, cell_inv, min_node_sq, min_sig_sq
+                        )
+                        if pr[0] < 0.0:
+                            continue
+                        sc = _score_sigil_candidate(cand_x, cand_y, pr, not_pts, cx, cy, ncx, ncy)
+                        if not has_best or sc > best_sc + 1e-6:
+                            best_sc = sc
+                            ax, ay = cand_x, cand_y
+                            has_best = True
+                    if has_best:
+                        break
+
+        sigil_grid[(math.floor(ax * cell_inv), math.floor(ay * cell_inv))].append((ax, ay))
+        out.append({
+            "id": cid,
+            "groupIdx": g_idx,
+            "cx": _clean_num(round(ax, 2)),
+            "cy": _clean_num(round(ay, 2)),
+            "notableIds": notable_ids,
+            "nodeIds": node_ids,
+        })
+    return out
+
 
 def _clean_num(v: float) -> int | float:
     r = round(float(v), 3)
@@ -163,6 +663,7 @@ def build_dataset(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
     ddt = load_data("dao_do_tree.json")
     ddc = load_data("dao_do_capabilities.json")
     ddst = load_data("dao_do_side_trees.json")
+    dd_mast = load_data("dao_do_masteries.json")
     ce_all = load_data("combat_effects.json").get("effects", {})
     csl = load_data("character_stat_labels.json").get("labels", {})
     ca = load_data("character_attributes.json")
@@ -174,6 +675,7 @@ def build_dataset(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
     st_en, st_vi = load_l10n("dao_do_side_trees.json")
     ce_en, ce_vi = load_l10n("combat_effects.json")
     map_en, map_vi = load_l10n("dao_do_map.json")
+    mast_en, mast_vi = load_l10n("dao_do_masteries.json")
 
     icons_path = repo_root / "assets" / "icons" / "dao_do" / "game" / "icons.json"
     icons_raw = load_json(icons_path) if icons_path.is_file() else {}
@@ -597,6 +1099,101 @@ def build_dataset(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
             "nodes": st_nodes,
         })
 
+    # 12. Cluster Masteries (19 groups x 5 options = 95 choices, 863 non-keystone clusters)
+    raw_mast_groups: dict[str, Any] = dd_mast.get("groups") or {}
+    budget_by_realm: list[int] = [int(x) for x in (dd_mast.get("budget_by_realm") or [0, 1, 2, 4, 8])]
+    ordered_group_ids: list[str] = [g for g in MASTERY_GROUP_ORDER if g in raw_mast_groups]
+    for g in raw_mast_groups:
+        if g not in ordered_group_ids:
+            ordered_group_ids.append(g)
+    group_to_idx: dict[str, int] = {g: i for i, g in enumerate(ordered_group_ids)}
+
+    mastery_groups_out: list[dict[str, Any]] = []
+    mastery_options_total = 0
+    for gid in ordered_group_ids:
+        g_raw = raw_mast_groups[gid]
+        g_en_raw, g_vi_raw = l10n_pair(mast_en, mast_vi, f"group:{gid}", "name", fallback=g_raw.get("name") or gid)
+        g_en_clean, g_vi_from_paren = _split_bilingual_title(g_en_raw)
+        g_vi_clean = g_vi_raw.strip() if g_vi_raw and g_vi_raw != g_en_raw else g_vi_from_paren
+        desc_en, desc_vi = MASTERY_GROUP_DESC.get(gid, (g_en_clean, g_vi_clean))
+
+        opts_out: list[dict[str, Any]] = []
+        for raw_opt in g_raw.get("options") or []:
+            oid = str(raw_opt.get("id") or "").strip()
+            o_en_raw, o_vi_raw = l10n_pair(mast_en, mast_vi, oid, "name", fallback=raw_opt.get("name") or oid)
+            o_en_clean, o_vi_from_paren = _split_bilingual_title(o_en_raw)
+            o_vi_clean = o_vi_raw.strip() if o_vi_raw and o_vi_raw != o_en_raw else o_vi_from_paren
+            od_en, od_vi = l10n_pair(mast_en, mast_vi, oid, "desc", fallback=raw_opt.get("desc") or "")
+
+            o_mods: list[list[Any]] = []
+            for m in raw_opt.get("mods") or []:
+                s_idx = get_stat_idx(str(m["stat"]))
+                val = _clean_num(float(m["value"]))
+                sc_raw = m.get("scope") or []
+                if sc_raw:
+                    o_mods.append([s_idx, val, [get_scope_idx(str(s)) for s in sc_raw]])
+                else:
+                    o_mods.append([s_idx, val])
+
+            eff_str = str(raw_opt.get("effect") or "").strip()
+            eff_idx = get_effect_idx(eff_str) if eff_str else -1
+            amp_val = _clean_num(float(raw_opt.get("cluster_amp_pct") or 0.0))
+
+            opt_rec: dict[str, Any] = {
+                "id": oid,
+                "en": o_en_clean,
+                "vi": o_vi_clean,
+                "desc_en": od_en.strip(),
+                "desc_vi": od_vi.strip(),
+                "amp": amp_val,
+                "mods": o_mods,
+            }
+            if eff_idx >= 0:
+                opt_rec["effect"] = eff_idx
+            opts_out.append(opt_rec)
+            mastery_options_total += 1
+
+        grp_rec: dict[str, Any] = {
+            "id": gid,
+            "en": g_en_clean,
+            "vi": g_vi_clean,
+            "desc_en": desc_en,
+            "desc_vi": desc_vi,
+            "color": str(g_raw.get("accent") or "#E9C46A").upper(),
+            "options": opts_out,
+        }
+        if gid in MASTERY_CB_ACCENTS:
+            grp_rec["cbColor"] = MASTERY_CB_ACCENTS[gid].upper()
+        mastery_groups_out.append(grp_rec)
+
+    # Classify all 863 non-keystone notable-bearing clusters identically to DaoDoMastery
+    by_cluster_raw: dict[int, list[dict[str, Any]]] = defaultdict(list)
+    for n in raw_nodes:
+        cl = n.get("cluster")
+        if cl is None:
+            continue
+        cid_i = int(cl)
+        if cid_i < 0:
+            continue
+        by_cluster_raw[cid_i].append(n)
+
+    eligible_cluster_entries: list[tuple[int, int, list[int], list[int]]] = []
+    for cid_i in sorted(by_cluster_raw.keys()):
+        ns = by_cluster_raw[cid_i]
+        is_keystone_only = all(str(n.get("kind") or "") == "keystone" for n in ns)
+        notable_ids = [int(n["id"]) for n in ns if str(n.get("kind") or "") == "notable"]
+        if is_keystone_only or not notable_ids:
+            continue
+        gid = _classify_cluster_nodes(ns)
+        if not gid or gid not in group_to_idx:
+            continue
+        node_ids = [int(n["id"]) for n in ns]
+        eligible_cluster_entries.append((cid_i, group_to_idx[gid], notable_ids, node_ids))
+
+    mastery_clusters_out = _solve_cluster_sigil_anchors(
+        nodes_out, edges_flat, id_to_idx, eligible_cluster_entries
+    )
+
     dao_marks_count = (
         kind_counts["small"]
         + kind_counts["notable"]
@@ -621,6 +1218,9 @@ def build_dataset(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
             "effects": len(effects_list),
             "capabilities": len(caps_out),
             "side_trees": len(side_templates_out),
+            "mastery_groups": len(mastery_groups_out),
+            "mastery_options": mastery_options_total,
+            "mastery_clusters": len(mastery_clusters_out),
         },
         "bounds": [min_x, min_y, max_x, max_y],
         "rules": {
@@ -651,6 +1251,11 @@ def build_dataset(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
         "nodes": nodes_out,
         "meta": meta_out,
         "edges": edges_flat,
+        "masteries": {
+            "budgetByRealm": budget_by_realm,
+            "groups": mastery_groups_out,
+            "clusters": mastery_clusters_out,
+        },
         "sideTrees": {
             "min_item_grade": int(ddst.get("min_item_grade_for_tree", 2)),
             "tech_bindings": ddst.get("tech_bindings") or {},
@@ -757,6 +1362,106 @@ def run_selftest(data: dict[str, Any], repo_root: Path = REPO_ROOT) -> list[str]
                             errors.append(f"Node {idx} invalid scope index {sc_i}")
                             break
 
+    # Validate Cluster Masteries (19 groups, 95 options, 863 non-keystone clusters, bilingual completeness)
+    raw_mast = load_data("dao_do_masteries.json")
+    mast = data.get("masteries")
+    if not isinstance(mast, dict):
+        errors.append("Missing masteries block in exported data")
+    else:
+        exp_budget = [int(x) for x in (raw_mast.get("budget_by_realm") or [])]
+        if mast.get("budgetByRealm") != exp_budget:
+            errors.append(f"Mastery budgetByRealm mismatch: {mast.get('budgetByRealm')} != {exp_budget}")
+
+        m_groups = mast.get("groups") or []
+        if len(m_groups) != 19:
+            errors.append(f"Mastery group count mismatch: {len(m_groups)} != 19")
+        m_group_ids = [g.get("id") for g in m_groups]
+        if m_group_ids != list(MASTERY_GROUP_ORDER):
+            errors.append(f"Mastery group order/ids mismatch: {m_group_ids}")
+
+        seen_opt_ids: set[str] = set()
+        total_opts = 0
+        n_effects = len(data["effects"])
+        for gi, g in enumerate(m_groups):
+            gid = g.get("id", f"#{gi}")
+            for field in ("en", "vi", "desc_en", "desc_vi", "color"):
+                if not str(g.get(field) or "").strip():
+                    errors.append(f"Mastery group '{gid}' missing '{field}'")
+            if g.get("en") == g.get("vi"):
+                errors.append(f"Mastery group '{gid}' EN and VI titles are identical: {g.get('en')}")
+            opts = g.get("options") or []
+            if len(opts) != 5:
+                errors.append(f"Mastery group '{gid}' option count {len(opts)} != 5")
+            for opt in opts:
+                total_opts += 1
+                oid = str(opt.get("id") or "")
+                if not oid:
+                    errors.append(f"Mastery group '{gid}' has option with empty id")
+                elif oid in seen_opt_ids:
+                    errors.append(f"Duplicate mastery option id: {oid}")
+                else:
+                    seen_opt_ids.add(oid)
+                for field in ("en", "vi", "desc_en", "desc_vi"):
+                    if not str(opt.get(field) or "").strip():
+                        errors.append(f"Mastery option '{oid}' missing '{field}'")
+                if opt.get("en") == opt.get("vi"):
+                    errors.append(f"Mastery option '{oid}' EN and VI names identical: {opt.get('en')}")
+                if opt.get("desc_en") == opt.get("desc_vi"):
+                    errors.append(f"Mastery option '{oid}' EN and VI descriptions identical")
+                for mod in opt.get("mods") or []:
+                    if not (0 <= mod[0] < n_stats):
+                        errors.append(f"Mastery option '{oid}' invalid stat index {mod[0]}")
+                    if len(mod) > 2:
+                        for sc_i in mod[2]:
+                            if not (0 <= sc_i < n_scopes):
+                                errors.append(f"Mastery option '{oid}' invalid scope index {sc_i}")
+                if "effect" in opt and not (0 <= int(opt["effect"]) < n_effects):
+                    errors.append(f"Mastery option '{oid}' invalid effect index {opt['effect']}")
+        if total_opts != 95:
+            errors.append(f"Mastery option total mismatch: {total_opts} != 95")
+
+        # Expected non-keystone notable-bearing clusters from raw map
+        raw_by_cl: dict[int, list[dict[str, Any]]] = defaultdict(list)
+        for rn in raw_map["nodes"]:
+            cl = rn.get("cluster")
+            if cl is not None and int(cl) >= 0:
+                raw_by_cl[int(cl)].append(rn)
+        expected_cids = sorted(
+            cid for cid, ns in raw_by_cl.items()
+            if not all(str(n.get("kind") or "") == "keystone" for n in ns)
+            and any(str(n.get("kind") or "") == "notable" for n in ns)
+        )
+        m_clusters = mast.get("clusters") or []
+        exported_cids = [int(c["id"]) for c in m_clusters]
+        if exported_cids != expected_cids:
+            errors.append(
+                f"Mastery clusters mismatch: exported {len(exported_cids)} != expected {len(expected_cids)}"
+            )
+        valid_nids = {int(nd[0]) for nd in data["nodes"]}
+        group_counts: Counter[int] = Counter()
+        for cl in m_clusters:
+            g_i = int(cl["groupIdx"])
+            if not (0 <= g_i < len(m_groups)):
+                errors.append(f"Cluster {cl['id']} invalid groupIdx {g_i}")
+                break
+            group_counts[g_i] += 1
+            n_ids = cl.get("nodeIds") or []
+            not_ids = cl.get("notableIds") or []
+            if not n_ids or not not_ids:
+                errors.append(f"Cluster {cl['id']} missing nodeIds or notableIds")
+                break
+            if not set(not_ids).issubset(set(n_ids)):
+                errors.append(f"Cluster {cl['id']} notableIds not subset of nodeIds")
+                break
+            if not set(n_ids).issubset(valid_nids):
+                errors.append(f"Cluster {cl['id']} references unknown nodeId")
+                break
+            if not (math.isfinite(float(cl["cx"])) and math.isfinite(float(cl["cy"]))):
+                errors.append(f"Cluster {cl['id']} has non-finite coordinates")
+                break
+        if len(group_counts) != 19:
+            errors.append(f"Only {len(group_counts)}/19 mastery groups represented across clusters")
+
     return errors
 
 
@@ -781,7 +1486,9 @@ def main(argv: list[str] | None = None) -> int:
             f"{c['small']:,} small, {c['notable']:,} notable, {c['capability']} capability, "
             f"{c['keystone']} keystone; {c['road']} road, {c['start']} start), "
             f"{c['edges']:,} edges, {c['effects']} effects, {c['capabilities']} capabilities, "
-            f"{c['side_trees']} side trees, {len(data['atlas']['sheets'])} sprite sheets."
+            f"{c['side_trees']} side trees, {c['mastery_groups']} mastery groups / "
+            f"{c['mastery_options']} options / {c['mastery_clusters']} clusters, "
+            f"{len(data['atlas']['sheets'])} sprite sheets."
         )
         if not args.check:
             return 0
@@ -802,7 +1509,8 @@ def main(argv: list[str] | None = None) -> int:
         f"Wrote {out_path.relative_to(REPO_ROOT)} "
         f"({out_path.stat().st_size:,} bytes; {c['nodes']:,} nodes, {c['dao_marks']:,} Dao marks, "
         f"{c['edges']:,} edges, {c['effects']} effects, {c['capabilities']} capabilities, "
-        f"{c['side_trees']} side trees)"
+        f"{c['side_trees']} side trees, {c['mastery_groups']} mastery groups / "
+        f"{c['mastery_options']} options / {c['mastery_clusters']} clusters)"
     )
     return 0
 

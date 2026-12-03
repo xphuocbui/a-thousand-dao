@@ -673,6 +673,160 @@
   background: var(--panel);
 }
 
+/* Real Engine WASM Benchmark Card (Left Rail) */
+.wasm-card {
+  border-color: var(--brass-border);
+}
+.wasm-card.is-stale {
+  border-color: rgba(217, 168, 90, 0.55);
+}
+.wasm-kpi-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 8px;
+}
+.wasm-kpi-grid.is-stale {
+  opacity: 0.72;
+}
+.wasm-stale-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  color: var(--amber);
+  background: rgba(217, 168, 90, 0.14);
+  border: 1px solid rgba(217, 168, 90, 0.42);
+}
+.wasm-latency-pill {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  color: var(--jade);
+  background: var(--jade-soft);
+  border: 1px solid rgba(94, 169, 135, 0.35);
+}
+.wasm-err-box {
+  margin-top: 8px;
+  padding: 7px 9px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--crimson);
+  background: var(--crimson-soft);
+  border: 1px solid rgba(199, 93, 77, 0.45);
+}
+.wasm-run-btn {
+  width: 100%;
+  justify-content: center;
+  font-weight: 700;
+  padding: 7px 10px;
+}
+
+/* Đạo Đồ Cluster Masteries Picker */
+.mastery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 10px;
+}
+.mastery-cluster {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--grp-col, var(--brass));
+  border-radius: 7px;
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mastery-cluster.has-pick {
+  border-color: var(--brass-border);
+  border-left-color: var(--grp-col, var(--brass));
+  background: var(--card);
+}
+.mastery-cl-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mastery-cl-title {
+  font-weight: 700;
+  font-size: 12.5px;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mastery-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--grp-col, var(--brass));
+  flex-shrink: 0;
+}
+.mastery-opt-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.mastery-opt {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--inset);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s, opacity 0.12s;
+  text-align: left;
+}
+[data-theme="light"] .mastery-opt {
+  background: var(--bg-elev);
+}
+.mastery-opt:hover:not(.is-locked) {
+  border-color: var(--brass-border);
+  background: var(--card-hover);
+}
+.mastery-opt.is-picked {
+  border-color: var(--jade);
+  background: var(--jade-soft);
+}
+.mastery-opt.is-locked {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+.mastery-opt-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.mastery-opt-name {
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--text);
+}
+.mastery-opt-desc {
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.38;
+}
+.mastery-hover-diff {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
 /* Responsive Breakpoints */
 @media (max-width: 1280px) {
   .pob-shell { grid-template-columns: 296px minmax(0, 1fr); }
@@ -710,6 +864,7 @@
   <aside class="pob-left" id="pobLeft">
     <div class="delta-banner" id="hoverDeltaBanner" role="status" aria-live="polite"></div>
     <div id="leftSummaryHost"></div>
+    <div id="leftWasmHost"></div>
     <div id="leftBenchmarkHost"></div>
     <div id="leftConfigHost"></div>
   </aside>
@@ -770,6 +925,7 @@
 <script src="../data/dao.data.js"></script>
 <script src="../data/dao_do.data.js"></script>
 <script src="./engine.js"></script>
+<script src="./wasm_benchmark.js"></script>
 <script>
 (function () {
   "use strict";
@@ -816,6 +972,13 @@
     waySearch: "",
     activeWayEditId: "",
     calcsArtId: "",
+    wasmTargetKind: "typical", // "typical" | "top_end" | "top_end_the_tu" | "cast"
+    wasmTargetCastId: "",
+    wasmBusy: false,
+    wasmResult: null,
+    wasmErrorEn: "",
+    wasmErrorVi: "",
+    wasmBuildSig: "",
     customDraft: {
       name: "Forged Spirit Sword",
       base: "phi_kiem",
@@ -1116,8 +1279,21 @@
           UI.build.realm = decTree.realmIdx;
           UI.build.config.targetRealm = decTree.realmIdx;
         }
+        UI.build.daoDoMasteries = params.masteries
+          ? PE.decodeDaoDoMasteries(params.masteries, decTree.allocated, catalog)
+          : {};
         UI.activeTab = "dao";
-        S.toast(`${t("Imported Đạo Đồ tree:", "Đã nhập Đạo Đồ:")} ${Math.max(0, decTree.allocated.length - 1)} ${t("pts", "điểm")}`);
+        const mCnt = Object.keys(UI.build.daoDoMasteries).length;
+        const mSuffix = mCnt > 0 ? ` · ${mCnt} ${t("masteries", "tinh thông")}` : "";
+        S.toast(`${t("Imported Đạo Đồ tree:", "Đã nhập Đạo Đồ:")} ${Math.max(0, decTree.allocated.length - 1)} ${t("pts", "điểm")}${mSuffix}`);
+        return;
+      }
+    }
+    if (params.masteries) {
+      const decMast = PE.decodeDaoDoMasteries(params.masteries, UI.build.daoDo.allocated, catalog);
+      if (Object.keys(decMast).length) {
+        UI.build.daoDoMasteries = decMast;
+        UI.activeTab = "dao";
       }
     }
   }
@@ -1267,6 +1443,8 @@
       </div>
     `;
 
+    renderLeftWasmCard();
+
     const winPct = sum.winChance * 100;
     const winTone = winPct >= 55 ? "var(--jade)" : (winPct >= 40 ? "var(--amber)" : "var(--crimson)");
     document.getElementById("leftBenchmarkHost").innerHTML = `
@@ -1388,6 +1566,183 @@
         recomputeAndRender();
       });
     });
+  }
+
+  /* ========================================================================
+   * LEFT RAIL: Real Engine WASM Benchmark Card (16 fights + Formula E)
+   * ======================================================================== */
+  function currentWasmSig() {
+    return `${PE.encodeBuild(UI.build)}|${UI.wasmTargetKind}|${UI.wasmTargetCastId}|${UI.build.realm}`;
+  }
+
+  function getCastRivalsForRealm(realmIdx) {
+    const sameRealm = catalog.castList.filter((c) => c.r === realmIdx && c.id !== UI.build.castId);
+    return sameRealm.slice(0, 36);
+  }
+
+  function renderLeftWasmCard() {
+    const host = document.getElementById("leftWasmHost");
+    if (!host) return;
+    const res = UI.wasmResult;
+    const isStale = Boolean(res && UI.wasmBuildSig && UI.wasmBuildSig !== currentWasmSig());
+    const rivals = getCastRivalsForRealm(UI.build.realm);
+    if (UI.wasmTargetKind === "cast" && (!UI.wasmTargetCastId || !catalog.castById.has(UI.wasmTargetCastId))) {
+      UI.wasmTargetCastId = rivals[0] ? rivals[0].id : (catalog.castList[0] ? catalog.castList[0].id : "");
+    }
+
+    const btnLabel = UI.wasmBusy
+      ? t("Running 16 C++ Fights…", "Đang Chạy 16 Trận C++…")
+      : (UI.wasmTargetKind === "cast"
+        ? t("Benchmark vs Cast Rival (WASM)", "Kiểm Thử Đối Thủ (WASM)")
+        : t("Benchmark vs Realm Dummy", "Kiểm Thử Mộc Nhân (WASM)"));
+
+    let bodyHtml = "";
+    if (UI.wasmErrorEn || UI.wasmErrorVi) {
+      const errText = S.lang() === "vi" ? (UI.wasmErrorVi || UI.wasmErrorEn) : (UI.wasmErrorEn || UI.wasmErrorVi);
+      bodyHtml = `<div class="wasm-err-box">${esc(errText)}</div>`;
+    } else if (res && res.ok) {
+      const wrPct = res.win_rate * 100;
+      const wrCls = wrPct >= 55 ? "jade" : (wrPct < 40 ? "crimson" : "");
+      const dryTxt = res.avg_dry_at_sec != null ? `${fmtDec(res.avg_dry_at_sec, 1)}s` : "∞";
+      const pwrTxt = res.power_number != null ? S.fmtPower(res.power_number) : "—";
+      const eloTxt = res.rating != null ? `Elo ${fmtDec(res.rating, 0)}` : "";
+      const recordTxt = `${res.wins}W–${res.losses}L${res.draws + res.timeouts + res.flights > 0 ? `–${res.draws + res.timeouts + res.flights}D` : ""}`;
+      bodyHtml = `
+        <div class="wasm-kpi-grid${isStale ? " is-stale" : ""}">
+          <div class="kpi-box">
+            <div class="kpi-lbl"><span>${esc(t("Real Engine DPS", "DPS Thực Chiến"))}</span></div>
+            <div class="kpi-val sm">${esc(fmtCompact(res.avg_dps))}</div>
+            <div class="kpi-sub"><span>${esc(t("Taken", "Nhận"))}: ${esc(fmtCompact(res.avg_taken_dps))}/s</span></div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-lbl"><span>${esc(t("Win Rate", "Tỉ Lệ Thắng"))} (${res.n_fights})</span></div>
+            <div class="kpi-val sm ${wrCls}">${fmtDec(wrPct, 1)}%</div>
+            <div class="kpi-sub"><span>${esc(recordTxt)} · ${fmtDec(res.avg_hp_left_pct, 0)}% HP</span></div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-lbl"><span>${esc(t("Fight / Dry", "Trận / Cạn Khí"))}</span></div>
+            <div class="kpi-val sm azure">${fmtDec(res.avg_t_sec, 1)}s / ${esc(dryTxt)}</div>
+            <div class="kpi-sub"><span>${esc(t("Dry rate", "Tỉ lệ cạn"))}: ${fmtDec(res.dry_rate * 100, 0)}%</span></div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-lbl"><span>${esc(t("Game Power", "Chiến Lực Thực"))}</span></div>
+            <div class="kpi-val sm">${esc(pwrTxt)}</div>
+            <div class="kpi-sub"><span>${esc(eloTxt || t("Formula E", "Công Thức E"))}</span></div>
+          </div>
+        </div>
+        <div style="font-size:10.5px;color:var(--text-dim);margin-top:6px;display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap">
+          <span>vs <strong style="color:var(--text-muted)">${esc(res.targetName)}</strong></span>
+          <span>${esc(t("All 2,188 Effects & formations active", "Đủ 2.188 Hiệu Ứng & trận đồ"))}</span>
+        </div>
+      `;
+    } else {
+      bodyHtml = `
+        <div style="font-size:11px;color:var(--text-dim);margin-top:7px;line-height:1.42">
+          ${esc(t(
+            "Runs 16 real C++17 fights + Formula E ladder rating with all 2,188 Effects & combat formations active (~15 ms).",
+            "Chạy 16 trận đấu C++17 thật + xếp hạng Công Thức E với đầy đủ 2.188 Hiệu Ứng & trận đồ (~15 ms)."
+          ))}
+        </div>
+      `;
+    }
+
+    const headBadge = isStale
+      ? `<span class="wasm-stale-pill">${esc(t("Stale — re-run", "Cũ — chạy lại"))}</span>`
+      : (res && res.ok
+        ? `<span class="wasm-latency-pill">${Math.max(1, Math.round(res.elapsed_ms))} ms</span>`
+        : `<span class="badge" style="font-size:10px">C++17</span>`);
+
+    host.innerHTML = `
+      <div class="pob-card wasm-card${isStale ? " is-stale" : ""}">
+        <div class="pob-card-head">
+          <div class="pob-card-title">${esc(t("Real Engine Benchmark (WASM)", "Kiểm Thử Thực Chiến (WASM)"))}</div>
+          ${headBadge}
+        </div>
+        <div class="cfg-grid">
+          <div class="cfg-row">
+            <span style="color:var(--text-muted)">${esc(t("Dummy / Rival", "Mục Tiêu"))}</span>
+            <select id="wasmTargetKindSel" class="pob-select" style="max-width:176px">
+              <option value="typical"${UI.wasmTargetKind === "typical" ? " selected" : ""}>${esc(t("Realm Typical Dummy", "Mộc Nhân Đồng Cảnh"))}</option>
+              <option value="top_end"${UI.wasmTargetKind === "top_end" ? " selected" : ""}>${esc(t("Realm Top-End Dummy", "Mộc Nhân Đỉnh Phong"))}</option>
+              <option value="top_end_the_tu"${UI.wasmTargetKind === "top_end_the_tu" ? " selected" : ""}>${esc(t("Top-End Body Cult.", "Thể Tu Đỉnh Phong"))}</option>
+              <option value="cast"${UI.wasmTargetKind === "cast" ? " selected" : ""}>${esc(t("Cast Rival", "Đối Thủ Nhân Vật"))}</option>
+            </select>
+          </div>
+          ${UI.wasmTargetKind === "cast" ? `
+            <div class="cfg-row">
+              <span style="color:var(--text-muted)">${esc(t("Rival", "Đối Thủ"))}</span>
+              <select id="wasmRivalSel" class="pob-select" style="max-width:176px">
+                ${rivals.map((c) => `<option value="${esc(c.id)}"${UI.wasmTargetCastId === c.id ? " selected" : ""}>#${c.rk} ${esc(c.n)}</option>`).join("")}
+              </select>
+            </div>
+          ` : ""}
+          <button type="button" class="btn btn-sm btn-brass wasm-run-btn" id="btnRunWasmBench"${UI.wasmBusy ? " disabled" : ""}>${esc(btnLabel)}</button>
+        </div>
+        ${bodyHtml}
+      </div>
+    `;
+
+    host.querySelector("#wasmTargetKindSel").addEventListener("change", (e) => {
+      UI.wasmTargetKind = e.target.value;
+      if (UI.wasmTargetKind === "cast" && !UI.wasmTargetCastId && rivals[0]) {
+        UI.wasmTargetCastId = rivals[0].id;
+      }
+      renderLeftWasmCard();
+    });
+    const rivalSel = host.querySelector("#wasmRivalSel");
+    if (rivalSel) {
+      rivalSel.addEventListener("change", (e) => {
+        UI.wasmTargetCastId = e.target.value;
+        renderLeftWasmCard();
+      });
+    }
+    host.querySelector("#btnRunWasmBench").addEventListener("click", runWasmBenchmarkAction);
+  }
+
+  async function runWasmBenchmarkAction() {
+    if (UI.wasmBusy) return;
+    const backend = PE.getBenchmarkBackend("fight_core_wasm") || window.WasmBenchmark;
+    if (!backend || typeof backend.runBenchmark !== "function") {
+      UI.wasmErrorEn = "WebAssembly benchmark module is not loaded.";
+      UI.wasmErrorVi = "Mô-đun kiểm thử WebAssembly chưa được nạp.";
+      renderLeftWasmCard();
+      return;
+    }
+    UI.wasmBusy = true;
+    UI.wasmErrorEn = "";
+    UI.wasmErrorVi = "";
+    renderLeftWasmCard();
+
+    // Yield one frame so the button loading label paints before synchronous WASM compute
+    await new Promise((resolve) => setTimeout(resolve, 16));
+
+    const sigBefore = currentWasmSig();
+    try {
+      const res = await backend.runBenchmark(UI.build, catalog, {
+        targetKind: UI.wasmTargetKind,
+        targetRealm: UI.build.realm,
+        targetCastId: UI.wasmTargetKind === "cast" ? UI.wasmTargetCastId : "",
+        nFights: 16,
+        seed: 42,
+        includeRating: true,
+        nProbe: 4
+      });
+      if (res && res.ok) {
+        UI.wasmResult = res;
+        UI.wasmBuildSig = sigBefore;
+        UI.wasmErrorEn = "";
+        UI.wasmErrorVi = "";
+      } else {
+        UI.wasmErrorEn = (res && res.error) || "WebAssembly benchmark failed.";
+        UI.wasmErrorVi = (res && res.error_vi) || UI.wasmErrorEn;
+      }
+    } catch (err) {
+      UI.wasmErrorEn = err && err.message ? err.message : String(err);
+      UI.wasmErrorVi = UI.wasmErrorEn;
+    } finally {
+      UI.wasmBusy = false;
+      renderLeftWasmCard();
+    }
   }
 
   /* ========================================================================
@@ -2605,7 +2960,25 @@
     const ddBudget = (catalog.daoDo.realms[b.realm] && catalog.daoDo.realms[b.realm].points) || 216;
     const allocSet = new Set(b.daoDo.allocated || []);
     const encTree = PE.encodeDaoDoAllocation(b.daoDo.startKey, b.realm, b.daoDo.allocated, catalog);
-    const fullDaoDoHref = S.pageUrl(`dao-do/index.html#alloc=${encodeURIComponent(encTree)}`);
+    const encMast = PE.encodeDaoDoMasteries(b.daoDoMasteries);
+    const fullDaoDoHref = S.pageUrl(
+      `dao-do/index.html#alloc=${encodeURIComponent(encTree)}${encMast ? `&masteries=${encodeURIComponent(encMast)}` : ""}`
+    );
+
+    const mastState = r.daoDo.masteries || { budget: 0, spent: 0, active: [], unlocked: [], takenOptIds: [] };
+    const mBudget = mastState.budget;
+    const mSpent = mastState.spent;
+    const mBudgetText = Number.isFinite(mBudget) ? `${mSpent} / ${mBudget}` : `${mSpent} / ∞`;
+    const takenByOptId = new Map();
+    for (const am of (mastState.active || [])) {
+      takenByOptId.set(am.optId, am.cid);
+    }
+    const unlockedSorted = (mastState.unlocked || []).slice().sort((a, c) => {
+      const aHas = b.daoDoMasteries[String(a.id)] != null ? 0 : 1;
+      const cHas = b.daoDoMasteries[String(c.id)] != null ? 0 : 1;
+      if (aHas !== cHas) return aHas - cHas;
+      return a.id - c.id;
+    });
 
     const qDd = S.norm(UI.ddSearch);
     const poolIdxs = UI.ddFilterKind === "keystone" ? catalog.daoDo.keystoneIdxs : catalog.daoDo.capIdxs;
@@ -2633,6 +3006,7 @@
       : [];
 
     host.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:12px">
       <div class="two-col">
         <!-- Đạo Đồ Panel -->
         <div class="pob-card">
@@ -2741,6 +3115,91 @@
           </div>
         </div>
       </div>
+
+      <!-- Cluster Masteries Picker (Tinh Thông Cụm Đạo Đồ) -->
+      <div class="pob-card">
+        <div class="pob-card-head">
+          <div class="pob-card-title">
+            &#9670; ${esc(t("Cluster Masteries", "Tinh Thông Cụm Đạo Đồ"))}
+            <span class="badge tabular" style="color:${Number.isFinite(mBudget) && mSpent >= mBudget && mBudget > 0 ? "var(--brass)" : "var(--jade)"}">${esc(t("Masteries:", "Tinh Thông:"))} ${esc(mBudgetText)}</span>
+            <span class="badge">${unlockedSorted.length} ${esc(t("unlocked", "cụm mở"))}</span>
+          </div>
+          <label class="cfg-check" style="margin:0;font-size:11.5px">
+            <input type="checkbox" id="ddFreeformMasteryChk"${b.config.freeformMasteries ? " checked" : ""}>
+            <span>${esc(t("Freeform (∞)", "Tự Do (∞)"))}</span>
+          </label>
+        </div>
+        ${unlockedSorted.length ? `
+          <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:9px">
+            ${esc(t(
+              "Hover any mastery choice for live DPS / EHP diffs. Each option may be taken once globally; +25% Cluster Amp scales every allocated mark inside that cluster.",
+              "Di chuột lên từng lựa chọn để xem chênh lệch DPS / EHP trực tiếp. Mỗi tinh thông chỉ được chọn 1 lần trên toàn Đạo Đồ; +25% khuếch đại mọi đạo văn đã cộng trong cụm."
+            ))}
+          </div>
+          <div class="mastery-grid">
+            ${unlockedSorted.map((cl) => {
+              const grp = cl.group;
+              const pickedOptIdx = b.daoDoMasteries[String(cl.id)];
+              const hasPick = pickedOptIdx != null;
+              let allocInCluster = 0;
+              for (const ni of cl.nodeIdxs) {
+                if (allocSet.has(ni)) allocInCluster++;
+              }
+              return `
+                <div class="mastery-cluster${hasPick ? " has-pick" : ""}" style="--grp-col:${esc(grp.color || "#d9a85a")}">
+                  <div class="mastery-cl-head">
+                    <div class="mastery-cl-title">
+                      <span class="mastery-dot"></span>
+                      <span>${esc(t(grp.en, grp.vi))}</span>
+                      <span class="badge" style="font-size:10px">#${cl.id}</span>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:6px">
+                      <span class="tabular" style="font-size:11px;color:var(--text-dim)">${allocInCluster}/${cl.nodeIdxs.length} ${esc(t("marks", "nút"))}</span>
+                      ${hasPick ? `<button type="button" class="btn btn-xs btn-ghost" data-mastery-clear="${cl.id}" title="${esc(t("Clear Mastery", "Bỏ Tinh Thông"))}">&times;</button>` : ""}
+                    </div>
+                  </div>
+                  <div class="mastery-opt-list">
+                    ${(grp.options || []).map((opt, oi) => {
+                      const isPicked = hasPick && Number(pickedOptIdx) === oi;
+                      const takenCid = takenByOptId.get(opt.id);
+                      const takenElsewhere = takenCid != null && takenCid !== cl.id;
+                      const budgetLocked = !hasPick && !isPicked && mSpent >= mBudget;
+                      const isLocked = takenElsewhere || budgetLocked;
+                      const statusBadge = isPicked
+                        ? `<span class="badge status-live">✓ ${esc(t("Active", "Đang dùng"))}</span>`
+                        : (takenElsewhere
+                          ? `<span class="badge" style="font-size:10px;color:var(--text-dim)">${esc(t(`Taken (#${takenCid})`, `Đã chọn (#${takenCid})`))}</span>`
+                          : (budgetLocked
+                            ? `<span class="badge" style="font-size:10px;color:var(--crimson)">${esc(t("Budget Full", "Hết điểm"))}</span>`
+                            : (opt.amp > 0 ? `<span class="badge" style="font-size:10px;color:var(--brass)">+${opt.amp}% ${esc(t("Cluster Amp", "Khuếch Đại Cụm"))}</span>` : "")));
+                      return `
+                        <button type="button" class="mastery-opt${isPicked ? " is-picked" : ""}${isLocked ? " is-locked" : ""}" data-mastery-cid="${cl.id}" data-mastery-opt="${oi}"${isLocked ? " disabled" : ""}>
+                          <div class="mastery-opt-top">
+                            <span class="mastery-opt-name">${esc(t(opt.en, opt.vi))}</span>
+                            <span style="display:inline-flex;align-items:center;gap:4px">
+                              <span class="mastery-hover-diff" data-mdiff="${cl.id}:${oi}"></span>
+                              ${statusBadge}
+                            </span>
+                          </div>
+                          <div class="mastery-opt-desc">${esc(t(opt.desc_en, opt.desc_vi))}</div>
+                        </button>
+                      `;
+                    }).join("")}
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        ` : `
+          <div style="font-size:12px;color:var(--text-dim);padding:6px 0">
+            ${esc(t(
+              "No clusters unlocked yet. Allocate at least one Notable in Đạo Đồ (or click Open in Full Đạo Đồ ↗) to unlock Cluster Masteries.",
+              "Chưa mở cụm nào. Hãy cộng ít nhất 1 Đại Đạo Văn trên Đạo Đồ (hoặc nhấn Mở Đạo Đồ Đầy Đủ ↗) để mở khóa Tinh Thông Cụm."
+            ))}
+          </div>
+        `}
+      </div>
+      </div>
     `;
 
     drawMiniDaoDoCanvas(document.getElementById("miniDaoDoCanvas"));
@@ -2750,8 +3209,55 @@
       const st = catalog.daoDo.startByKey.get(e.target.value);
       if (st) {
         UI.build.daoDo = { startKey: st.key, allocated: [st.idx] };
+        UI.build.daoDoMasteries = {};
         recomputeAndRender();
       }
+    });
+    const ffChk = host.querySelector("#ddFreeformMasteryChk");
+    if (ffChk) {
+      ffChk.addEventListener("change", () => {
+        UI.build.config.freeformMasteries = ffChk.checked;
+        recomputeAndRender();
+      });
+    }
+    host.querySelectorAll("[data-mastery-clear]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        delete UI.build.daoDoMasteries[String(btn.dataset.masteryClear)];
+        recomputeAndRender();
+      });
+    });
+    host.querySelectorAll("[data-mastery-cid]").forEach((btn) => {
+      const cid = String(btn.dataset.masteryCid);
+      const oi = Number(btn.dataset.masteryOpt);
+      const diffSlot = btn.querySelector("[data-mdiff]");
+      const applyCandidate = (target) => {
+        if (!target.daoDoMasteries) target.daoDoMasteries = {};
+        if (target.daoDoMasteries[cid] === oi) {
+          delete target.daoDoMasteries[cid];
+        } else {
+          target.daoDoMasteries[cid] = oi;
+        }
+      };
+      btn.addEventListener("mouseenter", () => {
+        if (btn.disabled) return;
+        const cand = cloneBuild();
+        applyCandidate(cand);
+        const candCalc = PE.calculate(cand, catalog);
+        const d = PE.diff(UI.calc, candCalc);
+        showHoverDiff(btn.querySelector(".mastery-opt-name").textContent, cand);
+        if (diffSlot && d) {
+          diffSlot.innerHTML = `${deltaBadge(d.dpsPct, "DPS", false, true)}${deltaBadge(d.ehpPct, "EHP", false, true)}`;
+        }
+      });
+      btn.addEventListener("mouseleave", () => {
+        clearHoverDiff();
+        if (diffSlot) diffSlot.innerHTML = "";
+      });
+      btn.addEventListener("click", () => {
+        if (btn.disabled) return;
+        applyCandidate(UI.build);
+        recomputeAndRender();
+      });
     });
     host.querySelectorAll("[data-ddkind]").forEach((btn) => {
       btn.addEventListener("click", () => { UI.ddFilterKind = btn.dataset.ddkind; renderActiveTab(); });
@@ -2975,7 +3481,7 @@
           ` : `<div style="font-size:12px;color:var(--text-dim)">${esc(t("No special Effects active on current build.", "Hiện chưa có Hiệu Ứng đặc biệt nào."))}</div>`}
           <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font-size:11px;color:var(--text-dim);display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px">
             <span>${esc(t("Engine: Pure JS Analytical Formula Core (faithful to StatSheet + FighterCompiler + FightCore)", "Động cơ tính toán: Pure JS Analytical Core (khớp StatSheet + FighterCompiler + FightCore)"))}</span>
-            <span>${PE.getBenchmarkBackend() ? "WASM Dummy Benchmark: Connected" : "Optional WASM Benchmark Seam: Ready"}</span>
+            <span>${PE.getBenchmarkBackend("fight_core_wasm") ? esc(t("WASM Dummy Benchmark: Connected", "Kiểm Thử WASM: Đã Kết Nối")) : esc(t("Optional WASM Benchmark Seam: Ready", "Cổng Kiểm Thử WASM: Sẵn Sàng"))}</span>
           </div>
         </div>
       </div>
@@ -3041,6 +3547,7 @@
           <div class="stat-kv"><span class="stat-kv-k">${esc(t("Controlled Gear", "Pháp Bảo Đang Dùng"))}</span><span class="stat-kv-v">${r.gear.used.length}${r.gear.overflow.length ? ` (+${r.gear.overflow.length} over)` : ""}</span></div>
           <div class="stat-kv"><span class="stat-kv-k">${esc(t("Active Sets", "Bộ Kích Hoạt"))}</span><span class="stat-kv-v">${r.gear.activeSets.filter((s) => s.equippedCount >= 2).length}</span></div>
           <div class="stat-kv"><span class="stat-kv-k">${esc(t("Đạo Đồ Spent", "Điểm Đạo Đồ"))}</span><span class="stat-kv-v">${r.daoDo.spent}</span></div>
+          <div class="stat-kv"><span class="stat-kv-k">${esc(t("Cluster Masteries", "Tinh Thông Cụm"))}</span><span class="stat-kv-v">${r.daoDo.masteries.spent} / ${Number.isFinite(r.daoDo.masteries.budget) ? r.daoDo.masteries.budget : "∞"}</span></div>
           <div class="stat-kv"><span class="stat-kv-k">${esc(t("Keystones / Caps", "Đạo Ấn / Năng Lực"))}</span><span class="stat-kv-v">${r.daoDo.activeKeystones.length} / ${r.daoDo.activeCapabilities.length}</span></div>
           <div class="stat-kv"><span class="stat-kv-k">${esc(t("Đạo Ways", "Đạo Lộ"))}</span><span class="stat-kv-v">${UI.build.daoWays.length}</span></div>
           <div class="stat-kv"><span class="stat-kv-k">${esc(t("Active Effects", "Hiệu Ứng"))}</span><span class="stat-kv-v">${r.effects.length}</span></div>

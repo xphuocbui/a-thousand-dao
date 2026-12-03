@@ -252,6 +252,152 @@ def humanize_tag(tag: str) -> dict[str, str] | str:
     en_title = " ".join(cap_first(w) for w in re.split(r"[_-]+", raw) if w)
     return en_title or raw
 
+
+# Canonical 10 Dao Categories (aligned with tools/site/export_dao.py)
+DAO_CATEGORY_META: tuple[dict[str, str], ...] = (
+    {"id": "element", "en": "Elemental", "vi": "Nguyên Tố", "han": "行"},
+    {"id": "heaven", "en": "Heaven & Cosmos", "vi": "Thiên Địa", "han": "天"},
+    {"id": "rules", "en": "Laws & Principles", "vi": "Quy Tắc", "han": "律"},
+    {"id": "soul", "en": "Soul & Emotion", "vi": "Thần Hồn", "han": "魂"},
+    {"id": "life", "en": "Way of Life", "vi": "Nhân Sinh", "han": "塵"},
+    {"id": "arts", "en": "Refined Arts", "vi": "Nghệ Đạo", "han": "藝"},
+    {"id": "defense", "en": "Body & Guard", "vi": "Thủ Hộ", "han": "守"},
+    {"id": "arms", "en": "Martial Arms", "vi": "Binh Khí", "han": "兵"},
+    {"id": "craft", "en": "Artisan Craft", "vi": "Bách Nghệ", "han": "工"},
+    {"id": "companion", "en": "Companions", "vi": "Linh Thú & Hóa Thân", "han": "獸"},
+)
+
+DAO_CATEGORY_BY_ID: dict[str, dict[str, str]] = {c["id"]: c for c in DAO_CATEGORY_META}
+
+EVENT_HOOK_LABELS: dict[str, tuple[str, str]] = {
+    "on_arrive": ("On Arrival", "Khi Tới Địa Điểm"),
+    "on_discover": ("On Exploration", "Khi Khám Phá"),
+    "on_breakthrough": ("On Breakthrough", "Khi Đột Phá"),
+    "on_fight_end": ("After Combat", "Sau Chiến Đấu"),
+    "on_secret_realm": ("Secret Realm", "Trong Bí Cảnh"),
+    "on_tribulation_end": ("Post-Tribulation", "Sau Độ Kiếp"),
+}
+
+PLACE_KIND_LABELS: dict[str, tuple[str, str]] = {
+    "abode": ("Cave Abode", "Động Phủ"),
+    "any": ("Any Locale", "Mọi Địa Điểm"),
+    "beast_lair": ("Beast Lair", "Sào Huyệt Yêu Thú"),
+    "blessed_land": ("Blessed Land", "Phúc Địa"),
+    "city": ("Great City", "Thành Trì"),
+    "forest": ("Ancient Forest", "Rừng Cổ"),
+    "gorge": ("Gorge", "Hẻm Núi"),
+    "great_seat": ("Great Sect Seat", "Đại Tông Sơn Môn"),
+    "hot_spring": ("Spirit Spring", "Linh Tuyền"),
+    "island": ("Isle", "Hải Đảo"),
+    "lake": ("Spirit Lake", "Linh Hồ"),
+    "lava_vent": ("Magma Vent", "Địa Hỏa Khẩu"),
+    "market": ("Immortal Market", "Phường Thị"),
+    "mine": ("Spirit Mine", "Linh Quặng"),
+    "minor_seat": ("Minor Sect Seat", "Tiểu Tông Sơn Môn"),
+    "peak": ("Mountain Peak", "Sơn Phong"),
+    "ruin": ("Ancient Ruin", "Cổ Di Tích"),
+    "sect_hall": ("Sect Hall", "Tông Điện"),
+    "spirit_vein": ("Spirit Vein", "Linh Mạch"),
+    "town": ("Town", "Thị Trấn"),
+    "village": ("Village", "Thôn Trang"),
+    "volcano": ("Volcano", "Hỏa Sơn"),
+}
+
+
+def clean_event_prose(text: str, is_vi: bool = False) -> str:
+    """Replace runtime event template tokens like {place} with natural readable prose."""
+    s = str(text or "").strip()
+    if not s:
+        return ""
+    repl = "một địa điểm hữu duyên" if is_vi else "a fated locale"
+    s = s.replace("{place}", repl)
+    return s
+
+
+def first_sentences(text: str, max_chars: int = 230) -> str:
+    """Trim prose cleanly at sentence boundary if longer than max_chars."""
+    s = str(text or "").strip()
+    if len(s) <= max_chars:
+        return s
+    cut = s[:max_chars]
+    last_dot = max(cut.rfind(". "), cut.rfind("! "), cut.rfind("? "))
+    if last_dot >= 80:
+        return cut[: last_dot + 1].strip()
+    return cut.rstrip(" ,;:-") + "…"
+
+
+def extract_condition_meta(cond: Any) -> tuple[int, list[str], list[str]]:
+    """Extract (min_realm, region_ids, place_kinds) from a hook/story condition tree."""
+    min_realm = 0
+    region_ids: list[str] = []
+    place_kinds: list[str] = []
+
+    def walk(node: Any) -> None:
+        nonlocal min_realm
+        if not isinstance(node, dict):
+            return
+        ty = str(node.get("type") or "")
+        if ty == "realm_min":
+            v = int(node.get("value", 0))
+            if v > min_realm:
+                min_realm = v
+        elif ty == "region_id":
+            rid = str(node.get("value") or "").strip()
+            if rid and rid not in region_ids:
+                region_ids.append(rid)
+        elif ty == "place_kind":
+            val = node.get("value")
+            vals = val if isinstance(val, list) else ([val] if val else [])
+            for pk in vals:
+                pks = str(pk).strip()
+                if pks and pks not in place_kinds:
+                    place_kinds.append(pks)
+        for sub in node.get("items") or []:
+            walk(sub)
+
+    walk(cond)
+    return min_realm, region_ids, place_kinds
+
+
+def build_treasure_mechanics(tid: str, eff: dict[str, Any]) -> tuple[dict[str, str] | str, dict[str, str] | str]:
+    """Return (mechanics_bilingual, sources_bilingual) for a World Treasure entry."""
+    ety = str(eff.get("type") or "")
+    if ety == "add_element":
+        purity = eff.get("purity") or [20, 35]
+        p_lo = purity[0] if len(purity) >= 1 else 20
+        p_hi = purity[1] if len(purity) >= 2 else 35
+        raise_v = eff.get("raise", 8)
+        mech = bilingual(
+            f"Awakens a new Five-Element Spiritual Root ({p_lo}–{p_hi} purity), or raises your weakest owned element by +{raise_v} purity when all five are held; adding an element lets eligible derived Variant Roots roll once.",
+            f"Khai mở một Ngũ Hành Linh Căn mới (thuần độ {p_lo}–{p_hi}), hoặc tăng +{raise_v} thuần độ cho linh căn yếu nhất khi đã đủ cả năm; khai mở linh căn mới cho phép gieo một lần Biến Dị Linh Căn tổ hợp tương ứng.",
+        )
+        src = bilingual(
+            "Rare world encounters & ancient fortuitous events",
+            "Cơ duyên hiếm gặp & kỳ ngộ thượng cổ",
+        )
+        return mech, src
+    if ety == "unseal_item":
+        mech = bilingual(
+            "Consumed once to break the seal on a hidden Đạo Ấn cluster on the Đạo Đồ, unlocking its Dao marks and capstone.",
+            "Tiêu hao một lần để giải phong một cụm Đạo Ấn ẩn trên Đạo Đồ, khai mở toàn bộ đạo văn và đại khiếu bên trong.",
+        )
+        src = bilingual(
+            "Secret realms, ancient ruins & rare world encounters",
+            "Bí cảnh, cổ di tích & cơ duyên hiếm gặp",
+        )
+        return mech, src
+    if ety == "dao_glimpse_slip":
+        mech = bilingual(
+            "Themed Dao Glimpse or Dao Resonance: if you do not yet hold the inscribed Way, opens this realm's Dao Glimpse (Ngộ Đạo) with that Way pinned as Card #1; if you already hold it, grants +1 Đạo Đồ resonance point once per Way (repeat slips yield +15% stage Tu Vi and -5 Heart-Demon).",
+            "Ngộ Đạo Định Hướng hoặc Đạo Vận Cộng Minh: nếu chưa nắm giữ Đại Đạo khắc trên giản, mở lần Ngộ Đạo của cảnh giới này với Đại Đạo đó cố định ở Thẻ #1; nếu đã nắm giữ, ban +1 điểm Đạo Đồ (một lần mỗi Đại Đạo; các giản lặp lại nhận +15% Tu Vi tầng hiện tại và giảm 5 Tâm Ma).",
+        )
+        src = bilingual(
+            "10 Dao Category Lineage Heritage Stories & 93 Way Comprehension Trials",
+            "10 Chuỗi Truyền Thừa Đại Đạo & 93 Khảo Nghiệm Ngộ Đạo",
+        )
+        return mech, src
+    return bilingual("", ""), bilingual("", "")
+
 _PAREN_SPLIT_RE = re.compile(r"^(.*?)\s*\(([^()]+)\)\s*$")
 _VI_EFFECT_PREFIX = "Hiệu ứng chiến đấu: "
 
@@ -481,6 +627,10 @@ def build_codex_data() -> dict[str, Any]:
     gl = load_data("glossary.json")
     wh = load_data("world_history.json")
     wc = load_data("world_continent.json")
+    dao_raw = load_data("dao.json")
+    dm_raw = load_data("dao_do_masteries.json")
+    ev_stories = load_data("events_stories.json")
+    ev_hooks = load_data("events_hooks.json")
 
     # Load all bilingual l10n maps
     cl_en, cl_vi = load_l10n("combat_library.json")
@@ -502,10 +652,14 @@ def build_codex_data() -> dict[str, Any]:
     ce_en, ce_vi = load_l10n("character_elements.json")
     rlm_en, rlm_vi = load_l10n("cultivation_realms.json")
     ach_en, ach_vi = load_l10n("meta_achievements.json")
+    dao_en, dao_vi = load_l10n("dao.json")
+    dm_en, dm_vi = load_l10n("dao_do_masteries.json")
+    es_en, es_vi = load_l10n("events_stories.json")
+    eh_en, eh_vi = load_l10n("events_hooks.json")
 
     resolve_effect = make_effect_resolver(ceff, ceff_en, ceff_vi)
 
-    # World character & place lookup maps (for holder / beast owner / home links)
+    # World character, region & place lookup maps
     person_by_key: dict[str, dict[str, Any]] = {
         str(p["key"]): p for p in wh.get("people", [])
     }
@@ -514,6 +668,9 @@ def build_codex_data() -> dict[str, Any]:
     }
     place_by_id: dict[int, str] = {
         int(pl["id"]): str(pl["name"]) for pl in wc.get("places", []) if pl.get("id") is not None
+    }
+    region_by_id: dict[str, str] = {
+        str(rg["id"]): str(rg["name"]) for rg in wc.get("regions", []) if rg.get("id") is not None
     }
 
     # Build item -> set membership map first (bidirectional cross-linking)
@@ -613,13 +770,17 @@ def build_codex_data() -> dict[str, Any]:
         tid = str(tre["id"])
         en_n, vi_n = l10n_pair(tre_en, tre_vi, tid, "name", fallback=tre["name"])
         en_d, vi_d = l10n_pair(tre_en, tre_vi, tid, "desc", fallback=tre.get("desc") or "")
+        eff = tre.get("effect") or {}
+        mech, src = build_treasure_mechanics(tid, eff)
         treasures_out.append({
             "id": tid,
-            "name": bilingual(en_n, vi_n),
+            "name": bilingual(cap_first(en_n), cap_first(vi_n)),
             "rarity": int(tre.get("rarity", 4)),
             "base_value": int(tre.get("base_value", 0)),
-            "effect": tre.get("effect") or {},
+            "effect": eff,
             "desc": bilingual(en_d, vi_d),
+            "mechanics": mech,
+            "sources": src,
             "icon": verify_icon(f"icons/items/treasure_{slug_u(tid)}.png"),
         })
 
@@ -1408,6 +1569,198 @@ def build_codex_data() -> dict[str, Any]:
             "condition": a.get("condition") or {},
         })
 
+    # Cluster Masteries (19 groups / 95 choices from dao_do_masteries.json)
+    masteries_out: list[dict[str, Any]] = []
+    for gid, grp in (dm_raw.get("groups") or {}).items():
+        en_g_raw, vi_g_raw = l10n_pair(dm_en, dm_vi, f"group:{gid}", "name", fallback=grp.get("name") or gid)
+        en_g, vi_g, _ = split_bilingual_name(en_g_raw, vi_g_raw)
+        opts_out: list[dict[str, Any]] = []
+        for opt in grp.get("options") or []:
+            oid = str(opt["id"])
+            en_o_raw, vi_o_raw = l10n_pair(dm_en, dm_vi, oid, "name", fallback=opt.get("name") or oid)
+            en_o, vi_o, _ = split_bilingual_name(en_o_raw, vi_o_raw)
+            en_od, vi_od = l10n_pair(dm_en, dm_vi, oid, "desc", fallback=opt.get("desc") or "")
+            opts_out.append({
+                "id": oid,
+                "name": bilingual(cap_first(en_o), cap_first(vi_o)),
+                "desc": bilingual(en_od, vi_od),
+                "cluster_amp_pct": opt.get("cluster_amp_pct", 0),
+                "mods": list(opt.get("mods") or []),
+            })
+        masteries_out.append({
+            "id": str(gid),
+            "name": bilingual(cap_first(en_g), cap_first(vi_g)),
+            "accent": str(grp.get("accent") or "#D5A356"),
+            "options": opts_out,
+        })
+
+    mastery_choices_count = sum(len(g["options"]) for g in masteries_out)
+    mastery_meta = {
+        "budget_by_realm": list(dm_raw.get("budget_by_realm") or [0, 1, 2, 4, 8]),
+        "npc_budget_by_realm": list(dm_raw.get("npc_budget_by_realm") or [0, 0, 1, 2, 3]),
+        "allow_reallocate": bool(dm_raw.get("allow_reallocate", False)),
+        "reallocate_cost_lt_by_realm": list(dm_raw.get("reallocate_cost_lt_by_realm") or []),
+        "total_groups": len(masteries_out),
+        "total_choices": mastery_choices_count,
+    }
+
+    # Dao Category Lineage Heritage Stories (10) & Way Comprehension Trials (93)
+    dao_ways_by_id: dict[str, dict[str, Any]] = {}
+    dao_ways_by_cat: dict[str, list[dict[str, Any]]] = {}
+    for w in dao_raw.get("ways", []):
+        wid = str(w["id"])
+        wcat = str(w.get("category") or "")
+        en_wn, vi_wn = l10n_pair(dao_en, dao_vi, wid, "name", fallback=w.get("name") or wid)
+        en_wt, vi_wt = l10n_pair(dao_en, dao_vi, wid, "title", fallback=w.get("title") or "")
+        en_wg, vi_wg = l10n_pair(dao_en, dao_vi, wid, "gloss", fallback=w.get("gloss") or "")
+        w_rec = {
+            "id": wid,
+            "category": wcat,
+            "name": bilingual(en_wn, vi_wn),
+            "title": bilingual(en_wt, vi_wt),
+            "gloss": bilingual(en_wg, vi_wg),
+        }
+        dao_ways_by_id[wid] = w_rec
+        dao_ways_by_cat.setdefault(wcat, []).append(w_rec)
+
+    story_ev_by_id: dict[str, dict[str, Any]] = {
+        str(e["id"]): e for e in (ev_stories.get("events") or []) if e.get("id")
+    }
+
+    lineage_stories_out: list[dict[str, Any]] = []
+    for st in ev_stories.get("stories") or []:
+        sid = str(st.get("id") or "")
+        if not sid.startswith("story_dao_lineage_"):
+            continue
+        cat_id = sid[len("story_dao_lineage_"):]
+        cat_meta = DAO_CATEGORY_BY_ID.get(cat_id, {"id": cat_id, "en": cap_first(cat_id), "vi": cap_first(cat_id), "han": "道"})
+        en_sn, vi_sn = l10n_pair(es_en, es_vi, sid, "name", fallback=st.get("name") or sid)
+        start_cfg = st.get("start") or {}
+        start_hook = str(start_cfg.get("hook") or "on_arrive")
+        min_realm, reg_ids, pk_keys = extract_condition_meta(start_cfg.get("conditions"))
+        reg_names = [region_by_id.get(r, r) for r in reg_ids]
+
+        stages_out: list[dict[str, Any]] = []
+        for stg in st.get("stages") or []:
+            eid = str(stg.get("event_id") or "")
+            ev_obj = story_ev_by_id.get(eid, {})
+            en_et, vi_et = l10n_pair(es_en, es_vi, eid, "title", fallback=ev_obj.get("title") or eid)
+            en_ex, vi_ex = l10n_pair(es_en, es_vi, eid, "text", fallback=ev_obj.get("text") or "")
+            stages_out.append({
+                "id": eid,
+                "title": bilingual(cap_first(en_et), cap_first(vi_et)),
+                "text": bilingual(clean_event_prose(en_ex, False), clean_event_prose(vi_ex, True)),
+            })
+
+        cat_ways = [
+            {"id": w["id"], "name": w["name"], "title": w["title"]}
+            for w in sorted(dao_ways_by_cat.get(cat_id, []), key=lambda x: x["id"])
+        ]
+        lineage_stories_out.append({
+            "id": sid,
+            "category": cat_id,
+            "category_name": bilingual(cat_meta["en"], cat_meta["vi"]),
+            "han": cat_meta["han"],
+            "name": bilingual(cap_first(en_sn), cap_first(vi_sn)),
+            "hook": start_hook,
+            "min_realm": min_realm,
+            "regions": reg_names,
+            "place_kinds": pk_keys,
+            "stages": stages_out,
+            "way_count": len(cat_ways),
+            "ways": cat_ways,
+            "rewards": bilingual(
+                "Category Dao Glimpse (+1 offer card), +1 Đạo Đồ point, or Category Dao Slip (Đạo Giản)",
+                "Ngộ Đạo theo hệ (+1 thẻ chọn), +1 điểm Đạo Đồ, hoặc Đạo Giản cùng hệ",
+            ),
+        })
+
+    # Order lineage stories in canonical DAO_CATEGORY_META order
+    cat_order = {c["id"]: i for i, c in enumerate(DAO_CATEGORY_META)}
+    lineage_stories_out.sort(key=lambda s: (cat_order.get(s["category"], 99), s["id"]))
+
+    trials_out: list[dict[str, Any]] = []
+    hook_counts: dict[str, int] = {}
+    cat_trial_counts: dict[str, int] = {}
+    realm_trial_counts: dict[str, int] = {}
+    for tpl in ev_hooks.get("templates") or []:
+        tid = str(tpl.get("id") or "")
+        if not tid.startswith("ev_dao_trial_"):
+            continue
+        wid = tid[len("ev_dao_trial_"):]
+        w_info = dao_ways_by_id.get(wid, {"id": wid, "category": "", "name": wid, "title": "", "gloss": ""})
+        wcat = w_info["category"]
+        hook_key = str(tpl.get("hook") or "on_discover")
+        en_tt, vi_tt = l10n_pair(eh_en, eh_vi, tid, "title", fallback=tpl.get("title") or tid)
+        en_tx, vi_tx = l10n_pair(eh_en, eh_vi, tid, "text", fallback=tpl.get("text") or "")
+        en_tx_clean = clean_event_prose(en_tx, False)
+        vi_tx_clean = clean_event_prose(vi_tx, True)
+
+        min_realm, reg_ids, cond_pks = extract_condition_meta(tpl.get("conditions"))
+        reg_names = [region_by_id.get(r, r) for r in reg_ids]
+        pk_keys = [str(pk) for pk in (tpl.get("place_kinds") or []) if pk]
+        for cpk in cond_pks:
+            if cpk not in pk_keys:
+                pk_keys.append(cpk)
+
+        hook_counts[hook_key] = hook_counts.get(hook_key, 0) + 1
+        cat_trial_counts[wcat] = cat_trial_counts.get(wcat, 0) + 1
+        realm_trial_counts[str(min_realm)] = realm_trial_counts.get(str(min_realm), 0) + 1
+
+        trials_out.append({
+            "id": tid,
+            "way_id": wid,
+            "way_name": w_info["name"],
+            "way_title": w_info["title"],
+            "way_gloss": w_info["gloss"],
+            "category": wcat,
+            "title": bilingual(cap_first(en_tt), cap_first(vi_tt)),
+            "excerpt": bilingual(first_sentences(en_tx_clean, 210), first_sentences(vi_tx_clean, 210)),
+            "text": bilingual(en_tx_clean, vi_tx_clean),
+            "hook": hook_key,
+            "min_realm": min_realm,
+            "regions": reg_names,
+            "place_kinds": pk_keys,
+        })
+
+    trials_out.sort(key=lambda x: (cat_order.get(x["category"], 99), x["way_id"]))
+
+    dao_lineage_categories = [
+        {
+            "id": c["id"],
+            "name": bilingual(c["en"], c["vi"]),
+            "han": c["han"],
+            "trial_count": cat_trial_counts.get(c["id"], 0),
+        }
+        for c in DAO_CATEGORY_META
+    ]
+    hook_labels_out: dict[str, Any] = {
+        hk: bilingual(en_h, vi_h) for hk, (en_h, vi_h) in EVENT_HOOK_LABELS.items()
+    }
+    place_kind_labels_out: dict[str, Any] = {
+        pk: bilingual(en_p, vi_p) for pk, (en_p, vi_p) in PLACE_KIND_LABELS.items()
+    }
+
+    dao_lineage_out = {
+        "categories": dao_lineage_categories,
+        "hook_labels": hook_labels_out,
+        "place_kind_labels": place_kind_labels_out,
+        "stories": lineage_stories_out,
+        "trial_summary": {
+            "total": len(trials_out),
+            "by_hook": [
+                {"id": hk, "label": hook_labels_out.get(hk, cap_first(hk.replace("_", " "))), "count": cnt}
+                for hk, cnt in sorted(hook_counts.items(), key=lambda kv: (-kv[1], kv[0]))
+            ],
+            "by_min_realm": realm_trial_counts,
+            "rewards": bilingual(
+                "Each Way Comprehension Trial offers a Way-focused Dao Glimpse, +1 Đạo Đồ resonance point, or a Way-inscribed Dao Slip (Đạo Giản).",
+                "Mỗi Khảo Nghiệm Ngộ Đạo ban thưởng Ngộ Đạo định hướng theo Đại Đạo đó, +1 điểm Đạo Đồ, hoặc một tấm Đạo Giản khắc Đại Đạo tương ứng.",
+            ),
+        },
+        "trials": trials_out,
+    }
+
     # ------------------------------------------------------------------
     # TAB 10: HÁN-VIỆT GLOSSARY (80 player-facing terms across 5 tiers; Tier 5 dev-only excluded)
     # ------------------------------------------------------------------
@@ -1476,6 +1829,10 @@ def build_codex_data() -> dict[str, Any]:
         "realms": len(realms_out),
         "perks": len(perks_out),
         "achievements": len(ach_out),
+        "masteries": len(masteries_out),
+        "mastery_choices": mastery_choices_count,
+        "lineage_stories": len(lineage_stories_out),
+        "dao_trials": len(trials_out),
         "glossary": len(gl_terms_out),
     }
 
@@ -1536,6 +1893,9 @@ def build_codex_data() -> dict[str, Any]:
                 "perks": perks_out,
                 "achievement_categories": ach_cats_out,
                 "achievements": ach_out,
+                "mastery_meta": mastery_meta,
+                "masteries": masteries_out,
+                "dao_lineage": dao_lineage_out,
             },
             "glossary": {
                 "tiers": gl_tiers_out,
@@ -1575,7 +1935,7 @@ def run_selftest(payload: dict[str, Any]) -> int:
         "items": 661,
         "bases": 22,
         "affixes": 10,
-        "treasures": 2,
+        "treasures": 3,
         "sets": 166,
         "cong_phap": 262,
         "tech_effects": 33,
@@ -1594,6 +1954,10 @@ def run_selftest(payload: dict[str, Any]) -> int:
         "realms": 5,
         "perks": 8,
         "achievements": 40,
+        "masteries": 19,
+        "mastery_choices": 95,
+        "lineage_stories": 10,
+        "dao_trials": 93,
         "glossary": 80,
     }
     for k, min_v in expected_mins.items():
@@ -1675,6 +2039,63 @@ def run_selftest(payload: dict[str, Any]) -> int:
     if empty_effs > 0:
         errors.append(f"{empty_effs} resolved item/set effect(s) have empty rule text")
 
+    # Verify Dao Slip treasure & bilingual mechanics
+    treasures_by_id = {x["id"]: x for x in tabs["items"]["treasures"]}
+    if "dao_slip" not in treasures_by_id:
+        errors.append("World Treasure 'dao_slip' missing from tabs.items.treasures")
+    for tid, tr_rec in treasures_by_id.items():
+        if not tr_rec.get("desc") or not tr_rec.get("mechanics"):
+            errors.append(f"World Treasure {tid!r} missing desc or mechanics")
+
+    # Verify Cluster Masteries (19 groups / 95 choices, zero raw snake_case in names/descs)
+    masteries = tabs["progression"].get("masteries") or []
+    if len(masteries) != 19:
+        errors.append(f"Expected 19 Cluster Mastery groups, got {len(masteries)}")
+    total_m_opts = sum(len(g.get("options") or []) for g in masteries)
+    if total_m_opts != 95:
+        errors.append(f"Expected 95 Cluster Mastery choices, got {total_m_opts}")
+    for g in masteries:
+        g_nm = g.get("name")
+        for s_val in (g_nm.values() if isinstance(g_nm, dict) else [g_nm]):
+            if "_" in str(s_val or ""):
+                errors.append(f"Raw snake_case in mastery group name {g.get('id')}: {s_val!r}")
+        for opt in g.get("options") or []:
+            for fld in ("name", "desc"):
+                fv = opt.get(fld)
+                for s_val in (fv.values() if isinstance(fv, dict) else [fv]):
+                    if "_" in str(s_val or ""):
+                        errors.append(f"Raw snake_case in mastery option {opt.get('id')}.{fld}: {s_val!r}")
+
+    # Verify Dao Lineage Stories (10) & Way Comprehension Trials (93)
+    dao_lin = tabs["progression"].get("dao_lineage") or {}
+    lin_stories = dao_lin.get("stories") or []
+    lin_trials = dao_lin.get("trials") or []
+    if len(lin_stories) != 10:
+        errors.append(f"Expected 10 Dao Category Lineage Heritage Stories, got {len(lin_stories)}")
+    if len(lin_trials) != 93:
+        errors.append(f"Expected 93 Way Comprehension Trials, got {len(lin_trials)}")
+    dao_valid_ways = {str(w["id"]) for w in load_data("dao.json").get("ways", [])}
+    for tr_ev in lin_trials:
+        if tr_ev.get("way_id") not in dao_valid_ways:
+            errors.append(f"Comprehension Trial {tr_ev.get('id')} references unknown way_id {tr_ev.get('way_id')!r}")
+        for fld in ("title", "excerpt", "text"):
+            fv = tr_ev.get(fld)
+            for s_val in (fv.values() if isinstance(fv, dict) else [fv]):
+                if "{place}" in str(s_val or "") or "{player}" in str(s_val or ""):
+                    errors.append(f"Unresolved placeholder in trial {tr_ev.get('id')}.{fld}")
+    for st_ev in lin_stories:
+        for stg in st_ev.get("stages") or []:
+            for fld in ("title", "text"):
+                fv = stg.get(fld)
+                for s_val in (fv.values() if isinstance(fv, dict) else [fv]):
+                    if "{place}" in str(s_val or "") or "{player}" in str(s_val or ""):
+                        errors.append(f"Unresolved placeholder in lineage story {st_ev.get('id')} stage {stg.get('id')}.{fld}")
+    for map_k in ("hook_labels", "place_kind_labels"):
+        for lk, lv in (dao_lin.get(map_k) or {}).items():
+            for s_val in (lv.values() if isinstance(lv, dict) else [lv]):
+                if "_" in str(s_val or ""):
+                    errors.append(f"Underscore leaked in dao_lineage.{map_k}[{lk!r}]: {lv!r}")
+
     if errors:
         for e in errors:
             print(f"SELFTEST FAIL: {e}", file=sys.stderr)
@@ -1687,14 +2108,14 @@ def run_selftest(payload: dict[str, Any]) -> int:
     print(
         "CODEX SELFTEST OK: "
         f"arts={c['arts']} ({arts_with_icon} icons), "
-        f"items={c['items']} ({items_with_icon} icons), "
+        f"items={c['items']} ({items_with_icon} icons, {c['treasures']} treasures), "
         f"sets={c['sets']}, "
         f"cong_phap={c['cong_phap']} ({cp_with_icon} icons, {c['tech_effects']} tech_effects), "
         f"diagrams={c['diagrams']}, talismans={c['talismans']}, "
         f"alchemy={c['recipes']}p/{c['herbs']}h/{c['materials']}m, "
         f"creatures={c['beast_families']}f/{c['beasts']}b/{c['insects']}i, "
         f"traits={c['traits']} ({traits_with_icon} icons), "
-        f"progression={c['realms']}r/{c['perks']}pk/{c['achievements']}a, "
+        f"progression={c['realms']}r/{c['masteries']}m({c['mastery_choices']}c)/{c['lineage_stories']}ls/{c['dao_trials']}tr/{c['perks']}pk/{c['achievements']}a, "
         f"glossary={c['glossary']} | "
         f"verified {len(set(all_icons))} unique asset files on disk."
     )
