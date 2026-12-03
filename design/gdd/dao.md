@@ -676,7 +676,7 @@ Evidence: Logic & Integration tests under `tests/unit/dao/` and `tests/integrati
   points each) has 52 left, and the Đạo Đồ / Side-Tree shared budget sees 52. The map refuses a 53rd Dao mark.
 - **AC-DAO-09** [Logic] A Dao's breakthrough-chance line above the q-extras ceiling is clamped and `StatSheet` shows
   the clamp line. A Dao's herb-growth line adds through Character Stats' curve (no clamp line).
-- **AC-DAO-10** [Integration, Bot: `autoplay.gd`] `autoplay.gd --edge on --perk dao_cot --dao <id>` verifies worst-case stat-line-only fixture Daos (cultivation speed at rate cap, alchemy/brewing, Dao heart/comprehension) across single and four-Dao lives stay inside AC-CG-31's Realms gate windows. *(Prerequisite — linked to Open Question 4: `tools/balance/autoplay.gd` does not yet accept `--dao <id>`; add this CLI flag in the Phase D balance-harness pass.)*
+- **AC-DAO-10** [Integration, Bot: `autoplay.gd`] `autoplay.gd --edge on --perk dao_cot --dao <id>` verifies worst-case stat-line-only fixture Daos (cultivation speed at rate cap, alchemy/brewing, Dao heart/comprehension) across single and four-Dao lives stay inside AC-CG-31's Realms gate windows. *(Implemented: `tools/balance/autoplay.gd --dao <id>` is implemented and tested in `tests/unit/balance/balance_harness_test.gd`.)*
 - **AC-DAO-29** [Integration, Bot: `autoplay.gd`] Each Effect that changes breakthrough or heart-demon odds (rule 4)
   has a bot fixture; the Realms gate runs with it are recorded for Realms recalibration, and the Effect may push
   odds past the `10 pp` q-extras ceiling.

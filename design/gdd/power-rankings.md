@@ -1,12 +1,12 @@
 # Power Rankings
 
-> **Status**: Revised 2026-12-01 (resolving the 2026-12-01 full re-review's 4 blockers & 5 recommendations; prior ladder revision approved 2026-11-14; post-approval updates: 2026-11-14 rule 16 `worldgen_fight_budget` + `rung_div = 32` rescaling, 2026-11-22 rule 13 one-season lag & ADR-0006, 2026-11-28/30 Locked Ruling A4 Option B + rule 16a cast precompute, 2026-12-01 ADR-0015 OQ3 Option A fight-budget upgrades & recalibration, 2026-12-03 `k_max = 416` ladder widening `bbb503143e78d83c`).
+> **Status**: Revised 2026-12-01 (resolving the 2026-12-01 full re-review's 4 blockers & 5 recommendations; prior ladder revision approved 2026-11-14; post-approval updates: 2026-11-14 rule 16 `worldgen_fight_budget` + `rung_div = 32` rescaling, 2026-11-22 rule 13 one-season lag & ADR-0006, 2026-11-28/30 Locked Ruling A4 Option B + rule 16a cast precompute, 2026-12-01 ADR-0015 OQ3 Option A fight-budget upgrades & recalibration, 2026-12-03 `k_max = 416` ladder widening, 2026-12-04 asymmetric `k_min = -256 / k_max = 416` calibration `e98314b110fe8c6c`).
 > **Changed 2026-11-22 (user decision, HUD design):** rule 13 applies each season's batch one season late, so End turn does not wait for the rating fights. **Built 2026-11-22:** `game_session.gd` holds two batches (`_rating_prev`, `_rating_batch`; `_roll_ratings` at the season's end); a save keeps the unapplied previous batch's results; `AC-PR-60` checks the one-season lag and multi-season budget split, and `AC-PR-48` checks the saved batch; batches run in worker processes (ADR-0003 decision 13; evidence `production/qa/evidence/combat-port/worker-processes-2026-11-22.md`).
-> **Changed 2026-11-28 (Batch 1), 2026-11-30 (Locked Ruling A4 — Option B Real Hóa Thần Buff & Truthful Calibration), 2026-12-01 (Option A Recalibration + struck-answers-ward `per_pulse: 2` Refresh), & 2026-12-03 (`k_max = 416` Widening):** (1) Real Hóa Thần (R4) combat scaling buffed in `assets/data/combat_engine.json` (`U[4]: 251.19 → 1758.33`, `BLOCK_UNIT[4]: 6.883 → 48.181`, exact `×7.0` preserving same-realm R4 pacing and ADR-0001 dual-engine parity) so real compiled Hóa Thần cultivators genuinely beat top Nguyên Anh in 1v1 fights; (2) `combat_reference_fighters.json` refreshed with truthful real-median `POST_DAO_DO_TYPICAL[4]` (`M = 77.42`, `n_body = 7.07`, `n_qi = 6.84`, `ward_pts = 922.9`, `block = 124.8`; `t6_typical_mirror_r4` `37.83 s`, kept in lockstep with `combat_reference_fighters.json`, distinct from `combat_library.json`'s pre-Đạo-Đồ character-compiler stand-in base); (3) live shipped `combat_rankings.json` widened & recalibrated 2026-12-03 at `k_max = 416` (`833` rungs/realm, `×1/8,192` to `×8,192`), `rung_div = 32`, `calibration_fights = 800`, `calibration_probe_fights = 80` (`data_version = "bbb503143e78d83c"`, `health_elo = 2,187.62`, anchors `[1000.0, 21483.988, 43525.128, 65567.805, 87704.369]`, realm steps `20,484.0 / 22,041.1 / 22,042.7 / 22,136.6` Elo, R4 ceiling `122,739.27` providing `~+13.5k` Elo headroom post-Cluster-Masteries; superseding the 2026-12-01 `k_max = 256` run `e7b92e27924224a1`); (4) **Rule 16a** offline precomputed `assets/data/cast_ratings.json` generated 2026-12-01 (`asset_digest = "30aafe32abc10e53"`, `e7b92e27924224a1`, `1,748` living cast + `21` living spirit beasts = `1,769` entries, `128,288` total fights / `72.5` avg fights/panel, `7.11 s` on 8 native workers, `0/1,769` off-top clipping across all 5 realms, `3/1,769` R2 off-bottom [`dap_van`, `ngoc_dieu`, `thanh_dien` at `19,075.8 < 19,546.2`]; `thoi_khinh_hong 108,949.9 > mac_quy_khu 101,854.5 > A_4 87,781.4 > cu_thuy_bach 85,223.5`), with graceful fallback to rule 16 on version or build-signature mismatch.
+> **Changed 2026-11-28 (Batch 1), 2026-11-30 (Locked Ruling A4 — Option B Real Hóa Thần Buff & Truthful Calibration), 2026-12-01 (Option A Recalibration + struck-answers-ward `per_pulse: 2` Refresh), & 2026-12-03/04 (Asymmetric `k_min = -256, k_max = 416` Calibration):** (1) Real Hóa Thần (R4) combat scaling buffed in `assets/data/combat_engine.json` (`U[4]: 251.19 → 1758.33`, `BLOCK_UNIT[4]: 6.883 → 48.181`, exact `×7.0` preserving same-realm R4 pacing and ADR-0001 dual-engine parity) so real compiled Hóa Thần cultivators genuinely beat top Nguyên Anh in 1v1 fights; (2) `combat_reference_fighters.json` refreshed with truthful real-median `POST_DAO_DO_TYPICAL[4]` (`M = 77.42`, `n_body = 7.07`, `n_qi = 6.84`, `ward_pts = 922.9`, `block = 124.8`; `t6_typical_mirror_r4` `37.83 s`, kept in lockstep with `combat_reference_fighters.json`, distinct from `combat_library.json`'s pre-Đạo-Đồ character-compiler stand-in base); (3) live shipped `combat_rankings.json` calibrated 2026-12-04 on the asymmetric ladder `k_min = -256, k_max = 416` (`673` rungs/realm, `×1/256` to `×8,192`), `rung_div = 32`, `calibration_fights = 800`, `calibration_probe_fights = 80` (`data_version = "e98314b110fe8c6c"`, `health_elo = 2,207.45` [`2207.449`], `100%` strictly monotonic across all `3,360` gaps, anchors `[1000.0, 21800.952, 43644.938, 65668.123, 87764.517]`, realm steps `20,801.0 / 21,844.0 / 22,023.2 / 22,096.4` Elo, R4 ceiling `122,758.906` providing `+13,269.8` Elo headroom above `thoi_khinh_hong` post-Cluster-Masteries; superseding the 2026-12-03 symmetric `833`-rung run `bbb503143e78d83c` and 2026-12-01 `k_max = 256` run `e7b92e27924224a1`); (4) **Rule 16a** offline precomputed `assets/data/cast_ratings.json` regenerated 2026-12-04 (`asset_digest = "f4e5078d2b0fd488"`, `e98314b110fe8c6c`, `1,748` living cast + `21` living spirit beasts = `1,769` entries, `128,416` total fights / `72.6` avg fights/panel, `0/1,769` off-top and `0/1,769` off-bottom clipping across all 5 realms; `thoi_khinh_hong 109,489.1 > mac_quy_khu 100,346.8 > A_4 87,764.5 > cu_thuy_bach 85,437.3`), with graceful fallback to rule 16 on version or build-signature mismatch.
 > **Amended 2026-12-01 (user, ADR-0015 OQ3):** Enabled by the measured `0.293 ms/fight` release-export C++ native fight-core speed-up (`145.18×` over tuned GDScript, `805.2×` over the 2026-11-30 baseline), Option A raises fight-budget and accuracy knobs: `probe_fights` `4 → 8`, `coarse_probe_fights` `2 → 4`, `match_fights` `[1, 2, 2, 0, 0] → [2, 4, 4, 0, 0]`, `season_fight_budget` `10,000 → 60,000` (`~17.6 CPU-s` / `~2.5 s` on 8 workers), `worldgen_fight_budget` `8,000 → 60,000` (`~17.6 CPU-s` / `~2.5 s` on 8 workers), `calibration_fights` `400 → 800`, and `calibration_probe_fights` `40 → 80`. Rule 16's priority order and scope stay unchanged (`AC-PR-26` preserved).
 > **Author**: the user + Claude
-> **Last Updated**: 2026-12-03 (`k_max = 416` / `833` rungs/realm calibration `bbb503143e78d83c` for Cluster Masteries R4 headroom; prior 2026-12-01 Option A calibration `e7b92e27924224a1` & 2026-11-30 A4 Option B evidence `production/qa/evidence/tech-setup/a4-calibration-2026-11-30.md`)
-> **Last Verified**: 2026-12-03
+> **Last Updated**: 2026-12-04 (asymmetric `k_min = -256` / `k_max = 416` / `673` rungs/realm calibration `e98314b110fe8c6c` for Cluster Masteries R4 headroom + 100% strictly monotonic ladder; prior 2026-12-03 symmetric `bbb503143e78d83c`, 2026-12-01 `e7b92e27924224a1` & 2026-11-30 A4 Option B evidence `production/qa/evidence/tech-setup/a4-calibration-2026-11-30.md`)
+> **Last Verified**: 2026-12-04
 > **Implements Pillar**: Pillar 1 (Your Dao, Your Name), Pillar 3 (Power Is Built, Not Given), Pillar 5 (A World That Remembers)
 
 ## Summary
@@ -67,7 +67,7 @@ a won fight); curiosity about who is above them and why; never confusion about w
    Luyện Khí, the ladder rungs' ratings and `health_elo` are measured once per data version by the export tool
    (Formulas C) and stored with the data (`assets/data/combat_rankings.json`); a game never calibrates.
 4. **The panel.** A fighter of realm r is panel-rated on realm r's **ladder**: copies of the realm's typical
-   fighter scaled from ×1/8,192 to ×8,192 in strength (`k_max = 416`, `rung_div = 32`, `833` rungs/realm), each with a calibrated rating. It searches the ladder for the rung
+   fighter scaled from ×1/256 to ×8,192 in strength (`k_min = -256`, `k_max = 416`, `rung_div = 32`, `673` rungs/realm), each with a calibrated rating. It searches the ladder for the rung
    it breaks even with, a few fights a rung on either side of the coin order (a warm search from its current rating
    after a build change at its own realm, a cold one from the realm's typical rung otherwise), and its `base` is the
    rating that best explains those results against the rungs' known ratings (Formulas B). A panel runs when the fighter is created and again
@@ -209,6 +209,7 @@ matchmaking or round-robin fight updates its offset as usual.
 | Combat | in | `FighterCompiler.compile`, `CombatService` fights, the reference fighters, `rating_clash` for wars | Combat |
 | Realms | in | Realm and stage (anchors, provisional ratings, the panel's realms), power base `B_p` | Realms |
 | Character Stats, Cultivation Techniques, Item Database, Đạo Đồ, Formations (#17), Guidance Layer (#35) | in | Build-change signals (rule 5); `Diagrams.panel_payload()` and `RatingService.build_sig(p)` read `diagram_preset_foreseen` for the player (`c.diagram` for NPCs) | each system raises; Power Rankings listens |
+| The Way (#39) | in | `RatingService.build_sig(p)` (`rating_service.gd:261–284`) fingerprints normalized `ways_unlocked`, `way_nodes_open`, and non-empty `avatar_way_id` (NPC Way scaling invalidates via `ways_unlocked` + `level`); `way_pick_glimpse()` / `way_apply()` sync & re-rate (`dao.md`, `ADR-0016`) | The Way (`dao.md`); `RatingService` |
 | NPC Build Generation (#24) | in | New NPCs (`Provisional`), plus `npc-builds.md` Rules 11–12 (sole combat power authority in `world_ticker.gd:129, 134`, dedicated `is_beast` compilation + `beast.power_mult = 1.1`, quantized `natal_sig_bucket` in `build_sig(p)`, `CAST_ASSET_FILES` additions, `cast_ratings.json` regeneration gate `AC-PR-58`) | NPC Build Generation (`npc-builds.md`) |
 | Spirit Beasts (#19) | in | `RatingService.build_sig()` full companion state hash (incl. resolved primary element), `CAST_ASSET_FILES` adding `creatures_linh_thu` & `creatures_linh_trung`, plain-dict `RatingWorker` compilation, and F6 attrition/injury skip (`spirit-beasts.md` Rule 10 & Dependencies) | Spirit Beasts (`spirit-beasts.md`) |
 | Market (#20) | in / out | `rating_worker.gd` `"m"` opcode piggybacked in `T−2` `SeasonBatch` (strictly outside `budget`/`panel_budget`, returning `"mirrors"` in `results_to_dict()`) + pre-compiled `WorkerThreadPool` for late consignments (`market.md` Rule 11 & Dependencies) | Market (`market.md`); Power Rankings (worker pool) |
@@ -243,9 +244,9 @@ data, so a realm's typical fighter rates the same in every world and every seaso
 |---|---|---|---|---|
 | r | int | 0–4 | Realms | Realm index |
 | A_0 | int | 1000 | data file | Rating of Luyện Khí's typical fighter (the scale's origin) |
-| A_r | float | live `1,000.0 / 21,484.0 / 43,525.1 / 65,567.8 / 87,704.4` (exact `[1000.0, 21483.988, 43525.128, 65567.805, 87704.369]`; *illustrative* `1000 / 5400 / 9800 / 14200 / 18300`) | calibration (Formulas C) | Rating of realm r's typical fighter |
-| realm_step_r | float | live `20,484.0 / 22,041.1 / 22,042.7 / 22,136.6` (`bbb503143e78d83c` calibration; *illustrative* ~4,400) | calculated | Gap between adjacent anchors (`NS → DT` restored via real R4 `U[4]`/`BLOCK_UNIT[4]` ×7.0 + truthful `POST_DAO_DO_TYPICAL[4]`, Locked Ruling A4 Option B, recalibrated `bbb503143e78d83c`) |
-| R_a, R_b | float | live −32,582.4 to 122,739.27 (plus ~±400 off-end prior margin; *illustrative* about −7,000 to 26,000) | calculated | The two fighters' ratings, `base + offset` |
+| A_r | float | live `1,000.0 / 21,801.0 / 43,644.9 / 65,668.1 / 87,764.5` (exact `[1000.0, 21800.952, 43644.938, 65668.123, 87764.517]`; *illustrative* `1000 / 5400 / 9800 / 14200 / 18300`) | calibration (Formulas C) | Rating of realm r's typical fighter |
+| realm_step_r | float | live `20,801.0 / 21,844.0 / 22,023.2 / 22,096.4` (`e98314b110fe8c6c` calibration; *illustrative* ~4,400) | calculated | Gap between adjacent anchors (`NS → DT` restored via real R4 `U[4]`/`BLOCK_UNIT[4]` ×7.0 + truthful `POST_DAO_DO_TYPICAL[4]`, Locked Ruling A4 Option B, recalibrated `e98314b110fe8c6c`) |
+| R_a, R_b | float | live −27,139.9 to 122,758.906 (plus ~±400 off-end prior margin; *illustrative* about −7,000 to 26,000) | calculated | The two fighters' ratings, `base + offset` |
 | E | float | (0, 1) | calculated | a's expected score against b |
 
 **Output Range:** E is strictly between 0 and 1, so it needs no clamp. Across a realm step E is above 0.9999: a lower
@@ -254,11 +255,11 @@ realm's typical fighter never beats a higher one's, as measured.
 
 ### B. Panel: the ladder search
 
-**The ladder.** Realm r's ladder has rungs `k = −k_max … +k_max`. Rung k is realm r's typical reference fighter
+**The ladder.** Realm r's ladder has rungs `k = k_min … +k_max` (`−256 … +416` live; `±32` illustrative). Rung k is realm r's typical reference fighter
 (`combat_reference_fighters.json`) with its offence (`stage_mult`) and both pools (`n_body`, `n_qi`) multiplied by
 `g = 2^(k / (2 · rung_div))` and its flat block (`block`, `body_block`) divided by `g` (cancelling `stage_mult`'s
 block scaling), so it is `f_k = 2^(k / rung_div)` times as strong (damage × health). At the live defaults (`rung_div`
-32, `k_max` 416 — `833` rungs/realm) the ladder runs from ×1/8,192 to ×8,192 (`2^(±416/32) = 2^(±13)`), about 62.7–140.8 Elo a rung near typical (on the illustrative test
+32, `k_min` −256, `k_max` 416 — `673` rungs/realm) the ladder runs from ×1/256 to ×8,192 (`2^(−256/32) = 2^(−8)` to `2^(+416/32) = 2^(+13)`), about 64.0–142.9 Elo a rung near typical (on the illustrative test
 ladder at `rung_div` 4, `k_max` 32 it runs ×1/256 to ×256, about 240 Elo a rung, ×1.19). Each rung's rating
 `L_{r,k}` is calibrated (Formulas C); `L_{r,0} = A_r`.
 
@@ -270,12 +271,12 @@ search, for a Stale fighter at its own realm) or rung 0 (a **cold** search, for 
 breakthrough). Step `s_0` is `warm_step` (`16` live; `2` illustrative) or `cold_step` (`64` live; `8` illustrative).
 Probe `k_0`; move by the step in the direction of
 the result (up after a win, down after a loss), doubling the step each move, until the result flips or the move
-reaches ±`k_max` (the last probe is then at ±`k_max`). Then bisect the bracket between the last win and the last
+reaches `k_min` or `+k_max` (the last probe is then at `k_min` or `+k_max`). Then bisect the bracket between the last win and the last
 loss until it is 1 rung wide (`coarse_bracket` rungs for a **coarse** search, which uses `coarse_probe_fights`).
 
 **The base.** `base` is R* solving
 `Σ_probes n_p · E(R*, L_{r,k_p}) + prior_games · E(R*, L_{r,k_0}) = Σ_probes S_p + prior_games · 0.5`
-by bisection on `[L_{r,−k_max} − 2000, L_{r,k_max} + 2000]` (60 steps; the left side rises strictly in R, so the
+by bisection on `[L_{r,k_min} − 2000, L_{r,k_max} + 2000]` (60 steps; the left side rises strictly in R, so the
 root is unique and the result deterministic). The prior (one pseudo-game drawn against the start rung) gives a finite
 answer when a fighter wins or loses every probe, off the end of the ladder.
 
@@ -283,21 +284,22 @@ answer when a fighter wins or loses every probe, off the end of the ladder.
 
 | Variable | Type | Range | Source | Description |
 |---|---|---|---|---|
-| k_p, n_p, S_p | int, int, float | rung ±k_max; 4 or 8; 0–n_p | the search | Each probe's rung, fights and score (1 a win, 0.5 a `draw` — including mutual fatigue draws per Combat `AC-CB-58`; `time_limit` retired, 0 a loss) |
-| L_{r,k} | float | live −32,582.4 to 122,739.27 (*illustrative* A_r ± 7,700) | Formulas C | Calibrated rung ratings |
+| k_p, n_p, S_p | int, int, float | rung k_min..+k_max; 4 or 8; 0–n_p | the search | Each probe's rung, fights and score (1 a win, 0.5 a `draw` — including mutual fatigue draws per Combat `AC-CB-58`; `time_limit` retired, 0 a loss) |
+| L_{r,k} | float | live −27,139.9 to 122,758.906 (*illustrative* A_r ± 7,700) | Formulas C | Calibrated rung ratings |
 | rung_div | int | 32 (*illustrative* 4) | data file | Rungs per doubling of strength |
-| k_max | int | 416 (*illustrative* 32) | data file | Rungs either side of typical (833 rungs/realm, ×1/8,192 to ×8,192 at rung_div 32; ×1/256 to ×256 at 32 / 4) |
+| k_min | int | −256 (*illustrative* −32) | data file | Rungs below typical (×1/256 at rung_div 32; ×1/256 at −32 / 4) |
+| k_max | int | 416 (*illustrative* 32) | data file | Rungs above typical (673 rungs/realm paired with `k_min = −256`, ×1/256 to ×8,192 at rung_div 32; ×1/256 to ×256 at ±32 / 4) |
 | probe_fights / coarse_probe_fights | int | 8 / 4 | data file | Fights a probe (raised from 4 / 2 under ADR-0015 OQ3 Option A) |
 | warm_step / cold_step | int | 16 / 64 (*illustrative* 2 / 8) | data file | First step of a warm or cold search |
 | coarse_bracket | int | 32 (*illustrative* 4) | data file | Bracket width (rungs) at which a coarse search stops |
 | prior_games | float | 1 | data file | Pseudo-games drawn against the start rung |
-| base | float | about L_{r,−k_max} − 400 to L_{r,k_max} + 400 | calculated | The panel base rating |
+| base | float | about L_{r,k_min} − 400 to L_{r,k_max} + 400 | calculated | The panel base rating |
 
 **Output Range:** inside the ladder the base lands within about one rung of the break-even rung. Off the end it lands
 a few hundred points beyond the end rung (about +340 for a clean sweep, test ladder). On the live ladder (`rung_div = 32`,
-`k_max = 416`, `warm_step = 16`, `cold_step = 64`, `coarse_bracket = 32`, `probe_fights = 8`, `coarse_probe_fights = 4`):
-a warm search takes **6–8 probes (48–64 fights)** near the prior rating (up to **13 probes** across the full `±416`
-interior), a cold search takes **8–12 probes** (2026-12-01 `k_max = 256` `cast_ratings.json` measured mean **72.5 fights** across
+`k_min = -256`, `k_max = 416`, `warm_step = 16`, `cold_step = 64`, `coarse_bracket = 32`, `probe_fights = 8`, `coarse_probe_fights = 4`):
+a warm search takes **6–8 probes (48–64 fights)** near the prior rating (up to **13 probes** across the full `−256..+416`
+interior), a cold search takes **8–12 probes** (2026-12-04 `e98314b110fe8c6c` `cast_ratings.json` measured mean **72.6 fights** across
 `1,769` entries), and a coarse search takes **3–5 probes (12–20 fights)**. (On the illustrative `rung_div = 4` test
 ladder, a warm search takes 3–4 probes and a cold one 5–8.)
 **Example** (*illustrative* Trúc Cơ ladder, A_1 5400, 240 a rung): a cold search scores 4/4 at rung 0, 0/4 at rung 8,
@@ -325,11 +327,11 @@ measure; calibration fails and names the realm and rungs, and `rung_div` is rais
 | S | float | 0–N | the fights | The upper rung's score |
 | prior_games | float | 1 | data file | The same prior as Formulas B |
 | s' | float | (0, 1) | calculated | The prior-shrunk share |
-| gap_{r,k} | float | live `62.7–140.8` Elo within `±32` rungs of typical (overall up to `706.4` Elo in widened `k_max = 416` tails; *illustrative* `200–280`) | calculated | Elo between adjacent rungs |
+| gap_{r,k} | float | live `64.0–142.9` Elo within `±32` rungs of typical (`22.6–337.3` Elo overall across all `3,360` gaps, `100%` strictly monotonic; *illustrative* `200–280`) | calculated | Elo between adjacent rungs |
 | calibration_probe_fights | int | 80 | data file | Fights a probe when measuring an anchor (raised from 40 under ADR-0015 OQ3 Option A) |
-| health_elo | float | measured `2,187.62` (*illustrative* ~3,000) | calculated | Elo per tenfold of health (Formulas F) |
+| health_elo | float | measured `2,207.45` (`2207.449`; *illustrative* ~3,000) | calculated | Elo per tenfold of health (Formulas F) |
 
-**Measured 2026-12-03 (`k_max = 416` widening, `bbb503143e78d83c` — live shipped `combat_rankings.json`, `rung_div = 32`, `calibration_fights = 800`, `calibration_probe_fights = 80`; superseding the 2026-12-01 `k_max = 256` run `e7b92e27924224a1` / `health_elo = 2,089.448`, and prior 2026-11-30 A4 run `a66febe64e386d70`):**
+**Measured 2026-12-04 (asymmetric `k_min = -256, k_max = 416`, `e98314b110fe8c6c` — live shipped `combat_rankings.json`, `rung_div = 32`, `calibration_fights = 800`, `calibration_probe_fights = 80`; superseding the 2026-12-03 symmetric `k_max = 416` run `bbb503143e78d83c`, 2026-12-01 `k_max = 256` run `e7b92e27924224a1`, and prior 2026-11-30 A4 run `a66febe64e386d70`):**
 - **Genuine Hóa Thần (R4) combat scaling (`combat_engine.json`):** `U[4]` raised `251.19 → 1758.33` and `BLOCK_UNIT[4]` raised `6.883 → 48.181` (exact `×7.0`, preserving same-realm R4 pacing and ADR-0001 dual-engine parity) to counter the R3 ceiling on artifact count (`3`), grade (`4`), technique tier (`3`), and `L1` hard cap (`+400`).
 - **Reference fighters (`POST_DAO_DO_TYPICAL`, `export_reference_fighters.py`):** 5 truthful post-Đạo-Đồ typical profiles
   layered on `fight.enemy_file("typical", r)` (`M = 4.59 / 11.66 / 31.08 / 93.74 / 77.42`, `n_body = 1.44 / 2.78 /
@@ -339,23 +341,23 @@ measure; calibration fails and names the realm and rungs, and `rung_div` is rais
   `t6_typical_mirror_r0..r4` 10,000-seed mean fight lengths: **`34.17 / 39.05 / 47.22 / 51.42 / 37.83 s`** (all 5
   cleanly within `30–60 s`).
 - **Calibrated ladders (`export_rankings_calibration.py --workers 8`, deterministic `ProcessPoolExecutor`):**
-  `k_max = 416` (`833` rungs/realm, `5 × 832 = 4,160` rung gaps; `62.7–140.8` Elo within `±32` rungs of typical), anchors **`[1000.0, 21483.988, 43525.128, 65567.805, 87704.369]`** (realm steps **`20,484.0 / 22,041.1 / 22,042.7 / 22,136.6`** Elo); **`health_elo = 2,187.62`**; exact ladder spans across all 5 realms:
-  R0 `−32,582.4..45,551.2`, R1 `−8,370.0..66,810.7`, R2 `15,866.8..86,154.2`, R3 `37,867.6..102,998.9`, R4 `59,744.2..122,739.27` (R4 ceiling **`122,739.27`** providing **`~+13.5k` Elo headroom post-Cluster-Masteries** over the prior `109,683.6` ceiling).
-- **Precomputed cast & live cohort check (2026-12-01 `k_max = 256` baseline, `e7b92e27924224a1`, `cast_ratings.json`):** `1,748` living cast + `21` living beasts = `1,769`
-  entries (`asset_digest = "30aafe32abc10e53"`, `128,288` total fights, `72.5` avg fights/panel, `7.11 s` on 8 native workers); **`0/1,769` off-top clipping** across all 5 realms and **`3/1,769` R2 off-bottom entries** (`dap_van`, `ngoc_dieu`, `thanh_dien` at `19,075.8 < 19,546.2`, cleanly bounded by Formulas B's prior); **`0/2` authored Hóa
-  Thần** off-top (`thoi_khinh_hong 108,949.9 > mac_quy_khu 101,854.5 > A_4 87,781.4`, both beating top Nguyên Anh `100%` in 1v1 fights) and **`0/27` Nguyên Anh**
-  off-top (`cu_thuy_bach 85,223.5 < A_4 87,781.4`, down to `co_lang_suong 49,937.0`); in the 2026-11-30 seeds 101–105 cohort probe that closed Open Question 10, generated R4 median (`89,667.1`, `4/5` at `89,009–90,554`) likewise sat cleanly above `A_4` and `cu_thuy_bach`.
+  `k_min = -256, k_max = 416` (`673` rungs/realm, `5 × 672 = 3,360` rung gaps, `100%` strictly monotonic with `0` non-monotonic or saturation errors; `64.0–142.9` Elo within `±32` rungs of typical, `22.6–337.3` Elo overall), anchors **`[1000.0, 21800.952, 43644.938, 65668.123, 87764.517]`** (realm steps **`20,801.0 / 21,844.0 / 22,023.2 / 22,096.4`** Elo); **`health_elo = 2,207.45`** (`2207.449`); exact ladder spans across all 5 realms:
+  R0 `−27,139.9..45,689.9`, R1 `−3,751.2..67,017.6`, R2 `19,442.4..86,314.9`, R3 `42,642.9..103,284.9`, R4 `64,336.5..122,758.906` (R4 ceiling **`122,758.906`** providing **`+13,269.8` Elo headroom** above `thoi_khinh_hong` `109,489.1` post-Cluster-Masteries).
+- **Precomputed cast & live cohort check (2026-12-04 `k_min = -256, k_max = 416` regeneration, `e98314b110fe8c6c`, `cast_ratings.json`):** `1,748` living cast + `21` living beasts = `1,769`
+  entries (`asset_digest = "f4e5078d2b0fd488"`, `128,416` total fights, `72.6` avg fights/panel); **`0/1,769` off-top clipping** and **`0/1,769` off-bottom clipping** across all 5 realms; **`0/2` authored Hóa
+  Thần** off-top (`thoi_khinh_hong 109,489.1 > mac_quy_khu 100,346.8 > A_4 87,764.5`, `+13,269.8` Elo headroom below the `122,758.906` ceiling, both beating top Nguyên Anh `100%` in 1v1 fights) and **`0/27` Nguyên Anh**
+  off-top (`cu_thuy_bach 85,437.3 < A_4 87,764.5`); in the 2026-11-30 seeds 101–105 cohort probe that closed Open Question 10, generated R4 median (`89,667.1`, `4/5` at `89,009–90,554`) likewise sat cleanly above `A_4` and `cu_thuy_bach`.
 
 **Earlier baseline (2026-11-14, pre-Đạo-Đồ typicals)** (`rung_div` 32, `k_max` 192): rung gaps near typical 110–144
 Elo; anchors 1,000 / 14,195 / 29,506 / 46,842 / 61,627; `health_elo` 3,134; single-threaded calibration took 36 min
 (~770,000 fights). After Đạo Đồ v5 and World Depth cast authoring raised live builds, pre-Đạo-Đồ typicals caused top
-Nguyên Anh and both authored Hóa Thần to clip `+256`, prompting the 2026-11-28 post-Đạo-Đồ refresh and 2026-12-03 `k_max = 416` widening above. The
+Nguyên Anh and both authored Hóa Thần to clip `+256`, prompting the 2026-11-28 post-Đạo-Đồ refresh and 2026-12-03/04 `k_min = -256 / k_max = 416` asymmetric calibration above. The
 illustrative numbers in Formulas A, B, E, G's examples keep the test ladder (240 a rung).
 **In a generated world** (pre-Đạo-Đồ baseline run 2026-11-14, `production/qa/evidence/combat-port/ratings-world-2026-11-14.md`):
 after 4 years, median NPC strength was ×0.65 / ×1.14 / ×2.65 / ×3.6 / ×5.3 pre-Đạo-Đồ typical by realm, showing power
 68 / 1,100 / 23,100 / 306,000 / 5.1 M with non-overlapping realms.
-**Output Range:** each gap positive and finite while the guard holds. At `k_max = 416` (`833` rungs/realm) and `calibration_fights = 800`,
-calibration runs 5 realms × 832 gaps × 800 fights = 3,328,000 gap fights plus anchor (`calibration_probe_fights = 80`) and `health_elo` probes.
+**Output Range:** each gap positive and finite while the guard holds. At `k_min = -256, k_max = 416` (`673` rungs/realm) and `calibration_fights = 800`,
+calibration runs 5 realms × 672 gaps × 800 fights = 2,688,000 gap fights plus anchor (`calibration_probe_fights = 80`) and `health_elo` probes.
 **Example:** rung k+1 scores 300 wins and 20 draws in 400 against rung k: s' = 310.5 / 401 = 0.7743, so
 gap = 400 · log10(310.5 / 90.5 = 3.431) = **214.2**.
 
@@ -376,7 +378,7 @@ The offset_update formula is defined as:
 | K_0 | int | 48 | data file | K for a fighter with no rated fights |
 | n_half | int | 10 | data file | Rated fights at which K halves |
 | K_min | int | 16 | data file | K floor, reached at 20 rated fights |
-| offset_cap | int | 200 | data file | Largest offset: ~1.5–3 rungs near typical on the live `rung_div = 32` ladder (under one rung on the *illustrative* `rung_div = 4` ladder, ×1.2 strength), never enough to overturn a realm (live ~20,400–22,300 Elo; *illustrative* ~4,400) |
+| offset_cap | int | 200 | data file | Largest offset: ~1.5–3 rungs near typical on the live `rung_div = 32` ladder (under one rung on the *illustrative* `rung_div = 4` ladder, ×1.2 strength), never enough to overturn a realm (live ~20,800–22,100 Elo; *illustrative* ~4,400) |
 | offset_keep | float | 0.5 | data file | Share of the offset and of n a new panel keeps |
 
 **Output Range:** offset −200 to +200; one fight moves it at most 48.
@@ -399,7 +401,7 @@ the power number is computed on read and shown to 3 significant figures (whole n
 
 | Variable | Type | Range | Source | Description |
 |---|---|---|---|---|
-| R | float | live −32,582.4 to 122,739.27 (*illustrative* about −7,000 to 26,000) | Formulas B, D, G | The fighter's rating |
+| R | float | live −27,139.9 to 122,758.906 (*illustrative* about −7,000 to 26,000) | Formulas B, D, G | The fighter's rating |
 | B_p[r] | int | 100 / 1,000 / 10,000 / 100,000 / 1,000,000 | Character Stats (`power_base`) | Each realm's power base |
 | A_r | float | Formulas A | calibration | The anchors |
 | power | int | 1 upward | calculated | The shown power number |
@@ -423,16 +425,16 @@ A wins when one draw from the session stream is below P(A). World fights have no
 | R_a, R_b | float | Formulas A | Formulas B, D, G | The two ratings |
 | eff_khi_van | float | as the duel | Character Stats | Effective khí vận of each side |
 | v | float | 0.05–1 | Combat Formulas K (vitality fraction) | A side's current vitality as a share of full; 1 when uninjured |
-| v_c | float | 0.4 | data file (`combat_rules.json` duel `injured_power_floor`) | Floor on v: at most −870.5 rating for the roll at live `health_elo = 2,187.62` (`2,187.62 · log10 0.4`; −1,194 at *illustrative* `health_elo = 3,000`) |
-| health_elo | float | measured `2,187.62` (*illustrative* ~3,000) | Formulas C | Elo per tenfold of health, measured |
+| v_c | float | 0.4 | data file (`combat_rules.json` duel `injured_power_floor`) | Floor on v: at most −878.4 rating for the roll at live `health_elo = 2,207.45` (`2,207.449 · log10 0.4`; −1,194 at *illustrative* `health_elo = 3,000`) |
+| health_elo | float | measured `2,207.45` (`2207.449`; *illustrative* ~3,000) | Formulas C | Elo per tenfold of health, measured |
 | khi_van_per_point | float | 0.001 | data file (`combat_rules.json` duel) | Win chance per point of khí vận |
 | p_min, p_max | float | 0.02, 0.98 | data file (`combat_rules.json` duel `min_win_chance`, `max_win_chance`) | Clamp: a Hóa Thần still loses to a Luyện Khí 2 % of the time |
 
-**Output Range:** 0.02–0.98. Injury matters as it does in fights: at v 0.5 a fighter loses **658.5** points for the roll
-at live `health_elo = 2,187.62` (`E = 0.022` against an equal opponent; at *illustrative* `health_elo = 3,000` it loses
+**Output Range:** 0.02–0.98. Injury matters as it does in fights: at v 0.5 a fighter loses **664.5** points for the roll
+at live `health_elo = 2,207.45` (`E = 0.021` against an equal opponent; at *illustrative* `health_elo = 3,000` it loses
 903 points and hits the 0.02 floor; measured: ×1.5 health wins 97 % of fights).
 **Example:** R 1450 against 1400 with +10 khí vận, both uninjured: 0.571 + 0.010 = **0.581**. With A at v 0.9 and
-no khí vận: at live `health_elo = 2,187.62`, `R_roll_a = 1450 − 100.1 = 1349.9`, so P(A) = **0.428** (*illustrative*
+no khí vận: at live `health_elo = 2,207.45`, `R_roll_a = 1450 − 101.0 = 1349.0`, so P(A) = **0.427** (*illustrative*
 `health_elo = 3,000`, `AC-PR-34a`: `R_roll_a = 1450 − 137.3 = 1312.7`, P(A) = **0.377**).
 
 ### G. Provisional rating
@@ -453,10 +455,10 @@ as strong as the realm's typical (stage-0) fighter: rungs `0 / 12.90 / 24.22 / 3
 | r, stage | int | 0–4, 0–3 | Realms | The fighter's realm and stage |
 | stage_mult | float | 1.00–1.45 | Realms (`stage_multiplier`) | The stage multiplier |
 | L_r(f) | float | Formulas C | calculated | Ladder rating at strength f, linear in k between rungs |
-| R_prov | float | live `A_r` to `A_r + 3,108..3,914` (*illustrative* `A_r` to about `A_r + 1,030`) | calculated | The provisional rating (no offset) |
+| R_prov | float | live `A_r` to `A_r + 2,945..3,858` (*illustrative* `A_r` to about `A_r + 1,030`) | calculated | The provisional rating (no offset) |
 
-**Output Range:** `A_r` (stage 0) to `A_r + 3,108..3,914` (stage 3 across R0–R4 on the live 2026-12-01 ladders:
-`+3,766.4 / +3,913.7 / +3,674.9 / +3,281.3 / +3,107.7`; about `A_r + 1,030` on the *illustrative* test ladder). A
+**Output Range:** `A_r` (stage 0) to `A_r + 2,945..3,858` (stage 3 across R0–R4 on the live `2026-12-04` `e98314b110fe8c6c` ladders:
+`+3,858.0 / +3,826.4 / +3,603.3 / +3,104.1 / +2,944.9`; about `A_r + 1,030` on the *illustrative* test ladder). A
 provisional fighter's rating is `R_prov + offset` (its offset carried unchanged); the first panel replaces `R_prov` with
 `base` and then applies `offset_keep`.
 **Example** (*illustrative* Trúc Cơ ladder, A_1 5400, 240 a rung): stage 2 is rung 3.03: 5400 + 727 = **6,127**,
@@ -478,7 +480,7 @@ C(191, 2) / 4 ≈ **4,536** a season. That is about **10,977** fights of non-pan
 
 **Panels.** Measured over 10 years of a generated world (2026-11-14), 2.3–6.4 % of NPCs change build a season
 (mean 3.85 %, about 190), 95 % of them by a stage change and the rest by a breakthrough; the world tick gives NPCs no
-new techniques or items yet. At live `rung_div = 32` and `probe_fights = 8`, about 180 warm panels (6–8 probes = `48–64` fights each, max 12 probes = `96`) and 10 cold ones (8–10 probes = `64–80` fights each; shipped cast mean `72.5`) are about **9,300–12,300** fights/season, well inside
+new techniques or items yet. At live `rung_div = 32` and `probe_fights = 8`, about 180 warm panels (6–8 probes = `48–64` fights each, max 12 probes = `96`) and 10 cold ones (8–10 probes = `64–80` fights each; shipped cast mean `72.6`) are about **9,300–12,300** fights/season, well inside
 the **30,000**-fight panel share (`0.5 × 60,000`), leaving ~17,700–20,700 fights/season of headroom for Provisional refinement and post-data-version re-panelling. Even in a season that uses the whole 30,000-fight panel share, the remaining 30,000 fights cover the top round
 robin (`435`), all matchmaking (`6,006`), and the full seasonal Kết Đan slice (`~4,536`) with ~19,023 fights to spare. Only under a tighter budget does the Kết Đan slice truncate; because the slice is shuffled (rule 8), a
 truncated season leaves a random, not id-ordered, share of pairs unplayed.
@@ -486,13 +488,13 @@ truncated season leaves a random, not id-ordered, share of pairs unplayed.
 **World generation** (rules 16 and 16a):
 - **With precomputed cast ratings (rule 16a, 2026-11-28; Option A budget 2026-12-01):** all `1,748` living authored cast members and `21` living
   authored spirit beasts (`1,769` entries in `assets/data/cast_ratings.json`) load instantaneously as **Rated** with
-  `0` load-time fights. This eliminates `128,288` full-panel fights (measured 2026-12-01 at `probe_fights = 8`, `72.5` avg fights/panel, `7.11 s` on 8 native workers; previously `~63,000` at `4`) from early-season background panel drain (including
+  `0` load-time fights. This eliminates `128,416` full-panel fights (measured 2026-12-04 on `e98314b110fe8c6c` at `probe_fights = 8`, `72.6` avg fights/panel; previously `~63,000` at `4`) from early-season background panel drain (including
   every authored Hóa Thần, Nguyên Anh, and nearly every Kết Đan fighter). At `new_game()`, `worldgen()` runs only the
   player's synchronous full panel plus coarse panels (`coarse_probe_fights = 4`) for unrated **non-cast generated NPCs** of Kết Đan and above and
   at the player's starting place (`~400–1,400` coarse fights in a 5,000-cultivator world, well below
   `worldgen_fight_budget = 60,000` — ~17.6 CPU-s / ~2.5 s on 8 workers at 0.293 ms/fight), and skips launching the worker pool entirely when no unrated high/local NPCs are
   queued. Remaining ~3,230 non-cast generated NPCs start Provisional and refine in the background by rule 14's order: at
-  `60,000` fights/season (`30,000`-fight panel share), that ~234,000-fight Provisional tail (`~3,230 × 72.5`) now clears
+  `60,000` fights/season (`30,000`-fight panel share), that ~234,000-fight Provisional tail (`~3,230 × 72.6`) now clears
   in **~8 seasons (~2 years)** at full panel share (~11–13 seasons alongside steady-state build-change churn), down from
   ~8–10+ years under the pre-Option-A `10,000`-fight budget.
 - **Pre-rule-16a baseline (measured 2026-11-14, without cast precompute):** coarse searches for Kết Đan and above
@@ -515,15 +517,17 @@ truncated season leaves a random, not id-ordered, share of pairs unplayed.
   per build. Opening the power number never runs a panel: while the player is Stale it shows the stored rating
   marked `?`. (Changed 2026-11-22 by ADR-0006 decision 1: reads never change the world; it was "runs when the player
   opens a Stale power number".)
-- **If a fighter runs off the end of its ladder** (wins at rung +`k_max` or loses at −`k_max`): the prior
+- **If a fighter runs off the end of its ladder** (wins at rung +`k_max` or loses at `k_min`): the prior
   (Formulas B) gives a finite rating a few hundred points beyond the end rung, and the panel logs the fighter's id.
   It is ranked correctly against everyone inside the ladder; two fighters both beyond the same end are ordered by
   their offsets. After the 2026-12-01 Option A recalibration at `k_max = 256` (`rung_div = 32`), `cast_ratings.json`
   and the seed-`101` live probe measured `0/1,769` off-top clipping across all 5 realms (`0/2` authored Hóa Thần and
   `0/27` Nguyên Anh) and `3/1,769` R2 off-bottom entries (`dap_van`, `ngoc_dieu`, `thanh_dien` at `19,075.8 < 19,546.2`,
-  bounded cleanly by the prior; the 2026-11-14 pre-Đạo-Đồ probe had found no generated NPC beyond ×64). On `2026-12-03`,
-  the live ladder was widened to `k_max = 416` (`833` rungs/realm, `data_version = "bbb503143e78d83c"`, R4 ceiling
-  `122,739.27`), providing `~+13.5k` Elo headroom post-Cluster-Masteries.
+  bounded cleanly by the prior; the 2026-11-14 pre-Đạo-Đồ probe had found no generated NPC beyond ×64). On `2026-12-04`,
+  the live ladder was calibrated asymmetrically at `k_min = -256, k_max = 416` (`673` rungs/realm, `100%` strictly
+  monotonic across all `3,360` gaps, `data_version = "e98314b110fe8c6c"`, `health_elo = 2,207.45`, R4 ceiling
+  `122,758.906`), providing `+13,269.8` Elo headroom above `thoi_khinh_hong` (`109,489.1`) post-Cluster-Masteries
+  with `0/1,769` off-top and `0/1,769` off-bottom clipping in `cast_ratings.json`.
 - **If a fight ends in a `draw`** (including a mutual fatigue draw per Combat `AC-CB-58`; `time_limit` is retired under Combat's unbounded fatigue): it scores 0.5 for both sides in panels and offsets. World
   fights (Formulas F) have no draws.
 - **If a fighter cannot compile** (the compiler refuses an art or field): it keeps its current rating and state, the
@@ -559,7 +563,7 @@ truncated season leaves a random, not id-ordered, share of pairs unplayed.
   is skipped and falls back to rule 16. No crash occurs and no stale rating is ever applied.
 - **If an old save has no ratings**: every living fighter loads as Provisional.
 - **If a world fight pairs an injured fighter**: its roll rating drops by `health_elo·log10(max(v, v_c))` (Formulas F), at
-  most 870.5 points at live `health_elo = 2,187.62` (about 1,194 at *illustrative* `health_elo = 3,000`); its stored rating, offset and rank do not change, so an injury never moves a ranking.
+  most 878.4 points at live `health_elo = 2,207.45` (about 1,194 at *illustrative* `health_elo = 3,000`); its stored rating, offset and rank do not change, so an injury never moves a ranking.
 - **If a world fight pairs a Provisional fighter**: it uses the provisional rating; no offset moves (offsets move only
   from fights that run).
 - **If two fighters have the same rating**: rankings break the tie by more rated fights, then older, then id (Core
@@ -568,7 +572,7 @@ truncated season leaves a random, not id-ordered, share of pairs unplayed.
   fights use the duel, and no rating work runs; ratings already stored stay in the save untouched.
 - **If the player picks weak opponents to raise their offset**: each win against a much weaker rated fighter moves
   the offset by almost nothing (E near 1), and the offset is capped at ±200, so farming cannot move the power number
-  more than about ×1.021–×1.023 on the live scale (`10^(200/22,137)` to `10^(200/20,484)` inside a realm; about ×1.11, `10^(200/4,400)`, on the *illustrative* scale).
+  more than about ×1.021–×1.022 on the live scale (`10^(200/22,096)` to `10^(200/20,801)` inside a realm; about ×1.11, `10^(200/4,400)`, on the *illustrative* scale).
 
 ## Dependencies
 
@@ -578,6 +582,7 @@ truncated season leaves a random, not id-ordered, share of pairs unplayed.
 | Combat Defence & Healing (#21a) | Hard, upstream | The defence the compiled fighters carry | Approved; built |
 | Realms & Bottlenecks (#8) | Hard, upstream | Realm, stage, `power_base` | Cross-review waived (2026-11-29); built |
 | Character Stats, Cultivation Techniques, Item Database, Đạo Đồ, Formations (#17), Guidance Layer (#35) | Hard, upstream | The build every panel compiles, the build-change signals of Core Rules rule 5, and `diagram_preset_foreseen` (`c.diagram` fallback for NPCs) read by `Diagrams.panel_payload()` and `RatingService.build_sig(p)` | Approved or waived; built |
+| The Way (#39) | Soft, upstream | `RatingService.build_sig(p)` fingerprints normalized `ways_unlocked`, `way_nodes_open`, and non-empty `avatar_way_id` (`rating_service.gd:261–284`); `DaoWay.held_effects()`, `held_arts()`, and `npc_power_mult()` compile into panels; `way_pick_glimpse()` / `way_apply()` trigger player re-rating | Approved (`dao.md`, `ADR-0016`); built |
 | NPC Build Generation (#24) | Hard, upstream | New NPCs (`Provisional`); Rules 11–12 enforce sole combat power authority in `world_ticker.gd:129, 134`, dedicated `is_beast` compilation + `beast.power_mult = 1.1`, quantized `natal_sig_bucket` in `build_sig(p)`, `CAST_ASSET_FILES` additions, and `cast_ratings.json` regeneration gate (`AC-PR-58`) | Approved (`npc-builds.md`); built |
 | Spirit Beasts (#19) | Soft, upstream | `RatingService.build_sig()` full companion state hash (incl. resolved primary element), `CAST_ASSET_FILES` adding `creatures_linh_thu` & `creatures_linh_trung`, plain-dict `RatingWorker` compilation, and F6 post-fight attrition/injury skip (`spirit-beasts.md` Rule 10) | Approved (`spirit-beasts.md`); built |
 | Market (#20) | Soft, both ways | `rating_worker.gd` `"m"` opcode piggybacked in `T−2` `SeasonBatch` (strictly outside `budget`/`panel_budget`, emitting `"mirrors"` in `results_to_dict()`) + pre-compiled `WorkerThreadPool` for late consignments (`market.md` Rule 11) | Approved (`market.md`); built |
@@ -595,7 +600,7 @@ fights use the duel (Edge Cases).
 
 **Bidirectional notes** (2026-11-14 revision; updated 2026-11-29 Group-2 backfill & 2026-12-01 review sync): added to Combat (rule 17, Formulas K, AC-CB-65), the registry
 (`rating_clash`, `display_power`, `rating_scale`, `ladder_calibration`, `block_unit`, `npc_rating_backed_world_duel`, and tuning constants), ADR-0003 (decisions 9–13), ADR-0006, ADR-0011, ADR-0012, ADR-0015 (OQ3 Option A), Realms, Sects,
-Living World Tick (`living-world-tick.md`), Spirit Beasts (`spirit-beasts.md`), Market (`market.md`), Guidance Layer (`guidance-layer.md`), `design/ux/rankings.md`, and NPC Builds (`npc-builds.md` Rules 11–12, `AC-PR-58`).
+Living World Tick (`living-world-tick.md`), Spirit Beasts (`spirit-beasts.md`), Market (`market.md`), Guidance Layer (`guidance-layer.md`), `design/ux/rankings.md`, NPC Builds (`npc-builds.md` Rules 11–12, `AC-PR-58`), and The Way (`dao.md` `#39`).
 
 ## Tuning Knobs
 
@@ -603,15 +608,16 @@ All in `combat_rankings.json` unless noted. Ranges are starting points to be con
 
 | Knob | Default | Safe range | Affects |
 |---|---|---|---|
-| `rung_div` | 32 | 24–64 | Rungs per doubling of strength (about 120 Elo a rung at 32, measured); raise if the saturation guard fires. *Raised from 4 on 2026-11-14 by the guard: at 4 adjacent rungs won 96–100 %, because a rung scales linh lực too and linh lực decides sustain fights* |
-| `k_max` | 416 | 192–512 | Ladder reach `2^(k_max / rung_div)` either side (`833` rungs/realm): ×1/8,192 to ×8,192 at `rung_div = 32` (widened from `256` on 2026-12-03, `data_version = "bbb503143e78d83c"`, R4 ceiling `122,739.27` for `~+13.5k` Elo headroom post-Cluster-Masteries). Keep `k_max / rung_div ≥ 6` (×64 minimum); AC-PR-56 checks it |
+| `rung_div` | 32 | 24–64 | Rungs per doubling of strength (64.0–142.9 Elo a rung within `±32` rungs of typical at 32, measured); raise if the saturation guard fires. *Raised from 4 on 2026-11-14 by the guard: at 4 adjacent rungs won 96–100 %, because a rung scales linh lực too and linh lực decides sustain fights* |
+| `k_min` | −256 | −512 to −128 | Lower ladder reach `2^(k_min / rung_div)`: ×1/256 at `rung_div = 32` (paired with `k_max = 416` for `673` rungs/realm on `2026-12-04`, `data_version = "e98314b110fe8c6c"`, `100%` strictly monotonic across all `3,360` gaps) |
+| `k_max` | 416 | 192–512 | Upper ladder reach `2^(k_max / rung_div)`: ×8,192 at `rung_div = 32` (`673` rungs/realm paired with `k_min = -256`, `data_version = "e98314b110fe8c6c"`, R4 ceiling `122,758.906` -> `thoi_khinh_hong` `+13,269.8` Elo headroom post-Cluster-Masteries). Keep `k_max / rung_div ≥ 6` (×64 minimum); AC-PR-56 checks it |
 | `probe_fights` / `coarse_probe_fights` | 8 / 4 | 4–16 / 2–8 | Panel accuracy against compute (raised from 4 / 2 under ADR-0015 OQ3 Option A) |
 | `warm_step` / `cold_step` | 16 / 64 | 8–32 / 32–128 | First step of a search; fewer probes when the guess is good (scaled with `rung_div`: the same strength steps as 2 / 8 at rung_div 4) |
 | `coarse_bracket` | 32 | 16–64 | Where a world-generation coarse search stops; world-generation load time (scaled with `rung_div`) |
 | `worldgen_fight_budget` | 60,000 | 8,000–100,000 | Coarse-panel fights at a new game's load (rule 16): ~17.6 CPU-s (~2.5 s on 8 workers) at 0.293 ms/fight native C++ (ADR-0015 OQ3 Option A); assumes default native C++ backend — lower to ~8,000 in GDScript-only fallback (~42.5 ms/fight) to stay within AC-PR-51's 120 s limit |
 | `prior_games` | 1 | 0.5–2 | Finite result off the ladder end; pull toward the start rung |
 | `calibration_fights` / `calibration_probe_fights` | 800 / 80 | 400–1,600 / 40–160 | Rung-gap and anchor accuracy, once per data version (raised from 400 / 40 under ADR-0015 OQ3 Option A) |
-| `health_elo` | measured (`2,187.62`, `bbb503143e78d83c` calibration) | not tuned | Injury on a world-fight roll; written by calibration (Formulas C) |
+| `health_elo` | measured (`2,207.45`, `e98314b110fe8c6c` calibration) | not tuned | Injury on a world-fight roll; written by calibration (Formulas C) |
 | `K_0` / `K_min` / `n_half` | 48 / 16 / 10 | K 8–64; n_half 5–20 | How fast offsets move and settle |
 | `offset_cap` | 200 | 100–300 | How far real fights can move a rating from its panel base |
 | `offset_keep` | 0.5 | 0.25–0.75 | How much a fighter's earned offset survives a build change |
@@ -671,6 +677,7 @@ numbers and lists, not VFX events). Audio cues remain owned by the Audio system 
 | `design/gdd/spirit-beasts.md` | Rule 10, Formulas F3 & F6 | Companion state hash in `build_sig()`, `creatures_linh_thu`/`creatures_linh_trung` in `CAST_ASSET_FILES`, F3 compilation, F6 attrition skip | Upstream companion compilation & cache validity |
 | `design/gdd/market.md` | Rule 11, Dependencies | `"m"` mirror-fight opcode piggybacked in `T−2` `SeasonBatch` (outside rating budgets) + `WorkerThreadPool` late consignments | Shared worker-pool integration |
 | `design/gdd/guidance-layer.md` | Rule 6 | `diagram_preset_foreseen` vs `diagram_preset_ambush` | Rule 5 & `build_sig()` diagram binding |
+| `design/gdd/dao.md` | Interactions, Formulas D3, `AC-DAO-11`, `AC-DAO-30` | `RatingService.build_sig(p)` (`ways_unlocked`, `way_nodes_open`, non-empty `avatar_way_id`), `npc_power_mult()`, `way_pick_glimpse()` / `way_apply()` re-rating | Upstream build & `build_sig()` invalidation (`#39`) |
 | `design/ux/rankings.md` | Layout Specification, Rankings Screen | Rankings list, Vấn Đỉnh Bảng, provisional marker, ▲/▼/=/new/— season delta column | UI Requirements & Game UI (#37) |
 | `docs/architecture/adr-0001-combat-engine-in-godot.md` | Decision 5, Migration Plan step 5 | `CombatService`, the rating profile | Dual-engine fight parity (amended by ADR-0003) |
 | `docs/architecture/adr-0002-random-streams.md` | Decisions 3, 4 | One draw per world fight; keyed streams | Core Rules rules 11, 13 |
@@ -692,7 +699,7 @@ Ratings compare within ±0.05 (the stored 0.1).
 - **AC-PR-02** [Logic] Rule 2. **GIVEN** base 1447.0 and offset 11.4, **WHEN** the rating is read, **THEN** it is 1458.4, with base and offset stored separately to 0.1.
 - **AC-PR-03** [Logic] Rule 3, Formulas A. **GIVEN** test calibration data (anchors 1000 / 5400 / 9800 / 14200 / 18300, 240 a rung) and two worlds with different seeds read in seasons 1 and 9, **WHEN** each realm's typical fighter's rating is read, **THEN** it is the stored anchor in every case.
 - **AC-PR-04** [Logic] Rule 3. **GIVEN** anchors, ladders and `health_elo` stored for the data version, **WHEN** a game loads and runs a season, **THEN** calibration runs 0 fights and the stored values are used.
-- **AC-PR-05** [Logic] Rule 4. **GIVEN** fighters at Luyện Khí, Trúc Cơ and Hóa Thần, **WHEN** their panels run, **THEN** every probe is a rung of the fighter's own realm's ladder, within `±k_max` (`±416` at `rung_div = 32`, `833` rungs/realm; `±32` on the illustrative `rung_div = 4` test ladder), and rung `k`'s fighter is that realm's typical reference fighter with `stage_mult`, `n_body` and `n_qi` multiplied by `g = 2^(k / (2 · rung_div))` and `block`/`body_block` divided by `g`.
+- **AC-PR-05** [Logic] Rule 4. **GIVEN** fighters at Luyện Khí, Trúc Cơ and Hóa Thần, **WHEN** their panels run, **THEN** every probe is a rung of the fighter's own realm's ladder, within `[k_min, +k_max]` (`−256..+416` at `rung_div = 32`, `673` rungs/realm; `±32` on the illustrative `rung_div = 4` test ladder), and rung `k`'s fighter is that realm's typical reference fighter with `stage_mult`, `n_body` and `n_qi` multiplied by `g = 2^(k / (2 · rung_div))` and `block`/`body_block` divided by `g`.
 - **AC-PR-06** [Logic] Rule 4, Formulas B. **GIVEN** the illustrative test fixture (`rung_div = 4`, `k_max = 32`, `warm_step = 2`, `cold_step = 8`, `coarse_bracket = 4`, `probe_fights = 4`, `coarse_probe_fights = 2`) and a scripted fighter that wins every probe at rung 4 or below and loses above (`score > probe_fights / 2`; tie moves down), **WHEN** a cold panel runs, **THEN** it probes rungs 0, 8, 4, 6, 5 in that order, 4 fights each with 2 on each side of the coin order (20 fights, none counted in n), ending at bracket [4, 5]; **WHEN** a warm panel runs from rung 3, **THEN** it probes 3, 5, 4 (12 fights); **WHEN** a coarse panel runs cold, **THEN** it probes 0, 8, 4 at 2 fights each (6 fights).
 - **AC-PR-07** [Logic] Rule 5 (parametrised over its causes other than a breakthrough, which is AC-PR-37). **GIVEN** a Rated fighter at R, **WHEN** any build change of rule 5 happens, **THEN** it is Stale and still rated R until a panel runs. **GIVEN** the player Rated, **WHEN** `diagram_preset_foreseen` changes, **THEN** `RatingService.build_sig(p)` changes, the player becomes Stale, and `Diagrams.panel_payload()` compiles `diagram_preset_foreseen`; **WHEN** only `diagram_preset_ambush` changes, **THEN** `build_sig(p)` and rating state are unchanged (NPCs read `c.diagram`).
 - **AC-PR-08** [Logic] Rule 5. **GIVEN** a Rated fighter, **WHEN** it ages a season, travels or gains khí vận, **THEN** it stays Rated and no panel is queued.
@@ -715,7 +722,7 @@ Ratings compare within ±0.05 (the stored 0.1).
 - **AC-PR-25** [Logic] Rule 14. **GIVEN** `season_fight_budget` 200 and `panel_budget_share` 0.5 in test data and more work than that, **WHEN** a season runs, **THEN** exactly 200 fights run (the player's synchronous post-action panel, AC-PR-39, runs outside the season budget), of which at most 100 are panel fights; **AND GIVEN** only 40 panel fights queued, **THEN** the other 160 are round-robin and matchmaking fights.
 - **AC-PR-26** [Logic] Rules 15, 16, 16a. **GIVEN** a new game's world generation with matching `cast_ratings.json` and non-cast generated NPCs, **WHEN** loading finishes, **THEN** every matching living authored cast member and authored spirit beast starts `Rated` (`offset = 0`, `n = 0`, `0` load-time fights), the player is `Rated` from a synchronous full panel, every unrated non-cast generated NPC (and any uncached cast fallback) of Kết Đan and above, then those at the player's starting place, is `Stale` with a coarse base until `worldgen_fight_budget` (set to 60 in test data) is spent, every other unrated generated NPC is `Provisional`, the first season's budget count is 0, and the first season's queue holds the unrated/stale fighters' full panels in rule 14's order; **AND GIVEN** a Trúc Cơ stage-2 NPC created during play, **WHEN** its rating is read before its panel runs, **THEN** it is Provisional at 6,127 (test ladder).
 - **AC-PR-58** [Logic] Rule 16a. **GIVEN** `assets/data/cast_ratings.json` matching the active `data_version`, `world_data_version`, `world_history_version`, and each living authored cast member's `realm` and `build_sig`, **WHEN** `RatingService.worldgen()` runs, **THEN** matching living cast and authored beasts load as `Rated` (`base` snapped to `0.1`, `offset = 0`, `n = 0`, `panels = 1`, `0` load fights), the player and non-cast generated NPCs still run rule 16 panels, and a post-load build change on a loaded cast member transitions it `Rated -> Stale`; **AND GIVEN** a missing file, mismatched header version, or an entry whose `sig` or `realm` mismatches, **THEN** the affected fighters fall back cleanly to rule 16 (`Stale` coarse panel or `Provisional`) with no crash and no stale rating applied.
-- **AC-PR-59** [Integration] Rules 3, 4, Formulas C. **GIVEN** the post-Đạo-Đồ `combat_reference_fighters.json` (`POST_DAO_DO_TYPICAL`) and `combat_rankings.json` (`k_max = 256`, `rung_div = 32`), **WHEN** `export_reference_fighters.py --check`, `export_rankings_calibration.py --check`, `combat_parity_test.gd`, and `tools/design/ranking/export_cast_ratings.gd -- --probe-seed=101` run, **THEN** all `5/5` `t6_typical_mirror_r0..r4` mirrors last `30.0–60.0 s`, calibration has `0` saturation errors across `5 × 512 = 2,560` rung gaps, **`0/1,769` off-top clipping** occurs across all 5 realms (`0/2` authored Hóa Thần and `0/27` Nguyên Anh clip rung `+256`; any off-bottom entries — `3/1,769` R2 in the 2026-12-01 cast — remain finite via Formulas B's prior), and `thoi_khinh_hong > mac_quy_khu > A_4 > cu_thuy_bach` holds on base panel rating alone.
+- **AC-PR-59** [Integration] Rules 3, 4, Formulas C. **GIVEN** the post-Đạo-Đồ `combat_reference_fighters.json` (`POST_DAO_DO_TYPICAL`) and `combat_rankings.json` (`k_min = -256`, `k_max = 416`, `rung_div = 32`, `673` rungs/realm), **WHEN** `export_reference_fighters.py --check`, `export_rankings_calibration.py --check`, `combat_parity_test.gd`, and `tools/design/ranking/export_cast_ratings.gd -- --check` run, **THEN** all `5/5` `t6_typical_mirror_r0..r4` mirrors last `30.0–60.0 s`, calibration is `100%` strictly monotonic with `0` saturation errors across `5 × 672 = 3,360` rung gaps, **`0/1,769` off-top and `0/1,769` off-bottom clipping** occur across all 5 realms (`0/2` authored Hóa Thần and `0/27` Nguyên Anh clip rung `+416`), and `thoi_khinh_hong > mac_quy_khu > A_4 > cu_thuy_bach` holds on base panel rating alone.
 - **AC-PR-60** [Logic] Rules 13, 14. **GIVEN** a seeded session advancing seasons N, N+1, and N+2, **WHEN** season N's batch is planned at the start of season N, **THEN** season N's results are NOT applied before season N+1's pairing (at most two batches are in flight, `_rating_prev` and `_rating_batch`) and ARE applied in rule 13's fixed order (panels by fighter id, then pair fights by sorted pair ids and fight index) at the end of season N+1 before season N+2's pairing reads ratings; **AND GIVEN** a single multi-season action advancing `M > 1` seasons back to back, **THEN** the `M` seasons beginning inside the action split one `season_fight_budget` evenly in order (total planned fights across those `M` seasons `≤ season_fight_budget`), each batch still applies one season late, and the first season after the action plans at the full `season_fight_budget`.
 
 **Formulas**
@@ -730,7 +737,7 @@ Ratings compare within ±0.05 (the stored 0.1).
 - **AC-PR-34** [Logic] F. **GIVEN** 1450 against 1400 with +10 khí vận, then 2600 against 1000, then 1000 against 2600, **WHEN** P(A) is computed, **THEN** it is 0.581 / 0.98 / 0.02.
 - **AC-PR-34a** [Logic] F. **GIVEN** `health_elo` 3,000 and A (1450, v 0.9) against B (1400, v 1), no khí vận, **WHEN** P(A) is computed, **THEN** it is 0.377 (±0.001); with A at v 0.5 it is 0.02 (the floor); **AND GIVEN** v 0.05 and v 0.4 on one side, **THEN** both use v_c 0.4 (−1,194); stored rating, offset and rank are unchanged after the fight.
 - **AC-PR-54** [Integration] B. **GIVEN** a generated 5,000-NPC world after world-generation coarse panels and one year of refinement, **WHEN** bases are read per realm, **THEN** in each realm with at least 20 NPCs the 10th-to-90th percentile spread of `base` is at least 1,000 points (the 2026-11-14 probe measured ×10 to ×23 in typical-health terms) and no 240-point bin holds more than 25 % of the realm's NPCs.
-- **AC-PR-56** [Logic] B, Tuning Knobs. **GIVEN** `combat_rankings.json` with `k_max / rung_div` below 6, **WHEN** the data loads, **THEN** it is refused with the knob names logged; **AND GIVEN** the default `416 / 32` (`833` rungs/realm), **THEN** it loads and the ladder reaches ×8,192.
+- **AC-PR-56** [Logic] B, Tuning Knobs. **GIVEN** `combat_rankings.json` with `k_max / rung_div` below 6, **WHEN** the data loads, **THEN** it is refused with the knob names logged; **AND GIVEN** the default `k_min = -256`, `k_max = 416`, `rung_div = 32` (`673` rungs/realm), **THEN** it loads and the ladder spans ×1/256 to ×8,192.
 - **AC-PR-55** [Integration] B. **GIVEN** 50 sampled NPCs with a cold full panel, **WHEN** each takes a warm panel from its rating and, separately, a coarse one, **THEN** the warm base is within ×1.19 strength of the cold base (`rung_div / 4` rungs: 8 at 32) for at least 90 % and the coarse base within ×1.68 (`3 · rung_div / 4` rungs: 24 at 32) for at least 85 % (Open Question 8). *Rescaled 2026-11-14 (user decision) from the rung counts written at `rung_div` 4; coarse's bar lowered from 90 % because a coarse base only orders a new world until its full panel runs. Measured: warm 100 %, coarse 88 %.*
 - **AC-PR-35** [Logic] G. **GIVEN** the test ladders and Trúc Cơ stage 2, Luyện Khí stage 0 and Hóa Thần stage 3, **WHEN** R_prov is computed, **THEN** it is 6,127 (power 1,460) / 1000 / 19,329.
 

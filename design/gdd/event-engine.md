@@ -310,6 +310,7 @@ Each ending writes one World Database record. A `once_per_world` story never sta
 | Regional Economy & Trade | out | Market shocks; spirit stone grants drawn from holders (Formula K) | Regional Economy & Trade |
 | Quests (#31) | in / out | In: stage events as a source. Out: the check result and Breakdown, the shared validator and budgets | Quests (plans); this GDD (events, budgets) |
 | LLM Game Master (#29), parked | in | A future source through the validator; nothing depends on it | — |
+| The Way (#39) | in / out | In: `player_has_way`, `player_can_glimpse_way`, `npc_has_scripted_dao` conditions; `ev_dao_glimpse_natural_pulse`, `ev_dao_glimpse_insight`, 10 Lineage Heritage Stories (`story_dao_lineage_<cat>`, 20 events), 93 `ev_dao_trial_*` hooks, and 69 Cast Awakening stories (`story_dao_awaken_*`). Out: `"dao_glimpse"` (generic & themed `preferred_ways`/`preferred_category`/`offer_bonus`) and `"npc_dao_awaken"` effect dispatch | The Way (`dao.md`); this GDD (event routing & validation) |
 | Debug Terminal, Game UI | out | The pending event, options with costs, chances and outcome summaries, warnings, the news | Game UI |
 
 ## Formulas
@@ -539,6 +540,7 @@ then the hook event; the pulse event is dropped (rule 10).
 | Talismans (#18) | Soft | Opt-in Swift-Step (`than_hanh`) `flee_score` & dual-use Combat `escape_pct` stack coupling, Concealment (`an_than`) `stealth` check bonuses (`apply_for_check`), talisman/*Phù Bảo*/pattern drops (`talismans.md`) | Approved 2026-11-29 |
 | Spirit Beasts & Spirit Insects (#19) | Soft | Post-combat opt-in `try_tame` modal (`event_resolver.gd`, zero RNG draw when `beast.realm_index > owner.realm_index`), `events_budgets.json` `beast_egg`/`insect_brood` caps (`spirit-beasts.md`) | Approved 2026-11-29 |
 | Market & Spirit Stone Economy (#20) | Soft | 4-season staggered Great-Seat / Trade-City Auction announcements (`T−4`) posted as non-blocking `#23` News events (`market.md`) | Approved 2026-11-29 |
+| The Way (#39) | Soft | `DaoWay.has_way_rec()`, `can_glimpse_way()`, `roll_glimpse_offer()` (`preferred_ways`/`preferred_category`/`offer_bonus`), and `try_awaken_scripted()` backing `"dao_glimpse"`, `"npc_dao_awaken"`, `player_has_way`, `player_can_glimpse_way`, and `npc_has_scripted_dao` (`design/gdd/dao.md`, `ADR-0016`) | Approved 2026-12-03 |
 
 **Downstream (they need this system)**
 
@@ -553,6 +555,7 @@ then the hook event; the pulse event is dropped (rule 10).
 | NPC Interaction & Dialogue (#30) | Soft | Flags and the event log for what people remember (provisional; no GDD) |
 | LLM Game Master (#29), parked | Soft | A future source through the validator |
 | Save/Load (#5) | Hard | Persists event flags, variables, scheduled follow-ups, active stories, cooldowns, and pending event state (`design/gdd/save-load.md:446`, `decision-log.md:213`, Approved) |
+| The Way (#39) | Soft | `ev_dao_glimpse_natural_pulse`, `ev_dao_glimpse_insight`, 10 Lineage Heritage Stories (`story_dao_lineage_<cat>`, 20 stage events), 93 `ev_dao_trial_<way_id>` hooks, and 69 Cast Awakening stories (`story_dao_awaken_<key>`) (`design/gdd/dao.md` § Player-Facing Dao World Content) |
 | Debug Terminal, Game UI | Hard | The pending event, options, chances, outcome summaries, warnings, news |
 
 **Bidirectional check.** Character Stats, Realms (canh-gioi), Combat, Công Pháp, Đạo, Effects, Item Database, Đạo Đồ, Linh Căn, NPC Traits, Power Rankings, Quests, Regional Economy & Trade, Sects, Thiên Kiếp and Travel & Map
@@ -592,6 +595,9 @@ GDD's dependencies (2026-11-15).
 - **Talismans** (#18, `talismans.md` Rule 5c & F7, **Approved 2026-11-29**): Swift-Step Talisman (`than_hanh`, `dual_use_combat: true`) couples its dual-use Combat escape stack into Event flee checks via `flee_score` (`flee_score_eff = flee_score + than_hanh_event_bonus` [`+20`] with `+escape_pct` coupling when `than_hanh` is active/consumed; never hide/stealth; consuming the last unit unslots from Combat); Concealment Talisman (`an_than`) adds `+25` `stealth` on hide/sneak checks.
 - **Spirit Beasts & Spirit Insects** (#19, `spirit-beasts.md` Rules 2, 6, 8, 10 & F2, **Approved 2026-11-29**): post-combat opt-in `try_tame` modal in `event_resolver.gd` (refused with zero RNG draw when `beast.realm_index > owner.realm_index` or no free Beast Slot; `F2` `Breakdown` preview before committing; keyed stream `(game_seed, "beast_tame", season_index, str(fight_seed_or_event_id), beast_id)`); `events_budgets.json` registers `"beast_egg"` and `"insect_brood"` in `allowed_effect_types`/`item_effect_types` with scalar `per_realm.<realm>` caps `beast_egg_rarity_max` (`[2, 3, 4, 5, 5]`) and `insect_brood_tier_max` (`[0, 1, 2, 3, 4]`), plus `companion_drops_per_outcome_max: 1`.
 - **Market & Spirit Stone Economy** (#20, `market.md` Rule 10 Ch. 2C & F8, **Approved 2026-11-29**): 4-season staggered (`T−4`, `auction_announce_seasons = 4`) Great-Seat & Trade-City Auction announcements post as non-blocking `#23` News events (never blocking Z7 modals, never interrupting `closed_door` seclusion, never spending `player_events_per_season_max`).
+
+**Back-links written 2026-12-03** (approved `#39` GDD):
+- **The Way** (#39, `design/gdd/dao.md`, **Approved 2026-12-03**, `ADR-0016`): integrates `"dao_glimpse"` (player-only; generic and themed `preferred_ways` / `preferred_category` / `offer_bonus`), `"npc_dao_awaken"`, conditions `player_has_way`, `player_can_glimpse_way`, and `npc_has_scripted_dao`, `ev_dao_glimpse_natural_pulse`, `ev_dao_glimpse_insight`, 10 Lineage Heritage Stories (20 stage events), 93 `ev_dao_trial_*` hooks, and 69 `story_dao_awaken_*` stories.
 
 ## Visual/Audio Requirements
 
@@ -663,6 +669,7 @@ style is still being chosen. Review before production.
 | Rule 16, `than_hanh` `flee_score` & dual-use `escape_pct` coupling; `an_than` `stealth` | talismans.md (Approved 2026-11-29) | Rule 5c, F7 (`#18`) | Rule & formula dependency |
 | Rules 13, 17, Formulas C, `try_tame` modal & `events_budgets.json` `beast_egg`/`insect_brood` caps | spirit-beasts.md (Approved 2026-11-29) | Rules 2, 6, 8, 10; F2 (`#19`) | Ownership handoff & schema dependency |
 | Rule 24, non-blocking 4-season (`T−4`) Great-Seat / City Auction News announcements | market.md (Approved 2026-11-29) | Rule 10 Ch. 2C; F8 (`#20`) | News channel handoff |
+| `player_has_way`, `player_can_glimpse_way`, `npc_has_scripted_dao`, `"dao_glimpse"`, `"npc_dao_awaken"`, `ev_dao_glimpse_natural_pulse`, 10 Lineage Stories, 93 `ev_dao_trial_*` hooks, 69 `story_dao_awaken_*` stories | design/gdd/dao.md (Approved 2026-12-03) | Player-Facing Dao World Content, Rules 6 & 11, Interactions (`#39`) | Effect/condition contract & content hooks |
 
 ## Acceptance Criteria
 

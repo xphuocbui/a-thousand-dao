@@ -735,11 +735,11 @@ formulas:
       - A_r
       - R_a
       - R_b
-    output_range: "E in (0, 1); live 2026-12-03 k_max=416 measured anchors [1000.0, 21483.988, 43525.128, 65567.805, 87704.369] (illustrative test anchors 1000/5400/9800/14200/18300)"
+    output_range: "E in (0, 1); live 2026-12-04 asymmetric k_min=-256/k_max=416 measured anchors [1000.0, 21800.952, 43644.938, 65668.123, 87764.517] (illustrative test anchors 1000/5400/9800/14200/18300)"
     expression: "E = 1/(1+10^((R_b-R_a)/400)); A_0 = 1000; A_r (r >= 1) measured by ladder_calibration"
-    notes: "Power Rankings Formulas A. Revised 2026-12-03 (k_max=416 ladder widening over 2026-12-01 ADR-0015 OQ3 Option A calibration at calibration_fights=800/calibration_probe_fights=80 & Locked Ruling A4 Option B U[4]=1758.33 & BLOCK_UNIT[4]=48.181, data_version bbb503143e78d83c, health_elo 2187.62): true Elo, realm steps 20,484.0 / 22,041.1 / 22,042.7 / 22,136.6 (4,160 rung gaps, 0 saturation errors; cast_ratings.json 1,769 entries, 0/1,769 clipping across all 5 realms; OQ 10 closed)."
+    notes: "Power Rankings Formulas A. Revised 2026-12-04 (asymmetric k_min=-256/k_max=416, 673 rungs/realm over 2026-12-01 ADR-0015 OQ3 Option A calibration at calibration_fights=800/calibration_probe_fights=80 & Locked Ruling A4 Option B U[4]=1758.33 & BLOCK_UNIT[4]=48.181, data_version e98314b110fe8c6c, health_elo 2207.45): true Elo, realm steps 20,801.0 / 21,844.0 / 22,023.2 / 22,096.4 (3,360 rung gaps, 100% strictly monotonic, 0 saturation errors; cast_ratings.json 1,769 entries, 0/1,769 clipping across all 5 realms; OQ 10 closed)."
     added: 2026-11-14
-    revised: "2026-12-03"
+    revised: "2026-12-04"
   - name: panel_base
     status: active
     source: design/gdd/power-rankings.md
@@ -747,6 +747,7 @@ formulas:
       - design/gdd/power-rankings.md
     variables:
       - rung_div
+      - k_min
       - k_max
       - probe_fights
       - warm_step
@@ -754,7 +755,7 @@ formulas:
       - coarse_bracket
       - prior_games
       - L_rk
-    output_range: "about L_{r,-k_max} - 400 to L_{r,k_max} + 400"
+    output_range: "about L_{r,k_min} - 400 to L_{r,k_max} + 400"
     expression: "Ladder search (gallop then bisect) over rungs k (typical x 2^(k/rung_div) strength); R* solves sum_p n_p*E(R*,L_{r,k_p}) + prior_games*E(R*,L_{r,k_0}) = sum_p S_p + prior_games*0.5"
     notes: "Power Rankings Formulas B. Revised 2026-11-14: a ladder replaces the 3-4 fixed members and the +/-800 clamp."
     added: 2026-11-14
@@ -783,11 +784,11 @@ formulas:
       - calibration_probe_fights
       - prior_games
       - S
-    output_range: "live 2026-12-03 rung gaps 62.7-140.8 Elo within +/-32 rungs of typical (up to 706.4 in k_max=416 tails; illustrative 200-280); health_elo 2,187.62 (illustrative ~3,000)"
+    output_range: "live 2026-12-04 rung gaps 64.0-142.9 Elo within +/-32 rungs of typical (22.6-337.3 overall across 3,360 gaps, 100% strictly monotonic; illustrative 200-280); health_elo 2,207.45 (illustrative ~3,000)"
     expression: "gap_{r,k} = 400*log10(s'/(1-s')), s' = (S + prior_games*0.5)/(N + prior_games); L_{r,k+1} = L_{r,k} + gap; A_{r+1} = panel_base search of typical r+1 on ladder r; health_elo = gap(health x1.2)/log10(1.2)"
-    notes: "Power Rankings Formulas C; export tool, once per data version; fails when an adjacent-rung share is above 0.99. Live 2026-12-03 k_max=416 calibration (data_version bbb503143e78d83c, rung_div = 32, k_max = 416, 833 rungs/realm, calibration_fights = 800, calibration_probe_fights = 80): 4,160 rung gaps, 0 saturation errors, ladder spans R0 -32,582.4..45,551.2 through R4 59,744.2..122,739.27 (0/1,769 cast clips)."
+    notes: "Power Rankings Formulas C; export tool, once per data version; fails when an adjacent-rung share is above 0.99. Live 2026-12-04 asymmetric k_min=-256/k_max=416 calibration (data_version e98314b110fe8c6c, rung_div = 32, k_min = -256, k_max = 416, 673 rungs/realm, calibration_fights = 800, calibration_probe_fights = 80): 3,360 rung gaps (100% strictly monotonic, 0 saturation errors), ladder spans R0 -27,139.9..45,689.9 through R4 64,336.5..122,758.906 (0/1,769 cast clips, thoi_khinh_hong +13,269.8 Elo headroom)."
     added: 2026-11-14
-    revised: "2026-12-03"
+    revised: "2026-12-04"
   - name: offset_update
     status: active
     source: design/gdd/power-rankings.md
@@ -836,9 +837,9 @@ formulas:
       - p_max
     output_range: "0.02-0.98"
     expression: "R_roll = R + health_elo*log10(max(v,v_c)); P(A) = clamp(E(R_roll_a,R_roll_b) + (kv_A-kv_B)*khi_van_per_point, p_min, p_max)"
-    notes: "Power Rankings Formulas F. One session-stream draw per fight; no fight runs. Revised 2026-12-01: live measured health_elo 2,089.448 (-831.5 floor at v_c=0.4, -629.0 / E=0.026 at v=0.5; illustrative ~3,000)."
+    notes: "Power Rankings Formulas F. One session-stream draw per fight; no fight runs. Revised 2026-12-04: live measured health_elo 2,207.449 (-878.4 floor at v_c=0.4, -664.5 / E=0.021 at v=0.5; illustrative ~3,000)."
     added: 2026-11-14
-    revised: "2026-12-01"
+    revised: "2026-12-04"
   - name: provisional_rating
     status: active
     source: design/gdd/power-rankings.md
@@ -848,11 +849,11 @@ formulas:
       - stage_mult
       - L_rk
       - rung_div
-    output_range: "live A_r to A_r + 3,108..3,914 (illustrative A_r to about A_r + 1,030)"
+    output_range: "live A_r to A_r + 2,945..3,858 (illustrative A_r to about A_r + 1,030)"
     expression: "R_prov = L_r(stage_mult[stage]^2), rung k = rung_div*log2(f), linear between rungs"
-    notes: "Power Rankings Formulas G. Revised 2026-12-01: live rung_div=32 stage-3 offsets +3,107.7..+3,913.7 across R0-R4 (illustrative ~1,030 at rung_div=4)."
+    notes: "Power Rankings Formulas G. Revised 2026-12-04: live rung_div=32 stage-3 offsets +3,858.0 / +3,826.4 / +3,603.3 / +3,104.1 / +2,944.9 across R0-R4 (e98314b110fe8c6c; illustrative ~1,030 at rung_div=4)."
     added: 2026-11-14
-    revised: "2026-12-01"
+    revised: "2026-12-04"
   # Superseded by design/gdd/combat-defence.md (2026-11-07): ward_payment, defence_resistance. Kept active until
   # the Combat revision (systems-index #43) replaces combat.md rule 22 and Formulas D, then set to deprecated.
   - name: ward_block
@@ -7161,19 +7162,29 @@ constants:
       - design/gdd/power-rankings.md
     value: 32
     unit: rungs per doubling of strength
-    notes: "Power Rankings Formulas B; 32 live (illustrative 4); 56.0-149.1 Elo a rung near typical (2026-12-01 calibration)."
+    notes: "Power Rankings Formulas B; 32 live (illustrative 4); 64.0-142.9 Elo a rung within +/-32 rungs of typical (2026-12-04 e98314b110fe8c6c calibration)."
     added: 2026-11-14
-    revised: "2026-12-01"
+    revised: "2026-12-04"
+  - name: rankings_k_min
+    status: active
+    source: design/gdd/power-rankings.md
+    referenced_by:
+      - design/gdd/power-rankings.md
+    value: -256
+    unit: rungs below typical
+    notes: "Power Rankings Formulas B; -256 live (x1/256 at rung_div 32; paired with k_max=416 for 673 rungs/realm in 2026-12-04 e98314b110fe8c6c asymmetric calibration, 100% strictly monotonic across all 3,360 gaps; illustrative -32)."
+    added: "2026-12-04"
+    revised: ""
   - name: rankings_k_max
     status: active
     source: design/gdd/power-rankings.md
     referenced_by:
       - design/gdd/power-rankings.md
     value: 416
-    unit: rungs either side of typical
-    notes: "Power Rankings Formulas B; 416 live (833 rungs/realm, x1/8,192 to x8,192 at rung_div 32; was 256 in 2026-12-01 and 192 in 2026-11-14; illustrative 32)."
+    unit: rungs above typical
+    notes: "Power Rankings Formulas B; 416 live (x8,192 at rung_div 32; paired with k_min=-256 for 673 rungs/realm in 2026-12-04 e98314b110fe8c6c asymmetric calibration, R4 ceiling 122,758.906 -> thoi_khinh_hong +13,269.8 Elo headroom; was 256 in 2026-12-01 and 192 in 2026-11-14; illustrative 32)."
     added: 2026-11-14
-    revised: "2026-12-03"
+    revised: "2026-12-04"
   - name: rankings_probe_fights
     status: active
     source: design/gdd/power-rankings.md

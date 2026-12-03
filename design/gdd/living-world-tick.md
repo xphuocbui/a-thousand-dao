@@ -119,6 +119,7 @@ A person's life state, owned by World DB, changes here only as **Alive → Dead*
 | **Spirit Beasts & Spirit Insects** (#19) | in / out | in: `beast_lifespan` (`[150, 260, 650, 1400, 3000]`), NPC beast cap `min(4, owner_r + 1)`, wild beast targets per region; out: pre-L67 player-beast skip, conserved `BeastKeeper.npc_season()` (`MoneyLedger.burn_many(..., "craft_fuel")` above `reserve_by_realm`), `npc_death()` beast release & dead-beast erasure, wild beast refill | Spirit Beasts (rules/upkeep); this GDD (tick order & refill) |
 | **Market & Spirit Stone Economy** (#20) | in / out | in: `S_abs == fire_season` `"open"` transition, `T−4..T−1` Great-Seat `s_spend` saving pause (`realm >= 2`), `T−2` `SeasonBatch` `"m"` mirror wave; out: `MarketAuctions.on_person_death` before `estate_at_death`/`settle_death` (cancelling `"announced"`/`"open"` lots & sweeping `"claim:*:<person_id>"`), never auto-resolving open player auctions in `WorldTicker.tick()` | Market (auction/death rules); this GDD (tick order & S10 hand-off) |
 | **NPC Relationships** (#46) | out / in | out: the S8b step, the season's deaths, rescues and betrayals; in: ties as weights for help and revenge | NPC Relationships |
+| **The Way** (#39, `dao.md`) | out / in | out: R2+ realm breakthroughs (`on_breakthrough`), stage triggers (`on_stage_up`), S8 NPC story ticks; in: `DaoWay.npc_roll_way()` (`0.5` chance on R2+ breakthrough while `ways_unlocked` empty), `try_awaken_scripted()` fallback for the 69 `story_dao_awaken_*` Cast Elders, and S11 pruning protection for `"npc_dao_way"`, `"dao_glimpse"`, and `"dao_capstone"` events | The Way (`dao.md`); this GDD (tick hooks & S11 retention) |
 | **Save / Load** | out | stubs and a pruned log | Save / Load |
 
 ## Formulas
@@ -334,6 +335,7 @@ A bulk run of *n* seasons (rule 18) costs `n · T_tick`; a century (400 seasons)
 | Codex & Karmic Carryover (#12) | rule 9 (the player's estate, unchanged); the closed-door ticks for a rebirth's 4 × `rebirth_years` seasons | Soft | Approved 2026-11-21 | `codex-karmic-carryover.md` lists this GDD back |
 | Cave Abode & Home Works (#47) | S6 (abode step) | Soft | Approved 2026-11-21 | `cave-abode.md` lists this GDD back |
 | Great Projects (#49) | S6 sparse monument step inside `Provinces.season` (`≤ 2.0 ms` within `T_map`) & `great_project_*` news events (`text_key`/`text_params`) | Soft | Approved (`great-projects.md`) | `great-projects.md` lists this GDD back |
+| The Way (#39) | R2+ NPC Way roll (`npc_roll_way()`, `npc_dao_chance = 0.5`) on breakthrough, `try_awaken_scripted()` fallback for 69 `story_dao_awaken_*` Cast Elders, and S11 pruning protection for Way WorldDB events | Soft | Approved (`dao.md`) | `dao.md` Rule 11 & Formulas D3 |
 | Save / Load | stubs and pruned events (rule 19) | Hard | Built | The save must load a stub |
 | Character Stats | `injury_recovery_frac_per_season` (rule 4) | Hard | Designed | The player's rule, applied to NPCs |
 
@@ -356,6 +358,7 @@ Back-links owed (not written; other files are being edited elsewhere): Sects (F1
 
 **Back-links written 2026-12-03** (approved `#49` GDD):
 - **Great Projects** (#49, `design/gdd/great-projects.md` Rules 8, 15, **Approved**): runs sparsely inside **S6** `Provinces.season` step 1 over `db.table("great_projects")` (`≤ 2.0 ms` budget within `T_map`, never scanning all `1,494` places), applying previous-season `works_due`/`npc_alloc` (`ADR-0008` D4 1-season lag), advancing `"building"` countdowns, rolling keyed War/Beast Tide setbacks (F6), invoking `ProvinceBuildings` dirty-cache hooks, and emitting localized `great_project_*` news lines (`text_key` + `text_params`, `ADR-0010`).
+- **The Way** (#39, `design/gdd/dao.md` Rule 11 & Formulas D3, **Approved 2026-12-03**): Core Formation+ (`realm_index >= 2`) ordinary NPCs roll `DaoWay.npc_roll_way()` (`0.5`) once per realm entered on breakthrough while `ways_unlocked` is empty; the `69` scripted Cast Elders awaken via `DaoWay.try_awaken_scripted()` on reaching `on_kd_late_or_na` / `on_na_breakthrough` if their `story_dao_awaken_*` Event Engine awakening has not yet fired; S11 yearly upkeep preserves `"npc_dao_way"`, `"dao_glimpse"`, and `"dao_capstone"` WorldDB records.
 
 ## Visual/Audio Requirements
 
@@ -403,6 +406,7 @@ A season must pass without a visible stall: the main thread finishes the tick wi
 | Market `#20` season-`T` `"open"` / end-of-`T` auto-resolve, `MarketAuctions.on_person_death`, `T−4..T−1` `s_spend` pause, `T−2` `SeasonBatch` `"m"` wave | market.md (Approved 2026-11-29; Rule 10 Ch. 2C; F8; OQ #3j) |
 | Talismans `#18` S7 NPC workshop `burn_craft` & `_end_life()` *Phù Bảo* death cleanup | talismans.md (Approved 2026-11-29; Rules 5d, 9) |
 | Artifact Refining `#16` crafting economy & estate item rules | artifact-refining.md (Approved 2026-11-29) |
+| The Way `#39` R2+ NPC Way roll on breakthrough, 69 `story_dao_awaken_*` scripted elder awakenings, S11 Way fact protection | dao.md (Approved 2026-12-03; Rule 11, Formulas D3, AC-DAO-12/14/25/34) |
 
 ## Acceptance Criteria
 
