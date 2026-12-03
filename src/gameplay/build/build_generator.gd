@@ -1717,6 +1717,7 @@ func allocate(c: Character, rng: RandomNumberGenerator, focus: Array, stats: Dic
 		if _NativeDaoDoAllocator.allocate(_gd, _tree, c, rng, focus, stats, budget_ms_override):
 			if bool(stats.get("budget_exceeded", false)):
 				alloc_timeout_count += 1
+			_allocate_masteries(c, _gd, _tree)
 			return
 	var cfg: Dictionary = _gd.world_gen().npc_builds
 	var scores: Dictionary = cfg.tree_kind_scores
@@ -1831,6 +1832,7 @@ func allocate(c: Character, rng: RandomNumberGenerator, focus: Array, stats: Dic
 				push.call(p_id, score_node.call(p_id, pnd))
 			parked.clear()
 		see.call(best)
+	_allocate_masteries(c, _gd, _tree)
 
 
 func _train_skills(c: Character, rng: RandomNumberGenerator, arch_id: String) -> void:
@@ -2386,7 +2388,19 @@ func on_stage_up(
 	var has_diag: bool = diag_v is Dictionary and not (diag_v as Dictionary).is_empty()
 	var track_diag: bool = _gd != null and _gd.registry != null and _gd.registry.has_file(Diagrams.FILE) \
 			and (bool(Diagrams.cfg(_gd).get("npc_use", false)) or has_diag)
-	var track_mastery: bool = DaoDoMastery.npc_use(_gd)
+	var track_mastery: bool = false
+	if DaoDoMastery.npc_use(_gd):
+		var m_curve: Array = DaoDoMastery.npc_budget_by_realm(_gd)
+		if not m_curve.is_empty():
+			var rec_r: int = int(rec.get("realm_index", 0))
+			var peak_lv: int = maxi(1, int(rec.get("level_peak", int(rec.get("level", 1)))))
+			var peak_r: int = Ladder.realm_of_level(_gd, peak_lv) if (_gd != null and _gd.registry != null and _gd.registry.has_file("cultivation_realms")) else rec_r
+			var eff_r: int = clampi(maxi(rec_r, peak_r), 0, m_curve.size() - 1)
+			var m_cap: int = maxi(0, int(m_curve[eff_r]))
+			if m_cap > 0:
+				var m_v: Variant = rec.get("dao_do_masteries", null)
+				var cur_m: int = (m_v as Dictionary).size() if m_v is Dictionary else 0
+				track_mastery = cur_m < m_cap
 	# In-place native fast path: zero Character.from_dict(), zero deep copies of unchanged fields, zero _db.put().
 	if not track_diag and not track_mastery and not force_gdscript_allocator and _tree != null \
 			and rec.has("linh_can") and rec.has("tree_nodes") and rec.has("capabilities") \

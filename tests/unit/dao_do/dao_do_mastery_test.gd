@@ -6,7 +6,7 @@ extends DaoTestSuite
 ## - cluster_amp_pct + plain & scoped option mods: exact 3-path StatSheet parity + FighterCompiler compile & swap baseline
 ## - Save compatibility under SAVE_VERSION = 3 (omitted when empty, round-trip when populated, validate_dict rejections)
 ## - End-to-end GameSession.tree_mastery_apply, ended-life & modal guards, GameQuery VI/EN L10n & pure-peek invariance,
-##   RatingService.build_sig sensitivity/bit-identity, and cast_ratings.json 1,769/1,769 digest validity under npc_use: false.
+##   RatingService.build_sig sensitivity/bit-identity, NPC Mastery allocation, and cast_ratings.json 1,769/1,769 digest validity under npc_use: true.
 
 const PARITY_EPS := 1e-9
 
@@ -59,7 +59,7 @@ func test_all_863_clusters_classify_to_19_valid_groups_and_43_keystones_empty() 
 	assert_eq(int(raw.get("schema_version", 0)), 1, "schema_version == 1")
 	assert_eq(DaoDoMastery.budget_by_realm(gd), [0, 1, 2, 4, 8], "budget_by_realm == [0, 1, 2, 4, 8]")
 	assert_false(DaoDoMastery.allow_reallocate(gd), "allow_reallocate defaults to false")
-	assert_false(DaoDoMastery.npc_use(gd), "npc_use defaults to false")
+	assert_true(DaoDoMastery.npc_use(gd), "npc_use ships enabled (true)")
 	assert_eq(DaoDoMastery.npc_budget_by_realm(gd), [0, 0, 1, 2, 3], "npc_budget_by_realm == [0, 0, 1, 2, 3]")
 
 	# Verify exact 19 groups x 5 options = 95 unique choices, all stats backed by character_stat_labels.json.
@@ -706,21 +706,100 @@ func test_session_apply_ended_guard_query_l10n_pure_peek_and_ratings() -> void:
 	var sig_m2: String = rs.build_sig(p_rec)
 	assert_true(sig_m2 != sig_m1, "build_sig changes when mastery_id changes")
 
-	# cast_ratings.json 1,769/1,769 digest validity under shipped npc_use: false.
+	# cast_ratings.json 1,769/1,769 digest validity under shipped npc_use: true.
 	var shipped := GameData.load_from("res://assets/data")
-	assert_false(DaoDoMastery.npc_use(shipped), "shipped dao_do_masteries.json has npc_use: false")
-	assert_false(RatingService.cast_asset_files(shipped).has(DaoDoMastery.DATA_FILE), "cast_asset_files excludes dao_do_masteries while npc_use == false")
+	assert_true(DaoDoMastery.npc_use(shipped), "shipped dao_do_masteries.json has npc_use: true")
+	assert_true(RatingService.cast_asset_files(shipped).has(DaoDoMastery.DATA_FILE), "cast_asset_files includes dao_do_masteries while npc_use == true")
 	var pre: Dictionary = shipped.file(RatingService.CAST_RATINGS_FILE)
-	assert_eq(str(pre.get("asset_digest", "")), RatingService.cast_asset_digest(shipped), "cast_ratings.json asset_digest matches shipped data under npc_use: false")
+	assert_eq(str(pre.get("asset_digest", "")), RatingService.cast_asset_digest(shipped), "cast_ratings.json asset_digest matches shipped data under npc_use: true")
 	assert_eq(int(pre.get("count", 0)), 1769, "cast_ratings.json count == 1,769")
 	assert_eq((pre.get("entries", {}) as Dictionary).size(), 1769, "cast_ratings.json has 1,769/1,769 entries")
 
-	# Verify flipping npc_use -> true dynamically includes dao_do_masteries in cast_asset_digest.
-	var files_on: Dictionary = shipped.registry.files().duplicate()
-	var m_on: Dictionary = (shipped.dao_do_masteries()).duplicate(true)
-	m_on["npc_use"] = true
-	files_on[DaoDoMastery.DATA_FILE] = m_on
-	var gd_on := GameData.new()
-	gd_on.setup(DataRegistry.from_files(files_on))
-	assert_true(RatingService.cast_asset_files(gd_on).has(DaoDoMastery.DATA_FILE), "cast_asset_files includes dao_do_masteries when npc_use == true")
-	assert_true(RatingService.cast_asset_digest(gd_on) != RatingService.cast_asset_digest(shipped), "cast_asset_digest changes when npc_use flips to true")
+	# Verify toggling npc_use -> false in a cloned GameData excludes dao_do_masteries and changes cast_asset_digest.
+	var files_off: Dictionary = shipped.registry.files().duplicate()
+	var m_off: Dictionary = (shipped.dao_do_masteries()).duplicate(true)
+	m_off["npc_use"] = false
+	files_off[DaoDoMastery.DATA_FILE] = m_off
+	var gd_off := GameData.new()
+	gd_off.setup(DataRegistry.from_files(files_off))
+	assert_false(DaoDoMastery.npc_use(gd_off), "cloned GameData has npc_use == false")
+	assert_false(RatingService.cast_asset_files(gd_off).has(DaoDoMastery.DATA_FILE), "cast_asset_files excludes dao_do_masteries when npc_use == false")
+	assert_true(RatingService.cast_asset_digest(gd_off) != RatingService.cast_asset_digest(shipped), "cast_asset_digest changes when npc_use toggles to false")
+
+	# Verify deterministic NPC Cluster Mastery allocation under shipped npc_use: true:
+	# - Trúc Cơ (realm 1) NPC stays at 0 Masteries (generation + stage-up fast path).
+	# - Kết Đan (realm 2) NPC deterministically allocates > 0 valid Masteries (<= npc_budget_by_realm[peak_realm]),
+	#   and growing into Nguyên Anh (realm 3) unlocks its next Mastery slot cleanly.
+	var db_n1 := WorldDB.new()
+	var db_n2 := WorldDB.new()
+	var bg_n1 := BuildGenerator.new(shipped, t, db_n1)
+	var bg_n2 := BuildGenerator.new(shipped, t, db_n2)
+	var r_r1 := RandomNumberGenerator.new()
+	r_r1.seed = 4101
+	var pid_r1: String = bg_n1.create_person(r_r1, {
+		"realm_index": 1,
+		"stage": 2,
+		"archetype": "kiem_tu",
+		"linh_can": {"elements": {"kim": 75.0, "tho": 45.0}},
+		"tree_alloc_budget_ms": 0.0,
+	})
+	var rec_r1: Dictionary = db_n1.get_record("people", pid_r1)
+	assert_false(rec_r1.has("dao_do_masteries"), "Trúc Cơ (realm 1) NPC omits empty dao_do_masteries on creation")
+	rec_r1["stage"] = 3
+	var su_r1: Dictionary = bg_n1.on_stage_up(pid_r1, "npc_m_seed", 40, true, 0.0)
+	assert_true(bool(su_r1.ok), "Trúc Cơ stage-up succeeds on native fast path")
+	var rec_r1_after: Dictionary = db_n1.get_record("people", pid_r1)
+	assert_eq((rec_r1_after.get("dao_do_masteries", {}) as Dictionary).size(), 0, "Trúc Cơ NPC stays at 0 Masteries after stage-up")
+
+	var npc_r2_opts := {
+		"id": "npc_mastery_det_r2",
+		"realm_index": 2,
+		"stage": 0,
+		"archetype": "phap_tu",
+		"linh_can": {"elements": {"hoa": 80.0, "moc": 50.0}},
+		"tree_alloc_budget_ms": 0.0,
+	}
+	var r_a := RandomNumberGenerator.new()
+	var r_b := RandomNumberGenerator.new()
+	r_a.seed = 4202
+	r_b.seed = 4202
+	var pid_r2a: String = bg_n1.create_person(r_a, npc_r2_opts.duplicate(true))
+	var pid_r2b: String = bg_n2.create_person(r_b, npc_r2_opts.duplicate(true))
+	var c_r2a := Character.from_dict(db_n1.get_record("people", pid_r2a))
+	var c_r2b := Character.from_dict(db_n2.get_record("people", pid_r2b))
+	var npc_curve: Array = DaoDoMastery.npc_budget_by_realm(shipped)
+	var cap_r2: int = int(npc_curve[DaoDoMastery.peak_realm(c_r2a, shipped)])
+	assert_true(c_r2a.dao_do_masteries.size() > 0, "Kết Đan NPC allocates > 0 Masteries under shipped npc_use: true")
+	assert_true(c_r2a.dao_do_masteries.size() <= cap_r2, "Kết Đan NPC Masteries (%d) <= npc_budget_by_realm[2] (%d)" % [c_r2a.dao_do_masteries.size(), cap_r2])
+	assert_eq(c_r2a.dao_do_masteries, c_r2b.dao_do_masteries, "Kết Đan NPC Mastery allocation is deterministic across identical seeds")
+	for raw_ck in c_r2a.dao_do_masteries:
+		var m_cid: int = int(str(raw_ck))
+		var m_id: String = str(c_r2a.dao_do_masteries[raw_ck])
+		assert_true(DaoDoMastery.is_cluster_unlocked(c_r2a, t, m_cid), "NPC Mastery cluster #%d has >= 1 allocated notable" % m_cid)
+		assert_eq(DaoDoMastery.option_group(shipped, m_id), DaoDoMastery.cluster_group(t, m_cid), "NPC Mastery '%s' matches cluster #%d group" % [m_id, m_cid])
+
+	# Growing the Kết Đan NPC within realm 2 stays capped; advancing to Nguyên Anh (realm 3) unlocks slot #2.
+	var rec_r2a: Dictionary = db_n1.get_record("people", pid_r2a)
+	rec_r2a["stage"] = 1
+	var su_r2: Dictionary = bg_n1.on_stage_up(pid_r2a, "npc_m_seed", 44, true, 0.0)
+	assert_true(bool(su_r2.ok), "Kết Đan within-realm stage-up succeeds")
+	assert_eq((db_n1.get_record("people", pid_r2a).get("dao_do_masteries", {}) as Dictionary).size(), cap_r2,
+		"Kết Đan NPC remains capped at %d Mastery across within-realm stage-up" % cap_r2)
+
+	rec_r2a = db_n1.get_record("people", pid_r2a)
+	rec_r2a["realm_index"] = 3
+	rec_r2a["stage"] = 0
+	var su_r3: Dictionary = bg_n1.on_stage_up(pid_r2a, "npc_m_seed", 48, true, 0.0)
+	assert_true(bool(su_r3.ok), "Nguyên Anh stage-up allocates new Mastery slot when unspent budget opens")
+	var c_r3 := Character.from_dict(db_n1.get_record("people", pid_r2a))
+	var cap_r3: int = int(npc_curve[DaoDoMastery.peak_realm(c_r3, shipped)])
+	assert_eq(cap_r3, 2, "Nguyên Anh npc_budget_by_realm[3] == 2")
+	assert_eq(c_r3.dao_do_masteries.size(), cap_r3, "Growing Kết Đan NPC into Nguyên Anh fills 2nd Mastery slot")
+	var seen_r3_ids: Dictionary = {}
+	for raw_ck3 in c_r3.dao_do_masteries:
+		var m_cid3: int = int(str(raw_ck3))
+		var m_id3: String = str(c_r3.dao_do_masteries[raw_ck3])
+		assert_false(seen_r3_ids.has(m_id3), "NPC Mastery '%s' globally unique across clusters" % m_id3)
+		seen_r3_ids[m_id3] = true
+		assert_true(DaoDoMastery.is_cluster_unlocked(c_r3, t, m_cid3), "R3 NPC Mastery cluster #%d has >= 1 allocated notable" % m_cid3)
+		assert_eq(DaoDoMastery.option_group(shipped, m_id3), DaoDoMastery.cluster_group(t, m_cid3), "R3 NPC Mastery '%s' matches cluster #%d group" % [m_id3, m_cid3])

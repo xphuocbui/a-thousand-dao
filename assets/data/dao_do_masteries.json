@@ -16,7 +16,7 @@
     10000,
     40000
   ],
-  "npc_use": false,
+  "npc_use": true,
   "npc_budget_by_realm": [
     0,
     0,

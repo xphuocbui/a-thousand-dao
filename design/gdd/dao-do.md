@@ -337,11 +337,13 @@ their values and ranges are in Formulas.
       `StatSheet` paths (`build`, `build_numeric`, `build_combat`) inject Cluster Masteries before Phase 7 artifact
       control (`CombatPower.controlled()`) with O(1) empty fast-exit and exact parity, and `FighterCompiler` preserves
       them in both `compile()` and `build_swap_baseline()`.
-    - **NPC gating & `SAVE_VERSION = 3`:** `dao_do_masteries.json` ships with **`npc_use: false`** (with
-      `npc_budget_by_realm: [0, 0, 1, 2, 3]` ready behind the flag) to protect Hóa Thần ladder headroom and keep all
-      `1,769/1,769` `cast_ratings.json` entries and `RatingService.cast_asset_digest()` valid without recalibration.
+    - **NPC gating & `SAVE_VERSION = 3`:** `dao_do_masteries.json` ships with **`npc_use: true`**
+      (`npc_budget_by_realm: [0, 0, 1, 2, 3]`, automatic deterministic allocation via
+      `BuildGenerator._allocate_masteries` for Kết Đan+ NPCs and living cast, with `0` Masteries at Luyện Khí /
+      Trúc Cơ, `1,769/1,769` `cast_ratings.json` entries refreshed with `0` clips, and `RatingService.cast_asset_digest()`
+      hashing `dao_do_masteries`).
       Persistence is strictly additive under **`SAVE_VERSION = 3`** via `Character.dao_do_masteries`
-      (`str(cluster_id) -> mastery_id`), omitted from `to_dict()` when empty so legacy golden saves and NPC records
+      (`str(cluster_id) -> mastery_id`), omitted from `to_dict()` when empty so legacy golden saves and R0–R1 NPC records
       remain byte-identical; `RatingService.build_sig()` hashes `dao_do_masteries` only when non-empty.
 
 **What the player cannot do:** refund or respec; start at a start its root does not hold; open a capability notable
@@ -1245,7 +1247,7 @@ Drafted with qa-lead.
   `StatSheet.build`, `StatSheet.build_numeric`, and `StatSheet.build_combat` (and survive `FighterCompiler.compile`
   and `build_swap_baseline`). `Character.dao_do_masteries` is omitted from `to_dict()` when empty, round-trips under
   `SAVE_VERSION = 3` when populated, rejects malformed payloads in `validate_dict()`, and preserves `1,769/1,769`
-  `cast_ratings.json` digest validity under `npc_use: false`.
+  `cast_ratings.json` digest validity under `npc_use: true`.
 
 **Retired 2026-11-10** (generated map, hidden clusters, fills, variant sectors, topology generator; never reused): AC-KMD-08, AC-KMD-09, AC-KMD-10, AC-KMD-11, AC-KMD-12, AC-KMD-17, AC-KMD-19, AC-KMD-20, AC-KMD-21, AC-KMD-22, AC-KMD-23, AC-KMD-24, AC-KMD-25, AC-KMD-26, AC-KMD-27, AC-KMD-28, AC-KMD-29, AC-KMD-30, AC-KMD-31, AC-KMD-32, AC-KMD-33, AC-KMD-34, AC-KMD-35, AC-KMD-36, AC-KMD-37, AC-KMD-38, AC-KMD-39, AC-KMD-47, AC-KMD-48, AC-KMD-49, AC-KMD-53, AC-KMD-58, AC-KMD-61, AC-KMD-62, AC-KMD-63, AC-KMD-64, AC-KMD-65, AC-KMD-66, AC-KMD-67, AC-KMD-68, AC-KMD-69, AC-KMD-70, AC-KMD-71, AC-KMD-72, AC-KMD-73, AC-KMD-74, AC-KMD-75, AC-KMD-76, AC-KMD-77, AC-KMD-78, AC-KMD-79, AC-KMD-80, AC-KMD-81, AC-KMD-82, AC-KMD-83, AC-KMD-84, AC-KMD-85, AC-KMD-86, AC-KMD-87, AC-KMD-88, AC-KMD-89, AC-KMD-90, AC-KMD-91, AC-KMD-92, AC-KMD-93, AC-KMD-94, AC-KMD-95.
 
