@@ -187,8 +187,23 @@ var _prov_at: Dictionary = {}   # province id -> its inner point (tile), for the
 var _line_boxes: Dictionary = {}   # "bold" / "thin" / "prov" -> each line's bounding box in tiles (draw culling)
 var _prov_tint: ImageTexture = null   # the province map mode's colours (null: off)
 var _province_mode: String = MODE_TERRAIN
-var _prov_goods: Dictionary = {}      # province_id (int) -> {icon, good_id, class_id, name, kind}
-var _prov_goods_order: Array[int] = [] # pre-sorted province_ids (settlements & larger provinces first)
+var _prov_goods: Dictionary = {}      # province_id (int) -> {icon, good_id, class_id, name, kind, is_specialty, output_lt, region_name, class_label}
+var _prov_goods_order: Array[int] = [] # pre-sorted province_ids (settlements, specialties & larger provinces first)
+var _prov_goods_rev: int = 0          # incremented whenever _prov_goods changes to invalidate _pg_plan_cache
+var _pg_pid := PackedInt32Array()
+var _pg_tile := PackedVector2Array()
+var _pg_span := PackedFloat32Array()
+var _pg_settle := PackedByteArray()
+var _pg_spec := PackedByteArray()
+var _pg_tex: Array[Texture2D] = []
+var _pg_good_id := PackedStringArray()
+var _pg_icon := PackedStringArray()
+var _pg_plan_rev: int = -1
+var _pg_plan_sc: float = -1.0
+var _pg_plan_org := Vector2(INF, INF)
+var _pg_plan_size := Vector2(-1.0, -1.0)
+var _pg_plan_cache: Array[Dictionary] = []
+var _pg_plan_rebuilds: int = 0
 static var _good_icon_cache: Dictionary = {}   # res:// path -> Texture2D or null
 var _prov_ids := PackedByteArray()   # u16 per tile: the province id (greybox.province_ids_file)
 var _selected_province: int = 0      # currently selected province id (0 when none)
@@ -2536,14 +2551,14 @@ func set_province_colours(colours: Dictionary, mode: String = MODE_TERRAIN) -> v
 	if colours.is_empty() or _prov_ids.is_empty():
 		_prov_tint = null
 		_province_mode = MODE_TERRAIN
-		_prov_goods.clear()
-		_prov_goods_order.clear()
+		_clear_province_goods()
+		_hover_region = 0
 		queue_redraw()
 		return
 	_province_mode = mode
 	if mode != MODE_GOODS:
-		_prov_goods.clear()
-		_prov_goods_order.clear()
+		_clear_province_goods()
+	_hover_region = 0
 	var w: int = _grid_size.x
 	var h: int = _grid_size.y
 	var data := PackedByteArray()
@@ -2560,12 +2575,29 @@ func set_province_colours(colours: Dictionary, mode: String = MODE_TERRAIN) -> v
 	queue_redraw()
 
 
-## Sets per-province trade-good icon metadata for EU5/Victoria 3 [constant MODE_GOODS] map mode:
-## [param goods_by_province] maps province_id (int) -> {"icon", "good_id", "class_id", "name", "kind"}.
-## Passing an empty dictionary clears the goods icon layer.
-func set_province_goods(goods_by_province: Dictionary) -> void:
+func _clear_province_goods() -> void:
 	_prov_goods.clear()
 	_prov_goods_order.clear()
+	_pg_pid.clear()
+	_pg_tile.clear()
+	_pg_span.clear()
+	_pg_settle.clear()
+	_pg_spec.clear()
+	_pg_tex.clear()
+	_pg_good_id.clear()
+	_pg_icon.clear()
+	_pg_plan_cache.clear()
+	_pg_plan_rev = -1
+	_prov_goods_rev += 1
+
+
+## Sets per-province trade-good icon metadata for EU5/Victoria 3 [constant MODE_GOODS] map mode:
+## [param goods_by_province] maps province_id (int) -> {"icon", "good_id", "class_id", "name", "kind",
+## "is_specialty", "output_lt", "region_name", "class_label"}. Pre-resolves flat parallel arrays for
+## zero-allocation stationary redraws. Passing an empty dictionary clears the goods icon layer.
+func set_province_goods(goods_by_province: Dictionary) -> void:
+	_clear_province_goods()
+	_hover_region = 0
 	if goods_by_province.is_empty():
 		queue_redraw()
 		return
@@ -2587,14 +2619,24 @@ func set_province_goods(goods_by_province: Dictionary) -> void:
 			"class_id": cls_s,
 			"name": str(d.get("name", "")),
 			"kind": str(d.get("kind", _prov_kind_by_id.get(pid, ""))),
+			"is_specialty": bool(d.get("is_specialty", false)),
+			"output_lt": float(d.get("output_lt", 0.0)),
+			"region_name": str(d.get("region_name", "")),
+			"class_label": str(d.get("class_label", "")),
 		}
 		_prov_goods_order.append(pid)
-	# Settlement provinces & larger provinces draw first so decluttering reveals capitals first at far zoom.
+	# Settlement provinces, regional specialties, and larger provinces draw first so decluttering reveals key hubs at far zoom.
 	_prov_goods_order.sort_custom(func(a: int, b: int) -> bool:
-		var sa: bool = str((_prov_goods[a] as Dictionary).get("kind", "")) == "settlement"
-		var sb: bool = str((_prov_goods[b] as Dictionary).get("kind", "")) == "settlement"
+		var da: Dictionary = _prov_goods[a] as Dictionary
+		var db: Dictionary = _prov_goods[b] as Dictionary
+		var sa: bool = str(da.get("kind", "")) == "settlement"
+		var sb: bool = str(db.get("kind", "")) == "settlement"
 		if sa != sb:
 			return sa
+		var spa: bool = bool(da.get("is_specialty", false))
+		var spb: bool = bool(db.get("is_specialty", false))
+		if spa != spb:
+			return spa
 		var ba: Rect2i = _prov_bounds.get(a, Rect2i(0, 0, 1, 1))
 		var bb: Rect2i = _prov_bounds.get(b, Rect2i(0, 0, 1, 1))
 		var area_a: int = ba.size.x * ba.size.y
@@ -2603,12 +2645,48 @@ func set_province_goods(goods_by_province: Dictionary) -> void:
 			return area_a > area_b
 		return a < b
 	)
+	# Pre-resolve flat parallel arrays once per set_province_goods() call (eliminates per-frame Dictionary/texture lookups).
+	for pid in _prov_goods_order:
+		var entry: Dictionary = _prov_goods[pid] as Dictionary
+		var at_tile := Vector2(-1.0, -1.0)
+		if _prov_at.has(pid):
+			at_tile = _prov_at[pid] as Vector2
+		elif _prov_bounds.has(pid):
+			var b0: Rect2i = _prov_bounds[pid] as Rect2i
+			at_tile = Vector2(float(b0.position.x) + float(b0.size.x) * 0.5, float(b0.position.y) + float(b0.size.y) * 0.5)
+		if at_tile.x < 0.0:
+			continue
+		var icon_s: String = str(entry.get("icon", ""))
+		var tex: Texture2D = good_icon_texture(icon_s)
+		if tex == null:
+			var cls_s: String = str(entry.get("class_id", ""))
+			if cls_s != "":
+				tex = good_icon_texture("res://assets/icons/trade_goods/class_%s.png" % cls_s)
+		if tex == null:
+			continue
+		var span_tiles: float = 0.0
+		if _prov_bounds.has(pid):
+			var pb: Rect2i = _prov_bounds[pid] as Rect2i
+			span_tiles = minf(float(pb.size.x), float(pb.size.y))
+		_pg_pid.append(pid)
+		_pg_tile.append(at_tile)
+		_pg_span.append(span_tiles)
+		_pg_settle.append(1 if str(entry.get("kind", "")) == "settlement" else 0)
+		_pg_spec.append(1 if bool(entry.get("is_specialty", false)) else 0)
+		_pg_tex.append(tex)
+		_pg_good_id.append(str(entry.get("good_id", "")))
+		_pg_icon.append(icon_s)
 	queue_redraw()
 
 
 ## Shallow copy of active per-province goods icon entries (for tests and inspection).
 func province_goods() -> Dictionary:
 	return _prov_goods.duplicate()
+
+
+## Total number of times the cached goods icon draw plan was rebuilt (diagnostic for cache invariance tests).
+func goods_plan_rebuild_count() -> int:
+	return _pg_plan_rebuilds
 
 
 ## Resolves a backgroundless trade-good PNG texture via ResourceLoader with an unimported-PNG Image.load_from_file fallback.
@@ -2633,35 +2711,31 @@ static func good_icon_texture(path: String) -> Texture2D:
 	return tex
 
 
-## Computes the decluttered screen-space draw plan for trade-good cutout icons in [constant MODE_GOODS].
+## Returns the cached decluttered screen-space draw plan for trade-good cutout icons in [constant MODE_GOODS].
+## Stationary redraws hit the cache directly with zero spatial-hash allocations and zero per-frame Dictionary copies.
 func goods_icon_draw_plan() -> Array[Dictionary]:
-	var plan: Array[Dictionary] = []
-	if _province_mode != MODE_GOODS or _prov_goods_order.is_empty():
-		return plan
+	if _province_mode != MODE_GOODS or _pg_pid.is_empty():
+		if not _pg_plan_cache.is_empty():
+			_pg_plan_cache.clear()
+			_pg_plan_rev = -1
+		return _pg_plan_cache
 	var sc: float = tile_scale()
 	var org: Vector2 = _origin()
+	if _pg_plan_rev == _prov_goods_rev and is_equal_approx(_pg_plan_sc, sc) and _pg_plan_org.is_equal_approx(org) and _pg_plan_size.is_equal_approx(size):
+		return _pg_plan_cache
+	var plan: Array[Dictionary] = []
+	var has_vp: bool = size.x > 0.0 and size.y > 0.0
 	var view_rect := Rect2(Vector2(-48.0, -48.0), size + Vector2(96.0, 96.0))
 	var cell_px: float = 40.0
-	var grid_taken: Dictionary = {}   # Vector2i -> Array[Rect2]
+	var grid_taken: Dictionary = {}   # int bucket key -> Array of Rect2
 	var base_px: float = clampf(sc * 3.4, 16.0, 36.0)
-	for pid in _prov_goods_order:
-		var entry: Dictionary = _prov_goods[pid] as Dictionary
-		var at_tile: Vector2 = Vector2(-1.0, -1.0)
-		if _prov_at.has(pid):
-			at_tile = _prov_at[pid] as Vector2
-		elif _prov_bounds.has(pid):
-			var b0: Rect2i = _prov_bounds[pid] as Rect2i
-			at_tile = Vector2(float(b0.position.x) + float(b0.size.x) * 0.5, float(b0.position.y) + float(b0.size.y) * 0.5)
-		if at_tile.x < 0.0:
+	var count: int = _pg_pid.size()
+	for i in count:
+		var center: Vector2 = org + _pg_tile[i] * sc
+		if has_vp and not view_rect.has_point(center):
 			continue
-		var center: Vector2 = org + at_tile * sc
-		if size.x > 0.0 and size.y > 0.0 and not view_rect.has_point(center):
-			continue
-		var is_settle: bool = str(entry.get("kind", "")) == "settlement"
-		var prov_span_px: float = 0.0
-		if _prov_bounds.has(pid):
-			var pb: Rect2i = _prov_bounds[pid] as Rect2i
-			prov_span_px = minf(float(pb.size.x), float(pb.size.y)) * sc
+		var is_settle: bool = _pg_settle[i] != 0
+		var prov_span_px: float = _pg_span[i] * sc
 		# Skip tiny wilderness provinces when zoomed far out; zooming in reveals every province smoothly.
 		if prov_span_px > 0.0:
 			var min_span: float = 10.0 if is_settle else (16.0 if sc < 6.0 else 11.0)
@@ -2674,7 +2748,7 @@ func goods_icon_draw_plan() -> Array[Dictionary]:
 			icon_px = minf(36.0, icon_px * 1.06)
 		var dst := Rect2(center - Vector2(icon_px, icon_px) * 0.5, Vector2(icon_px, icon_px))
 		var hit_box := dst.grow(3.0)
-		# Screen-space spatial-hash collision check to prevent icon pile-ups when zoomed out.
+		# Screen-space spatial-hash collision check (zero inner-loop Array copies).
 		var x0: int = int(floor(hit_box.position.x / cell_px))
 		var x1: int = int(floor(hit_box.end.x / cell_px))
 		var y0: int = int(floor(hit_box.position.y / cell_px))
@@ -2682,10 +2756,11 @@ func goods_icon_draw_plan() -> Array[Dictionary]:
 		var overlaps: bool = false
 		for gx in range(x0, x1 + 1):
 			for gy in range(y0, y1 + 1):
-				var bucket_k := Vector2i(gx, gy)
-				if not grid_taken.has(bucket_k):
+				var bk: int = (gx + 32768) * 65536 + (gy + 32768)
+				if not grid_taken.has(bk):
 					continue
-				for r_prev in Array(grid_taken[bucket_k]):
+				var bucket: Array = grid_taken[bk]
+				for r_prev in bucket:
 					if (r_prev as Rect2).intersects(hit_box):
 						overlaps = true
 						break
@@ -2695,36 +2770,88 @@ func goods_icon_draw_plan() -> Array[Dictionary]:
 				break
 		if overlaps:
 			continue
-		var tex: Texture2D = good_icon_texture(str(entry.get("icon", "")))
-		if tex == null:
-			var cls_s: String = str(entry.get("class_id", ""))
-			if cls_s != "":
-				tex = good_icon_texture("res://assets/icons/trade_goods/class_%s.png" % cls_s)
-		if tex == null:
-			continue
 		for gx in range(x0, x1 + 1):
 			for gy in range(y0, y1 + 1):
-				var bucket_k := Vector2i(gx, gy)
-				if not grid_taken.has(bucket_k):
-					grid_taken[bucket_k] = []
-				(grid_taken[bucket_k] as Array).append(hit_box)
+				var bk: int = (gx + 32768) * 65536 + (gy + 32768)
+				if not grid_taken.has(bk):
+					grid_taken[bk] = [hit_box]
+				else:
+					(grid_taken[bk] as Array).append(hit_box)
 		plan.append({
-			"province_id": pid,
+			"province_id": _pg_pid[i],
 			"rect": dst,
-			"tex": tex,
-			"good_id": str(entry.get("good_id", "")),
-			"icon": str(entry.get("icon", "")),
+			"tex": _pg_tex[i],
+			"good_id": _pg_good_id[i],
+			"icon": _pg_icon[i],
+			"is_specialty": _pg_spec[i] != 0,
 		})
-	return plan
+	_pg_plan_cache = plan
+	_pg_plan_rev = _prov_goods_rev
+	_pg_plan_sc = sc
+	_pg_plan_org = org
+	_pg_plan_size = size
+	_pg_plan_rebuilds += 1
+	return _pg_plan_cache
 
 
-## Stamps each province's backgroundless trade-good cutout icon with a subtle dark drop-shadow in [constant MODE_GOODS].
+## Builds the structured [TooltipLayer] content dictionary for hovering province [param prov] in [constant MODE_GOODS].
+func goods_hover_tooltip(prov: int) -> Dictionary:
+	if prov <= 0 or not _prov_goods.has(prov):
+		return {}
+	var g: Dictionary = _prov_goods[prov] as Dictionary
+	var prov_name: String = str(_prov_name_by_id.get(prov, ""))
+	if prov_name == "":
+		prov_name = _t("ui.economy.dossier.province_fallback", {"id": _loc().fmt.format_int(prov)})
+	var cls_id: String = str(g.get("class_id", ""))
+	var g_name: String = str(g.get("name", ""))
+	if g_name == "":
+		g_name = ProvinceWindow.good_name(cls_id) if cls_id != "" else str(g.get("good_id", ""))
+	var is_spec: bool = bool(g.get("is_specialty", false))
+	var fact_str: String = g_name + ((" · " + _t("ui.economy.dossier.specialty_badge")) if is_spec else "")
+	var cls_lbl: String = str(g.get("class_label", ""))
+	if cls_lbl == "" and cls_id != "":
+		cls_lbl = ProvinceWindow.good_name(cls_id)
+	var reg_name: String = str(g.get("region_name", ""))
+	if reg_name == "" and _prov_region.has(prov):
+		var rg_id: int = int(_prov_region[prov])
+		if _region_info.has(rg_id):
+			reg_name = str((_region_info[rg_id] as Dictionary).get("name", ""))
+	var summary_parts := PackedStringArray()
+	if cls_lbl != "":
+		summary_parts.append(cls_lbl)
+	if reg_name != "":
+		summary_parts.append(reg_name)
+	var out_lt: float = float(g.get("output_lt", 0.0))
+	var fmt: LocaleFormat = _loc().fmt
+	var out_fmt: String = fmt.format_int(int(round(out_lt))) if (absf(out_lt) >= 100.0 or absf(out_lt - round(out_lt)) < 0.05) else fmt.format_decimal(out_lt, 1)
+	var lines: Array[String] = [
+		_t("ui.map_view.goods_seasonal_output", {"v": out_fmt}),
+		_t("ui.map_view.click_open_province"),
+	]
+	return {
+		"id": "prov_goods_%d" % prov,
+		"title": prov_name,
+		"fact": fact_str,
+		"summary": " · ".join(summary_parts),
+		"lines": lines,
+	}
+
+
+## Stamps each province's backgroundless trade-good cutout icon with a subtle dark drop-shadow in [constant MODE_GOODS],
+## plus a crisp antique-gold/ivory specialty pip at the top-right corner when [code]is_specialty[/code] is true.
 func _draw_province_goods() -> void:
 	for item in goods_icon_draw_plan():
 		var tex: Texture2D = item["tex"] as Texture2D
 		var dst: Rect2 = item["rect"] as Rect2
 		draw_texture_rect(tex, Rect2(dst.position + Vector2(1.0, 1.5), dst.size), false, Color(0.06, 0.04, 0.02, 0.55))
 		draw_texture_rect(tex, dst, false, Color(1.0, 1.0, 1.0, 0.96))
+		if bool(item.get("is_specialty", false)):
+			var pip_c := Vector2(dst.end.x - 2.0, dst.position.y + 2.0)
+			var pip_r: float = clampf(dst.size.x * 0.20, 3.8, 5.8)
+			_diamond(pip_c + Vector2(0.6, 0.8), pip_r + 1.4, Color(0.08, 0.05, 0.02, 0.72))
+			_diamond(pip_c, pip_r + 1.0, Color(0.18, 0.11, 0.06, 0.96))
+			_diamond(pip_c, pip_r, Color("#E8C87A"))
+			_diamond(pip_c, pip_r * 0.52, Color("#FFF7DC"))
 
 
 ## The province's own piece of the painted map, for the province panel when none of its places has a painting
@@ -2939,8 +3066,9 @@ func _gui_input(event: InputEvent) -> void:
 			_relayout()
 		var p: Dictionary = _place_at(mm.position)
 		var id: String = str(p.get("id", ""))
-		var reg: int = 0 if id != "" or near_weight() >= 0.5 else _region_under(mm.position)
-		var prov: int = province_at(mm.position) if id == "" and near_weight() >= 0.5 else 0
+		var prov_mode_on: bool = _province_mode != MODE_TERRAIN
+		var reg: int = 0 if id != "" or near_weight() >= 0.5 or prov_mode_on else _region_under(mm.position)
+		var prov: int = province_at(mm.position) if id == "" and (near_weight() >= 0.5 or prov_mode_on) else 0
 		var prov_name: String = str(_prov_name_by_id.get(prov, ""))
 		if prov > 0:
 			reg = -prov   # a province hover counts as its own hover target (negative: never a region id)
@@ -2955,7 +3083,9 @@ func _gui_input(event: InputEvent) -> void:
 					TooltipLayer.set_tip(self, gp_tip)
 				else:
 					TooltipLayer.set_tip(self, str(p.get("name", "")))
-			elif prov_name != "":   # zoomed in, over open land: the province's name (and its region)
+			elif _province_mode == MODE_GOODS and prov > 0 and _prov_goods.has(prov):
+				TooltipLayer.set_tip(self, goods_hover_tooltip(prov))
+			elif prov_name != "":   # zoomed in (or province map mode), over open land: the province's name
 				TooltipLayer.set_tip(self, prov_name)
 			elif reg > 0 and _region_info.has(reg):   # hover a region while the tint is on: its name and holder
 				var info: Dictionary = _region_info[reg]

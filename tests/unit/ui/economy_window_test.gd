@@ -258,3 +258,219 @@ func test_map_view_goods_mode_icons_transparency_and_decluttering() -> void:
 	assert_true(mv.province_goods().is_empty(), "returning to terrain mode clears province_goods")
 	assert_true(mv.goods_icon_draw_plan().is_empty(), "draw plan empty when not in MODE_GOODS")
 	s.shutdown()
+
+
+func test_economy_window_textnorm_ime_safe_locale_format_and_empty_market_focus() -> void:
+	var w: EconomyWindow = auto_free(EconomyWindow.new())
+	add_child(w)
+	var sv: Dictionary = EconomyWindow.sample_view()
+	# Add a Vietnamese-diacritic good and a multi-region specialty + season-0 idle link test case.
+	var goods: Array = Array(sv["goods"])
+	goods.append({
+		"id": "huyen_hoang_thach", "name": "Huyền Hoàng Thạch", "kind": "ore", "good_class": "ore2", "element": "tho",
+		"rarity": 4, "unit_value": 180.0, "weight": 3.5,
+		"icon": "res://assets/icons/trade_goods/xich_dong.png",
+		"class_icon": "res://assets/icons/trade_goods/class_ore2.png",
+		"is_specialty": true, "producing_regions": 4, "qualifying_regions": 2,
+		"specialty_region_names": ["Trung Châu", "Bắc Minh"],
+		"world_output": 1420.0, "world_stock": 2350.0,
+		"avg_price_mult": 1.22, "local_price_mult": 1.18, "local_scarcity": 1.15, "local_stock": 42.5,
+		"local_unit_price": 212.4,
+		"min_market": {"market_id": "mk:1", "region_name": "Trung Châu", "price_mult": 1.05, "unit_price": 189.0},
+		"max_market": {"market_id": "mk:2", "region_name": "Bắc Minh", "price_mult": 1.42, "unit_price": 255.6},
+		"top_provinces": [], "market_prices": [], "used_in_crafts": [],
+	})
+	sv["goods"] = goods
+	w.show_view(sv, "", false)
+
+	# 1. TextNorm.fold() diacritic-insensitive search ("huyen hoang" matches "Huyền Hoàng Thạch")
+	w.set_search_text("huyen hoang")
+	assert_eq(w.visible_good_ids(), ["huyen_hoang_thach"], "TextNorm.fold() matches 'Huyền Hoàng Thạch' via 'huyen hoang'")
+	w.set_search_text("xich dong")
+	assert_eq(w.visible_good_ids(), ["xich_dong"], "TextNorm.fold() matches 'Xích Đồng' via 'xich dong'")
+	w.set_search_text("")
+
+	# 2. Vietnamese IME safety: text_changed must NOT detach or reparent _search
+	var search_le: LineEdit = w.find_child("EconomySearch", true, false) as LineEdit
+	assert_true(search_le != null and search_le.is_inside_tree(), "EconomySearch mounted in tree")
+	var parent_before: Node = search_le.get_parent()
+	var exit_count: Array[int] = [0]
+	search_le.tree_exited.connect(func(): exit_count[0] += 1)
+	search_le.text = "thien hoa"
+	search_le.text_changed.emit("thien hoa")
+	assert_eq(exit_count[0], 0, "IME safety: _on_search_changed must never detach _search from tree")
+	assert_eq(search_le.get_parent(), parent_before, "IME safety: _search keeps exact same parent across search updates")
+	assert_eq(w.visible_good_ids(), ["thien_hoa_tinh"], "in-place search filters ledger to Thiên Hỏa Tinh")
+
+	# Esc / cancel_inline clears active search before closing the window
+	assert_true(w.cancel_inline(), "cancel_inline consumes Esc to clear active search")
+	assert_eq(w.search_query(), "", "search cleared by cancel_inline")
+	assert_eq(w.visible_good_ids().size(), 5, "clearing search restores all 5 goods")
+	assert_false(w.cancel_inline(), "second cancel_inline returns false so WindowHost may close window")
+
+	# 3. Empty-market unattached province deep-link: select_focus("", "xich_dong")
+	w.set_tab("markets")
+	assert_eq(w.active_tab(), "markets")
+	w.select_focus("", "xich_dong")
+	assert_eq(w.active_tab(), "goods", "select_focus('', 'xich_dong') normalizes sub into target and opens Goods tab")
+	assert_eq(w.selected_good_id(), "xich_dong", "select_focus('', 'xich_dong') selects flagship good")
+
+	# 4. Selected row & active tab visual hierarchy (Art Bible §7.12)
+	var sel_row: Button = w.find_child("GoodRow_xich_dong", true, false) as Button
+	assert_true(sel_row != null, "selected row rendered")
+	var seal_bar: ColorRect = sel_row.get_node_or_null("SelectedSealBar") as ColorRect
+	assert_true(seal_bar != null and seal_bar.color.is_equal_approx(Illustrated.CINNABAR), "selected row has 4px Cinnabar left seal bar")
+	var sel_sb: StyleBoxFlat = sel_row.get_theme_stylebox(&"normal") as StyleBoxFlat
+	assert_true(sel_sb != null and sel_sb.bg_color.is_equal_approx(EconomyWindow.ROW_PAPER_SEL), "selected row uses #DFCCA0 recessed parchment fill")
+	assert_true(sel_sb.border_color.is_equal_approx(Illustrated.GILT), "selected row uses #5E4316 gilt border (no #C9A25A brass on parchment)")
+	var tab_goods: Button = w.find_child("Tab_goods", true, false) as Button
+	var tab_pressed_sb: StyleBoxFlat = tab_goods.get_theme_stylebox(&"pressed") as StyleBoxFlat
+	assert_true(tab_pressed_sb != null and tab_pressed_sb.bg_color.is_equal_approx(EconomyWindow.ROSEWOOD_ACTIVE), "active tab pressed fill stays lit ROSEWOOD_ACTIVE")
+	assert_true(tab_goods.get_theme_color(&"font_pressed_color").is_equal_approx(Color("#FFF4DB")), "active tab pressed text uses bright #FFF4DB")
+
+	# 5. Specialty major regions + specialty_region_names in dossier
+	w.select_good("huyen_hoang_thach")
+	var spec_reg_lbl: Label = w.find_child("SpecialtyRegionsLabel", true, false) as Label
+	assert_true(spec_reg_lbl != null and spec_reg_lbl.text.contains("Trung Châu") or (spec_reg_lbl != null and spec_reg_lbl.text.contains("ui.economy.dossier.specialty_regions")), "specialty region names rendered in dossier")
+
+	# 6. LocaleFormat formatting (EN vs VI separators)
+	var l10n_cfg: Dictionary = _small_gd().file("l10n_config")
+	var loc_en := Loc.new(l10n_cfg, TranslationDomain.new(), "res://assets/l10n/ui", "", _small_gd())
+	loc_en.set_locale("en")
+	w.loc = loc_en
+	assert_eq(w._fmt_lt(1420.0), "1,420", "EN LocaleFormat formats thousands with comma")
+	assert_eq(w._fmt_lt(13.2), "13.2", "EN LocaleFormat formats decimals with period")
+	assert_eq(w._fmt_mult(1.46), "1.46×", "EN LocaleFormat formats price mult with period")
+
+	var loc_vi := Loc.new(l10n_cfg, TranslationDomain.new(), "res://assets/l10n/ui", "", _small_gd())
+	loc_vi.set_locale("vi")
+	w.loc = loc_vi
+	assert_eq(w._fmt_lt(1420.0), "1.420", "VI LocaleFormat formats thousands with dot")
+	assert_eq(w._fmt_lt(13.2), "13,2", "VI LocaleFormat formats decimals with comma")
+	assert_eq(w._fmt_mult(1.46), "1,46×", "VI LocaleFormat formats price mult with comma")
+	w.loc = loc_en
+
+	# 7. Compact 720p mode: single-row SummaryStrip + MarketPricesTable hides Supply column
+	w.compact = false
+	w.show_view(sv, "good:xich_dong", false)
+	assert_true(w.find_child("ColSupplyHeader", true, false) != null, "desktop MarketPricesTable shows Supply column")
+	w.compact = true
+	w.show_view(sv, "good:xich_dong", false)
+	var strip: Control = w.find_child("SummaryStrip", true, false) as Control
+	assert_true(strip is HBoxContainer, "compact SummaryStrip collapses to a single-row HBoxContainer")
+	for tile_name in ["SummaryWorldOutput", "SummaryMarkets", "SummarySpecialties", "SummaryPlayerMarket"]:
+		var pill: Control = w.find_child(tile_name, true, false) as Control
+		assert_true(pill != null, "compact summary pill %s exists" % tile_name)
+		assert_true(pill.custom_minimum_size.y >= 36.0 and pill.custom_minimum_size.y <= 44.0, "compact pill height in 36..44px range")
+	assert_true(w.find_child("ColSupplyHeader", true, false) == null, "compact MarketPricesTable hides Supply column")
+
+	# 8. ClassPrice tooltip uses human-readable class name & season 0 idle link uses ui.economy.link_idle_turn0
+	var sv0: Dictionary = sv.duplicate(true)
+	sv0["season"] = 0
+	var mk0: Dictionary = (sv0["markets"] as Array)[0] as Dictionary
+	((mk0["links"] as Array)[0] as Dictionary)["flow_lt"] = 0.0
+	w.compact = false
+	w.show_view(sv0, "markets", false)
+	var cls_pill: Control = w.find_child("ClassPrice_herb1", true, false) as Control
+	assert_true(cls_pill != null, "ClassPrice_herb1 rendered")
+	var cls_tip: Dictionary = Dictionary(cls_pill.get_meta(TooltipLayer.META, {}))
+	assert_true(str(cls_tip.get("title", "")) != "HERB1", "ClassPrice tooltip uses human-readable class name instead of raw HERB1")
+	var lk_btn: Button = w.find_child("TradeLink_mk_1_mk_2", true, false) as Button
+	assert_true(lk_btn != null and not lk_btn.text.contains("0 LT"), "season 0 idle link avoids 'Balanced · 0 LT'")
+	_assert_no_builtin_tips(self, w)
+
+
+func test_map_view_goods_plan_cache_specialty_pip_and_far_zoom_hover_tooltip() -> void:
+	var gd := _small_gd()
+	var cfg: Dictionary = gd.file("ui_hud").get("greybox", {}).duplicate(true)
+	cfg["far_layer"] = ""
+	cfg["near_layer"] = ""
+	cfg["place_sprites"] = ""
+	cfg["near_hi"] = ""
+	cfg["terrain_shader"] = {}
+	var mv: MapView = auto_free(MapView.new())
+	mv.size = Vector2(1920, 1080)
+	mv.setup(ContinentGrid.from_continent(gd), cfg, 4.0)
+	mv.set_accessibility(true, false)
+	add_child(mv)
+
+	var s := _session()
+	var provs: Array = GameQuery.provinces(s)
+	var colours: Dictionary = {}
+	var goods_map: Dictionary = {}
+	var hue: Dictionary = MapView.goods_palette(false)
+	var spec_pid: int = 0
+	for r in provs:
+		var pid_i: int = int(r.id)
+		var st: Dictionary = Dictionary(r.get("stats", {}))
+		var g: String = str(st.get("main_good", ""))
+		for k in hue:
+			if g.begins_with(k):
+				colours[pid_i] = Color(hue[k], 0.85 if str(r.get("kind", "")) == "settlement" else 0.45)
+		var g_icon: String = str(st.get("main_good_icon", ""))
+		if g_icon != "":
+			var mark_spec: bool = spec_pid == 0 and str(r.get("kind", "")) == "settlement"
+			if mark_spec:
+				spec_pid = pid_i
+			goods_map[pid_i] = {
+				"icon": g_icon,
+				"good_id": str(st.get("main_good_item", "")),
+				"class_id": g,
+				"name": str(st.get("main_good_item_name", "")),
+				"kind": str(r.get("kind", "")),
+				"is_specialty": mark_spec,
+				"output_lt": 1420.0 if mark_spec else 120.0,
+				"region_name": "Trung Châu",
+				"class_label": ProvinceWindow.good_name(g) if g != "" else "",
+			}
+	assert_true(spec_pid > 0, "selected a real settlement province as specialty test target")
+
+	mv.set_province_colours(colours, MapView.MODE_GOODS)
+	mv.set_province_goods(goods_map)
+
+	# 1. Cached draw plan invariance: repeated stationary calls trigger ZERO extra rebuilds
+	var rebuilds_before: int = mv.goods_plan_rebuild_count()
+	var plan1: Array[Dictionary] = mv.goods_icon_draw_plan()
+	assert_eq(mv.goods_plan_rebuild_count(), rebuilds_before + 1, "first plan call builds cache once")
+	var plan2: Array[Dictionary] = mv.goods_icon_draw_plan()
+	var plan3: Array[Dictionary] = mv.goods_icon_draw_plan()
+	assert_eq(mv.goods_plan_rebuild_count(), rebuilds_before + 1, "stationary repeated calls hit cache with ZERO rebuilds")
+	assert_eq(plan1.size(), plan2.size(), "cached plan preserves identical item count")
+	assert_eq(plan2.size(), plan3.size(), "cached plan stable across calls")
+
+	# Verify specialty flag is preserved in cached draw plan
+	var found_spec_in_plan: bool = false
+	for item in plan1:
+		if int(item.get("province_id", 0)) == spec_pid:
+			found_spec_in_plan = bool(item.get("is_specialty", false))
+			break
+	assert_true(found_spec_in_plan, "specialty settlement province carries is_specialty=true in cached draw plan")
+
+	# Pan invalidates cache and triggers exactly one rebuild
+	mv._center += Vector2(2.0, 1.0)
+	mv.goods_icon_draw_plan()
+	assert_eq(mv.goods_plan_rebuild_count(), rebuilds_before + 2, "panning invalidates cache and rebuilds once")
+
+	# 2. Goods mode hover tooltip at FAR zoom (near_weight < 0.5)
+	mv.zoom_fit()
+	assert_true(mv.near_weight() < 0.5, "verified MapView is at far zoom")
+	var tip_direct: Dictionary = mv.goods_hover_tooltip(spec_pid)
+	assert_true(str(tip_direct.get("title", "")) != "", "goods hover tooltip has province title")
+	assert_true(str(tip_direct.get("fact", "")).contains("✦"), "specialty province hover fact shows specialty badge")
+	assert_true(str(tip_direct.get("summary", "")).contains("Trung Châu"), "hover summary includes region name")
+	var tip_lines: Array = Array(tip_direct.get("lines", []))
+	assert_eq(tip_lines.size(), 2, "hover tooltip carries seasonal output + click-to-open lines")
+
+	# Simulate mouse motion at far zoom over spec_pid's inner point
+	if mv._prov_at.has(spec_pid):
+		var at_tile: Vector2 = mv._prov_at[spec_pid] as Vector2
+		var local_pos: Vector2 = mv._origin() + at_tile * mv.tile_scale()
+		if mv.province_at(local_pos) == spec_pid:
+			var mm := InputEventMouseMotion.new()
+			mm.position = local_pos
+			mv._gui_input(mm)
+			var meta_tip: Variant = mv.get_meta(TooltipLayer.META, null)
+			assert_true(meta_tip is Dictionary, "far-zoom Goods mode hover registers structured Dictionary tip on MapView")
+			var td: Dictionary = meta_tip as Dictionary
+			assert_eq(str(td.get("id", "")), "prov_goods_%d" % spec_pid, "far-zoom hover resolves exact province goods tooltip")
+	s.shutdown()

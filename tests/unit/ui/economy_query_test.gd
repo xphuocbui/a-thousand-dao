@@ -60,27 +60,50 @@ func test_provinces_enriches_main_good_item_and_icon_preserving_legacy_keys() ->
 		assert_true(st.has("main_good_item") and st["main_good_item"] is String)
 		assert_true(st.has("main_good_item_name") and st["main_good_item_name"] is String)
 		assert_true(st.has("main_good_icon") and st["main_good_icon"] is String)
+		assert_true(st.has("main_good_is_specialty") and st["main_good_is_specialty"] is bool)
+		assert_true(st.has("main_good_output") and (st["main_good_output"] is float or st["main_good_output"] is int))
 		var item_id: String = str(st["main_good_item"])
 		var item_name: String = str(st["main_good_item_name"])
 		var icon_path: String = str(st["main_good_icon"])
+		var mg_cls: String = "" if st.get("main_good", null) == null else str(st["main_good"])
 		if item_id != "":
 			saw_named_item += 1
 			assert_eq(icon_path, "res://assets/icons/trade_goods/%s.png" % item_id, "named good icon path matches canonical convention")
 			assert_true(item_name != "", "named good has display name for %s" % item_id)
-		elif st.get("main_good", null) != null and str(st["main_good"]) != "":
-			assert_eq(icon_path, "res://assets/icons/trade_goods/class_%s.png" % str(st["main_good"]), "fallback uses class icon")
+			assert_true(float(st["main_good_output"]) > 0.0, "named main_good_item has positive main_good_output")
+			if mg_cls != "":
+				assert_eq(WorldEconomy.class_of(s.gd, item_id), mg_cls,
+					"B1: province %s main_good_item (%s) belongs to main_good class (%s)" % [str(p.get("id", "")), item_id, mg_cls])
+		elif mg_cls != "":
+			assert_eq(icon_path, "res://assets/icons/trade_goods/class_%s.png" % mg_cls, "fallback uses class icon")
 		else:
 			assert_eq(icon_path, "", "empty good uses empty icon path")
 	assert_true(saw_named_item > 100, "live world provinces populate named main_good_item (%d found)" % saw_named_item)
+	assert_true(s._read_cache.has("world_specialties"), "I3: provinces() caches world_specialties in s._read_cache")
+	assert_eq(int((s._read_cache["world_specialties"] as Dictionary).get("rev", -1)), s.state_revision)
 
-	# Deterministic tie-breaking by good_id ascending
+	# Deterministic tie-breaking by good_id ascending within main_good class
 	var live1: Dictionary = s.db.get_record(Provinces.TABLE, Provinces.rid(1))
 	assert_false(live1.is_empty())
+	live1["main_good"] = "ore1"
 	live1["production_value"] = {"tinh_thiet": 250.0, "han_ngoc": 250.0, "xich_dong": 120.0}
 	var pv1: Dictionary = GameQuery.province(s, 1)
 	assert_eq(str(pv1.stats.main_good_item), "han_ngoc", "tie broken deterministically by id ascending (han_ngoc < tinh_thiet)")
 	assert_eq(str(pv1.stats.main_good_item_name), str(s.gd.material("han_ngoc").get("name", "")))
 	assert_eq(str(pv1.stats.main_good_icon), "res://assets/icons/trade_goods/han_ngoc.png")
+	assert_near(float(pv1.stats.main_good_output), 250.0, 0.01)
+
+	# B1: When two smaller goods in main_good class sum higher than a single good in another class,
+	# main_good_item MUST stay within main_good class (never cross-class mismatch).
+	live1["main_good"] = "herb1"
+	live1["production_value"] = {"han_ngoc": 180.0, "ngung_khi_thao": 110.0, "thiet_tuyen_thao": 130.0}
+	live1["own_value"] = {"han_ngoc": 180.0, "ngung_khi_thao": 110.0, "thiet_tuyen_thao": 130.0}
+	var pv1_b1: Dictionary = GameQuery.province(s, 1)
+	assert_eq(str(pv1_b1.stats.main_good), "herb1")
+	assert_eq(WorldEconomy.class_of(s.gd, str(pv1_b1.stats.main_good_item)), "herb1",
+		"B1: main_good_item restricted to main_good class even when another class has a larger single good")
+	assert_eq(str(pv1_b1.stats.main_good_item), "thiet_tuyen_thao")
+	assert_near(float(pv1_b1.stats.main_good_output), 130.0, 0.01)
 	s.shutdown()
 
 
@@ -118,7 +141,13 @@ func test_province_returns_named_production_goods_own_goods_by_class_and_links()
 	# Named production_goods breakdown
 	var pgoods: Array = Array(st.get("production_goods", []))
 	assert_true(pgoods.size() >= 3, "settlement province has >= 3 production_goods")
-	assert_eq(str(pgoods[0].id), str(st.main_good_item), "production_goods[0] matches main_good_item")
+	var by_cls_pre: Dictionary = Dictionary(st.get("goods_by_class", {}))
+	var mg_cls_s: String = str(st.get("main_good", ""))
+	if mg_cls_s != "" and by_cls_pre.has(mg_cls_s) and not Array(by_cls_pre[mg_cls_s]).is_empty():
+		assert_eq(str((Array(by_cls_pre[mg_cls_s])[0] as Dictionary).id), str(st.main_good_item),
+			"B1: goods_by_class[main_good][0] matches main_good_item")
+	else:
+		assert_eq(str(pgoods[0].id), str(st.main_good_item), "production_goods[0] matches main_good_item")
 	for i in pgoods.size():
 		var g: Dictionary = pgoods[i] as Dictionary
 		for req_k in ["id", "name", "good_class", "kind", "element", "rarity", "value", "own_value", "from_wilds", "unit_value", "units_est", "is_specialty", "icon", "class_icon"]:
@@ -210,8 +239,9 @@ func test_economy_view_returns_36_goods_consistent_totals_markets_and_classes() 
 		assert_false(seen_goods.has(gid), "unique good id: %s" % gid)
 		seen_goods[gid] = true
 		for gk in ["id", "name", "kind", "good_class", "element", "rarity", "unit_value", "weight", "icon", "class_icon",
-				"is_specialty", "producing_regions", "world_output", "world_stock", "avg_price_mult", "local_price_mult",
-				"local_scarcity", "local_stock", "local_unit_price", "min_market", "max_market", "top_provinces",
+				"is_specialty", "producing_regions", "qualifying_regions", "specialty_region_names", "world_output",
+				"world_stock", "avg_price_mult", "local_price_mult", "local_scarcity", "local_stock",
+				"local_unit_price", "price_breakdown", "min_market", "max_market", "top_provinces",
 				"market_prices", "used_in_crafts"]:
 			assert_true(g.has(gk), "good %s has key %s" % [gid, gk])
 		assert_eq(str(g.icon), "res://assets/icons/trade_goods/%s.png" % gid)
@@ -219,8 +249,26 @@ func test_economy_view_returns_36_goods_consistent_totals_markets_and_classes() 
 		assert_true(float(g.unit_value) >= 1.0)
 		assert_true(float(g.weight) >= 1.0)
 		assert_true(Array(g.used_in_crafts).size() >= 1, "good %s has crafting uses" % gid)
+		# B3: qualifying_regions matches TradeGoods Formula C exactly
+		var q_regs: int = int(g.qualifying_regions)
+		var p_regs: int = int(g.producing_regions)
+		var sp_names: Array = Array(g.specialty_region_names)
+		assert_true(q_regs <= p_regs, "B3: qualifying_regions (%d) <= producing_regions (%d) for %s" % [q_regs, p_regs, gid])
 		if bool(g.is_specialty):
 			spec_n += 1
+			assert_true(q_regs >= 1 and q_regs <= 3, "B3: specialty %s has qualifying_regions in [1, 3] (got %d)" % [gid, q_regs])
+			assert_eq(sp_names.size(), q_regs, "B3: specialty_region_names count matches qualifying_regions for %s" % gid)
+		else:
+			assert_true(sp_names.is_empty(), "B3: non-specialty %s has empty specialty_region_names" % gid)
+			assert_true(q_regs == 0 or q_regs > 3, "B3: non-specialty %s has qualifying_regions == 0 or > 3 (got %d)" % [gid, q_regs])
+		# M2: structured price_breakdown aligns with local pricing
+		var pb: Dictionary = Dictionary(g.price_breakdown)
+		for pbk in ["base_value", "class_price_mult", "scarcity_factor", "local_unit_price"]:
+			assert_true(pb.has(pbk), "M2: good %s price_breakdown has %s" % [gid, pbk])
+		assert_near(float(pb.base_value), float(g.unit_value), 1e-6)
+		assert_near(float(pb.scarcity_factor), float(g.local_scarcity), 1e-6)
+		assert_near(float(pb.local_unit_price), float(g.local_unit_price), 1e-6)
+		assert_true(float(pb.class_price_mult) > 0.0)
 		goods_out_sum += float(g.world_output)
 		goods_stk_sum += float(g.world_stock)
 		if i > 0:
@@ -292,8 +340,9 @@ func test_economy_view_returns_36_goods_consistent_totals_markets_and_classes() 
 				"markets sorted descending by total_output")
 		for ln_v in Array(m.links):
 			var ln: Dictionary = ln_v as Dictionary
-			for lk in ["other_market_id", "other_region_name", "flow_lt", "direction"]:
+			for lk in ["other_market_id", "other_region_name", "flow_lt", "direction", "is_array"]:
 				assert_true(ln.has(lk), "market link has %s" % lk)
+			assert_true(ln["is_array"] is bool, "market link is_array is bool")
 			assert_true(["export", "import", "balanced"].has(str(ln.direction)))
 	assert_eq(player_here_count, 1, "exactly one market marked is_player_here")
 	assert_true(any_m_specs or spec_n == 0, "specialties mapped onto owning markets")
@@ -410,4 +459,188 @@ func test_economy_view_reflects_season_tick_prices_and_links() -> void:
 			any_varied = true
 			break
 	assert_true(any_varied, "live economy_view reflects real market price and scarcity variation after season tick")
+
+	# B2: Verify WorldEconomy._flows() persists flow_ab / flow_ba on mk_links and economy_view reads them directly.
+	var mk_links_rec: Dictionary = s.db.get_record(WorldEconomy.TABLE, "mk_links")
+	var raw_links: Array = Array(mk_links_rec.get("links", []))
+	assert_false(raw_links.is_empty(), "mk_links has candidate links")
+	for rl_v in raw_links:
+		var rl: Dictionary = rl_v as Dictionary
+		assert_true(rl.has("flow_ab") and rl.has("flow_ba"), "B2: mk_links entry carries persisted flow_ab and flow_ba")
+	# Force a clear price gap on an open link so WorldEconomy._flows() executes a deterministic flow.
+	var open_ls: Array = WorldEconomy.links(s.gd, s.db)
+	assert_false(open_ls.is_empty(), "at least one open trade link exists")
+	var sample_l: Dictionary = open_ls[0] as Dictionary
+	var ma_rec: Dictionary = s.db.get_record(WorldEconomy.TABLE, str(sample_l.a))
+	var mb_rec: Dictionary = s.db.get_record(WorldEconomy.TABLE, str(sample_l.b))
+	var test_cid: String = "herb1"
+	var ca: Dictionary = ma_rec.classes[test_cid]
+	var cb: Dictionary = mb_rec.classes[test_cid]
+	ca["p"] = 0.65
+	ca["cover"] = 2.0
+	ca["stock_sh"] = maxf(float(ca.get("stock_sh", 0.0)), 5000.0)
+	var first_g: String = str(Dictionary(ca.get("pool", {})).keys()[0]) if not Dictionary(ca.get("pool", {})).is_empty() else "ngung_khi_thao"
+	ca.pool[first_g] = maxf(float(ca.pool.get(first_g, 0.0)), 5000.0)
+	cb["p"] = 2.40
+	cb["cover"] = 0.5
+	var pool_b_id: String = "pool:%s" % str(mb_rec.sect_id)
+	var pool_b_rec: Dictionary = s.db.get_record(MoneyLedger.TABLE, pool_b_id)
+	if not pool_b_rec.is_empty():
+		pool_b_rec["balance"] = maxf(float(pool_b_rec.get("balance", 0.0)), 50000.0)
+	WorldEconomy.season(s.gd, s.db)
+	var exec_ab: float = float(sample_l.get("flow_ab", 0.0))
+	var exec_ba: float = float(sample_l.get("flow_ba", 0.0))
+	assert_true(exec_ab > 0.0, "B2: WorldEconomy._flows() persisted positive flow_ab (%f)" % exec_ab)
+
+	var ev_after: Dictionary = GameQuery.economy_view(s)
+	var found_a_to_b: Dictionary = {}
+	var found_b_to_a: Dictionary = {}
+	for m_v in Array(ev_after.markets):
+		var m_d: Dictionary = m_v as Dictionary
+		if str(m_d.market_id) == str(sample_l.a):
+			for ln_v in Array(m_d.links):
+				if str((ln_v as Dictionary).other_market_id) == str(sample_l.b):
+					found_a_to_b = ln_v as Dictionary
+		elif str(m_d.market_id) == str(sample_l.b):
+			for ln_v in Array(m_d.links):
+				if str((ln_v as Dictionary).other_market_id) == str(sample_l.a):
+					found_b_to_a = ln_v as Dictionary
+	assert_false(found_a_to_b.is_empty(), "B2: economy_view includes link on market A")
+	assert_false(found_b_to_a.is_empty(), "B2: economy_view includes link on market B")
+	assert_near(float(found_a_to_b.flow_lt), snappedf(exec_ab + exec_ba, 0.1), 0.01, "B2: flow_lt matches persisted flow_ab + flow_ba")
+	assert_near(float(found_b_to_a.flow_lt), snappedf(exec_ab + exec_ba, 0.1), 0.01, "B2: reciprocal link flow_lt matches")
+	assert_eq(bool(found_a_to_b.is_array), bool(sample_l.get("array", false)), "B2: is_array matches mk_links entry")
+	if exec_ab > exec_ba * 1.1:
+		assert_eq(str(found_a_to_b.direction), "export", "B2: market A direction is export")
+		assert_eq(str(found_b_to_a.direction), "import", "B2: market B direction is import")
+	s.shutdown()
+
+
+func test_b4_practice_fight_guards_element_normalization_phu_bao_and_exclude_consumables() -> void:
+	# 1. Upfront null session guard
+	var null_res: Dictionary = GameQuery.practice_fight(null, "p_any")
+	assert_false(bool(null_res.get("ok", true)), "B4: null session returns ok=false")
+	assert_eq(str(null_res.get("reason", "")), "Session unavailable.")
+
+	# 2. Live mini session with slotted combat talismans (Hán-Việt elements + unknown template) & Phù Bảo
+	var gd: GameData = _small_gd()
+	var llm := LlmService.new(gd)
+	llm.enabled = false
+	var s := GameSession.new(gd, llm, TestFixtures.tree())
+	s.ratings_background = false
+	s.db = WorldDB.new()
+	var loc_id: String = s.db.add("places", {
+		"name": "Thanh Vân Cốc", "kind": "settlement", "type": "town",
+		"region_id": "", "tile": [12, 18], "density": 1.25, "danger": 1,
+		"temp_c": 21.5, "rain_mm": 1200,
+		"qi": {"part_biome": "temperate_forest", "land_density": 1.25, "shares": {"hoa": 40.0, "thuy": 30.0, "moc": 30.0}, "variants": {}},
+	})
+	var p := Character.new()
+	p.id = "p_b4_hero"
+	p.name = "Phù Tu"
+	p.gender = "male"
+	p.origin = "tan_tu"
+	p.location_id = loc_id
+	p.home_id = loc_id
+	p.realm_index = 1
+	p.stage = 0
+	p.level = 1
+	p.level_peak = 1
+	p.linh_can = LinhCan.new()
+	p.linh_can.elements = {"hoa": 60.0, "thuy": 50.0}
+	for def in gd.thien_phu_defs():
+		p.thien_phu[str(def.id)] = 55
+	var start_id: int = s.tree.start_of_character(p)
+	if start_id >= 0:
+		p.tree_nodes = [start_id]
+	p.slotted_talismans = [
+		{"template": "hoa_cau", "tier": 1, "guard_spec": []},
+		{"template": "thanh_tam", "tier": 1, "guard_spec": []},
+		{"template": "nonexistent_talisman_xyz", "tier": 1, "guard_spec": []},
+	]
+	p.slotted_phu_bao = {"item_id": "it_b4_pb_p", "guard_spec": [], "blind_auto_arm": true}
+	s.player = p
+	s._fight_prep_talismans = {"phu_bao_armed": true}   # must NOT bleed when fight_prep omits or sets false!
+	s.db.put("people", p.to_dict())
+
+	var foe := Character.new()
+	foe.id = "p_b4_foe"
+	foe.name = "Đối Thủ"
+	foe.gender = "male"
+	foe.origin = "tan_tu"
+	foe.location_id = loc_id
+	foe.home_id = loc_id
+	foe.realm_index = 1
+	foe.stage = 0
+	foe.level = 1
+	foe.linh_can = LinhCan.new()
+	foe.linh_can.elements = {"kim": 55.0}
+	for def in gd.thien_phu_defs():
+		foe.thien_phu[str(def.id)] = 50
+	foe.slotted_phu_bao = {"item_id": "it_b4_pb_f", "guard_spec": [], "blind_auto_arm": true}
+	var foe_rec: Dictionary = foe.to_dict()
+	foe_rec["is_player"] = false
+	foe_rec["met_player"] = true
+	foe_rec["archetype"] = "tan_tu"
+	s.db.put("people", foe_rec)
+
+	s.db.put("items", {"id": "it_b4_hc", "owner_id": p.id, "kind": "talisman", "template": "hoa_cau", "tier": 1, "qty": 3, "is_phu_bao": false})
+	s.db.put("items", {"id": "it_b4_tt", "owner_id": p.id, "kind": "talisman", "template": "thanh_tam", "tier": 1, "qty": 2, "is_phu_bao": false})
+	s.db.put("items", {
+		"id": "it_b4_pb_p", "owner_id": p.id, "kind": "talisman", "is_phu_bao": true,
+		"name": "Hỏa Phượng Phù Bảo", "tier": 2, "charges": 2, "max_charges": 3,
+		"sealed_art_id": "cut", "sealed_element": "hoa", "blind_auto_arm": true,
+	})
+	s.db.put("items", {
+		"id": "it_b4_pb_f", "owner_id": foe.id, "kind": "talisman", "is_phu_bao": true,
+		"name": "Kim Kiếm Phù Bảo", "tier": 2, "charges": 2, "max_charges": 3,
+		"sealed_art_id": "cut", "sealed_element": "kim", "blind_auto_arm": true,
+	})
+	s._wire()
+
+	# 2a. Foreseen with empty fight_prep: unknown template skipped, elements normalized, both sides unarmed
+	var r0: Dictionary = GameQuery.practice_fight(s, foe.id, {})
+	assert_true(bool(r0.get("ok", false)))
+	var sc0: Array = Array(r0.a.get("slotted_combat", []))
+	assert_eq(sc0.size(), 2, "B4: unknown template skipped cleanly")
+	var el_by_tpl := {}
+	for e_v in sc0:
+		var e: Dictionary = e_v as Dictionary
+		el_by_tpl[str(e.template)] = str(e.element)
+	assert_eq(str(el_by_tpl.get("hoa_cau", "")), "fire", "B4: hoa mapped to English fire")
+	assert_eq(str(el_by_tpl.get("thanh_tam", "")), "water", "B4: thuy mapped to English water")
+	assert_false(bool(r0.a.slotted_phu_bao.get("armed", true)), "B4: player unarmed when fight_prep omits phu_bao_armed (ignores _fight_prep_talismans)")
+	assert_eq(str(r0.a.slotted_phu_bao.get("sealed_element", "")), "fire", "B4: sealed_element hoa normalized to fire")
+	assert_false(bool(r0.b.slotted_phu_bao.get("armed", true)), "B4: foe unarmed under FighterCompiler's {} foreseen prep")
+	assert_eq(str(r0.b.slotted_phu_bao.get("sealed_element", "")), "metal", "B4: foe sealed_element kim normalized to metal")
+
+	# 2b. Foreseen with phu_bao_armed=true arms player only
+	var r1: Dictionary = GameQuery.practice_fight(s, foe.id, {"phu_bao_armed": true})
+	assert_true(bool(r1.a.slotted_phu_bao.get("armed", false)), "B4: player armed when fight_prep.phu_bao_armed=true")
+	assert_false(bool(r1.b.slotted_phu_bao.get("armed", true)), "B4: foe stays unarmed")
+
+	# 2c. Blind situation honors c.slotted_phu_bao.blind_auto_arm override
+	var r2: Dictionary = GameQuery.practice_fight(s, foe.id, {"situation": "blind", "phu_bao_armed": false})
+	assert_true(bool(r2.a.slotted_phu_bao.get("armed", false)), "B4: blind situation auto-arms when blind_auto_arm=true")
+	p.slotted_phu_bao["blind_auto_arm"] = false
+	var r3: Dictionary = GameQuery.practice_fight(s, foe.id, {"situation": "blind", "phu_bao_armed": true})
+	assert_false(bool(r3.a.slotted_phu_bao.get("armed", true)), "B4: blind situation stays unarmed when c.slotted_phu_bao.blind_auto_arm=false")
+	p.slotted_phu_bao["blind_auto_arm"] = true
+
+	# 2d. exclude_consumables & for_ranking strip both slotted_combat and slotted_phu_bao
+	var r_ex: Dictionary = GameQuery.practice_fight(s, foe.id, {"exclude_consumables": true, "phu_bao_armed": true})
+	assert_true(Array(r_ex.a.get("slotted_combat", [])).is_empty(), "B4: exclude_consumables skips slotted_combat")
+	assert_true(Dictionary(r_ex.a.get("slotted_phu_bao", {})).is_empty(), "B4: exclude_consumables skips slotted_phu_bao")
+	var r_rk: Dictionary = GameQuery.practice_fight(s, foe.id, {"for_ranking": true, "phu_bao_armed": true})
+	assert_true(Array(r_rk.a.get("slotted_combat", [])).is_empty(), "B4: for_ranking skips slotted_combat")
+	assert_true(Dictionary(r_rk.a.get("slotted_phu_bao", {})).is_empty(), "B4: for_ranking skips slotted_phu_bao")
+
+	# 2e. Zero charges or non-phu_bao record omits slotted_phu_bao
+	s.db.get_record("items", "it_b4_pb_p")["charges"] = 0
+	var r_zero: Dictionary = GameQuery.practice_fight(s, foe.id, {"phu_bao_armed": true})
+	assert_true(Dictionary(r_zero.a.get("slotted_phu_bao", {})).is_empty(), "B4: 0-charge Phù Bảo omitted")
+	s.db.get_record("items", "it_b4_pb_p")["charges"] = 2
+	s.db.get_record("items", "it_b4_pb_p")["is_phu_bao"] = false
+	var r_nonpb: Dictionary = GameQuery.practice_fight(s, foe.id, {"phu_bao_armed": true})
+	assert_true(Dictionary(r_nonpb.a.get("slotted_phu_bao", {})).is_empty(), "B4: non-phu_bao item omitted")
 	s.shutdown()

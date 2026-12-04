@@ -421,3 +421,262 @@ func test_market_window_routes_raw_goods_to_cutout_icons_and_keeps_other_items_u
 	assert_true(econ_btn.theme_type_variation != &"CommitButton", "MarketWorldEconomyBtn is secondary (not CommitButton)")
 	econ_btn.pressed.emit()
 	assert_eq(opened, [["economy", "mk:lac_ha", ""]], "MarketWorldEconomyBtn opens EconomyWindow with market_id")
+
+
+func test_province_economy_sorts_descending_formats_lt_hit_targets_and_dedups_tips() -> void:
+	var v := _enriched_province_view(false)
+	var big_herb := {
+		"id": "ngung_khi_thao",
+		"name": "Ngưng Khí Thảo",
+		"good_class": "herb1",
+		"kind": "herb",
+		"element": "moc",
+		"rarity": 1,
+		"value": 1500.0,
+		"own_value": 1250.0,
+		"from_wilds": 250.0,
+		"unit_value": 1200.0,
+		"units_est": 20.0,
+		"is_specialty": true,
+		"icon": "res://assets/icons/trade_goods/ngung_khi_thao.png",
+		"class_icon": "res://assets/icons/trade_goods/class_herb1.png",
+	}
+	var ore_g: Dictionary = (v["stats"]["production_goods"] as Array)[1]
+	var beast_g := {
+		"id": "yeu_cot",
+		"name": "Yêu Cốt",
+		"good_class": "beast1",
+		"kind": "beast",
+		"element": "hoa",
+		"rarity": 2,
+		"value": 120.0,
+		"own_value": 120.0,
+		"from_wilds": 0.0,
+		"unit_value": 30.0,
+		"units_est": 4.0,
+		"is_specialty": false,
+		"icon": "res://assets/icons/trade_goods/yeu_cot.png",
+		"class_icon": "res://assets/icons/trade_goods/class_beast1.png",
+	}
+	# Insert intentionally out of order: ore1 (120), beast1 (120 tie), herb1 (1500 top)
+	v["stats"]["production"] = {"ore1": 120.0, "beast1": 120.0, "herb1": 1500.0}
+	v["stats"]["own_output"] = {"ore1": 120.0, "beast1": 120.0, "herb1": 1250.0}
+	v["stats"]["production_goods"] = [ore_g, beast_g, big_herb]
+	v["stats"]["own_goods"] = [ore_g, beast_g, big_herb]
+	v["stats"]["goods_by_class"] = {"ore1": [ore_g], "beast1": [beast_g], "herb1": [big_herb]}
+
+	for is_cmp in [false, true]:
+		var w := _make_province_window(v, is_cmp)
+		# R1 B1: Class cards sorted strictly descending by value, tie-broken by class id (herb1 -> beast1 -> ore1)
+		var card_order: Array[String] = []
+		var econ_box: VBoxContainer = w._section_boxes.get("economy") as VBoxContainer
+		for ch in econ_box.get_children():
+			if ch.name.begins_with("ClassProdCard_"):
+				card_order.append(ch.name.trim_prefix("ClassProdCard_"))
+		assert_eq(card_order, ["herb1", "beast1", "ore1"], "Economy class cards sort descending by value then class id (compact=%s)" % str(is_cmp))
+
+		# R2 #5: LocaleFormat + LT unit on class totals, row outputs, and tooltips
+		var herb_card: PanelContainer = w.body.find_child("ClassProdCard_herb1", true, false) as PanelContainer
+		var herb_hdr: HBoxContainer = herb_card.find_child("ClassHeader_herb1", true, false) as HBoxContainer
+		var hdr_val_lbl: Label = herb_hdr.get_child(herb_hdr.get_child_count() - 1) as Label
+		assert_eq(hdr_val_lbl.text, "1,500 LT", "class seasonal total uses LocaleFormat + LT")
+
+		var herb_item: PanelContainer = w.body.find_child("TradeGoodItem_ngung_khi_thao", true, false) as PanelContainer
+		var good_out: Label = herb_item.find_child("GoodOutput", true, false) as Label
+		assert_true(good_out.text.contains("1,500 LT"), "named good row displays LocaleFormat + LT (got %s)" % good_out.text)
+
+		# R1 M5: Tooltip registered ONLY on interactive Button, NOT on wrapper PanelContainer
+		assert_false(herb_item.has_meta(TooltipLayer.META), "TradeGoodItem wrapper omits duplicate TooltipLayer metadata")
+		var herb_btn: Button = w.body.find_child("TradeGoodRow_ngung_khi_thao", true, false) as Button
+		assert_true(herb_btn.has_meta(TooltipLayer.META), "TradeGoodRow button owns TooltipLayer metadata")
+		var tip_d: Dictionary = Dictionary(herb_btn.get_meta(TooltipLayer.META, {}))
+		assert_true(str(tip_d.get("fact", "")).contains("1,500 LT"), "good tooltip fact uses LocaleFormat + LT")
+		var tip_lines: String = "\n".join(Array(tip_d.get("lines", [])))
+		assert_true(tip_lines.contains("1,200 linh thạch"), "good tooltip unit value uses LocaleFormat")
+		assert_true(tip_lines.contains("1,250 LT") and tip_lines.contains("250 LT"), "good tooltip own/wilds use LocaleFormat + LT")
+
+		var main_tile: PanelContainer = w.header.find_child("Stat_main_good", true, false) as PanelContainer
+		var main_lines: String = "\n".join(Array(Dictionary(main_tile.get_meta(TooltipLayer.META, {})).get("lines", [])))
+		assert_true(main_lines.contains("1,500 LT"), "Stat_main_good tooltip output uses LocaleFormat + LT")
+
+		var sec_chip: PanelContainer = w.body.find_child("SecondaryGoodChip_tinh_thiet", true, false) as PanelContainer
+		var sec_btn: Button = w.body.find_child("SecondaryGoodBtn_tinh_thiet", true, false) as Button
+		assert_false(sec_chip.has_meta(TooltipLayer.META), "SecondaryGoodChip wrapper omits duplicate TooltipLayer metadata")
+		assert_true(sec_btn.has_meta(TooltipLayer.META), "SecondaryGoodBtn owns TooltipLayer metadata")
+
+		# R2 #10: >= 32 px hit targets & standardized bone focus ring on Economy buttons
+		var econ_btn: Button = w.body.find_child("OpenWorldEconomyBtn", true, false) as Button
+		assert_true(econ_btn.custom_minimum_size.y >= 32.0, "OpenWorldEconomyBtn height >= 32 px (compact=%s)" % str(is_cmp))
+		assert_true(herb_btn.custom_minimum_size.y >= 32.0, "TradeGoodRow height >= 32 px (compact=%s)" % str(is_cmp))
+		assert_true(sec_btn.custom_minimum_size.y >= 32.0, "SecondaryGoodBtn height >= 32 px (compact=%s)" % str(is_cmp))
+		var f_sb: StyleBoxTexture = herb_btn.get_theme_stylebox(&"focus") as StyleBoxTexture
+		assert_true(f_sb != null and f_sb.texture != null, "Economy row button sets StyleBoxTexture focus ring")
+		if f_sb != null and f_sb.texture != null:
+			var f_img: Image = f_sb.texture.get_image()
+			assert_eq(f_img.get_pixel(1, 1), Illustrated.BONE, "Economy row button uses standardized bone outer focus ring")
+			assert_eq(f_img.get_pixel(2, 2), RosewoodTheme.FOCUS_INNER, "Economy row button uses standardized ink inner focus ring")
+
+	# Wilderness own_output descending sort
+	var vw := _enriched_province_view(true)
+	vw["stats"]["own_output"] = {"herb1": 50.0, "beast1": 1250.0}
+	var ww := _make_province_window(vw, false)
+	var wild_order: Array[String] = []
+	var wild_econ: VBoxContainer = ww._section_boxes.get("economy") as VBoxContainer
+	for ch in wild_econ.get_children():
+		if ch.name.begins_with("ClassProdCard_"):
+			wild_order.append(ch.name.trim_prefix("ClassProdCard_"))
+	assert_eq(wild_order, ["beast1", "herb1"], "Wilderness own_output class cards sort descending")
+
+
+func test_market_window_breakdown_renders_ink_value_and_underlined_cinnabar_term() -> void:
+	var v: Dictionary = MarketWindow.sample_view("plain", false)
+	var w: MarketWindow = auto_free(MarketWindow.new())
+	w.cfg = game_data().file("ui_windows")
+	add_child(w)
+	w.show_view(v, "buy", false)
+	w.select_item("mat_1", "buy")
+	var bd_node: RichTextLabel = w.find_child("BuyUnitPriceBreakdown", true, false) as RichTextLabel
+	assert_true(bd_node != null, "BuyUnitPriceBreakdown renders as RichTextLabel")
+	assert_true(bd_node.bbcode_enabled, "BuyUnitPriceBreakdown enables BBCode")
+	assert_eq(bd_node.get_theme_color(&"default_color"), Illustrated.INK, "Unit price value text stays in #2B2118 ink")
+	var bb: String = bd_node.text.to_lower()
+	assert_true(bb.contains("[color=#84191b][u](breakdown)[/u][/color]"), "Breakdown term renders as underlined cinnabar (#84191B): %s" % bd_node.text)
+	assert_true(bd_node.get_parsed_text().contains("Unit Price:"), "parsed text keeps Unit Price prefix")
+	assert_true(bd_node.has_meta(TooltipLayer.META), "Breakdown RichTextLabel carries TooltipLayer metadata")
+	var econ_btn: Button = w.find_child("MarketWorldEconomyBtn", true, false) as Button
+	assert_true(econ_btn != null and econ_btn.text.begins_with("World Economy"), "MarketWorldEconomyBtn uses ui.economy.title_world")
+
+
+class _StubOtherWindow extends GameWindow:
+	func kind() -> String:
+		return "other"
+	func window_title(_v: Dictionary) -> String:
+		return "Other"
+	func _build() -> void:
+		section("s", "Other")
+		line("Other window body")
+
+
+func _send_click(vp: Viewport, pos: Vector2) -> void:
+	var mv := InputEventMouseMotion.new()
+	mv.position = pos
+	mv.global_position = pos
+	vp.push_input(mv)
+	await get_tree().process_frame
+	var dn := InputEventMouseButton.new()
+	dn.button_index = MOUSE_BUTTON_LEFT
+	dn.pressed = true
+	dn.position = pos
+	dn.global_position = pos
+	vp.push_input(dn)
+	await get_tree().process_frame
+	var up := InputEventMouseButton.new()
+	up.button_index = MOUSE_BUTTON_LEFT
+	up.pressed = false
+	up.position = pos
+	up.global_position = pos
+	vp.push_input(up)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+func test_province_works_wing_toggle_sits_outside_window_host_without_pushing_content() -> void:
+	# Mount inside a real 1600x900 SubViewport so headless Godot runs full Viewport GUI hit-testing & hover routing.
+	var svp: SubViewport = auto_free(SubViewport.new())
+	svp.size = Vector2i(1600, 900)
+	svp.handle_input_locally = true
+	svp.gui_disable_input = false
+	add_child(svp)
+	svp.notification(Viewport.NOTIFICATION_VP_MOUSE_ENTER)
+
+	var root_box := Control.new()
+	root_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	svp.add_child(root_box)
+
+	var host := WindowHost.new()
+	host.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	host.anchor_right = 0.33
+	host.offset_left = 16.0
+	host.offset_top = 80.0
+	host.offset_bottom = -132.0
+	var pw := ProvinceWindow.new()
+	var other := _StubOtherWindow.new()
+	host.register(pw)
+	host.register(other)
+	root_box.add_child(host)
+
+	var tips := TooltipLayer.new()
+	root_box.add_child(tips)
+
+	host.open_view("provinces", _enriched_province_view(false))
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	# 1) Eu4LayoutRow contains ONLY [ProvinceMainColumn, WorksWing]; WorksWingToggle is NOT inside it
+	#    and steals ZERO width from ProvinceMainColumn.
+	var eu4_row: HBoxContainer = pw.find_child("Eu4LayoutRow", true, false) as HBoxContainer
+	var left_col: VBoxContainer = pw.find_child("ProvinceMainColumn", true, false) as VBoxContainer
+	var toggle: Button = pw.find_child("WorksWingToggle", true, false) as Button
+	assert_true(eu4_row != null and left_col != null and toggle != null, "Eu4LayoutRow, ProvinceMainColumn, and WorksWingToggle exist")
+	assert_eq(eu4_row.get_child_count(), 2, "Eu4LayoutRow holds strictly [ProvinceMainColumn, WorksWing]")
+	assert_false(eu4_row.is_ancestor_of(toggle), "WorksWingToggle is NOT a child or descendant of Eu4LayoutRow")
+	assert_near(left_col.size.x, eu4_row.size.x, 1.5, "Closed ProvinceMainColumn fills 100%% of Eu4LayoutRow width (%.1f vs %.1f)" % [left_col.size.x, eu4_row.size.x])
+
+	# 2) Exterior placement when CLOSED: protrudes outside WindowHost's right border
+	assert_true(toggle.visible and toggle.is_visible_in_tree(), "WorksWingToggle is visible when ProvinceWindow is open")
+	assert_eq(toggle.text, "▶", "Closed exterior pull-tab shows right-pointing arrow")
+	var host_right_closed: float = host.global_position.x + host.size.x
+	assert_true(toggle.global_position.x >= host_right_closed - 4.0,
+		"Closed WorksWingToggle protrudes outside right border of WindowHost (tab_x=%.1f, host_right=%.1f)" % [toggle.global_position.x, host_right_closed])
+	assert_true(toggle.size.x >= 28.0 and toggle.size.x <= 32.0, "Exterior pull-tab width is 28-32 px (got %.1f)" % toggle.size.x)
+	assert_true(toggle.size.y >= 84.0 and toggle.size.y <= 104.0, "Exterior pull-tab height is 84-104 px (got %.1f)" % toggle.size.y)
+
+	# 3) Real mouse hover + TooltipLayer & real mouse click hit-testing at exterior screen center (closed -> open)
+	var click_closed: Vector2 = toggle.get_global_rect().get_center()
+	var hover_ev := InputEventMouseMotion.new()
+	hover_ev.position = click_closed
+	hover_ev.global_position = click_closed
+	svp.push_input(hover_ev)
+	await get_tree().process_frame
+	assert_eq(svp.gui_get_hovered_control(), toggle, "Exterior WorksWingToggle receives real Godot mouse hover outside WindowHost rect")
+	assert_true(toggle.has_meta(TooltipLayer.META), "Exterior WorksWingToggle carries TooltipLayer metadata")
+	var tip_hit: Dictionary = tips._hit(click_closed)
+	assert_eq(tip_hit.get("control", null), toggle, "TooltipLayer resolves exterior WorksWingToggle on hover")
+
+	assert_false(pw.is_works_wing_open(), "Works Wing starts closed")
+	await _send_click(svp, click_closed)
+	assert_true(pw.is_works_wing_open(), "Real mouse click on exterior WorksWingToggle opens Works Wing")
+	assert_eq(toggle.text, "◀", "Open exterior pull-tab switches to left-pointing arrow")
+
+	# 4) Exterior placement when OPEN: moves outside the expanded WindowHost right border
+	var host_right_open: float = host.global_position.x + host.size.x
+	assert_true(host_right_open > host_right_closed + 200.0, "WindowHost expanded cleanly for Works Wing")
+	assert_true(toggle.global_position.x >= host_right_open - 4.0,
+		"Open WorksWingToggle moves outside expanded right border of WindowHost (tab_x=%.1f, host_right=%.1f)" % [toggle.global_position.x, host_right_open])
+
+	# 5) Real mouse click on repositioned exterior tab closes Works Wing cleanly (open -> closed)
+	var click_open: Vector2 = toggle.get_global_rect().get_center()
+	await _send_click(svp, click_open)
+	assert_false(pw.is_works_wing_open(), "Second real mouse click on exterior WorksWingToggle closes Works Wing")
+	assert_eq(toggle.text, "▶", "Closed exterior pull-tab restores right-pointing arrow")
+
+	# 6) Switching WindowHost to another window hides WorksWingToggle immediately
+	host.open_view("other", {"ok": true})
+	assert_false(toggle.visible, "WorksWingToggle.visible becomes false when WindowHost switches to another window")
+
+	# Re-opening provinces shows WorksWingToggle again, and closing WindowHost hides it immediately
+	host.open_view("provinces", _enriched_province_view(false))
+	await get_tree().process_frame
+	assert_true(toggle.visible, "WorksWingToggle reappears when ProvinceWindow is active again")
+	host.close_panel()
+	assert_false(toggle.visible, "WorksWingToggle.visible becomes false when WindowHost closes")
+
+	# 7) Narrow viewport (< 900 px stacked wing) hides WorksWingToggle
+	var w_narrow: ProvinceWindow = auto_free(ProvinceWindow.new())
+	w_narrow.layout_w = 800.0
+	add_child(w_narrow)
+	w_narrow.show_view(_enriched_province_view(false), "", false)
+	await get_tree().process_frame
+	var narrow_toggle: Button = w_narrow.find_child("WorksWingToggle", true, false) as Button
+	assert_true(narrow_toggle != null and not narrow_toggle.visible, "Narrow stacked viewport (< 900 px) hides WorksWingToggle")

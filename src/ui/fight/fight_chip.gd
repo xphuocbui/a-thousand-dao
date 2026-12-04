@@ -17,6 +17,13 @@ const CB_BUFF_COL := Color("#2B7BBA")
 const CB_DEBUFF_COL := Color("#D55E00")
 const FOCUS_RING_OUTER := Color("#E8D9B5")
 const FOCUS_RING_INNER := Color("#1C120C")
+const ICON_SHADOW_COL := Color(0.06, 0.04, 0.02, 0.42)
+const ICON_SHADOW_OFFSETS: Array[Vector2] = [
+	Vector2(-1.0, 0.0),
+	Vector2(1.0, 0.0),
+	Vector2(0.0, -1.0),
+	Vector2(0.0, 1.0),
+]
 
 ## The painted icon, or null.
 var icon: Texture2D = null
@@ -46,21 +53,46 @@ func _init() -> void:
 	focus_exited.connect(queue_redraw)
 
 
-## Sizes the chip: `(base_px, base_px + 16)` when an icon and count are present, `(base_px, base_px)` for a
-## count-less icon, or a compact horizontal pill when un-iconed.
+## Sizes the chip: `(max(base_px, ts_x + 10), base_px + 16)` when an icon and count are present,
+## `(base_px, base_px)` for a count-less icon, or a compact horizontal pill when un-iconed.
 func fit_size(base_px: int = 32) -> void:
 	_base_px = base_px
-	if icon != null:
-		custom_minimum_size = Vector2(base_px, base_px + COUNT_BAND_H) if count != "" else Vector2(base_px, base_px)
-		return
 	var font: Font = get_theme_default_font()
+	if icon != null:
+		if count != "":
+			var txt: String = _display_count()
+			var ts_x: float = font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x if font != null else float(txt.length() * 7)
+			custom_minimum_size = Vector2(maxf(float(base_px), ts_x + 10.0), float(base_px + COUNT_BAND_H))
+		else:
+			custom_minimum_size = Vector2(float(base_px), float(base_px))
+		return
 	var label_txt: String = _pill_label()
 	var label_w: float = font.get_string_size(label_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x if font != null else float(label_txt.length() * 7)
 	var count_w: float = 0.0
 	if count != "":
-		count_w = (font.get_string_size(count, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x if font != null else float(count.length() * 7)) + 14.0
+		var ctxt: String = _display_count()
+		count_w = (font.get_string_size(ctxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x if font != null else float(ctxt.length() * 7)) + 14.0
 	var total_w: float = clampf(14.0 + label_w + count_w, float(base_px) * 2.0, 152.0)
 	custom_minimum_size = Vector2(total_w, maxf(32.0, float(base_px)))
+
+
+func _display_count() -> String:
+	if count == "":
+		return ""
+	if colourblind:
+		if polarity == "buff":
+			return "↑" + count
+		if polarity == "debuff":
+			return "↓" + count
+	return count
+
+
+func _polarity_accent_color() -> Color:
+	if polarity == "buff":
+		return CB_BUFF_COL if colourblind else BUFF_COL
+	if polarity == "debuff":
+		return CB_DEBUFF_COL if colourblind else DEBUFF_COL
+	return Color(0.0, 0.0, 0.0, 0.0)
 
 
 func _pill_label() -> String:
@@ -70,7 +102,7 @@ func _pill_label() -> String:
 	return s
 
 
-## Returns the unobstructed top destination rect for [member icon] (`_base_px x _base_px`, no inset).
+## Returns the unobstructed top destination rect for [member icon] (`_base_px x _base_px`, centered horizontally).
 func _icon_rect(r: Rect2) -> Rect2:
 	var side: float = minf(float(_base_px), minf(r.size.x, r.size.y))
 	return Rect2(Vector2((r.size.x - side) * 0.5, 0.0), Vector2(side, side))
@@ -79,8 +111,9 @@ func _icon_rect(r: Rect2) -> Rect2:
 ## Returns the destination rect for the below-icon count backing plate (y = `_base_px + 1`, height 15, centered).
 func _count_plate_rect(font: Font) -> Rect2:
 	var fs: int = 12
-	var ts_x: float = font.get_string_size(count, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x if font != null else float(count.length() * 7)
-	var chip_w: float = size.x if size.x > 0.0 else float(_base_px)
+	var txt: String = _display_count()
+	var ts_x: float = font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x if font != null else float(txt.length() * 7)
+	var chip_w: float = size.x if size.x > 0.0 else (custom_minimum_size.x if custom_minimum_size.x > 0.0 else float(_base_px))
 	var pw: float = clampf(ts_x + 8.0, 18.0, chip_w)
 	var ph: float = 15.0
 	var px: float = (chip_w - pw) * 0.5
@@ -92,8 +125,11 @@ func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	var font: Font = get_theme_default_font()
 	if icon != null:
-		# Draw icon cleanly unobstructed at the top (no circular border ring, no ↑/↓ arrow pip).
-		draw_texture_rect(icon, _icon_rect(r), false)
+		# Soft 1 px 4-way dark silhouette shadow for pale-icon contrast on light parchment (no box, no ring, no arrows).
+		var ir: Rect2 = _icon_rect(r)
+		for off in ICON_SHADOW_OFFSETS:
+			draw_texture_rect(icon, Rect2(ir.position + off, ir.size), false, ICON_SHADOW_COL)
+		draw_texture_rect(icon, ir, false)
 		if count != "":
 			_draw_count_plate_below(font)
 	else:
@@ -102,10 +138,10 @@ func _draw() -> void:
 		_draw_focus_ring(r)
 
 
-## Draws a crisp double focus ring (Art Bible §7.12: bone #E8D9B5 2 px outer + ink #1C120C 1 px inner).
+## Draws a crisp inset double focus ring (Art Bible §7.12: bone #E8D9B5 2 px outer + ink #1C120C 1 px inner).
 func _draw_focus_ring(r: Rect2) -> void:
-	draw_rect(r.grow(2.0), FOCUS_RING_OUTER, false, 2.0)
-	draw_rect(r.grow(0.5), FOCUS_RING_INNER, false, 1.0)
+	draw_rect(r, FOCUS_RING_OUTER, false, 2.0)
+	draw_rect(r.grow(-1.5), FOCUS_RING_INNER, false, 1.0)
 
 
 func _draw_fallback_pill(font: Font, r: Rect2) -> void:
@@ -120,18 +156,21 @@ func _draw_fallback_pill(font: Font, r: Rect2) -> void:
 	pill.set_border_width_all(2 if colourblind and polarity in ["buff", "debuff"] else 1)
 	pill.set_corner_radius_all(4)
 	draw_style_box(pill, r)
+	if font == null:
+		return
 	var x: float = 6.0
 	var cy: float = (size.y + font.get_ascent(12) - font.get_descent(12)) * 0.5
 	var right_reserve: float = 6.0
 	if count != "":
-		var cw: float = font.get_string_size(count, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		var ctxt: String = _display_count()
+		var cw: float = font.get_string_size(ctxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 		var pw: float = cw + 8.0
 		var ph: float = minf(size.y - 4.0, 17.0)
 		var pr := Rect2(Vector2(size.x - pw - 3.0, (size.y - ph) * 0.5), Vector2(pw, ph))
 		draw_rect(pr, PLATE_BG)
 		draw_rect(pr, PLATE_EDGE, false, 1.0)
 		var ty: float = pr.position.y + (ph + font.get_ascent(12) - font.get_descent(12)) * 0.5
-		draw_string(font, Vector2(pr.position.x + 4.0, ty), count, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, PLATE_TEXT)
+		draw_string(font, Vector2(pr.position.x + 4.0, ty), ctxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, PLATE_TEXT)
 		right_reserve = pw + 8.0
 	var avail_w: float = maxf(10.0, size.x - x - right_reserve)
 	draw_string(font, Vector2(x, cy), _pill_label(), HORIZONTAL_ALIGNMENT_LEFT, avail_w, 12, PLATE_TEXT)
@@ -148,9 +187,12 @@ func _draw_count_plate_below(font: Font) -> void:
 	var pr: Rect2 = _count_plate_rect(font)
 	draw_rect(pr, PLATE_BG)
 	draw_rect(pr, PLATE_EDGE, false, 1.0)
+	if polarity == "buff" or polarity == "debuff":
+		draw_rect(Rect2(pr.position, Vector2(pr.size.x, 2.0)), _polarity_accent_color())
 	if font == null:
 		return
-	var ts: Vector2 = font.get_string_size(count, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+	var txt: String = _display_count()
+	var ts: Vector2 = font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
 	var tx: float = pr.position.x + (pr.size.x - ts.x) * 0.5
-	var ty: float = pr.position.y + (pr.size.y + font.get_ascent(fs) - font.get_descent(fs)) * 0.5
-	draw_string(font, Vector2(tx, ty), count, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, PLATE_TEXT)
+	var ty: float = pr.position.y + 1.0 + (pr.size.y - 1.0 + font.get_ascent(fs) - font.get_descent(fs)) * 0.5
+	draw_string(font, Vector2(tx, ty), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, PLATE_TEXT)

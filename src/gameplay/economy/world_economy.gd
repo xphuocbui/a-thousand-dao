@@ -322,7 +322,7 @@ static func _build_links(gd: GameData, db: WorldDB, grid: TravelGrid) -> void:
 			if not road and not (arrays.has(str(a.id)) and arrays.has(str(b.id))):
 				continue
 			var d: float = _hub_distance({"centre_tile": a.hub_tile}, b, grid)
-			out.append({"a": str(a.id), "b": str(b.id), "d": d, "array": not road})
+			out.append({"a": str(a.id), "b": str(b.id), "d": d, "array": not road, "flow_ab": 0.0, "flow_ba": 0.0})
 	db.put(TABLE, {"id": "mk_links", "links": out})
 
 
@@ -1040,6 +1040,11 @@ static func season(gd: GameData, db: WorldDB, money: MoneyLedger = null, shared_
 			r_c["avail"] = maxf(0.0, float(r_c.avail) - float(r_c.get("craft_in", 0.0)))
 	if bool(cfg.links.get("enabled", true)):
 		_flows(gd, db, money, pre)   # (d)
+	else:
+		for l_off in db.get_record(TABLE, "mk_links").get("links", []):
+			if l_off is Dictionary:
+				(l_off as Dictionary)["flow_ab"] = 0.0
+				(l_off as Dictionary)["flow_ba"] = 0.0
 	if _season_native_tail(gd, db, cfg, markets, ins, pre, heads_all, mil_by_great):
 		return
 	var db_id_ck: int = db.get_instance_id()
@@ -2057,6 +2062,8 @@ static func _flows(gd: GameData, db: WorldDB, money: MoneyLedger, pre: Dictionar
 	var tot_link_goods: float = 0.0
 	var tot_tariff: float = 0.0
 	for l in db.get_record(TABLE, "mk_links").get("links", []):
+		l["flow_ab"] = 0.0
+		l["flow_ba"] = 0.0
 		var la_id: String = str(l.a)
 		var lb_id: String = str(l.b)
 		var ca_info: Variant = market_cache.get(la_id)
@@ -2154,6 +2161,11 @@ static func _flows(gd: GameData, db: WorldDB, money: MoneyLedger, pre: Dictionar
 				sl_imp[0][sl_imp[1]] = can
 				sl_exp[0][sl_exp[1]] = float(sl_exp[0].get(sl_exp[1], 0.0)) + pay_g
 				tot_link_goods += pay_g
+			if pay_g > 0.0:
+				if a_is_lo:
+					l["flow_ab"] = float(l["flow_ab"]) + pay_g
+				else:
+					l["flow_ba"] = float(l["flow_ba"]) + pay_g
 			var pay_t: float = minf(maxf(0.0, tar * p_b * q), can)
 			if pay_t > 0.0 and not sl_imp.is_empty() and not sl_sect.is_empty():
 				can -= pay_t
