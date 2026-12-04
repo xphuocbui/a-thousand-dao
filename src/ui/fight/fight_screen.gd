@@ -39,7 +39,6 @@ signal fight_prep_confirmed
 
 const SPEEDS := [1.0, 2.0, 4.0]
 const ICONS := "res://assets/icons/"
-const COMBAT_ENGINE_PATH := "res://assets/data/combat_engine.json"
 const BLIND_BADGE_TEXT := "Blind · Prep OFF"
 const BLOOD_ESSENCE_COLOR := Color("#E88A78")
 const PB_WINDUP_FILL := Color("#C9A25A")
@@ -114,7 +113,6 @@ var _line_entries: Dictionary = {}
 var _icon_cache: Dictionary = {}
 var _effect_icon_cache: Dictionary = {}
 var _engine_rules: Dictionary = {}
-var _engine_rules_loaded: bool = false
 var _effect_icon_patterns: Array[String] = [
 	"res://assets/icons/status/effect_%s.png",
 	"res://assets/icons/effects/%s.png",
@@ -229,7 +227,7 @@ func _init() -> void:
 	_blind_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_blind_badge.visible = false
 	_blind_badge_lbl.name = "BlindBadgeLabel"
-	_blind_badge_lbl.text = BLIND_BADGE_TEXT
+	_blind_badge_lbl.text = _blind_badge_text()
 	_blind_badge_lbl.add_theme_font_size_override("font_size", 12)
 	_blind_badge_lbl.add_theme_color_override("font_color", Color("#F4E5C0"))
 	_blind_badge.add_child(_blind_badge_lbl)
@@ -630,6 +628,9 @@ static func _diamond_texture(px: int, fill: Color, edge: Color) -> ImageTexture:
 func configure(cfg: Dictionary) -> void:
 	_cfg = cfg
 	_effect_icon_cache.clear()
+	var er_v: Variant = cfg.get("engine_rules", null)
+	if er_v is Dictionary and not (er_v as Dictionary).is_empty():
+		_engine_rules = (er_v as Dictionary).duplicate(true)
 	_log.configure(cfg.get("log", {}))
 	_log_opts = FightLog.default_options(cfg.get("log", {}))
 	for side in ["A", "B"]:
@@ -641,6 +642,7 @@ func configure(cfg: Dictionary) -> void:
 
 ## Refreshes all FightScreen chrome, filter chips, columns, log, and prep overlay on [signal Loc.locale_changed].
 func refresh_locale() -> void:
+	_blind_badge_lbl.text = _blind_badge_text()
 	TooltipLayer.set_tip(_blind_badge, {
 		"title": _tr("ui.fight.blind_encounter_prep_off"),
 		"summary": _tr("ui.fight.fight_preparation_talismans_are_skipped_in_b"),
@@ -709,19 +711,34 @@ func _refresh_filter_buttons_locale() -> void:
 		if b != null and is_instance_valid(b):
 			var label_g: String = str(names.get(g, g))
 			b.text = label_g
-			TooltipLayer.set_tip(b, _tr("ui.fight.show_or_hide_lines").format({"kind": label_g.to_lower()}))
+			TooltipLayer.set_tip(b, _tr("ui.fight.show_or_hide_lines", {"kind": label_g.to_lower()}))
+
+
+func _blind_badge_text() -> String:
+	var cfg_txt: String = str(_cfg.get("talisman_tiles", {}).get("blind_badge_text", ""))
+	if cfg_txt != "" and cfg_txt != BLIND_BADGE_TEXT:
+		return cfg_txt
+	return _tr("ui.fight.blind_prep_off")
+
+
+func _focus_play_if_ready() -> void:
+	if is_instance_valid(_play) and _play.is_visible_in_tree():
+		_play.grab_focus()
 
 
 ## Shows [param fight] (a [method GameQuery.practice_fight] result) from the start, paused.
 func open_fight(fight: Dictionary, situation: String) -> void:
 	_fight = fight
+	var er_v: Variant = fight.get("engine_rules", null)
+	if er_v is Dictionary and not (er_v as Dictionary).is_empty():
+		_engine_rules = (er_v as Dictionary).duplicate(true)
 	_pb = FightPlayback.from_fight(fight)
 	_scrub.max_value = float(_pb.end_ms)
 	_situation.text = situation
 	_foe_realm.visible = false
 	_foe_realm.text = ""
 	_blind_badge.visible = _is_blind_fight(situation)
-	_blind_badge_lbl.text = str(_cfg.get("talisman_tiles", {}).get("blind_badge_text", BLIND_BADGE_TEXT))
+	_blind_badge_lbl.text = _blind_badge_text()
 	_update_tribulation_badge()
 	_inspect_mode = false
 	_inspect_badge.visible = false
@@ -744,7 +761,7 @@ func open_fight(fight: Dictionary, situation: String) -> void:
 	_render()
 	_snap_hp_lags()
 	visible = true
-	_play.grab_focus.call_deferred()
+	_focus_play_if_ready.call_deferred()
 
 
 ## True when the current fight is a Blind encounter (skips Fight Prep; shows compact <=24-char header badge + full log notice).
@@ -1778,21 +1795,12 @@ static func _reserved_amount(info: Dictionary, qi_max: float) -> float:
 
 
 func _get_engine_rules() -> Dictionary:
-	if _engine_rules_loaded:
-		return _engine_rules
-	_engine_rules_loaded = true
-	if FileAccess.file_exists(COMBAT_ENGINE_PATH):
-		var raw: String = FileAccess.get_file_as_string(COMBAT_ENGINE_PATH)
-		var parsed: Variant = JSON.parse_string(raw)
-		if parsed is Dictionary:
-			var d: Dictionary = parsed as Dictionary
-			_engine_rules = {
-				"K": Dictionary(d.get("K", {})),
-				"BUFF": Dictionary(d.get("BUFF", {})),
-				"DEBUFF": Dictionary(d.get("DEBUFF", {})),
-				"STATUS": Dictionary(d.get("STATUS", {})),
-				"TICK_TYPE": Dictionary(d.get("TICK_TYPE", {})),
-			}
+	if _engine_rules.is_empty():
+		var er_v: Variant = _fight.get("engine_rules", null)
+		if er_v is Dictionary and not (er_v as Dictionary).is_empty():
+			_engine_rules = (er_v as Dictionary).duplicate(true)
+		else:
+			_engine_rules = GameQuery.default_combat_engine_rules()
 	return _engine_rules
 
 
@@ -1819,26 +1827,26 @@ static func _fmt_dec(v: float) -> String:
 	return s
 
 
-static func _dtype_label(dtype: String) -> String:
+func _dtype_label(dtype: String) -> String:
 	match dtype.to_lower():
 		"phys":
-			return "Physical"
+			return _tr("ui.fight.dtype.phys")
 		"fire":
-			return "Fire"
+			return _tr("ui.fight.dtype.fire")
 		"cold":
-			return "Cold"
+			return _tr("ui.fight.dtype.cold")
 		"lightning":
-			return "Lightning"
+			return _tr("ui.fight.dtype.lightning")
 		"force":
-			return "Force"
+			return _tr("ui.fight.dtype.force")
 		"chaos":
-			return "Chaos"
+			return _tr("ui.fight.dtype.chaos")
 		"soul":
-			return "Soul"
+			return _tr("ui.fight.dtype.soul")
 		"light":
-			return "Light"
+			return _tr("ui.fight.dtype.light")
 		_:
-			return dtype.capitalize()
+			return _t_dyn(dtype.capitalize())
 
 
 func _stack_rule_parts(el: String, buff: bool, mult: float = 1.0) -> Array[String]:
@@ -1851,48 +1859,48 @@ func _stack_rule_parts(el: String, buff: bool, mult: float = 1.0) -> Array[Strin
 	var tick_types: Dictionary = Dictionary(rules.get("TICK_TYPE", {}))
 	if buff:
 		if entry.has("dmg"):
-			parts.append("+%s damage" % _fmt_pct(float(entry["dmg"]) * mult))
+			parts.append(_tr("ui.fight.rule.dmg_up", {"pct": _fmt_pct(float(entry["dmg"]) * mult)}))
 		if entry.has("dmg_phys"):
-			parts.append("+%s physical damage" % _fmt_pct(float(entry["dmg_phys"]) * mult))
+			parts.append(_tr("ui.fight.rule.dmg_phys_up", {"pct": _fmt_pct(float(entry["dmg_phys"]) * mult)}))
 		if entry.has("phys_dampen"):
-			parts.append("-%s physical damage taken" % _fmt_pct(float(entry["phys_dampen"]) * mult))
+			parts.append(_tr("ui.fight.rule.phys_dampen", {"pct": _fmt_pct(float(entry["phys_dampen"]) * mult)}))
 		if entry.has("qi_max"):
-			parts.append("+%s max linh lực" % _fmt_pct(float(entry["qi_max"]) * mult))
+			parts.append(_tr("ui.fight.rule.qi_max_up", {"pct": _fmt_pct(float(entry["qi_max"]) * mult)}))
 		if entry.has("regen"):
-			parts.append("+%s linh lực regen/s" % _fmt_pct(float(entry["regen"]) * mult))
+			parts.append(_tr("ui.fight.rule.qi_regen_up", {"pct": _fmt_pct(float(entry["regen"]) * mult)}))
 		if entry.has("hregen"):
-			parts.append("+%s max health regen/s" % _fmt_pct(float(entry["hregen"]) * mult))
+			parts.append(_tr("ui.fight.rule.hp_regen_up", {"pct": _fmt_pct(float(entry["hregen"]) * mult)}))
 		if entry.has("acc"):
-			parts.append("+%s accuracy" % _fmt_pct(float(entry["acc"]) * mult))
+			parts.append(_tr("ui.fight.rule.acc_up", {"pct": _fmt_pct(float(entry["acc"]) * mult)}))
 		if entry.has("crit"):
-			parts.append("+%s crit chance" % _fmt_pct(float(entry["crit"]) * mult))
+			parts.append(_tr("ui.fight.rule.crit_up", {"pct": _fmt_pct(float(entry["crit"]) * mult)}))
 		if entry.has("speed"):
-			parts.append("+%s art speed" % _fmt_pct(float(entry["speed"]) * mult))
+			parts.append(_tr("ui.fight.rule.speed_up", {"pct": _fmt_pct(float(entry["speed"]) * mult)}))
 		if entry.has("evade"):
-			parts.append("+%s evade" % _fmt_pct(float(entry["evade"]) * mult))
+			parts.append(_tr("ui.fight.rule.evade_up", {"pct": _fmt_pct(float(entry["evade"]) * mult)}))
 	else:
 		if entry.has("burn"):
 			var dt: String = _dtype_label(str(tick_types.get(el.to_lower(), "fire")))
-			parts.append("%s tick damage each pulse (%s U)" % [dt, _fmt_pct(float(entry["burn"]) * mult)])
+			parts.append(_tr("ui.fight.rule.tick_dmg_pulse_u", {"dtype": dt, "pct": _fmt_pct(float(entry["burn"]) * mult)}))
 		if entry.has("poison"):
 			var dt2: String = _dtype_label(str(tick_types.get(el.to_lower(), "chaos")))
-			parts.append("%s tick damage each pulse (%s U)" % [dt2, _fmt_pct(float(entry["poison"]) * mult)])
+			parts.append(_tr("ui.fight.rule.tick_dmg_pulse_u", {"dtype": dt2, "pct": _fmt_pct(float(entry["poison"]) * mult)}))
 		if entry.has("acc_down"):
-			parts.append("-%s accuracy" % _fmt_pct(float(entry["acc_down"]) * mult))
+			parts.append(_tr("ui.fight.rule.acc_down", {"pct": _fmt_pct(float(entry["acc_down"]) * mult)}))
 		if entry.has("phys_taken"):
-			parts.append("+%s physical damage taken" % _fmt_pct(float(entry["phys_taken"]) * mult))
+			parts.append(_tr("ui.fight.rule.phys_taken_up", {"pct": _fmt_pct(float(entry["phys_taken"]) * mult)}))
 		if entry.has("cost_up"):
-			parts.append("+%s art linh lực cost" % _fmt_pct(float(entry["cost_up"]) * mult))
+			parts.append(_tr("ui.fight.rule.cost_up", {"pct": _fmt_pct(float(entry["cost_up"]) * mult)}))
 		if entry.has("crit_taken"):
-			parts.append("+%s crit chance taken" % _fmt_pct(float(entry["crit_taken"]) * mult))
+			parts.append(_tr("ui.fight.rule.crit_taken_up", {"pct": _fmt_pct(float(entry["crit_taken"]) * mult)}))
 		if entry.has("critdmg_taken"):
-			parts.append("+%s crit damage taken" % _fmt_pct(float(entry["critdmg_taken"]) * mult))
+			parts.append(_tr("ui.fight.rule.critdmg_taken_up", {"pct": _fmt_pct(float(entry["critdmg_taken"]) * mult)}))
 		if entry.has("evade_down"):
-			parts.append("-%s evade" % _fmt_pct(float(entry["evade_down"]) * mult))
+			parts.append(_tr("ui.fight.rule.evade_down", {"pct": _fmt_pct(float(entry["evade_down"]) * mult)}))
 		if entry.has("chaos_soul_taken"):
-			parts.append("+%s chaos & soul damage taken" % _fmt_pct(float(entry["chaos_soul_taken"]) * mult))
+			parts.append(_tr("ui.fight.rule.chaos_soul_taken_up", {"pct": _fmt_pct(float(entry["chaos_soul_taken"]) * mult)}))
 		if entry.has("heal_taken_down"):
-			parts.append("-%s healing received" % _fmt_pct(float(entry["heal_taken_down"]) * mult))
+			parts.append(_tr("ui.fight.rule.heal_taken_down", {"pct": _fmt_pct(float(entry["heal_taken_down"]) * mult)}))
 	return parts
 
 
@@ -1901,9 +1909,7 @@ func _stack_rule_summary(el: String, buff: bool) -> String:
 	if parts.is_empty():
 		return _tr("ui.fight.element_stacks_each_stack_strengthens_its_ho")
 	var joined: String = ", ".join(parts)
-	if joined.contains("each pulse"):
-		return "%s per stack." % joined
-	return "%s per stack." % joined
+	return _tr("ui.fight.rule.per_stack_sentence", {"effects": joined})
 
 
 func _status_rule_summary(sid: String) -> String:
@@ -1915,88 +1921,90 @@ func _status_rule_summary(sid: String) -> String:
 		return _tr("ui.fight.a_status_on_this_side_status_catalogue")
 	var cap_v: Variant = st.get("cap", 1)
 	var stacks_multi: bool = (cap_v == null or int(cap_v) > 1) and str(st.get("stacking", "")) != "none"
-	var per_s: String = " per stack" if stacks_multi else ""
+	var per_s: String = (" " + _tr("ui.fight.rule.per_stack")) if stacks_multi else ""
+	var per_slash: String = _tr("ui.fight.rule.slash_stack") if stacks_multi else ""
 	var kind_s: String = str(st.get("kind", ""))
 	if kind_s == "tick":
 		var dt_s: String = _dtype_label(str(st.get("dtype", "")))
 		if bool(st.get("on_qi", false)):
 			if st.has("qi_pct"):
-				return "Drains %s max linh lực each pulse%s." % [_fmt_pct(float(st["qi_pct"])), per_s]
+				return _tr("ui.fight.rule.drains_qi_pct", {"pct": _fmt_pct(float(st["qi_pct"])), "per": per_s})
 			if st.has("c_tick"):
-				return "Drains linh lực each pulse (%s tick, %s× U%s)." % [dt_s, _fmt_dec(float(st["c_tick"])), "/stack" if stacks_multi else ""]
-			return "Drains linh lực each pulse."
+				return _tr("ui.fight.rule.drains_qi_tick", {"dtype": dt_s, "val": _fmt_dec(float(st["c_tick"])), "per": per_slash})
+			return _tr("ui.fight.rule.drains_qi_plain")
 		var tick_parts: Array[String] = []
 		if st.has("c_tick"):
-			tick_parts.append("%s× U%s" % [_fmt_dec(float(st["c_tick"])), "/stack" if stacks_multi else ""])
+			tick_parts.append("%s× U%s" % [_fmt_dec(float(st["c_tick"])), per_slash])
 		if st.has("standing"):
-			tick_parts.append("+%s max health standing" % _fmt_pct(float(st["standing"])))
-		var detail: String = (" (%s)" % ", ".join(tick_parts)) if not tick_parts.is_empty() else ""
-		return "%s tick damage each pulse%s." % [dt_s, detail]
+			tick_parts.append(_tr("ui.fight.rule.max_hp_standing", {"pct": _fmt_pct(float(st["standing"]))}))
+		if not tick_parts.is_empty():
+			return _tr("ui.fight.rule.tick_dmg_pulse_detail", {"dtype": dt_s, "detail": ", ".join(tick_parts)})
+		return _tr("ui.fight.rule.tick_dmg_pulse", {"dtype": dt_s})
 
 	var parts: Array[String] = []
 	if sid == "silence":
-		parts.append("Blocks arts")
+		parts.append(_tr("ui.fight.rule.blocks_arts"))
 	elif sid == "sealed_meridian":
-		parts.append("Seals meridians — blocks qi arts")
+		parts.append(_tr("ui.fight.rule.seals_meridians"))
 	if st.has("res_pts"):
-		parts.append("%+d resistance%s" % [int(st["res_pts"]), per_s])
+		parts.append(_tr("ui.fight.rule.res_pts", {"val": "%+d" % int(st["res_pts"]), "per": per_s}))
 	if st.has("res_all"):
-		parts.append("%+d all resistances%s" % [int(st["res_all"]), per_s])
+		parts.append(_tr("ui.fight.rule.res_all", {"val": "%+d" % int(st["res_all"]), "per": per_s}))
 	if st.has("soul_res"):
-		parts.append("%+d soul resistance%s" % [int(st["soul_res"]), per_s])
+		parts.append(_tr("ui.fight.rule.soul_res", {"val": "%+d" % int(st["soul_res"]), "per": per_s}))
 	if st.has("regen_dampen"):
-		parts.append("Dampens linh lực regen (-%s%s)" % [_fmt_pct(float(st["regen_dampen"])), per_s])
+		parts.append(_tr("ui.fight.rule.regen_dampen", {"pct": _fmt_pct(float(st["regen_dampen"])), "per": per_s}))
 	if st.has("cost_up"):
-		parts.append("+%s art linh lực cost%s" % [_fmt_pct(float(st["cost_up"])), per_s])
+		parts.append(_tr("ui.fight.rule.status_cost_up", {"pct": _fmt_pct(float(st["cost_up"])), "per": per_s}))
 	if st.has("bill_up"):
-		parts.append("+%s ward linh lực upkeep%s" % [_fmt_pct(float(st["bill_up"])), per_s])
+		parts.append(_tr("ui.fight.rule.ward_upkeep_up", {"pct": _fmt_pct(float(st["bill_up"])), "per": per_s}))
 	if st.has("heal_taken"):
 		var ht: float = float(st["heal_taken"])
-		parts.append("%s%s healing received%s" % ["-" if ht < 0.0 else "+", _fmt_pct(absf(ht)), per_s])
+		parts.append(_tr("ui.fight.rule.heal_taken", {"sign": "-" if ht < 0.0 else "+", "pct": _fmt_pct(absf(ht)), "per": per_s}))
 	if st.has("slow"):
 		var slow_v: float = float(st["slow"])
 		var slow_pct: float = float(k_cfg.get("slowed_time_pct", 0.06)) * slow_v if sid == "slowed_time" else slow_v
-		parts.append("-%s art speed%s" % [_fmt_pct(slow_pct), per_s])
+		parts.append(_tr("ui.fight.rule.art_speed_down", {"pct": _fmt_pct(slow_pct), "per": per_s}))
 	if st.has("art_speed_down"):
-		parts.append("-%s art speed%s" % [_fmt_pct(float(st["art_speed_down"])), per_s])
+		parts.append(_tr("ui.fight.rule.art_speed_down", {"pct": _fmt_pct(float(st["art_speed_down"])), "per": per_s}))
 	if st.has("acc_down"):
-		parts.append("-%s accuracy%s" % [_fmt_pct(float(st["acc_down"])), per_s])
+		parts.append(_tr("ui.fight.rule.status_acc_down", {"pct": _fmt_pct(float(st["acc_down"])), "per": per_s}))
 	if st.has("crit_down"):
-		parts.append("-%s crit chance%s" % [_fmt_pct(float(st["crit_down"])), per_s])
+		parts.append(_tr("ui.fight.rule.crit_down", {"pct": _fmt_pct(float(st["crit_down"])), "per": per_s}))
 	if st.has("evade_down"):
-		parts.append("-%s evade%s" % [_fmt_pct(float(st["evade_down"])), per_s])
+		parts.append(_tr("ui.fight.rule.status_evade_down", {"pct": _fmt_pct(float(st["evade_down"])), "per": per_s}))
 	if st.has("foe_acc_down"):
-		parts.append("Foe -%s accuracy" % _fmt_pct(float(st["foe_acc_down"])))
+		parts.append(_tr("ui.fight.rule.foe_acc_down", {"pct": _fmt_pct(float(st["foe_acc_down"]))}))
 	if st.has("ward_shield_stop_down"):
-		parts.append("-%s ward shield absorption%s" % [_fmt_pct(float(st["ward_shield_stop_down"])), per_s])
+		parts.append(_tr("ui.fight.rule.ward_stop_down", {"pct": _fmt_pct(float(st["ward_shield_stop_down"])), "per": per_s}))
 	if bool(st.get("no_flee", false)):
-		parts.append("Prevents escape")
+		parts.append(_tr("ui.fight.rule.prevents_escape"))
 	if bool(st.get("off_guard", false)):
-		parts.append("Evade counts as 0%")
+		parts.append(_tr("ui.fight.rule.evade_zero"))
 	if bool(st.get("ignore_block", false)):
-		parts.append("Incoming hits ignore block")
+		parts.append(_tr("ui.fight.rule.ignore_block"))
 	if bool(st.get("hold_arts", false)):
-		parts.append("Holds arts")
+		parts.append(_tr("ui.fight.rule.holds_arts"))
 	if bool(st.get("clock_stop", false)):
-		parts.append("Stops combat clock")
+		parts.append(_tr("ui.fight.rule.stops_clock"))
 	if st.has("qi_spend_cap_pulse"):
-		parts.append("Caps linh lực spend at %s max per pulse" % _fmt_pct(float(st["qi_spend_cap_pulse"])))
+		parts.append(_tr("ui.fight.rule.qi_spend_cap", {"pct": _fmt_pct(float(st["qi_spend_cap_pulse"]))}))
 	if st.has("hesitate_every"):
-		parts.append("Hesitates every %d arts (+%ss delay)" % [int(st["hesitate_every"]), _fmt_dec(float(st.get("hesitate_delay", 0.5)))])
+		parts.append(_tr("ui.fight.rule.hesitate_every", {"n": int(st["hesitate_every"]), "sec": _fmt_dec(float(st.get("hesitate_delay", 0.5)))}))
 	if st.has("self_echo_share"):
-		parts.append("Echoes %s of own damage back onto self" % _fmt_pct(float(st["self_echo_share"])))
+		parts.append(_tr("ui.fight.rule.self_echo", {"pct": _fmt_pct(float(st["self_echo_share"]))}))
 	if st.has("water_taken") and st.has("water_taken_at"):
-		parts.append("+%s water damage taken at %d+ stacks" % [_fmt_pct(float(st["water_taken"])), int(st["water_taken_at"])])
+		parts.append(_tr("ui.fight.rule.water_taken_at", {"pct": _fmt_pct(float(st["water_taken"])), "n": int(st["water_taken_at"])}))
 	if bool(st.get("ends_on_own_hit", false)):
-		parts.append("ends on own hit")
+		parts.append(_tr("ui.fight.rule.ends_own_hit"))
 	var eoh: String = str(st.get("ends_on_hit", ""))
 	if eoh == "caster_direct":
-		parts.append("ends if hit directly by caster")
+		parts.append(_tr("ui.fight.rule.ends_caster_direct"))
 	elif eoh == "any_direct":
 		if st.has("wake_cut"):
-			parts.append("any direct hit wakes (-%s wake-hit damage)" % _fmt_pct(float(st["wake_cut"])))
+			parts.append(_tr("ui.fight.rule.wakes_on_hit_cut", {"pct": _fmt_pct(float(st["wake_cut"]))}))
 		else:
-			parts.append("ends on any direct hit")
+			parts.append(_tr("ui.fight.rule.ends_any_direct"))
 	if parts.is_empty():
 		return _tr("ui.fight.a_status_on_this_side_status_catalogue")
 	return "; ".join(parts) + "."
@@ -2012,16 +2020,16 @@ func _status_rule_lines(sid: String) -> Array[String]:
 	var meta: Array[String] = []
 	var dur_v: Variant = st.get("dur", null)
 	if dur_v == null:
-		meta.append("Lasts until cleansed")
+		meta.append(_tr("ui.fight.rule.lasts_until_cleansed"))
 	else:
-		meta.append("Base duration: %d pulses" % int(dur_v))
+		meta.append(_tr("ui.fight.rule.base_duration_pulses", {"n": int(dur_v)}))
 	var cap_v: Variant = st.get("cap", null)
 	if str(st.get("stacking", "")) == "none":
-		meta.append("Does not stack")
+		meta.append(_tr("ui.fight.rule.does_not_stack"))
 	elif cap_v != null:
-		meta.append("Cap: %d" % int(cap_v))
+		meta.append(_tr("ui.fight.rule.cap_n", {"n": int(cap_v)}))
 	if st.has("lockout"):
-		meta.append("Lockout: %d pulses" % int(st["lockout"]))
+		meta.append(_tr("ui.fight.rule.lockout_pulses", {"n": int(st["lockout"])}))
 	if not meta.is_empty():
 		out.append(" · ".join(meta))
 	return out
@@ -2035,7 +2043,7 @@ func _stack_chip(side: String, el: String, tot: Dictionary, buff: bool) -> Dicti
 	if n_int > 0:
 		var tot_parts: Array[String] = _stack_rule_parts(el, buff, float(n_int))
 		if not tot_parts.is_empty():
-			lines.append("Current total (×%d): %s" % [n_int, ", ".join(tot_parts)])
+			lines.append(_tr("ui.fight.rule.current_total", {"n": n_int, "effects": ", ".join(tot_parts)}))
 	lines.append(_tr("ui.fight.counted_from_the_record_caps_and_merges_insi"))
 	return {"key": "%s:%s" % ["b" if buff else "d", el], "icon": _icon("status/%s_%s.png" % ["buff" if buff else "debuff", _file_id(el)]),
 		"count": str(n_int), "polarity": "buff" if buff else "debuff", "short": _pretty(el),
@@ -3056,7 +3064,7 @@ func _build_log_filters(parent: Control, title_row: Control) -> void:
 	var names := {"damage": _tr("ui.fight.damage_2"), "arts": _tr("ui.fight.arts"), "companions": _tr("ui.fight.companions"), "stacks": _tr("ui.fight.stacks_2"), "status": _tr("ui.fight.status"),
 		"feeds": _tr("ui.fight.feeds_2"), "qi": _tr("ui.fight.linh_luc_2")}
 	for g in FightLog.FILTER_GROUPS:
-		_filter_button(flow, g, str(names[g]), _tr("ui.fight.show_or_hide_lines").format({"kind": str(names[g]).to_lower()}), null)
+		_filter_button(flow, g, str(names[g]), _tr("ui.fight.show_or_hide_lines", {"kind": str(names[g]).to_lower()}), null)
 
 
 func _filter_button(flow: Control, key: String, text: String, tip: String, grp: ButtonGroup) -> void:
@@ -4836,6 +4844,28 @@ func _render_talisman_tiles(side: String, col: Dictionary, info: Dictionary) -> 
 		pb_slot.queue_redraw()
 
 
+func _non_fire_reason_label(code: String) -> String:
+	match code:
+		"safety_latch_safe":
+			return _tr("ui.fight.non_fire.safety_latch_safe")
+		"blind_auto_arm_off":
+			return _tr("ui.fight.non_fire.blind_auto_arm_off")
+		"readiness_timer":
+			return _tr("ui.fight.non_fire.readiness_timer")
+		"guard_false":
+			return _tr("ui.fight.non_fire.guard_false")
+		"curse_blocked":
+			return _tr("ui.fight.non_fire.curse_blocked")
+		"no_qi_or_hp":
+			return _tr("ui.fight.non_fire.no_qi_or_hp")
+		"pb_interrupted":
+			return _tr("ui.fight.non_fire.pb_interrupted")
+		"out_of_stock":
+			return _tr("ui.fight.non_fire.out_of_stock")
+		_:
+			return _t_dyn(str(NON_FIRE_REASON_LABELS.get(code, code)))
+
+
 func _render_talismans_used() -> void:
 	var raw_usages: Variant = _fight.get("talisman_usages", [])
 	var usages: Array = []
@@ -4856,8 +4886,7 @@ func _render_talismans_used() -> void:
 		else:
 			for rk in rd.keys():
 				var code: String = str(rd[rk])
-				var nice: String = str(NON_FIRE_REASON_LABELS.get(code, code))
-				reasons_list.append("%s — %s" % [_pretty(str(rk)), _t_dyn(nice)])
+				reasons_list.append("%s — %s" % [_pretty(str(rk)), _non_fire_reason_label(code)])
 	var raw_pb_used: Variant = _fight.get("phu_bao_charges_used", 0)
 	var pb_used: int = int((raw_pb_used as Dictionary).get("A", 0)) if raw_pb_used is Dictionary else int(raw_pb_used)
 	var raw_blood: Variant = _fight.get("blood_essence_hp_paid", 0.0)
@@ -4891,7 +4920,7 @@ func _render_talismans_used() -> void:
 		var fired: int = int(u.get("fired", u.get("count", 1)))
 		var kept: int = int(u.get("preserved", u.get("kept", 0)))
 		var keep_part: String = (_tr("ui.fight.preserved_p_keep", {"p0": kept})) if kept > 0 else ""
-		add_row.call("• %s: fired ×%d%s" % [nm, fired, keep_part], Color("#F4E5C0"))
+		add_row.call(_tr("ui.fight.talisman_fired_row", {"name": nm, "count": fired, "keep": keep_part}), Color("#F4E5C0"))
 	if not pb_a.is_empty() or pb_used > 0:
 		var max_c: int = maxi(1, int(pb_a.get("max_charges", 3)))
 		var before_c: int = int(pb_a.get("start_charges", pb_a.get("charges", max_c)))

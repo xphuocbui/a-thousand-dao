@@ -45,7 +45,7 @@ static func _ensure_regexes() -> void:
 
 static func _build_headless_gd() -> GameData:
 	var base: GameData = TestFixtures.game_data()
-	var files_copy: Dictionary = base.registry.files().duplicate()
+	var files_copy: Dictionary = base.registry.files().duplicate(true)
 
 	var hud_cfg: Dictionary = base.file("ui_hud").duplicate(true)
 	var gb: Dictionary = Dictionary(hud_cfg.get("greybox", {})).duplicate(true)

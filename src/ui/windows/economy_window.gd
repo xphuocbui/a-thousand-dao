@@ -334,7 +334,7 @@ func select_good(good_id: String) -> void:
 func cancel_inline() -> bool:
 	var owner_ctl: Control = get_viewport().gui_get_focus_owner() if get_viewport() != null else null
 	if owner_ctl == _search:
-		if DisplayServer.has_feature(DisplayServer.FEATURE_IME) and DisplayServer.ime_get_text() != "":
+		if InputGuards.is_ime_composing():
 			return true
 		if _search_text != "":
 			set_search_text("")
@@ -380,9 +380,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 static func _is_text_input_active(owner_ctl: Control) -> bool:
-	if DisplayServer.has_feature(DisplayServer.FEATURE_IME) and DisplayServer.ime_get_text() != "":
-		return true
-	return owner_ctl is LineEdit or owner_ctl is TextEdit
+	return InputGuards.is_control_text_input(owner_ctl)
 
 
 ## Loads a backgroundless trade-good icon texture with ResourceLoader + unimported-PNG fallback cache.

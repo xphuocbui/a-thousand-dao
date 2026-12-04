@@ -616,7 +616,7 @@ func _sync_tab_visibility() -> void:
 func _refresh_side_trees() -> void:
 	if side_trees_reader.is_valid():
 		var sd: Dictionary = side_trees_reader.call()
-		if sd is Dictionary:
+		if sd is Dictionary and not (sd as Dictionary).is_empty():
 			_side_view_data = sd
 	if _active_tab != TAB_SIDE_TREES:
 		return
@@ -629,7 +629,7 @@ func _refresh_side_trees() -> void:
 func _refresh_ways() -> void:
 	if ways_reader.is_valid():
 		var wd: Dictionary = ways_reader.call()
-		if wd is Dictionary:
+		if wd is Dictionary and not (wd as Dictionary).is_empty():
 			_ways_view_data = wd
 	if _active_tab != TAB_THE_WAY:
 		return

@@ -461,4 +461,5 @@ func _sync_arrows() -> void:
 
 
 func _restore_scroll(w: GameWindow, y: int) -> void:
-	w.scroll.scroll_vertical = y
+	if is_instance_valid(w) and is_instance_valid(w.scroll):
+		w.scroll.scroll_vertical = y

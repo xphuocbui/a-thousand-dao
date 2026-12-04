@@ -128,6 +128,24 @@ func _has_unlocked_empty_monument() -> bool:
 	return not has_rec and not Array(gp.get("candidate_kinds", [])).is_empty()
 
 
+## Clears cross-session abode confirm, chooser, pledge, and manual-sow state on Load / New Game.
+func reset_session() -> void:
+	_armed.clear()
+	_element_for = ""
+	_monument_picker_open = true
+	_monument_pledge_open = true
+	_monument_pledge_amount = 0
+	_manual_sow_result.clear()
+	_manual_sow_plot = 0
+	_manual_sow_target = ""
+	_jump_buttons.clear()
+	_trigger_btns.clear()
+	_g = null
+	_into = null
+	_col = null
+	super.reset_session()
+
+
 func jump_to(key: String) -> void:
 	for k in _jump_buttons:
 		var b: Button = _jump_buttons[k] as Button

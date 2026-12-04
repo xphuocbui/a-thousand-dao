@@ -2533,6 +2533,7 @@ func _build_layout() -> void:
 	_dao_do_screen.tab_changed.connect(func(_t: String): _refresh_onboarding_hint())
 	_full.reader = _read_window
 	_full.is_locked = _has_blocking_event
+	_full.is_busy = _busy
 	_full.back_requested.connect(_close_full)
 	_full.action_requested.connect(_on_window_action)
 	_full.open_requested.connect(_on_full_open)

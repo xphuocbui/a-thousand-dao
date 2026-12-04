@@ -548,8 +548,8 @@ func _build_rebirth_section(parent: Control, v: Dictionary) -> void:
 		ob.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		ob.theme_type_variation = &"CommitButton" if is_sel else &""
 		ob.disabled = locked
-		ob.text = "%s%s — %s  [Free]" % [("✓ " if is_sel else ""), oname, odesc]
-		ob.accessibility_name = "%s, free origin. %s" % [oname, odesc]
+		ob.text = "%s%s — %s  [%s]" % [("✓ " if is_sel else ""), oname, odesc, _t("ui.succession.free_badge")]
+		ob.accessibility_name = _t("ui.succession.free_origin_a11y", {"name": oname, "desc": odesc})
 		TooltipLayer.set_tip(ob, {"title": oname, "fact": _t("ui.succession.free_0_karma"), "summary": odesc})
 		ob.pressed.connect(func(): select_rebirth_origin(oid))
 		box.add_child(ob)

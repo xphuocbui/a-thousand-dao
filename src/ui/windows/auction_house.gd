@@ -249,6 +249,29 @@ func complete_leave(ok: bool) -> void:
 		leave_decided.emit(false)
 
 
+## Clears cross-session auction phase, lot settlement, banner, leave-confirm, and bid state on Load / New Game.
+func reset_session() -> void:
+	_auction_id = ""
+	_phase = "bidding"
+	_banner_text = ""
+	_banner_is_alert = false
+	_pending_settlement.clear()
+	_settled_lot_meta.clear()
+	_settled_lot_number = 1
+	_log_expanded = true
+	_leave_confirm_open = false
+	_leaving_pending = false
+	_inspect_mode = false
+	_custom_bid_amt = 0
+	if is_instance_valid(_announce):
+		_announce.text = ""
+	_custom_bid_spin = null
+	_first_focus_ctl = null
+	_first_inspect_ctl = null
+	_bidder_rows.clear()
+	super.reset_session()
+
+
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	var next_id: String = str(v.get("id", ""))
 	if next_id != _auction_id:

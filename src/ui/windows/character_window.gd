@@ -424,6 +424,29 @@ func armed() -> bool:
 	return _armed
 
 
+## Clears cross-session character tab, chooser, verb picker, and confirm state on Load / New Game.
+func reset_session() -> void:
+	_chooser_slot.clear()
+	_armed = false
+	_bt_use_talisman = true
+	_bt_talisman_synced = false
+	_tk_pool_open = false
+	_tab = "overview"
+	_trigger_held = false
+	_event_locked = false
+	_active_verb = ""
+	_verb_params.clear()
+	_armed_natal_outbound.clear()
+	_guard_inspector_open = false
+	_inspected_talisman_key = ""
+	_custom_guard_preds = [{"read": "own.hp_share", "op": "<=", "value": 0.50}]
+	_custom_guard_combinator = "AND"
+	_formation_preset_slot = "foreseen"
+	_sel_node = 0
+	_active_board = null
+	super.reset_session()
+
+
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	if v.get("id", "") != view.get("id", "-"):
 		_chooser_slot = {}

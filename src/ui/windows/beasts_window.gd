@@ -229,6 +229,35 @@ func cancel_inline() -> bool:
 	return false
 
 
+## Clears cross-session companion tab, selection, local modal, inline confirm/cull, and busy state on Load / New Game.
+func reset_session() -> void:
+	if _local_modal != null and is_instance_valid(_local_modal):
+		if _local_modal.get_parent() != null:
+			_local_modal.get_parent().remove_child(_local_modal)
+		_local_modal.queue_free()
+	_local_modal = null
+	_local_modal_spec.clear()
+	_local_modal_opener = null
+	pinned_ids.clear()
+	_tab = TAB_BEASTS
+	_selected_beast_id = ""
+	_selected_colony_id = ""
+	_editing_nickname_for = ""
+	_nickname_input = null
+	_armed_confirm.clear()
+	_cull_chooser_for = ""
+	_cull_keep_count = 1
+	_busy = false
+	_busy_since_ms = -1
+	_busy_notice_shown = false
+	_busy_banner = null
+	_refusal_text = ""
+	_refusal_until_ms = 0
+	_refusal_banner = null
+	_first_focus_ctl = null
+	super.reset_session()
+
+
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	if section == TAB_INSECTS or section == "insects" or section == "colonies":
 		_tab = TAB_INSECTS

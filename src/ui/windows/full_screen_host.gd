@@ -30,6 +30,8 @@ signal setting_changed(key: String, value: Variant)
 var reader: Callable = func(_k: String, _s: String) -> Dictionary: return {}
 ## Returns true while an event waits (look-only).
 var is_locked: Callable = func() -> bool: return false
+## Returns true while a background worker job owns the session (matches [WindowHost.is_busy]).
+var is_busy: Callable = func() -> bool: return false
 
 var _screens: Dictionary = {}
 var _current: GameWindow = null
@@ -131,14 +133,21 @@ func refresh_locale() -> void:
 		if w != null and w.has_method("refresh_chrome_locale"):
 			w.call("refresh_chrome_locale")
 	if visible and _current != null:
-		var fresh: Dictionary = reader.call(_current.kind(), _subject) if reader.is_valid() else {}
-		if not fresh.is_empty():
-			var y: int = _current.scroll.scroll_vertical
-			_show(_current.kind(), fresh, "")
-			_current.scroll.set_deferred("scroll_vertical", y)
-		else:
-			_current.refresh_locale()
+		var busy_now: bool = is_busy.is_valid() and bool(is_busy.call())
+		var y: int = _current.scroll.scroll_vertical if is_instance_valid(_current.scroll) else 0
+		if not busy_now and reader.is_valid():
+			var fresh: Dictionary = reader.call(_current.kind(), _subject)
+			if not fresh.is_empty():
+				_current.view = fresh
+				_current.locked = bool(is_locked.call()) if is_locked.is_valid() else false
+		_current.refresh_locale()
+		_restore_scroll.call_deferred(_current, y)
 		sync_title()
+
+
+func _restore_scroll(w: GameWindow, y: int) -> void:
+	if is_instance_valid(w) and is_instance_valid(w.scroll):
+		w.scroll.scroll_vertical = y
 
 
 func _refresh_chrome_locale() -> void:
@@ -279,7 +288,7 @@ func refresh() -> void:
 	if not v.is_empty():
 		var y: int = _current.scroll.scroll_vertical
 		_show(_current.kind(), v, "")
-		_current.scroll.set_deferred("scroll_vertical", y)
+		_restore_scroll.call_deferred(_current, y)
 
 
 ## The shown screen (null when closed).
@@ -365,7 +374,7 @@ func sync_width(compact_width: float = 1500.0) -> void:
 		if visible and compact_flipped and not _current.view.is_empty():
 			var y: int = _current.scroll.scroll_vertical
 			_show(_current.kind(), _current.view, "")
-			_current.scroll.set_deferred("scroll_vertical", y)
+			_restore_scroll.call_deferred(_current, y)
 	if visible:
 		_apply_full_bleed()
 	_syncing_width = false

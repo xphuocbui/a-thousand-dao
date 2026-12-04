@@ -5674,7 +5674,7 @@ msgid "ui.fight.show_formation_diagram_on"
 msgstr "Show trận pháp diagram, on"
 
 msgid "ui.fight.show_or_hide_lines"
-msgstr "Show or hide {kind} lines"
+msgstr "Hiện hoặc ẩn các dòng {kind}"
 
 msgid "ui.fight.show_the_foe_s_lines"
 msgstr "Show the foe's lines"
@@ -13649,3 +13649,257 @@ msgstr "Sản lượng: {base} cơ bản (Kỳ vọng: {exp} với Chế Tác H�
 
 msgid "ui.talisman.yield_fixed"
 msgstr "Sản lượng: {base} (Cố định — không thưởng Chế Tác Hàng Loạt)"
+
+msgid "ui.fight.blind_prep_off"
+msgstr "Bất Ngờ · Tắt Chuẩn Bị"
+
+msgid "ui.fight.dtype.chaos"
+msgstr "Hỗn Độn"
+
+msgid "ui.fight.dtype.cold"
+msgstr "Băng Hàn"
+
+msgid "ui.fight.dtype.fire"
+msgstr "Hỏa"
+
+msgid "ui.fight.dtype.force"
+msgstr "Chấn Lực"
+
+msgid "ui.fight.dtype.light"
+msgstr "Quang"
+
+msgid "ui.fight.dtype.lightning"
+msgstr "Lôi"
+
+msgid "ui.fight.dtype.phys"
+msgstr "Vật Lý"
+
+msgid "ui.fight.dtype.soul"
+msgstr "Thần Hồn"
+
+msgid "ui.fight.non_fire.blind_auto_arm_off"
+msgstr "Tự Lên Đạn Gặp Bất Ngờ: TẮT"
+
+msgid "ui.fight.non_fire.curse_blocked"
+msgstr "Bị Chú Ngữ chặn (Câm Lặng / Mê Hoặc / Ngủ Mê)"
+
+msgid "ui.fight.non_fire.guard_false"
+msgstr "Chưa thỏa điều kiện kích hoạt"
+
+msgid "ui.fight.non_fire.no_qi_or_hp"
+msgstr "Không đủ Linh Lực / Sinh Mệnh để đốt Tinh Huyết"
+
+msgid "ui.fight.non_fire.out_of_stock"
+msgstr "Đã dùng hết số lượng"
+
+msgid "ui.fight.non_fire.pb_interrupted"
+msgstr "Bị gián đoạn khi đang vận lực"
+
+msgid "ui.fight.non_fire.readiness_timer"
+msgstr "Chưa hết thời gian sẵn sàng"
+
+msgid "ui.fight.non_fire.safety_latch_safe"
+msgstr "Chốt An Toàn: KHÓA"
+
+msgid "ui.fight.rule.acc_down"
+msgstr "-{pct} chính xác"
+
+msgid "ui.fight.rule.acc_up"
+msgstr "+{pct} chính xác"
+
+msgid "ui.fight.rule.art_speed_down"
+msgstr "-{pct} tốc độ thi pháp{per}"
+
+msgid "ui.fight.rule.base_duration_pulses"
+msgstr "Thời lượng cơ bản: {n} nhịp"
+
+msgid "ui.fight.rule.blocks_arts"
+msgstr "Cấm thi triển pháp thuật"
+
+msgid "ui.fight.rule.cap_n"
+msgstr "Giới hạn tầng: {n}"
+
+msgid "ui.fight.rule.chaos_soul_taken_up"
+msgstr "+{pct} sát thương hỗn độn & thần hồn phải chịu"
+
+msgid "ui.fight.rule.cost_up"
+msgstr "+{pct} tiêu hao linh lực pháp thuật"
+
+msgid "ui.fight.rule.crit_down"
+msgstr "-{pct} tỉ lệ bạo kích{per}"
+
+msgid "ui.fight.rule.crit_taken_up"
+msgstr "+{pct} tỉ lệ chịu bạo kích"
+
+msgid "ui.fight.rule.crit_up"
+msgstr "+{pct} tỉ lệ bạo kích"
+
+msgid "ui.fight.rule.critdmg_taken_up"
+msgstr "+{pct} sát thương bạo kích phải chịu"
+
+msgid "ui.fight.rule.current_total"
+msgstr "Tổng hiện tại (×{n}): {effects}"
+
+msgid "ui.fight.rule.dmg_phys_up"
+msgstr "+{pct} sát thương vật lý"
+
+msgid "ui.fight.rule.dmg_up"
+msgstr "+{pct} sát thương"
+
+msgid "ui.fight.rule.does_not_stack"
+msgstr "Không cộng dồn"
+
+msgid "ui.fight.rule.drains_qi_pct"
+msgstr "Hút {pct} linh lực tối đa mỗi nhịp{per}."
+
+msgid "ui.fight.rule.drains_qi_plain"
+msgstr "Hút linh lực mỗi nhịp."
+
+msgid "ui.fight.rule.drains_qi_tick"
+msgstr "Hút linh lực mỗi nhịp (nhịp {dtype}, {val}× U{per})."
+
+msgid "ui.fight.rule.ends_any_direct"
+msgstr "kết thúc khi chịu bất kỳ đòn trực tiếp nào"
+
+msgid "ui.fight.rule.ends_caster_direct"
+msgstr "kết thúc nếu bị người thi triển đánh trực tiếp"
+
+msgid "ui.fight.rule.ends_own_hit"
+msgstr "kết thúc khi tự đánh trúng"
+
+msgid "ui.fight.rule.evade_down"
+msgstr "-{pct} né tránh"
+
+msgid "ui.fight.rule.evade_up"
+msgstr "+{pct} né tránh"
+
+msgid "ui.fight.rule.evade_zero"
+msgstr "Né tránh bị tính là 0%"
+
+msgid "ui.fight.rule.foe_acc_down"
+msgstr "Đối thủ -{pct} chính xác"
+
+msgid "ui.fight.rule.heal_taken"
+msgstr "{sign}{pct} hiệu quả hồi phục nhận được{per}"
+
+msgid "ui.fight.rule.heal_taken_down"
+msgstr "-{pct} hiệu quả hồi phục nhận được"
+
+msgid "ui.fight.rule.hesitate_every"
+msgstr "Trì trệ mỗi {n} pháp thuật (+{sec}s trễ)"
+
+msgid "ui.fight.rule.holds_arts"
+msgstr "Giữ chân pháp thuật"
+
+msgid "ui.fight.rule.hp_regen_up"
+msgstr "+{pct} hồi sinh mệnh tối đa/giây"
+
+msgid "ui.fight.rule.ignore_block"
+msgstr "Đòn đánh tới bỏ qua đỡ đòn"
+
+msgid "ui.fight.rule.lasts_until_cleansed"
+msgstr "Kéo dài đến khi được hóa giải"
+
+msgid "ui.fight.rule.lockout_pulses"
+msgstr "Thời gian miễn nhiễm lại: {n} nhịp"
+
+msgid "ui.fight.rule.max_hp_standing"
+msgstr "+{pct} sinh mệnh tối đa duy trì"
+
+msgid "ui.fight.rule.per_stack"
+msgstr "mỗi tầng"
+
+msgid "ui.fight.rule.per_stack_sentence"
+msgstr "{effects} mỗi tầng."
+
+msgid "ui.fight.rule.phys_dampen"
+msgstr "-{pct} sát thương vật lý phải chịu"
+
+msgid "ui.fight.rule.phys_taken_up"
+msgstr "+{pct} sát thương vật lý phải chịu"
+
+msgid "ui.fight.rule.prevents_escape"
+msgstr "Ngăn cản đào thoát"
+
+msgid "ui.fight.rule.qi_max_up"
+msgstr "+{pct} linh lực tối đa"
+
+msgid "ui.fight.rule.qi_regen_up"
+msgstr "+{pct} hồi linh lực/giây"
+
+msgid "ui.fight.rule.qi_spend_cap"
+msgstr "Giới hạn tiêu hao linh lực ở mức {pct} tối đa mỗi nhịp"
+
+msgid "ui.fight.rule.regen_dampen"
+msgstr "Suy giảm hồi linh lực (-{pct}{per})"
+
+msgid "ui.fight.rule.res_all"
+msgstr "{val} toàn bộ kháng tính{per}"
+
+msgid "ui.fight.rule.res_pts"
+msgstr "{val} kháng tính{per}"
+
+msgid "ui.fight.rule.seals_meridians"
+msgstr "Phong ấn kinh mạch — cấm pháp thuật linh lực"
+
+msgid "ui.fight.rule.self_echo"
+msgstr "Phản dội {pct} sát thương của bản thân lên chính mình"
+
+msgid "ui.fight.rule.slash_stack"
+msgstr "/tầng"
+
+msgid "ui.fight.rule.soul_res"
+msgstr "{val} kháng thần hồn{per}"
+
+msgid "ui.fight.rule.speed_up"
+msgstr "+{pct} tốc độ thi pháp"
+
+msgid "ui.fight.rule.status_acc_down"
+msgstr "-{pct} chính xác{per}"
+
+msgid "ui.fight.rule.status_cost_up"
+msgstr "+{pct} tiêu hao linh lực pháp thuật{per}"
+
+msgid "ui.fight.rule.status_evade_down"
+msgstr "-{pct} né tránh{per}"
+
+msgid "ui.fight.rule.stops_clock"
+msgstr "Ngưng đọng đồng hồ chiến đấu"
+
+msgid "ui.fight.rule.tick_dmg_pulse"
+msgstr "Sát thương {dtype} mỗi nhịp."
+
+msgid "ui.fight.rule.tick_dmg_pulse_detail"
+msgstr "Sát thương {dtype} mỗi nhịp ({detail})."
+
+msgid "ui.fight.rule.tick_dmg_pulse_u"
+msgstr "Sát thương {dtype} mỗi nhịp ({pct} U)"
+
+msgid "ui.fight.rule.wakes_on_hit_cut"
+msgstr "đòn đánh trực tiếp làm tỉnh giấc (-{pct} sát thương đòn đánh thức)"
+
+msgid "ui.fight.rule.ward_stop_down"
+msgstr "-{pct} hấp thụ hộ thuẫn{per}"
+
+msgid "ui.fight.rule.ward_upkeep_up"
+msgstr "+{pct} linh lực duy trì hộ thuẫn{per}"
+
+msgid "ui.fight.rule.water_taken_at"
+msgstr "+{pct} sát thương Thủy phải chịu từ {n}+ tầng"
+
+msgid "ui.fight.talisman_fired_row"
+msgstr "• {name}: kích hoạt ×{count}{keep}"
+
+msgid "ui.refining.natal_seasons"
+msgid_plural "ui.refining.natal_seasons.plural"
+msgstr[0] "{n} mùa"
+
+msgid "ui.refining.natal_years"
+msgid_plural "ui.refining.natal_years.plural"
+msgstr[0] "{n} năm"
+
+msgid "ui.succession.free_badge"
+msgstr "Miễn phí"
+
+msgid "ui.succession.free_origin_a11y"
+msgstr "{name}, xuất thân miễn phí. {desc}"

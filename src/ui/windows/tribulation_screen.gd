@@ -125,6 +125,15 @@ func reveal_all_waves() -> void:
 	scroll.set_deferred("scroll_vertical", y)
 
 
+## Clears cross-session tribulation wave-reveal progress and focus state on Load / New Game.
+func reset_session() -> void:
+	_last_tk_id = -1
+	_revealed_count = 0
+	_final_shown = true
+	_primary_focus = null
+	super.reset_session()
+
+
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	var mode: String = _detect_mode(v)
 	if mode == MODE_RESULT:

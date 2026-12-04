@@ -516,6 +516,35 @@ func _rebuild_in_place() -> void:
 	_wing_scroll.set_deferred("scroll_vertical", wy)
 
 
+## Clears cross-session Works wing widgets, inline pickers, pledge/commission/armed state on Load / New Game.
+func reset_session() -> void:
+	for c in _wing_box.get_children():
+		_wing_box.remove_child(c)
+		c.queue_free()
+	_works_wing_open = false
+	_wing_panel.visible = false
+	_wing_panel.custom_minimum_size = Vector2.ZERO
+	_wing_toggle.button_pressed = false
+	_wing_toggle.visible = false
+	_wing_scroll.scroll_vertical = 0
+	_gp_active_index = 0
+	_selected_building_key = ""
+	_build_picker_open = false
+	_picture = null
+	_texts.clear()
+	_section_boxes.clear()
+	_tab_buttons.clear()
+	_gp_card_headings.clear()
+	_gp_trigger_btns.clear()
+	_pledge_open_for = ""
+	_pledge_amounts.clear()
+	_commission_open_for = ""
+	_armed.clear()
+	_last_province_id = -999999
+	_pending_focus_place_id = ""
+	super.reset_session()
+
+
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	var pid_num: int = int(v.get("id", -1))
 	if pid_num != _last_province_id:

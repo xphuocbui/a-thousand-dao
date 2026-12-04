@@ -346,6 +346,44 @@ static func is_text_input_active(owner_ctl: Control) -> bool:
 	return owner_ctl is LineEdit or owner_ctl is TextEdit
 
 
+## Clears cross-session barter offer, appraisal, boot, armed confirm, and widget refs on Load / New Game.
+func reset_session() -> void:
+	_tab = "tier2"
+	_npc_id = ""
+	_appraising = false
+	_appraisal.clear()
+	_appraisal_stale = false
+	_selected_player_ids.clear()
+	_selected_npc_ids.clear()
+	_boot_dir = "none"
+	_boot_amt = 0
+	_t1_selected_id = ""
+	_t1_selected_side = ""
+	_t1_qty = 1
+	_armed.clear()
+	if is_instance_valid(_announce):
+		_announce.text = ""
+	_tab_buttons.clear()
+	_t1_rows.clear()
+	_t2_cards.clear()
+	_first_focus_ctl = null
+	_boot_spin = null
+	_boot_dir_player_btn = null
+	_boot_dir_npc_btn = null
+	_match_balance_btn = null
+	_propose_btn = null
+	_commit_barter_btn = null
+	_fairness_fill = null
+	_fairness_trough = null
+	_fairness_verdict_lbl = null
+	_fairness_detail_lbl = null
+	_appraisal_status_lbl = null
+	_spin_icon_lbl = null
+	_spin_angle = 0.0
+	_updating_boot_ui = false
+	super.reset_session()
+
+
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	var next_npc: String = str(v.get("npc_id", ""))
 	if next_npc != _npc_id:

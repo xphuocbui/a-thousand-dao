@@ -13653,3 +13653,259 @@ msgstr "Yield: {base} base (Expected: {exp} with Bulk Craft)"
 
 msgid "ui.talisman.yield_fixed"
 msgstr "Yield: {base} (Fixed — no Bulk Craft bonus)"
+
+msgid "ui.fight.blind_prep_off"
+msgstr "Blind · Prep OFF"
+
+msgid "ui.fight.dtype.chaos"
+msgstr "Chaos"
+
+msgid "ui.fight.dtype.cold"
+msgstr "Cold"
+
+msgid "ui.fight.dtype.fire"
+msgstr "Fire"
+
+msgid "ui.fight.dtype.force"
+msgstr "Force"
+
+msgid "ui.fight.dtype.light"
+msgstr "Light"
+
+msgid "ui.fight.dtype.lightning"
+msgstr "Lightning"
+
+msgid "ui.fight.dtype.phys"
+msgstr "Physical"
+
+msgid "ui.fight.dtype.soul"
+msgstr "Soul"
+
+msgid "ui.fight.non_fire.blind_auto_arm_off"
+msgstr "Blind Auto-Arm OFF"
+
+msgid "ui.fight.non_fire.curse_blocked"
+msgstr "Blocked by Curse (Silence / Charmed / Sleep)"
+
+msgid "ui.fight.non_fire.guard_false"
+msgstr "Guard not met"
+
+msgid "ui.fight.non_fire.no_qi_or_hp"
+msgstr "Insufficient Spiritual Power / Health for Blood-Essence"
+
+msgid "ui.fight.non_fire.out_of_stock"
+msgstr "Stock exhausted"
+
+msgid "ui.fight.non_fire.pb_interrupted"
+msgstr "Interrupted during windup"
+
+msgid "ui.fight.non_fire.readiness_timer"
+msgstr "Readiness timer not elapsed"
+
+msgid "ui.fight.non_fire.safety_latch_safe"
+msgstr "Safety Latch SAFE"
+
+msgid "ui.fight.rule.acc_down"
+msgstr "-{pct} accuracy"
+
+msgid "ui.fight.rule.acc_up"
+msgstr "+{pct} accuracy"
+
+msgid "ui.fight.rule.art_speed_down"
+msgstr "-{pct} art speed{per}"
+
+msgid "ui.fight.rule.base_duration_pulses"
+msgstr "Base duration: {n} pulses"
+
+msgid "ui.fight.rule.blocks_arts"
+msgstr "Blocks arts"
+
+msgid "ui.fight.rule.cap_n"
+msgstr "Cap: {n}"
+
+msgid "ui.fight.rule.chaos_soul_taken_up"
+msgstr "+{pct} chaos & soul damage taken"
+
+msgid "ui.fight.rule.cost_up"
+msgstr "+{pct} art linh lực cost"
+
+msgid "ui.fight.rule.crit_down"
+msgstr "-{pct} crit chance{per}"
+
+msgid "ui.fight.rule.crit_taken_up"
+msgstr "+{pct} crit chance taken"
+
+msgid "ui.fight.rule.crit_up"
+msgstr "+{pct} crit chance"
+
+msgid "ui.fight.rule.critdmg_taken_up"
+msgstr "+{pct} crit damage taken"
+
+msgid "ui.fight.rule.current_total"
+msgstr "Current total (×{n}): {effects}"
+
+msgid "ui.fight.rule.dmg_phys_up"
+msgstr "+{pct} physical damage"
+
+msgid "ui.fight.rule.dmg_up"
+msgstr "+{pct} damage"
+
+msgid "ui.fight.rule.does_not_stack"
+msgstr "Does not stack"
+
+msgid "ui.fight.rule.drains_qi_pct"
+msgstr "Drains {pct} max linh lực each pulse{per}."
+
+msgid "ui.fight.rule.drains_qi_plain"
+msgstr "Drains linh lực each pulse."
+
+msgid "ui.fight.rule.drains_qi_tick"
+msgstr "Drains linh lực each pulse ({dtype} tick, {val}× U{per})."
+
+msgid "ui.fight.rule.ends_any_direct"
+msgstr "ends on any direct hit"
+
+msgid "ui.fight.rule.ends_caster_direct"
+msgstr "ends if hit directly by caster"
+
+msgid "ui.fight.rule.ends_own_hit"
+msgstr "ends on own hit"
+
+msgid "ui.fight.rule.evade_down"
+msgstr "-{pct} evade"
+
+msgid "ui.fight.rule.evade_up"
+msgstr "+{pct} evade"
+
+msgid "ui.fight.rule.evade_zero"
+msgstr "Evade counts as 0%"
+
+msgid "ui.fight.rule.foe_acc_down"
+msgstr "Foe -{pct} accuracy"
+
+msgid "ui.fight.rule.heal_taken"
+msgstr "{sign}{pct} healing received{per}"
+
+msgid "ui.fight.rule.heal_taken_down"
+msgstr "-{pct} healing received"
+
+msgid "ui.fight.rule.hesitate_every"
+msgstr "Hesitates every {n} arts (+{sec}s delay)"
+
+msgid "ui.fight.rule.holds_arts"
+msgstr "Holds arts"
+
+msgid "ui.fight.rule.hp_regen_up"
+msgstr "+{pct} max health regen/s"
+
+msgid "ui.fight.rule.ignore_block"
+msgstr "Incoming hits ignore block"
+
+msgid "ui.fight.rule.lasts_until_cleansed"
+msgstr "Lasts until cleansed"
+
+msgid "ui.fight.rule.lockout_pulses"
+msgstr "Lockout: {n} pulses"
+
+msgid "ui.fight.rule.max_hp_standing"
+msgstr "+{pct} max health standing"
+
+msgid "ui.fight.rule.per_stack"
+msgstr "per stack"
+
+msgid "ui.fight.rule.per_stack_sentence"
+msgstr "{effects} per stack."
+
+msgid "ui.fight.rule.phys_dampen"
+msgstr "-{pct} physical damage taken"
+
+msgid "ui.fight.rule.phys_taken_up"
+msgstr "+{pct} physical damage taken"
+
+msgid "ui.fight.rule.prevents_escape"
+msgstr "Prevents escape"
+
+msgid "ui.fight.rule.qi_max_up"
+msgstr "+{pct} max linh lực"
+
+msgid "ui.fight.rule.qi_regen_up"
+msgstr "+{pct} linh lực regen/s"
+
+msgid "ui.fight.rule.qi_spend_cap"
+msgstr "Caps linh lực spend at {pct} max per pulse"
+
+msgid "ui.fight.rule.regen_dampen"
+msgstr "Dampens linh lực regen (-{pct}{per})"
+
+msgid "ui.fight.rule.res_all"
+msgstr "{val} all resistances{per}"
+
+msgid "ui.fight.rule.res_pts"
+msgstr "{val} resistance{per}"
+
+msgid "ui.fight.rule.seals_meridians"
+msgstr "Seals meridians — blocks qi arts"
+
+msgid "ui.fight.rule.self_echo"
+msgstr "Echoes {pct} of own damage back onto self"
+
+msgid "ui.fight.rule.slash_stack"
+msgstr "/stack"
+
+msgid "ui.fight.rule.soul_res"
+msgstr "{val} soul resistance{per}"
+
+msgid "ui.fight.rule.speed_up"
+msgstr "+{pct} art speed"
+
+msgid "ui.fight.rule.status_acc_down"
+msgstr "-{pct} accuracy{per}"
+
+msgid "ui.fight.rule.status_cost_up"
+msgstr "+{pct} art linh lực cost{per}"
+
+msgid "ui.fight.rule.status_evade_down"
+msgstr "-{pct} evade{per}"
+
+msgid "ui.fight.rule.stops_clock"
+msgstr "Stops combat clock"
+
+msgid "ui.fight.rule.tick_dmg_pulse"
+msgstr "{dtype} tick damage each pulse."
+
+msgid "ui.fight.rule.tick_dmg_pulse_detail"
+msgstr "{dtype} tick damage each pulse ({detail})."
+
+msgid "ui.fight.rule.tick_dmg_pulse_u"
+msgstr "{dtype} tick damage each pulse ({pct} U)"
+
+msgid "ui.fight.rule.wakes_on_hit_cut"
+msgstr "any direct hit wakes (-{pct} wake-hit damage)"
+
+msgid "ui.fight.rule.ward_stop_down"
+msgstr "-{pct} ward shield absorption{per}"
+
+msgid "ui.fight.rule.ward_upkeep_up"
+msgstr "+{pct} ward linh lực upkeep{per}"
+
+msgid "ui.fight.rule.water_taken_at"
+msgstr "+{pct} water damage taken at {n}+ stacks"
+
+msgid "ui.fight.talisman_fired_row"
+msgstr "• {name}: fired ×{count}{keep}"
+
+msgid "ui.refining.natal_seasons"
+msgid_plural "ui.refining.natal_seasons.plural"
+msgstr[0] "{n} season"
+msgstr[1] "{n} seasons"
+
+msgid "ui.refining.natal_years"
+msgid_plural "ui.refining.natal_years.plural"
+msgstr[0] "{n} year"
+msgstr[1] "{n} years"
+
+msgid "ui.succession.free_badge"
+msgstr "Free"
+
+msgid "ui.succession.free_origin_a11y"
+msgstr "{name}, free origin. {desc}"

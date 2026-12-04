@@ -191,3 +191,111 @@ func test_codex_character_province_and_refining_localization() -> void:
 	assert_str(en_ten).is_equal("3 years, 2 seasons")
 	assert_str(vi_ten).is_equal("3 năm, 2 mùa")
 	assert_str(vi_rar).is_not_equal(en_rar)
+
+
+func test_cr3_fight_screen_rules_non_fire_blind_badge_natal_tn_and_succession_en_vs_vi() -> void:
+	var loc: Loc = _make_loc()
+
+	# 1. FightScreen rule tooltips, blind badge, non-fire reasons, and filter tooltips in EN vs VI
+	var fs: FightScreen = auto_free(FightScreen.new())
+	var ce_rules: Dictionary = GameQuery.combat_engine_rules(game_data())
+	fs.configure({"engine_rules": ce_rules})
+
+	loc.set_locale("en")
+	fs.loc = loc
+	fs.refresh_locale()
+	var en_blind: String = fs._blind_badge_text()
+	var en_fire_b: Dictionary = fs._stack_chip("A", "fire", {"n": 3.0, "until": 5000.0}, true)
+	var en_fire_d: Dictionary = fs._stack_chip("B", "fire", {"n": 2.0, "until": 5000.0}, false)
+	var en_bleed: Dictionary = fs._status_chip("bleed", {"stacks": 2.0, "until": 4000.0})
+	var en_silence: Dictionary = fs._status_chip("silence", {"stacks": 1.0, "until": 3000.0})
+	var en_sundered: Dictionary = fs._status_chip("sundered", {"stacks": 2.0, "until": 4000.0})
+	var en_filter_tip: String = str((fs._filter_buttons["damage"] as Control).get_meta(TooltipLayer.META, ""))
+
+	loc.set_locale("vi")
+	fs.loc = loc
+	fs.refresh_locale()
+	var vi_blind: String = fs._blind_badge_text()
+	var vi_fire_b: Dictionary = fs._stack_chip("A", "fire", {"n": 3.0, "until": 5000.0}, true)
+	var vi_fire_d: Dictionary = fs._stack_chip("B", "fire", {"n": 2.0, "until": 5000.0}, false)
+	var vi_bleed: Dictionary = fs._status_chip("bleed", {"stacks": 2.0, "until": 4000.0})
+	var vi_silence: Dictionary = fs._status_chip("silence", {"stacks": 1.0, "until": 3000.0})
+	var vi_sundered: Dictionary = fs._status_chip("sundered", {"stacks": 2.0, "until": 4000.0})
+	var vi_filter_tip: String = str((fs._filter_buttons["damage"] as Control).get_meta(TooltipLayer.META, ""))
+
+	assert_str(en_blind).is_equal("Blind · Prep OFF")
+	assert_int(vi_blind.length()).is_less_equal(24)
+	_assert_clean_text(vi_blind, "vi blind badge")
+	assert_str(vi_blind).is_not_equal(en_blind)
+	_assert_clean_text(en_filter_tip, "en filter tip")
+	_assert_clean_text(vi_filter_tip, "vi filter tip")
+	assert_false(en_filter_tip.contains("{kind}"))
+	assert_false(vi_filter_tip.contains("{kind}"))
+
+	for pair in [
+		[str(en_fire_b["tip"]["summary"]), str(vi_fire_b["tip"]["summary"]), "fire buff summary"],
+		[str(en_fire_b["tip"]["lines"][0]), str(vi_fire_b["tip"]["lines"][0]), "fire buff total"],
+		[str(en_fire_d["tip"]["summary"]), str(vi_fire_d["tip"]["summary"]), "fire debuff summary"],
+		[str(en_bleed["tip"]["summary"]), str(vi_bleed["tip"]["summary"]), "bleed summary"],
+		[str(en_silence["tip"]["summary"]), str(vi_silence["tip"]["summary"]), "silence summary"],
+		[str(en_sundered["tip"]["summary"]), str(vi_sundered["tip"]["summary"]), "sundered summary"],
+		[str(en_bleed["tip"]["lines"][0]), str(vi_bleed["tip"]["lines"][0]), "bleed rule lines"],
+	]:
+		_assert_clean_text(str(pair[0]), "en " + str(pair[2]))
+		_assert_clean_text(str(pair[1]), "vi " + str(pair[2]))
+		assert_str(str(pair[1])).is_not_equal(str(pair[0]))
+
+	for code in FightScreen.NON_FIRE_REASON_LABELS.keys():
+		loc.set_locale("en")
+		var en_r: String = fs._non_fire_reason_label(str(code))
+		loc.set_locale("vi")
+		var vi_r: String = fs._non_fire_reason_label(str(code))
+		assert_str(en_r).is_equal(str(FightScreen.NON_FIRE_REASON_LABELS[code]))
+		_assert_clean_text(vi_r, "vi non_fire " + str(code))
+		assert_str(vi_r).is_not_equal(en_r)
+
+	# 2. RefiningWindow.format_natal_tenure singular vs plural via Loc.tn
+	loc.set_locale("en")
+	assert_str(_RefiningWindow.format_natal_tenure(5, loc)).is_equal("1 year, 1 season")
+	assert_str(_RefiningWindow.format_natal_tenure(14, loc)).is_equal("3 years, 2 seasons")
+	loc.set_locale("vi")
+	assert_str(_RefiningWindow.format_natal_tenure(5, loc)).is_equal("1 năm, 1 mùa")
+	assert_str(_RefiningWindow.format_natal_tenure(14, loc)).is_equal("3 năm, 2 mùa")
+
+	# 3. TalismanScreen.format_breakdown_steps supports Breakdown.to_dict() ops (=, +, x with pct, clamp)
+	var bd := Breakdown.new("Draw chance")
+	bd.base("Base", 0.50)
+	bd.add("Workshop", 0.15)
+	bd.add_pct("Skill", 20.0)
+	bd.clamp_to(0.0, 0.70)
+	loc.set_locale("en")
+	var bd_en: String = _TalismanScreen.format_breakdown_steps(bd.to_dict(), "", loc)
+	assert_true(bd_en.contains("Base: 0.50"))
+	assert_true(bd_en.contains("Workshop: +0.15"))
+	assert_true(bd_en.contains("+20.0%"))
+
+	# 4. SuccessionScreen free origin badge & accessibility_name EN vs VI
+	var succ: SuccessionScreen = auto_free(SuccessionScreen.new())
+	var succ_view := {
+		"dead_name": "Elder",
+		"playthrough_mode": "continue",
+		"origins": [{"id": "tan_tu", "name": "Loose Cultivator", "desc": "Wandering path."}],
+		"heirs": [],
+		"can_confirm": true,
+		"can_end": true,
+	}
+	loc.set_locale("en")
+	succ.loc = loc
+	succ.show_view(succ_view, "", false)
+	var en_ob := succ.find_child("Origin_tan_tu", true, false) as Button
+	assert_object(en_ob).is_not_null()
+	assert_true(en_ob.text.contains("[Free]"))
+	assert_true(en_ob.accessibility_name.contains("free origin"))
+
+	loc.set_locale("vi")
+	succ.loc = loc
+	succ.show_view(succ_view, "", false)
+	var vi_ob := succ.find_child("Origin_tan_tu", true, false) as Button
+	assert_object(vi_ob).is_not_null()
+	assert_true(vi_ob.text.contains("[Miễn phí]"))
+	assert_true(vi_ob.accessibility_name.contains("xuất thân miễn phí"))

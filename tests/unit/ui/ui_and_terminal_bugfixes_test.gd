@@ -757,3 +757,384 @@ func test_bug_0053_map_screen_focus_control_if_valid_guards_freed_and_hidden() -
 	ms.free()
 	await get_tree().process_frame
 	assert_eq(int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)), orphans_before, "0 orphan nodes")
+
+
+# --- CR-2: GameQuery.dao_ways() deep-copy + practice_fight() engine_rules & per-side consumables ---
+
+func test_cr2_game_query_dao_ways_deep_copies_node_subcontainers() -> void:
+	var s: GameSession = _make_session(4251)
+	var gd: GameData = s.gd
+	var ways_list: PackedStringArray = DaoWay.way_ids(gd)
+	assert_true(not ways_list.is_empty(), "DaoWay catalogue is non-empty")
+	var wid: String = str(ways_list[0])
+	assert_true(wid != "", "first DaoWay has id")
+	if not s.player.ways_unlocked.has(wid):
+		s.player.ways_unlocked.append(wid)
+
+	var snap1: Dictionary = GameQuery.dao_ways(s)
+	var w1_arr: Array = Array(snap1.get("ways", []))
+	assert_true(not w1_arr.is_empty(), "dao_ways returns unlocked way")
+	var mutated_nid: int = -1
+	var orig_mods_size: int = -1
+	for raw_nd in Array((w1_arr[0] as Dictionary).get("nodes", [])):
+		if raw_nd is Dictionary and (raw_nd as Dictionary).get("mods") is Array:
+			var nd := raw_nd as Dictionary
+			var mods_a := nd["mods"] as Array
+			orig_mods_size = mods_a.size()
+			mutated_nid = int(nd.get("id", -1))
+			mods_a.append({"stat": "__CORRUPTED__", "op": "add", "value": 9999})
+			break
+	assert_true(mutated_nid >= 0, "found DaoWay node with mods array")
+
+	var snap2: Dictionary = GameQuery.dao_ways(s)
+	var found_size: int = -1
+	for raw_nd in Array((Array(snap2.get("ways", []))[0] as Dictionary).get("nodes", [])):
+		if raw_nd is Dictionary and int((raw_nd as Dictionary).get("id", -1)) == mutated_nid:
+			found_size = Array((raw_nd as Dictionary).get("mods", [])).size()
+			break
+	assert_eq(found_size, orig_mods_size, "mutating returned dao_ways node mods must not corrupt cached DaoWay data")
+
+
+func test_cr2_practice_fight_includes_engine_rules_and_per_side_consumables() -> void:
+	var s: GameSession = _make_session(4252)
+	var foe_id: String = ""
+	for rec in s.db.all("people"):
+		var pid: String = str(rec.get("id", ""))
+		if pid == "" or pid == s.player.id:
+			continue
+		if bool(rec.get("alive", true)):
+			foe_id = pid
+			break
+	assert_true(foe_id != "", "found living foe in session")
+
+	# Give both player and foe a slotted combat talisman + inventory stack
+	s.player.slotted_talismans = [{"template": "kim_cuong", "tier": 1, "guard_spec": []}]
+	s.db.put("items", {
+		"id": "it_cr2_p_kc", "owner_id": s.player.id, "kind": "talisman",
+		"template": "kim_cuong", "tier": 1, "qty": 2, "is_phu_bao": false,
+	})
+	var foe_rec: Dictionary = s.db.get_record("people", foe_id).duplicate(true)
+	foe_rec["slotted_talismans"] = [{"template": "kim_cuong", "tier": 1, "guard_spec": []}]
+	s.db.put("people", foe_rec)
+	s.db.put("items", {
+		"id": "it_cr2_f_kc", "owner_id": foe_id, "kind": "talisman",
+		"template": "kim_cuong", "tier": 1, "qty": 2, "is_phu_bao": false,
+	})
+
+	var res: Dictionary = GameQuery.practice_fight(s, foe_id, {"exclude_consumables": true})
+	assert_true(bool(res.get("ok", false)), "practice_fight succeeds")
+	var er: Dictionary = Dictionary(res.get("engine_rules", {}))
+	for k in ["K", "BUFF", "DEBUFF", "STATUS", "TICK_TYPE"]:
+		assert_true(er.has(k) and er[k] is Dictionary and not (er[k] as Dictionary).is_empty(),
+			"practice_fight.engine_rules includes non-empty %s" % k)
+	assert_eq(Array(Dictionary(res.get("a", {})).get("slotted_combat", [])).size(), 0,
+		"player slotted_combat excluded when fight_prep.exclude_consumables is true")
+	assert_eq(Array(Dictionary(res.get("b", {})).get("slotted_combat", [])).size(), 1,
+		"foe slotted_combat follows foe side_prep ({}) instead of player exclude_consumables")
+
+
+# --- CR-3: FightScreen engine_rules injection, zero FileAccess data read, guarded focus ---------
+
+func test_cr3_fight_screen_uses_injected_engine_rules_no_fileaccess_and_guarded_focus() -> void:
+	var orphans_before: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var src: String = FileAccess.get_file_as_string("res://src/ui/fight/fight_screen.gd")
+	assert_false(src.contains("COMBAT_ENGINE_PATH"), "fight_screen.gd must not define COMBAT_ENGINE_PATH")
+	assert_false(src.contains("res://assets/data/"), "fight_screen.gd must not hardcode assets/data JSON paths")
+	assert_false(src.contains("get_file_as_string"), "fight_screen.gd must not read JSON via FileAccess.get_file_as_string")
+
+	var fs := FightScreen.new()
+	fs.loc = _make_loc("en")
+	_track(fs)
+	add_child(fs)
+	fs.visible = false
+	fs._focus_play_if_ready()
+
+	var custom_fight := {
+		"ok": true,
+		"engine_rules": {
+			"K": {},
+			"BUFF": {"fire": {"dmg": 0.25}},
+			"DEBUFF": {},
+			"STATUS": {},
+			"TICK_TYPE": {},
+		},
+		"a": {"name": "Hero", "arts": []},
+		"b": {"name": "Foe", "arts": []},
+		"rows": [],
+	}
+	fs.open_fight(custom_fight, "Practice")
+	var chip: Dictionary = fs._stack_chip("A", "fire", {"n": 2.0, "until": 5000.0}, true)
+	assert_true(str(Dictionary(chip.get("tip", {})).get("summary", "")).contains("+25% damage per stack."),
+		"FightScreen renders stack rule from injected fight.engine_rules")
+
+	_tracked_nodes.erase(fs)
+	remove_child(fs)
+	var v := {}
+	var unp: Array[Node] = []
+	_collect_unparented_nodes(fs, v, unp)
+	for n in unp:
+		if is_instance_valid(n) and n != fs and n.get_parent() == null:
+			n.free()
+	fs.free()
+	await get_tree().process_frame
+	assert_eq(int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)), orphans_before, "0 orphan nodes")
+
+
+# --- CR-3: reset_session() across all 9 GameWindow subclasses ----------------------------------
+
+func test_cr3_reset_session_clears_all_9_windows_cleanly_with_zero_orphans() -> void:
+	var orphans_before: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var loc_en: Loc = _make_loc("en")
+
+	# 1. RefiningWindow
+	var rw := RefiningWindow.new()
+	rw.loc = loc_en
+	_track(rw)
+	add_child(rw)
+	rw.show_view({"realm_index": 2, "bases": [], "materials": []}, "", false)
+	rw.tab_idx = RefiningWindow.TAB_UPGRADE
+	rw.selected_base_id = "base_1"
+	rw._armed_confirm = {"action": "forge"}
+	rw._result_card = {"title": "Stale"}
+	rw._build_r6_overlay()
+	rw._stepper_live_timer.start(5.0)
+	rw.reset_session()
+	assert_eq(rw.tab_idx, RefiningWindow.TAB_FORGE, "RefiningWindow tab reset")
+	assert_eq(rw.selected_base_id, "", "RefiningWindow selection cleared")
+	assert_true(rw._armed_confirm.is_empty(), "RefiningWindow armed confirm cleared")
+	assert_true(rw._r6_overlay == null, "RefiningWindow R6 overlay freed")
+	assert_true(rw._stepper_live_timer.is_stopped(), "RefiningWindow timer stopped")
+	rw.show_view({"realm_index": 2, "bases": [], "materials": []}, "", false)
+	assert_true(is_instance_valid(rw._workbench_root), "RefiningWindow rebuilds cleanly after reset_session")
+
+	# 2. TalismanScreen
+	var ts := TalismanScreen.new()
+	ts.loc = loc_en
+	_track(ts)
+	add_child(ts)
+	ts.show_view({"realm_index": 2, "templates": []}, "", false)
+	ts.tab_idx = TalismanScreen.TAB_SEAL
+	ts.selected_template_id = "hoa_cau"
+	ts.confirm_seal_open = true
+	ts._refusal_timer.start(5.0)
+	ts.reset_session()
+	assert_eq(ts.tab_idx, TalismanScreen.TAB_DRAW, "TalismanScreen tab reset")
+	assert_eq(ts.selected_template_id, "", "TalismanScreen selection cleared")
+	assert_false(ts.confirm_seal_open, "TalismanScreen seal modal flag cleared")
+	assert_true(ts._modal_overlay == null, "TalismanScreen modal overlay cleared")
+	assert_true(ts._refusal_timer.is_stopped(), "TalismanScreen timer stopped")
+	ts.show_view({"realm_index": 2, "templates": []}, "", false)
+	assert_true(is_instance_valid(ts._workbench_root), "TalismanScreen rebuilds cleanly after reset_session")
+
+	# 3. ProvinceWindow
+	var pw := ProvinceWindow.new()
+	pw.loc = loc_en
+	_track(pw)
+	add_child(pw)
+	pw._works_wing_open = true
+	pw._wing_panel.visible = true
+	pw._wing_toggle.visible = true
+	pw._wing_box.add_child(Label.new())
+	pw._selected_building_key = "b_forge"
+	pw._armed = {"key": "k"}
+	pw._last_province_id = 42
+	pw.reset_session()
+	assert_false(pw._works_wing_open, "ProvinceWindow wing closed")
+	assert_false(pw._wing_panel.visible, "ProvinceWindow wing panel hidden")
+	assert_false(pw._wing_toggle.visible, "ProvinceWindow wing toggle hidden")
+	assert_eq(pw._wing_box.get_child_count(), 0, "ProvinceWindow wing box cleared")
+	assert_eq(pw._selected_building_key, "", "ProvinceWindow building selection cleared")
+	assert_true(pw._armed.is_empty(), "ProvinceWindow armed state cleared")
+
+	# 4. CharacterWindow
+	var cw := CharacterWindow.new()
+	cw.loc = loc_en
+	_track(cw)
+	add_child(cw)
+	cw._tab = "combat"
+	cw._armed = true
+	cw._active_verb = "gift"
+	cw._guard_inspector_open = true
+	cw._sel_node = 3
+	cw.reset_session()
+	assert_eq(cw._tab, "overview", "CharacterWindow tab reset")
+	assert_false(cw._armed, "CharacterWindow armed cleared")
+	assert_eq(cw._active_verb, "", "CharacterWindow active verb cleared")
+	assert_false(cw._guard_inspector_open, "CharacterWindow guard inspector cleared")
+	assert_eq(cw._sel_node, 0, "CharacterWindow selected node cleared")
+
+	# 5. AbodeScreen
+	var ab := AbodeScreen.new()
+	ab.loc = loc_en
+	_track(ab)
+	add_child(ab)
+	ab._armed = {"action": "upgrade"}
+	ab._element_for = "w1"
+	ab._monument_pledge_amount = 500
+	ab._manual_sow_target = "herb1"
+	ab.reset_session()
+	assert_true(ab._armed.is_empty(), "AbodeScreen armed cleared")
+	assert_eq(ab._element_for, "", "AbodeScreen element chooser cleared")
+	assert_eq(ab._monument_pledge_amount, 0, "AbodeScreen pledge amount cleared")
+	assert_eq(ab._manual_sow_target, "", "AbodeScreen manual sow target cleared")
+
+	# 6. BeastsWindow
+	var bw := BeastsWindow.new()
+	bw.loc = loc_en
+	_track(bw)
+	add_child(bw)
+	bw._tab = BeastsWindow.TAB_INSECTS
+	bw._selected_beast_id = "b1"
+	bw._armed_confirm = {"action": "release"}
+	bw._local_modal = PanelContainer.new()
+	bw.add_child(bw._local_modal)
+	bw.reset_session()
+	assert_eq(bw._tab, BeastsWindow.TAB_BEASTS, "BeastsWindow tab reset")
+	assert_eq(bw._selected_beast_id, "", "BeastsWindow selection cleared")
+	assert_true(bw._armed_confirm.is_empty(), "BeastsWindow armed confirm cleared")
+	assert_true(bw._local_modal == null, "BeastsWindow local modal freed")
+
+	# 7. AuctionHouse
+	var ah := AuctionHouse.new()
+	ah.loc = loc_en
+	_track(ah)
+	add_child(ah)
+	ah._auction_id = "auc_9"
+	ah._phase = "concluded"
+	ah._leave_confirm_open = true
+	ah._custom_bid_amt = 999
+	ah.reset_session()
+	assert_eq(ah._auction_id, "", "AuctionHouse id cleared")
+	assert_eq(ah._phase, "bidding", "AuctionHouse phase reset")
+	assert_false(ah._leave_confirm_open, "AuctionHouse leave confirm cleared")
+	assert_eq(ah._custom_bid_amt, 0, "AuctionHouse custom bid cleared")
+
+	# 8. BarterWindow
+	var bar := BarterWindow.new()
+	bar.loc = loc_en
+	_track(bar)
+	add_child(bar)
+	bar._npc_id = "npc_3"
+	bar._selected_player_ids = ["it_1"]
+	bar._boot_amt = 120
+	bar._armed = {"action": "barter"}
+	bar.reset_session()
+	assert_eq(bar._npc_id, "", "BarterWindow npc id cleared")
+	assert_true(bar._selected_player_ids.is_empty(), "BarterWindow selections cleared")
+	assert_eq(bar._boot_amt, 0, "BarterWindow boot cleared")
+	assert_true(bar._armed.is_empty(), "BarterWindow armed cleared")
+
+	# 9. TribulationScreen
+	var trs := TribulationScreen.new()
+	trs.loc = loc_en
+	_track(trs)
+	add_child(trs)
+	trs._last_tk_id = 7
+	trs._revealed_count = 3
+	trs._final_shown = false
+	trs.reset_session()
+	assert_eq(trs._last_tk_id, -1, "TribulationScreen tk id cleared")
+	assert_eq(trs._revealed_count, 0, "TribulationScreen revealed count cleared")
+	assert_true(trs._final_shown, "TribulationScreen final_shown reset")
+
+	for w in [rw, ts, pw, cw, ab, bw, ah, bar, trs]:
+		_tracked_nodes.erase(w)
+		remove_child(w)
+		var v := {}
+		var unp: Array[Node] = []
+		_collect_unparented_nodes(w, v, unp)
+		for n in unp:
+			if is_instance_valid(n) and n != w and n.get_parent() == null:
+				n.free()
+		w.free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_eq(int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)), orphans_before, "0 orphan nodes across all 9 windows")
+
+
+# --- CR-3: FullScreenHost.refresh_locale() is_busy + DaoDoScreen preservation & UI hygiene ------
+
+func test_cr3_full_screen_host_refresh_locale_and_ui_hygiene() -> void:
+	var orphans_before: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var loc_svc: Loc = _make_loc("en")
+
+	var host := FullScreenHost.new()
+	host.set_loc(loc_svc)
+	var dds := DaoDoScreen.new()
+	dds.loc = loc_svc
+	dds.tree = TestFixtures.tree()
+	dds.cfg = game_data().file("ui_windows").get("dao_do", {})
+	host.register(dds)
+	_track(host)
+	add_child(host)
+
+	var reader_calls: Array[int] = [0]
+	var sample_view := {
+		"start": 1,
+		"open": [1],
+		"starts": [],
+		"frontier": [2],
+		"next_points": "",
+		"gate_open": false,
+		"points": 3,
+		"mastery_budget": 0,
+		"mastery_remaining": 0,
+	}
+	host.reader = func(k: String, _s: String) -> Dictionary:
+		reader_calls[0] += 1
+		return sample_view.duplicate(true) if k == "dao_do" else {}
+
+	host.open("dao_do", "", "")
+	await get_tree().process_frame
+	assert_eq(reader_calls[0], 1, "open called reader once")
+
+	# Customize DaoDoCanvas camera & search placeholder check
+	var custom_centre := Vector2(123.5, -456.25)
+	dds._canvas._centre = custom_centre
+	dds._canvas._scale = 14.5
+	var en_placeholder: String = dds._search.placeholder_text
+
+	# 1. Busy guard: is_busy == true must skip reader while still refreshing locale
+	host.is_busy = func() -> bool: return true
+	loc_svc.set_locale("vi")
+	host.refresh_locale()
+	assert_eq(reader_calls[0], 1, "FullScreenHost.refresh_locale skips reader while is_busy is true")
+	assert_true(dds._search.placeholder_text != en_placeholder, "DaoDoScreen search placeholder refreshes to VI even when busy")
+	assert_eq(dds._canvas._centre, custom_centre, "DaoDoScreen camera centre preserved on busy locale refresh")
+	assert_eq(dds._canvas._scale, 14.5, "DaoDoScreen camera scale preserved on busy locale refresh")
+
+	# 2. Idle refresh_locale: calls reader AND DaoDoScreen.refresh_locale() without resetting camera
+	host.is_busy = func() -> bool: return false
+	loc_svc.set_locale("en")
+	host.refresh_locale()
+	assert_eq(reader_calls[0], 2, "FullScreenHost.refresh_locale calls reader when idle")
+	assert_eq(dds._search.placeholder_text, en_placeholder, "DaoDoScreen search placeholder refreshes back to EN")
+	assert_eq(dds._canvas._centre, custom_centre, "DaoDoScreen camera centre preserved on idle locale refresh")
+	assert_eq(dds._canvas._scale, 14.5, "DaoDoScreen camera scale preserved on idle locale refresh")
+
+	# 3. WindowHost & FullScreenHost _restore_scroll null/freed guards
+	var wh := WindowHost.new()
+	_track(wh)
+	wh._restore_scroll(null, 42)
+	host._restore_scroll(null, 42)
+
+	# 4. EconomyWindow delegates IME / text-input checks to InputGuards
+	InputGuards.set_test_ime_preedit("a")
+	assert_true(EconomyWindow._is_text_input_active(null), "EconomyWindow delegates IME preedit check to InputGuards")
+	InputGuards.clear_test_ime_preedit()
+	assert_false(EconomyWindow._is_text_input_active(null), "EconomyWindow returns false after IME preedit cleared")
+
+	_tracked_nodes.erase(wh)
+	wh.free()
+	_tracked_nodes.erase(host)
+	remove_child(host)
+	var v := {}
+	var unp: Array[Node] = []
+	_collect_unparented_nodes(host, v, unp)
+	for n in unp:
+		if is_instance_valid(n) and n != host and n.get_parent() == null:
+			n.free()
+	host.free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_eq(int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)), orphans_before, "0 orphan nodes")

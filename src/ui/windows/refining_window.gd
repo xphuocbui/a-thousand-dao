@@ -237,6 +237,87 @@ func _exit_tree() -> void:
 	_kill_all_motion_tweens()
 
 
+## Clears cross-session workbench widgets, timers, tweens, overlays, and selection state on Load / New Game.
+func reset_session() -> void:
+	if _stepper_live_timer != null and is_instance_valid(_stepper_live_timer):
+		_stepper_live_timer.stop()
+	if _refusal_timer != null and is_instance_valid(_refusal_timer):
+		_refusal_timer.stop()
+	if _toast_timer != null and is_instance_valid(_toast_timer):
+		_toast_timer.stop()
+	_kill_all_motion_tweens()
+	if _r6_overlay != null and is_instance_valid(_r6_overlay):
+		if _r6_overlay.get_parent() != null:
+			_r6_overlay.get_parent().remove_child(_r6_overlay)
+		_r6_overlay.queue_free()
+	_r6_overlay = null
+	if _workbench_root != null and is_instance_valid(_workbench_root):
+		for ch in _workbench_root.get_children():
+			if ch != _live_polite and ch != _live_assertive:
+				_workbench_root.remove_child(ch)
+				ch.queue_free()
+		_workbench_root.modulate = Color.WHITE
+		_workbench_root.offset_transform_enabled = false
+		_workbench_root.offset_transform_position = Vector2.ZERO
+	if is_instance_valid(_live_polite):
+		_live_polite.text = ""
+	if is_instance_valid(_live_assertive):
+		_live_assertive.text = ""
+	_r1_tabs = null
+	_r2_header = null
+	_r3_scroll = null
+	_r3_col = null
+	_r4_scroll = null
+	_r4_col = null
+	_r5_bar = null
+	_search_edit = null
+	_refusal_strip = null
+	_refusal_label = null
+	_toast_strip = null
+	_toast_label = null
+	_busy_label = null
+	_mat_qty_labels.clear()
+	_v_struct_summary = null
+	_v_cat_summary = null
+	_mode_unbound_btn = null
+	_mode_personal_btn = null
+	_savings_lbl = null
+	_r3_headings.clear()
+	_r4_headings.clear()
+	_zone_stops.clear()
+	tab_idx = TAB_FORGE
+	sub_mode = SUB_TIER_RAISE
+	selected_base_id = ""
+	selected_blueprint_id = ""
+	selected_artifact_id = ""
+	selected_natal_id = ""
+	tier = 0
+	forge_bound_mode = false
+	use_commission = false
+	selected_mats.clear()
+	locked_affix_id = ""
+	tie_break_elem = ""
+	variant_elem = ""
+	role_filter = "all"
+	bp_grade_filter = 0
+	show_unknown_codex = false
+	search_text = ""
+	return_to = "map"
+	inspect_mode = false
+	_preview.clear()
+	_armed_confirm.clear()
+	_result_card.clear()
+	_busy_job = false
+	_busy_started_msec = 0
+	_last_action_verb = ""
+	_last_action_tab = TAB_FORGE
+	_pending_polite_text = ""
+	_prev_p_refine = -1.0
+	_prev_grade_probs.clear()
+	last_motion_log.clear()
+	super.reset_session()
+
+
 func _process(_delta: float) -> void:
 	if _busy_job and _busy_label != null and is_instance_valid(_busy_label):
 		if Time.get_ticks_msec() - _busy_started_msec >= 300:
@@ -536,15 +617,15 @@ static func check_outbound_item_guard(
 	}
 
 
-## Formats [param seasons] into "X years, Y seasons" (canonical Natal tenure display).
+## Formats [param seasons] into "X years, Y seasons" (canonical Natal tenure display, pluralized via Loc.tn).
 static func format_natal_tenure(seasons: int, loc_override: Loc = null) -> String:
 	var loc: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 	var s: int = maxi(0, seasons)
 	var yrs: int = int(s / 4)
 	var rem: int = s % 4
-	var y_word: String = loc.t("ui.refining.unit.year") if yrs == 1 else loc.t("ui.refining.unit.years")
-	var s_word: String = loc.t("ui.refining.unit.season") if rem == 1 else loc.t("ui.refining.unit.seasons")
-	return "%d %s, %d %s" % [yrs, y_word, rem, s_word]
+	var y_part: String = loc.tn("ui.refining.natal_years", "ui.refining.natal_years.plural", yrs, {"n": yrs})
+	var s_part: String = loc.tn("ui.refining.natal_seasons", "ui.refining.natal_seasons.plural", rem, {"n": rem})
+	return "%s, %s" % [y_part, s_part]
 
 
 ## Formats a structured [Breakdown.to_dict] steps array into clean display lines without calling Breakdown.lines()/fmt()

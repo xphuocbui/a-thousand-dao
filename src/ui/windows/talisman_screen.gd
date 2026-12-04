@@ -171,6 +171,67 @@ func _exit_tree() -> void:
 	_kill_tweens()
 
 
+## Clears cross-session talisman workbench widgets, timers, tweens, modal overlay, and selection state on Load / New Game.
+func reset_session() -> void:
+	if _refusal_timer != null and is_instance_valid(_refusal_timer):
+		_refusal_timer.stop()
+	if _toast_timer != null and is_instance_valid(_toast_timer):
+		_toast_timer.stop()
+	_kill_tweens()
+	if _modal_overlay != null and is_instance_valid(_modal_overlay):
+		if _modal_overlay.get_parent() != null:
+			_modal_overlay.get_parent().remove_child(_modal_overlay)
+		_modal_overlay.queue_free()
+	_modal_overlay = null
+	if _workbench_root != null and is_instance_valid(_workbench_root):
+		for ch in _workbench_root.get_children():
+			if ch != _live_polite and ch != _live_assertive:
+				_workbench_root.remove_child(ch)
+				ch.queue_free()
+		_workbench_root.modulate = Color.WHITE
+	if is_instance_valid(_live_polite):
+		_live_polite.text = ""
+	if is_instance_valid(_live_assertive):
+		_live_assertive.text = ""
+	_t1_header = null
+	_t2_strip = null
+	_t3_col = null
+	_t4_col = null
+	_t5_footer = null
+	_search_edit = null
+	_refusal_strip = null
+	_refusal_label = null
+	_toast_strip = null
+	_toast_label = null
+	_zone_stops.clear()
+	tab_idx = TAB_DRAW
+	category_filter = "all"
+	pattern_filter = "all"
+	search_text = ""
+	selected_template_id = ""
+	selected_tier = 0
+	selected_pattern_id = ""
+	selected_seal_tier = 2
+	selected_art_id = ""
+	manual_picker_open = false
+	manual_materials.clear()
+	manual_catalyst_id = ""
+	sourcing_hints_open = false
+	excluded_arts_open = false
+	confirm_seal_open = false
+	cancel_sealing_armed = false
+	return_to = "map"
+	inspect_mode = false
+	_preview.clear()
+	_seal_preview.clear()
+	_busy_job = false
+	_footer_reply_text = ""
+	_refusal_text = ""
+	_toast_text = ""
+	last_motion_log.clear()
+	super.reset_session()
+
+
 func kind() -> String:
 	return "talismans"
 
@@ -2180,20 +2241,23 @@ static func format_breakdown_steps(bd_dict: Dictionary, title: String = "", loc_
 		var lbl: String = str(step.get("label", ""))
 		var val: float = float(step.get("value", 0.0))
 		match op:
-			"base":
-				lines.append("• %s: %.2f" % [lbl, val])
-			"add":
-				lines.append("• %s: %+.2f" % [lbl, val])
-			"mul":
-				lines.append("• %s: ×%.2f" % [lbl, val])
+			"base", "=":
+				lines.append("• %s: %s" % [lbl, loc.fmt.format_decimal(val, 2)])
+			"add", "+":
+				lines.append("• %s: %s" % [lbl, loc.fmt.format_signed(val, 2)])
+			"mul", "x":
+				if step.has("pct"):
+					lines.append("• %s: %s (×%s)" % [lbl, loc.fmt.format_pct(float(step.get("pct", 0.0)), 1, true), loc.fmt.format_decimal(val, 2)])
+				else:
+					lines.append("• %s: ×%s" % [lbl, loc.fmt.format_decimal(val, 2)])
 			"add_pct":
-				lines.append("• %s: %+.1f%%" % [lbl, val])
+				lines.append("• %s: %s" % [lbl, loc.fmt.format_pct(val, 1, true)])
 			"clamp":
-				lines.append("• %s" % loc.t("ui.talisman.breakdown_clamped", {"val": ("%.2f" % float(step.get("after", val)))}))
+				lines.append("• %s" % loc.t("ui.talisman.breakdown_clamped", {"val": loc.fmt.format_decimal(float(step.get("after", val)), 2)}))
 			_:
-				lines.append("• %s: %.2f" % [lbl, val])
+				lines.append("• %s: %s" % [lbl, loc.fmt.format_decimal(val, 2)])
 	if bd_dict.has("total"):
-		lines.append(loc.t("ui.talisman.breakdown_total", {"val": ("%.2f" % float(bd_dict.get("total", 0.0)))}))
+		lines.append(loc.t("ui.talisman.breakdown_total", {"val": loc.fmt.format_decimal(float(bd_dict.get("total", 0.0)), 2)}))
 	return "\n".join(PackedStringArray(lines))
 
 
