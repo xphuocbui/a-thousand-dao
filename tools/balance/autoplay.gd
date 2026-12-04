@@ -216,7 +216,8 @@ class Runner extends RefCounted:
 			"dao_requested": "", "dao_unlocked": false, "dao_nodes": 0, "ways_unlocked": [],
 			"relocate_target": "", "next_relocate_year": 0, "next_gp_pledge_year": 0,
 			"next_talisman_year": 0, "next_companion_buy_year": 0, "next_hatch_year": 0,
-			"auctions_done": {},
+			"auctions_done": {}, "tech_blacklist": {},
+			"auction_target_id": "", "auction_target_place": "", "next_auction_trip_year": 0,
 		}
 
 
@@ -333,6 +334,8 @@ class Runner extends RefCounted:
 			return
 		_ensure_requested_dao(s, st)
 		spend_points(s, st)
+		if c.location_id == c.home_id and tend_field(s, plan(s)):
+			return
 		if maybe_technique(s, st):
 			return
 		st.turn = int(st.turn) + 1
@@ -350,7 +353,7 @@ class Runner extends RefCounted:
 			if tend_field(s, pl):
 				return
 			at_market_shop(s, st, pl)
-		elif not at_market_shop(s, st, pl) and not (bool(st.get("working", false)) and Advisor.can_work_here(s)):
+		elif not at_market_shop(s, st, pl) and not (bool(st.get("working", false)) and Advisor.can_work_here(s)) and not _waiting_for_auction_here(s, st):
 			st.target = c.home_id
 			return
 		if maybe_shop(s, st, pl):
@@ -620,8 +623,50 @@ class Runner extends RefCounted:
 		return ""
 
 
+	## Buys a larger `storage` container (Trữ Vật Đại/Nang) at the current open market when cargo
+	## weight exceeds 70% of capacity (or when [param force_for_weight] would overflow capacity).
+	func _maybe_buy_storage_here(s: GameSession, reserve: int, force_for_weight: int = 0) -> bool:
+		if s.market == null:
+			return false
+		var c: Character = s.player
+		var place: Dictionary = s.db.get_record("places", c.location_id)
+		if place.is_empty() or not bool(place.get("market", false)):
+			return false
+		if not bool(s.market.market_access_check(c.location_id, c.sect_id).get("ok", false)):
+			return false
+		var cur_w: int = Market.cargo_weight(gd, s.db, c.id)
+		var cur_cap: int = Market.cargo_capacity(gd, s.db, c.id)
+		var need_more: bool = (force_for_weight > 0 and cur_w + force_for_weight > cur_cap) \
+			or (cur_cap > 0 and float(cur_w) >= float(cur_cap) * 0.70)
+		if not need_more:
+			return false
+		var sh: StatSheet = s.sheet()
+		var best_st: Dictionary = {}
+		var best_cap: int = cur_cap
+		var best_price: int = 1 << 30
+		for it in s.market.stock(c.location_id):
+			if str(it.get("kind", "")) != "storage":
+				continue
+			var cap_i: int = int(it.get("capacity", 0))
+			if cap_i <= cur_cap:
+				continue
+			if force_for_weight > 0 and cap_i < cur_w + force_for_weight:
+				continue
+			var p: int = s.market.buy_price(c, sh, it, c.location_id)
+			if p <= 0 or c.linh_thach - p < reserve:
+				continue
+			if cap_i > best_cap or (cap_i == best_cap and p < best_price):
+				best_cap = cap_i
+				best_price = p
+				best_st = it
+		if best_st.is_empty():
+			return false
+		return bool(s.buy(str(best_st.id)).get("ok", false))
+
+
 	## Rule 18 in play: moves to a main method that reaches the next realm, restricting market scan
-	## to known, unsealed, reachable places so continent worlds never livelock (AC-BH-20).
+	## to known, unsealed, reachable, unembargoed places and non-forbidden, carryable manuals so
+	## continent worlds never livelock (AC-BH-20).
 	func maybe_technique(s: GameSession, st: Dictionary) -> bool:
 		var c: Character = s.player
 		if str(st.target) != "":
@@ -638,6 +683,10 @@ class Runner extends RefCounted:
 				s.set_slot("main", 0, str(key))
 				st.tech_price = 0
 				return false
+		_maybe_buy_storage_here(s, 0)
+		var cur_w: int = Market.cargo_weight(gd, s.db, c.id)
+		var cur_cap: int = Market.cargo_capacity(gd, s.db, c.id)
+		var bl: Dictionary = st.get("tech_blacklist", {})
 		var best: Dictionary = {}
 		var best_p: float = -1.0
 		var best_place: String = ""
@@ -647,9 +696,23 @@ class Runner extends RefCounted:
 			var pid: String = str(place.id)
 			if pid != c.location_id and not _can_target_place(s, st, pid):
 				continue
+			if not bool(s.market.market_access_check(pid, c.sect_id).get("ok", false)):
+				continue
 			for it in s.market.stock(pid):
 				if it.kind != "cong_phap" or int(it.tier) < want or str(it.tech_kind) != "main" or not CongPhap.usable(c, it):
 					continue
+				if s.market.is_forbidden_manual_here(it, pid):
+					continue
+				var iid_s: String = str(it.get("id", ""))
+				var bl_key: String = "%s|%s" % [pid, str(it.get("tech_id", ""))]
+				if (iid_s != "" and s.year < int(bl.get(iid_s, -1))) or s.year < int(bl.get(bl_key, -1)):
+					continue
+				var add_w: int = Market.item_weight_unit(gd, it)
+				if add_w > 0 and cur_w + add_w > cur_cap:
+					if pid == c.location_id and _maybe_buy_storage_here(s, 0, add_w):
+						cur_cap = Market.cargo_capacity(gd, s.db, c.id)
+					if cur_w + add_w > cur_cap:
+						continue
 				var p: float = CongPhap.avg_purity(c, it)
 				if p > best_p:
 					best_p = p
@@ -658,18 +721,28 @@ class Runner extends RefCounted:
 		if best.is_empty() or best_p <= 0.0:
 			st.tech_price = 0
 			return false
-		var price: int = s.market.buy_price(c, s.sheet(), best)
+		var price: int = s.market.buy_price(c, s.sheet(), best, best_place)
 		st["tech_price"] = price
 		if c.linh_thach < price:
 			return false
 		if c.location_id != best_place:
 			st.target = best_place
 			return true
-		if s.buy(best.id).ok:
+		var br: Dictionary = s.buy(best.id)
+		if bool(br.get("ok", false)):
 			var mine: Array = s.db.items_of(c.id).filter(func(i): return i.kind == "cong_phap" and i.get("tech_id", "") == best.tech_id)
 			if not mine.is_empty():
 				s.learn(mine[0].id)
 				s.set_slot("main", 0, str(best.tech_id))
+			st.tech_price = 0
+		else:
+			var bl_w: Dictionary = st.get("tech_blacklist", {})
+			var fail_until: int = s.year + 10
+			var bid_s: String = str(best.get("id", ""))
+			if bid_s != "":
+				bl_w[bid_s] = fail_until
+			bl_w["%s|%s" % [best_place, str(best.get("tech_id", ""))]] = fail_until
+			st["tech_blacklist"] = bl_w
 			st.tech_price = 0
 		return false
 
@@ -974,12 +1047,36 @@ class Runner extends RefCounted:
 		}
 
 
+	## True when any planted explicit breakthrough main herb for the current realm plan is already
+	## past [param min_frac] of its required [code]min_age[/code], guarding against abandoning grown crops.
+	func _has_progressed_breakthrough_herb(s: GameSession, pl: Dictionary, min_frac: float = 0.25) -> bool:
+		if pl.is_empty() or pl.get("recipe", {}).is_empty():
+			return false
+		var need_ages: Dictionary = {}
+		for ing in pl.get("recipe", {}).get("ingredients", []):
+			if Alchemy.is_herb_entry(ing):
+				var hid: String = str(ing.herb)
+				need_ages[hid] = maxf(float(need_ages.get(hid, 0.0)), maxf(1.0, float(ing.get("min_age", 1.0))))
+		if need_ages.is_empty():
+			return false
+		for h in s.field.planted(s.player).values():
+			var tpl: String = str(h.get("template", ""))
+			if need_ages.has(tpl) and float(h.get("age", 0.0)) > float(need_ages[tpl]) * min_frac:
+				return true
+		return false
+
+
 	## Relocates the player's home residence when any plan herb (or `ngung_khi_thao` while Đan Đạo
 	## < recipe.min_level) has HerbFit < 0.45 or is unplantable at `c.home_id`. Travels to the
 	## nearest known settled place maximizing plan HerbFit with an affordable grade-1 residence
-	## and calls `s.take_residence(1, false)`. Never soft-locks when none better or unaffordable.
+	## and calls `s.take_residence(1, false)`. Never soft-locks when none better or unaffordable,
+	## and never relocates while a current-plan breakthrough herb is > 25% grown.
 	func maybe_relocate_home(s: GameSession, st: Dictionary, pl: Dictionary) -> bool:
 		var c: Character = s.player
+		if _has_progressed_breakthrough_herb(s, pl, 0.25):
+			if str(st.get("relocate_target", "")) != "":
+				st["relocate_target"] = ""
+			return false
 		var pending_dest: String = str(st.get("relocate_target", ""))
 		if pending_dest != "":
 			if c.location_id == pending_dest:
@@ -1123,6 +1220,10 @@ class Runner extends RefCounted:
 		if recipe.is_empty():
 			return acted
 		var sh: StatSheet = s.sheet()
+		# When all plots are full and the current breakthrough plan still lacks a higher-tier main herb
+		# (e.g., anh_tam_lien at R2), uproot the lowest-progress obsolete crop to free plots cleanly.
+		if s.field.free_plot(c, sh) == -1 and pl.get("pill", {}).is_empty():
+			acted = _reclaim_obsolete_plots(s, c, sh, pl, recipe, plan_herbs) or acted
 		var skip_herbs: Dictionary = {}
 		var max_fills: int = maxi(1, s.field.plot_count(c, sh))
 		for _fill_i in max_fills:
@@ -1164,6 +1265,93 @@ class Runner extends RefCounted:
 				skip_herbs[cand] = true
 			if not planted_one:
 				break
+		return acted
+
+
+	## Uproots lowest-progress obsolete immature crops when all active plots are occupied and an
+	## explicit current-realm breakthrough herb (or missing plan herb) is plantable/affordable now.
+	func _reclaim_obsolete_plots(s: GameSession, c: Character, sh: StatSheet, _pl: Dictionary, recipe: Dictionary, plan_herbs: Array) -> bool:
+		var total_plots: int = s.field.plot_count(c, sh)
+		if total_plots <= 0:
+			return false
+		var main_reqs: Array = []
+		var main_set: Dictionary = {}
+		for ing in recipe.get("ingredients", []):
+			if Alchemy.is_herb_entry(ing):
+				var hid: String = str(ing.herb)
+				main_set[hid] = true
+				main_reqs.append({
+					"herb": hid,
+					"min_age": float(ing.get("min_age", 1.0)),
+					"qty": maxi(1, int(ing.get("qty", 1))),
+				})
+		var acted: bool = false
+		for req in main_reqs:
+			var mhid: String = str(req.herb)
+			var min_age: float = float(req.min_age)
+			var qty: int = int(req.qty)
+			for _slot_i in total_plots:
+				var planted_map: Dictionary = s.field.planted(c)
+				if s.field.free_plot(c, sh) != -1:
+					break
+				var ripe_held: int = 0
+				var best_young_id: String = ""
+				var best_young_age: float = -1.0
+				for it in s.db.items_of(c.id):
+					if str(it.get("kind", "")) != "herb" or int(it.get("plot", -1)) >= 0 or str(it.get("template", "")) != mhid:
+						continue
+					var a_v: float = float(it.get("age", 0.0))
+					if a_v >= min_age - 1e-9:
+						ripe_held += 1
+					elif a_v > best_young_age:
+						best_young_age = a_v
+						best_young_id = str(it.id)
+				var planted_cnt: int = 0
+				for p_idx in planted_map.keys():
+					if int(p_idx) >= 0 and int(p_idx) < total_plots and str(planted_map[p_idx].get("template", "")) == mhid:
+						planted_cnt += 1
+				if ripe_held + planted_cnt >= qty:
+					break
+				var can_plant_now: bool = (best_young_id != "") or (
+					_can_plant_seed_here(s, mhid) and c.linh_thach >= int(gd.herb(mhid).get("seed_price", 0))
+				)
+				if not can_plant_now:
+					break
+				# Tier 1: non-plan obsolete herbs; Tier 2: non-main companion herbs if main herb has room needed.
+				var victim_t1: int = -1
+				var victim_t1_prog: float = INF
+				var victim_t2: int = -1
+				var victim_t2_prog: float = INF
+				var want_main_plots: int = maxi(1, mini(qty - ripe_held, maxi(1, total_plots - 1)))
+				for p_idx in planted_map.keys():
+					var pi: int = int(p_idx)
+					if pi < 0 or pi >= total_plots:
+						continue
+					var h: Dictionary = planted_map[p_idx]
+					var tpl: String = str(h.get("template", ""))
+					if main_set.has(tpl):
+						continue
+					var mat: float = maxf(1.0, float(gd.herb(tpl).get("mature_years", 1.0)))
+					var prog: float = float(h.get("age", 0.0)) / mat
+					if not plan_herbs.has(tpl):
+						if prog < victim_t1_prog:
+							victim_t1_prog = prog
+							victim_t1 = pi
+					elif planted_cnt < want_main_plots:
+						if prog < victim_t2_prog:
+							victim_t2_prog = prog
+							victim_t2 = pi
+				var victim: int = victim_t1 if victim_t1 != -1 else victim_t2
+				if victim == -1:
+					break
+				if not bool(s.harvest(victim).get("ok", false)):
+					break
+				var plant_arg: String = best_young_id if best_young_id != "" else mhid
+				var pr: Dictionary = s.plant(plant_arg)
+				if bool(pr.get("ok", false)):
+					acted = true
+				else:
+					break
 		return acted
 
 
@@ -1210,7 +1398,7 @@ class Runner extends RefCounted:
 		var c: Character = s.player
 		var reserve: int = money_needed(s, pl) + s.formations.upkeep(c) * 5 + int(st.get("tech_price", 0))
 		_invest_great_projects(s, st, reserve)
-		_invest_auctions(s, st, reserve)
+		_invest_auctions(s, st, reserve, pl)
 		_invest_buy_starter_companion(s, st, reserve)
 		if _invest_hatch_beast(s, st, reserve):
 			return true
@@ -1294,9 +1482,39 @@ class Runner extends RefCounted:
 			return
 
 
-	## Lightweight Great-Seat/City Auction hook (0-season): enters an open auction at the current
-	## settlement when holding surplus LT, bids conservatively on relevant lots, then leaves cleanly.
-	func _invest_auctions(s: GameSession, st: Dictionary, reserve: int) -> void:
+	## True when the bot has traveled to an announced auction's venue and is waiting for it to open
+	## (or enter on this turn) so the home-return check does not pull it away early.
+	func _waiting_for_auction_here(s: GameSession, st: Dictionary) -> bool:
+		var aid: String = str(st.get("auction_target_id", ""))
+		if aid == "":
+			return false
+		var c: Character = s.player
+		var done_map: Dictionary = st.get("auctions_done", {})
+		if done_map.has(aid) or str(st.get("auction_target_place", "")) != c.location_id:
+			st["auction_target_id"] = ""
+			st["auction_target_place"] = ""
+			return false
+		var auc: Dictionary = s.db.get_record(MarketAuctions.TABLE, aid)
+		if auc.is_empty():
+			st["auction_target_id"] = ""
+			st["auction_target_place"] = ""
+			return false
+		var status: String = str(auc.get("status", ""))
+		if status == "open":
+			return true
+		var lead_s: int = int(auc.get("fire_season", -1)) - s.season_index()
+		if status == "announced" and lead_s >= 0 and lead_s <= 4:
+			return true
+		st["auction_target_id"] = ""
+		st["auction_target_place"] = ""
+		return false
+
+
+	## Lightweight Great-Seat/City Auction hook: enters an open auction at the current settlement
+	## when holding surplus LT, bids conservatively on relevant lots, then leaves cleanly.
+	## When holding >= 2,000 LT surplus, also travels to nearby `"announced"` auctions carrying a
+	## needed breakthrough pill/herb or relevant high-tier lot.
+	func _invest_auctions(s: GameSession, st: Dictionary, reserve: int, pl: Dictionary = {}) -> void:
 		if s.db == null or s.db.count(MarketAuctions.TABLE) <= 0:
 			return
 		var c: Character = s.player
@@ -1314,6 +1532,9 @@ class Runner extends RefCounted:
 				continue
 			done_map[aid] = true
 			st["auctions_done"] = done_map
+			if str(st.get("auction_target_id", "")) == aid:
+				st["auction_target_id"] = ""
+				st["auction_target_place"] = ""
 			var er: Dictionary = s.auction_enter(aid)
 			if not bool(er.get("ok", false)):
 				return
@@ -1343,7 +1564,7 @@ class Runner extends RefCounted:
 					and str(lot.get("consignor_id", "")) != c.id \
 					and leader != c.id \
 					and not bool(ls.get("player_passed", false))
-				var appraised: int = maxi(need_bid, int(lot.get("appraised_value", need_bid)))
+				var appraised: int = maxi(need_bid, int(lot.get("v_appraised", lot.get("appraised_value", need_bid))))
 				var max_willing: int = mini(c.linh_thach - reserve, int(float(appraised) * 1.35))
 				if can_bid and need_bid <= max_willing and need_bid <= c.linh_thach:
 					var br: Dictionary = s.auction_bid(aid, need_bid)
@@ -1360,6 +1581,84 @@ class Runner extends RefCounted:
 			if not after_auc.is_empty() and str(after_auc.get("status", "")) == "open":
 				s.auction_leave(aid)
 			return
+		# Travel to a reachable `"announced"` auction when holding >= 2,000 LT surplus and not busy traveling.
+		if str(st.target) != "" or str(st.get("auction_target_id", "")) != "":
+			return
+		if c.linh_thach < maxi(2000, reserve + 500) or s.year < int(st.get("next_auction_trip_year", 0)):
+			return
+		var need_tag: String = str(pl.get("tag", "")) if pl.get("pill", {}).is_empty() else ""
+		var need_herbs: Dictionary = {}
+		for stt in pl.get("statuses", []):
+			if not bool(stt.get("ready", false)):
+				var hid: String = str(stt.get("herb", ""))
+				if hid != "":
+					need_herbs[hid] = true
+		var s_now: int = s.season_index()
+		var at: Dictionary = s.db.get_record("places", c.location_id)
+		var at_tile_v: Variant = at.get("tile", null)
+		var has_at_tile: bool = (at_tile_v is Vector2i) or (at_tile_v is Array and (at_tile_v as Array).size() >= 2)
+		var at_tile: Vector2i = GameSession._vec2i_from_tile(at_tile_v) if has_at_tile else Vector2i.ZERO
+		var best_aid: String = ""
+		var best_pid: String = ""
+		var best_score: int = 0
+		for raw_a in s.db.all(MarketAuctions.TABLE):
+			if not (raw_a is Dictionary):
+				continue
+			var auc: Dictionary = raw_a as Dictionary
+			if str(auc.get("status", "")) != "announced":
+				continue
+			var aid: String = str(auc.get("id", ""))
+			if aid == "" or done_map.has(aid):
+				continue
+			var pid: String = str(auc.get("place_id", ""))
+			if pid == "" or (pid != c.location_id and not _can_target_place(s, st, pid)):
+				continue
+			var lead_s: int = int(auc.get("fire_season", -1)) - s_now
+			if lead_s < 1 or lead_s > 4:
+				continue
+			var p_rec: Dictionary = s.db.get_record("places", pid)
+			if p_rec.is_empty():
+				continue
+			if pid != c.location_id and has_at_tile:
+				var p_tile_v: Variant = p_rec.get("tile", null)
+				if (p_tile_v is Vector2i) or (p_tile_v is Array and (p_tile_v as Array).size() >= 2):
+					var p_tile: Vector2i = GameSession._vec2i_from_tile(p_tile_v)
+					var dist: int = maxi(absi(p_tile.x - at_tile.x), absi(p_tile.y - at_tile.y))
+					if dist > lead_s * 45:
+						continue
+			var score: int = 0
+			var lots: Array = auc.get("lots", []) as Array if auc.get("lots", null) is Array else []
+			for raw_l in lots:
+				if not (raw_l is Dictionary):
+					continue
+				var lot: Dictionary = raw_l as Dictionary
+				if str(lot.get("status", "pending")) != "pending":
+					continue
+				var lot_res: int = maxi(1, int(lot.get("reserve", 1)))
+				if lot_res > c.linh_thach - reserve:
+					continue
+				var it_rec: Dictionary = s.db.get_record("items", str(lot.get("item_id", "")))
+				var kind: String = str(it_rec.get("kind", lot.get("kind", "")))
+				if kind == "pill" and need_tag != "":
+					var rec: Dictionary = gd.recipe(str(it_rec.get("template", "")))
+					if not rec.is_empty() and str(Dictionary(rec.get("effect", {})).get("tag", "")) == need_tag:
+						score = maxi(score, 100)
+				elif kind == "herb" and need_herbs.has(str(it_rec.get("template", ""))):
+					score = maxi(score, 80)
+				elif kind == "storage" and int(it_rec.get("capacity", 0)) > Market.cargo_capacity(gd, s.db, c.id):
+					score = maxi(score, 40)
+				elif bool(auc.get("is_great_seat", false)) and c.realm_index >= 2 and kind in ["pill", "herb", "cong_phap", "artifact", "treasure"]:
+					score = maxi(score, 30)
+			if score > best_score:
+				best_score = score
+				best_aid = aid
+				best_pid = pid
+		if best_aid != "":
+			st["auction_target_id"] = best_aid
+			st["auction_target_place"] = best_pid
+			st["next_auction_trip_year"] = s.year + 4
+			if best_pid != c.location_id:
+				st.target = best_pid
 
 
 	## Lightweight Sect Beast Hall hook (0-season): purchases one starter beast egg when affordable
@@ -1541,10 +1840,13 @@ class Runner extends RefCounted:
 		var place: Dictionary = s.db.get_record("places", s.player.location_id)
 		if not bool(place.get("market", false)) or pl.is_empty():
 			return false
+		if not bool(s.market.market_access_check(str(place.id), s.player.sect_id).get("ok", false)):
+			return false
+		_maybe_buy_storage_here(s, money_needed(s, pl))
 		var sh: StatSheet = s.sheet()
 		var bought: int = 0
 		for it in s.market.stock(place.id):
-			if it.kind == "material" and bought < 3 and s.market.buy_price(s.player, sh, it) * 4 <= s.player.linh_thach - money_needed(s, pl):
+			if it.kind == "material" and bought < 3 and s.market.buy_price(s.player, sh, it, str(place.id)) * 4 <= s.player.linh_thach - money_needed(s, pl):
 				if s.buy(it.id).ok:
 					bought += 1
 		if _needs_alchemy_training(s, pl):
@@ -1557,7 +1859,7 @@ class Runner extends RefCounted:
 					continue
 				if str(it.template) != "ngung_khi_thao" and str(it.template) != "thanh_tam_lien":
 					continue
-				var price_t: int = s.market.buy_price(s.player, sh, it)
+				var price_t: int = s.market.buy_price(s.player, sh, it, str(place.id))
 				if price_t <= 0 or s.player.linh_thach - price_t < 5:
 					continue
 				if not tu_khi.is_empty() and s.alchemy.find_ingredients(s.player, tu_khi).ok and train_bought >= 2:
@@ -1565,7 +1867,7 @@ class Runner extends RefCounted:
 				if s.buy(it.id).ok:
 					train_bought += 1
 		for it in s.market.stock(place.id):
-			var price: int = s.market.buy_price(s.player, sh, it)
+			var price: int = s.market.buy_price(s.player, sh, it, str(place.id))
 			if price > s.player.linh_thach:
 				continue
 			if it.kind == "pill":

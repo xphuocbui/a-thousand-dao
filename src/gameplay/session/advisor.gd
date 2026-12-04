@@ -3976,6 +3976,27 @@ static func ingredient_status(s: GameSession, c: Character, sh: StatSheet, ing: 
 			"seed_price": seed_price,
 			"at_home_required": not can_tend_field_now,
 		}
+	if not growing.is_empty() and s.field.free_plot(c, sh) == -1:
+		var total_plots: int = s.field.plot_count(c, sh)
+		var used_plots: int = 0
+		for p in planted.keys():
+			if int(p) >= 0 and int(p) < total_plots:
+				used_plots += 1
+		var years: float = INF
+		for h in growing:
+			years = minf(years, s.field.years_until(c, sh, h, need_age))
+		if is_inf(years):
+			years = 0.0
+		return {
+			"text": "%s growing (%d/%d, %d/%d plots full; %.1f y left)" % [label, have + growing.size(), qty, used_plots, total_plots, years],
+			"command": "",
+			"action": "",
+			"ready": false,
+			"have": have,
+			"herb": herb_id,
+			"seed_price": seed_price,
+			"at_home_required": false,
+		}
 	var is_bt_recipe: bool = not recipe.is_empty() and str(Dictionary(recipe.get("effect", {})).get("type", "")) == "breakthrough"
 	var home_fit: Dictionary = HerbFit.fit(gd, herb, s.db.get_record("places", c.home_id))
 	var at: Dictionary = s.db.get_record("places", c.location_id)

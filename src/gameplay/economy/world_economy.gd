@@ -133,6 +133,17 @@ static func invalidate_wset(db: WorldDB) -> void:
 	_wset_cache.erase(db.get_instance_id())
 
 
+## Evicts all cached per-WorldDB entries for [param db_id].
+static func evict_db_cache(db_id: int) -> void:
+	_wset_cache.erase(db_id)
+	_wset_places_cache.erase(db_id)
+	_provs_by_reg_cache.erase(db_id)
+	_place_region_cache.erase(db_id)
+	_markets_cache.erase(db_id)
+	_sync_cache.erase(db_id)
+	_compose_keys_cache.erase(db_id)
+
+
 ## Returns cached `{place_id: region_id}` map for [param db] (rebuilt only if place count changes).
 static func place_region_map(db: WorldDB) -> Dictionary:
 	var db_id: int = db.get_instance_id()

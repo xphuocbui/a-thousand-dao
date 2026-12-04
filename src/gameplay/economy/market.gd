@@ -2344,11 +2344,7 @@ static func evaluate_companion_offer(gd: GameData, db: WorldDB, npc: Dictionary,
 	var skills: Dictionary = skills_v as Dictionary if skills_v is Dictionary else {}
 	var ngu_thu_lv: int = int((skills.get("ngu_thu", {}) as Dictionary).get("level", 0)) if skills.get("ngu_thu", {}) is Dictionary else 0
 	var caps: Array = Array(npc.get("capabilities", []))
-	var has_cap16: bool = false
-	for raw_cap in caps:
-		if typeof(raw_cap) in [TYPE_INT, TYPE_FLOAT] and int(raw_cap) == 16:
-			has_cap16 = true
-			break
+	var has_cap16: bool = Refinery.arr_has_int(caps, 16)
 	var raw_beasts: Array = Array(npc.get("beasts", []))
 	var owned_beasts: int = 0
 	for bid in raw_beasts:

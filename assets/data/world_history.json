@@ -21,10 +21,10 @@
    ],
    "seat": 5,
    "levels": {
-    "holdings": 12,
-    "institutions": 12,
-    "military": 12,
-    "trade": 12
+    "holdings": 10,
+    "institutions": 11,
+    "military": 10,
+    "trade": 10
    },
    "treasury": 90000,
    "founded": 120,

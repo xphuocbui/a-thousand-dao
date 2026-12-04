@@ -1098,7 +1098,12 @@ static func settle(gd: GameData, db: WorldDB, heads_by_market: Dictionary, marke
 			var p_hi: float = float(p_maxeff_m[kind] if strained else p_max_m[kind])
 			var cover: float = (c_stock + s) / maxf(d, c_dmin)
 			var cref_k: float = float(c_ref_m[kind])
-			var p_star: float = p_hi if cover <= 0.0 else clampf(pow(cover / cref_k, -float(eps_m[kind])), float(p_min_m[kind]), p_hi)
+			var p_star: float
+			if d <= 1e-6:
+				# Zero local demand: drift smoothly toward equilibrium 1.0 rather than ceiling-locking on 0 / d_min.
+				p_star = 1.0
+			else:
+				p_star = p_hi if cover <= 0.0 else clampf(pow(cover / cref_k, -float(eps_m[kind])), float(p_min_m[kind]), p_hi)
 			var dl_k: float = float(delta_m[kind])
 			var new_p: float = snappedf(clampf(c_p_old * pow(p_star / c_p_old, p_alpha), c_p_old / dl_k, c_p_old * dl_k), 0.000001)
 			var new_stock: float = minf((1.0 - float(dk_m[kind])) * maxf(0.0, c_stock + s - d), float(scap_m[kind]) * maxf(d, c_dmin))

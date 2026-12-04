@@ -37,6 +37,12 @@ const _WorldSimBackend := preload("res://src/gameplay/world/world_sim_backend.gd
 
 static var _mine_places_cache: Dictionary = {}   # db_id -> [count_places, [place records]]
 static var _site_places_cache: Dictionary = {}   # db_id -> [count_places, {p, ridx, n_regs, reg_ids, sd, hd, uv, n}]
+
+
+## Evicts all cached per-WorldDB entries for [param db_id].
+static func evict_db_cache(db_id: int) -> void:
+	_mine_places_cache.erase(db_id)
+	_site_places_cache.erase(db_id)
 static var _wf_hall_meta_cache: Dictionary = {}  # gd_id -> [hk_pill, hk_art, hk_tal, ps_k]
 static var _soa_purses_buf := PackedFloat64Array()
 static var _soa_old_purses_buf := PackedFloat64Array()
@@ -181,6 +187,7 @@ static func season(gd: GameData, db: WorldDB, money: MoneyLedger, year: int = 0,
 		var check_dead_f: bool = bool(idx.get("soa_has_deaths", false))
 		var skip_unchanged: bool = bool(idx.get("soa_has_lt_key", false)) and idx.has("soa_old_purses")
 		var s_old_purses: PackedFloat64Array = idx.soa_old_purses if skip_unchanged else PackedFloat64Array()
+		var final_purses_out := PackedFloat64Array()
 		var used_native_flush: bool = false
 		if _WorldSimBackend.is_native_available() and not s_recs.is_empty():
 			var mp_s5_n: PackedFloat64Array = idx.miss_pay_s5 if idx.has("miss_pay_s5") else PackedFloat64Array()
@@ -190,6 +197,7 @@ static func season(gd: GameData, db: WorldDB, money: MoneyLedger, year: int = 0,
 			if not miss_res.is_empty():
 				used_native_flush = true
 				var final_purses: PackedFloat64Array = miss_res.purses
+				final_purses_out = final_purses
 				var changed_idx: PackedInt32Array = miss_res.changed_indices
 				for ci in changed_idx:
 					(s_recs[ci] as Dictionary)["linh_thach"] = final_purses[ci]
@@ -197,28 +205,39 @@ static func season(gd: GameData, db: WorldDB, money: MoneyLedger, year: int = 0,
 			if idx.has("miss_pay_s5"):
 				var mp_s5: PackedFloat64Array = idx.miss_pay_s5
 				var s_s5: PackedInt32Array = idx.soa_s5
+				# Detach _soa_purses_buf & idx["soa_purses"] so in-place update avoids CoW and yields final_purses.
+				idx.erase("soa_purses")
+				_soa_purses_buf = PackedFloat64Array()
 				if check_dead_f:
 					if skip_unchanged:
 						for i in s_recs.size():
 							var pv: float = s_purses[i]
 							if pv > -1e29:
 								var np: float = pv + mp_s5[s_s5[i]]
+								s_purses[i] = np
 								if np != s_old_purses[i]:
 									(s_recs[i] as Dictionary)["linh_thach"] = np
 					else:
 						for i in s_recs.size():
 							var pv: float = s_purses[i]
 							if pv > -1e29:
-								(s_recs[i] as Dictionary)["linh_thach"] = pv + mp_s5[s_s5[i]]
+								var np2: float = pv + mp_s5[s_s5[i]]
+								s_purses[i] = np2
+								(s_recs[i] as Dictionary)["linh_thach"] = np2
 				else:
 					if skip_unchanged:
 						for i in s_recs.size():
 							var np: float = s_purses[i] + mp_s5[s_s5[i]]
+							s_purses[i] = np
 							if np != s_old_purses[i]:
 								(s_recs[i] as Dictionary)["linh_thach"] = np
 					else:
 						for i in s_recs.size():
-							(s_recs[i] as Dictionary)["linh_thach"] = s_purses[i] + mp_s5[s_s5[i]]
+							var np2: float = s_purses[i] + mp_s5[s_s5[i]]
+							s_purses[i] = np2
+							(s_recs[i] as Dictionary)["linh_thach"] = np2
+				_soa_purses_buf = s_purses
+				final_purses_out = s_purses
 			else:
 				if check_dead_f:
 					if skip_unchanged:
@@ -240,9 +259,29 @@ static func season(gd: GameData, db: WorldDB, money: MoneyLedger, year: int = 0,
 					else:
 						for i in s_recs.size():
 							(s_recs[i] as Dictionary)["linh_thach"] = s_purses[i]
+				final_purses_out = s_purses
+		var head_upd: Dictionary = {}
+		var pslot_m: Dictionary = db._person_slot
+		var head_slots_ok: bool = db._slots_on and idx.has("soa_slot")
 		for hp in deferred_head_pays as Array:
 			var h_rec: Dictionary = hp[0]
-			h_rec["linh_thach"] = float(h_rec.get("linh_thach", 0.0)) + float(hp[1])
+			var new_hb: float = float(h_rec.get("linh_thach", 0.0)) + float(hp[1])
+			h_rec["linh_thach"] = new_hb
+			if head_slots_ok:
+				var hsl_v: Variant = pslot_m.get(h_rec.get("id"))
+				if hsl_v != null:
+					head_upd[int(hsl_v)] = new_hb
+				else:
+					head_slots_ok = false
+		if not final_purses_out.is_empty() and (head_slots_ok or (deferred_head_pays as Array).is_empty()):
+			idx["final_purses"] = final_purses_out
+			if not head_upd.is_empty():
+				idx["head_purse_updates"] = head_upd
+			else:
+				idx.erase("head_purse_updates")
+		else:
+			idx.erase("final_purses")
+			idx.erase("head_purse_updates")
 		idx.erase("soa_purses")
 		idx.erase("soa_old_purses")
 		idx.erase("soa_alive_mask")
@@ -2100,6 +2139,7 @@ static func _treasury_rule(gd: GameData, db: WorldDB, money: MoneyLedger, idx: D
 		var tot_works_burned: float = 0.0
 		var tot_gp_burned: float = 0.0
 		var has_gp_cfg: bool = gd.registry != null and gd.registry.has_file(GreatProjects.DATA_FILE)
+		var gp_ctx: Variant = GreatProjects.build_allocation_ctx(db) if has_gp_cfg else null
 		var free_levels_map: Variant = null
 		for inv in investors:
 			var s: Dictionary = inv[0]
@@ -2124,7 +2164,7 @@ static func _treasury_rule(gd: GameData, db: WorldDB, money: MoneyLedger, idx: D
 			if has_gp_cfg and burned > 0.0:
 				var gp_res: Dictionary = GreatProjects.plan_sect_allocation(
 					gd, db, s, float(t.track), burned, goods_frac_f,
-					float(t.reserve), float(t.tr_before), year, season_i, provs_by_payer)
+					float(t.reserve), float(t.tr_before), year, season_i, provs_by_payer, gp_ctx)
 				gp_alloc = float(gp_res.npc_alloc)
 				gp_cash = float(gp_res.gp_cash)
 			tot_gp_burned += gp_cash
@@ -2155,6 +2195,7 @@ static func _treasury_rule(gd: GameData, db: WorldDB, money: MoneyLedger, idx: D
 		return total
 	var free_levels_map_fb: Variant = null
 	var has_gp_cfg_fb: bool = gd.registry != null and gd.registry.has_file(GreatProjects.DATA_FILE)
+	var gp_ctx_fb: Variant = GreatProjects.build_allocation_ctx(db) if has_gp_cfg_fb else null
 	var tot_works_burned_fb: float = 0.0
 	var tot_gp_burned_fb: float = 0.0
 	for inv in investors:
@@ -2174,7 +2215,7 @@ static func _treasury_rule(gd: GameData, db: WorldDB, money: MoneyLedger, idx: D
 		if has_gp_cfg_fb and burned > 0.0:
 			var gp_res_fb: Dictionary = GreatProjects.plan_sect_allocation(
 				gd, db, s, float(t.track), burned, goods_frac_f,
-				float(t.reserve), float(t.tr_before), year, season_i, provs_by_payer)
+				float(t.reserve), float(t.tr_before), year, season_i, provs_by_payer, gp_ctx_fb)
 			gp_alloc_fb = float(gp_res_fb.npc_alloc)
 			gp_cash_fb = float(gp_res_fb.gp_cash)
 		tot_gp_burned_fb += gp_cash_fb
@@ -2222,11 +2263,14 @@ static func settle_death(gd: GameData, db: WorldDB, money: MoneyLedger, dead: Di
 			else:
 				money.transfer(who, "npc:%s" % heir_id, purse, "inheritance")
 				return
+	var rem: float = money.balance(who)
+	if rem <= 0.0:
+		return
 	var sid: String = str(dead.get("sect_id", ""))
 	if sid != "" and not _sect(db, sid).is_empty():
-		money.transfer(who, "sect:%s" % sid, purse, "inheritance")
+		money.transfer(who, "sect:%s" % sid, rem, "inheritance")
 		return
-	money.burn(who, purse * float(_cfg(gd).money.lost_frac), "heirless")
+	money.burn(who, rem * float(_cfg(gd).money.lost_frac), "heirless")
 	var ms: String = _market_sect(db, db.get_record("places", str(dead.get("location_id", ""))))
 	if ms != "":
 		money.transfer(who, "stash:%s" % ms, money.balance(who), "heirless")

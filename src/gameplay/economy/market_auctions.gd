@@ -89,6 +89,22 @@ static func clear_caches() -> void:
 	_house_cache.clear()
 
 
+## Evicts per-WorldDB venue and active-auction indices for [param db_id] without touching global GameData caches.
+static func evict_db_cache(db_id: int) -> void:
+	if _place_cache_db_id == db_id:
+		_place_cache_db_id = 0
+		_place_cache_count = -1
+		_place_cache_venue_ids.clear()
+		_place_cache_venue_hashes.clear()
+		_place_cache_region_map.clear()
+		_place_cache_places_by_region.clear()
+	if _active_auc_db_id == db_id:
+		_active_auc_db_id = 0
+		_active_auc_total_count = -1
+		_active_auc_ids.clear()
+		_auc_by_place_fire.clear()
+
+
 # --- Config & Pure Formula Helpers ------------------------------------------------
 
 ## Returns the `auction` configuration block from `assets/data/economy.json`.
@@ -1062,7 +1078,7 @@ static func select_lot_finalists(
 					g_eval = 0.0
 				if (g_eval <= 0.0 or fit_raw < 0.0) and (not non_upgrade_can_pass or cash_max < reserve):
 					continue
-				var wtp: Dictionary = _MarketEval.compute_wtp(gd, db, npc, item, "auction", s_abs, g_eval, fit_raw, consignor_id, false, v_app, item_tags, npc_tags_cache, npc_combat_cache)
+				var wtp: Dictionary = _MarketEval.compute_wtp(gd, db, npc, item, "auction", s_abs, g_eval, fit_raw, consignor_id, false, v_app, item_tags, npc_tags_cache, npc_combat_cache, builds, reserve)
 				var v_npc: int = int(wtp.get("v_npc", 0))
 				var s_sup: int = 0 if (g_eval <= 0.0 or fit_raw < 0.0 or s_est <= 0) else mini(s_est, maxi(0, v_npc - cash_max))
 				var wtp_eff: int = mini(v_npc, cash_max + s_sup)
@@ -1099,7 +1115,7 @@ static func select_lot_finalists(
 				var g_eval: float = clampf(fit_raw * 0.50, 0.0, 0.70)
 				if (g_eval <= 0.0 or fit_raw < 0.0) and (not non_upgrade_can_pass or cash_max < reserve):
 					continue
-				var wtp: Dictionary = _MarketEval.compute_wtp(gd, db, npc, item, "auction", s_abs, g_eval, fit_raw, consignor_id, false, v_app, item_tags, npc_tags_cache, npc_combat_cache)
+				var wtp: Dictionary = _MarketEval.compute_wtp(gd, db, npc, item, "auction", s_abs, g_eval, fit_raw, consignor_id, false, v_app, item_tags, npc_tags_cache, npc_combat_cache, builds, reserve)
 				var v_npc: int = int(wtp.get("v_npc", 0))
 				var s_sup: int = 0 if (g_eval <= 0.0 or fit_raw < 0.0 or s_est <= 0) else mini(s_est, maxi(0, v_npc - cash_max))
 				var wtp_eff: int = mini(v_npc, cash_max + s_sup)
@@ -1258,7 +1274,7 @@ static func select_lot_finalists(
 				var g_eval: float = _MarketEval.eval_stage2b(gd, db, npc, item, fit_raw, builds, npc_combat_cache)
 				if g_eval <= 0.0 or fit_raw < 0.0:
 					continue
-				var wtp: Dictionary = _MarketEval.compute_wtp(gd, db, npc, item, "auction", s_abs, g_eval, fit_raw, consignor_id, false, v_app, item_tags, npc_tags_cache, npc_combat_cache)
+				var wtp: Dictionary = _MarketEval.compute_wtp(gd, db, npc, item, "auction", s_abs, g_eval, fit_raw, consignor_id, false, v_app, item_tags, npc_tags_cache, npc_combat_cache, builds, reserve)
 				var v_npc: int = int(wtp.get("v_npc", 0))
 				var s_sup_2b: int = 0 if s_est <= 0 else mini(s_est, maxi(0, v_npc - cash_max))
 				var wtp_eff: int = mini(v_npc, cash_max + s_sup_2b)
@@ -1354,7 +1370,7 @@ static func select_lot_finalists(
 					var hi_mult: float = minf(upgrade_cap, max_fodder_mult + maxf(0.0, upgrade_cap - max_fodder_mult) * u_hi)
 					if maxi(1, int(floor(float(v_app) * hi_mult))) < reserve:
 						continue
-				var wtp: Dictionary = _MarketEval.compute_wtp(gd, db, npc, item, "auction", s_abs, g_eval, fit_raw, consignor_id, false, v_app, item_tags, npc_tags_cache, npc_combat_cache)
+				var wtp: Dictionary = _MarketEval.compute_wtp(gd, db, npc, item, "auction", s_abs, g_eval, fit_raw, consignor_id, false, v_app, item_tags, npc_tags_cache, npc_combat_cache, builds, reserve)
 				var v_npc: int = int(wtp.get("v_npc", 0))
 				var s_sup_2b: int = 0 if (g_eval <= 0.0 or fit_raw < 0.0 or s_est <= 0) else mini(s_est, maxi(0, v_npc - cash_max))
 				var wtp_eff: int = mini(v_npc, cash_max + s_sup_2b)
@@ -1411,7 +1427,8 @@ static func tick_world_season(
 	season: int,
 	game_seed: int,
 	player_id: String = "",
-	builds: BuildGenerator = null
+	builds: BuildGenerator = null,
+	shared_econ_idx: Variant = null
 ) -> Array:
 	var news: Array = []
 	if gd == null or db == null or db.count(WorldEconomy.TABLE) == 0:
@@ -1461,7 +1478,7 @@ static func tick_world_season(
 		var reserve_arr_s: Array = _MarketEval.reserve_by_realm(gd)
 		pool_ctx["_reserve_arr"] = reserve_arr_s
 		pool_ctx["season_sold_consignors"] = {}
-		var season_idx: Dictionary = _build_season_region_index(gd, db, venues, to_open, player_id, money != null, reserve_arr_s)
+		var season_idx: Dictionary = _build_season_region_index(gd, db, venues, to_open, player_id, money != null, reserve_arr_s, shared_econ_idx)
 		if not season_idx.is_empty():
 			pool_ctx["season_idx"] = season_idx
 
@@ -3430,7 +3447,8 @@ static func _build_season_region_index(
 	to_open: Array,
 	player_id: String,
 	has_money: bool,
-	reserve_arr: Array
+	reserve_arr: Array,
+	shared_econ_idx: Variant = null
 ) -> Dictionary:
 	_ensure_place_cache(db)
 	var ann_k: int = 48
@@ -3525,6 +3543,45 @@ static func _build_season_region_index(
 		if ri == 0 or rv < min_res_f:
 			min_res_f = rv
 
+	var use_soa: bool = false
+	var soa_recs: Array = []
+	var soa_reg := PackedInt32Array()
+	var soa_rl := PackedInt32Array()
+	var soa_reg_ids := PackedStringArray()
+	var soa_slot := PackedInt32Array()
+	var soa_has_deaths: bool = false
+	var final_purses := PackedFloat64Array()
+	var head_upd: Dictionary = {}
+	var has_head_upd: bool = false
+	var slot_ids := PackedStringArray()
+	if shared_econ_idx is Dictionary:
+		var sxd: Dictionary = shared_econ_idx as Dictionary
+		if sxd.has("soa_recs") and sxd.has("soa_reg") and sxd.has("soa_rl") and sxd.has("soa_reg_ids"):
+			soa_recs = sxd["soa_recs"] as Array
+			soa_reg = sxd["soa_reg"] as PackedInt32Array
+			soa_rl = sxd["soa_rl"] as PackedInt32Array
+			soa_reg_ids = sxd["soa_reg_ids"] as PackedStringArray
+			if soa_reg.size() == soa_recs.size() and soa_rl.size() == soa_recs.size() and soa_reg_ids.size() == db.count("regions"):
+				use_soa = true
+				soa_has_deaths = bool(sxd.get("soa_has_deaths", false))
+				if sxd.has("soa_slot"):
+					var ss_v: PackedInt32Array = sxd["soa_slot"] as PackedInt32Array
+					if ss_v.size() == soa_recs.size():
+						soa_slot = ss_v
+						if db._slots_on:
+							slot_ids = db._slot_ids
+				if sxd.has("final_purses"):
+					var fp_v: PackedFloat64Array = sxd["final_purses"] as PackedFloat64Array
+					if fp_v.size() == soa_recs.size():
+						final_purses = fp_v
+						var hu_v: Variant = sxd.get("head_purse_updates", null)
+						if hu_v is Dictionary and not (hu_v as Dictionary).is_empty():
+							if not soa_slot.is_empty():
+								head_upd = hu_v as Dictionary
+								has_head_upd = true
+							else:
+								final_purses = PackedFloat64Array()
+
 	var place_to_ridx: Dictionary = {}
 	var reg_flags := PackedByteArray()   # bit 1: ann, bit 2: open, bit 4: gs
 	reg_flags.resize(n_regs)
@@ -3545,10 +3602,11 @@ static func _build_season_region_index(
 
 	for i in n_regs:
 		var rk: String = reg_list[i]
-		var plist_v: Variant = _place_cache_places_by_region.get(rk, null)
-		if plist_v is Array:
-			for pid_w in (plist_v as Array):
-				place_to_ridx[pid_w] = i
+		if not use_soa:
+			var plist_v: Variant = _place_cache_places_by_region.get(rk, null)
+			if plist_v is Array:
+				for pid_w in (plist_v as Array):
+					place_to_ridx[pid_w] = i
 		var fl: int = 0
 		if ann_regs.has(rk):
 			fl |= 1
@@ -3567,21 +3625,42 @@ static func _build_season_region_index(
 				reg_elders[i] = []
 		reg_flags[i] = fl
 
-	var liv: Array = db.living_raw()
-	for p: Dictionary in liv:
-		var ridx: int = int(place_to_ridx.get(p.get("location_id"), -1))
-		if ridx < 0:
-			continue
-		var fl: int = reg_flags[ridx]
-		var valid_checked: bool = false
-		if (fl & 1) != 0:
-			var pid_v: Variant = p.get("id")
-			if pid_v is String:
-				var pid_s: String = pid_v as String
+	if use_soa:
+		var n_soa_regs: int = soa_reg_ids.size()
+		var soa_to_local_ridx := PackedInt32Array()
+		soa_to_local_ridx.resize(n_soa_regs)
+		soa_to_local_ridx.fill(-1)
+		for sri in n_soa_regs:
+			var lr_v: Variant = reg_to_idx.get(soa_reg_ids[sri])
+			if lr_v != null:
+				soa_to_local_ridx[sri] = int(lr_v)
+		var use_fp: bool = not final_purses.is_empty()
+		var use_slot_ids: bool = not soa_slot.is_empty() and not slot_ids.is_empty()
+		var slot_ids_sz: int = slot_ids.size()
+		var rl_exact: bool = (r_max == 4)
+		var n_soa: int = soa_recs.size()
+		for k in n_soa:
+			var sri: int = soa_reg[k]
+			if sri < 0 or sri >= n_soa_regs:
+				continue
+			var ridx: int = soa_to_local_ridx[sri]
+			if ridx < 0:
+				continue
+			var p: Dictionary = soa_recs[k] as Dictionary
+			if soa_has_deaths and not bool(p.get("alive", false)):
+				continue
+			var fl: int = reg_flags[ridx]
+			if (fl & 1) != 0:
+				var pid_s: String = ""
+				if use_slot_ids:
+					var sl_k: int = soa_slot[k]
+					if sl_k >= 0 and sl_k < slot_ids_sz:
+						pid_s = slot_ids[sl_k]
+				if pid_s == "":
+					var pid_v: Variant = p.get("id")
+					if pid_v is String:
+						pid_s = pid_v as String
 				if pid_s != "" and pid_s < reg_top_cut[ridx]:
-					if not bool(p.get("alive", false)) or bool(p.get("is_player", false)) or bool(p.get("is_beast", false)):
-						continue
-					valid_checked = true
 					var tids: Array[String] = reg_top_ids[ridx] as Array[String]
 					tids.append(pid_s)
 					(reg_top_map[ridx] as Dictionary)[pid_s] = p
@@ -3593,28 +3672,86 @@ static func _build_season_region_index(
 						tids.sort()
 						tids.resize(ann_k)
 						reg_top_cut[ridx] = tids[ann_k - 1]
-		if (fl & 2) != 0:
-			var lt_v: Variant = p.get("linh_thach")
-			var purse: float = float(lt_v) if lt_v != null else 0.0
-			var rich_cand: bool = purse >= reg_min_purse[ridx]
-			var elder_cand: bool = false
-			if (fl & 4) != 0:
-				var rk_v: Variant = p.get("sect_rank")
-				if rk_v == "truong_lao" or rk_v == "tong_chu":
-					elder_cand = true
-			if rich_cand or elder_cand:
-				if not valid_checked:
-					if not bool(p.get("alive", false)) or bool(p.get("is_player", false)) or bool(p.get("is_beast", false)):
+			if (fl & 2) != 0:
+				var purse: float
+				if use_fp:
+					purse = final_purses[k]
+					if has_head_upd:
+						var sl_h: int = soa_slot[k]
+						if head_upd.has(sl_h):
+							purse = float(head_upd[sl_h])
+				else:
+					var lt_v: Variant = p.get("linh_thach")
+					purse = float(lt_v) if lt_v != null else 0.0
+				var rich_cand: bool = purse >= reg_min_purse[ridx]
+				var elder_cand: bool = false
+				if (fl & 4) != 0:
+					var rk_v: Variant = p.get("sect_rank")
+					if rk_v == "truong_lao" or rk_v == "tong_chu":
+						elder_cand = true
+				if rich_cand or elder_cand:
+					if str(p.get("id", "")) == "":
 						continue
-				if str(p.get("id", "")) == "":
-					continue
-				if rich_cand:
-					var r_idx: int = int(p.get("realm_index", 0))
-					var r_clamped: int = 0 if r_idx < 0 else (r_max if r_idx > r_max else r_idx)
-					if int(floor(purse - res_f[r_clamped])) >= reg_min_thresh[ridx]:
-						(reg_rich[ridx] as Array).append(p)
-				if elder_cand:
-					(reg_elders[ridx] as Array).append(p)
+					if rich_cand:
+						var r_clamped: int
+						if rl_exact:
+							r_clamped = soa_rl[k]
+						else:
+							var r_idx: int = int(p.get("realm_index", 0))
+							r_clamped = 0 if r_idx < 0 else (r_max if r_idx > r_max else r_idx)
+						if int(floor(purse - res_f[r_clamped])) >= reg_min_thresh[ridx]:
+							(reg_rich[ridx] as Array).append(p)
+					if elder_cand:
+						(reg_elders[ridx] as Array).append(p)
+	else:
+		var liv: Array = db.living_raw()
+		for p: Dictionary in liv:
+			var ridx: int = int(place_to_ridx.get(p.get("location_id"), -1))
+			if ridx < 0:
+				continue
+			var fl: int = reg_flags[ridx]
+			var valid_checked: bool = false
+			if (fl & 1) != 0:
+				var pid_v: Variant = p.get("id")
+				if pid_v is String:
+					var pid_s: String = pid_v as String
+					if pid_s != "" and pid_s < reg_top_cut[ridx]:
+						if not bool(p.get("alive", false)) or bool(p.get("is_player", false)) or bool(p.get("is_beast", false)):
+							continue
+						valid_checked = true
+						var tids: Array[String] = reg_top_ids[ridx] as Array[String]
+						tids.append(pid_s)
+						(reg_top_map[ridx] as Dictionary)[pid_s] = p
+						var tsz: int = tids.size()
+						if tsz == ann_k and reg_top_cut[ridx] == "\uffff":
+							tids.sort()
+							reg_top_cut[ridx] = tids[ann_k - 1]
+						elif tsz >= 128:
+							tids.sort()
+							tids.resize(ann_k)
+							reg_top_cut[ridx] = tids[ann_k - 1]
+			if (fl & 2) != 0:
+				var lt_v: Variant = p.get("linh_thach")
+				var purse: float = float(lt_v) if lt_v != null else 0.0
+				var rich_cand: bool = purse >= reg_min_purse[ridx]
+				var elder_cand: bool = false
+				if (fl & 4) != 0:
+					var rk_v: Variant = p.get("sect_rank")
+					if rk_v == "truong_lao" or rk_v == "tong_chu":
+						elder_cand = true
+				if rich_cand or elder_cand:
+					if not valid_checked:
+						if not bool(p.get("alive", false)) or bool(p.get("is_player", false)) or bool(p.get("is_beast", false)):
+							continue
+					if str(p.get("id", "")) == "":
+						continue
+					if rich_cand:
+						var r_idx: int = int(p.get("realm_index", 0))
+						var r_clamped: int = 0 if r_idx < 0 else (r_max if r_idx > r_max else r_idx)
+						if int(floor(purse - res_f[r_clamped])) >= reg_min_thresh[ridx]:
+							(reg_rich[ridx] as Array).append(p)
+					if elder_cand:
+						(reg_elders[ridx] as Array).append(p)
 
 	var reg_top_npcs: Array = []
 	reg_top_npcs.resize(n_regs)

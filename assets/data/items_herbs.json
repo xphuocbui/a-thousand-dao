@@ -147,9 +147,9 @@
       "rarity": 5,
       "desc": "Infant-heart lotus; at sixty years it can birth a Nguyên Anh.",
       "temp_ideal": 50,
-      "temp_tol": 20,
+      "temp_tol": 25,
       "rain_ideal": 70,
-      "rain_tol": 20
+      "rain_tol": 25
     },
     {
       "id": "hoa_than_qua",
@@ -162,9 +162,9 @@
       "rarity": 6,
       "desc": "Spirit-changing fruit; at a hundred years it can carry a soul to Hóa Thần.",
       "temp_ideal": 75,
-      "temp_tol": 20,
+      "temp_tol": 25,
       "rain_ideal": 25,
-      "rain_tol": 20
+      "rain_tol": 25
     }
   ],
   "fit": {
