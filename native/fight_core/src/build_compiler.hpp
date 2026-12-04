@@ -3469,7 +3469,7 @@ struct CompileState {
 		return s > 1 ? s : 1;
 	}
 
-	double compute_lib_count(const LibraryData &lib, const LibCountSpec &spec,
+	double compute_lib_count(const LibCountSpec &spec,
 			const std::vector<const LibItemEntry *> &worn_items,
 			const std::unordered_map<std::string, double> &build_counts) const {
 		if (spec.has_of) {
@@ -3535,7 +3535,7 @@ struct CompileState {
 			only_tags.push_back(le.only_tag);
 		}
 
-		double n = le.has_count ? compute_lib_count(lib, le.count_spec, worn_items, counts) : 1.0;
+		double n = le.has_count ? compute_lib_count(le.count_spec, worn_items, counts) : 1.0;
 
 		// Snapshot existing effect IDs before iterating records (exact match to BuildFileCompiler._add_library_effect)
 		std::unordered_set<uint64_t> have_eff;

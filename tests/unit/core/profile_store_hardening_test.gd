@@ -2,7 +2,7 @@ extends DaoTestSuite
 ## Story 001 (AC-1 & AC-2) unit tests:
 ## - AC-1: Foundation (`src/core/`) has zero upward Gameplay imports, `world_ticker_profiler.gd` lives
 ##   under `tools/perf/`, `AppBootstrap` keeps dynamic `load()` (never `preload`) for the profiler,
-##   and `S7_mean_le_16` enforces the ratified M2 `<= 16.0 ms` budget.
+##   and `S7_mean_le_32` enforces the reconciled ADR-0014 `<= 32.0 ms` budget.
 ## - AC-2: `CodexStore` and `AchievementStore` pass explicit `MAX_READ_BYTES`, reject `{}` and
 ##   missing/non-integer `schema_version` payloads with quarantine + single-shot `take_notice()`,
 ##   and `AtomicFileStore.quarantine_corrupt()` bounds chunked copy fallback by `max_bytes`.
@@ -225,14 +225,14 @@ func test_ac1_foundation_layering_bootstrap_and_profiler_s7_budget() -> void:
 		"S3_sects": {"mean": 5.0, "p99": 10.0},
 		"S6_TOTAL": {"mean": 15.0, "p95": 30.0},
 		"S6_provinces": {"mean": 3.0},
-		"S7_TOTAL": {"mean": 16.0},
+		"S7_TOTAL": {"mean": 32.0},
 		"S8b_ties": {"p95": 5.0},
 		"S9_traits": {"p50": 1.0, "p99": 3.0},
 	})
 	assert_false(budgets_ok.has("S7_mean_le_8"), "stale S7_mean_le_8 key removed")
-	assert_true(bool(budgets_ok.get("S7_mean_le_16", false)), "S7_mean_le_16 passes at 16.0 ms")
-	var budgets_over: Dictionary = profiler_script.call("_eval_budgets", {"S7_TOTAL": {"mean": 16.01}})
-	assert_false(bool(budgets_over.get("S7_mean_le_16", true)), "S7_mean_le_16 fails above 16.0 ms")
+	assert_true(bool(budgets_ok.get("S7_mean_le_32", false)), "S7_mean_le_32 passes at 32.0 ms")
+	var budgets_over: Dictionary = profiler_script.call("_eval_budgets", {"S7_TOTAL": {"mean": 32.01}})
+	assert_false(bool(budgets_over.get("S7_mean_le_32", true)), "S7_mean_le_32 fails above 32.0 ms")
 
 
 func test_ac2_codex_and_achievement_reject_empty_and_missing_schema_version() -> void:
