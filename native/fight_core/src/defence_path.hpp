@@ -381,6 +381,7 @@ inline double defend(FightT &f, Side &att, Side &dfn, double amount, int dtype, 
 		if (rest > 0.0 && !dfn.tal_shields.empty() && !is_tick && dtype != k.dt_soul) {
 			std::vector<TalShieldState> live_ts;
 			live_ts.reserve(dfn.tal_shields.size());
+			int broken_count = 0;
 			for (TalShieldState &ts : dfn.tal_shields) {
 				if (ts.until <= f.t || ts.left <= 0.0) {
 					continue;
@@ -394,11 +395,7 @@ inline double defend(FightT &f, Side &att, Side &dfn, double amount, int dtype, 
 					ward_took += tsoak;
 					if (!no_wear && ts.left <= 1e-9) {
 						ts.left = 0.0;
-						if (f.listens(dfn, EV_SHIELD_BROKEN)) {
-							Context sev;
-							sev.talisman_ward = 1.0;
-							f.fire_event(dfn, EV_SHIELD_BROKEN, sev);
-						}
+						broken_count++;
 					}
 				}
 				if (ts.left > 0.0) {
@@ -406,6 +403,13 @@ inline double defend(FightT &f, Side &att, Side &dfn, double amount, int dtype, 
 				}
 			}
 			dfn.tal_shields = std::move(live_ts);
+			if (broken_count > 0 && f.listens(dfn, EV_SHIELD_BROKEN)) {
+				for (int bi = 0; bi < broken_count; bi++) {
+					Context sev;
+					sev.talisman_ward = 1.0;
+					f.fire_event(dfn, EV_SHIELD_BROKEN, sev);
+				}
+			}
 		}
 
 		if (rest > 0.0 && dfn.sward > 0.0 && !is_tick && dtype != k.dt_soul) {

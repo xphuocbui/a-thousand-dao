@@ -126,6 +126,6 @@ static func _has_alnum_stem(slot: String) -> bool:
 	var folded: String = _TextNorm.fold(slot)
 	for i in folded.length():
 		var cp: int = folded.unicode_at(i)
-		if (cp >= 0x61 and cp <= 0x7A) or (cp >= 0x30 and cp <= 0x39):
+		if (cp >= 0x61 and cp <= 0x7A) or (cp >= 0x30 and cp <= 0x39) or cp >= 0x80:
 			return true
 	return false

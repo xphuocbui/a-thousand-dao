@@ -2116,10 +2116,115 @@ public:
 			}
 			s.qi -= cost;
 			if (ot.present) {
-				ot.stacks = !d.has_cap ? (ot.stacks + stt.stacks) : fmin_(d.cap, ot.stacks + stt.stacks);
-				if (ot.until >= 0 && stt.until >= 0) {
-					ot.until = std::max(ot.until, stt.until);
+				if (d.stack_timers || !ot.each.empty() || !stt.each.empty()) {
+					if (ot.each.empty() && ot.stacks > 0.0) {
+						StatusState::StackTimer obt;
+						obt.stacks = ot.stacks;
+						obt.until = ot.until;
+						obt.id = o.next_status_timer_id++;
+						ot.each.push_back(obt);
+					}
+					if (!stt.each.empty()) {
+						ot.each.reserve(ot.each.size() + stt.each.size());
+						for (const StatusState::StackTimer &bt : stt.each) {
+							StatusState::StackTimer nbt;
+							nbt.stacks = bt.stacks;
+							nbt.until = bt.until;
+							nbt.id = o.next_status_timer_id++;
+							ot.each.push_back(nbt);
+						}
+					} else if (stt.stacks > 0.0) {
+						StatusState::StackTimer nbt;
+						nbt.stacks = stt.stacks;
+						nbt.until = stt.until;
+						nbt.id = o.next_status_timer_id++;
+						ot.each.push_back(nbt);
+					}
+					double n_s = 0.0;
+					int64_t last_s = 0;
+					bool open_s = false;
+					for (const StatusState::StackTimer &b : ot.each) {
+						n_s += b.stacks;
+						if (b.until < 0) {
+							open_s = true;
+						} else {
+							last_s = std::max(last_s, b.until);
+						}
+					}
+					ot.stacks = !d.has_cap ? n_s : fmin_(d.cap, n_s);
+					ot.until = open_s ? -1 : last_s;
+				} else if (!ot.by_dtype.empty() || !stt.by_dtype.empty()) {
+					if (ot.by_dtype.empty() && ot.stacks > 0.0) {
+						ot.base_stacks = ot.stacks;
+						ot.base_until = ot.until;
+					}
+					double in_base_stacks = !stt.by_dtype.empty() ? stt.base_stacks : stt.stacks;
+					int64_t in_base_until = !stt.by_dtype.empty() ? stt.base_until : stt.until;
+					if (in_base_stacks > 0.0) {
+						bool had_base = (ot.base_stacks > 0.0);
+						ot.base_stacks = !d.has_cap ? (ot.base_stacks + in_base_stacks)
+													: fmin_(d.cap, ot.base_stacks + in_base_stacks);
+						if (!had_base) {
+							ot.base_until = in_base_until;
+						} else if (ot.base_until < 0 || in_base_until < 0) {
+							ot.base_until = -1;
+						} else {
+							ot.base_until = std::max(ot.base_until, in_base_until);
+						}
+					}
+					for (const StatusState::DtypeEntry &de : stt.by_dtype) {
+						StatusState::DtypeEntry *found = nullptr;
+						for (StatusState::DtypeEntry &ode : ot.by_dtype) {
+							if (ode.dtype == de.dtype) {
+								found = &ode;
+								break;
+							}
+						}
+						if (found != nullptr) {
+							found->stacks = !d.has_cap ? (found->stacks + de.stacks)
+													   : fmin_(d.cap, found->stacks + de.stacks);
+							if (found->until < 0 || de.until < 0) {
+								found->until = -1;
+							} else {
+								found->until = std::max(found->until, de.until);
+							}
+							found->src_idx = s.idx;
+						} else {
+							StatusState::DtypeEntry nde = de;
+							nde.stacks = !d.has_cap ? de.stacks : fmin_(d.cap, de.stacks);
+							nde.src_idx = s.idx;
+							ot.by_dtype.push_back(nde);
+						}
+					}
+					double n_tot = ot.base_stacks;
+					int64_t last_u = (ot.base_stacks > 0.0 && ot.base_until >= 0) ? ot.base_until : 0;
+					bool open_u = (ot.base_stacks > 0.0 && ot.base_until < 0);
+					for (const StatusState::DtypeEntry &de : ot.by_dtype) {
+						n_tot += de.stacks;
+						if (de.until < 0) {
+							open_u = true;
+						} else {
+							last_u = std::max(last_u, de.until);
+						}
+					}
+					ot.stacks = n_tot;
+					ot.until = open_u ? -1 : last_u;
+				} else {
+					ot.stacks = !d.has_cap ? (ot.stacks + stt.stacks) : fmin_(d.cap, ot.stacks + stt.stacks);
+					if (ot.until < 0 || stt.until < 0) {
+						ot.until = -1;
+					} else {
+						ot.until = std::max(ot.until, stt.until);
+					}
 				}
+				if (stt.cleanse_resist > ot.cleanse_resist) {
+					ot.cleanse_resist = stt.cleanse_resist;
+				}
+				if (!ot.has_tag && stt.has_tag) {
+					ot.has_tag = true;
+					ot.tag = stt.tag;
+				}
+				ot.src_idx = s.idx;
 			} else {
 				StatusState mv;
 				mv.present = true;
@@ -2444,27 +2549,29 @@ public:
 				add_unique_reason(s.talisman_non_fire_reasons, "Stock exhausted");
 				continue;
 			}
-			const ArtDef &base_art = at_checked(s.arts(), i);
-			if (base_art.escape != 0.0 && s.channel_until >= 0) {
+			const std::vector<ArtDef> *iter_arts_ptr = s.arts_ptr;
+			const bool iter_alt = s.using_alt_loadout;
+			const ArtDef &slot_art = at_checked(s.arts(), i);
+			if (slot_art.escape != 0.0 && s.channel_until >= 0) {
 				continue;
 			}
-			if (stopped || (held && (base_art.c != 0.0 || base_art.soul_pct != 0.0 || base_art.soul_part != 0.0))) {
+			if (stopped || (held && (slot_art.c != 0.0 || slot_art.soul_pct != 0.0 || slot_art.soul_part != 0.0))) {
 				continue;
 			}
-			if (sup != nullptr && std::find(sup->begin(), sup->end(), base_art.id_hash) != sup->end()) {
+			if (sup != nullptr && std::find(sup->begin(), sup->end(), slot_art.id_hash) != sup->end()) {
 				continue;
 			}
-			if (!base_art.tags.empty() && st(s, k.sid_silence) > 0.0) {
+			if (!slot_art.tags.empty() && st(s, k.sid_silence) > 0.0) {
 				const StatusState &sil = at_checked(s.sts, static_cast<size_t>(k.sid_silence));
 				if (sil.has_tag && sil.tag != TAG_NONE
-						&& std::find(base_art.tags.begin(), base_art.tags.end(), sil.tag) != base_art.tags.end()) {
+						&& std::find(slot_art.tags.begin(), slot_art.tags.end(), sil.tag) != slot_art.tags.end()) {
 					continue;
 				}
 			}
-			if (!base_art.guards.empty() && !EffectRunner::holds(*this, s, base_art.guards, nullptr)) {
+			if (!slot_art.guards.empty() && !EffectRunner::holds(*this, s, slot_art.guards, nullptr)) {
 				continue;
 			}
-			if (base_art.soul_pct != 0.0) {
+			if (slot_art.soul_pct != 0.0) {
 				bool per_art_soul = has_mods(s) && m(s, MK_SOUL_LOCKOUT_PER_ART, nullptr) > 0.0;
 				int64_t sr_t = per_art_soul ? at_checked(s.art_soul_ready, i) : s.soul_ready;
 				if (t < sr_t) {
@@ -2473,9 +2580,9 @@ public:
 			}
 			int state_ov_el = (s.state_idx >= 0) ? at_checked(p.states, static_cast<size_t>(s.state_idx)).override_element : -1;
 			ArtDef pay_art_storage;
-			const ArtDef *pay_art_ptr = &base_art;
-			if (state_ov_el >= 0 && base_art.element != state_ov_el) {
-				pay_art_storage = base_art.copy_for_firing();
+			const ArtDef *pay_art_ptr = &slot_art;
+			if (state_ov_el >= 0 && slot_art.element != state_ov_el) {
+				pay_art_storage = slot_art.copy_for_firing();
 				pay_art_storage.element = state_ov_el;
 				rebuild_art_ctx(pay_art_storage);
 				pay_art_ptr = &pay_art_storage;
@@ -2529,6 +2636,8 @@ public:
 				s.next_cost.erase(s.next_cost.begin() + static_cast<std::ptrdiff_t>(s.nc_idx));
 				s.nc_idx = -1;
 			}
+			ArtDef base_art_copy;
+			const ArtDef &base_art = (s.arts_ptr == &s.live_arts) ? (base_art_copy = slot_art) : slot_art;
 			const uint64_t base_id_hash = base_art.id_hash;
 			ArtDef shaped_storage;
 			const ArtDef *art_ptr = &base_art;
@@ -2536,6 +2645,7 @@ public:
 				shaped_storage = shape(s, i, base_art);
 				art_ptr = &shaped_storage;
 			}
+			const bool swapped_in_shape = (s.arts_ptr != iter_arts_ptr || s.using_alt_loadout != iter_alt);
 			int post_ov_el = (s.state_idx >= 0) ? at_checked(p.states, static_cast<size_t>(s.state_idx)).override_element : -1;
 			if (post_ov_el >= 0 && art_ptr->element != post_ov_el) {
 				if (art_ptr == &base_art) {
@@ -2561,23 +2671,25 @@ public:
 				cd = cd * art.talisman_cost_cd_mult;
 			}
 			cd = maybe_snap_cd(s, art, cd);
-			if (i < s.art_half_first_cd.size() && s.art_half_first_cd[i] != 0) {
-				s.art_half_first_cd[i] = 0;
-			}
-			int &ch = at_checked(s.charges, i);
-			ch -= 1;
-			if (ch > 0) {
-				at_checked(s.ready, i) = t + k.cooldown_min_ms;
-			} else {
-				at_checked(s.ready, i) = t + ms(cd);
-				ch = art.charges;
-			}
-			if (at_checked(s.art_stock, i) > 0) {
-				at_checked(s.art_stock, i) -= 1;
-			}
-			at_checked(s.fired, i) += 1;
-			if (!p.feeds.empty()) {
-				feed(s, i);
+			if (!swapped_in_shape) {
+				if (i < s.art_half_first_cd.size() && s.art_half_first_cd[i] != 0) {
+					s.art_half_first_cd[i] = 0;
+				}
+				int &ch = at_checked(s.charges, i);
+				ch -= 1;
+				if (ch > 0) {
+					at_checked(s.ready, i) = t + k.cooldown_min_ms;
+				} else {
+					at_checked(s.ready, i) = t + ms(cd);
+					ch = art.charges;
+				}
+				if (at_checked(s.art_stock, i) > 0) {
+					at_checked(s.art_stock, i) -= 1;
+				}
+				at_checked(s.fired, i) += 1;
+				if (!p.feeds.empty()) {
+					feed(s, i);
+				}
 			}
 			if (fx) {
 				FireLogEntry fl;
@@ -2595,7 +2707,9 @@ public:
 			}
 			if (art.soul_pct != 0.0 || art.soul_part != 0.0) {
 				int64_t until_sr = t + k.soul_lockout_ms;
-				at_checked(s.art_soul_ready, i) = until_sr;
+				if (!swapped_in_shape) {
+					at_checked(s.art_soul_ready, i) = until_sr;
+				}
 				if (!(has_mods(s) && m(s, MK_SOUL_LOCKOUT_PER_ART, nullptr) > 0.0)) {
 					s.soul_ready = until_sr;
 				}
@@ -2800,6 +2914,9 @@ public:
 				EffectRunner::spend_banked(*this, s, EV_ART_FIRED, ev);
 			}
 			s.has_cur_ev = false;
+			if (s.arts_ptr != iter_arts_ptr || s.using_alt_loadout != iter_alt) {
+				break;
+			}
 		}
 		while (t >= s.basic_ready) {
 			if (!(stopped || held)) {
@@ -2870,7 +2987,11 @@ public:
 
 	// ------------------------------------------------------------ shape & step_health (Slice 4; fight.gd:1346-1387)
 	// Multi-step art progression and empower overrides applied right after pay().
-	ArtDef shape(Side &s, size_t slot_idx, const ArtDef &base_art) {
+	ArtDef shape(Side &s, size_t slot_idx, const ArtDef &base_art_in) {
+		ArtDef base_art_copy;
+		const ArtDef &base_art = (s.arts_ptr == &s.live_arts) ? (base_art_copy = base_art_in) : base_art_in;
+		const std::vector<ArtDef> *orig_arts_ptr = s.arts_ptr;
+		const bool orig_alt = s.using_alt_loadout;
 		ArtDef fired = base_art.copy_for_firing();
 		if (!base_art.steps.empty()) {
 			int nxt = at_checked(s.step, slot_idx) + 1;
@@ -2885,7 +3006,9 @@ public:
 					pev.art_id_hash = base_art.id_hash;
 					EffectRunner::run(*this, s, sd.pay_effect, sd.pay, 1.0, pev, false);
 				}
-				at_checked(s.step, slot_idx) = (nxt < static_cast<int>(base_art.steps.size())) ? nxt : 0;
+				if (s.arts_ptr == orig_arts_ptr && s.using_alt_loadout == orig_alt && slot_idx < s.step.size()) {
+					at_checked(s.step, slot_idx) = (nxt < static_cast<int>(base_art.steps.size())) ? nxt : 0;
+				}
 				if (log_enabled) {
 					log_row(LK_STEP, s, nullptr, base_art.id, { static_cast<double>(nxt) });
 				}
@@ -2899,7 +3022,9 @@ public:
 					fire_event(s, EV_STEP_UNLOCKED, sev);
 				}
 			} else {
-				at_checked(s.step, slot_idx) = 0;
+				if (s.arts_ptr == orig_arts_ptr && s.using_alt_loadout == orig_alt && slot_idx < s.step.size()) {
+					at_checked(s.step, slot_idx) = 0;
+				}
 			}
 		}
 		for (const ArtEmpowerDef &em : base_art.empower) {
@@ -3427,6 +3552,7 @@ public:
 					if (!dfn.tal_shields.empty()) {
 						std::vector<TalShieldState> live_ts;
 						live_ts.reserve(dfn.tal_shields.size());
+						int broken_count = 0;
 						for (TalShieldState &ts : dfn.tal_shields) {
 							if (ts.until <= t || ts.left <= 0.0) {
 								continue;
@@ -3435,17 +3561,20 @@ public:
 							ts.left -= take;
 							if (ts.left <= 1e-9) {
 								ts.left = 0.0;
-								if (listens(dfn, EV_SHIELD_BROKEN)) {
-									Context sev;
-									sev.talisman_ward = 1.0;
-									fire_event(dfn, EV_SHIELD_BROKEN, sev);
-								}
+								broken_count++;
 							}
 							if (ts.left > 0.0) {
 								live_ts.push_back(std::move(ts));
 							}
 						}
 						dfn.tal_shields = std::move(live_ts);
+						if (broken_count > 0 && listens(dfn, EV_SHIELD_BROKEN)) {
+							for (int bi = 0; bi < broken_count; bi++) {
+								Context sev;
+								sev.talisman_ward = 1.0;
+								fire_event(dfn, EV_SHIELD_BROKEN, sev);
+							}
+						}
 					}
 					if (dfn.sward > 0.0 && !(dm && m(dfn, MK_WARD_FIXED, nullptr) > 0.0)) {
 						double take = fmin_(sw_amt, dfn.sward);

@@ -320,6 +320,9 @@ inline void solve_economy_markets(const EconomyMarketInputs &in, EconomyMarketOu
 	const int32_t G = in.n_goods;
 	const int32_t CC = in.n_craft_classes;
 	const int32_t CK = in.n_craft_kinds;
+	if (M <= 0 || R < 0 || C <= 0 || K <= 0 || G <= 0) {
+		return;
+	}
 
 	const size_t mc_sz = static_cast<size_t>(M) * static_cast<size_t>(C);
 	const size_t mg_sz = static_cast<size_t>(M) * static_cast<size_t>(G);
@@ -681,14 +684,21 @@ inline void solve_economy_markets(const EconomyMarketInputs &in, EconomyMarketOu
 				}
 			}
 
-			for (int32_t gidx = 0; gidx < in.n_groups; ++gidx) {
-				int32_t off0 = in.grp_offsets[gidx];
-				int32_t off1 = in.grp_offsets[gidx + 1];
-				double gsum = 0.0;
-				for (int32_t k = off0; k < off1; ++k) {
-					gsum += psf[static_cast<size_t>(in.grp_gi[k])];
+			if (in.n_groups > 0 && in.grp_offsets != nullptr && in.grp_inv_n != nullptr) {
+				for (int32_t gidx = 0; gidx < in.n_groups; ++gidx) {
+					int32_t off0 = in.grp_offsets[gidx];
+					int32_t off1 = in.grp_offsets[gidx + 1];
+					double gsum = 0.0;
+					if (in.grp_gi != nullptr) {
+						for (int32_t k = off0; k < off1; ++k) {
+							int32_t gi = in.grp_gi[k];
+							if (gi >= 0 && gi < G) {
+								gsum += psf[static_cast<size_t>(gi)];
+							}
+						}
+					}
+					grp_psf[static_cast<size_t>(gidx)] = gsum * in.grp_inv_n[gidx];
 				}
-				grp_psf[static_cast<size_t>(gidx)] = gsum * in.grp_inv_n[gidx];
 			}
 
 			std::fill(ckw_num.begin(), ckw_num.end(), 0.0);
@@ -741,20 +751,30 @@ inline void solve_economy_markets(const EconomyMarketInputs &in, EconomyMarketOu
 				double new_stock = std::min((1.0 - in.ck_dk[ck]) * std::max(0.0, c_stock + s - d), in.ck_s_cap[ck] * d_eff);
 
 				double cost = 0.0;
-				int32_t r0 = in.cc_rec_offsets[cci];
-				int32_t r1 = in.cc_rec_offsets[cci + 1];
-				for (int32_t ri = r0; ri < r1; ++ri) {
-					double rc_cost = 0.0;
-					if (in.rec_is_named[ri] != 0u) {
-						int32_t i0 = in.rec_ing_offsets[ri];
-						int32_t i1 = in.rec_ing_offsets[ri + 1];
-						for (int32_t k = i0; k < i1; ++k) {
-							rc_cost += in.rec_ing_a[k] * psf[static_cast<size_t>(in.rec_ing_gi[k])];
+				if (in.cc_rec_offsets != nullptr && in.rec_share != nullptr && in.rec_is_named != nullptr) {
+					int32_t r0 = in.cc_rec_offsets[cci];
+					int32_t r1 = in.cc_rec_offsets[cci + 1];
+					for (int32_t ri = r0; ri < r1; ++ri) {
+						double rc_cost = 0.0;
+						if (in.rec_is_named[ri] != 0u) {
+							if (in.rec_ing_offsets != nullptr && in.rec_ing_gi != nullptr && in.rec_ing_a != nullptr) {
+								int32_t i0 = in.rec_ing_offsets[ri];
+								int32_t i1 = in.rec_ing_offsets[ri + 1];
+								for (int32_t k = i0; k < i1; ++k) {
+									int32_t gi = in.rec_ing_gi[k];
+									if (gi >= 0 && gi < G) {
+										rc_cost += in.rec_ing_a[k] * psf[static_cast<size_t>(gi)];
+									}
+								}
+							}
+						} else if (in.rec_grp_idx != nullptr) {
+							int32_t gidx = in.rec_grp_idx[ri];
+							if (gidx >= 0 && gidx < in.n_groups) {
+								rc_cost = grp_psf[static_cast<size_t>(gidx)];
+							}
 						}
-					} else {
-						rc_cost = grp_psf[static_cast<size_t>(in.rec_grp_idx[ri])];
+						cost += in.rec_share[ri] * rc_cost;
 					}
-					cost += in.rec_share[ri] * rc_cost;
 				}
 
 				double plan_now = in.mcc_plan_old[idx];

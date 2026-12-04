@@ -122,16 +122,25 @@ func _do_chat(messages: Array, json_mode: bool) -> Dictionary:
 	http.close()
 
 	var text: String = bytes.get_string_from_utf8()
+	return parse_chat_response(code, text)
+
+
+## Parses an HTTP status code and UTF-8 JSON body from an OpenAI-compatible chat-completion
+## endpoint into `{ok: bool, content: String, error: String}`.
+static func parse_chat_response(code: int, text: String) -> Dictionary:
 	if code != 200:
-		return _fail("HTTP %d: %s" % [code, text.substr(0, 300)])
+		return {"ok": false, "content": "", "error": "HTTP %d: %s" % [code, text.substr(0, 300)]}
 	var json := JSON.new()
 	if json.parse(text) != OK or typeof(json.data) != TYPE_DICTIONARY:
-		return _fail("response is not JSON: %s" % text.substr(0, 200))
+		return {"ok": false, "content": "", "error": "response is not JSON: %s" % text.substr(0, 200)}
 	var data: Dictionary = json.data
 	var choices: Variant = data.get("choices")
 	if typeof(choices) != TYPE_ARRAY or (choices as Array).is_empty():
-		return _fail("response has no choices")
-	var message: Variant = (choices as Array)[0].get("message", {})
+		return {"ok": false, "content": "", "error": "response has no choices"}
+	var first_choice: Variant = (choices as Array)[0]
+	if typeof(first_choice) != TYPE_DICTIONARY:
+		return {"ok": false, "content": "", "error": "malformed choice"}
+	var message: Variant = (first_choice as Dictionary).get("message", {})
 	var content: String = str(message.get("content", "")) if typeof(message) == TYPE_DICTIONARY else ""
 	return {"ok": true, "content": content, "error": ""}
 
@@ -140,7 +149,8 @@ func _fail(message: String) -> Dictionary:
 	return {"ok": false, "content": "", "error": message}
 
 
-## Splits "https://host:port/base" into {ok, tls, host, port, path}.
+## Splits "https://host:port/base" (including bracketed IPv6 literals like
+## "http://[::1]:11434/v1") into {ok, tls, host, port, path}.
 static func parse_url(url: String) -> Dictionary:
 	var tls: bool
 	var rest: String
@@ -157,10 +167,35 @@ static func parse_url(url: String) -> Dictionary:
 	var base_path: String = "" if slash == -1 else rest.substr(slash)
 	var host: String = hostport
 	var port: int = 443 if tls else 80
-	var colon: int = hostport.rfind(":")
-	if colon != -1:
-		host = hostport.substr(0, colon)
-		port = hostport.substr(colon + 1).to_int()
+	if hostport.begins_with("["):
+		var close_bracket: int = hostport.find("]")
+		if close_bracket == -1:
+			return {"ok": false}
+		host = hostport.substr(1, close_bracket - 1)
+		var after: String = hostport.substr(close_bracket + 1)
+		if after != "":
+			if not after.begins_with(":"):
+				return {"ok": false}
+			var port_str: String = after.substr(1)
+			if not port_str.is_valid_int():
+				return {"ok": false}
+			port = port_str.to_int()
+			if port <= 0 or port > 65535:
+				return {"ok": false}
+	else:
+		if hostport.find("[") != -1 or hostport.find("]") != -1:
+			return {"ok": false}
+		var colon: int = hostport.find(":")
+		if colon != -1:
+			if hostport.find(":", colon + 1) != -1:
+				return {"ok": false}
+			host = hostport.substr(0, colon)
+			var port_str: String = hostport.substr(colon + 1)
+			if not port_str.is_valid_int():
+				return {"ok": false}
+			port = port_str.to_int()
+			if port <= 0 or port > 65535:
+				return {"ok": false}
 	if host == "":
 		return {"ok": false}
 	return {"ok": true, "tls": tls, "host": host, "port": port, "path": base_path}

@@ -203,6 +203,13 @@ bool NativeWorldGeo::bake(const Dictionary &desc) {
 	topo.n_cls = dict_get_i32(desc, "n_cls", 0);
 	topo.n_res = dict_get_i32(desc, "n_res", 0);
 
+	// Validate dimensions before any allocation/assign using static_cast<size_t>.
+	if (topo.n_provs < 0 || topo.n_settled < 0 || topo.n_wild < 0 || topo.n_regs < 0 ||
+			topo.n_terrs < 0 || topo.n_goods < 0 || topo.n_cls < 0 || topo.n_res < 0) {
+		error = String::utf8("Negative dimension in NativeWorldGeo.bake");
+		return false;
+	}
+
 	copy_from_packed(dict_get_i32_arr(desc, "gi_to_ci"), topo.gi_to_ci);
 	copy_from_packed(dict_get_i32_arr(desc, "cls_kind"), topo.cls_kind);
 	copy_from_packed(dict_get_u8_arr(desc, "prov_is_settled"), topo.prov_is_settled);
@@ -304,10 +311,6 @@ bool NativeWorldGeo::bake(const Dictionary &desc) {
 	topo.n_sites = static_cast<int32_t>(topo.site_pidx.size());
 
 	// Structural bounds validation.
-	if (topo.n_provs < 0 || topo.n_settled < 0 || topo.n_wild < 0 || topo.n_regs < 0 || topo.n_goods < 0 || topo.n_cls < 0) {
-		error = String::utf8("Negative dimension in NativeWorldGeo.bake");
-		return false;
-	}
 	if (static_cast<int32_t>(topo.prov_is_settled.size()) != topo.n_provs) {
 		error = String::utf8("prov_is_settled size mismatch");
 		return false;
@@ -320,6 +323,13 @@ bool NativeWorldGeo::bake(const Dictionary &desc) {
 		error = String::utf8("cls_kind size mismatch");
 		return false;
 	}
+	for (int32_t gi = 0; gi < static_cast<int32_t>(topo.gi_to_ci.size()); ++gi) {
+		int32_t ci = topo.gi_to_ci[static_cast<size_t>(gi)];
+		if (ci < 0 || ci >= topo.n_cls) {
+			error = String::utf8("gi_to_ci index out of bounds");
+			return false;
+		}
+	}
 	if (static_cast<int32_t>(topo.set_pidx.size()) != topo.n_settled ||
 			static_cast<int32_t>(topo.set_ridx.size()) != topo.n_settled ||
 			static_cast<int32_t>(topo.set_base_slots.size()) != topo.n_settled ||
@@ -327,14 +337,120 @@ bool NativeWorldGeo::bake(const Dictionary &desc) {
 		error = String::utf8("settlement metadata size mismatch");
 		return false;
 	}
+	for (int32_t si = 0; si < topo.n_settled; ++si) {
+		int32_t sp = topo.set_pidx[static_cast<size_t>(si)];
+		if (sp < 0 || sp >= topo.n_provs) {
+			error = String::utf8("set_pidx index out of bounds");
+			return false;
+		}
+	}
 	if (static_cast<int32_t>(topo.wild_pidx.size()) != topo.n_wild ||
 			static_cast<int32_t>(topo.wild_ridx.size()) != topo.n_wild ||
 			static_cast<int32_t>(topo.wild_base_slots.size()) != topo.n_wild) {
 		error = String::utf8("wilderness metadata size mismatch");
 		return false;
 	}
-	if (topo.n_wd_rows > 0 && static_cast<int32_t>(topo.wd_offsets.size()) != topo.n_wd_rows + 1) {
-		error = String::utf8("wd_offsets size mismatch");
+	for (int32_t wi = 0; wi < topo.n_wild; ++wi) {
+		int32_t wp = topo.wild_pidx[static_cast<size_t>(wi)];
+		if (wp < 0 || wp >= topo.n_provs) {
+			error = String::utf8("wild_pidx index out of bounds");
+			return false;
+		}
+	}
+	if (topo.n_wd_rows > 0) {
+		if (static_cast<int32_t>(topo.wd_offsets.size()) != topo.n_wd_rows + 1 ||
+				topo.wd_sidx.size() != topo.wd_share.size()) {
+			error = String::utf8("wd CSR size mismatch");
+			return false;
+		}
+		const int32_t wd_nnz = static_cast<int32_t>(topo.wd_sidx.size());
+		for (int32_t row = 0; row < topo.n_wd_rows; ++row) {
+			int32_t wp = topo.wd_wpidx[static_cast<size_t>(row)];
+			int32_t t0 = topo.wd_offsets[static_cast<size_t>(row)];
+			int32_t t1 = topo.wd_offsets[static_cast<size_t>(row) + 1u];
+			if (wp < 0 || wp >= topo.n_provs || t0 < 0 || t1 < t0 || t1 > wd_nnz) {
+				error = String::utf8("wd CSR index out of bounds");
+				return false;
+			}
+		}
+		for (int32_t ti = 0; ti < topo.wd_offsets[static_cast<size_t>(topo.n_wd_rows)]; ++ti) {
+			int32_t si_t = topo.wd_sidx[static_cast<size_t>(ti)];
+			if (si_t < 0 || si_t >= topo.n_settled) {
+				error = String::utf8("wd_sidx index out of bounds");
+				return false;
+			}
+		}
+	} else if (topo.wd_offsets.size() > 1 || topo.wd_sidx.size() != topo.wd_share.size()) {
+		error = String::utf8("wd CSR size mismatch");
+		return false;
+	}
+
+	auto validate_split_csr = [&](const std::vector<int32_t> &offsets, int32_t n_rows, size_t weights_sz, size_t gi_sz, size_t ranks_sz, const char *label) -> bool {
+		if (n_rows > 0) {
+			if (static_cast<int32_t>(offsets.size()) != n_rows + 1 || weights_sz != gi_sz || ranks_sz != gi_sz) {
+				error = String::utf8(label);
+				return false;
+			}
+			const int32_t n_items = static_cast<int32_t>(gi_sz);
+			for (int32_t i = 0; i < n_rows; ++i) {
+				int32_t a = offsets[static_cast<size_t>(i)];
+				int32_t b = offsets[static_cast<size_t>(i) + 1u];
+				if (a < 0 || b < a || b > n_items) {
+					error = String::utf8(label);
+					return false;
+				}
+			}
+		} else if (offsets.size() > 1 || weights_sz != gi_sz || ranks_sz != gi_sz) {
+			error = String::utf8(label);
+			return false;
+		}
+		return true;
+	};
+
+	if (static_cast<int32_t>(topo.loc_ridx.size()) != topo.n_local ||
+			static_cast<int32_t>(topo.loc_land_d.size()) != topo.n_local ||
+			static_cast<int32_t>(topo.loc_s_top.size()) != topo.n_local ||
+			static_cast<int32_t>(topo.loc_wsum.size()) != topo.n_local ||
+			static_cast<int32_t>(topo.loc_ore_gi.size()) != topo.n_local ||
+			static_cast<int32_t>(topo.loc_split_total.size()) != topo.n_local) {
+		error = String::utf8("local place metadata size mismatch");
+		return false;
+	}
+	if (!validate_split_csr(topo.loc_split_offsets, topo.n_local, topo.loc_split_weights.size(),
+			topo.loc_split_gi.size(), topo.loc_split_ranks.size(), "loc_split CSR mismatch")) {
+		return false;
+	}
+
+	if (static_cast<int32_t>(topo.hs_ridx.size()) != topo.n_herb_sites ||
+			static_cast<int32_t>(topo.hs_base_output.size()) != topo.n_herb_sites ||
+			static_cast<int32_t>(topo.hs_reserve_max.size()) != topo.n_herb_sites ||
+			static_cast<int32_t>(topo.hs_settle_w.size()) != topo.n_herb_sites ||
+			static_cast<int32_t>(topo.hs_split_total.size()) != topo.n_herb_sites) {
+		error = String::utf8("herb site metadata size mismatch");
+		return false;
+	}
+	if (!validate_split_csr(topo.hs_split_offsets, topo.n_herb_sites, topo.hs_split_weights.size(),
+			topo.hs_split_gi.size(), topo.hs_split_ranks.size(), "hs_split CSR mismatch")) {
+		return false;
+	}
+
+	if (!validate_split_csr(topo.ss_offsets, topo.n_site_splits, topo.ss_weights.size(),
+			topo.ss_gi.size(), topo.ss_ranks.size(), "ss CSR mismatch")) {
+		return false;
+	}
+
+	if (static_cast<int32_t>(topo.site_ridx.size()) != topo.n_sites ||
+			static_cast<int32_t>(topo.site_tidx.size()) != topo.n_sites ||
+			static_cast<int32_t>(topo.site_base_output.size()) != topo.n_sites ||
+			static_cast<int32_t>(topo.site_reserve_max.size()) != topo.n_sites ||
+			static_cast<int32_t>(topo.site_settle_w.size()) != topo.n_sites ||
+			static_cast<int32_t>(topo.site_unit_val.size()) != topo.n_sites ||
+			static_cast<int32_t>(topo.site_rec_rate.size()) != topo.n_sites ||
+			static_cast<int32_t>(topo.site_sk_code.size()) != topo.n_sites ||
+			static_cast<int32_t>(topo.site_sres_gi.size()) != topo.n_sites ||
+			static_cast<int32_t>(topo.site_sres_idx.size()) != topo.n_sites ||
+			static_cast<int32_t>(topo.site_split_group.size()) != topo.n_sites) {
+		error = String::utf8("site metadata size mismatch");
 		return false;
 	}
 	return true;
@@ -481,10 +597,32 @@ Dictionary NativeWorldGeo::step_provinces(const Dictionary &params) {
 	if (own_flat_in.size() == expected_own && expected_own > 0) {
 		in.own_flat = own_flat_in.ptr();
 		if (own_nz_off_in.size() == topo.n_provs + 1) {
-			in.own_nz_offsets = own_nz_off_in.ptr();
-			in.own_nz_gi = own_nz_gi_in.size() > 0 ? own_nz_gi_in.ptr() : cached_own_nz_gi.data();
+			const int32_t *off_p = own_nz_off_in.ptr();
+			bool csr_ok = (off_p[0] >= 0);
+			if (csr_ok) {
+				for (int32_t p = 0; p < topo.n_provs; ++p) {
+					if (off_p[p + 1] < off_p[p]) {
+						csr_ok = false;
+						break;
+					}
+				}
+			}
+			const int32_t total_nz = csr_ok ? off_p[topo.n_provs] : -1;
+			if (csr_ok && total_nz > 0 && own_nz_gi_in.size() >= total_nz) {
+				const int32_t *gi_p = own_nz_gi_in.ptr();
+				for (int32_t k = 0; k < total_nz; ++k) {
+					if (gi_p[k] < 0 || gi_p[k] >= topo.n_goods) {
+						csr_ok = false;
+						break;
+					}
+				}
+				if (csr_ok) {
+					in.own_nz_offsets = off_p;
+					in.own_nz_gi = gi_p;
+				}
+			}
 		}
-	} else if (has_cached_own && static_cast<int64_t>(prod_out.own_flat.size()) == expected_own) {
+	} else if (has_cached_own && expected_own > 0 && static_cast<int64_t>(prod_out.own_flat.size()) == expected_own) {
 		in.own_flat = prod_out.own_flat.data();
 		in.own_nz_offsets = cached_own_nz_offsets.data();
 		in.own_nz_gi = cached_own_nz_gi.data();
@@ -724,7 +862,7 @@ Dictionary WorldSimCore::step_economy_markets(const Dictionary &params) {
 	int32_t C = dict_get_i32(params, "n_classes", 0);
 	int32_t K = dict_get_i32(params, "n_kinds", 0);
 	int32_t G = dict_get_i32(params, "n_goods", 0);
-	if (M <= 0 || C <= 0 || K <= 0 || G <= 0) {
+	if (M <= 0 || R < 0 || C <= 0 || K <= 0 || G <= 0) {
 		return Dictionary();
 	}
 
@@ -785,6 +923,12 @@ Dictionary WorldSimCore::step_economy_markets(const Dictionary &params) {
 			mg_pool_old.size() < mg_sz || mg_own.size() < mg_sz ||
 			reg_acc.size() < R || reg_val_rc.size() < rc_sz || reg_need_rk.size() < rk_sz) {
 		return Dictionary();
+	}
+	for (int32_t ci = 0; ci < C; ++ci) {
+		int32_t ki = cls_kind[ci];
+		if (ki < 0 || ki >= K) {
+			return Dictionary();
+		}
 	}
 
 	wc::EconomyMarketInputs in;
@@ -890,77 +1034,136 @@ Dictionary WorldSimCore::step_economy_markets(const Dictionary &params) {
 	PackedFloat64Array mcc_pl_buy = dict_get_f64(params, "mcc_pl_buy");
 	PackedFloat64Array mcc_pl_sell = dict_get_f64(params, "mcc_pl_sell");
 
+	if (CC < 0 || CK < 0 || ((CC > 0) != (CK > 0))) {
+		return Dictionary();
+	}
 	if (CC > 0 && CK > 0) {
 		int64_t mcc_sz = static_cast<int64_t>(M) * CC;
-		if (prev_world_shares.size() >= G && prev_wsh_present.size() >= G && prev_wsh_cls_nonempty.size() >= C &&
-				cc_kind.size() >= CC && cc_tier.size() >= CC && cc_realm.size() >= CC && cc_rec_offsets.size() >= CC + 1 &&
-				ck_p_max.size() >= CK && ck_p_maxeff.size() >= CK && ck_p_min.size() >= CK && ck_c_ref.size() >= CK &&
-				ck_eps.size() >= CK && ck_delta.size() >= CK && ck_dk.size() >= CK && ck_s_cap.size() >= CK && ck_mil_mix.size() >= CK &&
-				basket.size() >= NR && tp_by_realm.size() >= NR && m_heads.size() >= static_cast<int64_t>(M) * NR &&
-				m_fill.size() >= static_cast<int64_t>(M) * NR && m_mil_spend.size() >= M &&
-				mcc_p_old.size() >= mcc_sz && mcc_cover_old.size() >= mcc_sz && mcc_stock_old.size() >= mcc_sz &&
-				mcc_d_min.size() >= mcc_sz && mcc_out.size() >= mcc_sz && mcc_plan_old.size() >= mcc_sz &&
-				mcc_plan_ref_old.size() >= mcc_sz && mcc_fill_now.size() >= mcc_sz) {
-			in.n_craft_classes = CC;
-			in.n_craft_kinds = CK;
-			in.n_groups = NG;
-			in.n_realms = NR;
-			in.prev_world_shares = prev_world_shares.ptr();
-			in.prev_wsh_present = prev_wsh_present.ptr();
-			in.prev_wsh_cls_nonempty = prev_wsh_cls_nonempty.ptr();
-			in.sc_sigma = dict_get_double(params, "sc_sigma", 0.0);
-			in.sc_eta = dict_get_double(params, "sc_eta", 0.0);
-			in.sc_wmin = dict_get_double(params, "sc_wmin", 0.0);
-			in.grp_offsets = ptr_or_null(grp_offsets, NG + 1);
-			in.grp_gi = ptr_or_null(grp_gi);
-			in.grp_inv_n = ptr_or_null(grp_inv_n, NG);
-			in.cc_kind = cc_kind.ptr();
-			in.cc_tier = cc_tier.ptr();
-			in.cc_realm = cc_realm.ptr();
-			in.cc_rec_offsets = cc_rec_offsets.ptr();
-			in.rec_is_named = ptr_or_null(rec_is_named);
-			in.rec_share = ptr_or_null(rec_share);
-			in.rec_grp_idx = ptr_or_null(rec_grp_idx);
-			in.rec_ing_offsets = ptr_or_null(rec_ing_offsets);
-			in.rec_ing_gi = ptr_or_null(rec_ing_gi);
-			in.rec_ing_a = ptr_or_null(rec_ing_a);
-			in.ck_p_max = ck_p_max.ptr();
-			in.ck_p_maxeff = ck_p_maxeff.ptr();
-			in.ck_p_min = ck_p_min.ptr();
-			in.ck_c_ref = ck_c_ref.ptr();
-			in.ck_eps = ck_eps.ptr();
-			in.ck_delta = ck_delta.ptr();
-			in.ck_dk = ck_dk.ptr();
-			in.ck_s_cap = ck_s_cap.ptr();
-			in.ck_mil_mix = ck_mil_mix.ptr();
-			in.basket = basket.ptr();
-			in.tp_by_realm = tp_by_realm.ptr();
-			in.bmix_pill = dict_get_double(params, "bmix_pill", 0.0);
-			in.goods_frac = dict_get_double(params, "goods_frac", 0.0);
-			in.player_cap = dict_get_double(params, "player_cap", 0.0);
-			in.cr_kappa = dict_get_double(params, "cr_kappa", 0.0);
-			in.cr_lambda = dict_get_double(params, "cr_lambda", 0.0);
-			in.cr_clo = dict_get_double(params, "cr_clo", 0.0);
-			in.cr_phip = dict_get_double(params, "cr_phip", 0.0);
-			in.cr_alphap = dict_get_double(params, "cr_alphap", 0.0);
-			in.cr_deltap = dict_get_double(params, "cr_deltap", 1.0);
-			in.cr_fill_tol = dict_get_double(params, "cr_fill_tol", 0.0);
-			in.cr_rho_ref = dict_get_double(params, "cr_rho_ref", 0.0);
-			in.m_heads = m_heads.ptr();
-			in.m_fill = m_fill.ptr();
-			in.m_mil_spend = m_mil_spend.ptr();
-			in.m_has_crafted = ptr_or_null(m_has_crafted, M);
-			in.mcc_p_old = mcc_p_old.ptr();
-			in.mcc_cover_old = mcc_cover_old.ptr();
-			in.mcc_stock_old = mcc_stock_old.ptr();
-			in.mcc_d_min = mcc_d_min.ptr();
-			in.mcc_out = mcc_out.ptr();
-			in.mcc_plan_old = mcc_plan_old.ptr();
-			in.mcc_plan_ref_old = mcc_plan_ref_old.ptr();
-			in.mcc_fill_now = mcc_fill_now.ptr();
-			in.mcc_pl_buy = ptr_or_null(mcc_pl_buy, mcc_sz);
-			in.mcc_pl_sell = ptr_or_null(mcc_pl_sell, mcc_sz);
+		if (NG < 0 || NR <= 0 ||
+				prev_world_shares.size() < G || prev_wsh_present.size() < G || prev_wsh_cls_nonempty.size() < C ||
+				grp_offsets.size() < NG + 1 || grp_inv_n.size() < NG ||
+				cc_kind.size() < CC || cc_tier.size() < CC || cc_realm.size() < CC || cc_rec_offsets.size() < CC + 1 ||
+				ck_p_max.size() < CK || ck_p_maxeff.size() < CK || ck_p_min.size() < CK || ck_c_ref.size() < CK ||
+				ck_eps.size() < CK || ck_delta.size() < CK || ck_dk.size() < CK || ck_s_cap.size() < CK || ck_mil_mix.size() < CK ||
+				basket.size() < NR || tp_by_realm.size() < NR || m_heads.size() < static_cast<int64_t>(M) * NR ||
+				m_fill.size() < static_cast<int64_t>(M) * NR || m_mil_spend.size() < M ||
+				mcc_p_old.size() < mcc_sz || mcc_cover_old.size() < mcc_sz || mcc_stock_old.size() < mcc_sz ||
+				mcc_d_min.size() < mcc_sz || mcc_out.size() < mcc_sz || mcc_plan_old.size() < mcc_sz ||
+				mcc_plan_ref_old.size() < mcc_sz || mcc_fill_now.size() < mcc_sz) {
+			return Dictionary();
 		}
+		if (grp_offsets[0] < 0) {
+			return Dictionary();
+		}
+		for (int32_t gidx = 0; gidx < NG; ++gidx) {
+			int32_t off0 = grp_offsets[gidx];
+			int32_t off1 = grp_offsets[gidx + 1];
+			if (off1 < off0 || off1 > grp_gi.size()) {
+				return Dictionary();
+			}
+			for (int32_t k = off0; k < off1; ++k) {
+				int32_t gi = grp_gi[k];
+				if (gi < 0 || gi >= G) {
+					return Dictionary();
+				}
+			}
+		}
+		if (cc_rec_offsets[0] < 0) {
+			return Dictionary();
+		}
+		for (int32_t cci = 0; cci < CC; ++cci) {
+			int32_t ck = cc_kind[cci];
+			int32_t r0 = cc_rec_offsets[cci];
+			int32_t r1 = cc_rec_offsets[cci + 1];
+			if (ck < 0 || ck >= CK || r1 < r0) {
+				return Dictionary();
+			}
+		}
+		int32_t n_rec = cc_rec_offsets[CC];
+		if (rec_is_named.size() < n_rec || rec_share.size() < n_rec ||
+				rec_grp_idx.size() < n_rec || rec_ing_offsets.size() < n_rec + 1) {
+			return Dictionary();
+		}
+		for (int32_t ri = 0; ri < n_rec; ++ri) {
+			if (rec_is_named[ri] != 0u) {
+				int32_t i0 = rec_ing_offsets[ri];
+				int32_t i1 = rec_ing_offsets[ri + 1];
+				if (i0 < 0 || i1 < i0 || i1 > rec_ing_gi.size() || i1 > rec_ing_a.size()) {
+					return Dictionary();
+				}
+				for (int32_t k = i0; k < i1; ++k) {
+					int32_t gi = rec_ing_gi[k];
+					if (gi < 0 || gi >= G) {
+						return Dictionary();
+					}
+				}
+			} else {
+				int32_t gidx = rec_grp_idx[ri];
+				if (gidx < 0 || gidx >= NG) {
+					return Dictionary();
+				}
+			}
+		}
+
+		in.n_craft_classes = CC;
+		in.n_craft_kinds = CK;
+		in.n_groups = NG;
+		in.n_realms = NR;
+		in.prev_world_shares = prev_world_shares.ptr();
+		in.prev_wsh_present = prev_wsh_present.ptr();
+		in.prev_wsh_cls_nonempty = prev_wsh_cls_nonempty.ptr();
+		in.sc_sigma = dict_get_double(params, "sc_sigma", 0.0);
+		in.sc_eta = dict_get_double(params, "sc_eta", 0.0);
+		in.sc_wmin = dict_get_double(params, "sc_wmin", 0.0);
+		in.grp_offsets = ptr_or_null(grp_offsets, NG + 1);
+		in.grp_gi = ptr_or_null(grp_gi);
+		in.grp_inv_n = ptr_or_null(grp_inv_n, NG);
+		in.cc_kind = cc_kind.ptr();
+		in.cc_tier = cc_tier.ptr();
+		in.cc_realm = cc_realm.ptr();
+		in.cc_rec_offsets = cc_rec_offsets.ptr();
+		in.rec_is_named = ptr_or_null(rec_is_named, n_rec);
+		in.rec_share = ptr_or_null(rec_share, n_rec);
+		in.rec_grp_idx = ptr_or_null(rec_grp_idx, n_rec);
+		in.rec_ing_offsets = ptr_or_null(rec_ing_offsets, n_rec + 1);
+		in.rec_ing_gi = ptr_or_null(rec_ing_gi);
+		in.rec_ing_a = ptr_or_null(rec_ing_a);
+		in.ck_p_max = ck_p_max.ptr();
+		in.ck_p_maxeff = ck_p_maxeff.ptr();
+		in.ck_p_min = ck_p_min.ptr();
+		in.ck_c_ref = ck_c_ref.ptr();
+		in.ck_eps = ck_eps.ptr();
+		in.ck_delta = ck_delta.ptr();
+		in.ck_dk = ck_dk.ptr();
+		in.ck_s_cap = ck_s_cap.ptr();
+		in.ck_mil_mix = ck_mil_mix.ptr();
+		in.basket = basket.ptr();
+		in.tp_by_realm = tp_by_realm.ptr();
+		in.bmix_pill = dict_get_double(params, "bmix_pill", 0.0);
+		in.goods_frac = dict_get_double(params, "goods_frac", 0.0);
+		in.player_cap = dict_get_double(params, "player_cap", 0.0);
+		in.cr_kappa = dict_get_double(params, "cr_kappa", 0.0);
+		in.cr_lambda = dict_get_double(params, "cr_lambda", 0.0);
+		in.cr_clo = dict_get_double(params, "cr_clo", 0.0);
+		in.cr_phip = dict_get_double(params, "cr_phip", 0.0);
+		in.cr_alphap = dict_get_double(params, "cr_alphap", 0.0);
+		in.cr_deltap = dict_get_double(params, "cr_deltap", 1.0);
+		in.cr_fill_tol = dict_get_double(params, "cr_fill_tol", 0.0);
+		in.cr_rho_ref = dict_get_double(params, "cr_rho_ref", 0.0);
+		in.m_heads = m_heads.ptr();
+		in.m_fill = m_fill.ptr();
+		in.m_mil_spend = m_mil_spend.ptr();
+		in.m_has_crafted = ptr_or_null(m_has_crafted, M);
+		in.mcc_p_old = mcc_p_old.ptr();
+		in.mcc_cover_old = mcc_cover_old.ptr();
+		in.mcc_stock_old = mcc_stock_old.ptr();
+		in.mcc_d_min = mcc_d_min.ptr();
+		in.mcc_out = mcc_out.ptr();
+		in.mcc_plan_old = mcc_plan_old.ptr();
+		in.mcc_plan_ref_old = mcc_plan_ref_old.ptr();
+		in.mcc_fill_now = mcc_fill_now.ptr();
+		in.mcc_pl_buy = ptr_or_null(mcc_pl_buy, mcc_sz);
+		in.mcc_pl_sell = ptr_or_null(mcc_pl_sell, mcc_sz);
 	}
 
 	wc::solve_economy_markets(in, econ_out);
@@ -1180,14 +1383,15 @@ Dictionary WorldSimCore::step_s2_people_batch(const Dictionary &params) {
 
 	int32_t n_slots = static_cast<int32_t>(age.size());
 	int32_t n_living = static_cast<int32_t>(living_slots.size());
-	int32_t n_realms = static_cast<int32_t>(realm_lifespans.size());
+	int32_t n_realms = dict_get_i32(params, "n_realms", static_cast<int32_t>(realm_lifespans.size()));
 	int32_t n_sects = dict_get_i32(params, "n_sects", static_cast<int32_t>(sect_seat_q.size()));
 	int32_t n_places = static_cast<int32_t>(place_q.size());
 	int32_t n_regs = dict_get_i32(params, "n_regs", 0);
 	int32_t n_pe_gates = static_cast<int32_t>(pe_gate_lo.size());
 
 	if (n_slots < 0 || n_realms <= 0 || flags.size() < n_slots || realm.size() < n_slots ||
-			stage.size() < n_slots || beast_lifespans.size() < n_realms || realm_max_stages.size() < n_realms) {
+			stage.size() < n_slots || realm_lifespans.size() < n_realms ||
+			beast_lifespans.size() < n_realms || realm_max_stages.size() < n_realms) {
 		return Dictionary();
 	}
 	if (n_pe_gates > 0 && (pe_gate_hi.size() < n_pe_gates || pe_gate_pow.size() < n_pe_gates)) {
@@ -1246,9 +1450,9 @@ Dictionary WorldSimCore::step_s2_people_batch(const Dictionary &params) {
 	in.sect_seat_q = ptr_or_null(sect_seat_q, n_sects);
 	in.place_q = ptr_or_null(place_q, n_places);
 	in.sect_med_bonus = ptr_or_null(sect_med_bonus, n_sects);
-	in.realm_lifespans = realm_lifespans.ptr();
-	in.beast_lifespans = beast_lifespans.ptr();
-	in.realm_max_stages = realm_max_stages.ptr();
+	in.realm_lifespans = ptr_or_null(realm_lifespans, n_realms);
+	in.beast_lifespans = ptr_or_null(beast_lifespans, n_realms);
+	in.realm_max_stages = ptr_or_null(realm_max_stages, n_realms);
 	in.pe_gate_lo = ptr_or_null(pe_gate_lo, n_pe_gates);
 	in.pe_gate_hi = ptr_or_null(pe_gate_hi, n_pe_gates);
 	in.pe_gate_pow = ptr_or_null(pe_gate_pow, n_pe_gates);

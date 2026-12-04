@@ -3453,7 +3453,8 @@ struct CompileState {
 	}
 
 	int max_art_slots(const LibraryData &lib) const {
-		int s = lib.slots_by_realm[realm] + bonus_slots;
+		int r = (realm < 0) ? 0 : ((realm > 4) ? 4 : realm);
+		int s = lib.slots_by_realm[r] + bonus_slots;
 		return s > 1 ? s : 1;
 	}
 
@@ -4809,7 +4810,13 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 			});
 		}
 		if (counts.find("empty_art_slots") == counts.end()) {
-			int emp = st.max_art_slots(lib) - static_cast<int>(st.arts.size());
+			int ord_cnt = 0;
+			for (const ArtDef &a : st.arts) {
+				if (!a.talisman_free_slot && a.free_slot_kind.empty()) {
+					ord_cnt++;
+				}
+			}
+			int emp = st.max_art_slots(lib) - ord_cnt;
 			counts["empty_art_slots"] = static_cast<double>(emp > 0 ? emp : 0);
 		}
 		if (counts.find("art_elements") == counts.end()) {
@@ -4976,12 +4983,16 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 				}
 			} else if (Adapter::is_array(val)) {
 				int cnt = 0;
+				bool has_no_refusal = false;
 				Adapter::for_each_elem(val, [&](const Val &elem) -> bool {
 					if (fc::pack::detail::adapter_is_string<Adapter>(elem)) {
 						std::string es = Adapter::as_string(elem);
 						if (!es.empty()) {
 							set_prep_life("prep." + src_id + "." + es, 1.0);
 							cnt++;
+							if (src_id == "thien_dao_rule" && es == "no_refusal") {
+								has_no_refusal = true;
+							}
 						}
 					}
 					return true;
@@ -4990,6 +5001,20 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 				if (src_id == "thien_vows" && cnt > 0) {
 					int capped = cnt > 3 ? 3 : cnt;
 					add_prep_passive("prep:thien_vows", { ModKV{ MK_L2, 6.0 * static_cast<double>(capped) } });
+				} else if (src_id == "kiep_trials") {
+					int max_t = (st.lib_done.find("Easy Trial") != st.lib_done.end()) ? 2 : 3;
+					int trials = cnt < 0 ? 0 : (cnt > max_t ? max_t : cnt);
+					set_prep_life("prep.kiep_trials", static_cast<double>(trials));
+					if (trials > 0) {
+						add_prep_passive("prep:kiep_trials", { ModKV{ MK_L2, 8.0 * static_cast<double>(trials) } });
+					}
+				} else if (src_id == "thien_dao_rule") {
+					if (cnt > 0) {
+						set_prep_life("prep.thien_dao_rule", 1.0);
+					}
+					if (has_no_refusal) {
+						add_prep_passive("prep:thien_dao_rule:no_refusal", { ModKV{ MK_FOE_NO_REFUSAL, 1.0 } });
+					}
 				}
 			} else if (fc::pack::detail::adapter_is_bool<Adapter>(val)) {
 				set_prep_life("prep." + src_id, Adapter::as_bool(val) ? 1.0 : 0.0);
@@ -5010,11 +5035,11 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 					}
 				} else if (src_id == "ky_go_sacrifice") {
 					int sac = static_cast<int>(nv);
-					if (sac < 0) {
-						sac = 0;
+					if (sac < -1) {
+						sac = -1;
 					}
-					if (sac > 3) {
-						sac = 3;
+					if (sac > 15) {
+						sac = 15;
 					}
 					nv = static_cast<double>(sac);
 				}
@@ -5107,8 +5132,9 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 	}
 	double drain_base = st.ward_has_drain_base ? st.ward_drain_base : lib.file_drain_base;
 	double ward_payload = st.ward_has_payload ? st.ward_payload : lib.common_ward;
+	double eff_w = fmax_(lib.file_ws_floor, 1.0 + we_main / 100.0);
 	p.ward_pts = ward_payload * ws_mult;
-	p.drain = drain_base / lib.drain_44 / (ws_mult * (1.0 + we_main / 100.0));
+	p.drain = drain_base / lib.drain_44 / (ws_mult * eff_w);
 	p.block = st.ward_has_block ? st.ward_block : lib.typical_block[st.realm];
 
 	// Extra wards
@@ -5123,7 +5149,6 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 	if (free_art < 0) {
 		free_art = 0;
 	}
-	double eff_w = 1.0 + we_main / 100.0;
 	for (const LibWard &lw : st.extra_wards) {
 		if (!lw.has_fields) {
 			continue;
@@ -5180,12 +5205,13 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 		p.stage_mult = st.stage_mult;
 	}
 
-	p.reserved = fmin_(lib.file_reserved_cap, st.reserved + xres);
 	if (st.no_ward) {
 		p.ward_pts = 0.0;
 		p.drain = 0.0;
 		p.wards.clear();
-		p.reserved = fmax_(0.0, p.reserved - xres);
+		p.reserved = fmin_(lib.file_reserved_cap, st.reserved);
+	} else {
+		p.reserved = fmin_(lib.file_reserved_cap, st.reserved + xres);
 	}
 
 	p.has_layers = true;
