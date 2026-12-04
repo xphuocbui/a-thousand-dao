@@ -482,3 +482,127 @@ func test_force_cheated_and_cli_flag_validation() -> void:
 	assert_eq(_TerminalMain.run(PackedStringArray(["--seed"])), 1, "trailing --seed exits 1")
 	assert_eq(_TerminalMain.run(PackedStringArray(["--commands"])), 1, "trailing --commands exits 1")
 	assert_eq(_TerminalMain.run(PackedStringArray(["--no-llm", "--exit-after-commands"])), 0, "--exit-after-commands exits 0 cleanly without hanging")
+
+
+# --- 7. Story 007: --codex-file=, _is_float_arg, pending_perk_offer & pending_way_glimpse --------
+
+func test_codex_file_equals_and_test_mode_isolation() -> void:
+	var r_eq: Dictionary = _TerminalMain.resolve_codex_path(PackedStringArray(["--demo", "--codex-file=/tmp/c.json"]))
+	assert_true(bool(r_eq.get("ok", false)), "--codex-file= accepted")
+	assert_eq(str(r_eq.get("path", "")), "/tmp/c.json", "--codex-file= overrides --demo isolation")
+
+	var r_sp: Dictionary = _TerminalMain.resolve_codex_path(PackedStringArray(["--codex-file", "/tmp/c2.json"]))
+	assert_true(bool(r_sp.get("ok", false)) and str(r_sp.get("path", "")) == "/tmp/c2.json")
+
+	var r_empty: Dictionary = _TerminalMain.resolve_codex_path(PackedStringArray(["--codex-file="]))
+	assert_false(bool(r_empty.get("ok", true)), "empty --codex-file= fails cleanly")
+	assert_eq(_TerminalMain.run(PackedStringArray(["--codex-file="])), 1, "--codex-file= exits 1")
+
+	for flag in ["--demo", "--shot-and-quit", "--windowed-run", "--commands"]:
+		var r_iso: Dictionary = _TerminalMain.resolve_codex_path(PackedStringArray([flag]))
+		assert_true(bool(r_iso.get("ok", false)) and str(r_iso.get("path", "")) == "", "%s isolates codex to memory" % flag)
+
+	var r_def: Dictionary = _TerminalMain.resolve_codex_path(PackedStringArray([]))
+	assert_true(bool(r_def.get("ok", false)) and str(r_def.get("path", "")) == "user://codex.json")
+
+
+func test_is_float_arg_and_pending_perk_way_modal_precedence() -> void:
+	assert_true(TerminalApp._is_float_arg("80"))
+	assert_true(TerminalApp._is_float_arg("80.5"))
+	assert_false(TerminalApp._is_float_arg("abc"))
+	assert_false(TerminalApp._is_float_arg(""))
+	assert_false(TerminalApp._is_float_arg("inf"))
+
+	var app := _make_app()
+	var s := _start_session(app, 707)
+	var perk_id: String = str(ProgressionEdges.perks(app.gd)[0].get("id", ""))
+	var way_ids: PackedStringArray = DaoWay.way_ids(app.gd)
+	var way_id: String = str(way_ids[0]) if not way_ids.is_empty() else ""
+	assert_true(perk_id != "" and way_id != "")
+
+	s.pending_perk_offer = [perk_id]
+	s.pending_way_glimpse = {"realm": 1, "offer": [way_id], "slot_key": "1", "source_event": "test"}
+	s.pending_event = _make_dummy_event()
+
+	# pending_perk_offer beats pending_way_glimpse and pending_event.
+	app.io.captured.clear()
+	app.execute("cul 1")
+	assert_true("\n".join(app.io.captured).contains("Destiny Perk"), "cul blocked by pending_perk_offer")
+	app.io.captured.clear()
+	app.execute("way_pick decline")
+	assert_true("\n".join(app.io.captured).contains("Destiny Perk"), "way_pick blocked while pending_perk_offer active")
+	app.io.captured.clear()
+	app.execute("1")
+	assert_true("\n".join(app.io.captured).contains("» commit_perk " + perk_id), "bare 1 resolves perk offer first")
+	assert_true(s.pending_perk_offer.is_empty(), "perk offer resolved")
+
+	# Next: pending_way_glimpse beats pending_event.
+	app.io.captured.clear()
+	app.execute("choose 1")
+	assert_true("\n".join(app.io.captured).contains("Way Glimpse"), "choose blocked while pending_way_glimpse active")
+	app.io.captured.clear()
+	app.execute("way_pick decline")
+	assert_false(s.has_pending_way_glimpse(), "way_pick decline clears pending_way_glimpse")
+	assert_true(s.has_pending_event(), "pending_event remains waiting after way glimpse cleared")
+
+
+# --- 8. Story 014 AC-4: --data-dir error exit (AC-DC-13) & _save() stale meta sidecar removal (AC-SL-17) ---
+
+func test_data_dir_errors_return_exit_code_1_and_missing_dir_arg_exits_1() -> void:
+	# Missing --data-dir value exits 1 cleanly.
+	assert_eq(_TerminalMain.run(PackedStringArray(["--data-dir"])), 1, "trailing --data-dir without path exits 1")
+
+	# Empty directory triggers DataRegistry.errors -> TerminalMain.run exits 1 (AC-DC-13).
+	var empty_dir: String = _make_tmp_dir("empty_data_dir")
+	assert_eq(_TerminalMain.run(PackedStringArray(["--data-dir", empty_dir, "--no-llm", "--exit-after-commands"])), 1,
+		"empty --data-dir exits 1 on DataRegistry.errors")
+
+	# Directory with corrupt JSON triggers DataRegistry.errors -> TerminalMain.run exits 1 (AC-DC-13).
+	var bad_json_dir: String = _make_tmp_dir("bad_json_data_dir")
+	var bad_file := FileAccess.open(ProjectSettings.globalize_path(bad_json_dir).path_join("broken.json"), FileAccess.WRITE)
+	assert_true(bad_file != null, "created corrupt JSON fixture")
+	bad_file.store_string("{not valid json")
+	bad_file.close()
+	assert_eq(_TerminalMain.run(PackedStringArray(["--data-dir", bad_json_dir, "--no-llm", "--exit-after-commands"])), 1,
+		"corrupt JSON in --data-dir exits 1 on DataRegistry.errors")
+
+
+func test_terminal_save_deletes_preexisting_meta_sidecar() -> void:
+	var app := _make_app()
+	var _s := _start_session(app, 808)
+	var meta_store := SaveStore.new(app.store.root.path_join("meta"))
+
+	# Seed pre-existing UI metadata sidecars for a CLI slot, a diacritic/spaced slot, autosave, and an unrelated slot.
+	var cli_slot: String = "terminal_sidecar_01"
+	var norm_cli: String = SaveStore.normalize_slot(cli_slot)
+	var spaced_slot: String = "Lưu Thử 02"
+	var norm_spaced: String = SaveStore.normalize_slot(spaced_slot)
+	assert_eq(meta_store.write(norm_cli, {"player_name": "Stale CLI", "year": 777}), OK)
+	assert_eq(meta_store.write(norm_spaced, {"player_name": "Stale Hero", "year": 999}), OK)
+	assert_eq(meta_store.write("autosave", {"player_name": "Stale Auto", "year": 888}), OK)
+	assert_eq(meta_store.write("unrelated_slot", {"player_name": "Keep Me", "year": 1}), OK)
+	assert_true(FileAccess.file_exists(meta_store.describe_path(norm_cli)), "precondition: CLI meta sidecar exists")
+	assert_true(FileAccess.file_exists(meta_store.describe_path(norm_spaced)), "precondition: normalized meta sidecar exists")
+	assert_true(FileAccess.file_exists(meta_store.describe_path("autosave")), "precondition: autosave meta sidecar exists")
+
+	# Saving via execute("save <slot>") deletes <root>/meta/<slot>.json while keeping unrelated sidecars intact (AC-SL-17).
+	app.io.captured.clear()
+	app.execute("save " + cli_slot)
+	assert_true(app.store.read(cli_slot) is Dictionary, "CLI save file written")
+	assert_false(FileAccess.file_exists(meta_store.describe_path(norm_cli)), "CLI <root>/meta/<slot>.json sidecar deleted by _save()")
+	assert_true(meta_store.read(norm_cli) == null, "CLI meta sidecar no longer readable")
+	assert_true(meta_store.read("unrelated_slot") is Dictionary, "unrelated meta sidecar preserved")
+
+	# Saving with spaces/diacritics directly through _save() deletes normalized <root>/meta/<slot>.json (AC-SL-17).
+	app._save([spaced_slot])
+	assert_true(app.store.read(spaced_slot) is Dictionary, "normalized save file written")
+	assert_false(FileAccess.file_exists(meta_store.describe_path(norm_spaced)), "normalized <root>/meta/<slot>.json sidecar deleted by _save()")
+	assert_true(meta_store.read(norm_spaced) == null, "normalized meta sidecar no longer readable")
+	assert_true(meta_store.read("unrelated_slot") is Dictionary, "unrelated meta sidecar preserved after spaced save")
+
+	# Saving with default slot ("save") deletes <root>/meta/autosave.json (AC-SL-17).
+	app._save([])
+	assert_true(app.store.read("autosave") is Dictionary, "autosave file written")
+	assert_false(FileAccess.file_exists(meta_store.describe_path("autosave")), "autosave <root>/meta/autosave.json sidecar deleted by _save()")
+	assert_true(meta_store.read("autosave") == null, "autosave meta sidecar no longer readable")
+	assert_true(meta_store.read("unrelated_slot") is Dictionary, "unrelated meta sidecar still preserved")

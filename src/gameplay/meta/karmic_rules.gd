@@ -335,7 +335,7 @@ static func heir_candidates(
 			continue
 		if known_killer_id != "" and hid == known_killer_id:
 			continue
-		var rec: Dictionary = db.get_record("people", hid)
+		var rec: Dictionary = db.peek_record("people", hid)
 		if rec.is_empty() or not bool(rec.get("alive", false)) or bool(rec.get("is_beast", false)):
 			continue
 		var r_idx: int = int(rec.get("realm_index", 0))
@@ -348,7 +348,7 @@ static func heir_candidates(
 		var notable_ties: Array = []
 		for t in db.ties_of(hid):
 			var other_id: String = str(t.b) if str(t.a) == hid else str(t.a)
-			var other_rec: Dictionary = db.get_record("people", other_id)
+			var other_rec: Dictionary = db.peek_record("people", other_id)
 			if not other_rec.is_empty() and bool(other_rec.get("alive", false)):
 				var pin: Dictionary = t.get("pin", {})
 				if not pin.is_empty():

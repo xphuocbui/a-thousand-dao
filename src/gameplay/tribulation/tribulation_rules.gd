@@ -336,7 +336,7 @@ static func lint(gd: GameData, rules_override: Dictionary = {}, bosses_override:
 		var total_weight: float = 0.0
 		var dest_realm: int = gd.realm_index(str(step.get("to_realm", "hoa_than")))
 		if dest_realm < 0:
-			dest_realm = 4
+			dest_realm = maxi(0, gd.realms().size() - 1) if not gd.realms().is_empty() else 4
 
 		for b in step_pool:
 			var bid: String = str(b.get("id", "<unnamed>"))

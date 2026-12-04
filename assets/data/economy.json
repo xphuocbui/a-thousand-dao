@@ -461,6 +461,7 @@
     "_doc": "Market & Spirit Stone Economy (#20) Rule 10 Ch. 2C and Formula F8 staggered Periodic Auctions (Dau Gia Hoi).",
     "auction_period_years": 4,
     "auction_announce_seasons": 4,
+    "settled_retention_seasons": 8,
     "stagger_mod": 16,
     "K_bidders": 8,
     "consign_max_lots": 2,

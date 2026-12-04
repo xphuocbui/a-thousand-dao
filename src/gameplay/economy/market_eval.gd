@@ -41,9 +41,16 @@ static var _sm_cache: Dictionary = {}
 static var _npc_tags_by_db: Dictionary = {}
 ## Persistent per-WorldDB fingerprint-validated fast artifact base-slot assignment cache: `db_id -> {pid: Array}`.
 static var _base_assign_by_db: Dictionary = {}
+static var _evictor_registered: bool = false
 const _MAX_NPC_CACHE_DBS: int = 32
 const _DEFAULT_RESERVE_BY_REALM: Array = [20, 160, 1200, 8000, 60000]
 const _SLOT_WATCH_STATS := {"single_artifact": true, "artifact_slots": true, "bonus_slots": true}
+
+
+static func _ensure_evictor_registered() -> void:
+	if not _evictor_registered:
+		_evictor_registered = true
+		WorldDB.register_cache_evictor(&"MarketEval", Callable(MarketEval, "evict_db_cache"))
 
 
 ## Clears cached per-NPC mirror-duel baselines and per-WorldDB evaluation caches (primarily for test isolation).
@@ -59,6 +66,11 @@ static func clear_baseline_cache() -> void:
 	_sm_tree_id = -1
 	_sm_default_tree_id = 0
 	_sm_cache.clear()
+
+
+## Evicts cached NPC tag and base-slot assignment entries for [param person_ids] in [param db_id] (mutex-guarded).
+static func evict_people_from_npc_caches(db_id: int, person_ids: Array) -> void:
+	evict_npc_caches(db_id, person_ids)
 
 
 ## Evicts all cached per-WorldDB entries for [param db_id].
@@ -308,7 +320,7 @@ static func _npc_combat_fingerprint(gd: GameData, db: WorldDB, npc: Dictionary) 
 	var beast_recs: Array = []
 	if db != null:
 		for bid in _as_array(npc.get("beasts", null)):
-			beast_recs.append(db.get_record("people", str(bid)))
+			beast_recs.append(db.peek_record("people", str(bid)))
 	var payload: Array = [
 		str(npc.get("id", "")),
 		str(npc.get("name", "")),
@@ -358,6 +370,7 @@ static func _npc_combat_fingerprint(gd: GameData, db: WorldDB, npc: Dictionary) 
 
 
 static func _combat_baseline_for(gd: GameData, db: WorldDB, npc: Dictionary, tree: DaoDoTree) -> Dictionary:
+	_ensure_evictor_registered()
 	var npc_id: String = str(npc.get("id", ""))
 	var gid: int = gd.get_instance_id()
 	var db_id: int = db.get_instance_id()
@@ -809,6 +822,7 @@ static func _npc_build_tags_cached(gd: GameData, db: WorldDB, npc: Dictionary, n
 		var mk_ref: Variant = techs_d.get(mk, null) if mk != "" else null
 		var sk2_ref: Variant = techs_d.get(sk2, null) if sk2 != "" else null
 		var nt_pos: bool = _skill_level(npc, "ngu_thu") > 0
+		_ensure_evictor_registered()
 		var aux_arr: Array = _as_array(npc.get("aux_tech", null))
 		var eq_arr: Array = _as_array(npc.get("equipped", null))
 		var hit_tags: Dictionary = {}
@@ -1202,7 +1216,7 @@ static func eval_mirror_duels(
 			prof_a = _compile_bf(gd, ov.build_a as Dictionary)
 			ov["prof_a"] = prof_a
 	else:
-		var tree: DaoDoTree = builds._tree if builds != null else null
+		var tree: DaoDoTree = builds.dao_do_tree() if builds != null else null
 		var cached: Dictionary = _combat_baseline_for(gd, db, npc, tree)
 		baseline = cached.baseline as Dictionary
 		prof_a = cached.prof_a as RefCounted
@@ -1373,7 +1387,7 @@ static func eval_stage2b(
 
 		"diagram_manual":
 			var did: String = str(item.get("diagram_id", ""))
-			var tree_d: DaoDoTree = builds._tree if builds != null else null
+			var tree_d: DaoDoTree = builds.dao_do_tree() if builds != null else null
 			var meta_d: Dictionary = _slot_meta_for(gd, tree_d) if gd != null else {}
 			var d: Dictionary = _diagram_record_of(gd, did)
 			if d.is_empty():
@@ -1447,7 +1461,7 @@ static func eval_stage2b(
 						if snap_a.has("ctrl"):
 							ctrl_a = snap_a["ctrl"] as Dictionary
 						else:
-							ctrl_a = sh_a._cached_control as Dictionary \
+							ctrl_a = sh_a.cached_control() as Dictionary \
 								if sh_a.has_valid_cached_control(clone_a) \
 								else CombatPower.controlled(clone_a, gd, db, sh_a)
 							snap_a["ctrl"] = ctrl_a
@@ -1649,7 +1663,7 @@ static func is_collector_or_heir_fit(
 				var pb_cfg_h: Dictionary = t_cfg_h.get("phu_bao", {}) as Dictionary if t_cfg_h.get("phu_bao", null) is Dictionary else {}
 				min_r = maxi(int(pb_cfg_h.get("min_realm", 2)), int(item.get("tier_hint", 2)))
 	var seen_ids: Dictionary = {}
-	if not (db._kids_on and not db._kids_ix.has(npc_id)):
+	if not (db.is_kids_index_ready() and not db.kids_index_view().has(npc_id)):
 		for child in db.children_of(npc_id):
 			if child is Dictionary and bool((child as Dictionary).get("alive", false)) and not bool((child as Dictionary).get("is_beast", false)):
 				var cd: Dictionary = child as Dictionary
@@ -1662,7 +1676,7 @@ static func is_collector_or_heir_fit(
 					var s1c: Dictionary = stage1_usability_and_fit(gd, db, cd, item, builds, item_tags_override, true, npc_tags_cache, npc_combat_cache)
 					if bool(s1c.get("eligible", false)):
 						return true
-	if not (db._tie_on and not db._tie_ix.has(npc_id)):
+	if not (db.is_tie_index_ready() and not db.tie_index_view().has(npc_id)):
 		for tie in db.ties_of_any(npc_id):
 			if not (tie is Dictionary):
 				continue
@@ -2067,17 +2081,17 @@ static func _get_npc_combat_snap(
 			if hd.has("clone") and hd.has("sh"):
 				return hd
 			var clone_m := Character.from_dict(npc)
-			var sh_m: StatSheet = StatSheet.build_combat(clone_m, gd, db, builds._tree if builds != null else null)
+			var sh_m: StatSheet = StatSheet.build_combat(clone_m, gd, db, builds.dao_do_tree() if builds != null else null)
 			hd["clone"] = clone_m
 			hd["sh"] = sh_m
 			return hd
 		var clone := Character.from_dict(npc)
-		var sh: StatSheet = StatSheet.build_combat(clone, gd, db, builds._tree if builds != null else null)
+		var sh: StatSheet = StatSheet.build_combat(clone, gd, db, builds.dao_do_tree() if builds != null else null)
 		var snap := {"clone": clone, "sh": sh}
 		cache_d[nid] = snap
 		return snap
 	var clone_nc := Character.from_dict(npc)
-	var sh_nc: StatSheet = StatSheet.build_combat(clone_nc, gd, db, builds._tree if builds != null else null)
+	var sh_nc: StatSheet = StatSheet.build_combat(clone_nc, gd, db, builds.dao_do_tree() if builds != null else null)
 	return {"clone": clone_nc, "sh": sh_nc}
 
 
@@ -2112,6 +2126,7 @@ static func _get_fast_base_assign(
 	var db_id_ba: int = db.get_instance_id() if use_persist_ba else 0
 	var gid_ba: int = gd.get_instance_id() if use_persist_ba else 0
 	if use_persist_ba:
+		_ensure_evictor_registered()
 		var hit_res_ba: Dictionary = {}
 		var found_ba: bool = false
 		_baseline_mutex.lock()
@@ -2465,7 +2480,7 @@ static func _pick_artifact_slot_target(
 	# 1. Free fitting base slot never depends on StatSheet.
 	# 2. Extra slot is guaranteed free when extra_count < extra_slots_by_realm[r] and NPC has no slot penalties.
 	if gd != null:
-		var tree_p: DaoDoTree = builds._tree if builds != null else null
+		var tree_p: DaoDoTree = builds.dao_do_tree() if builds != null else null
 		var meta_p: Dictionary = _slot_meta_for(gd, tree_p)
 		var nid_p: String = str(npc.get("id", ""))
 		var cache_entry_p: Dictionary = {}
@@ -2503,7 +2518,7 @@ static func _pick_artifact_slot_target(
 	if snap.has("ctrl"):
 		ctrl = snap["ctrl"] as Dictionary
 	else:
-		ctrl = sh._cached_control as Dictionary \
+		ctrl = sh.cached_control() as Dictionary \
 			if sh.has_valid_cached_control(clone) \
 			else CombatPower.controlled(clone, gd, db, sh)
 		snap["ctrl"] = ctrl
@@ -2642,7 +2657,7 @@ static func _npc_max_storage_capacity(gd: GameData, db: WorldDB, npc: Dictionary
 				return int(cache_d["storage_cap"])
 		else:
 			(npc_combat_cache as Dictionary)[npc_id] = cache_d
-	if db._ix_on and not db._owner_ix.has(npc_id):
+	if db.is_owner_index_ready() and not db.owner_index_view().has(npc_id):
 		if npc_combat_cache is Dictionary:
 			cache_d["storage_cap"] = base_cap
 		return base_cap

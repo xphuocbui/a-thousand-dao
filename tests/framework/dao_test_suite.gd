@@ -13,6 +13,11 @@ extends GdUnitTestSuite
 ## [/codeblock]
 
 
+func before() -> void:
+	if HudReadouts.active_loc() == null:
+		HudReadouts.set_active_loc(TestFixtures.test_loc("en"))
+
+
 ## Asserts equality with a message.
 func assert_eq(actual: Variant, expected: Variant, msg: String = "") -> void:
 	assert_bool(same(actual, expected)).override_failure_message("%s: expected <%s> got <%s>" % [msg, str(expected), str(actual)]).is_true()

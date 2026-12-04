@@ -156,6 +156,7 @@ func test_autoplay_relocate_guard_plot_reclaim_and_tech_blacklist() -> void:
 
 	# 3. Blacklist guard: a failed buy() blacklists manual for 10 years, clears tech_price,
 	#    and subsequent maybe_technique() calls respect the tech_blacklist cooldown.
+	assert_true(st.has("tech_blacklist"), "make_state initializes tech_blacklist")
 	var mkt_pid: String = ""
 	for p in s.db.all("places"):
 		if bool(p.get("market", false)) and bool(s.market.market_access_check(str(p.id), c.sect_id).get("ok", false)):

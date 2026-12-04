@@ -94,20 +94,22 @@ func test_item_card_and_talisman_screen_en_vs_vi() -> void:
 	ts.loc = loc
 	var en_chip: String = ts._category_chip_label("fight_prep")
 	var en_pat: String = ts._pattern_chip_label("codex_only")
-	var en_bd: String = _TalismanScreen.format_breakdown_steps({"steps": [{"op": "clamp", "after": 0.95}], "total": 0.95}, "", loc)
+	var en_bd: Dictionary = _TalismanScreen.format_breakdown_steps({"steps": [{"op": "clamp", "after": 0.95}], "total": 0.95}, "", loc)
 
 	loc.set_locale("vi")
 	ts.loc = loc
 	var vi_chip: String = ts._category_chip_label("fight_prep")
 	var vi_pat: String = ts._pattern_chip_label("codex_only")
-	var vi_bd: String = _TalismanScreen.format_breakdown_steps({"steps": [{"op": "clamp", "after": 0.95}], "total": 0.95}, "", loc)
+	var vi_bd: Dictionary = _TalismanScreen.format_breakdown_steps({"steps": [{"op": "clamp", "after": 0.95}], "total": 0.95}, "", loc)
 
 	_assert_clean_text(en_chip, "en talisman chip")
 	_assert_clean_text(vi_chip, "vi talisman chip")
 	assert_str(vi_chip).is_not_equal(en_chip)
 	assert_str(vi_pat).is_not_equal(en_pat)
-	assert_str(vi_bd).is_not_equal(en_bd)
-	assert_false(vi_bd.contains("Breakdown"))
+	var en_joined: String = str(en_bd.get("title", "")) + "\n" + "\n".join(Array(en_bd.get("lines", [])))
+	var vi_joined: String = str(vi_bd.get("title", "")) + "\n" + "\n".join(Array(vi_bd.get("lines", [])))
+	assert_str(vi_joined).is_not_equal(en_joined)
+	assert_false(vi_joined.contains("Breakdown"))
 
 
 func test_codex_character_province_and_refining_localization() -> void:
@@ -269,15 +271,17 @@ func test_cr3_fight_screen_rules_non_fire_blind_badge_natal_tn_and_succession_en
 	bd.add_pct("Skill", 20.0)
 	bd.clamp_to(0.0, 0.70)
 	loc.set_locale("en")
-	var bd_en: String = _TalismanScreen.format_breakdown_steps(bd.to_dict(), "", loc)
-	assert_true(bd_en.contains("Base: 0.50"))
-	assert_true(bd_en.contains("Workshop: +0.15"))
-	assert_true(bd_en.contains("+20.0%"))
+	var bd_en: Dictionary = _TalismanScreen.format_breakdown_steps(bd.to_dict(), "", loc)
+	var bd_en_joined: String = str(bd_en.get("title", "")) + "\n" + "\n".join(Array(bd_en.get("lines", [])))
+	assert_true(bd_en_joined.contains("Base: 0.5"))
+	assert_true(bd_en_joined.contains("Workshop: +0.15"))
+	assert_true(bd_en_joined.contains("+20.0%"))
 	loc.set_locale("vi")
-	var bd_vi: String = _TalismanScreen.format_breakdown_steps(bd.to_dict(), "", loc)
-	assert_true(bd_vi.contains("Base: 0,50"))
-	assert_true(bd_vi.contains("Workshop: +0,15"))
-	assert_true(bd_vi.contains("+20,0%"))
+	var bd_vi: Dictionary = _TalismanScreen.format_breakdown_steps(bd.to_dict(), "", loc)
+	var bd_vi_joined: String = str(bd_vi.get("title", "")) + "\n" + "\n".join(Array(bd_vi.get("lines", [])))
+	assert_true(bd_vi_joined.contains("Base: 0,5"))
+	assert_true(bd_vi_joined.contains("Workshop: +0,15"))
+	assert_true(bd_vi_joined.contains("+20,0%"))
 
 	# 4. SuccessionScreen free origin badge & accessibility_name EN vs VI
 	var succ: SuccessionScreen = auto_free(SuccessionScreen.new())

@@ -213,7 +213,7 @@ func test_s5_duels_use_rating_service_world_fight_cleanly() -> void:
 	var duel_events: Array = db.find("events", func(e): return str(e.get("type", "")) == "tick_duel")
 	assert_true(duel_events.size() >= 2, "forced S5 duels ran both seasons via RatingService.world_fight")
 	assert_true(db.count("events") > evs_before, "events logged cleanly with ratings enabled")
-	assert_true(db.count("ratings") > 0, "RatingService initialized provisional ratings during S5 world_fight")
+	assert_eq(db.count("ratings"), 0, "RatingService.world_fight() uses peek_person() without mutating WorldDB ratings during S5")
 
 
 # --- 3. Same-seed determinism across 8 seasons -----------------------------------------------------

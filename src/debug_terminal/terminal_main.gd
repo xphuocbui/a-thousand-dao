@@ -100,15 +100,12 @@ static func run(args: PackedStringArray) -> int:
 		printerr(str(ach_res.get("error", "--achievements-file: missing file path")))
 		return 1
 	app.achievements = Achievements.new(gd, AchievementStore.new(str(ach_res.get("path", ""))))
-	# Codex persists for real play; scripted runs (--commands) keep it in memory unless --codex-file is passed.
-	var codex_path: String = "" if args.has("--commands") else "user://codex.json"
-	var cf: int = args.find("--codex-file")
-	if cf != -1:
-		if cf + 1 >= args.size():
-			printerr("--codex-file: missing file path")
-			return 1
-		codex_path = args[cf + 1]
-	app.codex_store = CodexStore.new(codex_path)
+	# Codex persists for real play; automated/scripted runs isolate to "" unless --codex-file is passed.
+	var codex_res: Dictionary = resolve_codex_path(args)
+	if not bool(codex_res.get("ok", false)):
+		printerr(str(codex_res.get("error", "--codex-file: missing file path")))
+		return 1
+	app.codex_store = CodexStore.new(str(codex_res.get("path", "")))
 	var i: int = args.find("--seed")
 	if i != -1:
 		if i + 1 >= args.size() or not args[i + 1].strip_edges().is_valid_int():
@@ -138,6 +135,38 @@ static func run(args: PackedStringArray) -> int:
 ## launches resolve to `"user://achievements.json"`. Returns `{ok, path, error}`.
 static func resolve_achievements_path(args: PackedStringArray) -> Dictionary:
 	return AchievementStore.resolve_path_from_args(args)
+
+
+## Resolves the codex store path from CLI [param args]: `--codex-file <path>` (or `=<path>`)
+## always wins; test-run flags (`--commands`, `--demo`, `--shot-and-quit`, `--windowed-run`)
+## isolate to `""`; normal launches resolve to `"user://codex.json"`. Returns `{ok, path, error}`.
+static func resolve_codex_path(args: PackedStringArray) -> Dictionary:
+	var has_flag: bool = false
+	var custom: String = ""
+	var i: int = 0
+	while i < args.size():
+		var a: String = args[i]
+		if a.begins_with("--codex-file="):
+			has_flag = true
+			var val: String = a.substr("--codex-file=".length()).strip_edges()
+			if val == "":
+				return {"ok": false, "path": "", "error": "--codex-file: missing file path"}
+			custom = val
+		elif a == "--codex-file":
+			has_flag = true
+			if i + 1 >= args.size():
+				return {"ok": false, "path": "", "error": "--codex-file: missing file path"}
+			var next_val: String = args[i + 1].strip_edges()
+			if next_val == "" or next_val.begins_with("--"):
+				return {"ok": false, "path": "", "error": "--codex-file: missing file path"}
+			custom = next_val
+			i += 1
+		i += 1
+	if has_flag:
+		return {"ok": true, "path": custom, "error": ""}
+	if AchievementStore.is_test_run_args(args):
+		return {"ok": true, "path": "", "error": ""}
+	return {"ok": true, "path": "user://codex.json", "error": ""}
 
 
 ## Applies one "--set file.key.path=value" override to [param gd]'s loaded data, in memory only (the files are never

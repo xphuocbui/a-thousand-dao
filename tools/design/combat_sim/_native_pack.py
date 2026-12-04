@@ -90,6 +90,7 @@ def constants_fingerprint(E):
         "TICK_TYPE": E.TICK_TYPE,
         "ELEM_TYPE": E.ELEM_TYPE,
         "REQUEST_TAGS": list(E._C.get("REQUEST_TAGS", ["tribulation"])),
+        "PREP_CHOICES": _to_plain(E._C.get("PREP_CHOICES", {})),
     }
     return json.dumps(payload, sort_keys=True, separators=(",", ":"))
 
@@ -222,6 +223,7 @@ def constants_to_dict(E):
         "l1_soft": [float(x) for x in K["l1_soft"]],
         "body_as_l3_pts": [float(x) for x in K.get("body_as_l3_pts", (35.0, 50.0, 70.0, 95.0, 125.0))],
         "carried_ground_shares": [float(x) for x in K.get("carried_ground_shares", (1.0, 0.7, 0.5))],
+        "prep_choices": _to_plain(E._C.get("PREP_CHOICES", {})),
         "dtypes": list(DTYPES_LIST),
         "elements": list(ELEMENTS_LIST),
         "request_tags": req_tags,

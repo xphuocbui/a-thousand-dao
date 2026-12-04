@@ -42,6 +42,13 @@ const EFFECT_BURNING_LIFESPAN := "Burning Lifespan"
 const SUN_DAO_TAM_PER_REALM_CAP := 10
 ## Capability #20 (Concealed Breath), suppressed while Sun That Never Sets is held.
 const CAP_CONCEALED_BREATH := 20
+## Domain stat-family classification table used by [method start_preview_9pt] when no caller override is supplied.
+const DEFAULT_STAT_FAMILIES := {
+	"offence": ["accuracy_pct", "art_cost_pct", "art_speed_pct", "attack_pct", "basic_speed_pct", "convert_pct", "crit_chance_pct", "crit_damage_pct", "curse_effect_pct", "pierce_pct", "resist_pen_pct", "stack_duration_pct", "stack_effect_pct", "status_duration_pct", "ward_bill_pct", "x_soul"],
+	"defence": ["block_rating", "body_shield_pct", "defense_pct", "evade_pct", "khi_huyet_pct", "resist_pct", "soul_res_pct", "status_resist_pct", "timer_resist_pct", "ward_efficiency_pct"],
+	"sustain": ["healing_pct", "healing_taken_pct", "health_regen_inc_pct", "health_regen_pct", "leech_linh_luc_pct", "linh_luc_on_crit_pct", "linh_luc_on_hit_pct", "linh_luc_pct", "linh_luc_regen_inc_pct", "linh_luc_regen_pct", "reserve_eff_pct"],
+	"cultivation": ["breakthrough_chance", "can_cot", "cultivation_speed_pct", "dan_doc_decay", "dan_doc_resist_pct", "dao_tam", "density_bonus", "khi_van", "lifespan_pct", "mi_luc", "ngo_tinh", "qi_deviation_pct", "tam_ma_resist_pct", "than_hon"],
+}
 
 ## Node id -> {id, x, y, kind, name, area, gate, cluster, grants, mods, pending, cap, effect, closes, links,
 ## area_kind, area_ids}. kind: start | road | small | notable | keystone.
@@ -1048,6 +1055,12 @@ func _node_value_cached(lc: LinhCan, gd: GameData, node_id: int, fx: Dictionary,
 
 
 func _node_scale_cached(nd: Dictionary, lc: LinhCan, gd: GameData, fx: Dictionary, parents: Dictionary, gate: bool) -> float:
+	return node_scale_for(nd, lc, gd, fx, parents, gate)
+
+
+## Public rule-4 area scale multiplier for node record [param nd] given precomputed [param fx],
+## [param parents], and Chaos [param gate] state.
+func node_scale_for(nd: Dictionary, lc: LinhCan, gd: GameData, fx: Dictionary, parents: Dictionary, gate: bool) -> float:
 	match int(nd.get("area_kind", AREA_EXACT)):
 		AREA_ELEMENT:
 			return _element_scale_cached(str(nd.area_ids[0]), lc, fx, parents)
@@ -1062,6 +1075,11 @@ func _node_scale_cached(nd: Dictionary, lc: LinhCan, gd: GameData, fx: Dictionar
 				return _rate(true, lc.purity(lc.weakest_element(gd)), fx)
 			return _rate(false, lc.purity(CHAOS), fx)
 	return 1.0
+
+
+## Returns the authored held Effect name hosted by [param node_id], or null if the node has no effect.
+func effect_name_for_node(node_id: int) -> Variant:
+	return _effect_nodes.get(node_id)
 
 
 static func _element_scale_cached(e: String, lc: LinhCan, fx: Dictionary, parents: Dictionary) -> float:
@@ -1238,26 +1256,17 @@ func add_mods_numeric(c: Character, gd: GameData, sheet: StatSheet) -> void:
 		if _has_chaos_area and not lc_n.variants.has(CHAOS) and lc_n.elements.size() >= 5:
 			gate_n = gate_open(lc_n, gd)
 		var area_scales: PackedFloat64Array = _compute_area_scales(lc_n, gd, gate_n)
-		var ucache_n: Dictionary = sheet._units_cache
+		var ucache_n: Dictionary = sheet.units_table()
 		var units_arr: PackedFloat64Array = _units_for_plain_stats(gd, ucache_n)
 		var open_arr := PackedInt32Array(c.tree_nodes)
 		var res: Dictionary = _WorldSimBackend.dao_do_sum_plain_mods(nt, open_arr, area_scales, units_arr)
 		if not res.is_empty():
 			var stat_idx_list: PackedInt32Array = res.stat_idx_list
 			var q_sums: PackedInt64Array = res.q_sums
-			var stat_names: PackedStringArray = _plain_stat_names
-			var sums_n: Dictionary = sheet._num_sums
 			if _units_arr_all_cached:
-				for i in stat_idx_list.size():
-					var st: String = stat_names[stat_idx_list[i]]
-					sums_n[st] = int(sums_n.get(st, 0)) + q_sums[i]
+				sheet.add_quantized_plain_sums(_plain_stat_names, stat_idx_list, q_sums)
 			else:
-				for i in stat_idx_list.size():
-					var sidx: int = stat_idx_list[i]
-					var st: String = stat_names[sidx]
-					sums_n[st] = int(sums_n.get(st, 0)) + q_sums[i]
-					if not ucache_n.has(st):
-						ucache_n[st] = units_arr[sidx]
+				sheet.add_quantized_plain_sums(_plain_stat_names, stat_idx_list, q_sums, units_arr)
 			return
 	var scales := {}
 	var lc: LinhCan = c.linh_can
@@ -1266,8 +1275,6 @@ func add_mods_numeric(c: Character, gd: GameData, sheet: StatSheet) -> void:
 	var gate_checked: bool = false
 	var gate: bool = false
 	var fast_map: Dictionary = _fast_plain_mods
-	var sums: Dictionary = sheet._num_sums
-	var ucache: Dictionary = sheet._units_cache
 	for a in c.tree_nodes:
 		var pack: Variant = fast_map.get(int(a))
 		if pack == null:
@@ -1282,20 +1289,9 @@ func add_mods_numeric(c: Character, gd: GameData, sheet: StatSheet) -> void:
 			if int(nd.get("area_kind", AREA_EXACT)) == AREA_CHAOS and not gate_checked:
 				gate = gate_open(lc, gd)
 				gate_checked = true
-			scale = _node_scale_cached(nd, lc, gd, fx, parents, gate)
+			scale = node_scale_for(nd, lc, gd, fx, parents, gate)
 			scales[ak] = scale
-		var stats: PackedStringArray = pk[2]
-		var vals: PackedFloat64Array = pk[3]
-		for i in stats.size():
-			var st: String = stats[i]
-			var u_v: Variant = ucache.get(st)
-			var u: float
-			if u_v != null:
-				u = float(u_v)
-			else:
-				u = 1.0 / gd.stat_precision(st)
-				ucache[st] = u
-			sums[st] = int(sums.get(st, 0)) + int(floorf(vals[i] * scale * u + 1e-6))
+		sheet.add_numeric_packed(pk[2] as PackedStringArray, pk[3] as PackedFloat64Array, scale)
 
 
 ## The held Effects of the character's open nodes (keystones and crown notables), by effects.md name, in id order.
@@ -1341,7 +1337,7 @@ static func has_effect(c: Character, gd: GameData, effect_name: String, sheet: S
 		return false
 	if tree != null:
 		for a in c.tree_nodes:
-			var ename: Variant = tree._effect_nodes.get(int(a))
+			var ename: Variant = tree.effect_name_for_node(int(a))
 			if ename != null:
 				var s: String = str(ename)
 				if s == effect_name or s.split(" (")[0] == effect_name:
@@ -1436,7 +1432,8 @@ static func capability_suppression_reason(c: Character, gd: GameData, cap_id: in
 
 ## Bounded BFS neighbourhood preview within [param max_dist] points (default 9) of [param start_id]
 ## for the Start chooser tooltip (`dao-do-view.md`, `dao-do.md:920-921`, `m2-gd-007`). Pure read-only.
-func start_preview_9pt(start_id: int, lc: LinhCan, gd: GameData, max_dist: int = 9) -> Dictionary:
+## Optional [param families_cfg] maps family names to stat-key arrays (defaults to [constant DEFAULT_STAT_FAMILIES]).
+func start_preview_9pt(start_id: int, lc: LinhCan, gd: GameData, max_dist: int = 9, families_cfg: Dictionary = {}) -> Dictionary:
 	var empty: Dictionary = {"radius": max_dist, "node_count": 0, "clusters": 0, "notables": [], "keystones": [], "stat_families": [], "summary": ""}
 	if not nodes.has(start_id) or gd == null:
 		return empty
@@ -1449,7 +1446,7 @@ func start_preview_9pt(start_id: int, lc: LinhCan, gd: GameData, max_dist: int =
 	var keystones: Array = []  # [dist, id, name]
 	var stat_counts: Dictionary = {}
 	var mark_count: int = 0
-	var families_cfg: Dictionary = gd.file("ui_windows").get("dao_do", {}).get("families", {}) if gd.registry.has_file("ui_windows") else {}
+	var eff_families: Dictionary = families_cfg if not families_cfg.is_empty() else DEFAULT_STAT_FAMILIES
 	while head < queue.size():
 		var cur: int = queue[head]
 		head += 1
@@ -1479,8 +1476,8 @@ func start_preview_9pt(start_id: int, lc: LinhCan, gd: GameData, max_dist: int =
 			for m in Array(nd.get("mods", [])):
 				var st: String = str((m as Dictionary).get("stat", ""))
 				var fam: String = "craft"
-				for fk in families_cfg:
-					if Array(families_cfg[fk]).has(st):
+				for fk in eff_families:
+					if Array(eff_families[fk]).has(st):
 						fam = str(fk)
 						break
 				stat_counts[fam] = int(stat_counts.get(fam, 0)) + 1

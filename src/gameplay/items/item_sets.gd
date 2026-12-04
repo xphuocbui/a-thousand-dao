@@ -12,8 +12,9 @@ extends RefCounted
 
 ## Frozen GameData cache: `gd.get_instance_id() -> {"piece_to_set": Dictionary, "by_id": Dictionary}`.
 static var _frozen_cache: Dictionary = {}
-## Unfrozen GameData cache: `gd.get_instance_id() -> {"source": Array, "piece_to_set": Dictionary, "by_id": Dictionary}`.
+## Unfrozen GameData cache: `gd.get_instance_id() -> {"file_src": Variant, "source": Array, "source_len": int, "piece_to_set": Dictionary, "by_id": Dictionary}`.
 static var _mutable_cache: Dictionary = {}
+static var _cache_mutex: Mutex = Mutex.new()
 
 const _MAX_CACHE_ENTRIES: int = 64
 
@@ -49,34 +50,59 @@ static func pieces_of(gd: GameData, set_id: String) -> Array:
 
 ## Clears all cached reverse indexes (primarily for test isolation).
 static func clear_cache() -> void:
+	_cache_mutex.lock()
 	_frozen_cache.clear()
 	_mutable_cache.clear()
+	_cache_mutex.unlock()
+
+
+static func _prune_if_full(cache: Dictionary) -> void:
+	if cache.size() < _MAX_CACHE_ENTRIES:
+		return
+	var dead: Array = []
+	for cid in cache:
+		if not is_instance_id_valid(int(cid)) or instance_from_id(int(cid)) == null:
+			dead.append(cid)
+	for cid in dead:
+		cache.erase(cid)
+	if cache.size() >= _MAX_CACHE_ENTRIES:
+		cache.clear()
 
 
 static func _index_for(gd: GameData) -> Dictionary:
 	var gid: int = gd.get_instance_id()
 	if gd.is_frozen():
+		_cache_mutex.lock()
 		var cached_f: Variant = _frozen_cache.get(gid, null)
-		if cached_f is Dictionary:
+		if cached_f is Dictionary and is_instance_id_valid(gid) and is_same(instance_from_id(gid), gd):
+			_cache_mutex.unlock()
 			return cached_f as Dictionary
-		if _frozen_cache.size() >= _MAX_CACHE_ENTRIES:
-			_frozen_cache.clear()
+		_cache_mutex.unlock()
 		var built_f: Dictionary = _build_index(gd)
+		_cache_mutex.lock()
+		_prune_if_full(_frozen_cache)
 		_frozen_cache[gid] = built_f
+		_cache_mutex.unlock()
 		return built_f
 
+	var file_src: Variant = gd.file("items_sets") if (gd.registry != null and gd.registry.has_file("items_sets")) else null
 	var sets_arr: Array = _raw_sets(gd)
+	_cache_mutex.lock()
 	var cached_m: Variant = _mutable_cache.get(gid, null)
-	if cached_m is Dictionary:
+	if cached_m is Dictionary and is_instance_id_valid(gid) and is_same(instance_from_id(gid), gd):
 		var cm: Dictionary = cached_m as Dictionary
-		if is_same(cm.get("source", null), sets_arr) and int(cm.get("source_len", -1)) == sets_arr.size():
+		if is_same(cm.get("file_src", null), file_src) and is_same(cm.get("source", null), sets_arr) and int(cm.get("source_len", -1)) == sets_arr.size():
+			_cache_mutex.unlock()
 			return cm
-	if _mutable_cache.size() >= _MAX_CACHE_ENTRIES:
-		_mutable_cache.clear()
+	_cache_mutex.unlock()
 	var built_m: Dictionary = _build_index(gd)
+	built_m["file_src"] = file_src
 	built_m["source"] = sets_arr
 	built_m["source_len"] = sets_arr.size()
+	_cache_mutex.lock()
+	_prune_if_full(_mutable_cache)
 	_mutable_cache[gid] = built_m
+	_cache_mutex.unlock()
 	return built_m
 
 

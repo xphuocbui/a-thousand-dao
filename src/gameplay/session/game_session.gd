@@ -37,6 +37,10 @@ const _QuestService := preload("res://src/gameplay/quests/quest_service.gd")
 const _InsectColonyKeeper := preload("res://src/gameplay/character/insect_colony_keeper.gd")
 const _Achievements := preload("res://src/gameplay/meta/achievements.gd")
 const _AchievementStore := preload("res://src/gameplay/meta/achievement_store.gd")
+const _SessionTeardown := preload("res://src/gameplay/session/session_teardown.gd")
+const _Persistence := preload("res://src/gameplay/session/session_persistence.gd")
+const _MultiRunner := preload("res://src/gameplay/session/session_multi_runner.gd")
+const _Succession := preload("res://src/gameplay/session/session_succession.gd")
 
 static var _pending_evict_mutex: Mutex = Mutex.new()
 static var _pending_evict_ids: Array[int] = []
@@ -245,6 +249,7 @@ var force_cheated: bool = false
 
 
 func _init(game_data: GameData, llm_service: LlmService, dao_do_tree: DaoDoTree = null, codex_inst: Variant = null, achievements_inst: Variant = null) -> void:
+	_SessionTeardown.ensure_registered()
 	gd = game_data
 	llm = llm_service
 	tree = dao_do_tree if dao_do_tree != null else DaoDoTree.load_map(gd)
@@ -282,8 +287,10 @@ func new_game(seed_v: int, spec: Dictionary) -> Dictionary:
 	last_rating_batch = {}
 	seed_value = seed_v
 	rng.seed = seed_v
-	if db != null:
-		_evict_db_caches(db.get_instance_id())
+	var old_db_id: int = db.get_instance_id() if db != null else 0
+	db = null
+	if old_db_id != 0:
+		evict_db_caches(old_db_id)
 	# World Generation & History: the authored continent and its history (WorldBuilder); the old random generator
 	# only when the authored data is missing
 	if gd.registry.has_file(WorldBuilder.HISTORY_FILE) and gd.registry.has_file(ContinentData.DATA_FILE):
@@ -553,7 +560,9 @@ func _starting_element() -> String:
 
 ## Writes the live player object back to its people record.
 ## Internal: a frontend never calls it (ADR-0006 decision 2).
-func sync_player() -> void:
+## Set [param bump_revision] to `false` only from non-mutating serialization (e.g. [method to_dict])
+## so saving or snapshotting does not bump [member state_revision] or clear [member _read_cache].
+func sync_player(bump_revision: bool = true) -> void:
 	if player == null or db == null:
 		return
 	var rec: Dictionary = player.to_dict()
@@ -566,6 +575,8 @@ func sync_player() -> void:
 	if old.has("cast_key"):
 		rec["cast_key"] = old.cast_key
 	db.put("people", rec)
+	if bump_revision:
+		_bump_state_revision()
 
 
 ## Bumps [member state_revision] and clears ephemeral [member _read_cache] (ADR-0006).
@@ -574,7 +585,12 @@ func _bump_state_revision() -> void:
 	_read_cache.clear()
 
 
-## Stores [param value] in ephemeral non-serialized [member _read_cache] under [param key],
+## Internal: reads [param key] from ephemeral non-serialized [member _read_cache] (ADR-0006, AC-GL-30).
+func cache_get(key: String, default_value: Variant = null) -> Variant:
+	return _read_cache.get(key, default_value)
+
+
+## Internal: stores [param value] in ephemeral non-serialized [member _read_cache] under [param key],
 ## enforcing [constant READ_CACHE_MAX_ENTRIES] (`128`) by evicting oldest keys when full (ADR-0006, AC-GL-30).
 func cache_put(key: String, value: Variant) -> void:
 	while not _read_cache.has(key) and _read_cache.size() >= READ_CACHE_MAX_ENTRIES:
@@ -675,6 +691,11 @@ func has_pending_mercy() -> bool:
 ## Read-only. Never changes the world (ADR-0006 decision 1).
 func has_pending_way_glimpse() -> bool:
 	return not pending_way_glimpse.is_empty()
+
+
+## Read-only. True once the current life has ended (ADR-0006 decision 1).
+func is_life_over() -> bool:
+	return life_over or playthrough_status == KarmicRules.STATUS_ENDED or (player != null and not player.alive)
 
 
 ## Returns the highest-priority blocking decision waiting for the player (`life_over`, `perk_pick`,
@@ -951,7 +972,7 @@ func _secret_realm_gate(realm_place: Dictionary) -> String:
 ## it earns contribution and standing as a mission of that cash would.
 ## Action. Returns {ok, lines, ...}; a frontend calls it through run() (ADR-0006).
 func fund_building(province_id: String, kind: String) -> Dictionary:
-	var g: Dictionary = _guard(false)
+	var g: Dictionary = _guard_mutating()
 	if not g.ok:
 		return g
 	if player.sect_id == "" or not db.has_record("sects", player.sect_id):
@@ -968,6 +989,7 @@ func fund_building(province_id: String, kind: String) -> Dictionary:
 	MoneyLedger.player_pay(db, player, "", cost, "province_building")
 	var v: Dictionary = SectWorks.place_order(gd, db, c, player.id)
 	var rw: Dictionary = sect_members.mission_reward(player, cost)
+	sync_player()
 	_log("player_fund_building", {"a": player.id})
 	return {"ok": true, "lines": ["You fund %s %d of the %s in %s (%d linh thạch, %d season(s) to build): +%d contribution with %s." % [
 		"the repair of level" if bool(c.get("repair", false)) else "level", int(c.level), kname, str(v.get("name", v.id)), cost,
@@ -2171,7 +2193,8 @@ func abode_lines() -> Array:
 	var home: Dictionary = db.get_record("places", player.home_id)
 	if home.get("qi", {}).is_empty():
 		return ["Your home has no land qi (an old generated world)."]
-	return CaveAbode.lines(gd, home.qi, player, sheet().total("home_array_density"), sheet().total("formation_power_pct"))
+	var sh: StatSheet = sheet()
+	return CaveAbode.lines(gd, home.qi, player, sh.total("home_array_density"), sh.total("formation_power_pct"))
 
 
 ## Rents or buys a residence of [param grade] here (Travel & Map rule 34, Formula M): settled ground only, the grade
@@ -3662,7 +3685,7 @@ func _effective_fight_prep(situation: String = "foreseen") -> Dictionary:
 
 ## Resolves the active, validated R8 pre-fight preparation choices for [param situation]
 ## (`player.prep_choice_presets` overridden by transient `_fight_prep_choices`, clamped to unlocked specs).
-## Pure read-only helper.
+## Read-only. Never changes the world (ADR-0006 decision 1).
 func effective_prep_choices(situation: String = "foreseen") -> Dictionary:
 	var out: Dictionary = {}
 	if player == null or gd == null:
@@ -4018,96 +4041,7 @@ func retreat_until_ripe(recipe_id: String = "", params: Dictionary = {}) -> Dict
 ## rating budget, and initializes transient `_multi_run`.
 ## Action. Returns {ok, planned_seasons, preview, lines, events, ...}; a frontend calls it through run() (ADR-0006).
 func multi_begin(kind: String, params: Dictionary = {}) -> Dictionary:
-	if kind == "retreat_until_ripe":
-		return _multi_begin_retreat_until_ripe(params)
-	if kind != "seal_phu_bao":
-		return {
-			"ok": false,
-			"code": "unsupported_kind",
-			"reason": "unsupported multi-season kind '%s'" % kind,
-			"seasons_spent": 0,
-			"events": [],
-			"lines": ["Unsupported multi-season command '%s'." % kind],
-		}
-	var g: Dictionary = _guard_talisman_action(true)
-	if not bool(g.ok):
-		return g
-	if not _multi_run.is_empty() or player.sealing_job != null:
-		return {
-			"ok": false,
-			"code": "multi_already_active",
-			"reason": "a multi-season job is already active",
-			"seasons_spent": 0,
-			"events": [],
-			"lines": ["A multi-season job is already in progress."],
-		}
-	var tier: int = int(params.get("tier", 2))
-	var art_id: String = str(params.get("sealed_art_id", params.get("art_id", "")))
-	var opts: Dictionary = {"season_time_used": season_time_used}
-	for k in ["pattern_id", "material_ids", "materials", "catalyst_id", "catalyst", "catalyst_ids",
-			"current_market", "art_def", "altar_level_eff", "seat_hall_success"]:
-		if params.has(k):
-			opts[k] = params[k]
-
-	var ev_start: int = _events.size()
-	var r: Dictionary = talismans.begin_sealing(player, sheet(), tier, art_id, opts)
-	if not bool(r.ok):
-		return {
-			"ok": false,
-			"code": str(r.get("code", "")),
-			"reason": str(r.get("reason", "")),
-			"seasons_spent": 0,
-			"events": [],
-			"preview": Dictionary(r.get("preview", {})),
-			"lines": [str(r.message)],
-		}
-
-	var planned: int = int((player.sealing_job as Dictionary).get("seasons_remaining", 2))
-	_bulk_begin(planned)
-	var sh_start: StatSheet = sheet()
-	var ls_total: float = maxf(0.0, CultivationRules.lifespan(player, gd, sh_start).total)
-	var ls_warn_share: float = _lifespan_warn_share()
-	var ls_warn_now: bool = (ls_total <= 0.0) or ((ls_total - player.age) / ls_total <= ls_warn_share + 1e-9)
-	var at_bn: bool = CultivationRules.at_bottleneck(player, gd)
-	_multi_stop_latched = false
-	_multi_run = {
-		"kind": "seal_phu_bao",
-		"planned_seasons": planned,
-		"elapsed_seasons": 0,
-		"paused": false,
-		"stop_reason": "",
-		"done_reason": "",
-		"health_stop_armed": player.vitality >= 0.50,
-		"lifespan_warn_armed": (not ls_warn_now) or (not bool(params.get("lifespan_warn_acknowledged", false))),
-		"started_at_bottleneck": at_bn,
-		"was_at_bottleneck": at_bn,
-		"digest_event_ids": [],
-		"current_market": str(params.get("current_market", "")),
-	}
-	_emit_event("sealing_started", {
-		"tier": tier,
-		"sealed_art_id": art_id,
-		"sealed_element": str((player.sealing_job as Dictionary).get("sealed_element", "")),
-		"pattern_id": str((player.sealing_job as Dictionary).get("pattern_id", "")),
-		"seasons_remaining": planned,
-		"reserved_ink": int((player.sealing_job as Dictionary).get("reserved_ink", 0)),
-		"reserved_items": Array((player.sealing_job as Dictionary).get("reserved_items", [])).duplicate(),
-	})
-	sync_player()
-	_bump_state_revision()
-	return {
-		"ok": true,
-		"code": "",
-		"reason": "",
-		"kind": "seal_phu_bao",
-		"planned_seasons": planned,
-		"elapsed_seasons": 0,
-		"seasons_spent": 0,
-		"sealing_job": Character.normalize_sealing_job(player.sealing_job),
-		"preview": Dictionary(r.get("preview", {})),
-		"events": _events.slice(ev_start).duplicate(true),
-		"lines": [str(r.message)],
-	}
+	return _MultiRunner.multi_begin(self, kind, params)
 
 
 ## Latches a player Stop request (Z5 Stop / Esc / gamepad B; hud.md:642-644) applied at the next
@@ -4122,155 +4056,7 @@ func multi_latch_stop() -> void:
 ## Action. Returns {ok, done, paused, stop_reason, done_reason, elapsed_seasons, planned_seasons, ...};
 ## a frontend calls it through run() (ADR-0006).
 func multi_step(opts: Dictionary = {}) -> Dictionary:
-	var g: Dictionary = _guard(false)
-	if not bool(g.ok):
-		var gr: String = _guard_reason(g)
-		return {
-			"ok": false,
-			"code": gr,
-			"reason": gr,
-			"done": true,
-			"seasons_spent": 0,
-			"events": [],
-			"lines": Array(g.get("lines", [])),
-		}
-	if not _multi_run.is_empty() and str(_multi_run.get("kind", "")) == "retreat_until_ripe":
-		return _multi_step_retreat_until_ripe(opts)
-	if _multi_run.is_empty() or str(_multi_run.get("kind", "")) != "seal_phu_bao" or not (player.sealing_job is Dictionary):
-		return {
-			"ok": false,
-			"code": "no_multi_run",
-			"reason": "no active stepped multi-season run",
-			"done": true,
-			"seasons_spent": 0,
-			"events": [],
-			"lines": ["No active stepped multi-season run."],
-		}
-	if bool(_multi_run.get("paused", false)):
-		return {
-			"ok": false,
-			"code": "multi_paused",
-			"reason": "stepped run is paused; call multi_continue() or multi_end()",
-			"done": false,
-			"paused": true,
-			"stop_reason": str(_multi_run.get("stop_reason", "")),
-			"seasons_spent": 0,
-			"events": [],
-			"lines": ["Stepped sealing run is paused; continue or cancel first."],
-		}
-	var blk: Dictionary = pending_blocker()
-	if str(blk.get("kind", "none")) != "none":
-		return {
-			"ok": false,
-			"code": "look_only_lock",
-			"reason": str(blk.get("kind", "event")),
-			"done": false,
-			"paused": true,
-			"stop_reason": "blocking_event",
-			"seasons_spent": 0,
-			"events": [],
-			"lines": [str(blk.get("reason", "Locked while a blocking decision is waiting."))],
-		}
-	if bool(opts.get("player_stop", false)):
-		_multi_stop_latched = true
-
-	var ev_start: int = _events.size()
-	var job: Dictionary = player.sealing_job as Dictionary
-	if bool(job.get("pending_resolution", false)):
-		return _finish_sealing_step(ev_start, 0, [])
-
-	var realm_before: int = player.realm_index
-	var rem_before: int = int(job.get("seasons_remaining", 1))
-	var p: Dictionary = _pass_season("")
-	_multi_run["elapsed_seasons"] = int(_multi_run.get("elapsed_seasons", 0)) + 1
-	var digest_ids: Array = Array(_multi_run.get("digest_event_ids", []))
-	digest_ids.append_array(Array(p.get("news", [])))
-	_multi_run["digest_event_ids"] = digest_ids
-	var lines: Array = _news_lines(Array(p.get("news", [])))
-
-	# Terminal death path: _end_life() already executed W1 root death-cleanup hook BEFORE purse/items settlement.
-	if bool(p.get("died", false)) or life_over or not player.alive:
-		var elapsed_d: int = int(_multi_run.get("elapsed_seasons", 0))
-		var planned_d: int = int(_multi_run.get("planned_seasons", elapsed_d))
-		_multi_run = {}
-		_multi_stop_latched = false
-		_bulk_end()
-		lines.append_array(death_lines())
-		return {
-			"ok": true,
-			"code": "",
-			"reason": "",
-			"done": true,
-			"paused": false,
-			"stop_reason": "death",
-			"done_reason": "death",
-			"elapsed_seasons": elapsed_d,
-			"planned_seasons": planned_d,
-			"seasons_spent": 1,
-			"sealing_job": null,
-			"events": _events.slice(ev_start).duplicate(true),
-			"lines": lines,
-		}
-
-	# Advance remaining count; on final tick (rem_before == 1), set seasons_remaining = 0 AND
-	# pending_resolution = true strictly BEFORE boundary trigger checks (talismans.md Rule 5d, AC-TL-12b).
-	var rem_after: int = maxi(0, rem_before - 1)
-	job["seasons_remaining"] = rem_after
-	if rem_after == 0:
-		job["pending_resolution"] = true
-	sync_player()
-
-	# Drain mandatory queued events / due follow-ups at the season boundary (time-and-turn.md Rule 7).
-	lines.append_array(_drain_seclusion_wakeups(opts))
-
-	var bchk: Dictionary = _evaluate_multi_boundary_stops(realm_before, opts)
-	var stop_reason: String = str(bchk.stop_reason)
-	if stop_reason != "":
-		_multi_run["paused"] = true
-		_multi_run["stop_reason"] = stop_reason
-		sync_player()
-		_bump_state_revision()
-		return {
-			"ok": true,
-			"code": "",
-			"reason": "",
-			"done": false,
-			"paused": true,
-			"stop_reason": stop_reason,
-			"done_reason": "",
-			"elapsed_seasons": int(_multi_run.get("elapsed_seasons", 0)),
-			"planned_seasons": int(_multi_run.get("planned_seasons", 0)),
-			"seasons_remaining": rem_after,
-			"seasons_spent": 1,
-			"lifespan_warn_triggered": bool(bchk.lifespan_warn_triggered),
-			"lifespan_warn_reset": bool(bchk.lifespan_warn_reset),
-			"sealing_job": Character.normalize_sealing_job(player.sealing_job),
-			"events": _events.slice(ev_start).duplicate(true),
-			"lines": lines,
-		}
-
-	if bool(job.get("pending_resolution", false)):
-		return _finish_sealing_step(ev_start, 1, lines, bchk)
-
-	_bump_state_revision()
-	return {
-		"ok": true,
-		"code": "",
-		"reason": "",
-		"done": false,
-		"paused": false,
-		"stop_reason": "",
-		"done_reason": "",
-		"elapsed_seasons": int(_multi_run.get("elapsed_seasons", 0)),
-		"planned_seasons": int(_multi_run.get("planned_seasons", 0)),
-		"seasons_remaining": rem_after,
-		"seasons_spent": 1,
-		"lifespan_warn_triggered": bool(bchk.lifespan_warn_triggered),
-		"lifespan_warn_reset": bool(bchk.lifespan_warn_reset),
-		"sealing_job": Character.normalize_sealing_job(player.sealing_job),
-		"events": _events.slice(ev_start).duplicate(true),
-		"lines": lines,
-	}
+	return _MultiRunner.multi_step(self, opts)
 
 
 ## Resumes a paused stepped multi-season run (`retreat_until_ripe` or `seal_phu_bao`) or a detached
@@ -4278,100 +4064,7 @@ func multi_step(opts: Dictionary = {}) -> Dictionary:
 ## Preserves edge-trigger latches and never re-triggers closed-door Season-1 warm-up.
 ## Action. Returns {ok, done, paused, stop_reason, seasons_spent, ...}; a frontend calls it through run() (ADR-0006).
 func multi_continue() -> Dictionary:
-	var g: Dictionary = _guard(false)
-	if not bool(g.ok):
-		var gr: String = _guard_reason(g)
-		return {
-			"ok": false,
-			"code": gr,
-			"reason": gr,
-			"done": true,
-			"seasons_spent": 0,
-			"events": [],
-			"lines": Array(g.get("lines", [])),
-		}
-	var blk: Dictionary = pending_blocker()
-	if str(blk.get("kind", "none")) != "none":
-		return {
-			"ok": false,
-			"code": "look_only_lock",
-			"reason": str(blk.get("kind", "event")),
-			"done": false,
-			"paused": true,
-			"seasons_spent": 0,
-			"events": [],
-			"lines": [str(blk.get("reason", "Resolve the pending decision before continuing."))],
-		}
-	if not _multi_run.is_empty() and str(_multi_run.get("kind", "")) == "retreat_until_ripe":
-		return _multi_continue_retreat_until_ripe()
-	if not (player.sealing_job is Dictionary):
-		return {
-			"ok": false,
-			"code": "no_multi_run",
-			"reason": "no paused multi-season job to continue",
-			"done": true,
-			"seasons_spent": 0,
-			"events": [],
-			"lines": ["No paused multi-season job to continue."],
-		}
-	var job: Dictionary = player.sealing_job as Dictionary
-	var ev_start: int = _events.size()
-
-	# Final-boundary resume (seasons_remaining == 0, pending_resolution == true): Drawn in 0 extra seasons!
-	if bool(job.get("pending_resolution", false)):
-		return _finish_sealing_step(ev_start, 0, [])
-
-	var rem: int = int(job.get("seasons_remaining", 0))
-	if rem <= 0:
-		job["pending_resolution"] = true
-		return _finish_sealing_step(ev_start, 0, [])
-
-	if _multi_run.is_empty():
-		var tier: int = clampi(int(job.get("tier", 2)), 2, 4)
-		var total_planned: int = maxi(rem, talismans.phu_bao_seasons_for(tier))
-		_bulk_begin(rem)
-		var sh_now: StatSheet = sheet()
-		var ls_total: float = maxf(0.0, CultivationRules.lifespan(player, gd, sh_now).total)
-		var ls_warn_share: float = _lifespan_warn_share()
-		var ls_warn_now: bool = (ls_total <= 0.0) or ((ls_total - player.age) / ls_total <= ls_warn_share + 1e-9)
-		var at_bn: bool = CultivationRules.at_bottleneck(player, gd)
-		_multi_stop_latched = false
-		_multi_run = {
-			"kind": "seal_phu_bao",
-			"planned_seasons": total_planned,
-			"elapsed_seasons": maxi(0, total_planned - rem),
-			"paused": false,
-			"stop_reason": "",
-			"done_reason": "",
-			"health_stop_armed": player.vitality >= 0.50,
-			"lifespan_warn_armed": not ls_warn_now,
-			"started_at_bottleneck": at_bn,
-			"was_at_bottleneck": at_bn,
-			"digest_event_ids": [],
-			"current_market": "",
-		}
-	else:
-		_multi_run["paused"] = false
-		_multi_run["stop_reason"] = ""
-		_multi_stop_latched = false
-
-	_bump_state_revision()
-	return {
-		"ok": true,
-		"code": "",
-		"reason": "",
-		"done": false,
-		"paused": false,
-		"stop_reason": "",
-		"done_reason": "",
-		"elapsed_seasons": int(_multi_run.get("elapsed_seasons", 0)),
-		"planned_seasons": int(_multi_run.get("planned_seasons", rem)),
-		"seasons_remaining": rem,
-		"seasons_spent": 0,
-		"sealing_job": Character.normalize_sealing_job(player.sealing_job),
-		"events": _events.slice(ev_start).duplicate(true),
-		"lines": ["Resumed Phù Bảo sealing (%d season(s) remaining)." % rem],
-	}
+	return _MultiRunner.multi_continue(self)
 
 
 ## Explicitly cancels an active Phù Bảo `sealing_job` (works whether `_multi_run` is attached OR
@@ -4382,1103 +4075,11 @@ func multi_continue() -> Dictionary:
 ## Action. Returns {ok, restored_ink, restored_items, seasons_spent: 0, lines, events};
 ## a frontend calls it through run() (ADR-0006).
 func cancel_sealing_job(opts: Dictionary = {}) -> Dictionary:
-	var g: Dictionary = _guard(false)
-	if not bool(g.ok):
-		var gr: String = _guard_reason(g)
-		return {
-			"ok": false,
-			"code": gr,
-			"reason": gr,
-			"restored_ink": 0,
-			"restored_items": [],
-			"seasons_spent": 0,
-			"events": [],
-			"lines": Array(g.get("lines", [])),
-		}
-	if bool(opts.get("enforce_look_only", false)):
-		var blk: Dictionary = pending_blocker()
-		if str(blk.get("kind", "none")) != "none":
-			return {
-				"ok": false,
-				"code": "look_only_lock",
-				"reason": str(blk.get("kind", "event")),
-				"restored_ink": 0,
-				"restored_items": [],
-				"seasons_spent": 0,
-				"events": [],
-				"lines": [str(blk.get("reason", "Locked while a blocking decision is waiting."))],
-			}
-	if not (player.sealing_job is Dictionary):
-		return {
-			"ok": false,
-			"code": "no_sealing_job",
-			"reason": "no active sealing job",
-			"restored_ink": 0,
-			"restored_items": [],
-			"seasons_spent": 0,
-			"events": [],
-			"lines": ["No active Phù Bảo sealing job to cancel."],
-		}
-	return multi_end({"cancel_sealing": true})
-
-
-func _lifespan_warn_share() -> float:
-	if gd != null and gd.registry != null and gd.registry.has_file("session_advisor"):
-		return float(gd.file("session_advisor").get("lifespan_warn_share", 0.10))
-	if gd != null:
-		return float(gd.session().get("lifespan_warn_share", 0.10))
-	return 0.10
-
-
-func _drain_seclusion_wakeups(opts: Dictionary) -> Array:
-	var lines: Array = []
-	if life_over:
-		return lines
-	# Scheduled NPC follow-ups (e.g. overdue loan collection; Rule 7 commitment guard #3)
-	if not has_pending_event() and not has_pending_mercy() and db != null and templates != null and validator != null:
-		var fu: Dictionary = InteractionService.pop_due_followup(db, season_index())
-		if not fu.is_empty():
-			var fu_npc: Dictionary = db.get_record("people", str(fu.get("npc_id", "")))
-			if not fu_npc.is_empty() and bool(fu_npc.get("alive", false)):
-				var ctx: Dictionary = event_context()
-				var raw_fu: Dictionary = templates.generate_for_npc(ctx, fu_npc, rng, str(fu.get("template_id", "")))
-				if not raw_fu.is_empty():
-					var norm_fu: Dictionary = validator.normalize(raw_fu, ctx, rng, str(raw_fu.source))
-					if bool(norm_fu.ok):
-						pending_event = norm_fu.event
-						pending_meta = {"source": str(norm_fu.event.source), "warnings": norm_fu.warnings, "llm_error": ""}
-						lines.append("*** EVENT: %s ***" % str(pending_event.get("title", "event")))
-	# Mandatory queued events (no random pulse rolls in closed-door mode)
-	if not has_pending_event() and not has_pending_mercy() and event_engine != null:
-		var next_ev: Dictionary = event_engine.drain_queue(player, sheet(), rng, year, season, _event_extras())
-		if not next_ev.is_empty():
-			lines.append_array(_activate_engine_event(next_ev, {"queued": true}))
-	if opts.has("boundary_event") and opts["boundary_event"] is Dictionary and not (opts["boundary_event"] as Dictionary).is_empty() and not has_pending_event():
-		lines.append_array(_activate_engine_event((opts["boundary_event"] as Dictionary).duplicate(true), {"source": "boundary_trigger"}))
-	return lines
-
-
-func _evaluate_multi_boundary_stops(realm_before: int, opts: Dictionary) -> Dictionary:
-	var stop_reason: String = ""
-	var ls_triggered: bool = false
-	var ls_reset: bool = false
-	var sh_now: StatSheet = sheet()
-	var ls_total: float = maxf(0.0, CultivationRules.lifespan(player, gd, sh_now).total)
-	var ls_warn_share: float = _lifespan_warn_share()
-	var ls_warn: bool = (ls_total <= 0.0) or ((ls_total - player.age) / ls_total <= ls_warn_share + 1e-9)
-	var was_bn: bool = bool(_multi_run.get("was_at_bottleneck", false))
-	var now_bn: bool = CultivationRules.at_bottleneck(player, gd)
-	var suppress_bn: bool = bool(_multi_run.get("suppress_bottleneck_stop", false)) and bool(_multi_run.get("started_at_bottleneck", false))
-	_multi_run["was_at_bottleneck"] = now_bn
-
-	# Re-arm hysteresis / edge-trigger latches when condition clears.
-	if player.vitality >= 0.50:
-		_multi_run["health_stop_armed"] = true
-	if (not ls_warn) and not bool(_multi_run.get("lifespan_warn_armed", true)):
-		_multi_run["lifespan_warn_armed"] = true
-		ls_reset = true
-
-	# Exact priority order (time-and-turn.md Rule 7, hud.md:636-644):
-	# 1. death (handled before calling) -> 2. blocking_event -> 3. fight -> 4. breakthrough ->
-	# 5. bottleneck (edge; suppressed when already at bottleneck in retreat_until_ripe) ->
-	# 6. lifespan_warning (edge) -> 7. health_below_half (hysteresis) -> 8. player_stop.
-	if has_pending_event() or has_pending_mercy() or not pending_perk_offer.is_empty() or has_pending_way_glimpse():
-		stop_reason = "blocking_event"
-	elif bool(opts.get("fight_triggered", false)):
-		stop_reason = "fight"
-	elif player.realm_index > realm_before or bool(opts.get("breakthrough_triggered", false)):
-		stop_reason = "breakthrough"
-	elif (not suppress_bn) and (not was_bn) and now_bn:
-		stop_reason = "bottleneck"
-	elif bool(_multi_run.get("lifespan_warn_armed", false)) and ls_warn:
-		stop_reason = "lifespan_warning"
-		_multi_run["lifespan_warn_armed"] = false
-		ls_triggered = true
-	elif bool(_multi_run.get("health_stop_armed", true)) and player.vitality < 0.50:
-		stop_reason = "health_below_half"
-		_multi_run["health_stop_armed"] = false
-	elif _multi_stop_latched:
-		stop_reason = "player_stop"
-		_multi_stop_latched = false
-
-	return {
-		"stop_reason": stop_reason,
-		"lifespan_warn_triggered": ls_triggered,
-		"lifespan_warn_reset": ls_reset,
-	}
-
-
-# --- Stepped Retreat Until Ripe (time-and-turn.md Rule 8, AC-TT-28) -----------------
-
-func _virtual_herb_pool_snapshot(sh: StatSheet) -> Array:
-	var pool: Array = []
-	if db == null or player == null or gd == null:
-		return pool
-	var spy: int = maxi(1, int(gd.cultivation_rules().seasons_per_year))
-	var h: float = maxf(0.0, CharacterRules.herb_growth(player, gd, sh).total)
-	var home_place: Dictionary = db.get_record("places", player.home_id) if player.home_id != "" else {}
-	var max_plots: int = field.plot_count(player, sh) if field != null else 0
-	var has_sg: bool = h > 0.0 and BeastKeeper.has_spirit_garden(player, gd, sh, tree)
-	var has_cap12: bool = player.has_capability(12)
-	var cap12_rate: float = maxf(0.0, float(gd.capability(12).params.rate)) if has_cap12 else 0.0
-	for it in db.items_of(player.id):
-		if str(it.get("kind", "")) != "herb":
-			continue
-		var tpl: String = str(it.get("template", ""))
-		var hdef: Dictionary = gd.herb(tpl)
-		var p_idx: int = int(it.get("plot", -1))
-		var delta_s: float = 0.0
-		var sg_bonus: float = 0.0
-		var source: String = "bag"
-		if p_idx >= 0 and p_idx < max_plots:
-			var fg: float = maxf(0.0, float(HerbFit.fit(gd, hdef, home_place).growth))
-			delta_s = (1.0 / float(spy)) * h * fg
-			if has_sg and fg > 0.0 and not bool(it.get("spirit_garden_applied", false)):
-				sg_bonus = delta_s
-			source = "plot"
-		elif p_idx >= max_plots:
-			delta_s = 0.0
-			source = "frozen"
-		elif has_cap12:
-			delta_s = (1.0 / float(spy)) * h * cap12_rate
-			source = "cap12_bag"
-		var els: Array = ItemFactory.herb_elements(hdef) if not hdef.is_empty() else []
-		pool.append({
-			"id": str(it.get("id", "")),
-			"template": tpl,
-			"name": str(it.get("name", hdef.get("name", tpl))),
-			"age": float(it.get("age", 0.0)),
-			"plot": p_idx,
-			"source": source,
-			"delta_s": delta_s,
-			"sg_bonus": sg_bonus,
-			"elements": els,
-			"el_count": els.size(),
-		})
-	return pool
-
-
-static func _virtual_pool_satisfies(gd: GameData, recipe: Dictionary, pool: Array) -> Dictionary:
-	var used: Dictionary = {}
-	var chosen: Array = []
-	var missing: Array = []
-	var ings: Array = Array(recipe.get("ingredients", []))
-	# Sort youngest first for deterministic Alchemy.find_ingredients parity on main herbs
-	var sorted_pool: Array = pool.duplicate()
-	sorted_pool.sort_custom(func(a, b):
-		if not is_equal_approx(float(a.age), float(b.age)):
-			return float(a.age) < float(b.age)
-		return str(a.id) < str(b.id))
-	for ing in ings:
-		if not Alchemy.is_herb_entry(ing):
-			continue
-		var want_tpl: String = str(ing.herb)
-		var min_a: float = float(ing.min_age)
-		var qty: int = int(ing.qty)
-		var got: int = 0
-		for item in sorted_pool:
-			if got >= qty:
-				break
-			if used.has(item.id) or str(item.template) != want_tpl or float(item.age) < min_a - 1e-9:
-				continue
-			used[item.id] = true
-			chosen.append(item.id)
-			got += 1
-		if got < qty:
-			missing.append("%s >= %.0f năm: %d of %d" % [str(gd.herb(want_tpl).get("name", want_tpl)), min_a, got, qty])
-	for ing in ings:
-		if Alchemy.is_herb_entry(ing):
-			continue
-		var el: String = str(ing.element)
-		var need: float = float(ing.value)
-		var cands: Array = []
-		for item in sorted_pool:
-			if used.has(item.id) or Advisor._is_main_herb_of(recipe, str(item.template)):
-				continue
-			if not (item.elements as Array).has(el):
-				continue
-			var v: float = Alchemy.value_at(gd, str(item.template), float(item.age))
-			if v <= 0.0:
-				continue
-			cands.append({"id": item.id, "el_count": int(item.el_count), "value": v, "age": float(item.age)})
-		cands.sort_custom(func(a, b):
-			if int(a.el_count) != int(b.el_count):
-				return int(a.el_count) < int(b.el_count)
-			if not is_equal_approx(float(a.value), float(b.value)):
-				return float(a.value) > float(b.value)
-			return str(a.id) < str(b.id))
-		var acc: float = 0.0
-		for cand in cands:
-			if acc >= need - 1e-9:
-				break
-			used[cand.id] = true
-			chosen.append(cand.id)
-			acc += float(cand.value)
-		if acc < need - 1e-9:
-			missing.append("%s %.0f needed, %.0f held" % [gd.element_name(el), need, acc])
-	return {"ok": missing.is_empty(), "items": chosen, "missing": missing}
+	return _MultiRunner.cancel_sealing_job(self, opts)
 
 
 func _analyze_retreat_until_ripe(recipe_id: String, is_preview: bool) -> Dictionary:
-	var fail := func(code: String, msg: String, missing: Array = []) -> Dictionary:
-		return {
-			"ok": false,
-			"code": code,
-			"reason": code,
-			"missing": missing,
-			"seasons_spent": 0,
-			"events": [],
-			"lines": [msg],
-		}
-	if db == null or player == null or gd == null:
-		return fail.call("no_game", "No game in progress.")
-	if not is_preview:
-		var g: Dictionary = _guard(true)
-		if not bool(g.ok):
-			var gr: String = _guard_reason(g)
-			return fail.call(gr, str(Array(g.get("lines", ["Cannot retreat now."]))[0]))
-		if not _multi_run.is_empty() or player.sealing_job != null:
-			return fail.call("multi_already_active", "A multi-season job is already in progress.")
-	# 1. at_max_realm (ONLY when recipe_id == "")
-	var recipe: Dictionary = {}
-	if recipe_id == "":
-		if CultivationRules.is_capped(player, gd) or player.realm_index >= gd.realms().size() - 1:
-			return fail.call("at_max_realm", "You are already at the highest realm; pass an explicit recipe id to retreat for a non-breakthrough pill.")
-		var tag: String = str(gd.realm(player.realm_index + 1).entry_requirement.item_tag)
-		recipe = Advisor.recipe_for_tag(gd, tag)
-		if recipe.is_empty():
-			return fail.call("unknown_recipe", "No breakthrough pill recipe found for the next realm.")
-	else:
-		recipe = gd.recipe(recipe_id)
-		if recipe.is_empty():
-			return fail.call("unknown_recipe", "Unknown recipe '%s'." % recipe_id)
-	# 2. unsafe_location
-	if not is_safe_seclusion_location():
-		return fail.call("unsafe_location", "You cannot enter closed-door seclusion here; return to your home, a settled town/city, or your sect seat.")
-	# 3. insufficient_focus_time (Rule 7 commitment guard #4: focus_yield_share >= 0.50 -> season_time_used <= 0.50)
-	var f_yield: float = InteractionRules.focus_yield_share(season_time_used)
-	if f_yield < 0.50 - 1e-9:
-		return fail.call("insufficient_focus_time", "Insufficient focus time left this season (%.0f%%; requires at least 50%%)." % (f_yield * 100.0))
-	# 4a. Non-herb prerequisites (Alchemy mastery & non-breakthrough fuel)
-	var missing_prereqs: Array = []
-	if player.skill_level(Alchemy.SKILL) + 1 < int(recipe.get("min_level", 1)):
-		missing_prereqs.append("Đan Đạo level %d required (you have %d)" % [int(recipe.min_level), player.skill_level(Alchemy.SKILL)])
-	var fuel_lt: int = alchemy.fuel(recipe) if alchemy != null else 0
-	if fuel_lt > player.linh_thach:
-		missing_prereqs.append("Cauldron fuel requires %d LT (you have %d)" % [fuel_lt, player.linh_thach])
-	if not missing_prereqs.is_empty():
-		return fail.call("missing_non_growing_prereq", "Missing prerequisites: %s." % "; ".join(PackedStringArray(missing_prereqs)), missing_prereqs)
-
-	var sh: StatSheet = sheet()
-	var pool: Array = _virtual_herb_pool_snapshot(sh)
-
-	# 5. already_ripe (scoped strictly to the requested recipe's virtual pool; never blocked by holding a prior pill!)
-	var now_sat: Dictionary = _virtual_pool_satisfies(gd, recipe, pool)
-	if bool(now_sat.ok):
-		return fail.call("already_ripe", "Herbs for %s are already ripe in your field and inventory." % str(recipe.get("name", recipe.id)))
-
-	# 6. zero_herb_growth
-	var h: float = maxf(0.0, CharacterRules.herb_growth(player, gd, sh).total)
-	if h <= 0.0:
-		return fail.call("zero_herb_growth", "No herb can ripen at current growth (h = 0).")
-
-	# 4b. Supply-reachability partition: recipe_ripe vs batch_ripe vs missing_non_growing_prereq vs zero_herb_growth
-	var ings: Array = Array(recipe.get("ingredients", []))
-	var batch_slots: Array = []
-	var batch_item_ids: Array = []
-	var batch_min_ages: Dictionary = {}
-	var zero_fit_blocked: bool = false
-	var reserved_check: Dictionary = {}
-
-	for ing in ings:
-		if not Alchemy.is_herb_entry(ing):
-			continue
-		var want_tpl: String = str(ing.herb)
-		var min_a: float = float(ing.min_age)
-		var qty: int = int(ing.qty)
-		var n_qual_now: int = 0
-		var aging_items: Array = []
-		var n_stalled_planted: int = 0
-		for item in pool:
-			if str(item.template) != want_tpl:
-				continue
-			if float(item.age) >= min_a - 1e-9:
-				n_qual_now += 1
-				reserved_check[item.id] = true
-			elif float(item.delta_s) > 0.0:
-				aging_items.append(item)
-				reserved_check[item.id] = true
-			elif int(item.plot) >= 0:
-				n_stalled_planted += 1
-		if n_qual_now < qty:
-			if aging_items.is_empty():
-				if n_stalled_planted > 0:
-					zero_fit_blocked = true
-				else:
-					missing_prereqs.append("No aging %s planted (need %d >= %.0fy, have %d ripe)" % [str(gd.herb(want_tpl).get("name", want_tpl)), qty, min_a, n_qual_now])
-			elif n_qual_now + aging_items.size() < qty:
-				batch_slots.append({
-					"herb": want_tpl,
-					"name": str(gd.herb(want_tpl).get("name", want_tpl)),
-					"min_age": min_a,
-					"qty": qty,
-					"n_qual_now": n_qual_now,
-					"n_aging": aging_items.size(),
-				})
-				for ai in aging_items:
-					if not batch_item_ids.has(str(ai.id)):
-						batch_item_ids.append(str(ai.id))
-					batch_min_ages[str(ai.id)] = maxf(float(batch_min_ages.get(str(ai.id), 0.0)), min_a)
-
-	for ing in ings:
-		if Alchemy.is_herb_entry(ing):
-			continue
-		var el: String = str(ing.element)
-		var need_v: float = float(ing.value)
-		var cur_v: float = 0.0
-		var has_aging_c: bool = false
-		var has_stalled_c: bool = false
-		for item in pool:
-			if reserved_check.has(item.id) or Advisor._is_main_herb_of(recipe, str(item.template)):
-				continue
-			if not (item.elements as Array).has(el):
-				continue
-			cur_v += Alchemy.value_at(gd, str(item.template), float(item.age))
-			if float(item.delta_s) > 0.0:
-				has_aging_c = true
-			elif int(item.plot) >= 0:
-				has_stalled_c = true
-		if cur_v < need_v - 1e-9:
-			if not has_aging_c:
-				if has_stalled_c:
-					zero_fit_blocked = true
-				else:
-					missing_prereqs.append("No aging %s companion herb planted (need %.0f, have %.0f)" % [gd.element_name(el), need_v, cur_v])
-
-	if not missing_prereqs.is_empty():
-		return fail.call("missing_non_growing_prereq", "Missing growing herbs: %s." % "; ".join(PackedStringArray(missing_prereqs)), missing_prereqs)
-	if zero_fit_blocked:
-		return fail.call("zero_herb_growth", "Planted target herbs have zero growth rate at this home (fit_growth <= 0).")
-
-	var target_mode: String = "batch_ripe" if not batch_slots.is_empty() else "recipe_ripe"
-
-	# Deterministic season-by-season projection on a pure local copy of pool (0 DB writes, 0 RNG draws).
-	var sim_pool: Array = pool.duplicate(true)
-	var proj_k: int = 0
-	var max_proj: int = 4000
-	while proj_k < max_proj:
-		proj_k += 1
-		for item in sim_pool:
-			if float(item.delta_s) > 0.0:
-				var extra_sg: float = float(item.get("sg_bonus", 0.0)) if proj_k == 1 else 0.0
-				item["age"] = float(item.age) + float(item.delta_s) + extra_sg
-		if target_mode == "batch_ripe":
-			var all_batch_ripe: bool = true
-			for bid in batch_item_ids:
-				var found: bool = false
-				for item in sim_pool:
-					if str(item.id) == str(bid):
-						found = true
-						if float(item.age) < float(batch_min_ages[bid]) - 1e-9:
-							all_batch_ripe = false
-						break
-				if not found:
-					all_batch_ripe = false
-				if not all_batch_ripe:
-					break
-			if all_batch_ripe:
-				break
-		else:
-			if bool(_virtual_pool_satisfies(gd, recipe, sim_pool).ok):
-				break
-
-	var spy: int = maxi(1, int(gd.cultivation_rules().seasons_per_year))
-	var max_y: int = maxi(1, int(gd.session().closed_door.max_years))
-	var cap_seasons: int = max_y * spy
-	var inv_seasons: int = mini(proj_k, cap_seasons)
-	var cap7_mult: float = clampf(float(gd.capability(7).params.age_mult), 1e-6, 1.0) if player.has_capability(7) else 1.0
-	# Factor Season-1 warm-up (1.0x aging on season 1; cap7_mult from season 2+)
-	var inv_life_years: float = (1.0 + float(maxi(0, inv_seasons - 1)) * cap7_mult) / float(spy) if inv_seasons >= 1 else 0.0
-	var total_life_years: float = (1.0 + float(maxi(0, proj_k - 1)) * cap7_mult) / float(spy) if proj_k >= 1 else 0.0
-	var l_cap: float = maxf(0.0, CultivationRules.lifespan(player, gd, sh).total)
-	var age_end: float = player.age + inv_life_years
-	var fatal_year: int = -1
-	if player.age + total_life_years >= l_cap:
-		var rem_y: float = maxf(0.0, l_cap - player.age)
-		fatal_year = year + int(ceil(rem_y))
-	var ripe_herbs_preview: Array = []
-	for item in sim_pool:
-		if float(item.delta_s) > 0.0:
-			ripe_herbs_preview.append({
-				"id": str(item.id),
-				"template": str(item.template),
-				"name": str(item.name),
-				"plot": int(item.plot),
-				"source": str(item.source),
-				"projected_age": float(item.age),
-			})
-	var chunk_note: String = ""
-	if proj_k > cap_seasons:
-		chunk_note = "Runs up to %d seasons (%d years) per stretch; Continue resumes without re-triggering Season-1 warm-up." % [cap_seasons, max_y]
-	var batch_note: String = ""
-	if target_mode == "batch_ripe" and not batch_slots.is_empty():
-		var bs: Dictionary = batch_slots[0]
-		batch_note = "%d/%d %s ripe in %d seasons — harvest & replant final wave." % [int(bs.n_qual_now) + int(bs.n_aging), int(bs.qty), str(bs.name), proj_k]
-
-	return {
-		"ok": true,
-		"code": "",
-		"reason": "",
-		"recipe_id": str(recipe.id),
-		"recipe_name": str(recipe.get("name", recipe.id)),
-		"target_mode": target_mode,
-		"projected_seasons_total": proj_k,
-		"invocation_seasons": inv_seasons,
-		"cap_seasons": cap_seasons,
-		"seasons": inv_seasons,
-		"lifespan_years": inv_life_years,
-		"total_lifespan_years": total_life_years,
-		"age_end": age_end,
-		"fatal_year": fatal_year,
-		"risk_band": "can_kill" if fatal_year >= 0 else "none",
-		"can_kill": fatal_year >= 0,
-		"ripe_herbs": ripe_herbs_preview,
-		"batch_slots": batch_slots,
-		"batch_item_ids": batch_item_ids,
-		"batch_min_ages": batch_min_ages,
-		"batch_note": batch_note,
-		"chunk_note": chunk_note,
-		"stops": ["death", "blocking_event", "fight", "breakthrough", "lifespan_warning", "health_below_half", "player_stop"],
-		"lines": [],
-	}
-
-
-func _multi_begin_retreat_until_ripe(params: Dictionary) -> Dictionary:
-	var recipe_id: String = str(params.get("recipe_id", ""))
-	var analysis: Dictionary = _analyze_retreat_until_ripe(recipe_id, false)
-	if not bool(analysis.ok):
-		return analysis
-	var inv_seasons: int = int(analysis.invocation_seasons)
-	var proj_total: int = int(analysis.projected_seasons_total)
-	var cap_seasons: int = int(analysis.cap_seasons)
-	_bulk_begin(inv_seasons)
-	var sh_start: StatSheet = sheet()
-	var ls_total: float = maxf(0.0, CultivationRules.lifespan(player, gd, sh_start).total)
-	var ls_warn_share: float = _lifespan_warn_share()
-	var ls_warn_now: bool = (ls_total <= 0.0) or ((ls_total - player.age) / ls_total <= ls_warn_share + 1e-9)
-	var at_bn: bool = CultivationRules.at_bottleneck(player, gd)
-	_multi_stop_latched = false
-	_multi_run = {
-		"kind": "retreat_until_ripe",
-		"recipe_id": str(analysis.recipe_id),
-		"recipe_name": str(analysis.recipe_name),
-		"target_mode": str(analysis.target_mode),
-		"batch_item_ids": Array(analysis.batch_item_ids).duplicate(),
-		"batch_min_ages": Dictionary(analysis.batch_min_ages).duplicate(true),
-		"planned_seasons": inv_seasons,
-		"projected_seasons_total": proj_total,
-		"cap_seasons": cap_seasons,
-		"elapsed_seasons": 0,
-		"chunk_elapsed": 0,
-		"start_age": player.age,
-		"paused": false,
-		"stop_reason": "",
-		"done_reason": "",
-		"health_stop_armed": player.vitality >= 0.50,
-		"lifespan_warn_armed": (not ls_warn_now) or (not bool(params.get("lifespan_warn_acknowledged", false))),
-		"started_at_bottleneck": at_bn,
-		"was_at_bottleneck": at_bn,
-		"suppress_bottleneck_stop": true,
-		"digest_event_ids": [],
-	}
-	_bump_state_revision()
-	var intro: String = "Entering closed-door retreat until %s is ripe (%d season(s) projected%s)." % [
-		str(analysis.recipe_name),
-		proj_total,
-		("; chunk cap %d" % cap_seasons) if proj_total > cap_seasons else "",
-	]
-	return {
-		"ok": true,
-		"code": "",
-		"reason": "",
-		"kind": "retreat_until_ripe",
-		"recipe_id": str(analysis.recipe_id),
-		"target_mode": str(analysis.target_mode),
-		"planned_seasons": inv_seasons,
-		"projected_seasons_total": proj_total,
-		"invocation_seasons": inv_seasons,
-		"elapsed_seasons": 0,
-		"seasons_spent": 0,
-		"preview": analysis.duplicate(true),
-		"events": [],
-		"lines": [intro],
-	}
-
-
-func _check_retreat_ripe_status() -> Dictionary:
-	var rid: String = str(_multi_run.get("recipe_id", ""))
-	var recipe: Dictionary = gd.recipe(rid)
-	if recipe.is_empty():
-		return {"done_reason": "", "ripe_herbs": []}
-	var sh: StatSheet = sheet()
-	var pool: Array = _virtual_herb_pool_snapshot(sh)
-	var sat: Dictionary = _virtual_pool_satisfies(gd, recipe, pool)
-	if bool(sat.ok):
-		var chosen_set: Dictionary = {}
-		for cid in Array(sat.items):
-			chosen_set[str(cid)] = true
-		var ripe_h: Array = []
-		for item in pool:
-			if chosen_set.has(str(item.id)):
-				ripe_h.append({"id": str(item.id), "template": str(item.template), "name": str(item.name), "plot": int(item.plot), "age": float(item.age), "source": str(item.source)})
-		return {"done_reason": "recipe_ripe", "ripe_herbs": ripe_h}
-	if str(_multi_run.get("target_mode", "")) == "batch_ripe":
-		var bids: Array = Array(_multi_run.get("batch_item_ids", []))
-		var bmins: Dictionary = Dictionary(_multi_run.get("batch_min_ages", {}))
-		if not bids.is_empty():
-			var all_ripe: bool = true
-			var ripe_h: Array = []
-			for bid in bids:
-				var it_rec: Dictionary = db.get_record("items", str(bid))
-				if it_rec.is_empty() or str(it_rec.get("owner_id", "")) != player.id:
-					continue
-				var age_v: float = float(it_rec.get("age", 0.0))
-				if age_v < float(bmins.get(str(bid), 0.0)) - 1e-9:
-					all_ripe = false
-					break
-				ripe_h.append({
-					"id": str(bid),
-					"template": str(it_rec.get("template", "")),
-					"name": str(it_rec.get("name", "")),
-					"plot": int(it_rec.get("plot", -1)),
-					"age": age_v,
-				})
-			if all_ripe and not ripe_h.is_empty():
-				return {"done_reason": "batch_ripe", "ripe_herbs": ripe_h}
-	return {"done_reason": "", "ripe_herbs": []}
-
-
-func _multi_step_retreat_until_ripe(opts: Dictionary) -> Dictionary:
-	if bool(_multi_run.get("paused", false)):
-		return {
-			"ok": false,
-			"code": "multi_paused",
-			"reason": "stepped retreat is paused; call multi_continue() or multi_end()",
-			"done": false,
-			"paused": true,
-			"stop_reason": str(_multi_run.get("stop_reason", "")),
-			"done_reason": str(_multi_run.get("done_reason", "")),
-			"seasons_spent": 0,
-			"events": [],
-			"lines": ["Stepped retreat is paused; continue or end first."],
-		}
-	var blk: Dictionary = pending_blocker()
-	if str(blk.get("kind", "none")) != "none":
-		return {
-			"ok": false,
-			"code": "look_only_lock",
-			"reason": str(blk.get("kind", "event")),
-			"done": false,
-			"paused": true,
-			"stop_reason": "blocking_event",
-			"done_reason": "",
-			"seasons_spent": 0,
-			"events": [],
-			"lines": [str(blk.get("reason", "Locked while a blocking decision is waiting."))],
-		}
-	if bool(opts.get("player_stop", false)):
-		_multi_stop_latched = true
-
-	var ev_start: int = _events.size()
-	var realm_before: int = player.realm_index
-	var elapsed_before: int = int(_multi_run.get("elapsed_seasons", 0))
-	var chunk_elapsed_before: int = int(_multi_run.get("chunk_elapsed", 0))
-	var cap_seasons: int = int(_multi_run.get("cap_seasons", 200))
-	var is_warmup: bool = (elapsed_before == 0)
-
-	# Formula I mid-retreat debuff overshoot protection: on or past the final planned season of a chunk
-	# (`_bulk_left <= 1`, since `_pass_season` decrements `_bulk_left` before `_start_ratings()`),
-	# arm `_bulk_overshoot = true` so internal overshoot seasons plan `budget = 0` (keeping total internal
-	# fights `<= season_fight_budget`); if this season completes the run, lines below cancel the 0-budget
-	# batch and replan the idle batch at full `season_fight_budget`.
-	if ratings_on() and _bulk_left <= 1 and chunk_elapsed_before < cap_seasons:
-		_bulk_overshoot = true
-
-	var p: Dictionary = _pass_season("closed_door", -1.0, is_warmup)
-	var elapsed_now: int = elapsed_before + 1
-	var chunk_elapsed_now: int = chunk_elapsed_before + 1
-	_multi_run["elapsed_seasons"] = elapsed_now
-	_multi_run["chunk_elapsed"] = chunk_elapsed_now
-	var digest_ids: Array = Array(_multi_run.get("digest_event_ids", []))
-	digest_ids.append_array(Array(p.get("news", [])))
-	_multi_run["digest_event_ids"] = digest_ids
-	var lines: Array = _news_lines(Array(p.get("news", [])))
-
-	# 1. Terminal death check
-	if bool(p.get("died", false)) or life_over or not player.alive:
-		var start_age_d: float = float(_multi_run.get("start_age", player.age))
-		var planned_d: int = int(_multi_run.get("planned_seasons", elapsed_now))
-		var rid_d: String = str(_multi_run.get("recipe_id", ""))
-		var digest_d: Dictionary = _compile_seclusion_digest(digest_ids) if elapsed_now >= 2 else {}
-		_multi_run = {}
-		_multi_stop_latched = false
-		_bulk_end()
-		lines.append_array(death_lines())
-		return {
-			"ok": true,
-			"code": "",
-			"reason": "",
-			"done": true,
-			"paused": false,
-			"stop_reason": "death",
-			"done_reason": "death",
-			"elapsed_seasons": elapsed_now,
-			"seasons_elapsed": elapsed_now,
-			"years_elapsed": player.age - start_age_d,
-			"planned_seasons": planned_d,
-			"seasons_spent": 1,
-			"ripe_recipe_id": rid_d,
-			"ripe_herbs": [],
-			"lifespan_warn_triggered": false,
-			"lifespan_warn_reset": false,
-			"digest": digest_d,
-			"events": _events.slice(ev_start).duplicate(true),
-			"lines": lines,
-		}
-
-	# Drain mandatory queued events / due follow-ups (no random pulses in closed-door)
-	lines.append_array(_drain_seclusion_wakeups(opts))
-
-	# 2-8. Boundary safety stops in exact hud.md priority order
-	var bchk: Dictionary = _evaluate_multi_boundary_stops(realm_before, opts)
-	var stop_reason: String = str(bchk.stop_reason)
-	var start_age: float = float(_multi_run.get("start_age", player.age))
-	var planned_now: int = int(_multi_run.get("planned_seasons", elapsed_now))
-	var rid_now: String = str(_multi_run.get("recipe_id", ""))
-	if stop_reason != "":
-		_multi_run["paused"] = true
-		_multi_run["stop_reason"] = stop_reason
-		var digest_p: Dictionary = _compile_seclusion_digest(digest_ids) if elapsed_now >= 2 else {}
-		lines.append("Retreat paused (%s) after %d season(s)." % [stop_reason, elapsed_now])
-		if not digest_p.is_empty():
-			lines.append_array(Array(digest_p.get("lines", [])))
-		sync_player()
-		_bump_state_revision()
-		return {
-			"ok": true,
-			"code": "",
-			"reason": "",
-			"done": false,
-			"paused": true,
-			"stop_reason": stop_reason,
-			"done_reason": "",
-			"elapsed_seasons": elapsed_now,
-			"seasons_elapsed": elapsed_now,
-			"years_elapsed": player.age - start_age,
-			"planned_seasons": planned_now,
-			"seasons_spent": 1,
-			"ripe_recipe_id": rid_now,
-			"ripe_herbs": [],
-			"lifespan_warn_triggered": bool(bchk.lifespan_warn_triggered),
-			"lifespan_warn_reset": bool(bchk.lifespan_warn_reset),
-			"digest": digest_p,
-			"events": _events.slice(ev_start).duplicate(true),
-			"lines": lines,
-		}
-
-	# 9a. Ripe / batch_ripe completion (zero auto-harvest!)
-	var ripe_chk: Dictionary = _check_retreat_ripe_status()
-	var done_reason: String = str(ripe_chk.done_reason)
-	if done_reason != "":
-		var digest_done: Dictionary = _compile_seclusion_digest(digest_ids) if elapsed_now >= 2 else {}
-		var had_bulk: bool = (_bulk_left > 0) or _bulk_overshoot
-		_multi_run = {}
-		_multi_stop_latched = false
-		if had_bulk and _rating_batch != null and not life_over and ratings_on():
-			_rating_batch.cancel()
-			_rating_batch.finish()
-			_rating_batch = null
-			_bulk_end()
-			_start_ratings()
-		else:
-			_bulk_end()
-		lines.append("Retreat finished (%s) after %d season(s); herbs remain in plots ready to harvest." % [done_reason, elapsed_now])
-		if not digest_done.is_empty():
-			lines.append_array(Array(digest_done.get("lines", [])))
-		_bump_state_revision()
-		return {
-			"ok": true,
-			"code": "",
-			"reason": "",
-			"done": true,
-			"paused": false,
-			"stop_reason": "done",
-			"done_reason": done_reason,
-			"elapsed_seasons": elapsed_now,
-			"seasons_elapsed": elapsed_now,
-			"years_elapsed": player.age - start_age,
-			"planned_seasons": planned_now,
-			"seasons_spent": 1,
-			"ripe_recipe_id": rid_now,
-			"ripe_herbs": Array(ripe_chk.ripe_herbs).duplicate(true),
-			"lifespan_warn_triggered": bool(bchk.lifespan_warn_triggered),
-			"lifespan_warn_reset": bool(bchk.lifespan_warn_reset),
-			"digest": digest_done,
-			"events": _events.slice(ev_start).duplicate(true),
-			"lines": lines,
-		}
-
-	# 9b. Per-invocation chunk cap (K > 200 -> pause at cap_reached; Continue resumes without Season-1 warm-up!)
-	if chunk_elapsed_now >= cap_seasons:
-		var digest_cap: Dictionary = _compile_seclusion_digest(digest_ids) if elapsed_now >= 2 else {}
-		_multi_run["paused"] = true
-		_multi_run["stop_reason"] = "done"
-		_multi_run["done_reason"] = "cap_reached"
-		var had_bulk_cap: bool = (_bulk_left > 0) or _bulk_overshoot
-		if had_bulk_cap and _rating_batch != null and not life_over and ratings_on():
-			_rating_batch.cancel()
-			_rating_batch.finish()
-			_rating_batch = null
-			_bulk_end()
-			_start_ratings()
-		else:
-			_bulk_end()
-		lines.append("Seclusion chunk cap reached (%d seasons); press Continue to resume waiting." % cap_seasons)
-		if not digest_cap.is_empty():
-			lines.append_array(Array(digest_cap.get("lines", [])))
-		_bump_state_revision()
-		return {
-			"ok": true,
-			"code": "",
-			"reason": "",
-			"done": false,
-			"paused": true,
-			"stop_reason": "done",
-			"done_reason": "cap_reached",
-			"elapsed_seasons": elapsed_now,
-			"seasons_elapsed": elapsed_now,
-			"years_elapsed": player.age - start_age,
-			"planned_seasons": planned_now,
-			"seasons_spent": 1,
-			"ripe_recipe_id": rid_now,
-			"ripe_herbs": [],
-			"lifespan_warn_triggered": bool(bchk.lifespan_warn_triggered),
-			"lifespan_warn_reset": bool(bchk.lifespan_warn_reset),
-			"digest": digest_cap,
-			"events": _events.slice(ev_start).duplicate(true),
-			"lines": lines,
-		}
-
-	_bump_state_revision()
-	return {
-		"ok": true,
-		"code": "",
-		"reason": "",
-		"done": false,
-		"paused": false,
-		"stop_reason": "",
-		"done_reason": "",
-		"elapsed_seasons": elapsed_now,
-		"seasons_elapsed": elapsed_now,
-		"years_elapsed": player.age - start_age,
-		"planned_seasons": planned_now,
-		"seasons_spent": 1,
-		"ripe_recipe_id": rid_now,
-		"ripe_herbs": [],
-		"lifespan_warn_triggered": bool(bchk.lifespan_warn_triggered),
-		"lifespan_warn_reset": bool(bchk.lifespan_warn_reset),
-		"digest": {},
-		"events": _events.slice(ev_start).duplicate(true),
-		"lines": lines,
-	}
-
-
-func _multi_continue_retreat_until_ripe() -> Dictionary:
-	var rid: String = str(_multi_run.get("recipe_id", ""))
-	var elapsed_now: int = int(_multi_run.get("elapsed_seasons", 0))
-	var start_age: float = float(_multi_run.get("start_age", player.age))
-	# If herbs already became ripe on the paused boundary, finish cleanly in 0 extra seasons.
-	var ripe_chk: Dictionary = _check_retreat_ripe_status()
-	if str(ripe_chk.done_reason) != "":
-		var digest_done: Dictionary = _compile_seclusion_digest(Array(_multi_run.get("digest_event_ids", []))) if elapsed_now >= 2 else {}
-		var had_bulk: bool = (_bulk_left > 0) or _bulk_overshoot
-		var planned_f: int = int(_multi_run.get("planned_seasons", elapsed_now))
-		_multi_run = {}
-		_multi_stop_latched = false
-		if had_bulk and _rating_batch != null and not life_over and ratings_on():
-			_rating_batch.cancel()
-			_rating_batch.finish()
-			_rating_batch = null
-			_bulk_end()
-			_start_ratings()
-		else:
-			_bulk_end()
-		_bump_state_revision()
-		return {
-			"ok": true,
-			"code": "",
-			"reason": "",
-			"done": true,
-			"paused": false,
-			"stop_reason": "done",
-			"done_reason": str(ripe_chk.done_reason),
-			"elapsed_seasons": elapsed_now,
-			"seasons_elapsed": elapsed_now,
-			"years_elapsed": player.age - start_age,
-			"planned_seasons": planned_f,
-			"seasons_spent": 0,
-			"ripe_recipe_id": rid,
-			"ripe_herbs": Array(ripe_chk.ripe_herbs).duplicate(true),
-			"digest": digest_done,
-			"events": [],
-			"lines": ["Herbs are already ripe (%s)." % str(ripe_chk.done_reason)],
-		}
-
-	if str(_multi_run.get("done_reason", "")) == "cap_reached":
-		# Launch next chunk with fresh Formula I budget while keeping elapsed_seasons monotonic (no Season-1 warm-up!).
-		var rem_preview: Dictionary = _analyze_retreat_until_ripe(rid, true)
-		var cap_seasons: int = int(_multi_run.get("cap_seasons", 200))
-		var next_chunk: int = mini(int(rem_preview.get("projected_seasons_total", cap_seasons)), cap_seasons) if bool(rem_preview.get("ok", false)) else cap_seasons
-		next_chunk = maxi(1, next_chunk)
-		_bulk_begin(next_chunk)
-		_multi_run["chunk_elapsed"] = 0
-		_multi_run["planned_seasons"] = elapsed_now + next_chunk
-		_multi_run["digest_event_ids"] = []
-	_multi_run["paused"] = false
-	_multi_run["stop_reason"] = ""
-	_multi_run["done_reason"] = ""
-	_multi_stop_latched = false
-	_bump_state_revision()
-	return {
-		"ok": true,
-		"code": "",
-		"reason": "",
-		"done": false,
-		"paused": false,
-		"stop_reason": "",
-		"done_reason": "",
-		"elapsed_seasons": elapsed_now,
-		"seasons_elapsed": elapsed_now,
-		"planned_seasons": int(_multi_run.get("planned_seasons", elapsed_now)),
-		"seasons_spent": 0,
-		"ripe_recipe_id": rid,
-		"events": [],
-		"lines": ["Resumed retreat until %s is ripe." % str(_multi_run.get("recipe_name", rid))],
-	}
-
-
-## Compiles a read-only grouped seclusion digest from logged WorldDB event IDs (living-world-tick.md Rule 17,
-## time-and-turn.md Rule 7): totals by category, then lines grouped by known person (newest first),
-## capped at `digest_lines_max = 12` with `"and N more in the log"`. Adds 0 events.
-func _compile_seclusion_digest(event_ids: Array, max_lines: int = 12) -> Dictionary:
-	var totals := {
-		"deaths": 0,
-		"breakthroughs": 0,
-		"successions": 0,
-		"wars": 0,
-		"territory_transfers": 0,
-	}
-	if db == null or player == null:
-		return {"totals": totals, "lines": [], "total_events": 0, "truncated_count": 0}
-	var known_ids: Dictionary = {player.id: true}
-	for t in db.ties_of(player.id):
-		var other: String = str(t.b) if str(t.a) == player.id else str(t.a)
-		if other != "":
-			known_ids[other] = true
-	for mid in player.met_list:
-		known_ids[str(mid)] = true
-
-	var relevant: Array = []
-	var seen_eids: Dictionary = {}
-	for raw_eid in event_ids:
-		var eid: String = str(raw_eid)
-		if eid == "" or seen_eids.has(eid):
-			continue
-		seen_eids[eid] = true
-		var ev: Dictionary = db.get_record("events", eid)
-		if ev.is_empty():
-			continue
-		var ppl: Array = Array(ev.get("people", []))
-		var known_person: String = ""
-		for pid in ppl:
-			if known_ids.has(str(pid)) and str(pid) != player.id:
-				known_person = str(pid)
-				break
-		var is_news: bool = bool(ev.get("news", false)) or str(ev.get("type", "")) in [
-			"npc_death", "old_age_death", "tick_duel_kill", "npc_breakthrough", "breakthrough",
-			"sect_succession", "sect_war", "war", "territory_transfer", "place_holder_changed",
-		]
-		if known_person == "" and not is_news:
-			continue
-		var etype: String = str(ev.get("type", ""))
-		if etype.contains("death") or etype.contains("kill"):
-			totals["deaths"] = int(totals["deaths"]) + 1
-		elif etype.contains("breakthrough"):
-			totals["breakthroughs"] = int(totals["breakthroughs"]) + 1
-		elif etype.contains("succession"):
-			totals["successions"] = int(totals["successions"]) + 1
-		elif etype.contains("war"):
-			totals["wars"] = int(totals["wars"]) + 1
-		elif etype.contains("territory") or etype.contains("holder") or etype.contains("conquest"):
-			totals["territory_transfers"] = int(totals["territory_transfers"]) + 1
-		relevant.append({
-			"id": eid,
-			"year": int(ev.get("year", year)),
-			"season": int(ev.get("season", season)),
-			"person": known_person,
-			"text": str(ev.get("text", etype)),
-			"idx": relevant.size(),
-		})
-
-	# Sort newest first (year desc, season desc, original index desc), grouping known-person lines ahead of general news.
-	relevant.sort_custom(func(a, b):
-		var ka: int = 0 if str(a.person) != "" else 1
-		var kb: int = 0 if str(b.person) != "" else 1
-		if ka != kb:
-			return ka < kb
-		if str(a.person) != str(b.person):
-			return str(a.person) < str(b.person)
-		if int(a.year) != int(b.year):
-			return int(a.year) > int(b.year)
-		if int(a.season) != int(b.season):
-			return int(a.season) > int(b.season)
-		return int(a.idx) > int(b.idx))
-
-	var lines: Array = []
-	lines.append("Seclusion digest: %d death(s), %d breakthrough(s), %d succession(s), %d war(s), %d territory change(s)." % [
-		int(totals.deaths),
-		int(totals.breakthroughs),
-		int(totals.successions),
-		int(totals.wars),
-		int(totals.territory_transfers),
-	])
-	var body_cap: int = maxi(1, max_lines - 1)
-	var shown: int = mini(relevant.size(), body_cap)
-	for i in shown:
-		var r: Dictionary = relevant[i]
-		lines.append("  [Y%d] %s" % [int(r.year), str(r.text)])
-	var truncated: int = maxi(0, relevant.size() - shown)
-	if truncated > 0:
-		lines.append("  and %d more in the log" % truncated)
-	return {
-		"totals": totals,
-		"lines": lines,
-		"total_events": relevant.size(),
-		"truncated_count": truncated,
-	}
-
-
-func _finish_sealing_step(ev_start: int, seasons_spent: int, base_lines: Array, bchk: Dictionary = {}) -> Dictionary:
-	var elapsed: int = int(_multi_run.get("elapsed_seasons", 0))
-	var planned: int = int(_multi_run.get("planned_seasons", elapsed))
-	var cur_mkt: String = str(_multi_run.get("current_market", ""))
-	var draw_res: Dictionary = talismans.resolve_sealing(player, sheet(), rng, {"current_market": cur_mkt})
-	_multi_run = {}
-	_multi_stop_latched = false
-	_bulk_end()
-	if not bool(draw_res.get("ok", false)):
-		return {
-			"ok": false,
-			"code": str(draw_res.get("code", "sealing_resolve_failed")),
-			"reason": str(draw_res.get("reason", "failed to resolve sealing")),
-			"done": true,
-			"seasons_spent": seasons_spent,
-			"events": _events.slice(ev_start).duplicate(true),
-			"lines": [str(draw_res.get("message", "Failed to resolve sealing."))],
-		}
-	var out_id: String = str(draw_res.get("item_id", ""))
-	if bool(draw_res.get("success", false)):
-		_record_milestone("phu_bao_sealed")
-		if quests != null and out_id != "":
-			quests.on_item_crafted(player, out_id, season_index())
-	_emit_event("phu_bao_sealed", {
-		"success": bool(draw_res.get("success", false)),
-		"tier": int(draw_res.get("tier", 2)),
-		"sealed_art_id": str(draw_res.get("sealed_art_id", "")),
-		"sealed_element": str(draw_res.get("sealed_element", "")),
-		"pattern_id": str(draw_res.get("pattern_id", "")),
-		"sealed_l4_pts": int(draw_res.get("sealed_l4_pts", 0)),
-		"item_id": out_id,
-		"origin_market": str(draw_res.get("origin_market", "")),
-		"ink": int(draw_res.get("ink", 0)),
-		"ink_net": int(draw_res.get("ink_net", 0)),
-		"ink_fail_refund": int(draw_res.get("ink_fail_refund", 0)),
-		"xp_gain": int(draw_res.get("xp_gain", 0)),
-		"levels": int(draw_res.get("levels", 0)),
-		"exhaustion_seasons": int(draw_res.get("exhaustion_seasons", 0)),
-	})
-	sync_player()
-	_bump_state_revision()
-	var lines: Array = base_lines.duplicate()
-	lines.push_front(str(draw_res.get("message", "")))
-	return {
-		"ok": true,
-		"code": "",
-		"reason": "",
-		"done": true,
-		"paused": false,
-		"stop_reason": "done",
-		"done_reason": "completed",
-		"elapsed_seasons": elapsed,
-		"planned_seasons": planned,
-		"seasons_remaining": 0,
-		"seasons_spent": seasons_spent,
-		"lifespan_warn_triggered": bool(bchk.get("lifespan_warn_triggered", false)),
-		"lifespan_warn_reset": bool(bchk.get("lifespan_warn_reset", false)),
-		"sealing_job": null,
-		"result": draw_res,
-		"success": bool(draw_res.get("success", false)),
-		"item_id": out_id,
-		"sealed_l4_pts": int(draw_res.get("sealed_l4_pts", 0)),
-		"ink": int(draw_res.get("ink", 0)),
-		"ink_net": int(draw_res.get("ink_net", 0)),
-		"ink_fail_refund": int(draw_res.get("ink_fail_refund", 0)),
-		"xp_gain": int(draw_res.get("xp_gain", 0)),
-		"levels": int(draw_res.get("levels", 0)),
-		"exhaustion_seasons": int(draw_res.get("exhaustion_seasons", 0)),
-		"events": _events.slice(ev_start).duplicate(true),
-		"lines": lines,
-	}
-
-
-func _cancel_sealing_job_internal(reason: String) -> Dictionary:
-	if player == null or db == null or talismans == null or not (player.sealing_job is Dictionary):
-		return {
-			"ok": false,
-			"code": "no_sealing_job",
-			"reason": "no active sealing job",
-			"restored_ink": 0,
-			"restored_items": [],
-			"seasons_spent": 0,
-			"events": [],
-			"lines": ["No active Phù Bảo sealing job to cancel."],
-		}
-	var ev_start: int = _events.size()
-	var cres: Dictionary = talismans.cancel_sealing(player)
-	db.sync_purse(player.id)
-	var p_rec: Dictionary = db.get_record("people", player.id)
-	if not p_rec.is_empty():
-		p_rec["linh_thach"] = player.linh_thach
-		p_rec["sealing_job"] = null
-		db.put("people", p_rec)
-	sync_player()
-	_emit_event("sealing_cancelled", {
-		"reason": reason,
-		"restored_ink": int(cres.get("restored_ink", 0)),
-		"restored_items": Array(cres.get("restored_items", [])).duplicate(),
-	})
-	_bump_state_revision()
-	return {
-		"ok": true,
-		"code": "",
-		"reason": "",
-		"restored_ink": int(cres.get("restored_ink", 0)),
-		"restored_items": Array(cres.get("restored_items", [])).duplicate(),
-		"seasons_spent": 0,
-		"sealing_job": null,
-		"events": _events.slice(ev_start).duplicate(true),
-		"lines": [str(cres.get("message", "Cancelled Phù Bảo sealing."))],
-	}
+	return _MultiRunner.analyze_retreat_until_ripe(self, recipe_id, is_preview)
 
 
 ## W1 Root Death-Cleanup Hook (talismans.md Rule 5d, AC-TL-12b, EPIC.md W1):
@@ -5487,25 +4088,13 @@ func _cancel_sealing_job_internal(reason: String) -> Dictionary:
 ## Restores `reserved_ink` onto BOTH `player.linh_thach` and `p_rec["linh_thach"]`, unflags/re-merges
 ## `reserved_items` by `stack_key`, clears `sealing_job = null`, burns 0 ink, and applies 0 exhaustion.
 func _cancel_sealing_job_on_death(p_rec: Dictionary) -> void:
-	_multi_run = {}
-	_multi_stop_latched = false
-	_bulk_end()
-	if player == null or db == null or talismans == null:
-		return
-	if player.sealing_job == null and p_rec.get("sealing_job", null) is Dictionary:
-		player.sealing_job = Character.normalize_sealing_job(p_rec.get("sealing_job", null))
-	if not (player.sealing_job is Dictionary):
-		return
-	var cres: Dictionary = talismans.cancel_sealing(player)
-	db.sync_purse(player.id)
-	p_rec["linh_thach"] = player.linh_thach
-	p_rec["sealing_job"] = null
-	db.put("people", p_rec)
-	_emit_event("sealing_cancelled", {
-		"reason": "death",
-		"restored_ink": int(cres.get("restored_ink", 0)),
-		"restored_items": Array(cres.get("restored_items", [])).duplicate(),
-	})
+	_MultiRunner.cancel_sealing_job_on_death(self, p_rec)
+
+
+func _finish_sealing_step(ev_start: int, seasons_spent: int, base_lines: Array, bchk: Dictionary = {}) -> Dictionary:
+	return _MultiRunner.finish_sealing_step(self, ev_start, seasons_spent, base_lines, bchk)
+
+
 
 
 ## Trận pháp: raises a formation at the động phủ one level. One season.
@@ -7196,7 +5785,8 @@ func learn_diagram(id: String) -> Dictionary:
 
 ## F3 and rule 7: raising the known diagram [param id] a level: {ok, reason, cost, target, cap}. The level cap is
 ## min(its max_level, Trận Pháp skill + 1) (+2 with the keystone); raising is done at home (the abode, rule 7) and costs
-## raise_cost(grade, target) linh thạch (its materials are not in the game yet). Read-only.
+## raise_cost(grade, target) linh thạch (its materials are not in the game yet).
+## Read-only. Never changes the world (ADR-0006 decision 1).
 func diagram_raise_check(id: String) -> Dictionary:
 	var rec: Dictionary = Diagrams.record_of(gd, id)
 	var known: Array = player.known_diagrams.filter(func(k): return str(k.id) == id)
@@ -7247,7 +5837,8 @@ func raise_diagram(id: String) -> Dictionary:
 
 ## Formations rule 8 and Sects rule 19a: whether the player's sect teaches them formation [param id] now. {ok, reason,
 ## cost, rank}: it must be on the sect's list (sects_teaching.json), the player's rank must reach the one it needs, their
-## realm and Trận Pháp skill must meet the formation's, and they must hold its contribution. Read-only.
+## realm and Trận Pháp skill must meet the formation's, and they must hold its contribution.
+## Read-only. Never changes the world (ADR-0006 decision 1).
 func sect_teach_check(id: String) -> Dictionary:
 	var rec: Dictionary = Diagrams.record_of(gd, id)
 	if player.sect_id == "" or not db.has_record("sects", player.sect_id) or rec.is_empty():
@@ -7289,6 +5880,7 @@ func learn_sect_diagram(id: String) -> Dictionary:
 
 
 ## Rules 3 and 9a for the player: whether [param rec] at [param level] can be set now. {ok, reason}.
+## Read-only. Never changes the world (ADR-0006 decision 1).
 func diagram_check(rec: Dictionary, level: int) -> Dictionary:
 	var sh: StatSheet = sheet()
 	var l_eff: int = Diagrams.level_eff(gd, level, player.skill_level("tran_phap"), player.has_capability(15), int(rec.get("max_level", 99)))
@@ -9118,333 +7710,20 @@ func quest_ask_work(npc_id: String) -> Dictionary:
 # --- Death & Succession (Codex & Karmic Carryover #12) -------------------------------
 
 func _end_life(cause: String, killer_id: String = "", cause_key: String = "") -> void:
-	if life_over:
-		return
-	life_over = true
-	_finish_ratings(false)
-	# Snapshot pre-death relationships, disciples, sect, region, and surname BEFORE S8b removes the dead player's ties.
-	_last_death_player_id = player.id
-	_last_death_killer = killer_id
-	_last_death_sect_id = player.sect_id
-	_last_death_region_id = str(db.get_record("places", player.location_id).get("region_id", ""))
-	_last_death_surname = Families.surname_of(gd, player.name)
-	_snapshot_pre_death_ties()
-
-	# Sync live player state before world death settlement.
-	sync_player()
-	var p_rec: Dictionary = db.get_record("people", player.id)
-
-	# W1 (Talismans #18 Rule 5d, AC-TL-12b, EPIC.md W1): cancel any active Phù Bảo sealing escrow
-	# strictly BEFORE _settle_player_purse(), db.items_on_death(), and Continue-mode estate holding.
-	_cancel_sealing_job_on_death(p_rec)
-	# Market Auctions (#20 Rule 10 Ch. 2C, AC-MK-13e, R3-B3): cancel pending lots across BOTH "announced"
-	# and "open" auctions, credit reserved_listing_fee on BOTH live player & DB, and sweep "claim:*:<pid>"
-	# strictly BEFORE _settle_player_purse(), db.items_on_death(), and Continue-mode estate holding.
-	_MarketAuctions.on_person_death(db, player.id, player)
-
-	# Snapshot standard default estate heir BEFORE S8b removes the dead player's ties.
-	var estate_heir: String = _resolve_player_estate_heir(p_rec, killer_id)
-	_last_death_default_heir = estate_heir
-	var is_continue: bool = playthrough_mode == KarmicRules.MODE_CONTINUE
-
-	# Mode-specific estate & companion holding (Codex Rules 4a/4b & Spirit Beasts AC-SB-22):
-	# - Continue mode: clear is_natal = false (preserving death-time was_natal ID & bond_years for
-	#   succeed_heir sorting), hold surviving beasts + insect_colonies intact, and hold material estate
-	#   intact when no killer looted the corpse (killer_id == "").
-	# - One-Life mode: settle material estate immediately via Rule 9 / Formula F, release surviving
-	#   beasts to wilds, and clear insect_colonies immediately.
-	if is_continue:
-		_last_death_natal_beast_id = _snapshot_and_clear_natal_beast(player.id)
-		if killer_id != "":
-			_last_death_estate_held = false
-			_settle_player_purse(estate_heir)
-		else:
-			_last_death_estate_held = true
-	else:
-		_last_death_natal_beast_id = ""
-		_last_death_estate_held = false
-		_settle_player_purse(estate_heir)
-
-	player.alive = false
-	player.death_cause = cause
-	p_rec["alive"] = false
-	p_rec["death_cause"] = cause
-	p_rec["death_year"] = year
-	db.mark_dead(player.id)
-	var home_d: Dictionary = db.get_record("places", player.home_id)   # Cave Abode rule 10: the dead owner's abode is a Ruin
-	if str(home_d.get("qi", {}).get("abode", {}).get("owner", "")) == player.id:
-		CaveAbode.ruin(home_d)
-	GreatProjects.on_player_death(gd, db, player.id, player.home_id)
-	if ticker != null:
-		ticker.bereave_close_ties(p_rec, year, season)
-	var death_eid: String = _log("player_death", {"a": player.id, "cause": cause})
-	InteractionService.on_player_death(db, player.id, year, season)
-	# Event Engine (#23) AC-EV-44 & Template Quests (#31) AC-QS-58 / AC-QS-145: root death cleanup.
-	if quests != null:
-		quests.on_player_death(player, year, season, {"season_idx": season_index()})
-	if event_engine != null:
-		event_engine.on_root_death(player.id, year, season)
-	pending_event = {}
-	pending_meta = {}
-	pending_mercy = {}
-	pending_perk_offer = []
-	pending_perk_context = ""
-	pending_way_glimpse = {}
-	if not is_continue or killer_id != "":
-		db.items_on_death(player.id, player.location_id, killer_id, estate_heir)
-		player.equipped = []
-		player.equip_slots = {}
-	if not is_continue:
-		_release_dead_player_companions(player.id)
-	if ticker != null:
-		var succ_leader: String = ticker.settle_sect_leader(p_rec)
-		if succ_leader != "":
-			_log("tick_succession", {"a": succ_leader, "b": player.id})
-	TieTick.enqueue(db, {
-		"kind": "death",
-		"dead": player.id,
-		"killer": killer_id,
-		"known": killer_id != "",
-		"cause": cause_key if cause_key != "" else "death",
-		"place": player.location_id,
-		"event": death_eid,
-	})
-	TieTick.run(gd, db, season_index())
-
-	var facts: String = "%s, %s, died at age %d in %s. Linh căn: %s. Cause: %s. Notable events: %s" % [
-		player.name, gd.realm_label(player.realm_index, player.stage), int(player.age), clock_label(),
-		player.linh_can.describe(gd), cause, "; ".join(db.events_of(player.id).slice(-8).map(func(e): return str(e.text)))]
-	epitaph_text = narrator.epitaph(facts).text
-	sync_player()
-
-	# Always write Lives entry to profile Codex (Rule 9, AC-CK-02, 03, 12).
-	if codex != null:
-		codex.record_life(self, cause, playthrough_mode, playthrough_id)
-
-	# Mode branching: One Life ends; Continue awards karma and opens succession.
-	if playthrough_mode == KarmicRules.MODE_CONTINUE:
-		_last_death_karma_earned = KarmicRules.karma_earned(
-			gd, playthrough_mode, player.birth_mode, cheated,
-			player.realm_index, is_heir_life, start_realm_this_life, k_new_this_life
-		)
-		karma += _last_death_karma_earned
-		playthrough_status = KarmicRules.STATUS_SUCCESSION
-	else:
-		_last_death_karma_earned = 0
-		playthrough_status = KarmicRules.STATUS_ENDED
-
-	var summary := {
-		"name": player.name,
-		"realm": gd.realm_label(player.realm_index, player.stage),
-		"age": player.age,
-		"cause": cause,
-		"mode": playthrough_mode,
-		"status": playthrough_status,
-		"karma": karma,
-		"karma_earned": _last_death_karma_earned,
-	}
-	life_ended.emit(summary)
-	_events.append({"kind": "life_ended", "summary": summary})
+	_Succession.end_life(self, cause, killer_id, cause_key)
 
 
 ## Read-only. Returns the succession choices available after death in Continue mode
 ## (heirs with karma costs, lineage rebirth status, free origins, epitaph, karma).
 func succession_options() -> Dictionary:
-	var dead_id: String = _last_death_player_id if _last_death_player_id != "" else (player.id if player != null else "")
-	var heirs: Array = KarmicRules.heir_candidates(gd, db, dead_id, _last_death_killer, karma, _last_death_disciples) if db != null else []
-	var sect_rec: Dictionary = db.get_record("sects", _last_death_sect_id) if db != null and _last_death_sect_id != "" else {}
-	var sect_alive: bool = not sect_rec.is_empty() and str(sect_rec.get("status", "active")) == "active"
-	var l_cost: int = KarmicRules.lineage_cost(gd)
-	var origins: Array = Array(gd.attributes().get("origins", [])).duplicate(true)
-	var total_perks: int = ProgressionEdges.perks(gd).size()
-	return {
-		"status": playthrough_status,
-		"mode": playthrough_mode,
-		"epitaph": epitaph_text,
-		"karma": karma,
-		"karma_earned": _last_death_karma_earned,
-		"birth_mode": player.birth_mode if player != null else "thien_dinh",
-		"heirs": heirs,
-		"lineage": {
-			"sect_id": _last_death_sect_id,
-			"sect_name": str(sect_rec.get("name", "")),
-			"sect_alive": sect_alive,
-			"clan_region_id": _last_death_region_id,
-			"clan_surname": _last_death_surname,
-			"clan_available": _last_death_region_id != "",
-			"cost": l_cost,
-			"affordable": karma >= l_cost,
-		},
-		"origins": origins,
-		"rebirth_years": KarmicRules.rebirth_years(gd),
-		"rebirth_seasons": KarmicRules.rebirth_seasons(gd),
-		"perk_extra_max": KarmicRules.perk_extra_max(gd),
-		"total_perks": total_perks,
-		"unheld_perks": total_perks,
-		"pending_perk_offer": pending_perk_offer.duplicate(true),
-	}
+	return _Succession.succession_options(self)
 
 
 ## Action. Continues a dead Continue-mode playthrough as eligible heir [param heir_id]
 ## (Rule 4-6, AC-CK-04, 05, 07, 20). [param opts]: perk_extra (int), perk / chosen_perk_id (String).
 ## Returns {ok, lines, karma_spent, karma_left, offered_perks}; a frontend calls it through run() (ADR-0006).
 func succeed_heir(heir_id: String, opts: Dictionary = {}) -> Dictionary:
-	if db == null or player == null:
-		return {"ok": false, "lines": ["No playthrough in progress."]}
-	if playthrough_mode != KarmicRules.MODE_CONTINUE or playthrough_status != KarmicRules.STATUS_SUCCESSION:
-		return {"ok": false, "lines": ["Succession is only available after death in Continue mode."]}
-	var dead_id: String = _last_death_player_id if _last_death_player_id != "" else player.id
-	var cands: Array = KarmicRules.heir_candidates(gd, db, dead_id, _last_death_killer, karma, _last_death_disciples)
-	var found: Dictionary = {}
-	for cand in cands:
-		if str(cand.get("id", "")) == heir_id:
-			found = cand
-			break
-	if found.is_empty():
-		return {"ok": false, "lines": ["'%s' is not an eligible living heir." % heir_id]}
-	var heir_rec: Dictionary = db.get_record("people", heir_id)
-	var birth_mode: String = KarmicRules.successor_birth_mode(player.birth_mode, true)
-	var perk_extra: int = int(opts.get("perk_extra", 0))
-	var unheld_count: int = KarmicRules.unheld_perks(gd, Array(heir_rec.get("perks", []))).size()
-	var spend: Dictionary = KarmicRules.validate_spend(gd, karma, true, int(heir_rec.get("realm_index", 0)), false, perk_extra, unheld_count, birth_mode)
-	if not bool(spend.ok):
-		return {"ok": false, "reason": str(spend.reason), "lines": ["Cannot succeed as %s: %s." % [str(heir_rec.get("name", heir_id)), str(spend.reason)]]}
-	karma = int(spend.karma_left)
-
-	# Snapshot held companions & settle held material estate (Rule 4a Formula D) to the chosen heir_id
-	# BEFORE switching player to new_p (unified chosen-heir settlement, AC-SB-22).
-	var held_natal_beast_id: String = _last_death_natal_beast_id
-	var held_beast_ids: Array = _collect_surviving_owned_beast_ids(dead_id)
-	var old_rec: Dictionary = db.get_record("people", dead_id)
-	var dead_colonies: Array = player.insect_colonies.duplicate(true) if player.id == dead_id else Array(old_rec.get("insect_colonies", [])).duplicate(true)
-	if _last_death_estate_held:
-		_settle_continue_heir_estate(dead_id, heir_id)
-		_last_death_estate_held = false
-
-	# Clear dead predecessor's player flag and held companion containers cleanly in WorldDB.
-	if player.id == dead_id:
-		player.beasts = []
-		player.insect_colonies = []
-	old_rec = db.get_record("people", dead_id)
-	if not old_rec.is_empty():
-		db.sync_purse(dead_id)
-		old_rec["is_player"] = false
-		old_rec["prior_player"] = true
-		old_rec["beasts"] = []
-		old_rec["insect_colonies"] = []
-		if player.id == dead_id:
-			old_rec["linh_thach"] = player.linh_thach
-			old_rec["equipped"] = []
-			old_rec["equip_slots"] = {}
-		db.put("people", old_rec)
-	_record_prior_player(dead_id)
-
-	# Re-read heir_rec after Formula D purse settlement (with sync_purse guard for WorldDB SoA cache).
-	db.sync_purse(heir_id)
-	heir_rec = db.get_record("people", heir_id)
-	var new_p := Character.from_dict(heir_rec.duplicate(true))
-	new_p.is_player = true
-	new_p.birth_mode = birth_mode
-	new_p.ever_joined_sect = (new_p.sect_id != "")
-	new_p.breakthrough_ages = {}
-	new_p.hoa_than_root_tier = 0
-	new_p.player_milestones = {}
-	# Artifact Refining Rule 9 / npc-builds.md Rule 7 & F5: materialize lazy NPC Natal tenure before player control begins.
-	if new_p.natal_item_id != "":
-		var base_s: int = maxi(0, int(heir_rec.get("natal_base_seasons", 0)))
-		var anchor_s: int = int(heir_rec.get("natal_anchor_season", -1))
-		if new_p.natal_paused:
-			if base_s > 0 or anchor_s >= 0:
-				new_p.natal_seasons = base_s
-		elif base_s > 0 or anchor_s >= 0:
-			new_p.natal_seasons = BuildGenerator.natal_seasons_eff(heir_rec, season_index())
-		var nat_it: Dictionary = db.get_record("items", new_p.natal_item_id)
-		if nat_it.is_empty() or str(nat_it.get("owner_id", "")) != new_p.id or str(nat_it.get("kind", "")) != "artifact" or not new_p.equipped.has(new_p.natal_item_id):
-			new_p.natal_item_id = ""
-			new_p.natal_seasons = 0
-			new_p.natal_paused = false
-	else:
-		new_p.natal_seasons = 0
-	new_p.natal_base_seasons = 0
-	new_p.natal_anchor_season = -1
-	new_p.natal_attuned_this_season = false
-	if heir_rec.has("natal_base_seasons") or heir_rec.has("natal_anchor_season"):
-		db.sync_purse(heir_id)
-		heir_rec["natal_base_seasons"] = 0
-		heir_rec["natal_anchor_season"] = -1
-		db.put("people", heir_rec)
-	if new_p.home_id == "":
-		new_p.home_id = new_p.location_id
-	var offered_perks: Array = KarmicRules.roll_successor_perks(gd, rng, new_p.perks, perk_extra, birth_mode)
-	var chosen_perk: String = str(opts.get("perk", opts.get("chosen_perk_id", "")))
-	var defer_pick: bool = bool(opts.get("defer_perk_pick", false))
-	var valid_explicit_perk: bool = chosen_perk != "" and not ProgressionEdges.perk(gd, chosen_perk).is_empty() and not new_p.perks.has(chosen_perk)
-	var next_perk_offer: Array = []
-	var next_perk_context: String = ""
-	if valid_explicit_perk:
-		ProgressionEdges.apply_birth(new_p, gd, chosen_perk)
-	elif defer_pick:
-		if not offered_perks.is_empty():
-			next_perk_offer = offered_perks.duplicate(true)
-			next_perk_context = "heir"
-	elif not offered_perks.is_empty():
-		ProgressionEdges.apply_birth(new_p, gd, str(offered_perks[0]))
-
-	player = new_p
-	if ticker != null:
-		ticker.player = player
-	edge = KarmicRules.successor_gets_edge()
-	player.has_edge = edge
-	if player.known_diagrams.is_empty():
-		_teach_starter_diagram()
-	if player.tree_nodes.is_empty():
-		_choose_start("")
-	is_heir_life = true
-	start_realm_this_life = player.realm_index
-	continue_generation += 1
-	if player.birth_mode == "thien_dinh":
-		fated_continue_generation += 1
-	k_new_this_life = 0
-	past_ties = []
-	recognition_used = 0
-	co_duyen_used = {}
-	pending_event = {}
-	pending_meta = {}
-	pending_mercy = {}
-	pending_perk_offer = next_perk_offer
-	pending_perk_context = next_perk_context
-	pending_way_glimpse = {}
-	pending_tribulation_reward = {}
-	last_tribulation = {}
-	tribulation_prep = {}
-	epitaph_text = ""
-	life_over = false
-	playthrough_status = KarmicRules.STATUS_ACTIVE
-	season_time_used = 0.0
-	knowledge = MapKnowledge.start(gd, db, player) if db.has_record("world", "w_meta") else null
-	start_residence()
-	# Settle held Spirit Beasts & Spirit Insect colonies to the chosen heir and enforce combined roster guard (AC-SB-22).
-	_inherit_held_companions_to_heir(held_beast_ids, dead_colonies, held_natal_beast_id)
-	_last_death_natal_beast_id = ""
-	_last_death_default_heir = ""
-	_last_death_estate_held = false
-	if market != null:
-		_ensure_market_and_pavilion(player.location_id)
-	_log("player_heir_succeeded", {"a": player.id, "b": dead_id})
-	_sync_and_rate()
-	_codex_note_player_variants()
-	_start_ratings()
-	heir_baselines = _capture_heir_baselines()
-	_bump_state_revision()
-	var newly_earned: Array = _check_achievements()
-	return {
-		"ok": true,
-		"lines": ["You continue as %s (%s), carrying on the legacy." % [player.name, gd.realm_label(player.realm_index, player.stage)]],
-		"karma_spent": int(spend.total_cost),
-		"karma_left": karma,
-		"offered_perks": offered_perks.duplicate(true),
-		"newly_earned_achievements": newly_earned,
-	}
+	return _Succession.succeed_heir(self, heir_id, opts)
 
 
 ## Action. Advances the same world by 64 seasons (16 years) and enters as a newly born age-16 cultivator
@@ -9453,172 +7732,21 @@ func succeed_heir(heir_id: String, opts: Dictionary = {}) -> Dictionary:
 ## optional on_mid_gap (Callable for tests).
 ## Returns {ok, lines, seasons_passed, news, lineage_refunded, refund_amount, karma_left, offered_perks}.
 func succeed_rebirth(opts: Dictionary = {}) -> Dictionary:
-	if db == null or player == null:
-		return {"ok": false, "lines": ["No playthrough in progress."]}
-	if playthrough_mode != KarmicRules.MODE_CONTINUE or playthrough_status != KarmicRules.STATUS_SUCCESSION:
-		return {"ok": false, "lines": ["Rebirth is only available after death in Continue mode."]}
-	var lineage_kind: String = str(opts.get("lineage_kind", opts.get("lineage", "")))
-	var lineage: bool = lineage_kind == "sect" or lineage_kind == "clan"
-	var origin: String = str(opts.get("origin", "tan_tu"))
-	var req_mode: String = str(opts.get("mode", "roll"))
-	var chosen_bm: String = "tu_dinh" if req_mode == "custom" else str(opts.get("birth_mode", "thien_dinh"))
-	var birth_mode: String = KarmicRules.successor_birth_mode(player.birth_mode, false, chosen_bm)
-	var perk_extra: int = int(opts.get("perk_extra", 0))
-	var unheld_count: int = KarmicRules.unheld_perks(gd, []).size()
-	var spend: Dictionary = KarmicRules.validate_spend(gd, karma, false, 0, lineage, perk_extra, unheld_count, birth_mode)
-	if not bool(spend.ok):
-		return {"ok": false, "reason": str(spend.reason), "lines": ["Cannot afford rebirth options: %s." % str(spend.reason)]}
-	karma = int(spend.karma_left)
-
-	# Settle held material estate via standard Rule 9 / Formula F and release surviving beasts + colonies
-	# before releasing player flag and ticking the 64-season rebirth gap (AC-SB-22).
-	var dead_id: String = _last_death_player_id if _last_death_player_id != "" else player.id
-	_settle_held_estate_standard(dead_id)
-	_release_dead_player_companions(dead_id)
-	_last_death_natal_beast_id = ""
-	_last_death_default_heir = ""
-	_last_death_estate_held = false
-	var old_rec: Dictionary = db.get_record("people", dead_id)
-	if not old_rec.is_empty():
-		db.sync_purse(dead_id)
-		old_rec["is_player"] = false
-		old_rec["prior_player"] = true
-		if player.id == dead_id:
-			old_rec["linh_thach"] = player.linh_thach
-		db.put("people", old_rec)
-	_record_prior_player(dead_id)
-
-	# Advance the same world by 64 seasons (16 years, Formula C, AC-CK-06).
-	var seasons_n: int = KarmicRules.rebirth_seasons(gd, origin)
-	var mid_cb: Variant = opts.get("on_mid_gap", Callable())
-	var gap_news: Array = _advance_world_only(seasons_n, mid_cb if mid_cb is Callable else Callable())
-
-	# Check lineage survival after the 64-season gap (Edge Cases, AC-CK-11).
-	var lineage_alive: bool = true
-	if lineage_kind == "sect":
-		var srec: Dictionary = db.get_record("sects", _last_death_sect_id)
-		lineage_alive = not srec.is_empty() and str(srec.get("status", "active")) == "active"
-	elif lineage_kind == "clan":
-		lineage_alive = _is_clan_lineage_alive()
-	var lin_res: Dictionary = KarmicRules.resolve_lineage_survival(gd, karma, lineage_kind, lineage_alive, _last_death_region_id)
-	karma = int(lin_res.karma)
-	var refunded: bool = bool(lin_res.refunded)
-	if refunded:
-		origin = str(lin_res.fallback_origin)
-		lineage_kind = ""
-
-	# Roll or build the newly born age-16 successor.
-	var new_name: String = str(opts.get("name", "Tái Sinh"))
-	var new_gender: String = str(opts.get("gender", "male"))
-	_start_home = str(opts.get("home", ""))
-	if birth_mode == "tu_dinh" or req_mode == "custom":
-		player = CharacterFactory.custom_player(gd, rng, new_name, new_gender, origin, opts.get("thien_phu", {}), opts.get("purities", {}), opts.get("variants", []))
-	else:
-		player = CharacterFactory.roll_player(gd, rng, new_name, new_gender, origin)
-	if ticker != null:
-		ticker.player = player
-	edge = KarmicRules.successor_gets_edge()
-	player.has_edge = edge
-	var offered_perks: Array = KarmicRules.roll_successor_perks(gd, rng, player.perks, perk_extra, birth_mode)
-	var chosen_perk: String = str(opts.get("perk", opts.get("chosen_perk_id", "")))
-	var defer_pick: bool = bool(opts.get("defer_perk_pick", false))
-	var valid_explicit_perk: bool = chosen_perk != "" and not ProgressionEdges.perk(gd, chosen_perk).is_empty() and not player.perks.has(chosen_perk)
-	var next_perk_offer: Array = []
-	var next_perk_context: String = ""
-	if valid_explicit_perk:
-		ProgressionEdges.apply_birth(player, gd, chosen_perk)
-	elif defer_pick:
-		if not offered_perks.is_empty():
-			next_perk_offer = offered_perks.duplicate(true)
-			next_perk_context = "rebirth"
-	elif not offered_perks.is_empty():
-		ProgressionEdges.apply_birth(player, gd, str(offered_perks[0]))
-	_choose_start(str(opts.get("start", "")))
-	player.id = db.add("people", player.to_dict())
-
-	if lineage_kind == "sect" and lineage_alive:
-		_place_reborn_in_sect(_last_death_sect_id)
-	elif lineage_kind == "clan" and lineage_alive:
-		player.origin = "gia_toc"
-		_place_reborn_in_region(_last_death_region_id, true)
-	elif refunded and _last_death_region_id != "":
-		_place_reborn_in_region(_last_death_region_id, false)
-	else:
-		_place_player()
-	_teach_starter_diagram()
-	if market != null:
-		_ensure_market_and_pavilion(player.location_id)
-	knowledge = MapKnowledge.start(gd, db, player) if db.has_record("world", "w_meta") else null
-	# Rule 5 (AC-CK-07): a reborn receives the two starting Phá Cảnh Phù.
-	for si in KarmicRules.successor_starting_talismans(gd, false):
-		if si.has("talisman"):
-			var tal: Dictionary = items.talisman(str(si.talisman), int(si.qty))
-			tal["owner_id"] = player.id
-			db.add("items", tal)
-
-	# Keep past_ties from the dead life for past-life recognition events (up to recognition_max = 2, AC-CK-22).
-	# Crucially, NO tie records exist between the reborn player and past_ties NPCs unless formed by an event.
-	recognition_used = 0
-	is_heir_life = false
-	start_realm_this_life = 0
-	continue_generation += 1
-	if player.birth_mode == "thien_dinh":
-		fated_continue_generation += 1
-	heir_baselines = {}
-	k_new_this_life = 0
-	co_duyen_used = {}
-	pending_event = {}
-	pending_meta = {}
-	pending_mercy = {}
-	pending_perk_offer = next_perk_offer
-	pending_perk_context = next_perk_context
-	pending_way_glimpse = {}
-	pending_tribulation_reward = {}
-	last_tribulation = {}
-	tribulation_prep = {}
-	epitaph_text = ""
-	life_over = false
-	playthrough_status = KarmicRules.STATUS_ACTIVE
-	season_time_used = 0.0
-	_log("player_reborn", {"a": player.id, "place": player.location_id})
-	_sync_and_rate()
-	_codex_note_player_variants()
-	_start_ratings()
-	_bump_state_revision()
-	var newly_earned: Array = _check_achievements()
-
-	var lines: Array = ["%d seasons pass (%s). %s enters the world anew at age %d." % [seasons_n, clock_label(), player.name, int(player.age)]]
-	if refunded:
-		lines.append("Your old lineage fell during the passing years; %d karma was refunded and you begin as a loose cultivator in that region." % int(lin_res.refund_amount))
-	return {
-		"ok": true,
-		"lines": lines,
-		"seasons_passed": seasons_n,
-		"news": gap_news,
-		"lineage_refunded": refunded,
-		"refund_amount": int(lin_res.refund_amount),
-		"karma_left": karma,
-		"offered_perks": offered_perks.duplicate(true),
-		"newly_earned_achievements": newly_earned,
-	}
+	return _Succession.succeed_rebirth(self, opts)
 
 
 ## Action. Ends a Continue-mode playthrough from the succession screen (Rule 3).
 ## Returns {ok, lines, status}; a frontend calls it through run() (ADR-0006).
 func end_playthrough() -> Dictionary:
-	if playthrough_status != KarmicRules.STATUS_SUCCESSION:
-		return {"ok": false, "lines": ["No succession is waiting to end."]}
-	var dead_id: String = _last_death_player_id if _last_death_player_id != "" else (player.id if player != null else "")
-	if db != null and dead_id != "":
-		_settle_held_estate_standard(dead_id)
-		_release_dead_player_companions(dead_id)
-		sync_player()
-	_last_death_natal_beast_id = ""
-	_last_death_default_heir = ""
-	_last_death_estate_held = false
-	playthrough_status = KarmicRules.STATUS_ENDED
-	_bump_state_revision()
-	return {"ok": true, "lines": ["This playthrough has ended."], "status": playthrough_status}
+	return _Succession.end_playthrough(self)
+
+
+func _settle_continue_heir_estate(dead_id: String, heir_id: String) -> void:
+	_Succession.settle_continue_heir_estate(self, dead_id, heir_id)
+
+
+func _advance_world_only(seasons_n: int, on_mid_gap: Callable = Callable()) -> Array:
+	return _Succession.advance_world_only(self, seasons_n, on_mid_gap)
 
 
 ## Action. Records an uncovered hidden chronicle/history entry in the Codex (World Generation rule 3a back-link).
@@ -9690,9 +7818,10 @@ func run(action: Callable) -> Dictionary:
 	out["newly_earned_achievements"] = earned
 	out["events"] = _events.duplicate(true)
 	_events = []
-	_bump_state_revision()
-	if has_pending_event() and not life_over:
-		precompute_pending_event_previews()
+	if bool(out.get("ok", false)) or not Array(out["events"]).is_empty() or not earned.is_empty():
+		_bump_state_revision()
+		if has_pending_event() and not life_over:
+			precompute_pending_event_previews()
 	return out
 
 
@@ -9713,7 +7842,7 @@ func death_lines() -> Array:
 
 ## The player's sect, rank, standing and contribution, the next promotion's needs, and any other sect's standing
 ## with the player (Sects rules 19-22). Returns {ok, lines}.
-## Action. Returns {ok, lines, ...}; a frontend calls it through run() (ADR-0006).
+## Read-only. Never changes the world (ADR-0006 decision 1).
 func sect_status() -> Dictionary:
 	var g: Dictionary = _guard(false)
 	if not g.ok:
@@ -9798,28 +7927,11 @@ func leave_sect(desert: bool) -> Dictionary:
 
 # --- Power Rankings ---------------------------------------------------------------
 
-## Evicts all static per-WorldDB caches keyed by [param db_id] across world, economy, and event modules.
-## Lives in the session layer rather than Foundation [WorldDB] to preserve ADR-0012 acyclic dependencies.
+## Evicts all static per-WorldDB caches keyed by [param db_id] via [SessionTeardown] (ADR-0012, ADR-0014).
 static func evict_all_caches(db_id: int) -> void:
 	if db_id == 0:
 		return
-	WorldSimBackend.evict_db_cache(db_id)
-	BuildGenerator.evict_db_cache(db_id)
-	WorldTicker.evict_db_cache(db_id)
-	Provinces.evict_db_cache(db_id)
-	ProvinceBuildings.evict_db_cache(db_id)
-	WorldEconomy.evict_db_cache(db_id)
-	SectWorks.evict_db_cache(db_id)
-	TalentPlace.evict_db_cache(db_id)
-	WorldMoney.evict_db_cache(db_id)
-	InteractionService.evict_db_cache(db_id)
-	MapProduction.evict_db_cache(db_id)
-	GreatProjects.evict_db_cache(db_id)
-	MarketAuctions.evict_db_cache(db_id)
-	MarketEval.evict_db_cache(db_id)
-	SectPolitics.evict_db_cache(db_id)
-	MapChange.evict_db_cache(db_id)
-	EventConditions.evict_db_cache(db_id)
+	_SessionTeardown.evict_all(db_id)
 
 
 ## Thread-safely queues [param db_id] for deferred main-thread cache eviction when teardown runs off-thread.
@@ -9847,7 +7959,9 @@ static func flush_pending_cache_evictions() -> void:
 		evict_all_caches(id)
 
 
-static func _evict_db_caches(db_id: int) -> void:
+## Evicts [param db_id] caches immediately on the main thread (flushing any queued off-thread
+## evictions first), or queues [param db_id] for deferred main-thread eviction when called off-thread.
+static func evict_db_caches(db_id: int) -> void:
 	if db_id == 0:
 		return
 	if OS.get_thread_caller_id() == OS.get_main_thread_id():
@@ -9857,6 +7971,26 @@ static func _evict_db_caches(db_id: int) -> void:
 		enqueue_cache_eviction(db_id)
 
 
+static func _evict_db_caches(db_id: int) -> void:
+	evict_db_caches(db_id)
+
+
+## Read-only. Returns the monotonic ephemeral state revision (ADR-0006).
+func get_state_revision() -> int:
+	return state_revision
+
+
+## Action. Signals any in-flight Power Rankings rating batches to stop early (thread-safe before joining worker jobs).
+func cancel_ratings() -> void:
+	_multi_stop_latched = true
+	var prev: SeasonBatch = _rating_prev
+	var curr: SeasonBatch = _rating_batch
+	if prev != null:
+		prev.cancel()
+	if curr != null:
+		curr.cancel()
+
+
 ## Call before the program exits or the session is dropped: releases transient bulk handles and waits for a
 ## season batch still running on its background thread (a process quitting under a running batch hangs) and drops it unapplied.
 ## Job. One at a time, off the main thread (ADR-0006, ADR-0011).
@@ -9864,7 +7998,7 @@ func shutdown() -> void:
 	multi_end()
 	_finish_ratings(false)
 	if db != null:
-		_evict_db_caches(db.get_instance_id())
+		evict_db_caches(db.get_instance_id())
 
 
 ## Safety net when a [GameSession] is dropped without calling [method shutdown]: cancels and joins any
@@ -9891,6 +8025,10 @@ func _notification(what: int) -> void:
 			prev.finish()
 		if curr != null:
 			curr.finish()
+		var dying_db: WorldDB = db
+		db = null
+		if dying_db != null:
+			evict_db_caches(dying_db.get_instance_id())
 
 
 ## Action. Releases any active transient stepped multi-season bulk counters and `_multi_run` handle
@@ -9898,28 +8036,8 @@ func _notification(what: int) -> void:
 ## Pass `{"cancel_sealing": true}` to explicitly cancel an active `sealing_job` (`Cancelled` before `Drawn`),
 ## or `{"replan_ratings": true}` on early abort outside save/shutdown to replan ratings at full budget.
 func multi_end(opts: Dictionary = {}) -> Dictionary:
-	var cancel_sealing: bool = bool(opts.get("cancel_sealing", false))
-	var replan: bool = bool(opts.get("replan_ratings", false)) or cancel_sealing
-	var had_bulk_active: bool = (_bulk_left > 0) or _bulk_overshoot
-	var digest: Dictionary = {}
-	if not _multi_run.is_empty() and int(_multi_run.get("elapsed_seasons", 0)) >= 2:
-		digest = _compile_seclusion_digest(Array(_multi_run.get("digest_event_ids", [])))
-	var out: Dictionary = {"ok": true, "code": "", "reason": "", "seasons_spent": 0, "events": [], "lines": [], "digest": digest}
-	if cancel_sealing and player != null and player.sealing_job is Dictionary:
-		out = _cancel_sealing_job_internal("player_cancel")
-		if not digest.is_empty():
-			out["digest"] = digest
-	_multi_run = {}
-	_multi_stop_latched = false
-	if replan and had_bulk_active and _rating_batch != null and not life_over and ratings_on():
-		_rating_batch.cancel()
-		_rating_batch.finish()
-		_rating_batch = null
-		_bulk_end()
-		_start_ratings()
-	else:
-		_bulk_end()
-	return out
+	return _MultiRunner.multi_end(self, opts)
+
 
 
 static func _mint_playthrough_id() -> String:
@@ -10033,13 +8151,14 @@ func _complete_batch(b: SeasonBatch) -> void:
 		b.run(true)
 
 
-## The player's shown power (Power Rankings rule 10): the power number when ratings run (opening it while Stale runs
-## the player's panel now, once per build: Edge Cases), else chiến lực. Returns {value, text, provisional}.
+## The player's shown power (Power Rankings rule 10): pure-peek via [method RatingService.peek_person] when ratings
+## run (never runs panels or mutates WorldDB; PROVISIONAL and STALE ratings carry "?"), else chiến lực.
+## Returns {value, text, provisional, stale}.
 ## Read-only. Never changes the world (ADR-0006 decision 1).
 func player_power() -> Dictionary:
 	if not ratings_on():
 		var cl: float = CombatPower.compute(player, gd, db, sheet()).total
-		return {"value": cl, "text": "Chiến lực %.0f" % cl, "provisional": false}
+		return {"value": cl, "text": "Chiến lực %.0f" % cl, "provisional": false, "stale": false}
 	return power_of_person(player.id)
 
 
@@ -10048,7 +8167,6 @@ func player_power() -> Dictionary:
 ## the action's thread). The season pass does not call it: there the season batch plans the player's panel (rule 14).
 func _sync_and_rate() -> void:
 	sync_player()
-	_bump_state_revision()
 	if player == null or life_over or not ratings_on():
 		return
 	var rec: Dictionary = ratings.refresh_person(db.get_record("people", player.id))
@@ -10056,18 +8174,20 @@ func _sync_and_rate() -> void:
 		ratings.run_panel(player, sheet(), seed_value, season_index())
 
 
-## A person's shown power: {value, text, provisional} (the power number when ratings run, else chiến lực).
+## A person's shown power: {value, text, provisional, stale} (the power number when ratings run, else chiến lực).
 ## Read-only. Never changes the world (ADR-0006 decision 1).
 func power_of_person(id: String) -> Dictionary:
 	var p: Dictionary = db.get_record("people", id)
 	if not ratings_on():
-		return {"value": float(p.get("power", 0.0)), "text": "chiến lực %.0f" % float(p.get("power", 0.0)), "provisional": false}
+		return {"value": float(p.get("power", 0.0)), "text": "chiến lực %.0f" % float(p.get("power", 0.0)), "provisional": false, "stale": false}
 	if player != null and id == player.id:
 		p = player.to_dict()   # the player as it is now, which its record may not show until the next action syncs it
 	var rec: Dictionary = ratings.peek_person(p)
 	var n: int = ratings.ladder.power_number(float(rec.base) + float(rec.offset))
 	var prov: bool = str(rec.state) == RatingService.PROVISIONAL
-	return {"value": float(n), "text": "power %s%s" % [_thousands(n), "?" if prov else ""], "provisional": prov}
+	var stale: bool = str(rec.state) == RatingService.STALE
+	var unc: bool = prov or stale
+	return {"value": float(n), "text": "power %s%s" % [_thousands(n), "?" if unc else ""], "provisional": prov, "stale": stale}
 
 
 static func _thousands(n: int) -> String:
@@ -10086,121 +8206,26 @@ static func _thousands(n: int) -> String:
 ## straight to [method SaveStore.write] without mutating table records may pass false (ADR-0011 D4).
 ## Job. One at a time, off the main thread (ADR-0006).
 func to_dict(copy_tables: bool = true) -> Dictionary:
-	sync_player()
-	multi_end()
-	return {
-		"version": SAVE_VERSION, "seed": str(seed_value), "rng_state": str(rng.state), "rng_seed": str(rng.seed),
-		"year": year, "season": season, "player_id": player.id, "db": db.to_dict(copy_tables),
-		"pending_event": pending_event.duplicate(true), "pending_meta": pending_meta.duplicate(true),
-		"pending_mercy": pending_mercy.duplicate(true),
-		"pending_perk_offer": pending_perk_offer.duplicate(true),
-		"pending_perk_context": pending_perk_context,
-		"pending_way_glimpse": pending_way_glimpse.duplicate(true),
-		"life_over": life_over, "epitaph": epitaph_text, "cheated": cheated,
-		"edge": edge, "co_duyen_used": co_duyen_used.duplicate(true),
-		"season_time_used": season_time_used,
-		"knowledge": knowledge.to_dict() if knowledge != null else {},
-		"rating_pending": _pending_rating_results(),
-		"rating_current": _current_rating_results(),
-		"playthrough_mode": playthrough_mode,
-		"playthrough_id": playthrough_id,
-		"playthrough_status": playthrough_status,
-		"karma": karma,
-		"k_new_this_life": k_new_this_life,
-		"start_realm_this_life": start_realm_this_life,
-		"is_heir_life": is_heir_life,
-		"continue_generation": continue_generation,
-		"fated_continue_generation": fated_continue_generation,
-		"heir_baselines": _normalize_heir_baselines(heir_baselines),
-		"death_reloaded": death_reloaded,
-		"past_ties": past_ties.duplicate(true),
-		"recognition_used": recognition_used,
-		"tribulation_enabled": tribulation_enabled,
-		"pending_tribulation_reward": pending_tribulation_reward.duplicate(true),
-		"last_death": {
-			"player_id": _last_death_player_id,
-			"killer": _last_death_killer,
-			"disciples": _last_death_disciples.duplicate(true),
-			"sect_id": _last_death_sect_id,
-			"region_id": _last_death_region_id,
-			"surname": _last_death_surname,
-			"karma_earned": _last_death_karma_earned,
-			"natal_beast_id": _last_death_natal_beast_id,
-			"estate_held": _last_death_estate_held,
-			"default_heir": _last_death_default_heir,
-		},
-	}
-
-
-## Rule 13, one season late: the previous season's batch has not applied yet, so a save waits for it to finish and keeps
-## its results, to apply at the end of this season after a load.
-func _pending_rating_results() -> Dictionary:
-	if _rating_prev == null:
-		return {}
-	_complete_batch(_rating_prev)
-	return _rating_prev.results_to_dict()
-
-
-## ADR-0011 Section 4 (AC-SL-06b): drains the current season's batch and serializes its finished results so mid-season
-## reloads preserve exact Power Rankings determinism without re-planning against mutated mid-season WorldDB.
-func _current_rating_results() -> Dictionary:
-	if _rating_batch == null:
-		return {}
-	_complete_batch(_rating_batch)
-	return _rating_batch.results_to_dict()
+	return _Persistence.to_dict(self, copy_tables)
 
 
 ## Validates the serialized WorldDB structure before calling [method WorldDB.from_dict] (ADR-0011 Section 3).
 static func _validate_db_dict(raw_db: Dictionary) -> String:
-	var raw_tables_v: Variant = raw_db.get("tables", null)
-	if not (raw_tables_v is Dictionary):
-		return "Save database is missing a valid 'tables' object."
-	if raw_db.has("next_id") and not (raw_db["next_id"] is Dictionary):
-		return "Save database 'next_id' must be a Dictionary."
-	var raw_tables: Dictionary = raw_tables_v
-	for t in WorldDB.TABLES.keys():
-		if not raw_tables.has(t):
-			continue
-		var tbl_v: Variant = raw_tables[t]
-		if not (tbl_v is Dictionary):
-			return "Save table '%s' must be a Dictionary." % t
-		var tbl: Dictionary = tbl_v
-		for k in tbl:
-			if not (k is String) or str(k) == "":
-				return "Save table '%s' contains an invalid record key." % t
-			var rec_v: Variant = tbl[k]
-			if not (rec_v is Dictionary):
-				return "Save record '%s' in table '%s' must be a Dictionary." % [str(k), t]
-			var rec: Dictionary = rec_v
-			var rid_v: Variant = rec.get("id", null)
-			if not (rid_v is String) or str(rid_v) != str(k):
-				return "Save record '%s' in table '%s' has mismatched or missing id." % [str(k), t]
-	return ""
+	return _Persistence.validate_db_dict(raw_db)
 
 
-## Serializes this session directly to [param store] under [param slot] using zero-copy
+## Job. Serializes this session directly to [param store] under [param slot] using zero-copy
 ## `to_dict(false)` (ADR-0011 D4). Optional [param extra_fields] (e.g. `"frontend"`) are
 ## attached to the transient outer envelope only; live table records are never mutated.
 ## Returns [constant OK] or a Godot [enum Error].
 func save_to_store(store: SaveStore, slot: String, extra_fields: Dictionary = {}) -> int:
-	if store == null or db == null or player == null:
-		return ERR_INVALID_PARAMETER
-	var doc: Dictionary = to_dict(false)
-	for k in extra_fields:
-		if str(k) != "db":
-			doc[k] = extra_fields[k]
-	return store.write(slot, doc)
+	return _Persistence.save_to_store(self, store, slot, extra_fields)
 
 
-## Reads [param slot] from [param store] and restores it via zero-copy `load_dict(parsed, true)`
+## Job. Reads [param slot] from [param store] and restores it via zero-copy `load_dict(parsed, true)`
 ## because [method SaveStore.read] hands over a freshly parsed JSON tree owned exclusively by this load (ADR-0011 D4).
 func load_from_store(store: SaveStore, slot: String) -> Dictionary:
-	if store == null:
-		return {"ok": false, "lines": ["Save store is not configured."]}
-	var parsed: Variant = store.read(slot)
-	if not (parsed is Dictionary):
-		return {"ok": false, "lines": ["Cannot read save '%s'." % slot]}
-	return load_dict(parsed, true)
+	return _Persistence.load_from_store(self, store, slot)
 
 
 ## Restores a session saved by [method to_dict] with strict pre-mutation validation (ADR-0011 Sections 3-5).
@@ -10209,557 +8234,20 @@ func load_from_store(store: SaveStore, slot: String) -> Dictionary:
 ## handing over a freshly JSON-parsed dictionary owned exclusively by this load may pass true (ADR-0011 D4).
 ## Job. One at a time, off the main thread (ADR-0006).
 func load_dict(d: Variant, owns_dict: bool = false) -> Dictionary:
-	# 1(a). Root Dictionary and exact-integer version gate.
-	if not (d is Dictionary):
-		return {"ok": false, "lines": ["Save data must be a Dictionary."]}
-	var data: Dictionary = d
-	var raw_ver: Variant = data.get("version", null)
-	if not data.has("version") or not DataRegistry.is_json_int(raw_ver):
-		return {"ok": false, "lines": ["Save version %s is not supported." % str(raw_ver)]}
-	var ver: int = int(raw_ver)
-	if ver == 2:
-		return {"ok": false, "lines": ["This save uses the old 300-level ladder and cannot be loaded."]}
-	if not SAVE_VERSIONS_READ.has(ver):
-		return {"ok": false, "lines": ["Save version %s is not supported." % str(ver)]}
-
-	# 1(b). Required envelope keys and 64-bit integer string/number checks.
-	for req_k in ["seed", "rng_seed", "rng_state", "year", "season", "player_id", "db"]:
-		if not data.has(req_k):
-			return {"ok": false, "lines": ["Save is missing required field '%s'." % req_k]}
-	var parsed_seed: Dictionary = SeasonBatch._parse_int64(data["seed"])
-	if not bool(parsed_seed.ok):
-		return {"ok": false, "lines": ["Save has invalid 'seed'."]}
-	var parsed_rng_seed: Dictionary = SeasonBatch._parse_int64(data["rng_seed"])
-	if not bool(parsed_rng_seed.ok):
-		return {"ok": false, "lines": ["Save has invalid 'rng_seed'."]}
-	var parsed_rng_state: Dictionary = SeasonBatch._parse_int64(data["rng_state"])
-	if not bool(parsed_rng_state.ok):
-		return {"ok": false, "lines": ["Save has invalid 'rng_state'."]}
-	if not DataRegistry.is_json_int(data["year"]):
-		return {"ok": false, "lines": ["Save has invalid 'year'."]}
-	if not DataRegistry.is_json_int(data["season"]):
-		return {"ok": false, "lines": ["Save has invalid 'season'."]}
-	if not (data["player_id"] is String) or str(data["player_id"]) == "":
-		return {"ok": false, "lines": ["Save has invalid 'player_id'."]}
-	if not (data["db"] is Dictionary):
-		return {"ok": false, "lines": ["Save has invalid 'db'."]}
-
-	var next_seed: int = int(parsed_seed.value)
-	var next_rng_seed: int = int(parsed_rng_seed.value)
-	var next_rng_state: int = int(parsed_rng_state.value)
-	var next_year: int = int(data["year"])
-	var next_season_raw: int = int(data["season"])
-	var pid: String = str(data["player_id"])
-	var raw_db: Dictionary = data["db"]
-
-	# 1(c). Fail-closed fast-path w_meta pre-check BEFORE WorldDB.from_dict().
-	var raw_tables_v: Variant = raw_db.get("tables", null)
-	if not (raw_tables_v is Dictionary):
-		return {"ok": false, "lines": ["Save database is missing a valid 'tables' object."]}
-	var raw_tables: Dictionary = raw_tables_v
-	var raw_world_v: Variant = raw_tables.get("world", {})
-	if not (raw_world_v is Dictionary):
-		return {"ok": false, "lines": ["Save database has an invalid 'world' table."]}
-	var raw_world: Dictionary = raw_world_v
-	var raw_meta_v: Variant = raw_world.get("w_meta", null)
-	var meta: Dictionary = {}
-	if raw_meta_v != null:
-		if not (raw_meta_v is Dictionary):
-			return {"ok": false, "lines": ["Save database has an invalid 'w_meta' record."]}
-		meta = raw_meta_v
-
-	var has_reg: bool = gd != null and gd.registry != null
-	var map_now: String = str(gd.file(ContinentData.DATA_FILE).get("map_version", "")) if (has_reg and gd.registry.has_file(ContinentData.DATA_FILE)) else ""
-	var prov_now: int = int(gd.file(Provinces.FILE).get("provinces_version", 0)) if (has_reg and gd.registry.has_file(Provinces.FILE)) else 0
-	var wdv_now: int = int(gd.file("world_history").get("world_data_version", 0)) if (has_reg and gd.registry.has_file("world_history")) else 0
-	var requires_meta: bool = map_now != "" or prov_now > 0 or wdv_now > 0
-	if requires_meta and meta.is_empty():
-		return {"ok": false, "lines": ["This save is missing world metadata (w_meta) and cannot be loaded."]}
-	if map_now != "":
-		var meta_map_v: Variant = meta.get("map_version", null)
-		var meta_map: String = str(meta_map_v) if meta_map_v is String else ""
-		if meta_map != map_now:
-			# World Generation Core Rule 13: the terrain is read from the data files, so a save made on another map is refused
-			return {"ok": false, "lines": ["This save was made on map version %s; this game has map version %s. It cannot be loaded." % [meta_map if meta_map != "" else "?", map_now]]}
-	if prov_now > 0:
-		var meta_prov_v: Variant = meta.get("provinces_version", null)
-		if not DataRegistry.is_json_int(meta_prov_v) or int(meta_prov_v) != prov_now:
-			# ADR-0008 decision 10 (user D7, 2026-11-24): a save made before the provinces table is refused, not migrated
-			var got_prov: String = str(int(meta_prov_v)) if DataRegistry.is_json_int(meta_prov_v) else str(meta_prov_v)
-			return {"ok": false, "lines": ["This save was made before provinces were part of the world (provinces version %s; this game has %d). It cannot be loaded." % [got_prov, prov_now]]}
-	if wdv_now > 0:
-		var meta_wdv_v: Variant = meta.get("world_data_version", null)
-		if not DataRegistry.is_json_int(meta_wdv_v) or int(meta_wdv_v) != wdv_now:
-			# ADR-0009 decision 9 (2026-11-26): a save made on another world data version is refused, not migrated
-			var got_wdv: String = str(int(meta_wdv_v)) if DataRegistry.is_json_int(meta_wdv_v) else str(meta_wdv_v)
-			return {"ok": false, "lines": ["This save was made with world data version %s; this game has %d. It cannot be loaded." % [got_wdv, wdv_now]]}
-
-	# 1(d). Structural validation across all remaining deserializers and state-tuple invariants (pre-mutation).
-	var db_err: String = _validate_db_dict(raw_db)
-	if db_err != "":
-		return {"ok": false, "lines": [db_err]}
-	var raw_people_v: Variant = raw_tables.get("people", null)
-	if not (raw_people_v is Dictionary) or not (raw_people_v as Dictionary).has(pid):
-		return {"ok": false, "lines": ["Save references missing player '%s'." % pid]}
-	var raw_player_rec: Dictionary = (raw_people_v as Dictionary)[pid]
-	var char_err: String = Character.validate_dict(raw_player_rec)
-	if char_err != "":
-		return {"ok": false, "lines": ["Save has invalid player record: %s" % char_err]}
-
-	for dict_key in ["pending_event", "pending_meta", "pending_mercy", "pending_way_glimpse", "pending_tribulation_reward", "last_death", "knowledge", "rating_pending", "rating_current", "co_duyen_used", "heir_baselines"]:
-		if data.has(dict_key) and not (data[dict_key] is Dictionary):
-			return {"ok": false, "lines": ["Save field '%s' must be a Dictionary." % dict_key]}
-	if data.has("heir_baselines"):
-		var raw_hb: Dictionary = data["heir_baselines"] as Dictionary
-		for hbk in raw_hb.keys():
-			var hbv: Variant = raw_hb[hbk]
-			var hbvt: int = typeof(hbv)
-			if (hbvt != TYPE_INT and hbvt != TYPE_FLOAT) or is_nan(float(hbv)) or is_inf(float(hbv)):
-				return {"ok": false, "lines": ["Save field 'heir_baselines.%s' must be a finite number." % str(hbk)]}
-	if data.has("past_ties") and not (data["past_ties"] is Array):
-		return {"ok": false, "lines": ["Save field 'past_ties' must be an Array."]}
-	if data.has("life_over") and not (data["life_over"] is bool):
-		return {"ok": false, "lines": ["Save field 'life_over' must be a bool."]}
-	if data.has("playthrough_id") and not (data["playthrough_id"] is String):
-		return {"ok": false, "lines": ["Save field 'playthrough_id' must be a String."]}
-	for int_key in ["karma", "k_new_this_life", "start_realm_this_life", "recognition_used", "continue_generation", "fated_continue_generation"]:
-		if data.has(int_key) and not DataRegistry.is_json_int(data[int_key]):
-			return {"ok": false, "lines": ["Save field '%s' must be an exact integer." % int_key]}
-	if data.has("season_time_used"):
-		var stu_t: int = typeof(data["season_time_used"])
-		if (stu_t != TYPE_INT and stu_t != TYPE_FLOAT) or is_nan(float(data["season_time_used"])) or is_inf(float(data["season_time_used"])):
-			return {"ok": false, "lines": ["Save field 'season_time_used' must be a finite number."]}
-	var raw_ld: Dictionary = Dictionary(data.get("last_death", {}))
-	if raw_ld.has("disciples") and not (raw_ld["disciples"] is Array):
-		return {"ok": false, "lines": ["Save field 'last_death.disciples' must be an Array."]}
-	if raw_ld.has("karma_earned") and not DataRegistry.is_json_int(raw_ld["karma_earned"]):
-		return {"ok": false, "lines": ["Save field 'last_death.karma_earned' must be an exact integer."]}
-	if raw_ld.has("natal_beast_id") and not (raw_ld["natal_beast_id"] is String):
-		return {"ok": false, "lines": ["Save field 'last_death.natal_beast_id' must be a String."]}
-	if raw_ld.has("estate_held") and not (raw_ld["estate_held"] is bool):
-		return {"ok": false, "lines": ["Save field 'last_death.estate_held' must be a bool."]}
-	if raw_ld.has("default_heir") and not (raw_ld["default_heir"] is String):
-		return {"ok": false, "lines": ["Save field 'last_death.default_heir' must be a String."]}
-
-	var parsed_co_duyen: Dictionary = {}
-	if data.has("co_duyen_used"):
-		var raw_cdu: Dictionary = data["co_duyen_used"]
-		for k in raw_cdu.keys():
-			var pk: Dictionary = SeasonBatch._parse_int64(k)
-			if not bool(pk.ok) or not DataRegistry.is_json_int(raw_cdu[k]):
-				return {"ok": false, "lines": ["Save field 'co_duyen_used' has invalid key or count."]}
-			parsed_co_duyen[int(pk.value)] = maxi(0, int(raw_cdu[k]))
-
-	# State-tuple invariants: (life_over, playthrough_status, playthrough_mode, player.alive, pending_perk_offer, pending_perk_context).
-	var next_life_over: bool = bool(data.get("life_over", false))
-	var player_alive: bool = bool(raw_player_rec.get("alive", true))
-	var next_mode: String = KarmicRules.MODE_ONE_LIFE
-	if data.has("playthrough_mode"):
-		if not (data["playthrough_mode"] is String):
-			return {"ok": false, "lines": ["Save field 'playthrough_mode' must be a String."]}
-		next_mode = str(data["playthrough_mode"])
-		if next_mode != KarmicRules.MODE_ONE_LIFE and next_mode != KarmicRules.MODE_CONTINUE:
-			return {"ok": false, "lines": ["Save has unrecognized playthrough_mode '%s'." % next_mode]}
-	var next_status: String = KarmicRules.STATUS_ENDED if next_life_over else KarmicRules.STATUS_ACTIVE
-	if data.has("playthrough_status"):
-		if not (data["playthrough_status"] is String):
-			return {"ok": false, "lines": ["Save field 'playthrough_status' must be a String."]}
-		next_status = str(data["playthrough_status"])
-		if next_status != KarmicRules.STATUS_ACTIVE and next_status != KarmicRules.STATUS_SUCCESSION and next_status != KarmicRules.STATUS_ENDED:
-			return {"ok": false, "lines": ["Save has unrecognized playthrough_status '%s'." % next_status]}
-	if next_status == KarmicRules.STATUS_ACTIVE:
-		if next_life_over or not player_alive:
-			return {"ok": false, "lines": ["Save has inconsistent active playthrough state (life_over=%s, alive=%s)." % [str(next_life_over), str(player_alive)]]}
-	elif next_status == KarmicRules.STATUS_SUCCESSION:
-		if not next_life_over or next_mode != KarmicRules.MODE_CONTINUE or player_alive:
-			return {"ok": false, "lines": ["Save has inconsistent succession playthrough state (mode=%s, life_over=%s, alive=%s)." % [next_mode, str(next_life_over), str(player_alive)]]}
-	elif next_status == KarmicRules.STATUS_ENDED:
-		if not next_life_over or player_alive:
-			return {"ok": false, "lines": ["Save has inconsistent ended playthrough state (life_over=%s, alive=%s)." % [str(next_life_over), str(player_alive)]]}
-
-	var next_perk_offer: Array = []
-	if data.has("pending_perk_offer"):
-		if not (data["pending_perk_offer"] is Array):
-			return {"ok": false, "lines": ["Save field 'pending_perk_offer' must be an Array."]}
-		var has_edges: bool = has_reg and gd.registry.has_file("character_edges")
-		for perk_v in (data["pending_perk_offer"] as Array):
-			if not (perk_v is String) or str(perk_v) == "":
-				return {"ok": false, "lines": ["Save field 'pending_perk_offer' contains an invalid perk id."]}
-			var perk_id: String = str(perk_v)
-			if has_edges and ProgressionEdges.perk(gd, perk_id).is_empty():
-				return {"ok": false, "lines": ["Save field 'pending_perk_offer' references unknown perk '%s'." % perk_id]}
-			next_perk_offer.append(perk_id)
-		if not next_perk_offer.is_empty() and (next_life_over or next_status != KarmicRules.STATUS_ACTIVE):
-			return {"ok": false, "lines": ["Save has non-empty 'pending_perk_offer' on a non-active playthrough."]}
-	var next_perk_context: String = ""
-	if data.has("pending_perk_context"):
-		if not (data["pending_perk_context"] is String):
-			return {"ok": false, "lines": ["Save field 'pending_perk_context' must be a String."]}
-		next_perk_context = str(data["pending_perk_context"])
-		if next_perk_context != "" and next_perk_context != "birth" and next_perk_context != "heir" and next_perk_context != "rebirth":
-			return {"ok": false, "lines": ["Save has unrecognized 'pending_perk_context' '%s'." % next_perk_context]}
-
-	# The Way (#39, ADR-0016 Decision 4): pre-mutation validation of additive pending_way_glimpse.
-	var next_way_glimpse: Dictionary = {}
-	if data.has("pending_way_glimpse"):
-		var raw_wg: Dictionary = data["pending_way_glimpse"] as Dictionary
-		if not raw_wg.is_empty():
-			if next_life_over or next_status != KarmicRules.STATUS_ACTIVE:
-				return {"ok": false, "lines": ["Save has non-empty 'pending_way_glimpse' on a non-active playthrough."]}
-			var wg_realm_v: Variant = raw_wg.get("realm", null)
-			if not DataRegistry.is_json_int(wg_realm_v) or int(wg_realm_v) < 0:
-				return {"ok": false, "lines": ["Save field 'pending_way_glimpse.realm' must be a non-negative integer."]}
-			var wg_offer_v: Variant = raw_wg.get("offer", null)
-			if not (wg_offer_v is Array) or (wg_offer_v as Array).is_empty():
-				return {"ok": false, "lines": ["Save field 'pending_way_glimpse.offer' must be a non-empty Array."]}
-			var has_dao_file: bool = has_reg and gd.registry.has_file(DaoWay.DATA_FILE)
-			var clean_wg_offer: Array = []
-			for w_item in wg_offer_v as Array:
-				if not (w_item is String) or (w_item as String).strip_edges() == "":
-					return {"ok": false, "lines": ["Save field 'pending_way_glimpse.offer' contains an invalid Way id."]}
-				var w_id: String = (w_item as String).strip_edges()
-				if has_dao_file and DaoWay.way(gd, w_id).is_empty():
-					return {"ok": false, "lines": ["Save field 'pending_way_glimpse.offer' references unknown Way '%s'." % w_id]}
-				clean_wg_offer.append(w_id)
-			var wg_src_v: Variant = raw_wg.get("source_event", "")
-			if not (wg_src_v is String):
-				return {"ok": false, "lines": ["Save field 'pending_way_glimpse.source_event' must be a String."]}
-			var wg_slot_s: String = ""
-			if raw_wg.has("slot_key"):
-				var wg_sk_v: Variant = raw_wg["slot_key"]
-				if not (wg_sk_v is String):
-					return {"ok": false, "lines": ["Save field 'pending_way_glimpse.slot_key' must be a String."]}
-				wg_slot_s = (wg_sk_v as String).strip_edges()
-				if wg_slot_s != "" and wg_slot_s != DaoWay.AVATAR_GLIMPSE_KEY and not (wg_slot_s.is_valid_int() and wg_slot_s.to_int() >= 0):
-					return {"ok": false, "lines": ["Save field 'pending_way_glimpse.slot_key' is invalid ('%s')." % wg_slot_s]}
-			next_way_glimpse = {
-				"realm": int(wg_realm_v),
-				"offer": clean_wg_offer,
-				"source_event": str(wg_src_v),
-			}
-			if wg_slot_s != "":
-				next_way_glimpse["slot_key"] = wg_slot_s
-
-	# MapKnowledge validation & decode pre-mutation (bounds against continent grid when loaded).
-	var loaded_knowledge: MapKnowledge = null
-	var kd: Dictionary = Dictionary(data.get("knowledge", {}))
-	if not kd.is_empty():
-		var max_w: int = MapKnowledge.DEFAULT_MAX_DIM
-		var max_h: int = MapKnowledge.DEFAULT_MAX_DIM
-		if has_reg and gd.registry.has_file(ContinentData.DATA_FILE):
-			var gsize: Variant = gd.file(ContinentData.DATA_FILE).get("grid", null)
-			if gsize is Array and (gsize as Array).size() >= 2:
-				max_w = maxi(1, int((gsize as Array)[0]))
-				max_h = maxi(1, int((gsize as Array)[1]))
-		var k_err: String = MapKnowledge.validate_dict(kd, max_w, max_h)
-		if k_err != "":
-			return {"ok": false, "lines": ["Save has invalid map knowledge: %s" % k_err]}
-		loaded_knowledge = MapKnowledge.from_dict(kd, max_w, max_h)
-		if loaded_knowledge == null:
-			return {"ok": false, "lines": ["Save has corrupt map knowledge bitset."]}
-
-	# SeasonBatch validation pre-mutation.
-	var pending_ratings_dict: Dictionary = Dictionary(data.get("rating_pending", {}))
-	if not pending_ratings_dict.is_empty():
-		var rp_err: String = SeasonBatch.validate_results(pending_ratings_dict)
-		if rp_err != "":
-			return {"ok": false, "lines": ["Save has invalid 'rating_pending': %s" % rp_err]}
-	var current_ratings_dict: Dictionary = Dictionary(data.get("rating_current", {}))
-	if not current_ratings_dict.is_empty():
-		var rc_err: String = SeasonBatch.validate_results(current_ratings_dict)
-		if rc_err != "":
-			return {"ok": false, "lines": ["Save has invalid 'rating_current': %s" % rc_err]}
-
-	# Build WorldDB pre-mutation; copy_tables = true by default so input mutations cannot alias live state,
-	# while disk-load paths owning freshly JSON-parsed input pass owns_dict = true to avoid peak RAM duplication (ADR-0011 D4).
-	var loaded_db: WorldDB = WorldDB.from_dict(raw_db, not owns_dict)
-	if not loaded_db.has_record("people", pid):
-		return {"ok": false, "lines": ["Save references missing player '%s'." % pid]}
-
-	# --- COMMIT POINT: all pre-mutation checks passed; apply state atomically ---
-	multi_end()
-	_finish_ratings(false)
-	_player_migrated = false
-	_player_migration_refund_pts = 0
-	_notices = []
-	_events = []
-	last_rating_batch = {}
-	last_tribulation = {}
-	tribulation_prep = {}
-	_bulk_left = -1
-	_bulk_share = 0
-	_bulk_rem = 0
-	_bulk_overshoot = false
-
-	seed_value = next_seed
-	# ADR-0011 Section 4 / deterministic-sim-core Rule 6: assign rng.seed strictly BEFORE signed int64 rng.state.
-	rng.seed = next_rng_seed
-	rng.state = next_rng_state
-	year = next_year
-	var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4)))
-	season = clampi(next_season_raw, 0, spy - 1)
-	if db != null and db != loaded_db:
-		_evict_db_caches(db.get_instance_id())
-	db = loaded_db
-
-	Ties.migrate(gd, db, year * spy + season)   # NPC Relationships: masters kept only in master_id
-	var load_warnings: Array = []
-	var tree_baseline: String = DaoDoTree.BASELINE
-	var tree_nodes_map: Dictionary = tree.nodes
-	for rec in db.all("people"):
-		var lc_v: Variant = rec.get("linh_can", null)
-		if lc_v is Dictionary:
-			var lc_d: Dictionary = lc_v
-			if not (lc_d.has("variants") and lc_d.has("rolled")):
-				rec["linh_can"] = LinhCan.migrate_record(lc_d, gd)
-		var is_beast: bool = bool(rec.get("is_beast", false))
-		var old_ladder: bool = not rec.has("level")
-		if old_ladder:
-			Ladder.migrate_record(rec, gd)
-		if not is_beast:
-			if not rec.has("techniques"):
-				CongPhap.migrate_record(rec, db, gd)
-			if old_ladder:
-				# The old map's ids mean nothing on the new map: the points come back unspent.
-				rec["tree_nodes"] = []
-				rec["tree_points"] = Ladder.points_total(gd, int(rec.level))
-				rec["tree_baseline"] = ""
-			if str(rec.get("tree_baseline", "")) != tree_baseline:
-				migrate_tree_record(rec)
-			var raw_tn: Variant = rec.get("tree_nodes", null)
-			if raw_tn is Array and not (raw_tn as Array).is_empty():
-				for n in raw_tn as Array:
-					if not tree_nodes_map.has(int(n)):
-						prune_removed_tree_nodes(rec)
-						break
-			var raw_ic: Variant = rec.get("insect_colonies", null)
-			if (raw_ic is Array and not (raw_ic as Array).is_empty()) or (not (raw_ic is Array) and bool(rec.get("is_player", false))):
-				BeastKeeper.migrate_companion_record(rec, gd)
-		else:
-			if str(rec.get("tree_baseline", "")) != tree_baseline:
-				rec["tree_baseline"] = tree_baseline
-			BeastKeeper.migrate_companion_record(rec, gd)
-		var nat_warn: String = _migrate_and_sanitize_natal_record(rec, spy)
-		if nat_warn != "":
-			load_warnings.append(nat_warn)
-	_wire()
-	_reallocate_migrated()
-	_migrate_and_sanitize_talismans(data, pid, load_warnings)
-	player = Character.from_dict(db.get_record("people", pid))
-	if ticker != null:
-		ticker.player = player
-	var migrated: bool = _player_migrated
-
-	life_over = next_life_over
-	pending_event = Dictionary(data.get("pending_event", {})).duplicate(true)
-	pending_meta = Dictionary(data.get("pending_meta", {})).duplicate(true)
-	pending_mercy = Dictionary(data.get("pending_mercy", {})).duplicate(true)
-	pending_perk_offer = next_perk_offer.duplicate(true)
-	pending_perk_context = next_perk_context
-	pending_way_glimpse = next_way_glimpse.duplicate(true)
-	cheated = bool(data.get("cheated", false)) or force_cheated
-	edge = bool(data.get("edge", true))
-	if not raw_player_rec.has("has_edge"):
-		player.has_edge = edge
-	season_time_used = clampf(float(data.get("season_time_used", player.season_time_used)), 0.0, 1.0)
-	player.season_time_used = season_time_used
-	co_duyen_used = parsed_co_duyen
-	epitaph_text = str(data.get("epitaph", ""))
-	playthrough_mode = next_mode
-	playthrough_id = str(data.get("playthrough_id", ""))
-	playthrough_status = next_status
-	karma = maxi(0, int(data.get("karma", 0)))
-	k_new_this_life = maxi(0, int(data.get("k_new_this_life", 0)))
-	var realm_max: int = maxi(0, gd.realms().size() - 1)
-	start_realm_this_life = clampi(int(data.get("start_realm_this_life", 0)), 0, realm_max)
-	is_heir_life = bool(data.get("is_heir_life", false))
-	continue_generation = maxi(1, int(data.get("continue_generation", 1)))
-	if data.has("fated_continue_generation"):
-		fated_continue_generation = maxi(0, int(data["fated_continue_generation"]))
-	else:
-		fated_continue_generation = continue_generation if player.birth_mode == "thien_dinh" else 0
-	heir_baselines = _normalize_heir_baselines(Dictionary(data.get("heir_baselines", {})))
-	death_reloaded = bool(data.get("death_reloaded", false))
-	past_ties = Array(data.get("past_ties", [])).duplicate(true)
-	recognition_used = clampi(int(data.get("recognition_used", 0)), 0, maxi(0, KarmicRules.recognition_max(gd)))
-	tribulation_enabled = bool(data.get("tribulation_enabled", TribulationRules.is_enabled(gd)))
-	pending_tribulation_reward = Dictionary(data.get("pending_tribulation_reward", {})).duplicate(true)
-	_last_death_player_id = str(raw_ld.get("player_id", ""))
-	_last_death_killer = str(raw_ld.get("killer", ""))
-	_last_death_disciples = Array(raw_ld.get("disciples", [])).duplicate(true)
-	_last_death_sect_id = str(raw_ld.get("sect_id", ""))
-	_last_death_region_id = str(raw_ld.get("region_id", ""))
-	_last_death_surname = str(raw_ld.get("surname", ""))
-	_last_death_karma_earned = maxi(0, int(raw_ld.get("karma_earned", 0)))
-	_last_death_natal_beast_id = str(raw_ld.get("natal_beast_id", ""))
-	_last_death_estate_held = bool(raw_ld.get("estate_held", false))
-	_last_death_default_heir = str(raw_ld.get("default_heir", ""))
-	if ticker != null:
-		ticker.past_ties = past_ties
-		if _last_death_player_id != "":
-			ticker.protected_person_ids[_last_death_player_id] = true
-
-	# Active-life-only post-character grandfathering (ADR-0011 Section 3 Rule 8).
-	if not life_over and player.alive:
-		if player.known_diagrams.is_empty():   # an older save: the character learns the starter diagram (2026-11-24)
-			_teach_starter_diagram()
-		var home_l: Dictionary = db.get_record("places", player.home_id)   # Cave Abode: an older save's home gets its record
-		if not home_l.get("qi", {}).is_empty():
-			if str(home_l.get("owner_id", "")) == player.id and not home_l.qi.has("abode"):
-				home_l.qi["abode"] = {"owner": player.id, "grade": 1, "unpaid": 0, "pending": 0, "state": "open", "order": [], "dormant": []}
-				home_l.qi.abode["grade"] = CaveAbode.grade_to_hold(gd, home_l.qi, player)   # grandfathered (user, 2026-11-21)
-			start_residence()
-			CaveAbode.reconcile(gd, home_l.qi, player)
-		var way_rec: Dictionary = DaoWay.reconcile_character(player, gd)
-		if int(way_rec.get("refunded_points", 0)) > 0:
-			load_warnings.append("The Way reconciled removed data: refunded %d point(s)." % int(way_rec.refunded_points))
-		sync_player()
-
-	# Restore EventEngine non-nesting busy guard so hooks cannot overwrite pending events on resume.
-	if event_engine != null:
-		event_engine.busy = not pending_event.is_empty() or not pending_mercy.is_empty()
-
-	# Rule 11 (AC-CK-21, ADR-0011 Section 5): loading a One Life pre-death save after a prior death of this
-	# playthrough_id (or with an empty playthrough_id) latches death_reloaded = true so one_life prestige is denied.
-	if not life_over and playthrough_mode == KarmicRules.MODE_ONE_LIFE:
-		if playthrough_id == "" or Achievements.should_mark_death_reloaded(playthrough_mode, playthrough_id, codex_store):
-			death_reloaded = true
-
-	knowledge = loaded_knowledge
-	ratings.normalise_loaded()
-	if not pending_ratings_dict.is_empty() and not life_over and ratings_on():
-		_rating_prev = SeasonBatch.from_results(ratings, pending_ratings_dict)   # rule 13: applies at the end of this season
-	if not life_over and ratings_on():
-		if not current_ratings_dict.is_empty():
-			_rating_batch = SeasonBatch.from_results(ratings, current_ratings_dict)
-		else:
-			_start_ratings()   # legacy save without rating_current: plan from saved state
-	var out: Array = ["Loaded %s — %s, %s." % [player.name, gd.realm_label(player.realm_index, player.stage), clock_label()]]
-	if migrated:
-		out.append("The Đạo Đồ was redrawn: your open Dao marks came back as %d unspent points. %s" % [player.tree_points, _start_line()])
-	_reset_utility_talisman_toggles()
-	_bump_state_revision()
-	var newly_earned: Array = _check_achievements()
-	return {"ok": true, "lines": out, "warnings": load_warnings, "newly_earned_achievements": newly_earned}
+	return _Persistence.load_dict(self, d, owns_dict)
 
 
 ## Additive idempotent SAVE_VERSION = 3 migration for legacy `nurtured_id` / `nurture_years` keys and
 ## orphaned `natal_item_id` sanitization (Artifact Refining Rule 9, AC-AR-13b, ADR-0011).
 ## Returns a warning string if an orphaned Natal Treasure reference was sanitized (zero heart_demon penalty).
 func _migrate_and_sanitize_natal_record(rec: Dictionary, spy: int) -> String:
-	if bool(rec.get("is_beast", false)):
-		return ""
-	var has_legacy: bool = rec.has("nurtured_id") or rec.has("nurture_years")
-	if not has_legacy:
-		var nid_v: Variant = rec.get("natal_item_id", null)
-		if nid_v is String and (nid_v as String) == "":
-			var ns_v: Variant = rec.get("natal_seasons", null)
-			var np_v: Variant = rec.get("natal_paused", null)
-			var nb_v: Variant = rec.get("natal_base_seasons", null)
-			var na_v: Variant = rec.get("natal_anchor_season", null)
-			if typeof(ns_v) in [TYPE_INT, TYPE_FLOAT] and int(ns_v) >= 0 and typeof(np_v) == TYPE_BOOL and typeof(nb_v) in [TYPE_INT, TYPE_FLOAT] and int(nb_v) == 0 and typeof(na_v) in [TYPE_INT, TYPE_FLOAT] and int(na_v) == -1:
-				rec["natal_seasons"] = int(ns_v)
-				rec["natal_base_seasons"] = 0
-				rec["natal_anchor_season"] = -1
-				return ""
-		elif nid_v == null and not rec.has("natal_seasons") and not rec.has("natal_paused"):
-			var nb_v2: Variant = rec.get("natal_base_seasons", null)
-			var na_v2: Variant = rec.get("natal_anchor_season", null)
-			if typeof(nb_v2) in [TYPE_INT, TYPE_FLOAT] and int(nb_v2) == 0 and typeof(na_v2) in [TYPE_INT, TYPE_FLOAT] and int(na_v2) == -1:
-				rec["natal_base_seasons"] = 0
-				rec["natal_anchor_season"] = -1
-				return ""
-	var has_canon: bool = rec.has("natal_item_id") or rec.has("natal_seasons") or rec.has("natal_paused")
-	if has_canon:
-		rec["natal_item_id"] = str(rec.get("natal_item_id", ""))
-		rec["natal_seasons"] = maxi(0, int(rec.get("natal_seasons", 0)))
-		rec["natal_paused"] = bool(rec.get("natal_paused", false))
-	elif has_legacy:
-		var leg_id: String = str(rec.get("nurtured_id", ""))
-		if leg_id != "":
-			rec["natal_item_id"] = leg_id
-			rec["natal_seasons"] = maxi(0, int(rec.get("nurture_years", 0)) * maxi(1, spy))
-			rec["natal_paused"] = false
-		else:
-			rec["natal_item_id"] = ""
-			rec["natal_seasons"] = 0
-			rec["natal_paused"] = false
-	rec["natal_base_seasons"] = maxi(0, int(rec.get("natal_base_seasons", 0)))
-	rec["natal_anchor_season"] = int(rec.get("natal_anchor_season", -1))
-	if has_legacy:
-		rec.erase("nurtured_id")
-		rec.erase("nurture_years")
-
-	var nid: String = str(rec.get("natal_item_id", ""))
-	if nid == "":
-		rec["natal_base_seasons"] = 0
-		rec["natal_anchor_season"] = -1
-		return ""
-	var pid: String = str(rec.get("id", ""))
-	var item: Dictionary = db.get_record("items", nid)
-	var eq: Array = Array(rec.get("equipped", []))
-	var valid: bool = (
-		not item.is_empty()
-		and not item.has("destroyed_year")
-		and str(item.get("owner_id", "")) == pid
-		and str(item.get("kind", "")) == "artifact"
-		and eq.has(nid)
-	)
-	if not valid:
-		rec["natal_item_id"] = ""
-		rec["natal_seasons"] = 0
-		rec["natal_paused"] = false
-		rec["natal_base_seasons"] = 0
-		rec["natal_anchor_season"] = -1
-		var warn: String = "Sanitized orphaned natal_item_id '%s' on person '%s' during save load (reset to unbound with +0 heart_demon)." % [nid, pid]
-		push_warning(warn)
-		return warn
-	return ""
+	return _Persistence.migrate_and_sanitize_natal_record(self, rec, spy)
 
 
 ## Additive idempotent SAVE_VERSION = 3 migration for legacy talisman stacks, missing talisman
 ## character fields, and load-time orphan sanitizer (Talismans #18 Rule 5d, AC-TL-18, ADR-0011).
 func _migrate_and_sanitize_talismans(data: Dictionary, pid: String, load_warnings: Array) -> void:
-	if db == null or gd == null:
-		return
-	var has_any_talisman: bool = false
-	var owners_with_reserved: Dictionary = {}
-	for it in db.all("items"):
-		if not has_any_talisman and str(it.get("kind", "")) == "talisman":
-			has_any_talisman = true
-		if bool(it.get("reserved", false)):
-			var oid: String = str(it.get("owner_id", ""))
-			if oid != "":
-				owners_with_reserved[oid] = true
-	if has_any_talisman:
-		Talismans.migrate_legacy_talisman_items(gd, db, items)
-	var top_stray_ink: int = maxi(0, int(data.get("reserved_ink", 0)))
-	for rec in db.all("people"):
-		if bool(rec.get("is_beast", false)):
-			continue
-		var rec_id: String = str(rec.get("id", ""))
-		var is_player_rec: bool = rec_id == pid
-		if is_player_rec:
-			if not rec.has("known_talisman_patterns") or not (rec["known_talisman_patterns"] is Array):
-				rec["known_talisman_patterns"] = []
-			rec["sealing_job"] = Character.normalize_sealing_job(rec.get("sealing_job", null))
-			rec["sealing_exhaustion_seasons"] = maxi(0, int(rec.get("sealing_exhaustion_seasons", 0)))
-		else:
-			if rec.has("sealing_job"):
-				var sj_v: Variant = rec["sealing_job"]
-				if sj_v != null:
-					rec["sealing_job"] = Character.normalize_sealing_job(sj_v)
-			if rec.has("sealing_exhaustion_seasons"):
-				rec["sealing_exhaustion_seasons"] = maxi(0, int(rec.get("sealing_exhaustion_seasons", 0)))
-		var extra_ink: int = top_stray_ink if is_player_rec else 0
-		if extra_ink > 0 or rec.has("reserved_ink") or rec.get("sealing_job", null) != null or owners_with_reserved.has(rec_id):
-			var san: Dictionary = Talismans.sanitize_orphaned_sealing(db, rec, extra_ink)
-			var w: String = str(san.get("warning", ""))
-			if w != "":
-				push_warning(w)
-				load_warnings.append(w)
-		elif rec_id != "" and not rec.has("sealing_job"):
-			rec["sealing_job"] = null
+	_Persistence.migrate_and_sanitize_talismans(self, data, pid, load_warnings)
 
 
 ## Rule 19: a people record from the generated map (no `tree_baseline`) is migrated once: every open node but the old
@@ -10768,30 +8256,7 @@ func _migrate_and_sanitize_talismans(data: Dictionary, pid: String, load_warning
 ## current baseline is left alone. Returns true if it migrated.
 ## Internal: a frontend never calls it (ADR-0006 decision 2).
 func migrate_tree_record(rec: Dictionary) -> bool:
-	if str(rec.get("tree_baseline", "")) == DaoDoTree.BASELINE:
-		return false
-	if rec.get("is_beast", false):
-		rec["tree_baseline"] = DaoDoTree.BASELINE
-		return false
-	var unique_nodes: Dictionary = {}
-	for n in Array(rec.get("tree_nodes", [])):
-		unique_nodes[int(n)] = true
-	var opened: int = maxi(0, unique_nodes.size() - 1)
-	rec["tree_points"] = int(rec.get("tree_points", 0)) + opened
-	for k in ["unsealed", "discovered", "fills", "tree_visibility", "open_unseals"]:
-		rec.erase(k)
-	# capabilities came from opened Dao marks of the old map: they go with them (the new map's notables grant them again)
-	rec["capabilities"] = []
-	var lc := LinhCan.from_dict(rec.get("linh_can", {}))
-	var sid: int = tree.npc_start(lc, gd)
-	rec["tree_nodes"] = [sid] if sid >= 0 else []
-	rec["tree_baseline"] = DaoDoTree.BASELINE
-	if bool(rec.get("is_player", false)):
-		_player_migrated = true
-		_player_migration_refund_pts = opened
-	elif opened > 0 or int(rec.get("tree_points", 0)) > 0:
-		rec["_tree_realloc"] = true
-	return true
+	return _Persistence.migrate_tree_record(self, rec)
 
 
 ## A layout edit on the v5 map (design/dao-do/layout/v5-layout-2026-11-20.json) may remove Dao marks; ids are never
@@ -10799,76 +8264,14 @@ func migrate_tree_record(rec: Dictionary) -> bool:
 ## removed one were re-linked, so the rest of the build stays connected. Returns how many it dropped.
 ## Internal: a frontend never calls it (ADR-0006 decision 2).
 func prune_removed_tree_nodes(rec: Dictionary) -> int:
-	if bool(rec.get("is_beast", false)):
-		return 0
-	var raw_nodes: Variant = rec.get("tree_nodes", null)
-	if not (raw_nodes is Array) or (raw_nodes as Array).is_empty():
-		return 0
-	var tree_nodes_map: Dictionary = tree.nodes
-	var any_missing: bool = false
-	for n in raw_nodes as Array:
-		if not tree_nodes_map.has(int(n)):
-			any_missing = true
-			break
-	if not any_missing:
-		return 0
-	var kept: Array = []
-	var seen_kept: Dictionary = {}
-	var seen_dropped: Dictionary = {}
-	var dropped := 0
-	for n in raw_nodes as Array:
-		var nid: int = int(n)
-		if tree_nodes_map.has(nid):
-			if not seen_kept.has(nid):
-				seen_kept[nid] = true
-				kept.append(nid)
-		else:
-			if not seen_dropped.has(nid):
-				seen_dropped[nid] = true
-				dropped += 1
-	if dropped > 0:
-		var has_start: bool = false
-		for nid in kept:
-			if str(tree.node(int(nid)).get("kind", "")) == "start" or tree.start_of.has(int(nid)):
-				has_start = true
-				break
-		var refund: int = dropped
-		if not has_start and rec.has("linh_can") and rec["linh_can"] is Dictionary:
-			var lc := LinhCan.from_dict(rec["linh_can"])
-			var sid: int = tree.npc_start(lc, gd)
-			if sid >= 0:
-				kept.push_front(sid)
-				refund = maxi(0, dropped - 1)
-		rec["tree_nodes"] = kept
-		rec["tree_points"] = int(rec.get("tree_points", 0)) + refund
-		var caps: Array = []
-		for nid in kept:
-			var cap_id: int = int(tree.node(int(nid)).get("cap", 0))
-			if cap_id > 0 and not caps.has(cap_id):
-				caps.append(cap_id)
-		rec["capabilities"] = caps
-	return dropped
+	return _Persistence.prune_removed_tree_nodes(self, rec)
 
 
 ## After a migration (rule 19), every migrated NPC spends its refunded points on the new map by rule 5, from a stream
 ## keyed on the game seed and its id (ADR-0002), so a reload gives the same trees. The player chooses for itself.
 func _reallocate_migrated() -> void:
-	for rec in db.all("people"):
-		if not rec.get("_tree_realloc", false):
-			continue
-		rec.erase("_tree_realloc")
-		var c := Character.from_dict(rec)
-		var r := RandomNumberGenerator.new()
-		r.seed = RngUtils.stable_hash("tree_migrate:%d:%s" % [seed_value, str(rec.get("id", ""))])
-		var focus: Array = gd.archetype(c.archetype).get("tree_focus", []).duplicate()
-		if focus.is_empty():
-			focus = [c.linh_can.strongest_element()]
-		builds.allocate(c, r, focus)
-		var c_dict: Dictionary = c.to_dict()
-		for k in ["tree_nodes", "tree_points", "capabilities", "linh_can"]:
-			rec[k] = c_dict[k]
-		rec["power"] = builds.power_of(c)
-		db.put("people", rec)
+	_Persistence.reallocate_migrated(self)
+
 
 
 # --- Helpers ------------------------------------------------------------------------
@@ -11086,617 +8489,6 @@ func _create_tribulation_reward_item(choice: Dictionary) -> Dictionary:
 	return {}
 
 
-func _snapshot_pre_death_ties() -> void:
-	past_ties = []
-	_last_death_disciples = []
-	if db == null or player == null:
-		return
-	var seen_pt := {}
-	var seen_disc := {}
-	for rec in db.ties_of(player.id):
-		var other: String = str(rec.b) if str(rec.a) == player.id else str(rec.a)
-		var orec: Dictionary = db.get_record("people", other)
-		if orec.is_empty() or not bool(orec.get("alive", false)) or bool(orec.get("is_beast", false)):
-			continue
-		var kinds: Array = []
-		var pin: Dictionary = rec.get("pin", {})
-		for pk in pin.keys():
-			if str(pk) == "su_do":
-				if str(pin.su_do) == player.id:
-					kinds.append("disciple")
-					if not seen_disc.has(other):
-						seen_disc[other] = true
-						_last_death_disciples.append(other)
-				else:
-					kinds.append("master")
-			else:
-				kinds.append(str(pk))
-		if not Dictionary(rec.get("feud", {})).is_empty():
-			kinds.append("feud")
-		var soft: Dictionary = rec.get("soft", {})
-		if not soft.is_empty() and str(soft.get("kind", "")) != "":
-			kinds.append(str(soft.kind))
-		if not Dictionary(rec.get("debt", {})).is_empty():
-			kinds.append("debt")
-		if not seen_pt.has(other):
-			seen_pt[other] = true
-			past_ties.append({"id": other, "name": str(orec.get("name", other)), "kinds": kinds})
-	for p in db.living():
-		if str(p.get("master_id", "")) == player.id and not bool(p.get("is_beast", false)):
-			var did: String = str(p.id)
-			if not seen_disc.has(did):
-				seen_disc[did] = true
-				_last_death_disciples.append(did)
-			if not seen_pt.has(did):
-				seen_pt[did] = true
-				past_ties.append({"id": did, "name": str(p.get("name", did)), "kinds": ["disciple"]})
-	for cid in db.children_of(player.id):
-		var cs: String = str(cid)
-		var crec: Dictionary = db.get_record("people", cs)
-		if not crec.is_empty() and bool(crec.get("alive", false)) and not seen_pt.has(cs):
-			seen_pt[cs] = true
-			past_ties.append({"id": cs, "name": str(crec.get("name", cs)), "kinds": ["child"]})
-
-
-func _resolve_player_estate_heir(p_rec: Dictionary, killer_id: String) -> String:
-	if killer_id != "":
-		return killer_id
-	var h: String = Inheritance.heir_of(db, gd, p_rec)
-	if h != "":
-		return h
-	var living_kids: Array = []
-	for cid in db.children_of(player.id):
-		var crec: Dictionary = db.get_record("people", str(cid))
-		if not crec.is_empty() and bool(crec.get("alive", false)):
-			living_kids.append(crec)
-	if not living_kids.is_empty():
-		living_kids.sort_custom(func(a, b): return int(a.get("realm_index", 0)) > int(b.get("realm_index", 0)))
-		return str(living_kids[0].id)
-	return ""
-
-
-func _settle_player_purse(estate_heir: String) -> void:
-	var amt: int = maxi(0, player.linh_thach)
-	if amt <= 0:
-		return
-	var has_econ: bool = db.count(WorldEconomy.TABLE) > 0
-	if estate_heir != "" and db.has_record("people", estate_heir) and bool(db.get_record("people", estate_heir).get("alive", false)):
-		if has_econ:
-			MoneyLedger.player_pay(db, player, "npc:%s" % estate_heir, amt, "inheritance")
-		else:
-			db.sync_purse(estate_heir)
-			var hr: Dictionary = db.get_record("people", estate_heir)
-			hr["linh_thach"] = int(hr.get("linh_thach", 0)) + amt
-			db.put("people", hr)
-			player.linh_thach = 0
-		return
-	if player.sect_id != "" and db.has_record("sects", player.sect_id):
-		if has_econ:
-			MoneyLedger.player_pay(db, player, "sect:%s" % player.sect_id, amt, "inheritance")
-		else:
-			var sr: Dictionary = db.get_record("sects", player.sect_id)
-			sr["treasury"] = int(sr.get("treasury", 0)) + amt
-			player.linh_thach = 0
-		return
-	if has_econ:
-		var lost_frac: float = float(gd.file(WorldEconomy.FILE).get("money", {}).get("lost_frac", 0.5))
-		var burned: int = int(roundf(float(amt) * lost_frac))
-		if burned > 0:
-			MoneyLedger.player_pay(db, player, "", burned, "heirless")
-		var left_amt: int = maxi(0, player.linh_thach)
-		var ms: String = MoneyLedger.market_sect_of(db, player.location_id)
-		if left_amt > 0 and ms != "":
-			MoneyLedger.player_pay(db, player, "stash:%s" % ms, left_amt, "heirless")
-		elif left_amt > 0:
-			MoneyLedger.player_pay(db, player, "", left_amt, "heirless")
-	else:
-		player.linh_thach = 0
-
-
-func _snapshot_and_clear_natal_beast(owner_id: String) -> String:
-	var natal_id: String = ""
-	if db == null or owner_id == "":
-		return ""
-	for bid in _collect_surviving_owned_beast_ids(owner_id):
-		var rec: Dictionary = db.get_record("people", str(bid))
-		if bool(rec.get("is_natal", false)):
-			if natal_id == "":
-				natal_id = str(bid)
-			db.sync_purse(str(bid))
-			rec["is_natal"] = false
-			db.put("people", rec)
-	return natal_id
-
-
-func _collect_surviving_owned_beast_ids(owner_id: String) -> Array:
-	var out: Array = []
-	var seen: Dictionary = {}
-	if db == null or owner_id == "":
-		return out
-	var cand_ids: Array = []
-	if player != null and player.id == owner_id:
-		for raw_id in player.beasts:
-			cand_ids.append(str(raw_id))
-	var orec: Dictionary = db.get_record("people", owner_id)
-	for raw_id in Array(orec.get("beasts", [])):
-		cand_ids.append(str(raw_id))
-	for p in db.living():
-		if bool(p.get("is_beast", false)) and str(p.get("owner_id", "")) == owner_id:
-			cand_ids.append(str(p.get("id", "")))
-	for bid in cand_ids:
-		if bid == "" or seen.has(bid):
-			continue
-		seen[bid] = true
-		var rec: Dictionary = db.get_record("people", bid)
-		if rec.is_empty() or not bool(rec.get("is_beast", false)) or not bool(rec.get("alive", false)):
-			continue
-		if str(rec.get("owner_id", "")) != owner_id:
-			continue
-		out.append(bid)
-	return out
-
-
-func _release_dead_player_companions(dead_id: String) -> void:
-	if db == null or dead_id == "":
-		return
-	var all_ids: Array = []
-	var seen: Dictionary = {}
-	if player != null and player.id == dead_id:
-		for raw_id in player.beasts:
-			var bid: String = str(raw_id)
-			if bid != "" and not seen.has(bid):
-				seen[bid] = true
-				all_ids.append(bid)
-	var dead_rec: Dictionary = db.get_record("people", dead_id)
-	for raw_id in Array(dead_rec.get("beasts", [])):
-		var bid: String = str(raw_id)
-		if bid != "" and not seen.has(bid):
-			seen[bid] = true
-			all_ids.append(bid)
-	for p in db.living():
-		if bool(p.get("is_beast", false)) and str(p.get("owner_id", "")) == dead_id:
-			var bid: String = str(p.get("id", ""))
-			if bid != "" and not seen.has(bid):
-				seen[bid] = true
-				all_ids.append(bid)
-	for bid in all_ids:
-		var rec: Dictionary = db.get_record("people", str(bid))
-		if rec.is_empty() or not bool(rec.get("is_beast", false)):
-			continue
-		if bool(rec.get("alive", false)):
-			if str(rec.get("owner_id", "")) == dead_id:
-				db.sync_purse(str(bid))
-				rec["owner_id"] = ""
-				rec["is_natal"] = false
-				rec["bond_years"] = 0.0
-				db.put("people", rec)
-		else:
-			# Never resurrect an already-dead beast; only clear stale ownership/natal flags if present.
-			if str(rec.get("owner_id", "")) == dead_id or bool(rec.get("is_natal", false)):
-				db.sync_purse(str(bid))
-				rec["owner_id"] = ""
-				rec["is_natal"] = false
-				db.put("people", rec)
-	if player != null and player.id == dead_id:
-		player.beasts = []
-		player.insect_colonies = []
-	if not dead_rec.is_empty():
-		db.sync_purse(dead_id)
-		dead_rec["beasts"] = []
-		dead_rec["insect_colonies"] = []
-		db.put("people", dead_rec)
-
-
-func _settle_held_estate_standard(dead_id: String) -> void:
-	if not _last_death_estate_held or db == null or dead_id == "":
-		return
-	var dead_rec: Dictionary = db.get_record("people", dead_id)
-	var estate_heir: String = _last_death_default_heir
-	if estate_heir != "":
-		var hr: Dictionary = db.get_record("people", estate_heir)
-		if hr.is_empty() or not bool(hr.get("alive", false)):
-			estate_heir = ""
-	if estate_heir == "" and not dead_rec.is_empty():
-		estate_heir = _resolve_player_estate_heir(dead_rec, _last_death_killer)
-	if player != null and player.id == dead_id:
-		_settle_player_purse(estate_heir)
-		var place_id: String = str(dead_rec.get("location_id", player.location_id))
-		db.items_on_death(dead_id, place_id, _last_death_killer, estate_heir)
-		player.equipped = []
-		player.equip_slots = {}
-	_last_death_estate_held = false
-
-
-func _settle_continue_heir_estate(dead_id: String, heir_id: String) -> void:
-	if db == null or dead_id == "" or heir_id == "":
-		return
-	var dead_rec: Dictionary = db.get_record("people", dead_id)
-	var heir_rec: Dictionary = db.get_record("people", heir_id)
-	if heir_rec.is_empty() or not bool(heir_rec.get("alive", false)):
-		_settle_held_estate_standard(dead_id)
-		return
-	var meta_cfg: Dictionary = KarmicRules.config(gd)
-	var tax_rate: float = clampf(float(meta_cfg.get("estate_tax_rate", 0.50)), 0.0, 1.0)
-	var cap_arr: Array = Array(meta_cfg.get("heir_purse_cap_by_realm", [200, 1200, 10000, 80000, 300000]))
-	var heirloom_max: int = maxi(0, int(meta_cfg.get("heir_heirloom_max", 3)))
-	var misc_cap: int = maxi(0, int(meta_cfg.get("heir_misc_item_cap", 5)))
-	var r_heir: int = int(heir_rec.get("realm_index", 0))
-	var cap_idx: int = clampi(r_heir, 0, maxi(0, cap_arr.size() - 1))
-	var heir_cap: int = int(cap_arr[cap_idx]) if not cap_arr.is_empty() else 0
-
-	# Formula D spirit stone purse transfer (Formula H conserving).
-	var purse_dead: int = maxi(0, player.linh_thach) if (player != null and player.id == dead_id) else maxi(0, int(dead_rec.get("linh_thach", 0)))
-	if purse_dead > 0:
-		var heir_purse: int = clampi(mini(int(floor(float(purse_dead) * (1.0 - tax_rate))), heir_cap), 0, purse_dead)
-		var has_econ: bool = db.count(WorldEconomy.TABLE) > 0
-		if heir_purse > 0:
-			if has_econ:
-				MoneyLedger.player_pay(db, player, "npc:%s" % heir_id, heir_purse, "inheritance")
-			else:
-				db.sync_purse(heir_id)
-				heir_rec = db.get_record("people", heir_id)
-				heir_rec["linh_thach"] = int(heir_rec.get("linh_thach", 0)) + heir_purse
-				db.put("people", heir_rec)
-				if player != null and player.id == dead_id:
-					player.linh_thach = maxi(0, player.linh_thach - heir_purse)
-		# Route purse_remainder = purse_dead - heir_purse via Living World Tick Formula F (sect treasury / W_dead).
-		if player != null and player.id == dead_id and player.linh_thach > 0:
-			_settle_player_purse("")
-
-	# Formula D unbound item transfer: up to heir_heirloom_max signature/equipped + heir_misc_item_cap non-breakthrough misc.
-	var dead_equipped: Array = player.equipped.duplicate() if (player != null and player.id == dead_id) else Array(dead_rec.get("equipped", [])).duplicate()
-	var bt_herbs: Array = Market.breakthrough_main_herbs(gd)
-	var heirloom_cands: Array = []
-	var misc_cands: Array = []
-	for raw_it in db.items_of(dead_id):
-		var it: Dictionary = raw_it
-		if bool(it.get("bound", false)):
-			continue
-		var kind: String = str(it.get("kind", ""))
-		if _is_breakthrough_pill(it) or _is_breakthrough_talisman(it):
-			continue
-		if kind == "herb" and bt_herbs.has(str(it.get("template", ""))):
-			continue
-		if (kind == "cong_phap" or kind == "manual") and int(it.get("tier", 0)) > r_heir + 1:
-			continue
-		var iid: String = str(it.get("id", ""))
-		var is_eq: bool = dead_equipped.has(iid)
-		var is_named: bool = kind == "artifact" and (str(it.get("named", it.get("named_id", ""))) != "" or bool(it.get("unique", false)))
-		var is_pb: bool = kind == "phu_bao" or bool(it.get("is_phu_bao", false)) or Array(it.get("tags", [])).has("phu_bao")
-		var entry := {
-			"id": iid,
-			"is_named": is_named,
-			"is_pb": is_pb,
-			"is_eq": is_eq,
-			"tier": int(it.get("tier", 0)),
-			"rarity": ItemRarity.of(gd, it),
-			"value": items.value_of(it) if items != null else int(it.get("value", 0)),
-		}
-		if is_eq or is_named or is_pb:
-			heirloom_cands.append(entry)
-		else:
-			misc_cands.append(entry)
-
-	heirloom_cands.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		if bool(a.is_named) != bool(b.is_named):
-			return bool(a.is_named)
-		if bool(a.is_pb) != bool(b.is_pb):
-			return bool(a.is_pb)
-		if bool(a.is_eq) != bool(b.is_eq):
-			return bool(a.is_eq)
-		if int(a.tier) != int(b.tier):
-			return int(a.tier) > int(b.tier)
-		if int(a.rarity) != int(b.rarity):
-			return int(a.rarity) > int(b.rarity)
-		return str(a.id) < str(b.id))
-	for i in mini(heirloom_max, heirloom_cands.size()):
-		db.give_item(str(heirloom_cands[i].id), heir_id)
-
-	misc_cands.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		if int(a.rarity) != int(b.rarity):
-			return int(a.rarity) > int(b.rarity)
-		if int(a.value) != int(b.value):
-			return int(a.value) > int(b.value)
-		return str(a.id) < str(b.id))
-	for i in mini(misc_cap, misc_cands.size()):
-		db.give_item(str(misc_cands[i].id), heir_id)
-
-	# All remaining items on dead_id (bound, excluded breakthrough pills/herbs, over-cap) become Lost at death place.
-	var place_id: String = str(dead_rec.get("location_id", player.location_id if player != null else ""))
-	db.items_on_death(dead_id, place_id, "", "")
-	if player != null and player.id == dead_id:
-		player.equipped = []
-		player.equip_slots = {}
-
-
-func _is_breakthrough_pill(it: Dictionary) -> bool:
-	if str(it.get("kind", "")) != "pill":
-		return false
-	if str(Dictionary(it.get("effect", {})).get("type", "")) == "breakthrough":
-		return true
-	var tpl: String = str(it.get("template", ""))
-	if tpl != "" and gd != null:
-		var rdef: Dictionary = gd.recipe(tpl)
-		if str(Dictionary(rdef.get("effect", {})).get("type", "")) == "breakthrough":
-			return true
-	return false
-
-
-func _is_breakthrough_talisman(it: Dictionary) -> bool:
-	if str(it.get("kind", "")) != "talisman":
-		return false
-	var tpl: String = str(it.get("template", ""))
-	if tpl == "" or gd == null:
-		return false
-	return str(Talismans.def_of(gd, tpl).get("use", "")) == "breakthrough"
-
-
-func _inherit_held_companions_to_heir(
-	held_beast_ids: Array,
-	dead_colonies: Array,
-	held_natal_beast_id: String
-) -> void:
-	if db == null or player == null or beasts == null:
-		return
-	var max_realm: int = maxi(0, gd.realms().size() - 1)
-	var max_inherit_realm: int = mini(max_realm, player.realm_index + 1)
-	var heir_sheet: StatSheet = sheet()
-
-	# Clean any dead/stale IDs from the heir's pre-existing beast list before counting free slots.
-	var clean_existing: Array = []
-	for raw_id in player.beasts:
-		var bid: String = str(raw_id)
-		var rec: Dictionary = db.get_record("people", bid)
-		if not rec.is_empty() and bool(rec.get("alive", false)) and str(rec.get("owner_id", "")) == player.id:
-			if not clean_existing.has(bid):
-				clean_existing.append(bid)
-	player.beasts = clean_existing
-
-	var beast_cap: int = beasts.beast_slots_total(player, heir_sheet, tree)
-	var free_beast_slots: int = maxi(0, beast_cap - player.beasts.size())
-	var heir_loy: int = int(gd.file("creatures_linh_thu").get("loyalty", {}).get("heir_start", 60))
-
-	var eligible_beasts: Array = []
-	var release_beasts: Array = []
-	for raw_bid in held_beast_ids:
-		var bid: String = str(raw_bid)
-		var rec: Dictionary = db.get_record("people", bid)
-		if rec.is_empty() or not bool(rec.get("alive", false)) or not bool(rec.get("is_beast", false)):
-			continue
-		if int(rec.get("realm_index", 0)) <= max_inherit_realm:
-			eligible_beasts.append(rec)
-		else:
-			release_beasts.append(rec)
-
-	# Deterministic sort: (was_natal desc, realm_index desc, stage desc, bond_years desc, id asc).
-	eligible_beasts.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		var na: bool = (held_natal_beast_id != "" and str(a.get("id", "")) == held_natal_beast_id)
-		var nb: bool = (held_natal_beast_id != "" and str(b.get("id", "")) == held_natal_beast_id)
-		if na != nb:
-			return na
-		var ra: int = int(a.get("realm_index", 0))
-		var rb: int = int(b.get("realm_index", 0))
-		if ra != rb:
-			return ra > rb
-		var sa: int = int(a.get("stage", 0))
-		var sb: int = int(b.get("stage", 0))
-		if sa != sb:
-			return sa > sb
-		var ba: float = float(a.get("bond_years", 0.0))
-		var bb: float = float(b.get("bond_years", 0.0))
-		if not is_equal_approx(ba, bb):
-			return ba > bb
-		return str(a.get("id", "")) < str(b.get("id", "")))
-
-	var take_n: int = mini(free_beast_slots, eligible_beasts.size())
-	for i in eligible_beasts.size():
-		var rec: Dictionary = eligible_beasts[i]
-		var bid: String = str(rec.get("id", ""))
-		if i < take_n:
-			db.sync_purse(bid)
-			rec["owner_id"] = player.id
-			rec["is_natal"] = false
-			rec["bond_years"] = 0.0
-			rec["loyalty"] = heir_loy
-			rec["active_in_combat"] = true
-			rec["location_id"] = player.location_id
-			db.put("people", rec)
-			if not player.beasts.has(bid):
-				player.beasts.append(bid)
-		else:
-			release_beasts.append(rec)
-
-	for rec in release_beasts:
-		var bid: String = str(rec.get("id", ""))
-		db.sync_purse(bid)
-		rec["owner_id"] = ""
-		rec["is_natal"] = false
-		rec["bond_years"] = 0.0
-		db.put("people", rec)
-
-	# Spirit Insect colonies transfer: eligible (tier <= max_inherit_realm) first in "maintain",
-	# then higher-tier heirloom colonies locked in "dormant" (heirloom_locked = true, deploy_count = 0,
-	# dormant_seasons = 0), skipping any duplicate species_id already owned by the heir.
-	if colonies != null and not dead_colonies.is_empty():
-		var col_cap: int = colonies.colony_slots_total(player)
-		var owned_species: Dictionary = {}
-		var owned_ids: Dictionary = {}
-		for raw_existing in player.insect_colonies:
-			if raw_existing is Dictionary:
-				var ed: Dictionary = raw_existing as Dictionary
-				owned_species[str(ed.get("species_id", ""))] = true
-				owned_ids[str(ed.get("id", ""))] = true
-
-		var eligible_cols: Array = []
-		var heirloom_cols: Array = []
-		for raw_col in dead_colonies:
-			if not (raw_col is Dictionary):
-				continue
-			var cd: Dictionary = Character.normalize_insect_colony(raw_col as Dictionary)
-			var sp_id: String = str(cd.get("species_id", ""))
-			if sp_id == "" or owned_species.has(sp_id):
-				continue
-			if int(cd.get("tier", 0)) <= max_inherit_realm:
-				eligible_cols.append(cd)
-			else:
-				heirloom_cols.append(cd)
-
-		for cd in eligible_cols:
-			if player.insect_colonies.size() >= col_cap:
-				break
-			var sp_id: String = str(cd.get("species_id", ""))
-			if owned_species.has(sp_id):
-				continue
-			var cid: String = str(cd.get("id", ""))
-			if cid == "" or owned_ids.has(cid):
-				var suffix: int = 2
-				var base_cid: String = cid if cid != "" else ("col_%s" % sp_id)
-				while owned_ids.has("%s_h%d" % [base_cid, suffix]):
-					suffix += 1
-				cid = "%s_h%d" % [base_cid, suffix]
-				cd["id"] = cid
-			cd["mode"] = "maintain"
-			cd["heirloom_locked"] = false
-			cd["dormant_seasons"] = 0
-			cd["prepaid_feed_lt"] = 0
-			cd["deploy_count"] = clampi(int(cd.get("deploy_count", cd.get("count", 1))), 0, maxi(1, int(cd.get("count", 1))))
-			player.insect_colonies.append(cd)
-			owned_species[sp_id] = true
-			owned_ids[cid] = true
-
-		for cd in heirloom_cols:
-			if player.insect_colonies.size() >= col_cap:
-				break
-			var sp_id: String = str(cd.get("species_id", ""))
-			if owned_species.has(sp_id):
-				continue
-			var cid: String = str(cd.get("id", ""))
-			if cid == "" or owned_ids.has(cid):
-				var suffix: int = 2
-				var base_cid: String = cid if cid != "" else ("col_%s" % sp_id)
-				while owned_ids.has("%s_h%d" % [base_cid, suffix]):
-					suffix += 1
-				cid = "%s_h%d" % [base_cid, suffix]
-				cd["id"] = cid
-			cd["mode"] = "dormant"
-			cd["heirloom_locked"] = true
-			cd["deploy_count"] = 0
-			cd["dormant_seasons"] = 0
-			cd["prepaid_feed_lt"] = 0
-			player.insect_colonies.append(cd)
-			owned_species[sp_id] = true
-			owned_ids[cid] = true
-
-	# Combined heir roster guard across pre-existing + inherited companions (Rule 5 max-1 active +1 beast + Cap #17).
-	BeastKeeper.enforce_combined_roster_guard(player, gd, db)
-
-
-func _record_prior_player(pid: String) -> void:
-	if pid == "" or db == null:
-		return
-	if ticker != null:
-		ticker.protected_person_ids[pid] = true
-	var w_meta: Dictionary = db.get_record("world", "w_meta")
-	if not w_meta.is_empty():
-		var ids_v: Variant = w_meta.get("prior_player_ids", null)
-		var ids: Array = ids_v as Array if ids_v is Array else []
-		if not ids.has(pid):
-			ids.append(pid)
-			w_meta["prior_player_ids"] = ids
-
-
-func _advance_world_only(seasons_n: int, on_mid_gap: Callable = Callable()) -> Array:
-	var spy: int = maxi(1, int(gd.cultivation_rules().seasons_per_year))
-	var news: Array = []
-	var mid: int = int(seasons_n / 2)
-	if ticker != null:
-		ticker.past_ties = past_ties
-	for i in maxi(0, seasons_n):
-		season += 1
-		if season >= spy:
-			season = 0
-			year += 1
-		news.append_array(ticker.tick(rng, year, season))
-		if i == mid and on_mid_gap.is_valid():
-			on_mid_gap.call()
-	return news
-
-
-func _is_clan_lineage_alive() -> bool:
-	if _last_death_region_id == "" or db == null:
-		return false
-	if not db.has_record("regions", _last_death_region_id):
-		return false
-	for p in db.living():
-		if bool(p.get("is_beast", false)) or bool(p.get("is_player", false)):
-			continue
-		var pl: Dictionary = db.get_record("places", str(p.get("location_id", "")))
-		if str(pl.get("region_id", "")) == _last_death_region_id:
-			if _last_death_surname == "" or Families.surname_of(gd, str(p.get("name", ""))) == _last_death_surname:
-				return true
-	return false
-
-
-func _place_reborn_in_sect(sect_id: String) -> void:
-	var srec: Dictionary = db.get_record("sects", sect_id)
-	if srec.is_empty():
-		_place_player()
-		return
-	var hq: Dictionary = db.get_record("places", str(srec.get("hq_place_id", "")))
-	if hq.is_empty():
-		_place_player()
-		return
-	player.origin = "tong_mon"
-	player.sect_id = str(srec.id)
-	player.sect_rank = str(gd.session().sect.join_rank)
-	player.ever_joined_sect = true
-	srec.members.append(player.id)
-	sect_members.record(str(srec.id), player.id)
-	player.home_id = str(hq.id)
-	player.location_id = str(hq.id)
-	start_residence()
-	_grant_starting_kit(hq)
-	_log("player_born", {"a": player.id, "place": str(hq.id)})
-	_log("player_joined_sect", {"a": player.id, "s1": player.sect_id})
-
-
-func _place_reborn_in_region(region_id: String, with_clan: bool) -> void:
-	var types: Array = gd.session().home_place_types
-	var reg_places: Array = db.find("places", func(p): return str(p.get("region_id", "")) == region_id and types.has(p.get("type", "")))
-	if reg_places.is_empty():
-		reg_places = db.find("places", func(p): return str(p.get("region_id", "")) == region_id)
-	var home: Dictionary = RngUtils.pick(rng, reg_places) if not reg_places.is_empty() else RngUtils.pick(rng, db.all("places"))
-	player.home_id = str(home.id)
-	player.location_id = str(home.id)
-	start_residence()
-	if with_clan:
-		_clan_family(home)
-	_grant_starting_kit(home)
-	_log("player_born", {"a": player.id, "place": str(home.id)})
-
-
-func _grant_starting_kit(home: Dictionary) -> void:
-	var o: Dictionary = gd.origin(player.origin)
-	var cp: Dictionary = items.cong_phap(rng, maxi(0, gd.cong_phap_tier_rank(str(o.get("cong_phap_tier", "hoang")))), [_starting_element()])
-	cp["owner_id"] = player.id
-	db.add("items", cp)
-	CongPhap.learn(player, cp)
-	player.main_tech = str(cp.tech_id)
-	var province: Array = db.find("places", func(p): return bool(p.get("market", false)) and p.get("region_id", "") == home.get("region_id", ""))
-	if province.is_empty():
-		province = db.find("places", func(p): return bool(p.get("market", false)))
-	if not province.is_empty():
-		market.stock_guaranteed(province[0].id)
-	var plot: int = 0
-	for h in o.get("starting_herbs", []):
-		for _k in int(h.qty):
-			var herb: Dictionary = items.herb(str(h.herb), float(h.age))
-			herb["owner_id"] = player.id
-			herb["plot"] = plot
-			plot += 1
-			db.add("items", herb)
-
-
 # --- Achievements & Durable Milestones (#32, ADR-0006 / ADR-0011 / ADR-0014) ------
 
 ## Records a durable player-only milestone flag on [member player] (immune to S11 event pruning).
@@ -11785,8 +8577,9 @@ func _capture_heir_baselines() -> Dictionary:
 			if str(tree.node(nid).get("kind", "")) == "keystone":
 				ks_count += 1
 	var vd_rank: int = 0
-	if ratings != null and ratings_on() and db != null and RatingService.TOP_REALMS.has(player.realm_index):
-		var rows: Array = ratings.ranking(RatingService.TOP_REALMS, player.id)
+	var top_r: Array = RatingService.top_realms(gd)
+	if ratings != null and ratings_on() and db != null and top_r.has(player.realm_index):
+		var rows: Array = ratings.ranking(top_r, player.id)
 		for ri in rows.size():
 			if rows[ri] is Dictionary and str((rows[ri] as Dictionary).get("id", "")) == player.id:
 				vd_rank = ri + 1
@@ -11812,22 +8605,8 @@ func _capture_heir_baselines() -> Dictionary:
 
 ## Deep-copies and normalizes flat [member heir_baselines] so JSON float-widening never breaks round-trips.
 static func _normalize_heir_baselines(raw: Dictionary) -> Dictionary:
-	var out: Dictionary = {}
-	for k in raw.keys():
-		var ks: String = str(k)
-		if ks == "":
-			continue
-		var v: Variant = raw[k]
-		if not (v is int or v is float):
-			continue
-		var fv: float = float(v)
-		if is_nan(fv) or is_inf(fv):
-			continue
-		if ks == "age":
-			out[ks] = maxf(0.0, fv)
-		else:
-			out[ks] = maxi(0, int(roundf(fv)))
-	return out
+	return _Persistence.normalize_heir_baselines(raw)
+
 
 
 ## Canonical #47 Cave Abode grade for [param c] (both `"open"` and `"claimed"` abodes; 0 for rented/sect residences).

@@ -260,6 +260,7 @@ static func _compose_native(dust: float, pool: Dictionary, own: Dictionary, impo
 	return {"pool": out, "shelved": float(res.shelved), "total": float(res.total), "ex": ex}
 
 
+## Updates a class pool dictionary after production, trade flows, and dust clearing, returning `{pool, shelved, total, ex}`.
 static func compose(cfg: Dictionary, pool: Dictionary, own: Dictionary, imports: Dictionary, sold: Dictionary,
 		bought: Dictionary, draw: float, exports: float, v: Dictionary, need_ex: bool = true,
 		cached_keys: Variant = null) -> Dictionary:
@@ -524,13 +525,13 @@ static func compose(cfg: Dictionary, pool: Dictionary, own: Dictionary, imports:
 	return {"pool": out, "shelved": stock_sh, "total": stock_tot, "ex": ex}
 
 
-## Formula D: each good's scarcity factor in a class pool [param pool] {good: X'} against the world shares
-## [param wsh] {good: share of the world's class pool}, normalised so the shelved goods' share-weighted mean is 1.
-## [param v] {good: V_g}. Returns {good: sf}; a good absent here (and nothing to normalise against) takes the raw limit.
 static var _sc_rv := PackedFloat64Array()
 static var _sc_pos := PackedByteArray()
 
 
+## Formula D: each good's scarcity factor in a class pool [param pool] {good: X'} against the world shares
+## [param wsh] {good: share of the world's class pool}, normalised so the shelved goods' share-weighted mean is 1.
+## [param v] {good: V_g}. Returns {good: sf}; a good absent here (and nothing to normalise against) takes the raw limit.
 static func scarcity(cfg: Dictionary, pool: Dictionary, wsh: Dictionary, v: Dictionary, total_opt: float = -1.0, stock_sh_opt: float = -1.0) -> Dictionary:
 	var gcfg: Dictionary = cfg.goods
 	var sigma: float = float(gcfg.sigma)

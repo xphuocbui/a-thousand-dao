@@ -54,6 +54,20 @@
   "elevate_fuel_mult": 2.5,
   "natal_k": 5.0,
   "natal_break_heart_demon": 8,
+  "master_kim_purity": 30.0,
+  "master_hoa_purity": 20.0,
+  "master_comprehension": 40.0,
+  "f4_element_affixes": {
+    "kim": ["liet", "thiet_bich"],
+    "hoa": ["liet", "linh"],
+    "thuy": ["kien", "linh", "tinh_tam"],
+    "moc": ["ho_than", "tu_khi", "duong_sinh"],
+    "tho": ["kien", "thiet_bich", "ho_than"]
+  },
+  "f4_kind_affixes": {
+    "beast": ["ho_than", "liet", "kien"],
+    "special": ["linh", "tu_khi", "phuc_duyen"]
+  },
   "op_xp_mult": {
     "custom": 1.0,
     "named": 1.5,

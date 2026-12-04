@@ -60,7 +60,7 @@ static func heir_of(db: WorldDB, gd: GameData, dead: Dictionary, living_list: Va
 		return str(best_disc.id)
 	var mid: String = str(dead.get("master_id", ""))
 	if mid != "":
-		var master: Dictionary = db.get_record("people", mid)
+		var master: Dictionary = db.peek_record("people", mid)
 		if not master.is_empty() and bool(master.get("alive", false)):
 			return str(master.id)
 	return sect_successor(db, gd, dead, living_list, inh_idx)
@@ -150,15 +150,6 @@ static func _stronger_than(a: Dictionary, b: Dictionary) -> bool:
 	if sa != sb:
 		return sa > sb
 	return _num(a.id) < _num(b.id)
-
-
-## The highest realm, then stage, then the earlier record id.
-static func _strongest(people: Array) -> Dictionary:
-	var best: Dictionary = {}
-	for p in people:
-		if best.is_empty() or _stronger_than(p, best):
-			best = p
-	return best
 
 
 ## A record id's number ("p123" -> 123), so ties go to the earlier record.

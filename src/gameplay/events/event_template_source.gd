@@ -189,11 +189,11 @@ func _season_sect_members(sect_id: String) -> Array:
 	var hit_l: Variant = _season_sect_lazy.get(sect_id)
 	if hit_l is Array:
 		return hit_l as Array
-	if _db != null and _db._inh_on and not _season_ord_map.is_empty():
+	if _db != null and _db.is_inheritance_index_ready() and not _season_ord_map.is_empty():
 		var raw: Array = []
 		var packed := PackedInt64Array()
 		var ord_m: Dictionary = _season_ord_map
-		var bucket_v: Variant = _db._inh_by_sect.get(sect_id)
+		var bucket_v: Variant = _db.inheritance_by_sect_view().get(sect_id)
 		if bucket_v is Array:
 			var barr: Array = bucket_v as Array
 			var bn: int = barr.size()
@@ -220,7 +220,7 @@ func _season_sect_members(sect_id: String) -> Array:
 				packed.resize(cnt)
 		var pl_id: String = _db.player_id()
 		if pl_id != "":
-			var pl: Dictionary = _db.get_record("people", pl_id)
+			var pl: Dictionary = _db.peek_record("people", pl_id)
 			if not pl.is_empty() and pl.get("alive", false) and not pl.get("is_beast", false) and pl.get("sect_id") == sect_id:
 				var ov_p: Variant = ord_m.get(pl_id)
 				var oi_p: int
@@ -264,7 +264,7 @@ func note_season_event_people(person_ids: Array) -> void:
 		var pid: String = str(raw_pid)
 		if pid == "":
 			continue
-		var prec: Dictionary = _db.get_record("people", pid)
+		var prec: Dictionary = _db.peek_record("people", pid)
 		if prec.is_empty() or not bool(prec.get("alive", false)) or bool(prec.get("is_beast", false)):
 			continue
 		if _season_known.find(prec) >= 0:
@@ -313,7 +313,7 @@ func _ensure_season_known() -> void:
 		return
 	_season_known = []
 	if _db != null:
-		if not _season_ord_map.is_empty() and _db._living_ok:
+		if not _season_ord_map.is_empty() and _db.is_living_index_ready():
 			_sync_known_event_cache()
 			if _season_met_att_recs.is_empty():
 				_season_known = _kn_ev_recs
@@ -345,13 +345,13 @@ func _ensure_season_known() -> void:
 
 func _sync_known_event_cache() -> void:
 	var db_id: int = _db.get_instance_id()
-	var ev_tbl: Dictionary = _db._tables["events"]
+	var ev_tbl: Dictionary = _db.table_view("events")
 	var cur_ev_total: int = ev_tbl.size()
-	var cur_next_id: int = int(_db._next_id.get("events", 0))
+	var cur_next_id: int = _db.next_id_of("events")
 	var cur_diff: int = cur_next_id - cur_ev_total
-	var ev_idx: Dictionary = _db._event_index
+	var ev_idx: Dictionary = _db.event_index_view()
 	var cur_idx_size: int = ev_idx.size()
-	var living_d: Dictionary = _db._living
+	var living_d: Dictionary = _db.living_table_view()
 	if _kn_cache_db_id != db_id or not is_same(_kn_cache_ev_tbl_ref, ev_tbl) \
 			or cur_diff != _kn_cache_ev_diff or cur_idx_size < _kn_cache_ev_idx_size \
 			or cur_idx_size <= 128 or _kn_cache_ev_idx_size < 0:
@@ -818,7 +818,7 @@ func eligible_weight_npc(t: Dictionary, env: Dictionary, npc_rec: Dictionary) ->
 ## When [param read_only] is true, reuses live WorldDB records without [code]duplicate()[/code].
 func env_from_ctx(ctx: Dictionary, other: Dictionary = {}, story: Dictionary = {}, read_only: bool = false) -> Dictionary:
 	var pid: String = str(Dictionary(ctx.get("player", {})).get("id", ""))
-	var root_rec: Dictionary = _db.get_record("people", pid) if (_db != null and pid != "") else {}
+	var root_rec: Dictionary = _db.peek_record("people", pid) if (_db != null and pid != "") else {}
 	var root_merged: Dictionary
 	if read_only and not root_rec.is_empty():
 		root_merged = root_rec
@@ -1614,7 +1614,7 @@ func _bind_npc(spec: Dictionary, ctx: Dictionary, rng: RandomNumberGenerator, bo
 		"bound":
 			if bound_npc_id == "":
 				return "!"
-			var brec: Dictionary = _db.get_record("people", bound_npc_id)
+			var brec: Dictionary = _db.peek_record("people", bound_npc_id)
 			if brec.is_empty() or not bool(brec.get("alive", false)) or str(brec.get("id", "")) == root_id:
 				return "!"
 			return bound_npc_id
@@ -1715,6 +1715,7 @@ func _bind_npc(spec: Dictionary, ctx: Dictionary, rng: RandomNumberGenerator, bo
 			var pick_pt: Dictionary = RngUtils.pick(rng, pt_cands)
 			if place_id != "":
 				pick_pt["location_id"] = place_id
+				_db.mark_s2_dirty(str(pick_pt.id))
 				_db.mark_hook_dirty(str(pick_pt.id))
 			return str(pick_pt.id)
 		"cast_key":
@@ -1757,7 +1758,7 @@ func _living_past_ties(ctx: Dictionary) -> Array:
 		var pid: String = str(entry.get("id", "")) if entry is Dictionary else str(entry)
 		if pid == "" or seen.has(pid):
 			continue
-		var prec: Dictionary = _db.get_record("people", pid)
+		var prec: Dictionary = _db.peek_record("people", pid)
 		if not prec.is_empty() and bool(prec.get("alive", false)) and not bool(prec.get("is_player", false)) and not bool(prec.get("is_beast", false)):
 			seen[pid] = true
 			out.append(prec)

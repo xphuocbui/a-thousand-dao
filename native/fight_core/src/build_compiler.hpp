@@ -159,8 +159,8 @@ struct LibSetEntry {
 
 struct LibraryData {
 	// combat_library.constants
-	double typical_ws[5] = { 30.8, 37.9, 47.9, 62.5, 84.1 };
-	double typical_block[5] = { 15.0, 15.7, 16.4, 17.7, 19.2 };
+	std::vector<double> typical_ws = { 30.8, 37.9, 47.9, 62.5, 84.1 };
+	std::vector<double> typical_block = { 15.0, 15.7, 16.4, 17.7, 19.2 };
 	double w_ref = 2.587;
 	double drain_44 = 0.2;
 	double common_ward = 342.5;
@@ -169,8 +169,8 @@ struct LibraryData {
 	double defence_layer_caps[4] = { 300.0, 250.0, 150.0, 100.0 };
 	double crit_chance_cap = 0.5;
 	double crit_mult_cap = 3.0;
-	int slots_by_realm[5] = { 3, 4, 5, 6, 7 };
-	int ward_slots_by_realm[5] = { 1, 1, 2, 3, 4 };
+	std::vector<int> slots_by_realm = { 3, 4, 5, 6, 7 };
+	std::vector<int> ward_slots_by_realm = { 1, 1, 2, 3, 4 };
 	double ward_slot_sense_step = 1.75;
 	double cost_scale = 0.5;
 
@@ -190,13 +190,13 @@ struct LibraryData {
 	// combat_engine.K stack math constants & crafting_diagrams / items_sets constants
 	double purity_stack_power = 0.002;
 	double water_ice_share = 0.5;
-	double body_as_l3_pts[5] = { 35.0, 50.0, 70.0, 95.0, 125.0 };
+	std::vector<double> body_as_l3_pts = { 35.0, 50.0, 70.0, 95.0, 125.0 };
 	double carried_ground_shares[3] = { 1.0, 0.7, 0.5 };
 	double node_cost_min_pct = -50.0;
 	int set_bonus_min_pieces = 2;
 
-	// Track C R8: PREP_CHOICES situation catalog (source_id -> allowed situations)
-	std::unordered_map<std::string, std::unordered_set<std::string>> prep_choice_situations;
+	// Track C R8: PREP_CHOICES catalog (source_id -> spec)
+	std::unordered_map<std::string, PrepChoiceSpec> prep_choices;
 
 	// build_defaults snapshot
 	Profile build_defaults;
@@ -221,6 +221,22 @@ struct LibraryData {
 // ---------------------------------------------------------------- internal helpers
 
 namespace detail {
+
+inline double at_realm_d(const std::vector<double> &v, int r, double def = 0.0) {
+	if (v.empty()) {
+		return def;
+	}
+	int idx = (r < 0) ? 0 : ((r >= static_cast<int>(v.size())) ? static_cast<int>(v.size()) - 1 : r);
+	return v[static_cast<size_t>(idx)];
+}
+
+inline int at_realm_i(const std::vector<int> &v, int r, int def = 0) {
+	if (v.empty()) {
+		return def;
+	}
+	int idx = (r < 0) ? 0 : ((r >= static_cast<int>(v.size())) ? static_cast<int>(v.size()) - 1 : r);
+	return v[static_cast<size_t>(idx)];
+}
 
 inline std::string to_ascii_lower(std::string_view s) {
 	std::string out(s.size(), '\0');
@@ -2196,7 +2212,7 @@ inline bool compile_raw_art(const Constants &k, const LibraryData &lib, const ty
 		a.cost = 0.0;
 	}
 	a.talisman_tier = static_cast<int>(r.num_or(ad, "talisman_tier", -1.0));
-	if (a.talisman_tier < -1 || a.talisman_tier > 4) {
+	if (a.talisman_tier < -1 || (k.max_realm() >= 0 && a.talisman_tier > k.max_realm())) {
 		err = a.id + ": talisman_tier out of range";
 		return false;
 	}
@@ -2523,10 +2539,8 @@ inline bool unpack_library(const Constants &k, const typename Adapter::Val &d, L
 		lib.purity_stack_power = r.num_or(eng_k, "purity_stack_power", 0.002);
 		lib.water_ice_share = r.num_or(eng_k, "water_ice_share", 0.5);
 		std::vector<double> tmp_b;
-		if (r.read_doubles(eng_k, "body_as_l3_pts", tmp_b, 5)) {
-			for (int i = 0; i < 5; i++) {
-				lib.body_as_l3_pts[i] = tmp_b[static_cast<size_t>(i)];
-			}
+		if (r.read_doubles(eng_k, "body_as_l3_pts", tmp_b, -1) && !tmp_b.empty()) {
+			lib.body_as_l3_pts = std::move(tmp_b);
 		}
 		std::vector<double> tmp_g;
 		if (r.read_doubles(eng_k, "carried_ground_shares", tmp_g, 3)) {
@@ -2537,23 +2551,9 @@ inline bool unpack_library(const Constants &k, const typename Adapter::Val &d, L
 	}
 	Val pc_v;
 	if (fc::pack::detail::try_get_field<Adapter>(ceng_v, "PREP_CHOICES", pc_v) && Adapter::is_dict(pc_v)) {
-		Adapter::for_each_key(pc_v, [&](const std::string &src_id, const Val &spec) -> bool {
-			if (!Adapter::is_dict(spec)) {
-				return true;
-			}
-			std::unordered_set<std::string> sits;
-			Val sits_v;
-			if ((fc::pack::detail::try_get_field<Adapter>(spec, "allowed_situations", sits_v)
-						|| fc::pack::detail::try_get_field<Adapter>(spec, "situations", sits_v))
-					&& Adapter::is_array(sits_v)) {
-				Adapter::for_each_elem(sits_v, [&](const Val &e) -> bool {
-					sits.insert(Adapter::as_string(e));
-					return true;
-				});
-			}
-			lib.prep_choice_situations[src_id] = std::move(sits);
-			return true;
-		});
+		if (!fc::pack::unpack_prep_choices_map<Adapter>(pc_v, lib.prep_choices, err)) {
+			return false;
+		}
 	}
 	Val ev_al;
 	if (fc::pack::detail::try_get_field<Adapter>(ceng_v, "EVENT_ALIAS", ev_al) && Adapter::is_dict(ev_al)) {
@@ -2689,16 +2689,23 @@ inline bool unpack_library(const Constants &k, const typename Adapter::Val &d, L
 			}
 		}
 	};
-	auto read_arr_i = [&](const Val &obj, const char *key, int *dst, int n) {
+	auto read_vec_d = [&](const Val &obj, const char *key, std::vector<double> &dst) {
 		std::vector<double> tmp;
-		if (r.read_doubles(obj, key, tmp, n)) {
-			for (int i = 0; i < n; i++) {
-				dst[i] = static_cast<int>(tmp[static_cast<size_t>(i)]);
+		if (r.read_doubles(obj, key, tmp, -1) && !tmp.empty()) {
+			dst = std::move(tmp);
+		}
+	};
+	auto read_vec_i = [&](const Val &obj, const char *key, std::vector<int> &dst) {
+		std::vector<double> tmp;
+		if (r.read_doubles(obj, key, tmp, -1) && !tmp.empty()) {
+			dst.resize(tmp.size());
+			for (size_t i = 0; i < tmp.size(); i++) {
+				dst[i] = static_cast<int>(tmp[i]);
 			}
 		}
 	};
-	read_arr_d(c_v, "typical_ws", lib.typical_ws, 5);
-	read_arr_d(c_v, "typical_block", lib.typical_block, 5);
+	read_vec_d(c_v, "typical_ws", lib.typical_ws);
+	read_vec_d(c_v, "typical_block", lib.typical_block);
 	lib.w_ref = r.num_or(c_v, "w_ref", 2.587);
 	lib.drain_44 = r.num_or(c_v, "drain_44", 0.2);
 	lib.common_ward = r.num_or(c_v, "common_ward", 342.5);
@@ -2707,8 +2714,8 @@ inline bool unpack_library(const Constants &k, const typename Adapter::Val &d, L
 	read_arr_d(c_v, "defence_layer_caps", lib.defence_layer_caps, 4);
 	lib.crit_chance_cap = r.num_or(c_v, "crit_chance_cap", 0.5);
 	lib.crit_mult_cap = r.num_or(c_v, "crit_mult_cap", 3.0);
-	read_arr_i(c_v, "slots_by_realm", lib.slots_by_realm, 5);
-	read_arr_i(c_v, "ward_slots_by_realm", lib.ward_slots_by_realm, 5);
+	read_vec_i(c_v, "slots_by_realm", lib.slots_by_realm);
+	read_vec_i(c_v, "ward_slots_by_realm", lib.ward_slots_by_realm);
 	lib.ward_slot_sense_step = r.num_or(c_v, "ward_slot_sense_step", 1.75);
 	lib.cost_scale = r.num_or(c_v, "cost_scale", 0.5);
 
@@ -3391,7 +3398,7 @@ struct CompileState {
 					body_shield += ln.val / 100.0;
 					break;
 				case SM_DEFENSE: {
-					double ws = ward_has_ws_base ? ward_ws_base : lib.typical_ws[realm];
+					double ws = ward_has_ws_base ? ward_ws_base : at_realm_d(lib.typical_ws, realm);
 					if (!ward_has_we) {
 						ward_we = ws;
 						ward_has_we = true;
@@ -3401,7 +3408,7 @@ struct CompileState {
 					break;
 				}
 				case SM_WARD_EFF: {
-					double ws = ward_has_ws_base ? ward_ws_base : lib.typical_ws[realm];
+					double ws = ward_has_ws_base ? ward_ws_base : at_realm_d(lib.typical_ws, realm);
 					if (!ward_has_we) {
 						ward_we = ws;
 						ward_has_we = true;
@@ -3453,8 +3460,12 @@ struct CompileState {
 	}
 
 	int max_art_slots(const LibraryData &lib) const {
-		int r = (realm < 0) ? 0 : ((realm > 4) ? 4 : realm);
-		int s = lib.slots_by_realm[r] + bonus_slots;
+		if (lib.slots_by_realm.empty()) {
+			return bonus_slots > 1 ? bonus_slots : 1;
+		}
+		int max_r = static_cast<int>(lib.slots_by_realm.size()) - 1;
+		int r = (realm < 0) ? 0 : ((realm > max_r) ? max_r : realm);
+		int s = lib.slots_by_realm[static_cast<size_t>(r)] + bonus_slots;
 		return s > 1 ? s : 1;
 	}
 
@@ -3829,7 +3840,7 @@ inline bool apply_lib_art_overrides(const Constants &k, const LibraryData &lib, 
 			base_changed = true;
 		} else if (ks == "talisman_tier") {
 			a.talisman_tier = static_cast<int>(Adapter::as_int(val));
-			if (a.talisman_tier < -1 || a.talisman_tier > 4) {
+			if (a.talisman_tier < -1 || (k.max_realm() >= 0 && a.talisman_tier > k.max_realm())) {
 				err = a.id + ": talisman_tier out of range";
 				ok = false;
 				return false;
@@ -4218,8 +4229,9 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 
 	detail::CompileState st;
 	st.realm = static_cast<int>(r.num_or(d, "realm", 0.0));
-	if (st.realm < 0 || st.realm > 4) {
-		err = who + ": realm " + std::to_string(st.realm) + " is not 0-4";
+	int max_r = k.max_realm();
+	if (max_r < 0 || st.realm < 0 || st.realm > max_r) {
+		err = who + ": realm " + std::to_string(st.realm) + " is not 0-" + std::to_string(max_r);
 		return false;
 	}
 	Val layers_v, arts_in_v;
@@ -4947,13 +4959,39 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 			ef.actions.push_back(std::move(act));
 			st.effects.push_back(std::move(ef));
 		};
+		auto find_prep_spec = [&](const std::string &src_id) -> const PrepChoiceSpec * {
+			auto kit = k.prep_choices.find(src_id);
+			if (kit != k.prep_choices.end()) {
+				return &kit->second;
+			}
+			auto lit = lib.prep_choices.find(src_id);
+			return (lit != lib.prep_choices.end()) ? &lit->second : nullptr;
+		};
+		auto scale_mods = [](const std::vector<ModKV> &base, double factor) -> std::vector<ModKV> {
+			std::vector<ModKV> out;
+			out.reserve(base.size());
+			for (const ModKV &kv : base) {
+				out.push_back(ModKV{ kv.key, kv.val * factor });
+			}
+			return out;
+		};
+		auto effective_max_picks = [&](const PrepChoiceSpec *spec, int fallback) -> int {
+			if (spec == nullptr) {
+				return fallback;
+			}
+			if (!spec->easy_trial_effect.empty() && spec->easy_trial_max_picks > 0
+					&& st.lib_done.find(spec->easy_trial_effect) != st.lib_done.end()) {
+				return spec->easy_trial_max_picks;
+			}
+			return spec->max_bonus_picks > 0 ? spec->max_bonus_picks : fallback;
+		};
 		Adapter::for_each_key(prep_v, [&](const std::string &src_id, const Val &val) -> bool {
 			if (src_id == "_situation" || Adapter::is_nil(val)) {
 				return true;
 			}
-			auto sit_it = lib.prep_choice_situations.find(src_id);
-			if (sit_it != lib.prep_choice_situations.end() && !sit_it->second.empty()) {
-				if (sit_it->second.find(situation) == sit_it->second.end()) {
+			const PrepChoiceSpec *spec = find_prep_spec(src_id);
+			if (spec != nullptr && !spec->allowed_situations.empty()) {
+				if (spec->allowed_situations.find(situation) == spec->allowed_situations.end()) {
 					return true; // gated out by fight situation
 				}
 			}
@@ -4964,84 +5002,84 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 				}
 				set_prep_life("prep." + src_id, 1.0);
 				set_prep_life("prep." + src_id + "." + sv, 1.0);
-				if (src_id == "hoang_tuyen_depth") {
-					if (sv == "shallow") {
-						set_prep_life("prep.hoang_tuyen_depth.val", 1.0);
-					} else if (sv == "deep") {
-						set_prep_life("prep.hoang_tuyen_depth.val", 2.0);
-						add_prep_passive("prep:hoang_tuyen_depth:deep",
-								{ ModKV{ MK_L2, 10.0 }, ModKV{ MK_HEAL_TAKEN, -15.0 } });
-					} else if (sv == "abyss") {
-						set_prep_life("prep.hoang_tuyen_depth.val", 3.0);
-						add_prep_passive("prep:hoang_tuyen_depth:abyss",
-								{ ModKV{ MK_L2, 20.0 }, ModKV{ MK_HEAL_TAKEN, -30.0 } });
+				if (spec != nullptr) {
+					auto olit = spec->option_life_vals.find(sv);
+					if (olit != spec->option_life_vals.end()) {
+						set_prep_life("prep." + src_id + "." + spec->life_val_key, olit->second);
 					}
-				} else if (src_id == "thien_dao_rule") {
-					if (sv == "no_refusal") {
-						add_prep_passive("prep:thien_dao_rule:no_refusal", { ModKV{ MK_FOE_NO_REFUSAL, 1.0 } });
+					auto omit = spec->option_mods.find(sv);
+					if (omit != spec->option_mods.end() && !omit->second.empty()) {
+						add_prep_passive("prep:" + src_id + ":" + sv, omit->second);
 					}
 				}
 			} else if (Adapter::is_array(val)) {
 				int cnt = 0;
-				bool has_no_refusal = false;
+				std::vector<std::string> unique_opts;
+				std::unordered_set<std::string> seen_opts;
 				Adapter::for_each_elem(val, [&](const Val &elem) -> bool {
 					if (fc::pack::detail::adapter_is_string<Adapter>(elem)) {
 						std::string es = Adapter::as_string(elem);
 						if (!es.empty()) {
 							set_prep_life("prep." + src_id + "." + es, 1.0);
 							cnt++;
-							if (src_id == "thien_dao_rule" && es == "no_refusal") {
-								has_no_refusal = true;
+							if (seen_opts.insert(es).second) {
+								unique_opts.push_back(std::move(es));
 							}
 						}
 					}
 					return true;
 				});
 				set_prep_life("prep." + src_id + ".count", static_cast<double>(cnt));
-				if (src_id == "thien_vows" && cnt > 0) {
-					int capped = cnt > 3 ? 3 : cnt;
-					add_prep_passive("prep:thien_vows", { ModKV{ MK_L2, 6.0 * static_cast<double>(capped) } });
-				} else if (src_id == "kiep_trials") {
-					int max_t = (st.lib_done.find("Easy Trial") != st.lib_done.end()) ? 2 : 3;
-					int trials = cnt < 0 ? 0 : (cnt > max_t ? max_t : cnt);
-					set_prep_life("prep.kiep_trials", static_cast<double>(trials));
-					if (trials > 0) {
-						add_prep_passive("prep:kiep_trials", { ModKV{ MK_L2, 8.0 * static_cast<double>(trials) } });
+				if (spec != nullptr) {
+					if (spec->sets_life_value == "flag_nonzero" && cnt > 0) {
+						set_prep_life("prep." + src_id, 1.0);
+					} else if (spec->sets_life_value == "clamped_count") {
+						int max_t = effective_max_picks(spec, cnt);
+						int clamped = cnt < 0 ? 0 : (cnt > max_t ? max_t : cnt);
+						set_prep_life("prep." + src_id, static_cast<double>(clamped));
 					}
-				} else if (src_id == "thien_dao_rule") {
-					if (cnt > 0) {
-						set_prep_life("prep.thien_dao_rule", 1.0);
+					for (const std::string &es : unique_opts) {
+						auto omit = spec->option_mods.find(es);
+						if (omit != spec->option_mods.end() && !omit->second.empty()) {
+							add_prep_passive("prep:" + src_id + ":" + es, omit->second);
+						}
 					}
-					if (has_no_refusal) {
-						add_prep_passive("prep:thien_dao_rule:no_refusal", { ModKV{ MK_FOE_NO_REFUSAL, 1.0 } });
+					if (!spec->per_pick_mods.empty() && cnt > 0) {
+						int max_t = effective_max_picks(spec, cnt);
+						int capped = cnt < 0 ? 0 : (cnt > max_t ? max_t : cnt);
+						if (capped > 0) {
+							add_prep_passive("prep:" + src_id, scale_mods(spec->per_pick_mods, static_cast<double>(capped)));
+						}
 					}
 				}
 			} else if (fc::pack::detail::adapter_is_bool<Adapter>(val)) {
 				set_prep_life("prep." + src_id, Adapter::as_bool(val) ? 1.0 : 0.0);
 			} else if (fc::pack::detail::adapter_is_number<Adapter>(val)) {
 				double nv = Adapter::as_double(val);
-				if (src_id == "kiep_trials") {
-					int trials = static_cast<int>(nv);
-					if (trials < 0) {
-						trials = 0;
+				if (spec != nullptr) {
+					if (!spec->per_pick_mods.empty() || spec->sets_life_value == "clamped_count") {
+						int iv = static_cast<int>(nv);
+						if (iv < 0) {
+							iv = 0;
+						}
+						int max_t = effective_max_picks(spec, iv);
+						if (iv > max_t) {
+							iv = max_t;
+						}
+						nv = static_cast<double>(iv);
+						if (iv > 0 && !spec->per_pick_mods.empty()) {
+							add_prep_passive("prep:" + src_id, scale_mods(spec->per_pick_mods, nv));
+						}
+					} else if (spec->clamp_int_range) {
+						int iv = static_cast<int>(nv);
+						if (spec->has_min && iv < spec->min_val) {
+							iv = spec->min_val;
+						}
+						if (spec->has_max && iv > spec->max_val) {
+							iv = spec->max_val;
+						}
+						nv = static_cast<double>(iv);
 					}
-					int max_t = (st.lib_done.find("Easy Trial") != st.lib_done.end()) ? 2 : 3;
-					if (trials > max_t) {
-						trials = max_t;
-					}
-					nv = static_cast<double>(trials);
-					if (trials > 0) {
-						add_prep_passive("prep:kiep_trials", { ModKV{ MK_L2, 8.0 * nv } });
-					}
-				} else if (src_id == "ky_go_sacrifice") {
-					int sac = static_cast<int>(nv);
-					if (sac < -1) {
-						sac = -1;
-					}
-					if (sac > 15) {
-						sac = 15;
-					}
-					nv = static_cast<double>(sac);
 				}
 				set_prep_life("prep." + src_id, nv);
 			}
@@ -5093,7 +5131,8 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 	// 10d. Track C R37: body_as_L3 (The Dao Body Is the Treasure — empty gear floors L3)
 	double body_l3_floor = 0.0;
 	if (st.body_as_l3 && worn_ids.empty()) {
-		body_l3_floor = lib.body_as_l3_pts[st.realm];
+		const std::vector<double> &bl3_pts = !k.body_as_l3_pts.empty() ? k.body_as_l3_pts : lib.body_as_l3_pts;
+		body_l3_floor = detail::at_realm_d(bl3_pts, st.realm);
 		if (st.base_x[2] < body_l3_floor) {
 			st.base_x[2] = body_l3_floor;
 			st.base_m = detail::offence_m(lib, st.base_x);
@@ -5114,7 +5153,7 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 		p.n_qi = st.n_qi;
 	}
 
-	double ws_base = st.ward_has_ws_base ? st.ward_ws_base : lib.typical_ws[st.realm];
+	double ws_base = st.ward_has_ws_base ? st.ward_ws_base : detail::at_realm_d(lib.typical_ws, st.realm);
 	double we_main = st.ward_has_we ? st.ward_we : ws_base;
 	double w_layers[4];
 	for (int j = 0; j < 4; j++) {
@@ -5135,7 +5174,7 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 	double eff_w = fmax_(lib.file_ws_floor, 1.0 + we_main / 100.0);
 	p.ward_pts = ward_payload * ws_mult;
 	p.drain = drain_base / lib.drain_44 / (ws_mult * eff_w);
-	p.block = st.ward_has_block ? st.ward_block : lib.typical_block[st.realm];
+	p.block = st.ward_has_block ? st.ward_block : detail::at_realm_d(lib.typical_block, st.realm);
 
 	// Extra wards
 	double xres = 0.0;
@@ -5144,7 +5183,7 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 	if (ds_bonus > 2) {
 		ds_bonus = 2;
 	}
-	int free_ward = lib.ward_slots_by_realm[st.realm] + ds_bonus - 1; // main == 1 for drain ward
+	int free_ward = detail::at_realm_i(lib.ward_slots_by_realm, st.realm) + ds_bonus - 1; // main == 1 for drain ward
 	int free_art = max_art_slots - ord_arts;
 	if (free_art < 0) {
 		free_art = 0;
@@ -5407,7 +5446,7 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 		pbd.id = r.str_or(pb_v, "id", "phu_bao");
 		pbd.id_hash = fnv1a_64(pbd.id);
 		pbd.tier = static_cast<int>(r.num_or(pb_v, "tier", 2.0));
-		if (pbd.tier < 0 || pbd.tier > 4) {
+		if (pbd.tier < 0 || (k.max_realm() >= 0 && pbd.tier > k.max_realm())) {
 			err = "phu_bao " + pbd.id + ": tier out of range";
 			return false;
 		}

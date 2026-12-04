@@ -100,10 +100,12 @@ var _names: Dictionary = {}    # node id -> folded name + stat words, for search
 var _migration_notice_shown: bool = false
 
 
+## Window kind identifier for FullScreenHost routing (`"dao_do"`).
 func kind() -> String:
 	return "dao_do"
 
 
+## Localized title for the active D1 tab (`Đạo Đồ`, `Side-Trees`, or `The Way`).
 func window_title(_v: Dictionary) -> String:
 	if _active_tab == TAB_SIDE_TREES:
 		return _t("ui.dao_do.ao_o_side_trees")
@@ -112,8 +114,14 @@ func window_title(_v: Dictionary) -> String:
 	return _t("ui.dao_do.ao_o")
 
 
+## Requests full-width FullScreenHost layout instead of a centered parchment column.
 func full_width() -> bool:
 	return true
+
+
+## Returns the D1 shared points counter label control (for focus and tooltip anchoring).
+func points_counter_control() -> Label:
+	return _counters
 
 
 ## Active D1 tab (`"dao_do"`, `"side_trees"`, or `"the_way"`).
@@ -263,9 +271,9 @@ func set_colourblind(on: bool) -> void:
 	set_accessibility(reduced_motion, on)
 
 
-## True when OS/TSF IME composition is active (guarded by FEATURE_IME per ADR-0010).
+## True when OS/TSF IME composition is active (routed through [InputGuards]).
 static func is_ime_active() -> bool:
-	return DisplayServer.has_feature(DisplayServer.FEATURE_IME) and DisplayServer.ime_get_text() != ""
+	return InputGuards.is_ime_composing()
 
 
 ## Computes WCAG 2.1 relative contrast ratio between [param fg] and [param bg] (for contrast checks/tests).
@@ -288,6 +296,7 @@ static func _srgb_lin(v: float) -> float:
 	return v / 12.92 if v <= 0.03928 else pow((v + 0.055) / 1.055, 2.4)
 
 
+## Returns the initial focus control for the currently active D1 tab.
 func first_focus() -> Control:
 	if _active_tab == TAB_SIDE_TREES:
 		return _side_tree_view.first_focus()
@@ -341,7 +350,11 @@ func switch_tab(target_tab: String, force: bool = false) -> bool:
 	return true
 
 
+## Cancels active inline states (IME preedit, search focus, mastery popover, armed confirmation, mastery mode, or node selection).
 func cancel_inline() -> bool:
+	if InputGuards.is_ime_composing():
+		InputGuards.cancel_text_input(get_viewport())
+		return true
 	if _search.has_focus():
 		_search.release_focus()
 		return true
@@ -365,6 +378,7 @@ func cancel_inline() -> bool:
 	return false
 
 
+## Renders the Đạo Đồ screen from [param v], switching to [param section] if given and locking edits when [param is_locked].
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	view = v
 	locked = is_locked or bool(v.get("event_waiting", false))
@@ -404,7 +418,7 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	var refund_pts: int = int(v.get("migration_refund_pts", 0))
 	if refund_pts > 0 and not _migration_notice_shown:
 		_migration_notice_shown = true
-		show_reply([_t("ui.dao_do.ao_o_updated_to_v5_refunded", {"p0": points_text(refund_pts)})])
+		show_reply([_t("ui.dao_do.ao_o_updated_to_v5_refunded", {"p0": points_text(refund_pts, _loc())})])
 
 
 func _set_up_layout() -> void:
@@ -725,7 +739,7 @@ func points_tooltip_content(_at: Vector2 = Vector2.INF) -> Dictionary:
 	return {
 		"id": "dao_do_points_summary",
 		"title": _t("ui.dao_do.ao_o_points_shared_pool"),
-		"fact": _t("ui.way.shared_pool_fact", {"unspent": points_text(pts), "dao": open_marks, "side": side_spent, "way": way_spent}),
+		"fact": _t("ui.way.shared_pool_fact", {"unspent": points_text(pts, _loc()), "dao": open_marks, "side": side_spent, "way": way_spent}),
 		"summary": summary_s,
 		"lines": lines,
 	}
@@ -838,7 +852,7 @@ func _build_bar() -> void:
 
 	# D1 Points group (unified across all three tabs: unspent · Đạo Đồ · Side · Way; focusable TooltipLayer stop)
 	var g_pts: HBoxContainer = group.call("points")
-	var pts_line: String = _t("ui.dao_do.unspent", {"p0": points_text(pts)}) + "  ·  " + _t("ui.way.points_breakdown_short", {"dao": open_marks, "side": side_spent, "way": way_spent})
+	var pts_line: String = _t("ui.dao_do.unspent", {"p0": points_text(pts, _loc())}) + "  ·  " + _t("ui.way.points_breakdown_short", {"dao": open_marks, "side": side_spent, "way": way_spent})
 	if cost > 0:
 		pts_line += "  ·  " + _t("ui.dao_do.plan", {"p0": cost, "p1": _t("ui.dao_do.covered") if cost <= pts else _t("ui.dao_do.short", {"p0": (cost - pts)})})
 	_counters.text = pts_line
@@ -967,7 +981,7 @@ func _build_bar() -> void:
 		if node_cost == 0 and mastery_cost == 0:
 			why = _t("ui.dao_do.click_marks_to_plan_a_route_first")
 		elif node_cost > pts:
-			why = _t("ui.dao_do.the_plan_costs_you_have_rule_3_nothing_is_sp", {"p0": points_text(node_cost), "p1": pts})
+			why = _t("ui.dao_do.the_plan_costs_you_have_rule_3_nothing_is_sp", {"p0": points_text(node_cost, _loc()), "p1": pts})
 		elif mastery_cost > mastery_rem:
 			why = _t("ui.dao_do.mastery.shortfall", {"staged": mastery_cost, "remaining": mastery_rem})
 	elif cost == 0:
@@ -976,7 +990,7 @@ func _build_bar() -> void:
 		else:
 			why = _t("ui.way.click_nodes_to_plan_first")
 	elif cost > pts:
-		why = _t("ui.dao_do.the_plan_costs_you_have_rule_3_nothing_is_sp", {"p0": points_text(cost), "p1": pts})
+		why = _t("ui.dao_do.the_plan_costs_you_have_rule_3_nothing_is_sp", {"p0": points_text(cost, _loc()), "p1": pts})
 	_apply.disabled = why != ""
 	_apply.theme_type_variation = &"CommitButton"
 	_apply.custom_minimum_size = Vector2(0, TOOLBAR_CONTROL_H)
@@ -1027,7 +1041,7 @@ func _build_bar() -> void:
 	if _armed == "apply":
 		if is_way:
 			var wn_cnt: int = _way_graph_view.plan_node_count()
-			_confirm_row(_t("ui.way.confirm_apply_prompt", {"nodes": wn_cnt, "pts": points_text(cost)}),
+			_confirm_row(_t("ui.way.confirm_apply_prompt", {"nodes": wn_cnt, "pts": points_text(cost, _loc())}),
 				[[_t("ui.dao_do.confirm"), "ConfirmApply", _apply_plan], [_t("ui.dao_do.cancel"), "CancelApply", cancel_inline]], strip_col)
 		elif is_main and mastery_cost > 0 and node_cost == 0:
 			var m_unit: String = _t("ui.dao_do.mastery.unit_one") if mastery_cost == 1 else _t("ui.dao_do.mastery.unit_many")
@@ -1035,11 +1049,11 @@ func _build_bar() -> void:
 				[[_t("ui.dao_do.confirm"), "ConfirmApply", _apply_plan], [_t("ui.dao_do.cancel"), "CancelApply", cancel_inline]], strip_col)
 		elif is_main and mastery_cost > 0 and node_cost > 0:
 			var m_unit2: String = _t("ui.dao_do.mastery.unit_one") if mastery_cost == 1 else _t("ui.dao_do.mastery.unit_many")
-			_confirm_row(_t("ui.dao_do.mastery.confirm_apply_both_prompt", {"marks": node_cost, "pts": points_text(node_cost), "masteries": mastery_cost, "unit": m_unit2}),
+			_confirm_row(_t("ui.dao_do.mastery.confirm_apply_both_prompt", {"marks": node_cost, "pts": points_text(node_cost, _loc()), "masteries": mastery_cost, "unit": m_unit2}),
 				[[_t("ui.dao_do.confirm"), "ConfirmApply", _apply_plan], [_t("ui.dao_do.cancel"), "CancelApply", cancel_inline]], strip_col)
 		else:
 			var noun: String = (_t("ui.dao_do.mark") if cost == 1 else _t("ui.dao_do.marks")) if is_main else (_t("ui.dao_do.rank") if cost == 1 else _t("ui.dao_do.ranks"))
-			_confirm_row(_t("ui.dao_do.open_for_permanent_the_ao_o_is_never_refunde", {"p0": cost, "p1": noun, "p2": points_text(cost)}),
+			_confirm_row(_t("ui.dao_do.open_for_permanent_the_ao_o_is_never_refunde", {"p0": cost, "p1": noun, "p2": points_text(cost, _loc())}),
 				[[_t("ui.dao_do.confirm"), "ConfirmApply", _apply_plan], [_t("ui.dao_do.cancel"), "CancelApply", cancel_inline]], strip_col)
 	elif _armed == "leave":
 		var total_pending: int = _plan.size() + _side_tree_view.plan().size() + _way_graph_view.plan_cost()
@@ -1117,7 +1131,7 @@ func _apply_tooltip(_at: Vector2, why: String, tab_id: String) -> Dictionary:
 
 func _start_preview_tip(st: Dictionary) -> Dictionary:
 	var prev: Dictionary = Dictionary(st.get("preview_9pt", {}))
-	var land_s: String = area_label(str(st.get("land", "el:" + str(st.get("key", "")))))
+	var land_s: String = area_label(str(st.get("land", "el:" + str(st.get("key", "")))), _loc())
 	var lines: Array = []
 	var notables: Array = Array(prev.get("notables", []))
 	var keystones: Array = Array(prev.get("keystones", []))
@@ -1997,7 +2011,7 @@ func _show_card(id: int, at: Vector2) -> void:
 		var route_net: Array = Array(nd.get("route_net_stats", []))
 		if not bool(nd.get("open", false)) and not bool(nd.get("planned", false)) and bool(nd.get("ok", false)) and not route_net.is_empty():
 			_card_box.add_child(HSeparator.new())
-			_card_label(_t("ui.dao_do.route_gain", {"p0": points_text(int(nd.get("cost", 0)))}), HINT_COLOUR, 16)
+			_card_label(_t("ui.dao_do.route_gain", {"p0": points_text(int(nd.get("cost", 0)), _loc())}), HINT_COLOUR, 16)
 			for rn in route_net.slice(0, 5):
 				_card_label("  " + str(rn), STAT_COLOUR, 15)
 		_card_box.add_child(HSeparator.new())
@@ -2012,7 +2026,7 @@ func _show_card(id: int, at: Vector2) -> void:
 			status_s = "✗ " + str(nd.get("reason", ""))
 			_card_label(status_s, WARN_COLOUR, 16)
 		else:
-			status_s = _t("ui.dao_do.click_to_plan", {"p0": points_text(int(nd.cost))})+ ((" " + _t("ui.dao_do.after_the_plan")) if not _plan.is_empty() else "")
+			status_s = _t("ui.dao_do.click_to_plan", {"p0": points_text(int(nd.cost), _loc())})+ ((" " + _t("ui.dao_do.after_the_plan")) if not _plan.is_empty() else "")
 			_card_label(status_s, HINT_COLOUR, 16)
 			var gains: Dictionary = nd.get("gains", {})
 			var now_p: Dictionary = nd.get("purity_now", {})
@@ -2091,12 +2105,16 @@ func _card_label(text: String, col: Color, px: int) -> void:
 ## Formats a point count with proper singular/plural wording via [method Loc.tn].
 static func points_text(n: int, loc_override: Loc = null) -> String:
 	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	if l == null:
+		return "%d pt" % n if n == 1 else "%d pts" % n
 	return l.tn("ui.dao_do.point", "ui.dao_do.points", n, {"n": n})
 
 
 ## Turns a raw area key ("el:kim", "var:loi", "border:kim:thuy", "chaos") into player-facing text.
 static func area_label(area: String, loc_override: Loc = null) -> String:
 	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	if l == null:
+		return area
 	var a: String = area.strip_edges()
 	if a == "chaos":
 		return l.t("ui.dao_do.chaos_land")
@@ -2114,14 +2132,17 @@ static func area_label(area: String, loc_override: Loc = null) -> String:
 
 static func _element_label(key: String, loc_override: Loc = null) -> String:
 	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
-	var disp: String = l.fmt.element_display(key, "rich_header")
-	if disp != key:
-		return disp
+	if l != null and l.fmt != null:
+		var disp: String = l.fmt.element_display(key, "rich_header")
+		if disp != key:
+			return disp
 	return str(LAND_LABELS.get(key, key.replace("_", " ").replace("-", " ").capitalize()))
 
 
 static func _land_phrase(key: String, loc_override: Loc = null) -> String:
 	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	if l == null:
+		return str(LAND_LABELS.get(key, key.capitalize()))
 	if key == "chaos":
 		return l.t("ui.dao_do.chaos_land")
 	if key == "hub":
@@ -2134,7 +2155,7 @@ static func _land_phrase(key: String, loc_override: Loc = null) -> String:
 
 
 func _area_words(area: String) -> String:
-	return area_label(area)
+	return area_label(area, _loc())
 
 
 func _ensure_search_names() -> void:
@@ -2344,6 +2365,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey:
 		var ke := event as InputEventKey
 		if ke.is_pressed() and not ke.is_echo() and ke.physical_keycode == KEY_ESCAPE:
+			if InputGuards.is_text_input_active(get_viewport()):
+				if InputGuards.cancel_text_input(get_viewport()):
+					get_viewport().set_input_as_handled()
+					return
 			if is_mastery_popover_open():
 				close_mastery_popover()
 				get_viewport().set_input_as_handled()

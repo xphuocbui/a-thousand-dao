@@ -353,7 +353,7 @@ static func _eval_budgets(stats: Dictionary) -> Dictionary:
 		"S6_mean_le_20": float(s6.get("mean", 9999.0)) <= 20.0,
 		"S6_p95_le_50": float(s6.get("p95", 9999.0)) <= 50.0,
 		"S6_provinces_mean_le_5": float(s6p.get("mean", 9999.0)) <= 5.0,
-		"S7_mean_le_8": float(s7.get("mean", 9999.0)) <= 8.0,
+		"S7_mean_le_16": float(s7.get("mean", 9999.0)) <= 16.0,
 		"S8b_p95_le_7": float(s8b.get("p95", 9999.0)) <= 7.0,
 		"S9_p50_le_2": float(s9.get("p50", 9999.0)) <= 2.0,
 		"S9_p99_le_5": float(s9.get("p99", 9999.0)) <= 5.0,

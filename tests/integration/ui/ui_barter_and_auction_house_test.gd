@@ -432,4 +432,12 @@ func test_ac3_ac4_esc_stack_r3_inspect_accessibility_diacritics_40pct_and_source
 		assert_true(src.contains("#6E4600"), "%s uses #6E4600 on-parchment amber" % path)
 		assert_true(src.contains("AccessibilityServer.LIVE_POLITE") and src.contains("AccessibilityServer.LIVE_ASSERTIVE"),
 			"%s uses AccessibilityServer.LIVE_POLITE/LIVE_ASSERTIVE" % path)
-		assert_true(src.contains("DisplayServer.FEATURE_IME"), "%s guards IME calls with FEATURE_IME" % path)
+		assert_true(src.contains("InputGuards."), "%s routes IME checks via InputGuards" % path)
+		assert_false(src.contains("ime_get_text"), "%s makes zero direct ime_get_text calls" % path)
+	var ig_lines: PackedStringArray = PackedStringArray()
+	for raw_ln in FileAccess.get_file_as_string("res://src/ui/input/input_guards.gd").split("\n"):
+		if not raw_ln.strip_edges().begins_with("#"):
+			ig_lines.append(raw_ln)
+	var ig_src: String = "\n".join(ig_lines)
+	assert_true(ig_src.contains("DisplayServer.FEATURE_IME") and ig_src.contains("ime_get_text"),
+		"res://src/ui/input/input_guards.gd guards ime_get_text with DisplayServer.FEATURE_IME")

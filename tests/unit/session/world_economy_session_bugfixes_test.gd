@@ -661,7 +661,7 @@ func test_pf1_shutdown_evicts_all_db_caches() -> void:
 	s.cultivate(1)
 
 	var db_id: int = s.db.get_instance_id()
-	# Populate any caches not guaranteed to be touched in a 1-season turn so eviction covers all 17 owners.
+	# Populate any caches not guaranteed to be touched in a 1-season turn so eviction covers all owners.
 	GreatProjects._pending_shocks[db_id] = [{"kind": "test"}]
 	var any_place: Dictionary = s.db.all("places")[0] as Dictionary
 	var any_prov: Dictionary = s.db.peek_record("provinces", str(any_place.get("province_id", "")))

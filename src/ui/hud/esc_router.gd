@@ -18,6 +18,7 @@ extends RefCounted
 ## open R6 result card -> exit.
 
 
+## Resolves the single highest-priority Escape action for the given UI state [param s].
 static func pick(s: Dictionary) -> String:
 	if bool(s.get("in_fight", false)):
 		return "settings"   # the fight spec allows no exit mid-fight

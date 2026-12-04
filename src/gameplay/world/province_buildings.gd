@@ -53,15 +53,18 @@ static func evict_db_cache(db_id: int) -> void:
 	_hall_provs_cache.erase(db_id)
 
 
+## Returns the monotonic building-stats version counter for [param db].
 static func bstats_version(db: WorldDB) -> int:
 	return int(_bstats_ver.get(db.get_instance_id(), 0))
 
 
+## Returns the monotonic building-stats version counter for [param payer_id] in [param db].
 static func payer_bstats_version(db: WorldDB, payer_id: String) -> int:
 	var sub: Variant = _payer_bstats_ver.get(db.get_instance_id())
 	return int((sub as Dictionary).get(payer_id, 0)) if sub is Dictionary else 0
 
 
+## Returns the per-province building-stats version map for [param db].
 static func vid_bstats_version_map(db: WorldDB) -> Dictionary:
 	var db_id: int = db.get_instance_id()
 	var sub: Variant = _vid_bstats_ver.get(db_id)
@@ -471,10 +474,12 @@ static func cached_world_bills(gd: GameData, db: WorldDB) -> Dictionary:
 	return {"bills": bills_map, "totals": totals_map, "provs": base.provs, "site_vals": base.site_vals}
 
 
+## Returns the parsed `province_buildings.json` configuration dictionary.
 static func cfg(gd: GameData) -> Dictionary:
 	return gd.file(FILE)
 
 
+## Returns the building kind definition for [param k], or `{}` if absent.
 static func kind(gd: GameData, k: String) -> Dictionary:
 	return cfg(gd).get("kinds", {}).get(k, {})
 
@@ -903,6 +908,7 @@ static func _payer_fast(db: WorldDB, v: Dictionary, active_sects: Dictionary, re
 	return str(reg_holder.get(str(v.get("region_id", "")), ""))
 
 
+## Returns cached `{payer_id: bill_rows}` for [param db], optionally filling [param out_provs_by_payer].
 static func bills_by_payer(gd: GameData, db: WorldDB, out_provs_by_payer: Variant = null) -> Dictionary:
 	var entry: Dictionary = cached_world_bills(gd, db)
 	if out_provs_by_payer is Dictionary:
@@ -916,60 +922,6 @@ static func bills_by_payer(gd: GameData, db: WorldDB, out_provs_by_payer: Varian
 ## Returns cached `{sect_id: [due_total: float, any_unpaid: bool]}` aligned with `bills_by_payer`.
 static func bills_totals_by_payer(gd: GameData, db: WorldDB) -> Dictionary:
 	return cached_world_bills(gd, db).totals as Dictionary
-
-
-static func _build_bills_for_payer(plist: Array, site_vals: Dictionary, up_meta: Dictionary) -> Array:
-	var rows: Array = []
-	for v in plist:
-		var bs: Array = v.get("buildings", [])
-		if bs.is_empty():
-			continue
-		var sv_e: Array = site_vals.get(str(v.id), [0.0, {}])
-		var site_val_all: float = float(sv_e[0])
-		var site_val_by_pkind: Dictionary = sv_e[1] as Dictionary
-		for b in bs:
-			var bk: String = str(b.kind)
-			var meta_v: Variant = up_meta.get(bk)
-			if meta_v == null:
-				continue
-			var st: String = str(b.state)
-			if st == "ruined" or st == "cancelled":
-				continue
-			var lv_i: int = int(b.get("level", 0))
-			if lv_i <= 0:
-				continue
-			var meta: Array = meta_v as Array
-			var lv: float = float(lv_i)
-			var u: float = 0.0
-			if bool(meta[1]):
-				var val: float = 0.0
-				var acts: String = meta[4]
-				if acts == "all_sites":
-					val = site_val_all
-				elif acts == "sites":
-					for sk in meta[5]:
-						val += float(site_val_by_pkind.get(str(sk), 0.0))
-				u = float(meta[2]) * val * lv if val > 0.0 else float(meta[3]) * lv
-			else:
-				u = float(meta[3]) * lv
-			if u > 0.0:
-				rows.append([v, b, u, int(meta[0])])
-	if rows.size() > 1:
-		rows.sort_custom(func(a: Array, b: Array) -> bool:
-			var ga: int = int(a[3])
-			var gb: int = int(b[3])
-			return ga < gb or (ga == gb and str(a[1].id) < str(b[1].id)))
-	return rows
-
-
-static func _build_bills_by_payer(gd: GameData, _db: WorldDB, provs_by_payer_map: Dictionary, site_vals: Dictionary) -> Dictionary:
-	var up_meta: Dictionary = _kind_meta(gd).up_meta
-	var out: Dictionary = {}
-	for pid in provs_by_payer_map:
-		var rows: Array = _build_bills_for_payer(provs_by_payer_map[pid] as Array, site_vals, up_meta)
-		if not rows.is_empty():
-			out[pid] = rows
-	return out
 
 
 ## The buildings [param sect] pays for: [[province, building, upkeep]], in D3's order (production first, then

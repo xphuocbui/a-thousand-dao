@@ -19,18 +19,30 @@ static var _mutex: Mutex = Mutex.new()
 static var _core: RefCounted = null
 static var _geo_cache: Dictionary = {} # db_id -> Dictionary bundle
 static var _load_attempted: bool = false
+static var _warned_offthread_load: bool = false
 
 
 static func _ensure_extension_loaded() -> void:
-	if ClassDB.class_exists(&"WorldSimCore") and ClassDB.class_exists(&"NativeWorldGeo"):
+	if _mutex == null:
+		return
+	_mutex.lock()
+	if ClassDB.class_exists(&"WorldSimCore") and ClassDB.class_exists(&"NativeWorldGeo") and ClassDB.class_exists(&"NativeDaoDoTree"):
+		_load_attempted = true
+		_mutex.unlock()
 		return
 	if _load_attempted:
+		_mutex.unlock()
+		return
+	if OS.get_thread_caller_id() != OS.get_main_thread_id():
+		if not _warned_offthread_load:
+			_warned_offthread_load = true
+			push_warning("WorldSimBackend: native world_core extension is not loaded; skipping off-thread GDExtensionManager.load_extension().")
+		_mutex.unlock()
 		return
 	_load_attempted = true
-	if not FileAccess.file_exists(_EXTENSION_PATH):
-		return
-	if not GDExtensionManager.is_extension_loaded(_EXTENSION_PATH):
+	if FileAccess.file_exists(_EXTENSION_PATH) and not GDExtensionManager.is_extension_loaded(_EXTENSION_PATH):
 		GDExtensionManager.load_extension(_EXTENSION_PATH)
+	_mutex.unlock()
 
 
 ## Returns true when the native [code]world_core[/code] GDExtension classes are registered in [ClassDB]

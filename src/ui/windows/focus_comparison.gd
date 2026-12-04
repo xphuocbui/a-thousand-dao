@@ -12,7 +12,8 @@ func _loc() -> Loc:
 	return loc if loc != null else HudReadouts.default_loc()
 
 func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
-	return _loc().t(key, params, ctx)
+	var l: Loc = _loc()
+	return l.t(key, params, ctx) if l != null else key
 
 func _t_dyn(raw: String) -> String:
 	return HudReadouts.t_dyn(raw, _loc())
@@ -432,7 +433,7 @@ func _build_option_card(o: Dictionary, id: String, enabled: bool, is_current: bo
 	title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(title_lbl)
 
-	var badge: PanelContainer = _make_current_badge()
+	var badge: PanelContainer = _make_current_badge(_loc())
 	badge.visible = is_current
 	top.add_child(badge)
 
@@ -485,7 +486,7 @@ func _build_option_card(o: Dictionary, id: String, enabled: bool, is_current: bo
 		note_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col.add_child(note_lbl)
 
-	var deltas: Array = _option_deltas(o, enabled)
+	var deltas: Array = _option_deltas(o, enabled, _loc())
 	if not deltas.is_empty():
 		var flow := HFlowContainer.new()
 		flow.name = "OptionDeltas"
@@ -768,7 +769,8 @@ func _on_viewport_resized() -> void:
 		fit_height()
 
 
-static func _make_current_badge() -> PanelContainer:
+static func _make_current_badge(loc_override: Loc = null) -> PanelContainer:
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 	var pill := PanelContainer.new()
 	pill.name = "CurrentBadge"
 	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -785,7 +787,7 @@ static func _make_current_badge() -> PanelContainer:
 	pill.add_theme_stylebox_override(&"panel", sb)
 	var lbl := Label.new()
 	lbl.name = "CurrentBadgeLabel"
-	lbl.text = HudReadouts.default_loc().t("ui.focus.current")
+	lbl.text = l.t("ui.focus.current") if l != null else "Current"
 	lbl.theme_type_variation = &"RowLabel"
 	lbl.add_theme_font_size_override(&"font_size", 12)
 	lbl.add_theme_color_override(&"font_color", CURRENT_BADGE_TEXT)
@@ -847,7 +849,8 @@ static func _make_delta_chip(index: int, text: String, tone: String, enabled: bo
 	return pill
 
 
-static func _option_deltas(o: Dictionary, enabled: bool) -> Array:
+static func _option_deltas(o: Dictionary, enabled: bool, loc_override: Loc = null) -> Array:
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 	var out: Array = []
 	if o.has("deltas") and o.deltas is Array:
 		for raw in Array(o.deltas):
@@ -875,7 +878,7 @@ static func _option_deltas(o: Dictionary, enabled: bool) -> Array:
 			out.append({"text": val, "tone": tone})
 	var rb_key: String = str(o.get("risk_band", "")).strip_edges()
 	if rb_key != "":
-		var rb: Dictionary = HudReadouts.format_risk_band(rb_key)
+		var rb: Dictionary = HudReadouts.format_risk_band(rb_key, l)
 		out.append({"text": str(rb.label), "tone": str(rb.tone)})
 	if not out.is_empty():
 		return out
@@ -883,29 +886,30 @@ static func _option_deltas(o: Dictionary, enabled: bool) -> Array:
 	if not enabled:
 		return out
 
+	var tr_key := func(key: String) -> String: return l.t(key) if l != null else key
 	var id: String = str(o.get("id", ""))
 	if id == TurnController.FOCUS_CULTIVATE:
 		return [
-			{"text": HudReadouts.default_loc().t("ui.focus.cultivation_gain"), "tone": "jade"},
-			{"text": HudReadouts.default_loc().t("ui.focus.n_1_season"), "tone": "gilt"},
-			{"text": HudReadouts.default_loc().t("ui.focus.low_risk"), "tone": "ink"},
+			{"text": tr_key.call("ui.focus.cultivation_gain"), "tone": "jade"},
+			{"text": tr_key.call("ui.focus.n_1_season"), "tone": "gilt"},
+			{"text": tr_key.call("ui.focus.low_risk"), "tone": "ink"},
 		]
 	if id == TurnController.FOCUS_EXPLORE:
 		return [
-			{"text": HudReadouts.default_loc().t("ui.focus.discovery_herbs"), "tone": "jade"},
-			{"text": HudReadouts.default_loc().t("ui.focus.n_1_season"), "tone": "gilt"},
-			{"text": HudReadouts.default_loc().t("ui.focus.encounter_risk"), "tone": "cinnabar"},
+			{"text": tr_key.call("ui.focus.discovery_herbs"), "tone": "jade"},
+			{"text": tr_key.call("ui.focus.n_1_season"), "tone": "gilt"},
+			{"text": tr_key.call("ui.focus.encounter_risk"), "tone": "cinnabar"},
 		]
 	if id == TurnController.FOCUS_MISSION:
 		return [
-			{"text": HudReadouts.default_loc().t("ui.focus.stones_contribution"), "tone": "jade"},
-			{"text": HudReadouts.default_loc().t("ui.focus.n_1_season"), "tone": "gilt"},
-			{"text": HudReadouts.default_loc().t("ui.focus.task_risk"), "tone": "cinnabar"},
+			{"text": tr_key.call("ui.focus.stones_contribution"), "tone": "jade"},
+			{"text": tr_key.call("ui.focus.n_1_season"), "tone": "gilt"},
+			{"text": tr_key.call("ui.focus.task_risk"), "tone": "cinnabar"},
 		]
 	if id.begins_with(TurnController.FOCUS_TRAVEL):
 		return [
-			{"text": HudReadouts.default_loc().t("ui.focus.journey"), "tone": "gilt"},
-			{"text": HudReadouts.default_loc().t("ui.focus.road_risk"), "tone": "cinnabar"},
+			{"text": tr_key.call("ui.focus.journey"), "tone": "gilt"},
+			{"text": tr_key.call("ui.focus.road_risk"), "tone": "cinnabar"},
 		]
 	return out
 

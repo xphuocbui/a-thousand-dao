@@ -22,6 +22,8 @@ const _AtomicFileStore := preload("res://src/core/save/atomic_file_store.gd")
 const _DataRegistry := preload("res://src/core/data/data_registry.gd")
 
 const SCHEMA_VERSION: int = 1
+## Hard defensive read cap (`16 MiB`) checked before calling `get_as_text()` or `JSON.parse()`.
+const MAX_READ_BYTES: int = 16777216
 ## Default profile-wide persistence path for normal player launches.
 const DEFAULT_PATH: String = "user://achievements.json"
 
@@ -126,12 +128,15 @@ func load_file() -> void:
 	backup_path = ""
 	if path == "":
 		return
-	var res: Dictionary = _AtomicFileStore.read_text(path, _file_ops)
+	var res: Dictionary = _AtomicFileStore.read_text(path, _file_ops, MAX_READ_BYTES)
 	var status: String = str(res.get("status", "missing"))
 	if status == "missing":
 		return
 	if status == "is_dir":
 		load_notice = "Achievements path '%s' is a directory; started with an empty Achievements record." % path
+		return
+	if status == "too_large":
+		_quarantine_corrupt("exceeded the maximum size limit", str(res.get("path", "")))
 		return
 	if status != "ok":
 		_quarantine_corrupt("could not be opened", str(res.get("path", "")))
@@ -172,9 +177,10 @@ func save() -> bool:
 
 
 static func _is_valid_payload(d: Dictionary) -> bool:
-	if d.has("schema_version"):
-		if not _DataRegistry.is_json_int(d["schema_version"]) or int(d["schema_version"]) != SCHEMA_VERSION:
-			return false
+	if not d.has("schema_version"):
+		return false
+	if not _DataRegistry.is_json_int(d["schema_version"]) or int(d["schema_version"]) != SCHEMA_VERSION:
+		return false
 	if d.has("earned"):
 		if typeof(d["earned"]) != TYPE_DICTIONARY:
 			return false
@@ -200,7 +206,7 @@ static func _is_valid_payload(d: Dictionary) -> bool:
 func _quarantine_corrupt(reason: String, src_abs: String = "") -> void:
 	earned = {}
 	meta = _default_meta()
-	backup_path = _AtomicFileStore.quarantine_corrupt(path, src_abs, _file_ops)
+	backup_path = _AtomicFileStore.quarantine_corrupt(path, src_abs, _file_ops, MAX_READ_BYTES)
 	if backup_path != "":
 		load_notice = "Achievements file %s; started with an empty Achievements record and saved a backup at %s." % [reason, backup_path]
 	else:

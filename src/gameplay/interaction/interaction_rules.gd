@@ -482,7 +482,7 @@ static func has_living_dao_lu(db: WorldDB, pid: String) -> bool:
 	for r in db.ties_of(pid):
 		if Dictionary(r.get("pin", {})).has("dao_lu"):
 			var other: String = str(r.b) if str(r.a) == pid else str(r.a)
-			if bool(db.get_record("people", other).get("alive", false)):
+			if bool(db.peek_record("people", other).get("alive", false)):
 				return true
 	return false
 
@@ -592,6 +592,8 @@ static func _player_has_spare_item(gd: GameData, db: WorldDB, player: Character,
 		return false
 	for it in db.items_of(player.id):
 		if player.equipped.has(str(it.get("id", ""))):
+			continue
+		if bool(it.get("bound", false)) or bool(it.get("reserved", false)) or bool(it.get("consigned", false)):
 			continue
 		if str(it.get("kind", "")) == "herb" and int(it.get("plot", -1)) >= 0:
 			continue

@@ -22,6 +22,7 @@ static var _ca_tho := PackedFloat64Array()
 static var _ca_offsets := PackedInt32Array()
 
 
+## Returns the parsed `cave_abode.json` configuration dictionary.
 static func cfg(gd: GameData) -> Dictionary:
 	return gd.file(FILE)
 
@@ -557,6 +558,7 @@ static func _npc_season_cfg(gd: GameData) -> Dictionary:
 	return _npc_cfg_cache
 
 
+## Advances NPC aggregate cave abode upkeep, upgrades, and ruin events for [param abs_season], returning net linh thạch burned.
 static func npc_season(gd: GameData, db: WorldDB, money: MoneyLedger, seed_s: String, abs_season: int, loose_recs_opt: Variant = null) -> float:
 	var ncfg: Dictionary = _npc_season_cfg(gd)
 	var fade: int = int(ncfg.fade)
@@ -579,17 +581,16 @@ static func npc_season(gd: GameData, db: WorldDB, money: MoneyLedger, seed_s: St
 	# Handle dead or newly-admitted tracked hermits first (same order as npc_ruins)
 	if not tracked.is_empty():
 		for pid in tracked.keys():
-			var dp: Dictionary = db.get_record("people", str(pid))
+			var dp: Dictionary = db.peek_record("people", str(pid))
 			if dp.is_empty() or not bool(dp.get("alive", true)):
 				_npc_ruin(gd, db, dp, int(tracked[pid]), abs_season)
 				tracked.erase(pid)
 			elif str(dp.get("sect_id", "")) != "" or bool(dp.get("is_player", false)) or bool(dp.get("is_beast", false)):
 				tracked.erase(pid)
 
-	var any_dirty: bool = db._any_purse_dirty
-	var pslot: Dictionary = db._person_slot if any_dirty else {}
-	var pbuf: PackedFloat64Array = db._purse_buf if any_dirty else PackedFloat64Array()
-	var pdirty: PackedByteArray = db._purse_dirty if any_dirty else PackedByteArray()
+	var any_dirty: bool = db.has_dirty_purses()
+	var pslot: Dictionary = db.person_slots_view() if any_dirty else {}
+	var pdirty: PackedByteArray = db.purse_dirty_view() if any_dirty else PackedByteArray()
 	var pdirty_n: int = pdirty.size()
 	var cand_list: Array = loose_recs_opt as Array if loose_recs_opt is Array else db.living_raw()
 	var has_money: bool = money != null
@@ -629,9 +630,7 @@ static func npc_season(gd: GameData, db: WorldDB, money: MoneyLedger, seed_s: St
 				if sl_v != null:
 					var sl: int = int(sl_v)
 					if sl < pdirty_n and pdirty[sl] == 1:
-						purse = pbuf[sl]
-						pdirty[sl] = 0
-						p["linh_thach"] = purse
+						purse = db.sync_and_get_purse(pid_s)
 					else:
 						purse = float(p.get("linh_thach", 0.0))
 				else:
@@ -764,15 +763,12 @@ static func npc_season(gd: GameData, db: WorldDB, money: MoneyLedger, seed_s: St
 			continue
 		var pid_s: String = str(p.id)
 		var purse: float
-		var was_dirty: bool = false
 		if any_dirty:
 			var sl_v: Variant = pslot.get(pid_s)
 			if sl_v != null:
 				var sl: int = int(sl_v)
 				if sl < pdirty_n and pdirty[sl] == 1:
-					purse = pbuf[sl]
-					pdirty[sl] = 0
-					was_dirty = true
+					purse = db.sync_and_get_purse(pid_s)
 				else:
 					purse = float(p.get("linh_thach", 0.0))
 			else:
@@ -824,12 +820,8 @@ static func npc_season(gd: GameData, db: WorldDB, money: MoneyLedger, seed_s: St
 				if actual > 0.0:
 					p["linh_thach"] = purse - actual
 					booked_total += actual
-				elif was_dirty:
-					p["linh_thach"] = purse
 			else:
 				p["linh_thach"] = purse - pay
-		elif was_dirty:
-			p["linh_thach"] = purse
 	if has_money and booked_total > 0.0:
 		money.book_burned("abode", booked_total)
 	return total
@@ -846,7 +838,7 @@ static func npc_ruins(gd: GameData, db: WorldDB, abs_season: int) -> Array:
 		db.put("world", {"id": "w_abode_npcs", "tracked": {}})
 	var tracked: Dictionary = db.get_record("world", "w_abode_npcs").tracked
 	for pid in tracked.keys():
-		var p: Dictionary = db.get_record("people", str(pid))
+		var p: Dictionary = db.peek_record("people", str(pid))
 		if p.is_empty() or not bool(p.get("alive", true)):
 			var id: String = _npc_ruin(gd, db, p, int(tracked[pid]), abs_season)
 			if id != "":
@@ -860,7 +852,31 @@ static func npc_ruins(gd: GameData, db: WorldDB, abs_season: int) -> Array:
 	return made
 
 
-static var _grid: ContinentGrid = null
+const _MAX_GRID_CACHE: int = 16
+static var _grid_cache: Dictionary = {}   # gd_id -> {"gd": GameData, "grid": ContinentGrid}
+
+
+static func _grid_for(gd: GameData) -> ContinentGrid:
+	var gd_id: int = gd.get_instance_id()
+	var hit: Variant = _grid_cache.get(gd_id)
+	if hit is Dictionary:
+		var hd: Dictionary = hit as Dictionary
+		if is_instance_id_valid(gd_id) and is_same(hd.get("gd"), gd):
+			var cached_grid: Variant = hd.get("grid")
+			if cached_grid is ContinentGrid:
+				return cached_grid as ContinentGrid
+	if _grid_cache.size() >= _MAX_GRID_CACHE:
+		var dead: Array = []
+		for k in _grid_cache:
+			if not is_instance_id_valid(int(k)):
+				dead.append(k)
+		for k in dead:
+			_grid_cache.erase(k)
+		if _grid_cache.size() >= _MAX_GRID_CACHE:
+			_grid_cache.clear()
+	var g := ContinentGrid.from_continent(gd)
+	_grid_cache[gd_id] = {"gd": gd, "grid": g}
+	return g
 
 
 static func _npc_ruin(gd: GameData, db: WorldDB, p: Dictionary, grade: int, abs_season: int) -> String:
@@ -870,8 +886,7 @@ static func _npc_ruin(gd: GameData, db: WorldDB, p: Dictionary, grade: int, abs_
 	var tg: TravelGrid = TravelGrid.of(gd)
 	if not tg.errors.is_empty():
 		return ""
-	if _grid == null:
-		_grid = ContinentGrid.from_continent(gd)
+	var grid: ContinentGrid = _grid_for(gd)
 	var taken := {}
 	for q in db.all("places"):
 		if q.has("tile"):
@@ -891,8 +906,8 @@ static func _npc_ruin(gd: GameData, db: WorldDB, p: Dictionary, grade: int, abs_
 	var part: int = -1
 	var q: Dictionary = {}
 	for k in 3:
-		var pq: Dictionary = _grid.part_qi(at.x, at.y, k)
-		if not pq.is_empty() and not int(_grid.value("BIO%d" % (k + 1), at.x, at.y)) in [ContinentGrid.SEA_ID, ContinentGrid.LAKE_ID]:
+		var pq: Dictionary = grid.part_qi(at.x, at.y, k)
+		if not pq.is_empty() and not int(grid.value("BIO%d" % (k + 1), at.x, at.y)) in [ContinentGrid.SEA_ID, ContinentGrid.LAKE_ID]:
 			if part < 0 or float(pq.density) > float(q.density):
 				part = k
 				q = pq
@@ -904,7 +919,7 @@ static func _npc_ruin(gd: GameData, db: WorldDB, p: Dictionary, grade: int, abs_
 		"tile": [at.x, at.y], "qi": {"shares": q.shares, "variants": q.variants, "land_density": float(q.density), "part": part, "layer1": {},
 			"abode": {"owner": str(p.get("id", "")), "grade": grade, "unpaid": 0, "pending": 0, "state": "ruin", "order": [], "dormant": []}},
 		"owner_id": str(p.get("id", "")), "npc_ruin": true, "ruin_season": abs_season}
-	WorldBuilder._climate(rec, _grid)
+	WorldBuilder._climate(rec, grid)
 	if ruins.size() >= int(cfg(gd).get("ruin_cap", 40)):
 		ruins.sort_custom(func(a, b): return int(a.get("ruin_season", 0)) < int(b.get("ruin_season", 0)))
 		var old: Dictionary = ruins[0]   # reused: the oldest Ruin has decayed past finding
@@ -912,11 +927,15 @@ static func _npc_ruin(gd: GameData, db: WorldDB, p: Dictionary, grade: int, abs_
 		old.clear()
 		old.merge(rec)
 		old["id"] = keep_id
+		TalentPlace.invalidate_place_q(db, keep_id)
+		WorldSimBackend.invalidate_geo_cache(db)
 		return keep_id
 	var id: String = db.add("places", rec)
 	var region: Dictionary = db.get_record("regions", str(rec.region_id))
 	if not region.is_empty():
 		region.places.append(id)
+	TalentPlace.invalidate_place_q(db, id)
+	WorldSimBackend.invalidate_geo_cache(db)
 	return id
 
 

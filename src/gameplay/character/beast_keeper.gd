@@ -27,8 +27,9 @@ const FORBIDDEN_MATERIAL_ID := "linh_thach_khoang"
 const CRAFT_BEASTS_HOOK := "craft:beasts"
 const SPIRIT_GARDEN_EFFECT := "Spirit Garden"
 
-## Cached Spirit Garden node IDs per GameData instance id -> Array[int].
-static var _spirit_garden_nodes_cache: Dictionary = {}
+const _MAX_CACHE: int = 64
+
+static var _cache_mutex: Mutex = Mutex.new()
 
 var _gd: GameData
 var _db: WorldDB
@@ -42,65 +43,27 @@ func _init(gd: GameData, db: WorldDB) -> void:
 # --- Cave Abode Beast Pen (`beast_pen`) Split Reads (m1-sb-002) -----------------------------
 
 ## Resolves the character's effective active Spirit Beast Pen & Insect Garden (Linh Thú Viên) level at home
-## (spirit-beasts.md Rule 4, AC-SB-12). Enforces all four caller pre-guards:
-## (1) `c.home_id != ""` and `c.location_id == c.home_id`,
-## (2) `not entry.get("left", false)`,
-## (3) `level > 0`, and
-## (4) `not CaveAbode.home_rec(qi, c.id).is_empty()`
-## strictly before calling [method CaveAbode.eff_level] (preserving `CaveAbode.eff_level`'s legacy fallback).
+## (spirit-beasts.md Rule 4, AC-SB-12). Enforces all four caller pre-guards before calling [method CaveAbode.eff_level].
 ## Capability #14 (Portable Cave Abode) never applies to `beast_pen`: away from home always returns `0`.
 static func pen_eff_here(gd: GameData, db: WorldDB, c: Character) -> int:
-	if gd == null or db == null or c == null:
-		return 0
-	if c.home_id == "" or c.location_id != c.home_id:
-		return 0
-	return _pen_eff_at_home(gd, db, c)
+	return CompanionRules.pen_eff_here(gd, db, c)
 
 
 ## True iff the character has an active (non-dormant, non-left, level >= 1, valid `home_rec`) Spirit Beast Pen
 ## (`beast_pen`) at their home place regardless of current `c.location_id` (spirit-beasts.md Rule 4, AC-SB-12).
-## Preserves BOTH the `+1` Insect Colony slot AND `0` dormancy decay anywhere on the map while active.
 static func has_active_pen(gd: GameData, db: WorldDB, c: Character) -> bool:
-	return _pen_eff_at_home(gd, db, c) >= 1
+	return CompanionRules.has_active_pen(gd, db, c)
 
 
 ## Persistent `+1` Insect Colony slot bonus granted anywhere on the map while [method has_active_pen] is true.
 static func colony_slots_pen_bonus(gd: GameData, db: WorldDB, c: Character) -> int:
-	return 1 if has_active_pen(gd, db, c) else 0
+	return CompanionRules.colony_slots_pen_bonus(gd, db, c)
 
 
 ## True iff dormant Spirit Insect colonies are protected from post-grace (`> 8` seasons) dormancy decay
 ## anywhere on the map via an active Cave Abode `beast_pen` (spirit-beasts.md Rule 4 & Rule 8, AC-SB-12).
 static func dormancy_decay_protected(gd: GameData, db: WorldDB, c: Character) -> bool:
-	return has_active_pen(gd, db, c)
-
-
-static func _pen_eff_at_home(gd: GameData, db: WorldDB, c: Character) -> int:
-	if gd == null or db == null or c == null:
-		return 0
-	if c.home_id == "":
-		return 0
-	var place: Dictionary = db.get_record("places", c.home_id)
-	if place.is_empty():
-		return 0
-	var qi: Dictionary = place.get("qi", {})
-	if qi.is_empty():
-		return 0
-	if CaveAbode.home_rec(qi, c.id).is_empty():
-		return 0
-	var mine: Variant = qi.get("layer1", {}).get(c.id, {})
-	if not (mine is Dictionary):
-		return 0
-	var entry: Variant = (mine as Dictionary).get(PEN_WORK_ID, {})
-	if not (entry is Dictionary) or (entry as Dictionary).is_empty():
-		return 0
-	var ed: Dictionary = entry as Dictionary
-	if bool(ed.get("left", false)):
-		return 0
-	var lv: int = int(ed.get("level", 0))
-	if lv <= 0:
-		return 0
-	return CaveAbode.eff_level(gd, qi, c.id, PEN_KEY, lv, 0)
+	return CompanionRules.dormancy_decay_protected(gd, db, c)
 
 
 # --- Config, Traits, & Keystone Helpers -----------------------------------------------------
@@ -111,164 +74,50 @@ func config() -> Dictionary:
 
 
 ## True iff [param c] holds any trait opening `"craft:beasts"` (`beast_tamer`, `beast_bonded`, `wild_raised`).
-## Non-stacking boolean: grants `+0.20` raw feed-discount share (F4) and `+5 pp` F2 odds strictly once
-## while trait `companion_health_pct` modifiers stack normally via [StatSheet] (Rule 11, AC-SB-23).
 static func character_has_craft_beasts(gd: GameData, c: Character) -> bool:
-	if gd == null or c == null or c.npc_traits.is_empty():
-		return false
-	if gd.registry == null or not gd.registry.has_file(NpcTraits.FILE):
-		return false
-	return NpcTraits.opened_hooks(gd, {"npc_traits": c.npc_traits}).has(CRAFT_BEASTS_HOOK)
+	return CompanionRules.character_has_craft_beasts(gd, c)
 
 
 ## Instance helper forwarding to [method character_has_craft_beasts].
 func has_craft_beasts(c: Character) -> bool:
-	return character_has_craft_beasts(_gd, c)
+	return CompanionRules.character_has_craft_beasts(_gd, c)
 
 
 ## True iff [param c] has the Đạo Đồ Wood keystone **Spirit Garden** (*Linh Viên*) active
-## (Rule 5, F1, `effects.md:813`). Checks [param sheet], [param tree], and `c.tree_nodes`
-## against `dao_do_map.json` cleanly without mutating frozen [GameData].
+## (Rule 5, F1, `effects.md:813`).
 static func has_spirit_garden(c: Character, gd: GameData, sheet: StatSheet = null, tree: DaoDoTree = null) -> bool:
-	if sheet != null and (sheet.has_held_effect(SPIRIT_GARDEN_EFFECT) or sheet.has_flag("spirit_garden")):
-		return true
-	if c == null:
-		return false
-	if tree != null:
-		for ename in tree.held_effects(c):
-			var s: String = str(ename)
-			if s == SPIRIT_GARDEN_EFFECT or s.split(" (")[0] == SPIRIT_GARDEN_EFFECT:
-				return true
-	if c.tree_nodes.is_empty() or gd == null or gd.registry == null or not gd.registry.has_file("dao_do_map"):
-		return false
-	var sg_ids: Array = _spirit_garden_node_ids(gd)
-	for nid in sg_ids:
-		if c.tree_nodes.has(nid):
-			return true
-	return false
+	return CompanionRules.has_spirit_garden(c, gd, sheet, tree)
 
 
 static func _spirit_garden_node_ids(gd: GameData) -> Array:
-	var gid: int = gd.get_instance_id()
-	if _spirit_garden_nodes_cache.has(gid):
-		return _spirit_garden_nodes_cache[gid]
-	var out: Array = []
-	var dm: Dictionary = gd.file("dao_do_map")
-	for raw_n in dm.get("nodes", []):
-		if not (raw_n is Dictionary):
-			continue
-		var nd: Dictionary = raw_n as Dictionary
-		var eff: String = str(nd.get("effect", ""))
-		if eff == SPIRIT_GARDEN_EFFECT or eff.split(" (")[0] == SPIRIT_GARDEN_EFFECT:
-			out.append(int(nd.get("id", -1)))
-	_spirit_garden_nodes_cache[gid] = out
-	return out
+	return CompanionRules.spirit_garden_node_ids(gd)
 
 
 # --- Beast Metadata, Elements, & Mount Maturation -------------------------------------------
 
 ## Returns a mutable copy of the beast's tags, reading canonical `"tags"` and falling back to legacy `"beast_tags"`.
 static func beast_tags(rec: Dictionary) -> Array:
-	var raw: Variant = rec.get("tags", null)
-	if raw is Array and not (raw as Array).is_empty():
-		return Array(raw).duplicate()
-	var legacy: Variant = rec.get("beast_tags", null)
-	if legacy is Array and not (legacy as Array).is_empty():
-		return Array(legacy).duplicate()
-	return Array(raw).duplicate() if raw is Array else []
+	return CompanionRules.beast_tags(rec)
 
 
 ## Infers the canonical `family_id` from [param tags] in `creatures_linh_thu.json` `family_inference_order`.
 static func infer_family(cfg: Dictionary, tags: Array) -> String:
-	var fams: Dictionary = cfg.get("beast_families", {})
-	var order: Array = Array(cfg.get("family_inference_order", fams.keys()))
-	for fid in order:
-		var fkey: String = str(fid)
-		var fdef: Dictionary = fams.get(fkey, {})
-		for mt in Array(fdef.get("match_tags", [])):
-			if tags.has(str(mt)):
-				return fkey
-	return ""
+	return CompanionRules.infer_family(cfg, tags)
 
 
 ## Resolves the canonical `family_id` of beast record [param rec], falling back to tag inference.
 static func beast_family_id(gd: GameData, rec: Dictionary) -> String:
-	var fid: String = str(rec.get("family_id", ""))
-	if fid != "":
-		return fid
-	if gd == null:
-		return ""
-	return infer_family(gd.file("creatures_linh_thu"), beast_tags(rec))
+	return CompanionRules.beast_family_id(gd, rec)
 
 
-## Resolves the beast's primary element per Rule 6:
-## (1) `combat.strikes` if non-empty,
-## (2) highest-purity key across `root.variants` then `root.elements` (tie-break: variants before elements, alphabetical key),
-## (3) family's `default_element` from `creatures_linh_thu.json`.
+## Resolves the beast's primary element per Rule 6 (`combat.strikes` -> highest root purity -> family default).
 static func beast_primary_element(gd: GameData, rec: Dictionary) -> String:
-	var combat: Variant = rec.get("combat", null)
-	if combat is Dictionary:
-		var strikes: String = str((combat as Dictionary).get("strikes", ""))
-		if strikes != "":
-			return strikes
-	for root_key in ["root", "linh_can"]:
-		var rdict: Variant = rec.get(root_key, null)
-		if not (rdict is Dictionary):
-			continue
-		var rd: Dictionary = rdict as Dictionary
-		var best_var: String = _highest_purity_key(rd.get("variants", {}))
-		if best_var != "":
-			return best_var
-		var best_el: String = _highest_purity_key(rd.get("elements", {}))
-		if best_el != "":
-			return best_el
-	var fid: String = beast_family_id(gd, rec)
-	if fid != "" and gd != null:
-		var fdef: Dictionary = gd.file("creatures_linh_thu").get("beast_families", {}).get(fid, {})
-		return str(fdef.get("default_element", ""))
-	return ""
-
-
-static func _highest_purity_key(raw_map: Variant) -> String:
-	if not (raw_map is Dictionary) or (raw_map as Dictionary).is_empty():
-		return ""
-	var d: Dictionary = raw_map as Dictionary
-	var keys: Array = d.keys()
-	keys.sort()
-	var best_k: String = ""
-	var best_v: float = -INF
-	for k in keys:
-		var ks: String = str(k)
-		var v: float = float(d[k])
-		if v > best_v:
-			best_v = v
-			best_k = ks
-	return best_k
+	return CompanionRules.beast_primary_element(gd, rec)
 
 
 ## Owner's matching-element purity `Elem_match` for [param primary_el] (Rule 3, F2).
-## For variant elements, returns `max(variant_purity, constituent_base_purities...)` consulting both
-## `character_elements.json` `requires` and `creatures_linh_thu.json` `variant_constituents`.
 static func elem_match_purity(gd: GameData, c: Character, primary_el: String) -> float:
-	if c == null or primary_el == "":
-		return 0.0
-	var best: float = maxf(0.0, c.linh_can.purity(primary_el))
-	if gd == null:
-		return best
-	var checked := {primary_el: true}
-	var vdef: Dictionary = gd.variant(primary_el)
-	for req_el in Array(vdef.get("requires", [])):
-		var es: String = str(req_el)
-		if not checked.has(es):
-			checked[es] = true
-			best = maxf(best, c.linh_can.purity(es))
-	var vconst: Dictionary = gd.file("creatures_linh_thu").get("variant_constituents", {})
-	for cel in Array(vconst.get(primary_el, [])):
-		var es: String = str(cel)
-		if not checked.has(es):
-			checked[es] = true
-			best = maxf(best, c.linh_can.purity(es))
-	return best
+	return CompanionRules.elem_match_purity(gd, c, primary_el)
 
 
 ## Returns the set (`{element_id: true}`) of legal matching structural material/herb elements for advancing [param rec]
@@ -297,10 +146,7 @@ static func allowed_advance_elements(gd: GameData, rec: Dictionary) -> Dictionar
 ## Minimum loyalty required for [param rec] to deploy in combat or grant mount travel speed
 ## (`loyalty.min_deploy_cross_realm = 60` when `beast.realm_index > owner_realm`, else `loyalty.min_deploy = 30`).
 static func loyalty_min_for(gd: GameData, owner_realm: int, rec: Dictionary) -> int:
-	var loy_cfg: Dictionary = gd.file("creatures_linh_thu").get("loyalty", {}) if gd != null else {}
-	if int(rec.get("realm_index", 0)) > owner_realm:
-		return int(loy_cfg.get("min_deploy_cross_realm", 60))
-	return int(loy_cfg.get("min_deploy", 30))
+	return CompanionRules.loyalty_min_for(gd, owner_realm, rec)
 
 
 ## Grants `"mount"` strictly once to a hatched juvenile beast when it reaches its family's
@@ -406,45 +252,17 @@ func capacity(c: Character, sheet: StatSheet, tree: DaoDoTree = null) -> int:
 
 ## Static helper computing [param c]'s asymptotic feed discount `feed_cut` (F4) without instantiating a keeper.
 static func character_feed_cut(gd: GameData, db: WorldDB, c: Character) -> float:
-	if gd == null or c == null:
-		return 0.0
-	var cfg: Dictionary = gd.file("creatures_linh_thu")
-	var moc: float = maxf(0.0, c.linh_can.purity("moc"))
-	var pen: int = pen_eff_here(gd, db, c)
-	var raw: float = moc * float(cfg.get("feed_cut_moc_per_purity", 0.0025))
-	raw += float(pen) * float(cfg.get("feed_cut_pen_per_level", 0.03))
-	if character_has_craft_beasts(gd, c):
-		raw += float(cfg.get("feed_cut_craft_beasts", 0.20))
-	raw = maxf(0.0, raw)
-	if raw <= 0.0:
-		return 0.0
-	var asym: float = float(cfg.get("feed_cut_asym", 0.45))
-	var half: float = maxf(1e-9, float(cfg.get("feed_cut_half", 0.45)))
-	return asym * raw / (raw + half)
+	return CompanionRules.character_feed_cut(gd, db, c)
 
 
-## Uncapped raw feed-discount share `feed_cut_raw` (F4):
-## `max(0, Moc) * 0.0025 + pen_eff_here * 0.03 + (0.20 if has_craft_beasts else 0.0)`.
+## Uncapped raw feed-discount share `feed_cut_raw` (F4).
 func feed_cut_raw(c: Character) -> float:
-	var cfg: Dictionary = config()
-	var moc: float = maxf(0.0, c.linh_can.purity("moc"))
-	var pen: int = pen_eff_here(_gd, _db, c)
-	var raw: float = moc * float(cfg.get("feed_cut_moc_per_purity", 0.0025))
-	raw += float(pen) * float(cfg.get("feed_cut_pen_per_level", 0.03))
-	if has_craft_beasts(c):
-		raw += float(cfg.get("feed_cut_craft_beasts", 0.20))
-	return maxf(0.0, raw)
+	return CompanionRules.character_feed_cut_raw(_gd, _db, c)
 
 
 ## Asymptotic feed discount `feed_cut = asym * raw / (raw + half)` strictly in `[0.0, feed_cut_asym)` (F4).
 func feed_cut(c: Character) -> float:
-	var cfg: Dictionary = config()
-	var raw: float = feed_cut_raw(c)
-	if raw <= 0.0:
-		return 0.0
-	var asym: float = float(cfg.get("feed_cut_asym", 0.45))
-	var half: float = maxf(1e-9, float(cfg.get("feed_cut_half", 0.45)))
-	return asym * raw / (raw + half)
+	return CompanionRules.character_feed_cut(_gd, _db, c)
 
 
 ## Seasonal spirit-stone feed cost `beast_feed_season` for one beast record (F4).
@@ -464,7 +282,7 @@ func beast_feed_season(c: Character, beast_rec: Dictionary) -> int:
 
 ## Itemized [Breakdown] of seasonal feeding cost `beast_feed_season` for [param beast_id_or_rec] (F4).
 func feed_cost_breakdown(c: Character, beast_id_or_rec: Variant) -> Breakdown:
-	var rec: Dictionary = beast_id_or_rec if beast_id_or_rec is Dictionary else _db.get_record("people", str(beast_id_or_rec))
+	var rec: Dictionary = beast_id_or_rec if beast_id_or_rec is Dictionary else _db.peek_record("people", str(beast_id_or_rec))
 	var cfg: Dictionary = config()
 	var by_season: Array = Array(cfg.get("feed_lt_by_season", [2, 10, 75, 500, 3750]))
 	var r_b: int = clampi(int(rec.get("realm_index", 0)), 0, maxi(0, by_season.size() - 1))
@@ -580,19 +398,7 @@ func tame_chance(c: Character, sheet: StatSheet, _beast_id: String = "") -> Brea
 ## True iff [param c] already has at least one combat-active living companion (beast or deployed non-dormant colony).
 ## Used by Capability #17 (Beast Soul Union) Blind-ambush auto-bench safety guard (Rule 6 & Rule 11).
 func has_any_active_companion(c: Character) -> bool:
-	if c == null:
-		return false
-	for b in owned(c):
-		if bool(b.get("active_in_combat", true)):
-			return true
-	var cols: Variant = c.get("insect_colonies")
-	if cols is Array:
-		for raw_col in cols as Array:
-			if raw_col is Dictionary:
-				var cd: Dictionary = raw_col as Dictionary
-				if str(cd.get("mode", "")) != "dormant" and int(cd.get("deploy_count", 0)) > 0:
-					return true
-	return false
+	return CompanionRules.has_any_active_companion(_db, c)
 
 
 ## Rolls to tame a defeated wild beast (`AC-SB-02`, Rule 6, `ADR-0002`).
@@ -608,7 +414,7 @@ func try_tame(
 	beast_id: String,
 	ctx: Dictionary = {}
 ) -> Dictionary:
-	var rec: Dictionary = _db.get_record("people", beast_id)
+	var rec: Dictionary = _db.peek_record("people", beast_id)
 	if rec.is_empty() or not bool(rec.get("is_beast", false)) or not bool(rec.get("alive", false)) or str(rec.get("owner_id", "")) != "":
 		return {"ok": false, "tamed": false, "reason": "not_eligible", "draws": 0, "message": ""}
 
@@ -623,7 +429,7 @@ func try_tame(
 
 	var tree: DaoDoTree = ctx.get("tree", null) as DaoDoTree
 	var cap: int = beast_slots_total(c, sheet, tree)
-	if owned(c).size() >= cap:
+	if owned_peek(c).size() >= cap:
 		return {
 			"ok": false,
 			"tamed": false,
@@ -728,8 +534,11 @@ func hatch_beast(c: Character, sheet: StatSheet, egg_item_id: String, ctx: Dicti
 	var egg: Dictionary = _db.get_record("items", egg_item_id)
 	if egg.is_empty() or str(egg.get("owner_id", "")) != c.id or str(egg.get("kind", "")) != "beast_egg":
 		return {"ok": false, "seasons_spent": 0, "reason": "invalid_egg", "message": "Invalid beast egg."}
-	if bool(egg.get("reserved", false)):
+	var unavail_r: String = CompanionRules.item_unavailable_reason(egg, true)
+	if unavail_r == "reserved_item":
 		return {"ok": false, "seasons_spent": 0, "reason": "reserved", "message": "That egg is currently reserved."}
+	if unavail_r != "":
+		return {"ok": false, "seasons_spent": 0, "reason": "unavailable", "message": "That egg is currently unavailable."}
 
 	var egg_realm: int = clampi(int(egg.get("realm_index", 0)), 0, maxi(0, _gd.realms().size() - 1))
 	if egg_realm > c.realm_index:
@@ -742,7 +551,7 @@ func hatch_beast(c: Character, sheet: StatSheet, egg_item_id: String, ctx: Dicti
 
 	var tree: DaoDoTree = ctx.get("tree", null) as DaoDoTree
 	var cap: int = beast_slots_total(c, sheet, tree)
-	if owned(c).size() >= cap:
+	if owned_peek(c).size() >= cap:
 		return {
 			"ok": false,
 			"seasons_spent": 0,
@@ -820,7 +629,7 @@ func hatch_beast(c: Character, sheet: StatSheet, egg_item_id: String, ctx: Dicti
 	c.beasts.append(beast_id)
 	_db.remove("items", egg_item_id)
 	c.add_skill_xp(str(cfg.skill), float(cfg.get("xp_per_hatch_beast", 60.0)), float(cfg.xp_per_level), int(cfg.max_level))
-	var codex_entry: String = _record_beast_codex(c, _db.get_record("people", beast_id), ctx)
+	var codex_entry: String = _record_beast_codex(c, _db.peek_record("people", beast_id), ctx)
 
 	return {
 		"ok": true,
@@ -860,19 +669,14 @@ static func advance_stream_key(game_seed: int, season_index: int, beast_id: Stri
 ## Companion-input valuation of an herb item (Rule 6 & Rule 8, AC-SB-04, AC-SB-17):
 ## `max(1, floor(base_value * min(1.0, E(age))))`. Prevents both aged-herb inflation and immature over-credit.
 static func herb_credit(gd: GameData, item: Dictionary) -> int:
-	var tpl: String = str(item.get("template", ""))
-	var hdef: Dictionary = gd.herb(tpl)
-	var base_v: float = float(hdef.get("base_value", item.get("base_value", 1)))
-	var age: float = float(item.get("age", 0.0))
-	var eq: float = ItemFactory.equivalents_at(gd, tpl, age)
-	return maxi(1, int(floor(base_v * minf(1.0, eq))))
+	return CompanionRules.herb_credit(gd, item)
 
 
 ## Counts living owned Spirit Beasts whose `realm_index > c.realm_index` (Rule 5 single `+1` cap).
 ## Counts ALL living `+1` beasts (Natal, peacefully unbound, or inherited) to close the Peaceful Unbinding exploit.
 func count_cross_realm_beasts(c: Character) -> int:
 	var n: int = 0
-	for b in owned(c):
+	for b in owned_peek(c):
 		if int(b.get("realm_index", 0)) > c.realm_index:
 			n += 1
 	return n
@@ -881,7 +685,7 @@ func count_cross_realm_beasts(c: Character) -> int:
 ## True iff [param beast_id] is the sole combat-active companion of [param c] (for Cap #17 eligibility).
 func is_sole_active_companion(c: Character, beast_id: String) -> bool:
 	var found_self: bool = false
-	for b in owned(c):
+	for b in owned_peek(c):
 		if bool(b.get("active_in_combat", true)):
 			if str(b.get("id", "")) == beast_id:
 				found_self = true
@@ -910,7 +714,7 @@ func max_allowed_realm_for(c: Character, beast_id: String, rec: Dictionary) -> i
 
 ## Pre-modifier Beast Advancement probability `p_raw,adv` (F2, clamped to `[adv_min, adv_max_pre]`).
 func advance_raw_chance(c: Character, beast_id: String) -> float:
-	var rec: Dictionary = _db.get_record("people", beast_id)
+	var rec: Dictionary = _db.peek_record("people", beast_id)
 	var cfg: Dictionary = config()
 	var adv_base: Array = Array(cfg.get("adv_base", [0.0, 0.55, 0.45, 0.35, 0.25]))
 	var target_r: int = clampi(int(rec.get("realm_index", 0)) + 1, 0, maxi(0, adv_base.size() - 1))
@@ -932,7 +736,7 @@ func advance_raw_chance(c: Character, beast_id: String) -> float:
 
 ## Itemized [Breakdown] of active Beast Advancement probability `advance_chance` (F2, AC-SB-02, AC-SB-04).
 func advance_chance(c: Character, sheet: StatSheet, beast_id: String) -> Breakdown:
-	var rec: Dictionary = _db.get_record("people", beast_id)
+	var rec: Dictionary = _db.peek_record("people", beast_id)
 	var cfg: Dictionary = config()
 	var adv_base: Array = Array(cfg.get("adv_base", [0.0, 0.55, 0.45, 0.35, 0.25]))
 	var target_r: int = clampi(int(rec.get("realm_index", 0)) + 1, 0, maxi(0, adv_base.size() - 1))
@@ -1010,10 +814,13 @@ func validate_advance_materials(c: Character, beast_rec: Dictionary, target_r: i
 		var kind: String = str(it.get("kind", ""))
 		if kind != "material" and kind != "herb":
 			return {"ok": false, "reason": "invalid_kind", "message": "Only materials and herbs can be used for Beast Advancement."}
-		if bool(it.get("bound", false)):
+		var unavail_r: String = CompanionRules.item_unavailable_reason(it)
+		if unavail_r == "bound_item":
 			return {"ok": false, "reason": "bound_item", "message": "Bound items cannot be consumed for Beast Advancement."}
-		if bool(it.get("reserved", false)):
+		if unavail_r == "reserved_item":
 			return {"ok": false, "reason": "reserved_item", "message": "Reserved items cannot be consumed for Beast Advancement."}
+		if unavail_r != "":
+			return {"ok": false, "reason": "unavailable_item", "message": "Consigned or destroyed items cannot be consumed for Beast Advancement."}
 
 		var stack_qty: int = maxi(1, int(it.get("qty", 1)))
 		var accum: int = int(taken_by_id.get(iid, 0)) + take
@@ -1226,7 +1033,7 @@ func advance_beast(
 
 ## Returns the living Natal Spirit Beast record of [param c], or `{}` if none is bound.
 func natal_beast(c: Character) -> Dictionary:
-	for b in owned(c):
+	for b in owned_peek(c):
 		if bool(b.get("is_natal", false)):
 			return b
 	return {}
@@ -1452,7 +1259,7 @@ static func best_mount(c: Character, gd: GameData, db: WorldDB) -> Dictionary:
 	var best_id: String = ""
 	for raw_id in c.beasts:
 		var bid: String = str(raw_id)
-		var rec: Dictionary = db.get_record("people", bid)
+		var rec: Dictionary = db.peek_record("people", bid)
 		if rec.is_empty() or not bool(rec.get("alive", false)) or str(rec.get("owner_id", "")) != c.id:
 			continue
 		if not beast_tags(rec).has("mount"):
@@ -1511,10 +1318,20 @@ func owned(c: Character) -> Array:
 	return out
 
 
+## Read-only living owned beast records belonging to [param c] (uses [method WorldDB.peek_record]; callers must NOT mutate People Sim SoA fields).
+func owned_peek(c: Character) -> Array:
+	var out: Array = []
+	for id in c.beasts:
+		var r: Dictionary = _db.peek_record("people", str(id))
+		if not r.is_empty() and bool(r.get("alive", false)):
+			out.append(r)
+	return out
+
+
 ## Total seasonal spirit stones to feed every living owned beast of [param c] (F4).
 func feed_cost(c: Character) -> int:
 	var total: int = 0
-	for b in owned(c):
+	for b in owned_peek(c):
 		total += beast_feed_season(c, b)
 	return total
 
@@ -1620,7 +1437,7 @@ func player_season(c: Character, sheet: StatSheet, _ctx: Dictionary = {}) -> Dic
 	var other_ids: Array = []
 	for raw_id in c.beasts.duplicate():
 		var bid: String = str(raw_id)
-		var rec: Dictionary = _db.get_record("people", bid)
+		var rec: Dictionary = _db.peek_record("people", bid)
 		if rec.is_empty() or not bool(rec.get("alive", false)) or str(rec.get("owner_id", "")) != c.id:
 			c.beasts.erase(raw_id)
 			if not rec.is_empty() and not bool(rec.get("alive", false)):
@@ -1760,12 +1577,9 @@ func player_season(c: Character, sheet: StatSheet, _ctx: Dictionary = {}) -> Dic
 	# Unlock any heirloom-locked colonies whose owner has reached the required realm (tier <= realm_index + 1)
 	# before ticking so dormant_seasons starts from 0 with zero immediate decay on breakthrough turn.
 	unlock_eligible_heirloom_colonies(c)
-	# Use injected keeper from ctx (or runtime load) to avoid cyclic BeastKeeper <-> InsectColonyKeeper preloads.
 	var colonies: Variant = _ctx.get("colonies", null)
 	if colonies == null and not c.insect_colonies.is_empty():
-		var ck_script: GDScript = load("res://src/gameplay/character/insect_colony_keeper.gd") as GDScript
-		if ck_script != null:
-			colonies = ck_script.new(_gd, _db)
+		colonies = InsectColonyKeeper.new(_gd, _db)
 	var colony_results: Array = colonies.tick_all_colonies(c, eff_sheet) if colonies != null else []
 	for raw_cr in colony_results:
 		if not (raw_cr is Dictionary):
@@ -1808,6 +1622,69 @@ func player_season(c: Character, sheet: StatSheet, _ctx: Dictionary = {}) -> Dic
 	}
 
 
+static var _npc_upkeep_cache: Dictionary = {}
+
+
+static func _npc_upkeep_cfg(gd: GameData) -> Dictionary:
+	if gd == null:
+		return {"ok": false}
+	var gid: int = gd.get_instance_id()
+	var src_c: Variant = gd.file("creatures_linh_thu") if (gd.registry != null and gd.registry.has_file("creatures_linh_thu")) else null
+	var src_e: Variant = gd.file("economy") if (gd.registry != null and gd.registry.has_file("economy")) else null
+	_cache_mutex.lock()
+	var existing: Variant = _npc_upkeep_cache.get(gid, null)
+	if existing is Dictionary and is_instance_id_valid(gid) and is_same(instance_from_id(gid), gd):
+		var ed: Dictionary = existing as Dictionary
+		if is_same(ed.get("src_creatures", null), src_c) and is_same(ed.get("src_econ", null), src_e):
+			_cache_mutex.unlock()
+			return ed
+	_cache_mutex.unlock()
+
+	var built: Dictionary
+	if not (src_c is Dictionary):
+		built = {"ok": false, "src_creatures": src_c, "src_econ": src_e}
+	else:
+		var cfg: Dictionary = src_c as Dictionary
+		var feed_arr: Array = Array(cfg.get("feed_lt_by_season", [2, 10, 75, 500, 3750]))
+		if feed_arr.is_empty():
+			built = {"ok": false, "src_creatures": src_c, "src_econ": src_e}
+		else:
+			var feed_vals := PackedFloat64Array()
+			feed_vals.resize(feed_arr.size())
+			for i in feed_arr.size():
+				feed_vals[i] = float(feed_arr[i])
+			var econ_money: Dictionary = (src_e as Dictionary).get("money", {}) if src_e is Dictionary else {}
+			var res_arr: Array = Array(econ_money.get("reserve_by_realm", [20, 160, 1200, 8000, 60000]))
+			var res_vals := PackedFloat64Array()
+			res_vals.resize(res_arr.size())
+			for i in res_arr.size():
+				res_vals[i] = float(res_arr[i])
+			built = {
+				"ok": true,
+				"src_creatures": src_c,
+				"src_econ": src_e,
+				"feed_vals": feed_vals,
+				"feed_max_i": feed_vals.size() - 1,
+				"cross_mult": float(cfg.get("cross_realm_feed_mult", 2.0)),
+				"res_vals": res_vals,
+				"res_max_i": res_vals.size() - 1,
+			}
+
+	_cache_mutex.lock()
+	if _npc_upkeep_cache.size() >= _MAX_CACHE:
+		var dead_ids: Array = []
+		for cid in _npc_upkeep_cache:
+			if not is_instance_id_valid(int(cid)) or instance_from_id(int(cid)) == null:
+				dead_ids.append(cid)
+		for cid in dead_ids:
+			_npc_upkeep_cache.erase(cid)
+		if _npc_upkeep_cache.size() >= _MAX_CACHE:
+			_npc_upkeep_cache.clear()
+	_npc_upkeep_cache[gid] = built
+	_cache_mutex.unlock()
+	return built
+
+
 ## Conserved S6 NPC Spirit Beast & Spirit Insect Colony upkeep (Rule 6, `npc-builds.md` Rule 9c, `ADR-0014`,
 ## `AC-SB-23`, `AC-NB-23`, `TR-world-002`/`004`).
 ## Runs strictly after S2 deaths and `CaveAbode.npc_season()`, guarded on `money != null`.
@@ -1815,50 +1692,8 @@ func player_season(c: Character, sheet: StatSheet, _ctx: Dictionary = {}) -> Dic
 ## taking solely from disposable surplus above `reserve_by_realm[owner_r]` via a single batched
 ## `money.burn_many(takes, "craft_fuel")` call (Formula H `|gap| == 0`).
 ## Optional [param beasts_opt] supplies the pre-filtered Array of living NPC-owned beast records from S2.
-static var _npc_upkeep_gd_id: int = 0
-static var _npc_upkeep_cache: Dictionary = {}
-
-
-static func _npc_upkeep_cfg(gd: GameData) -> Dictionary:
-	var gid: int = gd.get_instance_id()
-	if _npc_upkeep_gd_id == gid and is_instance_id_valid(_npc_upkeep_gd_id) and is_same(instance_from_id(_npc_upkeep_gd_id), gd):
-		return _npc_upkeep_cache
-	if gd.registry == null or not gd.registry.has_file("creatures_linh_thu"):
-		_npc_upkeep_cache = {"ok": false}
-		_npc_upkeep_gd_id = gid
-		return _npc_upkeep_cache
-	var cfg: Dictionary = gd.file("creatures_linh_thu")
-	var feed_arr: Array = Array(cfg.get("feed_lt_by_season", [2, 10, 75, 500, 3750]))
-	if feed_arr.is_empty():
-		_npc_upkeep_cache = {"ok": false}
-		_npc_upkeep_gd_id = gid
-		return _npc_upkeep_cache
-	var feed_vals := PackedFloat64Array()
-	feed_vals.resize(feed_arr.size())
-	for i in feed_arr.size():
-		feed_vals[i] = float(feed_arr[i])
-	var econ_money: Dictionary = gd.file("economy").get("money", {}) if gd.registry.has_file("economy") else {}
-	var res_arr: Array = Array(econ_money.get("reserve_by_realm", [20, 160, 1200, 8000, 60000]))
-	var res_vals := PackedFloat64Array()
-	res_vals.resize(res_arr.size())
-	for i in res_arr.size():
-		res_vals[i] = float(res_arr[i])
-	_npc_upkeep_cache = {
-		"ok": true,
-		"feed_vals": feed_vals,
-		"feed_max_i": feed_vals.size() - 1,
-		"cross_mult": float(cfg.get("cross_realm_feed_mult", 2.0)),
-		"res_vals": res_vals,
-		"res_max_i": res_vals.size() - 1,
-	}
-	_npc_upkeep_gd_id = gid
-	return _npc_upkeep_cache
-
-
 static func npc_season(gd: GameData, db: WorldDB, money: MoneyLedger, beasts_opt: Variant = null) -> float:
 	if gd == null or db == null or money == null:
-		return 0.0
-	if beasts_opt is Array and (beasts_opt as Array).is_empty():
 		return 0.0
 	var ucfg: Dictionary = _npc_upkeep_cfg(gd)
 	if not bool(ucfg.get("ok", false)):
@@ -1871,26 +1706,27 @@ static func npc_season(gd: GameData, db: WorldDB, money: MoneyLedger, beasts_opt
 
 	var due_by_owner: Dictionary = {}
 	var owner_recs: Dictionary = {}
-	var cand_list: Array = beasts_opt as Array if beasts_opt is Array else db.living_raw()
-	for raw_b in cand_list:
-		var b: Dictionary = raw_b
-		if not bool(b.get("alive", false)) or not bool(b.get("is_beast", false)):
-			continue
-		var oid: String = str(b.get("owner_id", ""))
-		if oid == "":
-			continue
-		var owner: Dictionary
-		if owner_recs.has(oid):
-			owner = owner_recs[oid]
-		else:
-			owner = db.peek_record("people", oid)
-			if owner.is_empty() or not bool(owner.get("alive", false)) or bool(owner.get("is_player", false)):
+	if not (beasts_opt is Array and (beasts_opt as Array).is_empty()):
+		var cand_list: Array = beasts_opt as Array if beasts_opt is Array else db.living_raw()
+		for raw_b in cand_list:
+			var b: Dictionary = raw_b
+			if not bool(b.get("alive", false)) or not bool(b.get("is_beast", false)):
 				continue
-			owner_recs[oid] = owner
-		var r_b: int = clampi(int(b.get("realm_index", 0)), 0, feed_max_i)
-		var owner_r: int = int(owner.get("realm_index", 0))
-		var bill: float = feed_vals[r_b] * (cross_mult if r_b > owner_r else 1.0)
-		due_by_owner[oid] = float(due_by_owner.get(oid, 0.0)) + bill
+			var oid: String = str(b.get("owner_id", ""))
+			if oid == "":
+				continue
+			var owner: Dictionary
+			if owner_recs.has(oid):
+				owner = owner_recs[oid]
+			else:
+				owner = db.peek_record("people", oid)
+				if owner.is_empty() or not bool(owner.get("alive", false)) or bool(owner.get("is_player", false)):
+					continue
+				owner_recs[oid] = owner
+			var r_b: int = clampi(int(b.get("realm_index", 0)), 0, feed_max_i)
+			var owner_r: int = int(owner.get("realm_index", 0))
+			var bill: float = feed_vals[r_b] * (cross_mult if r_b > owner_r else 1.0)
+			due_by_owner[oid] = float(due_by_owner.get(oid, 0.0)) + bill
 
 	# Conserved NPC Spirit Insect Colony seasonal upkeep (npc-builds.md Rule 9c, AC-NB-23; zero Character allocs).
 	if gd.registry.has_file("creatures_linh_trung"):
@@ -1938,7 +1774,7 @@ static func npc_season(gd: GameData, db: WorldDB, money: MoneyLedger, beasts_opt
 	var owner_ids: Array = due_by_owner.keys()
 	if owner_ids.size() > 1:
 		owner_ids.sort()
-	var any_dirty: bool = db._any_purse_dirty
+	var any_dirty: bool = db.has_dirty_purses()
 	var total: float = 0.0
 	for raw_oid in owner_ids:
 		var oid: String = str(raw_oid)
@@ -2046,7 +1882,7 @@ static func create_procedural_beast(
 	var already_active: bool = false
 	if owner_has_cap17:
 		for raw_bid in Array(owner_rec.get("beasts", [])):
-			var brec_ex: Dictionary = db.get_record("people", str(raw_bid))
+			var brec_ex: Dictionary = db.peek_record("people", str(raw_bid))
 			if not brec_ex.is_empty() and bool(brec_ex.get("alive", false)) and bool(brec_ex.get("active_in_combat", true)):
 				already_active = true
 				break

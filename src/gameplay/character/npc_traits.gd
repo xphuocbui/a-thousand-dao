@@ -53,17 +53,18 @@ static var _b_coping := PackedByteArray()
 
 
 static func _ensure_hash_constants() -> void:
-	if _hash_ready:
-		return
-	_h_traits_pfx = RngUtils.stable_hash("traits:")
-	_h_traits_v2_pfx = RngUtils.stable_hash("traits_v2:")
-	_b_upbringing = ":upbringing".to_utf8_buffer()
-	_b_talent = ":talent".to_utf8_buffer()
-	_b_path = ":path".to_utf8_buffer()
-	_b_health = ":health".to_utf8_buffer()
-	_b_lifestyle = ":lifestyle".to_utf8_buffer()
-	_b_coping = ":coping".to_utf8_buffer()
-	_hash_ready = true
+	_cache_mutex.lock()
+	if not _hash_ready:
+		_h_traits_pfx = RngUtils.stable_hash("traits:")
+		_h_traits_v2_pfx = RngUtils.stable_hash("traits_v2:")
+		_b_upbringing = ":upbringing".to_utf8_buffer()
+		_b_talent = ":talent".to_utf8_buffer()
+		_b_path = ":path".to_utf8_buffer()
+		_b_health = ":health".to_utf8_buffer()
+		_b_lifestyle = ":lifestyle".to_utf8_buffer()
+		_b_coping = ":coping".to_utf8_buffer()
+		_hash_ready = true
+	_cache_mutex.unlock()
 
 
 static func _build_calling_entry(base_cw: Dictionary, sect_cw: Dictionary, add_sect: bool) -> Dictionary:
@@ -112,22 +113,29 @@ static func catalogue(gd: GameData) -> Dictionary:
 			var fast_frz: Dictionary = _last_cat
 			_cache_mutex.unlock()
 			return fast_frz
-		var f_chk: Dictionary = gd.file(FILE)
-		if is_same(_last_cat.file, f_chk):
+		var reg_fast: DataRegistry = gd.registry
+		var f_chk: Variant = gd.file(FILE) if (reg_fast != null and reg_fast.has_file(FILE)) else null
+		var wg_chk: Variant = gd.world_gen() if (reg_fast != null and reg_fast.has_file("world_generation")) else null
+		if is_same(_last_cat.get("reg", null), reg_fast) and is_same(_last_cat.get("file_src", null), f_chk) and is_same(_last_cat.get("wg_file", null), wg_chk):
 			_last_frozen = is_frz
 			var fast_cat: Dictionary = _last_cat
 			_cache_mutex.unlock()
 			return fast_cat
-	var f: Dictionary = gd.file(FILE)
+	var reg: DataRegistry = gd.registry
+	var f_src: Variant = gd.file(FILE) if (reg != null and reg.has_file(FILE)) else null
+	var wg_src: Variant = gd.world_gen() if (reg != null and reg.has_file("world_generation")) else null
 	var hit: Variant = _cache.get(key, null)
-	if hit is Dictionary and is_instance_id_valid(key) and is_same(instance_from_id(key), gd) and is_same((hit as Dictionary).file, f):
-		_last_gd_id = key
-		_last_cat = hit as Dictionary
-		_last_frozen = is_frz
-		var hit_cat: Dictionary = _last_cat
-		_cache_mutex.unlock()
-		return hit_cat
+	if hit is Dictionary and is_instance_id_valid(key) and is_same(instance_from_id(key), gd):
+		var hd: Dictionary = hit as Dictionary
+		if is_same(hd.get("reg", null), reg) and is_same(hd.get("file_src", null), f_src) and is_same(hd.get("wg_file", null), wg_src):
+			_last_gd_id = key
+			_last_cat = hd
+			_last_frozen = is_frz
+			var hit_cat: Dictionary = _last_cat
+			_cache_mutex.unlock()
+			return hit_cat
 	_cache_mutex.unlock()
+	var f: Dictionary = f_src as Dictionary if f_src is Dictionary else {}
 	var by_id := {}
 	var kind := {}
 	var by_name := {}
@@ -376,8 +384,8 @@ static func catalogue(gd: GameData) -> Dictionary:
 		up_ids[i] = str(raw_up[i].id)
 
 	var wild_kinds_set := {"ruin": true, "secret_realm": true, "abode": true, "blessed_land": true}
-	if gd.registry != null and gd.registry.has_file("world_generation"):
-		for wk in Array(gd.world_gen().get("continent", {}).get("wild_kinds", [])):
+	if wg_src is Dictionary:
+		for wk in Array((wg_src as Dictionary).get("continent", {}).get("wild_kinds", [])):
 			wild_kinds_set[str(wk)] = true
 
 	var raw_tal: Array = Array(f.get("talent", []))
@@ -459,6 +467,9 @@ static func catalogue(gd: GameData) -> Dictionary:
 		"scoped_lut": scoped_lut,
 		"talent_lut": talent_lut,
 		"file": f,
+		"reg": reg,
+		"file_src": f_src,
+		"wg_file": wg_src,
 		"pers_ids": pers_ids,
 		"pers_weights": pers_weights,
 		"pers_idx": pers_idx,
@@ -1219,7 +1230,9 @@ static func _roll_upbringing(cat: Dictionary, h_v2_base: int, opts: Dictionary, 
 	var fam_key: String = fam_kind if fam_leans_all.has(fam_kind) else "__none__"
 	var ckey: String = bp_key + "|" + fam_key
 	var up_cache: Dictionary = cat.upbringing_cache
+	_cache_mutex.lock()
 	var ent_v: Variant = up_cache.get(ckey, null)
+	_cache_mutex.unlock()
 	var ent: Dictionary
 	if ent_v is Dictionary:
 		ent = ent_v as Dictionary
@@ -1245,7 +1258,13 @@ static func _roll_upbringing(cat: Dictionary, h_v2_base: int, opts: Dictionary, 
 		if total <= 0.0 or not is_finite(total) or last_pos < 0:
 			valid = false
 		ent = {"weights": weights, "total": total, "last_pos": last_pos, "valid": valid}
-		up_cache[ckey] = ent
+		_cache_mutex.lock()
+		var existing_v: Variant = up_cache.get(ckey, null)
+		if existing_v is Dictionary:
+			ent = existing_v as Dictionary
+		else:
+			up_cache[ckey] = ent
+		_cache_mutex.unlock()
 	if not bool(ent.valid):
 		return ""
 	var w_arr: PackedFloat64Array = ent.weights
@@ -1999,7 +2018,7 @@ static func fade(person: Dictionary, now: int, gd: GameData = null, db: WorldDB 
 
 ## F6b: grants or removes Waning years on [param person] as remaining lifespan crosses waning_share * lifespan.
 ## Fast-paths without allocations when already in the target state. Returns true if changed.
-static func update_waning(gd: GameData, person: Dictionary, age: float, lifespan: float) -> bool:
+static func update_waning(gd: GameData, person: Dictionary, age: float, lifespan: float, db: WorldDB = null, now: int = 0) -> bool:
 	if lifespan <= 0.0:
 		return false
 	var cat: Dictionary = catalogue(gd)
@@ -2018,19 +2037,23 @@ static func update_waning(gd: GameData, person: Dictionary, age: float, lifespan
 		return false
 	if should_have:
 		if not (nt_v is Dictionary) or not (raw_h is Array):
-			var res: String = grant_v2(gd, person, "waning_years")
+			var res: String = grant_v2(gd, person, "waning_years", now, db)
 			return res == "granted" or res == "replaced"
 		if str(cat.kind.get("waning_years", "")) != "health":
 			return false
 		var hs: Array = raw_h as Array
+		var evicted_id: String = ""
 		if hs.size() >= 2:
+			evicted_id = str(hs[0])
 			hs.remove_at(0)
 		hs.append("waning_years")
+		_maybe_sync_natal(gd, db, person, ["waning_years", evicted_id] if evicted_id != "" else ["waning_years"], now)
 		return true
 	if nt_v is Dictionary and raw_h is Array:
 		(raw_h as Array).erase("waning_years")
+		_maybe_sync_natal(gd, db, person, ["waning_years"], now)
 		return true
-	return remove_v2(gd, person, "waning_years")
+	return remove_v2(gd, person, "waning_years", now, db)
 
 
 ## Every v2 trait id a person holds (upbringing, talent family ids, path, lifestyle, health, coping id).
@@ -2158,22 +2181,8 @@ static func _append_resolved_row(out: Array, src: String, row: Dictionary, linh_
 	out.append({"source": src, "stat": str(row.stat), "value": float(row.value), "scope": scope})
 
 
-static func _apply_plain_pack(pack: Array, sheet: StatSheet, gd: GameData, fast_sum: bool, sums: Dictionary, ucache: Dictionary) -> void:
-	var stats: PackedStringArray = pack[0]
-	var vals: PackedFloat64Array = pack[1]
-	var n: int = stats.size()
-	if fast_sum:
-		for i in n:
-			var st: String = stats[i]
-			var u_v: Variant = ucache.get(st)
-			var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(st))
-			sums[st] = int(sums.get(st, 0)) + int(floorf(vals[i] * u + 1e-6))
-	elif sheet._numeric:
-		for i in n:
-			sheet.add_mod_num(stats[i], vals[i])
-	else:
-		for i in n:
-			sheet.add_mod("", stats[i], vals[i])
+static func _apply_plain_pack(pack: Array, sheet: StatSheet) -> void:
+	sheet.add_numeric_packed(pack[0] as PackedStringArray, pack[1] as PackedFloat64Array)
 
 
 static func _apply_scoped_pack(srows: Array, linh_can: Variant, sheet: StatSheet) -> void:
@@ -2193,17 +2202,14 @@ static func _apply_scoped_pack(srows: Array, linh_can: Variant, sheet: StatSheet
 				sc_out.append(top_el if ss == "own_top_element" else ss)
 		else:
 			sc_out = raw_sc
-		if sheet._combat_mode:
-			sheet._add_scoped_combat(st, val, sc_out)
-		else:
-			sheet.add_mod("", st, val, "", sc_out)
+		sheet.add_scoped_combat_mod(st, val, sc_out)
 
 
 static func _apply_plain_id_numeric(sid: String, plain_lut: Dictionary, scoped_lut: Dictionary, want_scoped: bool,
-		linh_can: Variant, sheet: StatSheet, gd: GameData, fast_sum: bool, sums: Dictionary, ucache: Dictionary) -> void:
+		linh_can: Variant, sheet: StatSheet) -> void:
 	var pk: Variant = plain_lut.get(sid)
 	if pk != null:
-		_apply_plain_pack(pk as Array, sheet, gd, fast_sum, sums, ucache)
+		_apply_plain_pack(pk as Array, sheet)
 	if want_scoped:
 		var spk: Variant = scoped_lut.get(sid)
 		if spk != null:
@@ -2219,211 +2225,41 @@ static func add_mods_numeric(gd: GameData, nt: Dictionary, sheet: StatSheet, lin
 	var cat: Dictionary = catalogue(gd)
 	var plain_lut: Dictionary = cat.plain_lut
 	var talent_lut: Dictionary = cat.talent_lut
-	var want_scoped: bool = sheet._combat_mode or not sheet._numeric
-	var fast_sum: bool = sheet._numeric and sheet._building and not sheet._split_item_sums
-	var sums: Dictionary = sheet._num_sums
-	var ucache: Dictionary = sheet._units_cache
-
-	if fast_sum and not want_scoped:
-		var pers_v: Variant = nt.get("personality")
-		if pers_v is Array and not (pers_v as Array).is_empty():
-			for raw_id in pers_v as Array:
-				var pk: Variant = plain_lut.get(raw_id)
-				if pk != null:
-					var stats: PackedStringArray = (pk as Array)[0]
-					var vals: PackedFloat64Array = (pk as Array)[1]
-					for i in stats.size():
-						var st: String = stats[i]
-						var u_v: Variant = ucache.get(st)
-						var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(st))
-						sums[st] = int(sums.get(st, 0)) + int(floorf(vals[i] * u + 1e-6))
-		var cal_v: Variant = nt.get("calling")
-		if cal_v != null:
-			var pk_c: Variant = plain_lut.get(cal_v)
-			if pk_c != null:
-				var stats: PackedStringArray = (pk_c as Array)[0]
-				var vals: PackedFloat64Array = (pk_c as Array)[1]
-				for i in stats.size():
-					var st: String = stats[i]
-					var u_v: Variant = ucache.get(st)
-					var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(st))
-					sums[st] = int(sums.get(st, 0)) + int(floorf(vals[i] * u + 1e-6))
-		var fate_v: Variant = nt.get("fate")
-		if fate_v is Array and not (fate_v as Array).is_empty():
-			for raw_f in fate_v as Array:
-				var pk_f: Variant = plain_lut.get(raw_f)
-				if pk_f != null:
-					var stats: PackedStringArray = (pk_f as Array)[0]
-					var vals: PackedFloat64Array = (pk_f as Array)[1]
-					for i in stats.size():
-						var st: String = stats[i]
-						var u_v: Variant = ucache.get(st)
-						var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(st))
-						sums[st] = int(sums.get(st, 0)) + int(floorf(vals[i] * u + 1e-6))
-		var gained_v: Variant = nt.get("gained")
-		if gained_v is Array and not (gained_v as Array).is_empty():
-			for raw_g in gained_v as Array:
-				var gid: Variant = (raw_g as Dictionary).get("id") if raw_g is Dictionary else raw_g
-				var pk_g: Variant = plain_lut.get(gid)
-				if pk_g != null:
-					var stats: PackedStringArray = (pk_g as Array)[0]
-					var vals: PackedFloat64Array = (pk_g as Array)[1]
-					for i in stats.size():
-						var st: String = stats[i]
-						var u_v: Variant = ucache.get(st)
-						var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(st))
-						sums[st] = int(sums.get(st, 0)) + int(floorf(vals[i] * u + 1e-6))
-		var up_v: Variant = nt.get("upbringing")
-		if up_v != null:
-			var pk_u: Variant = plain_lut.get(up_v)
-			if pk_u != null:
-				var stats: PackedStringArray = (pk_u as Array)[0]
-				var vals: PackedFloat64Array = (pk_u as Array)[1]
-				for i in stats.size():
-					var st: String = stats[i]
-					var u_v: Variant = ucache.get(st)
-					var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(st))
-					sums[st] = int(sums.get(st, 0)) + int(floorf(vals[i] * u + 1e-6))
-		var path_v: Variant = nt.get("path")
-		if path_v is Array:
-			if not (path_v as Array).is_empty():
-				for raw_p in path_v as Array:
-					var pk_p: Variant = plain_lut.get(raw_p)
-					if pk_p == null and raw_p is String:
-						pk_p = plain_lut.get((raw_p as String).strip_edges())
-					if pk_p != null:
-						var stats: PackedStringArray = (pk_p as Array)[0]
-						var vals: PackedFloat64Array = (pk_p as Array)[1]
-						for i in stats.size():
-							var st: String = stats[i]
-							var u_v: Variant = ucache.get(st)
-							var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(st))
-							sums[st] = int(sums.get(st, 0)) + int(floorf(vals[i] * u + 1e-6))
-		elif path_v is String and (path_v as String) != "":
-			var pk_p2: Variant = plain_lut.get(path_v)
-			if pk_p2 == null:
-				pk_p2 = plain_lut.get((path_v as String).strip_edges())
-			if pk_p2 != null:
-				var stats: PackedStringArray = (pk_p2 as Array)[0]
-				var vals: PackedFloat64Array = (pk_p2 as Array)[1]
-				for i in stats.size():
-					var st: String = stats[i]
-					var u_v: Variant = ucache.get(st)
-					var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(st))
-					sums[st] = int(sums.get(st, 0)) + int(floorf(vals[i] * u + 1e-6))
-		var ls_v: Variant = nt.get("lifestyle")
-		if ls_v != null:
-			var pk_l: Variant = plain_lut.get(ls_v)
-			if pk_l != null:
-				var stats: PackedStringArray = (pk_l as Array)[0]
-				var vals: PackedFloat64Array = (pk_l as Array)[1]
-				for i in stats.size():
-					var st: String = stats[i]
-					var u_v: Variant = ucache.get(st)
-					var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(st))
-					sums[st] = int(sums.get(st, 0)) + int(floorf(vals[i] * u + 1e-6))
-		var health_v: Variant = nt.get("health")
-		if health_v is Array:
-			if not (health_v as Array).is_empty():
-				for raw_h in health_v as Array:
-					var pk_h: Variant = plain_lut.get(raw_h)
-					if pk_h == null and raw_h is String:
-						pk_h = plain_lut.get((raw_h as String).strip_edges())
-					if pk_h != null:
-						var stats: PackedStringArray = (pk_h as Array)[0]
-						var vals: PackedFloat64Array = (pk_h as Array)[1]
-						for i in stats.size():
-							var st: String = stats[i]
-							var u_v: Variant = ucache.get(st)
-							var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(st))
-							sums[st] = int(sums.get(st, 0)) + int(floorf(vals[i] * u + 1e-6))
-		elif health_v is String and (health_v as String) != "":
-			var pk_h2: Variant = plain_lut.get(health_v)
-			if pk_h2 == null:
-				pk_h2 = plain_lut.get((health_v as String).strip_edges())
-			if pk_h2 != null:
-				var stats: PackedStringArray = (pk_h2 as Array)[0]
-				var vals: PackedFloat64Array = (pk_h2 as Array)[1]
-				for i in stats.size():
-					var st: String = stats[i]
-					var u_v: Variant = ucache.get(st)
-					var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(st))
-					sums[st] = int(sums.get(st, 0)) + int(floorf(vals[i] * u + 1e-6))
-		var cop_v: Variant = nt.get("coping")
-		if cop_v is Dictionary:
-			if not (cop_v as Dictionary).is_empty():
-				var pk_cop: Variant = plain_lut.get((cop_v as Dictionary).get("id"))
-				if pk_cop != null:
-					var stats: PackedStringArray = (pk_cop as Array)[0]
-					var vals: PackedFloat64Array = (pk_cop as Array)[1]
-					for i in stats.size():
-						var st: String = stats[i]
-						var u_v: Variant = ucache.get(st)
-						var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(st))
-						sums[st] = int(sums.get(st, 0)) + int(floorf(vals[i] * u + 1e-6))
-		elif cop_v is String and (cop_v as String) != "":
-			var pk_cop2: Variant = plain_lut.get(cop_v)
-			if pk_cop2 != null:
-				var stats: PackedStringArray = (pk_cop2 as Array)[0]
-				var vals: PackedFloat64Array = (pk_cop2 as Array)[1]
-				for i in stats.size():
-					var st: String = stats[i]
-					var u_v: Variant = ucache.get(st)
-					var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(st))
-					sums[st] = int(sums.get(st, 0)) + int(floorf(vals[i] * u + 1e-6))
-		var tal_v: Variant = nt.get("talent")
-		if tal_v is Array and not (tal_v as Array).is_empty():
-			for entry in tal_v as Array:
-				if not (entry is Dictionary):
-					continue
-				var ed: Dictionary = entry as Dictionary
-				var tiers_v: Variant = talent_lut.get(ed.get("id"))
-				if tiers_v == null:
-					continue
-				var tiers_lut: Array = tiers_v as Array
-				var t_pack: Array = tiers_lut[clampi(int(ed.get("tier", 1)), 1, tiers_lut.size()) - 1] as Array
-				var stats: PackedStringArray = t_pack[0]
-				var vals: PackedFloat64Array = t_pack[1]
-				for i in stats.size():
-					var st: String = stats[i]
-					var u_v: Variant = ucache.get(st)
-					var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(st))
-					sums[st] = int(sums.get(st, 0)) + int(floorf(vals[i] * u + 1e-6))
-		return
-
+	var want_scoped: bool = sheet.is_combat_mode() or not sheet.is_numeric_mode()
 	var scoped_lut: Dictionary = cat.scoped_lut
+
 	var pers_v2: Variant = nt.get("personality")
 	if pers_v2 is Array:
 		for raw_id in pers_v2 as Array:
 			var sid: String = raw_id if raw_id is String else str(raw_id)
 			if sid != "":
-				_apply_plain_id_numeric(sid, plain_lut, scoped_lut, want_scoped, linh_can, sheet, gd, fast_sum, sums, ucache)
+				_apply_plain_id_numeric(sid, plain_lut, scoped_lut, want_scoped, linh_can, sheet)
 
 	var cal_v2: Variant = nt.get("calling")
 	if cal_v2 != null:
 		var cal: String = cal_v2 if cal_v2 is String else str(cal_v2)
 		if cal != "":
-			_apply_plain_id_numeric(cal, plain_lut, scoped_lut, want_scoped, linh_can, sheet, gd, fast_sum, sums, ucache)
+			_apply_plain_id_numeric(cal, plain_lut, scoped_lut, want_scoped, linh_can, sheet)
 
 	var fate_v2: Variant = nt.get("fate")
 	if fate_v2 is Array:
 		for raw_f in fate_v2 as Array:
 			var fid: String = raw_f if raw_f is String else str(raw_f)
 			if fid != "":
-				_apply_plain_id_numeric(fid, plain_lut, scoped_lut, want_scoped, linh_can, sheet, gd, fast_sum, sums, ucache)
+				_apply_plain_id_numeric(fid, plain_lut, scoped_lut, want_scoped, linh_can, sheet)
 
 	var gained_v2: Variant = nt.get("gained")
 	if gained_v2 is Array:
 		for raw_g in gained_v2 as Array:
 			var gid: String = str((raw_g as Dictionary).get("id", "")) if raw_g is Dictionary else (raw_g if raw_g is String else str(raw_g))
 			if gid != "":
-				_apply_plain_id_numeric(gid, plain_lut, scoped_lut, want_scoped, linh_can, sheet, gd, fast_sum, sums, ucache)
+				_apply_plain_id_numeric(gid, plain_lut, scoped_lut, want_scoped, linh_can, sheet)
 
 	var up_v2: Variant = nt.get("upbringing")
 	if up_v2 != null:
 		var up: String = up_v2 if up_v2 is String else str(up_v2)
 		if up != "":
-			_apply_plain_id_numeric(up, plain_lut, scoped_lut, want_scoped, linh_can, sheet, gd, fast_sum, sums, ucache)
+			_apply_plain_id_numeric(up, plain_lut, scoped_lut, want_scoped, linh_can, sheet)
 
 	var path_v2: Variant = nt.get("path")
 	if path_v2 is Array:
@@ -2433,20 +2269,20 @@ static func add_mods_numeric(gd: GameData, nt: Dictionary, sheet: StatSheet, lin
 				if not plain_lut.has(ps) and (not want_scoped or not scoped_lut.has(ps)):
 					ps = ps.strip_edges()
 				if ps != "":
-					_apply_plain_id_numeric(ps, plain_lut, scoped_lut, want_scoped, linh_can, sheet, gd, fast_sum, sums, ucache)
+					_apply_plain_id_numeric(ps, plain_lut, scoped_lut, want_scoped, linh_can, sheet)
 	elif path_v2 is String:
 		var ps2: String = path_v2 as String
 		if ps2 != "":
 			if not plain_lut.has(ps2) and (not want_scoped or not scoped_lut.has(ps2)):
 				ps2 = ps2.strip_edges()
 			if ps2 != "":
-				_apply_plain_id_numeric(ps2, plain_lut, scoped_lut, want_scoped, linh_can, sheet, gd, fast_sum, sums, ucache)
+				_apply_plain_id_numeric(ps2, plain_lut, scoped_lut, want_scoped, linh_can, sheet)
 
 	var ls_v2: Variant = nt.get("lifestyle")
 	if ls_v2 != null:
 		var ls: String = ls_v2 if ls_v2 is String else str(ls_v2)
 		if ls != "":
-			_apply_plain_id_numeric(ls, plain_lut, scoped_lut, want_scoped, linh_can, sheet, gd, fast_sum, sums, ucache)
+			_apply_plain_id_numeric(ls, plain_lut, scoped_lut, want_scoped, linh_can, sheet)
 
 	var health_v2: Variant = nt.get("health")
 	if health_v2 is Array:
@@ -2456,14 +2292,14 @@ static func add_mods_numeric(gd: GameData, nt: Dictionary, sheet: StatSheet, lin
 				if not plain_lut.has(hs) and (not want_scoped or not scoped_lut.has(hs)):
 					hs = hs.strip_edges()
 				if hs != "":
-					_apply_plain_id_numeric(hs, plain_lut, scoped_lut, want_scoped, linh_can, sheet, gd, fast_sum, sums, ucache)
+					_apply_plain_id_numeric(hs, plain_lut, scoped_lut, want_scoped, linh_can, sheet)
 	elif health_v2 is String:
 		var hs2: String = health_v2 as String
 		if hs2 != "":
 			if not plain_lut.has(hs2) and (not want_scoped or not scoped_lut.has(hs2)):
 				hs2 = hs2.strip_edges()
 			if hs2 != "":
-				_apply_plain_id_numeric(hs2, plain_lut, scoped_lut, want_scoped, linh_can, sheet, gd, fast_sum, sums, ucache)
+				_apply_plain_id_numeric(hs2, plain_lut, scoped_lut, want_scoped, linh_can, sheet)
 
 	var cop_v2: Variant = nt.get("coping")
 	if cop_v2 is Dictionary:
@@ -2471,11 +2307,11 @@ static func add_mods_numeric(gd: GameData, nt: Dictionary, sheet: StatSheet, lin
 		if cid_v != null:
 			var cid: String = cid_v if cid_v is String else str(cid_v)
 			if cid != "":
-				_apply_plain_id_numeric(cid, plain_lut, scoped_lut, want_scoped, linh_can, sheet, gd, fast_sum, sums, ucache)
+				_apply_plain_id_numeric(cid, plain_lut, scoped_lut, want_scoped, linh_can, sheet)
 	elif cop_v2 is String:
 		var cid2: String = cop_v2 as String
 		if cid2 != "":
-			_apply_plain_id_numeric(cid2, plain_lut, scoped_lut, want_scoped, linh_can, sheet, gd, fast_sum, sums, ucache)
+			_apply_plain_id_numeric(cid2, plain_lut, scoped_lut, want_scoped, linh_can, sheet)
 
 	var tal_v2: Variant = nt.get("talent")
 	if tal_v2 is Array:
@@ -2494,7 +2330,7 @@ static func add_mods_numeric(gd: GameData, nt: Dictionary, sheet: StatSheet, lin
 			var tier_idx: int = clampi(int(ed.get("tier", 1)), 1, tiers_lut.size()) - 1
 			var t_pack: Array = tiers_lut[tier_idx] as Array
 			if not (t_pack[0] as PackedStringArray).is_empty():
-				_apply_plain_pack(t_pack, sheet, gd, fast_sum, sums, ucache)
+				_apply_plain_pack(t_pack, sheet)
 			if want_scoped:
 				var ts_rows: Array = t_pack[2] as Array
 				if not ts_rows.is_empty():
@@ -2729,7 +2565,7 @@ static func _apply_pull(out: Dictionary, p: Dictionary) -> void:
 
 ## A sect's leader's pulls ({} pulls of nobody when it has no living leader).
 static func leader_pulls(gd: GameData, db: WorldDB, sect: Dictionary) -> Dictionary:
-	var lead: Dictionary = db.get_record("people", str(sect.get("leader_id", "")))
+	var lead: Dictionary = db.peek_record("people", str(sect.get("leader_id", "")))
 	if lead.is_empty() or not bool(lead.get("alive", false)):
 		return pulls(gd, {})
 	return pulls(gd, lead)

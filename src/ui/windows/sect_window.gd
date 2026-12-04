@@ -18,10 +18,22 @@ var _g: VBoxContainer = null      # the wood ground of this build
 var _into: Control = null         # the inset the builders write into
 
 
+## Window kind identifier for WindowHost routing (`"sect"`).
 func kind() -> String:
 	return "sect"
 
 
+## Refreshes localized sect headers, ranks, and actions in place on [signal Loc.locale_changed].
+func refresh_locale() -> void:
+	if not view.is_empty():
+		var y: int = scroll.scroll_vertical
+		super.show_view(view, "", locked)
+		scroll.scroll_vertical = y
+	else:
+		super.refresh_locale()
+
+
+## Localized title for the Sect window (appending the viewed sect name when non-empty).
 func window_title(v: Dictionary) -> String:
 	var sc: Dictionary = Dictionary(v.get("sect", {}))
 	return _t("ui.map.sect") + ((": " + str(sc.get("name", ""))) if not sc.is_empty() and str(sc.get("name", "")) != "" else "")
@@ -32,11 +44,13 @@ func armed() -> String:
 	return _armed
 
 
+## Clears any armed confirmation and resets base window state when switching sessions.
 func reset_session() -> void:
 	_armed = ""
 	super.reset_session()
 
 
+## Disarms any pending inline sect confirmation if active, returning whether an inline state was cleared.
 func cancel_inline() -> bool:
 	if _armed == "":
 		return false
@@ -45,6 +59,7 @@ func cancel_inline() -> bool:
 	return true
 
 
+## Renders the sect panel from [param v], disarming confirmation if the viewed sect changed.
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	var new_id: String = str(Dictionary(v.get("sect", {})).get("id", ""))
 	var old_id: String = str(Dictionary(view.get("sect", {})).get("id", "-"))

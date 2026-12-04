@@ -248,11 +248,15 @@ static func is_trivial_guard(guard_spec: Array) -> bool:
 	return all_trivial
 
 
+static func _tr(key: String, loc: Loc) -> String:
+	return loc.t(key) if loc != null else key
+
+
 ## Formats a guard specification array into a single-line human summary.
 static func format_guard_spec(guard_spec: Array, combinator: String = "AND", loc_override: Loc = null) -> String:
 	var loc: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 	if guard_spec.is_empty():
-		return loc.t("ui.char.guard.none")
+		return _tr("ui.char.guard.none", loc)
 	var parts: PackedStringArray = PackedStringArray()
 	for raw_p in guard_spec:
 		if not (raw_p is Dictionary):
@@ -263,24 +267,24 @@ static func format_guard_spec(guard_spec: Array, combinator: String = "AND", loc
 		var val: float = float(p.get("value", p.get("rhs", 0.0)))
 		match rk:
 			"own.hp_share":
-				parts.append("%s %s %d%%" % [loc.t("ui.char.guard.stat.own_hp"), op, roundi(val * 100.0)])
+				parts.append("%s %s %d%%" % [_tr("ui.char.guard.stat.own_hp", loc), op, roundi(val * 100.0)])
 			"own_health_pct":
-				parts.append("%s %s %d%%" % [loc.t("ui.char.guard.stat.own_hp"), op, roundi(val)])
+				parts.append("%s %s %d%%" % [_tr("ui.char.guard.stat.own_hp", loc), op, roundi(val)])
 			"own.qi_share":
-				parts.append("%s %s %d%%" % [loc.t("ui.char.guard.stat.own_qi"), op, roundi(val * 100.0)])
+				parts.append("%s %s %d%%" % [_tr("ui.char.guard.stat.own_qi", loc), op, roundi(val * 100.0)])
 			"own_qi_pct":
-				parts.append("%s %s %d%%" % [loc.t("ui.char.guard.stat.own_qi"), op, roundi(val)])
+				parts.append("%s %s %d%%" % [_tr("ui.char.guard.stat.own_qi", loc), op, roundi(val)])
 			"foe.hp_share":
-				parts.append("%s %s %d%%" % [loc.t("ui.char.guard.stat.foe_hp"), op, roundi(val * 100.0)])
+				parts.append("%s %s %d%%" % [_tr("ui.char.guard.stat.foe_hp", loc), op, roundi(val * 100.0)])
 			"foe_health_pct":
-				parts.append("%s %s %d%%" % [loc.t("ui.char.guard.stat.foe_hp"), op, roundi(val)])
+				parts.append("%s %s %d%%" % [_tr("ui.char.guard.stat.foe_hp", loc), op, roundi(val)])
 			"fight.time", "fight_time":
-				parts.append("%s %s %.0f %s" % [loc.t("ui.char.guard.stat.fight_time"), op, val, loc.t("ui.char.guard.unit_s")])
+				parts.append("%s %s %.0f %s" % [_tr("ui.char.guard.stat.fight_time", loc), op, val, _tr("ui.char.guard.unit_s", loc)])
 			"own.cleansable":
-				parts.append("%s %s %d" % [loc.t("ui.char.guard.stat.own_cleansable"), op, roundi(val)])
+				parts.append("%s %s %d" % [_tr("ui.char.guard.stat.own_cleansable", loc), op, roundi(val)])
 			_:
 				parts.append("%s %s %.2f" % [rk, op, val])
-	var comb_s: String = loc.t("ui.char.guard.comb_or") if combinator == "OR" else loc.t("ui.char.guard.comb_and")
+	var comb_s: String = _tr("ui.char.guard.comb_or", loc) if combinator == "OR" else _tr("ui.char.guard.comb_and", loc)
 	return (" " + comb_s + " ").join(parts)
 
 
@@ -350,6 +354,7 @@ func set_guard_inspector_open(open: bool, target_key: String = "") -> void:
 		_inspected_talisman_key = target_key
 	if not view.is_empty():
 		_rebuild_keep("formation")
+## Active tab key on the character sheet (e.g. `"overview"`, `"formation"`, `"fate"`, or `"interact"`).
 func tab() -> String:
 	return _tab
 
@@ -385,6 +390,7 @@ static func tab_of(section_key: String) -> String:
 	return ""
 
 
+## Switches to the tab owning [param key] if needed, then scrolls to and focuses section [param key].
 func jump_to(key: String) -> void:
 	var norm_key: String = key.strip_edges().to_lower()
 	var t: String = tab_of(norm_key)
@@ -394,10 +400,12 @@ func jump_to(key: String) -> void:
 	super.jump_to(norm_key)
 
 
+## Window kind identifier for WindowHost routing (`"character"`).
 func kind() -> String:
 	return "character"
 
 
+## Localized title for the character sheet (player or inspected NPC, with death suffix when deceased).
 func window_title(v: Dictionary) -> String:
 	var who: String = _t("ui.map.character") if bool(v.get("is_player", true)) else str(v.get("name", _t("ui.map.person")))
 	return who + ("" if bool(v.get("alive", true)) else " (" + _t("ui.outliner.died") + ")")
@@ -447,6 +455,7 @@ func reset_session() -> void:
 	super.reset_session()
 
 
+## Renders the character sheet from [param v], switching to the tab matching [param section] when supplied.
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	if v.get("id", "") != view.get("id", "-"):
 		_chooser_slot = {}
@@ -462,6 +471,16 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	if section != "" and tab_of(section) != "":
 		_tab = tab_of(section)
 	super.show_view(v, section, is_locked)
+
+
+## Refreshes localized character sheet headers, tabs, and stats in place on [signal Loc.locale_changed].
+func refresh_locale() -> void:
+	if not view.is_empty():
+		var y: int = scroll.scroll_vertical
+		super.show_view(view, "", locked)
+		scroll.scroll_vertical = y
+	else:
+		super.refresh_locale()
 
 
 func _build() -> void:
@@ -1564,19 +1583,19 @@ func _build_header(v: Dictionary) -> void:
 	age.text = _t("ui.char.age", {"p0": int(age_v), "p1": int(life)}) + " (" + HudReadouts.years_left_text(age_v, life) + ")"
 	if compact:
 		age.add_theme_font_size_override("font_size", 13)
-	var life_tip: Dictionary = breakdown_tip(_t("ui.map.lifespan_tho_nguyen"), v.get("breakdowns", {}).get("lifespan", {}), _t("ui.map.when_age_reaches_lifespan_this_life_ends"))
+	var life_tip: Dictionary = breakdown_tip(_t("ui.map.lifespan_tho_nguyen"), v.get("breakdowns", {}).get("lifespan", {}), _t("ui.map.when_age_reaches_lifespan_this_life_ends"), _loc())
 	if warn:
 		age.add_theme_color_override("font_color", Illustrated.CINNABAR)
 	TooltipLayer.set_tip(age, life_tip)
 	age_group.add_child(age)
 	if warn:
-		var badge: PanelContainer = _lifespan_warning_badge(compact)
+		var badge: PanelContainer = _lifespan_warning_badge(compact, _loc())
 		TooltipLayer.set_tip(badge, life_tip)
 		age_group.add_child(badge)
 	nums.add_child(age_group)
 	var power := Label.new()
 	var p: int = int(v.get("power", -1))
-	power.text = _t("ui.hud.box.power") + " " + ("—" if p < 0 else (("~" if bool(v.get("provisional", false)) else "") + HudReadouts.stones_text(float(p))))
+	power.text = _t("ui.hud.box.power") + " " + ("—" if p < 0 else (("~" if bool(v.get("provisional", false)) else "") + HudReadouts.stones_text(float(p), _loc())))
 	if compact:
 		power.add_theme_font_size_override("font_size", 13)
 	TooltipLayer.set_tip(power, {"title": _t("ui.hud.box.power"), "summary": _t("ui.char.your_power_number_from_rated_fights_while_pr")})
@@ -1586,7 +1605,7 @@ func _build_header(v: Dictionary) -> void:
 
 
 ## Themed brass-and-cinnabar warning pill replacing raw OS hourglass emoji on low remaining lifespan.
-static func _lifespan_warning_badge(is_compact: bool = false) -> PanelContainer:
+static func _lifespan_warning_badge(is_compact: bool = false, loc_override: Loc = null) -> PanelContainer:
 	var pill := PanelContainer.new()
 	pill.name = "LifespanWarnBadge"
 	var sb := StyleBoxFlat.new()
@@ -1602,7 +1621,8 @@ static func _lifespan_warning_badge(is_compact: bool = false) -> PanelContainer:
 	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var lbl := Label.new()
 	lbl.name = "LifespanWarnLabel"
-	lbl.text = "[!] " + HudReadouts.default_loc().t("ui.char.low")
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	lbl.text = "[!] " + (l.t("ui.char.low") if l != null else "Low")
 	lbl.add_theme_color_override("font_color", Illustrated.BONE)
 	lbl.add_theme_font_size_override("font_size", 11 if is_compact else 13)
 	pill.add_child(lbl)
@@ -1692,7 +1712,7 @@ func _build_cultivation(v: Dictionary, parent: Control) -> void:
 	tl.name = "TuViRate"
 	if compact:
 		tl.add_theme_font_size_override("font_size", 13)
-	TooltipLayer.set_tip(tl, breakdown_tip(_t("ui.char.cultivation_per_season_here"), bds.get("rate", {})))
+	TooltipLayer.set_tip(tl, breakdown_tip(_t("ui.char.cultivation_per_season_here"), bds.get("rate", {}), "", _loc()))
 	var bn: Dictionary = cu.get("bottleneck", {})
 	if bn.is_empty():
 		return
@@ -1766,9 +1786,9 @@ func _build_cultivation(v: Dictionary, parent: Control) -> void:
 		block.add_child(bt_row)
 	var chance: float = float(bn.get("chance", 0.0)) * 100.0
 	var risk: float = float(bn.get("backlash", 0.0))
-	var bt_attempt_row: HBoxContainer = row(_t("ui.char.this_attempt"), "%.1f %% " % chance + _t("ui.char.success"), breakthrough_breakdown_tip(_t("ui.char.breakthrough_chance"), bds.get("breakthrough", {})), block)
+	var bt_attempt_row: HBoxContainer = row(_t("ui.char.this_attempt"), "%.1f %% " % chance + _t("ui.char.success"), breakthrough_breakdown_tip(_t("ui.char.breakthrough_chance"), bds.get("breakthrough", {}), "", _loc()), block)
 	bt_attempt_row.name = "BreakthroughAttemptRow"
-	row(_t("ui.char.qi_deviation"), "%.0f %% " % risk + _t("ui.char.if_it_fails"), breakdown_tip(_t("ui.char.qi_deviation_chance"), bds.get("backlash", {})), block)
+	row(_t("ui.char.qi_deviation"), "%.0f %% " % risk + _t("ui.char.if_it_fails"), breakdown_tip(_t("ui.char.qi_deviation_chance"), bds.get("backlash", {}), "", _loc()), block)
 	row(_t("ui.char.bare_attempts"), "%d / %d" % [int(bn.bare_attempts), int(bn.bare_cap)], null, block)
 	var tk: Dictionary = bn.get("tribulation", {}) if bn.get("tribulation") is Dictionary else {}
 	var tk_active: bool = bool(tk.get("active", false))
@@ -4177,61 +4197,10 @@ func _build_crafts(v: Dictionary, parent: Control) -> void:
 
 
 ## Formats a Breakthrough Preview `Breakdown.to_dict()` dictionary into lockable [TooltipLayer] content
-## strictly from structured `steps` metadata (ADR-0005, ADR-0013, AC-PE-10a — never calls `Breakdown._fmt()`
-## or `Breakdown.lines()`). Preserves itemized per-source `KIND_PERK` labels (`"Thiên mệnh: <perk name>"`,
-## `"Thiên mệnh: nhân vật chính"`) and displays percentage-point values cleanly.
-static func breakthrough_breakdown_tip(title: String, bd: Variant, summary: String = "") -> Dictionary:
-	var d: Dictionary = bd if bd is Dictionary else {}
-	var has_steps: bool = d.has("steps") and d["steps"] is Array and not (d["steps"] as Array).is_empty()
-	var fact_str: String = ""
-	if d.has("total"):
-		var tot_pct: float = float(d.get("total", 0.0)) * 100.0
-		fact_str = "%.1f%%" % tot_pct
-	var out_lines: Array[String] = []
-	if has_steps:
-		for raw_s in Array(d["steps"]):
-			if not (raw_s is Dictionary):
-				continue
-			var s: Dictionary = raw_s as Dictionary
-			var lbl: String = str(s.get("label", ""))
-			var op: String = str(s.get("op", ""))
-			var val: float = float(s.get("value", 0.0))
-			var after: float = float(s.get("after", 0.0))
-			match op:
-				"=":
-					out_lines.append("%s: %.1f%%" % [lbl, val * 100.0])
-				"+":
-					var pp: float = val * 100.0
-					var sign_ch: String = "+" if pp >= 0.0 else "−"
-					out_lines.append("%s: %s%.1f pp → %.1f%%" % [lbl, sign_ch, absf(pp), after * 100.0])
-				"x":
-					if s.has("pct"):
-						var p: float = float(s.get("pct", 0.0))
-						var psign: String = "+" if p >= 0.0 else ""
-						out_lines.append("%s (%s%.1f%%): ×%.2f → %.1f%%" % [lbl, psign, p, val, after * 100.0])
-					else:
-						out_lines.append("%s: ×%.2f → %.1f%%" % [lbl, val, after * 100.0])
-				"clamp":
-					var clbl: String = lbl
-					if clbl == "" or clbl == "clamp":
-						var loc: Loc = HudReadouts.default_loc()
-						if s.has("lo") and s.has("hi"):
-							clbl = loc.t("ui.char.breakthrough.clamped_range", {"lo": ("%.1f" % (float(s.get("lo", 0.0)) * 100.0)), "hi": ("%.1f" % (float(s.get("hi", 0.0)) * 100.0))})
-						else:
-							clbl = loc.t("ui.char.breakthrough.clamped")
-					out_lines.append("%s → %.1f%%" % [clbl, after * 100.0])
-				_:
-					out_lines.append("%s → %.1f%%" % [lbl, after * 100.0])
-	elif d.has("lines") and d["lines"] is Array:
-		# Graceful read-only fallback for synthetic unit fixtures that provide pre-built lines without steps.
-		for raw_l in Array(d["lines"]):
-			out_lines.append(str(raw_l))
-	return {
-		"title": title,
-		"fact": fact_str,
-		"summary": summary,
-		"lines": out_lines,
-	}
+## strictly from structured `steps` metadata routed through [GameWindow.structured_breakdown_tip] and
+## [LocaleFormat] (ADR-0005, ADR-0013, AC-PE-10a — never calls `Breakdown._fmt()` or `Breakdown.lines()`).
+static func breakthrough_breakdown_tip(title: String, bd: Variant, summary: String = "", loc_override: Loc = null) -> Dictionary:
+	return structured_breakdown_tip(title, bd, summary, loc_override, {"probability_pct": true})
 
 
 func _build_fate(v: Dictionary, parent: Control) -> void:

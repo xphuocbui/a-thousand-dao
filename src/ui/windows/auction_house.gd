@@ -61,23 +61,33 @@ var _bidder_rows: Array[PanelContainer] = []
 func _init() -> void:
 	super._init()
 	_announce.name = "AuctionLiveRegion"
-	_announce.visible = false
+	_announce.visible = true
+	_announce.modulate.a = 0.0
+	_announce.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_announce.focus_mode = Control.FOCUS_NONE
+	_announce.custom_minimum_size = Vector2(1.0, 1.0)
+	_announce.size = Vector2(1.0, 1.0)
+	_announce.position = Vector2(-10000.0, -10000.0)
 	_announce.accessibility_live = AccessibilityServer.LIVE_ASSERTIVE
-	add_child(_announce)
+	_a11y_host.add_child(_announce)
 
 
+## Window kind identifier for FullScreenHost routing (`"auction"`).
 func kind() -> String:
 	return "auction"
 
 
+## Preferred parchment column width in layout pixels (`1200`).
 func column_width() -> int:
 	return 1200
 
 
+## Requests hiding the bottom action bar when empty.
 func hide_empty_bar() -> bool:
 	return true
 
 
+## Localized title showing venue, place name, and settled or active lot progress.
 func window_title(v: Dictionary) -> String:
 	var pname: String = str(v.get("place_name", _t("ui.auction.auction_house"))).to_upper()
 	var venue: String = _t("ui.auction.great_seat_auction") if bool(v.get("is_great_seat", false)) else _t("ui.auction.trade_city_auction")
@@ -157,9 +167,15 @@ static func is_all_in_eligible(leader_id: String, player_id: String, current_bid
 
 ## True while a text or numeric field has focus or Vietnamese IME composition is active (ADR-0010).
 static func is_text_input_active(owner_ctl: Control) -> bool:
-	if DisplayServer.has_feature(DisplayServer.FEATURE_IME) and DisplayServer.ime_get_text() != "":
-		return true
-	return owner_ctl is LineEdit or owner_ctl is TextEdit
+	return InputGuards.is_control_text_input(owner_ctl)
+
+
+## Refreshes localized auction labels, tabs, and lot readouts in place on [signal Loc.locale_changed].
+func refresh_locale() -> void:
+	if not view.is_empty():
+		_rebuild()
+	else:
+		super.refresh_locale()
 
 
 ## Consumes the result of a turn-stepped auction_bid / auction_pass action from MapScreen.
@@ -272,6 +288,7 @@ func reset_session() -> void:
 	super.reset_session()
 
 
+## Renders the auction hall from [param v], resetting leave state when switching auction ids.
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	var next_id: String = str(v.get("id", ""))
 	if next_id != _auction_id:
@@ -316,6 +333,7 @@ func _resolve_initial_phase(v: Dictionary, section: String) -> String:
 	return "bidding"
 
 
+## Returns the initial focus target on the auction screen.
 func first_focus() -> Control:
 	if _first_focus_ctl != null and is_instance_valid(_first_focus_ctl):
 		return _first_focus_ctl
@@ -335,7 +353,7 @@ func cancel_inline() -> bool:
 		return true
 	var owner_ctl: Control = get_viewport().gui_get_focus_owner() if get_viewport() != null else null
 	if owner_ctl != null and _custom_bid_spin != null and (owner_ctl == _custom_bid_spin or _custom_bid_spin.is_ancestor_of(owner_ctl)):
-		if DisplayServer.has_feature(DisplayServer.FEATURE_IME) and DisplayServer.ime_get_text() != "":
+		if InputGuards.is_ime_composing():
 			return true
 		owner_ctl.release_focus()
 		return true

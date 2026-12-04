@@ -21,14 +21,17 @@ var _count := Label.new()
 var _rows: Array = []   # [[Control, folded_text]]
 
 
+## Window kind identifier for WindowHost routing (`"news"`).
 func kind() -> String:
 	return "news"
 
 
+## Localized title for the News & Chronicles window.
 func window_title(_v: Dictionary) -> String:
 	return _t("ui.news.news_chronicles_tin_giang_ho_bi_su")
 
 
+## Returns the search bar when mounted and visible, or falls back to the base focus target.
 func first_focus() -> Control:
 	if _search.is_inside_tree() and _search.visible:
 		return _search
@@ -41,6 +44,25 @@ func _detach_keepers() -> void:
 			c.get_parent().remove_child(c)
 
 
+## Refreshes localized search chrome, filter tabs, and news rows in place on [signal Loc.locale_changed].
+func refresh_locale() -> void:
+	if is_instance_valid(_search):
+		_search.placeholder_text = _t("ui.news.tim_kiem_tin_tuc_hoac_bi_su_ctrl_f")
+		_search.accessibility_name = _t("ui.news.search_news_and_uncovered_chronicles")
+	if not view.is_empty():
+		var y: int = scroll.scroll_vertical
+		var keep_q: String = _search.text if is_instance_valid(_search) else ""
+		_detach_keepers()
+		super.show_view(view, "", locked)
+		if is_instance_valid(_search):
+			_search.text = keep_q
+			_on_search(keep_q)
+		scroll.scroll_vertical = y
+	else:
+		super.refresh_locale()
+
+
+## Resets chronicle filter, cached rows, and search query when switching sessions.
 func reset_session() -> void:
 	_filter = FILTER_ALL
 	_rows.clear()
@@ -68,6 +90,7 @@ func select_filter(filter_id: String) -> void:
 		_on_search(saved)
 
 
+## Renders the news chronicle from [param v] with optional category filter [param section].
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	_detach_keepers()
 	if section in FILTER_ORDER:

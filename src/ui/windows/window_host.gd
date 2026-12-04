@@ -16,7 +16,8 @@ func _loc() -> Loc:
 	return loc if loc != null else HudReadouts.default_loc()
 
 func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
-	return _loc().t(key, params, ctx)
+	var l: Loc = _loc()
+	return l.t(key, params, ctx) if l != null else key
 
 func _t_dyn(raw: String) -> String:
 	return HudReadouts.t_dyn(raw, _loc())
@@ -309,7 +310,7 @@ func close_panel() -> void:
 	if not visible:
 		return
 	visible = false
-	if _opener != null and is_instance_valid(_opener):
+	if _opener != null and is_instance_valid(_opener) and _opener.is_inside_tree() and _opener.is_visible_in_tree():
 		_opener.grab_focus()
 	_opener = null
 	closed.emit()

@@ -545,6 +545,7 @@ func reset_session() -> void:
 	super.reset_session()
 
 
+## Renders the province panel from [param v], resetting Great Project pledge state when the province changes.
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	var pid_num: int = int(v.get("id", -1))
 	if pid_num != _last_province_id:
@@ -562,7 +563,21 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	_sync_wing_chrome()
 
 
+## Refreshes localized province headers, section tabs, and Works Wing chrome in place on [signal Loc.locale_changed].
+func refresh_locale() -> void:
+	if not view.is_empty():
+		var y: int = scroll.scroll_vertical
+		super.show_view(view, "", locked)
+		_sync_wing_chrome()
+		scroll.scroll_vertical = y
+	else:
+		super.refresh_locale()
+		_sync_wing_chrome()
+
+
 static func _section_label(key: String, loc: Loc) -> String:
+	if loc == null:
+		return key.capitalize()
 	match key:
 		"overview": return loc.t("ui.province.section.overview")
 		"places": return loc.t("ui.province.section.places")
@@ -573,6 +588,8 @@ static func _section_label(key: String, loc: Loc) -> String:
 
 
 static func _kind_label(kind_key: String, loc: Loc, fallback_key: String = "") -> String:
+	if loc == null:
+		return fallback_key if fallback_key != "" else kind_key.capitalize()
 	match kind_key:
 		"great_seat": return loc.t("ui.province.kind.great_seat")
 		"minor_seat": return loc.t("ui.province.kind.minor_seat")
@@ -600,6 +617,8 @@ static func _kind_label(kind_key: String, loc: Loc, fallback_key: String = "") -
 
 
 static func _state_label(state_key: String, loc: Loc) -> String:
+	if loc == null:
+		return state_key.capitalize()
 	match state_key:
 		"normal": return loc.t("ui.province.state.normal")
 		"under_connected": return loc.t("ui.province.state.under_connected")
@@ -609,6 +628,8 @@ static func _state_label(state_key: String, loc: Loc) -> String:
 
 
 static func _good_kind_label(kind_key: String, loc: Loc) -> String:
+	if loc == null:
+		return kind_key.capitalize()
 	match kind_key:
 		"herb": return loc.t("ui.province.good_kind.herb")
 		"ore": return loc.t("ui.province.good_kind.ore")
@@ -635,10 +656,12 @@ func _gp_maintenance_label(m: String) -> String:
 	return _t_dyn(m)
 
 
+## Window kind identifier for WindowHost routing (`"provinces"`).
 func kind() -> String:
 	return "provinces"
 
 
+## Localized title for the province panel (or fallback unnamed-land label).
 func window_title(v: Dictionary) -> String:
 	var name: String = str(v.get("name", ""))
 	return name if name != "" else _t("ui.province.unnamed_land")
@@ -684,6 +707,7 @@ static func _collect_text(node: Node, out: Array, skip_first_heading: bool = fal
 			_collect_text(c, out, false)
 
 
+## Opens the Works wing if needed on non-stacked layouts and scrolls to section [param key].
 func jump_to(key: String) -> void:
 	if key == "works" and not _is_stacked_wing():
 		set_works_wing_open(true)
@@ -2656,7 +2680,8 @@ static func good_name(c: String, loc_override: Loc = null) -> String:
 	for k in ["herb", "ore", "beast", "special"]:
 		if c.begins_with(k) and c.substr(k.length()).is_valid_int():
 			var band: int = int(c.substr(k.length()))
-			return "%s, %s" % [_good_kind_label(k, loc), loc.t("ui.province.rarity", {"p0": band * 2 - 1, "p1": band * 2})]
+			var rarity_txt: String = loc.t("ui.province.rarity", {"p0": band * 2 - 1, "p1": band * 2}) if loc != null else ("%d-%d" % [band * 2 - 1, band * 2])
+			return "%s, %s" % [_good_kind_label(k, loc), rarity_txt]
 	return c
 
 
@@ -2665,7 +2690,7 @@ static func good_name(c: String, loc_override: Loc = null) -> String:
 static func people(units: float, per_unit: float = 1000.0, loc_override: Loc = null) -> String:
 	var n: int = int(round(units * per_unit / 100.0)) * 100
 	var loc: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
-	return loc.fmt.format_int(n)
+	return loc.fmt.format_int(n) if loc != null else str(n)
 
 
 ## The BBCode lines of section [param key] for province view [param v] (overview, places, economy, works, modifiers).
@@ -2799,8 +2824,9 @@ static func _gp_earth_discount_pct(gp: Dictionary) -> int:
 
 
 func _gp_resolve(key_or_fallback: String, fallback: String = "") -> String:
-	if key_or_fallback != "" and _loc().has_key(key_or_fallback):
-		return _loc().t(key_or_fallback)
+	var l: Loc = _loc()
+	if key_or_fallback != "" and l != null and l.has_key(key_or_fallback):
+		return l.t(key_or_fallback)
 	return fallback if fallback != "" else key_or_fallback
 
 

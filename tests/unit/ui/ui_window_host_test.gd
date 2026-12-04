@@ -124,6 +124,11 @@ func test_full_screen_host_backdrop_covers_y0_behind_z1_with_zero_edge_leaks() -
 	var map_stub := ColorRect.new()
 	map_stub.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(map_stub)
+	var backdrop_host := Control.new()
+	backdrop_host.name = "FullBackdropHost"
+	backdrop_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	backdrop_host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(backdrop_host)
 	var z1_stub := Control.new()
 	z1_stub.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	z1_stub.offset_top = 16.0
@@ -132,6 +137,7 @@ func test_full_screen_host_backdrop_covers_y0_behind_z1_with_zero_edge_leaks() -
 	z1_stub.offset_right = -16.0
 	root.add_child(z1_stub)
 	var host := FullScreenHost.new()
+	host.backdrop_parent = backdrop_host
 	host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	host.offset_top = 92.0
 	host.offset_left = 16.0
@@ -142,13 +148,14 @@ func test_full_screen_host_backdrop_covers_y0_behind_z1_with_zero_edge_leaks() -
 	host.open_view("abode", {"who": "home"})
 	var bg: ColorRect = host.backdrop()
 	assert_true(bg != null and bg.visible, "opaque full-viewport backdrop exists and shows when open")
+	assert_eq(bg.get_parent(), backdrop_host, "backdrop mounts into explicit injected backdrop_parent")
 	assert_eq(bg.color, FullScreenHost.BACKDROP, "backdrop uses opaque #1A0F0A dark rosewood")
 	assert_eq(bg.offset_top, 0.0, "backdrop covers y=0 above Z1 top bar")
 	assert_eq(bg.offset_left, 0.0, "backdrop covers left edge")
 	assert_eq(bg.offset_right, 0.0, "backdrop covers right edge")
 	assert_eq(bg.offset_bottom, 0.0, "backdrop covers bottom edge")
-	assert_true(bg.get_index() > map_stub.get_index(), "backdrop sits above the map")
-	assert_true(bg.get_index() < z1_stub.get_index(), "backdrop sits behind Z1 so top bar stays on top and clickable")
+	assert_true(backdrop_host.get_index() > map_stub.get_index(), "backdrop sits above the map")
+	assert_true(backdrop_host.get_index() < z1_stub.get_index(), "backdrop sits behind Z1 so top bar stays on top and clickable")
 	assert_eq(host.offset_top, FullScreenHost.TOP_BAR_BOTTOM, "inner content host stays cleanly below Z1")
 	host.close_screen()
 	assert_false(bg.visible, "closing full screen hides backdrop")

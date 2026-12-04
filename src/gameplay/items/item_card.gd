@@ -76,9 +76,14 @@ const _KIND_LABELS_FALLBACK := {
 	"artifact": "Pháp bảo",
 	"cong_phap": "Công pháp",
 	"diagram_manual": "Trận đồ",
+	"artifact_blueprint": "Đồ phổ",
 	"pill": "Đan dược",
 	"treasure": "Bảo vật",
 	"talisman": "Phù lục",
+	"talisman_pattern": "Phù văn",
+	"storage": "Túi trữ vật",
+	"beast_egg": "Trứng Linh Thú",
+	"insect_brood": "Trùng Noãn",
 	"herb": "Linh thảo",
 	"material": "Tài liệu",
 }
@@ -142,7 +147,9 @@ static func format_scoped_mod(gd: GameData, stat: String, value: float, scope: A
 ## Optional [param ctx] keys: linh_can, equipped, slot, unslotted, known, nurtured_years,
 ## equipped_named_ids (Array or Dictionary), compare_against (item Dict), compare_slot, value,
 ## icon (res:// item artwork path), art_icon_fn (Callable(art_id: String) -> String).
-static func build(gd: GameData, item: Dictionary, ctx: Dictionary = {}) -> Dictionary:
+## Optional [param display_cfg] allows UI callers to supply presentation label overrides
+## (`rarity_words`, `inventory.kind_order`); falls back to built-in tables when omitted.
+static func build(gd: GameData, item: Dictionary, ctx: Dictionary = {}, display_cfg: Dictionary = {}) -> Dictionary:
 	if gd == null or item.is_empty():
 		return {
 			"kind": str(item.get("kind", "")),
@@ -160,8 +167,8 @@ static func build(gd: GameData, item: Dictionary, ctx: Dictionary = {}) -> Dicti
 
 	var kind: String = str(item.get("kind", ""))
 	var rarity: int = ItemRarity.of(gd, item)
-	var rarity_word: String = _rarity_word(gd, rarity)
-	var kind_label: String = _kind_label(gd, kind)
+	var rarity_word: String = _rarity_word(rarity, display_cfg)
+	var kind_label: String = _kind_label(kind, display_cfg)
 	var elem: String = str(item.get("element", ""))
 	var elem_name: String = gd.element_label(elem) if elem != "" else ""
 	var named_id: String = str(item.get("named", ""))
@@ -530,36 +537,174 @@ static func build(gd: GameData, item: Dictionary, ctx: Dictionary = {}) -> Dicti
 			properties.append({"label": "Value", "value": "%d linh thạch" % val, "detail": "", "tone": "", "in_footer": true})
 
 		"talisman":
-			var tal_id: String = str(item.get("template", ""))
-			var tal_def: Dictionary = Talismans.def_of(gd, tal_id)
-			var tal_use: String = str(tal_def.get("use", "combat"))
-			var tal_desc: String = str(tal_def.get("desc", ""))
-			var usage_text: String = "Auto-triggers in combat"
-			match tal_use:
-				"evade":
-					usage_text = "Auto-triggers when fleeing or hiding"
-				"breakthrough":
-					usage_text = "Auto-triggers on breakthrough"
+			if bool(item.get("is_phu_bao", false)) or str(item.get("template", "")) == "phu_bao":
+				var sealed_art: String = str(item.get("sealed_art_id", ""))
+				var lib_arts: Dictionary = gd.file("combat_library").get("arts", {})
+				var art_def: Dictionary = lib_arts.get(sealed_art, {})
+				var art_name: String = str(art_def.get("name", sealed_art))
+				var ch: int = int(item.get("charges", 0))
+				var max_ch: int = maxi(1, int(item.get("max_charges", 3)))
+				var pb_tier: int = int(item.get("tier", 2))
+				var s_el: String = str(item.get("sealed_element", ""))
+				var s_el_lbl: String = gd.element_label(s_el) if s_el != "" else ""
+				var guard_str: String = str(item.get("default_guard", ""))
+				tier_name = "Tier %d" % pb_tier
+				subtitle = "Phù Bảo · %s · %d/%d charges" % [tier_name, ch, max_ch]
+				hero_stats.append({
+					"label": "Charges",
+					"value": "%d/%d" % [ch, max_ch],
+					"detail": art_name if art_name != "" else tier_name,
+				})
+				footer_left = "Phù Bảo · %d/%d" % [ch, max_ch]
+				properties.append({"label": "Charges", "value": "%d/%d" % [ch, max_ch], "detail": "", "tone": "good" if ch > 0 else "warn", "in_hero": true})
+				if art_name != "":
+					properties.append({"label": "Sealed Art", "value": art_name, "detail": _art_meta(art_def), "tone": ""})
+					granted.append({
+						"kind": "art",
+						"id": sealed_art,
+						"name": art_name,
+						"meta": _art_meta(art_def),
+						"rule": str(art_def.get("rule", "")),
+						"common": str(art_def.get("source", "")) == "part_common",
+						"icon": _resolve_art_icon(art_icon_fn, sealed_art),
+					})
+				if s_el_lbl != "":
+					properties.append({"label": "Element", "value": s_el_lbl, "detail": "", "tone": ""})
+				if guard_str != "":
+					properties.append({"label": "Default Guard", "value": guard_str, "detail": "", "tone": ""})
+				properties.append({"label": "Value", "value": "%d linh thạch" % val, "detail": "", "tone": "", "in_footer": true})
+				notes.append("Phù Bảo sealing %s (%d/%d charges)." % [art_name if art_name != "" else "art", ch, max_ch])
+			else:
+				var tal_id: String = str(item.get("template", ""))
+				var tal_def: Dictionary = Talismans.def_of(gd, tal_id)
+				var tal_use: String = str(tal_def.get("use", "combat"))
+				var tal_desc: String = str(tal_def.get("desc", ""))
+				var usage_text: String = "Auto-triggers in combat"
+				match tal_use:
+					"evade":
+						usage_text = "Auto-triggers when fleeing or hiding"
+					"breakthrough":
+						usage_text = "Auto-triggers on breakthrough"
+				subtitle = "%s · %s" % [kind_label, rarity_word]
+				hero_stats.append({
+					"label": "Qty",
+					"value": "×%d" % qty,
+					"detail": tal_use.capitalize(),
+				})
+				footer_left = "Qty ×%d" % qty
+				properties.append({"label": "Qty", "value": "x%d" % qty, "detail": "", "tone": "", "in_footer": true})
+				properties.append({"label": "Usage", "value": usage_text, "detail": tal_desc, "tone": ""})
+				properties.append({"label": "Value", "value": "%d linh thạch" % val, "detail": "", "tone": "", "in_footer": true})
+				var tstat: String = str(tal_def.get("stat", ""))
+				if tstat != "":
+					modifiers.append({
+						"text": format_scoped_mod(gd, tstat, float(tal_def.get("value", 0.0)), []),
+						"scope_label": "",
+						"range_text": "",
+						"source": "talisman",
+					})
+				if tal_desc != "":
+					notes.append(tal_desc)
+
+		"artifact_blueprint":
+			var bp_id: String = str(item.get("template", ""))
+			var bp_tpl: Dictionary = gd.named_item(bp_id) if bp_id != "" else {}
+			var bp_grade: int = int(item.get("grade", bp_tpl.get("grade", 0)))
+			var bp_grade_name: String = str(gd.artifact_grade(bp_grade).get("name", "Grade %d" % bp_grade))
+			grade_name = bp_grade_name
+			subtitle = "%s · %s" % [kind_label, bp_grade_name]
+			hero_stats.append({
+				"label": "Grade",
+				"value": bp_grade_name,
+				"detail": "Known" if known else "Unread",
+			})
+			footer_left = "Blueprint · Known" if known else "Blueprint"
+			properties.append({"label": "Blueprint Grade", "value": bp_grade_name, "detail": "", "tone": "", "in_hero": true})
+			if not bp_tpl.is_empty():
+				properties.append({"label": "Target Artifact", "value": str(bp_tpl.get("name", bp_id)), "detail": "", "tone": ""})
+			properties.append({"label": "Status", "value": "Known" if known else "Unread", "detail": "", "tone": "info" if known else ""})
+			properties.append({"label": "Value", "value": "%d linh thạch" % val, "detail": "", "tone": "", "in_footer": true})
+			var bp_desc: String = str(bp_tpl.get("desc", ""))
+			notes.append(bp_desc if bp_desc != "" else "Repeatable named artifact blueprint.")
+
+		"talisman_pattern":
+			var pat_id: String = str(item.get("template_id", item.get("template", "")))
+			var pat_def: Dictionary = Talismans.def_of(gd, pat_id)
+			var is_pb_pat: bool = bool(item.get("is_phu_bao_pattern", false))
+			var tier_hint: int = int(item.get("tier_hint", item.get("tier", 1)))
+			tier_name = "Tier %d" % tier_hint
+			subtitle = "%s · %s" % [kind_label, tier_name]
+			hero_stats.append({
+				"label": "Tier",
+				"value": "T%d" % tier_hint,
+				"detail": "Phù Bảo Pattern" if is_pb_pat else ("Known" if known else "Unread"),
+			})
+			footer_left = "Pattern · Known" if known else "Pattern"
+			properties.append({"label": "Pattern Tier", "value": tier_name, "detail": "Phù Bảo" if is_pb_pat else "", "tone": "", "in_hero": true})
+			properties.append({"label": "Status", "value": "Known" if known else "Unread", "detail": "", "tone": "info" if known else ""})
+			properties.append({"label": "Value", "value": "%d linh thạch" % val, "detail": "", "tone": "", "in_footer": true})
+			var pat_desc: String = str(pat_def.get("desc", ""))
+			if pat_desc != "":
+				notes.append(pat_desc)
+
+		"storage":
+			var cap: int = int(item.get("capacity", 0))
 			subtitle = "%s · %s" % [kind_label, rarity_word]
 			hero_stats.append({
-				"label": "Qty",
-				"value": "×%d" % qty,
-				"detail": tal_use.capitalize(),
+				"label": "Capacity",
+				"value": "+%d" % cap,
+				"detail": rarity_word,
 			})
-			footer_left = "Qty ×%d" % qty
-			properties.append({"label": "Qty", "value": "x%d" % qty, "detail": "", "tone": "", "in_footer": true})
-			properties.append({"label": "Usage", "value": usage_text, "detail": tal_desc, "tone": ""})
+			footer_left = "Storage · +%d" % cap
+			properties.append({"label": "Capacity", "value": "+%d slots" % cap, "detail": "", "tone": "good", "in_hero": true})
+			properties.append({"label": "Rarity", "value": "%s (rank %d)" % [rarity_word, rarity], "detail": "", "tone": ""})
 			properties.append({"label": "Value", "value": "%d linh thạch" % val, "detail": "", "tone": "", "in_footer": true})
-			var tstat: String = str(tal_def.get("stat", ""))
-			if tstat != "":
-				modifiers.append({
-					"text": format_scoped_mod(gd, tstat, float(tal_def.get("value", 0.0)), []),
-					"scope_label": "",
-					"range_text": "",
-					"source": "talisman",
-				})
-			if tal_desc != "":
-				notes.append(tal_desc)
+			notes.append("Expands inventory carry capacity.")
+
+		"beast_egg":
+			var fam_id: String = str(item.get("family_id", ""))
+			var species_str: String = str(item.get("species", fam_id))
+			var egg_realm: int = int(item.get("realm_index", 0))
+			var egg_realm_name: String = str(gd.realm(egg_realm).get("name", "Realm %d" % egg_realm)) if not gd.realms().is_empty() else ("Realm %d" % egg_realm)
+			subtitle = "%s · %s" % [kind_label, elem_name if elem_name != "" else rarity_word]
+			hero_stats.append({
+				"label": "Realm",
+				"value": egg_realm_name,
+				"detail": elem_name if elem_name != "" else rarity_word,
+			})
+			footer_left = kind_label
+			if species_str != "":
+				properties.append({"label": "Species", "value": species_str, "detail": "", "tone": ""})
+			if elem != "":
+				properties.append({"label": "Element", "value": elem_name, "detail": "", "tone": ""})
+			properties.append({"label": "Hatch Realm", "value": egg_realm_name, "detail": "", "tone": "", "in_hero": true})
+			properties.append({"label": "Value", "value": "%d linh thạch" % val, "detail": "", "tone": "", "in_footer": true})
+			notes.append("Hatches into a Spirit Beast companion (1 season).")
+
+		"insect_brood":
+			var sp_id: String = str(item.get("species_id", ""))
+			var b_tier: int = int(item.get("tier", 0))
+			var s_count: int = int(item.get("start_count", 20))
+			var ic_cfg: Dictionary = gd.file("creatures_linh_trung")
+			var sdef: Dictionary = ic_cfg.get("species", {}).get(sp_id, {})
+			var sp_label: String = str(sdef.get("name_vi", sdef.get("name", sp_id)))
+			var tier_lbl: String = str(gd.realm(b_tier).get("name", "Tier %d" % b_tier)) if not gd.realms().is_empty() else ("Tier %d" % b_tier)
+			tier_name = tier_lbl
+			subtitle = "%s · %s" % [kind_label, elem_name if elem_name != "" else tier_lbl]
+			hero_stats.append({
+				"label": "Colony",
+				"value": "×%d" % s_count,
+				"detail": tier_lbl,
+			})
+			footer_left = kind_label
+			if sp_label != "":
+				properties.append({"label": "Species", "value": sp_label, "detail": "", "tone": ""})
+			properties.append({"label": "Tier", "value": tier_lbl, "detail": "", "tone": "", "in_hero": true})
+			properties.append({"label": "Starting Swarm", "value": "%d" % s_count, "detail": "", "tone": ""})
+			if elem != "":
+				properties.append({"label": "Element", "value": elem_name, "detail": "", "tone": ""})
+			properties.append({"label": "Value", "value": "%d linh thạch" % val, "detail": "", "tone": "", "in_footer": true})
+			notes.append("Establishes a Spirit Insect Colony (1 season).")
 
 		"material":
 			subtitle = "%s · %s" % [kind_label, elem_name if elem_name != "" else rarity_word]
@@ -596,7 +741,7 @@ static func build(gd: GameData, item: Dictionary, ctx: Dictionary = {}) -> Dicti
 		})
 	if nurtured_years > 0:
 		flags.append({"label": "Nurtured (%d years)" % nurtured_years, "tone": "nurture"})
-	if known and (kind == "cong_phap" or kind == "diagram_manual"):
+	if known and (kind == "cong_phap" or kind == "diagram_manual" or kind == "artifact_blueprint" or kind == "talisman_pattern"):
 		flags.append({"label": "Known", "tone": "info"})
 
 	var header := {
@@ -645,18 +790,19 @@ static func build(gd: GameData, item: Dictionary, ctx: Dictionary = {}) -> Dicti
 
 # --- Internal helpers ---------------------------------------------------------------
 
-static func _rarity_word(gd: GameData, rarity: int) -> String:
-	var words: Dictionary = gd.file("ui_windows").get("rarity_words", {})
-	if words.has(str(rarity)):
-		return str(words[str(rarity)])
+static func _rarity_word(rarity: int, display_cfg: Dictionary = {}) -> String:
+	var words_v: Variant = display_cfg.get("rarity_words", null)
+	if words_v is Dictionary and (words_v as Dictionary).has(str(rarity)):
+		return str((words_v as Dictionary)[str(rarity)])
 	return str(_RARITY_FALLBACK.get(rarity, str(rarity)))
 
 
-static func _kind_label(gd: GameData, kind: String) -> String:
-	var inv: Dictionary = gd.file("ui_windows").get("inventory", {})
-	for pair in Array(inv.get("kind_order", [])):
-		if pair is Array and (pair as Array).size() >= 2 and str((pair as Array)[0]) == kind:
-			return str((pair as Array)[1])
+static func _kind_label(kind: String, display_cfg: Dictionary = {}) -> String:
+	var inv_v: Variant = display_cfg.get("inventory", null)
+	if inv_v is Dictionary:
+		for pair in Array((inv_v as Dictionary).get("kind_order", [])):
+			if pair is Array and (pair as Array).size() >= 2 and str((pair as Array)[0]) == kind:
+				return str((pair as Array)[1])
 	return str(_KIND_LABELS_FALLBACK.get(kind, kind.replace("_", " ").capitalize()))
 
 
@@ -694,15 +840,12 @@ static func _root_matches(lc: Variant, elem: String) -> bool:
 	if lc == null or elem == "":
 		return false
 	if lc is LinhCan:
-		var root := lc as LinhCan
-		return root.has(elem) or root.purity(elem) > 0.0
+		return (lc as LinhCan).has(elem)
 	if lc is Dictionary:
 		var d := lc as Dictionary
 		if Dictionary(d.get("elements", {})).has(elem):
 			return true
 		if Dictionary(d.get("variants", {})).has(elem):
-			return true
-		if float(Dictionary(d.get("road", {})).get(elem, 0.0)) > 0.0:
 			return true
 	return false
 
@@ -997,12 +1140,8 @@ static func _lookup_effect_lib(ef_lib: Dictionary, ename: String) -> Dictionary:
 
 
 static func _build_set_info(gd: GameData, named_id: String, equipped_named: Variant) -> Dictionary:
-	var sets_list: Array = Array(gd.file("items_sets").get("sets", []))
-	var found: Dictionary = {}
-	for s in sets_list:
-		if s is Dictionary and Array((s as Dictionary).get("pieces", [])).has(named_id):
-			found = s as Dictionary
-			break
+	var sid: String = ItemSets.set_of(gd, named_id)
+	var found: Dictionary = ItemSets.set_def(gd, sid)
 	if found.is_empty():
 		return {}
 

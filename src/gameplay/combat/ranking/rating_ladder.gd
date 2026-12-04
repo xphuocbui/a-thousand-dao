@@ -62,6 +62,26 @@ static func from_dict(d: Dictionary, typical: Array, power_base: Array, k: Comba
 	return lad
 
 
+## Number of cultivation realms represented in the loaded ladders.
+func realm_count() -> int:
+	return _ladders.size()
+
+
+## True iff the ladder has at least one populated realm rating array.
+func has_ladders() -> bool:
+	return not _ladders.is_empty()
+
+
+## Number of typical reference fighter records loaded.
+func typical_count() -> int:
+	return _typical.size()
+
+
+## True iff ladders and typical reference fighters are loaded without errors for every realm.
+func is_ready_for_native() -> bool:
+	return errors.is_empty() and not _ladders.is_empty() and _typical.size() >= _ladders.size()
+
+
 ## Realm [param r]'s ladder ratings, rung k at index k - k_min.
 func ladder(r: int) -> PackedFloat64Array:
 	return _ladders[r]
@@ -163,17 +183,26 @@ static func _clone_rung_profile(src: FighterProfile, rung_id: String, g: float) 
 	p.timer_resist = src.timer_resist
 	p.basic_coef_add = src.basic_coef_add
 	p.arts = src.arts
+	var cloned_alt: Array[ArtDef] = []
+	for aa in src.alt_arts:
+		cloned_alt.append(aa.copy() if aa != null else null)
+	p.alt_arts = cloned_alt
+	p.max_art_slots = src.max_art_slots
 	p.feeds = src.feeds
 	p.effects = src.effects
 	p.counter_def = src.counter_def
 	p.pill = src.pill
 	p.meters = src.meters
 	p.tech_layers = src.tech_layers
+	p.tags = src.tags.duplicate()
+	p.life = src.life.duplicate(true)
 	p.always_by_key = src.always_by_key
 	p.listeners = src.listeners
 	p.layers = src.layers
 	p.boss = src.boss
 	p.diagram_always = src.diagram_always
+	p.formation_standing = src.formation_standing
+	p.base_lifespan = src.base_lifespan
 	p.states = src.states
 	p.state_start = src.state_start
 	p.refusals = src.refusals
@@ -211,12 +240,17 @@ func provisional(r: int, stage: int, gd: GameData) -> float:
 ## showing exactly its power base; 3 significant figures, whole numbers below 100, at least 1.
 func power_number(rating: float) -> int:
 	var n: int = anchors.size()
+	if n < 2 or _power_base.size() < n:
+		return 1
 	var rs := 0
-	for r in range(mini(n - 2, 3), -1, -1):
+	for r in range(n - 2, -1, -1):
 		if anchors[r] <= rating:
 			rs = r
 			break
-	var raw: float = _power_base[rs] * pow(10.0, (rating - anchors[rs]) / (anchors[rs + 1] - anchors[rs]))
+	var denom: float = anchors[rs + 1] - anchors[rs]
+	if is_zero_approx(denom):
+		return 1
+	var raw: float = _power_base[rs] * pow(10.0, (rating - anchors[rs]) / denom)
 	return maxi(1, roundi(round_3sf(raw)))
 
 

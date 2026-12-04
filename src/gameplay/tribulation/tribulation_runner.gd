@@ -28,8 +28,9 @@ static func compile_boss(boss_rec: Dictionary, dest_realm: int, m_eff: float, gd
 	if boss_rec.get("resist") is Dictionary:
 		for rk in boss_rec.resist:
 			resist_map[str(rk)] = float(boss_rec.resist[rk])
+	var max_r: int = maxi(0, gd.realms().size() - 1) if (gd != null and not gd.realms().is_empty()) else 4
 	d["name"] = str(boss_rec.get("id", d.get("name", "boss")))
-	d["realm"] = clampi(dest_realm, 0, 4)
+	d["realm"] = clampi(dest_realm, 0, max_r)
 	d["n_body"] = float(d.get("n_body", 1.0)) * m_eff
 	d["n_qi"] = float(d.get("n_qi", 1.0)) * m_eff
 	var prof: FighterProfile = FighterCompiler.from_build_file(d, gd, [], errors)
@@ -69,7 +70,8 @@ static func run(params: Dictionary, gd: GameData, fight_fn: Callable = Callable(
 	var step_id: String = str(step.get("id", params.get("step_id", "")))
 	var dest_realm: int = gd.realm_index(str(step.get("to_realm", "hoa_than")))
 	if dest_realm < 0:
-		dest_realm = int(params.get("dest_realm", 4))
+		var def_dest: int = maxi(0, gd.realms().size() - 1) if not gd.realms().is_empty() else 4
+		dest_realm = int(params.get("dest_realm", def_dest))
 
 	var wave_count: int = int(params.get("wave_count",
 			overrides["wave_count"] if overrides.has("wave_count") else step.get("wave_count", rules.get("wave_count", 3))))
@@ -546,9 +548,10 @@ static func _boss_profile_for_wave(boss_rec: Dictionary, dest_realm: int, m_eff:
 			notes.append(str(e))
 		return p
 	if allow_stub:
+		var max_r: int = maxi(0, gd.realms().size() - 1) if (gd != null and not gd.realms().is_empty()) else 4
 		var p := FighterProfile.new()
 		p.id = str(boss_rec.get("id", "boss"))
-		p.realm = clampi(dest_realm, 0, 4)
+		p.realm = clampi(dest_realm, 0, max_r)
 		p.boss = true
 		p.n_body = m_eff
 		p.n_qi = m_eff

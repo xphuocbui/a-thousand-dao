@@ -12,7 +12,8 @@ func _loc() -> Loc:
 	return loc if loc != null else HudReadouts.default_loc()
 
 func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
-	return _loc().t(key, params, ctx)
+	var l: Loc = _loc()
+	return l.t(key, params, ctx) if l != null else key
 
 func _t_dyn(raw: String) -> String:
 	return HudReadouts.t_dyn(raw, _loc())
@@ -178,7 +179,8 @@ func show_summary(title: String, lines: Array) -> void:
 	_clear_effects()
 	_check_banner.visible = false
 	_title.text = title
-	_body.text = "\n".join(lines.map(func(l): return format_summary_line(str(l))))
+	var l: Loc = _loc()
+	_body.text = "\n".join(lines.map(func(line): return format_summary_line(str(line), l)))
 	_scroll.scroll_vertical = 0
 	_clear_buttons()
 	var b := Button.new()
@@ -194,17 +196,18 @@ func show_summary(title: String, lines: Array) -> void:
 
 ## Formats a summary line for the graphical UI, replacing CLI-only start-element hints (e.g. `'tree start <...>'`)
 ## with player-facing Rosewood guidance pointing to Đạo Đồ (D).
-static func format_summary_line(raw: String) -> String:
+static func format_summary_line(raw: String, loc_override: Loc = null) -> String:
 	if not raw.to_lower().contains("tree start"):
 		return raw
-	var guidance: String = HudReadouts.default_loc().t("ui.centre.before_opening_your_first_dao_mark_you_may_s")
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	var guidance: String = l.t("ui.centre.before_opening_your_first_dao_mark_you_may_s") if l != null else raw
 	var re := RegEx.new()
 	re.compile("Before opening a Dao mark you may move it:\\s*'tree start\\s*<[^>]*>'\\.?")
 	var formatted: String = re.sub(raw, guidance, true)
 	if formatted.to_lower().contains("tree start"):
 		var fallback := RegEx.new()
 		fallback.compile("(?i)'?tree start(?:\\s*<[^>]*>)?'?")
-		formatted = fallback.sub(formatted, HudReadouts.default_loc().t("ui.centre.ao_o_d"), true)
+		formatted = fallback.sub(formatted, l.t("ui.centre.ao_o_d") if l != null else "Dao Tu (D)", true)
 	return formatted
 
 
@@ -544,7 +547,7 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 		b.disabled = true
 		var why: String = disable_reason if disable_reason != "" else _t("ui.centre.khong_u_ieu_kien")
 		TooltipLayer.set_tip(b, {"title": label_txt, "summary": why})
-		top.add_child(_make_odds_badge(index, false, -1, label_txt, "", why))
+		top.add_child(_make_odds_badge(index, false, -1, label_txt, "", why, _loc()))
 		var rl := Label.new()
 		rl.name = "DisableReason_%d" % index
 		rl.text = _t("ui.centre.khong_the_chon", {"p0": why})
@@ -706,7 +709,8 @@ static func _estimate_body_height(txt: String) -> float:
 	return float(total_lines) * 23.0 + 12.0
 
 
-static func _make_odds_badge(index: int, ok: bool, pct: int, choice_label: String, note: String, reason: String) -> PanelContainer:
+static func _make_odds_badge(index: int, ok: bool, pct: int, choice_label: String, note: String, reason: String, loc_override: Loc = null) -> PanelContainer:
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 	var pill := PanelContainer.new()
 	pill.name = "OddsBadge_%d" % index
 	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -725,7 +729,7 @@ static func _make_odds_badge(index: int, ok: bool, pct: int, choice_label: Strin
 	if not ok:
 		sb.bg_color = RosewoodTheme.DISABLED_PAPER_BG
 		sb.border_color = Illustrated.SEPIA
-		lbl.text = HudReadouts.default_loc().t("ui.centre.unavailable")
+		lbl.text = l.t("ui.centre.unavailable") if l != null else "Unavailable"
 		lbl.add_theme_color_override(&"font_color", RosewoodTheme.DISABLED_PAPER_INK)
 		if reason != "":
 			TooltipLayer.set_tip(pill, {"title": choice_label, "summary": reason})

@@ -33,7 +33,9 @@
       "base_value": 800,
       "rarity": 4,
       "effect": {
-        "type": "dao_glimpse_slip"
+        "type": "dao_glimpse_slip",
+        "repeat_tu_vi_frac": 0.15,
+        "repeat_tam_ma_delta": -5.0
       },
       "desc": "A jade slip inscribed with the remnant intent of a Great Way; studying it focuses a realm's Dao Glimpse or deepens an existing Way."
     }

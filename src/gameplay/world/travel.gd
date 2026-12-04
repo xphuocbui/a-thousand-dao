@@ -28,11 +28,9 @@ static func speed_factor(gd: GameData, travel_speed_pct: float) -> float:
 	return maxf(f_min, 1.0 + travel_speed_pct / 100.0)
 
 
-## The quickest path from [param from_id] to [param to_id] over the places' links (Dijkstra on link seasons), at
-## speed factor [param f]: {path: [place ids, from first], seasons: T, hops}; {} when unreachable or the same place.
-static func quickest(db: WorldDB, from_id: String, to_id: String, f: float = 1.0) -> Dictionary:
-	if from_id == to_id or not db.has_record("places", to_id) or not db.has_record("places", from_id):
-		return {}
+## Shared binary-heap Dijkstra over places' links from [param from_id]. When [param stop_id] is non-empty,
+## terminates once [param stop_id] is popped and populates `prev` for path reconstruction.
+static func _dijkstra_places(db: WorldDB, from_id: String, stop_id: String = "") -> Dictionary:
 	var dist := {from_id: 0.0}
 	var prev := {}
 	var done := {}
@@ -41,6 +39,7 @@ static func quickest(db: WorldDB, from_id: String, to_id: String, f: float = 1.0
 	var heap_id := PackedStringArray([from_id])
 	var heap_size: int = 1
 	var seq_next: int = 1
+	var track_prev: bool = stop_id != ""
 	while heap_size > 0:
 		var cur_d: float = heap_d[0]
 		var id: String = heap_id[0]
@@ -75,14 +74,15 @@ static func quickest(db: WorldDB, from_id: String, to_id: String, f: float = 1.0
 		if done.has(id):
 			continue
 		done[id] = true
-		if id == to_id:
+		if track_prev and id == stop_id:
 			break
 		for l in db.get_record("places", id).get("links", []):
 			var to: String = str(l.to)
 			var d: float = cur_d + float(l.seasons)
 			if not dist.has(to) or d < float(dist[to]) - 1e-9:
 				dist[to] = d
-				prev[to] = id
+				if track_prev:
+					prev[to] = id
 				var s: int = seq_next
 				seq_next += 1
 				if heap_size >= heap_d.size():
@@ -105,8 +105,19 @@ static func quickest(db: WorldDB, from_id: String, to_id: String, f: float = 1.0
 				heap_d[pos] = d
 				heap_seq[pos] = s
 				heap_id[pos] = to
+	return {"dist": dist, "prev": prev}
+
+
+## The quickest path from [param from_id] to [param to_id] over the places' links (Dijkstra on link seasons), at
+## speed factor [param f]: {path: [place ids, from first], seasons: T, hops}; {} when unreachable or the same place.
+static func quickest(db: WorldDB, from_id: String, to_id: String, f: float = 1.0) -> Dictionary:
+	if from_id == to_id or not db.has_record("places", to_id) or not db.has_record("places", from_id):
+		return {}
+	var res: Dictionary = _dijkstra_places(db, from_id, to_id)
+	var dist: Dictionary = res.dist
 	if not dist.has(to_id):
 		return {}
+	var prev: Dictionary = res.prev
 	var path: Array = [to_id]
 	while path[0] != from_id:
 		path.push_front(prev[path[0]])
@@ -119,74 +130,7 @@ static func quickest(db: WorldDB, from_id: String, to_id: String, f: float = 1.0
 static func distances_from(db: WorldDB, from_id: String, f: float = 1.0) -> Dictionary:
 	if db == null or from_id == "" or not db.has_record("places", from_id):
 		return {}
-	var dist := {from_id: 0.0}
-	var done := {}
-	var heap_d := PackedFloat64Array([0.0])
-	var heap_seq := PackedInt32Array([0])
-	var heap_id := PackedStringArray([from_id])
-	var heap_size: int = 1
-	var seq_next: int = 1
-	while heap_size > 0:
-		var cur_d: float = heap_d[0]
-		var id: String = heap_id[0]
-		heap_size -= 1
-		if heap_size > 0:
-			var last_d: float = heap_d[heap_size]
-			var last_seq: int = heap_seq[heap_size]
-			var last_id: String = heap_id[heap_size]
-			var idx: int = 0
-			while true:
-				var left: int = (idx << 1) + 1
-				if left >= heap_size:
-					break
-				var best: int = left
-				var right: int = left + 1
-				if right < heap_size:
-					var rd: float = heap_d[right]
-					var ld: float = heap_d[left]
-					if rd < ld or (rd == ld and heap_seq[right] < heap_seq[left]):
-						best = right
-				var bd: float = heap_d[best]
-				if bd < last_d or (bd == last_d and heap_seq[best] < last_seq):
-					heap_d[idx] = bd
-					heap_seq[idx] = heap_seq[best]
-					heap_id[idx] = heap_id[best]
-					idx = best
-				else:
-					break
-			heap_d[idx] = last_d
-			heap_seq[idx] = last_seq
-			heap_id[idx] = last_id
-		if done.has(id):
-			continue
-		done[id] = true
-		for l in db.get_record("places", id).get("links", []):
-			var to: String = str(l.to)
-			var d: float = cur_d + float(l.seasons)
-			if not dist.has(to) or d < float(dist[to]) - 1e-9:
-				dist[to] = d
-				var s: int = seq_next
-				seq_next += 1
-				if heap_size >= heap_d.size():
-					var new_cap: int = maxi(16, heap_d.size() * 2)
-					heap_d.resize(new_cap)
-					heap_seq.resize(new_cap)
-					heap_id.resize(new_cap)
-				var pos: int = heap_size
-				heap_size += 1
-				while pos > 0:
-					var parent: int = (pos - 1) >> 1
-					var pd: float = heap_d[parent]
-					if d < pd or (d == pd and s < heap_seq[parent]):
-						heap_d[pos] = pd
-						heap_seq[pos] = heap_seq[parent]
-						heap_id[pos] = heap_id[parent]
-						pos = parent
-					else:
-						break
-				heap_d[pos] = d
-				heap_seq[pos] = s
-				heap_id[pos] = to
+	var dist: Dictionary = _dijkstra_places(db, from_id).dist
 	if f != 1.0:
 		var denom: float = maxf(f, 0.0001)
 		for k in dist.keys():
@@ -652,7 +596,7 @@ static func apply_great_project_steps(
 			if biome_name == "":
 				var bid: int = tg.biome_at(tv)
 				biome_name = str(legend.get(str(bid), "")).to_lower().replace(" ", "_")
-			var reg_cid: int = tg._grid.region(tv.x, tv.y) if tg._grid != null else -1
+			var reg_cid: int = tg.region_at(tv)
 			var rid_s: String = str(cid_to_rid.get(reg_cid, ""))
 			if rid_s != "" and by_reg.has(rid_s):
 				mod_entry = by_reg[rid_s]

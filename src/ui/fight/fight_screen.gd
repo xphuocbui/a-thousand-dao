@@ -22,7 +22,8 @@ func _loc() -> Loc:
 	return loc if loc != null else HudReadouts.default_loc()
 
 func _tr(key: String, params: Dictionary = {}, ctx: String = "") -> String:
-	return _loc().t(key, params, ctx)
+	var l: Loc = _loc()
+	return l.t(key, params, ctx) if l != null else key
 
 func _t_dyn(raw: String) -> String:
 	return HudReadouts.t_dyn(raw, _loc())
@@ -117,6 +118,7 @@ var _effect_icon_patterns: Array[String] = [
 	"res://assets/icons/status/effect_%s.png",
 	"res://assets/icons/effects/%s.png",
 ]
+var _a11y_live_region := Label.new()
 
 var _situation := Label.new()
 var _blind_badge := PanelContainer.new()
@@ -197,6 +199,16 @@ func _init() -> void:
 	_vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_vignette)
+	_a11y_live_region.name = "FightLiveRegion"
+	_a11y_live_region.visible = true
+	_a11y_live_region.modulate.a = 0.0
+	_a11y_live_region.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_a11y_live_region.focus_mode = Control.FOCUS_NONE
+	_a11y_live_region.custom_minimum_size = Vector2(1.0, 1.0)
+	_a11y_live_region.size = Vector2(1.0, 1.0)
+	_a11y_live_region.position = Vector2(-10000.0, -10000.0)
+	_a11y_live_region.accessibility_live = AccessibilityServer.LIVE_POLITE
+	add_child(_a11y_live_region)
 	_plate.bg_color = Color(0.08, 0.05, 0.03, 0.78)
 	_plate.set_corner_radius_all(4)
 	_plate.set_border_width_all(1)
@@ -861,9 +873,12 @@ func toggle_inspect_mode() -> void:
 		_playing = false
 		var slots_a: Array = Array(_cols.get("A", {}).get("slots", []))
 		if not slots_a.is_empty() and slots_a[0] is Control:
-			(slots_a[0] as Control).grab_focus()
-		if DisplayServer.accessibility_should_increase_contrast() >= 0:
-			AccessibilityServer.update_set_live(get_accessibility_element(), AccessibilityServer.LIVE_POLITE)
+			var slot0 := slots_a[0] as Control
+			if is_instance_valid(slot0) and slot0.is_inside_tree() and slot0.is_visible_in_tree():
+				slot0.grab_focus()
+		if is_instance_valid(_a11y_live_region):
+			_a11y_live_region.accessibility_live = AccessibilityServer.LIVE_POLITE
+			_a11y_live_region.text = _tr("ui.fight.inspect_r3")
 	_render()
 
 
@@ -1447,6 +1462,7 @@ func _try_consume_flash_slot(now_ms: int) -> bool:
 	return true
 
 
+## Closes the fight replay screen, clears active hit breakdowns, and emits [signal closed].
 func close_screen() -> void:
 	if not visible:
 		return
@@ -3286,6 +3302,7 @@ func _callout_spec(g: Dictionary, alpha: float) -> Dictionary:
 		"font_size": 14}
 
 
+## Draws [param text] with a 5 px dark outline on the combat callout overlay at [param at].
 func draw_string_outline_on(font: Font, at: Vector2, text: String, fs: int, c: Color) -> void:
 	_overlay.draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color(0, 0, 0, c.a))
 	_overlay.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, c)

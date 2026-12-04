@@ -2,6 +2,14 @@ extends DaoTestSuite
 ## HudReadouts (design/ux/hud.md, HUD Element Specifications 2, 9, 10): pure formatting of the always-on readouts.
 
 
+func before_test() -> void:
+	HudReadouts.set_active_loc(TestFixtures.test_loc("en"))
+
+
+func after_test() -> void:
+	HudReadouts.set_active_loc(null)
+
+
 func test_cultivation_share_is_clamped_and_zero_requirement_is_full() -> void:
 	assert_near(HudReadouts.cultivation_share(62.0, 100.0), 0.62, 1e-6, "62 of 100")
 	assert_eq(HudReadouts.cultivation_share(150.0, 100.0), 1.0, "over the requirement clamps to 1")

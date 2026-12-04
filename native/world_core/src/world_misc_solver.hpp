@@ -80,6 +80,20 @@ struct SectAttitudesOutputs {
 inline void solve_sect_attitudes(const SectAttitudesInputs &in, SectAttitudesOutputs &out) {
 	const int32_t n = in.n;
 	const int32_t g_n = in.g_n;
+	if (n <= 0 || g_n < 0 || in.att_mat == nullptr) {
+		out.att_mat_out.clear();
+		out.att_changed_i.clear();
+		out.att_changed_j.clear();
+		out.att_changed_val.clear();
+		out.trans_i.clear();
+		out.trans_j.clear();
+		out.trans_new_rel.clear();
+		out.trans_news_kind.clear();
+		out.truce_i.clear();
+		out.truce_j.clear();
+		out.truce_left.clear();
+		return;
+	}
 	const size_t nn = static_cast<size_t>(n) * static_cast<size_t>(n);
 
 	out.att_mat_out.resize(nn);
@@ -97,7 +111,10 @@ inline void solve_sect_attitudes(const SectAttitudesInputs &in, SectAttitudesOut
 	out.truce_j.clear();
 	out.truce_left.clear();
 
-	if (n <= 1) {
+	if (n <= 1 || in.rel_mat == nullptr || in.align_code == nullptr || in.great_gidx == nullptr ||
+			in.align_factors == nullptr || in.bias_all == nullptr || in.bias_rivals == nullptr ||
+			in.bias_opp == nullptr || in.bias_from_right == nullptr || in.spd_hostile == nullptr ||
+			in.spd_friendly == nullptr || in.bp_vals == nullptr || in.pact_lines == nullptr) {
 		return;
 	}
 
@@ -110,7 +127,7 @@ inline void solve_sect_attitudes(const SectAttitudesInputs &in, SectAttitudesOut
 		double sh_i = in.spd_hostile[i];
 		double sf_i = in.spd_friendly[i];
 		int32_t gi_i = in.great_gidx[i];
-		int32_t gi_row = gi_i * g_n;
+		size_t gi_row = (gi_i >= 0 && gi_i < g_n) ? (static_cast<size_t>(gi_i) * static_cast<size_t>(g_n)) : 0u;
 		bool is_chinh_i = (ac_i == 0);
 		double al_same_scaled = in.align_same * af_i;
 		double al_opp_scaled = in.align_opposed * af_i;
@@ -138,14 +155,16 @@ inline void solve_sect_attitudes(const SectAttitudesInputs &in, SectAttitudesOut
 				}
 				int32_t bord = 0;
 				double fric = 0.0;
-				if (gi_i >= 0) {
+				if (gi_i >= 0 && gi_i < g_n && in.borders_mat != nullptr) {
 					int32_t gi_j = in.great_gidx[j];
-					if (gi_j >= 0) {
-						int32_t mslot = gi_row + gi_j;
+					if (gi_j >= 0 && gi_j < g_n) {
+						size_t mslot = gi_row + static_cast<size_t>(gi_j);
 						bord = in.borders_mat[mslot];
 						if (bord > 0) {
 							pull += br_i;
-							fric = in.fr_mat[mslot];
+							if (in.fr_mat != nullptr) {
+								fric = in.fr_mat[mslot];
+							}
 						}
 					}
 				}

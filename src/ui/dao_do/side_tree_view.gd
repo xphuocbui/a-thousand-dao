@@ -17,7 +17,8 @@ func _loc() -> Loc:
 	return loc if loc != null else HudReadouts.default_loc()
 
 func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
-	return _loc().t(key, params, ctx)
+	var l: Loc = _loc()
+	return l.t(key, params, ctx) if l != null else key
 
 func _t_dyn(raw: String) -> String:
 	return HudReadouts.t_dyn(raw, _loc())
@@ -805,7 +806,7 @@ class _SideTreeCanvas extends Control:
 		clip_contents = true
 		focus_mode = Control.FOCUS_ALL
 		mouse_filter = Control.MOUSE_FILTER_STOP
-		accessibility_name = HudReadouts.default_loc().t("ui.side_tree.side_tree_node_graph_arrow_keys_select_nodes")
+		accessibility_name = _owner_view._t("ui.side_tree.side_tree_node_graph_arrow_keys_select_nodes") if _owner_view != null else ""
 
 	func _node_screen_pos(nd: Dictionary) -> Vector2:
 		var is_tight: bool = size.y < 380.0

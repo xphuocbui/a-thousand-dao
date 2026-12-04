@@ -20,14 +20,17 @@ var _me_row: Control = null
 var _into: Control = null              # the table inset the rows go into
 
 
+## Window kind identifier for WindowHost routing (`"rankings"`).
 func kind() -> String:
 	return "rankings"
 
 
+## Localized title for the Power Rankings window (with realm/board subtitle when present).
 func window_title(v: Dictionary) -> String:
 	return _t("ui.char.rankings") + ((": " + str(v.get("title", ""))) if str(v.get("title", "")) != "" else "")
 
 
+## Returns the player's own row, the search field, or the base focus target.
 func first_focus() -> Control:
 	if _me_row != null and is_instance_valid(_me_row):
 		return _me_row
@@ -42,6 +45,25 @@ func _detach_keepers() -> void:
 			c.get_parent().remove_child(c)
 
 
+## Refreshes localized search chrome, board tabs, and rankings table in place on [signal Loc.locale_changed].
+func refresh_locale() -> void:
+	if is_instance_valid(_search):
+		_search.placeholder_text = _t("ui.rank.search_names_ctrl_f")
+		_search.accessibility_name = _t("ui.rank.search_the_ranking")
+	if not view.is_empty():
+		var y: int = scroll.scroll_vertical
+		var keep_q: String = _search.text if is_instance_valid(_search) else ""
+		_detach_keepers()
+		super.show_view(view, "", locked)
+		if is_instance_valid(_search):
+			_search.text = keep_q
+			_on_search(keep_q)
+		scroll.scroll_vertical = y
+	else:
+		super.refresh_locale()
+
+
+## Clears expanded gap rows, row cache, and search filter when switching sessions.
 func reset_session() -> void:
 	_expanded_gaps.clear()
 	_rows_by_rank.clear()
@@ -57,6 +79,7 @@ func row_of_rank(r: int) -> Control:
 	return _rows_by_rank.get(r)
 
 
+## Renders the rankings ladder from [param v], scrolling to the player's row when present.
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	_detach_keepers()
 	if str(v.get("which", "")) != str(view.get("which", "-")):

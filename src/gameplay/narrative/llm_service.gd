@@ -17,6 +17,8 @@ extends RefCounted
 ## llm.set_key("sk-...")          # persists to user://llm_config.json
 ## [/codeblock]
 
+const _AtomicFileStore := preload("res://src/core/save/atomic_file_store.gd")
+
 var client: LlmClient = LlmClient.new()
 ## Output language code for prompts ("vi" or "en").
 var language: String = "vi"
@@ -31,10 +33,19 @@ var last_error: String = ""
 
 var _gd: GameData
 var _user_path: String = "user://llm_config.json"
+var _env_getter: Callable = Callable()
+var _file_ops: RefCounted = null
 
 
-func _init(gd: GameData) -> void:
+func _init(
+	gd: GameData,
+	env_getter: Callable = Callable(),
+	config_path: String = "",
+	file_ops: RefCounted = null
+) -> void:
 	_gd = gd
+	_env_getter = env_getter
+	_file_ops = file_ops
 	var s: Dictionary = gd.llm_settings()
 	client.base_url = str(s.get("base_url", client.base_url))
 	client.path = str(s.get("path", client.path))
@@ -44,10 +55,14 @@ func _init(gd: GameData) -> void:
 	client.max_tokens = int(s.get("max_tokens", client.max_tokens))
 	language = str(s.get("language", language))
 	use_for = s.get("use_for", {}).duplicate()
-	_user_path = str(s.get("user_config_path", _user_path))
+	_user_path = config_path if config_path != "" else str(s.get("user_config_path", _user_path))
 	for env in s.get("key_env_vars", []):
-		if client.api_key == "" and OS.has_environment(str(env)):
-			client.api_key = OS.get_environment(str(env)).strip_edges()
+		if client.api_key == "":
+			var env_key: String = str(env)
+			if _env_getter.is_valid():
+				client.api_key = str(_env_getter.call(env_key)).strip_edges()
+			elif OS.has_environment(env_key):
+				client.api_key = OS.get_environment(env_key).strip_edges()
 	_load_user_config()
 
 
@@ -134,16 +149,22 @@ func _call(system_prompt: String, user_text: String, json_mode: bool) -> Diction
 
 
 func _is_local() -> bool:
-	return client.base_url.contains("localhost") or client.base_url.contains("127.0.0.1")
+	var parsed: Dictionary = LlmClient.parse_url(client.base_url.strip_edges())
+	if not bool(parsed.get("ok", false)):
+		return false
+	var host: String = str(parsed.get("host", "")).strip_edges().to_lower()
+	if host.begins_with("[") and host.ends_with("]") and host.length() >= 2:
+		host = host.substr(1, host.length() - 2)
+	return host == "localhost" or host == "127.0.0.1" or host == "::1"
 
 
 func _load_user_config() -> void:
-	if not FileAccess.file_exists(_user_path):
+	if _user_path.is_empty():
 		return
-	var f := FileAccess.open(_user_path, FileAccess.READ)
-	if f == null:
+	var res: Dictionary = _AtomicFileStore.read_text(_user_path, _file_ops, 1048576)
+	if str(res.get("status", "missing")) != "ok":
 		return
-	var data: Variant = parse_json_lenient(f.get_as_text())
+	var data: Variant = parse_json_lenient(str(res.get("text", "")))
 	if typeof(data) != TYPE_DICTIONARY:
 		return
 	for k in ["base_url", "path", "model"]:
@@ -158,13 +179,13 @@ func _load_user_config() -> void:
 
 
 func _save_user_config() -> void:
-	var f := FileAccess.open(_user_path, FileAccess.WRITE)
-	if f == null:
+	if _user_path.is_empty():
 		return
-	f.store_string(JSON.stringify({
+	var payload: String = JSON.stringify({
 		"base_url": client.base_url, "path": client.path, "model": client.model,
 		"api_key": client.api_key, "language": language, "enabled": enabled,
-	}, "  "))
+	}, "  ")
+	_AtomicFileStore.write_text(_user_path, payload, _file_ops)
 
 
 ## Synchronizes [member language] with the active UI locale in memory (no disk write or RNG mutation).

@@ -61,6 +61,13 @@ static var last_war_deaths: int = 0
 static var last_war_dead_recs: Array = []
 ## Records of any founders who joined a newly founded minor sect during [method season] (for S2->S7 counters).
 static var last_founded_founders: Array = []
+static var _evictor_registered: bool = false
+
+
+static func _ensure_evictor_registered() -> void:
+	if not _evictor_registered:
+		_evictor_registered = true
+		WorldDB.register_cache_evictor(&"SectPolitics", Callable(SectPolitics, "evict_db_cache"))
 
 
 ## Evicts all cached per-WorldDB state for [param db_id] without touching global GameData caches.
@@ -97,6 +104,7 @@ static func evict_db_cache(db_id: int) -> void:
 		_season_pulls = {}
 
 
+## Invalidates cached site value and border-matrix caches for [param db].
 static func invalidate_site_v(db: WorldDB) -> void:
 	var did: int = db.get_instance_id()
 	if _site_v_db == did:
@@ -110,6 +118,7 @@ static func _cfg(gd: GameData) -> Dictionary:
 
 
 static func _begin(gd: GameData, db: WorldDB) -> void:
+	_ensure_evictor_registered()
 	var new_db: int = db.get_instance_id()
 	if _for_db != new_db:
 		_for_db = new_db
@@ -426,6 +435,7 @@ static func _sorted_war_members(db: WorldDB, sid: String) -> Array:
 	return out
 
 
+## Computes relative faction strengths `{sect_id: float}` across active sects in [param db].
 static func strengths(gd: GameData, db: WorldDB, active_opt: Variant = null, war_sects: Dictionary = {}, out_war_members: Variant = null, sect_realm_counts: Variant = null) -> Dictionary:
 	var c: Dictionary = _cfg(gd)
 	var p_r_arr: Array = c.p_r

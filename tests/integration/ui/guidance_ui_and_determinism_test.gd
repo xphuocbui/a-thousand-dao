@@ -11,6 +11,14 @@ const _AlertRow := preload("res://src/ui/hud/alert_row.gd")
 const _OnboardingHintBanner := preload("res://src/ui/hud/onboarding_hint_banner.gd")
 
 
+func before() -> void:
+	HudReadouts.set_active_loc(TestFixtures.test_loc("en"))
+
+
+func after() -> void:
+	HudReadouts.set_active_loc(null)
+
+
 static func _collect_label_texts(root: Node) -> Array[String]:
 	var out: Array[String] = []
 	if root == null:
@@ -188,6 +196,7 @@ func test_onboarding_hint_banner_player_settings_and_game_menu_controls() -> voi
 
 	# GameMenu: New Player Hints + Reset Seen Hints + Notification Settings mute-by-kind
 	var menu: GameMenu = auto_free(GameMenu.new())
+	menu.loc = TestFixtures.test_loc("en", gd)
 	add_child(menu)
 	menu.configure(gd.file("ui_windows"))
 	menu.settings = ps
@@ -212,6 +221,7 @@ func test_onboarding_hint_banner_player_settings_and_game_menu_controls() -> voi
 
 func test_focus_comparison_check_focus_risk_bands_and_frontend_block() -> void:
 	var fc: FocusComparison = auto_free(FocusComparison.new())
+	fc.loc = TestFixtures.test_loc("en")
 	add_child(fc)
 	var opts: Array = [
 		{"id": TurnController.FOCUS_CULTIVATE, "label": "Cultivate", "note": "safe here", "enabled": true, "risk_band": "none"},

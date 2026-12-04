@@ -45,8 +45,10 @@ func level(c: Character, formation_id: String) -> int:
 ## Cost of raising a formation to [param target_level]: {lt, materials, rarity}.
 func build_cost(formation_id: String, target_level: int) -> Dictionary:
 	var f: Dictionary = def(formation_id)
-	var lt: float = float(f.cost_lt) * pow(float(f.cost_growth), float(target_level - 1))
-	return {"lt": int(roundf(lt)), "materials": int(f.materials_per_level) * target_level, "rarity": int(f.material_rarity)}
+	if f.is_empty():
+		return {"lt": 0, "materials": 0, "rarity": 0}
+	var lt: float = float(f.get("cost_lt", 0.0)) * pow(float(f.get("cost_growth", 1.0)), float(target_level - 1))
+	return {"lt": int(roundf(lt)), "materials": int(f.get("materials_per_level", 0)) * target_level, "rarity": int(f.get("material_rarity", 0))}
 
 
 ## The level an array is billed at: 0 when dormant, else its level (Cave Abode rule 9; no ceiling since 2026-11-24).
@@ -159,9 +161,12 @@ func pay_upkeep(c: Character) -> Array:
 		var worst: String = ""
 		var worst_cost: float = -1.0
 		for id in c.formations.keys():
+			var f: Dictionary = def(id)
+			if f.is_empty():
+				continue
 			if _billed_level(c, id) <= 0:
 				continue   # a dormant array never lapses (Formations rule 14, Cave Abode rule 9)
-			var per: float = float(def(id).upkeep_lt_per_level)
+			var per: float = float(f.get("upkeep_lt_per_level", 0))
 			if per > worst_cost:
 				worst_cost = per
 				worst = id
@@ -209,8 +214,8 @@ static func add_mods(c: Character, gd: GameData, sheet: StatSheet, db: WorldDB =
 			continue
 		if str(f.applies) == "home" and c.location_id != c.home_id and not c.has_capability(14):
 			continue
-		# Cave Abode rule 9 and F3: dormant arrays count for nothing; an array above the ceiling counts at it
-		lv = CaveAbode.eff_level(gd, home_qi, c.id, "f:%s" % str(f.id), lv, int(f.max_level) + extra)
+		# Cave Abode rule 9 and F3: dormant arrays count for nothing; standing arrays are uncapped (work_max = 0)
+		lv = CaveAbode.eff_level(gd, home_qi, c.id, "f:%s" % str(f.id), lv, 0)
 		# Cave Abode edge case and Formations F3: the Trận Pháp skill cap wins over a higher level ceiling
 		lv = mini(lv, c.skill_level(str(gd.file("crafting_formations").skill)) + 1 + extra)
 		if lv <= 0:

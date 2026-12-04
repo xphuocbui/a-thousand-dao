@@ -12,7 +12,7 @@ extends DaoTestSuite
 ##         deposit default, 4-leg settlement, same-sect consignor sect_support == 0,
 ##         WorldMoney._mines() auction_fee_income fold & immediate reset to 0.0, House 1.35x vs
 ##         player <= 0.79x max_uses rules, and exact F8 worked example.
-## - AC-3: Deterministic stagger schedule posmod(S_abs + stable_hash(place_id), 16) == 0,
+## - AC-3: Deterministic stagger schedule posmod(S_abs + RngUtils.keyed_index("auc_sched:%s" % place_id, 16), 16) == 0,
 ##         4-season News notice, T-4..T-1 Formula J s_spend pause for realm >= 2 NPCs in Great
 ##         Seat regions, consign_max_lots=2, qty==1 split, T-1 cutoff, reserve bounds,
 ##         turn-stepped English bidding (opening at reserve, All-In vs illegal +1, ties), and
@@ -741,10 +741,22 @@ func test_ac3_stagger_schedule_s_spend_pause_english_bidding_and_dominance_regat
 	_assert_gt(venues.size(), 10, "Continent has multiple great_seat/city venues")
 	for pid in venues:
 		var hits: int = 0
+		var fired_offset: int = -1
 		for offset in 16:
 			if _MarketAuctions.is_scheduled_season(pid, 4800 + offset, 16):
 				hits += 1
+				fired_offset = offset
 		assert_eq(hits, 1, "Venue '%s' fires exactly once per 16-season cycle" % pid)
+		assert_eq(
+			_MarketAuctions.next_fire_season(pid, 4800, 16),
+			4800 + fired_offset,
+			"Venue '%s' next_fire_season matches is_scheduled_season" % pid
+		)
+		var expected_phase: int = RngUtils.keyed_index("auc_sched:%s" % pid, 16)
+		assert_true(
+			_MarketAuctions.is_scheduled_season(pid, 4800 + posmod(-expected_phase, 16), 16),
+			"Venue '%s' uses keyed_index('auc_sched:' + place_id, 16)" % pid
+		)
 
 	# Verify 0 off-continent auctions
 	var off_db := WorldDB.new()

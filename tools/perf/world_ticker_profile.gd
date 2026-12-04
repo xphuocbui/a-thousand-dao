@@ -1,6 +1,6 @@
 extends SceneTree
 ## Thin CLI entrypoint for the repeatable 5,000+ cultivator seasonal WorldTicker profiler
-## (ADR-0014 Milestone 0 Track 2). Delegates 100% of logic to `res://src/core/perf/world_ticker_profiler.gd`
+## (ADR-0014 Milestone 0 Track 2). Delegates 100% of logic to `res://tools/perf/world_ticker_profiler.gd`
 ## so editor/debug `-s` runs and release-export `-- --world-ticker-profile` runs share identical code.
 ##
 ## Usage (editor/debug console):
@@ -15,7 +15,7 @@ extends SceneTree
 ##   Godot_v4.7.1-stable_win64_console.exe --headless --quit --path . -s res://tools/perf/world_ticker_profile.gd -- \
 ##       --gp-bench --seed 101 --seasons 24 --warmup 4 --gp-warmup 200 --save-seasons 200 --save-trials 5 --world 5000 [--json]
 
-const _Profiler := preload("res://src/core/perf/world_ticker_profiler.gd")
+const _Profiler := preload("res://tools/perf/world_ticker_profiler.gd")
 
 
 func _init() -> void:

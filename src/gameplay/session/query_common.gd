@@ -1,0 +1,200 @@
+extends RefCounted
+## Shared pure-peek icon, visibility, and projection helpers for [GameQuery] and its collaborators.
+##
+## Holds zero `static var` mutable caches (ADR-0006, AC-GL-30) and zero back-references to
+## [GameQuery] or [GameSession].
+
+
+## Session-scoped ephemeral `ResourceLoader.exists()` memo stored inside non-serialized [member GameSession._read_cache]
+## (zero `static var` per ADR-0006 & AC-GL-30).
+static func icon_cache(s: Object) -> Dictionary:
+	if s == null:
+		return {}
+	var ic_v: Variant = s._read_cache.get("_icon_exists", null)
+	if ic_v is Dictionary:
+		return ic_v as Dictionary
+	var ic: Dictionary = {}
+	s.cache_put("_icon_exists", ic)
+	return ic
+
+
+## Memoized resource existence check using session-scoped [param cache_dict].
+static func res_exists(path: String, cache_dict: Dictionary, check_file: bool = false) -> bool:
+	var hit: Variant = cache_dict.get(path, null)
+	if hit != null:
+		return bool(hit)
+	var ok: bool = ResourceLoader.exists(path) or (check_file and FileAccess.file_exists(path))
+	cache_dict[path] = ok
+	return ok
+
+
+## Safe dictionary coercion helper returning an empty dictionary for non-Dictionary values.
+static func as_dict(v: Variant) -> Dictionary:
+	return v as Dictionary if v is Dictionary else {}
+
+
+## True when place record [param p] is visible to the player (not hidden, and known or current location).
+static func shown(s: Object, p: Dictionary) -> bool:
+	if bool(p.get("hidden", false)):
+		return false
+	return s.knowledge == null or str(p.id) == str(s.player.location_id) or s.knowledge.knows_place(str(p.id))
+
+
+## Unique named artifact identifiers currently slotted in [param placed] (`base` + `extra`).
+static func equipped_named_ids(db: WorldDB, placed: Dictionary) -> Array:
+	if db == null:
+		return []
+	var seen: Dictionary = {}
+	var out: Array = []
+	for iid in Array(placed.get("base", [])) + Array(placed.get("extra", [])):
+		var rec: Dictionary = db.get_record("items", str(iid))
+		var nid: String = str(rec.get("named", ""))
+		if nid != "" and not seen.has(nid):
+			seen[nid] = true
+			out.append(nid)
+	return out
+
+
+## Computes Cave Abode work construction or upgrade pricing for [param id] at [param level] and grade [param g].
+static func abode_price(gd: GameData, id: String, level: int, g: int) -> Dictionary:
+	var c: Dictionary = MapWorks.cost(gd, id, level)
+	c["lt"] = int(round(float(c.lt) * CaveAbode.price_mult(gd, g, level)))
+	return c
+
+
+
+
+## Read-only. Current season's focus time spent on timed interactions and remaining focus yield (GDD Rule 4).
+## Returns [code]{used, remaining, pct}[/code] as a copy; never mutates session state.
+static func season_focus_yield(s: Object) -> Dictionary:
+	if s == null:
+		return {"used": 0.0, "remaining": 1.0, "pct": 100}
+	var used: float = clampf(s.season_time_used, 0.0, 1.0)
+	var rem: float = InteractionRules.focus_yield_share(used)
+	return {
+		"used": used,
+		"remaining": rem,
+		"pct": int(roundf(rem * 100.0)),
+	}
+
+
+## The painted icon of combat art [param art_id] (assets/icons/arts/art_<slug>.png), or "" when none is installed.
+static func art_icon(art_id: String, icon_cache: Dictionary = {}) -> String:
+	var slug: String = art_id.strip_edges().replace("-", "_").to_lower()
+	if slug == "":
+		return ""
+	var path: String = "res://assets/icons/arts/art_%s.png" % slug
+	if res_exists(path, icon_cache, true):
+		return path
+	return ""
+
+
+## Stateless lookup of parent art id for an inline art effect id (`combat_library.json` `arts[aid].effects[].id`).
+static func _inline_effect_parent_art(gd: GameData, body: String, record_id: String) -> String:
+	var arts: Dictionary = gd.file("combat_library").get("arts", {})
+	var fallback: String = ""
+	for aid in arts:
+		var rec: Variant = arts[aid]
+		if not (rec is Dictionary):
+			continue
+		for ef in Array((rec as Dictionary).get("effects", [])):
+			if ef is Dictionary:
+				var eid: String = str((ef as Dictionary).get("id", ""))
+				if eid == body:
+					return str(aid)
+				if fallback == "" and eid == record_id:
+					fallback = str(aid)
+	return fallback
+
+
+## The Effect a fight record id belongs to (combat_effects.json): a record id is "eff:<Effect name>" with an optional
+## suffix (" phase 2", " (closes)", " closes"), so the longest Effect name it starts with is its Effect. Returns {name,
+## rule} plus art_id and art_icon (when non-empty) for inline art effects; an unknown id comes back as its own name
+## with no rule.
+static func effect_of(gd: GameData, record_id: String) -> Dictionary:
+	var body: String = record_id.trim_prefix("eff:")
+	var lib: Dictionary = gd.file("combat_effects").get("effects", {})
+	var best: String = ""
+	for name in lib:
+		var n: String = str(name)
+		if n.length() > best.length() and (body == n or body.begins_with(n + " ")):
+			best = n
+	var out: Dictionary = {"name": body, "rule": ""} if best == "" else {"name": best, "rule": str(lib[best].get("rule", ""))}
+	var parent_art: String = _inline_effect_parent_art(gd, body, record_id)
+	if parent_art != "":
+		out["art_id"] = parent_art
+		var aicon: String = art_icon(parent_art)
+		if aicon != "":
+			out["art_icon"] = aicon
+	return out
+
+
+## The painted icon of technique definition [param d] (tools/asset-pipeline/icons/gen_tech_icons.py): its own
+## assets/icons/techniques/tech_<tech_id>.png when one was painted for it, else the type's
+## tech_<kind>_<element>_<band>.png (kind main / secret / body; element the one it names, "multi" for several; band low
+## for Hoàng and Huyền giai, high for Địa and Thiên). "" when neither exists.
+static func tech_icon(d: Dictionary, icon_cache: Dictionary = {}) -> String:
+	var tid: String = str(d.get("tech_id", d.get("id", ""))).replace("-", "_").to_lower()
+	if tid != "":
+		var own: String = "res://assets/icons/techniques/tech_%s.png" % tid
+		if res_exists(own, icon_cache):
+			return own
+	var kind: String = str(d.get("tech_kind", "main"))
+	var els: Array = Array(d.get("names", d.get("elements", [])))
+	var el: String = "body" if kind == "body" else (str(els[0]) if els.size() == 1 else "multi")
+	if not el in ["kim", "moc", "thuy", "hoa", "tho", "multi", "body"]:
+		el = "multi"
+	var band: String = "high" if int(d.get("tier", 0)) >= 2 else "low"
+	var path: String = "res://assets/icons/techniques/tech_%s_%s_%s.png" % [kind if kind in ["main", "secret", "body"] else "main", el, band]
+	return path if res_exists(path, icon_cache) else ""
+
+
+## The painted icon of item record [param it] (tools/asset-pipeline/icons/gen_item_icons.py): res:// path of
+## assets/icons/items/<kind>_<template>.png (an artifact by its base, or a named legendary one by its own
+## named_<id>.png; a công pháp manual by its first element), or "" when the template has none yet.
+static func item_icon(it: Dictionary, icon_cache: Dictionary = {}) -> String:
+	var k: String = str(it.get("kind", ""))
+	var key: String = ""
+	match k:
+		"artifact":
+			key = "artifact_" + str(it.get("base", ""))
+			var named_id: String = str(it.get("named", ""))
+			if named_id != "":   # a named item's own icon, or none yet: the placeholder, never its base's
+				var named: String = "res://assets/icons/items/named_%s.png" % named_id
+				return named if res_exists(named, icon_cache) else ""
+		"cong_phap":
+			if str(it.get("tech_id", "")) != "":
+				var ticon: String = tech_icon(it, icon_cache)
+				if ticon != "":
+					return ticon
+			var els: Array = Array(it.get("elements", it.get("names", [])))
+			var e: String = str(els[0]).to_lower() if not els.is_empty() else ""
+			key = "cong_phap_" + str({"metal": "kim", "wood": "moc", "water": "thuy", "fire": "hoa", "earth": "tho"}.get(e, e))
+		"diagram_manual":   # one painted icon for every formation manual (a rolled scroll with a glowing array)
+			key = "diagram_manual"
+		_:
+			key = "%s_%s" % [k, str(it.get("template", ""))]
+	var path: String = "res://assets/icons/items/%s.png" % key
+	if res_exists(path, icon_cache):
+		return path
+	return "res://assets/icons/items/cong_phap_.png" if k == "cong_phap" and res_exists("res://assets/icons/items/cong_phap_.png", icon_cache) else ""
+
+
+## Resolves the painted portrait path for a Spirit Beast record [param rec]: returns an explicit
+## [code]portrait_path[/code] when set and present, else the authored cast portrait
+## [code]res://assets/portraits/cast/<cast_key>.webp[/code] (from [code]cast_key[/code] or
+## [code]key[/code]). Returns [code]""[/code] for unpainted/wild beasts so callers preserve
+## [PlaceholderArt] stripes.
+static func beast_portrait_path(rec: Dictionary, icon_cache: Dictionary = {}) -> String:
+	var explicit_path: String = str(rec.get("portrait_path", ""))
+	if explicit_path != "" and res_exists(explicit_path, icon_cache):
+		return explicit_path
+	var ck: String = str(rec.get("cast_key", ""))
+	if ck == "":
+		ck = str(rec.get("key", ""))
+	if ck != "":
+		var p: String = "res://assets/portraits/cast/%s.webp" % ck
+		if res_exists(p, icon_cache):
+			return p
+	return ""
+

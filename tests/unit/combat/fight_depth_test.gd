@@ -10,7 +10,7 @@ const SB := FightProbeAdapter.SIDE_B
 
 static func _probe(a: Dictionary, b: Dictionary, log_on: bool = false, fight_seed: int = 3,
 		order: int = Fight.Order.FIXED) -> FightProbeAdapter:
-	var k := CombatConstants.load_file()
+	var k := CombatConstants.from_game_data(TestFixtures.game_data())
 	var loader := FighterProfileLoader.new(k)
 	var pa: FighterProfile = loader.from_sim_build(a, "a")
 	var pb: FighterProfile = loader.from_sim_build(b, "b")
@@ -26,7 +26,7 @@ static func _soak_counter() -> Dictionary:
 
 func test_ward_absorbed_fires_once_per_hit_and_never_for_a_tick() -> void:
 	# test_engine.py t_ward_absorbed: a 300 ward shield soaks a 120 hit: one event; a tick raises none
-	var k := CombatConstants.load_file()
+	var k := CombatConstants.from_game_data(game_data())
 	var size: float = 300.0 / (26.0 * k.u[0] * 1.053)
 	var f: FightProbeAdapter = _probe(M._dummy(), M._dummy({"ward_pts": 0.0, "block": 0.0, "effects": [_soak_counter()],
 			"counters": [{"id": "soak"}],
@@ -77,7 +77,7 @@ func test_a_counter_decays_by_its_share_each_pulse() -> void:
 
 func test_batch_expired_and_healed_load_as_the_engine_events() -> void:
 	# test_engine.py t_event_alias: combat_engine.json EVENT_ALIAS
-	var k := CombatConstants.load_file()
+	var k := CombatConstants.from_game_data(game_data())
 	var loader := FighterProfileLoader.new(k)
 	var pa: FighterProfile = loader.from_sim_build(M._dummy({"effects": [{"id": "w", "on": "batch_expired", "do": []},
 			{"id": "h", "on": "healed", "do": []}]}), "a")
@@ -278,7 +278,7 @@ func test_upkeep_pays_each_stack_and_ends_the_unpaid() -> void:
 
 
 func test_upkeep_on_charges_drops_the_nearest_end_and_health_keeps_its_floor() -> void:
-	var k := CombatConstants.load_file()
+	var k := CombatConstants.from_game_data(game_data())
 	var f: FightProbeAdapter = _probe(M._dummy({"counters": [{"id": "stele", "each_for": 9, "upkeep": {"pool": "qi", "per_stack": 0.1}}]}), M._dummy())
 	f.set_t(1000)
 	f.set_counter_times(SA, "stele", [5000, 3000, 4000])
@@ -396,7 +396,7 @@ func test_a_side_at_zero_health_does_not_flee() -> void:
 func test_a_near_certain_escape_ends_the_fight_in_flight() -> void:
 	var fled: int = 0
 	for seed in 10:
-		var k := CombatConstants.load_file()
+		var k := CombatConstants.from_game_data(game_data())
 		var loader := FighterProfileLoader.new(k)
 		var pa: FighterProfile = loader.from_sim_build(_runner(0.95), "a")
 		var pb: FighterProfile = loader.from_sim_build(M._dummy(), "b")
@@ -1005,7 +1005,7 @@ func test_partial_set_bonus_runs_its_effect_at_its_piece_threshold() -> void:
 
 func test_foe_counter_compiles_without_own_counter_warning_and_triggers() -> void:
 	# test_engine.py t_foe_counter_read_and_write (Stage 6 b04 van_hac)
-	var k := CombatConstants.load_file()
+	var k := CombatConstants.from_game_data(game_data())
 	var loader := FighterProfileLoader.new(k)
 	var add_res := {"id": "add-res", "on": "pulse", "do": [{"counter": {"id": "resonance", "side": "foe", "add": 1}}]}
 	var fire_res := {"id": "fire-res", "on": "pulse",
@@ -1104,7 +1104,7 @@ static func _step1_fx(mods: Array) -> Array:
 
 
 func _try_probe(a: Dictionary, b: Dictionary) -> FightProbeAdapter:
-	var k := CombatConstants.load_file()
+	var k := CombatConstants.from_game_data(game_data())
 	assert_true(k.errors.is_empty(), "; ".join(k.errors))
 	if not k.errors.is_empty():
 		return null
@@ -1120,7 +1120,7 @@ func _try_probe(a: Dictionary, b: Dictionary) -> FightProbeAdapter:
 
 
 func test_curse_effect_pct_scales_curses_with_bounds() -> void:
-	var k := CombatConstants.load_file()
+	var k := CombatConstants.from_game_data(game_data())
 	# Sundered (-150 -> -180 at +20%) and Exposed (-100 -> -120 at +20%)
 	var f := _try_probe(M._dummy({"effects": _step1_fx([{"curse_effect": 20}])}),
 			M._dummy({"ward_pts": 0.0, "block": 0.0, "evade": 0.0, "body_pts": 0.0, "n_body": 100.0}))
@@ -1259,7 +1259,7 @@ func test_cast_ward_duration_pct_scales_and_stays_below_cooldown() -> void:
 func test_companion_power_and_speed_on_companions_and_summons() -> void:
 	var comp := [{"c": 0.4, "dtype": "phys", "cd": 2.0}]
 	var target := M._dummy({"ward_pts": 0.0, "block": 0.0, "evade": 0.0, "body_pts": 0.0, "n_body": 100.0})
-	var k := CombatConstants.load_file()
+	var k := CombatConstants.from_game_data(game_data())
 	var unit: float = k.u[0] * 3.273
 
 	var f1 := _try_probe(M._dummy({"companions": comp, "effects": _step1_fx([{"companion_power": 25}, {"companion_speed": 400}])}), target)
@@ -1310,7 +1310,7 @@ func test_companion_power_and_speed_on_companions_and_summons() -> void:
 
 
 func test_attack_pct_art_scope_matches_art_not_basic_or_companion() -> void:
-	var k := CombatConstants.load_file()
+	var k := CombatConstants.from_game_data(game_data())
 	assert_true(k.errors.is_empty(), "; ".join(k.errors))
 	if not k.errors.is_empty():
 		return
@@ -1398,7 +1398,7 @@ func test_step1_passive_mods_and_out_of_fight_compile() -> void:
 # ---- Darkness (am / dark) Shadow Erosion (2026-11-28) ----
 func test_darkness_erosion_buff_evade_cap_and_strip() -> void:
 	# test_engine.py t_darkness_erosion_buff
-	var k := CombatConstants.load_file()
+	var k := CombatConstants.from_game_data(game_data())
 	var f0: FightProbeAdapter = _probe(M._dummy({"acc": 0.0}), M._dummy({"evade": 0.05, "purity": {"dark": 0.0}}))
 	f0.add_stacks(SB, SB, "dark", 10.0, 10.0, true)
 	assert_near(f0.bsum(SB, "evade"), 0.085, 1e-9, "10 dark buff stacks at purity 0 -> +0.085 evade")

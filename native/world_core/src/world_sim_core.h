@@ -17,16 +17,42 @@
 #include <godot_cpp/variant/packed_string_array.hpp>
 #include <godot_cpp/variant/string.hpp>
 
+#include <atomic>
+#include <shared_mutex>
+
+namespace wc {
+
+// Lock-free single-slot acquisition guard matching DaoDoAllocator: reuses persistent scratch
+// buffers on uncontended ticks (zero allocations) and falls back to local buffers on contention.
+struct AtomicFlagGuard {
+	std::atomic_flag &flag;
+	bool acquired;
+
+	explicit AtomicFlagGuard(std::atomic_flag &f) noexcept
+			: flag(f), acquired(!f.test_and_set(std::memory_order_acquire)) {}
+
+	~AtomicFlagGuard() {
+		if (acquired) {
+			flag.clear(std::memory_order_release);
+		}
+	}
+
+	AtomicFlagGuard(const AtomicFlagGuard &) = delete;
+	AtomicFlagGuard &operator=(const AtomicFlagGuard &) = delete;
+};
+
+} // namespace wc
+
 // Persistent static world geography & production topology handle baked once per world.
 class NativeWorldGeo : public godot::RefCounted {
 	GDCLASS(NativeWorldGeo, godot::RefCounted)
 
 public:
 	bool bake(const godot::Dictionary &desc);
-	void set_event_seed(const godot::String &seed_s, const godot::PackedStringArray &prov_ids);
+	bool set_event_seed(const godot::String &seed_s, const godot::PackedStringArray &prov_ids);
 
-	godot::String get_error() const { return error; }
-	int32_t get_province_count() const { return topo.n_provs; }
+	godot::String get_error() const;
+	int32_t get_province_count() const;
 
 	godot::PackedInt32Array roll_province_events(
 			int64_t abs_s,
@@ -43,6 +69,8 @@ protected:
 	static void _bind_methods();
 
 private:
+	mutable std::shared_mutex geo_rw_mutex;
+	std::atomic_flag ev_busy = ATOMIC_FLAG_INIT;
 	wc::WorldGeoTopology topo;
 	wc::MapProductionOutputs prod_out;
 	wc::ProvincesStepOutputs prov_out;
@@ -94,6 +122,14 @@ protected:
 	static void _bind_methods();
 
 private:
+	std::atomic_flag money_busy = ATOMIC_FLAG_INIT;
+	std::atomic_flag miss_busy = ATOMIC_FLAG_INIT;
+	std::atomic_flag econ_busy = ATOMIC_FLAG_INIT;
+	std::atomic_flag compose_busy = ATOMIC_FLAG_INIT;
+	std::atomic_flag sect_busy = ATOMIC_FLAG_INIT;
+	std::atomic_flag abode_busy = ATOMIC_FLAG_INIT;
+	std::atomic_flag s2_busy = ATOMIC_FLAG_INIT;
+	std::atomic_flag tp_busy = ATOMIC_FLAG_INIT;
 	wc::MoneyNpcOutputs money_out;
 	wc::MissionPayoutResult miss_out;
 	wc::EconomyMarketOutputs econ_out;
@@ -110,8 +146,8 @@ class NativeDaoDoTree : public godot::RefCounted {
 
 public:
 	bool bake(const godot::Dictionary &desc);
-	godot::String get_error() const { return error; }
-	int32_t get_node_count() const { return tree.node_count; }
+	godot::String get_error() const;
+	int32_t get_node_count() const;
 
 	godot::PackedInt32Array path_to(
 			const godot::PackedInt32Array &open_nodes,
@@ -130,6 +166,9 @@ protected:
 	static void _bind_methods();
 
 private:
+	mutable std::shared_mutex tree_rw_mutex;
+	std::atomic_flag path_busy = ATOMIC_FLAG_INIT;
+	std::atomic_flag mod_busy = ATOMIC_FLAG_INIT;
 	wc::DaoDoTreeData tree;
 	wc::DaoDoPathScratch path_scratch;
 	wc::DaoDoModScratch mod_scratch;

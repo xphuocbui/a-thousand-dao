@@ -232,10 +232,12 @@ func reset_session() -> void:
 	super.reset_session()
 
 
+## Window kind identifier for FullScreenHost routing (`"talismans"`).
 func kind() -> String:
 	return "talismans"
 
 
+## Localized title for the Talismans crafting and Phù Bảo sealing screen.
 func window_title(_v: Dictionary) -> String:
 	return _t("ui.talisman.screen_title")
 
@@ -258,6 +260,7 @@ func _pattern_chip_label(pid: String) -> String:
 	return pid
 
 
+## Preferred full-screen parchment column width in layout pixels (`1440`).
 func column_width() -> int:
 	return 1440
 
@@ -397,9 +400,10 @@ func apply_deeplink(spec: String) -> void:
 			selected_template_id = part.substr(idx_colon + 1)
 		elif part.begins_with("tier:"):
 			var tnum: int = int(part.substr(5))
-			selected_tier = clampi(tnum, 0, 4)
+			var has_view_cap: bool = view.has("max_realm") or view.has("realm_count")
+			selected_tier = clampi(tnum, 0, _max_tier()) if has_view_cap else maxi(0, tnum)
 			if tnum >= 2:
-				selected_seal_tier = clampi(tnum, 2, 4)
+				selected_seal_tier = clampi(tnum, 2, maxi(2, _max_tier())) if has_view_cap else maxi(2, tnum)
 		elif part.begins_with("art:"):
 			selected_art_id = part.substr(4)
 		elif part == "modal:confirm_seal":
@@ -411,6 +415,7 @@ func apply_deeplink(spec: String) -> void:
 			sourcing_hints_open = true
 
 
+## Renders the Talismans screen from [param v], applying any deep-link category or item selection.
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	var t0: int = Time.get_ticks_usec()
 	confirm_seal_open = false
@@ -434,6 +439,16 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	}))
 
 
+## Refreshes localized talisman workbench tabs, filters, and previews in place on [signal Loc.locale_changed].
+func refresh_locale() -> void:
+	if not view.is_empty():
+		_refresh_previews()
+		super.show_view(view, "", locked)
+	else:
+		super.refresh_locale()
+
+
+## Returns the initial focus control (sealing confirm cancel button, T3 column primary, or default).
 func first_focus() -> Control:
 	if confirm_seal_open and _modal_overlay != null:
 		var cbtn: Control = _modal_overlay.find_child("ConfirmSealCancelBtn", true, false) as Control
@@ -470,19 +485,20 @@ func select_template(template_id: String) -> void:
 		if str(tpl.get("tier_mode", "scaled")) == "fixed":
 			selected_tier = int(tpl.get("fixed_tier", 0))
 		else:
-			selected_tier = clampi(selected_tier, 0, mini(4, int(view.get("realm_index", 0))))
+			selected_tier = clampi(selected_tier, 0, mini(_max_tier(), int(view.get("realm_index", 0))))
 	manual_materials.clear()
 	manual_catalyst_id = ""
 	_refresh_previews()
 	_build()
 
 
-## Selects a crafting tier (Tab 1: 0..4, Tab 3: 2..4) and refreshes preview.
+## Selects a crafting tier (Tab 1: 0..max_tier, Tab 3: 2..max_tier) and refreshes preview.
 func select_tier(t: int) -> void:
+	var max_t: int = _max_tier()
 	if tab_idx == TAB_SEAL:
-		selected_seal_tier = clampi(t, 2, 4)
+		selected_seal_tier = clampi(t, 2, maxi(2, max_t))
 	else:
-		selected_tier = clampi(t, 0, 4)
+		selected_tier = clampi(t, 0, max_t)
 	manual_materials.clear()
 	manual_catalyst_id = ""
 	_refresh_previews()
@@ -727,24 +743,36 @@ func _input(event: InputEvent) -> void:
 # Defaults & Pure-Peek Preview Refresh
 # ─────────────────────────────────────────────────────────────────────────────
 
+func _max_tier() -> int:
+	var v_max: Variant = view.get("max_realm", null)
+	if v_max != null:
+		return maxi(0, int(v_max))
+	var v_cnt: Variant = view.get("realm_count", null)
+	if v_cnt != null and int(v_cnt) > 0:
+		return int(v_cnt) - 1
+	return maxi(4, int(view.get("realm_index", 0)))
+
+
 func _ensure_defaults() -> void:
 	var tpls: Array = Array(view.get("templates", []))
 	if selected_template_id == "" or _find_template(selected_template_id).is_empty():
 		if not tpls.is_empty():
 			selected_template_id = str((tpls[0] as Dictionary).get("id", ""))
+	var max_t: int = _max_tier()
 	var cur_tpl: Dictionary = _find_template(selected_template_id)
 	if not cur_tpl.is_empty():
 		if str(cur_tpl.get("tier_mode", "scaled")) == "fixed":
 			selected_tier = int(cur_tpl.get("fixed_tier", 0))
 		else:
-			selected_tier = clampi(selected_tier, 0, mini(4, int(view.get("realm_index", 0))))
+			selected_tier = clampi(selected_tier, 0, mini(max_t, int(view.get("realm_index", 0))))
 	var pats: Array = Array(Dictionary(view.get("patterns", {})).get("entries", []))
 	if selected_pattern_id == "" or _find_pattern(selected_pattern_id).is_empty():
 		if not pats.is_empty():
 			selected_pattern_id = str((pats[0] as Dictionary).get("id", ""))
-	selected_seal_tier = clampi(selected_seal_tier, 2, 4)
+	var max_seal: int = maxi(2, max_t)
+	selected_seal_tier = clampi(selected_seal_tier, 2, max_seal)
 	if int(view.get("realm_index", 0)) >= 2:
-		selected_seal_tier = clampi(selected_seal_tier, 2, mini(4, int(view.get("realm_index", 0))))
+		selected_seal_tier = clampi(selected_seal_tier, 2, mini(max_seal, int(view.get("realm_index", 0))))
 
 
 func _refresh_previews() -> void:
@@ -1169,7 +1197,7 @@ func _build_template_row(td: Dictionary) -> Control:
 	card.add_child(hb)
 
 	# 56x56 item tile on #1B120C ground with LinkStyle wood rarity frame + PlaceholderArt on missing icon
-	var tier_hint: int = int(td.get("fixed_tier", 0)) if str(td.get("tier_mode", "scaled")) == "fixed" else clampi(selected_tier, 0, 4)
+	var tier_hint: int = int(td.get("fixed_tier", 0)) if str(td.get("tier_mode", "scaled")) == "fixed" else clampi(selected_tier, 0, _max_tier())
 	var tile_rarity: int = clampi(tier_hint + 1, 1, 5)
 	hb.add_child(_build_item_tile(str(td.get("icon_path", "")), str(td.get("name", tid)), tile_rarity))
 
@@ -1324,7 +1352,8 @@ func _populate_tab1_right() -> void:
 	else:
 		tier_row.add_child(_make_inline_label(_t("ui.talisman.tier_label"), 16, INK_PAPER))
 		var realm_i: int = int(view.get("realm_index", 0))
-		for ti in range(5):
+		var tier_cnt: int = _max_tier() + 1
+		for ti in range(tier_cnt):
 			var tbtn := _make_button("T%d" % ti, func(): select_tier(ti))
 			tbtn.name = "TierBtn_%d" % ti
 			tbtn.toggle_mode = true
@@ -1641,7 +1670,8 @@ func _populate_tab3_right() -> void:
 	vb.add_child(tier_row)
 	tier_row.add_child(_make_inline_label(_t("ui.talisman.seal.treasure_tier_label"), 16, INK_PAPER))
 	var realm_i: int = int(view.get("realm_index", 0))
-	for ti in [2, 3, 4]:
+	var max_seal_t: int = maxi(2, _max_tier())
+	for ti in range(2, max_seal_t + 1):
 		var btn := _make_button("T%d" % ti, func(): select_tier(ti))
 		btn.name = "SealTierBtn_%d" % ti
 		btn.toggle_mode = true
@@ -2069,7 +2099,7 @@ func _build_primary_footer_button() -> Button:
 				var lbl: String = _t("ui.talisman.open_seal_btn") if is_pb else _t("ui.talisman.open_draw_btn")
 				return _make_button(lbl, func():
 					if is_pb:
-						selected_seal_tier = clampi(int(pd.get("tier", 2)), 2, 4)
+						selected_seal_tier = clampi(int(pd.get("tier", 2)), 2, maxi(2, _max_tier()))
 						select_tab(TAB_SEAL)
 					else:
 						selected_template_id = str(pd.get("target_id", ""))
@@ -2230,39 +2260,17 @@ func _focus_modal_cancel_btn() -> void:
 # UI Primitives, Breakdown Formatting, & Accessibility Helpers
 # ─────────────────────────────────────────────────────────────────────────────
 
-## Formats a pure-peek `Breakdown.to_dict()` dictionary into lockable tooltip text (ADR-0006; never Breakdown.lines()).
-static func format_breakdown_steps(bd_dict: Dictionary, title: String = "", loc_override: Loc = null) -> String:
+## Formats a pure-peek `Breakdown.to_dict()` dictionary into structured lockable tooltip content
+## (`{"title", "fact", "summary", "lines"}`) routed through [GameWindow.structured_breakdown_tip]
+## and [LocaleFormat] (ADR-0005, ADR-0006, ADR-0013 — never a joined String or Breakdown.lines()).
+static func format_breakdown_steps(bd_dict: Dictionary, title: String = "", loc_override: Loc = null) -> Dictionary:
 	var loc: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
-	var hdr_title: String = title if title != "" else loc.t("ui.talisman.breakdown")
+	var hdr_title: String = title if title != "" else (loc.t("ui.talisman.breakdown") if loc != null else "Breakdown")
 	if bd_dict.is_empty():
-		return hdr_title
-	var lines: Array[String] = [hdr_title]
-	for raw_s in Array(bd_dict.get("steps", [])):
-		if not (raw_s is Dictionary):
-			continue
-		var step: Dictionary = raw_s as Dictionary
-		var op: String = str(step.get("op", ""))
-		var lbl: String = str(step.get("label", ""))
-		var val: float = float(step.get("value", 0.0))
-		match op:
-			"base", "=":
-				lines.append("• %s: %s" % [lbl, loc.fmt.format_decimal(val, 2)])
-			"add", "+":
-				lines.append("• %s: %s" % [lbl, loc.fmt.format_signed(val, 2)])
-			"mul", "x":
-				if step.has("pct"):
-					lines.append("• %s: %s (×%s)" % [lbl, loc.fmt.format_pct(float(step.get("pct", 0.0)), 1, true), loc.fmt.format_decimal(val, 2)])
-				else:
-					lines.append("• %s: ×%s" % [lbl, loc.fmt.format_decimal(val, 2)])
-			"add_pct":
-				lines.append("• %s: %s" % [lbl, loc.fmt.format_pct(val, 1, true)])
-			"clamp":
-				lines.append("• %s" % loc.t("ui.talisman.breakdown_clamped", {"val": loc.fmt.format_decimal(float(step.get("after", val)), 2)}))
-			_:
-				lines.append("• %s: %s" % [lbl, loc.fmt.format_decimal(val, 2)])
-	if bd_dict.has("total"):
-		lines.append(loc.t("ui.talisman.breakdown_total", {"val": loc.fmt.format_decimal(float(bd_dict.get("total", 0.0)), 2)}))
-	return "\n".join(PackedStringArray(lines))
+		return {"title": hdr_title, "fact": "", "summary": "", "lines": []}
+	var tip: Dictionary = GameWindow.structured_breakdown_tip(hdr_title, bd_dict, "", loc)
+	tip["breakdown"] = bd_dict
+	return tip
 
 
 func _build_item_tile(icon_path: String, item_name: String, rarity: int) -> Control:
@@ -2489,7 +2497,7 @@ func _rebuild_lists_only() -> void:
 
 func _cycle_tier() -> void:
 	if tab_idx == TAB_SEAL:
-		var max_s: int = clampi(int(view.get("realm_index", 2)), 2, 4)
+		var max_s: int = clampi(int(view.get("realm_index", 2)), 2, maxi(2, _max_tier()))
 		var next_s: int = selected_seal_tier + 1
 		if next_s > max_s:
 			next_s = 2
@@ -2497,7 +2505,7 @@ func _cycle_tier() -> void:
 	elif tab_idx == TAB_DRAW:
 		var tpl: Dictionary = _find_template(selected_template_id)
 		if str(tpl.get("tier_mode", "scaled")) != "fixed":
-			var max_t: int = mini(4, int(view.get("realm_index", 0)))
+			var max_t: int = mini(_max_tier(), int(view.get("realm_index", 0)))
 			var next_t: int = (selected_tier + 1) % (max_t + 1)
 			select_tier(next_t)
 

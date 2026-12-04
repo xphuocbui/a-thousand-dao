@@ -117,7 +117,8 @@ static func _doc(name: String) -> Dictionary:
 
 ## Runs every shape [param runs] times. Returns {ok, budget_ms, runs, build, shapes: [{id, p50_ms, p95_ms, ...}]}.
 static func run_all(runs: int) -> Dictionary:
-	var k := CombatConstants.load_file()
+	var gd := GameData.load_from("res://assets/data")
+	var k := CombatConstants.from_game_data(gd)
 	var out := {"ok": true, "budget_ms": BUDGET_MS, "runs": runs, "errors": [],
 		"build": "debug" if OS.is_debug_build() else "release", "export": OS.has_feature("template"),
 		"engine": Engine.get_version_info().string, "shapes": []}

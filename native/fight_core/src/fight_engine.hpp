@@ -49,6 +49,7 @@ inline void reset_side(Side &s) {
 	s.deferred_hp_blood = false;
 	s.art_stock.clear();
 	s.tal_extra_fired.clear();
+	s.pre_swap_talisman_usages.clear();
 	s.tal_shields.clear();
 	s.next_tal_shield_uid = 1;
 	s.has_talisman_cleanse = false;
@@ -509,6 +510,45 @@ public:
 	}
 
 	void swap_loadout(Side &s) {
+		{
+			const auto &pre_arts = s.arts();
+			for (size_t i = 0; i < pre_arts.size(); i++) {
+				const ArtDef &art = pre_arts[i];
+				if (!art.is_talisman) {
+					continue;
+				}
+				int fired_n = (i < s.fired.size() ? s.fired[i] : 0)
+						+ (i < s.tal_extra_fired.size() ? s.tal_extra_fired[i] : 0);
+				if (fired_n <= 0) {
+					continue;
+				}
+				int slot_i = static_cast<int>(i);
+				int stock_left = (i < s.art_stock.size()) ? s.art_stock[i] : art.talisman_stock;
+				bool merged = false;
+				for (Side::TalismanUsageRecord &rec : s.pre_swap_talisman_usages) {
+					if (rec.slot == slot_i && rec.art_id_hash == art.id_hash && rec.tier == art.talisman_tier
+							&& rec.free_slot == art.talisman_free_slot) {
+						rec.fired += fired_n;
+						rec.stock_left = (rec.stock_start >= 0) ? std::max(0, rec.stock_start - rec.fired) : stock_left;
+						merged = true;
+						break;
+					}
+				}
+				if (!merged) {
+					Side::TalismanUsageRecord rec;
+					rec.slot = slot_i;
+					rec.art_id = art.id;
+					rec.art_id_hash = art.id_hash;
+					rec.tpl = art.talisman_template.empty() ? art.id : art.talisman_template;
+					rec.tier = art.talisman_tier;
+					rec.free_slot = art.talisman_free_slot;
+					rec.fired = fired_n;
+					rec.stock_start = art.talisman_stock;
+					rec.stock_left = stock_left;
+					s.pre_swap_talisman_usages.push_back(std::move(rec));
+				}
+			}
+		}
 		at_checked(loadout_gen, static_cast<size_t>(s.idx)) += 1u;
 		s.using_alt_loadout = !s.using_alt_loadout;
 		if (s.using_alt_loadout && !s.p->alt_arts.empty()) {
@@ -536,7 +576,18 @@ public:
 		for (size_t i = 0; i < n; i++) {
 			const ArtDef &art = cur[i];
 			s.charges[i] = art.charges;
-			s.art_stock[i] = art.talisman_stock;
+			int stock_rem = art.talisman_stock;
+			if (art.is_talisman && stock_rem >= 0) {
+				int slot_i = static_cast<int>(i);
+				for (const Side::TalismanUsageRecord &rec : s.pre_swap_talisman_usages) {
+					if (rec.slot == slot_i && rec.art_id_hash == art.id_hash && rec.tier == art.talisman_tier
+							&& rec.free_slot == art.talisman_free_slot) {
+						stock_rem = std::max(0, stock_rem - rec.fired);
+						break;
+					}
+				}
+			}
+			s.art_stock[i] = stock_rem;
 			if (art.talisman_cleanse_share > 0.0) {
 				s.has_talisman_cleanse = true;
 			}
@@ -1266,7 +1317,7 @@ public:
 	}
 
 	double supp(const Side &att, const Side &dfn, double pierce = 0.0) const {
-		int gap = std::min(std::max(0, dfn.p->realm - att.p->realm), 4);
+		int gap = std::min(std::max(0, dfn.p->realm - att.p->realm), k.max_supp_gap());
 		return 1.0 - at_checked(k.supp, static_cast<size_t>(gap)) * (1.0 - fmin_(k.pierce_cap, fmax_(0.0, pierce)));
 	}
 
@@ -1364,7 +1415,7 @@ public:
 				}
 				Side &src = side(g.src_idx);
 				double pierce = m(src, MK_PIERCE, nullptr);
-				int gap = std::min(std::max(0, s.p->realm - src.p->realm), 4);
+				int gap = std::min(std::max(0, s.p->realm - src.p->realm), k.max_supp_gap());
 				double amount = src.u_att * g.c * nsum * src.p->m * (1.0 + bsum(src, B_DMG))
 						* (1.0 - at_checked(k.supp, static_cast<size_t>(gap))
 								* (1.0 - fmin_(k.pierce_cap, fmax_(0.0, pierce / 100.0))))
@@ -2514,6 +2565,9 @@ public:
 			while (t >= s.window_next && s.window_next <= s.window_until
 					&& !(has_spend
 							&& get_counter_val(s, s.window_spec.spend_counter_idx, s.window_spec.spend_hash) <= 0.0)) {
+				if (s.window_every <= 0) {
+					break;
+				}
 				for (const WindowHit &wh : s.window_spec.hits) {
 					hit(s, foe_of(s), wh.c, wh.dtype, nullptr, HK_TRIGGER, true, nullptr, false);
 				}
@@ -2533,13 +2587,6 @@ public:
 		}
 		const Profile &p = *s.p;
 		double speed_base = 1.0 + bsum(s, B_SPEED) + p.art_speed_pct / 100.0 - status_art_speed_down(s);
-		const std::vector<uint64_t> *sup = nullptr;
-		if (s.state_idx >= 0) {
-			const StateDef &sd = at_checked(p.states, static_cast<size_t>(s.state_idx));
-			if (!sd.suppress_art_hashes.empty()) {
-				sup = &sd.suppress_art_hashes;
-			}
-		}
 		bool stopped = !s.statuses_empty()
 				&& ((k.sid_sleep >= 0 && st(s, k.sid_sleep) > 0.0)
 						|| (k.sid_charmed >= 0 && st(s, k.sid_charmed) > 0.0));
@@ -2562,6 +2609,13 @@ public:
 			}
 			if (stopped || (held && (slot_art.c != 0.0 || slot_art.soul_pct != 0.0 || slot_art.soul_part != 0.0))) {
 				continue;
+			}
+			const std::vector<uint64_t> *sup = nullptr;
+			if (s.state_idx >= 0) {
+				const StateDef &sd = at_checked(p.states, static_cast<size_t>(s.state_idx));
+				if (!sd.suppress_art_hashes.empty()) {
+					sup = &sd.suppress_art_hashes;
+				}
 			}
 			if (sup != nullptr && std::find(sup->begin(), sup->end(), slot_art.id_hash) != sup->end()) {
 				continue;
@@ -4448,7 +4502,7 @@ public:
 				int sid_c = cands[static_cast<size_t>(ci)].sid;
 				const StatusState &stt_c = at_checked(s.sts, static_cast<size_t>(sid_c));
 				int r_src = (stt_c.src_idx >= 0 && stt_c.src_idx <= 1) ? side(stt_c.src_idx).p->realm : 0;
-				int gap = std::min(std::max(0, r_src - tier), 4);
+				int gap = std::min(std::max(0, r_src - tier), k.max_supp_gap());
 				double cr_c = status_cleanse_resist(s, sid_c);
 				double sp = (1.0 - at_checked(k.supp, static_cast<size_t>(gap))) * (1.0 - cr_c);
 				if (sp > 1e-9 && (sp >= 1.0 - 1e-9 || static_cast<double>(rng.randf()) < sp)) {
@@ -4503,7 +4557,7 @@ public:
 				if (ent.kind_e == 0) {
 					StackBatch &x2 = at_checked(s.debuffs, ent.batch_idx);
 					int r_src2 = (x2.src_idx >= 0 && x2.src_idx <= 1) ? side(x2.src_idx).p->realm : 0;
-					int gap2 = std::min(std::max(0, r_src2 - tier), 4);
+					int gap2 = std::min(std::max(0, r_src2 - tier), k.max_supp_gap());
 					double sp2 = 1.0 - at_checked(k.supp, static_cast<size_t>(gap2));
 					double xv = share * sp2 * x2.n;
 					int fl = static_cast<int>(std::floor(xv + 1e-9));
@@ -4520,7 +4574,7 @@ public:
 						continue;
 					}
 					int r_src3 = (stt_t.src_idx >= 0 && stt_t.src_idx <= 1) ? side(stt_t.src_idx).p->realm : 0;
-					int gap3 = std::min(std::max(0, r_src3 - tier), 4);
+					int gap3 = std::min(std::max(0, r_src3 - tier), k.max_supp_gap());
 					double cr_t = status_cleanse_resist(s, ent.sid);
 					double sp3 = (1.0 - at_checked(k.supp, static_cast<size_t>(gap3))) * (1.0 - cr_t);
 					double xv2 = share * sp3 * stt_t.stacks;
@@ -4676,7 +4730,7 @@ public:
 		double c_pb = pb.c_pb;
 		double m_pb = pb.m_pb;
 		double neg_mult = fmax_(0.50, pb.neg_dmg_mult);
-		int gap = std::min(std::max(0, dfn.p->realm - pb_tier), 4);
+		int gap = std::min(std::max(0, dfn.p->realm - pb_tier), k.max_supp_gap());
 		double sp = 1.0 - at_checked(k.supp, static_cast<size_t>(gap));
 		double base = at_checked(k.u, static_cast<size_t>(pb_tier)) * 1.0 * c_pb;
 		bool dm = has_mods(dfn);
@@ -4946,7 +5000,7 @@ public:
 					}
 				}
 			}
-			if (win_e != nullptr) {
+			if (win_e != nullptr && ms(win_act->window_spec.every) > 0) {
 				EffectRunner::mark(*this, s, *win_e);
 				s.window_used = true;
 				s.window_on = true;
@@ -5273,7 +5327,7 @@ private:
 		s.using_alt_loadout = false;
 		size_t n = p.arts.size();
 		s.max_art_slots = p.max_art_slots > 0 ? p.max_art_slots
-				: std::max(static_cast<int>(n), (p.realm >= 0 && p.realm <= 4) ? (3 + p.realm) : static_cast<int>(n));
+				: std::max(static_cast<int>(n), (p.realm >= 0 && p.realm <= k.max_realm()) ? (3 + p.realm) : static_cast<int>(n));
 		s.ready.assign(n, 0);
 		s.art_soul_ready.assign(n, 0);
 		s.charges.assign(n, 0);

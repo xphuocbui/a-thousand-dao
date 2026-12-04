@@ -10,6 +10,18 @@ extends GdUnitTestSuite
 const _HUD_CFG_PATH := "res://assets/data/ui_hud.json"
 const _WIN_CFG_PATH := "res://assets/data/ui_windows.json"
 
+var _loc: Loc = null
+
+
+func before_test() -> void:
+	_loc = TestFixtures.test_loc("en")
+	HudReadouts.set_active_loc(_loc)
+
+
+func after_test() -> void:
+	HudReadouts.set_active_loc(null)
+	_loc = null
+
 
 static func _load_json(path: String) -> Dictionary:
 	var f := FileAccess.open(path, FileAccess.READ)
@@ -199,6 +211,7 @@ func test_data_knobs_loaded() -> void:
 
 func test_ac1_combat_tab_pouch_inspector_presets_and_trivial_guard_warning() -> void:
 	var cw: CharacterWindow = auto_free(CharacterWindow.new())
+	cw.loc = _loc
 	add_child(cw)
 	var view: Dictionary = _sample_combat_char_view()
 	cw.show_view(view, "formation", false)
@@ -261,6 +274,7 @@ func test_ac1_combat_tab_pouch_inspector_presets_and_trivial_guard_warning() -> 
 
 func test_ac1_fight_prep_defaults_shield_ward_gate_and_blind_skip() -> void:
 	var fs: FightScreen = auto_free(FightScreen.new())
+	fs.loc = _loc
 	add_child(fs)
 	var prep_events: Array = []
 	var confirmed_cnt: Array[int] = [0]
@@ -303,6 +317,7 @@ func test_ac1_fight_prep_defaults_shield_ward_gate_and_blind_skip() -> void:
 
 func test_ac2_fight_screen_tiles_blind_windup_blood_essence_and_8_reasons() -> void:
 	var fs: FightScreen = auto_free(FightScreen.new())
+	fs.loc = _loc
 	add_child(fs)
 	fs.configure(_load_json(_HUD_CFG_PATH).get("fight_screen", {}))
 	fs.open_fight(_sample_fight_dict(), "Blind")
@@ -356,6 +371,7 @@ func test_ac2_fight_screen_tiles_blind_windup_blood_essence_and_8_reasons() -> v
 
 func test_ac2_tribulation_carry_over_stock_and_pb_charges() -> void:
 	var ts: TribulationScreen = auto_free(TribulationScreen.new())
+	ts.loc = _loc
 	add_child(ts)
 	var res_view := {
 		"mode": "result",
@@ -382,6 +398,7 @@ func test_ac2_tribulation_carry_over_stock_and_pb_charges() -> void:
 
 func test_ac3_inventory_talismans_inset_cards_pips_workshop_pattern_and_reserved() -> void:
 	var iw: InventoryWindow = auto_free(InventoryWindow.new())
+	iw.loc = _loc
 	iw.cfg = _load_json(_WIN_CFG_PATH)
 	add_child(iw)
 	var base := InventoryWindow.sample_view(false)
@@ -461,6 +478,7 @@ func test_ac3_inventory_talismans_inset_cards_pips_workshop_pattern_and_reserved
 func test_ac4_breakthrough_pha_canh_and_travel_focus_comparison() -> void:
 	# Breakthrough Preview: pha_canh defaults ON on first pill attempt; locked under Look-only lock
 	var cw: CharacterWindow = auto_free(CharacterWindow.new())
+	cw.loc = _loc
 	add_child(cw)
 	var v: Dictionary = _sample_combat_char_view()
 	cw.show_view(v, "cultivation", false)
@@ -478,6 +496,7 @@ func test_ac4_breakthrough_pha_canh_and_travel_focus_comparison() -> void:
 
 	# Travel Focus Comparison: opt-in OFF default, Teleport Array disables suc_dia, amber cap-truncation warnings
 	var fc: FocusComparison = auto_free(FocusComparison.new())
+	fc.loc = _loc
 	add_child(fc)
 	var toggled: Array = []
 	fc.utility_talisman_toggled.connect(func(tid: String, on: bool): toggled.append({"tid": tid, "on": on}))
@@ -521,6 +540,7 @@ func test_ac4_breakthrough_pha_canh_and_travel_focus_comparison() -> void:
 
 func test_formation_board_talisman_and_phu_bao_node_grammars() -> void:
 	var fb: FormationBoard = auto_free(FormationBoard.new())
+	fb.loc = _loc
 	fb.custom_minimum_size = Vector2(360, 220)
 	add_child(fb)
 	fb.show_view({
@@ -536,3 +556,41 @@ func test_formation_board_talisman_and_phu_bao_node_grammars() -> void:
 	assert_bool(fb.node_rect(1).size.x > 0.0).is_true()
 	assert_bool(fb.node_rect(2).size.x > 0.0).is_true()
 	assert_bool(fb.node_rect(3).size.x > 0.0).is_true()
+
+
+func test_format_guard_spec_null_safe_without_loc() -> void:
+	HudReadouts.set_active_loc(null)
+	assert_object(HudReadouts.default_loc()).is_null()
+
+	var empty_s: String = CharacterWindow.format_guard_spec([], "AND", null)
+	assert_str(empty_s).is_equal("ui.char.guard.none")
+
+	var and_spec: Array = [
+		{"read": "own.hp_share", "op": "<=", "value": 0.50},
+		{"read": "own_health_pct", "op": "<=", "value": 45.0},
+		{"read": "own.qi_share", "op": "<=", "value": 0.40},
+		{"read": "own_qi_pct", "op": "<=", "value": 35.0},
+		{"read": "foe.hp_share", "op": "<=", "value": 0.30},
+		{"read": "foe_health_pct", "op": "<=", "value": 25.0},
+		{"read": "fight.time", "op": ">=", "value": 6.0},
+		{"read": "own.cleansable", "op": ">=", "value": 2.0},
+		{"read": "custom.metric", "op": ">", "value": 1.5},
+	]
+	var and_s: String = CharacterWindow.format_guard_spec(and_spec, "AND", null)
+	assert_str(and_s).contains("50%")
+	assert_str(and_s).contains("45%")
+	assert_str(and_s).contains("40%")
+	assert_str(and_s).contains("35%")
+	assert_str(and_s).contains("30%")
+	assert_str(and_s).contains("25%")
+	assert_str(and_s).contains("6")
+	assert_str(and_s).contains("custom.metric > 1.50")
+	assert_str(and_s).contains("ui.char.guard.comb_and")
+
+	var or_s: String = CharacterWindow.format_guard_spec([
+		{"read": "own.hp_share", "op": "<=", "value": 0.30},
+		{"read": "own.qi_share", "op": "<=", "value": 0.20},
+	], "OR", null)
+	assert_str(or_s).contains("30%")
+	assert_str(or_s).contains("20%")
+	assert_str(or_s).contains("ui.char.guard.comb_or")

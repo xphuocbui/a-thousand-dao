@@ -45,6 +45,8 @@ func _init(world: WorldDB, who: Character = null) -> void:
 func balance(holder: String) -> float:
 	if holder == PLAYER:
 		return float(player.linh_thach) if player != null else 0.0
+	if holder.begins_with("npc:") and db != null:
+		return db.peek_purse(holder.substr(4))
 	var at: Array = _slot(holder)
 	if at.is_empty():
 		return 0.0
@@ -114,11 +116,16 @@ func pay_out(from: String, pays: Array, cause: String) -> float:
 	var left: float = float(at[0].get(at[1], 0.0))
 	var moved: float = 0.0
 	for e in pays:
+		var target: String = str(e[0])
+		if target == from:
+			continue
 		var n: float = minf(maxf(0.0, float(e[1])), left)
 		if n <= 0.0:
 			continue
-		var to: Array = _slot(str(e[0]))
+		var to: Array = _slot(target)
 		if to.is_empty():
+			continue
+		if is_same(to[0], at[0]) and to[1] == at[1]:
 			continue
 		to[0][to[1]] = float(to[0].get(to[1], 0.0)) + n
 		left -= n
@@ -156,6 +163,7 @@ func pay_out_npcs(from: String, recs: Array, amounts: PackedFloat64Array, cause:
 	var at: Array = _slot(from)
 	if at.is_empty():
 		return 0.0
+	var sync_dirty: bool = db != null and db.has_dirty_purses()
 	var left: float = float(at[0].get(at[1], 0.0))
 	var moved: float = 0.0
 	for i in recs.size():
@@ -163,7 +171,15 @@ func pay_out_npcs(from: String, recs: Array, amounts: PackedFloat64Array, cause:
 		if n <= 0.0:
 			continue
 		var rec: Dictionary = recs[i]
-		rec["linh_thach"] = float(rec.get("linh_thach", 0.0)) + n
+		if is_same(rec, at[0]) and at[1] == "linh_thach":
+			continue
+		var cur_lt: float
+		if sync_dirty:
+			var pid: String = str(rec.get("id", ""))
+			cur_lt = db.sync_and_get_purse(pid) if pid != "" else float(rec.get("linh_thach", 0.0))
+		else:
+			cur_lt = float(rec.get("linh_thach", 0.0))
+		rec["linh_thach"] = cur_lt + n
 		left -= n
 		moved += n
 	at[0][at[1]] = left
@@ -177,13 +193,19 @@ func collect_in_npcs(recs: Array, amounts: PackedFloat64Array, to: String, cause
 	var at: Array = _slot(to)
 	if at.is_empty():
 		return 0.0
+	var sync_dirty: bool = db != null and db.has_dirty_purses()
 	var moved: float = 0.0
 	for i in recs.size():
 		var amt: float = amounts[i]
 		if amt <= 0.0:
 			continue
 		var rec: Dictionary = recs[i]
-		var have: float = float(rec.get("linh_thach", 0.0))
+		var have: float
+		if sync_dirty:
+			var pid: String = str(rec.get("id", ""))
+			have = db.sync_and_get_purse(pid) if pid != "" else float(rec.get("linh_thach", 0.0))
+		else:
+			have = float(rec.get("linh_thach", 0.0))
 		var n: float = minf(amt, have)
 		if n <= 0.0:
 			continue
@@ -196,13 +218,19 @@ func collect_in_npcs(recs: Array, amounts: PackedFloat64Array, to: String, cause
 
 ## Record-direct batch burn from NPC records [param recs]. Identical books to [method burn_many].
 func burn_many_npcs(recs: Array, amounts: PackedFloat64Array, cause: String) -> float:
+	var sync_dirty: bool = db != null and db.has_dirty_purses()
 	var total: float = 0.0
 	for i in recs.size():
 		var amt: float = amounts[i]
 		if amt <= 0.0:
 			continue
 		var rec: Dictionary = recs[i]
-		var have: float = float(rec.get("linh_thach", 0.0))
+		var have: float
+		if sync_dirty:
+			var pid: String = str(rec.get("id", ""))
+			have = db.sync_and_get_purse(pid) if pid != "" else float(rec.get("linh_thach", 0.0))
+		else:
+			have = float(rec.get("linh_thach", 0.0))
 		var n: float = minf(amt, have)
 		if n <= 0.0:
 			continue
@@ -231,10 +259,12 @@ func slot_of(holder: String) -> Array:
 	return _slot(holder)
 
 
+## Records an internal transfer cause [param cause] of [param amount] linh thạch in the season's ledger books.
 func book_moved(cause: String, amount: float) -> void:
 	_note(cause, amount)
 
 
+## Records [param amount] linh thạch burned under [param cause] in the season's ledger books.
 func book_burned(cause: String, amount: float) -> void:
 	if cause == "" or amount <= 0.0:
 		return
@@ -395,13 +425,13 @@ func money_in_world(packed_purses: PackedFloat64Array = PackedFloat64Array(), al
 			m += float(tr_v)
 	if not packed_purses.is_empty():
 		m += sum_living_purses_packed(packed_purses, alive_mask)
-	elif db._any_purse_dirty:
+	elif db.has_dirty_purses():
 		var liv: Array = db.living_raw()
-		var pslot: Dictionary = db._person_slot
-		var pbuf: PackedFloat64Array = db._purse_buf
-		var pdirty: PackedByteArray = db._purse_dirty
+		var pslot: Dictionary = db.person_slots_view()
+		var pbuf: PackedFloat64Array = db.purse_buf_view()
+		var pdirty: PackedByteArray = db.purse_dirty_view()
 		var pdirty_n: int = pdirty.size()
-		var all_dirty_slots: bool = db._slots_on and pbuf.size() == pdirty_n and liv.size() > 0
+		var all_dirty_slots: bool = db.are_person_slots_ready() and pbuf.size() == pdirty_n and liv.size() > 0
 		if all_dirty_slots and _WorldSimBackend.is_native_available():
 			var sum_dirty_mask := PackedByteArray()
 			sum_dirty_mask.resize(pdirty_n)
@@ -508,7 +538,7 @@ func _books() -> Dictionary:
 
 # [record, field] for a holder's balance, created on first use for pools and stashes; [] for an unknown holder.
 func _slot(holder: String) -> Array:
-	if db._any_purse_dirty and holder.begins_with("npc:"):
+	if db.has_dirty_purses() and holder.begins_with("npc:"):
 		db.sync_purse(holder.substr(4))
 	var hit = _slots.get(holder)
 	if hit != null:
@@ -537,15 +567,3 @@ func _find_slot(holder: String) -> Array:
 				db.put(TABLE, {"id": holder, "balance": 0.0})
 			return [db.get_record(TABLE, holder), "balance"]
 	return []
-
-
-func _add(holder: String, n: float) -> void:
-	if holder == PLAYER:
-		if player != null:
-			player.linh_thach += int(n)
-		return
-	var at: Array = _slot(holder)
-	if at.is_empty():
-		push_error("MoneyLedger: unknown holder %s" % holder)
-		return
-	at[0][at[1]] = float(at[0].get(at[1], 0.0)) + n

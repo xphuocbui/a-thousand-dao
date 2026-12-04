@@ -323,7 +323,11 @@ static func allocate_record_packed(core: RefCounted, ngraph: RefCounted, ncfg: R
 		for k in road_final:
 			lc_road[k] = float(road_final[k])
 		if not lc_variants.is_empty():
-			_recompute_lc_derived_dict(lc_elements, lc_variants, lc_road, gd)
+			var tmp_lc := LinhCan.new()
+			tmp_lc.elements = lc_elements
+			tmp_lc.variants = lc_variants
+			tmp_lc.road = lc_road
+			tmp_lc.recompute_derived(gd)
 
 	var new_caps: PackedInt32Array = res["new_caps"]
 	if not new_caps.is_empty():
@@ -339,50 +343,6 @@ static func allocate_record_packed(core: RefCounted, ngraph: RefCounted, ncfg: R
 	stats["scans"] = 0
 	stats["budget_exceeded"] = bool(res["budget_exceeded"])
 	return true
-
-
-static func _lc_purity_dict(elements: Dictionary, variants: Dictionary, road: Dictionary, id: String) -> float:
-	var r: float = float(road.get(id, 0.0))
-	if elements.has(id):
-		return float(elements[id]) + r
-	return float(variants.get(id, 0.0)) + r
-
-
-static func _lc_parent_purity_dict(elements: Dictionary, variants: Dictionary, road: Dictionary,
-		variant_parents: Dictionary, variant_id: String) -> float:
-	var parents: Array = variant_parents.get(variant_id, [])
-	if parents.is_empty():
-		return 0.0
-	if parents.size() == 1:
-		return _lc_purity_dict(elements, variants, road, str(parents[0]))
-	var product: float = 1.0
-	for e in parents:
-		product *= _lc_purity_dict(elements, variants, road, str(e))
-	return roundf(pow(product, 1.0 / float(parents.size())))
-
-
-static func _recompute_lc_derived_dict(elements: Dictionary, variants: Dictionary, road: Dictionary, gd: GameData) -> void:
-	var lc_cfg: Dictionary = gd.attributes().linh_can
-	var variant_parents: Dictionary = lc_cfg.get("variant_parents", {})
-	var purity_factor: float = float(lc_cfg.variant_purity_factor)
-	for id in variants.keys():
-		var id_s: String = str(id)
-		var vdef: Dictionary = gd.variant(id_s)
-		if str(vdef.get("origin", "")) != "innate":
-			if variant_parents.has(id_s):
-				variants[id] = maxf(_lc_parent_purity_dict(elements, variants, road, variant_parents, id_s), 1.0)
-			else:
-				var req: Array = vdef.get("requires", [])
-				if req.is_empty():
-					variants[id] = 0.0
-				else:
-					var product: float = 1.0
-					for e in req:
-						product *= _lc_purity_dict(elements, variants, road, str(e))
-					var mean: float = pow(product, 1.0 / float(req.size()))
-					variants[id] = maxf(roundf(purity_factor * mean), 1.0)
-		else:
-			variants[id] = maxf(float(variants[id]), _lc_parent_purity_dict(elements, variants, road, variant_parents, id_s))
 
 
 static func _count_edges(tree: DaoDoTree) -> int:

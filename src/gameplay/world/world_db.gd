@@ -182,6 +182,7 @@ var _s2_ctx_pe_rich_w: float = 0.0
 var _s2_ctx_pe_bless_w: float = 0.0
 
 
+## Builds dense slot indices and deferred purse buffers over the `people` table when not yet active.
 func ensure_person_slots() -> void:
 	if _slots_on:
 		return
@@ -209,6 +210,7 @@ func ensure_person_slots() -> void:
 	_slots_on = true
 
 
+## Flushes any deferred `linh_thach` balance for person [param pid] back onto their record.
 func sync_purse(pid: String) -> void:
 	if not _any_purse_dirty:
 		return
@@ -223,6 +225,7 @@ func sync_purse(pid: String) -> void:
 		_purse_dirty[sl] = 0
 
 
+## Flushes all deferred `linh_thach` balances across every dirty person slot.
 func flush_all_purses() -> void:
 	if not _any_purse_dirty:
 		return
@@ -234,6 +237,84 @@ func flush_all_purses() -> void:
 				(rec as Dictionary)["linh_thach"] = _purse_buf[sl]
 			_purse_dirty[sl] = 0
 	_any_purse_dirty = false
+
+
+## True when at least one person slot may hold a deferred `linh_thach` balance in `_purse_buf`.
+func has_dirty_purses() -> bool:
+	return _any_purse_dirty
+
+
+## Pure read-only lookup of person [param pid]'s live `linh_thach` balance: returns `_purse_buf[sl]`
+## when that slot has a deferred dirty purse, without mutating records or clearing `_purse_dirty`.
+func peek_purse(pid: String) -> float:
+	if pid == "":
+		return 0.0
+	if _any_purse_dirty:
+		var sl_v: Variant = _person_slot.get(pid)
+		if sl_v != null:
+			var sl: int = int(sl_v)
+			if sl >= 0 and sl < _purse_dirty.size() and _purse_dirty[sl] == 1 and sl < _purse_buf.size():
+				return _purse_buf[sl]
+	var people_tbl: Variant = _tables.get("people")
+	if people_tbl is Dictionary:
+		var rec: Variant = (people_tbl as Dictionary).get(pid)
+		if rec is Dictionary:
+			return float((rec as Dictionary).get("linh_thach", 0.0))
+	return 0.0
+
+
+## Syncs any deferred dirty purse for [param pid] back onto its `people` record (clearing `_purse_dirty[sl]`
+## in place inside `WorldDB` without COW aliasing) and returns the live `linh_thach` balance.
+func sync_and_get_purse(pid: String) -> float:
+	if pid == "":
+		return 0.0
+	if _any_purse_dirty:
+		var sl_v: Variant = _person_slot.get(pid)
+		if sl_v != null:
+			var sl: int = int(sl_v)
+			if sl >= 0 and sl < _purse_dirty.size() and _purse_dirty[sl] == 1 and sl < _purse_buf.size():
+				var val: float = _purse_buf[sl]
+				var rec: Variant = _slot_recs[sl] if sl < _slot_recs.size() else null
+				if rec is Dictionary:
+					(rec as Dictionary)["linh_thach"] = val
+				_purse_dirty[sl] = 0
+				return val
+	var people_tbl: Variant = _tables.get("people")
+	if people_tbl is Dictionary:
+		var rec: Variant = (people_tbl as Dictionary).get(pid)
+		if rec is Dictionary:
+			return float((rec as Dictionary).get("linh_thach", 0.0))
+	return 0.0
+
+
+## True when persistent person slot tables (`_person_slot`, `_slot_recs`, `_slot_ids`) are built.
+func are_person_slots_ready() -> bool:
+	return _slots_on
+
+
+## Read-only reference to the `person_id -> slot_index` map (zero allocation). Call [method ensure_person_slots] first.
+func person_slots_view() -> Dictionary:
+	return _person_slot
+
+
+## Read-only reference to the slot-indexed `people` record array (zero allocation). Call [method ensure_person_slots] first.
+func slot_records_view() -> Array:
+	return _slot_recs
+
+
+## Read-only view of slot-indexed `people` record IDs (COW refcount share, zero element copy).
+func slot_ids_view() -> PackedStringArray:
+	return _slot_ids
+
+
+## Read-only view of deferred purse balances aligned to person slots (COW refcount share, zero element copy).
+func purse_buf_view() -> PackedFloat64Array:
+	return _purse_buf
+
+
+## Read-only view of per-slot dirty flags for [method purse_buf_view] (COW refcount share, zero element copy).
+func purse_dirty_view() -> PackedByteArray:
+	return _purse_dirty
 
 
 ## Flushes deferred [member _s2_age] onto person [param pid]'s Dictionary in O(1) when dirty.
@@ -269,6 +350,16 @@ func flush_all_ages() -> void:
 				(rec as Dictionary)["age"] = _s2_age[sl]
 			_s2_age_dirty[sl] = 0
 	_any_age_dirty = false
+
+
+## True when any People Sim SoA slot has an unflushed deferred age in `_s2_age`.
+func has_dirty_ages() -> bool:
+	return _any_age_dirty
+
+
+## Returns the SoA `age` stored at slot [param sl] (`0.0` if out of bounds).
+func get_s2_age_slot(sl: int) -> float:
+	return _s2_age[sl] if (sl >= 0 and sl < _s2_age.size()) else 0.0
 
 
 ## Marks person [param pid]'s People Sim SoA slot dirty so the next [method ensure_people_soa] resyncs it in O(1).
@@ -325,6 +416,165 @@ func ensure_living_slots() -> PackedInt32Array:
 		i += 1
 	_living_slots_ok = true
 	return _living_slots
+
+
+## True when the People Sim SoA has been built at least once (does not verify geo/count currency).
+func is_people_soa_ready() -> bool:
+	return _s2_soa_ready
+
+
+## True when the People Sim SoA is ready and matches [param gd], optional [param cur_player_id],
+## current slot count, and `places` / `sects` / `regions` table sizes.
+func is_people_soa_current(gd: GameData, cur_player_id: Variant = null) -> bool:
+	if not _s2_soa_ready or gd == null or _s2_gd_id != gd.get_instance_id():
+		return false
+	if cur_player_id != null and _s2_player_id != str(cur_player_id):
+		return false
+	if _s2_age.size() != _slot_recs.size():
+		return false
+	return _s2_last_counts[0] == _tables.places.size() \
+		and _s2_last_counts[1] == _tables.sects.size() \
+		and _s2_last_counts[2] == _tables.regions.size()
+
+
+## Read-only view of active living person slot indices (COW refcount share; caller `.duplicate()`s if snapshotting).
+func living_slots_view() -> PackedInt32Array:
+	return _living_slots
+
+
+## Read-only reference to the SoA `place_id -> place_idx` mapping (zero allocation).
+func s2_place_to_idx_view() -> Dictionary:
+	return _s2_ctx_place_to_idx
+
+
+## Read-only reference to the SoA `sect_id -> sect_idx` mapping (zero allocation).
+func s2_sid_to_idx_view() -> Dictionary:
+	return _s2_ctx_sid_to_idx
+
+
+## Populates the 7 People Sim SoA input arrays required by [method TalentPlace.recompute] on [param params].
+func fill_talent_place_soa_params(params: Dictionary) -> void:
+	params["living_slots"] = _living_slots
+	params["flags"] = _s2_flags
+	params["n_eff"] = _s2_n_eff
+	params["realm"] = _s2_realm
+	params["stage"] = _s2_stage
+	params["sect_idx"] = _s2_sect_idx
+	params["place_idx"] = _s2_place_idx
+
+
+## Populates all 20 People Sim SoA column views required by `WorldSimBackend.step_people_season` on [param params].
+func fill_people_tick_soa_params(params: Dictionary) -> void:
+	params["age"] = _s2_age
+	params["flags"] = _s2_flags
+	params["realm"] = _s2_realm
+	params["stage"] = _s2_stage
+	params["n_eff"] = _s2_n_eff
+	params["sect_idx"] = _s2_sect_idx
+	params["place_idx"] = _s2_place_idx
+	params["reg_idx"] = _s2_reg_idx
+	params["owner_slot"] = _s2_owner_slot
+	params["parent_slot"] = _s2_parent_slot
+	params["lifespan_bonus"] = _s2_lifespan_bonus
+	params["perk_life_mult"] = _s2_perk_life_mult
+	params["min_trait_expire"] = _s2_min_trait_expire
+	params["tie_cult_pct"] = _s2_tie_cult_pct
+	params["prov_sb_mult"] = _s2_prov_sb_mult
+	params["bt_fate_realm"] = _s2_bt_fate_realm
+	params["bt_fate_ok"] = _s2_bt_fate_ok
+	params["authored_fate"] = _s2_authored_fate
+	params["edge_score_base"] = _s2_edge_score_base
+	params["cap_p_step_add"] = _s2_cap_p_step_add
+
+
+## Commits Kernel 5 `step_people_season` output columns onto `WorldDB`, fills [param out_soa_recs] when
+## [param single_fast] is true, and marks `_s2_age_dirty` / `_any_age_dirty` in place without COW copies.
+func commit_s2_step_result(
+	res: Dictionary,
+	living_slots_snap: PackedInt32Array,
+	seg_start: int,
+	seg_end_excl: int,
+	single_fast: bool,
+	out_soa_recs: Array
+) -> void:
+	_s2_age = res.age as PackedFloat64Array
+	_s2_flags = res.flags as PackedByteArray
+	_s2_realm = res.realm as PackedInt32Array
+	_s2_stage = res.stage as PackedInt32Array
+	_s2_bt_fate_realm = res.bt_fate_realm as PackedInt32Array
+	_s2_bt_fate_ok = res.bt_fate_ok as PackedByteArray
+
+	var seg_soa_slot: PackedInt32Array = res.soa_slot as PackedInt32Array
+	var seg_beast_slots: PackedInt32Array = res.beast_slots as PackedInt32Array
+	var seg_death_slots: PackedInt32Array = res.death_slots as PackedInt32Array
+	var seg_orphan_slots: PackedInt32Array = res.beast_orphan_slots as PackedInt32Array
+
+	var any_aged: bool = false
+	if single_fast:
+		var sn: int = seg_soa_slot.size()
+		out_soa_recs.resize(sn)
+		for k in sn:
+			var sl: int = seg_soa_slot[k]
+			out_soa_recs[k] = _slot_recs[sl]
+			_s2_age_dirty[sl] = 1
+		if sn > 0:
+			any_aged = true
+	else:
+		for sl in seg_soa_slot:
+			_s2_age_dirty[sl] = 1
+		if not seg_soa_slot.is_empty():
+			any_aged = true
+	for sl in seg_beast_slots:
+		_s2_age_dirty[sl] = 1
+		any_aged = true
+	for sl in seg_death_slots:
+		_s2_age_dirty[sl] = 1
+		any_aged = true
+	for sl in seg_orphan_slots:
+		_s2_age_dirty[sl] = 1
+		any_aged = true
+	var seg_len: int = seg_end_excl - seg_start
+	var aged_known: int = seg_soa_slot.size() + seg_beast_slots.size() + seg_death_slots.size() + seg_orphan_slots.size()
+	if aged_known < seg_len:
+		for li in range(seg_start, seg_end_excl):
+			var sl_w: int = living_slots_snap[li]
+			if _s2_age_dirty[sl_w] == 0:
+				var fl_w: int = _s2_flags[sl_w]
+				if (fl_w & S2_FLAG_ALIVE) != 0 and (fl_w & S2_FLAG_IS_PLAYER) == 0:
+					if (fl_w & S2_FLAG_IS_BEAST) != 0 and _s2_owner_slot[sl_w] == -1:
+						_s2_age_dirty[sl_w] = 1
+						any_aged = true
+	if any_aged:
+		_any_age_dirty = true
+
+
+## Refreshes `_s2_prov_sb_mult` in place from [param soa_slots] and matching [param soa_recs] without COW copying.
+func refresh_s2_prov_sb_from_soa(soa_slots: PackedInt32Array, soa_recs: Array) -> void:
+	var n_psb: int = _s2_prov_sb_mult.size()
+	var n_k: int = mini(soa_slots.size(), soa_recs.size())
+	for k in n_k:
+		var usl: int = soa_slots[k]
+		if usl >= 0 and usl < n_psb:
+			var up: Dictionary = soa_recs[k]
+			_s2_prov_sb_mult[usl] = (1.0 + float(up.get("prov", 0.0))) * (1.0 + float(up.get("stone_boost", 0.0)))
+
+
+## Refreshes `_s2_prov_sb_mult` in place from flushed `_econ_recs` entries without COW copying.
+func refresh_s2_prov_sb_from_econ() -> void:
+	var fl_n: int = _econ_recs.size()
+	var n_sl_chk: int = _s2_prov_sb_mult.size()
+	if _econ_slots.size() == fl_n:
+		for fi in fl_n:
+			var fsl: int = _econ_slots[fi]
+			if fsl >= 0 and fsl < n_sl_chk:
+				var fp: Dictionary = _econ_recs[fi]
+				_s2_prov_sb_mult[fsl] = (1.0 + float(fp.get("prov", 0.0))) * (1.0 + float(fp.get("stone_boost", 0.0)))
+	else:
+		for fi in fl_n:
+			var fp: Dictionary = _econ_recs[fi]
+			var fsl: int = int(_person_slot.get(fp.id, -1))
+			if fsl >= 0 and fsl < n_sl_chk:
+				_s2_prov_sb_mult[fsl] = (1.0 + float(fp.get("prov", 0.0))) * (1.0 + float(fp.get("stone_boost", 0.0)))
 
 
 ## Ensures the persistent People Sim SoA is populated and synced for the current world state.
@@ -1343,6 +1593,7 @@ func _note_sect_leader_dirty(sid: String, record: Dictionary) -> void:
 		mark_s2_dirty(new_lid)
 
 
+## Stores deferred per-person economy multiplier buffers (`prov` / `stone_boost`) for lazy flushing.
 func set_econ_cache(recs: Array, mult: PackedFloat64Array, prov_max: float, slots: PackedInt32Array = PackedInt32Array()) -> void:
 	_econ_recs = recs
 	_econ_mult = mult
@@ -1400,6 +1651,7 @@ func flush_econ_for(rid: String) -> void:
 			return
 
 
+## Flushes all deferred `prov` and `stone_boost` values onto person records and clears the dirty flag.
 func flush_econ_fields() -> void:
 	if not _econ_dirty:
 		return
@@ -1422,10 +1674,96 @@ func flush_econ_fields() -> void:
 	_econ_dirty = false
 
 
+## True when deferred economy multipliers (`_econ_recs` / `_econ_mult`) have not yet been flushed to dicts.
+func is_econ_dirty() -> bool:
+	return _econ_dirty
+
+
+## Clears the deferred economy multiplier dirty flag without flushing `_econ_mult` back to dicts.
+func clear_econ_dirty() -> void:
+	_econ_dirty = false
+
+
+## Detaches the cached `_econ_mult` buffer (dropping refcount before reusing caller scratch buffers).
+func clear_econ_mult() -> void:
+	_econ_mult = PackedFloat64Array()
+
+
+## Read-only reference to the deferred economy multiplier record array (zero allocation).
+func econ_recs_view() -> Array:
+	return _econ_recs
+
+
+## Read-only view of deferred economy multipliers aligned to [method econ_recs_view] (COW refcount share).
+func econ_mult_view() -> PackedFloat64Array:
+	return _econ_mult
+
+
+## Read-only view of person slot indices aligned to [method econ_recs_view] (COW refcount share).
+func econ_slots_view() -> PackedInt32Array:
+	return _econ_slots
+
+
 func _init() -> void:
 	for t in TABLES.keys():
 		_tables[t] = {}
 		_next_id[t] = 1
+
+
+static var _cache_evictor_mutex: Mutex = Mutex.new()
+static var _cache_evictors: Dictionary = {}
+static var _flush_hook_mutex: Mutex = Mutex.new()
+static var _flush_hooks: Dictionary = {}
+
+
+## Registers a thread-safe pre-serialization flush callback [param fn] (`Callable(db: WorldDB) -> void`)
+## under [param key] so [method to_dict] flushes external lazy buffers without upward coupling.
+static func register_flush_hook(key: StringName, fn: Callable) -> void:
+	if key == &"" or not fn.is_valid():
+		return
+	_flush_hook_mutex.lock()
+	_flush_hooks[key] = fn
+	_flush_hook_mutex.unlock()
+
+
+## Unregisters a previously registered pre-serialization flush callback [param key].
+static func unregister_flush_hook(key: StringName) -> void:
+	if key == &"":
+		return
+	_flush_hook_mutex.lock()
+	_flush_hooks.erase(key)
+	_flush_hook_mutex.unlock()
+
+
+## Registers a thread-safe per-WorldDB cache eviction callback [param fn] (`Callable(db_id: int) -> void`)
+## under [param key] so [method evict_all_caches] runs without upward module dependencies.
+static func register_cache_evictor(key: StringName, fn: Callable) -> void:
+	if key == &"" or not fn.is_valid():
+		return
+	_cache_evictor_mutex.lock()
+	_cache_evictors[key] = fn
+	_cache_evictor_mutex.unlock()
+
+
+## Unregisters a previously registered cache evictor [param key] (primarily for unit test isolation).
+static func unregister_cache_evictor(key: StringName) -> void:
+	if key == &"":
+		return
+	_cache_evictor_mutex.lock()
+	_cache_evictors.erase(key)
+	_cache_evictor_mutex.unlock()
+
+
+## Evicts all registered static per-WorldDB caches keyed by [param db_id] without upward coupling.
+static func evict_all_caches(db_id: int) -> void:
+	if db_id == 0:
+		return
+	_cache_evictor_mutex.lock()
+	var fns: Array = _cache_evictors.values()
+	_cache_evictor_mutex.unlock()
+	for fn_v in fns:
+		if fn_v is Callable and (fn_v as Callable).is_valid():
+			(fn_v as Callable).call(db_id)
 
 
 ## Reserves and returns the next canonical record id for [param table] without inserting a stub row.
@@ -1708,6 +2046,26 @@ func ensure_dead_index() -> void:
 	_dead_ix_on = true
 
 
+## True when the lazy dead-uncompacted and dead-player index has been built.
+func is_dead_index_ready() -> bool:
+	return _dead_ix_on
+
+
+## Read-only reference to the uncompacted dead NPC id set `{pid: true}` (zero allocation). Call [method ensure_dead_index] first.
+func dead_uncompacted_view() -> Dictionary:
+	return _dead_uncompacted
+
+
+## Removes stale/non-compactable entry [param pid] from `_dead_uncompacted`.
+func erase_dead_uncompacted(pid: String) -> void:
+	_dead_uncompacted.erase(pid)
+
+
+## Read-only reference to the recorded player-life id set `{pid: true}` (zero allocation). Call [method ensure_dead_index] first.
+func dead_players_view() -> Dictionary:
+	return _dead_players
+
+
 ## Returns the id of the living player record (`is_player == true` and `alive != false`) in O(1), or "".
 func player_id() -> String:
 	if not _player_id_ok:
@@ -1761,6 +2119,32 @@ func living() -> Array:
 			mark_s2_dirty(str(rid))
 	_living_slots_ok = false
 	return _living.values()
+
+
+## True when the `_living` index (`{pid: rec}`) is currently valid without requiring a rebuild.
+func is_living_index_ready() -> bool:
+	return _living_ok
+
+
+## Read-only reference to the `{id: rec}` living people map (zero allocation). Call [method living_raw] first if dirty.
+func living_table_view() -> Dictionary:
+	return _living
+
+
+## Number of entries currently tracked in `_living` (zero allocation).
+func living_count() -> int:
+	return _living.size()
+
+
+## Read-only reference to the raw backing Dictionary for [param table] (zero allocation), or `{}` if unknown.
+func table_view(table: String) -> Dictionary:
+	var tbl: Variant = _tables.get(table)
+	return tbl as Dictionary if tbl is Dictionary else {}
+
+
+## Returns the next sequential id counter currently stored for [param table] without incrementing it.
+func next_id_of(table: String) -> int:
+	return int(_next_id.get(table, 0))
 
 
 ## Record by id, or an empty Dictionary.
@@ -1965,6 +2349,32 @@ func has_claim_items(person_id: String) -> bool:
 	return _claim_by_person.has(person_id)
 
 
+## True when the lazy item owner/order/claim secondary index (`_owner_ix`, `_ord`, `_claim_by_person`) is built.
+func is_owner_index_ready() -> bool:
+	return _ix_on
+
+
+## Read-only reference to `_owner_ix` (`{owner_id: {item_id: true}}`, zero allocation).
+func owner_index_view() -> Dictionary:
+	return _owner_ix
+
+
+## Read-only reference to `_ord` (`{item_id: insertion_order}`, zero allocation).
+func item_order_view() -> Dictionary:
+	return _ord
+
+
+## Read-only reference to `_claim_by_person` (`{person_id: {claim_owner_key: true}}`, zero allocation).
+func claim_by_person_view() -> Dictionary:
+	return _claim_by_person
+
+
+## Read-only reference to the `{claim_owner_key: true}` bucket map for [param person_id] (zero allocation), or `{}`.
+func claim_buckets_of(person_id: String) -> Dictionary:
+	var buckets: Variant = _claim_by_person.get(person_id)
+	return buckets as Dictionary if buckets is Dictionary else {}
+
+
 ## Sets stored item [param item]'s owner to [param owner_id] and keeps the owner index in step (no other field changes;
 ## [method give_item] also clears Lost).
 func set_owner(item: Dictionary, owner_id: String) -> void:
@@ -2140,13 +2550,23 @@ func inheritance_index(living_list: Variant = null) -> Dictionary:
 			if not (raw_p is Dictionary):
 				continue
 			var p: Dictionary = raw_p as Dictionary
-			if not bool(p.get("alive", false)):
+			if not bool(p.get("alive", true)):
 				continue
 			var rid: String = _str_field(p, "id")
 			if rid != "":
 				_inh_update_person(rid, p, bool(p.get("is_player", false)))
 		_inh_on = true
 	return {"by_master": _inh_by_master, "by_sect": _inh_by_sect}
+
+
+## True when the lazy inheritance index (`_inh_by_master`, `_inh_by_sect`) has been built.
+func is_inheritance_index_ready() -> bool:
+	return _inh_on
+
+
+## Read-only reference to `_inh_by_sect` (`{sect_id: Array[person_rec]}`, zero allocation). Call [method inheritance_index] first.
+func inheritance_by_sect_view() -> Dictionary:
+	return _inh_by_sect
 
 
 ## Updates the lazy inheritance sect bucket for [param rec] after an in-place `sect_id` change (e.g. S3 sect founding).
@@ -2296,6 +2716,11 @@ func _build_lost_index() -> void:
 	_lost_on = true
 
 
+## True when the lazy lost-items index (`_lost_ix`) has been built.
+func is_lost_index_ready() -> bool:
+	return _lost_on
+
+
 ## Sets an item's owner (transfer). Returns false if the item is missing.
 func give_item(item_id: String, owner_id: String) -> bool:
 	var item: Dictionary = get_record("items", item_id)
@@ -2371,6 +2796,16 @@ func ties_of(person_id: String) -> Array:
 	return out
 
 
+## True when the lazy ties index (`_tie_ix`, `_tie_pair`, `_tie_hook`) has been built.
+func is_tie_index_ready() -> bool:
+	return _tie_on
+
+
+## Read-only reference to `_tie_ix` (`{person_id: {tie_id: true}}`, zero allocation).
+func tie_index_view() -> Dictionary:
+	return _tie_ix
+
+
 ## [method ties_of] in no set order (faster; for passes whose result does not depend on the order).
 func ties_of_any(person_id: String) -> Array:
 	if not _tie_on:
@@ -2416,6 +2851,16 @@ func children_of(parent_id: String) -> Array:
 		if p_v is Dictionary and not (p_v as Dictionary).is_empty() and bool((p_v as Dictionary).get("alive", true)):
 			out.append(cid)
 	return out
+
+
+## True when the lazy children index (`_kids_ix`) has been built.
+func is_kids_index_ready() -> bool:
+	return _kids_on
+
+
+## Read-only reference to `_kids_ix` (`{parent_id: Array[child_id]}`, zero allocation).
+func kids_index_view() -> Dictionary:
+	return _kids_ix
 
 
 ## Families.link: [param child_id] is now [param parent_id]'s child (evicting any prior parent bucket when reparented).
@@ -2591,6 +3036,18 @@ func _note_tie_write(rid: String, record: Dictionary) -> void:
 
 
 func _note_tie_remove(rid: String) -> void:
+	if _inh_on:
+		var old_tie: Variant = _tables.ties.get(rid)
+		if old_tie is Dictionary:
+			var pin_v: Variant = (old_tie as Dictionary).get("pin", null)
+			if pin_v is Dictionary and (pin_v as Dictionary).has("su_do"):
+				var mid_s: String = str((pin_v as Dictionary)["su_do"])
+				if mid_s != "":
+					var ta: String = _str_field(old_tie as Dictionary, "a")
+					var tb: String = _str_field(old_tie as Dictionary, "b")
+					var disc_id: String = tb if ta == mid_s else (ta if tb == mid_s else "")
+					if disc_id != "" and str(_inh_master_of.get(disc_id, "")) == mid_s:
+						_inh_set_master(disc_id, {}, "")
 	if _tie_on:
 		_tie_drop(rid, true)
 		return
@@ -2701,6 +3158,11 @@ func has_events(entity_id: String) -> bool:
 	return bucket is Array and not (bucket as Array).is_empty()
 
 
+## Read-only reference to `_event_index` (`{entity_id: Array[event_id]}`, zero allocation).
+func event_index_view() -> Dictionary:
+	return _event_index
+
+
 ## Events mentioning an entity, oldest first.
 func events_of(entity_id: String) -> Array:
 	var out: Array = []
@@ -2777,6 +3239,12 @@ func to_dict(copy_tables: bool = true) -> Dictionary:
 	flush_all_purses()
 	flush_all_ages()
 	Provinces.flush_values(self)
+	_flush_hook_mutex.lock()
+	var flush_fns: Array = _flush_hooks.values()
+	_flush_hook_mutex.unlock()
+	for fn_v in flush_fns:
+		if fn_v is Callable and (fn_v as Callable).is_valid():
+			(fn_v as Callable).call(self)
 	if not copy_tables:
 		return {"tables": _tables, "next_id": _next_id}
 	return {"tables": _tables.duplicate(true), "next_id": _next_id.duplicate()}
@@ -3019,7 +3487,7 @@ static func _normalize_person_int_fields(rec: Dictionary) -> void:
 
 ## Integer fields on `"auctions"` records (and nested `"lots"` entries) coerced back to `int` after JSON.parse() (ADR-0011).
 const _AUCTION_INT_FIELDS: Array[String] = [
-	"fire_season", "announce_season", "reserve", "reserved_listing_fee", "hammer",
+	"fire_season", "announce_season", "settled_season", "reserve", "reserved_listing_fee", "hammer",
 	"v_appraised", "listing_fee", "year", "season",
 ]
 

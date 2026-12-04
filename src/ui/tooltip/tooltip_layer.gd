@@ -22,7 +22,8 @@ func _loc() -> Loc:
 	return loc if loc != null else HudReadouts.default_loc()
 
 func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
-	return _loc().t(key, params, ctx)
+	var l: Loc = _loc()
+	return l.t(key, params, ctx) if l != null else key
 
 func _t_dyn(raw: String) -> String:
 	return HudReadouts.t_dyn(raw, _loc())
@@ -59,6 +60,7 @@ var _width: float = 340.0
 var _margin: float = 16.0
 var _views: Array = []          # one PanelContainer per open level
 var _view_keys: Array = []      # the level identity each view was built for
+var _view_links: Array = []     # cached Array[LinkButton] per open level (O(1) words(i), zero find_children)
 var _built_version: int = -1
 var _root_source: Control = null
 var _return_focus: Array = []   # per level: the control focus goes back to when it closes (keyboard)
@@ -66,6 +68,16 @@ var _last_input_mouse: bool = true
 var _was_open: bool = false
 var _was_locked: bool = false
 var _live_region := Label.new()
+var _last_mouse_pos: Vector2 = Vector2(-99999.0, -99999.0)
+var _last_hovered_ctrl: Control = null
+var _last_hit_chain_ver: int = -1
+var _last_hit_busy: bool = false
+var _last_hit_result: Dictionary = {"level": -1}
+var _last_place_chain_ver: int = -1
+var _last_place_vp_size: Vector2 = Vector2.ZERO
+var _last_place_anchor_rect: Rect2 = Rect2()
+var _hit_evals: int = 0
+var _place_evals: int = 0
 
 
 ## Hosts [param tips] inside a high [CanvasLayer] attached to [param parent] so custom tooltips render above
@@ -190,7 +202,13 @@ func _init() -> void:
 	ensure_action()
 	# Godot 4.7.1 AccessKit polite live region for tooltip open/lock announcements (ADR-0005).
 	_live_region.name = "TooltipLiveRegion"
-	_live_region.visible = false
+	_live_region.visible = true
+	_live_region.modulate.a = 0.0
+	_live_region.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_live_region.focus_mode = Control.FOCUS_NONE
+	_live_region.custom_minimum_size = Vector2(1.0, 1.0)
+	_live_region.size = Vector2(1.0, 1.0)
+	_live_region.position = Vector2(-10000.0, -10000.0)
 	_live_region.accessibility_live = AccessibilityServer.LIVE_POLITE
 	add_child(_live_region)
 
@@ -267,6 +285,7 @@ func refresh_locale() -> void:
 	for i in _view_keys.size():
 		_view_keys[i] = ""
 	_built_version = -1
+	_invalidate_hover_cache()
 	_sync()
 
 
@@ -275,12 +294,17 @@ func view(i: int) -> Control:
 	return _views[i] if i >= 0 and i < _views.size() else null
 
 
-## The highlighted word buttons of level [param i], in order.
+## The highlighted word buttons of level [param i], in order (cached at build time, zero find_children).
 func words(i: int) -> Array:
-	var v: Control = view(i)
-	if v == null:
+	if i < 0 or i >= _view_links.size():
 		return []
-	return v.find_children("*", "LinkButton", true, false)
+	var arr: Array = _view_links[i]
+	return arr
+
+
+func _invalidate_hover_cache() -> void:
+	_last_hit_chain_ver = -1
+	_last_place_chain_ver = -1
 
 
 func _input(event: InputEvent) -> void:
@@ -288,7 +312,9 @@ func _input(event: InputEvent) -> void:
 		_last_input_mouse = true
 	elif event is InputEventKey:
 		_last_input_mouse = false
+		_invalidate_hover_cache()
 	if event is InputEventMouseButton and event.pressed:
+		_invalidate_hover_cache()
 		var mb: InputEventMouseButton = event
 		if mb.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
 			var hit: Dictionary = _hit(mb.position)   # the click's own position (layout coordinates at the root)
@@ -297,6 +323,7 @@ func _input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 			_sync()
 	elif event.is_action_pressed(ACTION, false, true) and not busy.call():
+		_invalidate_hover_cache()
 		var owner_ctl: Control = get_viewport().gui_get_focus_owner()
 		var is_f2: bool = event is InputEventKey and (event as InputEventKey).physical_keycode == KEY_F2
 		if not is_f2 and InputGuards.is_text_input_active(get_viewport()):
@@ -320,19 +347,33 @@ func _input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if chain.is_open() and (_root_source == null or not is_instance_valid(_root_source) or not _root_source.is_visible_in_tree()):
 		chain.close_all()
-	var hit: Dictionary = _hit(get_global_mouse_position())
+	var mouse_pos: Vector2 = get_global_mouse_position()
+	var hovered_ctrl: Control = get_viewport().gui_get_hovered_control() if is_inside_tree() else null
+	var busy_now: bool = bool(busy.call())
+	var hit: Dictionary
+	if mouse_pos == _last_mouse_pos and hovered_ctrl == _last_hovered_ctrl and chain.version == _last_hit_chain_ver and busy_now == _last_hit_busy:
+		hit = _last_hit_result
+	else:
+		hit = _hit(mouse_pos)
+		_last_mouse_pos = mouse_pos
+		_last_hovered_ctrl = hovered_ctrl
+		_last_hit_chain_ver = chain.version
+		_last_hit_busy = busy_now
+		_last_hit_result = hit
 	var root_before: String = str(chain.levels[0].source) if chain.is_open() else ""
 	chain.advance(delta, hit)
 	var root_now: String = str(chain.levels[0].source) if chain.is_open() else ""
 	if root_now != "" and root_now != root_before and hit.has("control") and str(hit.get("source", "")) == root_now:
 		_root_source = hit.control   # a pointer-opened (or replacing) root
 		_return_focus = [null]
+		_last_place_chain_ver = -1
 	_sync()
-	_place_all()
+	_place_all_if_dirty()
 
 
 ## What the pointer is over: the topmost open level and the word in it, or else a source and its content.
 func _hit(p: Vector2) -> Dictionary:
+	_hit_evals += 1
 	for i in range(_views.size() - 1, -1, -1):
 		var v: Control = _views[i]
 		if v.get_global_rect().has_point(p):
@@ -398,10 +439,11 @@ func _sync() -> void:
 		if owner_ctl != null and (_views[i] == owner_ctl or (_views[i] as Node).is_ancestor_of(owner_ctl)):
 			focus_lost = true
 			for j in range(keep, _views.size()):
-				if j < _return_focus.size() and _return_focus[j] != null and is_instance_valid(_return_focus[j]) \
-						and (_return_focus[j] as Control).is_visible_in_tree() and not _in_views_from(_return_focus[j], keep):
-					focus_back = _return_focus[j]
-					break
+				if j < _return_focus.size() and _return_focus[j] != null and is_instance_valid(_return_focus[j]):
+					var rf: Control = _return_focus[j] as Control
+					if rf.is_inside_tree() and rf.is_visible_in_tree() and not _in_views_from(rf, keep):
+						focus_back = rf
+						break
 			break
 	for i in range(_views.size() - 1, keep - 1, -1):
 		var v: Control = _views[i]
@@ -409,16 +451,19 @@ func _sync() -> void:
 		v.queue_free()
 	_views.resize(keep)
 	_view_keys.resize(keep)
+	_view_links.resize(keep)
 	for i in range(keep, n):
-		_views.append(_build_view(i))
+		var built: Control = _build_view(i)
+		_views.append(built)
 		_view_keys.append(_identity(i))
+		_view_links.append(Array(built.get_meta(&"_cached_links", [])))
 	if not chain.is_open():
 		_root_source = null
 	_return_focus.resize(n)
 	if focus_lost:
-		if focus_back == null:
+		if focus_back == null or not is_instance_valid(focus_back) or not focus_back.is_inside_tree() or not focus_back.is_visible_in_tree():
 			focus_back = fallback_focus.call()
-		if focus_back != null:
+		if focus_back != null and is_instance_valid(focus_back) and focus_back.is_inside_tree() and focus_back.is_visible_in_tree():
 			focus_back.grab_focus()
 	for i in n:
 		var mark: Control = _views[i].get_meta(&"lock_mark") as Control
@@ -491,6 +536,17 @@ func _build_view(i: int) -> Control:
 	head.add_child(lock_pill)
 	panel.set_meta(&"lock_mark", lock_pill)
 	var fact_text: String = str(c.get("fact", ""))
+	var summary_text: String = str(c.get("summary", ""))
+	var body: Array = Array(c.get("body", []))
+	var lines: Array = Array(c.get("lines", []))
+	var bd_raw: Variant = c.get("breakdown", null)
+	if bd_raw is Dictionary and not (bd_raw as Dictionary).is_empty():
+		var bd_tip: Dictionary = GameWindow.structured_breakdown_tip(str(c.get("title", "")), bd_raw, summary_text, _loc())
+		var bd_lines: Array = Array(bd_tip.get("lines", []))
+		if not bd_lines.is_empty():
+			lines = bd_lines
+		if fact_text == "" and str(bd_tip.get("fact", "")) != "":
+			fact_text = str(bd_tip.get("fact", ""))
 	if fact_text != "":
 		var fact_lbl := Label.new()
 		fact_lbl.name = "TooltipFact"
@@ -502,9 +558,6 @@ func _build_view(i: int) -> Control:
 		fact_lbl.custom_minimum_size = Vector2(content_w, 0)
 		fact_lbl.size.x = content_w
 		box.add_child(fact_lbl)
-	var summary_text: String = str(c.get("summary", ""))
-	var body: Array = Array(c.get("body", []))
-	var lines: Array = Array(c.get("lines", []))
 	var wiki_key: String = str(c.get("wiki", ""))
 	var has_scroll_body: bool = summary_text != "" or not body.is_empty() or not lines.is_empty()
 	var has_body_content: bool = has_scroll_body or wiki_key != ""
@@ -517,6 +570,7 @@ func _build_view(i: int) -> Control:
 		divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		box.add_child(divider)
 	var focusables: Array = []
+	var link_buttons: Array = []
 	if has_scroll_body:
 		var body_scroll := ScrollContainer.new()
 		body_scroll.name = "BodyScroll"
@@ -566,6 +620,7 @@ func _build_view(i: int) -> Control:
 					w.pressed.connect(_press_word.bind(w, false))
 					flow.add_child(w)
 					focusables.append(w)
+					link_buttons.append(w)
 				else:
 					for word in _words_with_spaces(str(seg)):
 						var l := Label.new()
@@ -613,6 +668,7 @@ func _build_view(i: int) -> Control:
 		hint_row.add_child(hint_lbl)
 		box.add_child(hint_row)
 	# Tab and Shift+Tab move between the highlighted words and wrap around inside the tooltip.
+	panel.set_meta(&"_cached_links", link_buttons)
 	if not focusables.is_empty():
 		add_child(panel)
 		var first: Control = focusables[0]
@@ -723,7 +779,7 @@ func _build_fighter_card_view(c: Dictionary, fighter_card: Dictionary) -> Contro
 	panel.add_child(box)
 	var lock_pill: PanelContainer = _make_lock_pill()
 	panel.set_meta(&"lock_mark", lock_pill)
-	box.add_child(FighterCardView.build_header(fighter_card, content_w, portrait_tex, lock_pill))
+	box.add_child(FighterCardView.build_header(fighter_card, content_w, portrait_tex, lock_pill, _loc()))
 	var body_scroll := ScrollContainer.new()
 	body_scroll.name = "BodyScroll"
 	body_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -743,8 +799,8 @@ func _build_fighter_card_view(c: Dictionary, fighter_card: Dictionary) -> Contro
 	body_scroll.add_child(body_box)
 	panel.set_meta(&"body_scroll", body_scroll)
 	panel.set_meta(&"body_box", body_box)
-	FighterCardView.populate_body(body_box, fighter_card, content_w)
-	var footer: Control = FighterCardView.build_footer(fighter_card, content_w)
+	FighterCardView.populate_body(body_box, fighter_card, content_w, _loc())
+	var footer: Control = FighterCardView.build_footer(fighter_card, content_w, _loc())
 	if footer != null:
 		box.add_child(footer)
 	add_child(panel)
@@ -839,13 +895,30 @@ func _fit_view_height(panel: Control, max_total_h: float) -> void:
 		panel.update_minimum_size()
 
 
+func _place_all_if_dirty() -> void:
+	if _views.is_empty():
+		_last_place_chain_ver = chain.version
+		return
+	var vp_sz: Vector2 = size
+	if (vp_sz.x <= 0.0 or vp_sz.y <= 0.0) and is_inside_tree():
+		vp_sz = get_viewport_rect().size
+	var anchor_rect: Rect2 = _root_source.get_global_rect() if (_root_source != null and is_instance_valid(_root_source)) else Rect2()
+	if chain.version == _last_place_chain_ver and vp_sz == _last_place_vp_size and anchor_rect == _last_place_anchor_rect:
+		return
+	_place_all()
+
+
 ## Places every level beside what it describes, inside the edge margin and below the Z1 top bar, never over it:
 ## the root beside its source, each child beside its parent (right first, then left, cascading on narrow viewports).
 func _place_all() -> void:
+	_place_evals += 1
 	var top_y: float = maxf(_margin, TOP_BAR_SAFE_Y)
 	var vp_sz: Vector2 = size
 	if (vp_sz.x <= 0.0 or vp_sz.y <= 0.0) and is_inside_tree():
 		vp_sz = get_viewport_rect().size
+	_last_place_chain_ver = chain.version
+	_last_place_vp_size = vp_sz
+	_last_place_anchor_rect = _root_source.get_global_rect() if (_root_source != null and is_instance_valid(_root_source)) else Rect2()
 	var area := Rect2(Vector2(_margin, top_y), Vector2(maxf(0.0, vp_sz.x - _margin * 2.0), maxf(0.0, vp_sz.y - top_y - _margin)))
 	var placed: Array = []
 	for i in _views.size():

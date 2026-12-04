@@ -27,10 +27,32 @@ static var _weights_f_lo: float = 0.1
 static var _weights_f_hi: float = 10.0
 static var _place_kind_gd_id: int = 0
 static var _place_kind_legacy_map: Dictionary = {}
+static var _evictor_registered: bool = false
+
+
+static func _ensure_evictor_registered() -> void:
+	if not _evictor_registered:
+		_evictor_registered = true
+		WorldDB.register_cache_evictor(&"EventConditions", Callable(EventConditions, "evict_db_cache"))
+
+
+## Evicts all per-WorldDB cast caches keyed by [param db_id] without touching GameData caches.
+static func evict_db_cache(db_id: int) -> void:
+	if db_id == 0:
+		return
+	if _db_cast_season_db_id == db_id:
+		_db_cast_season_active = false
+		_db_cast_season_db_id = 0
+		_db_cast_season_map = {}
+	if _db_cast_cache_id == db_id:
+		_db_cast_cache_id = 0
+		_db_cast_people_count = -1
+		_db_cast_pid_by_key = {}
 
 
 ## Activates a season-scoped O(1) cast_key -> person record cache for [param db] during NPC season passes.
 static func set_season_cast_cache(db: WorldDB, cast_by_key: Dictionary) -> void:
+	_ensure_evictor_registered()
 	_db_cast_season_db_id = db.get_instance_id() if db != null else 0
 	_db_cast_season_map = cast_by_key
 	_db_cast_season_active = db != null
@@ -41,20 +63,6 @@ static func clear_season_cast_cache() -> void:
 	_db_cast_season_active = false
 	_db_cast_season_db_id = 0
 	_db_cast_season_map = {}
-
-
-## Evicts all per-WorldDB cast caches keyed by [param db_id] without touching GameData caches.
-static func evict_db_cache(db_id: int) -> void:
-	if db_id == 0:
-		return
-	if _db_cast_season_db_id == db_id:
-		_db_cast_season_db_id = 0
-		_db_cast_season_map = {}
-		_db_cast_season_active = false
-	if _db_cast_cache_id == db_id:
-		_db_cast_cache_id = 0
-		_db_cast_people_count = -1
-		_db_cast_pid_by_key = {}
 
 
 static func _person_by_cast_key(db: WorldDB, ck: String) -> Dictionary:
@@ -82,6 +90,7 @@ static func _person_by_cast_key(db: WorldDB, ck: String) -> Dictionary:
 
 
 static func _rebuild_db_cast_index(db: WorldDB, db_id: int, pcount: int) -> void:
+	_ensure_evictor_registered()
 	_db_cast_cache_id = db_id
 	_db_cast_people_count = pcount
 	_db_cast_pid_by_key = {}

@@ -324,10 +324,12 @@ func _process(_delta: float) -> void:
 			_busy_label.text = _t("ui.refining.resolving_season")
 
 
+## Window kind identifier for FullScreenHost routing (`"refining"`).
 func kind() -> String:
 	return "refining"
 
 
+## Localized title for the Artifact Refining workbench screen.
 func window_title(_v: Dictionary) -> String:
 	return _t("ui.refining.window_title")
 
@@ -409,6 +411,7 @@ func _slot_label(slot_id: String) -> String:
 	return _t_dyn(slot_id)
 
 
+## Preferred full-screen parchment column width in layout pixels (`1440`).
 func column_width() -> int:
 	return 1440
 
@@ -628,54 +631,15 @@ static func format_natal_tenure(seasons: int, loc_override: Loc = null) -> Strin
 	return "%s, %s" % [y_part, s_part]
 
 
-## Formats a structured [Breakdown.to_dict] steps array into clean display lines without calling Breakdown.lines()/fmt()
-## (ADR-0013, ADR-0005).
+## Formats a structured [Breakdown.to_dict] steps array into clean display lines routed through
+## [GameWindow.structured_breakdown_tip] and [LocaleFormat] (ADR-0013, ADR-0005).
 static func format_breakdown_steps(bd_dict: Dictionary, loc_override: Loc = null) -> Array:
-	var loc: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
-	var out: Array = []
-	var steps: Array = Array(bd_dict.get("steps", []))
-	for raw_s in steps:
-		if not (raw_s is Dictionary):
-			continue
-		var s: Dictionary = raw_s as Dictionary
-		var lbl: String = str(s.get("label", ""))
-		var op: String = str(s.get("op", ""))
-		var after_v: float = float(s.get("after", 0.0))
-		match op:
-			"=":
-				out.append("%s: %s" % [lbl, _fmt_clean(float(s.get("value", 0.0)))])
-			"+":
-				var dv: float = float(s.get("value", 0.0))
-				var sign_s: String = "+" if dv >= 0.0 else "−"
-				out.append("%s: %s%s  →  %s" % [lbl, sign_s, _fmt_clean(absf(dv)), _fmt_clean(after_v)])
-			"x":
-				if s.has("pct"):
-					var p: float = float(s.get("pct", 0.0))
-					var ps: String = ("+%.1f%%" % p) if p >= 0.0 else ("−%.1f%%" % absf(p))
-					out.append("%s (%s): ×%s  →  %s" % [lbl, ps, _fmt_clean(float(s.get("value", 1.0))), _fmt_clean(after_v)])
-				else:
-					out.append("%s: ×%s  →  %s" % [lbl, _fmt_clean(float(s.get("value", 1.0))), _fmt_clean(after_v)])
-			"clamp":
-				var clbl: String = lbl if (lbl != "" and lbl != "clamp") else loc.t("ui.refining.breakdown_clamped")
-				if s.has("lo") and s.has("hi"):
-					out.append("%s [%s..%s]  →  %s" % [clbl, _fmt_clean(float(s.get("lo", 0.0))), _fmt_clean(float(s.get("hi", 100.0))), _fmt_clean(after_v)])
-				else:
-					out.append("%s  →  %s" % [clbl, _fmt_clean(after_v)])
-			_:
-				out.append("%s  →  %s" % [lbl, _fmt_clean(after_v)])
-	return out
+	var tip: Dictionary = GameWindow.structured_breakdown_tip("", bd_dict, "", loc_override)
+	return Array(tip.get("lines", []))
 
 
-static func _fmt_clean(v: float) -> String:
-	if is_nan(v):
-		return "0"
-	if absf(v - roundf(v)) <= 1e-4:
-		return "%d" % int(roundf(v))
-	return "%.1f" % v if absf(v) >= 10.0 else "%.2f" % v
-
-
-static func _fmt_int(v: int) -> String:
-	return HudReadouts.stones_text(float(v))
+static func _fmt_int(v: int, loc_override: Loc = null) -> String:
+	return HudReadouts.stones_text(float(v), loc_override)
 
 
 static func _personal_savings_text(sav: int, loc_override: Loc = null) -> String:
@@ -686,12 +650,12 @@ static func _personal_savings_text(sav: int, loc_override: Loc = null) -> String
 
 
 ## Builds an Art Bible §7.5 element chip strictly backed by near-black #0B0D10 with near-white emblem core + ink label.
-static func make_element_chip(elem_id: String, show_word: bool = true, extra_text: String = "", cb: bool = false) -> HBoxContainer:
-	return RosewoodTheme.make_element_chip(elem_id, show_word, extra_text, cb)
+static func make_element_chip(elem_id: String, show_word: bool = true, extra_text: String = "", cb: bool = false, loc_override: Loc = null) -> HBoxContainer:
+	return RosewoodTheme.make_element_chip(elem_id, show_word, extra_text, cb, loc_override)
 
 
 func _make_elem_chip(elem_id: String, show_word: bool = true, extra_text: String = "") -> HBoxContainer:
-	return RosewoodTheme.make_element_chip(elem_id, show_word, extra_text, colourblind)
+	return RosewoodTheme.make_element_chip(elem_id, show_word, extra_text, colourblind, _loc())
 
 
 ## Applies a deep-link directive string ("tab:2|item:it_1|return:abode").
@@ -982,6 +946,7 @@ func step_material(item_id: String, delta: int, exact: int = -1) -> void:
 	_queue_stepper_announcement()
 
 
+## Renders the Artifact Refining workbench from [param v], applying any requested deep-link tab or item.
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	if v.has("_deeplink"):
 		apply_deeplink(str(v.get("_deeplink", "")))
@@ -1005,6 +970,15 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	}))
 
 
+## Refreshes localized refining tabs, tooltips, and workbench panels in place on [signal Loc.locale_changed].
+func refresh_locale() -> void:
+	if not view.is_empty():
+		super.show_view(view, "", locked)
+	else:
+		super.refresh_locale()
+
+
+## Returns the initial focus control (R6 result back button, R3 column primary, or default).
 func first_focus() -> Control:
 	if is_result_card_open() and _r6_overlay != null:
 		var bk: Control = _r6_overlay.find_child("R6BackBtn", true, false) as Control
@@ -1045,15 +1019,27 @@ func _current_op() -> String:
 	return "custom"
 
 
+func _max_tier() -> int:
+	var v_max: Variant = view.get("max_realm", null)
+	if v_max != null:
+		return maxi(0, int(v_max))
+	var v_cnt: Variant = view.get("realm_count", null)
+	if v_cnt != null and int(v_cnt) > 0:
+		return int(v_cnt) - 1
+	var crafter: Dictionary = Dictionary(view.get("crafter", {}))
+	return maxi(4, int(crafter.get("realm_index", 0)))
+
+
 func _ensure_defaults() -> void:
 	var crafter: Dictionary = Dictionary(view.get("crafter", {}))
-	var max_realm: int = clampi(int(crafter.get("realm_index", 0)), 0, 4)
+	var tier_cap: int = _max_tier()
+	var max_realm: int = clampi(int(crafter.get("realm_index", 0)), 0, tier_cap)
 	if selected_base_id == "" or _find_base(selected_base_id).is_empty():
 		var bases: Array = Array(view.get("bases", []))
 		if not bases.is_empty():
 			selected_base_id = str((bases[0] as Dictionary).get("id", ""))
 			tier = max_realm
-	tier = clampi(tier, 0, 4)
+	tier = clampi(tier, 0, tier_cap)
 	if selected_blueprint_id == "" or _find_blueprint(selected_blueprint_id).is_empty():
 		var bps: Array = Array(view.get("blueprints", []))
 		var picked_bp: String = ""
@@ -1289,12 +1275,12 @@ func _build_r1_and_r2() -> void:
 	seat_lbl.add_theme_font_size_override(&"font_size", 14 if comp else 16)
 	seat_box.add_child(seat_lbl)
 
-	var w4_badge_text: String = _seat_w4_badge_text(seat)
+	var w4_badge_text: String = _seat_w4_badge_text(seat, _loc())
 	if w4_badge_text != "":
 		var wb := _make_dark_badge(w4_badge_text, Color("#DB686A"))
 		wb.name = "W4SeatBadge"
 		seat_box.add_child(wb)
-	TooltipLayer.set_tip(seat_box, _seat_forge_tip(seat))
+	TooltipLayer.set_tip(seat_box, _seat_forge_tip(seat, _loc()))
 	row1.add_child(seat_box)
 
 	var row2 := HFlowContainer.new()
@@ -1640,7 +1626,7 @@ func _build_r3_forge() -> void:
 		row_btn.name = "Base_" + bid
 		row_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		row_btn.custom_minimum_size = Vector2(0, 36)
-		var role_txt: String = _pretty_role(bd)
+		var role_txt: String = _pretty_role(bd, _loc())
 		var stat_txt: String = _t("ui.refining.zero_jewellery_short") if bool(bd.get("is_zero_stat", false)) else _t("ui.refining.atk_def_short", {
 			"atk": int(bd.get("attack", 0)),
 			"def": int(bd.get("defense", 0)),
@@ -1815,7 +1801,8 @@ func _build_r3_blueprints() -> void:
 		var g_idx: int = int(bp.get("grade", 1))
 		var min_t: int = int(bp.get("min_tier", 0))
 		var raw_hint: String = str(bp.get("source_hint_key", ""))
-		var src_hint: String = _loc().t(raw_hint) if (raw_hint != "" and _loc().has_key(raw_hint)) else raw_hint.replace("sect.", _t("ui.refining.blueprints.sect_prefix")).replace("source.", "")
+		var l: Loc = _loc()
+		var src_hint: String = l.t(raw_hint) if (raw_hint != "" and l != null and l.has_key(raw_hint)) else raw_hint.replace("sect.", _t("ui.refining.blueprints.sect_prefix")).replace("source.", "")
 		var elem_disp: String = _t_dyn(str(bp.get("element", "")))
 		if is_known:
 			b.text = _t("ui.refining.blueprints.row_known", {
@@ -1966,7 +1953,7 @@ func _build_r3_upgrade() -> void:
 func _build_commission_toggle(parent: Control) -> void:
 	var seat: Dictionary = Dictionary(view.get("seat", {}))
 	var art: Dictionary = _find_artifact(selected_artifact_id)
-	var comm_reason: String = _commission_disable_reason(seat, art)
+	var comm_reason: String = _commission_disable_reason(seat, art, _loc())
 	var comm_disabled: bool = (comm_reason != "")
 	if comm_disabled:
 		use_commission = false
@@ -2411,8 +2398,9 @@ func _rebuild_r4_preview() -> void:
 	TooltipLayer.set_tip(odds_lbl, odds_tip)
 	odds_row.add_child(odds_lbl)
 
+	var rho_step: Dictionary = _loc().fmt.format_breakdown_step({"op": "=", "value": rho_pp, "after": rho_pp})
 	var bd_hint := Label.new()
-	bd_hint.text = _t("ui.refining.preview.breakdown_hint", {"rho_pp": _fmt_clean(rho_pp)})
+	bd_hint.text = _t("ui.refining.preview.breakdown_hint", {"rho_pp": str(rho_step.get("value_text", "0"))})
 	bd_hint.focus_mode = Control.FOCUS_ALL
 	bd_hint.add_theme_color_override(&"font_color", Illustrated.GILT)
 	bd_hint.add_theme_font_size_override(&"font_size", 14)
@@ -3248,7 +3236,7 @@ func resolve_commit_blocker() -> String:
 			return _t("ui.refining.blocker.no_artifact")
 		if sub_mode == SUB_TIER_RAISE:
 			if use_commission:
-				var cr: String = _commission_disable_reason(seat, art)
+				var cr: String = _commission_disable_reason(seat, art, _loc())
 				if cr != "":
 					return cr
 			else:
@@ -4079,7 +4067,7 @@ func _add_tier_selector(parent: Control, min_tier: int, realm_index: int) -> voi
 	lbl.add_theme_color_override(&"font_color", Illustrated.INK)
 	lbl.add_theme_font_size_override(&"font_size", 14)
 	trow.add_child(lbl)
-	for t in 5:
+	for t in (_max_tier() + 1):
 		var b := Button.new()
 		b.name = "Tier_%d" % t
 		b.custom_minimum_size = Vector2(54, 34)
@@ -4285,9 +4273,11 @@ static func _base_matches_role(bd: Dictionary, rk: String) -> bool:
 	return roles.has(rk) or primary == rk
 
 
-static func _pretty_role(bd: Dictionary) -> String:
-	var loc: Loc = HudReadouts.default_loc()
+static func _pretty_role(bd: Dictionary, loc_override: Loc = null) -> String:
+	var loc: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 	var r: String = str(bd.get("role", ""))
+	if loc == null:
+		return r if r != "" else "utility"
 	match r:
 		"weapon": return loc.t("ui.refining.role.weapon")
 		"body_gear": return loc.t("ui.refining.role.armour")
@@ -4335,49 +4325,54 @@ func _upgrade_ineligibility_reason(a: Dictionary) -> String:
 	return ""
 
 
-static func _seat_w4_badge_text(seat: Dictionary) -> String:
-	var loc: Loc = HudReadouts.default_loc()
+static func _seat_w4_badge_text(seat: Dictionary, loc_override: Loc = null) -> String:
+	var loc: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 	var reason: String = str(seat.get("commission_refusal_reason", "")).to_lower()
 	var emb: String = str(seat.get("embargo_state", "open")).to_lower()
 	if reason.contains("closed") or emb == "closed":
-		return loc.t("ui.refining.seat.badge_closed")
+		return loc.t("ui.refining.seat.badge_closed") if loc != null else "Closed"
 	if reason.contains("hostile") or float(seat.get("standing", 0.0)) <= -30.0:
-		return loc.t("ui.refining.seat.badge_hostile")
+		return loc.t("ui.refining.seat.badge_hostile") if loc != null else "Hostile"
 	if reason.contains("embargo") or emb == "embargoed":
-		return loc.t("ui.refining.seat.badge_embargoed")
+		return loc.t("ui.refining.seat.badge_embargoed") if loc != null else "Embargoed"
 	return ""
 
 
-static func _seat_forge_tip(seat: Dictionary) -> Dictionary:
-	var loc: Loc = HudReadouts.default_loc()
+static func _seat_forge_tip(seat: Dictionary, loc_override: Loc = null) -> Dictionary:
+	var loc: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 	var flv: int = int(seat.get("forge_level", 0))
 	var smt: int = int(seat.get("seat_max_tier", 0))
-	var why: String = _commission_disable_reason(seat, {})
+	var why: String = _commission_disable_reason(seat, {}, loc)
 	if flv <= 0:
-		return {"title": loc.t("ui.refining.seat.tip_none_title"), "summary": loc.t("ui.refining.seat.tip_none_summary")}
+		return {
+			"title": loc.t("ui.refining.seat.tip_none_title") if loc != null else "No Forge",
+			"summary": loc.t("ui.refining.seat.tip_none_summary") if loc != null else "",
+		}
 	return {
-		"title": loc.t("ui.refining.seat.tip_lv_title", {"lv": flv}),
-		"fact": loc.t("ui.refining.seat.tip_max_tier", {"tier": smt}),
-		"summary": loc.t("ui.refining.seat.tip_avail_summary") if why == "" else why,
+		"title": loc.t("ui.refining.seat.tip_lv_title", {"lv": flv}) if loc != null else ("Lv %d Forge" % flv),
+		"fact": loc.t("ui.refining.seat.tip_max_tier", {"tier": smt}) if loc != null else ("Max tier %d" % smt),
+		"summary": (loc.t("ui.refining.seat.tip_avail_summary") if loc != null else "") if why == "" else why,
 	}
 
 
-static func _commission_disable_reason(seat: Dictionary, art: Dictionary) -> String:
-	var loc: Loc = HudReadouts.default_loc()
+static func _commission_disable_reason(seat: Dictionary, art: Dictionary, loc_override: Loc = null) -> String:
+	var loc: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 	var flv: int = int(seat.get("forge_level", 0))
 	if flv <= 0:
-		return loc.t("ui.refining.commission.need_forge")
+		return loc.t("ui.refining.commission.need_forge") if loc != null else "Need forge"
 	var reason: String = str(seat.get("commission_refusal_reason", "")).to_lower()
 	var emb: String = str(seat.get("embargo_state", "open")).to_lower()
 	var st: float = float(seat.get("standing", 0.0))
 	var is_mem: bool = bool(seat.get("is_member", false))
 	if reason.contains("closed") or emb == "closed":
-		return loc.t("ui.refining.commission.refuse_closed")
+		return loc.t("ui.refining.commission.refuse_closed") if loc != null else "Closed"
 	if reason.contains("hostile") or st <= -30.0:
-		return loc.t("ui.refining.commission.refuse_hostile")
+		return loc.t("ui.refining.commission.refuse_hostile") if loc != null else "Hostile"
 	if (reason.contains("embargo") or emb == "embargoed") and not is_mem:
-		return loc.t("ui.refining.commission.refuse_embargoed")
+		return loc.t("ui.refining.commission.refuse_embargoed") if loc != null else "Embargoed"
 	if not bool(seat.get("commission_allowed", false)):
+		if loc == null:
+			return reason if reason != "" else "Unavailable"
 		return loc.t("ui.refining.commission.refuse_other", {
 			"reason": HudReadouts.t_dyn(reason, loc) if reason != "" else loc.t("ui.refining.commission.unavailable_reason"),
 		})
@@ -4385,7 +4380,7 @@ static func _commission_disable_reason(seat: Dictionary, art: Dictionary) -> Str
 		var next_t: int = int(art.get("tier", 0)) + 1
 		var max_t: int = int(seat.get("seat_max_tier", 0))
 		if next_t > max_t:
-			return loc.t("ui.refining.commission.exceeds_cap", {"tier": max_t})
+			return loc.t("ui.refining.commission.exceeds_cap", {"tier": max_t}) if loc != null else ("Exceeds cap %d" % max_t)
 	return ""
 
 
@@ -4444,18 +4439,21 @@ func _collect_advisories() -> Array:
 			"advisory.refining.personal_bound_no_deliver_gift":
 				out.append(_t("ui.refining.advisory.personal_bound"))
 			_:
+				var l: Loc = _loc()
 				if k != "":
-					out.append(_loc().t(k) if _loc().has_key(k) else _t_dyn(k))
+					out.append(l.t(k) if (l != null and l.has_key(k)) else _t_dyn(k))
 	if float(_preview.get("rho", 0.0)) >= 2.0:
 		out.append(_t("ui.refining.advisory.high_rho", {"rho": "%.2f" % float(_preview.get("rho", 0.0))}))
 	return out
 
 
-static func _delta_text(d: float) -> String:
+static func _delta_text(d: float, loc_override: Loc = null) -> String:
+	var loc: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	var fmt: LocaleFormat = loc.fmt if loc != null else LocaleFormat.new()
 	if d > 0.01:
-		return "▲ +%s" % _fmt_clean(d)
+		return "▲ +%s" % str(fmt.format_breakdown_step({"op": "=", "value": d, "after": d}).get("value_text", "0"))
 	if d < -0.01:
-		return "▼ −%s" % _fmt_clean(absf(d))
+		return "▼ −%s" % str(fmt.format_breakdown_step({"op": "=", "value": absf(d), "after": absf(d)}).get("value_text", "0"))
 	return "="
 
 
@@ -4474,7 +4472,8 @@ func _fallback_preview() -> Dictionary:
 			v_struct += q * bv
 		else:
 			v_cat += q * bv
-	var v_req: int = [100, 220, 450, 800, 1400][clampi(tier, 0, 4)]
+	var v_reqs: Array = [100, 220, 450, 800, 1400]
+	var v_req: int = int(v_reqs[clampi(tier, 0, v_reqs.size() - 1)])
 	var rho: float = float(v_struct) / float(maxi(1, v_req))
 	var advs: Array = []
 	if tab_idx == TAB_FORGE and is_zero and tier > 2:

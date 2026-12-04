@@ -798,7 +798,7 @@ func _exec_trade(session: GameSession, npc: Dictionary, verb: Dictionary, sh: St
 			return fail_out
 		if _builds != null and not Array(br.get("npc_equipped_ids", [])).is_empty():
 			if int(npc.get("realm_index", 0)) >= 2 and str(npc.get("natal_item_id", "")) != "":
-				BuildGenerator.sync_natal_pause(_db, _gd, _builds._tree, npc_id, season_now)
+				BuildGenerator.sync_natal_pause(_db, _gd, _builds.dao_do_tree(), npc_id, season_now)
 		effect_lines.append(str(br.get("message", "Completed Tier-2 Barter with %s." % str(npc.name))))
 		trade_out["barter"] = br
 		trade_out["given_ids"] = Array(br.get("given_ids", []))

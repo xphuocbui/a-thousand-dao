@@ -77,11 +77,12 @@ const _REQUIRED_CONSTANTS := [
 ]
 
 static var _cache_mutex: Mutex = Mutex.new()
-## gd.get_instance_id() -> {src, realms_src, frozen, schema_version, baseline, constants, c_cost, c_dao, dao_premium, npc_dao_share, way_ids, way_by_id, graphs, pts_by_lv, stage_first}
+## gd.get_instance_id() -> {src, realms_src, frozen, schema_version, baseline, constants, c_cost, c_dao, dao_premium, npc_dao_share, way_ids, way_by_id, graphs, pts_by_lv, stage_first_by_realm}
 static var _cache: Dictionary = {}
 static var _last_gd_id: int = 0
 static var _last_cat: Dictionary = {}
 static var _last_frozen: bool = false
+static var _fallback_prep_choices: Array = []
 
 
 ## Clears the internal weak catalog cache (useful for cold-load benchmarks and isolated tests).
@@ -91,6 +92,7 @@ static func clear_cache() -> void:
 	_last_gd_id = 0
 	_last_cat = {}
 	_last_frozen = false
+	_fallback_prep_choices = []
 	_cache_mutex.unlock()
 
 
@@ -456,9 +458,9 @@ static func validate_catalog(gd: GameData, raw_override: Variant = null) -> Pack
 
 	if c_cost < 1 or m_prem <= 0.0 or tol <= 0.0:
 		errors.append("constants dao_node_cost, dao_premium, dao_node_tol must be positive")
-	var req_open_min: int = offer_size + 4 * glimpses_per_realm - 1
+	var req_open_min: int = offer_size + BASE_MAX_WAYS * glimpses_per_realm - 1
 	if open_min < req_open_min:
-		errors.append("AC-DAO-21: dao_open_min (%d) < dao_offer_size + 4*dao_glimpses_per_realm - 1 (%d)" % [open_min, req_open_min])
+		errors.append("AC-DAO-21: dao_open_min (%d) < dao_offer_size + %d*dao_glimpses_per_realm - 1 (%d)" % [open_min, BASE_MAX_WAYS, req_open_min])
 
 	var w_small: float = m_prem * float(c_cost) * GRADE_SMALL
 	var w_small_lo: float = w_small * (1.0 - tol) - 1e-6
@@ -1434,12 +1436,11 @@ static func roll_glimpse_offer(
 			clean_pref_ways.append(pws)
 	var pref_cat: String = preferred_category.strip_edges()
 	var slot_k: String = eff_slot_override if eff_slot_override != "" else glimpse_slot_key(c, gd)
+	if slot_k == "":
+		slot_k = str(c.realm_index)
 	if clean_pref_ways.is_empty() and pref_cat == "":
 		var offer_rng := RandomNumberGenerator.new()
-		if slot_k == AVATAR_GLIMPSE_KEY:
-			offer_rng.seed = RngUtils.stable_hash("dao_offer:%s:%s:%s" % [game_seed_str, c.id, AVATAR_GLIMPSE_KEY])
-		else:
-			offer_rng.seed = RngUtils.stable_hash("dao_offer:%s:%s:%d" % [game_seed_str, c.id, c.realm_index])
+		offer_rng.seed = RngUtils.stable_hash("dao_offer:%s:%s:%s" % [game_seed_str, c.id, slot_k])
 		for i in k:
 			var j: int = i + offer_rng.randi_range(0, pool.size() - 1 - i)
 			var tmp: Variant = pool[i]
@@ -1468,10 +1469,7 @@ static func roll_glimpse_offer(
 				cat_pool.append(wid_c)
 		if cat_pool.size() > 1:
 			var cat_rng := RandomNumberGenerator.new()
-			if slot_k == AVATAR_GLIMPSE_KEY:
-				cat_rng.seed = RngUtils.stable_hash("dao_offer_themed:%s:%s:%s:%s" % [game_seed_str, c.id, AVATAR_GLIMPSE_KEY, pref_cat])
-			else:
-				cat_rng.seed = RngUtils.stable_hash("dao_offer_themed:%s:%s:%d:%s" % [game_seed_str, c.id, c.realm_index, pref_cat])
+			cat_rng.seed = RngUtils.stable_hash("dao_offer_themed:%s:%s:%s:%s" % [game_seed_str, c.id, slot_k, pref_cat])
 			for i in cat_pool.size():
 				var j: int = i + cat_rng.randi_range(0, cat_pool.size() - 1 - i)
 				var tmp_c: Variant = cat_pool[i]
@@ -1491,10 +1489,7 @@ static func roll_glimpse_offer(
 		var fill_k: int = mini(rem_need, rem_pool.size())
 		var fill_rng := RandomNumberGenerator.new()
 		var theme_tag: String = pref_cat if pref_cat != "" else ",".join(PackedStringArray(clean_pref_ways))
-		if slot_k == AVATAR_GLIMPSE_KEY:
-			fill_rng.seed = RngUtils.stable_hash("dao_offer_themed:%s:%s:%s:%s:fill" % [game_seed_str, c.id, AVATAR_GLIMPSE_KEY, theme_tag])
-		else:
-			fill_rng.seed = RngUtils.stable_hash("dao_offer_themed:%s:%s:%d:%s:fill" % [game_seed_str, c.id, c.realm_index, theme_tag])
+		fill_rng.seed = RngUtils.stable_hash("dao_offer_themed:%s:%s:%s:%s:fill" % [game_seed_str, c.id, slot_k, theme_tag])
 		for i in fill_k:
 			var j: int = i + fill_rng.randi_range(0, rem_pool.size() - 1 - i)
 			var tmp_r: Variant = rem_pool[i]
@@ -2121,12 +2116,14 @@ static func npc_power_mult(c: Character, gd: GameData) -> float:
 	var pts_by_lv: PackedInt32Array = _ensure_ladder_lut(cat, gd)
 	var lv: int = c.level
 	if lv <= 0:
-		var sfl: PackedInt32Array = cat["stage_first"] as PackedInt32Array
-		var r_cnt: int = sfl.size() / 4
-		if r_cnt > 0:
-			var ri: int = clampi(c.realm_index, 0, r_cnt - 1)
-			var st: int = clampi(c.stage, 0, 3)
-			lv = sfl[ri * 4 + st]
+		var sfl_by_realm: Array = cat.get("stage_first_by_realm", [])
+		if not sfl_by_realm.is_empty():
+			var ri: int = clampi(c.realm_index, 0, sfl_by_realm.size() - 1)
+			var row: PackedInt32Array = sfl_by_realm[ri] as PackedInt32Array
+			if not row.is_empty():
+				lv = row[clampi(c.stage, 0, row.size() - 1)]
+			else:
+				lv = Ladder.stage_first_level(gd, c.realm_index, c.stage)
 		else:
 			lv = Ladder.stage_first_level(gd, c.realm_index, c.stage)
 	var pts_total: int = pts_by_lv[lv] if (lv >= 0 and lv < pts_by_lv.size()) else Ladder.points_total(gd, lv)
@@ -2230,8 +2227,9 @@ static func log_npc_way_fact(
 	if eff_year == 0 and eff_season == 0:
 		var now_s: int = Ties.now(db)
 		if now_s > 0:
-			eff_year = now_s / 4
-			eff_season = now_s % 4
+			var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4))) if gd != null else 4
+			eff_year = now_s / spy
+			eff_season = now_s % spy
 	var w: Dictionary = way(gd, way_id) if gd != null else {}
 	var wname: String = str(w.get("name", way_id))
 	var wgloss: String = str(w.get("gloss", ""))
@@ -2434,9 +2432,6 @@ static func add_mods_numeric(c: Character, gd: GameData, sheet: StatSheet) -> vo
 	if c == null or sheet == null or gd == null or c.way_nodes_open.is_empty():
 		return
 	var cat: Dictionary = catalog(gd)
-	var fast_direct: bool = sheet._numeric and not sheet._split_item_sums and sheet._building
-	var sums: Dictionary = sheet._num_sums
-	var ucache: Dictionary = sheet._units_cache
 	for raw_wid in c.way_nodes_open:
 		var arr_v: Variant = c.way_nodes_open[raw_wid]
 		if not (arr_v is Array) or (arr_v as Array).is_empty():
@@ -2451,27 +2446,14 @@ static func add_mods_numeric(c: Character, gd: GameData, sheet: StatSheet) -> vo
 			var p_stat: PackedStringArray = g["plain_stat"] as PackedStringArray
 			var p_val: PackedFloat64Array = g["plain_val"] as PackedFloat64Array
 			var n_count: int = p_off.size() - 1
-			if fast_direct:
-				for raw_nid in arr_v as Array:
-					var nid: int = int(raw_nid)
-					if nid < 0 or nid >= n_count:
-						continue
-					var lo: int = p_off[nid]
-					var hi: int = p_off[nid + 1]
-					for idx in range(lo, hi):
-						var st: String = p_stat[idx]
-						var u_v: Variant = ucache.get(st)
-						var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(st))
-						sums[st] = int(sums.get(st, 0)) + int(floorf((p_val[idx] * scale) * u + 1e-6))
-			else:
-				for raw_nid in arr_v as Array:
-					var nid: int = int(raw_nid)
-					if nid < 0 or nid >= n_count:
-						continue
-					var lo: int = p_off[nid]
-					var hi: int = p_off[nid + 1]
-					for idx in range(lo, hi):
-						sheet.add_mod_num(p_stat[idx], p_val[idx] * scale)
+			for raw_nid in arr_v as Array:
+				var nid: int = int(raw_nid)
+				if nid < 0 or nid >= n_count:
+					continue
+				var lo: int = p_off[nid]
+				var hi: int = p_off[nid + 1]
+				if hi > lo:
+					sheet.add_numeric_slice(p_stat, p_val, lo, hi, scale)
 			continue
 		var n_map: Dictionary = g["node_by_id"] as Dictionary
 		for raw_nid in arr_v as Array:
@@ -2493,14 +2475,11 @@ static func add_mods_numeric(c: Character, gd: GameData, sheet: StatSheet) -> vo
 
 
 ## Fast combat-mode Way modifier injection for [method StatSheet._build_combat_pre_item_into]
-## (zero source String allocations; routes plain lines to `add_mod_num` and scoped lines to `_add_scoped_combat`).
+## (zero source String allocations; routes plain lines to `add_numeric_slice`/`add_mod_num` and scoped lines to `add_scoped_combat_mod`).
 static func add_mods_combat(c: Character, gd: GameData, sheet: StatSheet) -> void:
 	if c == null or sheet == null or gd == null or c.way_nodes_open.is_empty():
 		return
 	var cat: Dictionary = catalog(gd)
-	var fast_direct: bool = sheet._numeric and not sheet._split_item_sums and sheet._building
-	var sums: Dictionary = sheet._num_sums
-	var ucache: Dictionary = sheet._units_cache
 	for raw_wid in c.way_nodes_open:
 		var arr_v: Variant = c.way_nodes_open[raw_wid]
 		if not (arr_v is Array) or (arr_v as Array).is_empty():
@@ -2526,20 +2505,13 @@ static func add_mods_combat(c: Character, gd: GameData, sheet: StatSheet) -> voi
 					continue
 				var lo: int = p_off[nid]
 				var hi: int = p_off[nid + 1]
-				if fast_direct:
-					for idx in range(lo, hi):
-						var st: String = p_stat[idx]
-						var u_v: Variant = ucache.get(st)
-						var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(st))
-						sums[st] = int(sums.get(st, 0)) + int(floorf((p_val[idx] * scale) * u + 1e-6))
-				else:
-					for idx in range(lo, hi):
-						sheet.add_mod_num(p_stat[idx], p_val[idx] * scale)
+				if hi > lo:
+					sheet.add_numeric_slice(p_stat, p_val, lo, hi, scale)
 				if has_scoped:
 					var slo: int = s_off[nid]
 					var shi: int = s_off[nid + 1]
 					for sidx in range(slo, shi):
-						sheet._add_scoped_combat(s_stat[sidx], s_val[sidx] * scale, s_scopes[sidx] as Array)
+						sheet.add_scoped_combat_mod(s_stat[sidx], s_val[sidx] * scale, s_scopes[sidx] as Array)
 			continue
 		var n_map: Dictionary = g["node_by_id"] as Dictionary
 		for raw_nid in arr_v as Array:
@@ -2557,7 +2529,7 @@ static func add_mods_combat(c: Character, gd: GameData, sheet: StatSheet) -> voi
 					continue
 				var sc_v: Variant = m.get("scope", null)
 				if sc_v is Array and not (sc_v as Array).is_empty():
-					sheet._add_scoped_combat(st, val, sc_v as Array)
+					sheet.add_scoped_combat_mod(st, val, sc_v as Array)
 				else:
 					sheet.add_mod_num(st, val)
 
@@ -2571,7 +2543,7 @@ static func max_guards_per_art(c: Character, gd: GameData) -> int:
 
 
 ## Canonical R8 Pre-Fight Preparation Choice definitions (`_shared-rules-decisions.md` R8).
-## Reads `combat_engine.json["PREP_CHOICES"]` when present and supplements/falls back to the built-in catalog.
+## Reads `combat_engine.json["PREP_CHOICES"]` when present and falls back to `dao.json["prep_choices"]`.
 static func prep_choice_catalog(gd: GameData = null) -> Array:
 	if gd != null and gd.registry != null and gd.registry.has_file("combat_engine"):
 		var raw_pc: Variant = gd.file("combat_engine").get("PREP_CHOICES", null)
@@ -2590,161 +2562,21 @@ static func prep_choice_catalog(gd: GameData = null) -> Array:
 					from_dict.append(entry)
 			if not from_dict.is_empty():
 				return from_dict
-	return [
-		{
-			"id": "hoang_tuyen_depth",
-			"way": "hoang_tuyen",
-			"requires_effect": "Descend",
-			"allowed_situations": ["foreseen", "ambush"],
-			"mode": "int_range",
-			"min": 0,
-			"max": 9,
-			"default": 0,
-		},
-		{
-			"id": "hoang_tuyen_lantern",
-			"way": "hoang_tuyen",
-			"requires_effect": "Lantern of Souls",
-			"allowed_situations": ["foreseen", "ambush"],
-			"mode": "int_range",
-			"min": 0,
-			"max": 5,
-			"cap_raise_effect": "Ninefold Lantern",
-			"cap_raise_max": 9,
-			"default": 0,
-		},
-		{
-			"id": "thien_vows",
-			"way": "thien",
-			"requires_effect": "Vows",
-			"allowed_situations": ["foreseen"],
-			"mode": "multi",
-			"max_picks": 3,
-			"cap_raise_effect": "The Mind Does Not Move",
-			"cap_raise_max": 4,
-			"options": ["no_fire", "no_healing", "max_two_arts", "no_escape", "no_talismans", "no_pills", "no_extra_artifacts", "no_curses"],
-			"default": [],
-		},
-		{
-			"id": "thien_dao_rule",
-			"way": "thien_dao",
-			"requires_effect": "Heaven's Rule",
-			"allowed_situations": ["foreseen", "ambush"],
-			"mode": "multi",
-			"max_picks": 1,
-			"cap_raise_effect": "You Are the Law in This Fight",
-			"cap_raise_max": 2,
-			"options": ["no_mending", "measured_stacks", "measured_haste", "no_refusal"],
-			"default": ["no_mending"],
-		},
-		{
-			"id": "thien_dao_law",
-			"way": "thien_dao",
-			"requires_effect": "Rewrite a Law",
-			"allowed_situations": ["foreseen", "ambush"],
-			"mode": "single",
-			"max_picks": 1,
-			"options": ["cooldown_min", "soul_lockout", "trigger_depth", "cleanse_share", "stack_cap"],
-			"default": "cooldown_min",
-		},
-		{
-			"id": "kiep_trials",
-			"way": "kiep",
-			"requires_effect": "Court Disaster",
-			"allowed_situations": ["foreseen"],
-			"mode": "multi",
-			"max_picks": 3,
-			"cap_raise_effect": "Walk Into the Storm",
-			"cap_raise_max": 5,
-			"min_picks_effect": "Walk Into the Storm",
-			"min_picks_foreseen": 1,
-			"options": ["half_qi", "no_wards", "seventy_hp", "foe_buffs", "no_pills", "realm_up"],
-			"default": [],
-		},
-		{
-			"id": "ti_webs",
-			"way": "ti",
-			"requires_effect": "Webs",
-			"allowed_situations": ["foreseen", "ambush"],
-			"blind_effect": "Quick Web",
-			"blind_max": 1,
-			"mode": "int_range",
-			"min": 0,
-			"max": 3,
-			"cap_raise_effect": "Every Thread Leads to You",
-			"cap_raise_max": 6,
-			"default": 3,
-		},
-		{
-			"id": "vuc_rules",
-			"way": "vuc",
-			"requires_effect": "Domain Rules",
-			"allowed_situations": ["foreseen", "ambush", "blind"],
-			"mode": "multi",
-			"max_picks": 2,
-			"cap_raise_effects": ["Third Rule", "Within My Domain, I Decide"],
-			"cap_raise_max": 3,
-			"options": ["no_evade", "heavy_air", "lords_stacks", "silent_ground", "bright_ground"],
-			"default": ["bright_ground", "heavy_air"],
-		},
-		{
-			"id": "hoang_decree",
-			"way": "hoang",
-			"requires_effect": "Decree",
-			"allowed_situations": ["foreseen"],
-			"ambush_effect": "Quick Decree",
-			"mode": "multi",
-			"max_picks": 1,
-			"cap_raise_effect": "Son of Heaven",
-			"cap_raise_max": 2,
-			"options": ["no_haste", "no_mercy", "no_retreat", "kneel"],
-			"default": ["no_haste"],
-		},
-		{
-			"id": "ma_sacrifice",
-			"way": "ma",
-			"requires_effect": "Blood Sacrifice",
-			"allowed_situations": ["foreseen"],
-			"mode": "multi",
-			"max_picks": 1,
-			"cap_raise_effect": "The Price Is Paid Later",
-			"cap_raise_max": 2,
-			"options": ["hp_20", "hp_10_small", "life_3m", "creature"],
-			"default": [],
-		},
-		{
-			"id": "luan_hoi_path",
-			"way": "luan_hoi",
-			"requires_effect": "The Wheel Turns",
-			"allowed_situations": ["foreseen", "ambush"],
-			"mode": "int_range",
-			"min": 0,
-			"max": 5,
-			"default": 0,
-		},
-		{
-			"id": "ky_go_sacrifice",
-			"way": "ky_go",
-			"requires_effect": "Sacrifice",
-			"allowed_situations": ["foreseen", "ambush"],
-			"mode": "int_range",
-			"min": -1,
-			"max": 15,
-			"default": -1,
-		},
-		{
-			"id": "hoa_paint_ground",
-			"way": "hoa_paint",
-			"requires_effect": "Unroll the Landscape",
-			"allowed_situations": ["foreseen", "ambush"],
-			"mode": "multi",
-			"max_picks": 1,
-			"cap_raise_effect": "The Painted World",
-			"cap_raise_to": 2,
-			"options": ["forest", "water_ground", "mountain", "mist_ground"],
-			"default": [],
-		},
-	]
+	if gd != null and gd.registry != null and gd.registry.has_file(DATA_FILE):
+		var dao_pc: Variant = gd.file(DATA_FILE).get("prep_choices", null)
+		if dao_pc is Array and not (dao_pc as Array).is_empty():
+			return (dao_pc as Array).duplicate(true)
+	_cache_mutex.lock()
+	if _fallback_prep_choices.is_empty():
+		var tmp_reg := DataRegistry.new()
+		var loaded: Variant = tmp_reg.load_json_file("res://assets/data/%s.json" % DATA_FILE)
+		if loaded is Dictionary:
+			var arr_v: Variant = (loaded as Dictionary).get("prep_choices", [])
+			if arr_v is Array:
+				_fallback_prep_choices = (arr_v as Array).duplicate(true)
+	var out: Array = _fallback_prep_choices.duplicate(true)
+	_cache_mutex.unlock()
+	return out
 
 
 ## Enumerates active R8 Pre-Fight Preparation Choice descriptors unlocked by [param c]'s open Ways.
@@ -2976,7 +2808,7 @@ static func _empty_catalog() -> Dictionary:
 		"graphs": {},
 		"ladder_ready": false,
 		"pts_by_lv": PackedInt32Array(),
-		"stage_first": PackedInt32Array(),
+		"stage_first_by_realm": [],
 	}
 
 
@@ -3033,7 +2865,7 @@ static func _build_catalog_index(src: Dictionary, realms_src: Dictionary, is_frz
 		"graphs": {},
 		"ladder_ready": false,
 		"pts_by_lv": PackedInt32Array(),
-		"stage_first": PackedInt32Array(),
+		"stage_first_by_realm": [],
 	}
 	_refresh_catalog_scalars(cat, src)
 	return cat
@@ -3043,57 +2875,33 @@ static func _ensure_ladder_lut(cat: Dictionary, gd: GameData) -> PackedInt32Arra
 	if bool(cat.get("ladder_ready", false)):
 		return cat["pts_by_lv"] as PackedInt32Array
 	var pts_by_lv := PackedInt32Array()
-	var stage_first := PackedInt32Array()
+	var stage_first_by_realm: Array = []
 	if gd != null and gd.registry != null and gd.registry.has_file("cultivation_realms"):
-		var rfile: Dictionary = gd.file("cultivation_realms")
-		var cfg_v: Variant = rfile.get("ladder", null)
-		var realms_v: Variant = rfile.get("realms", null)
-		if cfg_v is Dictionary and realms_v is Array and not (realms_v as Array).is_empty():
-			var cfg: Dictionary = cfg_v as Dictionary
-			var realms_arr: Array = realms_v as Array
+		var realms_arr: Array = gd.realms()
+		var cfg: Dictionary = gd.ladder()
+		if not realms_arr.is_empty():
 			var r_cnt: int = realms_arr.size()
-			var lcap: int = maxi(1, int(cfg.get("level_cap", 110)))
-			var pts_birth: int = int(cfg.get("pts_birth", 0))
-			var great_v: Variant = cfg.get("great_breakthrough_bonus", [])
-			var small_v: Variant = cfg.get("small_breakthrough_bonus", [])
-			var great: Array = great_v as Array if great_v is Array else []
-			var small: Array = small_v as Array if small_v is Array else []
-			var delta_at_lv := PackedInt32Array()
-			delta_at_lv.resize(lcap + 2)
-			delta_at_lv.fill(0)
-			stage_first.resize(r_cnt * 4)
+			var lcap: int = int(cfg.get("level_cap", 0))
+			if lcap <= 0:
+				for i in r_cnt:
+					lcap = maxi(lcap, int(Ladder.band(gd, i)[1]))
+			lcap = maxi(1, lcap)
+			stage_first_by_realm.resize(r_cnt)
 			for i in r_cnt:
-				var rd: Dictionary = realms_arr[i] as Dictionary
-				var lv_pair: Array = rd.get("levels", [1, 1]) as Array
-				var lo: int = int(lv_pair[0])
-				var hi: int = int(lv_pair[1])
-				var span: int = hi - lo + 1
-				var s0: int = lo + span / 3
-				var s1: int = lo + (2 * span) / 3
-				var s2: int = hi
-				stage_first[i * 4] = lo
-				stage_first[i * 4 + 1] = s0
-				stage_first[i * 4 + 2] = s1
-				stage_first[i * 4 + 3] = s2
-				if i > 0 and i - 1 < great.size() and lo >= 1 and lo <= lcap:
-					delta_at_lv[lo] += int(great[i - 1])
-				if i < small.size() and small[i] is Array:
-					var sm_row: Array = small[i] as Array
-					var st_arr: PackedInt32Array = PackedInt32Array([s0, s1, s2])
-					for si in mini(3, sm_row.size()):
-						var slv: int = st_arr[si]
-						if slv >= 1 and slv <= lcap:
-							delta_at_lv[slv] += int(sm_row[si])
+				var st_cnt: int = maxi(1, gd.stage_count(i))
+				var row := PackedInt32Array()
+				row.resize(st_cnt)
+				for st in st_cnt:
+					row[st] = Ladder.stage_first_level(gd, i, st)
+				stage_first_by_realm[i] = row
 			pts_by_lv.resize(lcap + 1)
 			pts_by_lv[0] = 0
-			var acc_bonus: int = 0
 			for lv in range(1, lcap + 1):
-				acc_bonus += delta_at_lv[lv]
-				pts_by_lv[lv] = pts_birth + lv - 1 + acc_bonus
+				pts_by_lv[lv] = Ladder.points_total(gd, lv)
 	_cache_mutex.lock()
 	if not bool(cat.get("ladder_ready", false)):
 		cat["pts_by_lv"] = pts_by_lv
-		cat["stage_first"] = stage_first
+		cat["stage_first_by_realm"] = stage_first_by_realm
 		cat["ladder_ready"] = true
 	var out_pts: PackedInt32Array = cat["pts_by_lv"] as PackedInt32Array
 	_cache_mutex.unlock()

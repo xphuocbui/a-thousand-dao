@@ -33,11 +33,6 @@ const FURNACE_KEY := "w:earth_fire_furnace"
 const ARTIFACT_FORGE_KIND := "artifact_forge"
 const FOCUS_TIME_REQUIRED := 0.50
 
-## Option A Master Refiner Commission fixed baseline attributes (artifact-refining.md Rule 7b).
-const MASTER_KIM_PURITY := 30.0
-const MASTER_HOA_PURITY := 20.0
-const MASTER_COMPREHENSION := 40.0
-
 ## Canonical deterministic base-element tie-break order (artifact-refining.md Rule 5 / AC-AR-07).
 const ELEMENT_TIE_ORDER: Array[String] = ["kim", "moc", "thuy", "hoa", "tho"]
 ## Variant elements eligible for Custom Forging convergence opt-in (artifact-refining.md Rule 5).
@@ -45,17 +40,6 @@ const FORGEABLE_VARIANTS: Array[String] = ["loi", "am", "hon_don", "bang", "quan
 
 const _RHO_BONUS_OPS := [OP_NAMED, OP_TIER_RAISE, OP_COMMISSION, OP_TEMPER_B]
 const _CATALYST_OPS := [OP_NAMED, OP_TIER_RAISE, OP_COMMISSION]
-const _F4_ELEMENT_AFFIXES := {
-	"kim": ["liet", "thiet_bich"],
-	"hoa": ["liet", "linh"],
-	"thuy": ["kien", "linh", "tinh_tam"],
-	"moc": ["ho_than", "tu_khi", "duong_sinh"],
-	"tho": ["kien", "thiet_bich", "ho_than"],
-}
-const _F4_KIND_AFFIXES := {
-	"beast": ["ho_than", "liet", "kien"],
-	"special": ["linh", "tu_khi", "phuc_duyen"],
-}
 
 var _gd: GameData
 var _db: WorldDB
@@ -1140,6 +1124,10 @@ func compute_affix_weights(
 	var base_roles: Array = base.get("roles", [])
 	var nt_elems: Array[String] = nguyen_to_constituents(chosen_element)
 
+	var r_cfg: Dictionary = config()
+	var el_aff: Dictionary = r_cfg.get("f4_element_affixes", {}) as Dictionary if r_cfg.get("f4_element_affixes") is Dictionary else {}
+	var kind_aff: Dictionary = r_cfg.get("f4_kind_affixes", {}) as Dictionary if r_cfg.get("f4_kind_affixes") is Dictionary else {}
+
 	var weights: Dictionary = {}
 	for raw_a in _gd.artifacts_file().get("affixes", []):
 		var a: Dictionary = raw_a
@@ -1164,13 +1152,13 @@ func compute_affix_weights(
 				else:
 					var el_s: String = str(en.element)
 					if el_s != "" and active_elems.has(el_s):
-						var e_list: Array = _F4_ELEMENT_AFFIXES.get(el_s, [])
+						var e_list: Array = el_aff.get(el_s, [])
 						if e_list.has(aid):
 							matched = true
 					if not matched:
 						var rk_s: String = str(en.resource_kind)
 						if active_kinds.has(rk_s):
-							var k_list: Array = _F4_KIND_AFFIXES.get(rk_s, [])
+							var k_list: Array = kind_aff.get(rk_s, [])
 							if k_list.has(aid):
 								matched = true
 				if matched:
@@ -2411,6 +2399,7 @@ func master_level(target_tier: int, forge_level: int) -> int:
 
 ## Pure F1 Option A Master Refiner Commission success Breakdown (Rule 7b).
 func commission_success_chance(target_tier: int, forge_level: int, rho: float = 1.0) -> Breakdown:
+	var cfg: Dictionary = config()
 	var l_master: int = master_level(target_tier, forge_level)
 	var per_lv_rs: float = 3.0
 	if _gd.registry != null and _gd.registry.has_file(ProvinceBuildings.FILE):
@@ -2419,9 +2408,9 @@ func commission_success_chance(target_tier: int, forge_level: int, rho: float = 
 	return success_chance_from_inputs(
 		effective_difficulty(target_tier, OP_COMMISSION),
 		l_master,
-		MASTER_COMPREHENSION,
-		MASTER_KIM_PURITY,
-		MASTER_HOA_PURITY,
+		float(cfg.get("master_comprehension", 40.0)),
+		float(cfg.get("master_kim_purity", 30.0)),
+		float(cfg.get("master_hoa_purity", 20.0)),
 		rs_master,
 		rho,
 		OP_COMMISSION

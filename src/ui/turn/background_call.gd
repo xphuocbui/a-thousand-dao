@@ -15,16 +15,22 @@ var _thread: Thread = null
 var _result: Variant = null
 var _done: bool = false
 var _mutex := Mutex.new()
+var _thread_starter: Callable = Callable()   # optional test hook: func(thread: Thread, work: Callable) -> Error
 
 
-## Starts [param work] on a new thread. Returns false when a call is already running.
+## Starts [param work] on a new thread. Returns false when a call is already running or thread start fails.
 func start(work: Callable) -> bool:
 	if _thread != null:
 		return false
 	_done = false
 	_result = null
 	_thread = Thread.new()
-	_thread.start(_run.bind(work))
+	var err: Error = _thread_starter.call(_thread, _run.bind(work)) if _thread_starter.is_valid() else _thread.start(_run.bind(work))
+	if err != OK:
+		_thread = null
+		_done = false
+		push_error("BackgroundCall: Thread.start failed (%d)" % err)
+		return false
 	return true
 
 
@@ -41,13 +47,26 @@ func is_done() -> bool:
 	return d and _thread != null
 
 
-## Waits for the call to end, joins its thread and returns its result.
+## Waits for the call to end, joins its thread, releases the stored result and returns it.
 func finish() -> Variant:
 	if _thread == null:
 		return null
 	_thread.wait_to_finish()
 	_thread = null
-	return _result
+	_mutex.lock()
+	var out: Variant = _result
+	_result = null
+	_done = false
+	_mutex.unlock()
+	return out
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		if _thread != null:
+			_thread.wait_to_finish()
+			_thread = null
+		_result = null
 
 
 func _run(work: Callable) -> void:

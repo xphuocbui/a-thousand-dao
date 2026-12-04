@@ -30,7 +30,11 @@ func _get_static_stock_pools() -> Dictionary:
 	if _stock_pools_gd_id == gid and not _stock_pools_cache.is_empty() \
 			and is_instance_id_valid(_stock_pools_gd_id) and is_same(instance_from_id(_stock_pools_gd_id), _gd):
 		return _stock_pools_cache
-	var pill_buckets: Array = [[], [], [], [], []]
+	var r_cnt: int = maxi(1, _gd.realms().size())
+	var max_r: int = r_cnt - 1
+	var pill_buckets: Array = []
+	for _pi in r_cnt:
+		pill_buckets.append([])
 	for r in _gd.recipes():
 		if not (r is Dictionary):
 			continue
@@ -40,11 +44,13 @@ func _get_static_stock_pools() -> Dictionary:
 			continue
 		if eff.has("max_uses"):
 			continue
-		var r_tier: int = int(r["tier"]) if r.has("tier") else clampi(CraftEconomy.tier_of(_gd, float(r.get("price", 1))) - 1, 0, 4)
-		r_tier = clampi(r_tier, 0, 4)
+		var r_tier: int = int(r["tier"]) if r.has("tier") else clampi(CraftEconomy.tier_of(_gd, float(r.get("price", 1))) - 1, 0, max_r)
+		r_tier = clampi(r_tier, 0, max_r)
 		(pill_buckets[r_tier] as Array).append(r)
 
-	var tal_buckets: Array = [[], [], [], [], []]
+	var tal_buckets: Array = []
+	for _ti in r_cnt:
+		tal_buckets.append([])
 	var pat_pool: Array = []
 	var has_tals: bool = false
 	if _gd.registry != null and _gd.registry.has_file("crafting_talismans"):
@@ -62,7 +68,7 @@ func _get_static_stock_pools() -> Dictionary:
 			if bool(t_def.get("requires_pattern", false)):
 				var t_hint: int = 1
 				if str(t_def.get("tier_mode", "")) == "fixed" and t_def.get("fixed_tier", null) != null:
-					t_hint = clampi(int(t_def.get("fixed_tier", 1)), 0, 4)
+					t_hint = clampi(int(t_def.get("fixed_tier", 1)), 0, max_r)
 				var pat_r: int = clampi(t_hint + 1, 2, 5)
 				if pat_r >= 2 and pat_r <= 3:
 					pat_pool.append({"id": tid, "tier_hint": t_hint})
@@ -71,10 +77,10 @@ func _get_static_stock_pools() -> Dictionary:
 			if t_mode == "fixed":
 				var ft_v: Variant = t_def.get("fixed_tier", null)
 				if ft_v != null:
-					var ft: int = clampi(int(ft_v), 0, 4)
+					var ft: int = clampi(int(ft_v), 0, max_r)
 					(tal_buckets[ft] as Array).append(t_def)
 			else:
-				for ti in 5:
+				for ti in r_cnt:
 					(tal_buckets[ti] as Array).append(t_def)
 		pat_pool.sort_custom(func(a, b): return str(a.id) < str(b.id))
 
@@ -237,7 +243,8 @@ func ensure_stock(
 		_db.add("items", art)
 
 	# Consumable tier profile (repeatable pills & normal talismans).
-	var max_c_tier: int = clampi(int(prof.get("max_tier_consumable", 1)), 0, 4)
+	var max_r_c: int = maxi(0, _gd.realms().size() - 1)
+	var max_c_tier: int = clampi(int(prof.get("max_tier_consumable", 1)), 0, max_r_c)
 	var c_weights: Array = Array(prof.get("consumable_tier_weights", [65, 35]))
 
 	var pools: Dictionary = _get_static_stock_pools()

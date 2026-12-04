@@ -88,19 +88,28 @@ var _updating_boot_ui: bool = false
 func _init() -> void:
 	super._init()
 	_announce.name = "BarterLiveRegion"
-	_announce.visible = false
+	_announce.visible = true
+	_announce.modulate.a = 0.0
+	_announce.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_announce.focus_mode = Control.FOCUS_NONE
+	_announce.custom_minimum_size = Vector2(1.0, 1.0)
+	_announce.size = Vector2(1.0, 1.0)
+	_announce.position = Vector2(-10000.0, -10000.0)
 	_announce.accessibility_live = AccessibilityServer.LIVE_POLITE
-	add_child(_announce)
+	_a11y_host.add_child(_announce)
 
 
+## Window kind identifier for WindowHost routing (`"barter"`).
 func kind() -> String:
 	return "barter"
 
 
+## Requests hiding the bottom action bar when empty.
 func hide_empty_bar() -> bool:
 	return true
 
 
+## Localized title naming the barter counterparty, realm, and archetype (or read-only state).
 func window_title(v: Dictionary) -> String:
 	if bool(v.get("gone", false)) or not bool(v.get("ok", true)):
 		return _t("ui.barter.barter_read_only")
@@ -341,9 +350,17 @@ func match_balance() -> void:
 
 ## True while a text or numeric field has focus or Vietnamese IME composition is active (ADR-0010).
 static func is_text_input_active(owner_ctl: Control) -> bool:
-	if DisplayServer.has_feature(DisplayServer.FEATURE_IME) and DisplayServer.ime_get_text() != "":
-		return true
-	return owner_ctl is LineEdit or owner_ctl is TextEdit
+	return InputGuards.is_control_text_input(owner_ctl)
+
+
+## Refreshes localized barter tabs, fairness labels, and ledger rows in place on [signal Loc.locale_changed].
+func refresh_locale() -> void:
+	if not view.is_empty():
+		var y: int = scroll.scroll_vertical
+		super.show_view(view, "", locked)
+		scroll.scroll_vertical = y
+	else:
+		super.refresh_locale()
 
 
 ## Clears cross-session barter offer, appraisal, boot, armed confirm, and widget refs on Load / New Game.
@@ -384,6 +401,7 @@ func reset_session() -> void:
 	super.reset_session()
 
 
+## Renders the barter ledger from [param v], clearing prior staged selections when the NPC changes.
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	var next_npc: String = str(v.get("npc_id", ""))
 	if next_npc != _npc_id:
@@ -432,6 +450,7 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	super.show_view(v, "", is_locked)
 
 
+## Returns the initial focus control (primary widget, active tab button, or base default).
 func first_focus() -> Control:
 	if _first_focus_ctl != null and is_instance_valid(_first_focus_ctl):
 		return _first_focus_ctl
@@ -458,7 +477,7 @@ func cancel_inline() -> bool:
 		return true
 	var owner_ctl: Control = get_viewport().gui_get_focus_owner() if get_viewport() != null else null
 	if owner_ctl != null and _boot_spin != null and (owner_ctl == _boot_spin or _boot_spin.is_ancestor_of(owner_ctl)):
-		if DisplayServer.has_feature(DisplayServer.FEATURE_IME) and DisplayServer.ime_get_text() != "":
+		if InputGuards.is_ime_composing():
 			return true
 		owner_ctl.release_focus()
 		if _tab_buttons.has(_tab):

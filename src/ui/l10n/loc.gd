@@ -57,6 +57,8 @@ var _overlay_doc_cache: Dictionary = {} # locale_code -> { domain -> full_doc_di
 var _warned_missing: Dictionary = {}  # sentinel -> true
 var _token_re: RegEx = null
 var _pseudo_re: RegEx = null
+var _gd: GameData = null
+static var _fallback_realm_ids: PackedStringArray = PackedStringArray()
 
 
 ## Constructs a dependency-injected [Loc] runtime.
@@ -70,6 +72,7 @@ func _init(
 	overlay_root: String = DEFAULT_OVERLAY_ROOT,
 	gd: GameData = null
 ) -> void:
+	_gd = gd
 	_cfg = l10n_cfg
 	var raw_profiles: Variant = l10n_cfg.get("locale_profiles", {})
 	if raw_profiles is Dictionary:
@@ -110,6 +113,7 @@ func _init(
 
 ## Binds a [GameData] instance onto [member fmt] for stat, grade, element, and glossary lookups.
 func bind_game_data(gd: GameData) -> void:
+	_gd = gd
 	if fmt != null:
 		fmt.bind_game_data(gd)
 
@@ -380,7 +384,28 @@ func pseudo_transform(s: String) -> String:
 	return "".join(out_parts)
 
 
-const _REALM_IDS: Array[String] = ["luyen_khi", "truc_co", "ket_dan", "nguyen_anh", "hoa_than"]
+func _realm_ids() -> PackedStringArray:
+	if _gd != null:
+		var realms: Array = _gd.realms()
+		if not realms.is_empty():
+			var out := PackedStringArray()
+			for raw_r in realms:
+				if raw_r is Dictionary:
+					var rid: String = str((raw_r as Dictionary).get("id", ""))
+					if not rid.is_empty():
+						out.append(rid)
+			if not out.is_empty():
+				return out
+	if _fallback_realm_ids.is_empty():
+		var reg := DataRegistry.new()
+		var raw_doc: Variant = reg.load_json_file("res://assets/data/cultivation_realms.json")
+		if raw_doc is Dictionary:
+			for raw_r in Array((raw_doc as Dictionary).get("realms", [])):
+				if raw_r is Dictionary:
+					var rid: String = str((raw_r as Dictionary).get("id", ""))
+					if not rid.is_empty():
+						_fallback_realm_ids.append(rid)
+	return _fallback_realm_ids
 
 
 ## Returns the lazy-cached full Tier-2 overlay JSON document for [param domain] in the active
@@ -755,11 +780,18 @@ func _load_overlay_domain(locale_code: String, domain: String) -> Dictionary:
 
 
 func _realm_display_name(realm_idx: int) -> String:
-	var idx: int = clampi(realm_idx, 0, _REALM_IDS.size() - 1)
-	var rid: String = _REALM_IDS[idx]
+	var ids: PackedStringArray = _realm_ids()
+	if ids.is_empty():
+		return "Realm %d" % maxi(0, realm_idx)
+	var idx: int = clampi(realm_idx, 0, ids.size() - 1)
+	var rid: String = ids[idx]
 	var resolved: String = resolve_data("cultivation_realms", rid, "name", {}, "vi")
 	if not resolved.begins_with("[MISSING:") and not resolved.is_empty():
 		return resolved
+	if _gd != null and idx >= 0 and idx < _gd.realms().size():
+		var nm: String = str(_gd.realm(idx).get("name", ""))
+		if not nm.is_empty():
+			return nm
 	return rid
 
 

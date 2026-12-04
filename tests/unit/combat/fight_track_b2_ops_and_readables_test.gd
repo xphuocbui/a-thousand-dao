@@ -10,7 +10,7 @@ const SB := FightProbeAdapter.SIDE_B
 
 
 static func _probe(a: Dictionary, b: Dictionary, fight_seed: int = 3) -> FightProbeAdapter:
-	var k := CombatConstants.load_file()
+	var k := CombatConstants.from_game_data(TestFixtures.game_data())
 	var loader := FighterProfileLoader.new(k)
 	var pa: FighterProfile = loader.from_sim_build(a, "a")
 	var pb: FighterProfile = loader.from_sim_build(b, "b")
@@ -462,7 +462,7 @@ func test_b3b_standard_tags_r13_readables_and_fighter_compiler() -> void:
 	assert_near(float(life.get("dan_doc", 0.0)), 18.5, 1e-6, "FighterCompiler populates life.dan_doc")
 	assert_true(life.has("dao_tam"), "FighterCompiler populates life.dao_tam")
 
-	var k := CombatConstants.load_file()
+	var k := CombatConstants.from_game_data(gd)
 	var bfc := BuildFileCompiler.new(gd)
 	var sim_a: Dictionary = bfc.compile(bf)
 	assert_true(bfc.errors.is_empty(), "BuildFileCompiler compiles character build with tags+life cleanly: %s" % "; ".join(bfc.errors))

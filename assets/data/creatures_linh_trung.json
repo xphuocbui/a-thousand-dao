@@ -97,6 +97,7 @@
   "s_n_exp": 0.35,
   "swarm_budget_per_level": 0.12,
   "swarm_control_min_mult": 0.25,
+  "swarm_cd_scale": 0.25,
   "cross_realm_load_mult": 3.0,
   "cross_realm_feed_mult": 2.0,
   "sovereign_load_mult": 0.85,

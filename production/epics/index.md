@@ -1,8 +1,8 @@
 # Epics Index
 
-Last Updated: 2026-12-02
+Last Updated: 2026-12-04
 Engine: Godot 4.7.1
-Control Manifest: `docs/architecture/control-manifest.md` (`Manifest Version: 2026-12-02`)
+Control Manifest: `docs/architecture/control-manifest.md` (`Manifest Version: 2026-12-04`)
 Staging Plan: `production/plans/phase-c-milestones.md` (Phase C Milestones M1–M3 COMPLETE; Phase D1 `#49` Great Projects COMPLETE)
 M1 Progress: **35/35 Done (100% COMPLETE)**
 M2 Progress: **24/24 Done (100% COMPLETE)** (`m2-achievements` 5/5 Done, `m2-progression-edges` 6/6 Done, `m2-guidance-and-dao-do` 7/7 Done, `m2-npc-builds` 6/6 Done)
@@ -24,3 +24,4 @@ Phase D Progress: **7/7 Done (100% COMPLETE)** (`d1-great-projects` 7/7 stories 
 | M3 | [m3-audio-integration](m3-audio-integration/EPIC.md) | Presentation | `#38` Audio Integration *(Decoupled M3b)* | `design/audio/` *(external audio thread)* | Not yet created | Ready *(external handoff)* |
 | M3 | [m3-the-way-alpha](m3-the-way-alpha/EPIC.md) | Core | `#39` The Way (*Đạo*) — Scoped Alpha (10–15 Ways) | `design/gdd/dao.md` | 4 stories (4 Done) | Done |
 | D1 | [d1-great-projects](d1-great-projects/EPIC.md) | Feature *(+ Foundation 22nd table & UI)* | `#49` Great Projects (*Đại Công Trình*) | `design/gdd/great-projects.md` | 7 stories (7 Done; [QA Evidence](../qa/evidence/great-projects-e2e-verification-2026-12-02.md)) | Done |
+| Post-D1 | [code-review-remediation](code-review-remediation/EPIC.md) | Cross-Cutting *(Foundation / Core / Feature / Application / Presentation)* | Full-Codebase Code Review Remediation *(Track 1: 001–010; Track 2: 011–014)* | Cross-System *(Track 1 + Track 2)* | 14 stories (14 Done; [Gate Report](../qa/code-review-remediation-gate.md)) | Done |

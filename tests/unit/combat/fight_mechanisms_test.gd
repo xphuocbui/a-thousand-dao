@@ -33,7 +33,7 @@ static func _dummy(fields: Dictionary = {}, arts: Array = []) -> Dictionary:
 
 static func _probe(a: Dictionary, b: Dictionary, log_on: bool = false, fight_seed: int = 3,
 		order: int = Fight.Order.FIXED) -> FightProbeAdapter:
-	var k := CombatConstants.load_file()
+	var k := CombatConstants.from_game_data(TestFixtures.game_data())
 	var loader := FighterProfileLoader.new(k)
 	var pa: FighterProfile = loader.from_sim_build(a, "a")
 	var pb: FighterProfile = loader.from_sim_build(b, "b")
@@ -97,7 +97,7 @@ func test_log_off_builds_no_rows() -> void:
 
 
 func test_loader_refuses_an_unported_or_unknown_field_by_name() -> void:
-	var k := CombatConstants.load_file()
+	var k := CombatConstants.from_game_data(game_data())
 	var cases := [
 		[_dummy({"effects": [{"id": "x", "on": "crit", "do": [{"teleport_foe": {}}]}]}), "teleport_foe"],
 		[_dummy({"effects": [{"id": "x", "on": "teleported", "do": []}]}), "teleported"],
@@ -121,7 +121,7 @@ func test_loader_refuses_an_unported_or_unknown_field_by_name() -> void:
 func test_loader_refuses_a_record_missing_a_field() -> void:
 	var d := _dummy()
 	d.erase("ward_pts")
-	var loader := FighterProfileLoader.new(CombatConstants.load_file())
+	var loader := FighterProfileLoader.new(CombatConstants.from_game_data(game_data()))
 	assert_true(loader.from_sim_build(d, "case") == null, "refused")
 	assert_true("; ".join(loader.errors).contains("ward_pts"), "names ward_pts")
 
@@ -130,7 +130,7 @@ func test_loader_refuses_a_record_missing_a_field() -> void:
 
 func test_shield_piece_soaks_one_piece_and_the_rest_moves_on() -> void:
 	# test_engine.py t_pieces (AC-CD-82): a 300 bar in 3 pieces meets a 250 hit; one piece soaks 100, 150 moves on.
-	var k := CombatConstants.load_file()
+	var k := CombatConstants.from_game_data(game_data())
 	var size: float = 300.0 / (26.0 * k.u[0] * 1.053)
 	var p := _probe(_dummy(), _dummy({"ward_pts": 0.0, "block": 0.0,
 			"shields": [{"size": size, "body": false, "standing": true, "stops": {}, "pieces": 3, "floor": 0.0}]}))
@@ -155,7 +155,7 @@ func test_converted_part_meets_its_own_resistance() -> void:
 	var p := _probe(a_build, _dummy({"ward_pts": 0.0, "block": 0.0, "resist": {"fire": 100.0}}))
 	var hp0: float = p.get_hp(SIDE_B)
 	p.hit(SIDE_A, SIDE_B, 2.0, "phys", 0, "art")
-	var d: float = CombatConstants.load_file().u[0] * 2.0 * float(a_build["M"])
+	var d: float = CombatConstants.from_game_data(game_data()).u[0] * 2.0 * float(a_build["M"])
 	assert_near(hp0 - p.get_hp(SIDE_B), d * 0.6 + d * 0.4 / 2.0, 1e-6, "60 % Physical full, 40 % Fire at /2")
 
 
@@ -213,7 +213,7 @@ func test_reserved_ward_holds_with_no_linh_luc() -> void:
 
 func test_evade_and_crit_chances_stop_at_their_caps() -> void:
 	# Combat Formulas I: evade within 0 and evade_cap (0.4), crit within crit_cap (1.0); accuracy lowers evade.
-	var k := CombatConstants.load_file()
+	var k := CombatConstants.from_game_data(game_data())
 	var p := _probe(_dummy({"crit": 1.5, "acc": 0.1}), _dummy({"evade": 0.9}))
 	assert_near(p.evade_chance(SIDE_A, SIDE_B), k.evade_cap, 1e-12, "evade 0.9 - acc 0.1 caps at evade_cap")
 	assert_near(p.crit_chance(SIDE_A, SIDE_B), k.crit_cap, 1e-12, "crit 1.5 caps at crit_cap")
@@ -286,7 +286,7 @@ func test_added_soul_part_meets_soul_resistance_only() -> void:
 	var p := _probe(a_build, _dummy({"ward_pts": 0.0, "block": 0.0, "soul_res": 50.0}))
 	var hp0: float = p.get_hp(SIDE_B)
 	p.hit(SIDE_A, SIDE_B, 2.0, "phys", 0, "art")
-	var d: float = CombatConstants.load_file().u[0] * 2.0 * float(a_build["M"])
+	var d: float = CombatConstants.from_game_data(game_data()).u[0] * 2.0 * float(a_build["M"])
 	assert_near(hp0 - p.get_hp(SIDE_B), d * 0.7 + d * 0.3 / 1.5, 1e-6, "added Soul part meets soul resistance only")
 
 
@@ -306,7 +306,7 @@ func test_stagnation_hundred_stacks_halve_regeneration() -> void:
 
 func test_stack_effect_scales_only_its_element_and_kind() -> void:
 	# test_engine.py t_stack_effect (modifiers.md stack_effect_pct, Effects rule 9a).
-	var k := CombatConstants.load_file()
+	var k := CombatConstants.from_game_data(game_data())
 	var loader := FighterProfileLoader.new(k)
 	var plain: FighterProfile = loader.from_sim_build(_dummy(), "plain")
 	var fire_db: FighterProfile = loader.from_sim_build(_dummy({"stack_eff": {"fire|debuff": 100.0}}), "fire")
@@ -334,7 +334,7 @@ func test_stack_duration_lengthens_only_its_element_and_kind() -> void:
 func test_every_library_effect_compiles() -> void:
 	# ADR-0001 decision 3: assets/data/combat_effects.json is read by both engines. From slice 4b every library
 	# Effect compiles (4a compiled 44 and refused 10 by name as later).
-	var k := CombatConstants.load_file()
+	var k := CombatConstants.from_game_data(game_data())
 	var lib: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/data/combat_effects.json")).effects
 	var ok := 0
 	var later: Array = []
@@ -372,7 +372,7 @@ func test_every_library_effect_compiles() -> void:
 func test_sealed_meridian_locks_the_sealed_fighters_own_layer() -> void:
 	# Status Catalogue (effects.md): Sealed Meridian, a layer lock on the sealed fighter: one named layer counts as 1.0.
 	# Fixed 2026-11-14 in both engines (it read the attacker's foe and cancelled out). A has layers and no mods.
-	var k := CombatConstants.load_file()
+	var k := CombatConstants.from_game_data(game_data())
 	var b_build := _dummy()
 	var p := _probe(_dummy({"layers": [90, 70, 50, 30, 20], "M": 4.2}), b_build)
 	var before: float = p.layers_m(SIDE_A)
@@ -395,7 +395,7 @@ func test_multistep_art_walks_its_forms_and_returns_to_the_first() -> void:
 			{"unlock": [{"read": "own.fired_within.2.group.red-sun", "op": ">=", "value": 1}], "c_mult": 4.0}]}
 	var a_build := _dummy({}, [art])
 	var p := _probe(a_build, _dummy({"ward_pts": 0.0, "block": 0.0}))
-	var unit: float = CombatConstants.load_file().u[0] * float(a_build["M"])
+	var unit: float = CombatConstants.from_game_data(game_data()).u[0] * float(a_build["M"])
 	var dealt: Array = []
 	for row in [[2000, 0], [4000, 3], [6000, 0], [8000, 0]]:
 		p.set_t(row[0])
@@ -416,7 +416,7 @@ func test_empower_triples_the_strike_when_the_foe_is_dry() -> void:
 		"empower": [{"if": [{"read": "foe.qi_share", "op": "<=", "value": 0.1}], "c_mult": 3.0}]}
 	var a_build := _dummy({}, [art])
 	var p := _probe(a_build, _dummy({"ward_pts": 0.0, "block": 0.0}))
-	var unit: float = CombatConstants.load_file().u[0] * float(a_build["M"])
+	var unit: float = CombatConstants.from_game_data(game_data()).u[0] * float(a_build["M"])
 	var out: Array = []
 	for share in [1.0, 0.05]:
 		p.set_qi(SIDE_B, share * p.get_qi_max(SIDE_B))
@@ -433,7 +433,7 @@ func test_empower_triples_the_strike_when_the_foe_is_dry() -> void:
 func test_step_field_neither_engine_runs_is_refused() -> void:
 	# A key the sim's override() ignores is refused by name. A step's hp_cost runs since 2026-11-14 (step_health);
 	# an empower's does not, and a step's cooldown never did.
-	var loader := FighterProfileLoader.new(CombatConstants.load_file())
+	var loader := FighterProfileLoader.new(CombatConstants.from_game_data(game_data()))
 	var d := _dummy({}, [{"name": "pricey", "c": 1.0, "steps": [{"unlock": [], "c_mult": 2.0, "cooldown": 1.0}]}])
 	assert_true(loader.from_sim_build(d, "case") == null, "refused")
 	assert_true("; ".join(loader.errors).contains("cooldown"), "names cooldown")

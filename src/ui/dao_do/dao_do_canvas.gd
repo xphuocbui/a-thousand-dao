@@ -17,7 +17,8 @@ func _loc() -> Loc:
 	return loc if loc != null else HudReadouts.default_loc()
 
 func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
-	return _loc().t(key, params, ctx)
+	var l: Loc = _loc()
+	return l.t(key, params, ctx) if l != null else key
 
 func _t_dyn(raw: String) -> String:
 	return HudReadouts.t_dyn(raw, _loc())
@@ -573,30 +574,37 @@ func node_positions() -> PackedVector2Array:
 	return _pos
 
 
+## World-space bounding rectangle covering all nodes in the Đạo Đồ graph.
 func world_bounds() -> Rect2:
 	return _bounds
 
 
+## Currently visible world-space viewport rectangle based on canvas size, centre, and zoom scale.
 func view_world_rect() -> Rect2:
 	return Rect2(to_world(Vector2.ZERO), size / maxf(_scale, 1e-6))
 
 
+## Compact camera-state key (`centre.x, centre.y, scale, 0`) used for draw-cache invalidation.
 func view_key() -> Vector4:
 	return Vector4(_centre.x, _centre.y, _scale, 0.0)
 
 
+## Number of opened marks currently displayed on the canvas.
 func open_count() -> int:
 	return _open.size()
 
 
+## Number of planned marks currently staged on the canvas.
 func planned_count() -> int:
 	return _planned.size()
 
 
+## World-space positions of all opened marks (for minimap and test assertions).
 func open_positions() -> Array:
 	return _open.keys().filter(func(id): return _index.has(int(id))).map(func(id): return _pos[_index[int(id)]])
 
 
+## World-space positions of all planned marks (for minimap and test assertions).
 func planned_positions() -> Array:
 	return _planned.keys().filter(func(id): return _index.has(int(id))).map(func(id): return _pos[_index[int(id)]])
 
@@ -608,10 +616,12 @@ func centre_at(w: Vector2) -> void:
 	queue_redraw()
 
 
+## Converts a world-space point [param w] to canvas screen coordinates.
 func to_screen(w: Vector2) -> Vector2:
 	return (w - _centre) * _scale + size * 0.5
 
 
+## Converts a canvas screen point [param s] to world-space coordinates.
 func to_world(s: Vector2) -> Vector2:
 	return (s - size * 0.5) / _scale + _centre
 

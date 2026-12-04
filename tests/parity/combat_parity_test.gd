@@ -72,8 +72,8 @@ static func _read(path: String) -> Dictionary:
 	return parsed if parsed is Dictionary else {}
 
 
-static func _constants() -> CombatConstants:
-	return CombatConstants.load_file()
+func _constants() -> CombatConstants:
+	return CombatConstants.from_game_data(game_data())
 
 
 ## Extracts optional per-fixture fight setup fields (`setup`, `no_heal`, `tags`, `start_health_share`, `start_qi_share`)

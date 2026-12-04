@@ -382,7 +382,9 @@ func _open_keystone_count(s: GameSession, c: Character) -> int:
 func _van_dinh_rank(s: GameSession, c: Character) -> int:
 	if s == null or c == null or s.db == null or s.ratings == null or not s.ratings_on():
 		return 0
-	if not c.alive or c.is_beast or not RatingService.TOP_REALMS.has(c.realm_index):
+	var gd: GameData = _gd if _gd != null else s.gd
+	var top_r: Array = RatingService.top_realms(gd)
+	if not c.alive or c.is_beast or not top_r.has(c.realm_index):
 		return 0
 	var me_dict: Dictionary = c.to_dict()
 	var me_peek: Dictionary = s.ratings.peek_person(me_dict)
@@ -403,7 +405,7 @@ func _van_dinh_rank(s: GameSession, c: Character) -> int:
 		var pid: String = str(p.get("id", ""))
 		if pid == my_id or bool(p.get("is_player", false)):
 			continue
-		if not RatingService.TOP_REALMS.has(int(p.get("realm_index", 0))):
+		if not top_r.has(int(p.get("realm_index", 0))):
 			continue
 		var rec: Dictionary = s.ratings.peek_person(p)
 		if str(rec.get("state", "")) == RatingService.GONE:

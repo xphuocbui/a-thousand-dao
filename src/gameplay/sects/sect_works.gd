@@ -94,6 +94,7 @@ static func _under_by_payer(db: WorldDB, under_map: Dictionary, vid_to_payer: Di
 	return by_p
 
 
+## Evicts cached payer and province production caches for [param db].
 static func invalidate_cache(db: WorldDB) -> void:
 	var db_id: int = db.get_instance_id()
 	_payer_prod_cache.erase(db_id)
@@ -109,6 +110,7 @@ static func evict_db_cache(db_id: int) -> void:
 	_under_payer_cache.erase(db_id)
 
 
+## Evicts cached production candidate lists for [param db].
 static func invalidate_prod_cands(db: WorldDB) -> void:
 	var db_id: int = db.get_instance_id()
 	_prod_cands_cache.erase(db_id)

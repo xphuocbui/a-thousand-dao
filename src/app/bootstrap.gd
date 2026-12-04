@@ -12,7 +12,7 @@ const EXIT_NESTED_WORKER := 9
 ## User flag (`-- --world-ticker-profile`) enabling headless release-export ADR-0014 profiling.
 const WORLD_PROFILE_FLAG := "--world-ticker-profile"
 ## Profiler helper loaded dynamically ONLY when [constant WORLD_PROFILE_FLAG] is passed (never `preload`).
-const WORLD_PROFILER_SCRIPT := "res://src/core/perf/world_ticker_profiler.gd"
+const WORLD_PROFILER_SCRIPT := "res://tools/perf/world_ticker_profiler.gd"
 ## Action identifiers returned by [method resolve_action].
 const ACTION_GAME := "game"
 const ACTION_WORKER := "worker"

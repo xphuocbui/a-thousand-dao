@@ -103,6 +103,7 @@ var _sets: Dictionary = {}
 ## Track C R8/R37 constants from combat_engine.json.
 var _prep_choices_meta: Dictionary = {}
 var _body_as_l3_pts: Array = [35.0, 50.0, 70.0, 95.0, 125.0]
+var _n_realms: int = 5
 ## The reserved share the last _extra_wards() call added (fight.py's extra_wards second return value).
 var _xres := 0.0
 
@@ -181,8 +182,13 @@ func _init(gd: GameData) -> void:
 	var cm: Dictionary = eng.get("CHARACTER_MODS", {})
 	_prep_choices_meta = eng.get("PREP_CHOICES", {}) if eng.get("PREP_CHOICES") is Dictionary else {}
 	var eng_k: Dictionary = eng.get("K", {}) if eng.get("K") is Dictionary else {}
-	if eng_k.get("body_as_l3_pts") is Array and (eng_k.get("body_as_l3_pts") as Array).size() == 5:
+	if eng_k.get("body_as_l3_pts") is Array and not (eng_k.get("body_as_l3_pts") as Array).is_empty():
 		_body_as_l3_pts = eng_k.get("body_as_l3_pts")
+	var u_arr: Variant = eng.get("U", null)
+	if u_arr is Array and not (u_arr as Array).is_empty():
+		_n_realms = (u_arr as Array).size()
+	elif gd != null and not gd.realms().is_empty():
+		_n_realms = gd.realms().size()
 	_passive = cm.get("passive", {})
 	_scope_el = cm.get("scope_element", {})
 	_scope_dt = cm.get("scope_dtype", {})
@@ -433,8 +439,8 @@ func _expand(src: Dictionary) -> Dictionary:
 	if uts_factor > 0.0 and chosen_tag != "":
 		_apply_unscoped_to_scope(effects, chosen_tag, uts_factor)
 	# Track C R37: body_as_L3 (The Dao Body Is the Treasure — empty gear floors L3)
-	if bool(d.get("_body_as_L3", false)) and worn.is_empty():
-		var r_idx: int = clampi(int(d.get("realm", 0)), 0, 4)
+	if bool(d.get("_body_as_L3", false)) and worn.is_empty() and not _body_as_l3_pts.is_empty():
+		var r_idx: int = clampi(int(d.get("realm", 0)), 0, _body_as_l3_pts.size() - 1)
 		d["_body_l3_floor"] = float(_body_as_l3_pts[r_idx])
 	d["effects"] = effects
 	d["counters"] = counters
@@ -442,6 +448,22 @@ func _expand(src: Dictionary) -> Dictionary:
 	d["unmodelled"] = unmod
 	d.erase("_pool_pct")
 	return d
+
+
+static func _scale_prep_mods(base_mods: Dictionary, factor: float) -> Dictionary:
+	var out: Dictionary = {}
+	for mk in base_mods:
+		out[str(mk)] = float(base_mods[mk]) * factor
+	return out
+
+
+func _effective_prep_max_picks(sd: Dictionary, lib_done: Dictionary, fallback: int) -> int:
+	var easy_eff: String = str(sd.get("easy_trial_effect", ""))
+	var easy_max: int = int(sd.get("easy_trial_max_picks", 0))
+	if easy_eff != "" and easy_max > 0 and lib_done.has(easy_eff):
+		return easy_max
+	var max_bonus: int = int(sd.get("max_bonus_picks", 0))
+	return max_bonus if max_bonus > 0 else fallback
 
 
 func _apply_prep_choices(d: Dictionary, effects: Array, lib_done: Dictionary) -> void:
@@ -454,9 +476,10 @@ func _apply_prep_choices(d: Dictionary, effects: Array, lib_done: Dictionary) ->
 		var src_id: String = str(raw_k)
 		if src_id == "_situation" or pc[raw_k] == null:
 			continue
-		var spec: Variant = _prep_choices_meta.get(src_id, null)
-		if spec is Dictionary:
-			var sd: Dictionary = spec as Dictionary
+		var spec_v: Variant = _prep_choices_meta.get(src_id, null)
+		var has_spec: bool = spec_v is Dictionary
+		var sd: Dictionary = spec_v as Dictionary if has_spec else {}
+		if has_spec:
 			var sits: Array = Array(sd.get("allowed_situations", sd.get("situations", [])))
 			if not sits.is_empty() and not (situation in sits):
 				continue
@@ -467,52 +490,69 @@ func _apply_prep_choices(d: Dictionary, effects: Array, lib_done: Dictionary) ->
 				continue
 			life["prep." + src_id] = 1.0
 			life["prep." + src_id + "." + sv] = 1.0
-			if src_id == "hoang_tuyen_depth":
-				if sv == "shallow":
-					life["prep.hoang_tuyen_depth.val"] = 1.0
-				elif sv == "deep":
-					life["prep.hoang_tuyen_depth.val"] = 2.0
-					add_passive.call("prep:hoang_tuyen_depth:deep", {"L2": 10.0, "heal_taken": -15.0})
-				elif sv == "abyss":
-					life["prep.hoang_tuyen_depth.val"] = 3.0
-					add_passive.call("prep:hoang_tuyen_depth:abyss", {"L2": 20.0, "heal_taken": -30.0})
-			elif src_id == "thien_dao_rule":
-				if sv == "no_refusal":
-					add_passive.call("prep:thien_dao_rule:no_refusal", {"foe_no_refusal": 1.0})
+			if has_spec:
+				var opt_vals: Variant = sd.get("option_life_vals", null)
+				if opt_vals is Dictionary and (opt_vals as Dictionary).has(sv):
+					var val_key: String = str(sd.get("life_val_key", "val"))
+					life["prep." + src_id + "." + val_key] = float((opt_vals as Dictionary)[sv])
+				var opt_mods: Variant = sd.get("option_mods", null)
+				if opt_mods is Dictionary and (opt_mods as Dictionary).get(sv) is Dictionary:
+					var md: Dictionary = (opt_mods as Dictionary)[sv] as Dictionary
+					if not md.is_empty():
+						add_passive.call("prep:" + src_id + ":" + sv, md.duplicate())
 		elif val is Array:
 			var cnt: int = 0
+			var seen_opts: Dictionary = {}
+			var unique_opts: Array = []
 			for elem in (val as Array):
 				if elem is String or elem is StringName:
 					var es: String = str(elem)
 					if es != "":
 						life["prep." + src_id + "." + es] = 1.0
 						cnt += 1
+						if not seen_opts.has(es):
+							seen_opts[es] = true
+							unique_opts.append(es)
 			life["prep." + src_id + ".count"] = float(cnt)
-			if src_id == "thien_vows" and cnt > 0:
-				add_passive.call("prep:thien_vows", {"L2": 6.0 * float(mini(cnt, 3))})
-			elif src_id == "kiep_trials":
-				var max_t: int = 2 if lib_done.has("Easy Trial") else 3
-				var trials: int = clampi(cnt, 0, max_t)
-				life["prep.kiep_trials"] = float(trials)
-				if trials > 0:
-					add_passive.call("prep:kiep_trials", {"L2": 8.0 * float(trials)})
-			elif src_id == "thien_dao_rule":
-				if cnt > 0:
-					life["prep.thien_dao_rule"] = 1.0
-				if life.has("prep.thien_dao_rule.no_refusal"):
-					add_passive.call("prep:thien_dao_rule:no_refusal", {"foe_no_refusal": 1.0})
+			if has_spec:
+				var sets_val: String = str(sd.get("sets_life_value", ""))
+				if sets_val == "flag_nonzero" and cnt > 0:
+					life["prep." + src_id] = 1.0
+				elif sets_val == "clamped_count":
+					var max_c: int = _effective_prep_max_picks(sd, lib_done, cnt)
+					life["prep." + src_id] = float(clampi(cnt, 0, max_c))
+				var opt_mods_a: Variant = sd.get("option_mods", null)
+				if opt_mods_a is Dictionary:
+					var oma: Dictionary = opt_mods_a as Dictionary
+					for es in unique_opts:
+						if oma.get(es) is Dictionary and not (oma[es] as Dictionary).is_empty():
+							add_passive.call("prep:" + src_id + ":" + es, (oma[es] as Dictionary).duplicate())
+				var per_pick: Variant = sd.get("per_pick_mods", null)
+				if per_pick is Dictionary and not (per_pick as Dictionary).is_empty() and cnt > 0:
+					var max_b: int = _effective_prep_max_picks(sd, lib_done, cnt)
+					var capped: int = clampi(cnt, 0, max_b)
+					if capped > 0:
+						add_passive.call("prep:" + src_id, _scale_prep_mods(per_pick as Dictionary, float(capped)))
 		elif val is bool:
 			life["prep." + src_id] = 1.0 if bool(val) else 0.0
 		elif val is int or val is float:
 			var nv: float = float(val)
-			if src_id == "kiep_trials":
-				var max_t: int = 2 if lib_done.has("Easy Trial") else 3
-				var trials: int = clampi(int(nv), 0, max_t)
-				nv = float(trials)
-				if trials > 0:
-					add_passive.call("prep:kiep_trials", {"L2": 8.0 * nv})
-			elif src_id == "ky_go_sacrifice":
-				nv = float(clampi(int(nv), -1, 15))
+			if has_spec:
+				var per_pick_n: Variant = sd.get("per_pick_mods", null)
+				var sets_val_n: String = str(sd.get("sets_life_value", ""))
+				if (per_pick_n is Dictionary and not (per_pick_n as Dictionary).is_empty()) or sets_val_n == "clamped_count":
+					var max_t: int = _effective_prep_max_picks(sd, lib_done, int(nv))
+					var trials: int = clampi(int(nv), 0, max_t)
+					nv = float(trials)
+					if trials > 0 and per_pick_n is Dictionary and not (per_pick_n as Dictionary).is_empty():
+						add_passive.call("prep:" + src_id, _scale_prep_mods(per_pick_n as Dictionary, nv))
+				elif bool(sd.get("clamp_int_range", false)):
+					var iv: int = int(nv)
+					if sd.has("min"):
+						iv = maxi(iv, int(sd["min"]))
+					if sd.has("max"):
+						iv = mini(iv, int(sd["max"]))
+					nv = float(iv)
 			life["prep." + src_id] = nv
 	if not life.is_empty():
 		d["life"] = life
@@ -560,9 +600,6 @@ func _apply_unscoped_to_scope(effects: Array, chosen_tag: String, factor: float)
 			ef["do"] = acts
 
 
-## The compile-time counts a library Effect may multiply by (fight.py build_counts): the build file's own "counts"
-## (empty_extra_slots, carried_sword, root_elements: FighterCompiler fills them) plus empty_art_slots (the realm's
-## art slots less the arts) and art_elements (distinct base elements among the arts).
 static func _is_free_slot_art(a: Variant) -> bool:
 	if not (a is Dictionary):
 		return false
@@ -582,7 +619,21 @@ func _max_realm() -> int:
 	var sbr: Variant = _c.get("slots_by_realm", null)
 	if sbr is Array and not (sbr as Array).is_empty():
 		return (sbr as Array).size() - 1
-	return 4
+	return maxi(0, _n_realms - 1)
+
+
+func _realm_float(arr_v: Variant, r: int, def: float = 0.0) -> float:
+	if not (arr_v is Array) or (arr_v as Array).is_empty():
+		return def
+	var arr: Array = arr_v as Array
+	return float(arr[clampi(r, 0, arr.size() - 1)])
+
+
+func _realm_int(arr_v: Variant, r: int, def: int = 0) -> int:
+	if not (arr_v is Array) or (arr_v as Array).is_empty():
+		return def
+	var arr: Array = arr_v as Array
+	return int(arr[clampi(r, 0, arr.size() - 1)])
 
 
 func _max_art_slots(d: Dictionary, r: int) -> int:
@@ -594,6 +645,9 @@ func _max_art_slots(d: Dictionary, r: int) -> int:
 	return maxi(1, int(sbr_arr[rc]) + int(d.get("bonus_slots", 0)))
 
 
+## The compile-time counts a library Effect may multiply by (fight.py build_counts): the build file's own "counts"
+## (empty_extra_slots, carried_sword, root_elements: FighterCompiler fills them) plus empty_art_slots (the realm's
+## art slots less the arts) and art_elements (distinct base elements among the arts).
 func build_counts(d: Dictionary) -> Dictionary:
 	var out: Dictionary = (d.get("counts", {}) as Dictionary).duplicate()
 	var arts: Array = d.get("arts", [])
@@ -828,7 +882,7 @@ func _apply_static(d: Dictionary, lines: Array, who: String, unmod: Array) -> vo
 			if str(ward.get("model", "drain")) != "drain":
 				unmod.append("%s %s %s: the build's ward is not a drain ward" % [who, key, _py_g_signed(val)])
 				continue
-			var ws: float = float(ward.get("ws_base", _c.typical_ws[r]))
+			var ws: float = float(ward.get("ws_base", _realm_float(_c.get("typical_ws", []), r)))
 			if not ward.has("we"):
 				ward["we"] = ws
 			if key == "defense_pct":
@@ -923,7 +977,7 @@ func _to_build(d: Dictionary, r: int, who: String) -> Dictionary:
 	if model != "drain":
 		errors.append("%s.ward: model %s is not compiled for a Character (a drain ward)" % [who, model])
 		return {}
-	var ws_base: float = float(ward.get("ws_base", _c.typical_ws[r]))
+	var ws_base: float = float(ward.get("ws_base", _realm_float(_c.get("typical_ws", []), r)))
 	var we_main: float = float(ward.get("we", ws_base))
 	var w_layers: Array = _pad(Array(ward.get("layers", _file.ward_layers)), 4)
 	if body_l3_floor > 0.0 and float(w_layers[1]) < body_l3_floor:
@@ -941,7 +995,7 @@ func _to_build(d: Dictionary, r: int, who: String) -> Dictionary:
 	var eff_main: float = maxf(ws_floor, 1.0 + we_main / 100.0)
 	b["ward_pts"] = float(ward.get("payload", _c.common_ward)) * ws_mult
 	b["drain"] = drain_base / float(_c.drain_44) / (ws_mult * eff_main)
-	b["block"] = float(ward.get("block", _c.typical_block[r]))
+	b["block"] = float(ward.get("block", _realm_float(_c.get("typical_block", []), r)))
 	var xw: Array = _extra_wards(d, r, ws_mult, we_main, ws_shield_mult)
 	var body: Dictionary = d.get("body", {})
 	_check_set(body, _BODY_KEYS_SET, who + ".body")
@@ -1159,7 +1213,7 @@ func _extra_wards(d: Dictionary, r: int, ws_mult: float, we: float, ws_shield_mu
 	var unmod: Array = d.unmodelled
 	var main: int = 0 if str(d.get("ward", {}).get("model", "drain")) == "off" else 1
 	var ds: float = float(d.get("divine_sense", 1.0))
-	var free_ward: int = int(_c.ward_slots_by_realm[r]) + mini(2, int(floorf(ds / float(_c.ward_slot_sense_step)))) - main
+	var free_ward: int = _realm_int(_c.get("ward_slots_by_realm", []), r, 1) + mini(2, int(floorf(ds / float(_c.get("ward_slot_sense_step", 1.75))))) - main
 	var free_art: int = maxi(0, _max_art_slots(d, r) - _count_ordinary_arts(Array(d.get("arts", []))))
 	var out: Array = []
 	for w in d.get("wards", []):

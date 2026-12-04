@@ -20,10 +20,12 @@ extends RefCounted
 const DATA_FILE := "map_works"
 
 
+## Returns the parsed `map_works.json` configuration dictionary.
 static func cfg(gd: GameData) -> Dictionary:
 	return gd.file(DATA_FILE)
 
 
+## Returns the work definition for [param id] (stripping any `:element` suffix), or `{}` if absent.
 static func work(gd: GameData, id: String) -> Dictionary:
 	return cfg(gd).get("works", {}).get(id.get_slice(":", 0), {})   # "qi_channel:hoa": a province's channel per element
 
@@ -251,6 +253,7 @@ static func build(gd: GameData, db: WorldDB, c: Character, place: Dictionary, id
 		CaveAbode.reconcile(gd, place.qi, c)
 	if place.has("site"):
 		place.site["works_prod"] = production_gain(gd, place.qi)
+	TalentPlace.invalidate_place_q(db, str(place.get("id", "")))
 	return {"ok": true, "seasons": int(price.seasons), "lines": ["You build %s to level %d at %s (%d linh thạch%s, %d season(s))." % [w.name, lv, place.name, int(price.lt), (", %d materials" % int(price.materials)) if int(price.materials) > 0 else "", int(price.seasons)]]}
 
 
@@ -315,6 +318,9 @@ static func upkeep(gd: GameData, db: WorldDB, c: Character) -> Array:
 						lines.append("  %s at %s fades to level %d (upkeep unpaid)." % [w.name, p.name, int(works[id].level)])
 						if int(works[id].level) <= 0:
 							works.erase(id)
+						if p.has("site"):
+							p.site["works_prod"] = production_gain(gd, qi)
+						TalentPlace.invalidate_place_q(db, str(p.get("id", "")))
 	return lines
 
 

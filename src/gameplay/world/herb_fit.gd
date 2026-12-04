@@ -34,17 +34,6 @@ static func climate(gd: GameData, place: Dictionary) -> Dictionary:
 		"R": clampf((float(place.rain_mm) - float(r[0])) / (float(r[1]) - float(r[0])) * 100.0, 0.0, 100.0)}
 
 
-## [share, f_e] of element [param e] on ground with [param qi] (Formula G's element factor).
-static func _element_factor(cfg: Dictionary, qi: Dictionary, e: String) -> Array:
-	var share: float = float(qi.get("shares", {}).get(e, qi.get("variants", {}).get(e, 0.0)))
-	for item in LandQi.active_layer3(qi):
-		share += float(item.get("push", {}).get(e, 0.0))
-	var variant: bool = not qi.get("shares", {}).has(e)
-	var s_full: float = float(cfg.get("elem_full_share_variant", 20.0)) if variant else float(cfg.get("elem_full_share", 40.0))
-	var e_floor: float = float(cfg.get("elem_floor", 0.3))
-	return [share, e_floor + (1.0 - e_floor) * minf(1.0, share / s_full)]
-
-
 static func _band(x: float, ideal: float, tol: float, fall: float) -> float:
 	return clampf(1.0 - maxf(0.0, absf(x - ideal) - tol) / fall, 0.0, 1.0)
 

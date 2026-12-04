@@ -52,29 +52,40 @@ static func load_file(path: String, legend: Dictionary = {}) -> ContinentGrid:
 ## per tile part k = 1..3, S<k><el> and V<k><el> (base shares and variants x 100), DEN<k> (density x 1000), DAN<k>.
 ## Returns false (with [member errors]) when the file is missing, has another size, or lacks a layer.
 func load_qi(path: String) -> bool:
-	var w0: int = width
-	var h0: int = height
-	if not _read(path):
+	var parsed: Dictionary = _parse_file(path)
+	if not bool(parsed.get("ok", false)):
 		return false
-	if width != w0 or height != h0:
-		errors.append("%s: %d x %d, the grid is %d x %d" % [path, width, height, w0, h0])
+	var qw: int = int(parsed.width)
+	var qh: int = int(parsed.height)
+	if qw != width or qh != height:
+		errors.append("%s: %d x %d, the grid is %d x %d" % [path, qw, qh, width, height])
 		return false
+	var parsed_layers: Dictionary = parsed.layers
 	var ok: bool = true
 	for k in range(1, 4):
 		for e in QI_TAGS:
-			if not _layers.has("S%d%s" % [k, QI_TAGS[e]]) and not _layers.has("V%d%s" % [k, QI_TAGS[e]]):
+			if not parsed_layers.has("S%d%s" % [k, QI_TAGS[e]]) and not parsed_layers.has("V%d%s" % [k, QI_TAGS[e]]):
 				errors.append("%s: no layer for %s, part %d" % [path, e, k])
 				ok = false
 		for t in ["DEN%d" % k, "DAN%d" % k]:
-			if not _layers.has(t):
+			if not parsed_layers.has(t):
 				errors.append("%s: layer %s is missing" % [path, t])
 				ok = false
-	return ok
+	if not ok:
+		return false
+	for tag in parsed_layers:
+		_layers[tag] = parsed_layers[tag]
+	return true
 
 
 ## Whether the land-qi layers are loaded.
 func has_qi() -> bool:
 	return _layers.has("DEN1")
+
+
+## Returns the raw layer descriptor `{bytes, signed, data}` for [param tag], or `{}` when absent.
+func layer_info(tag: String) -> Dictionary:
+	return _layers.get(tag, {}) as Dictionary
 
 
 ## The qi of part [param k] (0-2, largest first) of tile ([param x], [param y]): {shares: {el: 0-100}, variants:
@@ -129,36 +140,58 @@ func tile_qi(x: int, y: int) -> Dictionary:
 	return out
 
 
-func _read(path: String) -> bool:
+func _parse_file(path: String) -> Dictionary:
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
 		errors.append("%s: cannot open (%s)" % [path, error_string(FileAccess.get_open_error())])
-		return false
+		return {"ok": false}
 	var buf: PackedByteArray = f.get_buffer(f.get_length())
 	f.close()
 	if buf.size() < 14 or buf.slice(0, 8).get_string_from_ascii() != MAGIC:
 		errors.append("%s: not a continent grid" % path)
-		return false
-	width = buf.decode_u16(8)
-	height = buf.decode_u16(10)
+		return {"ok": false}
+	var w: int = buf.decode_u16(8)
+	var h: int = buf.decode_u16(10)
 	var n: int = buf.decode_u16(12)
+	var layers := {}
 	var at: int = 14
 	for i in n:
 		if at + 14 > buf.size():
 			errors.append("%s: layer %d is cut short" % [path, i])
-			return false
+			return {"ok": false}
 		var tag: String = buf.slice(at, at + 4).get_string_from_ascii()
 		var nb: int = buf.decode_u8(at + 4)
 		var signed: bool = buf.decode_u8(at + 5) == 1
 		var raw_len: int = buf.decode_u32(at + 6)
 		var comp_len: int = buf.decode_u32(at + 10)
 		at += 14
-		var data: PackedByteArray = buf.slice(at, at + comp_len).decompress(raw_len, FileAccess.COMPRESSION_DEFLATE)
+		if comp_len < 0 or raw_len < 0 or at + comp_len > buf.size():
+			errors.append("%s: layer %s has invalid or truncated length (%d/%d)" % [path, tag, comp_len, raw_len])
+			return {"ok": false}
+		var want_len: int = w * h * nb
+		if (nb != 1 and nb != 2) or raw_len != want_len:
+			errors.append("%s: layer %s has raw_len %d, wanted %d" % [path, tag, raw_len, want_len])
+			return {"ok": false}
+		var data := PackedByteArray()
+		if raw_len > 0:
+			data = buf.slice(at, at + comp_len).decompress(raw_len, FileAccess.COMPRESSION_DEFLATE)
 		at += comp_len
-		if data.size() != raw_len or raw_len != width * height * nb:
-			errors.append("%s: layer %s has %d bytes, wanted %d" % [path, tag, data.size(), width * height * nb])
-			continue
-		_layers[tag] = {"bytes": nb, "signed": signed, "data": data}
+		if data.size() != raw_len:
+			errors.append("%s: layer %s has %d bytes, wanted %d" % [path, tag, data.size(), want_len])
+			return {"ok": false}
+		layers[tag] = {"bytes": nb, "signed": signed, "data": data}
+	return {"ok": true, "width": w, "height": h, "layers": layers}
+
+
+func _read(path: String) -> bool:
+	var parsed: Dictionary = _parse_file(path)
+	if not bool(parsed.get("ok", false)):
+		return false
+	width = int(parsed.width)
+	height = int(parsed.height)
+	var parsed_layers: Dictionary = parsed.layers
+	for tag in parsed_layers:
+		_layers[tag] = parsed_layers[tag]
 	return true
 
 

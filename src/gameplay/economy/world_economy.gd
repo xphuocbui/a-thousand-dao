@@ -56,7 +56,11 @@ static func class_of(gd: GameData, good_id: String) -> String:
 	return c
 
 
-const _ZERO_HEADS := [0, 0, 0, 0, 0]
+static func _zero_heads(n: int) -> Array:
+	var out: Array = []
+	out.resize(maxi(0, n))
+	out.fill(0)
+	return out
 const _WorldSimBackend := preload("res://src/gameplay/world/world_sim_backend.gd")
 
 static var _kind_cache: Dictionary = {}
@@ -129,6 +133,7 @@ static var _lp_kw_den := PackedFloat64Array()
 static var _lp_need_k := PackedFloat64Array()
 
 
+## Invalidates the cached per-WorldDB regional settlement-weight (`W_set`) map for [param db].
 static func invalidate_wset(db: WorldDB) -> void:
 	_wset_cache.erase(db.get_instance_id())
 
@@ -373,7 +378,7 @@ static func build_market_index(db: WorldDB, heads_by_region: Dictionary, sect_re
 
 ## Shared single-pass seasonal index over places and living people for BOTH WorldEconomy.season and WorldMoney.season.
 ## Eliminates scanning 5,000+ living people and 1,500+ places twice in S7.
-static func build_season_index(db: WorldDB, markets: Array = []) -> Dictionary:
+static func build_season_index(db: WorldDB, markets: Array = [], n_realms: int = 0) -> Dictionary:
 	if markets.is_empty():
 		markets = _sorted_markets(db)
 	var region_market := {}
@@ -388,17 +393,27 @@ static func build_season_index(db: WorldDB, markets: Array = []) -> Dictionary:
 	var heads_by_region := {}
 	var by_market := {}
 	var by_sect := {}
+	var max_rl: int = maxi(0, n_realms - 1)
+	var fixed_realms: bool = n_realms > 0
+	var init_sz: int = maxi(1, n_realms) if fixed_realms else 5
 	for p in db.living_raw():
 		if not bool(p.get("alive", false)) or bool(p.get("is_beast", false)):
 			continue
 		var rid: String = str(place_region.get(str(p.get("location_id", "")), ""))
-		var rl: int = clampi(int(p.get("realm_index", 0)), 0, 4)
+		var rl_raw: int = maxi(0, int(p.get("realm_index", 0)))
+		var rl: int = mini(rl_raw, max_rl) if fixed_realms else rl_raw
 		if rid != "":
 			var hr: Variant = heads_by_region.get(rid)
 			if hr == null:
-				hr = [0, 0, 0, 0, 0]
+				hr = _zero_heads(maxi(init_sz, rl + 1))
 				heads_by_region[rid] = hr
-			(hr as Array)[rl] = int((hr as Array)[rl]) + 1
+			var hr_arr: Array = hr as Array
+			if rl >= hr_arr.size():
+				var old_sz: int = hr_arr.size()
+				hr_arr.resize(rl + 1)
+				for zi in range(old_sz, hr_arr.size()):
+					hr_arr[zi] = 0
+			hr_arr[rl] = int(hr_arr[rl]) + 1
 		if bool(p.get("is_player", false)):
 			continue
 		var mid: String = str(region_market.get(rid, ""))
@@ -464,7 +479,7 @@ static func _inputs(gd: GameData, db: WorldDB, m: Dictionary, heads_all: Diction
 	var cids: Array = m.classes.keys()
 	var sect: Dictionary = db.get_record("sects", str(m.sect_id))
 	var lv: Dictionary = sect.get("levels", {})
-	var heads_by_region: Dictionary = heads_all if not heads_all.is_empty() else _heads(db)
+	var heads_by_region: Dictionary = heads_all if not heads_all.is_empty() else _heads(db, gd)
 	var wset_by_region: Dictionary = wset_all if not wset_all.is_empty() else _settlement_weight(gd, db)
 	var reached := {}
 	var reached_g := {}
@@ -670,7 +685,7 @@ static func _inputs(gd: GameData, db: WorldDB, m: Dictionary, heads_all: Diction
 				val_c[ci] = 0.0
 		if store_rvc:
 			rvc_out[rid] = val
-		var heads: Array = heads_by_region.get(rid, _ZERO_HEADS)
+		var heads: Array = heads_by_region.get(rid, [])
 		var sw_r: float = set_w * float(wset_by_region.get(rid, 0.0))
 		var n_hb: int = mini(heads.size(), n_b)
 		var nd := {}
@@ -729,10 +744,13 @@ static func _collect(cfg: Dictionary, holdings: int) -> float:
 
 
 # Heads by realm per region (the contract's pop_cultivators).
-static func _heads(db: WorldDB) -> Dictionary:
+static func _heads(db: WorldDB, gd: GameData = null) -> Dictionary:
 	var place_region := {}
 	for pl in db.all("places"):
 		place_region[str(pl.id)] = str(pl.get("region_id", ""))
+	var has_gd_realms: bool = gd != null and not gd.realms().is_empty()
+	var r_cnt: int = gd.realms().size() if has_gd_realms else 5
+	var max_rl: int = maxi(0, r_cnt - 1)
 	var out := {}
 	for p in db.living():
 		if not bool(p.get("alive", false)) or bool(p.get("is_beast", false)):
@@ -740,10 +758,17 @@ static func _heads(db: WorldDB) -> Dictionary:
 		var rid: String = str(place_region.get(str(p.get("location_id", "")), ""))
 		if rid == "":
 			continue
+		var rl_raw: int = maxi(0, int(p.get("realm_index", 0)))
+		var rl: int = mini(rl_raw, max_rl) if has_gd_realms else rl_raw
 		if not out.has(rid):
-			out[rid] = [0, 0, 0, 0, 0]
-		var rl: int = clampi(int(p.get("realm_index", 0)), 0, 4)
-		out[rid][rl] = int(out[rid][rl]) + 1
+			out[rid] = _zero_heads(maxi(r_cnt, rl + 1))
+		var arr: Array = out[rid] as Array
+		if rl >= arr.size():
+			var old_sz: int = arr.size()
+			arr.resize(rl + 1)
+			for zi in range(old_sz, arr.size()):
+				arr[zi] = 0
+		arr[rl] = int(arr[rl]) + 1
 	return out
 
 
@@ -791,7 +816,7 @@ static func _calibrate(gd: GameData, db: WorldDB) -> void:
 	for k in kinds:
 		s_tot[k] = 0.0
 		n_tot[k] = 0.0
-	var heads_all := _heads(db)
+	var heads_all := _heads(db, gd)
 	var wset_all := _settlement_weight(gd, db)
 	for m in markets:
 		ins[str(m.id)] = _inputs(gd, db, m, heads_all, wset_all)
@@ -804,7 +829,7 @@ static func _calibrate(gd: GameData, db: WorldDB) -> void:
 			for g in ins[mid].reached_g[cid]:
 				rg[g] = float(ins[mid].reached_g[cid][g])
 		reached[mid] = rg
-	var craft_draw: Dictionary = CraftEconomy.build(gd, db, CraftEconomy.heads_by_market(db, heads_all), reached)
+	var craft_draw: Dictionary = CraftEconomy.build(gd, db, CraftEconomy.heads_by_market(db, heads_all, [], gd.realms().size()), reached)
 	var sect_k := {}
 	for m in markets:
 		var sd := _sect_raw_demand(gd, db, m)
@@ -903,7 +928,7 @@ static func season(gd: GameData, db: WorldDB, money: MoneyLedger = null, shared_
 			Market.resolve_primary_market_place(gd, db, m, true)
 	var ins := {}
 	var pre := {}
-	var heads_all: Dictionary = idx_d.get("heads_by_region", {}) if not idx_d.is_empty() else _heads(db)
+	var heads_all: Dictionary = idx_d.get("heads_by_region", {}) if not idx_d.is_empty() else _heads(db, gd)
 	var wset_all := _settlement_weight(gd, db)
 	var by_province: bool = db.count(Provinces.TABLE) > 0 and bool(gd.file(Provinces.FILE).get("economy_reads_provinces", false))
 	var provs_all: Variant = _provinces_by_region(db) if by_province else null
@@ -1132,7 +1157,7 @@ static func season(gd: GameData, db: WorldDB, money: MoneyLedger = null, shared_
 			tot_value[cid] = tv
 			tot_d[cid] = td
 		_local_prices(gd, db, m, x, tot_value, tot_d)
-	CraftEconomy.settle(gd, db, CraftEconomy.heads_by_market(db, heads_all, markets), markets, mil_by_great)   # crafted demand, prices, next plans
+	CraftEconomy.settle(gd, db, CraftEconomy.heads_by_market(db, heads_all, markets, gd.realms().size()), markets, mil_by_great)   # crafted demand, prices, next plans
 	for m in markets:   # crafted local prices are the market's (regional crafted supply comes later)
 		var crafted_pi := {}
 		var kw := {}
@@ -1166,6 +1191,7 @@ static func season(gd: GameData, db: WorldDB, money: MoneyLedger = null, shared_
 	_world_shares(db, markets)
 
 
+## Stores the outer `reg_val_by_class` summary map into [param shared_idx] when both arguments are Dictionaries.
 static func store_rvc_outer(shared_idx: Variant, rvc: Variant) -> bool:
 	if shared_idx is Dictionary and rvc is Dictionary:
 		(shared_idx as Dictionary)["reg_val_by_class"] = rvc
@@ -1609,7 +1635,7 @@ static func _season_native_tail(
 			basket_p[rl] = float(basket_arr[rl])
 			tp_p[rl] = int(tp_arr[rl])
 
-		var heads_by_m: Dictionary = CraftEconomy.heads_by_market(db, heads_all, markets)
+		var heads_by_m: Dictionary = CraftEconomy.heads_by_market(db, heads_all, markets, n_realms)
 		var mhr_sz: int = n_markets * n_realms
 		if _ne_m_heads.size() < mhr_sz:
 			_ne_m_heads.resize(mhr_sz)
@@ -1627,7 +1653,7 @@ static func _season_native_tail(
 
 		for mi in n_markets:
 			var m: Dictionary = markets[mi]
-			var mh: Array = heads_by_m.get(str(m.id), _ZERO_HEADS)
+			var mh: Array = heads_by_m.get(str(m.id), [])
 			var mf: Array = m.fill
 			var mhb: int = mi * n_realms
 			for rl in n_realms:

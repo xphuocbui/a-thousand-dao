@@ -261,7 +261,13 @@ func decompose_lt(val: float, mode: String = "graded", is_delta: bool = false) -
 			var plain_unit: String = str(p.get("lt_plain_unit", "Spirit Stones"))
 			return "%s%s %s" % [sign_str, format_int(m), plain_unit]
 		"graded_z1":
-			var codes: Array = Array(p.get("lt_units_z1", ["L", "M", "H", "S"]))
+			var default_codes := ["L", "M", "H", "S"]
+			var codes: Array = Array(p.get("lt_units_z1", default_codes))
+			if codes.size() < 4:
+				codes = default_codes
+			var z1_k: String = str(p.get("lt_z1_k_suffix", "k"))
+			if z1_k.is_empty():
+				z1_k = "k"
 			var um: int = m if is_delta else maxi(0, d)
 			var zsign: String = sign_str if is_delta else ""
 			if um == 0:
@@ -280,10 +286,13 @@ func decompose_lt(val: float, mode: String = "graded", is_delta: bool = false) -
 				return zsign + _fmt_tenths(um, 100000, str(codes[3]), dec)
 			if um < 1000000000:
 				return zsign + "%d%s" % [um / 1000000, str(codes[3])]
-			return zsign + "%dk%s" % [um / 1000000000, str(codes[3])]
+			return zsign + "%d%s%s" % [um / 1000000000, z1_k, str(codes[3])]
 		_:
 			# "graded" / "graded_full"
-			var units: Array = Array(p.get("lt_units_full", ["Lower", "Mid", "High", "Supreme"]))
+			var default_units := ["Lower", "Mid", "High", "Supreme"]
+			var units: Array = Array(p.get("lt_units_full", default_units))
+			if units.size() < 4:
+				units = default_units
 			if m == 0:
 				return "0 " + str(units[0])
 			var segs := PackedStringArray()
@@ -378,6 +387,7 @@ func lifespan_text(age: float, lifespan: float) -> String:
 ## [code]bound_kind[/code], [code]clamped_side[/code], [code]pct[/code], and custom [code]label[/code].
 func format_breakdown_step(step: Dictionary) -> Dictionary:
 	var op: String = str(step.get("op", ""))
+	var step_kind: String = str(step.get("step_kind", ""))
 	var raw_lbl: String = str(step.get("label", ""))
 	var val: float = float(step.get("value", 0.0))
 	var after: float = float(step.get("after", 0.0))
@@ -386,36 +396,59 @@ func format_breakdown_step(step: Dictionary) -> Dictionary:
 	var pct_text: String = ""
 	var bound_kind: String = str(step.get("bound_kind", ""))
 	var clamped_side: String = str(step.get("clamped_side", ""))
-	var resolved_label: String = raw_lbl
+	var resolved_label: String = _resolve_breakdown_step_label(raw_lbl)
 	var line_text: String = ""
 
-	match op:
-		"=":
-			value_text = _format_compact_float(val)
-			line_text = "%s: %s" % [resolved_label, value_text]
-		"+":
-			var sign_ch: String = "+" if val >= 0.0 else "-"
-			value_text = sign_ch + _format_compact_float(absf(val))
-			line_text = "%s: %s → %s" % [resolved_label, value_text, after_text]
-		"x":
-			value_text = "×" + _format_compact_float(val)
-			if step.has("pct"):
-				var pct_val: float = float(step.get("pct", 0.0))
-				var pct_dec: int = 2 if (absf(pct_val) > 0.0 and absf(pct_val) < 0.05) else 1
-				pct_text = format_pct(pct_val, pct_dec, true)
-				line_text = "%s (%s): %s → %s" % [resolved_label, pct_text, value_text, after_text]
-			else:
+	if step_kind == "sealing_exhaustion":
+		var pen_pct: float = float(step.get("pct", val))
+		var seasons_left: int = int(step.get("seasons_left", 0))
+		pct_text = format_pct(pen_pct, 0, false)
+		value_text = pct_text
+		var loc: Object = _get_loc()
+		if loc != null and loc.call("has_key", "ui.talisman.sealing_exhaustion_step"):
+			line_text = str(loc.call("t", "ui.talisman.sealing_exhaustion_step", {
+				"pct": pct_text,
+				"seasons": format_int(seasons_left),
+			}))
+		else:
+			resolved_label = str(loc.call("t", "ui.talisman.sealing_exhaustion")) if (loc != null and loc.call("has_key", "ui.talisman.sealing_exhaustion")) else raw_lbl
+			line_text = "%s (%s, %d)" % [resolved_label, pct_text, seasons_left]
+	else:
+		match op:
+			"=", "base":
+				value_text = _format_compact_float(val)
+				line_text = "%s: %s" % [resolved_label, value_text]
+			"+", "add":
+				var sign_ch: String = "+" if val >= 0.0 else "-"
+				value_text = sign_ch + _format_compact_float(absf(val))
 				line_text = "%s: %s → %s" % [resolved_label, value_text, after_text]
-		"clamp":
-			if bound_kind.is_empty():
-				bound_kind = "range"
-			if resolved_label.is_empty() or resolved_label == "clamp":
-				resolved_label = _format_clamp_label(step, bound_kind)
-			value_text = after_text
-			line_text = "%s → %s" % [resolved_label, after_text]
-		_:
-			value_text = _format_compact_float(val)
-			line_text = "%s → %s" % [resolved_label, after_text]
+			"x", "mul":
+				value_text = "×" + _format_compact_float(val)
+				if step.has("pct"):
+					var pct_val: float = float(step.get("pct", 0.0))
+					var pct_dec: int = 2 if (absf(pct_val) > 0.0 and absf(pct_val) < 0.05) else 1
+					pct_text = format_pct(pct_val, pct_dec, true)
+					line_text = "%s (%s): %s → %s" % [resolved_label, pct_text, value_text, after_text]
+				else:
+					line_text = "%s: %s → %s" % [resolved_label, value_text, after_text]
+			"add_pct":
+				var p_dec: int = 2 if (absf(val) > 0.0 and absf(val) < 0.05) else 1
+				pct_text = format_pct(val, p_dec, true)
+				value_text = pct_text
+				if step.has("after"):
+					line_text = "%s (%s) → %s" % [resolved_label, pct_text, after_text]
+				else:
+					line_text = "%s: %s" % [resolved_label, pct_text]
+			"clamp":
+				if bound_kind.is_empty():
+					bound_kind = "range"
+				if resolved_label.is_empty() or resolved_label == "clamp":
+					resolved_label = _format_clamp_label(step, bound_kind)
+				value_text = after_text
+				line_text = "%s → %s" % [resolved_label, after_text]
+			_:
+				value_text = _format_compact_float(val)
+				line_text = "%s → %s" % [resolved_label, after_text]
 
 	var out: Dictionary = {
 		"op": op,
@@ -445,6 +478,89 @@ func format_breakdown_steps(bd: Dictionary) -> Array[Dictionary]:
 	return out
 
 
+## Formats one structured [code]Breakdown.to_dict().steps[/code] entry whose base/after values are
+## 0..1 probabilities (displayed as percentages and percentage points [code]pp[/code] via locale separators).
+func format_pct_breakdown_step(step: Dictionary) -> Dictionary:
+	var op: String = str(step.get("op", ""))
+	var raw_lbl: String = str(step.get("label", ""))
+	var val: float = float(step.get("value", 0.0))
+	var after: float = float(step.get("after", 0.0))
+	var after_text: String = format_pct(after * 100.0, 1, false)
+	var value_text: String = ""
+	var pct_text: String = ""
+	var bound_kind: String = str(step.get("bound_kind", ""))
+	var clamped_side: String = str(step.get("clamped_side", ""))
+	var resolved_label: String = _resolve_breakdown_step_label(raw_lbl)
+	var line_text: String = ""
+	var loc: Object = _get_loc()
+
+	match op:
+		"=", "base":
+			value_text = format_pct(val * 100.0, 1, false)
+			line_text = "%s: %s" % [resolved_label, value_text]
+		"+", "add":
+			var pp: float = val * 100.0
+			var sign_ch: String = "+" if pp >= 0.0 else "−"
+			value_text = "%s%s pp" % [sign_ch, format_decimal(absf(pp), 1)]
+			line_text = "%s: %s → %s" % [resolved_label, value_text, after_text]
+		"x", "mul":
+			value_text = "×" + format_decimal(val, 2)
+			if step.has("pct"):
+				var pct_val: float = float(step.get("pct", 0.0))
+				pct_text = format_pct(pct_val, 1, true)
+				line_text = "%s (%s): %s → %s" % [resolved_label, pct_text, value_text, after_text]
+			else:
+				line_text = "%s: %s → %s" % [resolved_label, value_text, after_text]
+		"clamp":
+			if bound_kind.is_empty():
+				bound_kind = "range"
+			if resolved_label.is_empty() or resolved_label == "clamp":
+				if step.has("lo") and step.has("hi"):
+					var lo_s: String = format_decimal(float(step["lo"]) * 100.0, 1)
+					var hi_s: String = format_decimal(float(step["hi"]) * 100.0, 1)
+					if loc != null and loc.call("has_key", "ui.char.breakthrough.clamped_range"):
+						resolved_label = str(loc.call("t", "ui.char.breakthrough.clamped_range", {"lo": lo_s, "hi": hi_s}))
+					else:
+						resolved_label = "Clamped [%s..%s%%]" % [lo_s, hi_s]
+				else:
+					if loc != null and loc.call("has_key", "ui.char.breakthrough.clamped"):
+						resolved_label = str(loc.call("t", "ui.char.breakthrough.clamped"))
+					else:
+						resolved_label = "Clamped"
+			value_text = after_text
+			line_text = "%s → %s" % [resolved_label, after_text]
+		_:
+			value_text = after_text
+			line_text = "%s → %s" % [resolved_label, after_text]
+
+	var out: Dictionary = {
+		"op": op,
+		"label": resolved_label,
+		"value_text": value_text,
+		"after_text": after_text,
+		"pct_text": pct_text,
+		"bound_kind": bound_kind,
+		"clamped_side": clamped_side,
+		"text": line_text,
+	}
+	if step.has("lo"):
+		out["lo_text"] = format_decimal(float(step["lo"]) * 100.0, 1)
+	if step.has("hi"):
+		out["hi_text"] = format_decimal(float(step["hi"]) * 100.0, 1)
+	return out
+
+
+## Formats every step of a probability [code]Breakdown.to_dict()[/code] payload as percentages / pp.
+func format_pct_breakdown_steps(bd: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var steps_v: Variant = bd.get("steps", [])
+	if steps_v is Array:
+		for raw_s in steps_v as Array:
+			if raw_s is Dictionary:
+				out.append(format_pct_breakdown_step(raw_s as Dictionary))
+	return out
+
+
 # --- Relocated GameData Display Helpers (ADR-0010 / ADR-0012 #1 OQ #4) -------
 
 ## Returns the localized display name of a modifier/talent stat key.
@@ -460,20 +576,26 @@ func stat_name(stat_id: String) -> String:
 		var term: Dictionary = _glossary_by_id[stat_id] as Dictionary
 		var g_val: String = str(term.get(eff_lower, ""))
 		if not g_val.is_empty():
-			return g_val
+			return _maybe_pseudo(g_val)
+	if loc != null:
+		var stat_doc: Variant = loc.call("load_overlay_document", "character_stat_labels")
+		if stat_doc is Dictionary and Dictionary((stat_doc as Dictionary).get("records", {})).has(stat_id):
+			var ov_name: String = str(loc.call("resolve_data", "character_stat_labels", stat_id, "name", {}, "en"))
+			if not ov_name.is_empty() and not ov_name.begins_with("[MISSING:"):
+				return ov_name
 	if _gd != null:
 		for raw_def in _gd.thien_phu_defs():
 			if raw_def is Dictionary and str((raw_def as Dictionary).get("id", "")) == stat_id:
 				var dname: Variant = (raw_def as Dictionary).get("name")
 				if dname != null and not str(dname).is_empty():
-					return str(dname)
+					return _maybe_pseudo(str(dname))
 		var labels: Variant = _gd.file("character_stat_labels").get("labels", {})
 		if labels is Dictionary and (labels as Dictionary).has(stat_id):
 			var rec: Variant = (labels as Dictionary)[stat_id]
 			if rec is Dictionary:
 				var lname: Variant = (rec as Dictionary).get("name")
 				if lname != null and not str(lname).is_empty():
-					return str(lname)
+					return _maybe_pseudo(str(lname))
 	return stat_id
 
 
@@ -545,13 +667,20 @@ func grade_name(value: float) -> String:
 	if _GRADE_NAMES_BY_LOCALE.has(eff_lower):
 		var names: Array = _GRADE_NAMES_BY_LOCALE[eff_lower] as Array
 		if band_idx < names.size():
-			return str(names[band_idx])
+			return _maybe_pseudo(str(names[band_idx]))
 	var raw_name: Variant = matched_band.get("name")
-	return str(raw_name) if raw_name != null else ""
+	return _maybe_pseudo(str(raw_name)) if raw_name != null else ""
 
 
 ## Returns the localized display name of a base element or variant root id.
 func element_name(element_id: String) -> String:
+	var raw: String = _element_name_raw(element_id)
+	if raw.is_empty() or raw == element_id:
+		return raw
+	return _maybe_pseudo(raw)
+
+
+func _element_name_raw(element_id: String) -> String:
 	if element_id.is_empty():
 		return ""
 	var loc: Object = _get_loc()
@@ -590,7 +719,7 @@ func element_name(element_id: String) -> String:
 ## enables [code]has_parenthetical_gloss[/code], and pure Hán-Việt ([code]"Hỏa"[/code]) / CJK
 ## ([code]"火"[/code]) in locales where [code]has_parenthetical_gloss == false[/code].
 func element_display(element_id: String, context: String = "tight_hud") -> String:
-	var base_name: String = element_name(element_id)
+	var base_name: String = _element_name_raw(element_id)
 	if base_name == element_id:
 		return element_id
 	var p: Dictionary = _profile()
@@ -599,11 +728,11 @@ func element_display(element_id: String, context: String = "tight_hud") -> Strin
 		if _glossary_by_id.has(element_id):
 			var rich_fmt: String = str((_glossary_by_id[element_id] as Dictionary).get("en_rich_format", ""))
 			if not rich_fmt.is_empty():
-				return rich_fmt
+				return _maybe_pseudo(rich_fmt)
 		var hv: String = _element_han_viet(element_id)
 		if not hv.is_empty() and hv != base_name:
-			return "%s (%s)" % [base_name, hv]
-	return base_name
+			return _maybe_pseudo("%s (%s)" % [base_name, hv])
+	return _maybe_pseudo(base_name)
 
 
 # --- Internal Helpers ---------------------------------------------------------
@@ -628,6 +757,31 @@ func _get_loc() -> Object:
 	if _loc_ref == null:
 		return null
 	return _loc_ref.get_ref()
+
+
+func _maybe_pseudo(s: String) -> String:
+	if _active_locale == _PSEUDO_LOCALE and not s.is_empty() and not s.begins_with("««"):
+		var loc: Object = _get_loc()
+		if loc != null:
+			return str(loc.call("pseudo_transform", s))
+	return s
+
+
+func _resolve_breakdown_step_label(raw_lbl: String) -> String:
+	if raw_lbl.is_empty() or raw_lbl.contains(" "):
+		return raw_lbl
+	var loc: Object = _get_loc()
+	if loc != null:
+		var t_key: String = "stat.%s.name" % raw_lbl
+		if loc.call("has_key", t_key):
+			return str(loc.call("t", t_key))
+		if raw_lbl == raw_lbl.to_lower():
+			var stat_doc: Variant = loc.call("load_overlay_document", "character_stat_labels")
+			if stat_doc is Dictionary and Dictionary((stat_doc as Dictionary).get("records", {})).has(raw_lbl):
+				var ov_name: String = str(loc.call("resolve_data", "character_stat_labels", raw_lbl, "name", {}, "en"))
+				if not ov_name.is_empty() and not ov_name.begins_with("[MISSING:"):
+					return ov_name
+	return raw_lbl
 
 
 func _element_han_viet(element_id: String) -> String:

@@ -5,6 +5,8 @@
 #include <godot_cpp/variant/char_string.hpp>
 
 #include <cstring>
+#include <limits>
+#include <mutex>
 #include <string>
 
 using namespace godot;
@@ -205,8 +207,12 @@ inline void compute_event_seed_hashes(const String &seed_s, const PackedStringAr
 // =================================================================================================
 
 bool NativeWorldGeo::bake(const Dictionary &desc) {
-	error = String();
 	wc::WorldGeoTopology next_topo;
+	auto fail = [&](const char *msg) -> bool {
+		std::unique_lock<std::shared_mutex> lk(geo_rw_mutex);
+		error = String::utf8(msg);
+		return false;
+	};
 
 	next_topo.n_provs = dict_get_i32(desc, "n_provs", 0);
 	next_topo.n_settled = dict_get_i32(desc, "n_settled", 0);
@@ -220,8 +226,7 @@ bool NativeWorldGeo::bake(const Dictionary &desc) {
 	// Validate dimensions before any allocation/assign using static_cast<size_t>.
 	if (next_topo.n_provs < 0 || next_topo.n_settled < 0 || next_topo.n_wild < 0 || next_topo.n_regs < 0 ||
 			next_topo.n_terrs < 0 || next_topo.n_goods < 0 || next_topo.n_cls < 0 || next_topo.n_res < 0) {
-		error = String::utf8("Negative dimension in NativeWorldGeo.bake");
-		return false;
+		return fail("Negative dimension in NativeWorldGeo.bake");
 	}
 
 	copy_from_packed(dict_get_i32_arr(desc, "gi_to_ci"), next_topo.gi_to_ci);
@@ -326,56 +331,47 @@ bool NativeWorldGeo::bake(const Dictionary &desc) {
 
 	// Structural bounds validation.
 	if (static_cast<int32_t>(next_topo.prov_is_settled.size()) != next_topo.n_provs) {
-		error = String::utf8("prov_is_settled size mismatch");
-		return false;
+		return fail("prov_is_settled size mismatch");
 	}
 	if (next_topo.n_goods > 0 && static_cast<int32_t>(next_topo.gi_to_ci.size()) != next_topo.n_goods) {
-		error = String::utf8("gi_to_ci size mismatch");
-		return false;
+		return fail("gi_to_ci size mismatch");
 	}
 	if (next_topo.n_cls > 0 && static_cast<int32_t>(next_topo.cls_kind.size()) != next_topo.n_cls) {
-		error = String::utf8("cls_kind size mismatch");
-		return false;
+		return fail("cls_kind size mismatch");
 	}
 	for (int32_t gi = 0; gi < static_cast<int32_t>(next_topo.gi_to_ci.size()); ++gi) {
 		int32_t ci = next_topo.gi_to_ci[static_cast<size_t>(gi)];
 		if (ci < 0 || ci >= next_topo.n_cls) {
-			error = String::utf8("gi_to_ci index out of bounds");
-			return false;
+			return fail("gi_to_ci index out of bounds");
 		}
 	}
 	if (static_cast<int32_t>(next_topo.set_pidx.size()) != next_topo.n_settled ||
 			static_cast<int32_t>(next_topo.set_ridx.size()) != next_topo.n_settled ||
 			static_cast<int32_t>(next_topo.set_base_slots.size()) != next_topo.n_settled ||
 			static_cast<int32_t>(next_topo.set_land_infra.size()) != next_topo.n_settled) {
-		error = String::utf8("settlement metadata size mismatch");
-		return false;
+		return fail("settlement metadata size mismatch");
 	}
 	for (int32_t si = 0; si < next_topo.n_settled; ++si) {
 		int32_t sp = next_topo.set_pidx[static_cast<size_t>(si)];
 		if (sp < 0 || sp >= next_topo.n_provs) {
-			error = String::utf8("set_pidx index out of bounds");
-			return false;
+			return fail("set_pidx index out of bounds");
 		}
 	}
 	if (static_cast<int32_t>(next_topo.wild_pidx.size()) != next_topo.n_wild ||
 			static_cast<int32_t>(next_topo.wild_ridx.size()) != next_topo.n_wild ||
 			static_cast<int32_t>(next_topo.wild_base_slots.size()) != next_topo.n_wild) {
-		error = String::utf8("wilderness metadata size mismatch");
-		return false;
+		return fail("wilderness metadata size mismatch");
 	}
 	for (int32_t wi = 0; wi < next_topo.n_wild; ++wi) {
 		int32_t wp = next_topo.wild_pidx[static_cast<size_t>(wi)];
 		if (wp < 0 || wp >= next_topo.n_provs) {
-			error = String::utf8("wild_pidx index out of bounds");
-			return false;
+			return fail("wild_pidx index out of bounds");
 		}
 	}
 	if (next_topo.n_wd_rows > 0) {
 		if (static_cast<int32_t>(next_topo.wd_offsets.size()) != next_topo.n_wd_rows + 1 ||
 				next_topo.wd_sidx.size() != next_topo.wd_share.size()) {
-			error = String::utf8("wd CSR size mismatch");
-			return false;
+			return fail("wd CSR size mismatch");
 		}
 		const int32_t wd_nnz = static_cast<int32_t>(next_topo.wd_sidx.size());
 		for (int32_t row = 0; row < next_topo.n_wd_rows; ++row) {
@@ -383,40 +379,34 @@ bool NativeWorldGeo::bake(const Dictionary &desc) {
 			int32_t t0 = next_topo.wd_offsets[static_cast<size_t>(row)];
 			int32_t t1 = next_topo.wd_offsets[static_cast<size_t>(row) + 1u];
 			if (wp < 0 || wp >= next_topo.n_provs || t0 < 0 || t1 < t0 || t1 > wd_nnz) {
-				error = String::utf8("wd CSR index out of bounds");
-				return false;
+				return fail("wd CSR index out of bounds");
 			}
 		}
 		for (int32_t ti = 0; ti < next_topo.wd_offsets[static_cast<size_t>(next_topo.n_wd_rows)]; ++ti) {
 			int32_t si_t = next_topo.wd_sidx[static_cast<size_t>(ti)];
 			if (si_t < 0 || si_t >= next_topo.n_settled) {
-				error = String::utf8("wd_sidx index out of bounds");
-				return false;
+				return fail("wd_sidx index out of bounds");
 			}
 		}
 	} else if (next_topo.wd_offsets.size() > 1 || next_topo.wd_sidx.size() != next_topo.wd_share.size()) {
-		error = String::utf8("wd CSR size mismatch");
-		return false;
+		return fail("wd CSR size mismatch");
 	}
 
 	auto validate_split_csr = [&](const std::vector<int32_t> &offsets, int32_t n_rows, size_t weights_sz, size_t gi_sz, size_t ranks_sz, const char *label) -> bool {
 		if (n_rows > 0) {
 			if (static_cast<int32_t>(offsets.size()) != n_rows + 1 || weights_sz != gi_sz || ranks_sz != gi_sz) {
-				error = String::utf8(label);
-				return false;
+				return fail(label);
 			}
 			const int32_t n_items = static_cast<int32_t>(gi_sz);
 			for (int32_t i = 0; i < n_rows; ++i) {
 				int32_t a = offsets[static_cast<size_t>(i)];
 				int32_t b = offsets[static_cast<size_t>(i) + 1u];
 				if (a < 0 || b < a || b > n_items) {
-					error = String::utf8(label);
-					return false;
+					return fail(label);
 				}
 			}
 		} else if (offsets.size() > 1 || weights_sz != gi_sz || ranks_sz != gi_sz) {
-			error = String::utf8(label);
-			return false;
+			return fail(label);
 		}
 		return true;
 	};
@@ -427,8 +417,7 @@ bool NativeWorldGeo::bake(const Dictionary &desc) {
 			static_cast<int32_t>(next_topo.loc_wsum.size()) != next_topo.n_local ||
 			static_cast<int32_t>(next_topo.loc_ore_gi.size()) != next_topo.n_local ||
 			static_cast<int32_t>(next_topo.loc_split_total.size()) != next_topo.n_local) {
-		error = String::utf8("local place metadata size mismatch");
-		return false;
+		return fail("local place metadata size mismatch");
 	}
 	if (!validate_split_csr(next_topo.loc_split_offsets, next_topo.n_local, next_topo.loc_split_weights.size(),
 			next_topo.loc_split_gi.size(), next_topo.loc_split_ranks.size(), "loc_split CSR mismatch")) {
@@ -440,8 +429,7 @@ bool NativeWorldGeo::bake(const Dictionary &desc) {
 			static_cast<int32_t>(next_topo.hs_reserve_max.size()) != next_topo.n_herb_sites ||
 			static_cast<int32_t>(next_topo.hs_settle_w.size()) != next_topo.n_herb_sites ||
 			static_cast<int32_t>(next_topo.hs_split_total.size()) != next_topo.n_herb_sites) {
-		error = String::utf8("herb site metadata size mismatch");
-		return false;
+		return fail("herb site metadata size mismatch");
 	}
 	if (!validate_split_csr(next_topo.hs_split_offsets, next_topo.n_herb_sites, next_topo.hs_split_weights.size(),
 			next_topo.hs_split_gi.size(), next_topo.hs_split_ranks.size(), "hs_split CSR mismatch")) {
@@ -464,19 +452,37 @@ bool NativeWorldGeo::bake(const Dictionary &desc) {
 			static_cast<int32_t>(next_topo.site_sres_gi.size()) != next_topo.n_sites ||
 			static_cast<int32_t>(next_topo.site_sres_idx.size()) != next_topo.n_sites ||
 			static_cast<int32_t>(next_topo.site_split_group.size()) != next_topo.n_sites) {
-		error = String::utf8("site metadata size mismatch");
-		return false;
+		return fail("site metadata size mismatch");
 	}
-	topo = std::move(next_topo);
-	has_cached_own = false;
+	next_topo.baked = true;
+	{
+		std::unique_lock<std::shared_mutex> lk(geo_rw_mutex);
+		topo = std::move(next_topo);
+		has_cached_own = false;
+		error = String();
+	}
 	return true;
 }
 
-void NativeWorldGeo::set_event_seed(const String &seed_s, const PackedStringArray &prov_ids) {
-	if (prov_ids.size() != topo.n_provs) {
-		return;
+bool NativeWorldGeo::set_event_seed(const String &seed_s, const PackedStringArray &prov_ids) {
+	std::unique_lock<std::shared_mutex> lk(geo_rw_mutex);
+	if (!topo.baked || prov_ids.size() != topo.n_provs) {
+		error = String::utf8("set_event_seed mismatch: topology unbaked or prov_ids size != n_provs");
+		return false;
 	}
+	error = String();
 	compute_event_seed_hashes(seed_s, prov_ids, topo.prov_hash_prefix);
+	return true;
+}
+
+String NativeWorldGeo::get_error() const {
+	std::shared_lock<std::shared_mutex> lk(geo_rw_mutex);
+	return error;
+}
+
+int32_t NativeWorldGeo::get_province_count() const {
+	std::shared_lock<std::shared_mutex> lk(geo_rw_mutex);
+	return topo.n_provs;
 }
 
 PackedInt32Array NativeWorldGeo::roll_province_events(
@@ -490,6 +496,10 @@ PackedInt32Array NativeWorldGeo::roll_province_events(
 	if (n_ev <= 0 || ev_offsets.size() != n_ev + 1 || ev_wild_mask.size() != n_ev) {
 		return PackedInt32Array();
 	}
+	std::shared_lock<std::shared_mutex> lk(geo_rw_mutex);
+	wc::AtomicFlagGuard guard(ev_busy);
+	std::vector<int32_t> local_hits;
+	std::vector<int32_t> &hits_buf = guard.acquired ? ev_hits_buf : local_hits;
 	wc::solve_roll_province_events(
 			topo,
 			abs_s,
@@ -501,11 +511,12 @@ PackedInt32Array NativeWorldGeo::roll_province_events(
 			ev_chances.ptr(),
 			ev_wild_mask.ptr(),
 			n_ev,
-			ev_hits_buf);
-	return to_packed_i32(ev_hits_buf);
+			hits_buf);
+	return to_packed_i32(hits_buf);
 }
 
 Dictionary NativeWorldGeo::step_map_production(const Dictionary &params) {
+	std::unique_lock<std::shared_mutex> lk(geo_rw_mutex);
 	PackedFloat64Array reg_pi_herb = dict_get_f64(params, "reg_pi_herb");
 	PackedFloat64Array reg_pi_ore = dict_get_f64(params, "reg_pi_ore");
 	PackedFloat64Array reg_pi_beast = dict_get_f64(params, "reg_pi_beast");
@@ -578,6 +589,7 @@ Dictionary NativeWorldGeo::step_map_production(const Dictionary &params) {
 }
 
 Dictionary NativeWorldGeo::step_provinces(const Dictionary &params) {
+	std::unique_lock<std::shared_mutex> lk(geo_rw_mutex);
 	PackedFloat64Array own_flat_in = dict_get_f64(params, "own_flat");
 	PackedInt32Array own_nz_off_in = dict_get_i32_arr(params, "own_nz_offsets");
 	PackedInt32Array own_nz_gi_in = dict_get_i32_arr(params, "own_nz_gi");
@@ -728,18 +740,83 @@ Dictionary WorldSimCore::step_money_npcs(const Dictionary &params) {
 	PackedFloat64Array m_comm_paid = dict_get_f64(params, "m_comm_paid");
 	PackedInt64Array m_fill_n = dict_get_i64_arr(params, "m_fill_n");
 
+	int32_t n_realms = dict_get_i32(params, "n_realms", stip_cash.size() > 0 ? static_cast<int32_t>(stip_cash.size()) : 5);
+	if (n_realms < 1) {
+		return Dictionary();
+	}
 	int32_t n_npc = static_cast<int32_t>(purses.size());
 	int32_t n_sects = dict_get_i32(params, "n_sects", static_cast<int32_t>(insolvent_left.size()));
-	int32_t n_regs = dict_get_i32(params, "n_regs", static_cast<int32_t>(r5_mi.size() / 5));
+	int32_t n_regs = dict_get_i32(params, "n_regs", static_cast<int32_t>(r5_mi.size() / n_realms));
 	int32_t n_markets = dict_get_i32(params, "n_markets", static_cast<int32_t>(m_comm_left.size()));
-	int32_t n_r5 = n_regs * 5;
+
+	int64_t n_r5_64 = static_cast<int64_t>(n_regs) * n_realms;
+	int64_t n_s5_p1_64 = static_cast<int64_t>(n_sects) * n_realms + 1;
+	int64_t n_m5_64 = static_cast<int64_t>(n_markets) * n_realms;
 
 	if (n_npc < 0 || n_sects < 0 || n_regs < 0 || n_markets < 0 ||
+			n_r5_64 > std::numeric_limits<int32_t>::max() ||
+			n_s5_p1_64 > std::numeric_limits<int32_t>::max() ||
+			n_m5_64 > std::numeric_limits<int32_t>::max() ||
 			soa_rl.size() < n_npc || soa_sect.size() < n_npc || soa_s5.size() < n_npc || soa_r5.size() < n_npc ||
-			sect_pay_1.size() < n_sects * 5 + 1 || stip_cash.size() < 5 ||
-			r5_mi.size() < n_r5 || r5_fidx.size() < n_r5 || r5_cost.size() < n_r5 || r5_comm.size() < n_r5 ||
-			r5_res.size() < n_r5 || r5_cap.size() < n_r5 || r5_inv_spt.size() < n_r5 || r5_sspend.size() < n_r5) {
+			(alive_mask.size() > 0 && alive_mask.size() < n_npc) ||
+			sect_pay_1.size() < n_s5_p1_64 || stip_cash.size() < n_realms ||
+			(insolvent_left.size() > 0 && insolvent_left.size() < n_sects) ||
+			r5_mi.size() < n_r5_64 || r5_fidx.size() < n_r5_64 || r5_cost.size() < n_r5_64 || r5_comm.size() < n_r5_64 ||
+			r5_res.size() < n_r5_64 || r5_cap.size() < n_r5_64 || r5_inv_spt.size() < n_r5_64 || r5_sspend.size() < n_r5_64 ||
+			(m_comm_left.size() > 0 && m_comm_left.size() < n_markets) ||
+			(m_comm_paid.size() > 0 && m_comm_paid.size() < n_markets) ||
+			(m_fill_n.size() > 0 && m_fill_n.size() < n_m5_64)) {
 		return Dictionary();
+	}
+
+	const int32_t n_r5 = static_cast<int32_t>(n_r5_64);
+	const int32_t n_m5 = static_cast<int32_t>(n_m5_64);
+	const int32_t sp1_len = static_cast<int32_t>(sect_pay_1.size());
+	const int32_t stip_len = static_cast<int32_t>(stip_cash.size());
+
+	if (n_r5 > 0) {
+		const int32_t *r5_mi_p = r5_mi.ptr();
+		const int32_t *r5_fidx_p = r5_fidx.ptr();
+		for (int32_t idx5 = 0; idx5 < n_r5; ++idx5) {
+			int32_t mi = r5_mi_p[idx5];
+			if (mi >= n_markets) {
+				return Dictionary();
+			}
+			if (mi >= 0) {
+				int32_t fidx = r5_fidx_p[idx5];
+				if (fidx < 0 || fidx >= n_m5) {
+					return Dictionary();
+				}
+			}
+		}
+	}
+
+	if (n_npc > 0) {
+		const uint8_t *alive_p = ptr_or_null(alive_mask, n_npc);
+		const int32_t *rl_p = soa_rl.ptr();
+		const int32_t *sect_p = soa_sect.ptr();
+		const int32_t *s5_p = soa_s5.ptr();
+		const double *sp1_p = sect_pay_1.ptr();
+		for (int32_t i = 0; i < n_npc; ++i) {
+			if (alive_p != nullptr && alive_p[i] == 0u) {
+				continue;
+			}
+			int32_t rl = rl_p[i];
+			if (rl < 0 || rl >= stip_len) {
+				return Dictionary();
+			}
+			int32_t s5 = s5_p[i];
+			if (s5 < 0 || s5 >= sp1_len) {
+				return Dictionary();
+			}
+			int32_t si = sect_p[i];
+			if (si < -1 || si >= n_sects) {
+				return Dictionary();
+			}
+			if (sp1_p[s5] < 0.0 && si < 0) {
+				return Dictionary();
+			}
+		}
 	}
 
 	wc::MoneyNpcInputs in;
@@ -747,6 +824,7 @@ Dictionary WorldSimCore::step_money_npcs(const Dictionary &params) {
 	in.n_sects = n_sects;
 	in.n_regs = n_regs;
 	in.n_markets = n_markets;
+	in.n_realms = n_realms;
 	in.purses = ptr_or_null(purses, n_npc);
 	in.alive_mask = ptr_or_null(alive_mask, n_npc);
 	in.soa_rl = ptr_or_null(soa_rl, n_npc);
@@ -756,6 +834,8 @@ Dictionary WorldSimCore::step_money_npcs(const Dictionary &params) {
 	in.sect_pay_1 = sect_pay_1.ptr();
 	in.stip_cash = stip_cash.ptr();
 	in.insolvent_left = ptr_or_null(insolvent_left, n_sects);
+	in.sect_pay_1_len = sp1_len;
+	in.stip_cash_len = stip_len;
 	in.r5_mi = ptr_or_null(r5_mi, n_r5);
 	in.r5_fidx = ptr_or_null(r5_fidx, n_r5);
 	in.r5_cost = ptr_or_null(r5_cost, n_r5);
@@ -766,34 +846,37 @@ Dictionary WorldSimCore::step_money_npcs(const Dictionary &params) {
 	in.r5_sspend = ptr_or_null(r5_sspend, n_r5);
 	in.m_comm_left_init = ptr_or_null(m_comm_left, n_markets);
 	in.m_comm_paid_init = ptr_or_null(m_comm_paid, n_markets);
-	in.m_fill_n_init = ptr_or_null(m_fill_n, n_markets * 5);
+	in.m_fill_n_init = ptr_or_null(m_fill_n, n_m5);
 	in.prov_max = dict_get_double(params, "prov_max", 0.0);
 	in.s_spend_global = dict_get_double(params, "s_spend", 0.0);
 	in.m_comm_abundant = dict_get_bool(params, "m_comm_abundant", true);
 	in.safe_fast_math = dict_get_bool(params, "safe_fast_math", true);
 	in.compute_prov_sb = dict_get_bool(params, "compute_prov_sb", false);
 
-	wc::solve_money_npcs(in, money_out);
+	wc::AtomicFlagGuard guard(money_busy);
+	wc::MoneyNpcOutputs local_out;
+	wc::MoneyNpcOutputs &out = guard.acquired ? money_out : local_out;
+	wc::solve_money_npcs(in, out);
 
 	Dictionary res;
-	res["purses"] = to_packed_f64(money_out.purses);
-	res["soa_mult"] = to_packed_f64(money_out.soa_mult);
+	res["purses"] = to_packed_f64(out.purses);
+	res["soa_mult"] = to_packed_f64(out.soa_mult);
 	if (in.compute_prov_sb) {
-		res["soa_prov"] = to_packed_f64(money_out.soa_prov);
-		res["soa_stone_boost"] = to_packed_f64(money_out.soa_stone_boost);
+		res["soa_prov"] = to_packed_f64(out.soa_prov);
+		res["soa_stone_boost"] = to_packed_f64(out.soa_stone_boost);
 	}
-	res["m_turnover"] = to_packed_f64(money_out.m_turnover);
-	res["m_burned"] = to_packed_f64(money_out.m_burned);
-	res["m_fill_sum"] = to_packed_f64(money_out.m_fill_sum);
-	res["m_fill_n"] = to_packed_i64(money_out.m_fill_n);
-	res["m_comm_left"] = to_packed_f64(money_out.m_comm_left);
-	res["m_comm_paid"] = to_packed_f64(money_out.m_comm_paid);
-	res["tot_basket"] = money_out.tot_basket;
-	res["tot_burned"] = money_out.tot_burned;
-	res["tot_comm"] = money_out.tot_comm;
-	res["insolvent_left"] = to_packed_f64(money_out.insolvent_left);
-	res["insolvent_paid"] = to_packed_f64(money_out.insolvent_paid);
-	res["insolvent_npc_indices"] = to_packed_i32(money_out.insolvent_npc_idx);
+	res["m_turnover"] = to_packed_f64(out.m_turnover);
+	res["m_burned"] = to_packed_f64(out.m_burned);
+	res["m_fill_sum"] = to_packed_f64(out.m_fill_sum);
+	res["m_fill_n"] = to_packed_i64(out.m_fill_n);
+	res["m_comm_left"] = to_packed_f64(out.m_comm_left);
+	res["m_comm_paid"] = to_packed_f64(out.m_comm_paid);
+	res["tot_basket"] = out.tot_basket;
+	res["tot_burned"] = out.tot_burned;
+	res["tot_comm"] = out.tot_comm;
+	res["insolvent_left"] = to_packed_f64(out.insolvent_left);
+	res["insolvent_paid"] = to_packed_f64(out.insolvent_paid);
+	res["insolvent_npc_indices"] = to_packed_i32(out.insolvent_npc_idx);
 	return res;
 }
 
@@ -804,6 +887,9 @@ Dictionary WorldSimCore::apply_mission_payouts_and_sum(
 		const PackedFloat64Array &miss_pay_s5,
 		const PackedByteArray &alive_mask) {
 	int32_t n_npc = static_cast<int32_t>(purses.size());
+	wc::AtomicFlagGuard guard(miss_busy);
+	wc::MissionPayoutResult local_out;
+	wc::MissionPayoutResult &out = guard.acquired ? miss_out : local_out;
 	wc::solve_mission_payouts_and_sum(
 			ptr_or_null(purses, n_npc),
 			ptr_or_null(old_purses, n_npc),
@@ -812,12 +898,12 @@ Dictionary WorldSimCore::apply_mission_payouts_and_sum(
 			ptr_or_null(miss_pay_s5),
 			static_cast<int32_t>(miss_pay_s5.size()),
 			ptr_or_null(alive_mask, n_npc),
-			miss_out);
+			out);
 	Dictionary res;
-	res["purses"] = to_packed_f64(miss_out.purses);
-	res["changed_indices"] = to_packed_i32(miss_out.changed_indices);
-	res["living_purse_sum"] = miss_out.living_purse_sum;
-	res["total_mission_paid"] = miss_out.total_mission_paid;
+	res["purses"] = to_packed_f64(out.purses);
+	res["changed_indices"] = to_packed_i32(out.changed_indices);
+	res["living_purse_sum"] = out.living_purse_sum;
+	res["total_mission_paid"] = out.total_mission_paid;
 	return res;
 }
 
@@ -843,6 +929,9 @@ Dictionary WorldSimCore::step_trade_compose(
 		double dust,
 		bool need_ex) {
 	int32_t n = static_cast<int32_t>(uval_in.size());
+	wc::AtomicFlagGuard guard(compose_busy);
+	wc::ComposeOutput local_out;
+	wc::ComposeOutput &out = guard.acquired ? compose_out : local_out;
 	wc::solve_trade_compose(
 			n,
 			ptr_or_null(pool_in, n),
@@ -855,12 +944,12 @@ Dictionary WorldSimCore::step_trade_compose(
 			exports,
 			dust,
 			need_ex,
-			compose_out);
+			out);
 	Dictionary res;
-	res["pool"] = to_packed_f64(compose_out.pool_out);
-	res["ex"] = to_packed_f64(compose_out.ex_out);
-	res["shelved"] = compose_out.shelved;
-	res["total"] = compose_out.total;
+	res["pool"] = to_packed_f64(out.pool_out);
+	res["ex"] = to_packed_f64(out.ex_out);
+	res["shelved"] = out.shelved;
+	res["total"] = out.total;
 	return res;
 }
 
@@ -1174,33 +1263,36 @@ Dictionary WorldSimCore::step_economy_markets(const Dictionary &params) {
 		in.mcc_pl_sell = ptr_or_null(mcc_pl_sell, mcc_sz);
 	}
 
-	wc::solve_economy_markets(in, econ_out);
+	wc::AtomicFlagGuard guard(econ_busy);
+	wc::EconomyMarketOutputs local_out;
+	wc::EconomyMarketOutputs &out = guard.acquired ? econ_out : local_out;
+	wc::solve_economy_markets(in, out);
 
 	Dictionary res;
-	res["mc_p_new"] = to_packed_f64(econ_out.mc_p_new);
-	res["mc_cover_new"] = to_packed_f64(econ_out.mc_cover_new);
-	res["mc_s_new"] = to_packed_f64(econ_out.mc_s_new);
-	res["mc_d_new"] = to_packed_f64(econ_out.mc_d_new);
-	res["mc_stock_new"] = to_packed_f64(econ_out.mc_stock_new);
-	res["mc_stock_sh_new"] = to_packed_f64(econ_out.mc_stock_sh_new);
-	res["mc_short_new"] = to_packed_f64(econ_out.mc_short_new);
-	res["mg_pool_new"] = to_packed_f64(econ_out.mg_pool_new);
-	res["reg_p_loc_rc"] = to_packed_f64(econ_out.reg_p_loc_rc);
-	res["reg_p_loc_rk"] = to_packed_f64(econ_out.reg_p_loc_rk);
-	res["reg_d_r_rc"] = to_packed_f64(econ_out.reg_d_r_rc);
-	res["reg_trade_buy_out"] = to_packed_f64(econ_out.reg_trade_buy_out);
-	res["reg_trade_sell_out"] = to_packed_f64(econ_out.reg_trade_sell_out);
-	res["world_shares_new"] = to_packed_f64(econ_out.world_shares_new);
+	res["mc_p_new"] = to_packed_f64(out.mc_p_new);
+	res["mc_cover_new"] = to_packed_f64(out.mc_cover_new);
+	res["mc_s_new"] = to_packed_f64(out.mc_s_new);
+	res["mc_d_new"] = to_packed_f64(out.mc_d_new);
+	res["mc_stock_new"] = to_packed_f64(out.mc_stock_new);
+	res["mc_stock_sh_new"] = to_packed_f64(out.mc_stock_sh_new);
+	res["mc_short_new"] = to_packed_f64(out.mc_short_new);
+	res["mg_pool_new"] = to_packed_f64(out.mg_pool_new);
+	res["reg_p_loc_rc"] = to_packed_f64(out.reg_p_loc_rc);
+	res["reg_p_loc_rk"] = to_packed_f64(out.reg_p_loc_rk);
+	res["reg_d_r_rc"] = to_packed_f64(out.reg_d_r_rc);
+	res["reg_trade_buy_out"] = to_packed_f64(out.reg_trade_buy_out);
+	res["reg_trade_sell_out"] = to_packed_f64(out.reg_trade_sell_out);
+	res["world_shares_new"] = to_packed_f64(out.world_shares_new);
 	if (in.n_craft_classes > 0) {
-		res["mcc_p_new"] = to_packed_f64(econ_out.mcc_p_new);
-		res["mcc_cover_new"] = to_packed_f64(econ_out.mcc_cover_new);
-		res["mcc_s_new"] = to_packed_f64(econ_out.mcc_s_new);
-		res["mcc_d_new"] = to_packed_f64(econ_out.mcc_d_new);
-		res["mcc_stock_new"] = to_packed_f64(econ_out.mcc_stock_new);
-		res["mcc_plan_new"] = to_packed_f64(econ_out.mcc_plan_new);
-		res["mcc_plan_ref_new"] = to_packed_f64(econ_out.mcc_plan_ref_new);
-		res["mcc_fill_new"] = to_packed_f64(econ_out.mcc_fill_new);
-		res["mck_p_kind"] = to_packed_f64(econ_out.mck_p_kind);
+		res["mcc_p_new"] = to_packed_f64(out.mcc_p_new);
+		res["mcc_cover_new"] = to_packed_f64(out.mcc_cover_new);
+		res["mcc_s_new"] = to_packed_f64(out.mcc_s_new);
+		res["mcc_d_new"] = to_packed_f64(out.mcc_d_new);
+		res["mcc_stock_new"] = to_packed_f64(out.mcc_stock_new);
+		res["mcc_plan_new"] = to_packed_f64(out.mcc_plan_new);
+		res["mcc_plan_ref_new"] = to_packed_f64(out.mcc_plan_ref_new);
+		res["mcc_fill_new"] = to_packed_f64(out.mcc_fill_new);
+		res["mck_p_kind"] = to_packed_f64(out.mck_p_kind);
 	}
 	return res;
 }
@@ -1208,7 +1300,7 @@ Dictionary WorldSimCore::step_economy_markets(const Dictionary &params) {
 Dictionary WorldSimCore::step_sect_attitudes(const Dictionary &params) {
 	int32_t n = dict_get_i32(params, "n", 0);
 	int32_t g_n = dict_get_i32(params, "g_n", 0);
-	if (n <= 0) {
+	if (n <= 0 || g_n < 0) {
 		return Dictionary();
 	}
 	int64_t nn = static_cast<int64_t>(n) * n;
@@ -1238,6 +1330,14 @@ Dictionary WorldSimCore::step_sect_attitudes(const Dictionary &params) {
 			bp_vals.size() < n || pact_lines.size() < n || att_mat.size() < nn || rel_mat.size() < nn ||
 			(g_n > 0 && (borders_mat.size() < gg || fr_mat.size() < gg))) {
 		return Dictionary();
+	}
+	{
+		const int32_t *gg_p = great_gidx.ptr();
+		for (int32_t i = 0; i < n; ++i) {
+			if (gg_p[i] >= g_n) {
+				return Dictionary();
+			}
+		}
 	}
 
 	wc::SectAttitudesInputs in;
@@ -1272,20 +1372,23 @@ Dictionary WorldSimCore::step_sect_attitudes(const Dictionary &params) {
 	in.grudge_fade = dict_get_double(params, "grudge_fade", 0.0);
 	in.is_spring = dict_get_bool(params, "is_spring", false);
 
-	wc::solve_sect_attitudes(in, sect_out);
+	wc::AtomicFlagGuard guard_sect(sect_busy);
+	wc::SectAttitudesOutputs local_sect;
+	wc::SectAttitudesOutputs &sout = guard_sect.acquired ? sect_out : local_sect;
+	wc::solve_sect_attitudes(in, sout);
 
 	Dictionary res;
-	res["att_mat"] = to_packed_f64(sect_out.att_mat_out);
-	res["att_changed_i"] = to_packed_i32(sect_out.att_changed_i);
-	res["att_changed_j"] = to_packed_i32(sect_out.att_changed_j);
-	res["att_changed_val"] = to_packed_f64(sect_out.att_changed_val);
-	res["trans_i"] = to_packed_i32(sect_out.trans_i);
-	res["trans_j"] = to_packed_i32(sect_out.trans_j);
-	res["trans_new_rel"] = to_packed_u8(sect_out.trans_new_rel);
-	res["trans_news_kind"] = to_packed_u8(sect_out.trans_news_kind);
-	res["truce_i"] = to_packed_i32(sect_out.truce_i);
-	res["truce_j"] = to_packed_i32(sect_out.truce_j);
-	res["truce_left"] = to_packed_i32(sect_out.truce_left);
+	res["att_mat"] = to_packed_f64(sout.att_mat_out);
+	res["att_changed_i"] = to_packed_i32(sout.att_changed_i);
+	res["att_changed_j"] = to_packed_i32(sout.att_changed_j);
+	res["att_changed_val"] = to_packed_f64(sout.att_changed_val);
+	res["trans_i"] = to_packed_i32(sout.trans_i);
+	res["trans_j"] = to_packed_i32(sout.trans_j);
+	res["trans_new_rel"] = to_packed_u8(sout.trans_new_rel);
+	res["trans_news_kind"] = to_packed_u8(sout.trans_news_kind);
+	res["truce_i"] = to_packed_i32(sout.truce_i);
+	res["truce_j"] = to_packed_i32(sout.truce_j);
+	res["truce_left"] = to_packed_i32(sout.truce_left);
 	return res;
 }
 
@@ -1340,16 +1443,19 @@ Dictionary WorldSimCore::step_cave_abode(const Dictionary &params) {
 	in.tho_cut_k = dict_get_double(params, "tho_cut_k", 0.004);
 	in.has_money = dict_get_bool(params, "has_money", true);
 
-	wc::solve_cave_abode(in, abode_out);
+	wc::AtomicFlagGuard guard_abode(abode_busy);
+	wc::CaveAbodeOutputs local_abode;
+	wc::CaveAbodeOutputs &out = guard_abode.acquired ? abode_out : local_abode;
+	wc::solve_cave_abode(in, out);
 
 	Dictionary res;
-	res["purses"] = to_packed_f64(abode_out.purses);
-	res["grades"] = to_packed_i32(abode_out.grades);
-	res["unpaid"] = to_packed_i32(abode_out.unpaid);
-	res["changed_indices"] = to_packed_i32(abode_out.changed_indices);
-	res["tracked_indices"] = to_packed_i32(abode_out.tracked_indices);
-	res["total"] = abode_out.total;
-	res["booked_total"] = abode_out.booked_total;
+	res["purses"] = to_packed_f64(out.purses);
+	res["grades"] = to_packed_i32(out.grades);
+	res["unpaid"] = to_packed_i32(out.unpaid);
+	res["changed_indices"] = to_packed_i32(out.changed_indices);
+	res["tracked_indices"] = to_packed_i32(out.tracked_indices);
+	res["total"] = out.total;
+	res["booked_total"] = out.booked_total;
 	return res;
 }
 
@@ -1497,51 +1603,54 @@ Dictionary WorldSimCore::step_s2_people_batch(const Dictionary &params) {
 		}
 	}
 
-	wc::solve_s2_people_batch(in, s2_out);
+	wc::AtomicFlagGuard guard_s2(s2_busy);
+	wc::S2PeopleOutputs local_s2;
+	wc::S2PeopleOutputs &out = guard_s2.acquired ? s2_out : local_s2;
+	wc::solve_s2_people_batch(in, out);
 
 	if (rng_obj != nullptr) {
-		rng_obj->set_state(s2_out.out_rng_state);
+		rng_obj->set_state(out.out_rng_state);
 	}
 
 	Dictionary res;
-	res["age"] = to_packed_f64(s2_out.age);
-	res["flags"] = to_packed_u8(s2_out.flags);
-	res["realm"] = to_packed_i32(s2_out.realm);
-	res["stage"] = to_packed_i32(s2_out.stage);
-	res["bt_fate_realm"] = to_packed_i32(s2_out.bt_fate_realm);
-	res["bt_fate_ok"] = to_packed_u8(s2_out.bt_fate_ok);
+	res["age"] = to_packed_f64(out.age);
+	res["flags"] = to_packed_u8(out.flags);
+	res["realm"] = to_packed_i32(out.realm);
+	res["stage"] = to_packed_i32(out.stage);
+	res["bt_fate_realm"] = to_packed_i32(out.bt_fate_realm);
+	res["bt_fate_ok"] = to_packed_u8(out.bt_fate_ok);
 
-	res["fade_slots"] = to_packed_i32(s2_out.fade_slots);
-	res["death_slots"] = to_packed_i32(s2_out.death_slots);
-	res["waning_slots"] = to_packed_i32(s2_out.waning_slots);
-	res["waning_new_bit"] = to_packed_u8(s2_out.waning_new_bit);
-	res["waning_lifespan"] = to_packed_f64(s2_out.waning_lifespan);
-	res["beast_orphan_slots"] = to_packed_i32(s2_out.beast_orphan_slots);
-	res["new_bt_fate_slots"] = to_packed_i32(s2_out.new_bt_fate_slots);
-	res["new_bt_fate_realm"] = to_packed_i32(s2_out.new_bt_fate_realm);
-	res["new_bt_fate_ok"] = to_packed_u8(s2_out.new_bt_fate_ok);
-	res["new_bt_fate_authored"] = to_packed_u8(s2_out.new_bt_fate_authored);
-	res["stage_up_slots"] = to_packed_i32(s2_out.stage_up_slots);
-	res["breakthrough_slots"] = to_packed_i32(s2_out.breakthrough_slots);
+	res["fade_slots"] = to_packed_i32(out.fade_slots);
+	res["death_slots"] = to_packed_i32(out.death_slots);
+	res["waning_slots"] = to_packed_i32(out.waning_slots);
+	res["waning_new_bit"] = to_packed_u8(out.waning_new_bit);
+	res["waning_lifespan"] = to_packed_f64(out.waning_lifespan);
+	res["beast_orphan_slots"] = to_packed_i32(out.beast_orphan_slots);
+	res["new_bt_fate_slots"] = to_packed_i32(out.new_bt_fate_slots);
+	res["new_bt_fate_realm"] = to_packed_i32(out.new_bt_fate_realm);
+	res["new_bt_fate_ok"] = to_packed_u8(out.new_bt_fate_ok);
+	res["new_bt_fate_authored"] = to_packed_u8(out.new_bt_fate_authored);
+	res["stage_up_slots"] = to_packed_i32(out.stage_up_slots);
+	res["breakthrough_slots"] = to_packed_i32(out.breakthrough_slots);
 
-	res["soa_slot"] = to_packed_i32(s2_out.soa_slot);
-	res["soa_rl"] = to_packed_i32(s2_out.soa_rl);
-	res["soa_sect"] = to_packed_i32(s2_out.soa_sect);
-	res["soa_reg"] = to_packed_i32(s2_out.soa_reg);
-	res["soa_s5"] = to_packed_i32(s2_out.soa_s5);
-	res["soa_r5"] = to_packed_i32(s2_out.soa_r5);
-	res["loose_slots"] = to_packed_i32(s2_out.loose_slots);
-	res["beast_slots"] = to_packed_i32(s2_out.beast_slots);
-	res["fam_eligible_slots"] = to_packed_i32(s2_out.fam_eligible_slots);
-	res["fam_child_slots"] = to_packed_i32(s2_out.fam_child_slots);
-	res["fam_parent_slots"] = to_packed_i32(s2_out.fam_parent_slots);
-	res["reg_heads_flat"] = to_packed_i32(s2_out.reg_heads_flat);
-	res["reg_np_heads_flat"] = to_packed_i32(s2_out.reg_np_heads_flat);
-	res["reg_pop_flat"] = to_packed_i32(s2_out.reg_pop_flat);
-	res["sect_heads_flat"] = to_packed_i32(s2_out.sect_heads_flat);
-	res["cultivators"] = s2_out.cultivators;
-	res["out_rng_state"] = static_cast<int64_t>(s2_out.out_rng_state);
-	res["resume_idx"] = s2_out.resume_idx;
+	res["soa_slot"] = to_packed_i32(out.soa_slot);
+	res["soa_rl"] = to_packed_i32(out.soa_rl);
+	res["soa_sect"] = to_packed_i32(out.soa_sect);
+	res["soa_reg"] = to_packed_i32(out.soa_reg);
+	res["soa_s5"] = to_packed_i32(out.soa_s5);
+	res["soa_r5"] = to_packed_i32(out.soa_r5);
+	res["loose_slots"] = to_packed_i32(out.loose_slots);
+	res["beast_slots"] = to_packed_i32(out.beast_slots);
+	res["fam_eligible_slots"] = to_packed_i32(out.fam_eligible_slots);
+	res["fam_child_slots"] = to_packed_i32(out.fam_child_slots);
+	res["fam_parent_slots"] = to_packed_i32(out.fam_parent_slots);
+	res["reg_heads_flat"] = to_packed_i32(out.reg_heads_flat);
+	res["reg_np_heads_flat"] = to_packed_i32(out.reg_np_heads_flat);
+	res["reg_pop_flat"] = to_packed_i32(out.reg_pop_flat);
+	res["sect_heads_flat"] = to_packed_i32(out.sect_heads_flat);
+	res["cultivators"] = out.cultivators;
+	res["out_rng_state"] = static_cast<int64_t>(out.out_rng_state);
+	res["resume_idx"] = out.resume_idx;
 	return res;
 }
 
@@ -1585,12 +1694,15 @@ Dictionary WorldSimCore::recompute_talent_place(const Dictionary &params) {
 	in.m_lo = dict_get_double(params, "m_lo", 0.5);
 	in.m_hi = dict_get_double(params, "m_hi", 2.0);
 
-	wc::solve_recompute_talent_place(in, tp_out);
+	wc::AtomicFlagGuard guard_tp(tp_busy);
+	wc::TalentPlaceOutputs local_tp;
+	wc::TalentPlaceOutputs &out = guard_tp.acquired ? tp_out : local_tp;
+	wc::solve_recompute_talent_place(in, out);
 
 	Dictionary res;
-	res["mean_raw"] = tp_out.mean_raw;
-	res["mean_s"] = tp_out.mean_s;
-	res["n"] = tp_out.n;
+	res["mean_raw"] = out.mean_raw;
+	res["mean_s"] = out.mean_s;
+	res["n"] = out.n;
 	return res;
 }
 
@@ -1617,8 +1729,12 @@ void WorldSimCore::_bind_methods() {
 // =================================================================================================
 
 bool NativeDaoDoTree::bake(const Dictionary &desc) {
-	error = String();
-	tree = wc::DaoDoTreeData();
+	wc::DaoDoTreeData next_tree;
+	auto fail = [&](const char *msg) -> bool {
+		std::unique_lock<std::shared_mutex> lk(tree_rw_mutex);
+		error = String::utf8(msg);
+		return false;
+	};
 
 	PackedInt32Array idx_to_id = dict_get_i32_arr(desc, "idx_to_id");
 	PackedInt32Array adj_off = dict_get_i32_arr(desc, "adj_off");
@@ -1634,111 +1750,110 @@ bool NativeDaoDoTree::bake(const Dictionary &desc) {
 
 	int32_t n_nodes = dict_get_i32(desc, "node_count", static_cast<int32_t>(idx_to_id.size()));
 	if (n_nodes < 0) {
-		error = String::utf8("Negative node_count in NativeDaoDoTree.bake");
-		return false;
+		return fail("Negative node_count in NativeDaoDoTree.bake");
 	}
 	if (idx_to_id.size() != n_nodes || node_flags.size() != n_nodes ||
 			node_mod_w.size() != n_nodes || node_area_idx.size() != n_nodes) {
-		error = String::utf8("Per-node array size mismatch in NativeDaoDoTree.bake");
-		return false;
+		return fail("Per-node array size mismatch in NativeDaoDoTree.bake");
 	}
 	if (adj_off.size() != n_nodes + 1) {
-		error = String::utf8("adj_off size mismatch in NativeDaoDoTree.bake");
-		return false;
+		return fail("adj_off size mismatch in NativeDaoDoTree.bake");
 	}
 
 	const int32_t n_edges = static_cast<int32_t>(adj_dst.size());
+	if (adj_off[0] < 0 || adj_off[n_nodes] > n_edges) {
+		return fail("Invalid adj_off bounds in NativeDaoDoTree.bake");
+	}
 	for (int32_t i = 0; i < n_nodes; ++i) {
 		int32_t a = adj_off[i];
 		int32_t b = adj_off[i + 1];
 		if (a < 0 || b < a || b > n_edges) {
-			error = String::utf8("Invalid adj_off bounds in NativeDaoDoTree.bake");
-			return false;
+			return fail("Invalid adj_off bounds in NativeDaoDoTree.bake");
 		}
 	}
 	for (int32_t e = 0; e < n_edges; ++e) {
 		int32_t dst = adj_dst[e];
 		if (dst < 0 || dst >= n_nodes) {
-			error = String::utf8("Out-of-range adj_dst in NativeDaoDoTree.bake");
-			return false;
+			return fail("Out-of-range adj_dst in NativeDaoDoTree.bake");
 		}
 	}
-
-	tree.node_count = n_nodes;
-	copy_from_packed(idx_to_id, tree.idx_to_id);
-	copy_from_packed(adj_off, tree.adj_off);
-	copy_from_packed(adj_dst, tree.adj_dst);
-	copy_from_packed(node_flags, tree.node_flags);
-	copy_from_packed(node_mod_w, tree.node_mod_w);
-	copy_from_packed(node_area_idx, tree.node_area_idx);
-
-	int32_t max_area = -1;
-	for (int32_t i = 0; i < n_nodes; ++i) {
-		if (tree.node_area_idx[static_cast<size_t>(i)] > max_area) {
-			max_area = tree.node_area_idx[static_cast<size_t>(i)];
-		}
-	}
-	tree.area_count = dict_get_i32(desc, "area_count", max_area + 1);
 
 	if (grant_off.size() == n_nodes + 1) {
 		const int32_t n_grants = static_cast<int32_t>(grant_val.size());
+		if (grant_off[0] < 0 || grant_off[n_nodes] > n_grants) {
+			return fail("Invalid grant_off bounds in NativeDaoDoTree.bake");
+		}
 		for (int32_t i = 0; i < n_nodes; ++i) {
 			int32_t a = grant_off[i];
 			int32_t b = grant_off[i + 1];
 			if (a < 0 || b < a || b > n_grants) {
-				error = String::utf8("Invalid grant_off bounds in NativeDaoDoTree.bake");
-				return false;
+				return fail("Invalid grant_off bounds in NativeDaoDoTree.bake");
 			}
 		}
-		copy_from_packed(grant_off, tree.grant_off);
-		copy_from_packed(grant_val, tree.grant_val);
+		copy_from_packed(grant_off, next_tree.grant_off);
+		copy_from_packed(grant_val, next_tree.grant_val);
 	} else if (grant_off.size() != 0) {
-		error = String::utf8("grant_off size mismatch in NativeDaoDoTree.bake");
-		return false;
+		return fail("grant_off size mismatch in NativeDaoDoTree.bake");
 	}
 
 	int32_t max_stat = -1;
 	if (mod_off.size() == n_nodes + 1) {
 		const int32_t n_mods = static_cast<int32_t>(mod_stat_idx.size());
 		if (mod_val.size() != n_mods) {
-			error = String::utf8("mod_val size mismatch in NativeDaoDoTree.bake");
-			return false;
+			return fail("mod_val size mismatch in NativeDaoDoTree.bake");
+		}
+		if (mod_off[0] < 0 || mod_off[n_nodes] > n_mods) {
+			return fail("Invalid mod_off bounds in NativeDaoDoTree.bake");
 		}
 		for (int32_t i = 0; i < n_nodes; ++i) {
 			int32_t a = mod_off[i];
 			int32_t b = mod_off[i + 1];
 			if (a < 0 || b < a || b > n_mods) {
-				error = String::utf8("Invalid mod_off bounds in NativeDaoDoTree.bake");
-				return false;
+				return fail("Invalid mod_off bounds in NativeDaoDoTree.bake");
 			}
 		}
-		copy_from_packed(mod_off, tree.mod_off);
-		copy_from_packed(mod_stat_idx, tree.mod_stat_idx);
-		copy_from_packed(mod_val, tree.mod_val);
+		copy_from_packed(mod_off, next_tree.mod_off);
+		copy_from_packed(mod_stat_idx, next_tree.mod_stat_idx);
+		copy_from_packed(mod_val, next_tree.mod_val);
 		for (int32_t m = 0; m < n_mods; ++m) {
-			int32_t si = tree.mod_stat_idx[static_cast<size_t>(m)];
+			int32_t si = next_tree.mod_stat_idx[static_cast<size_t>(m)];
 			if (si > max_stat) {
 				max_stat = si;
 			}
 		}
 	} else if (mod_off.size() != 0) {
-		error = String::utf8("mod_off size mismatch in NativeDaoDoTree.bake");
-		return false;
+		return fail("mod_off size mismatch in NativeDaoDoTree.bake");
 	}
-	tree.stat_count = dict_get_i32(desc, "stat_count", max_stat + 1);
 
-	tree.rebuild_id_lookup();
-	tree.clear_effect_bits();
+	next_tree.node_count = n_nodes;
+	copy_from_packed(idx_to_id, next_tree.idx_to_id);
+	copy_from_packed(adj_off, next_tree.adj_off);
+	copy_from_packed(adj_dst, next_tree.adj_dst);
+	copy_from_packed(node_flags, next_tree.node_flags);
+	copy_from_packed(node_mod_w, next_tree.node_mod_w);
+	copy_from_packed(node_area_idx, next_tree.node_area_idx);
+
+	int32_t max_area = -1;
+	for (int32_t i = 0; i < n_nodes; ++i) {
+		if (next_tree.node_area_idx[static_cast<size_t>(i)] > max_area) {
+			max_area = next_tree.node_area_idx[static_cast<size_t>(i)];
+		}
+	}
+	next_tree.area_count = dict_get_i32(desc, "area_count", max_area + 1);
+	next_tree.stat_count = dict_get_i32(desc, "stat_count", max_stat + 1);
+
+	next_tree.rebuild_id_lookup();
+	next_tree.clear_effect_bits();
 
 	PackedInt32Array eff_indices = dict_get_i32_arr(desc, "effect_node_indices");
 	for (int64_t i = 0; i < eff_indices.size(); ++i) {
-		tree.set_node_effect(eff_indices[i]);
+		next_tree.set_node_effect(eff_indices[i]);
 	}
 	PackedInt32Array eff_ids = dict_get_i32_arr(desc, "effect_node_ids");
 	for (int64_t i = 0; i < eff_ids.size(); ++i) {
-		int32_t idx = tree.lookup_idx(eff_ids[i]);
+		int32_t idx = next_tree.lookup_idx(eff_ids[i]);
 		if (idx >= 0) {
-			tree.set_node_effect(idx);
+			next_tree.set_node_effect(idx);
 		}
 	}
 	PackedByteArray node_has_effect = dict_get_u8_arr(desc, "node_has_effect");
@@ -1746,12 +1861,27 @@ bool NativeDaoDoTree::bake(const Dictionary &desc) {
 		const uint8_t *ep = node_has_effect.ptr();
 		for (int32_t i = 0; i < n_nodes; ++i) {
 			if (ep[i] != 0u) {
-				tree.set_node_effect(i);
+				next_tree.set_node_effect(i);
 			}
 		}
 	}
 
+	{
+		std::unique_lock<std::shared_mutex> lk(tree_rw_mutex);
+		tree = std::move(next_tree);
+		error = String();
+	}
 	return true;
+}
+
+String NativeDaoDoTree::get_error() const {
+	std::shared_lock<std::shared_mutex> lk(tree_rw_mutex);
+	return error;
+}
+
+int32_t NativeDaoDoTree::get_node_count() const {
+	std::shared_lock<std::shared_mutex> lk(tree_rw_mutex);
+	return tree.node_count;
 }
 
 PackedInt32Array NativeDaoDoTree::path_to(
@@ -1761,6 +1891,12 @@ PackedInt32Array NativeDaoDoTree::path_to(
 		const PackedFloat64Array &area_scales,
 		double road_purity,
 		double purity_price) {
+	std::shared_lock<std::shared_mutex> lk(tree_rw_mutex);
+	wc::AtomicFlagGuard guard(path_busy);
+	wc::DaoDoPathScratch local_scratch;
+	std::vector<int32_t> local_out;
+	wc::DaoDoPathScratch &sc = guard.acquired ? path_scratch : local_scratch;
+	std::vector<int32_t> &out = guard.acquired ? path_out : local_out;
 	wc::solve_path_to(
 			tree,
 			ptr_or_null(open_nodes),
@@ -1771,15 +1907,21 @@ PackedInt32Array NativeDaoDoTree::path_to(
 			static_cast<int32_t>(area_scales.size()),
 			road_purity,
 			purity_price,
-			path_scratch,
-			path_out);
-	return to_packed_i32(path_out);
+			sc,
+			out);
+	return to_packed_i32(out);
 }
 
 Dictionary NativeDaoDoTree::sum_plain_mods(
 		const PackedInt32Array &open_nodes,
 		const PackedFloat64Array &area_scales,
 		const PackedFloat64Array &units_by_stat_idx) {
+	std::shared_lock<std::shared_mutex> lk(tree_rw_mutex);
+	wc::AtomicFlagGuard guard(mod_busy);
+	wc::DaoDoModScratch local_scratch;
+	wc::DaoDoModSumsOutput local_out;
+	wc::DaoDoModScratch &sc = guard.acquired ? mod_scratch : local_scratch;
+	wc::DaoDoModSumsOutput &out = guard.acquired ? mod_out : local_out;
 	wc::solve_sum_plain_mods(
 			tree,
 			ptr_or_null(open_nodes),
@@ -1788,12 +1930,12 @@ Dictionary NativeDaoDoTree::sum_plain_mods(
 			static_cast<int32_t>(area_scales.size()),
 			ptr_or_null(units_by_stat_idx),
 			static_cast<int32_t>(units_by_stat_idx.size()),
-			mod_scratch,
-			mod_out);
+			sc,
+			out);
 	Dictionary res;
-	res["stat_idx_list"] = to_packed_i32(mod_out.stat_idx_list);
-	res["q_sums"] = to_packed_i64(mod_out.q_sums);
-	res["effect_node_ids"] = to_packed_i32(mod_out.effect_node_ids);
+	res["stat_idx_list"] = to_packed_i32(out.stat_idx_list);
+	res["q_sums"] = to_packed_i64(out.q_sums);
+	res["effect_node_ids"] = to_packed_i32(out.effect_node_ids);
 	return res;
 }
 

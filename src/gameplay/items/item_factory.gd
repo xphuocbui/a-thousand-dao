@@ -14,8 +14,11 @@ extends RefCounted
 ## db.add("items", sword)
 ## [/codeblock]
 
+const _MAX_CACHE: int = 64
+
 var _gd: GameData
 static var _gd_cache: Dictionary = {}   # gd_instance_id -> cached tables
+static var _cache_mutex: Mutex = Mutex.new()
 var _local_cache: Dictionary = {}
 
 
@@ -23,25 +26,67 @@ func _init(gd: GameData) -> void:
 	_gd = gd
 
 
+func _max_realm() -> int:
+	if _gd != null and _gd.registry != null and _gd.registry.has_file("cultivation_realms"):
+		var n: int = _gd.realms().size()
+		if n > 0:
+			return n - 1
+	return 4
+
+
+func _rarity_max() -> int:
+	if _gd != null and _gd.registry != null and _gd.registry.has_file("items_rarity"):
+		return maxi(2, int(_gd.file("items_rarity").get("rarity_max", 6)))
+	return 6
+
+
+static func _sources_match(entry: Dictionary, reg: DataRegistry, cl: Variant, ce: Variant, art: Variant, cp: Variant) -> bool:
+	return is_same(entry.get("reg", null), reg) \
+		and is_same(entry.get("src_cl", null), cl) \
+		and is_same(entry.get("src_ce", null), ce) \
+		and is_same(entry.get("src_art", null), art) \
+		and is_same(entry.get("src_cp", null), cp)
+
+
 func _caches() -> Dictionary:
 	if _gd == null:
 		return {}
+	var reg: DataRegistry = _gd.registry
+	var cl: Variant = _gd.file("combat_library") if (reg != null and reg.has_file("combat_library")) else null
+	var ce: Variant = _gd.file("combat_engine") if (reg != null and reg.has_file("combat_engine")) else null
+	var art: Variant = _gd.artifacts_file() if (reg != null and reg.has_file("items_artifacts")) else null
+	var cp: Variant = _gd.cong_phap_file() if (reg != null and reg.has_file("items_cong_phap")) else null
 	if _gd.is_frozen():
 		var gid: int = _gd.get_instance_id()
+		_cache_mutex.lock()
 		var hit: Variant = _gd_cache.get(gid)
-		if hit is Dictionary:
+		if hit is Dictionary and is_instance_id_valid(gid) and is_same(instance_from_id(gid), _gd) \
+				and _sources_match(hit as Dictionary, reg, cl, ce, art, cp):
+			_cache_mutex.unlock()
 			return hit as Dictionary
-		var built: Dictionary = _build_caches()
+		_cache_mutex.unlock()
+		var built: Dictionary = _build_caches(reg, cl, ce, art, cp)
+		_cache_mutex.lock()
+		if _gd_cache.size() >= _MAX_CACHE:
+			var dead_ids: Array = []
+			for cid in _gd_cache:
+				if not is_instance_id_valid(int(cid)) or instance_from_id(int(cid)) == null:
+					dead_ids.append(cid)
+			for cid in dead_ids:
+				_gd_cache.erase(cid)
+			if _gd_cache.size() >= _MAX_CACHE:
+				_gd_cache.clear()
 		_gd_cache[gid] = built
+		_cache_mutex.unlock()
 		return built
-	if _local_cache.is_empty():
-		_local_cache = _build_caches()
+	if _local_cache.is_empty() or not _sources_match(_local_cache, reg, cl, ce, art, cp):
+		_local_cache = _build_caches(reg, cl, ce, art, cp)
 	return _local_cache
 
 
-func _build_caches() -> Dictionary:
-	var arts: Dictionary = _gd.file("combat_library").get("arts", {})
-	var to_engine: Dictionary = _gd.file("combat_engine").get("CHARACTER_MODS", {}).get("scope_element", {})
+func _build_caches(reg: DataRegistry, cl_v: Variant, ce_v: Variant, art_v: Variant, cp_v: Variant) -> Dictionary:
+	var arts: Dictionary = (cl_v as Dictionary).get("arts", {}) if cl_v is Dictionary else {}
+	var to_engine: Dictionary = (ce_v as Dictionary).get("CHARACTER_MODS", {}).get("scope_element", {}) if ce_v is Dictionary else {}
 	var common_by_elem: Dictionary = {}
 	for id in arts:
 		var a: Dictionary = arts[id]
@@ -55,7 +100,7 @@ func _build_caches() -> Dictionary:
 	for el_k in common_by_elem:
 		(common_by_elem[el_k] as Array).sort()
 
-	var art_cfg: Dictionary = _gd.artifacts_file()
+	var art_cfg: Dictionary = art_v as Dictionary if art_v is Dictionary else {}
 	var affix_by_base: Dictionary = {}
 	var all_affixes: Array = art_cfg.get("affixes", [])
 	for base_v in art_cfg.get("bases", []):
@@ -83,7 +128,7 @@ func _build_caches() -> Dictionary:
 				g_arr.append(g)
 		grades_le[gm] = g_arr
 
-	var cp_cfg: Dictionary = _gd.cong_phap_file()
+	var cp_cfg: Dictionary = cp_v as Dictionary if cp_v is Dictionary else {}
 	var commons_set: Dictionary = {}
 	for t in cp_cfg.get("commons_tiers", []):
 		commons_set[int(t)] = true
@@ -101,6 +146,11 @@ func _build_caches() -> Dictionary:
 			(arr as Array).append(tpl)
 
 	return {
+		"reg": reg,
+		"src_cl": cl_v,
+		"src_ce": ce_v,
+		"src_art": art_v,
+		"src_cp": cp_v,
 		"common_by_elem": common_by_elem,
 		"to_engine": to_engine,
 		"affix_by_base": affix_by_base,
@@ -148,8 +198,13 @@ func random_herb(rng: RandomNumberGenerator, rarity_max: int, age_range: Array, 
 	var pool: Array = _gd.herbs().filter(func(h): return int(h.rarity) <= rarity_max and (element == "" or herb_elements(h).has(element)))
 	if pool.is_empty():
 		pool = _gd.herbs().filter(func(h): return int(h.rarity) <= maxi(rarity_max, 1))
-	var t: Dictionary = RngUtils.weighted_pick(rng, pool.map(func(h): return {"id": h.id, "weight": 1.0 / float(h.rarity)}))
-	return herb(t.id, RngUtils.range_f(rng, age_range))
+	if pool.is_empty():
+		pool = _gd.herbs()
+	var t_v: Variant = RngUtils.weighted_pick(rng, pool.map(func(h): return {"id": h.id, "weight": 1.0 / maxf(float(h.get("rarity", 1)), 1.0)}))
+	if not (t_v is Dictionary) or (t_v as Dictionary).is_empty():
+		return {}
+	var t: Dictionary = t_v as Dictionary
+	return herb(str(t.id), RngUtils.range_f(rng, age_range))
 
 
 ## Item Database Formula B: how many mature herbs of [param herb_id] a herb of [param age] counts as. E = x to maturity
@@ -213,12 +268,15 @@ func artifact(rng: RandomNumberGenerator, realm_tier: int, grade: int, element: 
 	var cfg: Dictionary = _gd.artifacts_file()
 	var base: Dictionary = _gd.artifact_base(base_id)
 	if base.is_empty():
-		base = RngUtils.weighted_pick(rng, cfg.bases)
+		var base_v: Variant = RngUtils.weighted_pick(rng, Array(cfg.get("bases", [])))
+		if not (base_v is Dictionary) or (base_v as Dictionary).is_empty():
+			return {}
+		base = base_v as Dictionary
 	var g: Dictionary = _gd.artifact_grade(grade)
 	var tier: Dictionary = _gd.artifact_tier(realm_tier)
 	var elem: String = element
 	if elem == "":
-		elem = RngUtils.pick(rng, _gd.element_cycle()) if rng.randf() < float(cfg.element_chance) else ""
+		elem = RngUtils.pick(rng, _gd.element_cycle()) if RngUtils.chance(rng, float(cfg.element_chance)) else ""
 	elif elem == "none":
 		elem = ""
 	var scale: float = float(g.power_mult) * float(tier.power_scale)
@@ -505,8 +563,11 @@ func named_available(db: WorldDB, named_id: String, year: int = 0) -> bool:
 ## Grade rank rolled by data weights, clamped to [param grade_max].
 func roll_grade(rng: RandomNumberGenerator, grade_max: int) -> int:
 	var cached_g: Variant = (_caches().grades_le as Dictionary).get(grade_max)
-	var grades: Array = cached_g as Array if cached_g is Array else _gd.artifacts_file().grades.filter(func(g): return int(g.rank) <= grade_max)
-	return int(RngUtils.weighted_pick(rng, grades).rank)
+	var grades: Array = cached_g as Array if cached_g is Array else Array(_gd.artifacts_file().get("grades", [])).filter(func(g): return int(g.rank) <= grade_max)
+	var g_v: Variant = RngUtils.weighted_pick(rng, grades)
+	if not (g_v is Dictionary):
+		return clampi(grade_max, 0, 5)
+	return int((g_v as Dictionary).get("rank", 0))
 
 
 func _artifact_name(base: Dictionary, elem: String, affixes: Array) -> String:
@@ -547,18 +608,30 @@ func cong_phap(rng: RandomNumberGenerator, tier_rank: int, names: Array = [], fl
 		prefix_key = "multi"
 	var name: String = flavor_name.substr(0, 40)
 	if name == "":
-		name = "%s %s" % [RngUtils.pick(rng, cfg.element_prefixes[prefix_key]), RngUtils.pick(rng, cfg.suffixes)]
+		var pfx_list: Array = Array(cfg.get("element_prefixes", {}).get(prefix_key, []))
+		var sfx_list: Array = Array(cfg.get("suffixes", []))
+		var pfx_v: Variant = RngUtils.pick(rng, pfx_list) if not pfx_list.is_empty() else "Tiên"
+		var sfx_v: Variant = RngUtils.pick(rng, sfx_list) if not sfx_list.is_empty() else "Quyết"
+		name = "%s %s" % [str(pfx_v if pfx_v != null else "Tiên"), str(sfx_v if sfx_v != null else "Quyết")]
 	var bonuses: Array = []
 	var pool: Array = (caches.gen_bonus_pool as Array).duplicate()
 	var q_sum: float = 0.0
 	var n: int = int(tier.bonus_count) + (int(cfg.secret_art_bonus_extra) if kind == "secret" else 0)
 	for i in n:
-		var b: Dictionary = RngUtils.pick(rng, pool)
+		if pool.is_empty():
+			break
+		var b_v: Variant = RngUtils.pick(rng, pool)
+		if not (b_v is Dictionary):
+			break
+		var b: Dictionary = b_v as Dictionary
 		pool.erase(b)
-		var v: float = snappedf(rng.randf_range(float(b.min), float(b.max)), 0.1)
+		var b_min: float = float(b.min)
+		var b_max: float = float(b.max)
+		var span: float = b_max - b_min
+		var v: float = snappedf(rng.randf_range(b_min, b_max), 0.1) if not is_equal_approx(b_max, b_min) else snappedf(b_min, 0.1)
 		bonuses.append({"stat": b.stat, "value": v})
-		q_sum += clampf((v - float(b.min)) / (float(b.max) - float(b.min)), 0.0, 1.0)
-	var q: float = q_sum / float(n) if n > 0 else 0.5
+		q_sum += 0.5 if is_equal_approx(span, 0.0) else clampf((v - b_min) / span, 0.0, 1.0)
+	var q: float = q_sum / float(bonuses.size()) if not bonuses.is_empty() else 0.5
 	var tech_id: String = "gen_%d" % rng.randi()
 	return {
 		"kind": "cong_phap", "name": name, "tech_id": tech_id, "tier": int(tier.rank), "tier_name": tier.name,
@@ -634,7 +707,10 @@ func diagram_manual_value(item: Dictionary) -> int:
 ## `diagram_manual_base_value[grade]`.
 func diagram_manual(diagram_id: String) -> Dictionary:
 	var rec: Dictionary = Diagrams.record_of(_gd, diagram_id)
-	var g: int = clampi(int(rec.get("grade", 0)), 0, 4)
+	var diag_cfg: Dictionary = _gd.file("crafting_diagrams")
+	var grade_count: int = Array(diag_cfg.get("strength", {}).get("grade_mult", [])).size()
+	var max_g: int = maxi(0, grade_count - 1) if grade_count > 0 else _max_realm()
+	var g: int = clampi(int(rec.get("grade", 0)), 0, max_g)
 	return {
 		"kind": "diagram_manual",
 		"name": "%s manual (%s)" % [str(rec.get("name", diagram_id)), str(rec.get("name_vi", ""))],
@@ -646,6 +722,7 @@ func diagram_manual(diagram_id: String) -> Dictionary:
 	}
 
 
+## Builds an authored Công Pháp manual item dictionary from template [param t].
 func manual_from_template(t: Dictionary) -> Dictionary:
 	var cfg: Dictionary = _gd.cong_phap_file()
 	var tier: Dictionary = _gd.cong_phap_tier(int(t.tier))
@@ -683,7 +760,7 @@ func _catalogue_pick(rng: RandomNumberGenerator, tier_rank: int, kind: String, n
 
 ## Formulas E: 1 or 2 elements, each leaning toward [param root] on a player offer.
 func _roll_names(rng: RandomNumberGenerator, cfg: Dictionary, root: Variant) -> Array:
-	var n: int = int(cfg.multi_element_count[0]) if rng.randf() < float(cfg.multi_element_chance) else 1
+	var n: int = int(cfg.multi_element_count[0]) if RngUtils.chance(rng, float(cfg.multi_element_chance)) else 1
 	var out: Array = []
 	var cycle: Array = _gd.element_cycle()
 	for i in n:
@@ -692,7 +769,7 @@ func _roll_names(rng: RandomNumberGenerator, cfg: Dictionary, root: Variant) -> 
 			if not out.has(e):
 				left.append(e)
 		var from: Array = left
-		if root != null and rng.randf() < float(cfg.root_bias):
+		if root != null and RngUtils.chance(rng, float(cfg.root_bias)):
 			var own: Array = []
 			for e in left:
 				if root.elements.has(e):
@@ -792,11 +869,12 @@ func talisman(
 	reserved: bool = false
 ) -> Dictionary:
 	var t: Dictionary = Talismans.def_of(_gd, talisman_id)
+	var max_r: int = _max_realm()
 	var eff_tier: int = 0
 	if str(t.get("tier_mode", "scaled")) == "fixed" and t.get("fixed_tier", null) != null:
-		eff_tier = clampi(int(t.fixed_tier), 0, 4)
+		eff_tier = clampi(int(t.fixed_tier), 0, max_r)
 	elif tier >= 0:
-		eff_tier = clampi(tier, 0, 4)
+		eff_tier = clampi(tier, 0, max_r)
 	var unit_val: int = talisman_unit_value(talisman_id, eff_tier) if not t.is_empty() else maxi(1, int(t.get("base_value", 1)))
 	return {
 		"kind": "talisman",
@@ -816,21 +894,24 @@ func talisman(
 ## Market value of a [code]talisman_pattern[/code] item record (design/gdd/talismans.md Rule 6).
 func talisman_pattern_value(item: Dictionary) -> int:
 	var cfg: Dictionary = _gd.file("crafting_talismans")
+	var max_r: int = _max_realm()
+	var r_max: int = _rarity_max()
 	if bool(item.get("is_phu_bao_pattern", false)):
 		var pb_vals: Array = cfg.get("phu_bao_pattern_values", [2400, 6000, 12000])
-		var pb_tier: int = clampi(int(item.get("tier_hint", 2)), 2, 4)
-		var pb_idx: int = clampi(pb_tier - 2, 0, maxi(0, pb_vals.size() - 1))
+		var pb_min_r: int = mini(int(cfg.get("phu_bao", {}).get("min_realm", 2)), max_r)
+		var pb_tier: int = clampi(int(item.get("tier_hint", pb_min_r)), pb_min_r, max_r)
+		var pb_idx: int = clampi(pb_tier - pb_min_r, 0, maxi(0, pb_vals.size() - 1))
 		return maxi(1, int(pb_vals[pb_idx])) if not pb_vals.is_empty() else maxi(1, int(item.get("value", 1)))
 	var r_vals: Array = cfg.get("pattern_base_values_by_rarity", [150, 600, 2400, 9000])
-	var r: int = clampi(int(item.get("rarity", 2)), 2, 6)
+	var r: int = clampi(int(item.get("rarity", 2)), 2, r_max)
 	var r_idx: int = clampi(r - 2, 0, maxi(0, r_vals.size() - 1))
 	return maxi(1, int(r_vals[r_idx])) if not r_vals.is_empty() else maxi(1, int(item.get("value", 1)))
 
 
 ## Constructs a non-stacking consumable [code]talisman_pattern[/code] item record
 ## (design/gdd/talismans.md Rule 6, Data Schema Contract). Enforces [code]qty == 1[/code] and
-## [code]rarity[/code] in [code]2..6[/code]; *Phù Bảo* patterns always compute [code]rarity = tier_hint + 2[/code]
-## for tiers [code]2..4[/code] and derive value from [code]crafting_talismans.json[/code].
+## [code]rarity[/code] in [code]2..rarity_max[/code]; *Phù Bảo* patterns always compute [code]rarity = tier_hint + 2[/code]
+## for tiers [code]min_realm..max_realm[/code] and derive value from [code]crafting_talismans.json[/code].
 func talisman_pattern(
 	template_id: String,
 	tier_hint: int = 1,
@@ -838,28 +919,30 @@ func talisman_pattern(
 	opts: Dictionary = {}
 ) -> Dictionary:
 	var cfg: Dictionary = _gd.file("crafting_talismans")
-	var eff_tier: int = clampi(tier_hint, 0, 4)
+	var max_r: int = _max_realm()
+	var r_max: int = _rarity_max()
+	var eff_tier: int = clampi(tier_hint, 0, max_r)
 	var r: int = 2
 	var val: int = 150
 	var pat_name: String = str(opts.get("name", ""))
 	if is_phu_bao_pattern:
-		var pb_min_r: int = int(cfg.get("phu_bao", {}).get("min_realm", 2))
-		eff_tier = clampi(tier_hint, pb_min_r, 4)
-		var pb_idx: int = clampi(eff_tier - 2, 0, 2)
+		var pb_min_r: int = mini(int(cfg.get("phu_bao", {}).get("min_realm", 2)), max_r)
+		eff_tier = clampi(tier_hint, pb_min_r, max_r)
+		var pb_idx: int = maxi(0, eff_tier - pb_min_r)
 		var pb_rarities: Array = cfg.get("phu_bao_pattern_rarities", [4, 5, 6])
-		r = clampi(int(pb_rarities[clampi(pb_idx, 0, pb_rarities.size() - 1)]), 2, 6) if not pb_rarities.is_empty() else clampi(eff_tier + 2, 4, 6)
+		r = clampi(int(pb_rarities[clampi(pb_idx, 0, maxi(0, pb_rarities.size() - 1))]), 2, r_max) if not pb_rarities.is_empty() else clampi(eff_tier + 2, 4, r_max)
 		var pb_vals: Array = cfg.get("phu_bao_pattern_values", [2400, 6000, 12000])
-		val = maxi(1, int(pb_vals[clampi(pb_idx, 0, pb_vals.size() - 1)])) if not pb_vals.is_empty() else 2400
+		val = maxi(1, int(pb_vals[clampi(pb_idx, 0, maxi(0, pb_vals.size() - 1))])) if not pb_vals.is_empty() else 2400
 		if pat_name == "":
 			pat_name = "Phù Bảo Đồ Phổ (T%d)" % eff_tier
 	else:
 		var t: Dictionary = Talismans.def_of(_gd, template_id)
 		if not t.is_empty() and str(t.get("tier_mode", "")) == "fixed" and t.get("fixed_tier", null) != null:
-			eff_tier = clampi(int(t.fixed_tier), 0, 4)
-		var default_r: int = clampi(eff_tier + 1, 2, 5)
-		r = clampi(int(opts.get("rarity", default_r)), 2, 6)
+			eff_tier = clampi(int(t.fixed_tier), 0, max_r)
+		var default_r: int = clampi(eff_tier + 1, 2, maxi(2, r_max - 1))
+		r = clampi(int(opts.get("rarity", default_r)), 2, r_max)
 		var r_vals: Array = cfg.get("pattern_base_values_by_rarity", [150, 600, 2400, 9000])
-		val = maxi(1, int(r_vals[clampi(r - 2, 0, r_vals.size() - 1)])) if not r_vals.is_empty() else 150
+		val = maxi(1, int(r_vals[clampi(r - 2, 0, maxi(0, r_vals.size() - 1))])) if not r_vals.is_empty() else 150
 		if pat_name == "":
 			var base_name: String = str(t.get("name", template_id)) if not t.is_empty() else template_id
 			pat_name = "%s Đồ Phổ" % base_name
@@ -891,7 +974,9 @@ func phu_bao_value(item: Dictionary) -> int:
 		return 0
 	var full_v: float = float(item.get("v_q0", 0))
 	if full_v <= 0.0:
-		var tier: int = clampi(int(item.get("tier", 2)), 2, 4)
+		var max_r: int = _max_realm()
+		var pb_min_r: int = mini(int(pb_cfg.get("min_realm", 2)), max_r)
+		var tier: int = clampi(int(item.get("tier", pb_min_r)), pb_min_r, max_r)
 		var scales: Array = cfg.get("talisman_value_scale", [1, 6, 35, 200, 1200])
 		var sc: float = float(scales[clampi(tier, 0, maxi(0, scales.size() - 1))]) if not scales.is_empty() else 35.0
 		var unit_v: float = floor(float(pb_cfg.get("base_value", 60)) * sc + 0.5)
@@ -913,8 +998,9 @@ func phu_bao(
 ) -> Dictionary:
 	var cfg: Dictionary = _gd.file("crafting_talismans")
 	var pb_cfg: Dictionary = cfg.get("phu_bao", {})
-	var min_r: int = int(pb_cfg.get("min_realm", 2))
-	var eff_tier: int = clampi(tier, min_r, 4)
+	var max_r: int = _max_realm()
+	var min_r: int = mini(int(pb_cfg.get("min_realm", 2)), max_r)
+	var eff_tier: int = clampi(tier, min_r, max_r)
 	var max_ch: int = maxi(1, int(pb_cfg.get("charges", 3)))
 	var ch: int = clampi(int(opts.get("charges", max_ch)), 0, max_ch)
 	var l4_pts: int = int(pb_cfg.get("default_loot_l4_pts", 15)) if sealed_l4_pts < 0 else sealed_l4_pts
@@ -955,8 +1041,12 @@ func random_material(rng: RandomNumberGenerator, rarity_max: int, element: Strin
 	var pool: Array = _gd.materials().filter(func(m): return int(m.rarity) <= rarity_max and (element == "" or m.element == element))
 	if pool.is_empty():
 		pool = _gd.materials().filter(func(m): return int(m.rarity) <= maxi(rarity_max, 1))
-	var m: Dictionary = RngUtils.pick(rng, pool)
-	return material(m.id, 1)
+	if pool.is_empty():
+		pool = _gd.materials()
+	var m_v: Variant = RngUtils.pick(rng, pool)
+	if not (m_v is Dictionary) or (m_v as Dictionary).is_empty():
+		return {}
+	return material(str((m_v as Dictionary).id), 1)
 
 
 # --- Storage, Eggs, Broods --------------------------------------------------------
@@ -1009,11 +1099,11 @@ func beast_egg(family_id: String, rarity: int = 1, opts: Dictionary = {}) -> Dic
 	var cfg: Dictionary = _gd.file("creatures_linh_thu")
 	var fams: Dictionary = cfg.get("beast_families", {})
 	var fdef: Dictionary = fams.get(family_id, {}) if fams.has(family_id) else {}
-	var r: int = clampi(rarity, 1, 5)
+	var vals: Array = Array(cfg.get("egg_value_by_rarity", [120, 450, 2200, 12000, 45000]))
+	var r: int = clampi(rarity, 1, maxi(1, vals.size()))
 	var realm_by_r: Array = Array(cfg.get("egg_realm_by_rarity", [0, 0, 1, 2, 3]))
 	var def_realm: int = int(realm_by_r[clampi(r - 1, 0, maxi(0, realm_by_r.size() - 1))]) if not realm_by_r.is_empty() else 0
-	var realm_idx: int = clampi(int(opts.get("realm_index", def_realm)), 0, 3)
-	var vals: Array = Array(cfg.get("egg_value_by_rarity", [120, 450, 2200, 12000, 45000]))
+	var realm_idx: int = clampi(int(opts.get("realm_index", def_realm)), 0, _max_realm())
 	var def_val: int = maxi(1, int(vals[clampi(r - 1, 0, maxi(0, vals.size() - 1))])) if not vals.is_empty() else 120
 	var val: int = maxi(1, int(opts.get("value", def_val)))
 	var elem: String = str(opts.get("element", fdef.get("default_element", "phong")))
@@ -1066,7 +1156,7 @@ func insect_brood(species_id: String, tier: int = 0, opts: Dictionary = {}) -> D
 	var cfg: Dictionary = _gd.file("creatures_linh_trung")
 	var species_map: Dictionary = cfg.get("species", {})
 	var sdef: Dictionary = species_map.get(species_id, {}) if species_map.has(species_id) else {}
-	var t: int = clampi(tier, 0, 4)
+	var t: int = clampi(tier, 0, _max_realm())
 	var def_start: int = maxi(1, int(cfg.get("hatch_start_count", 20)))
 	var start_count: int = maxi(1, int(opts.get("start_count", def_start)))
 	var vals: Array = Array(cfg.get("brood_value_by_tier", [120, 500, 2600, 15000, 60000]))

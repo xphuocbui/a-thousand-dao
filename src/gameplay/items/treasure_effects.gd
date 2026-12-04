@@ -18,12 +18,23 @@ const DAO_SLIP_REPEAT_TU_VI_FRAC := 0.15
 const DAO_SLIP_REPEAT_TAM_MA_DELTA := -5.0
 
 
+static func _consume_one_treasure(db: WorldDB, item_id: String, item: Dictionary) -> void:
+	var q: int = int(item.get("qty", 1))
+	if q > 1:
+		item["qty"] = q - 1
+		db.put("items", item)
+	else:
+		db.remove("items", item_id)
+
+
 ## Uses one treasure from the player's possessions. Returns {ok, message, changes}. A refused
 ## treasure is kept.
 static func use(c: Character, gd: GameData, db: WorldDB, rng: Variant, item_id: String, element: String = "") -> Dictionary:
 	var item: Dictionary = db.get_record("items", item_id)
-	if item.is_empty() or item.owner_id != c.id or item.kind != "treasure":
+	if item.is_empty() or str(item.get("owner_id", "")) != c.id or str(item.get("kind", "")) != "treasure":
 		return {"ok": false, "message": "You have no treasure %s." % item_id, "changes": []}
+	if bool(item.get("reserved", false)) or bool(item.get("consigned", false)) or item.get("destroyed_year", null) != null:
+		return {"ok": false, "message": "%s is currently unavailable." % str(item.get("name", item_id)), "changes": []}
 	var def: Dictionary = gd.treasure(str(item.template))
 	var fx: Dictionary = def.get("effect", {})
 	var msg: String = ""
@@ -44,7 +55,7 @@ static func use(c: Character, gd: GameData, db: WorldDB, rng: Variant, item_id: 
 			return _use_dao_slip(c, gd, db, item_id, item)
 		_:
 			return {"ok": false, "message": "%s has no use yet." % item.name, "changes": []}
-	db.remove("items", item_id)
+	_consume_one_treasure(db, item_id, item)
 	return {"ok": true, "message": "You consume %s. %s" % [item.name, msg], "changes": changes}
 
 
@@ -71,7 +82,7 @@ static func _use_dao_slip(c: Character, gd: GameData, db: WorldDB, item_id: Stri
 	if way_id != "" and c.ways_unlocked.has(way_id):
 		var flag_key: String = DAO_SLIP_RESONANCE_PREFIX + way_id
 		var already_resonated: bool = _EventStore.has_flag(db, c.id, flag_key, 0)
-		db.remove("items", item_id)
+		_consume_one_treasure(db, item_id, item)
 		if not already_resonated:
 			c.tree_points += 1
 			_EventStore.set_flag(db, c.id, flag_key, -1, true)
@@ -83,10 +94,15 @@ static func _use_dao_slip(c: Character, gd: GameData, db: WorldDB, item_id: Stri
 				"message": "You study %s and resonate with %s (+1 Đạo Đồ point)." % [item_name, way_name],
 				"changes": [{"what": "tree_point", "id": way_id, "delta": 1}],
 			}
-		var tv_gain: float = DAO_SLIP_REPEAT_TU_VI_FRAC * CultivationRules.stage_cost(c, gd)
+		var slip_fx: Dictionary = {}
+		if gd != null and gd.registry != null and gd.registry.has_file("items_treasures"):
+			slip_fx = gd.treasure(str(item.get("template", "dao_slip"))).get("effect", {})
+		var repeat_tu_vi_frac: float = float(slip_fx.get("repeat_tu_vi_frac", DAO_SLIP_REPEAT_TU_VI_FRAC))
+		var repeat_tam_ma_delta: float = float(slip_fx.get("repeat_tam_ma_delta", DAO_SLIP_REPEAT_TAM_MA_DELTA))
+		var tv_gain: float = repeat_tu_vi_frac * CultivationRules.stage_cost(c, gd)
 		var tv_res: Dictionary = CultivationRules.add_tu_vi(c, gd, tv_gain)
 		var before_tm: float = c.tam_ma
-		CharacterRules.add_tam_ma(c, gd, null, DAO_SLIP_REPEAT_TAM_MA_DELTA)
+		CharacterRules.add_tam_ma(c, gd, null, repeat_tam_ma_delta)
 		var tm_delta: float = c.tam_ma - before_tm
 		var tm_note: String = ", tâm ma %.0f" % tm_delta if tm_delta < -0.05 else ""
 		return {
@@ -162,13 +178,14 @@ static func preview_lines(c: Character, gd: GameData, options: Array, item_id: S
 	var lc: LinhCan = c.linh_can
 	var pair: int = int(gd.attributes().linh_can.pair_bonus_pct)
 	var before: float = CultivationRules.curve_factor(c, gd)
+	var groups: Array = gd.realm(c.realm_index).get("stage_curve_groups", [])
+	var group: String = str(groups[clampi(c.stage, 0, groups.size() - 1)]) if not groups.is_empty() else ""
+	var curve_tbl: Dictionary = gd.attributes().get("element_count_curve", {})
 	var lines: Array = ["Choose the element this fruit grows (purity 20-35): use %s <element>" % item_id]
 	for e in options:
 		var next: LinhCan = LinhCan.from_dict(lc.to_dict())
 		next.add_element(str(e), int(gd.attributes().linh_can.purity_mean))
-		c.linh_can = next
-		var after: float = CultivationRules.curve_factor(c, gd)
-		c.linh_can = lc
+		var after: float = float(curve_tbl.get(str(next.n_eff(gd)), {}).get(group, 1.0)) if group != "" else 1.0
 		var eligible: Array = []
 		for def in gd.variant_defs():
 			var id: String = str(def.id)
@@ -191,9 +208,10 @@ static func apply_fruit(c: Character, gd: GameData, rng: Variant, fx: Dictionary
 		lc.raise_purity(gd, target, float(fx.raise), -1.0)
 		return {"ok": true, "message": "Your %s root deepens: %s -> %s." % [gd.element_label(target), LinhCan.fmt(before), LinhCan.fmt(lc.purity(target))],
 			"changes": [{"what": "purity", "id": target, "from": before, "to": lc.purity(target)}]}
-	var elem: String = named if missing.has(named) else str(missing[int(floorf(rng.randf() * float(missing.size())))])
+	var elem: String = named if missing.has(named) else str(missing[mini(int(floorf(rng.randf() * float(missing.size()))), missing.size() - 1)])
 	var lo: int = int(fx.purity[0])
-	var p: int = lo + int(floorf(rng.randf() * float(int(fx.purity[1]) - lo + 1)))
+	var span: int = maxi(1, int(fx.purity[1]) - lo + 1)
+	var p: int = lo + mini(int(floorf(rng.randf() * float(span))), span - 1)
 	lc.add_element(elem, p)
 	var changes: Array = [{"what": "element", "id": elem, "from": 0, "to": lc.purity(elem)}]
 	var msg: String = "A new spiritual root grows: %s %s. You are now %s." % [gd.element_label(elem), LinhCan.fmt(lc.purity(elem)), lc.tier_name(gd)]

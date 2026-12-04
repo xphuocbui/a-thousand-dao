@@ -88,7 +88,6 @@ func signposts(db: WorldDB, place_id: String) -> void:
 func reveal_path(db: WorldDB, tiles: Array, r: int) -> Array:
 	if width == 0:
 		return []
-	var seen := {}
 	for t in tiles:
 		var v := Vector2i(t) if t is Vector2i else Vector2i(int(t[0]), int(t[1]))
 		_bit_set(_crossed, v.x, v.y)
@@ -105,18 +104,22 @@ func reveal_path(db: WorldDB, tiles: Array, r: int) -> Array:
 	return fresh
 
 
+## Returns true if tile ([param x], [param y]) is revealed in the known bitmask.
 func knows_tile(x: int, y: int) -> bool:
 	return _bit_get(_known, x, y)
 
 
+## Returns true if tile ([param x], [param y]) has been traversed in the crossed bitmask.
 func crossed_tile(x: int, y: int) -> bool:
 	return _bit_get(_crossed, x, y)
 
 
+## Returns true if place [param id] is known.
 func knows_place(id: String) -> bool:
 	return places.has(id)
 
 
+## Counts the total number of revealed tiles in the known bitmask.
 func known_tile_count() -> int:
 	var n: int = 0
 	for b in _known:
@@ -147,6 +150,7 @@ func _bit_get(bits: PackedByteArray, x: int, y: int) -> bool:
 	return (bits[byte_idx] & (1 << (i & 7))) != 0
 
 
+## Serializes the map knowledge bitmasks, known places, clues, and found secrets to a save dictionary.
 func to_dict() -> Dictionary:
 	return {"w": width, "h": height, "known": Marshalls.raw_to_base64(_known), "crossed": Marshalls.raw_to_base64(_crossed),
 		"places": places.keys(), "clues": clues.duplicate(true), "found": found.duplicate(true)}

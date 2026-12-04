@@ -377,7 +377,9 @@ static func resolve_attempt(c: Character, gd: GameData, sheet: StatSheet, rng: V
 	out.tam_ma_gained = CharacterRules.add_tam_ma(c, gd, sheet, float(rules.failure_tam_ma_gain) * safe_mult * gp_bl_mult)
 	var floor_v: float = float(rules.vitality_floor)
 	c.vitality = maxf(c.vitality - float(rules.failure_khi_huyet_loss_frac), floor_v)
-	if rng.randf() < backlash_chance(c, gd, sheet, db, place_id).total / 100.0:
+	var p_back: float = backlash_chance(c, gd, sheet, db, place_id).total / 100.0
+	var hit_back: bool = RngUtils.chance(rng as RandomNumberGenerator, p_back) if rng is RandomNumberGenerator else (not is_nan(p_back) and p_back > 0.0 and (p_back >= 1.0 or rng.randf() < p_back))
+	if hit_back:
 		out.backlash = true
 		if c.tam_ma >= float(rules.backlash_death_tam_ma_threshold):
 			out.died = true

@@ -189,6 +189,50 @@ print(json.dumps(out))
     console.log(`Compile+DLL parity PASS [${c.name}]: win=${rCompile.win}, t_ms=${rCompile.t_ms}, a_hp=${rCompile.a_end.hp.toFixed(6)}, diff<=1e-12`);
   }
 
+  // 3b. Resolved sim-build normalizer parity (guards, movements, steps, empower, null stack dur -> -1.0, counters array)
+  const resolvedFeatureBuild = JSON.parse(JSON.stringify(typicals[0]));
+  resolvedFeatureBuild.counters = [{ id: "mv_cnt", cap: 5 }, { id: "perm_gate", cap: 5 }];
+  resolvedFeatureBuild.effects = [
+    {
+      id: "set_gate",
+      on: "fight_start",
+      actions: [{ verb: "counter", arg: { id: "perm_gate", set: 1 } }],
+    },
+  ];
+  resolvedFeatureBuild.arts = [
+    {
+      name: "norm_feature_art",
+      c: 1.5,
+      cost: 0.0,
+      cd: 1.0,
+      element: "fire",
+      dtype: "fire",
+      buff: [2.0, null],
+      debuff: [1.0, null],
+      guards: [{ read: { side: 0, key: "counter", param: "perm_gate", window_ms: 0, what: "" }, op: ">=", value: 1 }],
+      movements: [{ n: 1, do: [{ verb: "counter", arg: { id: "mv_cnt", add: 1 } }] }],
+      movement_counter: "mv_cnt",
+      steps: [{ unlock: [{ read: { side: 0, key: "counter", param: "perm_gate", window_ms: 0, what: "" }, op: ">=", value: 1 }], c_mult: 1.5 }],
+      empower: [{ if: [{ read: { side: 0, key: "counter", param: "perm_gate", window_ms: 0, what: "" }, op: ">=", value: 1 }], c_mult: 2.0 }],
+    },
+  ];
+  const pFeat = allocUtf8(mod, JSON.stringify(resolvedFeatureBuild));
+  const pOpp0 = allocUtf8(mod, JSON.stringify(typicals[0]));
+  const rFeat = callJsonStr(mod, () => mod._fc_wasm_run_fight(pFeat, 1, pOpp0, 1, 303, 1, 0, 1));
+  mod._fc_wasm_free(pFeat);
+  mod._fc_wasm_free(pOpp0);
+  assert.equal(rFeat.ok, true, `resolvedFeatureBuild failed: ${rFeat.error}`);
+  const permStackRow = rFeat.plog.find((row) => row[0] === "stacks" && row[2] === "A" && row[3] === "A" && row[4] === "fire");
+  assert.ok(permStackRow, "expected permanent fire stack row from buff=[2.0, null]");
+  assert.equal(permStackRow[6], -1, "null buff duration normalized to permanent -1 ms");
+  const permDebuffRow = rFeat.plog.find((row) => row[0] === "stacks" && row[2] === "A" && row[3] === "B" && row[4] === "fire");
+  assert.ok(permDebuffRow, "expected permanent fire debuff row from debuff=[1.0, null]");
+  assert.equal(permDebuffRow[6], -1, "null debuff duration normalized to permanent -1 ms");
+  assert.ok(rFeat.plog.some((row) => row[0] === "step" && row[3] === "norm_feature_art"), "expected step row");
+  assert.ok(rFeat.plog.some((row) => row[0] === "empower" && row[3] === "norm_feature_art"), "expected empower row");
+  assert.ok(rFeat.plog.some((row) => row[0] === "movement" && row[3] === "norm_feature_art"), "expected movement row");
+  console.log("WASM resolved-build normalizer PASS: guards, movements, steps, empower, null->-1.0, counters array");
+
   // 4. Real 16-fight headless benchmark of a rich Core Formation (Realm 2) build vs Realm 2 Typical Dummy
   const r2BuildFile = {
     name: "Core Formation Sword Cultivator",

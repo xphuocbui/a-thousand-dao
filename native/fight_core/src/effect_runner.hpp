@@ -2141,16 +2141,16 @@ struct EffectRunner {
 							|| (static_cast<size_t>(ai) < s.art_removed.size() && s.art_removed[static_cast<size_t>(ai)] != 0)) {
 						continue;
 					}
-					const auto &fa = arts[static_cast<size_t>(ai)];
-					if (fa.is_talisman && at_checked(s.art_stock, static_cast<size_t>(ai)) == 0) {
+					const auto fa_copy = arts[static_cast<size_t>(ai)];
+					if (fa_copy.is_talisman && at_checked(s.art_stock, static_cast<size_t>(ai)) == 0) {
 						continue;
 					}
-					if (fa.c != 0.0 && fa.soul_pct == 0.0) {
-						if (fa.is_talisman && at_checked(s.art_stock, static_cast<size_t>(ai)) > 0) {
+					if (fa_copy.c != 0.0 && fa_copy.soul_pct == 0.0) {
+						if (fa_copy.is_talisman && at_checked(s.art_stock, static_cast<size_t>(ai)) > 0) {
 							at_checked(s.art_stock, static_cast<size_t>(ai)) -= 1;
 							at_checked(s.tal_extra_fired, static_cast<size_t>(ai)) += 1;
 						}
-						f.hit(s, o, fa.c * a.share * n, fa.dtype, &fa, HK_ART, false, nullptr, false);
+						f.hit(s, o, fa_copy.c * a.share * n, fa_copy.dtype, &fa_copy, HK_ART, false, nullptr, false);
 					}
 					break;
 				}

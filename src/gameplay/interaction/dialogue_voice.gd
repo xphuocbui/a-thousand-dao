@@ -299,7 +299,11 @@ static func address_forms(
 			var srec: Dictionary = Dictionary(tbl.get("senior", {}))
 			var you_str: String = str(srec.get("you", "tiểu hữu"))
 			var self_str: String = str(srec.get("self", "ta"))
-			if int(npc.get("realm_index", 0)) >= HIGH_REALM_INDEX:
+			var high_realm_idx: int = HIGH_REALM_INDEX
+			if gd != null and not gd.realms().is_empty():
+				var na_idx: int = gd.realm_index("nguyen_anh")
+				high_realm_idx = na_idx if na_idx >= 0 else maxi(1, gd.realms().size() - 2)
+			if int(npc.get("realm_index", 0)) >= high_realm_idx:
 				self_str = str(srec.get("self_high", "bản tọa"))
 			elif float(npc.get("age", 0)) >= float(ELDER_AGE_MIN):
 				self_str = str(srec.get("self_f_old", "lão thân")) if npc_female else str(srec.get("self_m_old", "lão phu"))
@@ -548,7 +552,13 @@ static func _default_tokens(
 	if realm_resolver is Callable and (realm_resolver as Callable).is_valid():
 		realm_str = str((realm_resolver as Callable).call(r_idx, r_stage))
 	elif mode == "vocative_en":
-		realm_str = str(_EN_REALM_FALLBACK[clampi(r_idx, 0, _EN_REALM_FALLBACK.size() - 1)])
+		if gd != null and r_idx >= 0 and r_idx < gd.realms().size():
+			realm_str = str(gd.realm(r_idx).get("name_en", ""))
+		if realm_str.is_empty():
+			if r_idx >= 0 and r_idx < _EN_REALM_FALLBACK.size():
+				realm_str = str(_EN_REALM_FALLBACK[r_idx])
+			elif gd != null and r_idx >= 0 and r_idx < gd.realms().size():
+				realm_str = str(gd.realm(r_idx).get("name", ""))
 	elif gd != null and not gd.realms().is_empty():
 		realm_str = gd.realm_label(r_idx, r_stage)
 	if realm_str.is_empty():

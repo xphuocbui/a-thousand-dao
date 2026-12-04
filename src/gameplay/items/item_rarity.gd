@@ -34,20 +34,24 @@ static func of(gd: GameData, item: Dictionary) -> int:
 				if price > float(edge):
 					rank += 1
 		"talisman":
+			var max_r: int = _max_realm(gd)
 			if bool(item.get("is_phu_bao", false)):
-				rank = clampi(int(item.get("tier", 2)), 2, 4) + 1
+				var pb_min: int = mini(2, max_r)
+				rank = clampi(int(item.get("tier", pb_min)), pb_min, max_r) + 1
 			elif item.has("tier"):
-				rank = clampi(int(item.get("tier", 0)), 0, 4)
+				rank = clampi(int(item.get("tier", 0)), 0, max_r)
 			else:
 				var td: Dictionary = _talisman(gd, str(item.get("template", "")))
 				if str(td.get("tier_mode", "")) == "fixed" and td.get("fixed_tier", null) != null:
-					rank = clampi(int(td.fixed_tier), 0, 4)
+					rank = clampi(int(td.fixed_tier), 0, max_r)
 				else:
-					rank = clampi(int(td.get("material_rarity", 1)) - 1, 0, 4)
+					rank = clampi(int(td.get("material_rarity", 1)) - 1, 0, max_r)
 		"talisman_pattern":
+			var max_r_pat: int = _max_realm(gd)
 			var pat_r: int = int(item.get("rarity", 2))
 			if bool(item.get("is_phu_bao_pattern", false)):
-				pat_r = clampi(int(item.get("tier_hint", 2)), 2, 4) + 2
+				var pb_min_pat: int = mini(2, max_r_pat)
+				pat_r = clampi(int(item.get("tier_hint", pb_min_pat)), pb_min_pat, max_r_pat) + 2
 			return clampi(pat_r + int(cfg.kind_offset.get(kind, 0)), 2, int(cfg.rarity_max))
 		"storage":
 			rank = int(item.get("rarity", 1))
@@ -103,6 +107,14 @@ static func decay_lost(gd: GameData, db: WorldDB, year: int) -> Array:
 	for item in gone:
 		db.remove("items", str(item.id))
 	return gone
+
+
+static func _max_realm(gd: GameData) -> int:
+	if gd != null and gd.registry != null and gd.registry.has_file("cultivation_realms"):
+		var n: int = gd.realms().size()
+		if n > 0:
+			return n - 1
+	return 4
 
 
 static func _talisman(gd: GameData, talisman_id: String) -> Dictionary:

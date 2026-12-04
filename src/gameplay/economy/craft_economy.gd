@@ -44,11 +44,12 @@ static func talisman_class_of(gd: GameData, item: Dictionary) -> String:
 		return ""
 	var tpl: String = str(item.get("template", ""))
 	var d: Dictionary = Talismans.def_of(gd, tpl) if (gd != null and tpl != "") else {}
+	var max_t: int = maxi(0, gd.realms().size() - 1) if (gd != null and not gd.realms().is_empty()) else 4
 	var t: int = 0
 	if not d.is_empty() and str(d.get("tier_mode", "scaled")) == "fixed" and d.get("fixed_tier", null) != null:
-		t = clampi(int(d.fixed_tier), 0, 4)
+		t = clampi(int(d.fixed_tier), 0, max_t)
 	elif item.has("tier"):
-		t = clampi(int(item.get("tier", 0)), 0, 4)
+		t = clampi(int(item.get("tier", 0)), 0, max_t)
 	return TradeGoods.talisman_class_of(t)
 
 
@@ -414,11 +415,12 @@ static func _build_specs(gd: GameData) -> Dictionary:
 			var cid: String = TradeGoods.talisman_class_of(ti)
 			_add(by, cid, ti, {"id": cid, "out": out_v, "group": g.goods, "in": in_v})
 	else:
+		var max_t_tal: int = maxi(0, gd.realms().size() - 1) if (gd != null and not gd.realms().is_empty()) else 4
 		for t in tf.get("talismans", []):
 			var g: Dictionary = _group(gd, int(t.get("material_rarity", 1)))
 			var out_v: float = float(t.base_value) * float(t.get("yield", 1))
 			var cid: String = "talisman%d" % tier_of(gd, float(t.base_value))
-			_add(by, cid, clampi(int(t.get("material_rarity", 1)) - 1, 0, 4), {"id": str(t.id), "out": out_v, "group": g.goods, "in": float(t.get("materials", 1)) * float(g.v)})
+			_add(by, cid, clampi(int(t.get("material_rarity", 1)) - 1, 0, max_t_tal), {"id": str(t.id), "out": out_v, "group": g.goods, "in": float(t.get("materials", 1)) * float(g.v)})
 	var rf: Dictionary = gd.file("crafting_refining")
 	var af: Dictionary = gd.file("items_artifacts")
 	var base_mean: float = 0.0
@@ -455,9 +457,9 @@ static func _add(by: Dictionary, cid: String, realm: int, recipe: Dictionary) ->
 	by[cid].realm = mini(int(by[cid].realm), realm)
 
 
-# Formula H: a class's demand this season. Pills: the heads of the realms whose basket buys that tier × basket ×
-# bmix[pill] × fill. Talismans and artifacts: Military's goods spending × mil_cr[kind] × ω, ω the class's share of the
-# kind's classes by the heads × baskets of the realms they serve.
+## Formula H: a class's demand this season. Pills: the heads of the realms whose basket buys that tier * basket *
+## bmix[pill] * fill. Talismans and artifacts: Military's goods spending * mil_cr[kind] * omega, omega the class's share of the
+## kind's classes by the heads * baskets of the realms they serve.
 static func class_demand(gd: GameData, spec: Dictionary, all_specs: Dictionary, heads: Array, fill: Array, mil_spend: float) -> float:
 	var cfg: Dictionary = _cfg(gd)
 	var basket: Array = cfg.demand.basket
@@ -507,11 +509,18 @@ static func build(gd: GameData, db: WorldDB, heads_by_market: Dictionary, reache
 	var cfg: Dictionary = _cfg(gd)
 	var sp := specs(gd)
 	var ps: float = float(cfg.crafted.ps)
+	var r_cnt: int = maxi(1, gd.realms().size())
+	var zero_heads: Array = []
+	zero_heads.resize(r_cnt)
+	zero_heads.fill(0)
+	var full_fill: Array = []
+	full_fill.resize(r_cnt)
+	full_fill.fill(1.0)
 	var draws := {}
 	var cids: Array = sp.keys()
 	cids.sort()
 	for m in WorldEconomy._sorted_markets(db):
-		var heads: Array = heads_by_market.get(str(m.id), [0, 0, 0, 0, 0])
+		var heads: Array = heads_by_market.get(str(m.id), zero_heads)
 		var mil: float = military_spend(db, m)
 		var crafted := {}
 		var draw := {}
@@ -519,7 +528,7 @@ static func build(gd: GameData, db: WorldDB, heads_by_market: Dictionary, reache
 			var kind: String = str(sp[cid].kind)
 			var dk: float = float(cfg.classes.dk[kind])
 			var cref: float = float(cfg.classes.c_ref[kind])
-			var d: float = class_demand(gd, sp[cid], sp, heads, [1.0, 1.0, 1.0, 1.0, 1.0], mil)
+			var d: float = class_demand(gd, sp[cid], sp, heads, full_fill, mil)
 			var plan_ref: float = d * (1.0 + dk * (cref - 1.0))
 			var t: int = int(sp[cid].tier)
 			var v_lo: float = float(cfg.crafted.v_lo[clampi(t - 1, 0, cfg.crafted.v_lo.size() - 1)])
@@ -978,10 +987,15 @@ static func settle(gd: GameData, db: WorldDB, heads_by_market: Dictionary, marke
 	if _st_grp_psf.size() < n_groups:
 		_st_grp_psf.resize(n_groups)
 
+	var r_cnt_s: int = maxi(1, gd.realms().size())
+	var zero_heads_s: Array = []
+	zero_heads_s.resize(r_cnt_s)
+	zero_heads_s.fill(0)
+
 	for m in markets:
 		if not m.has("crafted"):
 			continue
-		var heads: Array = heads_by_market.get(str(m.id), [0, 0, 0, 0, 0])
+		var heads: Array = heads_by_market.get(str(m.id), zero_heads_s)
 		var mil: float = float(mil_by_great.get(str(m.sect_id), 0.0))
 		var pl: Dictionary = m.get("player", {})
 		var pl_buy: Dictionary = pl.get("buy", {})
@@ -1163,15 +1177,27 @@ static func plan_next(cfg: Dictionary, plan: float, plan_ref: float, ratio: floa
 
 
 ## Heads by realm in each market (the contract's pop_cultivators summed over its regions).
-static func heads_by_market(db: WorldDB, heads_by_region: Dictionary, markets: Array = []) -> Dictionary:
+static func heads_by_market(db: WorldDB, heads_by_region: Dictionary, markets: Array = [], n_realms_hint: int = 0) -> Dictionary:
 	if markets.is_empty():
 		markets = WorldEconomy._sorted_markets(db)
+	var r_cnt: int = n_realms_hint if n_realms_hint > 0 else 0
+	if r_cnt <= 0:
+		for v in heads_by_region.values():
+			if v is Array:
+				r_cnt = maxi(r_cnt, (v as Array).size())
+		if r_cnt <= 0:
+			r_cnt = 5
 	var out := {}
 	for m in markets:
-		var h := [0, 0, 0, 0, 0]
+		var h: Array = []
+		h.resize(r_cnt)
+		h.fill(0)
 		for rid in m.regions:
-			var hr: Array = heads_by_region.get(rid, [0, 0, 0, 0, 0])
-			for i in 5:
-				h[i] = int(h[i]) + int(hr[i])
+			var hr: Variant = heads_by_region.get(rid, null)
+			if hr is Array:
+				var hr_arr: Array = hr as Array
+				var n_copy: int = mini(r_cnt, hr_arr.size())
+				for i in n_copy:
+					h[i] = int(h[i]) + int(hr_arr[i])
 		out[str(m.id)] = h
 	return out

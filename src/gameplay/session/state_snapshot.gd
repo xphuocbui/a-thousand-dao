@@ -3,7 +3,7 @@ extends RefCounted
 ## Captures the player-facing numbers of a [GameSession] so a frontend can show what an
 ## action changed ("Tu vi 14 → 28 · Linh thạch 44 → 39 · gained Trúc Cơ Đan").
 ## A handful of fields plus the player's item names. With Power Rankings on, the power is the power number, and
-## reading it after a build change runs the player's panel once (Power Rankings Edge Cases), about 0.1–0.5 s.
+## reading it is pure-peek (via [method RatingService.peek_person]) and never runs panels or mutates WorldDB.
 ##
 ## Usage:
 ## [codeblock]
@@ -196,7 +196,7 @@ static func of(s: GameSession) -> Dictionary:
 ## Preserves `skills` strictly as `Dictionary[String, int]` while adding `skill_labels`, sect/abode/beast summaries,
 ## and typed power metadata. Pure-peek: 0 DB writes, 0 RNG draws, deep-copied output.
 static func take(s: GameSession) -> Dictionary:
-	if s == null or s.player == null:
+	if s == null or s.player == null or s.gd == null or s.db == null:
 		return {}
 	var c: Character = s.player
 	var gd: GameData = s.gd
@@ -287,9 +287,13 @@ static func diff(a: Dictionary, b: Dictionary, gd: GameData, mode: String = "tur
 	if a.is_empty() or b.is_empty():
 		return out
 	var is_action_mode: bool = (mode == "action")
-	var spy: int = maxi(1, int(gd.cultivation_rules().seasons_per_year))
-	var d_seasons: int = (int(b.year) - int(a.year)) * spy + (int(b.season) - int(a.season))
-	if not is_action_mode and (int(b.year) != int(a.year) or int(b.season) != int(a.season)):
+	var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4))) if gd != null else 4
+	var a_year: int = int(a.get("year", 0))
+	var b_year: int = int(b.get("year", 0))
+	var a_season: int = int(a.get("season", 0))
+	var b_season: int = int(b.get("season", 0))
+	var d_seasons: int = (b_year - a_year) * spy + (b_season - a_season)
+	if not is_action_mode and (b_year != a_year or b_season != a_season):
 		out.append(_entry("time", d_seasons, d_seasons, d_seasons, "delta.time", {"seasons": d_seasons}, "neutral", "%s passed" % _duration(d_seasons, gd)))
 
 	# Formula F5 non-time age burn detection (e.g. Cap #23 lifespan burn): fires iff |d_age_extra| >= 0.05.
@@ -307,40 +311,54 @@ static func diff(a: Dictionary, b: Dictionary, gd: GameData, mode: String = "tur
 			"Age burned: %+.1f y" % d_age_extra
 		))
 
-	if int(b.realm_index) != int(a.realm_index) or int(b.stage) != int(a.stage):
-		out.append(_entry("realm", a.realm_label, b.realm_label, int(b.level) - int(a.level), "delta.realm", {"from": str(a.realm_label), "to": str(b.realm_label)}, "gain", "%s → %s" % [a.realm_label, b.realm_label]))
-	elif int(b.level) != int(a.level):
-		var d_lv: int = int(b.level) - int(a.level)
-		out.append(_entry("realm", int(a.level), int(b.level), d_lv, "delta.level", {"from": int(a.level), "to": int(b.level)}, "gain" if d_lv > 0 else "loss", "Level %d → %d" % [int(a.level), int(b.level)]))
-	elif _moved(a.tu_vi, b.tu_vi):
-		out.append(_num("tu_vi", "Tu vi", float(a.tu_vi), float(b.tu_vi), "delta.tu_vi"))
-	if _moved(a.lifespan, b.lifespan):
-		out.append(_num("lifespan", "Thọ nguyên", float(a.lifespan), float(b.lifespan), "delta.lifespan"))
-	if int(b.linh_thach) != int(a.linh_thach):
-		out.append(_num("linh_thach", "Linh thạch", float(a.linh_thach), float(b.linh_thach), "delta.linh_thach"))
-	if _moved(float(a.vitality) * 100.0, float(b.vitality) * 100.0):
-		var va: int = roundi(float(a.vitality) * 100.0)
-		var vb: int = roundi(float(b.vitality) * 100.0)
+	var a_realm: int = int(a.get("realm_index", 0))
+	var b_realm: int = int(b.get("realm_index", 0))
+	var a_stage: int = int(a.get("stage", 0))
+	var b_stage: int = int(b.get("stage", 0))
+	var a_realm_lbl: String = str(a.get("realm_label", ""))
+	var b_realm_lbl: String = str(b.get("realm_label", ""))
+	var a_level: int = int(a.get("level", 0))
+	var b_level: int = int(b.get("level", 0))
+	if b_realm != a_realm or b_stage != a_stage:
+		out.append(_entry("realm", a_realm_lbl, b_realm_lbl, b_level - a_level, "delta.realm", {"from": a_realm_lbl, "to": b_realm_lbl}, "gain", "%s → %s" % [a_realm_lbl, b_realm_lbl]))
+	elif b_level != a_level:
+		var d_lv: int = b_level - a_level
+		out.append(_entry("realm", a_level, b_level, d_lv, "delta.level", {"from": a_level, "to": b_level}, "gain" if d_lv > 0 else "loss", "Level %d → %d" % [a_level, b_level]))
+	elif _moved(a.get("tu_vi", 0.0), b.get("tu_vi", 0.0)):
+		out.append(_num("tu_vi", "Tu vi", float(a.get("tu_vi", 0.0)), float(b.get("tu_vi", 0.0)), "delta.tu_vi"))
+	if _moved(a.get("lifespan", 0.0), b.get("lifespan", 0.0)):
+		out.append(_num("lifespan", "Thọ nguyên", float(a.get("lifespan", 0.0)), float(b.get("lifespan", 0.0)), "delta.lifespan"))
+	if int(b.get("linh_thach", 0)) != int(a.get("linh_thach", 0)):
+		out.append(_num("linh_thach", "Linh thạch", float(a.get("linh_thach", 0)), float(b.get("linh_thach", 0)), "delta.linh_thach"))
+	var a_vit: float = float(a.get("vitality", 1.0))
+	var b_vit: float = float(b.get("vitality", 1.0))
+	if _moved(a_vit * 100.0, b_vit * 100.0):
+		var va: int = roundi(a_vit * 100.0)
+		var vb: int = roundi(b_vit * 100.0)
 		var dv: int = vb - va
-		out.append(_entry("vitality", a.vitality, b.vitality, dv, "delta.vitality", {"from": va, "to": vb, "delta": dv}, "gain" if dv > 0 else "loss", "Khí huyết %d%% → %d%%" % [va, vb]))
+		out.append(_entry("vitality", a_vit, b_vit, dv, "delta.vitality", {"from": va, "to": vb, "delta": dv}, "gain" if dv > 0 else "loss", "Khí huyết %d%% → %d%%" % [va, vb]))
 	for k in [["dan_doc", "Đan độc", "delta.dan_doc"], ["tam_ma", "Tâm ma", "delta.tam_ma"]]:
-		if _moved(a[k[0]], b[k[0]]):
-			var d_bad: int = roundi(float(b[k[0]])) - roundi(float(a[k[0]]))
-			out.append(_num(k[0], k[1], float(a[k[0]]), float(b[k[0]]), k[2], "warn" if d_bad > 0 else "gain"))
-	if int(b.tree_points) != int(a.tree_points):
-		out.append(_num("tree_points", "Đạo Đồ points", float(a.tree_points), float(b.tree_points), "delta.tree_points"))
-	if int(b.tree_nodes) != int(a.tree_nodes):
-		out.append(_num("tree_nodes", "Open đạo văn", float(a.tree_nodes), float(b.tree_nodes), "delta.tree_nodes"))
+		var ka: float = float(a.get(k[0], 0.0))
+		var kb: float = float(b.get(k[0], 0.0))
+		if _moved(ka, kb):
+			var d_bad: int = roundi(kb) - roundi(ka)
+			out.append(_num(k[0], k[1], ka, kb, k[2], "warn" if d_bad > 0 else "gain"))
+	if int(b.get("tree_points", 0)) != int(a.get("tree_points", 0)):
+		out.append(_num("tree_points", "Đạo Đồ points", float(a.get("tree_points", 0)), float(b.get("tree_points", 0)), "delta.tree_points"))
+	if int(b.get("tree_nodes", 0)) != int(a.get("tree_nodes", 0)):
+		out.append(_num("tree_nodes", "Open đạo văn", float(a.get("tree_nodes", 0)), float(b.get("tree_nodes", 0)), "delta.tree_nodes"))
 
 	var pow_a: int = roundi(float(a.get("power", -1.0)))
 	var pow_b: int = roundi(float(b.get("power", -1.0)))
 	if pow_a < 0 and pow_b >= 0:
 		out.append(_entry("power_rated", -1, pow_b, 0, "delta.power.rated", {"rating": pow_b}, "neutral", "Rated: %d" % pow_b))
-	elif pow_a >= 0 and pow_b >= 0 and _moved(a.power, b.power):
-		out.append(_num("power", str(b.get("power_label", "Chiến lực")), float(a.power), float(b.power), "delta.power"))
+	elif pow_a >= 0 and pow_b >= 0 and _moved(a.get("power", -1.0), b.get("power", -1.0)):
+		out.append(_num("power", str(b.get("power_label", "Chiến lực")), float(a.get("power", 0.0)), float(b.get("power", 0.0)), "delta.power"))
 
-	if str(b.location_id) != str(a.location_id):
-		out.append(_entry("location", a.location, b.location, 0, "delta.location", {"from": str(a.location), "to": str(b.location)}, "neutral", "%s → %s" % [a.location, b.location]))
+	if str(b.get("location_id", "")) != str(a.get("location_id", "")):
+		var loc_a: String = str(a.get("location", ""))
+		var loc_b: String = str(b.get("location", ""))
+		out.append(_entry("location", loc_a, loc_b, 0, "delta.location", {"from": loc_a, "to": loc_b}, "neutral", "%s → %s" % [loc_a, loc_b]))
 
 	# Sect deltas
 	var sa_id: String = str(a.get("sect_id", ""))
@@ -410,11 +428,13 @@ static func diff(a: Dictionary, b: Dictionary, gd: GameData, mode: String = "tur
 		out.append(_num("colonies_count", "Insect Colonies", float(ca_col), float(cb_col), "delta.colonies_count"))
 
 	# Skills: preserve snap.skills[k] as int; display human-readable label from skill_labels (never raw "dan_dao").
-	var b_slabels: Dictionary = Dictionary(b.get("skill_labels", {}))
-	for k in b.skills.keys():
+	var a_skills: Dictionary = Dictionary(a.get("skills", {})) if a.get("skills", null) is Dictionary else {}
+	var b_skills: Dictionary = Dictionary(b.get("skills", {})) if b.get("skills", null) is Dictionary else {}
+	var b_slabels: Dictionary = Dictionary(b.get("skill_labels", {})) if b.get("skill_labels", null) is Dictionary else {}
+	for k in b_skills.keys():
 		var sk: String = str(k)
-		var lv_a: int = int(a.skills.get(sk, 0))
-		var lv_b: int = int(b.skills[sk])
+		var lv_a: int = int(a_skills.get(sk, 0))
+		var lv_b: int = int(b_skills[sk])
 		if lv_b != lv_a:
 			var lbl: String = str(b_slabels.get(sk, skill_label(gd, sk)))
 			var dlv: int = lv_b - lv_a
@@ -429,22 +449,29 @@ static func diff(a: Dictionary, b: Dictionary, gd: GameData, mode: String = "tur
 				"%s level %d → %d" % [lbl, lv_a, lv_b]
 			))
 
+	var a_items: Dictionary = Dictionary(a.get("items", {})) if a.get("items", null) is Dictionary else {}
+	var b_items: Dictionary = Dictionary(b.get("items", {})) if b.get("items", null) is Dictionary else {}
 	var gained: PackedStringArray = []
 	var lost: PackedStringArray = []
-	for id in b.items.keys():
-		var before: int = int(a.items[id].qty) if a.items.has(id) else 0
-		if int(b.items[id].qty) > before:
-			gained.append(_item_text(b.items[id].name, int(b.items[id].qty) - before))
-		elif int(b.items[id].qty) < before:
-			lost.append(_item_text(b.items[id].name, before - int(b.items[id].qty)))
-	for id in a.items.keys():
-		if not b.items.has(id):
-			lost.append(_item_text(a.items[id].name, int(a.items[id].qty)))
+	for id in b_items.keys():
+		var b_it: Dictionary = Dictionary(b_items[id]) if b_items[id] is Dictionary else {}
+		var a_it: Dictionary = Dictionary(a_items[id]) if (a_items.has(id) and a_items[id] is Dictionary) else {}
+		var before: int = int(a_it.get("qty", 0))
+		var now_qty: int = int(b_it.get("qty", 0))
+		var iname: String = str(b_it.get("name", str(id)))
+		if now_qty > before:
+			gained.append(_item_text(iname, now_qty - before))
+		elif now_qty < before:
+			lost.append(_item_text(iname, before - now_qty))
+	for id in a_items.keys():
+		if not b_items.has(id):
+			var a_it2: Dictionary = Dictionary(a_items[id]) if a_items[id] is Dictionary else {}
+			lost.append(_item_text(str(a_it2.get("name", str(id))), int(a_it2.get("qty", 0))))
 	if not gained.is_empty():
 		out.append(_entry("items_gained", "", "", gained.size(), "delta.items_gained", {"items": Array(gained)}, "gain", "+ " + ", ".join(gained)))
 	if not lost.is_empty():
 		out.append(_entry("items_lost", "", "", -lost.size(), "delta.items_lost", {"items": Array(lost)}, "loss", "− " + ", ".join(lost)))
-	if bool(a.alive) and not bool(b.alive):
+	if bool(a.get("alive", true)) and not bool(b.get("alive", true)):
 		out.append(_entry("alive", true, false, -1, "delta.death", {}, "critical", "DEATH"))
 	return out
 
@@ -455,7 +482,7 @@ static func _moved(from: Variant, to: Variant) -> bool:
 
 
 static func _duration(seasons: int, gd: GameData) -> String:
-	var per_year: int = int(gd.cultivation_rules().seasons_per_year)
+	var per_year: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4))) if gd != null else 4
 	if seasons % per_year == 0:
 		return "%d year%s" % [seasons / per_year, "" if seasons / per_year == 1 else "s"]
 	if seasons < per_year:

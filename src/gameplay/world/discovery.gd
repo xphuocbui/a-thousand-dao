@@ -26,6 +26,7 @@ static func _cfg(gd: GameData) -> Dictionary:
 	return gd.file(RULES_FILE).get("search", {})
 
 
+## Returns the world discovery ledger dictionary stored on `w_meta`.
 static func ledger(db: WorldDB) -> Dictionary:
 	return db.get_record("world", "w_meta").get("ledger", {})
 
@@ -196,9 +197,14 @@ static func discover(gd: GameData, db: WorldDB, k: MapKnowledge, c: Character, s
 		place["found_by"] = Array(place.get("found_by", [])) + [c.id]
 		if str(place.get("kind", "")) == "blessed_land":
 			for p in db.all("places"):
+				var activated_l3: bool = false
 				for item in p.get("qi", {}).get("layer3", []):
 					if str(item.get("slot", "")) == slot:
 						item["active"] = true
+						activated_l3 = true
+				if activated_l3:
+					TalentPlace.invalidate_place_q(db, str(p.get("id", "")))
+		WorldTicker.invalidate_settled_cache(db)
 		db.log_event(year, season, "discovery", "%s tìm thấy %s." % [c.name, place.name], [c.id], [str(place.id)], [], {"slot": slot, "how": how})
 		lines.append("  !!! You find %s (%s). It is on your map now." % [place.name, _kind_words(str(roll.get("kind", "")))])
 	else:

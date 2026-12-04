@@ -110,10 +110,11 @@ func _init() -> void:
 		quit(1)
 		return
 
-	_k = CombatConstants.load_file()
+	var gd := GameData.load_from("res://assets/data")
+	_k = CombatConstants.from_game_data(gd)
 	if _k == null or not _k.errors.is_empty():
 		var err_str: String = "null" if _k == null else "; ".join(_k.errors)
-		_record("constants", "FAIL", "CombatConstants.load_file() failed: %s" % err_str)
+		_record("constants", "FAIL", "CombatConstants.from_game_data() failed: %s" % err_str)
 		_print_summary_table()
 		quit(1)
 		return

@@ -3,12 +3,13 @@
 ## Status
 Accepted (2026-11-14, by the user, with the project-owned hash). Drafted overnight 2026-11-14 by the assistant.
 Amended 2026-11-29: Decision 4 reconciled to string-embedded `game_seed` and no direct `stable_hash % N` (`#2` OQ-4, ratified 2026-11-29); Decision 6 added for `TR-sim-002` counted-chance zero-draw and fixed-seed sampling test invariants.
+Amended 2026-12-04: Track 2 remediation completed for the 3 missing-`game_seed` per-life streams and Formula F8 Option A migration (`market_auctions.gd` `RngUtils.keyed_index("auc_sched:%s" % place_id, m)` aligned with `design/gdd/market.md`).
 
 ## Date
 2026-11-14
 
 ## Last Verified
-2026-11-29 (Godot 4.7.1; verified against `design/gdd/deterministic-sim-core.md`, `design/gdd/effects.md`, `src/core/random/rng_utils.gd`, `src/gameplay/events/event_resolver.gd:623`, `src/gameplay/quests/quest_service.gd:2656`, and `src/gameplay/character/npc_traits.gd:810`)
+2026-12-04 (Godot 4.7.1; verified against `design/gdd/deterministic-sim-core.md`, `design/gdd/effects.md`, `design/gdd/market.md`, `src/core/random/rng_utils.gd`, `src/gameplay/events/event_resolver.gd:1171`, `src/gameplay/quests/quest_service.gd:2705`, `src/gameplay/character/npc_traits.gd:1623`, and `src/gameplay/economy/market_auctions.gd:158-167`)
 
 ## Decision Makers
 The user (accepted 2026-11-14), with the assistant drafting. Required ADR 3 of architecture.md ("Random-stream
@@ -103,6 +104,12 @@ A survey of `src/` (2026-11-14) found no global random calls (`randi()`, `randf(
         `src/gameplay/world/world_builder.gd:442` and `src/gameplay/interaction/dialogue_voice.gd:229-230`, plus 1 UI site
         `src/ui/portraits/portrait_picker.gd:32`) are tracked for migration onto seeded local `RandomNumberGenerator` draws
         with intentional seed re-baselining.
+     - *2026-12-04 Remediation Sync:* Item (1) is resolved (`event_resolver.gd:1171`, `quest_service.gd:2705`, and
+       `npc_traits.gd:1623` now embed `game_seed`), `dialogue_voice.gd:449` uses `RngUtils.keyed_index()`, and **Formula F8 Option A**
+       migrated `market_auctions.gd:158-167` (`is_scheduled_season` / `next_fire_season`), `market_auctions_clearing.gd:60`,
+       `market_auctions_pool.gd:442`, and `design/gdd/market.md:163` from `posmod(S_abs + RngUtils.stable_hash(place_id), 16)`
+       to `posmod(S_abs + RngUtils.keyed_index("auc_sched:%s" % place_id, m), m)` (no frozen power-of-two modulo exception).
+       Remaining legacy `%` sites in `world_builder.gd` and `portrait_picker.gd:32` stay documented in the backlog.
 5. **Stored, not regenerated.** Nondeterministic outputs (LLM text and plans) that later play depends on are stored in
    the save.
 6. **Zero-draw counted chances, zero-draw degenerate probability checks, and fixed-seed sampling tests (`TR-sim-002`, added 2026-11-29).**

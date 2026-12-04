@@ -641,6 +641,11 @@ func _element(v: Variant) -> String:
 	return s if (s != "" and not _gd.element(s).is_empty()) else ""
 
 
+## Trims [param v] and truncates it to at most [param max_chars] characters.
+static func clamp_text(v: Variant, max_chars: int) -> String:
+	return _text(v, max_chars)
+
+
 static func _text(v: Variant, max_chars: int) -> String:
 	if v == null:
 		return ""

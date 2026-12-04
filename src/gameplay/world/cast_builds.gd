@@ -75,10 +75,11 @@ static func make(gd: GameData, tree: DaoDoTree, db: WorldDB, items: ItemFactory,
 	c.linh_can.recompute_derived(gd)
 	# Step 1b: Authored NPC traits initialized in Step 1 (Rule 2a, 4b) so upbringing & skills read live traits.
 	if gd.registry.has_file(NpcTraits.FILE):
+		var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4)))
 		var authored_traits: Dictionary = p.get("traits", {})
-		c.npc_traits = NpcTraits.from_authored(gd, authored_traits, year * 4)
+		c.npc_traits = NpcTraits.from_authored(gd, authored_traits, year * spy)
 		var tmp_rec := {"npc_traits": c.npc_traits}
-		NpcTraits.grant_authored(gd, tmp_rec, Array(authored_traits.get("gained", [])), year * 4)
+		NpcTraits.grant_authored(gd, tmp_rec, Array(authored_traits.get("gained", [])), year * spy)
 		c.npc_traits = tmp_rec.npc_traits
 	# Step 1c: Authored-only perks & rich_family background derivation from upbringing (Rule 4b, AC-NB-07).
 	c.perks = []
@@ -180,7 +181,7 @@ static func make(gd: GameData, tree: DaoDoTree, db: WorldDB, items: ItemFactory,
 	var base_names: Array = base_slots.keys()
 	var by_realm: Array = eq_cfg.extra_slots_by_realm
 	var realm_extra: int = int(by_realm[clampi(c.realm_index, 0, by_realm.size() - 1)])
-	var no_neg_slots: bool = not bool(BuildGenerator._gd_slot_risks(gd)["has_neg"]) and BuildGenerator._tree_slot_flags(tree)[1].is_empty()
+	var no_neg_slots: bool = not bool(BuildGenerator.gd_slot_risks(gd)["has_neg"]) and BuildGenerator.tree_slot_flags(tree)[1].is_empty()
 	var extra_used: int = 0
 	var used_base := {}
 	var pre_sheet: StatSheet = null
@@ -197,7 +198,7 @@ static func make(gd: GameData, tree: DaoDoTree, db: WorldDB, items: ItemFactory,
 		var slot: String = ""
 		for bslot in base_names:
 			var bsn: String = str(bslot)
-			if int(used_base.get(bsn, 0)) < int(base_slots[bslot]) and BuildGenerator._art_fits_base_slot(gd, slot_roles, art, bsn):
+			if int(used_base.get(bsn, 0)) < int(base_slots[bslot]) and BuildGenerator.art_fits_base_slot(gd, slot_roles, art, bsn):
 				slot = bsn
 				used_base[bsn] = int(used_base.get(bsn, 0)) + 1
 				break
@@ -222,7 +223,7 @@ static func make(gd: GameData, tree: DaoDoTree, db: WorldDB, items: ItemFactory,
 	# Step 5: Craft mastery skills + authored cast craft-calling backfill (Rule 8, AC-NB-16)
 	for sk in b.get("skills", {}):
 		c.skills[str(sk)] = {"level": int(b.skills[sk]), "xp": 0.0}
-	var calling_map: Dictionary = nb_cfg.get("calling_skills", BuildGenerator._DEFAULT_CALLING_SKILLS)
+	var calling_map: Dictionary = nb_cfg.get("calling_skills", BuildGenerator.default_calling_skills())
 	var lv_base: int = int(nb_cfg.get("skill_level_base", 1))
 	var lv_min: int = int(nb_cfg.get("skill_level_min", 1))
 	var lv_max: int = maxi(lv_min, int(nb_cfg.get("skill_level_max", 9)))
@@ -252,7 +253,7 @@ static func make(gd: GameData, tree: DaoDoTree, db: WorldDB, items: ItemFactory,
 		fresh["fates"] = p.fates.duplicate(true) if (p.fates is Dictionary or p.fates is Array) else p.fates
 	if post_sheet == null and pre_sheet != null:
 		post_sheet = pre_sheet.clone_and_apply_items(c, gd, db)
-	fresh["power"] = builds._power_and_cache(c, fresh, post_sheet)
+	fresh["power"] = builds.power_and_cache(c, fresh, post_sheet)
 	db.put("people", fresh)
 	return c
 

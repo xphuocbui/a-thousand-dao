@@ -17,14 +17,12 @@ const ELEMENTS := ["", "fire", "water", "earth", "metal", "wood", "ice", "thunde
 ## ELEMENTS as a set, for membership tests in hot paths (the same members).
 const ELEMENT_SET := {"": true, "fire": true, "water": true, "earth": true, "metal": true, "wood": true, "ice": true,
 		"thunder": true, "wind": true, "light": true, "dark": true}
-## Where the game keeps the constants.
-const DEFAULT_PATH := "res://assets/data/combat_engine.json"
 ## The K keys this engine slice reads; a missing one stops the load.
 const REQUIRED_K := [
 	"fatigue_start", "fatigue_units", "fatigue_pow", "time_limit", "realm_def", "fatigue_by_realm", "health_mult",
 	"regen_base", "regen_k", "cost_scale", "drain_scale", "cooldown_min", "basic_cooldown", "pulse", "bypass_cap",
 	"pierce_cap", "health_units", "qi_units", "cost_red_cap", "reserve_cap", "pay_keep_health", "min_hit",
-	"crit_cap", "evade_cap", "recharge_delay", "shield_recharge",
+	"avoid_budget", "crit_cap", "evade_cap", "recharge_delay", "shield_recharge",
 	"min_batch", "curse_slots", "curse_duration_max", "slowed_time_pct", "soul_beta", "rho_min", "soul_cap",
 	"soul_lockout", "curse_heal_taken_max", "status_chance_min", "status_chance_max", "purity_stack_power",
 	"water_ice_share", "cleanse_min_stacks", "trig_cap", "trig_depth", "trig_budget", "trig_floor_u", "layer_caps",
@@ -193,24 +191,18 @@ static func ms(sec: float) -> int:
 	return floori(sec * 1000.0 + 0.5)
 
 
-## @deprecated Use [method from_game_data] instead (ADR-0012 single-reader rule).
-## Delegates through [DataRegistry] for legacy test callers until migrated off [method load_file].
-static func load_file(path: String = DEFAULT_PATH) -> CombatConstants:
-	var reg := DataRegistry.new()
-	var parsed: Variant = reg.load_json_file(path)
-	if not reg.errors.is_empty():
-		var k := CombatConstants.new()
-		k.errors.append_array(reg.errors)
-		return k
-	if not (parsed is Dictionary):
-		var bad := CombatConstants.new()
-		bad.errors.append("%s: not a JSON object" % path)
-		return bad
-	return from_dict(parsed)
+## Number of cultivation realms configured in [member u].
+func n_realms() -> int:
+	return u.size()
+
+
+## Maximum zero-based realm index, or -1 when [member u] is empty.
+func max_realm() -> int:
+	return u.size() - 1
 
 
 ## The constants from the game's loaded data (Config owns every data read; ADR-0012, architecture.md Data Flow 4).
-## Cached weakly per [GameData] instance (validated by [WeakRef] and source dict identity, guarded by [Mutex]).
+## Cached per [GameData] instance (validated by instance identity via [code]is_same(instance_from_id(gid), gd)[/code] and source dict identity, guarded by [Mutex]).
 ## Check [member errors] before use.
 static func from_game_data(gd: GameData) -> CombatConstants:
 	if gd == null:
@@ -265,73 +257,79 @@ static func from_dict(d: Dictionary) -> CombatConstants:
 	for key in ["BUFF", "DEBUFF", "STATUS", "TICK_TYPE"]:
 		if not (d.get(key) is Dictionary):
 			k.errors.append("combat_engine.json: %s is missing" % key)
-	for key in ["U", "SUPP", "BLOCK_UNIT"]:
-		if not (d.get(key) is Array) or (d[key] as Array).size() != 5:
-			k.errors.append("combat_engine.json: %s must list 5 realms" % key)
+	var u_raw: Variant = d.get("U", null)
+	if not (u_raw is Array) or (u_raw as Array).is_empty():
+		k.errors.append("combat_engine.json: U must list at least 1 realm")
+	else:
+		var nr: int = (u_raw as Array).size()
+		for key in ["SUPP", "BLOCK_UNIT"]:
+			var arr_v: Variant = d.get(key, null)
+			if not (arr_v is Array) or (arr_v as Array).size() != nr:
+				k.errors.append("combat_engine.json: %s must match U realm count (%d)" % [key, nr])
 	if not k.errors.is_empty():
 		return k
-	k.fatigue_start = float(kd.fatigue_start)
-	k.fatigue_units = float(kd.fatigue_units)
-	k.fatigue_pow = float(kd.fatigue_pow)
-	k.time_limit = float(kd.time_limit)
-	k.realm_def = PackedFloat64Array(kd.realm_def)
-	k.fatigue_by_realm = bool(kd.fatigue_by_realm)
-	k.health_mult = float(kd.health_mult)
-	k.regen_base = float(kd.regen_base)
-	k.regen_k = float(kd.regen_k)
-	k.cost_scale = float(kd.cost_scale)
-	k.drain_scale = float(kd.drain_scale)
-	k.cooldown_min = float(kd.cooldown_min)
-	k.basic_cooldown = float(kd.basic_cooldown)
-	k.pulse = float(kd.pulse)
-	k.bypass_cap = float(kd.bypass_cap)
-	k.avoid_budget = float(kd.avoid_budget)
-	k.pierce_cap = float(kd.pierce_cap)
-	k.health_units = float(kd.health_units)
-	k.qi_units = float(kd.qi_units)
-	k.cost_red_cap = float(kd.cost_red_cap)
-	k.reserve_cap = float(kd.reserve_cap)
-	k.pay_keep_health = float(kd.pay_keep_health)
-	k.min_hit = float(kd.min_hit)
-	k.crit_cap = float(kd.crit_cap)
-	k.evade_cap = float(kd.evade_cap)
-	k.recharge_delay = float(kd.recharge_delay)
-	k.shield_recharge = float(kd.shield_recharge)
-	k.min_batch = float(kd.min_batch)
-	k.curse_slots = int(kd.curse_slots)
-	k.curse_duration_max = float(kd.curse_duration_max)
-	k.slowed_time_pct = float(kd.slowed_time_pct)
-	k.status_chance_min = float(kd.status_chance_min)
-	k.status_chance_max = float(kd.status_chance_max)
-	k.purity_stack_power = float(kd.purity_stack_power)
-	k.water_ice_share = float(kd.water_ice_share)
-	k.cleanse_min_stacks = float(kd.cleanse_min_stacks)
-	k.trig_cap = int(kd.trig_cap)
-	k.trig_depth = int(kd.trig_depth)
-	k.trig_budget = float(kd.trig_budget)
-	k.trig_floor_u = float(kd.trig_floor_u)
-	k.layer_caps = PackedFloat64Array(kd.layer_caps)
-	k.l1_soft = PackedFloat64Array(kd.l1_soft)
-	k.delay_window = float(kd.delay_window)
+	k.fatigue_start = float(kd.get("fatigue_start", 0.0))
+	k.fatigue_units = float(kd.get("fatigue_units", 0.0))
+	k.fatigue_pow = float(kd.get("fatigue_pow", 0.0))
+	k.time_limit = float(kd.get("time_limit", 0.0))
+	k.realm_def = PackedFloat64Array(kd.get("realm_def", []))
+	k.fatigue_by_realm = bool(kd.get("fatigue_by_realm", false))
+	k.health_mult = float(kd.get("health_mult", 1.0))
+	k.regen_base = float(kd.get("regen_base", 0.0))
+	k.regen_k = float(kd.get("regen_k", 0.0))
+	k.cost_scale = float(kd.get("cost_scale", 1.0))
+	k.drain_scale = float(kd.get("drain_scale", 1.0))
+	k.cooldown_min = float(kd.get("cooldown_min", 0.0))
+	k.basic_cooldown = float(kd.get("basic_cooldown", 1.0))
+	k.pulse = float(kd.get("pulse", 0.5))
+	k.bypass_cap = float(kd.get("bypass_cap", 0.0))
+	k.avoid_budget = float(kd.get("avoid_budget", 2.0))
+	k.pierce_cap = float(kd.get("pierce_cap", 0.0))
+	k.health_units = float(kd.get("health_units", 0.0))
+	k.qi_units = float(kd.get("qi_units", 0.0))
+	k.cost_red_cap = float(kd.get("cost_red_cap", 0.0))
+	k.reserve_cap = float(kd.get("reserve_cap", 0.0))
+	k.pay_keep_health = float(kd.get("pay_keep_health", 0.0))
+	k.min_hit = float(kd.get("min_hit", 0.0))
+	k.crit_cap = float(kd.get("crit_cap", 0.0))
+	k.evade_cap = float(kd.get("evade_cap", 0.0))
+	k.recharge_delay = float(kd.get("recharge_delay", 0.0))
+	k.shield_recharge = float(kd.get("shield_recharge", 0.0))
+	k.min_batch = float(kd.get("min_batch", 0.0))
+	k.curse_slots = int(kd.get("curse_slots", 0))
+	k.curse_duration_max = float(kd.get("curse_duration_max", 0.0))
+	k.slowed_time_pct = float(kd.get("slowed_time_pct", 0.0))
+	k.status_chance_min = float(kd.get("status_chance_min", 0.0))
+	k.status_chance_max = float(kd.get("status_chance_max", 1.0))
+	k.purity_stack_power = float(kd.get("purity_stack_power", 0.0))
+	k.water_ice_share = float(kd.get("water_ice_share", 0.0))
+	k.cleanse_min_stacks = float(kd.get("cleanse_min_stacks", 0.0))
+	k.trig_cap = int(kd.get("trig_cap", 0))
+	k.trig_depth = int(kd.get("trig_depth", 0))
+	k.trig_budget = float(kd.get("trig_budget", 0.0))
+	k.trig_floor_u = float(kd.get("trig_floor_u", 0.0))
+	k.layer_caps = PackedFloat64Array(kd.get("layer_caps", []))
+	k.l1_soft = PackedFloat64Array(kd.get("l1_soft", []))
+	k.delay_window = float(kd.get("delay_window", 0.0))
 	k.delay_window_ms = ms(k.delay_window)
-	k.delay_falloff = float(kd.delay_falloff)
-	k.summon_c = float(kd.summon_c)
-	k.summon_for = float(kd.summon_for)
-	k.injury_every = float(kd.injury_every)
-	k.refuse_down_health = float(kd.refuse_down_health)
-	k.escape_channel_ms = ms(float(kd.escape_channel))
-	k.escape_realm_step = float(kd.escape_realm_step)
-	k.escape_lock_penalty = float(kd.escape_lock_penalty)
-	k.escape_min = float(kd.escape_min)
-	k.escape_max = float(kd.escape_max)
+	k.delay_falloff = float(kd.get("delay_falloff", 0.0))
+	k.summon_c = float(kd.get("summon_c", 0.0))
+	k.summon_for = float(kd.get("summon_for", 0.0))
+	k.injury_every = float(kd.get("injury_every", 0.0))
+	k.refuse_down_health = float(kd.get("refuse_down_health", 0.0))
+	k.escape_channel_ms = ms(float(kd.get("escape_channel", 0.0)))
+	k.escape_realm_step = float(kd.get("escape_realm_step", 0.0))
+	k.escape_lock_penalty = float(kd.get("escape_lock_penalty", 0.0))
+	k.escape_min = float(kd.get("escape_min", 0.0))
+	k.escape_max = float(kd.get("escape_max", 0.0))
 	k.stops_cap_chaos = float(kd.get("stops_cap_chaos", 0.5))
 	k.stops_cap_soul = float(kd.get("stops_cap_soul", 0.3))
-	k.fight_hour_ms = ms(float(kd.fight_hour))
-	k.lost_last_keep_ms = ms(float(kd.lost_last_keep))
-	k.composed_after_ms = ms(float(kd.composed_after))
-	k.pressing_after_ms = ms(float(kd.pressing_after))
-	k.act_window_ms = ms(float(kd.act_window))
-	k.broken_threshold = float(kd.broken_threshold)
+	k.fight_hour_ms = ms(float(kd.get("fight_hour", 0.0)))
+	k.lost_last_keep_ms = ms(float(kd.get("lost_last_keep", 0.0)))
+	k.composed_after_ms = ms(float(kd.get("composed_after", 0.0)))
+	k.pressing_after_ms = ms(float(kd.get("pressing_after", 0.0)))
+	k.act_window_ms = ms(float(kd.get("act_window", 0.0)))
+	k.broken_threshold = float(kd.get("broken_threshold", 0.0))
 	k.events = d.get("EVENTS", [])
 	k.event_alias = d.get("EVENT_ALIAS", {})
 	k.request_tags = d.get("REQUEST_TAGS", [])
@@ -341,41 +339,41 @@ static func from_dict(d: Dictionary) -> CombatConstants:
 	k.prep_choices = d.get("PREP_CHOICES", {}) if d.get("PREP_CHOICES") is Dictionary else {}
 	if kd.get("carried_ground_shares") is Array and (kd.get("carried_ground_shares") as Array).size() == 3:
 		k.carried_ground_shares = PackedFloat64Array(kd.get("carried_ground_shares"))
-	if kd.get("body_as_l3_pts") is Array and (kd.get("body_as_l3_pts") as Array).size() == 5:
+	if kd.get("body_as_l3_pts") is Array and not (kd.get("body_as_l3_pts") as Array).is_empty():
 		k.body_as_l3_pts = PackedFloat64Array(kd.get("body_as_l3_pts"))
-	k.soul_beta = float(kd.soul_beta)
-	k.rho_min = float(kd.rho_min)
-	k.soul_cap = float(kd.soul_cap)
-	k.soul_lockout = float(kd.soul_lockout)
-	k.curse_heal_taken_max = float(kd.curse_heal_taken_max)
+	k.soul_beta = float(kd.get("soul_beta", 0.0))
+	k.rho_min = float(kd.get("rho_min", 0.0))
+	k.soul_cap = float(kd.get("soul_cap", 0.0))
+	k.soul_lockout = float(kd.get("soul_lockout", 0.0))
+	k.curse_heal_taken_max = float(kd.get("curse_heal_taken_max", 0.0))
 	k.curse_cost_raise_max = float(kd.get("curse_cost_raise_max", 0.5))
 	k.curse_drain_raise_max = float(kd.get("curse_drain_raise_max", 0.5))
 	k.c_comp_cap = float(kd.get("c_comp_cap", 1.0))
-	k.buff = d.BUFF
-	k.debuff = d.DEBUFF
-	k.status = d.STATUS
-	k.tick_type = d.TICK_TYPE
+	k.buff = d.get("BUFF", {}) as Dictionary
+	k.debuff = d.get("DEBUFF", {}) as Dictionary
+	k.status = d.get("STATUS", {}) as Dictionary
+	k.tick_type = d.get("TICK_TYPE", {}) as Dictionary
 	for sid in ["sundered", "exposed", "leaking_ward", "heavy_breath", "stagnation", "withering", "slackened_soul", "slowed_time"]:
-		if not k.status.has(sid):
+		if not k.status.has(sid) or not (k.status.get(sid) is Dictionary):
 			k.errors.append("combat_engine.json: STATUS.%s is missing" % sid)
 			return k
-	k.sundered_res_pts = float(k.status.sundered.res_pts)
-	k.exposed_res_all = float(k.status.exposed.res_all)
-	k.leaking_bill_up = float(k.status.leaking_ward.bill_up)
-	k.heavy_cost_up = float(k.status.heavy_breath.cost_up)
-	k.stagnation_dampen = float(k.status.stagnation.regen_dampen)
-	k.withering_heal_taken = float(k.status.withering.heal_taken)
-	k.slackened_soul_res = float(k.status.slackened_soul.soul_res)
-	k.slowed_cap = int(k.status.slowed_time.cap)
-	k.u = PackedFloat64Array(d.U)
-	k.supp = PackedFloat64Array(d.SUPP)
-	k.block_unit = PackedFloat64Array(d.BLOCK_UNIT)
+	k.sundered_res_pts = float((k.status.get("sundered", {}) as Dictionary).get("res_pts", 0.0))
+	k.exposed_res_all = float((k.status.get("exposed", {}) as Dictionary).get("res_all", 0.0))
+	k.leaking_bill_up = float((k.status.get("leaking_ward", {}) as Dictionary).get("bill_up", 0.0))
+	k.heavy_cost_up = float((k.status.get("heavy_breath", {}) as Dictionary).get("cost_up", 0.0))
+	k.stagnation_dampen = float((k.status.get("stagnation", {}) as Dictionary).get("regen_dampen", 0.0))
+	k.withering_heal_taken = float((k.status.get("withering", {}) as Dictionary).get("heal_taken", 0.0))
+	k.slackened_soul_res = float((k.status.get("slackened_soul", {}) as Dictionary).get("soul_res", 0.0))
+	k.slowed_cap = int((k.status.get("slowed_time", {}) as Dictionary).get("cap", 0))
+	k.u = PackedFloat64Array(d.get("U", []))
+	k.supp = PackedFloat64Array(d.get("SUPP", []))
+	k.block_unit = PackedFloat64Array(d.get("BLOCK_UNIT", []))
 	k.pulse_ms = ms(k.pulse)
 	k.time_limit_ms = ms(k.time_limit)
 	k.fatigue_start_ms = ms(k.fatigue_start)
 	k.cooldown_min_ms = ms(k.cooldown_min)
 	k.recharge_delay_ms = ms(k.recharge_delay)
 	k.soul_lockout_ms = ms(k.soul_lockout)
-	if k.realm_def.size() != 5:
-		k.errors.append("combat_engine.json: K.realm_def must list 5 realms")
+	if k.realm_def.size() != k.u.size():
+		k.errors.append("combat_engine.json: K.realm_def must match U realm count (%d)" % k.u.size())
 	return k

@@ -680,7 +680,7 @@ func run_npc_season(_rng: RandomNumberGenerator, year: int, season: int, game_se
 
 	var exact_dead_synced: bool = _sync_npc_people_index()
 
-	var ppl_tbl: Dictionary = _db._tables["people"]
+	var ppl_tbl: Dictionary = _db.table_view("people")
 	var c_pids: Array[String] = _npc_cast_pids
 	var o_pids: Array[String] = _npc_other_pids
 	var met_att_recs: Array = []
@@ -840,9 +840,9 @@ func run_npc_season(_rng: RandomNumberGenerator, year: int, season: int, game_se
 
 func _sync_npc_people_index() -> bool:
 	var db_id: int = _db.get_instance_id()
-	var ppl_tbl: Dictionary = _db._tables["people"]
+	var ppl_tbl: Dictionary = _db.table_view("people")
 	var cur_total: int = ppl_tbl.size()
-	var living_was_ok: bool = _db._living_ok
+	var living_was_ok: bool = _db.is_living_index_ready()
 	if not living_was_ok:
 		_db.living_raw()
 	_db.ensure_dead_index()
@@ -880,7 +880,7 @@ func _sync_npc_people_index() -> bool:
 		_npc_other_pids = other_pids
 		_npc_non_cand_recs = non_cands
 		_npc_had_met_att_at_build = had_met_att
-		return (cast_pids.size() + other_pids.size() + non_cands.size()) == _db._living.size()
+		return (cast_pids.size() + other_pids.size() + non_cands.size()) == _db.living_count()
 
 	# Incremental births from ppl_tbl tail.
 	if cur_total > _npc_idx_people_total:
@@ -904,8 +904,8 @@ func _sync_npc_people_index() -> bool:
 		_npc_idx_people_total = cur_total
 		_npc_ord_next = cur_total
 
-	# Incremental O(D_dead) deaths via WorldDB._dead_uncompacted.
-	var dead_u: Dictionary = _db._dead_uncompacted
+	# Incremental O(D_dead) deaths via WorldDB.dead_uncompacted_view().
+	var dead_u: Dictionary = _db.dead_uncompacted_view()
 	if not dead_u.is_empty():
 		var c_pids_d: Array[String] = _npc_cast_pids
 		var o_pids_d: Array[String] = _npc_other_pids
@@ -927,7 +927,7 @@ func _sync_npc_people_index() -> bool:
 	if w_nc != n_nc:
 		nc.resize(w_nc)
 
-	return (_npc_cast_pids.size() + _npc_other_pids.size() + w_nc) == _db._living.size()
+	return (_npc_cast_pids.size() + _npc_other_pids.size() + w_nc) == _db.living_count()
 
 
 static func _remove_sorted_pid(pids: Array[String], pid: String) -> bool:
@@ -1012,7 +1012,7 @@ func _select_npc_candidate_ids_and_index(
 	var known_ords: Array = out_known_ords as Array if track_known_ord else []
 	var cast_map: Dictionary = out_cast as Dictionary if build_cast else {}
 	var has_met: bool = not met_set.is_empty()
-	var ev_idx: Dictionary = _db._event_index if build_known else {}
+	var ev_idx: Dictionary = _db.event_index_view() if build_known else {}
 	var must_ids: Array[String] = []
 	var other_ids: Array[String] = []
 	var idx_l: int = 0
@@ -1473,7 +1473,7 @@ func _run_single_npc_event(
 		needs_env = bool(bpack["needs_env"])
 	elif pool_templates.is_empty():
 		return {"ok": false}
-	if _db._any_purse_dirty:
+	if _db.has_dirty_purses():
 		_db.sync_purse(pid)
 	var cd_pct: float = npc_co_duyen_pct(_gd, npc_rec) if need_cd_pct else 0.0
 

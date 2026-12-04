@@ -145,6 +145,12 @@ func execute(line: String) -> void:
 		elif _is_life_over(session):
 			_menu_commands = _turn_actions(session).map(func(a): return str(a.command))
 			picked = _menu_command(int(text))
+		elif not session.pending_perk_offer.is_empty():
+			_menu_commands = _turn_actions(session).map(func(a): return str(a.command))
+			picked = _menu_command(int(text))
+		elif session.has_pending_way_glimpse():
+			_menu_commands = _turn_actions(session).map(func(a): return str(a.command))
+			picked = _menu_command(int(text))
 		elif session.has_pending_event():
 			picked = "choose " + text
 		elif session.has_pending_mercy():
@@ -223,7 +229,7 @@ func _dispatch(text: String) -> void:
 const TIME_COMMANDS := ["go", "travel", "search", "craft", "refine", "luyenkhi", "talisman", "phu", "phuluc", "cul", "cultivate", "bequan", "closed", "retreat", "retreat_ripe", "bequan_ripe", "mission", "explore", "breakthrough", "bt"]
 
 ## Free gameplay commands that mutate live character/world state (blocked when life_over).
-const LIVE_FREE_COMMANDS := ["join", "promote", "leave", "residence", "plant", "apply_plan", "harvest", "use", "eat", "equip", "nurture", "unequip", "learn", "blink", "slot", "release", "buy", "sell", "talk", "choose", "ch", "mercy", "choose_mercy"]
+const LIVE_FREE_COMMANDS := ["join", "promote", "leave", "residence", "plant", "apply_plan", "harvest", "use", "eat", "equip", "nurture", "unequip", "learn", "blink", "slot", "release", "buy", "sell", "talk", "choose", "ch", "mercy", "choose_mercy", "commit_perk", "perk", "way_pick", "way_glimpse"]
 
 
 static func _is_life_over(s: GameSession) -> bool:
@@ -283,13 +289,23 @@ func _game_command(cmd: String, args: Array, raw: String) -> void:
 			else:
 				io.out(io.paint("This life has ended. Use 'new' to begin another.", "1;33"))
 			return
-	# 2. pending_event (blocks time-passing commands & mercy unless interaction:mercy_choice)
+	# 2. pending_perk_offer (blocks time-passing & competing modal commands)
+	elif not s.pending_perk_offer.is_empty():
+		if _is_time_command(cmd, args) or cmd in ["choose", "ch", "mercy", "choose_mercy", "way_pick", "way_glimpse"]:
+			io.out(io.paint("A Destiny Perk offer is waiting: choose one first ('commit_perk <id>' or pick a number).", "33"))
+			return
+	# 3. pending_way_glimpse (blocks time-passing & lower-priority modal commands)
+	elif s.has_pending_way_glimpse():
+		if _is_time_command(cmd, args) or cmd in ["choose", "ch", "mercy", "choose_mercy"]:
+			io.out(io.paint("A Way Glimpse (Ngộ Đạo) offer is waiting: choose or decline first ('way_pick <id|decline>' or pick a number).", "33"))
+			return
+	# 4. pending_event (blocks time-passing commands & mercy unless interaction:mercy_choice)
 	elif s.has_pending_event():
 		var is_mercy_cmd: bool = cmd in ["mercy", "choose_mercy"] and str(s.pending_event.get("source", "")) != "interaction:mercy_choice"
 		if _is_time_command(cmd, args) or is_mercy_cmd:
 			io.out(io.paint("An event is waiting: answer it first (type 1-%d, or event to read it)." % s.pending_event.choices.size(), "33"))
 			return
-	# 3. pending_mercy (blocks time-passing commands before pickers open)
+	# 5. pending_mercy (blocks time-passing commands before pickers open)
 	elif s.has_pending_mercy() and _is_time_command(cmd, args):
 		io.out(io.paint("A mercy decision is waiting: resolve it first (type 'mercy', 'mercy spare', or 'mercy kill').", "33"))
 		return
@@ -581,6 +597,10 @@ func _game_command(cmd: String, args: Array, raw: String) -> void:
 			_r(s.choose(int(str(args[0]).strip_edges()) - 1))
 		"mercy", "choose_mercy":
 			_mercy_command(args)
+		"commit_perk", "perk":
+			_commit_perk_command(args)
+		"way_pick", "way_glimpse":
+			_way_pick_command(args)
 		"look", "here", "l":
 			io.out_lines(TerminalViews.here(s))
 		"map", "places":
@@ -742,6 +762,16 @@ func _turn_actions(s: GameSession) -> Array:
 			out.append({"label": "Begin a new life", "command": "new", "group": "life"})
 			return out
 		return Advisor.actions(s)
+	if not s.pending_perk_offer.is_empty():
+		return Advisor.actions(s)
+	if s.has_pending_way_glimpse():
+		var w_actions: Array = []
+		for raw_wid in Array(s.pending_way_glimpse.get("offer", [])):
+			var wid: String = str(raw_wid)
+			var wdef: Dictionary = DaoWay.way(s.gd, wid)
+			w_actions.append({"label": "Glimpse Way: %s" % str(wdef.get("name", wid)), "command": "way_pick %s" % wid, "group": "way"})
+		w_actions.append({"label": "Decline Way Glimpse (pass)", "command": "way_pick decline", "group": "way"})
+		return w_actions
 	if s.has_pending_event():
 		return Advisor.actions(s)
 	var actions: Array = Advisor.actions(s)
@@ -769,6 +799,14 @@ func _show_turn(full: bool) -> void:
 	if _is_life_over(session):
 		if session.playthrough_status == KarmicRules.STATUS_SUCCESSION:
 			io.out(io.paint("Succession awaits: type 'succession' to inspect heirs/rebirth, 'heir <id>', 'rebirth', or 'end_playthrough'.", "1;33"))
+		io.out_lines(TerminalViews.menu(io, actions))
+		return
+	if not session.pending_perk_offer.is_empty():
+		io.out(io.paint(" A Destiny Perk offer waits: pick a number or type 'commit_perk <id>'.", "33"))
+		io.out_lines(TerminalViews.menu(io, actions))
+		return
+	if session.has_pending_way_glimpse():
+		io.out(io.paint(" A Way Glimpse (Ngộ Đạo) offer waits: pick a number or type 'way_pick <id|decline>'.", "33"))
 		io.out_lines(TerminalViews.menu(io, actions))
 		return
 	if session.has_pending_event():
@@ -837,6 +875,7 @@ func _pick(title: String, rows: Array) -> String:
 func _pick_road() -> String:
 	var s: GameSession = session
 	var here: Dictionary = s.db.get_record("places", s.player.location_id)
+	var travel_speed: float = Travel.speed_factor(s.gd, s.sheet().total("travel_speed_pct"))
 	var rows: Array = []
 	for l in here.links:
 		var to: Dictionary = s.db.get_record("places", l.to)
@@ -847,7 +886,7 @@ func _pick_road() -> String:
 			marks.append(s.db.get_record("sects", to.sect_id).name)
 		if to.id == s.player.home_id:
 			marks.append("home")
-		var t: float = float(l.seasons) / Travel.speed_factor(s.gd, s.sheet().total("travel_speed_pct"))
+		var t: float = float(l.seasons) / travel_speed
 		rows.append({"label": "%-24s %.2f season(s) · linh khí %.2f · danger %d%s" % [to.name, t, float(to.density), int(to.danger), (" · " + ", ".join(marks)) if not marks.is_empty() else ""], "value": l.to})
 	return _pick("Travel from %s to (or 'travel <place id or name>' to go anywhere reachable):" % here.name, rows)
 
@@ -1085,10 +1124,16 @@ func _custom_character(spec: Dictionary, rng: RandomNumberGenerator) -> Characte
 		if p_in == null:
 			return null
 		purities = {}
+		var bad_purity: bool = false
 		for pair in str(p_in).split(" ", false):
 			var kv: PackedStringArray = pair.split("=")
-			if kv.size() == 2:
-				purities[kv[0].strip_edges()] = float(kv[1])
+			if kv.size() != 2 or not _is_float_arg(kv[1]):
+				io.out("Invalid purity '%s': expected element=number (e.g. 'hoa=80')." % pair)
+				bad_purity = true
+				break
+			purities[kv[0].strip_edges()] = float(kv[1].strip_edges())
+		if bad_purity:
+			continue
 		io.out("Variants you qualify for: phong huyet hu_khong (one or two elements), loi (hoa+kim), am (tho+thuy), hon_don (all five), quang (hoa), bang (thuy). Any you leave out never forms.")
 		var b_in: Variant = io.read_line("  variant ids (blank = none): ")
 		if b_in == null:
@@ -1293,12 +1338,13 @@ func _pick_design() -> String:
 
 func _pick_talisman() -> String:
 	var s: GameSession = session
+	var sh: StatSheet = s.sheet()
 	var rows: Array = []
 	for t in s.talismans.config().talismans:
 		var tid: String = str(t.get("id", ""))
 		var ck: Dictionary = s.talismans.check(s.player, tid)
 		var state: String = io.paint("ready", "32") if ck.ok else io.paint(str(ck.reason), "2")
-		rows.append({"label": "%-14s %3.0f%% · ink %d LT · %d per batch · %s · %s" % [str(t.get("name", tid)), s.talismans.success_chance(s.player, s.sheet(), tid).total, s.talismans.ink(tid), int(t.get("yield_base", t.get("yield", 1))), str(t.get("desc", "")), state], "value": tid})
+		rows.append({"label": "%-14s %3.0f%% · ink %d LT · %d per batch · %s · %s" % [str(t.get("name", tid)), s.talismans.success_chance(s.player, sh, tid).total, s.talismans.ink(tid), int(t.get("yield_base", t.get("yield", 1))), str(t.get("desc", "")), state], "value": tid})
 	return _pick("Draw which talisman? (one season)", rows)
 
 
@@ -1509,6 +1555,45 @@ func _mercy_command(args: Array) -> void:
 		io.out("Usage: mercy [spare|kill]")
 		return
 	_r(s.choose_mercy(kill))
+
+
+func _commit_perk_command(args: Array) -> void:
+	var s: GameSession = session
+	if s.pending_perk_offer.is_empty():
+		io.out("No Destiny Perk offer is waiting.")
+		return
+	var pid: String = _arg(args, 0, "").strip_edges()
+	if pid == "":
+		var rows: Array = []
+		for raw_pid in s.pending_perk_offer:
+			var id_s: String = str(raw_pid)
+			var pdef: Dictionary = ProgressionEdges.perk(gd, id_s)
+			rows.append({"label": "%s (%s)" % [str(pdef.get("name", id_s)), id_s], "value": id_s})
+		pid = _pick("Choose Destiny Perk (Thiên mệnh):", rows)
+		if pid == "":
+			return
+	_r(s.commit_perk(pid))
+
+
+func _way_pick_command(args: Array) -> void:
+	var s: GameSession = session
+	if not s.has_pending_way_glimpse():
+		io.out("No Way Glimpse offer is waiting.")
+		return
+	var wid: String = _arg(args, 0, "").strip_edges()
+	if wid == "":
+		var rows: Array = []
+		for raw_wid in Array(s.pending_way_glimpse.get("offer", [])):
+			var id_s: String = str(raw_wid)
+			var wdef: Dictionary = DaoWay.way(gd, id_s)
+			rows.append({"label": "%s (%s)" % [str(wdef.get("name", id_s)), id_s], "value": id_s})
+		rows.append({"label": "Decline Way Glimpse (pass)", "value": "__decline__"})
+		wid = _pick("Choose Way Glimpse (Ngộ Đạo):", rows)
+		if wid == "":
+			return
+	if wid == "__decline__" or wid.to_lower() in ["decline", "skip", "pass", "none"]:
+		wid = ""
+	_r(s.way_pick_glimpse(wid))
 
 
 func _tribulation_command(args: Array) -> void:
