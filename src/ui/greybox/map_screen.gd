@@ -133,7 +133,7 @@ var _win := WindowHost.new()            # Z6 windows (src/ui/windows/; ui_window
 var _wcfg: Dictionary = {}              # ui_windows.json
 var _win_buttons: Dictionary = {}       # window kind -> its Z2 button
 var _win_btn_meta: Dictionary = {}      # window kind -> {label, key, built, badge}
-var _z2_box: VBoxContainer = null
+var _z2_box: GridContainer = null
 var _outliner_plate: PanelContainer = null
 var _rail_compact: bool = false
 var _win_action: String = ""            # the window action whose job runs
@@ -2003,13 +2003,15 @@ func _build_layout() -> void:
 	note.offset_bottom = -114
 	add_child(note)
 
-	# Z2 window buttons (full rail >= 1500px; compact carved brass-medallion icon rail < 1500px)
-	var z2 := VBoxContainer.new()
+	# Z2 window buttons (full rail >= 1500px; compact 2-column carved brass-medallion icon rail < 1500px)
+	var z2 := GridContainer.new()
+	z2.columns = 1
 	z2.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	z2.offset_left = -236
 	z2.offset_right = -16
 	z2.offset_top = BAR_TOP + _bar_h + 18   # clear of the hanging date cartouche
-	z2.add_theme_constant_override("separation", 4)
+	z2.add_theme_constant_override("h_separation", 4)
+	z2.add_theme_constant_override("v_separation", 4)
 	add_child(z2)
 	_zones.append(z2)
 	_sheet_button.text = _t("ui.map.character") + " (C)"
@@ -2100,9 +2102,15 @@ func _build_layout() -> void:
 			_mode_buttons[mode] = b
 			_mode_btn_raw[mode] = str(m[0])
 			b.pressed.connect(func(): _set_province_mode(mode))
-		var tips := {"Terrain": "Map mode", "Development": "Map mode: provinces by development (built levels and people)",
-			"Goods": "Map mode: provinces by their main good"}
-		TooltipLayer.set_tip(b, _t_dyn(tips.get(m[0], "Not in the greybox yet")))
+		var tip_text: String = _t("ui.map.not_in_greybox")
+		match m[0]:
+			"Terrain":
+				tip_text = _t("ui.map.mode_tip.terrain")
+			"Development":
+				tip_text = _t("ui.map.mode_tip.development")
+			"Goods":
+				tip_text = _t("ui.map.mode_tip.goods")
+		TooltipLayer.set_tip(b, tip_text)
 		_z4.add_child(b)
 	_zoom_button.text = _t("ui.map.region_view")
 	_style_z4_button(_zoom_button, false)
@@ -3248,6 +3256,10 @@ func _set_province_mode(mode: String) -> void:
 			colours[int(r.id)] = Color(c, 0.85 if str(r.get("kind", "")) == "settlement" else 0.35)
 	elif mode == "goods":
 		var hue: Dictionary = MapView.goods_palette(_map.is_colourblind())
+		var reg_names: Dictionary = {}
+		for rg in GameQuery.regions(session):
+			if rg is Dictionary:
+				reg_names[int((rg as Dictionary).get("grid_id", 0))] = str((rg as Dictionary).get("name", ""))
 		for r in provs:
 			var st: Dictionary = Dictionary(r.get("stats", {}))
 			var pid_i: int = int(r.id)
@@ -3259,6 +3271,10 @@ func _set_province_mode(mode: String) -> void:
 			var g_icon: String = str(st.get("main_good_icon", ""))
 			var g_item: String = str(st.get("main_good_item", ""))
 			var g_name: String = str(st.get("main_good_item_name", ""))
+			var r_name: String = str(r.get("region_name", ""))
+			if r_name == "":
+				r_name = str(reg_names.get(int(r.get("region", 0)), ""))
+			var cls_lbl: String = ProvinceWindow.good_name(g) if g != "" else ""
 			if g_icon != "" or g_item != "" or g != "":
 				goods_map[pid_i] = {
 					"icon": g_icon,
@@ -3266,6 +3282,10 @@ func _set_province_mode(mode: String) -> void:
 					"class_id": g,
 					"name": g_name if g_name != "" else g,
 					"kind": str(r.get("kind", "")),
+					"is_specialty": bool(st.get("main_good_is_specialty", false)),
+					"output_lt": float(st.get("main_good_output", 0.0)),
+					"region_name": r_name,
+					"class_label": cls_lbl,
 				}
 	_active_map_mode = mode
 	for k in _mode_buttons:
@@ -3324,14 +3344,16 @@ func _update_mode_legend(mode: String) -> void:
 		row.add_child(high_lbl)
 	else:
 		var gpal: Dictionary = MapView.goods_palette(_map.is_colourblind())
+		var tint_note: String = _t("ui.map.legend_goods_tint_note")
 		var entries: Array = [
-			[gpal["herb"], _t("ui.map.herbs"), "res://assets/icons/trade_goods/class_herb1.png"],
-			[gpal["ore"], _t("ui.map.ore"), "res://assets/icons/trade_goods/class_ore1.png"],
-			[gpal["beast"], _t("ui.map.beasts"), "res://assets/icons/trade_goods/class_beast1.png"],
-			[gpal["special"], _t("ui.map.specialties"), "res://assets/icons/trade_goods/class_special1.png"],
+			["herb", gpal["herb"], _t("ui.map.herbs"), "res://assets/icons/trade_goods/class_herb1.png", _t("ui.map.legend_goods_herb_summary")],
+			["ore", gpal["ore"], _t("ui.map.ore"), "res://assets/icons/trade_goods/class_ore1.png", _t("ui.map.legend_goods_ore_summary")],
+			["beast", gpal["beast"], _t("ui.map.beasts"), "res://assets/icons/trade_goods/class_beast1.png", _t("ui.map.legend_goods_beast_summary")],
+			["special", gpal["special"], _t("ui.map.specialties"), "res://assets/icons/trade_goods/class_special1.png", _t("ui.map.legend_goods_special_summary")],
 		]
 		for entry in entries:
 			var item := HBoxContainer.new()
+			item.name = "LegendChip_" + str(entry[0])
 			item.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			item.add_theme_constant_override("separation", 4)
 			var chip := PanelContainer.new()
@@ -3339,13 +3361,13 @@ func _update_mode_legend(mode: String) -> void:
 			chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			var csb := StyleBoxFlat.new()
-			csb.bg_color = entry[0] as Color
+			csb.bg_color = entry[1] as Color
 			csb.border_color = Color("#C9A25A", 0.78)
 			csb.set_border_width_all(1)
 			csb.set_corner_radius_all(2)
 			chip.add_theme_stylebox_override(&"panel", csb)
 			item.add_child(chip)
-			var gtex: Texture2D = MapView.good_icon_texture(str(entry[2]))
+			var gtex: Texture2D = MapView.good_icon_texture(str(entry[3]))
 			if gtex != null:
 				var ic := TextureRect.new()
 				ic.name = "LegendClassIcon"
@@ -3358,11 +3380,17 @@ func _update_mode_legend(mode: String) -> void:
 				ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				item.add_child(ic)
 			var lbl := Label.new()
-			lbl.text = str(entry[1])
+			lbl.text = str(entry[2])
 			lbl.add_theme_font_size_override("font_size", 11)
 			lbl.add_theme_color_override("font_color", Color("#E8D9B5"))
 			lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			item.add_child(lbl)
+			TooltipLayer.set_tip(item, {
+				"id": "legend_goods_" + str(entry[0]),
+				"title": str(entry[2]),
+				"summary": str(entry[4]),
+				"lines": [tint_note],
+			})
 			row.add_child(item)
 	_mode_legend.visible = not _full.visible
 
@@ -4127,7 +4155,8 @@ func _setup_windows() -> void:
 			b.pressed.connect(func(): _toggle_window(kind, b))
 		else:
 			b.disabled = true
-			TooltipLayer.set_tip(b, _t_dyn(str(w.get("reason", "Not in the game screens yet."))))
+			var w_reason: String = str(w.get("reason", ""))
+			TooltipLayer.set_tip(b, _t_dyn(w_reason) if w_reason != "" else _t("ui.map.not_in_game_screens"))
 			b.visible = _args.has("--show-unbuilt")   # dead buttons are hidden in play (weak-point review #7)
 		_win_icon(b, str(w.get("icon", "")))
 		var badge: Control = _attach_hotkey_badge(b, key_str if built else "")
@@ -4135,7 +4164,7 @@ func _setup_windows() -> void:
 		_win_buttons[kind] = b
 		_z2_box.add_child(b)
 	if not _win_buttons.has("economy"):
-		var econ_lbl: String = _t_dyn("Economy")
+		var econ_lbl: String = _t("ui.map.economy")
 		var econ_btn := Button.new()
 		econ_btn.name = "EconomyButton"
 		econ_btn.text = econ_lbl + " (E)"
@@ -4279,6 +4308,8 @@ func _sync_compact_windows(refresh_open: bool = false) -> void:
 			_rebuild_places()
 	if _win != null and _win.visible:
 		_win.sync_width()
+	if _full != null:
+		_full.sync_width(float(_wcfg.get("compact_width", 1500)))
 
 
 ## The window button / hotkey: opens [param kind], or closes the host when that window is already showing.
@@ -5297,10 +5328,14 @@ func _layout_right_rail() -> void:
 	var compact_w: float = float(_wcfg.get("compact_width", 1500))
 	var compact_rail: bool = vw < compact_w
 	_rail_compact = compact_rail
-	var rail_w: float = 56.0 if compact_rail else 220.0
+	var cols_n: int = 2 if compact_rail else 1
+	var btn_w: float = 52.0 if compact_rail else 220.0
 	var btn_h: float = 38.0 if compact_rail else 34.0
 	var sep: int = 3 if compact_rail else 4
-	_z2_box.add_theme_constant_override("separation", sep)
+	var rail_w: float = (btn_w * float(cols_n) + float(sep) * float(cols_n - 1)) if compact_rail else btn_w
+	_z2_box.columns = cols_n
+	_z2_box.add_theme_constant_override("h_separation", sep)
+	_z2_box.add_theme_constant_override("v_separation", sep)
 	_z2_box.offset_right = -16.0
 	_z2_box.offset_left = -16.0 - rail_w
 	_z2_box.offset_top = BAR_TOP + _bar_h + (16.0 if compact_rail else 18.0)
@@ -5317,7 +5352,7 @@ func _layout_right_rail() -> void:
 			b.text = ""
 			b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			b.alignment = HORIZONTAL_ALIGNMENT_CENTER
-			b.custom_minimum_size = Vector2(rail_w, btn_h)
+			b.custom_minimum_size = Vector2(btn_w, btn_h)
 			b.add_theme_constant_override("icon_max_width", 26)
 			var tip_txt: String = ("%s (%s)" % [label, key_str]) if key_str != "" else label
 			if built:
@@ -5329,7 +5364,7 @@ func _layout_right_rail() -> void:
 			b.text = label + ((" (%s)" % key_str) if built and key_str != "" else "")
 			b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			b.custom_minimum_size = Vector2(rail_w, btn_h)
+			b.custom_minimum_size = Vector2(btn_w, btn_h)
 			b.add_theme_constant_override("icon_max_width", 24)
 			if built:
 				TooltipLayer.set_tip(b, "")
@@ -5337,7 +5372,8 @@ func _layout_right_rail() -> void:
 				badge.visible = false
 		if b.visible:
 			visible_btns += 1
-	var rail_h: float = float(visible_btns) * btn_h + float(maxi(0, visible_btns - 1)) * float(sep)
+	var rows_n: int = int(ceil(float(visible_btns) / float(cols_n))) if visible_btns > 0 else 0
+	var rail_h: float = float(rows_n) * btn_h + float(maxi(0, rows_n - 1)) * float(sep)
 	_z2_box.offset_bottom = _z2_box.offset_top + rail_h
 	if _outliner_plate != null:
 		var out_w: float = 228.0 if (not compact_rail or _outliner.is_open()) else 108.0
@@ -5347,7 +5383,9 @@ func _layout_right_rail() -> void:
 		_outliner_plate.offset_left = -16.0 - out_w
 		_outliner_plate.offset_top = _z2_box.offset_bottom + 6.0
 		var vh: float = get_viewport_rect().size.y
-		var avail_h: float = maxf(48.0, (vh - 170.0) - _outliner_plate.offset_top) if vh > 0.0 else 480.0
+		var z5_h: float = _z5.size.y if (_z5 != null and _z5.size.y > 0.0) else 108.0
+		var z5_top_lim: float = (vh - maxf(132.0, z5_h + 24.0)) if vh > 0.0 else 480.0
+		var avail_h: float = maxf(0.0, z5_top_lim - _outliner_plate.offset_top) if vh > 0.0 else 480.0
 		var content_h: float = maxf(_outliner_plate.get_combined_minimum_size().y, _outliner.get_combined_minimum_size().y + 14.0)
 		var out_h: float = minf(content_h, avail_h)
 		_outliner_plate.offset_bottom = _outliner_plate.offset_top + out_h
@@ -5361,7 +5399,7 @@ func _update_map_safe_margins() -> void:
 	if _map == null:
 		return
 	var top_m: float = BAR_TOP + _bar_h + float(_cfg.get("cartouche_overhang", 12)) + 6.0
-	var right_m: float = (56.0 if _rail_compact else 220.0) + 16.0 + 8.0
+	var right_m: float = (107.0 if _rail_compact else 220.0) + 16.0 + 8.0
 	var bottom_m: float = 54.0 + 10.0
 	var left_m: float = 16.0
 	_map.set_safe_margins(left_m, top_m, right_m, bottom_m)
@@ -5579,7 +5617,7 @@ func _sync_hud_chrome_locale() -> void:
 				btn.text = label + ((" (%s)" % key_str) if built and key_str != "" else "")
 	var econ_btn: Button = _win_buttons.get("economy", null) as Button
 	if econ_btn != null and is_instance_valid(econ_btn):
-		var econ_lbl: String = _t_dyn("Economy")
+		var econ_lbl: String = _t("ui.map.economy")
 		if _win_btn_meta.has("economy"):
 			(_win_btn_meta["economy"] as Dictionary)["label"] = econ_lbl
 		if _rail_compact:
@@ -5622,13 +5660,20 @@ func _on_locale_changed(new_locale: String) -> void:
 		_hint_banner.refresh_locale()
 		_toast_stack.refresh_locale()
 	_map.refresh_locale()
+	_outliner.refresh_locale()
+	if session != null and not _busy() and not GameQuery.player(session).is_empty():
+		_refresh_outliner()
 	_refresh_gp_banner_locale()
 	_win.refresh_locale()
 	if _win.visible and _win.current_kind() == "news":
 		_attach_news_gp_links.call_deferred()
+	_places.refresh_locale()
 	if _places.visible:
 		_rebuild_places()
+	_panel.refresh_locale()
+	_comparison.refresh_locale()
 	_full.refresh_locale()
+	_fight.refresh_locale()
 	_centre.refresh_locale()
 	if _centre.visible and not _centre.showing_event and not _season_gp_events.is_empty():
 		_attach_summary_gp_links(_season_gp_events)
@@ -6409,15 +6454,17 @@ func _on_load_done(out: Dictionary) -> void:
 	_shutdown_session_async(old)
 	_seen_player = ""   # no baseline after a load: no change shows until the next End turn (hud.md Resource box)
 	_season_earned_achievements.clear()
+	_clear_frontend_life_flags()
 	_autosave_seasons_since = 0
 	CharacterWindow.configure_talent_tiers(GameQuery.talent_tier_map(session))
 	_restore_frontend_block(_world_key(), out.get("frontend", null))   # ADR-0007 typed per-field restore
-	_win.close_panel()
+	_win.reset_session()
 	_panel.close_panel()
 	_places.close_panel()
-	_full.close_screen()
+	_full.reset_session()
 	_perk_picker.close_picker()
 	_way_glimpse_modal.close_modal()
+	_toast_stack.clear_all()
 	_set_zones_shown(true)
 	_menu.set_busy(false, "")
 	_menu.close_menu()
@@ -6470,12 +6517,13 @@ func _on_start_new_game_done(out: Dictionary) -> void:
 	_clear_frontend_life_flags()
 	_autosave_seasons_since = 0
 	CharacterWindow.configure_talent_tiers(GameQuery.talent_tier_map(session))
-	_win.close_panel()
+	_win.reset_session()
 	_panel.close_panel()
 	_places.close_panel()
-	_full.close_screen()
+	_full.reset_session()
 	_perk_picker.close_picker()
 	_way_glimpse_modal.close_modal()
+	_toast_stack.clear_all()
 	_set_zones_shown(true)
 	_menu.set_busy(false, "")
 	_menu.close_menu()
@@ -8786,10 +8834,16 @@ func _close_z7_companion_modals() -> void:
 			_z7_modal_holder.remove_child(ch)
 			ch.queue_free()
 		_z7_modal_holder.visible = false
-	if _z7_modal_opener != null and is_instance_valid(_z7_modal_opener) and _z7_modal_opener.is_visible_in_tree():
-		_z7_modal_opener.grab_focus.call_deferred()
+	var opener: Control = _z7_modal_opener
 	_z7_modal_opener = null
 	_process_dim()
+	if opener != null:
+		_focus_control_if_valid.call_deferred(opener)
+
+
+func _focus_control_if_valid(c: Control) -> void:
+	if is_instance_valid(c) and c.is_inside_tree() and c.is_visible_in_tree():
+		c.grab_focus()
 
 
 func _sect_beast_hall_view(sv: Dictionary, sc_d: Dictionary) -> Dictionary:

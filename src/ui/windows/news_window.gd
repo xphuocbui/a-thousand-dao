@@ -35,6 +35,21 @@ func first_focus() -> Control:
 	return super.first_focus()
 
 
+func _detach_keepers() -> void:
+	for c in [_search, _count]:
+		if c != null and is_instance_valid(c) and c.get_parent() != null:
+			c.get_parent().remove_child(c)
+
+
+func reset_session() -> void:
+	_filter = FILTER_ALL
+	_rows.clear()
+	_detach_keepers()
+	if is_instance_valid(_search):
+		_search.text = ""
+	super.reset_session()
+
+
 ## The active filter ("all", "news", "chronicles").
 func active_filter() -> String:
 	return _filter
@@ -54,9 +69,7 @@ func select_filter(filter_id: String) -> void:
 
 
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
-	for c in [_search, _count]:
-		if c.get_parent() != null:
-			c.get_parent().remove_child(c)
+	_detach_keepers()
 	if section in FILTER_ORDER:
 		_filter = section
 	elif str(v.get("active_filter", "")) in FILTER_ORDER:
@@ -67,6 +80,9 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 func _build() -> void:
 	var v: Dictionary = view
 	_rows.clear()
+	if bool(v.get("gone", false)):
+		line(_t("ui.char.this_window_s_subject_is_gone"))
+		return
 	var news_list: Array = _filter_visible(Array(v.get("news", [])))
 	var annals_list: Array = _filter_visible(Array(v.get("annals_uncovered", [])))
 

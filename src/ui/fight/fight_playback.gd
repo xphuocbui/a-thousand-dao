@@ -143,10 +143,14 @@ func state_at(t: float, recent_ms: float = 900.0) -> Dictionary:
 			"empower":
 				_art(sides[side], str(r.art)).empowered = true
 			"stacks":
-				var batch := {"el": str(r.art), "n": float(v[0]), "until": float(v[1])}
+				if v.size() < 2:
+					continue
+				var batch := {"el": str(r.get("art", "")), "n": float(v[0]), "until": float(v[1])}
 				sides[target]["buffs" if v.size() > 2 and float(v[2]) > 0.5 else "debuffs"].append(batch)
 			"status":
-				sides[target].statuses[str(r.art)] = {"stacks": float(v[0]), "until": float(v[1])}
+				if v.size() < 2:
+					continue
+				sides[target].statuses[str(r.get("art", ""))] = {"stacks": float(v[0]), "until": float(v[1])}
 			"cleanse":
 				var left: float = float(v[0]) if v.size() > 0 else 0.0
 				for b in sides[side].debuffs:

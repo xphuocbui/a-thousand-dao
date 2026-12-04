@@ -35,6 +35,11 @@ const PLAN := Color("#9fd3ff")
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_mode = Control.FOCUS_NONE   # a mouse aid: the keyboard has Whole tree and My marks
+	refresh_locale()
+
+
+## Refreshes minimap accessibility name and tooltip in place on [signal Loc.locale_changed].
+func refresh_locale() -> void:
 	accessibility_name = _t("ui.dao_do.ao_o_minimap")
 	TooltipLayer.set_tip(self, {"title": _t("ui.dao_do.minimap"), "summary": _t("ui.dao_do.the_whole_ao_o_gold_your_marks_blue_your_pla")})
 

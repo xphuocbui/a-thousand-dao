@@ -18,45 +18,6 @@ const FALLBACK_BOOK_ORDER := [
 	"techniques", "items", "beasts", "herbs", "lives", "achievements",
 ]
 
-## Semantic M3-ready string table for Achievements & 11-scroll chrome (swapped to Loc.t() in m3-localization).
-const UI_STRINGS := {
-	"ui.codex.nav.eleven_scrolls": "Thiên Thư · Eleven Scrolls (Thập Nhất Quyển)",
-	"ui.codex.book.achievements.summary": "Profile-wide commemorative milestones (strictly badge-only, zero stats or Karma).",
-	"ui.codex.book.achievements.counts": "Earned: {earned} / {total} (badge-only, zero Karma)",
-	"ui.achievements.title": "Achievements (Thành Tựu)",
-	"ui.achievements.completion": "{earned} / {total} earned · {pct}%",
-	"ui.achievements.badge_only": "Strictly commemorative · Profile-wide across all lives · Grants zero stats, items, or Karma.",
-	"ui.achievements.header.tip": "Achievements record cultivation milestones in user://achievements.json outside save slots and never roll back on reload. Strictly badge-only.",
-	"ui.achievements.eligibility.title": "Active-Life Eligibility",
-	"ui.achievements.eligibility.all_ok": "Active life eligible for all achievements.",
-	"ui.achievements.eligibility.normal_ok": "Active life eligible for normal achievements (restricted gates listed below).",
-	"ui.achievements.eligibility.blocked": "Achievements are currently disabled for this life.",
-	"ui.achievements.eligibility.fated": "Fated (Thiên Định)",
-	"ui.achievements.eligibility.self_made": "Self-made (Tự Định) · Disabled",
-	"ui.achievements.eligibility.no_active_life": "No active life",
-	"ui.achievements.eligibility.cheated": "Cheated · Disabled",
-	"ui.achievements.eligibility.one_life_intact": "One Life Intact",
-	"ui.achievements.eligibility.death_reloaded": "One Life Reloaded (death_reloaded)",
-	"ui.achievements.eligibility.one_life_blocked": "One Life Blocked",
-	"ui.achievements.eligibility.continue_mode": "Continue Mode",
-	"ui.achievements.eligibility.tribulation_on": "Tribulation ON",
-	"ui.achievements.eligibility.tribulation_off": "Tribulation OFF · Restricted",
-	"ui.achievements.reason.no_active_life": "No active life in progress (start a Fated life to earn achievements).",
-	"ui.achievements.reason.self_made": "Self-made (Tự Định) life: achievements are disabled.",
-	"ui.achievements.reason.cheated": "Debug commands, buildgen, or --set overrides were used in this playthrough: achievements are disabled.",
-	"ui.achievements.reason.continue_mode": "Continue mode playthrough: [One Life] prestige achievements are unavailable.",
-	"ui.achievements.reason.death_reloaded": "One Life save was reloaded after a prior death (death_reloaded): [One Life] prestige achievements are blocked.",
-	"ui.achievements.reason.missing_playthrough_id": "Missing playthrough identifier (playthrough_id): [One Life] prestige achievements are blocked.",
-	"ui.achievements.reason.tribulation_off": "Heavenly Tribulation is OFF: [Tribulation] and One Life Deity Transformation achievements are blocked.",
-	"ui.achievements.status.earned": "Earned",
-	"ui.achievements.status.locked": "Locked",
-	"ui.achievements.ribbon.one_life": "[One Life]",
-	"ui.achievements.ribbon.tribulation": "[Tribulation]",
-	"ui.achievements.earned_meta": "Earned by {life} · Year {year} · Age {age}",
-	"ui.achievements.tier_progress": "{earned} / {total} root tiers",
-	"ui.achievements.empty": "No achievements loaded.",
-}
-
 ## Optional `ui_windows.json` config dictionary (reads `codex.seen_alpha`, `codex.known_alpha`, `codex.nav_width`).
 var cfg: Dictionary = {}
 
@@ -84,6 +45,21 @@ func first_focus() -> Control:
 	return super.first_focus()
 
 
+func _detach_keepers() -> void:
+	for c in [_search, _count]:
+		if c != null and is_instance_valid(c) and c.get_parent() != null:
+			c.get_parent().remove_child(c)
+
+
+func reset_session() -> void:
+	_selected_book = ""
+	_entry_rows.clear()
+	_detach_keepers()
+	if is_instance_valid(_search):
+		_search.text = ""
+	super.reset_session()
+
+
 ## The currently displayed book id ("" if view has no books).
 func selected_book() -> String:
 	return _selected_book
@@ -103,9 +79,7 @@ func select_book(book_id: String) -> void:
 
 
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
-	for c in [_search, _count]:
-		if c.get_parent() != null:
-			c.get_parent().remove_child(c)
+	_detach_keepers()
 	var req_book: String = str(v.get("active_book", ""))
 	if req_book != "":
 		_selected_book = req_book
@@ -117,6 +91,9 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 func _build() -> void:
 	var v: Dictionary = view
 	_entry_rows.clear()
+	if bool(v.get("gone", false)):
+		line(_t("ui.char.this_window_s_subject_is_gone"))
+		return
 	var books: Array = Array(v.get("books", []))
 	_selected_book = _resolve_book(v)
 	_build_header(v, books)
@@ -152,10 +129,10 @@ func _build_header(v: Dictionary, books: Array) -> void:
 	var summary_text: String = _t("ui.codex.codex_thien_thu_d_knowledge_entries_d_lives", {"p0": int(v.get("total_entries", 0)), "p1": int(v.get("lives_count", 0))})
 	if v.has("achievements") and v["achievements"] is Dictionary:
 		var av_hdr: Dictionary = v["achievements"]
-		summary_text += " · %d/%d achievements" % [
-			int(av_hdr.get("earned_count", 0)),
-			int(av_hdr.get("total", 0)),
-		]
+		summary_text += " · " + _t("ui.codex.achievements_count", {
+			"earned": int(av_hdr.get("earned_count", 0)),
+			"total": int(av_hdr.get("total", 0)),
+		})
 	summary.text = summary_text
 	summary.theme_type_variation = &"RowLabel"
 	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -424,14 +401,14 @@ func _append_secret_candidates(col: VBoxContainer, eid: String, is_known: bool, 
 	for r in Array(e.get("candidate_regions", [])):
 		if r is Dictionary:
 			var rn: String = str(r.get("region_name", ""))
-			reg_names.append(rn if rn != "" else ("Region %d" % int(r.get("region_id", 0))))
+			reg_names.append(rn if rn != "" else _t("ui.codex.region_n", {"p0": int(r.get("region_id", 0))}))
 	var site_parts: PackedStringArray = PackedStringArray()
 	for c in Array(e.get("candidates", [])):
 		if c is Dictionary:
 			var rn: String = str(c.get("region_name", ""))
 			var tile: Array = Array(c.get("tile", []))
 			var coord: String = "(%d, %d)" % [int(tile[0]), int(tile[1])] if tile.size() >= 2 else ""
-			site_parts.append("%s %s" % [rn if rn != "" else ("Region %d" % int(c.get("region_id", 0))), coord])
+			site_parts.append("%s %s" % [rn if rn != "" else _t("ui.codex.region_n", {"p0": int(c.get("region_id", 0))}), coord])
 
 	var head_l := Label.new()
 	head_l.name = "CandidateRegions_" + eid
@@ -547,7 +524,13 @@ func _build_lives_entries(parent: Control, lives: Array) -> void:
 			ch.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			col.add_child(ch)
 
-		card.accessibility_name = "%s, %s, %s, age %d, %s" % [name_str, mode_label, realm_str, age_n, cause_str]
+		card.accessibility_name = _t("ui.codex.life_a11y", {
+			"p0": name_str,
+			"p1": mode_label,
+			"p2": realm_str,
+			"p3": age_n,
+			"p4": cause_str,
+		})
 		TooltipLayer.set_tip(card, {
 			"title": name_str,
 			"fact": "%s · %s" % [mode_label, realm_str],
@@ -714,12 +697,12 @@ func _build_eligibility_banner(parent: Control, elig: Dictionary) -> void:
 	elif birth_mode != "":
 		pills.add_child(_make_pill("PillTribulation", _ui_text("ui.achievements.eligibility.tribulation_on"), RosewoodTheme.SEMANTIC_GOOD_BG, RosewoodTheme.SEMANTIC_GOOD_PAPER, RosewoodTheme.SEMANTIC_GOOD_PAPER))
 
-	var reason_lines: Array[String] = _collect_eligibility_reasons(elig)
+	var reason_lines: Array[String] = _collect_eligibility_reasons(elig, _loc())
 	if reason_lines.is_empty():
 		var ok_l := Label.new()
 		ok_l.name = "EligibilitySummary"
-		ok_l.text = _ui_text("ui.achievements.eligibility.all_ok") if (can_normal and can_one_life and can_trib) else (
-			_ui_text("ui.achievements.eligibility.normal_ok") if can_normal else _ui_text("ui.achievements.eligibility.blocked")
+		ok_l.text = _t("ui.achievements.eligibility.all_ok") if (can_normal and can_one_life and can_trib) else (
+			_t("ui.achievements.eligibility.normal_ok") if can_normal else _t("ui.achievements.eligibility.blocked")
 		)
 		ok_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		ok_l.add_theme_color_override(&"font_color", RosewoodTheme.SEMANTIC_GOOD_PAPER if can_normal else Illustrated.CINNABAR)
@@ -733,25 +716,30 @@ func _build_eligibility_banner(parent: Control, elig: Dictionary) -> void:
 			rl.add_theme_color_override(&"font_color", Illustrated.CINNABAR if (not can_normal or reason_lines[i].contains("blocked")) else Illustrated.GILT)
 			col.add_child(rl)
 
+	var elig_s: String = _t("ui.achievements.elig.eligible")
+	var blk_s: String = _t("ui.achievements.elig.blocked")
+	var blk_unavail_s: String = _t("ui.achievements.elig.blocked_unavailable")
+	var on_s: String = _t("ui.achievements.elig.on")
+	var off_s: String = _t("ui.achievements.elig.off")
 	var tip_lines: Array[String] = [
-		"Normal badges: %s" % ("Eligible" if can_normal else "Blocked"),
-		"[One Life] prestige: %s" % ("Eligible" if can_one_life else "Blocked / Unavailable"),
-		"[Tribulation] badges: %s" % ("Eligible" if can_trib else "Blocked"),
+		_t("ui.achievements.elig_line.normal", {"status": elig_s if can_normal else blk_s}),
+		_t("ui.achievements.elig_line.one_life", {"status": elig_s if can_one_life else blk_unavail_s}),
+		_t("ui.achievements.elig_line.tribulation", {"status": elig_s if can_trib else blk_s}),
 	]
 	for rline in reason_lines:
 		tip_lines.append(rline)
 	banner.accessibility_name = "%s: %s" % [
-		_ui_text("ui.achievements.eligibility.title"),
-		" ".join(reason_lines) if not reason_lines.is_empty() else _ui_text("ui.achievements.eligibility.all_ok"),
+		_t("ui.achievements.eligibility.title"),
+		" ".join(reason_lines) if not reason_lines.is_empty() else _t("ui.achievements.eligibility.all_ok"),
 	]
 	TooltipLayer.set_tip(banner, {
-		"title": _ui_text("ui.achievements.eligibility.title"),
-		"fact": "Normal: %s · One Life: %s · Tribulation: %s" % [
-			"ON" if can_normal else "OFF",
-			"ON" if can_one_life else "OFF",
-			"ON" if can_trib else "OFF",
-		],
-		"summary": _ui_text("ui.achievements.badge_only"),
+		"title": _t("ui.achievements.eligibility.title"),
+		"fact": _t("ui.achievements.elig_fact", {
+			"normal": on_s if can_normal else off_s,
+			"one_life": on_s if can_one_life else off_s,
+			"trib": on_s if can_trib else off_s,
+		}),
+		"summary": _t("ui.achievements.badge_only"),
 		"lines": tip_lines,
 	})
 
@@ -914,32 +902,32 @@ func _build_achievement_card(
 			pl.add_theme_color_override(&"font_color", Illustrated.BONE if done_t else Color(Illustrated.INK, 0.70))
 			pip.add_child(pl)
 			TooltipLayer.set_tip(pip, {
-				"title": "%d-Element Root Tier" % ti,
-				"fact": "Completed" if done_t else "Remaining",
-				"summary": "Reach Deity Transformation (Hóa Thần) in a life with %d basic Spiritual Root element(s)." % ti,
+				"title": _t("ui.achievements.root_tier.title", {"n": ti}),
+				"fact": _t("ui.achievements.root_tier.completed") if done_t else _t("ui.achievements.root_tier.remaining"),
+				"summary": _t("ui.achievements.root_tier.summary", {"n": ti}),
 			})
 			pips_row.add_child(pip)
 		var prog_l := Label.new()
 		prog_l.name = "TierProgressLabel"
 		prog_l.theme_type_variation = &"RowLabel"
 		prog_l.add_theme_color_override(&"font_color", Illustrated.GILT)
-		prog_l.text = _ui_text("ui.achievements.tier_progress", {"earned": completed_n, "total": req_tiers.size()})
+		prog_l.text = _t("ui.achievements.tier_progress", {"earned": completed_n, "total": req_tiers.size()})
 		pips_row.add_child(prog_l)
 
 	var tip_lines: Array[String] = []
 	if is_earned:
-		tip_lines.append(_ui_text("ui.achievements.earned_meta", {
-			"life": life_str if life_str != "" else "Unknown",
+		tip_lines.append(_t("ui.achievements.earned_meta", {
+			"life": life_str if life_str != "" else _t("ui.common.unknown"),
 			"year": year_n,
 			"age": age_n,
 		}))
 	else:
 		if not can_normal:
-			tip_lines.append("Current life cannot earn achievements (requires uncheated Fated birth).")
+			tip_lines.append(_t("ui.achievements.tip.no_normal"))
 		elif is_one_life and not can_one_life:
-			tip_lines.append("Blocked in this life: requires unbroken One Life playthrough.")
+			tip_lines.append(_t("ui.achievements.tip.no_one_life"))
 		if req_trib and not can_trib:
-			tip_lines.append("Blocked in this life: requires Heavenly Tribulation enabled.")
+			tip_lines.append(_t("ui.achievements.tip.no_tribulation"))
 	if prog_text != "":
 		tip_lines.append(prog_text)
 	tip_lines.append(_ui_text("ui.achievements.badge_only"))
@@ -1023,7 +1011,7 @@ static func _make_pill(node_name: String, text: String, bg: Color, edge: Color, 
 	return pill
 
 
-static func _collect_eligibility_reasons(elig: Dictionary) -> Array[String]:
+static func _collect_eligibility_reasons(elig: Dictionary, loc_override: Loc = null) -> Array[String]:
 	var out: Array[String] = []
 	var raw_entries: Array = Array(elig.get("reason_entries", []))
 	var raw_reasons: Array = Array(elig.get("reasons", []))
@@ -1033,7 +1021,7 @@ static func _collect_eligibility_reasons(elig: Dictionary) -> Array[String]:
 			var fallback: String = str(raw_reasons[i]) if i < raw_reasons.size() else ""
 			if item is Dictionary:
 				var rkey: String = str((item as Dictionary).get("reason_key", ""))
-				var mapped: String = _map_reason_key(rkey, Dictionary((item as Dictionary).get("params", {})), fallback)
+				var mapped: String = _map_reason_key(rkey, Dictionary((item as Dictionary).get("params", {})), fallback, loc_override)
 				if mapped != "":
 					out.append(mapped)
 			elif fallback != "":
@@ -1046,17 +1034,13 @@ static func _collect_eligibility_reasons(elig: Dictionary) -> Array[String]:
 	return out
 
 
-static func _map_reason_key(reason_key: String, params: Dictionary, fallback: String) -> String:
-	var l: Loc = HudReadouts.default_loc()
+static func _map_reason_key(reason_key: String, params: Dictionary, fallback: String, loc_override: Loc = null) -> String:
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 	var lookup_key: String = reason_key.replace("ui.achievements.eligibility.", "ui.achievements.reason.")
-	if l.has_key(lookup_key):
+	if l != null and l.has_key(lookup_key):
 		return l.t(lookup_key, params)
-	if l.has_key(reason_key):
+	if l != null and l.has_key(reason_key):
 		return l.t(reason_key, params)
-	if UI_STRINGS.has(lookup_key):
-		return _ui_text(lookup_key, params)
-	if UI_STRINGS.has(reason_key):
-		return _ui_text(reason_key, params)
 	return fallback if fallback != "" else reason_key
 
 
@@ -1069,14 +1053,8 @@ func _resolve_ach_field(record_id: String, field: String, base_rec: Dictionary, 
 	return fallback
 
 
-static func _ui_text(key: String, params: Dictionary = {}) -> String:
-	var l: Loc = HudReadouts.default_loc()
-	if l != null and l.has_key(key):
-		return l.t(key, params)
-	var tpl: String = str(UI_STRINGS.get(key, key))
-	for pk in params.keys():
-		tpl = tpl.replace("{" + str(pk) + "}", str(params[pk]))
-	return tpl
+func _ui_text(key: String, params: Dictionary = {}) -> String:
+	return _t(key, params)
 
 
 func _resolve_book(v: Dictionary) -> String:

@@ -22,21 +22,11 @@ const TAB_DRAW := 0
 const TAB_PATTERNS := 1
 const TAB_SEAL := 2
 
-## Tab 1 category filter chips.
-const CATEGORY_CHIPS := [
-	["all", "All"],
-	["slotted_combat", "Slotted Combat"],
-	["fight_prep", "Fight-Start Prep"],
-	["world_utility", "World & Breakthrough"],
-]
+## Tab 1 category filter chip IDs.
+const CATEGORY_CHIPS := ["all", "slotted_combat", "fight_prep", "world_utility"]
 
-## Tab 2 pattern status filter chips.
-const PATTERN_CHIPS := [
-	["all", "All"],
-	["known", "Known"],
-	["in_bag", "In Bag"],
-	["codex_only", "Codex Only"],
-]
+## Tab 2 pattern status filter chip IDs.
+const PATTERN_CHIPS := ["all", "known", "in_bag", "codex_only"]
 
 ## Art Bible WCAG contrast tokens (design/ux/talisman-screen.md §12).
 const INK_PAPER := Color("#2B2118")
@@ -59,38 +49,6 @@ const MOTION_EXIT_SEC := 0.08
 const MOTION_MODAL_SEC := 0.10
 const MOTION_DRAWER_SEC := 0.08
 const MOTION_REFUSAL_SEC := 0.10
-
-## Semantic M3-ready UI copy table (single language per control, zero runtime .po / bare tr()).
-const UI_COPY := {
-	"screen_title": "Talisman Workshop",
-	"back_map": "← Back to Map",
-	"back_abode": "← Back to Abode",
-	"back_inventory": "← Back to Inventory",
-	"tab_draw": "Draw Talismans",
-	"tab_patterns": "Patterns",
-	"tab_seal": "Seal Talisman Treasure",
-	"search_placeholder": "Search talismans or arts (Ctrl+F)…",
-	"smart_default_btn": "Smart Default",
-	"pick_manually_btn": "Pick Manually…",
-	"hide_manual_btn": "Hide Manual Picker",
-	"sourcing_hints_closed": "▸ Where to source R2–R4 materials (8)",
-	"sourcing_hints_open": "▾ Where to source R2–R4 materials (8)",
-	"set_focus_btn": "Set Season Focus: Inscribe Talisman",
-	"learn_pattern_btn": "Learn Pattern (0 Seasons)",
-	"open_draw_btn": "Open in Draw Tab ›",
-	"open_seal_btn": "Open in Seal Tab ›",
-	"seal_modal_trigger": "Seal Talisman Treasure…",
-	"confirm_seal_title": "Confirm Talisman Treasure Sealing",
-	"confirm_seal_btn": "Confirm Seal",
-	"cancel_esc_btn": "Cancel (Esc)",
-	"cancel_sealing_btn": "Cancel Sealing",
-	"cancel_sealing_armed": "Confirm Cancel Sealing",
-	"manage_pouch_btn": "Manage Combat Pouch ›",
-	"open_inventory_btn": "Open Inventory ›",
-	"pouch_heading": "Combat Pouch & Utility Snapshot",
-	"look_only_prefix": "[Locked] Look only — ",
-	"r4_exclusion_note": "Note: Raw Spirit-Stone Ore (Linh Thạch Khoáng) is excluded from talisman crafting. R4 materials (Lôi Kích Mộc, Tử Kim Sa) do not stock on standard 6,000 LT market shelves.",
-}
 
 ## Pure-peek preview callback: func(req: Dictionary) -> Dictionary (wired to GameQuery.talisman_preview).
 var preview_reader: Callable = Callable()
@@ -218,7 +176,25 @@ func kind() -> String:
 
 
 func window_title(_v: Dictionary) -> String:
-	return UI_COPY.screen_title
+	return _t("ui.talisman.screen_title")
+
+
+func _category_chip_label(cid: String) -> String:
+	match cid:
+		"all": return _t("ui.talisman.chip.all")
+		"slotted_combat": return _t("ui.talisman.chip.slotted_combat")
+		"fight_prep": return _t("ui.talisman.chip.fight_prep")
+		"world_utility": return _t("ui.talisman.chip.world_utility")
+	return cid
+
+
+func _pattern_chip_label(pid: String) -> String:
+	match pid:
+		"all": return _t("ui.talisman.chip.all")
+		"known": return _t("ui.talisman.chip.known")
+		"in_bag": return _t("ui.talisman.chip.in_bag")
+		"codex_only": return _t("ui.talisman.chip.codex_only")
+	return pid
 
 
 func column_width() -> int:
@@ -297,7 +273,10 @@ func show_refusal(msg: String) -> void:
 	_announce_assertive(msg)
 	if _refusal_timer != null and is_inside_tree():
 		_refusal_timer.start(2.0)
-	if not view.is_empty():
+	if _refusal_strip != null and is_instance_valid(_refusal_strip) and _refusal_label != null and is_instance_valid(_refusal_label):
+		_refusal_label.text = ("[!] " + _refusal_text) if _refusal_text != "" else ""
+		_refusal_strip.visible = _refusal_text != ""
+	elif not view.is_empty():
 		_build()
 
 
@@ -307,7 +286,10 @@ func show_toast(msg: String) -> void:
 	_announce_polite(msg)
 	if _toast_timer != null and is_inside_tree():
 		_toast_timer.start(3.0)
-	if not view.is_empty():
+	if _toast_strip != null and is_instance_valid(_toast_strip) and _toast_label != null and is_instance_valid(_toast_label):
+		_toast_label.text = _toast_text
+		_toast_strip.visible = _toast_text != ""
+	elif not view.is_empty():
 		_build()
 
 
@@ -383,12 +365,12 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	super.show_view(v, "", is_locked)
 	_play_enter_motion()
 	_last_open_ms = float(Time.get_ticks_usec() - t0) / 1000.0
-	var tab_names := [UI_COPY.tab_draw, UI_COPY.tab_patterns, UI_COPY.tab_seal]
-	_announce_polite("%s — %s. Season focus %d%%." % [
-		UI_COPY.screen_title,
-		tab_names[clampi(tab_idx, 0, 2)],
-		int(v.get("focus_yield_pct", 100)),
-	])
+	var tab_names := [_t("ui.talisman.tab_draw"), _t("ui.talisman.tab_patterns"), _t("ui.talisman.tab_seal")]
+	_announce_polite(_t("ui.talisman.announce.opened", {
+		"title": _t("ui.talisman.screen_title"),
+		"tab": tab_names[clampi(tab_idx, 0, 2)],
+		"focus": int(v.get("focus_yield_pct", 100)),
+	}))
 
 
 func first_focus() -> Control:
@@ -415,8 +397,8 @@ func select_tab(idx: int) -> void:
 	cancel_sealing_armed = false
 	_refresh_previews()
 	_build()
-	var names := [UI_COPY.tab_draw, UI_COPY.tab_patterns, UI_COPY.tab_seal]
-	_announce_polite("Selected tab: %s" % names[clamped])
+	var names := [_t("ui.talisman.tab_draw"), _t("ui.talisman.tab_patterns"), _t("ui.talisman.tab_seal")]
+	_announce_polite(_t("ui.talisman.announce.tab_selected", {"tab": names[clamped]}))
 
 
 ## Selects a talisman template on Tab 1 and refreshes preview.
@@ -462,7 +444,7 @@ func toggle_manual_picker(open_state: Variant = null) -> void:
 func step_manual_material(item_id: String, delta: int) -> void:
 	var m: Dictionary = _find_material(item_id)
 	if m.is_empty() or bool(m.get("is_forbidden", false)):
-		show_refusal("This material cannot be used for talisman crafting.")
+		show_refusal(_t("ui.talisman.refusal.forbidden_material"))
 		return
 	var owned: int = maxi(0, int(m.get("qty", 0)))
 	var cur: int = int(manual_materials.get(item_id, 0))
@@ -483,7 +465,7 @@ func set_manual_catalyst(item_id: String) -> void:
 	else:
 		var m: Dictionary = _find_material(item_id)
 		if m.is_empty() or bool(m.get("is_forbidden", false)):
-			show_refusal("This material cannot be used as a catalyst.")
+			show_refusal(_t("ui.talisman.refusal.forbidden_catalyst"))
 			return
 		manual_catalyst_id = item_id
 	manual_picker_open = true
@@ -497,7 +479,7 @@ func reset_to_smart_default() -> void:
 	manual_catalyst_id = ""
 	_refresh_previews()
 	_build()
-	_announce_polite("Reset material slots to Smart Default.")
+	_announce_polite(_t("ui.talisman.announce.reset_smart_default"))
 
 
 ## Toggles the collapsible R2–R4 material sourcing hints drawer.
@@ -513,18 +495,18 @@ func open_confirm_seal_modal() -> bool:
 		show_refusal(_look_only_reason())
 		return false
 	if view.get("sealing_job", null) is Dictionary:
-		show_refusal("A Talisman Treasure sealing job is already active.")
+		show_refusal(_t("ui.talisman.refusal.sealing_active"))
 		return false
 	if not bool(_seal_preview.get("unlocked", false)):
-		show_refusal("Core Formation realm is required to seal a Talisman Treasure.")
+		show_refusal(_t("ui.talisman.refusal.core_formation_required"))
 		return false
 	if not bool(_seal_preview.get("ok", false)):
-		show_refusal(str(_seal_preview.get("reason", "Sealing requirements are not met.")))
+		show_refusal(str(_seal_preview.get("reason", _t("ui.talisman.refusal.seal_reqs_not_met"))))
 		return false
 	confirm_seal_open = true
 	_record_motion("confirm_seal_open", MOTION_MODAL_SEC, motion_duration(MOTION_MODAL_SEC))
 	_build()
-	_announce_assertive("Confirm Talisman Treasure sealing dialog opened.")
+	_announce_assertive(_t("ui.talisman.announce.confirm_seal_opened"))
 	return true
 
 
@@ -535,7 +517,7 @@ func close_confirm_seal_modal() -> void:
 	confirm_seal_open = false
 	_record_motion("confirm_seal_close", MOTION_EXIT_SEC, motion_duration(MOTION_EXIT_SEC))
 	_build()
-	_announce_polite("Cancelled sealing confirmation.")
+	_announce_polite(_t("ui.talisman.announce.cancelled_seal_modal"))
 
 
 ## Returns the draw-focus parameters dictionary for TurnController.choose_draw_talisman().
@@ -600,7 +582,7 @@ func handle_escape(tooltips: TooltipLayer = null) -> bool:
 	if cancel_sealing_armed:
 		cancel_sealing_armed = false
 		_build()
-		_announce_polite("Disarmed Cancel Sealing confirmation.")
+		_announce_polite(_t("ui.talisman.announce.disarmed_cancel_sealing"))
 		return true
 	# 5. Open inline drawer (Material Chooser, R2–R4 Sourcing Hints, or Excluded Arts)
 	if manual_picker_open:
@@ -647,10 +629,10 @@ func _input(event: InputEvent) -> void:
 			return
 		if ke.keycode == KEY_F2:
 			inspect_mode = not inspect_mode
-			show_toast("Inspect Mode ON" if inspect_mode else "Inspect Mode OFF")
+			show_toast(_t("ui.talisman.inspect_mode_on") if inspect_mode else _t("ui.talisman.inspect_mode_off"))
 			get_viewport().set_input_as_handled()
 			return
-		if ke.keycode == KEY_Q and (_search_edit == null or not _search_edit.has_focus()) and not confirm_seal_open:
+		if ke.keycode == KEY_Q and (_search_edit == null or not is_instance_valid(_search_edit) or not _search_edit.has_focus()) and not confirm_seal_open:
 			_cycle_tier()
 			get_viewport().set_input_as_handled()
 			return
@@ -676,7 +658,7 @@ func _input(event: InputEvent) -> void:
 					get_viewport().set_input_as_handled()
 			JOY_BUTTON_RIGHT_STICK:
 				inspect_mode = not inspect_mode
-				show_toast("Inspect Mode ON" if inspect_mode else "Inspect Mode OFF")
+				show_toast(_t("ui.talisman.inspect_mode_on") if inspect_mode else _t("ui.talisman.inspect_mode_off"))
 				get_viewport().set_input_as_handled()
 
 
@@ -765,6 +747,10 @@ func _build() -> void:
 	_zone_stops.clear()
 	_modal_overlay = null
 	_search_edit = null
+	_refusal_strip = null
+	_refusal_label = null
+	_toast_strip = null
+	_toast_label = null
 
 	var shell := VBoxContainer.new()
 	shell.name = "WorkshopShell"
@@ -884,7 +870,7 @@ func _build_t1_header() -> PanelContainer:
 	_zone_stops.append(back_btn)
 
 	var venue: Dictionary = Dictionary(view.get("venue", {}))
-	var venue_chip := _make_wood_chip(str(venue.get("label", "Portable Brush")), BONE_WOOD)
+	var venue_chip := _make_wood_chip(str(venue.get("label", _t("ui.talisman.venue.portable_brush"))), BONE_WOOD)
 	var v_tip: String = str(venue.get("label", ""))
 	if str(venue.get("non_stacking_note", "")) != "":
 		v_tip += "\n" + str(venue.get("non_stacking_note", ""))
@@ -896,26 +882,26 @@ func _build_t1_header() -> PanelContainer:
 	var max_lv: int = int(sk.get("max_level", 9))
 	var xp: int = int(sk.get("xp", 0))
 	var next_xp: int = maxi(1, int(sk.get("next_xp", 100)))
-	var skill_chip := _make_wood_chip("Way of Talismans L%d/%d (%d/%d XP)" % [lv, max_lv, xp, next_xp], BONE_WOOD)
-	TooltipLayer.set_tip(skill_chip, "Higher Way of Talismans raises draw success, unlocks higher tiers, and strengthens sealed Talisman Treasures.")
+	var skill_chip := _make_wood_chip(_t("ui.talisman.skill_chip", {"lv": lv, "max": max_lv, "xp": xp, "next": next_xp}), BONE_WOOD)
+	TooltipLayer.set_tip(skill_chip, _t("ui.talisman.skill_chip_tip"))
 	top_row.add_child(skill_chip)
 
 	var stats: Dictionary = Dictionary(view.get("stats", {}))
 	var stats_chip := _make_wood_chip(
-		"Soul %.0f  ·  Water %.0f  ·  Focus %d%%  ·  %d LT" % [
-			float(stats.get("than_hon", 50.0)),
-			float(stats.get("thuy_purity", 0.0)),
-			int(view.get("focus_yield_pct", 100)),
-			int(view.get("stones", 0)),
-		],
+		_t("ui.talisman.stats_chip", {
+			"soul": ("%.0f" % float(stats.get("than_hon", 50.0))),
+			"water": ("%.0f" % float(stats.get("thuy_purity", 0.0))),
+			"focus": int(view.get("focus_yield_pct", 100)),
+			"stones": int(view.get("stones", 0)),
+		}),
 		BONE_WOOD
 	)
-	TooltipLayer.set_tip(stats_chip, "Soul Strength raises success above 50. Water affinity improves ink flow and cuts spirit-stone ink cost. Drawing requires >= 50% season focus.")
+	TooltipLayer.set_tip(stats_chip, _t("ui.talisman.stats_chip_tip"))
 	top_row.add_child(stats_chip)
 
 	if bool(stats.get("has_calligrapher", false)):
-		var cal_chip := _make_wood_chip("Calligrapher (+1 yield, 50% fail refund)", Color("#B8E0C0"))
-		TooltipLayer.set_tip(cal_chip, "Calligrapher trait grants +1 bonus slip on eligible batches and refunds 50% of spirit-stone ink on failure.")
+		var cal_chip := _make_wood_chip(_t("ui.talisman.calligrapher_chip"), Color("#B8E0C0"))
+		TooltipLayer.set_tip(cal_chip, _t("ui.talisman.calligrapher_chip_tip"))
 		top_row.add_child(cal_chip)
 
 	# Status banners (Sealing Exhaustion, Active Sealing Job, Look-only lock)
@@ -923,7 +909,7 @@ func _build_t1_header() -> PanelContainer:
 	if ex_s > 0:
 		var ex_pen: int = int(view.get("exhaustion_penalty_pct", -30))
 		var ex_lbl := _make_label(
-			"[!] Sealing Exhaustion: %d seasons left (%d%% cultivation speed; new Talisman Treasure sealing locked)" % [ex_s, ex_pen],
+			_t("ui.talisman.exhaustion_banner", {"seasons": ex_s, "penalty": ex_pen}),
 			15, AMBER_WOOD, true
 		)
 		ex_lbl.name = "ExhaustionHeaderBanner"
@@ -936,23 +922,23 @@ func _build_t1_header() -> PanelContainer:
 		sj_row.add_theme_constant_override("h_separation", 8)
 		vb.add_child(sj_row)
 		var sj_lbl := _make_inline_label(
-			"Active Sealing: %s (T%d) — season %d of %d (%d LT escrowed)" % [
-				str(sj.get("sealed_art_name", sj.get("sealed_art_id", ""))),
-				int(sj.get("tier", 2)),
-				int(sj.get("current_season_num", 1)),
-				int(sj.get("total_seasons", 2)),
-				int(sj.get("reserved_ink", 0)),
-			],
+			_t("ui.talisman.active_sealing_banner", {
+				"art": str(sj.get("sealed_art_name", sj.get("sealed_art_id", ""))),
+				"tier": int(sj.get("tier", 2)),
+				"cur": int(sj.get("current_season_num", 1)),
+				"total": int(sj.get("total_seasons", 2)),
+				"ink": int(sj.get("reserved_ink", 0)),
+			}),
 			15, AMBER_WOOD
 		)
 		sj_lbl.name = "ActiveSealingBanner"
 		sj_row.add_child(sj_lbl)
 		if tab_idx != TAB_SEAL:
-			var jump_btn := _make_button("Inspect Sealing ›", func(): select_tab(TAB_SEAL))
+			var jump_btn := _make_button(_t("ui.talisman.inspect_sealing_btn"), func(): select_tab(TAB_SEAL))
 			sj_row.add_child(jump_btn)
 
 	if bool(view.get("look_only", false)) or locked:
-		var lk_lbl := _make_label(UI_COPY.look_only_prefix + _look_only_reason(), 15, AMBER_WOOD, true)
+		var lk_lbl := _make_label(_t("ui.talisman.look_only_prefix") + _look_only_reason(), 15, AMBER_WOOD, true)
 		lk_lbl.name = "LookOnlyBanner"
 		vb.add_child(lk_lbl)
 
@@ -976,17 +962,17 @@ func _build_t2_tabs_and_filters() -> VBoxContainer:
 
 	var pat_d: Dictionary = Dictionary(view.get("patterns", {}))
 	var pat_label: String = "%s (%d/%d)" % [
-		UI_COPY.tab_patterns,
+		_t("ui.talisman.tab_patterns"),
 		int(pat_d.get("known_count", 0)),
 		int(pat_d.get("total_count", 0)),
 	]
 	var seal_unlocked: bool = int(view.get("realm_index", 0)) >= 2
-	var seal_label: String = UI_COPY.tab_seal if seal_unlocked else ("[Locked] " + UI_COPY.tab_seal)
+	var seal_label: String = _t("ui.talisman.tab_seal") if seal_unlocked else (_t("ui.talisman.locked_prefix") + _t("ui.talisman.tab_seal"))
 
 	var tab_defs := [
-		[TAB_DRAW, UI_COPY.tab_draw, "Draw combat, fight-prep, utility, and breakthrough talisman slips (1 season focus)."],
-		[TAB_PATTERNS, pat_label, "Inspect and learn talisman patterns (0 seasons)."],
-		[TAB_SEAL, seal_label, "Seal a direct-hit combat art into a 3-charge Talisman Treasure (Core Formation+)." if seal_unlocked else "Locked below Core Formation — select to inspect unlock checklist and eligible arts."],
+		[TAB_DRAW, _t("ui.talisman.tab_draw"), _t("ui.talisman.tab_draw_tip")],
+		[TAB_PATTERNS, pat_label, _t("ui.talisman.tab_patterns_tip")],
+		[TAB_SEAL, seal_label, _t("ui.talisman.tab_seal_tip") if seal_unlocked else _t("ui.talisman.tab_seal_locked_tip")],
 	]
 	for td in tab_defs:
 		var idx: int = int(td[0])
@@ -1009,9 +995,8 @@ func _build_t2_tabs_and_filters() -> VBoxContainer:
 	box.add_child(filter_row)
 
 	if tab_idx == TAB_DRAW:
-		for ch_pair in CATEGORY_CHIPS:
-			var cid: String = str(ch_pair[0])
-			var clbl: String = str(ch_pair[1])
+		for cid in CATEGORY_CHIPS:
+			var clbl: String = _category_chip_label(cid)
 			var cbtn := _make_button(clbl, func():
 				category_filter = cid
 				_build())
@@ -1020,9 +1005,8 @@ func _build_t2_tabs_and_filters() -> VBoxContainer:
 			cbtn.button_pressed = (category_filter == cid)
 			filter_row.add_child(cbtn)
 	elif tab_idx == TAB_PATTERNS:
-		for pf_pair in PATTERN_CHIPS:
-			var pid: String = str(pf_pair[0])
-			var plbl: String = str(pf_pair[1])
+		for pid in PATTERN_CHIPS:
+			var plbl: String = _pattern_chip_label(pid)
 			var pbtn := _make_button(plbl, func():
 				pattern_filter = pid
 				_build())
@@ -1033,24 +1017,24 @@ func _build_t2_tabs_and_filters() -> VBoxContainer:
 
 	_search_edit = LineEdit.new()
 	_search_edit.name = "SearchEdit"
-	_search_edit.placeholder_text = UI_COPY.search_placeholder
+	_search_edit.placeholder_text = _t("ui.talisman.search_placeholder")
 	_search_edit.text = search_text
 	_search_edit.custom_minimum_size = Vector2(240, 36)
 	_search_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_search_edit.accessibility_name = "Search talismans or arts"
+	_search_edit.accessibility_name = _t("ui.talisman.search_a11y")
 	_search_edit.add_theme_font_size_override("font_size", 16)
 	_search_edit.text_changed.connect(func(new_t: String):
 		search_text = new_t
 		_rebuild_lists_only())
-	TooltipLayer.set_tip(_search_edit, "Diacritic-insensitive search via TextNorm.fold (e.g., 'hoa cau' matches 'Hỏa Cầu Phù').")
+	TooltipLayer.set_tip(_search_edit, _t("ui.talisman.search_tip"))
 	filter_row.add_child(_search_edit)
 
-	if _toast_text != "":
-		_toast_strip = _make_paper_card(WARN_BG_PAPER, WARN_BORDER_PAPER)
-		_toast_strip.name = "ToastStrip"
-		_toast_label = _make_label(_toast_text, 15, AMBER_PAPER, true)
-		_toast_strip.add_child(_toast_label)
-		box.add_child(_toast_strip)
+	_toast_strip = _make_paper_card(WARN_BG_PAPER, WARN_BORDER_PAPER)
+	_toast_strip.name = "ToastStrip"
+	_toast_label = _make_label(_toast_text, 15, AMBER_PAPER, true)
+	_toast_strip.add_child(_toast_label)
+	_toast_strip.visible = _toast_text != ""
+	box.add_child(_toast_strip)
 
 	return box
 
@@ -1062,9 +1046,9 @@ func _build_t2_tabs_and_filters() -> VBoxContainer:
 func _populate_tab1_left() -> void:
 	var tpls: Array = Array(view.get("templates", []))
 	var groups := [
-		["slotted_combat", "Slotted Combat Talismans"],
-		["fight_prep", "Fight-Start Prep Talismans"],
-		["world_utility", "World & Breakthrough Talismans"],
+		["slotted_combat", _t("ui.talisman.group.slotted_combat")],
+		["fight_prep", _t("ui.talisman.group.fight_prep")],
+		["world_utility", _t("ui.talisman.group.world_utility")],
 	]
 	var needle: String = TextNorm.fold(search_text)
 	var shown_any: bool = false
@@ -1102,7 +1086,7 @@ func _populate_tab1_left() -> void:
 
 	if not shown_any:
 		var empty_card := _make_paper_card(CARD_BG, CARD_BORDER)
-		empty_card.add_child(_make_label("No talismans match the current filter.", 16, INK_PAPER_MUTED))
+		empty_card.add_child(_make_label(_t("ui.talisman.empty_templates"), 16, INK_PAPER_MUTED))
 		_t3_col.add_child(empty_card)
 
 	_t3_col.add_child(_build_pouch_snapshot_card())
@@ -1137,7 +1121,7 @@ func _build_template_row(td: Dictionary) -> Control:
 	name_btn.name = "SelectTemplate_%s" % tid
 	name_btn.toggle_mode = true
 	name_btn.button_pressed = is_sel
-	name_btn.accessibility_name = "Select %s" % str(td.get("name", tid))
+	name_btn.accessibility_name = _t("ui.talisman.select_name", {"name": str(td.get("name", tid))})
 	TooltipLayer.set_tip(name_btn, str(td.get("desc", "")))
 	top_hb.add_child(name_btn)
 	if is_sel:
@@ -1149,13 +1133,13 @@ func _build_template_row(td: Dictionary) -> Control:
 
 	var meta_parts: Array[String] = []
 	if str(td.get("tier_mode", "scaled")) == "fixed":
-		meta_parts.append("Fixed T%d" % int(td.get("fixed_tier", 0)))
+		meta_parts.append(_t("ui.talisman.fixed_t", {"tier": int(td.get("fixed_tier", 0))}))
 	else:
-		meta_parts.append("Scaled T0–T%d" % int(td.get("max_tier", 0)))
-	meta_parts.append("Req L%d" % int(td.get("min_level", 0)))
-	meta_parts.append("Owned: %d" % int(td.get("owned_total", 0)))
+		meta_parts.append(_t("ui.talisman.scaled_t", {"max": int(td.get("max_tier", 0))}))
+	meta_parts.append(_t("ui.talisman.req_lv", {"lv": int(td.get("min_level", 0))}))
+	meta_parts.append(_t("ui.talisman.owned_n", {"n": int(td.get("owned_total", 0))}))
 	if not unlocked:
-		meta_parts.append("[Locked] " + str(td.get("lock_reason", "Locked")))
+		meta_parts.append(_t("ui.talisman.locked_prefix") + str(td.get("lock_reason", _t("ui.common.locked"))))
 
 	var meta_lbl := _make_label("  ·  ".join(PackedStringArray(meta_parts)), 14, INK_PAPER if unlocked else AMBER_PAPER)
 	info.add_child(meta_lbl)
@@ -1172,7 +1156,7 @@ func _build_pouch_snapshot_card() -> PanelContainer:
 	vb.add_theme_constant_override("separation", 6)
 	card.add_child(vb)
 
-	var hdr := _make_label(UI_COPY.pouch_heading, 17, INK_PAPER, true)
+	var hdr := _make_label(_t("ui.talisman.pouch_heading"), 17, INK_PAPER, true)
 	hdr.theme_type_variation = &"HeadingLabel"
 	vb.add_child(hdr)
 
@@ -1180,42 +1164,42 @@ func _build_pouch_snapshot_card() -> PanelContainer:
 	var slot_cap: int = int(pouch.get("slot_cap", 2))
 	var stock_cap: int = int(pouch.get("fight_stock_cap", 3))
 	vb.add_child(_make_label(
-		"Slotted Combat Talismans: %d / %d  ·  Fight Stock Cap: %d per slot" % [slotted.size(), slot_cap, stock_cap],
+		_t("ui.talisman.pouch_slotted_cap", {"count": slotted.size(), "slots": slot_cap, "stock": stock_cap}),
 		15, INK_PAPER
 	))
 	for raw_st in slotted:
 		if raw_st is Dictionary:
 			var st: Dictionary = raw_st as Dictionary
 			vb.add_child(_make_label(
-				"• %s (T%d) — %d in bag (%d/fight)" % [
-					str(st.get("name", st.get("template", ""))),
-					int(st.get("tier", 0)),
-					int(st.get("owned_qty", 0)),
-					int(st.get("uses_per_fight", 0)),
-				],
+				_t("ui.talisman.pouch_slotted_row", {
+					"name": str(st.get("name", st.get("template", ""))),
+					"tier": int(st.get("tier", 0)),
+					"owned": int(st.get("owned_qty", 0)),
+					"uses": int(st.get("uses_per_fight", 0)),
+				}),
 				14, INK_PAPER_MUTED
 			))
 
 	var pb: Dictionary = Dictionary(pouch.get("slotted_phu_bao", {}))
 	if pb.is_empty():
-		vb.add_child(_make_label("Slotted Talisman Treasure: None", 15, INK_PAPER_MUTED))
+		vb.add_child(_make_label(_t("ui.talisman.pouch_pb_none"), 15, INK_PAPER_MUTED))
 	else:
-		var latch_s: String = "ARMED" if bool(pb.get("safety_latch_armed", false)) else "SAFE"
+		var latch_s: String = _t("ui.talisman.latch.armed") if bool(pb.get("safety_latch_armed", false)) else _t("ui.talisman.latch.safe")
 		vb.add_child(_make_label(
-			"Slotted Talisman Treasure: %s (T%d) — %d/%d charges · Safety Latch %s" % [
-				str(pb.get("name", "Talisman Treasure")),
-				int(pb.get("tier", 2)),
-				int(pb.get("charges", 0)),
-				int(pb.get("max_charges", 3)),
-				latch_s,
-			],
+			_t("ui.talisman.pouch_pb_row", {
+				"name": str(pb.get("name", _t("ui.talisman.phu_bao_default_name"))),
+				"tier": int(pb.get("tier", 2)),
+				"charges": int(pb.get("charges", 0)),
+				"max": int(pb.get("max_charges", 3)),
+				"latch": latch_s,
+			}),
 			15, INK_PAPER
 		))
 
 	var prep_n: int = Array(pouch.get("held_prep", [])).size()
 	var util_n: int = Array(pouch.get("held_utilities", [])).size()
 	vb.add_child(_make_label(
-		"Held Fight-Prep Stacks: %d  ·  World & Breakthrough Utilities: %d" % [prep_n, util_n],
+		_t("ui.talisman.pouch_held_counts", {"prep": prep_n, "util": util_n}),
 		14, INK_PAPER_MUTED
 	))
 
@@ -1223,12 +1207,12 @@ func _build_pouch_snapshot_card() -> PanelContainer:
 	btn_row.add_theme_constant_override("h_separation", 8)
 	vb.add_child(btn_row)
 
-	var pouch_btn := _make_button(UI_COPY.manage_pouch_btn, func():
+	var pouch_btn := _make_button(_t("ui.talisman.manage_pouch_btn"), func():
 		open_requested.emit("character", "combat", "talismans"))
 	pouch_btn.name = "ManageCombatPouchBtn"
 	btn_row.add_child(pouch_btn)
 
-	var inv_btn := _make_button(UI_COPY.open_inventory_btn, func():
+	var inv_btn := _make_button(_t("ui.talisman.open_inventory_btn"), func():
 		open_requested.emit("inventory", "talismans", "talismans"))
 	inv_btn.name = "OpenInventoryBtn"
 	btn_row.add_child(inv_btn)
@@ -1240,7 +1224,7 @@ func _populate_tab1_right() -> void:
 	var tpl: Dictionary = _find_template(selected_template_id)
 	if tpl.is_empty():
 		var card := _make_paper_card(CARD_BG, CARD_BORDER)
-		card.add_child(_make_label("Select a talisman on the left to inspect its craft preview.", 16, INK_PAPER))
+		card.add_child(_make_label(_t("ui.talisman.select_template_prompt"), 16, INK_PAPER))
 		_t4_col.add_child(card)
 		return
 
@@ -1263,7 +1247,7 @@ func _populate_tab1_right() -> void:
 	hvb.add_child(_make_label(str(tpl.get("desc", "")), 16, INK_PAPER))
 	var pay_s: String = str(_preview.get("payload_summary", ""))
 	if pay_s != "":
-		hvb.add_child(_make_label("Effect: " + pay_s, 15, _good_ink(), true))
+		hvb.add_child(_make_label(_t("ui.talisman.effect_prefix") + pay_s, 15, _good_ink(), true))
 
 	# Tier selector (Q cycles)
 	var tier_row := HFlowContainer.new()
@@ -1271,9 +1255,9 @@ func _populate_tab1_right() -> void:
 	tier_row.add_theme_constant_override("h_separation", 6)
 	hvb.add_child(tier_row)
 	if str(tpl.get("tier_mode", "scaled")) == "fixed":
-		tier_row.add_child(_make_inline_label("Fixed Tier: T%d" % int(tpl.get("fixed_tier", 0)), 16, INK_PAPER))
+		tier_row.add_child(_make_inline_label(_t("ui.talisman.fixed_tier_label", {"tier": int(tpl.get("fixed_tier", 0))}), 16, INK_PAPER))
 	else:
-		tier_row.add_child(_make_inline_label("Tier:", 16, INK_PAPER))
+		tier_row.add_child(_make_inline_label(_t("ui.talisman.tier_label"), 16, INK_PAPER))
 		var realm_i: int = int(view.get("realm_index", 0))
 		for ti in range(5):
 			var tbtn := _make_button("T%d" % ti, func(): select_tier(ti))
@@ -1281,7 +1265,7 @@ func _populate_tab1_right() -> void:
 			tbtn.toggle_mode = true
 			tbtn.button_pressed = (selected_tier == ti)
 			tbtn.disabled = (ti > realm_i)
-			TooltipLayer.set_tip(tbtn, "Craft at Tier %d (requires Realm %d+)." % [ti, ti])
+			TooltipLayer.set_tip(tbtn, _t("ui.talisman.craft_tier_tip", {"tier": ti, "realm": ti}))
 			tier_row.add_child(tbtn)
 			if ti == selected_tier:
 				_zone_stops.append(tbtn)
@@ -1307,56 +1291,56 @@ func _build_draw_preview_card() -> PanelContainer:
 	vb.add_theme_constant_override("separation", 6)
 	card.add_child(vb)
 
-	var hdr := _make_label("Pure-Peek Craft Preview (1 Season Focus)", 17, INK_PAPER, true)
+	var hdr := _make_label(_t("ui.talisman.draw_preview_title"), 17, INK_PAPER, true)
 	hdr.theme_type_variation = &"HeadingLabel"
 	vb.add_child(hdr)
 
 	var succ_pct: float = float(_preview.get("success_pct", 0.0))
-	var succ_lbl := _make_label("Success Chance: %.1f%%" % succ_pct, 17, _good_ink() if succ_pct >= 50.0 else AMBER_PAPER, true)
+	var succ_lbl := _make_label(_t("ui.talisman.success_chance", {"pct": ("%.1f" % succ_pct)}), 17, _good_ink() if succ_pct >= 50.0 else AMBER_PAPER, true)
 	succ_lbl.name = "SuccessChanceValue"
 	succ_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
 	LinkStyle.apply(succ_lbl, "number", "", "paper")
 	var succ_bd: Dictionary = Dictionary(_preview.get("success_breakdown", {}))
-	TooltipLayer.set_tip(succ_lbl, format_breakdown_steps(succ_bd, "Success Breakdown"))
+	TooltipLayer.set_tip(succ_lbl, format_breakdown_steps(succ_bd, _t("ui.talisman.success_breakdown_title"), _loc()))
 	vb.add_child(succ_lbl)
 
 	var ink_req: int = int(_preview.get("ink", 0))
 	var fail_ref: int = int(_preview.get("ink_fail_refund", 0))
-	var ink_text: String = "Spirit-Stone Ink: %d LT (%d → %d LT)" % [
-		ink_req,
-		int(_preview.get("stones_before", view.get("stones", 0))),
-		int(_preview.get("stones_after", 0)),
-	]
+	var ink_text: String = _t("ui.talisman.ink_cost_line", {
+		"ink": ink_req,
+		"before": int(_preview.get("stones_before", view.get("stones", 0))),
+		"after": int(_preview.get("stones_after", 0)),
+	})
 	if fail_ref > 0:
-		ink_text += "  ·  Calligrapher fail refund: +%d LT" % fail_ref
+		ink_text += _t("ui.talisman.ink_fail_refund_suffix", {"refund": fail_ref})
 	var ink_lbl := _make_label(ink_text, 16, INK_PAPER)
 	ink_lbl.name = "InkCostValue"
 	ink_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
 	LinkStyle.apply(ink_lbl, "number", "", "paper")
 	var ink_bd: Dictionary = Dictionary(_preview.get("ink_breakdown", {}))
-	TooltipLayer.set_tip(ink_lbl, format_breakdown_steps(ink_bd, "Ink Cost Breakdown"))
+	TooltipLayer.set_tip(ink_lbl, format_breakdown_steps(ink_bd, _t("ui.talisman.ink_breakdown_title"), _loc()))
 	vb.add_child(ink_lbl)
 
 	var yb: int = int(_preview.get("yield_base", 1))
 	var exp_y: float = float(_preview.get("expected_yield", float(yb)))
 	var allow_b: bool = bool(_preview.get("allow_bonus_yield", true))
 	var yield_line: String = (
-		"Yield on Success: %d base (expected %.2f with bonuses)" % [yb, exp_y]
+		_t("ui.talisman.yield_expected", {"base": yb, "exp": ("%.2f" % exp_y)})
 		if allow_b
-		else "Yield on Success: %d fixed (no bonus yield)" % yb
+		else _t("ui.talisman.yield_fixed", {"base": yb})
 	)
 	vb.add_child(_make_label(yield_line, 16, INK_PAPER))
 
 	vb.add_child(_make_label(
-		"Way of Talismans XP: +%d on success  ·  +%d on failure" % [
-			int(_preview.get("xp_success", 0)),
-			int(_preview.get("xp_fail", 0)),
-		],
+		_t("ui.talisman.xp_line", {
+			"succ": int(_preview.get("xp_success", 0)),
+			"fail": int(_preview.get("xp_fail", 0)),
+		}),
 		15, INK_PAPER_MUTED
 	))
 
 	if not bool(_preview.get("ok", false)) and str(_preview.get("reason", "")) != "":
-		vb.add_child(_make_label("Blocked: " + str(_preview.get("reason", "")), 15, _bad_ink(), true))
+		vb.add_child(_make_label(_t("ui.talisman.blocked_prefix") + str(_preview.get("reason", "")), 15, _bad_ink(), true))
 
 	return card
 
@@ -1400,7 +1384,7 @@ func _populate_tab2_left() -> void:
 		if is_sel:
 			_zone_stops.append(btn)
 
-		var status_text: String = "Known" if st == "known" else ("In Bag (ready to learn)" if st == "in_bag" else "Codex Only (not owned)")
+		var status_text: String = _t("ui.talisman.chip.known") if st == "known" else (_t("ui.talisman.pat.in_bag_ready") if st == "in_bag" else _t("ui.talisman.pat.codex_only_not_owned"))
 		var rar: int = int(pd.get("rarity", 3))
 		var rcol: Color = _rarity_paper_color(rar)
 		vb.add_child(_make_label("R%d  ·  %s" % [rar, status_text], 14, rcol, true))
@@ -1408,7 +1392,7 @@ func _populate_tab2_left() -> void:
 
 	if not shown_any:
 		var empty_c := _make_paper_card(CARD_BG, CARD_BORDER)
-		empty_c.add_child(_make_label("No patterns match this filter.", 16, INK_PAPER_MUTED))
+		empty_c.add_child(_make_label(_t("ui.talisman.empty_patterns"), 16, INK_PAPER_MUTED))
 		_t3_col.add_child(empty_c)
 
 
@@ -1421,7 +1405,7 @@ func _populate_tab2_right() -> void:
 	card.add_child(vb)
 
 	if pd.is_empty():
-		vb.add_child(_make_label("Select a talisman pattern to inspect learning requirements.", 16, INK_PAPER))
+		vb.add_child(_make_label(_t("ui.talisman.select_pattern_prompt"), 16, INK_PAPER))
 		_t4_col.add_child(card)
 		return
 
@@ -1431,10 +1415,10 @@ func _populate_tab2_right() -> void:
 
 	var st: String = str(pd.get("status", "codex_only"))
 	var rar: int = int(pd.get("rarity", 3))
-	var status_label: String = "Known (permanently unlocked)" if st == "known" else ("Owned in Bag (0 seasons to learn)" if st == "in_bag" else "Not Yet Acquired")
-	vb.add_child(_make_label("Rarity R%d  ·  Status: %s" % [rar, status_label], 16, _rarity_paper_color(rar), true))
+	var status_label: String = _t("ui.talisman.pat.known_full") if st == "known" else (_t("ui.talisman.pat.in_bag_full") if st == "in_bag" else _t("ui.talisman.pat.not_acquired"))
+	vb.add_child(_make_label(_t("ui.talisman.pat.rarity_status", {"rarity": rar, "status": status_label}), 16, _rarity_paper_color(rar), true))
 	vb.add_child(_make_label(str(pd.get("desc", "")), 16, INK_PAPER))
-	vb.add_child(_make_label("Where to find: " + str(pd.get("sourcing_hint", "")), 15, INK_PAPER_MUTED))
+	vb.add_child(_make_label(_t("ui.talisman.pat.where_to_find") + str(pd.get("sourcing_hint", "")), 15, INK_PAPER_MUTED))
 	_t4_col.add_child(card)
 
 
@@ -1456,18 +1440,18 @@ func _populate_tab3_left() -> void:
 		var lvb := VBoxContainer.new()
 		lvb.add_theme_constant_override("separation", 6)
 		lk_card.add_child(lvb)
-		lvb.add_child(_make_label("[Locked] Talisman Treasure Sealing — Locked Preview", 18, AMBER_PAPER, true))
-		lvb.add_child(_make_label("Reach Core Formation to seal one of your direct-hit combat arts into a 3-charge Talisman Treasure.", 15, INK_PAPER))
+		lvb.add_child(_make_label(_t("ui.talisman.seal.locked_preview_title"), 18, AMBER_PAPER, true))
+		lvb.add_child(_make_label(_t("ui.talisman.seal.locked_preview_desc"), 15, INK_PAPER))
 		lvb.add_child(_make_label(
-			"%s Realm: Core Formation (current: %s)" % ["✓" if bool(gates.get("realm_ok", false)) else "✗", str(view.get("realm_name", ""))],
+			_t("ui.talisman.seal.gate_realm", {"mark": ("✓" if bool(gates.get("realm_ok", false)) else "✗"), "realm": str(view.get("realm_name", ""))}),
 			15, _good_ink() if bool(gates.get("realm_ok", false)) else AMBER_PAPER, true
 		))
 		lvb.add_child(_make_label(
-			"%s Way of Talismans L%d+ (current: L%d)" % ["✓" if bool(gates.get("skill_ok", false)) else "✗", int(gates.get("skill_required", 5)), int(gates.get("skill_current", 0))],
+			_t("ui.talisman.seal.gate_skill", {"mark": ("✓" if bool(gates.get("skill_ok", false)) else "✗"), "req": int(gates.get("skill_required", 5)), "cur": int(gates.get("skill_current", 0))}),
 			15, _good_ink() if bool(gates.get("skill_ok", false)) else AMBER_PAPER, true
 		))
 		lvb.add_child(_make_label(
-			"%s Talisman Treasure Pattern learned (T2–T4)" % ("✓" if bool(gates.get("pattern_any_ok", false)) else "✗"),
+			_t("ui.talisman.seal.gate_pattern", {"mark": ("✓" if bool(gates.get("pattern_any_ok", false)) else "✗")}),
 			15, _good_ink() if bool(gates.get("pattern_any_ok", false)) else AMBER_PAPER, true
 		))
 		_t3_col.add_child(lk_card)
@@ -1475,7 +1459,7 @@ func _populate_tab3_left() -> void:
 	# Whitelisted direct-hit arts (from Talismans.is_sealable_art SSOT)
 	var wl: Array = Array(_seal_preview.get("whitelisted_arts", []))
 	var needle: String = TextNorm.fold(search_text)
-	var h := _make_label("Sealable Direct-Hit Arts (%d)" % wl.size(), 17, INK_PAPER, true)
+	var h := _make_label(_t("ui.talisman.seal.sealable_arts", {"count": wl.size()}), 17, INK_PAPER, true)
 	h.theme_type_variation = &"HeadingLabel"
 	_t3_col.add_child(h)
 
@@ -1508,7 +1492,7 @@ func _populate_tab3_left() -> void:
 			_zone_stops.append(abtn)
 		vb.add_child(_make_label(
 			"%s  ·  c_art %.2f → c_pb %.2f  ·  %s" % [
-				str(ad.get("element_name", "Elementless")),
+				str(ad.get("element_name", _t("ui.talisman.elementless"))),
 				float(ad.get("c_art", 0.0)),
 				float(ad.get("c_pb", 3.0)),
 				str(ad.get("technique_name", "")),
@@ -1519,13 +1503,13 @@ func _populate_tab3_left() -> void:
 
 	if not any_wl:
 		var ec := _make_paper_card(CARD_BG, CARD_BORDER)
-		ec.add_child(_make_label("No eligible direct-hit combat arts found.", 15, INK_PAPER_MUTED))
+		ec.add_child(_make_label(_t("ui.talisman.seal.no_eligible_arts"), 15, INK_PAPER_MUTED))
 		_t3_col.add_child(ec)
 
 	# Collapsible Excluded Arts disclosure
 	var excl: Array = Array(_seal_preview.get("excluded_arts", []))
 	var ex_toggle := _make_button(
-		("▾ Excluded Arts (%d)" if excluded_arts_open else "▸ Excluded Arts (%d)") % excl.size(),
+		(_t("ui.talisman.seal.excluded_arts_open", {"count": excl.size()}) if excluded_arts_open else _t("ui.talisman.seal.excluded_arts_closed", {"count": excl.size()})),
 		func():
 			excluded_arts_open = not excluded_arts_open
 			_build()
@@ -1538,7 +1522,7 @@ func _populate_tab3_left() -> void:
 		evb.add_theme_constant_override("separation", 4)
 		ex_card.add_child(evb)
 		if excl.is_empty():
-			evb.add_child(_make_label("None of your known arts are excluded.", 14, INK_PAPER_MUTED))
+			evb.add_child(_make_label(_t("ui.talisman.seal.no_excluded_arts"), 14, INK_PAPER_MUTED))
 		else:
 			for raw_e in excl:
 				if raw_e is Dictionary:
@@ -1553,14 +1537,14 @@ func _build_active_sealing_left_card(sj: Dictionary) -> PanelContainer:
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 6)
 	card.add_child(vb)
-	vb.add_child(_make_label("Active Talisman Treasure Sealing", 18, INK_PAPER, true))
+	vb.add_child(_make_label(_t("ui.talisman.seal.active_title"), 18, INK_PAPER, true))
 	vb.add_child(_make_label(
-		"%s (T%d)  ·  Season %d of %d" % [
-			str(sj.get("sealed_art_name", sj.get("sealed_art_id", ""))),
-			int(sj.get("tier", 2)),
-			int(sj.get("current_season_num", 1)),
-			int(sj.get("total_seasons", 2)),
-		],
+		_t("ui.talisman.seal.active_progress", {
+			"art": str(sj.get("sealed_art_name", sj.get("sealed_art_id", ""))),
+			"tier": int(sj.get("tier", 2)),
+			"cur": int(sj.get("current_season_num", 1)),
+			"total": int(sj.get("total_seasons", 2)),
+		}),
 		16, INK_PAPER, true
 	))
 	var pb := ProgressBar.new()
@@ -1585,12 +1569,12 @@ func _populate_tab3_right() -> void:
 	vb.add_theme_constant_override("separation", 6)
 	head.add_child(vb)
 
-	vb.add_child(_make_label("Talisman Treasure Seal Preview", 18, INK_PAPER, true))
+	vb.add_child(_make_label(_t("ui.talisman.seal.preview_title"), 18, INK_PAPER, true))
 
 	var tier_row := HFlowContainer.new()
 	tier_row.add_theme_constant_override("h_separation", 6)
 	vb.add_child(tier_row)
-	tier_row.add_child(_make_inline_label("Treasure Tier:", 16, INK_PAPER))
+	tier_row.add_child(_make_inline_label(_t("ui.talisman.seal.treasure_tier_label"), 16, INK_PAPER))
 	var realm_i: int = int(view.get("realm_index", 0))
 	for ti in [2, 3, 4]:
 		var btn := _make_button("T%d" % ti, func(): select_tier(ti))
@@ -1598,47 +1582,47 @@ func _populate_tab3_right() -> void:
 		btn.toggle_mode = true
 		btn.button_pressed = (selected_seal_tier == ti)
 		btn.disabled = (realm_i >= 2 and ti > realm_i)
-		TooltipLayer.set_tip(btn, "Seal a Tier %d Talisman Treasure." % ti)
+		TooltipLayer.set_tip(btn, _t("ui.talisman.seal.tier_tip", {"tier": ti}))
 		tier_row.add_child(btn)
 
 	var succ_pct: float = float(_seal_preview.get("success_pct", 0.0))
-	var succ_lbl := _make_label("Sealing Success: %.1f%%" % succ_pct, 17, _good_ink() if succ_pct >= 50.0 else AMBER_PAPER, true)
+	var succ_lbl := _make_label(_t("ui.talisman.seal.success", {"pct": ("%.1f" % succ_pct)}), 17, _good_ink() if succ_pct >= 50.0 else AMBER_PAPER, true)
 	succ_lbl.name = "SealSuccessValue"
 	succ_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
 	LinkStyle.apply(succ_lbl, "number", "", "paper")
-	TooltipLayer.set_tip(succ_lbl, format_breakdown_steps(Dictionary(_seal_preview.get("success_breakdown", {})), "Sealing Success Breakdown"))
+	TooltipLayer.set_tip(succ_lbl, format_breakdown_steps(Dictionary(_seal_preview.get("success_breakdown", {})), _t("ui.talisman.seal.success_breakdown_title"), _loc()))
 	vb.add_child(succ_lbl)
 
 	vb.add_child(_make_label(
-		"Sealed Art: %s (%s)  ·  c_pb %.2f  ·  M_pb %.1f  ·  +%d%% L4 sealer bonus  ·  %d charges (%d/fight)" % [
-			str(_seal_preview.get("sealed_art_name", "None")),
-			str(_seal_preview.get("sealed_element_name", "Elementless")),
-			float(_seal_preview.get("c_pb", 3.0)),
-			float(_seal_preview.get("m_pb", 45.0)),
-			int(_seal_preview.get("sealed_l4_pts", 0)),
-			int(_seal_preview.get("charges", 3)),
-			int(_seal_preview.get("uses_per_fight", 1)),
-		],
+		_t("ui.talisman.seal.sealed_art_line", {
+			"art": str(_seal_preview.get("sealed_art_name", _t("ui.fight.none"))),
+			"elem": str(_seal_preview.get("sealed_element_name", _t("ui.talisman.elementless"))),
+			"cpb": ("%.2f" % float(_seal_preview.get("c_pb", 3.0))),
+			"mpb": ("%.1f" % float(_seal_preview.get("m_pb", 45.0))),
+			"l4": int(_seal_preview.get("sealed_l4_pts", 0)),
+			"charges": int(_seal_preview.get("charges", 3)),
+			"uses": int(_seal_preview.get("uses_per_fight", 1)),
+		}),
 		15, INK_PAPER
 	))
 	vb.add_child(_make_label(
-		"Duration: %d seasons (ends year %d)  ·  Escrowed Ink: %d LT (%d → %d LT)  ·  XP: +%d / +%d" % [
-			int(_seal_preview.get("seasons", 2)),
-			int(_seal_preview.get("ends_year", int(view.get("year", 1)))),
-			int(_seal_preview.get("ink", 0)),
-			int(_seal_preview.get("stones_before", 0)),
-			int(_seal_preview.get("stones_after", 0)),
-			int(_seal_preview.get("xp_success", 0)),
-			int(_seal_preview.get("xp_fail", 0)),
-		],
+		_t("ui.talisman.seal.duration_line", {
+			"seasons": int(_seal_preview.get("seasons", 2)),
+			"year": int(_seal_preview.get("ends_year", int(view.get("year", 1)))),
+			"ink": int(_seal_preview.get("ink", 0)),
+			"before": int(_seal_preview.get("stones_before", 0)),
+			"after": int(_seal_preview.get("stones_after", 0)),
+			"xps": int(_seal_preview.get("xp_success", 0)),
+			"xpf": int(_seal_preview.get("xp_fail", 0)),
+		}),
 		15, INK_PAPER
 	))
 	vb.add_child(_make_label(
-		"[!] Sealing Exhaustion: %d%% cultivation speed for %d seasons on success (%d seasons on failure)." % [
-			int(_seal_preview.get("exhaustion_penalty_pct", -30)),
-			int(_seal_preview.get("exhaustion_success", 4)),
-			int(_seal_preview.get("exhaustion_fail", 2)),
-		],
+		_t("ui.talisman.seal.exhaustion_line", {
+			"pen": int(_seal_preview.get("exhaustion_penalty_pct", -30)),
+			"succ": int(_seal_preview.get("exhaustion_success", 4)),
+			"fail": int(_seal_preview.get("exhaustion_fail", 2)),
+		}),
 		15, AMBER_PAPER, true
 	))
 	_t4_col.add_child(head)
@@ -1651,25 +1635,25 @@ func _populate_tab3_right() -> void:
 	var gvb := VBoxContainer.new()
 	gvb.add_theme_constant_override("separation", 4)
 	gap_card.add_child(gvb)
-	gvb.add_child(_make_label("Cross-Realm Wielding Risk (Higher-Tier Treasure)", 16, INK_PAPER, true))
+	gvb.add_child(_make_label(_t("ui.talisman.seal.gap_risk_title"), 16, INK_PAPER, true))
 	for raw_g in Array(_seal_preview.get("gap_risk_table", [])):
 		if raw_g is Dictionary:
 			var gd_row: Dictionary = raw_g as Dictionary
 			var g_val: int = int(gd_row.get("gap", 0))
 			if g_val == 0:
 				gvb.add_child(_make_label(
-					"Gap 0 (%s): 0.00s windup · 0%% Qi cost · No blood-essence backlash" % str(gd_row.get("wielder_realm_name", "")),
+					_t("ui.talisman.seal.gap_zero", {"realm": str(gd_row.get("wielder_realm_name", ""))}),
 					14, _good_ink()
 				))
 			else:
 				gvb.add_child(_make_label(
-					"[!] Gap %d (%s): %.2fs windup · %.1f%% Qi cost · %.0f%% blood-essence HP cost" % [
-						g_val,
-						str(gd_row.get("wielder_realm_name", "")),
-						float(gd_row.get("windup_s", 0.0)),
-						float(gd_row.get("qi_share_pct", 0.0)),
-						float(gd_row.get("blood_ratio_pct", 50.0)),
-					],
+					_t("ui.talisman.seal.gap_nonzero", {
+						"gap": g_val,
+						"realm": str(gd_row.get("wielder_realm_name", "")),
+						"windup": ("%.2f" % float(gd_row.get("windup_s", 0.0))),
+						"qi": ("%.1f" % float(gd_row.get("qi_share_pct", 0.0))),
+						"blood": ("%.0f" % float(gd_row.get("blood_ratio_pct", 50.0))),
+					}),
 					14, AMBER_PAPER, true
 				))
 	_t4_col.add_child(gap_card)
@@ -1684,18 +1668,18 @@ func _build_active_sealing_right_card(sj: Dictionary) -> PanelContainer:
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 8)
 	card.add_child(vb)
-	vb.add_child(_make_label("Escrow & Sealing Controls", 18, INK_PAPER, true))
+	vb.add_child(_make_label(_t("ui.talisman.seal.escrow_controls_title"), 18, INK_PAPER, true))
 
 	var escrow_chip := _make_paper_card(WARN_BG_PAPER, WARN_BORDER_PAPER)
 	escrow_chip.name = "ReservedInkEscrowChip"
 	escrow_chip.add_child(_make_label(
-		"Escrowed Spirit-Stone Ink: %d LT (refunded 100%% if cancelled; burned on completion)" % int(sj.get("reserved_ink", 0)),
+		_t("ui.talisman.seal.escrowed_ink_line", {"ink": int(sj.get("reserved_ink", 0))}),
 		15, AMBER_PAPER, true
 	))
 	vb.add_child(escrow_chip)
 
 	var res_items: Array = Array(sj.get("reserved_item_details", []))
-	vb.add_child(_make_label("Escrowed Materials (%d stacks):" % res_items.size(), 15, INK_PAPER, true))
+	vb.add_child(_make_label(_t("ui.talisman.seal.escrowed_mats", {"count": res_items.size()}), 15, INK_PAPER, true))
 	for raw_ri in res_items:
 		if raw_ri is Dictionary:
 			var ri: Dictionary = raw_ri as Dictionary
@@ -1706,7 +1690,7 @@ func _build_active_sealing_right_card(sj: Dictionary) -> PanelContainer:
 	vb.add_child(row)
 
 	var is_look_only: bool = bool(view.get("look_only", false)) or locked
-	var cancel_lbl: String = UI_COPY.cancel_sealing_armed if cancel_sealing_armed else UI_COPY.cancel_sealing_btn
+	var cancel_lbl: String = _t("ui.talisman.cancel_sealing_armed") if cancel_sealing_armed else _t("ui.talisman.cancel_sealing_btn")
 	var cancel_btn := _make_button(cancel_lbl, func():
 		if is_look_only:
 			show_refusal(_look_only_reason())
@@ -1714,13 +1698,13 @@ func _build_active_sealing_right_card(sj: Dictionary) -> PanelContainer:
 		if not cancel_sealing_armed:
 			cancel_sealing_armed = true
 			_build()
-			_announce_assertive("Click again to confirm cancelling sealing and returning escrowed items, or press Escape to disarm.")
+			_announce_assertive(_t("ui.talisman.seal.cancel_armed_announce"))
 		else:
 			cancel_sealing_armed = false
 			action_requested.emit("cancel_sealing_job", [{"enforce_look_only": true}]))
 	cancel_btn.name = "CancelSealingBtn"
 	cancel_btn.disabled = is_look_only or _busy_job
-	TooltipLayer.set_tip(cancel_btn, "Confirm in place: cancels the sealing job and restores 100% of escrowed materials and ink.")
+	TooltipLayer.set_tip(cancel_btn, _t("ui.talisman.seal.cancel_tip"))
 	row.add_child(cancel_btn)
 
 	return card
@@ -1734,13 +1718,13 @@ func _append_warning_banners(parent: VBoxContainer, pv: Dictionary) -> void:
 	var banners: Array[String] = []
 	var surplus: int = int(pv.get("surplus_lt", 0))
 	if surplus > 0:
-		banners.append("[!] Material surplus: +%d LT excess value will be consumed with no extra yield." % surplus)
+		banners.append(_t("ui.talisman.warn.surplus", {"surplus": surplus}))
 	if bool(pv.get("origin_split_warn", false)):
-		banners.append("[!] Mixed Trade-Goods origins: output stack inherits the primary market origin.")
+		banners.append(_t("ui.talisman.warn.origin_split"))
 	if bool(pv.get("r4_shelf_cap_warn", false)):
-		banners.append("[!] Tier %d requires R4 materials that do not stock on standard 6,000 LT market shelves." % int(pv.get("tier", 3)))
+		banners.append(_t("ui.talisman.warn.r4_shelf_cap", {"tier": int(pv.get("tier", 3))}))
 	if bool(pv.get("focus_low_warn", false)):
-		banners.append("[!] Remaining season focus is %d%% (below the 50%% minimum required to inscribe this season)." % int(pv.get("focus_yield_pct", 0)))
+		banners.append(_t("ui.talisman.warn.focus_low", {"focus": int(pv.get("focus_yield_pct", 0))}))
 
 	for idx in range(banners.size()):
 		var bcard := _make_paper_card(WARN_BG_PAPER, WARN_BORDER_PAPER)
@@ -1760,19 +1744,19 @@ func _build_material_picker_card(pv: Dictionary) -> PanelContainer:
 	top.add_theme_constant_override("h_separation", 8)
 	vb.add_child(top)
 
-	var mode_tag: String = "Smart Default" if bool(pv.get("smart_default_used", true)) else "Manual Pick"
-	top.add_child(_make_inline_label("Materials & Catalyst (%s)" % mode_tag, 17, INK_PAPER))
+	var mode_tag: String = _t("ui.talisman.smart_default_btn") if bool(pv.get("smart_default_used", true)) else _t("ui.talisman.manual_pick_tag")
+	top.add_child(_make_inline_label(_t("ui.talisman.mats_catalyst_header", {"mode": mode_tag}), 17, INK_PAPER))
 
 	var toggle_btn := _make_button(
-		UI_COPY.hide_manual_btn if manual_picker_open else UI_COPY.pick_manually_btn,
+		_t("ui.talisman.hide_manual_btn") if manual_picker_open else _t("ui.talisman.pick_manually_btn"),
 		func(): toggle_manual_picker()
 	)
 	toggle_btn.name = "ManualPickerToggle"
-	TooltipLayer.set_tip(toggle_btn, "Switch between deterministic Smart Default and click-to-assign manual material selection.")
+	TooltipLayer.set_tip(toggle_btn, _t("ui.talisman.manual_picker_tip"))
 	top.add_child(toggle_btn)
 
 	if manual_picker_open:
-		var reset_btn := _make_button(UI_COPY.smart_default_btn, func(): reset_to_smart_default())
+		var reset_btn := _make_button(_t("ui.talisman.smart_default_btn"), func(): reset_to_smart_default())
 		reset_btn.name = "ResetSmartDefaultBtn"
 		top.add_child(reset_btn)
 
@@ -1781,12 +1765,12 @@ func _build_material_picker_card(pv: Dictionary) -> PanelContainer:
 	var v_req: int = int(pv.get("v_req", 0))
 	var min_r: int = int(pv.get("min_rarity", 1))
 	vb.add_child(_make_label(
-		"Structural Substrate: %d / %d LT (min R%d)" % [v_struct, v_req, min_r],
+		_t("ui.talisman.structural_substrate_line", {"v_struct": v_struct, "v_req": v_req, "min_r": min_r}),
 		15, _good_ink() if v_struct >= v_req and v_req > 0 else INK_PAPER
 	))
 	var picked_mats: Array = Array(pv.get("materials", []))
 	if picked_mats.is_empty():
-		vb.add_child(_make_label("• None selected (insufficient eligible materials in bag)", 14, AMBER_PAPER))
+		vb.add_child(_make_label(_t("ui.talisman.no_mats_selected"), 14, AMBER_PAPER))
 	else:
 		for raw_pm in picked_mats:
 			if raw_pm is Dictionary:
@@ -1800,11 +1784,11 @@ func _build_material_picker_card(pv: Dictionary) -> PanelContainer:
 		var cat_d: Dictionary = Dictionary(pv.get("catalyst", {}))
 		var v_cat: int = int(pv.get("v_cat", 0))
 		var v_cat_req: int = int(pv.get("v_cat_req", 0))
-		var cat_line: String = "Elemental Catalyst (%s): %d / %d LT" % [
-			str(pv.get("element_name", pv.get("sealed_element_name", ""))),
-			v_cat,
-			v_cat_req,
-		]
+		var cat_line: String = _t("ui.talisman.elemental_catalyst_line", {
+			"elem": str(pv.get("element_name", pv.get("sealed_element_name", ""))),
+			"v_cat": v_cat,
+			"v_cat_req": v_cat_req,
+		})
 		if not cat_d.is_empty():
 			cat_line += " — %s" % str(cat_d.get("name", cat_d.get("id", "")))
 		vb.add_child(_make_label(cat_line, 15, _good_ink() if v_cat >= v_cat_req and not cat_d.is_empty() else AMBER_PAPER))
@@ -1817,7 +1801,7 @@ func _build_material_picker_card(pv: Dictionary) -> PanelContainer:
 		vb.add_child(drawer)
 		var mats_pool: Array = Array(view.get("materials", []))
 		if mats_pool.is_empty():
-			drawer.add_child(_make_label("No materials or herbs in your bag.", 14, INK_PAPER_MUTED))
+			drawer.add_child(_make_label(_t("ui.talisman.no_mats_in_bag"), 14, INK_PAPER_MUTED))
 		else:
 			var req_elem: String = str(pv.get("element", pv.get("sealed_element", "")))
 			for raw_m in mats_pool:
@@ -1834,13 +1818,13 @@ func _build_material_picker_card(pv: Dictionary) -> PanelContainer:
 				var owned_q: int = int(m.get("qty", 0))
 				var rcol: Color = _rarity_paper_color(int(m.get("rarity", 1)))
 				var m_lbl := _make_inline_label(
-					"%s (R%d · %d LT · own %d%s)" % [
-						str(m.get("name", mid)),
-						int(m.get("rarity", 1)),
-						int(m.get("base_value", 1)),
-						owned_q,
-						" · excluded" if is_forb else "",
-					],
+					_t("ui.talisman.mat_row_label", {
+						"name": str(m.get("name", mid)),
+						"rarity": int(m.get("rarity", 1)),
+						"val": int(m.get("base_value", 1)),
+						"owned": owned_q,
+						"excl": _t("ui.talisman.mat_excluded_suffix") if is_forb else "",
+					}),
 					14, INK_PAPER_MUTED if is_forb else rcol
 				)
 				row.add_child(m_lbl)
@@ -1861,7 +1845,7 @@ func _build_material_picker_card(pv: Dictionary) -> PanelContainer:
 
 					if req_elem != "":
 						var cat_b := _make_button(
-							"Catalyst ✓" if manual_catalyst_id == mid else "Use as Catalyst",
+							_t("ui.talisman.catalyst_checked") if manual_catalyst_id == mid else _t("ui.talisman.use_as_catalyst"),
 							func(): set_manual_catalyst(mid)
 						)
 						cat_b.name = "MatCat_%s" % mid
@@ -1880,7 +1864,7 @@ func _build_sourcing_hints_drawer() -> PanelContainer:
 	card.add_child(vb)
 
 	var toggle := _make_button(
-		UI_COPY.sourcing_hints_open if sourcing_hints_open else UI_COPY.sourcing_hints_closed,
+		_t("ui.talisman.sourcing_hints_open") if sourcing_hints_open else _t("ui.talisman.sourcing_hints_closed"),
 		func(): toggle_sourcing_hints()
 	)
 	toggle.name = "SourcingHintsToggle"
@@ -1888,20 +1872,20 @@ func _build_sourcing_hints_drawer() -> PanelContainer:
 
 	if sourcing_hints_open:
 		var hints: Array = Array(view.get("material_hints", []))
-		vb.add_child(_make_label(UI_COPY.r4_exclusion_note, 14, AMBER_PAPER, true))
+		vb.add_child(_make_label(_t("ui.talisman.r4_exclusion_note"), 14, AMBER_PAPER, true))
 		for raw_h in hints:
 			if not (raw_h is Dictionary):
 				continue
 			var h: Dictionary = raw_h as Dictionary
 			var rar: int = int(h.get("rarity", 2))
-			var line := "%s (R%d · %s · %d LT · Owned: %d) — %s" % [
-				str(h.get("name", h.get("id", ""))),
-				rar,
-				str(h.get("element_name", "Elementless")),
-				int(h.get("base_value", 0)),
-				int(h.get("owned_qty", 0)),
-				str(h.get("sourcing_hint", "")),
-			]
+			var line := _t("ui.talisman.hint_row_line", {
+				"name": str(h.get("name", h.get("id", ""))),
+				"rarity": rar,
+				"elem": str(h.get("element_name", _t("ui.talisman.elementless"))),
+				"val": int(h.get("base_value", 0)),
+				"owned": int(h.get("owned_qty", 0)),
+				"hint": str(h.get("sourcing_hint", "")),
+			})
 			var hl := _make_label(line, 14, _rarity_paper_color(rar))
 			hl.name = "HintRow_%s" % str(h.get("id", ""))
 			vb.add_child(hl)
@@ -1921,12 +1905,12 @@ func _build_t5_footer() -> PanelContainer:
 	vb.add_theme_constant_override("separation", 6)
 	pnl.add_child(vb)
 
-	if _refusal_text != "":
-		_refusal_strip = _make_paper_card(WARN_BG_PAPER, WARN_BORDER_PAPER)
-		_refusal_strip.name = "RefusalStrip"
-		_refusal_label = _make_label("[!] " + _refusal_text, 15, AMBER_PAPER, true)
-		_refusal_strip.add_child(_refusal_label)
-		vb.add_child(_refusal_strip)
+	_refusal_strip = _make_paper_card(WARN_BG_PAPER, WARN_BORDER_PAPER)
+	_refusal_strip.name = "RefusalStrip"
+	_refusal_label = _make_label(("[!] " + _refusal_text) if _refusal_text != "" else "", 15, AMBER_PAPER, true)
+	_refusal_strip.add_child(_refusal_label)
+	_refusal_strip.visible = _refusal_text != ""
+	vb.add_child(_refusal_strip)
 
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
@@ -1952,29 +1936,29 @@ func _footer_summary_text() -> String:
 		return _footer_reply_text
 	match tab_idx:
 		TAB_DRAW:
-			return "1 Season Focus  ·  Ink: %d LT (%d → %d LT)  ·  Success: %.1f%%" % [
-				int(_preview.get("ink", 0)),
-				int(_preview.get("stones_before", view.get("stones", 0))),
-				int(_preview.get("stones_after", view.get("stones", 0))),
-				float(_preview.get("success_pct", 0.0)),
-			]
+			return _t("ui.talisman.footer.draw", {
+				"ink": int(_preview.get("ink", 0)),
+				"before": int(_preview.get("stones_before", view.get("stones", 0))),
+				"after": int(_preview.get("stones_after", view.get("stones", 0))),
+				"pct": ("%.1f" % float(_preview.get("success_pct", 0.0))),
+			})
 		TAB_PATTERNS:
-			return "Learning an owned pattern takes 0 seasons and unlocks crafting immediately."
+			return _t("ui.talisman.footer.patterns")
 		TAB_SEAL:
 			if view.get("sealing_job", null) is Dictionary:
 				var sj: Dictionary = view.get("sealing_job") as Dictionary
-				return "Active Sealing: season %d of %d  ·  %d LT escrowed" % [
-					int(sj.get("current_season_num", 1)),
-					int(sj.get("total_seasons", 2)),
-					int(sj.get("reserved_ink", 0)),
-				]
-			return "%d Seasons  ·  Escrow: %d LT (%d → %d LT)  ·  Success: %.1f%%" % [
-				int(_seal_preview.get("seasons", 2)),
-				int(_seal_preview.get("ink", 0)),
-				int(_seal_preview.get("stones_before", view.get("stones", 0))),
-				int(_seal_preview.get("stones_after", view.get("stones", 0))),
-				float(_seal_preview.get("success_pct", 0.0)),
-			]
+				return _t("ui.talisman.footer.active_sealing", {
+					"cur": int(sj.get("current_season_num", 1)),
+					"total": int(sj.get("total_seasons", 2)),
+					"ink": int(sj.get("reserved_ink", 0)),
+				})
+			return _t("ui.talisman.footer.seal", {
+				"seasons": int(_seal_preview.get("seasons", 2)),
+				"ink": int(_seal_preview.get("ink", 0)),
+				"before": int(_seal_preview.get("stones_before", view.get("stones", 0))),
+				"after": int(_seal_preview.get("stones_after", view.get("stones", 0))),
+				"pct": ("%.1f" % float(_seal_preview.get("success_pct", 0.0))),
+			})
 	return ""
 
 
@@ -1988,19 +1972,19 @@ func _build_primary_footer_button() -> Button:
 				and bool(_preview.get("ok", false))
 				and not bool(_preview.get("focus_low_warn", false))
 			)
-			var btn := _make_button(UI_COPY.set_focus_btn, func():
+			var btn := _make_button(_t("ui.talisman.set_focus_btn"), func():
 				if is_look_only:
 					show_refusal(_look_only_reason())
 					return
 				if bool(_preview.get("focus_low_warn", false)):
-					show_refusal("Not enough season focus remaining (requires >= 50%).")
+					show_refusal(_t("ui.talisman.refusal.focus_low"))
 					return
 				if not bool(_preview.get("ok", false)):
-					show_refusal(str(_preview.get("reason", "Cannot inscribe this talisman.")))
+					show_refusal(str(_preview.get("reason", _t("ui.talisman.refusal.cannot_inscribe"))))
 					return
 				focus_selected.emit("draw_talisman", current_draw_params()))
 			btn.disabled = not can_set
-			TooltipLayer.set_tip(btn, "Sets this talisman as your Season Focus on the Map (does not spend the season until End Turn).")
+			TooltipLayer.set_tip(btn, _t("ui.talisman.set_focus_tip"))
 			return btn
 
 		TAB_PATTERNS:
@@ -2008,7 +1992,7 @@ func _build_primary_footer_button() -> Button:
 			var st: String = str(pd.get("status", "codex_only"))
 			if st == "in_bag":
 				var iid: String = str(pd.get("item_id", ""))
-				var btn := _make_button(UI_COPY.learn_pattern_btn, func():
+				var btn := _make_button(_t("ui.talisman.learn_pattern_btn"), func():
 					if is_look_only:
 						show_refusal(_look_only_reason())
 						return
@@ -2017,7 +2001,7 @@ func _build_primary_footer_button() -> Button:
 				return btn
 			if st == "known":
 				var is_pb: bool = str(pd.get("kind", "")) == "phu_bao"
-				var lbl: String = UI_COPY.open_seal_btn if is_pb else UI_COPY.open_draw_btn
+				var lbl: String = _t("ui.talisman.open_seal_btn") if is_pb else _t("ui.talisman.open_draw_btn")
 				return _make_button(lbl, func():
 					if is_pb:
 						selected_seal_tier = clampi(int(pd.get("tier", 2)), 2, 4)
@@ -2025,8 +2009,8 @@ func _build_primary_footer_button() -> Button:
 					else:
 						selected_template_id = str(pd.get("target_id", ""))
 						select_tab(TAB_DRAW))
-			var dis := _make_button("Pattern Not Owned", func():
-				show_refusal("Acquire this pattern first before learning it."))
+			var dis := _make_button(_t("ui.talisman.pattern_not_owned_btn"), func():
+				show_refusal(_t("ui.talisman.refusal.acquire_pattern_first")))
 			dis.disabled = true
 			return dis
 
@@ -2039,13 +2023,13 @@ func _build_primary_footer_button() -> Button:
 				and bool(_seal_preview.get("unlocked", false))
 				and bool(_seal_preview.get("ok", false))
 			)
-			var btn := _make_button(UI_COPY.seal_modal_trigger, func():
+			var btn := _make_button(_t("ui.talisman.seal_modal_trigger"), func():
 				open_confirm_seal_modal())
 			btn.disabled = not can_open
-			TooltipLayer.set_tip(btn, "Opens the Confirm Seal summary before escrowing ink and materials.")
+			TooltipLayer.set_tip(btn, _t("ui.talisman.seal_modal_tip"))
 			return btn
 
-	return _make_button(UI_COPY.set_focus_btn, func(): pass)
+	return _make_button(_t("ui.talisman.set_focus_btn"), func(): pass)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -2079,7 +2063,7 @@ func _build_confirm_seal_modal() -> Control:
 	outer.add_theme_constant_override("separation", 10)
 	card.add_child(outer)
 
-	var hdr := _make_label(UI_COPY.confirm_seal_title, 20, INK_PAPER, true)
+	var hdr := _make_label(_t("ui.talisman.confirm_seal_title"), 20, INK_PAPER, true)
 	hdr.theme_type_variation = &"HeadingLabel"
 	outer.add_child(hdr)
 
@@ -2095,53 +2079,53 @@ func _build_confirm_seal_modal() -> Control:
 
 	# Requirements & before -> after table
 	vb.add_child(_make_label(
-		"Treasure: Tier %d Talisman Treasure sealing %s (%s)" % [
-			int(_seal_preview.get("tier", 2)),
-			str(_seal_preview.get("sealed_art_name", "")),
-			str(_seal_preview.get("sealed_element_name", "Elementless")),
-		],
+		_t("ui.talisman.modal.treasure_line", {
+			"tier": int(_seal_preview.get("tier", 2)),
+			"art": str(_seal_preview.get("sealed_art_name", "")),
+			"elem": str(_seal_preview.get("sealed_element_name", _t("ui.talisman.elementless"))),
+		}),
 		16, INK_PAPER, true
 	))
 	vb.add_child(_make_label(
-		"Before → After:\n• Duration: %d seasons (Age %.2f → %.2f / Lifespan %.1f)\n• Spirit Stones: %d LT → %d LT (%d LT moved into refundable escrow)\n• Materials: %d structural stack(s) escrowed (V_struct %d / %d LT)" % [
-			int(_seal_preview.get("seasons", 2)),
-			float(_seal_preview.get("age_before", 0.0)),
-			float(_seal_preview.get("age_after", 0.0)),
-			float(_seal_preview.get("lifespan_after", 0.0)),
-			int(_seal_preview.get("stones_before", 0)),
-			int(_seal_preview.get("stones_after", 0)),
-			int(_seal_preview.get("ink", 0)),
-			Array(_seal_preview.get("materials", [])).size(),
-			int(_seal_preview.get("v_struct", 0)),
-			int(_seal_preview.get("v_req", 0)),
-		],
+		_t("ui.talisman.modal.before_after", {
+			"seasons": int(_seal_preview.get("seasons", 2)),
+			"age0": ("%.2f" % float(_seal_preview.get("age_before", 0.0))),
+			"age1": ("%.2f" % float(_seal_preview.get("age_after", 0.0))),
+			"life": ("%.1f" % float(_seal_preview.get("lifespan_after", 0.0))),
+			"s0": int(_seal_preview.get("stones_before", 0)),
+			"s1": int(_seal_preview.get("stones_after", 0)),
+			"ink": int(_seal_preview.get("ink", 0)),
+			"stacks": Array(_seal_preview.get("materials", [])).size(),
+			"vs": int(_seal_preview.get("v_struct", 0)),
+			"vr": int(_seal_preview.get("v_req", 0)),
+		}),
 		15, INK_PAPER
 	))
 	vb.add_child(_make_label(
-		"Expected Outcome: %.1f%% success  ·  c_pb %.2f, M_pb %.1f, 3 charges  ·  XP +%d (success) / +%d (fail)" % [
-			float(_seal_preview.get("success_pct", 0.0)),
-			float(_seal_preview.get("c_pb", 3.0)),
-			float(_seal_preview.get("m_pb", 45.0)),
-			int(_seal_preview.get("xp_success", 0)),
-			int(_seal_preview.get("xp_fail", 0)),
-		],
+		_t("ui.talisman.modal.expected_outcome", {
+			"pct": ("%.1f" % float(_seal_preview.get("success_pct", 0.0))),
+			"cpb": ("%.2f" % float(_seal_preview.get("c_pb", 3.0))),
+			"mpb": ("%.1f" % float(_seal_preview.get("m_pb", 45.0))),
+			"xps": int(_seal_preview.get("xp_success", 0)),
+			"xpf": int(_seal_preview.get("xp_fail", 0)),
+		}),
 		15, _good_ink(), true
 	))
 
 	# Worst risk band
 	var risk_box := _make_paper_card(WARN_BG_PAPER, WARN_BORDER_PAPER)
 	risk_box.add_child(_make_label(
-		"[!] Worst Risk Band: On completion or failure, Sealing Exhaustion applies %d%% cultivation speed for %d seasons (success) or %d seasons (failure). Failed sealing consumes escrowed materials and ink." % [
-			int(_seal_preview.get("exhaustion_penalty_pct", -30)),
-			int(_seal_preview.get("exhaustion_success", 4)),
-			int(_seal_preview.get("exhaustion_fail", 2)),
-		],
+		_t("ui.talisman.modal.worst_risk", {
+			"pen": int(_seal_preview.get("exhaustion_penalty_pct", -30)),
+			"succ": int(_seal_preview.get("exhaustion_success", 4)),
+			"fail": int(_seal_preview.get("exhaustion_fail", 2)),
+		}),
 		15, AMBER_PAPER, true
 	))
 	vb.add_child(risk_box)
 
 	# All 7 Stop Triggers
-	vb.add_child(_make_label("Sealing Automatically Pauses / Stops On (7 Triggers):", 15, INK_PAPER, true))
+	vb.add_child(_make_label(_t("ui.talisman.modal.stop_triggers_title"), 15, INK_PAPER, true))
 	var triggers: Array = Array(_seal_preview.get("stop_triggers", []))
 	for idx in range(triggers.size()):
 		vb.add_child(_make_label("%d. %s" % [idx + 1, str(triggers[idx])], 14, INK_PAPER_MUTED))
@@ -2152,11 +2136,11 @@ func _build_confirm_seal_modal() -> Control:
 	btn_row.add_theme_constant_override("separation", 12)
 	outer.add_child(btn_row)
 
-	var cancel_btn := _make_button(UI_COPY.cancel_esc_btn, func(): close_confirm_seal_modal())
+	var cancel_btn := _make_button(_t("ui.talisman.cancel_esc_btn"), func(): close_confirm_seal_modal())
 	cancel_btn.name = "ConfirmSealCancelBtn"
 	btn_row.add_child(cancel_btn)
 
-	var commit_btn := _make_button(UI_COPY.confirm_seal_btn, func():
+	var commit_btn := _make_button(_t("ui.talisman.confirm_seal_btn"), func():
 		confirm_seal_open = false
 		action_requested.emit("multi_begin", ["seal_phu_bao", current_seal_params()]))
 	commit_btn.name = "ConfirmSealCommitBtn"
@@ -2182,10 +2166,12 @@ func _focus_modal_cancel_btn() -> void:
 # ─────────────────────────────────────────────────────────────────────────────
 
 ## Formats a pure-peek `Breakdown.to_dict()` dictionary into lockable tooltip text (ADR-0006; never Breakdown.lines()).
-static func format_breakdown_steps(bd_dict: Dictionary, title: String = "Breakdown") -> String:
+static func format_breakdown_steps(bd_dict: Dictionary, title: String = "", loc_override: Loc = null) -> String:
+	var loc: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	var hdr_title: String = title if title != "" else loc.t("ui.talisman.breakdown")
 	if bd_dict.is_empty():
-		return title
-	var lines: Array[String] = [title]
+		return hdr_title
+	var lines: Array[String] = [hdr_title]
 	for raw_s in Array(bd_dict.get("steps", [])):
 		if not (raw_s is Dictionary):
 			continue
@@ -2203,11 +2189,11 @@ static func format_breakdown_steps(bd_dict: Dictionary, title: String = "Breakdo
 			"add_pct":
 				lines.append("• %s: %+.1f%%" % [lbl, val])
 			"clamp":
-				lines.append("• Clamped: %.2f" % float(step.get("after", val)))
+				lines.append("• %s" % loc.t("ui.talisman.breakdown_clamped", {"val": ("%.2f" % float(step.get("after", val)))}))
 			_:
 				lines.append("• %s: %.2f" % [lbl, val])
 	if bd_dict.has("total"):
-		lines.append("Total: %.2f" % float(bd_dict.get("total", 0.0)))
+		lines.append(loc.t("ui.talisman.breakdown_total", {"val": ("%.2f" % float(bd_dict.get("total", 0.0)))}))
 	return "\n".join(PackedStringArray(lines))
 
 
@@ -2258,7 +2244,7 @@ func _build_item_tile(icon_path: String, item_name: String, rarity: int) -> Cont
 		ph_lbl.add_theme_color_override("font_color", PlaceholderArt.MAGENTA)
 		ph_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ph.add_child(ph_lbl)
-		TooltipLayer.set_tip(ph, "PLACEHOLDER — Missing icon: %s" % item_name)
+		TooltipLayer.set_tip(ph, _t("ui.talisman.placeholder_missing_icon", {"name": item_name}))
 		ph.set_meta("placeholder", true)
 		frame.add_child(ph)
 		frame.set_meta("placeholder", true)
@@ -2290,7 +2276,7 @@ func _build_element_chip(elem: String) -> PanelContainer:
 	l.add_theme_font_size_override("font_size", 14)
 	l.add_theme_color_override("font_color", col)
 	chip.add_child(l)
-	TooltipLayer.set_tip(chip, "Element: %s" % lbl_s)
+	TooltipLayer.set_tip(chip, _t("ui.talisman.element_tip", {"elem": lbl_s}))
 	return chip
 
 
@@ -2385,16 +2371,16 @@ func _rarity_paper_color(rarity: int) -> Color:
 func _back_label() -> String:
 	match return_to:
 		"abode":
-			return UI_COPY.back_abode
+			return _t("ui.talisman.back_abode")
 		"inventory":
-			return UI_COPY.back_inventory
-	return UI_COPY.back_map
+			return _t("ui.talisman.back_inventory")
+	return _t("ui.talisman.back_map")
 
 
 func _look_only_reason() -> String:
 	var blk: Dictionary = Dictionary(view.get("blocker", {}))
 	var r: String = str(blk.get("reason", ""))
-	return r if r != "" else "A pending decision must be resolved first."
+	return r if r != "" else _t("ui.talisman.pending_decision_first")
 
 
 func _find_template(tid: String) -> Dictionary:
@@ -2487,19 +2473,23 @@ func _announce_assertive(msg: String) -> void:
 
 func _clear_refusal() -> void:
 	_refusal_text = ""
-	if not view.is_empty():
-		_build()
+	if _refusal_strip != null and is_instance_valid(_refusal_strip):
+		_refusal_strip.visible = false
+	if _refusal_label != null and is_instance_valid(_refusal_label):
+		_refusal_label.text = ""
 
 
 func _clear_toast() -> void:
 	_toast_text = ""
-	if not view.is_empty():
-		_build()
+	if _toast_strip != null and is_instance_valid(_toast_strip):
+		_toast_strip.visible = false
+	if _toast_label != null and is_instance_valid(_toast_label):
+		_toast_label.text = ""
 
 
 func _on_joy_connection_changed(_device: int, connected: bool) -> void:
 	if not connected and visible:
-		show_toast("Gamepad disconnected — keyboard and mouse remain active.")
+		show_toast(_t("ui.talisman.toast_gamepad_disconnected"))
 
 
 func _play_enter_motion() -> void:
@@ -2535,7 +2525,7 @@ func _fallback_draw_preview() -> Dictionary:
 	return {
 		"ok": false,
 		"code": "no_preview_reader",
-		"reason": "Preview reader not connected.",
+		"reason": _t("ui.talisman.no_preview_reader"),
 		"template_id": selected_template_id,
 		"tier": selected_tier,
 		"success_pct": 0.0,
@@ -2550,7 +2540,7 @@ func _fallback_seal_preview() -> Dictionary:
 	return {
 		"ok": false,
 		"code": "no_preview_reader",
-		"reason": "Sealing preview reader not connected.",
+		"reason": _t("ui.talisman.no_seal_preview_reader"),
 		"unlocked": int(view.get("realm_index", 0)) >= 2,
 		"gates": {},
 		"whitelisted_arts": [],

@@ -299,6 +299,14 @@ func close_panel() -> void:
 	closed.emit()
 
 
+## Refreshes panel chrome and active content in place on [signal Loc.locale_changed].
+func refresh_locale() -> void:
+	_close_button.accessibility_name = _t("ui.focus.close")
+	TooltipLayer.set_tip(_close_button, _t("ui.focus.close_esc"))
+	if _has_content:
+		_rebuild_current()
+
+
 ## Returns the active display mode ("place", "market", "people", or "text").
 func mode() -> String:
 	return _mode

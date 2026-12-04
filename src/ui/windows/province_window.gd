@@ -9,18 +9,7 @@ extends GameWindow
 ## fund_building through action_requested.
 
 ## The sections, in order (keys are jump targets).
-const SECTIONS := [["overview", "Overview"], ["places", "Places"], ["economy", "Economy"], ["works", "Works"],
-	["modifiers", "Modifiers"]]
-## A raw good class is its kind and rarity band (TradeGoods.class_of: band = ceil(rarity / 2)), so "herb2" is herbs of
-## rarity 3-4; the window names it that way.
-const GOOD_KINDS := {"herb": "Herbs", "ore": "Ore", "beast": "Beast parts", "special": "Specialties"}
-const KIND_NAMES := {"great_seat": "Great sect seat", "minor_seat": "Minor sect seat", "city": "City", "town": "Town", "sect_hall": "Sect hall",
-	"market": "Market", "village": "Village", "mine": "Mine", "ruin": "Ruin", "peak": "Peak", "spirit_vein": "Spirit vein",
-	"hot_spring": "Hot spring", "lake": "Lake", "forest": "Forest", "beast_lair": "Beast lair", "gorge": "Gorge",
-	"volcano": "Volcano", "lava_vent": "Lava vent", "lightning_wood": "Lightning wood", "island": "Island"}
-
-## The province states' names (Provinces States table).
-const STATE_NAMES := {"normal": "Normal", "under_connected": "Under-connected", "struck": "Struck", "war_touched": "War-touched"}
+const SECTIONS := ["overview", "places", "economy", "works", "modifiers"]
 ## Painted medallion icons for the four header stat tiles.
 const STAT_ICONS := {
 	"population": "res://assets/icons/ui/prov_pop.png",
@@ -43,13 +32,16 @@ var mortals_per_unit: float = 1000.0
 ## Optional layout width override (<= 0 reads viewport width; headless dummy viewports < 480 px default to 1920).
 var layout_w: float = 0.0
 static var _art_tex_cache: Dictionary = {}  # res:// path -> Texture2D or null
+var _eu4_stage := MarginContainer.new()
 var _eu4_row := HBoxContainer.new()
 var _left_col := VBoxContainer.new()
-var _hinge_wrap := VBoxContainer.new()
+var _wing_overlay := Control.new()
 var _wing_toggle := Button.new()
 var _wing_panel := PanelContainer.new()
 var _wing_scroll := ScrollContainer.new()
 var _wing_box := VBoxContainer.new()
+var _bound_frame: Control = null
+var _positioning_toggle: bool = false
 var _works_wing_open: bool = false
 var _gp_active_index: int = 0
 var _selected_building_key: String = ""
@@ -70,19 +62,26 @@ var _pending_focus_place_id: String = ""
 
 func _init() -> void:
 	super._init()
-	# Reparent GameWindow's header, separator, and scrolling body into the left column of an EU4 side-by-side layout,
-	# flanked on the right by a hinged antique-brass pull-tab and the slide-out Buildings & Great Projects wing.
+	clip_contents = false
+	# Reparent GameWindow's header, separator, and scrolling body into the left column of an EU4 side-by-side layout.
+	# Eu4LayoutRow holds ONLY [ProvinceMainColumn, WorksWing]; the antique-brass pull-tab sits in an unclipped exterior
+	# overlay protruding outside the right border of WindowHost so it steals zero horizontal space from main content.
 	var hdr_sep: Node = get_child(1)
 	var b_area: Control = body_area()
 	remove_child(header)
 	remove_child(hdr_sep)
 	remove_child(b_area)
+	_eu4_stage.name = "Eu4LayoutStage"
+	_eu4_stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_eu4_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_eu4_stage.clip_contents = false
+	add_child(_eu4_stage)
+	move_child(_eu4_stage, 0)
 	_eu4_row.name = "Eu4LayoutRow"
 	_eu4_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_eu4_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_eu4_row.add_theme_constant_override("separation", 0)
-	add_child(_eu4_row)
-	move_child(_eu4_row, 0)
+	_eu4_row.add_theme_constant_override("separation", 6)
+	_eu4_stage.add_child(_eu4_row)
 	_left_col.name = "ProvinceMainColumn"
 	_left_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_left_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -92,17 +91,7 @@ func _init() -> void:
 	_left_col.add_child(header)
 	_left_col.add_child(hdr_sep)
 	_left_col.add_child(b_area)
-	# Hinged antique-brass toggle tab attached cleanly to the right edge of the left column.
-	_hinge_wrap.name = "WorksWingHinge"
-	_hinge_wrap.alignment = BoxContainer.ALIGNMENT_CENTER
-	_hinge_wrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_eu4_row.add_child(_hinge_wrap)
-	_wing_toggle.name = "WorksWingToggle"
-	_wing_toggle.toggle_mode = true
-	_wing_toggle.pressed.connect(func(): set_works_wing_open(not _works_wing_open))
-	_style_hinge_button(_wing_toggle, false)
-	_hinge_wrap.add_child(_wing_toggle)
-	# Slide-out Buildings & Great Projects Wing (carved rosewood & antique-brass frame).
+	# Slide-out Buildings & Great Projects Wing (carved rosewood & antique-brass frame with 2 px left brass divider).
 	_wing_panel.name = "WorksWing"
 	_wing_panel.visible = false
 	_wing_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -122,6 +111,98 @@ func _init() -> void:
 	_wing_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_wing_box.add_theme_constant_override("separation", 4)
 	_wing_scroll.add_child(_wing_box)
+	# Unclipped exterior overlay hosting WorksWingToggle outside the right outer border of WindowHost (or self).
+	_wing_overlay.name = "WorksWingOverlay"
+	_wing_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_wing_overlay.clip_contents = false
+	_wing_overlay.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_wing_overlay.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_wing_overlay.item_rect_changed.connect(_position_wing_toggle)
+	_eu4_stage.add_child(_wing_overlay)
+	_wing_toggle.name = "WorksWingToggle"
+	_wing_toggle.toggle_mode = true
+	_wing_toggle.visible = false
+	_wing_toggle.mouse_filter = Control.MOUSE_FILTER_STOP
+	_wing_toggle.pressed.connect(func(): set_works_wing_open(not _works_wing_open))
+	_style_hinge_button(_wing_toggle, false)
+	_wing_overlay.add_child(_wing_toggle)
+	set_notify_transform(true)
+
+
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_ENTER_TREE:
+			_bind_exterior_frame()
+			_position_wing_toggle()
+			_position_wing_toggle.call_deferred()
+		NOTIFICATION_EXIT_TREE:
+			_unbind_exterior_frame()
+			_wing_toggle.visible = false
+		NOTIFICATION_VISIBILITY_CHANGED:
+			_bind_exterior_frame()
+			_position_wing_toggle()
+			if is_inside_tree() and is_visible_in_tree():
+				_position_wing_toggle.call_deferred()
+		NOTIFICATION_RESIZED, NOTIFICATION_TRANSFORM_CHANGED:
+			_position_wing_toggle()
+
+
+func _exterior_frame_control() -> Control:
+	var n: Node = get_parent()
+	while n != null:
+		if n is WindowHost:
+			return n as Control
+		n = n.get_parent()
+	return self
+
+
+func _bind_exterior_frame() -> void:
+	var target: Control = _exterior_frame_control()
+	if _bound_frame == target:
+		return
+	_unbind_exterior_frame()
+	_bound_frame = target
+	if _bound_frame != null and not _bound_frame.item_rect_changed.is_connected(_position_wing_toggle):
+		_bound_frame.item_rect_changed.connect(_position_wing_toggle)
+
+
+func _unbind_exterior_frame() -> void:
+	if _bound_frame != null and is_instance_valid(_bound_frame) and _bound_frame.item_rect_changed.is_connected(_position_wing_toggle):
+		_bound_frame.item_rect_changed.disconnect(_position_wing_toggle)
+	_bound_frame = null
+
+
+func _should_show_wing_toggle() -> bool:
+	if not is_inside_tree() or not is_visible_in_tree():
+		return false
+	if view.is_empty() or bool(view.get("gone", false)):
+		return false
+	return not _is_stacked_wing()
+
+
+## Repositions and syncs visibility of the exterior right-edge Works Wing pull-tab (called by [WindowHost] on width sync).
+func sync_exterior_chrome() -> void:
+	_bind_exterior_frame()
+	_position_wing_toggle()
+
+
+func _position_wing_toggle() -> void:
+	if _positioning_toggle:
+		return
+	_positioning_toggle = true
+	var show_tab: bool = _should_show_wing_toggle()
+	_wing_toggle.visible = show_tab
+	if show_tab:
+		var frame: Control = _exterior_frame_control()
+		var frame_rect: Rect2 = frame.get_global_rect()
+		var tab_sz: Vector2 = _wing_toggle.custom_minimum_size
+		var target_x: float = frame_rect.end.x - 2.0
+		var avail_top: float = minf(48.0, maxf(0.0, frame_rect.size.y - tab_sz.y))
+		var avail_bot: float = maxf(avail_top, frame_rect.size.y - tab_sz.y - 16.0)
+		var target_y: float = frame_rect.position.y + clampf(frame_rect.size.y * 0.40 - tab_sz.y * 0.5, avail_top, avail_bot)
+		_wing_toggle.size = tab_sz
+		_wing_toggle.global_position = Vector2(target_x, target_y)
+	_positioning_toggle = false
 
 
 static func _art_path_exists(path: String) -> bool:
@@ -224,11 +305,11 @@ func desired_width_px(viewport_w: float) -> float:
 		return clampf(viewport_w - 32.0, 320.0, 410.0)
 	if _works_wing_open:
 		if compact or (viewport_w >= 480.0 and viewport_w < 1500.0):
-			return 756.0
-		return 796.0
+			return 746.0
+		return 780.0
 	if compact or (viewport_w >= 480.0 and viewport_w < 1500.0):
-		return 406.0
-	return 424.0
+		return 392.0
+	return 408.0
 
 
 func _is_stacked_wing() -> bool:
@@ -255,6 +336,9 @@ func set_works_wing_open(open_now: bool) -> void:
 	if changed:
 		works_wing_toggled.emit(_works_wing_open)
 		preferred_width_changed.emit()
+	_position_wing_toggle()
+	if is_inside_tree():
+		_position_wing_toggle.call_deferred()
 
 
 ## Selects the Great Project at [param place_id] inside the Works Wing banner (for multi-project provinces).
@@ -272,13 +356,13 @@ func select_great_project(place_id: String) -> void:
 
 func _sync_wing_chrome() -> void:
 	var stacked: bool = _is_stacked_wing()
-	_hinge_wrap.visible = not stacked
+	_eu4_row.add_theme_constant_override("separation", 4 if compact else 6)
 	_wing_panel.visible = _works_wing_open and not stacked
-	_wing_panel.custom_minimum_size = Vector2(332 if compact else 352, 0) if _wing_panel.visible else Vector2.ZERO
+	_wing_panel.custom_minimum_size = Vector2(332 if compact else 348, 0) if _wing_panel.visible else Vector2.ZERO
 	_style_hinge_button(_wing_toggle, compact)
 	_wing_toggle.button_pressed = _works_wing_open
 	_wing_toggle.text = "◀" if _works_wing_open else "▶"
-	var works_lbl: String = _t_dyn("Works")
+	var works_lbl: String = _t("ui.province.works")
 	_wing_toggle.accessibility_name = "%s %s" % [works_lbl, _wing_toggle.text]
 	TooltipLayer.set_tip(_wing_toggle, {
 		"title": "%s & %s" % [_t("ui.province.buildings"), _t("ui.province.gp.section_title")],
@@ -288,24 +372,31 @@ func _sync_wing_chrome() -> void:
 		var wb: Button = _tab_buttons["works"] as Button
 		if is_instance_valid(wb):
 			wb.text = works_lbl + (" ◀" if _works_wing_open else " ▶")
+	_position_wing_toggle()
+	if is_inside_tree():
+		_position_wing_toggle.call_deferred()
 
 
 static func _style_hinge_button(b: Button, is_compact: bool) -> void:
-	b.custom_minimum_size = Vector2(22 if is_compact else 26, 84 if is_compact else 104)
-	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.custom_minimum_size = Vector2(28 if is_compact else 30, 84 if is_compact else 104)
 	var norm := StyleBoxFlat.new()
 	norm.bg_color = Color("#2A1A12")
 	norm.border_color = Illustrated.BRASS
 	norm.border_width_top = 2
 	norm.border_width_bottom = 2
 	norm.border_width_right = 2
-	norm.border_width_left = 1
+	norm.border_width_left = 0
+	norm.corner_radius_top_left = 0
+	norm.corner_radius_bottom_left = 0
 	norm.corner_radius_top_right = 6
 	norm.corner_radius_bottom_right = 6
-	norm.content_margin_left = 2.0
-	norm.content_margin_right = 2.0
+	norm.content_margin_left = 3.0
+	norm.content_margin_right = 3.0
 	norm.content_margin_top = 4.0
 	norm.content_margin_bottom = 4.0
+	norm.shadow_color = Color(0.05, 0.03, 0.02, 0.45)
+	norm.shadow_size = 3
+	norm.shadow_offset = Vector2(2, 1)
 	var hov := norm.duplicate() as StyleBoxFlat
 	hov.bg_color = Color("#3D2619")
 	hov.border_color = Color("#F0CF78")
@@ -317,7 +408,7 @@ static func _style_hinge_button(b: Button, is_compact: bool) -> void:
 	b.add_theme_stylebox_override(&"pressed", prs)
 	b.add_theme_stylebox_override(&"hover_pressed", hov)
 	b.add_theme_stylebox_override(&"focus", RosewoodTheme.focus_ring(Illustrated.BONE, RosewoodTheme.FOCUS_INNER))
-	b.add_theme_font_size_override(&"font_size", 13 if is_compact else 15)
+	b.add_theme_font_size_override(&"font_size", 14 if is_compact else 16)
 	b.add_theme_color_override(&"font_color", Illustrated.BRASS)
 	b.add_theme_color_override(&"font_hover_color", Color("#FFF3D0"))
 	b.add_theme_color_override(&"font_pressed_color", Color("#FFF5D6"))
@@ -442,6 +533,79 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	_sync_wing_chrome()
 
 
+static func _section_label(key: String, loc: Loc) -> String:
+	match key:
+		"overview": return loc.t("ui.province.section.overview")
+		"places": return loc.t("ui.province.section.places")
+		"economy": return loc.t("ui.province.section.economy")
+		"works": return loc.t("ui.province.works")
+		"modifiers": return loc.t("ui.province.section.modifiers")
+	return key.capitalize()
+
+
+static func _kind_label(kind_key: String, loc: Loc, fallback_key: String = "") -> String:
+	match kind_key:
+		"great_seat": return loc.t("ui.province.kind.great_seat")
+		"minor_seat": return loc.t("ui.province.kind.minor_seat")
+		"city": return loc.t("ui.province.kind.city")
+		"town": return loc.t("ui.province.kind.town")
+		"sect_hall": return loc.t("ui.province.kind.sect_hall")
+		"market": return loc.t("ui.province.kind.market")
+		"village": return loc.t("ui.province.kind.village")
+		"mine": return loc.t("ui.province.kind.mine")
+		"ruin": return loc.t("ui.province.kind.ruin")
+		"peak": return loc.t("ui.province.kind.peak")
+		"spirit_vein": return loc.t("ui.province.kind.spirit_vein")
+		"hot_spring": return loc.t("ui.province.kind.hot_spring")
+		"lake": return loc.t("ui.province.kind.lake")
+		"forest": return loc.t("ui.province.kind.forest")
+		"beast_lair": return loc.t("ui.province.kind.beast_lair")
+		"gorge": return loc.t("ui.province.kind.gorge")
+		"volcano": return loc.t("ui.province.kind.volcano")
+		"lava_vent": return loc.t("ui.province.kind.lava_vent")
+		"lightning_wood": return loc.t("ui.province.kind.lightning_wood")
+		"island": return loc.t("ui.province.kind.island")
+	if fallback_key != "":
+		return loc.t(fallback_key)
+	return kind_key.capitalize()
+
+
+static func _state_label(state_key: String, loc: Loc) -> String:
+	match state_key:
+		"normal": return loc.t("ui.province.state.normal")
+		"under_connected": return loc.t("ui.province.state.under_connected")
+		"struck": return loc.t("ui.province.state.struck")
+		"war_touched": return loc.t("ui.province.state.war_touched")
+	return HudReadouts.t_dyn(state_key, loc)
+
+
+static func _good_kind_label(kind_key: String, loc: Loc) -> String:
+	match kind_key:
+		"herb": return loc.t("ui.province.good_kind.herb")
+		"ore": return loc.t("ui.province.good_kind.ore")
+		"beast": return loc.t("ui.province.good_kind.beast")
+		"special": return loc.t("ui.province.good_kind.special")
+	return HudReadouts.t_dyn(kind_key, loc)
+
+
+func _gp_work_label(wp: String) -> String:
+	match wp:
+		"building": return _t("gp.work.building")
+		"funding": return _t("gp.work.funding")
+		"idle": return _t("gp.work.idle")
+		"refinement": return _t("gp.work.refinement")
+		"repair": return _t("gp.work.repair")
+		"stage": return _t("gp.work.stage")
+	return _t_dyn(wp)
+
+
+func _gp_maintenance_label(m: String) -> String:
+	match m:
+		"permanent": return _t("gp.maintenance.permanent")
+		"upkept": return _t("gp.maintenance.upkept")
+	return _t_dyn(m)
+
+
 func kind() -> String:
 	return "provinces"
 
@@ -524,10 +688,10 @@ func _build() -> void:
 	header.add_theme_constant_override("separation", 2 if compact else 6)
 	if v.is_empty() or bool(v.get("gone", false)):
 		_wing_panel.visible = false
-		_hinge_wrap.visible = false
+		_wing_toggle.visible = false
 		var msg := Label.new()
 		msg.name = "ProvinceUnavailable"
-		msg.text = _t_dyn("This province record is unavailable.")
+		msg.text = _t("ui.province.record_unavailable")
 		msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		body.add_child(msg)
 		return
@@ -538,14 +702,13 @@ func _build() -> void:
 	if compact and g.get_parent() is PanelContainer:
 		(g.get_parent() as PanelContainer).add_theme_stylebox_override("panel", Illustrated.box(Illustrated.GROUND, Illustrated.BRASS_DIM, 1, 4.0, 3))
 	var stacked: bool = _is_stacked_wing()
-	for sk in SECTIONS:
-		var key: String = str(sk[0])
+	for key in SECTIONS:
 		if key == "works" and not stacked:
 			# Mount P3 Works inside the EU4 side-by-side slide-out wing; register heading/order for section_keys().
 			_build_works_wing(v, _wing_box)
 			_section_boxes["works"] = _wing_box
 			continue
-		var box: VBoxContainer = section_in(g, key, _t_dyn(str(sk[1])))
+		var box: VBoxContainer = section_in(g, key, _section_label(key, _loc()))
 		if compact:
 			box.add_theme_constant_override("separation", 3)
 			if box.get_parent() is PanelContainer:
@@ -571,7 +734,7 @@ func _build() -> void:
 func _build_banner(v: Dictionary) -> void:
 	var han: String = str(v.get("name_han", ""))
 	var gloss: String = str(v.get("gloss", ""))
-	var kind_s: String = _t("ui.province.wilderness") if str(v.get("kind", "")) == "wilderness" else _t_dyn(KIND_NAMES.get(str(v.get("seat_kind", "")), "Settlement"))
+	var kind_s: String = _t("ui.province.wilderness") if str(v.get("kind", "")) == "wilderness" else _kind_label(str(v.get("seat_kind", "")), _loc(), "ui.province.kind.settlement")
 	var bits: Array = [kind_s]
 	if str(v.get("region_name", "")) != "":
 		bits.append(_t("ui.province.in", {"p0": str(v.region_name)}))
@@ -660,11 +823,10 @@ func _build_section_tabs() -> HBoxContainer:
 	row.name = "SectionTabs"
 	row.add_theme_constant_override("separation", 2 if compact else 4)
 	for i in SECTIONS.size():
-		var sk: Array = SECTIONS[i]
-		var key: String = str(sk[0])
+		var key: String = str(SECTIONS[i])
 		var b := Button.new()
 		b.name = "Tab_" + key
-		b.text = _t_dyn(str(sk[1]))
+		b.text = _section_label(key, _loc())
 		b.toggle_mode = true
 		b.button_pressed = i == 0
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -723,7 +885,7 @@ func _build_bbcode_section(v: Dictionary, key: String, box: VBoxContainer) -> vo
 	t.add_theme_color_override("default_color", Illustrated.INK)
 	t.add_theme_font_size_override("normal_font_size", 14 if compact else 15)
 	t.add_theme_font_size_override("bold_font_size", 14 if compact else 15)
-	t.text = "\n".join(section_lines(v, key))
+	t.text = "\n".join(section_lines(v, key, _loc()))
 	t.meta_clicked.connect(_on_link)
 	box.add_child(t)
 	_texts[key] = t
@@ -765,7 +927,7 @@ func _build_places(v: Dictionary, box: VBoxContainer) -> void:
 		if nm == "":
 			nm = _t("ui.province.unnamed")
 		var han: String = str(p.get("name_han", ""))
-		var kind_s: String = _t_dyn(KIND_NAMES.get(str(p.get("kind", "")), str(p.get("kind", "")).capitalize()))
+		var kind_s: String = _kind_label(str(p.get("kind", "")), _loc())
 		var title_s: String = nm + ((" (" + han + ")") if han != "" else "")
 		if p.has("id") and ids.has(str(int(p.id))):
 			var cid_s: String = str(int(p.id))
@@ -849,12 +1011,12 @@ func _build_economy(v: Dictionary, box: VBoxContainer) -> void:
 			none_o.add_theme_font_size_override("font_size", body_fs)
 			box.add_child(none_o)
 		else:
+			var sorted_own: Array[String] = _sorted_class_keys(class_totals)
 			var max_own: float = 1.0
-			for k in class_totals:
-				max_own = maxf(max_own, float(class_totals[k]))
-			for k in class_totals:
-				var ck: String = str(k)
-				var cval: float = float(class_totals[k])
+			for ck in sorted_own:
+				max_own = maxf(max_own, float(class_totals[ck]))
+			for ck in sorted_own:
+				var cval: float = float(class_totals[ck])
 				var cgoods: Array = _class_goods_for(ck, own_goods, by_cls, true)
 				box.add_child(_build_class_production_card(ck, cval, max_own, 0.0, cgoods, card_pad, body_fs, sub_fs))
 		var to: Array = Array(v.get("passes_to", []))
@@ -898,13 +1060,13 @@ func _build_economy(v: Dictionary, box: VBoxContainer) -> void:
 	else:
 		var prod_goods: Array = Array(st.get("production_goods", []))
 		var by_cls: Dictionary = Dictionary(st.get("goods_by_class", {}))
+		var sorted_prod: Array[String] = _sorted_class_keys(prod)
 		var max_prod: float = 1.0
-		for k in prod:
-			max_prod = maxf(max_prod, float(prod[k]))
-		for k in prod:
-			var ck: String = str(k)
-			var cval: float = float(prod[k])
-			var from_wild: float = cval - float(own.get(k, 0.0))
+		for ck in sorted_prod:
+			max_prod = maxf(max_prod, float(prod[ck]))
+		for ck in sorted_prod:
+			var cval: float = float(prod[ck])
+			var from_wild: float = cval - float(own.get(ck, 0.0))
 			var cgoods: Array = _class_goods_for(ck, prod_goods, by_cls, false)
 			box.add_child(_build_class_production_card(ck, cval, max_prod, from_wild, cgoods, card_pad, body_fs, sub_fs))
 	var sec_items: Array = Array(st.get("secondary_good_items", []))
@@ -965,20 +1127,33 @@ func _build_economy_header(title_text: String, market_id: String, main_item_id: 
 	row.add_child(hdr)
 	var econ_btn := Button.new()
 	econ_btn.name = "OpenWorldEconomyBtn"
-	econ_btn.text = _t_dyn("World Economy") + " ›"
-	econ_btn.custom_minimum_size = Vector2(0, 26 if compact else 28)
+	econ_btn.text = _t("ui.economy.title_world") + " ›"
+	econ_btn.custom_minimum_size = Vector2(0, 32)
 	econ_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
 	econ_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	econ_btn.add_theme_font_size_override(&"font_size", 11 if compact else 12)
-	econ_btn.accessibility_name = _t_dyn("World Economy")
+	econ_btn.accessibility_name = _t("ui.economy.title_world")
 	_style_compact_brass_button(econ_btn)
 	TooltipLayer.set_tip(econ_btn, {
-		"title": _t_dyn("World Economy"),
-		"summary": _t_dyn("Inspect world trade-good prices, regional markets, and top producers."),
+		"title": _t("ui.economy.title_world"),
+		"summary": _t("ui.province.world_economy_tip"),
 	})
 	econ_btn.pressed.connect(func(): open_requested.emit("economy", market_id, main_item_id))
 	row.add_child(econ_btn)
 	return row
+
+
+static func _sorted_class_keys(totals: Dictionary) -> Array[String]:
+	var keys: Array[String] = []
+	for k in totals:
+		keys.append(str(k))
+	keys.sort_custom(func(a: String, b: String) -> bool:
+		var va: float = float(totals.get(a, 0.0))
+		var vb: float = float(totals.get(b, 0.0))
+		if not is_equal_approx(va, vb):
+			return va > vb
+		return a < b)
+	return keys
 
 
 static func _class_goods_for(class_id: String, flat_goods: Array, by_cls: Dictionary, prefer_flat: bool) -> Array:
@@ -1041,7 +1216,7 @@ func _build_class_production_card(
 	gl.add_theme_font_size_override("font_size", body_fs)
 	row.add_child(gl)
 	var vl := Label.new()
-	vl.text = "%.0f" % class_val
+	vl.text = "%s LT" % _fmt_int(int(round(class_val)))
 	vl.theme_type_variation = &"RowLabel"
 	vl.add_theme_color_override("font_color", Color("#6E4600"))
 	vl.add_theme_font_size_override("font_size", body_fs)
@@ -1056,7 +1231,7 @@ func _build_class_production_card(
 
 	if from_wild > 0.5:
 		var wl := Label.new()
-		wl.text = _t("ui.province.from_the_wilds", {"p0": ("%.0f" % (from_wild))})
+		wl.text = _t("ui.province.from_the_wilds", {"p0": _fmt_int(int(round(from_wild)))})
 		wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		wl.add_theme_color_override("font_color", Color(Illustrated.INK, 0.78))
 		wl.add_theme_font_size_override("font_size", sub_fs)
@@ -1095,12 +1270,12 @@ func _build_trade_good_row(g: Dictionary, sub_fs: int) -> PanelContainer:
 	btn.name = "TradeGoodRow_" + gid
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	btn.custom_minimum_size = Vector2(0, 28 if compact else 30)
+	btn.custom_minimum_size = Vector2(0, 32)
 	_style_trade_good_row_btn(btn)
-	btn.accessibility_name = "%s · %.0f%s" % [gname, gval, (" · Specialty" if is_spec else "")]
+	var val_fmt: String = _fmt_int(int(round(gval)))
+	btn.accessibility_name = "%s · %s LT%s" % [gname, val_fmt, (" · " + _t("ui.province.specialty_pill") if is_spec else "")]
 	var tip: Dictionary = _trade_good_tooltip(g)
 	TooltipLayer.set_tip(btn, tip)
-	TooltipLayer.set_tip(wrap, tip)
 	btn.pressed.connect(func(): open_requested.emit("economy", "good:" + gid, ""))
 	wrap.add_child(btn)
 
@@ -1147,9 +1322,9 @@ func _build_trade_good_row(g: Dictionary, sub_fs: int) -> PanelContainer:
 		sp.name = "SpecialtyBadge"
 		row.add_child(sp)
 
-	var out_s: String = "%.0f" % gval
+	var out_s: String = "%s LT" % val_fmt
 	if units_est >= 0.5:
-		out_s += " (≈%d)" % int(round(units_est))
+		out_s += " (≈%s)" % _fmt_int(int(round(units_est)))
 	var vl := Label.new()
 	vl.name = "GoodOutput"
 	vl.text = out_s
@@ -1171,7 +1346,7 @@ func _build_secondary_goods_strip(sec_items: Array, sec_classes: Array, box: VBo
 	box.add_child(wrap)
 
 	var lbl := Label.new()
-	lbl.text = _t_dyn("Also known for:")
+	lbl.text = _t("ui.province.also_known_for_label")
 	lbl.add_theme_color_override("font_color", Color(Illustrated.INK, 0.85))
 	lbl.add_theme_font_size_override("font_size", sub_fs)
 	wrap.add_child(lbl)
@@ -1204,12 +1379,11 @@ func _build_secondary_goods_strip(sec_items: Array, sec_classes: Array, box: VBo
 			cbtn.name = "SecondaryGoodBtn_" + sid
 			cbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			cbtn.size_flags_vertical = Control.SIZE_EXPAND_FILL
-			cbtn.custom_minimum_size = Vector2(0, 24 if compact else 26)
+			cbtn.custom_minimum_size = Vector2(0, 32)
 			_style_trade_good_row_btn(cbtn)
 			cbtn.accessibility_name = sname
 			var ctip: Dictionary = _trade_good_tooltip(si)
 			TooltipLayer.set_tip(cbtn, ctip)
-			TooltipLayer.set_tip(chip, ctip)
 			cbtn.pressed.connect(func(): open_requested.emit("economy", "good:" + sid, ""))
 			chip.add_child(cbtn)
 
@@ -1295,10 +1469,10 @@ static func _style_trade_good_row_btn(b: Button) -> void:
 	b.add_theme_stylebox_override(&"hover", hov)
 	b.add_theme_stylebox_override(&"pressed", prs)
 	b.add_theme_stylebox_override(&"hover_pressed", prs)
-	b.add_theme_stylebox_override(&"focus", RosewoodTheme.focus_ring(Color("#6E4600"), RosewoodTheme.FOCUS_INNER))
+	b.add_theme_stylebox_override(&"focus", RosewoodTheme.focus_ring(Illustrated.BONE, RosewoodTheme.FOCUS_INNER))
 
 
-static func _make_specialty_pill(is_compact: bool) -> PanelContainer:
+func _make_specialty_pill(is_compact: bool) -> PanelContainer:
 	var p := PanelContainer.new()
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1313,7 +1487,7 @@ static func _make_specialty_pill(is_compact: bool) -> PanelContainer:
 	sb.content_margin_bottom = 0.0
 	p.add_theme_stylebox_override(&"panel", sb)
 	var l := Label.new()
-	l.text = "✦ Specialty"
+	l.text = _t("ui.province.specialty_pill")
 	l.add_theme_color_override("font_color", Illustrated.CINNABAR)
 	l.add_theme_font_size_override("font_size", 10 if is_compact else 11)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1321,7 +1495,7 @@ static func _make_specialty_pill(is_compact: bool) -> PanelContainer:
 	return p
 
 
-static func _trade_good_tooltip(g: Dictionary) -> Dictionary:
+func _trade_good_tooltip(g: Dictionary) -> Dictionary:
 	var gname: String = str(g.get("name", g.get("id", "")))
 	var gclass: String = str(g.get("good_class", ""))
 	var gval: float = float(g.get("value", g.get("own_value", 0.0)))
@@ -1335,24 +1509,29 @@ static func _trade_good_tooltip(g: Dictionary) -> Dictionary:
 	var is_spec: bool = bool(g.get("is_specialty", false))
 	var lines: Array[String] = []
 	if unit_v > 0.0:
-		lines.append("Unit value: %d linh thạch" % int(round(unit_v)))
+		lines.append(_t("ui.province.good_unit_value", {"p0": _fmt_int(int(round(unit_v)))}))
 	if rarity > 0 or elem_lbl != "":
 		var re_bits: Array[String] = []
 		if rarity > 0:
-			re_bits.append("Rarity %d" % rarity)
+			re_bits.append(_t("ui.province.good_rarity", {"p0": rarity}))
 		if elem_lbl != "":
-			re_bits.append("Element: %s" % elem_lbl)
+			re_bits.append(_t("ui.province.good_element", {"p0": elem_lbl}))
 		lines.append(" · ".join(re_bits))
 	if wild_v > 0.5:
-		lines.append("Own output: %.0f  ·  From wilds: %.0f" % [own_v, wild_v])
+		lines.append(_t("ui.province.good_own_and_wilds", {
+			"p0": _fmt_int(int(round(own_v))),
+			"p1": _fmt_int(int(round(wild_v))),
+		}))
 	elif own_v > 0.0:
-		lines.append("Own output: %.0f / season" % own_v)
+		lines.append(_t("ui.province.good_own_output_season", {"p0": _fmt_int(int(round(own_v)))}))
 	if is_spec:
-		lines.append("✦ Regional specialty — rare geographic supply")
-	lines.append("Click to inspect world prices & producers")
-	var fact_s: String = "%.0f / season" % gval
-	if units_est >= 0.5:
-		fact_s += " (≈ %d units)" % int(round(units_est))
+		lines.append(_t("ui.province.good_regional_specialty_desc"))
+	lines.append(_t("ui.province.good_inspect_world_tip"))
+	var gval_fmt: String = _fmt_int(int(round(gval)))
+	var fact_s: String = _t("ui.province.good_output_season_units", {
+		"p0": gval_fmt,
+		"p1": _fmt_int(int(round(units_est))),
+	}) if units_est >= 0.5 else _t("ui.province.good_output_season", {"p0": gval_fmt})
 	return {
 		"title": gname + (" ✦" if is_spec else ""),
 		"fact": fact_s if gval > 0.0 else good_name(gclass),
@@ -1394,13 +1573,13 @@ func _build_works_wing(v: Dictionary, box: VBoxContainer) -> void:
 	box.add_child(wh_row)
 	var wh := Label.new()
 	wh.name = "WorksWingTitle"
-	wh.text = ("%s & %s" % [_t("ui.province.buildings"), _t_dyn("Works")]).to_upper()
+	wh.text = ("%s & %s" % [_t("ui.province.buildings"), _t("ui.province.works")]).to_upper()
 	wh.theme_type_variation = &"RowLabel"
 	wh.focus_mode = Control.FOCUS_ALL
 	wh.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	wh.add_theme_color_override(&"font_color", Illustrated.BRASS)
 	wh.add_theme_font_size_override(&"font_size", 12 if compact else 13)
-	wh.accessibility_name = _t_dyn("Works")
+	wh.accessibility_name = _t("ui.province.works")
 	wh_row.add_child(wh)
 	if not _headings.has("works"):
 		_headings["works"] = wh
@@ -1411,7 +1590,7 @@ func _build_works_wing(v: Dictionary, box: VBoxContainer) -> void:
 		close_w.text = "◀"
 		close_w.custom_minimum_size = Vector2(24, 24)
 		close_w.accessibility_name = _t("ui.focus.close")
-		TooltipLayer.set_tip(close_w, {"title": _t_dyn("Works"), "summary": _t("ui.focus.close_esc")})
+		TooltipLayer.set_tip(close_w, {"title": _t("ui.province.works"), "summary": _t("ui.focus.close_esc")})
 		_style_compact_brass_button(close_w)
 		close_w.pressed.connect(func(): set_works_wing_open(false))
 		wh_row.add_child(close_w)
@@ -2102,7 +2281,7 @@ func _build_province_values_section(v: Dictionary, box: VBoxContainer) -> void:
 	panel.add_child(col)
 	var hdr := Label.new()
 	hdr.name = "ProvinceValuesHeading"
-	hdr.text = _t_dyn("Province Values").to_upper()
+	hdr.text = _t("ui.province.values_heading").to_upper()
 	hdr.theme_type_variation = &"RowLabel"
 	hdr.add_theme_font_size_override(&"font_size", 12 if compact else 13)
 	col.add_child(hdr)
@@ -2121,7 +2300,7 @@ func _build_province_values_section(v: Dictionary, box: VBoxContainer) -> void:
 		["upkeep", _t("ui.abode.upkeep"), "%s/s" % _fmt_int(total_upkeep), "res://assets/icons/hud/res_linh_thach.png",
 			{"title": _t("ui.abode.upkeep"), "fact": _t("ui.province.linh_thach", {"p0": total_upkeep}),
 				"summary": _t("ui.province.gp.upkeep_priority_note")}],
-		["infra", _t_dyn("Infra"), "—" if wild else "%d/%d" % [infra_n, usage_n], "res://assets/icons/buildings/road.png",
+		["infra", _t("ui.province.infra"), "—" if wild else "%d/%d" % [infra_n, usage_n], "res://assets/icons/buildings/road.png",
 			{"title": _t("ui.province.market_access"),
 				"fact": "%d / %d" % [infra_n, usage_n],
 				"summary": _t("ui.province.infrastructure_against_usage", {"p0": infra_n, "p1": usage_n})}],
@@ -2205,7 +2384,7 @@ func _build_modifiers(v: Dictionary, box: VBoxContainer) -> void:
 		srow.add_child(sl)
 		for x in states:
 			var xs: String = str(x)
-			var sname: String = _t_dyn(str(STATE_NAMES.get(xs, xs)))
+			var sname: String = _state_label(xs, _loc())
 			var bg: Color = Illustrated.CINNABAR if xs in ["struck", "war_touched"] else (Color("#6E4600") if xs == "under_connected" else Color("#4A3623"))
 			srow.add_child(_badge(sname, bg, Illustrated.BONE, compact))
 		box.add_child(srow)
@@ -2324,7 +2503,7 @@ func _main_good_tooltip(st: Dictionary, good_class: String, main_item_id: String
 	var eff_class: String = str(flagship.get("good_class", good_class))
 	var lines: Array[String] = []
 	if eff_class != "":
-		lines.append("Class: %s" % good_name(eff_class))
+		lines.append(_t("ui.province.good_class_line", {"p0": good_name(eff_class)}))
 	if not flagship.is_empty():
 		var rarity: int = int(flagship.get("rarity", 0))
 		var elem_k: String = str(flagship.get("element", "")).to_lower()
@@ -2332,16 +2511,23 @@ func _main_good_tooltip(st: Dictionary, good_class: String, main_item_id: String
 		if rarity > 0 or elem_lbl != "":
 			var re_bits: Array[String] = []
 			if rarity > 0:
-				re_bits.append("Rarity %d" % rarity)
+				re_bits.append(_t("ui.province.good_rarity", {"p0": rarity}))
 			if elem_lbl != "":
-				re_bits.append("Element: %s" % elem_lbl)
+				re_bits.append(_t("ui.province.good_element", {"p0": elem_lbl}))
 			lines.append(" · ".join(re_bits))
 		if bool(flagship.get("is_specialty", false)):
-			lines.append("✦ Regional specialty")
+			lines.append(_t("ui.province.good_regional_specialty"))
 		var val: float = float(flagship.get("value", flagship.get("own_value", 0.0)))
 		var units_est: float = float(flagship.get("units_est", 0.0))
 		if val > 0.0:
-			lines.append("Output: %.0f / season%s" % [val, (" (≈ %d units)" % int(round(units_est))) if units_est >= 0.5 else ""])
+			var val_fmt: String = _fmt_int(int(round(val)))
+			if units_est >= 0.5:
+				lines.append(_t("ui.province.good_main_output_units", {
+					"p0": val_fmt,
+					"p1": _fmt_int(int(round(units_est))),
+				}))
+			else:
+				lines.append(_t("ui.province.good_main_output", {"p0": val_fmt}))
 	var tip: Dictionary = {
 		"title": _t("ui.province.main_good"),
 		"fact": display_name,
@@ -2402,21 +2588,21 @@ static func level_pips(lv: int) -> String:
 	return "●".repeat(mini(lv, 5)) + "○".repeat(maxi(0, 5 - lv)) + ((" +%d" % (lv - 5)) if lv > 5 else "")
 
 
-static func _state_plain(b: Dictionary) -> String:
-	var T := func(s: String) -> String: return HudReadouts.t_dyn(s)
+static func _state_plain(b: Dictionary, loc_override: Loc = null) -> String:
+	var loc: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 	match str(b.get("state", "active")):
 		"building":
-			return T.call("building to level %d") % int(b.get("target", 1))
+			return loc.t("ui.province.building_to_level", {"p0": int(b.get("target", 1))})
 		"unpaid":
-			return T.call("unpaid: counts nothing")
+			return loc.t("ui.province.unpaid_counts_nothing")
 		"ruined":
-			return T.call("ruined: needs a repair")
+			return loc.t("ui.province.ruined_needs_repair")
 	return ""
 
 
 ## A building's state in words, "" while active (Provinces States): building toward its target, unpaid, ruined.
-static func state_text(b: Dictionary) -> String:
-	var plain: String = _state_plain(b)
+static func state_text(b: Dictionary, loc_override: Loc = null) -> String:
+	var plain: String = _state_plain(b, loc_override)
 	return ("  [i]%s[/i]" % plain) if plain != "" else ""
 
 
@@ -2436,11 +2622,12 @@ static func _place_desc_bbcode(p: Dictionary) -> String:
 
 
 ## A good class's display name: "herb2" -> "Herbs, rarity 3–4" (the kind and its rarity band).
-static func good_name(c: String) -> String:
-	for k in GOOD_KINDS:
+static func good_name(c: String, loc_override: Loc = null) -> String:
+	var loc: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	for k in ["herb", "ore", "beast", "special"]:
 		if c.begins_with(k) and c.substr(k.length()).is_valid_int():
 			var band: int = int(c.substr(k.length()))
-			return "%s, %s" % [HudReadouts.t_dyn(GOOD_KINDS[k]), HudReadouts.default_loc().t("ui.province.rarity", {"p0": band * 2 - 1, "p1": band * 2})]
+			return "%s, %s" % [_good_kind_label(k, loc), loc.t("ui.province.rarity", {"p0": band * 2 - 1, "p1": band * 2})]
 	return c
 
 
@@ -2448,14 +2635,14 @@ static func good_name(c: String) -> String:
 ## mortals; the game computes in units), rounded to the hundred, formatted via [LocaleFormat] (ADR-0010).
 static func people(units: float, per_unit: float = 1000.0, loc_override: Loc = null) -> String:
 	var n: int = int(round(units * per_unit / 100.0)) * 100
-	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
-	return l.fmt.format_int(n)
+	var loc: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	return loc.fmt.format_int(n)
 
 
 ## The BBCode lines of section [param key] for province view [param v] (overview, places, economy, works, modifiers).
 ## A known place's line is a link ([url=<continent id>]).
-static func section_lines(v: Dictionary, key: String) -> Array:
-	var T := func(s: String) -> String: return HudReadouts.t_dyn(s)
+static func section_lines(v: Dictionary, key: String, loc_override: Loc = null) -> Array:
+	var loc: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 	var st: Dictionary = v.get("stats", {})
 	var lines: Array = []
 	match key:
@@ -2463,34 +2650,34 @@ static func section_lines(v: Dictionary, key: String) -> Array:
 			if str(v.get("lore", "")) != "":
 				lines.append(str(v.lore))
 				lines.append("")
-			lines.append("[b]%s[/b]" % T.call("Land"))
+			lines.append("[b]%s[/b]" % loc.t("ui.province.land"))
 			var land: Dictionary = v.get("land", {})
 			for k in land:
 				lines.append("  %s  %d %%" % [str(k).replace("_", " ").capitalize(), int(round(float(land[k]) * 100.0))])
-			lines.append("  " + T.call("%d tiles, height %d–%d m") % [int(v.get("tiles", 0)), int(float(v.get("elev_mean", 0))), int(float(v.get("elev_max", 0)))])
+			lines.append("  " + loc.t("ui.province.tiles_height", {"p0": int(v.get("tiles", 0)), "p1": int(float(v.get("elev_mean", 0))), "p2": int(float(v.get("elev_max", 0)))}))
 			var water: Array = []
 			if int(v.get("river_tiles", 0)) > 0:
-				water.append(T.call("a river (%d tiles)") % int(v.river_tiles))
+				water.append(loc.t("ui.province.river_tiles", {"p0": int(v.river_tiles)}))
 			if bool(v.get("coast", false)):
-				water.append(T.call("the coast"))
+				water.append(loc.t("ui.province.the_coast"))
 			if not water.is_empty():
-				lines.append("  " + T.call("On %s") % T.call(" and ").join(water))
+				lines.append("  " + loc.t("ui.province.on_water", {"p0": loc.t("ui.province.and_conj").join(water)}))
 			if str(v.get("lord_name", "")) != "":
 				lines.append("")
-				lines.append(T.call("Local lord: %s") % str(v.lord_name))
+				lines.append(loc.t("ui.province.local_lord", {"p0": str(v.lord_name)}))
 		"places":
 			var ids: Dictionary = v.get("place_ids", {})
 			for p in v.get("places", []):
 				var nm: String = str(p.get("name", ""))
 				if nm == "":
-					nm = T.call("(unnamed)")
-				var kind_s: String = T.call(KIND_NAMES.get(str(p.get("kind", "")), str(p.get("kind", "")).capitalize()))
+					nm = loc.t("ui.province.unnamed")
+				var kind_s: String = _kind_label(str(p.get("kind", "")), loc)
 				var han: String = str(p.get("name_han", ""))
 				var line: String = "%s %s — %s" % [nm, ("(" + han + ")") if han != "" else "", kind_s]
 				if p.has("id") and ids.has(str(int(p.id))):   # a known place opens its panel
 					line = "[color=#84191B][url=%d]%s[/url][/color]" % [int(p.id), line]
 				if bool(p.get("new", false)):
-					line += "  [color=#84191B][b]%s[/b][/color]" % T.call("NEW")
+					line += "  [color=#84191B][b]%s[/b][/color]" % loc.t("ui.province.new")
 				lines.append(line)
 				var desc_bb: String = _place_desc_bbcode(p)
 				if desc_bb != "":
@@ -2500,65 +2687,65 @@ static func section_lines(v: Dictionary, key: String) -> Array:
 			var prod: Dictionary = st.get("production", {})
 			var own: Dictionary = st.get("own_output", {})
 			if str(v.get("kind", "")) == "wilderness":
-				lines.append("[b]%s[/b]" % T.call("Output, gathered by its neighbours"))
+				lines.append("[b]%s[/b]" % loc.t("ui.province.output_gathered_by_its_neighbours"))
 				for k in own:
-					lines.append("  %s  %.0f" % [good_name(str(k)), float(own[k])])
+					lines.append("  %s  %.0f" % [good_name(str(k), loc), float(own[k])])
 				var to: Array = v.get("passes_to", [])
 				if not to.is_empty():
 					lines.append("")
-					lines.append(T.call("Passed on to:"))
+					lines.append(loc.t("ui.province.passed_on_to"))
 					for t in to:
 						var who: String = str(t.get("name", "")) if str(t.get("name", "")) != "" else str(t.province)
 						lines.append("  %s  %d %%" % [who, int(round(float(t.share) * 100.0))])
 			else:
-				lines.append("[b]%s[/b]" % T.call("Production a season"))
+				lines.append("[b]%s[/b]" % loc.t("ui.province.production_a_season"))
 				for k in prod:
 					var from_wild: float = float(prod[k]) - float(own.get(k, 0.0))
-					var extra: String = ("  (" + T.call("%.0f from the wilds") % from_wild + ")") if from_wild > 0.5 else ""
-					lines.append("  %s  %.0f%s" % [good_name(str(k)), float(prod[k]), extra])
+					var extra: String = ("  (" + loc.t("ui.province.from_the_wilds", {"p0": "%.0f" % from_wild}) + ")") if from_wild > 0.5 else ""
+					lines.append("  %s  %.0f%s" % [good_name(str(k), loc), float(prod[k]), extra])
 				var sec: Array = st.get("secondary_goods", [])
 				if not sec.is_empty():
 					lines.append("")
-					lines.append(T.call("Also known for: %s") % ", ".join(sec.map(func(g): return good_name(str(g)))))
+					lines.append(loc.t("ui.province.also_known_for", {"p0": ", ".join(sec.map(func(g): return good_name(str(g), loc)))}))
 				lines.append("")
-				lines.append("[b]%s[/b]" % T.call("Market access"))
-				lines.append("  " + T.call("Infrastructure %d against usage %d") % [int(st.get("infrastructure", 0)), int(st.get("usage", 0))])
+				lines.append("[b]%s[/b]" % loc.t("ui.province.market_access"))
+				lines.append("  " + loc.t("ui.province.infrastructure_against_usage", {"p0": int(st.get("infrastructure", 0)), "p1": int(st.get("usage", 0))}))
 				if int(st.get("infra_old", 0)) > 0:
-					lines.append("  " + T.call("of which old roads and porters: %d") % int(st.infra_old))
+					lines.append("  " + loc.t("ui.province.of_which_old_roads_and_porters", {"p0": int(st.infra_old)}))
 		"works":
 			var b: Array = st.get("buildings", [])
 			var cap_slots: int = int(st.get("slots", 0))
-			var cap_note: String = (" (%s)" % T.call("over cap")) if b.size() > cap_slots else ""
-			lines.append("[b]%s[/b]  %d / %d%s" % [T.call("Buildings"), b.size(), cap_slots, cap_note])
+			var cap_note: String = (" (%s)" % loc.t("ui.province.over_cap")) if b.size() > cap_slots else ""
+			lines.append("[b]%s[/b]  %d / %d%s" % [loc.t("ui.province.buildings"), b.size(), cap_slots, cap_note])
 			for entry in group_buildings(b):
 				var it: Dictionary = entry["item"]
 				var cnt: int = int(entry["count"])
 				var lv: int = int(it.get("level", 1))
 				var mult: String = (" ×%d" % cnt) if cnt > 1 else ""
-				lines.append("  %s%s · %s  %s%s" % [T.call(str(it.get("name", it.get("kind", "")))), mult, T.call("level %d") % lv, level_pips(lv), state_text(it)])
+				lines.append("  %s%s · %s  %s%s" % [HudReadouts.t_dyn(str(it.get("name", it.get("kind", ""))), loc), mult, loc.t("ui.province.level_d", {"p0": lv}), level_pips(lv), state_text(it, loc)])
 			for i in maxi(0, cap_slots - b.size()):
-				lines.append("  [i]%s[/i]" % T.call("empty slot"))
+				lines.append("  [i]%s[/i]" % loc.t("ui.province.empty_slot"))
 			var orders: Array = v.get("orders", [])
 			if not orders.is_empty():   # Stage 8: what the player could fund for their sect here
 				lines.append("")
-				lines.append("[b]%s[/b]" % T.call("Fund for your sect"))
+				lines.append("[b]%s[/b]" % loc.t("ui.province.fund_for_your_sect"))
 				for o in orders:
-					var what: String = (T.call("repair level %d") if bool(o.get("repair", false)) else T.call("level %d")) % int(o.get("level", 1))
-					var price: String = T.call("%d linh thạch") % int(o.get("cost", 0))
+					var what: String = loc.t("ui.province.repair_level_d", {"p0": int(o.get("level", 1))}) if bool(o.get("repair", false)) else loc.t("ui.province.level_d", {"p0": int(o.get("level", 1))})
+					var price: String = loc.t("ui.province.linh_thach", {"p0": int(o.get("cost", 0))})
 					if bool(o.get("affordable", false)):
-						lines.append("  [color=#84191B][url=fund:%s]%s[/url][/color]  %s, %s — %s" % [str(o.kind), T.call("Fund"), T.call(str(o.get("name", o.kind))), what, price])
+						lines.append("  [color=#84191B][url=fund:%s]%s[/url][/color]  %s, %s — %s" % [str(o.kind), loc.t("ui.province.fund"), HudReadouts.t_dyn(str(o.get("name", o.kind)), loc), what, price])
 					else:
-						lines.append("  [i]%s[/i]  %s, %s — %s" % [T.call("too costly"), T.call(str(o.get("name", o.kind))), what, price])
+						lines.append("  [i]%s[/i]  %s, %s — %s" % [loc.t("ui.province.too_costly"), HudReadouts.t_dyn(str(o.get("name", o.kind)), loc), what, price])
 			lines.append("")
-			lines.append(T.call("Road tiles %d · river tiles %d") % [int(v.get("road_tiles", 0)), int(v.get("river_tiles", 0))])
+			lines.append(loc.t("ui.province.road_tiles_river_tiles", {"p0": int(v.get("road_tiles", 0)), "p1": int(v.get("river_tiles", 0))}))
 		"modifiers":
 			var states: Array = st.get("states", [])
 			if not states.is_empty():   # Stage 7-8: the province states (Provinces States table)
-				lines.append("[b]%s[/b]  %s" % [T.call("State"), ", ".join(states.map(func(x): return T.call(str(STATE_NAMES.get(str(x), str(x))))))])
+				lines.append("[b]%s[/b]  %s" % [loc.t("ui.province.state"), ", ".join(states.map(func(x): return _state_label(str(x), loc)))])
 				lines.append("")
 			var mods: Array = st.get("modifiers", [])
 			if mods.is_empty():
-				lines.append(T.call("No modifiers: no works, scars, events or policies touch this province yet."))
+				lines.append(loc.t("ui.province.no_modifiers_no_works_scars_events_or_polici"))
 			for m in mods:
 				lines.append("  %s — %s" % [str(m.get("text", "")), str(m.get("source", ""))])
 	return lines
@@ -2809,7 +2996,7 @@ func _build_gp_stage_medallions(gp: Dictionary, parent: Control) -> HBoxContaine
 			sb.border_color = Color("#74B8F5")
 			sb.set_border_width_all(2)
 			fg_c = Color("#EBF5FF")
-			status_s = _t("gp.work." + wp)
+			status_s = _gp_work_label(wp)
 		elif si <= eff_stage:
 			sb.bg_color = Color("#5E4316")
 			sb.border_color = Color("#F0CF78")
@@ -3761,7 +3948,7 @@ func _build_gp_work_controls(gp: Dictionary, action_stack: Control, drawer_paren
 				ccol.add_theme_constant_override("separation", 3)
 				ccard.add_child(ccol)
 				var clbl := Label.new()
-				clbl.text = "%s · %s · %s LT (%d)" % [cname, _t("gp.maintenance." + str(cd.get("maintenance", "permanent"))), _fmt_int(ccost), cseas]
+				clbl.text = "%s · %s · %s LT (%d)" % [cname, _gp_maintenance_label(str(cd.get("maintenance", "permanent"))), _fmt_int(ccost), cseas]
 				clbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				clbl.focus_mode = Control.FOCUS_ALL
 				clbl.add_theme_font_size_override(&"font_size", sub_fs)

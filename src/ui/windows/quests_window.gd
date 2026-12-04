@@ -88,8 +88,17 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	super.show_view(v, "", is_locked)
 
 
+func reset_session() -> void:
+	_active_tab = TAB_JOURNAL
+	_focus_id = ""
+	super.reset_session()
+
+
 func _build() -> void:
 	var v: Dictionary = view
+	if bool(v.get("gone", false)):
+		line(_t("ui.char.this_window_s_subject_is_gone"))
+		return
 	var active_list: Array = Array(v.get("active", []))
 	var offers_list: Array = Array(v.get("offers", []))
 	var board_list: Array = Array(v.get("board", []))

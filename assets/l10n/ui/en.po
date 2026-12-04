@@ -11239,3 +11239,2417 @@ msgstr "Import ↓"
 
 msgid "ui.economy.markets.balanced"
 msgstr "Balanced ←→"
+
+msgid "ui.economy.dossier.avg_index"
+msgstr "Avg index {mult}"
+
+msgid "ui.economy.dossier.base_val_weight"
+msgstr "Base value: {val} LT · Weight: {weight}"
+
+msgid "ui.economy.dossier.element_badge"
+msgstr "Element: {el}"
+
+msgid "ui.economy.dossier.lt_per_season"
+msgstr "{v} LT / season"
+
+msgid "ui.economy.dossier.market_row_a11y"
+msgstr "{region} market, price index {mult}, unit price {unit} LT, stock {stock} LT"
+
+msgid "ui.economy.dossier.market_row_tip_summary"
+msgstr "Click to inspect {region} regional market."
+
+msgid "ui.economy.dossier.no_markets"
+msgstr "No regional markets are tracking this trade good yet."
+
+msgid "ui.economy.dossier.no_provinces"
+msgstr "No producing provinces recorded this season."
+
+msgid "ui.economy.dossier.no_spread"
+msgstr "No price spread across markets"
+
+msgid "ui.economy.dossier.pool_supply_line"
+msgstr "Pool stock: {stock} LT · Seasonal supply: {supply} LT"
+
+msgid "ui.economy.dossier.producing_regions"
+msgstr "{n} producing regions"
+
+msgid "ui.economy.dossier.prov_a11y"
+msgstr "{name}, seasonal output {val} LT. Open province."
+
+msgid "ui.economy.dossier.prov_tip_summary"
+msgstr "Click to open {name} province details."
+
+msgid "ui.economy.dossier.province_fallback"
+msgstr "Province #{id}"
+
+msgid "ui.economy.dossier.scarcity_line"
+msgstr "Local scarcity multiplier: {mult}"
+
+msgid "ui.economy.dossier.scarcity_stock"
+msgstr "Scarcity {scarcity} · Stock {stock} LT"
+
+msgid "ui.economy.dossier.specialty_regions"
+msgstr "Specialty regions: {regions}"
+
+msgid "ui.economy.dossier.spread_pct"
+msgstr "+{pct}% spread"
+
+msgid "ui.economy.dossier.spread_range"
+msgstr "{lo_reg} ({lo_mult}) → {hi_reg} ({hi_mult})"
+
+msgid "ui.economy.dossier.your_market_suffix"
+msgstr " (Your market)"
+
+msgid "ui.economy.filter.a11y"
+msgstr "Filter goods: {label}"
+
+msgid "ui.economy.filter.specialties_a11y"
+msgstr "Toggle regional specialties only"
+
+msgid "ui.economy.filter.specialties_tip_summary"
+msgstr "Show only goods with regional specialty supply concentration."
+
+msgid "ui.economy.filter.tip_summary"
+msgstr "Filter the trade goods ledger to {label}."
+
+msgid "ui.economy.kind.beast"
+msgstr "Beast"
+
+msgid "ui.economy.kind.herb"
+msgstr "Herb"
+
+msgid "ui.economy.kind.ore"
+msgstr "Ore"
+
+msgid "ui.economy.kind.special"
+msgstr "Special"
+
+msgid "ui.economy.link_idle_turn0"
+msgstr "Awaiting first season"
+
+msgid "ui.economy.lt_val"
+msgstr "{v} LT"
+
+msgid "ui.economy.major_regions_total"
+msgstr "{major} major regions ({total} total)"
+
+msgid "ui.economy.markets.access_badge"
+msgstr "Access {pct}"
+
+msgid "ui.economy.markets.class_price_a11y"
+msgstr "{cls}, price index {mult}"
+
+msgid "ui.economy.markets.class_price_summary"
+msgstr "Regional market price index for {cls}."
+
+msgid "ui.economy.markets.empty"
+msgstr "No regional markets are active right now."
+
+msgid "ui.economy.markets.good_chip_a11y"
+msgstr "Inspect {name} in Trade Goods ledger"
+
+msgid "ui.economy.markets.good_chip_tip_summary"
+msgstr "Click to open {name} in the Trade Goods ledger."
+
+msgid "ui.economy.markets.holder"
+msgstr "Market holder: {name}"
+
+msgid "ui.economy.markets.index_badge"
+msgstr "Index {pct}"
+
+msgid "ui.economy.markets.link_a11y"
+msgstr "Trade link with {region}, {state}. Jump to {region}."
+
+msgid "ui.economy.markets.link_flow"
+msgstr "{dir} · {flow} LT"
+
+msgid "ui.economy.markets.link_tip_summary"
+msgstr "Click to jump to the {region} regional market."
+
+msgid "ui.economy.markets.output_badge"
+msgstr "Output {v} LT"
+
+msgid "ui.economy.markets.provinces_badge"
+msgstr "{n} provinces"
+
+msgid "ui.economy.rarity_fallback"
+msgstr "Rarity {r}"
+
+msgid "ui.economy.rarity_named"
+msgstr "{word} (R{r})"
+
+msgid "ui.economy.row.a11y"
+msgstr "{name}, {kind}, world output {out} LT, local price {mult}"
+
+msgid "ui.economy.row.stock_short"
+msgstr "Stk {v}"
+
+msgid "ui.economy.search_a11y"
+msgstr "Search trade goods"
+
+msgid "ui.economy.search_tip_summary"
+msgstr "Filter trade goods by name, identifier, or element."
+
+msgid "ui.economy.search_tip_title"
+msgstr "Search Trade Goods"
+
+msgid "ui.economy.sort.a11y"
+msgstr "Sort trade goods"
+
+msgid "ui.economy.sort.tip_summary"
+msgstr "Change how trade goods are ordered in the ledger."
+
+msgid "ui.economy.sort.tip_title"
+msgstr "Sort Order"
+
+msgid "ui.economy.summary.markets_tip_fact"
+msgstr "{markets} markets · {links} trade links"
+
+msgid "ui.economy.summary.markets_tip_summary"
+msgstr "Regional markets aggregate supply, prices, and trade corridors across connected provinces."
+
+msgid "ui.economy.summary.markets_tip_title"
+msgstr "Regional Markets & Trade Links"
+
+msgid "ui.economy.summary.specialties_tip_fact"
+msgstr "{n} regional specialties"
+
+msgid "ui.economy.summary.specialties_tip_summary"
+msgstr "Goods whose world supply is concentrated in only a few major producing regions."
+
+msgid "ui.economy.summary.specialties_tip_title"
+msgstr "Regional Specialties"
+
+msgid "ui.economy.summary.world_output_tip_summary"
+msgstr "Total seasonal raw trade-good production across all provinces on the continent."
+
+msgid "ui.economy.summary.world_output_tip_title"
+msgstr "World Seasonal Output"
+
+msgid "ui.economy.summary.world_stock_line"
+msgstr "World market stock: {v} LT"
+
+msgid "ui.economy.summary.your_market_tip_summary"
+msgstr "Current regional market at your location ({idx})."
+
+msgid "ui.economy.summary.your_market_tip_title"
+msgstr "Your Current Market"
+
+msgid "ui.economy.tab.goods_tip"
+msgstr "Browse all raw trade goods, global output, local prices, and top producing provinces."
+
+msgid "ui.economy.tab.markets_tip"
+msgstr "Inspect regional markets, class price indices, specialties, and active trade links."
+
+msgid "ui.economy.title_year"
+msgstr "{title} · {tab} · Year {year}"
+
+msgid "ui.economy.tooltip.cheapest_priciest"
+msgstr "Cheapest: {lo_reg} ({lo_mult}) · Priciest: {hi_reg} ({hi_mult})"
+
+msgid "ui.economy.tooltip.local_price"
+msgstr "Local price: {mult} ({price} LT · scarcity {scarcity})"
+
+msgid "ui.economy.tooltip.specialty_regions"
+msgstr "Specialty regions: {regions}"
+
+msgid "ui.economy.tooltip.stock"
+msgstr "World stock: {world} LT · Local stock: {local} LT"
+
+msgid "ui.economy.tooltip.world_output"
+msgstr "World output: {v} LT / season ({regions})"
+
+msgid "ui.map.legend_goods_beast_summary"
+msgstr "Provinces whose flagship output is spirit-beast materials (cores, hides, bones, tendons)."
+
+msgid "ui.map.legend_goods_herb_summary"
+msgstr "Provinces whose flagship output is spirit herbs for alchemy and elixirs."
+
+msgid "ui.map.legend_goods_ore_summary"
+msgstr "Provinces whose flagship output is spirit ores, metals, and spirit stones for forging."
+
+msgid "ui.map.legend_goods_special_summary"
+msgstr "Provinces whose flagship output is rare catalysts and regional specialty wonders."
+
+msgid "ui.map.legend_goods_tint_note"
+msgstr "Deeper province tint marks a settled hub; ✦ marks a regional specialty."
+
+msgid "ui.map_view.click_open_province"
+msgstr "Click to open province economy details."
+
+msgid "ui.map_view.goods_seasonal_output"
+msgstr "Seasonal output: {v} LT"
+
+msgid "ui.province.also_known_for_label"
+msgstr "Also known for:"
+
+msgid "ui.province.good_class_line"
+msgstr "Class: {p0}"
+
+msgid "ui.province.good_element"
+msgstr "Element: {p0}"
+
+msgid "ui.province.good_inspect_world_tip"
+msgstr "Click to inspect world prices & producers"
+
+msgid "ui.province.good_main_output"
+msgstr "Output: {p0} LT / season"
+
+msgid "ui.province.good_main_output_units"
+msgstr "Output: {p0} LT / season (≈ {p1} units)"
+
+msgid "ui.province.good_output_season"
+msgstr "{p0} LT / season"
+
+msgid "ui.province.good_output_season_units"
+msgstr "{p0} LT / season (≈ {p1} units)"
+
+msgid "ui.province.good_own_and_wilds"
+msgstr "Own output: {p0} LT · From wilds: {p1} LT"
+
+msgid "ui.province.good_own_output_season"
+msgstr "Own output: {p0} LT / season"
+
+msgid "ui.province.good_rarity"
+msgstr "Rarity {p0}"
+
+msgid "ui.province.good_regional_specialty"
+msgstr "✦ Regional specialty"
+
+msgid "ui.province.good_regional_specialty_desc"
+msgstr "✦ Regional specialty — rare geographic supply"
+
+msgid "ui.province.good_unit_value"
+msgstr "Unit value: {p0} linh thạch"
+
+msgid "ui.province.specialty_pill"
+msgstr "✦ Specialty"
+
+msgid "ui.province.world_economy_tip"
+msgstr "Inspect world trade-good prices, regional markets, and top producers."
+
+msgid "ui.dyn.ore"
+msgstr "Ore"
+
+msgid "ui.dyn.beast_parts"
+msgstr "Beast parts"
+
+msgid "ui.dyn.specialties"
+msgstr "Specialties"
+# BUG-0030: Localized UI strings and enum tokens
+
+msgid "ui.achievements.elig.blocked"
+msgstr "Blocked"
+
+msgid "ui.achievements.elig.blocked_unavailable"
+msgstr "Blocked (unavailable)"
+
+msgid "ui.achievements.elig.eligible"
+msgstr "Eligible"
+
+msgid "ui.achievements.elig.off"
+msgstr "OFF"
+
+msgid "ui.achievements.elig.on"
+msgstr "ON"
+
+msgid "ui.achievements.elig_fact"
+msgstr "Normal {normal} · One Life {one_life} · Tribulation {trib}"
+
+msgid "ui.achievements.elig_line.normal"
+msgstr "Normal track: {status}"
+
+msgid "ui.achievements.elig_line.one_life"
+msgstr "One Life track: {status}"
+
+msgid "ui.achievements.elig_line.tribulation"
+msgstr "Tribulation achievements: {status}"
+
+msgid "ui.achievements.root_tier.completed"
+msgstr "Completed"
+
+msgid "ui.achievements.root_tier.remaining"
+msgstr "Remaining"
+
+msgid "ui.achievements.root_tier.summary"
+msgstr "Reach Deity Transformation with a Tier {n} Spirit Root."
+
+msgid "ui.achievements.root_tier.title"
+msgstr "{n}-Element Root Tier"
+
+msgid "ui.achievements.tip.no_normal"
+msgstr "Current life cannot earn Normal track achievements."
+
+msgid "ui.achievements.tip.no_one_life"
+msgstr "Requires One Life mode without debug tampering."
+
+msgid "ui.achievements.tip.no_tribulation"
+msgstr "Blocked in this life by scenario, debug, or ruleset."
+
+msgid "ui.char.archetype.dan_su"
+msgstr "Alchemist"
+
+msgid "ui.char.archetype.kiem_tu"
+msgstr "Sword Cultivator"
+
+msgid "ui.char.archetype.linh_thuc_su"
+msgstr "Spirit Botanist"
+
+msgid "ui.char.archetype.phap_tu"
+msgstr "Spell Cultivator"
+
+msgid "ui.char.archetype.tan_tu"
+msgstr "Rogue Cultivator"
+
+msgid "ui.char.archetype.the_tu"
+msgstr "Body Cultivator"
+
+msgid "ui.char.archetype.tran_su"
+msgstr "Formation Master"
+
+msgid "ui.char.breakthrough.clamped"
+msgstr "Clamped"
+
+msgid "ui.char.breakthrough.clamped_range"
+msgstr "Clamped ({lo}%–{hi}%)"
+
+msgid "ui.char.combat_group.defence"
+msgstr "Defence"
+
+msgid "ui.char.combat_group.offence"
+msgstr "Offence"
+
+msgid "ui.char.combat_group.resistances"
+msgstr "Resistances"
+
+msgid "ui.char.combat_group.sustain"
+msgstr "Sustain"
+
+msgid "ui.char.combat_hint.block"
+msgstr "Chance to parry or block incoming strikes."
+
+msgid "ui.char.combat_hint.body_shield"
+msgstr "Physical tempering barrier reducing incoming hits."
+
+msgid "ui.char.combat_hint.crit"
+msgstr "Chance to deal critical damage."
+
+msgid "ui.char.combat_hint.crit_mult"
+msgstr "Damage multiplier on critical hits."
+
+msgid "ui.char.combat_hint.evade"
+msgstr "Chance to evade incoming attacks."
+
+msgid "ui.char.combat_hint.hregen"
+msgstr "Health recovered each combat beat."
+
+msgid "ui.char.combat_hint.resistance_default"
+msgstr "Reduces incoming damage of this element."
+
+msgid "ui.char.combat_hint.soul_res"
+msgstr "Resistance against soul and mental attacks."
+
+msgid "ui.char.combat_hint.ward_layer"
+msgstr "Additional protective ward threshold per fight."
+
+msgid "ui.char.combat_hint.ward_pts"
+msgstr "Damage absorbed by protective wards before HP is lost."
+
+msgid "ui.char.craft.dan_dao"
+msgstr "Alchemy (Đan Đạo)"
+
+msgid "ui.char.craft.khi_dao"
+msgstr "Artifact Refining (Khí Đạo)"
+
+msgid "ui.char.craft.linh_thuc"
+msgstr "Spirit Botany (Linh Thực)"
+
+msgid "ui.char.craft.phu_dao"
+msgstr "Talisman Art (Phù Đạo)"
+
+msgid "ui.char.craft.tran_dao"
+msgstr "Formation Art (Trận Đạo)"
+
+msgid "ui.char.craft_lv_ratio"
+msgstr "Lv.{lv}/{max}"
+
+msgid "ui.char.craft_max"
+msgstr "MAX"
+
+msgid "ui.char.craft_xp"
+msgstr "{xp}/{next} XP"
+
+msgid "ui.char.guard.blind_auto_arm_helper"
+msgstr "Applies to Blind fights only; Foreseen & Ambush fights always start SAFE on Fight Preparation."
+
+msgid "ui.char.guard.comb_and"
+msgstr " AND "
+
+msgid "ui.char.guard.comb_or"
+msgstr " OR "
+
+msgid "ui.char.guard.none"
+msgstr "None (Safe default)"
+
+msgid "ui.char.guard.preset.desperate"
+msgstr "Desperate — Own Health <= 30%"
+
+msgid "ui.char.guard.preset.emergency"
+msgstr "Emergency — Own Health <= 50%"
+
+msgid "ui.char.guard.preset.finisher"
+msgstr "Finisher — Foe Health <= 35%"
+
+msgid "ui.char.guard.preset.low_power"
+msgstr "Low Power — Own Spiritual Power <= 50%"
+
+msgid "ui.char.guard.preset.opener"
+msgstr "Opener — Fight Time >= 0 s"
+
+msgid "ui.char.guard.preset.ward"
+msgstr "Ward — Own Health <= 60%"
+
+msgid "ui.char.guard.read.fight_time"
+msgstr "Fight Time (s)"
+
+msgid "ui.char.guard.read.foe_hp_share"
+msgstr "Foe Health %"
+
+msgid "ui.char.guard.read.own_cleansable"
+msgstr "Cleansable Debuffs"
+
+msgid "ui.char.guard.read.own_hp_share"
+msgstr "Own Health %"
+
+msgid "ui.char.guard.read.own_qi_share"
+msgstr "Own Spiritual Power %"
+
+msgid "ui.char.guard.stat.fight_time"
+msgstr "Fight Time"
+
+msgid "ui.char.guard.stat.foe_hp"
+msgstr "Foe Health"
+
+msgid "ui.char.guard.stat.own_cleansable"
+msgstr "Own Cleansable"
+
+msgid "ui.char.guard.stat.own_hp"
+msgstr "Own Health"
+
+msgid "ui.char.guard.stat.own_qi"
+msgstr "Own Spiritual Power"
+
+msgid "ui.char.guard.unit_s"
+msgstr "s"
+
+msgid "ui.char.khi_dao.btn"
+msgstr "Open Artifact Refining Workbench ({val}) →"
+
+msgid "ui.char.khi_dao.btn_a11y"
+msgstr "Open Artifact Refining Workbench, {val}"
+
+msgid "ui.char.khi_dao.row_label"
+msgstr "Khí Đạo (Way of Artifacts)"
+
+msgid "ui.char.khi_dao.summary"
+msgstr "Opens the Artifact Refining Workbench."
+
+msgid "ui.char.khi_dao.summary_stats"
+msgstr "Refining success {rs} pp · Grade chance bonus {rgc}. Opens Artifact Refining Workbench."
+
+msgid "ui.char.khi_dao.title"
+msgstr "Way of Artifacts (Khí Đạo)"
+
+msgid "ui.char.natal_a11y"
+msgstr "{name}, Natal Treasure, {state}, {tenure}, plus {pct}% attack and defense."
+
+msgid "ui.char.natal_active_pct"
+msgstr "Natal · Active · +{pct}%"
+
+msgid "ui.char.natal_fact_active"
+msgstr "Active · +{pct}% ATK & DEF"
+
+msgid "ui.char.natal_state_active"
+msgstr "Active"
+
+msgid "ui.char.natal_state_paused"
+msgstr "Paused — unslotted"
+
+msgid "ui.char.natal_summary"
+msgstr "Bản Mệnh Pháp Bảo tenure: {tenure}."
+
+msgid "ui.char.natal_title"
+msgstr "Natal Treasure (Bản Mệnh Pháp Bảo)"
+
+msgid "ui.char.talisman_slot_a11y"
+msgstr "{name}, Tier {tier}, {stock} of {cap} per fight, guard {guard}"
+
+msgid "ui.char.tie_kind.companion"
+msgstr "Companion"
+
+msgid "ui.char.tie_kind.dao_lu"
+msgstr "Dao Companion"
+
+msgid "ui.char.tie_kind.debt"
+msgstr "Debt"
+
+msgid "ui.char.tie_kind.disciple"
+msgstr "Disciple"
+
+msgid "ui.char.tie_kind.enmity"
+msgstr "Enmity"
+
+msgid "ui.char.tie_kind.feud"
+msgstr "Feud"
+
+msgid "ui.char.tie_kind.friend"
+msgstr "Friend"
+
+msgid "ui.char.tie_kind.ket_nghia"
+msgstr "Sworn Sibling"
+
+msgid "ui.char.tie_kind.kin"
+msgstr "Kin"
+
+msgid "ui.char.tie_kind.master"
+msgstr "Master"
+
+msgid "ui.char.tie_kind.rival"
+msgstr "Rival"
+
+msgid "ui.codex.achievements_count"
+msgstr "{earned}/{total} achievements"
+
+msgid "ui.codex.life_a11y"
+msgstr "{p0}, {p1}, {p2}, age {p3}, {p4}"
+
+msgid "ui.codex.region_n"
+msgstr "Region {p0}"
+
+msgid "ui.common.cancel"
+msgstr "Cancel"
+
+msgid "ui.common.no"
+msgstr "No"
+
+msgid "ui.common.retry"
+msgstr "Retry"
+
+msgid "ui.common.unknown"
+msgstr "Unknown"
+
+msgid "ui.common.yes"
+msgstr "Yes"
+
+msgid "ui.item_card.badge.art"
+msgstr "ART"
+
+msgid "ui.item_card.badge.common_art"
+msgstr "COMMON ART"
+
+msgid "ui.item_card.badge.common_ward"
+msgstr "COMMON WARD"
+
+msgid "ui.item_card.badge.reserve_aura"
+msgstr "RESERVE AURA"
+
+msgid "ui.item_card.badge.ward"
+msgstr "WARD"
+
+msgid "ui.item_card.jewellery_modifier_focus"
+msgstr "Jewellery · Modifier Focus"
+
+msgid "ui.item_card.natal_a11y_active"
+msgstr "Natal Treasure, active"
+
+msgid "ui.item_card.natal_a11y_paused"
+msgstr "Natal Treasure, paused"
+
+msgid "ui.item_card.natal_active"
+msgstr "Natal · Active"
+
+msgid "ui.item_card.natal_paused"
+msgstr "Natal · Paused"
+
+msgid "ui.item_card.role.breakthrough"
+msgstr "Breakthrough"
+
+msgid "ui.item_card.role.fight_prep"
+msgstr "Fight Prep"
+
+msgid "ui.item_card.role.slotted_combat"
+msgstr "Slotted · Combat"
+
+msgid "ui.item_card.role.slotted_safety_latch"
+msgstr "Slotted · Safety Latch"
+
+msgid "ui.item_card.role.talisman_pattern"
+msgstr "Talisman Pattern"
+
+msgid "ui.item_card.role.unslotted_combat_tab"
+msgstr "Unslotted · Combat Tab"
+
+msgid "ui.item_card.role.world_utility"
+msgstr "World Utility"
+
+msgid "ui.item_card.set_effect"
+msgstr "Effect: {name}"
+
+msgid "ui.item_card.set_effect_rule"
+msgstr "Effect: {name} — {rule}"
+
+msgid "ui.item_card.set_pieces"
+msgstr "({n} pieces):"
+
+msgid "ui.item_card.slot.accessory"
+msgstr "Accessory"
+
+msgid "ui.item_card.slot.armour"
+msgstr "Armour"
+
+msgid "ui.item_card.slot.body_gear"
+msgstr "Body Gear"
+
+msgid "ui.item_card.slot.extra"
+msgstr "Extra"
+
+msgid "ui.item_card.slot.necklace"
+msgstr "Necklace"
+
+msgid "ui.item_card.slot.ring"
+msgstr "Ring"
+
+msgid "ui.item_card.slot.unslotted"
+msgstr "Unslotted"
+
+msgid "ui.item_card.slot.ward_gear"
+msgstr "Ward Gear"
+
+msgid "ui.item_card.slot.weapon"
+msgstr "Weapon"
+
+msgid "ui.item_card.trade_off"
+msgstr "Trade-off:"
+
+msgid "ui.item_card.unique_effects"
+msgstr "UNIQUE EFFECTS"
+
+msgid "ui.item_card.vs_equipped"
+msgstr "vs Equipped: {name}"
+
+msgid "ui.item_card.vs_equipped_slot"
+msgstr "vs Equipped ({slot}): {name}"
+
+msgid "ui.map.economy"
+msgstr "Economy"
+
+msgid "ui.map.mode_tip.development"
+msgstr "Each province's settlement tier and works."
+
+msgid "ui.map.mode_tip.goods"
+msgstr "Each province's primary and specialty goods."
+
+msgid "ui.map.mode_tip.terrain"
+msgstr "Dominant terrain of each province: peaks, forest, plains, lakes."
+
+msgid "ui.map.not_in_game_screens"
+msgstr "Not available in the game screens yet."
+
+msgid "ui.map.not_in_greybox"
+msgstr "Not available in the greybox yet."
+
+msgid "ui.market.world_economy_summary"
+msgstr "Inspect regional trade-good prices, stocks, and top producers."
+
+msgid "ui.province.and_conj"
+msgstr " and "
+
+msgid "ui.province.building_to_level"
+msgstr "building to level {p0}"
+
+msgid "ui.province.good_kind.beast"
+msgstr "Beast parts"
+
+msgid "ui.province.good_kind.herb"
+msgstr "Herbs"
+
+msgid "ui.province.good_kind.ore"
+msgstr "Ores & stone"
+
+msgid "ui.province.good_kind.special"
+msgstr "Specialties"
+
+msgid "ui.province.infra"
+msgstr "Infra"
+
+msgid "ui.province.kind.beast_lair"
+msgstr "Beast Lair"
+
+msgid "ui.province.kind.city"
+msgstr "City"
+
+msgid "ui.province.kind.forest"
+msgstr "Forest"
+
+msgid "ui.province.kind.gorge"
+msgstr "Gorge"
+
+msgid "ui.province.kind.great_seat"
+msgstr "Great Sect Seat"
+
+msgid "ui.province.kind.hot_spring"
+msgstr "Hot Spring"
+
+msgid "ui.province.kind.island"
+msgstr "Spirit Island"
+
+msgid "ui.province.kind.lake"
+msgstr "Lake"
+
+msgid "ui.province.kind.lava_vent"
+msgstr "Lava Vent"
+
+msgid "ui.province.kind.lightning_wood"
+msgstr "Lightning Wood"
+
+msgid "ui.province.kind.market"
+msgstr "Market Town"
+
+msgid "ui.province.kind.mine"
+msgstr "Mine"
+
+msgid "ui.province.kind.minor_seat"
+msgstr "Minor Sect Seat"
+
+msgid "ui.province.kind.peak"
+msgstr "Spirit Peak"
+
+msgid "ui.province.kind.ruin"
+msgstr "Ancient Ruin"
+
+msgid "ui.province.kind.sect_hall"
+msgstr "Sect Hall"
+
+msgid "ui.province.kind.settlement"
+msgstr "Settlement"
+
+msgid "ui.province.kind.spirit_vein"
+msgstr "Spirit Vein"
+
+msgid "ui.province.kind.town"
+msgstr "Town"
+
+msgid "ui.province.kind.village"
+msgstr "Village"
+
+msgid "ui.province.kind.volcano"
+msgstr "Volcano"
+
+msgid "ui.province.land"
+msgstr "Land"
+
+msgid "ui.province.local_lord"
+msgstr "Local Lord: {p0}"
+
+msgid "ui.province.on_water"
+msgstr "Borders {p0}"
+
+msgid "ui.province.record_unavailable"
+msgstr "This province record is unavailable."
+
+msgid "ui.province.river_tiles"
+msgstr "{p0} river tiles"
+
+msgid "ui.province.ruined_needs_repair"
+msgstr "ruined: needs a repair"
+
+msgid "ui.province.section.economy"
+msgstr "Economy"
+
+msgid "ui.province.section.modifiers"
+msgstr "Modifiers"
+
+msgid "ui.province.section.overview"
+msgstr "Overview"
+
+msgid "ui.province.section.places"
+msgstr "Places"
+
+msgid "ui.province.state.normal"
+msgstr "Normal"
+
+msgid "ui.province.state.struck"
+msgstr "Tribulation-Struck"
+
+msgid "ui.province.state.under_connected"
+msgstr "Under-connected"
+
+msgid "ui.province.state.war_touched"
+msgstr "War-touched"
+
+msgid "ui.province.the_coast"
+msgstr "the coast"
+
+msgid "ui.province.tiles_height"
+msgstr "{p0} tiles · mean elevation {p1} · peak {p2}"
+
+msgid "ui.province.unpaid_counts_nothing"
+msgstr "unpaid — inactive"
+
+msgid "ui.province.values_heading"
+msgstr "Province Values"
+
+msgid "ui.province.works"
+msgstr "Works"
+
+msgid "ui.refining.advisory.high_rho"
+msgstr "High material surplus (ρ = {rho}× ≥ 2.0) — will require confirmation before ignition."
+
+msgid "ui.refining.advisory.personal_bound"
+msgstr "Personal Soul-Imprint binds permanently (bound: true) — cannot sell, gift, or deliver for quests."
+
+msgid "ui.refining.advisory.zero_stat_jewellery"
+msgstr "Jewellery has 0 base ATK/DEF — higher tiers add +0 combat stats, Tier 2 already unlocks Cực phẩm, and jewellery cannot be Tier-Raised or Natal-attuned."
+
+msgid "ui.refining.announce.level_up"
+msgstr " Khí Đạo Level Up to Lv.{lv}."
+
+msgid "ui.refining.announce.natal_attuned"
+msgstr "Natal Bond Attuned. {name}, Active, 0 seasons; first nourishment tick next season."
+
+msgid "ui.refining.announce.opened"
+msgstr "Artifact Refining Workbench opened, tab {tab}, place {place}, {focus}% season focus remaining."
+
+msgid "ui.refining.announce.r6_outcome"
+msgstr "Refining outcome: {outcome}. Fuel {fuel} LT.{lv}"
+
+msgid "ui.refining.announce.refusal"
+msgstr "Cannot proceed: {msg}"
+
+msgid "ui.refining.announce.stepper"
+msgstr "Success {pct}%, fuel {fuel} spirit stones, {v_struct} of {v_req} structural value ({rho}×)."
+
+msgid "ui.refining.announce.tab_selected"
+msgstr "Selected {tab}."
+
+msgid "ui.refining.atk_def_short"
+msgstr "ATK {atk} · DEF {def}"
+
+msgid "ui.refining.base_value_fact"
+msgstr "{role} · Base value {val}"
+
+msgid "ui.refining.bias.baseline"
+msgstr "All eligible affixes at baseline 1.0× weight (no element or resource share ≥ 25% boosted)."
+
+msgid "ui.refining.bias.empty"
+msgstr "Allocate qualifying materials to preview F4 affix weight multipliers."
+
+msgid "ui.refining.bias.heading"
+msgstr "AFFIX WEIGHT BIAS (F4 · ACTIVE AT ≥ 25% V_STRUCT)"
+
+msgid "ui.refining.bias.tip_fact"
+msgstr "×{wt} weight"
+
+msgid "ui.refining.bias.tip_summary"
+msgstr "Material element / resource share >= 25% of V_struct boosts this affix weight."
+
+msgid "ui.refining.bias.tip_title"
+msgstr "F4 Affix Bias: {stat}"
+
+msgid "ui.refining.blocker.blueprint_min_tier"
+msgstr "Blueprint requires Tier ≥ {tier}"
+
+msgid "ui.refining.blocker.blueprint_unknown"
+msgstr "Blueprint not yet learned (Unknown Codex)"
+
+msgid "ui.refining.blocker.busy"
+msgstr "Resolving season…"
+
+msgid "ui.refining.blocker.event_waiting"
+msgstr "Resolve pending event first"
+
+msgid "ui.refining.blocker.khidao_level"
+msgstr "Requires Khí Đạo level {lv}"
+
+msgid "ui.refining.blocker.low_focus"
+msgstr "Not enough season focus remaining (< 50%)"
+
+msgid "ui.refining.blocker.materials_not_met"
+msgstr "Material or catalyst requirements not met"
+
+msgid "ui.refining.blocker.natal_select"
+msgstr "Select an equipped combat artifact to attune"
+
+msgid "ui.refining.blocker.need_lt"
+msgstr "Needs {need} more linh thạch"
+
+msgid "ui.refining.blocker.need_v_struct"
+msgstr "Needs {need} more structural value (rarity ≥ {min_r})"
+
+msgid "ui.refining.blocker.no_artifact"
+msgstr "No artifact selected"
+
+msgid "ui.refining.blocker.realm_raise_tier"
+msgstr "Requires higher cultivation realm to raise to Tier {tier}"
+
+msgid "ui.refining.blocker.realm_tier"
+msgstr "Requires higher cultivation realm for Tier {tier}"
+
+msgid "ui.refining.blocker.select_blueprint"
+msgstr "Select a blueprint"
+
+msgid "ui.refining.blueprints.all_grades"
+msgstr "All Grades"
+
+msgid "ui.refining.blueprints.empty_filter"
+msgstr "No blueprints match this filter."
+
+msgid "ui.refining.blueprints.empty_learned"
+msgstr "No blueprints learned yet. Earn sect blueprints or browse Unknown Codex entries above."
+
+msgid "ui.refining.blueprints.grade_n"
+msgstr "Grade {grade}"
+
+msgid "ui.refining.blueprints.heading"
+msgstr "NAMED BLUEPRINTS (ĐỒ PHỔ)"
+
+msgid "ui.refining.blueprints.row_known"
+msgstr "{mark}{name}  (G{grade} · Min T{tier} · {elem})"
+
+msgid "ui.refining.blueprints.row_unknown"
+msgstr "{mark}[Unknown Codex] {name}  (G{grade} · {src})"
+
+msgid "ui.refining.blueprints.search"
+msgstr "Search blueprints… (Ctrl+F)"
+
+msgid "ui.refining.blueprints.sect_prefix"
+msgstr "Sect: "
+
+msgid "ui.refining.blueprints.show_unknown"
+msgstr "Show Unknown Codex"
+
+msgid "ui.refining.blueprints.tip_fact"
+msgstr "Grade {grade} · Min Tier {tier} · Min Khí Đạo Lv.{lv}"
+
+msgid "ui.refining.blueprints.tip_known"
+msgstr "Known blueprint — ready to configure."
+
+msgid "ui.refining.blueprints.tip_unknown"
+msgstr "Unlearned Codex entry ({src})."
+
+msgid "ui.refining.blueprints.unknown_tip_summary"
+msgstr "Show unlearned repeatable blueprints with sect/source hints."
+
+msgid "ui.refining.blueprints.unknown_tip_title"
+msgstr "Unknown Codex Silhouettes"
+
+msgid "ui.refining.breakdown_clamped"
+msgstr "Clamped"
+
+msgid "ui.refining.commission.available"
+msgstr "Available"
+
+msgid "ui.refining.commission.disabled_btn"
+msgstr "○ Master Refiner Commission — {reason}"
+
+msgid "ui.refining.commission.exceeds_cap"
+msgstr "Exceeds seat Master Refiner cap (Max Tier {tier})"
+
+msgid "ui.refining.commission.heading"
+msgstr "Tier Raise Method (Self vs. Master Refiner Commission):"
+
+msgid "ui.refining.commission.master_btn"
+msgstr "{mark} Master Refiner Commission (Luyện khí phòng Lv.{lv} · Max T{tier} · 0 XP · 1.5× cost)"
+
+msgid "ui.refining.commission.master_tip_summary"
+msgstr "Resident master raises the artifact (+1 tier). Routes 1.0× burn_craft + 0.5× refining_commission fee; awards 0 XP."
+
+msgid "ui.refining.commission.master_tip_title"
+msgstr "Master Refiner Commission"
+
+msgid "ui.refining.commission.need_forge"
+msgstr "Requires a seat with an active Luyện khí phòng"
+
+msgid "ui.refining.commission.personal_btn"
+msgstr "{mark} Personal Tier Raise (own stats & furnace; awards XP)"
+
+msgid "ui.refining.commission.personal_tip_summary"
+msgstr "Always available regardless of seat embargo or hostility."
+
+msgid "ui.refining.commission.personal_tip_title"
+msgstr "Personal Tier Raise"
+
+msgid "ui.refining.commission.refuse_closed"
+msgstr "Master Refiner refuses: seat is Closed"
+
+msgid "ui.refining.commission.refuse_embargoed"
+msgstr "Master Refiner refuses: seat is Embargoed (non-members refused)"
+
+msgid "ui.refining.commission.refuse_hostile"
+msgstr "Master Refiner refuses: sect is Hostile (st ≤ -30)"
+
+msgid "ui.refining.commission.refuse_other"
+msgstr "Master Refiner refuses: {reason}"
+
+msgid "ui.refining.commission.unavailable"
+msgstr "Unavailable"
+
+msgid "ui.refining.commission.unavailable_reason"
+msgstr "commission unavailable"
+
+msgid "ui.refining.commit.btn_blueprint"
+msgstr "Forge Blueprint · 1 season · {fuel} LT"
+
+msgid "ui.refining.commit.btn_commission"
+msgstr "Commission Master · 1 season · {fuel} LT"
+
+msgid "ui.refining.commit.btn_default"
+msgstr "Commit · 1 season"
+
+msgid "ui.refining.commit.btn_elevate_b"
+msgstr "Elevate Grade · 1 season · {fuel} LT"
+
+msgid "ui.refining.commit.btn_forge"
+msgstr "Ignite Furnace · 1 season · {fuel} LT"
+
+msgid "ui.refining.commit.btn_natal"
+msgstr "Attune Natal · 1 season"
+
+msgid "ui.refining.commit.btn_raise_tier"
+msgstr "Raise Tier · 1 season · {fuel} LT"
+
+msgid "ui.refining.commit.btn_temper_a"
+msgstr "Re-temper Affixes · 1 season · {fuel} LT"
+
+msgid "ui.refining.commit.busy_attuning"
+msgstr "Attuning…"
+
+msgid "ui.refining.commit.busy_forging"
+msgstr "Forging…"
+
+msgid "ui.refining.commit.cannot_proceed"
+msgstr "Cannot proceed"
+
+msgid "ui.refining.commit.compact_summary"
+msgstr "Odds: {pct}% · Fuel: {fuel} LT"
+
+msgid "ui.refining.commit.tip_summary"
+msgstr "Commits 1 season via off-thread simulation."
+
+msgid "ui.refining.commit.unavailable_a11y"
+msgstr "Commit unavailable: {reason}."
+
+msgid "ui.refining.confirm.announce"
+msgstr "Confirmation required: {text} Confirm or Cancel."
+
+msgid "ui.refining.confirm.blueprint_bind"
+msgstr "Named Blueprint binds permanently (Bind-on-Forge)."
+
+msgid "ui.refining.confirm.btn"
+msgstr "Confirm"
+
+msgid "ui.refining.confirm.cost_lt"
+msgstr " Cost: {cost} LT, 1 season."
+
+msgid "ui.refining.confirm.cost_natal"
+msgstr " Cost: 1 season."
+
+msgid "ui.refining.confirm.default_prompt"
+msgstr "Confirm action?"
+
+msgid "ui.refining.confirm.high_rarity"
+msgstr "Using materials rarer than R{min_r}."
+
+msgid "ui.refining.confirm.high_rho"
+msgstr "High material surplus (ρ = {rho}×)."
+
+msgid "ui.refining.confirm.line"
+msgstr "Confirm: {reasons}{cost}"
+
+msgid "ui.refining.confirm.natal_switch"
+msgstr "Switching Natal Treasure resets {tenure} (+{pct}% ATK/DEF) to 0 seasons (+0 heart demon)."
+
+msgid "ui.refining.confirm.personal_bind"
+msgstr "Personal Soul-Imprint binds permanently — cannot sell, gift, or deliver for quests."
+
+msgid "ui.refining.confirm.reforge_bind"
+msgstr "Bind-on-Reforge sets permanent bound: true on success."
+
+msgid "ui.refining.diff.heading"
+msgstr "BEFORE → AFTER PREVIEW"
+
+msgid "ui.refining.diff.mode_b_note"
+msgstr "Elevate Grade Cap: {cap} phẩm · Khí Vận crit disabled on Elevate Grade."
+
+msgid "ui.refining.diff.tier_grade"
+msgstr "Tier / Grade: T{bt} {bg}  →  T{at} {ag}"
+
+msgid "ui.refining.diff.value"
+msgstr "Value: {bval} LT  →  {aval} LT ({delta})"
+
+msgid "ui.refining.elem.bang"
+msgstr "Băng"
+
+msgid "ui.refining.elem.hoa"
+msgstr "Hỏa"
+
+msgid "ui.refining.elem.kim"
+msgstr "Kim"
+
+msgid "ui.refining.elem.loi"
+msgstr "Lôi"
+
+msgid "ui.refining.elem.moc"
+msgstr "Mộc"
+
+msgid "ui.refining.elem.phong"
+msgstr "Phong"
+
+msgid "ui.refining.elem.tho"
+msgstr "Thổ"
+
+msgid "ui.refining.elem.thuy"
+msgstr "Thủy"
+
+msgid "ui.refining.focus.left"
+msgstr "{pct}% left"
+
+msgid "ui.refining.focus.low"
+msgstr "[!] Focus {pct}% — needs ≥ 50%"
+
+msgid "ui.refining.focus.ok"
+msgstr "Focus: {pct}% (≥ 50% ✓)"
+
+msgid "ui.refining.focus.summary"
+msgstr "1-season refining operations require at least 50% remaining season focus (Rule 9 Group 3). 0-season Learn Blueprint and Discard remain available."
+
+msgid "ui.refining.focus.title"
+msgstr "Season Focus Remaining"
+
+msgid "ui.refining.forge_mode.heading"
+msgstr "Forge Mode (Unbound vs. Personal Soul-Imprint):"
+
+msgid "ui.refining.forge_mode.personal_btn"
+msgstr "{mark} Personal Soul-Imprint: {cost} LT"
+
+msgid "ui.refining.forge_mode.personal_short"
+msgstr "Personal Soul-Imprint (Binds)"
+
+msgid "ui.refining.forge_mode.personal_tip_summary"
+msgstr "Saves 50–65% spirit stones. Permanently binds treasure — cannot be sold, gifted, or delivered for quests."
+
+msgid "ui.refining.forge_mode.personal_tip_title"
+msgstr "Personal Soul-Imprint (bound: true)"
+
+msgid "ui.refining.forge_mode.unbound_btn"
+msgstr "{mark} Unbound Tradeable (Default): {cost} LT"
+
+msgid "ui.refining.forge_mode.unbound_short"
+msgstr "Unbound Tradeable"
+
+msgid "ui.refining.forge_mode.unbound_tip_summary"
+msgstr "Default mode. Resulting treasure can be sold, gifted, or delivered for quests."
+
+msgid "ui.refining.forge_mode.unbound_tip_title"
+msgstr "Unbound Tradeable (bound: false)"
+
+msgid "ui.refining.fuel.burn_line"
+msgstr "Forge Fuel (1.0× burn_craft): {cost} LT"
+
+msgid "ui.refining.fuel.commission_line"
+msgstr "Master Commission Fee (0.5× {payee}): {fee} LT"
+
+msgid "ui.refining.fuel.fee_extra"
+msgstr " + refining_commission ({payee})"
+
+msgid "ui.refining.fuel.heading"
+msgstr "ITEMIZED FUEL & XP"
+
+msgid "ui.refining.fuel.hoa_cut_line"
+msgstr "Hỏa + Furnace Fuel Cut: −{cut}%"
+
+msgid "ui.refining.fuel.short_tag"
+msgstr "[short]"
+
+msgid "ui.refining.fuel.tip_fact"
+msgstr "{amt} linh thạch"
+
+msgid "ui.refining.fuel.tip_summary"
+msgstr "Burned via burn_craft{extra}. Current purse: {have} LT."
+
+msgid "ui.refining.fuel.tip_title"
+msgstr "Itemized Fuel Ledger"
+
+msgid "ui.refining.fuel.total_line"
+msgstr "Total Fuel: {total} LT  (After: {after} LT {status})"
+
+msgid "ui.refining.fuel.xp_commission"
+msgstr "Khí Đạo XP Gain: 0 XP (Master Commission)"
+
+msgid "ui.refining.fuel.xp_gain"
+msgstr "Khí Đạo XP Gain: +{succ} XP (Fail: +{fail} XP)"
+
+msgid "ui.refining.furnace.active_full"
+msgstr "Furnace: Địa Hỏa Lò Lv.{lv} (+{rs}% success, +{heat} heat, +{cut}% cut)"
+
+msgid "ui.refining.furnace.active_short"
+msgstr "Địa Hỏa Lò Lv.{lv} (+{rs}%)"
+
+msgid "ui.refining.furnace.away_full"
+msgstr "Away from home abode — portable furnace active."
+
+msgid "ui.refining.furnace.away_short"
+msgstr "Furnace: Away (Portable)"
+
+msgid "ui.refining.furnace.dormant_full"
+msgstr "Home Earth-Fire Furnace is dormant (slot short) — portable furnace active."
+
+msgid "ui.refining.furnace.dormant_short"
+msgstr "Furnace: Dormant"
+
+msgid "ui.refining.furnace.none_full"
+msgstr "No home Earth-Fire Furnace built — portable furnace active."
+
+msgid "ui.refining.furnace.none_short"
+msgstr "Portable Furnace"
+
+msgid "ui.refining.grade.cuc"
+msgstr "Cực"
+
+msgid "ui.refining.grade.ha"
+msgstr "Hạ"
+
+msgid "ui.refining.grade.thuong"
+msgstr "Thượng"
+
+msgid "ui.refining.grade.trung"
+msgstr "Trung"
+
+msgid "ui.refining.grade.tuyet"
+msgstr "Tuyệt"
+
+msgid "ui.refining.grade_odds.cap_badge"
+msgstr "[Cap]"
+
+msgid "ui.refining.grade_odds.cap_summary"
+msgstr "Max rollable grade here is {grade} phẩm."
+
+msgid "ui.refining.grade_odds.cap_title"
+msgstr "Grade Cap"
+
+msgid "ui.refining.grade_odds.crit_label"
+msgstr "Khí Vận Crit (+1 grade rank): {pct}%"
+
+msgid "ui.refining.grade_odds.crit_tip_summary"
+msgstr "On custom forge success, may elevate grade by +1 rank up to Cực phẩm."
+
+msgid "ui.refining.grade_odds.crit_tip_title"
+msgstr "Khí Vận Crit"
+
+msgid "ui.refining.grade_odds.heading"
+msgstr "GRADE ODDS (Cap: {cap} phẩm{scarred}):"
+
+msgid "ui.refining.grade_odds.pham_label"
+msgstr "{grade} phẩm"
+
+msgid "ui.refining.grade_odds.scarred_tag"
+msgstr " · Forge-Scarred ↑ Hạ floor"
+
+msgid "ui.refining.grade_odds.scarred_up"
+msgstr "(↑ Hạ)"
+
+msgid "ui.refining.home_tag"
+msgstr "Home"
+
+msgid "ui.refining.inelig.grade_cap"
+msgstr "Already at grade cap ({cap} phẩm)"
+
+msgid "ui.refining.inelig.higher_realm"
+msgstr "Requires higher cultivation realm"
+
+msgid "ui.refining.inelig.max_tier"
+msgstr "Already at maximum Tier 4"
+
+msgid "ui.refining.inelig.named_elevate"
+msgstr "Named or unique treasures cannot elevate grade"
+
+msgid "ui.refining.inelig.named_temper"
+msgstr "Named or unique treasures cannot be tempered"
+
+msgid "ui.refining.inelig.no_affixes"
+msgstr "No affixes to re-temper (0 affixes)"
+
+msgid "ui.refining.inelig.no_base"
+msgstr "Cannot Tier-Raise item without a base"
+
+msgid "ui.refining.inelig.zero_stat_jewellery"
+msgstr "0/0 jewellery — no base attack or defense to scale"
+
+msgid "ui.refining.khidao.fact"
+msgstr "Level {lv} / {max} ({xp_text})"
+
+msgid "ui.refining.khidao.level_badge"
+msgstr "Khí Đạo: Lv.{lv}/{max}"
+
+msgid "ui.refining.khidao.summary"
+msgstr "Refining success bonus: {rs} pp · Grade chance bonus: {rgc}"
+
+msgid "ui.refining.khidao.title"
+msgstr "Way of Artifacts (Khí Đạo)"
+
+msgid "ui.refining.khidao.xp_max"
+msgstr "MAX"
+
+msgid "ui.refining.khidao.xp_progress"
+msgstr "{xp}/{next} XP"
+
+msgid "ui.refining.local_origin"
+msgstr "Local"
+
+msgid "ui.refining.lock.affix_btn"
+msgstr "{mark} Lock: {name} ({cost})"
+
+msgid "ui.refining.lock.disabled_note"
+msgstr "Lock disabled — requires at least 2 affixes on the treasure."
+
+msgid "ui.refining.lock.double_short"
+msgstr "2.0× fuel"
+
+msgid "ui.refining.lock.free_badge"
+msgstr "Free Lock (1.0×)"
+
+msgid "ui.refining.lock.free_short"
+msgstr "Free 1.0×"
+
+msgid "ui.refining.lock.heading"
+msgstr "Mode A — 1-Affix Lock ({mode}):"
+
+msgid "ui.refining.lock.mode_double"
+msgstr "2.0× fuel when locking 1 affix"
+
+msgid "ui.refining.lock.mode_free"
+msgstr "Free Lock — Forge-Scarred 1.0× fuel"
+
+msgid "ui.refining.lock.none_btn"
+msgstr "{mark} No Lock (1.0× fuel)"
+
+msgid "ui.refining.mat.autofill_btn"
+msgstr "Auto-Fill (X)"
+
+msgid "ui.refining.mat.autofill_tip_summary"
+msgstr "Deterministically picks lowest qualifying rarity materials to meet V_req with minimal overshoot (Gamepad X)."
+
+msgid "ui.refining.mat.autofill_tip_title"
+msgstr "Auto-Fill (Min Overshoot)"
+
+msgid "ui.refining.mat.catalyst_heading"
+msgstr "ELEMENT CATALYST (V_CAT · RARITY ≥ 1)"
+
+msgid "ui.refining.mat.catalyst_kind"
+msgstr "Catalyst"
+
+msgid "ui.refining.mat.clear"
+msgstr "Clear"
+
+msgid "ui.refining.mat.clear_all"
+msgstr "Clear All"
+
+msgid "ui.refining.mat.empty_catalyst"
+msgstr "No lower-rarity catalyst stacks owned (qualifying structural stacks above also satisfy element catalysts)."
+
+msgid "ui.refining.mat.empty_struct"
+msgstr "No qualifying materials (need rarity ≥ {min_r}). Visit a market or explore resource sites."
+
+msgid "ui.refining.mat.fill"
+msgstr "Fill"
+
+msgid "ui.refining.mat.origin_line"
+msgstr "Origin: {origin} · {kind}"
+
+msgid "ui.refining.mat.qty_line"
+msgstr "Owned: {owned} · Selected: {sel} (V={val})"
+
+msgid "ui.refining.mat.struct_heading"
+msgstr "STRUCTURAL MATERIALS (RARITY ≥ {min_r})"
+
+msgid "ui.refining.mat.v_cat_summary"
+msgstr "Catalyst V_cat: {v_cat} (element only — never pads V_struct or origin_market)"
+
+msgid "ui.refining.mat.v_struct_summary"
+msgstr "V_struct: {v_struct} / {v_req}  (ρ = {rho}×)"
+
+msgid "ui.refining.natal.already_attuned"
+msgstr "Already attuned as Natal Treasure"
+
+msgid "ui.refining.natal.badge_a11y"
+msgstr "{name}, Natal Treasure, {state}, {tenure}, plus {pct}% attack and defense."
+
+msgid "ui.refining.natal.bonus_base"
+msgstr "+{pct}% ATK & DEF"
+
+msgid "ui.refining.natal.bonus_single"
+msgstr "  (×2.5 Single Artifact synergy active: +{pct}%)"
+
+msgid "ui.refining.natal.cand_tip"
+msgstr "Select to attune as Natal Treasure (1 season, 0 fuel, 0 RNG)."
+
+msgid "ui.refining.natal.candidate_cost"
+msgstr "Cost: 1 season · 0 linh thạch · 0 materials · 0 RNG (guaranteed)."
+
+msgid "ui.refining.natal.candidate_heading"
+msgstr "SELECTED CANDIDATE PREVIEW"
+
+msgid "ui.refining.natal.candidate_step9b"
+msgstr "Step 9b: First nourishment tick occurs next season (starts at 0 seasons, Active)."
+
+msgid "ui.refining.natal.candidate_target"
+msgstr "Target: {name} (Slot: {slot} · ATK {atk} · DEF {def})"
+
+msgid "ui.refining.natal.cap3_active"
+msgstr "Đạo Đồ Capability #3 Active: +1 extra artifact slot active (keyed on Natal bond{paused_note}) · 2× nourishment rate while Active."
+
+msgid "ui.refining.natal.cap3_locked"
+msgstr "Đạo Đồ Capability #3: Grants +1 extra artifact slot whenever a Natal Treasure is attuned and 2× active nourishment rate."
+
+msgid "ui.refining.natal.cap3_paused_note"
+msgstr " — persists while Paused"
+
+msgid "ui.refining.natal.cap3_unlocked"
+msgstr "Đạo Đồ Capability #3 Unlocked: Attune a Natal Treasure to activate +1 extra artifact slot and 2× nourishment rate."
+
+msgid "ui.refining.natal.choose_candidate"
+msgstr "Choose an eligible equipped combat artifact on the left."
+
+msgid "ui.refining.natal.current_heading"
+msgstr "CURRENT NATAL TREASURE (BẢN MỆNH PHÁP BẢO)"
+
+msgid "ui.refining.natal.empty_desc"
+msgstr "No Natal Treasure attuned. Select an equipped combat artifact on the left to bind your Bản Mệnh Pháp Bảo (1 season, 0 fuel, 0 RNG)."
+
+msgid "ui.refining.natal.equipped_heading"
+msgstr "EQUIPPED ARTIFACT CANDIDATES"
+
+msgid "ui.refining.natal.ineligible"
+msgstr "Ineligible for Natal attunement"
+
+msgid "ui.refining.natal.jewellery_blocked"
+msgstr "Jewellery (0/0) cannot be Natal-attuned"
+
+msgid "ui.refining.natal.live_bonus"
+msgstr "Live Bonus: {val}"
+
+msgid "ui.refining.natal.none_equipped"
+msgstr "No equipped artifacts available to attune. Equip a combat artifact in Inventory first."
+
+msgid "ui.refining.natal.nourishment_line"
+msgstr "Nourishment: {tenure} ({seasons} seasons)"
+
+msgid "ui.refining.natal.paused_banner"
+msgstr "Nourishment paused (extra slots full) — {tenure} preserved; bonus inactive until an extra slot re-opens."
+
+msgid "ui.refining.natal.slot_fact"
+msgstr "Slot: {slot}"
+
+msgid "ui.refining.natal.state_active"
+msgstr "Active"
+
+msgid "ui.refining.natal.state_active_fact"
+msgstr "Active (+{pct}%)"
+
+msgid "ui.refining.natal.state_paused"
+msgstr "Paused — unslotted"
+
+msgid "ui.refining.natal.state_tip_summary"
+msgstr "Step 9b pauses nourishment without resetting seasons if extra slots overflow; resumes automatically when a slot re-opens."
+
+msgid "ui.refining.natal.state_tip_title"
+msgstr "Natal Bond State"
+
+msgid "ui.refining.natal.switch_warning"
+msgstr "[!] Switching Natal Treasure will reset {tenure} (+{pct}% ATK/DEF) to 0 seasons (+0 heart demon)."
+
+msgid "ui.refining.natal.unslotted_blocked"
+msgstr "Unslotted — equip in an active slot"
+
+msgid "ui.refining.natal.unslotted_slot"
+msgstr "Unslotted"
+
+msgid "ui.refining.no_bases_match"
+msgstr "No artifact bases match this filter."
+
+msgid "ui.refining.outbound_natal_confirm"
+msgstr "'{name}' is your Bản Mệnh Pháp Bảo ({tenure}, +{pct}%). Letting it leave your hands will reset Bản Mệnh tenure to 0 seasons."
+
+msgid "ui.refining.personal_savings_lt"
+msgstr "Saves {lt} LT vs. Unbound (50–65% cheaper fuel, permanent bound: true)."
+
+msgid "ui.refining.personal_savings_no_diff"
+msgstr "Personal Soul-Imprint saves ~50–65% spirit stones on grade-elevated forges (permanent bound: true)."
+
+msgid "ui.refining.placeholder_missing_icon"
+msgstr "PLACEHOLDER: No icon painted for this item yet."
+
+msgid "ui.refining.preview.binding_reforge"
+msgstr "Binding: Bind-on-Reforge (sets permanent bound: true on success)."
+
+msgid "ui.refining.preview.binding_temper_a"
+msgstr "Binding: Does not soul-bind (preserves current bound state)."
+
+msgid "ui.refining.preview.blueprint_crit_disabled"
+msgstr "Khí Vận crit disabled on named blueprints · Bind-on-Forge (bound: true)."
+
+msgid "ui.refining.preview.breakdown_hint"
+msgstr "(hover / Q: Breakdown · +{rho_pp} pp from ρ)"
+
+msgid "ui.refining.preview.element_label"
+msgstr "Element:"
+
+msgid "ui.refining.preview.failure_note"
+msgstr "Failure consumes materials and fuel (Cracked Billet)."
+
+msgid "ui.refining.preview.heading"
+msgstr "PILLAR 2 LIVE PREVIEW"
+
+msgid "ui.refining.preview.odds_tip_summary"
+msgstr "Bounded 5.0%–95.0%. Surplus ratio bonus: +{rho_pp} pp."
+
+msgid "ui.refining.preview.odds_tip_title"
+msgstr "Success Chance Breakdown"
+
+msgid "ui.refining.preview.origin_local"
+msgstr "Local (from V_struct)"
+
+msgid "ui.refining.preview.origin_market"
+msgstr "Origin Market (Formula I): {origin}"
+
+msgid "ui.refining.preview.origin_tip_summary"
+msgstr "Computed strictly from structural materials (V_struct); catalysts never alter origin_market."
+
+msgid "ui.refining.preview.origin_tip_title"
+msgstr "Origin Market (Formula I)"
+
+msgid "ui.refining.preview.phong_note"
+msgstr "Phong (Wind) convergence: 1.0× nguyen_to element affinity weight."
+
+msgid "ui.refining.preview.safe_banner"
+msgstr "[Safe] Original treasure safe on failure — tier, grade, equip state, bound state, and Natal seasons are preserved."
+
+msgid "ui.refining.preview.success_chance"
+msgstr "SUCCESS CHANCE: {pct}%"
+
+msgid "ui.refining.preview.target_blueprint"
+msgstr "{name} · Tier {tier} (Named Blueprint)"
+
+msgid "ui.refining.preview.target_forge"
+msgstr "{name} · Tier {tier} · {mode}"
+
+msgid "ui.refining.preview.target_natal"
+msgstr "{name} · Natal Bond Attunement"
+
+msgid "ui.refining.preview.tie_break_heading"
+msgstr "Element Tie-Break (persistent inline radio — default Kim→Mộc→Thủy→Hỏa→Thổ):"
+
+msgid "ui.refining.preview.variant_base_btn"
+msgstr "{mark} Base Element ({base})"
+
+msgid "ui.refining.preview.variant_base_fallback"
+msgstr "Base"
+
+msgid "ui.refining.preview.variant_heading"
+msgstr "Multi-Variant Convergence (persistent inline radio):"
+
+msgid "ui.refining.purity.hoa_summary"
+msgstr "Reduces spirit-stone refining fuel cost asymptotically."
+
+msgid "ui.refining.purity.hoa_title"
+msgstr "Hỏa (Fire) Purity"
+
+msgid "ui.refining.purity.kim_summary"
+msgstr "Raises artifact refining success rate."
+
+msgid "ui.refining.purity.kim_title"
+msgstr "Kim (Metal) Purity"
+
+msgid "ui.refining.r6.back_workbench"
+msgstr "Back to Workbench"
+
+msgid "ui.refining.r6.banner_cracked"
+msgstr "[×] Cracked Billet — allocated structural materials and spirit-stone fuel were consumed in the furnace; partial Khí Đạo XP awarded."
+
+msgid "ui.refining.r6.banner_safe_fail"
+msgstr "[Safe] Original Treasure Unharmed — tier, grade, equip state, bound state, and Natal seasons remain completely preserved."
+
+msgid "ui.refining.r6.burned_fuel"
+msgstr "Resources Burned: {fuel} LT fuel (1 season)"
+
+msgid "ui.refining.r6.burned_with_fee"
+msgstr "Resources Burned: {fuel} LT fuel + {fee} LT commission fee (1 season)"
+
+msgid "ui.refining.r6.cannot_forge_again"
+msgstr "Cannot Forge Again"
+
+msgid "ui.refining.r6.forge_again"
+msgstr "Forge Again"
+
+msgid "ui.refining.r6.head_cracked"
+msgstr "Cracked Billet — Refining Failed"
+
+msgid "ui.refining.r6.head_crit"
+msgstr "Khí Vận Crit (+1 Grade Rank)"
+
+msgid "ui.refining.r6.head_natal"
+msgstr "Natal Bond Attuned"
+
+msgid "ui.refining.r6.head_safe_fail"
+msgstr "Safe Failure — Original Treasure Unharmed"
+
+msgid "ui.refining.r6.head_success"
+msgstr "Success"
+
+msgid "ui.refining.r6.level_up"
+msgstr "Khí Đạo Level Up: Lv.{old} → Lv.{new}"
+
+msgid "ui.refining.r6.natal_cap3"
+msgstr "Đạo Đồ Capability #3: +1 extra artifact slot active · 2× nourishment rate."
+
+msgid "ui.refining.r6.natal_prev_reset"
+msgstr "Previous Natal bond reset cleanly (+0 heart demon)."
+
+msgid "ui.refining.r6.natal_state"
+msgstr "State: Active · 0 years, 0 seasons (first nourishment tick next season via Step 9b)."
+
+msgid "ui.refining.r6.natal_treasure"
+msgstr "Attuned Treasure: {name}"
+
+msgid "ui.refining.r6.odds"
+msgstr "Success Odds: {pct}%"
+
+msgid "ui.refining.r6.pill_cracked"
+msgstr "CRACKED BILLET"
+
+msgid "ui.refining.r6.pill_crit"
+msgstr "KHÍ VẬN CRIT"
+
+msgid "ui.refining.r6.pill_safe_fail"
+msgstr "SAFE FAILURE"
+
+msgid "ui.refining.r6.return_abode"
+msgstr "Return to Abode"
+
+msgid "ui.refining.r6.return_map"
+msgstr "Return to Map"
+
+msgid "ui.refining.r6.treasure_name"
+msgstr "Treasure: {name}"
+
+msgid "ui.refining.r6.xp_gained"
+msgstr "Khí Đạo XP: +{xp} XP"
+
+msgid "ui.refining.rarity.r1"
+msgstr "Common"
+
+msgid "ui.refining.rarity.r2"
+msgstr "Uncommon"
+
+msgid "ui.refining.rarity.r3"
+msgstr "Rare"
+
+msgid "ui.refining.rarity.r4"
+msgstr "Precious"
+
+msgid "ui.refining.rarity.r5"
+msgstr "Supreme"
+
+msgid "ui.refining.rarity.r6"
+msgstr "Mythic"
+
+msgid "ui.refining.refusal.autofill_fixture"
+msgstr "No qualifying structural materials in bag to meet V_req."
+
+msgid "ui.refining.resolving_season"
+msgstr "Resolving season…"
+
+msgid "ui.refining.role.all"
+msgstr "All"
+
+msgid "ui.refining.role.armour"
+msgstr "Armour"
+
+msgid "ui.refining.role.jewellery"
+msgstr "Jewellery"
+
+msgid "ui.refining.role.utility"
+msgstr "Utility"
+
+msgid "ui.refining.role.ward_gear"
+msgstr "Ward Gear"
+
+msgid "ui.refining.role.weapon"
+msgstr "Weapon"
+
+msgid "ui.refining.search_bases"
+msgstr "Search bases… (Ctrl+F)"
+
+msgid "ui.refining.seat.badge_closed"
+msgstr "Seat Closed"
+
+msgid "ui.refining.seat.badge_embargoed"
+msgstr "Seat Embargoed"
+
+msgid "ui.refining.seat.badge_hostile"
+msgstr "Sect Hostile (st ≤ -30)"
+
+msgid "ui.refining.seat.tip_avail_summary"
+msgstr "Master Refiner Commissions available here."
+
+msgid "ui.refining.seat.tip_lv_title"
+msgstr "Luyện khí phòng Lv.{lv}"
+
+msgid "ui.refining.seat.tip_max_tier"
+msgstr "Master Commission Max Tier {tier}"
+
+msgid "ui.refining.seat.tip_none_summary"
+msgstr "No active Luyện khí phòng at your current location. Personal refining remains available everywhere."
+
+msgid "ui.refining.seat.tip_none_title"
+msgstr "Seat Forge (Luyện khí phòng)"
+
+msgid "ui.refining.seat_forge.active"
+msgstr "Seat Forge: Luyện khí phòng Lv.{lv} (Max T{tier})"
+
+msgid "ui.refining.seat_forge.none"
+msgstr "Seat Forge: None"
+
+msgid "ui.refining.sub.default"
+msgstr "Upgrade"
+
+msgid "ui.refining.sub.master_commission"
+msgstr "Master Commission Tier Raise"
+
+msgid "ui.refining.sub.temper_a"
+msgstr "Temper Affixes (Mode A)"
+
+msgid "ui.refining.sub.temper_b"
+msgstr "Elevate Grade (Mode B)"
+
+msgid "ui.refining.sub.tier_raise"
+msgstr "Tier Raise"
+
+msgid "ui.refining.switch_tab_tip"
+msgstr "Switch tab (Ctrl+Tab or LB/RB)."
+
+msgid "ui.refining.tab.blueprints"
+msgstr "2. Blueprints (Đồ Phổ)"
+
+msgid "ui.refining.tab.blueprints_short"
+msgstr "2. Blueprints"
+
+msgid "ui.refining.tab.forge"
+msgstr "1. Forge (Luyện Bảo)"
+
+msgid "ui.refining.tab.forge_short"
+msgstr "1. Forge"
+
+msgid "ui.refining.tab.natal"
+msgstr "4. Natal Bond"
+
+msgid "ui.refining.tab.upgrade"
+msgstr "3. Upgrade & Temper"
+
+msgid "ui.refining.tab.upgrade_short"
+msgstr "3. Upgrade"
+
+msgid "ui.refining.tab_a11y"
+msgstr "{label}, tab {num} of 4{selected}"
+
+msgid "ui.refining.target_mode_heading"
+msgstr "TARGET & MODE"
+
+msgid "ui.refining.tier_label"
+msgstr "Tier:"
+
+msgid "ui.refining.tier_locked_realm"
+msgstr "Requires realm index ≥ {tier}"
+
+msgid "ui.refining.tier_tip_title"
+msgstr "Tier {tier}"
+
+msgid "ui.refining.toast.controller_disconnected"
+msgstr "Controller disconnected — keyboard and mouse remain active"
+
+msgid "ui.refining.toast.copied"
+msgstr "Copied item summary"
+
+msgid "ui.refining.toast.inspect_off"
+msgstr "Inspect mode off"
+
+msgid "ui.refining.toast.inspect_on"
+msgstr "Inspect mode on — D-Pad visits readouts for Breakdowns"
+
+msgid "ui.refining.unit.season"
+msgstr "season"
+
+msgid "ui.refining.unit.seasons"
+msgstr "seasons"
+
+msgid "ui.refining.unit.year"
+msgstr "year"
+
+msgid "ui.refining.unit.years"
+msgstr "years"
+
+msgid "ui.refining.unknown_place"
+msgstr "Unknown Place"
+
+msgid "ui.refining.upgrade.eligible_for"
+msgstr "Eligible for {mode}."
+
+msgid "ui.refining.upgrade.heading"
+msgstr "UPGRADE & TEMPER (THĂNG GIAI & TÔI LUYỆN)"
+
+msgid "ui.refining.upgrade.natal_suffix"
+msgstr " · Natal"
+
+msgid "ui.refining.upgrade.none_eligible"
+msgstr "No eligible artifacts for {mode}."
+
+msgid "ui.refining.upgrade.search"
+msgstr "Search owned artifacts… (Ctrl+F)"
+
+msgid "ui.refining.window_title"
+msgstr "Artifact Refining Workbench (Khí Đạo)"
+
+msgid "ui.refining.zero_jewellery_short"
+msgstr "0/0 Jewellery"
+
+msgid "ui.talisman.active_sealing_banner"
+msgstr "Active Sealing Job: {art} (T{tier}) · Season {cur}/{total} · Reserved ink: {ink} LT."
+
+msgid "ui.talisman.announce.cancelled_seal_modal"
+msgstr "Cancelled Phù Bảo sealing dialog."
+
+msgid "ui.talisman.announce.confirm_seal_opened"
+msgstr "Confirm Phù Bảo sealing modal opened."
+
+msgid "ui.talisman.announce.disarmed_cancel_sealing"
+msgstr "Disarmed sealing cancellation."
+
+msgid "ui.talisman.announce.opened"
+msgstr "{title} opened. {tab}. Focus {focus}%."
+
+msgid "ui.talisman.announce.reset_smart_default"
+msgstr "Materials reset to smart default."
+
+msgid "ui.talisman.announce.tab_selected"
+msgstr "Selected tab {tab}."
+
+msgid "ui.talisman.back_abode"
+msgstr "← Return to Abode"
+
+msgid "ui.talisman.back_inventory"
+msgstr "← Return to Inventory"
+
+msgid "ui.talisman.back_map"
+msgstr "← Return to Map"
+
+msgid "ui.talisman.blocked_prefix"
+msgstr "Blocked: "
+
+msgid "ui.talisman.breakdown"
+msgstr "Breakdown"
+
+msgid "ui.talisman.breakdown_clamped"
+msgstr "Clamped: {val}"
+
+msgid "ui.talisman.breakdown_total"
+msgstr "Total: {val}"
+
+msgid "ui.talisman.calligrapher_chip"
+msgstr "Calligrapher"
+
+msgid "ui.talisman.calligrapher_chip_tip"
+msgstr "Background perk active: +20% Phù Đạo XP gained."
+
+msgid "ui.talisman.cancel_esc_btn"
+msgstr "Cancel (Esc)"
+
+msgid "ui.talisman.cancel_sealing_armed"
+msgstr "Confirm Cancel Sealing? (Refunds escrowed ink & mats)"
+
+msgid "ui.talisman.cancel_sealing_btn"
+msgstr "Cancel Sealing Job"
+
+msgid "ui.talisman.catalyst_checked"
+msgstr "✓ Catalyst"
+
+msgid "ui.talisman.chip.all"
+msgstr "All"
+
+msgid "ui.talisman.chip.codex_only"
+msgstr "Codex Only"
+
+msgid "ui.talisman.chip.fight_prep"
+msgstr "Fight Prep"
+
+msgid "ui.talisman.chip.in_bag"
+msgstr "In Bag"
+
+msgid "ui.talisman.chip.known"
+msgstr "Known"
+
+msgid "ui.talisman.chip.slotted_combat"
+msgstr "Slotted Combat"
+
+msgid "ui.talisman.chip.world_utility"
+msgstr "World Utility"
+
+msgid "ui.talisman.confirm_seal_btn"
+msgstr "Confirm Seal Phù Bảo"
+
+msgid "ui.talisman.confirm_seal_title"
+msgstr "Confirm Phù Bảo Sealing"
+
+msgid "ui.talisman.craft_tier_tip"
+msgstr "Craft Tier {tier} (requires realm tier ≥ {realm})."
+
+msgid "ui.talisman.draw_preview_title"
+msgstr "Inscription Preview"
+
+msgid "ui.talisman.effect_prefix"
+msgstr "Effect: "
+
+msgid "ui.talisman.element_tip"
+msgstr "Element affinity: {elem}"
+
+msgid "ui.talisman.elemental_catalyst_line"
+msgstr "Elemental Catalyst ({elem}): V_cat {v_cat} / {v_cat_req}"
+
+msgid "ui.talisman.elementless"
+msgstr "Elementless"
+
+msgid "ui.talisman.empty_patterns"
+msgstr "No talisman patterns match your filter."
+
+msgid "ui.talisman.empty_templates"
+msgstr "No talisman templates match your filter."
+
+msgid "ui.talisman.exhaustion_banner"
+msgstr "Post-Seal Exhaustion active: {seasons} season(s) remaining ({penalty}% craft penalty)."
+
+msgid "ui.talisman.fixed_t"
+msgstr "Fixed T{tier}"
+
+msgid "ui.talisman.fixed_tier_label"
+msgstr "Tier: T{tier} (fixed tier — does not scale)"
+
+msgid "ui.talisman.footer.active_sealing"
+msgstr "Sealing active (Season {cur}/{total} · {ink} LT escrowed). Click Cancel Sealing twice to refund."
+
+msgid "ui.talisman.footer.draw"
+msgstr "Ink {ink} LT ({before} → {after}) · Success {pct}% · Commit Inscribe (0 seasons)."
+
+msgid "ui.talisman.footer.patterns"
+msgstr "Learn owned patterns from your bag (0 seasons)."
+
+msgid "ui.talisman.footer.seal"
+msgstr "Reserve {seasons} seasons & {ink} LT ({before} → {after}) · Success {pct}% · Opens modal before committing."
+
+msgid "ui.talisman.group.fight_prep"
+msgstr "Fight Preparation"
+
+msgid "ui.talisman.group.slotted_combat"
+msgstr "Slotted Combat"
+
+msgid "ui.talisman.group.world_utility"
+msgstr "World Utility"
+
+msgid "ui.talisman.hide_manual_btn"
+msgstr "Hide Manual Picker"
+
+msgid "ui.talisman.hint_row_line"
+msgstr "{name} (R{rarity} · {elem} · V{val}) · Owned {owned} — {hint}"
+
+msgid "ui.talisman.ink_breakdown_title"
+msgstr "Spirit-Stone Ink Cost Breakdown"
+
+msgid "ui.talisman.ink_cost_line"
+msgstr "Ink Cost: {ink} LT  ({before} → {after} LT)"
+
+msgid "ui.talisman.ink_fail_refund_suffix"
+msgstr "  (Fail refund: +{refund} LT)"
+
+msgid "ui.talisman.inspect_mode_off"
+msgstr "Inspect Mode OFF"
+
+msgid "ui.talisman.inspect_mode_on"
+msgstr "Inspect Mode ON"
+
+msgid "ui.talisman.inspect_sealing_btn"
+msgstr "Inspect Sealing Job →"
+
+msgid "ui.talisman.latch.armed"
+msgstr "Blind auto-arm ON"
+
+msgid "ui.talisman.latch.safe"
+msgstr "Safety Latch SAFE"
+
+msgid "ui.talisman.learn_pattern_btn"
+msgstr "Learn Pattern (0 seasons)"
+
+msgid "ui.talisman.locked_prefix"
+msgstr "Locked: "
+
+msgid "ui.talisman.look_only_prefix"
+msgstr "Look-Only: "
+
+msgid "ui.talisman.manage_pouch_btn"
+msgstr "Manage Pouch & Guards in Character →"
+
+msgid "ui.talisman.manual_pick_tag"
+msgstr "Manual"
+
+msgid "ui.talisman.manual_picker_tip"
+msgstr "Toggle manual substrate and catalyst selection."
+
+msgid "ui.talisman.mat_excluded_suffix"
+msgstr " [R4 Forbidden]"
+
+msgid "ui.talisman.mat_row_label"
+msgstr "{name} (R{rarity} · V{val} · Owned {owned}){excl}"
+
+msgid "ui.talisman.mats_catalyst_header"
+msgstr "Materials & Catalyst ({mode})"
+
+msgid "ui.talisman.modal.before_after"
+msgstr ""
+"Duration: {seasons} seasons (Age {age0} → {age1} / Lifespan {life} yr)\n"
+"Stones Escrowed: {s0} → {s1} LT ({ink} LT)\n"
+"Materials Escrowed: {stacks} stacks (V_struct {vs} / {vr})"
+
+msgid "ui.talisman.modal.expected_outcome"
+msgstr "Expected Phù Bảo ({pct}% success): c_pb={cpb}, max power={mpb}% · XP: +{xps} (fail +{xpf})"
+
+msgid "ui.talisman.modal.stop_triggers_title"
+msgstr "Stop triggers that pause sealing:"
+
+msgid "ui.talisman.modal.treasure_line"
+msgstr "Direct-Hit Treasure: T{tier} {art} ({elem})"
+
+msgid "ui.talisman.modal.worst_risk"
+msgstr "Post-Seal Exhaustion risk: {pen}% all crafting for {succ} seasons on success ({fail} on fail)."
+
+msgid "ui.talisman.no_mats_in_bag"
+msgstr "No matching materials in bag."
+
+msgid "ui.talisman.no_mats_selected"
+msgstr "No materials selected yet."
+
+msgid "ui.talisman.no_preview_reader"
+msgstr "Preview reader not connected."
+
+msgid "ui.talisman.no_seal_preview_reader"
+msgstr "Sealing preview reader not connected."
+
+msgid "ui.talisman.open_draw_btn"
+msgstr "Open in Draw Tab →"
+
+msgid "ui.talisman.open_inventory_btn"
+msgstr "Open Inventory →"
+
+msgid "ui.talisman.open_seal_btn"
+msgstr "Open Seal Phù Bảo →"
+
+msgid "ui.talisman.owned_n"
+msgstr "Owned: {n}"
+
+msgid "ui.talisman.pat.codex_only_not_owned"
+msgstr "Codex only"
+
+msgid "ui.talisman.pat.in_bag_full"
+msgstr "In bag — ready to learn (0 seasons)"
+
+msgid "ui.talisman.pat.in_bag_ready"
+msgstr "In bag (ready)"
+
+msgid "ui.talisman.pat.known_full"
+msgstr "Known"
+
+msgid "ui.talisman.pat.not_acquired"
+msgstr "Codex only (not acquired)"
+
+msgid "ui.talisman.pat.rarity_status"
+msgstr "R{rarity} · {status}"
+
+msgid "ui.talisman.pat.where_to_find"
+msgstr "Where to find: "
+
+msgid "ui.talisman.pattern_not_owned_btn"
+msgstr "Pattern Not Owned"
+
+msgid "ui.talisman.pending_decision_first"
+msgstr "A pending decision must be resolved first."
+
+msgid "ui.talisman.phu_bao_default_name"
+msgstr "Phù Bảo"
+
+msgid "ui.talisman.pick_manually_btn"
+msgstr "Pick Manually"
+
+msgid "ui.talisman.placeholder_missing_icon"
+msgstr "Icon placeholder: final painted art pending ({name})."
+
+msgid "ui.talisman.pouch_heading"
+msgstr "Talisman Pouch"
+
+msgid "ui.talisman.pouch_held_counts"
+msgstr "Held: {prep} Fight Prep · {util} World Utility"
+
+msgid "ui.talisman.pouch_pb_none"
+msgstr "Phù Bảo Slot: Empty"
+
+msgid "ui.talisman.pouch_pb_row"
+msgstr "Phù Bảo: {name} (T{tier} · {charges}/{max} charges · {latch})"
+
+msgid "ui.talisman.pouch_slotted_cap"
+msgstr "Slotted Combat: {count}/{slots} slots · Cap {stock}/fight"
+
+msgid "ui.talisman.pouch_slotted_row"
+msgstr "• {name} (T{tier} · {owned} owned · {uses}/fight)"
+
+msgid "ui.talisman.r4_exclusion_note"
+msgstr "Rule 4: Tier-1/2 Talismans cannot use R4+ materials."
+
+msgid "ui.talisman.refusal.acquire_pattern_first"
+msgstr "Acquire a copy of the pattern in your bag first."
+
+msgid "ui.talisman.refusal.cannot_inscribe"
+msgstr "Cannot inscribe"
+
+msgid "ui.talisman.refusal.core_formation_required"
+msgstr "Core Formation + Phù Đạo Lv.5 required."
+
+msgid "ui.talisman.refusal.focus_low"
+msgstr "Season focus too low (< 50%)."
+
+msgid "ui.talisman.refusal.forbidden_catalyst"
+msgstr "R4+ forbidden as catalyst for T1/T2 talismans."
+
+msgid "ui.talisman.refusal.forbidden_material"
+msgstr "R4+ material forbidden on Tier-1/2 (Rule 4)."
+
+msgid "ui.talisman.refusal.seal_reqs_not_met"
+msgstr "Sealing requirements not met"
+
+msgid "ui.talisman.refusal.sealing_active"
+msgstr "An active Phù Bảo sealing job is already underway."
+
+msgid "ui.talisman.req_lv"
+msgstr "Req Lv.{lv}"
+
+msgid "ui.talisman.scaled_t"
+msgstr "T0..T{max}"
+
+msgid "ui.talisman.screen_title"
+msgstr "Talisman Desk (Phù Đạo Workbench)"
+
+msgid "ui.talisman.seal.active_progress"
+msgstr "{art} (T{tier}) — Season {cur} of {total}"
+
+msgid "ui.talisman.seal.active_title"
+msgstr "Active Phù Bảo Sealing Job"
+
+msgid "ui.talisman.seal.cancel_armed_announce"
+msgstr "Click Cancel Sealing again to confirm and refund escrowed materials."
+
+msgid "ui.talisman.seal.cancel_tip"
+msgstr "Two-click confirmation refunds reserved linh thạch and materials."
+
+msgid "ui.talisman.seal.duration_line"
+msgstr ""
+"Duration: {seasons} seasons (completes end of Year {year})\n"
+"Escrowed Ink: {ink} LT ({before} → {after} LT) · XP: +{xps} (fail +{xpf})"
+
+msgid "ui.talisman.seal.escrow_controls_title"
+msgstr "Escrow & Stop-Trigger Controls"
+
+msgid "ui.talisman.seal.escrowed_ink_line"
+msgstr "Reserved Ink Escrow: {ink} LT"
+
+msgid "ui.talisman.seal.escrowed_mats"
+msgstr "Escrowed Materials ({count} stacks):"
+
+msgid "ui.talisman.seal.excluded_arts_closed"
+msgstr "▶ Why other equipped artifacts are excluded ({count})"
+
+msgid "ui.talisman.seal.excluded_arts_open"
+msgstr "▼ Why other equipped artifacts are excluded ({count})"
+
+msgid "ui.talisman.seal.exhaustion_line"
+msgstr "Post-Seal Exhaustion: {pen}% all crafting for {succ} seasons on success ({fail} on fail)"
+
+msgid "ui.talisman.seal.gap_nonzero"
+msgstr "• Gap {gap} ({realm}): Windup {windup} s · Qi cap {qi}% · Blood-Qi mix {blood}% (≥ 50%)"
+
+msgid "ui.talisman.seal.gap_risk_title"
+msgstr "Realm-Gap Risk Table:"
+
+msgid "ui.talisman.seal.gap_zero"
+msgstr "• Gap 0 ({realm}): No windup penalty"
+
+msgid "ui.talisman.seal.gate_pattern"
+msgstr "{mark} Phù Bảo Pattern Known"
+
+msgid "ui.talisman.seal.gate_realm"
+msgstr "{mark} Realm: Core Formation (Kết Đan) required (Current: {realm})"
+
+msgid "ui.talisman.seal.gate_skill"
+msgstr "{mark} Phù Đạo Skill Lv.{req}+ (Current Lv.{cur})"
+
+msgid "ui.talisman.seal.locked_preview_desc"
+msgstr "Preview all requirements below. Reaching Core Formation & Phù Đạo Lv.5 unlocks direct-hit Phù Bảo sealing:"
+
+msgid "ui.talisman.seal.locked_preview_title"
+msgstr "Seal Phù Bảo Locked Preview"
+
+msgid "ui.talisman.seal.no_eligible_arts"
+msgstr "No whitelisted direct-hit equipped artifacts found. Equip a direct-hit weapon/art first."
+
+msgid "ui.talisman.seal.no_excluded_arts"
+msgstr "No excluded equipped artifacts."
+
+msgid "ui.talisman.seal.preview_title"
+msgstr "Phù Bảo Seal Preview & Cost"
+
+msgid "ui.talisman.seal.sealable_arts"
+msgstr "Whitelisted Direct-Hit Artifacts ({count})"
+
+msgid "ui.talisman.seal.sealed_art_line"
+msgstr ""
+"Sealed Art: {art} ({elem}) · c_pb={cpb} · Max Power={mpb}% · L4 pts={l4}\n"
+"Charges: {charges} ({uses}/fight)"
+
+msgid "ui.talisman.seal.success"
+msgstr "Seal Success: {pct}%"
+
+msgid "ui.talisman.seal.success_breakdown_title"
+msgstr "Seal Success Chance Breakdown"
+
+msgid "ui.talisman.seal.tier_tip"
+msgstr "Seal Tier {tier} Phù Bảo."
+
+msgid "ui.talisman.seal.treasure_tier_label"
+msgstr "Treasure Tier:"
+
+msgid "ui.talisman.seal_modal_tip"
+msgstr "Opens confirm modal before reserving ink, materials, and seasons."
+
+msgid "ui.talisman.seal_modal_trigger"
+msgstr "Seal Phù Bảo…"
+
+msgid "ui.talisman.search_a11y"
+msgstr "Search talismans"
+
+msgid "ui.talisman.search_placeholder"
+msgstr "Search (Ctrl+F)…"
+
+msgid "ui.talisman.search_tip"
+msgstr "Filter by template, pattern, or material name (shortcut: Ctrl+F)."
+
+msgid "ui.talisman.select_name"
+msgstr "Select {name}"
+
+msgid "ui.talisman.select_pattern_prompt"
+msgstr "Select a pattern to view status and sourcing."
+
+msgid "ui.talisman.select_template_prompt"
+msgstr "Select a talisman template on the left."
+
+msgid "ui.talisman.set_focus_btn"
+msgstr "Set Focus…"
+
+msgid "ui.talisman.set_focus_tip"
+msgstr "Open Focus Window to shift seasonal study focus."
+
+msgid "ui.talisman.skill_chip"
+msgstr "Phù Đạo Lv.{lv}/{max} ({xp}/{next} XP)"
+
+msgid "ui.talisman.skill_chip_tip"
+msgstr "Talisman Craftsmanship level — boosts inscription success, Phù Bảo ceiling, and unlocks higher patterns."
+
+msgid "ui.talisman.smart_default_btn"
+msgstr "Smart Default"
+
+msgid "ui.talisman.sourcing_hints_closed"
+msgstr "▶ Where to Find Materials (Sourcing Hints)"
+
+msgid "ui.talisman.sourcing_hints_open"
+msgstr "▼ Where to Find Materials (Sourcing Hints)"
+
+msgid "ui.talisman.stats_chip"
+msgstr "Soul {soul} · Water {water} · Focus {focus}% · Stones {stones} LT"
+
+msgid "ui.talisman.stats_chip_tip"
+msgstr "Current Soul, Water Purity, Season Focus remaining, and Spirit Stones."
+
+msgid "ui.talisman.structural_substrate_line"
+msgstr "Structural Substrate: V_struct {v_struct} / {v_req}  (min R{min_r})"
+
+msgid "ui.talisman.success_breakdown_title"
+msgstr "Success Chance Breakdown"
+
+msgid "ui.talisman.success_chance"
+msgstr "Success Chance: {pct}%"
+
+msgid "ui.talisman.tab_draw"
+msgstr "1. Draw Talisman"
+
+msgid "ui.talisman.tab_draw_tip"
+msgstr "Inscribe talismans at 0 seasons; consumes ink and materials."
+
+msgid "ui.talisman.tab_patterns"
+msgstr "2. Pattern Codex"
+
+msgid "ui.talisman.tab_patterns_tip"
+msgstr "Learn patterns in your bag (0 seasons) and inspect unowned ones."
+
+msgid "ui.talisman.tab_seal"
+msgstr "3. Seal Phù Bảo"
+
+msgid "ui.talisman.tab_seal_locked_tip"
+msgstr "Preview sealing gates (requires Core Formation + Phù Đạo Lv.5)."
+
+msgid "ui.talisman.tab_seal_tip"
+msgstr "Seal a direct-hit artifact power into a reusable Phù Bảo."
+
+msgid "ui.talisman.tier_label"
+msgstr "Tier:"
+
+msgid "ui.talisman.toast_gamepad_disconnected"
+msgstr "Gamepad disconnected — keyboard and mouse remain active."
+
+msgid "ui.talisman.use_as_catalyst"
+msgstr "Use as Catalyst"
+
+msgid "ui.talisman.venue.portable_brush"
+msgstr "Portable Brush"
+
+msgid "ui.talisman.warn.focus_low"
+msgstr "[!] Season focus remaining is {focus}% (below 50% threshold — timed actions blocked)."
+
+msgid "ui.talisman.warn.origin_split"
+msgstr "[i] Origin split: substrate from multiple markets lowers purity synergy."
+
+msgid "ui.talisman.warn.r4_shelf_cap"
+msgstr "[i] Shelf-life cap: T{tier} substrate capped by recipe shelf grade."
+
+msgid "ui.talisman.warn.surplus"
+msgstr "[!] Material surplus: {surplus} excess structural value wasted."
+
+msgid "ui.talisman.xp_line"
+msgstr "XP: +{succ} on success (+{fail} on fail)"
+
+msgid "ui.talisman.yield_expected"
+msgstr "Yield: {base} base (Expected: {exp} with Bulk Craft)"
+
+msgid "ui.talisman.yield_fixed"
+msgstr "Yield: {base} (Fixed — no Bulk Craft bonus)"

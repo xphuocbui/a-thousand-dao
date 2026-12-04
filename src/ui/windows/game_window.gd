@@ -164,12 +164,19 @@ func hide_empty_bar() -> bool:
 	return false
 
 
+## Detaches persistent keeper controls created by subclasses before [method show_view] or
+## [method reset_session] frees transient children of [member header], [member body], [member bar], and [member side].
+func _detach_keepers() -> void:
+	pass
+
+
 ## Builds the window from [param v]; scrolls to [param section] ("" = the top). [param is_locked] marks look-only.
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	view = v
 	locked = is_locked
 	_headings.clear()
 	_heading_order.clear()
+	_detach_keepers()
 	for box in [header, body, bar, side]:
 		for c in (box as Control).get_children():
 			box.remove_child(c)
@@ -185,6 +192,23 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 		jump_to.call_deferred(section)
 	else:
 		scroll.scroll_vertical = 0
+
+
+## Clears cached session view and transient widgets when swapping saves or starting a new game.
+func reset_session() -> void:
+	_detach_keepers()
+	view = {}
+	locked = false
+	_headings.clear()
+	_heading_order.clear()
+	for box in [header, body, bar, side]:
+		for c in (box as Control).get_children():
+			box.remove_child(c)
+			c.queue_free()
+	_side_scroll.visible = false
+	_reply.visible = false
+	_reply_text.text = ""
+	scroll.scroll_vertical = 0
 
 
 ## The row holding the scrolling body and the side pane: a window that replaces the body with its own canvas (the
@@ -328,6 +352,9 @@ func section_in(parent: Control, key: String, title: String, expand: bool = true
 	var h := Label.new()
 	h.text = title.to_upper()
 	h.theme_type_variation = &"RowLabel"
+	if expand:
+		h.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.focus_mode = Control.FOCUS_ALL
 	h.accessibility_name = title
 	col.add_child(h)

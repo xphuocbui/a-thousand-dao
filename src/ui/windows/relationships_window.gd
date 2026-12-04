@@ -30,7 +30,25 @@ func window_title(_v: Dictionary) -> String:
 
 
 func first_focus() -> Control:
-	return _search
+	if _search.is_inside_tree() and _search.visible:
+		return _search
+	return super.first_focus()
+
+
+func _detach_keepers() -> void:
+	for c in [_search, _count]:
+		if c != null and is_instance_valid(c) and c.get_parent() != null:
+			c.get_parent().remove_child(c)
+
+
+func reset_session() -> void:
+	_sort = "kind"
+	_groups_off.clear()
+	_rows.clear()
+	_detach_keepers()
+	if is_instance_valid(_search):
+		_search.text = ""
+	super.reset_session()
 
 
 ## Fills the search (the person window's "Relations" action opens the page filtered to that person); every group
@@ -47,9 +65,7 @@ func sort_key() -> String:
 
 
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
-	for c in [_search, _count]:
-		if c.get_parent() != null:
-			c.get_parent().remove_child(c)
+	_detach_keepers()
 	super.show_view(v, section, is_locked)
 
 
@@ -94,6 +110,9 @@ static func band_pips(band: String) -> String:
 func _build() -> void:
 	var v: Dictionary = view
 	_rows.clear()
+	if bool(v.get("gone", false)):
+		line(_t("ui.char.this_window_s_subject_is_gone"))
+		return
 	if bool(v.get("off", false)):
 		line(_t("ui.rel.relationships_are_switched_off_in_this_build"))
 		return

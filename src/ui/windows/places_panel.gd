@@ -130,6 +130,9 @@ var _active_filter: String = "all"
 var _selected_id: String = ""
 var _opener: Control = null
 var _here_name: String = ""
+var _here_actions: Array = []
+var _here_locked: bool = false
+var _clue_lines: Array = []
 var _scroll_reset_token: int = 0
 
 
@@ -292,19 +295,10 @@ func _notification(what: int) -> void:
 func open_panel(here_name: String, here_actions: Array, locked: bool, rows: Array, clue_lines: Array, opener: Control) -> void:
 	_opener = opener
 	_here_name = here_name
-	_here.text = _t("ui.places.you_are_here") + " " + here_name
-	_clear_children(_actions)
-	for k in here_actions:
-		var kind_s: String = str(k)
-		var b := Button.new()
-		b.name = "HereAction_" + kind_s
-		b.text = _kind_word(kind_s) + ((" [" + _t("ui.common.locked") + "]") if locked else "")
-		TooltipLayer.set_tip(b, _t("ui.map.locked_while_an_event_waits_look_only") if locked else "")
-		b.pressed.connect(func(): action_requested.emit(kind_s))
-		_actions.add_child(b)
-	_actions.visible = not here_actions.is_empty()
-	_clues.text = (_t("ui.places.clue_search_areas") + "\n" + "\n".join(clue_lines)) if not clue_lines.is_empty() else ""
-	_clues_box.visible = not clue_lines.is_empty()
+	_here_actions = here_actions.duplicate()
+	_here_locked = locked
+	_clue_lines = clue_lines.duplicate()
+	_sync_here_and_clues()
 	_rows = rows
 	_by_id.clear()
 	for r in _rows:
@@ -319,6 +313,45 @@ func open_panel(here_name: String, here_actions: Array, locked: bool, rows: Arra
 	visible = true
 	_reset_scroll_top()
 	_focus_initial_deferred.call_deferred(_scroll_reset_token)
+
+
+func _sync_here_and_clues() -> void:
+	_here.text = _t("ui.places.you_are_here") + " " + _here_name
+	_clear_children(_actions)
+	for k in _here_actions:
+		var kind_s: String = str(k)
+		var b := Button.new()
+		b.name = "HereAction_" + kind_s
+		b.text = _kind_word(kind_s) + ((" [" + _t("ui.common.locked") + "]") if _here_locked else "")
+		TooltipLayer.set_tip(b, _t("ui.map.locked_while_an_event_waits_look_only") if _here_locked else "")
+		b.pressed.connect(func(): action_requested.emit(kind_s))
+		_actions.add_child(b)
+	_actions.visible = not _here_actions.is_empty()
+	_clues.text = (_t("ui.places.clue_search_areas") + "\n" + "\n".join(_clue_lines)) if not _clue_lines.is_empty() else ""
+	_clues_box.visible = not _clue_lines.is_empty()
+
+
+## Refreshes panel chrome, filter chips, footer buttons, and active rows in place on [signal Loc.locale_changed].
+func refresh_locale() -> void:
+	_title.text = _t("ui.outliner.places")
+	_close.accessibility_name = _t("ui.focus.close")
+	TooltipLayer.set_tip(_close, _t("ui.focus.close_esc"))
+	_search.placeholder_text = _t("ui.places.search_places_ctrl_f")
+	_search.accessibility_name = _t("ui.places.search_places")
+	for spec in FILTER_CHIPS:
+		var key: String = str(spec[0])
+		var chip: Button = _chip_buttons.get(key) as Button
+		if chip != null and is_instance_valid(chip):
+			var lbl: String = _t_dyn(str(spec[1]))
+			chip.text = lbl
+			chip.accessibility_name = _t("ui.places.filter", {"p0": lbl})
+	_travel.text = _t("ui.map.travel_here")
+	_details.text = _t("ui.places.details_enter")
+	_open_market.text = _t("ui.places.open_market")
+	if _here_name != "" or not _here_actions.is_empty() or not _clue_lines.is_empty():
+		_sync_here_and_clues()
+	if not _rows.is_empty():
+		_fill(false)
 
 
 ## Fills in a row's route time once it is worked out ([param seasons] -1 when there is no route).

@@ -242,6 +242,17 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	super.show_view(v, section, is_locked)
 
 
+func reset_session() -> void:
+	_selected_kind = ""
+	_selected_id = ""
+	_rebirth_name = "Tái Sinh"
+	_rebirth_gender = "male"
+	_rebirth_birth_mode = "thien_dinh"
+	_perk_extra = 0
+	_armed_end = false
+	super.reset_session()
+
+
 func _rebuild() -> void:
 	var y: int = scroll.scroll_vertical
 	super.show_view(view, "", locked)
@@ -251,9 +262,13 @@ func _rebuild() -> void:
 func _build() -> void:
 	var v: Dictionary = view
 	_perk_extra = clampi(_perk_extra, 0, max_perk_extra())
+	add_theme_constant_override("separation", 3 if compact else 6)
+	header.add_theme_constant_override("separation", 2 if compact else 4)
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 
 	_build_sticky_header()
-	var g: VBoxContainer = Illustrated.ground(body)
+	var g: VBoxContainer = Illustrated.ground(body, 4 if compact else 8)
 	_build_epitaph_and_karma(g, v)
 
 	var left_col: VBoxContainer = g
@@ -529,6 +544,8 @@ func _build_rebirth_section(parent: Control, v: Dictionary) -> void:
 		var ob := Button.new()
 		ob.name = "Origin_" + oid
 		ob.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		ob.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ob.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		ob.theme_type_variation = &"CommitButton" if is_sel else &""
 		ob.disabled = locked
 		ob.text = "%s%s — %s  [Free]" % [("✓ " if is_sel else ""), oname, odesc]
@@ -581,6 +598,7 @@ func _build_rebirth_section(parent: Control, v: Dictionary) -> void:
 	sect_btn.name = "LineageSect"
 	sect_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sect_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	sect_btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sect_btn.theme_type_variation = &"CommitButton" if sect_sel else &""
 	sect_btn.disabled = locked or not sect_ok
 	var sect_title: String = sect_name if sect_name != "" else _t("ui.succession.dead_life_s_sect")
@@ -615,6 +633,7 @@ func _build_rebirth_section(parent: Control, v: Dictionary) -> void:
 	clan_btn.name = "LineageClan"
 	clan_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	clan_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	clan_btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	clan_btn.theme_type_variation = &"CommitButton" if clan_sel else &""
 	clan_btn.disabled = locked or not clan_ok
 	var clan_label: String = (_t("ui.succession.clan", {"p0": clan_surname})) if clan_surname != "" else _t("ui.succession.dead_life_s_clan")

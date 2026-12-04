@@ -39,6 +39,7 @@ signal fight_prep_confirmed
 
 const SPEEDS := [1.0, 2.0, 4.0]
 const ICONS := "res://assets/icons/"
+const COMBAT_ENGINE_PATH := "res://assets/data/combat_engine.json"
 const BLIND_BADGE_TEXT := "Blind · Prep OFF"
 const BLOOD_ESSENCE_COLOR := Color("#E88A78")
 const PB_WINDUP_FILL := Color("#C9A25A")
@@ -112,6 +113,8 @@ var _expanded: Dictionary = {}
 var _line_entries: Dictionary = {}
 var _icon_cache: Dictionary = {}
 var _effect_icon_cache: Dictionary = {}
+var _engine_rules: Dictionary = {}
+var _engine_rules_loaded: bool = false
 var _effect_icon_patterns: Array[String] = [
 	"res://assets/icons/status/effect_%s.png",
 	"res://assets/icons/effects/%s.png",
@@ -155,6 +158,11 @@ var _breakdown_panel := PanelContainer.new()
 var _breakdown_open: bool = false
 var _breakdown_row: Dictionary = {}
 var _board := TextureRect.new()
+var _log_title: Label = null
+var _log_show_lbl: Label = null
+var _prev_btn: Button = null
+var _next_btn: Button = null
+var _skip_btn: Button = null
 var _play := Button.new()
 var _speed_buttons: Array[Button] = []
 var _time := Label.new()
@@ -325,6 +333,7 @@ func _init() -> void:
 	lt.theme_type_variation = &"HeadingLabel"
 	lt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_row.add_child(lt)
+	_log_title = lt
 	_build_log_filters(centre, title_row)
 	# Compact removable banner shown above FightLogView when an art node/slot filters the log.
 	_art_filter_banner.name = "LogArtFilterBanner"
@@ -427,12 +436,12 @@ func _init() -> void:
 	_cols["B"] = _column_shell(mid)
 	var bar: HBoxContainer = _strip_row(root)   # the playback controls on the same carved strip
 	bar.add_theme_constant_override("separation", 8)
-	_button(bar, "◀◀", _tr("ui.fight.previous_event"), func(): _step(-1))
+	_prev_btn = _button(bar, "◀◀", _tr("ui.fight.previous_event"), func(): _step(-1))
 	_play.text = _tr("ui.fight.play")
 	TooltipLayer.set_tip(_play, _tr("ui.fight.play_pause_space"))
 	_play.pressed.connect(_toggle)
 	bar.add_child(_play)
-	_button(bar, "▶▶", _tr("ui.fight.next_event"), func(): _step(1))
+	_next_btn = _button(bar, "▶▶", _tr("ui.fight.next_event"), func(): _step(1))
 	var speed_group := ButtonGroup.new()
 	var spd_on := StyleBoxFlat.new()
 	spd_on.bg_color = Color("#6E4B18")
@@ -461,7 +470,7 @@ func _init() -> void:
 		sp_btn.pressed.connect(func(): _set_speed(sp))
 		bar.add_child(sp_btn)
 		_speed_buttons.append(sp_btn)
-	_button(bar, _tr("ui.fight.skip_to_result"), _tr("ui.fight.skip_to_the_end_s"), _skip)
+	_skip_btn = _button(bar, _tr("ui.fight.skip_to_result"), _tr("ui.fight.skip_to_the_end_s"), _skip)
 	_scrub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scrub.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_scrub.step = 1.0
@@ -628,6 +637,79 @@ func configure(cfg: Dictionary) -> void:
 			var hp_b: FightStatBar = _cols[side].hp as FightStatBar
 			hp_b.lag_hold_sec = float(_cfg.get("hp_lag_hold_ms", 150)) / 1000.0
 			hp_b.lag_drain_sec = float(_cfg.get("hp_lag_drain_ms", 600)) / 1000.0
+
+
+## Refreshes all FightScreen chrome, filter chips, columns, log, and prep overlay on [signal Loc.locale_changed].
+func refresh_locale() -> void:
+	TooltipLayer.set_tip(_blind_badge, {
+		"title": _tr("ui.fight.blind_encounter_prep_off"),
+		"summary": _tr("ui.fight.fight_preparation_talismans_are_skipped_in_b"),
+	})
+	_inspect_badge_lbl.text = _tr("ui.fight.inspect_r3")
+	TooltipLayer.set_tip(_clock, _tr("ui.fight.the_fight_clock_seconds_since_the_fight_bega"))
+	TooltipLayer.set_tip(_pulse, _tr("ui.fight.pulses_so_far_once_a_second_each_side_regene"))
+	TooltipLayer.set_tip(_diagram_toggle, _tr("ui.fight.toggle_between_the_combat_formation_diagram"))
+	_sync_diagram_toggle_ui()
+	if _log_title != null and is_instance_valid(_log_title):
+		_log_title.text = _tr("ui.fight.fight_log").to_upper()
+	if _log_show_lbl != null and is_instance_valid(_log_show_lbl):
+		_log_show_lbl.text = _tr("ui.fight.show")
+	_art_filter_clear_btn.text = _tr("ui.fight.show_all")
+	TooltipLayer.set_tip(_art_filter_clear_btn, _tr("ui.fight.clear_the_art_filter_and_show_all_fight_log"))
+	_talismans_used_btn.text = _tr("ui.fight.talismans_used")
+	TooltipLayer.set_tip(_talismans_used_btn, {
+		"title": _tr("ui.fight.talismans_used_2"),
+		"summary": _tr("ui.fight.shows_fired_combat_talismans_preserved_units"),
+	})
+	if _prev_btn != null and is_instance_valid(_prev_btn):
+		TooltipLayer.set_tip(_prev_btn, _tr("ui.fight.previous_event"))
+	if _next_btn != null and is_instance_valid(_next_btn):
+		TooltipLayer.set_tip(_next_btn, _tr("ui.fight.next_event"))
+	if _skip_btn != null and is_instance_valid(_skip_btn):
+		_skip_btn.text = _tr("ui.fight.skip_to_result")
+		TooltipLayer.set_tip(_skip_btn, _tr("ui.fight.skip_to_the_end_s"))
+	_play.text = _tr("ui.fight.pause") if _playing else _tr("ui.fight.play")
+	TooltipLayer.set_tip(_play, _tr("ui.fight.play_pause_space"))
+	for i in _speed_buttons.size():
+		if is_instance_valid(_speed_buttons[i]):
+			TooltipLayer.set_tip(_speed_buttons[i], _tr("ui.fight.speed", {"p0": (i + 1)}))
+	TooltipLayer.set_tip(_scrub, _tr("ui.fight.the_timeline_drag_to_any_moment_of_the_fight"))
+	_back.text = _tr("ui.fight.back_to_the_map_esc")
+	_refresh_filter_buttons_locale()
+	if not _fight.is_empty() and _pb != null:
+		for side in ["A", "B"]:
+			_build_column(side, _fight.a if side == "A" else _fight.b)
+		_log_key = ""
+		_render()
+		if _breakdown_open and not _breakdown_row.is_empty():
+			open_hit_breakdown(_breakdown_row)
+	if _prep_open and not _prep_ctx.is_empty():
+		_rebuild_fight_prep_overlay()
+
+
+func _refresh_filter_buttons_locale() -> void:
+	var mode_specs := {
+		"summary": [_tr("ui.fight.summary"), _tr("ui.fight.one_line_per_event_repeats_fold_click_a_line")],
+		"full": [_tr("ui.fight.full"), _tr("ui.fight.one_line_per_pulse_arts_damage_by_type_healt")],
+		"A": [_tr("ui.fight.you"), _tr("ui.fight.show_your_lines")],
+		"B": [_tr("ui.fight.foe"), _tr("ui.fight.show_the_foe_s_lines")],
+	}
+	var names := {
+		"damage": _tr("ui.fight.damage_2"), "arts": _tr("ui.fight.arts"), "companions": _tr("ui.fight.companions"),
+		"stacks": _tr("ui.fight.stacks_2"), "status": _tr("ui.fight.status"), "feeds": _tr("ui.fight.feeds_2"),
+		"qi": _tr("ui.fight.linh_luc_2"),
+	}
+	for k in mode_specs:
+		var b: Button = _filter_buttons.get(k) as Button
+		if b != null and is_instance_valid(b):
+			b.text = str(mode_specs[k][0])
+			TooltipLayer.set_tip(b, str(mode_specs[k][1]))
+	for g in FightLog.FILTER_GROUPS:
+		var b: Button = _filter_buttons.get(g) as Button
+		if b != null and is_instance_valid(b):
+			var label_g: String = str(names.get(g, g))
+			b.text = label_g
+			TooltipLayer.set_tip(b, _tr("ui.fight.show_or_hide_lines").format({"kind": label_g.to_lower()}))
 
 
 ## Shows [param fight] (a [method GameQuery.practice_fight] result) from the start, paused.
@@ -1695,23 +1777,291 @@ static func _reserved_amount(info: Dictionary, qi_max: float) -> float:
 	return r * qi_max if r <= 1.0 else r
 
 
+func _get_engine_rules() -> Dictionary:
+	if _engine_rules_loaded:
+		return _engine_rules
+	_engine_rules_loaded = true
+	if FileAccess.file_exists(COMBAT_ENGINE_PATH):
+		var raw: String = FileAccess.get_file_as_string(COMBAT_ENGINE_PATH)
+		var parsed: Variant = JSON.parse_string(raw)
+		if parsed is Dictionary:
+			var d: Dictionary = parsed as Dictionary
+			_engine_rules = {
+				"K": Dictionary(d.get("K", {})),
+				"BUFF": Dictionary(d.get("BUFF", {})),
+				"DEBUFF": Dictionary(d.get("DEBUFF", {})),
+				"STATUS": Dictionary(d.get("STATUS", {})),
+				"TICK_TYPE": Dictionary(d.get("TICK_TYPE", {})),
+			}
+	return _engine_rules
+
+
+static func _fmt_pct(v: float) -> String:
+	var p: float = v * 100.0
+	if is_equal_approx(p, roundf(p)):
+		return "%d%%" % int(round(p))
+	var s: String = "%.3f" % p
+	while s.ends_with("0"):
+		s = s.left(s.length() - 1)
+	if s.ends_with("."):
+		s = s.left(s.length() - 1)
+	return s + "%"
+
+
+static func _fmt_dec(v: float) -> String:
+	if is_equal_approx(v, roundf(v)):
+		return str(int(round(v)))
+	var s: String = "%.2f" % v
+	while s.ends_with("0"):
+		s = s.left(s.length() - 1)
+	if s.ends_with("."):
+		s = s.left(s.length() - 1)
+	return s
+
+
+static func _dtype_label(dtype: String) -> String:
+	match dtype.to_lower():
+		"phys":
+			return "Physical"
+		"fire":
+			return "Fire"
+		"cold":
+			return "Cold"
+		"lightning":
+			return "Lightning"
+		"force":
+			return "Force"
+		"chaos":
+			return "Chaos"
+		"soul":
+			return "Soul"
+		"light":
+			return "Light"
+		_:
+			return dtype.capitalize()
+
+
+func _stack_rule_parts(el: String, buff: bool, mult: float = 1.0) -> Array[String]:
+	var parts: Array[String] = []
+	var rules: Dictionary = _get_engine_rules()
+	var block: Dictionary = Dictionary(rules.get("BUFF" if buff else "DEBUFF", {}))
+	var entry: Dictionary = Dictionary(block.get(el.to_lower(), {}))
+	if entry.is_empty():
+		return parts
+	var tick_types: Dictionary = Dictionary(rules.get("TICK_TYPE", {}))
+	if buff:
+		if entry.has("dmg"):
+			parts.append("+%s damage" % _fmt_pct(float(entry["dmg"]) * mult))
+		if entry.has("dmg_phys"):
+			parts.append("+%s physical damage" % _fmt_pct(float(entry["dmg_phys"]) * mult))
+		if entry.has("phys_dampen"):
+			parts.append("-%s physical damage taken" % _fmt_pct(float(entry["phys_dampen"]) * mult))
+		if entry.has("qi_max"):
+			parts.append("+%s max linh lực" % _fmt_pct(float(entry["qi_max"]) * mult))
+		if entry.has("regen"):
+			parts.append("+%s linh lực regen/s" % _fmt_pct(float(entry["regen"]) * mult))
+		if entry.has("hregen"):
+			parts.append("+%s max health regen/s" % _fmt_pct(float(entry["hregen"]) * mult))
+		if entry.has("acc"):
+			parts.append("+%s accuracy" % _fmt_pct(float(entry["acc"]) * mult))
+		if entry.has("crit"):
+			parts.append("+%s crit chance" % _fmt_pct(float(entry["crit"]) * mult))
+		if entry.has("speed"):
+			parts.append("+%s art speed" % _fmt_pct(float(entry["speed"]) * mult))
+		if entry.has("evade"):
+			parts.append("+%s evade" % _fmt_pct(float(entry["evade"]) * mult))
+	else:
+		if entry.has("burn"):
+			var dt: String = _dtype_label(str(tick_types.get(el.to_lower(), "fire")))
+			parts.append("%s tick damage each pulse (%s U)" % [dt, _fmt_pct(float(entry["burn"]) * mult)])
+		if entry.has("poison"):
+			var dt2: String = _dtype_label(str(tick_types.get(el.to_lower(), "chaos")))
+			parts.append("%s tick damage each pulse (%s U)" % [dt2, _fmt_pct(float(entry["poison"]) * mult)])
+		if entry.has("acc_down"):
+			parts.append("-%s accuracy" % _fmt_pct(float(entry["acc_down"]) * mult))
+		if entry.has("phys_taken"):
+			parts.append("+%s physical damage taken" % _fmt_pct(float(entry["phys_taken"]) * mult))
+		if entry.has("cost_up"):
+			parts.append("+%s art linh lực cost" % _fmt_pct(float(entry["cost_up"]) * mult))
+		if entry.has("crit_taken"):
+			parts.append("+%s crit chance taken" % _fmt_pct(float(entry["crit_taken"]) * mult))
+		if entry.has("critdmg_taken"):
+			parts.append("+%s crit damage taken" % _fmt_pct(float(entry["critdmg_taken"]) * mult))
+		if entry.has("evade_down"):
+			parts.append("-%s evade" % _fmt_pct(float(entry["evade_down"]) * mult))
+		if entry.has("chaos_soul_taken"):
+			parts.append("+%s chaos & soul damage taken" % _fmt_pct(float(entry["chaos_soul_taken"]) * mult))
+		if entry.has("heal_taken_down"):
+			parts.append("-%s healing received" % _fmt_pct(float(entry["heal_taken_down"]) * mult))
+	return parts
+
+
+func _stack_rule_summary(el: String, buff: bool) -> String:
+	var parts: Array[String] = _stack_rule_parts(el, buff, 1.0)
+	if parts.is_empty():
+		return _tr("ui.fight.element_stacks_each_stack_strengthens_its_ho")
+	var joined: String = ", ".join(parts)
+	if joined.contains("each pulse"):
+		return "%s per stack." % joined
+	return "%s per stack." % joined
+
+
+func _status_rule_summary(sid: String) -> String:
+	var rules: Dictionary = _get_engine_rules()
+	var k_cfg: Dictionary = Dictionary(rules.get("K", {}))
+	var statuses: Dictionary = Dictionary(rules.get("STATUS", {}))
+	var st: Dictionary = Dictionary(statuses.get(sid.to_lower(), {}))
+	if st.is_empty():
+		return _tr("ui.fight.a_status_on_this_side_status_catalogue")
+	var cap_v: Variant = st.get("cap", 1)
+	var stacks_multi: bool = (cap_v == null or int(cap_v) > 1) and str(st.get("stacking", "")) != "none"
+	var per_s: String = " per stack" if stacks_multi else ""
+	var kind_s: String = str(st.get("kind", ""))
+	if kind_s == "tick":
+		var dt_s: String = _dtype_label(str(st.get("dtype", "")))
+		if bool(st.get("on_qi", false)):
+			if st.has("qi_pct"):
+				return "Drains %s max linh lực each pulse%s." % [_fmt_pct(float(st["qi_pct"])), per_s]
+			if st.has("c_tick"):
+				return "Drains linh lực each pulse (%s tick, %s× U%s)." % [dt_s, _fmt_dec(float(st["c_tick"])), "/stack" if stacks_multi else ""]
+			return "Drains linh lực each pulse."
+		var tick_parts: Array[String] = []
+		if st.has("c_tick"):
+			tick_parts.append("%s× U%s" % [_fmt_dec(float(st["c_tick"])), "/stack" if stacks_multi else ""])
+		if st.has("standing"):
+			tick_parts.append("+%s max health standing" % _fmt_pct(float(st["standing"])))
+		var detail: String = (" (%s)" % ", ".join(tick_parts)) if not tick_parts.is_empty() else ""
+		return "%s tick damage each pulse%s." % [dt_s, detail]
+
+	var parts: Array[String] = []
+	if sid == "silence":
+		parts.append("Blocks arts")
+	elif sid == "sealed_meridian":
+		parts.append("Seals meridians — blocks qi arts")
+	if st.has("res_pts"):
+		parts.append("%+d resistance%s" % [int(st["res_pts"]), per_s])
+	if st.has("res_all"):
+		parts.append("%+d all resistances%s" % [int(st["res_all"]), per_s])
+	if st.has("soul_res"):
+		parts.append("%+d soul resistance%s" % [int(st["soul_res"]), per_s])
+	if st.has("regen_dampen"):
+		parts.append("Dampens linh lực regen (-%s%s)" % [_fmt_pct(float(st["regen_dampen"])), per_s])
+	if st.has("cost_up"):
+		parts.append("+%s art linh lực cost%s" % [_fmt_pct(float(st["cost_up"])), per_s])
+	if st.has("bill_up"):
+		parts.append("+%s ward linh lực upkeep%s" % [_fmt_pct(float(st["bill_up"])), per_s])
+	if st.has("heal_taken"):
+		var ht: float = float(st["heal_taken"])
+		parts.append("%s%s healing received%s" % ["-" if ht < 0.0 else "+", _fmt_pct(absf(ht)), per_s])
+	if st.has("slow"):
+		var slow_v: float = float(st["slow"])
+		var slow_pct: float = float(k_cfg.get("slowed_time_pct", 0.06)) * slow_v if sid == "slowed_time" else slow_v
+		parts.append("-%s art speed%s" % [_fmt_pct(slow_pct), per_s])
+	if st.has("art_speed_down"):
+		parts.append("-%s art speed%s" % [_fmt_pct(float(st["art_speed_down"])), per_s])
+	if st.has("acc_down"):
+		parts.append("-%s accuracy%s" % [_fmt_pct(float(st["acc_down"])), per_s])
+	if st.has("crit_down"):
+		parts.append("-%s crit chance%s" % [_fmt_pct(float(st["crit_down"])), per_s])
+	if st.has("evade_down"):
+		parts.append("-%s evade%s" % [_fmt_pct(float(st["evade_down"])), per_s])
+	if st.has("foe_acc_down"):
+		parts.append("Foe -%s accuracy" % _fmt_pct(float(st["foe_acc_down"])))
+	if st.has("ward_shield_stop_down"):
+		parts.append("-%s ward shield absorption%s" % [_fmt_pct(float(st["ward_shield_stop_down"])), per_s])
+	if bool(st.get("no_flee", false)):
+		parts.append("Prevents escape")
+	if bool(st.get("off_guard", false)):
+		parts.append("Evade counts as 0%")
+	if bool(st.get("ignore_block", false)):
+		parts.append("Incoming hits ignore block")
+	if bool(st.get("hold_arts", false)):
+		parts.append("Holds arts")
+	if bool(st.get("clock_stop", false)):
+		parts.append("Stops combat clock")
+	if st.has("qi_spend_cap_pulse"):
+		parts.append("Caps linh lực spend at %s max per pulse" % _fmt_pct(float(st["qi_spend_cap_pulse"])))
+	if st.has("hesitate_every"):
+		parts.append("Hesitates every %d arts (+%ss delay)" % [int(st["hesitate_every"]), _fmt_dec(float(st.get("hesitate_delay", 0.5)))])
+	if st.has("self_echo_share"):
+		parts.append("Echoes %s of own damage back onto self" % _fmt_pct(float(st["self_echo_share"])))
+	if st.has("water_taken") and st.has("water_taken_at"):
+		parts.append("+%s water damage taken at %d+ stacks" % [_fmt_pct(float(st["water_taken"])), int(st["water_taken_at"])])
+	if bool(st.get("ends_on_own_hit", false)):
+		parts.append("ends on own hit")
+	var eoh: String = str(st.get("ends_on_hit", ""))
+	if eoh == "caster_direct":
+		parts.append("ends if hit directly by caster")
+	elif eoh == "any_direct":
+		if st.has("wake_cut"):
+			parts.append("any direct hit wakes (-%s wake-hit damage)" % _fmt_pct(float(st["wake_cut"])))
+		else:
+			parts.append("ends on any direct hit")
+	if parts.is_empty():
+		return _tr("ui.fight.a_status_on_this_side_status_catalogue")
+	return "; ".join(parts) + "."
+
+
+func _status_rule_lines(sid: String) -> Array[String]:
+	var out: Array[String] = []
+	var rules: Dictionary = _get_engine_rules()
+	var statuses: Dictionary = Dictionary(rules.get("STATUS", {}))
+	var st: Dictionary = Dictionary(statuses.get(sid.to_lower(), {}))
+	if st.is_empty():
+		return out
+	var meta: Array[String] = []
+	var dur_v: Variant = st.get("dur", null)
+	if dur_v == null:
+		meta.append("Lasts until cleansed")
+	else:
+		meta.append("Base duration: %d pulses" % int(dur_v))
+	var cap_v: Variant = st.get("cap", null)
+	if str(st.get("stacking", "")) == "none":
+		meta.append("Does not stack")
+	elif cap_v != null:
+		meta.append("Cap: %d" % int(cap_v))
+	if st.has("lockout"):
+		meta.append("Lockout: %d pulses" % int(st["lockout"]))
+	if not meta.is_empty():
+		out.append(" · ".join(meta))
+	return out
+
+
 func _stack_chip(side: String, el: String, tot: Dictionary, buff: bool) -> Dictionary:
+	var n_int: int = int(round(float(tot.n)))
 	var left: String = _tr("ui.fight.no_time_limit") if float(tot.until) < 0.0 else _tr("ui.fight.s_left", {"p0": ("%.1f" % (((float(tot.until) - _t) / 1000.0)))})
 	var word: String = _tr("ui.fight.buff") if buff else _tr("ui.fight.debuff")
+	var lines: Array[String] = []
+	if n_int > 0:
+		var tot_parts: Array[String] = _stack_rule_parts(el, buff, float(n_int))
+		if not tot_parts.is_empty():
+			lines.append("Current total (×%d): %s" % [n_int, ", ".join(tot_parts)])
+	lines.append(_tr("ui.fight.counted_from_the_record_caps_and_merges_insi"))
 	return {"key": "%s:%s" % ["b" if buff else "d", el], "icon": _icon("status/%s_%s.png" % ["buff" if buff else "debuff", _file_id(el)]),
-		"count": str(int(round(float(tot.n)))), "polarity": "buff" if buff else "debuff", "short": _pretty(el),
-		"tip": {"title": "%s %s ×%d" % [_pretty(el), _tr("ui.fight.stacks"), int(round(float(tot.n)))],
+		"count": str(n_int), "polarity": "buff" if buff else "debuff", "short": _pretty(el),
+		"tip": {"title": "%s %s ×%d" % [_pretty(el), _tr("ui.fight.stacks"), n_int],
 			"fact": "%s · %s" % [word, left],
-			"summary": _tr("ui.fight.element_stacks_each_stack_strengthens_its_ho"),
-			"lines": [_tr("ui.fight.counted_from_the_record_caps_and_merges_insi")]}}
+			"summary": _stack_rule_summary(el, buff),
+			"lines": lines}}
 
 
 func _status_chip(sid: String, st: Dictionary) -> Dictionary:
+	var n_int: int = int(round(float(st.stacks)))
 	var left: String = _tr("ui.fight.no_time_limit") if float(st.until) < 0.0 else _tr("ui.fight.s_left", {"p0": ("%.1f" % (((float(st.until) - _t) / 1000.0)))})
+	var rules: Dictionary = _get_engine_rules()
+	var st_rule: Dictionary = Dictionary(Dictionary(rules.get("STATUS", {})).get(sid.to_lower(), {}))
+	var pol: String = "buff" if str(st_rule.get("kind", "")) == "buff" else "debuff"
+	var tip_d: Dictionary = {
+		"title": _pretty(sid),
+		"fact": "%s ×%d · %s" % [_tr("ui.fight.status"), n_int, left],
+		"summary": _status_rule_summary(sid),
+	}
+	var rule_lines: Array[String] = _status_rule_lines(sid)
+	if not rule_lines.is_empty():
+		tip_d["lines"] = rule_lines
 	return {"key": "s:" + sid, "icon": _status_icon(sid),
-		"count": str(int(round(float(st.stacks)))), "polarity": "debuff", "short": _pretty(sid),
-		"tip": {"title": _pretty(sid), "fact": "%s ×%d · %s" % [_tr("ui.fight.status"), int(round(float(st.stacks))), left],
-			"summary": _tr("ui.fight.a_status_on_this_side_status_catalogue")}}
+		"count": str(n_int), "polarity": pol, "short": _pretty(sid),
+		"tip": tip_d}
 
 
 func _effect_chip(side: String, eid: String, n: int, bank: Variant) -> Dictionary:
@@ -1831,7 +2181,7 @@ func _set_chips(flow: Control, items: Array) -> void:
 	var empty_lbl: Label = flow.get_meta(&"empty_lbl", null) as Label
 	if empty_lbl != null:
 		empty_lbl.visible = items.is_empty()
-	var px: int = int(_cfg.get("chip_px", 32))
+	var px: int = _chip_px()
 	var keys: Array = items.map(func(x): return str(x.key))
 	var have: Array = flow.get_children().map(func(c): return str(c.get_meta("key", "")))
 	if keys != have:
@@ -1863,6 +2213,10 @@ func _set_chips(flow: Control, items: Array) -> void:
 		chip.progress = float(x.get("progress", -1.0))
 		chip.progress_color = x.get("progress_color", PB_WINDUP_FILL)
 		chip.fit_size(px)
+		var a11y_title: String = chip.short
+		if a11y_title == "" and x.tip is Dictionary:
+			a11y_title = str((x.tip as Dictionary).get("title", ""))
+		chip.accessibility_name = ("%s (%s, %s)" % [a11y_title, chip.polarity, chip.count]) if chip.count != "" else ("%s (%s)" % [a11y_title, chip.polarity])
 		TooltipLayer.set_tip(chip, x.tip)
 		chip.queue_redraw()
 
@@ -2696,6 +3050,7 @@ func _build_log_filters(parent: Control, title_row: Control) -> void:
 	show.theme_type_variation = &"RowLabel"
 	show.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	flow.add_child(show)
+	_log_show_lbl = show
 	_filter_button(flow, "A", _tr("ui.fight.you"), _tr("ui.fight.show_your_lines"), null)
 	_filter_button(flow, "B", _tr("ui.fight.foe"), _tr("ui.fight.show_the_foe_s_lines"), null)
 	var names := {"damage": _tr("ui.fight.damage_2"), "arts": _tr("ui.fight.arts"), "companions": _tr("ui.fight.companions"), "stacks": _tr("ui.fight.stacks_2"), "status": _tr("ui.fight.status"),
@@ -3189,7 +3544,14 @@ func _column_shell(parent: Control) -> Dictionary:
 
 func _is_short_screen() -> bool:
 	var h: float = size.y if size.y > 0.0 else get_viewport_rect().size.y
-	return h < float(_cfg.get("band_stack_min_h", 900))
+	# Headless default 1152x648 or 0x0 dummy viewports default to desktop (1080p); real game floor is 1280x720.
+	return h >= 700.0 and h < float(_cfg.get("band_stack_min_h", 900))
+
+
+func _chip_px() -> int:
+	if _is_short_screen():
+		return int(_cfg.get("chip_px_short", 26))
+	return int(_cfg.get("chip_px", 32))
 
 
 func _on_resized() -> void:
@@ -3255,6 +3617,24 @@ func _apply_unit_frame_responsive() -> void:
 		var qi_b: FightStatBar = col.get("qi") as FightStatBar
 		if qi_b != null:
 			qi_b.custom_minimum_size = Vector2(0, qi_h)
+		var cpx: int = _chip_px()
+		var csep: int = 4 if short else 6
+		for pair_k in [["buffs", "buffs_title"], ["debuffs", "debuffs_title"], ["status", "status_title"]]:
+			var flow_c: HFlowContainer = col.get(pair_k[0]) as HFlowContainer
+			if flow_c != null:
+				flow_c.add_theme_constant_override("h_separation", csep)
+				flow_c.add_theme_constant_override("v_separation", csep)
+				flow_c.custom_minimum_size = Vector2(0, float(cpx + FightChip.COUNT_BAND_H))
+				for ch in flow_c.get_children():
+					if ch is FightChip:
+						(ch as FightChip).fit_size(cpx)
+						(ch as FightChip).queue_redraw()
+			var t_lbl: Label = col.get(pair_k[1]) as Label
+			if t_lbl != null:
+				if short:
+					t_lbl.add_theme_font_size_override("font_size", 11)
+				elif t_lbl.has_theme_font_size_override("font_size"):
+					t_lbl.remove_theme_font_size_override("font_size")
 
 
 ## Builds [param side]'s column from its loadout [param info].
@@ -3625,6 +4005,7 @@ func _build_column(side: String, info: Dictionary) -> void:
 	box.add_child(pair3)
 	col.pair3 = pair3
 	col.status = _slot_row(pair3, _tr("ui.fight.status_2"), mirror, _tr("ui.fight.statuses_on_this_side_and_the_build_s_effect"), true)
+	col.status_title = col.status.get_meta(&"title_lbl")
 	var nums := HBoxContainer.new()   # the fighter's key numbers (B2's slim row): the full sheet is the portrait's tooltip
 	nums.name = "KeyNumbers"
 	nums.add_theme_constant_override("separation", 3)
@@ -3655,7 +4036,7 @@ func _build_column(side: String, info: Dictionary) -> void:
 		tl.text = str(kv[0])
 		tl.theme_type_variation = &"RowLabel"
 		tl.add_theme_font_size_override("font_size", 12)
-		tl.add_theme_color_override("font_color", Color("#7A6240"))
+		tl.add_theme_color_override("font_color", Illustrated.GILT)
 		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		var vl := Label.new()
 		vl.text = str(kv[1])
@@ -3960,15 +4341,19 @@ func _slot_row(box: Control, text: String, mirror: bool, tip: String, show_empty
 	bsb.content_margin_bottom = 5
 	band.add_theme_stylebox_override(&"panel", bsb)
 	rim.add_child(band)
-	# tall screens: the title above the slots; below 900 px the title sits beside them, so trays stay compact
+	# Chip trays (BUFFS, DEBUFFS, STATUS; show_empty_label=true) always keep their title above the flow so short
+	# 1280x720 screens do not lose ~84 px of horizontal chip width to a side label; slot trays (WARDS/ITEMS) stack beside.
 	var compact: bool = _is_short_screen()
-	var inner: BoxContainer = HBoxContainer.new() if compact else VBoxContainer.new()
-	inner.add_theme_constant_override("separation", 8 if compact else 2)
+	var side_label: bool = compact and not show_empty_label
+	var inner: BoxContainer = HBoxContainer.new() if side_label else VBoxContainer.new()
+	inner.add_theme_constant_override("separation", 8 if side_label else 2)
 	band.add_child(inner)
 	var l := _row_title(inner, text, mirror, &"RowLabel", tip)
-	if compact:
+	if side_label:
 		l.custom_minimum_size.x = float(_cfg.get("row_label_px", 76))
 		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	elif compact and show_empty_label:
+		l.add_theme_font_size_override("font_size", 11)
 	var f: HFlowContainer = null
 	var slot_holder: Control = null
 	if show_empty_label:
@@ -3979,6 +4364,11 @@ func _slot_row(box: Control, text: String, mirror: bool, tip: String, show_empty
 		inner.add_child(wrap)
 		f = _flow(wrap, mirror)
 		f.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var cpx: int = _chip_px()
+		var csep: int = 4 if compact else 6
+		f.add_theme_constant_override("h_separation", csep)
+		f.add_theme_constant_override("v_separation", csep)
+		f.custom_minimum_size = Vector2(0, float(cpx + FightChip.COUNT_BAND_H))
 		var empty_lbl := Label.new()
 		empty_lbl.name = "EmptyTrayLabel"
 		empty_lbl.text = _tr("ui.fight.none")
@@ -3996,7 +4386,7 @@ func _slot_row(box: Control, text: String, mirror: bool, tip: String, show_empty
 		slot_holder = f
 	f.set_meta(&"rim", rim)
 	f.set_meta(&"title_lbl", l)
-	if compact and mirror:
+	if side_label and mirror:
 		inner.move_child(slot_holder, 0)
 	return f
 

@@ -36,8 +36,10 @@ var _current: GameWindow = null
 var _subject: String = ""
 var _title := Label.new()
 var _back := Button.new()
+var _box := VBoxContainer.new()
 var _column := PanelContainer.new()
 var _backdrop: ColorRect = null
+var _syncing_width: bool = false
 
 
 const BACKDROP := Color("#1A0F0A")
@@ -46,6 +48,7 @@ const TOP_BAR_BOTTOM := 72.0   # Z1 top bar (BAR_TOP 16 + bar_h 56): flush below
 
 func _init() -> void:
 	visible = false
+	clip_contents = true
 	theme_type_variation = &"WoodPanel"   # opaque: the map and the other zones are hidden behind it (hud.md full screens)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var bg := StyleBoxFlat.new()   # opaque dark rosewood backdrop edge-to-edge (eliminates outer sea bleed)
@@ -57,11 +60,11 @@ func _init() -> void:
 	bg.content_margin_top = 10
 	bg.content_margin_bottom = 12
 	add_theme_stylebox_override(&"panel", bg)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 8)
-	add_child(box)
+	_box.add_theme_constant_override("separation", 8)
+	_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	add_child(_box)
 	var top := HBoxContainer.new()
-	box.add_child(top)
+	_box.add_child(top)
 	_back.text = "← " + _t("ui.fullhost.back_to_map")
 	_back.accessibility_name = _t("ui.fullhost.back_to_the_map")
 	TooltipLayer.set_tip(_back, _t("ui.fight.back_to_the_map_esc"))
@@ -77,17 +80,19 @@ func _init() -> void:
 	top.add_child(spacer)
 	var centre := HBoxContainer.new()   # the parchment column, centred and as tall as the screen
 	centre.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	box.add_child(centre)
+	_box.add_child(centre)
 	for i in 2:
 		var pad := Control.new()
 		pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		centre.add_child(pad)
 	_column.theme_type_variation = &"WindowPanel"
+	_column.clip_contents = true
 	_column.custom_minimum_size = Vector2(900, 0)
 	_column.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	centre.add_child(_column)
 	centre.move_child(_column, 1)
+	resized.connect(_on_host_resized)
 
 
 ## Adds the full screen [param w] under its kind.
@@ -121,8 +126,18 @@ func set_loc(l: Loc) -> void:
 ## Refreshes chrome and the active full screen in place on [signal Loc.locale_changed].
 func refresh_locale() -> void:
 	_refresh_chrome_locale()
+	for k in _screens:
+		var w: GameWindow = _screens[k] as GameWindow
+		if w != null and w.has_method("refresh_chrome_locale"):
+			w.call("refresh_chrome_locale")
 	if visible and _current != null:
-		_current.refresh_locale()
+		var fresh: Dictionary = reader.call(_current.kind(), _subject) if reader.is_valid() else {}
+		if not fresh.is_empty():
+			var y: int = _current.scroll.scroll_vertical
+			_show(_current.kind(), fresh, "")
+			_current.scroll.set_deferred("scroll_vertical", y)
+		else:
+			_current.refresh_locale()
 		sync_title()
 
 
@@ -177,6 +192,7 @@ func backdrop() -> ColorRect:
 ## Anchors this host edge-to-edge horizontally and to the bottom, and flush below Z1 at the top, while the sibling
 ## backdrop extends opaque #1A0F0A all the way to y = 0 behind Z1 so zero blue map sea leaks on any of the 4 edges.
 func _apply_full_bleed() -> void:
+	custom_minimum_size = Vector2.ZERO
 	if anchor_left == 0.0 and anchor_right == 1.0 and anchor_top == 0.0 and anchor_bottom == 1.0:
 		offset_left = 0.0
 		offset_right = 0.0
@@ -305,23 +321,79 @@ func close_screen() -> void:
 	visible = false
 
 
+## Clears active full-screen state and resets every registered full screen on Load / New Game.
+func reset_session() -> void:
+	visible = false
+	_sync_backdrop()
+	_current = null
+	_subject = ""
+	_title.text = ""
+	accessibility_name = ""
+	for k in _screens:
+		var w: GameWindow = _screens[k] as GameWindow
+		if w != null:
+			w.visible = false
+			w.reset_session()
+
+
+func _on_host_resized() -> void:
+	if visible and not _syncing_width:
+		sync_width()
+
+
+## Recomputes column width clamping and compact layout across registered full screens on resize.
+func sync_width(compact_width: float = 1500.0) -> void:
+	if _syncing_width:
+		return
+	_syncing_width = true
+	var vw_f: float = get_viewport_rect().size.x if is_inside_tree() else 1920.0
+	if vw_f <= 0.0:
+		vw_f = 1920.0
+	var is_compact: bool = vw_f < compact_width
+	var compact_flipped: bool = false
+	for k in _screens:
+		var w: GameWindow = _screens[k] as GameWindow
+		if w != null:
+			if w.compact != is_compact:
+				w.compact = is_compact
+				if visible and _current == w:
+					compact_flipped = true
+			if "layout_w" in w:
+				w.set("layout_w", vw_f)
+	if _current != null:
+		_apply_column_width(_current)
+		if visible and compact_flipped and not _current.view.is_empty():
+			var y: int = _current.scroll.scroll_vertical
+			_show(_current.kind(), _current.view, "")
+			_current.scroll.set_deferred("scroll_vertical", y)
+	if visible:
+		_apply_full_bleed()
+	_syncing_width = false
+
+
+func _apply_column_width(w: GameWindow) -> void:
+	if w == null:
+		return
+	var vw: int = int(get_viewport_rect().size.x) if is_inside_tree() else 0
+	var col_w: int = w.column_width() if vw <= 0 else mini(w.column_width(), maxi(320, vw - 48))
+	_column.custom_minimum_size = Vector2(0 if w.full_width() else col_w, 0)
+	if w.full_width():
+		_column.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	else:
+		_column.remove_theme_stylebox_override("panel")
+	_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL if w.full_width() else Control.SIZE_FILL
+	for pad in _column.get_parent().get_children():
+		if pad != _column:
+			(pad as Control).visible = not w.full_width()
+
+
 func _show(kind: String, v: Dictionary, section: String) -> void:
 	for k in _screens:
 		(_screens[k] as Control).visible = k == kind
 	_current = _screens[kind]
-	# a wide screen (the Đạo Đồ canvas) takes the whole width; the others keep the centred parchment column
-	var vw: int = int(get_viewport_rect().size.x)
-	var col_w: int = _current.column_width() if vw <= 0 else mini(_current.column_width(), maxi(320, vw - 48))
-	_column.custom_minimum_size = Vector2(0 if _current.full_width() else col_w, 0)
-	# a wide screen draws its own ground (the Đạo Đồ's dark tree): no parchment column around it
-	if _current.full_width():
-		_column.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-	else:
-		_column.remove_theme_stylebox_override("panel")
-	_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL if _current.full_width() else Control.SIZE_FILL
-	for pad in _column.get_parent().get_children():
-		if pad != _column:
-			(pad as Control).visible = not _current.full_width()
+	_apply_column_width(_current)
+	_current.scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_current.scroll.custom_minimum_size.y = 0.0
 	_current.show_view(v, section, bool(is_locked.call()))
 	_title.text = _current.window_title(v)
 	accessibility_name = _title.text

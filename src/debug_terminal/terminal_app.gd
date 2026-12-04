@@ -1210,9 +1210,14 @@ func _db(args: Array) -> void:
 				io.out("  %-6s %-12s %s" % [it.id, it.get("owner_id", ""), s.items.describe(it)])
 			io.out("(%d shown of %d; filter by name, kind, owner id, 'lost', 'legendary')" % [mini(rows2.size(), 60), rows2.size()])
 		"events":
-			var rows3: Array = s.db.all("events") if filter == "" else s.db.find("events", func(e): return WorldDB.fold(str(e.text)).contains(WorldDB.fold(filter)) or str(e.type) == filter or Array(e.people + e.places + e.items).has(filter))
+			var rows3: Array = s.db.all("events") if filter == "" else s.db.find("events", func(e):
+				var etype: String = str(e.get("type", e.get("kind", "")))
+				var etext: String = str(e.get("text", ""))
+				var refs: Array = Array(e.get("people", [])) + Array(e.get("places", [])) + Array(e.get("items", []))
+				return WorldDB.fold(etext).contains(WorldDB.fold(filter)) or etype == filter or refs.has(filter))
 			for e in rows3.slice(-60):
-				io.out("  %-6s năm %3d %-18s %s" % [e.id, int(e.year), e.type, e.text])
+				var etype: String = str(e.get("type", e.get("kind", "")))
+				io.out("  %-6s năm %3d %-18s %s" % [str(e.get("id", "")), int(e.get("year", 0)), etype, str(e.get("text", ""))])
 			io.out("(%d matching)" % rows3.size())
 		"show":
 			io.out_lines(TerminalViews.show(s, _arg(args, 1, "")))
@@ -1290,9 +1295,10 @@ func _pick_talisman() -> String:
 	var s: GameSession = session
 	var rows: Array = []
 	for t in s.talismans.config().talismans:
-		var ck: Dictionary = s.talismans.check(s.player, t.id)
+		var tid: String = str(t.get("id", ""))
+		var ck: Dictionary = s.talismans.check(s.player, tid)
 		var state: String = io.paint("ready", "32") if ck.ok else io.paint(str(ck.reason), "2")
-		rows.append({"label": "%-14s %3.0f%% · ink %d LT · %d per batch · %s · %s" % [t.name, s.talismans.success_chance(s.player, s.sheet(), t.id).total, s.talismans.ink(t.id), int(t.yield), t.desc, state], "value": t.id})
+		rows.append({"label": "%-14s %3.0f%% · ink %d LT · %d per batch · %s · %s" % [str(t.get("name", tid)), s.talismans.success_chance(s.player, s.sheet(), tid).total, s.talismans.ink(tid), int(t.get("yield_base", t.get("yield", 1))), str(t.get("desc", "")), state], "value": tid})
 	return _pick("Draw which talisman? (one season)", rows)
 
 

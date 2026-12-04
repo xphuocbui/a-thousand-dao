@@ -86,7 +86,7 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 ## before the base class frees the header's children.
 func _detach_keepers() -> void:
 	for c in [_search, _count]:
-		if c.get_parent() != null:
+		if c != null and is_instance_valid(c) and c.get_parent() != null:
 			c.get_parent().remove_child(c)
 
 
@@ -107,21 +107,39 @@ func _pick(verb: String, args: Array) -> void:
 
 
 func first_focus() -> Control:
-	return _search
+	if _search.is_inside_tree() and _search.visible:
+		return _search
+	return super.first_focus()
+
+
+func reset_session() -> void:
+	_expanded = ""
+	_chooser = ""
+	_armed = {}
+	_elements.clear()
+	_rows.clear()
+	_detach_keepers()
+	if is_instance_valid(_search):
+		_search.text = ""
+	super.reset_session()
 
 
 func _rebuild() -> void:
 	var y: int = scroll.scroll_vertical
-	var keep: String = _search.text
+	var keep: String = _search.text if is_instance_valid(_search) else ""
 	_detach_keepers()
 	super.show_view(view, "", locked)
-	_search.text = keep
+	if is_instance_valid(_search):
+		_search.text = keep
 	scroll.set_deferred("scroll_vertical", y)
 
 
 func _build() -> void:
 	var v: Dictionary = view
 	_rows.clear()
+	if bool(v.get("gone", false)):
+		line(_t("ui.char.this_window_s_subject_is_gone"))
+		return
 	add_theme_constant_override("separation", 3 if compact else 6)
 	header.add_theme_constant_override("separation", 3 if compact else 6)
 	var gear: Dictionary = v.get("gear", {})

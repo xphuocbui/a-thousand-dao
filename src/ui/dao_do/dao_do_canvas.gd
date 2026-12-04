@@ -163,6 +163,12 @@ func _init() -> void:
 	accessibility_name = _t("ui.dao_do.the_ao_o_hover_a_mark_for_its_stats_search_f")
 
 
+## Refreshes canvas accessibility chrome and redraws for the active [Loc].
+func refresh_locale() -> void:
+	accessibility_name = _t("ui.dao_do.the_ao_o_hover_a_mark_for_its_stats_search_f")
+	queue_redraw()
+
+
 func _ready() -> void:
 	set_process(_needs_process())   # only search/mastery pulses animate (Godot enables _process at ready)
 

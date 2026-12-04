@@ -95,6 +95,7 @@ var _active_tab: String = TAB_DAO_DO
 var _side_view_data: Dictionary = {}
 var _ways_view_data: Dictionary = {}
 var _set_up: bool = false
+var _canvas_initialized: bool = false
 var _names: Dictionary = {}    # node id -> folded name + stat words, for search
 var _migration_notice_shown: bool = false
 
@@ -328,6 +329,10 @@ func switch_tab(target_tab: String, force: bool = false) -> bool:
 		_refresh_side_trees()
 	elif _active_tab == TAB_THE_WAY:
 		_refresh_ways()
+	elif _active_tab == TAB_DAO_DO and not _canvas_initialized:
+		_ensure_main_canvas_setup()
+		_refresh_state()
+		_canvas.centre_on_set(Array(view.get("open", [])), float(cfg.get("open_scale", 18.0)))
 	_build_bar()
 	tab_changed.emit(_active_tab)
 	var f: Control = first_focus()
@@ -365,6 +370,8 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	locked = is_locked or bool(v.get("event_waiting", false))
 	if not _set_up:
 		_set_up_layout()
+	_canvas.loc = _loc()
+	_minimap.loc = _loc()
 	_side_tree_view.loc = _loc()
 	_way_graph_view.loc = _loc()
 	if section == TAB_SIDE_TREES:
@@ -383,6 +390,8 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	_prune_mastery_plan()
 	_refresh_side_trees()
 	_refresh_ways()
+	if _active_tab == TAB_DAO_DO:
+		_ensure_main_canvas_setup()
 	_refresh_state()
 	_sync_tab_visibility()
 	_update_minimap_size()
@@ -416,6 +425,7 @@ func _set_up_layout() -> void:
 	add_child(holder)
 	move_child(holder, body_area().get_index())
 	_holder = holder
+	_canvas.loc = _loc()
 	_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_canvas.colours = cfg.get("colours", {})
 	_canvas.families = cfg.get("families", {})
@@ -454,6 +464,7 @@ func _set_up_layout() -> void:
 
 	# the minimap in the bottom-right corner (weak-point review 2026-11-24 #11); scales down on compact 1280x720
 	_minimap.name = "Minimap"
+	_minimap.loc = _loc()
 	_minimap.canvas = _canvas
 	_minimap.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_update_minimap_size()
@@ -481,9 +492,6 @@ func _set_up_layout() -> void:
 	_mastery_popover.add_child(_mastery_scroll)
 	holder.add_child(_mastery_popover)
 
-	if tree != null:
-		_canvas.setup(tree)
-		_canvas.load_icons(str(cfg.get("icons", "res://assets/icons/dao_do/game/icons.json")))
 	_canvas.hovered.connect(_on_hover)
 	_canvas.selected.connect(_on_click)
 	_canvas.mastery_hovered.connect(_on_mastery_hover)
@@ -512,6 +520,61 @@ func _set_up_layout() -> void:
 	_search.text_changed.connect(_on_search)
 	_search.text_submitted.connect(_on_search_enter)
 	set_process(true)
+
+
+## Refreshes Đạo Đồ chrome, canvas/minimap tooltips, and active tab views on [signal Loc.locale_changed].
+func refresh_locale() -> void:
+	_canvas.loc = _loc()
+	_minimap.loc = _loc()
+	_side_tree_view.loc = _loc()
+	_way_graph_view.loc = _loc()
+	_canvas.refresh_locale()
+	_minimap.refresh_locale()
+	if _set_up:
+		_search.placeholder_text = _t("ui.dao_do.search_ctrl_f")
+		_search.accessibility_name = _t("ui.dao_do.search_the_ao_o")
+		TooltipLayer.set_tip(_search, _t("ui.dao_do.search_marks_by_name_stat_or_capability_ctrl"))
+		_build_bar()
+		if not view.is_empty():
+			_refresh_side_trees()
+			_refresh_ways()
+			_refresh_state()
+			if is_mastery_popover_open():
+				_refresh_open_mastery_popover()
+
+
+func _detach_keepers() -> void:
+	for keep in [_search, _count, _counters, _mastery_badge, _apply, _reset]:
+		if keep != null and is_instance_valid(keep) and keep.get_parent() != null:
+			keep.get_parent().remove_child(keep)
+
+
+## Clears per-session Đạo Đồ state (including one-shot migration notice flag) on Load / New Game.
+func reset_session() -> void:
+	_migration_notice_shown = false
+	_plan.clear()
+	_mastery_plan.clear()
+	_mastery_open_cid = -1
+	_hover_mastery_cid = -1
+	_sel = -1
+	_card_id = -2
+	_matches.clear()
+	_match_at = -1
+	_armed = ""
+	_active_tab = TAB_DAO_DO
+	_side_view_data.clear()
+	_ways_view_data.clear()
+	_names.clear()
+	_mastery_mode = false
+	_detach_keepers()
+	if _set_up:
+		_hide_card()
+		close_mastery_popover()
+	if is_instance_valid(_search):
+		_search.text = ""
+	if is_instance_valid(_count):
+		_count.text = ""
+	super.reset_session()
 
 
 static func _ensure_gamepad_tooltip_binding() -> void:
@@ -669,9 +732,7 @@ func points_tooltip_content(_at: Vector2 = Vector2.INF) -> Dictionary:
 
 
 func _build_bar() -> void:
-	for keep in [_search, _count, _counters, _mastery_badge, _apply, _reset]:   # kept across rebuilds: out of the old rows first
-		if keep.get_parent() != null:
-			keep.get_parent().remove_child(keep)
+	_detach_keepers()
 	for c in header.get_children():
 		header.remove_child(c)
 		c.queue_free()
@@ -1230,7 +1291,18 @@ func _plan_route(id: int) -> void:
 	_show_card(id, _canvas.screen_pos_of(id))
 
 
+func _ensure_main_canvas_setup() -> void:
+	if _canvas_initialized:
+		return
+	_canvas_initialized = true
+	if tree != null:
+		_canvas.setup(tree)
+		_canvas.load_icons(str(cfg.get("icons", "res://assets/icons/dao_do/game/icons.json")))
+
+
 func _refresh_state() -> void:
+	if not _canvas_initialized:
+		return
 	_canvas.set_state(Array(view.get("open", [])), Array(view.get("frontier", [])), _plan)
 	var unlocked: Array = _effective_unlocked_mastery_clusters()
 	var committed: Dictionary = Dictionary(view.get("masteries", {}))

@@ -1695,7 +1695,7 @@ msgid "ui.barter.bound"
 msgstr "Bound"
 
 msgid "ui.barter.breakdown"
-msgstr "Breakdown"
+msgstr "Chi tiết"
 
 msgid "ui.barter.breaks_unbound_natal_treasure_bond_permanent"
 msgstr "[!] Breaks unbound Natal Treasure bond permanently (accumulated Natal bonus lost)."
@@ -6517,7 +6517,7 @@ msgid "ui.map.generating_the_world"
 msgstr "Generating the world…"
 
 msgid "ui.map.goods"
-msgstr "Goods:"
+msgstr "Hàng hóa:"
 
 msgid "ui.map.half_buried_beneath_gnarled_pines_stands_a_c"
 msgstr "Half-buried beneath gnarled pines stands a cracked jade stele, its weathered glyphs still humming with old sword-intent.\n\nA thin mist pools around the plinth. Nearby, a forgotten trận pháp stone flickers faintly — enough to reward a careful hand, or wound a reckless one."
@@ -6691,7 +6691,7 @@ msgid "ui.map.opt_in_default_off_owned"
 msgstr "Opt-in · Default OFF · Owned ×{p0}"
 
 msgid "ui.map.ore"
-msgstr "Ore"
+msgstr "Khoáng thạch"
 
 msgid "ui.map.outcome"
 msgstr "Kết quả"
@@ -6826,7 +6826,7 @@ msgid "ui.map.spar_non_lethal_foreseen_fight"
 msgstr "Spar (non-lethal foreseen fight)"
 
 msgid "ui.map.specialties"
-msgstr "Specialties"
+msgstr "Đặc sản"
 
 msgid "ui.map.spirit_field_herbs_ready_to_harvest"
 msgstr "Spirit Field herbs ready to harvest"
@@ -7363,7 +7363,7 @@ msgid "ui.market.qty_1_split"
 msgstr "qty=1 split"
 
 msgid "ui.market.raw_pool"
-msgstr "Raw Pool"
+msgstr "Kho nguyên liệu"
 
 msgid "ui.market.regional_auction_calendar_next_4_seasons"
 msgstr "Regional Đấu giá Calendar (Next 4 Seasons)"
@@ -7504,7 +7504,7 @@ msgid "ui.market.unit"
 msgstr "Unit"
 
 msgid "ui.market.unit_price"
-msgstr "Unit Giá"
+msgstr "Đơn giá"
 
 msgid "ui.market.van_bao_lau_appraised_showcase_1_80_appraisa"
 msgstr "Vạn Bảo Lâu — Appraised Showcase (1.80× Appraisal)"
@@ -8275,7 +8275,7 @@ msgid "ui.province.empty_slot"
 msgstr "empty slot"
 
 msgid "ui.province.from_the_wilds"
-msgstr "{p0} from the wilds"
+msgstr "{p0} từ hoang dã"
 
 msgid "ui.province.fund"
 msgstr "Fund"
@@ -8299,7 +8299,7 @@ msgid "ui.province.linh_thach"
 msgstr "{p0} linh thạch"
 
 msgid "ui.province.main_good"
-msgstr "Main good"
+msgstr "Sản vật chính"
 
 msgid "ui.province.market_access"
 msgstr "Phường thị access"
@@ -8347,10 +8347,10 @@ msgid "ui.province.population"
 msgstr "Population"
 
 msgid "ui.province.production_a_season"
-msgstr "Production a mùa"
+msgstr "Sản lượng mỗi mùa"
 
 msgid "ui.province.rarity"
-msgstr "rarity {p0}–{p1}"
+msgstr "phẩm {p0}–{p1}"
 
 msgid "ui.province.repair_level_d"
 msgstr "repair level {p0}"
@@ -11235,3 +11235,2417 @@ msgstr "Nhập ↓"
 
 msgid "ui.economy.markets.balanced"
 msgstr "Cân bằng ←→"
+
+msgid "ui.economy.dossier.avg_index"
+msgstr "Chỉ số TB {mult}"
+
+msgid "ui.economy.dossier.base_val_weight"
+msgstr "Giá gốc: {val} LT · Trọng lượng: {weight}"
+
+msgid "ui.economy.dossier.element_badge"
+msgstr "Ngũ hành: {el}"
+
+msgid "ui.economy.dossier.lt_per_season"
+msgstr "{v} LT / mùa"
+
+msgid "ui.economy.dossier.market_row_a11y"
+msgstr "Thị trường {region}, chỉ số giá {mult}, đơn giá {unit} LT, tồn kho {stock} LT"
+
+msgid "ui.economy.dossier.market_row_tip_summary"
+msgstr "Nhấn để xem thị trường khu vực {region}."
+
+msgid "ui.economy.dossier.no_markets"
+msgstr "Chưa có thị trường khu vực nào ghi nhận thương phẩm này."
+
+msgid "ui.economy.dossier.no_provinces"
+msgstr "Chưa ghi nhận châu sản xuất trong mùa này."
+
+msgid "ui.economy.dossier.no_spread"
+msgstr "Không có chênh lệch giá giữa các thị trường"
+
+msgid "ui.economy.dossier.pool_supply_line"
+msgstr "Tồn kho: {stock} LT · Nguồn cung mỗi mùa: {supply} LT"
+
+msgid "ui.economy.dossier.producing_regions"
+msgstr "{n} khu vực sản xuất"
+
+msgid "ui.economy.dossier.prov_a11y"
+msgstr "{name}, sản lượng mùa {val} LT. Mở thông tin châu."
+
+msgid "ui.economy.dossier.prov_tip_summary"
+msgstr "Nhấn để mở chi tiết châu {name}."
+
+msgid "ui.economy.dossier.province_fallback"
+msgstr "Châu #{id}"
+
+msgid "ui.economy.dossier.scarcity_line"
+msgstr "Hệ số khan hiếm địa phương: {mult}"
+
+msgid "ui.economy.dossier.scarcity_stock"
+msgstr "Khan hiếm {scarcity} · Tồn {stock} LT"
+
+msgid "ui.economy.dossier.specialty_regions"
+msgstr "Khu vực đặc sản: {regions}"
+
+msgid "ui.economy.dossier.spread_pct"
+msgstr "+{pct}% chênh lệch"
+
+msgid "ui.economy.dossier.spread_range"
+msgstr "{lo_reg} ({lo_mult}) → {hi_reg} ({hi_mult})"
+
+msgid "ui.economy.dossier.your_market_suffix"
+msgstr " (Thị trường hiện tại)"
+
+msgid "ui.economy.filter.a11y"
+msgstr "Lọc thương phẩm: {label}"
+
+msgid "ui.economy.filter.specialties_a11y"
+msgstr "Bật/tắt chỉ hiện đặc sản khu vực"
+
+msgid "ui.economy.filter.specialties_tip_summary"
+msgstr "Chỉ hiển thị các thương phẩm có nguồn cung đặc sản khu vực."
+
+msgid "ui.economy.filter.tip_summary"
+msgstr "Lọc sổ thương phẩm theo nhóm {label}."
+
+msgid "ui.economy.kind.beast"
+msgstr "Yêu vật"
+
+msgid "ui.economy.kind.herb"
+msgstr "Linh thảo"
+
+msgid "ui.economy.kind.ore"
+msgstr "Khoáng thạch"
+
+msgid "ui.economy.kind.special"
+msgstr "Kỳ vật"
+
+msgid "ui.economy.link_idle_turn0"
+msgstr "Chờ mùa đầu tiên"
+
+msgid "ui.economy.lt_val"
+msgstr "{v} LT"
+
+msgid "ui.economy.major_regions_total"
+msgstr "{major} khu vực chính ({total} tổng)"
+
+msgid "ui.economy.markets.access_badge"
+msgstr "Tiếp cận {pct}"
+
+msgid "ui.economy.markets.class_price_a11y"
+msgstr "{cls}, chỉ số giá {mult}"
+
+msgid "ui.economy.markets.class_price_summary"
+msgstr "Chỉ số giá thị trường khu vực cho {cls}."
+
+msgid "ui.economy.markets.empty"
+msgstr "Hiện chưa có thị trường khu vực nào hoạt động."
+
+msgid "ui.economy.markets.good_chip_a11y"
+msgstr "Xem {name} trong sổ thương phẩm"
+
+msgid "ui.economy.markets.good_chip_tip_summary"
+msgstr "Nhấn để mở {name} trong sổ thương phẩm."
+
+msgid "ui.economy.markets.holder"
+msgstr "Chủ quản thị trường: {name}"
+
+msgid "ui.economy.markets.index_badge"
+msgstr "Chỉ số {pct}"
+
+msgid "ui.economy.markets.link_a11y"
+msgstr "Tuyến giao thương với {region}, {state}. Xem {region}."
+
+msgid "ui.economy.markets.link_flow"
+msgstr "{dir} · {flow} LT"
+
+msgid "ui.economy.markets.link_tip_summary"
+msgstr "Nhấn để chuyển tới thị trường khu vực {region}."
+
+msgid "ui.economy.markets.output_badge"
+msgstr "Sản lượng {v} LT"
+
+msgid "ui.economy.markets.provinces_badge"
+msgstr "{n} châu"
+
+msgid "ui.economy.rarity_fallback"
+msgstr "Phẩm {r}"
+
+msgid "ui.economy.rarity_named"
+msgstr "{word} (Phẩm {r})"
+
+msgid "ui.economy.row.a11y"
+msgstr "{name}, {kind}, sản lượng toàn cõi {out} LT, giá địa phương {mult}"
+
+msgid "ui.economy.row.stock_short"
+msgstr "Tồn {v}"
+
+msgid "ui.economy.search_a11y"
+msgstr "Tìm kiếm thương phẩm"
+
+msgid "ui.economy.search_tip_summary"
+msgstr "Lọc thương phẩm theo tên, mã hoặc ngũ hành."
+
+msgid "ui.economy.search_tip_title"
+msgstr "Tìm Thương Phẩm"
+
+msgid "ui.economy.sort.a11y"
+msgstr "Sắp xếp thương phẩm"
+
+msgid "ui.economy.sort.tip_summary"
+msgstr "Thay đổi thứ tự sắp xếp thương phẩm trong sổ."
+
+msgid "ui.economy.sort.tip_title"
+msgstr "Thứ Tự Sắp Xếp"
+
+msgid "ui.economy.summary.markets_tip_fact"
+msgstr "{markets} thị trường · {links} tuyến giao thương"
+
+msgid "ui.economy.summary.markets_tip_summary"
+msgstr "Thị trường khu vực tổng hợp nguồn cung, giá cả và tuyến giao thương giữa các châu liền kề."
+
+msgid "ui.economy.summary.markets_tip_title"
+msgstr "Thị Trường Khu Vực & Tuyến Giao Thương"
+
+msgid "ui.economy.summary.specialties_tip_fact"
+msgstr "{n} đặc sản khu vực"
+
+msgid "ui.economy.summary.specialties_tip_summary"
+msgstr "Thương phẩm có nguồn cung toàn cõi tập trung ở một số ít khu vực sản xuất chính."
+
+msgid "ui.economy.summary.specialties_tip_title"
+msgstr "Đặc Sản Khu Vực"
+
+msgid "ui.economy.summary.world_output_tip_summary"
+msgstr "Tổng sản lượng nguyên liệu giao thương mỗi mùa trên toàn bộ các châu đại lục."
+
+msgid "ui.economy.summary.world_output_tip_title"
+msgstr "Sản Lượng Toàn Cõi Mỗi Mùa"
+
+msgid "ui.economy.summary.world_stock_line"
+msgstr "Tổng tồn kho toàn cõi: {v} LT"
+
+msgid "ui.economy.summary.your_market_tip_summary"
+msgstr "Thị trường khu vực tại vị trí hiện tại của bạn ({idx})."
+
+msgid "ui.economy.summary.your_market_tip_title"
+msgstr "Thị Trường Hiện Tại"
+
+msgid "ui.economy.tab.goods_tip"
+msgstr "Tra cứu toàn bộ thương phẩm nguyên liệu, sản lượng toàn cõi, giá địa phương và châu sản xuất chính."
+
+msgid "ui.economy.tab.markets_tip"
+msgstr "Xem các thị trường khu vực, chỉ số giá theo nhóm, đặc sản và tuyến giao thương."
+
+msgid "ui.economy.title_year"
+msgstr "{title} · {tab} · Năm {year}"
+
+msgid "ui.economy.tooltip.cheapest_priciest"
+msgstr "Rẻ nhất: {lo_reg} ({lo_mult}) · Đắt nhất: {hi_reg} ({hi_mult})"
+
+msgid "ui.economy.tooltip.local_price"
+msgstr "Giá địa phương: {mult} ({price} LT · khan hiếm {scarcity})"
+
+msgid "ui.economy.tooltip.specialty_regions"
+msgstr "Khu vực đặc sản: {regions}"
+
+msgid "ui.economy.tooltip.stock"
+msgstr "Tồn toàn cõi: {world} LT · Tồn địa phương: {local} LT"
+
+msgid "ui.economy.tooltip.world_output"
+msgstr "Sản lượng toàn cõi: {v} LT / mùa ({regions})"
+
+msgid "ui.map.legend_goods_beast_summary"
+msgstr "Các châu có sản vật chủ lực là vật liệu yêu thú (yêu đan, da, xương, gân)."
+
+msgid "ui.map.legend_goods_herb_summary"
+msgstr "Các châu có sản vật chủ lực là linh thảo phục vụ luyện đan."
+
+msgid "ui.map.legend_goods_ore_summary"
+msgstr "Các châu có sản vật chủ lực là khoáng thạch và kim loại linh tính phục vụ luyện bảo."
+
+msgid "ui.map.legend_goods_special_summary"
+msgstr "Các châu có sản vật chủ lực là kỳ vật quý hiếm và đặc sản vùng miền."
+
+msgid "ui.map.legend_goods_tint_note"
+msgstr "Màu châu đậm là vùng cư dân tập trung; dấu ✦ đánh dấu đặc sản khu vực."
+
+msgid "ui.map_view.click_open_province"
+msgstr "Nhấn để mở chi tiết kinh tế của châu."
+
+msgid "ui.map_view.goods_seasonal_output"
+msgstr "Sản lượng mỗi mùa: {v} LT"
+
+msgid "ui.province.also_known_for_label"
+msgstr "Còn nổi tiếng về:"
+
+msgid "ui.province.good_class_line"
+msgstr "Nhóm hàng: {p0}"
+
+msgid "ui.province.good_element"
+msgstr "Ngũ hành: {p0}"
+
+msgid "ui.province.good_inspect_world_tip"
+msgstr "Nhấn để xem giá toàn cõi & châu sản xuất"
+
+msgid "ui.province.good_main_output"
+msgstr "Sản lượng: {p0} LT / mùa"
+
+msgid "ui.province.good_main_output_units"
+msgstr "Sản lượng: {p0} LT / mùa (≈ {p1} đơn vị)"
+
+msgid "ui.province.good_output_season"
+msgstr "{p0} LT / mùa"
+
+msgid "ui.province.good_output_season_units"
+msgstr "{p0} LT / mùa (≈ {p1} đơn vị)"
+
+msgid "ui.province.good_own_and_wilds"
+msgstr "Nội địa: {p0} LT · Từ hoang dã: {p1} LT"
+
+msgid "ui.province.good_own_output_season"
+msgstr "Sản lượng nội địa: {p0} LT / mùa"
+
+msgid "ui.province.good_rarity"
+msgstr "Phẩm cấp {p0}"
+
+msgid "ui.province.good_regional_specialty"
+msgstr "✦ Đặc sản khu vực"
+
+msgid "ui.province.good_regional_specialty_desc"
+msgstr "✦ Đặc sản khu vực — nguồn cung địa lý quý hiếm"
+
+msgid "ui.province.good_unit_value"
+msgstr "Đơn giá gốc: {p0} linh thạch"
+
+msgid "ui.province.specialty_pill"
+msgstr "✦ Đặc sản"
+
+msgid "ui.province.world_economy_tip"
+msgstr "Xem giá thương phẩm toàn cõi, thị trường khu vực và các châu sản xuất chính."
+
+msgid "ui.dyn.ore"
+msgstr "Khoáng thạch"
+
+msgid "ui.dyn.beast_parts"
+msgstr "Vật liệu yêu thú"
+
+msgid "ui.dyn.specialties"
+msgstr "Đặc sản"
+# BUG-0030: Localized UI strings and enum tokens
+
+msgid "ui.achievements.elig.blocked"
+msgstr "Bị khóa"
+
+msgid "ui.achievements.elig.blocked_unavailable"
+msgstr "Bị khóa (không khả dụng)"
+
+msgid "ui.achievements.elig.eligible"
+msgstr "Đủ điều kiện"
+
+msgid "ui.achievements.elig.off"
+msgstr "TẮT"
+
+msgid "ui.achievements.elig.on"
+msgstr "BẬT"
+
+msgid "ui.achievements.elig_fact"
+msgstr "Thường {normal} · Nhất Mệnh {one_life} · Độ Kiếp {trib}"
+
+msgid "ui.achievements.elig_line.normal"
+msgstr "Nhánh Thường: {status}"
+
+msgid "ui.achievements.elig_line.one_life"
+msgstr "Nhánh Nhất Mệnh: {status}"
+
+msgid "ui.achievements.elig_line.tribulation"
+msgstr "Thành tựu Độ Kiếp: {status}"
+
+msgid "ui.achievements.root_tier.completed"
+msgstr "Đã hoàn thành"
+
+msgid "ui.achievements.root_tier.remaining"
+msgstr "Chưa hoàn thành"
+
+msgid "ui.achievements.root_tier.summary"
+msgstr "Đạt Hóa Thần với Linh Căn Cấp {n}."
+
+msgid "ui.achievements.root_tier.title"
+msgstr "Bậc Linh Căn {n} Hệ"
+
+msgid "ui.achievements.tip.no_normal"
+msgstr "Kiếp hiện tại không thể đạt thành tựu nhánh Thường."
+
+msgid "ui.achievements.tip.no_one_life"
+msgstr "Yêu cầu chế độ Nhất Mệnh và không can thiệp gỡ lỗi."
+
+msgid "ui.achievements.tip.no_tribulation"
+msgstr "Bị khóa trong kiếp này do kịch bản, gỡ lỗi hoặc bộ luật."
+
+msgid "ui.char.archetype.dan_su"
+msgstr "Đan Sư"
+
+msgid "ui.char.archetype.kiem_tu"
+msgstr "Kiếm Tu"
+
+msgid "ui.char.archetype.linh_thuc_su"
+msgstr "Linh Thực Sư"
+
+msgid "ui.char.archetype.phap_tu"
+msgstr "Pháp Tu"
+
+msgid "ui.char.archetype.tan_tu"
+msgstr "Tán Tu"
+
+msgid "ui.char.archetype.the_tu"
+msgstr "Thể Tu"
+
+msgid "ui.char.archetype.tran_su"
+msgstr "Trận Sư"
+
+msgid "ui.char.breakthrough.clamped"
+msgstr "Giới hạn ngưỡng"
+
+msgid "ui.char.breakthrough.clamped_range"
+msgstr "Giới hạn ngưỡng ({lo}%–{hi}%)"
+
+msgid "ui.char.combat_group.defence"
+msgstr "Phòng Ngự"
+
+msgid "ui.char.combat_group.offence"
+msgstr "Công Kích"
+
+msgid "ui.char.combat_group.resistances"
+msgstr "Kháng Tính"
+
+msgid "ui.char.combat_group.sustain"
+msgstr "Bền Bỉ"
+
+msgid "ui.char.combat_hint.block"
+msgstr "Xác suất đỡ hoặc hóa giải đòn đánh."
+
+msgid "ui.char.combat_hint.body_shield"
+msgstr "Lớp tôi luyện nhục thân giảm sát thương nhận vào."
+
+msgid "ui.char.combat_hint.crit"
+msgstr "Xác suất gây sát thương bạo kích."
+
+msgid "ui.char.combat_hint.crit_mult"
+msgstr "Hệ số sát thương khi bạo kích."
+
+msgid "ui.char.combat_hint.evade"
+msgstr "Xác suất né tránh đòn tấn công."
+
+msgid "ui.char.combat_hint.hregen"
+msgstr "Sinh lực hồi phục sau mỗi nhịp giao đấu."
+
+msgid "ui.char.combat_hint.resistance_default"
+msgstr "Giảm sát thương thuộc tính này nhận vào."
+
+msgid "ui.char.combat_hint.soul_res"
+msgstr "Kháng chịu trước công kích thần hồn."
+
+msgid "ui.char.combat_hint.ward_layer"
+msgstr "Ngưỡng hộ tráo bổ sung mỗi trận."
+
+msgid "ui.char.combat_hint.ward_pts"
+msgstr "Sát thương hộ tráo hấp thụ trước khi hao tổn sinh lực."
+
+msgid "ui.char.craft.dan_dao"
+msgstr "Đan Đạo"
+
+msgid "ui.char.craft.khi_dao"
+msgstr "Khí Đạo"
+
+msgid "ui.char.craft.linh_thuc"
+msgstr "Linh Thực"
+
+msgid "ui.char.craft.phu_dao"
+msgstr "Phù Đạo"
+
+msgid "ui.char.craft.tran_dao"
+msgstr "Trận Đạo"
+
+msgid "ui.char.craft_lv_ratio"
+msgstr "Cấp {lv}/{max}"
+
+msgid "ui.char.craft_max"
+msgstr "TỐI ĐA"
+
+msgid "ui.char.craft_xp"
+msgstr "{xp}/{next} KN"
+
+msgid "ui.char.guard.blind_auto_arm_helper"
+msgstr "Chỉ áp dụng cho trận Mù Tin; trận Tiên Liệu và Phục Kích luôn khởi đầu AN TOÀN ở bước Chuẩn Bị Giao Đấu."
+
+msgid "ui.char.guard.comb_and"
+msgstr " VÀ "
+
+msgid "ui.char.guard.comb_or"
+msgstr " HOẶC "
+
+msgid "ui.char.guard.none"
+msgstr "Không (Mặc định an toàn)"
+
+msgid "ui.char.guard.preset.desperate"
+msgstr "Tuyệt Cảnh — Sinh Lực Bản Thân <= 30%"
+
+msgid "ui.char.guard.preset.emergency"
+msgstr "Khẩn Cấp — Sinh Lực Bản Thân <= 50%"
+
+msgid "ui.char.guard.preset.finisher"
+msgstr "Kết Liễu — Sinh Lực Địch <= 35%"
+
+msgid "ui.char.guard.preset.low_power"
+msgstr "Cạn Linh Lực — Linh Lực Bản Thân <= 50%"
+
+msgid "ui.char.guard.preset.opener"
+msgstr "Khai Cuộc — Thời Gian Giao Đấu >= 0 giây"
+
+msgid "ui.char.guard.preset.ward"
+msgstr "Hộ Thân — Sinh Lực Bản Thân <= 60%"
+
+msgid "ui.char.guard.read.fight_time"
+msgstr "Thời gian trận (s)"
+
+msgid "ui.char.guard.read.foe_hp_share"
+msgstr "Sinh lực địch %"
+
+msgid "ui.char.guard.read.own_cleansable"
+msgstr "Bất lợi giải được"
+
+msgid "ui.char.guard.read.own_hp_share"
+msgstr "Sinh lực bản thân %"
+
+msgid "ui.char.guard.read.own_qi_share"
+msgstr "Linh lực bản thân %"
+
+msgid "ui.char.guard.stat.fight_time"
+msgstr "Thời gian trận"
+
+msgid "ui.char.guard.stat.foe_hp"
+msgstr "Sinh lực địch"
+
+msgid "ui.char.guard.stat.own_cleansable"
+msgstr "Bất lợi giải được"
+
+msgid "ui.char.guard.stat.own_hp"
+msgstr "Sinh lực bản thân"
+
+msgid "ui.char.guard.stat.own_qi"
+msgstr "Linh lực bản thân"
+
+msgid "ui.char.guard.unit_s"
+msgstr "s"
+
+msgid "ui.char.khi_dao.btn"
+msgstr "Mở Bàn Luyện Bảo ({val}) →"
+
+msgid "ui.char.khi_dao.btn_a11y"
+msgstr "Mở Bàn Luyện Bảo, {val}"
+
+msgid "ui.char.khi_dao.row_label"
+msgstr "Khí Đạo (Luyện Bảo)"
+
+msgid "ui.char.khi_dao.summary"
+msgstr "Mở Bàn Luyện Bảo."
+
+msgid "ui.char.khi_dao.summary_stats"
+msgstr "Tỷ lệ luyện bảo {rs} pp · Thưởng phẩm giai {rgc}. Mở Bàn Luyện Bảo."
+
+msgid "ui.char.khi_dao.title"
+msgstr "Khí Đạo (Đạo Luyện Bảo)"
+
+msgid "ui.char.natal_a11y"
+msgstr "{name}, Bản Mệnh Pháp Bảo, {state}, {tenure}, cộng {pct}% công và thủ."
+
+msgid "ui.char.natal_active_pct"
+msgstr "Bản Mệnh · Hoạt Động · +{pct}%"
+
+msgid "ui.char.natal_fact_active"
+msgstr "Hoạt động · +{pct}% Công & Thủ"
+
+msgid "ui.char.natal_state_active"
+msgstr "Đang nuôi dưỡng"
+
+msgid "ui.char.natal_state_paused"
+msgstr "Tạm dừng — chưa khảm ô"
+
+msgid "ui.char.natal_summary"
+msgstr "Thâm niên Bản Mệnh Pháp Bảo: {tenure}."
+
+msgid "ui.char.natal_title"
+msgstr "Bản Mệnh Pháp Bảo"
+
+msgid "ui.char.talisman_slot_a11y"
+msgstr "{name}, Tầng {tier}, {stock}/{cap} mỗi trận, điều kiện kích hoạt {guard}"
+
+msgid "ui.char.tie_kind.companion"
+msgstr "Đồng Hành"
+
+msgid "ui.char.tie_kind.dao_lu"
+msgstr "Đạo Lữ"
+
+msgid "ui.char.tie_kind.debt"
+msgstr "Ân Oán"
+
+msgid "ui.char.tie_kind.disciple"
+msgstr "Đệ Tử"
+
+msgid "ui.char.tie_kind.enmity"
+msgstr "Thù Hận"
+
+msgid "ui.char.tie_kind.feud"
+msgstr "Huyết Thù"
+
+msgid "ui.char.tie_kind.friend"
+msgstr "Hữu Hảo"
+
+msgid "ui.char.tie_kind.ket_nghia"
+msgstr "Kết Nghĩa"
+
+msgid "ui.char.tie_kind.kin"
+msgstr "Thân Tộc"
+
+msgid "ui.char.tie_kind.master"
+msgstr "Sư Phụ"
+
+msgid "ui.char.tie_kind.rival"
+msgstr "Đối Thủ"
+
+msgid "ui.codex.achievements_count"
+msgstr "{earned}/{total} thành tựu"
+
+msgid "ui.codex.life_a11y"
+msgstr "{p0}, {p1}, {p2}, {p3} tuổi, {p4}"
+
+msgid "ui.codex.region_n"
+msgstr "Vực {p0}"
+
+msgid "ui.common.cancel"
+msgstr "Hủy"
+
+msgid "ui.common.no"
+msgstr "Không"
+
+msgid "ui.common.retry"
+msgstr "Thử lại"
+
+msgid "ui.common.unknown"
+msgstr "Chưa rõ"
+
+msgid "ui.common.yes"
+msgstr "Có"
+
+msgid "ui.item_card.badge.art"
+msgstr "CÔNG"
+
+msgid "ui.item_card.badge.common_art"
+msgstr "CÔNG PHỔ THÔNG"
+
+msgid "ui.item_card.badge.common_ward"
+msgstr "HỘ PHỔ THÔNG"
+
+msgid "ui.item_card.badge.reserve_aura"
+msgstr "KHÍ DỰ BỊ"
+
+msgid "ui.item_card.badge.ward"
+msgstr "HỘ"
+
+msgid "ui.item_card.jewellery_modifier_focus"
+msgstr "Trang Sức · Tập Trung Thuộc Tính"
+
+msgid "ui.item_card.natal_a11y_active"
+msgstr "Bản Mệnh Pháp Bảo, đang hoạt động"
+
+msgid "ui.item_card.natal_a11y_paused"
+msgstr "Bản Mệnh Pháp Bảo, tạm dừng"
+
+msgid "ui.item_card.natal_active"
+msgstr "Bản Mệnh · Hoạt Động"
+
+msgid "ui.item_card.natal_paused"
+msgstr "Bản Mệnh · Tạm Dừng"
+
+msgid "ui.item_card.role.breakthrough"
+msgstr "Đột Phá"
+
+msgid "ui.item_card.role.fight_prep"
+msgstr "Chuẩn Bị Giao Đấu"
+
+msgid "ui.item_card.role.slotted_combat"
+msgstr "Đã Khảm · Chiến Đấu"
+
+msgid "ui.item_card.role.slotted_safety_latch"
+msgstr "Đã Khảm · Chốt An Toàn"
+
+msgid "ui.item_card.role.talisman_pattern"
+msgstr "Phù Đạo Đồ Phổ"
+
+msgid "ui.item_card.role.unslotted_combat_tab"
+msgstr "Chưa Khảm · Thẻ Chiến Đấu"
+
+msgid "ui.item_card.role.world_utility"
+msgstr "Phụ Trợ Thế Giới"
+
+msgid "ui.item_card.set_effect"
+msgstr "Hiệu ứng: {name}"
+
+msgid "ui.item_card.set_effect_rule"
+msgstr "Hiệu ứng: {name} — {rule}"
+
+msgid "ui.item_card.set_pieces"
+msgstr "({n} món):"
+
+msgid "ui.item_card.slot.accessory"
+msgstr "Trang sức"
+
+msgid "ui.item_card.slot.armour"
+msgstr "Giáp bào"
+
+msgid "ui.item_card.slot.body_gear"
+msgstr "Hộ giáp"
+
+msgid "ui.item_card.slot.extra"
+msgstr "Ô phụ"
+
+msgid "ui.item_card.slot.necklace"
+msgstr "Hạng liên"
+
+msgid "ui.item_card.slot.ring"
+msgstr "Giới chỉ"
+
+msgid "ui.item_card.slot.unslotted"
+msgstr "Chưa trang bị"
+
+msgid "ui.item_card.slot.ward_gear"
+msgstr "Hộ thân bảo"
+
+msgid "ui.item_card.slot.weapon"
+msgstr "Binh khí"
+
+msgid "ui.item_card.trade_off"
+msgstr "Đánh đổi:"
+
+msgid "ui.item_card.unique_effects"
+msgstr "HIỆU ỨNG ĐỘC ĐÁO"
+
+msgid "ui.item_card.vs_equipped"
+msgstr "So với Đang Mặc: {name}"
+
+msgid "ui.item_card.vs_equipped_slot"
+msgstr "So với Đang Mặc ({slot}): {name}"
+
+msgid "ui.map.economy"
+msgstr "Kinh Tế"
+
+msgid "ui.map.mode_tip.development"
+msgstr "Cấp định cư và công trình của từng châu."
+
+msgid "ui.map.mode_tip.goods"
+msgstr "Sản vật chính và đặc sản của từng châu."
+
+msgid "ui.map.mode_tip.terrain"
+msgstr "Địa hình chủ đạo của từng châu: sơn đỉnh, lâm hải, bình nguyên, hồ đầm."
+
+msgid "ui.map.not_in_game_screens"
+msgstr "Chưa khả dụng trong các màn hình trò chơi."
+
+msgid "ui.map.not_in_greybox"
+msgstr "Chưa khả dụng trong bản dựng thử."
+
+msgid "ui.market.world_economy_summary"
+msgstr "Xem giá thương phẩm theo vùng, lượng tồn kho và các châu sản xuất hàng đầu."
+
+msgid "ui.province.and_conj"
+msgstr " và "
+
+msgid "ui.province.building_to_level"
+msgstr "đang xây lên cấp {p0}"
+
+msgid "ui.province.good_kind.beast"
+msgstr "Linh thú tài"
+
+msgid "ui.province.good_kind.herb"
+msgstr "Linh thảo"
+
+msgid "ui.province.good_kind.ore"
+msgstr "Khoáng thạch"
+
+msgid "ui.province.good_kind.special"
+msgstr "Kỳ vật"
+
+msgid "ui.province.infra"
+msgstr "Hạ tầng"
+
+msgid "ui.province.kind.beast_lair"
+msgstr "Yêu Thú Sào"
+
+msgid "ui.province.kind.city"
+msgstr "Thành Thị"
+
+msgid "ui.province.kind.forest"
+msgstr "Linh Lâm"
+
+msgid "ui.province.kind.gorge"
+msgstr "Hiệp Cốc"
+
+msgid "ui.province.kind.great_seat"
+msgstr "Đại Phái Sơn Môn"
+
+msgid "ui.province.kind.hot_spring"
+msgstr "Linh Tuyền Ấm"
+
+msgid "ui.province.kind.island"
+msgstr "Linh Đảo"
+
+msgid "ui.province.kind.lake"
+msgstr "Linh Hồ"
+
+msgid "ui.province.kind.lava_vent"
+msgstr "Địa Hỏa Khẩu"
+
+msgid "ui.province.kind.lightning_wood"
+msgstr "Lôi Mộc Lâm"
+
+msgid "ui.province.kind.market"
+msgstr "Thương Trấn"
+
+msgid "ui.province.kind.mine"
+msgstr "Khoáng Mạch"
+
+msgid "ui.province.kind.minor_seat"
+msgstr "Tiểu Phái Sơn Môn"
+
+msgid "ui.province.kind.peak"
+msgstr "Linh Phong"
+
+msgid "ui.province.kind.ruin"
+msgstr "Cổ Tích"
+
+msgid "ui.province.kind.sect_hall"
+msgstr "Phân Đường"
+
+msgid "ui.province.kind.settlement"
+msgstr "Định Cư"
+
+msgid "ui.province.kind.spirit_vein"
+msgstr "Linh Mạch"
+
+msgid "ui.province.kind.town"
+msgstr "Trấn"
+
+msgid "ui.province.kind.village"
+msgstr "Thôn Làng"
+
+msgid "ui.province.kind.volcano"
+msgstr "Hỏa Sơn"
+
+msgid "ui.province.land"
+msgstr "Địa Thế"
+
+msgid "ui.province.local_lord"
+msgstr "Địa Chủ / Tông Chủ: {p0}"
+
+msgid "ui.province.on_water"
+msgstr "Giáp {p0}"
+
+msgid "ui.province.record_unavailable"
+msgstr "Hồ sơ châu quận này hiện không khả dụng."
+
+msgid "ui.province.river_tiles"
+msgstr "{p0} ô sông"
+
+msgid "ui.province.ruined_needs_repair"
+msgstr "đổ nát — cần tu sửa"
+
+msgid "ui.province.section.economy"
+msgstr "Kinh Tế"
+
+msgid "ui.province.section.modifiers"
+msgstr "Biến Số"
+
+msgid "ui.province.section.overview"
+msgstr "Tổng Quan"
+
+msgid "ui.province.section.places"
+msgstr "Địa Danh"
+
+msgid "ui.province.state.normal"
+msgstr "Bình Thường"
+
+msgid "ui.province.state.struck"
+msgstr "Bị Kiếp Tàn Phá"
+
+msgid "ui.province.state.under_connected"
+msgstr "Kết Nối Kém"
+
+msgid "ui.province.state.war_touched"
+msgstr "Chiến Họa"
+
+msgid "ui.province.the_coast"
+msgstr "bờ biển"
+
+msgid "ui.province.tiles_height"
+msgstr "{p0} ô · cao độ trung bình {p1} · đỉnh {p2}"
+
+msgid "ui.province.unpaid_counts_nothing"
+msgstr "thiếu phí — tạm ngưng"
+
+msgid "ui.province.values_heading"
+msgstr "Chỉ Số Châu"
+
+msgid "ui.province.works"
+msgstr "Công Trình"
+
+msgid "ui.refining.advisory.high_rho"
+msgstr "Dư thừa vật liệu cao (ρ = {rho}× ≥ 2.0) — sẽ yêu cầu xác nhận trước khi khai lò."
+
+msgid "ui.refining.advisory.personal_bound"
+msgstr "Dấu Ấn Linh Hồn khóa vĩnh viễn (bound: true) — không thể bán, tặng hoặc giao nộp nhiệm vụ."
+
+msgid "ui.refining.advisory.zero_stat_jewellery"
+msgstr "Trang sức có 0 công/thủ gốc — tầng cao hơn không tăng chỉ số chiến đấu, Tầng 2 đã mở khóa Cực phẩm, và trang sức không thể Thăng Giai hay Tế Luyện Bản Mệnh."
+
+msgid "ui.refining.announce.level_up"
+msgstr " Khí Đạo thăng lên Cấp {lv}."
+
+msgid "ui.refining.announce.natal_attuned"
+msgstr "Đã Kết Nối Bản Mệnh Pháp Bảo. {name}, Đang Hoạt Động, 0 mùa; nhịp nuôi dưỡng đầu tiên vào mùa sau."
+
+msgid "ui.refining.announce.opened"
+msgstr "Đã mở Bàn Luyện Bảo, thẻ {tab}, địa điểm {place}, còn {focus}% tinh lực mùa."
+
+msgid "ui.refining.announce.r6_outcome"
+msgstr "Kết quả luyện bảo: {outcome}. Tiêu hao {fuel} LT.{lv}"
+
+msgid "ui.refining.announce.refusal"
+msgstr "Không thể tiến hành: {msg}"
+
+msgid "ui.refining.announce.stepper"
+msgstr "Tỷ lệ thành công {pct}%, tiêu hao {fuel} linh thạch, giá trị cấu trúc {v_struct}/{v_req} ({rho}×)."
+
+msgid "ui.refining.announce.tab_selected"
+msgstr "Đã chọn {tab}."
+
+msgid "ui.refining.atk_def_short"
+msgstr "Công {atk} · Thủ {def}"
+
+msgid "ui.refining.base_value_fact"
+msgstr "{role} · Giá trị gốc {val}"
+
+msgid "ui.refining.bias.baseline"
+msgstr "Mọi thuộc tính đều ở mức trọng số cơ bản 1.0× (chưa có ngũ hành hoặc loại tài nguyên nào đạt ≥ 25%)."
+
+msgid "ui.refining.bias.empty"
+msgstr "Phân bổ vật liệu đạt chuẩn để xem hệ số thiên lệch thuộc tính F4."
+
+msgid "ui.refining.bias.heading"
+msgstr "THIÊN LỆCH THUỘC TÍNH (F4 · KÍCH HOẠT TẠI ≥ 25% V_STRUCT)"
+
+msgid "ui.refining.bias.tip_fact"
+msgstr "Trọng số ×{wt}"
+
+msgid "ui.refining.bias.tip_summary"
+msgstr "Tỷ lệ ngũ hành / tài nguyên vật liệu >= 25% V_struct sẽ tăng trọng số thuộc tính này."
+
+msgid "ui.refining.bias.tip_title"
+msgstr "Thiên Lệch F4: {stat}"
+
+msgid "ui.refining.blocker.blueprint_min_tier"
+msgstr "Đồ Phổ yêu cầu Tầng ≥ {tier}"
+
+msgid "ui.refining.blocker.blueprint_unknown"
+msgstr "Chưa lĩnh hội Đồ Phổ (Chưa biết trong Điển Tịch)"
+
+msgid "ui.refining.blocker.busy"
+msgstr "Đang kết toán mùa…"
+
+msgid "ui.refining.blocker.event_waiting"
+msgstr "Hãy giải quyết sự kiện đang chờ trước"
+
+msgid "ui.refining.blocker.khidao_level"
+msgstr "Yêu cầu Khí Đạo cấp {lv}"
+
+msgid "ui.refining.blocker.low_focus"
+msgstr "Không đủ tinh lực mùa còn lại (< 50%)"
+
+msgid "ui.refining.blocker.materials_not_met"
+msgstr "Chưa đáp ứng điều kiện vật liệu hoặc chất dẫn"
+
+msgid "ui.refining.blocker.natal_select"
+msgstr "Chọn một pháp bảo chiến đấu đang trang bị để tế luyện"
+
+msgid "ui.refining.blocker.need_lt"
+msgstr "Cần thêm {need} linh thạch"
+
+msgid "ui.refining.blocker.need_v_struct"
+msgstr "Cần thêm {need} giá trị cấu trúc (phẩm chất ≥ {min_r})"
+
+msgid "ui.refining.blocker.no_artifact"
+msgstr "Chưa chọn pháp bảo"
+
+msgid "ui.refining.blocker.realm_raise_tier"
+msgstr "Yêu cầu cảnh giới tu vi cao hơn để thăng lên Tầng {tier}"
+
+msgid "ui.refining.blocker.realm_tier"
+msgstr "Yêu cầu cảnh giới tu vi cao hơn cho Tầng {tier}"
+
+msgid "ui.refining.blocker.select_blueprint"
+msgstr "Hãy chọn một Đồ Phổ"
+
+msgid "ui.refining.blueprints.all_grades"
+msgstr "Mọi Phẩm"
+
+msgid "ui.refining.blueprints.empty_filter"
+msgstr "Không có Đồ Phổ nào khớp bộ lọc."
+
+msgid "ui.refining.blueprints.empty_learned"
+msgstr "Chưa học Đồ Phổ nào. Nhận Đồ Phổ tông môn hoặc xem mục Chưa Biết ở trên."
+
+msgid "ui.refining.blueprints.grade_n"
+msgstr "Phẩm {grade}"
+
+msgid "ui.refining.blueprints.heading"
+msgstr "ĐỒ PHỔ DANH BẢO"
+
+msgid "ui.refining.blueprints.row_known"
+msgstr "{mark}{name}  (P{grade} · Tối thiểu T{tier} · {elem})"
+
+msgid "ui.refining.blueprints.row_unknown"
+msgstr "{mark}[Chưa Biết] {name}  (P{grade} · {src})"
+
+msgid "ui.refining.blueprints.search"
+msgstr "Tìm Đồ Phổ… (Ctrl+F)"
+
+msgid "ui.refining.blueprints.sect_prefix"
+msgstr "Tông môn: "
+
+msgid "ui.refining.blueprints.show_unknown"
+msgstr "Hiện Mục Chưa Biết"
+
+msgid "ui.refining.blueprints.tip_fact"
+msgstr "Phẩm {grade} · Tầng tối thiểu T{tier} · Khí Đạo tối thiểu Cấp {lv}"
+
+msgid "ui.refining.blueprints.tip_known"
+msgstr "Đồ Phổ đã lĩnh hội — sẵn sàng thiết lập."
+
+msgid "ui.refining.blueprints.tip_unknown"
+msgstr "Mục Điển Tịch chưa lĩnh hội ({src})."
+
+msgid "ui.refining.blueprints.unknown_tip_summary"
+msgstr "Hiển thị các Đồ Phổ chưa lĩnh hội kèm gợi ý tông môn/nguồn gốc."
+
+msgid "ui.refining.blueprints.unknown_tip_title"
+msgstr "Bóng Dáng Đồ Phổ Chưa Biết"
+
+msgid "ui.refining.breakdown_clamped"
+msgstr "Giới hạn ngưỡng"
+
+msgid "ui.refining.commission.available"
+msgstr "Khả dụng"
+
+msgid "ui.refining.commission.disabled_btn"
+msgstr "○ Ủy Thác Luyện Bảo Sư — {reason}"
+
+msgid "ui.refining.commission.exceeds_cap"
+msgstr "Vượt trần Luyện Bảo Sư của sơn môn (Tối đa Tầng {tier})"
+
+msgid "ui.refining.commission.heading"
+msgstr "Phương Thức Thăng Giai (Tự Luyện hay Ủy Thác Luyện Bảo Sư):"
+
+msgid "ui.refining.commission.master_btn"
+msgstr "{mark} Ủy Thác Luyện Bảo Sư (Luyện khí phòng Cấp {lv} · Tối đa T{tier} · 0 KN · phí 1.5×)"
+
+msgid "ui.refining.commission.master_tip_summary"
+msgstr "Luyện Bảo Sư bản địa nâng tầng pháp bảo (+1 tầng). Phí 1.0× tiêu hủy luyện chế + 0.5× hoa hồng ủy thác; nhận 0 KN."
+
+msgid "ui.refining.commission.master_tip_title"
+msgstr "Ủy Thác Luyện Bảo Sư"
+
+msgid "ui.refining.commission.need_forge"
+msgstr "Cần sơn môn có Luyện khí phòng đang hoạt động"
+
+msgid "ui.refining.commission.personal_btn"
+msgstr "{mark} Tự Thăng Giai (chỉ số & lò cá nhân; nhận KN)"
+
+msgid "ui.refining.commission.personal_tip_summary"
+msgstr "Luôn khả dụng bất kể lệnh cấm vận hay thù địch của sơn môn."
+
+msgid "ui.refining.commission.personal_tip_title"
+msgstr "Tự Thăng Giai"
+
+msgid "ui.refining.commission.refuse_closed"
+msgstr "Luyện Bảo Sư từ chối: sơn môn đang Đóng Cửa"
+
+msgid "ui.refining.commission.refuse_embargoed"
+msgstr "Luyện Bảo Sư từ chối: sơn môn đang Cấm Vận (từ chối người ngoài)"
+
+msgid "ui.refining.commission.refuse_hostile"
+msgstr "Luyện Bảo Sư từ chối: tông môn Thù Địch (hảo cảm ≤ -30)"
+
+msgid "ui.refining.commission.refuse_other"
+msgstr "Luyện Bảo Sư từ chối: {reason}"
+
+msgid "ui.refining.commission.unavailable"
+msgstr "Không khả dụng"
+
+msgid "ui.refining.commission.unavailable_reason"
+msgstr "ủy thác không khả dụng"
+
+msgid "ui.refining.commit.btn_blueprint"
+msgstr "Luyện Theo Đồ Phổ · 1 mùa · {fuel} LT"
+
+msgid "ui.refining.commit.btn_commission"
+msgstr "Ủy Thác Đại Sư · 1 mùa · {fuel} LT"
+
+msgid "ui.refining.commit.btn_default"
+msgstr "Xác Nhận · 1 mùa"
+
+msgid "ui.refining.commit.btn_elevate_b"
+msgstr "Thăng Phẩm · 1 mùa · {fuel} LT"
+
+msgid "ui.refining.commit.btn_forge"
+msgstr "Khai Lò Luyện Bảo · 1 mùa · {fuel} LT"
+
+msgid "ui.refining.commit.btn_natal"
+msgstr "Tế Luyện Bản Mệnh · 1 mùa"
+
+msgid "ui.refining.commit.btn_raise_tier"
+msgstr "Thăng Giai · 1 mùa · {fuel} LT"
+
+msgid "ui.refining.commit.btn_temper_a"
+msgstr "Tôi Luyện Từ Điều · 1 mùa · {fuel} LT"
+
+msgid "ui.refining.commit.busy_attuning"
+msgstr "Đang tế luyện…"
+
+msgid "ui.refining.commit.busy_forging"
+msgstr "Đang luyện chế…"
+
+msgid "ui.refining.commit.cannot_proceed"
+msgstr "Không thể tiến hành"
+
+msgid "ui.refining.commit.compact_summary"
+msgstr "Tỷ lệ: {pct}% · Phí: {fuel} LT"
+
+msgid "ui.refining.commit.tip_summary"
+msgstr "Tiêu tốn 1 mùa qua mô phỏng tách luồng."
+
+msgid "ui.refining.commit.unavailable_a11y"
+msgstr "Không thể thực hiện: {reason}."
+
+msgid "ui.refining.confirm.announce"
+msgstr "Yêu cầu xác nhận: {text} Xác Nhận hoặc Hủy."
+
+msgid "ui.refining.confirm.blueprint_bind"
+msgstr "Đồ Phổ Danh Bảo khóa vĩnh viễn khi thành hình."
+
+msgid "ui.refining.confirm.btn"
+msgstr "Xác Nhận"
+
+msgid "ui.refining.confirm.cost_lt"
+msgstr " Tiêu hao: {cost} LT, 1 mùa."
+
+msgid "ui.refining.confirm.cost_natal"
+msgstr " Tiêu hao: 1 mùa."
+
+msgid "ui.refining.confirm.default_prompt"
+msgstr "Xác nhận thao tác?"
+
+msgid "ui.refining.confirm.high_rarity"
+msgstr "Đang dùng vật liệu hiếm hơn Phẩm {min_r}."
+
+msgid "ui.refining.confirm.high_rho"
+msgstr "Lượng vật liệu dư thừa cao (ρ = {rho}×)."
+
+msgid "ui.refining.confirm.line"
+msgstr "Xác nhận: {reasons}{cost}"
+
+msgid "ui.refining.confirm.natal_switch"
+msgstr "Đổi Bản Mệnh Pháp Bảo sẽ đưa {tenure} (+{pct}% Công/Thủ) về 0 mùa (+0 tâm ma)."
+
+msgid "ui.refining.confirm.personal_bind"
+msgstr "Dấu Ấn Linh Hồn khóa vĩnh viễn — không thể bán, tặng hoặc giao nộp nhiệm vụ."
+
+msgid "ui.refining.confirm.reforge_bind"
+msgstr "Cố định khi rèn lại sẽ đặt trạng thái khóa vĩnh viễn khi thành công."
+
+msgid "ui.refining.diff.heading"
+msgstr "SO SÁNH TRƯỚC → SAU"
+
+msgid "ui.refining.diff.mode_b_note"
+msgstr "Trần Thăng Phẩm: {cap} phẩm · Bạo kích Khí Vận bị tắt khi Thăng Phẩm."
+
+msgid "ui.refining.diff.tier_grade"
+msgstr "Tầng / Phẩm: T{bt} {bg}  →  T{at} {ag}"
+
+msgid "ui.refining.diff.value"
+msgstr "Giá trị: {bval} LT  →  {aval} LT ({delta})"
+
+msgid "ui.refining.elem.bang"
+msgstr "Băng"
+
+msgid "ui.refining.elem.hoa"
+msgstr "Hỏa"
+
+msgid "ui.refining.elem.kim"
+msgstr "Kim"
+
+msgid "ui.refining.elem.loi"
+msgstr "Lôi"
+
+msgid "ui.refining.elem.moc"
+msgstr "Mộc"
+
+msgid "ui.refining.elem.phong"
+msgstr "Phong"
+
+msgid "ui.refining.elem.tho"
+msgstr "Thổ"
+
+msgid "ui.refining.elem.thuy"
+msgstr "Thủy"
+
+msgid "ui.refining.focus.left"
+msgstr "Còn {pct}%"
+
+msgid "ui.refining.focus.low"
+msgstr "[!] Tinh lực {pct}% — cần ≥ 50%"
+
+msgid "ui.refining.focus.ok"
+msgstr "Tinh lực: {pct}% (≥ 50% ✓)"
+
+msgid "ui.refining.focus.summary"
+msgstr "Thao tác luyện bảo tốn 1 mùa đòi hỏi ít nhất 50% tinh lực mùa còn lại. Học Đồ Phổ và Hủy Vật Phẩm (0 mùa) vẫn khả dụng."
+
+msgid "ui.refining.focus.title"
+msgstr "Tinh Lực Mùa Còn Lại"
+
+msgid "ui.refining.forge_mode.heading"
+msgstr "Chế Độ Luyện Bảo (Khai Quang Tự Do vs. Dấu Ấn Linh Hồn):"
+
+msgid "ui.refining.forge_mode.personal_btn"
+msgstr "{mark} Dấu Ấn Linh Hồn (Khóa): {cost} LT"
+
+msgid "ui.refining.forge_mode.personal_short"
+msgstr "Dấu Ấn Linh Hồn (Khóa)"
+
+msgid "ui.refining.forge_mode.personal_tip_summary"
+msgstr "Tiết kiệm 50–65% linh thạch. Khóa vĩnh viễn pháp bảo — không thể bán, tặng hoặc giao nộp nhiệm vụ."
+
+msgid "ui.refining.forge_mode.personal_tip_title"
+msgstr "Dấu Ấn Linh Hồn (Khóa Bản Thân)"
+
+msgid "ui.refining.forge_mode.unbound_btn"
+msgstr "{mark} Tự Do Giao Dịch (Mặc định): {cost} LT"
+
+msgid "ui.refining.forge_mode.unbound_short"
+msgstr "Tự Do Giao Dịch"
+
+msgid "ui.refining.forge_mode.unbound_tip_summary"
+msgstr "Chế độ mặc định. Pháp bảo thành phẩm có thể bán, tặng hoặc giao nộp nhiệm vụ."
+
+msgid "ui.refining.forge_mode.unbound_tip_title"
+msgstr "Tự Do Giao Dịch (Không Khóa)"
+
+msgid "ui.refining.fuel.burn_line"
+msgstr "Nhiên Liệu Luyện Lò (1.0× tiêu hủy): {cost} LT"
+
+msgid "ui.refining.fuel.commission_line"
+msgstr "Phí Ủy Thác Đại Sư (0.5× {payee}): {fee} LT"
+
+msgid "ui.refining.fuel.fee_extra"
+msgstr " + hoa hồng luyện bảo ({payee})"
+
+msgid "ui.refining.fuel.heading"
+msgstr "CHI TIẾT NHIÊN LIỆU & KINH NGHIỆM"
+
+msgid "ui.refining.fuel.hoa_cut_line"
+msgstr "Giảm Nhiên Liệu từ Hỏa + Địa Hỏa Lò: −{cut}%"
+
+msgid "ui.refining.fuel.short_tag"
+msgstr "[thiếu]"
+
+msgid "ui.refining.fuel.tip_fact"
+msgstr "{amt} linh thạch"
+
+msgid "ui.refining.fuel.tip_summary"
+msgstr "Tiêu hủy qua lò luyện{extra}. Túi hiện có: {have} LT."
+
+msgid "ui.refining.fuel.tip_title"
+msgstr "Sổ Chi Tiết Nhiên Liệu"
+
+msgid "ui.refining.fuel.total_line"
+msgstr "Tổng Nhiên Liệu: {total} LT  (Còn lại: {after} LT {status})"
+
+msgid "ui.refining.fuel.xp_commission"
+msgstr "Kinh Nghiệm Khí Đạo: 0 KN (Ủy Thác Đại Sư)"
+
+msgid "ui.refining.fuel.xp_gain"
+msgstr "Kinh Nghiệm Khí Đạo: +{succ} KN (Thất bại: +{fail} KN)"
+
+msgid "ui.refining.furnace.active_full"
+msgstr "Lò Luyện: Địa Hỏa Lò Cấp {lv} (+{rs}% thành công, +{heat} hỏa hầu, +{cut}% giảm hao)"
+
+msgid "ui.refining.furnace.active_short"
+msgstr "Địa Hỏa Lò C.{lv} (+{rs}%)"
+
+msgid "ui.refining.furnace.away_full"
+msgstr "Đang xa động phủ — dùng lò di động."
+
+msgid "ui.refining.furnace.away_short"
+msgstr "Lò: Xa Nhà (Di Động)"
+
+msgid "ui.refining.furnace.dormant_full"
+msgstr "Địa Hỏa Lò tại nhà đang ngủ đông (thiếu ô) — dùng lò di động."
+
+msgid "ui.refining.furnace.dormant_short"
+msgstr "Lò: Ngủ Đông"
+
+msgid "ui.refining.furnace.none_full"
+msgstr "Chưa xây Địa Hỏa Lò tại nhà — dùng lò di động."
+
+msgid "ui.refining.furnace.none_short"
+msgstr "Lò Di Động"
+
+msgid "ui.refining.grade.cuc"
+msgstr "Cực"
+
+msgid "ui.refining.grade.ha"
+msgstr "Hạ"
+
+msgid "ui.refining.grade.thuong"
+msgstr "Thượng"
+
+msgid "ui.refining.grade.trung"
+msgstr "Trung"
+
+msgid "ui.refining.grade.tuyet"
+msgstr "Tuyệt"
+
+msgid "ui.refining.grade_odds.cap_badge"
+msgstr "[Trần]"
+
+msgid "ui.refining.grade_odds.cap_summary"
+msgstr "Phẩm giai tối đa có thể đạt tại đây là {grade} phẩm."
+
+msgid "ui.refining.grade_odds.cap_title"
+msgstr "Trần Phẩm Giai"
+
+msgid "ui.refining.grade_odds.crit_label"
+msgstr "Bạo Kích Khí Vận (+1 bậc phẩm): {pct}%"
+
+msgid "ui.refining.grade_odds.crit_tip_summary"
+msgstr "Khi tự rèn thành công, có thể nâng phẩm giai thêm +1 bậc tối đa tới Cực phẩm."
+
+msgid "ui.refining.grade_odds.crit_tip_title"
+msgstr "Bạo Kích Khí Vận"
+
+msgid "ui.refining.grade_odds.heading"
+msgstr "XÁC SUẤT PHẨM GIAI (Trần: {cap} phẩm{scarred}):"
+
+msgid "ui.refining.grade_odds.pham_label"
+msgstr "{grade} phẩm"
+
+msgid "ui.refining.grade_odds.scarred_tag"
+msgstr " · Luyện Hồn ↑ Ngưỡng Hạ"
+
+msgid "ui.refining.grade_odds.scarred_up"
+msgstr "(↑ Hạ)"
+
+msgid "ui.refining.home_tag"
+msgstr "Động Phủ"
+
+msgid "ui.refining.inelig.grade_cap"
+msgstr "Đã đạt trần phẩm giai ({cap} phẩm)"
+
+msgid "ui.refining.inelig.higher_realm"
+msgstr "Yêu cầu cảnh giới tu vi cao hơn"
+
+msgid "ui.refining.inelig.max_tier"
+msgstr "Đã đạt Tầng 4 tối đa"
+
+msgid "ui.refining.inelig.named_elevate"
+msgstr "Danh bảo hoặc bảo vật độc nhất không thể thăng phẩm"
+
+msgid "ui.refining.inelig.named_temper"
+msgstr "Danh bảo hoặc bảo vật độc nhất không thể tôi luyện"
+
+msgid "ui.refining.inelig.no_affixes"
+msgstr "Không có từ điều để tôi luyện (0 từ điều)"
+
+msgid "ui.refining.inelig.no_base"
+msgstr "Không thể Thăng Giai vật phẩm không có phôi gốc"
+
+msgid "ui.refining.inelig.zero_stat_jewellery"
+msgstr "Trang sức 0/0 — không có công/thủ gốc để tăng bậc"
+
+msgid "ui.refining.khidao.fact"
+msgstr "Cấp {lv} / {max} ({xp_text})"
+
+msgid "ui.refining.khidao.level_badge"
+msgstr "Khí Đạo: Cấp {lv}/{max}"
+
+msgid "ui.refining.khidao.summary"
+msgstr "Thưởng thành công luyện bảo: {rs} pp · Thưởng phẩm giai: {rgc}"
+
+msgid "ui.refining.khidao.title"
+msgstr "Khí Đạo (Đạo Luyện Bảo)"
+
+msgid "ui.refining.khidao.xp_max"
+msgstr "TỐI ĐA"
+
+msgid "ui.refining.khidao.xp_progress"
+msgstr "{xp}/{next} KN"
+
+msgid "ui.refining.local_origin"
+msgstr "Bản địa"
+
+msgid "ui.refining.lock.affix_btn"
+msgstr "{mark} Khóa: {name} ({cost})"
+
+msgid "ui.refining.lock.disabled_note"
+msgstr "Khóa bị vô hiệu — pháp bảo cần tối thiểu 2 từ điều."
+
+msgid "ui.refining.lock.double_short"
+msgstr "2.0× nhiên liệu"
+
+msgid "ui.refining.lock.free_badge"
+msgstr "Khóa Miễn Phí (1.0×)"
+
+msgid "ui.refining.lock.free_short"
+msgstr "Miễn phí 1.0×"
+
+msgid "ui.refining.lock.heading"
+msgstr "Thức A — Khóa 1 Từ Điều ({mode}):"
+
+msgid "ui.refining.lock.mode_double"
+msgstr "2.0× nhiên liệu khi khóa 1 từ điều"
+
+msgid "ui.refining.lock.mode_free"
+msgstr "Khóa Miễn Phí — Luyện Hồn 1.0× nhiên liệu"
+
+msgid "ui.refining.lock.none_btn"
+msgstr "{mark} Không Khóa (1.0× nhiên liệu)"
+
+msgid "ui.refining.mat.autofill_btn"
+msgstr "Tự Điền (X)"
+
+msgid "ui.refining.mat.autofill_tip_summary"
+msgstr "Tự động chọn vật liệu phẩm thấp nhất đạt chuẩn sao cho đủ V_req và dư thừa ít nhất (Tay cầm X)."
+
+msgid "ui.refining.mat.autofill_tip_title"
+msgstr "Tự Điền (Ít Dư Thừa Nhất)"
+
+msgid "ui.refining.mat.catalyst_heading"
+msgstr "CHẤT DẪN NGŨ HÀNH (V_CAT · PHẨM ≥ 1)"
+
+msgid "ui.refining.mat.catalyst_kind"
+msgstr "Chất dẫn"
+
+msgid "ui.refining.mat.clear"
+msgstr "Xóa"
+
+msgid "ui.refining.mat.clear_all"
+msgstr "Xóa Hết"
+
+msgid "ui.refining.mat.empty_catalyst"
+msgstr "Không có chất dẫn phẩm thấp nào (vật liệu cấu trúc ở trên cũng dùng làm chất dẫn ngũ hành được)."
+
+msgid "ui.refining.mat.empty_struct"
+msgstr "Không có vật liệu đạt chuẩn (cần phẩm ≥ {min_r}). Hãy ghé phường thị hoặc thám hiểm linh địa."
+
+msgid "ui.refining.mat.fill"
+msgstr "Đầy"
+
+msgid "ui.refining.mat.origin_line"
+msgstr "Xuất xứ: {origin} · {kind}"
+
+msgid "ui.refining.mat.qty_line"
+msgstr "Sở hữu: {owned} · Đã chọn: {sel} (V={val})"
+
+msgid "ui.refining.mat.struct_heading"
+msgstr "VẬT LIỆU CẤU TRÚC (PHẨM ≥ {min_r})"
+
+msgid "ui.refining.mat.v_cat_summary"
+msgstr "Chất dẫn V_cat: {v_cat} (chỉ dẫn hệ — không bù V_struct hay xuất xứ)"
+
+msgid "ui.refining.mat.v_struct_summary"
+msgstr "V_struct: {v_struct} / {v_req}  (ρ = {rho}×)"
+
+msgid "ui.refining.natal.already_attuned"
+msgstr "Đã là Bản Mệnh Pháp Bảo"
+
+msgid "ui.refining.natal.badge_a11y"
+msgstr "{name}, Bản Mệnh Pháp Bảo, {state}, {tenure}, cộng {pct}% công và thủ."
+
+msgid "ui.refining.natal.bonus_base"
+msgstr "+{pct}% Công & Thủ"
+
+msgid "ui.refining.natal.bonus_single"
+msgstr "  (Cộng hưởng Độc Bảo ×2.5 đang kích hoạt: +{pct}%)"
+
+msgid "ui.refining.natal.cand_tip"
+msgstr "Chọn để tế luyện làm Bản Mệnh Pháp Bảo (1 mùa, 0 linh thạch, 100% thành công)."
+
+msgid "ui.refining.natal.candidate_cost"
+msgstr "Chi phí: 1 mùa · 0 linh thạch · 0 vật liệu · 0 may rủi (chắc chắn)."
+
+msgid "ui.refining.natal.candidate_heading"
+msgstr "XEM TRƯỚC PHÁP BẢO ĐÃ CHỌN"
+
+msgid "ui.refining.natal.candidate_step9b"
+msgstr "Bước 9b: Nhịp nuôi dưỡng đầu tiên diễn ra vào mùa sau (khởi đầu 0 mùa, Đang Hoạt Động)."
+
+msgid "ui.refining.natal.candidate_target"
+msgstr "Mục tiêu: {name} (Ô: {slot} · Công {atk} · Thủ {def})"
+
+msgid "ui.refining.natal.cap3_active"
+msgstr "Đạo Đồ Năng Lực #3 Kích Hoạt: +1 ô pháp bảo phụ (gắn theo Bản Mệnh{paused_note}) · tốc độ nuôi dưỡng 2× khi Hoạt Động."
+
+msgid "ui.refining.natal.cap3_locked"
+msgstr "Đạo Đồ Năng Lực #3: Cấp +1 ô pháp bảo phụ khi có Bản Mệnh Pháp Bảo và tốc độ nuôi dưỡng 2×."
+
+msgid "ui.refining.natal.cap3_paused_note"
+msgstr " — duy trì cả khi Tạm Dừng"
+
+msgid "ui.refining.natal.cap3_unlocked"
+msgstr "Đạo Đồ Năng Lực #3 Đã Mở: Tế luyện Bản Mệnh Pháp Bảo để kích hoạt +1 ô phụ và tốc độ nuôi dưỡng 2×."
+
+msgid "ui.refining.natal.choose_candidate"
+msgstr "Hãy chọn một pháp bảo chiến đấu hợp lệ đang trang bị ở bên trái."
+
+msgid "ui.refining.natal.current_heading"
+msgstr "BẢN MỆNH PHÁP BẢO HIỆN TẠI"
+
+msgid "ui.refining.natal.empty_desc"
+msgstr "Chưa tế luyện Bản Mệnh Pháp Bảo. Chọn một pháp bảo chiến đấu đang trang bị bên trái để kết nối (1 mùa, 0 linh thạch, 100% thành công)."
+
+msgid "ui.refining.natal.equipped_heading"
+msgstr "PHÁP BẢO ĐANG TRANG BỊ HỢP LỆ"
+
+msgid "ui.refining.natal.ineligible"
+msgstr "Không đủ điều kiện tế luyện Bản Mệnh"
+
+msgid "ui.refining.natal.jewellery_blocked"
+msgstr "Trang sức (0/0) không thể tế luyện Bản Mệnh"
+
+msgid "ui.refining.natal.live_bonus"
+msgstr "Hiệu Lực Hiện Tại: {val}"
+
+msgid "ui.refining.natal.none_equipped"
+msgstr "Không có pháp bảo nào đang trang bị để tế luyện. Hãy mặc một pháp bảo chiến đấu trong Hành Trang trước."
+
+msgid "ui.refining.natal.nourishment_line"
+msgstr "Nuôi dưỡng: {tenure} ({seasons} mùa)"
+
+msgid "ui.refining.natal.paused_banner"
+msgstr "Nuôi dưỡng tạm dừng (đầy ô phụ) — {tenure} được bảo toàn; thưởng tạm ngưng đến khi trống ô phụ."
+
+msgid "ui.refining.natal.slot_fact"
+msgstr "Ô: {slot}"
+
+msgid "ui.refining.natal.state_active"
+msgstr "Đang Hoạt Động"
+
+msgid "ui.refining.natal.state_active_fact"
+msgstr "Hoạt Động (+{pct}%)"
+
+msgid "ui.refining.natal.state_paused"
+msgstr "Tạm Dừng — chưa khảm ô"
+
+msgid "ui.refining.natal.state_tip_summary"
+msgstr "Nếu tràn ô phụ, nuôi dưỡng tạm dừng mà không mất thâm niên mùa; tự động tiếp tục khi có ô trống."
+
+msgid "ui.refining.natal.state_tip_title"
+msgstr "Trạng Thái Bản Mệnh"
+
+msgid "ui.refining.natal.switch_warning"
+msgstr "[!] Đổi Bản Mệnh Pháp Bảo sẽ đặt lại {tenure} (+{pct}% Công/Thủ) về 0 mùa (+0 tâm ma)."
+
+msgid "ui.refining.natal.unslotted_blocked"
+msgstr "Chưa khảm ô — hãy trang bị vào một ô hoạt động"
+
+msgid "ui.refining.natal.unslotted_slot"
+msgstr "Chưa khảm"
+
+msgid "ui.refining.no_bases_match"
+msgstr "Không có phôi pháp bảo nào khớp bộ lọc."
+
+msgid "ui.refining.outbound_natal_confirm"
+msgstr "'{name}' là Bản Mệnh Pháp Bảo ({tenure}, +{pct}%). Buông bỏ sẽ đặt lại thâm niên Bản Mệnh về 0 mùa."
+
+msgid "ui.refining.personal_savings_lt"
+msgstr "Tiết kiệm {lt} LT so với Khai Quang Tự Do (rẻ hơn 50–65% nhiên liệu, khóa vĩnh viễn)."
+
+msgid "ui.refining.personal_savings_no_diff"
+msgstr "Dấu Ấn Linh Hồn tiết kiệm ~50–65% linh thạch ở các lần rèn phẩm cao (khóa vĩnh viễn)."
+
+msgid "ui.refining.placeholder_missing_icon"
+msgstr "HÌNH TẠM: Vật phẩm này chưa có biểu tượng riêng."
+
+msgid "ui.refining.preview.binding_reforge"
+msgstr "Khóa: Khóa khi Rèn Lại (cố định vĩnh viễn nếu thành công)."
+
+msgid "ui.refining.preview.binding_temper_a"
+msgstr "Khóa: Không khóa linh hồn (giữ nguyên trạng thái hiện tại)."
+
+msgid "ui.refining.preview.blueprint_crit_disabled"
+msgstr "Bạo kích Khí Vận bị tắt với Đồ Phổ Danh Bảo · Khóa khi Thành Hình."
+
+msgid "ui.refining.preview.breakdown_hint"
+msgstr "(rê chuột / Q: Chi tiết · +{rho_pp} pp từ ρ)"
+
+msgid "ui.refining.preview.element_label"
+msgstr "Ngũ Hành:"
+
+msgid "ui.refining.preview.failure_note"
+msgstr "Thất bại sẽ tiêu hao vật liệu và linh thạch (Phế Phôi)."
+
+msgid "ui.refining.preview.heading"
+msgstr "XEM TRƯỚC LÒ LUYỆN"
+
+msgid "ui.refining.preview.odds_tip_summary"
+msgstr "Giới hạn 5.0%–95.0%. Thưởng dư thừa vật liệu: +{rho_pp} pp."
+
+msgid "ui.refining.preview.odds_tip_title"
+msgstr "Chi Tiết Tỷ Lệ Thành Công"
+
+msgid "ui.refining.preview.origin_local"
+msgstr "Bản địa (từ V_struct)"
+
+msgid "ui.refining.preview.origin_market"
+msgstr "Xuất Xứ Phường Thị (Công thức I): {origin}"
+
+msgid "ui.refining.preview.origin_tip_summary"
+msgstr "Tính hoàn toàn theo vật liệu cấu trúc (V_struct); chất dẫn không làm đổi xuất xứ."
+
+msgid "ui.refining.preview.origin_tip_title"
+msgstr "Xuất Xứ Phường Thị (Công thức I)"
+
+msgid "ui.refining.preview.phong_note"
+msgstr "Hội tụ Phong: hệ số tương hợp nguyên tố 1.0×."
+
+msgid "ui.refining.preview.safe_banner"
+msgstr "[An Toàn] Bảo vật gốc bình an vô sự nếu thất bại — tầng, phẩm, trang bị, trạng thái khóa và mùa Bản Mệnh đều được bảo toàn."
+
+msgid "ui.refining.preview.success_chance"
+msgstr "TỶ LỆ THÀNH CÔNG: {pct}%"
+
+msgid "ui.refining.preview.target_blueprint"
+msgstr "{name} · Tầng {tier} (Đồ Phổ Danh Bảo)"
+
+msgid "ui.refining.preview.target_forge"
+msgstr "{name} · Tầng {tier} · {mode}"
+
+msgid "ui.refining.preview.target_natal"
+msgstr "{name} · Tế Luyện Bản Mệnh"
+
+msgid "ui.refining.preview.tie_break_heading"
+msgstr "Phân Định Ngũ Hành Khi Hòa (mặc định Kim→Mộc→Thủy→Hỏa→Thổ):"
+
+msgid "ui.refining.preview.variant_base_btn"
+msgstr "{mark} Hệ Gốc ({base})"
+
+msgid "ui.refining.preview.variant_base_fallback"
+msgstr "Gốc"
+
+msgid "ui.refining.preview.variant_heading"
+msgstr "Hội Tụ Biến Thể Ngũ Hành:"
+
+msgid "ui.refining.purity.hoa_summary"
+msgstr "Giảm chi phí linh thạch luyện bảo theo đường tiệm cận."
+
+msgid "ui.refining.purity.hoa_title"
+msgstr "Thuần Độ Hỏa"
+
+msgid "ui.refining.purity.kim_summary"
+msgstr "Tăng tỷ lệ thành công khi luyện bảo."
+
+msgid "ui.refining.purity.kim_title"
+msgstr "Thuần Độ Kim"
+
+msgid "ui.refining.r6.back_workbench"
+msgstr "Về Bàn Luyện Bảo"
+
+msgid "ui.refining.r6.banner_cracked"
+msgstr "[×] Phế Phôi — vật liệu cấu trúc và linh thạch đã tiêu hao trong lò; nhận một phần KN Khí Đạo."
+
+msgid "ui.refining.r6.banner_safe_fail"
+msgstr "[An Toàn] Bảo Vật Gốc Nguyên Vẹn — tầng, phẩm, trang bị, trạng thái khóa và mùa Bản Mệnh được giữ nguyên vẹn."
+
+msgid "ui.refining.r6.burned_fuel"
+msgstr "Tài Nguyên Tiêu Hao: {fuel} LT (1 mùa)"
+
+msgid "ui.refining.r6.burned_with_fee"
+msgstr "Tài Nguyên Tiêu Hao: {fuel} LT nhiên liệu + {fee} LT phí ủy thác (1 mùa)"
+
+msgid "ui.refining.r6.cannot_forge_again"
+msgstr "Không Thể Luyện Tiếp"
+
+msgid "ui.refining.r6.forge_again"
+msgstr "Luyện Tiếp"
+
+msgid "ui.refining.r6.head_cracked"
+msgstr "Phế Phôi — Luyện Bảo Thất Bại"
+
+msgid "ui.refining.r6.head_crit"
+msgstr "Bạo Kích Khí Vận (+1 Bậc Phẩm)"
+
+msgid "ui.refining.r6.head_natal"
+msgstr "Đã Tế Luyện Bản Mệnh"
+
+msgid "ui.refining.r6.head_safe_fail"
+msgstr "Thất Bại An Toàn — Bảo Vật Gốc Nguyên Vẹn"
+
+msgid "ui.refining.r6.head_success"
+msgstr "Thành Công"
+
+msgid "ui.refining.r6.level_up"
+msgstr "Thăng Cấp Khí Đạo: Cấp {old} → Cấp {new}"
+
+msgid "ui.refining.r6.natal_cap3"
+msgstr "Đạo Đồ Năng Lực #3: +1 ô pháp bảo phụ đang kích hoạt · tốc độ nuôi dưỡng 2×."
+
+msgid "ui.refining.r6.natal_prev_reset"
+msgstr "Bản Mệnh cũ đã giải trừ êm đẹp (+0 tâm ma)."
+
+msgid "ui.refining.r6.natal_state"
+msgstr "Trạng thái: Đang Hoạt Động · 0 năm, 0 mùa (nhịp nuôi dưỡng đầu tiên vào mùa sau)."
+
+msgid "ui.refining.r6.natal_treasure"
+msgstr "Pháp Bảo Đã Tế Luyện: {name}"
+
+msgid "ui.refining.r6.odds"
+msgstr "Xác Suất Thành Công: {pct}%"
+
+msgid "ui.refining.r6.pill_cracked"
+msgstr "PHẾ PHÔI"
+
+msgid "ui.refining.r6.pill_crit"
+msgstr "KHÍ VẬN BẠO KÍCH"
+
+msgid "ui.refining.r6.pill_safe_fail"
+msgstr "THẤT BẠI AN TOÀN"
+
+msgid "ui.refining.r6.return_abode"
+msgstr "Về Động Phủ"
+
+msgid "ui.refining.r6.return_map"
+msgstr "Về Bản Đồ"
+
+msgid "ui.refining.r6.treasure_name"
+msgstr "Pháp Bảo: {name}"
+
+msgid "ui.refining.r6.xp_gained"
+msgstr "KN Khí Đạo: +{xp} KN"
+
+msgid "ui.refining.rarity.r1"
+msgstr "Phàm"
+
+msgid "ui.refining.rarity.r2"
+msgstr "Linh"
+
+msgid "ui.refining.rarity.r3"
+msgstr "Huyền"
+
+msgid "ui.refining.rarity.r4"
+msgstr "Địa"
+
+msgid "ui.refining.rarity.r5"
+msgstr "Thiên"
+
+msgid "ui.refining.rarity.r6"
+msgstr "Thần"
+
+msgid "ui.refining.refusal.autofill_fixture"
+msgstr "Không đủ vật liệu cấu trúc đạt chuẩn trong túi để đáp ứng V_req."
+
+msgid "ui.refining.resolving_season"
+msgstr "Đang kết toán mùa…"
+
+msgid "ui.refining.role.all"
+msgstr "Tất cả"
+
+msgid "ui.refining.role.armour"
+msgstr "Giáp Bào"
+
+msgid "ui.refining.role.jewellery"
+msgstr "Trang Sức"
+
+msgid "ui.refining.role.utility"
+msgstr "Phụ Trợ"
+
+msgid "ui.refining.role.ward_gear"
+msgstr "Hộ Thân Bảo"
+
+msgid "ui.refining.role.weapon"
+msgstr "Binh Khí"
+
+msgid "ui.refining.search_bases"
+msgstr "Tìm phôi gốc… (Ctrl+F)"
+
+msgid "ui.refining.seat.badge_closed"
+msgstr "Sơn Môn Đóng Cửa"
+
+msgid "ui.refining.seat.badge_embargoed"
+msgstr "Sơn Môn Cấm Vận"
+
+msgid "ui.refining.seat.badge_hostile"
+msgstr "Tông Môn Thù Địch (≤ -30)"
+
+msgid "ui.refining.seat.tip_avail_summary"
+msgstr "Có thể Ủy Thác Luyện Bảo Sư tại đây."
+
+msgid "ui.refining.seat.tip_lv_title"
+msgstr "Luyện khí phòng Cấp {lv}"
+
+msgid "ui.refining.seat.tip_max_tier"
+msgstr "Ủy Thác Đại Sư Tối Đa Tầng {tier}"
+
+msgid "ui.refining.seat.tip_none_summary"
+msgstr "Địa điểm hiện tại không có Luyện khí phòng hoạt động. Tự luyện bảo vẫn khả dụng mọi nơi."
+
+msgid "ui.refining.seat.tip_none_title"
+msgstr "Lò Tông Môn (Luyện khí phòng)"
+
+msgid "ui.refining.seat_forge.active"
+msgstr "Lò Tông Môn: Luyện khí phòng Cấp {lv} (Tối đa T{tier})"
+
+msgid "ui.refining.seat_forge.none"
+msgstr "Lò Tông Môn: Không có"
+
+msgid "ui.refining.sub.default"
+msgstr "Nâng Cấp"
+
+msgid "ui.refining.sub.master_commission"
+msgstr "Ủy Thác Đại Sư Thăng Giai"
+
+msgid "ui.refining.sub.temper_a"
+msgstr "Tôi Luyện Từ Điều (Thức A)"
+
+msgid "ui.refining.sub.temper_b"
+msgstr "Thăng Phẩm (Thức B)"
+
+msgid "ui.refining.sub.tier_raise"
+msgstr "Thăng Giai"
+
+msgid "ui.refining.switch_tab_tip"
+msgstr "Chuyển thẻ (Ctrl+Tab hoặc LB/RB)."
+
+msgid "ui.refining.tab.blueprints"
+msgstr "2. Đồ Phổ Danh Bảo"
+
+msgid "ui.refining.tab.blueprints_short"
+msgstr "2. Đồ Phổ"
+
+msgid "ui.refining.tab.forge"
+msgstr "1. Tự Luyện Bảo"
+
+msgid "ui.refining.tab.forge_short"
+msgstr "1. Luyện Bảo"
+
+msgid "ui.refining.tab.natal"
+msgstr "4. Bản Mệnh Pháp Bảo"
+
+msgid "ui.refining.tab.upgrade"
+msgstr "3. Thăng Giai & Tôi Luyện"
+
+msgid "ui.refining.tab.upgrade_short"
+msgstr "3. Thăng Giai"
+
+msgid "ui.refining.tab_a11y"
+msgstr "{label}, thẻ {num} trên 4{selected}"
+
+msgid "ui.refining.target_mode_heading"
+msgstr "MỤC TIÊU & CHẾ ĐỘ"
+
+msgid "ui.refining.tier_label"
+msgstr "Tầng:"
+
+msgid "ui.refining.tier_locked_realm"
+msgstr "Yêu cầu cảnh giới ≥ {tier}"
+
+msgid "ui.refining.tier_tip_title"
+msgstr "Tầng {tier}"
+
+msgid "ui.refining.toast.controller_disconnected"
+msgstr "Tay cầm đã ngắt kết nối — bàn phím và chuột vẫn hoạt động"
+
+msgid "ui.refining.toast.copied"
+msgstr "Đã sao chép tóm tắt vật phẩm"
+
+msgid "ui.refining.toast.inspect_off"
+msgstr "Đã tắt chế độ soi chi tiết"
+
+msgid "ui.refining.toast.inspect_on"
+msgstr "Đã bật chế độ soi — D-Pad chuyển qua các chỉ số để xem chi tiết"
+
+msgid "ui.refining.unit.season"
+msgstr "mùa"
+
+msgid "ui.refining.unit.seasons"
+msgstr "mùa"
+
+msgid "ui.refining.unit.year"
+msgstr "năm"
+
+msgid "ui.refining.unit.years"
+msgstr "năm"
+
+msgid "ui.refining.unknown_place"
+msgstr "Địa Danh Vô Định"
+
+msgid "ui.refining.upgrade.eligible_for"
+msgstr "Đủ điều kiện cho {mode}."
+
+msgid "ui.refining.upgrade.heading"
+msgstr "THĂNG GIAI & TÔI LUYỆN"
+
+msgid "ui.refining.upgrade.natal_suffix"
+msgstr " · Bản Mệnh"
+
+msgid "ui.refining.upgrade.none_eligible"
+msgstr "Không có pháp bảo đủ điều kiện cho {mode}."
+
+msgid "ui.refining.upgrade.search"
+msgstr "Tìm pháp bảo đang có… (Ctrl+F)"
+
+msgid "ui.refining.window_title"
+msgstr "Bàn Luyện Bảo (Khí Đạo)"
+
+msgid "ui.refining.zero_jewellery_short"
+msgstr "Trang sức 0/0"
+
+msgid "ui.talisman.active_sealing_banner"
+msgstr "Đang Phong Ấn: {art} (T{tier}) · Mùa {cur}/{total} · Linh mặc tạm giữ: {ink} LT."
+
+msgid "ui.talisman.announce.cancelled_seal_modal"
+msgstr "Đã đóng hộp thoại phong ấn Phù Bảo."
+
+msgid "ui.talisman.announce.confirm_seal_opened"
+msgstr "Đã mở hộp thoại xác nhận phong ấn Phù Bảo."
+
+msgid "ui.talisman.announce.disarmed_cancel_sealing"
+msgstr "Đã hủy lệnh hủy phong ấn."
+
+msgid "ui.talisman.announce.opened"
+msgstr "{title} đã mở. {tab}. Tinh lực {focus}%."
+
+msgid "ui.talisman.announce.reset_smart_default"
+msgstr "Đã đặt lại vật liệu về mặc định thông minh."
+
+msgid "ui.talisman.announce.tab_selected"
+msgstr "Đã chọn thẻ {tab}."
+
+msgid "ui.talisman.back_abode"
+msgstr "← Về Động Phủ"
+
+msgid "ui.talisman.back_inventory"
+msgstr "← Về Hành Trang"
+
+msgid "ui.talisman.back_map"
+msgstr "← Về Bản Đồ"
+
+msgid "ui.talisman.blocked_prefix"
+msgstr "Bị chặn: "
+
+msgid "ui.talisman.breakdown"
+msgstr "Chi tiết"
+
+msgid "ui.talisman.breakdown_clamped"
+msgstr "Giới hạn ngưỡng: {val}"
+
+msgid "ui.talisman.breakdown_total"
+msgstr "Tổng cộng: {val}"
+
+msgid "ui.talisman.calligrapher_chip"
+msgstr "Thư Pháp Gia"
+
+msgid "ui.talisman.calligrapher_chip_tip"
+msgstr "Đặc tính Bút Pháp Đan Thanh: +20% kinh nghiệm Phù Đạo."
+
+msgid "ui.talisman.cancel_esc_btn"
+msgstr "Hủy (Esc)"
+
+msgid "ui.talisman.cancel_sealing_armed"
+msgstr "Xác Nhận Hủy Phong Ấn? (Hoàn lại linh mặc & vật liệu)"
+
+msgid "ui.talisman.cancel_sealing_btn"
+msgstr "Hủy Tiến Trình Phong Ấn"
+
+msgid "ui.talisman.catalyst_checked"
+msgstr "✓ Chất Dẫn"
+
+msgid "ui.talisman.chip.all"
+msgstr "Tất cả"
+
+msgid "ui.talisman.chip.codex_only"
+msgstr "Chỉ Trong Điển Tịch"
+
+msgid "ui.talisman.chip.fight_prep"
+msgstr "Chuẩn Bị Giao Đấu"
+
+msgid "ui.talisman.chip.in_bag"
+msgstr "Trong Túi"
+
+msgid "ui.talisman.chip.known"
+msgstr "Đã Học"
+
+msgid "ui.talisman.chip.slotted_combat"
+msgstr "Khảm Chiến Đấu"
+
+msgid "ui.talisman.chip.world_utility"
+msgstr "Phụ Trợ Thế Giới"
+
+msgid "ui.talisman.confirm_seal_btn"
+msgstr "Xác Nhận Phong Ấn Phù Bảo"
+
+msgid "ui.talisman.confirm_seal_title"
+msgstr "Xác Nhận Phong Ấn Phù Bảo"
+
+msgid "ui.talisman.craft_tier_tip"
+msgstr "Vẽ bùa Tầng {tier} (yêu cầu cảnh giới ≥ {realm})."
+
+msgid "ui.talisman.draw_preview_title"
+msgstr "Xem Trước Vẽ Bùa"
+
+msgid "ui.talisman.effect_prefix"
+msgstr "Hiệu ứng: "
+
+msgid "ui.talisman.element_tip"
+msgstr "Ngũ hành tương hợp: {elem}"
+
+msgid "ui.talisman.elemental_catalyst_line"
+msgstr "Chất Dẫn Ngũ Hành ({elem}): V_cat {v_cat} / {v_cat_req}"
+
+msgid "ui.talisman.elementless"
+msgstr "Vô Hệ"
+
+msgid "ui.talisman.empty_patterns"
+msgstr "Không có đồ phổ bùa chú nào khớp bộ lọc."
+
+msgid "ui.talisman.empty_templates"
+msgstr "Không có mẫu bùa chú nào khớp bộ lọc."
+
+msgid "ui.talisman.exhaustion_banner"
+msgstr "Suy Nhược Sau Phong Ấn: còn {seasons} mùa (giảm {penalty}% hiệu suất chế tác)."
+
+msgid "ui.talisman.fixed_t"
+msgstr "Cố định T{tier}"
+
+msgid "ui.talisman.fixed_tier_label"
+msgstr "Tầng: T{tier} (tầng cố định — không tăng bậc)"
+
+msgid "ui.talisman.footer.active_sealing"
+msgstr "Đang phong ấn (Mùa {cur}/{total} · giữ {ink} LT). Nhấn Hủy Phong Ấn hai lần để hoàn trả."
+
+msgid "ui.talisman.footer.draw"
+msgstr "Mực {ink} LT ({before} → {after}) · Thành công {pct}% · Bấm Vẽ Bùa (0 mùa)."
+
+msgid "ui.talisman.footer.patterns"
+msgstr "Lĩnh hội đồ phổ đang có trong hành trang (0 mùa)."
+
+msgid "ui.talisman.footer.seal"
+msgstr "Đặt cọc {seasons} mùa & {ink} LT ({before} → {after}) · Thành công {pct}% · Mở hộp thoại xác nhận trước khi thi triển."
+
+msgid "ui.talisman.group.fight_prep"
+msgstr "Chuẩn Bị Giao Đấu"
+
+msgid "ui.talisman.group.slotted_combat"
+msgstr "Khảm Chiến Đấu"
+
+msgid "ui.talisman.group.world_utility"
+msgstr "Phụ Trợ Thế Giới"
+
+msgid "ui.talisman.hide_manual_btn"
+msgstr "Ẩn Bộ Chọn Thủ Công"
+
+msgid "ui.talisman.hint_row_line"
+msgstr "{name} (P{rarity} · {elem} · V{val}) · Có {owned} — {hint}"
+
+msgid "ui.talisman.ink_breakdown_title"
+msgstr "Chi Tiết Chi Phí Linh Mặc"
+
+msgid "ui.talisman.ink_cost_line"
+msgstr "Chi phí linh mặc: {ink} LT  ({before} → {after} LT)"
+
+msgid "ui.talisman.ink_fail_refund_suffix"
+msgstr "  (Hoàn nếu thất bại: +{refund} LT)"
+
+msgid "ui.talisman.inspect_mode_off"
+msgstr "Tắt Chế Độ Soi"
+
+msgid "ui.talisman.inspect_mode_on"
+msgstr "Bật Chế Độ Soi"
+
+msgid "ui.talisman.inspect_sealing_btn"
+msgstr "Xem Tiến Trình Phong Ấn →"
+
+msgid "ui.talisman.latch.armed"
+msgstr "Tự kích hoạt trận Mù: BẬT"
+
+msgid "ui.talisman.latch.safe"
+msgstr "Chốt An Toàn: AN TOÀN"
+
+msgid "ui.talisman.learn_pattern_btn"
+msgstr "Học Đồ Phổ (0 mùa)"
+
+msgid "ui.talisman.locked_prefix"
+msgstr "Đã khóa: "
+
+msgid "ui.talisman.look_only_prefix"
+msgstr "Chỉ Xem: "
+
+msgid "ui.talisman.manage_pouch_btn"
+msgstr "Quản Lý Túi Bùa & Điều Kiện ở Nhân Vật →"
+
+msgid "ui.talisman.manual_pick_tag"
+msgstr "Thủ công"
+
+msgid "ui.talisman.manual_picker_tip"
+msgstr "Bật/tắt chọn vật liệu nền và chất dẫn thủ công."
+
+msgid "ui.talisman.mat_excluded_suffix"
+msgstr " [R4 Cấm dùng]"
+
+msgid "ui.talisman.mat_row_label"
+msgstr "{name} (P{rarity} · V{val} · Có {owned}){excl}"
+
+msgid "ui.talisman.mats_catalyst_header"
+msgstr "Vật Liệu & Chất Dẫn ({mode})"
+
+msgid "ui.talisman.modal.before_after"
+msgstr ""
+"Thời lượng: {seasons} mùa (Tuổi {age0} → {age1} / Thọ nguyên {life} năm)\n"
+"Linh Thạch Ký Quỹ: {s0} → {s1} LT ({ink} LT)\n"
+"Vật Liệu Ký Quỹ: {stacks} chồng (V_struct {vs} / {vr})"
+
+msgid "ui.talisman.modal.expected_outcome"
+msgstr "Kết Quả Dự Kiến ({pct}% thành công): c_pb={cpb}, uy lực tối đa={mpb}% · KN: +{xps} (thất bại +{xpf})"
+
+msgid "ui.talisman.modal.stop_triggers_title"
+msgstr "Điều kiện dừng làm tạm hoãn phong ấn:"
+
+msgid "ui.talisman.modal.treasure_line"
+msgstr "Pháp Bảo Trực Kích: T{tier} {art} ({elem})"
+
+msgid "ui.talisman.modal.worst_risk"
+msgstr "Nguy cơ Suy Nhược Sau Phong Ấn: giảm {pen}% mọi chế tác trong {succ} mùa nếu thành công ({fail} mùa nếu thất bại)."
+
+msgid "ui.talisman.no_mats_in_bag"
+msgstr "Không có vật liệu phù hợp trong hành trang."
+
+msgid "ui.talisman.no_mats_selected"
+msgstr "Chưa chọn vật liệu nào."
+
+msgid "ui.talisman.no_preview_reader"
+msgstr "Bộ đọc xem trước chưa được kết nối."
+
+msgid "ui.talisman.no_seal_preview_reader"
+msgstr "Bộ đọc xem trước phong ấn chưa được kết nối."
+
+msgid "ui.talisman.open_draw_btn"
+msgstr "Mở ở Thẻ Vẽ Bùa →"
+
+msgid "ui.talisman.open_inventory_btn"
+msgstr "Mở Hành Trang →"
+
+msgid "ui.talisman.open_seal_btn"
+msgstr "Mở Phong Ấn Phù Bảo →"
+
+msgid "ui.talisman.owned_n"
+msgstr "Sở hữu: {n}"
+
+msgid "ui.talisman.pat.codex_only_not_owned"
+msgstr "Chưa sở hữu"
+
+msgid "ui.talisman.pat.in_bag_full"
+msgstr "Trong túi — sẵn sàng lĩnh hội (0 mùa)"
+
+msgid "ui.talisman.pat.in_bag_ready"
+msgstr "Trong túi (sẵn sàng)"
+
+msgid "ui.talisman.pat.known_full"
+msgstr "Đã Lĩnh Hội"
+
+msgid "ui.talisman.pat.not_acquired"
+msgstr "Chỉ trong điển tịch (chưa có)"
+
+msgid "ui.talisman.pat.rarity_status"
+msgstr "P{rarity} · {status}"
+
+msgid "ui.talisman.pat.where_to_find"
+msgstr "Nơi tìm: "
+
+msgid "ui.talisman.pattern_not_owned_btn"
+msgstr "Chưa Sở Hữu Đồ Phổ"
+
+msgid "ui.talisman.pending_decision_first"
+msgstr "Phải giải quyết quyết định đang chờ trước."
+
+msgid "ui.talisman.phu_bao_default_name"
+msgstr "Phù Bảo"
+
+msgid "ui.talisman.pick_manually_btn"
+msgstr "Chọn Thủ Công"
+
+msgid "ui.talisman.placeholder_missing_icon"
+msgstr "Hình tạm: đang chờ họa phẩm hoàn chỉnh ({name})."
+
+msgid "ui.talisman.pouch_heading"
+msgstr "Túi Phù Lục"
+
+msgid "ui.talisman.pouch_held_counts"
+msgstr "Đang giữ: {prep} Bùa Chuẩn Bị · {util} Bùa Phụ Trợ"
+
+msgid "ui.talisman.pouch_pb_none"
+msgstr "Ô Phù Bảo: Trống"
+
+msgid "ui.talisman.pouch_pb_row"
+msgstr "Phù Bảo: {name} (T{tier} · {charges}/{max} lần · {latch})"
+
+msgid "ui.talisman.pouch_slotted_cap"
+msgstr "Khảm Chiến Đấu: {count}/{slots} ô · Tối đa {stock}/trận"
+
+msgid "ui.talisman.pouch_slotted_row"
+msgstr "• {name} (T{tier} · có {owned} · {uses}/trận)"
+
+msgid "ui.talisman.r4_exclusion_note"
+msgstr "Luật 4: Bùa Tầng 1/2 không thể dùng vật liệu Phẩm 4 trở lên."
+
+msgid "ui.talisman.refusal.acquire_pattern_first"
+msgstr "Hãy tìm một bản đồ phổ vào túi trước."
+
+msgid "ui.talisman.refusal.cannot_inscribe"
+msgstr "Không thể vẽ bùa"
+
+msgid "ui.talisman.refusal.core_formation_required"
+msgstr "Yêu cầu Kết Đan + Phù Đạo Cấp 5."
+
+msgid "ui.talisman.refusal.focus_low"
+msgstr "Tinh lực mùa quá thấp (< 50%)."
+
+msgid "ui.talisman.refusal.forbidden_catalyst"
+msgstr "Phẩm 4+ bị cấm dùng làm chất dẫn cho bùa T1/T2."
+
+msgid "ui.talisman.refusal.forbidden_material"
+msgstr "Vật liệu Phẩm 4+ bị cấm ở Tầng 1/2 (Luật 4)."
+
+msgid "ui.talisman.refusal.seal_reqs_not_met"
+msgstr "Chưa đáp ứng điều kiện phong ấn"
+
+msgid "ui.talisman.refusal.sealing_active"
+msgstr "Đã có một tiến trình phong ấn Phù Bảo đang diễn ra."
+
+msgid "ui.talisman.req_lv"
+msgstr "Yêu cầu Cấp {lv}"
+
+msgid "ui.talisman.scaled_t"
+msgstr "T0..T{max}"
+
+msgid "ui.talisman.screen_title"
+msgstr "Bàn Phù Đạo (Chế Tác Phù Lục)"
+
+msgid "ui.talisman.seal.active_progress"
+msgstr "{art} (T{tier}) — Mùa {cur} trên {total}"
+
+msgid "ui.talisman.seal.active_title"
+msgstr "Tiến Trình Phong Ấn Phù Bảo Đang Chạy"
+
+msgid "ui.talisman.seal.cancel_armed_announce"
+msgstr "Nhấn Hủy Phong Ấn lần nữa để xác nhận và hoàn trả vật liệu đã ký quỹ."
+
+msgid "ui.talisman.seal.cancel_tip"
+msgstr "Xác nhận hai lần sẽ hoàn trả linh thạch và vật liệu đang ký quỹ."
+
+msgid "ui.talisman.seal.duration_line"
+msgstr ""
+"Thời lượng: {seasons} mùa (xong cuối Năm {year})\n"
+"Linh Mặc Ký Quỹ: {ink} LT ({before} → {after} LT) · KN: +{xps} (thất bại +{xpf})"
+
+msgid "ui.talisman.seal.escrow_controls_title"
+msgstr "Quản Lý Ký Quỹ & Điều Kiện Dừng"
+
+msgid "ui.talisman.seal.escrowed_ink_line"
+msgstr "Linh Mặc Ký Quỹ: {ink} LT"
+
+msgid "ui.talisman.seal.escrowed_mats"
+msgstr "Vật Liệu Ký Quỹ ({count} chồng):"
+
+msgid "ui.talisman.seal.excluded_arts_closed"
+msgstr "▶ Lý do các pháp bảo đang mặc khác bị loại ({count})"
+
+msgid "ui.talisman.seal.excluded_arts_open"
+msgstr "▼ Lý do các pháp bảo đang mặc khác bị loại ({count})"
+
+msgid "ui.talisman.seal.exhaustion_line"
+msgstr "Suy Nhược Sau Phong Ấn: giảm {pen}% mọi chế tác trong {succ} mùa nếu thành công ({fail} nếu thất bại)"
+
+msgid "ui.talisman.seal.gap_nonzero"
+msgstr "• Chênh {gap} bậc ({realm}): Khởi phát {windup} s · Ngưỡng Linh Khí {qi}% · Tỷ trọng Khí Huyết {blood}% (≥ 50%)"
+
+msgid "ui.talisman.seal.gap_risk_title"
+msgstr "Bảng Rủi Ro Chênh Bậc Cảnh Giới:"
+
+msgid "ui.talisman.seal.gap_zero"
+msgstr "• Chênh 0 bậc ({realm}): Không chịu phạt khởi phát"
+
+msgid "ui.talisman.seal.gate_pattern"
+msgstr "{mark} Đã Lĩnh Hội Đồ Phổ Phù Bảo"
+
+msgid "ui.talisman.seal.gate_realm"
+msgstr "{mark} Cảnh giới: Yêu cầu Kết Đan trở lên (Hiện tại: {realm})"
+
+msgid "ui.talisman.seal.gate_skill"
+msgstr "{mark} Kỹ năng Phù Đạo Cấp {req}+ (Hiện tại Cấp {cur})"
+
+msgid "ui.talisman.seal.locked_preview_desc"
+msgstr "Xem trước toàn bộ điều kiện dưới đây. Đạt Kết Đan & Phù Đạo Cấp 5 sẽ mở khóa phong ấn Phù Bảo trực kích:"
+
+msgid "ui.talisman.seal.locked_preview_title"
+msgstr "Xem Trước Phong Ấn Phù Bảo (Đang Khóa)"
+
+msgid "ui.talisman.seal.no_eligible_arts"
+msgstr "Không có pháp bảo trực kích đang trang bị phù hợp. Hãy trang bị binh khí/pháp bảo trực kích trước."
+
+msgid "ui.talisman.seal.no_excluded_arts"
+msgstr "Không có pháp bảo đang trang bị nào bị loại."
+
+msgid "ui.talisman.seal.preview_title"
+msgstr "Xem Trước & Chi Phí Phong Ấn Phù Bảo"
+
+msgid "ui.talisman.seal.sealable_arts"
+msgstr "Pháp Bảo Trực Kích Hợp Lệ ({count})"
+
+msgid "ui.talisman.seal.sealed_art_line"
+msgstr ""
+"Pháp Thuật Phong Ấn: {art} ({elem}) · c_pb={cpb} · Uy lực tối đa={mpb}% · Điểm L4={l4}\n"
+"Số lần: {charges} ({uses}/trận)"
+
+msgid "ui.talisman.seal.success"
+msgstr "Tỷ Lệ Phong Ấn: {pct}%"
+
+msgid "ui.talisman.seal.success_breakdown_title"
+msgstr "Chi Tiết Tỷ Lệ Phong Ấn Thành Công"
+
+msgid "ui.talisman.seal.tier_tip"
+msgstr "Phong ấn Phù Bảo Tầng {tier}."
+
+msgid "ui.talisman.seal.treasure_tier_label"
+msgstr "Tầng Pháp Bảo:"
+
+msgid "ui.talisman.seal_modal_tip"
+msgstr "Mở hộp thoại xác nhận trước khi ký quỹ linh mặc, vật liệu và số mùa."
+
+msgid "ui.talisman.seal_modal_trigger"
+msgstr "Phong Ấn Phù Bảo…"
+
+msgid "ui.talisman.search_a11y"
+msgstr "Tìm kiếm bùa chú"
+
+msgid "ui.talisman.search_placeholder"
+msgstr "Tìm kiếm (Ctrl+F)…"
+
+msgid "ui.talisman.search_tip"
+msgstr "Lọc theo tên mẫu bùa, đồ phổ hoặc vật liệu (phím tắt: Ctrl+F)."
+
+msgid "ui.talisman.select_name"
+msgstr "Chọn {name}"
+
+msgid "ui.talisman.select_pattern_prompt"
+msgstr "Chọn một đồ phổ để xem trạng thái và nguồn tìm."
+
+msgid "ui.talisman.select_template_prompt"
+msgstr "Hãy chọn một mẫu bùa ở bên trái."
+
+msgid "ui.talisman.set_focus_btn"
+msgstr "Đặt Tiêu Điểm…"
+
+msgid "ui.talisman.set_focus_tip"
+msgstr "Mở Cửa Sổ Tiêu Điểm để điều chỉnh trọng tâm mùa."
+
+msgid "ui.talisman.skill_chip"
+msgstr "Phù Đạo Cấp {lv}/{max} ({xp}/{next} KN)"
+
+msgid "ui.talisman.skill_chip_tip"
+msgstr "Cấp độ Phù Đạo — tăng tỷ lệ vẽ bùa thành công, giới hạn Phù Bảo và mở khóa đồ phổ cao cấp."
+
+msgid "ui.talisman.smart_default_btn"
+msgstr "Mặc Định Thông Minh"
+
+msgid "ui.talisman.sourcing_hints_closed"
+msgstr "▶ Nơi Tìm Vật Liệu (Gợi Ý Nguồn)"
+
+msgid "ui.talisman.sourcing_hints_open"
+msgstr "▼ Nơi Tìm Vật Liệu (Gợi Ý Nguồn)"
+
+msgid "ui.talisman.stats_chip"
+msgstr "Thần Hồn {soul} · Thủy {water} · Tinh Lực {focus}% · Linh Thạch {stones} LT"
+
+msgid "ui.talisman.stats_chip_tip"
+msgstr "Thần Hồn, Thuần Độ Thủy, Tinh Lực Mùa còn lại và Linh Thạch hiện có."
+
+msgid "ui.talisman.structural_substrate_line"
+msgstr "Nền Cấu Trúc: V_struct {v_struct} / {v_req}  (tối thiểu P{min_r})"
+
+msgid "ui.talisman.success_breakdown_title"
+msgstr "Chi Tiết Tỷ Lệ Thành Công"
+
+msgid "ui.talisman.success_chance"
+msgstr "Tỷ Lệ Thành Công: {pct}%"
+
+msgid "ui.talisman.tab_draw"
+msgstr "1. Vẽ Phù Lục"
+
+msgid "ui.talisman.tab_draw_tip"
+msgstr "Vẽ bùa tốn 0 mùa; tiêu hao linh mặc và vật liệu."
+
+msgid "ui.talisman.tab_patterns"
+msgstr "2. Đồ Phổ Phù Lục"
+
+msgid "ui.talisman.tab_patterns_tip"
+msgstr "Học đồ phổ đang có trong túi (0 mùa) và xem các đồ phổ chưa sở hữu."
+
+msgid "ui.talisman.tab_seal"
+msgstr "3. Phong Ấn Phù Bảo"
+
+msgid "ui.talisman.tab_seal_locked_tip"
+msgstr "Xem trước điều kiện phong ấn (yêu cầu Kết Đan + Phù Đạo Cấp 5)."
+
+msgid "ui.talisman.tab_seal_tip"
+msgstr "Phong ấn uy lực của pháp bảo trực kích thành Phù Bảo dùng nhiều lần."
+
+msgid "ui.talisman.tier_label"
+msgstr "Tầng:"
+
+msgid "ui.talisman.toast_gamepad_disconnected"
+msgstr "Tay cầm đã ngắt kết nối — bàn phím và chuột vẫn hoạt động."
+
+msgid "ui.talisman.use_as_catalyst"
+msgstr "Dùng Làm Chất Dẫn"
+
+msgid "ui.talisman.venue.portable_brush"
+msgstr "Bút Lông Di Động"
+
+msgid "ui.talisman.warn.focus_low"
+msgstr "[!] Tinh lực mùa còn {focus}% (dưới ngưỡng 50% — khóa thao tác tốn thời gian)."
+
+msgid "ui.talisman.warn.origin_split"
+msgstr "[i] Xuất xứ phân tán: vật liệu nền đến từ nhiều phường thị khác nhau sẽ giảm cộng hưởng."
+
+msgid "ui.talisman.warn.r4_shelf_cap"
+msgstr "[i] Trần bảo quản: vật liệu T{tier} bị giới hạn bởi phẩm cấp đơn chế tác."
+
+msgid "ui.talisman.warn.surplus"
+msgstr "[!] Dư thừa vật liệu: lãng phí {surplus} giá trị cấu trúc."
+
+msgid "ui.talisman.xp_line"
+msgstr "KN: +{succ} khi thành công (+{fail} khi thất bại)"
+
+msgid "ui.talisman.yield_expected"
+msgstr "Sản lượng: {base} cơ bản (Kỳ vọng: {exp} với Chế Tác Hàng Loạt)"
+
+msgid "ui.talisman.yield_fixed"
+msgstr "Sản lượng: {base} (Cố định — không thưởng Chế Tác Hàng Loạt)"

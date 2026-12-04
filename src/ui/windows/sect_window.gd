@@ -23,12 +23,18 @@ func kind() -> String:
 
 
 func window_title(v: Dictionary) -> String:
-	return _t("ui.map.sect") + ((": " + str(v.sect.name)) if not (v.get("sect", {}) as Dictionary).is_empty() else "")
+	var sc: Dictionary = Dictionary(v.get("sect", {}))
+	return _t("ui.map.sect") + ((": " + str(sc.get("name", ""))) if not sc.is_empty() and str(sc.get("name", "")) != "" else "")
 
 
 ## The armed confirm ("" when none), for tests.
 func armed() -> String:
 	return _armed
+
+
+func reset_session() -> void:
+	_armed = ""
+	super.reset_session()
 
 
 func cancel_inline() -> bool:
@@ -40,7 +46,9 @@ func cancel_inline() -> bool:
 
 
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
-	if str(v.get("sect", {}).get("id", "")) != str(view.get("sect", {}).get("id", "-")):
+	var new_id: String = str(Dictionary(v.get("sect", {})).get("id", ""))
+	var old_id: String = str(Dictionary(view.get("sect", {})).get("id", "-"))
+	if new_id != old_id:
 		_armed = ""
 	super.show_view(v, section, is_locked)
 
@@ -77,7 +85,10 @@ func _rebuild() -> void:
 
 func _build() -> void:
 	var v: Dictionary = view
-	var sc: Dictionary = v.get("sect", {})
+	if bool(v.get("gone", false)):
+		line(_t("ui.char.this_window_s_subject_is_gone"))
+		return
+	var sc: Dictionary = Dictionary(v.get("sect", {}))
 	var mode: String = str(v.get("mode", "loose"))
 	add_theme_constant_override("separation", 3 if compact else 6)
 	header.add_theme_constant_override("separation", 2 if compact else 4)
@@ -97,9 +108,13 @@ func _build() -> void:
 		you.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		if compact:
 			you.add_theme_font_size_override("font_size", 13)
-		var y: Dictionary = v.you
-		you.text = _t("ui.sect.you_contribution_standing", {"p0": str(y.rank_name), "p1": HudReadouts.stones_text(float(y.contribution)), "p2": int(y.standing), "p3": ("  (" + _t("ui.sect.hostile") + ")") if bool(y.hostile) else ""})
-		TooltipLayer.set_tip(you, {"title": _t("ui.sect.contribution_and_standing"), "summary": _t("ui.sect.contribution_cong_hien_is_earned_by_sect_dut", {"p0": int(view.get("leave_preview", {}).get("hostile_threshold", -30))})})
+		var y: Dictionary = Dictionary(v.get("you", {}))
+		var rname: String = str(y.get("rank_name", ""))
+		var contrib: float = float(y.get("contribution", 0.0))
+		var st_val: int = int(y.get("standing", 0))
+		var is_hostile: bool = bool(y.get("hostile", false))
+		you.text = _t("ui.sect.you_contribution_standing", {"p0": rname, "p1": HudReadouts.stones_text(contrib), "p2": st_val, "p3": ("  (" + _t("ui.sect.hostile") + ")") if is_hostile else ""})
+		TooltipLayer.set_tip(you, {"title": _t("ui.sect.contribution_and_standing"), "summary": _t("ui.sect.contribution_cong_hien_is_earned_by_sect_dut", {"p0": int(Dictionary(view.get("leave_preview", {})).get("hostile_threshold", -30))})})
 		header.add_child(you)
 	else:
 		# outsider detail view: compact right-aligned header pill so hero & notables sit higher above the fold
@@ -110,9 +125,11 @@ func _build() -> void:
 		sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		hrow.add_child(sp)
-		var standing_known: bool = v.get("join", {}).has("standing")
-		var pill_text: String = _t("ui.sect.not_of_this_sect") + ((" · " + _t("ui.auction.standing", {"p0": int(v.join.standing)})) if standing_known else "")
-		var pill_tip: String = _t("ui.sect.you_are_not_of_this_sect") + ((" " + _t("ui.sect.its_standing_with_you", {"p0": int(v.join.standing)})) if standing_known else "")
+		var join_d: Dictionary = Dictionary(v.get("join", {}))
+		var standing_known: bool = join_d.has("standing")
+		var join_standing: int = int(join_d.get("standing", 0))
+		var pill_text: String = _t("ui.sect.not_of_this_sect") + ((" · " + _t("ui.auction.standing", {"p0": join_standing})) if standing_known else "")
+		var pill_tip: String = _t("ui.sect.you_are_not_of_this_sect") + ((" " + _t("ui.sect.its_standing_with_you", {"p0": join_standing})) if standing_known else "")
 		hrow.add_child(_header_pill(pill_text, pill_tip))
 	_g = Illustrated.ground(body, 4 if compact else 6)
 	if compact and _g.get_parent() is PanelContainer:
@@ -122,7 +139,7 @@ func _build() -> void:
 		_build_hero(sc)
 	if str(sc.get("status", "active")) == "fallen":
 		_sec("fallen", _t("ui.sect.fallen"))
-		_ln(_t("ui.sect.fell_in_year", {"p0": int(sc.fell_year), "p1": str(sc.cause)}))
+		_ln(_t("ui.sect.fell_in_year", {"p0": int(sc.get("fell_year", 0)), "p1": str(sc.get("cause", ""))}))
 	if mode == "member":
 		_build_place(v)
 	if not sc.is_empty():
@@ -144,9 +161,12 @@ func _build() -> void:
 				_t("ui.sect.no_sect_has_its_seat_here_sects_recruit_only_2"))
 		if not others.is_empty():
 			_sec("others", _t("ui.sect.other_sects"))
-			for o in others:
-				_link_row(str(o.name), "sect", str(o.id), (("  (" + _t("ui.sect.hostile") + ")") if bool(o.hostile) else ""))
-				_standing_meter(float(o.standing), _into)
+			for raw_o in others:
+				if not (raw_o is Dictionary):
+					continue
+				var o: Dictionary = raw_o as Dictionary
+				_link_row(str(o.get("name", "")), "sect", str(o.get("id", "")), (("  (" + _t("ui.sect.hostile") + ")") if bool(o.get("hostile", false)) else ""))
+				_standing_meter(float(o.get("standing", 0.0)), _into)
 		else:
 			_status_strip("OtherSectsBanner", _t("ui.sect.other_sects_none"),
 				_t("ui.sect.no_other_sect_has_a_standing_with_you_yet"))
@@ -385,7 +405,8 @@ func _build_place(v: Dictionary) -> void:
 
 
 func _build_join(v: Dictionary) -> void:
-	var j: Dictionary = v.join
+	var j: Dictionary = Dictionary(v.get("join", {}))
+	var sc_d: Dictionary = Dictionary(v.get("sect", {}))
 	_sec("here", _t("ui.sect.sect_here") if bool(j.get("here", false)) else _t("ui.sect.joining"))
 	_ln(_t("ui.sect.its_standing_with_you", {"p0": int(j.get("standing", 0))}))
 	for r in Array(j.get("reasons", [])):
@@ -395,7 +416,7 @@ func _build_join(v: Dictionary) -> void:
 	var row := HBoxContainer.new()
 	_into.add_child(row)
 	if _armed == "join" and not locked:
-		_confirm_row(_t("ui.sect.join_as_an_outer_disciple_a_sect_asks_duties", {"p0": str(v.sect.name)}), "join_sect", [str(v.sect.id)])
+		_confirm_row(_t("ui.sect.join_as_an_outer_disciple_a_sect_asks_duties", {"p0": str(sc_d.get("name", ""))}), "join_sect", [str(sc_d.get("id", ""))])
 	else:
 		var b := _arm_button(_t("ui.sect.join"), "join", row, "" if bool(j.get("ok", false)) else _t("ui.sect.not_now_see_the_reasons_above"))
 		b.name = "Join"
@@ -633,8 +654,9 @@ func _build_facts(sc: Dictionary) -> void:
 		_rw(_t("ui.sect.levels"), ", ".join(parts))
 	var regions: Array = Array(sc.get("regions", []))
 	_rw(_t("ui.sect.holds_2"), (_t("ui.sect.regions", {"p0": regions.size()})+ ", ".join(regions)) if not regions.is_empty() else _t("ui.sect.no_region"))
-	if str(sc.liege.get("name", "")) != "":
-		_link_row(_t("ui.sect.liege") + ": " + str(sc.liege.name), "sect", str(sc.liege.id), "")
+	var liege_d: Dictionary = Dictionary(sc.get("liege", {}))
+	if str(liege_d.get("name", "")) != "":
+		_link_row(_t("ui.sect.liege") + ": " + str(liege_d.get("name", "")), "sect", str(liege_d.get("id", "")), "")
 
 
 func _build_beast_hall(v: Dictionary, sc: Dictionary) -> void:

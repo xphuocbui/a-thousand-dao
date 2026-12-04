@@ -9,8 +9,8 @@ extends GameWindow
 ## - ADR-0010: AccessKit live regions use AccessibilityServer.AccessibilityLiveMode; IME-safe search/reserve inputs.
 ## - ADR-0013: Every price/pool/pawn/showcase Breakdown renders strictly from structured Breakdown.to_dict().steps via
 ##   HudReadouts.format_breakdown_steps() (never Breakdown._fmt(), Breakdown.lines(), or GameWindow.breakdown_tip()).
-## - Art Bible §4: Strictly 1 primary gold CommitButton per active pane; #6E4600 amber on parchment (never #E0A040 or
-##   #C9A25A on parchment); zero Cinnabar #84191B on buttons or dark wood; >= 16 px panel text/badges; >= 32x32 hit targets.
+## - Art Bible §4: Strictly 1 primary Cinnabar CommitButton with bone text per active pane; zero Cinnabar on non-commit
+##   wood buttons; #6E4600 amber on parchment (never #E0A040 or #C9A25A on parchment); >= 16 px panel text/badges; >= 32x32 hit targets.
 
 ## Emitted when the player switches between Buy / Sell / Pavilion / Auctions tabs (WindowHost syncs frame title).
 signal tab_selected(tab_id: String)
@@ -120,14 +120,62 @@ func _init() -> void:
 	_cat_option.name = "CategoryOption"
 	_cat_option.custom_minimum_size = Vector2(132, 32)
 	_cat_option.add_theme_font_size_override(&"font_size", 16)
-	_cat_option.accessibility_name = _t("ui.market.category_filter")
 	_cat_option.item_selected.connect(_on_cat_option_selected)
-	TooltipLayer.set_tip(_cat_option, {"title": _t("ui.market.category_filter"), "summary": _t("ui.market.filter_market_items_by_category")})
 
 	_announce.name = "MarketLiveRegion"
 	_announce.visible = false
 	_announce.accessibility_live = AccessibilityServer.LIVE_POLITE
 	add_child(_announce)
+	refresh_chrome_locale()
+
+
+## Refreshes keeper search/filter chrome in place for the active [Loc].
+func refresh_chrome_locale() -> void:
+	_search.placeholder_text = _t("ui.market.search_items_ctrl_f")
+	_search.accessibility_name = _t("ui.inv.search_items")
+	_cat_option.accessibility_name = _t("ui.market.category_filter")
+	TooltipLayer.set_tip(_cat_option, {"title": _t("ui.market.category_filter"), "summary": _t("ui.market.filter_market_items_by_category")})
+	var keys: Array = Array(_cat_option.get_meta(&"cat_keys", []))
+	for i in mini(_cat_option.item_count, keys.size()):
+		var ck: String = str(keys[i])
+		if ck == "all":
+			_cat_option.set_item_text(i, _t("ui.inv.all"))
+		else:
+			for pair in CATEGORY_ORDER:
+				if str(pair[0]) == ck:
+					_cat_option.set_item_text(i, _t_dyn(str(pair[1])))
+					break
+
+
+func refresh_locale() -> void:
+	refresh_chrome_locale()
+	if not view.is_empty():
+		var y: int = scroll.scroll_vertical
+		var keep_q: String = _search.text
+		_detach_keepers()
+		super.show_view(view, "", locked)
+		_search.text = keep_q
+		scroll.scroll_vertical = y
+	else:
+		super.refresh_locale()
+
+
+func reset_session() -> void:
+	_tab = "buy"
+	_category = "all"
+	_selected_id = ""
+	_selected_bucket = ""
+	_qty = 1
+	_reserve_amt = 0
+	_claim_open = false
+	_armed = {}
+	_detach_keepers()
+	if is_instance_valid(_search):
+		_search.text = ""
+	_rows.clear()
+	_row_meta.clear()
+	_tab_buttons.clear()
+	super.reset_session()
 
 
 func kind() -> String:
@@ -368,7 +416,7 @@ func cancel_inline() -> bool:
 
 func _detach_keepers() -> void:
 	for c: Control in [_search, _count, _cat_option]:
-		if c.get_parent() != null:
+		if c != null and is_instance_valid(c) and c.get_parent() != null:
 			c.get_parent().remove_child(c)
 
 
@@ -383,6 +431,7 @@ func _rebuild() -> void:
 
 func _build() -> void:
 	var v: Dictionary = view
+	refresh_chrome_locale()
 	_rows.clear()
 	_row_meta.clear()
 	_tab_buttons.clear()
@@ -562,14 +611,14 @@ func _build_status_row(v: Dictionary, stale_ro: bool) -> void:
 	econ_btn.name = "MarketWorldEconomyBtn"
 	econ_btn.custom_minimum_size = Vector2(32, 32)
 	econ_btn.add_theme_font_size_override(&"font_size", 16)
-	econ_btn.text = _t_dyn("World Economy") + " ›"
+	econ_btn.text = _t("ui.economy.title_world") + " ›"
 	_style_wood_button(econ_btn, false)
-	econ_btn.accessibility_name = _t_dyn("World Economy")
+	econ_btn.accessibility_name = _t("ui.economy.title_world")
 	econ_btn.pressed.connect(func(): open_requested.emit("economy", str(v.get("market_id", "")), ""))
 	TooltipLayer.set_tip(econ_btn, {
 		"id": "market_world_economy",
-		"title": _t_dyn("World Economy"),
-		"summary": _t_dyn("Inspect regional trade-good prices, stocks, and top producers."),
+		"title": _t("ui.economy.title_world"),
+		"summary": _t("ui.market.world_economy_summary"),
 	})
 	row.add_child(econ_btn)
 
@@ -1223,24 +1272,33 @@ func _build_pavilion_tab(v: Dictionary, body_col: VBoxContainer, side_col: VBoxC
 	var pawn_items: Array = Array(pav.get("pawn_candidates", []))
 	var vault_dest: String = str(pav.get("vault_dest_place_name", pav.get("vault_dest_place_id", "")))
 
+	body_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
 	# M5a Sub-Header
 	var sub := Illustrated.inset(body_col, "")
 	sub.get_parent().name = "PavilionSubHeader"
+	sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var sub_txt: String = _t("ui.market.seasonal_pawn_cap_remaining_s_s_25_of_start", {"p0": HudReadouts.format_stones(pawn_rem, _stone_fmt), "p1": HudReadouts.format_stones(pawn_cap, _stone_fmt), "p2": sc_items.size(), "p3": sc_max}) if on_cont else _t("ui.market.off_continent_pavilion_direct_purse_no_seaso", {"p0": sc_items.size(), "p1": sc_max})
-	sub.add_child(_paper_label(sub_txt, 16, Illustrated.INK))
+	var sub_lbl := _paper_label(sub_txt, 16, Illustrated.INK)
+	sub_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sub.add_child(sub_lbl)
 
 	var picked: Dictionary = {}
 	var picked_mode: String = ""
 
 	# Showcase Section
 	var sc_sec: VBoxContainer = section_in(body_col, "pavilion_showcase", _t("ui.market.van_bao_lau_appraised_showcase_1_80_appraisa"))
+	sc_sec.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if sc_max <= 0:
 		var dest_nm: String = vault_dest if vault_dest != "" else _t("ui.market.regional_hub")
 		var vnote := _paper_label(_t("ui.market.n_0_showcase_slots_here_pawned_treasures_for", {"p0": dest_nm}), 16, Illustrated.INK)
 		vnote.name = "VaultForwardNotice"
+		vnote.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sc_sec.add_child(vnote)
 	elif sc_items.is_empty():
-		sc_sec.add_child(_paper_label(_t("ui.market.no_showcase_curiosities_on_display_this_year"), 16, Illustrated.INK))
+		var sc_empty := _paper_label(_t("ui.market.no_showcase_curiosities_on_display_this_year"), 16, Illustrated.INK)
+		sc_empty.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sc_sec.add_child(sc_empty)
 	else:
 		for raw_s in sc_items:
 			if not (raw_s is Dictionary):
@@ -1260,8 +1318,11 @@ func _build_pavilion_tab(v: Dictionary, body_col: VBoxContainer, side_col: VBoxC
 
 	# Instant Pawn Desk Section
 	var pw_sec: VBoxContainer = section_in(body_col, "pavilion_pawn", _t("ui.market.instant_pawn_desk_your_tier_2_items_0_55_qty"))
+	pw_sec.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if pawn_items.is_empty():
-		pw_sec.add_child(_paper_label(_t("ui.market.you_carry_no_tier_2_treasures_eligible_for_t"), 16, Illustrated.INK))
+		var pw_empty := _paper_label(_t("ui.market.you_carry_no_tier_2_treasures_eligible_for_t"), 16, Illustrated.INK)
+		pw_empty.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pw_sec.add_child(pw_empty)
 	else:
 		for raw_p in pawn_items:
 			if not (raw_p is Dictionary):
@@ -1669,6 +1730,7 @@ func _build_item_list_row(parent: Control, it: Dictionary, bucket: String, price
 
 	var b := Button.new()
 	b.name = "MarketRow_%s_%s" % [bucket, iid]
+	b.clip_contents = true
 	b.custom_minimum_size = Vector2(0, 56 if compact else 64)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var edge: Color = Color("#C9A25A") if selected else Color(Illustrated.BRASS_DIM, 0.72)
@@ -1779,29 +1841,43 @@ func _add_selected_item_header(box: Control, it: Dictionary, qty: int, wt_unit: 
 
 
 func _add_breakdown_row(box: Control, label: String, amount: int, bd: Dictionary, extra_notes: Array[String], node_name: String) -> void:
-	var lbl := Label.new()
-	lbl.name = node_name
-	lbl.text = "%s: %s (%s)" % [label, HudReadouts.format_stones(amount, _stone_fmt), _t("ui.barter.breakdown")]
-	lbl.focus_mode = Control.FOCUS_ALL
-	lbl.mouse_filter = Control.MOUSE_FILTER_STOP
-	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lbl.add_theme_font_size_override(&"font_size", 16)
-	lbl.add_theme_color_override(&"font_color", Illustrated.CINNABAR)   # Underlined cinnabar term on parchment ONLY (Art Bible §4)
+	var rtl := RichTextLabel.new()
+	rtl.name = node_name
+	rtl.bbcode_enabled = true
+	rtl.fit_content = true
+	rtl.scroll_active = false
+	rtl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rtl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rtl.focus_mode = Control.FOCUS_ALL
+	rtl.mouse_filter = Control.MOUSE_FILTER_STOP
+	rtl.add_theme_font_size_override(&"normal_font_size", 16)
+	rtl.add_theme_color_override(&"default_color", Illustrated.INK)
+	rtl.add_theme_stylebox_override(&"focus", RosewoodTheme.focus_ring(Illustrated.BONE, RosewoodTheme.FOCUS_INNER))
+	var price_s: String = HudReadouts.format_stones(amount, _stone_fmt)
+	var bd_s: String = _t("ui.barter.breakdown")
+	var cinnabar_hex: String = Illustrated.CINNABAR.to_html(false)
+	# Keep value text in #2B2118 ink; render (Breakdown) as underlined cinnabar inspectable term (Art Bible §4).
+	rtl.text = "%s: %s [color=#%s][u](%s)[/u][/color]" % [
+		label.replace("[", "[lb]"),
+		price_s.replace("[", "[lb]"),
+		cinnabar_hex,
+		bd_s.replace("[", "[lb]"),
+	]
 	var lines: Array[String] = HudReadouts.format_breakdown_steps(bd, _stone_fmt, true)
 	lines.append(_t("ui.barter.exact_value", {"p0": HudReadouts.format_stones_tooltip(amount)}))
 	for note in extra_notes:
 		if not lines.has(note):
 			lines.append(note)
-	lbl.accessibility_name = "%s: %s" % [label, HudReadouts.format_stones_tooltip(amount)]
-	lbl.set_meta(&"copy_text", "%s: %s\n%s" % [label, HudReadouts.format_stones_tooltip(amount), "\n".join(lines)])
-	lbl.gui_input.connect(_on_copyable_gui_input.bind(lbl))
-	TooltipLayer.set_tip(lbl, _with_first_use_hint({
+	rtl.accessibility_name = "%s: %s" % [label, HudReadouts.format_stones_tooltip(amount)]
+	rtl.set_meta(&"copy_text", "%s: %s\n%s" % [label, HudReadouts.format_stones_tooltip(amount), "\n".join(lines)])
+	rtl.gui_input.connect(_on_copyable_gui_input.bind(rtl))
+	TooltipLayer.set_tip(rtl, _with_first_use_hint({
 		"id": "bd_" + node_name + "_" + _selected_id,
 		"title": str(bd.get("label", label)),
 		"fact": HudReadouts.format_stones_tooltip(amount),
 		"lines": lines,
 	}))
-	box.add_child(lbl)
+	box.add_child(rtl)
 
 
 func _add_bulk_stepper_cluster(box: Control, max_qty: int, on_change: Callable) -> void:
@@ -1865,7 +1941,7 @@ func _render_confirm_in_place(box: Control) -> void:
 	brow.add_theme_constant_override(&"v_separation", 4)
 	col.add_child(brow)
 
-	# Visual left-to-right matches Tab order: [Cancel] left & initially focused, [Confirm] right (single gold CommitButton)
+	# Visual left-to-right matches Tab order: [Cancel] left & initially focused, [Confirm] right (single Cinnabar CommitButton)
 	var cancel_b := Button.new()
 	cancel_b.name = "ConfirmCancelBtn"
 	cancel_b.text = _t("ui.dao_do.cancel")

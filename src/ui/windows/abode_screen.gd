@@ -1330,7 +1330,7 @@ func _build_monument(v: Dictionary, gp: Dictionary) -> void:
 		ecol.add_child(elbl)
 		var rbtn := Button.new()
 		rbtn.name = "MonumentRetryBtn"
-		rbtn.text = _t_dyn("Retry")
+		rbtn.text = _t("ui.common.retry")
 		rbtn.custom_minimum_size = Vector2(88, 32)
 		rbtn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		rbtn.pressed.connect(func():
@@ -1458,7 +1458,7 @@ func _build_monument_locked(v: Dictionary, gp: Dictionary) -> void:
 
 	var r3_lbl := Label.new()
 	r3_lbl.name = "MonumentReqSect"
-	r3_lbl.text = _t("ui.abode.monument.req_sect", {"status": _t_dyn("Yes" if is_sect_seat else "No")})
+	r3_lbl.text = _t("ui.abode.monument.req_sect", {"status": _t("ui.common.yes") if is_sect_seat else _t("ui.common.no")})
 	r3_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	r3_lbl.add_theme_color_override(&"font_color", Color(Illustrated.INK, 0.84))
 	ccol.add_child(r3_lbl)

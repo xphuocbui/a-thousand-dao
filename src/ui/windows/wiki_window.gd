@@ -28,9 +28,25 @@ func kind() -> String:
 
 
 func window_title(v: Dictionary) -> String:
-	if bool(v.get("index", false)) or bool(v.get("unknown", false)):
+	if bool(v.get("index", false)) or bool(v.get("unknown", false)) or bool(v.get("gone", false)):
 		return _t("ui.map.wiki")
 	return _t("ui.map.wiki") + ": " + str(v.get("title", "")) + ((" (" + str(v.name_vi) + ")") if str(v.get("name_vi", "")) != "" else "")
+
+
+func _detach_keepers() -> void:
+	for c in [_search, _count]:
+		if c != null and is_instance_valid(c) and c.get_parent() != null:
+			c.get_parent().remove_child(c)
+
+
+func reset_session() -> void:
+	_entry_rows.clear()
+	_nav_buttons.clear()
+	_active_cat = ""
+	_detach_keepers()
+	if is_instance_valid(_search):
+		_search.text = ""
+	super.reset_session()
 
 
 func first_focus() -> Control:
@@ -38,9 +54,7 @@ func first_focus() -> Control:
 
 
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
-	for c in [_search, _count]:
-		if c.get_parent() != null:
-			c.get_parent().remove_child(c)
+	_detach_keepers()
 	_active_cat = section
 	super.show_view(v, section, is_locked)
 	if bool(v.get("index", false)):
@@ -56,6 +70,9 @@ func _build() -> void:
 	var v: Dictionary = view
 	_entry_rows.clear()
 	_nav_buttons.clear()
+	if bool(v.get("gone", false)):
+		line(_t("ui.char.this_window_s_subject_is_gone"))
+		return
 	var right: VBoxContainer = Illustrated.ground(body)
 	var nav: Array = Array(v.get("categories", v.get("nav", [])))
 	if not compact and not nav.is_empty():   # the Contents pinned on the left, scrolling on its own

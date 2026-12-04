@@ -25,14 +25,27 @@ const EFFECT_BG := Color("#DFCCA4")
 const EFFECT_BORDER := Color("#8B4326")
 const GRANT_BG := Color("#D6C59E")
 
-const _SLOT_LABELS := {
-	"weapon": "Weapon",
-	"armour": "Armour",
-	"ring": "Ring",
-	"necklace": "Necklace",
-	"extra": "Extra",
-	"unslotted": "Unslotted",
-}
+
+static func _t(key: String, params: Dictionary = {}, loc_override: Loc = null) -> String:
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	return l.t(key, params)
+
+
+static func _slot_label(slot_raw: String, loc_override: Loc = null) -> String:
+	match slot_raw:
+		"weapon":
+			return _t("ui.item_card.slot.weapon", {}, loc_override)
+		"armour":
+			return _t("ui.item_card.slot.armour", {}, loc_override)
+		"ring":
+			return _t("ui.item_card.slot.ring", {}, loc_override)
+		"necklace":
+			return _t("ui.item_card.slot.necklace", {}, loc_override)
+		"extra":
+			return _t("ui.item_card.slot.extra", {}, loc_override)
+		"unslotted":
+			return _t("ui.item_card.slot.unslotted", {}, loc_override)
+	return slot_raw.capitalize()
 
 
 ## Builds the dark rosewood rarity-washed BG3 hero header banner: left column holds the
@@ -176,7 +189,7 @@ static func build_header(
 				break
 	if hdr_is_natal and not has_natal_flag:
 		flags.push_front({
-			"label": "Natal · Paused" if hdr_natal_paused else "Natal · Active",
+			"label": _t("ui.item_card.natal_paused") if hdr_natal_paused else _t("ui.item_card.natal_active"),
 			"tone": "natal_paused" if hdr_natal_paused else "natal_active",
 		})
 	if not flags.is_empty():
@@ -220,7 +233,7 @@ static func build_header(
 			hbox.size.x = text_w
 
 		if is_jewellery_focus:
-			var jf := _make_label("Jewellery · Modifier Focus", HERO_DETAIL_BONE, 11 if compact else 12, text_w, false)
+			var jf := _make_label(_t("ui.item_card.jewellery_modifier_focus"), HERO_DETAIL_BONE, 11 if compact else 12, text_w, false)
 			jf.name = "HeroFocusNote"
 			hbox.add_child(jf)
 		else:
@@ -371,9 +384,9 @@ static func build_compare(compare: Dictionary, width: float, compact: bool = fal
 		sec.size.x = width
 
 	var slot_raw: String = str(compare.get("against_slot", ""))
-	var slot_lbl: String = str(_SLOT_LABELS.get(slot_raw, slot_raw.capitalize())) if slot_raw != "" else ""
+	var slot_lbl: String = _slot_label(slot_raw) if slot_raw != "" else ""
 	var against_name: String = str(compare.get("against_name", ""))
-	var head_txt: String = ("vs Equipped (%s): %s" % [slot_lbl, against_name]) if slot_lbl != "" else ("vs Equipped: %s" % against_name)
+	var head_txt: String = _t("ui.item_card.vs_equipped_slot", {"slot": slot_lbl, "name": against_name}) if slot_lbl != "" else _t("ui.item_card.vs_equipped", {"name": against_name})
 	var hl := _make_label(head_txt, SEPIA_MUTED, 11 if compact else 12, width, false)
 	hl.name = "CompareHeader"
 	sec.add_child(hl)
@@ -547,7 +560,7 @@ static func populate_body(
 		if width > 0.0:
 			esec.custom_minimum_size = Vector2(width, 0.0)
 			esec.size.x = width
-		esec.add_child(_make_heading("UNIQUE EFFECTS", EFFECT_TITLE, width))
+		esec.add_child(_make_heading(_t("ui.item_card.unique_effects"), EFFECT_TITLE, width))
 		var e_inner_w: float = maxf(0.0, width - 14.0) if width > 0.0 else 0.0
 		for raw_e in effects:
 			if raw_e is Dictionary:
@@ -724,17 +737,17 @@ static func make_phu_bao_pips_row(charges: int, max_charges: int, compact: bool 
 
 
 ## Exact cross-screen talisman role badge (never prints "used automatically"; design/ux/talisman-screen.md §5.7).
-static func talisman_role_badge(it: Dictionary, pouch_view: Dictionary = {}) -> String:
+static func talisman_role_badge(it: Dictionary, pouch_view: Dictionary = {}, loc_override: Loc = null) -> String:
 	var k: String = str(it.get("kind", ""))
 	if k == "talisman_pattern":
-		return "Talisman Pattern (Learn in Inventory)"
+		return _t("ui.item_card.role.talisman_pattern", {}, loc_override)
 	if bool(it.get("is_phu_bao", false)) or str(it.get("template", "")) == "phu_bao":
 		var spb: Dictionary = Dictionary(pouch_view.get("slotted_phu_bao", {}))
 		if not spb.is_empty() and str(spb.get("item_id", "")) == str(it.get("id", "")):
-			return "Slotted in Combat (Safety Latch)"
+			return _t("ui.item_card.role.slotted_safety_latch", {}, loc_override)
 		if bool(it.get("slotted_in_combat", false)):
-			return "Slotted in Combat (Safety Latch)"
-		return "Unslotted — Slot in Combat Tab"
+			return _t("ui.item_card.role.slotted_safety_latch", {}, loc_override)
+		return _t("ui.item_card.role.unslotted_combat_tab", {}, loc_override)
 	var tpl: String = str(it.get("template", ""))
 	var cat: String = str(it.get("talisman_category", it.get("category", "")))
 	var dual: bool = bool(it.get("dual_use_combat", tpl == "than_hanh"))
@@ -748,9 +761,9 @@ static func talisman_role_badge(it: Dictionary, pouch_view: Dictionary = {}) -> 
 		elif tpl in ["than_hanh", "an_than", "suc_dia"]:
 			cat = "world_utility"
 	if cat == "fight_prep":
-		return "Fight Prep (Opt-In)"
+		return _t("ui.item_card.role.fight_prep", {}, loc_override)
 	if cat == "breakthrough":
-		return "Breakthrough (Toggle in Preview)"
+		return _t("ui.item_card.role.breakthrough", {}, loc_override)
 	if cat == "slotted_combat" or dual:
 		var slotted: bool = bool(it.get("slotted_in_combat", false))
 		if not slotted:
@@ -759,22 +772,22 @@ static func talisman_role_badge(it: Dictionary, pouch_view: Dictionary = {}) -> 
 					slotted = true
 					break
 		if slotted:
-			return "Slotted in Combat"
+			return _t("ui.item_card.role.slotted_combat", {}, loc_override)
 		if cat == "world_utility":
-			return "World Utility (Opt-In)"
-		return "Unslotted — Slot in Combat Tab"
-	return "World Utility (Opt-In)"
+			return _t("ui.item_card.role.world_utility", {}, loc_override)
+		return _t("ui.item_card.role.unslotted_combat_tab", {}, loc_override)
+	return _t("ui.item_card.role.world_utility", {}, loc_override)
 
 
 ## Canonical Art Bible §7.6 top-left Bản Mệnh micro-badge plate (#0B0D10 85% alpha, 1 px #1E2227 border, #F4F1E8 text,
 ## >= 11 px font, occupying <= 30% of tile width). Shared by InventoryWindow, RefiningWindow, and CharacterWindow.
-static func make_natal_tile_badge(paused: bool, _compact: bool = false) -> PanelContainer:
+static func make_natal_tile_badge(paused: bool, _compact: bool = false, loc_override: Loc = null) -> PanelContainer:
 	var plate := PanelContainer.new()
 	plate.name = "NatalBadgePlate"
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	plate.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	plate.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	plate.accessibility_name = "Bản Mệnh · Paused" if paused else "Bản Mệnh · Active"
+	plate.accessibility_name = _t("ui.item_card.natal_a11y_paused", {}, loc_override) if paused else _t("ui.item_card.natal_a11y_active", {}, loc_override)
 	plate.set_meta(&"natal_paused", paused)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.043, 0.051, 0.063, 0.85)   # #0B0D10 @ 85% (Art Bible §7.6)
@@ -877,17 +890,17 @@ static func _make_granted_card(g: Dictionary, inner_w: float, compact: bool) -> 
 	col.add_child(top)
 
 	var is_common: bool = bool(g.get("common", false))
-	var badge_txt: String = "COMMON ART" if is_common else "ART"
+	var badge_txt: String = _t("ui.item_card.badge.common_art") if is_common else _t("ui.item_card.badge.art")
 	var b_bg := Color("#3B2F23") if is_common else Color("#2C1B12")
 	var b_edge := Illustrated.BRASS_DIM if is_common else Illustrated.BRASS
 	var b_fg := Color("#DFD1B5") if is_common else Color("#F5E2BC")
 	if gkind == "ward":
-		badge_txt = "COMMON WARD" if is_common else "WARD"
+		badge_txt = _t("ui.item_card.badge.common_ward") if is_common else _t("ui.item_card.badge.ward")
 		b_bg = Color("#243340") if is_common else Color("#192D40")
 		b_edge = Color("#6A8BA6") if is_common else Color("#5A9CE0")
 		b_fg = Color("#D6E8F8")
 	elif gkind == "reserve_art":
-		badge_txt = "RESERVE AURA"
+		badge_txt = _t("ui.item_card.badge.reserve_aura")
 		b_bg = Color("#301D3D")
 		b_edge = Color("#9B6EC2")
 		b_fg = Color("#EEDBFA")
@@ -940,7 +953,7 @@ static func _make_effect_card(ef: Dictionary, inner_w: float, compact: bool) -> 
 
 	var ecloses: String = str(ef.get("closes", ""))
 	if ecloses != "":
-		var bb: String = "[b][color=#84191B]Trade-off:[/color][/b] [color=#84191B]%s[/color]" % _esc(ecloses)
+		var bb: String = "[b][color=#84191B]%s[/color][/b] [color=#84191B]%s[/color]" % [_esc(_t("ui.item_card.trade_off")), _esc(ecloses)]
 		col.add_child(_make_rich_line(bb, 12, inner_w))
 
 	return card
@@ -999,14 +1012,14 @@ static func _make_set_section(set_info: Dictionary, width: float, compact: bool)
 			var ef_rule: String = str(bd.get("effect_rule", ""))
 			var prefix_col: Color = JADE_SET if active else Color(Illustrated.INK, 0.52)
 			var text_col: Color = Illustrated.INK if active else Color(Illustrated.INK, 0.52)
-			var prefix: String = "(%d pieces):" % req_p
+			var prefix: String = _t("ui.item_card.set_pieces", {"n": req_p})
 			if lines.size() == 1 and ef_name == "":
 				var bb := "[b][color=%s]%s[/color][/b] [color=%s]%s[/color]" % [
 					_hex(prefix_col), _esc(prefix), _hex(text_col), _esc(str(lines[0]))
 				]
 				bbox.add_child(_make_rich_line(bb, bfs, width))
 			elif lines.is_empty() and ef_name != "":
-				var ef_txt: String = ("Effect: %s — %s" % [ef_name, ef_rule]) if ef_rule != "" else ("Effect: %s" % ef_name)
+				var ef_txt: String = _t("ui.item_card.set_effect_rule", {"name": ef_name, "rule": ef_rule}) if ef_rule != "" else _t("ui.item_card.set_effect", {"name": ef_name})
 				var bb := "[b][color=%s]%s[/color][/b] [color=%s]%s[/color]" % [
 					_hex(prefix_col), _esc(prefix), _hex(text_col), _esc(ef_txt)
 				]
@@ -1016,7 +1029,7 @@ static func _make_set_section(set_info: Dictionary, width: float, compact: bool)
 				for ln in lines:
 					bbox.add_child(_make_label("  " + str(ln), text_col, bfs, width, false))
 				if ef_name != "":
-					var ef_txt: String = ("  Effect: %s — %s" % [ef_name, ef_rule]) if ef_rule != "" else ("  Effect: %s" % ef_name)
+					var ef_txt: String = "  " + (_t("ui.item_card.set_effect_rule", {"name": ef_name, "rule": ef_rule}) if ef_rule != "" else _t("ui.item_card.set_effect", {"name": ef_name}))
 					bbox.add_child(_make_label(ef_txt, text_col, bfs, width, false))
 		sec.add_child(bbox)
 

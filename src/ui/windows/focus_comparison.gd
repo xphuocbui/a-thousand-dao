@@ -78,6 +78,9 @@ var _cards: Dictionary = {}   # option_id -> {card: PanelContainer, content: VBo
 var _option_count: int = 0
 var _layout_h: float = 1080.0
 var _compact: bool = false
+var _last_options: Array = []
+var _last_preselect_id: String = ""
+var _last_check_focus_reason: String = ""
 
 
 func _init() -> void:
@@ -200,6 +203,9 @@ func _ready() -> void:
 ## Shows [param options] ([{id, label, note, enabled, reason, current?, deltas?, gain?, seasons?, lifespan?, risk?, risk_band?, retreat_preview?}])
 ## with [param preselect_id] selected and optional highlighted [param check_focus_reason] banner (hud.md:589).
 func open(options: Array, preselect_id: String, check_focus_reason: String = "") -> void:
+	_last_options = options.duplicate(true)
+	_last_preselect_id = preselect_id
+	_last_check_focus_reason = check_focus_reason
 	for c in _rows.get_children():
 		_rows.remove_child(c)
 		c.queue_free()
@@ -295,6 +301,20 @@ func _collect_focusables(node: Node, out: Array[Control]) -> void:
 			if ctl.focus_mode == Control.FOCUS_ALL:
 				out.append(ctl)
 		_collect_focusables(child, out)
+
+
+## Refreshes modal chrome and open option cards in place on [signal Loc.locale_changed].
+func refresh_locale() -> void:
+	_title.text = _t("ui.focus.season_focus")
+	_close.accessibility_name = _t("ui.focus.close")
+	TooltipLayer.set_tip(_close, _t("ui.focus.close_esc"))
+	_hint.text = _t("ui.focus.pick_what_this_season_is_for_end_turn_then_r")
+	_cancel.text = _t("ui.dao_do.cancel")
+	_confirm.text = _t("ui.dao_do.confirm")
+	accessibility_name = _title.text
+	if visible and not _last_options.is_empty():
+		var keep_sel: String = _selected if _selected != "" else _last_preselect_id
+		open(_last_options, keep_sel, _last_check_focus_reason)
 
 
 ## The option id currently selected ("" when none).

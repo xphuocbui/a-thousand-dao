@@ -38,6 +38,7 @@ signal toggled(open: bool)
 var _head := Button.new()
 var _rows := VBoxContainer.new()
 var _open: bool = true
+var _last_view: Dictionary = {}
 
 
 func _init() -> void:
@@ -63,6 +64,13 @@ func set_open(on: bool) -> void:
 	_head.accessibility_name = _t("ui.outliner.outliner_expanded") if on else _t("ui.outliner.outliner_collapsed")
 
 
+## Refreshes header chrome and cached rows in place on [signal Loc.locale_changed].
+func refresh_locale() -> void:
+	set_open(_open)
+	if not _last_view.is_empty():
+		show_view(_last_view)
+
+
 ## True while expanded.
 func is_open() -> bool:
 	return _open
@@ -70,6 +78,7 @@ func is_open() -> bool:
 
 ## Rebuilds the rows from [param v] (a GameQuery.outliner copy).
 func show_view(v: Dictionary) -> void:
+	_last_view = v.duplicate(true)
 	for c in _rows.get_children():
 		_rows.remove_child(c)
 		c.queue_free()

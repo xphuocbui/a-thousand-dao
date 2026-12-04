@@ -60,7 +60,9 @@ var _holder := MarginContainer.new()
 
 func _init() -> void:
 	visible = false
+	clip_contents = false
 	var box := VBoxContainer.new()
+	box.clip_contents = false
 	box.add_theme_constant_override("separation", 6)
 	add_child(box)
 	var frame := HBoxContainer.new()
@@ -88,6 +90,7 @@ func _init() -> void:
 	_style_chrome_button(_close)
 	_close.pressed.connect(close_panel)
 	frame.add_child(_close)
+	_holder.clip_contents = false
 	_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(_holder)
 
@@ -169,12 +172,18 @@ func set_loc(l: Loc) -> void:
 ## without emitting [signal shown] or incrementing onboarding open counters.
 func refresh_locale() -> void:
 	_refresh_chrome_locale()
+	for k in _windows:
+		var win_k: GameWindow = _windows[k] as GameWindow
+		if win_k != null and win_k.has_method("refresh_chrome_locale"):
+			win_k.call("refresh_chrome_locale")
 	var w: GameWindow = current()
 	if visible and w != null:
-		if _at >= 0 and _at < _history.size() and str(_history[_at].kind) == "wiki":
-			var subj: String = str(_history[_at].subject)
+		if _at >= 0 and _at < _history.size() and not bool(is_busy.call()):
+			var entry: Dictionary = _history[_at]
+			var kind_s: String = str(entry.kind)
+			var subj: String = str(entry.subject)
 			var y: int = w.scroll.scroll_vertical
-			var fresh: Dictionary = reader.call("wiki", subj)
+			var fresh: Dictionary = reader.call(kind_s, subj)
 			if not fresh.is_empty():
 				w.show_view(fresh, "", bool(is_locked.call()))
 				_restore_scroll.call_deferred(w, y)
@@ -306,6 +315,25 @@ func close_panel() -> void:
 	closed.emit()
 
 
+## Clears navigation history, opener focus target, and all cached window views on Load / New Game.
+func reset_session() -> void:
+	var was_open: bool = visible
+	visible = false
+	_opener = null
+	_history.clear()
+	_at = -1
+	_title.text = ""
+	accessibility_name = ""
+	_sync_arrows()
+	for k in _windows:
+		var w: GameWindow = _windows[k] as GameWindow
+		if w != null:
+			w.visible = false
+			w.reset_session()
+	if was_open:
+		closed.emit()
+
+
 ## The shown window's kind ("" when closed).
 func current_kind() -> String:
 	return str(_history[_at].kind) if visible and _at >= 0 else ""
@@ -362,16 +390,14 @@ func _step() -> void:
 	var e: Dictionary = _history[_at]
 	if not _show(str(e.kind), str(e.subject), str(e.section)):
 		var w: GameWindow = _windows[e.kind]
-		if bool(is_busy.call()):
-			for k in _windows:
-				(_windows[k] as Control).visible = k == str(e.kind)
-			_apply_window_width(w)
-			_title.text = w.window_title(w.view)
-			accessibility_name = _title.text
-			shown.emit(str(e.kind), str(e.subject))
-		else:
+		for k in _windows:
+			(_windows[k] as Control).visible = k == str(e.kind)
+		if not bool(is_busy.call()):
 			w.show_view({"gone": true}, "", true)
-			_apply_window_width(w)
+		_apply_window_width(w)
+		_title.text = w.window_title(w.view)
+		accessibility_name = _title.text
+		shown.emit(str(e.kind), str(e.subject))
 	_sync_arrows()
 	var f: Control = current().first_focus() if current() != null else null
 	if f != null:
@@ -417,8 +443,16 @@ func _apply_window_width(w: GameWindow) -> void:
 			var max_right_px: float = maxf(320.0, vp_w - 16.0)
 			var desired_right_px: float = clampf(left_px + req_px, left_px + 320.0, max_right_px)
 			anchor_right = clampf(desired_right_px / vp_w, 0.25, 0.96)
+			if w.has_method("sync_exterior_chrome"):
+				w.call("sync_exterior_chrome")
+				if w.is_inside_tree():
+					w.call_deferred("sync_exterior_chrome")
 			return
 	anchor_right = base_share
+	if w.has_method("sync_exterior_chrome"):
+		w.call("sync_exterior_chrome")
+		if w.is_inside_tree():
+			w.call_deferred("sync_exterior_chrome")
 
 
 func _sync_arrows() -> void:
