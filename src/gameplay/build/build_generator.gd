@@ -47,6 +47,11 @@ static var alloc_timeout_count: int = 0
 static var force_gdscript_allocator: bool = false
 ## Runtime-only per-WorldDB stage-invariant power profile cache: db_id -> {pid: Dictionary}
 static var _power_cache_by_db: Dictionary = {}
+
+
+## Evicts all cached per-WorldDB entries for [param db_id].
+static func evict_db_cache(db_id: int) -> void:
+	_power_cache_by_db.erase(db_id)
 ## Per-GameData cache of whether any static data source carries a negative `artifact_slots` modifier.
 static var _gd_neg_slots_cache: Dictionary = {}
 ## Per-DaoDoTree cache of `[node_count, neg_artifact_slots_node_ids, single_artifact_node_ids]`.

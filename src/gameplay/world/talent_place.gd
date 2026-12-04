@@ -31,6 +31,14 @@ static var _place_q_world: Dictionary = {}
 static var _place_q_arr_world: Dictionary = {}
 
 
+## Evicts all cached per-WorldDB entries for [param db_id].
+static func evict_db_cache(db_id: int) -> void:
+	_n_eff_cache.erase(db_id)
+	_n_eff_slots_cache.erase(db_id)
+	_place_q_world.erase(db_id)
+	_place_q_arr_world.erase(db_id)
+
+
 static func _prune_dead_worlds(cache: Dictionary) -> void:
 	if cache.size() < _MAX_CACHE_WORLDS:
 		return

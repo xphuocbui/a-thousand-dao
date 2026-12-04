@@ -107,6 +107,10 @@ static var _last_geo_frozen: bool = false
 const STAGE_MANIFEST_PATH := "res://assets/map/places/stages/manifest.json"
 static var _stage_manifest_loaded: bool = false
 static var _stage_manifest_idx: Dictionary = {}   # "<cid>:<kind>:<stage>" -> {file, tile, size_tiles}
+## Per-WorldDB cached static/dynamic eligibility split for on-continent places.
+## Evicted on WorldDB teardown via [method evict_db_cache].
+static var _place_elig_cache: Dictionary = {}
+const _MAX_PLACE_ELIG_DBS: int = 32
 
 ## Canonical backend refusal reason -> Tier-1 `gp.refusal.*` localization key (`UX A3`, `ADR-0010`).
 const _REFUSAL_LOC_KEYS := {
@@ -147,6 +151,13 @@ static func clear_cache() -> void:
 	_stage_manifest_idx.clear()
 	_geo_mutex.unlock()
 	_pending_shocks.clear()
+	_place_elig_cache.clear()
+
+
+## Evicts all cached per-WorldDB entries for [param db_id].
+static func evict_db_cache(db_id: int) -> void:
+	_pending_shocks.erase(db_id)
+	_place_elig_cache.erase(db_id)
 
 
 # --- Catalogue & Config Accessors ---------------------------------------------------------
@@ -1225,6 +1236,243 @@ static func compute_npc_allocation(gd: GameData, t_track: float, burned: float, 
 	return {"npc_alloc": npc_alloc, "gp_cash": gp_cash, "gp_kind": gp_kind, "funded_track": funded_track}
 
 
+## Pre-indexes all Great Project records once per season for `WorldMoney._treasury_rule()`
+## (`sorted_recs`, `by_holder`, `busy_provs`, `occupied_places`) so `plan_sect_allocation()` avoids
+## repeated `O(S * G)` table scans while preserving exact `sorted_records()` deterministic order.
+static func build_allocation_ctx(db: WorldDB) -> Dictionary:
+	var s_recs: Array = sorted_records(db)
+	var by_holder: Dictionary = {}
+	var busy_provs: Dictionary = {}
+	var occupied_places: Dictionary = {}
+	if db == null:
+		return {"sorted_recs": s_recs, "by_holder": by_holder, "busy_provs": busy_provs, "occupied_places": occupied_places}
+	for rec_v in s_recs:
+		if not (rec_v is Dictionary):
+			continue
+		var rec: Dictionary = rec_v as Dictionary
+		var pid: String = str(rec.get("place_id", rec.get("id", "")))
+		var st: String = str(rec.get("standing_state", STANDING_UNBUILT))
+		var stg: int = int(rec.get("stage", 0))
+		var wp: String = str(rec.get("work_phase", PHASE_IDLE))
+		var pool: int = int(rec.get("pool_lt", 0))
+		if st != STANDING_UNBUILT or stg > 0 or wp != PHASE_IDLE or pool > 0:
+			occupied_places[pid] = true
+		if wp != PHASE_IDLE:
+			var rvid: String = str(rec.get("province_id", ""))
+			if rvid != "":
+				var bp_v: Variant = busy_provs.get(rvid)
+				if bp_v == null:
+					busy_provs[rvid] = {pid: true}
+				else:
+					(bp_v as Dictionary)[pid] = true
+		var place: Dictionary = db.peek_record("places", pid)
+		if place.is_empty():
+			continue
+		var prov: Dictionary = db.peek_record(Provinces.TABLE, str(rec.get("province_id", place.get("province_id", ""))))
+		var hsid: String = gp_holder(db, place, prov, rec)
+		if hsid != "":
+			var h_v: Variant = by_holder.get(hsid)
+			if h_v == null:
+				by_holder[hsid] = [[rec, place, prov]]
+			else:
+				(h_v as Array).append([rec, place, prov])
+	return {
+		"sorted_recs": s_recs,
+		"by_holder": by_holder,
+		"busy_provs": busy_provs,
+		"occupied_places": occupied_places,
+	}
+
+
+static func _ctx_province_busy(db: WorldDB, gp_ctx: Variant, vid: String, exclude_pid: String = "") -> bool:
+	if vid == "":
+		return false
+	if gp_ctx is Dictionary:
+		var bp_v: Variant = ((gp_ctx as Dictionary).get("busy_provs", {}) as Dictionary).get(vid)
+		if not (bp_v is Dictionary):
+			return false
+		var bp: Dictionary = bp_v as Dictionary
+		if exclude_pid == "":
+			return not bp.is_empty()
+		return bp.size() > (1 if bp.has(exclude_pid) else 0)
+	return has_active_work_in_province(db, vid, exclude_pid)
+
+
+static func _ctx_place_occupied(db: WorldDB, gp_ctx: Variant, pid: String) -> bool:
+	if pid == "":
+		return false
+	if gp_ctx is Dictionary:
+		return ((gp_ctx as Dictionary).get("occupied_places", {}) as Dictionary).has(pid)
+	var existing: Dictionary = place_record(db, pid)
+	if existing.is_empty():
+		return false
+	var st: String = str(existing.get("standing_state", STANDING_UNBUILT))
+	var stg: int = int(existing.get("stage", 0))
+	var wp: String = str(existing.get("work_phase", PHASE_IDLE))
+	var pool: int = int(existing.get("pool_lt", 0))
+	return (st != STANDING_UNBUILT) or (stg > 0) or (wp != PHASE_IDLE) or (pool > 0)
+
+
+static func _ctx_mark_active(gp_ctx: Variant, vid: String, pid: String, sid: String, rec: Dictionary, place: Dictionary, prov: Dictionary, add_to_holder: bool) -> void:
+	if not (gp_ctx is Dictionary):
+		return
+	var ctx_d: Dictionary = gp_ctx as Dictionary
+	if pid != "":
+		(ctx_d["occupied_places"] as Dictionary)[pid] = true
+	if vid != "" and pid != "":
+		var busy_provs: Dictionary = ctx_d["busy_provs"] as Dictionary
+		var bp_v: Variant = busy_provs.get(vid)
+		if bp_v == null:
+			busy_provs[vid] = {pid: true}
+		else:
+			(bp_v as Dictionary)[pid] = true
+	if add_to_holder and sid != "":
+		var by_holder: Dictionary = ctx_d["by_holder"] as Dictionary
+		var h_v: Variant = by_holder.get(sid)
+		if h_v == null:
+			by_holder[sid] = [[rec, place, prov]]
+		else:
+			(h_v as Array).append([rec, place, prov])
+
+
+static func _eligible_kinds_cached(gd: GameData, db: WorldDB, place: Dictionary, province: Dictionary) -> Array[String]:
+	if gd == null or place.is_empty():
+		return []
+	if db == null:
+		return eligible_kinds(gd, db, place, province)
+	var pid: String = str(place.get("id", ""))
+	var cid: int = int(place.get("continent_id", -1))
+	if pid == "" or cid < 0:
+		return eligible_kinds(gd, db, place, province)
+	var db_id: int = db.get_instance_id()
+	var gd_id: int = gd.get_instance_id()
+	var n_pl: int = db.count("places")
+	var bucket_v: Variant = _place_elig_cache.get(db_id)
+	var bucket: Dictionary
+	if bucket_v is Dictionary and int((bucket_v as Dictionary).get("gd_id", 0)) == gd_id and int((bucket_v as Dictionary).get("n_places", -1)) == n_pl:
+		bucket = bucket_v as Dictionary
+	else:
+		if _place_elig_cache.size() >= _MAX_PLACE_ELIG_DBS:
+			var dead_k: Array = []
+			for k in _place_elig_cache:
+				if not is_instance_id_valid(int(k)):
+					dead_k.append(k)
+			for k in dead_k:
+				_place_elig_cache.erase(k)
+			if _place_elig_cache.size() >= _MAX_PLACE_ELIG_DBS:
+				_place_elig_cache.clear()
+		bucket = {"gd_id": gd_id, "n_places": n_pl, "entries": {}}
+		_place_elig_cache[db_id] = bucket
+	var entries: Dictionary = bucket["entries"] as Dictionary
+	var pkind: String = str(place.get("kind", ""))
+	var mkt_tag: int = 0 if not place.has("market") else (2 if bool(place["market"]) else 1)
+	var is_fam: bool = bool(place.get("famous", false))
+	var prov_id: String = str(province.get("id", ""))
+	var prov_pl_v: Variant = province.get("places", null)
+	var n_prov_pl: int = (prov_pl_v as Array).size() if prov_pl_v is Array else 0
+	var entry_v: Variant = entries.get(pid)
+	var static_kinds: Array[String] = []
+	var dyn_specs: Array = []
+	var cache_hit: bool = false
+	if entry_v is Array:
+		var e: Array = entry_v as Array
+		if str(e[0]) == pkind and int(e[1]) == mkt_tag and bool(e[2]) == is_fam and str(e[3]) == prov_id and int(e[4]) == n_prov_pl:
+			static_kinds = e[5] as Array[String]
+			dyn_specs = e[6] as Array
+			cache_hit = true
+	if not cache_hit:
+		static_kinds = []
+		dyn_specs = []
+		var overrides: Array[String] = place_overrides_for(gd, cid)
+		var override_set: Dictionary = {}
+		for ok in overrides:
+			override_set[ok] = true
+		var is_mkt: bool = false
+		if mkt_tag == 2:
+			is_mkt = true
+		elif mkt_tag == 0 and gd.registry != null and gd.registry.has_file("world_generation"):
+			var wg_kinds: Dictionary = gd.file("world_generation").get("continent", {}).get("kinds", {})
+			is_mkt = bool(Dictionary(wg_kinds.get(pkind, {})).get("market", false))
+		var pgeo_loaded: bool = false
+		var pgeo: Dictionary = {}
+		var vgeo: Dictionary = {}
+		var empty_opts: Dictionary = {}
+		for k in kind_order(gd):
+			if override_set.has(k):
+				static_kinds.append(k)
+				continue
+			var kd: Dictionary = kind_def(gd, k)
+			if kd.is_empty():
+				continue
+			var elig_v: Variant = kd.get("eligibility", null)
+			if not (elig_v is Dictionary):
+				continue
+			var elig: Dictionary = elig_v as Dictionary
+			var always_v: Variant = elig.get("always_place_kinds", null)
+			if always_v is Array and _str_array_has(always_v as Array, pkind):
+				static_kinds.append(k)
+				continue
+			var allowed_v: Variant = elig.get("place_kinds", null)
+			if allowed_v is Array and not (allowed_v as Array).is_empty():
+				if not _str_array_has(allowed_v as Array, pkind):
+					continue
+			if bool(elig.get("require_market", false)) and not is_mkt:
+				continue
+			var any_v: Variant = elig.get("any_of", null)
+			if not (any_v is Array) or (any_v as Array).is_empty():
+				static_kinds.append(k)
+				continue
+			if not pgeo_loaded:
+				pgeo = place_static_geo(gd, place)
+				vgeo = province_static_geo(gd, province)
+				pgeo_loaded = true
+			var passed_static: bool = false
+			var k_dyn: Array = []
+			for raw_clause in any_v as Array:
+				if not (raw_clause is Dictionary):
+					continue
+				var cl: Dictionary = raw_clause as Dictionary
+				if bool(cl.get("province_borders_foreign_great_sect", false)) or cl.has("holder_specialty_in"):
+					k_dyn.append(cl)
+				elif bool(cl.get("phase2_own_ground_blessed_peak", false)):
+					continue
+				elif _eval_clause(gd, db, place, province, pgeo, vgeo, cl, empty_opts):
+					passed_static = true
+					break
+			if passed_static:
+				static_kinds.append(k)
+			elif not k_dyn.is_empty():
+				dyn_specs.append([k, k_dyn])
+		entries[pid] = [pkind, mkt_tag, is_fam, prov_id, n_prov_pl, static_kinds, dyn_specs]
+	if dyn_specs.is_empty():
+		return static_kinds
+	var dyn_pass: Dictionary = {}
+	for ds_v in dyn_specs:
+		var ds: Array = ds_v as Array
+		var dk: String = str(ds[0])
+		for raw_dc in ds[1] as Array:
+			var dc: Dictionary = raw_dc as Dictionary
+			if bool(dc.get("province_borders_foreign_great_sect", false)):
+				if _province_borders_foreign_great_sect(db, province):
+					dyn_pass[dk] = true
+					break
+			elif dc.has("holder_specialty_in"):
+				var spec_h: String = _holder_specialty(db, place, province)
+				if spec_h != "" and _str_array_has(dc["holder_specialty_in"] as Array, spec_h):
+					dyn_pass[dk] = true
+					break
+	if dyn_pass.is_empty():
+		return static_kinds
+	var static_set: Dictionary = {}
+	for sk in static_kinds:
+		static_set[sk] = true
+	var merged: Array[String] = []
+	for k in kind_order(gd):
+		if static_set.has(k) or dyn_pass.has(k):
+			merged.append(k)
+	return merged
+
+
 ## Invoked by `WorldMoney._treasury_rule` for one investing sect: selects or resumes an eligible Great Project,
 ## queues `pending_npc_alloc` for next season's S6 step (`ADR-0008` D4 1-season lag), and returns
 ## `{npc_alloc, gp_cash, gp_kind, place_id}` so `_treasury_rule` splits its single `burned` leg without double-burning.
@@ -1239,7 +1487,8 @@ static func plan_sect_allocation(
 		tr_before: float,
 		year: int = 0,
 		season_i: int = 0,
-		provs_by_payer: Variant = null) -> Dictionary:
+		provs_by_payer: Variant = null,
+		gp_ctx: Variant = null) -> Dictionary:
 	var zero := {"npc_alloc": 0, "gp_cash": 0, "gp_kind": 0, "place_id": ""}
 	if gd == null or db == null or sect.is_empty() or t_track <= 0.0 or burned <= 0.0:
 		return zero
@@ -1261,36 +1510,50 @@ static func plan_sect_allocation(
 	if budget_cap <= 0:
 		return zero
 
-	# 1) Inspect existing Great Projects held by this sect (sparse scan over db.table("great_projects")).
+	# 1) Inspect existing Great Projects held by this sect (O(1) via gp_ctx when provided, else sparse scan).
 	var held_recs: Array = []
 	var funding_rec: Dictionary = {}
 	var has_active_work: bool = false
-	for rec_v in sorted_records(db):
-		if not (rec_v is Dictionary):
-			continue
-		var rec: Dictionary = rec_v as Dictionary
-		var pid: String = str(rec.get("place_id", rec.get("id", "")))
-		var place: Dictionary = db.peek_record("places", pid)
-		if place.is_empty():
-			continue
-		var prov: Dictionary = db.peek_record(Provinces.TABLE, str(rec.get("province_id", place.get("province_id", ""))))
-		if gp_holder(db, place, prov, rec) != sid:
-			continue
-		held_recs.append([rec, place, prov])
-		var wp: String = str(rec.get("work_phase", PHASE_IDLE))
-		if wp != PHASE_IDLE:
-			has_active_work = true
-			if wp == PHASE_FUNDING and funding_rec.is_empty():
-				if str(rec.get("standing_state", STANDING_UNBUILT)) != STANDING_UNPAID:
-					var rem_check: int = maxi(0, int(rec.get("target_cost", 0)) - int(rec.get("pool_lt", 0)) - int(rec.get("pending_npc_alloc", 0)))
-					if rem_check > 0:
-						funding_rec = rec
+	if gp_ctx is Dictionary:
+		var by_h: Dictionary = (gp_ctx as Dictionary).get("by_holder", {}) as Dictionary
+		held_recs = by_h.get(sid, []) as Array
+		for row_v in held_recs:
+			var rec: Dictionary = (row_v as Array)[0] as Dictionary
+			var wp: String = str(rec.get("work_phase", PHASE_IDLE))
+			if wp != PHASE_IDLE:
+				has_active_work = true
+				if wp == PHASE_FUNDING and funding_rec.is_empty():
+					if str(rec.get("standing_state", STANDING_UNBUILT)) != STANDING_UNPAID:
+						var rem_check: int = maxi(0, int(rec.get("target_cost", 0)) - int(rec.get("pool_lt", 0)) - int(rec.get("pending_npc_alloc", 0)))
+						if rem_check > 0:
+							funding_rec = rec
+	else:
+		for rec_v in sorted_records(db):
+			if not (rec_v is Dictionary):
+				continue
+			var rec: Dictionary = rec_v as Dictionary
+			var pid: String = str(rec.get("place_id", rec.get("id", "")))
+			var place: Dictionary = db.peek_record("places", pid)
+			if place.is_empty():
+				continue
+			var prov: Dictionary = db.peek_record(Provinces.TABLE, str(rec.get("province_id", place.get("province_id", ""))))
+			if gp_holder(db, place, prov, rec) != sid:
+				continue
+			held_recs.append([rec, place, prov])
+			var wp: String = str(rec.get("work_phase", PHASE_IDLE))
+			if wp != PHASE_IDLE:
+				has_active_work = true
+				if wp == PHASE_FUNDING and funding_rec.is_empty():
+					if str(rec.get("standing_state", STANDING_UNBUILT)) != STANDING_UNPAID:
+						var rem_check: int = maxi(0, int(rec.get("target_cost", 0)) - int(rec.get("pool_lt", 0)) - int(rec.get("pending_npc_alloc", 0)))
+						if rem_check > 0:
+							funding_rec = rec
 
 	# 2) If no active work is open on any held project and treasury >= gp_start_treasury_mult * reserve_v, open one.
 	if funding_rec.is_empty() and not has_active_work:
 		var start_mult: float = float(c.get("gp_start_treasury_mult", 1.25))
 		if tr_before + 1e-9 >= start_mult * reserve_v:
-			funding_rec = _npc_pick_and_open_project(gd, db, sect, held_recs, budget_cap, year, season_i, provs_by_payer)
+			funding_rec = _npc_pick_and_open_project(gd, db, sect, held_recs, budget_cap, year, season_i, provs_by_payer, gp_ctx)
 
 	if funding_rec.is_empty():
 		return zero
@@ -1320,7 +1583,8 @@ static func _npc_pick_and_open_project(
 		budget_cap: int,
 		year: int,
 		season_i: int,
-		provs_by_payer: Variant) -> Dictionary:
+		provs_by_payer: Variant,
+		gp_ctx: Variant = null) -> Dictionary:
 	var sid: String = str(sect.get("id", ""))
 	var free_lvl: int = free_level_from_institutions(institutions_level(gd, db, sect))
 	# Priority (1): repair a standing_state == "damaged" monument held by this sect.
@@ -1330,7 +1594,7 @@ static func _npc_pick_and_open_project(
 		if str(rec.get("standing_state", "")) == STANDING_DAMAGED and int(rec.get("damaged_stage", 0)) >= 1:
 			var vid: String = str(rec.get("province_id", ""))
 			var pid: String = str(rec.get("place_id", rec.get("id", "")))
-			if vid != "" and has_active_work_in_province(db, vid, pid):
+			if vid != "" and _ctx_province_busy(db, gp_ctx, vid, pid):
 				continue
 			var k: String = str(rec.get("kind", ""))
 			var rc: int = repair_cost(gd, k, int(rec.get("damaged_stage", 0)), free_lvl)
@@ -1341,6 +1605,7 @@ static func _npc_pick_and_open_project(
 				rec["pool_lt"] = 0
 				rec["player_pledged_stage"] = 0
 				rec["seasons_left"] = 0
+				_ctx_mark_active(gp_ctx, vid, pid, sid, rec, row[1] as Dictionary, row[2] as Dictionary, false)
 				return rec
 
 	# Priority (2): continue a partially built intact monument (1 <= stage < N_k).
@@ -1357,7 +1622,7 @@ static func _npc_pick_and_open_project(
 		if ss == STANDING_INTACT and stg >= 1 and stg < n_k:
 			var vid: String = str(rec.get("province_id", ""))
 			var pid: String = str(rec.get("place_id", rec.get("id", "")))
-			if vid != "" and has_active_work_in_province(db, vid, pid):
+			if vid != "" and _ctx_province_busy(db, gp_ctx, vid, pid):
 				continue
 			var tc: int = stage_cost(gd, k, stg + 1, free_lvl)
 			if tc > 0:
@@ -1367,6 +1632,7 @@ static func _npc_pick_and_open_project(
 				rec["pool_lt"] = 0
 				rec["player_pledged_stage"] = 0
 				rec["seasons_left"] = 0
+				_ctx_mark_active(gp_ctx, vid, pid, sid, rec, row[1] as Dictionary, row[2] as Dictionary, false)
 				return rec
 
 	# Priority (3): found Stage 1 of a monument matching the sect's specialty/primary track in held provinces.
@@ -1387,19 +1653,18 @@ static func _npc_pick_and_open_project(
 			continue
 		var v: Dictionary = v_v as Dictionary
 		var vid: String = str(v.get("id", ""))
-		if vid == "" or has_active_work_in_province(db, vid):
+		if vid == "" or _ctx_province_busy(db, gp_ctx, vid):
 			continue
 		for raw_pid in Array(v.get("places", [])):
 			var pid: String = str(raw_pid)
+			if _ctx_place_occupied(db, gp_ctx, pid):
+				continue
 			var place: Dictionary = db.peek_record("places", pid)
 			if place.is_empty():
 				continue
 			if gp_holder(db, place, v) != sid:
 				continue
-			var host_chk: Dictionary = can_host_project(gd, db, place, "", true)
-			if not bool(host_chk.get("ok", false)):
-				continue
-			var elig: Array[String] = eligible_kinds(gd, db, place, v)
+			var elig: Array[String] = _eligible_kinds_cached(gd, db, place, v)
 			if elig.is_empty():
 				continue
 			var cid: int = int(place.get("continent_id", -1))
@@ -1423,10 +1688,11 @@ static func _npc_pick_and_open_project(
 		var tc1: int = stage_cost(gd, best_kind, 1, free_lvl)
 		if tc1 > 0:
 			var cid_real: int = int(best_place.get("continent_id", -1))
+			var best_vid: String = str(best_prov.get("id", ""))
 			var existing: Dictionary = place_record(db, best_pid)
 			var rec: Dictionary
 			if existing.is_empty():
-				rec = make_record(best_pid, cid_real, str(best_prov.get("id", "")), best_kind, 0, {
+				rec = make_record(best_pid, cid_real, best_vid, best_kind, 0, {
 					"standing_state": STANDING_UNBUILT,
 					"work_phase": PHASE_FUNDING,
 					"work_mode": MODE_STAGE,
@@ -1446,6 +1712,7 @@ static func _npc_pick_and_open_project(
 				if str(rec.get("founder_sect_id", "")) == "":
 					rec["founder_sect_id"] = sid
 			db.put(TABLE, rec)
+			_ctx_mark_active(gp_ctx, best_vid, best_pid, sid, rec, best_place, best_prov, existing.is_empty())
 			_emit_chronicle_event(gd, db, rec, "great_project_founded", year, season_i, true)
 			return rec
 
@@ -1462,7 +1729,7 @@ static func _npc_pick_and_open_project(
 				continue
 			var vid: String = str(rec.get("province_id", ""))
 			var pid: String = str(rec.get("place_id", rec.get("id", "")))
-			if vid != "" and has_active_work_in_province(db, vid, pid):
+			if vid != "" and _ctx_province_busy(db, gp_ctx, vid, pid):
 				continue
 			var e_next: int = n_k + int(rec.get("refinement", 0)) + 1
 			var r_cost: int = stage_cost(gd, k, e_next, free_lvl)
@@ -1473,6 +1740,7 @@ static func _npc_pick_and_open_project(
 				rec["pool_lt"] = 0
 				rec["player_pledged_stage"] = 0
 				rec["seasons_left"] = 0
+				_ctx_mark_active(gp_ctx, vid, pid, sid, rec, row[1] as Dictionary, row[2] as Dictionary, false)
 				return rec
 	return {}
 

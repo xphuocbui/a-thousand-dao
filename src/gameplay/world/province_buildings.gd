@@ -36,6 +36,23 @@ static var _vid_bstats_ver: Dictionary = {}      # db_id -> {vid: int}
 static var _halls_clean: Dictionary = {}         # db_id -> true when sect/region halls are up to date
 
 
+## Evicts all cached per-WorldDB entries for [param db_id].
+static func evict_db_cache(db_id: int) -> void:
+	_proj_sig.erase(db_id)
+	_bills_cache.erase(db_id)
+	_prov_bills_cache.erase(db_id)
+	_bills_totals_cache.erase(db_id)
+	_bills_dirty_payers.erase(db_id)
+	_provs_by_payer_cache.erase(db_id)
+	_site_vals_cache.erase(db_id)
+	_bldg_stats_cache.erase(db_id)
+	_bstats_ver.erase(db_id)
+	_payer_bstats_ver.erase(db_id)
+	_vid_bstats_ver.erase(db_id)
+	_halls_clean.erase(db_id)
+	_hall_provs_cache.erase(db_id)
+
+
 static func bstats_version(db: WorldDB) -> int:
 	return int(_bstats_ver.get(db.get_instance_id(), 0))
 

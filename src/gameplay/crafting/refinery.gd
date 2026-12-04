@@ -3001,6 +3001,15 @@ static func natal_mult(gd: GameData, c: Character) -> float:
 	return natal_mult_for_seasons(gd, c.natal_seasons)
 
 
+## Returns true when [param arr] contains an int or float value whose integer truncation equals [param target].
+## Handles JSON-deserialized float-typed capability/id arrays safely.
+static func arr_has_int(arr: Array, target: int) -> bool:
+	for raw_v in arr:
+		if typeof(raw_v) in [TYPE_INT, TYPE_FLOAT] and int(raw_v) == target:
+			return true
+	return false
+
+
 ## Computes effective lazy NPC Natal nourishment seasons from two-field storage
 ## ([code]natal_base_seasons[/code], [code]natal_anchor_season[/code], [code]natal_paused[/code],
 ## and Capability #3) at absolute season [param now_season] (npc-builds.md Rule 7 & F5, artifact-refining.md Rule 9).
@@ -3015,12 +3024,7 @@ static func natal_seasons_eff(rec: Dictionary, now_season: int) -> int:
 	if anchor < 0:
 		return base_s
 	var caps: Array = Array(rec.get("capabilities", []))
-	var has_cap3: bool = false
-	for raw_cap in caps:
-		if typeof(raw_cap) in [TYPE_INT, TYPE_FLOAT] and int(raw_cap) == 3:
-			has_cap3 = true
-			break
-	var cap3_mult: int = 2 if has_cap3 else 1
+	var cap3_mult: int = 2 if arr_has_int(caps, 3) else 1
 	return base_s + maxi(0, now_season - anchor) * cap3_mult
 
 

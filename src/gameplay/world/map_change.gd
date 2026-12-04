@@ -40,6 +40,17 @@ static var _cycle_seed: String = ""
 static var _cycle_rows: Array = []   # [[place_dict, every, offset, open_n, lead]]
 
 
+## Evicts cached secret-realm cycle rows for [param db_id].
+static func evict_db_cache(db_id: int) -> void:
+	if db_id == 0:
+		return
+	if _cycle_db_id == db_id:
+		_cycle_db_id = 0
+		_cycle_n_places = -1
+		_cycle_seed = ""
+		_cycle_rows = []
+
+
 ## One season of change: secret realms open, close and are rumoured. Returns the news lines.
 static func season(db: WorldDB, year: int, season_i: int, game_seed: String) -> Array:
 	var news: Array = []

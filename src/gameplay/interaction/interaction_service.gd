@@ -1394,6 +1394,16 @@ static var _active_loans_seeded: Dictionary = {}        # db_id -> int (items.si
 static var _active_loans_cache: Dictionary = {}         # db_id -> Array of open/overdue loan dicts
 
 
+## Evicts all cached per-WorldDB entries for [param db_id].
+static func evict_db_cache(db_id: int) -> void:
+	_dirty_interaction_seeded.erase(db_id)
+	_dirty_interaction_ids.erase(db_id)
+	_open_loans_seeded.erase(db_id)
+	_open_loans_cache.erase(db_id)
+	_active_loans_seeded.erase(db_id)
+	_active_loans_cache.erase(db_id)
+
+
 static func _get_open_loans(db_id: int, items: Array) -> Array:
 	var n: int = items.size()
 	if _open_loans_seeded.has(db_id) and int(_open_loans_seeded[db_id]) == n:

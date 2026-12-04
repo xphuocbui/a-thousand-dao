@@ -82,6 +82,16 @@ static func clear_caches() -> void:
 	_mutex.unlock()
 
 
+## Evicts all cached per-WorldDB entries for [param db_id].
+static func evict_db_cache(db_id: int) -> void:
+	if _mutex != null:
+		_mutex.lock()
+		_geo_cache.erase(db_id)
+		_mutex.unlock()
+	else:
+		_geo_cache.erase(db_id)
+
+
 ## Invalidates the cached [code]NativeWorldGeo[/code] bundle for [param db] when baked topology,
 ## site grades ([method ProvinceBuildings.grow_sites]), place territories ([method MapChange.transfer]),
 ## or place visibility change.

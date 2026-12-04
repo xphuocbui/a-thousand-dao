@@ -63,6 +63,40 @@ static var last_war_dead_recs: Array = []
 static var last_founded_founders: Array = []
 
 
+## Evicts all cached per-WorldDB state for [param db_id] without touching global GameData caches.
+static func evict_db_cache(db_id: int) -> void:
+	if db_id == 0:
+		return
+	if _for_db == db_id:
+		_for_db = 0
+		_held = {}
+		_bp = {}
+		_pulls = {}
+		_fr = {}
+		_season_key = 0
+		_seed_s = ""
+		_fallen = {}
+		last_war_deaths = 0
+		last_war_dead_recs = []
+		last_founded_founders = []
+	if _site_v_db == db_id:
+		_site_v_db = 0
+		_site_v_nplaces = -1
+		_site_v = {}
+	if _mat_db_id == db_id:
+		_mat_db_id = 0
+		_mat_gd_id = 0
+		_mat_valid = false
+		_mat_holders.clear()
+		_great_idx = {}
+		_great_n = 0
+		_borders_mat.clear()
+		_fr_mat.clear()
+	if _in_season_db == db_id:
+		_in_season_db = 0
+		_season_pulls = {}
+
+
 static func invalidate_site_v(db: WorldDB) -> void:
 	var did: int = db.get_instance_id()
 	if _site_v_db == did:
@@ -1446,6 +1480,8 @@ static func _war_losses(gd: GameData, db: WorldDB, money: MoneyLedger, s: Dictio
 		var p: Dictionary = alive[i]
 		var pid: String = str(p.id)
 		MarketAuctions.on_person_death(db, pid, null)
+		db.sync_purse(pid)
+		p["estate_at_death"] = float(p.get("linh_thach", 0.0))
 		WorldMoney.settle_death(gd, db, money, p, "")
 		p["alive"] = false
 		db.mark_dead(pid)
@@ -1453,12 +1489,12 @@ static func _war_losses(gd: GameData, db: WorldDB, money: MoneyLedger, s: Dictio
 		p["death_year"] = year
 		db.release_npc_beasts(p)
 		BuildGenerator.clear_natal_bond(p)
+		p["equipped"] = []
+		p["equip_slots"] = {}
 		db.put("people", p)
 		InteractionService.on_npc_death(db, pid, year, season_i)
 		TieTick.enqueue(db, {"kind": "death", "dead": pid, "killer": "", "known": false, "cause": "war",
 			"place": str(p.get("location_id", ""))})   # NPC Relationships rule 13: no one killer is known
-		p["equipped"] = []
-		p["equip_slots"] = {}
 		_fallen[pid] = str(p.get("location_id", ""))
 		Inheritance.settle_sect_leader(gd, db, p)
 		last_war_deaths += 1

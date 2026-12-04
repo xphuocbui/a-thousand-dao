@@ -4322,7 +4322,7 @@ static func dao_ways(s: GameSession) -> Dictionary:
 		nodes_out.resize(raw_nodes.size())
 		var n_idx: int = 0
 		for nv in raw_nodes:
-			var nd: Dictionary = (nv as Dictionary).duplicate(false)
+			var nd: Dictionary = (nv as Dictionary).duplicate(true)
 			var nid: int = int(nd.get("id", -1))
 			var is_open: bool = open_set.has(nid)
 			var kind: String = str(nd.get("kind", ""))
@@ -4632,9 +4632,39 @@ static func attitude_band(gd: GameData, attitude: int) -> String:
 	return word
 
 
+## Extracts the read-only combat engine rule subset needed by [FightScreen] tooltips
+## (`K`, `BUFF`, `DEBUFF`, `STATUS`, `TICK_TYPE`) from [param gd]'s [DataRegistry] (ADR-0006, ADR-0012).
+static func combat_engine_rules(gd: GameData) -> Dictionary:
+	if gd == null or gd.registry == null or not gd.registry.has_file("combat_engine"):
+		return {}
+	return _extract_combat_engine_rules(gd.file("combat_engine"))
+
+
+## Loads the default combat engine rule summary via [DataRegistry] for standalone
+## UI widgets/tests invoked without a [GameSession] or `practice_fight` DTO (ADR-0012).
+static func default_combat_engine_rules() -> Dictionary:
+	var reg := DataRegistry.new()
+	var parsed: Variant = reg.load_json_file("res://assets/data/combat_engine.json")
+	if parsed is Dictionary:
+		return _extract_combat_engine_rules(parsed as Dictionary)
+	return {}
+
+
+static func _extract_combat_engine_rules(ce_file: Dictionary) -> Dictionary:
+	if ce_file.is_empty():
+		return {}
+	return {
+		"K": _as_dict(ce_file.get("K", {})).duplicate(true),
+		"BUFF": _as_dict(ce_file.get("BUFF", {})).duplicate(true),
+		"DEBUFF": _as_dict(ce_file.get("DEBUFF", {})).duplicate(true),
+		"STATUS": _as_dict(ce_file.get("STATUS", {})).duplicate(true),
+		"TICK_TYPE": _as_dict(ce_file.get("TICK_TYPE", {})).duplicate(true),
+	}
+
+
 ## A practice fight between the player and [param person_id] for the fight screen: keyed on the two ids and the season,
 ## so it is the same every time and draws nothing from the session stream; it changes nothing (a read, ADR-0006). Returns
-## {ok, rows: [{kind, t_ms, side, art, values}], a/b: {name, realm, arts}, winner, ending, seconds} or {ok: false, reason}.
+## {ok, rows: [{kind, t_ms, side, art, values}], a/b: {name, realm, arts}, winner, ending, seconds, engine_rules} or {ok: false, reason}.
 static func practice_fight(s: GameSession, person_id: String, fight_prep: Dictionary = {}) -> Dictionary:
 	if s == null or s.gd == null or s.db == null or s.player == null:
 		return {"ok": false, "reason": "Session unavailable."}
@@ -4673,7 +4703,7 @@ static func practice_fight(s: GameSession, person_id: String, fight_prep: Dictio
 			"other": row.other, "art": str(row.art_id), "hit_kind": str(row.hit_kind), "values": Array(row.values)})
 	var ce_file: Dictionary = s.gd.file("combat_engine") if s.gd.registry.has_file("combat_engine") else {}
 	var scope_el: Dictionary = _as_dict(_as_dict(ce_file.get("CHARACTER_MODS", null)).get("scope_element", null))
-	var skip_consumables: bool = bool(fight_prep.get("exclude_consumables", false)) or bool(fight_prep.get("for_ranking", false))
+	var engine_rules: Dictionary = _extract_combat_engine_rules(ce_file)
 	var side_info := func(c: Character, prof: FighterProfile) -> Dictionary:
 		var arts: Array = []
 		var lib: Dictionary = s.gd.file("combat_library").get("arts", {})
@@ -4771,9 +4801,10 @@ static func practice_fight(s: GameSession, person_id: String, fight_prep: Dictio
 			add_tech.call(str(tk))
 		var c_sheet: StatSheet = player_sheet if c == s.player else foe_sheet
 		var side_prep: Dictionary = fight_prep if c == s.player else {}
+		var side_skip_consumables: bool = bool(side_prep.get("exclude_consumables", false)) or bool(side_prep.get("for_ranking", false))
 		var stock_cap: int = Talismans.fight_stock_cap(c_sheet, s.gd)
 		var slotted_combat: Array = []
-		if not skip_consumables:
+		if not side_skip_consumables:
 			for raw_st in c.slotted_talismans:
 				if not (raw_st is Dictionary):
 					continue
@@ -4798,7 +4829,7 @@ static func practice_fight(s: GameSession, person_id: String, fight_prep: Dictio
 				st["element"] = eng_el
 				slotted_combat.append(st)
 		var slotted_phu_bao: Dictionary = {}
-		if not skip_consumables and c.slotted_phu_bao is Dictionary and not c.slotted_phu_bao.is_empty():
+		if not side_skip_consumables and c.slotted_phu_bao is Dictionary and not c.slotted_phu_bao.is_empty():
 			var pb_id: String = str(c.slotted_phu_bao.get("item_id", ""))
 			var pb_rec: Dictionary = s.db.get_record("items", pb_id) if pb_id != "" else {}
 			if not pb_rec.is_empty() and bool(pb_rec.get("is_phu_bao", false)):
@@ -4841,7 +4872,8 @@ static func practice_fight(s: GameSession, person_id: String, fight_prep: Dictio
 				"soul_res": prof.soul_res, "divine_sense": prof.divine_sense, "crit_mult": prof.crit_mult, "hregen": prof.hregen,
 				"healing": prof.healing, "power": str(s.power_of_person(c.id).get("text", ""))}}
 	return {"ok": true, "rows": rows, "a": side_info.call(s.player, a), "b": side_info.call(foe, b),
-		"winner": r.win_code(), "ending": FightResult.Ending.keys()[r.ending].to_lower(), "seconds": r.seconds}
+		"winner": r.win_code(), "ending": FightResult.Ending.keys()[r.ending].to_lower(), "seconds": r.seconds,
+		"engine_rules": engine_rules}
 
 
 ## A combat diagram for drawing (the Combat tab editor, its thumbnails, the fight screen; Formations rules 1-7):

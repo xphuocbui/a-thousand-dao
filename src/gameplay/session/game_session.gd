@@ -279,6 +279,8 @@ func new_game(seed_v: int, spec: Dictionary) -> Dictionary:
 	last_rating_batch = {}
 	seed_value = seed_v
 	rng.seed = seed_v
+	if db != null:
+		WorldDB.evict_all_caches(db.get_instance_id())
 	# World Generation & History: the authored continent and its history (WorldBuilder); the old random generator
 	# only when the authored data is missing
 	if gd.registry.has_file(WorldBuilder.HISTORY_FILE) and gd.registry.has_file(ContinentData.DATA_FILE):
@@ -352,6 +354,8 @@ func new_game(seed_v: int, spec: Dictionary) -> Dictionary:
 	else:
 		player = CharacterFactory.roll_player(gd, rng, name, gender, origin)
 	player.has_edge = edge
+	if ticker != null:
+		ticker.player = player
 	if edge:
 		var req_perk: String = str(spec.get("perk", ""))
 		var defer_pick: bool = bool(spec.get("defer_perk_pick", false))
@@ -1675,13 +1679,22 @@ func travel(dest_id: String, how: String = "ground", talisman_opts: Variant = nu
 	return {"ok": true, "lines": lines, "plan": plan, "departure_talismans": dep_tal}
 
 
+## Coerces a tile coordinate stored as either `Vector2i` or a 2-element JSON `Array` to `Vector2i`.
+static func _vec2i_from_tile(v: Variant) -> Vector2i:
+	if v is Vector2i:
+		return v as Vector2i
+	if v is Array and (v as Array).size() >= 2:
+		var a: Array = v as Array
+		return Vector2i(int(a[0]), int(a[1]))
+	return Vector2i.ZERO
+
+
 ## Formula E & Event Engine AC-EV-08: an encounter on the way draws exclusively from [code]on_travel_stretch[/code]
 ## filtered by biome and travel mode, with no pulse roll.
 func _road_encounter(st: Dictionary) -> Array:
 	var tg: TravelGrid = TravelGrid.of(gd)
 	var legend: Dictionary = gd.file(ContinentData.DATA_FILE).get("legend", {}).get("biome_ids", {})
-	var raw_tile: Variant = st.get("tile", Vector2i.ZERO)
-	var enc_tile: Vector2i = raw_tile if raw_tile is Vector2i else (Vector2i(int((raw_tile as Array)[0]), int((raw_tile as Array)[1])) if raw_tile is Array and (raw_tile as Array).size() >= 2 else Vector2i.ZERO)
+	var enc_tile: Vector2i = _vec2i_from_tile(st.get("tile", Vector2i.ZERO))
 	var biome: String = str(legend.get(str(tg.biome_at(enc_tile)), "")).to_lower().replace(" ", "_")
 	var types: Dictionary = gd.file(Travel.RULES_FILE).get("encounter_place_type", {})
 	var ptype: String = str(types.get(biome, types.get("default", "son")))
@@ -1765,8 +1778,7 @@ func search() -> Dictionary:
 	var danger: int = clampi(int(place.get("danger", 1)) + 1, 1, hz.size())
 	var chance: float = 1.0 - exp(-float(hz[danger - 1]) * float(gd.file(Travel.RULES_FILE).get("mode_factor", {}).get("search", 1.0)))
 	if not has_pending_event() and rng.randf() < chance:
-		var raw_tile: Variant = place.get("tile", [0, 0])
-		var enc_tile: Vector2i = raw_tile if raw_tile is Vector2i else (Vector2i(int((raw_tile as Array)[0]), int((raw_tile as Array)[1])) if raw_tile is Array and (raw_tile as Array).size() >= 2 else Vector2i.ZERO)
+		var enc_tile: Vector2i = _vec2i_from_tile(place.get("tile", [0, 0]))
 		lines.append_array(_road_encounter({"tile": enc_tile, "mode": "search", "danger": danger}))
 	return {"ok": true, "lines": lines}
 
@@ -9789,6 +9801,8 @@ func leave_sect(desert: bool) -> Dictionary:
 func shutdown() -> void:
 	multi_end()
 	_finish_ratings(false)
+	if db != null:
+		WorldDB.evict_all_caches(db.get_instance_id())
 
 
 ## Safety net when a [GameSession] is dropped without calling [method shutdown]: cancels and joins any
@@ -10422,6 +10436,8 @@ func load_dict(d: Variant, owns_dict: bool = false) -> Dictionary:
 	year = next_year
 	var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4)))
 	season = clampi(next_season_raw, 0, spy - 1)
+	if db != null and db != loaded_db:
+		WorldDB.evict_all_caches(db.get_instance_id())
 	db = loaded_db
 
 	Ties.migrate(gd, db, year * spy + season)   # NPC Relationships: masters kept only in master_id

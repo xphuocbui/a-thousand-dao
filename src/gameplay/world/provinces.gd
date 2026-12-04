@@ -50,6 +50,17 @@ static func under_access_map(db: WorldDB) -> Variant:
 	return _under_access.get(db.get_instance_id(), null)
 
 
+## Evicts all cached per-WorldDB entries for [param db_id].
+static func evict_db_cache(db_id: int) -> void:
+	_order.erase(db_id)
+	_wild_direct.erase(db_id)
+	_prov_meta.erase(db_id)
+	_prov_hash_cache.erase(db_id)
+	_econ_cache.erase(db_id)
+	_under_access.erase(db_id)
+	_own_flat_cache.erase(db_id)
+
+
 static func _good_meta_map(gd: GameData) -> Dictionary:
 	var gid: int = gd.get_instance_id()
 	var m: Variant = _good_meta.get(gid)

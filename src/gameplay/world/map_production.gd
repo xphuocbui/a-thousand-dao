@@ -54,6 +54,20 @@ static var _sw_ws := PackedFloat64Array()
 static var _sw_buckets: Dictionary = {}
 
 
+## Evicts all cached per-WorldDB entries for [param db_id].
+static func evict_db_cache(db_id: int) -> void:
+	_prod_places_cache.erase(db_id)
+	if _sw_db_id == db_id:
+		_sw_db_id = 0
+		_sw_gd_id = 0
+		_sw_n_places = -1
+		_sw_reach = -1
+		_sw_xs.clear()
+		_sw_ys.clear()
+		_sw_ws.clear()
+		_sw_buckets.clear()
+
+
 static func _split_packed(keys: PackedStringArray, weights: PackedInt64Array, total: int, value: int) -> Dictionary:
 	var out := {}
 	if total <= 0 or value <= 0:

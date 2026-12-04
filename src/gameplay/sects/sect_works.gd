@@ -101,6 +101,14 @@ static func invalidate_cache(db: WorldDB) -> void:
 	_prov_prod_cache.erase(db_id)
 
 
+## Evicts all cached per-WorldDB entries for [param db_id].
+static func evict_db_cache(db_id: int) -> void:
+	_payer_prod_cache.erase(db_id)
+	_prod_cands_cache.erase(db_id)
+	_prov_prod_cache.erase(db_id)
+	_under_payer_cache.erase(db_id)
+
+
 static func invalidate_prod_cands(db: WorldDB) -> void:
 	var db_id: int = db.get_instance_id()
 	_prod_cands_cache.erase(db_id)

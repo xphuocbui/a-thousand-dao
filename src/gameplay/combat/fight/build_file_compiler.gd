@@ -206,8 +206,9 @@ func compile(build_file: Dictionary) -> Dictionary:
 	if not errors.is_empty():
 		return {}
 	var r_pre: int = int(build_file.get("realm", 0))
-	if r_pre < 0 or r_pre > 4:
-		errors.append("%s: realm %d is not 0-4" % [_who(build_file), r_pre])
+	var max_r: int = _max_realm()
+	if r_pre < 0 or r_pre > max_r:
+		errors.append("%s: realm %d is not 0-%d" % [_who(build_file), r_pre, max_r])
 		return {}
 	var d: Dictionary = _expand(build_file)
 	if not errors.is_empty():
@@ -492,12 +493,12 @@ func _apply_prep_choices(d: Dictionary, effects: Array, lib_done: Dictionary) ->
 			elif src_id == "kiep_trials":
 				var max_t: int = 2 if lib_done.has("Easy Trial") else 3
 				var trials: int = clampi(cnt, 0, max_t)
+				life["prep.kiep_trials"] = float(trials)
 				if trials > 0:
 					add_passive.call("prep:kiep_trials", {"L2": 8.0 * float(trials)})
-				life["prep.kiep_trials"] = float(cnt)
 			elif src_id == "thien_dao_rule":
 				if cnt > 0:
-					life["prep.thien_dao_rule"] = float(cnt)
+					life["prep.thien_dao_rule"] = 1.0
 				if life.has("prep.thien_dao_rule.no_refusal"):
 					add_passive.call("prep:thien_dao_rule:no_refusal", {"foe_no_refusal": 1.0})
 		elif val is bool:
@@ -577,9 +578,20 @@ static func _count_ordinary_arts(arts: Array) -> int:
 	return n
 
 
+func _max_realm() -> int:
+	var sbr: Variant = _c.get("slots_by_realm", null)
+	if sbr is Array and not (sbr as Array).is_empty():
+		return (sbr as Array).size() - 1
+	return 4
+
+
 func _max_art_slots(d: Dictionary, r: int) -> int:
-	var rc: int = clampi(r, 0, _c.slots_by_realm.size() - 1)
-	return maxi(1, int(_c.slots_by_realm[rc]) + int(d.get("bonus_slots", 0)))
+	var sbr: Variant = _c.get("slots_by_realm", null)
+	if not (sbr is Array) or (sbr as Array).is_empty():
+		return 0
+	var sbr_arr: Array = sbr as Array
+	var rc: int = clampi(r, 0, sbr_arr.size() - 1)
+	return maxi(1, int(sbr_arr[rc]) + int(d.get("bonus_slots", 0)))
 
 
 func build_counts(d: Dictionary) -> Dictionary:
@@ -884,8 +896,9 @@ func _check_set(d: Dictionary, allowed: Dictionary, where: String) -> void:
 
 
 func _to_build(d: Dictionary, r: int, who: String) -> Dictionary:
-	if r < 0 or r > 4:
-		errors.append("%s: realm %d is not 0-4" % [who, r])
+	var max_r: int = _max_realm()
+	if r < 0 or r > max_r:
+		errors.append("%s: realm %d is not 0-%d" % [who, r, max_r])
 		return {}
 	for req in ["layers", "arts"]:
 		if not d.has(req):

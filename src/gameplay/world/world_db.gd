@@ -1428,6 +1428,28 @@ func _init() -> void:
 		_next_id[t] = 1
 
 
+## Evicts all static per-WorldDB caches keyed by [param db_id] across world, economy, and session modules.
+static func evict_all_caches(db_id: int) -> void:
+	if db_id == 0:
+		return
+	WorldSimBackend.evict_db_cache(db_id)
+	BuildGenerator.evict_db_cache(db_id)
+	WorldTicker.evict_db_cache(db_id)
+	Provinces.evict_db_cache(db_id)
+	ProvinceBuildings.evict_db_cache(db_id)
+	WorldEconomy.evict_db_cache(db_id)
+	SectWorks.evict_db_cache(db_id)
+	TalentPlace.evict_db_cache(db_id)
+	WorldMoney.evict_db_cache(db_id)
+	InteractionService.evict_db_cache(db_id)
+	MapProduction.evict_db_cache(db_id)
+	GreatProjects.evict_db_cache(db_id)
+	MarketAuctions.evict_db_cache(db_id)
+	MarketEval.evict_db_cache(db_id)
+	SectPolitics.evict_db_cache(db_id)
+	MapChange.evict_db_cache(db_id)
+
+
 ## Reserves and returns the next canonical record id for [param table] without inserting a stub row.
 ## Used by [BuildGenerator.create_person] so a freshly built record is inserted in a single [method add] call.
 func reserve_id(table: String) -> String:
@@ -2990,7 +3012,8 @@ static func _normalize_person_gp_fields(rec: Dictionary) -> void:
 			rec["gp_access_toggles"] = clean_t
 
 
-## Coerces JSON-deserialized integer arrays (`capabilities`, `tree_nodes`) on a person record back to exact `int`s (ADR-0011).
+## Coerces JSON-deserialized integer arrays (`capabilities`, `tree_nodes`) and `way_nodes_open` values
+## on a person record back to exact `int`s (ADR-0011).
 static func _normalize_person_int_fields(rec: Dictionary) -> void:
 	for k in ["capabilities", "tree_nodes"]:
 		if not rec.has(k):
@@ -3002,6 +3025,18 @@ static func _normalize_person_int_fields(rec: Dictionary) -> void:
 				var el: Variant = arr[i]
 				if typeof(el) == TYPE_FLOAT:
 					arr[i] = int(el)
+	if rec.has("way_nodes_open"):
+		var wno_v: Variant = rec["way_nodes_open"]
+		if wno_v is Dictionary:
+			var wno_d: Dictionary = wno_v as Dictionary
+			for wk in wno_d.keys():
+				var warr_v: Variant = wno_d[wk]
+				if warr_v is Array:
+					var warr: Array = warr_v as Array
+					for i in range(warr.size()):
+						var el: Variant = warr[i]
+						if typeof(el) == TYPE_FLOAT:
+							warr[i] = int(el)
 
 
 ## Integer fields on `"auctions"` records (and nested `"lots"` entries) coerced back to `int` after JSON.parse() (ADR-0011).

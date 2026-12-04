@@ -5,17 +5,13 @@ extends DaoTestSuite
 ## both playthrough modes (one_life, continue), mixing randomized valid actions and
 ## boundary/edge-case calls, plus Continue-mode succession and Save -> Load roundtrips.
 ##
-## Known bugs surfaced by tools/qa/fuzz_session.gd (documented in production/qa/reports/fuzz-session-2026-12-04.md):
-## 1) Post-load follow-up divergence: ProvinceBuildings._proj_sig[db_id] is process-static and
-##    not serialized in to_dict(), so a reloaded session starts with an empty _proj_sig and
-##    re-projects stale province layer2 works (e.g. ruined buildings) on the next season tick,
-##    causing subsequent MapProduction/WorldMoney/GreatProjects divergence from the live session.
-##    Because of this known bug, this regression test asserts exact pre-followup Save -> Load
-##    state parity and clean post-load invariants without asserting post-load multi-season
-##    WorldDB trajectory identity against the un-reloaded session.
-## 2) GameSession.search() passes Array `place.get("tile", [0, 0])` instead of Vector2i to
-##    _road_encounter() -> TravelGrid.biome_at(tile: Vector2i), causing a GDScript type error
-##    when search() rolls a road encounter.
+## Regression coverage for issues surfaced by tools/qa/fuzz_session.gd
+## (production/qa/reports/fuzz-session-2026-12-04.md):
+## 1) BUG-0004 (FIXED): ProvinceBuildings._proj_sig[db_id] post-load divergence is resolved;
+##    this test now asserts both immediate Save -> Load parity and exact post-load state
+##    continuity across follow-up turns against the un-reloaded live session.
+## 2) BUG-0005 (FIXED): GameSession.search() -> _road_encounter() Array-vs-Vector2i tile
+##    coercion is resolved.
 
 const TEST_SAVE_DIR := "user://test_fuzz_invariant_saves"
 const MONEY_GAP_TOL := 1e-3
@@ -111,29 +107,13 @@ func _assert_session_invariants(s: GameSession, ctx: String) -> void:
 		assert_true(gap <= MONEY_GAP_TOL, "%s: MoneyLedger conservation gap=%.6f" % [ctx, gap])
 
 
-func _assert_roundtrip_parity(s: GameSession, use_disk: bool, tag: String) -> GameSession:
-	var gd: GameData = game_data()
-	var llm2 := LlmService.new(gd)
-	llm2.enabled = false
-	var s2 := GameSession.new(gd, llm2, TestFixtures.tree())
-	s2.ratings_background = false
-
-	var lr: Dictionary
-	if use_disk:
-		var slot: String = "reg_%s" % tag
-		var err: int = s.save_to_store(_store, slot)
-		assert_eq(err, OK, "%s: save_to_store OK" % tag)
-		lr = s2.load_from_store(_store, slot)
-		_store.delete(slot)
-	else:
-		lr = s2.load_dict(s.to_dict(true), false)
-
-	assert_true(bool(lr.get("ok", false)), "%s: load ok" % tag)
+func _assert_session_state_parity(s: GameSession, s2: GameSession, tag: String) -> void:
 	assert_eq(s2.seed_value, s.seed_value, "%s: seed_value parity" % tag)
 	assert_eq(s2.rng.seed, s.rng.seed, "%s: rng.seed parity" % tag)
 	assert_eq(s2.rng.state, s.rng.state, "%s: rng.state parity" % tag)
 	assert_eq(s2.year, s.year, "%s: year parity" % tag)
 	assert_eq(s2.season, s.season, "%s: season parity" % tag)
+	assert_eq(s2.life_over, s.life_over, "%s: life_over parity" % tag)
 	assert_eq(s2.playthrough_status, s.playthrough_status, "%s: status parity" % tag)
 	assert_eq(s2.karma, s.karma, "%s: karma parity" % tag)
 	assert_eq(s2.player.id, s.player.id, "%s: player.id parity" % tag)
@@ -155,6 +135,27 @@ func _assert_roundtrip_parity(s: GameSession, use_disk: bool, tag: String) -> Ga
 	var ma: float = MoneyLedger.new(s.db, s.player).money_in_world()
 	var mb: float = MoneyLedger.new(s2.db, s2.player).money_in_world()
 	assert_near(mb, ma, 1e-2, "%s: money_in_world parity" % tag)
+
+
+func _assert_roundtrip_parity(s: GameSession, use_disk: bool, tag: String) -> GameSession:
+	var gd: GameData = game_data()
+	var llm2 := LlmService.new(gd)
+	llm2.enabled = false
+	var s2 := GameSession.new(gd, llm2, TestFixtures.tree())
+	s2.ratings_background = false
+
+	var lr: Dictionary
+	if use_disk:
+		var slot: String = "reg_%s" % tag
+		var err: int = s.save_to_store(_store, slot)
+		assert_eq(err, OK, "%s: save_to_store OK" % tag)
+		lr = s2.load_from_store(_store, slot)
+		_store.delete(slot)
+	else:
+		lr = s2.load_dict(s.to_dict(true), false)
+
+	assert_true(bool(lr.get("ok", false)), "%s: load ok" % tag)
+	_assert_session_state_parity(s, s2, tag)
 	return s2
 
 
@@ -266,9 +267,21 @@ func test_three_seeds_thirty_turns_invariants_and_roundtrips() -> void:
 			elif t == 30 and not s.life_over:
 				var s_disk: GameSession = _assert_roundtrip_parity(s, true, "s%d_t30_disk" % seed_v)
 				_assert_session_invariants(s_disk, "seed=%d T30 disk_loaded" % seed_v)
-				# Verify loaded session executes additional turns cleanly without invariant violations
-				_step_session(s_disk, frng, 31)
-				_assert_session_invariants(s_disk, "seed=%d T31 post_load" % seed_v)
+				# Verify loaded session executes follow-up turns with exact state continuity vs live session.
+				var frng_live := RandomNumberGenerator.new()
+				frng_live.seed = frng.seed
+				frng_live.state = frng.state
+				var frng_disk := RandomNumberGenerator.new()
+				frng_disk.seed = frng.seed
+				frng_disk.state = frng.state
+				for ft in [31, 32]:
+					_step_session(s, frng_live, ft)
+					_step_session(s_disk, frng_disk, ft)
+					_assert_session_invariants(s, "seed=%d T%d live" % [seed_v, ft])
+					_assert_session_invariants(s_disk, "seed=%d T%d post_load" % [seed_v, ft])
+					_assert_session_state_parity(s, s_disk, "s%d_t%d_post_load" % [seed_v, ft])
+					if s.life_over:
+						break
 				s_disk.shutdown()
 			if s.life_over:
 				break

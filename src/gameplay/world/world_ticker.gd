@@ -38,6 +38,8 @@ var trace_steps: Variant = null
 var last_pruned_events: int = 0
 ## Number of dead strangers compacted to minimal stubs during the most recent Spring S11 pass.
 var last_compacted_people: int = 0
+## Number of settled/cancelled historical auctions pruned during the most recent Spring S11 pass.
+var last_pruned_auctions: int = 0
 ## Optional Rule 19 exemption list mirroring GameSession.past_ties (each entry: person id String or Dictionary).
 var past_ties: Array = []
 ## Optional Rule 19 exemption set of protected person ids (e.g. Codex prior player lives / last_death).
@@ -86,6 +88,11 @@ var _s2_saw_econ_dirty: bool = false
 var _in_tick: bool = false
 var _tick_active_consignors: Variant = null
 static var _settled_cache: Dictionary = {}   # db_id -> [count_places, {places, weights}]
+
+
+## Evicts all cached per-WorldDB entries for [param db_id].
+static func evict_db_cache(db_id: int) -> void:
+	_settled_cache.erase(db_id)
 
 
 func _ensure_s2_luts() -> void:
@@ -225,7 +232,7 @@ func _needs_auction_death_cleanup(pid_s: String) -> bool:
 		return true
 	if _tick_active_consignors == null:
 		var cons := {}
-		for raw_auc in _db.all("auctions"):
+		for raw_auc in _MarketAuctions._active_auctions(_db):
 			if not (raw_auc is Dictionary):
 				continue
 			var auc: Dictionary = raw_auc as Dictionary
@@ -1116,7 +1123,7 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 						if str((soa_recs[k] as Dictionary).get("sect_id", "")) == "":
 							_db.mark_s2_dirty_slot(soa_slot[k])
 		var auc_seed: int = int(seed_str) if seed_str.is_valid_int() else int(RngUtils.stable_hash(seed_str))
-		news.append_array(_MarketAuctions.tick_world_season(_gd, _db, money, year, season, auc_seed, player_id, _builds))
+		news.append_array(_MarketAuctions.tick_world_season(_gd, _db, money, year, season, auc_seed, player_id, _builds, shared_econ_idx))
 		if do_trace: trace.append("S7_money")
 		if do_prof:
 			prof["S7_money"] = Time.get_ticks_usec() - t0
@@ -1178,13 +1185,15 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 		prof["S10_news"] = Time.get_ticks_usec() - t0
 		t0 = Time.get_ticks_usec()
 
-	# --- S11: Spring-only dead-stranger compaction, log pruning, and _kids_ix sweep (ADR-0014 / Rule 19) ---
+	# --- S11: Spring-only dead-stranger compaction, log/auction pruning, and _kids_ix sweep (ADR-0014 / Rule 19) ---
 	last_pruned_events = 0
 	last_compacted_people = 0
+	last_pruned_auctions = 0
 	if season == 0:
 		var s11_ctx := {}
 		last_compacted_people = _compact_dead_strangers(year, player_id, int(cfg.get("retain_full_years", 10)), s11_ctx)
 		last_pruned_events = _prune_old_events(year, player_id, int(cfg.get("news_keep_years", 50)), s11_ctx)
+		last_pruned_auctions = _prune_old_auctions(abs_season)
 		_db.sweep_dead_kids_index()
 	if do_trace: trace.append("S11_prune")
 	if do_prof:
@@ -2671,7 +2680,15 @@ func _compact_dead_strangers(year: int, player_id: String, retain_full_years: in
 				var sm: String = str(mid)
 				if sm != "":
 					protected_entities[sm] = true
-	var pcache: Dictionary = BuildGenerator._db_power_cache(_db)
+	var db_id_c: int = _db.get_instance_id()
+	var pcache_v: Variant = BuildGenerator._power_cache_by_db.get(db_id_c)
+	var pcache: Dictionary = pcache_v as Dictionary if pcache_v is Dictionary else {}
+	var neff_v: Variant = TalentPlace._n_eff_cache.get(db_id_c)
+	var neff_cache: Dictionary = neff_v as Dictionary if neff_v is Dictionary else {}
+	var mtags_v: Variant = MarketEval._npc_tags_by_db.get(db_id_c)
+	var mtags_cache: Dictionary = mtags_v as Dictionary if mtags_v is Dictionary else {}
+	var mbase_v: Variant = MarketEval._base_assign_by_db.get(db_id_c)
+	var mbase_cache: Dictionary = mbase_v as Dictionary if mbase_v is Dictionary else {}
 	var compacted: int = 0
 	for p in candidates:
 		var pid: String = str(p.get("id", ""))
@@ -2690,9 +2707,80 @@ func _compact_dead_strangers(year: int, player_id: String, retain_full_years: in
 		_db.put("people", stub)
 		if _db.has_record("ratings", pid):
 			_db.remove("ratings", pid)
-		pcache.erase(pid)
+		if not pcache.is_empty():
+			pcache.erase(pid)
+		if not neff_cache.is_empty():
+			neff_cache.erase(pid)
+		if not mtags_cache.is_empty():
+			mtags_cache.erase(pid)
+		if not mbase_cache.is_empty():
+			mbase_cache.erase(pid)
 		compacted += 1
 	return compacted
+
+
+## S11 Spring-only settled/cancelled auction pruning: removes historical `"settled"` / `"cancelled"`
+## auction records strictly past the 8-season retention window (`abs_season > settled_season + 8`)
+## unless any pending Claim Box bucket references the auction's venue or any of its lots' items.
+func _prune_old_auctions(abs_season: int) -> int:
+	if _db.count("auctions") == 0:
+		return 0
+	var claim_places: Dictionary = {}
+	var claim_items: Dictionary = {}
+	if not _db._ix_on and _db.count("items") > 0:
+		_db.has_claim_items("__prune_probe__")
+	if not _db._claim_by_person.is_empty():
+		var prefix_len: int = _MarketAuctions.CLAIM_OWNER_PREFIX.length()
+		for cpid_v in _db._claim_by_person:
+			var buckets_v: Variant = _db._claim_by_person[cpid_v]
+			if not (buckets_v is Dictionary):
+				continue
+			for owner_k_v in (buckets_v as Dictionary):
+				var owner_k: String = str(owner_k_v)
+				var last_col: int = owner_k.rfind(":")
+				if last_col > prefix_len:
+					var c_place: String = owner_k.substr(prefix_len, last_col - prefix_len)
+					if c_place != "":
+						claim_places[c_place] = true
+				var owned_map: Variant = _db._owner_ix.get(owner_k)
+				if owned_map is Dictionary:
+					for ci_id in (owned_map as Dictionary):
+						claim_items[str(ci_id)] = true
+	var to_remove: Array[String] = []
+	for raw_auc in _db.all("auctions"):
+		if not (raw_auc is Dictionary):
+			continue
+		var auc: Dictionary = raw_auc as Dictionary
+		var st: String = str(auc.get("status", ""))
+		if st != "settled" and st != "cancelled":
+			continue
+		var ref_s: int = int(auc.get("settled_season", auc.get("fire_season", -1)))
+		if ref_s < 0 or abs_season <= ref_s + 8:
+			continue
+		var aid: String = str(auc.get("id", ""))
+		if aid == "":
+			continue
+		var pid_v: String = str(auc.get("place_id", ""))
+		if pid_v != "" and claim_places.has(pid_v):
+			continue
+		var has_claimed_lot: bool = false
+		if not claim_items.is_empty():
+			var lots_v: Variant = auc.get("lots", null)
+			if lots_v is Array:
+				for raw_l in lots_v as Array:
+					if raw_l is Dictionary:
+						var lid: String = str((raw_l as Dictionary).get("item_id", ""))
+						if lid != "" and claim_items.has(lid):
+							has_claimed_lot = true
+							break
+		if has_claimed_lot:
+			continue
+		to_remove.append(aid)
+	for aid in to_remove:
+		_db.remove("auctions", aid)
+	if not to_remove.is_empty():
+		_MarketAuctions.evict_db_cache(_db.get_instance_id())
+	return to_remove.size()
 
 
 ## S11 Spring-only log pruning (ADR-0014 / living-world-tick.md Rule 19):
