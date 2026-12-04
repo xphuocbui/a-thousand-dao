@@ -117,6 +117,14 @@ static func _cfg(gd: GameData) -> Dictionary:
 	return gd.file("sects_members").get("politics", {})
 
 
+static func _ck_cfg(gd: GameData) -> Dictionary:
+	return _cfg(gd).get("compact_keeper", {})
+
+
+static func _is_compact_keeper(s: Dictionary) -> bool:
+	return str(s.get("doctrine", "")) == "compact_keeper"
+
+
 static func _begin(gd: GameData, db: WorldDB) -> void:
 	_ensure_evictor_registered()
 	var new_db: int = db.get_instance_id()
@@ -701,6 +709,7 @@ static func season(gd: GameData, db: WorldDB, money: MoneyLedger, year: int, sea
 	_set_states(gd, db, active)
 	_set_dials(gd, db, strength, active, greats)
 	news.append_array(_attitudes(gd, db, strength, year, season_i, active))
+	_decay_compact_breach(gd, greats)
 	var declared: Array = _declare_wars(gd, db, strength, year, season_i, greats)
 	news.append_array(declared)
 	if not declared.is_empty():
@@ -837,6 +846,8 @@ static func _set_states(gd: GameData, db: WorldDB, active_opt: Variant = null) -
 # F6: each dial moves one step toward clamp(2 + needs + pulls, 0, 4) (pulls wait for NPC Traits #42).
 static func _set_dials(gd: GameData, db: WorldDB, strength: Dictionary, active_opt: Variant = null, greats_opt: Variant = null) -> void:
 	var c: Dictionary = _cfg(gd)
+	var ck_cfg: Dictionary = _ck_cfg(gd)
+	var ck_exp_max: int = clampi(int(ck_cfg.get("expansion_max", 1)), 0, 4)
 	var bold_abs: float = float(c.get("bold_abs_sum", 3))
 	var bold_extra: int = int(c.get("bold_extra_step", 1))
 	var active: Array = active_opt as Array if active_opt is Array else _active(db)
@@ -844,6 +855,7 @@ static func _set_dials(gd: GameData, db: WorldDB, strength: Dictionary, active_o
 	var dial_keys := ["tax", "expansion", "openness", "war_readiness", "recruitment"]
 	var g_n: int = _great_n
 	for s in active:
+		var is_ck: bool = _is_compact_keeper(s)
 		var dials_v: Variant = s.get("dials")
 		var dials: Dictionary = dials_v as Dictionary if dials_v is Dictionary else {}
 		var st: String = str(s.get("state", "steady"))
@@ -867,7 +879,7 @@ static func _set_dials(gd: GameData, db: WorldDB, strength: Dictionary, active_o
 			n_open -= 1
 			n_war += 2
 			n_exp -= 2
-		if st == "thriving" and str(s.get("kind", "")) == "great":
+		if st == "thriving" and str(s.get("kind", "")) == "great" and not is_ck:
 			var sid: String = str(s.id)
 			var ss: float = float(strength.get(sid, 0.0))
 			var gi_s_v: Variant = _great_idx.get(sid)
@@ -905,10 +917,13 @@ static func _set_dials(gd: GameData, db: WorldDB, strength: Dictionary, active_o
 				pull += float(pl_thriving.get(d, 0.0))
 			if di == fickle_i:
 				pull += fickle_v
-			var tgt: int = clampi(2 + nd + int(round(pull)), 0, 4)
+			var cap_hi: int = ck_exp_max if (is_ck and di == 1) else 4
+			var tgt: int = clampi(2 + nd + int(round(pull)), 0, cap_hi)
 			var cur: int = int(dials.get(d, 2))
 			var step: int = mini(absi(tgt - cur), max_step)
 			var nv: int = cur + signi(tgt - cur) * step
+			if is_ck and di == 1:
+				nv = mini(nv, ck_exp_max)
 			if nv != cur or not dials.has(d):
 				dials[d] = nv
 		if dials_v == null:
@@ -933,6 +948,7 @@ static func _attitudes(gd: GameData, db: WorldDB, strength: Dictionary, year: in
 	var pact_drop: float = pact_line_def - float(c.pact_hysteresis)
 	var feud_line: float = float(c.feud_line)
 	var feud_end: float = float(c.feud_end)
+	var ck_hostile_mult: float = maxf(0.0, float(_ck_cfg(gd).get("peacekeeper_hostile_mult", 1.0)))
 	if _adj.is_empty() or _for_db != db.get_instance_id() or not _mat_valid:
 		_begin(gd, db)
 	var g_n: int = _great_n
@@ -991,7 +1007,10 @@ static func _attitudes(gd: GameData, db: WorldDB, strength: Dictionary, year: in
 		bias_opp[i] = float(bd.get("opposite", 0.0))
 		bias_from_right[i] = float(bd.get("from_righteous", 0.0))
 		var spd: Dictionary = pl.get("attitude_speed", {})
-		spd_hostile[i] = float(spd.get("hostile", 1.0))
+		var sh_val: float = float(spd.get("hostile", 1.0))
+		if _is_compact_keeper(s):
+			sh_val *= ck_hostile_mult
+		spd_hostile[i] = sh_val
 		spd_friendly[i] = float(spd.get("friendly", 1.0))
 		bp_vals[i] = float(_bp.get(sid, 0.0))
 		var pline: float = float(pl.get("pact_line", pact_line_def))
@@ -1270,16 +1289,131 @@ static func _set_relation(a: Dictionary, b: Dictionary, rel: String) -> void:
 	b.relation[str(a.id)] = rel
 
 
+# Slowly decays compact_breach on peaceful Great Sects each season.
+static func _decay_compact_breach(gd: GameData, greats: Array) -> void:
+	var decay: float = maxf(0.0, float(_ck_cfg(gd).get("breach_decay_peace", 0.0)))
+	if decay <= 0.0:
+		return
+	for s in greats:
+		var br: float = float(s.get("compact_breach", 0.0))
+		if br <= 0.0:
+			continue
+		var sw: Variant = s.get("wars")
+		if sw is Array and not (sw as Array).is_empty():
+			continue
+		s["compact_breach"] = maxf(0.0, br - decay)
+
+
+# Active Compact Enforcement (Option P1): when an aggressor Great Sect crosses compact_intervene_breach or is actively
+# winning a conquest war against a weaker Great Sect, a thriving/steady compact_keeper at peace with sufficient strength
+# advantage declares a zero-land-grab compact_enforce war to impose truce and fine.
+static func _maybe_compact_enforce(
+	gd: GameData,
+	db: WorldDB,
+	rec: Dictionary,
+	keeper: Dictionary,
+	greats: Array,
+	strength: Dictionary,
+	year: int,
+	season_i: int
+) -> Array:
+	var st: String = str(keeper.get("state", "steady"))
+	if st != "thriving" and st != "steady":
+		return []
+	var ck_cfg: Dictionary = _ck_cfg(gd)
+	var intervene_breach: float = float(ck_cfg.get("compact_intervene_breach", 2.0))
+	var active_ws_min: int = int(ck_cfg.get("compact_intervene_active_ws", 15))
+	var intervene_odds: float = float(ck_cfg.get("compact_intervene_odds", 1.15))
+	var enforce_thr: int = maxi(1, int(ck_cfg.get("compact_enforce_threshold", 36)))
+	var kid: String = str(keeper.id)
+	var sk: float = float(strength.get(kid, 0.0))
+	if sk <= 0.0:
+		return []
+	var great_set: Dictionary = {}
+	for g in greats:
+		great_set[str(g.id)] = true
+	var active_conquerors: Dictionary = {}
+	for w in rec.get("wars", []):
+		if bool(w.get("_forced_truce", false)):
+			continue
+		var gk: String = str(w.get("goal", {}).get("kind", ""))
+		if gk != "site" and gk != "vassal" and gk != "region":
+			continue
+		var wa: String = str(w.a)
+		var wd: String = str(w.d)
+		if great_set.has(wa) and great_set.has(wd) and float(strength.get(wd, 0.0)) < float(strength.get(wa, 0.0)) and int(w.get("ws", 0)) >= active_ws_min:
+			active_conquerors[wa] = true
+	var best: Dictionary = {}
+	var best_breach: float = -1.0
+	var best_act: bool = false
+	var best_so: float = INF
+	var k_rel: Dictionary = keeper.get("relation", {})
+	for o in greats:
+		var oid: String = str(o.id)
+		if oid == kid or _is_compact_keeper(o):
+			continue
+		var rel_ko: String = str(k_rel.get(oid, "peace"))
+		var rel_ok: String = str(o.get("relation", {}).get(kid, "peace"))
+		if rel_ko == "war" or rel_ko == "truce" or rel_ok == "war" or rel_ok == "truce":
+			continue
+		var br: float = float(o.get("compact_breach", 0.0))
+		var is_act: bool = active_conquerors.has(oid)
+		if br < intervene_breach and not is_act:
+			continue
+		var so: float = float(strength.get(oid, 0.0))
+		for p in greats:
+			var pid: String = str(p.id)
+			if pid != oid and pid != kid and str(o.get("relation", {}).get(pid, "")) == "pact":
+				so += float(strength.get(pid, 0.0))
+		if sk / maxf(so, 1e-9) < intervene_odds:
+			continue
+		var better: bool = best.is_empty() \
+			or br > best_breach + 1e-9 \
+			or (absf(br - best_breach) <= 1e-9 and is_act and not best_act) \
+			or (absf(br - best_breach) <= 1e-9 and is_act == best_act and so < best_so - 1e-9) \
+			or (absf(br - best_breach) <= 1e-9 and is_act == best_act and absf(so - best_so) <= 1e-9 and oid < str(best.id))
+		if better:
+			best = o
+			best_breach = br
+			best_act = is_act
+			best_so = so
+	if best.is_empty():
+		return []
+	var bid: String = str(best.id)
+	var goal := {"kind": "compact_enforce", "id": bid, "name": str(best.name), "threshold": enforce_thr}
+	var war := {"id": "war%d" % int(rec.next), "a": kid, "d": bid, "goal": goal, "ws": 0, "w_a": 0.0,
+		"w_d": 0.0, "seasons": 0, "began": [year, season_i]}
+	rec.next = int(rec.next) + 1
+	rec.wars.append(war)
+	keeper.wars.append(bid)
+	best.wars.append(kid)
+	_set_relation(keeper, best, "war")
+	return [db.log_event(year, season_i, "sect_war", "%s xuất quân trừng phạt %s để giữ minh ước." % [keeper.name, best.name],
+		[kid, bid], [], [], {"war": war.id, "goal": goal})]
+
+
 # F7 / F18: a great sect in a feud declares war when War readiness >= 3 and its strength over the target's (with the
 # target's defence-pact partners) is at least war_odds' (lowered by Expansion above 2); it names a goal by Expansion.
 static func _declare_wars(gd: GameData, db: WorldDB, strength: Dictionary, year: int, season_i: int, greats_opt: Variant = null) -> Array:
 	var c: Dictionary = _cfg(gd)
+	var ck_cfg: Dictionary = _ck_cfg(gd)
+	var no_conq: bool = bool(ck_cfg.get("no_conquest_wars", true))
+	var breach_decl: float = maxf(0.0, float(ck_cfg.get("breach_on_declare_weaker", 1.0)))
 	var news: Array = []
 	var rec: Dictionary = db.get_record("world", WARS)
 	var greats: Array = greats_opt as Array if greats_opt is Array else _greats(db)
 	for s in greats:
 		var sw: Variant = s.get("wars")
-		if (sw is Array and not (sw as Array).is_empty()) or int(s.dials.get("war_readiness", 2)) < int(c.war_readiness_min):
+		if sw is Array and not (sw as Array).is_empty():
+			continue
+		var st: String = str(s.get("state", "steady"))
+		if st == "strained" or st == "collapsing":
+			continue
+		if _is_compact_keeper(s):
+			news.append_array(_maybe_compact_enforce(gd, db, rec, s, greats, strength, year, season_i))
+			if no_conq or (s.get("wars") is Array and not (s.get("wars") as Array).is_empty()):
+				continue
+		if int(s.dials.get("war_readiness", 2)) < int(c.war_readiness_min):
 			continue
 		var base_odds: float = float(pulls_of(gd, db, s).get("war_odds", c.war_odds))   # Sects F15: the leader's replaces it
 		var odds: float = maxf(float(c.war_odds_min), base_odds - float(c.war_odds_step) * maxf(0.0, float(s.dials.get("expansion", 2)) - 2.0))
@@ -1308,6 +1442,8 @@ static func _declare_wars(gd: GameData, db: WorldDB, strength: Dictionary, year:
 		s.wars.append(str(best.id))
 		best.wars.append(str(s.id))
 		_set_relation(s, best, "war")
+		if breach_decl > 0.0 and str(goal.kind) in ["site", "vassal", "region"] and float(strength.get(str(best.id), 0.0)) < float(strength.get(str(s.id), 0.0)):
+			s["compact_breach"] = float(s.get("compact_breach", 0.0)) + breach_decl
 		news.append(db.log_event(year, season_i, "sect_war", "%s tuyên chiến với %s, nhắm %s." % [s.name, best.name, str(goal.name)],
 			[str(s.id), str(best.id)], [], [], {"war": war.id, "goal": goal}))
 	return news
@@ -1379,7 +1515,10 @@ static func _resolve_wars(gd: GameData, db: WorldDB, money: MoneyLedger, strengt
 			war_sects[str(w.a)] = true
 			war_sects[str(w.d)] = true
 		members = _members_by_sect(db, war_sects)
-	for w in rec.wars:
+	var cur_wars: Array = rec.wars.duplicate()
+	for w in cur_wars:
+		if bool(w.get("_forced_truce", false)):
+			continue
 		var a: Dictionary = db.get_record("sects", str(w.a))
 		var d: Dictionary = db.get_record("sects", str(w.d))
 		if a.is_empty() or d.is_empty() or str(a.get("status", "")) != "active" or str(d.get("status", "")) != "active":
@@ -1413,7 +1552,8 @@ static func _resolve_wars(gd: GameData, db: WorldDB, money: MoneyLedger, strengt
 			var ms: String = str(s.id) if str(s.get("kind", "")) == "great" else str(s.get("lord_id", ""))
 			money.transfer("sect:%s" % s.id, "pool:%s" % ms, float(c.war_cost) * float(stip.get(str(s.id), 0.0)), "war_cost")
 			if int(w.seasons) % int(c.military_drop_every) == 0:
-				_drop_level(gd, s, "military")
+				if not (str(w.goal.kind) == "compact_enforce" and _is_compact_keeper(s)):
+					_drop_level(gd, s, "military")
 		var thr: int = int(w.goal.threshold)
 		# Sects F15: each side's weariness limit is 40 plus its leader's pulls
 		var lim_a: float = float(c.weariness_limit) + float(pulls_of(gd, db, a).get("weariness", 0.0))
@@ -1438,7 +1578,7 @@ static func _resolve_wars(gd: GameData, db: WorldDB, money: MoneyLedger, strengt
 			still.append(w)
 			continue
 		news.append_array(_conclude(gd, db, money, w, a, d, end, year, season_i))
-	rec.wars = still
+	rec.wars = still.filter(func(x): return not bool(x.get("_forced_truce", false)))
 	_drop_fallen_items(db)
 	return news
 
@@ -1564,34 +1704,71 @@ static func _conclude(gd: GameData, db: WorldDB, money: MoneyLedger, w: Dictiona
 	var c: Dictionary = _cfg(gd)
 	var news: Array = []
 	if end == "won":
-		match str(w.goal.kind):
-			"site":
-				MapChange.transfer(db, str(w.goal.id), str(a.id), year, season_i, "chiến thắng")
-				var p: Dictionary = db.get_record("places", str(w.goal.id))
-				if p.has("site"):
-					p.site["spoils"] = int(c.spoils_seasons)
-			"region":
-				MapChange.transfer(db, str(w.goal.id), str(a.id), year, season_i, "chiến thắng")
-				_begin(gd, db)
-				news.append_array(_check_fall(gd, db, money, d, a, year, season_i))
-			"vassal":
-				var v: Dictionary = db.get_record("sects", str(w.goal.id))
-				if not v.is_empty():
-					v["lord_id"] = str(a.id)
-					v["loyalty"] = float(c.new_lord_loyalty)
-					v["loyalty_state"] = loyalty_state(gd, float(v.loyalty))
-			"rebellion":   # the rebel wins its freedom: it takes the backer (or the bordering great sect that likes it best) as lord
-				var nl: String = str(w.get("backer", ""))
-				if nl == "":
-					var best: float = -INF
-					for b in _greats(db):
-						if str(b.id) != str(d.id) and float(b.attitude.get(str(a.id), 0.0)) > best:
-							best = float(b.attitude.get(str(a.id), 0.0))
-							nl = str(b.id)
-				a["lord_id"] = nl
-				a["loyalty"] = float(c.new_lord_loyalty)
-				a["loyalty_state"] = loyalty_state(gd, float(a.loyalty))
-		news.append(db.log_event(year, season_i, "sect_war_won", "%s thắng %s, đoạt %s." % [a.name, d.name, str(w.goal.name)], [str(a.id), str(d.id)], [], [], {"war": w.id}))
+		var gkind: String = str(w.goal.kind)
+		if gkind == "compact_enforce":
+			var wars_rec: Dictionary = db.get_record("world", WARS)
+			var any_forced: bool = false
+			for ow in wars_rec.get("wars", []):
+				if str(ow.id) == str(w.id) or bool(ow.get("_forced_truce", false)):
+					continue
+				if str(ow.a) != str(d.id):
+					continue
+				var okind: String = str(ow.get("goal", {}).get("kind", ""))
+				if okind != "site" and okind != "vassal" and okind != "region":
+					continue
+				ow["_forced_truce"] = true
+				any_forced = true
+				var vic: Dictionary = db.get_record("sects", str(ow.d))
+				_end_war(db, ow, d, vic, "truce", int(c.truce_seasons))
+				if not vic.is_empty():
+					news.append(db.log_event(year, season_i, "sect_truce", "%s buộc %s và %s đình chiến." % [a.name, d.name, vic.name],
+						[str(a.id), str(d.id), str(vic.id)], [], [], {"war": ow.id}))
+			if any_forced and wars_rec.has("wars"):
+				wars_rec.wars = Array(wars_rec.wars).filter(func(x): return not bool(x.get("_forced_truce", false)))
+			var ck_cfg: Dictionary = _ck_cfg(gd)
+			var fine_share: float = clampf(float(ck_cfg.get("compact_fine_share", 0.2)), 0.0, 1.0)
+			var d_tr: float = maxf(0.0, float(d.get("treasury", 0.0)))
+			var fine_amt: float = clampf(d_tr * fine_share, 0.0, d_tr)
+			var fine_paid: float = 0.0
+			if fine_amt > 0.0 and money != null:
+				fine_paid = money.transfer("sect:%s" % str(d.id), "sect:%s" % str(a.id), fine_amt, "compact_fine")
+			d["compact_breach"] = 0.0
+			var ev_txt: String = ("%s thắng %s, buộc đình chiến và nộp phạt %.0f linh thạch theo minh ước." % [a.name, d.name, fine_paid]) if fine_paid > 0.0 else ("%s thắng %s, buộc đình chiến theo minh ước." % [a.name, d.name])
+			news.append(db.log_event(year, season_i, "sect_war_won", ev_txt, [str(a.id), str(d.id)], [], [], {"war": w.id, "goal": w.goal, "compact_fine": fine_paid}))
+		else:
+			match gkind:
+				"site":
+					MapChange.transfer(db, str(w.goal.id), str(a.id), year, season_i, "chiến thắng")
+					var p: Dictionary = db.get_record("places", str(w.goal.id))
+					if p.has("site"):
+						p.site["spoils"] = int(c.spoils_seasons)
+				"region":
+					MapChange.transfer(db, str(w.goal.id), str(a.id), year, season_i, "chiến thắng")
+					_begin(gd, db)
+					news.append_array(_check_fall(gd, db, money, d, a, year, season_i))
+				"vassal":
+					var v: Dictionary = db.get_record("sects", str(w.goal.id))
+					if not v.is_empty():
+						v["lord_id"] = str(a.id)
+						v["loyalty"] = float(c.new_lord_loyalty)
+						v["loyalty_state"] = loyalty_state(gd, float(v.loyalty))
+				"rebellion":   # the rebel wins its freedom: it takes the backer (or the bordering great sect that likes it best) as lord
+					var nl: String = str(w.get("backer", ""))
+					if nl == "":
+						var best: float = -INF
+						for b in _greats(db):
+							if str(b.id) != str(d.id) and float(b.attitude.get(str(a.id), 0.0)) > best:
+								best = float(b.attitude.get(str(a.id), 0.0))
+								nl = str(b.id)
+					a["lord_id"] = nl
+					a["loyalty"] = float(c.new_lord_loyalty)
+					a["loyalty_state"] = loyalty_state(gd, float(a.loyalty))
+			if str(a.get("kind", "")) == "great" and (gkind == "site" or gkind == "vassal" or gkind == "region"):
+				var win_map: Dictionary = _ck_cfg(gd).get("breach_on_conquest_win", {})
+				var b_add: float = maxf(0.0, float(win_map.get(gkind, 0.0)))
+				if b_add > 0.0:
+					a["compact_breach"] = float(a.get("compact_breach", 0.0)) + b_add
+			news.append(db.log_event(year, season_i, "sect_war_won", "%s thắng %s, đoạt %s." % [a.name, d.name, str(w.goal.name)], [str(a.id), str(d.id)], [], [], {"war": w.id}))
 		_grant_leader(gd, db, a, "battle_hardened", year, season_i)   # NPC Traits: the trigger war_victory
 		_grant_leader(gd, db, d, "shaken", year, season_i)           # and rout
 	elif end == "failed" and str(w.goal.kind) == "rebellion":   # the lord wins: the rebel returns Restless

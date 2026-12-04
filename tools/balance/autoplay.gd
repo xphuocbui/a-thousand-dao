@@ -26,6 +26,8 @@ const TREE_WEIGHTS := {
 	"resist_pct": 0.005,
 }
 const MAX_TURNS := 14000
+## Safety cap on consecutive non-season-advancing free actions within a single season.
+const MAX_FREE_ACTIONS_PER_SEASON := 16
 ## Brews the plant plan keeps planted ahead.
 const CFG_RECIPES := 4
 const VALID_POLICIES := ["competent", "bare", "ceiling"]
@@ -218,6 +220,7 @@ class Runner extends RefCounted:
 			"next_talisman_year": 0, "next_companion_buy_year": 0, "next_hatch_year": 0,
 			"auctions_done": {}, "tech_blacklist": {},
 			"auction_target_id": "", "auction_target_place": "", "next_auction_trip_year": 0,
+			"spin_breaks": 0,
 		}
 
 
@@ -245,10 +248,28 @@ class Runner extends RefCounted:
 			spec["character"] = CharacterFactory.custom_player(gd, rng, "Auto", "male", origin, tp, purities, []).to_dict()
 		s.new_game(seed_v, spec)
 		var st: Dictionary = make_state(seed_v, origin, s.player.linh_can.describe(gd), s.player.linh_can.n_eff(gd))
+		var last_s_idx: int = s.season_index()
+		var free_streak: int = 0
 		for turn in max_turns:
 			if s.life_over or s.player.realm_index >= gd.realms().size() - 1:
 				break
+			var pre_s_idx: int = s.season_index()
 			step(s, st)
+			var post_s_idx: int = s.season_index()
+			if post_s_idx == pre_s_idx and post_s_idx == last_s_idx:
+				free_streak += 1
+				if free_streak >= MAX_FREE_ACTIONS_PER_SEASON and not s.life_over \
+						and s.pending_perk_offer.is_empty() and not s.has_pending_way_glimpse() \
+						and not s.has_pending_mercy() and not s.has_pending_event():
+					st["spin_breaks"] = int(st.get("spin_breaks", 0)) + 1
+					st.target = ""
+					st.use["cultivate"] = int(st.use.get("cultivate", 0)) + 1
+					s.cultivate(1)
+					free_streak = 0
+					last_s_idx = s.season_index()
+			else:
+				free_streak = 0
+				last_s_idx = post_s_idx
 			if verbose and turn % 80 == 0:
 				var pl: Dictionary = plan(s)
 				print("    năm %d tuổi %.0f %s LT %d Đan Đạo %d at %s | %s" % [
@@ -279,6 +300,9 @@ class Runner extends RefCounted:
 		st["dao_unlocked"] = dao_id != "" and c.ways_unlocked.has(dao_id)
 		st["dao_nodes"] = maxi(0, Array(c.way_nodes_open.get(dao_id, [])).size() - 1) if bool(st["dao_unlocked"]) else 0
 		s.shutdown()
+		c = null
+		s = null
+		llm = null
 		return st
 
 
@@ -334,8 +358,15 @@ class Runner extends RefCounted:
 			return
 		_ensure_requested_dao(s, st)
 		spend_points(s, st)
-		if c.location_id == c.home_id and tend_field(s, plan(s)):
-			return
+		var pl: Dictionary = {}
+		var pl_rev: int = -1
+		var tended_rev: int = -1
+		if c.location_id == c.home_id:
+			pl = plan(s)
+			pl_rev = s.state_revision
+			if tend_field(s, pl):
+				return
+			tended_rev = s.state_revision
 		if maybe_technique(s, st):
 			return
 		st.turn = int(st.turn) + 1
@@ -344,13 +375,15 @@ class Runner extends RefCounted:
 		if str(st.target) != "":
 			travel_step(s, st)
 			return
-		var pl: Dictionary = plan(s)
+		if pl_rev != s.state_revision:
+			pl = plan(s)
+			pl_rev = s.state_revision
 		if maybe_relocate_home(s, st, pl):
 			return
 		if gather(s, st, pl):
 			return
 		if c.location_id == c.home_id:
-			if tend_field(s, pl):
+			if tended_rev != s.state_revision and tend_field(s, pl):
 				return
 			at_market_shop(s, st, pl)
 		elif not at_market_shop(s, st, pl) and not (bool(st.get("working", false)) and Advisor.can_work_here(s)) and not _waiting_for_auction_here(s, st):
@@ -1200,7 +1233,8 @@ class Runner extends RefCounted:
 			var h: Dictionary = s.field.planted(c)[p]
 			if not plan_herbs.has(h.template) and float(h.age) >= float(gd.herb(h.template).mature_years):
 				acted = s.harvest(int(p)).ok or acted
-		for stt in plan(s).get("statuses", []):
+		var stt_pl: Dictionary = plan(s) if acted else pl
+		for stt in stt_pl.get("statuses", []):
 			var cmd: String = str(stt.command)
 			if cmd.begins_with("harvest "):
 				acted = s.harvest(int(cmd.get_slice(" ", 1))).ok or acted
@@ -1526,7 +1560,8 @@ class Runner extends RefCounted:
 		if c.linh_thach <= reserve + 50:
 			return
 		var done_map: Dictionary = st.get("auctions_done", {})
-		for raw_a in s.db.all(MarketAuctions.TABLE):
+		var all_aucs: Array = s.db.all(MarketAuctions.TABLE)
+		for raw_a in all_aucs:
 			if not (raw_a is Dictionary):
 				continue
 			var auc: Dictionary = raw_a as Dictionary
@@ -1606,7 +1641,7 @@ class Runner extends RefCounted:
 		var best_aid: String = ""
 		var best_pid: String = ""
 		var best_score: int = 0
-		for raw_a in s.db.all(MarketAuctions.TABLE):
+		for raw_a in all_aucs:
 			if not (raw_a is Dictionary):
 				continue
 			var auc: Dictionary = raw_a as Dictionary
@@ -1845,43 +1880,60 @@ class Runner extends RefCounted:
 		var place: Dictionary = s.db.get_record("places", s.player.location_id)
 		if not bool(place.get("market", false)) or pl.is_empty():
 			return false
-		if not bool(s.market.market_access_check(str(place.id), s.player.sect_id).get("ok", false)):
+		var pid: String = str(place.id)
+		if not bool(s.market.market_access_check(pid, s.player.sect_id).get("ok", false)):
 			return false
-		_maybe_buy_storage_here(s, money_needed(s, pl))
+		var need_lt: int = money_needed(s, pl)
+		_maybe_buy_storage_here(s, need_lt)
 		var sh: StatSheet = s.sheet()
+		var stock: Array = s.market.stock(pid)
 		var bought: int = 0
-		for it in s.market.stock(place.id):
-			if it.kind == "material" and bought < 3 and s.market.buy_price(s.player, sh, it, str(place.id)) * 4 <= s.player.linh_thach - money_needed(s, pl):
-				if s.buy(it.id).ok:
-					bought += 1
-		if _needs_alchemy_training(s, pl):
+		if s.player.linh_thach > need_lt:
+			for it in stock:
+				if it.kind == "material" and bought < 3 and s.market.buy_price(s.player, sh, it, pid) * 4 <= s.player.linh_thach - need_lt:
+					if s.buy(it.id).ok:
+						bought += 1
+						if bought >= 3:
+							break
+		var stock_dirty: bool = bought > 0
+		if _needs_alchemy_training(s, pl) and s.player.linh_thach > 5:
+			if stock_dirty:
+				stock = s.market.stock(pid)
+				stock_dirty = false
 			var tu_khi: Dictionary = gd.recipe("tu_khi_dan")
 			var train_bought: int = 0
-			for it in s.market.stock(place.id):
+			for it in stock:
 				if train_bought >= 4:
 					break
 				if it.kind != "herb":
 					continue
 				if str(it.template) != "ngung_khi_thao" and str(it.template) != "thanh_tam_lien":
 					continue
-				var price_t: int = s.market.buy_price(s.player, sh, it, str(place.id))
+				var price_t: int = s.market.buy_price(s.player, sh, it, pid)
 				if price_t <= 0 or s.player.linh_thach - price_t < 5:
 					continue
 				if not tu_khi.is_empty() and s.alchemy.find_ingredients(s.player, tu_khi).ok and train_bought >= 2:
 					break
 				if s.buy(it.id).ok:
 					train_bought += 1
-		for it in s.market.stock(place.id):
-			var price: int = s.market.buy_price(s.player, sh, it, str(place.id))
-			if price > s.player.linh_thach:
-				continue
-			if it.kind == "pill":
+					stock_dirty = true
+		var unready_herbs: Dictionary = {}
+		for stt in pl.statuses:
+			if not bool(stt.ready):
+				unready_herbs[str(stt.herb)] = true
+		if stock_dirty:
+			stock = s.market.stock(pid)
+		var pl_tag: String = str(pl.tag)
+		for it in stock:
+			var kind_s: String = str(it.kind)
+			if kind_s == "pill":
 				var rec: Dictionary = gd.recipe(str(it.get("template", "")))
-				if not rec.is_empty() and str(rec.get("effect", {}).get("tag", "")) == pl.tag:
-					s.buy(it.id)
-					return false
-			for stt in pl.statuses:
-				if it.kind == "herb" and it.template == stt.herb and not stt.ready:
+				if not rec.is_empty() and str(rec.get("effect", {}).get("tag", "")) == pl_tag:
+					if s.market.buy_price(s.player, sh, it, pid) <= s.player.linh_thach:
+						s.buy(it.id)
+						return false
+			elif kind_s == "herb" and unready_herbs.has(str(it.template)):
+				if s.market.buy_price(s.player, sh, it, pid) <= s.player.linh_thach:
 					s.buy(it.id)
 					return false
 		return false

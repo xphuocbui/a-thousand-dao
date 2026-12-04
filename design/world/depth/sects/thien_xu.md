@@ -8,15 +8,16 @@
 
 | | |
 |---|---|
-| Kind | Great sect, tier 1, neutral (trung); the strongest sect of the continent |
+| Kind | Great sect, tier 1, neutral (trung); the strongest sect of the continent (`doctrine: compact_keeper`, `capacity_mult: 1.5`) |
 | Lord / vassals | none / Thối Tinh Môn, Phất Y Cốc, Củng Tinh Quán, Cửu Cao Phái, Chân Kim Các, Hoa Cái Đường, Họa Tinh Đường |
 | Leans | Metal, Earth (unchanged) |
 | Lineage elements | Metal first, then Earth (R5) |
 | Seat | **stays** at Thiên Xu Tông (place 5, high mountain, Thiên Tuyền Nguyên): Earth 33 %, Metal 29 %, density 2.11 |
 | Head | Doãn Ngọc Hành, Nguyên Anh, keeper of the Bắc Thần Ấn |
-| Size | about 200-250 members: 71 named living and 6 named dead, the rest drawn under R1/R2 |
+| Levels | Holdings 11, Institutions 12, Military 11, Trade 12 |
+| Size | 152 named living and 6 named dead (14 Nguyên Anh, 20 Kết Đan, 55 Trúc Cơ, 63 Luyện Khí), with procedural `capacity_mult: 1.5` filling the remaining outer ranks |
 | Specialty | array masters (trận sư); judges, archivists and envoys |
-| Treasury | 90,000 spirit stones (start state) |
+| Treasury | 140,000 spirit stones (start state) |
 
 The Pivot does not take land. It weighs. It has beaten every great sect that tried to take the heart of the continent
 and kept none of their ground, and since 510 it has enforced the North Star Compact: land changes hands only by a
@@ -75,25 +76,38 @@ ground.
 | 511-515 | The 129 boundary steles of the Compact are planted | **N-thien_xu-02** |
 | 584 | The first writ of war, for Phượng Minh against Xích Thành Môn | C118 |
 | 620 | The judgement of the Petal Shore | C128 |
+| 652 | Midday eclipse over Trích Tinh Phong: twelve-year-old Từ Nhật Minh manifests twin Light and Darkness spirit roots and is brought to Bắc Thần Điện | **N-thien_xu-11** |
 | 672 | The founder lets Tùng Đào's unlicensed taking of the Cold Ford stand: the Compact's first crack | C136 |
 | 728 | Truce imposed on the Desert Road | C144 |
 | 760 | The founder dies; Đỗ Tinh Hà becomes head and is confirmed before the seven seals; Doãn Ngọc Hành is born | C147, C148, **N-thien_xu-03** |
+| 761 | Quản Hoài Sơn takes permanent vigil at the founder's tomb on Thái Nhất Phong, setting deep-vein seal stones beneath the slope | **N-thien_xu-12** |
 | 776-781 | **The Pirate Purge** under the Pivot's writ | C152, C153 |
 | 785 | Quý Trường Kích made war marshal with the Thiết Mã banner and tally | C154 |
 | 790-805 | **War of Broken Halberds**: Cố Lũy held five years; Chiết Kích Nguyên ends the war in a day; the marshal falls, Lôi Vô Danh flees with the banner; the truce renews the Compact; the border forts are stood down | C016, A212, C017, C158, C160, C018, C161, V111-V113, V123 |
 | 803 | The vein guard is called down to the plain as reinforcements; none return, and the post stands empty until 806, though no order withdrew it (hidden) | **N-thien_xu-04** |
 | 803 | The seat's half of the Thiết Mã tally is found missing from the archive | **N-thien_xu-05** |
+| 848 | After forty years of solitary eclipse-watching, Từ Nhật Minh completes the Sun-and-Moon Eclipse Canon and casts the Eclipse Profound-Light Mirror | **N-thien_xu-13** |
 | 870-874 | **Phá Quân Rebellion**: the envoy Trình Bạch Tiết is killed on the stair; the rebel gate is destroyed and its spear taken | C162, **N-thien_xu-06**, A091, C163, V056-V058 |
+| 892 | Tô Dưỡng Chi carves seven sword-commentaries into the plinths of Xu Trụ Phong's Dipper Handle columns | **N-thien_xu-14** |
 | 901 | The Cold Ford writ for Thúy Vi | C165 |
 | 940 | Hắc Phong Trại cleared; one young rogue spared | V126, **N-thien_xu-07** |
 | 944, 1046 | The Long Lake arbitration; the end of the Thunder Vein War | C171, C179 |
+| 956 | At the Bridge Court of Thạch Kiều Thành, Thẩm Trọng Bình settles a three-year border-weir dispute between Lạc Hà and Thúy Vi in open session | **N-thien_xu-15** |
+| 1018 | Beneath a winter eclipse, Từ Nhật Minh quietly ascends to Peak Nascent Soul and enters seclusion as Secluded Grand Arbiter — the Compact's silent deterrent | **N-thien_xu-16** |
+| 1064 | Ngụy Thiết Luật casts a bronze statute-rule for the Level Beam on Thạch Quyền Phong and rejects three noble kinsmen at the winter solstice | **N-thien_xu-17** |
 | 1080 | The envoy who forgot his message | A062 |
 | 1090 | The hunt for Mặc Huyết Sinh | C024 |
+| 1112 | Biện Chấn Lôi halts a border raid near Thiên Ngoại Khoáng with a single Dao Quang thunder-seal warning clap and zero bloodshed | **N-thien_xu-18** |
 | 1150 | Đỗ Tinh Hà steps down; Doãn Ngọc Hành is confirmed, and Thính Vũ's seal comes a day late | C187, **N-thien_xu-08** |
 | 1154-1158 | **Cinnabar Vein War**, begun by the Tower in the drought of 1150 (C188), joined on Phượng Minh's side; Thính Vũ beaten at Đan Sơn Mạch | C189, C190 |
+| 1160 | Khuất Định Cương and Nghiêm Thạch Trụ lead Thiên Cơ Hall from Giới Bi Phong to re-carve and re-attune all 129 Compact boundary steles | **N-thien_xu-19** |
 | 1165 | The Pivot begins counting Thính Vũ's disciples | C200 |
-| 1188 | Băng Tâm's petition for Tinh Tủy Mạch; the head borrows the Weight and refuses it; the guard is doubled | C195, **N-thien_xu-09**, A096, V070 |
+| 1174 | La Trọng Tín and Tần Định Hành audit Thiên Quyền Thị and Song Kiều scales, casting Dipper-stamped master weights against Chân Kim Các | **N-thien_xu-20** |
+| 1188 | Băng Tâm's petition for Tinh Tủy Mạch; the head borrows the Weight and refuses it; Từ Nhật Minh silently watches behind the screen (secret); the guard is doubled | C195, **N-thien_xu-09**, **N-thien_xu-21**, A096, V070 |
+| 1189 | Dương Minh Chính assumes direct command of Tinh Tủy Mạch, doubling the Light-array watch with Hình Thủ Tinh and Trịnh Quang Chiếu | **N-thien_xu-22** |
+| 1194 | Chu Tinh Khu and Thẩm Bắc Thần log an eclipsed pole-star rising over the Pivot — foretelling Compact strain and Từ Nhật Minh's approaching tribulation | **N-thien_xu-23** |
 | 1196 | A copy of the 803 guard roll leaves the archive (hidden) | **N-thien_xu-10** |
+| 1199 | Ngụy Thiết Luật discovers a faint file-mark on a solstice Level Beam weight and locks it in silence, waiting for Chử Bình Quân to speak first (secret) | **N-thien_xu-24** |
 
 **New chronicle proposals.**
 - **N-thien_xu-01** (510, `appointment`): "Chung Hoài Cực gives the first weight of Thiên Quyền Thị's scales to Hề Văn
@@ -118,6 +132,20 @@ ground.
   petition himself, the first head to do so since 510; he returns the Weight the next morning."
 - **N-thien_xu-10** (1196, `tale`, hidden): "A copy of the 803 guard roll of Tinh Tủy Mạch is handed to Băng Tâm's
   envoy in a guest-house at Thạch Kiều."
+- **N-thien_xu-11** (652, `omen`, landmark): "During a midday eclipse over Trích Tinh Phong, twelve-year-old Từ Nhật Minh manifests twin Light and Darkness spirit roots at once; the ridge watchmen escort him straight to Bắc Thần Điện, where the sundial shadow splits cleanly into bronze light and ink dark."
+- **N-thien_xu-12** (761, `rite`): "One year after founder Chung Hoài Cực passes away, Quản Hoài Sơn takes up permanent vigil at the founder's tomb on Thái Nhất Phong, sinking deep-vein seal stones beneath the slope so the seat's mountain pulse will never drift."
+- **N-thien_xu-13** (848, `technique_made`, landmark): "After forty solitary years watching eclipses from Bắc Thần Điện, Từ Nhật Minh completes the Sun-and-Moon Eclipse Canon and casts the Eclipse Profound-Light Mirror, locking Light and Darkness into a single balanced wheel."
+- **N-thien_xu-14** (892, `doctrine`): "Beside the seven stone columns carved with the Dipper Handle Canon on Xu Trụ Phong, Tô Dưỡng Chi chisels seven sword-commentaries into their plinths, decreeing that no elder may claim inner-gate mastery without holding stance through all seven lines."
+- **N-thien_xu-15** (956, `judgement`): "At the Bridge Court of Thạch Kiều Thành, Thẩm Trọng Bình adjudicates a three-year border-weir dispute between Lạc Hà Tông and Thúy Vi Tông in open session, weighing water rights on the stone steps until both envoys sign without drawing a blade."
+- **N-thien_xu-16** (1018, `breakthrough`, landmark): "Beneath a winter solar eclipse over Bắc Thần Điện, Từ Nhật Minh quietly ascends to Peak Nascent Soul and enters seclusion as Secluded Grand Arbiter; word spreads through all seven great sects that one more total eclipse could carry him across the threshold of Deity Transformation, making him the silent deterrent behind the North Star Compact."
+- **N-thien_xu-17** (1064, `custom`): "Appointed Senior Discipline Elder of Thạch Quyền Phong, Ngụy Thiết Luật casts a single bronze statute-rule for the Level Beam and rejects three noble kinsmen at the winter solstice, proving that neither silver nor lineage tips the outer gate."
+- **N-thien_xu-18** (1112, `intervention`): "Bearing a Dao Quang thunder-seal writ from the seat, Biện Chấn Lôi drops a single warning clap of lightning across the pass near Thiên Ngoại Khoáng, halting a border raid and turning the raiders back without shedding a drop of blood."
+- **N-thien_xu-19** (1160, `array_laid`): "After the Cinnabar Vein War, Khuất Định Cương leads Thiên Cơ Hall out of Giới Bi Phong alongside Nghiêm Thạch Trụ to re-carve and re-attune all 129 North Star Compact boundary steles shaken out of true by the war."
+- **N-thien_xu-20** (1174, `trade`): "Senior Treasury Elder La Trọng Tín and Deputy Master Tần Định Hành audit the public scales of Thiên Quyền Thị and Song Kiều, casting Dipper-stamped master weights to expose shaved assay bars from Chân Kim Các."
+- **N-thien_xu-21** (1188, `secret`, secret): "On the night Doãn Ngọc Hành borrows the Weight to refuse Băng Tâm's petition, Từ Nhật Minh leaves seclusion for the only time in two centuries and stands silently behind the screen of Bắc Thần Điện — his Eclipse Mirror already showing Thính Vũ's northern vanguard poised to march the instant the Pivot yields an inch of Tinh Tủy Mạch."
+- **N-thien_xu-22** (1189, `edict`): "Vein Guardian Elder Dương Minh Chính assumes direct command over Tinh Tủy Mạch, doubling the Light-array watch alongside Hình Thủ Tinh and Trịnh Quang Chiếu so the Star Marrow Vein holds firm without provoking open bloodshed with Băng Tâm Các."
+- **N-thien_xu-23** (1194, `omen`): "Comparing star-charts from the Bắc Thần vault against Củng Tinh Quán's armillary readings with Thẩm Bắc Thần, Chu Tinh Khu logs an eclipsed pole-star rising directly over the Pivot — foretelling both mounting strain on the Compact and Từ Nhật Minh's approaching Deity Transformation tribulation."
+- **N-thien_xu-24** (1199, `tale`, secret): "A week after the winter solstice Level Beam trial on Thạch Quyền Phong, Ngụy Thiết Luật spots a faint file-mark on a test weight; he locks it inside his bronze chest without naming Chử Bình Quân, waiting in silence for the gate master to speak first."
 
 ## 4. Doctrine and customs
 
@@ -156,8 +184,13 @@ ground.
 | Rank | Method | Kind | Element | Source |
 |---|---|---|---|---|
 | Outer gate | Weighing-Stone Primer (Quyền Thạch Quyết) | main, Yellow | Metal or Earth | proposal |
+| Outer gate (Solar-Shadow gate) | Dawn-Light Pivot Primer (Khởi Minh Quang Quyết) | main, Yellow | Light (`quang`) | proposal (Eclipse branch) |
 | Inner gate | Dipper Handle Canon (Đẩu Bính Kinh) | main, Profound | Metal | proposal |
+| Inner gate (Light vein) | Starlight Pivot Canon (Tinh Quang Xu Kinh) | main, Profound | Light (`quang`) | proposal (Trích Tinh Phong watch) |
+| Inner gate (Umbral vault) | Umbral Pivot Shadow Canon (U Xu Ảnh Kinh) | main, Profound | Darkness (`am`) | proposal (Bắc Thần Điện vault) |
+| True disciples (Eclipse bridge) | Sun-Moon Eclipse Stride Canon (Nhật Nguyệt Phân Hành Kinh) | main, Earth | Light + Darkness (`quang`, `am`) | proposal (Eclipse branch) |
 | True disciples, elders | Heavenly Pivot True Canon (Thiên Xu Chân Kinh) | main, Heaven | Metal + Earth | proposal, the founder's |
+| Secluded Grand Arbiter (Eclipse apex) | Eclipse Profound Radiance Canon (Nhật Thực Huyền Quang Kinh) | main, Heaven | Light + Darkness (`quang`, `am`) | Từ Nhật Minh's canon |
 | Inner gate secret | Hundred-Blades Canon (Bách Nhận Kinh) | secret, Profound | Metal | existing (`catalogue-metal.json`) |
 | Elders' secret (Thiên Cơ Hall) | Boundary Stele Array Canon (Giới Bi Trận Kinh) | secret, Earth | Earth + Metal | proposal |
 | Elders' secret (judges and archivists only) | Nine Seal Ledger (Cửu Ấn Lục) | secret, Heaven | Metal | existing (`catalogue-soul-song-seal.json`) |
@@ -168,23 +201,32 @@ ground.
 
 **Why it fits.** The land gives Earth everywhere and Metal in the mines, and the lineage is built the same way: a
 balance method at the gate that either root can carry, a Metal method inside, and a founder's method that needs both
-and makes the holder the fixed point. The methods reward standing still, which is how the Pivot fights and how it
-rules. The weakness is the same: the Pivot has no fast art, no healer's method and no fire. It buys its pills from Hoa
-Cái Đường, its blades from Thối Tinh Môn and its message birds from Cửu Cao Phái's cranes. The Phá Quân spear is the
-one art it took by conquest, and the Thiên Quyền Hall has argued against teaching it for three centuries.
+and makes the holder the fixed point. Alongside the main Metal/Earth axis, the Pivot maintains its **Eclipse branch**
+(*Nhật Thực chi mạch*) anchored by Trích Tinh Phong's Light veins and Bắc Thần Điện's sundial vault: Light and Darkness
+disciples progress from *Dawn-Light Pivot Primer* through *Starlight Pivot Canon* or *Umbral Pivot Shadow Canon* into
+*Sun-Moon Eclipse Stride Canon*, bridging directly into Từ Nhật Minh's Heaven-tier *Eclipse Profound Radiance Canon*.
+The Metal/Earth methods reward standing still, which is how the Pivot fights and how it rules; the Eclipse branch
+supplies the high-ridge watch and the Compact's silent deterrent. The Pivot buys its pills from Hoa Cái Đường, its
+blades from Thối Tinh Môn and its message birds from Cửu Cao Phái's cranes. The Phá Quân spear is the one art it took
+by conquest, and the Thiên Quyền Hall has argued against teaching it for three centuries.
 
 ## 6. Admission (R2 as the Pivot applies it)
 
-- **Outer gate:** Metal or Earth at purity 30. Each spring the outer gate's master walks the plateau villages with a
-  balance and a bag of weights; the mines send their children without being asked.
+- **Outer gate:** Metal or Earth at purity 30, **or** any owned Light (`quang`) or Darkness (`am`) variant spirit root
+  (`accepted_variants: ["quang", "am"]`). Each spring the outer gate's master walks the plateau villages with a balance
+  and a bag of weights; the mines send their children without being asked, while Trích Tinh Phong and the northern
+  veins send their rare Light- and Darkness-rooted youths to the sundial stone.
 - **The Level Beam:** at the sixth layer of the primer the outer disciple stands on the great scale of Thạch Quyền
   Phong holding the master's weights. The right pan is carried by the disciple's Metal, so the beam is how the gate
   reads it: if the beam stays level for an incense stick, their Metal is 45 or more, and the inner gate opens the same
-  evening. Earth carries most of the plateau children to the sixth layer. Metal stops most
-  of them there. One try a year, at the winter solstice, and no limit on years: Hạ Hầu Thạch tried
-  eleven times in eighty years before the beam held for him in 1199 (§9).
-- **Inner gate and above:** Metal 45 or more (the main method's element). A Light or Thunder root that rides on that
-  Metal is taken and taught the lineage like any other (Hình Thủ Tinh, Thịnh Hàm Quang, Mặc Kinh Trập).
+  evening. Light- and Darkness-rooted disciples instead undergo the **Sundial Balance** (*Nhật Quỹ Kiểm Căn*), where a
+  clear Light or Darkness root opens the Eclipse branch directly without requiring Metal 45. Earth carries most of the
+  plateau children to the sixth layer; Metal stops most of them there. One try a year, at the winter solstice, and no
+  limit on years: Hạ Hầu Thạch tried eleven times in eighty years before the beam held for him in 1199 (§9).
+- **Inner gate and above:** Metal 45 or more (the main method's element), **or** an owned Light (`quang`) or Darkness
+  (`am`) variant root (head seat requires Metal 50, Light 50, or Darkness 50). A Light or Thunder root that rides on
+  Metal is taken and taught the lineage like any other (Hình Thủ Tinh, Thịnh Hàm Quang, Mặc Kinh Trập), while pure
+  Light/Darkness disciples advance cleanly through the Eclipse branch up to Elder and Grand Arbiter rank.
 - **Exceptions kept:** the guest armourer from Thối Tinh Môn and the Pivot's hound (khách khanh), and the seat's
   servants (tạp dịch). Neither guest elder is taught the lineage. One mark the gate did not mean to make: Hạ Hầu Thạch,
   signed into the inner gate in 1199 on a filed weight with a Metal of thirty (§9).
@@ -199,19 +241,19 @@ Pole Star, is the head's court.
 
 | Hall | Place | Head |
 |---|---|---|
-| Bắc Thần Điện (the head's court; the Seal) | seat, 5 | Doãn Ngọc Hành |
-| First elder | seat | Đỗ Tinh Hà |
-| Thiên Quyền Hall: the Bridge Court (judges of the Compact) | Thạch Kiều Thành, 81 | Phương Trực Ngôn; junior judge Trọng Khắc Kỷ; clerk Từ Tri Tiết; bailiff Sài Thiết Diện |
-| Tàng Ước Các (the archive of the Compact) | seat | Sử Ngưng Mặc; archivists Hoàng Phủ Tịch, Thích Minh Thư; the map, Giải Đồ Nam |
-| Dao Quang Hall (the war-writ office, the seat guard, the beacon line) | seat | Ngũ Trấn Bắc; writ officer Nhiếp Minh Tiễn; drillmaster Đái Hổ Thần |
-| Khai Dương Hall (envoys; the seven witness-houses) | seat; Thạch Kiều | Mâu Tri Viễn; envoys Bách Vong Ngôn, Phòng Bách Kế (at Thính Vũ), Chiêm Như Ngọc (at Lạc Hà), Vi Thừa Phong (the vassals) |
-| Thiên Cơ Hall (the Seven-Star Array; the boundary steles) | seat; Giới Bi Phong, 669 | Thiện Thừa Củ; Long Thủ Chuẩn; stele warden Tả Khắc Thạch |
-| Ngọc Hành Hall (weights, assay, the mint, the treasury) | Thiên Quyền Thị, 52; Song Kiều, 82; Bạch Ngân, 176; Huyền Thiết, 174 | Đặng Quân Bình |
+| Bắc Thần Điện (the head's court; the Seal; Eclipse Watch & Star Vaults) | seat, 5 | Doãn Ngọc Hành; Secluded Grand Arbiter Từ Nhật Minh (Peak Nguyên Anh, *Nhật Thực Đạo*); Star-Reading Elder Chu Tinh Khu |
+| First elder & secluded Grand Elders | seat, 5; Thái Nhất Phong, 632; Xu Trụ Phong, 1481 | Đỗ Tinh Hà; Tomb Guardian Quản Hoài Sơn (632); Stone-Columns Elder Tô Dưỡng Chi (1481) |
+| Thiên Quyền Hall: the Bridge Court (judges of the Compact) | Thạch Kiều Thành, 81 | Phương Trực Ngôn; Senior Judge Thẩm Trọng Bình; Circuit Judge Kiều Trực Tâm; junior judge Trọng Khắc Kỷ; clerk Từ Tri Tiết; bailiffs Sài Thiết Diện, Tạ Minh Kính |
+| Tàng Ước Các (the archive of the Compact) | seat | Sử Ngưng Mặc; Seal Keeper Mạc Phong Ấn; archivists Hoàng Phủ Tịch, Thích Minh Thư; the map, Giải Đồ Nam |
+| Dao Quang Hall (the war-writ office, the seat guard, the beacon line) | seat | Ngũ Trấn Bắc; Enforcement Elder Biện Chấn Lôi; Vanguard Captain Lục Tiên Phong; writ officer Nhiếp Minh Tiễn; drillmaster Đái Hổ Thần |
+| Khai Dương Hall (envoys; the seven witness-houses) | seat; Thạch Kiều | Mâu Tri Viễn; Chief Treaty Clerk Văn Tự Khế; envoys Bách Vong Ngôn, Phòng Bách Kế (at Thính Vũ), Chiêm Như Ngọc (at Lạc Hà), Vi Thừa Phong (the vassals), Vương Tri Tứ |
+| Thiên Cơ Hall (the Seven-Star Array; the boundary steles) | seat; Giới Bi Phong, 669 | Chief Stele Guardian Khuất Định Cương (669); Thiện Thừa Củ; Senior Array Warden Nghiêm Thạch Trụ (669); Long Thủ Chuẩn; stele warden Tả Khắc Thạch |
+| Ngọc Hành Hall (weights, assay, the mint, the treasury) | Thiên Quyền Thị, 52; Song Kiều, 82; Bạch Ngân, 176; Huyền Thiết, 174 | Senior Treasury Elder La Trọng Tín (52); Đặng Quân Bình; Deputy Master Tần Định Hành (82); Junior Assayer Tiêu Khắc Cân (52); Mine Inspector Lý Ngân Khu (176) |
 | Seat steward (stores, rosters) | seat | Công Tôn Duẫn |
-| Outer gate and the Level Beam | Thạch Quyền Phong, 385 | Chử Bình Quân |
-| Vein watch | Tinh Tủy Mạch, 205 | Hình Thủ Tinh |
-| Barrow watch | Lang Yên Trại, 582 | Quý Thủ Lũy |
-| Harbour and sea patrol | Tinh Hán Thành, 40 | Bộc Trầm Chu; Sa Định Ba |
+| Outer gate, discipline and the Level Beam | Thạch Quyền Phong, 385 | Senior Discipline Elder Ngụy Thiết Luật; Gate Master Chử Bình Quân |
+| Vein watch | Tinh Tủy Mạch, 205 | Vein Guardian Elder Dương Minh Chính; Warden Hình Thủ Tinh; Deputy Warden Trịnh Quang Chiếu |
+| Barrow watch | Lang Yên Trại, 582 | Quý Thủ Lũy; Deputy Phùng Thủ Lũy |
+| Harbour and sea patrol | Tinh Hán Thành, 40 | Bộc Trầm Chu; Deputy Harbour Commander Hàn Hải Bình; Sa Định Ba |
 | Forge (guest) | seat | Cát Thối Phong |
 | The hound (guest) | anywhere | Đồ Vô Cữu |
 
@@ -318,10 +360,52 @@ Pole Star, is the head's court.
   - **Dawn Pair (Hi Hòa Song Bảo)**, a set of 2 (Doãn Hi Hòa): Dawn Charioteer, Flag of First Light. Full set: Before the Sun (Tiên Nhật), your first sword art each fight is a certain crit; if its hit does not make the foe Broken, your next ward is doubled. (Her master's lesson, half learned.).
   - **Copyist's Pair (Sao Lục Song Bảo)**, a set of 2 (Thích Minh Thư): Copyist's Seal, Copyist's Sleeve Robe. Full set: A Fair Copy (Chính Bản), once a fight, the first soul or curse art cast on you is copied instead of taken; your next seal art carries it back to its caster.
 
-## 11. Roster (71 living, 6 dead: tier A 11, B 22, C 44)
+## 11. Roster (152 living, 6 dead; original 71 + 45 depth expansion + 36 hegemon expansion)
 
-Living by realm: Nguyên Anh 4, Kết Đan 12, Trúc Cơ 30, Luyện Khí 25 (the quota exactly). 68 of 71 run a lineage method
-(96 %); the three who do not are the two guest elders and the servant.
+Living by realm in `world_history.json`: Nguyên Anh 14, Kết Đan 20, Trúc Cơ 55, Luyện Khí 63 (152 living authored + 6 dead; procedural `capacity_mult: 1.5` fills additional outer-gate ranks).
+
+### 11a. Hegemon Expansion Roster (+10 Nguyên Anh, +8 Kết Đan, +10 Trúc Cơ, +8 Luyện Khí = +36 living)
+
+| Key | Name | Rank | Realm | Stage | Tier | Root | Dao Way | Role |
+|---|---|---|---|---|---|---|---|---|
+| tu_nhat_minh | Từ Nhật Minh | thái thượng | Nguyên Anh | Peak (3, 40% Hóa Thần fate) | A | Fire 100, Earth 100, Water 100; Light 100 (80), Darkness 100 (80) | Nhật Thực Đạo (`nhat_thuc`) | Secluded Grand Arbiter & Eclipse Watcher of Bắc Thần Điện; wields `nhat_thuc_thien_quang_kiem`, `nhat_nguyet_thuc_kinh` & `nhat_thuc_huyen_quang_kinh` |
+| quan_hoai_son | Quản Hoài Sơn | thái thượng | Nguyên Anh | Late (2) | A | Earth 90, Metal 78 | Thổ Đạo (`tho`) | Secluded Grand Elder of Thái Nhất Phong; guardian of the founder's tomb and deep-vein seal stones |
+| to_duong_chi | Tô Dưỡng Chi | thái thượng | Nguyên Anh | Late (2) | A | Metal 88, Earth 76 | Kiếm Đạo (`kiem`) | Grand Elder of Xu Trụ Phong; keeper of the seven stone columns carved with the Dipper Handle Canon |
+| tham_trung_binh | Thẩm Trọng Bình | trưởng lão | Nguyên Anh | Mid (1) | B | Earth 84, Metal 82 | Cân Bằng Đạo (`can_bang`) | Senior Judge of Thiên Quyền Hall; second voice of the Bridge Court at Thạch Kiều Thành |
+| khuat_dinh_cuong | Khuất Định Cương | trưởng lão | Nguyên Anh | Late (2) | B | Earth 86, Metal 74 | Trận Đạo (`tran_array`) | Chief Stele Guardian of Giới Bi Phong; senior elder of Thiên Cơ Hall overseeing all 129 Compact steles |
+| bien_chan_loi | Biện Chấn Lôi | trưởng lão | Nguyên Anh | Mid (1) | B | Metal 84, Fire 78, Earth 46; Thunder 81 | Lôi Đạo (`loi`) | Enforcement Elder of Dao Quang Hall; commander of punitive writs and thunder-seal sanctions |
+| duong_minh_chinh | Dương Minh Chính | trưởng lão | Nguyên Anh | Mid (1) | B | Metal 84, Earth 64, Fire 82; Light 66 | Quang Đạo (`quang`) | Vein Guardian Elder of Tinh Tủy Mạch; senior northern marches commander above Hình Thủ Tinh |
+| nguy_thiet_luat | Ngụy Thiết Luật | trưởng lão | Nguyên Anh | Mid (1) | B | Metal 86, Earth 72 | Kỷ Luật Đạo (`ky_luat`) | Senior Discipline Elder of Thạch Quyền Phong; warden of sect statutes and overseer of the Level Beam |
+| chu_tinh_khu | Chu Tinh Khu | trưởng lão | Nguyên Anh | Early (0) | B | Metal 80, Earth 76 | Tinh Tú Đạo (`tinh_tu`) | Star-Reading and Seal-Vault Elder of Bắc Thần Điện; liaison to Củng Tinh Quán's stargazers |
+| la_trung_tin | La Trọng Tín | trưởng lão | Nguyên Anh | Early (0) | B | Metal 82, Earth 74 | Kim Đạo (`kim`) | Senior Treasury and Assay Elder of Ngọc Hành Hall; overseer of Thiên Quyền Thị, Song Kiều, and the ore mines |
+| tan_dinh_hanh | Tần Định Hành | trưởng lão | Kết Đan | Late (2) | B | Metal 74, Earth 52 | Kim Đạo (`kim`) | Deputy Master of Ngọc Hành Hall; chief auditor of the Song Kiều ore scales |
+| kieu_truc_tam | Kiều Trực Tâm | trưởng lão | Kết Đan | Mid (1) | B | Metal 66, Earth 64 | Chính Đạo (`chinh`) | Circuit Judge of Thiên Quyền Hall; hears plateau boundary and pasture disputes under the Compact |
+| nghiem_thach_tru | Nghiêm Thạch Trụ | chấp sự | Kết Đan | Late (2) | B | Earth 72, Metal 58 | Trận Đạo (`tran_array`) | Senior Array Warden of Thiên Cơ Hall; maintains the eastern Compact boundary steles |
+| van_tu_khe | Văn Tự Khế | trưởng lão | Kết Đan | Mid (1) | B | Metal 64, Earth 54, Water 42 | Khế Ước Đạo (`khe_pact`) | Chief Treaty Clerk of Khai Dương Hall; drafts vassal charters and great-sect envoy credentials |
+| luc_tien_phong | Lục Tiên Phong | chấp sự | Kết Đan | Late (2) | B | Metal 78, Earth 50 | Thương Đạo (`thuong`) | Senior Vanguard Captain of Dao Quang Hall; leads seat garrison drills and punitive escorts |
+| trinh_quang_chieu | Trịnh Quang Chiếu | chấp sự | Kết Đan | Mid (1) | B | Metal 68, Earth 46, Fire 58; Light 46 | Quang Đạo (`quang`) | Deputy Vein Warden of Tinh Tủy Mạch; high-ridge scout and Light-array watch officer |
+| han_hai_binh | Hàn Hải Bình | chấp sự | Kết Đan | Mid (1) | B | Metal 62, Water 66, Earth 44 | Bảo Hộ Đạo (`bao_ho`) | Deputy Harbour Commander of Tinh Hán Thành; customs weigh-master and anti-pirate squadron leader |
+| mac_phong_an | Mạc Phong Ấn | chấp sự | Kết Đan | Early (0) | B | Metal 64, Earth 58 | Ấn Đạo (`an`) | Senior Seal Keeper of Tàng Ước Các; guards the sealed treaty vaults under Sử Ngưng Mặc |
+| tieu_khac_can | Tiêu Khắc Cân | chấp sự | Trúc Cơ | Late (2) | C | Metal 56, Earth 44 | — | Junior assayer of Thiên Quyền Thị |
+| du_tinh_van | Dư Tinh Văn | nội môn | Trúc Cơ | Mid (1) | C | Earth 58, Metal 50 | — | Array plate carver of Thiên Cơ Hall |
+| cao_thiet_nhai | Cao Thiết Nhai | chấp sự | Trúc Cơ | Late (2) | C | Metal 64, Earth 42 | — | Ore-convoy captain at Huyền Thiết Khoáng |
+| ta_minh_canh | Tạ Minh Kính | nội môn | Trúc Cơ | Mid (1) | C | Metal 54, Earth 48 | — | Junior bailiff of the Bridge Court at Thạch Kiều Thành |
+| phong_thu_luy | Phùng Thủ Lũy | nội môn | Trúc Cơ | Mid (1) | C | Earth 58, Metal 48 | — | Barrow watch deputy at Lang Yên Trại |
+| ton_tinh_hai | Tôn Tinh Hải | nội môn | Trúc Cơ | Early (0) | C | Metal 50, Water 56 | — | Patrol helmsman of Tinh Hán Thành harbour |
+| ly_ngan_khu | Lý Ngân Khu | chấp sự | Trúc Cơ | Late (2) | C | Metal 62, Earth 44 | — | Silver-mine inspector at Bạch Ngân Khoáng |
+| dinh_van_tru | Đinh Vân Trụ | nội môn | Trúc Cơ | Early (0) | C | Earth 54, Metal 48 | — | Stele patrolman of Giới Bi Phong |
+| vuong_tri_tu | Vương Tri Tứ | nội môn | Trúc Cơ | Mid (1) | C | Metal 52, Earth 44, Wood 32 | — | Road envoy of Khai Dương Hall |
+| khong_tuyet_nghi | Khổng Tuyết Nghi | nội môn | Trúc Cơ | Mid (1) | C | Metal 56, Earth 42, Fire 34 | — | Frost-vein scout on Tinh Tủy Mạch |
+| do_thach_tieu | Đỗ Thạch Tiêu | ngoại môn | Luyện Khí | Late (2) | C | Earth 54, Metal 38 | — | Outer disciple from Mao Ngưu Thôn training for the Level Beam |
+| ho_thanh_mach | Hồ Thanh Mạch | ngoại môn | Luyện Khí | Mid (1) | C | Earth 52, Metal 32 | — | Outer disciple from Thanh Khoa Thôn tending outer-gate granaries |
+| luong_thiet_sinh | Lương Thiết Sinh | nội môn | Luyện Khí | Late (2) | C | Metal 62, Earth 34 | — | Young inner disciple from Huyền Thiết mines newly past the Level Beam |
+| trinh_to_hoa | Trình Tố Hòa | ngoại môn | Luyện Khí | Mid (1) | C | Earth 48, Metal 34 | — | Outer disciple from Tô Du Thôn weighing winter tea rations |
+| chau_kim_tuyen | Châu Kim Tuyền | ngoại môn | Luyện Khí | Early (0) | C | Metal 44, Earth 38 | — | Outer disciple at Song Kiều apprenticed to public ore-weighing clerks |
+| to_han_tuyet | Tô Hàn Tuyết | nội môn | Luyện Khí | Mid (1) | C | Metal 56, Earth 40 | — | Young inner disciple from Tuyết Ngọc Khoáng studying Metal-Earth array runes |
+| bui_thach_kieu | Bùi Thạch Kiều | ngoại môn | Luyện Khí | Early (0) | C | Earth 44, Metal 34 | — | Outer disciple sweeping the Bridge Court steps at Thạch Kiều Thành |
+| giang_hai_nhi | Giang Hải Nhi | ngoại môn | Luyện Khí | Mid (1) | C | Water 50, Metal 34 | — | Outer disciple at Tinh Hán Thành running harbour dispatch skiffs |
+
+### 11b. Original Core Roster (71 living, 6 dead)
 
 | Key | Name | Rank | Realm | Tier | Root | Role |
 |---|---|---|---|---|---|---|
@@ -443,3 +527,7 @@ Living by realm: Nguyên Anh 4, Kết Đan 12, Trúc Cơ 30, Luyện Khí 25 (th
 13. **The filed weight.** The winter solstice comes, and Uất Trì Thu steps onto the Level Beam. Chử Bình Quân sets the
     weights, and Sầm Lũy, who guards the scale at night, stands beside the pan. (Chử Bình Quân, Uất Trì Thu, Hạ Hầu
     Thạch, Sầm Lũy, Doãn Thường Hi; place 385.)
+14. **The Eclipse Arbiter.** Star-Reading Elder Chu Tinh Khu brings Củng Tinh Quán's eclipse omen to Bắc Thần Điện just
+    as Secluded Grand Arbiter Từ Nhật Minh approaches his Deity Transformation tribulation. Whether he crosses the
+    threshold or stays bound to the Compact decides whether the seven great sects still bow to the Pivot's writs.
+    (Từ Nhật Minh, Chu Tinh Khu, Doãn Ngọc Hành, Đỗ Tinh Hà, Phương Trực Ngôn; seat 5.)

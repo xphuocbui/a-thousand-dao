@@ -254,12 +254,13 @@ static func institutions_for_stock_and_board(gd: GameData, db: WorldDB, sect: Di
 	return base_i + float(GreatProjects.sect_scripture_bonus(gd, db, str(sect.get("id", ""))).institutions_equiv)
 
 
-## F2's seat capacity: cap_base · (1 + i · I), rounded down.
+## F2's seat capacity: cap_base · capacity_mult · (1 + i · I), rounded down.
 static func capacity(gd: GameData, db: WorldDB, sect: Dictionary) -> int:
 	var c: Dictionary = _cfg(gd)
 	var base: float = float(c.cap_base.great if str(sect.get("kind", "")) == "great" else c.cap_base.minor)
+	var cap_mult: float = maxf(0.1, float(sect.get("capacity_mult", 1.0)))
 	var i_lv: float = effective_level(gd, db, sect, "institutions") if str(sect.get("kind", "")) == "great" else float(sect.get("levels", {}).get("institutions", 0))
-	return int(floor(base * (1.0 + float(c.i) * i_lv) + 1e-6))   # the inverse of F1 lands a hair under whole levels
+	return int(floor(base * cap_mult * (1.0 + float(c.i) * i_lv) + 1e-6))   # the inverse of F1 lands a hair under whole levels
 
 
 ## One season of every active sect: upkeep (goods share in kind, cash share burned; two unpaid seasons drop a level),
@@ -271,6 +272,7 @@ static func season(gd: GameData, db: WorldDB, money: MoneyLedger) -> Dictionary:
 	var cash_frac: float = 1.0 - gf
 	var unpaid_fall: int = int(c.unpaid_seasons_to_fall)
 	var trouble_s: int = int(c.trouble_seasons)
+	var collapse_s: int = int(gd.file("sects_members").get("politics", {}).get("collapse_seasons", 4))
 	var mil_w_m1: int = int(gd.file(WorldEconomy.FILE).demand.get("mil_window", 1)) - 1
 	var r_floor: float = float(c.r_floor)
 	var r_step: float = (float(c.r_ceil) - r_floor) / 4.0
@@ -308,22 +310,26 @@ static func season(gd: GameData, db: WorldDB, money: MoneyLedger) -> Dictionary:
 			var tv: int = int(trouble.get(tr, 0))
 			trouble[tr] = tv - 1 if tv > 0 else 0
 		var dropped: bool = false
-		if paid + 1e-6 < cash_due:
+		var is_collapsing: bool = str(s.get("state", "")) == "collapsing" or int(s.get("strained_for", 0)) >= collapse_s
+		if paid + 1e-6 < cash_due or is_collapsing:
 			var unp_n: int = int(s.get("unpaid", 0)) + 1
 			s["unpaid"] = unp_n
 			if unp_n >= unpaid_fall:
-				var top: String = TRACKS[0]
-				var top_v: float = float(inv.get(top, 0.0))
+				var top: String = ""
+				var top_v: float = 0.0
+				var top_lv: int = 0
 				for tr in TRACKS:
 					var iv: float = float(inv.get(tr, 0.0))
-					if iv > top_v:
+					var lv_tr: int = int(floor(level_of(gd, tr, iv) + 1e-9))
+					if lv_tr > 0 and iv > top_v:
 						top_v = iv
+						top_lv = lv_tr
 						top = tr
-				var lv: int = int(floor(level_of(gd, top, top_v)))
-				inv[top] = total_cost(gd, top, maxi(0, lv - 1))
-				trouble[top] = trouble_s
+				if top != "":
+					inv[top] = total_cost(gd, top, maxi(0, top_lv - 1))
+					trouble[top] = trouble_s
+					dropped = true
 				s["unpaid"] = 0
-				dropped = true
 		else:
 			s["unpaid"] = 0
 		s["track_trouble"] = trouble

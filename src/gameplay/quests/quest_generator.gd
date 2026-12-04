@@ -21,10 +21,27 @@ const _SETTLED_KIND_SET := {
 	"market": true, "town": true, "village": true, "thanh": true,
 	"tran": true, "phuong_thi": true, "thon": true,
 }
+const _STAKE_DATA_KEYS := ["person_id", "sect_id", "offerer_id", "adversary_id", "victim_id", "killer_id"]
+
+static var _ev_cache_by_db: Dictionary = {}
+static var _ev_evictor_registered: bool = false
 
 var _gd: GameData
 var _db: WorldDB
 var _builds: BuildGenerator
+
+
+static func _ensure_evictor_registered() -> void:
+	if not _ev_evictor_registered:
+		_ev_evictor_registered = true
+		WorldDB.register_cache_evictor(&"QuestGenerator", Callable(QuestGenerator, "evict_db_cache"))
+
+
+## Evicts per-[WorldDB] source-fact event index caches keyed by [param db_id].
+static func evict_db_cache(db_id: int) -> void:
+	if db_id == 0:
+		return
+	_ev_cache_by_db.erase(db_id)
 
 
 func _init(gd: GameData, db: WorldDB, builds: BuildGenerator = null) -> void:
@@ -387,28 +404,305 @@ func _choose_source_fact(
 				return {}
 		return explicit
 
-	var candidates: Array = []
-	for raw_e in _db.all("events"):
-		if not (raw_e is Dictionary):
-			continue
-		var e: Dictionary = raw_e as Dictionary
-		if str(e.get("type", "")) == "hidden" or bool(Dictionary(e.get("data", {})).get("secret", false)):
-			continue
-		var fid: String = str(e.get("id", ""))
-		if fid != "" and (spent.has(fid) or season_idx < int(cooldowns.get(fid, -999999))):
-			continue
-		if offer_kind == "board":
-			if Array(e.get("places", [])).has(place_id):
-				candidates.append(e)
-		else:
-			if _QuestValidator.offerer_has_stake_in_fact(_db, offerer_root_id, offerer_id, e):
-				candidates.append(e)
-
-	if candidates.is_empty():
+	var events_tbl: Dictionary = _db.table_view("events")
+	if events_tbl.is_empty():
 		return {}
-	# Sort deterministically by event id, then pick with the keyed offer RNG.
-	candidates.sort_custom(func(a, b): return str(a.get("id", "")) < str(b.get("id", "")))
-	return candidates[rng.randi_range(0, candidates.size() - 1)] as Dictionary
+	var cache: Dictionary = _event_cache_for_db(_db)
+	var all_keys_match_id: bool = bool(cache["all_keys_match_id"])
+	var has_spent: bool = not spent.is_empty()
+	var has_cd: bool = not cooldowns.is_empty()
+
+	if offer_kind == "board":
+		var by_place: Dictionary = cache["by_place"]
+		var bucket_v: Variant = by_place.get(place_id, null)
+		if bucket_v == null:
+			return {}
+		var bucket: Array = bucket_v as Array
+		if bucket.is_empty():
+			return {}
+		if all_keys_match_id:
+			var place_sorted: Dictionary = cache["place_sorted"]
+			if not place_sorted.has(place_id):
+				bucket.sort()
+				place_sorted[place_id] = true
+		var candidates: Array = []
+		var needs_compact: bool = false
+		for raw_k in bucket:
+			var k: String = raw_k if raw_k is String else str(raw_k)
+			var raw_e: Variant = events_tbl.get(k, null)
+			if not (raw_e is Dictionary):
+				needs_compact = true
+				continue
+			var e: Dictionary = raw_e as Dictionary
+			if str(e.get("type", "")) == "hidden":
+				continue
+			var dv: Variant = e.get("data", null)
+			if dv is Dictionary and bool((dv as Dictionary).get("secret", false)):
+				continue
+			if has_spent or has_cd:
+				var fid: String = str(e.get("id", ""))
+				if fid != "" and ((has_spent and spent.has(fid)) or (has_cd and season_idx < int(cooldowns.get(fid, -999999)))):
+					continue
+			candidates.append(e)
+		if needs_compact:
+			var kept: Array = []
+			for raw_k in bucket:
+				var k: String = raw_k if raw_k is String else str(raw_k)
+				if events_tbl.get(k, null) is Dictionary:
+					kept.append(k)
+			if kept.is_empty():
+				by_place.erase(place_id)
+				(cache["place_sorted"] as Dictionary).erase(place_id)
+			else:
+				by_place[place_id] = kept
+		if candidates.is_empty():
+			return {}
+		if not all_keys_match_id:
+			candidates.sort_custom(func(a, b): return str(a.get("id", "")) < str(b.get("id", "")))
+		return candidates[rng.randi_range(0, candidates.size() - 1)] as Dictionary
+
+	# Person / sect offer: union indexed stake buckets matching QuestValidator.offerer_has_stake_in_fact.
+	var by_stake: Dictionary = cache["by_stake"]
+	var stake_ids: Array[String] = _offerer_stake_ids(offerer_root_id, offerer_id)
+	var seen_keys: Dictionary = {}
+	var matched_keys: Array[String] = []
+	var candidates_fb: Array = []
+	for sid in stake_ids:
+		var sbucket_v: Variant = by_stake.get(sid, null)
+		if sbucket_v == null:
+			continue
+		var sbucket: Array = sbucket_v as Array
+		var sneeds_compact: bool = false
+		for raw_k in sbucket:
+			var k: String = raw_k if raw_k is String else str(raw_k)
+			if seen_keys.has(k):
+				continue
+			var raw_e: Variant = events_tbl.get(k, null)
+			if not (raw_e is Dictionary):
+				sneeds_compact = true
+				continue
+			seen_keys[k] = true
+			var e: Dictionary = raw_e as Dictionary
+			if str(e.get("type", "")) == "hidden":
+				continue
+			var dv: Variant = e.get("data", null)
+			if dv is Dictionary and bool((dv as Dictionary).get("secret", false)):
+				continue
+			if has_spent or has_cd:
+				var fid: String = str(e.get("id", ""))
+				if fid != "" and ((has_spent and spent.has(fid)) or (has_cd and season_idx < int(cooldowns.get(fid, -999999)))):
+					continue
+			if all_keys_match_id:
+				matched_keys.append(k)
+			else:
+				candidates_fb.append(e)
+		if sneeds_compact:
+			var kept_s: Array = []
+			for raw_k in sbucket:
+				var k: String = raw_k if raw_k is String else str(raw_k)
+				if events_tbl.get(k, null) is Dictionary:
+					kept_s.append(k)
+			if kept_s.is_empty():
+				by_stake.erase(sid)
+			else:
+				by_stake[sid] = kept_s
+
+	if all_keys_match_id:
+		if matched_keys.is_empty():
+			return {}
+		matched_keys.sort()
+		var chosen_key: String = matched_keys[rng.randi_range(0, matched_keys.size() - 1)]
+		return events_tbl[chosen_key] as Dictionary
+
+	if candidates_fb.is_empty():
+		return {}
+	candidates_fb.sort_custom(func(a, b): return str(a.get("id", "")) < str(b.get("id", "")))
+	return candidates_fb[rng.randi_range(0, candidates_fb.size() - 1)] as Dictionary
+
+
+func _offerer_stake_ids(offerer_root_id: String, offerer_id: String) -> Array[String]:
+	var seen: Dictionary = {}
+	var ids: Array[String] = []
+	seen[offerer_root_id] = true
+	ids.append(offerer_root_id)
+	if offerer_id != "" and not seen.has(offerer_id):
+		seen[offerer_id] = true
+		ids.append(offerer_id)
+	var root_rec: Dictionary = _db.peek_record("people", offerer_root_id)
+	var sid: String = str(root_rec.get("sect_id", ""))
+	if sid != "" and not seen.has(sid):
+		seen[sid] = true
+		ids.append(sid)
+	var ties: Dictionary = _QuestRules.direct_ties_of(_db, offerer_root_id)
+	var m: String = str(ties.get("master", ""))
+	if m != "" and not seen.has(m):
+		seen[m] = true
+		ids.append(m)
+	for did_raw in Array(ties.get("disciples", [])):
+		var did: String = str(did_raw)
+		if not seen.has(did):
+			seen[did] = true
+			ids.append(did)
+	var h: String = str(ties.get("sect_head", ""))
+	if h != "" and not seen.has(h):
+		seen[h] = true
+		ids.append(h)
+	return ids
+
+
+static func _event_cache_for_db(db: WorldDB) -> Dictionary:
+	_ensure_evictor_registered()
+	var db_id: int = db.get_instance_id()
+	var events_tbl: Dictionary = db.table_view("events")
+	var cur_count: int = events_tbl.size()
+	var cur_next_id: int = db.next_id_of("events")
+
+	var entry_v: Variant = _ev_cache_by_db.get(db_id, null)
+	if entry_v is Dictionary:
+		var entry: Dictionary = entry_v as Dictionary
+		var ref_v: Variant = entry.get("db_ref", null)
+		if ref_v is WeakRef and is_same((ref_v as WeakRef).get_ref(), db):
+			var last_count: int = int(entry["last_count"])
+			var last_next_id: int = int(entry["last_next_id"])
+			var delta_next: int = cur_next_id - last_next_id
+			var delta_count: int = cur_count - last_count
+			if delta_next == 0 and delta_count == 0:
+				return entry
+			if delta_next == 0 and delta_count < 0:
+				entry["last_count"] = cur_count
+				var tomb_only: int = int(entry["tombstone_est"]) - delta_count
+				entry["tombstone_est"] = tomb_only
+				if tomb_only <= maxi(8192, cur_count):
+					return entry
+			elif delta_next > 0 and delta_count <= delta_next and delta_next <= maxi(4096, cur_count):
+				var new_keys: Array[String] = []
+				for id_num in range(last_next_id, cur_next_id):
+					var k: String = "e%d" % id_num
+					if events_tbl.has(k):
+						new_keys.append(k)
+				var found_new: int = new_keys.size()
+				if delta_count <= found_new:
+					for k in new_keys:
+						_index_event_into_cache(entry, k, events_tbl[k])
+					var pruned_est: int = found_new - delta_count
+					entry["last_count"] = cur_count
+					entry["last_next_id"] = cur_next_id
+					var tomb: int = int(entry["tombstone_est"]) + pruned_est
+					entry["tombstone_est"] = tomb
+					if tomb <= maxi(8192, cur_count):
+						return entry
+
+	# Prune dead WeakRef entries so tests spinning up many transient WorldDB instances never leak memory.
+	if _ev_cache_by_db.size() >= 8:
+		var stale_ids: Array = []
+		for cid in _ev_cache_by_db:
+			var ce: Variant = _ev_cache_by_db[cid]
+			if not (ce is Dictionary):
+				stale_ids.append(cid)
+				continue
+			var wr: Variant = (ce as Dictionary).get("db_ref", null)
+			if not (wr is WeakRef) or (wr as WeakRef).get_ref() == null:
+				stale_ids.append(cid)
+		for cid in stale_ids:
+			_ev_cache_by_db.erase(cid)
+
+	var cache := {
+		"db_ref": weakref(db),
+		"by_place": {},
+		"place_sorted": {},
+		"by_stake": {},
+		"last_count": cur_count,
+		"last_next_id": cur_next_id,
+		"tombstone_est": 0,
+		"all_keys_match_id": true,
+	}
+	for raw_k in events_tbl:
+		var key: String = raw_k if raw_k is String else str(raw_k)
+		_index_event_into_cache(cache, key, events_tbl[raw_k])
+	_ev_cache_by_db[db_id] = cache
+	return cache
+
+
+static func _index_event_into_cache(cache: Dictionary, key: String, raw_e: Variant) -> void:
+	if not (raw_e is Dictionary):
+		return
+	var e: Dictionary = raw_e as Dictionary
+	if str(e.get("type", "")) == "hidden":
+		return
+	var data_v: Variant = e.get("data", null)
+	var fdata: Dictionary = data_v as Dictionary if data_v is Dictionary else {}
+	if not fdata.is_empty() and bool(fdata.get("secret", false)):
+		return
+	if str(e.get("id", "")) != key:
+		cache["all_keys_match_id"] = false
+
+	# Index by place for board offers (matches Array(e.get("places", [])).has(place_id)).
+	var places_v: Variant = e.get("places", null)
+	if places_v is Array and not (places_v as Array).is_empty():
+		var by_place: Dictionary = cache["by_place"]
+		var place_sorted: Dictionary = cache["place_sorted"]
+		var places_arr: Array = places_v as Array
+		if places_arr.size() == 1:
+			var p0: Variant = places_arr[0]
+			if p0 is String or p0 is StringName:
+				_append_place_bucket(by_place, place_sorted, str(p0), key)
+		else:
+			var seen_p: Dictionary = {}
+			for raw_p in places_arr:
+				if not (raw_p is String or raw_p is StringName):
+					continue
+				var pid: String = str(raw_p)
+				if seen_p.has(pid):
+					continue
+				seen_p[pid] = true
+				_append_place_bucket(by_place, place_sorted, pid, key)
+
+	# Index by stake refs for person/sect offers (matches QuestValidator.offerer_has_stake_in_fact).
+	var by_stake: Dictionary = cache["by_stake"]
+	var stake_seen: Dictionary = {}
+	var people_v: Variant = e.get("people", null)
+	if people_v is Array:
+		for raw_p in (people_v as Array):
+			var sp: String = str(raw_p)
+			if not stake_seen.has(sp):
+				stake_seen[sp] = true
+				_append_stake_bucket(by_stake, sp, key)
+	var sects_v: Variant = e.get("sects", null)
+	if sects_v is Array:
+		for raw_s in (sects_v as Array):
+			var ss: String = str(raw_s)
+			if not stake_seen.has(ss):
+				stake_seen[ss] = true
+				_append_stake_bucket(by_stake, ss, key)
+	if not fdata.is_empty():
+		for dk in _STAKE_DATA_KEYS:
+			var dv: Variant = fdata.get(dk, null)
+			if dv == null:
+				continue
+			var sv: String = str(dv)
+			if sv != "" and not stake_seen.has(sv):
+				stake_seen[sv] = true
+				_append_stake_bucket(by_stake, sv, key)
+
+
+static func _append_place_bucket(by_place: Dictionary, place_sorted: Dictionary, pid: String, key: String) -> void:
+	var bucket_v: Variant = by_place.get(pid, null)
+	if bucket_v == null:
+		by_place[pid] = [key]
+		place_sorted[pid] = true
+	else:
+		var bucket: Array = bucket_v as Array
+		if place_sorted.has(pid) and not bucket.is_empty() and key < str(bucket[bucket.size() - 1]):
+			place_sorted.erase(pid)
+		bucket.append(key)
+
+
+static func _append_stake_bucket(by_stake: Dictionary, ref_id: String, key: String) -> void:
+	var bucket_v: Variant = by_stake.get(ref_id, null)
+	if bucket_v == null:
+		by_stake[ref_id] = [key]
+	else:
+		(bucket_v as Array).append(key)
 
 
 func _pick_sect_speaker(sect: Dictionary, place_id: String) -> String:

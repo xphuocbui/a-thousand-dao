@@ -1527,35 +1527,102 @@ func _pick_lineage_aux_id(c: Character, lineage: Dictionary, want_body: bool) ->
 	return ""
 
 
+## Selects the best eligible authored technique template matching [param c]'s owned `accepted_variants`
+## for [param sect] (up to [param max_tier] and [param tech_kind]). Prefers higher tier `<= max_tier` and
+## full variant match, skipping already-known, forbidden, or `npc: false` templates. Returns `""` if none fits.
+static func pick_accepted_variant_template(gd: GameData, c: Character, sect: Dictionary, max_tier: int, tech_kind: String, rng: RandomNumberGenerator = null) -> String:
+	if gd == null or c == null or c.linh_can == null or sect.is_empty():
+		return ""
+	var acc_vars: Array = SectAdmission.accepted_variants_of(gd, sect)
+	if acc_vars.is_empty():
+		return ""
+	var owned_acc: Array = []
+	for av in acc_vars:
+		var avs: String = str(av)
+		if c.linh_can.has(avs) and c.linh_can.purity(avs) > 0.0:
+			owned_acc.append(avs)
+	if owned_acc.is_empty():
+		return ""
+	var best_tier: int = -1
+	var best_full: int = -1
+	var cands: Array = []
+	for raw_t in gd.cong_phap_file().get("templates", []):
+		if not (raw_t is Dictionary):
+			continue
+		var t: Dictionary = raw_t as Dictionary
+		if str(t.get("tech_kind", "")) != tech_kind:
+			continue
+		var t_tier: int = int(t.get("tier", 99))
+		if t_tier > max_tier:
+			continue
+		var tid: String = str(t.get("id", ""))
+		if tid == "" or c.techniques.has(tid) or bool(t.get("forbidden", false)) or is_record_npc_forbidden(gd, t):
+			continue
+		var t_names: Array = Array(t.get("names", []))
+		if t_names.is_empty():
+			continue
+		var all_in_acc: bool = true
+		var owned_hits: int = 0
+		for n_v in t_names:
+			var ns: String = str(n_v)
+			if not acc_vars.has(ns):
+				all_in_acc = false
+				break
+			if owned_acc.has(ns):
+				owned_hits += 1
+		if not all_in_acc or owned_hits <= 0:
+			continue
+		if not CongPhap.usable(c, t):
+			continue
+		var full_match: int = 1 if owned_hits == t_names.size() else 0
+		if t_tier > best_tier or (t_tier == best_tier and full_match > best_full):
+			best_tier = t_tier
+			best_full = full_match
+			cands = [tid]
+		elif t_tier == best_tier and full_match == best_full:
+			cands.append(tid)
+	if cands.is_empty():
+		return ""
+	cands.sort()
+	if rng != null and cands.size() > 1:
+		return str(RngUtils.pick(rng, cands))
+	return str(cands[0])
+
+
 func _learn_techniques(c: Character, rng: RandomNumberGenerator, arch_id: String, exception: String = "") -> void:
 	var cfg: Dictionary = _gd.world_gen().npc_builds
 	var tier_max: int = int(cfg.get("cong_phap_tier_max", 3))
 	var layers_per_realm: int = int(cfg.get("tech_layers_per_realm", 3))
 	var aux_retries: int = maxi(0, int(cfg.get("aux_retry_attempts", 3)))
 	var lineage: Dictionary = _sect_lineage_for(c, exception)
-	# Công pháp: prefer rank-eligible sect lineage main method (sects.md Rule 20b), else roll matching strongest element.
+	var sect_rec: Dictionary = _db.get_record("sects", c.sect_id) if (_db != null and c.sect_id != "" and not is_lineage_exempt(c, exception)) else {}
+	# Công pháp: prefer rank-eligible sect lineage main method (sects.md Rule 20b), else accepted-variant ladder, else strongest element.
 	var lib: float = float(ProvinceBuildings.kind(_gd, "scripture_pavilion").get("tier_per_level", 0.0)) * ProvinceBuildings.sect_hall(_db, c.sect_id, "scripture_pavilion") + float(GreatProjects.sect_scripture_bonus(_gd, _db, c.sect_id).intake_tier_bonus)   # provinces Stage 4 + tang_kinh_cac
 	var lin_main_id: String = _pick_lineage_main_id(c, lineage)
 	if lin_main_id != "":
 		_learn_lineage_template(c, lin_main_id, layers_per_realm, true, false)
 	if c.main_tech == "":
 		var tier: int = clampi(int(float(c.realm_index) * float(cfg.cong_phap_tier_per_realm) + rng.randf() + lib), 0, tier_max)
-		var elems: Array = [c.linh_can.strongest_element()]
-		var cp: Dictionary = _items.cong_phap(rng, tier, elems)
-		for attempt in aux_retries:
-			if cp.is_empty() or not is_record_npc_forbidden(_gd, cp):
-				break
-			cp = _items.cong_phap(rng, tier, elems)
-		if not cp.is_empty() and is_record_npc_forbidden(_gd, cp):
-			cp = _items.cong_phap(rng, int(_gd.cong_phap_file().commons_tiers[-1]), elems)
-		if not cp.is_empty() and not is_record_npc_forbidden(_gd, cp):
-			cp["owner_id"] = c.id
-			_db.add("items", cp)
-			CongPhap.learn(c, cp)
-			c.main_tech = str(cp.tech_id)
-			# NPC Build Generation sets layers to fit the realm (cong-phap.md rule 19; Formula F2).
-			c.techniques[c.main_tech]["layer"] = clampi(layers_per_realm * (c.realm_index + 1), 1, int(cp.layers))
-	# Auxiliary slots (rule 6; AC-CP-42: at most 2): prefer sect lineage body/secret arts, else roll secret/body.
+		var var_main_id: String = pick_accepted_variant_template(_gd, c, sect_rec, tier, "main", rng)
+		if var_main_id != "":
+			_learn_lineage_template(c, var_main_id, layers_per_realm, true, false)
+		if c.main_tech == "":
+			var elems: Array = [c.linh_can.strongest_element()]
+			var cp: Dictionary = _items.cong_phap(rng, tier, elems)
+			for attempt in aux_retries:
+				if cp.is_empty() or not is_record_npc_forbidden(_gd, cp):
+					break
+				cp = _items.cong_phap(rng, tier, elems)
+			if not cp.is_empty() and is_record_npc_forbidden(_gd, cp):
+				cp = _items.cong_phap(rng, int(_gd.cong_phap_file().commons_tiers[-1]), elems)
+			if not cp.is_empty() and not is_record_npc_forbidden(_gd, cp):
+				cp["owner_id"] = c.id
+				_db.add("items", cp)
+				CongPhap.learn(c, cp)
+				c.main_tech = str(cp.tech_id)
+				# NPC Build Generation sets layers to fit the realm (cong-phap.md rule 19; Formula F2).
+				c.techniques[c.main_tech]["layer"] = clampi(layers_per_realm * (c.realm_index + 1), 1, int(cp.layers))
+	# Auxiliary slots (rule 6; AC-CP-42: at most 2): prefer sect lineage body/secret arts, else accepted-variant secret, else roll secret/body.
 	var aux_by_realm: Array = cfg.get("aux_techniques_by_realm", [0])
 	var n_aux: int = mini(int(aux_by_realm[mini(c.realm_index, aux_by_realm.size() - 1)]), c.aux_tech.size())
 	var own: Array = c.linh_can.elements.keys()
@@ -1568,6 +1635,13 @@ func _learn_techniques(c: Character, rng: RandomNumberGenerator, arch_id: String
 				c.aux_tech[i] = learned_id
 				continue
 		var t_aux: int = clampi(int(float(c.realm_index) * float(cfg.cong_phap_tier_per_realm) + rng.randf() + lib), 0, tier_max)
+		if not body:
+			var var_aux_id: String = pick_accepted_variant_template(_gd, c, sect_rec, t_aux, "secret", rng)
+			if var_aux_id != "":
+				var v_learned_id: String = _learn_lineage_template(c, var_aux_id, layers_per_realm, false, false)
+				if v_learned_id != "":
+					c.aux_tech[i] = v_learned_id
+					continue
 		var names: Array = [] if body or own.is_empty() else [str(RngUtils.pick(rng, own))]
 		var kind_aux: String = "body" if body else "secret"
 		var aux: Dictionary = _items.cong_phap(rng, t_aux, names, "", {"kind": kind_aux})
@@ -3178,6 +3252,7 @@ func _unlock_aux_on_breakthrough(c: Character, bt_rng: RandomNumberGenerator, ex
 	var lib: float = float(ProvinceBuildings.kind(_gd, "scripture_pavilion").get("tier_per_level", 0.0)) * ProvinceBuildings.sect_hall(_db, c.sect_id, "scripture_pavilion") + float(GreatProjects.sect_scripture_bonus(_gd, _db, c.sect_id).intake_tier_bonus)
 	var body: bool = Array(cfg.get("aux_body_archetypes", [])).has(c.archetype)
 	var lineage: Dictionary = _sect_lineage_for(c, exception)
+	var sect_rec: Dictionary = _db.get_record("sects", c.sect_id) if (_db != null and c.sect_id != "" and not is_lineage_exempt(c, exception)) else {}
 	var own: Array = c.linh_can.elements.keys()
 	own.sort()
 	var added: int = 0
@@ -3198,6 +3273,15 @@ func _unlock_aux_on_breakthrough(c: Character, bt_rng: RandomNumberGenerator, ex
 				added += 1
 				continue
 		var t_aux: int = clampi(int(float(c.realm_index) * float(cfg.cong_phap_tier_per_realm) + bt_rng.randf() + lib), 0, tier_max)
+		if not body:
+			var var_aux_id: String = pick_accepted_variant_template(_gd, c, sect_rec, t_aux, "secret", bt_rng)
+			if var_aux_id != "":
+				var v_learned_id: String = _learn_lineage_template(c, var_aux_id, layers_per_realm, false, true)
+				if v_learned_id != "":
+					c.aux_tech[slot_idx] = v_learned_id
+					filled_aux += 1
+					added += 1
+					continue
 		var names: Array = [] if body or own.is_empty() else [str(RngUtils.pick(bt_rng, own))]
 		var kind_aux: String = "body" if body else "secret"
 		var aux: Dictionary = _items.cong_phap(bt_rng, t_aux, names, "", {"kind": kind_aux})
@@ -3267,6 +3351,17 @@ func _baseline_refresh_on_breakthrough(c: Character, bt_rng: RandomNumberGenerat
 				main_entry = CongPhap.main_entry(c)
 				cur_tier = int(main_entry.def.get("tier", -1)) if not main_entry.is_empty() else -1
 	var target_tier: int = clampi(maxi(0, c.realm_index - 1), 0, tier_max)
+	if main_entry.is_empty() or cur_tier < target_tier:
+		var sect_rec_br: Dictionary = _db.get_record("sects", c.sect_id) if (_db != null and c.sect_id != "" and not is_lineage_exempt(c, exception)) else {}
+		var var_main_id: String = pick_accepted_variant_template(_gd, c, sect_rec_br, target_tier, "main", bt_rng)
+		if var_main_id != "":
+			var vtpl: Dictionary = _tech_template(_gd, var_main_id)
+			var vt_tier: int = int(vtpl.get("tier", 0))
+			if main_entry.is_empty() or vt_tier > cur_tier:
+				if _learn_lineage_template(c, var_main_id, layers_per_realm, true, true) != "":
+					tech_upgraded = true
+					main_entry = CongPhap.main_entry(c)
+					cur_tier = int(main_entry.def.get("tier", -1)) if not main_entry.is_empty() else -1
 	if main_entry.is_empty() or cur_tier < target_tier:
 		var strongest_el: String = c.linh_can.strongest_element()
 		var elems: Array = [strongest_el] if strongest_el != "" else []

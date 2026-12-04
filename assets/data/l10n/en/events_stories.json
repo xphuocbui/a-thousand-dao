@@ -1101,6 +1101,69 @@
       "title": "Soul Mirror Shrine: Beholding the Sea of Spirit",
       "text": "The mist inside the shrine at {place} settles completely, leaving the bronze mirror clear as autumn moonlight on water. Within its depths shimmer every current of spirit — Soul, Dream, Illusion, Emotion, Bodhi, and the Far Shore — unadorned and honest, opening toward the Ways of Soul.",
       "log": "{root} faced the clear depths of the Soul Mirror Shrine at {place}."
+    },
+    "story_tx_eclipse_arbiter": {
+      "name": "The Eclipse Arbiter",
+      "log_done": "{player} completed the Eclipse Dao discourse with Secluded Grand Arbiter Từ Nhật Minh.",
+      "log_failed": "The encounter beneath the eclipse shadow at Bắc Thần Điện came to an early close.",
+      "log_timeout": "The eclipse clouds dispersed and the appointment on the sundial terrace expired."
+    },
+    "story_tx_bridge_court": {
+      "name": "The Scales of Thạch Kiều",
+      "log_done": "{player} stood for open fairness at the North Star Compact hearing in Thạch Kiều Thành.",
+      "log_failed": "You stepped down from the Bridge Court stairs before the verdict was sealed.",
+      "log_timeout": "The Bridge Court docket at Thạch Kiều closed after seasons of waiting."
+    },
+    "story_tx_boundary_stele": {
+      "name": "The Cracking Boundary Stele",
+      "log_done": "{player} helped Thiên Xu Tông's elders restore the boundary stele and secure the northern vein.",
+      "log_failed": "The patrol along Giới Bi Phong ended before the border seam was sealed.",
+      "log_timeout": "Winter snow sealed the mountain passes and the stele repair concluded without you."
+    },
+    "st_tx_eclipse_1": {
+      "title": "Eclipse Over Bắc Thần Terrace",
+      "text": "Under a clear noon sky at {place}, a dark crescent suddenly bites into the sun. Upon the high sundial terrace of Bắc Thần Điện, {other} ({other_realm}) steps forth in slate-grey silk trimmed with black and pale gold—left pupil bright as polished bronze, right eye drinking the light without reflection. The elder points to the sharp boundary between glare and shadow on the stone and asks what you see.",
+      "log": "{root} witnessed an eclipse alignment and met {other} at {place}."
+    },
+    "st_tx_eclipse_2": {
+      "title": "Light and Shade Before the Eclipse Mirror",
+      "text": "Inside a secluded courtyard at {place}, the Eclipse Profound-Light Mirror revolves slowly between currents of blinding white and deep black qi. {other} observes that most cultivators mistake equilibrium for stillness, yet an eclipse is complete only when sun and shadow turn in unison. The Arbiter invites you either to debate Light-and-Shadow balance or to test your stance in a respectful spar.",
+      "log": "{root} debated Light and Shadow with {other} before the Eclipse Mirror at {place}."
+    },
+    "st_tx_eclipse_3": {
+      "title": "The Eclipse Wheel — The Arbiter's Counsel",
+      "text": "The dark disc glides clear of the sun, leaving a thin ring of brilliance along the eaves of Bắc Thần Điện at {place}. Slipping the Eclipse Mirror back into a wide sleeve, {other} remarks that when the next total eclipse falls over the heartland, the North Star Compact will need cultivators who know how light and darkness keep each other honest—then offers one parting gift before returning to seclusion.",
+      "log": "{root} concluded the Eclipse discourse with {other} at {place}."
+    },
+    "st_tx_bridge_1": {
+      "title": "The Shaved Weight at Thiên Quyền Market",
+      "text": "On the open stone steps of the Bridge Court at {place}, Senior Judge {other} ({other_realm}) convenes a noisy hearing from Thiên Quyền Thị: a border ore caravan stands accused of using shaved assay weights to shortchange miners. Senior Treasury Elder La Trọng Tín sets the master weight box beside the bench, taps a touchstone, and invites witnesses on the steps to inspect the evidence.",
+      "log": "{root} attended the shaved-weight hearing before {other} at {place}."
+    },
+    "st_tx_bridge_2": {
+      "title": "The Statute-Rule and the Open Verdict",
+      "text": "As the hearing at {place} enters its second day, Senior Discipline Elder Ngụy Thiết Luật arrives from Thạch Quyền Phong with his bronze statute-rule. During the recess, a guild envoy quietly urges you to persuade {other} into a private settlement so border ore houses are not offended and trade keeps flowing.",
+      "log": "{root} faced a choice between open justice and quiet expediency at the Bridge Court of {place}."
+    },
+    "st_tx_bridge_3": {
+      "title": "The Compact Writ Upon the Stone Bridge",
+      "text": "The shaved-weight docket closes as the single dusk bell tolls across {place}. Before sealing the ledger, {other}, La Trọng Tín, and Ngụy Thiết Luật commend your even-handed conduct and invite you to choose a lawful recompense under the North Star Compact.",
+      "log": "{root} received the Bridge Court's recognition alongside {other} at {place}."
+    },
+    "st_tx_stele_1": {
+      "title": "Hairline Cracks Beneath Giới Bi Peak",
+      "text": "Along a wind-scoured ridge near {place}, one of the 129 North Star Compact boundary steles hums with a flat, troubled resonance. Chief Stele Guardian {other} ({other_realm}) and Senior Array Warden Nghiêm Thạch Trụ kneel by its plinth: three spirit-vein siphon nails have been driven secretly into the base to weaken the array line feeding Tinh Tủy Mạch.",
+      "log": "{root} met {other} inspecting a sabotaged boundary stele near {place}."
+    },
+    "st_tx_stele_2": {
+      "title": "Thunder Writ Upon the Mist-Bound Vein",
+      "text": "At dusk along the gorge leading toward Tinh Tủy Mạch near {place}, border smugglers try to slip spirit-ore across the weakened seam. Vein Guardian Elder Dương Minh Chính and Deputy Warden Trịnh Quang Chiếu kindle the Light-array beacons from the high crags while Enforcement Elder Biện Chấn Lôi raises a Dao Quang thunder-seal writ across the narrow pass.",
+      "log": "{root} aided {other}, Dương Minh Chính, and Biện Chấn Lôi in sealing the border pass near {place}."
+    },
+    "st_tx_stele_3": {
+      "title": "Re-Carving the Boundary Stele",
+      "text": "Dawn gilds the freshly re-carved boundary stele at {place} as its array runes hum clear again. Khuất Định Cương latches his brass transit case while Dương Minh Chính and Biện Chấn Lôi nod in approval of your steady night's watch. Before parting ways, {other} offers you a fitting token of Thiên Xu Tông's gratitude.",
+      "log": "{root} finished re-attuning the boundary stele alongside {other} at {place}."
     }
   }
 }

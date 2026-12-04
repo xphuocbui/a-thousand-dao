@@ -5631,6 +5631,333 @@
       "log_done": "{player} soi thấu thức hải và lĩnh hội hồn đạo tại Vụ Ảnh Hồn Kính Cổ Từ.",
       "log_failed": "Ngươi quay bước khỏi Vụ Ảnh Hồn Kính Cổ Từ giữa màn sương dày.",
       "log_timeout": "Sương lạnh lại phủ kín ngôi cổ từ, che mờ mặt gương đồng cổ."
+    },
+    {
+      "id": "story_tx_eclipse_arbiter",
+      "name": "Nhật Thực Giám Đạo",
+      "priority": false,
+      "once_per_world": true,
+      "npc_capable": false,
+      "budget_mult": 2.5,
+      "items_max": 3,
+      "timeout_seasons": 24,
+      "start": {
+        "mode": "hook",
+        "hook": "on_arrive",
+        "conditions": {
+          "type": "all",
+          "items": [
+            {
+              "type": "any",
+              "items": [
+                {
+                  "type": "place_owner",
+                  "value": "thien_xu"
+                },
+                {
+                  "type": "region_id",
+                  "value": "6"
+                },
+                {
+                  "type": "region_id",
+                  "value": "14"
+                }
+              ]
+            },
+            {
+              "type": "realm_min",
+              "scope": "root",
+              "value": 1
+            },
+            {
+              "type": "person_alive",
+              "cast_key": "tu_nhat_minh",
+              "value": true
+            }
+          ]
+        }
+      },
+      "scopes": {
+        "other": {
+          "mode": "cast_key",
+          "key": "tu_nhat_minh"
+        },
+        "place": {
+          "mode": "named_continent_id",
+          "id": 5
+        },
+        "sect": {
+          "mode": "named_key",
+          "key": "thien_xu"
+        }
+      },
+      "variables": {
+        "equilibrium": {
+          "init": 0,
+          "min": 0,
+          "max": 6
+        }
+      },
+      "stages": [
+        {
+          "id": "s1",
+          "event_id": "st_tx_eclipse_1",
+          "conditions": {}
+        },
+        {
+          "id": "s2",
+          "event_id": "st_tx_eclipse_2",
+          "conditions": {
+            "type": "var_cmp",
+            "scope": "story",
+            "var": "equilibrium",
+            "op": ">=",
+            "value": 1
+          }
+        },
+        {
+          "id": "s3",
+          "event_id": "st_tx_eclipse_3",
+          "conditions": {
+            "type": "var_cmp",
+            "scope": "story",
+            "var": "equilibrium",
+            "op": ">=",
+            "value": 2
+          },
+          "end": "done"
+        }
+      ],
+      "fail_flags": [
+        "story_tx_eclipse_arbiter.failed"
+      ],
+      "required_living_scopes": [
+        "other"
+      ],
+      "on_scope_death": {
+        "other": ""
+      },
+      "log_done": "{player} hoàn tất kỳ vấn đạo Nhật Thực cùng Thái Thượng Giám Đạo Từ Nhật Minh.",
+      "log_failed": "Duyên gặp gỡ dưới bóng nhật thực nơi Bắc Thần Điện tạm khép lại.",
+      "log_timeout": "Nhật thực đã tan mây, kỳ ước nơi đài nhật quỹ cũng khép lại theo mùa."
+    },
+    {
+      "id": "story_tx_bridge_court",
+      "name": "Bắc Thần Công Nghị",
+      "priority": false,
+      "once_per_world": true,
+      "npc_capable": false,
+      "budget_mult": 2.0,
+      "items_max": 2,
+      "timeout_seasons": 20,
+      "start": {
+        "mode": "hook",
+        "hook": "on_arrive",
+        "conditions": {
+          "type": "all",
+          "items": [
+            {
+              "type": "any",
+              "items": [
+                {
+                  "type": "place_kind",
+                  "value": [
+                    "city",
+                    "market",
+                    "town"
+                  ]
+                },
+                {
+                  "type": "place_owner",
+                  "value": "thien_xu"
+                }
+              ]
+            },
+            {
+              "type": "region_id",
+              "value": "14"
+            },
+            {
+              "type": "person_alive",
+              "cast_key": "tham_trung_binh",
+              "value": true
+            }
+          ]
+        }
+      },
+      "scopes": {
+        "other": {
+          "mode": "cast_key",
+          "key": "tham_trung_binh"
+        },
+        "place": {
+          "mode": "named_continent_id",
+          "id": 81
+        },
+        "sect": {
+          "mode": "named_key",
+          "key": "thien_xu"
+        }
+      },
+      "variables": {
+        "equity": {
+          "init": 0,
+          "min": 0,
+          "max": 6
+        }
+      },
+      "stages": [
+        {
+          "id": "s1",
+          "event_id": "st_tx_bridge_1",
+          "conditions": {}
+        },
+        {
+          "id": "s2",
+          "event_id": "st_tx_bridge_2",
+          "conditions": {
+            "type": "var_cmp",
+            "scope": "story",
+            "var": "equity",
+            "op": ">=",
+            "value": 1
+          }
+        },
+        {
+          "id": "s3",
+          "event_id": "st_tx_bridge_3",
+          "conditions": {
+            "type": "var_cmp",
+            "scope": "story",
+            "var": "equity",
+            "op": ">=",
+            "value": 2
+          },
+          "end": "done"
+        }
+      ],
+      "fail_flags": [
+        "story_tx_bridge_court.failed"
+      ],
+      "required_living_scopes": [
+        "other"
+      ],
+      "on_scope_death": {
+        "other": ""
+      },
+      "log_done": "{player} góp tiếng nói công minh trong phiên xử Bắc Thần Công Nghị tại Thạch Kiều Thành.",
+      "log_failed": "Ngươi rời khỏi bậc đá Công Đường trước khi bản án được niêm ấn.",
+      "log_timeout": "Phiên công nghị tại Thạch Kiều đã khép hồ sơ sau nhiều mùa chờ đợi."
+    },
+    {
+      "id": "story_tx_boundary_stele",
+      "name": "Giới Bi Tuần Mạch",
+      "priority": false,
+      "once_per_world": true,
+      "npc_capable": false,
+      "budget_mult": 2.0,
+      "items_max": 2,
+      "timeout_seasons": 20,
+      "start": {
+        "mode": "hook",
+        "hook": "on_arrive",
+        "conditions": {
+          "type": "all",
+          "items": [
+            {
+              "type": "any",
+              "items": [
+                {
+                  "type": "region_id",
+                  "value": "15"
+                },
+                {
+                  "type": "region_id",
+                  "value": "6"
+                }
+              ]
+            },
+            {
+              "type": "place_kind",
+              "value": [
+                "peak",
+                "spirit_vein",
+                "mine",
+                "gorge",
+                "ruin"
+              ]
+            },
+            {
+              "type": "person_alive",
+              "cast_key": "khuat_dinh_cuong",
+              "value": true
+            }
+          ]
+        }
+      },
+      "scopes": {
+        "other": {
+          "mode": "cast_key",
+          "key": "khuat_dinh_cuong"
+        },
+        "place": {
+          "mode": "named_continent_id",
+          "id": 669
+        },
+        "sect": {
+          "mode": "named_key",
+          "key": "thien_xu"
+        }
+      },
+      "variables": {
+        "ward_integrity": {
+          "init": 0,
+          "min": 0,
+          "max": 6
+        }
+      },
+      "stages": [
+        {
+          "id": "s1",
+          "event_id": "st_tx_stele_1",
+          "conditions": {}
+        },
+        {
+          "id": "s2",
+          "event_id": "st_tx_stele_2",
+          "conditions": {
+            "type": "var_cmp",
+            "scope": "story",
+            "var": "ward_integrity",
+            "op": ">=",
+            "value": 1
+          }
+        },
+        {
+          "id": "s3",
+          "event_id": "st_tx_stele_3",
+          "conditions": {
+            "type": "var_cmp",
+            "scope": "story",
+            "var": "ward_integrity",
+            "op": ">=",
+            "value": 2
+          },
+          "end": "done"
+        }
+      ],
+      "fail_flags": [
+        "story_tx_boundary_stele.failed"
+      ],
+      "required_living_scopes": [
+        "other"
+      ],
+      "on_scope_death": {
+        "other": ""
+      },
+      "log_done": "{player} cùng các trưởng lão Thiên Xu gia cố Giới Bi và giữ yên tuyến mạch phương bắc.",
+      "log_failed": "Chuyến tuần mạch dọc Giới Bi Phong dừng lại giữa chừng.",
+      "log_timeout": "Tuyết phủ kín đường đèo, đợt tu sửa Giới Bi khép lại không chờ ngươi nữa."
     }
   ],
   "events": [
@@ -19436,6 +19763,1305 @@
           "success": {
             "text": "Ngươi giữ lấy sự thanh tỉnh nơi đáy lòng và rời khỏi ngôi cổ từ.",
             "effects": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_tx_eclipse_1",
+      "kind": "story",
+      "story_id": "story_tx_eclipse_arbiter",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "cast_key",
+        "key": "tu_nhat_minh"
+      },
+      "title": "Nhật Thực Trên Đài Bắc Thần",
+      "text": "Giữa buổi trưa quang đãng tại {place}, một vành bóng đen bất chợt gặm vào đĩa mặt trời. Trên đài nhật quỹ cao vút của Bắc Thần Điện, {other} ({other_realm}) bước ra trong áo lụa xám viền vàng nhạt và đen tuyền: mắt trái phản ánh đồng sáng, mắt phải hút cạn tia nắng không chút gợn bóng. Tiền bối chỉ lên đường ranh giữa sáng và tối trên mặt đá rồi hỏi ngươi nhìn thấy gì.",
+      "log": "{root} chứng kiến dị tượng nhật thực và gặp {other} tại {place}.",
+      "choices": [
+        {
+          "label": "Quan sát rìa sáng tối giao nhau không hề nuốt chửng nhau (Ngộ tính)",
+          "tags": [
+            "diligent",
+            "humble"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi chỉ ra đường sáng mảnh chạy dọc mép bóng tối chính là trục giữ thăng bằng. {other} khẽ gật đầu, mở cửa dẫn ngươi vào sân gương phía sau.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "equilibrium",
+                "amount": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Ánh chói và bóng sẫm đảo chiều khiến thức hải ngươi thoáng nhức nhối, song {other} vẫn ra hiệu cho ngươi theo vào đài gương để nghiệm tiếp.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "equilibrium",
+                "amount": 1
+              },
+              {
+                "type": "tam_ma",
+                "amount": 3
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Giữ tĩnh tâm bên cột nhật quỹ, hỏi vì sao Giám Đạo ẩn mình giữ Ước (Đạo tâm)",
+          "tags": [
+            "honest",
+            "cautious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "{other} mỉm cười nhạt: 'Cán cân chỉ nặng khi người giữ nó không tùy tiện hạ tay.' Tiền bối mời ngươi vào điện luận tiếp đạo Quang Ám.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "equilibrium",
+                "amount": 1
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 8
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Uy áp tĩnh lặng của tiền bối khiến lời ngươi chững lại đôi nhịp, nhưng sự thành thực của ngươi vẫn đủ để mở bước kế tiếp.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "equilibrium",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chắp tay bái lễ rồi lặng lẽ lui khỏi đài nhật quỹ",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi không dám quấy rầy kỳ bế quan của bậc Thái Thượng, khẽ cúi chào rồi rời bước.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "story",
+                "flag": "story_tx_eclipse_arbiter.failed"
+              },
+              {
+                "type": "story_end",
+                "status": "failed"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_tx_eclipse_2",
+      "kind": "story",
+      "story_id": "story_tx_eclipse_arbiter",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "cast_key",
+        "key": "tu_nhat_minh"
+      },
+      "title": "Biện Đạo Quang Ám Trước Huyền Quang Kính",
+      "text": "Trong mật viện tại {place}, Nhật Thực Huyền Quang Kính xoay chậm giữa hai luồng linh khí trắng chói và đen sâu. {other} nói rằng kẻ tu đạo thường lầm tưởng quân bình là đứng yên bất động, trong khi nhật thực chỉ tròn khi mặt trời và bóng tối cùng vận hành đúng quỹ đạo. Tiền bối cho phép ngươi hoặc biện giải bằng đạo tâm, hoặc xin giao thủ một hiệp để tự thân cảm nhận thế xoay của Nhật Thực.",
+      "log": "{root} cùng {other} luận đạo Quang Ám trước Nhật Thực Huyền Quang Kính tại {place}.",
+      "choices": [
+        {
+          "label": "Biện giải lý Quang Ám tương sinh giữa lúc mặt gương xoay ngược (Đạo tâm)",
+          "tags": [
+            "diligent",
+            "honest"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Lời đáp mạch lạc của ngươi khiến vòng sáng trên mặt gương rung nhẹ đồng điệu. {other} gật đầu hài lòng: ngươi đã thấy được sống lưng của sự quân bình.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "equilibrium",
+                "amount": 1
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 10
+              },
+              {
+                "type": "story_stage",
+                "stage": "s3"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Hai luồng sáng tối va đập làm câu chữ ngươi hơi loạn nhịp, song {other} vẫn chỉ ra chỗ hở rồi dẫn ngươi tới bước cuối.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "equilibrium",
+                "amount": 1
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              },
+              {
+                "type": "story_stage",
+                "stage": "s3"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Xin thỉnh giáo một hiệp luận võ để tự thân cảm thế Nhật Thực (Giao đấu)",
+          "tags": [
+            "bold",
+            "diligent"
+          ],
+          "check": {
+            "type": "combat",
+            "enemy": "other",
+            "situation": "foreseen",
+            "mercy_allowed": true
+          },
+          "always": [],
+          "success": {
+            "text": "Dưới áp lực khôn lường của Nhật Thực Huyền Quang Kính, ngươi vẫn giữ vững thế thủ và đáp trả trọn vẹn một chiêu. Ánh mắt {other} bừng lên nét tán thưởng hiếm thấy.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "equilibrium",
+                "amount": 2
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 14
+              },
+              {
+                "type": "story_stage",
+                "stage": "s3"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Kình lực Quang Ám đảo chiều đẩy ngươi lùi ba bước, khí huyết chấn động; nhưng {other} thu tay đúng lúc và khen ngươi có gan đối diện chân ý.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "equilibrium",
+                "amount": 1
+              },
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 12
+              },
+              {
+                "type": "story_stage",
+                "stage": "s3"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Tự thấy tâm lực chưa đủ, xin dừng bước tại đây",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "{other} khép mặt gương lại trong yên tĩnh và gật đầu tiễn ngươi ra cửa viện.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "story",
+                "flag": "story_tx_eclipse_arbiter.failed"
+              },
+              {
+                "type": "story_end",
+                "status": "failed"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_tx_eclipse_3",
+      "kind": "story",
+      "story_id": "story_tx_eclipse_arbiter",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "cast_key",
+        "key": "tu_nhat_minh"
+      },
+      "title": "Bánh Xe Nhật Thực — Lời Dặn Giám Đạo",
+      "text": "Vầng nhật thực từ từ tách khỏi mặt trời, để lại một vòng hào quang mảnh trên mái ngói Bắc Thần Điện tại {place}. {other} thu Nhật Thực Huyền Quang Kính vào tay áo, trầm giọng nhắn rằng khi kỳ nhật thực toàn phần kế tiếp phủ xuống trung nguyên, Bắc Thần Ước sẽ cần những tu sĩ hiểu thế nào là cân bằng giữa sáng và tối. Tiền bối ban cho ngươi một phần chỉ điểm cuối trước khi trở về tĩnh thất.",
+      "log": "{root} khép lại kỳ vấn đạo Nhật Thực cùng {other} tại {place}.",
+      "choices": [
+        {
+          "label": "Ngưng thần chiếu thẳng vành hào quang để khai ngộ Nhật Thực Đạo (Đạo tâm)",
+          "tags": [
+            "diligent",
+            "bold"
+          ],
+          "show_conditions": {
+            "type": "player_can_glimpse_way",
+            "way_id": "nhat_thuc"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 56
+          },
+          "always": [],
+          "success": {
+            "text": "Hai nửa sáng tối đồng thời tĩnh lặng trong thức hải ngươi. Cánh cửa Nhật Thực Đạo hé mở rạng rỡ giữa khoảnh khắc giao thời!",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "nhat_thuc"
+                ]
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.18,
+                  0.28
+                ]
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Vành nhật thực tan sớm hơn một nhịp thở, nhưng dư vận Quang Ám vẫn gột rửa tâm ma và bồi đắp tu vi cho ngươi.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -6
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Ghi chép tâm đắc Quang Ám của Giám Đạo vào mảnh Đạo Giản (Ngộ tính)",
+          "tags": [
+            "pragmatic",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi chép trọn yếu quyết Nhật Thực lên ngọc giản dưới ánh nhìn gật đầu của {other}, đồng thời được Bắc Thần Điện ghi nhận công đức.",
+            "effects": [
+              {
+                "type": "treasure",
+                "treasure": "dao_slip",
+                "way_id": "nhat_thuc"
+              },
+              {
+                "type": "sect_standing",
+                "sect": "thien_xu",
+                "amount": 12
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Vài nét khắc còn thô sơ so với chân ý trên gương, song lời điểm hóa của {other} vẫn giúp tu vi ngươi tiến thêm một bậc.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.12,
+                  0.18
+                ]
+              },
+              {
+                "type": "sect_standing",
+                "sect": "thien_xu",
+                "amount": 6
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Bái tạ lời chỉ dạy của Giám Đạo và thề tôn trọng hòa ước Bắc Thần",
+          "tags": [
+            "humble",
+            "loyal"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "{other} gật đầu tiễn biệt; tâm cảnh ngươi thanh tĩnh lạ thường, tu vi và danh vọng nơi Thiên Xu Tông cùng tăng tiến.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.2,
+                  0.3
+                ]
+              },
+              {
+                "type": "sect_standing",
+                "sect": "thien_xu",
+                "amount": 10
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_tx_bridge_1",
+      "kind": "story",
+      "story_id": "story_tx_bridge_court",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "cast_key",
+        "key": "tham_trung_binh"
+      },
+      "title": "Quả Cân Bị Giũa Ở Thiên Quyền Thị",
+      "text": "Trên bậc đá công khai của Cầu Đá Công Đường tại {place}, Thẩm Trọng Bình ({other_realm}) đang mở phiên xét vụ kiện ồn ào từ Thiên Quyền Thị: một thương đoàn quặng biên giới bị tố dùng quả cân giũa mòn để ăn gian tỷ lệ linh khoáng. Trưởng lão Ngọc Hành Đường La Trọng Tín đặt hòm cân mẫu ngay trước án, gõ nhẹ đá thử kim rồi mời các nhân chứng có mặt cùng đối chiếu.",
+      "log": "{root} dự phiên xử vụ cân quặng thiếu lượng cùng {other} tại {place}.",
+      "choices": [
+        {
+          "label": "Cùng La Trọng Tín soi kỹ vết giũa dưới đáy quả cân đồng (Ngộ tính)",
+          "tags": [
+            "honest",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi nhận ra vết giũa nằm đúng rãnh khắc dấu phụ — không phải hao mòn tự nhiên mà do dụng cụ thợ kim hoàn cố ý bào. {other} ghi ngay lời chứng của ngươi vào án quyển.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "equity",
+                "amount": 2
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 8
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Dấu bào quá mảnh khó phân biệt bằng mắt thường, nhưng nhận xét cẩn trọng của ngươi vẫn giúp La Trọng Tín khoanh vùng lô hàng khả nghi.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "equity",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Hỏi khéo đám lái buôn đứng dưới bậc đá để truy nguồn sổ sách (Mị lực)",
+          "tags": [
+            "social",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Một thư lại nhỏ lỡ miệng nhắc tên quầy cân đổi quả từ mùa trước, làm rõ đường dây đứng sau vụ gian lận.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "equity",
+                "amount": 1
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 6
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Các lái buôn kín miệng giữ mình, song sự xuất hiện của ngươi đã khiến kẻ gian chột dạ rút lại nửa lời biện hộ.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "equity",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Rời bậc đá Công Đường, không muốn dính vào án lệ tông môn",
+          "tags": [
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi khẽ rút lui giữa dòng người nghe xử án và quay về đường phố Thạch Kiều.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "story",
+                "flag": "story_tx_bridge_court.failed"
+              },
+              {
+                "type": "story_end",
+                "status": "failed"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_tx_bridge_2",
+      "kind": "story",
+      "story_id": "story_tx_bridge_court",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "cast_key",
+        "key": "tham_trung_binh"
+      },
+      "title": "Thước Đồng Thạch Quyền Và Lẽ Công Bình",
+      "text": "Khi phiên xử tại {place} bước sang ngày thứ hai, Chấp Pháp Trưởng Lão Ngụy Thiết Luật từ Thạch Quyền Phong mang thước đồng luật lệ xuống ngồi cạnh án. Trong giờ nghỉ, một sứ giả thương hội ghé nhỏ tai ngươi đề nghị khuyên {other} xử kín cho êm chuyện để khỏi mất lòng các mỏ biên giới, giữ dòng quặng thông suốt.",
+      "log": "{root} đối diện lựa chọn giữa lẽ công bằng và sự thỏa hiệp tại Công Đường {place}.",
+      "choices": [
+        {
+          "label": "Từ chối xử kín, đứng cùng hai trưởng lão tuyên án công khai (Đạo tâm)",
+          "tags": [
+            "just",
+            "honest"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Ngụy Thiết Luật gõ thước đồng một tiếng đanh gọn, còn {other} mỉm cười nâng dây dọi đồng thẳng tắp: 'Cân của Thiên Xu không biết che màn.' Bản án công khai được tuyên giữa tiếng vỗ tay của thợ mỏ.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "equity",
+                "amount": 2
+              },
+              {
+                "type": "sect_standing",
+                "sect": "thien_xu",
+                "amount": 10
+              },
+              {
+                "type": "story_stage",
+                "stage": "s3"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Lời bác bỏ thẳng thừng của ngươi làm sứ giả phật ý bỏ đi, song hai vị trưởng lão vẫn giữ trọn án công khai.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "equity",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s3"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đề xuất phạt bồi hoàn vào quỹ cân chung để giữ luật mà thông chợ (Mị lực)",
+          "tags": [
+            "pragmatic",
+            "just"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "La Trọng Tín gật gù khen khéo: tiền phạt bù đủ tổn thất cho thợ mỏ mà chợ Thiên Quyền Thị không phải đóng quầy một ngày nào.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "equity",
+                "amount": 1
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 8
+              },
+              {
+                "type": "story_stage",
+                "stage": "s3"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Ngụy Thiết Luật nhíu mày vì án phạt hơi nhẹ, nhưng {other} vẫn chấp nhận ghi nhận phương án hòa giải có niêm công khai.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "equity",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s3"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lặng lẽ đứng ngoài cuộc tranh luận và rút khỏi phiên tòa",
+          "tags": [
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi thu mình khỏi những áp lực sau án đường và để Công Đường tự định đoạt.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "story",
+                "flag": "story_tx_bridge_court.failed"
+              },
+              {
+                "type": "story_end",
+                "status": "failed"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_tx_bridge_3",
+      "kind": "story",
+      "story_id": "story_tx_bridge_court",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "cast_key",
+        "key": "tham_trung_binh"
+      },
+      "title": "Ấn Công Nghị Trên Cầu Đá Thạch Kiều",
+      "text": "Hồ sơ vụ án cân quặng khép lại khi chuông hoàng hôn vang một tiếng trầm trên {place}. Trước khi thu sổ, {other}, La Trọng Tín và Ngụy Thiết Luật cùng bày tỏ sự trân trọng trước thái độ thẳng thắn của ngươi, trao cho ngươi quyền chọn phần thù lao xứng đáng theo lệ Bắc Thần Ước.",
+      "log": "{root} nhận sự ghi nhận của Công Đường Bắc Thần cùng {other} tại {place}.",
+      "choices": [
+        {
+          "label": "Nhận thông hành phù của Bắc Thần Ước và danh vọng tại Thiên Xu Tông",
+          "tags": [
+            "just",
+            "loyal"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngụy Thiết Luật trao ngươi thẻ ngọc thông hành Bắc Thần Ước; từ nay các cửa ải và thị trấn dưới trướng Thiên Xu đều đón tiếp ngươi bằng lễ thượng khách.",
+            "effects": [
+              {
+                "type": "access",
+                "key": "thien_xu_compact_writ",
+                "expires_seasons": 16
+              },
+              {
+                "type": "sect_standing",
+                "sect": "thien_xu",
+                "amount": 14
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Nhận thù lao thẩm định hợp lệ xuất từ công khố Thiên Xu",
+          "tags": [
+            "pragmatic",
+            "honest"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "La Trọng Tín cân đủ linh thạch ngay trên bàn công khai và đóng dấu công khố giao tận tay ngươi.",
+            "effects": [
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.22,
+                  0.36
+                ],
+                "source": "sect",
+                "sect": "thien_xu"
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 10
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Quan sát dây dọi đồng của {other} để ngộ Cân Bằng Đạo (Đạo tâm)",
+          "tags": [
+            "diligent",
+            "devout"
+          ],
+          "show_conditions": {
+            "type": "player_can_glimpse_way",
+            "way_id": "can_bang"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Giữa dòng người xuôi ngược trên cầu đá, quả dọi đồng không hề lay động. Một tia sáng trong suốt của Cân Bằng Đạo chợt lắng xuống tâm điền ngươi!",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "can_bang"
+                ]
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.14,
+                  0.22
+                ]
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Dù chưa trọn chạm tới cánh cửa đại đạo, sự bình tĩnh nơi Công Đường vẫn giúp tu vi ngươi thêm vững chãi.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -5
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_tx_stele_1",
+      "kind": "story",
+      "story_id": "story_tx_boundary_stele",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "cast_key",
+        "key": "khuat_dinh_cuong"
+      },
+      "title": "Vết Rạn Dưới Chân Giới Bi Phong",
+      "text": "Trên triền đá gió lộng gần {place}, một trong 129 tấm Giới Bi của Bắc Thần Ước đang rung lên từng hồi trầm đục bất thường. Thủ Bi Trưởng Lão Khuất Định Cương ({other_realm}) cùng Chấp Sự Nghiêm Thạch Trụ đang quỳ bên chân bệ đá: có kẻ đã lén đóng ba chiếc đinh hút mạch vào khe rễ để làm yếu trận tuyến nối về Tinh Tủy Mạch.",
+      "log": "{root} bắt gặp {other} kiểm tra tấm Giới Bi rạn nứt gần {place}.",
+      "choices": [
+        {
+          "label": "Cùng Khuất Định Cương dò mạch Kim Thổ rút sạch đinh hút mạch (Ngộ tính)",
+          "tags": [
+            "diligent",
+            "cautious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Từng chiếc đinh ám khí bật khỏi khe đá mà không làm vỡ phù văn gốc. {other} khen ngươi có mắt nhìn trận mạch và nhờ ngươi cùng lên đèo đón chặn kẻ phá hoại.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "ward_integrity",
+                "amount": 2
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Một tia phản chấn từ khe đá làm tê đầu ngón tay ngươi, nhưng cả ba chiếc đinh vẫn được gỡ sạch an toàn.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "ward_integrity",
+                "amount": 1
+              },
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 8
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Vận chân khí giữ vững thân bia cho Nghiêm Thạch Trụ đóng nêm đá (Căn cốt)",
+          "tags": [
+            "bold",
+            "loyal"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Tấm bia nặng ngàn cân đứng vững không xê dịch một ly trong tay ngươi; Nghiêm Thạch Trụ đóng chặt nêm trận rồi cúi đầu cảm tạ.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "ward_integrity",
+                "amount": 1
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 8
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Sức nặng địa mạch khiến vai ngươi nhức mỏi, song thân bia vẫn được chèn chắc kịp lúc.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "ward_integrity",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Báo tin cho trạm gác gần nhất rồi tiếp tục lộ trình",
+          "tags": [
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi để lại dấu hiệu cảnh báo và rời khỏi triền núi gió lộng.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "story",
+                "flag": "story_tx_boundary_stele.failed"
+              },
+              {
+                "type": "story_end",
+                "status": "failed"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_tx_stele_2",
+      "kind": "story",
+      "story_id": "story_tx_boundary_stele",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "cast_key",
+        "key": "khuat_dinh_cuong"
+      },
+      "title": "Lôi Phù Chặn Mạch Giữa Đêm Sương",
+      "text": "Chập tối dọc khe núi dẫn về Tinh Tủy Mạch gần {place}, một toán buôn lậu khoáng thạch định lợi dụng khe trận vừa yếu để vượt biên. Trưởng lão Dương Minh Chính cùng Phó Thủ Mạch Trịnh Quang Chiếu đã thắp đèn Quang trận từ trên đỉnh, trong khi Chấp Pháp Dao Quang Đường Biện Chấn Lôi giương cao Lôi Phù chặn kín cổ họng đèo.",
+      "log": "{root} phối hợp cùng {other}, Dương Minh Chính và Biện Chấn Lôi chặn đường buôn lậu biên giới gần {place}.",
+      "choices": [
+        {
+          "label": "Cùng Dương Minh Chính dẫn tia Quang trận khóa kín khe đá (Thần hồn)",
+          "tags": [
+            "diligent",
+            "cautious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Mạng lưới ánh sáng trắng bạc nối liền ba mỏm đá trong chớp mắt, khóa chặt mọi lối lẩn trốn mà không phải nổ ra hỗn chiến.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "ward_integrity",
+                "amount": 2
+              },
+              {
+                "type": "sect_standing",
+                "sect": "thien_xu",
+                "amount": 10
+              },
+              {
+                "type": "story_stage",
+                "stage": "s3"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Sương dày làm tia sáng lạc nhịp đôi chút, nhưng toán buôn lậu vẫn bị ép quay đầu về phía Biện Chấn Lôi.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "ward_integrity",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s3"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đứng cạnh cờ Lôi Phù của Biện Chấn Lôi ép buôn lậu hạ khí giới (Đạo tâm)",
+          "tags": [
+            "bold",
+            "just"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Tiếng sấm nổ rền trên không hòa cùng khí thế kiên định khiến cả toán buôn lậu lập tức buông túi quặng chịu trói không đổ máu.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "ward_integrity",
+                "amount": 1
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 10
+              },
+              {
+                "type": "story_stage",
+                "stage": "s3"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Vài tên ngoan cố ném khói mù tháo chạy, nhưng toàn bộ kiện quặng lậu đều bị giữ lại dưới chân đèo.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "ward_integrity",
+                "amount": 1
+              },
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 8
+              },
+              {
+                "type": "story_stage",
+                "stage": "s3"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Nhường cổ họng đèo lại cho đội tuần tra Dao Quang rồi rút lui",
+          "tags": [
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi thu bước giữa màn sương đêm để lực lượng Thiên Xu tự xử lý phần việc còn lại.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "story",
+                "flag": "story_tx_boundary_stele.failed"
+              },
+              {
+                "type": "story_end",
+                "status": "failed"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_tx_stele_3",
+      "kind": "story",
+      "story_id": "story_tx_boundary_stele",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "cast_key",
+        "key": "khuat_dinh_cuong"
+      },
+      "title": "Trùng Khắc Giới Bi — Mạch Bắc An Định",
+      "text": "Bình minh hắt ánh vàng lên tấm Giới Bi đã sáng lại phù văn tại {place}. Khuất Định Cương đóng nắp hộp thước đo đồng, còn Dương Minh Chính và Biện Chấn Lôi gật đầu ghi nhận công sức của ngươi trong đêm tuần mạch. Trước khi chia tay, {other} mời ngươi chọn một phần lễ tạ xứng đáng.",
+      "log": "{root} hoàn tất việc trùng khắc Giới Bi cùng {other} tại {place}.",
+      "choices": [
+        {
+          "label": "Xin chép lại yếu đồ hiệu chuẩn Giới Bi vào mảnh Đạo Giản Trận Đạo",
+          "tags": [
+            "diligent",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "{other} tự tay điểm vài nét trận văn Thiên Cơ lên ngọc giản trao ngươi, đồng thời báo công về sơn môn.",
+            "effects": [
+              {
+                "type": "treasure",
+                "treasure": "dao_slip",
+                "way_id": "tran_array"
+              },
+              {
+                "type": "sect_standing",
+                "sect": "thien_xu",
+                "amount": 12
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Nhận khối linh khoáng Kim Thổ tinh thuần và lòng tin của Thiên Xu",
+          "tags": [
+            "pragmatic",
+            "honest"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Nghiêm Thạch Trụ trao ngươi khối khoáng thạch Kim Thổ quý hiếm còn dư sau khi trùng khắc bia.",
+            "effects": [
+              {
+                "type": "material",
+                "rarity_max": 4
+              },
+              {
+                "type": "sect_standing",
+                "sect": "thien_xu",
+                "amount": 10
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lắng nghe tiếng cộng hưởng của 129 Giới Bi để ngộ Trận Đạo (Ngộ tính)",
+          "tags": [
+            "diligent",
+            "devout"
+          ],
+          "show_conditions": {
+            "type": "player_can_glimpse_way",
+            "way_id": "tran_array"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Trong khoảnh khắc mặt trời chạm đỉnh bia, ngươi cảm nhận rõ mạng lưới 129 điểm trận nối kín sơn hà. Một tia chân ý Trận Đạo bừng sáng!",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "tran_array"
+                ]
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.14,
+                  0.22
+                ]
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Mạch trận quá rộng khiến thần thức chưa kịp ôm trọn, nhưng công phu quán sát vẫn bồi đắp tu vi cho ngươi.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
           }
         }
       ]

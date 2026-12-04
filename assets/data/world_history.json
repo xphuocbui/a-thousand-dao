@@ -19,14 +19,18 @@
     "kim",
     "tho"
    ],
+   "accepted_variants": [
+    "quang",
+    "am"
+   ],
    "seat": 5,
    "levels": {
-    "holdings": 10,
-    "institutions": 11,
-    "military": 10,
-    "trade": 10
+    "holdings": 11,
+    "institutions": 12,
+    "military": 11,
+    "trade": 12
    },
-   "treasury": 90000,
+   "treasury": 140000,
    "founded": 120,
    "specialty": "tran_su",
    "tier": 1,
@@ -35,7 +39,9 @@
     14,
     15
    ],
-   "leader": "doan_ngoc_hanh"
+   "leader": "doan_ngoc_hanh",
+   "doctrine": "compact_keeper",
+   "capacity_mult": 1.5
   },
   {
    "key": "tung_dao",
@@ -70321,6 +70327,1473 @@
    "tier": "C",
    "birthplace": 534,
    "master": "vi_ngung_yen"
+  },
+  {
+   "key": "tu_nhat_minh",
+   "name": "Từ Nhật Minh",
+   "name_han": "徐日冥",
+   "gloss": "Sun and Shade — the eclipse that hides the sun without extinguishing it",
+   "sex": "M",
+   "born": 640,
+   "alive": true,
+   "sect": "thien_xu",
+   "rank": "thai_thuong",
+   "role": "Secluded Grand Arbiter and Eclipse Watcher of Bắc Thần Điện; keeper of the Pivot's Sun-and-Shade mirror array",
+   "realm": "nguyen_anh",
+   "home": 5,
+   "traits": {
+    "personality": [
+     "Calm",
+     "Reclusive",
+     "Just"
+    ],
+    "calling": "Strategist",
+    "fate_given": [],
+    "gained": [
+     "Renowned",
+     "Enlightened"
+    ],
+    "upbringing": "scholar_family",
+    "talent": [
+     {
+      "id": "quick_minded",
+      "tier": 3
+     },
+     {
+      "id": "steady_heart",
+      "tier": 3
+     }
+    ],
+    "path": [
+     "long_seclusion",
+     "heart_demon_victor"
+    ],
+    "lifestyle": "go_player",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "A",
+   "stage": 3,
+   "bt_fate_chance": 0.4,
+   "appearance": "Tall and spare in slate-grey silk edged with black and pale gold; his left pupil catches daylight like polished bronze while his right drinks lampfire without reflection.",
+   "wants": "To cross the threshold of Deity Transformation before the Compact fractures, so the Pivot still has a pillar no great sect dares test.",
+   "secret": "He walked out of seclusion only once in two centuries, on the night of 1188, and stood behind the screen while Doãn Ngọc Hành borrowed the Weight; he did not stop the head, because his eclipse-mirror showed Thính Vũ's northern vanguard already marching if the Pivot yielded an inch of the Star Marrow Vein.",
+   "birthplace": 182
+  },
+  {
+   "key": "quan_hoai_son",
+   "name": "Quản Hoài Sơn",
+   "name_han": "管懷山",
+   "gloss": "Holds the mountain within",
+   "sex": "M",
+   "born": 585,
+   "alive": true,
+   "sect": "thien_xu",
+   "rank": "thai_thuong",
+   "role": "Secluded Grand Elder of Thái Nhất Phong; guardian of the founder's tomb and deep-vein seal stones",
+   "realm": "nguyen_anh",
+   "home": 632,
+   "traits": {
+    "personality": [
+     "Patient",
+     "Stubborn",
+     "Loyal"
+    ],
+    "calling": "Formation master",
+    "fate_given": [],
+    "gained": [
+     "Renowned"
+    ],
+    "upbringing": "sect_raised",
+    "talent": [
+     {
+      "id": "sturdy_frame",
+      "tier": 2
+     },
+     {
+      "id": "steady_heart",
+      "tier": 2
+     }
+    ],
+    "path": [
+     "long_seclusion",
+     "formation_mind"
+    ],
+    "lifestyle": "gardener",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "A",
+   "stage": 2,
+   "appearance": "Broad and weather-grey as a lichened stele, with stone dust permanently under his nails and a voice like gravel settling.",
+   "wants": "To keep Thái Nhất Phong undisturbed and ensure the Pivot's foundation arrays outlast the current generation's quarrels.",
+   "secret": "He still keeps an unsealed copy of Chung Hoài Cực's 672 letter regretting the Cold Ford exception, hidden beneath the founder's offerings so no head can claim the founder was infallible.",
+   "birthplace": 5
+  },
+  {
+   "key": "to_duong_chi",
+   "name": "Tô Dưỡng Chi",
+   "name_han": "蘇養之",
+   "gloss": "Nurtures the straight standard",
+   "sex": "F",
+   "born": 665,
+   "alive": true,
+   "sect": "thien_xu",
+   "rank": "thai_thuong",
+   "role": "Grand Elder of Xu Trụ Phong; keeper of the seven stone columns carved with the Dipper Handle Canon",
+   "realm": "nguyen_anh",
+   "home": 1481,
+   "traits": {
+    "personality": [
+     "Calm",
+     "Diligent",
+     "Honest"
+    ],
+    "calling": "Teacher",
+    "fate_given": [],
+    "gained": [
+     "Renowned"
+    ],
+    "upbringing": "scholar_family",
+    "talent": [
+     {
+      "id": "quick_minded",
+      "tier": 2
+     },
+     {
+      "id": "keen_soul",
+      "tier": 2
+     }
+    ],
+    "path": [
+     "sword_heart",
+     "long_seclusion"
+    ],
+    "lifestyle": "teacher_at_heart",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "A",
+   "stage": 2,
+   "appearance": "Silver-haired and erect, wearing an undyed grey robe pinned with seven small iron needles; her left sleeve is chalked from tracing the carved canon.",
+   "wants": "To see the next head of the Pivot earn confirmation by sword-straight conduct rather than backroom bargaining.",
+   "secret": "She has quietly drilled both Doãn Hi Hòa and Công Tôn Duẫn before the seven columns without telling either that she tests the other, waiting to see which one holds their stance when pressed.",
+   "birthplace": 81
+  },
+  {
+   "key": "tham_trung_binh",
+   "name": "Thẩm Trọng Bình",
+   "name_han": "沈重平",
+   "gloss": "Heavy and level balance",
+   "sex": "M",
+   "born": 720,
+   "alive": true,
+   "sect": "thien_xu",
+   "rank": "truong_lao",
+   "role": "Senior Judge of Thiên Quyền Hall; second voice of the Bridge Court at Thạch Kiều Thành",
+   "realm": "nguyen_anh",
+   "home": 81,
+   "traits": {
+    "personality": [
+     "Just",
+     "Cautious",
+     "Patient"
+    ],
+    "calling": "Diplomat",
+    "fate_given": [],
+    "gained": [
+     "Renowned"
+    ],
+    "upbringing": "merchant_child",
+    "talent": [
+     {
+      "id": "steady_heart",
+      "tier": 2
+     },
+     {
+      "id": "quick_minded",
+      "tier": 1
+     }
+    ],
+    "path": [
+     "formation_mind"
+    ],
+    "lifestyle": "tea_master",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "B",
+   "stage": 1,
+   "appearance": "Heavy-browed and unhurried, with a brass plumb-bob hanging from his belt sash and ink-neat cuffs.",
+   "wants": "To restore the unbroken wall between the Seal and the Weight before another crisis tempts a head to cross it.",
+   "secret": "He suspects Trọng Khắc Kỷ of taking Lạc Hà silver on river-toll cases and has begun quietly auditing old dockets to protect Từ Tri Tiết before springing the trap.",
+   "birthplace": 52
+  },
+  {
+   "key": "khuat_dinh_cuong",
+   "name": "Khuất Định Cương",
+   "name_han": "屈定綱",
+   "gloss": "Fixes the guiding cord of the law",
+   "sex": "M",
+   "born": 695,
+   "alive": true,
+   "sect": "thien_xu",
+   "rank": "truong_lao",
+   "role": "Chief Stele Guardian of Giới Bi Phong; senior elder of Thiên Cơ Hall overseeing all 129 Compact boundary steles",
+   "realm": "nguyen_anh",
+   "home": 669,
+   "traits": {
+    "personality": [
+     "Diligent",
+     "Cautious",
+     "Stubborn"
+    ],
+    "calling": "Formation master",
+    "fate_given": [],
+    "gained": [
+     "Renowned"
+    ],
+    "upbringing": "village_born",
+    "talent": [
+     {
+      "id": "keen_soul",
+      "tier": 2
+     },
+     {
+      "id": "quick_minded",
+      "tier": 1
+     }
+    ],
+    "path": [
+     "formation_mind",
+     "array_bound"
+    ],
+    "lifestyle": "chronicler",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "B",
+   "stage": 2,
+   "appearance": "Lean and wind-burnt from walking mountain borders, carrying a brass transit case slung across his back.",
+   "wants": "To re-attune every weathered boundary stele before the southern and eastern borders begin drifting again.",
+   "secret": "He knows Thiện Thừa Củ is redrawing kink-patch plates in secret and has quietly delayed the autumn stele inspection to give his junior time to finish them properly.",
+   "birthplace": 1480
+  },
+  {
+   "key": "bien_chan_loi",
+   "name": "Biện Chấn Lôi",
+   "name_han": "卞震雷",
+   "gloss": "Thunder that shakes the court",
+   "sex": "M",
+   "born": 745,
+   "alive": true,
+   "sect": "thien_xu",
+   "rank": "truong_lao",
+   "role": "Enforcement Elder of Dao Quang Hall; commander of punitive writs and thunder-seal sanctions",
+   "realm": "nguyen_anh",
+   "home": 5,
+   "traits": {
+    "personality": [
+     "Brave",
+     "Wrathful",
+     "Loyal"
+    ],
+    "calling": "Duelist",
+    "fate_given": [],
+    "gained": [
+     "Battle-hardened",
+     "Renowned"
+    ],
+    "upbringing": "sect_raised",
+    "talent": [
+     {
+      "id": "sturdy_frame",
+      "tier": 2
+     },
+     {
+      "id": "quick_minded",
+      "tier": 1
+     }
+    ],
+    "path": [
+     "thunder_struck"
+    ],
+    "lifestyle": "duel_seeker",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "B",
+   "stage": 1,
+   "appearance": "Square-jawed with singed iron-grey brows and copper lightning-rings braided into his wrist wraps.",
+   "wants": "To strike down any sect that breaks a Compact writ before rebellion spreads, and to train Mặc Kinh Trập before Thính Vũ can poach her.",
+   "secret": "He fought beside Ngũ Trấn Bắc at Đan Sơn Mạch in 1158 and secretly believes the Pivot's patience with Thính Vũ has already lasted thirty years too long.",
+   "birthplace": 173
+  },
+  {
+   "key": "duong_minh_chinh",
+   "name": "Dương Minh Chính",
+   "name_han": "楊明正",
+   "gloss": "Clear and upright light",
+   "sex": "F",
+   "born": 770,
+   "alive": true,
+   "sect": "thien_xu",
+   "rank": "truong_lao",
+   "role": "Vein Guardian Elder of Tinh Tủy Mạch; senior northern marches commander above Hình Thủ Tinh",
+   "realm": "nguyen_anh",
+   "home": 205,
+   "traits": {
+    "personality": [
+     "Honest",
+     "Brave",
+     "Calm"
+    ],
+    "calling": "Strategist",
+    "fate_given": [],
+    "gained": [
+     "Battle-hardened"
+    ],
+    "upbringing": "sect_raised",
+    "talent": [
+     {
+      "id": "keen_soul",
+      "tier": 2
+     },
+     {
+      "id": "steady_heart",
+      "tier": 1
+     }
+    ],
+    "path": [
+     "sword_heart"
+    ],
+    "lifestyle": "pilgrim",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "B",
+   "stage": 1,
+   "appearance": "Tall in snow-white wolfskin over steel-grey mail; her eyes carry the pale sheen of high-peak Light qi.",
+   "wants": "To hold Tinh Tủy Mạch without shedding Băng Tâm blood, and to learn why the seat refuses to open the 803 garrison rolls.",
+   "secret": "She noticed Băng Tâm's scouts stopped testing the ridge after 1196 and deduced someone inside the Pivot handed them a legal weapon instead of a sword.",
+   "birthplace": 182
+  },
+  {
+   "key": "nguy_thiet_luat",
+   "name": "Ngụy Thiết Luật",
+   "name_han": "魏鐵律",
+   "gloss": "Iron statute",
+   "sex": "M",
+   "born": 785,
+   "alive": true,
+   "sect": "thien_xu",
+   "rank": "truong_lao",
+   "role": "Senior Discipline Elder of Thạch Quyền Phong; warden of sect statutes and overseer of the Level Beam",
+   "realm": "nguyen_anh",
+   "home": 385,
+   "traits": {
+    "personality": [
+     "Just",
+     "Stubborn",
+     "Diligent"
+    ],
+    "calling": "Teacher",
+    "fate_given": [],
+    "gained": [
+     "Battle-hardened"
+    ],
+    "upbringing": "village_born",
+    "talent": [
+     {
+      "id": "sturdy_frame",
+      "tier": 2
+     },
+     {
+      "id": "steady_heart",
+      "tier": 2
+     }
+    ],
+    "path": [
+     "body_tempered"
+    ],
+    "lifestyle": "teacher_at_heart",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "B",
+   "stage": 1,
+   "appearance": "Thick-set like a mine pillar, wearing plain grey wool over iron-grey sleeves and an unvarnished bronze rule at his hip.",
+   "wants": "To keep the Pivot's gates incorruptible so neither silver nor kinship ever tips the Level Beam.",
+   "secret": "He spotted the faint file-mark on the 1199 solstice weight a week after the test, locked it in his own chest without naming Chử Bình Quân, and waits to see if Chử confesses first.",
+   "birthplace": 174
+  },
+  {
+   "key": "chu_tinh_khu",
+   "name": "Chu Tinh Khu",
+   "name_han": "周星樞",
+   "gloss": "Revolving pivot of the stars",
+   "sex": "F",
+   "born": 810,
+   "alive": true,
+   "sect": "thien_xu",
+   "rank": "truong_lao",
+   "role": "Star-Reading and Seal-Vault Elder of Bắc Thần Điện; liaison to Củng Tinh Quán's stargazers",
+   "realm": "nguyen_anh",
+   "home": 5,
+   "traits": {
+    "personality": [
+     "Calm",
+     "Cautious",
+     "Devout"
+    ],
+    "calling": "Formation master",
+    "fate_given": [],
+    "gained": [],
+    "upbringing": "scholar_family",
+    "talent": [
+     {
+      "id": "quick_minded",
+      "tier": 2
+     },
+     {
+      "id": "keen_soul",
+      "tier": 1
+     }
+    ],
+    "path": [
+     "formation_mind"
+    ],
+    "lifestyle": "chronicler",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "B",
+   "stage": 0,
+   "appearance": "Small and sharp-eyed, wearing an astronomical silver astrolabe pinned beside her hall star.",
+   "wants": "To ensure the Pivot never ignores Củng Tinh Quán's omens a third time, as it did before the wars of 502 and 790.",
+   "secret": "Her latest Dipper-chart with Thẩm Bắc Thần shows an eclipsed star rising over the Pivot itself, and she has been trying for two years to secure an audience with Từ Nhật Minh to compare readings.",
+   "birthplace": 82
+  },
+  {
+   "key": "la_trung_tin",
+   "name": "La Trọng Tín",
+   "name_han": "羅重信",
+   "gloss": "Weight of good faith",
+   "sex": "M",
+   "born": 825,
+   "alive": true,
+   "sect": "thien_xu",
+   "rank": "truong_lao",
+   "role": "Senior Treasury and Assay Elder of Ngọc Hành Hall; overseer of Thiên Quyền Thị, Song Kiều, and the ore mines",
+   "realm": "nguyen_anh",
+   "home": 52,
+   "traits": {
+    "personality": [
+     "Honest",
+     "Pragmatic",
+     "Diligent"
+    ],
+    "calling": "Steward",
+    "fate_given": [],
+    "gained": [],
+    "upbringing": "merchant_child",
+    "talent": [
+     {
+      "id": "quick_minded",
+      "tier": 2
+     },
+     {
+      "id": "lucky",
+      "tier": 1
+     }
+    ],
+    "path": [
+     "formation_mind"
+    ],
+    "lifestyle": "collector",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "B",
+   "stage": 0,
+   "appearance": "Neat-bearded in iron-grey silk, tapping an assay touchstone against his palm whenever anyone quotes a price.",
+   "wants": "To break Chân Kim Các's shaved-weight racket at Song Kiều and keep the Pivot's 140,000-stone treasury solvent without raising vassal dues.",
+   "secret": "He has already bought up three months of refined cinnabar through third-party caravans so Hoa Cái Đường cannot squeeze the Pivot if negotiations over the old diggings turn sour.",
+   "birthplace": 176
+  },
+  {
+   "key": "tan_dinh_hanh",
+   "name": "Tần Định Hành",
+   "name_han": "秦定衡",
+   "gloss": "Sets the balance beam true",
+   "sex": "M",
+   "born": 960,
+   "alive": true,
+   "sect": "thien_xu",
+   "rank": "truong_lao",
+   "role": "Deputy Master of Ngọc Hành Hall; chief auditor of the Song Kiều ore scales",
+   "realm": "ket_dan",
+   "home": 82,
+   "traits": {
+    "personality": [
+     "Diligent",
+     "Honest",
+     "Patient"
+    ],
+    "calling": "Merchant",
+    "fate_given": [],
+    "gained": [],
+    "upbringing": "merchant_child",
+    "talent": [
+     {
+      "id": "quick_minded",
+      "tier": 1
+     }
+    ],
+    "path": [],
+    "lifestyle": "collector",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "B",
+   "stage": 2,
+   "appearance": "Wears a bronze balance-weight on his thumb ring and never speaks before checking the ledger twice.",
+   "wants": "To catch Chân Kim Các's assayers red-handed with shaved weights in front of the Song Kiều ore guild.",
+   "secret": "He keeps a private set of master standard weights cast by La Trọng Tín and swaps them onto Song Kiều's public scale once a season to prove how far the other stalls drift.",
+   "birthplace": 176,
+   "master": "la_trung_tin"
+  },
+  {
+   "key": "kieu_truc_tam",
+   "name": "Kiều Trực Tâm",
+   "name_han": "喬直心",
+   "gloss": "Upright heart",
+   "sex": "F",
+   "born": 995,
+   "alive": true,
+   "sect": "thien_xu",
+   "rank": "truong_lao",
+   "role": "Circuit Judge of Thiên Quyền Hall; hears plateau boundary and pasture disputes under the Compact",
+   "realm": "ket_dan",
+   "home": 81,
+   "traits": {
+    "personality": [
+     "Just",
+     "Honest",
+     "Compassionate"
+    ],
+    "calling": "Diplomat",
+    "fate_given": [],
+    "gained": [],
+    "upbringing": "scholar_family",
+    "talent": [
+     {
+      "id": "steady_heart",
+      "tier": 1
+     }
+    ],
+    "path": [],
+    "lifestyle": "pilgrim",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "B",
+   "stage": 1,
+   "appearance": "Wind-reddened cheeks, grey riding cloak hemmed in black cord, carrying a folding court stool on her saddle.",
+   "wants": "To make sure herders' water-rights petitions are heard as seriously as great-sect border writs.",
+   "secret": "She has begun recording every case Trọng Khắc Kỷ settled out of court in a leather travel notebook and passing summaries to Thẩm Trọng Bình.",
+   "birthplace": 81,
+   "master": "tham_trung_binh"
+  },
+  {
+   "key": "nghiem_thach_tru",
+   "name": "Nghiêm Thạch Trụ",
+   "name_han": "嚴石柱",
+   "gloss": "Unbending stone pillar",
+   "sex": "M",
+   "born": 975,
+   "alive": true,
+   "sect": "thien_xu",
+   "rank": "chap_su",
+   "role": "Senior Array Warden of Thiên Cơ Hall; maintains the eastern Compact boundary steles",
+   "realm": "ket_dan",
+   "home": 669,
+   "traits": {
+    "personality": [
+     "Stubborn",
+     "Diligent",
+     "Cautious"
+    ],
+    "calling": "Formation master",
+    "fate_given": [],
+    "gained": [],
+    "upbringing": "village_born",
+    "talent": [
+     {
+      "id": "sturdy_frame",
+      "tier": 1
+     }
+    ],
+    "path": [
+     "formation_mind"
+    ],
+    "lifestyle": "",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "B",
+   "stage": 2,
+   "appearance": "Stocky and silent, with chalk-dusted knuckles and a chisel tucked through his array belt.",
+   "wants": "To finish recarving the weathered eastern steles before winter snow closes the ridge passes.",
+   "secret": "He found subtle spirit-vein siphon nails driven near two eastern steles bordering Lạc Hà land and removed them without reporting it, fearing Ngũ Trấn Bắc would use them to demand a war writ.",
+   "birthplace": 1480,
+   "master": "khuat_dinh_cuong"
+  },
+  {
+   "key": "van_tu_khe",
+   "name": "Văn Tự Khế",
+   "name_han": "文敘契",
+   "gloss": "Orders the clauses of a compact",
+   "sex": "F",
+   "born": 1015,
+   "alive": true,
+   "sect": "thien_xu",
+   "rank": "truong_lao",
+   "role": "Chief Treaty Clerk of Khai Dương Hall; drafts vassal charters and great-sect envoy credentials",
+   "realm": "ket_dan",
+   "home": 5,
+   "traits": {
+    "personality": [
+     "Calm",
+     "Cautious",
+     "Pragmatic"
+    ],
+    "calling": "Diplomat",
+    "fate_given": [],
+    "gained": [],
+    "upbringing": "scholar_family",
+    "talent": [
+     {
+      "id": "quick_minded",
+      "tier": 2
+     }
+    ],
+    "path": [],
+    "lifestyle": "calligrapher",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "B",
+   "stage": 1,
+   "appearance": "Slender with silver-rimmed reading spectacles and a lacquer brush-box strapped to her wrist.",
+   "wants": "To tighten the wording of vassal trade charters so Phất Y Cốc and Chân Kim Các cannot exploit ambiguities.",
+   "secret": "She noticed Phó Dịch Lam's courier dispatches to Thạch Kiều carried Mâu Tri Viễn's outer wax seal with Công Tôn Duẫn's interior folding crease, and has said nothing while watching who answers.",
+   "birthplace": 81,
+   "master": "mau_tri_vien"
+  },
+  {
+   "key": "luc_tien_phong",
+   "name": "Lục Tiên Phong",
+   "name_han": "陸先鋒",
+   "gloss": "First spear of the vanguard",
+   "sex": "M",
+   "born": 985,
+   "alive": true,
+   "sect": "thien_xu",
+   "rank": "chap_su",
+   "role": "Senior Vanguard Captain of Dao Quang Hall; leads seat garrison drills and punitive escorts",
+   "realm": "ket_dan",
+   "home": 5,
+   "traits": {
+    "personality": [
+     "Brave",
+     "Diligent",
+     "Loyal"
+    ],
+    "calling": "Duelist",
+    "fate_given": [],
+    "gained": [
+     "Battle-hardened"
+    ],
+    "upbringing": "sect_raised",
+    "talent": [
+     {
+      "id": "sturdy_frame",
+      "tier": 2
+     }
+    ],
+    "path": [
+     "body_tempered"
+    ],
+    "lifestyle": "duel_seeker",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "B",
+   "stage": 2,
+   "appearance": "Scarred across the left temple from Đan Sơn Mạch, standing straight as an ash spear shaft.",
+   "wants": "To keep the Dao Quang files sharp enough that no great sect can break the Pivot's line twice.",
+   "secret": "He trains Cừu Bất Ngữ after dusk in the old Army-Breaker spear stance despite Thiên Quyền Hall's disapproval, believing the Pivot needs spears as much as scales.",
+   "birthplace": 174,
+   "master": "ngu_tran_bac"
+  },
+  {
+   "key": "trinh_quang_chieu",
+   "name": "Trịnh Quang Chiếu",
+   "name_han": "鄭光照",
+   "gloss": "Shining reflection of light",
+   "sex": "M",
+   "born": 1025,
+   "alive": true,
+   "sect": "thien_xu",
+   "rank": "chap_su",
+   "role": "Deputy Vein Warden of Tinh Tủy Mạch; high-ridge scout and Light-array watch officer",
+   "realm": "ket_dan",
+   "home": 205,
+   "traits": {
+    "personality": [
+     "Cautious",
+     "Loyal",
+     "Calm"
+    ],
+    "calling": "Formation master",
+    "fate_given": [],
+    "gained": [],
+    "upbringing": "village_born",
+    "talent": [
+     {
+      "id": "keen_soul",
+      "tier": 1
+     }
+    ],
+    "path": [],
+    "lifestyle": "",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "B",
+   "stage": 1,
+   "appearance": "Wears smoked-quartz snow goggles pushed onto his brow and a pale gold tassel on his belt.",
+   "wants": "To keep the Star Marrow Vein watch alert through the long snow-blind winters without losing another patrol to frost.",
+   "secret": "He knows Hình Thủ Tinh sends night-crane lamp oil down to Quý Thủ Lũy against orders and covers his warden's patrol log every month.",
+   "birthplace": 1311,
+   "master": "duong_minh_chinh"
+  },
+  {
+   "key": "han_hai_binh",
+   "name": "Hàn Hải Bình",
+   "name_han": "韓海平",
+   "gloss": "Calms the northern sea",
+   "sex": "M",
+   "born": 1005,
+   "alive": true,
+   "sect": "thien_xu",
+   "rank": "chap_su",
+   "role": "Deputy Harbour Commander of Tinh Hán Thành; customs weigh-master and anti-pirate squadron leader",
+   "realm": "ket_dan",
+   "home": 40,
+   "traits": {
+    "personality": [
+     "Calm",
+     "Brave",
+     "Pragmatic"
+    ],
+    "calling": "Steward",
+    "fate_given": [],
+    "gained": [
+     "Battle-hardened"
+    ],
+    "upbringing": "merchant_child",
+    "talent": [
+     {
+      "id": "sturdy_frame",
+      "tier": 1
+     }
+    ],
+    "path": [],
+    "lifestyle": "",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "B",
+   "stage": 1,
+   "appearance": "Salt-greyed temples, tar-stained boots under a grey sect robe, and a bronze sounding-lead at his belt.",
+   "wants": "To keep sea-lanes open from Tinh Hán Thành and choke off smugglers running forged Họa Tinh talismans along the coast.",
+   "secret": "He has already impounded two crates of deer-glue counterfeit Dipper talismans traced back to Thính Vũ's coastal house and awaits Bộc Trầm Chu's word before reporting them to the seat.",
+   "birthplace": 40,
+   "master": "boc_tram_chu"
+  },
+  {
+   "key": "mac_phong_an",
+   "name": "Mạc Phong Ấn",
+   "name_han": "莫封印",
+   "gloss": "Seals the chest shut",
+   "sex": "F",
+   "born": 1035,
+   "alive": true,
+   "sect": "thien_xu",
+   "rank": "chap_su",
+   "role": "Senior Seal Keeper of Tàng Ước Các; guards the sealed treaty vaults under Sử Ngưng Mặc",
+   "realm": "ket_dan",
+   "home": 5,
+   "traits": {
+    "personality": [
+     "Cautious",
+     "Reclusive",
+     "Diligent"
+    ],
+    "calling": "Talisman maker",
+    "fate_given": [],
+    "gained": [],
+    "upbringing": "sect_raised",
+    "talent": [
+     {
+      "id": "keen_soul",
+      "tier": 1
+     }
+    ],
+    "path": [],
+    "lifestyle": "chronicler",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "B",
+   "stage": 0,
+   "appearance": "Pale from decades in the cool vault stacks, with vermilion wax stains along her left cuff and a ring of seven iron keys.",
+   "wants": "To re-ward every lower vault shelf so not a single scroll can be copied without leaving a spirit trace.",
+   "secret": "She found a broken wax crumb on the floor of the 803 dead-list alcove in 1196 and quietly doubled the seal-wards, suspecting Hoàng Phủ Tịch rather than Thích Minh Thư.",
+   "birthplace": 5,
+   "master": "su_ngung_mac"
+  },
+  {
+   "key": "tieu_khac_can",
+   "name": "Tiêu Khắc Cân",
+   "name_han": "蕭克斤",
+   "gloss": "True to the exact catty",
+   "sex": "M",
+   "born": 1110,
+   "alive": true,
+   "sect": "thien_xu",
+   "rank": "chap_su",
+   "role": "Junior assayer of Thiên Quyền Thị; checks pill and spirit-stone weights at the public stalls",
+   "realm": "truc_co",
+   "home": 52,
+   "traits": {
+    "personality": [
+     "Honest",
+     "Diligent",
+     "Cautious"
+    ],
+    "calling": "Merchant",
+    "fate_given": [],
+    "gained": [],
+    "upbringing": "merchant_child",
+    "talent": [],
+    "path": [],
+    "lifestyle": "",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "C",
+   "stage": 2,
+   "appearance": "Wiry with brass calipers clipped to his belt and quick, sceptical eyes.",
+   "birthplace": 52,
+   "master": "dang_quan_binh"
+  },
+  {
+   "key": "du_tinh_van",
+   "name": "Dư Tinh Văn",
+   "name_han": "余星文",
+   "gloss": "Star-carved script",
+   "sex": "F",
+   "born": 1128,
+   "alive": true,
+   "sect": "thien_xu",
+   "rank": "noi_mon",
+   "role": "Array plate carver of Thiên Cơ Hall; inscribes replacement Seven-Star plates",
+   "realm": "truc_co",
+   "home": 5,
+   "traits": {
+    "personality": [
+     "Patient",
+     "Diligent",
+     "Calm"
+    ],
+    "calling": "Formation master",
+    "fate_given": [],
+    "gained": [],
+    "upbringing": "servant_born",
+    "talent": [],
+    "path": [],
+    "lifestyle": "",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "C",
+   "stage": 1,
+   "appearance": "Small calloused hands stained grey with soapstone powder and a silver graver tucked behind her ear.",
+   "birthplace": 1480,
+   "master": "thien_thua_cu"
+  },
+  {
+   "key": "cao_thiet_nhai",
+   "name": "Cao Thiết Nhai",
+   "name_han": "高鐵崖",
+   "gloss": "Iron cliff",
+   "sex": "M",
+   "born": 1105,
+   "alive": true,
+   "sect": "thien_xu",
+   "rank": "chap_su",
+   "role": "Ore-convoy captain at Huyền Thiết Khoáng; escorts black-iron carts to Song Kiều",
+   "realm": "truc_co",
+   "home": 174,
+   "traits": {
+    "personality": [
+     "Brave",
+     "Stubborn",
+     "Loyal"
+    ],
+    "calling": "Duelist",
+    "fate_given": [],
+    "gained": [],
+    "upbringing": "village_born",
+    "talent": [],
+    "path": [],
+    "lifestyle": "",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "C",
+   "stage": 2,
+   "appearance": "Broad-chested with soot in his collar creases and a heavy iron-shod halberd leaning beside his cart.",
+   "birthplace": 174,
+   "master": "luc_tien_phong"
+  },
+  {
+   "key": "ta_minh_canh",
+   "name": "Tạ Minh Kính",
+   "name_han": "謝明鏡",
+   "gloss": "Clear bronze mirror",
+   "sex": "F",
+   "born": 1134,
+   "alive": true,
+   "sect": "thien_xu",
+   "rank": "noi_mon",
+   "role": "Junior bailiff of the Bridge Court at Thạch Kiều Thành; keeps order on the hearing steps",
+   "realm": "truc_co",
+   "home": 81,
+   "traits": {
+    "personality": [
+     "Just",
+     "Calm",
+     "Honest"
+    ],
+    "calling": "Steward",
+    "fate_given": [],
+    "gained": [],
+    "upbringing": "scholar_family",
+    "talent": [],
+    "path": [],
+    "lifestyle": "",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "C",
+   "stage": 1,
+   "appearance": "Crisp grey coat, hair bound tightly with black cord, carrying an ironwood court baton.",
+   "birthplace": 81,
+   "master": "kieu_truc_tam"
+  },
+  {
+   "key": "phong_thu_luy",
+   "name": "Phùng Thủ Lũy",
+   "name_han": "馮守壘",
+   "gloss": "Keeps the earthwork wall",
+   "sex": "M",
+   "born": 1120,
+   "alive": true,
+   "sect": "thien_xu",
+   "rank": "noi_mon",
+   "role": "Barrow watch deputy at Lang Yên Trại; patrols the edge of Chiết Kích Nguyên's miasma plain",
+   "realm": "truc_co",
+   "home": 582,
+   "traits": {
+    "personality": [
+     "Cautious",
+     "Patient",
+     "Loyal"
+    ],
+    "calling": "Formation master",
+    "fate_given": [],
+    "gained": [],
+    "upbringing": "village_born",
+    "talent": [],
+    "path": [],
+    "lifestyle": "",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "C",
+   "stage": 1,
+   "appearance": "Wears a damp herbal scarf around his neck against plain-miasma and carries two oil lanterns.",
+   "birthplace": 588,
+   "master": "quy_thu_luy"
+  },
+  {
+   "key": "ton_tinh_hai",
+   "name": "Tôn Tinh Hải",
+   "name_han": "孫星海",
+   "gloss": "Sea of stars",
+   "sex": "M",
+   "born": 1142,
+   "alive": true,
+   "sect": "thien_xu",
+   "rank": "noi_mon",
+   "role": "Patrol helmsman of Tinh Hán Thành harbour; pilots the fast customs cutters",
+   "realm": "truc_co",
+   "home": 40,
+   "traits": {
+    "personality": [
+     "Brave",
+     "Gregarious",
+     "Diligent"
+    ],
+    "calling": "Wanderer",
+    "fate_given": [],
+    "gained": [],
+    "upbringing": "merchant_child",
+    "talent": [],
+    "path": [],
+    "lifestyle": "",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "C",
+   "stage": 0,
+   "appearance": "Sun-darkened arms, braided hemp belt, smelling faintly of pine tar and salt spray.",
+   "birthplace": 40,
+   "master": "han_hai_binh"
+  },
+  {
+   "key": "ly_ngan_khu",
+   "name": "Lý Ngân Khu",
+   "name_han": "李銀樞",
+   "gloss": "Silver pivot",
+   "sex": "F",
+   "born": 1112,
+   "alive": true,
+   "sect": "thien_xu",
+   "rank": "chap_su",
+   "role": "Silver-mine inspector at Bạch Ngân Khoáng; assays ore veins and stamps ingot tallies",
+   "realm": "truc_co",
+   "home": 176,
+   "traits": {
+    "personality": [
+     "Diligent",
+     "Honest",
+     "Pragmatic"
+    ],
+    "calling": "Refiner",
+    "fate_given": [],
+    "gained": [],
+    "upbringing": "village_born",
+    "talent": [],
+    "path": [],
+    "lifestyle": "",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "C",
+   "stage": 2,
+   "appearance": "Silver-flecked apron over grey robes, carrying a small assay hammer in her sleeve.",
+   "birthplace": 176,
+   "master": "tan_dinh_hanh"
+  },
+  {
+   "key": "dinh_van_tru",
+   "name": "Đinh Vân Trụ",
+   "name_han": "丁雲柱",
+   "gloss": "Cloud-high boundary pillar",
+   "sex": "M",
+   "born": 1146,
+   "alive": true,
+   "sect": "thien_xu",
+   "rank": "noi_mon",
+   "role": "Stele patrolman of Giới Bi Phong; walks the border markers and logs seasonal drift",
+   "realm": "truc_co",
+   "home": 669,
+   "traits": {
+    "personality": [
+     "Patient",
+     "Cautious",
+     "Diligent"
+    ],
+    "calling": "Formation master",
+    "fate_given": [],
+    "gained": [],
+    "upbringing": "village_born",
+    "talent": [],
+    "path": [],
+    "lifestyle": "",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "C",
+   "stage": 0,
+   "appearance": "Tall and dusty with rolled measuring-cords slung over one shoulder.",
+   "birthplace": 567,
+   "master": "nghiem_thach_tru"
+  },
+  {
+   "key": "vuong_tri_tu",
+   "name": "Vương Tri Tứ",
+   "name_han": "王知肆",
+   "gloss": "Knows the four quarters",
+   "sex": "M",
+   "born": 1132,
+   "alive": true,
+   "sect": "thien_xu",
+   "rank": "noi_mon",
+   "role": "Road envoy of Khai Dương Hall; carries sealed dispatches to the seven witness-houses",
+   "realm": "truc_co",
+   "home": 5,
+   "traits": {
+    "personality": [
+     "Gregarious",
+     "Cautious",
+     "Honest"
+    ],
+    "calling": "Diplomat",
+    "fate_given": [],
+    "gained": [],
+    "upbringing": "scholar_family",
+    "talent": [],
+    "path": [],
+    "lifestyle": "",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "C",
+   "stage": 1,
+   "appearance": "Never carries an iron blade; wears a plain jade envoy tally and well-oiled riding boots.",
+   "birthplace": 81,
+   "master": "van_tu_khe"
+  },
+  {
+   "key": "khong_tuyet_nghi",
+   "name": "Khổng Tuyết Nghi",
+   "name_han": "孔雪儀",
+   "gloss": "Snow-clear bearing",
+   "sex": "F",
+   "born": 1136,
+   "alive": true,
+   "sect": "thien_xu",
+   "rank": "noi_mon",
+   "role": "Frost-vein scout on Tinh Tủy Mạch; watches the northern snow ridges for border crossings",
+   "realm": "truc_co",
+   "home": 205,
+   "traits": {
+    "personality": [
+     "Calm",
+     "Brave",
+     "Cautious"
+    ],
+    "calling": "Duelist",
+    "fate_given": [],
+    "gained": [],
+    "upbringing": "village_born",
+    "talent": [],
+    "path": [],
+    "lifestyle": "",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "C",
+   "stage": 1,
+   "appearance": "Wrapped in pale grey sheepskin with frost crusting her hood and a narrow steel sword strapped high.",
+   "birthplace": 1311,
+   "master": "trinh_quang_chieu"
+  },
+  {
+   "key": "do_thach_tieu",
+   "name": "Đỗ Thạch Tiêu",
+   "name_han": "杜石樵",
+   "gloss": "Stone-ridge woodcutter",
+   "sex": "M",
+   "born": 1168,
+   "alive": true,
+   "sect": "thien_xu",
+   "rank": "ngoai_mon",
+   "role": "Outer disciple from Mao Ngưu Thôn training every winter to pass the Level Beam",
+   "realm": "luyen_khi",
+   "home": 385,
+   "traits": {
+    "personality": [
+     "Stubborn",
+     "Diligent",
+     "Humble"
+    ],
+    "calling": "Steward",
+    "fate_given": [],
+    "gained": [],
+    "upbringing": "village_born",
+    "talent": [],
+    "path": [],
+    "lifestyle": "",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "C",
+   "stage": 2,
+   "appearance": "Thick-wristed plateau youth in patched grey wool, practising stance drills with twin stone weights.",
+   "birthplace": 588,
+   "master": "chu_binh_quan"
+  },
+  {
+   "key": "ho_thanh_mach",
+   "name": "Hồ Thanh Mạch",
+   "name_han": "胡青麥",
+   "gloss": "Green highland barley",
+   "sex": "F",
+   "born": 1176,
+   "alive": true,
+   "sect": "thien_xu",
+   "rank": "ngoai_mon",
+   "role": "Outer disciple from Thanh Khoa Thôn tending the outer-gate barley granaries",
+   "realm": "luyen_khi",
+   "home": 385,
+   "traits": {
+    "personality": [
+     "Patient",
+     "Generous",
+     "Diligent"
+    ],
+    "calling": "Herbalist",
+    "fate_given": [],
+    "gained": [],
+    "upbringing": "village_born",
+    "talent": [],
+    "path": [],
+    "lifestyle": "",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "C",
+   "stage": 1,
+   "appearance": "Sun-freckled with barley chaff caught in her braids and a wooden scoop tucked in her sash.",
+   "birthplace": 567,
+   "master": "chu_binh_quan"
+  },
+  {
+   "key": "luong_thiet_sinh",
+   "name": "Lương Thiết Sinh",
+   "name_han": "梁鐵生",
+   "gloss": "Born among iron",
+   "sex": "M",
+   "born": 1170,
+   "alive": true,
+   "sect": "thien_xu",
+   "rank": "noi_mon",
+   "role": "Young inner disciple from Huyền Thiết mines newly admitted past the Level Beam",
+   "realm": "luyen_khi",
+   "home": 5,
+   "traits": {
+    "personality": [
+     "Brave",
+     "Diligent",
+     "Honest"
+    ],
+    "calling": "Duelist",
+    "fate_given": [],
+    "gained": [],
+    "upbringing": "village_born",
+    "talent": [],
+    "path": [],
+    "lifestyle": "",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "C",
+   "stage": 2,
+   "appearance": "Lean miner's build, proud of his freshly tied seven-knot black inner-gate cord.",
+   "birthplace": 174,
+   "master": "luc_tien_phong"
+  },
+  {
+   "key": "trinh_to_hoa",
+   "name": "Trình Tố Hòa",
+   "name_han": "程素和",
+   "gloss": "Plain harmony",
+   "sex": "F",
+   "born": 1179,
+   "alive": true,
+   "sect": "thien_xu",
+   "rank": "ngoai_mon",
+   "role": "Outer disciple from Tô Du Thôn who weighs winter yak-butter tea rations at the outer gate",
+   "realm": "luyen_khi",
+   "home": 385,
+   "traits": {
+    "personality": [
+     "Calm",
+     "Humble",
+     "Patient"
+    ],
+    "calling": "Steward",
+    "fate_given": [],
+    "gained": [],
+    "upbringing": "village_born",
+    "talent": [],
+    "path": [],
+    "lifestyle": "",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "C",
+   "stage": 1,
+   "appearance": "Quiet-spoken with warm hands smelling of butter tea and pressed brick-tea dust.",
+   "birthplace": 592,
+   "master": "chu_binh_quan"
+  },
+  {
+   "key": "chau_kim_tuyen",
+   "name": "Châu Kim Tuyền",
+   "name_han": "周金泉",
+   "gloss": "Gold-vein spring",
+   "sex": "M",
+   "born": 1183,
+   "alive": true,
+   "sect": "thien_xu",
+   "rank": "ngoai_mon",
+   "role": "Outer disciple at Song Kiều apprenticed to the public ore-weighing clerks",
+   "realm": "luyen_khi",
+   "home": 82,
+   "traits": {
+    "personality": [
+     "Diligent",
+     "Gregarious",
+     "Honest"
+    ],
+    "calling": "Merchant",
+    "fate_given": [],
+    "gained": [],
+    "upbringing": "merchant_child",
+    "talent": [],
+    "path": [],
+    "lifestyle": "",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "C",
+   "stage": 0,
+   "appearance": "Quick-fingered youth with an abacus hanging from his belt and ink smudges on his thumb.",
+   "birthplace": 82,
+   "master": "tan_dinh_hanh"
+  },
+  {
+   "key": "to_han_tuyet",
+   "name": "Tô Hàn Tuyết",
+   "name_han": "蘇寒雪",
+   "gloss": "Cold mountain snow",
+   "sex": "F",
+   "born": 1175,
+   "alive": true,
+   "sect": "thien_xu",
+   "rank": "noi_mon",
+   "role": "Young inner disciple from Tuyết Ngọc Khoáng studying Metal-Earth array runes at the seat",
+   "realm": "luyen_khi",
+   "home": 5,
+   "traits": {
+    "personality": [
+     "Calm",
+     "Diligent",
+     "Cautious"
+    ],
+    "calling": "Formation master",
+    "fate_given": [],
+    "gained": [],
+    "upbringing": "village_born",
+    "talent": [],
+    "path": [],
+    "lifestyle": "",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "C",
+   "stage": 1,
+   "appearance": "Pale cheeks, bright attentive eyes, carrying a slate board chalked with star-array diagrams.",
+   "birthplace": 1311,
+   "master": "chu_tinh_khu"
+  },
+  {
+   "key": "bui_thach_kieu",
+   "name": "Bùi Thạch Kiều",
+   "name_han": "裴石橋",
+   "gloss": "Stone bridge",
+   "sex": "M",
+   "born": 1184,
+   "alive": true,
+   "sect": "thien_xu",
+   "rank": "ngoai_mon",
+   "role": "Outer disciple from Thạch Kiều Thành sweeping the Bridge Court steps and running dockets",
+   "realm": "luyen_khi",
+   "home": 81,
+   "traits": {
+    "personality": [
+     "Honest",
+     "Humble",
+     "Diligent"
+    ],
+    "calling": "Steward",
+    "fate_given": [],
+    "gained": [],
+    "upbringing": "street_orphan",
+    "talent": [],
+    "path": [],
+    "lifestyle": "",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "C",
+   "stage": 0,
+   "appearance": "Scruffy-haired lad who has memorized half the Compact by listening from the court steps.",
+   "birthplace": 81,
+   "master": "kieu_truc_tam"
+  },
+  {
+   "key": "giang_hai_nhi",
+   "name": "Giang Hải Nhi",
+   "name_han": "江海兒",
+   "gloss": "Child of the river and sea",
+   "sex": "F",
+   "born": 1178,
+   "alive": true,
+   "sect": "thien_xu",
+   "rank": "ngoai_mon",
+   "role": "Outer disciple at Tinh Hán Thành running harbour dispatch skiffs for the sea patrol",
+   "realm": "luyen_khi",
+   "home": 40,
+   "traits": {
+    "personality": [
+     "Brave",
+     "Gregarious",
+     "Impatient"
+    ],
+    "calling": "Wanderer",
+    "fate_given": [],
+    "gained": [],
+    "upbringing": "village_born",
+    "talent": [],
+    "path": [],
+    "lifestyle": "",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "C",
+   "stage": 1,
+   "appearance": "Barefoot on wet planks, grey sleeves knotted at the elbows, grinning into the harbour wind.",
+   "birthplace": 40,
+   "master": "han_hai_binh"
   }
  ],
  "events": [
@@ -74909,6 +76382,22 @@
    "region": 14
   },
   {
+   "id": "N-thien_xu-11",
+   "tier": "landmark",
+   "year": 652,
+   "kind": "omen",
+   "people": [
+    "tu_nhat_minh"
+   ],
+   "sects": [
+    "thien_xu"
+   ],
+   "place": 182,
+   "region": 6,
+   "text_vi": "Giữa kỳ nhật thực chính ngọ trên Trích Tinh Phong, Từ Nhật Minh mười hai tuổi đồng thời hiển lộ song linh căn Quang và Ám; người canh đỉnh dẫn thẳng cậu về Bắc Thần Điện, nơi bóng nhật quỹ tự tách thành hai nửa đồng sáng và mực đen.",
+   "text_en": "During a midday eclipse over Trích Tinh Phong, twelve-year-old Từ Nhật Minh manifests twin Light and Darkness spirit roots at once; the ridge watchmen escort him straight to Bắc Thần Điện, where the sundial shadow splits cleanly into bronze light and ink dark."
+  },
+  {
    "id": "V079",
    "tier": "annal",
    "year": 655,
@@ -76040,6 +77529,23 @@
    "text_en": "The last abbot of Thanh Đăng Tự dies with no disciple, and the lamp the monks kept for travellers goes out.",
    "place": 649,
    "region": 15
+  },
+  {
+   "id": "N-thien_xu-12",
+   "tier": "annal",
+   "year": 761,
+   "kind": "rite",
+   "people": [
+    "quan_hoai_son",
+    "chung_hoai_cuc"
+   ],
+   "sects": [
+    "thien_xu"
+   ],
+   "place": 632,
+   "region": 14,
+   "text_vi": "Một năm sau khi tổ sư Chung Hoài Cực quy tịch, Quản Hoài Sơn lập thệ thủ mộ trên Thái Nhất Phong và chôn hàng đá trấn mạch sâu dưới sườn núi để linh mạch sơn môn không bao giờ lệch hướng.",
+   "text_en": "One year after founder Chung Hoài Cực passes away, Quản Hoài Sơn takes up permanent vigil at the founder's tomb on Thái Nhất Phong, sinking deep-vein seal stones beneath the slope so the seat's mountain pulse will never drift."
   },
   {
    "id": "C151",
@@ -77302,6 +78808,22 @@
    "region": 20
   },
   {
+   "id": "N-thien_xu-13",
+   "tier": "landmark",
+   "year": 848,
+   "kind": "technique_made",
+   "people": [
+    "tu_nhat_minh"
+   ],
+   "sects": [
+    "thien_xu"
+   ],
+   "place": 5,
+   "region": 14,
+   "text_vi": "Sau bốn mươi năm độc tọa quán nhật thực trong Bắc Thần Điện, Từ Nhật Minh viết trọn Nhật Nguyệt Thực Kinh và rèn thành Nhật Thực Huyền Quang Kính, khóa chặt hai cực Quang và Ám vào một bánh xe quân bình.",
+   "text_en": "After forty solitary years watching eclipses from Bắc Thần Điện, Từ Nhật Minh completes the Sun-and-Moon Eclipse Canon and casts the Eclipse Profound-Light Mirror, locking Light and Darkness into a single balanced wheel."
+  },
+  {
    "id": "A107",
    "tier": "annal",
    "year": 850,
@@ -77753,6 +79275,22 @@
    "text_en": "The last master of Lãnh Hương Viện dies in seclusion with no heir named; Tùng Đào takes in the incense makers, and their herbs grow on alone.",
    "place": 961,
    "region": 1
+  },
+  {
+   "id": "N-thien_xu-14",
+   "tier": "annal",
+   "year": 892,
+   "kind": "doctrine",
+   "people": [
+    "to_duong_chi"
+   ],
+   "sects": [
+    "thien_xu"
+   ],
+   "place": 1481,
+   "region": 14,
+   "text_vi": "Bên bảy cột đá khắc Đẩu Bính Kinh trên Xu Trụ Phong, Tô Dưỡng Chi khắc thêm bảy bài kiếm chú ở chân cột, định lệ không trưởng lão nào được xưng thông hiểu nội môn nếu chưa giữ vững kiếm thế trọn bảy hành.",
+   "text_en": "Beside the seven stone columns carved with the Dipper Handle Canon on Xu Trụ Phong, Tô Dưỡng Chi chisels seven sword-commentaries into their plinths, decreeing that no elder may claim inner-gate mastery without holding stance through all seven lines."
   },
   {
    "id": "V114",
@@ -78698,6 +80236,24 @@
    "region": 14
   },
   {
+   "id": "N-thien_xu-15",
+   "tier": "annal",
+   "year": 956,
+   "kind": "judgement",
+   "people": [
+    "tham_trung_binh"
+   ],
+   "sects": [
+    "thien_xu",
+    "lac_ha",
+    "thuy_vi"
+   ],
+   "place": 81,
+   "region": 14,
+   "text_vi": "Tại Cầu Đá Công Đường ở Thạch Kiều Thành, Thẩm Trọng Bình công khai phân xử vụ tranh chấp đập nước kéo dài ba năm giữa Lạc Hà Tông và Thúy Vi Tông, cân đo lưu lượng ngay trên bậc đá cho đến khi sứ giả hai bên cùng ký ước mà không tuốt kiếm.",
+   "text_en": "At the Bridge Court of Thạch Kiều Thành, Thẩm Trọng Bình adjudicates a three-year border-weir dispute between Lạc Hà Tông and Thúy Vi Tông in open session, weighing water rights on the stone steps until both envoys sign without drawing a blade."
+  },
+  {
    "id": "N-coc_vu-02",
    "tier": "landmark",
    "year": 958,
@@ -79519,6 +81075,23 @@
    "region": 1
   },
   {
+   "id": "N-thien_xu-16",
+   "tier": "landmark",
+   "year": 1018,
+   "kind": "breakthrough",
+   "people": [
+    "tu_nhat_minh",
+    "do_tinh_ha"
+   ],
+   "sects": [
+    "thien_xu"
+   ],
+   "place": 5,
+   "region": 14,
+   "text_vi": "Dưới kỳ nhật thực mùa đông phủ bóng Bắc Thần Điện, Từ Nhật Minh lặng lẽ bước tới Nguyên Anh đỉnh phong rồi bế quan nhận danh Thái Thượng Giám Đạo; khắp bảy đại tông truyền tai nhau rằng chỉ cần thêm một kỳ nhật thực toàn phần nữa, ông có thể chạm ngưỡng Hóa Thần — trở thành lực răn đe thầm lặng đứng sau Bắc Thần Ước.",
+   "text_en": "Beneath a winter solar eclipse over Bắc Thần Điện, Từ Nhật Minh quietly ascends to Peak Nascent Soul and enters seclusion as Secluded Grand Arbiter; word spreads through all seven great sects that one more total eclipse could carry him across the threshold of Deity Transformation, making him the silent deterrent behind the North Star Compact."
+  },
+  {
    "id": "N-van_khoi-04",
    "tier": "annal",
    "year": 1019,
@@ -80247,6 +81820,22 @@
    "region": 17
   },
   {
+   "id": "N-thien_xu-17",
+   "tier": "annal",
+   "year": 1064,
+   "kind": "custom",
+   "people": [
+    "nguy_thiet_luat"
+   ],
+   "sects": [
+    "thien_xu"
+   ],
+   "place": 385,
+   "region": 14,
+   "text_vi": "Nhậm chức Chấp Pháp Trưởng Lão tại Thạch Quyền Phong, Ngụy Thiết Luật đúc thước đồng chuẩn cho Hoành Đòn và gạt thẳng ba tử đệ thế gia ngay ngày đông chí, lập tiền lệ không bạc nén hay huyết thống nào được làm nghiêng cửa ngoại môn.",
+   "text_en": "Appointed Senior Discipline Elder of Thạch Quyền Phong, Ngụy Thiết Luật casts a single bronze statute-rule for the Level Beam and rejects three noble kinsmen at the winter solstice, proving that neither silver nor lineage tips the outer gate."
+  },
+  {
    "id": "A140",
    "tier": "annal",
    "year": 1065,
@@ -80909,6 +82498,23 @@
    "sects": [],
    "text_vi": "Ôn Giá Hồng lao vào lũ để giữ trụ cầu phía đông của cầu phía bắc; trụ cầu đứng vững còn ông chết đuối.",
    "text_en": "Ôn Giá Hồng goes into the flood to hold the north bridge's eastern pillar; the pillar stands and he drowns."
+  },
+  {
+   "id": "N-thien_xu-18",
+   "tier": "annal",
+   "year": 1112,
+   "kind": "intervention",
+   "people": [
+    "bien_chan_loi"
+   ],
+   "sects": [
+    "thien_xu",
+    "thinh_vu"
+   ],
+   "place": 173,
+   "region": 15,
+   "text_vi": "Mang Lôi Phù trừng giới của Dao Quang Đường từ sơn môn xuống, Biện Chấn Lôi đánh một tiếng sét cảnh cáo cắt ngang cửa ải gần Thiên Ngoại Khoáng, buộc đội tập kích biên giới phải thu binh rút lui mà không đổ một giọt máu.",
+   "text_en": "Bearing a Dao Quang thunder-seal writ from the seat, Biện Chấn Lôi drops a single warning clap of lightning across the pass near Thiên Ngoại Khoáng, halting a border raid and turning the raiders back without shedding a drop of blood."
   },
   {
    "id": "N-binh_thuy-03",
@@ -82068,6 +83674,23 @@
    "secret": true
   },
   {
+   "id": "N-thien_xu-19",
+   "tier": "annal",
+   "year": 1160,
+   "kind": "array_laid",
+   "people": [
+    "khuat_dinh_cuong",
+    "nghiem_thach_tru"
+   ],
+   "sects": [
+    "thien_xu"
+   ],
+   "place": 669,
+   "region": 15,
+   "text_vi": "Sau Chiến tranh Đan Sơn Mạch, Khuất Định Cương từ Giới Bi Phong dẫn Thiên Cơ Đường cùng Nghiêm Thạch Trụ đi khắp biên giới, trùng khắc và hiệu chuẩn lại toàn bộ 129 tấm Giới Bi của Bắc Thần Ước bị dư chấn chiến hỏa làm lệch mạch.",
+   "text_en": "After the Cinnabar Vein War, Khuất Định Cương leads Thiên Cơ Hall out of Giới Bi Phong alongside Nghiêm Thạch Trụ to re-carve and re-attune all 129 North Star Compact boundary steles shaken out of true by the war."
+  },
+  {
    "id": "V053",
    "tier": "annal",
    "year": 1161,
@@ -82703,6 +84326,24 @@
    "text_en": "Nhiếp Thừa Phong of Tùng Đào cuts every rope bridge on the Ngư Ca border and is killed on the last; Lạc Hà sends his flying blade back without him."
   },
   {
+   "id": "N-thien_xu-20",
+   "tier": "annal",
+   "year": 1174,
+   "kind": "trade",
+   "people": [
+    "la_trung_tin",
+    "tan_dinh_hanh"
+   ],
+   "sects": [
+    "thien_xu",
+    "chan_kim"
+   ],
+   "place": 52,
+   "region": 14,
+   "text_vi": "Trưởng lão Ngọc Hành Đường là La Trọng Tín cùng phó đường chủ Tần Định Hành tổng kiểm định cân công khai tại Thiên Quyền Thị và Song Kiều, đúc bộ quả cân mẫu khắc dấu Bắc Đẩu để chặn thói bào nhẹ cân quặng từ Chân Kim Các.",
+   "text_en": "Senior Treasury Elder La Trọng Tín and Deputy Master Tần Định Hành audit the public scales of Thiên Quyền Thị and Song Kiều, casting Dipper-stamped master weights to expose shaved assay bars from Chân Kim Các."
+  },
+  {
    "id": "C193",
    "tier": "landmark",
    "year": 1175,
@@ -83149,6 +84790,25 @@
    "text_en": "Doãn Ngọc Hành asks the Chief Judge for the Weight and judges Băng Tâm's petition himself, the first head to do so since 510; he returns the Weight the next morning."
   },
   {
+   "id": "N-thien_xu-21",
+   "tier": "annal",
+   "year": 1188,
+   "kind": "secret",
+   "people": [
+    "tu_nhat_minh",
+    "doan_ngoc_hanh"
+   ],
+   "sects": [
+    "thien_xu",
+    "thinh_vu"
+   ],
+   "place": 5,
+   "region": 14,
+   "secret": true,
+   "text_vi": "Đêm Doãn Ngọc Hành mượn Thiên Quyền Thạch để bác đơn kiện của Băng Tâm Các, Từ Nhật Minh xuất quan lần duy nhất trong hai trăm năm và đứng lặng sau bình phong Bắc Thần Điện — mặt Nhật Thực Huyền Quang Kính trong tay ông đã soi thấy tiền quân phương bắc của Thính Vũ Lâu chỉ chờ Thiên Xu nhượng bộ một tấc ở Tinh Tủy Mạch là lập tức xuất kích.",
+   "text_en": "On the night Doãn Ngọc Hành borrows the Weight to refuse Băng Tâm's petition, Từ Nhật Minh leaves seclusion for the only time in two centuries and stands silently behind the screen of Bắc Thần Điện — his Eclipse Mirror already showing Thính Vũ's northern vanguard poised to march the instant the Pivot yields an inch of Tinh Tủy Mạch."
+  },
+  {
    "id": "A096",
    "tier": "annal",
    "year": 1189,
@@ -83191,6 +84851,25 @@
    "text_en": "With its claim to the vein rejected and Thiên Xu's guard doubled, Băng Tâm withdraws the watchers of Khuy Tinh Bảo and bars the doors, so as not to look like war.",
    "place": 1387,
    "region": 7
+  },
+  {
+   "id": "N-thien_xu-22",
+   "tier": "annal",
+   "year": 1189,
+   "kind": "edict",
+   "people": [
+    "duong_minh_chinh",
+    "hinh_thu_tinh",
+    "trinh_quang_chieu"
+   ],
+   "sects": [
+    "thien_xu",
+    "bang_tam"
+   ],
+   "place": 205,
+   "region": 6,
+   "text_vi": "Trưởng lão Dương Minh Chính trực tiếp tiếp quản phòng tuyến Tinh Tủy Mạch, cùng Hình Thủ Tinh và Trịnh Quang Chiếu tăng gấp đôi ca trực Quang trận trên đỉnh tuyết để giữ trọn linh mạch mà không khơi mào đổ máu với Băng Tâm Các.",
+   "text_en": "Vein Guardian Elder Dương Minh Chính assumes direct command over Tinh Tủy Mạch, doubling the Light-array watch alongside Hình Thủ Tinh and Trịnh Quang Chiếu so the Star Marrow Vein holds firm without provoking open bloodshed with Băng Tâm Các."
   },
   {
    "id": "A064",
@@ -83473,6 +85152,25 @@
    "text_vi": "Một trận bão cát từ Phong Sa Nhãn vùi một đoàn buôn muối trên con đường sa mạc. Một người bảo vệ đi ra khỏi đó, mang theo thanh đao của người kia.",
    "text_en": "A sandstorm out of Phong Sa Nhãn buries a salt caravan on the desert road. One guard walks out of it, carrying the other's sabre.",
    "place": 1417
+  },
+  {
+   "id": "N-thien_xu-23",
+   "tier": "annal",
+   "year": 1194,
+   "kind": "omen",
+   "people": [
+    "chu_tinh_khu",
+    "tham_bac_than",
+    "tu_nhat_minh"
+   ],
+   "sects": [
+    "thien_xu",
+    "cung_tinh"
+   ],
+   "place": 5,
+   "region": 14,
+   "text_vi": "Đối chiếu tinh đồ trong mật khố Bắc Thần Điện với Tuyền Cơ Nghi của Củng Tinh Quán cùng Thẩm Bắc Thần, Chu Tinh Khu ghi nhận dị tượng một ngôi sao bị thực mọc ngay trên đỉnh Thiên Xu — vừa báo hiệu Bắc Thần Ước sắp gặp biến lớn, vừa ứng điềm kỳ thiên kiếp Hóa Thần của Từ Nhật Minh đang đến gần.",
+   "text_en": "Comparing star-charts from the Bắc Thần vault against Củng Tinh Quán's armillary readings with Thẩm Bắc Thần, Chu Tinh Khu logs an eclipsed pole-star rising directly over the Pivot — foretelling both mounting strain on the Compact and Từ Nhật Minh's approaching Deity Transformation tribulation."
   },
   {
    "id": "A048",
@@ -83824,6 +85522,24 @@
    "text_en": "The earthquake that raises the isle at Hà Châu splits Sơn Khẩu Trại from end to end, and the Tower does not send its guard back.",
    "place": 869,
    "region": 19
+  },
+  {
+   "id": "N-thien_xu-24",
+   "tier": "annal",
+   "year": 1199,
+   "kind": "tale",
+   "people": [
+    "nguy_thiet_luat",
+    "chu_binh_quan"
+   ],
+   "sects": [
+    "thien_xu"
+   ],
+   "place": 385,
+   "region": 14,
+   "secret": true,
+   "text_vi": "Một tuần sau kỳ khảo hạch Hoành Đòn đông chí trên Thạch Quyền Phong, Ngụy Thiết Luật phát hiện vết giũa mảnh trên một quả cân thử; ông khóa quả cân ấy vào hòm đồng mà không gọi tên Chử Bình Quân, lặng lẽ chờ người giữ cổng tự mở lời trước.",
+   "text_en": "A week after the winter solstice Level Beam trial on Thạch Quyền Phong, Ngụy Thiết Luật spots a faint file-mark on a test weight; he locks it inside his bronze chest without naming Chử Bình Quân, waiting in silence for the gate master to speak first."
   },
   {
    "id": "N-truc_thuc-05",
@@ -93179,10 +94895,10 @@
   }
  ],
  "living_cast_by_realm": {
-  "luyen_khi": 914,
-  "truc_co": 632,
-  "ket_dan": 173,
-  "nguyen_anh": 27,
+  "luyen_khi": 922,
+  "truc_co": 642,
+  "ket_dan": 181,
+  "nguyen_anh": 37,
   "hoa_than": 2
  },
  "cast_builds": {
@@ -157229,6 +158945,1776 @@
     "start": "moc"
    },
    "note": "Placed child."
+  },
+  "tu_nhat_minh": {
+   "root": {
+    "elements": {
+     "hoa": 100,
+     "tho": 100,
+     "thuy": 100
+    },
+    "variants": {
+     "quang": 100,
+     "am": 100
+    }
+   },
+   "archetype": "phap_tu",
+   "stage": 3,
+   "bt_fate_chance": 0.4,
+   "main": {
+    "tech": "nhat_thuc_huyen_quang_kinh",
+    "layer": 15
+   },
+   "aux": [
+    {
+     "tech": "am_anh_bi_thuat",
+     "layer": 9
+    }
+   ],
+   "gear": [
+    {
+     "named": "nhat_thuc_thien_quang_kiem"
+    },
+    {
+     "named": "nhat_nguyet_thuc_kinh"
+    },
+    {
+     "named": "body-vajra-hide-armour"
+    }
+   ],
+   "skills": {
+    "tran_phap": 9,
+    "phu_luc": 8
+   },
+   "thien_phu": {
+    "ngo_tinh": 94,
+    "can_cot": 88,
+    "than_hon": 92,
+    "khi_van": 86,
+    "dao_tam": 92,
+    "mi_luc": 78
+   },
+   "tree": {
+    "start": "quang",
+    "targets": [
+     819,
+     824,
+     827,
+     8994,
+     9007,
+     3726,
+     9002,
+     9005,
+     9006,
+     9000
+    ]
+   },
+   "note": "Peak Nascent Soul Eclipse Grand Arbiter: blinds foes under an umbral veil then shatters them with blazing corona crits, carrying a 40% per-seed fate to ascend to Deity Transformation.",
+   "canonical_dao": "nhat_thuc",
+   "dao_facet": "Ám Nhật (Darkening Sun) / Nhật Quán (Corona Halo)",
+   "ways_unlocked": [
+    "nhat_thuc"
+   ],
+   "roll_dao_way": false
+  },
+  "quan_hoai_son": {
+   "root": {
+    "elements": {
+     "tho": 90,
+     "kim": 78
+    },
+    "variants": {}
+   },
+   "archetype": "tran_su",
+   "stage": 2,
+   "main": {
+    "tech": "heavenly-pivot-true-canon",
+    "layer": 14
+   },
+   "aux": [
+    {
+     "tech": "deep-vein-scripture",
+     "layer": 14
+    },
+    {
+     "tech": "boundary-stele-array-canon",
+     "layer": 12
+    }
+   ],
+   "gear": [
+    {
+     "named": "earth-unmoving-gate-shield"
+    },
+    {
+     "named": "earth-boulder-ring-mail"
+    },
+    {
+     "named": "earth-mountain-mooring-anchor"
+    }
+   ],
+   "skills": {
+    "tran_phap": 9
+   },
+   "thien_phu": {
+    "ngo_tinh": 84,
+    "can_cot": 86,
+    "than_hon": 82,
+    "khi_van": 64,
+    "dao_tam": 90,
+    "mi_luc": 58
+   },
+   "tree": {
+    "start": "tho",
+    "targets": [
+     3461,
+     4141,
+     723,
+     8999,
+     3838,
+     3839,
+     9009,
+     9010
+    ]
+   },
+   "note": "Tomb-peak Grand Elder: an immovable Earth-vein bastion who anchors the Pivot's mountain arrays.",
+   "canonical_dao": "tho",
+   "dao_facet": "Bất Động Sơn (Unmoving Mountain) / Địa Mạch (Deep Veins)",
+   "ways_unlocked": [
+    "tho"
+   ],
+   "roll_dao_way": false
+  },
+  "to_duong_chi": {
+   "root": {
+    "elements": {
+     "kim": 88,
+     "tho": 76
+    },
+    "variants": {}
+   },
+   "archetype": "kiem_tu",
+   "stage": 2,
+   "main": {
+    "tech": "heavenly-pivot-true-canon",
+    "layer": 13
+   },
+   "aux": [
+    {
+     "tech": "drawn-out-edge-canon",
+     "layer": 12
+    },
+    {
+     "tech": "hundred-blades-canon",
+     "layer": 9
+    }
+   ],
+   "gear": [
+    {
+     "named": "metal-hundred-edge-flying-sword"
+    },
+    {
+     "named": "metal-ironwall-plate"
+    },
+    {
+     "named": "metal-ring-of-returning-edge"
+    }
+   ],
+   "skills": {
+    "tran_phap": 7
+   },
+   "thien_phu": {
+    "ngo_tinh": 88,
+    "can_cot": 72,
+    "than_hon": 86,
+    "khi_van": 68,
+    "dao_tam": 88,
+    "mi_luc": 70
+   },
+   "tree": {
+    "start": "kim",
+    "targets": [
+     723,
+     4141,
+     3461,
+     9000,
+     4677,
+     4678,
+     9012
+    ]
+   },
+   "note": "Grand Elder of the carved columns: razor-pure Metal swordcraft built on patience and unyielding precision.",
+   "canonical_dao": "kiem",
+   "dao_facet": "Kiếm Tâm (Sword Heart) / Chính Trực (Straight Edge)",
+   "ways_unlocked": [
+    "kiem"
+   ],
+   "roll_dao_way": false
+  },
+  "tham_trung_binh": {
+   "root": {
+    "elements": {
+     "tho": 84,
+     "kim": 82
+    },
+    "variants": {}
+   },
+   "archetype": "phap_tu",
+   "stage": 1,
+   "main": {
+    "tech": "heavenly-pivot-true-canon",
+    "layer": 12
+   },
+   "aux": [
+    {
+     "tech": "nine-seal-ledger",
+     "layer": 13
+    },
+    {
+     "tech": "deep-vein-scripture",
+     "layer": 11
+    }
+   ],
+   "gear": [
+    {
+     "named": "soul-song-seal-ledger-seal"
+    },
+    {
+     "named": "general-long-road-robe"
+    },
+    {
+     "named": "soul-song-seal-echoing-ring"
+    }
+   ],
+   "skills": {
+    "phu_luc": 7
+   },
+   "thien_phu": {
+    "ngo_tinh": 84,
+    "can_cot": 70,
+    "than_hon": 84,
+    "khi_van": 62,
+    "dao_tam": 86,
+    "mi_luc": 66
+   },
+   "tree": {
+    "start": "tho",
+    "targets": [
+     3461,
+     4141,
+     723,
+     8999,
+     3839,
+     3726
+    ]
+   },
+   "note": "Senior Bridge Court judge: weighs every strike and counter-seals aggression with Nine Seal Ledger.",
+   "canonical_dao": "can_bang",
+   "dao_facet": "Thiên Bình (Heavenly Scales) / Quân Hành (Equilibrium)",
+   "ways_unlocked": [
+    "can_bang"
+   ],
+   "roll_dao_way": false
+  },
+  "khuat_dinh_cuong": {
+   "root": {
+    "elements": {
+     "tho": 86,
+     "kim": 74
+    },
+    "variants": {}
+   },
+   "archetype": "tran_su",
+   "stage": 2,
+   "main": {
+    "tech": "heavenly-pivot-true-canon",
+    "layer": 13
+   },
+   "aux": [
+    {
+     "tech": "boundary-stele-array-canon",
+     "layer": 12
+    },
+    {
+     "tech": "star-lake-mirror",
+     "layer": 12
+    }
+   ],
+   "gear": [
+    {
+     "named": "general-five-phase-flag"
+    },
+    {
+     "named": "metal-tortoise-scale-armour"
+    },
+    {
+     "named": "metal-earthbind-anchor"
+    }
+   ],
+   "skills": {
+    "tran_phap": 8
+   },
+   "thien_phu": {
+    "ngo_tinh": 86,
+    "can_cot": 74,
+    "than_hon": 82,
+    "khi_van": 60,
+    "dao_tam": 84,
+    "mi_luc": 54
+   },
+   "tree": {
+    "start": "tho",
+    "targets": [
+     3461,
+     4141,
+     723,
+     8999,
+     3839,
+     3214,
+     3236
+    ]
+   },
+   "note": "Chief boundary-stele master: locks down battlefields with overlapping Earth-Metal array plates.",
+   "canonical_dao": "tran_array",
+   "dao_facet": "Biên Trận (Boundary Arrays) / Định Giới (Fixed Borders)",
+   "ways_unlocked": [
+    "tran_array"
+   ],
+   "roll_dao_way": false
+  },
+  "bien_chan_loi": {
+   "root": {
+    "elements": {
+     "kim": 84,
+     "hoa": 78,
+     "tho": 46
+    },
+    "variants": {
+     "loi": 81
+    }
+   },
+   "archetype": "phap_tu",
+   "stage": 1,
+   "main": {
+    "tech": "heavenly-pivot-true-canon",
+    "layer": 12
+   },
+   "aux": [
+    {
+     "tech": "lightning-rod-sword",
+     "layer": 9
+    },
+    {
+     "tech": "nine-seal-ledger",
+     "layer": 12
+    }
+   ],
+   "gear": [
+    {
+     "named": "thunder-tribulation-rod"
+    },
+    {
+     "named": "thunder-stormcloud-armour"
+    },
+    {
+     "named": "thunder-peal-heart-pendant"
+    }
+   ],
+   "skills": {
+    "phu_luc": 6
+   },
+   "thien_phu": {
+    "ngo_tinh": 78,
+    "can_cot": 82,
+    "than_hon": 78,
+    "khi_van": 66,
+    "dao_tam": 80,
+    "mi_luc": 60
+   },
+   "tree": {
+    "start": "loi",
+    "targets": [
+     846,
+     844,
+     843,
+     8996,
+     7949,
+     7929,
+     8105
+    ]
+   },
+   "note": "Compact thunder-enforcer: anchors Pivot Metal seals with sudden Nine-Heavens lightning strikes.",
+   "canonical_dao": "loi",
+   "dao_facet": "Thiên Phạt (Heavenly Punishment) / Lôi Uy (Thunder Authority)",
+   "ways_unlocked": [
+    "loi"
+   ],
+   "roll_dao_way": false
+  },
+  "duong_minh_chinh": {
+   "root": {
+    "elements": {
+     "kim": 84,
+     "tho": 64,
+     "hoa": 82
+    },
+    "variants": {
+     "quang": 66
+    }
+   },
+   "archetype": "kiem_tu",
+   "stage": 1,
+   "main": {
+    "tech": "heavenly-pivot-true-canon",
+    "layer": 12
+   },
+   "aux": [
+    {
+     "tech": "afterimage-sword-canon",
+     "layer": 12
+    },
+    {
+     "tech": "boundary-stele-array-canon",
+     "layer": 10
+    }
+   ],
+   "gear": [
+    {
+     "named": "blade-sword-nest-flag"
+    },
+    {
+     "named": "blade-tortoise-edge-armour"
+    },
+    {
+     "base": "kinh",
+     "grade": 4,
+     "element": "kim"
+    }
+   ],
+   "skills": {
+    "tran_phap": 6
+   },
+   "thien_phu": {
+    "ngo_tinh": 80,
+    "can_cot": 76,
+    "than_hon": 82,
+    "khi_van": 68,
+    "dao_tam": 84,
+    "mi_luc": 72
+   },
+   "tree": {
+    "start": "quang",
+    "targets": [
+     817,
+     819,
+     827,
+     8994,
+     8995,
+     9000
+    ]
+   },
+   "note": "Northern Star-Marrow vein commander: blends Pivot Metal sword-arrays with clear Light-root sight.",
+   "canonical_dao": "quang",
+   "dao_facet": "Quang Minh (Radiance) / Chiếu Giám (Clear Scrutiny)",
+   "ways_unlocked": [
+    "quang"
+   ],
+   "roll_dao_way": false
+  },
+  "nguy_thiet_luat": {
+   "root": {
+    "elements": {
+     "kim": 86,
+     "tho": 72
+    },
+    "variants": {}
+   },
+   "archetype": "the_tu",
+   "stage": 1,
+   "main": {
+    "tech": "heavenly-pivot-true-canon",
+    "layer": 11
+   },
+   "aux": [
+    {
+     "tech": "long_tuong_cong",
+     "layer": 12
+    },
+    {
+     "tech": "army-breaker-spear",
+     "layer": 11
+    }
+   ],
+   "gear": [
+    {
+     "named": "body-flesh-seal"
+    },
+    {
+     "named": "body-iron-gate-armour"
+    },
+    {
+     "named": "metal-armoury-banner"
+    }
+   ],
+   "skills": {
+    "luyen_khi": 6
+   },
+   "thien_phu": {
+    "ngo_tinh": 76,
+    "can_cot": 86,
+    "than_hon": 78,
+    "khi_van": 58,
+    "dao_tam": 86,
+    "mi_luc": 50
+   },
+   "tree": {
+    "start": "kim",
+    "targets": [
+     723,
+     4141,
+     3461,
+     4787,
+     3838,
+     9000
+    ]
+   },
+   "note": "Iron-bodied discipline warden: absorbs punishment with Dragon-Elephant Body and ends brawls with Army-Breaker strikes.",
+   "canonical_dao": "ky_luat",
+   "dao_facet": "Thiết Luật (Iron Discipline) / Bất Di (Unbending)",
+   "ways_unlocked": [
+    "ky_luat"
+   ],
+   "roll_dao_way": false
+  },
+  "chu_tinh_khu": {
+   "root": {
+    "elements": {
+     "kim": 80,
+     "tho": 76
+    },
+    "variants": {}
+   },
+   "archetype": "tran_su",
+   "stage": 0,
+   "main": {
+    "tech": "heavenly-pivot-true-canon",
+    "layer": 10
+   },
+   "aux": [
+    {
+     "tech": "star-lake-mirror",
+     "layer": 12
+    },
+    {
+     "tech": "nine-seal-ledger",
+     "layer": 11
+    }
+   ],
+   "gear": [
+    {
+     "named": "general-mirror-of-second-seat"
+    },
+    {
+     "base": "dao_bao",
+     "grade": 4,
+     "element": "kim"
+    },
+    {
+     "named": "earth-stone-debt-necklace"
+    }
+   ],
+   "skills": {
+    "tran_phap": 8,
+    "phu_luc": 6
+   },
+   "thien_phu": {
+    "ngo_tinh": 84,
+    "can_cot": 68,
+    "than_hon": 86,
+    "khi_van": 70,
+    "dao_tam": 82,
+    "mi_luc": 68
+   },
+   "tree": {
+    "start": "tho",
+    "targets": [
+     3461,
+     4141,
+     723,
+     8999,
+     3839,
+     3726
+    ]
+   },
+   "note": "Star-chart seal-keeper: pairs Star-Fallen Lake reflections with Nine Seal Ledger wards.",
+   "canonical_dao": "tinh_tu",
+   "dao_facet": "Bắc Đẩu (Northern Dipper) / Tinh Vận (Star Courses)",
+   "ways_unlocked": [
+    "tinh_tu"
+   ],
+   "roll_dao_way": false
+  },
+  "la_trung_tin": {
+   "root": {
+    "elements": {
+     "kim": 82,
+     "tho": 74
+    },
+    "variants": {}
+   },
+   "archetype": "tran_su",
+   "stage": 0,
+   "main": {
+    "tech": "heavenly-pivot-true-canon",
+    "layer": 10
+   },
+   "aux": [
+    {
+     "tech": "deep-vein-scripture",
+     "layer": 10
+    },
+    {
+     "tech": "hundred-blades-canon",
+     "layer": 9
+    }
+   ],
+   "gear": [
+    {
+     "base": "an",
+     "grade": 4,
+     "element": "kim"
+    },
+    {
+     "base": "giap",
+     "grade": 4,
+     "element": "tho"
+    },
+    {
+     "base": "ngoc_boi",
+     "grade": 4,
+     "element": "kim"
+    }
+   ],
+   "skills": {
+    "luyen_khi": 7,
+    "tran_phap": 6
+   },
+   "thien_phu": {
+    "ngo_tinh": 80,
+    "can_cot": 72,
+    "than_hon": 80,
+    "khi_van": 74,
+    "dao_tam": 82,
+    "mi_luc": 68
+   },
+   "tree": {
+    "start": "kim",
+    "targets": [
+     723,
+     4141,
+     3461,
+     9000,
+     9012,
+     8999
+    ]
+   },
+   "note": "Treasury and open-scales elder: guards Thiên Quyền Thị's markets with refined grade-4 Metal-Earth gear.",
+   "canonical_dao": "kim",
+   "dao_facet": "Thí Kim (Assay) / Bách Luyện (Hundred Temperings)",
+   "ways_unlocked": [
+    "kim"
+   ],
+   "roll_dao_way": false
+  },
+  "tan_dinh_hanh": {
+   "root": {
+    "elements": {
+     "kim": 74,
+     "tho": 52
+    },
+    "variants": {}
+   },
+   "archetype": "phap_tu",
+   "stage": 2,
+   "main": {
+    "tech": "heavenly-pivot-true-canon",
+    "layer": 8
+   },
+   "aux": [
+    {
+     "tech": "hundred-blades-canon",
+     "layer": 7
+    }
+   ],
+   "gear": [
+    {
+     "base": "an",
+     "grade": 3,
+     "element": "kim"
+    },
+    {
+     "base": "giap",
+     "grade": 3,
+     "element": "tho"
+    },
+    {
+     "base": "ngoc_boi",
+     "grade": 3,
+     "element": "kim"
+    }
+   ],
+   "skills": {
+    "luyen_khi": 5
+   },
+   "thien_phu": {
+    "ngo_tinh": 70,
+    "can_cot": 60,
+    "than_hon": 68,
+    "khi_van": 58,
+    "dao_tam": 72,
+    "mi_luc": 56
+   },
+   "tree": {
+    "start": "kim",
+    "targets": [
+     723,
+     4141,
+     3461,
+     725,
+     9000
+    ]
+   },
+   "note": "Song Kiều ore-scale auditor: exact Metal seals and sturdy Earth defenses.",
+   "canonical_dao": "kim",
+   "dao_facet": "Chuẩn Xác (Precision) / Bách Luyện (Hundred Temperings)",
+   "ways_unlocked": [
+    "kim"
+   ],
+   "roll_dao_way": false
+  },
+  "kieu_truc_tam": {
+   "root": {
+    "elements": {
+     "kim": 66,
+     "tho": 64
+    },
+    "variants": {}
+   },
+   "archetype": "phap_tu",
+   "stage": 1,
+   "main": {
+    "tech": "heavenly-pivot-true-canon",
+    "layer": 7
+   },
+   "aux": [
+    {
+     "tech": "nine-seal-ledger",
+     "layer": 7
+    }
+   ],
+   "gear": [
+    {
+     "base": "an",
+     "grade": 3,
+     "element": "tho"
+    },
+    {
+     "base": "dao_bao",
+     "grade": 3,
+     "element": "kim"
+    },
+    {
+     "base": "ngoc_boi",
+     "grade": 2,
+     "element": "tho"
+    }
+   ],
+   "skills": {
+    "phu_luc": 5
+   },
+   "thien_phu": {
+    "ngo_tinh": 72,
+    "can_cot": 58,
+    "than_hon": 70,
+    "khi_van": 54,
+    "dao_tam": 76,
+    "mi_luc": 62
+   },
+   "tree": {
+    "start": "tho",
+    "targets": [
+     3461,
+     4141,
+     723,
+     713,
+     8999
+    ]
+   },
+   "note": "Circuit judge of the plateau: steady Earth wards and Nine Seal Ledger bindings.",
+   "canonical_dao": "chinh",
+   "dao_facet": "Quang Minh (Aboveboard) / Chính Đạo (Orthodoxy)",
+   "ways_unlocked": [
+    "chinh"
+   ],
+   "roll_dao_way": false
+  },
+  "nghiem_thach_tru": {
+   "root": {
+    "elements": {
+     "tho": 72,
+     "kim": 58
+    },
+    "variants": {}
+   },
+   "archetype": "tran_su",
+   "stage": 2,
+   "main": {
+    "tech": "heavenly-pivot-true-canon",
+    "layer": 8
+   },
+   "aux": [
+    {
+     "tech": "boundary-stele-array-canon",
+     "layer": 9
+    }
+   ],
+   "gear": [
+    {
+     "base": "ky",
+     "grade": 3,
+     "element": "tho"
+    },
+    {
+     "base": "giap",
+     "grade": 3,
+     "element": "tho"
+    },
+    {
+     "base": "an",
+     "grade": 2,
+     "element": "kim"
+    }
+   ],
+   "skills": {
+    "tran_phap": 6
+   },
+   "thien_phu": {
+    "ngo_tinh": 68,
+    "can_cot": 72,
+    "than_hon": 66,
+    "khi_van": 48,
+    "dao_tam": 74,
+    "mi_luc": 42
+   },
+   "tree": {
+    "start": "tho",
+    "targets": [
+     3461,
+     4141,
+     723,
+     707,
+     8999
+    ]
+   },
+   "note": "Eastern stele warden: anchors boundary formations with Boundary Stele Array Canon.",
+   "canonical_dao": "tran_array",
+   "dao_facet": "Thạch Trận (Stone Arrays) / Phong Thủy (Geomancy)",
+   "ways_unlocked": [
+    "tran_array"
+   ],
+   "roll_dao_way": false
+  },
+  "van_tu_khe": {
+   "root": {
+    "elements": {
+     "kim": 64,
+     "tho": 54,
+     "thuy": 42
+    },
+    "variants": {}
+   },
+   "archetype": "phap_tu",
+   "stage": 1,
+   "main": {
+    "tech": "heavenly-pivot-true-canon",
+    "layer": 7
+   },
+   "aux": [
+    {
+     "tech": "nine-seal-ledger",
+     "layer": 7
+    }
+   ],
+   "gear": [
+    {
+     "base": "ngoc_boi",
+     "grade": 3,
+     "element": "kim"
+    },
+    {
+     "base": "dao_bao",
+     "grade": 3,
+     "element": "kim"
+    },
+    {
+     "base": "phien",
+     "grade": 2,
+     "element": "tho"
+    }
+   ],
+   "skills": {
+    "phu_luc": 5
+   },
+   "thien_phu": {
+    "ngo_tinh": 78,
+    "can_cot": 50,
+    "than_hon": 72,
+    "khi_van": 56,
+    "dao_tam": 70,
+    "mi_luc": 68
+   },
+   "tree": {
+    "start": "kim",
+    "targets": [
+     723,
+     4141,
+     3461,
+     1439,
+     9000
+    ]
+   },
+   "note": "Treaty clerk of Khai Dương Hall: seals opponents' openings with precise contract talismans.",
+   "canonical_dao": "khe_pact",
+   "dao_facet": "Thiết Khế (Iron Pact) / Điều Ước (Binding Clauses)",
+   "ways_unlocked": [
+    "khe_pact"
+   ],
+   "roll_dao_way": false
+  },
+  "luc_tien_phong": {
+   "root": {
+    "elements": {
+     "kim": 78,
+     "tho": 50
+    },
+    "variants": {}
+   },
+   "archetype": "kiem_tu",
+   "stage": 2,
+   "main": {
+    "tech": "heavenly-pivot-true-canon",
+    "layer": 8
+   },
+   "aux": [
+    {
+     "tech": "army-breaker-spear",
+     "layer": 9
+    },
+    {
+     "tech": "mountain-bone-body-art",
+     "layer": 6
+    }
+   ],
+   "gear": [
+    {
+     "base": "phi_kiem",
+     "grade": 3,
+     "element": "kim"
+    },
+    {
+     "base": "giap",
+     "grade": 3,
+     "element": "kim"
+    },
+    {
+     "base": "ky",
+     "grade": 2,
+     "element": "kim"
+    }
+   ],
+   "skills": {},
+   "thien_phu": {
+    "ngo_tinh": 64,
+    "can_cot": 78,
+    "than_hon": 64,
+    "khi_van": 54,
+    "dao_tam": 74,
+    "mi_luc": 50
+   },
+   "tree": {
+    "start": "kim",
+    "targets": [
+     723,
+     4141,
+     3461,
+     727,
+     9000
+    ]
+   },
+   "note": "Dao Quang vanguard spearman: hard-hitting Metal spearwork backed by Mountain Bone body conditioning.",
+   "canonical_dao": "thuong",
+   "dao_facet": "Tiên Phong (Vanguard) / Phá Quân (Army-Breaker)",
+   "ways_unlocked": [
+    "thuong"
+   ],
+   "roll_dao_way": false
+  },
+  "trinh_quang_chieu": {
+   "root": {
+    "elements": {
+     "kim": 68,
+     "tho": 46,
+     "hoa": 58
+    },
+    "variants": {
+     "quang": 46
+    }
+   },
+   "archetype": "tran_su",
+   "stage": 1,
+   "main": {
+    "tech": "heavenly-pivot-true-canon",
+    "layer": 7
+   },
+   "aux": [
+    {
+     "tech": "boundary-stele-array-canon",
+     "layer": 7
+    }
+   ],
+   "gear": [
+    {
+     "base": "kinh",
+     "grade": 3,
+     "element": "kim"
+    },
+    {
+     "base": "giap",
+     "grade": 3,
+     "element": "kim"
+    },
+    {
+     "base": "ngoc_boi",
+     "grade": 2,
+     "element": "tho"
+    }
+   ],
+   "skills": {
+    "tran_phap": 5
+   },
+   "thien_phu": {
+    "ngo_tinh": 68,
+    "can_cot": 66,
+    "than_hon": 72,
+    "khi_van": 56,
+    "dao_tam": 68,
+    "mi_luc": 54
+   },
+   "tree": {
+    "start": "quang",
+    "targets": [
+     817,
+     819,
+     827,
+     8994
+    ]
+   },
+   "note": "High-ridge Light-Metal watch officer: spots ambushes across snowfields and locks flanks with beacon mirrors.",
+   "canonical_dao": "quang",
+   "dao_facet": "Minh Chiếu (Clear Watch) / Quang Minh (Radiance)",
+   "ways_unlocked": [
+    "quang"
+   ],
+   "roll_dao_way": false
+  },
+  "han_hai_binh": {
+   "root": {
+    "elements": {
+     "kim": 62,
+     "thuy": 66,
+     "tho": 44
+    },
+    "variants": {}
+   },
+   "archetype": "phap_tu",
+   "stage": 1,
+   "main": {
+    "tech": "heavenly-pivot-true-canon",
+    "layer": 7
+   },
+   "aux": [
+    {
+     "tech": "hundred-blades-canon",
+     "layer": 6
+    }
+   ],
+   "gear": [
+    {
+     "base": "thuan",
+     "grade": 3,
+     "element": "kim"
+    },
+    {
+     "base": "giap",
+     "grade": 3,
+     "element": "thuy"
+    },
+    {
+     "base": "an",
+     "grade": 2,
+     "element": "kim"
+    }
+   ],
+   "skills": {
+    "tran_phap": 4
+   },
+   "thien_phu": {
+    "ngo_tinh": 66,
+    "can_cot": 70,
+    "than_hon": 64,
+    "khi_van": 56,
+    "dao_tam": 70,
+    "mi_luc": 58
+   },
+   "tree": {
+    "start": "thuy",
+    "targets": [
+     5508,
+     723,
+     4141,
+     3461
+    ]
+   },
+   "note": "Harbour patrol commander: steady Metal-Water wards protecting merchant hulls and customs piers.",
+   "canonical_dao": "bao_ho",
+   "dao_facet": "Hộ Hải (Sea Shield) / Thánh Vực (Sanctuary)",
+   "ways_unlocked": [
+    "bao_ho"
+   ],
+   "roll_dao_way": false
+  },
+  "mac_phong_an": {
+   "root": {
+    "elements": {
+     "kim": 64,
+     "tho": 58
+    },
+    "variants": {}
+   },
+   "archetype": "phap_tu",
+   "stage": 0,
+   "main": {
+    "tech": "heavenly-pivot-true-canon",
+    "layer": 6
+   },
+   "aux": [
+    {
+     "tech": "nine-seal-ledger",
+     "layer": 6
+    }
+   ],
+   "gear": [
+    {
+     "base": "an",
+     "grade": 3,
+     "element": "kim"
+    },
+    {
+     "base": "dao_bao",
+     "grade": 2,
+     "element": "tho"
+    },
+    {
+     "base": "ngoc_boi",
+     "grade": 2,
+     "element": "kim"
+    }
+   ],
+   "skills": {
+    "phu_luc": 6
+   },
+   "thien_phu": {
+    "ngo_tinh": 70,
+    "can_cot": 54,
+    "than_hon": 72,
+    "khi_van": 48,
+    "dao_tam": 70,
+    "mi_luc": 46
+   },
+   "tree": {
+    "start": "kim",
+    "targets": [
+     723,
+     4141,
+     3461,
+     1439
+    ]
+   },
+   "note": "Archive vault seal-keeper: binds intruders with Nine Seal Ledger talismans.",
+   "canonical_dao": "an",
+   "dao_facet": "Niêm Ấn (Vault Seals) / Hộ Ấn (Seal Wards)",
+   "ways_unlocked": [
+    "an"
+   ],
+   "roll_dao_way": false
+  },
+  "tieu_khac_can": {
+   "root": {
+    "elements": {
+     "kim": 56,
+     "tho": 44
+    },
+    "variants": {}
+   },
+   "archetype": "phap_tu",
+   "stage": 2,
+   "main": {
+    "tech": "dipper-handle-canon",
+    "layer": 7
+   },
+   "aux": [],
+   "gear": [
+    {
+     "base": "an",
+     "grade": 2,
+     "element": "kim"
+    },
+    {
+     "base": "ngoc_boi",
+     "grade": 2,
+     "element": "tho"
+    }
+   ],
+   "skills": {
+    "luyen_khi": 3
+   },
+   "tree": {
+    "start": "kim"
+   }
+  },
+  "du_tinh_van": {
+   "root": {
+    "elements": {
+     "tho": 58,
+     "kim": 50
+    },
+    "variants": {}
+   },
+   "archetype": "tran_su",
+   "stage": 1,
+   "main": {
+    "tech": "dipper-handle-canon",
+    "layer": 6
+   },
+   "aux": [],
+   "gear": [
+    {
+     "base": "ky",
+     "grade": 2,
+     "element": "tho"
+    },
+    {
+     "base": "dao_bao",
+     "grade": 2,
+     "element": "kim"
+    }
+   ],
+   "skills": {
+    "tran_phap": 4
+   },
+   "tree": {
+    "start": "tho"
+   }
+  },
+  "cao_thiet_nhai": {
+   "root": {
+    "elements": {
+     "kim": 64,
+     "tho": 42
+    },
+    "variants": {}
+   },
+   "archetype": "the_tu",
+   "stage": 2,
+   "main": {
+    "tech": "dipper-handle-canon",
+    "layer": 7
+   },
+   "aux": [
+    {
+     "tech": "mountain-bone-body-art",
+     "layer": 5
+    }
+   ],
+   "gear": [
+    {
+     "base": "giap",
+     "grade": 2,
+     "element": "kim"
+    },
+    {
+     "base": "phi_kiem",
+     "grade": 2,
+     "element": "kim"
+    }
+   ],
+   "skills": {},
+   "tree": {
+    "start": "kim"
+   }
+  },
+  "ta_minh_canh": {
+   "root": {
+    "elements": {
+     "kim": 54,
+     "tho": 48
+    },
+    "variants": {}
+   },
+   "archetype": "kiem_tu",
+   "stage": 1,
+   "main": {
+    "tech": "dipper-handle-canon",
+    "layer": 5
+   },
+   "aux": [],
+   "gear": [
+    {
+     "base": "phi_kiem",
+     "grade": 2,
+     "element": "kim"
+    },
+    {
+     "base": "giap",
+     "grade": 2,
+     "element": "tho"
+    }
+   ],
+   "skills": {},
+   "tree": {
+    "start": "kim"
+   }
+  },
+  "phong_thu_luy": {
+   "root": {
+    "elements": {
+     "tho": 58,
+     "kim": 48
+    },
+    "variants": {}
+   },
+   "archetype": "tran_su",
+   "stage": 1,
+   "main": {
+    "tech": "dipper-handle-canon",
+    "layer": 6
+   },
+   "aux": [],
+   "gear": [
+    {
+     "base": "dang",
+     "grade": 2,
+     "element": "tho"
+    },
+    {
+     "base": "giap",
+     "grade": 2,
+     "element": "tho"
+    }
+   ],
+   "skills": {
+    "tran_phap": 3
+   },
+   "tree": {
+    "start": "tho"
+   }
+  },
+  "ton_tinh_hai": {
+   "root": {
+    "elements": {
+     "kim": 50,
+     "thuy": 56
+    },
+    "variants": {}
+   },
+   "archetype": "phap_tu",
+   "stage": 0,
+   "main": {
+    "tech": "dipper-handle-canon",
+    "layer": 4
+   },
+   "aux": [],
+   "gear": [
+    {
+     "base": "phi_kiem",
+     "grade": 2,
+     "element": "kim"
+    },
+    {
+     "base": "dao_bao",
+     "grade": 2,
+     "element": "thuy"
+    }
+   ],
+   "skills": {},
+   "tree": {
+    "start": "thuy"
+   }
+  },
+  "ly_ngan_khu": {
+   "root": {
+    "elements": {
+     "kim": 62,
+     "tho": 44
+    },
+    "variants": {}
+   },
+   "archetype": "phap_tu",
+   "stage": 2,
+   "main": {
+    "tech": "dipper-handle-canon",
+    "layer": 7
+   },
+   "aux": [],
+   "gear": [
+    {
+     "base": "an",
+     "grade": 2,
+     "element": "kim"
+    },
+    {
+     "base": "giap",
+     "grade": 2,
+     "element": "kim"
+    }
+   ],
+   "skills": {
+    "luyen_khi": 4
+   },
+   "tree": {
+    "start": "kim"
+   }
+  },
+  "dinh_van_tru": {
+   "root": {
+    "elements": {
+     "tho": 54,
+     "kim": 48
+    },
+    "variants": {}
+   },
+   "archetype": "tran_su",
+   "stage": 0,
+   "main": {
+    "tech": "dipper-handle-canon",
+    "layer": 4
+   },
+   "aux": [],
+   "gear": [
+    {
+     "base": "ky",
+     "grade": 2,
+     "element": "tho"
+    },
+    {
+     "base": "dao_bao",
+     "grade": 1,
+     "element": "tho"
+    }
+   ],
+   "skills": {
+    "tran_phap": 2
+   },
+   "tree": {
+    "start": "tho"
+   }
+  },
+  "vuong_tri_tu": {
+   "root": {
+    "elements": {
+     "kim": 52,
+     "tho": 44,
+     "moc": 32
+    },
+    "variants": {}
+   },
+   "archetype": "phap_tu",
+   "stage": 1,
+   "main": {
+    "tech": "dipper-handle-canon",
+    "layer": 5
+   },
+   "aux": [],
+   "gear": [
+    {
+     "base": "ngoc_boi",
+     "grade": 2,
+     "element": "kim"
+    },
+    {
+     "base": "dao_bao",
+     "grade": 2,
+     "element": "kim"
+    }
+   ],
+   "skills": {
+    "phu_luc": 2
+   },
+   "tree": {
+    "start": "kim"
+   }
+  },
+  "khong_tuyet_nghi": {
+   "root": {
+    "elements": {
+     "kim": 56,
+     "tho": 42,
+     "hoa": 34
+    },
+    "variants": {}
+   },
+   "archetype": "kiem_tu",
+   "stage": 1,
+   "main": {
+    "tech": "dipper-handle-canon",
+    "layer": 5
+   },
+   "aux": [],
+   "gear": [
+    {
+     "base": "phi_kiem",
+     "grade": 2,
+     "element": "kim"
+    },
+    {
+     "base": "giap",
+     "grade": 2,
+     "element": "kim"
+    }
+   ],
+   "skills": {},
+   "tree": {
+    "start": "kim"
+   }
+  },
+  "do_thach_tieu": {
+   "root": {
+    "elements": {
+     "tho": 54,
+     "kim": 38
+    },
+    "variants": {}
+   },
+   "archetype": "the_tu",
+   "stage": 2,
+   "main": {
+    "tech": "weighing-stone-primer",
+    "layer": 5
+   },
+   "aux": [],
+   "gear": [
+    {
+     "base": "giap",
+     "grade": 1,
+     "element": "tho"
+    }
+   ],
+   "skills": {},
+   "tree": {
+    "start": "tho"
+   }
+  },
+  "ho_thanh_mach": {
+   "root": {
+    "elements": {
+     "tho": 52,
+     "kim": 32
+    },
+    "variants": {}
+   },
+   "archetype": "linh_thuc_su",
+   "stage": 1,
+   "main": {
+    "tech": "weighing-stone-primer",
+    "layer": 3
+   },
+   "aux": [],
+   "gear": [
+    {
+     "base": "ngoc_boi",
+     "grade": 1,
+     "element": "tho"
+    }
+   ],
+   "skills": {
+    "linh_thuc": 1
+   },
+   "tree": {
+    "start": "tho"
+   }
+  },
+  "luong_thiet_sinh": {
+   "root": {
+    "elements": {
+     "kim": 62,
+     "tho": 34
+    },
+    "variants": {}
+   },
+   "archetype": "kiem_tu",
+   "stage": 2,
+   "main": {
+    "tech": "dipper-handle-canon",
+    "layer": 3
+   },
+   "aux": [],
+   "gear": [
+    {
+     "base": "phi_kiem",
+     "grade": 1,
+     "element": "kim"
+    }
+   ],
+   "skills": {},
+   "tree": {
+    "start": "kim"
+   }
+  },
+  "trinh_to_hoa": {
+   "root": {
+    "elements": {
+     "tho": 48,
+     "kim": 34
+    },
+    "variants": {}
+   },
+   "archetype": "tran_su",
+   "stage": 1,
+   "main": {
+    "tech": "weighing-stone-primer",
+    "layer": 3
+   },
+   "aux": [],
+   "gear": [
+    {
+     "base": "an",
+     "grade": 1,
+     "element": "tho"
+    }
+   ],
+   "skills": {},
+   "tree": {
+    "start": "tho"
+   }
+  },
+  "chau_kim_tuyen": {
+   "root": {
+    "elements": {
+     "kim": 44,
+     "tho": 38
+    },
+    "variants": {}
+   },
+   "archetype": "phap_tu",
+   "stage": 0,
+   "main": {
+    "tech": "weighing-stone-primer",
+    "layer": 2
+   },
+   "aux": [],
+   "gear": [
+    {
+     "base": "ngoc_boi",
+     "grade": 1,
+     "element": "kim"
+    }
+   ],
+   "skills": {},
+   "tree": {
+    "start": "kim"
+   }
+  },
+  "to_han_tuyet": {
+   "root": {
+    "elements": {
+     "kim": 56,
+     "tho": 40
+    },
+    "variants": {}
+   },
+   "archetype": "tran_su",
+   "stage": 1,
+   "main": {
+    "tech": "dipper-handle-canon",
+    "layer": 2
+   },
+   "aux": [],
+   "gear": [
+    {
+     "base": "ky",
+     "grade": 1,
+     "element": "kim"
+    }
+   ],
+   "skills": {
+    "tran_phap": 1
+   },
+   "tree": {
+    "start": "kim"
+   }
+  },
+  "bui_thach_kieu": {
+   "root": {
+    "elements": {
+     "tho": 44,
+     "kim": 34
+    },
+    "variants": {}
+   },
+   "archetype": "phap_tu",
+   "stage": 0,
+   "main": {
+    "tech": "weighing-stone-primer",
+    "layer": 2
+   },
+   "aux": [],
+   "gear": [
+    {
+     "base": "an",
+     "grade": 1,
+     "element": "tho"
+    }
+   ],
+   "skills": {},
+   "tree": {
+    "start": "tho"
+   }
+  },
+  "giang_hai_nhi": {
+   "root": {
+    "elements": {
+     "thuy": 50,
+     "kim": 34
+    },
+    "variants": {}
+   },
+   "archetype": "phap_tu",
+   "stage": 1,
+   "main": {
+    "tech": "weighing-stone-primer",
+    "layer": 3
+   },
+   "aux": [],
+   "gear": [
+    {
+     "base": "dao_bao",
+     "grade": 1,
+     "element": "thuy"
+    }
+   ],
+   "skills": {},
+   "tree": {
+    "start": "thuy"
+   }
   }
  },
  "world_data_version": 1,
@@ -169614,6 +173100,114 @@
    "b": "nham_dong_tuyet",
    "kind": "friend",
    "s": 40
+  },
+  {
+   "a": "tu_nhat_minh",
+   "b": "do_tinh_ha",
+   "kind": "friend",
+   "s": 60
+  },
+  {
+   "a": "tu_nhat_minh",
+   "b": "doan_ngoc_hanh",
+   "kind": "friend",
+   "s": 40
+  },
+  {
+   "a": "tu_nhat_minh",
+   "b": "phuong_truc_ngon",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "tu_nhat_minh",
+   "b": "chu_tinh_khu",
+   "kind": "friend",
+   "s": 35
+  },
+  {
+   "a": "quan_hoai_son",
+   "b": "do_tinh_ha",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "to_duong_chi",
+   "b": "doan_hi_hoa",
+   "kind": "friend",
+   "s": 35
+  },
+  {
+   "a": "to_duong_chi",
+   "b": "cong_ton_duan",
+   "kind": "friend",
+   "s": 35
+  },
+  {
+   "a": "tham_trung_binh",
+   "b": "phuong_truc_ngon",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "tham_trung_binh",
+   "b": "trong_khac_ky",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "khuat_dinh_cuong",
+   "b": "thien_thua_cu",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "khuat_dinh_cuong",
+   "b": "ta_khac_thach",
+   "kind": "friend",
+   "s": 40
+  },
+  {
+   "a": "bien_chan_loi",
+   "b": "ngu_tran_bac",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "duong_minh_chinh",
+   "b": "hinh_thu_tinh",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "nguy_thiet_luat",
+   "b": "chu_binh_quan",
+   "kind": "friend",
+   "s": 40
+  },
+  {
+   "a": "la_trung_tin",
+   "b": "dang_quan_binh",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "han_hai_binh",
+   "b": "boc_tram_chu",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "mac_phong_an",
+   "b": "su_ngung_mac",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "phong_thu_luy",
+   "b": "quy_thu_luy",
+   "kind": "friend",
+   "s": 45
   }
  ],
  "beasts": [

@@ -168,10 +168,10 @@
       "special": 0.0
     },
     "bmix": {
-      "herb": 0.43,
+      "herb": 0.44,
       "ore": 0.23,
-      "beast": 0.14,
-      "special": 0.1,
+      "beast": 0.15,
+      "special": 0.08,
       "pill": 0.1
     }
   },
@@ -476,8 +476,8 @@
     "min_lots": 4,
     "max_lots": 8,
     "house_category_weights": {
-      "artifact": 39,
-      "storage": 16,
+      "artifact": 34,
+      "storage": 21,
       "diagram_manual": 13,
       "phu_bao": 12,
       "artifact_blueprint": 7,

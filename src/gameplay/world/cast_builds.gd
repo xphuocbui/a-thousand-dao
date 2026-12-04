@@ -97,19 +97,24 @@ static func make(gd: GameData, tree: DaoDoTree, db: WorldDB, items: ItemFactory,
 	# Step 1d: Peak-stage & mature-age Year-0 cast fate roll on isolated game_seed-mixed stream (Rule 4b, AC-NB-07).
 	# Authored p.fates[r] takes precedence over fate_start_share[r] with 0 RNG draws (PE-B05, AC-PE-19).
 	# Mature-age cast (age > age_min[r] + T_stage[r]) pre-roll fate_start_share[r] without altering authored stage/build.
+	# Optional authored `bt_fate_chance` (in build or person record) overrides fate_start_share[r] cleanly on the same stream.
 	var people_cfg: Dictionary = gd.world_gen().get("people", {})
 	var age_mins: Array = people_cfg.get("age_min_by_realm", [])
 	var min_age: float = float(age_mins[c.realm_index]) if c.realm_index < age_mins.size() else 0.0
 	var is_mature_cast: bool = c.age > min_age + BuildGenerator.realm_climb_years(gd, c.realm_index)
+	var is_peak_stage: bool = c.stage == gd.stage_count(c.realm_index) - 1
+	var custom_q_raw: Variant = b.get("bt_fate_chance", p.get("bt_fate_chance", null))
+	var custom_q: float = float(custom_q_raw) if custom_q_raw != null else -1.0
 	var q0: Array = ProgressionEdges.config(gd).npc.get("fate_start_share", [])
-	if (c.stage == gd.stage_count(c.realm_index) - 1 or is_mature_cast) and c.realm_index < gd.realms().size() - 1:
+	if (is_peak_stage or is_mature_cast) and c.realm_index < gd.realms().size() - 1:
 		var af: Variant = ProgressionEdges.authored_fate(p, c.realm_index)
 		if af != null:
 			c.bt_fate = {"realm": c.realm_index, "ok": bool(af), "authored": true}
-		elif c.realm_index < q0.size():
+		elif custom_q >= 0.0 or c.realm_index < q0.size():
+			var q_eff: float = clampf(custom_q, 0.0, 1.0) if custom_q >= 0.0 else float(q0[c.realm_index])
 			var fate_rng := RandomNumberGenerator.new()
 			fate_rng.seed = RngUtils.stable_hash("%s:cast_fate:%s" % [game_seed, str(p.key)])
-			c.bt_fate = {"realm": c.realm_index, "ok": fate_rng.randf() < float(q0[c.realm_index])}
+			c.bt_fate = {"realm": c.realm_index, "ok": fate_rng.randf() < q_eff}
 	# Step 2: Cultivation techniques
 	var main: Dictionary = b.get("main", {})
 	_learn(gd, db, items, c, str(main.get("tech", "")), int(main.get("layer", 1)), true)

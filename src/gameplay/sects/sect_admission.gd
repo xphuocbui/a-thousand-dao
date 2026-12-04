@@ -69,6 +69,21 @@ static func variants_of(gd: GameData, sect: Dictionary) -> Array:
 	return out
 
 
+## Returns the canonical accepted variant IDs of [param sect] (`accepted_variants`), preserving order.
+## Normalizes canonical variant IDs or English names via world_generation.json's continent.element_names.
+static func accepted_variants_of(gd: GameData, sect: Dictionary) -> Array:
+	var raw_v: Variant = sect.get("accepted_variants", null)
+	if not (raw_v is Array):
+		return []
+	var names: Dictionary = gd.world_gen().get("continent", {}).get("element_names", {})
+	var out: Array = []
+	for item in raw_v as Array:
+		var id: String = _normalize_id(gd, str(item), names)
+		if id != "" and not gd.variant(id).is_empty() and not out.has(id):
+			out.append(id)
+	return out
+
+
 ## Owned purity of element or variant [param id] on [param lc]; 0.0 when unowned (road purity alone never counts).
 static func owned_purity(lc: LinhCan, id: String) -> float:
 	if lc == null or id == "" or not lc.has(id):
@@ -77,7 +92,7 @@ static func owned_purity(lc: LinhCan, id: String) -> float:
 
 
 ## F20 outer-disciple admission test: passes for a no-lean sect, or if any lineage base element has owned purity
-## >= admit_min, or if any lineage variant is owned with purity > 0.
+## >= admit_min, or if any lineage or accepted variant is owned with purity > 0.
 static func admits_outer(gd: GameData, sect: Dictionary, lc: LinhCan) -> bool:
 	var elems: Array = elements_of(gd, sect)
 	if elems.is_empty():
@@ -93,12 +108,17 @@ static func admits_outer(gd: GameData, sect: Dictionary, lc: LinhCan) -> bool:
 		elif not gd.variant(s).is_empty():
 			if lc.has(s) and lc.purity(s) > 0.0:
 				return true
+	for av in accepted_variants_of(gd, sect):
+		var avs: String = str(av)
+		if lc.has(avs) and lc.purity(avs) > 0.0:
+			return true
 	return false
 
 
 ## F20 core-rank admission test (`core_ok(t, var_min)`): passes for a no-lean sect; for a base lineage requires
 ## `b1 >= t`; for a convergence-variant lineage requires `b1 >= t` or `v1 >= var_min`; for other variant lineages
-## requires `v1 >= var_min`. Defaults `t` to `admit_core` when [param base_min] < 0.
+## requires `v1 >= var_min`. Also passes if [param lc] owns any variant in `accepted_variants_of` with
+## `purity >= var_min`. Defaults `t` to `admit_core` when [param base_min] < 0.
 static func admits_core(gd: GameData, sect: Dictionary, lc: LinhCan, base_min: float = -1.0, var_min: float = 1.0) -> bool:
 	var elems: Array = elements_of(gd, sect)
 	if elems.is_empty():
@@ -110,14 +130,24 @@ static func admits_core(gd: GameData, sect: Dictionary, lc: LinhCan, base_min: f
 	var bases: Array = base_elements_of(gd, sect)
 	var vars: Array = variants_of(gd, sect)
 	var b1: String = str(bases[0]) if not bases.is_empty() else ""
+	var passed: bool = false
 	if vars.is_empty():
-		return b1 != "" and owned_purity(lc, b1) >= t
-	var v1: String = str(vars[0])
-	var has_v1: bool = lc.has(v1) and lc.purity(v1) >= var_min
-	var conv: Array = Array(c.get("convergence_variants", []))
-	if conv.has(v1):
-		return (b1 != "" and owned_purity(lc, b1) >= t) or has_v1
-	return has_v1
+		passed = b1 != "" and owned_purity(lc, b1) >= t
+	else:
+		var v1: String = str(vars[0])
+		var has_v1: bool = lc.has(v1) and lc.purity(v1) >= var_min
+		var conv: Array = Array(c.get("convergence_variants", []))
+		if conv.has(v1):
+			passed = (b1 != "" and owned_purity(lc, b1) >= t) or has_v1
+		else:
+			passed = has_v1
+	if passed:
+		return true
+	for av in accepted_variants_of(gd, sect):
+		var avs: String = str(av)
+		if lc.has(avs) and lc.purity(avs) >= var_min:
+			return true
+	return false
 
 
 ## F20 sect-head admission test: `core_ok(head_min, head_min)`.
@@ -148,6 +178,7 @@ static func refusal_reason(gd: GameData, sect: Dictionary, lc: LinhCan, rank: St
 	var c: Dictionary = cfg(gd)
 	var bases: Array = base_elements_of(gd, sect)
 	var vars: Array = variants_of(gd, sect)
+	var acc_vars: Array = accepted_variants_of(gd, sect)
 	if rank == "ngoai_mon":
 		var min_p: int = int(c.get("admit_min", 30))
 		var parts: PackedStringArray = []
@@ -155,18 +186,28 @@ static func refusal_reason(gd: GameData, sect: Dictionary, lc: LinhCan, rank: St
 			parts.append("%s %d" % [_english_name(gd, str(b)), min_p])
 		for v in vars:
 			parts.append(_english_name(gd, str(v)))
+		for av in acc_vars:
+			if not vars.has(av):
+				parts.append(_english_name(gd, str(av)))
 		return "root: needs %s" % " or ".join(parts)
 	var b1: String = str(bases[0]) if not bases.is_empty() else ""
 	var is_head: bool = rank == "tong_chu"
 	var req_p: int = int(c.get("head_min", 50)) if is_head else int(c.get("admit_core", 45))
+	var core_parts: PackedStringArray = []
 	if vars.is_empty():
-		return "root: needs %s %d" % [_english_name(gd, b1), req_p]
-	var v1: String = str(vars[0])
-	var v_text: String = "%s %d" % [_english_name(gd, v1), req_p] if is_head else _english_name(gd, v1)
-	var conv: Array = Array(c.get("convergence_variants", []))
-	if conv.has(v1) and b1 != "":
-		return "root: needs %s %d or %s" % [_english_name(gd, b1), req_p, v_text]
-	return "root: needs %s" % v_text
+		if b1 != "":
+			core_parts.append("%s %d" % [_english_name(gd, b1), req_p])
+	else:
+		var v1: String = str(vars[0])
+		var v_text: String = "%s %d" % [_english_name(gd, v1), req_p] if is_head else _english_name(gd, v1)
+		var conv: Array = Array(c.get("convergence_variants", []))
+		if conv.has(v1) and b1 != "":
+			core_parts.append("%s %d" % [_english_name(gd, b1), req_p])
+		core_parts.append(v_text)
+	for av in acc_vars:
+		if vars.is_empty() or str(vars[0]) != str(av):
+			core_parts.append("%s %d" % [_english_name(gd, str(av)), req_p] if is_head else _english_name(gd, str(av)))
+	return "root: needs %s" % " or ".join(core_parts)
 
 
 ## Returns the thiên phú talent key a no-lean sect recruits by (`recruit_by.talent`), or `""` if unset.
@@ -182,7 +223,7 @@ static func recruit_kin(sect: Dictionary) -> bool:
 
 
 ## F21 candidate quality term `q`: for a no-lean sect, the candidate's `recruit_by.talent` value; for a lean sect,
-## `variant_bonus + max(owned variant purity)` if any lineage variant is owned, else `max(owned base purity)`.
+## `variant_bonus + max(owned variant purity)` if any lineage or accepted variant is owned, else `max(owned base purity)`.
 static func candidate_q(gd: GameData, sect: Dictionary, lc: LinhCan, thien_phu: Dictionary) -> float:
 	if is_no_lean(gd, sect):
 		var talent: String = recruit_talent(sect)
@@ -191,7 +232,11 @@ static func candidate_q(gd: GameData, sect: Dictionary, lc: LinhCan, thien_phu: 
 		return 0.0
 	var has_v: bool = false
 	var best_v: float = 0.0
-	for v in variants_of(gd, sect):
+	var all_vars: Array = variants_of(gd, sect)
+	for av in accepted_variants_of(gd, sect):
+		if not all_vars.has(av):
+			all_vars.append(av)
+	for v in all_vars:
 		var vid: String = str(v)
 		if lc.has(vid):
 			var p: float = lc.purity(vid)
@@ -266,6 +311,10 @@ static func fill_claims(gd: GameData, sects_in_order: Array, claims: Dictionary,
 					bases.append(es)
 				elif not gd.variant(es).is_empty():
 					vars.append(es)
+			for av in accepted_variants_of(gd, sect):
+				var avs: String = str(av)
+				if not vars.has(avs):
+					vars.append(avs)
 		var talent: String = recruit_talent(sect) if no_lean else ""
 		var rec_kin: bool = recruit_kin(sect)
 		var cands: Array = []

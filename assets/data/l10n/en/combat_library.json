@@ -324,6 +324,9 @@
     "coming-home-at-dusk": {
       "name": "Coming Home at Dusk (Vãn Quy)"
     },
+    "corona-lance-of-totality": {
+      "name": "Corona Lance of Totality (Toàn Thực Nhật Miện Thương)"
+    },
     "counterweight-palm": {
       "name": "Counterweight Palm (Đối Trọng Chưởng)"
     },
@@ -332,6 +335,9 @@
     },
     "crane-edge-draw": {
       "name": "Crane-Edge Draw (Hạc Nhận Trảm)"
+    },
+    "crescent-corona-arc": {
+      "name": "Crescent Corona Arc (Tàn Nguyệt Nhật Hồ)"
     },
     "crescent-of-red-sand": {
       "name": "Crescent of Red Sand (Xích Sa Nguyệt)"
@@ -356,6 +362,9 @@
     },
     "dawn-flight": {
       "name": "Dawn Flight (Triêu Phi)"
+    },
+    "dawn-ray-palm": {
+      "name": "Dawn-Ray Palm (Khởi Minh Chưởng)"
     },
     "deaf-verdict": {
       "name": "Deaf Verdict (Tuyệt Thính Phán)"
@@ -422,6 +431,12 @@
     },
     "echo-wall": {
       "name": "Echo Wall (Hồi Hưởng Bích)"
+    },
+    "eclipse-heaven-light-slash": {
+      "name": "Eclipse Heaven-Light Slash (Nhật Thực Thiên Quang Trảm)"
+    },
+    "eclipse-mirror-reflection": {
+      "name": "Eclipse Mirror Reflection (Nhật Nguyệt Phản Chiếu)"
     },
     "eighth-month-snow": {
       "name": "Eighth-Month Snow (Bát Nguyệt Tuyết)"
@@ -924,6 +939,9 @@
     "morning-dew": {
       "name": "Morning Dew (Triêu Lộ)"
     },
+    "morning-plumb-ward": {
+      "name": "Morning Plumb Ward (Thần Quang Hộ Thể)"
+    },
     "moss-in-the-returning-light": {
       "name": "Moss in the Returning Light (Phản Cảnh Thanh Đài)"
     },
@@ -1070,6 +1088,12 @@
     },
     "peg-line-cut": {
       "name": "Peg-Line Cut (Đinh Tuyến Trảm)"
+    },
+    "penumbra-eclipse-stride": {
+      "name": "Penumbra Eclipse Stride (Bán Ảnh Phân Hành)"
+    },
+    "penumbra-mirror-ward": {
+      "name": "Penumbra Mirror Stance (Bán Ảnh Kính Giới)"
     },
     "perch-on-the-wutong": {
       "name": "Perch on the Wutong (Thê Ngô Đồng)"
@@ -1281,6 +1305,9 @@
     "shade-of-the-road": {
       "name": "Shade of the Road (Lộ Âm)"
     },
+    "shadow-erosion-cut": {
+      "name": "Shadow Erosion Cut (Thực Ảnh Trảm)"
+    },
     "shake-off-the-ash": {
       "name": "Shake Off the Ash (Phất Tro)"
     },
@@ -1350,6 +1377,9 @@
     "smoke-over-the-burner": {
       "name": "Smoke over the Burner (Tử Yên Phiêu)"
     },
+    "solstice-shadow-seal": {
+      "name": "Solstice Shadow Seal (Chí Nhật Ẩn Ấn)"
+    },
     "song-of-heavens-pipes": {
       "name": "Song of Heaven's Pipes (Thiên Lại Khúc)"
     },
@@ -1388,6 +1418,12 @@
     },
     "stand-in-the-ash": {
       "name": "Stand in the Ash (Lập Tro)"
+    },
+    "star-plucked-lance": {
+      "name": "Star-Plucked Lance (Trích Tinh Quang Thương)"
+    },
+    "starlight-pivot-aegis": {
+      "name": "Starlight Pivot Aegis (Tinh Quang Xu Thuẫn)"
     },
     "static-charge": {
       "name": "Static Charge (Tĩnh Điện)"
@@ -1683,11 +1719,20 @@
     "twin-flame-echo": {
       "name": "Twin Flame Echo (Song Diễm Hưởng)"
     },
+    "twin-orb-convergence": {
+      "name": "Twin-Orb Convergence (Nhật Nguyệt Quy Nguyên)"
+    },
     "twin-shadow-fist": {
       "name": "Twin Shadow Fist (Song Ảnh Quyền)"
     },
     "two-bucket-haul": {
       "name": "Two-Bucket Haul (Song Dũng Bàng)"
+    },
+    "umbral-eclipse-shroud": {
+      "name": "Umbral Eclipse Shroud (Ám Thực Sa Ảnh)"
+    },
+    "umbral-pivot-veil": {
+      "name": "Umbral Pivot Veil (U Xu Tế Ảnh)"
     },
     "unbroken-thread": {
       "name": "Unbroken Thread (Bất Đoạn Ti)"

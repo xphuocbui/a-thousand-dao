@@ -180,6 +180,7 @@ static func season(gd: GameData, db: WorldDB, money: MoneyLedger, year: int = 0,
 	var provs_by_payer: Variant = provs_box[0] if not provs_box.is_empty() else null
 	var deferred_head_pays: Variant = [] if use_deferred_purse else null
 	out["heads_draw"] = _heads_draw(gd, db, money, deferred_head_pays)
+	out["compact_dues"] = compact_dues(gd, db, money)
 	out["invest"] = _treasury_rule(gd, db, money, idx, year, season_i, provs_by_payer)
 	if use_deferred_purse and idx.has("soa_purses"):
 		var s_recs: Array = idx.soa_recs
@@ -1408,6 +1409,67 @@ static func _heads_draw(gd: GameData, db: WorldDB, money: MoneyLedger, deferred_
 			total += paid
 	if total > 0.0:
 		money.book_moved("heads_draw", total)
+	return total
+
+
+## Transfers seasonal Compact Dues from peaceful, non-collapsing Great Sects to active [code]compact_keeper[/code]
+## Great Sects (data-driven via [code]sects_members.json:politics.compact_keeper[/code]). Capped by available
+## treasury above stipend reserve and routed through [method MoneyLedger.transfer] so Formula H conservation holds.
+static func compact_dues(gd: GameData, db: WorldDB, money: MoneyLedger) -> float:
+	if gd == null or db == null or money == null:
+		return 0.0
+	if gd.registry != null and not gd.registry.has_file("sects_members"):
+		return 0.0
+	var ck_cfg: Dictionary = gd.file("sects_members").get("politics", {}).get("compact_keeper", {})
+	var rate: float = float(ck_cfg.get("compact_dues_rate", 0.0))
+	if rate <= 0.0:
+		return 0.0
+	var keepers: Array = []
+	var payers: Array = []
+	for s in db.all("sects"):
+		if str(s.get("status", "")) != "active" or str(s.get("kind", "")) != "great":
+			continue
+		if str(s.get("doctrine", "")) == "compact_keeper":
+			keepers.append(s)
+		else:
+			payers.append(s)
+	if keepers.is_empty() or payers.is_empty():
+		return 0.0
+	keepers.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.id) < str(b.id))
+	payers.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.id) < str(b.id))
+	var res_mult: float = maxf(0.0, float(ck_cfg.get("compact_dues_reserve_mult", 1.0)))
+	var stip: Dictionary = db.get_record(MoneyLedger.TABLE, "m_stipends").get("by_sect", {})
+	var total: float = 0.0
+	for o in payers:
+		if str(o.get("state", "steady")) == "collapsing":
+			continue
+		var gross: float = float(o.get("gross_income", 0.0))
+		if gross <= 0.0:
+			continue
+		var oid: String = str(o.id)
+		var o_rel: Dictionary = o.get("relation", {})
+		var eligible: Array = []
+		for k in keepers:
+			var kid: String = str(k.id)
+			var rel_ok: String = str(o_rel.get(kid, "peace"))
+			var rel_ko: String = str(k.get("relation", {}).get(oid, "peace"))
+			if rel_ok == "war" or rel_ok == "feud" or rel_ko == "war" or rel_ko == "feud":
+				continue
+			eligible.append(k)
+		if eligible.is_empty():
+			continue
+		var stip_reserve: float = res_mult * float(stip.get(oid, 0.0))
+		var avail: float = maxf(0.0, float(o.get("treasury", 0.0)) - stip_reserve)
+		var due_total: float = minf(rate * gross, avail)
+		if due_total <= 0.0:
+			continue
+		var per_keeper: float = due_total / float(eligible.size())
+		for k in eligible:
+			var moved: float = money.transfer("sect:%s" % oid, "sect:%s" % str(k.id), per_keeper, "compact_dues")
+			if moved > 0.0:
+				o["cash_costs"] = float(o.get("cash_costs", 0.0)) + moved
+				k["gross_income"] = float(k.get("gross_income", 0.0)) + moved
+				total += moved
 	return total
 
 

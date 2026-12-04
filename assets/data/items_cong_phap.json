@@ -88,6 +88,16 @@
       "Huyền Hoàng",
       "Bàn Thạch"
     ],
+    "quang": [
+      "Khởi Minh",
+      "Tinh Quang",
+      "Thái Dương"
+    ],
+    "am": [
+      "U Xu",
+      "Huyền Ám",
+      "Nguyệt Ảnh"
+    ],
     "multi": [
       "Ngũ Hành",
       "Hỗn Nguyên",
@@ -579,6 +589,137 @@
         }
       ],
       "abilities": [],
+      "seal_clusters": [],
+      "origin": "authored"
+    },
+    {
+      "id": "nhat_thuc_huyen_quang_kinh",
+      "name": "Eclipse Profound Radiance Canon (Nhật Thực Huyền Quang Kinh)",
+      "tier": 3,
+      "tech_kind": "main",
+      "names": [
+        "quang",
+        "am"
+      ],
+      "layers": 15,
+      "bonuses": [
+        {
+          "stat": "attack_pct",
+          "value": 15
+        },
+        {
+          "stat": "linh_luc_pct",
+          "value": 20
+        },
+        {
+          "stat": "khi_huyet_pct",
+          "value": 15
+        }
+      ],
+      "passives": [
+        {
+          "key": "attack_pct",
+          "value": 18,
+          "scope": [
+            "light"
+          ]
+        },
+        {
+          "key": "attack_pct",
+          "value": 18,
+          "scope": [
+            "am"
+          ]
+        },
+        {
+          "key": "damage_more",
+          "value": 18,
+          "scope": []
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 10,
+          "scope": [
+            "light"
+          ]
+        },
+        {
+          "key": "crit_damage_pct",
+          "value": 32,
+          "scope": [
+            "light"
+          ]
+        },
+        {
+          "key": "stack_effect_pct",
+          "value": 20,
+          "scope": [
+            "am",
+            "debuff"
+          ]
+        },
+        {
+          "key": "stack_duration_pct",
+          "value": 24,
+          "scope": [
+            "am",
+            "buff"
+          ]
+        },
+        {
+          "key": "evade_pct",
+          "value": 10,
+          "scope": []
+        },
+        {
+          "key": "defense_pct",
+          "value": 24,
+          "scope": []
+        },
+        {
+          "key": "ward_efficiency_pct",
+          "value": 34,
+          "scope": []
+        },
+        {
+          "key": "resist_pct",
+          "value": 240,
+          "scope": []
+        },
+        {
+          "key": "healing_pct",
+          "value": 36,
+          "scope": []
+        },
+        {
+          "key": "health_regen_pct",
+          "value": 1.2,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 24,
+          "scope": []
+        }
+      ],
+      "abilities": [
+        {
+          "ability_id": "umbral-eclipse-shroud",
+          "unlock_layer": 1
+        },
+        {
+          "ability_id": "corona-lance-of-totality",
+          "unlock_layer": 2
+        },
+        {
+          "ability_id": "penumbra-mirror-ward",
+          "unlock_layer": 4
+        },
+        {
+          "ability_id": "twin-orb-convergence",
+          "unlock_layer": 6
+        }
+      ],
       "seal_clusters": [],
       "origin": "authored"
     },
@@ -10464,6 +10605,256 @@
         {
           "ability_id": "clock-breath",
           "unlock_layer": 1
+        }
+      ],
+      "seal_clusters": [],
+      "origin": "authored",
+      "source": "design"
+    },
+    {
+      "id": "khoi_minh_quang_quyet",
+      "name": "Dawn-Light Pivot Primer (Khởi Minh Quang Quyết)",
+      "tier": 0,
+      "tech_kind": "main",
+      "names": [
+        "quang"
+      ],
+      "layers": 6,
+      "bonuses": [],
+      "passives": [
+        {
+          "key": "attack_pct",
+          "value": 5,
+          "scope": [
+            "light"
+          ]
+        },
+        {
+          "key": "accuracy_pct",
+          "value": 5,
+          "scope": []
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 3,
+          "scope": [
+            "light"
+          ]
+        }
+      ],
+      "abilities": [
+        {
+          "ability_id": "dawn-ray-palm",
+          "unlock_layer": 1
+        },
+        {
+          "ability_id": "morning-plumb-ward",
+          "unlock_layer": 3
+        }
+      ],
+      "seal_clusters": [],
+      "origin": "authored",
+      "source": "design"
+    },
+    {
+      "id": "tinh_quang_xu_kinh",
+      "name": "Starlight Pivot Canon (Tinh Quang Xu Kinh)",
+      "tier": 1,
+      "tech_kind": "main",
+      "names": [
+        "quang"
+      ],
+      "layers": 9,
+      "bonuses": [
+        {
+          "stat": "linh_luc_pct",
+          "value": 10
+        }
+      ],
+      "passives": [
+        {
+          "key": "attack_pct",
+          "value": 7,
+          "scope": [
+            "light"
+          ]
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 4,
+          "scope": [
+            "light"
+          ]
+        },
+        {
+          "key": "crit_damage_pct",
+          "value": 15,
+          "scope": [
+            "light"
+          ]
+        },
+        {
+          "key": "pierce_pct",
+          "value": 3,
+          "scope": []
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 6,
+          "scope": []
+        }
+      ],
+      "abilities": [
+        {
+          "ability_id": "star-plucked-lance",
+          "unlock_layer": 1
+        },
+        {
+          "ability_id": "starlight-pivot-aegis",
+          "unlock_layer": 4
+        }
+      ],
+      "seal_clusters": [],
+      "origin": "authored",
+      "source": "design"
+    },
+    {
+      "id": "u_xu_anh_kinh",
+      "name": "Umbral Pivot Shadow Canon (U Xu Ảnh Kinh)",
+      "tier": 1,
+      "tech_kind": "main",
+      "names": [
+        "am"
+      ],
+      "layers": 9,
+      "bonuses": [
+        {
+          "stat": "than_thuc_pct",
+          "value": 10
+        }
+      ],
+      "passives": [
+        {
+          "key": "attack_pct",
+          "value": 6,
+          "scope": [
+            "am"
+          ]
+        },
+        {
+          "key": "evade_pct",
+          "value": 3,
+          "scope": []
+        },
+        {
+          "key": "stack_effect_pct",
+          "value": 10,
+          "scope": [
+            "am",
+            "debuff"
+          ]
+        },
+        {
+          "key": "stack_duration_pct",
+          "value": 12,
+          "scope": [
+            "am",
+            "buff"
+          ]
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 5,
+          "scope": []
+        }
+      ],
+      "abilities": [
+        {
+          "ability_id": "umbral-pivot-veil",
+          "unlock_layer": 1
+        },
+        {
+          "ability_id": "shadow-erosion-cut",
+          "unlock_layer": 4
+        }
+      ],
+      "seal_clusters": [],
+      "origin": "authored",
+      "source": "design"
+    },
+    {
+      "id": "nhat_nguyet_phan_hanh_kinh",
+      "name": "Sun-Moon Eclipse Stride Canon (Nhật Nguyệt Phân Hành Kinh)",
+      "tier": 2,
+      "tech_kind": "main",
+      "names": [
+        "quang",
+        "am"
+      ],
+      "layers": 12,
+      "bonuses": [
+        {
+          "stat": "linh_luc_pct",
+          "value": 12
+        },
+        {
+          "stat": "than_thuc_pct",
+          "value": 10
+        }
+      ],
+      "passives": [
+        {
+          "key": "attack_pct",
+          "value": 8,
+          "scope": [
+            "light"
+          ]
+        },
+        {
+          "key": "attack_pct",
+          "value": 8,
+          "scope": [
+            "am"
+          ]
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 4,
+          "scope": [
+            "light"
+          ]
+        },
+        {
+          "key": "evade_pct",
+          "value": 3,
+          "scope": []
+        },
+        {
+          "key": "stack_effect_pct",
+          "value": 10,
+          "scope": [
+            "am",
+            "debuff"
+          ]
+        },
+        {
+          "key": "linh_luc_regen_inc_pct",
+          "value": 8,
+          "scope": []
+        }
+      ],
+      "abilities": [
+        {
+          "ability_id": "penumbra-eclipse-stride",
+          "unlock_layer": 1
+        },
+        {
+          "ability_id": "crescent-corona-arc",
+          "unlock_layer": 3
+        },
+        {
+          "ability_id": "solstice-shadow-seal",
+          "unlock_layer": 5
         }
       ],
       "seal_clusters": [],

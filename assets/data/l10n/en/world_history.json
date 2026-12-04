@@ -17725,6 +17725,336 @@
       "name_han": "碧梧亭",
       "gloss": "Pavilion of the Green Wutong",
       "note": "Đỗ Phủ: bích ngô thê lão phượng hoàng chi, on the green wutong the old phoenix perches. The sect head's retreat."
+    },
+    "person.tu_nhat_minh": {
+      "name": "Từ Nhật Minh",
+      "name_han": "徐日冥",
+      "gloss": "Sun and Shade — the eclipse that hides the sun without extinguishing it",
+      "role": "Secluded Grand Arbiter and Eclipse Watcher of Bắc Thần Điện; keeper of the Pivot's Sun-and-Shade mirror array",
+      "appearance": "Tall and spare in slate-grey silk edged with black and pale gold; his left pupil catches daylight like polished bronze while his right drinks lampfire without reflection.",
+      "wants": "To cross the threshold of Deity Transformation before the Compact fractures, so the Pivot still has a pillar no great sect dares test.",
+      "secret": "He walked out of seclusion only once in two centuries, on the night of 1188, and stood behind the screen while Doãn Ngọc Hành borrowed the Weight; he did not stop the head, because his eclipse-mirror showed Thính Vũ's northern vanguard already marching if the Pivot yielded an inch of the Star Marrow Vein."
+    },
+    "person.quan_hoai_son": {
+      "name": "Quản Hoài Sơn",
+      "name_han": "管懷山",
+      "gloss": "Holds the mountain within",
+      "role": "Secluded Grand Elder of Thái Nhất Phong; guardian of the founder's tomb and deep-vein seal stones",
+      "appearance": "Broad and weather-grey as a lichened stele, with stone dust permanently under his nails and a voice like gravel settling.",
+      "wants": "To keep Thái Nhất Phong undisturbed and ensure the Pivot's foundation arrays outlast the current generation's quarrels.",
+      "secret": "He still keeps an unsealed copy of Chung Hoài Cực's 672 letter regretting the Cold Ford exception, hidden beneath the founder's offerings so no head can claim the founder was infallible."
+    },
+    "person.to_duong_chi": {
+      "name": "Tô Dưỡng Chi",
+      "name_han": "蘇養之",
+      "gloss": "Nurtures the straight standard",
+      "role": "Grand Elder of Xu Trụ Phong; keeper of the seven stone columns carved with the Dipper Handle Canon",
+      "appearance": "Silver-haired and erect, wearing an undyed grey robe pinned with seven small iron needles; her left sleeve is chalked from tracing the carved canon.",
+      "wants": "To see the next head of the Pivot earn confirmation by sword-straight conduct rather than backroom bargaining.",
+      "secret": "She has quietly drilled both Doãn Hi Hòa and Công Tôn Duẫn before the seven columns without telling either that she tests the other, waiting to see which one holds their stance when pressed."
+    },
+    "person.tham_trung_binh": {
+      "name": "Thẩm Trọng Bình",
+      "name_han": "沈重平",
+      "gloss": "Heavy and level balance",
+      "role": "Senior Judge of Thiên Quyền Hall; second voice of the Bridge Court at Thạch Kiều Thành",
+      "appearance": "Heavy-browed and unhurried, with a brass plumb-bob hanging from his belt sash and ink-neat cuffs.",
+      "wants": "To restore the unbroken wall between the Seal and the Weight before another crisis tempts a head to cross it.",
+      "secret": "He suspects Trọng Khắc Kỷ of taking Lạc Hà silver on river-toll cases and has begun quietly auditing old dockets to protect Từ Tri Tiết before springing the trap."
+    },
+    "person.khuat_dinh_cuong": {
+      "name": "Khuất Định Cương",
+      "name_han": "屈定綱",
+      "gloss": "Fixes the guiding cord of the law",
+      "role": "Chief Stele Guardian of Giới Bi Phong; senior elder of Thiên Cơ Hall overseeing all 129 Compact boundary steles",
+      "appearance": "Lean and wind-burnt from walking mountain borders, carrying a brass transit case slung across his back.",
+      "wants": "To re-attune every weathered boundary stele before the southern and eastern borders begin drifting again.",
+      "secret": "He knows Thiện Thừa Củ is redrawing kink-patch plates in secret and has quietly delayed the autumn stele inspection to give his junior time to finish them properly."
+    },
+    "person.bien_chan_loi": {
+      "name": "Biện Chấn Lôi",
+      "name_han": "卞震雷",
+      "gloss": "Thunder that shakes the court",
+      "role": "Enforcement Elder of Dao Quang Hall; commander of punitive writs and thunder-seal sanctions",
+      "appearance": "Square-jawed with singed iron-grey brows and copper lightning-rings braided into his wrist wraps.",
+      "wants": "To strike down any sect that breaks a Compact writ before rebellion spreads, and to train Mặc Kinh Trập before Thính Vũ can poach her.",
+      "secret": "He fought beside Ngũ Trấn Bắc at Đan Sơn Mạch in 1158 and secretly believes the Pivot's patience with Thính Vũ has already lasted thirty years too long."
+    },
+    "person.duong_minh_chinh": {
+      "name": "Dương Minh Chính",
+      "name_han": "楊明正",
+      "gloss": "Clear and upright light",
+      "role": "Vein Guardian Elder of Tinh Tủy Mạch; senior northern marches commander above Hình Thủ Tinh",
+      "appearance": "Tall in snow-white wolfskin over steel-grey mail; her eyes carry the pale sheen of high-peak Light qi.",
+      "wants": "To hold Tinh Tủy Mạch without shedding Băng Tâm blood, and to learn why the seat refuses to open the 803 garrison rolls.",
+      "secret": "She noticed Băng Tâm's scouts stopped testing the ridge after 1196 and deduced someone inside the Pivot handed them a legal weapon instead of a sword."
+    },
+    "person.nguy_thiet_luat": {
+      "name": "Ngụy Thiết Luật",
+      "name_han": "魏鐵律",
+      "gloss": "Iron statute",
+      "role": "Senior Discipline Elder of Thạch Quyền Phong; warden of sect statutes and overseer of the Level Beam",
+      "appearance": "Thick-set like a mine pillar, wearing plain grey wool over iron-grey sleeves and an unvarnished bronze rule at his hip.",
+      "wants": "To keep the Pivot's gates incorruptible so neither silver nor kinship ever tips the Level Beam.",
+      "secret": "He spotted the faint file-mark on the 1199 solstice weight a week after the test, locked it in his own chest without naming Chử Bình Quân, and waits to see if Chử confesses first."
+    },
+    "person.chu_tinh_khu": {
+      "name": "Chu Tinh Khu",
+      "name_han": "周星樞",
+      "gloss": "Revolving pivot of the stars",
+      "role": "Star-Reading and Seal-Vault Elder of Bắc Thần Điện; liaison to Củng Tinh Quán's stargazers",
+      "appearance": "Small and sharp-eyed, wearing an astronomical silver astrolabe pinned beside her hall star.",
+      "wants": "To ensure the Pivot never ignores Củng Tinh Quán's omens a third time, as it did before the wars of 502 and 790.",
+      "secret": "Her latest Dipper-chart with Thẩm Bắc Thần shows an eclipsed star rising over the Pivot itself, and she has been trying for two years to secure an audience with Từ Nhật Minh to compare readings."
+    },
+    "person.la_trung_tin": {
+      "name": "La Trọng Tín",
+      "name_han": "羅重信",
+      "gloss": "Weight of good faith",
+      "role": "Senior Treasury and Assay Elder of Ngọc Hành Hall; overseer of Thiên Quyền Thị, Song Kiều, and the ore mines",
+      "appearance": "Neat-bearded in iron-grey silk, tapping an assay touchstone against his palm whenever anyone quotes a price.",
+      "wants": "To break Chân Kim Các's shaved-weight racket at Song Kiều and keep the Pivot's 140,000-stone treasury solvent without raising vassal dues.",
+      "secret": "He has already bought up three months of refined cinnabar through third-party caravans so Hoa Cái Đường cannot squeeze the Pivot if negotiations over the old diggings turn sour."
+    },
+    "person.tan_dinh_hanh": {
+      "name": "Tần Định Hành",
+      "name_han": "秦定衡",
+      "gloss": "Sets the balance beam true",
+      "role": "Deputy Master of Ngọc Hành Hall; chief auditor of the Song Kiều ore scales",
+      "appearance": "Wears a bronze balance-weight on his thumb ring and never speaks before checking the ledger twice.",
+      "wants": "To catch Chân Kim Các's assayers red-handed with shaved weights in front of the Song Kiều ore guild.",
+      "secret": "He keeps a private set of master standard weights cast by La Trọng Tín and swaps them onto Song Kiều's public scale once a season to prove how far the other stalls drift."
+    },
+    "person.kieu_truc_tam": {
+      "name": "Kiều Trực Tâm",
+      "name_han": "喬直心",
+      "gloss": "Upright heart",
+      "role": "Circuit Judge of Thiên Quyền Hall; hears plateau boundary and pasture disputes under the Compact",
+      "appearance": "Wind-reddened cheeks, grey riding cloak hemmed in black cord, carrying a folding court stool on her saddle.",
+      "wants": "To make sure herders' water-rights petitions are heard as seriously as great-sect border writs.",
+      "secret": "She has begun recording every case Trọng Khắc Kỷ settled out of court in a leather travel notebook and passing summaries to Thẩm Trọng Bình."
+    },
+    "person.nghiem_thach_tru": {
+      "name": "Nghiêm Thạch Trụ",
+      "name_han": "嚴石柱",
+      "gloss": "Unbending stone pillar",
+      "role": "Senior Array Warden of Thiên Cơ Hall; maintains the eastern Compact boundary steles",
+      "appearance": "Stocky and silent, with chalk-dusted knuckles and a chisel tucked through his array belt.",
+      "wants": "To finish recarving the weathered eastern steles before winter snow closes the ridge passes.",
+      "secret": "He found subtle spirit-vein siphon nails driven near two eastern steles bordering Lạc Hà land and removed them without reporting it, fearing Ngũ Trấn Bắc would use them to demand a war writ."
+    },
+    "person.van_tu_khe": {
+      "name": "Văn Tự Khế",
+      "name_han": "文敘契",
+      "gloss": "Orders the clauses of a compact",
+      "role": "Chief Treaty Clerk of Khai Dương Hall; drafts vassal charters and great-sect envoy credentials",
+      "appearance": "Slender with silver-rimmed reading spectacles and a lacquer brush-box strapped to her wrist.",
+      "wants": "To tighten the wording of vassal trade charters so Phất Y Cốc and Chân Kim Các cannot exploit ambiguities.",
+      "secret": "She noticed Phó Dịch Lam's courier dispatches to Thạch Kiều carried Mâu Tri Viễn's outer wax seal with Công Tôn Duẫn's interior folding crease, and has said nothing while watching who answers."
+    },
+    "person.luc_tien_phong": {
+      "name": "Lục Tiên Phong",
+      "name_han": "陸先鋒",
+      "gloss": "First spear of the vanguard",
+      "role": "Senior Vanguard Captain of Dao Quang Hall; leads seat garrison drills and punitive escorts",
+      "appearance": "Scarred across the left temple from Đan Sơn Mạch, standing straight as an ash spear shaft.",
+      "wants": "To keep the Dao Quang files sharp enough that no great sect can break the Pivot's line twice.",
+      "secret": "He trains Cừu Bất Ngữ after dusk in the old Army-Breaker spear stance despite Thiên Quyền Hall's disapproval, believing the Pivot needs spears as much as scales."
+    },
+    "person.trinh_quang_chieu": {
+      "name": "Trịnh Quang Chiếu",
+      "name_han": "鄭光照",
+      "gloss": "Shining reflection of light",
+      "role": "Deputy Vein Warden of Tinh Tủy Mạch; high-ridge scout and Light-array watch officer",
+      "appearance": "Wears smoked-quartz snow goggles pushed onto his brow and a pale gold tassel on his belt.",
+      "wants": "To keep the Star Marrow Vein watch alert through the long snow-blind winters without losing another patrol to frost.",
+      "secret": "He knows Hình Thủ Tinh sends night-crane lamp oil down to Quý Thủ Lũy against orders and covers his warden's patrol log every month."
+    },
+    "person.han_hai_binh": {
+      "name": "Hàn Hải Bình",
+      "name_han": "韓海平",
+      "gloss": "Calms the northern sea",
+      "role": "Deputy Harbour Commander of Tinh Hán Thành; customs weigh-master and anti-pirate squadron leader",
+      "appearance": "Salt-greyed temples, tar-stained boots under a grey sect robe, and a bronze sounding-lead at his belt.",
+      "wants": "To keep sea-lanes open from Tinh Hán Thành and choke off smugglers running forged Họa Tinh talismans along the coast.",
+      "secret": "He has already impounded two crates of deer-glue counterfeit Dipper talismans traced back to Thính Vũ's coastal house and awaits Bộc Trầm Chu's word before reporting them to the seat."
+    },
+    "person.mac_phong_an": {
+      "name": "Mạc Phong Ấn",
+      "name_han": "莫封印",
+      "gloss": "Seals the chest shut",
+      "role": "Senior Seal Keeper of Tàng Ước Các; guards the sealed treaty vaults under Sử Ngưng Mặc",
+      "appearance": "Pale from decades in the cool vault stacks, with vermilion wax stains along her left cuff and a ring of seven iron keys.",
+      "wants": "To re-ward every lower vault shelf so not a single scroll can be copied without leaving a spirit trace.",
+      "secret": "She found a broken wax crumb on the floor of the 803 dead-list alcove in 1196 and quietly doubled the seal-wards, suspecting Hoàng Phủ Tịch rather than Thích Minh Thư."
+    },
+    "person.tieu_khac_can": {
+      "name": "Tiêu Khắc Cân",
+      "name_han": "蕭克斤",
+      "gloss": "True to the exact catty",
+      "role": "Junior assayer of Thiên Quyền Thị; checks pill and spirit-stone weights at the public stalls",
+      "appearance": "Wiry with brass calipers clipped to his belt and quick, sceptical eyes."
+    },
+    "person.du_tinh_van": {
+      "name": "Dư Tinh Văn",
+      "name_han": "余星文",
+      "gloss": "Star-carved script",
+      "role": "Array plate carver of Thiên Cơ Hall; inscribes replacement Seven-Star plates",
+      "appearance": "Small calloused hands stained grey with soapstone powder and a silver graver tucked behind her ear."
+    },
+    "person.cao_thiet_nhai": {
+      "name": "Cao Thiết Nhai",
+      "name_han": "高鐵崖",
+      "gloss": "Iron cliff",
+      "role": "Ore-convoy captain at Huyền Thiết Khoáng; escorts black-iron carts to Song Kiều",
+      "appearance": "Broad-chested with soot in his collar creases and a heavy iron-shod halberd leaning beside his cart."
+    },
+    "person.ta_minh_canh": {
+      "name": "Tạ Minh Kính",
+      "name_han": "謝明鏡",
+      "gloss": "Clear bronze mirror",
+      "role": "Junior bailiff of the Bridge Court at Thạch Kiều Thành; keeps order on the hearing steps",
+      "appearance": "Crisp grey coat, hair bound tightly with black cord, carrying an ironwood court baton."
+    },
+    "person.phong_thu_luy": {
+      "name": "Phùng Thủ Lũy",
+      "name_han": "馮守壘",
+      "gloss": "Keeps the earthwork wall",
+      "role": "Barrow watch deputy at Lang Yên Trại; patrols the edge of Chiết Kích Nguyên's miasma plain",
+      "appearance": "Wears a damp herbal scarf around his neck against plain-miasma and carries two oil lanterns."
+    },
+    "person.ton_tinh_hai": {
+      "name": "Tôn Tinh Hải",
+      "name_han": "孫星海",
+      "gloss": "Sea of stars",
+      "role": "Patrol helmsman of Tinh Hán Thành harbour; pilots the fast customs cutters",
+      "appearance": "Sun-darkened arms, braided hemp belt, smelling faintly of pine tar and salt spray."
+    },
+    "person.ly_ngan_khu": {
+      "name": "Lý Ngân Khu",
+      "name_han": "李銀樞",
+      "gloss": "Silver pivot",
+      "role": "Silver-mine inspector at Bạch Ngân Khoáng; assays ore veins and stamps ingot tallies",
+      "appearance": "Silver-flecked apron over grey robes, carrying a small assay hammer in her sleeve."
+    },
+    "person.dinh_van_tru": {
+      "name": "Đinh Vân Trụ",
+      "name_han": "丁雲柱",
+      "gloss": "Cloud-high boundary pillar",
+      "role": "Stele patrolman of Giới Bi Phong; walks the border markers and logs seasonal drift",
+      "appearance": "Tall and dusty with rolled measuring-cords slung over one shoulder."
+    },
+    "person.vuong_tri_tu": {
+      "name": "Vương Tri Tứ",
+      "name_han": "王知肆",
+      "gloss": "Knows the four quarters",
+      "role": "Road envoy of Khai Dương Hall; carries sealed dispatches to the seven witness-houses",
+      "appearance": "Never carries an iron blade; wears a plain jade envoy tally and well-oiled riding boots."
+    },
+    "person.khong_tuyet_nghi": {
+      "name": "Khổng Tuyết Nghi",
+      "name_han": "孔雪儀",
+      "gloss": "Snow-clear bearing",
+      "role": "Frost-vein scout on Tinh Tủy Mạch; watches the northern snow ridges for border crossings",
+      "appearance": "Wrapped in pale grey sheepskin with frost crusting her hood and a narrow steel sword strapped high."
+    },
+    "person.do_thach_tieu": {
+      "name": "Đỗ Thạch Tiêu",
+      "name_han": "杜石樵",
+      "gloss": "Stone-ridge woodcutter",
+      "role": "Outer disciple from Mao Ngưu Thôn training every winter to pass the Level Beam",
+      "appearance": "Thick-wristed plateau youth in patched grey wool, practising stance drills with twin stone weights."
+    },
+    "person.ho_thanh_mach": {
+      "name": "Hồ Thanh Mạch",
+      "name_han": "胡青麥",
+      "gloss": "Green highland barley",
+      "role": "Outer disciple from Thanh Khoa Thôn tending the outer-gate barley granaries",
+      "appearance": "Sun-freckled with barley chaff caught in her braids and a wooden scoop tucked in her sash."
+    },
+    "person.luong_thiet_sinh": {
+      "name": "Lương Thiết Sinh",
+      "name_han": "梁鐵生",
+      "gloss": "Born among iron",
+      "role": "Young inner disciple from Huyền Thiết mines newly admitted past the Level Beam",
+      "appearance": "Lean miner's build, proud of his freshly tied seven-knot black inner-gate cord."
+    },
+    "person.trinh_to_hoa": {
+      "name": "Trình Tố Hòa",
+      "name_han": "程素和",
+      "gloss": "Plain harmony",
+      "role": "Outer disciple from Tô Du Thôn who weighs winter yak-butter tea rations at the outer gate",
+      "appearance": "Quiet-spoken with warm hands smelling of butter tea and pressed brick-tea dust."
+    },
+    "person.chau_kim_tuyen": {
+      "name": "Châu Kim Tuyền",
+      "name_han": "周金泉",
+      "gloss": "Gold-vein spring",
+      "role": "Outer disciple at Song Kiều apprenticed to the public ore-weighing clerks",
+      "appearance": "Quick-fingered youth with an abacus hanging from his belt and ink smudges on his thumb."
+    },
+    "person.to_han_tuyet": {
+      "name": "Tô Hàn Tuyết",
+      "name_han": "蘇寒雪",
+      "gloss": "Cold mountain snow",
+      "role": "Young inner disciple from Tuyết Ngọc Khoáng studying Metal-Earth array runes at the seat",
+      "appearance": "Pale cheeks, bright attentive eyes, carrying a slate board chalked with star-array diagrams."
+    },
+    "person.bui_thach_kieu": {
+      "name": "Bùi Thạch Kiều",
+      "name_han": "裴石橋",
+      "gloss": "Stone bridge",
+      "role": "Outer disciple from Thạch Kiều Thành sweeping the Bridge Court steps and running dockets",
+      "appearance": "Scruffy-haired lad who has memorized half the Compact by listening from the court steps."
+    },
+    "person.giang_hai_nhi": {
+      "name": "Giang Hải Nhi",
+      "name_han": "江海兒",
+      "gloss": "Child of the river and sea",
+      "role": "Outer disciple at Tinh Hán Thành running harbour dispatch skiffs for the sea patrol",
+      "appearance": "Barefoot on wet planks, grey sleeves knotted at the elbows, grinning into the harbour wind."
+    },
+    "N-thien_xu-11": {
+      "text": "During a midday eclipse over Trích Tinh Phong, twelve-year-old Từ Nhật Minh manifests twin Light and Darkness spirit roots at once; the ridge watchmen escort him straight to Bắc Thần Điện, where the sundial shadow splits cleanly into bronze light and ink dark."
+    },
+    "N-thien_xu-12": {
+      "text": "One year after founder Chung Hoài Cực passes away, Quản Hoài Sơn takes up permanent vigil at the founder's tomb on Thái Nhất Phong, sinking deep-vein seal stones beneath the slope so the seat's mountain pulse will never drift."
+    },
+    "N-thien_xu-13": {
+      "text": "After forty solitary years watching eclipses from Bắc Thần Điện, Từ Nhật Minh completes the Sun-and-Moon Eclipse Canon and casts the Eclipse Profound-Light Mirror, locking Light and Darkness into a single balanced wheel."
+    },
+    "N-thien_xu-14": {
+      "text": "Beside the seven stone columns carved with the Dipper Handle Canon on Xu Trụ Phong, Tô Dưỡng Chi chisels seven sword-commentaries into their plinths, decreeing that no elder may claim inner-gate mastery without holding stance through all seven lines."
+    },
+    "N-thien_xu-15": {
+      "text": "At the Bridge Court of Thạch Kiều Thành, Thẩm Trọng Bình adjudicates a three-year border-weir dispute between Lạc Hà Tông and Thúy Vi Tông in open session, weighing water rights on the stone steps until both envoys sign without drawing a blade."
+    },
+    "N-thien_xu-16": {
+      "text": "Beneath a winter solar eclipse over Bắc Thần Điện, Từ Nhật Minh quietly ascends to Peak Nascent Soul and enters seclusion as Secluded Grand Arbiter; word spreads through all seven great sects that one more total eclipse could carry him across the threshold of Deity Transformation, making him the silent deterrent behind the North Star Compact."
+    },
+    "N-thien_xu-17": {
+      "text": "Appointed Senior Discipline Elder of Thạch Quyền Phong, Ngụy Thiết Luật casts a single bronze statute-rule for the Level Beam and rejects three noble kinsmen at the winter solstice, proving that neither silver nor lineage tips the outer gate."
+    },
+    "N-thien_xu-18": {
+      "text": "Bearing a Dao Quang thunder-seal writ from the seat, Biện Chấn Lôi drops a single warning clap of lightning across the pass near Thiên Ngoại Khoáng, halting a border raid and turning the raiders back without shedding a drop of blood."
+    },
+    "N-thien_xu-19": {
+      "text": "After the Cinnabar Vein War, Khuất Định Cương leads Thiên Cơ Hall out of Giới Bi Phong alongside Nghiêm Thạch Trụ to re-carve and re-attune all 129 North Star Compact boundary steles shaken out of true by the war."
+    },
+    "N-thien_xu-20": {
+      "text": "Senior Treasury Elder La Trọng Tín and Deputy Master Tần Định Hành audit the public scales of Thiên Quyền Thị and Song Kiều, casting Dipper-stamped master weights to expose shaved assay bars from Chân Kim Các."
+    },
+    "N-thien_xu-21": {
+      "text": "On the night Doãn Ngọc Hành borrows the Weight to refuse Băng Tâm's petition, Từ Nhật Minh leaves seclusion for the only time in two centuries and stands silently behind the screen of Bắc Thần Điện — his Eclipse Mirror already showing Thính Vũ's northern vanguard poised to march the instant the Pivot yields an inch of Tinh Tủy Mạch."
+    },
+    "N-thien_xu-22": {
+      "text": "Vein Guardian Elder Dương Minh Chính assumes direct command over Tinh Tủy Mạch, doubling the Light-array watch alongside Hình Thủ Tinh and Trịnh Quang Chiếu so the Star Marrow Vein holds firm without provoking open bloodshed with Băng Tâm Các."
+    },
+    "N-thien_xu-23": {
+      "text": "Comparing star-charts from the Bắc Thần vault against Củng Tinh Quán's armillary readings with Thẩm Bắc Thần, Chu Tinh Khu logs an eclipsed pole-star rising directly over the Pivot — foretelling both mounting strain on the Compact and Từ Nhật Minh's approaching Deity Transformation tribulation."
+    },
+    "N-thien_xu-24": {
+      "text": "A week after the winter solstice Level Beam trial on Thạch Quyền Phong, Ngụy Thiết Luật spots a faint file-mark on a test weight; he locks it inside his bronze chest without naming Chử Bình Quân, waiting in silence for the gate master to speak first."
     }
   }
 }

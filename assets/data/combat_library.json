@@ -8541,6 +8541,127 @@
     }
    ]
   },
+  "corona-lance-of-totality": {
+   "bypass": 0.25,
+   "c_art": 2.85,
+   "convert": {
+    "to": "light",
+    "share": 1.0
+   },
+   "cooldown": 4.5,
+   "cost_share": 0.055,
+   "element": "",
+   "empower": [
+    {
+     "if": [
+      {
+       "read": "foe.status.blinded",
+       "op": ">=",
+       "value": 1
+      },
+      {
+       "read": "own.counter.eclipse_umbra",
+       "op": ">=",
+       "value": 2
+      }
+     ],
+     "pay": [
+      {
+       "counter": {
+        "id": "eclipse_umbra",
+        "add": -2
+       }
+      }
+     ],
+     "c_mult": 2.15,
+     "split": [
+      0.5,
+      0.5
+     ],
+     "bypass": 0.45
+    },
+    {
+     "if": [
+      {
+       "read": "foe.status.blinded",
+       "op": ">=",
+       "value": 1
+      },
+      {
+       "read": "foe.debuff.dark",
+       "op": ">=",
+       "value": 2
+      }
+     ],
+     "c_mult": 1.65,
+     "split": [
+      0.55,
+      0.45
+     ]
+    }
+   ],
+   "group": "nhat_thuc_huyen_quang_kinh",
+   "id": "corona-lance-of-totality",
+   "kind": "elem",
+   "tags": [
+    "light",
+    "quang",
+    "eclipse",
+    "pierce"
+   ],
+   "name": "Corona Lance of Totality (Toàn Thực Nhật Miện Thương)",
+   "rule": "A piercing Solar Corona lance (Light) bypassing 25% of enemy ward shields and dealing +4% more damage per Shadow Erosion stack on the foe (up to +32%). Against a Blinded foe with 2+ Shadow Erosion stacks it splits into twin beams at 1.65x force; spending 2 Umbra charges against a Blinded foe unleashes Full Totality at 2.15x force and 45% ward bypass. Crits restore 3% max linh lực and cleanse 1 debuff stack.",
+   "source": "part_authored",
+   "effects": [
+    {
+     "id": "corona-lance-erosion",
+     "on": "always",
+     "scale": {
+      "read": "foe.debuff.dark",
+      "per": 1,
+      "cap": 8
+     },
+     "do": [
+      {
+       "mod": {
+        "dmg_more": 0.04,
+        "art_id": "corona-lance-of-totality"
+       }
+      }
+     ]
+    },
+    {
+     "id": "corona-lance-crit",
+     "on": "hit_landed",
+     "filter": {
+      "art_id": "corona-lance-of-totality",
+      "is_crit": true
+     },
+     "limit": {
+      "per_pulse": 1
+     },
+     "do": [
+      {
+       "gain_qi": {
+        "share": 0.03
+       }
+      },
+      {
+       "cleanse": {
+        "n": 1
+       }
+      }
+     ]
+    }
+   ],
+   "counters": [
+    {
+     "id": "eclipse_umbra",
+     "cap": 5,
+     "each_for": 8
+    }
+   ]
+  },
   "counterweight-palm": {
    "c_art": 1.3,
    "cooldown": 3,
@@ -8814,6 +8935,101 @@
    "name": "Crane-Edge Draw (Hạc Nhận Trảm)",
    "rule": "A clean Metal draw-cut that lays 2 Metal debuff stacks (8 s); hits 40 % harder while you hold Flurry Stance.",
    "source": "part_authored"
+  },
+  "crescent-corona-arc": {
+   "bypass": 0.2,
+   "c_art": 2.35,
+   "convert": {
+    "to": "light",
+    "share": 1.0
+   },
+   "cooldown": 4.5,
+   "cost_share": 0.05,
+   "element": "",
+   "empower": [
+    {
+     "if": [
+      {
+       "read": "foe.status.blinded",
+       "op": ">=",
+       "value": 1
+      },
+      {
+       "read": "own.buff.dark",
+       "op": ">=",
+       "value": 2
+      }
+     ],
+     "c_mult": 1.55,
+     "split": [
+      0.5,
+      0.5
+     ],
+     "bypass": 0.35
+    }
+   ],
+   "group": "nhat_nguyet_phan_hanh_kinh",
+   "id": "crescent-corona-arc",
+   "kind": "elem",
+   "tags": [
+    "light",
+    "quang",
+    "eclipse",
+    "pierce"
+   ],
+   "name": "Crescent Corona Arc (Tàn Nguyệt Nhật Hồ)",
+   "rule": "Sweeps a sharp Solar Corona arc (100% Light, 20% ward bypass) that inflicts 1 Shadow Erosion stack (8 s) and 1 Blinded stack (3 s), gaining +8% crit chance against foes with 2+ Shadow Erosion stacks. While you hold 2+ Shadow Veil stacks against a Blinded foe, it splits into twin arcs at 1.55x force and 35% ward bypass.",
+   "source": "part_authored",
+   "effects": [
+    {
+     "id": "crescent-arc-hit",
+     "on": "hit_landed",
+     "filter": {
+      "art_id": "crescent-corona-arc"
+     },
+     "limit": {
+      "per_pulse": 1
+     },
+     "do": [
+      {
+       "stacks": {
+        "el": "dark",
+        "n": 1,
+        "for": 8,
+        "side": "foe",
+        "kind": "debuff"
+       }
+      },
+      {
+       "status": {
+        "id": "blinded",
+        "stacks": 1,
+        "dur": 3.0,
+        "side": "foe"
+       }
+      }
+     ]
+    },
+    {
+     "id": "crescent-arc-crit",
+     "on": "always",
+     "if": [
+      {
+       "read": "foe.debuff.dark",
+       "op": ">=",
+       "value": 2
+      }
+     ],
+     "do": [
+      {
+       "mod": {
+        "crit": 8,
+        "art_id": "crescent-corona-arc"
+       }
+      }
+     ]
+    }
+   ]
   },
   "crescent-of-red-sand": {
    "c_art": 2.1,
@@ -9549,6 +9765,69 @@
       "field"
      ],
      "mods": {}
+    }
+   ]
+  },
+  "dawn-ray-palm": {
+   "bypass": 0.1,
+   "c_art": 1.55,
+   "convert": {
+    "to": "light",
+    "share": 1.0
+   },
+   "cooldown": 3.0,
+   "cost_share": 0.03,
+   "element": "",
+   "group": "khoi_minh_quang_quyet",
+   "id": "dawn-ray-palm",
+   "kind": "elem",
+   "tags": [
+    "light",
+    "quang",
+    "palm"
+   ],
+   "name": "Dawn-Ray Palm (Khởi Minh Chưởng)",
+   "rule": "An outer-gate Light palm from Thạch Quyền Phong: converts all force into pure Light bypassing 10% of wards, inflicts 1 Blinded stack (2.5 s) on hit, and deals 8% more damage against Blinded foes.",
+   "source": "part_authored",
+   "effects": [
+    {
+     "id": "dawn-ray-blind",
+     "on": "hit_landed",
+     "filter": {
+      "art_id": "dawn-ray-palm"
+     },
+     "limit": {
+      "per_pulse": 1
+     },
+     "do": [
+      {
+       "status": {
+        "id": "blinded",
+        "stacks": 1,
+        "dur": 2.5,
+        "side": "foe"
+       }
+      }
+     ]
+    },
+    {
+     "id": "dawn-ray-glare",
+     "on": "always",
+     "if": [
+      {
+       "read": "foe.status.blinded",
+       "op": ">=",
+       "value": 1
+      }
+     ],
+     "do": [
+      {
+       "mod": {
+        "dmg_more": 0.08,
+        "art_id": "dawn-ray-palm"
+       }
+      }
+     ]
     }
    ]
   },
@@ -11117,6 +11396,270 @@
      "id": "echo_wall",
      "each_for": 4.0,
      "cap": 1
+    }
+   ]
+  },
+  "eclipse-heaven-light-slash": {
+   "bypass": 0.25,
+   "c_art": 2.65,
+   "convert": {
+    "to": "light",
+    "share": 0.65
+   },
+   "cooldown": 4.0,
+   "cost_share": 0.05,
+   "element": "dark",
+   "empower": [
+    {
+     "if": [
+      {
+       "read": "foe.status.blinded",
+       "op": ">=",
+       "value": 1
+      }
+     ],
+     "c_mult": 1.8,
+     "split": [
+      0.5,
+      0.5
+     ],
+     "bypass": 0.45
+    }
+   ],
+   "group": "nhat_thuc_huyen_quang_kinh",
+   "id": "eclipse-heaven-light-slash",
+   "kind": "elem",
+   "tags": [
+    "light",
+    "dark",
+    "quang",
+    "am",
+    "sword",
+    "eclipse",
+    "pierce"
+   ],
+   "name": "Eclipse Heaven-Light Slash (Nhật Thực Thiên Quang Trảm)",
+   "rule": "Cleaves with a dual-edged Light-Darkness flying blade (65% Light, 35% Chaos, 25% ward bypass) inflicting 1 Blinded (3.5 s) and 2 Shadow Erosion stacks (8 s) while healing 5% max health and raising a 10% max-HP ward shield on hit. Against a Blinded foe it splits into twin eclipse arcs at 1.8x force and 45% ward bypass, and while the foe is Blinded all your Light and Darkness strikes deal 22% more damage. Landing a crit or evading an attack restores health (4% / 4.5% max HP) and linh lực (3% max) while raising a fresh eclipse ward shield (8% / 10% max HP), each once per 1 s.",
+   "source": "item",
+   "effects": [
+    {
+     "id": "eclipse-blade-hit",
+     "on": "hit_landed",
+     "filter": {
+      "art_id": "eclipse-heaven-light-slash"
+     },
+     "limit": {
+      "per_pulse": 1
+     },
+     "do": [
+      {
+       "status": {
+        "id": "blinded",
+        "stacks": 1,
+        "dur": 3.5,
+        "side": "foe"
+       }
+      },
+      {
+       "stacks": {
+        "el": "dark",
+        "n": 2,
+        "for": 8,
+        "side": "foe",
+        "kind": "debuff"
+       }
+      },
+      {
+       "heal": {
+        "share": 0.05
+       }
+      },
+      {
+       "ward_grow": {
+        "share": 0.1,
+        "of": "hp"
+       }
+      }
+     ]
+    },
+    {
+     "id": "eclipse-blade-crit-sustain",
+     "on": "crit",
+     "limit": {
+      "cooldown": 1.0
+     },
+     "do": [
+      {
+       "heal": {
+        "share": 0.04
+       }
+      },
+      {
+       "gain_qi": {
+        "share": 0.03
+       }
+      },
+      {
+       "ward_grow": {
+        "share": 0.08,
+        "of": "hp"
+       }
+      }
+     ]
+    },
+    {
+     "id": "eclipse-blade-evade-sustain",
+     "on": "evaded",
+     "limit": {
+      "cooldown": 1.0
+     },
+     "do": [
+      {
+       "heal": {
+        "share": 0.045
+       }
+      },
+      {
+       "gain_qi": {
+        "share": 0.03
+       }
+      },
+      {
+       "ward_grow": {
+        "share": 0.1,
+        "of": "hp"
+       }
+      }
+     ]
+    },
+    {
+     "id": "eclipse-blade-blind-amp",
+     "on": "always",
+     "if": [
+      {
+       "read": "foe.status.blinded",
+       "op": ">",
+       "value": 0
+      }
+     ],
+     "do": [
+      {
+       "mod": {
+        "dmg_more": 0.22,
+        "dtype": "light"
+       }
+      },
+      {
+       "mod": {
+        "dmg_more": 0.22,
+        "dtype": "chaos"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "eclipse-mirror-reflection": {
+   "bypass": 0.2,
+   "c_art": 2.3,
+   "convert": {
+    "to": "light",
+    "share": 0.65
+   },
+   "cooldown": 5.0,
+   "cost_share": 0.045,
+   "element": "dark",
+   "empower": [
+    {
+     "if": [
+      {
+       "read": "foe.status.blinded",
+       "op": ">=",
+       "value": 1
+      }
+     ],
+     "c_mult": 1.5,
+     "bypass": 0.35
+    }
+   ],
+   "group": "nhat_thuc_huyen_quang_kinh",
+   "id": "eclipse-mirror-reflection",
+   "kind": "elem",
+   "tags": [
+    "light",
+    "dark",
+    "quang",
+    "am",
+    "artifact",
+    "eclipse"
+   ],
+   "name": "Eclipse Mirror Reflection (Nhật Nguyệt Phản Chiếu)",
+   "rule": "Focuses the Sun-Moon Eclipse Mirror into a hybrid Light-Chaos beam (65% Light, 35% Chaos, 20% ward bypass) that inflicts 1 Blinded (3.5 s) and 1 Eroded (4 s) while granting 2 Shadow Veil stacks (8 s). Against a Blinded foe it empowers to 1.5x force with 35% ward bypass, and while the foe is Blinded all your Light and Darkness hits gain +60 resist penetration and +20% crit damage.",
+   "source": "item",
+   "effects": [
+    {
+     "id": "eclipse-mirror-hit",
+     "on": "hit_landed",
+     "filter": {
+      "art_id": "eclipse-mirror-reflection"
+     },
+     "limit": {
+      "per_pulse": 1
+     },
+     "do": [
+      {
+       "status": {
+        "id": "blinded",
+        "stacks": 1,
+        "dur": 3.5,
+        "side": "foe"
+       }
+      },
+      {
+       "status": {
+        "id": "eroded",
+        "stacks": 1,
+        "dur": 4,
+        "side": "foe"
+       }
+      },
+      {
+       "stacks": {
+        "el": "dark",
+        "n": 2,
+        "for": 8,
+        "side": "own",
+        "kind": "buff"
+       }
+      }
+     ]
+    },
+    {
+     "id": "eclipse-mirror-blind",
+     "on": "always",
+     "if": [
+      {
+       "read": "foe.status.blinded",
+       "op": ">",
+       "value": 0
+      }
+     ],
+     "do": [
+      {
+       "mod": {
+        "pen": 60,
+        "crit_mult": 20,
+        "dtype": "light"
+       }
+      },
+      {
+       "mod": {
+        "pen": 60,
+        "crit_mult": 20,
+        "dtype": "chaos"
+       }
+      }
+     ]
     }
    ]
   },
@@ -25206,6 +25749,72 @@
    "rule": "Breathes in the dawn dew: a small heal on yourself that also clears 1 debuff stack.",
    "source": "part_authored"
   },
+  "morning-plumb-ward": {
+   "c_art": 0.0,
+   "c_heal": 0.35,
+   "cleanse": 1,
+   "convert": {
+    "to": "light",
+    "share": 1.0
+   },
+   "cooldown": 5.5,
+   "cost_share": 0.035,
+   "element": "",
+   "group": "khoi_minh_quang_quyet",
+   "id": "morning-plumb-ward",
+   "kind": "elem",
+   "tags": [
+    "light",
+    "quang",
+    "ward"
+   ],
+   "name": "Morning Plumb Ward (Thần Quang Hộ Thể)",
+   "rule": "Draws morning light into a balanced plumb-line ward: heals lightly, cleanses 1 debuff stack, and grants +12% ward efficiency and +6% evade for 4 s.",
+   "source": "part_authored",
+   "effects": [
+    {
+     "id": "morning-plumb-raise",
+     "on": "art_fired",
+     "filter": {
+      "art_id": "morning-plumb-ward"
+     },
+     "do": [
+      {
+       "counter": {
+        "id": "dawn_ward",
+        "set": 1
+       }
+      }
+     ]
+    },
+    {
+     "id": "morning-plumb-aura",
+     "on": "always",
+     "if": [
+      {
+       "read": "own.counter.dawn_ward",
+       "op": ">",
+       "value": 0
+      }
+     ],
+     "do": [
+      {
+       "mod": {
+        "ward_pct": 12,
+        "evade": 6
+       }
+      }
+     ]
+    }
+   ],
+   "counters": [
+    {
+     "id": "dawn_ward",
+     "cap": 1,
+     "each_for": 4
+    }
+   ]
+  },
   "moss-in-the-returning-light": {
    "c_art": 0.0,
    "c_heal": 0.5,
@@ -29482,6 +30091,245 @@
    "name": "Peg-Line Cut (Đinh Tuyến Trảm)",
    "rule": "A Physical sword hit that gives you 4 Metal buff stacks (+1.2 % Physical damage dealt each) for 10 s.",
    "source": "part_common"
+  },
+  "penumbra-eclipse-stride": {
+   "buff": [
+    2,
+    8
+   ],
+   "c_art": 0.0,
+   "c_heal": 0.45,
+   "cooldown": 5.5,
+   "cost_share": 0.04,
+   "element": "dark",
+   "group": "nhat_nguyet_phan_hanh_kinh",
+   "id": "penumbra-eclipse-stride",
+   "kind": "elem",
+   "tags": [
+    "dark",
+    "light",
+    "quang",
+    "am",
+    "ward",
+    "eclipse"
+   ],
+   "name": "Penumbra Eclipse Stride (Bán Ảnh Phân Hành)",
+   "rule": "Steps cleanly between noon glare and lunar shadow: heals lightly, grants Veiled (2.5 s) and 2 Shadow Veil stacks (8 s), and raises +12% evade, +14% ward efficiency, and +10% art speed for 4.5 s. Evading during this window restores 2.5% max linh lực and inflicts 1 Blinded stack (2.5 s), once per 1.5 s.",
+   "source": "part_authored",
+   "effects": [
+    {
+     "id": "eclipse-stride-raise",
+     "on": "art_fired",
+     "filter": {
+      "art_id": "penumbra-eclipse-stride"
+     },
+     "do": [
+      {
+       "counter": {
+        "id": "eclipse_stride",
+        "set": 1
+       }
+      },
+      {
+       "status": {
+        "id": "veiled",
+        "stacks": 1,
+        "dur": 2.5,
+        "side": "own"
+       }
+      }
+     ]
+    },
+    {
+     "id": "eclipse-stride-aura",
+     "on": "always",
+     "if": [
+      {
+       "read": "own.counter.eclipse_stride",
+       "op": ">",
+       "value": 0
+      }
+     ],
+     "do": [
+      {
+       "mod": {
+        "evade": 12,
+        "ward_pct": 14,
+        "art_speed": 10
+       }
+      }
+     ]
+    },
+    {
+     "id": "eclipse-stride-evade",
+     "on": "evaded",
+     "limit": {
+      "cooldown": 1.5
+     },
+     "if": [
+      {
+       "read": "own.counter.eclipse_stride",
+       "op": ">",
+       "value": 0
+      }
+     ],
+     "do": [
+      {
+       "gain_qi": {
+        "share": 0.025
+       }
+      },
+      {
+       "status": {
+        "id": "blinded",
+        "stacks": 1,
+        "dur": 2.5,
+        "side": "foe"
+       }
+      }
+     ]
+    }
+   ],
+   "counters": [
+    {
+     "id": "eclipse_stride",
+     "cap": 1,
+     "each_for": 4.5
+    }
+   ]
+  },
+  "penumbra-mirror-ward": {
+   "c_art": 0.0,
+   "c_heal": 0.65,
+   "cooldown": 6.0,
+   "cost_share": 0.04,
+   "element": "dark",
+   "group": "nhat_thuc_huyen_quang_kinh",
+   "id": "penumbra-mirror-ward",
+   "kind": "elem",
+   "tags": [
+    "dark",
+    "light",
+    "quang",
+    "am",
+    "ward",
+    "eclipse"
+   ],
+   "name": "Penumbra Mirror Stance (Bán Ảnh Kính Giới)",
+   "rule": "Raises a 5 s Penumbra Mirror ward posture, healing and raising a 14% max-HP eclipse ward shield while granting Veiled (3 s), 2 Shadow Veil stacks (8 s), +18% evade, +24% ward efficiency, and +14% incoming damage dampening. Evading an attack during this posture reflects a counter Light flare (c 0.75) that applies 1 Blinded stack (3 s), restores 3% max linh lực, and heals 2.5% max health (once per 1.2 s).",
+   "source": "part_authored",
+   "effects": [
+    {
+     "id": "penumbra-mirror-raise",
+     "on": "art_fired",
+     "filter": {
+      "art_id": "penumbra-mirror-ward"
+     },
+     "do": [
+      {
+       "counter": {
+        "id": "penumbra_mirror",
+        "set": 1
+       }
+      },
+      {
+       "stacks": {
+        "el": "dark",
+        "n": 2,
+        "for": 8,
+        "side": "own",
+        "kind": "buff"
+       }
+      },
+      {
+       "status": {
+        "id": "veiled",
+        "stacks": 1,
+        "dur": 3,
+        "side": "own"
+       }
+      },
+      {
+       "ward_grow": {
+        "share": 0.14,
+        "of": "hp"
+       }
+      },
+      {
+       "heal": {
+        "share": 0.04
+       }
+      }
+     ]
+    },
+    {
+     "id": "penumbra-mirror-aura",
+     "on": "always",
+     "if": [
+      {
+       "read": "own.counter.penumbra_mirror",
+       "op": ">",
+       "value": 0
+      }
+     ],
+     "do": [
+      {
+       "mod": {
+        "evade": 18,
+        "ward_pct": 24,
+        "dampen_taken": 14
+       }
+      }
+     ]
+    },
+    {
+     "id": "penumbra-mirror-counter",
+     "on": "evaded",
+     "limit": {
+      "cooldown": 1.2
+     },
+     "if": [
+      {
+       "read": "own.counter.penumbra_mirror",
+       "op": ">",
+       "value": 0
+      }
+     ],
+     "do": [
+      {
+       "free_hit": {
+        "c": 0.75,
+        "dtype": "light"
+       }
+      },
+      {
+       "status": {
+        "id": "blinded",
+        "stacks": 1,
+        "dur": 3,
+        "side": "foe"
+       }
+      },
+      {
+       "gain_qi": {
+        "share": 0.03
+       }
+      },
+      {
+       "heal": {
+        "share": 0.025
+       }
+      }
+     ]
+    }
+   ],
+   "counters": [
+    {
+     "id": "penumbra_mirror",
+     "cap": 1,
+     "each_for": 5
+    }
+   ]
   },
   "perch-on-the-wutong": {
    "buff": [
@@ -38413,6 +39261,82 @@
     }
    ]
   },
+  "shadow-erosion-cut": {
+   "c_art": 1.85,
+   "cooldown": 4.5,
+   "cost_share": 0.045,
+   "debuff": [
+    2,
+    8
+   ],
+   "element": "dark",
+   "empower": [
+    {
+     "if": [
+      {
+       "read": "foe.debuff.dark",
+       "op": ">=",
+       "value": 2
+      }
+     ],
+     "c_mult": 1.45,
+     "split": [
+      0.5,
+      0.5
+     ]
+    }
+   ],
+   "group": "u_xu_anh_kinh",
+   "id": "shadow-erosion-cut",
+   "kind": "elem",
+   "tags": [
+    "dark",
+    "am",
+    "chaos"
+   ],
+   "name": "Shadow Erosion Cut (Thực Ảnh Trảm)",
+   "rule": "Slices through the foe's guard with Darkness qi, laying 2 Shadow Erosion stacks (8 s) and 1 Eroded stack (3.5 s), and dealing +3% more damage per Shadow Veil stack you hold (up to +18%). Against a foe already carrying 2+ Shadow Erosion stacks it splits into twin cuts at 1.45x force.",
+   "source": "part_authored",
+   "effects": [
+    {
+     "id": "shadow-erosion-hit",
+     "on": "hit_landed",
+     "filter": {
+      "art_id": "shadow-erosion-cut"
+     },
+     "limit": {
+      "per_pulse": 1
+     },
+     "do": [
+      {
+       "status": {
+        "id": "eroded",
+        "stacks": 1,
+        "dur": 3.5,
+        "side": "foe"
+       }
+      }
+     ]
+    },
+    {
+     "id": "shadow-erosion-scale",
+     "on": "always",
+     "scale": {
+      "read": "own.buff.dark",
+      "per": 1,
+      "cap": 6
+     },
+     "do": [
+      {
+       "mod": {
+        "dmg_more": 0.03,
+        "art_id": "shadow-erosion-cut"
+       }
+      }
+     ]
+    }
+   ]
+  },
   "shake-off-the-ash": {
    "c_art": 0.0,
    "c_heal": 0.7,
@@ -39908,6 +40832,81 @@
     }
    ]
   },
+  "solstice-shadow-seal": {
+   "c_art": 2.2,
+   "convert": {
+    "to": "light",
+    "share": 0.5
+   },
+   "cooldown": 6.0,
+   "cost_share": 0.055,
+   "debuff": [
+    2,
+    8
+   ],
+   "element": "dark",
+   "empower": [
+    {
+     "if": [
+      {
+       "read": "foe.status.blinded",
+       "op": ">=",
+       "value": 1
+      }
+     ],
+     "c_mult": 1.45,
+     "bypass": 0.3
+    }
+   ],
+   "group": "nhat_nguyet_phan_hanh_kinh",
+   "id": "solstice-shadow-seal",
+   "kind": "elem",
+   "tags": [
+    "dark",
+    "light",
+    "quang",
+    "am",
+    "eclipse",
+    "seal"
+   ],
+   "name": "Solstice Shadow Seal (Chí Nhật Ẩn Ấn)",
+   "rule": "Stamps a balanced Light-Darkness solstice seal (50% Light, 50% Chaos) inflicting 2 Shadow Erosion stacks (8 s) and 1 Eroded stack (4 s), siphoning 2% of the foe's max linh lực, and healing 2.5% max health on hit. Against a Blinded foe it surges to 1.45x force with 30% ward bypass.",
+   "source": "part_authored",
+   "effects": [
+    {
+     "id": "solstice-seal-hit",
+     "on": "hit_landed",
+     "filter": {
+      "art_id": "solstice-shadow-seal"
+     },
+     "limit": {
+      "per_pulse": 1
+     },
+     "do": [
+      {
+       "status": {
+        "id": "eroded",
+        "stacks": 1,
+        "dur": 4.0,
+        "side": "foe"
+       }
+      },
+      {
+       "burn_qi": {
+        "of": "qi_max",
+        "share": 0.02,
+        "to_self": 1.0
+       }
+      },
+      {
+       "heal": {
+        "share": 0.025
+       }
+      }
+     ]
+    }
+   ]
+  },
   "song-of-heavens-pipes": {
    "c_art": 2.9,
    "convert": {
@@ -40798,6 +41797,170 @@
     {
      "id": "ash_heal_ticks",
      "cap": 3
+    }
+   ]
+  },
+  "star-plucked-lance": {
+   "bypass": 0.2,
+   "c_art": 2.1,
+   "convert": {
+    "to": "light",
+    "share": 1.0
+   },
+   "cooldown": 4.0,
+   "cost_share": 0.045,
+   "element": "",
+   "empower": [
+    {
+     "if": [
+      {
+       "read": "foe.status.blinded",
+       "op": ">=",
+       "value": 1
+      }
+     ],
+     "c_mult": 1.45,
+     "bypass": 0.35
+    }
+   ],
+   "group": "tinh_quang_xu_kinh",
+   "id": "star-plucked-lance",
+   "kind": "elem",
+   "tags": [
+    "light",
+    "quang",
+    "pierce"
+   ],
+   "name": "Star-Plucked Lance (Trích Tinh Quang Thương)",
+   "rule": "Condenses Trích Tinh Phong's high-ridge starlight into a piercing Light lance bypassing 20% of enemy wards. Against a Blinded foe it empowers to 1.45x force with 35% ward bypass; crits restore 2.5% max linh lực and inflict 1 Blinded stack (3 s).",
+   "source": "part_authored",
+   "effects": [
+    {
+     "id": "star-lance-crit",
+     "on": "hit_landed",
+     "filter": {
+      "art_id": "star-plucked-lance",
+      "is_crit": true
+     },
+     "limit": {
+      "per_pulse": 1
+     },
+     "do": [
+      {
+       "gain_qi": {
+        "share": 0.025
+       }
+      },
+      {
+       "status": {
+        "id": "blinded",
+        "stacks": 1,
+        "dur": 3.0,
+        "side": "foe"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "starlight-pivot-aegis": {
+   "c_art": 0.0,
+   "c_heal": 0.5,
+   "convert": {
+    "to": "light",
+    "share": 1.0
+   },
+   "cooldown": 6.0,
+   "cost_share": 0.04,
+   "element": "",
+   "group": "tinh_quang_xu_kinh",
+   "id": "starlight-pivot-aegis",
+   "kind": "elem",
+   "tags": [
+    "light",
+    "quang",
+    "ward"
+   ],
+   "name": "Starlight Pivot Aegis (Tinh Quang Xu Thuẫn)",
+   "rule": "Raises a 5 s starlight-pivot ward that heals, cleanses 1 debuff stack, and grants +16% ward efficiency, +8% incoming damage dampening, and +6% crit chance. Taking a hit reflects a Light flare (c 0.45) that applies 1 Blinded stack (2.5 s), once per 2 s.",
+   "source": "part_authored",
+   "effects": [
+    {
+     "id": "star-aegis-raise",
+     "on": "art_fired",
+     "filter": {
+      "art_id": "starlight-pivot-aegis"
+     },
+     "do": [
+      {
+       "counter": {
+        "id": "star_aegis",
+        "set": 1
+       }
+      },
+      {
+       "cleanse": {
+        "n": 1
+       }
+      }
+     ]
+    },
+    {
+     "id": "star-aegis-aura",
+     "on": "always",
+     "if": [
+      {
+       "read": "own.counter.star_aegis",
+       "op": ">",
+       "value": 0
+      }
+     ],
+     "do": [
+      {
+       "mod": {
+        "ward_pct": 16,
+        "dampen_taken": 8,
+        "crit": 6
+       }
+      }
+     ]
+    },
+    {
+     "id": "star-aegis-flare",
+     "on": "was_hit",
+     "limit": {
+      "cooldown": 2.0
+     },
+     "if": [
+      {
+       "read": "own.counter.star_aegis",
+       "op": ">",
+       "value": 0
+      }
+     ],
+     "do": [
+      {
+       "free_hit": {
+        "c": 0.45,
+        "dtype": "light"
+       }
+      },
+      {
+       "status": {
+        "id": "blinded",
+        "stacks": 1,
+        "dur": 2.5,
+        "side": "foe"
+       }
+      }
+     ]
+    }
+   ],
+   "counters": [
+    {
+     "id": "star_aegis",
+     "cap": 1,
+     "each_for": 5
     }
    ]
   },
@@ -50081,6 +51244,115 @@
     }
    ]
   },
+  "twin-orb-convergence": {
+   "c_art": 3.1,
+   "convert": {
+    "to": "light",
+    "share": 0.6
+   },
+   "cooldown": 7.0,
+   "cost_share": 0.06,
+   "element": "dark",
+   "empower": [
+    {
+     "if": [
+      {
+       "read": "foe.status.blinded",
+       "op": ">=",
+       "value": 1
+      },
+      {
+       "read": "own.buff.dark",
+       "op": ">=",
+       "value": 3
+      }
+     ],
+     "c_mult": 1.6,
+     "bypass": 0.35
+    }
+   ],
+   "group": "nhat_thuc_huyen_quang_kinh",
+   "id": "twin-orb-convergence",
+   "kind": "elem",
+   "split": [
+    0.5,
+    0.5
+   ],
+   "tags": [
+    "light",
+    "dark",
+    "quang",
+    "am",
+    "eclipse",
+    "heavy"
+   ],
+   "name": "Twin-Orb Convergence (Nhật Nguyệt Quy Nguyên)",
+   "rule": "Converges Solar Light and Lunar Darkness into twin hybrid strikes (60% Light, 40% Chaos) that inflict 2 Shadow Erosion stacks (8 s), 1 Blinded stack (3.5 s), and siphon 2.5% of the foe's max linh lực. Gains +10% crit chance and +25% crit damage against Blinded foes while holding 2+ Shadow Veil stacks; at 3+ Shadow Veil stacks against a Blinded foe, detonates at 1.6x force with 35% ward bypass.",
+   "source": "part_authored",
+   "effects": [
+    {
+     "id": "twin-orb-hit",
+     "on": "hit_landed",
+     "filter": {
+      "art_id": "twin-orb-convergence"
+     },
+     "limit": {
+      "per_pulse": 1
+     },
+     "do": [
+      {
+       "stacks": {
+        "el": "dark",
+        "n": 2,
+        "for": 8,
+        "side": "foe",
+        "kind": "debuff"
+       }
+      },
+      {
+       "status": {
+        "id": "blinded",
+        "stacks": 1,
+        "dur": 3.5,
+        "side": "foe"
+       }
+      },
+      {
+       "burn_qi": {
+        "of": "qi_max",
+        "share": 0.025,
+        "to_self": 1.0
+       }
+      }
+     ]
+    },
+    {
+     "id": "twin-orb-crit",
+     "on": "always",
+     "if": [
+      {
+       "read": "own.buff.dark",
+       "op": ">=",
+       "value": 2
+      },
+      {
+       "read": "foe.status.blinded",
+       "op": ">",
+       "value": 0
+      }
+     ],
+     "do": [
+      {
+       "mod": {
+        "crit": 10,
+        "crit_mult": 25,
+        "art_id": "twin-orb-convergence"
+       }
+      }
+     ]
+    }
+   ]
+  },
   "twin-shadow-fist": {
    "c_art": 1.6,
    "cooldown": 8,
@@ -50188,6 +51460,156 @@
       {
        "shield": {
         "body": 0.04
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "umbral-eclipse-shroud": {
+   "buff": [
+    2,
+    8
+   ],
+   "c_art": 1.45,
+   "cooldown": 3.5,
+   "cost_share": 0.04,
+   "debuff": [
+    2,
+    8
+   ],
+   "element": "dark",
+   "group": "nhat_thuc_huyen_quang_kinh",
+   "id": "umbral-eclipse-shroud",
+   "kind": "elem",
+   "tags": [
+    "dark",
+    "am",
+    "chaos",
+    "eclipse"
+   ],
+   "name": "Umbral Eclipse Shroud (Ám Thực Sa Ảnh)",
+   "rule": "Draws the lunar umbra over the battlefield: a Darkness (Chaos) strike granting Veiled (2.5 s) and 2 Shadow Veil stacks (8 s), while inflicting 2 Shadow Erosion stacks (8 s), 1 Blinded stack (3.5 s), 1 Eroded stack (4 s), and banking 1 Umbra charge (8 s, cap 5).",
+   "source": "part_authored",
+   "effects": [
+    {
+     "id": "umbral-shroud-veil",
+     "on": "art_fired",
+     "filter": {
+      "art_id": "umbral-eclipse-shroud"
+     },
+     "do": [
+      {
+       "status": {
+        "id": "veiled",
+        "stacks": 1,
+        "dur": 2.5,
+        "side": "own"
+       }
+      }
+     ]
+    },
+    {
+     "id": "umbral-shroud-hit",
+     "on": "hit_landed",
+     "filter": {
+      "art_id": "umbral-eclipse-shroud"
+     },
+     "limit": {
+      "per_pulse": 1
+     },
+     "do": [
+      {
+       "status": {
+        "id": "blinded",
+        "stacks": 1,
+        "dur": 3.5,
+        "side": "foe"
+       }
+      },
+      {
+       "status": {
+        "id": "eroded",
+        "stacks": 1,
+        "dur": 4,
+        "side": "foe"
+       }
+      },
+      {
+       "counter": {
+        "id": "eclipse_umbra",
+        "add": 1
+       }
+      }
+     ]
+    }
+   ],
+   "counters": [
+    {
+     "id": "eclipse_umbra",
+     "cap": 5,
+     "each_for": 8
+    }
+   ]
+  },
+  "umbral-pivot-veil": {
+   "buff": [
+    2,
+    7
+   ],
+   "c_art": 1.35,
+   "cooldown": 3.5,
+   "cost_share": 0.035,
+   "debuff": [
+    1,
+    7
+   ],
+   "element": "dark",
+   "group": "u_xu_anh_kinh",
+   "id": "umbral-pivot-veil",
+   "kind": "elem",
+   "tags": [
+    "dark",
+    "am",
+    "chaos"
+   ],
+   "name": "Umbral Pivot Veil (U Xu Tế Ảnh)",
+   "rule": "Spins a dark pivot-ring that grants Veiled (2 s) and 2 Shadow Veil stacks (7 s), while inflicting 1 Shadow Erosion stack (7 s) and 1 Blinded stack (3 s) on hit.",
+   "source": "part_authored",
+   "effects": [
+    {
+     "id": "umbral-pivot-veiled",
+     "on": "art_fired",
+     "filter": {
+      "art_id": "umbral-pivot-veil"
+     },
+     "do": [
+      {
+       "status": {
+        "id": "veiled",
+        "stacks": 1,
+        "dur": 2.0,
+        "side": "own"
+       }
+      }
+     ]
+    },
+    {
+     "id": "umbral-pivot-blind",
+     "on": "hit_landed",
+     "filter": {
+      "art_id": "umbral-pivot-veil"
+     },
+     "limit": {
+      "per_pulse": 1
+     },
+     "do": [
+      {
+       "status": {
+        "id": "blinded",
+        "stacks": 1,
+        "dur": 3.0,
+        "side": "foe"
        }
       }
      ]
@@ -67049,6 +68471,217 @@
    ],
    "arts": [],
    "art_tags": [],
+   "wards": [],
+   "reserve_arts": []
+  },
+  "nhat_nguyet_thuc_kinh": {
+   "name": "Sun-Moon Eclipse Mirror (Nhật Nguyệt Thực Kính)",
+   "role": "utility",
+   "modifiers": [
+    {
+     "key": "attack_pct",
+     "value": 15,
+     "scope": [
+      "light"
+     ]
+    },
+    {
+     "key": "attack_pct",
+     "value": 15,
+     "scope": [
+      "am"
+     ]
+    },
+    {
+     "key": "crit_damage_pct",
+     "value": 28,
+     "scope": []
+    },
+    {
+     "key": "crit_chance_pct",
+     "value": 6,
+     "scope": []
+    },
+    {
+     "key": "evade_pct",
+     "value": 6,
+     "scope": []
+    },
+    {
+     "key": "linh_luc_on_crit_pct",
+     "value": 1.0,
+     "scope": []
+    },
+    {
+     "key": "stack_effect_pct",
+     "value": 18,
+     "scope": [
+      "am",
+      "debuff"
+     ]
+    }
+   ],
+   "effects": [
+    "Dark of the Moon"
+   ],
+   "arts": [
+    "eclipse-mirror-reflection"
+   ],
+   "art_tags": [
+    [
+     "light",
+     "dark",
+     "quang",
+     "am",
+     "artifact",
+     "eclipse"
+    ]
+   ],
+   "wards": [],
+   "reserve_arts": [
+    {
+     "id": "nhat-nguyet-thuc-quang",
+     "name": "Sun-Moon Eclipse Halo (Nhật Nguyệt Thực Quang)",
+     "reserve": 0.15,
+     "rule": "While reserved, your Light and Darkness arts fire 10% faster and your hits gain +6% crit chance.",
+     "grants": [
+      {
+       "key": "art_speed_pct",
+       "value": 10,
+       "scope": [
+        "light"
+       ]
+      },
+      {
+       "key": "art_speed_pct",
+       "value": 10,
+       "scope": [
+        "chaos"
+       ]
+      },
+      {
+       "key": "crit_chance_pct",
+       "value": 6,
+       "scope": []
+      }
+     ]
+    }
+   ]
+  },
+  "nhat_thuc_thien_quang_kiem": {
+   "name": "Eclipse Heaven-Light Blade (Nhật Thực Thiên Quang Kiếm)",
+   "role": "weapon",
+   "modifiers": [
+    {
+     "key": "artifact_attack_pct",
+     "value": 120,
+     "scope": []
+    },
+    {
+     "key": "artifact_power_pct",
+     "value": 50,
+     "scope": []
+    },
+    {
+     "key": "attack_pct",
+     "value": 36,
+     "scope": []
+    },
+    {
+     "key": "attack_pct",
+     "value": 28,
+     "scope": [
+      "light"
+     ]
+    },
+    {
+     "key": "attack_pct",
+     "value": 28,
+     "scope": [
+      "am"
+     ]
+    },
+    {
+     "key": "defense_pct",
+     "value": 32,
+     "scope": []
+    },
+    {
+     "key": "ward_efficiency_pct",
+     "value": 40,
+     "scope": []
+    },
+    {
+     "key": "resist_pct",
+     "value": 260,
+     "scope": []
+    },
+    {
+     "key": "khi_huyet_pct",
+     "value": 32,
+     "scope": []
+    },
+    {
+     "key": "crit_chance_pct",
+     "value": 14,
+     "scope": []
+    },
+    {
+     "key": "crit_damage_pct",
+     "value": 55,
+     "scope": []
+    },
+    {
+     "key": "pierce_pct",
+     "value": 20,
+     "scope": []
+    },
+    {
+     "key": "art_speed_pct",
+     "value": 18,
+     "scope": []
+    },
+    {
+     "key": "evade_pct",
+     "value": 16,
+     "scope": []
+    },
+    {
+     "key": "leech_health_pct",
+     "value": 20,
+     "scope": []
+    },
+    {
+     "key": "healing_pct",
+     "value": 35,
+     "scope": []
+    },
+    {
+     "key": "health_regen_pct",
+     "value": 2.0,
+     "scope": []
+    },
+    {
+     "key": "linh_luc_on_crit_pct",
+     "value": 1.8,
+     "scope": []
+    }
+   ],
+   "effects": [],
+   "arts": [
+    "eclipse-heaven-light-slash"
+   ],
+   "art_tags": [
+    [
+     "light",
+     "dark",
+     "quang",
+     "am",
+     "sword",
+     "eclipse",
+     "pierce"
+    ]
+   ],
    "wards": [],
    "reserve_arts": []
   },

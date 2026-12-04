@@ -17725,6 +17725,336 @@
       "name_han": "碧梧亭",
       "gloss": "Pavilion of the Green Wutong",
       "note": "Đỗ Phủ: bích ngô thê lão phượng hoàng chi, on the green wutong the old phoenix perches. The sect head's retreat."
+    },
+    "person.tu_nhat_minh": {
+      "name": "Từ Nhật Minh",
+      "name_han": "徐日冥",
+      "gloss": "Nhật và Minh — nhật thực che khuất mặt trời mà không dập tắt ánh sáng",
+      "role": "Thái thượng trưởng lão ẩn tu kiêm Nhật Thực Giám Sát Sứ của Bắc Thần Điện; người giữ nhật nguyệt thực trận của Thiên Xu",
+      "appearance": "Cao gầy trong đạo bào xám đá viền đen và kim nhạt; đồng tử trái bắt ánh ngày như đồng đánh bóng còn đồng tử phải hút trọn ánh đèn không một tia phản chiếu.",
+      "wants": "Bước qua cửa ải Hóa Thần trước khi Bắc Thần Ước rạn vỡ, để Thiên Xu vẫn còn một trụ cột không đại tông nào dám thử sức.",
+      "secret": "Hai trăm năm qua ông chỉ xuất quan đúng một lần vào đêm năm 1188, đứng sau bức bình phong khi Doãn Ngọc Hành mượn Thiên Quyền Thạch; ông không ngăn tông chủ vì nhật nguyệt thực kính soi thấy tiền quân phương bắc của Thính Vũ đã rục rịch tiến quân nếu Thiên Xu nhượng lại dù chỉ một tấc Tinh Tủy Mạch."
+    },
+    "person.quan_hoai_son": {
+      "name": "Quản Hoài Sơn",
+      "name_han": "管懷山",
+      "gloss": "Ôm giữ núi lớn trong lòng",
+      "role": "Thái thượng trưởng lão ẩn tu tại Thái Nhất Phong; người trấn thủ tổ mộ khai sơn và thạch ấn địa mạch",
+      "appearance": "Vạm vỡ và xám mốc như tấm bia đá phủ địa y, kẽ móng tay quanh năm bám bụi đá, giọng trầm như sỏi lăn.",
+      "wants": "Giữ Thái Nhất Phong yên tĩnh và bảo đảm hộ tông đại trận đứng vững qua mọi tranh chấp của thế hệ hôm nay.",
+      "secret": "Ông vẫn cất một bản chép chưa niêm phong bức thư năm 672 của Chung Hoài Cực bày tỏ hối tiếc về ngoại lệ Hàn Độ, giấu dưới hương án tổ sư để không tông chủ nào dám tự xưng vô khuyết."
+    },
+    "person.to_duong_chi": {
+      "name": "Tô Dưỡng Chi",
+      "name_han": "蘇養之",
+      "gloss": "Nuôi dưỡng chính đạo ngay thẳng",
+      "role": "Thái thượng trưởng lão tại Xu Trụ Phong; người giữ bảy cột đá khắc Đẩu Bính Kinh",
+      "appearance": "Tóc bạc, dáng đứng thẳng tắp trong đạo bào xám mộc cài bảy chiếc kim sắt nhỏ; ống tay áo trái bạc phấn vì thường dò nét khắc trên thạch trụ.",
+      "wants": "Thấy vị tông chủ kế nhiệm của Thiên Xu được bảy đại tông xác nhận bằng đức hạnh ngay thẳng chứ không phải thương lượng hậu trường.",
+      "secret": "Bà lặng lẽ khảo hạch cả Doãn Hi Hòa lẫn Công Tôn Duẫn trước bảy cột đá mà không để người này biết về người kia, chờ xem ai giữ vững lập trường khi bị ép đến cùng."
+    },
+    "person.tham_trung_binh": {
+      "name": "Thẩm Trọng Bình",
+      "name_han": "沈重平",
+      "gloss": "Cân nặng và phẳng lặng",
+      "role": "Đại Phán Quan của Thiên Quyền Đường; vị thẩm phán thứ hai tại Kiều Đình ở Thạch Kiều Thành",
+      "appearance": "Mày rậm, cử chỉ khoan thai, dây lưng đeo quả dọi bằng đồng thau và cổ tay áo sạch bong không một vết mực.",
+      "wants": "Khôi phục ranh giới bất khả xâm phạm giữa Bắc Thần Ấn và Thiên Quyền Thạch trước khi một biến cố khác khiến tông chủ vượt rào.",
+      "secret": "Ông nghi ngờ Trọng Khắc Kỷ nhận bạc của Lạc Hà trong các vụ thuế sông và đã âm thầm đối chiếu hồ sơ cũ để che chở Từ Tri Tiết trước khi cất lưới."
+    },
+    "person.khuat_dinh_cuong": {
+      "name": "Khuất Định Cương",
+      "name_han": "屈定綱",
+      "gloss": "Định vững giềng mối pháp độ",
+      "role": "Thủ Bi Đại Trưởng Lão tại Giới Bi Phong; trưởng lão kỳ cựu của Thiên Cơ Đường cai quản 129 tấm bia biên giới Bắc Thần Ước",
+      "appearance": "Gầy gò, sạm gió vì nhiều năm tuần biên, sau lưng luôn đeo hộp đo phương vị bằng đồng thau.",
+      "wants": "Hiệu chỉnh lại từng tấm bia biên giới đã mòn trước khi các đường ranh phía nam và phía đông bắt đầu xê dịch.",
+      "secret": "Ông biết Thiện Thừa Củ đang lén vẽ lại bản trận vá khúc gấp và đã cố ý hoãn kỳ kiểm bia mùa thu để sư đệ có thời gian hoàn thiện."
+    },
+    "person.bien_chan_loi": {
+      "name": "Biện Chấn Lôi",
+      "name_han": "卞震雷",
+      "gloss": "Tiếng sấm chấn động pháp đình",
+      "role": "Chấp Pháp Trưởng Lão của Dao Quang Đường; người chỉ huy trừng phạt vi ước và lôi ấn chế tài",
+      "appearance": "Hàm vuông, đôi mày xám sắt hơi xém nắng, cổ tay quấn dây đồng dẫn lôi.",
+      "wants": "Trừng trị lập tức bất kỳ tông môn nào phá Bắc Thần Ước trước khi loạn lan rộng, và thu nhận Mặc Kinh Trập trước khi Thính Vũ lôi kéo.",
+      "secret": "Ông từng sát cánh cùng Ngũ Trấn Bắc tại Đan Sơn Mạch năm 1158 và thầm tin rằng sự nhẫn nhịn của Thiên Xu với Thính Vũ đã kéo dài thừa ba mươi năm."
+    },
+    "person.duong_minh_chinh": {
+      "name": "Dương Minh Chính",
+      "name_han": "楊明正",
+      "gloss": "Quang minh chính trực",
+      "role": "Hộ Mạch Trưởng Lão tại Tinh Tủy Mạch; tổng chỉ huy biên cảnh phương bắc trên quyền Hình Thủ Tinh",
+      "appearance": "Cao ráo trong áo lông sói trắng phủ ngoài giáp xám thép; ánh mắt mang sắc quang khí thanh lãnh của đỉnh núi cao.",
+      "wants": "Giữ vững Tinh Tủy Mạch mà không phải đổ máu với Băng Tâm, đồng thời tìm hiểu vì sao tông môn từ chối mở sổ canh phòng năm 803.",
+      "secret": "Bà nhận ra trinh sát của Băng Tâm ngừng thử biên ải sau năm 1196 và đoán được có kẻ trong Thiên Xu đã trao cho họ một thứ vũ khí pháp lý thay vì đao kiếm."
+    },
+    "person.nguy_thiet_luat": {
+      "name": "Ngụy Thiết Luật",
+      "name_han": "魏鐵律",
+      "gloss": "Kỷ luật như sắt đá",
+      "role": "Giới Luật Trưởng Lão tại Thạch Quyền Phong; người giữ tông quy và giám sát Thiên Bình Khảo Hạch",
+      "appearance": "Vạm vỡ như cột hầm mỏ, mặc áo len xám mộc khoác ngoài tay áo xám sắt, hông đeo thước đồng không sơn bóng.",
+      "wants": "Giữ cửa sơn môn trong sạch tuyệt đối để bạc tiền hay thân thích đều không thể làm nghiêng thanh cân.",
+      "secret": "Ông phát hiện vết giũa mờ trên quả cân đông chí năm 1199 chỉ một tuần sau kỳ khảo, cất khóa trong rương riêng mà chưa vạch tên Chử Bình Quân, chờ xem Chử có tự thú trước không."
+    },
+    "person.chu_tinh_khu": {
+      "name": "Chu Tinh Khu",
+      "name_han": "周星樞",
+      "gloss": "Chu chuyển tinh khu bắc đẩu",
+      "role": "Quan Tinh kiêm Thủ Ấn Trưởng Lão của Bắc Thần Điện; người liên lạc với các tinh sư của Củng Tinh Quán",
+      "appearance": "Nhỏ nhắn, ánh mắt sắc bén, cài một chiếc hồn thiên nghi bằng bạc nhỏ bên cạnh ngân tinh của đường khẩu.",
+      "wants": "Bảo đảm Thiên Xu không bao giờ phớt lờ thiên tượng của Củng Tinh Quán lần thứ ba như trước các cuộc chiến năm 502 và 790.",
+      "secret": "Tinh đồ Bắc Đẩu mới nhất bà đối chiếu cùng Thẩm Bắc Thần hiện điềm nhật thực mọc ngay trên đỉnh Thiên Xu, và hai năm nay bà vẫn tìm cách diện kiến Từ Nhật Minh để đối chứng."
+    },
+    "person.la_trung_tin": {
+      "name": "La Trọng Tín",
+      "name_han": "羅重信",
+      "gloss": "Giữ trọn trọng tín",
+      "role": "Tài Khố kiêm Giám Định Trưởng Lão của Ngọc Hành Đường; tổng quản Thiên Quyền Thị, Song Kiều và các mỏ quặng",
+      "appearance": "Râu cắt gọn gàng, khoác lụa xám sắt, hễ ai báo giá liền gõ nhẹ viên đá thử vàng trong lòng bàn tay.",
+      "wants": "Dẹp nạn gọt cân của Chân Kim Các ở Song Kiều và giữ kho 140.000 linh thạch của Thiên Xu vững mạnh mà không tăng cống nạp chư hầu.",
+      "secret": "Ông đã lặng lẽ gom trước ba tháng chu sa tinh luyện qua thương đoàn trung gian để Hoa Cái Đường không thể bóp nghẹt Thiên Xu nếu thương lượng về mỏ cũ đổ vỡ."
+    },
+    "person.tan_dinh_hanh": {
+      "name": "Tần Định Hành",
+      "name_han": "秦定衡",
+      "gloss": "Định chuẩn cán cân",
+      "role": "Phó Đường Chủ Ngọc Hành Đường; chánh giám định cân quặng tại Song Kiều",
+      "appearance": "Đeo chiếc nhẫn ngón cái đúc hình quả cân đồng, chưa bao giờ lên tiếng trước khi kiểm sổ hai lượt.",
+      "wants": "Bắt quả tang thợ thử vàng của Chân Kim Các dùng cân gian ngay trước hội thợ mỏ Song Kiều.",
+      "secret": "Ông giữ riêng một bộ quả cân mẫu do La Trọng Tín đúc và mỗi mùa lại lén đặt lên cân công Song Kiều để đo độ sai lệch của các sạp khác."
+    },
+    "person.kieu_truc_tam": {
+      "name": "Kiều Trực Tâm",
+      "name_han": "喬直心",
+      "gloss": "Tấm lòng ngay thẳng",
+      "role": "Tuần Án Phán Quan của Thiên Quyền Đường; đi khắp cao nguyên xét xử tranh chấp ranh giới và đồng cỏ theo Bắc Thần Ước",
+      "appearance": "Má ửng gió cao nguyên, áo choàng cưỡi ngựa màu xám viền dây đen, yên ngựa buộc chiếc ghế gấp xét án.",
+      "wants": "Bảo đảm đơn kiện nguồn nước của dân chăn thả được xét xử nghiêm minh ngang với tranh chấp biên giới của đại tông.",
+      "secret": "Bà âm thầm ghi lại mọi vụ Trọng Khắc Kỷ dàn xếp ngoài công đường vào sổ da mang theo người rồi chuyển tóm tắt cho Thẩm Trọng Bình."
+    },
+    "person.nghiem_thach_tru": {
+      "name": "Nghiêm Thạch Trụ",
+      "name_han": "嚴石柱",
+      "gloss": "Cột đá nghiêm minh bất khuất",
+      "role": "Đại Chấp Sự Thủ Trận của Thiên Cơ Đường; bảo dưỡng hàng bia biên giới phía đông của Bắc Thần Ước",
+      "appearance": "Thấp đậm và ít nói, khớp tay phủ bụi phấn, đai trận giắt chiếc đục đá.",
+      "wants": "Khắc lại xong loạt bia phía đông đã phong hóa trước khi tuyết đông khóa kín đèo núi.",
+      "secret": "Ông phát hiện đinh hút linh mạch cắm lén gần hai tấm bia giáp đất Lạc Hà và tự tay nhổ bỏ mà không bẩm báo, sợ Ngũ Trấn Bắc lấy đó làm cớ đòi thảo chiến thư."
+    },
+    "person.van_tu_khe": {
+      "name": "Văn Tự Khế",
+      "name_han": "文敘契",
+      "gloss": "Sắp đặt điều khoản khế ước",
+      "role": "Chánh Văn Khế Trưởng Lão của Khai Dương Đường; soạn thảo điều ước chư hầu và quốc thư sứ giả",
+      "appearance": "Mảnh mai, đeo kính gọng bạc và buộc hộp bút sơn mài nơi cổ tay.",
+      "wants": "Siết chặt câu chữ trong thương ước chư hầu để Phất Y Cốc và Chân Kim Các không thể lách kẽ hở.",
+      "secret": "Bà nhận ra công văn Phó Dịch Lam mang tới Thạch Kiều đóng ấn sáp ngoài của Mâu Tri Viễn nhưng lại gấp nếp giấy kiểu Công Tôn Duẫn, song vẫn im lặng quan sát xem ai hồi âm."
+    },
+    "person.luc_tien_phong": {
+      "name": "Lục Tiên Phong",
+      "name_han": "陸先鋒",
+      "gloss": "Ngọn giáo tiên phong",
+      "role": "Đại Chấp Sự Tiên Phong của Dao Quang Đường; chỉ huy thao luyện cấm vệ sơn môn và đội áp giải chiến lệnh",
+      "appearance": "Thái dương trái hằn vết sẹo từ trận Đan Sơn Mạch, thân hình thẳng tắp như cán thương gỗ tần bì.",
+      "wants": "Giữ hàng ngũ Dao Quang sắc bén đến mức không đại tông nào có thể xuyên thủng phòng tuyến Thiên Xu lần thứ hai.",
+      "secret": "Ông lén rèn cho Cừu Bất Ngữ thế thương Phá Quân sau giờ hoàng hôn bất chấp Thiên Quyền Đường phản đối, tin rằng Thiên Xu cần thương sắc không kém gì cán cân."
+    },
+    "person.trinh_quang_chieu": {
+      "name": "Trịnh Quang Chiếu",
+      "name_han": "鄭光照",
+      "gloss": "Ánh sáng chiếu rọi rõ ràng",
+      "role": "Phó Chấp Sự Hộ Mạch tại Tinh Tủy Mạch; trinh sát đỉnh tuyết và quan coi quang trận",
+      "appearance": "Đẩy cặp kính thạch anh hun khói lên trán, bên hông đeo tua lụa vàng nhạt.",
+      "wants": "Giữ vọng gác Tinh Tủy Mạch luôn tỉnh táo qua những mùa đông tuyết lóa mà không mất thêm tuần tra nào vì giá rét.",
+      "secret": "Y biết Hình Thủ Tinh trái lệnh gửi dầu đèn qua hạc đêm xuống cho Quý Thủ Lũy và tháng nào cũng ký che sổ tuần tra cho trưởng quan."
+    },
+    "person.han_hai_binh": {
+      "name": "Hàn Hải Bình",
+      "name_han": "韓海平",
+      "gloss": "Làm yên mặt biển phương bắc",
+      "role": "Phó Chỉ Huy Cảng Tinh Hán Thành; chánh cân hải quan kiêm đội trưởng thủy đội tiễu phỉ",
+      "appearance": "Tóc mai điểm bạc gió biển, ủng dính hắc ín dưới vạt đạo bào xám, bên hông treo dây dò nước bằng đồng.",
+      "wants": "Giữ hải lộ Tinh Hán Thành thông suốt và chặn đứng bọn buôn lậu phù lục Họa Tinh giả dọc bờ biển.",
+      "secret": "Ông đã tịch thu hai thùng phù Bắc Đẩu giả phết keo hươu truy ra tận hải đường của Thính Vũ và đang chờ lệnh Bộc Trầm Chu trước khi bẩm về sơn môn."
+    },
+    "person.mac_phong_an": {
+      "name": "Mạc Phong Ấn",
+      "name_han": "莫封印",
+      "gloss": "Niêm phong kín kẽ",
+      "role": "Đại Chấp Sự Thủ Ấn của Tàng Ước Các; trông giữ các mật khố khế ước dưới quyền Sử Ngưng Mặc",
+      "appearance": "Da nhợt vì hàng chục năm ở trong kho đá mát lạnh, cổ tay áo trái dính sáp chu sa, bên hông đeo chùm bảy chìa khóa sắt.",
+      "wants": "Đặt lại cấm ấn cho mọi ngăn kho tầng dưới để không cuộn sổ nào có thể bị sao chép mà không lưu linh tích.",
+      "secret": "Cô nhặt được một mảnh sáp vỡ dưới sàn hốc tử danh lục năm 803 vào năm 1196 liền âm thầm nhân đôi cấm ấn, nhưng lại nghi Hoàng Phủ Tịch chứ không phải Thích Minh Thư."
+    },
+    "person.tieu_khac_can": {
+      "name": "Tiêu Khắc Cân",
+      "name_han": "蕭克斤",
+      "gloss": "Chuẩn từng cân lạng",
+      "role": "Tiểu chấp sự giám định tại Thiên Quyền Thị; kiểm tra cân đan dược và linh thạch nơi sạp chợ công khai",
+      "appearance": "Nhanh nhẹn, hông kẹp chiếc thước cặp bằng đồng thau, ánh mắt tinh tường và hoài nghi."
+    },
+    "person.du_tinh_van": {
+      "name": "Dư Tinh Văn",
+      "name_han": "余星文",
+      "gloss": "Văn tự khắc theo tinh tú",
+      "role": "Thợ khắc trận bàn nội môn của Thiên Cơ Đường; chạm khắc các phiến trận thay thế cho Thất Tinh Đại Trận",
+      "appearance": "Đôi tay nhỏ chai sạn bám đầy bụi hoạt thạch xám, sau tai giắt chiếc dao khắc bạc."
+    },
+    "person.cao_thiet_nhai": {
+      "name": "Cao Thiết Nhai",
+      "name_han": "高鐵崖",
+      "gloss": "Vách đá sắt thép",
+      "role": "Chấp sự hộ tống đoàn xe quặng tại Huyền Thiết Khoáng; áp tải xe huyền thiết về Song Kiều",
+      "appearance": "Ngực rộng, cổ áo hằn bụi than, bên xe luôn tựa cây kích bịt sắt nặng."
+    },
+    "person.ta_minh_canh": {
+      "name": "Tạ Minh Kính",
+      "name_han": "謝明鏡",
+      "gloss": "Tấm gương sáng rõ",
+      "role": "Tiểu pháp lại của Kiều Đình tại Thạch Kiều Thành; giữ trật tự trên bậc thềm công đường",
+      "appearance": "Áo xám phẳng phiu, tóc búi chặt bằng dây đen, tay cầm gậy pháp gỗ thiết mộc."
+    },
+    "person.phong_thu_luy": {
+      "name": "Phùng Thủ Lũy",
+      "name_han": "馮守壘",
+      "gloss": "Trấn giữ lũy đất",
+      "role": "Phó thủ trại tại Lang Yên Trại; tuần tra rìa bình nguyên chướng khí Chiết Kích Nguyên",
+      "appearance": "Quấn khăn tẩm thảo dược quanh cổ tránh chướng khí bình nguyên, tay xách hai chiếc đèn dầu."
+    },
+    "person.ton_tinh_hai": {
+      "name": "Tôn Tinh Hải",
+      "name_han": "孫星海",
+      "gloss": "Biển sao rộng lớn",
+      "role": "Lái tàu tuần tra tại cảng Tinh Hán Thành; điều khiển thuyền nhanh hải quan",
+      "appearance": "Cánh tay rám nắng biển, thắt lưng dây gai bện, thoảng mùi nhựa thông và muối mặn."
+    },
+    "person.ly_ngan_khu": {
+      "name": "Lý Ngân Khu",
+      "name_han": "李銀樞",
+      "gloss": "Trục bạc chuẩn mực",
+      "role": "Chấp sự thanh tra mỏ bạc tại Bạch Ngân Khoáng; giám định mạch quặng và đóng dấu thỏi bạc",
+      "appearance": "Tạp dề lấm tấm bụi bạc phủ ngoài đạo bào xám, trong tay áo giấu chiếc búa nhỏ thử quặng."
+    },
+    "person.dinh_van_tru": {
+      "name": "Đinh Vân Trụ",
+      "name_han": "丁雲柱",
+      "gloss": "Cột biên giới chạm mây",
+      "role": "Đệ tử nội môn tuần bia tại Giới Bi Phong; đi dọc mốc biên giới ghi chép độ xê dịch từng mùa",
+      "appearance": "Cao lêu nghêu, quần áo phủ bụi đường, vai vắt những cuộn dây đo biên giới."
+    },
+    "person.vuong_tri_tu": {
+      "name": "Vương Tri Tứ",
+      "name_han": "王知肆",
+      "gloss": "Thông hiểu bốn phương",
+      "role": "Sứ giả đường bộ của Khai Dương Đường; mang công văn niêm phong tới bảy quán chứng kiến",
+      "appearance": "Không bao giờ mang binh khí sắt; cổ đeo ngọc phù sứ giả mộc mạc và đi đôi ủng cưỡi ngựa đánh dầu kỹ."
+    },
+    "person.khong_tuyet_nghi": {
+      "name": "Khổng Tuyết Nghi",
+      "name_han": "孔雪儀",
+      "gloss": "Phong thái thanh khiết như tuyết",
+      "role": "Trinh sát mạch tuyết tại Tinh Tủy Mạch; canh chừng các sống núi tuyết phương bắc phòng vượt biên",
+      "appearance": "Quấn áo lông cừu xám nhạt đóng băng quanh mũ trùm, lưng đeo thanh thép kiếm hẹp bản."
+    },
+    "person.do_thach_tieu": {
+      "name": "Đỗ Thạch Tiêu",
+      "name_han": "杜石樵",
+      "gloss": "Tiều phu sườn đá",
+      "role": "Đệ tử ngoại môn quê Mao Ngưu Thôn, mùa đông nào cũng khổ luyện để vượt qua Thiên Bình Khảo Hạch",
+      "appearance": "Thanh niên cao nguyên cổ tay to khỏe trong áo len xám vá, ngày ngày tập tấn với đôi tạ đá."
+    },
+    "person.ho_thanh_mach": {
+      "name": "Hồ Thanh Mạch",
+      "name_han": "胡青麥",
+      "gloss": "Lúa mạch xanh vùng cao",
+      "role": "Đệ tử ngoại môn quê Thanh Khoa Thôn trông coi kho lúa mạch ngoại sơn môn",
+      "appearance": "Mặt lấm tấm tàn nhang nắng gió, bím tóc vương trấu mạch, thắt lưng giắt chiếc gáo gỗ."
+    },
+    "person.luong_thiet_sinh": {
+      "name": "Lương Thiết Sinh",
+      "name_han": "梁鐵生",
+      "gloss": "Sinh ra giữa quặng sắt",
+      "role": "Đệ tử nội môn trẻ xuất thân mỏ Huyền Thiết, vừa vượt qua Thiên Bình Khảo Hạch",
+      "appearance": "Thân hình rắn chắc kiểu con nhà thợ mỏ, đầy tự hào với sợi dây đen bảy nút nội môn mới buộc."
+    },
+    "person.trinh_to_hoa": {
+      "name": "Trình Tố Hòa",
+      "name_han": "程素和",
+      "gloss": "Mộc mạc ôn hòa",
+      "role": "Đệ tử ngoại môn quê Tô Du Thôn phụ trách cân chia khẩu phần trà bơ mùa đông tại ngoại môn",
+      "appearance": "Nói năng nhỏ nhẹ, đôi tay ấm áp thoảng mùi trà bơ và bụi bánh trà ép."
+    },
+    "person.chau_kim_tuyen": {
+      "name": "Châu Kim Tuyền",
+      "name_han": "周金泉",
+      "gloss": "Suối mạch vàng",
+      "role": "Đệ tử ngoại môn tại Song Kiều học việc bên các lại viên cân quặng công khai",
+      "appearance": "Thiếu niên tay chân lanh lợi, thắt lưng đeo bàn tính gỗ, ngón cái dính vết mực tàu."
+    },
+    "person.to_han_tuyet": {
+      "name": "Tô Hàn Tuyết",
+      "name_han": "蘇寒雪",
+      "gloss": "Tuyết lạnh đỉnh núi",
+      "role": "Đệ tử nội môn trẻ quê Tuyết Ngọc Khoáng đang học trận văn Kim-Thổ tại sơn môn",
+      "appearance": "Má trắng, đôi mắt sáng chăm chú, ôm tấm bảng đá phấn vẽ đầy đồ hình tinh trận."
+    },
+    "person.bui_thach_kieu": {
+      "name": "Bùi Thạch Kiều",
+      "name_han": "裴石橋",
+      "gloss": "Cầu đá vững bền",
+      "role": "Đệ tử ngoại môn tại Thạch Kiều Thành quét bậc thềm Kiều Đình và chạy công văn án từ",
+      "appearance": "Cậu thiếu niên tóc rối đã thuộc lòng nửa bộ Bắc Thần Ước nhờ nghe lỏm ngoài thềm công đường."
+    },
+    "person.giang_hai_nhi": {
+      "name": "Giang Hải Nhi",
+      "name_han": "江海兒",
+      "gloss": "Con của sông biển",
+      "role": "Đệ tử ngoại môn tại Tinh Hán Thành chèo thuyền nhỏ đưa tin cho đội tuần hải",
+      "appearance": "Chân trần trên ván cầu ướt, ống tay áo xám buộc gọn lên khuỷu, cười rạng rỡ trước gió cảng."
+    },
+    "N-thien_xu-11": {
+      "text": "Giữa kỳ nhật thực chính ngọ trên Trích Tinh Phong, Từ Nhật Minh mười hai tuổi đồng thời hiển lộ song linh căn Quang và Ám; người canh đỉnh dẫn thẳng cậu về Bắc Thần Điện, nơi bóng nhật quỹ tự tách thành hai nửa đồng sáng và mực đen."
+    },
+    "N-thien_xu-12": {
+      "text": "Một năm sau khi tổ sư Chung Hoài Cực quy tịch, Quản Hoài Sơn lập thệ thủ mộ trên Thái Nhất Phong và chôn hàng đá trấn mạch sâu dưới sườn núi để linh mạch sơn môn không bao giờ lệch hướng."
+    },
+    "N-thien_xu-13": {
+      "text": "Sau bốn mươi năm độc tọa quán nhật thực trong Bắc Thần Điện, Từ Nhật Minh viết trọn Nhật Nguyệt Thực Kinh và rèn thành Nhật Thực Huyền Quang Kính, khóa chặt hai cực Quang và Ám vào một bánh xe quân bình."
+    },
+    "N-thien_xu-14": {
+      "text": "Bên bảy cột đá khắc Đẩu Bính Kinh trên Xu Trụ Phong, Tô Dưỡng Chi khắc thêm bảy bài kiếm chú ở chân cột, định lệ không trưởng lão nào được xưng thông hiểu nội môn nếu chưa giữ vững kiếm thế trọn bảy hành."
+    },
+    "N-thien_xu-15": {
+      "text": "Tại Cầu Đá Công Đường ở Thạch Kiều Thành, Thẩm Trọng Bình công khai phân xử vụ tranh chấp đập nước kéo dài ba năm giữa Lạc Hà Tông và Thúy Vi Tông, cân đo lưu lượng ngay trên bậc đá cho đến khi sứ giả hai bên cùng ký ước mà không tuốt kiếm."
+    },
+    "N-thien_xu-16": {
+      "text": "Dưới kỳ nhật thực mùa đông phủ bóng Bắc Thần Điện, Từ Nhật Minh lặng lẽ bước tới Nguyên Anh đỉnh phong rồi bế quan nhận danh Thái Thượng Giám Đạo; khắp bảy đại tông truyền tai nhau rằng chỉ cần thêm một kỳ nhật thực toàn phần nữa, ông có thể chạm ngưỡng Hóa Thần — trở thành lực răn đe thầm lặng đứng sau Bắc Thần Ước."
+    },
+    "N-thien_xu-17": {
+      "text": "Nhậm chức Chấp Pháp Trưởng Lão tại Thạch Quyền Phong, Ngụy Thiết Luật đúc thước đồng chuẩn cho Hoành Đòn và gạt thẳng ba tử đệ thế gia ngay ngày đông chí, lập tiền lệ không bạc nén hay huyết thống nào được làm nghiêng cửa ngoại môn."
+    },
+    "N-thien_xu-18": {
+      "text": "Mang Lôi Phù trừng giới của Dao Quang Đường từ sơn môn xuống, Biện Chấn Lôi đánh một tiếng sét cảnh cáo cắt ngang cửa ải gần Thiên Ngoại Khoáng, buộc đội tập kích biên giới phải thu binh rút lui mà không đổ một giọt máu."
+    },
+    "N-thien_xu-19": {
+      "text": "Sau Chiến tranh Đan Sơn Mạch, Khuất Định Cương từ Giới Bi Phong dẫn Thiên Cơ Đường cùng Nghiêm Thạch Trụ đi khắp biên giới, trùng khắc và hiệu chuẩn lại toàn bộ 129 tấm Giới Bi của Bắc Thần Ước bị dư chấn chiến hỏa làm lệch mạch."
+    },
+    "N-thien_xu-20": {
+      "text": "Trưởng lão Ngọc Hành Đường là La Trọng Tín cùng phó đường chủ Tần Định Hành tổng kiểm định cân công khai tại Thiên Quyền Thị và Song Kiều, đúc bộ quả cân mẫu khắc dấu Bắc Đẩu để chặn thói bào nhẹ cân quặng từ Chân Kim Các."
+    },
+    "N-thien_xu-21": {
+      "text": "Đêm Doãn Ngọc Hành mượn Thiên Quyền Thạch để bác đơn kiện của Băng Tâm Các, Từ Nhật Minh xuất quan lần duy nhất trong hai trăm năm và đứng lặng sau bình phong Bắc Thần Điện — mặt Nhật Thực Huyền Quang Kính trong tay ông đã soi thấy tiền quân phương bắc của Thính Vũ Lâu chỉ chờ Thiên Xu nhượng bộ một tấc ở Tinh Tủy Mạch là lập tức xuất kích."
+    },
+    "N-thien_xu-22": {
+      "text": "Trưởng lão Dương Minh Chính trực tiếp tiếp quản phòng tuyến Tinh Tủy Mạch, cùng Hình Thủ Tinh và Trịnh Quang Chiếu tăng gấp đôi ca trực Quang trận trên đỉnh tuyết để giữ trọn linh mạch mà không khơi mào đổ máu với Băng Tâm Các."
+    },
+    "N-thien_xu-23": {
+      "text": "Đối chiếu tinh đồ trong mật khố Bắc Thần Điện với Tuyền Cơ Nghi của Củng Tinh Quán cùng Thẩm Bắc Thần, Chu Tinh Khu ghi nhận dị tượng một ngôi sao bị thực mọc ngay trên đỉnh Thiên Xu — vừa báo hiệu Bắc Thần Ước sắp gặp biến lớn, vừa ứng điềm kỳ thiên kiếp Hóa Thần của Từ Nhật Minh đang đến gần."
+    },
+    "N-thien_xu-24": {
+      "text": "Một tuần sau kỳ khảo hạch Hoành Đòn đông chí trên Thạch Quyền Phong, Ngụy Thiết Luật phát hiện vết giũa mảnh trên một quả cân thử; ông khóa quả cân ấy vào hòm đồng mà không gọi tên Chử Bình Quân, lặng lẽ chờ người giữ cổng tự mở lời trước."
     }
   }
 }

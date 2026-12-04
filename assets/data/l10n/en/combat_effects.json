@@ -9597,7 +9597,7 @@
     },
     "Blazing Corona Eruption": {
       "name": "Blazing Corona Eruption",
-      "summary": "Every 10 s, unleash a 4 s Corona surge granting +25% crit chance and +35% crit damage."
+      "summary": "Every 8 s (first at 3 s), unleash a 4 s Corona surge granting +25% crit chance, +40% crit damage, and +14% more Light and Darkness damage."
     },
     "Blazing Starlight": {
       "name": "Blazing Starlight",
@@ -10841,11 +10841,11 @@
     },
     "Corona Spark": {
       "name": "Corona Spark",
-      "summary": "Your crits deal +15% crit damage against Blinded foes."
+      "summary": "Your crits deal +25% crit damage against Blinded foes, plus +10% crit damage per Shadow Erosion stack on the foe (up to +50%)."
     },
     "Corona Supernova": {
       "name": "Corona Supernova",
-      "summary": "Your crits against Blinded foes deal +35% more damage and refresh Blinded. Your non-crit hits deal 15% less damage."
+      "summary": "Your crits against Blinded foes deal +35% more damage, refresh Blinded (3 s), and inflict 1 Eroded stack (4 s). Your basic attacks deal 15% less damage."
     },
     "Corrected Focus": {
       "name": "Corrected Focus",
@@ -11173,7 +11173,7 @@
     },
     "Dawn After Totality": {
       "name": "Dawn After Totality",
-      "summary": "When you fire an art, restore 4% max linh lực and gain +12% art speed for 4 s (once per 3 s)."
+      "summary": "When you fire an art, restore 4% max linh lực, cleanse 1 debuff stack, and gain +15% art speed for 4 s (once per 3 s)."
     },
     "Dawn Halo": {
       "name": "Dawn Halo",
@@ -11533,7 +11533,7 @@
     },
     "Devour the Light": {
       "name": "Devour the Light",
-      "summary": "Hitting a Blinded or Veiled foe drains 12 linh lực and boosts your next hit by +18% damage (once per 2 s)."
+      "summary": "Hitting a Blinded, Eroded, or Shadow-Eroded foe drains 3% of their max linh lực to yourself, inflicts 1 Eroded stack (4 s), and grants +18% more damage for 2.5 s (once per 2 s)."
     },
     "Devour the Qi Sea": {
       "name": "Devour the Qi Sea",
@@ -11585,7 +11585,7 @@
     },
     "Dimmed Gaze": {
       "name": "Dimmed Gaze",
-      "summary": "Your hits have a 25% chance to apply 1 Blinded stack for 2.5 s (once per 2 s)."
+      "summary": "Your hits have a 30% chance to apply 1 Blinded stack for 3 s (once per 1.5 s); Light and Darkness hits always apply 1 Blinded stack (once per 2.5 s)."
     },
     "Direct Breach": {
       "name": "Direct Breach",
@@ -11877,11 +11877,11 @@
     },
     "Eclipse Sharp Sight": {
       "name": "Eclipse Sharp Sight",
-      "summary": "+12% accuracy."
+      "summary": "+15% accuracy and +1.5% max linh lực restored on crit."
     },
     "Eclipse Veil": {
       "name": "Eclipse Veil",
-      "summary": "At fight start and every 10 s, enter Eclipse Veil for 3 s, gaining +20% evade and applying 1 Blinded stack to the foe."
+      "summary": "At fight start and every 8 s, enter Eclipse Veil for 3.5 s, gaining Veiled, +22% evade, and +2 Shadow Veil (Darkness) buff stacks, while applying 1 Blinded and 1 Shadow Erosion (Darkness) debuff stack to the foe."
     },
     "Ecstatic Self-Loss": {
       "name": "Ecstatic Self-Loss",
@@ -17029,7 +17029,7 @@
     },
     "Penetrating Ray": {
       "name": "Penetrating Ray",
-      "summary": "+10% resist penetration."
+      "summary": "+50 resist penetration (+100 total for Light and Darkness hits)."
     },
     "Peng Transformation Sky-Burst": {
       "name": "Peng Transformation Sky-Burst",
@@ -17037,7 +17037,7 @@
     },
     "Penumbra Stride": {
       "name": "Penumbra Stride",
-      "summary": "+6% evade."
+      "summary": "+8% evade and +10% tick evade."
     },
     "Permafrost Poise": {
       "name": "Permafrost Poise",
@@ -17121,7 +17121,7 @@
     },
     "Piercing Eclipse": {
       "name": "Piercing Eclipse",
-      "summary": "+8% pierce."
+      "summary": "+10% pierce; your Light hits bypass 15% of enemy ward shields."
     },
     "Piercing Ray": {
       "name": "Piercing Ray",
@@ -19057,7 +19057,7 @@
     },
     "Shadow Crescent": {
       "name": "Shadow Crescent",
-      "summary": "+8% evade."
+      "summary": "+10% evade; your Darkness (Chaos) hits grant 1 Shadow Veil (Darkness) buff stack for 6 s (once per 2 s)."
     },
     "Shadow Fuel": {
       "name": "Shadow Fuel",
@@ -19857,7 +19857,7 @@
     },
     "Solar Rim": {
       "name": "Solar Rim",
-      "summary": "+6% crit chance."
+      "summary": "+8% crit chance (+10% additional crit chance for Light and Darkness hits)."
     },
     "Solar Tempering": {
       "name": "Solar Tempering",
@@ -21817,7 +21817,7 @@
     },
     "Total Eclipse Totality": {
       "name": "Total Eclipse Totality",
-      "summary": "At fight start, become untargetable for 1.5 s and gain +25% evade during Eclipse Veil. Your max body shield is reduced by 20%."
+      "summary": "At fight start, become untargetable for 2 s and gain 3 Shadow Veil stacks; during Eclipse Veil gain +25% evade and +20% tick evade. You cannot hold a body shield."
     },
     "Touch the Meridian": {
       "name": "Touch the Meridian",
@@ -22157,7 +22157,7 @@
     },
     "Twin-Phase Orbit": {
       "name": "Twin-Phase Orbit",
-      "summary": "Every 4th hit toggles between Umbra (+15% evade) and Corona (+25% damage) phases. Your ward shield efficiency is reduced by 25%."
+      "summary": "Every 3rd hit toggles between Umbra (+18% evade, +2 Shadow Veil stacks) and Corona (+25% more damage, +15% art speed for 4 s) phases. Your block rating is reduced by 20."
     },
     "Twin-Star Cataclysm": {
       "name": "Twin-Star Cataclysm",
@@ -22169,11 +22169,11 @@
     },
     "Umbral Bite": {
       "name": "Umbral Bite",
-      "summary": "+10% attack against Blinded foes."
+      "summary": "+12% more damage against Blinded foes, plus +4% more damage per Eroded stack on the foe (up to +20%)."
     },
     "Umbral Counter-Flare": {
       "name": "Umbral Counter-Flare",
-      "summary": "When you evade an attack, loose a counter solar-shadow strike (c_trig 0.45, once per 1.2 s)."
+      "summary": "When you evade an attack, loose a counter Light flare (c 0.65) that applies 1 Blinded stack (3 s) and restores 2% max linh lực (once per 1.2 s)."
     },
     "Unadorned Truth": {
       "name": "Unadorned Truth",

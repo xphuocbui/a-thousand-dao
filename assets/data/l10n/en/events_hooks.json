@@ -1957,6 +1957,26 @@
       "title": "The Blue-Cloth Herb Satchel by the Spring",
       "text": "In a mist-draped hollow at {place}, you come upon a worn blue-cloth satchel beside silver needles and a stone mortar still carrying the clean scent of licorice root.",
       "log": "{root} discovered a Blue-Satchel relic of the Way of Medicine at {place}."
+    },
+    "ev_tx_eclipse_omen": {
+      "title": "The Eclipse Omen of Bắc Thần Hall",
+      "text": "Arriving at {place}, you find stargazing acolytes under Elder Chu Tinh Khu unrolling a fresh Dipper chart checked against Củng Tinh Quán's armillary readings. They murmur about an eclipse shadow grazing the summit of Bắc Thần Điện—and the rumor that Secluded Grand Arbiter Từ Nhật Minh stands just one total eclipse away from attempting Deity Transformation.",
+      "log": "{root} heard of the eclipse omen surrounding Từ Nhật Minh and Chu Tinh Khu's charts at {place}."
+    },
+    "ev_tx_tai_nhat_vigil": {
+      "title": "Vigil on Thái Nhất Peak",
+      "text": "Beneath ancient pines near {place}, Secluded Grand Elder Quản Hoài Sơn wipes lichen from the deep-vein seal stones circling founder Chung Hoài Cực's tomb with dust-stained fingers. Without turning, his gravel-quiet voice asks whether a sect endures through sharp blades or through the unseen stones anchored beneath the slope.",
+      "log": "{root} spoke with Secluded Grand Elder Quản Hoài Sơn near {place}."
+    },
+    "ev_tx_xu_tru_columns": {
+      "title": "The Seven Columns of Xu Trụ Peak",
+      "text": "Before the seven towering columns carved with the Dipper Handle Canon at {place}, silver-haired Grand Elder Tô Dưỡng Chi traces the iron-chalk sword-commentaries with her grey sleeve. Noticing you pause, she taps the fourth column and asks whether you dare hold a steady stance through a single incense stick against the ridge wind.",
+      "log": "{root} listened to Grand Elder Tô Dưỡng Chi's sword discourse beside the seven columns at {place}."
+    },
+    "ev_tx_thunder_writ": {
+      "title": "The Dao Quang Thunder Writ on the Border Road",
+      "text": "Along the high mountain road near {place}, copper lightning-rings crackle through low mist as Enforcement Elder Biện Chấn Lôi of Dao Quang Hall sweeps past at the head of a grey-sleeved escort, carrying a wax-sealed thunder writ to halt a border skirmish before steel is drawn.",
+      "log": "{root} encountered Enforcement Elder Biện Chấn Lôi carrying a thunder writ along the road near {place}."
     }
   }
 }

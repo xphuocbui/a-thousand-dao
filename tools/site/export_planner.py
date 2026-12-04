@@ -841,8 +841,8 @@ def run_selftest(dataset: dict[str, Any], wasm_lib: dict[str, Any] | None = None
         errors.append(f"Expected 15 benchmark fighters, got {counts.get('benchmarks')}")
     if counts.get("realms") != 5:
         errors.append(f"Expected 5 realms, got {counts.get('realms')}")
-    if counts.get("cast_presets", 0) != 1748:
-        errors.append(f"Expected 1748 living cast presets, got {counts.get('cast_presets')}")
+    if counts.get("cast_presets", 0) != 1784:
+        errors.append(f"Expected 1784 living cast presets, got {counts.get('cast_presets')}")
     if counts.get("effects", 0) < 1000:
         errors.append(f"Expected >= 1000 combat_effects entries, got {counts.get('effects')}")
     if counts.get("perks") != 8:

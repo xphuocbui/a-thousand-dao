@@ -1957,6 +1957,26 @@
       "title": "Dược Lư Thanh Nang bên khe suối",
       "text": "Tại một thung lũng ẩm sương ở {place}, ngươi bắt gặp một chiếc túi vải xanh cũ cùng bộ ngân châm và cối đá còn vương mùi cam thảo, hương thuốc thanh khiết khiến tâm thần lắng dịu.",
       "log": "{root} bắt gặp di vật Thanh Nang của Y Đạo tại {place}."
+    },
+    "ev_tx_eclipse_omen": {
+      "title": "Điềm Nhật Thực Nơi Bắc Thần Điện",
+      "text": "Vừa đặt chân tới {place}, ngươi bắt gặp các môn đồ Tinh Tú dưới trướng Trưởng lão Chu Tinh Khu đang trải bản tinh đồ mới đối chiếu từ Củng Tinh Quán. Họ khẽ bàn nhau về vệt bóng thực vừa vắt qua đỉnh Bắc Thần Điện: giới tu sĩ đồn rằng Thái Thượng Giám Đạo Từ Nhật Minh chỉ còn cách một kỳ nhật thực toàn phần nữa là có thể xung kích Hóa Thần.",
+      "log": "{root} nghe điềm nhật thực về Từ Nhật Minh và tinh đồ của Chu Tinh Khu tại {place}."
+    },
+    "ev_tx_tai_nhat_vigil": {
+      "title": "Người Thủ Mộ Trên Đỉnh Thái Nhất",
+      "text": "Dưới rặng tùng cổ gần {place}, Thái Thượng Trưởng Lão Quản Hoài Sơn đang dùng bàn tay lấm bụi đá nhẹ nhàng lau rêu phủ trên dãy đá trấn mạch quanh mộ tổ sư Chung Hoài Cực. Không ngoái đầu lại, giọng ông trầm như sỏi lăn hỏi ngươi: một tông môn đứng vững nhờ lưỡi kiếm sắc, hay nhờ những tảng đá chẳng ai buồn nhìn dưới lòng đất?",
+      "log": "{root} trò chuyện cùng Thái Thượng Trưởng Lão Quản Hoài Sơn gần {place}."
+    },
+    "ev_tx_xu_tru_columns": {
+      "title": "Bảy Cột Đá Đẩu Bính Trên Xu Trụ Phong",
+      "text": "Trước bảy cột đá sừng sững khắc trọn Đẩu Bính Kinh tại {place}, Thái Thượng Trưởng Lão Tô Dưỡng Chi tóc bạc dáng thẳng đang lấy tay áo dính phấn trắng lần theo từng nét kiếm chú. Thấy ngươi dừng bước quan sát, bà gõ nhẹ vào cột đá thứ tư và hỏi ngươi có dám thử đứng một tuần hương giữ vững kiếm thế trước gió núi hay không.",
+      "log": "{root} nghe Thái Thượng Trưởng Lão Tô Dưỡng Chi giảng kiếm bên bảy cột đá tại {place}."
+    },
+    "ev_tx_thunder_writ": {
+      "title": "Lôi Phù Dao Quang Giữa Đường Biên Ải",
+      "text": "Trên cung đường núi gần {place}, tiếng vòng đồng tích điện nổ lách tách xé tan màn mây thấp. Trưởng lão Chấp Pháp Dao Quang Đường là Biện Chấn Lôi dẫn đội hộ vệ áo xám phi nhanh ngang qua, tay giữ ống Lôi Phù niêm sáp đỏ đi chặn một vụ xung đột biên giới trước khi binh đao kịp rút khỏi vỏ.",
+      "log": "{root} chạm mặt Trưởng lão Biện Chấn Lôi mang Lôi Phù tuần biên gần {place}."
     }
   }
 }

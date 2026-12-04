@@ -246,9 +246,17 @@ func _step_sects() -> void:
 			"specialty": str(s.specialty), "hq_place_id": seat, "region_id": str(hq.get("region_id", "")), "leader_id": "",
 			"members": [], "status": "active", "founded_year": int(s.founded), "levels": Dictionary(s.levels).duplicate(true),
 			"treasury": int(s.treasury), "leans": Array(s.get("leans", [])).duplicate(true), "tier": int(s.get("tier", 0)),
-			"loyalty": s.get("loyalty", null)}   # copies: the game's sects grow (Sects F1), the loaded history stays as authored
+			"loyalty": s.get("loyalty", null), "doctrine": str(s.get("doctrine", "")),
+			"capacity_mult": maxf(0.1, float(s.get("capacity_mult", 1.0)))}   # copies: the game's sects grow (Sects F1), the loaded history stays as authored
 		if s.has("lineage_elements"):
 			rec["lineage_elements"] = Array(s.get("lineage_elements", [])).duplicate(true)
+		if s.has("accepted_variants") and s.accepted_variants is Array:
+			var av_out: Array = []
+			for av in Array(s.get("accepted_variants", [])):
+				var avs: String = str(av).strip_edges().to_lower()
+				if avs != "" and not av_out.has(avs):
+					av_out.append(avs)
+			rec["accepted_variants"] = av_out
 		if s.has("lineage") and s.lineage is Dictionary:
 			rec["lineage"] = Dictionary(s.lineage).duplicate(true)
 		if s.has("recruit_by") and s.recruit_by is Dictionary:
@@ -831,8 +839,9 @@ func _step_random_fill(rng: RandomNumberGenerator) -> void:
 	for s in active_sects:
 		var sid: String = str(s.id)
 		var base: float = float(cap.cap_base.great if str(s.get("kind", "")) == "great" else cap.cap_base.minor)
+		var cap_mult: float = maxf(0.1, float(s.get("capacity_mult", 1.0)))
 		var inst: float = float(s.get("levels", {}).get("institutions", 0))
-		var capacity: int = int(floor(base * (1.0 + float(cap.i) * inst)))
+		var capacity: int = int(floor(base * cap_mult * (1.0 + float(cap.i) * inst)))
 		s["capacity"] = capacity
 		var target_s: int = int(floor(fill_frac * float(capacity)))
 		var open_s: int = maxi(0, target_s - Array(s.get("members", [])).size())

@@ -199,6 +199,9 @@ static func run_sim(gd: GameData, tree: DaoDoTree, cfg: Dictionary, emit_progres
 	var win: Dictionary = _empty_window_metrics()
 	var cur_ceiling_streaks: Dictionary = {}   # "mk:id|cid" -> consecutive seasons with p >= p_max
 	var max_ceiling_streak_all: int = 0
+	var max_ceiling_culprit_all: String = ""
+	var max_ceiling_streak_ex_pill5: int = 0
+	var max_ceiling_culprit_ex_pill5: String = ""
 	var tick_ms: float = 0.0
 	var total_seasons: int = 0
 	var window_start_y: int = 0
@@ -224,9 +227,21 @@ static func run_sim(gd: GameData, tree: DaoDoTree, cfg: Dictionary, emit_progres
 			for cause in burned_causes:
 				var ck: String = str(cause)
 				win.burned_by_cause[ck] = float(win.burned_by_cause.get(ck, 0.0)) + float(burned_causes[cause])
-			var season_max_streak: int = _update_ceiling_streaks(db, p_max_map, cur_ceiling_streaks)
-			win.ceiling_streak_max = maxi(int(win.ceiling_streak_max), season_max_streak)
-			max_ceiling_streak_all = maxi(max_ceiling_streak_all, season_max_streak)
+			var c_res: Dictionary = _update_ceiling_streaks(db, p_max_map, cur_ceiling_streaks)
+			var season_max_streak: int = int(c_res.max_all)
+			var season_ex_streak: int = int(c_res.max_ex_pill5)
+			if season_max_streak > int(win.ceiling_streak_max):
+				win.ceiling_streak_max = season_max_streak
+				win.ceiling_culprit_all = str(c_res.culprit_all)
+			if season_ex_streak > int(win.ceiling_streak_ex_pill5):
+				win.ceiling_streak_ex_pill5 = season_ex_streak
+				win.ceiling_culprit_ex_pill5 = str(c_res.culprit_ex_pill5)
+			if season_max_streak > max_ceiling_streak_all:
+				max_ceiling_streak_all = season_max_streak
+				max_ceiling_culprit_all = str(c_res.culprit_all)
+			if season_ex_streak > max_ceiling_streak_ex_pill5:
+				max_ceiling_streak_ex_pill5 = season_ex_streak
+				max_ceiling_culprit_ex_pill5 = str(c_res.culprit_ex_pill5)
 			_post_tick_observe(gd, db, money, total_seasons, abs_s, sc, bks, pre_obs, cal_acc, solv_acc)
 			_post_tick_observe_gp(gd, db, total_seasons, sc, gp_acc)
 			if total_seasons == solvency_seasons:
@@ -273,6 +288,9 @@ static func run_sim(gd: GameData, tree: DaoDoTree, cfg: Dictionary, emit_progres
 		"build_s": build_s,
 		"ms_per_season": avg_ms,
 		"ceiling_streak_max": max_ceiling_streak_all,
+		"ceiling_streak_culprit": {"key": max_ceiling_culprit_all, "streak": max_ceiling_streak_all},
+		"ceiling_streak_ex_pill5": max_ceiling_streak_ex_pill5,
+		"ceiling_streak_ex_pill5_culprit": {"key": max_ceiling_culprit_ex_pill5, "streak": max_ceiling_streak_ex_pill5},
 		"calibration": cal_summary,
 		"solvency": solv_primary,
 		"solvency_full": solv_full,
@@ -294,11 +312,17 @@ static func _empty_window_metrics() -> Dictionary:
 		"yr_dm_max": -INF,
 		"yr_dm_seen": false,
 		"ceiling_streak_max": 0,
+		"ceiling_culprit_all": "",
+		"ceiling_streak_ex_pill5": 0,
+		"ceiling_culprit_ex_pill5": "",
 	}
 
 
-static func _update_ceiling_streaks(db: WorldDB, p_max_map: Dictionary, streaks: Dictionary) -> int:
-	var best: int = 0
+static func _update_ceiling_streaks(db: WorldDB, p_max_map: Dictionary, streaks: Dictionary) -> Dictionary:
+	var best_all: int = 0
+	var best_all_key: String = ""
+	var best_ex: int = 0
+	var best_ex_key: String = ""
 	var active_keys: Dictionary = {}
 	for m in db.find(WorldEconomy.TABLE, func(x): return str(x.id).begins_with("mk:")):
 		var mid: String = str(m.id)
@@ -306,21 +330,32 @@ static func _update_ceiling_streaks(db: WorldDB, p_max_map: Dictionary, streaks:
 			if not (bucket is Dictionary):
 				continue
 			for cid in bucket:
+				var cid_s: String = str(cid)
 				var entry: Dictionary = bucket[cid]
 				var kind: String = str(entry.get("kind", ""))
 				var pmax: float = float(p_max_map.get(kind, 2.0))
-				var key: String = "%s|%s" % [mid, str(cid)]
+				var key: String = "%s|%s" % [mid, cid_s]
 				active_keys[key] = true
 				if float(entry.get("p", 1.0)) >= pmax - 1e-6:
 					var nxt: int = int(streaks.get(key, 0)) + 1
 					streaks[key] = nxt
-					best = maxi(best, nxt)
+					if nxt > best_all:
+						best_all = nxt
+						best_all_key = key
+					if cid_s != "pill5" and nxt > best_ex:
+						best_ex = nxt
+						best_ex_key = key
 				else:
 					streaks[key] = 0
 	for k in streaks.keys():
 		if not active_keys.has(k):
 			streaks.erase(k)
-	return best
+	return {
+		"max_all": best_all,
+		"culprit_all": best_all_key,
+		"max_ex_pill5": best_ex,
+		"culprit_ex_pill5": best_ex_key,
+	}
 
 
 static func _collect_snapshot(
@@ -434,6 +469,9 @@ static func _collect_snapshot(
 		"market_p_min": min_mkt_p if min_mkt_p < INF else 0.0,
 		"market_p_max": max_mkt_p,
 		"ceiling_streak_max": int(win.ceiling_streak_max),
+		"ceiling_streak_culprit": {"key": str(win.ceiling_culprit_all), "streak": int(win.ceiling_streak_max)},
+		"ceiling_streak_ex_pill5": int(win.ceiling_streak_ex_pill5),
+		"ceiling_streak_ex_pill5_culprit": {"key": str(win.ceiling_culprit_ex_pill5), "streak": int(win.ceiling_streak_ex_pill5)},
 		"living_total": living_total,
 		"census": census,
 		"trait_holders": holders,
@@ -472,8 +510,8 @@ static func _render_snapshot_markdown(snap: Dictionary) -> Array:
 	for k in KINDS:
 		if snap.prices_by_kind.has(k):
 			pl.append("%s %.2f" % [k, float(snap.prices_by_kind[k])])
-	lines.append("- **World mean price** (demand-weighted; band 0.9-1.15; market range %.2f..%.2f; max P>=P_max ceiling streak %d seasons): %s" % [
-		float(snap.market_p_min), float(snap.market_p_max), int(snap.ceiling_streak_max), ", ".join(pl)
+	lines.append("- **World mean price** (demand-weighted; band 0.9-1.15; market range %.2f..%.2f; max P>=P_max ceiling streak %d seasons, ex-pill5 %d seasons): %s" % [
+		float(snap.market_p_min), float(snap.market_p_max), int(snap.ceiling_streak_max), int(snap.get("ceiling_streak_ex_pill5", 0)), ", ".join(pl)
 	])
 	var pb: Dictionary = snap.prices_by_band
 	if not pb.is_empty():
@@ -610,6 +648,8 @@ static func _init_calibration_acc(gd: GameData, db: WorldDB, m0: float, burn_in_
 		"w20_net": {},      # sid -> sum of net income (gross - cost)
 		"w20_r": {},        # sid -> sum of R
 		"w20_n": {},        # sid -> sample count
+		"w20_tr_start": {}, # sid -> first treasury observed in window
+		"w20_tr_end": {},   # sid -> last treasury observed in window
 		"hoard_max_ratio": 0.0,
 		"hoard_violations": 0,
 		"hoard_windows_checked": 0,
@@ -898,6 +938,9 @@ static func _post_tick_observe(
 			cal_acc.w20_net[sid] = float(cal_acc.w20_net.get(sid, 0.0)) + net_inc
 			cal_acc.w20_r[sid] = float(cal_acc.w20_r.get(sid, 0.0)) + r_code
 			cal_acc.w20_n[sid] = int(cal_acc.w20_n.get(sid, 0)) + 1
+			if not cal_acc.w20_tr_start.has(sid):
+				cal_acc.w20_tr_start[sid] = tr_v
+			cal_acc.w20_tr_end[sid] = tr_v
 		cal_acc.w20_len = int(cal_acc.w20_len) + 1
 		if int(cal_acc.w20_len) >= 20:
 			_flush_hoard_window(gd, cal_acc)
@@ -1044,11 +1087,15 @@ static func _flush_hoard_window(gd: GameData, cal_acc: Dictionary) -> void:
 		var mean_ex: float = float(cal_acc.w20_excess.get(sid, 0.0)) / float(n)
 		var mean_net: float = float(cal_acc.w20_net.get(sid, 0.0)) / float(n)
 		var mean_r: float = float(cal_acc.w20_r.get(sid, 0.0)) / float(n)
-		var limit: float = (1.5 * mean_net * k_e) if mean_net > 0.0 else (0.05 * maxf(1.0, mean_r))
-		limit = maxf(limit, 0.05 * maxf(1.0, mean_r))
+		var tr_start: float = float(cal_acc.w20_tr_start.get(sid, 0.0))
+		var tr_end: float = float(cal_acc.w20_tr_end.get(sid, 0.0))
+		cal_acc.hoard_windows_checked = int(cal_acc.hoard_windows_checked) + 1
+		# Hoarding requires accumulating surplus, never flag a draining treasury.
+		if mean_net <= 0.0 or tr_end < tr_start:
+			continue
+		var limit: float = maxf(1.5 * mean_net * k_e, 0.05 * maxf(1.0, mean_r))
 		var ratio: float = mean_ex / maxf(1.0, limit)
 		cal_acc.hoard_max_ratio = maxf(float(cal_acc.hoard_max_ratio), ratio)
-		cal_acc.hoard_windows_checked = int(cal_acc.hoard_windows_checked) + 1
 		if mean_ex > limit + 1e-6:
 			cal_acc.hoard_violations = int(cal_acc.hoard_violations) + 1
 	cal_acc.w20_len = 0
@@ -1056,6 +1103,8 @@ static func _flush_hoard_window(gd: GameData, cal_acc: Dictionary) -> void:
 	cal_acc.w20_net = {}
 	cal_acc.w20_r = {}
 	cal_acc.w20_n = {}
+	cal_acc.w20_tr_start = {}
+	cal_acc.w20_tr_end = {}
 
 
 static func _record_annual_dm(

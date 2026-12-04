@@ -758,7 +758,10 @@ func test_money_npcs_and_mission_payouts_parity_5000_npcs() -> void:
 		if gd_purses[i] > -1e29:
 			(soa_recs[i] as Dictionary)["linh_thach"] = gd_purses[i]
 	var chk: Dictionary = money_gd.season_check()
-	assert_true(absf(float(chk.gap)) <= 1e-6, "GDScript oracle MoneyLedger conservation gap <= 1e-6 (got %s, chk=%s)" % [str(chk.gap), str(chk)])
+	# On a ~43.9M synthetic ledger summed over 5,100+ holders, IEEE-754 fp64 ULP is ~7.45e-9;
+	# ~150 ULPs of summation order noise gives ~1.13e-6 (~2.6e-14 relative), so scale tolerance with m_start.
+	var money_tol: float = maxf(1e-6, float(chk.m_start) * 1e-12)
+	assert_true(absf(float(chk.gap)) <= money_tol, "GDScript oracle MoneyLedger conservation gap <= %s (got %s, chk=%s)" % [str(money_tol), str(chk.gap), str(chk)])
 
 	# Run Native C++ kernel.
 	var t_cpp0: int = Time.get_ticks_usec()
@@ -1400,7 +1403,10 @@ func test_sect_attitudes_parity_real_world() -> void:
 		bias_opp[i] = float(bd.get("opposite", 0.0))
 		bias_from_right[i] = float(bd.get("from_righteous", 0.0))
 		var spd: Dictionary = pl.get("attitude_speed", {})
-		spd_hostile[i] = float(spd.get("hostile", 1.0))
+		var sh_val: float = float(spd.get("hostile", 1.0))
+		if SectPolitics._is_compact_keeper(s):
+			sh_val *= maxf(0.0, float(SectPolitics._ck_cfg(_gd).get("peacekeeper_hostile_mult", 1.0)))
+		spd_hostile[i] = sh_val
 		spd_friendly[i] = float(spd.get("friendly", 1.0))
 		bp_vals[i] = float(SectPolitics._bp.get(sid, 0.0))
 		var pline: float = float(pl.get("pact_line", pact_line_def))

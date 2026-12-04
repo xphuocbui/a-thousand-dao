@@ -1123,8 +1123,8 @@ def run_selftest(payload: dict[str, Any]) -> list[str]:
         errors.append(f"Expected 50 living sects, got {counts.get('living_sects')}")
     if counts.get("fallen_sects") != 11:
         errors.append(f"Expected 11 fallen sects, got {counts.get('fallen_sects')}")
-    if counts.get("events") != 965:
-        errors.append(f"Expected 965 events, got {counts.get('events')}")
+    if counts.get("events") != 979:
+        errors.append(f"Expected 979 events, got {counts.get('events')}")
     if counts.get("regions") != 20:
         errors.append(f"Expected 20 regions, got {counts.get('regions')}")
     if counts.get("wars") != 16:
@@ -1187,7 +1187,7 @@ def run_selftest(payload: dict[str, Any]) -> list[str]:
                 errors.append(f"Event {ev['id']} out-of-range coords ({ev['x']}, {ev['y']})")
 
     if geo_events < 900:
-        errors.append(f"Too few geolocated events: {geo_events}/965")
+        errors.append(f"Too few geolocated events: {geo_events}/979")
 
     return errors
 

@@ -9597,7 +9597,7 @@
     },
     "Blazing Corona Eruption": {
       "name": "Nhật Miện Bộc Phát",
-      "summary": "Mỗi 10 giây, bộc phát nhật miện 4 giây giúp tăng 25% tỷ lệ bạo kích và 35% sát thương bạo kích."
+      "summary": "Mỗi 8 giây (lần đầu ở giây thứ 3), bộc phát nhật miện 4 giây: tăng 25% tỷ lệ bạo kích, 40% sát thương bạo kích và thêm 14% sát thương Quang và Ám."
     },
     "Blazing Starlight": {
       "name": "Tinh Quang Chói Lòa",
@@ -10841,11 +10841,11 @@
     },
     "Corona Spark": {
       "name": "Hỏa Hoa Nhật Miện",
-      "summary": "Đòn bạo kích gây thêm 15% sát thương bạo kích lên kẻ địch đang bị Mù Lòa."
+      "summary": "Đòn bạo kích gây thêm 25% sát thương bạo kích lên địch đang bị Mù Lòa, cộng thêm 10% với mỗi tầng Bào Mòn Bóng Tối trên địch (tối đa 50%)."
     },
     "Corona Supernova": {
       "name": "Nhật Miện Phần Thiên",
-      "summary": "Đòn bạo kích lên kẻ địch bị Mù Lòa gây thêm 35% sát thương và làm mới Mù Lòa; đòn thường không bạo kích giảm 15% sát thương."
+      "summary": "Đòn bạo kích lên địch đang bị Mù Lòa gây thêm 35% sát thương, làm mới Mù Lòa (3 giây) và gây 1 tầng Ăn Mòn (4 giây); đòn đánh thường giảm 15% sát thương."
     },
     "Corrected Focus": {
       "name": "Tập Trung",
@@ -11173,7 +11173,7 @@
     },
     "Dawn After Totality": {
       "name": "Toàn Thực Phục Quang",
-      "summary": "Khi thi triển pháp quyết, hồi 4% linh lực tối đa và tăng 12% tốc độ thi triển trong 4 giây (tối đa mỗi 3 giây)."
+      "summary": "Khi thi triển pháp quyết, hồi 4% linh lực tối đa, thanh tẩy 1 tầng bất lợi và tăng 15% tốc độ thi triển trong 4 giây (tối đa mỗi 3 giây)."
     },
     "Dawn Halo": {
       "name": "Hào Quang Sơ Khai",
@@ -11533,7 +11533,7 @@
     },
     "Devour the Light": {
       "name": "Thiên Cẩu Thực Nhật",
-      "summary": "Đánh trúng kẻ địch bị Mù Lòa hoặc Che Phủ sẽ hút 12 linh lực và tăng 18% sát thương đòn kế tiếp (tối đa mỗi 2 giây)."
+      "summary": "Đánh trúng địch đang bị Mù Lòa, Ăn Mòn hoặc Bào Mòn Bóng Tối sẽ hút 3% linh lực tối đa của địch về mình, gây 1 tầng Ăn Mòn (4 giây) và tăng 18% sát thương trong 2,5 giây (tối đa mỗi 2 giây)."
     },
     "Devour the Qi Sea": {
       "name": "Thôn Phệ Linh Hải",
@@ -11585,7 +11585,7 @@
     },
     "Dimmed Gaze": {
       "name": "Ảm Mục",
-      "summary": "Đòn đánh có 25% xác suất gây 1 tầng Mù Lòa trong 2,5 giây (tối đa mỗi 2 giây)."
+      "summary": "Đòn đánh có 30% xác suất gây 1 tầng Mù Lòa trong 3 giây (tối đa mỗi 1,5 giây); đòn Quang và Ám chắc chắn gây 1 tầng Mù Lòa (tối đa mỗi 2,5 giây)."
     },
     "Direct Breach": {
       "name": "Xuyên Thẳng Mục Tiêu",
@@ -11877,11 +11877,11 @@
     },
     "Eclipse Sharp Sight": {
       "name": "Lệ Nhãn",
-      "summary": "Tăng 12% độ chính xác."
+      "summary": "Tăng 15% độ chính xác và hồi 1,5% linh lực tối đa khi bạo kích."
     },
     "Eclipse Veil": {
       "name": "Nhật Thực Tế Nhật",
-      "summary": "Khi khai chiến và mỗi 10 giây, vào trạng thái Nhật Thực 3 giây, tăng 20% né tránh và gây 1 tầng Mù Lòa lên địch."
+      "summary": "Khi khai chiến và mỗi 8 giây, vào trạng thái Nhật Thực 3,5 giây: nhận Ẩn Thân, tăng 22% né tránh và 2 tầng Màn Bóng Tối (Ám), đồng thời gây 1 tầng Mù Lòa và 1 tầng Bào Mòn Bóng Tối lên địch."
     },
     "Ecstatic Self-Loss": {
       "name": "Vong Ngã Cuồng Kích",
@@ -17029,7 +17029,7 @@
     },
     "Penetrating Ray": {
       "name": "Xuyên Quang",
-      "summary": "Tăng 10% xuyên kháng."
+      "summary": "Tăng 50 xuyên kháng (tổng 100 xuyên kháng cho đòn Quang và Ám)."
     },
     "Peng Transformation Sky-Burst": {
       "name": "Hóa Bằng Kích Thiên",
@@ -17037,7 +17037,7 @@
     },
     "Penumbra Stride": {
       "name": "Bán Ảnh Bộ",
-      "summary": "Tăng 6% né tránh."
+      "summary": "Tăng 8% né tránh và 10% né tránh sát thương theo nhịp."
     },
     "Permafrost Poise": {
       "name": "Vĩnh Sương Định Tâm",
@@ -17121,7 +17121,7 @@
     },
     "Piercing Eclipse": {
       "name": "Thực Quang Xuyên Phá",
-      "summary": "Tăng 8% xuyên thủng."
+      "summary": "Tăng 10% xuyên thủng; đòn Quang bỏ qua 15% hộ tráo của địch."
     },
     "Piercing Ray": {
       "name": "Sát Mang",
@@ -19057,7 +19057,7 @@
     },
     "Shadow Crescent": {
       "name": "Nguyệt Ảnh Già Thiên",
-      "summary": "Tăng 8% né tránh."
+      "summary": "Tăng 10% né tránh; đòn Ám (Hỗn Mang) đánh trúng cho 1 tầng Màn Bóng Tối trong 6 giây (tối đa mỗi 2 giây)."
     },
     "Shadow Fuel": {
       "name": "Tâm Ma Tụ Lực",
@@ -19857,7 +19857,7 @@
     },
     "Solar Rim": {
       "name": "Quang Viền",
-      "summary": "Tăng 6% tỷ lệ bạo kích."
+      "summary": "Tăng 8% tỷ lệ bạo kích (thêm 10% tỷ lệ bạo kích cho đòn Quang và Ám)."
     },
     "Solar Tempering": {
       "name": "Thái Dương Luyện Khí",
@@ -21817,7 +21817,7 @@
     },
     "Total Eclipse Totality": {
       "name": "Toàn Nhật Thực Cảnh",
-      "summary": "Khi khai chiến, ẩn hình không thể bị chọn trong 1,5 giây và tăng 25% né tránh khi đang trong Nhật Thực; bù lại mất khả năng mang hộ thuẫn thân thể."
+      "summary": "Khi khai chiến, ẩn hình không thể bị chọn trong 2 giây và nhận 3 tầng Màn Bóng Tối; trong Nhật Thực tăng 25% né tránh và 20% né tránh theo nhịp; bù lại không thể mang hộ thuẫn thân thể."
     },
     "Touch the Meridian": {
       "name": "Chạm Mạch",
@@ -22157,7 +22157,7 @@
     },
     "Twin-Phase Orbit": {
       "name": "Nhật Nguyệt Giao Thực",
-      "summary": "Mỗi 4 đòn trúng luân phiên giữa thế Nhật Thực (tăng 15% né tránh) và Nhật Miện (tăng 25% sát thương); hiệu quả hộ tráo giảm 25%."
+      "summary": "Mỗi đòn trúng thứ 3 luân phiên giữa thế Nhật Thực (tăng 18% né tránh, thêm 2 tầng Màn Bóng Tối) và Nhật Miện (tăng 25% sát thương và 15% tốc độ thi triển trong 4 giây); tỷ lệ đỡ đòn giảm 20."
     },
     "Twin-Star Cataclysm": {
       "name": "Song Tinh Vẫn Lạc",
@@ -22169,11 +22169,11 @@
     },
     "Umbral Bite": {
       "name": "Ám Thực",
-      "summary": "Tăng 10% sát thương lên kẻ địch đang bị Mù Lòa."
+      "summary": "Tăng 12% sát thương lên địch đang bị Mù Lòa, cộng thêm 4% với mỗi tầng Ăn Mòn trên địch (tối đa 20%)."
     },
     "Umbral Counter-Flare": {
       "name": "Bản Ảnh Phản Diệu",
-      "summary": "Khi né tránh thành công, tung ngay một đòn phản kích nhật ảnh (tối đa mỗi 1,2 giây)."
+      "summary": "Khi né tránh thành công, tung ngay một tia Quang phản kích gây 1 tầng Mù Lòa (3 giây) và hồi 2% linh lực tối đa (tối đa mỗi 1,2 giây)."
     },
     "Unadorned Truth": {
       "name": "Phản Phác Quy Chân",

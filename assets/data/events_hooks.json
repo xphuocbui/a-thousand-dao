@@ -71735,6 +71735,644 @@
           }
         }
       ]
+    },
+    {
+      "id": "ev_tx_eclipse_omen",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 24,
+      "weight": 5,
+      "place_kinds": [
+        "great_seat",
+        "peak",
+        "city",
+        "market"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "region_id",
+                "value": "14"
+              },
+              {
+                "type": "region_id",
+                "value": "6"
+              }
+            ]
+          },
+          {
+            "type": "person_alive",
+            "cast_key": "tu_nhat_minh",
+            "value": true
+          },
+          {
+            "type": "person_alive",
+            "cast_key": "chu_tinh_khu",
+            "value": true
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Điềm Nhật Thực Nơi Bắc Thần Điện",
+      "text": "Vừa đặt chân tới {place}, ngươi bắt gặp các môn đồ Tinh Tú dưới trướng Trưởng lão Chu Tinh Khu đang trải bản tinh đồ mới đối chiếu từ Củng Tinh Quán. Họ khẽ bàn nhau về vệt bóng thực vừa vắt qua đỉnh Bắc Thần Điện: giới tu sĩ đồn rằng Thái Thượng Giám Đạo Từ Nhật Minh chỉ còn cách một kỳ nhật thực toàn phần nữa là có thể xung kích Hóa Thần.",
+      "log": "{root} nghe điềm nhật thực về Từ Nhật Minh và tinh đồ của Chu Tinh Khu tại {place}.",
+      "choices": [
+        {
+          "label": "Soi vệt bóng trên đĩa đồng nhật quỹ để ngộ Nhật Thực Đạo (Đạo tâm)",
+          "tags": [
+            "diligent",
+            "bold"
+          ],
+          "show_conditions": {
+            "type": "player_can_glimpse_way",
+            "way_id": "nhat_thuc"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 56
+          },
+          "always": [],
+          "success": {
+            "text": "Hai nửa sáng tối trên đĩa đồng chợt khép vòng trong thức hải ngươi, hé mở manh mối Nhật Thực Đạo!",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "nhat_thuc"
+                ]
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Vệt sáng mảnh trên đĩa đồng quá sắc làm ngươi nhíu mắt, song vẫn lắng lại đôi phần cảm ngộ.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.1
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Cùng đệ tử của Chu Tinh Khu đối chiếu góc sao Bắc Đẩu trên tinh bàn (Ngộ tính)",
+          "tags": [
+            "diligent",
+            "social"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Nhận xét chuẩn xác của ngươi về độ lệch sao Bắc Thần được chép vào phụ lục tinh đồ; họ trân trọng ghi nhận tình hữu hảo.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.12,
+                  0.2
+                ]
+              },
+              {
+                "type": "sect_standing",
+                "sect": "thien_xu",
+                "amount": 6
+              }
+            ]
+          },
+          "failure": {
+            "text": "Các ký hiệu thiên văn cổ khá rắc rối, nhưng cuộc trò chuyện vẫn mở rộng kiến văn của ngươi.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.11
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lặng lẽ ghi nhớ điềm sao lạ rồi rời bước",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi cất giữ tin tức ấy trong lòng; tâm cảnh trầm tĩnh hơn đôi phần.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.09
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -3
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_tx_tai_nhat_vigil",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 24,
+      "weight": 5,
+      "place_kinds": [
+        "peak",
+        "great_seat",
+        "blessed_land"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "region_id",
+            "value": "14"
+          },
+          {
+            "type": "person_alive",
+            "cast_key": "quan_hoai_son",
+            "value": true
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Người Thủ Mộ Trên Đỉnh Thái Nhất",
+      "text": "Dưới rặng tùng cổ gần {place}, Thái Thượng Trưởng Lão Quản Hoài Sơn đang dùng bàn tay lấm bụi đá nhẹ nhàng lau rêu phủ trên dãy đá trấn mạch quanh mộ tổ sư Chung Hoài Cực. Không ngoái đầu lại, giọng ông trầm như sỏi lăn hỏi ngươi: một tông môn đứng vững nhờ lưỡi kiếm sắc, hay nhờ những tảng đá chẳng ai buồn nhìn dưới lòng đất?",
+      "log": "{root} trò chuyện cùng Thái Thượng Trưởng Lão Quản Hoài Sơn gần {place}.",
+      "choices": [
+        {
+          "label": "Ngồi tĩnh tọa bên hàng đá trấn mạch để cảm địa khí Thổ Đạo (Căn cốt)",
+          "tags": [
+            "diligent",
+            "humble"
+          ],
+          "show_conditions": {
+            "type": "player_can_glimpse_way",
+            "way_id": "tho"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Hơi thở của ngươi hòa nhịp cùng địa mạch nặng sâu dưới sườn núi; ý cảnh trầm hậu của Thổ Đạo chợt mở ra!",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "tho"
+                ]
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Địa khí nặng trĩu khiến kinh mạch thoáng căng, nhưng gân cốt ngươi vẫn được tôi luyện vững hơn.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.11
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Cùng ông quét sạch bậc đá trước mộ tổ sư và đáp về đạo giữ nền (Đạo tâm)",
+          "tags": [
+            "humble",
+            "honest"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Quản Hoài Sơn khẽ gật đầu, kể vài câu về sự tự chế của tổ sư xưa; tâm ma trong lòng ngươi dịu hẳn và tu vi lắng đọng.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.14,
+                  0.22
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -6
+              },
+              {
+                "type": "sect_standing",
+                "sect": "thien_xu",
+                "amount": 6
+              }
+            ]
+          },
+          "failure": {
+            "text": "Ông chỉ lặng lẽ gật đầu không nói thêm, nhưng bầu không khí tĩnh mịch nơi sườn mộ vẫn làm lòng ngươi an định.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.07,
+                  0.12
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -3
+              }
+            ]
+          }
+        },
+        {
+          "label": "Cúi đầu vái ba vái trước sườn núi rồi lặng lẽ xuống dốc",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Gió thông rì rào tiễn bước ngươi rời khỏi vùng đất yên tĩnh.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -4
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.09
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_tx_xu_tru_columns",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 24,
+      "weight": 5,
+      "place_kinds": [
+        "peak",
+        "great_seat",
+        "sect_hall"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "region_id",
+            "value": "14"
+          },
+          {
+            "type": "person_alive",
+            "cast_key": "to_duong_chi",
+            "value": true
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Bảy Cột Đá Đẩu Bính Trên Xu Trụ Phong",
+      "text": "Trước bảy cột đá sừng sững khắc trọn Đẩu Bính Kinh tại {place}, Thái Thượng Trưởng Lão Tô Dưỡng Chi tóc bạc dáng thẳng đang lấy tay áo dính phấn trắng lần theo từng nét kiếm chú. Thấy ngươi dừng bước quan sát, bà gõ nhẹ vào cột đá thứ tư và hỏi ngươi có dám thử đứng một tuần hương giữ vững kiếm thế trước gió núi hay không.",
+      "log": "{root} nghe Thái Thượng Trưởng Lão Tô Dưỡng Chi giảng kiếm bên bảy cột đá tại {place}.",
+      "choices": [
+        {
+          "label": "Mượn kiếm ý từ bảy hàng kinh văn đối chiếu với tâm kiếm của mình (Ngộ tính)",
+          "tags": [
+            "diligent",
+            "bold"
+          ],
+          "show_conditions": {
+            "type": "player_can_glimpse_way",
+            "way_id": "kiem"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Bảy đường kiếm khắc sâu trên đá bỗng nối thành một đường thẳng không kẽ hở trong thức hải ngươi — chân ý Kiếm Đạo chợt lóe sáng!",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "kiem"
+                ]
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Kiếm khí cổ xưa trên cột đá quá lạnh sắc làm ngươi phải lùi nửa bước, song ánh mắt ngươi đã sắc bén hơn trước.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.11
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Giữ thế Đẩu Bính trọn một tuần hương để Tô Dưỡng Chi điểm thế (Căn cốt)",
+          "tags": [
+            "diligent",
+            "humble"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Gió núi quật mạnh mà vai ngươi không lệch một tấc. Tô Dưỡng Chi gật đầu chỉ sửa hai chỗ chuyển lực, giúp tu vi ngươi tinh tiến rõ rệt.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.14,
+                  0.24
+                ]
+              },
+              {
+                "type": "sect_standing",
+                "sect": "thien_xu",
+                "amount": 6
+              }
+            ]
+          },
+          "failure": {
+            "text": "Cuối tuần hương bước chân ngươi hơi rung, nhưng lời phê ngắn gọn của bà vẫn mang lại nhiều bổ ích.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.07,
+                  0.13
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chép một câu tâm quyết ở chân cột đá rồi chắp tay cáo từ",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi ghi nhớ nét khắc ngay ngắn ấy trong lòng và tiếp tục hành trình.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.11
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_tx_thunder_writ",
+      "kind": "hook",
+      "hook": "on_travel_stretch",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 24,
+      "weight": 5,
+      "place_kinds": [
+        "any"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "region_id",
+                "value": "14"
+              },
+              {
+                "type": "region_id",
+                "value": "15"
+              },
+              {
+                "type": "region_id",
+                "value": "6"
+              }
+            ]
+          },
+          {
+            "type": "person_alive",
+            "cast_key": "bien_chan_loi",
+            "value": true
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Lôi Phù Dao Quang Giữa Đường Biên Ải",
+      "text": "Trên cung đường núi gần {place}, tiếng vòng đồng tích điện nổ lách tách xé tan màn mây thấp. Trưởng lão Chấp Pháp Dao Quang Đường là Biện Chấn Lôi dẫn đội hộ vệ áo xám phi nhanh ngang qua, tay giữ ống Lôi Phù niêm sáp đỏ đi chặn một vụ xung đột biên giới trước khi binh đao kịp rút khỏi vỏ.",
+      "log": "{root} chạm mặt Trưởng lão Biện Chấn Lôi mang Lôi Phù tuần biên gần {place}.",
+      "choices": [
+        {
+          "label": "Đón luồng uy áp sấm rền tiết chế từ Lôi Phù để cảm ngộ Lôi Đạo (Đạo tâm)",
+          "tags": [
+            "bold",
+            "diligent"
+          ],
+          "show_conditions": {
+            "type": "player_can_glimpse_way",
+            "way_id": "loi"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Sấm không đánh bừa mà chỉ nổ đúng lúc giữ kỷ cương — tia sáng rực rỡ của Lôi Đạo bừng lên trong kinh mạch ngươi!",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "loi"
+                ]
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Dư âm lôi khí khiến tóc gáy dựng đứng, nhưng cũng giúp chân khí ngươi thêm phần sắc gọn.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.11
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Báo rõ lối tắt và điểm tụ quân phía trước cho đội Dao Quang (Ngộ tính)",
+          "tags": [
+            "just",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Biện Chấn Lôi gật mạnh đầu, ra lệnh đổi hướng kịp thời và sai tùy tùng trích thưởng công lộ phí từ ngân quỹ Thiên Xu cho ngươi.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "thien_xu",
+                "amount": 8
+              },
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.12,
+                  0.2
+                ],
+                "source": "sect",
+                "sect": "thien_xu"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Đội trinh sát Dao Quang vốn đã nắm lối ấy, nhưng Biện Chấn Lôi vẫn ghi nhận thiện ý của ngươi.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "thien_xu",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Nép gọn sang vệ đường nhường lối cho đoàn Lôi Phù vượt qua",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Tiếng gió sấm cuốn bụi đá khuất dần phía đèo xa; ngươi chỉnh lại vạt áo rồi đi tiếp.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.09
+                ]
+              }
+            ]
+          }
+        }
+      ]
     }
   ]
 }

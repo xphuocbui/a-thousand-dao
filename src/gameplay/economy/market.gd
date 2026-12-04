@@ -287,8 +287,15 @@ func ensure_stock(
 
 	# 4. Common cong_phap manuals (strictly T0-T1 commons_tiers, never authored/Tier-2).
 	# Completed `tang_kinh_cac` Archive adds +1 (Stage 3) or +2 (R >= 4, hard-capped +2) manual/blueprint shelf slots.
+	# Sect seats/halls whose sect declares `accepted_variants` also stock T0-T1 common manuals for each accepted variant.
 	var cp_count: int = int(prof.get("cong_phap", 0)) + GreatProjects.archive_extra_slots(_gd, _db, place)
-	if cp_count > 0:
+	var seat_acc_vars: Array = []
+	if place_kind in ["great_seat", "sect_hall"]:
+		var seat_sid: String = str(place.get("sect_id", place.get("holder", "")))
+		var seat_sect: Dictionary = _db.get_record("sects", seat_sid) if seat_sid != "" else {}
+		if not seat_sect.is_empty():
+			seat_acc_vars = SectAdmission.accepted_variants_of(_gd, seat_sect)
+	if cp_count > 0 or not seat_acc_vars.is_empty():
 		var cp_tiers: Array = []
 		for ct in Array(_gd.cong_phap_file().get("commons_tiers", [0, 1])):
 			var cti: int = int(ct)
@@ -303,6 +310,13 @@ func ensure_stock(
 			var cp: Dictionary = _items.cong_phap(srng, cp_tier, [], "", {"kind": cp_kind, "root": root})
 			cp["owner_id"] = owner
 			_db.add("items", cp)
+		for av_v in seat_acc_vars:
+			var av_id: String = str(av_v)
+			var av_tier: int = int(RngUtils.pick(srng, cp_tiers))
+			var av_kind: String = "secret" if RngUtils.chance(srng, sec_chance) else "main"
+			var av_cp: Dictionary = _items.cong_phap(srng, av_tier, [av_id], "", {"kind": av_kind, "root": root})
+			av_cp["owner_id"] = owner
+			_db.add("items", av_cp)
 
 	# 5. Grade-1 repeatable artifact blueprints (strictly grade == 1, craftable, non-unique).
 	var bp_count: int = int(prof.get("artifact_blueprint_count", 0))
@@ -1098,6 +1112,19 @@ static func _is_item_destroyed(item: Dictionary) -> bool:
 		return false
 	var dy: Variant = item.get("destroyed_year", null)
 	return dy != null and int(dy) >= 0
+
+
+## Returns the canonical element and accepted-variant IDs stocked on a sect seat's manual shelf
+## (`great_seat` / `sect_hall`): lineage/lean elements followed by `accepted_variants` (deduplicated).
+func sect_seat_manual_elements(sect: Dictionary) -> Array:
+	if sect.is_empty():
+		return []
+	var out: Array = _sect_element_list(sect)
+	for av in SectAdmission.accepted_variants_of(_gd, sect):
+		var avs: String = str(av)
+		if avs != "" and not out.has(avs):
+			out.append(avs)
+	return out
 
 
 func _sect_element_list(sect: Dictionary) -> Array:

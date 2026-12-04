@@ -75,7 +75,7 @@ func test_the_fifty_sects_start_as_authored_with_their_leaders() -> void:
 		assert_eq(str(leader.get("sect_rank", "")), "tong_chu", "%s's leader is its head" % s.name)
 		assert_eq(str(_db.get_record("places", str(s.hq_place_id)).sect_id), str(s.id), "%s's seat is its place" % s.name)
 	var tx: Dictionary = _db.find("sects", func(s): return str(s.get("key", "")) == "thien_xu")[0]
-	assert_eq(int(tx.treasury), 90000, "Thiên Xu Tông's authored treasury")
+	assert_eq(int(tx.treasury), 140000, "Thiên Xu Tông's authored treasury")
 	assert_eq(str(tx.alignment), "trung", "and its alignment")
 	assert_eq(_db.find("sects", func(s): return s.status == "fallen").size(), _hist().fallen_sects.size(), "the fallen sects are history")
 

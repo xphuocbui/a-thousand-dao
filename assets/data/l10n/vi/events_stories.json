@@ -1101,6 +1101,69 @@
       "title": "Hồn Kính Cổ Từ: Soi Thấu Thức Hải",
       "text": "Màn sương trong cổ từ tại {place} lắng hẳn xuống, để mặt gương đồng sáng trong như trăng nước. Trong gương hiện lên đủ mọi cung bậc của tâm linh: Hồn, Mộng, Huyễn, Tình, Bồ Đề và Bỉ Ngạn — không lừa gạt, không che giấu, mời ngươi nhìn thẳng vào bản nguyên Thần Hồn Đạo.",
       "log": "{root} đối diện ánh sáng trong suốt của Hồn Kính Cổ Từ tại {place}."
+    },
+    "story_tx_eclipse_arbiter": {
+      "name": "Nhật Thực Giám Đạo",
+      "log_done": "{player} hoàn tất kỳ vấn đạo Nhật Thực cùng Thái Thượng Giám Đạo Từ Nhật Minh.",
+      "log_failed": "Duyên gặp gỡ dưới bóng nhật thực nơi Bắc Thần Điện tạm khép lại.",
+      "log_timeout": "Nhật thực đã tan mây, kỳ ước nơi đài nhật quỹ cũng khép lại theo mùa."
+    },
+    "story_tx_bridge_court": {
+      "name": "Bắc Thần Công Nghị",
+      "log_done": "{player} góp tiếng nói công minh trong phiên xử Bắc Thần Công Nghị tại Thạch Kiều Thành.",
+      "log_failed": "Ngươi rời khỏi bậc đá Công Đường trước khi bản án được niêm ấn.",
+      "log_timeout": "Phiên công nghị tại Thạch Kiều đã khép hồ sơ sau nhiều mùa chờ đợi."
+    },
+    "story_tx_boundary_stele": {
+      "name": "Giới Bi Tuần Mạch",
+      "log_done": "{player} cùng các trưởng lão Thiên Xu gia cố Giới Bi và giữ yên tuyến mạch phương bắc.",
+      "log_failed": "Chuyến tuần mạch dọc Giới Bi Phong dừng lại giữa chừng.",
+      "log_timeout": "Tuyết phủ kín đường đèo, đợt tu sửa Giới Bi khép lại không chờ ngươi nữa."
+    },
+    "st_tx_eclipse_1": {
+      "title": "Nhật Thực Trên Đài Bắc Thần",
+      "text": "Giữa buổi trưa quang đãng tại {place}, một vành bóng đen bất chợt gặm vào đĩa mặt trời. Trên đài nhật quỹ cao vút của Bắc Thần Điện, {other} ({other_realm}) bước ra trong áo lụa xám viền vàng nhạt và đen tuyền: mắt trái phản ánh đồng sáng, mắt phải hút cạn tia nắng không chút gợn bóng. Tiền bối chỉ lên đường ranh giữa sáng và tối trên mặt đá rồi hỏi ngươi nhìn thấy gì.",
+      "log": "{root} chứng kiến dị tượng nhật thực và gặp {other} tại {place}."
+    },
+    "st_tx_eclipse_2": {
+      "title": "Biện Đạo Quang Ám Trước Huyền Quang Kính",
+      "text": "Trong mật viện tại {place}, Nhật Thực Huyền Quang Kính xoay chậm giữa hai luồng linh khí trắng chói và đen sâu. {other} nói rằng kẻ tu đạo thường lầm tưởng quân bình là đứng yên bất động, trong khi nhật thực chỉ tròn khi mặt trời và bóng tối cùng vận hành đúng quỹ đạo. Tiền bối cho phép ngươi hoặc biện giải bằng đạo tâm, hoặc xin giao thủ một hiệp để tự thân cảm nhận thế xoay của Nhật Thực.",
+      "log": "{root} cùng {other} luận đạo Quang Ám trước Nhật Thực Huyền Quang Kính tại {place}."
+    },
+    "st_tx_eclipse_3": {
+      "title": "Bánh Xe Nhật Thực — Lời Dặn Giám Đạo",
+      "text": "Vầng nhật thực từ từ tách khỏi mặt trời, để lại một vòng hào quang mảnh trên mái ngói Bắc Thần Điện tại {place}. {other} thu Nhật Thực Huyền Quang Kính vào tay áo, trầm giọng nhắn rằng khi kỳ nhật thực toàn phần kế tiếp phủ xuống trung nguyên, Bắc Thần Ước sẽ cần những tu sĩ hiểu thế nào là cân bằng giữa sáng và tối. Tiền bối ban cho ngươi một phần chỉ điểm cuối trước khi trở về tĩnh thất.",
+      "log": "{root} khép lại kỳ vấn đạo Nhật Thực cùng {other} tại {place}."
+    },
+    "st_tx_bridge_1": {
+      "title": "Quả Cân Bị Giũa Ở Thiên Quyền Thị",
+      "text": "Trên bậc đá công khai của Cầu Đá Công Đường tại {place}, Thẩm Trọng Bình ({other_realm}) đang mở phiên xét vụ kiện ồn ào từ Thiên Quyền Thị: một thương đoàn quặng biên giới bị tố dùng quả cân giũa mòn để ăn gian tỷ lệ linh khoáng. Trưởng lão Ngọc Hành Đường La Trọng Tín đặt hòm cân mẫu ngay trước án, gõ nhẹ đá thử kim rồi mời các nhân chứng có mặt cùng đối chiếu.",
+      "log": "{root} dự phiên xử vụ cân quặng thiếu lượng cùng {other} tại {place}."
+    },
+    "st_tx_bridge_2": {
+      "title": "Thước Đồng Thạch Quyền Và Lẽ Công Bình",
+      "text": "Khi phiên xử tại {place} bước sang ngày thứ hai, Chấp Pháp Trưởng Lão Ngụy Thiết Luật từ Thạch Quyền Phong mang thước đồng luật lệ xuống ngồi cạnh án. Trong giờ nghỉ, một sứ giả thương hội ghé nhỏ tai ngươi đề nghị khuyên {other} xử kín cho êm chuyện để khỏi mất lòng các mỏ biên giới, giữ dòng quặng thông suốt.",
+      "log": "{root} đối diện lựa chọn giữa lẽ công bằng và sự thỏa hiệp tại Công Đường {place}."
+    },
+    "st_tx_bridge_3": {
+      "title": "Ấn Công Nghị Trên Cầu Đá Thạch Kiều",
+      "text": "Hồ sơ vụ án cân quặng khép lại khi chuông hoàng hôn vang một tiếng trầm trên {place}. Trước khi thu sổ, {other}, La Trọng Tín và Ngụy Thiết Luật cùng bày tỏ sự trân trọng trước thái độ thẳng thắn của ngươi, trao cho ngươi quyền chọn phần thù lao xứng đáng theo lệ Bắc Thần Ước.",
+      "log": "{root} nhận sự ghi nhận của Công Đường Bắc Thần cùng {other} tại {place}."
+    },
+    "st_tx_stele_1": {
+      "title": "Vết Rạn Dưới Chân Giới Bi Phong",
+      "text": "Trên triền đá gió lộng gần {place}, một trong 129 tấm Giới Bi của Bắc Thần Ước đang rung lên từng hồi trầm đục bất thường. Thủ Bi Trưởng Lão Khuất Định Cương ({other_realm}) cùng Chấp Sự Nghiêm Thạch Trụ đang quỳ bên chân bệ đá: có kẻ đã lén đóng ba chiếc đinh hút mạch vào khe rễ để làm yếu trận tuyến nối về Tinh Tủy Mạch.",
+      "log": "{root} bắt gặp {other} kiểm tra tấm Giới Bi rạn nứt gần {place}."
+    },
+    "st_tx_stele_2": {
+      "title": "Lôi Phù Chặn Mạch Giữa Đêm Sương",
+      "text": "Chập tối dọc khe núi dẫn về Tinh Tủy Mạch gần {place}, một toán buôn lậu khoáng thạch định lợi dụng khe trận vừa yếu để vượt biên. Trưởng lão Dương Minh Chính cùng Phó Thủ Mạch Trịnh Quang Chiếu đã thắp đèn Quang trận từ trên đỉnh, trong khi Chấp Pháp Dao Quang Đường Biện Chấn Lôi giương cao Lôi Phù chặn kín cổ họng đèo.",
+      "log": "{root} phối hợp cùng {other}, Dương Minh Chính và Biện Chấn Lôi chặn đường buôn lậu biên giới gần {place}."
+    },
+    "st_tx_stele_3": {
+      "title": "Trùng Khắc Giới Bi — Mạch Bắc An Định",
+      "text": "Bình minh hắt ánh vàng lên tấm Giới Bi đã sáng lại phù văn tại {place}. Khuất Định Cương đóng nắp hộp thước đo đồng, còn Dương Minh Chính và Biện Chấn Lôi gật đầu ghi nhận công sức của ngươi trong đêm tuần mạch. Trước khi chia tay, {other} mời ngươi chọn một phần lễ tạ xứng đáng.",
+      "log": "{root} hoàn tất việc trùng khắc Giới Bi cùng {other} tại {place}."
     }
   }
 }

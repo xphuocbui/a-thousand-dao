@@ -68,6 +68,167 @@ CONSTANTS: dict[str, Any] = {
     "npc_dao_share": 0.25,
 }
 
+# Canonical R8 Pre-Fight Preparation Choice fallback definitions (`_shared-rules-decisions.md` R8;
+# read by DaoWay.prep_choice_catalog() when `combat_engine.json["PREP_CHOICES"]` is absent).
+PREP_CHOICES: list[dict[str, Any]] = [
+    {
+        "id": "hoang_tuyen_depth",
+        "way": "hoang_tuyen",
+        "requires_effect": "Descend",
+        "allowed_situations": ["foreseen", "ambush"],
+        "mode": "int_range",
+        "min": 0,
+        "max": 9,
+        "default": 0,
+    },
+    {
+        "id": "hoang_tuyen_lantern",
+        "way": "hoang_tuyen",
+        "requires_effect": "Lantern of Souls",
+        "allowed_situations": ["foreseen", "ambush"],
+        "mode": "int_range",
+        "min": 0,
+        "max": 5,
+        "cap_raise_effect": "Ninefold Lantern",
+        "cap_raise_max": 9,
+        "default": 0,
+    },
+    {
+        "id": "thien_vows",
+        "way": "thien",
+        "requires_effect": "Vows",
+        "allowed_situations": ["foreseen"],
+        "mode": "multi",
+        "max_picks": 3,
+        "cap_raise_effect": "The Mind Does Not Move",
+        "cap_raise_max": 4,
+        "options": [
+            "no_fire", "no_healing", "max_two_arts", "no_escape",
+            "no_talismans", "no_pills", "no_extra_artifacts", "no_curses",
+        ],
+        "default": [],
+    },
+    {
+        "id": "thien_dao_rule",
+        "way": "thien_dao",
+        "requires_effect": "Heaven's Rule",
+        "allowed_situations": ["foreseen", "ambush"],
+        "mode": "multi",
+        "max_picks": 1,
+        "cap_raise_effect": "You Are the Law in This Fight",
+        "cap_raise_max": 2,
+        "options": ["no_mending", "measured_stacks", "measured_haste", "no_refusal"],
+        "default": ["no_mending"],
+    },
+    {
+        "id": "thien_dao_law",
+        "way": "thien_dao",
+        "requires_effect": "Rewrite a Law",
+        "allowed_situations": ["foreseen", "ambush"],
+        "mode": "single",
+        "max_picks": 1,
+        "options": ["cooldown_min", "soul_lockout", "trigger_depth", "cleanse_share", "stack_cap"],
+        "default": "cooldown_min",
+    },
+    {
+        "id": "kiep_trials",
+        "way": "kiep",
+        "requires_effect": "Court Disaster",
+        "allowed_situations": ["foreseen"],
+        "mode": "multi",
+        "max_picks": 3,
+        "cap_raise_effect": "Walk Into the Storm",
+        "cap_raise_max": 5,
+        "min_picks_effect": "Walk Into the Storm",
+        "min_picks_foreseen": 1,
+        "options": ["half_qi", "no_wards", "seventy_hp", "foe_buffs", "no_pills", "realm_up"],
+        "default": [],
+    },
+    {
+        "id": "ti_webs",
+        "way": "ti",
+        "requires_effect": "Webs",
+        "allowed_situations": ["foreseen", "ambush"],
+        "blind_effect": "Quick Web",
+        "blind_max": 1,
+        "mode": "int_range",
+        "min": 0,
+        "max": 3,
+        "cap_raise_effect": "Every Thread Leads to You",
+        "cap_raise_max": 6,
+        "default": 3,
+    },
+    {
+        "id": "vuc_rules",
+        "way": "vuc",
+        "requires_effect": "Domain Rules",
+        "allowed_situations": ["foreseen", "ambush", "blind"],
+        "mode": "multi",
+        "max_picks": 2,
+        "cap_raise_effects": ["Third Rule", "Within My Domain, I Decide"],
+        "cap_raise_max": 3,
+        "options": ["no_evade", "heavy_air", "lords_stacks", "silent_ground", "bright_ground"],
+        "default": ["bright_ground", "heavy_air"],
+    },
+    {
+        "id": "hoang_decree",
+        "way": "hoang",
+        "requires_effect": "Decree",
+        "allowed_situations": ["foreseen"],
+        "ambush_effect": "Quick Decree",
+        "mode": "multi",
+        "max_picks": 1,
+        "cap_raise_effect": "Son of Heaven",
+        "cap_raise_max": 2,
+        "options": ["no_haste", "no_mercy", "no_retreat", "kneel"],
+        "default": ["no_haste"],
+    },
+    {
+        "id": "ma_sacrifice",
+        "way": "ma",
+        "requires_effect": "Blood Sacrifice",
+        "allowed_situations": ["foreseen"],
+        "mode": "multi",
+        "max_picks": 1,
+        "cap_raise_effect": "The Price Is Paid Later",
+        "cap_raise_max": 2,
+        "options": ["hp_20", "hp_10_small", "life_3m", "creature"],
+        "default": [],
+    },
+    {
+        "id": "luan_hoi_path",
+        "way": "luan_hoi",
+        "requires_effect": "The Wheel Turns",
+        "allowed_situations": ["foreseen", "ambush"],
+        "mode": "int_range",
+        "min": 0,
+        "max": 5,
+        "default": 0,
+    },
+    {
+        "id": "ky_go_sacrifice",
+        "way": "ky_go",
+        "requires_effect": "Sacrifice",
+        "allowed_situations": ["foreseen", "ambush"],
+        "mode": "int_range",
+        "min": -1,
+        "max": 15,
+        "default": -1,
+    },
+    {
+        "id": "hoa_paint_ground",
+        "way": "hoa_paint",
+        "requires_effect": "Unroll the Landscape",
+        "allowed_situations": ["foreseen", "ambush"],
+        "mode": "multi",
+        "max_picks": 1,
+        "cap_raise_effect": "The Painted World",
+        "cap_raise_to": 2,
+        "options": ["forest", "water_ground", "mountain", "mist_ground"],
+        "default": [],
+    },
+]
+
 # ---- Modifier System Formulas A-C (mirrors tools/design/modifier_catalogue.py + content_lib.py) ----
 GRADE_SMALL = 1.2
 GRADE_NOTABLE = 8.0
@@ -4010,6 +4171,7 @@ def build_catalog(
             "baseline": BASELINE,
             "constants": CONSTANTS,
             "ways": [pack_way(w) for w in ways],
+            "prep_choices": PREP_CHOICES,
         }
 
     bundle = _collect_wave_inputs(paths)
@@ -4033,6 +4195,7 @@ def build_catalog(
         "baseline": BASELINE,
         "constants": CONSTANTS,
         "ways": [pack_way(w, capstone_tags=ctags_map) for w in ways],
+        "prep_choices": PREP_CHOICES,
     }
 
 
@@ -4058,7 +4221,16 @@ def serialize_catalog(data: dict[str, Any]) -> str:
             lines.append(f'      "{k}": {json.dumps(w[k], ensure_ascii=False, separators=(",", ":"))}{comma}')
         wcomma = "," if wi + 1 < len(ways) else ""
         lines.append(f"    }}{wcomma}")
-    lines.append("  ]")
+    prep_choices = data.get("prep_choices")
+    if prep_choices is not None:
+        lines.append("  ],")
+        lines.append('  "prep_choices": [')
+        for pi, pc in enumerate(prep_choices):
+            pcomma = "," if pi + 1 < len(prep_choices) else ""
+            lines.append(f'    {json.dumps(pc, ensure_ascii=False, separators=(", ", ": "))}{pcomma}')
+        lines.append("  ]")
+    else:
+        lines.append("  ]")
     lines.append("}")
     return "\n".join(lines) + "\n"
 

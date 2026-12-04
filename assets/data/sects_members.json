@@ -183,6 +183,26 @@
       "institutions": 2,
       "military": 2,
       "trade": 2
+    },
+    "compact_keeper": {
+      "_doc": "World Police doctrine (doctrine == 'compact_keeper', e.g. Thien Xu Tong): caps Expansion, forbids land-grab conquest wars, softens hostile attitude drift, collects seasonal Compact Dues from non-hostile Great Sects, and intervenes via compact_enforce wars (zero land taken; imposes truce + fine) against aggressors.",
+      "expansion_max": 1,
+      "no_conquest_wars": true,
+      "peacekeeper_hostile_mult": 0.5,
+      "compact_dues_rate": 0.04,
+      "compact_dues_reserve_mult": 1.0,
+      "breach_on_declare_weaker": 1.0,
+      "breach_on_conquest_win": {
+        "site": 1.0,
+        "vassal": 1.5,
+        "region": 2.0
+      },
+      "breach_decay_peace": 0.1,
+      "compact_intervene_breach": 2.0,
+      "compact_intervene_active_ws": 15,
+      "compact_intervene_odds": 1.15,
+      "compact_enforce_threshold": 36,
+      "compact_fine_share": 0.2
     }
   }
 }

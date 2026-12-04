@@ -86,6 +86,7 @@ Sources: `production/session-state/active.md`, `design/gdd/systems-index.md`,
       provinces, painted far/near map), `world_history.json` (56 depth owners, 1,909 people, 965 events, 2,054 ties, 21
       beasts, `bfc48f75`), province land-roll births & F20/F21 sect admission (`c75beac2`).
 - [x] **Sects (`#26`), Regional Economy & Trade (`#43`), Trade Goods (`#45`), Cave Abode (`#47`), NPC Relationships (`#46`)**.
+- [x] **Thiên Xu Tông world-police rework & perf/economy hardening (2026-12-04)**: `compact_keeper` doctrine (`compact_dues` / `compact_enforce`), +36 cast/portraits/history/events (`1,784` living cast / `1,805` rated, `1,945` total people, `979` events, `301` Ways), `Quang+Ám` admission & 4-tier ladder, `tu_nhat_minh` #1 NA (`86,012.8` Elo), economy `d_scale` calibration & collapsing bankruptcy step-down safety net, `autoplay.gd` 0-leak teardown + `tools/balance/run_autoplay_parallel.py`, and `QuestGenerator` 4k–15k× event-index speedup.
 - [x] **Event Engine (`#23`, `facc5a41`), Template Quests (`#31`, `facc5a41`), NPC Interaction & Dialogue (`#30`,
       `86fac3cd`), NPC Traits v2 (`#42`, `c5e2ecec`)**.
 - [x] **Heavenly Tribulation (`#22`, `5804f812`, default-on playthrough toggle in `GameMenu` `3941106f`) & Codex / Karmic Carryover

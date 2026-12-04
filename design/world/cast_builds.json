@@ -3,652 +3,4857 @@
   "_doc": "The fully authored builds of the 54 living fixed characters (World Generation & History, Core Rule 6), read by src/gameplay/world/cast_builds.gd and checked by tools/design/world/export_world.py --check. One entry per living cast key: root {elements: {base element: purity 10-100}, variants: {variant: purity}} (a variant's required elements are in the root); thien_phu: the six talents 1-100; archetype: a world_generation archetype id; stage: 0-2 within the person's realm; main {tech: catalogue main method, layer}; aux: at most 2 secret or body techniques {tech, layer}; gear: 1 + realm index pieces (max 3), each {base, grade 1-4, element} or {named: items_named id}, a named item at most once; tree {start: own element or variant with a start, targets: Đạo Đồ node ids in the order taken; the route to each opens in turn and leftover points go to the start's land}; skills {craft skill: level 1-9}; note: the concept in one line.",
   "builds": {
     "doan_ngoc_hanh": {
-      "root": {"elements": {"kim": 80, "tho": 78}},
-      "thien_phu": {"ngo_tinh": 80, "can_cot": 58, "than_hon": 78, "khi_van": 60, "dao_tam": 84, "mi_luc": 66},
+      "root": {
+        "elements": {
+          "kim": 80,
+          "tho": 78
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 80,
+        "can_cot": 58,
+        "than_hon": 78,
+        "khi_van": 60,
+        "dao_tam": 84,
+        "mi_luc": 66
+      },
       "archetype": "tran_su",
       "stage": 0,
-      "main": {"tech": "thien_kim", "layer": 10},
-      "aux": [{"tech": "deep-vein-scripture", "layer": 10}],
-      "gear": [{"base": "ky", "grade": 4, "element": "tho"}, {"base": "giap", "grade": 3, "element": "kim"}, {"base": "phi_kiem", "grade": 3, "element": "kim"}],
-      "tree": {"start": "tho", "targets": [8999, 3214, 3236, 3019, 3839, 4307, 4063]},
-      "skills": {"tran_phap": 8},
+      "main": {
+        "tech": "thien_kim",
+        "layer": 10
+      },
+      "aux": [
+        {
+          "tech": "deep-vein-scripture",
+          "layer": 10
+        }
+      ],
+      "gear": [
+        {
+          "base": "ky",
+          "grade": 4,
+          "element": "tho"
+        },
+        {
+          "base": "giap",
+          "grade": 3,
+          "element": "kim"
+        },
+        {
+          "base": "phi_kiem",
+          "grade": 3,
+          "element": "kim"
+        }
+      ],
+      "tree": {
+        "start": "tho",
+        "targets": [
+          8999,
+          3214,
+          3236,
+          3019,
+          3839,
+          4307,
+          4063
+        ]
+      },
+      "skills": {
+        "tran_phap": 8
+      },
       "note": "The Pivot's cautious keeper of the Compact: fights from inside his own arrays behind stone wardens, and never steps out of them"
     },
     "do_tinh_ha": {
-      "root": {"elements": {"kim": 90, "tho": 62}},
-      "thien_phu": {"ngo_tinh": 76, "can_cot": 78, "than_hon": 70, "khi_van": 55, "dao_tam": 82, "mi_luc": 60},
+      "root": {
+        "elements": {
+          "kim": 90,
+          "tho": 62
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 76,
+        "can_cot": 78,
+        "than_hon": 70,
+        "khi_van": 55,
+        "dao_tam": 82,
+        "mi_luc": 60
+      },
       "archetype": "kiem_tu",
       "stage": 2,
-      "main": {"tech": "thien_kim", "layer": 14},
-      "aux": [{"tech": "drawn-out-edge-canon", "layer": 12}, {"tech": "long_tuong_cong", "layer": 11}],
-      "gear": [{"named": "metal-armoury-banner"}, {"base": "giap", "grade": 4, "element": "kim"}, {"base": "ngoc_boi", "grade": 3, "element": "tho"}],
-      "tree": {"start": "kim", "targets": [9000, 4141, 4407, 4625, 4660, 4678]},
-      "skills": {"tran_phap": 6},
+      "main": {
+        "tech": "thien_kim",
+        "layer": 14
+      },
+      "aux": [
+        {
+          "tech": "drawn-out-edge-canon",
+          "layer": 12
+        },
+        {
+          "tech": "long_tuong_cong",
+          "layer": 11
+        }
+      ],
+      "gear": [
+        {
+          "named": "metal-armoury-banner"
+        },
+        {
+          "base": "giap",
+          "grade": 4,
+          "element": "kim"
+        },
+        {
+          "base": "ngoc_boi",
+          "grade": 3,
+          "element": "tho"
+        }
+      ],
+      "tree": {
+        "start": "kim",
+        "targets": [
+          9000,
+          4141,
+          4407,
+          4625,
+          4660,
+          4678
+        ]
+      },
+      "skills": {
+        "tran_phap": 6
+      },
       "note": "Four centuries of the Pivot's wars: a spearman of the Phá Quân spear who patiently waits for one called, killing blow"
     },
     "doan_hi_hoa": {
-      "root": {"elements": {"kim": 74, "tho": 60}},
-      "thien_phu": {"ngo_tinh": 76, "can_cot": 56, "than_hon": 62, "khi_van": 64, "dao_tam": 60, "mi_luc": 60},
+      "root": {
+        "elements": {
+          "kim": 74,
+          "tho": 60
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 76,
+        "can_cot": 56,
+        "than_hon": 62,
+        "khi_van": 64,
+        "dao_tam": 60,
+        "mi_luc": 60
+      },
       "archetype": "tran_su",
       "stage": 1,
-      "main": {"tech": "thien_kim", "layer": 3},
-      "aux": [{"tech": "hundred-blades-canon", "layer": 4}],
-      "gear": [{"base": "phi_kiem", "grade": 2, "element": "kim"}, {"base": "ky", "grade": 2, "element": "tho"}],
-      "tree": {"start": "kim", "targets": [732, 9000, 4270, 3853]},
-      "skills": {"tran_phap": 3},
+      "main": {
+        "tech": "thien_kim",
+        "layer": 3
+      },
+      "aux": [
+        {
+          "tech": "hundred-blades-canon",
+          "layer": 4
+        }
+      ],
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 2,
+          "element": "kim"
+        },
+        {
+          "base": "ky",
+          "grade": 2,
+          "element": "tho"
+        }
+      ],
+      "tree": {
+        "start": "kim",
+        "targets": [
+          732,
+          9000,
+          4270,
+          3853
+        ]
+      },
+      "skills": {
+        "tran_phap": 3
+      },
       "note": "The presumed heir: her master's canon at its first layers and an ambitious edge she has not yet learned to sheathe"
     },
     "thoi_khinh_hong": {
-      "root": {"elements": {"moc": 92, "thuy": 74}},
-      "thien_phu": {"ngo_tinh": 86, "can_cot": 80, "than_hon": 80, "khi_van": 66, "dao_tam": 90, "mi_luc": 62},
+      "root": {
+        "elements": {
+          "moc": 92,
+          "thuy": 74
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 86,
+        "can_cot": 80,
+        "than_hon": 80,
+        "khi_van": 66,
+        "dao_tam": 90,
+        "mi_luc": 62
+      },
       "archetype": "phap_tu",
       "stage": 1,
-      "main": {"tech": "thien_moc", "layer": 14},
-      "aux": [{"tech": "long_tuong_cong", "layer": 12}],
-      "gear": [{"named": "wood-thousand-roots-banner"}, {"base": "phien", "grade": 4, "element": "moc"}, {"base": "ngoc_boi", "grade": 4, "element": "thuy"}],
-      "tree": {"start": "moc", "targets": [9002, 6169, 6166, 6170, 6252, 6619]},
+      "main": {
+        "tech": "thien_moc",
+        "layer": 14
+      },
+      "aux": [
+        {
+          "tech": "long_tuong_cong",
+          "layer": 12
+        }
+      ],
+      "gear": [
+        {
+          "named": "wood-thousand-roots-banner"
+        },
+        {
+          "base": "phien",
+          "grade": 4,
+          "element": "moc"
+        },
+        {
+          "base": "ngoc_boi",
+          "grade": 4,
+          "element": "thuy"
+        }
+      ],
+      "tree": {
+        "start": "moc",
+        "targets": [
+          9002,
+          6169,
+          6166,
+          6170,
+          6252,
+          6619
+        ]
+      },
       "skills": {},
       "note": "The pine that outlived its founder: a Hóa Thần who slew the white wolf king, all endurance and slow, unkillable regrowth"
     },
     "dam_tung_lai": {
-      "root": {"elements": {"moc": 85, "thuy": 72}},
-      "thien_phu": {"ngo_tinh": 82, "can_cot": 60, "than_hon": 72, "khi_van": 58, "dao_tam": 86, "mi_luc": 72},
+      "root": {
+        "elements": {
+          "moc": 85,
+          "thuy": 72
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 82,
+        "can_cot": 60,
+        "than_hon": 72,
+        "khi_van": 58,
+        "dao_tam": 86,
+        "mi_luc": 72
+      },
       "archetype": "phap_tu",
       "stage": 2,
-      "main": {"tech": "thien_moc", "layer": 13},
-      "aux": [{"tech": "hundred-echo-palm-scripture", "layer": 9}],
-      "gear": [{"base": "an", "grade": 4, "element": "moc"}, {"base": "phien", "grade": 4, "element": "thuy"}, {"base": "dao_bao", "grade": 3, "element": "moc"}],
-      "tree": {"start": "moc", "targets": [6300, 6100, 6619, 9013, 5000]},
+      "main": {
+        "tech": "thien_moc",
+        "layer": 13
+      },
+      "aux": [
+        {
+          "tech": "hundred-echo-palm-scripture",
+          "layer": 9
+        }
+      ],
+      "gear": [
+        {
+          "base": "an",
+          "grade": 4,
+          "element": "moc"
+        },
+        {
+          "base": "phien",
+          "grade": 4,
+          "element": "thuy"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 3,
+          "element": "moc"
+        }
+      ],
+      "tree": {
+        "start": "moc",
+        "targets": [
+          6300,
+          6100,
+          6619,
+          9013,
+          5000
+        ]
+      },
       "skills": {},
       "note": "A calm teacher who answers force with patience: sun-and-rain sustain, his master's canon, a palm that only answers"
     },
     "ho_tung_nguyet": {
-      "root": {"elements": {"thuy": 76, "moc": 62}},
-      "thien_phu": {"ngo_tinh": 70, "can_cot": 55, "than_hon": 62, "khi_van": 55, "dao_tam": 68, "mi_luc": 72},
+      "root": {
+        "elements": {
+          "thuy": 76,
+          "moc": 62
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 70,
+        "can_cot": 55,
+        "than_hon": 62,
+        "khi_van": 55,
+        "dao_tam": 68,
+        "mi_luc": 72
+      },
       "archetype": "phap_tu",
       "stage": 2,
-      "main": {"tech": "dia_thuy", "layer": 9},
-      "aux": [{"tech": "returning-wake-verse", "layer": 6}],
-      "gear": [{"base": "an", "grade": 3, "element": "thuy"}, {"base": "phien", "grade": 3, "element": "moc"}, {"base": "dao_bao", "grade": 3, "element": "thuy"}],
-      "tree": {"start": "thuy", "targets": [5351, 5374, 9003, 5000]},
+      "main": {
+        "tech": "dia_thuy",
+        "layer": 9
+      },
+      "aux": [
+        {
+          "tech": "returning-wake-verse",
+          "layer": 6
+        }
+      ],
+      "gear": [
+        {
+          "base": "an",
+          "grade": 3,
+          "element": "thuy"
+        },
+        {
+          "base": "phien",
+          "grade": 3,
+          "element": "moc"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 3,
+          "element": "thuy"
+        }
+      ],
+      "tree": {
+        "start": "thuy",
+        "targets": [
+          5351,
+          5374,
+          9003,
+          5000
+        ]
+      },
       "skills": {},
       "note": "The sect's first elder and favourite teacher: gentle rain arts, deep linh lực, and dreams that cultivate on the road"
     },
     "dam_thanh_giang": {
-      "root": {"elements": {"moc": 68, "hoa": 46, "thuy": 40}},
-      "thien_phu": {"ngo_tinh": 66, "can_cot": 52, "than_hon": 60, "khi_van": 55, "dao_tam": 62, "mi_luc": 54},
+      "root": {
+        "elements": {
+          "moc": 68,
+          "hoa": 46,
+          "thuy": 40
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 66,
+        "can_cot": 52,
+        "than_hon": 60,
+        "khi_van": 55,
+        "dao_tam": 62,
+        "mi_luc": 54
+      },
       "archetype": "dan_su",
       "stage": 2,
-      "main": {"tech": "verdant-cycle-scripture", "layer": 5},
+      "main": {
+        "tech": "verdant-cycle-scripture",
+        "layer": 5
+      },
       "aux": [],
-      "gear": [{"base": "ho_lo", "grade": 2, "element": "hoa"}, {"base": "chuong", "grade": 1, "element": "moc"}],
-      "tree": {"start": "moc", "targets": [788, 5710, 5705, 6103]},
-      "skills": {"dan_dao": 4},
+      "gear": [
+        {
+          "base": "ho_lo",
+          "grade": 2,
+          "element": "hoa"
+        },
+        {
+          "base": "chuong",
+          "grade": 1,
+          "element": "moc"
+        }
+      ],
+      "tree": {
+        "start": "moc",
+        "targets": [
+          788,
+          5710,
+          5705,
+          6103
+        ]
+      },
+      "skills": {
+        "dan_dao": 4
+      },
       "note": "The head's humble disciple who would rather tend herbs and pills than fight; a healer's canon, a furnace gourd"
     },
     "to_van_chieu": {
-      "root": {"elements": {"tho": 80, "moc": 60, "kim": 52}},
-      "thien_phu": {"ngo_tinh": 74, "can_cot": 62, "than_hon": 68, "khi_van": 70, "dao_tam": 70, "mi_luc": 80},
+      "root": {
+        "elements": {
+          "tho": 80,
+          "moc": 60,
+          "kim": 52
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 74,
+        "can_cot": 62,
+        "than_hon": 68,
+        "khi_van": 70,
+        "dao_tam": 70,
+        "mi_luc": 80
+      },
       "archetype": "phap_tu",
       "stage": 0,
-      "main": {"tech": "thien_tho", "layer": 10},
-      "aux": [{"tech": "hundred-blades-canon", "layer": 9}],
-      "gear": [{"base": "tien_tieu", "grade": 4, "element": "kim"}, {"base": "giap", "grade": 3, "element": "tho"}, {"base": "ngoc_boi", "grade": 3, "element": "moc"}],
-      "tree": {"start": "tho", "targets": [3432, 3860, 4296, 4270, 9012]},
+      "main": {
+        "tech": "thien_tho",
+        "layer": 10
+      },
+      "aux": [
+        {
+          "tech": "hundred-blades-canon",
+          "layer": 9
+        }
+      ],
+      "gear": [
+        {
+          "base": "tien_tieu",
+          "grade": 4,
+          "element": "kim"
+        },
+        {
+          "base": "giap",
+          "grade": 3,
+          "element": "tho"
+        },
+        {
+          "base": "ngoc_boi",
+          "grade": 3,
+          "element": "moc"
+        }
+      ],
+      "tree": {
+        "start": "tho",
+        "targets": [
+          3432,
+          3860,
+          4296,
+          4270,
+          9012
+        ]
+      },
       "skills": {},
       "note": "Lạc Hà's merchant head: Earth for standing, a purse of coins and a rain of blades for business, the sword Tử Điện at her hip"
     },
     "tram_tich_duong": {
-      "root": {"elements": {"tho": 86, "moc": 56}},
-      "thien_phu": {"ngo_tinh": 72, "can_cot": 78, "than_hon": 66, "khi_van": 62, "dao_tam": 80, "mi_luc": 58},
+      "root": {
+        "elements": {
+          "tho": 86,
+          "moc": 56
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 72,
+        "can_cot": 78,
+        "than_hon": 66,
+        "khi_van": 62,
+        "dao_tam": 80,
+        "mi_luc": 58
+      },
       "archetype": "phap_tu",
       "stage": 2,
-      "main": {"tech": "thien_tho", "layer": 14},
-      "aux": [{"tech": "ruin-ledger-scripture", "layer": 9}],
-      "gear": [{"named": "general-mirror-of-second-seat"}, {"base": "giap", "grade": 4, "element": "tho"}, {"base": "thuan", "grade": 4, "element": "tho"}],
-      "tree": {"start": "tho", "targets": [8999, 3724, 3838, 9010, 3177]},
+      "main": {
+        "tech": "thien_tho",
+        "layer": 14
+      },
+      "aux": [
+        {
+          "tech": "ruin-ledger-scripture",
+          "layer": 9
+        }
+      ],
+      "gear": [
+        {
+          "named": "general-mirror-of-second-seat"
+        },
+        {
+          "base": "giap",
+          "grade": 4,
+          "element": "tho"
+        },
+        {
+          "base": "thuan",
+          "grade": 4,
+          "element": "tho"
+        }
+      ],
+      "tree": {
+        "start": "tho",
+        "targets": [
+          8999,
+          3724,
+          3838,
+          9010,
+          3177
+        ]
+      },
       "skills": {},
       "note": "The retired head in the second seat: a stubborn, greedy wall of Earth who never moves and keeps a ledger of every debt"
     },
     "to_mo_van": {
-      "root": {"elements": {"tho": 78, "moc": 70, "thuy": 64}},
-      "thien_phu": {"ngo_tinh": 96, "can_cot": 60, "than_hon": 76, "khi_van": 82, "dao_tam": 70, "mi_luc": 68},
+      "root": {
+        "elements": {
+          "tho": 78,
+          "moc": 70,
+          "thuy": 64
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 96,
+        "can_cot": 60,
+        "than_hon": 76,
+        "khi_van": 82,
+        "dao_tam": 70,
+        "mi_luc": 68
+      },
       "archetype": "tran_su",
       "stage": 2,
-      "main": {"tech": "mountain-heart-canon", "layer": 3},
+      "main": {
+        "tech": "mountain-heart-canon",
+        "layer": 3
+      },
       "aux": [],
-      "gear": [{"base": "an", "grade": 2, "element": "thuy"}],
-      "tree": {"start": "thuy", "targets": [4851, 4830, 4848]},
-      "skills": {"phu_luc": 5},
+      "gear": [
+        {
+          "base": "an",
+          "grade": 2,
+          "element": "thuy"
+        }
+      ],
+      "tree": {
+        "start": "thuy",
+        "targets": [
+          4851,
+          4830,
+          4848
+        ]
+      },
+      "skills": {
+        "phu_luc": 5
+      },
       "note": "The world's brightest young talent: three good roots, a talisman hand that beat Nam Phố's scribes at fourteen"
     },
     "manh_da_vu": {
-      "root": {"elements": {"thuy": 86, "kim": 66}, "variants": {"phong": 50}},
-      "thien_phu": {"ngo_tinh": 80, "can_cot": 60, "than_hon": 84, "khi_van": 62, "dao_tam": 70, "mi_luc": 64},
+      "root": {
+        "elements": {
+          "thuy": 86,
+          "kim": 66
+        },
+        "variants": {
+          "phong": 50
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 80,
+        "can_cot": 60,
+        "than_hon": 84,
+        "khi_van": 62,
+        "dao_tam": 70,
+        "mi_luc": 64
+      },
       "archetype": "kiem_tu",
       "stage": 2,
-      "main": {"tech": "hollow-tide-scripture", "layer": 12},
-      "aux": [{"tech": "slow-hour-scripture", "layer": 11}],
-      "gear": [{"named": "thunder-heartbeat-of-heaven-drum"}, {"base": "kinh", "grade": 4, "element": "thuy"}, {"base": "dao_bao", "grade": 4, "element": "thuy"}],
-      "tree": {"start": "thuy", "targets": [5340, 5335, 5316, 9004, 4947, 9011, 806]},
+      "main": {
+        "tech": "hollow-tide-scripture",
+        "layer": 12
+      },
+      "aux": [
+        {
+          "tech": "slow-hour-scripture",
+          "layer": 11
+        }
+      ],
+      "gear": [
+        {
+          "named": "thunder-heartbeat-of-heaven-drum"
+        },
+        {
+          "base": "kinh",
+          "grade": 4,
+          "element": "thuy"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 4,
+          "element": "thuy"
+        }
+      ],
+      "tree": {
+        "start": "thuy",
+        "targets": [
+          5340,
+          5335,
+          5316,
+          9004,
+          4947,
+          9011,
+          806
+        ]
+      },
       "skills": {},
       "note": "The Night Rain head: a paranoid schemer who drains whoever comes close and is never quite where he was struck"
     },
     "quan_vu_thanh": {
-      "root": {"elements": {"thuy": 72, "kim": 60}},
-      "thien_phu": {"ngo_tinh": 66, "can_cot": 56, "than_hon": 64, "khi_van": 58, "dao_tam": 70, "mi_luc": 82},
+      "root": {
+        "elements": {
+          "thuy": 72,
+          "kim": 60
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 66,
+        "can_cot": 56,
+        "than_hon": 64,
+        "khi_van": 58,
+        "dao_tam": 70,
+        "mi_luc": 82
+      },
       "archetype": "kiem_tu",
       "stage": 2,
-      "main": {"tech": "dia_kim", "layer": 8},
-      "aux": [{"tech": "returning-wake-verse", "layer": 6}],
-      "gear": [{"named": "blade-rain-calling-sword"}, {"base": "chuong", "grade": 3, "element": "thuy"}, {"base": "ngoc_boi", "grade": 3, "element": "kim"}],
-      "tree": {"start": "thuy", "targets": [5480, 5351, 5308, 9003]},
+      "main": {
+        "tech": "dia_kim",
+        "layer": 8
+      },
+      "aux": [
+        {
+          "tech": "returning-wake-verse",
+          "layer": 6
+        }
+      ],
+      "gear": [
+        {
+          "named": "blade-rain-calling-sword"
+        },
+        {
+          "base": "chuong",
+          "grade": 3,
+          "element": "thuy"
+        },
+        {
+          "base": "ngoc_boi",
+          "grade": 3,
+          "element": "kim"
+        }
+      ],
+      "tree": {
+        "start": "thuy",
+        "targets": [
+          5480,
+          5351,
+          5308,
+          9003
+        ]
+      },
       "skills": {},
       "note": "The Tower's loyal envoy: a patient, gracious swordswoman of the rain who would rather talk peace than win"
     },
     "manh_luu_ly": {
-      "root": {"elements": {"kim": 72, "hoa": 48, "thuy": 55}, "variants": {"loi": 66}},
-      "thien_phu": {"ngo_tinh": 82, "can_cot": 50, "than_hon": 70, "khi_van": 66, "dao_tam": 48, "mi_luc": 70},
+      "root": {
+        "elements": {
+          "kim": 72,
+          "hoa": 48,
+          "thuy": 55
+        },
+        "variants": {
+          "loi": 66
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 82,
+        "can_cot": 50,
+        "than_hon": 70,
+        "khi_van": 66,
+        "dao_tam": 48,
+        "mi_luc": 70
+      },
       "archetype": "kiem_tu",
       "stage": 0,
-      "main": {"tech": "loi_de_chan_kinh", "layer": 7},
-      "aux": [{"tech": "hundred-echo-palm-scripture", "layer": 6}],
-      "gear": [{"base": "phi_kiem", "grade": 3, "element": "kim"}, {"base": "ngoc_boi", "grade": 3, "element": "hoa"}, {"base": "dao_bao", "grade": 2, "element": "thuy"}],
-      "tree": {"start": "loi", "targets": [846, 7959, 8996, 8096, 7790]},
+      "main": {
+        "tech": "loi_de_chan_kinh",
+        "layer": 7
+      },
+      "aux": [
+        {
+          "tech": "hundred-echo-palm-scripture",
+          "layer": 6
+        }
+      ],
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 3,
+          "element": "kim"
+        },
+        {
+          "base": "ngoc_boi",
+          "grade": 3,
+          "element": "hoa"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 2,
+          "element": "thuy"
+        }
+      ],
+      "tree": {
+        "start": "loi",
+        "targets": [
+          846,
+          7959,
+          8996,
+          8096,
+          7790
+        ]
+      },
       "skills": {},
       "note": "The ambitious disciple who would be head: glass-meridian Thunder, all speed and no defence, burning years to break through"
     },
     "co_da_lan": {
-      "root": {"elements": {"kim": 92}, "variants": {"huyet": 55}},
-      "thien_phu": {"ngo_tinh": 74, "can_cot": 80, "than_hon": 66, "khi_van": 58, "dao_tam": 76, "mi_luc": 50},
+      "root": {
+        "elements": {
+          "kim": 92
+        },
+        "variants": {
+          "huyet": 55
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 74,
+        "can_cot": 80,
+        "than_hon": 66,
+        "khi_van": 58,
+        "dao_tam": 76,
+        "mi_luc": 50
+      },
       "archetype": "kiem_tu",
       "stage": 2,
-      "main": {"tech": "dia_kim", "layer": 12},
-      "aux": [{"tech": "drawn-out-edge-canon", "layer": 12}, {"tech": "kim_cang_the", "layer": 9}],
-      "gear": [{"named": "blade-unbroken-edge-ring"}, {"base": "phi_kiem", "grade": 4, "element": "kim"}, {"base": "giap", "grade": 3, "element": "kim"}],
-      "tree": {"start": "kim", "targets": [725, 4270, 4280, 4677, 9000, 4678]},
+      "main": {
+        "tech": "dia_kim",
+        "layer": 12
+      },
+      "aux": [
+        {
+          "tech": "drawn-out-edge-canon",
+          "layer": 12
+        },
+        {
+          "tech": "kim_cang_the",
+          "layer": 9
+        }
+      ],
+      "gear": [
+        {
+          "named": "blade-unbroken-edge-ring"
+        },
+        {
+          "base": "phi_kiem",
+          "grade": 4,
+          "element": "kim"
+        },
+        {
+          "base": "giap",
+          "grade": 3,
+          "element": "kim"
+        }
+      ],
+      "tree": {
+        "start": "kim",
+        "targets": [
+          725,
+          4270,
+          4280,
+          4677,
+          9000,
+          4678
+        ]
+      },
       "skills": {},
       "note": "The war elder who has never lost a duel: a pure Metal root, swords only, every keystone spent on the edge"
     },
     "le_tieu_hon": {
-      "root": {"elements": {"hoa": 60, "kim": 68}, "variants": {"loi": 84}},
-      "thien_phu": {"ngo_tinh": 74, "can_cot": 58, "than_hon": 88, "khi_van": 50, "dao_tam": 72, "mi_luc": 40},
+      "root": {
+        "elements": {
+          "hoa": 60,
+          "kim": 68
+        },
+        "variants": {
+          "loi": 84
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 74,
+        "can_cot": 58,
+        "than_hon": 88,
+        "khi_van": 50,
+        "dao_tam": 72,
+        "mi_luc": 40
+      },
       "archetype": "phap_tu",
       "stage": 1,
-      "main": {"tech": "heavenly-tribulation-scripture", "layer": 12},
-      "aux": [{"tech": "nine-seal-ledger", "layer": 11}],
-      "gear": [{"named": "thunder-ninth-tribulation-seal"}, {"base": "chuong", "grade": 4, "element": "kim"}, {"base": "dang", "grade": 3, "element": "hoa"}],
-      "tree": {"start": "loi", "targets": [843, 7913, 7916, 7867, 8096]},
+      "main": {
+        "tech": "heavenly-tribulation-scripture",
+        "layer": 12
+      },
+      "aux": [
+        {
+          "tech": "nine-seal-ledger",
+          "layer": 11
+        }
+      ],
+      "gear": [
+        {
+          "named": "thunder-ninth-tribulation-seal"
+        },
+        {
+          "base": "chuong",
+          "grade": 4,
+          "element": "kim"
+        },
+        {
+          "base": "dang",
+          "grade": 3,
+          "element": "hoa"
+        }
+      ],
+      "tree": {
+        "start": "loi",
+        "targets": [
+          843,
+          7913,
+          7916,
+          7867,
+          8096
+        ]
+      },
       "skills": {},
       "note": "Keeper of Kinh Lôi Mạch and the soul vaults: a cruel, patient Thunder caster who binds, seals and brands"
     },
     "so_ngoc_ho": {
-      "root": {"elements": {"thuy": 86}, "variants": {"bang": 84}},
-      "thien_phu": {"ngo_tinh": 80, "can_cot": 60, "than_hon": 82, "khi_van": 55, "dao_tam": 88, "mi_luc": 56},
+      "root": {
+        "elements": {
+          "thuy": 86
+        },
+        "variants": {
+          "bang": 84
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 80,
+        "can_cot": 60,
+        "than_hon": 82,
+        "khi_van": 55,
+        "dao_tam": 88,
+        "mi_luc": 56
+      },
       "archetype": "kiem_tu",
       "stage": 1,
-      "main": {"tech": "thien_thuy", "layer": 12},
-      "aux": [{"tech": "stilled-hour-sutra", "layer": 12}],
-      "gear": [{"named": "ice-deep-freeze-ring"}, {"base": "phi_kiem", "grade": 4, "element": "thuy"}, {"base": "giap", "grade": 3, "element": "thuy"}],
-      "tree": {"start": "thuy", "targets": [774, 9001, 5412, 5207, 9014, 5117]},
+      "main": {
+        "tech": "thien_thuy",
+        "layer": 12
+      },
+      "aux": [
+        {
+          "tech": "stilled-hour-sutra",
+          "layer": 12
+        }
+      ],
+      "gear": [
+        {
+          "named": "ice-deep-freeze-ring"
+        },
+        {
+          "base": "phi_kiem",
+          "grade": 4,
+          "element": "thuy"
+        },
+        {
+          "base": "giap",
+          "grade": 3,
+          "element": "thuy"
+        }
+      ],
+      "tree": {
+        "start": "thuy",
+        "targets": [
+          774,
+          9001,
+          5412,
+          5207,
+          9014,
+          5117
+        ]
+      },
       "skills": {},
       "note": "The reclusive Ice head: a near-pure Water-Ice root that freezes the hour and seals every foe in frost"
     },
     "tiet_han_mai": {
-      "root": {"elements": {"thuy": 72, "tho": 50}, "variants": {"bang": 54}},
-      "thien_phu": {"ngo_tinh": 70, "can_cot": 56, "than_hon": 72, "khi_van": 52, "dao_tam": 74, "mi_luc": 50},
+      "root": {
+        "elements": {
+          "thuy": 72,
+          "tho": 50
+        },
+        "variants": {
+          "bang": 54
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 70,
+        "can_cot": 56,
+        "than_hon": 72,
+        "khi_van": 52,
+        "dao_tam": 74,
+        "mi_luc": 50
+      },
       "archetype": "tran_su",
       "stage": 2,
-      "main": {"tech": "winter-toll-canon", "layer": 9},
+      "main": {
+        "tech": "winter-toll-canon",
+        "layer": 9
+      },
       "aux": [],
-      "gear": [{"base": "ky", "grade": 3, "element": "thuy"}, {"base": "an", "grade": 3, "element": "tho"}, {"base": "thuan", "grade": 3, "element": "thuy"}],
-      "tree": {"start": "thuy", "targets": [765, 5227, 9001, 3094]},
-      "skills": {"tran_phap": 7},
+      "gear": [
+        {
+          "base": "ky",
+          "grade": 3,
+          "element": "thuy"
+        },
+        {
+          "base": "an",
+          "grade": 3,
+          "element": "tho"
+        },
+        {
+          "base": "thuan",
+          "grade": 3,
+          "element": "thuy"
+        }
+      ],
+      "tree": {
+        "start": "thuy",
+        "targets": [
+          765,
+          5227,
+          9001,
+          3094
+        ]
+      },
+      "skills": {
+        "tran_phap": 7
+      },
       "note": "Băng Tâm's cautious formation elder: ice seals and frost shields inside a guardian array, honest and immovable"
     },
     "so_han_y": {
-      "root": {"elements": {"thuy": 70}, "variants": {"bang": 66}},
-      "thien_phu": {"ngo_tinh": 66, "can_cot": 60, "than_hon": 58, "khi_van": 52, "dao_tam": 70, "mi_luc": 52},
+      "root": {
+        "elements": {
+          "thuy": 70
+        },
+        "variants": {
+          "bang": 66
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 66,
+        "can_cot": 60,
+        "than_hon": 58,
+        "khi_van": 52,
+        "dao_tam": 70,
+        "mi_luc": 52
+      },
       "archetype": "kiem_tu",
       "stage": 1,
-      "main": {"tech": "winter-toll-canon", "layer": 5},
+      "main": {
+        "tech": "winter-toll-canon",
+        "layer": 5
+      },
       "aux": [],
-      "gear": [{"base": "phi_kiem", "grade": 2, "element": "thuy"}, {"base": "ngoc_boi", "grade": 1, "element": "thuy"}],
-      "tree": {"start": "thuy", "targets": [774, 9001, 5207]},
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 2,
+          "element": "thuy"
+        },
+        {
+          "base": "ngoc_boi",
+          "grade": 1,
+          "element": "thuy"
+        }
+      ],
+      "tree": {
+        "start": "thuy",
+        "targets": [
+          774,
+          9001,
+          5207
+        ]
+      },
       "skills": {},
       "note": "Her master's calm, stubborn disciple: an ice sword and the frost seal, nothing else yet"
     },
     "ngu_lam_son": {
-      "root": {"elements": {"moc": 82, "tho": 68}},
-      "thien_phu": {"ngo_tinh": 76, "can_cot": 64, "than_hon": 70, "khi_van": 66, "dao_tam": 86, "mi_luc": 62},
+      "root": {
+        "elements": {
+          "moc": 82,
+          "tho": 68
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 76,
+        "can_cot": 64,
+        "than_hon": 70,
+        "khi_van": 66,
+        "dao_tam": 86,
+        "mi_luc": 62
+      },
       "archetype": "dan_su",
       "stage": 2,
-      "main": {"tech": "dia_moc", "layer": 12},
+      "main": {
+        "tech": "dia_moc",
+        "layer": 12
+      },
       "aux": [],
-      "gear": [{"base": "chuong", "grade": 4, "element": "moc"}, {"base": "ho_lo", "grade": 4, "element": "moc"}, {"base": "dao_bao", "grade": 3, "element": "tho"}],
-      "tree": {"start": "moc", "targets": [6299, 6103, 5748, 6496, 8943]},
-      "skills": {"dan_dao": 7, "linh_thuc": 6},
+      "gear": [
+        {
+          "base": "chuong",
+          "grade": 4,
+          "element": "moc"
+        },
+        {
+          "base": "ho_lo",
+          "grade": 4,
+          "element": "moc"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 3,
+          "element": "tho"
+        }
+      ],
+      "tree": {
+        "start": "moc",
+        "targets": [
+          6299,
+          6103,
+          5748,
+          6496,
+          8943
+        ]
+      },
+      "skills": {
+        "dan_dao": 7,
+        "linh_thuc": 6
+      },
       "note": "A content, peaceable steward who never learned a killing art: fields, herbs and long closed-door years in the haze"
     },
     "quyen_thanh_lam": {
-      "root": {"elements": {"tho": 70, "moc": 62}},
-      "thien_phu": {"ngo_tinh": 64, "can_cot": 62, "than_hon": 60, "khi_van": 56, "dao_tam": 72, "mi_luc": 58},
+      "root": {
+        "elements": {
+          "tho": 70,
+          "moc": 62
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 64,
+        "can_cot": 62,
+        "than_hon": 60,
+        "khi_van": 56,
+        "dao_tam": 72,
+        "mi_luc": 58
+      },
       "archetype": "dan_su",
       "stage": 2,
-      "main": {"tech": "verdant-cycle-scripture", "layer": 8},
-      "aux": [{"tech": "mountain-bone-body-art", "layer": 6}],
-      "gear": [{"base": "ho_lo", "grade": 3, "element": "moc"}, {"base": "chuong", "grade": 3, "element": "tho"}, {"base": "thuan", "grade": 3, "element": "tho"}],
-      "tree": {"start": "tho", "targets": [3314, 3302, 3299, 3591]},
-      "skills": {"dan_dao": 5, "linh_thuc": 5},
+      "main": {
+        "tech": "verdant-cycle-scripture",
+        "layer": 8
+      },
+      "aux": [
+        {
+          "tech": "mountain-bone-body-art",
+          "layer": 6
+        }
+      ],
+      "gear": [
+        {
+          "base": "ho_lo",
+          "grade": 3,
+          "element": "moc"
+        },
+        {
+          "base": "chuong",
+          "grade": 3,
+          "element": "tho"
+        },
+        {
+          "base": "thuan",
+          "grade": 3,
+          "element": "tho"
+        }
+      ],
+      "tree": {
+        "start": "tho",
+        "targets": [
+          3314,
+          3302,
+          3299,
+          3591
+        ]
+      },
+      "skills": {
+        "dan_dao": 5,
+        "linh_thuc": 5
+      },
       "note": "Thúy Vi's diligent, loyal first elder: the sect's fields carried wherever he goes, a steady Earth body under him"
     },
     "hoa_trieu_duong": {
-      "root": {"elements": {"hoa": 88, "moc": 62}},
-      "thien_phu": {"ngo_tinh": 78, "can_cot": 66, "than_hon": 72, "khi_van": 70, "dao_tam": 74, "mi_luc": 84},
+      "root": {
+        "elements": {
+          "hoa": 88,
+          "moc": 62
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 78,
+        "can_cot": 66,
+        "than_hon": 72,
+        "khi_van": 70,
+        "dao_tam": 74,
+        "mi_luc": 84
+      },
       "archetype": "phap_tu",
       "stage": 0,
-      "main": {"tech": "thien_hoa", "layer": 10},
-      "aux": [{"tech": "ashen-phoenix-canon", "layer": 10}],
-      "gear": [{"named": "fire-undying-ember-lantern"}, {"base": "phien", "grade": 4, "element": "hoa"}, {"base": "dao_bao", "grade": 3, "element": "hoa"}],
-      "tree": {"start": "hoa", "targets": [2493, 2463, 2922, 2954, 9007]},
+      "main": {
+        "tech": "thien_hoa",
+        "layer": 10
+      },
+      "aux": [
+        {
+          "tech": "ashen-phoenix-canon",
+          "layer": 10
+        }
+      ],
+      "gear": [
+        {
+          "named": "fire-undying-ember-lantern"
+        },
+        {
+          "base": "phien",
+          "grade": 4,
+          "element": "hoa"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 3,
+          "element": "hoa"
+        }
+      ],
+      "tree": {
+        "start": "hoa",
+        "targets": [
+          2493,
+          2463,
+          2922,
+          2954,
+          9007
+        ]
+      },
       "skills": {},
       "note": "The brave, ambitious Phoenix head: a phoenix that burns and is reborn, the panpipes she must never play in full"
     },
     "vu_ngo_dong": {
-      "root": {"elements": {"hoa": 74, "moc": 64}},
-      "thien_phu": {"ngo_tinh": 64, "can_cot": 62, "than_hon": 66, "khi_van": 60, "dao_tam": 58, "mi_luc": 76},
+      "root": {
+        "elements": {
+          "hoa": 74,
+          "moc": 64
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 64,
+        "can_cot": 62,
+        "than_hon": 66,
+        "khi_van": 60,
+        "dao_tam": 58,
+        "mi_luc": 76
+      },
       "archetype": "phap_tu",
       "stage": 2,
-      "main": {"tech": "thien_hoa", "layer": 7},
+      "main": {
+        "tech": "thien_hoa",
+        "layer": 7
+      },
       "aux": [],
-      "gear": [{"named": "fire-ashen-phoenix-fan"}, {"base": "nhan", "grade": 3, "element": "moc"}, {"base": "dao_bao", "grade": 3, "element": "hoa"}],
-      "tree": {"start": "moc", "targets": [6487, 6491, 6580, 6542]},
+      "gear": [
+        {
+          "named": "fire-ashen-phoenix-fan"
+        },
+        {
+          "base": "nhan",
+          "grade": 3,
+          "element": "moc"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 3,
+          "element": "hoa"
+        }
+      ],
+      "tree": {
+        "start": "moc",
+        "targets": [
+          6487,
+          6491,
+          6580,
+          6542
+        ]
+      },
       "skills": {},
       "note": "The wutong where the phoenixes roost: a generous, impatient beast tamer whose spirit birds fight for him"
     },
     "tham_bac_than": {
-      "root": {"elements": {"tho": 82, "kim": 62, "hoa": 32}, "variants": {"quang": 44}},
-      "thien_phu": {"ngo_tinh": 84, "can_cot": 52, "than_hon": 82, "khi_van": 64, "dao_tam": 80, "mi_luc": 54},
+      "root": {
+        "elements": {
+          "tho": 82,
+          "kim": 62,
+          "hoa": 32
+        },
+        "variants": {
+          "quang": 44
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 84,
+        "can_cot": 52,
+        "than_hon": 82,
+        "khi_van": 64,
+        "dao_tam": 80,
+        "mi_luc": 54
+      },
       "archetype": "tran_su",
       "stage": 2,
-      "main": {"tech": "dia_tho", "layer": 12},
-      "aux": [{"tech": "deep-vein-scripture", "layer": 10}],
-      "gear": [{"named": "earth-mountain-pressing-seal"}, {"base": "ky", "grade": 4, "element": "kim"}, {"base": "kinh", "grade": 3, "element": "tho"}],
-      "tree": {"start": "tho", "targets": [3151, 3131, 3740, 3736, 3019, 3839, 6977]},
-      "skills": {"tran_phap": 9},
+      "main": {
+        "tech": "dia_tho",
+        "layer": 12
+      },
+      "aux": [
+        {
+          "tech": "deep-vein-scripture",
+          "layer": 10
+        }
+      ],
+      "gear": [
+        {
+          "named": "earth-mountain-pressing-seal"
+        },
+        {
+          "base": "ky",
+          "grade": 4,
+          "element": "kim"
+        },
+        {
+          "base": "kinh",
+          "grade": 3,
+          "element": "tho"
+        }
+      ],
+      "tree": {
+        "start": "tho",
+        "targets": [
+          3151,
+          3131,
+          3740,
+          3736,
+          3019,
+          3839,
+          6977
+        ]
+      },
+      "skills": {
+        "tran_phap": 9
+      },
       "note": "The star-reader of Củng Tinh: the finest formation master alive, who reads heaven's secrets before every choice"
     },
     "tong_toa_van": {
-      "root": {"elements": {"tho": 76, "moc": 72}},
-      "thien_phu": {"ngo_tinh": 84, "can_cot": 58, "than_hon": 78, "khi_van": 56, "dao_tam": 92, "mi_luc": 66},
+      "root": {
+        "elements": {
+          "tho": 76,
+          "moc": 72
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 84,
+        "can_cot": 58,
+        "than_hon": 78,
+        "khi_van": 56,
+        "dao_tam": 92,
+        "mi_luc": 66
+      },
       "archetype": "phap_tu",
       "stage": 2,
-      "main": {"tech": "dia_moc", "layer": 12},
-      "aux": [{"tech": "hundred-echo-palm-scripture", "layer": 9}],
-      "gear": [{"named": "soul-song-seal-ninth-vigil-heart-lamp"}, {"base": "dao_bao", "grade": 4, "element": "tho"}, {"base": "huong_lo", "grade": 3, "element": "moc"}],
-      "tree": {"start": "tho", "targets": [713, 3432, 3425, 3774, 8969, 8943, 6299]},
+      "main": {
+        "tech": "dia_moc",
+        "layer": 12
+      },
+      "aux": [
+        {
+          "tech": "hundred-echo-palm-scripture",
+          "layer": 9
+        }
+      ],
+      "gear": [
+        {
+          "named": "soul-song-seal-ninth-vigil-heart-lamp"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 4,
+          "element": "tho"
+        },
+        {
+          "base": "huong_lo",
+          "grade": 3,
+          "element": "moc"
+        }
+      ],
+      "tree": {
+        "start": "tho",
+        "targets": [
+          713,
+          3432,
+          3425,
+          3774,
+          8969,
+          8943,
+          6299
+        ]
+      },
       "skills": {},
       "note": "The last student of the empty mountain: an unshakable Dao heart, cloud-watching faith and centuries of closed-door years"
     },
     "phan_vat_hoa": {
-      "root": {"elements": {"kim": 84, "tho": 66}},
-      "thien_phu": {"ngo_tinh": 74, "can_cot": 58, "than_hon": 76, "khi_van": 80, "dao_tam": 62, "mi_luc": 72},
+      "root": {
+        "elements": {
+          "kim": 84,
+          "tho": 66
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 74,
+        "can_cot": 58,
+        "than_hon": 76,
+        "khi_van": 80,
+        "dao_tam": 62,
+        "mi_luc": 72
+      },
       "archetype": "tran_su",
       "stage": 1,
-      "main": {"tech": "thien_tho", "layer": 11},
-      "aux": [{"tech": "kim_cang_the", "layer": 9}],
-      "gear": [{"named": "general-heaven-purchasing-coin"}, {"base": "an", "grade": 4, "element": "kim"}, {"base": "nhan", "grade": 4, "element": "kim"}],
-      "tree": {"start": "kim", "targets": [3860, 4085, 4071, 4074, 9012, 4423, 4463, 4296]},
-      "skills": {"luyen_khi": 8},
+      "main": {
+        "tech": "thien_tho",
+        "layer": 11
+      },
+      "aux": [
+        {
+          "tech": "kim_cang_the",
+          "layer": 9
+        }
+      ],
+      "gear": [
+        {
+          "named": "general-heaven-purchasing-coin"
+        },
+        {
+          "base": "an",
+          "grade": 4,
+          "element": "kim"
+        },
+        {
+          "base": "nhan",
+          "grade": 4,
+          "element": "kim"
+        }
+      ],
+      "tree": {
+        "start": "kim",
+        "targets": [
+          3860,
+          4085,
+          4071,
+          4074,
+          9012,
+          4423,
+          4463,
+          4296
+        ]
+      },
+      "skills": {
+        "luyen_khi": 8
+      },
       "note": "The treasure-market mistress: every point bought for refining and treasure, one nurtured artifact grown inside her for centuries"
     },
     "cat_luu_quang": {
-      "root": {"elements": {"kim": 80, "hoa": 62}},
-      "thien_phu": {"ngo_tinh": 70, "can_cot": 72, "than_hon": 64, "khi_van": 58, "dao_tam": 70, "mi_luc": 48},
+      "root": {
+        "elements": {
+          "kim": 80,
+          "hoa": 62
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 70,
+        "can_cot": 72,
+        "than_hon": 64,
+        "khi_van": 58,
+        "dao_tam": 70,
+        "mi_luc": 48
+      },
       "archetype": "kiem_tu",
       "stage": 0,
-      "main": {"tech": "nine-temper-scripture", "layer": 6},
-      "aux": [{"tech": "iron-hide-manual", "layer": 5}],
-      "gear": [{"named": "metal-hundred-edge-flying-sword"}, {"base": "lac_thiet", "grade": 3, "element": "hoa"}, {"base": "giap", "grade": 3, "element": "kim"}],
-      "tree": {"start": "kim", "targets": [4085, 4193, 3973, 4427, 9012, 4463]},
-      "skills": {"luyen_khi": 7},
+      "main": {
+        "tech": "nine-temper-scripture",
+        "layer": 6
+      },
+      "aux": [
+        {
+          "tech": "iron-hide-manual",
+          "layer": 5
+        }
+      ],
+      "gear": [
+        {
+          "named": "metal-hundred-edge-flying-sword"
+        },
+        {
+          "base": "lac_thiet",
+          "grade": 3,
+          "element": "hoa"
+        },
+        {
+          "base": "giap",
+          "grade": 3,
+          "element": "kim"
+        }
+      ],
+      "tree": {
+        "start": "kim",
+        "targets": [
+          4085,
+          4193,
+          3973,
+          4427,
+          9012,
+          4463
+        ]
+      },
+      "skills": {
+        "luyen_khi": 7
+      },
       "note": "The star-iron smith: a stubborn forger who fights with the blades he tempers and grows the one he keeps inside him"
     },
     "thang_vo_ta": {
-      "root": {"elements": {"kim": 86}, "variants": {"phong": 56}},
-      "thien_phu": {"ngo_tinh": 76, "can_cot": 66, "than_hon": 68, "khi_van": 52, "dao_tam": 80, "mi_luc": 44},
+      "root": {
+        "elements": {
+          "kim": 86
+        },
+        "variants": {
+          "phong": 56
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 76,
+        "can_cot": 66,
+        "than_hon": 68,
+        "khi_van": 52,
+        "dao_tam": 80,
+        "mi_luc": 44
+      },
       "archetype": "kiem_tu",
       "stage": 1,
-      "main": {"tech": "dia_kim", "layer": 9},
-      "aux": [{"tech": "afterimage-sword-canon", "layer": 9}],
-      "gear": [{"named": "blade-thousand-cut-sword"}, {"base": "phi_kiem", "grade": 3, "element": "kim"}, {"base": "dao_bao", "grade": 3, "element": "kim"}],
-      "tree": {"start": "kim", "targets": [725, 1441, 4278, 4280, 4032, 4677]},
+      "main": {
+        "tech": "dia_kim",
+        "layer": 9
+      },
+      "aux": [
+        {
+          "tech": "afterimage-sword-canon",
+          "layer": 9
+        }
+      ],
+      "gear": [
+        {
+          "named": "blade-thousand-cut-sword"
+        },
+        {
+          "base": "phi_kiem",
+          "grade": 3,
+          "element": "kim"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 3,
+          "element": "kim"
+        }
+      ],
+      "tree": {
+        "start": "kim",
+        "targets": [
+          725,
+          1441,
+          4278,
+          4280,
+          4032,
+          4677
+        ]
+      },
       "skills": {},
       "note": "The silent sword of Phất Y: a pure blade who held Tư Không Hạc Niên to a draw for three days with the same afterimage art"
     },
     "ung_hac_minh": {
-      "root": {"elements": {"moc": 60}, "variants": {"phong": 76}},
-      "thien_phu": {"ngo_tinh": 64, "can_cot": 60, "than_hon": 70, "khi_van": 66, "dao_tam": 62, "mi_luc": 78},
+      "root": {
+        "elements": {
+          "moc": 60
+        },
+        "variants": {
+          "phong": 76
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 64,
+        "can_cot": 60,
+        "than_hon": 70,
+        "khi_van": 66,
+        "dao_tam": 62,
+        "mi_luc": 78
+      },
       "archetype": "phap_tu",
       "stage": 0,
-      "main": {"tech": "phong_hanh_quyet", "layer": 7},
+      "main": {
+        "tech": "phong_hanh_quyet",
+        "layer": 7
+      },
       "aux": [],
-      "gear": [{"named": "wind-heron-fan"}, {"base": "nhan", "grade": 3, "element": "moc"}, {"base": "dao_bao", "grade": 3, "element": "moc"}],
-      "tree": {"start": "moc", "targets": [6451, 6487, 6580, 6542, 808]},
+      "gear": [
+        {
+          "named": "wind-heron-fan"
+        },
+        {
+          "base": "nhan",
+          "grade": 3,
+          "element": "moc"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 3,
+          "element": "moc"
+        }
+      ],
+      "tree": {
+        "start": "moc",
+        "targets": [
+          6451,
+          6487,
+          6580,
+          6542,
+          808
+        ]
+      },
       "skills": {},
       "note": "The crane rider: fast on the wind, kind to every beast, and the one crane king that lets no one else ride it fights beside her"
     },
     "kieu_nguyet_chau": {
-      "root": {"elements": {"thuy": 78}, "variants": {"bang": 40}},
-      "thien_phu": {"ngo_tinh": 66, "can_cot": 54, "than_hon": 64, "khi_van": 72, "dao_tam": 58, "mi_luc": 74},
+      "root": {
+        "elements": {
+          "thuy": 78
+        },
+        "variants": {
+          "bang": 40
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 66,
+        "can_cot": 54,
+        "than_hon": 64,
+        "khi_van": 72,
+        "dao_tam": 58,
+        "mi_luc": 74
+      },
       "archetype": "phap_tu",
       "stage": 1,
-      "main": {"tech": "dia_thuy", "layer": 8},
-      "aux": [{"tech": "undertow-litany", "layer": 6}],
-      "gear": [{"named": "water-moon-well-pendant"}, {"base": "chuong", "grade": 3, "element": "thuy"}, {"base": "dao_bao", "grade": 3, "element": "thuy"}],
-      "tree": {"start": "thuy", "targets": [4907, 5289, 4940, 5012, 4978]},
-      "skills": {"linh_thuc": 4},
+      "main": {
+        "tech": "dia_thuy",
+        "layer": 8
+      },
+      "aux": [
+        {
+          "tech": "undertow-litany",
+          "layer": 6
+        }
+      ],
+      "gear": [
+        {
+          "named": "water-moon-well-pendant"
+        },
+        {
+          "base": "chuong",
+          "grade": 3,
+          "element": "thuy"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 3,
+          "element": "thuy"
+        }
+      ],
+      "tree": {
+        "start": "thuy",
+        "targets": [
+          4907,
+          5289,
+          4940,
+          5012,
+          4978
+        ]
+      },
+      "skills": {
+        "linh_thuc": 4
+      },
       "note": "The pearl mistress of the moon lake: tide-and-moon Water arts and a nose for every pearl and fortune in the water"
     },
     "ha_thinh_tung": {
-      "root": {"elements": {"moc": 74}, "variants": {"phong": 60}},
-      "thien_phu": {"ngo_tinh": 76, "can_cot": 48, "than_hon": 78, "khi_van": 56, "dao_tam": 74, "mi_luc": 68},
+      "root": {
+        "elements": {
+          "moc": 74
+        },
+        "variants": {
+          "phong": 60
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 76,
+        "can_cot": 48,
+        "than_hon": 78,
+        "khi_van": 56,
+        "dao_tam": 74,
+        "mi_luc": 68
+      },
       "archetype": "phap_tu",
       "stage": 2,
-      "main": {"tech": "verdant-cycle-scripture", "layer": 9},
-      "aux": [{"tech": "thorn-and-ink-verses", "layer": 8}],
-      "gear": [{"base": "chuong", "grade": 3, "element": "moc"}, {"base": "ngoc_boi", "grade": 3, "element": "moc"}, {"base": "dao_bao", "grade": 3, "element": "moc"}],
-      "tree": {"start": "moc", "targets": [6045, 6040, 6151, 6158, 6166]},
+      "main": {
+        "tech": "verdant-cycle-scripture",
+        "layer": 9
+      },
+      "aux": [
+        {
+          "tech": "thorn-and-ink-verses",
+          "layer": 8
+        }
+      ],
+      "gear": [
+        {
+          "base": "chuong",
+          "grade": 3,
+          "element": "moc"
+        },
+        {
+          "base": "ngoc_boi",
+          "grade": 3,
+          "element": "moc"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 3,
+          "element": "moc"
+        }
+      ],
+      "tree": {
+        "start": "moc",
+        "targets": [
+          6045,
+          6040,
+          6151,
+          6158,
+          6166
+        ]
+      },
       "skills": {},
       "note": "The zither master of ten thousand valleys: songs that march and lull, pine and bamboo, the Tùng Phong Cầm in his hands"
     },
     "nghiem_linh_chi": {
-      "root": {"elements": {"moc": 80, "thuy": 58}},
-      "thien_phu": {"ngo_tinh": 72, "can_cot": 54, "than_hon": 66, "khi_van": 64, "dao_tam": 70, "mi_luc": 70},
+      "root": {
+        "elements": {
+          "moc": 80,
+          "thuy": 58
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 72,
+        "can_cot": 54,
+        "than_hon": 66,
+        "khi_van": 64,
+        "dao_tam": 70,
+        "mi_luc": 70
+      },
       "archetype": "dan_su",
       "stage": 1,
-      "main": {"tech": "verdant-cycle-scripture", "layer": 8},
+      "main": {
+        "tech": "verdant-cycle-scripture",
+        "layer": 8
+      },
       "aux": [],
-      "gear": [{"base": "ho_lo", "grade": 3, "element": "moc"}, {"base": "chuong", "grade": 3, "element": "thuy"}, {"base": "phien", "grade": 3, "element": "moc"}],
-      "tree": {"start": "moc", "targets": [788, 5710, 5759, 5715, 5748, 6496]},
-      "skills": {"dan_dao": 7, "linh_thuc": 7},
+      "gear": [
+        {
+          "base": "ho_lo",
+          "grade": 3,
+          "element": "moc"
+        },
+        {
+          "base": "chuong",
+          "grade": 3,
+          "element": "thuy"
+        },
+        {
+          "base": "phien",
+          "grade": 3,
+          "element": "moc"
+        }
+      ],
+      "tree": {
+        "start": "moc",
+        "targets": [
+          788,
+          5710,
+          5759,
+          5715,
+          5748,
+          6496
+        ]
+      },
+      "skills": {
+        "dan_dao": 7,
+        "linh_thuc": 7
+      },
       "note": "The valley-mistress of the herb fields: a patient, compassionate grower and brewer who keeps her herbs alive in the bag"
     },
     "giang_cuu_khuc": {
-      "root": {"elements": {"thuy": 76, "moc": 54}},
-      "thien_phu": {"ngo_tinh": 60, "can_cot": 64, "than_hon": 60, "khi_van": 66, "dao_tam": 58, "mi_luc": 72},
+      "root": {
+        "elements": {
+          "thuy": 76,
+          "moc": 54
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 60,
+        "can_cot": 64,
+        "than_hon": 60,
+        "khi_van": 66,
+        "dao_tam": 58,
+        "mi_luc": 72
+      },
       "archetype": "phap_tu",
       "stage": 1,
-      "main": {"tech": "dia_thuy", "layer": 8},
-      "aux": [{"tech": "returning-wake-verse", "layer": 5}],
-      "gear": [{"named": "water-drowned-anchor"}, {"base": "chuong", "grade": 3, "element": "thuy"}, {"base": "giap", "grade": 3, "element": "thuy"}],
-      "tree": {"start": "thuy", "targets": [5452, 5449, 5021, 4936, 5089]},
+      "main": {
+        "tech": "dia_thuy",
+        "layer": 8
+      },
+      "aux": [
+        {
+          "tech": "returning-wake-verse",
+          "layer": 5
+        }
+      ],
+      "gear": [
+        {
+          "named": "water-drowned-anchor"
+        },
+        {
+          "base": "chuong",
+          "grade": 3,
+          "element": "thuy"
+        },
+        {
+          "base": "giap",
+          "grade": 3,
+          "element": "thuy"
+        }
+      ],
+      "tree": {
+        "start": "thuy",
+        "targets": [
+          5452,
+          5449,
+          5021,
+          4936,
+          5089
+        ]
+      },
       "skills": {},
       "note": "The river-fleet master: canals, river spirits and an anchor, a brave and greedy toll-keeper whose ferries burned"
     },
     "bui_phieu_binh": {
-      "root": {"elements": {"thuy": 74}, "variants": {"phong": 58}},
-      "thien_phu": {"ngo_tinh": 62, "can_cot": 58, "than_hon": 62, "khi_van": 68, "dao_tam": 50, "mi_luc": 74},
+      "root": {
+        "elements": {
+          "thuy": 74
+        },
+        "variants": {
+          "phong": 58
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 62,
+        "can_cot": 58,
+        "than_hon": 62,
+        "khi_van": 68,
+        "dao_tam": 50,
+        "mi_luc": 74
+      },
       "archetype": "phap_tu",
       "stage": 2,
-      "main": {"tech": "gale-courier-scripture", "layer": 9},
-      "aux": [{"tech": "undertow-litany", "layer": 5}],
-      "gear": [{"base": "phien", "grade": 3, "element": "thuy"}, {"base": "dao_bao", "grade": 3, "element": "thuy"}, {"base": "nhan", "grade": 3, "element": "thuy"}],
-      "tree": {"start": "thuy", "targets": [5369, 5361, 5365, 4974, 5585]},
+      "main": {
+        "tech": "gale-courier-scripture",
+        "layer": 9
+      },
+      "aux": [
+        {
+          "tech": "undertow-litany",
+          "layer": 5
+        }
+      ],
+      "gear": [
+        {
+          "base": "phien",
+          "grade": 3,
+          "element": "thuy"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 3,
+          "element": "thuy"
+        },
+        {
+          "base": "nhan",
+          "grade": 3,
+          "element": "thuy"
+        }
+      ],
+      "tree": {
+        "start": "thuy",
+        "targets": [
+          5369,
+          5361,
+          5365,
+          4974,
+          5585
+        ]
+      },
       "skills": {},
       "note": "The strait-crossing master: wind in the sails and the sea under him, fast, slippery and always somewhere else by morning"
     },
     "khau_muc_van": {
-      "root": {"elements": {"tho": 70, "moc": 40}, "variants": {"phong": 64}},
-      "thien_phu": {"ngo_tinh": 58, "can_cot": 74, "than_hon": 64, "khi_van": 60, "dao_tam": 66, "mi_luc": 62},
+      "root": {
+        "elements": {
+          "tho": 70,
+          "moc": 40
+        },
+        "variants": {
+          "phong": 64
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 58,
+        "can_cot": 74,
+        "than_hon": 64,
+        "khi_van": 60,
+        "dao_tam": 66,
+        "mi_luc": 62
+      },
       "archetype": "the_tu",
       "stage": 1,
-      "main": {"tech": "mountain-heart-canon", "layer": 8},
-      "aux": [{"tech": "mountain-bone-body-art", "layer": 6}],
-      "gear": [{"named": "wood-packmate-collar"}, {"base": "giap", "grade": 3, "element": "tho"}, {"base": "thuan", "grade": 3, "element": "tho"}],
-      "tree": {"start": "tho", "targets": [707, 6487, 6495, 6580, 6542]},
+      "main": {
+        "tech": "mountain-heart-canon",
+        "layer": 8
+      },
+      "aux": [
+        {
+          "tech": "mountain-bone-body-art",
+          "layer": 6
+        }
+      ],
+      "gear": [
+        {
+          "named": "wood-packmate-collar"
+        },
+        {
+          "base": "giap",
+          "grade": 3,
+          "element": "tho"
+        },
+        {
+          "base": "thuan",
+          "grade": 3,
+          "element": "tho"
+        }
+      ],
+      "tree": {
+        "start": "tho",
+        "targets": [
+          707,
+          6487,
+          6495,
+          6580,
+          6542
+        ]
+      },
       "skills": {},
       "note": "The horse lord of the plain: a sturdy Earth body and a herd that runs on the wind, his spirit foal first among them"
     },
     "chau_phi_van": {
-      "root": {"elements": {"thuy": 76, "moc": 66}},
-      "thien_phu": {"ngo_tinh": 76, "can_cot": 50, "than_hon": 78, "khi_van": 58, "dao_tam": 76, "mi_luc": 58},
+      "root": {
+        "elements": {
+          "thuy": 76,
+          "moc": 66
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 76,
+        "can_cot": 50,
+        "than_hon": 78,
+        "khi_van": 58,
+        "dao_tam": 76,
+        "mi_luc": 58
+      },
       "archetype": "tran_su",
       "stage": 1,
-      "main": {"tech": "dia_thuy", "layer": 8},
-      "aux": [{"tech": "thorn-and-ink-verses", "layer": 7}],
-      "gear": [{"named": "general-talisman-bearer-ring"}, {"base": "an", "grade": 3, "element": "thuy"}, {"base": "dao_bao", "grade": 3, "element": "moc"}],
-      "tree": {"start": "thuy", "targets": [4851, 4830, 4848, 4836, 4838, 5586]},
-      "skills": {"phu_luc": 8},
+      "main": {
+        "tech": "dia_thuy",
+        "layer": 8
+      },
+      "aux": [
+        {
+          "tech": "thorn-and-ink-verses",
+          "layer": 7
+        }
+      ],
+      "gear": [
+        {
+          "named": "general-talisman-bearer-ring"
+        },
+        {
+          "base": "an",
+          "grade": 3,
+          "element": "thuy"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 3,
+          "element": "moc"
+        }
+      ],
+      "tree": {
+        "start": "thuy",
+        "targets": [
+          4851,
+          4830,
+          4848,
+          4836,
+          4838,
+          5586
+        ]
+      },
+      "skills": {
+        "phu_luc": 8
+      },
       "note": "The hall-mistress of scribes: a devout talisman maker who fights with nothing but talismans, and rarely spends one"
     },
     "uc_diep_thanh": {
-      "root": {"elements": {"moc": 70, "hoa": 40, "kim": 38}, "variants": {"loi": 58}},
-      "thien_phu": {"ngo_tinh": 60, "can_cot": 70, "than_hon": 58, "khi_van": 60, "dao_tam": 72, "mi_luc": 60},
+      "root": {
+        "elements": {
+          "moc": 70,
+          "hoa": 40,
+          "kim": 38
+        },
+        "variants": {
+          "loi": 58
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 60,
+        "can_cot": 70,
+        "than_hon": 58,
+        "khi_van": 60,
+        "dao_tam": 72,
+        "mi_luc": 60
+      },
       "archetype": "the_tu",
       "stage": 0,
-      "main": {"tech": "loi_de_chan_kinh", "layer": 7},
-      "aux": [{"tech": "hundred-echo-palm-scripture", "layer": 6}],
-      "gear": [{"base": "loi_truong", "grade": 3, "element": "moc"}, {"base": "giap", "grade": 2, "element": "moc"}, {"base": "ngoc_boi", "grade": 3, "element": "kim"}],
-      "tree": {"start": "loi", "targets": [7932, 7959, 7929, 7835, 6131]},
+      "main": {
+        "tech": "loi_de_chan_kinh",
+        "layer": 7
+      },
+      "aux": [
+        {
+          "tech": "hundred-echo-palm-scripture",
+          "layer": 6
+        }
+      ],
+      "gear": [
+        {
+          "base": "loi_truong",
+          "grade": 3,
+          "element": "moc"
+        },
+        {
+          "base": "giap",
+          "grade": 2,
+          "element": "moc"
+        },
+        {
+          "base": "ngoc_boi",
+          "grade": 3,
+          "element": "kim"
+        }
+      ],
+      "tree": {
+        "start": "loi",
+        "targets": [
+          7932,
+          7959,
+          7929,
+          7835,
+          6131
+        ]
+      },
       "skills": {},
       "note": "The rain-forest guide: a thunder staff and flash-step footwork, honest and stubborn, a step ahead of every strike"
     },
     "nghe_hong_dau": {
-      "root": {"elements": {"moc": 82, "thuy": 44}},
-      "thien_phu": {"ngo_tinh": 70, "can_cot": 52, "than_hon": 68, "khi_van": 60, "dao_tam": 54, "mi_luc": 88},
+      "root": {
+        "elements": {
+          "moc": 82,
+          "thuy": 44
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 70,
+        "can_cot": 52,
+        "than_hon": 68,
+        "khi_van": 60,
+        "dao_tam": 54,
+        "mi_luc": 88
+      },
       "archetype": "dan_su",
       "stage": 2,
-      "main": {"tech": "dia_moc", "layer": 9},
-      "aux": [{"tech": "rotting-canopy-canon", "layer": 9}],
-      "gear": [{"named": "wood-venom-drinker-pendant"}, {"base": "cham", "grade": 3, "element": "moc"}, {"base": "dao_bao", "grade": 3, "element": "moc"}],
-      "tree": {"start": "moc", "targets": [6375, 6199, 6386, 6388, 9015, 6618]},
-      "skills": {"dan_dao": 6},
+      "main": {
+        "tech": "dia_moc",
+        "layer": 9
+      },
+      "aux": [
+        {
+          "tech": "rotting-canopy-canon",
+          "layer": 9
+        }
+      ],
+      "gear": [
+        {
+          "named": "wood-venom-drinker-pendant"
+        },
+        {
+          "base": "cham",
+          "grade": 3,
+          "element": "moc"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 3,
+          "element": "moc"
+        }
+      ],
+      "tree": {
+        "start": "moc",
+        "targets": [
+          6375,
+          6199,
+          6386,
+          6388,
+          9015,
+          6618
+        ]
+      },
+      "skills": {
+        "dan_dao": 6
+      },
       "note": "The red-bean mistress: charming at the door and pure poison behind it, every stack of venom made to ripen and strangle"
     },
     "thai_le_tuyet": {
-      "root": {"elements": {"thuy": 74}, "variants": {"bang": 76}},
-      "thien_phu": {"ngo_tinh": 74, "can_cot": 56, "than_hon": 70, "khi_van": 54, "dao_tam": 82, "mi_luc": 60},
+      "root": {
+        "elements": {
+          "thuy": 74
+        },
+        "variants": {
+          "bang": 76
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 74,
+        "can_cot": 56,
+        "than_hon": 70,
+        "khi_van": 54,
+        "dao_tam": 82,
+        "mi_luc": 60
+      },
       "archetype": "kiem_tu",
       "stage": 2,
-      "main": {"tech": "winter-toll-canon", "layer": 9},
-      "aux": [{"tech": "stilled-hour-sutra", "layer": 7}],
-      "gear": [{"named": "ice-moonrime-sword"}, {"base": "dao_bao", "grade": 3, "element": "thuy"}, {"base": "ngoc_boi", "grade": 3, "element": "thuy"}],
-      "tree": {"start": "thuy", "targets": [759, 5202, 5203, 9001, 5122]},
+      "main": {
+        "tech": "winter-toll-canon",
+        "layer": 9
+      },
+      "aux": [
+        {
+          "tech": "stilled-hour-sutra",
+          "layer": 7
+        }
+      ],
+      "gear": [
+        {
+          "named": "ice-moonrime-sword"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 3,
+          "element": "thuy"
+        },
+        {
+          "base": "ngoc_boi",
+          "grade": 3,
+          "element": "thuy"
+        }
+      ],
+      "tree": {
+        "start": "thuy",
+        "targets": [
+          759,
+          5202,
+          5203,
+          9001,
+          5122
+        ]
+      },
       "skills": {},
       "note": "The abbess of the pear-blossom hermitage: a compassionate teacher with a moonrime sword and snow-lotus ice"
     },
     "doan_thanh_lang": {
-      "root": {"elements": {"thuy": 72, "kim": 56}, "variants": {"bang": 42}},
-      "thien_phu": {"ngo_tinh": 58, "can_cot": 74, "than_hon": 60, "khi_van": 60, "dao_tam": 70, "mi_luc": 56},
+      "root": {
+        "elements": {
+          "thuy": 72,
+          "kim": 56
+        },
+        "variants": {
+          "bang": 42
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 58,
+        "can_cot": 74,
+        "than_hon": 60,
+        "khi_van": 60,
+        "dao_tam": 70,
+        "mi_luc": 56
+      },
       "archetype": "the_tu",
       "stage": 0,
-      "main": {"tech": "hunters-reach-canon", "layer": 6},
-      "aux": [{"tech": "undertow-litany", "layer": 6}, {"tech": "kim_cang_the", "layer": 6}],
-      "gear": [{"base": "mao", "grade": 3, "element": "thuy"}, {"base": "giap", "grade": 3, "element": "thuy"}, {"base": "ngoc_boi", "grade": 2, "element": "kim"}],
-      "tree": {"start": "thuy", "targets": [4974, 4955, 5091, 4384, 9004]},
+      "main": {
+        "tech": "hunters-reach-canon",
+        "layer": 6
+      },
+      "aux": [
+        {
+          "tech": "undertow-litany",
+          "layer": 6
+        },
+        {
+          "tech": "kim_cang_the",
+          "layer": 6
+        }
+      ],
+      "gear": [
+        {
+          "base": "mao",
+          "grade": 3,
+          "element": "thuy"
+        },
+        {
+          "base": "giap",
+          "grade": 3,
+          "element": "thuy"
+        },
+        {
+          "base": "ngoc_boi",
+          "grade": 2,
+          "element": "kim"
+        }
+      ],
+      "tree": {
+        "start": "thuy",
+        "targets": [
+          4974,
+          4955,
+          5091,
+          4384,
+          9004
+        ]
+      },
       "skills": {},
       "note": "The frost-coast sea hunter: a harpoon art that pins and drags, a humble, diligent body hardened by cold water"
     },
     "hang_da_boi": {
-      "root": {"elements": {"kim": 74, "hoa": 72}, "variants": {"huyet": 60}},
-      "thien_phu": {"ngo_tinh": 58, "can_cot": 78, "than_hon": 56, "khi_van": 58, "dao_tam": 44, "mi_luc": 50},
+      "root": {
+        "elements": {
+          "kim": 74,
+          "hoa": 72
+        },
+        "variants": {
+          "huyet": 60
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 58,
+        "can_cot": 78,
+        "than_hon": 56,
+        "khi_van": 58,
+        "dao_tam": 44,
+        "mi_luc": 50
+      },
       "archetype": "kiem_tu",
       "stage": 1,
-      "main": {"tech": "nine-temper-scripture", "layer": 6},
-      "aux": [{"tech": "debt-ledger-blade", "layer": 6}, {"tech": "tearing-force-rites", "layer": 6}],
-      "gear": [{"named": "fire-blood-kindling-ring"}, {"base": "phi_kiem", "grade": 3, "element": "kim"}, {"base": "giap", "grade": 3, "element": "hoa"}],
-      "tree": {"start": "kim", "targets": [3909, 3913, 4671, 4484, 4535, 4520]},
+      "main": {
+        "tech": "nine-temper-scripture",
+        "layer": 6
+      },
+      "aux": [
+        {
+          "tech": "debt-ledger-blade",
+          "layer": 6
+        },
+        {
+          "tech": "tearing-force-rites",
+          "layer": 6
+        }
+      ],
+      "gear": [
+        {
+          "named": "fire-blood-kindling-ring"
+        },
+        {
+          "base": "phi_kiem",
+          "grade": 3,
+          "element": "kim"
+        },
+        {
+          "base": "giap",
+          "grade": 3,
+          "element": "hoa"
+        }
+      ],
+      "tree": {
+        "start": "kim",
+        "targets": [
+          3909,
+          3913,
+          4671,
+          4484,
+          4535,
+          4520
+        ]
+      },
       "skills": {},
       "note": "The desert raider who knelt and did not forget: blood sabres that cut the horse first, wrathful offence paid in his own blood"
     },
     "dong_hong_lo": {
-      "root": {"elements": {"hoa": 84, "moc": 58}},
-      "thien_phu": {"ngo_tinh": 74, "can_cot": 64, "than_hon": 72, "khi_van": 62, "dao_tam": 72, "mi_luc": 52},
+      "root": {
+        "elements": {
+          "hoa": 84,
+          "moc": 58
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 74,
+        "can_cot": 64,
+        "than_hon": 72,
+        "khi_van": 62,
+        "dao_tam": 72,
+        "mi_luc": 52
+      },
       "archetype": "dan_su",
       "stage": 2,
-      "main": {"tech": "red-sun-scripture", "layer": 9},
+      "main": {
+        "tech": "red-sun-scripture",
+        "layer": 9
+      },
       "aux": [],
-      "gear": [{"named": "fire-furnace-mouth-gourd"}, {"base": "huong_lo", "grade": 3, "element": "hoa"}, {"base": "dao_bao", "grade": 3, "element": "hoa"}],
-      "tree": {"start": "hoa", "targets": [2297, 2382, 2349, 2312, 2978, 2739]},
-      "skills": {"dan_dao": 9},
+      "gear": [
+        {
+          "named": "fire-furnace-mouth-gourd"
+        },
+        {
+          "base": "huong_lo",
+          "grade": 3,
+          "element": "hoa"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 3,
+          "element": "hoa"
+        }
+      ],
+      "tree": {
+        "start": "hoa",
+        "targets": [
+          2297,
+          2382,
+          2349,
+          2312,
+          2978,
+          2739
+        ]
+      },
+      "skills": {
+        "dan_dao": 9
+      },
       "note": "The furnace that never cools: the continent's best alchemist, two recipes in one season over volcanic fire"
     },
     "mai_le_tuyen": {
-      "root": {"elements": {"thuy": 76, "moc": 62}},
-      "thien_phu": {"ngo_tinh": 66, "can_cot": 58, "than_hon": 62, "khi_van": 64, "dao_tam": 56, "mi_luc": 80},
+      "root": {
+        "elements": {
+          "thuy": 76,
+          "moc": 62
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 66,
+        "can_cot": 58,
+        "than_hon": 62,
+        "khi_van": 64,
+        "dao_tam": 56,
+        "mi_luc": 80
+      },
       "archetype": "dan_su",
       "stage": 2,
-      "main": {"tech": "still-moon-tide-scripture", "layer": 8},
+      "main": {
+        "tech": "still-moon-tide-scripture",
+        "layer": 8
+      },
       "aux": [],
-      "gear": [{"named": "water-still-pool-gourd"}, {"base": "chuong", "grade": 3, "element": "moc"}, {"base": "dao_bao", "grade": 3, "element": "thuy"}],
-      "tree": {"start": "thuy", "targets": [4805, 5374, 5157, 5338, 6619]},
-      "skills": {"dan_dao": 6},
+      "gear": [
+        {
+          "named": "water-still-pool-gourd"
+        },
+        {
+          "base": "chuong",
+          "grade": 3,
+          "element": "moc"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 3,
+          "element": "thuy"
+        }
+      ],
+      "tree": {
+        "start": "thuy",
+        "targets": [
+          4805,
+          5374,
+          5157,
+          5338,
+          6619
+        ]
+      },
+      "skills": {
+        "dan_dao": 6
+      },
       "note": "The healer of the sweet springs: a brimming cup of spirit wine, gentle rain and endless regeneration"
     },
     "ninh_truc_thuc": {
-      "root": {"elements": {"moc": 80, "hoa": 54}},
-      "thien_phu": {"ngo_tinh": 70, "can_cot": 62, "than_hon": 58, "khi_van": 66, "dao_tam": 66, "mi_luc": 64},
+      "root": {
+        "elements": {
+          "moc": 80,
+          "hoa": 54
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 70,
+        "can_cot": 62,
+        "than_hon": 58,
+        "khi_van": 66,
+        "dao_tam": 66,
+        "mi_luc": 64
+      },
       "archetype": "linh_thuc_su",
       "stage": 1,
-      "main": {"tech": "verdant-cycle-scripture", "layer": 8},
+      "main": {
+        "tech": "verdant-cycle-scripture",
+        "layer": 8
+      },
       "aux": [],
-      "gear": [{"named": "earth-boundary-flag"}, {"base": "phien", "grade": 3, "element": "moc"}, {"base": "chuong", "grade": 3, "element": "moc"}],
-      "tree": {"start": "moc", "targets": [6142, 6133, 6117, 5706, 6496, 5748]},
-      "skills": {"linh_thuc": 9},
+      "gear": [
+        {
+          "named": "earth-boundary-flag"
+        },
+        {
+          "base": "phien",
+          "grade": 3,
+          "element": "moc"
+        },
+        {
+          "base": "chuong",
+          "grade": 3,
+          "element": "moc"
+        }
+      ],
+      "tree": {
+        "start": "moc",
+        "targets": [
+          6142,
+          6133,
+          6117,
+          5706,
+          6496,
+          5748
+        ]
+      },
+      "skills": {
+        "linh_thuc": 9
+      },
       "note": "The bamboo breeder: the continent's best spirit farmer, his fields and his bamboo grove are the whole of his build"
     },
     "hung_phan_vu": {
-      "root": {"elements": {"hoa": 76, "tho": 70}},
-      "thien_phu": {"ngo_tinh": 56, "can_cot": 84, "than_hon": 56, "khi_van": 58, "dao_tam": 60, "mi_luc": 58},
+      "root": {
+        "elements": {
+          "hoa": 76,
+          "tho": 70
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 56,
+        "can_cot": 84,
+        "than_hon": 56,
+        "khi_van": 58,
+        "dao_tam": 60,
+        "mi_luc": 58
+      },
       "archetype": "the_tu",
       "stage": 0,
-      "main": {"tech": "mountain-heart-canon", "layer": 7},
-      "aux": [{"tech": "long_tuong_cong", "layer": 7}],
-      "gear": [{"named": "body-vajra-hide-armour"}, {"base": "thuan", "grade": 3, "element": "tho"}, {"base": "ngoc_boi", "grade": 3, "element": "hoa"}],
-      "tree": {"start": "tho", "targets": [3360, 3371, 3366, 3389, 6625, 9007]},
+      "main": {
+        "tech": "mountain-heart-canon",
+        "layer": 7
+      },
+      "aux": [
+        {
+          "tech": "long_tuong_cong",
+          "layer": 7
+        }
+      ],
+      "gear": [
+        {
+          "named": "body-vajra-hide-armour"
+        },
+        {
+          "base": "thuan",
+          "grade": 3,
+          "element": "tho"
+        },
+        {
+          "base": "ngoc_boi",
+          "grade": 3,
+          "element": "hoa"
+        }
+      ],
+      "tree": {
+        "start": "tho",
+        "targets": [
+          3360,
+          3371,
+          3366,
+          3389,
+          6625,
+          9007
+        ]
+      },
       "skills": {},
       "note": "The vent-tempered body: a brave, impatient brawler who stands in the lava, burns, and gets back up"
     },
     "ly_han_bich": {
-      "root": {"elements": {"thuy": 60, "tho": 56, "kim": 48}, "variants": {"am": 72}},
-      "thien_phu": {"ngo_tinh": 70, "can_cot": 48, "than_hon": 82, "khi_van": 54, "dao_tam": 58, "mi_luc": 56},
+      "root": {
+        "elements": {
+          "thuy": 60,
+          "tho": 56,
+          "kim": 48
+        },
+        "variants": {
+          "am": 72
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 70,
+        "can_cot": 48,
+        "than_hon": 82,
+        "khi_van": 54,
+        "dao_tam": 58,
+        "mi_luc": 56
+      },
       "archetype": "tran_su",
       "stage": 2,
-      "main": {"tech": "dia_kim", "layer": 8},
-      "aux": [{"tech": "am_anh_bi_thuat", "layer": 8}],
-      "gear": [{"named": "soul-song-seal-mourning-robe"}, {"base": "ky", "grade": 3, "element": "tho"}, {"base": "chuong", "grade": 3, "element": "kim"}],
-      "tree": {"start": "am", "targets": [852, 7247, 7205, 7206, 7366, 7183]},
-      "skills": {"tran_phap": 7},
+      "main": {
+        "tech": "dia_kim",
+        "layer": 8
+      },
+      "aux": [
+        {
+          "tech": "am_anh_bi_thuat",
+          "layer": 8
+        }
+      ],
+      "gear": [
+        {
+          "named": "soul-song-seal-mourning-robe"
+        },
+        {
+          "base": "ky",
+          "grade": 3,
+          "element": "tho"
+        },
+        {
+          "base": "chuong",
+          "grade": 3,
+          "element": "kim"
+        }
+      ],
+      "tree": {
+        "start": "am",
+        "targets": [
+          852,
+          7247,
+          7205,
+          7206,
+          7366,
+          7183
+        ]
+      },
+      "skills": {
+        "tran_phap": 7
+      },
       "note": "The grave-ward mistress: a vengeful soul caster of autumn Metal who wards the graves, tolls her bell and curses from the dark"
     },
     "mac_quy_khu": {
-      "root": {"elements": {"kim": 62, "moc": 64, "thuy": 74, "hoa": 66, "tho": 60}, "variants": {"hon_don": 86, "bang": 50, "quang": 44}},
-      "thien_phu": {"ngo_tinh": 90, "can_cot": 70, "than_hon": 92, "khi_van": 74, "dao_tam": 94, "mi_luc": 40},
+      "root": {
+        "elements": {
+          "kim": 62,
+          "moc": 64,
+          "thuy": 74,
+          "hoa": 66,
+          "tho": 60
+        },
+        "variants": {
+          "hon_don": 86,
+          "bang": 50,
+          "quang": 44
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 90,
+        "can_cot": 70,
+        "than_hon": 92,
+        "khi_van": 74,
+        "dao_tam": 94,
+        "mi_luc": 40
+      },
       "archetype": "tan_tu",
       "stage": 2,
-      "main": {"tech": "hundred-arts-sage-canon", "layer": 12},
-      "aux": [{"tech": "stilled-hour-sutra", "layer": 15}, {"tech": "long_tuong_cong", "layer": 12}],
-      "gear": [{"named": "force-chaos-primordial-mirror"}, {"base": "dao_bao", "grade": 4, "element": "none"}, {"base": "ngoc_boi", "grade": 4, "element": "thuy"}],
-      "tree": {"start": "hon_don", "targets": [682, 8213, 8197, 9005, 9006, 8219, 8252, 7117]},
+      "main": {
+        "tech": "hundred-arts-sage-canon",
+        "layer": 12
+      },
+      "aux": [
+        {
+          "tech": "stilled-hour-sutra",
+          "layer": 15
+        },
+        {
+          "tech": "long_tuong_cong",
+          "layer": 12
+        }
+      ],
+      "gear": [
+        {
+          "named": "force-chaos-primordial-mirror"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 4,
+          "element": "none"
+        },
+        {
+          "base": "ngoc_boi",
+          "grade": 4,
+          "element": "thuy"
+        }
+      ],
+      "tree": {
+        "start": "hon_don",
+        "targets": [
+          682,
+          8213,
+          8197,
+          9005,
+          9006,
+          8219,
+          8252,
+          7117
+        ]
+      },
       "skills": {},
       "note": "The oldest man alive: a Primordial Chaos root from before the sects, fire and snow, Yin and Yang, time held still"
     },
     "tu_khong_hac_nien": {
-      "root": {"elements": {"kim": 94}},
-      "thien_phu": {"ngo_tinh": 84, "can_cot": 70, "than_hon": 74, "khi_van": 50, "dao_tam": 88, "mi_luc": 42},
+      "root": {
+        "elements": {
+          "kim": 94
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 84,
+        "can_cot": 70,
+        "than_hon": 74,
+        "khi_van": 50,
+        "dao_tam": 88,
+        "mi_luc": 42
+      },
       "archetype": "kiem_tu",
       "stage": 1,
-      "main": {"tech": "thien_kim", "layer": 12},
-      "aux": [{"tech": "afterimage-sword-canon", "layer": 12}],
-      "gear": [{"named": "blade-sword-intent-jade"}, {"base": "phi_kiem", "grade": 4, "element": "kim"}, {"base": "dao_bao", "grade": 3, "element": "kim"}],
-      "tree": {"start": "kim", "targets": [725, 1441, 4270, 4278, 3957, 4677, 9000, 4678]},
+      "main": {
+        "tech": "thien_kim",
+        "layer": 12
+      },
+      "aux": [
+        {
+          "tech": "afterimage-sword-canon",
+          "layer": 12
+        }
+      ],
+      "gear": [
+        {
+          "named": "blade-sword-intent-jade"
+        },
+        {
+          "base": "phi_kiem",
+          "grade": 4,
+          "element": "kim"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 3,
+          "element": "kim"
+        }
+      ],
+      "tree": {
+        "start": "kim",
+        "targets": [
+          725,
+          1441,
+          4270,
+          4278,
+          3957,
+          4677,
+          9000,
+          4678
+        ]
+      },
       "skills": {},
       "note": "The lone crane: a pure Metal sword sage with nothing but the sword, every point spent on the edge, teaching no one"
     },
     "trieu_huyet_y": {
-      "root": {"elements": {"thuy": 62, "tho": 46, "kim": 44}, "variants": {"am": 68, "huyet": 60}},
-      "thien_phu": {"ngo_tinh": 72, "can_cot": 56, "than_hon": 66, "khi_van": 48, "dao_tam": 36, "mi_luc": 70},
+      "root": {
+        "elements": {
+          "thuy": 62,
+          "tho": 46,
+          "kim": 44
+        },
+        "variants": {
+          "am": 68,
+          "huyet": 60
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 72,
+        "can_cot": 56,
+        "than_hon": 66,
+        "khi_van": 48,
+        "dao_tam": 36,
+        "mi_luc": 70
+      },
       "archetype": "tan_tu",
       "stage": 1,
-      "main": {"tech": "hollow-tide-scripture", "layer": 8},
-      "aux": [{"tech": "debt-ledger-blade", "layer": 6}, {"tech": "undertow-litany", "layer": 6}],
-      "gear": [{"base": "cham", "grade": 3, "element": "thuy"}, {"base": "dao_bao", "grade": 3, "element": "tho"}, {"base": "nhan", "grade": 3, "element": "thuy"}],
-      "tree": {"start": "am", "targets": [859, 7381, 8997, 7635, 7636]},
+      "main": {
+        "tech": "hollow-tide-scripture",
+        "layer": 8
+      },
+      "aux": [
+        {
+          "tech": "debt-ledger-blade",
+          "layer": 6
+        },
+        {
+          "tech": "undertow-litany",
+          "layer": 6
+        }
+      ],
+      "gear": [
+        {
+          "base": "cham",
+          "grade": 3,
+          "element": "thuy"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 3,
+          "element": "tho"
+        },
+        {
+          "base": "nhan",
+          "grade": 3,
+          "element": "thuy"
+        }
+      ],
+      "tree": {
+        "start": "am",
+        "targets": [
+          859,
+          7381,
+          8997,
+          7635,
+          7636
+        ]
+      },
       "skills": {},
       "note": "The last disciple of Mặc Huyết Sinh: hidden, drained and draining, she grows by every cultivator she kills"
     },
     "lac_dan_thanh": {
-      "root": {"elements": {"hoa": 80, "moc": 56}},
-      "thien_phu": {"ngo_tinh": 76, "can_cot": 58, "than_hon": 70, "khi_van": 70, "dao_tam": 58, "mi_luc": 72},
+      "root": {
+        "elements": {
+          "hoa": 80,
+          "moc": 56
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 76,
+        "can_cot": 58,
+        "than_hon": 70,
+        "khi_van": 70,
+        "dao_tam": 58,
+        "mi_luc": 72
+      },
       "archetype": "dan_su",
       "stage": 2,
-      "main": {"tech": "red-sun-scripture", "layer": 8},
+      "main": {
+        "tech": "red-sun-scripture",
+        "layer": 8
+      },
       "aux": [],
-      "gear": [{"base": "ho_lo", "grade": 3, "element": "hoa"}, {"base": "huong_lo", "grade": 3, "element": "hoa"}, {"base": "nhan", "grade": 3, "element": "moc"}],
-      "tree": {"start": "hoa", "targets": [2364, 2325, 2380, 2369, 2283, 2978]},
-      "skills": {"dan_dao": 8},
+      "gear": [
+        {
+          "base": "ho_lo",
+          "grade": 3,
+          "element": "hoa"
+        },
+        {
+          "base": "huong_lo",
+          "grade": 3,
+          "element": "hoa"
+        },
+        {
+          "base": "nhan",
+          "grade": 3,
+          "element": "moc"
+        }
+      ],
+      "tree": {
+        "start": "hoa",
+        "targets": [
+          2364,
+          2325,
+          2380,
+          2369,
+          2283,
+          2978
+        ]
+      },
+      "skills": {
+        "dan_dao": 8
+      },
       "note": "The market alchemist who charges what he likes: pills no one else can make, and even his failures come out as pills"
     },
     "gia_hoi_xuan": {
-      "root": {"elements": {"moc": 78, "thuy": 60}},
-      "thien_phu": {"ngo_tinh": 72, "can_cot": 60, "than_hon": 66, "khi_van": 58, "dao_tam": 74, "mi_luc": 70},
+      "root": {
+        "elements": {
+          "moc": 78,
+          "thuy": 60
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 72,
+        "can_cot": 60,
+        "than_hon": 66,
+        "khi_van": 58,
+        "dao_tam": 74,
+        "mi_luc": 70
+      },
       "archetype": "dan_su",
       "stage": 1,
-      "main": {"tech": "verdant-cycle-scripture", "layer": 8},
+      "main": {
+        "tech": "verdant-cycle-scripture",
+        "layer": 8
+      },
       "aux": [],
-      "gear": [{"named": "wood-sap-heart-pendant"}, {"base": "ho_lo", "grade": 3, "element": "moc"}, {"base": "cham", "grade": 3, "element": "moc"}],
-      "tree": {"start": "moc", "targets": [784, 6093, 6357, 6358, 9002]},
-      "skills": {"dan_dao": 7},
+      "gear": [
+        {
+          "named": "wood-sap-heart-pendant"
+        },
+        {
+          "base": "ho_lo",
+          "grade": 3,
+          "element": "moc"
+        },
+        {
+          "base": "cham",
+          "grade": 3,
+          "element": "moc"
+        }
+      ],
+      "tree": {
+        "start": "moc",
+        "targets": [
+          784,
+          6093,
+          6357,
+          6358,
+          9002
+        ]
+      },
+      "skills": {
+        "dan_dao": 7
+      },
       "note": "The apricot-blossom healer: a second spring for whoever others gave up on, needles, fruit and an ageless pine's regrowth"
     },
     "kim_van_ly": {
-      "root": {"elements": {"kim": 76, "tho": 60}},
-      "thien_phu": {"ngo_tinh": 64, "can_cot": 54, "than_hon": 60, "khi_van": 84, "dao_tam": 50, "mi_luc": 82},
+      "root": {
+        "elements": {
+          "kim": 76,
+          "tho": 60
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 64,
+        "can_cot": 54,
+        "than_hon": 60,
+        "khi_van": 84,
+        "dao_tam": 50,
+        "mi_luc": 82
+      },
       "archetype": "tan_tu",
       "stage": 2,
-      "main": {"tech": "dia_tho", "layer": 8},
-      "aux": [{"tech": "iron-hide-manual", "layer": 5}],
-      "gear": [{"named": "metal-heaven-minted-coin"}, {"base": "nhan", "grade": 3, "element": "kim"}, {"base": "dao_bao", "grade": 3, "element": "tho"}],
-      "tree": {"start": "kim", "targets": [3860, 4092, 4072, 4294, 4296, 4326]},
+      "main": {
+        "tech": "dia_tho",
+        "layer": 8
+      },
+      "aux": [
+        {
+          "tech": "iron-hide-manual",
+          "layer": 5
+        }
+      ],
+      "gear": [
+        {
+          "named": "metal-heaven-minted-coin"
+        },
+        {
+          "base": "nhan",
+          "grade": 3,
+          "element": "kim"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 3,
+          "element": "tho"
+        }
+      ],
+      "tree": {
+        "start": "kim",
+        "targets": [
+          3860,
+          4092,
+          4072,
+          4294,
+          4296,
+          4326
+        ]
+      },
       "skills": {},
       "note": "The richest merchant of the west: coins, caches and buried vaults, a gold root who buys his way and bets badly"
     },
     "doan_thuong_hai": {
-      "root": {"elements": {"thuy": 86, "hoa": 44, "kim": 48}, "variants": {"loi": 56}},
-      "thien_phu": {"ngo_tinh": 80, "can_cot": 66, "than_hon": 90, "khi_van": 86, "dao_tam": 86, "mi_luc": 46},
+      "root": {
+        "elements": {
+          "thuy": 86,
+          "hoa": 44,
+          "kim": 48
+        },
+        "variants": {
+          "loi": 56
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 80,
+        "can_cot": 66,
+        "than_hon": 90,
+        "khi_van": 86,
+        "dao_tam": 86,
+        "mi_luc": 46
+      },
       "archetype": "tan_tu",
       "stage": 1,
-      "main": {"tech": "still-moon-tide-scripture", "layer": 12},
-      "aux": [{"tech": "hundred-echo-palm-scripture", "layer": 9}],
-      "gear": [{"base": "chuong", "grade": 4, "element": "thuy"}, {"base": "dao_bao", "grade": 4, "element": "thuy"}, {"base": "ngoc_boi", "grade": 3, "element": "kim"}],
-      "tree": {"start": "thuy", "targets": [5269, 4940, 4947, 9003, 5508, 5000, 843]},
+      "main": {
+        "tech": "still-moon-tide-scripture",
+        "layer": 12
+      },
+      "aux": [
+        {
+          "tech": "hundred-echo-palm-scripture",
+          "layer": 9
+        }
+      ],
+      "gear": [
+        {
+          "base": "chuong",
+          "grade": 4,
+          "element": "thuy"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 4,
+          "element": "thuy"
+        },
+        {
+          "base": "ngoc_boi",
+          "grade": 3,
+          "element": "kim"
+        }
+      ],
+      "tree": {
+        "start": "thuy",
+        "targets": [
+          5269,
+          4940,
+          4947,
+          9003,
+          5508,
+          5000,
+          843
+        ]
+      },
       "skills": {},
       "note": "The blind survivor of a Hóa Thần tribulation: a still lake that hears every move and answers it, scarred against lightning"
     },
     "ve_van_co": {
-      "root": {"elements": {"tho": 74, "kim": 60}},
-      "thien_phu": {"ngo_tinh": 76, "can_cot": 52, "than_hon": 74, "khi_van": 56, "dao_tam": 62, "mi_luc": 54},
+      "root": {
+        "elements": {
+          "tho": 74,
+          "kim": 60
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 76,
+        "can_cot": 52,
+        "than_hon": 74,
+        "khi_van": 56,
+        "dao_tam": 62,
+        "mi_luc": 54
+      },
       "archetype": "tran_su",
       "stage": 0,
-      "main": {"tech": "dia_tho", "layer": 7},
-      "aux": [{"tech": "mountain-bone-body-art", "layer": 5}],
-      "gear": [{"named": "general-five-phase-flag"}, {"base": "an", "grade": 3, "element": "tho"}, {"base": "thuan", "grade": 3, "element": "kim"}],
-      "tree": {"start": "tho", "targets": [3151, 3145, 3236, 3019, 3591, 3839]},
-      "skills": {"tran_phap": 8},
+      "main": {
+        "tech": "dia_tho",
+        "layer": 7
+      },
+      "aux": [
+        {
+          "tech": "mountain-bone-body-art",
+          "layer": 5
+        }
+      ],
+      "gear": [
+        {
+          "named": "general-five-phase-flag"
+        },
+        {
+          "base": "an",
+          "grade": 3,
+          "element": "tho"
+        },
+        {
+          "base": "thuan",
+          "grade": 3,
+          "element": "kim"
+        }
+      ],
+      "tree": {
+        "start": "tho",
+        "targets": [
+          3151,
+          3145,
+          3236,
+          3019,
+          3591,
+          3839
+        ]
+      },
+      "skills": {
+        "tran_phap": 8
+      },
       "note": "The formation master for hire: his arrays travel with him and stand wherever he is paid to stand them"
     },
     "lam_da_hac": {
-      "root": {"elements": {"moc": 66, "kim": 56}},
-      "thien_phu": {"ngo_tinh": 70, "can_cot": 82, "than_hon": 58, "khi_van": 66, "dao_tam": 64, "mi_luc": 58},
+      "root": {
+        "elements": {
+          "moc": 66,
+          "kim": 56
+        }
+      },
+      "thien_phu": {
+        "ngo_tinh": 70,
+        "can_cot": 82,
+        "than_hon": 58,
+        "khi_van": 66,
+        "dao_tam": 64,
+        "mi_luc": 58
+      },
       "archetype": "tan_tu",
       "stage": 1,
-      "main": {"tech": "nine-temper-scripture", "layer": 4},
-      "aux": [{"tech": "unbroken-flesh-canon", "layer": 4}],
-      "gear": [{"base": "phu", "grade": 2, "element": "kim"}, {"base": "giap", "grade": 1, "element": "moc"}],
-      "tree": {"start": "moc", "targets": [782, 790, 6278, 6133]},
+      "main": {
+        "tech": "nine-temper-scripture",
+        "layer": 4
+      },
+      "aux": [
+        {
+          "tech": "unbroken-flesh-canon",
+          "layer": 4
+        }
+      ],
+      "gear": [
+        {
+          "base": "phu",
+          "grade": 2,
+          "element": "kim"
+        },
+        {
+          "base": "giap",
+          "grade": 1,
+          "element": "moc"
+        }
+      ],
+      "tree": {
+        "start": "moc",
+        "targets": [
+          782,
+          790,
+          6278,
+          6133
+        ]
+      },
       "skills": {},
       "note": "The woodcutter's son with iron bones: an axe, a body that will not break, and no sect to teach him"
+    },
+    "tu_nhat_minh": {
+      "root": {
+        "elements": {
+          "hoa": 100,
+          "tho": 100,
+          "thuy": 100
+        },
+        "variants": {
+          "quang": 100,
+          "am": 100
+        }
+      },
+      "archetype": "phap_tu",
+      "stage": 3,
+      "bt_fate_chance": 0.4,
+      "main": {
+        "tech": "nhat_thuc_huyen_quang_kinh",
+        "layer": 15
+      },
+      "aux": [
+        {
+          "tech": "am_anh_bi_thuat",
+          "layer": 9
+        }
+      ],
+      "gear": [
+        {
+          "named": "nhat_thuc_thien_quang_kiem"
+        },
+        {
+          "named": "nhat_nguyet_thuc_kinh"
+        },
+        {
+          "named": "body-vajra-hide-armour"
+        }
+      ],
+      "skills": {
+        "tran_phap": 9,
+        "phu_luc": 8
+      },
+      "thien_phu": {
+        "ngo_tinh": 94,
+        "can_cot": 88,
+        "than_hon": 92,
+        "khi_van": 86,
+        "dao_tam": 92,
+        "mi_luc": 78
+      },
+      "tree": {
+        "start": "quang",
+        "targets": [
+          819,
+          824,
+          827,
+          8994,
+          9007,
+          3726,
+          9002,
+          9005,
+          9006,
+          9000
+        ]
+      },
+      "note": "Peak Nascent Soul Eclipse Grand Arbiter: blinds foes under an umbral veil then shatters them with blazing corona crits, carrying a 40% per-seed fate to ascend to Deity Transformation.",
+      "canonical_dao": "nhat_thuc",
+      "dao_facet": "Ám Nhật (Darkening Sun) / Nhật Quán (Corona Halo)",
+      "ways_unlocked": [
+        "nhat_thuc"
+      ],
+      "roll_dao_way": false
+    },
+    "quan_hoai_son": {
+      "root": {
+        "elements": {
+          "tho": 90,
+          "kim": 78
+        },
+        "variants": {}
+      },
+      "archetype": "tran_su",
+      "stage": 2,
+      "main": {
+        "tech": "heavenly-pivot-true-canon",
+        "layer": 14
+      },
+      "aux": [
+        {
+          "tech": "deep-vein-scripture",
+          "layer": 14
+        },
+        {
+          "tech": "boundary-stele-array-canon",
+          "layer": 12
+        }
+      ],
+      "gear": [
+        {
+          "named": "earth-unmoving-gate-shield"
+        },
+        {
+          "named": "earth-boulder-ring-mail"
+        },
+        {
+          "named": "earth-mountain-mooring-anchor"
+        }
+      ],
+      "skills": {
+        "tran_phap": 9
+      },
+      "thien_phu": {
+        "ngo_tinh": 84,
+        "can_cot": 86,
+        "than_hon": 82,
+        "khi_van": 64,
+        "dao_tam": 90,
+        "mi_luc": 58
+      },
+      "tree": {
+        "start": "tho",
+        "targets": [
+          3461,
+          4141,
+          723,
+          8999,
+          3838,
+          3839,
+          9009,
+          9010
+        ]
+      },
+      "note": "Tomb-peak Grand Elder: an immovable Earth-vein bastion who anchors the Pivot's mountain arrays.",
+      "canonical_dao": "tho",
+      "dao_facet": "Bất Động Sơn (Unmoving Mountain) / Địa Mạch (Deep Veins)",
+      "ways_unlocked": [
+        "tho"
+      ],
+      "roll_dao_way": false
+    },
+    "to_duong_chi": {
+      "root": {
+        "elements": {
+          "kim": 88,
+          "tho": 76
+        },
+        "variants": {}
+      },
+      "archetype": "kiem_tu",
+      "stage": 2,
+      "main": {
+        "tech": "heavenly-pivot-true-canon",
+        "layer": 13
+      },
+      "aux": [
+        {
+          "tech": "drawn-out-edge-canon",
+          "layer": 12
+        },
+        {
+          "tech": "hundred-blades-canon",
+          "layer": 9
+        }
+      ],
+      "gear": [
+        {
+          "named": "metal-hundred-edge-flying-sword"
+        },
+        {
+          "named": "metal-ironwall-plate"
+        },
+        {
+          "named": "metal-ring-of-returning-edge"
+        }
+      ],
+      "skills": {
+        "tran_phap": 7
+      },
+      "thien_phu": {
+        "ngo_tinh": 88,
+        "can_cot": 72,
+        "than_hon": 86,
+        "khi_van": 68,
+        "dao_tam": 88,
+        "mi_luc": 70
+      },
+      "tree": {
+        "start": "kim",
+        "targets": [
+          723,
+          4141,
+          3461,
+          9000,
+          4677,
+          4678,
+          9012
+        ]
+      },
+      "note": "Grand Elder of the carved columns: razor-pure Metal swordcraft built on patience and unyielding precision.",
+      "canonical_dao": "kiem",
+      "dao_facet": "Kiếm Tâm (Sword Heart) / Chính Trực (Straight Edge)",
+      "ways_unlocked": [
+        "kiem"
+      ],
+      "roll_dao_way": false
+    },
+    "tham_trung_binh": {
+      "root": {
+        "elements": {
+          "tho": 84,
+          "kim": 82
+        },
+        "variants": {}
+      },
+      "archetype": "phap_tu",
+      "stage": 1,
+      "main": {
+        "tech": "heavenly-pivot-true-canon",
+        "layer": 12
+      },
+      "aux": [
+        {
+          "tech": "nine-seal-ledger",
+          "layer": 13
+        },
+        {
+          "tech": "deep-vein-scripture",
+          "layer": 11
+        }
+      ],
+      "gear": [
+        {
+          "named": "soul-song-seal-ledger-seal"
+        },
+        {
+          "named": "general-long-road-robe"
+        },
+        {
+          "named": "soul-song-seal-echoing-ring"
+        }
+      ],
+      "skills": {
+        "phu_luc": 7
+      },
+      "thien_phu": {
+        "ngo_tinh": 84,
+        "can_cot": 70,
+        "than_hon": 84,
+        "khi_van": 62,
+        "dao_tam": 86,
+        "mi_luc": 66
+      },
+      "tree": {
+        "start": "tho",
+        "targets": [
+          3461,
+          4141,
+          723,
+          8999,
+          3839,
+          3726
+        ]
+      },
+      "note": "Senior Bridge Court judge: weighs every strike and counter-seals aggression with Nine Seal Ledger.",
+      "canonical_dao": "can_bang",
+      "dao_facet": "Thiên Bình (Heavenly Scales) / Quân Hành (Equilibrium)",
+      "ways_unlocked": [
+        "can_bang"
+      ],
+      "roll_dao_way": false
+    },
+    "khuat_dinh_cuong": {
+      "root": {
+        "elements": {
+          "tho": 86,
+          "kim": 74
+        },
+        "variants": {}
+      },
+      "archetype": "tran_su",
+      "stage": 2,
+      "main": {
+        "tech": "heavenly-pivot-true-canon",
+        "layer": 13
+      },
+      "aux": [
+        {
+          "tech": "boundary-stele-array-canon",
+          "layer": 12
+        },
+        {
+          "tech": "star-lake-mirror",
+          "layer": 12
+        }
+      ],
+      "gear": [
+        {
+          "named": "general-five-phase-flag"
+        },
+        {
+          "named": "metal-tortoise-scale-armour"
+        },
+        {
+          "named": "metal-earthbind-anchor"
+        }
+      ],
+      "skills": {
+        "tran_phap": 8
+      },
+      "thien_phu": {
+        "ngo_tinh": 86,
+        "can_cot": 74,
+        "than_hon": 82,
+        "khi_van": 60,
+        "dao_tam": 84,
+        "mi_luc": 54
+      },
+      "tree": {
+        "start": "tho",
+        "targets": [
+          3461,
+          4141,
+          723,
+          8999,
+          3839,
+          3214,
+          3236
+        ]
+      },
+      "note": "Chief boundary-stele master: locks down battlefields with overlapping Earth-Metal array plates.",
+      "canonical_dao": "tran_array",
+      "dao_facet": "Biên Trận (Boundary Arrays) / Định Giới (Fixed Borders)",
+      "ways_unlocked": [
+        "tran_array"
+      ],
+      "roll_dao_way": false
+    },
+    "bien_chan_loi": {
+      "root": {
+        "elements": {
+          "kim": 84,
+          "hoa": 78,
+          "tho": 46
+        },
+        "variants": {
+          "loi": 81
+        }
+      },
+      "archetype": "phap_tu",
+      "stage": 1,
+      "main": {
+        "tech": "heavenly-pivot-true-canon",
+        "layer": 12
+      },
+      "aux": [
+        {
+          "tech": "lightning-rod-sword",
+          "layer": 9
+        },
+        {
+          "tech": "nine-seal-ledger",
+          "layer": 12
+        }
+      ],
+      "gear": [
+        {
+          "named": "thunder-tribulation-rod"
+        },
+        {
+          "named": "thunder-stormcloud-armour"
+        },
+        {
+          "named": "thunder-peal-heart-pendant"
+        }
+      ],
+      "skills": {
+        "phu_luc": 6
+      },
+      "thien_phu": {
+        "ngo_tinh": 78,
+        "can_cot": 82,
+        "than_hon": 78,
+        "khi_van": 66,
+        "dao_tam": 80,
+        "mi_luc": 60
+      },
+      "tree": {
+        "start": "loi",
+        "targets": [
+          846,
+          844,
+          843,
+          8996,
+          7949,
+          7929,
+          8105
+        ]
+      },
+      "note": "Compact thunder-enforcer: anchors Pivot Metal seals with sudden Nine-Heavens lightning strikes.",
+      "canonical_dao": "loi",
+      "dao_facet": "Thiên Phạt (Heavenly Punishment) / Lôi Uy (Thunder Authority)",
+      "ways_unlocked": [
+        "loi"
+      ],
+      "roll_dao_way": false
+    },
+    "duong_minh_chinh": {
+      "root": {
+        "elements": {
+          "kim": 84,
+          "tho": 64,
+          "hoa": 82
+        },
+        "variants": {
+          "quang": 66
+        }
+      },
+      "archetype": "kiem_tu",
+      "stage": 1,
+      "main": {
+        "tech": "heavenly-pivot-true-canon",
+        "layer": 12
+      },
+      "aux": [
+        {
+          "tech": "afterimage-sword-canon",
+          "layer": 12
+        },
+        {
+          "tech": "boundary-stele-array-canon",
+          "layer": 10
+        }
+      ],
+      "gear": [
+        {
+          "named": "blade-sword-nest-flag"
+        },
+        {
+          "named": "blade-tortoise-edge-armour"
+        },
+        {
+          "base": "kinh",
+          "grade": 4,
+          "element": "kim"
+        }
+      ],
+      "skills": {
+        "tran_phap": 6
+      },
+      "thien_phu": {
+        "ngo_tinh": 80,
+        "can_cot": 76,
+        "than_hon": 82,
+        "khi_van": 68,
+        "dao_tam": 84,
+        "mi_luc": 72
+      },
+      "tree": {
+        "start": "quang",
+        "targets": [
+          817,
+          819,
+          827,
+          8994,
+          8995,
+          9000
+        ]
+      },
+      "note": "Northern Star-Marrow vein commander: blends Pivot Metal sword-arrays with clear Light-root sight.",
+      "canonical_dao": "quang",
+      "dao_facet": "Quang Minh (Radiance) / Chiếu Giám (Clear Scrutiny)",
+      "ways_unlocked": [
+        "quang"
+      ],
+      "roll_dao_way": false
+    },
+    "nguy_thiet_luat": {
+      "root": {
+        "elements": {
+          "kim": 86,
+          "tho": 72
+        },
+        "variants": {}
+      },
+      "archetype": "the_tu",
+      "stage": 1,
+      "main": {
+        "tech": "heavenly-pivot-true-canon",
+        "layer": 11
+      },
+      "aux": [
+        {
+          "tech": "long_tuong_cong",
+          "layer": 12
+        },
+        {
+          "tech": "army-breaker-spear",
+          "layer": 11
+        }
+      ],
+      "gear": [
+        {
+          "named": "body-flesh-seal"
+        },
+        {
+          "named": "body-iron-gate-armour"
+        },
+        {
+          "named": "metal-armoury-banner"
+        }
+      ],
+      "skills": {
+        "luyen_khi": 6
+      },
+      "thien_phu": {
+        "ngo_tinh": 76,
+        "can_cot": 86,
+        "than_hon": 78,
+        "khi_van": 58,
+        "dao_tam": 86,
+        "mi_luc": 50
+      },
+      "tree": {
+        "start": "kim",
+        "targets": [
+          723,
+          4141,
+          3461,
+          4787,
+          3838,
+          9000
+        ]
+      },
+      "note": "Iron-bodied discipline warden: absorbs punishment with Dragon-Elephant Body and ends brawls with Army-Breaker strikes.",
+      "canonical_dao": "ky_luat",
+      "dao_facet": "Thiết Luật (Iron Discipline) / Bất Di (Unbending)",
+      "ways_unlocked": [
+        "ky_luat"
+      ],
+      "roll_dao_way": false
+    },
+    "chu_tinh_khu": {
+      "root": {
+        "elements": {
+          "kim": 80,
+          "tho": 76
+        },
+        "variants": {}
+      },
+      "archetype": "tran_su",
+      "stage": 0,
+      "main": {
+        "tech": "heavenly-pivot-true-canon",
+        "layer": 10
+      },
+      "aux": [
+        {
+          "tech": "star-lake-mirror",
+          "layer": 12
+        },
+        {
+          "tech": "nine-seal-ledger",
+          "layer": 11
+        }
+      ],
+      "gear": [
+        {
+          "named": "general-mirror-of-second-seat"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 4,
+          "element": "kim"
+        },
+        {
+          "named": "earth-stone-debt-necklace"
+        }
+      ],
+      "skills": {
+        "tran_phap": 8,
+        "phu_luc": 6
+      },
+      "thien_phu": {
+        "ngo_tinh": 84,
+        "can_cot": 68,
+        "than_hon": 86,
+        "khi_van": 70,
+        "dao_tam": 82,
+        "mi_luc": 68
+      },
+      "tree": {
+        "start": "tho",
+        "targets": [
+          3461,
+          4141,
+          723,
+          8999,
+          3839,
+          3726
+        ]
+      },
+      "note": "Star-chart seal-keeper: pairs Star-Fallen Lake reflections with Nine Seal Ledger wards.",
+      "canonical_dao": "tinh_tu",
+      "dao_facet": "Bắc Đẩu (Northern Dipper) / Tinh Vận (Star Courses)",
+      "ways_unlocked": [
+        "tinh_tu"
+      ],
+      "roll_dao_way": false
+    },
+    "la_trung_tin": {
+      "root": {
+        "elements": {
+          "kim": 82,
+          "tho": 74
+        },
+        "variants": {}
+      },
+      "archetype": "tran_su",
+      "stage": 0,
+      "main": {
+        "tech": "heavenly-pivot-true-canon",
+        "layer": 10
+      },
+      "aux": [
+        {
+          "tech": "deep-vein-scripture",
+          "layer": 10
+        },
+        {
+          "tech": "hundred-blades-canon",
+          "layer": 9
+        }
+      ],
+      "gear": [
+        {
+          "base": "an",
+          "grade": 4,
+          "element": "kim"
+        },
+        {
+          "base": "giap",
+          "grade": 4,
+          "element": "tho"
+        },
+        {
+          "base": "ngoc_boi",
+          "grade": 4,
+          "element": "kim"
+        }
+      ],
+      "skills": {
+        "luyen_khi": 7,
+        "tran_phap": 6
+      },
+      "thien_phu": {
+        "ngo_tinh": 80,
+        "can_cot": 72,
+        "than_hon": 80,
+        "khi_van": 74,
+        "dao_tam": 82,
+        "mi_luc": 68
+      },
+      "tree": {
+        "start": "kim",
+        "targets": [
+          723,
+          4141,
+          3461,
+          9000,
+          9012,
+          8999
+        ]
+      },
+      "note": "Treasury and open-scales elder: guards Thiên Quyền Thị's markets with refined grade-4 Metal-Earth gear.",
+      "canonical_dao": "kim",
+      "dao_facet": "Thí Kim (Assay) / Bách Luyện (Hundred Temperings)",
+      "ways_unlocked": [
+        "kim"
+      ],
+      "roll_dao_way": false
+    },
+    "tan_dinh_hanh": {
+      "root": {
+        "elements": {
+          "kim": 74,
+          "tho": 52
+        },
+        "variants": {}
+      },
+      "archetype": "phap_tu",
+      "stage": 2,
+      "main": {
+        "tech": "heavenly-pivot-true-canon",
+        "layer": 8
+      },
+      "aux": [
+        {
+          "tech": "hundred-blades-canon",
+          "layer": 7
+        }
+      ],
+      "gear": [
+        {
+          "base": "an",
+          "grade": 3,
+          "element": "kim"
+        },
+        {
+          "base": "giap",
+          "grade": 3,
+          "element": "tho"
+        },
+        {
+          "base": "ngoc_boi",
+          "grade": 3,
+          "element": "kim"
+        }
+      ],
+      "skills": {
+        "luyen_khi": 5
+      },
+      "thien_phu": {
+        "ngo_tinh": 70,
+        "can_cot": 60,
+        "than_hon": 68,
+        "khi_van": 58,
+        "dao_tam": 72,
+        "mi_luc": 56
+      },
+      "tree": {
+        "start": "kim",
+        "targets": [
+          723,
+          4141,
+          3461,
+          725,
+          9000
+        ]
+      },
+      "note": "Song Kiều ore-scale auditor: exact Metal seals and sturdy Earth defenses.",
+      "canonical_dao": "kim",
+      "dao_facet": "Chuẩn Xác (Precision) / Bách Luyện (Hundred Temperings)",
+      "ways_unlocked": [
+        "kim"
+      ],
+      "roll_dao_way": false
+    },
+    "kieu_truc_tam": {
+      "root": {
+        "elements": {
+          "kim": 66,
+          "tho": 64
+        },
+        "variants": {}
+      },
+      "archetype": "phap_tu",
+      "stage": 1,
+      "main": {
+        "tech": "heavenly-pivot-true-canon",
+        "layer": 7
+      },
+      "aux": [
+        {
+          "tech": "nine-seal-ledger",
+          "layer": 7
+        }
+      ],
+      "gear": [
+        {
+          "base": "an",
+          "grade": 3,
+          "element": "tho"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 3,
+          "element": "kim"
+        },
+        {
+          "base": "ngoc_boi",
+          "grade": 2,
+          "element": "tho"
+        }
+      ],
+      "skills": {
+        "phu_luc": 5
+      },
+      "thien_phu": {
+        "ngo_tinh": 72,
+        "can_cot": 58,
+        "than_hon": 70,
+        "khi_van": 54,
+        "dao_tam": 76,
+        "mi_luc": 62
+      },
+      "tree": {
+        "start": "tho",
+        "targets": [
+          3461,
+          4141,
+          723,
+          713,
+          8999
+        ]
+      },
+      "note": "Circuit judge of the plateau: steady Earth wards and Nine Seal Ledger bindings.",
+      "canonical_dao": "chinh",
+      "dao_facet": "Quang Minh (Aboveboard) / Chính Đạo (Orthodoxy)",
+      "ways_unlocked": [
+        "chinh"
+      ],
+      "roll_dao_way": false
+    },
+    "nghiem_thach_tru": {
+      "root": {
+        "elements": {
+          "tho": 72,
+          "kim": 58
+        },
+        "variants": {}
+      },
+      "archetype": "tran_su",
+      "stage": 2,
+      "main": {
+        "tech": "heavenly-pivot-true-canon",
+        "layer": 8
+      },
+      "aux": [
+        {
+          "tech": "boundary-stele-array-canon",
+          "layer": 9
+        }
+      ],
+      "gear": [
+        {
+          "base": "ky",
+          "grade": 3,
+          "element": "tho"
+        },
+        {
+          "base": "giap",
+          "grade": 3,
+          "element": "tho"
+        },
+        {
+          "base": "an",
+          "grade": 2,
+          "element": "kim"
+        }
+      ],
+      "skills": {
+        "tran_phap": 6
+      },
+      "thien_phu": {
+        "ngo_tinh": 68,
+        "can_cot": 72,
+        "than_hon": 66,
+        "khi_van": 48,
+        "dao_tam": 74,
+        "mi_luc": 42
+      },
+      "tree": {
+        "start": "tho",
+        "targets": [
+          3461,
+          4141,
+          723,
+          707,
+          8999
+        ]
+      },
+      "note": "Eastern stele warden: anchors boundary formations with Boundary Stele Array Canon.",
+      "canonical_dao": "tran_array",
+      "dao_facet": "Thạch Trận (Stone Arrays) / Phong Thủy (Geomancy)",
+      "ways_unlocked": [
+        "tran_array"
+      ],
+      "roll_dao_way": false
+    },
+    "van_tu_khe": {
+      "root": {
+        "elements": {
+          "kim": 64,
+          "tho": 54,
+          "thuy": 42
+        },
+        "variants": {}
+      },
+      "archetype": "phap_tu",
+      "stage": 1,
+      "main": {
+        "tech": "heavenly-pivot-true-canon",
+        "layer": 7
+      },
+      "aux": [
+        {
+          "tech": "nine-seal-ledger",
+          "layer": 7
+        }
+      ],
+      "gear": [
+        {
+          "base": "ngoc_boi",
+          "grade": 3,
+          "element": "kim"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 3,
+          "element": "kim"
+        },
+        {
+          "base": "phien",
+          "grade": 2,
+          "element": "tho"
+        }
+      ],
+      "skills": {
+        "phu_luc": 5
+      },
+      "thien_phu": {
+        "ngo_tinh": 78,
+        "can_cot": 50,
+        "than_hon": 72,
+        "khi_van": 56,
+        "dao_tam": 70,
+        "mi_luc": 68
+      },
+      "tree": {
+        "start": "kim",
+        "targets": [
+          723,
+          4141,
+          3461,
+          1439,
+          9000
+        ]
+      },
+      "note": "Treaty clerk of Khai Dương Hall: seals opponents' openings with precise contract talismans.",
+      "canonical_dao": "khe_pact",
+      "dao_facet": "Thiết Khế (Iron Pact) / Điều Ước (Binding Clauses)",
+      "ways_unlocked": [
+        "khe_pact"
+      ],
+      "roll_dao_way": false
+    },
+    "luc_tien_phong": {
+      "root": {
+        "elements": {
+          "kim": 78,
+          "tho": 50
+        },
+        "variants": {}
+      },
+      "archetype": "kiem_tu",
+      "stage": 2,
+      "main": {
+        "tech": "heavenly-pivot-true-canon",
+        "layer": 8
+      },
+      "aux": [
+        {
+          "tech": "army-breaker-spear",
+          "layer": 9
+        },
+        {
+          "tech": "mountain-bone-body-art",
+          "layer": 6
+        }
+      ],
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 3,
+          "element": "kim"
+        },
+        {
+          "base": "giap",
+          "grade": 3,
+          "element": "kim"
+        },
+        {
+          "base": "ky",
+          "grade": 2,
+          "element": "kim"
+        }
+      ],
+      "skills": {},
+      "thien_phu": {
+        "ngo_tinh": 64,
+        "can_cot": 78,
+        "than_hon": 64,
+        "khi_van": 54,
+        "dao_tam": 74,
+        "mi_luc": 50
+      },
+      "tree": {
+        "start": "kim",
+        "targets": [
+          723,
+          4141,
+          3461,
+          727,
+          9000
+        ]
+      },
+      "note": "Dao Quang vanguard spearman: hard-hitting Metal spearwork backed by Mountain Bone body conditioning.",
+      "canonical_dao": "thuong",
+      "dao_facet": "Tiên Phong (Vanguard) / Phá Quân (Army-Breaker)",
+      "ways_unlocked": [
+        "thuong"
+      ],
+      "roll_dao_way": false
+    },
+    "trinh_quang_chieu": {
+      "root": {
+        "elements": {
+          "kim": 68,
+          "tho": 46,
+          "hoa": 58
+        },
+        "variants": {
+          "quang": 46
+        }
+      },
+      "archetype": "tran_su",
+      "stage": 1,
+      "main": {
+        "tech": "heavenly-pivot-true-canon",
+        "layer": 7
+      },
+      "aux": [
+        {
+          "tech": "boundary-stele-array-canon",
+          "layer": 7
+        }
+      ],
+      "gear": [
+        {
+          "base": "kinh",
+          "grade": 3,
+          "element": "kim"
+        },
+        {
+          "base": "giap",
+          "grade": 3,
+          "element": "kim"
+        },
+        {
+          "base": "ngoc_boi",
+          "grade": 2,
+          "element": "tho"
+        }
+      ],
+      "skills": {
+        "tran_phap": 5
+      },
+      "thien_phu": {
+        "ngo_tinh": 68,
+        "can_cot": 66,
+        "than_hon": 72,
+        "khi_van": 56,
+        "dao_tam": 68,
+        "mi_luc": 54
+      },
+      "tree": {
+        "start": "quang",
+        "targets": [
+          817,
+          819,
+          827,
+          8994
+        ]
+      },
+      "note": "High-ridge Light-Metal watch officer: spots ambushes across snowfields and locks flanks with beacon mirrors.",
+      "canonical_dao": "quang",
+      "dao_facet": "Minh Chiếu (Clear Watch) / Quang Minh (Radiance)",
+      "ways_unlocked": [
+        "quang"
+      ],
+      "roll_dao_way": false
+    },
+    "han_hai_binh": {
+      "root": {
+        "elements": {
+          "kim": 62,
+          "thuy": 66,
+          "tho": 44
+        },
+        "variants": {}
+      },
+      "archetype": "phap_tu",
+      "stage": 1,
+      "main": {
+        "tech": "heavenly-pivot-true-canon",
+        "layer": 7
+      },
+      "aux": [
+        {
+          "tech": "hundred-blades-canon",
+          "layer": 6
+        }
+      ],
+      "gear": [
+        {
+          "base": "thuan",
+          "grade": 3,
+          "element": "kim"
+        },
+        {
+          "base": "giap",
+          "grade": 3,
+          "element": "thuy"
+        },
+        {
+          "base": "an",
+          "grade": 2,
+          "element": "kim"
+        }
+      ],
+      "skills": {
+        "tran_phap": 4
+      },
+      "thien_phu": {
+        "ngo_tinh": 66,
+        "can_cot": 70,
+        "than_hon": 64,
+        "khi_van": 56,
+        "dao_tam": 70,
+        "mi_luc": 58
+      },
+      "tree": {
+        "start": "thuy",
+        "targets": [
+          5508,
+          723,
+          4141,
+          3461
+        ]
+      },
+      "note": "Harbour patrol commander: steady Metal-Water wards protecting merchant hulls and customs piers.",
+      "canonical_dao": "bao_ho",
+      "dao_facet": "Hộ Hải (Sea Shield) / Thánh Vực (Sanctuary)",
+      "ways_unlocked": [
+        "bao_ho"
+      ],
+      "roll_dao_way": false
+    },
+    "mac_phong_an": {
+      "root": {
+        "elements": {
+          "kim": 64,
+          "tho": 58
+        },
+        "variants": {}
+      },
+      "archetype": "phap_tu",
+      "stage": 0,
+      "main": {
+        "tech": "heavenly-pivot-true-canon",
+        "layer": 6
+      },
+      "aux": [
+        {
+          "tech": "nine-seal-ledger",
+          "layer": 6
+        }
+      ],
+      "gear": [
+        {
+          "base": "an",
+          "grade": 3,
+          "element": "kim"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 2,
+          "element": "tho"
+        },
+        {
+          "base": "ngoc_boi",
+          "grade": 2,
+          "element": "kim"
+        }
+      ],
+      "skills": {
+        "phu_luc": 6
+      },
+      "thien_phu": {
+        "ngo_tinh": 70,
+        "can_cot": 54,
+        "than_hon": 72,
+        "khi_van": 48,
+        "dao_tam": 70,
+        "mi_luc": 46
+      },
+      "tree": {
+        "start": "kim",
+        "targets": [
+          723,
+          4141,
+          3461,
+          1439
+        ]
+      },
+      "note": "Archive vault seal-keeper: binds intruders with Nine Seal Ledger talismans.",
+      "canonical_dao": "an",
+      "dao_facet": "Niêm Ấn (Vault Seals) / Hộ Ấn (Seal Wards)",
+      "ways_unlocked": [
+        "an"
+      ],
+      "roll_dao_way": false
+    },
+    "tieu_khac_can": {
+      "root": {
+        "elements": {
+          "kim": 56,
+          "tho": 44
+        },
+        "variants": {}
+      },
+      "archetype": "phap_tu",
+      "stage": 2,
+      "main": {
+        "tech": "dipper-handle-canon",
+        "layer": 7
+      },
+      "aux": [],
+      "gear": [
+        {
+          "base": "an",
+          "grade": 2,
+          "element": "kim"
+        },
+        {
+          "base": "ngoc_boi",
+          "grade": 2,
+          "element": "tho"
+        }
+      ],
+      "skills": {
+        "luyen_khi": 3
+      },
+      "tree": {
+        "start": "kim"
+      }
+    },
+    "du_tinh_van": {
+      "root": {
+        "elements": {
+          "tho": 58,
+          "kim": 50
+        },
+        "variants": {}
+      },
+      "archetype": "tran_su",
+      "stage": 1,
+      "main": {
+        "tech": "dipper-handle-canon",
+        "layer": 6
+      },
+      "aux": [],
+      "gear": [
+        {
+          "base": "ky",
+          "grade": 2,
+          "element": "tho"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 2,
+          "element": "kim"
+        }
+      ],
+      "skills": {
+        "tran_phap": 4
+      },
+      "tree": {
+        "start": "tho"
+      }
+    },
+    "cao_thiet_nhai": {
+      "root": {
+        "elements": {
+          "kim": 64,
+          "tho": 42
+        },
+        "variants": {}
+      },
+      "archetype": "the_tu",
+      "stage": 2,
+      "main": {
+        "tech": "dipper-handle-canon",
+        "layer": 7
+      },
+      "aux": [
+        {
+          "tech": "mountain-bone-body-art",
+          "layer": 5
+        }
+      ],
+      "gear": [
+        {
+          "base": "giap",
+          "grade": 2,
+          "element": "kim"
+        },
+        {
+          "base": "phi_kiem",
+          "grade": 2,
+          "element": "kim"
+        }
+      ],
+      "skills": {},
+      "tree": {
+        "start": "kim"
+      }
+    },
+    "ta_minh_canh": {
+      "root": {
+        "elements": {
+          "kim": 54,
+          "tho": 48
+        },
+        "variants": {}
+      },
+      "archetype": "kiem_tu",
+      "stage": 1,
+      "main": {
+        "tech": "dipper-handle-canon",
+        "layer": 5
+      },
+      "aux": [],
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 2,
+          "element": "kim"
+        },
+        {
+          "base": "giap",
+          "grade": 2,
+          "element": "tho"
+        }
+      ],
+      "skills": {},
+      "tree": {
+        "start": "kim"
+      }
+    },
+    "phong_thu_luy": {
+      "root": {
+        "elements": {
+          "tho": 58,
+          "kim": 48
+        },
+        "variants": {}
+      },
+      "archetype": "tran_su",
+      "stage": 1,
+      "main": {
+        "tech": "dipper-handle-canon",
+        "layer": 6
+      },
+      "aux": [],
+      "gear": [
+        {
+          "base": "dang",
+          "grade": 2,
+          "element": "tho"
+        },
+        {
+          "base": "giap",
+          "grade": 2,
+          "element": "tho"
+        }
+      ],
+      "skills": {
+        "tran_phap": 3
+      },
+      "tree": {
+        "start": "tho"
+      }
+    },
+    "ton_tinh_hai": {
+      "root": {
+        "elements": {
+          "kim": 50,
+          "thuy": 56
+        },
+        "variants": {}
+      },
+      "archetype": "phap_tu",
+      "stage": 0,
+      "main": {
+        "tech": "dipper-handle-canon",
+        "layer": 4
+      },
+      "aux": [],
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 2,
+          "element": "kim"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 2,
+          "element": "thuy"
+        }
+      ],
+      "skills": {},
+      "tree": {
+        "start": "thuy"
+      }
+    },
+    "ly_ngan_khu": {
+      "root": {
+        "elements": {
+          "kim": 62,
+          "tho": 44
+        },
+        "variants": {}
+      },
+      "archetype": "phap_tu",
+      "stage": 2,
+      "main": {
+        "tech": "dipper-handle-canon",
+        "layer": 7
+      },
+      "aux": [],
+      "gear": [
+        {
+          "base": "an",
+          "grade": 2,
+          "element": "kim"
+        },
+        {
+          "base": "giap",
+          "grade": 2,
+          "element": "kim"
+        }
+      ],
+      "skills": {
+        "luyen_khi": 4
+      },
+      "tree": {
+        "start": "kim"
+      }
+    },
+    "dinh_van_tru": {
+      "root": {
+        "elements": {
+          "tho": 54,
+          "kim": 48
+        },
+        "variants": {}
+      },
+      "archetype": "tran_su",
+      "stage": 0,
+      "main": {
+        "tech": "dipper-handle-canon",
+        "layer": 4
+      },
+      "aux": [],
+      "gear": [
+        {
+          "base": "ky",
+          "grade": 2,
+          "element": "tho"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 1,
+          "element": "tho"
+        }
+      ],
+      "skills": {
+        "tran_phap": 2
+      },
+      "tree": {
+        "start": "tho"
+      }
+    },
+    "vuong_tri_tu": {
+      "root": {
+        "elements": {
+          "kim": 52,
+          "tho": 44,
+          "moc": 32
+        },
+        "variants": {}
+      },
+      "archetype": "phap_tu",
+      "stage": 1,
+      "main": {
+        "tech": "dipper-handle-canon",
+        "layer": 5
+      },
+      "aux": [],
+      "gear": [
+        {
+          "base": "ngoc_boi",
+          "grade": 2,
+          "element": "kim"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 2,
+          "element": "kim"
+        }
+      ],
+      "skills": {
+        "phu_luc": 2
+      },
+      "tree": {
+        "start": "kim"
+      }
+    },
+    "khong_tuyet_nghi": {
+      "root": {
+        "elements": {
+          "kim": 56,
+          "tho": 42,
+          "hoa": 34
+        },
+        "variants": {}
+      },
+      "archetype": "kiem_tu",
+      "stage": 1,
+      "main": {
+        "tech": "dipper-handle-canon",
+        "layer": 5
+      },
+      "aux": [],
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 2,
+          "element": "kim"
+        },
+        {
+          "base": "giap",
+          "grade": 2,
+          "element": "kim"
+        }
+      ],
+      "skills": {},
+      "tree": {
+        "start": "kim"
+      }
+    },
+    "do_thach_tieu": {
+      "root": {
+        "elements": {
+          "tho": 54,
+          "kim": 38
+        },
+        "variants": {}
+      },
+      "archetype": "the_tu",
+      "stage": 2,
+      "main": {
+        "tech": "weighing-stone-primer",
+        "layer": 5
+      },
+      "aux": [],
+      "gear": [
+        {
+          "base": "giap",
+          "grade": 1,
+          "element": "tho"
+        }
+      ],
+      "skills": {},
+      "tree": {
+        "start": "tho"
+      }
+    },
+    "ho_thanh_mach": {
+      "root": {
+        "elements": {
+          "tho": 52,
+          "kim": 32
+        },
+        "variants": {}
+      },
+      "archetype": "linh_thuc_su",
+      "stage": 1,
+      "main": {
+        "tech": "weighing-stone-primer",
+        "layer": 3
+      },
+      "aux": [],
+      "gear": [
+        {
+          "base": "ngoc_boi",
+          "grade": 1,
+          "element": "tho"
+        }
+      ],
+      "skills": {
+        "linh_thuc": 1
+      },
+      "tree": {
+        "start": "tho"
+      }
+    },
+    "luong_thiet_sinh": {
+      "root": {
+        "elements": {
+          "kim": 62,
+          "tho": 34
+        },
+        "variants": {}
+      },
+      "archetype": "kiem_tu",
+      "stage": 2,
+      "main": {
+        "tech": "dipper-handle-canon",
+        "layer": 3
+      },
+      "aux": [],
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 1,
+          "element": "kim"
+        }
+      ],
+      "skills": {},
+      "tree": {
+        "start": "kim"
+      }
+    },
+    "trinh_to_hoa": {
+      "root": {
+        "elements": {
+          "tho": 48,
+          "kim": 34
+        },
+        "variants": {}
+      },
+      "archetype": "tran_su",
+      "stage": 1,
+      "main": {
+        "tech": "weighing-stone-primer",
+        "layer": 3
+      },
+      "aux": [],
+      "gear": [
+        {
+          "base": "an",
+          "grade": 1,
+          "element": "tho"
+        }
+      ],
+      "skills": {},
+      "tree": {
+        "start": "tho"
+      }
+    },
+    "chau_kim_tuyen": {
+      "root": {
+        "elements": {
+          "kim": 44,
+          "tho": 38
+        },
+        "variants": {}
+      },
+      "archetype": "phap_tu",
+      "stage": 0,
+      "main": {
+        "tech": "weighing-stone-primer",
+        "layer": 2
+      },
+      "aux": [],
+      "gear": [
+        {
+          "base": "ngoc_boi",
+          "grade": 1,
+          "element": "kim"
+        }
+      ],
+      "skills": {},
+      "tree": {
+        "start": "kim"
+      }
+    },
+    "to_han_tuyet": {
+      "root": {
+        "elements": {
+          "kim": 56,
+          "tho": 40
+        },
+        "variants": {}
+      },
+      "archetype": "tran_su",
+      "stage": 1,
+      "main": {
+        "tech": "dipper-handle-canon",
+        "layer": 2
+      },
+      "aux": [],
+      "gear": [
+        {
+          "base": "ky",
+          "grade": 1,
+          "element": "kim"
+        }
+      ],
+      "skills": {
+        "tran_phap": 1
+      },
+      "tree": {
+        "start": "kim"
+      }
+    },
+    "bui_thach_kieu": {
+      "root": {
+        "elements": {
+          "tho": 44,
+          "kim": 34
+        },
+        "variants": {}
+      },
+      "archetype": "phap_tu",
+      "stage": 0,
+      "main": {
+        "tech": "weighing-stone-primer",
+        "layer": 2
+      },
+      "aux": [],
+      "gear": [
+        {
+          "base": "an",
+          "grade": 1,
+          "element": "tho"
+        }
+      ],
+      "skills": {},
+      "tree": {
+        "start": "tho"
+      }
+    },
+    "giang_hai_nhi": {
+      "root": {
+        "elements": {
+          "thuy": 50,
+          "kim": 34
+        },
+        "variants": {}
+      },
+      "archetype": "phap_tu",
+      "stage": 1,
+      "main": {
+        "tech": "weighing-stone-primer",
+        "layer": 3
+      },
+      "aux": [],
+      "gear": [
+        {
+          "base": "dao_bao",
+          "grade": 1,
+          "element": "thuy"
+        }
+      ],
+      "skills": {},
+      "tree": {
+        "start": "thuy"
+      }
     }
   }
 }

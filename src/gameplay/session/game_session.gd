@@ -7997,6 +7997,22 @@ func cancel_ratings() -> void:
 func shutdown() -> void:
 	multi_end()
 	_finish_ratings(false)
+	_read_cache.clear()
+	_notices.clear()
+	_events.clear()
+	last_rating_batch = {}
+	last_tribulation = {}
+	tribulation_prep = {}
+	if resolver != null:
+		resolver.last_fight = null
+		resolver.last_fight_names = []
+		resolver.last_fight_request = {}
+		resolver.last_diagram_lines = []
+		resolver.rating_clock = Callable()
+		resolver.kill_npc_fn = Callable()
+	if ratings != null:
+		ratings._compiled.clear()
+		ratings._plan_sigs.clear()
 	if db != null:
 		evict_db_caches(db.get_instance_id())
 
