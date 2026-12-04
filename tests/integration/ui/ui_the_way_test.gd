@@ -4,14 +4,14 @@ extends DaoTestSuite
 ## - `DaoDoScreen` 3rd `D1` Tab (`TAB_THE_WAY`), unified `D1 Points` counter (`unspent · Đạo Đồ · Side · Way`)
 ##   & `TooltipLayer` tooltip, and **Keep / Discard / Cancel** guard across all 3 tabs;
 ## - `WayGraphView`: glimpsed-only Way switcher (`Glimpsed`/`Keystoned`/`Mastered`), empty-state Advisor
-##   unused-glimpse heads-up, 158-node `Kiếm Đạo` planar graph, `TextNorm.fold()` search, `2 pts/node`
+##   unused-glimpse heads-up, 151-node `Kiếm Đạo` planar graph, `TextNorm.fold()` search, `2 pts/node`
 ##   shortest-route planning, unaffordable shortfall markings, rival-capstone & shared-minor lock reasons,
 ##   curved-stat marginal gains, `Confirm in place` `way_apply`, `D3` Node card (`LIVE_POLITE`, `>= 4.5:1`),
 ##   and `TooltipLayer` capstone breakdowns;
 ## - `WayGlimpseModal`: 3-Way offer cards, `TooltipLayer` tips, `Confirm in place` Choose & Decline,
 ##   `EscRouter` `cancel_inline()`, keyboard flow, dual-resolution fit (`1280x720` & `1920x1080`),
 ##   and real `GameSession.way_pick_glimpse()` integration;
-## - Performance budgets (`<= 200 ms` tab open/switch, `<= 16.7 ms` 158-node redraw, redraw-only-on-change).
+## - Performance budgets (`<= 200 ms` tab open/switch, `<= 16.7 ms` 151-node redraw, redraw-only-on-change).
 
 static var _gd: GameData
 static var _tree: DaoDoTree
@@ -108,11 +108,22 @@ func test_pure_peek_dao_ways_and_third_tab_empty_state_advisor_heads_up() -> voi
 
 func test_way_graph_view_planning_shortfalls_rivals_search_contrast_and_apply() -> void:
 	var s: GameSession = _make_session(102)
-	# Grant Kiếm Đạo and Hỏa Đạo; open path up to Nhất Kiếm (#155) in Kiếm Đạo so Vạn Kiếm Quy Tông (#156) is rival-locked
+	# Grant Kiếm Đạo and Hỏa Đạo; open path up to Nhất Kiếm ("One Sword") in Kiếm Đạo so Vạn Kiếm Quy Tông is rival-locked
 	s.player.ways_unlocked = ["kiem", "hoa"]
-	var p155: PackedInt32Array = DaoWay.shortest_path(s.gd, "kiem", 0, 155)
+	var one_sword_id: int = -1
+	var ten_k_id: int = -1
+	for nv in DaoWay.way_nodes(s.gd, "kiem"):
+		var nd: Dictionary = nv as Dictionary
+		var eff: String = str(nd.get("effect", ""))
+		if eff == "One Sword":
+			one_sword_id = int(nd["id"])
+		elif eff == "Ten Thousand Swords":
+			ten_k_id = int(nd["id"])
+	assert_true(one_sword_id >= 0, "Found 'One Sword' capstone in kiem")
+	assert_true(ten_k_id >= 0, "Found 'Ten Thousand Swords' capstone in kiem")
+	var p_one_sword: PackedInt32Array = DaoWay.shortest_path(s.gd, "kiem", 0, one_sword_id)
 	var kiem_open: Array = []
-	for nid in p155:
+	for nid in p_one_sword:
 		kiem_open.append(int(nid))
 	s.player.way_nodes_open = {"kiem": kiem_open, "hoa": [0]}
 	s.player.way_glimpses_used = {"1": true}
@@ -128,9 +139,9 @@ func test_way_graph_view_planning_shortfalls_rivals_search_contrast_and_apply() 
 	assert_eq(wgv.active_way_id(), "kiem")
 	assert_eq(wgv.advisor_heads_up_text(), "", "Advisor unused-glimpse heads-up absent once realm glimpse is used")
 
-	# Rival capstone #156 cannot be planned and D3 Node card names rival lock
-	assert_false(wgv.plan_route_to(156), "rival capstone #156 refused")
-	wgv.focus_node(156)
+	# Rival capstone cannot be planned and D3 Node card names rival lock
+	assert_false(wgv.plan_route_to(ten_k_id), "rival capstone #%d refused" % ten_k_id)
+	wgv.focus_node(ten_k_id)
 	var rival_card: String = wgv.card_text()
 	assert_true(rival_card.contains("Vạn Kiếm Quy Tông") and rival_card.contains("Rival"),
 		"D3 Node card shows rival lock: %s" % rival_card)
@@ -151,14 +162,24 @@ func test_way_graph_view_planning_shortfalls_rivals_search_contrast_and_apply() 
 	assert_eq(wgv.plan_cost(), 4)
 	assert_false(scr._apply.disabled, "4 pts <= 5 unspent: Apply enabled")
 
-	# Planning a 3rd node (#11, 6 pts total > 5 unspent) marks shortfall and disables Apply
-	assert_true(wgv.click_node(11), "theorycraft 3rd node (6 pts total)")
+	# Planning a 3rd adjacent node (6 pts total > 5 unspent) marks shortfall and disables Apply
+	var third_node_id: int = -1
+	for base_id in [2, 1, 0]:
+		for nb in DaoWay.neighbors(s.gd, "kiem", base_id):
+			var cand: int = int(nb)
+			if cand != 1 and cand != 2 and not kiem_open.has(cand):
+				third_node_id = cand
+				break
+		if third_node_id >= 0:
+			break
+	assert_true(third_node_id >= 0, "Found adjacent unopen 3rd node in kiem")
+	assert_true(wgv.click_node(third_node_id), "theorycraft 3rd node (6 pts total)")
 	assert_eq(wgv.plan_cost(), 6)
 	assert_true(scr._apply.disabled, "6 pts > 5 unspent: Apply disabled")
 	assert_true(scr._counters.text.contains("1 short"), "D1 Points shows exact shortfall: %s" % scr._counters.text)
 
-	# Clicking planned node #11 removes it cleanly back to 4 pts
-	assert_true(wgv.click_node(11), "clicking planned node removes it")
+	# Clicking planned 3rd node removes it cleanly back to 4 pts
+	assert_true(wgv.click_node(third_node_id), "clicking planned node removes it")
 	assert_eq(wgv.plan(), [1, 2])
 	assert_eq(wgv.plan_cost(), 4)
 	assert_false(scr._apply.disabled)
@@ -195,7 +216,7 @@ func test_way_graph_view_planning_shortfalls_rivals_search_contrast_and_apply() 
 	var m_cnt: int = wgv.apply_search("nhat kiem")
 	assert_true(m_cnt >= 1, "TextNorm.fold() matched 'nhat kiem' -> Nhất Kiếm")
 	var matched_id: int = wgv.next_match()
-	assert_eq(matched_id, 155, "next_match focused Nhất Kiếm (#155)")
+	assert_eq(matched_id, one_sword_id, "next_match focused Nhất Kiếm (#%d)" % one_sword_id)
 	assert_true(wgv.card_text().contains("Nhất Kiếm"), "D3 Node card displayed matched capstone")
 
 	# Capstone TooltipLayer content includes capstones and closes rules
@@ -275,7 +296,7 @@ func test_way_glimpse_modal_choose_decline_esc_and_real_session_commit() -> void
 	s2.shutdown()
 
 
-func test_performance_tab_open_and_158_node_redraw_budgets() -> void:
+func test_performance_tab_open_and_151_node_redraw_budgets() -> void:
 	var s: GameSession = _make_session(105)
 	s.player.ways_unlocked = ["kiem"]
 	s.player.way_nodes_open = {"kiem": [0, 1, 2, 5, 6]}
@@ -299,8 +320,8 @@ func test_performance_tab_open_and_158_node_redraw_budgets() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var draw_ms: float = float(can.get("last_draw_ms"))
-	assert_true(draw_ms <= 16.7, "158-node Kiếm Đạo redraw %.2f ms <= 16.7 ms" % draw_ms)
-	assert_eq(int(can.get("drawn_nodes")), 158, "all 158 Kiếm Đạo nodes rendered at fit zoom")
+	assert_true(draw_ms <= 16.7, "151-node Kiếm Đạo redraw %.2f ms <= 16.7 ms" % draw_ms)
+	assert_eq(int(can.get("drawn_nodes")), 151, "all 151 Kiếm Đạo nodes rendered at fit zoom")
 
 	# Redraw-only-on-change check
 	var draws_before: int = int(can.get("draws"))

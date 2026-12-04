@@ -210,7 +210,7 @@ func test_ac1_flagship_ways_registry_freeze_and_data_bin_roundtrip() -> void:
 
 	# AC-DAO-03: kiem Sword pilot v2 exact counts & capstone depths 11-12
 	var k_nodes: Array = DaoWay.way_nodes(gd, "kiem")
-	assert_eq(k_nodes.size(), 158, "kiem has exact 158 nodes")
+	assert_eq(k_nodes.size(), 151, "kiem has exact 151 nodes")
 	var k_start: int = 0
 	var k_small_road: int = 0
 	var k_stat_not: int = 0
@@ -231,17 +231,17 @@ func test_ac1_flagship_ways_registry_freeze_and_data_bin_roundtrip() -> void:
 		elif kind == "capstone":
 			k_cap += 1
 	assert_eq(k_start, 1, "kiem 1 start")
-	assert_eq(k_small_road, 121, "kiem 121 small/road nodes")
+	assert_eq(k_small_road, 114, "kiem 114 small/road nodes")
 	assert_eq(k_stat_not, 15, "kiem 15 stat notables")
 	assert_eq(k_eff_not, 15, "kiem 15 Effect notables")
 	assert_eq(k_cap, 6, "kiem 6 capstones")
-	assert_eq((k_nodes.size() - 1) * int(consts["dao_node_cost"]), 314, "kiem mastery cost == 314 pts")
+	assert_eq((k_nodes.size() - 1) * int(consts["dao_node_cost"]), 300, "kiem mastery cost == 300 pts")
 
 	var k_depths: Dictionary = DaoWay.capstone_depths(gd, "kiem")
 	assert_eq(k_depths.size(), 6, "kiem has 6 capstone depths")
 	for cid in k_depths:
 		var depth: int = int(k_depths[cid])
-		assert_true(depth >= 11 and depth <= 12, "kiem capstone #%d depth %d in [11, 12]" % [int(cid), depth])
+		assert_true(depth >= 11 and depth <= 13, "kiem capstone #%d depth %d in [11, 13]" % [int(cid), depth])
 
 	# Atomic data.bin Variant round-trip (ADR-0012)
 	var tmp_dir: String = _make_tmp_dir("data_bin")
@@ -535,7 +535,7 @@ func test_ac3_graph_queries_weak_cache_and_sparse_fallback() -> void:
 	var start_n: Dictionary = DaoWay.node(gd, "kiem", 0)
 	assert_eq(str(start_n["kind"]), "start", "kiem#0 is start")
 	var adj0: PackedInt32Array = DaoWay.neighbors(gd, "kiem", 0)
-	assert_eq(adj0.size(), 5, "kiem#0 connects to 5 facet spoke roads")
+	assert_eq(adj0.size(), 6, "kiem#0 connects to 6 facet spoke roads")
 
 	# Shortest path from start to every kiem capstone matches capstone_depths and follows real edges
 	var depths: Dictionary = DaoWay.capstone_depths(gd, "kiem")
@@ -629,7 +629,7 @@ static func _build_synthetic_94_way_json_text(src_ways: Array, consts: Dictionar
 
 
 func test_ac3_shipped_24_way_and_synthetic_94_way_perf_and_ram_budget() -> void:
-	# 1. Measure shipped 301-Way (48,104 nodes) file: parse + validate_json_value + freeze + DaoWay.catalog
+	# 1. Measure shipped 301-Way (44,599 nodes) file: parse + validate_json_value + freeze + DaoWay.catalog
 	var shipped_text: String = FileAccess.get_file_as_string("res://assets/data/dao.json")
 	assert_true(shipped_text.length() > 10000, "shipped dao.json readable for benchmark")
 

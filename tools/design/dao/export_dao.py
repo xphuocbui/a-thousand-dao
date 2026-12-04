@@ -3582,19 +3582,11 @@ def _build_way(
     spec: dict[str, Any],
     silhouettes: dict[str, Callable[..., dict[str, Any]]] | None = None,
 ) -> dict[str, Any]:
-    """Dispatch a Way spec through custom SILHOUETTES, silhouette_archetype, or direct layout."""
-    sil_name = str(spec.get("silhouette", ""))
-    if silhouettes and sil_name in silhouettes:
-        res = _invoke_silhouette_generator(silhouettes[sil_name], spec)
-        if isinstance(res, dict) and "nodes" in res and "edges" in res:
-            return res
-        if isinstance(res, dict):
-            spec = silhouette_lib.apply_layout(spec, res)
-        else:
-            raise TypeError(f"{spec.get('id', '?')}: silhouette generator '{sil_name}' returned {type(res).__name__}")
-    elif "silhouette_archetype" in spec or "layout" in spec:
-        spec = silhouette_lib.resolve_layout(spec)
-    return build_way_from_layout(spec)
+    """Build a Way graph via the unified V3 Winged Sword-Crest Fan pattern."""
+    _ = silhouettes
+    sys.modules.setdefault("export_dao", sys.modules[__name__])
+    import pattern_lib
+    return pattern_lib.build_v3_upward_fan(spec)
 
 
 # ---- Modular wave discovery & normalization (tools/design/dao/waves/wave*.py) ----

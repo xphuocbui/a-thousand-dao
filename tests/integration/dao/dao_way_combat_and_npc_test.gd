@@ -120,7 +120,7 @@ func test_ac1_every_flagship_way_effect_validates_in_godot_and_native_fight_core
 				if eff != "":
 					unique_way_effects[eff] = wid
 
-	assert_eq(unique_way_effects.size(), 5448, "301 shipped Ways declare 5448 unique Effects")
+	assert_eq(unique_way_effects.size(), 5466, "301 shipped Ways declare 5466 unique Effects")
 
 	var missing: Array = []
 	var ec_errors: Array = []

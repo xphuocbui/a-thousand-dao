@@ -289,7 +289,14 @@ func test_ac2_shared_pool_fire_way_mastery_and_guards() -> void:
 	assert_eq(str(unglimpsed_res.get("reason_code", "")), "not_glimpsed")
 
 	# Guard: disconnected node refused with nearest_open_id (AC-DAO-07)
-	var disconn_res: Dictionary = s.way_apply("hoa", [145])
+	var hoa_cap_id: int = -1
+	for nv in DaoWay.way_nodes(gd, "hoa"):
+		var nd: Dictionary = nv as Dictionary
+		if str(nd.get("kind", "")) == "capstone":
+			hoa_cap_id = int(nd["id"])
+			break
+	assert_true(hoa_cap_id >= 0, "Found capstone node in hoa")
+	var disconn_res: Dictionary = s.way_apply("hoa", [hoa_cap_id])
 	assert_false(bool(disconn_res.get("ok", false)), "Refuses disconnected node")
 	assert_eq(str(disconn_res.get("reason_code", "")), "not_adjacent")
 	assert_eq(int(disconn_res.get("nearest_open_id", -1)), 0, "Reports nearest open node 0")
@@ -419,19 +426,23 @@ func test_ac2_rivals_shared_minor_dedup_and_capstone_as_final_node() -> void:
 	c.realm_index = 3
 	c.tree_points = 2000
 
-	# 1. Intra-Way rival pair: kiem:155 (One Sword) vs kiem:156 (Ten Thousand Swords)
+	# 1. Intra-Way rival pair: kiem ('One Sword') vs kiem ('Ten Thousand Swords')
 	_unlock_way_direct(s, "kiem")
-	var path_155: Array = _bfs_buy_order(gd, "kiem", 155)
-	var r155: Dictionary = s.way_apply("kiem", path_155)
-	assert_true(bool(r155.get("ok", false)), "Buying path to kiem:155 succeeds")
-	var path_156: Array = _bfs_buy_order(gd, "kiem", 156)
-	var rem_156: Array = []
-	for nid in path_156:
+	var one_sword_id: int = _find_node_by_effect(gd, "kiem", "One Sword")
+	var ten_k_id: int = _find_node_by_effect(gd, "kiem", "Ten Thousand Swords")
+	assert_true(one_sword_id >= 0, "Found 'One Sword' in kiem")
+	assert_true(ten_k_id >= 0, "Found 'Ten Thousand Swords' in kiem")
+	var path_one: Array = _bfs_buy_order(gd, "kiem", one_sword_id)
+	var r_one: Dictionary = s.way_apply("kiem", path_one)
+	assert_true(bool(r_one.get("ok", false)), "Buying path to kiem:%d ('One Sword') succeeds" % one_sword_id)
+	var path_ten_k: Array = _bfs_buy_order(gd, "kiem", ten_k_id)
+	var rem_ten_k: Array = []
+	for nid in path_ten_k:
 		if not Array(c.way_nodes_open.get("kiem", [])).has(int(nid)):
-			rem_156.append(nid)
-	var r156: Dictionary = s.way_apply("kiem", rem_156)
-	assert_false(bool(r156.get("ok", false)), "Intra-Way rival kiem:156 refused when kiem:155 held")
-	assert_eq(str(r156.get("reason_code", "")), "rival_locked")
+			rem_ten_k.append(nid)
+	var r_ten_k: Dictionary = s.way_apply("kiem", rem_ten_k)
+	assert_false(bool(r_ten_k.get("ok", false)), "Intra-Way rival kiem:%d ('Ten Thousand Swords') refused when kiem:%d ('One Sword') held" % [ten_k_id, one_sword_id])
+	assert_eq(str(r_ten_k.get("reason_code", "")), "rival_locked")
 
 	# 2. Cross-Way rival pair: am_duong ('The Two Fish Turn') vs kim ('Sole Edge')
 	_unlock_way_direct(s, "am_duong")

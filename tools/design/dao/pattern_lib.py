@@ -661,6 +661,380 @@ def make_pattern_generator(pattern_def: dict[str, Any]) -> Callable[[dict[str, A
     return _gen
 
 
+# ---------------------------------------------------------------------------
+# Unified V3 — Winged Sword-Crest Fan (`upward_fan_v3_winged_crest`)
+# ---------------------------------------------------------------------------
+V3_UPWARD_FAN_CFG: dict[str, Any] = {
+    "name": "V3 — Winged Sword-Crest Fan (High-Polish Silhouette)",
+    "short": "V3: Winged Sword-Crest",
+    "silhouette_name": "upward_fan_v3_winged_crest",
+    # Outer sword-guard wings flare out at +/-86 deg then sweep back to +/-72 deg;
+    # inner 3-spire crown rises cleanly at -34, 0, +34 deg
+    "angles": [-86.0, -34.0, 0.0, 34.0, 86.0],
+    "bends": [14.0, -2.0, 0.0, 2.0, -14.0],
+    "r1": [4.8, 4.7, 5.0, 4.7, 4.8],
+    "r2": [9.4, 9.2, 9.8, 9.2, 9.4],
+    "center_mode": "double_pommel",
+    # Varied complementary silhouettes per tier: wings (shield_kite), spires (prism_cut), blade crown (star_burst5)
+    "big_shapes": ["shield_kite", "prism_cut", "star_burst5", "prism_cut", "shield_kite"],
+    "big_scales": [0.94, 0.94, 0.95, 0.94, 0.94],
+    "big_gaps": [1.30, 1.30, 1.32, 1.30, 1.30],
+    "outer_shapes": ["arrow_barb", "twin_drop", "spire_finial", "twin_drop", "arrow_barb"],
+    "outer_scales": [0.90, 0.92, 0.94, 0.92, 0.90],
+    "outer_gaps": [1.20, 1.20, 1.22, 1.20, 1.20],
+    "outer_stems": [0, 0, 0, 0, 0],
+    # Quillon wings below j1[0/4], bisector medallions in wide wing-crown bays, ornate winged pommel at 180 deg
+    "comp_anchors": ["j1", "j1", "hilt_tip", "j1", "j1"],
+    "comp_angles": [-144.0, -70.0, 180.0, 70.0, 144.0],
+    "comp_shapes": ["orbital_arc_ccw", "double_diamond", "stepped_wing", "double_diamond", "orbital_arc_cw"],
+    "comp_scales": [0.85, 0.82, 0.84, 0.82, 0.85],
+    "comp_gaps": [1.15, 1.15, 1.05, 1.15, 1.15],
+    # Wing underside feathers on j2[0/4], crown inner jewels on j2[1/3], sword hilt grip at 180 deg off start
+    "side_anchors": ["j2", "j2", "start", "j2", "j2"],
+    "side_angles": [-146.0, 42.0, 180.0, -42.0, 146.0],
+    "side_shapes": ["spear_fin", "nested_tri", "tri_cluster", "nested_tri", "spear_fin"],
+    "side_scales": [0.85, 0.85, 0.86, 0.85, 0.85],
+    "side_gaps": [1.15, 1.15, 1.10, 1.15, 1.15],
+}
+
+
+def _add_edge_checked(wb: export_dao.WayBuilder, u: int, v: int) -> None:
+    """Add an edge only after confirming zero crossings and zero grazing."""
+    pu, pv = wb.pt(u), wb.pt(v)
+    existing_pts = [(n["x"], n["y"]) for n in wb.nodes]
+    for a, b in wb.edges:
+        if a in (u, v) or b in (u, v):
+            continue
+        if export_dao._seg_cross(pu, pv, existing_pts[a], existing_pts[b]):
+            raise RuntimeError(f"{wb.way_id}: edge ({u},{v}) crosses ({a},{b})")
+    for idx, ep in enumerate(existing_pts):
+        if idx in (u, v):
+            continue
+        dist = export_dao._pseg(ep, pu, pv)
+        if dist < wb.graze:
+            raise RuntimeError(
+                f"{wb.way_id}: edge ({u},{v}) grazes #{idx} at {dist:.3f} < {wb.graze}"
+            )
+    wb.add_edge(u, v)
+
+
+def _place_cluster_strict(
+    wb: export_dao.WayBuilder,
+    anchor: int,
+    angle_deg: float,
+    shape_name: str,
+    facet: str,
+    small_name: str,
+    small_spec: list[tuple[str, list[str], float]],
+    stat_notables: list[tuple[str, list[tuple[str, list[str], float]]]],
+    effect_notables: list[dict[str, Any]],
+    *,
+    scale: float = 1.0,
+    gap: float = 1.25,
+    stem: int = 0,
+) -> tuple[list[int], int]:
+    """Place a cluster strictly at its primary angle and scale (zero fallbacks)."""
+    return wb.place_cluster(
+        anchor,
+        angle_deg,
+        shape_name,
+        facet,
+        small_name,
+        small_spec,
+        stat_notables,
+        effect_notables,
+        scale=scale,
+        gap=gap,
+        stem=stem,
+        turns=(0.0,),
+        scales=(1.0,),
+    )
+
+
+def _place_capstone_strict(
+    wb: export_dao.WayBuilder,
+    tip: int,
+    angle_deg: float,
+    facet: str,
+    cap: dict[str, Any],
+    dist: float = 1.65,
+) -> int:
+    """Place a capstone strictly at its primary angle and distance (zero fallbacks)."""
+    tp = wb.pt(tip)
+    pt = export_dao._place_local(tp, angle_deg, 0.0, dist, 1.0)
+    if not wb.fits([pt], [(tp, pt)], skip={tip}):
+        raise RuntimeError(
+            f"{wb.way_id}: primary capstone placement failed for {cap['effect']} "
+            f"from #{tip} at {angle_deg:.1f} deg dist={dist}"
+        )
+    extra: dict[str, Any] = {
+        "effect": cap["effect"],
+        "effect_tier": cap["tier"],
+        "hosts": ["dao"],
+        "host_dao": [wb.way_id],
+        "rule": cap["rule"],
+        "closes": cap["closes"],
+    }
+    cid = wb.add_node(pt[0], pt[1], "capstone", facet, cap["name"], [], **extra)
+    wb.add_edge(tip, cid)
+    return cid
+
+
+def _prep_facet_effects(
+    wid: str,
+    f: dict[str, Any],
+) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+    """Copy a facet's major and minor effect/art descriptors and populate default host_dao."""
+    major_eff = dict(f["major"])
+    if not major_eff.get("art") and major_eff.get("host_dao") is None:
+        major_eff["host_dao"] = [wid]
+    minor_out = dict(f["minors"][0])
+    if not minor_out.get("art") and minor_out.get("host_dao") is None:
+        minor_out["host_dao"] = [wid]
+    minor_comp = dict(f["minors"][1])
+    if not minor_comp.get("art") and minor_comp.get("host_dao") is None:
+        minor_comp["host_dao"] = [wid]
+    return major_eff, minor_out, minor_comp
+
+
+def _place_capstones_strict(
+    wb: export_dao.WayBuilder,
+    spec: dict[str, Any],
+    outer_tips: dict[str, tuple[int, float]],
+) -> None:
+    """Place all capstones strictly at primary angles off each facet's outer tip."""
+    caps_by_facet: dict[str, list[dict[str, Any]]] = collections.defaultdict(list)
+    for cap_item in spec["capstones"]:
+        caps_by_facet[cap_item["facet"]].append(cap_item)
+    for fid, cap_list in caps_by_facet.items():
+        tip, ang = outer_tips[fid]
+        n_caps = len(cap_list)
+        if n_caps == 1:
+            _place_capstone_strict(wb, tip, ang, fid, cap_list[0], dist=1.65)
+        elif n_caps == 2:
+            spread = 22.0
+            for k, cap_item in enumerate(cap_list):
+                offset = -spread + 2.0 * spread * k
+                _place_capstone_strict(wb, tip, ang + offset, fid, cap_item, dist=1.80)
+        else:
+            spread = 28.0 if n_caps == 3 else 34.0
+            dist = 1.90 if n_caps == 3 else 2.05
+            for k, cap_item in enumerate(cap_list):
+                offset = -spread + (2.0 * spread * k / max(1, n_caps - 1))
+                _place_capstone_strict(wb, tip, ang + offset, fid, cap_item, dist=dist)
+
+
+def build_v3_upward_fan(
+    spec: dict[str, Any],
+    cfg: dict[str, Any] = V3_UPWARD_FAN_CFG,
+) -> dict[str, Any]:
+    """Build a strictly symmetric, zero-fallback V3 Winged Sword-Crest Fan Way.
+
+    Preserves `spec["silhouette"]` verbatim so catalog-wide unique silhouette IDs remain intact.
+    """
+    wid = str(spec["id"])
+    wb = export_dao.WayBuilder(wid, min_spacing=0.70, graze=0.34)
+    ox, oy = (0.0, 0.0)
+    start_id = wb.add_node(ox, oy, "start", "root", spec["start_name"], [])
+    assert start_id == 0
+
+    road_mods = export_dao.price_spec(spec["road_spec"], export_dao.W_SMALL_TARGET)
+    facets = spec["facets"]
+    assert len(facets) == 5, f"{wid}: expected 5 facets"
+
+    angles = cfg["angles"]
+    bends = cfg["bends"]
+    r1_list = cfg["r1"]
+    r2_list = cfg["r2"]
+    center_mode = cfg["center_mode"]
+
+    # 1. Place j1 road nodes and connect from start
+    j1_ids: list[int] = []
+    for idx, f in enumerate(facets):
+        p1 = export_dao._place_local((ox, oy), angles[idx], 0.0, r1_list[idx], 1.0)
+        j1 = wb.add_node(p1[0], p1[1], "road", f["id"], spec["road_name"], [dict(m) for m in road_mods])
+        wb.add_edge(start_id, j1)
+        j1_ids.append(j1)
+
+    # 2. Inner ring bridge across j1[0]-j1[1]-j1[2]-j1[3]-j1[4]
+    for a_idx, b_idx in ((0, 1), (1, 2), (2, 3), (3, 4)):
+        _add_edge_checked(wb, j1_ids[a_idx], j1_ids[b_idx])
+
+    # 3. Place j2 road nodes (and inline center SIDE if configured)
+    j2_ids: list[int] = []
+    for idx, f in enumerate(facets):
+        p1 = wb.pt(j1_ids[idx])
+        spoke_ang = angles[idx] + bends[idx]
+        if idx == 2 and center_mode == "inline_side_pommel_comp":
+            _, side_exit = _place_cluster_strict(
+                wb,
+                j1_ids[2],
+                0.0,
+                cfg["side_shapes"][2],
+                f["id"],
+                f["small_name"],
+                f["small"],
+                [f["notables"][2]],
+                [],
+                scale=cfg["side_scales"][2],
+                gap=cfg["side_gaps"][2],
+            )
+            exit_pt = wb.pt(side_exit)
+            j2_y = max(r2_list[2], exit_pt[1] + cfg.get("inline_exit_gap", 1.15))
+            j2 = wb.add_node(0.0, j2_y, "road", f["id"], spec["road_name"], [dict(m) for m in road_mods])
+            _add_edge_checked(wb, side_exit, j2)
+            j2_ids.append(j2)
+        else:
+            p2 = export_dao._place_local(p1, spoke_ang, 0.0, r2_list[idx] - r1_list[idx], 1.0)
+            j2 = wb.add_node(p2[0], p2[1], "road", f["id"], spec["road_name"], [dict(m) for m in road_mods])
+            _add_edge_checked(wb, j1_ids[idx], j2)
+            j2_ids.append(j2)
+
+    # 4. Place BIG and OUTER constellations along each spoke axis
+    outer_tips: dict[str, tuple[int, float]] = {}
+    for idx, f in enumerate(facets):
+        fid = f["id"]
+        spoke_ang = angles[idx] + bends[idx]
+        major_eff, minor_out, _ = _prep_facet_effects(wid, f)
+
+        _, big_tip = _place_cluster_strict(
+            wb,
+            j2_ids[idx],
+            spoke_ang,
+            cfg["big_shapes"][idx],
+            fid,
+            f["small_name"],
+            f["small"],
+            [f["notables"][0]],
+            [major_eff],
+            scale=cfg["big_scales"][idx],
+            gap=cfg["big_gaps"][idx],
+        )
+        _, out_tip = _place_cluster_strict(
+            wb,
+            big_tip,
+            spoke_ang,
+            cfg["outer_shapes"][idx],
+            fid,
+            f["small_name"],
+            f["small"],
+            [],
+            [minor_out],
+            scale=cfg["outer_scales"][idx],
+            gap=cfg["outer_gaps"][idx],
+            stem=cfg["outer_stems"][idx],
+        )
+        outer_tips[fid] = (out_tip, spoke_ang)
+
+    # 5. Place COMP and SIDE clusters at exact mirror-symmetric angles (zero fallbacks)
+    for idx, f in enumerate(facets):
+        fid = f["id"]
+        _, _, minor_comp = _prep_facet_effects(wid, f)
+        notables = f["notables"]
+
+        if idx == 2:
+            if center_mode == "inline_side_pommel_comp":
+                _place_cluster_strict(
+                    wb,
+                    start_id,
+                    180.0,
+                    cfg["comp_shapes"][2],
+                    fid,
+                    f["small_name"],
+                    f["small"],
+                    [notables[1]],
+                    [minor_comp],
+                    scale=cfg["comp_scales"][2],
+                    gap=cfg["comp_gaps"][2],
+                )
+            elif center_mode == "double_pommel":
+                _, hilt_tip = _place_cluster_strict(
+                    wb,
+                    start_id,
+                    180.0,
+                    cfg["side_shapes"][2],
+                    fid,
+                    f["small_name"],
+                    f["small"],
+                    [notables[2]],
+                    [],
+                    scale=cfg["side_scales"][2],
+                    gap=cfg["side_gaps"][2],
+                )
+                _place_cluster_strict(
+                    wb,
+                    hilt_tip,
+                    180.0,
+                    cfg["comp_shapes"][2],
+                    fid,
+                    f["small_name"],
+                    f["small"],
+                    [notables[1]],
+                    [minor_comp],
+                    scale=cfg["comp_scales"][2],
+                    gap=cfg["comp_gaps"][2],
+                )
+            else:
+                raise ValueError(f"{wid}: unknown center_mode {center_mode!r}")
+        else:
+            comp_anchor = j1_ids[idx] if cfg["comp_anchors"][idx] == "j1" else j2_ids[idx]
+            _place_cluster_strict(
+                wb,
+                comp_anchor,
+                cfg["comp_angles"][idx],
+                cfg["comp_shapes"][idx],
+                fid,
+                f["small_name"],
+                f["small"],
+                [notables[1]],
+                [minor_comp],
+                scale=cfg["comp_scales"][idx],
+                gap=cfg["comp_gaps"][idx],
+            )
+            side_anchor = j2_ids[idx] if cfg["side_anchors"][idx] == "j2" else j1_ids[idx]
+            _place_cluster_strict(
+                wb,
+                side_anchor,
+                cfg["side_angles"][idx],
+                cfg["side_shapes"][idx],
+                fid,
+                f["small_name"],
+                f["small"],
+                [notables[2]],
+                [],
+                scale=cfg["side_scales"][idx],
+                gap=cfg["side_gaps"][idx],
+            )
+
+    # 6. Place capstones strictly at primary angles
+    _place_capstones_strict(wb, spec, outer_tips)
+
+    return {
+        "id": wid,
+        "name": spec["name"],
+        "title": spec["title"],
+        "gloss": spec["gloss"],
+        "summary": spec["summary"],
+        "category": spec["category"],
+        "accent": spec["accent"],
+        "req": spec["req"],
+        "silhouette": spec["silhouette"],
+        "theme_stats": sorted(spec["theme_stats"]),
+        "facets": [
+            {
+                "id": f["id"],
+                "name": f["name"],
+                "gloss": f["gloss"],
+                "angle_deg": float(angles[idx]),
+            }
+            for idx, f in enumerate(facets)
+        ],
+        "start_id": 0,
+        "nodes": wb.nodes,
+        "edges": [[u, v] for u, v in wb.edges],
+    }
+
+
 def _dummy_spec(wid: str, sil: str, tag: str) -> dict[str, Any]:
     facets = []
     tags = ["Alpha", "Beta", "Gamma", "Delta", "Epsilon"]
@@ -719,6 +1093,11 @@ if __name__ == "__main__":
         w = build_patterned_way(spec, {"macro": mname})
         ways.append(export_dao.pack_way(w))
 
+    v3_spec = _dummy_spec("test_v3_upward_fan", "sil_v3_upward_fan", "Ten")
+    v3_way = build_v3_upward_fan(v3_spec)
+    ways.append(export_dao.pack_way(v3_way))
+    ways.sort(key=lambda w: w["id"])
+
     catalog = {
         "schema_version": export_dao.SCHEMA_VERSION,
         "baseline": export_dao.BASELINE,
@@ -735,4 +1114,4 @@ if __name__ == "__main__":
         for e in errors:
             print(f"LINT ERROR: {e}")
         raise SystemExit(1)
-    print(f"OK: all {len(MACRO_NAMES)} macros passed lint_dao.lint_catalog() -> {summary}")
+    print(f"OK: all {len(MACRO_NAMES)} macros + v3_upward_fan passed lint_dao.lint_catalog() -> {summary}")

@@ -680,8 +680,8 @@ def run_selftest(payload: dict[str, Any]) -> list[str]:
         errs.append(f"Expected 301 live Ways, got {len(ways)}")
     if counts.get("open") != 270 or counts.get("secret") != 31:
         errs.append(f"Expected 270 open / 31 secret Ways, got {counts.get('open')} / {counts.get('secret')}")
-    if counts.get("nodes") != 48104:
-        errs.append(f"Expected 48,104 total nodes, got {counts.get('nodes')}")
+    if counts.get("nodes") != 44599:
+        errs.append(f"Expected 44,599 total nodes, got {counts.get('nodes')}")
     if counts.get("capstones") != 954:
         errs.append(f"Expected 954 capstones, got {counts.get('capstones')}")
     if counts.get("practitioners") != 202:
