@@ -1491,7 +1491,12 @@ func _apply(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: D
 			var pl_rec: Dictionary = _db.get_record("places", target_pl)
 			if pl_rec.is_empty():
 				return ""
-			pl_rec["hidden"] = false
+			if bool(pl_rec.get("hidden", false)):
+				pl_rec["hidden"] = false
+				MapProduction.invalidate_settle_grid(_db)
+				WorldSimBackend.invalidate_geo_cache(_db)
+			else:
+				pl_rec["hidden"] = false
 			var mk_know2: Variant = rctx.get("map_knowledge", null)
 			if mk_know2 is MapKnowledge:
 				(mk_know2 as MapKnowledge).places[target_pl] = true

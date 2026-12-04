@@ -594,7 +594,7 @@ static func _wave_player_profile(
 			if stock.has(aid) and int(stock[aid]) <= 0:
 				needs_filter = true
 	var has_pb: bool = not base.phu_bao.is_empty()
-	var needs_pill: bool = not prepared_pill.is_empty() and base.pill.is_empty()
+	var needs_pill: bool = not prepared_pill.is_empty() and base.pill != prepared_pill
 	var needs_meters: bool = false
 	if not carried_meters.is_empty() and not base.meters.is_empty():
 		for mid in carried_meters:
@@ -610,17 +610,21 @@ static func _wave_player_profile(
 		if prop.usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
 			clone.set(prop.name, base.get(prop.name))
 	var kept: Array[ArtDef] = []
-	for a in base.arts:
+	var index_map: Dictionary = {}
+	for i in base.arts.size():
+		var a: ArtDef = base.arts[i]
 		var aid: String = str(a.id)
 		if a.is_talisman:
 			var a_copy: ArtDef = a.copy()
 			var tpl: String = a_copy.talisman_template if a_copy.talisman_template != "" else aid
 			var rem: int = int(run_remaining[aid]) if run_remaining.has(aid) else (int(stock[tpl]) if stock.has(tpl) else a_copy.talisman_stock)
 			a_copy.talisman_stock = mini(maxi(0, rem), fight_stock_cap)
+			index_map[i] = kept.size()
 			kept.append(a_copy)
 		elif a.tags.has(&"talisman") and stock.has(aid) and int(stock[aid]) <= 0:
 			continue
 		else:
+			index_map[i] = kept.size()
 			kept.append(a.copy() if diagram_apply_fn.is_valid() else a)
 	clone.arts = kept
 	if has_pb:
@@ -653,13 +657,19 @@ static func _wave_player_profile(
 		var pruned_feeds: Array = []
 		for fd in clone.feeds:
 			if fd is Array and (fd as Array).size() >= 2:
-				var fi: int = int((fd as Array)[0])
-				var ti: int = int((fd as Array)[1])
+				var old_fi: int = int((fd as Array)[0])
+				var old_ti: int = int((fd as Array)[1])
+				if not index_map.has(old_fi) or not index_map.has(old_ti):
+					continue
+				var fi: int = int(index_map[old_fi])
+				var ti: int = int(index_map[old_ti])
 				var fi_empty: bool = fi >= 0 and fi < clone.arts.size() and clone.arts[fi].is_talisman and clone.arts[fi].talisman_stock <= 0
 				var ti_empty: bool = ti >= 0 and ti < clone.arts.size() and clone.arts[ti].is_talisman and clone.arts[ti].talisman_stock <= 0
 				if fi_empty or ti_empty:
 					continue
-			pruned_feeds.append(fd)
+				pruned_feeds.append([fi, ti])
+			else:
+				pruned_feeds.append(fd)
 		clone.feeds = pruned_feeds
 	return clone
 

@@ -283,6 +283,7 @@ func test_hidden_chronicles_uncovering_cast_secrets_and_ticker_conservation_ac_w
 	var victim: Dictionary = victims[0]
 	victim["linh_thach"] = 345.0
 	victim["age"] = float(s.gd.realm(int(victim.realm_index)).lifespan) + 1.0
+	s.db.put("people", victim)
 	s.ticker.tick(s.rng, s.year, s.season)
 	var chk: Dictionary = MoneyLedger.new(s.db, s.player).season_check()
 	assert_near(float(chk.gap), 0.0, 0.5, "WorldTicker + EventEngine NPC step preserves MoneyLedger conservation (gap %.4f)" % float(chk.gap))

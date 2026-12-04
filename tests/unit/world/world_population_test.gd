@@ -6,20 +6,29 @@ extends DaoTestSuite
 static var _world_200_snap: Dictionary = {}
 
 
-func _world(seed_v: int) -> WorldDB:
-	return WorldGenerator.new(game_data(), TestFixtures.tree()).generate(rng(seed_v))
+func _gd_with(people_overrides: Dictionary = {}, tick_overrides: Dictionary = {}) -> GameData:
+	var base := game_data()
+	var files: Dictionary = base.registry.files().duplicate()
+	var wg: Dictionary = base.file("world_generation").duplicate(true)
+	for k in people_overrides:
+		wg["people"][k] = people_overrides[k]
+	for k in tick_overrides:
+		wg["tick"][k] = tick_overrides[k]
+	files["world_generation"] = wg
+	var gd := GameData.new()
+	gd.setup(DataRegistry.from_files(files))
+	return gd
+
+
+func _world(seed_v: int, gd: GameData = null) -> WorldDB:
+	var use_gd: GameData = gd if gd != null else game_data()
+	return WorldGenerator.new(use_gd, TestFixtures.tree()).generate(rng(seed_v))
 
 
 func _cached_world_200() -> WorldDB:
 	if _world_200_snap.is_empty():
-		var people: Dictionary = game_data().world_gen().people
-		var size_was: int = int(people.world_cultivators)
-		var floor_was: int = int(people.world_cultivators_min)
-		people.world_cultivators = 200
-		people.world_cultivators_min = 0
-		var db := _world(11)
-		people.world_cultivators = size_was
-		people.world_cultivators_min = floor_was
+		var gd_200 := _gd_with({"world_cultivators": 200, "world_cultivators_min": 0})
+		var db := _world(11, gd_200)
 		_world_200_snap = db.to_dict()
 	return WorldDB.from_dict(_world_200_snap, true)
 
@@ -28,17 +37,13 @@ func _alive(db: WorldDB) -> int:
 	return db.find("people", func(p): return p.alive and not p.get("is_beast", false)).size()
 
 
-func _tick_years(db: WorldDB, years: int, seed_v: int) -> void:
-	var gd := game_data()
-	var tick: Dictionary = gd.world_gen().tick
-	var kill_was: Variant = tick.get("duel_kill_p", 0.0)
-	tick["duel_kill_p"] = 0.0
+func _tick_years(db: WorldDB, years: int, seed_v: int, people_overrides: Dictionary = {}) -> void:
+	var gd := _gd_with(people_overrides, {"duel_kill_p": 0.0})
 	var ticker := WorldTicker.new(gd, db, BuildGenerator.new(gd, TestFixtures.tree(), db))
 	var r := rng(seed_v)
 	for y in years:
 		for s in int(gd.cultivation_rules().seasons_per_year):
 			ticker.tick(r, y, s)
-	tick["duel_kill_p"] = kill_was
 
 
 func test_gate_steps_match_the_formula_ac53() -> void:
@@ -58,27 +63,21 @@ func test_gate_steps_match_the_formula_ac53() -> void:
 
 
 func test_the_world_starts_at_its_configured_size() -> void:
-	var people: Dictionary = game_data().world_gen().people
-	var size_was: int = int(people.world_cultivators)
-	people.world_cultivators = 200
-	var db := _world(11)
-	people.world_cultivators = size_was
-	if _world_200_snap.is_empty():
+	var gd_200 := _gd_with({"world_cultivators": 200})
+	var db := _world(11, gd_200)
+	if _world_200_snap.is_empty() and int(gd_200.world_gen().people.world_cultivators_min) == 0:
 		_world_200_snap = db.to_dict()
 	assert_eq(_alive(db), 200, "cultivators")
 
 
 func test_the_dead_are_replaced_by_new_qi_refining_cultivators_ac69() -> void:
-	var people: Dictionary = game_data().world_gen().people
-	var size_was: int = int(people.world_cultivators)
-	people.world_cultivators = 200
 	var db := _cached_world_200()
 	var before: Array = db.all("people").map(func(p): return p.id)
 	var victims: Array = db.find("people", func(p): return p.alive and not p.get("is_beast", false)).slice(0, 30)
 	for p in victims:
 		p["alive"] = false
-	_tick_years(db, 1, 13)
-	people.world_cultivators = size_was
+		db.mark_dead(str(p.id))
+	_tick_years(db, 1, 13, {"world_cultivators": 200})
 	var fresh: Array = db.all("people").filter(func(p): return not before.has(p.id))
 	assert_true(fresh.size() >= 30, "30 replaced, got %d" % fresh.size())
 	assert_true(_alive(db) >= 200, "back to the target, got %d" % _alive(db))
@@ -88,11 +87,9 @@ func test_the_dead_are_replaced_by_new_qi_refining_cultivators_ac69() -> void:
 
 func test_the_configured_size_cannot_go_below_the_minimum() -> void:
 	var people: Dictionary = game_data().world_gen().people
-	var floor_was: int = int(people.world_cultivators_min)
 	var floor_now: int = int(people.world_cultivators) + 50   # above the fixture's size (the authored cast + 80)
-	people.world_cultivators_min = floor_now
-	var alive: int = _alive(_world(14))
-	people.world_cultivators_min = floor_was
+	var gd_min := _gd_with({"world_cultivators_min": floor_now})
+	var alive: int = _alive(_world(14, gd_min))
 	assert_eq(alive, floor_now, "the minimum wins over a smaller size")
 
 
@@ -118,40 +115,26 @@ func test_an_archetype_never_changes_a_root() -> void:
 	assert_near(float(kept) / float(without_kim), 0.2, 0.05, "most switch, some keep it")
 
 
-func _tick_season(db: WorldDB, seed_v: int) -> void:
-	var gd := game_data()
-	var tick: Dictionary = gd.world_gen().tick
-	var kill_was: Variant = tick.get("duel_kill_p", 0.0)
-	tick["duel_kill_p"] = 0.0
+func _tick_season(db: WorldDB, seed_v: int, people_overrides: Dictionary = {}) -> void:
+	var gd := _gd_with(people_overrides, {"duel_kill_p": 0.0})
 	WorldTicker.new(gd, db, BuildGenerator.new(gd, TestFixtures.tree(), db)).tick(rng(seed_v), 1, 0)
-	tick["duel_kill_p"] = kill_was
 
 
 func _age_out(db: WorldDB, count: int) -> void:
 	for p in db.find("people", func(x): return x.alive and not x.get("is_beast", false)).slice(0, count):
 		p["age"] = 100000.0
+		db.put("people", p)
 
 
 func test_the_world_is_back_at_its_size_the_season_its_dead_die_ac69() -> void:
-	var people: Dictionary = game_data().world_gen().people
-	var size_was: int = int(people.world_cultivators)
-	people.world_cultivators = 200
 	var db := _cached_world_200()
 	_age_out(db, 10)
-	_tick_season(db, 22)
-	people.world_cultivators = size_was
+	_tick_season(db, 22, {"world_cultivators": 200})
 	assert_eq(_alive(db), 200, "replaced in the same season")
 
 
 func test_the_intake_refills_to_the_minimum_over_a_smaller_size() -> void:
-	var people: Dictionary = game_data().world_gen().people
-	var size_was: int = int(people.world_cultivators)
-	var floor_was: int = int(people.world_cultivators_min)
-	people.world_cultivators = 100
-	people.world_cultivators_min = 200
 	var db := _cached_world_200()
 	_age_out(db, 10)
-	_tick_season(db, 24)
-	people.world_cultivators = size_was
-	people.world_cultivators_min = floor_was
+	_tick_season(db, 24, {"world_cultivators": 100, "world_cultivators_min": 200})
 	assert_eq(_alive(db), 200, "the minimum holds after world generation too")

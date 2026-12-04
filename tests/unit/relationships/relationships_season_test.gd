@@ -516,8 +516,10 @@ func test_a_masters_tie_row_speeds_an_npcs_stage_chance_too_rule_15a() -> void:
 		p.erase("tie_rows")
 		p["prov"] = 0.0
 		p["stone_boost"] = 0.0
+		s.db.put("people", p)
 	for p in fast:
 		p["tie_rows"] = [{"stat": "cultivation_speed_pct", "value": 400.0, "source": "master", "with": "x"}]
+		s.db.put("people", p)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	for i in 4:

@@ -195,7 +195,7 @@ var natal_paused: bool = false
 var natal_base_seasons: int = 0
 ## NPC Builds rule 7 & Formula F5 (additive SAVE_VERSION = 3): absolute season when the active lazy Natal segment began (-1 unbound/paused/player).
 var natal_anchor_season: int = -1
-## Transient same-season flag (never serialized): skips Step 9b during the attunement season itself (zero off-by-one).
+## Same-season attunement flag (transient): skips Step 9b during the attunement season itself (zero off-by-one).
 var natal_attuned_this_season: bool = false
 ## Legacy compatibility alias for [member natal_item_id] (Story 006/007 migrates remaining readers).
 var nurtured_id: String:

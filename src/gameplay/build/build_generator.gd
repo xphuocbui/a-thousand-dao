@@ -1534,7 +1534,9 @@ func _equip_build(c: Character, rng: RandomNumberGenerator, arch_id: String) -> 
 	var base_names: Array = base_slots.keys()
 	var by_realm: Array = eq_cfg.extra_slots_by_realm
 	var realm_extra: int = int(by_realm[clampi(c.realm_index, 0, by_realm.size() - 1)])
-	var no_neg_slots: bool = not bool(_gd_slot_risks(_gd)["has_neg"]) and _tree_slot_flags(_tree)[1].is_empty()
+	var slot_risk: Dictionary = _slot_risk_check(_gd, _tree, c, {})
+	var no_neg_slots: bool = not bool(slot_risk["has_neg"])
+	var has_single_risk: bool = bool(slot_risk["has_single"])
 	var extra_used: int = 0
 	var used_base := {}
 	for i in count:
@@ -1552,12 +1554,12 @@ func _equip_build(c: Character, rng: RandomNumberGenerator, arch_id: String) -> 
 				used_base[bsn] = int(used_base.get(bsn, 0)) + 1
 				break
 		if slot == "":
-			if no_neg_slots and extra_used < realm_extra:
+			if no_neg_slots and extra_used < realm_extra and (extra_used == 0 or not has_single_risk):
 				slot = EquipSlots.EXTRA
 			else:
 				if pre_sheet == null:
 					pre_sheet = StatSheet.build_combat_pre_item(c, _gd, _db, _tree)
-				slot = EquipSlots.slot_for(c, _gd, _db, pre_sheet, art)
+				slot = EquipSlots.slot_for(c, _gd, _db, pre_sheet, art, "", true)
 		if slot == "":
 			continue
 		if slot == EquipSlots.EXTRA:
@@ -3329,10 +3331,7 @@ static func art_tags_of(
 							purity[str(to_engine[els])] = pv
 
 	var seen: Dictionary = {}
-	var tech_keys: Array = [c.main_tech, c.second_tech]
-	for ak in c.aux_tech:
-		tech_keys.append(ak)
-	for key in tech_keys:
+	for key in CongPhap.slotted(c):
 		var ks: String = str(key)
 		if ks == "":
 			continue
@@ -3454,7 +3453,7 @@ static func estimate_reserved_share(
 		if edd.get("reserve", null) != null:
 			direct_res += float(edd.reserve)
 
-	for key in [c.main_tech, c.second_tech] + Array(c.aux_tech):
+	for key in CongPhap.slotted(c):
 		var ks: String = str(key)
 		if ks == "":
 			continue

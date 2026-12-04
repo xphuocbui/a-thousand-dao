@@ -539,20 +539,26 @@ func _exec_gift(session: GameSession, npc: Dictionary, _verb: Dictionary, _sh: S
 	var label: String = ""
 
 	if item_id != "":
-		var item: Dictionary = _db.get_record("items", item_id)
-		if item.is_empty() or str(item.get("owner_id", "")) != player.id:
-			return {"ok": false, "lines": ["You do not own item %s." % item_id]}
-		if player.equipped.has(item_id):
-			return {"ok": false, "lines": ["Unequip %s before gifting it." % str(item.name)]}
-		if bool(item.get("bound", false)):
-			return {"ok": false, "code": "bound_item", "lines": ["%s is bound and cannot be gifted." % str(item.name)]}
-		if Market.is_npc_trade_banned(item):
-			return {"ok": false, "reason": "npc_trade_banned", "code": "npc_trade_banned", "lines": ["Shelf-protected Rule 18 par manuals cannot be given to NPCs."]}
-		if str(item.get("kind", "")) == "herb" and int(item.get("plot", -1)) >= 0:
-			return {"ok": false, "lines": ["Harvest %s before gifting it." % str(item.name)]}
+		var vchk: Dictionary = _validate_player_outbound_item(player, item_id, false, true)
+		if not bool(vchk.ok):
+			return {"ok": false, "reason": str(vchk.reason), "code": str(vchk.code), "lines": [str(vchk.message)]}
+		if bool(vchk.get("is_natal", false)) and not bool(params.get("confirm_natal", false)):
+			return {
+				"ok": false,
+				"needs_confirm": true,
+				"reason": "natal_confirm_required",
+				"code": "natal_confirm_required",
+				"natal_seasons": int(vchk.get("natal_seasons", 0)),
+				"lines": ["Confirm breaking your Natal Treasure bond to gift %s." % str(vchk.item.get("name", item_id))],
+			}
+		var item: Dictionary = vchk.item
 		val = maxi(0, _items.value_of(item))
 		label = str(item.get("name", item_id))
 		_transfer_single_item(item, npc_id)
+		if str(item.get("owner_id", "")) != player.id:
+			_outbound_market().clear_natal_on_voluntary_outbound(player, item_id)
+			if str(item.get("kind", "")) == "talisman":
+				Talismans.sync_slotted_loadout(_db, player, [item_id])
 	elif stones > 0:
 		if player.linh_thach < stones:
 			return {"ok": false, "lines": ["Not enough linh thạch (need %d, have %d)." % [stones, player.linh_thach]]}
@@ -1302,11 +1308,32 @@ func _exec_trait_verb(session: GameSession, npc: Dictionary, verb: Dictionary, s
 			effect_lines.append("Game of Go: cultivation speed +5%% next season.")
 		"trade_curio":
 			var item_id: String = str(params.get("item_id", ""))
-			var curio: Dictionary = _pick_curio(player, item_id)
+			var curio: Dictionary = {}
+			if item_id != "":
+				var vchk_c: Dictionary = _validate_player_outbound_item(player, item_id, true, true)
+				if not bool(vchk_c.ok):
+					return {"ok": false, "reason": str(vchk_c.reason), "code": str(vchk_c.code), "lines": [str(vchk_c.message)]}
+				if bool(vchk_c.get("is_natal", false)) and not bool(params.get("confirm_natal", false)):
+					return {
+						"ok": false,
+						"needs_confirm": true,
+						"reason": "natal_confirm_required",
+						"code": "natal_confirm_required",
+						"natal_seasons": int(vchk_c.get("natal_seasons", 0)),
+						"lines": ["Confirm breaking your Natal Treasure bond to trade %s." % str(vchk_c.item.get("name", item_id))],
+					}
+				curio = vchk_c.item
+			else:
+				curio = _pick_curio(player, "")
 			if curio.is_empty():
 				return {"ok": false, "lines": ["No eligible curio (rarity 2+) to trade."]}
-			var cname: String = str(curio.get("name", curio.id))
+			var cid: String = str(curio.id)
+			var cname: String = str(curio.get("name", cid))
 			_transfer_single_item(curio, npc_id)
+			if str(curio.get("owner_id", "")) != player.id:
+				_outbound_market().clear_natal_on_voluntary_outbound(player, cid)
+				if str(curio.get("kind", "")) == "talisman":
+					Talismans.sync_slotted_loadout(_db, player, [cid])
 			if Ties.enabled(_gd):
 				Ties.write_debt(_gd, _db, npc_id, player.id, 30, season_now, {"cause": {"kind": "trade_curio"}})
 			_apply_attitude(npc, InteractionRules.attitude_delta(_gd, 8.0, pr), effect_lines)
@@ -1962,19 +1989,39 @@ func _pull_history_lore(session: GameSession, npc: Dictionary) -> Dictionary:
 	return {}
 
 
-func _pick_curio(player: Character, item_id: String) -> Dictionary:
+func _outbound_market() -> Market:
+	if _market == null:
+		_market = Market.new(_gd, _db, _items)
+	return _market
+
+
+func _validate_player_outbound_item(player: Character, item_id: String, require_rarity2: bool, allow_natal: bool) -> Dictionary:
+	var vchk: Dictionary = _outbound_market().validate_npc_outbound(player, player.location_id, item_id)
+	if not bool(vchk.ok):
+		return vchk
+	var it: Dictionary = vchk.item
+	if require_rarity2 and ItemRarity.of(_gd, it) < 2:
+		return {"ok": false, "reason": "rarity_too_low", "code": "rarity_too_low", "message": "Curio must be rarity 2 or higher.", "item": it}
+	if not allow_natal and bool(vchk.get("is_natal", false)):
+		return {
+			"ok": false,
+			"reason": "natal_confirm_required",
+			"code": "natal_confirm_required",
+			"message": "Confirm breaking your Natal Treasure bond first.",
+			"item": it,
+			"is_natal": true,
+			"natal_seasons": int(vchk.get("natal_seasons", 0)),
+		}
+	return vchk
+
+
+func _pick_curio(player: Character, item_id: String, allow_natal: bool = false) -> Dictionary:
 	if item_id != "":
-		var it: Dictionary = _db.get_record("items", item_id)
-		if not it.is_empty() and str(it.get("owner_id", "")) == player.id and not player.equipped.has(item_id) and not Market.is_npc_trade_banned(it) and ItemRarity.of(_gd, it) >= 2:
-			if not (str(it.get("kind", "")) == "herb" and int(it.get("plot", -1)) >= 0):
-				return it
-		return {}
+		var v: Dictionary = _validate_player_outbound_item(player, item_id, true, allow_natal)
+		return v.item if bool(v.ok) else {}
 	for it in _db.items_of(player.id):
-		if player.equipped.has(str(it.id)) or Market.is_npc_trade_banned(it):
-			continue
-		if str(it.get("kind", "")) == "herb" and int(it.get("plot", -1)) >= 0:
-			continue
-		if ItemRarity.of(_gd, it) >= 2:
+		var v: Dictionary = _validate_player_outbound_item(player, str(it.get("id", "")), true, false)
+		if bool(v.ok):
 			return it
 	return {}
 
@@ -2080,11 +2127,11 @@ func _verb_options(verb_id: String, player: Character, player_sheet: StatSheet, 
 		"gift":
 			var giftable: Array = []
 			for it in _db.items_of(player.id):
-				if player.equipped.has(str(it.id)) or Market.is_npc_trade_banned(it):
+				var iid_g: String = str(it.get("id", ""))
+				var vg: Dictionary = _validate_player_outbound_item(player, iid_g, false, true)
+				if not bool(vg.ok):
 					continue
-				if str(it.get("kind", "")) == "herb" and int(it.get("plot", -1)) >= 0:
-					continue
-				giftable.append({"id": str(it.id), "name": str(it.name), "value": _items.value_of(it)})
+				giftable.append({"id": iid_g, "name": str(it.name), "value": _items.value_of(it), "is_natal": bool(vg.get("is_natal", false))})
 			return giftable
 		"teach":
 			var pct: float = InteractionRules.teaching_insight_pct(_gd, int(npc.get("realm_index", 0)), player.realm_index)
@@ -2105,12 +2152,11 @@ func _verb_options(verb_id: String, player: Character, player_sheet: StatSheet, 
 		"trade_curio":
 			var curios: Array = []
 			for it in _db.items_of(player.id):
-				if player.equipped.has(str(it.id)) or Market.is_npc_trade_banned(it):
+				var iid_c: String = str(it.get("id", ""))
+				var vc: Dictionary = _validate_player_outbound_item(player, iid_c, true, false)
+				if not bool(vc.ok):
 					continue
-				if str(it.get("kind", "")) == "herb" and int(it.get("plot", -1)) >= 0:
-					continue
-				if ItemRarity.of(_gd, it) >= 2:
-					curios.append({"id": str(it.id), "name": str(it.name), "rarity": ItemRarity.of(_gd, it)})
+				curios.append({"id": iid_c, "name": str(it.name), "rarity": ItemRarity.of(_gd, it)})
 			return curios
 		"trade":
 			var offer: Dictionary = Market.filter_npc_trade_offer(npc, InteractionRules.trade_items_for(_gd, _db, npc))

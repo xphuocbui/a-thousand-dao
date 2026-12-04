@@ -154,6 +154,8 @@ static func lifespan(c: Character, gd: GameData, sheet: StatSheet) -> Breakdown:
 ## Whether the realm condition of the next great breakthrough holds: {met, text}. No condition
 ## is met by default. [param density] is the local qi plus density_bonus.
 static func breakthrough_condition(c: Character, gd: GameData, density: float) -> Dictionary:
+	if c.realm_index >= gd.realms().size() - 1:
+		return {"met": true, "text": ""}
 	var next: Dictionary = gd.realm(c.realm_index + 1)
 	var req: Variant = next.get("entry_requirement")
 	if req == null or req.get("condition") == null:
@@ -189,6 +191,10 @@ static func gate_factor(c: Character, gd: GameData) -> float:
 ## Pass [param db] (and optional [param place_id]) to apply `tinh_that` Still-Mind Breakthrough Pavilion
 ## `+q_extras` (`< 3.0 pp`), strictly inside `q_extras_ceiling_pp = 10 pp` (`AC-GP-12`).
 static func breakthrough_chance(c: Character, gd: GameData, sheet: StatSheet, pill_rank: int, talisman: bool = false, db: WorldDB = null, place_id: String = "") -> Breakdown:
+	if c.realm_index >= gd.realms().size() - 1:
+		var b_top := Breakdown.new("Breakthrough chance")
+		b_top.base("No bottleneck", 1.0)
+		return b_top
 	var rules: Dictionary = gd.breakthrough_rules()
 	var next: Dictionary = gd.realm(c.realm_index + 1)
 	var req: Variant = next.get("entry_requirement")

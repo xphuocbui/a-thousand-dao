@@ -1,0 +1,616 @@
+extends DaoTestSuite
+## Regression suite covering BUG-0004, BUG-0005, BUG-0006, BUG-0014, BUG-0015,
+## BUG-0016, BUG-0017, BUG-0018, BUG-0034, BUG-0039, BUG-0040, BUG-0041, BUG-0051.
+
+
+func _minimal_world_db(gd: GameData) -> WorldDB:
+	var db := WorldDB.new()
+	var reg_id: String = db.add("regions", {"id": "reg_0", "name": "Reg 0", "holder": "sec_0"})
+	db.add("places", {
+		"id": "pl_0", "name": "Town 0", "kind": "town", "region_id": reg_id,
+		"market": true, "sect_id": "sec_0", "holder": "sec_0", "tile": [10, 10],
+		"qi": {"density": 1.0, "land_density": 1.0}, "links": [],
+	})
+	db.add("places", {
+		"id": "pl_1", "name": "City 1", "kind": "city", "region_id": reg_id,
+		"market": true, "sect_id": "sec_0", "holder": "sec_0", "tile": [12, 10],
+		"qi": {"density": 1.0, "land_density": 1.0}, "links": [],
+	})
+	db.add("sects", {
+		"id": "sec_0", "name": "Test Sect", "kind": "great", "status": "active",
+		"hq_place_id": "pl_0", "region_id": reg_id, "leader_id": "", "members": [],
+		"treasury": 5000.0, "levels": {"holdings": 1}, "wars": [], "attitude": {},
+		"grudge": {}, "relation": {}, "truce": {}, "dials": {},
+	})
+	db.add(WorldEconomy.TABLE, {
+		"id": WorldEconomy.market_id("sec_0"), "sect_id": "sec_0", "place_id": "pl_1",
+		"pool_start_of_season": 100000.0,
+	})
+	db.put(MoneyLedger.TABLE, {"id": "pool:sec_0", "balance": 100000.0})
+	db.put(MoneyLedger.TABLE, {"id": "stash:sec_0", "balance": 0.0})
+	var _unused = gd
+	return db
+
+
+func _make_char(gd: GameData, cid: String, realm: int, is_pl: bool = false) -> Character:
+	var c := Character.new()
+	c.id = cid
+	c.name = "Char_" + cid
+	c.gender = "male"
+	c.age = 20.0
+	c.alive = true
+	c.is_player = is_pl
+	c.realm_index = realm
+	c.stage = 0
+	c.location_id = "pl_0"
+	c.linh_can = LinhCan.from_dict({"elements": {"hoa": 60}, "variants": {}})
+	for def in gd.thien_phu_defs():
+		c.thien_phu[def.id] = 50
+	return c
+
+
+func test_bug0004_province_buildings_proj_sig_post_load_parity() -> void:
+	var gd: GameData = game_data()
+	var llm1 := LlmService.new(gd)
+	llm1.enabled = false
+	var s1 := GameSession.new(gd, llm1, TestFixtures.tree())
+	s1.ratings_background = false
+	var init_res: Dictionary = s1.new_game(2038, {
+		"mode": "roll", "name": "ProjSigParity", "gender": "male",
+		"origin": "gia_toc", "playthrough_mode": "continue", "tribulation_enabled": false,
+	})
+	assert_true(bool(init_res.get("ok", false)), "new_game ok")
+	for _y in 6:
+		if not s1.player.alive:
+			break
+		if s1.has_pending_event():
+			s1.choose(0)
+		if s1.has_pending_mercy():
+			s1.choose_mercy(false)
+		s1.closed_door(1)
+
+	var snap: Dictionary = s1.to_dict(true)
+	var llm2 := LlmService.new(gd)
+	llm2.enabled = false
+	var s2 := GameSession.new(gd, llm2, TestFixtures.tree())
+	s2.ratings_background = false
+	var load_res: Dictionary = s2.load_dict(snap, false)
+	assert_true(bool(load_res.get("ok", false)), "load_dict ok")
+
+	for _k in 3:
+		if s1.has_pending_event():
+			s1.choose(0)
+		if s2.has_pending_event():
+			s2.choose(0)
+		s1.cultivate(1)
+		s2.cultivate(1)
+
+	var m1: float = MoneyLedger.new(s1.db, s1.player).money_in_world()
+	var m2: float = MoneyLedger.new(s2.db, s2.player).money_in_world()
+	assert_near(m1, m2, 1e-4, "post-load money_in_world parity")
+	assert_near(s1.player.tu_vi, s2.player.tu_vi, 1e-4, "post-load player.tu_vi parity")
+	for p1 in s1.db.all("places"):
+		var pid: String = str(p1.id)
+		var p2: Dictionary = s2.db.get_record("places", pid)
+		assert_eq(p1.get("qi", {}).get("layer2", {}), p2.get("qi", {}).get("layer2", {}), "place %s qi.layer2 parity" % pid)
+
+	s1.shutdown()
+	s2.shutdown()
+
+
+func test_bug0005_game_session_search_road_encounter_handles_array_tile() -> void:
+	var s := cached_session(4242, {"mode": "roll", "name": "SearchTile", "gender": "male", "origin": "tan_tu"})
+	var enc_lines: Array = s._road_encounter({"tile": [253.0, 249.0], "mode": "search", "danger": 3})
+	assert_true(enc_lines is Array, "_road_encounter accepts Array tile cleanly")
+	var place: Dictionary = s.db.get_record("places", s.player.location_id)
+	place["danger"] = 3
+	place["tile"] = [253.0, 249.0]
+	s.db.put("places", place)
+	if not s.pending_perk_offer.is_empty():
+		s.choose_perk(0)
+	if s.has_pending_event():
+		s.choose(0)
+	if s.has_pending_mercy():
+		s.choose_mercy(false)
+	var sr: Dictionary = s.search()
+	assert_true(bool(sr.get("ok", false)), "GameSession.search() succeeds with Array tile on place: %s" % str(sr))
+	s.shutdown()
+
+
+func test_bug0006_people_soa_synced_on_in_game_mutations() -> void:
+	var gd: GameData = game_data()
+	var s := cached_session(4242, {"mode": "roll", "name": "SoaSync", "gender": "male", "origin": "gia_toc"})
+	s.db.ensure_people_soa({"gd": gd})
+
+	# 1. _clan_family parent move updates SoA place_idx
+	if s.player.parent_id != "":
+		var par: Dictionary = s.db.peek_record("people", s.player.parent_id)
+		var par_sl: int = int(s.db._person_slot.get(s.player.parent_id, -1))
+		if par_sl >= 0:
+			var expected_pidx: int = int(s.db._s2_ctx_place_to_idx.get(str(par.get("location_id", "")), -1))
+			assert_eq(s.db._s2_place_idx[par_sl], expected_pidx, "parent SoA place_idx matches location_id")
+
+	# 2. WorldMoney._desert updates SoA sect_idx
+	var desert_share: float = float(gd.file("sects_members").economy.desert_share)
+	var min_mems: int = int(ceil(1.0 / maxf(desert_share, 0.001)))
+	var sec_id: String = ""
+	var deserter_id: String = ""
+	var mems: Array = []
+	for sec in s.db.all("sects"):
+		if str(sec.get("status", "")) != "active":
+			continue
+		var cand_id: String = str(sec.id)
+		if sec_id == "":
+			sec_id = cand_id
+		var cand_mems: Array = []
+		for p in s.db.living_raw():
+			if str(p.get("sect_id", "")) == cand_id and int(p.get("realm_index", 0)) == 0 and not p.has("cast_key") and not bool(p.get("is_player", false)):
+				cand_mems.append(p)
+		if cand_mems.size() >= min_mems:
+			sec_id = cand_id
+			mems = cand_mems
+			break
+	if mems.size() >= min_mems:
+		mems.sort_custom(func(a, b): return str(a.id) < str(b.id))
+		deserter_id = str(mems[0].id)
+		WorldMoney._desert(gd, s.db, mems)
+		s.db.ensure_people_soa({})
+		var d_sl: int = int(s.db._person_slot.get(deserter_id, -1))
+		assert_true(d_sl >= 0, "deserter has SoA slot")
+		assert_eq(s.db._s2_sect_idx[d_sl], -1, "WorldMoney._desert cleared _s2_sect_idx to -1")
+
+	# 3. _succeed_leader updates SoA leader flags
+	if sec_id != "":
+		var srec: Dictionary = s.db.get_record("sects", sec_id)
+		var old_lid: String = str(srec.get("leader_id", ""))
+		if old_lid != "":
+			var old_lrec: Dictionary = s.db.get_record("people", old_lid)
+			var old_sl: int = int(s.db._person_slot.get(old_lid, -1))
+			var heir_id: String = s.ticker._succeed_leader(old_lrec)
+			if heir_id != "":
+				s.db.ensure_people_soa({})
+				var heir_sl: int = int(s.db._person_slot.get(heir_id, -1))
+				assert_eq(int(s.db._s2_flags[old_sl]) & WorldDB.S2_FLAG_IS_SECT_LEADER, 0, "old leader flag cleared")
+				assert_true((int(s.db._s2_flags[heir_sl]) & WorldDB.S2_FLAG_IS_SECT_LEADER) != 0, "new leader flag set")
+
+	# 4. _end_life marks player dead in SoA immediately
+	var pl_sl: int = int(s.db._person_slot.get(s.player.id, -1))
+	s._end_life("Test end life")
+	if pl_sl >= 0:
+		assert_eq(int(s.db._s2_flags[pl_sl]) & WorldDB.S2_FLAG_ALIVE, 0, "_end_life clears S2_FLAG_ALIVE")
+	s.shutdown()
+
+
+func test_bug0014_inheritance_player_heir_conserves_money_and_survives_sync_player() -> void:
+	var gd: GameData = game_data()
+	var db := _minimal_world_db(gd)
+	var player := _make_char(gd, "p_master", 1, true)
+	player.linh_thach = 50
+	db.add("people", player.to_dict())
+	db.add("people", {
+		"id": "npc_disc", "name": "Disciple", "alive": true, "is_player": false, "is_beast": false,
+		"realm_index": 0, "stage": 0, "age": 20.0, "location_id": "pl_0", "sect_id": "",
+		"master_id": player.id, "linh_thach": 123.5, "equipped": [], "equip_slots": {},
+	})
+	var ticker := WorldTicker.new(gd, db, BuildGenerator.new(gd, TestFixtures.tree(), db))
+	ticker.player = player
+	var ledger := MoneyLedger.new(db, player)
+	ledger.open_season()
+
+	var disc: Dictionary = db.get_record("people", "npc_disc")
+	var heir: String = Inheritance.heir_of(db, gd, disc)
+	assert_eq(heir, player.id, "player master selected as heir")
+	ticker.npc_death(disc, 1, 0, "old_age", "old_age", "", "tick_death", {"a": "npc_disc", "realm": "Luyện Khí", "realm_index": 0})
+	var chk: Dictionary = ledger.season_check()
+	assert_near(float(chk.get("gap", 99.0)), 0.0, 1e-4, "Formula H conserved on player inheritance (including fractional remainder)")
+	assert_eq(player.linh_thach, 173, "player.linh_thach received whole 123 inherited stones")
+	# Simulate GameSession.sync_player()
+	db.put("people", player.to_dict())
+	assert_eq(int(db.get_record("people", player.id).get("linh_thach", -1)), 173, "inherited linh_thach survives sync_player()")
+
+
+func test_bug0015_pavilion_pawned_item_returns_to_vault_on_cancel_and_unsold() -> void:
+	var gd: GameData = game_data()
+	var db := _minimal_world_db(gd)
+	var c := _make_char(gd, "p_pawn", 2, true)
+	c.location_id = "pl_1"
+	c.linh_thach = 100
+	db.add("people", c.to_dict())
+	var items_f := ItemFactory.new(gd)
+	var r := rng(77)
+	var art: Dictionary = items_f.artifact(r, 2, 2)
+	art["owner_id"] = c.id
+	art["grade"] = 2
+	var aid: String = db.add("items", art)
+	var res: Dictionary = MarketPavilion.pawn_item(gd, db, c, "pl_1", aid, 1, {"confirm_all": true}, 0)
+	assert_true(bool(res.get("ok", false)), "pawn_item succeeds")
+	var pawned_rec: Dictionary = db.get_record("items", aid)
+	assert_eq(str(pawned_rec.get("pavilion_source", "")), "pawned", "pawn_item tags pavilion_source as 'pawned'")
+
+	# Cancel auction with newly tagged 'pawned' item
+	db.set_owner(pawned_rec, MarketAuctions.auction_owner("auc_test"))
+	pawned_rec["consigned"] = true
+	pawned_rec["consignor_id"] = ""
+	pawned_rec["consigned_auction_id"] = "auc_test"
+	db.add("auctions", {
+		"id": "auc_test", "place_id": "pl_1", "status": "open",
+		"lots": [{"lot_id": "lot_0", "item_id": aid, "consignor_id": "", "reserved_listing_fee": 0}],
+	})
+	MarketAuctions.cancel_auction(db, "auc_test", null)
+	assert_true(db.has_record("items", aid), "pawned item not deleted on cancel_auction")
+	assert_eq(str(db.get_record("items", aid).get("owner_id", "")), MarketPavilion.vault_owner("pl_1"), "pawned item returned to vault")
+
+	# Legacy 'pawn' tag backward compatibility
+	var leg_art: Dictionary = items_f.artifact(r, 2, 2)
+	leg_art["pavilion_source"] = "pawn"
+	leg_art["consigned"] = true
+	leg_art["consignor_id"] = ""
+	leg_art["consigned_auction_id"] = "auc_leg"
+	leg_art["owner_id"] = MarketAuctions.auction_owner("auc_leg")
+	var lid: String = db.add("items", leg_art)
+	db.add("auctions", {
+		"id": "auc_leg", "place_id": "pl_1", "status": "open",
+		"lots": [{"lot_id": "lot_0", "item_id": lid, "consignor_id": "", "reserved_listing_fee": 0}],
+	})
+	MarketAuctions.cancel_auction(db, "auc_leg", null)
+	assert_true(db.has_record("items", lid), "legacy 'pawn' item preserved on cancel_auction")
+	assert_eq(str(db.get_record("items", lid).get("owner_id", "")), MarketPavilion.vault_owner("pl_1"), "legacy 'pawn' item returned to vault")
+
+
+func test_bug0016_continue_heirloom_retains_non_unique_named_artifact() -> void:
+	var s := cached_session(43, {"mode": "roll", "name": "Heirloom", "gender": "male", "origin": "tan_tu", "playthrough_mode": "continue"})
+	var named_def: Dictionary = game_data().named_items()[0]
+	var named_id: String = str(named_def.get("id", ""))
+	var art: Dictionary = s.items.named_artifact(named_id, 0)
+	art["owner_id"] = s.player.id
+	art["unique"] = false
+	art["bound"] = false
+	art["grade"] = 1
+	art["value"] = 1
+	var aid: String = s.db.add("items", art)
+	for k in 8:
+		s.db.add("items", {
+			"kind": "material", "template": "linh_thach_khoang", "name": "Mat%d" % k,
+			"tier": 2, "value": 999999, "qty": 1, "owner_id": s.player.id,
+		})
+	var heir_id: String = s.builds.create_person(s.rng, {"realm_index": 0, "stage": 0, "age": 20.0, "location_id": s.player.location_id})
+	var hrec: Dictionary = s.db.get_record("people", heir_id)
+	hrec["master_id"] = s.player.id
+	s.db.put("people", hrec)
+	s._end_life("test")
+	s._settle_continue_heir_estate(s.player.id, heir_id)
+	var art_after: Dictionary = s.db.get_record("items", aid)
+	assert_eq(str(art_after.get("owner_id", "")), heir_id, "non-unique named artifact retained as heirloom by heir")
+	s.shutdown()
+
+
+func test_bug0017_quest_knockout_and_entity_killed_mark_dead_and_cleanup() -> void:
+	var gd: GameData = game_data()
+	var db := _minimal_world_db(gd)
+	var builds := BuildGenerator.new(gd, TestFixtures.tree(), db)
+	var pl := _make_char(gd, "p_qpl", 1, true)
+	db.add("people", pl.to_dict())
+	var adv := _make_char(gd, "p_adv", 1, false)
+	adv.sect_id = "sec_0"
+	adv.linh_thach = 40
+	adv.natal_item_id = "it_nat"
+	adv.beasts = ["b_1"]
+	db.add("people", adv.to_dict())
+	db.add("people", {"id": "p_succ", "name": "Succ", "alive": true, "is_player": false, "is_beast": false, "realm_index": 0, "stage": 1, "age": 25.0, "location_id": "pl_0", "sect_id": "sec_0", "sect_rank": "noi_mon"})
+	db.add("people", {"id": "b_1", "name": "Wolf", "alive": true, "is_beast": true, "owner_id": "p_adv", "is_natal": true, "bond_years": 2.0, "location_id": "pl_0"})
+	var srec: Dictionary = db.get_record("sects", "sec_0")
+	srec["leader_id"] = "p_adv"
+	db.put("sects", srec)
+	db.add("items", {"id": "it_claim", "kind": "herb", "template": "ngung_khi_thao", "name": "Herb", "owner_id": MarketAuctions.claim_owner("pl_0", "p_adv"), "qty": 1})
+	db.add("world", {"id": InteractionService.LOANS_REC, "items": [{"id": "loan_1", "lender_id": "p_adv", "borrower_id": "p_qpl", "amount": 50, "status": "open", "due_season": 10}]})
+
+	var svc := QuestService.new(gd, db, builds)
+	var adv_rec: Dictionary = db.get_record("people", "p_adv")
+	svc._kill_adversary_at_knockout(pl, adv_rec, {"id": "q_1", "name": "Duel Quest", "place_id": "pl_0"}, 1200, 0)
+	assert_false(db.living_raw().any(func(p): return str(p.id) == "p_adv"), "adversary removed from living_raw()")
+	assert_eq(str(adv_rec.get("natal_item_id", "")), "", "adversary natal bond cleared")
+	assert_eq(str(db.get_record("people", "b_1").get("owner_id", "")), "", "adversary beast released")
+	assert_false(db.has_claim_items("p_adv"), "claim box swept before items_on_death")
+	assert_eq(str(db.get_record("sects", "sec_0").get("leader_id", "")), "p_succ", "sect leader succeeded")
+	var loan_after: Dictionary = Array(db.get_record("world", InteractionService.LOANS_REC).get("items", []))[0]
+	assert_eq(str(loan_after.get("status", "")), "written_off", "open loan written off on adversary death")
+
+	# Also verify on_entity_killed marks dead in WorldDB
+	db.add("people", {"id": "p_ent", "name": "Ent", "alive": true, "is_player": false, "is_beast": false, "realm_index": 0, "location_id": "pl_0"})
+	svc.on_entity_killed("p_ent", "p_qpl", 1200, 0, {"player": pl})
+	assert_false(db.living_raw().any(func(p): return str(p.id) == "p_ent"), "on_entity_killed removes dead NPC from living_raw()")
+
+
+func test_bug0018_sect_war_losses_full_death_cleanup() -> void:
+	var gd: GameData = game_data()
+	var db := _minimal_world_db(gd)
+	var srec: Dictionary = db.get_record("sects", "sec_0")
+	var leader := _make_char(gd, "p_lead", 1, false)
+	leader.sect_id = "sec_0"
+	leader.sect_rank = "tong_chu"
+	leader.natal_item_id = "i_nat"
+	leader.beasts = ["b_war"]
+	db.add("people", leader.to_dict())
+	db.add("people", {"id": "b_war", "name": "Eagle", "alive": true, "is_beast": true, "owner_id": "p_lead", "is_natal": true, "bond_years": 3.0, "location_id": "pl_0"})
+	var heir := _make_char(gd, "p_heir", 2, false)
+	heir.sect_id = "sec_0"
+	heir.sect_rank = "truong_lao"
+	db.add("people", heir.to_dict())
+	srec["leader_id"] = "p_lead"
+	db.put("sects", srec)
+	db.add("items", {"id": "i_claim_w", "kind": "herb", "template": "ngung_khi_thao", "name": "ClaimHerb", "owner_id": MarketAuctions.claim_owner("pl_0", "p_lead"), "qty": 1})
+	db.add("world", {"id": InteractionService.LOANS_REC, "items": [{"id": "loan_w", "lender_id": "p_lead", "borrower_id": "p_heir", "amount": 25, "status": "open", "due_season": 8}]})
+
+	var money := MoneyLedger.new(db)
+	money.open_season()
+	var lrec: Dictionary = db.get_record("people", "p_lead")
+	SectPolitics._war_losses(gd, db, money, srec, 1.0, 1200, 0, [lrec])
+	SectPolitics._drop_fallen_items(db)
+
+	assert_false(bool(lrec.get("alive", true)), "casualty marked dead")
+	assert_eq(str(lrec.get("natal_item_id", "")), "", "casualty natal bond cleared")
+	assert_eq(str(db.get_record("people", "b_war").get("owner_id", "")), "", "casualty beast released")
+	assert_false(db.has_claim_items("p_lead"), "casualty claim box swept")
+	assert_eq(str(db.get_record("sects", "sec_0").get("leader_id", "")), "p_heir", "sect leadership succeeded")
+	var loan_w: Dictionary = Array(db.get_record("world", InteractionService.LOANS_REC).get("items", []))[0]
+	assert_eq(str(loan_w.get("status", "")), "written_off", "casualty loan written off")
+
+
+func test_bug0034_material_bag_excludes_reserved_consigned_destroyed() -> void:
+	var gd: GameData = game_data()
+	var db := WorldDB.new()
+	var c := _make_char(gd, "p_mat", 0, true)
+	db.add("people", c.to_dict())
+	var mat_id: String = str(gd.materials()[0].id)
+	var mat_rar: int = int(gd.material(mat_id).get("rarity", 1))
+	db.add("items", {"id": "m_free", "kind": "material", "template": mat_id, "name": "Free", "qty": 2, "owner_id": c.id})
+	db.add("items", {"id": "m_res", "kind": "material", "template": mat_id, "name": "Reserved", "qty": 5, "reserved": true, "owner_id": c.id})
+	db.add("items", {"id": "m_con", "kind": "material", "template": mat_id, "name": "Consigned", "qty": 4, "consigned": true, "owner_id": c.id})
+	db.add("items", {"id": "m_des", "kind": "material", "template": mat_id, "name": "Destroyed", "qty": 3, "destroyed_year": 1200, "owner_id": c.id})
+
+	assert_eq(MaterialBag.count(c, gd, db, mat_rar), 2, "MaterialBag.count excludes reserved, consigned, and destroyed stacks")
+	var spent: int = MaterialBag.spend(c, gd, db, mat_rar, 5)
+	assert_eq(spent, 2, "MaterialBag.spend only consumes non-reserved free units")
+	assert_eq(int(db.get_record("items", "m_res").get("qty", 0)), 5, "reserved stack untouched")
+	assert_eq(int(db.get_record("items", "m_con").get("qty", 0)), 4, "consigned stack untouched")
+	assert_eq(int(db.get_record("items", "m_des").get("qty", 0)), 3, "destroyed stack untouched")
+
+
+func test_bug0039_multi_artifact_barter_no_double_slot_allocation() -> void:
+	var gd: GameData = game_data()
+	var db := _minimal_world_db(gd)
+	var builds := BuildGenerator.new(gd, TestFixtures.tree(), db)
+	var player := _make_char(gd, "p_barter", 2, true)
+	player.linh_thach = 5000
+	db.add("people", player.to_dict())
+	var npc := _make_char(gd, "n_barter", 1, false)
+	npc.attitude = 80
+	npc.linh_thach = 5000.0
+	db.add("people", npc.to_dict())
+
+	var items_f := ItemFactory.new(gd)
+	var r := rng(99)
+	var sw1: Dictionary = items_f.artifact(r, 2, 2, "hoa")
+	sw1["slot"] = "weapon"
+	sw1["base_id"] = "sword"
+	sw1["owner_id"] = player.id
+	sw1["value"] = 500
+	var id1: String = db.add("items", sw1)
+	var sw2: Dictionary = items_f.artifact(r, 2, 2, "hoa")
+	sw2["slot"] = "weapon"
+	sw2["base_id"] = "sword"
+	sw2["owner_id"] = player.id
+	sw2["value"] = 500
+	var id2: String = db.add("items", sw2)
+	var n_art: Dictionary = items_f.artifact(r, 2, 2, "hoa")
+	n_art["owner_id"] = npc.id
+	n_art["value"] = 100
+	var nid: String = db.add("items", n_art)
+
+	var br: Dictionary = MarketBarter.commit_barter(gd, db, player, npc.id, [id1, id2], [nid], "player", 4000, 1200, 0, 99, true, builds)
+	assert_true(bool(br.get("ok", false)), "multi-artifact barter commits ok: %s" % str(br.get("reason", "")))
+	var npc_after: Dictionary = db.get_record("people", npc.id)
+	var eslots: Dictionary = Dictionary(npc_after.get("equip_slots", {}))
+	var weapon_count: int = 0
+	for k in eslots:
+		if str(eslots[k]) == "weapon":
+			weapon_count += 1
+	assert_true(weapon_count <= 1, "weapon base slot never double-allocated (got %d)" % weapon_count)
+
+
+func test_bug0040_trade_curio_enforces_outbound_guards_and_natal_confirm() -> void:
+	var s := cached_session(4242, {"mode": "roll", "name": "CurioGuard", "gender": "male", "origin": "tan_tu"})
+	var npc := {}
+	for p in s.db.living():
+		if not bool(p.get("is_player", false)) and not bool(p.get("is_beast", false)) and str(p.get("location_id", "")) == s.player.location_id:
+			npc = p
+			break
+	if npc.is_empty():
+		npc = s.db.get_record("people", s.builds.create_person(s.rng, {"realm_index": 0, "stage": 0, "location_id": s.player.location_id}))
+	npc["attitude"] = 80
+	npc["met_player"] = true
+	s.db.put("people", npc)
+	var trait_id: String = ""
+	var trait_kind: String = "personality"
+	var kind_by_id: Dictionary = NpcTraits.catalogue(s.gd).kind
+	for h in Array(s.gd.file(NpcTraits.FILE).get("verb_hooks", [])):
+		if h is Dictionary and str((h as Dictionary).get("id", "")) == "trade_curio":
+			trait_id = str((h as Dictionary).get("trait", ""))
+			trait_kind = str(kind_by_id.get(trait_id, "lifestyle"))
+			break
+	assert_true(trait_id != "", "trade_curio trait hook found in npc_traits")
+	s.player.npc_traits = {"personality": [], "calling": "", "fate": [], "gained": []}
+	if trait_kind in ["personality", "fate", "path", "health"]:
+		s.player.npc_traits[trait_kind] = [trait_id]
+	else:
+		s.player.npc_traits[trait_kind] = trait_id
+	s.sync_player()
+
+	for old_it in s.db.items_of(s.player.id):
+		s.db.remove("items", str(old_it.get("id", "")))
+	s.player.equipped.clear()
+	var art_b: Dictionary = s.items.artifact(s.rng, 1, 2, "hoa")
+	art_b["owner_id"] = s.player.id; art_b["bound"] = true
+	s.db.add("items", art_b)
+	var art_q: Dictionary = s.items.artifact(s.rng, 1, 2, "hoa")
+	art_q["owner_id"] = s.player.id; art_q["quest_token"] = true
+	s.db.add("items", art_q)
+	var art_r: Dictionary = s.items.artifact(s.rng, 1, 2, "hoa")
+	art_r["owner_id"] = s.player.id; art_r["reserved"] = true
+	s.db.add("items", art_r)
+	var art_n: Dictionary = s.items.artifact(s.rng, 1, 2, "hoa")
+	art_n["owner_id"] = s.player.id
+	var nid_item: String = s.db.add("items", art_n)
+	s.player.natal_item_id = nid_item
+	s.sync_player()
+
+	assert_true(s.interactions._pick_curio(s.player, "").is_empty(), "_pick_curio excludes bound, quest_token, reserved, and natal_item_id")
+	var opts: Array = s.interactions._verb_options("trade_curio", s.player, s.sheet(), npc, s.season_index(), s.knowledge)
+	assert_true(opts.is_empty(), "_verb_options('trade_curio') excludes all guarded curios")
+
+	if trait_id != "":
+		var r_no_conf: Dictionary = s.interact(str(npc.id), "trade_curio", {"item_id": nid_item})
+		assert_false(bool(r_no_conf.get("ok", false)), "trade_curio rejects natal_item_id without confirm_natal")
+		assert_true(bool(r_no_conf.get("needs_confirm", false)), "trade_curio requests natal confirmation")
+		assert_eq(s.player.natal_item_id, nid_item, "natal_item_id preserved on refusal")
+		var r_conf: Dictionary = s.interact(str(npc.id), "trade_curio", {"item_id": nid_item, "confirm_natal": true})
+		assert_true(bool(r_conf.get("ok", false)), "trade_curio succeeds with confirm_natal=true")
+		assert_eq(s.player.natal_item_id, "", "natal_item_id severed after confirmed trade_curio")
+	s.shutdown()
+
+
+func test_bug0041_game_query_person_verbs_matches_outbound_and_offer_filters() -> void:
+	var s := cached_session(4242, {"mode": "roll", "name": "QuerySync", "gender": "male", "origin": "tan_tu"})
+	var npc_id: String = s.builds.create_person(s.rng, {"realm_index": 1, "stage": 0, "location_id": s.player.location_id})
+	var npc: Dictionary = s.db.get_record("people", npc_id)
+	npc["attitude"] = 80
+	npc["met_player"] = true
+	var pouch_herb := s.items.herb("ngung_khi_thao", 10.0)
+	pouch_herb["owner_id"] = npc_id
+	var pouch_id: String = s.db.add("items", pouch_herb)
+	npc["talisman_pouch"] = [pouch_id]
+	s.db.put("people", npc)
+
+	var bound_art: Dictionary = s.items.artifact(s.rng, 1, 2, "hoa")
+	bound_art["owner_id"] = s.player.id
+	bound_art["bound"] = true
+	var bid: String = s.db.add("items", bound_art)
+
+	var pv: Dictionary = GameQuery.person_verbs(s, npc_id)
+	var gift_ids: Array = Array(pv.get("giftable_items", [])).map(func(x): return str(x.id))
+	var sell_ids: Array = Array(pv.get("player_sellable", [])).map(func(x): return str(x.id))
+	var shown_ids: Array = Array(Dictionary(pv.get("trade_preview", {})).get("shown", [])).map(func(x): return str(x.id))
+	assert_false(gift_ids.has(bid), "bound item excluded from giftable_items")
+	assert_false(sell_ids.has(bid), "bound item excluded from player_sellable")
+	assert_false(shown_ids.has(pouch_id), "NPC talisman_pouch item excluded from trade_preview")
+	s.shutdown()
+
+
+func test_bug0051_character_natal_attuned_this_season_is_transient() -> void:
+	var gd: GameData = game_data()
+	var db := WorldDB.new()
+	var c := _make_char(gd, "p_nat", 1, true)
+	var art: Dictionary = ItemFactory.new(gd).artifact(rng(51), 1, 2, "hoa")
+	art["owner_id"] = c.id
+	var aid: String = db.add("items", art)
+	c.equipped.append(aid)
+	c.natal_item_id = aid
+	c.natal_seasons = 0
+	c.natal_attuned_this_season = true
+
+	var d: Dictionary = c.to_dict()
+	assert_false(d.has("natal_attuned_this_season"), "to_dict omits intentional transient natal_attuned_this_season")
+	var restored := Character.from_dict(d)
+	assert_false(restored.natal_attuned_this_season, "from_dict defaults transient natal_attuned_this_season to false")
+
+
+func test_world_sim_backend_geo_cache_invalidates_on_site_and_map_mutations() -> void:
+	var gd: GameData = game_data()
+	var llm := LlmService.new(gd)
+	llm.enabled = false
+	var s := GameSession.new(gd, llm, TestFixtures.tree())
+	s.ratings_background = false
+	var init_res: Dictionary = s.new_game(2075, {
+		"mode": "roll", "name": "GeoCacheParity", "gender": "male",
+		"origin": "tong_mon", "playthrough_mode": "one_life", "tribulation_enabled": false,
+	})
+	assert_true(bool(init_res.get("ok", false)), "new_game ok")
+
+	if WorldSimBackend.is_native_available():
+		var cached_a: Dictionary = WorldSimBackend.pack_world_geo_cached(gd, s.db)
+		assert_false(cached_a.is_empty(), "pack_world_geo_cached returns geo bundle")
+		var cached_b: Dictionary = WorldSimBackend.pack_world_geo_cached(gd, s.db)
+		assert_true(is_same(cached_a, cached_b), "repeated call hits _geo_cache")
+
+		ProvinceBuildings.invalidate_sites(s.db)
+		var cached_c: Dictionary = WorldSimBackend.pack_world_geo_cached(gd, s.db)
+		assert_false(is_same(cached_a, cached_c), "ProvinceBuildings.invalidate_sites invalidates WorldSimBackend geo cache")
+
+		var sects: Array = s.db.all("sects")
+		var target_place: Dictionary = {}
+		for pl in s.db.all("places"):
+			if pl is Dictionary and (pl as Dictionary).has("territory"):
+				target_place = pl as Dictionary
+				break
+		if not target_place.is_empty() and sects.size() >= 2:
+			var cur_t: String = str(target_place.get("territory", ""))
+			var new_t: String = str(sects[0].id) if str(sects[0].id) != cur_t else str(sects[1].id)
+			var transferred: bool = MapChange.transfer(s.db, str(target_place.id), new_t, 1200, 0, "test_transfer")
+			assert_true(transferred, "MapChange.transfer ok")
+			var cached_d: Dictionary = WorldSimBackend.pack_world_geo_cached(gd, s.db)
+			assert_false(is_same(cached_c, cached_d), "MapChange.transfer invalidates WorldSimBackend geo cache")
+
+	s.shutdown()
+
+
+func test_json_float_roundtrip_preserves_capabilities_and_talisman_fields() -> void:
+	var gd: GameData = game_data()
+	var db := WorldDB.new()
+	var pid: String = db.add("people", {
+		"name": "CapNpc", "alive": true, "is_player": false, "realm_index": 2,
+		"capabilities": [16, 3], "tree_nodes": [187, 775],
+	})
+	var json_text: String = JSON.stringify(db.to_dict())
+	var parsed: Variant = JSON.parse_string(json_text)
+	assert_true(parsed is Dictionary, "WorldDB JSON roundtrip parsed as Dictionary")
+	var db2 := WorldDB.from_dict(parsed as Dictionary, false)
+	var rec2: Dictionary = db2.get_record("people", pid)
+	var caps2: Array = rec2.get("capabilities", [])
+	assert_eq(typeof(caps2[0]), TYPE_INT, "WorldDB.from_dict normalizes capabilities elements to TYPE_INT")
+	assert_true(caps2.has(16), "normalized capabilities supports exact .has(16)")
+	var tn2: Array = rec2.get("tree_nodes", [])
+	assert_eq(typeof(tn2[0]), TYPE_INT, "WorldDB.from_dict normalizes tree_nodes elements to TYPE_INT")
+
+	# Raw float capability array must still work in companion auction eval & natal rate
+	var raw_npc: Dictionary = {
+		"realm_index": 2, "capabilities": [16.0], "beasts": ["b1", "b2"],
+		"thien_phu": {"than_hon": 66.0}, "linh_can": {"elements": {"hoa": 74.0}},
+	}
+	var egg: Dictionary = {"kind": "beast_egg", "realm_index": 2, "element": "hoa", "tags": []}
+	var ev: Dictionary = Market.evaluate_companion_offer(gd, null, raw_npc, egg)
+	assert_true(bool(ev.get("eligible", false)), "float [16.0] capability grants extra beast slots in companion offer eval")
+
+	var natal_s: int = Refinery.natal_seasons_eff({
+		"natal_item_id": "i1", "natal_paused": false, "natal_base_seasons": 10,
+		"natal_anchor_season": 100, "capabilities": [3.0],
+	}, 105)
+	assert_eq(natal_s, 20, "float [3.0] capability still grants 2x natal speed")
+
+	# JSON TYPE_FLOAT numbers on Phu Bao / talismans must not wipe quality/rarity or overwrite stored value
+	var item_db := WorldDB.new()
+	var item_factory := ItemFactory.new(gd)
+	var tid: String = item_db.add("items", {
+		"kind": "talisman", "is_phu_bao": true, "template": "pb_t2", "tier": 2,
+		"rarity": 1, "max_charges": 3, "charges": 2, "sealed_l4_pts": 15,
+		"blind_auto_arm": true, "default_guard": "own_health_pct <= 50",
+		"qty": 1, "quality": 2, "bound": false, "reserved": false, "origin_market": "",
+		"v_q0": 6300, "value": 1800,
+	})
+	var item_json: Dictionary = JSON.parse_string(JSON.stringify(item_db.to_dict())) as Dictionary
+	var item_db2 := WorldDB.from_dict(item_json, false)
+	Talismans.migrate_legacy_talisman_items(gd, item_db2, item_factory)
+	var migrated_it: Dictionary = item_db2.get_record("items", tid)
+	assert_eq(int(migrated_it.get("quality", -1)), 2, "Phu Bao quality preserved across JSON float roundtrip")
+	assert_eq(int(migrated_it.get("rarity", -1)), 1, "Phu Bao rarity preserved across JSON float roundtrip")
+	assert_eq(int(migrated_it.get("value", -1)), 1800, "Phu Bao value preserved across JSON float roundtrip")
+	assert_eq(typeof(migrated_it.get("value")), TYPE_INT, "Phu Bao value coerced back to TYPE_INT")

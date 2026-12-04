@@ -10,18 +10,30 @@ extends RefCounted
 ## [/codeblock]
 
 
-## Units of material owned with rarity ≥ [param rarity].
+static func _is_spendable(it: Dictionary, gd: GameData, rarity: int) -> bool:
+	if str(it.get("kind", "")) != "material":
+		return false
+	if bool(it.get("reserved", false)) or bool(it.get("consigned", false)) or it.get("destroyed_year", null) != null:
+		return false
+	return int(gd.material(str(it.get("template", ""))).get("rarity", 0)) >= rarity
+
+
+## Units of material owned with rarity ≥ [param rarity] (excluding reserved, consigned, and destroyed stacks).
 static func count(c: Character, gd: GameData, db: WorldDB, rarity: int) -> int:
+	if c == null or gd == null or db == null:
+		return 0
 	var n: int = 0
 	for it in db.items_of(c.id):
-		if it.kind == "material" and int(gd.material(str(it.template)).get("rarity", 0)) >= rarity:
+		if _is_spendable(it, gd, rarity):
 			n += int(it.get("qty", 1))
 	return n
 
 
-## Spends [param qty] units of rarity ≥ [param rarity], cheapest first. Returns units spent.
+## Spends [param qty] units of rarity ≥ [param rarity], cheapest first (excluding reserved, consigned, and destroyed stacks). Returns units spent.
 static func spend(c: Character, gd: GameData, db: WorldDB, rarity: int, qty: int) -> int:
-	var owned: Array = db.items_of(c.id).filter(func(i): return i.kind == "material" and int(gd.material(str(i.template)).get("rarity", 0)) >= rarity)
+	if c == null or gd == null or db == null or qty <= 0:
+		return 0
+	var owned: Array = db.items_of(c.id).filter(func(i): return _is_spendable(i, gd, rarity))
 	owned.sort_custom(func(a, b): return int(gd.material(str(a.template)).base_value) < int(gd.material(str(b.template)).base_value))
 	var left: int = qty
 	for it in owned:

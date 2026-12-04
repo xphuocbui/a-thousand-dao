@@ -494,18 +494,29 @@ static func commit_barter(
 			var eq: Array = Array(npc.get("equipped", [])).duplicate()
 			var eslots: Dictionary = Dictionary(npc.get("equip_slots", {})).duplicate()
 			var disp_id: String = str(pe.get("displaced_id", ""))
-			if disp_id != "" and eq.has(disp_id):
-				eq.erase(disp_id)
-				eslots.erase(disp_id)
-			if not eq.has(unit_id):
-				eq.append(unit_id)
-			var tslot: String = str(pe.get("target_slot", ""))
-			if tslot != "":
-				eslots[unit_id] = tslot
-			npc["equipped"] = eq
-			npc["equip_slots"] = eslots
-			db.put("people", npc)
-			npc_equipped_ids.append(unit_id)
+			var planned_slot: String = str(pe.get("target_slot", ""))
+			var sim_npc: Character = Character.from_dict(npc)
+			if disp_id != "" and sim_npc.equipped.has(disp_id):
+				sim_npc.equipped.erase(disp_id)
+				sim_npc.equip_slots.erase(disp_id)
+			var sim_tree: DaoDoTree = builds._tree if builds != null else null
+			var sim_sh: StatSheet = StatSheet.build_combat(sim_npc, gd, db, sim_tree)
+			var resolved_slot: String = ""
+			if planned_slot != "":
+				resolved_slot = EquipSlots.slot_for(sim_npc, gd, db, sim_sh, unit_it, planned_slot, true)
+			if resolved_slot == "":
+				resolved_slot = EquipSlots.slot_for(sim_npc, gd, db, sim_sh, unit_it, "", true)
+			if resolved_slot != "":
+				if disp_id != "" and eq.has(disp_id):
+					eq.erase(disp_id)
+					eslots.erase(disp_id)
+				if not eq.has(unit_id):
+					eq.append(unit_id)
+				eslots[unit_id] = resolved_slot
+				npc["equipped"] = eq
+				npc["equip_slots"] = eslots
+				db.put("people", npc)
+				npc_equipped_ids.append(unit_id)
 
 	# 2. NPC -> Player transfers (qty == 1 split, origin_market preserved, market_bought on cong_phap).
 	for ne_v in Array(ap.get("npc_items", [])):

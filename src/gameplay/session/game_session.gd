@@ -447,6 +447,7 @@ func _wire() -> void:
 	formations = Formations.new(gd, db)
 	market = Market.new(gd, db, items)
 	ticker = WorldTicker.new(gd, db, builds)
+	ticker.player = player
 	sect_members = SectMembers.new(gd, db)
 	ratings = RatingService.new(gd, db)
 	ratings.sheet_fn = builds.sheet_of
@@ -1679,7 +1680,9 @@ func travel(dest_id: String, how: String = "ground", talisman_opts: Variant = nu
 func _road_encounter(st: Dictionary) -> Array:
 	var tg: TravelGrid = TravelGrid.of(gd)
 	var legend: Dictionary = gd.file(ContinentData.DATA_FILE).get("legend", {}).get("biome_ids", {})
-	var biome: String = str(legend.get(str(tg.biome_at(st.tile)), "")).to_lower().replace(" ", "_")
+	var raw_tile: Variant = st.get("tile", Vector2i.ZERO)
+	var enc_tile: Vector2i = raw_tile if raw_tile is Vector2i else (Vector2i(int((raw_tile as Array)[0]), int((raw_tile as Array)[1])) if raw_tile is Array and (raw_tile as Array).size() >= 2 else Vector2i.ZERO)
+	var biome: String = str(legend.get(str(tg.biome_at(enc_tile)), "")).to_lower().replace(" ", "_")
 	var types: Dictionary = gd.file(Travel.RULES_FILE).get("encounter_place_type", {})
 	var ptype: String = str(types.get(biome, types.get("default", "son")))
 	if event_engine != null:
@@ -1762,7 +1765,9 @@ func search() -> Dictionary:
 	var danger: int = clampi(int(place.get("danger", 1)) + 1, 1, hz.size())
 	var chance: float = 1.0 - exp(-float(hz[danger - 1]) * float(gd.file(Travel.RULES_FILE).get("mode_factor", {}).get("search", 1.0)))
 	if not has_pending_event() and rng.randf() < chance:
-		lines.append_array(_road_encounter({"tile": place.get("tile", [0, 0]), "mode": "search", "danger": danger}))
+		var raw_tile: Variant = place.get("tile", [0, 0])
+		var enc_tile: Vector2i = raw_tile if raw_tile is Vector2i else (Vector2i(int((raw_tile as Array)[0]), int((raw_tile as Array)[1])) if raw_tile is Array and (raw_tile as Array).size() >= 2 else Vector2i.ZERO)
+		lines.append_array(_road_encounter({"tile": enc_tile, "mode": "search", "danger": danger}))
 	return {"ok": true, "lines": lines}
 
 
@@ -2119,6 +2124,7 @@ func _clan_family(home: Dictionary) -> void:
 	parent["location_id"] = str(home.id)
 	var surname: String = Families.surname_of(gd, player.name)
 	parent["name"] = Families.with_surname(gd, str(parent.name), surname)
+	db.put("people", parent)
 	sync_player()
 	var me: Dictionary = db.get_record("people", player.id)
 	Families.link(gd, db, me, parent, Ties.now(db), true)
@@ -2126,6 +2132,7 @@ func _clan_family(home: Dictionary) -> void:
 	var peers: Array = ordinary.filter(func(p): return str(p.id) != str(parent.id) and absf(float(p.get("age", 0.0)) - player.age) <= gap and float(parent.get("age", 0.0)) >= float(p.get("age", 0.0)) + gap)
 	for i in mini(rng.randi() % (int(c.get("player_siblings_max", 2)) + 1), peers.size()):
 		peers[i]["location_id"] = str(home.id)
+		db.put("people", peers[i])
 		Families.link(gd, db, peers[i], parent, Ties.now(db))
 
 
@@ -9148,6 +9155,7 @@ func _end_life(cause: String, killer_id: String = "", cause_key: String = "") ->
 	p_rec["alive"] = false
 	p_rec["death_cause"] = cause
 	p_rec["death_year"] = year
+	db.mark_dead(player.id)
 	var home_d: Dictionary = db.get_record("places", player.home_id)   # Cave Abode rule 10: the dead owner's abode is a Ruin
 	if str(home_d.get("qi", {}).get("abode", {}).get("owner", "")) == player.id:
 		CaveAbode.ruin(home_d)
@@ -9368,6 +9376,8 @@ func succeed_heir(heir_id: String, opts: Dictionary = {}) -> Dictionary:
 		ProgressionEdges.apply_birth(new_p, gd, str(offered_perks[0]))
 
 	player = new_p
+	if ticker != null:
+		ticker.player = player
 	edge = KarmicRules.successor_gets_edge()
 	player.has_edge = edge
 	if player.known_diagrams.is_empty():
@@ -9490,6 +9500,8 @@ func succeed_rebirth(opts: Dictionary = {}) -> Dictionary:
 		player = CharacterFactory.custom_player(gd, rng, new_name, new_gender, origin, opts.get("thien_phu", {}), opts.get("purities", {}), opts.get("variants", []))
 	else:
 		player = CharacterFactory.roll_player(gd, rng, new_name, new_gender, origin)
+	if ticker != null:
+		ticker.player = player
 	edge = KarmicRules.successor_gets_edge()
 	player.has_edge = edge
 	var offered_perks: Array = KarmicRules.roll_successor_perks(gd, rng, player.perks, perk_extra, birth_mode)
@@ -10456,6 +10468,8 @@ func load_dict(d: Variant, owns_dict: bool = false) -> Dictionary:
 	_reallocate_migrated()
 	_migrate_and_sanitize_talismans(data, pid, load_warnings)
 	player = Character.from_dict(db.get_record("people", pid))
+	if ticker != null:
+		ticker.player = player
 	var migrated: bool = _player_migrated
 
 	life_over = next_life_over
@@ -10565,12 +10579,17 @@ func _migrate_and_sanitize_natal_record(rec: Dictionary, spy: int) -> String:
 			var np_v: Variant = rec.get("natal_paused", null)
 			var nb_v: Variant = rec.get("natal_base_seasons", null)
 			var na_v: Variant = rec.get("natal_anchor_season", null)
-			if typeof(ns_v) == TYPE_INT and int(ns_v) >= 0 and typeof(np_v) == TYPE_BOOL and typeof(nb_v) == TYPE_INT and int(nb_v) == 0 and typeof(na_v) == TYPE_INT and int(na_v) == -1:
+			if typeof(ns_v) in [TYPE_INT, TYPE_FLOAT] and int(ns_v) >= 0 and typeof(np_v) == TYPE_BOOL and typeof(nb_v) in [TYPE_INT, TYPE_FLOAT] and int(nb_v) == 0 and typeof(na_v) in [TYPE_INT, TYPE_FLOAT] and int(na_v) == -1:
+				rec["natal_seasons"] = int(ns_v)
+				rec["natal_base_seasons"] = 0
+				rec["natal_anchor_season"] = -1
 				return ""
 		elif nid_v == null and not rec.has("natal_seasons") and not rec.has("natal_paused"):
 			var nb_v2: Variant = rec.get("natal_base_seasons", null)
 			var na_v2: Variant = rec.get("natal_anchor_season", null)
-			if typeof(nb_v2) == TYPE_INT and int(nb_v2) == 0 and typeof(na_v2) == TYPE_INT and int(na_v2) == -1:
+			if typeof(nb_v2) in [TYPE_INT, TYPE_FLOAT] and int(nb_v2) == 0 and typeof(na_v2) in [TYPE_INT, TYPE_FLOAT] and int(na_v2) == -1:
+				rec["natal_base_seasons"] = 0
+				rec["natal_anchor_season"] = -1
 				return ""
 	var has_canon: bool = rec.has("natal_item_id") or rec.has("natal_seasons") or rec.has("natal_paused")
 	if has_canon:
@@ -11264,7 +11283,7 @@ func _settle_continue_heir_estate(dead_id: String, heir_id: String) -> void:
 			continue
 		var iid: String = str(it.get("id", ""))
 		var is_eq: bool = dead_equipped.has(iid)
-		var is_named: bool = kind == "artifact" and (str(it.get("named_id", "")) != "" or bool(it.get("unique", false)))
+		var is_named: bool = kind == "artifact" and (str(it.get("named", it.get("named_id", ""))) != "" or bool(it.get("unique", false)))
 		var is_pb: bool = kind == "phu_bao" or bool(it.get("is_phu_bao", false)) or Array(it.get("tags", [])).has("phu_bao")
 		var entry := {
 			"id": iid,

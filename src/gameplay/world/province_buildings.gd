@@ -245,6 +245,7 @@ static func invalidate_sites(db: WorldDB) -> void:
 	_bills_dirty_payers.erase(db_id)
 	SectPolitics.invalidate_site_v(db)
 	SectWorks.invalidate_cache(db)
+	WorldSimBackend.invalidate_geo_cache(db)
 
 
 ## Returns the per-world projected-province map so callers can fast-skip idle provinces in O(1).
@@ -583,6 +584,7 @@ static func place_start(gd: GameData, db: WorldDB) -> void:
 		for k in list:
 			bs.append(make(v, k, start_level(gd, sect, str(k), at_seat)))
 		v["buildings"] = bs
+	_proj_sig.erase(db.get_instance_id())
 	invalidate_bills(db)
 
 
@@ -657,8 +659,20 @@ static func season(gd: GameData, db: WorldDB, v: Dictionary) -> void:
 		on_province_buildings_changed(gd, db, v, hall_changed)
 	elif cached_sig != null:
 		return
+	var sig: String = _live_proj_sig(gd, v)
+	if cached_sig is String and (cached_sig as String) == sig:
+		return
+	grow_sites(gd, db, v)
+	project(gd, db, v)
+	(cache as Dictionary)[vid] = sig
+
+
+static func _live_proj_sig(gd: GameData, v: Dictionary) -> String:
+	var c: Dictionary = cfg(gd)
+	var kinds: Dictionary = c.get("kinds", {})
+	var upkept_map: Dictionary = _kind_meta(gd).upkept_map
 	var sig_parts := PackedStringArray()
-	for b in bs:
+	for b in v.get("buildings", []):
 		var st2: String = str(b.state)
 		var bk2: String = str(b.kind)
 		var kd2: Dictionary = kinds.get(bk2, {})
@@ -668,12 +682,7 @@ static func season(gd: GameData, db: WorldDB, v: Dictionary) -> void:
 				eff = int(b.get("level", 0))
 			if eff > 0:
 				sig_parts.append("%s:%d:%s" % [bk2, eff, str(b.get("element", ""))])
-	var sig: String = "|".join(sig_parts)
-	if cached_sig == sig:
-		return
-	grow_sites(gd, db, v)
-	project(gd, db, v)
-	(cache as Dictionary)[vid] = sig
+	return "|".join(sig_parts)
 
 
 ## Stage 3, site growth (Provinces rule 8's bullet, user decisions 2026-11-24; D5a): a site that started at grade minor
@@ -748,6 +757,12 @@ static func project(gd: GameData, db: WorldDB, v: Dictionary) -> void:
 			p.site["works_prod"] = MapWorks.production_gain(gd, p.qi)
 		TalentPlace.invalidate_place_q(db, str(pid))
 	on_province_buildings_changed(gd, db, v, false)
+	var db_id: int = db.get_instance_id()
+	var cache: Variant = _proj_sig.get(db_id)
+	if cache == null:
+		cache = {}
+		_proj_sig[db_id] = cache
+	(cache as Dictionary)[str(v.id)] = _live_proj_sig(gd, v)
 
 
 ## Stage 4: each season's hall totals, read by the hooks without a search: sect["halls"] {kind: effective levels at its

@@ -16,6 +16,7 @@ func test_the_ticking_world_conserves_money_every_season() -> void:
 	var old: Array = db.find("people", func(p): return p.alive and not p.get("is_beast", false) and float(p.get("linh_thach", 0.0)) > 0.0).slice(0, 30)
 	for p in old:
 		p["age"] = float(gd.realm(int(p.realm_index)).lifespan) + 1.0
+		db.put("people", p)
 	var minted: float = 0.0
 	for i in 24:
 		ticker.tick(r, 1200 + i / 4, i % 4)

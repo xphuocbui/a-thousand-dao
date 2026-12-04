@@ -450,6 +450,16 @@ func test_ac3_allocator_budgets_at_120_and_566_points() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 777
 
+	# Warm up once so one-time lazy C++ _NativeDaoDoAllocator tree-topology init does not skew trial 0
+	var cw := Character.new()
+	cw.realm_index = 2
+	cw.stage = 0
+	cw.linh_can = LinhCan.roll(shipped, rng, {})
+	cw.tree_nodes = [tree.npc_start(cw.linh_can, shipped)]
+	cw.tree_points = 120
+	bg.allocate(cw, rng, [cw.linh_can.strongest_element()], {}, 50.0)
+	BuildGenerator.alloc_timeout_count = 0
+
 	for i in 10:
 		var c1 := Character.new()
 		c1.realm_index = 2

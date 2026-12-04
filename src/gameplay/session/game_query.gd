@@ -1144,23 +1144,33 @@ static func _holder_sect(s: GameSession, holder: String) -> Dictionary:
 ## The provinces' records (assets/data/world_provinces.json, branch provinces-v2: land, places, lore and the start
 ## record; design/ux/province-panel.md). Returns shallow copies enriched with live stats and named main trade good
 ## metadata when live province records exist (or bake fallback icons otherwise).
+static func _as_dict(v: Variant) -> Dictionary:
+	return v as Dictionary if v is Dictionary else {}
+
+
 static func provinces(s: GameSession) -> Array:
 	if s == null or s.gd == null:
 		return []
 	var shapes: Array = s.gd.file("world_provinces").get("provinces", [])
 	var has_live: bool = s.db != null and s.db.count(Provinces.TABLE) > 0
+	var spec_map: Dictionary = {}
 	if has_live:
 		Provinces.flush_values(s.db)
+		spec_map = _world_specialties_cached(s)
 	# provinces-runtime Stage 8: the map modes read the live development, goods, population and access (shallow copies)
 	var out: Array = []
-	for r in shapes:
+	for r_v in shapes:
+		if not (r_v is Dictionary):
+			continue
+		var r: Dictionary = r_v as Dictionary
 		var live: Dictionary = s.db.get_record(Provinces.TABLE, Provinces.rid(int(r.get("id", 0)))) if has_live else {}
-		var c: Dictionary = Dictionary(r).duplicate()
-		var st: Dictionary = Dictionary(r.get("stats", {})).duplicate()
+		var c: Dictionary = r.duplicate()
+		var r_st_v: Variant = r.get("stats", null)
+		var st: Dictionary = (r_st_v as Dictionary).duplicate() if r_st_v is Dictionary else {}
 		if live.is_empty():
 			_enrich_bake_good_fields(st, s.gd)
 		else:
-			_live_numbers(st, live, s.gd)
+			_live_numbers(st, live, s.gd, spec_map)
 		c["stats"] = st
 		out.append(c)
 	return out
@@ -1232,14 +1242,18 @@ static func _trade_good_meta(gd: GameData, good_id: String) -> Dictionary:
 
 
 # Highest-output individual named trade good ID from a {good_id: value} map, tie-broken deterministically by id.
-static func _top_good_id(val_map: Dictionary) -> String:
+# When [param class_filter] is non-empty and [param gd] is provided, restricts candidates to goods of that raw class.
+static func _top_good_id(val_map: Dictionary, gd: GameData = null, class_filter: String = "") -> String:
 	var best_id: String = ""
 	var best_v: float = 0.0
+	var filter_cls: bool = class_filter != "" and gd != null
 	for g_k in val_map:
 		var gv: float = float(val_map[g_k])
 		if gv <= 0.0:
 			continue
 		var gs: String = str(g_k)
+		if filter_cls and WorldEconomy.class_of(gd, gs) != class_filter:
+			continue
 		if best_id == "" or gv > best_v + 1e-9 or (absf(gv - best_v) <= 1e-9 and gs < best_id):
 			best_id = gs
 			best_v = gv
@@ -1253,12 +1267,14 @@ static func _enrich_bake_good_fields(st: Dictionary, gd: GameData) -> void:
 	st["main_good_item"] = main_item
 	st["main_good_item_name"] = _trade_good_display_name(gd, main_item) if main_item != "" else ""
 	st["main_good_icon"] = _trade_good_icon(main_item, mg_cls)
+	st["main_good_is_specialty"] = false
+	st["main_good_output"] = 0.0
 
 
 # The live numbers a province view and the map modes share: population, capacity, development (built levels plus
 # population units, the panel's index), main and secondary goods, named main good item/icon, slots, access,
 # infrastructure and usage (F6).
-static func _live_numbers(st: Dictionary, live: Dictionary, gd: GameData = null) -> void:
+static func _live_numbers(st: Dictionary, live: Dictionary, gd: GameData = null, spec_map: Dictionary = {}) -> void:
 	var levels: int = 0
 	for b in live.get("buildings", []):
 		if str(b.get("state", "")) != "cancelled":
@@ -1269,15 +1285,27 @@ static func _live_numbers(st: Dictionary, live: Dictionary, gd: GameData = null)
 	var mg_str: String = str(live.get("main_good", ""))
 	st["main_good"] = null if mg_str == "" else mg_str
 	st["secondary_goods"] = Array(live.get("secondary_goods", [])).duplicate()
-	var pv: Dictionary = Dictionary(live.get("production_value", {}))
-	var main_item: String = _top_good_id(pv)
+	var pv: Dictionary = _as_dict(live.get("production_value", null))
+	var ov: Dictionary = _as_dict(live.get("own_value", null))
+	var main_item: String = _top_good_id(pv, gd, mg_str)
 	if main_item == "":
-		main_item = _top_good_id(Dictionary(live.get("own_value", {})))
+		main_item = _top_good_id(ov, gd, mg_str)
+	if main_item == "" and mg_str != "":
+		main_item = _top_good_id(pv)
+		if main_item == "":
+			main_item = _top_good_id(ov)
 	if main_item == "" and str(st.get("main_good_item", "")) != "":
 		main_item = str(st.get("main_good_item", ""))
+	var mg_out: float = 0.0
+	if main_item != "":
+		mg_out = float(pv.get(main_item, 0.0))
+		if mg_out <= 0.0:
+			mg_out = float(ov.get(main_item, 0.0))
 	st["main_good_item"] = main_item
 	st["main_good_item_name"] = _trade_good_display_name(gd, main_item) if main_item != "" else ""
 	st["main_good_icon"] = _trade_good_icon(main_item, mg_str)
+	st["main_good_is_specialty"] = main_item != "" and spec_map.has(main_item)
+	st["main_good_output"] = snappedf(mg_out, 0.01)
 	st["slots"] = int(live.get("slots", st.get("slots", 0)))
 	if str(live.get("kind", "")) == "settlement":
 		st["access"] = snappedf(float(live.get("access", 1.0)), 0.001)
@@ -1299,11 +1327,12 @@ static func _region_production_map(db: WorldDB) -> Dictionary:
 			var rid: String = str(v.get("region_id", ""))
 			if rid == "":
 				continue
-			var pv: Dictionary = Dictionary(v.get("production_value", {}))
+			var pv: Dictionary = _as_dict(v.get("production_value", null))
 			if pv.is_empty():
 				continue
 			prov_regions[rid] = true
-			var acc: Dictionary = by_region.get(rid, {})
+			var acc_v: Variant = by_region.get(rid, null)
+			var acc: Dictionary = acc_v as Dictionary if acc_v is Dictionary else {}
 			for g_k in pv:
 				var gv: float = float(pv[g_k])
 				if gv > 0.0:
@@ -1314,7 +1343,7 @@ static func _region_production_map(db: WorldDB) -> Dictionary:
 		var rid: String = str(r.get("id", ""))
 		if rid == "" or prov_regions.has(rid):
 			continue
-		var rpv: Dictionary = Dictionary(r.get("production_value", {}))
+		var rpv: Dictionary = _as_dict(r.get("production_value", null))
 		if rpv.is_empty():
 			continue
 		var acc: Dictionary = {}
@@ -1337,6 +1366,20 @@ static func _world_specialties(gd: GameData, db: WorldDB, by_region_opt: Diction
 	if by_region.is_empty():
 		return {}
 	return TradeGoods.specialties(econ_cfg, by_region, TradeGoods.unit_value_map(gd))
+
+
+# Session-scoped ephemeral cache for world specialties in non-serialized s._read_cache (ADR-0006; zero static vars).
+static func _world_specialties_cached(s: GameSession) -> Dictionary:
+	if s == null or s.gd == null or s.db == null:
+		return {}
+	var cached_v: Variant = s._read_cache.get("world_specialties", null)
+	if cached_v is Dictionary and int((cached_v as Dictionary).get("rev", -1)) == s.state_revision:
+		var data_v: Variant = (cached_v as Dictionary).get("data", null)
+		if data_v is Dictionary:
+			return data_v as Dictionary
+	var spec_map: Dictionary = _world_specialties(s.gd, s.db)
+	s.cache_put("world_specialties", {"rev": s.state_revision, "data": spec_map})
+	return spec_map
 
 
 static func _province_good_rows(gd: GameData, src_map: Dictionary, own_map: Dictionary, spec_map: Dictionary, own_only: bool) -> Array[Dictionary]:
@@ -1457,24 +1500,25 @@ static func province(s: GameSession, province_id: int) -> Dictionary:
 		Provinces.flush_values(s.db)
 		var st: Dictionary = rec.get("stats", {})
 		var prod := {}
-		for k in Dictionary(live.get("production_class", {})):
-			if float(live.production_class[k]) > 0.05:
-				prod[k] = snappedf(float(live.production_class[k]), 0.1)
+		var live_pcls: Dictionary = _as_dict(live.get("production_class", null))
+		for k in live_pcls:
+			if float(live_pcls[k]) > 0.05:
+				prod[k] = snappedf(float(live_pcls[k]), 0.1)
 		st["production"] = prod
 		var own := {}
-		for g in Dictionary(live.get("own_value", {})):
+		var raw_own: Dictionary = _as_dict(live.get("own_value", null))
+		for g in raw_own:
 			var k: String = WorldEconomy.class_of(s.gd, str(g))
-			own[k] = float(own.get(k, 0.0)) + float(live.own_value[g])
+			own[k] = float(own.get(k, 0.0)) + float(raw_own[g])
 		for k in own.keys():
 			own[k] = snappedf(float(own[k]), 0.1)
 		st["own_output"] = own
 		st["main_good"] = null if str(live.get("main_good", "")) == "" else str(live.main_good)
 		st["secondary_goods"] = Array(live.get("secondary_goods", [])).duplicate()
 		st["population"] = snappedf(float(live.get("population", 0.0)), 0.01)
-		_live_numbers(st, live, s.gd)   # Stage 8: population, capacity, development, main_good_item/icon, access, infra, usage
-		var spec_map: Dictionary = _world_specialties(s.gd, s.db)
-		var raw_prod: Dictionary = Dictionary(live.get("production_value", {}))
-		var raw_own: Dictionary = Dictionary(live.get("own_value", {}))
+		var spec_map: Dictionary = _world_specialties_cached(s)
+		_live_numbers(st, live, s.gd, spec_map)   # Stage 8: population, capacity, development, main_good_item/icon, access, infra, usage
+		var raw_prod: Dictionary = _as_dict(live.get("production_value", null))
 		var eff_prod: Dictionary = raw_prod if not raw_prod.is_empty() else raw_own
 		var prod_goods: Array[Dictionary] = _province_good_rows(s.gd, eff_prod, raw_own, spec_map, false)
 		var own_goods: Array[Dictionary] = _province_good_rows(s.gd, raw_own, raw_own, spec_map, true)
@@ -1532,47 +1576,110 @@ static func province(s: GameSession, province_id: int) -> Dictionary:
 	return rec
 
 
-static func _good_crafting_uses(gd: GameData, good_id: String, kind: String, rarity: int, element: String) -> Array[String]:
-	var uses: Array[String] = []
+static func _build_recipe_herb_index(gd: GameData) -> Dictionary:
+	var by_herb: Dictionary = {}   # herb_id -> Array[String]
+	var by_elem: Dictionary = {}   # element -> Array of [recipe_idx: int, rname: String]
 	if gd == null:
-		return uses
-	if kind == "herb":
-		var h: Dictionary = gd.herb(good_id)
-		var h_elems: Array = Array(h.get("elements", []))
-		if h_elems.is_empty() and element != "":
-			h_elems = [element]
-		var elem_matches: Array[String] = []
-		for r_v in gd.recipes():
-			if not (r_v is Dictionary):
-				continue
-			var r: Dictionary = r_v as Dictionary
-			var rname: String = str(r.get("name", r.get("id", "")))
-			var direct: bool = false
-			var by_el: bool = false
-			for ing_v in Array(r.get("ingredients", [])):
+		return {"by_herb": by_herb, "by_elem": by_elem, "ref_min": [1, 2, 3, 4, 4], "tal_min": [1, 2, 3, 4, 4]}
+	var r_idx: int = 0
+	for r_v in gd.recipes():
+		if not (r_v is Dictionary):
+			r_idx += 1
+			continue
+		var r: Dictionary = r_v as Dictionary
+		var rname: String = str(r.get("name", r.get("id", "")))
+		var direct_herbs: Dictionary = {}
+		var elem_set: Dictionary = {}
+		var ings_v: Variant = r.get("ingredients", null)
+		if ings_v is Array:
+			for ing_v in ings_v as Array:
 				if not (ing_v is Dictionary):
 					continue
 				var ing: Dictionary = ing_v as Dictionary
-				if str(ing.get("herb", "")) == good_id or str(ing.get("usual", "")) == good_id:
-					direct = true
-				elif str(ing.get("element", "")) != "" and h_elems.has(str(ing.get("element", ""))):
-					by_el = true
-			if direct and not uses.has(rname):
-				uses.append(rname)
-			elif by_el and not elem_matches.has(rname):
-				elem_matches.append(rname)
-		if uses.is_empty():
-			for em in elem_matches:
-				uses.append(em)
-				if uses.size() >= 3:
-					break
+				var h_id: String = str(ing.get("herb", ""))
+				if h_id != "":
+					direct_herbs[h_id] = true
+				var u_id: String = str(ing.get("usual", ""))
+				if u_id != "":
+					direct_herbs[u_id] = true
+				var el_s: String = str(ing.get("element", ""))
+				if el_s != "":
+					elem_set[el_s] = true
+		for hid in direct_herbs:
+			var arr_v: Variant = by_herb.get(hid, null)
+			var arr: Array
+			if arr_v is Array:
+				arr = arr_v as Array
+			else:
+				arr = []
+				by_herb[hid] = arr
+			if not arr.has(rname):
+				arr.append(rname)
+		for el_s in elem_set:
+			var earr_v: Variant = by_elem.get(el_s, null)
+			var earr: Array
+			if earr_v is Array:
+				earr = earr_v as Array
+			else:
+				earr = []
+				by_elem[el_s] = earr
+			earr.append([r_idx, rname])
+		r_idx += 1
+	return {
+		"by_herb": by_herb,
+		"by_elem": by_elem,
+		"ref_min": Array(gd.file("crafting_refining").get("min_rarity", [1, 2, 3, 4, 4])),
+		"tal_min": Array(gd.file("crafting_talismans").get("min_rarity", [1, 2, 3, 4, 4])),
+	}
+
+
+static func _good_crafting_uses(gd: GameData, good_id: String, kind: String, rarity: int, element: String, recipe_index: Dictionary = {}) -> Array[String]:
+	var uses: Array[String] = []
+	if gd == null:
+		return uses
+	var idx: Dictionary = recipe_index if not recipe_index.is_empty() else _build_recipe_herb_index(gd)
+	if kind == "herb":
+		var by_herb: Dictionary = _as_dict(idx.get("by_herb", null))
+		var direct_v: Variant = by_herb.get(good_id, null)
+		if direct_v is Array and not (direct_v as Array).is_empty():
+			for rname in direct_v as Array:
+				uses.append(str(rname))
+			return uses
+		var h: Dictionary = gd.herb(good_id)
+		var h_elems_v: Variant = h.get("elements", null)
+		var h_elems: Array = h_elems_v as Array if h_elems_v is Array else []
+		if h_elems.is_empty() and element != "":
+			h_elems = [element]
+		var by_elem: Dictionary = _as_dict(idx.get("by_elem", null))
+		if h_elems.size() == 1:
+			var rows_v: Variant = by_elem.get(str(h_elems[0]), null)
+			if rows_v is Array:
+				for pair in rows_v as Array:
+					var rn: String = str((pair as Array)[1])
+					if not uses.has(rn):
+						uses.append(rn)
+						if uses.size() >= 3:
+							break
+		elif h_elems.size() > 1:
+			var merged: Array = []
+			for el_v in h_elems:
+				var rows_v: Variant = by_elem.get(str(el_v), null)
+				if rows_v is Array:
+					merged.append_array(rows_v as Array)
+			merged.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) < int(b[0]))
+			for pair in merged:
+				var rn: String = str((pair as Array)[1])
+				if not uses.has(rn):
+					uses.append(rn)
+					if uses.size() >= 3:
+						break
 		if uses.is_empty():
 			uses.append("Alchemy")
 		return uses
 	if good_id == "linh_thach_khoang":
 		uses.append("Spirit Stone Smelting")
 		return uses
-	var ref_min: Array = Array(gd.file("crafting_refining").get("min_rarity", [1, 2, 3, 4, 4]))
+	var ref_min: Array = idx.get("ref_min", [1, 2, 3, 4, 4]) as Array
 	var ref_max_t: int = 0
 	for i in ref_min.size():
 		if rarity >= int(ref_min[i]):
@@ -1581,7 +1688,7 @@ static func _good_crafting_uses(gd: GameData, good_id: String, kind: String, rar
 		uses.append("Artifacts (T1)")
 	elif ref_max_t > 1:
 		uses.append("Artifacts (T1–T%d)" % ref_max_t)
-	var tal_min: Array = Array(gd.file("crafting_talismans").get("min_rarity", [1, 2, 3, 4, 4]))
+	var tal_min: Array = idx.get("tal_min", [1, 2, 3, 4, 4]) as Array
 	var tal_max_t: int = 0
 	for i in tal_min.size():
 		if rarity >= int(tal_min[i]):
@@ -1737,7 +1844,7 @@ static func economy_view(s: GameSession) -> Dictionary:
 			var m_sect: String = str(m_rec.get("sect_id", ""))
 			var h_name: String = str(sect_names.get(m_sect, ""))
 			market_holder_name[mid_s] = h_name
-			var m_regs: Dictionary = Dictionary(m_rec.get("regions", {}))
+			var m_regs: Dictionary = _as_dict(m_rec.get("regions", null))
 			var hub_rid: String = ""
 			var hub_pid: String = str(m_rec.get("hub_place_id", ""))
 			if hub_pid != "":
@@ -1769,18 +1876,25 @@ static func economy_view(s: GameSession) -> Dictionary:
 				if mid_v != "":
 					market_settle_acc_sum[mid_v] = float(market_settle_acc_sum.get(mid_v, 0.0)) + float(v.get("access", 1.0))
 					market_settle_acc_n[mid_v] = int(market_settle_acc_n.get(mid_v, 0)) + 1
-				var pv: Dictionary = Dictionary(v.get("production_value", {}))
+				var pv: Dictionary = _as_dict(v.get("production_value", null))
 				if pv.is_empty():
 					continue
 				if rid != "":
 					prov_regions_populated[rid] = true
-				var main_g: String = _top_good_id(pv)
+				var mg_str: String = str(v.get("main_good", ""))
+				var main_g: String = _top_good_id(pv, gd, mg_str)
+				if main_g == "" and mg_str != "":
+					var ov: Dictionary = _as_dict(v.get("own_value", null))
+					main_g = _top_good_id(ov, gd, mg_str)
+				if main_g == "" and mg_str != "":
+					main_g = _top_good_id(pv)
 				var vid_s: String = str(v.get("id", ""))
 				var pid_num: int = int(vid_s.substr(1)) if vid_s.begins_with("v") and vid_s.substr(1).is_valid_int() else 0
 				var pname: String = str(v.get("name", vid_s))
 				var rname: String = str(reg_names.get(rid, ""))
 				var hname: String = str(reg_holder_names.get(rid, ""))
-				var reg_acc: Dictionary = by_region.get(rid, {}) if rid != "" else {}
+				var reg_acc_v: Variant = by_region.get(rid, null) if rid != "" else null
+				var reg_acc: Dictionary = reg_acc_v as Dictionary if reg_acc_v is Dictionary else {}
 				for g_k in pv:
 					var gid_s: String = str(g_k)
 					if not catalog_set.has(gid_s):
@@ -1808,7 +1922,7 @@ static func economy_view(s: GameSession) -> Dictionary:
 			var rid: String = str(reg.get("id", ""))
 			if rid == "" or prov_regions_populated.has(rid):
 				continue
-			var rpv: Dictionary = Dictionary(reg.get("production_value", {}))
+			var rpv: Dictionary = _as_dict(reg.get("production_value", null))
 			if rpv.is_empty():
 				continue
 			var reg_acc: Dictionary = {}
@@ -1823,10 +1937,14 @@ static func economy_view(s: GameSession) -> Dictionary:
 				by_region[rid] = reg_acc
 
 	var spec_map: Dictionary = _world_specialties(gd, db, by_region)
+	if db != null:
+		s.cache_put("world_specialties", {"rev": s.state_revision, "data": spec_map})
 
 	# 3. Per-good and per-market seasonal output & stock + per-(market, class) scarcity tables.
 	var good_world_out: Dictionary = {}
 	var good_producing_regs: Dictionary = {}
+	var good_top_reg_out: Dictionary = {}
+	var good_reg_vals: Dictionary = {}   # gid -> Array[float]
 	var market_good_out: Dictionary = {}
 	var market_total_out: Dictionary = {}
 	for m_rec in market_recs:
@@ -1834,7 +1952,7 @@ static func economy_view(s: GameSession) -> Dictionary:
 		market_good_out[mid_s] = {}
 		market_total_out[mid_s] = 0.0
 	for rid in by_region:
-		var rmap: Dictionary = by_region[rid]
+		var rmap: Dictionary = _as_dict(by_region[rid])
 		var mid_r: String = str(reg_to_market.get(rid, ""))
 		for gid_s in rmap:
 			var gv: float = float(rmap[gid_s])
@@ -1842,10 +1960,20 @@ static func economy_view(s: GameSession) -> Dictionary:
 				continue
 			good_world_out[gid_s] = float(good_world_out.get(gid_s, 0.0)) + gv
 			good_producing_regs[gid_s] = int(good_producing_regs.get(gid_s, 0)) + 1
+			if gv > float(good_top_reg_out.get(gid_s, 0.0)):
+				good_top_reg_out[gid_s] = gv
+			var rv_arr_v: Variant = good_reg_vals.get(gid_s, null)
+			if rv_arr_v is Array:
+				(rv_arr_v as Array).append(gv)
+			else:
+				good_reg_vals[gid_s] = [gv]
 			if mid_r != "":
 				var mg_d: Dictionary = market_good_out[mid_r]
 				mg_d[gid_s] = float(mg_d.get(gid_s, 0.0)) + gv
 				market_total_out[mid_r] = float(market_total_out[mid_r]) + gv
+
+	var goods_cfg: Dictionary = _as_dict(econ_cfg.get("goods", null))
+	var theta_s: float = float(goods_cfg.get("theta_s", 0.25))
 
 	var wsh_rec: Dictionary = db.get_record(WorldEconomy.TABLE, "mk_world_shares") if db != null else {}
 	var scarcity_by_mc: Dictionary = {}   # mid -> {cid -> {good -> sf}}
@@ -1855,18 +1983,18 @@ static func economy_view(s: GameSession) -> Dictionary:
 		var mid_s: String = str(m_rec.id)
 		scarcity_by_mc[mid_s] = {}
 		var m_stock_tot: float = 0.0
-		var m_cls: Dictionary = Dictionary(m_rec.get("classes", {}))
+		var m_cls: Dictionary = _as_dict(m_rec.get("classes", null))
 		for cid_k in m_cls:
 			var cid_s: String = str(cid_k)
-			var c_rec: Dictionary = Dictionary(m_cls[cid_k])
-			var c_pool: Dictionary = Dictionary(c_rec.get("pool", {}))
+			var c_rec: Dictionary = _as_dict(m_cls[cid_k])
+			var c_pool: Dictionary = _as_dict(c_rec.get("pool", null))
 			for g_k in c_pool:
 				var gid_s: String = str(g_k)
 				var sv: float = float(c_pool[g_k])
 				if sv > 0.0 and catalog_set.has(gid_s):
 					good_world_stock[gid_s] = float(good_world_stock.get(gid_s, 0.0)) + sv
 					m_stock_tot += sv
-			var wsh_c: Dictionary = Dictionary(wsh_rec.get(cid_s, {}))
+			var wsh_c: Dictionary = _as_dict(wsh_rec.get(cid_s, null))
 			if not wsh_c.is_empty() and econ_cfg.has("goods"):
 				scarcity_by_mc[mid_s][cid_s] = TradeGoods.scarcity(econ_cfg, c_pool, wsh_c, uval_map)
 			else:
@@ -1874,8 +2002,10 @@ static func economy_view(s: GameSession) -> Dictionary:
 		market_total_stock[mid_s] = m_stock_tot
 
 	# 4. Build the 36 goods rows.
-	var player_market: Dictionary = market_by_id.get(player_market_id, {})
-	var player_reg_pi: Dictionary = Dictionary(db.get_record("regions", player_region_id).get("price_index", {})) if (db != null and player_region_id != "") else {}
+	var recipe_index: Dictionary = _build_recipe_herb_index(gd)
+	var player_market: Dictionary = _as_dict(market_by_id.get(player_market_id, null))
+	var player_market_cls: Dictionary = _as_dict(player_market.get("classes", null)) if not player_market.is_empty() else {}
+	var player_reg_pi: Dictionary = _as_dict(db.get_record("regions", player_region_id).get("price_index", null)) if (db != null and player_region_id != "") else {}
 	var goods_out: Array[Dictionary] = []
 	var active_goods_n: int = 0
 	var spec_count_n: int = 0
@@ -1900,21 +2030,41 @@ static func economy_view(s: GameSession) -> Dictionary:
 		if is_spec:
 			spec_count_n += 1
 
+		var qual_regs_n: int = 0
+		if good_top_reg_out.has(gid_s) and econ_cfg.has("goods"):
+			var bar_g: float = maxf(float(uval_map.get(gid_s, 1.0)) / 16.0, theta_s * float(good_top_reg_out[gid_s]))
+			var rv_list_v: Variant = good_reg_vals.get(gid_s, null)
+			if rv_list_v is Array:
+				for rv_f in rv_list_v as Array:
+					var gvf: float = float(rv_f)
+					if gvf >= bar_g and gvf > 0.0:
+						qual_regs_n += 1
+		var spec_region_names: Array[String] = []
+		if is_spec:
+			for s_rid in Array(spec_map[gid_s]):
+				var s_rname: String = str(reg_names.get(str(s_rid), str(s_rid)))
+				if s_rname != "":
+					spec_region_names.append(s_rname)
+
 		# Market prices (markets where this good has stock or supply, sorted by unit_price asc).
 		var m_prices: Array[Dictionary] = []
 		var all_mult_sum: float = 0.0
 		var all_mult_n: int = 0
 		for m_rec in market_recs:
 			var mid_s: String = str(m_rec.id)
-			var m_cls: Dictionary = Dictionary(m_rec.get("classes", {}))
-			var c_rec: Dictionary = Dictionary(m_cls.get(cid_s, {}))
+			var m_cls: Dictionary = _as_dict(m_rec.get("classes", null))
+			var c_rec: Dictionary = _as_dict(m_cls.get(cid_s, null))
 			var cls_p: float = float(c_rec.get("p", 1.0))
-			var sf: float = float(Dictionary(scarcity_by_mc.get(mid_s, {}).get(cid_s, {})).get(gid_s, 1.0))
+			var sc_m: Dictionary = _as_dict(scarcity_by_mc.get(mid_s, null))
+			var sc_c: Dictionary = _as_dict(sc_m.get(cid_s, null))
+			var sf: float = float(sc_c.get(gid_s, 1.0))
 			var p_mult: float = cls_p * sf
 			all_mult_sum += p_mult
 			all_mult_n += 1
-			var stk: float = float(Dictionary(c_rec.get("pool", {})).get(gid_s, 0.0))
-			var sup: float = float(Dictionary(market_good_out.get(mid_s, {})).get(gid_s, 0.0))
+			var c_pool: Dictionary = _as_dict(c_rec.get("pool", null))
+			var stk: float = float(c_pool.get(gid_s, 0.0))
+			var m_gout: Dictionary = _as_dict(market_good_out.get(mid_s, null))
+			var sup: float = float(m_gout.get(gid_s, 0.0))
 			if stk > 0.0 or sup > 0.0:
 				m_prices.append({
 					"market_id": mid_s,
@@ -1948,11 +2098,13 @@ static func economy_view(s: GameSession) -> Dictionary:
 		var local_sf: float = 1.0
 		var local_stk: float = 0.0
 		if not player_market.is_empty():
-			var pc_rec: Dictionary = Dictionary(Dictionary(player_market.get("classes", {})).get(cid_s, {}))
+			var pc_rec: Dictionary = _as_dict(player_market_cls.get(cid_s, null))
 			local_cls_p = float(player_reg_pi.get(cid_s, float(pc_rec.get("p", 1.0))))
-			local_sf = float(Dictionary(scarcity_by_mc.get(player_market_id, {}).get(cid_s, {})).get(gid_s, 1.0))
-			local_stk = float(Dictionary(pc_rec.get("pool", {})).get(gid_s, 0.0))
+			var pm_sc: Dictionary = _as_dict(scarcity_by_mc.get(player_market_id, null))
+			local_sf = float(_as_dict(pm_sc.get(cid_s, null)).get(gid_s, 1.0))
+			local_stk = float(_as_dict(pc_rec.get("pool", null)).get(gid_s, 0.0))
 		var local_mult: float = local_cls_p * local_sf
+		var local_unit_p: float = snappedf(uval * local_mult, 0.1)
 
 		var min_m := {"market_id": "", "region_name": "", "price_mult": 1.0, "unit_price": snappedf(uval, 0.1)}
 		var max_m := {"market_id": "", "region_name": "", "price_mult": 1.0, "unit_price": snappedf(uval, 0.1)}
@@ -2006,94 +2158,45 @@ static func economy_view(s: GameSession) -> Dictionary:
 			"class_icon": str(meta.class_icon),
 			"is_specialty": is_spec,
 			"producing_regions": int(good_producing_regs.get(gid_s, 0)),
+			"qualifying_regions": qual_regs_n,
+			"specialty_region_names": spec_region_names,
 			"world_output": snappedf(w_out, 0.1),
 			"world_stock": snappedf(w_stk, 0.1),
 			"avg_price_mult": snappedf(avg_mult, 0.001),
 			"local_price_mult": snappedf(local_mult, 0.001),
 			"local_scarcity": snappedf(local_sf, 0.001),
 			"local_stock": snappedf(local_stk, 0.1),
-			"local_unit_price": snappedf(uval * local_mult, 0.1),
+			"local_unit_price": local_unit_p,
+			"price_breakdown": {
+				"base_value": uval,
+				"class_price_mult": snappedf(local_cls_p, 0.001),
+				"scarcity_factor": snappedf(local_sf, 0.001),
+				"local_unit_price": local_unit_p,
+			},
 			"min_market": min_m,
 			"max_market": max_m,
 			"top_provinces": top_p,
 			"market_prices": m_prices,
-			"used_in_crafts": _good_crafting_uses(gd, gid_s, str(meta.kind), int(meta.rarity), str(meta.element)),
+			"used_in_crafts": _good_crafting_uses(gd, gid_s, str(meta.kind), int(meta.rarity), str(meta.element), recipe_index),
 		})
 
-	# 5. Open trade links & non-double-counted directional flow estimates per link.
+	# 5. Open trade links & persisted executed directional flows from WorldEconomy._flows().
 	var open_links: Array = WorldEconomy.links(gd, db) if db != null else []
 	var links_by_market: Dictionary = {}
 	for m_rec in market_recs:
 		var empty_links: Array[Dictionary] = []
 		links_by_market[str(m_rec.id)] = empty_links
-	# Pre-index per-exporter open partner weights per class so total estimated flows never exceed actual exports.
-	var exp_weight_sum: Dictionary = {}   # "mid|cid" -> float
 	for l_v in open_links:
 		if not (l_v is Dictionary):
 			continue
 		var l: Dictionary = l_v as Dictionary
 		var aid: String = str(l.get("a", ""))
 		var bid: String = str(l.get("b", ""))
-		var ma: Dictionary = market_by_id.get(aid, {})
-		var mb: Dictionary = market_by_id.get(bid, {})
-		if ma.is_empty() or mb.is_empty():
+		if not market_by_id.has(aid) or not market_by_id.has(bid):
 			continue
-		var ma_cls: Dictionary = Dictionary(ma.get("classes", {}))
-		var mb_cls: Dictionary = Dictionary(mb.get("classes", {}))
-		for cid_k in ma_cls:
-			if not mb_cls.has(cid_k):
-				continue
-			var ca: Dictionary = Dictionary(ma_cls[cid_k])
-			var cb: Dictionary = Dictionary(mb_cls[cid_k])
-			var pa: float = float(ca.get("p", 1.0))
-			var pb: float = float(cb.get("p", 1.0))
-			if pb > pa:
-				var w_ab: float = (pb - pa) * minf(float(ca.get("exp", 0.0)), float(cb.get("imp", 0.0)))
-				if w_ab > 0.0:
-					var wk: String = "%s|%s" % [aid, str(cid_k)]
-					exp_weight_sum[wk] = float(exp_weight_sum.get(wk, 0.0)) + w_ab
-			elif pa > pb:
-				var w_ba: float = (pa - pb) * minf(float(cb.get("exp", 0.0)), float(ca.get("imp", 0.0)))
-				if w_ba > 0.0:
-					var wk2: String = "%s|%s" % [bid, str(cid_k)]
-					exp_weight_sum[wk2] = float(exp_weight_sum.get(wk2, 0.0)) + w_ba
-
-	for l_v in open_links:
-		if not (l_v is Dictionary):
-			continue
-		var l: Dictionary = l_v as Dictionary
-		var aid: String = str(l.get("a", ""))
-		var bid: String = str(l.get("b", ""))
-		var ma: Dictionary = market_by_id.get(aid, {})
-		var mb: Dictionary = market_by_id.get(bid, {})
-		if ma.is_empty() or mb.is_empty():
-			continue
-		var ab_flow: float = 0.0
-		var ba_flow: float = 0.0
-		if l.has("flow_lt"):
-			ab_flow = float(l.get("flow_lt", 0.0))
-		else:
-			var ma_cls: Dictionary = Dictionary(ma.get("classes", {}))
-			var mb_cls: Dictionary = Dictionary(mb.get("classes", {}))
-			for cid_k in ma_cls:
-				if not mb_cls.has(cid_k):
-					continue
-				var ca: Dictionary = Dictionary(ma_cls[cid_k])
-				var cb: Dictionary = Dictionary(mb_cls[cid_k])
-				var pa: float = float(ca.get("p", 1.0))
-				var pb: float = float(cb.get("p", 1.0))
-				if pb > pa:
-					var a_exp: float = float(ca.get("exp", 0.0))
-					var w_ab: float = (pb - pa) * minf(a_exp, float(cb.get("imp", 0.0)))
-					var denom: float = float(exp_weight_sum.get("%s|%s" % [aid, str(cid_k)], 0.0))
-					if w_ab > 0.0 and denom > 0.0:
-						ab_flow += a_exp * (w_ab / denom) * pa
-				elif pa > pb:
-					var b_exp: float = float(cb.get("exp", 0.0))
-					var w_ba: float = (pa - pb) * minf(b_exp, float(ca.get("imp", 0.0)))
-					var denom2: float = float(exp_weight_sum.get("%s|%s" % [bid, str(cid_k)], 0.0))
-					if w_ba > 0.0 and denom2 > 0.0:
-						ba_flow += b_exp * (w_ba / denom2) * pb
+		var ab_flow: float = float(l.get("flow_ab", 0.0))
+		var ba_flow: float = float(l.get("flow_ba", 0.0))
+		var is_array: bool = bool(l.get("array", false))
 		var tot_flow: float = snappedf(ab_flow + ba_flow, 0.1)
 		var dir_a: String = "balanced"
 		var dir_b: String = "balanced"
@@ -2108,25 +2211,27 @@ static func economy_view(s: GameSession) -> Dictionary:
 			"other_region_name": str(market_reg_name.get(bid, "")),
 			"flow_lt": tot_flow,
 			"direction": dir_a,
+			"is_array": is_array,
 		})
 		(links_by_market[bid] as Array).append({
 			"other_market_id": aid,
 			"other_region_name": str(market_reg_name.get(aid, "")),
 			"flow_lt": tot_flow,
 			"direction": dir_b,
+			"is_array": is_array,
 		})
 
 	# 6. Build markets array sorted by total_output descending.
 	var markets_out: Array[Dictionary] = []
 	for m_rec in market_recs:
 		var mid_s: String = str(m_rec.id)
-		var m_regs: Dictionary = Dictionary(m_rec.get("regions", {}))
-		var m_cls: Dictionary = Dictionary(m_rec.get("classes", {}))
+		var m_regs: Dictionary = _as_dict(m_rec.get("regions", null))
+		var m_cls: Dictionary = _as_dict(m_rec.get("classes", null))
 		var cls_prices: Dictionary = {}
 		var p_sum: float = 0.0
 		var p_n: int = 0
 		for cid_k in m_cls:
-			var pv_c: float = float(Dictionary(m_cls[cid_k]).get("p", 1.0))
+			var pv_c: float = float(_as_dict(m_cls[cid_k]).get("p", 1.0))
 			cls_prices[str(cid_k)] = snappedf(pv_c, 0.001)
 			p_sum += pv_c
 			p_n += 1
@@ -2135,7 +2240,7 @@ static func economy_view(s: GameSession) -> Dictionary:
 		var acc_sum: float = 0.0
 		var acc_n: int = 0
 		for rid_k in m_regs:
-			var rm: Dictionary = Dictionary(m_regs[rid_k])
+			var rm: Dictionary = _as_dict(m_regs[rid_k])
 			if rm.has("acc"):
 				acc_sum += float(rm.get("acc", 1.0))
 				acc_n += 1
@@ -2164,7 +2269,7 @@ static func economy_view(s: GameSession) -> Dictionary:
 					"good_class": str(meta.good_class),
 				})
 
-		var mg_d: Dictionary = Dictionary(market_good_out.get(mid_s, {}))
+		var mg_d: Dictionary = _as_dict(market_good_out.get(mid_s, null))
 		var mg_pairs: Array = []
 		for gid_s in mg_d:
 			var gv: float = float(mg_d[gid_s])
@@ -2235,14 +2340,14 @@ static func economy_view(s: GameSession) -> Dictionary:
 		var cp_sum: float = 0.0
 		var cp_n: int = 0
 		for m_rec in market_recs:
-			var m_cls: Dictionary = Dictionary(m_rec.get("classes", {}))
+			var m_cls: Dictionary = _as_dict(m_rec.get("classes", null))
 			if m_cls.has(cid_s):
-				cp_sum += float(Dictionary(m_cls[cid_s]).get("p", 1.0))
+				cp_sum += float(_as_dict(m_cls[cid_s]).get("p", 1.0))
 				cp_n += 1
 		var avg_cp: float = (cp_sum / float(cp_n)) if cp_n > 0 else 1.0
 		var loc_cp: float = 1.0
 		if not player_market.is_empty():
-			var pc_rec: Dictionary = Dictionary(Dictionary(player_market.get("classes", {})).get(cid_s, {}))
+			var pc_rec: Dictionary = _as_dict(player_market_cls.get(cid_s, null))
 			loc_cp = float(player_reg_pi.get(cid_s, float(pc_rec.get("p", 1.0))))
 		var c_stk: float = float(class_stock_sum.get(cid_s, 0.0))
 		classes_out.append({
@@ -2544,11 +2649,11 @@ static func person_verbs(s: GameSession, person_id: String) -> Dictionary:
 
 	var giftable: Array = []
 	var sellable: Array = []
+	var mkt: Market = s.market if s.market != null else Market.new(s.gd, s.db, s.items)
 	for it in s.db.items_of(s.player.id):
 		var iid: String = str(it.get("id", ""))
-		if s.player.equipped.has(iid):
-			continue
-		if str(it.get("kind", "")) == "herb" and int(it.get("plot", -1)) >= 0:
+		var vchk: Dictionary = mkt.validate_npc_outbound(s.player, s.player.location_id, iid)
+		if not bool(vchk.ok):
 			continue
 		var val: int = maxi(0, s.items.value_of(it)) if s.items != null else int(it.get("value", 0))
 		var rar: int = ItemRarity.of(s.gd, it)
@@ -2557,6 +2662,7 @@ static func person_verbs(s: GameSession, person_id: String) -> Dictionary:
 			"name": str(it.get("name", iid)),
 			"value": val,
 			"rarity": rar,
+			"is_natal": bool(vchk.get("is_natal", false)),
 			"predicted_delta": InteractionRules.gift_delta(s.gd, val, npc, pr, n_gift),
 		})
 		if s.market != null:
@@ -2568,6 +2674,7 @@ static func person_verbs(s: GameSession, person_id: String) -> Dictionary:
 				"name": str(it.get("name", iid)),
 				"sell_price": int(hp.sell),
 				"rarity": rar,
+				"is_natal": bool(vchk.get("is_natal", false)),
 			})
 
 	var gift_presets: Array = []
@@ -2593,7 +2700,7 @@ static func person_verbs(s: GameSession, person_id: String) -> Dictionary:
 			lc["seasons_left"] = int(loan.get("due_season", season_now)) - season_now
 			open_loans.append(lc)
 
-	var tr_raw: Dictionary = InteractionRules.trade_items_for(s.gd, s.db, npc)
+	var tr_raw: Dictionary = Market.filter_npc_trade_offer(npc, InteractionRules.trade_items_for(s.gd, s.db, npc))
 	var tr_shown: Array = []
 	for it in Array(tr_raw.get("shown", [])):
 		var price: int = int(it.get("value", 1))
@@ -4207,9 +4314,15 @@ static func dao_ways(s: GameSession) -> Dictionary:
 			open_arr.push_front(start_id)
 
 		var raw_nodes: Array = DaoWay.way_nodes(gd, wid)
+		var nearest_map: Dictionary = DaoWay.nearest_open_nodes(gd, wid, open_set)
+		var near_name_cache: Dictionary = {}
+		var w_scale: float = DaoWay.way_stat_scale(c, wid)
+		var affordable: bool = c.tree_points >= cost_per
 		var nodes_out: Array = []
+		nodes_out.resize(raw_nodes.size())
+		var n_idx: int = 0
 		for nv in raw_nodes:
-			var nd: Dictionary = (nv as Dictionary).duplicate(true)
+			var nd: Dictionary = (nv as Dictionary).duplicate(false)
 			var nid: int = int(nd.get("id", -1))
 			var is_open: bool = open_set.has(nid)
 			var kind: String = str(nd.get("kind", ""))
@@ -4236,7 +4349,6 @@ static func dao_ways(s: GameSession) -> Dictionary:
 					sm_src_name = str(own_d.get("way_name", sm_src_way))
 			var mods_arr: Array = Array(nd.get("mods", []))
 			var is_dead_end: bool = sm_dup and mods_arr.is_empty()
-			var affordable: bool = c.tree_points >= cost_per
 			var shortfall: int = 0 if is_open else maxi(0, cost_per - c.tree_points)
 			var near_open: int = -1
 			var lock_code: String = ""
@@ -4251,15 +4363,21 @@ static func dao_ways(s: GameSession) -> Dictionary:
 				lock_reason = "Shared minor Effect '%s' is already held through %s." % [eff_s, sm_src_name]
 			elif not is_adj:
 				lock_code = "not_adjacent"
-				near_open = DaoWay.nearest_open_node(gd, wid, open_set, nid)
-				var near_nd: Dictionary = DaoWay.node(gd, wid, near_open) if near_open >= 0 else {}
-				lock_reason = "Not connected to an open node (nearest bought: #%d %s)." % [near_open, str(near_nd.get("name", "#%d" % near_open))]
+				near_open = int(nearest_map.get(nid, -1))
+				var near_name: String = ""
+				if near_open >= 0:
+					if not near_name_cache.has(near_open):
+						var near_nd: Dictionary = DaoWay.node(gd, wid, near_open)
+						near_name_cache[near_open] = str(near_nd.get("name", "#%d" % near_open))
+					near_name = str(near_name_cache[near_open])
+				else:
+					near_name = "#%d" % near_open
+				lock_reason = "Not connected to an open node (nearest bought: #%d %s)." % [near_open, near_name]
 			elif not affordable:
 				lock_code = "insufficient_points"
 				lock_reason = "Needs %d points (shortfall: %d)." % [cost_per, shortfall]
 
 			var buyable: bool = (not is_open) and is_adj and (not is_rival_locked) and (not is_dead_end) and affordable
-			var w_scale: float = DaoWay.way_stat_scale(c, wid)
 			var mod_lines: Array = []
 			for raw_m in mods_arr:
 				var m: Dictionary = raw_m as Dictionary
@@ -4269,9 +4387,18 @@ static func dao_ways(s: GameSession) -> Dictionary:
 				var suffix: String = (" [%s]" % ",".join(PackedStringArray(sc))) if not sc.is_empty() else ""
 				mod_lines.append(gd.format_mod(st, val) + suffix)
 
-			var prev_in: Dictionary = nd.duplicate(false)
-			prev_in["way_id"] = wid
-			var preview: Dictionary = Advisor.dao_node_preview(s, prev_in, sh)
+			var marginal_gains: Array = []
+			var cap_warning: bool = false
+			var advisor_warning_id: String = ""
+			var advisor_text: String = ""
+			if not mods_arr.is_empty() or (eff_s != "" and eff_tier == "minor"):
+				nd["way_id"] = wid
+				var preview: Dictionary = Advisor.dao_node_preview(s, nd, sh)
+				nd.erase("way_id")
+				marginal_gains = Array(preview.get("marginal_gains", []))
+				cap_warning = bool(preview.get("cap_warning", false))
+				advisor_warning_id = str(preview.get("warning_id", ""))
+				advisor_text = str(preview.get("text", ""))
 
 			nd["open"] = is_open
 			nd["cost"] = 0 if (is_open or nid == start_id) else cost_per
@@ -4288,11 +4415,12 @@ static func dao_ways(s: GameSession) -> Dictionary:
 			nd["shared_minor_source_way"] = sm_src_way
 			nd["dead_end"] = is_dead_end
 			nd["mod_lines"] = mod_lines
-			nd["marginal_gains"] = Array(preview.get("marginal_gains", [])).duplicate(true)
-			nd["cap_warning"] = bool(preview.get("cap_warning", false))
-			nd["advisor_warning_id"] = str(preview.get("warning_id", ""))
-			nd["advisor_text"] = str(preview.get("text", ""))
-			nodes_out.append(nd)
+			nd["marginal_gains"] = marginal_gains
+			nd["cap_warning"] = cap_warning
+			nd["advisor_warning_id"] = advisor_warning_id
+			nd["advisor_text"] = advisor_text
+			nodes_out[n_idx] = nd
+			n_idx += 1
 
 		ways_out.append({
 			"id": wid,
@@ -4508,6 +4636,8 @@ static func attitude_band(gd: GameData, attitude: int) -> String:
 ## so it is the same every time and draws nothing from the session stream; it changes nothing (a read, ADR-0006). Returns
 ## {ok, rows: [{kind, t_ms, side, art, values}], a/b: {name, realm, arts}, winner, ending, seconds} or {ok: false, reason}.
 static func practice_fight(s: GameSession, person_id: String, fight_prep: Dictionary = {}) -> Dictionary:
+	if s == null or s.gd == null or s.db == null or s.player == null:
+		return {"ok": false, "reason": "Session unavailable."}
 	var fe: Dictionary = s.gd.combat().get("fight_engine", {})
 	if not bool(fe.get("enabled", false)):
 		return {"ok": false, "reason": "The fight engine is switched off in this build."}
@@ -4541,6 +4671,9 @@ static func practice_fight(s: GameSession, person_id: String, fight_prep: Dictio
 	for row in r.log_rows:
 		rows.append({"kind": FightLogRow.Kind.keys()[row.kind].to_lower(), "t_ms": row.t_ms, "side": row.side,
 			"other": row.other, "art": str(row.art_id), "hit_kind": str(row.hit_kind), "values": Array(row.values)})
+	var ce_file: Dictionary = s.gd.file("combat_engine") if s.gd.registry.has_file("combat_engine") else {}
+	var scope_el: Dictionary = _as_dict(_as_dict(ce_file.get("CHARACTER_MODS", null)).get("scope_element", null))
+	var skip_consumables: bool = bool(fight_prep.get("exclude_consumables", false)) or bool(fight_prep.get("for_ranking", false))
 	var side_info := func(c: Character, prof: FighterProfile) -> Dictionary:
 		var arts: Array = []
 		var lib: Dictionary = s.gd.file("combat_library").get("arts", {})
@@ -4637,51 +4770,62 @@ static func practice_fight(s: GameSession, person_id: String, fight_prep: Dictio
 		for tk in c.techniques.keys():
 			add_tech.call(str(tk))
 		var c_sheet: StatSheet = player_sheet if c == s.player else foe_sheet
+		var side_prep: Dictionary = fight_prep if c == s.player else {}
 		var stock_cap: int = Talismans.fight_stock_cap(c_sheet, s.gd)
 		var slotted_combat: Array = []
-		for raw_st in c.slotted_talismans:
-			if not (raw_st is Dictionary):
-				continue
-			var st: Dictionary = (raw_st as Dictionary).duplicate(true)
-			var tpl: String = str(st.get("template", ""))
-			if tpl == "":
-				continue
-			var t_tier: int = int(st.get("tier", 0))
-			var tdef: Dictionary = Talismans.def_of(s.gd, tpl)
-			var qty: int = Talismans.owned_talisman_qty(s.db, c.id, tpl, t_tier)
-			var uses: int = mini(maxi(0, qty), stock_cap)
-			st["name"] = str(tdef.get("name", tpl))
-			st["owned_qty"] = qty
-			st["uses_per_fight"] = uses
-			st["uses"] = uses
-			st["remaining"] = uses
-			st["category"] = str(tdef.get("category", "slotted_combat"))
-			st["element"] = str(tdef.get("element", ""))
-			slotted_combat.append(st)
+		if not skip_consumables:
+			for raw_st in c.slotted_talismans:
+				if not (raw_st is Dictionary):
+					continue
+				var st: Dictionary = (raw_st as Dictionary).duplicate(true)
+				var tpl: String = str(st.get("template", ""))
+				if tpl == "":
+					continue
+				var tdef: Dictionary = Talismans.def_of(s.gd, tpl)
+				if tdef.is_empty():
+					continue
+				var t_tier: int = int(st.get("tier", 0))
+				var qty: int = Talismans.owned_talisman_qty(s.db, c.id, tpl, t_tier)
+				var uses: int = mini(maxi(0, qty), stock_cap)
+				var raw_el: String = str(tdef.get("element", "")).to_lower()
+				var eng_el: String = str(scope_el.get(raw_el, raw_el)).to_lower()
+				st["name"] = str(tdef.get("name", tpl))
+				st["owned_qty"] = qty
+				st["uses_per_fight"] = uses
+				st["uses"] = uses
+				st["remaining"] = uses
+				st["category"] = str(tdef.get("category", "slotted_combat"))
+				st["element"] = eng_el
+				slotted_combat.append(st)
 		var slotted_phu_bao: Dictionary = {}
-		if c.slotted_phu_bao is Dictionary and not c.slotted_phu_bao.is_empty():
+		if not skip_consumables and c.slotted_phu_bao is Dictionary and not c.slotted_phu_bao.is_empty():
 			var pb_id: String = str(c.slotted_phu_bao.get("item_id", ""))
 			var pb_rec: Dictionary = s.db.get_record("items", pb_id) if pb_id != "" else {}
-			if not pb_rec.is_empty():
-				var pb_tier: int = int(pb_rec.get("tier", 2))
+			if not pb_rec.is_empty() and bool(pb_rec.get("is_phu_bao", false)):
 				var pb_charges: int = int(pb_rec.get("charges", 0))
-				var pb_armed: bool = bool(fight_prep.get("phu_bao_armed", s._fight_prep_talismans.get("phu_bao_armed", false))) if c == s.player else bool(pb_rec.get("blind_auto_arm", true))
-				slotted_phu_bao = {
-					"item_id": pb_id,
-					"name": str(pb_rec.get("name", "Talisman Treasure")),
-					"tier": pb_tier,
-					"owner_realm": c.realm_index,
-					"charges": pb_charges,
-					"start_charges": pb_charges,
-					"max_charges": int(pb_rec.get("max_charges", 3)),
-					"sealed_art_id": str(pb_rec.get("sealed_art_id", "")),
-					"sealed_element": str(pb_rec.get("sealed_element", "")),
-					"gap": maxi(0, pb_tier - c.realm_index),
-					"armed": pb_armed,
-					"blind_auto_arm": bool(c.slotted_phu_bao.get("blind_auto_arm", pb_rec.get("blind_auto_arm", true))),
-					"safety_latch_armed": pb_armed,
-					"guard_spec": Array(c.slotted_phu_bao.get("guard_spec", [])).duplicate(true),
-				}
+				if pb_charges > 0:
+					var pb_tier: int = int(pb_rec.get("tier", 2))
+					var pb_blind_auto: bool = bool(c.slotted_phu_bao.get("blind_auto_arm", pb_rec.get("blind_auto_arm", true)))
+					var side_sit: String = str(side_prep.get("situation", "foreseen")).to_lower()
+					var pb_armed: bool = pb_blind_auto if side_sit == "blind" else bool(side_prep.get("phu_bao_armed", false))
+					var pb_raw_el: String = str(pb_rec.get("sealed_element", "")).to_lower()
+					var pb_eng_el: String = str(scope_el.get(pb_raw_el, pb_raw_el)).to_lower()
+					slotted_phu_bao = {
+						"item_id": pb_id,
+						"name": str(pb_rec.get("name", "Talisman Treasure")),
+						"tier": pb_tier,
+						"owner_realm": c.realm_index,
+						"charges": pb_charges,
+						"start_charges": pb_charges,
+						"max_charges": int(pb_rec.get("max_charges", 3)),
+						"sealed_art_id": str(pb_rec.get("sealed_art_id", "")),
+						"sealed_element": pb_eng_el,
+						"gap": maxi(0, pb_tier - c.realm_index),
+						"armed": pb_armed,
+						"blind_auto_arm": pb_blind_auto,
+						"safety_latch_armed": pb_armed,
+						"guard_spec": Array(c.slotted_phu_bao.get("guard_spec", [])).duplicate(true),
+					}
 		return {"name": c.name, "realm": s.gd.realm_label(c.realm_index, c.stage), "roots": c.linh_can.describe(s.gd),
 			"roots_grade": roots_grade, "roots_list": roots_list, "sect_name": sect_name, "techniques": techniques,
 			"portrait": portrait_of(s, {"id": c.id, "cast_key": str(s.db.get_record("people", c.id).get("cast_key", "")), "gender": c.gender,

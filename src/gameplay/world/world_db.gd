@@ -2327,6 +2327,27 @@ func items_on_death(person_id: String, place_id: String, killer_id: String = "",
 	return moved
 
 
+## Releases every surviving Spirit Beast listed under a dying NPC's `beasts` array back to the wilds
+## (`owner_id = ""`, `is_natal = false`, `bond_years = 0.0`) via [method put].
+func release_npc_beasts(dead_npc: Dictionary) -> void:
+	var pid_s: String = _str_field(dead_npc, "id")
+	var owned_beasts: Variant = dead_npc.get("beasts", null)
+	if not (owned_beasts is Array) or (owned_beasts as Array).is_empty():
+		return
+	for raw_bid in (owned_beasts as Array).duplicate():
+		var bid: String = str(raw_bid)
+		var brec: Dictionary = get_record("people", bid)
+		if brec.is_empty():
+			continue
+		if _str_field(brec, "owner_id") == pid_s:
+			sync_purse(bid)
+			brec["owner_id"] = ""
+			brec["is_natal"] = false
+			brec["bond_years"] = 0.0
+			put("people", brec)
+	dead_npc["beasts"] = []
+
+
 # --- Ties -------------------------------------------------------------------------
 
 ## NPC Relationships: the tie records person [param person_id] is part of, in record-id order (a fresh Array).
@@ -2871,6 +2892,7 @@ static func from_dict(d: Dictionary, copy_tables: bool = true) -> WorldDB:
 		var person: Variant = db._tables.people[key]
 		if person is Dictionary:
 			_normalize_person_gp_fields(person as Dictionary)
+			_normalize_person_int_fields(person as Dictionary)
 	return db
 
 
@@ -2966,6 +2988,20 @@ static func _normalize_person_gp_fields(rec: Dictionary) -> void:
 			rec.erase("gp_access_toggles")
 		else:
 			rec["gp_access_toggles"] = clean_t
+
+
+## Coerces JSON-deserialized integer arrays (`capabilities`, `tree_nodes`) on a person record back to exact `int`s (ADR-0011).
+static func _normalize_person_int_fields(rec: Dictionary) -> void:
+	for k in ["capabilities", "tree_nodes"]:
+		if not rec.has(k):
+			continue
+		var v: Variant = rec[k]
+		if v is Array:
+			var arr: Array = v as Array
+			for i in range(arr.size()):
+				var el: Variant = arr[i]
+				if typeof(el) == TYPE_FLOAT:
+					arr[i] = int(el)
 
 
 ## Integer fields on `"auctions"` records (and nested `"lots"` entries) coerced back to `int` after JSON.parse() (ADR-0011).

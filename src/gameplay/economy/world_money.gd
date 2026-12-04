@@ -1317,6 +1317,7 @@ static func _desert(gd: GameData, db: WorldDB, members: Array) -> void:
 		p["sect_id"] = ""
 		p["sect_rank"] = ""
 		p["deserted"] = true
+		db.put("people", p)
 
 
 # Sects F3 and F13: each sect's head draws draw_mult x the stipend of their realm from the treasury each season (the
@@ -2210,9 +2211,17 @@ static func settle_death(gd: GameData, db: WorldDB, money: MoneyLedger, dead: Di
 	if purse <= 0.0:
 		return
 	var who: String = "npc:%s" % str(dead.id)   # called before the record is marked dead, while the purse counts in M
-	if heir_id != "" and db.has_record("people", heir_id) and bool(db.peek_record("people", heir_id).get("alive", false)):
-		money.transfer(who, "npc:%s" % heir_id, purse, "inheritance")
-		return
+	if heir_id != "" and db.has_record("people", heir_id):
+		var heir_rec: Dictionary = db.peek_record("people", heir_id)
+		if bool(heir_rec.get("alive", false)):
+			if bool(heir_rec.get("is_player", false)):
+				if money.player != null:
+					money.transfer(who, MoneyLedger.PLAYER, purse, "inheritance")
+					if money.balance(who) <= 1e-6:
+						return
+			else:
+				money.transfer(who, "npc:%s" % heir_id, purse, "inheritance")
+				return
 	var sid: String = str(dead.get("sect_id", ""))
 	if sid != "" and not _sect(db, sid).is_empty():
 		money.transfer(who, "sect:%s" % sid, purse, "inheritance")

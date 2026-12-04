@@ -205,6 +205,10 @@ func compile(build_file: Dictionary) -> Dictionary:
 			errors.append("%s: field %s is not compiled for a Character" % [_who(build_file), str(key)])
 	if not errors.is_empty():
 		return {}
+	var r_pre: int = int(build_file.get("realm", 0))
+	if r_pre < 0 or r_pre > 4:
+		errors.append("%s: realm %d is not 0-4" % [_who(build_file), r_pre])
+		return {}
 	var d: Dictionary = _expand(build_file)
 	if not errors.is_empty():
 		return {}
@@ -485,6 +489,17 @@ func _apply_prep_choices(d: Dictionary, effects: Array, lib_done: Dictionary) ->
 			life["prep." + src_id + ".count"] = float(cnt)
 			if src_id == "thien_vows" and cnt > 0:
 				add_passive.call("prep:thien_vows", {"L2": 6.0 * float(mini(cnt, 3))})
+			elif src_id == "kiep_trials":
+				var max_t: int = 2 if lib_done.has("Easy Trial") else 3
+				var trials: int = clampi(cnt, 0, max_t)
+				if trials > 0:
+					add_passive.call("prep:kiep_trials", {"L2": 8.0 * float(trials)})
+				life["prep.kiep_trials"] = float(cnt)
+			elif src_id == "thien_dao_rule":
+				if cnt > 0:
+					life["prep.thien_dao_rule"] = float(cnt)
+				if life.has("prep.thien_dao_rule.no_refusal"):
+					add_passive.call("prep:thien_dao_rule:no_refusal", {"foe_no_refusal": 1.0})
 		elif val is bool:
 			life["prep." + src_id] = 1.0 if bool(val) else 0.0
 		elif val is int or val is float:
@@ -496,7 +511,7 @@ func _apply_prep_choices(d: Dictionary, effects: Array, lib_done: Dictionary) ->
 				if trials > 0:
 					add_passive.call("prep:kiep_trials", {"L2": 8.0 * nv})
 			elif src_id == "ky_go_sacrifice":
-				nv = float(clampi(int(nv), 0, 3))
+				nv = float(clampi(int(nv), -1, 15))
 			life["prep." + src_id] = nv
 	if not life.is_empty():
 		d["life"] = life
@@ -547,8 +562,24 @@ func _apply_unscoped_to_scope(effects: Array, chosen_tag: String, factor: float)
 ## The compile-time counts a library Effect may multiply by (fight.py build_counts): the build file's own "counts"
 ## (empty_extra_slots, carried_sword, root_elements: FighterCompiler fills them) plus empty_art_slots (the realm's
 ## art slots less the arts) and art_elements (distinct base elements among the arts).
+static func _is_free_slot_art(a: Variant) -> bool:
+	if not (a is Dictionary):
+		return false
+	var ad: Dictionary = a as Dictionary
+	return bool(ad.get("talisman_free_slot", false)) or str(ad.get("free_slot_kind", "")) != ""
+
+
+static func _count_ordinary_arts(arts: Array) -> int:
+	var n: int = 0
+	for a in arts:
+		if not _is_free_slot_art(a):
+			n += 1
+	return n
+
+
 func _max_art_slots(d: Dictionary, r: int) -> int:
-	return maxi(1, int(_c.slots_by_realm[r]) + int(d.get("bonus_slots", 0)))
+	var rc: int = clampi(r, 0, _c.slots_by_realm.size() - 1)
+	return maxi(1, int(_c.slots_by_realm[rc]) + int(d.get("bonus_slots", 0)))
 
 
 func build_counts(d: Dictionary) -> Dictionary:
@@ -556,7 +587,7 @@ func build_counts(d: Dictionary) -> Dictionary:
 	var arts: Array = d.get("arts", [])
 	var r: int = int(d.get("realm", 0))
 	if not out.has("empty_art_slots"):
-		out["empty_art_slots"] = maxi(0, _max_art_slots(d, r) - arts.size())
+		out["empty_art_slots"] = maxi(0, _max_art_slots(d, r) - _count_ordinary_arts(arts))
 	if not out.has("art_elements"):
 		var els := {}
 		for a in arts:
@@ -893,8 +924,10 @@ func _to_build(d: Dictionary, r: int, who: String) -> Dictionary:
 		wl_sh[2] = float(wl_sh[2]) + sprep
 		ws_shield_mult = maxf(float(_file.ws_floor), 1 + ws_base / 100) * _defence_layers(wl_sh) / float(_c.w_ref)
 	var drain_base: float = float(ward.get("drain_base", _file.drain_base))
+	var ws_floor: float = float(_file.get("ws_floor", 0.1))
+	var eff_main: float = maxf(ws_floor, 1.0 + we_main / 100.0)
 	b["ward_pts"] = float(ward.get("payload", _c.common_ward)) * ws_mult
-	b["drain"] = drain_base / float(_c.drain_44) / (ws_mult * (1 + we_main / 100))
+	b["drain"] = drain_base / float(_c.drain_44) / (ws_mult * eff_main)
 	b["block"] = float(ward.get("block", _c.typical_block[r]))
 	var xw: Array = _extra_wards(d, r, ws_mult, we_main, ws_shield_mult)
 	var body: Dictionary = d.get("body", {})
@@ -994,17 +1027,17 @@ func _to_build(d: Dictionary, r: int, who: String) -> Dictionary:
 	if d.has("stage_mult"):
 		b["stage_mult"] = float(d.stage_mult)
 	b["wards"] = xw
-	var total_res: float = float(d.get("reserved", 0.0)) + _xres
-	b["reserved"] = minf(float(_file.reserved_cap), total_res)
+	var no_ward: bool = bool(d.get("no_ward", false))
+	var total_res: float = float(d.get("reserved", 0.0)) + (0.0 if no_ward else _xres)
+	b["reserved"] = minf(float(_file.reserved_cap), maxf(0.0, total_res))
 	b["stack_eff"] = (d.get("stack_eff", {}) as Dictionary).duplicate()
 	b["stack_dur"] = (d.get("stack_dur", {}) as Dictionary).duplicate()
 	b["stack_alias"] = (d.get("stack_alias", {}) as Dictionary).duplicate(true)
-	if bool(d.get("no_ward", false)):
+	if no_ward:
 		# No Ward (Đạo Đồ keystone): no ward of any kind, the default ward included (Combat Defence & Healing rule 5)
 		b["ward_pts"] = 0.0
 		b["drain"] = 0.0
 		b["wards"] = []
-		b["reserved"] = maxf(0.0, float(b.reserved) - _xres)
 	if bool(d.get("diagram_always", false)):
 		b["diagram_always"] = true
 	if _effects_use_copy_foe_art(b["effects"]):
@@ -1114,11 +1147,7 @@ func _extra_wards(d: Dictionary, r: int, ws_mult: float, we: float, ws_shield_mu
 	var main: int = 0 if str(d.get("ward", {}).get("model", "drain")) == "off" else 1
 	var ds: float = float(d.get("divine_sense", 1.0))
 	var free_ward: int = int(_c.ward_slots_by_realm[r]) + mini(2, int(floorf(ds / float(_c.ward_slot_sense_step)))) - main
-	var ord_arts_w: int = 0
-	for a_w in Array(d.get("arts", [])):
-		if not (a_w is Dictionary and (bool((a_w as Dictionary).get("talisman_free_slot", false)) or str((a_w as Dictionary).get("free_slot_kind", "")) != "")):
-			ord_arts_w += 1
-	var free_art: int = maxi(0, _max_art_slots(d, r) - ord_arts_w)
+	var free_art: int = maxi(0, _max_art_slots(d, r) - _count_ordinary_arts(Array(d.get("arts", []))))
 	var out: Array = []
 	for w in d.get("wards", []):
 		var name: String = str(w.get("name", w.get("id", "ward")))
@@ -1137,7 +1166,7 @@ func _extra_wards(d: Dictionary, r: int, ws_mult: float, we: float, ws_shield_mu
 		else:
 			unmod.append("%s ward %s: no free ward or art slot, not slotted" % [src, name])
 			continue
-		var eff: float = 1 + we / 100
+		var eff: float = maxf(float(_file.get("ws_floor", 0.1)), 1.0 + we / 100.0)
 		var payload := {}
 		for k in f.payload:
 			payload[k] = float(f.payload[k]) * ws_mult

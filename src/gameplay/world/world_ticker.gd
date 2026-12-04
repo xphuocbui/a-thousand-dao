@@ -18,6 +18,8 @@ const _WorldSimBackend = preload("res://src/gameplay/world/world_sim_backend.gd"
 var _gd: GameData
 var _db: WorldDB
 var _builds: BuildGenerator
+## Live player Character wired by GameSession so MoneyLedger can route player inheritance cleanly.
+var player: Character = null
 ## Power Rankings (rule 11): when set and enabled, a duel is Formulas F's roll on the two ratings instead of chiến lực.
 var ratings: RatingService
 ## Event Engine (#23, Rules 19-20): when set, runs the off-screen NPC seasonal event step after S8b.
@@ -375,7 +377,7 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 	Ties.set_now(_db, abs_season)   # NPC Relationships: the clock tie fades read
 	var money: MoneyLedger = null
 	if _db.count(WorldEconomy.TABLE) > 0:   # the season's money books (Regional Economy & Trade Formula H, AC-RE-07)
-		money = MoneyLedger.new(_db)
+		money = MoneyLedger.new(_db, player)
 		money.open_season()
 	var has_meta: bool = _db.has_record("world", "w_meta")
 	var seed_str: String = str(_db.get_record("world", "w_meta").get("seed", "")) if has_meta else ""
@@ -1859,7 +1861,7 @@ func npc_death(p: Dictionary, year: int, season: int, cause: String, cause_key: 
 	if not is_beast_rec or float(p.get("linh_thach", 0.0)) > 0.0:
 		heir = killer if killer != "" else Inheritance.heir_of(_db, _gd, p, living_list, inh_idx)
 		if _db.count(WorldEconomy.TABLE) > 0:   # the purse goes to the killer, the heir, the sect or the lost stash (Formula H)
-			var m_ledger: MoneyLedger = money_opt if money_opt != null else MoneyLedger.new(_db)
+			var m_ledger: MoneyLedger = money_opt if money_opt != null else MoneyLedger.new(_db, player)
 			WorldMoney.settle_death(_gd, _db, m_ledger, p, heir)
 	p["alive"] = false
 	_db.mark_dead(pid_s)
@@ -1902,22 +1904,7 @@ func npc_death(p: Dictionary, year: int, season: int, cause: String, cause_key: 
 # Releases every surviving Spirit Beast listed under a dying NPC's `beasts` array back to the wilds
 # (`owner_id = ""`, `is_natal = false`, `bond_years = 0.0`) via `WorldDB.put`.
 func _release_npc_beasts(dead_npc: Dictionary) -> void:
-	var pid_s: String = str(dead_npc.get("id", ""))
-	var owned_beasts: Variant = dead_npc.get("beasts", null)
-	if not (owned_beasts is Array) or (owned_beasts as Array).is_empty():
-		return
-	for raw_bid in (owned_beasts as Array).duplicate():
-		var bid: String = str(raw_bid)
-		var brec: Dictionary = _db.get_record("people", bid)
-		if brec.is_empty():
-			continue
-		if str(brec.get("owner_id", "")) == pid_s:
-			_db.sync_purse(bid)
-			brec["owner_id"] = ""
-			brec["is_natal"] = false
-			brec["bond_years"] = 0.0
-			_db.put("people", brec)
-	dead_npc["beasts"] = []
+	_db.release_npc_beasts(dead_npc)
 
 
 # NPC Traits rule 11 with the catalogue's trigger `bereaved`: the dead person's living close ties (NPC Relationships
@@ -1966,16 +1953,7 @@ func bereave_close_ties(dead: Dictionary, year: int, season: int) -> void:
 ## When [param dead] led a sect, its successor (Inheritance.sect_successor) becomes the leader. Returns the new
 ## leader's id, or "".
 func _succeed_leader(dead: Dictionary, living_list: Variant = null, inh_idx: Variant = null) -> String:
-	var sect: Dictionary = _db.get_record("sects", str(dead.get("sect_id", "")))
-	if sect.is_empty() or str(sect.get("leader_id", "")) != str(dead.id):
-		return ""
-	var heir: String = Inheritance.sect_successor(_db, _gd, dead, living_list, inh_idx)
-	if heir == "":
-		return ""
-	var ladder: Array = _gd.world_gen().sects.rank_ladder
-	sect["leader_id"] = heir
-	_db.get_record("people", heir)["sect_rank"] = str(ladder[-1])
-	return heir
+	return Inheritance.settle_sect_leader(_gd, _db, dead, living_list, inh_idx)
 
 
 ## New cultivators (canh-gioi.md rule 12; Living World Tick rule 5 & Formulas D; Sects F21): each season the world

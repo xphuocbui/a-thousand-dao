@@ -1987,9 +1987,16 @@ static func _get_fast_base_assign(
 	return res
 
 
+static func _arr_has_int(arr: Array, target: int) -> bool:
+	for v in arr:
+		if typeof(v) in [TYPE_INT, TYPE_FLOAT] and int(v) == target:
+			return true
+	return false
+
+
 static func _npc_fast_slot_flags(gd: GameData, npc: Dictionary, meta: Dictionary) -> Dictionary:
 	var caps: Array = _as_array(npc.get("capabilities", null))
-	var bonus_slots: int = int(meta.get("cap17_bonus_slots", -1)) if caps.has(17) else 0
+	var bonus_slots: int = int(meta.get("cap17_bonus_slots", -1)) if _arr_has_int(caps, 17) else 0
 	if bool(meta.get("any_variant_slot", false)):
 		var lc_v: Variant = npc.get("linh_can", null)
 		if lc_v is Dictionary:
@@ -2070,7 +2077,7 @@ static func _extract_npc_diagram_arts(
 	meta: Dictionary
 ) -> Array:
 	var caps: Array = _as_array(npc.get("capabilities", null))
-	if caps.has(16) and caps.has(17):
+	if _arr_has_int(caps, 16) and _arr_has_int(caps, 17):
 		return []
 	var lib: Dictionary = gd.file(FighterCompiler.LIBRARY_FILE)
 	var typical: Array = _as_array(lib.get("typical", null))

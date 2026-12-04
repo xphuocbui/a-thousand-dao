@@ -174,7 +174,8 @@ static func compute_total_with_profile(c: Character, gd: GameData, db: WorldDB, 
 		var t_mults: PackedFloat64Array = ccfg.tier_power_mult
 		var t_mult: float = t_mults[clampi(int(mdef.tier), 0, t_mults.size() - 1)] if not t_mults.is_empty() else 1.0
 		var p_floor: float = float(ccfg.power_layer_floor)
-		var depth: float = float(int(main.layer) - 1) / float(int(mdef.layers) - 1)
+		var layers_i: int = int(mdef.layers)
+		var depth: float = 1.0 if layers_i <= 1 else float(int(main.layer) - 1) / float(layers_i - 1)
 		var c_str: float = 1.0 + (ngo - float(ccfg.strength_comp_mean)) / float(ccfg.strength_comp_divisor)
 		tech_p = maxf(tech_p, t_mult * (p_floor + (1.0 - p_floor) * depth) * c_str)
 		offense += base * float(cfg.cong_phap_share) * tech_p
@@ -303,7 +304,8 @@ static func compute_total(c: Character, gd: GameData, db: WorldDB, sheet: StatSh
 		var t_mults: PackedFloat64Array = ccfg.tier_power_mult
 		var t_mult: float = t_mults[clampi(int(mdef.tier), 0, t_mults.size() - 1)] if not t_mults.is_empty() else 1.0
 		var p_floor: float = float(ccfg.power_layer_floor)
-		var depth: float = float(int(main.layer) - 1) / float(int(mdef.layers) - 1)
+		var layers_i: int = int(mdef.layers)
+		var depth: float = 1.0 if layers_i <= 1 else float(int(main.layer) - 1) / float(layers_i - 1)
 		var c_str: float = 1.0 + (ngo - float(ccfg.strength_comp_mean)) / float(ccfg.strength_comp_divisor)
 		tech_p = maxf(tech_p, t_mult * (p_floor + (1.0 - p_floor) * depth) * c_str)
 		offense += base * float(cfg.cong_phap_share) * tech_p

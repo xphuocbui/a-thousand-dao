@@ -20,7 +20,7 @@ const SIDE_READS := ["hp_share", "hp_missing_share", "qi_share", "qi_missing_sha
 	"hp_max_lead", "composed", "composed_time", "pressing", "foe_pressed", "since_act", "field_up", "broken", "wounded",
 	"ward_share", "ward_peak", "ward_of_peak", "divine_sense_lead"]
 ## Filter and mod-argument keys that are not mod keys.
-const FILTER_KEYS := ["for", "dtype", "element", "tags", "kind", "stack", "status", "art_id", "not_tags", "is_crit", "source",
+const FILTER_KEYS := ["for", "dtype", "element", "tags", "kind", "stack", "status", "art_id", "not_tags", "not_art_id", "is_crit", "source",
 	"group"]
 
 const _OPS_SET := {"<=": true, ">=": true, "<": true, ">": true, "==": true}
@@ -35,7 +35,7 @@ const _SIDE_READS_SET := {
 }
 const _FILTER_KEYS_SET := {
 	"for": true, "dtype": true, "element": true, "tags": true, "kind": true, "stack": true,
-	"status": true, "art_id": true, "not_tags": true, "is_crit": true, "source": true, "group": true,
+	"status": true, "art_id": true, "not_tags": true, "not_art_id": true, "is_crit": true, "source": true, "group": true,
 }
 const _EFFECT_FIELDS_SET := {
 	"id": true, "on": true, "filter": true, "if": true, "scale": true, "limit": true, "chance": true,

@@ -2701,22 +2701,32 @@ static func migrate_legacy_talisman_items(gd: GameData, db: WorldDB, items_facto
 		if bool(it.get("is_phu_bao", false)):
 			var changed_pb: bool = false
 			var t_pb: int = clampi(int(it.get("tier", 2)), 2, 4)
-			if not it.has("tier") or typeof(it["tier"]) != TYPE_INT or int(it["tier"]) != t_pb:
+			if not it.has("tier") or not (typeof(it["tier"]) in [TYPE_INT, TYPE_FLOAT]) or int(it["tier"]) != t_pb:
 				it["tier"] = t_pb
 				changed_pb = true
-			if not it.has("rarity") or typeof(it["rarity"]) != TYPE_INT:
+			elif typeof(it["tier"]) != TYPE_INT:
+				it["tier"] = t_pb
+			if not it.has("rarity") or not (typeof(it["rarity"]) in [TYPE_INT, TYPE_FLOAT]):
 				it["rarity"] = t_pb + 2
 				changed_pb = true
-			if not it.has("max_charges") or typeof(it["max_charges"]) != TYPE_INT:
+			elif typeof(it["rarity"]) != TYPE_INT:
+				it["rarity"] = int(it["rarity"])
+			if not it.has("max_charges") or not (typeof(it["max_charges"]) in [TYPE_INT, TYPE_FLOAT]):
 				it["max_charges"] = maxi(1, int(it.get("max_charges", 3)))
 				changed_pb = true
-			if not it.has("charges") or typeof(it["charges"]) != TYPE_INT:
+			elif typeof(it["max_charges"]) != TYPE_INT or int(it["max_charges"]) < 1:
+				it["max_charges"] = maxi(1, int(it["max_charges"]))
+			if not it.has("charges") or not (typeof(it["charges"]) in [TYPE_INT, TYPE_FLOAT]):
 				it["charges"] = clampi(int(it.get("charges", int(it["max_charges"]))), 0, int(it["max_charges"]))
 				changed_pb = true
-			if not it.has("sealed_l4_pts") or typeof(it["sealed_l4_pts"]) != TYPE_INT:
+			elif typeof(it["charges"]) != TYPE_INT:
+				it["charges"] = clampi(int(it["charges"]), 0, int(it["max_charges"]))
+			if not it.has("sealed_l4_pts") or not (typeof(it["sealed_l4_pts"]) in [TYPE_INT, TYPE_FLOAT]):
 				var def_l4: int = int(gd.file(CONFIG_FILE).get("phu_bao", {}).get("default_loot_l4_pts", 15))
 				it["sealed_l4_pts"] = int(it.get("sealed_l4_pts", def_l4))
 				changed_pb = true
+			elif typeof(it["sealed_l4_pts"]) != TYPE_INT:
+				it["sealed_l4_pts"] = int(it["sealed_l4_pts"])
 			if not it.has("blind_auto_arm"):
 				it["blind_auto_arm"] = true
 				changed_pb = true
@@ -2725,12 +2735,16 @@ static func migrate_legacy_talisman_items(gd: GameData, db: WorldDB, items_facto
 			if not it.has("default_guard"):
 				it["default_guard"] = "own_health_pct <= 50"
 				changed_pb = true
-			if not it.has("qty") or typeof(it["qty"]) != TYPE_INT or int(it["qty"]) != 1:
+			if not it.has("qty") or not (typeof(it["qty"]) in [TYPE_INT, TYPE_FLOAT]) or int(it["qty"]) != 1:
 				it["qty"] = 1
 				changed_pb = true
-			if not it.has("quality") or typeof(it["quality"]) != TYPE_INT:
+			elif typeof(it["qty"]) != TYPE_INT:
+				it["qty"] = 1
+			if not it.has("quality") or not (typeof(it["quality"]) in [TYPE_INT, TYPE_FLOAT]):
 				it["quality"] = 0
 				changed_pb = true
+			elif typeof(it["quality"]) != TYPE_INT:
+				it["quality"] = int(it["quality"])
 			if not it.has("bound"):
 				it["bound"] = false
 				changed_pb = true
@@ -2749,9 +2763,11 @@ static func migrate_legacy_talisman_items(gd: GameData, db: WorldDB, items_facto
 					changed_pb = true
 				else:
 					it["v_q0"] = int(it["v_q0"])
-				if not it.has("value") or typeof(it["value"]) != TYPE_INT:
+				if not it.has("value") or not (typeof(it["value"]) in [TYPE_INT, TYPE_FLOAT]) or int(it.get("value", 0)) <= 0:
 					it["value"] = items_factory.phu_bao_value(it)
 					changed_pb = true
+				elif typeof(it["value"]) != TYPE_INT:
+					it["value"] = int(it["value"])
 			if changed_pb:
 				migrated += 1
 			continue
@@ -2766,16 +2782,22 @@ static func migrate_legacy_talisman_items(gd: GameData, db: WorldDB, items_facto
 			want_tier = clampi(int(it["tier"]), 0, 4)
 		else:
 			want_tier = 0
-		if not it.has("tier") or typeof(it["tier"]) != TYPE_INT or int(it["tier"]) != want_tier:
+		if not it.has("tier") or not (typeof(it["tier"]) in [TYPE_INT, TYPE_FLOAT]) or int(it["tier"]) != want_tier:
 			it["tier"] = want_tier
 			changed = true
+		elif typeof(it["tier"]) != TYPE_INT:
+			it["tier"] = want_tier
 		var qty_i: int = maxi(1, int(it.get("qty", 1)))
-		if not it.has("qty") or typeof(it["qty"]) != TYPE_INT or int(it["qty"]) != qty_i:
+		if not it.has("qty") or not (typeof(it["qty"]) in [TYPE_INT, TYPE_FLOAT]) or int(it["qty"]) != qty_i:
 			it["qty"] = qty_i
 			changed = true
-		if not it.has("quality") or typeof(it["quality"]) != TYPE_INT:
+		elif typeof(it["qty"]) != TYPE_INT:
+			it["qty"] = qty_i
+		if not it.has("quality") or not (typeof(it["quality"]) in [TYPE_INT, TYPE_FLOAT]):
 			it["quality"] = int(it.get("quality", 0))
 			changed = true
+		elif typeof(it["quality"]) != TYPE_INT:
+			it["quality"] = int(it["quality"])
 		if not it.has("bound"):
 			it["bound"] = false
 			changed = true
@@ -2785,9 +2807,12 @@ static func migrate_legacy_talisman_items(gd: GameData, db: WorldDB, items_facto
 		if not it.has("origin_market"):
 			it["origin_market"] = ""
 			changed = true
-		if items_factory != null and (not it.has("value") or typeof(it["value"]) != TYPE_INT or int(it.get("value", 0)) <= 0):
-			it["value"] = items_factory.talisman_value(it)
-			changed = true
+		if items_factory != null:
+			if not it.has("value") or not (typeof(it["value"]) in [TYPE_INT, TYPE_FLOAT]) or int(it.get("value", 0)) <= 0:
+				it["value"] = items_factory.talisman_value(it)
+				changed = true
+			elif typeof(it["value"]) != TYPE_INT:
+				it["value"] = int(it["value"])
 		if changed:
 			migrated += 1
 	return migrated

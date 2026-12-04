@@ -1772,7 +1772,7 @@ static func cancel_auction(db: WorldDB, auction_id: String, player: Character = 
 			item.erase("consignor_id")
 			item.erase("consigned_auction_id")
 			if cid == "":
-				if str(item.get("pavilion_source", "")) == "pawned":
+				if str(item.get("pavilion_source", "")) in ["pawn", "pawned"]:
 					db.set_owner(item, _MarketPavilion.vault_owner(place_id))
 				else:
 					db.remove("items", iid)
@@ -2533,7 +2533,7 @@ static func _settle_lot(
 			item.erase("consignor_id")
 			item.erase("consigned_auction_id")
 			if consignor_id == "":
-				if str(item.get("pavilion_source", "")) == "pawned":
+				if str(item.get("pavilion_source", "")) in ["pawn", "pawned"]:
 					db.set_owner(item, _MarketPavilion.vault_owner(place_id))
 					delivery = "vault"
 				else:

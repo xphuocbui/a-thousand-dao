@@ -1363,6 +1363,25 @@ func validate_outbound_item(c: Character, place_id: String, item_id: String, req
 	}
 
 
+## Validates an outbound item for NPC interaction channels (`gift`, `trade_curio`, `person_verbs` previews),
+## combining [method validate_outbound_item] (`require_market = false`) with destroyed, shelf-protected,
+## quest-token, and slotted-Phù-Bảo guards.
+func validate_npc_outbound(c: Character, place_id: String, item_id: String) -> Dictionary:
+	var vchk: Dictionary = validate_outbound_item(c, place_id, item_id, false)
+	if not bool(vchk.ok):
+		return vchk
+	var it: Dictionary = vchk.item
+	if it.get("destroyed_year", null) != null:
+		return {"ok": false, "reason": "not_owned", "code": "not_owned", "message": "That item is no longer available.", "item": it}
+	if is_npc_trade_banned(it):
+		return {"ok": false, "reason": "npc_trade_banned", "code": "npc_trade_banned", "message": "Shelf-protected Rule 18 par manuals cannot be given or traded to NPCs.", "item": it}
+	if bool(it.get("quest_token", false)) or bool(it.get("is_quest_item", false)) or str(it.get("quest_id", "")) != "":
+		return {"ok": false, "reason": "quest_token", "code": "quest_token", "message": "Quest tokens cannot be given or traded to NPCs.", "item": it}
+	if c != null and str(c.slotted_phu_bao.get("item_id", "")) == item_id:
+		return {"ok": false, "reason": "slotted_phu_bao", "code": "slotted_phu_bao", "message": "Unequip slotted Phù Bảo before giving or trading it.", "item": it}
+	return vchk
+
+
 ## Effective Presence (`mi_luc`) read exclusively through [param sheet] (ADR-0013).
 func _mi_luc_of(c: Character, sheet: StatSheet) -> float:
 	if sheet != null:
@@ -2325,7 +2344,11 @@ static func evaluate_companion_offer(gd: GameData, db: WorldDB, npc: Dictionary,
 	var skills: Dictionary = skills_v as Dictionary if skills_v is Dictionary else {}
 	var ngu_thu_lv: int = int((skills.get("ngu_thu", {}) as Dictionary).get("level", 0)) if skills.get("ngu_thu", {}) is Dictionary else 0
 	var caps: Array = Array(npc.get("capabilities", []))
-	var has_cap16: bool = caps.has(16)
+	var has_cap16: bool = false
+	for raw_cap in caps:
+		if typeof(raw_cap) in [TYPE_INT, TYPE_FLOAT] and int(raw_cap) == 16:
+			has_cap16 = true
+			break
 	var raw_beasts: Array = Array(npc.get("beasts", []))
 	var owned_beasts: int = 0
 	for bid in raw_beasts:

@@ -264,7 +264,7 @@ static func character_build_file(c: Character, gd: GameData, db: WorldDB, sheet:
 	var slots: int = maxi(1, int(lib.constants.slots_by_realm[r]) + bonus_slots)
 	if c.has_capability(17):
 		d["max_companions"] = int(gd.capability(17).get("params", {}).get("max_combat_companions", 1))
-	for key in [c.main_tech, c.second_tech] + Array(c.aux_tech):
+	for key in CongPhap.slotted(c):
 		var e: Dictionary = c.techniques.get(str(key), {}) if str(key) != "" else {}
 		if e.is_empty() or not CongPhap.usable(c, e.def):   # rule 8: a technique the root cannot use gives nothing
 			continue
@@ -368,11 +368,8 @@ static func character_build_file(c: Character, gd: GameData, db: WorldDB, sheet:
 	d.layers[1] = maxf(0.0, float(d.layers[1]) - own_l2)
 	if not wards.is_empty():
 		d["wards"] = wards
-	if arts.is_empty():
-		d["arts"] = Array(base.arts).slice(0, slots).duplicate(true)
-		report.append("no arts of its own: fights with the typical kit")
-	else:
-		d["arts"] = arts
+	var had_own_arts: bool = not arts.is_empty()
+	d["arts"] = arts
 	var purity := {}
 	var to_engine: Dictionary = cm.get("scope_element", {})
 	# owned elements and variants, and any element or variant roads raised without owning it (linh-can.md rule 8a: that
@@ -431,6 +428,7 @@ static func character_build_file(c: Character, gd: GameData, db: WorldDB, sheet:
 	var for_ranking: bool = bool(fight_prep.get("for_ranking", false)) or bool(fight_prep.get("exclude_consumables", false))
 	if not for_ranking:
 		_compile_talismans_and_prep(c, gd, db, sheet, d, slots, inline_effects, fight_prep)
+	_apply_typical_kit_fallback(d, had_own_arts, base.arts, slots, report)
 	if not inline_effects.is_empty():
 		d["effects"] = inline_effects
 	var tl: Dictionary = _character_tags_and_life(c, sheet)
@@ -749,7 +747,7 @@ static func build_swap_baseline(npc: Dictionary, gd: GameData, db: WorldDB, tree
 	var tech_passives: Array = []
 	var has_pptb_meter: bool = false
 	var lib_tech_effects: Dictionary = lib.get("tech_effects", {})
-	for key in [c_base.main_tech, c_base.second_tech] + Array(c_base.aux_tech):
+	for key in CongPhap.slotted(c_base):
 		var e: Dictionary = c_base.techniques.get(str(key), {}) if str(key) != "" else {}
 		if e.is_empty() or not CongPhap.usable(c_base, e.def):
 			continue
@@ -918,10 +916,23 @@ static func _shallow_clone_for_swap(src: Character, new_eq: Array, new_slots: Di
 	c.second_tech = src.second_tech
 	c.aux_tech = src.aux_tech
 	c.tree_nodes = src.tree_nodes
+	c.side_tree_ranks = src.side_tree_ranks
 	c.dao_do_masteries = src.dao_do_masteries
 	c.ways_unlocked = src.ways_unlocked
 	c.way_nodes_open = src.way_nodes_open
+	c.avatar_way_id = src.avatar_way_id
+	c.prep_choice_presets = src.prep_choice_presets
+	c.stored_jade_art = src.stored_jade_art
+	c.si_chosen_tag = src.si_chosen_tag
+	c.canonical_dao = src.canonical_dao
+	c.dao_facet = src.dao_facet
+	c.scripted_dao = src.scripted_dao
 	c.capabilities = src.capabilities
+	c.tie_rows = src.tie_rows
+	c.tribulation_buffs = src.tribulation_buffs
+	c.quest_boons = src.quest_boons
+	c.interaction_buffs = src.interaction_buffs
+	c.formations = src.formations
 	c.natal_item_id = src.natal_item_id
 	c.natal_seasons = src.natal_seasons
 	c.natal_base_seasons = src.natal_base_seasons
@@ -1086,10 +1097,8 @@ static func _compile_swap_variant(baseline: Dictionary, c_swap: Character, eff_o
 
 	if not wards.is_empty():
 		d["wards"] = wards
-	if arts.is_empty():
-		d["arts"] = Array(base_typical.arts).slice(0, slots).duplicate(true)
-	else:
-		d["arts"] = arts
+	var had_own_arts: bool = not arts.is_empty()
+	d["arts"] = arts
 	d["purity"] = (baseline.purity as Dictionary).duplicate()
 
 	var build_held: Array = baseline.build_held as Array
@@ -1115,6 +1124,7 @@ static func _compile_swap_variant(baseline: Dictionary, c_swap: Character, eff_o
 	var for_ranking: bool = bool(eff_opts.get("for_ranking", false)) or bool(eff_opts.get("exclude_consumables", false))
 	if not for_ranking:
 		_compile_talismans_and_prep(c_swap, gd, db, sheet_swap, d, slots, inline_effects, eff_opts)
+	_apply_typical_kit_fallback(d, had_own_arts, base_typical.arts, slots)
 	if not inline_effects.is_empty():
 		d["effects"] = inline_effects
 
@@ -1126,7 +1136,28 @@ static func _compile_swap_variant(baseline: Dictionary, c_swap: Character, eff_o
 	if not (tl_s.tags as Array).is_empty():
 		d["tags"] = tl_s.tags
 	d["life"] = tl_s.life
+	_compile_track_c_hooks(c_swap, gd, sheet_swap, d, build_held, tech_effects, lib, eff_opts, for_ranking)
 	return d
+
+
+## Backfills remaining empty ordinary art slots from [param typical_arts] when the character had no
+## non-talisman arts of their own (BUG-0021), running after `_compile_talismans_and_prep` so slotted
+## ordinary talismans claim their slots before typical fallback arts fill the remainder.
+static func _apply_typical_kit_fallback(d: Dictionary, had_own_arts: bool, typical_arts: Array, slots: int,
+		report: Array = []) -> void:
+	if had_own_arts:
+		return
+	var arts_arr: Array = Array(d.get("arts", [])).duplicate()
+	var ord_count: int = 0
+	for existing in arts_arr:
+		if not (existing is Dictionary and (bool((existing as Dictionary).get("talisman_free_slot", false)) or str((existing as Dictionary).get("free_slot_kind", "")) != "")):
+			ord_count += 1
+	var rem: int = maxi(0, slots - ord_count)
+	if rem > 0:
+		arts_arr.append_array(Array(typical_arts).slice(0, rem).duplicate(true))
+		d["arts"] = arts_arr
+	if ord_count == 0:
+		report.append("no arts of its own: fights with the typical kit")
 
 
 ## True when [param c] (or its build file [param d] / [param fight_prep]) has at least one shield-payload ward slotted

@@ -118,6 +118,27 @@ static func sect_successor(db: WorldDB, gd: GameData, dead: Dictionary, living_l
 	return str(best_any.id)
 
 
+## Promotes the living sect successor ([method sect_successor]) when [param dead] was the sect's leader,
+## updating the sect record and new leader's rank in [param db]. Returns the new leader's id, or "".
+static func settle_sect_leader(gd: GameData, db: WorldDB, dead: Dictionary, living_list: Variant = null, inh_idx: Variant = null) -> String:
+	if gd == null or db == null or dead.is_empty():
+		return ""
+	var sect: Dictionary = db.get_record("sects", str(dead.get("sect_id", "")))
+	if sect.is_empty() or str(sect.get("leader_id", "")) != str(dead.get("id", "")):
+		return ""
+	var heir: String = sect_successor(db, gd, dead, living_list, inh_idx)
+	if heir == "":
+		return ""
+	var ladder: Array = gd.world_gen().sects.rank_ladder
+	sect["leader_id"] = heir
+	var heir_rec: Dictionary = db.get_record("people", heir)
+	if not heir_rec.is_empty() and not ladder.is_empty():
+		heir_rec["sect_rank"] = str(ladder[-1])
+	db.mark_s2_dirty(str(dead.get("id", "")))
+	db.put("sects", sect)
+	return heir
+
+
 ## True when [param a] ranks strictly ahead of [param b] (higher realm, then higher stage, then earlier record id).
 static func _stronger_than(a: Dictionary, b: Dictionary) -> bool:
 	var ra: int = int(a.realm_index)

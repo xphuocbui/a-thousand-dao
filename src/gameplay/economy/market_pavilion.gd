@@ -644,7 +644,7 @@ static func pawn_item(
 	else:
 		var place: Dictionary = db.get_record("places", place_id)
 		var max_slots: int = max_showcase_slots_for_kind(gd, str(place.get("kind", "")))
-		unit_item["pavilion_source"] = "pawn"
+		unit_item["pavilion_source"] = "pawned"
 		unit_item["pawned_year"] = year
 		unit_item["pawned_from"] = place_id
 		if max_slots > 0 and showcase_items(db, place_id).size() < max_slots:

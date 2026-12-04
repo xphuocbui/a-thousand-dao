@@ -413,6 +413,14 @@ static func next_reserve(gd: GameData, site: Dictionary, e: float, recover: floa
 	return clampf(rr, float(cfg.reserve_floor) * rmax, rmax)
 
 
+## Invalidates the cached settlement labour grid for [param db] when place visibility/kinds change.
+static func invalidate_settle_grid(db: WorldDB) -> void:
+	if db == null:
+		return
+	if _sw_db_id == db.get_instance_id():
+		_sw_n_places = -1
+
+
 static func _ensure_settle_grid(gd: GameData, db: WorldDB, cfg: Dictionary, reach: int) -> void:
 	var db_id: int = db.get_instance_id()
 	var gid: int = gd.get_instance_id()

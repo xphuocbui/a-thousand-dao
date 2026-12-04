@@ -3015,7 +3015,12 @@ static func natal_seasons_eff(rec: Dictionary, now_season: int) -> int:
 	if anchor < 0:
 		return base_s
 	var caps: Array = Array(rec.get("capabilities", []))
-	var cap3_mult: int = 2 if caps.has(3) else 1
+	var has_cap3: bool = false
+	for raw_cap in caps:
+		if typeof(raw_cap) in [TYPE_INT, TYPE_FLOAT] and int(raw_cap) == 3:
+			has_cap3 = true
+			break
+	var cap3_mult: int = 2 if has_cap3 else 1
 	return base_s + maxi(0, now_season - anchor) * cap3_mult
 
 

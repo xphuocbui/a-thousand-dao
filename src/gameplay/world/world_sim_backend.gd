@@ -82,6 +82,18 @@ static func clear_caches() -> void:
 	_mutex.unlock()
 
 
+## Invalidates the cached [code]NativeWorldGeo[/code] bundle for [param db] when baked topology,
+## site grades ([method ProvinceBuildings.grow_sites]), place territories ([method MapChange.transfer]),
+## or place visibility change.
+static func invalidate_geo_cache(db: WorldDB) -> void:
+	if db == null:
+		return
+	var db_id: int = db.get_instance_id()
+	_mutex.lock()
+	_geo_cache.erase(db_id)
+	_mutex.unlock()
+
+
 ## Computes exact lexicographical integer ranks for [param keys] (identical to GDScript String `<`).
 static func compute_lex_ranks(keys: PackedStringArray) -> PackedInt32Array:
 	var n: int = keys.size()

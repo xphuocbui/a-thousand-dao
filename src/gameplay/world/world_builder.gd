@@ -107,6 +107,7 @@ func generate(rng: RandomNumberGenerator, game_seed: String = "") -> WorldDB:
 	Provinces.season(_gd, _db)   # the province contract in shadow (provinces-runtime Stage 1); F1's goods are fixed here
 	ProvinceBuildings.place_start(_gd, _db)   # rule 10's starting buildings, once the goods are known (Stage 2)
 	for v in _db.all(Provinces.TABLE):
+		ProvinceBuildings.grow_sites(_gd, _db, v)
 		ProvinceBuildings.project(_gd, _db, v)
 	ProvinceBuildings.tally_halls(_gd, _db)   # Stage 4: scripture_pavilion & halls live before random fill
 	_step_random_fill(rng)

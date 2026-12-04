@@ -1065,6 +1065,7 @@ func on_entity_killed(
 		dead_rec["alive"] = false
 		if killer_id != "":
 			dead_rec["killed_by"] = killer_id
+		_db.mark_dead(dead_id)
 
 	var season_idx: int = int(opts.get("season_idx", _season_index(year, season)))
 	var rules_override: Dictionary = Dictionary(opts.get("rules_override", {}))
@@ -2572,17 +2573,34 @@ func _plan_allows_adversary_death(quest: Dictionary) -> bool:
 
 
 func _kill_adversary_at_knockout(player: Character, adv_rec: Dictionary, quest: Dictionary, year: int, season: int) -> void:
+	var pid: String = str(adv_rec.id)
+	var is_beast_rec: bool = bool(adv_rec.get("is_beast", false))
+	if not is_beast_rec:
+		MarketAuctions.on_person_death(_db, pid, null)
+	_db.sync_purse(pid)
 	adv_rec["estate_at_death"] = float(adv_rec.get("linh_thach", 0.0))
 	# Settle the purse through WorldMoney BEFORE marking alive=false so MoneyLedger stays conserved (gap == 0).
 	WorldMoney.settle_death(_gd, _db, MoneyLedger.new(_db, player), adv_rec, "")
 	adv_rec["alive"] = false
+	_db.mark_dead(pid)
 	adv_rec["death_cause"] = "Bị %s hạ sát trong ủy thác '%s'" % [player.name, str(quest.get("name", ""))]
+	adv_rec["death_year"] = year
 	adv_rec["killed_by"] = player.id
-	var pid: String = str(adv_rec.id)
+	if not is_beast_rec:
+		_db.release_npc_beasts(adv_rec)
+		BuildGenerator.clear_natal_bond(adv_rec)
+	_db.put("people", adv_rec)
+	var isvc_script: GDScript = load("res://src/gameplay/interaction/interaction_service.gd") as GDScript
+	if isvc_script != null:
+		isvc_script.on_npc_death(_db, pid, year, season)
 	var place_id: String = str(adv_rec.get("location_id", quest.get("place_id", "")))
-	_db.items_on_death(pid, place_id, player.id, "")
-	_db.log_event(year, season, "duel", "%s hạ sát %s trong trận quyết chiến." % [player.name, str(adv_rec.get("name", pid))],
+	var ev_id: String = _db.log_event(year, season, "duel", "%s hạ sát %s trong trận quyết chiến." % [player.name, str(adv_rec.get("name", pid))],
 		[player.id, pid], [place_id] if place_id != "" else [], [], {"quest_id": str(quest.id), "killer_id": player.id})
+	TieTick.enqueue(_db, {"kind": "death", "dead": pid, "killer": player.id, "known": true, "cause": "duel",
+		"place": place_id, "event": ev_id})
+	if not is_beast_rec:
+		_db.items_on_death(pid, place_id, player.id, "")
+		Inheritance.settle_sect_leader(_gd, _db, adv_rec)
 
 
 func _item_satisfies_craft_stage(player: Character, quest: Dictionary, st: Dictionary, item: Dictionary) -> bool:

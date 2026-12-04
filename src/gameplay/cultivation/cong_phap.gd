@@ -69,8 +69,10 @@ static func _cfg(gd: GameData) -> Dictionary:
 	var els_d: Dictionary = el_f.get("elements", {})
 	for ek in els_d:
 		var es: String = str(ek)
+		var eidx: int = cycle.find(es)
 		var arr := PackedInt32Array()
-		arr.append(cycle.find(es))
+		if eidx >= 0:
+			arr.append(eidx)
 		harmony_idx[es] = arr
 	for v_raw in Array(el_f.get("variants", [])):
 		if v_raw is Dictionary:
@@ -80,7 +82,9 @@ static func _cfg(gd: GameData) -> Dictionary:
 				var reqs: Array = Array(vd.get("requires", []))
 				var arr := PackedInt32Array()
 				for r in reqs:
-					arr.append(cycle.find(str(r)))
+					var ridx: int = cycle.find(str(r))
+					if ridx >= 0:
+						arr.append(ridx)
 				harmony_idx[vid] = arr
 
 	var out := {
@@ -325,7 +329,8 @@ static func tech_power_for_main(gd: GameData, main_e: Dictionary, comp: float) -
 	var t_mults: PackedFloat64Array = cfg.tier_power_mult
 	var t_mult: float = t_mults[clampi(int(def.tier), 0, t_mults.size() - 1)] if not t_mults.is_empty() else 1.0
 	var p_floor: float = float(cfg.power_layer_floor)
-	var depth: float = float(int(main_e.layer) - 1) / float(int(def.layers) - 1)
+	var layers_i: int = int(def.layers)
+	var depth: float = 1.0 if layers_i <= 1 else float(int(main_e.layer) - 1) / float(layers_i - 1)
 	var power: float = t_mult * (p_floor + (1.0 - p_floor) * depth)
 	var c_str: float = 1.0 + (comp - float(cfg.strength_comp_mean)) / float(cfg.strength_comp_divisor)
 	return maxf(no_tp, power * c_str)
@@ -350,12 +355,20 @@ static func harmony_elements(gd: GameData, id: String) -> Array:
 static func harmony(gd: GameData, art_names: Array, main_names: Array) -> float:
 	var cfg: Dictionary = gd.cong_phap_file().harmony
 	var cycle: Array = gd.element_cycle()
+	if cycle.is_empty():
+		return float(cfg.neutral)
 	var worst: float = INF
 	for a_id in art_names:
 		for m_id in main_names:
 			for a in harmony_elements(gd, str(a_id)):
+				var ai: int = cycle.find(a)
+				if ai < 0:
+					continue
 				for m in harmony_elements(gd, str(m_id)):
-					var d: int = posmod(cycle.find(a) - cycle.find(m), cycle.size())
+					var mi: int = cycle.find(m)
+					if mi < 0:
+						continue
+					var d: int = posmod(ai - mi, cycle.size())
 					var h: float = float(cfg.neutral)
 					if d == 1:
 						h = float(cfg.main_generates)
@@ -381,7 +394,8 @@ static func bonus_lines(c: Character, gd: GameData, physique: float, comp: float
 			continue
 		var def: Dictionary = e.def
 		var is_body: bool = str(def.tech_kind) == "body"
-		var depth: float = float(int(e.layer) - 1) / float(int(def.layers) - 1)
+		var layers_i: int = int(def.layers)
+		var depth: float = 1.0 if layers_i <= 1 else float(int(e.layer) - 1) / float(layers_i - 1)
 		var b: float = float(cfg.bonus_layer_floor) + (1.0 - float(cfg.bonus_layer_floor)) * depth
 		var f: float = minf(float(cfg.body_factor_cap), 0.5 + physique / 100.0) if is_body else 0.5 + avg_purity(c, def) / 100.0
 		var h: float = 1.0
@@ -468,7 +482,8 @@ static func _apply_entry_bonuses_numeric(e: Dictionary, lc: LinhCan, cfg: Dictio
 		return
 	var tkind: String = str(def.tech_kind)
 	var is_body: bool = tkind == "body"
-	var depth: float = float(int(e.layer) - 1) / float(int(def.layers) - 1)
+	var layers_i: int = int(def.layers)
+	var depth: float = 1.0 if layers_i <= 1 else float(int(e.layer) - 1) / float(layers_i - 1)
 	var b_floor: float = float(cfg.bonus_layer_floor)
 	var b: float = b_floor + (1.0 - b_floor) * depth
 	var f: float = minf(float(cfg.body_factor_cap), 0.5 + physique / 100.0) if is_body else (0.5 + _avg_purity_fast(lc, def, false) / 100.0)

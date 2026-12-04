@@ -750,6 +750,7 @@ static func _found_sects(gd: GameData, db: WorldDB, money: MoneyLedger, year: in
 		money.transfer("npc:%s" % founder.id, "sect:%s" % sid, float(c.found_treasury), "sect_founding")
 		founder["sect_id"] = sid
 		founder["sect_rank"] = str(gd.world_gen().sects.rank_ladder[-1])
+		db.put("people", founder)
 		last_founded_founders.append(founder)
 		best_place["sect_id"] = sid
 		best_place["holder"] = sid
@@ -1443,16 +1444,23 @@ static func _war_losses(gd: GameData, db: WorldDB, money: MoneyLedger, s: Dictio
 	var n: int = int(floor(share * alive.size()))
 	for i in mini(n, alive.size()):
 		var p: Dictionary = alive[i]
+		var pid: String = str(p.id)
+		MarketAuctions.on_person_death(db, pid, null)
 		WorldMoney.settle_death(gd, db, money, p, "")
 		p["alive"] = false
-		db.mark_dead(str(p.id))
+		db.mark_dead(pid)
 		p["death_cause"] = "Tử trận"
 		p["death_year"] = year
-		TieTick.enqueue(db, {"kind": "death", "dead": str(p.id), "killer": "", "known": false, "cause": "war",
+		db.release_npc_beasts(p)
+		BuildGenerator.clear_natal_bond(p)
+		db.put("people", p)
+		InteractionService.on_npc_death(db, pid, year, season_i)
+		TieTick.enqueue(db, {"kind": "death", "dead": pid, "killer": "", "known": false, "cause": "war",
 			"place": str(p.get("location_id", ""))})   # NPC Relationships rule 13: no one killer is known
 		p["equipped"] = []
 		p["equip_slots"] = {}
-		_fallen[str(p.id)] = str(p.get("location_id", ""))
+		_fallen[pid] = str(p.get("location_id", ""))
+		Inheritance.settle_sect_leader(gd, db, p)
 		last_war_deaths += 1
 		last_war_dead_recs.append(p)
 	return []

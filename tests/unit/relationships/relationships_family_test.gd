@@ -59,6 +59,7 @@ func test_births_are_born_to_a_living_cultivator_where_the_parent_is() -> void:
 	npcs.sort_custom(func(a, b): return [0 if a.has("cast_key") else 1, float(a.get("age", 0.0))] < [0 if b.has("cast_key") else 1, float(b.get("age", 0.0))])
 	for i in maxi(npcs.size() - target + 30, 0):   # make room under the headcount so the intake runs
 		npcs[i]["alive"] = false
+		s.db.mark_dead(str(npcs[i].id))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9
 	var ticker := WorldTicker.new(gd_birth, s.db, BuildGenerator.new(gd_birth, TestFixtures.tree(), s.db))
