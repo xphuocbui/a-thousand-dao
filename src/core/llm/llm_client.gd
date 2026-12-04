@@ -149,24 +149,32 @@ func _fail(message: String) -> Dictionary:
 	return {"ok": false, "content": "", "error": message}
 
 
+static func _parse_port(port_str: String) -> int:
+	if port_str.is_empty() or port_str.length() > 10:
+		return -1
+	for i in range(port_str.length()):
+		var ch: int = port_str.unicode_at(i)
+		if ch < 48 or ch > 57:
+			return -1
+	var port: int = port_str.to_int()
+	if port <= 0 or port > 65535:
+		return -1
+	return port
+
+
 ## Splits "https://host:port/base" (including bracketed IPv6 literals like
 ## "http://[::1]:11434/v1") into {ok, tls, host, port, path}.
 static func parse_url(url: String) -> Dictionary:
-	var tls: bool
-	var rest: String
-	if url.begins_with("https://"):
-		tls = true
-		rest = url.substr(8)
-	elif url.begins_with("http://"):
-		tls = false
-		rest = url.substr(7)
-	else:
+	var tls: bool = url.begins_with("https://")
+	if not tls and not url.begins_with("http://"):
 		return {"ok": false}
+	var rest: String = url.substr(8 if tls else 7)
 	var slash: int = rest.find("/")
 	var hostport: String = rest if slash == -1 else rest.substr(0, slash)
 	var base_path: String = "" if slash == -1 else rest.substr(slash)
 	var host: String = hostport
-	var port: int = 443 if tls else 80
+	var has_port: bool = false
+	var port_str: String = ""
 	if hostport.begins_with("["):
 		var close_bracket: int = hostport.find("]")
 		if close_bracket == -1:
@@ -176,12 +184,8 @@ static func parse_url(url: String) -> Dictionary:
 		if after != "":
 			if not after.begins_with(":"):
 				return {"ok": false}
-			var port_str: String = after.substr(1)
-			if not port_str.is_valid_int():
-				return {"ok": false}
-			port = port_str.to_int()
-			if port <= 0 or port > 65535:
-				return {"ok": false}
+			has_port = true
+			port_str = after.substr(1)
 	else:
 		if hostport.find("[") != -1 or hostport.find("]") != -1:
 			return {"ok": false}
@@ -190,12 +194,9 @@ static func parse_url(url: String) -> Dictionary:
 			if hostport.find(":", colon + 1) != -1:
 				return {"ok": false}
 			host = hostport.substr(0, colon)
-			var port_str: String = hostport.substr(colon + 1)
-			if not port_str.is_valid_int():
-				return {"ok": false}
-			port = port_str.to_int()
-			if port <= 0 or port > 65535:
-				return {"ok": false}
-	if host == "":
+			has_port = true
+			port_str = hostport.substr(colon + 1)
+	var port: int = _parse_port(port_str) if has_port else (443 if tls else 80)
+	if host == "" or port == -1:
 		return {"ok": false}
 	return {"ok": true, "tls": tls, "host": host, "port": port, "path": base_path}

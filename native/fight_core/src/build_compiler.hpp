@@ -5209,9 +5209,9 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 		p.ward_pts = 0.0;
 		p.drain = 0.0;
 		p.wards.clear();
-		p.reserved = fmin_(lib.file_reserved_cap, st.reserved);
+		p.reserved = fmin_(lib.file_reserved_cap, fmax_(0.0, st.reserved));
 	} else {
-		p.reserved = fmin_(lib.file_reserved_cap, st.reserved + xres);
+		p.reserved = fmin_(lib.file_reserved_cap, fmax_(0.0, st.reserved + xres));
 	}
 
 	p.has_layers = true;

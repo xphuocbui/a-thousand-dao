@@ -572,7 +572,7 @@ inline void solve_economy_markets(const EconomyMarketInputs &in, EconomyMarketOu
 	}
 
 	// Stage 2: Optional CraftEconomy.settle (uses previous season's world_shares, exact match to craft_economy.gd:852-1007).
-	if (CC > 0 && CK > 0) {
+	if (CC > 0 && CK > 0 && in.n_realms > 0 && in.n_groups >= 0) {
 		const size_t mcc_sz = static_cast<size_t>(M) * static_cast<size_t>(CC);
 		const size_t mck_sz = static_cast<size_t>(M) * static_cast<size_t>(CK);
 		out.mcc_p_new.assign(mcc_sz, 1.0);
@@ -741,9 +741,11 @@ inline void solve_economy_markets(const EconomyMarketInputs &in, EconomyMarketOu
 				double d_eff = d > c_dmin ? d : c_dmin;
 				double cover = (c_stock + s) / d_eff;
 				double cref_k = in.ck_c_ref[ck];
-				double p_star = (cover <= 0.0)
-						? p_hi
-						: clamp_d(std::pow(cover / cref_k, -in.ck_eps[ck]), in.ck_p_min[ck], p_hi);
+				double p_star = (d <= 1e-6)
+						? 1.0
+						: ((cover <= 0.0)
+								? p_hi
+								: clamp_d(std::pow(cover / cref_k, -in.ck_eps[ck]), in.ck_p_min[ck], p_hi));
 				double dl_k = in.ck_delta[ck];
 				double new_p = snapped_d(
 						clamp_d(c_p_old * std::pow(p_star / c_p_old, in.p_alpha), c_p_old / dl_k, c_p_old * dl_k),

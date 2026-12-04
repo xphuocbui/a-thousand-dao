@@ -183,6 +183,21 @@ inline const uint8_t *ptr_or_null(const PackedByteArray &a, int64_t min_len = 1)
 	return (a.size() >= min_len && a.size() > 0) ? a.ptr() : nullptr;
 }
 
+inline void compute_event_seed_hashes(const String &seed_s, const PackedStringArray &prov_ids, std::vector<uint32_t> &out) {
+	CharString seed_cs = seed_s.utf8();
+	uint32_t h_seed_pipe = wc::fnv1a_str(seed_cs.get_data(), static_cast<size_t>(seed_cs.length()));
+	h_seed_pipe = wc::fnv1a_continue_str(h_seed_pipe, "|", 1u);
+
+	int64_t n = prov_ids.size();
+	out.resize(static_cast<size_t>(n));
+	for (int64_t i = 0; i < n; ++i) {
+		CharString vid_cs = prov_ids[i].utf8();
+		uint32_t h = wc::fnv1a_continue_str(h_seed_pipe, vid_cs.get_data(), static_cast<size_t>(vid_cs.length()));
+		h = wc::fnv1a_continue_str(h, "|", 1u);
+		out[static_cast<size_t>(i)] = h;
+	}
+}
+
 } // namespace
 
 // =================================================================================================
@@ -191,196 +206,195 @@ inline const uint8_t *ptr_or_null(const PackedByteArray &a, int64_t min_len = 1)
 
 bool NativeWorldGeo::bake(const Dictionary &desc) {
 	error = String();
-	has_cached_own = false;
-	topo = wc::WorldGeoTopology();
+	wc::WorldGeoTopology next_topo;
 
-	topo.n_provs = dict_get_i32(desc, "n_provs", 0);
-	topo.n_settled = dict_get_i32(desc, "n_settled", 0);
-	topo.n_wild = dict_get_i32(desc, "n_wild", 0);
-	topo.n_regs = dict_get_i32(desc, "n_regs", 0);
-	topo.n_terrs = dict_get_i32(desc, "n_terrs", 0);
-	topo.n_goods = dict_get_i32(desc, "n_goods", 0);
-	topo.n_cls = dict_get_i32(desc, "n_cls", 0);
-	topo.n_res = dict_get_i32(desc, "n_res", 0);
+	next_topo.n_provs = dict_get_i32(desc, "n_provs", 0);
+	next_topo.n_settled = dict_get_i32(desc, "n_settled", 0);
+	next_topo.n_wild = dict_get_i32(desc, "n_wild", 0);
+	next_topo.n_regs = dict_get_i32(desc, "n_regs", 0);
+	next_topo.n_terrs = dict_get_i32(desc, "n_terrs", 0);
+	next_topo.n_goods = dict_get_i32(desc, "n_goods", 0);
+	next_topo.n_cls = dict_get_i32(desc, "n_cls", 0);
+	next_topo.n_res = dict_get_i32(desc, "n_res", 0);
 
 	// Validate dimensions before any allocation/assign using static_cast<size_t>.
-	if (topo.n_provs < 0 || topo.n_settled < 0 || topo.n_wild < 0 || topo.n_regs < 0 ||
-			topo.n_terrs < 0 || topo.n_goods < 0 || topo.n_cls < 0 || topo.n_res < 0) {
+	if (next_topo.n_provs < 0 || next_topo.n_settled < 0 || next_topo.n_wild < 0 || next_topo.n_regs < 0 ||
+			next_topo.n_terrs < 0 || next_topo.n_goods < 0 || next_topo.n_cls < 0 || next_topo.n_res < 0) {
 		error = String::utf8("Negative dimension in NativeWorldGeo.bake");
 		return false;
 	}
 
-	copy_from_packed(dict_get_i32_arr(desc, "gi_to_ci"), topo.gi_to_ci);
-	copy_from_packed(dict_get_i32_arr(desc, "cls_kind"), topo.cls_kind);
-	copy_from_packed(dict_get_u8_arr(desc, "prov_is_settled"), topo.prov_is_settled);
+	copy_from_packed(dict_get_i32_arr(desc, "gi_to_ci"), next_topo.gi_to_ci);
+	copy_from_packed(dict_get_i32_arr(desc, "cls_kind"), next_topo.cls_kind);
+	copy_from_packed(dict_get_u8_arr(desc, "prov_is_settled"), next_topo.prov_is_settled);
 
 	// Event hash prefixes: either precomputed PackedInt64Array or computed from (seed_s, prov_ids).
 	PackedInt64Array ph_in = dict_get_i64_arr(desc, "prov_hash_prefix");
-	if (ph_in.size() == topo.n_provs && topo.n_provs > 0) {
-		topo.prov_hash_prefix.resize(static_cast<size_t>(topo.n_provs));
-		for (int32_t i = 0; i < topo.n_provs; ++i) {
-			topo.prov_hash_prefix[static_cast<size_t>(i)] = static_cast<uint32_t>(ph_in[i]);
+	if (ph_in.size() == next_topo.n_provs && next_topo.n_provs > 0) {
+		next_topo.prov_hash_prefix.resize(static_cast<size_t>(next_topo.n_provs));
+		for (int32_t i = 0; i < next_topo.n_provs; ++i) {
+			next_topo.prov_hash_prefix[static_cast<size_t>(i)] = static_cast<uint32_t>(ph_in[i]);
 		}
 	} else {
 		String seed_s = dict_get_string(desc, "seed_s");
 		PackedStringArray prov_ids = dict_get_str_arr(desc, "prov_ids");
-		if (prov_ids.size() == topo.n_provs) {
-			set_event_seed(seed_s, prov_ids);
+		if (prov_ids.size() == next_topo.n_provs) {
+			compute_event_seed_hashes(seed_s, prov_ids, next_topo.prov_hash_prefix);
 		} else {
-			topo.prov_hash_prefix.assign(static_cast<size_t>(topo.n_provs), wc::FNV1A_OFFSET);
+			next_topo.prov_hash_prefix.assign(static_cast<size_t>(next_topo.n_provs), wc::FNV1A_OFFSET);
 		}
 	}
 
-	copy_from_packed(dict_get_i32_arr(desc, "set_pidx"), topo.set_pidx);
-	copy_from_packed(dict_get_i32_arr(desc, "set_ridx"), topo.set_ridx);
-	copy_from_packed(dict_get_i32_arr(desc, "set_base_slots"), topo.set_base_slots);
-	copy_from_packed(dict_get_f64(desc, "set_land_infra"), topo.set_land_infra);
+	copy_from_packed(dict_get_i32_arr(desc, "set_pidx"), next_topo.set_pidx);
+	copy_from_packed(dict_get_i32_arr(desc, "set_ridx"), next_topo.set_ridx);
+	copy_from_packed(dict_get_i32_arr(desc, "set_base_slots"), next_topo.set_base_slots);
+	copy_from_packed(dict_get_f64(desc, "set_land_infra"), next_topo.set_land_infra);
 
-	copy_from_packed(dict_get_i32_arr(desc, "wild_pidx"), topo.wild_pidx);
-	copy_from_packed(dict_get_i32_arr(desc, "wild_ridx"), topo.wild_ridx);
-	copy_from_packed(dict_get_i32_arr(desc, "wild_base_slots"), topo.wild_base_slots);
+	copy_from_packed(dict_get_i32_arr(desc, "wild_pidx"), next_topo.wild_pidx);
+	copy_from_packed(dict_get_i32_arr(desc, "wild_ridx"), next_topo.wild_ridx);
+	copy_from_packed(dict_get_i32_arr(desc, "wild_base_slots"), next_topo.wild_base_slots);
 
-	copy_from_packed(dict_get_i32_arr(desc, "wd_wpidx"), topo.wd_wpidx);
-	copy_from_packed(dict_get_i32_arr(desc, "wd_offsets"), topo.wd_offsets);
-	copy_from_packed(dict_get_i32_arr(desc, "wd_sidx"), topo.wd_sidx);
-	copy_from_packed(dict_get_f64(desc, "wd_share"), topo.wd_share);
-	topo.n_wd_rows = static_cast<int32_t>(topo.wd_wpidx.size());
+	copy_from_packed(dict_get_i32_arr(desc, "wd_wpidx"), next_topo.wd_wpidx);
+	copy_from_packed(dict_get_i32_arr(desc, "wd_offsets"), next_topo.wd_offsets);
+	copy_from_packed(dict_get_i32_arr(desc, "wd_sidx"), next_topo.wd_sidx);
+	copy_from_packed(dict_get_f64(desc, "wd_share"), next_topo.wd_share);
+	next_topo.n_wd_rows = static_cast<int32_t>(next_topo.wd_wpidx.size());
 
-	topo.inv_slot_pop_step = dict_get_double(desc, "inv_slot_pop_step", 1.0 / 8.0);
-	topo.start_access_min = dict_get_double(desc, "start_access_min", 0.5);
-	topo.strained_access = dict_get_double(desc, "strained_access", 0.7);
+	next_topo.inv_slot_pop_step = dict_get_double(desc, "inv_slot_pop_step", 1.0 / 8.0);
+	next_topo.start_access_min = dict_get_double(desc, "start_access_min", 0.5);
+	next_topo.strained_access = dict_get_double(desc, "strained_access", 0.7);
 
-	topo.h_s_val = dict_get_double(desc, "h_s_val", 0.0);
-	topo.o_s_val = dict_get_double(desc, "o_s_val", 0.0);
-	topo.d_el = dict_get_double(desc, "d_el", 0.0);
-	topo.d_min = dict_get_double(desc, "d_min", 0.0);
-	topo.d_max = dict_get_double(desc, "d_max", 10.0);
-	topo.r_floor = dict_get_double(desc, "r_floor", 0.05);
-	topo.sustain_f = dict_get_double(desc, "sustain_f", 0.5);
-	topo.scar_max = dict_get_double(desc, "scar_max", 2.0);
-	topo.spoils_mult = dict_get_double(desc, "spoils_mult", 0.5);
-	topo.ow_worked = dict_get_double(desc, "ow_worked", 1.0);
-	topo.ow_rested = dict_get_double(desc, "ow_rested", 0.0);
-	topo.ow_wild = dict_get_double(desc, "ow_wild", 0.25);
-	topo.herb_rec_rate = dict_get_double(desc, "herb_rec_rate", 0.02);
+	next_topo.h_s_val = dict_get_double(desc, "h_s_val", 0.0);
+	next_topo.o_s_val = dict_get_double(desc, "o_s_val", 0.0);
+	next_topo.d_el = dict_get_double(desc, "d_el", 0.0);
+	next_topo.d_min = dict_get_double(desc, "d_min", 0.0);
+	next_topo.d_max = dict_get_double(desc, "d_max", 10.0);
+	next_topo.r_floor = dict_get_double(desc, "r_floor", 0.05);
+	next_topo.sustain_f = dict_get_double(desc, "sustain_f", 0.5);
+	next_topo.scar_max = dict_get_double(desc, "scar_max", 2.0);
+	next_topo.spoils_mult = dict_get_double(desc, "spoils_mult", 0.5);
+	next_topo.ow_worked = dict_get_double(desc, "ow_worked", 1.0);
+	next_topo.ow_rested = dict_get_double(desc, "ow_rested", 0.0);
+	next_topo.ow_wild = dict_get_double(desc, "ow_wild", 0.25);
+	next_topo.herb_rec_rate = dict_get_double(desc, "herb_rec_rate", 0.02);
 
-	copy_from_packed(dict_get_i32_arr(desc, "loc_pidx"), topo.loc_pidx);
-	copy_from_packed(dict_get_i32_arr(desc, "loc_ridx"), topo.loc_ridx);
-	copy_from_packed(dict_get_f64(desc, "loc_land_d"), topo.loc_land_d);
-	copy_from_packed(dict_get_f64(desc, "loc_s_top"), topo.loc_s_top);
-	copy_from_packed(dict_get_f64(desc, "loc_wsum"), topo.loc_wsum);
-	copy_from_packed(dict_get_i32_arr(desc, "loc_ore_gi"), topo.loc_ore_gi);
-	copy_from_packed(dict_get_i64_arr(desc, "loc_split_total"), topo.loc_split_total);
-	copy_from_packed(dict_get_i32_arr(desc, "loc_split_offsets"), topo.loc_split_offsets);
-	copy_from_packed(dict_get_i64_arr(desc, "loc_split_weights"), topo.loc_split_weights);
-	copy_from_packed(dict_get_i32_arr(desc, "loc_split_gi"), topo.loc_split_gi);
-	copy_from_packed(dict_get_i32_arr(desc, "loc_split_ranks"), topo.loc_split_ranks);
-	topo.n_local = static_cast<int32_t>(topo.loc_pidx.size());
+	copy_from_packed(dict_get_i32_arr(desc, "loc_pidx"), next_topo.loc_pidx);
+	copy_from_packed(dict_get_i32_arr(desc, "loc_ridx"), next_topo.loc_ridx);
+	copy_from_packed(dict_get_f64(desc, "loc_land_d"), next_topo.loc_land_d);
+	copy_from_packed(dict_get_f64(desc, "loc_s_top"), next_topo.loc_s_top);
+	copy_from_packed(dict_get_f64(desc, "loc_wsum"), next_topo.loc_wsum);
+	copy_from_packed(dict_get_i32_arr(desc, "loc_ore_gi"), next_topo.loc_ore_gi);
+	copy_from_packed(dict_get_i64_arr(desc, "loc_split_total"), next_topo.loc_split_total);
+	copy_from_packed(dict_get_i32_arr(desc, "loc_split_offsets"), next_topo.loc_split_offsets);
+	copy_from_packed(dict_get_i64_arr(desc, "loc_split_weights"), next_topo.loc_split_weights);
+	copy_from_packed(dict_get_i32_arr(desc, "loc_split_gi"), next_topo.loc_split_gi);
+	copy_from_packed(dict_get_i32_arr(desc, "loc_split_ranks"), next_topo.loc_split_ranks);
+	next_topo.n_local = static_cast<int32_t>(next_topo.loc_pidx.size());
 
-	copy_from_packed(dict_get_i32_arr(desc, "hs_pidx"), topo.hs_pidx);
-	copy_from_packed(dict_get_i32_arr(desc, "hs_ridx"), topo.hs_ridx);
-	copy_from_packed(dict_get_f64(desc, "hs_base_output"), topo.hs_base_output);
-	copy_from_packed(dict_get_f64(desc, "hs_reserve_max"), topo.hs_reserve_max);
-	copy_from_packed(dict_get_f64(desc, "hs_settle_w"), topo.hs_settle_w);
-	copy_from_packed(dict_get_i64_arr(desc, "hs_split_total"), topo.hs_split_total);
-	copy_from_packed(dict_get_i32_arr(desc, "hs_split_offsets"), topo.hs_split_offsets);
-	copy_from_packed(dict_get_i64_arr(desc, "hs_split_weights"), topo.hs_split_weights);
-	copy_from_packed(dict_get_i32_arr(desc, "hs_split_gi"), topo.hs_split_gi);
-	copy_from_packed(dict_get_i32_arr(desc, "hs_split_ranks"), topo.hs_split_ranks);
-	topo.n_herb_sites = static_cast<int32_t>(topo.hs_pidx.size());
+	copy_from_packed(dict_get_i32_arr(desc, "hs_pidx"), next_topo.hs_pidx);
+	copy_from_packed(dict_get_i32_arr(desc, "hs_ridx"), next_topo.hs_ridx);
+	copy_from_packed(dict_get_f64(desc, "hs_base_output"), next_topo.hs_base_output);
+	copy_from_packed(dict_get_f64(desc, "hs_reserve_max"), next_topo.hs_reserve_max);
+	copy_from_packed(dict_get_f64(desc, "hs_settle_w"), next_topo.hs_settle_w);
+	copy_from_packed(dict_get_i64_arr(desc, "hs_split_total"), next_topo.hs_split_total);
+	copy_from_packed(dict_get_i32_arr(desc, "hs_split_offsets"), next_topo.hs_split_offsets);
+	copy_from_packed(dict_get_i64_arr(desc, "hs_split_weights"), next_topo.hs_split_weights);
+	copy_from_packed(dict_get_i32_arr(desc, "hs_split_gi"), next_topo.hs_split_gi);
+	copy_from_packed(dict_get_i32_arr(desc, "hs_split_ranks"), next_topo.hs_split_ranks);
+	next_topo.n_herb_sites = static_cast<int32_t>(next_topo.hs_pidx.size());
 
-	copy_from_packed(dict_get_i64_arr(desc, "ss_total"), topo.ss_total);
-	copy_from_packed(dict_get_i32_arr(desc, "ss_offsets"), topo.ss_offsets);
-	copy_from_packed(dict_get_i64_arr(desc, "ss_weights"), topo.ss_weights);
-	copy_from_packed(dict_get_i32_arr(desc, "ss_gi"), topo.ss_gi);
-	copy_from_packed(dict_get_i32_arr(desc, "ss_ranks"), topo.ss_ranks);
-	topo.n_site_splits = static_cast<int32_t>(topo.ss_total.size());
+	copy_from_packed(dict_get_i64_arr(desc, "ss_total"), next_topo.ss_total);
+	copy_from_packed(dict_get_i32_arr(desc, "ss_offsets"), next_topo.ss_offsets);
+	copy_from_packed(dict_get_i64_arr(desc, "ss_weights"), next_topo.ss_weights);
+	copy_from_packed(dict_get_i32_arr(desc, "ss_gi"), next_topo.ss_gi);
+	copy_from_packed(dict_get_i32_arr(desc, "ss_ranks"), next_topo.ss_ranks);
+	next_topo.n_site_splits = static_cast<int32_t>(next_topo.ss_total.size());
 
-	copy_from_packed(dict_get_i32_arr(desc, "site_pidx"), topo.site_pidx);
-	copy_from_packed(dict_get_i32_arr(desc, "site_ridx"), topo.site_ridx);
-	copy_from_packed(dict_get_i32_arr(desc, "site_tidx"), topo.site_tidx);
-	copy_from_packed(dict_get_f64(desc, "site_base_output"), topo.site_base_output);
-	copy_from_packed(dict_get_f64(desc, "site_reserve_max"), topo.site_reserve_max);
-	copy_from_packed(dict_get_f64(desc, "site_settle_w"), topo.site_settle_w);
-	copy_from_packed(dict_get_f64(desc, "site_unit_val"), topo.site_unit_val);
-	copy_from_packed(dict_get_f64(desc, "site_rec_rate"), topo.site_rec_rate);
-	copy_from_packed(dict_get_i32_arr(desc, "site_sk_code"), topo.site_sk_code);
-	copy_from_packed(dict_get_i32_arr(desc, "site_sres_gi"), topo.site_sres_gi);
-	copy_from_packed(dict_get_i32_arr(desc, "site_sres_idx"), topo.site_sres_idx);
-	copy_from_packed(dict_get_i32_arr(desc, "site_split_group"), topo.site_split_group);
-	topo.n_sites = static_cast<int32_t>(topo.site_pidx.size());
+	copy_from_packed(dict_get_i32_arr(desc, "site_pidx"), next_topo.site_pidx);
+	copy_from_packed(dict_get_i32_arr(desc, "site_ridx"), next_topo.site_ridx);
+	copy_from_packed(dict_get_i32_arr(desc, "site_tidx"), next_topo.site_tidx);
+	copy_from_packed(dict_get_f64(desc, "site_base_output"), next_topo.site_base_output);
+	copy_from_packed(dict_get_f64(desc, "site_reserve_max"), next_topo.site_reserve_max);
+	copy_from_packed(dict_get_f64(desc, "site_settle_w"), next_topo.site_settle_w);
+	copy_from_packed(dict_get_f64(desc, "site_unit_val"), next_topo.site_unit_val);
+	copy_from_packed(dict_get_f64(desc, "site_rec_rate"), next_topo.site_rec_rate);
+	copy_from_packed(dict_get_i32_arr(desc, "site_sk_code"), next_topo.site_sk_code);
+	copy_from_packed(dict_get_i32_arr(desc, "site_sres_gi"), next_topo.site_sres_gi);
+	copy_from_packed(dict_get_i32_arr(desc, "site_sres_idx"), next_topo.site_sres_idx);
+	copy_from_packed(dict_get_i32_arr(desc, "site_split_group"), next_topo.site_split_group);
+	next_topo.n_sites = static_cast<int32_t>(next_topo.site_pidx.size());
 
 	// Structural bounds validation.
-	if (static_cast<int32_t>(topo.prov_is_settled.size()) != topo.n_provs) {
+	if (static_cast<int32_t>(next_topo.prov_is_settled.size()) != next_topo.n_provs) {
 		error = String::utf8("prov_is_settled size mismatch");
 		return false;
 	}
-	if (topo.n_goods > 0 && static_cast<int32_t>(topo.gi_to_ci.size()) != topo.n_goods) {
+	if (next_topo.n_goods > 0 && static_cast<int32_t>(next_topo.gi_to_ci.size()) != next_topo.n_goods) {
 		error = String::utf8("gi_to_ci size mismatch");
 		return false;
 	}
-	if (topo.n_cls > 0 && static_cast<int32_t>(topo.cls_kind.size()) != topo.n_cls) {
+	if (next_topo.n_cls > 0 && static_cast<int32_t>(next_topo.cls_kind.size()) != next_topo.n_cls) {
 		error = String::utf8("cls_kind size mismatch");
 		return false;
 	}
-	for (int32_t gi = 0; gi < static_cast<int32_t>(topo.gi_to_ci.size()); ++gi) {
-		int32_t ci = topo.gi_to_ci[static_cast<size_t>(gi)];
-		if (ci < 0 || ci >= topo.n_cls) {
+	for (int32_t gi = 0; gi < static_cast<int32_t>(next_topo.gi_to_ci.size()); ++gi) {
+		int32_t ci = next_topo.gi_to_ci[static_cast<size_t>(gi)];
+		if (ci < 0 || ci >= next_topo.n_cls) {
 			error = String::utf8("gi_to_ci index out of bounds");
 			return false;
 		}
 	}
-	if (static_cast<int32_t>(topo.set_pidx.size()) != topo.n_settled ||
-			static_cast<int32_t>(topo.set_ridx.size()) != topo.n_settled ||
-			static_cast<int32_t>(topo.set_base_slots.size()) != topo.n_settled ||
-			static_cast<int32_t>(topo.set_land_infra.size()) != topo.n_settled) {
+	if (static_cast<int32_t>(next_topo.set_pidx.size()) != next_topo.n_settled ||
+			static_cast<int32_t>(next_topo.set_ridx.size()) != next_topo.n_settled ||
+			static_cast<int32_t>(next_topo.set_base_slots.size()) != next_topo.n_settled ||
+			static_cast<int32_t>(next_topo.set_land_infra.size()) != next_topo.n_settled) {
 		error = String::utf8("settlement metadata size mismatch");
 		return false;
 	}
-	for (int32_t si = 0; si < topo.n_settled; ++si) {
-		int32_t sp = topo.set_pidx[static_cast<size_t>(si)];
-		if (sp < 0 || sp >= topo.n_provs) {
+	for (int32_t si = 0; si < next_topo.n_settled; ++si) {
+		int32_t sp = next_topo.set_pidx[static_cast<size_t>(si)];
+		if (sp < 0 || sp >= next_topo.n_provs) {
 			error = String::utf8("set_pidx index out of bounds");
 			return false;
 		}
 	}
-	if (static_cast<int32_t>(topo.wild_pidx.size()) != topo.n_wild ||
-			static_cast<int32_t>(topo.wild_ridx.size()) != topo.n_wild ||
-			static_cast<int32_t>(topo.wild_base_slots.size()) != topo.n_wild) {
+	if (static_cast<int32_t>(next_topo.wild_pidx.size()) != next_topo.n_wild ||
+			static_cast<int32_t>(next_topo.wild_ridx.size()) != next_topo.n_wild ||
+			static_cast<int32_t>(next_topo.wild_base_slots.size()) != next_topo.n_wild) {
 		error = String::utf8("wilderness metadata size mismatch");
 		return false;
 	}
-	for (int32_t wi = 0; wi < topo.n_wild; ++wi) {
-		int32_t wp = topo.wild_pidx[static_cast<size_t>(wi)];
-		if (wp < 0 || wp >= topo.n_provs) {
+	for (int32_t wi = 0; wi < next_topo.n_wild; ++wi) {
+		int32_t wp = next_topo.wild_pidx[static_cast<size_t>(wi)];
+		if (wp < 0 || wp >= next_topo.n_provs) {
 			error = String::utf8("wild_pidx index out of bounds");
 			return false;
 		}
 	}
-	if (topo.n_wd_rows > 0) {
-		if (static_cast<int32_t>(topo.wd_offsets.size()) != topo.n_wd_rows + 1 ||
-				topo.wd_sidx.size() != topo.wd_share.size()) {
+	if (next_topo.n_wd_rows > 0) {
+		if (static_cast<int32_t>(next_topo.wd_offsets.size()) != next_topo.n_wd_rows + 1 ||
+				next_topo.wd_sidx.size() != next_topo.wd_share.size()) {
 			error = String::utf8("wd CSR size mismatch");
 			return false;
 		}
-		const int32_t wd_nnz = static_cast<int32_t>(topo.wd_sidx.size());
-		for (int32_t row = 0; row < topo.n_wd_rows; ++row) {
-			int32_t wp = topo.wd_wpidx[static_cast<size_t>(row)];
-			int32_t t0 = topo.wd_offsets[static_cast<size_t>(row)];
-			int32_t t1 = topo.wd_offsets[static_cast<size_t>(row) + 1u];
-			if (wp < 0 || wp >= topo.n_provs || t0 < 0 || t1 < t0 || t1 > wd_nnz) {
+		const int32_t wd_nnz = static_cast<int32_t>(next_topo.wd_sidx.size());
+		for (int32_t row = 0; row < next_topo.n_wd_rows; ++row) {
+			int32_t wp = next_topo.wd_wpidx[static_cast<size_t>(row)];
+			int32_t t0 = next_topo.wd_offsets[static_cast<size_t>(row)];
+			int32_t t1 = next_topo.wd_offsets[static_cast<size_t>(row) + 1u];
+			if (wp < 0 || wp >= next_topo.n_provs || t0 < 0 || t1 < t0 || t1 > wd_nnz) {
 				error = String::utf8("wd CSR index out of bounds");
 				return false;
 			}
 		}
-		for (int32_t ti = 0; ti < topo.wd_offsets[static_cast<size_t>(topo.n_wd_rows)]; ++ti) {
-			int32_t si_t = topo.wd_sidx[static_cast<size_t>(ti)];
-			if (si_t < 0 || si_t >= topo.n_settled) {
+		for (int32_t ti = 0; ti < next_topo.wd_offsets[static_cast<size_t>(next_topo.n_wd_rows)]; ++ti) {
+			int32_t si_t = next_topo.wd_sidx[static_cast<size_t>(ti)];
+			if (si_t < 0 || si_t >= next_topo.n_settled) {
 				error = String::utf8("wd_sidx index out of bounds");
 				return false;
 			}
 		}
-	} else if (topo.wd_offsets.size() > 1 || topo.wd_sidx.size() != topo.wd_share.size()) {
+	} else if (next_topo.wd_offsets.size() > 1 || next_topo.wd_sidx.size() != next_topo.wd_share.size()) {
 		error = String::utf8("wd CSR size mismatch");
 		return false;
 	}
@@ -407,68 +421,59 @@ bool NativeWorldGeo::bake(const Dictionary &desc) {
 		return true;
 	};
 
-	if (static_cast<int32_t>(topo.loc_ridx.size()) != topo.n_local ||
-			static_cast<int32_t>(topo.loc_land_d.size()) != topo.n_local ||
-			static_cast<int32_t>(topo.loc_s_top.size()) != topo.n_local ||
-			static_cast<int32_t>(topo.loc_wsum.size()) != topo.n_local ||
-			static_cast<int32_t>(topo.loc_ore_gi.size()) != topo.n_local ||
-			static_cast<int32_t>(topo.loc_split_total.size()) != topo.n_local) {
+	if (static_cast<int32_t>(next_topo.loc_ridx.size()) != next_topo.n_local ||
+			static_cast<int32_t>(next_topo.loc_land_d.size()) != next_topo.n_local ||
+			static_cast<int32_t>(next_topo.loc_s_top.size()) != next_topo.n_local ||
+			static_cast<int32_t>(next_topo.loc_wsum.size()) != next_topo.n_local ||
+			static_cast<int32_t>(next_topo.loc_ore_gi.size()) != next_topo.n_local ||
+			static_cast<int32_t>(next_topo.loc_split_total.size()) != next_topo.n_local) {
 		error = String::utf8("local place metadata size mismatch");
 		return false;
 	}
-	if (!validate_split_csr(topo.loc_split_offsets, topo.n_local, topo.loc_split_weights.size(),
-			topo.loc_split_gi.size(), topo.loc_split_ranks.size(), "loc_split CSR mismatch")) {
+	if (!validate_split_csr(next_topo.loc_split_offsets, next_topo.n_local, next_topo.loc_split_weights.size(),
+			next_topo.loc_split_gi.size(), next_topo.loc_split_ranks.size(), "loc_split CSR mismatch")) {
 		return false;
 	}
 
-	if (static_cast<int32_t>(topo.hs_ridx.size()) != topo.n_herb_sites ||
-			static_cast<int32_t>(topo.hs_base_output.size()) != topo.n_herb_sites ||
-			static_cast<int32_t>(topo.hs_reserve_max.size()) != topo.n_herb_sites ||
-			static_cast<int32_t>(topo.hs_settle_w.size()) != topo.n_herb_sites ||
-			static_cast<int32_t>(topo.hs_split_total.size()) != topo.n_herb_sites) {
+	if (static_cast<int32_t>(next_topo.hs_ridx.size()) != next_topo.n_herb_sites ||
+			static_cast<int32_t>(next_topo.hs_base_output.size()) != next_topo.n_herb_sites ||
+			static_cast<int32_t>(next_topo.hs_reserve_max.size()) != next_topo.n_herb_sites ||
+			static_cast<int32_t>(next_topo.hs_settle_w.size()) != next_topo.n_herb_sites ||
+			static_cast<int32_t>(next_topo.hs_split_total.size()) != next_topo.n_herb_sites) {
 		error = String::utf8("herb site metadata size mismatch");
 		return false;
 	}
-	if (!validate_split_csr(topo.hs_split_offsets, topo.n_herb_sites, topo.hs_split_weights.size(),
-			topo.hs_split_gi.size(), topo.hs_split_ranks.size(), "hs_split CSR mismatch")) {
+	if (!validate_split_csr(next_topo.hs_split_offsets, next_topo.n_herb_sites, next_topo.hs_split_weights.size(),
+			next_topo.hs_split_gi.size(), next_topo.hs_split_ranks.size(), "hs_split CSR mismatch")) {
 		return false;
 	}
 
-	if (!validate_split_csr(topo.ss_offsets, topo.n_site_splits, topo.ss_weights.size(),
-			topo.ss_gi.size(), topo.ss_ranks.size(), "ss CSR mismatch")) {
+	if (!validate_split_csr(next_topo.ss_offsets, next_topo.n_site_splits, next_topo.ss_weights.size(),
+			next_topo.ss_gi.size(), next_topo.ss_ranks.size(), "ss CSR mismatch")) {
 		return false;
 	}
 
-	if (static_cast<int32_t>(topo.site_ridx.size()) != topo.n_sites ||
-			static_cast<int32_t>(topo.site_tidx.size()) != topo.n_sites ||
-			static_cast<int32_t>(topo.site_base_output.size()) != topo.n_sites ||
-			static_cast<int32_t>(topo.site_reserve_max.size()) != topo.n_sites ||
-			static_cast<int32_t>(topo.site_settle_w.size()) != topo.n_sites ||
-			static_cast<int32_t>(topo.site_unit_val.size()) != topo.n_sites ||
-			static_cast<int32_t>(topo.site_rec_rate.size()) != topo.n_sites ||
-			static_cast<int32_t>(topo.site_sk_code.size()) != topo.n_sites ||
-			static_cast<int32_t>(topo.site_sres_gi.size()) != topo.n_sites ||
-			static_cast<int32_t>(topo.site_sres_idx.size()) != topo.n_sites ||
-			static_cast<int32_t>(topo.site_split_group.size()) != topo.n_sites) {
+	if (static_cast<int32_t>(next_topo.site_ridx.size()) != next_topo.n_sites ||
+			static_cast<int32_t>(next_topo.site_tidx.size()) != next_topo.n_sites ||
+			static_cast<int32_t>(next_topo.site_base_output.size()) != next_topo.n_sites ||
+			static_cast<int32_t>(next_topo.site_reserve_max.size()) != next_topo.n_sites ||
+			static_cast<int32_t>(next_topo.site_settle_w.size()) != next_topo.n_sites ||
+			static_cast<int32_t>(next_topo.site_unit_val.size()) != next_topo.n_sites ||
+			static_cast<int32_t>(next_topo.site_rec_rate.size()) != next_topo.n_sites ||
+			static_cast<int32_t>(next_topo.site_sk_code.size()) != next_topo.n_sites ||
+			static_cast<int32_t>(next_topo.site_sres_gi.size()) != next_topo.n_sites ||
+			static_cast<int32_t>(next_topo.site_sres_idx.size()) != next_topo.n_sites ||
+			static_cast<int32_t>(next_topo.site_split_group.size()) != next_topo.n_sites) {
 		error = String::utf8("site metadata size mismatch");
 		return false;
 	}
+	topo = std::move(next_topo);
+	has_cached_own = false;
 	return true;
 }
 
 void NativeWorldGeo::set_event_seed(const String &seed_s, const PackedStringArray &prov_ids) {
-	CharString seed_cs = seed_s.utf8();
-	uint32_t h_seed_pipe = wc::fnv1a_str(seed_cs.get_data(), static_cast<size_t>(seed_cs.length()));
-	h_seed_pipe = wc::fnv1a_continue_str(h_seed_pipe, "|", 1u);
-
-	int64_t n = prov_ids.size();
-	topo.prov_hash_prefix.resize(static_cast<size_t>(n));
-	for (int64_t i = 0; i < n; ++i) {
-		CharString vid_cs = prov_ids[i].utf8();
-		uint32_t h = wc::fnv1a_continue_str(h_seed_pipe, vid_cs.get_data(), static_cast<size_t>(vid_cs.length()));
-		h = wc::fnv1a_continue_str(h, "|", 1u);
-		topo.prov_hash_prefix[static_cast<size_t>(i)] = h;
-	}
+	compute_event_seed_hashes(seed_s, prov_ids, topo.prov_hash_prefix);
 }
 
 PackedInt32Array NativeWorldGeo::roll_province_events(
@@ -1389,7 +1394,8 @@ Dictionary WorldSimCore::step_s2_people_batch(const Dictionary &params) {
 	int32_t n_regs = dict_get_i32(params, "n_regs", 0);
 	int32_t n_pe_gates = static_cast<int32_t>(pe_gate_lo.size());
 
-	if (n_slots < 0 || n_realms <= 0 || flags.size() < n_slots || realm.size() < n_slots ||
+	if (n_slots < 0 || n_realms <= 0 || n_sects < 0 || n_regs < 0 ||
+			flags.size() < n_slots || realm.size() < n_slots ||
 			stage.size() < n_slots || realm_lifespans.size() < n_realms ||
 			beast_lifespans.size() < n_realms || realm_max_stages.size() < n_realms) {
 		return Dictionary();

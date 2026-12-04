@@ -1545,6 +1545,37 @@ void test_economy_solver() {
 				CHECK(pv == 0.0);
 			}
 		}
+
+		// Craft Stage 2 zero-demand parity check: d <= 1e-6 -> p_star == 1.0 (drifts toward 1.0 even when cover == 0.0).
+		std::vector<int32_t> z_heads(M * N_RL, 0);
+		std::vector<double> z_mil(M, 0.0);
+		std::vector<double> zd_p_old(M * CC, 1.0);
+		for (int32_t m = 0; m < M; ++m) {
+			for (int32_t cci = 0; cci < CC; ++cci) {
+				size_t idx = static_cast<size_t>(m * CC + cci);
+				zd_p_old[idx] = (cci % 3 == 0) ? 1.0 : ((cci % 3 == 1) ? 2.5 : 0.5);
+			}
+		}
+		zin.n_craft_classes = CC;
+		zin.m_heads = z_heads.data();
+		zin.m_mil_spend = z_mil.data();
+		zin.mcc_p_old = zd_p_old.data();
+		wc::EconomyMarketOutputs zd_out;
+		wc::solve_economy_markets(zin, zd_out);
+		for (int32_t m = 0; m < M; ++m) {
+			for (int32_t cci = 0; cci < CC; ++cci) {
+				size_t idx = static_cast<size_t>(m * CC + cci);
+				int32_t ck = cc_kind[static_cast<size_t>(cci)];
+				double p0 = zd_p_old[idx];
+				double dl_k = ck_delta[ck];
+				double expected_p = wc::snapped_d(
+						wc::clamp_d(p0 * std::pow(1.0 / p0, zin.p_alpha), p0 / dl_k, p0 * dl_k),
+						0.000001);
+				CHECK_NEAR(zd_out.mcc_d_new[idx], 0.0, 1e-12);
+				CHECK_NEAR(zd_out.mcc_cover_new[idx], 0.0, 1e-12);
+				CHECK_NEAR(zd_out.mcc_p_new[idx], expected_p, 1e-12);
+			}
+		}
 	}
 
 	std::printf("[PASS] economy solve_economy_markets (11M x 9C x 40G + 12 craft x 6 seasons, shares==1.0, zero-supply OK)\n");

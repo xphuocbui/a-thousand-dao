@@ -232,6 +232,7 @@ public:
 #endif
 	std::vector<int32_t> tags;
 	int last_dmg_layer[2] = { -1, -1 };
+	uint32_t loadout_gen[2] = { 0u, 0u };
 	std::vector<LogRow> log;
 
 	explicit Fight(const Constants &kk) : k(kk) {}
@@ -255,6 +256,8 @@ public:
 		track_telemetry = false;
 		last_dmg_layer[0] = -1;
 		last_dmg_layer[1] = -1;
+		loadout_gen[0] = 0u;
+		loadout_gen[1] = 0u;
 		tags.clear();
 		log.clear();
 #ifdef FC_PROBE_ENABLED
@@ -277,6 +280,8 @@ public:
 		ev_count = 0;
 		last_dmg_layer[0] = -1;
 		last_dmg_layer[1] = -1;
+		loadout_gen[0] = 0u;
+		loadout_gen[1] = 0u;
 		log.clear();
 
 		rng.seed(static_cast<uint64_t>(seed));
@@ -504,6 +509,7 @@ public:
 	}
 
 	void swap_loadout(Side &s) {
+		at_checked(loadout_gen, static_cast<size_t>(s.idx)) += 1u;
 		s.using_alt_loadout = !s.using_alt_loadout;
 		if (s.using_alt_loadout && !s.p->alt_arts.empty()) {
 			s.live_arts = s.p->alt_arts;
@@ -2549,8 +2555,7 @@ public:
 				add_unique_reason(s.talisman_non_fire_reasons, "Stock exhausted");
 				continue;
 			}
-			const std::vector<ArtDef> *iter_arts_ptr = s.arts_ptr;
-			const bool iter_alt = s.using_alt_loadout;
+			const uint32_t iter_loadout_gen = at_checked(loadout_gen, static_cast<size_t>(s.idx));
 			const ArtDef &slot_art = at_checked(s.arts(), i);
 			if (slot_art.escape != 0.0 && s.channel_until >= 0) {
 				continue;
@@ -2629,6 +2634,15 @@ public:
 					}
 				}
 			}
+			ArtDef base_art_copy;
+			const bool slot_from_live = (s.arts_ptr == &s.live_arts);
+			if (slot_from_live) {
+				base_art_copy = slot_art;
+			}
+			const ArtDef &base_art = slot_from_live ? base_art_copy : slot_art;
+			if (pay_art_ptr == &slot_art) {
+				pay_art_ptr = &base_art;
+			}
 			if (!pay(s, *pay_art_ptr)) {
 				continue;
 			}
@@ -2636,16 +2650,15 @@ public:
 				s.next_cost.erase(s.next_cost.begin() + static_cast<std::ptrdiff_t>(s.nc_idx));
 				s.nc_idx = -1;
 			}
-			ArtDef base_art_copy;
-			const ArtDef &base_art = (s.arts_ptr == &s.live_arts) ? (base_art_copy = slot_art) : slot_art;
+			const bool swapped_in_pay = (at_checked(loadout_gen, static_cast<size_t>(s.idx)) != iter_loadout_gen);
 			const uint64_t base_id_hash = base_art.id_hash;
 			ArtDef shaped_storage;
 			const ArtDef *art_ptr = &base_art;
 			if (!base_art.steps.empty() || !base_art.empower.empty()) {
-				shaped_storage = shape(s, i, base_art);
+				shaped_storage = shape(s, i, base_art, !swapped_in_pay);
 				art_ptr = &shaped_storage;
 			}
-			const bool swapped_in_shape = (s.arts_ptr != iter_arts_ptr || s.using_alt_loadout != iter_alt);
+			const bool swapped_in_shape = (at_checked(loadout_gen, static_cast<size_t>(s.idx)) != iter_loadout_gen);
 			int post_ov_el = (s.state_idx >= 0) ? at_checked(p.states, static_cast<size_t>(s.state_idx)).override_element : -1;
 			if (post_ov_el >= 0 && art_ptr->element != post_ov_el) {
 				if (art_ptr == &base_art) {
@@ -2654,10 +2667,6 @@ public:
 				}
 				shaped_storage.element = post_ov_el;
 				rebuild_art_ctx(shaped_storage);
-			}
-			if (s.arts_ptr == &s.live_arts && art_ptr == &base_art) {
-				shaped_storage = base_art.copy_for_firing();
-				art_ptr = &shaped_storage;
 			}
 			const ArtDef &art = *art_ptr;
 			double speed = (m(s, MK_SPEED_LOCKED, nullptr) > 0.0)
@@ -2671,7 +2680,7 @@ public:
 				cd = cd * art.talisman_cost_cd_mult;
 			}
 			cd = maybe_snap_cd(s, art, cd);
-			if (!swapped_in_shape) {
+			if (!swapped_in_shape && i < s.arts().size()) {
 				if (i < s.art_half_first_cd.size() && s.art_half_first_cd[i] != 0) {
 					s.art_half_first_cd[i] = 0;
 				}
@@ -2707,7 +2716,7 @@ public:
 			}
 			if (art.soul_pct != 0.0 || art.soul_part != 0.0) {
 				int64_t until_sr = t + k.soul_lockout_ms;
-				if (!swapped_in_shape) {
+				if (!swapped_in_shape && i < s.art_soul_ready.size()) {
 					at_checked(s.art_soul_ready, i) = until_sr;
 				}
 				if (!(has_mods(s) && m(s, MK_SOUL_LOCKOUT_PER_ART, nullptr) > 0.0)) {
@@ -2766,7 +2775,9 @@ public:
 			}
 			s.has_cur_ev = fx;
 			s.cur_ev = ev;
-			s.last_art = static_cast<int>(i);
+			if (at_checked(loadout_gen, static_cast<size_t>(s.idx)) == iter_loadout_gen && i < s.arts().size()) {
+				s.last_art = static_cast<int>(i);
+			}
 			if (art.c != 0.0 || art.soul_pct != 0.0 || art.soul_part != 0.0 || art.is_movement) {
 				s.t_act = t;
 			}
@@ -2914,7 +2925,7 @@ public:
 				EffectRunner::spend_banked(*this, s, EV_ART_FIRED, ev);
 			}
 			s.has_cur_ev = false;
-			if (s.arts_ptr != iter_arts_ptr || s.using_alt_loadout != iter_alt) {
+			if (at_checked(loadout_gen, static_cast<size_t>(s.idx)) != iter_loadout_gen) {
 				break;
 			}
 		}
@@ -2987,14 +2998,13 @@ public:
 
 	// ------------------------------------------------------------ shape & step_health (Slice 4; fight.gd:1346-1387)
 	// Multi-step art progression and empower overrides applied right after pay().
-	ArtDef shape(Side &s, size_t slot_idx, const ArtDef &base_art_in) {
+	ArtDef shape(Side &s, size_t slot_idx, const ArtDef &base_art_in, bool allow_step_write = true) {
 		ArtDef base_art_copy;
 		const ArtDef &base_art = (s.arts_ptr == &s.live_arts) ? (base_art_copy = base_art_in) : base_art_in;
-		const std::vector<ArtDef> *orig_arts_ptr = s.arts_ptr;
-		const bool orig_alt = s.using_alt_loadout;
+		const uint32_t orig_loadout_gen = at_checked(loadout_gen, static_cast<size_t>(s.idx));
 		ArtDef fired = base_art.copy_for_firing();
 		if (!base_art.steps.empty()) {
-			int nxt = at_checked(s.step, slot_idx) + 1;
+			int nxt = (allow_step_write && slot_idx < s.step.size()) ? (at_checked(s.step, slot_idx) + 1) : 1;
 			if (nxt <= static_cast<int>(base_art.steps.size())
 					&& EffectRunner::holds(*this, s, base_art.steps[static_cast<size_t>(nxt - 1)].conds, nullptr)
 					&& step_health(s, base_art, base_art.steps[static_cast<size_t>(nxt - 1)], false)) {
@@ -3006,7 +3016,8 @@ public:
 					pev.art_id_hash = base_art.id_hash;
 					EffectRunner::run(*this, s, sd.pay_effect, sd.pay, 1.0, pev, false);
 				}
-				if (s.arts_ptr == orig_arts_ptr && s.using_alt_loadout == orig_alt && slot_idx < s.step.size()) {
+				if (allow_step_write && at_checked(loadout_gen, static_cast<size_t>(s.idx)) == orig_loadout_gen
+						&& slot_idx < s.step.size()) {
 					at_checked(s.step, slot_idx) = (nxt < static_cast<int>(base_art.steps.size())) ? nxt : 0;
 				}
 				if (log_enabled) {
@@ -3022,7 +3033,8 @@ public:
 					fire_event(s, EV_STEP_UNLOCKED, sev);
 				}
 			} else {
-				if (s.arts_ptr == orig_arts_ptr && s.using_alt_loadout == orig_alt && slot_idx < s.step.size()) {
+				if (allow_step_write && at_checked(loadout_gen, static_cast<size_t>(s.idx)) == orig_loadout_gen
+						&& slot_idx < s.step.size()) {
 					at_checked(s.step, slot_idx) = 0;
 				}
 			}
