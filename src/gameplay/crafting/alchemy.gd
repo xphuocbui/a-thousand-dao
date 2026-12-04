@@ -301,12 +301,18 @@ func craft(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, recipe_id
 	return out
 
 
-## Adds pills to the character, merging with an existing stack of the same quality.
+## Adds pills to the character, merging with an existing stack matching canonical ItemFactory.stack_key
+## and provenance fields (never merging into reserved, bound, origin_market, crafted_season, shelf_origin,
+## or auction_bought_s stacks).
 func add_pills(c: Character, recipe_id: String, quality: int, qty: int) -> String:
-	for item in _db.items_of(c.id):
-		if item.kind == "pill" and item.template == recipe_id and int(item.quality) == quality:
-			item["qty"] = int(item.qty) + qty
-			return item.id
 	var p: Dictionary = _items.pill(recipe_id, quality, qty)
 	p["owner_id"] = c.id
+	var key: Array = ItemFactory.stack_key(p)
+	for item in _db.items_of(c.id):
+		if ItemFactory.stack_key(item) != key:
+			continue
+		if item.get("crafted_season", null) != null or bool(item.get("shelf_origin", false)) or item.get("auction_bought_s", null) != null:
+			continue
+		item["qty"] = int(item.get("qty", 1)) + qty
+		return item.id
 	return _db.add("items", p)

@@ -49,6 +49,7 @@
         "Th",
         "C"
       ],
+      "lt_z1_k_suffix": "k",
       "lt_plain_unit": "linh thạch",
       "ordinal_mode": "prefix_vi",
       "seasons": [
@@ -98,6 +99,7 @@
         "H",
         "S"
       ],
+      "lt_z1_k_suffix": "k",
       "lt_plain_unit": "Spirit Stones",
       "ordinal_mode": "suffix_en",
       "seasons": [
@@ -149,6 +151,7 @@
         "上",
         "极"
       ],
+      "lt_z1_k_suffix": "千",
       "lt_plain_unit": "灵石",
       "ordinal_mode": "circumfix_zh",
       "seasons": [
@@ -198,6 +201,7 @@
         "上",
         "極"
       ],
+      "lt_z1_k_suffix": "千",
       "lt_plain_unit": "靈石",
       "ordinal_mode": "circumfix_zh",
       "seasons": [

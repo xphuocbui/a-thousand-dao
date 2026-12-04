@@ -75,8 +75,11 @@ func to_save(world_key: String) -> Dictionary:
 func from_save(world_key: String, block: Variant) -> bool:
 	if not (block is Dictionary) or not (block as Dictionary).has("outliner_pins"):
 		return false
+	var raw_pins: Variant = (block as Dictionary).get("outliner_pins")
+	if not (raw_pins is Array):
+		return false
 	var l: Array = []
-	for id in Array(block.outliner_pins):
+	for id in raw_pins as Array:
 		if not l.has(str(id)) and l.size() < max_pins:
 			l.append(str(id))
 	_store(world_key, l)

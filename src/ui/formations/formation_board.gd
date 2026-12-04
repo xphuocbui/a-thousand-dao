@@ -17,6 +17,10 @@ var loc: Loc = null
 func _loc() -> Loc:
 	return loc if loc != null else HudReadouts.default_loc()
 
+func _tr(key: String, params: Dictionary = {}, ctx: String = "") -> String:
+	var l: Loc = _loc()
+	return l.t(key, params, ctx) if l != null else key
+
 func _t_dyn(raw: String) -> String:
 	return HudReadouts.t_dyn(raw, _loc())
 
@@ -236,12 +240,12 @@ func show_view(v: Dictionary) -> void:
 			b.add_theme_stylebox_override(st, empty)
 		var node_state_note: String = ""
 		if bool(nd.get("unarmed", false)):
-			node_state_note = "  ·  " + _loc().t("ui.formation.unarmed_dimmed")
+			node_state_note = "  ·  " + _tr("ui.formation.unarmed_dimmed")
 		elif bool(nd.get("exhausted", false)):
-			node_state_note = "  ·  " + _loc().t("ui.formation.exhausted")
-		TooltipLayer.set_tip(b, {"title": _loc().t("ui.formation.node", {"p0": n})+ ("  ·  " + str(nd.art_name) if str(nd.get("art_name", "")) != "" else ""),
-			"fact": {"+": _loc().t("ui.formation.benefit"), "-": _loc().t("ui.formation.drawback"), "?": _loc().t("ui.formation.condition")}.get(str(nd.polarity), _loc().t("ui.formation.talisman") if (bool(nd.get("is_talisman", false)) or bool(nd.get("is_phu_bao", false))) else ""),
-			"summary": str(nd.words) + node_state_note + ("" if bool(nd.open) else "  ·  " + _loc().t("ui.formation.opens_at_level", {"p0": int(nd.unlock)}))})
+			node_state_note = "  ·  " + _tr("ui.formation.exhausted")
+		TooltipLayer.set_tip(b, {"title": _tr("ui.formation.node", {"p0": n})+ ("  ·  " + str(nd.art_name) if str(nd.get("art_name", "")) != "" else ""),
+			"fact": {"+": _tr("ui.formation.benefit"), "-": _tr("ui.formation.drawback"), "?": _tr("ui.formation.condition")}.get(str(nd.polarity), _tr("ui.formation.talisman") if (bool(nd.get("is_talisman", false)) or bool(nd.get("is_phu_bao", false))) else ""),
+			"summary": str(nd.words) + node_state_note + ("" if bool(nd.open) else "  ·  " + _tr("ui.formation.opens_at_level", {"p0": int(nd.unlock)}))})
 		add_child(b)
 		_buttons.append(b)
 	_raise_pip_overlay()
@@ -730,11 +734,11 @@ func _dashed(pts: PackedVector2Array, col: Color, w: float) -> void:
 func _node_words(nd: Dictionary) -> String:
 	var extra: String = ""
 	if bool(nd.get("unarmed", false)):
-		extra = ", " + _loc().t("ui.formation.unarmed")
+		extra = ", " + _tr("ui.formation.unarmed")
 	elif bool(nd.get("exhausted", false)):
-		extra = ", " + _loc().t("ui.formation.exhausted")
-	return "%s %d, %s, %s%s%s" % [_loc().t("ui.formation.node_2"), int(nd.n), {"+": _loc().t("ui.formation.benefit"), "-": _loc().t("ui.formation.drawback"), "?": _loc().t("ui.formation.condition")}.get(str(nd.polarity), ""),
-		str(nd.words), (", " + _loc().t("ui.formation.holds", {"p0": str(nd.art_name)})) if str(nd.get("art_name", "")) != "" else (", " + _loc().t("ui.formation.empty") if bool(nd.open) else ", " + _loc().t("ui.formation.opens_at_level", {"p0": int(nd.unlock)})), extra]
+		extra = ", " + _tr("ui.formation.exhausted")
+	return "%s %d, %s, %s%s%s" % [_tr("ui.formation.node_2"), int(nd.n), {"+": _tr("ui.formation.benefit"), "-": _tr("ui.formation.drawback"), "?": _tr("ui.formation.condition")}.get(str(nd.polarity), ""),
+		str(nd.words), (", " + _tr("ui.formation.holds", {"p0": str(nd.art_name)})) if str(nd.get("art_name", "")) != "" else (", " + _tr("ui.formation.empty") if bool(nd.open) else ", " + _tr("ui.formation.opens_at_level", {"p0": int(nd.unlock)})), extra]
 
 
 # --- the figure vocabulary (crafting_diagrams.json "figure"; the same shapes as tools/design/render_diagram_draft_v2.py)

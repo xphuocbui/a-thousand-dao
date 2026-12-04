@@ -103,6 +103,7 @@ inline void split_largest_remainder(
 
 // Persistent static world geography & production topology (baked once per world).
 struct WorldGeoTopology {
+	bool baked = false;
 	int32_t n_provs = 0;
 	int32_t n_settled = 0;
 	int32_t n_wild = 0;
@@ -224,7 +225,7 @@ inline void solve_roll_province_events(
 		int32_t n_ev,
 		std::vector<int32_t> &out_hits) {
 	out_hits.clear();
-	if (topo.n_provs <= 0 || n_ev <= 0) {
+	if (topo.n_provs <= 0 || n_ev <= 0 || ev_offsets == nullptr || ev_chances == nullptr || ev_wild_mask == nullptr) {
 		return;
 	}
 	char abs_buf[32];
@@ -233,8 +234,10 @@ inline void solve_roll_province_events(
 
 	Pcg32 rng;
 	for (int32_t i = 0; i < topo.n_provs; ++i) {
-		uint32_t h_prov = fnv1a_continue_str(topo.prov_hash_prefix[static_cast<size_t>(i)], abs_buf, abs_len);
-		uint8_t is_set = topo.prov_is_settled[static_cast<size_t>(i)];
+		const size_t ui = static_cast<size_t>(i);
+		const uint32_t h_prefix = (ui < topo.prov_hash_prefix.size()) ? topo.prov_hash_prefix[ui] : FNV1A_OFFSET;
+		uint32_t h_prov = fnv1a_continue_str(h_prefix, abs_buf, abs_len);
+		uint8_t is_set = (ui < topo.prov_is_settled.size()) ? topo.prov_is_settled[ui] : 0u;
 		uint8_t amask = (active_mod_flags != nullptr && i < active_flags_len) ? active_mod_flags[i] : 0u;
 		for (int32_t ei = 0; ei < n_ev; ++ei) {
 			if (!is_set && ev_wild_mask[ei] == 0u) {
@@ -245,7 +248,7 @@ inline void solve_roll_province_events(
 			}
 			int32_t off0 = ev_offsets[ei];
 			int32_t off1 = ev_offsets[ei + 1];
-			if (off0 < 0 || off1 < off0 || off1 > ev_names_len) {
+			if (off0 < 0 || off1 < off0 || off1 > ev_names_len || (off1 > off0 && ev_names_utf8 == nullptr)) {
 				continue;
 			}
 			uint32_t h_ev = fnv1a_continue(h_prov, ev_names_utf8 + off0, static_cast<size_t>(off1 - off0));

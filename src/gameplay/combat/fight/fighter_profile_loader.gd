@@ -84,7 +84,7 @@ func from_sim_build(d: Dictionary, where: String) -> FighterProfile:
 		if BUILD_FLOATS.has(name) or name in ["realm", "resist", "arts", "companions", "shields", "wards", "purity",
 				"stack_eff", "stack_dur", "cleanse_pulse", "effects", "counters", "layers", "boss", "states", "refusals",
 			"stack_alias", "pill", "tech_layers", "meters", "diagram_always", "phu_bao", "tags", "life",
-			"alt_arts", "max_art_slots"] \
+			"alt_arts", "max_art_slots", "formation_standing", "base_lifespan"] \
 				or name in BUILD_NEUTRAL:
 			continue
 		if name in BUILD_NOT_PORTED:
@@ -100,8 +100,9 @@ func from_sim_build(d: Dictionary, where: String) -> FighterProfile:
 		p.set(field, float(d[key]))
 	p.id = str(d.get("name", where))
 	p.realm = int(d.get("realm", -1))
-	if p.realm < 0 or p.realm > 4:
-		errors.append("%s: realm %s is not 0-4" % [where, str(d.get("realm"))])
+	var max_r: int = _k.max_realm() if _k != null and not _k.u.is_empty() else 4
+	if p.realm < 0 or p.realm > max_r:
+		errors.append("%s: realm %s is not 0-%d" % [where, str(d.get("realm")), max_r])
 	var resist: Dictionary = d.get("resist", {})
 	for t in resist:
 		if not (str(t) in DTYPES):
@@ -109,6 +110,8 @@ func from_sim_build(d: Dictionary, where: String) -> FighterProfile:
 		p.resist[StringName(str(t))] = float(resist[t])
 	p.boss = bool(d.get("boss", false))
 	p.diagram_always = bool(d.get("diagram_always", false))
+	p.formation_standing = bool(d.get("formation_standing", false))
+	p.base_lifespan = float(d.get("base_lifespan", 0.0))
 	p.refusals = int(d.get("refusals", 1))
 	for st in d.get("states", []):
 		if not (st is Dictionary) or str(st.get("id", "")) == "":

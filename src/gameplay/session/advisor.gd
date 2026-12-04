@@ -20,78 +20,16 @@ extends RefCounted
 
 const SEVERITY_ORDER := {"urgent": 0, "warn": 1, "goal": 2, "tip": 3}
 const GROUP_ORDER := {"blocking": 0, "warning": 1, "opportunity": 2}
-const RISK_BANDS := ["none", "low", "medium", "high", "can_kill"]
+const _PlantPlan := preload("res://src/gameplay/session/advisor_plant_plan.gd")
+const _Focus := preload("res://src/gameplay/session/advisor_focus.gd")
+const RISK_BANDS := _Focus.RISK_BANDS
 const _QuestRules := preload("res://src/gameplay/quests/quest_rules.gd")
 const _InsectColonyKeeper := preload("res://src/gameplay/character/insect_colony_keeper.gd")
 const _MarketAuctions := preload("res://src/gameplay/economy/market_auctions.gd")
 
+
 ## Canonical 8 Q3b contextual onboarding hints (guidance-layer.md Rule 10, Formula F7, AC-GL-24).
-const ONBOARDING_HINTS := [
-	{
-		"id": "hint_tooltip_pin",
-		"title_key": "hint.tooltip_pin.title",
-		"body_key": "hint.tooltip_pin.body",
-		"text": "Rest 1s or middle-click to pin a tooltip and follow underlined links (Q from keyboard).",
-		"wiki_target": "wiki:tooltips",
-		"context": "tooltip_open",
-	},
-	{
-		"id": "hint_first_focus_turn",
-		"title_key": "hint.first_focus_turn.title",
-		"body_key": "hint.first_focus_turn.body",
-		"text": "Pick a Season Focus in the bottom-right, do free actions around it, then press End Turn.",
-		"wiki_target": "wiki:seasons",
-		"context": "season_1_map",
-	},
-	{
-		"id": "hint_first_bottleneck",
-		"title_key": "hint.first_bottleneck.title",
-		"body_key": "hint.first_bottleneck.body",
-		"text": "Bottleneck reached: cultivation pauses until you break through (pill or bare attempt).",
-		"wiki_target": "wiki:breakthroughs",
-		"context": "at_bottleneck",
-	},
-	{
-		"id": "hint_first_plant_brew",
-		"title_key": "hint.first_plant_brew.title",
-		"body_key": "hint.first_plant_brew.body",
-		"text": "Spirit herbs age only while planted; use the Plant Plan to maximize brews before lifespan runs out.",
-		"wiki_target": "wiki:herbs_alchemy",
-		"context": "field_or_alchemy",
-	},
-	{
-		"id": "hint_first_dao_do_point",
-		"title_key": "hint.first_dao_do_point.title",
-		"body_key": "hint.first_dao_do_point.body",
-		"text": "Spend Đạo Đồ points on connected Dao marks; hover any node to preview its shortest path and stat gain.",
-		"wiki_target": "wiki:dao_do",
-		"context": "tree_points",
-	},
-	{
-		"id": "hint_first_fight_formation",
-		"title_key": "hint.first_fight_formation.title",
-		"body_key": "hint.first_fight_formation.body",
-		"text": "Set separate Formation Diagrams for Foreseen fights and sudden Ambushes; wards spend linh lực each hit.",
-		"wiki_target": "wiki:combat_formations",
-		"context": "fight_or_diagram",
-	},
-	{
-		"id": "hint_first_market_auction",
-		"title_key": "hint.first_market_auction.title",
-		"body_key": "hint.first_market_auction.body",
-		"text": "Stalls trade common goods; rare T2+ treasures move via NPC Barter, Pavilion, or quadrennial Auctions.",
-		"wiki_target": "wiki:market_auctions",
-		"context": "market_or_auction",
-	},
-	{
-		"id": "hint_first_abode",
-		"title_key": "hint.first_abode.title",
-		"body_key": "hint.first_abode.body",
-		"text": "Abode grade sets work slots and free levels; unpaid upkeep fades works and eventually lowers grade.",
-		"wiki_target": "wiki:cave_abode",
-		"context": "abode_open",
-	},
-]
+const ONBOARDING_HINTS := _Focus.ONBOARDING_HINTS
 
 
 ## Formula F1 Z1a slot capacity from available width [param w_z1a], [param compact], and `ui_hud.json` knobs.
@@ -241,7 +179,7 @@ static func alerts(s: GameSession) -> Array:
 		}))
 	if s.has_pending_mercy():
 		var m_tid: String = str(s.pending_mercy.get("target_id", ""))
-		var m_name: String = str(s.db.get_record("people", m_tid).get("name", m_tid)) if s.db != null and m_tid != "" else "your foe"
+		var m_name: String = str(s.db.peek_record("people", m_tid).get("name", m_tid)) if s.db != null and m_tid != "" else "your foe"
 		out.append(_g("mercy", "urgent", "Decide the fate of %s (spare or kill)." % m_name, "mercy spare", "Decide fate of %s" % m_name, "blocking", false, {
 			"kind": "modal", "title_key": "alert.mercy.title", "body_key": "alert.mercy.body",
 			"params": {"target_id": m_tid, "target_name": m_name},
@@ -287,8 +225,10 @@ static func alerts(s: GameSession) -> Array:
 			"params": {"tam_ma": c.tam_ma, "backlash_pct": bl_pct},
 			"icon_key": "heart_demon", "target_window": "character", "target_subject": "", "escalate_seasons": 0,
 		}))
-	# Character Stats (#7, AC-CS-50): pre-Nascent Soul (Core Formation, r == 2) heart demon warning iff strictly > 20.0.
-	if c.realm_index == 2:
+	# Character Stats (#7, AC-CS-50): pre-Nascent Soul heart demon warning iff projected > 20.0.
+	var ns_idx: int = gd.realm_index("nguyen_anh")
+	var pre_ns_idx: int = (ns_idx - 1) if ns_idx > 0 else 2
+	if c.realm_index == pre_ns_idx:
 		var bt_rules: Dictionary = gd.breakthrough_rules()
 		var fail_gain: float = float(bt_rules.get("failure_tam_ma_gain", 15.0))
 		var resist_m: float = CharacterRules.resist_factor(gd, sh.total("tam_ma_resist_pct"))
@@ -379,7 +319,7 @@ static func companion_seasonal_upkeep(s: GameSession) -> Dictionary:
 	var bk: BeastKeeper = s.beasts if s.beasts != null else BeastKeeper.new(s.gd, s.db)
 	var ck: _InsectColonyKeeper = s.colonies if s.colonies != null else _InsectColonyKeeper.new(s.gd, s.db)
 	var b_total: int = 0
-	for raw_b in bk.owned(c):
+	for raw_b in bk.owned_peek(c):
 		var b: Dictionary = raw_b as Dictionary
 		if not bool(b.get("hatched_this_season", false)):
 			b_total += bk.beast_feed_season(c, b)
@@ -415,7 +355,7 @@ static func _companion_goals(s: GameSession, c: Character, gd: GameData, sh: Sta
 		var bcfg: Dictionary = s.beasts.config()
 		var max_stage: int = int(bcfg.get("max_stage", 3))
 		var loy_warn_default: int = int(cfg.get("beast_loyalty_warning", 40))
-		for raw_b in s.beasts.owned(c):
+		for raw_b in s.beasts.owned_peek(c):
 			var b: Dictionary = raw_b as Dictionary
 			var bid: String = str(b.get("id", ""))
 			var bname: String = str(b.get("nickname", ""))
@@ -675,7 +615,7 @@ static func _market_alerts(s: GameSession, c: Character, gd: GameData, rem_esc: 
 				))
 	# Place Claim Box lots: O(1) lookup via WorldDB's secondary claim index instead of scanning all places.
 	if s.db.has_claim_items(c.id):
-		var claim_map: Dictionary = s.db._claim_by_person.get(c.id, {})
+		var claim_map: Dictionary = s.db.claim_buckets_of(c.id)
 		var prefix: String = _MarketAuctions.CLAIM_OWNER_PREFIX
 		var suffix: String = ":" + c.id
 		var pref_len: int = prefix.length()
@@ -1604,25 +1544,13 @@ static func brew_plan(s: GameSession) -> Dictionary:
 
 
 ## Full Realms (#8) & Guidance Layer (#35) Plant Plan (guidance-layer.md Rule 4, Formula F2 Steps 1-6,
-## AC-GL-13, AC-GL-14, W2). Computes live `B_remaining`, `P_none`, staggered multi-plot schedule,
-## `plus_one_plot_b`, exact unrolled refill-chain `next_growth_step_pct` inverted through `#7` `k = 10`,
-## per-herb home climate `fit_growth`, `Used(k)` plot isolation, `h <= 0` / `n_plots == 0` with `B_held`
-## guards, and W2 `seed_rarity_by_realm` + open-home-market gates before emitting `plant_seed` steps.
-## Strictly read-only (0 WorldDB writes, 0 session.rng draws, deep-copied payload).
+## AC-GL-13, AC-GL-14, W2). Delegates to [AdvisorPlantPlan] while staying strictly read-only.
 static func plant_plan(s: GameSession, recipe_id: String = "", opts: Dictionary = {}) -> Dictionary:
-	var empty := _empty_plant_plan()
-	if s == null or s.player == null or s.gd == null or s.db == null:
-		return empty
-	var ctx: Dictionary = _build_plant_plan_ctx(s, recipe_id, opts)
-	var recipe: Dictionary = ctx.recipe
-	if recipe.is_empty():
-		return empty
-	return _solve_plant_plan(s, ctx)
+	return _PlantPlan.plant_plan(s, recipe_id, opts, Callable(Advisor, "progress"), Callable(Advisor, "herb_ground_for"))
 
 
 ## Exact Formula F2 Step 6 unrolled refill-chain feasibility and safe inverse of `#7` `k = 10`
 ## `herb_growth_pct` log curve (guidance-layer.md F2 Step 6, AC-GL-13d).
-## Guards `W_avail <= 0.0` (zero divide-by-zero) and `u > 20.0` (zero `exp()` overflow).
 static func compute_next_growth_step(
 	c_values: Array,
 	b_remaining: int,
@@ -1634,76 +1562,10 @@ static func compute_next_growth_step(
 	sigma_neg: float,
 	k_hgp: float = 10.0
 ) -> Dictionary:
-	var b_next: int = b_remaining + 1
-	if w_avail <= 0.0 or y_climb_rem + float(b_next - 1) * step_gap > w_avail + 1e-9:
-		return {
-			"ok": false,
-			"next_growth_step_pct": INF,
-			"raw_delta": INF,
-			"h_need": INF,
-			"reason": "attempt_time_capped",
-			"text": "Attempt-time capped (refill time limits brews)",
-		}
-	if b_next <= 0 or c_values.size() < b_next or is_inf(float(c_values[b_next - 1])):
-		return {
-			"ok": false,
-			"next_growth_step_pct": INF,
-			"raw_delta": INF,
-			"h_need": INF,
-			"reason": "attempt_time_capped",
-			"text": "Attempt-time capped (refill time limits brews)",
-		}
-	var h_need: float = 0.0
-	for j in range(1, b_next + 1):
-		var c_j: float = float(c_values[j - 1])
-		if is_inf(c_j):
-			return {
-				"ok": false,
-				"next_growth_step_pct": INF,
-				"raw_delta": INF,
-				"h_need": INF,
-				"reason": "attempt_time_capped",
-				"text": "Attempt-time capped (refill time limits brews)",
-			}
-		var w_j: float = w_avail - float(b_next - j) * step_gap
-		if c_j > 0.0:
-			if w_j <= 0.0:
-				return {
-					"ok": false,
-					"next_growth_step_pct": INF,
-					"raw_delta": INF,
-					"h_need": INF,
-					"reason": "attempt_time_capped",
-					"text": "Attempt-time capped (refill time limits brews)",
-				}
-			h_need = maxf(h_need, c_j / w_j)
-	var eff_k: float = maxf(1e-6, k_hgp)
-	var hgp_need: float = 100.0 * (h_need / maxf(1e-9, h_wood) - 1.0)
-	var u: float = (hgp_need - sigma_neg) / eff_k
-	if is_nan(u) or is_inf(u) or u > 20.0:
-		return {
-			"ok": false,
-			"next_growth_step_pct": INF,
-			"raw_delta": INF,
-			"h_need": h_need,
-			"reason": "unreachable_via_growth",
-			"text": "Unreachable via herb growth",
-		}
-	var raw_delta: float = maxf(0.0, eff_k * (exp(u) - 1.0) - sigma_pos)
-	var step_pct: float = float(ceili(raw_delta - 1e-9)) if raw_delta > 0.0 else 0.0
-	return {
-		"ok": true,
-		"next_growth_step_pct": step_pct,
-		"raw_delta": raw_delta,
-		"h_need": h_need,
-		"reason": "",
-		"text": "Next brew step: +%d%% herb growth" % int(step_pct),
-	}
+	return _PlantPlan.compute_next_growth_step(c_values, b_remaining, w_avail, y_climb_rem, step_gap, h_wood, sigma_pos, sigma_neg, k_hgp)
 
 
 ## Single interactive pre-sow downgrade scorer (guidance-layer.md Rule 4.4, Formula F2 Step 5, AC-GL-13b).
-## Pins `plot_index` to `herb_or_item_id` (crediting it if it is a plan herb) and runs optimal Step 3 LPT
-## on all remaining crops to compute `B_manual`. Emits a downgrade warning whenever `B_manual < B_remaining`.
 ## Strictly read-only.
 static func evaluate_manual_sow(
 	s: GameSession,
@@ -1712,1401 +1574,33 @@ static func evaluate_manual_sow(
 	recipe_id: String = "",
 	opts: Dictionary = {}
 ) -> Dictionary:
-	if s == null or s.player == null or s.gd == null or s.db == null:
-		return {"ok": false, "b_manual": 0, "b_plan": 0, "b_remaining": 0, "downgrade": false, "warning": ""}
-	var ctx: Dictionary = _build_plant_plan_ctx(s, recipe_id, opts)
-	if (ctx.recipe as Dictionary).is_empty():
-		return {"ok": false, "b_manual": 0, "b_plan": 0, "b_remaining": 0, "downgrade": false, "warning": ""}
-	var base_plan: Dictionary = _solve_plant_plan(s, ctx)
-	var b_plan: int = int(base_plan.b_remaining)
-	var p_brew: float = float(base_plan.p_brew)
-	var p_none_plan: float = float(base_plan.p_none)
-	var n_plots: int = int(ctx.n_plots)
-	if plot_index < 0 or plot_index >= n_plots:
-		return {
-			"ok": false,
-			"reason": "invalid_plot",
-			"b_manual": b_plan,
-			"b_plan": b_plan,
-			"b_remaining": b_plan,
-			"p_none_manual": p_none_plan,
-			"p_none_plan": p_none_plan,
-			"downgrade": false,
-			"warning": "",
-			"plot": plot_index,
-			"target_id": herb_or_item_id,
-		}
-	# Build virtual herb state with plot_index pinned to herb_or_item_id.
-	var unplanted_v: Array = (ctx.unplanted_herbs as Array).duplicate(true)
-	var planted_v: Dictionary = (ctx.planted_by_plot as Dictionary).duplicate(true)
-	var tpl: String = herb_or_item_id
-	var start_age: float = 0.0
-	var vid: String = "__manual_sow_%d__" % plot_index
-	if s.db.has_record("items", herb_or_item_id):
-		var it_rec: Dictionary = s.db.get_record("items", herb_or_item_id)
-		tpl = str(it_rec.get("template", ""))
-		start_age = float(it_rec.get("age", 0.0))
-		vid = herb_or_item_id
-		unplanted_v = unplanted_v.filter(func(h): return str(h.id) != herb_or_item_id)
-	var hdef: Dictionary = s.gd.herb(tpl)
-	var els: Array = ItemFactory.herb_elements(hdef) if not hdef.is_empty() else []
-	var mature_v: float = float(opts.get("sow_mature_years", hdef.get("mature_years", 1.0))) if opts.has("sow_mature_years") else float(hdef.get("mature_years", 1.0))
-	planted_v[plot_index] = {
-		"id": vid,
-		"template": tpl,
-		"age": start_age,
-		"plot": plot_index,
-		"elements": els,
-		"el_count": els.size(),
-		"mature_years": mature_v,
-	}
-	var sim_ctx: Dictionary = ctx.duplicate(false)
-	sim_ctx["unplanted_herbs"] = unplanted_v
-	sim_ctx["planted_by_plot"] = planted_v
-	var count_res: Dictionary = _count_b_remaining(s, sim_ctx, n_plots)
-	var b_manual: int = int(count_res.b_remaining)
-	var p_none_manual: float = pow(1.0 - p_brew, float(b_manual))
-	var downgrade: bool = b_manual < b_plan
-	var warning: String = ""
-	if downgrade:
-		warning = "This layout brews %d; the plan brews %d (%.0f%% pill failure risk)" % [b_manual, b_plan, p_none_plan * 100.0]
-	return {
-		"ok": true,
-		"b_manual": b_manual,
-		"b_plan": b_plan,
-		"b_remaining": b_plan,
-		"p_none_manual": p_none_manual,
-		"p_none_plan": p_none_plan,
-		"downgrade": downgrade,
-		"warning": warning,
-		"plot": plot_index,
-		"target_id": herb_or_item_id,
-	}
+	return _PlantPlan.evaluate_manual_sow(s, plot_index, herb_or_item_id, recipe_id, opts, Callable(Advisor, "progress"), Callable(Advisor, "herb_ground_for"))
 
 
 ## Full multi-wave manual layout scorer (guidance-layer.md Rule 4.4, Formula F2 Step 5, canh-gioi.md:776, AC-GL-13b).
-## Simulates fixed sequential `per_plot_queues` without re-packing to compute exact completion timestamps `T_k`
-## and `B_manual`. Emits a downgrade warning whenever `B_manual < B_remaining`. Strictly read-only.
+## Strictly read-only.
 static func evaluate_manual_layout(
 	s: GameSession,
 	per_plot_queues: Array,
 	recipe_id: String = "",
 	opts: Dictionary = {}
 ) -> Dictionary:
-	if s == null or s.player == null or s.gd == null or s.db == null:
-		return {"ok": false, "b_manual": 0, "b_plan": 0, "b_remaining": 0, "downgrade": false, "warning": ""}
-	var ctx: Dictionary = _build_plant_plan_ctx(s, recipe_id, opts)
-	var recipe: Dictionary = ctx.recipe
-	if recipe.is_empty():
-		return {"ok": false, "b_manual": 0, "b_plan": 0, "b_remaining": 0, "downgrade": false, "warning": ""}
-	var base_plan: Dictionary = _solve_plant_plan(s, ctx)
-	var b_plan: int = int(base_plan.b_remaining)
-	var p_brew: float = float(base_plan.p_brew)
-	var p_none_plan: float = float(base_plan.p_none)
-	var gd: GameData = s.gd
-	var h: float = float(ctx.h)
-	var n_plots: int = int(ctx.n_plots)
-	var home_place: Dictionary = ctx.home_place
-	var comp_map: Dictionary = _recipe_companion_targets(gd, recipe)
-	var main_ages: Dictionary = _recipe_main_ages(recipe)
-
-	# Build timed harvest events: held unplanted herbs are ready at t = 0.0; live planted herbs finish first.
-	var harvests: Array = []
-	var next_hid: int = 0
-	for uh in ctx.unplanted_herbs:
-		harvests.append({
-			"id": str(uh.id),
-			"template": str(uh.template),
-			"age": float(uh.age),
-			"elements": Array(uh.elements).duplicate(),
-			"el_count": int(uh.el_count),
-			"value": Alchemy.value_at(gd, str(uh.template), float(uh.age)),
-			"time": 0.0,
-		})
-	var plot_t: Array = []
-	plot_t.resize(n_plots)
-	plot_t.fill(0.0)
-	for p in n_plots:
-		if (ctx.planted_by_plot as Dictionary).has(p):
-			var ph: Dictionary = (ctx.planted_by_plot as Dictionary)[p]
-			var ptpl: String = str(ph.template)
-			var t_age: float = _default_target_age_for(gd, recipe, ptpl, main_ages, comp_map)
-			var hf: Dictionary = _plan_herb_fit(gd, ptpl, home_place, opts)
-			var fg: float = float(hf.growth)
-			var rem_age: float = maxf(0.0, t_age - float(ph.age))
-			if rem_age <= 0.0:
-				plot_t[p] = 0.0
-				harvests.append({
-					"id": str(ph.id),
-					"template": ptpl,
-					"age": float(ph.age),
-					"elements": Array(ph.elements).duplicate(),
-					"el_count": int(ph.el_count),
-					"value": Alchemy.value_at(gd, ptpl, float(ph.age)),
-					"time": 0.0,
-				})
-			elif h <= 0.0 or fg <= 0.0:
-				plot_t[p] = INF
-			else:
-				var dt: float = rem_age / (fg * h)
-				plot_t[p] = dt
-				harvests.append({
-					"id": str(ph.id),
-					"template": ptpl,
-					"age": t_age,
-					"elements": Array(ph.elements).duplicate(),
-					"el_count": int(ph.el_count),
-					"value": Alchemy.value_at(gd, ptpl, t_age),
-					"time": dt,
-				})
-
-	var q_limit: int = mini(n_plots, per_plot_queues.size())
-	for p in q_limit:
-		if is_inf(float(plot_t[p])):
-			continue
-		var q_arr: Variant = per_plot_queues[p]
-		if not (q_arr is Array):
-			continue
-		for raw_entry in q_arr as Array:
-			var etpl: String = ""
-			var target_age: float = -1.0
-			if raw_entry is Dictionary:
-				var ed: Dictionary = raw_entry as Dictionary
-				etpl = str(ed.get("herb", ed.get("herb_id", ed.get("template", ""))))
-				if ed.has("target_age"):
-					target_age = float(ed["target_age"])
-			else:
-				etpl = str(raw_entry)
-			if etpl == "":
-				continue
-			if target_age < 0.0:
-				target_age = _default_target_age_for(gd, recipe, etpl, main_ages, comp_map)
-			var hf_q: Dictionary = _plan_herb_fit(gd, etpl, home_place, opts)
-			var fg_q: float = float(hf_q.growth)
-			if h <= 0.0 or fg_q <= 0.0 or not bool(hf_q.plantable):
-				plot_t[p] = INF
-				break
-			plot_t[p] = float(plot_t[p]) + target_age / (fg_q * h)
-			var hdef_q: Dictionary = gd.herb(etpl)
-			var els_q: Array = ItemFactory.herb_elements(hdef_q) if not hdef_q.is_empty() else []
-			next_hid += 1
-			harvests.append({
-				"id": "__layout_%d_%d__" % [p, next_hid],
-				"template": etpl,
-				"age": target_age,
-				"elements": els_q,
-				"el_count": els_q.size(),
-				"value": Alchemy.value_at(gd, etpl, target_age),
-				"time": float(plot_t[p]),
-			})
-
-	# Collect sorted distinct completion timestamps and compute exact T_1, T_2, ...
-	var times: Array = [0.0]
-	for hv in harvests:
-		var tv: float = float(hv.time)
-		if not is_inf(tv):
-			times.append(tv)
-	times.sort()
-	var uniq_times: Array = []
-	for tv in times:
-		if uniq_times.is_empty() or absf(float(tv) - float(uniq_times[-1])) > 1e-9:
-			uniq_times.append(float(tv))
-
-	var t_by_k: Array = []
-	for tv in uniq_times:
-		var avail: Array = harvests.filter(func(x): return float(x.time) <= float(tv) + 1e-9)
-		var max_k: int = _count_craftable_from_pool(gd, recipe, avail)
-		while t_by_k.size() < max_k:
-			t_by_k.append(float(tv))
-
-	# Apply Step 3 attempt counting rule to compute B_manual.
-	var age: float = float(ctx.age)
-	var l_cap: float = float(ctx.l_cap)
-	var season_len: float = float(ctx.season_len)
-	var y_climb: float = float(ctx.y_climb_rem)
-	var step_gap: float = float(ctx.step_gap)
-	var b_manual: int = 0
-	var prev_attempt: float = 0.0
-	for idx in t_by_k.size():
-		var t_wait: float = float(t_by_k[idx])
-		var attempt_age: float = (age + maxf(t_wait, y_climb)) if idx == 0 else maxf(age + t_wait, prev_attempt + step_gap)
-		if attempt_age <= l_cap - season_len + 1e-9:
-			b_manual = idx + 1
-			prev_attempt = attempt_age
-		else:
-			break
-
-	var p_none_manual: float = pow(1.0 - p_brew, float(b_manual))
-	var downgrade: bool = b_manual < b_plan
-	var warning: String = ""
-	if downgrade:
-		warning = "This layout brews %d; the plan brews %d (%.0f%% pill failure risk)" % [b_manual, b_plan, p_none_plan * 100.0]
-	return {
-		"ok": true,
-		"b_manual": b_manual,
-		"b_plan": b_plan,
-		"b_remaining": b_plan,
-		"p_none_manual": p_none_manual,
-		"p_none_plan": p_none_plan,
-		"downgrade": downgrade,
-		"warning": warning,
-		"completion_times": t_by_k.duplicate(),
-	}
+	return _PlantPlan.evaluate_manual_layout(s, per_plot_queues, recipe_id, opts, Callable(Advisor, "progress"), Callable(Advisor, "herb_ground_for"))
 
 
 static func _empty_plant_plan() -> Dictionary:
-	return {
-		"recipe_id": "",
-		"recipe_name": "",
-		"b_remaining": 0,
-		"b": 0,
-		"b_held": 0,
-		"t_1": INF,
-		"years_first": INF,
-		"p_brew": 0.0,
-		"p_none": 1.0,
-		"plus_one_plot_b": 0,
-		"plus_one_plot_delta": 0,
-		"next_growth_step_pct": INF,
-		"next_growth_step_raw": INF,
-		"next_growth_h_need": INF,
-		"next_growth_step_reason": "",
-		"next_growth_step_text": "",
-		"zero_growth": false,
-		"n_plots": 0,
-		"h": 0.0,
-		"can_apply_now": false,
-		"can_tend_field_now": false,
-		"home_market_open": false,
-		"home_market_reason": "",
-		"w2_blocked": false,
-		"w2_block_reason": "",
-		"blocked_seed_steps": [],
-		"seed_cost_lt": 0,
-		"recommended_steps": [],
-		"plot_queues": [],
-		"schedule": [],
-		"unplantable_herbs": [],
-		"warnings": [],
-		"c_values": [],
-	}
-
-
-static func _build_plant_plan_ctx(s: GameSession, recipe_id: String, opts: Dictionary) -> Dictionary:
-	var c: Character = s.player
-	var gd: GameData = s.gd
-	var sh: StatSheet = s.sheet()
-	var recipe: Dictionary = {}
-	if opts.has("recipe") and opts["recipe"] is Dictionary:
-		recipe = (opts["recipe"] as Dictionary).duplicate(true)
-	elif recipe_id != "":
-		recipe = gd.recipe(recipe_id)
-	elif c.realm_index < gd.realms().size() - 1:
-		recipe = recipe_for_tag(gd, str(gd.realm(c.realm_index + 1).entry_requirement.item_tag))
-	var home_place: Dictionary = s.db.get_record("places", c.home_id) if c.home_id != "" else {}
-	var spy: int = maxi(1, int(gd.cultivation_rules().seasons_per_year))
-	var season_len: float = 1.0 / float(spy)
-	var n_plots: int = maxi(0, int(opts["n_plots"])) if opts.has("n_plots") else (0 if home_place.is_empty() else maxi(0, s.field.plot_count(c, sh)))
-	var h: float = maxf(0.0, float(opts["h"])) if opts.has("h") else maxf(0.0, CharacterRules.herb_growth(c, gd, sh).total)
-	var h_wood: float = maxf(1.0, float(opts["h_wood"])) if opts.has("h_wood") else (1.0 + c.linh_can.purity("moc") * float(gd.element_effects().herb_growth_pct_per_purity))
-	var sigma_pos: float = maxf(0.0, float(opts["sigma_pos"])) if opts.has("sigma_pos") else maxf(0.0, sh.positive("herb_growth_pct"))
-	var sigma_neg: float = minf(0.0, float(opts["sigma_neg"])) if opts.has("sigma_neg") else minf(0.0, sh.negative("herb_growth_pct"))
-	var k_hgp: float = float(opts.get("k_hgp", gd.attributes().get("bonus_curves", {}).get("herb_growth_pct", 10.0)))
-	var l_cap: float = maxf(0.0, float(opts["l_cap"])) if opts.has("l_cap") else maxf(0.0, CultivationRules.lifespan(c, gd, sh).total)
-	var age: float = float(opts["age"]) if opts.has("age") else float(c.age)
-	var rate_now: float = maxf(float(progress(s).rate), 1.0)
-	var y_climb_rem: float = maxf(0.0, float(opts["y_climb_rem"])) if opts.has("y_climb_rem") else (0.0 if CultivationRules.at_bottleneck(c, gd) else _seasons_to_full_bar(c, gd, rate_now) * season_len)
-	var y_refill: float = maxf(0.0, float(opts["y_refill"])) if opts.has("y_refill") else (float(gd.breakthrough_rules().failure_tu_vi_loss_pct) * Ladder.bar_cost(gd, c.realm_index) / maxf(_rate_at_stage(c, gd, rate_now, Ladder.GREAT_PERFECTION), 1e-9) * season_len)
-	var step_gap: float = y_refill + season_len
-	var p_brew: float = clampf(float(opts["p_brew"]), 0.0, 1.0) if opts.has("p_brew") else (0.0 if recipe.is_empty() else clampf(s.alchemy.success_chance(c, sh, recipe).total / 100.0, 0.0, 1.0))
-
-	var unplanted: Array = []
-	var planted_map: Dictionary = {}
-	for it in s.db.items_of(c.id):
-		if str(it.get("kind", "")) != "herb":
-			continue
-		var tpl: String = str(it.get("template", ""))
-		var hdef: Dictionary = gd.herb(tpl)
-		var els: Array = ItemFactory.herb_elements(hdef) if not hdef.is_empty() else []
-		var p_idx: int = int(it.get("plot", -1))
-		var snap := {
-			"id": str(it.get("id", "")),
-			"template": tpl,
-			"age": float(it.get("age", 0.0)),
-			"plot": p_idx,
-			"elements": els,
-			"el_count": els.size(),
-			"mature_years": float(hdef.get("mature_years", 1.0)),
-			"spirit_garden_applied": bool(it.get("spirit_garden_applied", false)),
-		}
-		if p_idx < 0:
-			unplanted.append(snap)
-		elif p_idx < n_plots:
-			planted_map[p_idx] = snap
-	return {
-		"c": c,
-		"gd": gd,
-		"sh": sh,
-		"recipe": recipe,
-		"home_place": home_place,
-		"n_plots": n_plots,
-		"h": h,
-		"h_wood": h_wood,
-		"sigma_pos": sigma_pos,
-		"sigma_neg": sigma_neg,
-		"k_hgp": k_hgp,
-		"l_cap": l_cap,
-		"age": age,
-		"season_len": season_len,
-		"w_avail": maxf(0.0, l_cap - season_len - age),
-		"y_climb_rem": y_climb_rem,
-		"y_refill": y_refill,
-		"step_gap": step_gap,
-		"p_brew": p_brew,
-		"spirit_garden": BeastKeeper.has_spirit_garden(c, gd, sh),
-		"unplanted_herbs": unplanted,
-		"planted_by_plot": planted_map,
-		"opts": opts,
-	}
-
-
-static func _plan_herb_fit(gd: GameData, herb_id: String, home_place: Dictionary, opts: Dictionary) -> Dictionary:
-	if opts.has("fit_growth_map") and opts["fit_growth_map"] is Dictionary:
-		var fgm: Dictionary = opts["fit_growth_map"] as Dictionary
-		if fgm.has(herb_id):
-			var v: Variant = fgm[herb_id]
-			if v is Dictionary:
-				var vd: Dictionary = v as Dictionary
-				var g_v: float = float(vd.get("growth", 1.0))
-				var pl_v: bool = bool(vd.get("plantable", g_v > 0.0))
-				return {"fit": float(vd.get("fit", g_v)), "growth": g_v, "plantable": pl_v and g_v > 0.0}
-			var fg_num: float = float(v)
-			return {"fit": fg_num, "growth": fg_num, "plantable": fg_num > 0.0}
-	if opts.has("fit_growth"):
-		var fg_all: float = float(opts["fit_growth"])
-		return {"fit": fg_all, "growth": fg_all, "plantable": fg_all > 0.0}
-	var hdef: Dictionary = gd.herb(herb_id)
-	if hdef.is_empty():
-		return {"fit": -1.0, "growth": 1.0, "plantable": true}
-	var hf: Dictionary = HerbFit.fit(gd, hdef, home_place)
-	var g_out: float = maxf(0.0, float(hf.get("growth", 1.0)))
-	var pl_out: bool = bool(hf.get("plantable", true)) and g_out > 0.0
-	return {"fit": float(hf.get("fit", -1.0)), "growth": g_out, "plantable": pl_out}
-
-
-static func _recipe_main_ages(recipe: Dictionary) -> Dictionary:
-	var out: Dictionary = {}
-	for ing in recipe.get("ingredients", []):
-		if Alchemy.is_herb_entry(ing):
-			var hid: String = str(ing.herb)
-			out[hid] = maxf(float(out.get(hid, 0.0)), float(ing.min_age))
-	return out
-
-
-static func _recipe_companion_targets(gd: GameData, recipe: Dictionary) -> Dictionary:
-	var out: Dictionary = {}
-	for ing in recipe.get("ingredients", []):
-		if not Alchemy.is_herb_entry(ing):
-			var el: String = str(ing.element)
-			var val: float = float(ing.value)
-			var basic: String = Alchemy.basic_herb(gd, el)
-			var ages: Array = Alchemy.companion_ages(gd, el, val)
-			out[el] = {"element": el, "value": val, "basic": basic, "ages": ages}
-	return out
-
-
-static func _default_target_age_for(gd: GameData, recipe: Dictionary, tpl: String, main_ages: Dictionary, comp_map: Dictionary) -> float:
-	if main_ages.has(tpl):
-		return float(main_ages[tpl])
-	var hdef: Dictionary = gd.herb(tpl)
-	if hdef.is_empty():
-		return 1.0
-	for el in comp_map.keys():
-		var cinfo: Dictionary = comp_map[el]
-		if str(cinfo.basic) == tpl and not (cinfo.ages as Array).is_empty():
-			return float((cinfo.ages as Array)[0])
-	return float(hdef.get("mature_years", 1.0))
-
-
-## Counts how many complete recipes can be crafted from [param pool] (array of herb snapshots with age/elements/value).
-## Reserves main herbs strictly first (never counted toward companions); reserves companion herbs single-element
-## first, highest value first, each physical herb ID used at most once.
-static func _count_craftable_from_pool(gd: GameData, recipe: Dictionary, pool: Array) -> int:
-	var used: Dictionary = {}
-	var ings: Array = Array(recipe.get("ingredients", []))
-	var count: int = 0
-	while count < 64:
-		var step_used: Array = []
-		var ok: bool = true
-		for ing in ings:
-			if not Alchemy.is_herb_entry(ing):
-				continue
-			var want_tpl: String = str(ing.herb)
-			var min_a: float = float(ing.min_age)
-			var qty: int = int(ing.qty)
-			var cands: Array = []
-			for h in pool:
-				if used.has(h.id) or step_used.has(h.id):
-					continue
-				if str(h.template) == want_tpl and float(h.age) >= min_a - 1e-9:
-					cands.append(h)
-			cands.sort_custom(func(a, b):
-				if not is_equal_approx(float(a.age), float(b.age)):
-					return float(a.age) < float(b.age)
-				return str(a.id) < str(b.id))
-			if cands.size() < qty:
-				ok = false
-				break
-			for i in qty:
-				step_used.append(cands[i].id)
-		if not ok:
-			break
-		for ing in ings:
-			if Alchemy.is_herb_entry(ing):
-				continue
-			var el: String = str(ing.element)
-			var need: float = float(ing.value)
-			var cands: Array = []
-			for h in pool:
-				if used.has(h.id) or step_used.has(h.id):
-					continue
-				if _is_main_herb_of(recipe, str(h.template)):
-					continue
-				if not (h.elements as Array).has(el):
-					continue
-				var v: float = float(h.get("value", Alchemy.value_at(gd, str(h.template), float(h.age))))
-				if v <= 0.0:
-					continue
-				cands.append({"id": h.id, "el_count": int(h.el_count), "value": v})
-			cands.sort_custom(func(a, b):
-				if int(a.el_count) != int(b.el_count):
-					return int(a.el_count) < int(b.el_count)
-				if not is_equal_approx(float(a.value), float(b.value)):
-					return float(a.value) > float(b.value)
-				return str(a.id) < str(b.id))
-			var acc: float = 0.0
-			for cand in cands:
-				step_used.append(cand.id)
-				acc += float(cand.value)
-				if acc >= need - 1e-9:
-					break
-			if acc < need - 1e-9:
-				ok = false
-				break
-		if not ok:
-			break
-		for uid in step_used:
-			used[uid] = true
-		count += 1
-	return count
-
-
-## Computes live climate-adjusted plot work `C_{k,live}` strictly over `Used(k)` (F2 Steps 2-3).
-## Returns `{c_k: float, unplantable: Array, warnings: Array}`.
-static func _live_capacity_k(s: GameSession, ctx: Dictionary, k: int, p_count: int) -> Dictionary:
-	var gd: GameData = ctx.gd
-	var recipe: Dictionary = ctx.recipe
-	var home_place: Dictionary = ctx.home_place
-	var opts: Dictionary = ctx.opts
-	var main_ages: Dictionary = _recipe_main_ages(recipe)
-	var ings: Array = Array(recipe.get("ingredients", []))
-	var unplantable: Array = []
-	var warnings: Array = []
-
-	# Snapshot initial loads L_0[p] and classify planted herbs on active plots 0..p_count-1.
-	var plot_load: Array = []
-	var plot_used: Array = []
-	plot_load.resize(p_count)
-	plot_used.resize(p_count)
-	plot_load.fill(0.0)
-	plot_used.fill(false)
-
-	var planted_info: Dictionary = {}
-	var planted_map: Dictionary = ctx.planted_by_plot
-	var sg_credit: float = float(ctx.season_len) * float(ctx.h) if bool(ctx.get("spirit_garden", false)) and float(ctx.h) > 0.0 else 0.0
-	for p in p_count:
-		if not planted_map.has(p):
-			continue
-		var ph: Dictionary = planted_map[p]
-		var tpl: String = str(ph.template)
-		var hf: Dictionary = _plan_herb_fit(gd, tpl, home_place, opts)
-		var fg: float = float(hf.growth)
-		var is_main: bool = main_ages.has(tpl)
-		var t_age: float = float(main_ages[tpl]) if is_main else float(ph.mature_years)
-		var rem_age: float = maxf(0.0, t_age - float(ph.age))
-		var rem_w: float = 0.0
-		var stalled: bool = false
-		if rem_age > 1e-9:
-			if fg <= 0.0:
-				rem_w = INF
-				stalled = true
-			else:
-				rem_w = rem_age / fg
-				if sg_credit > 0.0 and not bool(ph.get("spirit_garden_applied", false)):
-					rem_w = maxf(0.0, rem_w - sg_credit)
-		plot_load[p] = rem_w
-		var ripe_age: float = maxf(float(ph.age), t_age)
-		planted_info[p] = {
-			"plot": p,
-			"id": str(ph.id),
-			"template": tpl,
-			"age": float(ph.age),
-			"target_age": t_age,
-			"rem_work": rem_w,
-			"stalled": stalled,
-			"is_main": is_main,
-			"elements": Array(ph.elements),
-			"el_count": int(ph.el_count),
-			"ripe_value": Alchemy.value_at(gd, tpl, ripe_age),
-		}
-		if stalled and is_main:
-			warnings.append("Herb cannot grow here (plot %d: %s)" % [p, tpl])
-
-	var reserved_unplanted: Dictionary = {}
-	var credited_plots: Dictionary = {}
-	var new_tasks: Array = []
-
-	# 1. Satisfy all main-herb entries across k recipes.
-	for ing in ings:
-		if not Alchemy.is_herb_entry(ing):
-			continue
-		var want_tpl: String = str(ing.herb)
-		var min_a: float = float(ing.min_age)
-		var total_need: int = int(ing.qty) * k
-		var got: int = 0
-		# Priority 1: Held ripe unplanted herbs (0 work).
-		var ripe_u: Array = []
-		for uh in ctx.unplanted_herbs:
-			if reserved_unplanted.has(uh.id) or str(uh.template) != want_tpl:
-				continue
-			if float(uh.age) >= min_a - 1e-9:
-				ripe_u.append(uh)
-		ripe_u.sort_custom(func(a, b): return float(a.age) < float(b.age) or (is_equal_approx(float(a.age), float(b.age)) and str(a.id) < str(b.id)))
-		for uh in ripe_u:
-			if got >= total_need:
-				break
-			reserved_unplanted[uh.id] = true
-			got += 1
-		# Priority 2: Currently planted non-stalled specimens on active plots.
-		if got < total_need:
-			var pl_cands: Array = []
-			for p in planted_info.keys():
-				var pi: Dictionary = planted_info[p]
-				if credited_plots.has(p) or bool(pi.stalled) or str(pi.template) != want_tpl:
-					continue
-				pl_cands.append(pi)
-			pl_cands.sort_custom(func(a, b): return float(a.rem_work) < float(b.rem_work) or (is_equal_approx(float(a.rem_work), float(b.rem_work)) and int(a.plot) < int(b.plot)))
-			for pi in pl_cands:
-				if got >= total_need:
-					break
-				var pidx: int = int(pi.plot)
-				credited_plots[pidx] = true
-				plot_used[pidx] = true
-				got += 1
-		# Priority 3: Held young unplanted herbs (priority transplants, oldest first).
-		if got < total_need:
-			var hf_m: Dictionary = _plan_herb_fit(gd, want_tpl, home_place, opts)
-			var fg_m: float = float(hf_m.growth)
-			var can_plant_m: bool = bool(hf_m.plantable) and fg_m > 0.0
-			if not can_plant_m:
-				if not unplantable.has(want_tpl):
-					unplantable.append(want_tpl)
-				return {"c_k": INF, "unplantable": unplantable, "warnings": warnings}
-			var young_u: Array = []
-			for uh in ctx.unplanted_herbs:
-				if reserved_unplanted.has(uh.id) or str(uh.template) != want_tpl:
-					continue
-				if float(uh.age) < min_a - 1e-9:
-					young_u.append(uh)
-			young_u.sort_custom(func(a, b): return float(a.age) > float(b.age) or (is_equal_approx(float(a.age), float(b.age)) and str(a.id) < str(b.id)))
-			for uh in young_u:
-				if got >= total_need:
-					break
-				reserved_unplanted[uh.id] = true
-				var w_y: float = maxf(0.0, min_a - float(uh.age)) / fg_m
-				if sg_credit > 0.0 and not bool(uh.get("spirit_garden_applied", false)):
-					w_y = maxf(0.0, w_y - sg_credit)
-				new_tasks.append({"herb_id": want_tpl, "rem_work": w_y})
-				got += 1
-			# Priority 4: Fresh seeds for remaining shortfall.
-			while got < total_need:
-				var w_s: float = min_a / fg_m
-				if sg_credit > 0.0:
-					w_s = maxf(0.0, w_s - sg_credit)
-				new_tasks.append({"herb_id": want_tpl, "rem_work": w_s})
-				got += 1
-
-	# 2. Satisfy companion element entries across k recipes without double-counting physical herbs.
-	for _r_idx in k:
-		for ing in ings:
-			if Alchemy.is_herb_entry(ing):
-				continue
-			var el: String = str(ing.element)
-			var need_val: float = float(ing.value)
-			var acc: float = 0.0
-			# Priority 1: Held unplanted non-main herbs (single-element first, highest value first).
-			var u_cands: Array = []
-			for uh in ctx.unplanted_herbs:
-				if reserved_unplanted.has(uh.id) or _is_main_herb_of(recipe, str(uh.template)):
-					continue
-				if not (uh.elements as Array).has(el):
-					continue
-				var val_u: float = Alchemy.value_at(gd, str(uh.template), float(uh.age))
-				if val_u <= 0.0:
-					continue
-				u_cands.append({"id": uh.id, "el_count": int(uh.el_count), "value": val_u})
-			u_cands.sort_custom(func(a, b):
-				if int(a.el_count) != int(b.el_count):
-					return int(a.el_count) < int(b.el_count)
-				if not is_equal_approx(float(a.value), float(b.value)):
-					return float(a.value) > float(b.value)
-				return str(a.id) < str(b.id))
-			for uc in u_cands:
-				if acc >= need_val - 1e-9:
-					break
-				reserved_unplanted[uc.id] = true
-				acc += float(uc.value)
-			# Priority 2: Currently planted non-main non-stalled herbs on active plots.
-			if acc < need_val - 1e-9:
-				var p_cands: Array = []
-				for p in planted_info.keys():
-					var pi: Dictionary = planted_info[p]
-					if credited_plots.has(p) or bool(pi.stalled) or bool(pi.is_main):
-						continue
-					if not (pi.elements as Array).has(el) or float(pi.ripe_value) <= 0.0:
-						continue
-					p_cands.append(pi)
-				p_cands.sort_custom(func(a, b):
-					if int(a.el_count) != int(b.el_count):
-						return int(a.el_count) < int(b.el_count)
-					if not is_equal_approx(float(a.rem_work), float(b.rem_work)):
-						return float(a.rem_work) < float(b.rem_work)
-					return float(a.ripe_value) > float(b.ripe_value))
-				for pi in p_cands:
-					if acc >= need_val - 1e-9:
-						break
-					var pidx: int = int(pi.plot)
-					credited_plots[pidx] = true
-					plot_used[pidx] = true
-					acc += float(pi.ripe_value)
-			# Priority 3: New companion tasks via Alchemy.companion_ages divided by fit_growth.
-			if acc < need_val - 1e-9:
-				var short_el: float = need_val - acc
-				var basic_id: String = Alchemy.basic_herb(gd, el)
-				if basic_id == "":
-					return {"c_k": INF, "unplantable": unplantable, "warnings": warnings}
-				var hf_c: Dictionary = _plan_herb_fit(gd, basic_id, home_place, opts)
-				var fg_c: float = float(hf_c.growth)
-				if not bool(hf_c.plantable) or fg_c <= 0.0:
-					if not unplantable.has(basic_id):
-						unplantable.append(basic_id)
-					return {"c_k": INF, "unplantable": unplantable, "warnings": warnings}
-				for ca in Alchemy.companion_ages(gd, el, short_el):
-					var w_c: float = float(ca) / fg_c
-					if sg_credit > 0.0:
-						w_c = maxf(0.0, w_c - sg_credit)
-					new_tasks.append({"herb_id": basic_id, "rem_work": w_c})
-
-	# 3. LPT packing of new_tasks onto finite-load plots.
-	if not new_tasks.is_empty():
-		if p_count <= 0:
-			return {"c_k": INF, "unplantable": unplantable, "warnings": warnings}
-		new_tasks.sort_custom(func(a, b):
-			if not is_equal_approx(float(a.rem_work), float(b.rem_work)):
-				return float(a.rem_work) > float(b.rem_work)
-			return str(a.herb_id) < str(b.herb_id))
-		for tk in new_tasks:
-			var best_p: int = -1
-			var best_load: float = INF
-			for p in p_count:
-				var lp: float = float(plot_load[p])
-				if lp < best_load:
-					best_load = lp
-					best_p = p
-			if best_p < 0 or is_inf(best_load):
-				return {"c_k": INF, "unplantable": unplantable, "warnings": warnings}
-			plot_load[best_p] = float(plot_load[best_p]) + float(tk.rem_work)
-			plot_used[best_p] = true
-
-	# 4. C_{k,live} strictly over Used(k): untouched non-plan plots never inflate C_{k,live}!
-	var c_k: float = 0.0
-	for p in p_count:
-		if bool(plot_used[p]):
-			c_k = maxf(c_k, float(plot_load[p]))
-	return {"c_k": c_k, "unplantable": unplantable, "warnings": warnings}
-
-
-## Counts `B_remaining` and records `c_values` `[C_1, ..., C_{B_remaining + 1}]` for a given `p_count`.
-static func _count_b_remaining(s: GameSession, ctx: Dictionary, p_count: int) -> Dictionary:
-	var gd: GameData = ctx.gd
-	var recipe: Dictionary = ctx.recipe
-	var h: float = float(ctx.h)
-	var age: float = float(ctx.age)
-	var l_cap: float = float(ctx.l_cap)
-	var season_len: float = float(ctx.season_len)
-	var y_climb: float = float(ctx.y_climb_rem)
-	var step_gap: float = float(ctx.step_gap)
-
-	# Step 1: Count B_held recipes already craftable from held unplanted herbs (T_k = 0.0).
-	var b_held_raw: int = _count_craftable_from_pool(gd, recipe, ctx.unplanted_herbs)
-	var b_held_valid: int = 0
-	var prev_held_attempt: float = 0.0
-	for k in range(1, b_held_raw + 1):
-		var a_k: float = (age + y_climb) if k == 1 else maxf(age, prev_held_attempt + step_gap)
-		if a_k <= l_cap - season_len + 1e-9:
-			b_held_valid = k
-			prev_held_attempt = a_k
-		else:
-			break
-
-	if h <= 0.0 or p_count <= 0:
-		var c_held: Array = []
-		for _i in b_held_valid:
-			c_held.append(0.0)
-		c_held.append(INF)
-		return {
-			"b_remaining": b_held_valid,
-			"b_held": b_held_valid,
-			"c_values": c_held,
-			"unplantable": [],
-			"warnings": ["No herb can ripen at current growth (h = 0)"] if h <= 0.0 else [],
-		}
-
-	var b_rem: int = 0
-	var prev_attempt: float = 0.0
-	var c_values: Array = []
-	var unplantable: Array = []
-	var warnings: Array = []
-	for k in range(1, 65):
-		var lk: Dictionary = _live_capacity_k(s, ctx, k, p_count)
-		for u in lk.unplantable:
-			if not unplantable.has(u):
-				unplantable.append(u)
-		for w in lk.warnings:
-			if not warnings.has(w):
-				warnings.append(w)
-		var c_k: float = float(lk.c_k)
-		c_values.append(c_k)
-		if is_inf(c_k):
-			break
-		var t_k: float = c_k / h
-		var attempt_age: float = (age + maxf(t_k, y_climb)) if k == 1 else maxf(age + t_k, prev_attempt + step_gap)
-		if attempt_age <= l_cap - season_len + 1e-9:
-			b_rem = k
-			prev_attempt = attempt_age
-		else:
-			break
-	return {
-		"b_remaining": b_rem,
-		"b_held": b_held_valid,
-		"c_values": c_values,
-		"unplantable": unplantable,
-		"warnings": warnings,
-	}
-
-
-static func _solve_plant_plan(s: GameSession, ctx: Dictionary) -> Dictionary:
-	var c: Character = ctx.c
-	var gd: GameData = ctx.gd
-	var recipe: Dictionary = ctx.recipe
-	var n_plots: int = int(ctx.n_plots)
-	var h: float = float(ctx.h)
-	var p_brew: float = float(ctx.p_brew)
-	var home_place: Dictionary = ctx.home_place
-	var opts: Dictionary = ctx.opts
-
-	var count_res: Dictionary = _count_b_remaining(s, ctx, n_plots)
-	var b_rem: int = int(count_res.b_remaining)
-	var b_held: int = int(count_res.b_held)
-	var c_values: Array = count_res.c_values
-	var warnings: Array = Array(count_res.warnings).duplicate()
-	var unplantable: Array = Array(count_res.unplantable).duplicate()
-
-	var t_1: float = INF
-	if b_rem >= 1 and b_held >= 1:
-		t_1 = 0.0
-	elif not c_values.is_empty() and not is_inf(float(c_values[0])) and h > 0.0:
-		t_1 = float(c_values[0]) / h
-	var p_none: float = pow(1.0 - p_brew, float(b_rem))
-
-	# Step 5: +1 plot delta preview (at h <= 0 -> B_held; at n_plots == 0 and h > 0 -> evaluated at 1 plot).
-	var plus_one_b: int = b_rem
-	if h > 0.0:
-		plus_one_b = int(_count_b_remaining(s, ctx, n_plots + 1).b_remaining)
-	var plus_one_delta: int = maxi(0, plus_one_b - b_rem)
-
-	# Step 6: Exact unrolled refill-chain next herb_growth_pct step.
-	var step6: Dictionary
-	if h <= 0.0 or n_plots <= 0:
-		step6 = {
-			"ok": false,
-			"next_growth_step_pct": INF,
-			"raw_delta": INF,
-			"h_need": INF,
-			"reason": "zero_growth" if h <= 0.0 else "no_plots",
-			"text": "No herb can ripen at current growth (h = 0)" if h <= 0.0 else "No active plots",
-		}
-	else:
-		step6 = compute_next_growth_step(
-			c_values,
-			b_rem,
-			float(ctx.w_avail),
-			float(ctx.y_climb_rem),
-			float(ctx.step_gap),
-			float(ctx.h_wood),
-			float(ctx.sigma_pos),
-			float(ctx.sigma_neg),
-			float(ctx.k_hgp)
-		)
-
-	# Step 4: Staggered multi-plot schedule & read-only recommended_steps with W2 gates.
-	var sched: Dictionary = _build_staggered_schedule_and_steps(s, ctx, b_rem, c_values)
-	for sw in Array(sched.warnings):
-		if not warnings.has(sw):
-			warnings.append(sw)
-	for uh_id in unplantable:
-		var ground: Dictionary = herb_ground_for(s, str(uh_id))
-		var hname: String = str(gd.herb(str(uh_id)).get("name", uh_id))
-		var msg: String = "%s cannot grow at home%s" % [hname, ("; gather at %s" % str(ground.get("name", ""))) if not ground.is_empty() else ""]
-		if not warnings.has(msg):
-			warnings.append(msg)
-
-	var can_tend: bool = (c.location_id == c.home_id) or c.has_capability(14)
-	var w2_blocked: bool = bool(sched.w2_blocked)
-	var can_apply: bool = can_tend and (not w2_blocked)
-
-	return {
-		"recipe_id": str(recipe.get("id", "")),
-		"recipe_name": str(recipe.get("name", "")),
-		"b_remaining": b_rem,
-		"b": b_rem,
-		"b_held": b_held,
-		"t_1": t_1,
-		"years_first": t_1,
-		"p_brew": p_brew,
-		"p_none": p_none,
-		"plus_one_plot_b": plus_one_b,
-		"plus_one_plot_delta": plus_one_delta,
-		"next_growth_step_pct": float(step6.next_growth_step_pct),
-		"next_growth_step_raw": float(step6.raw_delta),
-		"next_growth_h_need": float(step6.h_need),
-		"next_growth_step_reason": str(step6.reason),
-		"next_growth_step_text": str(step6.text),
-		"zero_growth": h <= 0.0,
-		"n_plots": n_plots,
-		"h": h,
-		"can_apply_now": can_apply,
-		"can_tend_field_now": can_tend,
-		"home_market_open": bool(sched.home_market_open),
-		"home_market_reason": str(sched.home_market_reason),
-		"w2_blocked": w2_blocked,
-		"w2_block_reason": str(sched.w2_block_reason),
-		"blocked_seed_steps": (sched.blocked_seed_steps as Array).duplicate(true),
-		"seed_cost_lt": int(sched.seed_cost_lt),
-		"recommended_steps": (sched.recommended_steps as Array).duplicate(true),
-		"plot_queues": (sched.plot_queues as Array).duplicate(true),
-		"schedule": (sched.schedule as Array).duplicate(true),
-		"unplantable_herbs": unplantable.duplicate(),
-		"warnings": warnings.duplicate(),
-		"c_values": c_values.duplicate(),
-	}
-
-
-## Builds the staggered multi-plot rotation (`K-K-C / K-C-K / C-K-K`) and read-only `recommended_steps`
-## enforcing W2 (`seed_rarity_by_realm` + open-home-market gates) before emitting any `plant_seed` step.
-static func _build_staggered_schedule_and_steps(s: GameSession, ctx: Dictionary, b_rem: int, c_values: Array) -> Dictionary:
-	var c: Character = ctx.c
-	var gd: GameData = ctx.gd
-	var recipe: Dictionary = ctx.recipe
-	var n_plots: int = int(ctx.n_plots)
-	var h: float = float(ctx.h)
-	var home_place: Dictionary = ctx.home_place
-	var opts: Dictionary = ctx.opts
-	var main_ages: Dictionary = _recipe_main_ages(recipe)
-	var ings: Array = Array(recipe.get("ingredients", []))
-
-	var mkt_access: Dictionary = s.field.home_market_access(c, s.market)
-	var home_market_open: bool = bool(mkt_access.get("ok", false))
-	var home_market_reason: String = str(mkt_access.get("reason", ""))
-
-	var plot_queues: Array = []
-	var schedule: Array = []
-	var plot_loads: Array = []
-	for p in n_plots:
-		plot_queues.append([])
-		schedule.append([])
-		plot_loads.append(0.0)
-
-	var recommended_steps: Array = []
-	var blocked_seed_steps: Array = []
-	var warnings: Array = []
-	var w2_blocked: bool = false
-	var w2_block_reason: String = ""
-	var seed_cost_lt: int = 0
-
-	# Track live planted herbs on active plots 0..n_plots-1.
-	var planted_map: Dictionary = ctx.planted_by_plot
-	var plot_free_now: Array = []
-	plot_free_now.resize(n_plots)
-	plot_free_now.fill(true)
-	var planted_info: Dictionary = {}
-	for p in n_plots:
-		if not planted_map.has(p):
-			continue
-		plot_free_now[p] = false
-		var ph: Dictionary = planted_map[p]
-		var tpl: String = str(ph.template)
-		var hf: Dictionary = _plan_herb_fit(gd, tpl, home_place, opts)
-		var fg: float = float(hf.growth)
-		var is_main: bool = main_ages.has(tpl)
-		var is_comp: bool = false
-		if not is_main:
-			for ing in ings:
-				if not Alchemy.is_herb_entry(ing) and (ph.elements as Array).has(str(ing.element)):
-					is_comp = true
-					break
-		var is_plan_herb: bool = is_main or is_comp
-		var t_age: float = float(main_ages[tpl]) if is_main else float(ph.mature_years)
-		var rem_age: float = maxf(0.0, t_age - float(ph.age))
-		var is_ripe: bool = rem_age <= 1e-9
-		var rem_w: float = 0.0 if is_ripe else (rem_age / fg if fg > 0.0 else INF)
-		if not is_ripe and not is_inf(rem_w) and bool(ctx.get("spirit_garden", false)) and h > 0.0 and not bool(ph.get("spirit_garden_applied", false)):
-			rem_w = maxf(0.0, rem_w - float(ctx.season_len) * h)
-		plot_loads[p] = rem_w
-		planted_info[p] = {
-			"plot": p,
-			"id": str(ph.id),
-			"template": tpl,
-			"age": float(ph.age),
-			"target_age": t_age,
-			"rem_work": rem_w,
-			"is_ripe": is_ripe,
-			"is_main": is_main,
-			"is_plan": is_plan_herb,
-			"elements": Array(ph.elements),
-			"el_count": int(ph.el_count),
-			"ripe_value": Alchemy.value_at(gd, tpl, maxf(float(ph.age), t_age)),
-		}
-		# Ripe plan herbs are harvested first so the plot opens for the next wave.
-		if is_plan_herb and is_ripe:
-			recommended_steps.append({
-				"op": "harvest",
-				"plot": p,
-				"target_id": str(ph.id),
-				"cost_lt": 0,
-			})
-			plot_free_now[p] = true
-			plot_loads[p] = 0.0
-
-	if h <= 0.0 or n_plots <= 0:
-		return {
-			"plot_queues": plot_queues,
-			"schedule": schedule,
-			"recommended_steps": recommended_steps,
-			"blocked_seed_steps": blocked_seed_steps,
-			"w2_blocked": false,
-			"w2_block_reason": "",
-			"home_market_open": home_market_open,
-			"home_market_reason": home_market_reason,
-			"seed_cost_lt": 0,
-			"warnings": warnings,
-		}
-
-	# Pack recipe-by-recipe in staggered LPT order across waves 1..b_sched
-	# (including wave B_remaining + 1 when finite so the full cycle e.g. K-K-C / K-C-K / C-K-K is shown,
-	# while recommended_steps only acts on tasks within_lifespan == true).
-	var b_sched: int = b_rem
-	if b_rem >= 1 and c_values.size() > b_rem and not is_inf(float(c_values[b_rem])):
-		b_sched = b_rem + 1
-
-	var reserved_unplanted: Dictionary = {}
-	var credited_plots: Dictionary = {}
-
-	for r_idx in range(1, b_sched + 1):
-		var within_life: bool = r_idx <= b_rem
-		var wave_tasks: Array = []
-		# Main herbs for recipe r_idx
-		for ing in ings:
-			if not Alchemy.is_herb_entry(ing):
-				continue
-			var want_tpl: String = str(ing.herb)
-			var min_a: float = float(ing.min_age)
-			var qty: int = int(ing.qty)
-			var got: int = 0
-			# Held ripe
-			var ripe_u: Array = []
-			for uh in ctx.unplanted_herbs:
-				if reserved_unplanted.has(uh.id) or str(uh.template) != want_tpl:
-					continue
-				if float(uh.age) >= min_a - 1e-9:
-					ripe_u.append(uh)
-			ripe_u.sort_custom(func(a, b): return float(a.age) < float(b.age) or (is_equal_approx(float(a.age), float(b.age)) and str(a.id) < str(b.id)))
-			for uh in ripe_u:
-				if got >= qty:
-					break
-				reserved_unplanted[uh.id] = true
-				got += 1
-			# Planted
-			if got < qty:
-				var pl_c: Array = []
-				for p in planted_info.keys():
-					var pi: Dictionary = planted_info[p]
-					if credited_plots.has(p) or is_inf(float(pi.rem_work)) or str(pi.template) != want_tpl:
-						continue
-					pl_c.append(pi)
-				pl_c.sort_custom(func(a, b): return float(a.rem_work) < float(b.rem_work) or (is_equal_approx(float(a.rem_work), float(b.rem_work)) and int(a.plot) < int(b.plot)))
-				for pi in pl_c:
-					if got >= qty:
-						break
-					credited_plots[int(pi.plot)] = true
-					got += 1
-			# Young held transplants & fresh seeds
-			if got < qty:
-				var hf_m: Dictionary = _plan_herb_fit(gd, want_tpl, home_place, opts)
-				var fg_m: float = float(hf_m.growth)
-				if bool(hf_m.plantable) and fg_m > 0.0:
-					var young_u: Array = []
-					for uh in ctx.unplanted_herbs:
-						if reserved_unplanted.has(uh.id) or str(uh.template) != want_tpl:
-							continue
-						if float(uh.age) < min_a - 1e-9:
-							young_u.append(uh)
-					young_u.sort_custom(func(a, b): return float(a.age) > float(b.age) or (is_equal_approx(float(a.age), float(b.age)) and str(a.id) < str(b.id)))
-					for uh in young_u:
-						if got >= qty:
-							break
-						reserved_unplanted[uh.id] = true
-						wave_tasks.append({
-							"op": "plant_item",
-							"herb_id": want_tpl,
-							"item_id": str(uh.id),
-							"target_age": min_a,
-							"rem_work": maxf(0.0, min_a - float(uh.age)) / fg_m,
-							"recipe_index": r_idx,
-							"within_lifespan": within_life,
-						})
-						got += 1
-					while got < qty:
-						wave_tasks.append({
-							"op": "plant_seed",
-							"herb_id": want_tpl,
-							"item_id": "",
-							"target_age": min_a,
-							"rem_work": min_a / fg_m,
-							"recipe_index": r_idx,
-							"within_lifespan": within_life,
-						})
-						got += 1
-		# Companion elements for recipe r_idx
-		for ing in ings:
-			if Alchemy.is_herb_entry(ing):
-				continue
-			var el: String = str(ing.element)
-			var need_val: float = float(ing.value)
-			var acc: float = 0.0
-			var u_c: Array = []
-			for uh in ctx.unplanted_herbs:
-				if reserved_unplanted.has(uh.id) or _is_main_herb_of(recipe, str(uh.template)):
-					continue
-				if not (uh.elements as Array).has(el):
-					continue
-				var v_u: float = Alchemy.value_at(gd, str(uh.template), float(uh.age))
-				if v_u <= 0.0:
-					continue
-				u_c.append({"id": uh.id, "el_count": int(uh.el_count), "value": v_u})
-			u_c.sort_custom(func(a, b):
-				if int(a.el_count) != int(b.el_count):
-					return int(a.el_count) < int(b.el_count)
-				if not is_equal_approx(float(a.value), float(b.value)):
-					return float(a.value) > float(b.value)
-				return str(a.id) < str(b.id))
-			for uc in u_c:
-				if acc >= need_val - 1e-9:
-					break
-				reserved_unplanted[uc.id] = true
-				acc += float(uc.value)
-			if acc < need_val - 1e-9:
-				var p_c: Array = []
-				for p in planted_info.keys():
-					var pi: Dictionary = planted_info[p]
-					if credited_plots.has(p) or is_inf(float(pi.rem_work)) or bool(pi.is_main):
-						continue
-					if not (pi.elements as Array).has(el) or float(pi.ripe_value) <= 0.0:
-						continue
-					p_c.append(pi)
-				p_c.sort_custom(func(a, b):
-					if int(a.el_count) != int(b.el_count):
-						return int(a.el_count) < int(b.el_count)
-					return float(a.rem_work) < float(b.rem_work))
-				for pi in p_c:
-					if acc >= need_val - 1e-9:
-						break
-					credited_plots[int(pi.plot)] = true
-					acc += float(pi.ripe_value)
-			if acc < need_val - 1e-9:
-				var basic_id: String = Alchemy.basic_herb(gd, el)
-				if basic_id != "":
-					var hf_c: Dictionary = _plan_herb_fit(gd, basic_id, home_place, opts)
-					var fg_c: float = float(hf_c.growth)
-					if bool(hf_c.plantable) and fg_c > 0.0:
-						for ca in Alchemy.companion_ages(gd, el, need_val - acc):
-							wave_tasks.append({
-								"op": "plant_seed",
-								"herb_id": basic_id,
-								"item_id": "",
-								"target_age": float(ca),
-								"rem_work": float(ca) / fg_c,
-								"recipe_index": r_idx,
-								"within_lifespan": within_life,
-							})
-
-		# Assign wave_tasks (longest rem_work first) to lowest-load finite plots -> staggered rotation!
-		wave_tasks.sort_custom(func(a, b):
-			if not is_equal_approx(float(a.rem_work), float(b.rem_work)):
-				return float(a.rem_work) > float(b.rem_work)
-			return str(a.herb_id) < str(b.herb_id))
-		for tk in wave_tasks:
-			var best_p: int = -1
-			var best_l: float = INF
-			for p in n_plots:
-				if float(plot_loads[p]) < best_l:
-					best_l = float(plot_loads[p])
-					best_p = p
-			if best_p < 0 or is_inf(best_l):
-				break
-			plot_loads[best_p] = float(plot_loads[best_p]) + float(tk.rem_work)
-			(plot_queues[best_p] as Array).append(str(tk.herb_id))
-			(schedule[best_p] as Array).append({
-				"herb": str(tk.herb_id),
-				"op": str(tk.op),
-				"item_id": str(tk.item_id),
-				"target_age": float(tk.target_age),
-				"rem_work": float(tk.rem_work),
-				"finish_years": float(plot_loads[best_p]) / h,
-				"recipe_index": int(tk.recipe_index),
-				"within_lifespan": bool(tk.within_lifespan),
-			})
-
-	# Convert each free plot's first within_lifespan queued task into recommended_steps (with W2 checks!).
-	for p in n_plots:
-		if not bool(plot_free_now[p]):
-			continue
-		var p_sched: Array = schedule[p]
-		if p_sched.is_empty():
-			continue
-		var first_t: Dictionary = p_sched[0]
-		if not bool(first_t.get("within_lifespan", false)):
-			continue
-		var op: String = str(first_t.op)
-		if op == "plant_item":
-			recommended_steps.append({
-				"op": "plant_item",
-				"plot": p,
-				"target_id": str(first_t.item_id),
-				"herb_id": str(first_t.herb),
-				"cost_lt": 0,
-			})
-		elif op == "plant_seed":
-			var hid: String = str(first_t.herb)
-			var hdef: Dictionary = gd.herb(hid)
-			var price: int = int(hdef.get("seed_price", 0))
-			var rarity_ok: bool = s.field.is_seed_allowed_at_realm(hid, c.realm_index)
-			if not rarity_ok:
-				w2_blocked = true
-				if w2_block_reason == "":
-					w2_block_reason = "seed_rarity_blocked"
-				blocked_seed_steps.append({"plot": p, "herb_id": hid, "cost_lt": price, "reason": "seed_rarity_blocked"})
-				var w_r: String = "%s seeds exceed this realm's rarity limit; transplant a found plant instead." % str(hdef.get("name", hid))
-				if not warnings.has(w_r):
-					warnings.append(w_r)
-				continue
-			if not home_market_open:
-				w2_blocked = true
-				if w2_block_reason == "":
-					w2_block_reason = home_market_reason if home_market_reason != "" else "market_closed"
-				blocked_seed_steps.append({"plot": p, "herb_id": hid, "cost_lt": price, "reason": w2_block_reason})
-				var w_m: String = str(mkt_access.get("message", "Home market is closed for seed purchases."))
-				if not warnings.has(w_m):
-					warnings.append(w_m)
-				continue
-			recommended_steps.append({
-				"op": "plant_seed",
-				"plot": p,
-				"target_id": hid,
-				"cost_lt": price,
-			})
-			seed_cost_lt += price
-
-	return {
-		"plot_queues": plot_queues,
-		"schedule": schedule,
-		"recommended_steps": recommended_steps,
-		"blocked_seed_steps": blocked_seed_steps,
-		"w2_blocked": w2_blocked,
-		"w2_block_reason": w2_block_reason,
-		"home_market_open": home_market_open,
-		"home_market_reason": home_market_reason,
-		"seed_cost_lt": seed_cost_lt,
-		"warnings": warnings,
-	}
-
-
-## [param rate], the rate now, moved to another stage of the realm by the root curve.
-static func _rate_at_stage(c: Character, gd: GameData, rate: float, stage: int) -> float:
-	var groups: Array = gd.realm(c.realm_index).stage_curve_groups
-	var row: Dictionary = gd.attributes().element_count_curve.get(str(c.linh_can.n_eff(gd)), {})
-	return rate * float(row.get(groups[clampi(stage, 0, groups.size() - 1)], 1.0)) / maxf(CultivationRules.curve_factor(c, gd), 0.01)
-
-
-## Seasons until the bottleneck bar is full, stage by stage from the rate now.
-static func _seasons_to_full_bar(c: Character, gd: GameData, rate: float) -> float:
-	var held: float = c.tu_vi
-	var seasons: float = 0.0
-	for level in range(c.level, Ladder.band(gd, c.realm_index)[1]):
-		seasons += maxf(Ladder.level_cost(gd, level) - held, 0.0) / _rate_at_stage(c, gd, rate, Ladder.stage_of_level(gd, level))
-		held = 0.0
-	return seasons + maxf(Ladder.bar_cost(gd, c.realm_index) - held, 0.0) / _rate_at_stage(c, gd, rate, Ladder.GREAT_PERFECTION)
+	return _PlantPlan.empty_plant_plan()
 
 
 ## Whether [param herb_id] is a main herb of [param recipe] (Alchemy rule 11).
 static func _is_main_herb_of(recipe: Dictionary, herb_id: String) -> bool:
-	for ing in recipe.get("ingredients", []):
-		if Alchemy.is_herb_entry(ing) and str(ing.herb) == herb_id:
-			return true
-	return false
+	return _PlantPlan.is_main_herb_of(recipe, herb_id)
 
 
-## The plant plan (Formulas D, GL-B04a): the herb the next free plot should grow. Recipes are filled in
-## order, counting herbs held and growing with per-instance greedy reservation (main herbs reserved exclusively
-## for main-herb entries; single-element companion herbs before multi-element herbs; each physical herb used
-## at most once across all distinct element requirements), so plots rotate into the staggered layout.
+## The plant plan (Formulas D, GL-B04a): the herb the next free plot should grow.
 ## Returns a herb id, or "" when [param recipes] brews are covered.
 static func next_plant(s: GameSession, recipe: Dictionary, recipes: int) -> String:
-	if s == null or s.player == null or recipe.is_empty() or recipes <= 0:
-		return ""
-	var c: Character = s.player
-	var gd: GameData = s.gd
-	# Snapshot all player herbs (held + planted) with effective age and element list.
-	var herbs: Array = []
-	for it in s.db.items_of(c.id):
-		if str(it.get("kind", "")) != "herb":
-			continue
-		var tpl: String = str(it.get("template", ""))
-		var t: Dictionary = gd.herb(tpl)
-		var eff_age: float = float(it.get("age", 0.0))
-		var is_planted: bool = int(it.get("plot", -1)) >= 0
-		if is_planted:
-			eff_age = maxf(eff_age, float(t.get("mature_years", 1.0)))
-		var els: Array = ItemFactory.herb_elements(t)
-		herbs.append({
-			"id": str(it.get("id", "")),
-			"template": tpl,
-			"planted": is_planted,
-			"eff_age": eff_age,
-			"elements": els,
-			"el_count": els.size(),
-			"value": Alchemy.value_at(gd, tpl, eff_age),
-		})
-	var used_ids: Dictionary = {}
-	var ings: Array = Array(recipe.get("ingredients", []))
-	# Process recipes 0..recipes-1 in order; within each recipe reserve main herbs before companions.
-	for k in recipes:
-		for ing in ings:
-			if not Alchemy.is_herb_entry(ing):
-				continue
-			var want_tpl: String = str(ing.herb)
-			var qty: int = int(ing.qty)
-			var cands: Array = []
-			for h in herbs:
-				if used_ids.has(h.id) or str(h.template) != want_tpl:
-					continue
-				cands.append(h)
-			cands.sort_custom(func(a, b):
-				if bool(a.planted) != bool(b.planted):
-					return not bool(a.planted)
-				if not is_equal_approx(float(a.eff_age), float(b.eff_age)):
-					return float(a.eff_age) > float(b.eff_age)
-				return str(a.id) < str(b.id))
-			if cands.size() < qty:
-				return want_tpl
-			for i in qty:
-				used_ids[cands[i].id] = true
-		for ing in ings:
-			if Alchemy.is_herb_entry(ing):
-				continue
-			var el: String = str(ing.element)
-			var need: float = float(ing.value)
-			var cands: Array = []
-			for h in herbs:
-				if used_ids.has(h.id):
-					continue
-				if _is_main_herb_of(recipe, str(h.template)):
-					continue
-				if not (h.elements as Array).has(el):
-					continue
-				if float(h.value) <= 0.0:
-					continue
-				cands.append(h)
-			# Greedy per-instance assignment: single-element (most-constrained) first, then highest value, then id.
-			cands.sort_custom(func(a, b):
-				if int(a.el_count) != int(b.el_count):
-					return int(a.el_count) < int(b.el_count)
-				if not is_equal_approx(float(a.value), float(b.value)):
-					return float(a.value) > float(b.value)
-				return str(a.id) < str(b.id))
-			var acc: float = 0.0
-			for h in cands:
-				used_ids[h.id] = true
-				acc += float(h.value)
-				if acc >= need - 1e-9:
-					break
-			if acc < need - 1e-9:
-				return Alchemy.basic_herb(gd, el)
-	return ""
-
-
-## The value of [param element] in the player's herbs that are not a main herb of [param recipe]: held herbs at their
-## value now, planted herbs at their value when ripe (at least mature_years), by Item Database Formula B.
-static func _element_value_owned(s: GameSession, recipe: Dictionary, element: String, exclude_ids: Dictionary = {}) -> float:
-	var total: float = 0.0
-	for it in s.db.items_of(s.player.id):
-		if it.kind != "herb" or exclude_ids.has(str(it.id)) or _is_main_herb_of(recipe, str(it.template)):
-			continue
-		var t: Dictionary = s.gd.herb(str(it.template))
-		if not ItemFactory.herb_elements(t).has(element):
-			continue
-		var age: float = float(it.age)
-		if int(it.get("plot", -1)) >= 0:
-			age = maxf(age, float(t.get("mature_years", 1.0)))
-		total += Alchemy.value_at(s.gd, str(it.template), age)
-	return total
-
-
-## C_k: the smallest herb-years per plot that fit [param k] recipes' herbs in [param plots] plots.
-static func _pack_capacity(recipe: Dictionary, k: int, plots: int, gd: GameData = null) -> float:
-	var ages: Array = []
-	for ing in recipe.ingredients:
-		if not Alchemy.is_herb_entry(ing):
-			# an element value: the basic herb's cheaper plan (cycling mature herbs or one old herb), Alchemy rule 5
-			if gd != null:
-				for i in k:
-					ages.append_array(Alchemy.companion_ages(gd, str(ing.element), float(ing.value)))
-			continue
-		for i in int(ing.qty) * k:
-			ages.append(float(ing.min_age))
-	ages.sort()
-	ages.reverse()
-	var loads: Array = []
-	loads.resize(maxi(plots, 1))
-	loads.fill(0.0)
-	for a in ages:
-		var best: int = 0
-		for i in loads.size():
-			if float(loads[i]) < float(loads[best]):
-				best = i
-		loads[best] = float(loads[best]) + float(a)
-	return float(loads.max())
-
+	return _PlantPlan.next_plant(s, recipe, recipes)
 
 ## Single shared event-choice preview helper called by both [method choice_odds] and [method GameQuery.pending_event]
 ## (guidance-layer.md Rule 5, Formula F3, AC-GL-03, AC-GL-09, AC-GL-15, AC-GL-30, AC-CB-64, W6).
@@ -3189,6 +1683,7 @@ static func event_choice_preview(s: GameSession, ev: Dictionary, index: int, pre
 				if (ev_kind == "flee" or ev_kind == "evade") and sh.total("flee_score") > 0.0:
 					txt += " + flee %d" % int(sh.total("flee_score"))
 				out["text"] = txt
+				var bd_dict: Dictionary = b_ch.to_dict()
 				out["check_breakdown"] = {
 					"type": "stat",
 					"stat": cstat,
@@ -3197,6 +1692,7 @@ static func event_choice_preview(s: GameSession, ev: Dictionary, index: int, pre
 					"evade_kind": ev_kind,
 					"talismans": used.duplicate(),
 					"chance": b_ch.total,
+					"steps": bd_dict.get("steps", []),
 					"lines": Array(b_ch.lines()),
 				}
 		"combat":
@@ -3204,7 +1700,7 @@ static func event_choice_preview(s: GameSession, ev: Dictionary, index: int, pre
 			var raw_sit: int = _parse_fight_situation(sit_str)
 			var gtags: Array = Array(chk.get("ground_tags", ev.get("ground_tags", [])))
 			var enemy_id: String = str(chk.get("enemy", ev.get("npc_id", "")))
-			var enemy_rec: Dictionary = s.db.get_record("people", enemy_id) if (s.db != null and enemy_id != "") else {}
+			var enemy_rec: Dictionary = s.db.peek_record("people", enemy_id) if (s.db != null and enemy_id != "") else {}
 			if enemy_id == "" or enemy_rec.is_empty() or not bool(enemy_rec.get("alive", true)):
 				out["ok"] = false
 				out["mode"] = "unavailable"
@@ -3586,7 +2082,7 @@ static func actions(s: GameSession) -> Array:
 		return out
 	if s.has_pending_mercy():
 		var m_tid: String = str(s.pending_mercy.get("target_id", ""))
-		var m_name: String = str(s.db.get_record("people", m_tid).get("name", m_tid)) if s.db != null and m_tid != "" else "your foe"
+		var m_name: String = str(s.db.peek_record("people", m_tid).get("name", m_tid)) if s.db != null and m_tid != "" else "your foe"
 		return [
 			{"label": "Spare %s (show mercy)" % m_name, "command": "mercy spare", "group": "mercy"},
 			{"label": "Kill %s (end their life)" % m_name, "command": "mercy kill", "group": "mercy"},
@@ -3657,7 +2153,8 @@ static func _place_known_and_open(s: GameSession, p: Dictionary) -> bool:
 ## Admissible lower bound on seasons per Euclidean tile across all ground modes of [param tg]
 ## (used for exact branch-and-bound nearest-place selection on continent TravelGrid).
 static func _min_ground_tile_seasons(gd: GameData, tg: TravelGrid) -> float:
-	var best: float = tg._unit if tg._unit > 0.0 else 0.01
+	var unit_s: float = tg.min_tile_unit()
+	var best: float = unit_s if unit_s > 0.0 else 0.01
 	var sp: Dictionary = Dictionary(gd.file("travel_rules").get("speed", {}))
 	for k in sp.keys():
 		var v: Variant = sp[k]
@@ -3976,19 +2473,42 @@ static func ingredient_status(s: GameSession, c: Character, sh: StatSheet, ing: 
 			"seed_price": seed_price,
 			"at_home_required": not can_tend_field_now,
 		}
+	if not growing.is_empty() and s.field.free_plot(c, sh) == -1:
+		var total_plots: int = s.field.plot_count(c, sh)
+		var used_plots: int = 0
+		for p in planted.keys():
+			if int(p) >= 0 and int(p) < total_plots:
+				used_plots += 1
+		var years: float = INF
+		for h in growing:
+			years = minf(years, s.field.years_until(c, sh, h, need_age))
+		if is_inf(years):
+			years = 0.0
+		return {
+			"text": "%s growing (%d/%d, %d/%d plots full; %.1f y left)" % [label, have + growing.size(), qty, used_plots, total_plots, years],
+			"command": "",
+			"action": "",
+			"ready": false,
+			"have": have,
+			"herb": herb_id,
+			"seed_price": seed_price,
+			"at_home_required": false,
+		}
 	var is_bt_recipe: bool = not recipe.is_empty() and str(Dictionary(recipe.get("effect", {})).get("type", "")) == "breakthrough"
 	var home_fit: Dictionary = HerbFit.fit(gd, herb, s.db.get_record("places", c.home_id))
 	var at: Dictionary = s.db.get_record("places", c.location_id)
 	# Market (#20, AC-GL-17): never scan Tier-1 market shelves for breakthrough main herbs.
 	var sold_here: bool = (not is_bt_recipe) and bool(at.get("market", false)) and s.market.stock(str(at.id)).any(func(i): return i.kind == "herb" and i.template == herb_id)
-	if not sold_here and (not bool(home_fit.plantable) or int(herb.get("rarity", 99)) > int(gd.session().field.seed_rarity_by_realm[c.realm_index])):
+	var sr_arr: Array = Array(gd.session().field.get("seed_rarity_by_realm", []))
+	var max_seed_rarity: int = int(sr_arr[clampi(c.realm_index, 0, sr_arr.size() - 1)]) if not sr_arr.is_empty() else 0
+	if not sold_here and (not bool(home_fit.plantable) or int(herb.get("rarity", 99)) > max_seed_rarity):
 		var ground: Dictionary = herb_ground_for(s, herb_id)
 		if not ground.is_empty():
 			var here: bool = c.location_id == str(ground.id)
 			return {"text": "%s: %s; gather it at %s (a wild herb ground)" % [label, "it cannot grow at home" if not bool(home_fit.plantable) else "no seeds sold", ground.name],
 				"command": "explore" if here else "go %s" % ground.id, "action": "Gather %s at %s" % [herb.get("name", herb_id), ground.name],
 				"ready": false, "have": have, "herb": herb_id, "gather_at": str(ground.id), "price": market_price_estimate(s, herb_id)}
-	if int(herb.get("rarity", 99)) <= int(gd.session().field.seed_rarity_by_realm[c.realm_index]) and bool(home_fit.plantable):
+	if int(herb.get("rarity", 99)) <= max_seed_rarity and bool(home_fit.plantable):
 		return {
 			"text": "%s: plant a seed (%d LT)" % [label, seed_price],
 			"command": ("plant %s" % herb_id) if can_tend_field_now else "",
@@ -4217,10 +2737,13 @@ static func _craft_goals(s: GameSession, c: Character, gd: GameData, sh: StatShe
 static func _gear_goals(s: GameSession, c: Character, gd: GameData, sh: StatSheet) -> Array:
 	var out: Array = []
 	var natal_cand: Dictionary = {}
+	var cf_idx: int = gd.realm_index("ket_dan")
+	if cf_idx < 0:
+		cf_idx = 2
 	for it in s.db.items_of(c.id):
 		if str(it.get("kind", "")) != "artifact":
 			continue
-		if c.realm_index >= 2 and c.natal_item_id == "" and natal_cand.is_empty():
+		if c.realm_index >= cf_idx and c.natal_item_id == "" and natal_cand.is_empty():
 			# Refining (#16, Rule 9, AC-GL-20b): exclude pure 0/0 jewellery (nhan/ngoc_boi with attack <= 0 and defense <= 0).
 			var atk: float = float(it.get("attack", 0.0))
 			var def_v: float = float(it.get("defense", 0.0))
@@ -4274,7 +2797,8 @@ static func _formation_preset_goals(s: GameSession, c: Character, gd: GameData, 
 	if c.known_diagrams.is_empty() and foreseen_p.is_empty() and ambush_p.is_empty():
 		return out
 	var sl: Array = gd.file("combat_library").get("constants", {}).get("slots_by_realm", [3, 4, 5, 6, 7])
-	var slots: int = int(sl[clampi(c.realm_index, 0, sl.size() - 1)]) + (int(sh.total("bonus_slots")) if sh != null else 0)
+	var base_slots: int = int(sl[clampi(c.realm_index, 0, sl.size() - 1)]) if not sl.is_empty() else 3
+	var slots: int = base_slots + (int(sh.total("bonus_slots")) if sh != null else 0)
 	var eff: float = sh.total("reserve_eff_pct") if sh != null else 0.0
 	var k: CombatConstants = CombatConstants.from_game_data(gd)
 	var prof: FighterProfile = FighterCompiler.compile(c, gd, s.db, sh)
@@ -4407,7 +2931,12 @@ static func _investment_goals(s: GameSession, c: Character, gd: GameData, sh: St
 	var home_p: Dictionary = s.db.get_record("places", c.home_id)
 	var home_qi: Dictionary = Dictionary(home_p.get("qi", {}))
 	var rec: Dictionary = CaveAbode.home_rec(home_qi, c.id)
-	if at_home and not rec.is_empty() and int(rec.get("pending", 0)) == 0 and CaveAbode.used(home_qi, c) >= CaveAbode.slots(gd, CaveAbode.grade_of(rec)) and CaveAbode.grade_of(rec) < 5:
+	var max_abode_grade: int = 5
+	if gd.registry != null and gd.registry.has_file("cave_abode"):
+		var sbg: Array = Array(gd.file("cave_abode").get("slots_by_grade", []))
+		if not sbg.is_empty():
+			max_abode_grade = sbg.size()
+	if at_home and not rec.is_empty() and int(rec.get("pending", 0)) == 0 and CaveAbode.used(home_qi, c) >= CaveAbode.slots(gd, CaveAbode.grade_of(rec)) and CaveAbode.grade_of(rec) < max_abode_grade:
 		var g: int = CaveAbode.grade_of(rec) + 1
 		if CaveAbode.is_abode(rec) and g <= CaveAbode.top_grade(gd, c.realm_index):
 			var cost: int = CaveAbode.grade_cost(gd, g, c.realm_index)
@@ -4477,7 +3006,8 @@ static func _investment_goals(s: GameSession, c: Character, gd: GameData, sh: St
 			if str(it.get("kind", "")) == "talisman":
 				tal_count += maxi(1, int(it.get("qty", 1)))
 		if tal_count == 0 and not c.known_talisman_patterns.is_empty():
-			var base_ink: int = int(s.talismans.config().get("base_ink_by_tier", [10, 30, 100, 300, 1000])[clampi(tier, 0, 4)])
+			var ink_arr: Array = Array(s.talismans.config().get("base_ink_by_tier", [10, 30, 100, 300, 1000]))
+			var base_ink: int = int(ink_arr[clampi(tier, 0, ink_arr.size() - 1)]) if not ink_arr.is_empty() else 0
 			if c.linh_thach >= base_ink * mult:
 				out.append(_g("talisman_low", "tip", "You carry no talismans; draw a talisman from your known patterns.",
 					"talisman", "Draw talismans…", "opportunity", true, {
@@ -4502,10 +3032,7 @@ static func best_pill(s: GameSession, tag: String) -> Dictionary:
 
 ## The recipe whose effect carries [param tag], or {}.
 static func recipe_for_tag(gd: GameData, tag: String) -> Dictionary:
-	for r in gd.recipes():
-		if str(r.effect.get("tag", "")) == tag:
-			return r
-	return {}
+	return _PlantPlan.recipe_for_tag(gd, tag)
 
 
 static func _eta(gd: GameData, c: Character, prog: Dictionary) -> String:
@@ -4656,9 +3183,18 @@ static func _default_alert_window(kind: String) -> String:
 
 # --- Focus Previews & 5-Tier Risk Bands (Rule 7, Formula F4, AC-GL-22, AC-GL-23) -------
 
-## Formula F4 5-tier Focus Risk Band classification (`none / low / medium / high / can_kill`),
-## combining `band_danger`, `band_encounter`, `O(1)` qualitative `#44` `band_fight_odds(E_qual)`,
-## and `band_lethal`. Pass `e_qual < 0.0` when the focus has no known combat opponent. Pure read-only.
+static func _focus_deps() -> Dictionary:
+	return {
+		"breakthrough_odds": Callable(Advisor, "breakthrough_odds"),
+		"can_work_here": Callable(Advisor, "can_work_here"),
+		"place_known_and_open": Callable(Advisor, "_place_known_and_open"),
+		"peek_rating": Callable(Advisor, "_peek_rating"),
+		"qualitative_combat_band": Callable(Advisor, "_qualitative_combat_band"),
+		"parse_fight_situation": Callable(Advisor, "_parse_fight_situation"),
+	}
+
+
+## Formula F4 5-tier Focus Risk Band classification (`none / low / medium / high / can_kill`).
 static func classify_focus_risk(
 	danger: int,
 	encounter_chance: float,
@@ -4666,545 +3202,41 @@ static func classify_focus_risk(
 	lethal_chance: float = 0.0,
 	cfg: Dictionary = {}
 ) -> Dictionary:
-	var rb_cfg: Dictionary = Dictionary(cfg.get("risk_bands", {}))
-	var cp_cfg: Dictionary = Dictionary(cfg.get("combat_preview", {}))
-	var enc_low: float = float(rb_cfg.get("enc_low", 0.10))
-	var enc_med: float = float(rb_cfg.get("enc_med", 0.30))
-	var enc_high: float = float(rb_cfg.get("enc_high", 0.55))
-	var kill_min: float = float(rb_cfg.get("can_kill_min_chance", 0.01))
-	var cbands: Array = Array(cp_cfg.get("combat_bands", [0.15, 0.38, 0.62, 0.85]))
-	var b0: float = float(cbands[0]) if cbands.size() > 0 else 0.15
-	var b1: float = float(cbands[1]) if cbands.size() > 1 else 0.38
-	var b2: float = float(cbands[2]) if cbands.size() > 2 else 0.62
-
-	var b_danger: int = 0 if danger <= 0 else (1 if danger == 1 else (2 if danger == 2 else 3))
-	var b_enc: int = 0 if encounter_chance < enc_low else (1 if encounter_chance < enc_med else (2 if encounter_chance < enc_high else 3))
-	var b_fight: int = 0
-	var fight_band_key: String = "none"
-	if e_qual >= 0.0:
-		if e_qual < b0:
-			b_fight = 3
-			fight_band_key = "deadly"
-		elif e_qual < b1:
-			b_fight = 2
-			fight_band_key = "risky"
-		elif e_qual < b2:
-			b_fight = 1
-			fight_band_key = "even"
-		else:
-			b_fight = 0
-			fight_band_key = "overwhelming" if e_qual >= (float(cbands[3]) if cbands.size() > 3 else 0.85) else "favored"
-	var b_lethal: int = 4 if lethal_chance >= kill_min - 1e-12 else 0
-	var rank: int = maxi(maxi(b_danger, b_enc), maxi(b_fight, b_lethal))
-	var reason_key: String = "risk.reason.none"
-	if b_lethal == 4:
-		reason_key = "risk.reason.lethal"
-	elif rank > 0:
-		if b_fight == rank:
-			reason_key = "risk.reason.fight_odds"
-		elif b_danger == rank:
-			reason_key = "risk.reason.danger"
-		else:
-			reason_key = "risk.reason.encounter"
-	return {
-		"risk_band": RISK_BANDS[clampi(rank, 0, RISK_BANDS.size() - 1)],
-		"risk_band_rank": rank,
-		"danger": danger,
-		"encounter_chance": encounter_chance,
-		"fight_odds_band": fight_band_key,
-		"fight_odds_e_qual": e_qual,
-		"lethal_chance": lethal_chance,
-		"band_danger": b_danger,
-		"band_encounter": b_enc,
-		"band_fight_odds": b_fight,
-		"band_lethal": b_lethal,
-		"band_reason_key": reason_key,
-	}
+	return _Focus.classify_focus_risk(danger, encounter_chance, e_qual, lethal_chance, cfg)
 
 
-## Deterministic, `_read_cache`-memoized, O(1) preview for one legal Season Focus
-## Builds a shared read-only snapshot of session state for batch [method focus_preview] evaluation
-## so `GameQuery.focus_previews()` builds [StatSheet] only once (< 1 ms uncached, 0 RNG draws).
+## Builds a shared read-only snapshot of session state for batch [method focus_preview] evaluation.
 static func _build_focus_shared_ctx(s: GameSession) -> Dictionary:
-	var c: Character = s.player
-	var gd: GameData = s.gd
-	var db: WorldDB = s.db
-	var sh: StatSheet = s.sheet()
-	var cfg: Dictionary = gd.file("session_advisor")
-	var spy: int = maxi(1, int(gd.cultivation_rules().seasons_per_year))
-	var season_len: float = 1.0 / float(spy)
-	var fshare: float = InteractionRules.focus_yield_share(s.season_time_used)
-	var l_cap: float = maxf(0.0, CultivationRules.lifespan(c, gd, sh).total)
-	var here: Dictionary = db.get_record("places", c.location_id)
-	var here_danger: int = maxi(0, int(here.get("danger", 0)))
-	var blk: Dictionary = s.pending_blocker()
-	var blocked: bool = str(blk.get("kind", "none")) != "none"
-	var at_bn: bool = CultivationRules.at_bottleneck(c, gd)
-	var req_tv: float = CultivationRules.level_requirement(c, gd)
-	var base_pulse: float = _focus_pulse_chance(s, here, sh, 0.0)
-	var has_refine_mat: bool = false
-	for it in db.items_of(c.id):
-		if str(it.get("kind", "")) == "material":
-			has_refine_mat = true
-			break
-	return {
-		"c": c, "gd": gd, "db": db, "sh": sh, "cfg": cfg, "spy": spy,
-		"season_len": season_len, "fshare": fshare, "l_cap": l_cap,
-		"here": here, "here_danger": here_danger, "blk": blk, "blocked": blocked,
-		"at_bn": at_bn, "req_tv": req_tv, "base_pulse": base_pulse,
-		"has_refine_mat": has_refine_mat,
-	}
+	return _Focus.build_focus_shared_ctx(s, _focus_deps())
 
 
-## Deterministic, `_read_cache`-memoized, O(1) Focus Preview for any of the 10 legal Season Focuses
-## (`Cultivate`, `Explore`, `Mission`, `Travel`, `ClosedDoor`, `Brew`, `Refine`, `Talisman`,
-## `Breakthrough`, `RetreatUntilRipe`) scaled by `focus_yield_share` with 5-tier Risk Bands
-## (guidance-layer.md Rule 7, Formula F4, AC-GL-22, AC-GL-23).
+## Deterministic, `_read_cache`-memoized, O(1) Focus Preview for any of the 10 legal Season Focuses.
 ## Strictly read-only: 0 WorldDB writes, 0 session.rng draws, 0 trial fights, 0 secret-tile leaks.
 static func focus_preview(s: GameSession, focus: String, params: Dictionary = {}) -> Dictionary:
-	return _focus_preview_impl(s, focus, params, {})
+	return _Focus.focus_preview(s, focus, params, _focus_deps())
 
 
 static func _focus_preview_impl(s: GameSession, focus: String, params: Dictionary, shared: Dictionary) -> Dictionary:
-	var canonical: String = _canonical_focus_name(focus)
-	if s == null or s.player == null or s.gd == null or s.db == null:
-		return _empty_focus_preview(canonical, params, "focus.reason.no_game")
-	var p_hash: String = _focus_params_hash(params)
-	var cache_key: String = "%d|focus:%s|%s" % [s.state_revision, canonical, p_hash]
-	if s._read_cache.has(cache_key):
-		return (s._read_cache[cache_key] as Dictionary).duplicate(true)
-
-	var ctx: Dictionary = shared if not shared.is_empty() else _build_focus_shared_ctx(s)
-	var c: Character = ctx.c
-	var gd: GameData = ctx.gd
-	var db: WorldDB = ctx.db
-	var sh: StatSheet = ctx.sh
-	var cfg: Dictionary = ctx.cfg
-	var spy: int = int(ctx.spy)
-	var season_len: float = float(ctx.season_len)
-	var fshare: float = float(ctx.fshare)
-	var l_cap: float = float(ctx.l_cap)
-	var here: Dictionary = ctx.here
-	var here_danger: int = int(ctx.here_danger)
-	var blk: Dictionary = ctx.blk
-	var blocked: bool = bool(ctx.blocked)
-	var at_bn: bool = bool(ctx.at_bn)
-	var req_tv: float = float(ctx.req_tv)
-
-	# Optional O(1) qualitative #44 E_qual against known threat/mission/province opponent (0 trial fights).
-	var e_qual_eff: float = _focus_known_enemy_e_qual(s, params)
-	var base_pulse: float = float(ctx.base_pulse)
-	var can_ok: bool = not blocked
-	var reason_key: String = ("focus.reason.blocked_" + str(blk.get("kind", "event"))) if blocked else ""
-	var reason_params: Dictionary = {}
-	var exp_gain: Dictionary = {}
-	var seasons_n: int = 1
-	var life_years: float = season_len
-	var danger_eff: int = here_danger
-	var enc_eff: float = base_pulse
-	var p_death: float = 0.0
-	var bn_after: bool = at_bn
-	var cost := {"linh_thach": 0, "fuel": 0, "materials": []}
-
-	match canonical:
-		"Cultivate":
-			var rate_raw: float = CultivationRules.rate_per_season(c, gd, db, sh, float(here.get("density", 1.0)), false, here.get("qi", {})).total
-			var gain_v: float = 0.0 if at_bn else (rate_raw * fshare)
-			exp_gain = {"kind": "range", "stat": "tu_vi", "min": gain_v, "max": gain_v, "scaled_by_share": true}
-			bn_after = at_bn or (c.tu_vi + gain_v >= req_tv - 1e-9 and Ladder.stage_of_level(gd, c.level) == Ladder.GREAT_PERFECTION)
-			if c.location_id == c.home_id:
-				danger_eff = 0
-		"Explore":
-			if here.has("cycle"):
-				var st_c: Dictionary = MapChange.realm_state(here, s.season_index(), str(db.get_record("world", "w_meta").get("seed", "")))
-				if not bool(st_c.get("open", false)):
-					can_ok = false
-					reason_key = "focus.reason.realm_sealed"
-					reason_params = {"next_open_in": int(st_c.get("next_open_in", 0))}
-			var ec: Dictionary = gd.session().explore
-			var bud: Dictionary = EventContext.budget(c, gd, sh)
-			var loot_r: Array = Array(ec.get("loot_linh_thach_frac", [0.0, 0.1]))
-			var l_min: int = int(roundf(float(loot_r[0]) * float(bud.linh_thach_max) * fshare))
-			var l_max: int = int(roundf(float(loot_r[1]) * float(bud.linh_thach_max) * fshare))
-			enc_eff = _focus_pulse_chance(s, here, sh, float(gd.event_templates().random_event_chance.get("explore_bonus", 0.0)))
-			exp_gain = {"kind": "outcomes", "linh_thach_min": l_min, "linh_thach_max": l_max, "possible_outcomes": ["loot", "herb", "encounter"]}
-		"Mission":
-			if not can_work_here(s):
-				can_ok = false
-				reason_key = "focus.reason.no_work_here"
-			var mc: Dictionary = gd.session().mission
-			var sect: Dictionary = db.get_record("sects", c.sect_id)
-			var is_sect_hq: bool = not sect.is_empty() and str(sect.get("hq_place_id", "")) == c.location_id
-			var base_inc: float = float(mc.sect_base_income) if is_sect_hq else float(mc.bounty_base_income)
-			var mult_m: float = maxf(0.0, 1.0 + sh.total("mission_income_pct") / 100.0)
-			var pay_est: int = int(roundf(base_inc * mult_m * fshare))
-			exp_gain = {"kind": "outcomes", "linh_thach_min": pay_est, "linh_thach_max": pay_est, "sect_mission": is_sect_hq, "possible_outcomes": ["spirit_stones", "contribution" if is_sect_hq else "renown"]}
-		"Travel":
-			var dest_id: String = str(params.get("dest_id", params.get("place_id", "")))
-			var how: String = str(params.get("how", "ground"))
-			var dest_p: Dictionary = db.get_record("places", dest_id) if dest_id != "" else {}
-			if dest_id == "" or dest_id == c.location_id:
-				can_ok = false
-				reason_key = "focus.reason.no_destination"
-			elif not _place_known_and_open(s, dest_p):
-				can_ok = false
-				reason_key = "focus.reason.destination_unavailable"
-			else:
-				var route_s: float = _known_route_seasons(s, here, dest_p, sh, how)
-				if route_s < 0.0 or is_inf(route_s):
-					can_ok = false
-					reason_key = "focus.reason.unreachable"
-				else:
-					# hud.md:601-603: first season covers focus_yield_share of a season's distance; never refused.
-					var eff_s: int = maxi(1, ceili(route_s - 1e-9)) if fshare >= 1.0 - 1e-9 else (1 + maxi(0, ceili(maxf(0.0, route_s - fshare) - 1e-9)))
-					seasons_n = eff_s
-					life_years = float(eff_s) * season_len
-					danger_eff = maxi(here_danger, maxi(0, int(dest_p.get("danger", 0))))
-					var hz_arr: Array = Array(gd.file(Travel.RULES_FILE).get("hazard_by_danger", [0.05, 0.12, 0.25, 0.45]))
-					var hz_idx: int = clampi(danger_eff - 1, 0, maxi(0, hz_arr.size() - 1))
-					var mode_f: float = float(gd.file(Travel.RULES_FILE).get("mode_factor", {}).get(how, 1.0))
-					enc_eff = 0.0 if danger_eff <= 0 else clampf(1.0 - exp(-float(hz_arr[hz_idx]) * mode_f), 0.0, 1.0)
-					if c.age + life_years >= l_cap - 1e-9 or l_cap <= 0.0:
-						p_death = 1.0
-					exp_gain = {
-						"kind": "outcomes",
-						"dest_id": dest_id,
-						"dest_name": str(dest_p.get("name", dest_id)),
-						"base_seasons": route_s,
-						"first_season_distance_share": fshare,
-						"possible_outcomes": ["arrive", "road_encounter"],
-					}
-		"ClosedDoor":
-			var years_req: int = clampi(int(params.get("years", gd.file("session_advisor").menu.get("closed_door_years", 5))), 1, int(gd.session().closed_door.max_years))
-			seasons_n = years_req * spy
-			life_years = float(years_req)
-			var cd_rate: float = CultivationRules.rate_per_season(c, gd, db, sh, float(here.get("density", 1.0)), true, here.get("qi", {})).total
-			var total_gain: float = 0.0 if at_bn else (cd_rate * (fshare + float(maxi(0, seasons_n - 1))))
-			exp_gain = {"kind": "range", "stat": "tu_vi", "min": total_gain, "max": total_gain, "years": years_req}
-			bn_after = at_bn or (c.tu_vi + total_gain >= req_tv - 1e-9 and Ladder.stage_of_level(gd, c.level) == Ladder.GREAT_PERFECTION)
-			danger_eff = 0 if c.location_id == c.home_id else here_danger
-			enc_eff = 0.0 if c.location_id == c.home_id else base_pulse
-			if c.age + life_years >= l_cap - 1e-9 or l_cap <= 0.0:
-				p_death = 1.0
-		"Brew":
-			var rid: String = str(params.get("recipe_id", ""))
-			var recipe: Dictionary = gd.recipe(rid) if rid != "" else {}
-			if recipe.is_empty() and c.realm_index < gd.realms().size() - 1:
-				recipe = recipe_for_tag(gd, str(gd.realm(c.realm_index + 1).entry_requirement.item_tag))
-			if recipe.is_empty():
-				can_ok = false
-				reason_key = "focus.reason.no_recipe"
-			else:
-				var fuel_b: int = s.alchemy.fuel(recipe)
-				cost["fuel"] = fuel_b
-				var has_ing: bool = bool(s.alchemy.find_ingredients(c, recipe).ok)
-				var lv_ok: bool = c.skill_level(Alchemy.SKILL) + 1 >= int(recipe.min_level)
-				if not lv_ok:
-					can_ok = false
-					reason_key = "focus.reason.skill_too_low"
-				elif not has_ing:
-					can_ok = false
-					reason_key = "focus.reason.missing_ingredients"
-				elif c.linh_thach < fuel_b:
-					can_ok = false
-					reason_key = "focus.reason.insufficient_fuel"
-				var succ_b: float = s.alchemy.success_chance(c, sh, recipe).total
-				exp_gain = {"kind": "range", "recipe_id": str(recipe.id), "recipe_name": str(recipe.name), "success_pct": succ_b}
-			danger_eff = 0
-			enc_eff = 0.0
-		"Refine":
-			var base_id: String = str(params.get("base_id", ""))
-			var r_tier: int = int(params.get("tier", c.realm_index))
-			var chk_r: Dictionary = {"ok": false, "fuel": 0}
-			if base_id != "":
-				chk_r = s.refinery.check(c, base_id, r_tier)
-			elif bool(ctx.get("has_refine_mat", true)):
-				for bd in gd.artifacts_file().bases:
-					var cand_r: Dictionary = s.refinery.check(c, str(bd.id), r_tier)
-					if bool(cand_r.ok):
-						base_id = str(bd.id)
-						chk_r = cand_r
-						break
-			cost["fuel"] = int(chk_r.get("fuel", 0))
-			if not bool(chk_r.get("ok", false)):
-				can_ok = false
-				reason_key = "focus.reason.cannot_refine"
-			exp_gain = {"kind": "range", "base_id": base_id, "tier": r_tier, "success_pct": s.refinery.success_chance(c, sh, r_tier).total}
-			danger_eff = 0
-			enc_eff = 0.0
-		"Talisman":
-			if s.talismans == null or c.known_talisman_patterns.is_empty():
-				can_ok = false
-				reason_key = "focus.reason.no_talisman_pattern"
-			else:
-				var t_tier: int = clampi(int(params.get("tier", c.realm_index)), 0, 4)
-				var ink_arr: Array = Array(s.talismans.config().get("base_ink_by_tier", [10, 30, 100, 300, 1000]))
-				var ink_need: int = int(ink_arr[clampi(t_tier, 0, ink_arr.size() - 1)])
-				cost["fuel"] = ink_need
-				if c.linh_thach < ink_need:
-					can_ok = false
-					reason_key = "focus.reason.insufficient_ink"
-				exp_gain = {"kind": "range", "tier": t_tier, "patterns": c.known_talisman_patterns.size()}
-			danger_eff = 0
-			enc_eff = 0.0
-		"Breakthrough":
-			var bt_odds: Dictionary = breakthrough_odds(s, params)
-			var p_bt: float = float(bt_odds.get("chance", 0.0))
-			var cond_met: bool = bool(Dictionary(bt_odds.get("condition", {})).get("met", false))
-			var has_pill_bt: bool = not Dictionary(bt_odds.get("pill", {})).is_empty() and cond_met
-			if not at_bn:
-				can_ok = false
-				reason_key = "focus.reason.not_at_bottleneck"
-			elif not has_pill_bt and not CultivationRules.bare_attempt_left(c, gd):
-				can_ok = false
-				reason_key = "focus.reason.no_bare_attempts"
-			# Formula F4 Breakthrough lethality: failure adds tam_ma FIRST; lethal iff tam_ma_after_fail >= 90.0.
-			var btr: Dictionary = gd.breakthrough_rules()
-			var safe_f: bool = sh.has_flag("safe_failure")
-			var safe_m: float = maxf(0.0, float(ProgressionEdges.config(gd).get("player", {}).get("safe_failure_tam_ma_mult", 0.5))) if safe_f else 1.0
-			var res_m: float = CharacterRules.resist_factor(gd, sh.total("tam_ma_resist_pct"))
-			var tm_max: float = float(gd.attributes().derived.get("tam_ma_max", 100.0))
-			var tm_after_fail: float = minf(tm_max, c.tam_ma + float(btr.failure_tam_ma_gain) * safe_m * res_m)
-			var death_th: float = float(btr.backlash_death_tam_ma_threshold)
-			if tm_after_fail >= death_th - 1e-9:
-				var bl_base: float = clampf(tm_after_fail - sh.effective("dao_tam", c) / float(btr.tam_ma_backlash_divisor), 0.0, 100.0)
-				var p_backlash: float = clampf(bl_base * maxf(0.0, 1.0 + sh.total("qi_deviation_pct") / 100.0), 0.0, 100.0) / 100.0
-				p_death = (1.0 - p_bt) * p_backlash
-			else:
-				p_death = 0.0
-			if TribulationRules.should_trigger(gd, c.realm_index, s.tribulation_enabled) and p_bt > 0.0:
-				p_death = maxf(p_death, p_bt * 0.10)
-			danger_eff = 0
-			enc_eff = 0.0
-			exp_gain = {
-				"kind": "range",
-				"chance": p_bt,
-				"tam_ma_after_fail": tm_after_fail,
-				"age_cost_years": float(bt_odds.get("age_cost_years", 0.0)),
-			}
-		"RetreatUntilRipe":
-			var r_prev: Dictionary = s.preview_retreat_until_ripe(str(params.get("recipe_id", "")))
-			can_ok = can_ok and bool(r_prev.get("ok", false))
-			if not can_ok and reason_key == "":
-				reason_key = "focus.reason." + str(r_prev.get("code", r_prev.get("reason", "unavailable")))
-			seasons_n = maxi(1, int(r_prev.get("seasons", 1)))
-			life_years = float(r_prev.get("lifespan_years", float(seasons_n) * season_len))
-			danger_eff = 0
-			enc_eff = 0.0
-			if bool(r_prev.get("can_kill", false)) or c.age + life_years >= l_cap - 1e-9:
-				p_death = 1.0
-			exp_gain = {
-				"kind": "outcomes",
-				"recipe_id": str(r_prev.get("recipe_id", "")),
-				"projected_seasons_total": int(r_prev.get("projected_seasons_total", seasons_n)),
-				"possible_outcomes": ["herbs_ripe"],
-			}
-		_:
-			can_ok = false
-			reason_key = "focus.reason.unsupported"
-
-	if c.age + life_years >= l_cap - 1e-9 or l_cap <= 0.0:
-		p_death = maxf(p_death, 1.0)
-
-	var risk: Dictionary = classify_focus_risk(danger_eff, enc_eff, e_qual_eff, p_death, cfg)
-	var out := {
-		"focus": canonical,
-		"params": params.duplicate(true),
-		"can_do": {"ok": can_ok, "reason_key": reason_key, "params": reason_params},
-		"expected_gain": exp_gain,
-		"seasons": seasons_n,
-		"lifespan_years": life_years,
-		"focus_yield_share": fshare,
-		"risk_band": str(risk.risk_band),
-		"risk_band_rank": int(risk.risk_band_rank),
-		"risk_detail": {
-			"danger": int(risk.danger),
-			"encounter_chance": float(risk.encounter_chance),
-			"fight_odds_band": str(risk.fight_odds_band),
-			"fight_odds_e_qual": float(risk.fight_odds_e_qual),
-			"lethal_chance": float(risk.lethal_chance),
-			"band_reason_key": str(risk.band_reason_key),
-		},
-		"bottleneck_after": bn_after,
-		"cost": cost,
-	}
-	s.cache_put(cache_key, out.duplicate(true))
-	return out
-
-
-static func _canonical_focus_name(focus: String) -> String:
-	match focus.strip_edges().to_lower():
-		"cultivate", "cul": return "Cultivate"
-		"explore": return "Explore"
-		"mission": return "Mission"
-		"travel", "go": return "Travel"
-		"closeddoor", "closed_door", "bequan": return "ClosedDoor"
-		"brew", "craft": return "Brew"
-		"refine": return "Refine"
-		"talisman": return "Talisman"
-		"breakthrough": return "Breakthrough"
-		"retreatuntilripe", "retreat_until_ripe": return "RetreatUntilRipe"
-	return focus
-
-
-static func _empty_focus_preview(focus: String, params: Dictionary, reason_key: String) -> Dictionary:
-	return {
-		"focus": focus,
-		"params": params.duplicate(true),
-		"can_do": {"ok": false, "reason_key": reason_key, "params": {}},
-		"expected_gain": {},
-		"seasons": 0,
-		"lifespan_years": 0.0,
-		"focus_yield_share": 0.0,
-		"risk_band": "none",
-		"risk_band_rank": 0,
-		"risk_detail": {
-			"danger": 0, "encounter_chance": 0.0, "fight_odds_band": "none",
-			"fight_odds_e_qual": -1.0, "lethal_chance": 0.0, "band_reason_key": "risk.reason.none",
-		},
-		"bottleneck_after": false,
-		"cost": {"linh_thach": 0, "fuel": 0, "materials": []},
-	}
+	return _Focus.focus_preview_impl(s, focus, params, shared, _focus_deps())
 
 
 static func _focus_params_hash(params: Dictionary) -> String:
-	if params.is_empty():
-		return "0"
-	var keys: Array = params.keys()
-	keys.sort()
-	var parts: PackedStringArray = []
-	for k in keys:
-		parts.append("%s=%s" % [str(k), str(params[k])])
-	return str(RngUtils.stable_hash("fp:" + "|".join(parts)))
-
-
-static func _focus_pulse_chance(s: GameSession, place: Dictionary, sh: StatSheet, bonus: float) -> float:
-	var cfg: Dictionary = s.gd.event_templates().random_event_chance
-	var chance: float = float(cfg.base) + float(cfg.per_danger) * float(place.get("danger", 1)) + bonus
-	var cd_left: int = maxi(0, ProgressionEdges.co_duyen_limit(s.gd, s.player.realm_index) - int(s.co_duyen_used.get(s.player.realm_index, 0))) if s.edge else 0
-	if s.edge and CultivationRules.at_bottleneck(s.player, s.gd) and cd_left > 0:
-		chance += float(ProgressionEdges.config(s.gd).player.co_duyen_bottleneck_event_bonus) * maxf(0.0, 1.0 + float(sh.total("co_duyen_pct")) / 100.0)
-	return clampf(chance, 0.0, 1.0)
-
-
-static func _focus_known_enemy_e_qual(s: GameSession, params: Dictionary) -> float:
-	if params.has("e_qual"):
-		return clampf(float(params["e_qual"]), 0.0, 1.0)
-	if params.has("enemy_rating"):
-		var rp: float = _peek_rating(s, s.player.to_dict())
-		var dr: float = rp - float(params["enemy_rating"])
-		return 1.0 / (1.0 + pow(10.0, clampf(-dr / 400.0, -30.0, 30.0)))
-	var eid: String = str(params.get("enemy_id", ""))
-	if eid != "" and s.db != null:
-		var erec: Dictionary = s.db.get_record("people", eid)
-		if not erec.is_empty() and bool(erec.get("alive", true)):
-			var qual: Dictionary = _qualitative_combat_band(s, erec, FightRequest.Situation.FORESEEN)
-			return float(qual.e_qual)
-	return -1.0
-
-
-static func _known_route_seasons(s: GameSession, from_p: Dictionary, to_p: Dictionary, sh: StatSheet, how: String = "ground") -> float:
-	var tg: TravelGrid = TravelGrid.of(s.gd)
-	if tg != null and tg.errors.is_empty() and from_p.has("tile") and to_p.has("tile"):
-		var a_tile := Vector2i(int(from_p.tile[0]), int(from_p.tile[1]))
-		var b_tile := Vector2i(int(to_p.tile[0]), int(to_p.tile[1]))
-		if a_tile == b_tile:
-			return 1.0
-		var f: float = Travel.speed_factor(s.gd, sh.total("travel_speed_pct"))
-		var tr: Dictionary = tg.trip(a_tile, b_tile, how, f)
-		if tr.is_empty():
-			return -1.0
-		return maxf(0.01, float(tr.seasons))
-	# Off-continent fallback: knowledge-filtered road BFS hop count.
-	var from_id: String = str(from_p.get("id", ""))
-	var to_id: String = str(to_p.get("id", ""))
-	var dist: Dictionary = {from_id: 0}
-	var q: Array = [from_id]
-	while not q.is_empty():
-		var cur: String = str(q.pop_front())
-		if cur == to_id:
-			return float(maxi(1, int(dist[cur])))
-		for l in s.db.get_record("places", cur).get("links", []):
-			var nxt: String = str(l.to)
-			if dist.has(nxt):
-				continue
-			if not _place_known_and_open(s, s.db.get_record("places", nxt)):
-				continue
-			dist[nxt] = int(dist[cur]) + 1
-			q.append(nxt)
-	return -1.0
+	return _Focus.focus_params_hash(params)
 
 
 # --- Q3b Contextual Onboarding Hints (Rule 10, Formula F7, AC-GL-24) -------------------
 
 ## Returns deep-copied metadata for all 8 canonical Q3b contextual onboarding hints.
 static func onboarding_hint_defs() -> Array:
-	return ONBOARDING_HINTS.duplicate(true)
+	return _Focus.onboarding_hint_defs()
 
 
 ## Evaluates whether the first-use trigger for contextual hint [param hint_id] is active right now
 ## (guidance-layer.md Rule 10, AC-GL-24). Pure read-only (0 DB writes, 0 RNG draws, 0 UI imports).
 static func onboarding_trigger_active(s: GameSession, hint_id: String, ui_context: Dictionary = {}) -> bool:
-	var open_screen: String = str(ui_context.get("open_screen", ""))
-	match hint_id:
-		"hint_tooltip_pin":
-			return bool(ui_context.get("tooltip_open", false))
-		"hint_first_focus_turn":
-			return s != null and s.player != null and bool(ui_context.get("on_map_screen", true)) and not bool(ui_context.get("focus_taken", false))
-		"hint_first_bottleneck":
-			return s != null and s.player != null and s.gd != null and CultivationRules.at_bottleneck(s.player, s.gd)
-		"hint_first_plant_brew":
-			return open_screen in ["field", "alchemy", "abode_field"] or bool(ui_context.get("field_or_alchemy_open", false))
-		"hint_first_dao_do_point":
-			return s != null and s.player != null and s.player.tree_points > 0
-		"hint_first_fight_formation":
-			if open_screen in ["formations", "diagram_editor", "fight_prep"] or bool(ui_context.get("foreseen_fight_open", false)):
-				return true
-			return _has_foreseen_pending_combat(s)
-		"hint_first_market_auction":
-			if open_screen == "market" or bool(ui_context.get("market_open", false)):
-				return true
-			return _has_announced_or_open_auction(s)
-		"hint_first_abode":
-			return open_screen == "abode" or bool(ui_context.get("abode_open", false))
-	return false
+	return _Focus.onboarding_trigger_active(s, hint_id, ui_context, _focus_deps())
 
 
 ## Returns deep copies of all contextual onboarding hints whose first-use trigger is currently active.
 static func active_onboarding_hints(s: GameSession, ui_context: Dictionary = {}) -> Array:
-	var out: Array = []
-	for h in ONBOARDING_HINTS:
-		var hid: String = str(h.id)
-		if onboarding_trigger_active(s, hid, ui_context):
-			out.append((h as Dictionary).duplicate(true))
-	return out
-
-
-static func _has_foreseen_pending_combat(s: GameSession) -> bool:
-	if s == null or not s.has_pending_event():
-		return false
-	for raw_ch in Array(s.pending_event.get("choices", [])):
-		if not (raw_ch is Dictionary):
-			continue
-		var chk: Dictionary = Dictionary((raw_ch as Dictionary).get("check", {}))
-		if str(chk.get("type", "")) == "combat":
-			var sit_str: String = str(chk.get("situation", s.pending_event.get("situation", "foreseen")))
-			if _parse_fight_situation(sit_str) == FightRequest.Situation.FORESEEN:
-				return true
-	return false
-
-
-static func _has_announced_or_open_auction(s: GameSession) -> bool:
-	if s == null or s.db == null or s.gd == null or s.db.count(_MarketAuctions.TABLE) == 0:
-		return false
-	var now_s: int = s.season_index()
-	var ann_w: int = int(_MarketAuctions.config(s.gd).get("announce_seasons", 4))
-	for raw_a in s.db.all(_MarketAuctions.TABLE):
-		if not (raw_a is Dictionary):
-			continue
-		var st: String = str((raw_a as Dictionary).get("status", ""))
-		if st == "open":
-			return true
-		if st == "announced" and int((raw_a as Dictionary).get("fire_season", now_s)) - now_s <= ann_w:
-			return true
-	return false
+	return _Focus.active_onboarding_hints(s, ui_context, _focus_deps())

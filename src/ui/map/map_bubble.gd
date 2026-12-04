@@ -16,8 +16,11 @@ const COL_BRASS_LIT := Color("#F6DC8A")
 const COL_CINNABAR := Color("#84191B")
 const COL_BONE := Color("#E8D9B5")
 
+const MAX_CIRCLE_CACHE := 256
+
 static var _icon_cache: Dictionary = {}
 static var _circle_cache: Dictionary = {}
+static var _circle_order: Array = []
 
 ## "player", "abode", or an area kind from BubbleModel.KINDS.
 var kind: String = ""
@@ -73,16 +76,45 @@ static func _bubble_icon(kind_v: String) -> Texture2D:
 	return tex
 
 
+## Clears cached circular portrait and bubble medallion textures.
+static func clear_cache() -> void:
+	_circle_cache.clear()
+	_circle_order.clear()
+	_icon_cache.clear()
+
+
+static func _evict_stale_circle_entries() -> void:
+	var kept: Array = []
+	for k in _circle_order:
+		var dead_src: bool = typeof(k) == TYPE_INT and not is_instance_id_valid(int(k))
+		var v: Variant = _circle_cache.get(k, null)
+		var dead_val: bool = v != null and not is_instance_valid(v)
+		if dead_src or dead_val:
+			_circle_cache.erase(k)
+		elif _circle_cache.has(k):
+			kept.append(k)
+	_circle_order = kept
+
+
 ## Builds and caches a circular-cropped RGBA ImageTexture from [param src] for the player medallion.
 static func _circular_portrait(src: Texture2D) -> Texture2D:
-	if src == null:
+	if src == null or not is_instance_valid(src):
 		return null
 	var key: Variant = src.resource_path if src.resource_path != "" else src.get_instance_id()
 	if _circle_cache.has(key):
-		return _circle_cache[key]
+		var cached: Variant = _circle_cache[key]
+		if cached == null or is_instance_valid(cached):
+			return cached as Texture2D
+		_circle_cache.erase(key)
+		_circle_order.erase(key)
 	var raw: Image = src.get_image()
 	if raw == null or raw.is_empty():
+		_evict_stale_circle_entries()
+		while _circle_cache.size() >= MAX_CIRCLE_CACHE and not _circle_order.is_empty():
+			var old_k: Variant = _circle_order.pop_front()
+			_circle_cache.erase(old_k)
 		_circle_cache[key] = null
+		_circle_order.append(key)
 		return null
 	var w: int = raw.get_width()
 	var h: int = raw.get_height()
@@ -109,7 +141,12 @@ static func _circular_portrait(src: Texture2D) -> Texture2D:
 				c.a *= clampf((rad + 0.75 - d) / 1.5, 0.0, 1.0)
 				crop.set_pixel(x, y, c)
 	var out_tex: ImageTexture = ImageTexture.create_from_image(crop)
+	_evict_stale_circle_entries()
+	while _circle_cache.size() >= MAX_CIRCLE_CACHE and not _circle_order.is_empty():
+		var oldest: Variant = _circle_order.pop_front()
+		_circle_cache.erase(oldest)
 	_circle_cache[key] = out_tex
+	_circle_order.append(key)
 	return out_tex
 
 

@@ -26,10 +26,16 @@ static func talent_gain(value: float, potency: float) -> int:
 ## Eats one pill from a stack. Returns {ok, message, tu_vi, changes}.
 static func consume(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet, item_id: String) -> Dictionary:
 	var item: Dictionary = db.get_record("items", item_id)
-	if item.is_empty() or item.owner_id != c.id or item.kind != "pill":
+	if item.is_empty() or str(item.get("owner_id", "")) != c.id or str(item.get("kind", "")) != "pill":
 		return {"ok": false, "message": "You have no pill %s." % item_id}
-	var recipe: Dictionary = gd.recipe(item.template)
-	var fx: Dictionary = recipe.effect
+	if bool(item.get("reserved", false)) or bool(item.get("consigned", false)) or item.get("destroyed_year", null) != null:
+		return {"ok": false, "message": "%s is currently unavailable." % str(item.get("name", item_id))}
+	var recipe: Dictionary = gd.recipe(str(item.get("template", "")))
+	if recipe.is_empty():
+		return {"ok": false, "message": "Unknown pill recipe for %s." % str(item.get("name", item_id))}
+	var fx: Dictionary = recipe.get("effect", {})
+	if fx.is_empty():
+		return {"ok": false, "message": "Unknown pill effect for %s." % str(item.get("name", item_id))}
 	if fx.type == "breakthrough":
 		return {"ok": false, "message": "%s is used by the 'breakthrough' command at a bình cảnh." % item.name}
 	var max_uses: int = int(fx.get("max_uses", 0))
@@ -48,8 +54,10 @@ static func consume(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet, i
 		potency.mul("Đan độc %d" % int(c.dan_doc), maxf(1.0 - c.dan_doc / float(cfg.toxicity_effect_divisor), floor_c))
 	potency.mul("pill_effect_pct", sheet.mult("pill_effect_pct"))
 	var realm_scale: String = str(fx.get("realm_scale", ""))
-	if realm_scale != "" and gd.realm_index(realm_scale) < c.realm_index:
-		potency.mul("Made for a lower realm", float(cfg.realm_scale_penalty))
+	if realm_scale != "":
+		var s_idx: int = gd.realm_index(realm_scale)
+		if s_idx >= 0 and s_idx < c.realm_index:
+			potency.mul("Made for a lower realm", float(cfg.realm_scale_penalty))
 	var m: float = potency.total
 	var msg: String = ""
 	var tu_vi: float = 0.0

@@ -68,6 +68,8 @@ func to_array() -> Array:
 			out = ["reflect", t_ms, side]
 		Kind.RETURN:
 			out = ["return", t_ms, side]
+		Kind.FEED:
+			out = ["feed", t_ms, side, str(art_id)]
 		Kind.TAL_WARD:
 			out = ["tal_ward", t_ms, side, str(art_id)]
 		Kind.PB_START:

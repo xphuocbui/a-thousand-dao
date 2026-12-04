@@ -416,7 +416,7 @@ static func direct_ties_of(db: WorldDB, root_id: String) -> Dictionary:
 	var out := {"master": "", "disciples": [], "sect_head": ""}
 	if db == null or root_id == "":
 		return out
-	var root: Dictionary = db.get_record("people", root_id)
+	var root: Dictionary = db.peek_record("people", root_id)
 	if root.is_empty():
 		return out
 
@@ -424,19 +424,25 @@ static func direct_ties_of(db: WorldDB, root_id: String) -> Dictionary:
 	var master_id: String = Ties.master_of(db, root_id)
 	if master_id == "":
 		var mid: String = str(root.get("master_id", ""))
-		if mid != "" and mid != root_id and bool(db.get_record("people", mid).get("alive", false)):
+		if mid != "" and mid != root_id and bool(db.peek_record("people", mid).get("alive", false)):
 			master_id = mid
 	out["master"] = master_id
 
-	# Disciples: living people whose master is root_id via Ties or master_id.
+	# Disciples: living people whose master is root_id via Ties or master_id (indexed O(degree) lookup).
 	var disc_set: Dictionary = {}
 	for rec in db.ties_of(root_id):
 		var m: String = str(Dictionary(rec.get("pin", {})).get("su_do", ""))
 		if m == root_id:
 			var other: String = str(rec.get("b", "")) if str(rec.get("a", "")) == root_id else str(rec.get("a", ""))
-			if other != "" and other != root_id and bool(db.get_record("people", other).get("alive", false)):
+			if other != "" and other != root_id and bool(db.peek_record("people", other).get("alive", false)):
 				disc_set[other] = true
-	for p in db.living():
+	var inh_by_master: Dictionary = db.inheritance_index().get("by_master", {}) as Dictionary
+	for raw_p in Array(inh_by_master.get(root_id, [])):
+		if not (raw_p is Dictionary):
+			continue
+		var p: Dictionary = raw_p as Dictionary
+		if not bool(p.get("alive", true)):
+			continue
 		var pid: String = str(p.get("id", ""))
 		if pid != "" and pid != root_id and str(p.get("master_id", "")) == root_id:
 			disc_set[pid] = true
@@ -450,7 +456,7 @@ static func direct_ties_of(db: WorldDB, root_id: String) -> Dictionary:
 		var sect: Dictionary = db.get_record("sects", sid)
 		if not sect.is_empty() and str(sect.get("status", "active")) == "active":
 			var hid: String = str(sect.get("leader_id", ""))
-			if hid != "" and hid != root_id and bool(db.get_record("people", hid).get("alive", false)):
+			if hid != "" and hid != root_id and bool(db.peek_record("people", hid).get("alive", false)):
 				out["sect_head"] = hid
 	return out
 
@@ -512,7 +518,7 @@ static func compute_reactions(
 			if sev_sum > 0:
 				var adv_max: int = int(cfg.get("adversary_attitude_max", 30))
 				var d_adv: int = -mini(sev_sum, adv_max)
-				var adv_dead: bool = not bool(db.get_record("people", adv_root).get("alive", false))
+				var adv_dead: bool = not bool(db.peek_record("people", adv_root).get("alive", false))
 				_append_side_reactions(results, sim_att, gd, db, cfg, bounds, adv_root, d_adv, "adversary", "adversary_harmed", false, adv_dead, rules_override)
 	return results
 
@@ -593,7 +599,7 @@ static func _append_side_reactions(
 ) -> void:
 	if d_root == 0 or root_id == "":
 		return
-	var root_rec: Dictionary = db.get_record("people", root_id)
+	var root_rec: Dictionary = db.peek_record("people", root_id)
 	if not skip_root_record and not root_rec.is_empty() and bool(root_rec.get("alive", false)):
 		_push_reaction(results, sim_att, gd, db, bounds, root_id, d_root, side, "root", reason, use_fail_floor, rules_override)
 
@@ -618,7 +624,7 @@ static func _append_side_reactions(
 		_consider_tie(best_share, best_role, ordered_ids, head_id, "sect_head", float(tie_shares.get("sect_head", 0.25)))
 
 	for pid in ordered_ids:
-		var rec: Dictionary = db.get_record("people", pid)
+		var rec: Dictionary = db.peek_record("people", pid)
 		if rec.is_empty() or not bool(rec.get("alive", false)):
 			continue
 		var d_tie: int = int(float(d_root) * float(best_share[pid]))
@@ -658,7 +664,7 @@ static func _push_reaction(
 	use_fail_floor: bool,
 	rules_override: Dictionary
 ) -> void:
-	var rec: Dictionary = db.get_record("people", pid)
+	var rec: Dictionary = db.peek_record("people", pid)
 	var before: int = int(sim_att[pid]) if sim_att.has(pid) else int(rec.get("attitude", 0))
 	var delta: int = apply_fail_floor(before, raw_delta, gd, rules_override) if use_fail_floor else (clampi(before + raw_delta, bounds.x, bounds.y) - before)
 	var after: int = clampi(before + delta, bounds.x, bounds.y)

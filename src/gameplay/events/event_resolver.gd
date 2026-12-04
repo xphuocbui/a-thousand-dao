@@ -629,11 +629,12 @@ static func format_trial_odds(wins: int, samples: int) -> Dictionary:
 
 
 func _resolve_prep_entry(c: Character, raw_id: String, raw_tier: int, explicit_dict: Variant) -> Dictionary:
+	var max_t: int = maxi(0, _gd.realms().size() - 1) if (_gd != null and not _gd.realms().is_empty()) else 4
 	if explicit_dict is Dictionary and not (explicit_dict as Dictionary).is_empty():
 		var ed: Dictionary = explicit_dict as Dictionary
 		var tpl_e: String = str(ed.get("template", ed.get("id", ""))).strip_edges()
 		if tpl_e != "":
-			return {"template": tpl_e, "tier": clampi(int(ed.get("tier", 0)), 0, 4)}
+			return {"template": tpl_e, "tier": clampi(int(ed.get("tier", 0)), 0, max_t)}
 	var s_id: String = raw_id.strip_edges()
 	if s_id == "":
 		return {}
@@ -642,7 +643,7 @@ func _resolve_prep_entry(c: Character, raw_id: String, raw_tier: int, explicit_d
 		if str(it.get("owner_id", "")) == c.id and str(it.get("kind", "")) == "talisman":
 			var it_tpl: String = str(it.get("template", ""))
 			if it_tpl != "":
-				return {"template": it_tpl, "tier": clampi(int(it.get("tier", 0)), 0, 4)}
+				return {"template": it_tpl, "tier": clampi(int(it.get("tier", 0)), 0, max_t)}
 	var tier_eff: int = raw_tier
 	if tier_eff < 0 and _db != null:
 		var best_t: int = -1
@@ -653,7 +654,7 @@ func _resolve_prep_entry(c: Character, raw_id: String, raw_tier: int, explicit_d
 					if ti <= c.realm_index and ti > best_t:
 						best_t = ti
 		tier_eff = best_t if best_t >= 0 else 0
-	return {"template": s_id, "tier": clampi(tier_eff, 0, 4)}
+	return {"template": s_id, "tier": clampi(tier_eff, 0, max_t)}
 
 
 func _compile_fight_prep_for(c: Character, sit_int: int, opts: Dictionary) -> Dictionary:
@@ -1627,7 +1628,7 @@ func _apply(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: D
 			if _builds != null:
 				_builds.refresh_power(target_pid)
 			else:
-				BuildGenerator._db_power_cache(_db).erase(target_pid)
+				BuildGenerator.erase_db_power_cache(_db, target_pid)
 			var w_dict: Dictionary = DaoWay.way(_gd, awakened_id)
 			var w_name: String = str(w_dict.get("name", awakened_id))
 			var npc_name: String = str(npc_rec_da.get("name", target_pid))
@@ -1820,7 +1821,7 @@ func _apply_npc_effect(
 				if _builds != null:
 					_builds.refresh_power(target_pid_da)
 				else:
-					BuildGenerator._db_power_cache(_db).erase(target_pid_da)
+					BuildGenerator.erase_db_power_cache(_db, target_pid_da)
 
 
 # --- Internal Helpers ----------------------------------------------------------------------------

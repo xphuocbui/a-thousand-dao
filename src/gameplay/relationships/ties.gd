@@ -155,7 +155,7 @@ static func has_pin(db: WorldDB, a: String, b: String, kind: String) -> bool:
 static func master_of(db: WorldDB, disciple_id: String) -> String:
 	for rec in db.ties_of(disciple_id):
 		var m: String = str(rec.get("pin", {}).get("su_do", ""))
-		if m != "" and m != disciple_id and bool(db.get_record("people", m).get("alive", false)):
+		if m != "" and m != disciple_id and bool(db.peek_record("people", m).get("alive", false)):
 			return m
 	return ""
 
@@ -165,7 +165,7 @@ static func master_of(db: WorldDB, disciple_id: String) -> String:
 ## Rule 6: whether [param pid] is notable now (fixed cast, sect head or elder, Nguyên Anh or higher, on the player's
 ## met list, or the player). Computed, never stored.
 static func notable(gd: GameData, db: WorldDB, pid: String) -> bool:
-	var p: Dictionary = db.get_record("people", pid)
+	var p: Dictionary = db.peek_record("people", pid)
 	if p.is_empty():
 		return false
 	if bool(p.get("is_player", false)) or str(p.get("cast_key", "")) != "" or int(p.get("realm_index", 0)) >= 3:
@@ -180,7 +180,7 @@ static func met_list(db: WorldDB) -> Array:
 	var pid: String = db.player_id()
 	if pid == "":
 		return []
-	var rec: Dictionary = db.get_record("people", pid)
+	var rec: Dictionary = db.peek_record("people", pid)
 	return rec.get("met_list", [])
 
 
@@ -318,8 +318,8 @@ static func _drop_if_empty(db: WorldDB, rec: Dictionary) -> void:
 static func add_pinned(gd: GameData, db: WorldDB, a: String, b: String, kind: String, _season: int, authored: bool = false) -> Dictionary:
 	if a == b or not kind in PINNED:
 		return {"ok": false, "reason": "bad tie"}
-	var pa: Dictionary = db.get_record("people", a)
-	var pb: Dictionary = db.get_record("people", b)
+	var pa: Dictionary = db.peek_record("people", a)
+	var pb: Dictionary = db.peek_record("people", b)
 	if kind == "companion" and not (bool(pa.get("is_player", false)) or bool(pb.get("is_player", false))):
 		return {"ok": false, "reason": "a companion is the player's"}
 	if kind in ["ket_nghia", "dao_lu"] and not authored and not (notable(gd, db, a) or notable(gd, db, b)):
@@ -332,12 +332,15 @@ static func add_pinned(gd: GameData, db: WorldDB, a: String, b: String, kind: St
 		for who in [a, b]:
 			for r in db.ties_of(who):
 				if Dictionary(r.get("pin", {})).has("dao_lu") and _other(r, who) != (b if who == a else a) \
-						and bool(db.get_record("people", _other(r, who)).get("alive", false)):
+						and bool(db.peek_record("people", _other(r, who)).get("alive", false)):
 					return {"ok": false, "reason": "already has a living đạo lữ"}
 	var rec: Dictionary = _record(db, a, b)
-	rec.pin[kind] = a if kind == "su_do" else true
-	rec["outside_cap"] = ""
-	_store(db, rec)
+	var updated: Dictionary = rec.duplicate(false)
+	var new_pin: Dictionary = (rec.get("pin", {}) as Dictionary).duplicate(false)
+	new_pin[kind] = a if kind == "su_do" else true
+	updated["pin"] = new_pin
+	updated["outside_cap"] = ""
+	_store(db, updated)
 	return {"ok": true, "reason": ""}
 
 
@@ -347,7 +350,7 @@ static func set_master(gd: GameData, db: WorldDB, disciple_id: String, master_id
 	if master_id == "" or disciple_id == "":
 		return {"ok": false, "reason": "no master"}
 	# a master already dead (the cast's history) is kept as master_id only: a tie never names the dead (rule 13)
-	var alive: bool = bool(db.get_record("people", master_id).get("alive", true))
+	var alive: bool = bool(db.peek_record("people", master_id).get("alive", true))
 	var r: Dictionary = add_pinned(gd, db, master_id, disciple_id, "su_do", season, true) if enabled(gd) and alive else {"ok": true}
 	if bool(r.ok):
 		var d: Dictionary = db.get_record("people", disciple_id)
@@ -385,12 +388,15 @@ static func migrate(gd: GameData, db: WorldDB, season: int) -> int:
 	if db.get_record("world", "w_clock").is_empty():
 		set_now(db, season)
 	var n: int = 0
-	for p in db.all("people"):
+	for p in db.living():
 		var m: String = str(p.get("master_id", ""))
-		if m != "" and bool(p.get("alive", true)) and bool(db.get_record("people", m).get("alive", false)) and not has_pin(db, m, str(p.id), "su_do"):
+		if m != "" and bool(p.get("alive", true)) and bool(db.peek_record("people", m).get("alive", false)) and not has_pin(db, m, str(p.id), "su_do"):
 			var rec: Dictionary = _record(db, m, str(p.id))
-			rec.pin["su_do"] = m
-			_store(db, rec)
+			var updated: Dictionary = rec.duplicate(false)
+			var new_pin: Dictionary = (rec.get("pin", {}) as Dictionary).duplicate(false)
+			new_pin["su_do"] = m
+			updated["pin"] = new_pin
+			_store(db, updated)
 			n += 1
 	return n
 

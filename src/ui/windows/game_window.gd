@@ -44,23 +44,26 @@ var _reply_text := Label.new()
 var _dismiss_btn: Button = null
 var _bar_sep := HSeparator.new()
 var _more := TextureRect.new()   # the scroll cue over the body's bottom edge
+var _a11y_host := Control.new()  # 0x0 off-layout host for AccessKit live regions inside wrap
 var _headings: Dictionary = {}   # section key -> its heading Label (focusable)
 var _heading_order: Array = []
 
 
-## Returns the injected [Loc] service or the isolated fallback [Loc] for standalone unit tests.
+## Returns the injected [Loc] service or the active bound [Loc] (null when uninjected).
 func _loc() -> Loc:
 	return loc if loc != null else HudReadouts.default_loc()
 
 
 ## Resolves a Tier-1 UI catalog key via the injected [Loc] service.
 func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
-	return _loc().t(key, params, ctx)
+	var l: Loc = _loc()
+	return l.t(key, params, ctx) if l != null else key
 
 
 ## Resolves a pluralized Tier-1 UI catalog key via the injected [Loc] service.
 func _tn(key: String, plural_key: String, n: Variant, params: Dictionary = {}, ctx: String = "") -> String:
-	return _loc().tn(key, plural_key, n, params, ctx)
+	var l: Loc = _loc()
+	return l.tn(key, plural_key, n, params, ctx) if l != null else key
 
 
 ## Resolves a dynamic table/data label via [method HudReadouts.t_dyn].
@@ -113,6 +116,11 @@ func _init() -> void:
 	_more.custom_minimum_size = Vector2.ZERO
 	_more.visible = false
 	wrap.add_child(_more)
+	_a11y_host.name = "AccessKitLiveHost"
+	_a11y_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_a11y_host.custom_minimum_size = Vector2.ZERO
+	_a11y_host.clip_contents = true
+	wrap.add_child(_a11y_host)
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation", 3)
 	scroll.add_child(body)
@@ -456,7 +464,7 @@ static func lock_badge(tip: Variant = null, loc_override: Loc = null) -> PanelCo
 	row_box.add_child(glyph)
 	var lbl := Label.new()
 	lbl.name = "LockLabel"
-	lbl.text = l.t("ui.common.locked")
+	lbl.text = l.t("ui.common.locked") if l != null else "Locked"
 	lbl.add_theme_font_size_override(&"font_size", 16)
 	lbl.add_theme_color_override(&"font_color", Illustrated.BONE)
 	row_box.add_child(lbl)
@@ -468,18 +476,39 @@ static func lock_badge(tip: Variant = null, loc_override: Loc = null) -> PanelCo
 
 ## Formats a structured [code]Breakdown.to_dict()[/code] payload strictly from its [code]steps[/code] metadata
 ## through [member Loc.fmt] (ADR-0005, ADR-0013 — never touches [code]Breakdown.lines()[/code] or [code]Breakdown._fmt()[/code]).
-static func structured_breakdown_tip(title: String, bd: Variant, summary: String = "", loc_override: Loc = null) -> Dictionary:
+## Pass [code]{"probability_pct": true}[/code] in [param opts] for 0..1 probability/percentage-point breakdowns.
+static func structured_breakdown_tip(
+	title: String,
+	bd: Variant,
+	summary: String = "",
+	loc_override: Loc = null,
+	opts: Dictionary = {}
+) -> Dictionary:
 	var d: Dictionary = bd if bd is Dictionary else {}
 	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	var fmt: LocaleFormat = l.fmt if (l != null and l.fmt != null) else LocaleFormat.new()
+	var is_prob: bool = bool(opts.get("probability_pct", false))
 	var fact_s: String = ""
 	if d.has("total"):
-		var step_fmt: Dictionary = l.fmt.format_breakdown_step({"op": "=", "value": float(d.get("total", 0.0)), "after": float(d.get("total", 0.0))})
-		fact_s = str(step_fmt.get("value_text", ""))
+		if is_prob:
+			fact_s = fmt.format_pct(float(d.get("total", 0.0)) * 100.0, 1, false)
+		else:
+			var step_fmt: Dictionary = fmt.format_breakdown_step({"op": "=", "value": float(d.get("total", 0.0)), "after": float(d.get("total", 0.0))})
+			fact_s = str(step_fmt.get("value_text", ""))
 	var formatted_lines: Array[String] = []
-	for step_row in l.fmt.format_breakdown_steps(d):
-		var lt: String = str(step_row.get("text", "")).strip_edges()
-		if lt != "":
-			formatted_lines.append(lt)
+	var steps_v: Variant = d.get("steps", [])
+	if steps_v is Array and not (steps_v as Array).is_empty():
+		var rows: Array[Dictionary] = fmt.format_pct_breakdown_steps(d) if is_prob else fmt.format_breakdown_steps(d)
+		for step_row in rows:
+			var lt: String = str(step_row.get("text", "")).strip_edges()
+			if lt != "":
+				formatted_lines.append(lt)
+	elif d.has("lines") and d["lines"] is Array:
+		# Fallback only for synthetic test fixtures carrying pre-built lines without structured steps.
+		for raw_l in Array(d["lines"]):
+			var s_line: String = str(raw_l).strip_edges()
+			if s_line != "":
+				formatted_lines.append(s_line)
 	return {
 		"title": title,
 		"fact": fact_s,
@@ -516,24 +545,18 @@ func action_button(text: String, action: String, args: Array, parent: Control, r
 	return b
 
 
-## A Breakdown tooltip content from a view's {total, lines} routed through [LocaleFormat] (never Breakdown._fmt).
+## A Breakdown tooltip content routed through [method structured_breakdown_tip] and [LocaleFormat] (never Breakdown._fmt).
 static func breakdown_tip(title: String, bd: Variant, summary: String = "", loc_override: Loc = null) -> Dictionary:
-	var d: Dictionary = bd if bd is Dictionary else {}
-	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
-	var fact_s: String = ""
-	if d.has("total"):
-		var step_fmt: Dictionary = l.fmt.format_breakdown_step({"op": "=", "value": float(d.get("total", 0.0)), "after": float(d.get("total", 0.0))})
-		fact_s = str(step_fmt.get("value_text", ""))
-	return {"title": title, "fact": fact_s, "summary": summary,
-		"lines": Array(d.get("lines", []))}
+	return structured_breakdown_tip(title, bd, summary, loc_override)
 
 
 ## A number as the HUD shows it: thousands grouped, following the language.
 static func num(v: float, loc_override: Loc = null) -> String:
 	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	var fmt: LocaleFormat = l.fmt if (l != null and l.fmt != null) else LocaleFormat.new()
 	if absf(v) >= 10.0:
-		return l.fmt.format_int(int(floor(v)))
-	var step_fmt: Dictionary = l.fmt.format_breakdown_step({"op": "=", "value": v, "after": v})
+		return fmt.format_int(int(floor(v)))
+	var step_fmt: Dictionary = fmt.format_breakdown_step({"op": "=", "value": v, "after": v})
 	return str(step_fmt.get("value_text", ""))
 
 

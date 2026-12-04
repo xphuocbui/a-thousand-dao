@@ -63,7 +63,7 @@ const FIRST_USE_HINT := "Middle-click or rest to pin; hover highlighted terms"
 const MANUAL_RESALE_WARN := "Market-bought manual (max 0.55× resale)"
 const ELIXIR_CAP_NOTE := "0.79× private-elixir NPC cap"
 
-static var _first_use_hints_remaining: int = 3
+var _first_use_hints_remaining: int = 3
 static var _trade_tex_cache: Dictionary = {}  # res:// path -> Texture2D or null
 
 ## ui_windows.json config (rarity_words, inventory.kind_order).
@@ -123,9 +123,15 @@ func _init() -> void:
 	_cat_option.item_selected.connect(_on_cat_option_selected)
 
 	_announce.name = "MarketLiveRegion"
-	_announce.visible = false
+	_announce.visible = true
+	_announce.modulate.a = 0.0
+	_announce.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_announce.focus_mode = Control.FOCUS_NONE
+	_announce.custom_minimum_size = Vector2(1.0, 1.0)
+	_announce.size = Vector2(1.0, 1.0)
+	_announce.position = Vector2(-10000.0, -10000.0)
 	_announce.accessibility_live = AccessibilityServer.LIVE_POLITE
-	add_child(_announce)
+	_a11y_host.add_child(_announce)
 	refresh_chrome_locale()
 
 
@@ -147,6 +153,7 @@ func refresh_chrome_locale() -> void:
 					break
 
 
+## Refreshes localized chrome and rebuilds the market view in place on locale change.
 func refresh_locale() -> void:
 	refresh_chrome_locale()
 	if not view.is_empty():
@@ -160,7 +167,9 @@ func refresh_locale() -> void:
 		super.refresh_locale()
 
 
+## Resets active market tab, category filter, selection, and hint counters on session reset.
 func reset_session() -> void:
+	_first_use_hints_remaining = 3
 	_tab = "buy"
 	_category = "all"
 	_selected_id = ""
@@ -178,14 +187,17 @@ func reset_session() -> void:
 	super.reset_session()
 
 
+## Window kind identifier for WindowHost routing (`"market"`).
 func kind() -> String:
 	return "market"
 
 
+## Requests hiding the bottom action bar when empty.
 func hide_empty_bar() -> bool:
 	return true
 
 
+## Localized title showing place name and market tier label (or read-only state).
 func window_title(v: Dictionary) -> String:
 	if bool(v.get("gone", false)):
 		return _t("ui.market.market_read_only")
@@ -336,11 +348,10 @@ static func is_reserve_over_cap(item: Dictionary, v_appraised: int, reserve: int
 
 ## True while a text or numeric field inside this window has focus or Vietnamese IME composition is active (ADR-0010).
 static func is_text_input_active(owner_ctl: Control) -> bool:
-	if DisplayServer.has_feature(DisplayServer.FEATURE_IME) and DisplayServer.ime_get_text() != "":
-		return true
-	return owner_ctl is LineEdit or owner_ctl is TextEdit
+	return InputGuards.is_control_text_input(owner_ctl)
 
 
+## Renders the market view from [param v], switching to [param section] (`buy`, `sell`, `pavilion`, or `auctions`).
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	_armed = {}
 	if v.has("spirit_stone_format"):
@@ -358,6 +369,7 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	super.show_view(v, "", is_locked)
 
 
+## Returns the initial focus control (claim box collect button, search bar, auction enter button, or default).
 func first_focus() -> Control:
 	if _claim_open and _first_collect_btn != null:
 		return _first_collect_btn
@@ -390,7 +402,7 @@ func cancel_inline() -> bool:
 		return true
 	var owner_ctl: Control = get_viewport().gui_get_focus_owner() if get_viewport() != null else null
 	if owner_ctl != null and (owner_ctl == _search or (_reserve_spin != null and (owner_ctl == _reserve_spin or _reserve_spin.is_ancestor_of(owner_ctl)))):
-		if DisplayServer.has_feature(DisplayServer.FEATURE_IME) and DisplayServer.ime_get_text() != "":
+		if InputGuards.is_ime_composing():
 			return true   # Let IME cancel active composition first.
 		owner_ctl.release_focus()
 		if _tab_buttons.has(_tab):

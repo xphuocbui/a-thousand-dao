@@ -47,10 +47,22 @@ func is_compact_height() -> bool:
 	return vh > 0.0 and vh <= COMPACT_LAYOUT_H
 
 
+## Window kind identifier for FullScreenHost routing (`"abode"`).
 func kind() -> String:
 	return "abode"
 
 
+## Refreshes localized abode headers, works, and monument labels in place on [signal Loc.locale_changed].
+func refresh_locale() -> void:
+	if not view.is_empty():
+		var y: int = scroll.scroll_vertical
+		super.refresh_locale()
+		scroll.scroll_vertical = y
+	else:
+		super.refresh_locale()
+
+
+## Localized title for the Cave Abode screen (appending the home place name when claimed).
 func window_title(v: Dictionary) -> String:
 	return _t("ui.abode.abode") + ((": " + str(v.home_place.name)) if bool(v.get("has_home", false)) else "")
 
@@ -76,6 +88,7 @@ func handle_escape(tooltip_layer: TooltipLayer = null) -> bool:
 	return cancel_inline()
 
 
+## Disarms any open confirmation in place without collapsing inline choosers or steppers.
 func cancel_inline() -> bool:
 	# 4a: Disarm armed Confirm in place WITHOUT collapsing an open Inline chooser / stepper.
 	if not _armed.is_empty():
@@ -128,6 +141,25 @@ func _has_unlocked_empty_monument() -> bool:
 	return not has_rec and not Array(gp.get("candidate_kinds", [])).is_empty()
 
 
+## Clears cross-session abode confirm, chooser, pledge, and manual-sow state on Load / New Game.
+func reset_session() -> void:
+	_armed.clear()
+	_element_for = ""
+	_monument_picker_open = true
+	_monument_pledge_open = true
+	_monument_pledge_amount = 0
+	_manual_sow_result.clear()
+	_manual_sow_plot = 0
+	_manual_sow_target = ""
+	_jump_buttons.clear()
+	_trigger_btns.clear()
+	_g = null
+	_into = null
+	_col = null
+	super.reset_session()
+
+
+## Highlights the matching section jump button and scrolls to [param key].
 func jump_to(key: String) -> void:
 	for k in _jump_buttons:
 		var b: Button = _jump_buttons[k] as Button
@@ -1103,12 +1135,14 @@ static func sample_view() -> Dictionary:
 # --- Great Projects Phase-2 Own-Ground Monument & Tụ Linh Trận Upkeep Hook (System #49) -------------------------
 
 func _fmt_int(n: int) -> String:
-	return _loc().fmt.format_int(n)
+	var l: Loc = _loc()
+	return l.fmt.format_int(n) if l != null else str(n)
 
 
 func _gp_resolve(key_or_fallback: String, fallback: String = "") -> String:
-	if key_or_fallback != "" and _loc().has_key(key_or_fallback):
-		return _loc().t(key_or_fallback)
+	var l: Loc = _loc()
+	if key_or_fallback != "" and l != null and l.has_key(key_or_fallback):
+		return l.t(key_or_fallback)
 	return fallback if fallback != "" else key_or_fallback
 
 

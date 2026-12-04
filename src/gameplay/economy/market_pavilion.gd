@@ -33,6 +33,7 @@ const _CATEGORY_ORDER: Array[String] = [
 static var _pool_cache: Dictionary = {}   # gd_instance_id -> Dictionary of static sorted candidate arrays
 static var _cached_items: ItemFactory = null
 static var _cached_mkt: Market = null
+static var _evictor_registered: bool = false
 
 
 ## Clears cached static Showcase candidate pools and helper instances (useful in tests building fresh GameData/WorldDB instances).
@@ -40,6 +41,20 @@ static func clear_cache() -> void:
 	_pool_cache.clear()
 	_cached_items = null
 	_cached_mkt = null
+
+
+## Evicts cached per-WorldDB helper instances for [param db_id] without clearing GameData pools.
+static func evict_db_cache(db_id: int) -> void:
+	if db_id == 0:
+		return
+	if _cached_mkt != null and _cached_mkt._db != null and _cached_mkt._db.get_instance_id() == db_id:
+		_cached_mkt = null
+
+
+static func _ensure_evictor_registered() -> void:
+	if not _evictor_registered:
+		_evictor_registered = true
+		WorldDB.register_cache_evictor(&"MarketPavilion", Callable(MarketPavilion, "evict_db_cache"))
 
 
 static func _helper_items(gd: GameData, items_opt: ItemFactory = null) -> ItemFactory:
@@ -56,6 +71,7 @@ static func _helper_market(gd: GameData, db: WorldDB, items: ItemFactory, mkt_op
 		return mkt_opt
 	if _cached_mkt != null and is_same(_cached_mkt._gd, gd) and is_same(_cached_mkt._db, db) and is_same(_cached_mkt._items, items):
 		return _cached_mkt
+	_ensure_evictor_registered()
 	_cached_mkt = Market.new(gd, db, items)
 	return _cached_mkt
 

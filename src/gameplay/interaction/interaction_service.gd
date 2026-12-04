@@ -798,7 +798,7 @@ func _exec_trade(session: GameSession, npc: Dictionary, verb: Dictionary, sh: St
 			return fail_out
 		if _builds != null and not Array(br.get("npc_equipped_ids", [])).is_empty():
 			if int(npc.get("realm_index", 0)) >= 2 and str(npc.get("natal_item_id", "")) != "":
-				BuildGenerator.sync_natal_pause(_db, _gd, _builds._tree, npc_id, season_now)
+				BuildGenerator.sync_natal_pause(_db, _gd, _builds.dao_do_tree(), npc_id, season_now)
 		effect_lines.append(str(br.get("message", "Completed Tier-2 Barter with %s." % str(npc.name))))
 		trade_out["barter"] = br
 		trade_out["given_ids"] = Array(br.get("given_ids", []))
@@ -1392,6 +1392,16 @@ static var _open_loans_seeded: Dictionary = {}          # db_id -> int (items.si
 static var _open_loans_cache: Dictionary = {}           # db_id -> Array of open loan dicts
 static var _active_loans_seeded: Dictionary = {}        # db_id -> int (items.size() when synced)
 static var _active_loans_cache: Dictionary = {}         # db_id -> Array of open/overdue loan dicts
+
+
+## Evicts all cached per-WorldDB entries for [param db_id].
+static func evict_db_cache(db_id: int) -> void:
+	_dirty_interaction_seeded.erase(db_id)
+	_dirty_interaction_ids.erase(db_id)
+	_open_loans_seeded.erase(db_id)
+	_open_loans_cache.erase(db_id)
+	_active_loans_seeded.erase(db_id)
+	_active_loans_cache.erase(db_id)
 
 
 static func _get_open_loans(db_id: int, items: Array) -> Array:

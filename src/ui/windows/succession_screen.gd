@@ -31,14 +31,25 @@ var _perk_extra: int = 0
 var _armed_end: bool = false
 
 
+## Window kind identifier for FullScreenHost routing (`"succession"`).
 func kind() -> String:
 	return "succession"
 
 
+## Refreshes localized succession headers, heir cards, and rebirth controls in place on [signal Loc.locale_changed].
+func refresh_locale() -> void:
+	if not view.is_empty():
+		_rebuild()
+	else:
+		super.refresh_locale()
+
+
+## Localized title for the Continue-mode Succession screen.
 func window_title(_v: Dictionary) -> String:
 	return _t("ui.succession.succession_luan_hoi_ke_thua")
 
 
+## Preferred parchment column width (`900` compact, `1440` widescreen).
 func column_width() -> int:
 	return 900 if compact else 1440
 
@@ -229,6 +240,7 @@ func cancel_inline() -> bool:
 	return false
 
 
+## Renders the succession screen from [param v], resetting stale selections when the payload changes.
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	# Reset stale selection when a brand-new view arrives.
 	if v != view:
@@ -242,6 +254,7 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	super.show_view(v, section, is_locked)
 
 
+## Resets selected heir/rebirth choices and rebirth form fields when switching sessions.
 func reset_session() -> void:
 	_selected_kind = ""
 	_selected_id = ""
@@ -548,8 +561,8 @@ func _build_rebirth_section(parent: Control, v: Dictionary) -> void:
 		ob.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		ob.theme_type_variation = &"CommitButton" if is_sel else &""
 		ob.disabled = locked
-		ob.text = "%s%s — %s  [Free]" % [("✓ " if is_sel else ""), oname, odesc]
-		ob.accessibility_name = "%s, free origin. %s" % [oname, odesc]
+		ob.text = "%s%s — %s  [%s]" % [("✓ " if is_sel else ""), oname, odesc, _t("ui.succession.free_badge")]
+		ob.accessibility_name = _t("ui.succession.free_origin_a11y", {"name": oname, "desc": odesc})
 		TooltipLayer.set_tip(ob, {"title": oname, "fact": _t("ui.succession.free_0_karma"), "summary": odesc})
 		ob.pressed.connect(func(): select_rebirth_origin(oid))
 		box.add_child(ob)

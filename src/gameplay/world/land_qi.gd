@@ -154,7 +154,8 @@ static func prepare_match_context(c: Character, gd: GameData) -> Dictionary:
 
 
 ## Batch fast path for [method land_match_total] using a precomputed [method prepare_match_context] dictionary.
-static func land_match_total_ctx(ctx: Dictionary, c: Character, gd: GameData, qi: Dictionary) -> float:
+## Pass [param db] and [param place_id] to include Layer-2 Great Project element share push (`linh_mach_cu`).
+static func land_match_total_ctx(ctx: Dictionary, c: Character, gd: GameData, qi: Dictionary, db: WorldDB = null, place_id: String = "") -> float:
 	if qi.is_empty() or not qi.has("shares"):
 		return 1.0
 	var shares: Dictionary = qi.get("shares", {})
@@ -194,8 +195,8 @@ static func land_match_total_ctx(ctx: Dictionary, c: Character, gd: GameData, qi
 						l3 += k * (1.0 if owned else unowned) * p / 100.0 * minf(cs3, float(push_d[e])) / 100.0
 		if l3 > 0.0:
 			total += minf(float(ctx.mcap3), l3)
-	if qi.has("layer2") or qi.has("layer1"):
-		var works: float = MapWorks.match_gain(gd, qi, c)
+	if qi.has("layer2") or qi.has("layer1") or (db != null and place_id != "" and db.count(GreatProjects.TABLE) > 0):
+		var works: float = MapWorks.match_gain(gd, qi, c, db, place_id)
 		if works > 0.0:
 			total += works
 	return maxf(float(ctx.stack_min), total)

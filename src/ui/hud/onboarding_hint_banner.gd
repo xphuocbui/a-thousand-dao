@@ -42,7 +42,8 @@ func _loc() -> Loc:
 
 
 func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
-	return _loc().t(key, params, ctx)
+	var l: Loc = _loc()
+	return l.t(key, params, ctx) if l != null else key
 
 
 ## Refreshes banner chrome and active hint text on [signal Loc.locale_changed] without changing counters.

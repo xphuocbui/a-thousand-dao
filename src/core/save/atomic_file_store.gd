@@ -20,6 +20,12 @@ extends RefCounted
 ## [/codeblock]
 
 
+## Default defensive byte cap (`64 MiB`) for [method quarantine_corrupt] copy fallback.
+const DEFAULT_QUARANTINE_MAX_BYTES: int = 67108864
+## Chunk size (`64 KiB`) used by [method quarantine_corrupt] when rename fails and fallback copy runs.
+const QUARANTINE_CHUNK_BYTES: int = 65536
+
+
 ## Default filesystem delegate wrapping Godot's [FileAccess], [DirAccess], [ProjectSettings], and [Time].
 ## Subclass or duck-type in unit tests to inject deterministic faults at any I/O phase.
 class DefaultFileOps extends RefCounted:
@@ -202,9 +208,16 @@ static func read_text(dst: String, file_ops: RefCounted = null, max_bytes: int =
 
 ## Quarantines a corrupt regular file at [param dst] (or [param src_abs] if recovered from `.swap`
 ## without rename) to `<dst>.corrupt.<ts>.bak`, appending `.<n>` before `.bak` on collision.
-## Refuses cleanly if the source resolves to a directory. Returns the quarantined path (prefixed
-## with [param dst]) on success, or `""` on failure.
-static func quarantine_corrupt(dst: String, src_abs: String = "", file_ops: RefCounted = null) -> String:
+## Prefers OS rename (O(1) memory); if rename fails, performs a bounded chunked copy capped at
+## [param max_bytes] (defaults to [constant DEFAULT_QUARANTINE_MAX_BYTES]) and refuses cleanly
+## without OOM when oversized. Refuses cleanly if the source resolves to a directory.
+## Returns the quarantined path (prefixed with [param dst]) on success, or `""` on failure.
+static func quarantine_corrupt(
+	dst: String,
+	src_abs: String = "",
+	file_ops: RefCounted = null,
+	max_bytes: int = DEFAULT_QUARANTINE_MAX_BYTES
+) -> String:
 	if dst == "":
 		return ""
 	var ops: RefCounted = resolve_ops(file_ops)
@@ -225,23 +238,48 @@ static func quarantine_corrupt(dst: String, src_abs: String = "", file_ops: RefC
 
 	var moved: bool = ops.rename(abs_src, abs_bak) == OK
 	if not moved:
+		var cap: int = max_bytes if max_bytes >= 0 else DEFAULT_QUARANTINE_MAX_BYTES
 		var rf: Variant = ops.open_read(abs_src)
-		var wf: Variant = ops.open_write(abs_bak) if rf != null else null
-		if rf != null and wf != null:
-			var bytes: PackedByteArray = rf.get_buffer(rf.get_length())
+		if rf == null:
+			return ""
+		var file_len: int = int(rf.get_length())
+		if file_len < 0 or file_len > cap:
 			rf.close()
-			var wrote: bool = wf.store_buffer(bytes)
+			return ""
+		var wf: Variant = ops.open_write(abs_bak)
+		if wf == null:
+			rf.close()
+			return ""
+		var copy_ok: bool = true
+		var total_copied: int = 0
+		while total_copied < file_len:
+			var want: int = mini(QUARANTINE_CHUNK_BYTES, file_len - total_copied)
+			var chunk: PackedByteArray = rf.get_buffer(want)
+			var rerr: int = rf.get_error()
+			if rerr != OK and rerr != ERR_FILE_EOF:
+				copy_ok = false
+				break
+			if chunk.is_empty():
+				break
+			if total_copied + chunk.size() > cap:
+				copy_ok = false
+				break
+			if not wf.store_buffer(chunk):
+				copy_ok = false
+				break
+			total_copied += chunk.size()
+			if wf.get_error() != OK:
+				copy_ok = false
+				break
+		rf.close()
+		if copy_ok:
 			wf.flush()
-			var werr: int = wf.get_error()
-			wf.close()
-			if wrote and werr == OK:
-				moved = true
-				ops.remove(abs_src)
-			elif ops.file_exists(abs_bak):
-				ops.remove(abs_bak)
-		else:
-			if rf != null:
-				rf.close()
-			if wf != null:
-				wf.close()
+			if wf.get_error() != OK:
+				copy_ok = false
+		wf.close()
+		if copy_ok:
+			moved = true
+			ops.remove(abs_src)
+		elif ops.file_exists(abs_bak):
+			ops.remove(abs_bak)
 	return bak if moved else ""

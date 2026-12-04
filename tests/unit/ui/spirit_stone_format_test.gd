@@ -19,6 +19,14 @@ static func _load_json(path: String) -> Dictionary:
 	return parsed as Dictionary if parsed is Dictionary else {}
 
 
+func before_test() -> void:
+	HudReadouts.set_active_loc(TestFixtures.test_loc("en"))
+
+
+func after_test() -> void:
+	HudReadouts.set_active_loc(null)
+
+
 func test_ac_mk_10a_decompose_lt_all_13_vectors_vi_and_en() -> void:
 	# Exact 13 test vectors from AC-MK-10a:
 	# [val, vi_full_graded, en_full_graded, vi_z1_graded, en_z1_graded]

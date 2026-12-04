@@ -371,6 +371,7 @@ static func constants_to_dict(k: CombatConstants) -> Dictionary:
 	d["l1_soft"] = k.l1_soft
 	d["body_as_l3_pts"] = k.body_as_l3_pts
 	d["carried_ground_shares"] = k.carried_ground_shares
+	d["prep_choices"] = _to_plain_variant(k.prep_choices)
 	d["dtypes"] = PackedStringArray(CombatConstants.DTYPES)
 	d["elements"] = PackedStringArray(CombatConstants.ELEMENTS)
 	var req_tags := PackedStringArray()
@@ -891,8 +892,8 @@ static func pack_ladder_cached(core: Object, nk: RefCounted, k: CombatConstants,
 			return cached_handle
 	_cache_mutex.unlock()
 
-	var n_realms: int = ladder._ladders.size()
-	if n_realms <= 0 or ladder._typical.size() < n_realms:
+	var n_realms: int = ladder.realm_count()
+	if n_realms <= 0 or ladder.typical_count() < n_realms:
 		push_error("NativeFightPack: pack_ladder_cached requires populated ladders and typical profiles")
 		return null
 
@@ -1230,7 +1231,8 @@ static func _pack_phu_bao(k: CombatConstants, p: FighterProfile) -> Dictionary:
 	var pb: Dictionary = p.phu_bao
 	var pb_id: String = str(pb.get("id", "phu_bao"))
 	var pb_tier: int = int(pb.get("tier", 2))
-	if pb_tier < 0 or pb_tier > 4:
+	var max_r: int = k.max_realm()
+	if pb_tier < 0 or (max_r >= 0 and pb_tier > max_r):
 		return {"refused": "phu_bao %s: tier %d out of range" % [pb_id, pb_tier]}
 	var pb_dtype: String = str(pb.get("dtype", "phys"))
 	if not (pb_dtype in CombatConstants.DTYPES):
@@ -1332,7 +1334,8 @@ static func _pack_status_spec(k: CombatConstants, spec: StatusSpec) -> Dictionar
 static func _pack_art_base(k: CombatConstants, a: ArtDef) -> Dictionary:
 	if a == null:
 		return {"refused": "null ArtDef"}
-	if a.talisman_tier < -1 or a.talisman_tier > 4:
+	var max_r: int = k.max_realm()
+	if a.talisman_tier < -1 or (max_r >= 0 and a.talisman_tier > max_r):
 		return {"refused": "talisman_tier %d out of range on %s" % [a.talisman_tier, str(a.id)]}
 	var guards_arr: Array = []
 	for g: EffectDef.CondDef in a.guards:

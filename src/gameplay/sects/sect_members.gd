@@ -78,11 +78,12 @@ func change_standing(sect_id: String, person_id: String, e: float) -> float:
 	return d
 
 
-## The sect's recruit line: 20 - 10 x its Recruitment dial (F11; the dial is the provisional default until rule 12's
-## dials exist).
-func recruit_line(_sect: Dictionary) -> float:
+## The sect's recruit line: 20 - 10 x its Recruitment dial (F11; falls back to default_dials.recruitment).
+func recruit_line(sect: Dictionary) -> float:
 	var c: Dictionary = config()
-	return float(c.recruit_line_base) - float(c.recruit_line_per_dial) * float(c.default_dials.recruitment)
+	var dials: Variant = sect.get("dials", {}) if not sect.is_empty() else {}
+	var rec_dial: float = float((dials as Dictionary).get("recruitment", c.default_dials.recruitment)) if dials is Dictionary else float(c.default_dials.recruitment)
+	return float(c.recruit_line_base) - float(c.recruit_line_per_dial) * rec_dial
 
 
 ## Whether the sect treats the person as hostile (standing at or below Quests' hostile_threshold).
@@ -196,6 +197,8 @@ func leave(c: Character, desert: bool) -> Dictionary:
 ## (c_share x cash, the cash cap above Kết Đan waiting on sect treasuries) and the mission's standing gain.
 ## Returns {contribution, standing}.
 func mission_reward(c: Character, cash: int) -> Dictionary:
+	if c == null or c.sect_id.is_empty():
+		return {"contribution": 0, "standing": 0.0}
 	var gain: int = int(roundf(float(config().contribution_per_cash) * float(cash)))
 	var rec: Dictionary = record(c.sect_id, c.id)
 	rec["contribution"] = int(rec.contribution) + gain

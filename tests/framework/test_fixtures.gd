@@ -94,6 +94,15 @@ static func _canonical_key(v: Variant) -> String:
 			return ""
 
 
+## Returns a fresh, isolated [Loc] initialized from [method game_data]'s [code]l10n_config[/code] without touching disk.
+static func test_loc(locale_code: String = "en", gd: GameData = null) -> Loc:
+	var use_gd: GameData = gd if gd != null else game_data()
+	var cfg: Dictionary = use_gd.file("l10n_config") if (use_gd != null and use_gd.registry != null and use_gd.registry.has_file("l10n_config")) else {}
+	var l := Loc.new(cfg, TranslationDomain.new(), Loc.DEFAULT_CATALOG_DIR, Loc.DEFAULT_OVERLAY_ROOT, use_gd)
+	l.set_locale(locale_code)
+	return l
+
+
 ## Returns a fresh, isolated GameSession restored from a process-wide cached to_dict() snapshot.
 ## Avoids re-running WorldBuilder.generate() across tests sharing (gd, seed_v, spec) and avoids
 ## duplicating the 15 MB db twice because GameSession.load_dict() calls WorldDB.from_dict(raw_db, true)

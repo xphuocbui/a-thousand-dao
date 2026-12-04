@@ -12,7 +12,7 @@ const SB := FightProbeAdapter.SIDE_B
 
 
 static func _probe(a: Dictionary, b: Dictionary, fight_seed: int = 3) -> FightProbeAdapter:
-	var k := CombatConstants.load_file()
+	var k := CombatConstants.from_game_data(TestFixtures.game_data())
 	var loader := FighterProfileLoader.new(k)
 	var pa: FighterProfile = loader.from_sim_build(a, "a")
 	var pb: FighterProfile = loader.from_sim_build(b, "b")
@@ -225,7 +225,7 @@ func test_r30_swap_loadout_remove_art_copy_foe_art_and_reset_side() -> void:
 	assert_eq(str(f_cp.get_side_field(SA, "last_seen_foe_art_id")), "foe_comet")
 
 	# Full Fight.run + reset_side determinism check
-	var k := CombatConstants.load_file()
+	var k := CombatConstants.from_game_data(game_data())
 	var loader := FighterProfileLoader.new(k)
 	var pa: FighterProfile = loader.from_sim_build(a_cp, "a_cp")
 	var pb: FighterProfile = loader.from_sim_build(b_cp, "b_cp")

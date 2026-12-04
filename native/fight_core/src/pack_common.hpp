@@ -1966,6 +1966,10 @@ inline bool unpack_action(const Constants &k, const std::unordered_map<std::stri
 			out.window_spec = LastActWindowSpec();
 			out.window_spec.seconds = has_arg_dict ? r.num_or(arg, "seconds", 0.0) : 0.0;
 			out.window_spec.every = has_arg_dict ? r.num_or(arg, "every", 1.0) : 1.0;
+			if (out.window_spec.every <= 0.0 || ms(out.window_spec.every) <= 0) {
+				err = "last_act_window every must be > 0";
+				return false;
+			}
 			if (has_arg_dict && detail::has_non_nil<Adapter>(arg, "spend")) {
 				std::string sp_s = Adapter::as_string(Adapter::get(arg, "spend"));
 				if (!sp_s.empty()) {
@@ -2486,6 +2490,10 @@ inline bool unpack_art_base(const Constants &k, const typename Adapter::Val &ad,
 	a.node_cost_pct = r.num(ad, "node_cost_pct");
 	a.is_talisman = r.flag(ad, "is_talisman");
 	a.talisman_tier = static_cast<int>(r.num_or(ad, "talisman_tier", -1.0));
+	if (a.talisman_tier < -1 || (k.max_realm() >= 0 && a.talisman_tier > k.max_realm())) {
+		err = "art " + a.id + ": talisman_tier out of range";
+		return false;
+	}
 	a.talisman_stock = static_cast<int>(r.num_or(ad, "talisman_stock", -1.0));
 	a.talisman_ward_s = r.num_or(ad, "talisman_ward_s", 0.0);
 	a.talisman_ward_dur = r.num_or(ad, "talisman_ward_dur", 0.0);
@@ -2540,6 +2548,99 @@ inline bool unpack_art_base(const Constants &k, const typename Adapter::Val &ad,
 	}
 	rebuild_art_ctx(a);
 	return true;
+}
+
+template <typename Adapter>
+inline bool unpack_prep_choices_map(const typename Adapter::Val &pc_v,
+		std::unordered_map<std::string, PrepChoiceSpec> &dst, std::string &err) {
+	using Val = typename Adapter::Val;
+	detail::Reader<Adapter> r;
+	bool ok = true;
+	Adapter::for_each_key(pc_v, [&](const std::string &src_id, const Val &spec) -> bool {
+		if (!Adapter::is_dict(spec)) {
+			return true;
+		}
+		PrepChoiceSpec ps;
+		Val sits_v;
+		if ((detail::try_get_field<Adapter>(spec, "allowed_situations", sits_v)
+					|| detail::try_get_field<Adapter>(spec, "situations", sits_v))
+				&& Adapter::is_array(sits_v)) {
+			Adapter::for_each_elem(sits_v, [&](const Val &e) -> bool {
+				ps.allowed_situations.insert(Adapter::as_string(e));
+				return true;
+			});
+		}
+		ps.life_val_key = r.str_or(spec, "life_val_key", "val");
+		ps.sets_life_value = r.str_or(spec, "sets_life_value", "");
+		ps.easy_trial_effect = r.str_or(spec, "easy_trial_effect", "");
+		ps.easy_trial_max_picks = static_cast<int>(r.num_or(spec, "easy_trial_max_picks", 0.0));
+		ps.max_bonus_picks = static_cast<int>(r.num_or(spec, "max_bonus_picks", 0.0));
+		ps.clamp_int_range = r.flag_or(spec, "clamp_int_range", false);
+		Val min_v, max_v;
+		if (detail::try_get_non_nil<Adapter>(spec, "min", min_v)) {
+			ps.has_min = true;
+			ps.min_val = static_cast<int>(Adapter::as_double(min_v));
+		}
+		if (detail::try_get_non_nil<Adapter>(spec, "max", max_v)) {
+			ps.has_max = true;
+			ps.max_val = static_cast<int>(Adapter::as_double(max_v));
+		}
+		Val olv;
+		if (detail::try_get_non_nil<Adapter>(spec, "option_life_vals", olv) && Adapter::is_dict(olv)) {
+			Adapter::for_each_key(olv, [&](const std::string &opt_k, const Val &opt_v) -> bool {
+				if (!Adapter::is_nil(opt_v)) {
+					ps.option_life_vals[opt_k] = Adapter::as_double(opt_v);
+				}
+				return true;
+			});
+		}
+		Val omv;
+		if (detail::try_get_non_nil<Adapter>(spec, "option_mods", omv) && Adapter::is_dict(omv)) {
+			Adapter::for_each_key(omv, [&](const std::string &opt_k, const Val &md_v) -> bool {
+				if (!Adapter::is_dict(md_v)) {
+					return true;
+				}
+				std::vector<ModKV> kvs;
+				Adapter::for_each_key(md_v, [&](const std::string &mks, const Val &mv) -> bool {
+					ModKeyId mk = MK_L1;
+					if (!parse_mod_key(mks, mk)) {
+						err = "prep_choices " + src_id + "." + opt_k + ": unknown mod key " + mks;
+						ok = false;
+						return false;
+					}
+					kvs.push_back(ModKV{ mk, Adapter::as_double(mv) });
+					return true;
+				});
+				if (!ok) {
+					return false;
+				}
+				ps.option_mods[opt_k] = std::move(kvs);
+				return true;
+			});
+			if (!ok) {
+				return false;
+			}
+		}
+		Val ppm;
+		if (detail::try_get_non_nil<Adapter>(spec, "per_pick_mods", ppm) && Adapter::is_dict(ppm)) {
+			Adapter::for_each_key(ppm, [&](const std::string &mks, const Val &mv) -> bool {
+				ModKeyId mk = MK_L1;
+				if (!parse_mod_key(mks, mk)) {
+					err = "prep_choices " + src_id + ".per_pick_mods: unknown mod key " + mks;
+					ok = false;
+					return false;
+				}
+				ps.per_pick_mods.push_back(ModKV{ mk, Adapter::as_double(mv) });
+				return true;
+			});
+			if (!ok) {
+				return false;
+			}
+		}
+		dst[src_id] = std::move(ps);
+		return true;
+	});
+	return ok;
 }
 
 template <typename Adapter>
@@ -2645,10 +2746,14 @@ inline bool unpack_constants(const typename Adapter::Val &d, Constants &k, std::
 		return false;
 	}
 
-	r.read_doubles(d, "realm_def", k.realm_def, 5);
-	r.read_doubles(d, "u", k.u, 5);
-	r.read_doubles(d, "supp", k.supp, 5);
-	r.read_doubles(d, "block_unit", k.block_unit, 5);
+	r.read_doubles(d, "u", k.u, -1);
+	const int n_realms = static_cast<int>(k.u.size());
+	if (r.ok() && n_realms < 1) {
+		r.fail("bad length: u (must have >= 1 realm)");
+	}
+	r.read_doubles(d, "realm_def", k.realm_def, n_realms);
+	r.read_doubles(d, "supp", k.supp, n_realms);
+	r.read_doubles(d, "block_unit", k.block_unit, n_realms);
 	if (Adapter::has(d, "realm_lifespan")) {
 		r.read_doubles(d, "realm_lifespan", k.realm_lifespan, -1);
 	} else {
@@ -2670,10 +2775,8 @@ inline bool unpack_constants(const typename Adapter::Val &d, Constants &k, std::
 	k.l1_soft[1] = l1_soft_vec[1];
 	if (Adapter::has(d, "body_as_l3_pts")) {
 		std::vector<double> bl3;
-		if (r.read_doubles(d, "body_as_l3_pts", bl3, 5)) {
-			for (int i = 0; i < 5; i++) {
-				k.body_as_l3_pts[i] = bl3[static_cast<size_t>(i)];
-			}
+		if (r.read_doubles(d, "body_as_l3_pts", bl3, -1) && !bl3.empty()) {
+			k.body_as_l3_pts = std::move(bl3);
 		}
 	}
 	if (Adapter::has(d, "carried_ground_shares")) {
@@ -2682,6 +2785,14 @@ inline bool unpack_constants(const typename Adapter::Val &d, Constants &k, std::
 			for (int i = 0; i < 3; i++) {
 				k.carried_ground_shares[i] = cgs[static_cast<size_t>(i)];
 			}
+		}
+	}
+	Val pc_v;
+	if ((detail::try_get_non_nil<Adapter>(d, "prep_choices", pc_v)
+				|| detail::try_get_non_nil<Adapter>(d, "PREP_CHOICES", pc_v))
+			&& Adapter::is_dict(pc_v)) {
+		if (!unpack_prep_choices_map<Adapter>(pc_v, k.prep_choices, err)) {
+			return false;
 		}
 	}
 
@@ -3010,7 +3121,8 @@ inline bool unpack_profile(const Constants &k, const typename Adapter::Val &d, P
 		err = r.err;
 		return false;
 	}
-	if (p.realm < 0 || p.realm > 4) {
+	const int max_r = k.max_realm();
+	if (max_r < 0 || p.realm < 0 || p.realm > max_r) {
 		err = "realm out of range";
 		return false;
 	}
@@ -3575,7 +3687,7 @@ inline bool unpack_profile(const Constants &k, const typename Adapter::Val &d, P
 		pbd.id = r.str_or(pb, "id", "phu_bao");
 		pbd.id_hash = fnv1a_64(pbd.id);
 		pbd.tier = static_cast<int>(r.num_or(pb, "tier", 2.0));
-		if (pbd.tier < 0 || pbd.tier > 4) {
+		if (pbd.tier < 0 || (k.max_realm() >= 0 && pbd.tier > k.max_realm())) {
 			err = "phu_bao " + pbd.id + ": tier out of range";
 			return false;
 		}

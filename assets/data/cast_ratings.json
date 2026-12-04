@@ -1,6 +1,6 @@
 {
  "_doc": "Offline precomputed full-panel Power Rankings bases for every living authored cast member and authored spirit beast (design/gdd/power-rankings.md Core Rule 16a). Written by tools/design/ranking/export_cast_ratings.gd; do not edit by hand. Read by RatingService.worldgen().",
- "asset_digest": "018f581b61dd5f06",
+ "asset_digest": "e0838188749da28e",
  "beast_count": 21,
  "cast_count": 1748,
  "count": 1769,
@@ -1255,7 +1255,7 @@
    "sig": "4253663122"
   },
   "co_lang_suong": {
-   "base": 51838.0,
+   "base": 52839.7,
    "fights": 80,
    "realm": 3,
    "sig": "2821135869"
@@ -3961,7 +3961,7 @@
    "sig": "1765890004"
   },
   "khuong_luu_ly": {
-   "base": 35509.1,
+   "base": 34395.6,
    "fights": 80,
    "realm": 2,
    "sig": "1748142166"
@@ -5107,7 +5107,7 @@
    "sig": "1955493769"
   },
   "luc_han_chu": {
-   "base": 30404.3,
+   "base": 30596.0,
    "fights": 80,
    "realm": 2,
    "sig": "434767121"
@@ -6451,7 +6451,7 @@
    "sig": "3551123498"
   },
   "nguy_thanh_han": {
-   "base": 26619.9,
+   "base": 26859.5,
    "fights": 80,
    "realm": 2,
    "sig": "1467726018"
@@ -6493,7 +6493,7 @@
    "sig": "2614530890"
   },
   "nhac_bang_thiem": {
-   "base": 28589.4,
+   "base": 28773.6,
    "fights": 80,
    "realm": 2,
    "sig": "68093822"
@@ -6943,7 +6943,7 @@
    "sig": "3942746001"
   },
   "on_sa_ngoc": {
-   "base": 29266.6,
+   "base": 29447.1,
    "fights": 80,
    "realm": 2,
    "sig": "3693795681"
@@ -7249,7 +7249,7 @@
    "sig": "2297486306"
   },
   "pho_am_huong": {
-   "base": 31130.2,
+   "base": 31804.8,
    "fights": 80,
    "realm": 2,
    "sig": "1259133711"
@@ -7525,7 +7525,7 @@
    "sig": "1211823438"
   },
   "quach_lam": {
-   "base": 25203.4,
+   "base": 25813.5,
    "fights": 80,
    "realm": 2,
    "sig": "890296243"
@@ -7915,8 +7915,8 @@
    "sig": "2547567809"
   },
   "so_ngoc_ho": {
-   "base": 59865.5,
-   "fights": 64,
+   "base": 58461.0,
+   "fights": 80,
    "realm": 3,
    "sig": "2163229690"
   },
@@ -8503,7 +8503,7 @@
    "sig": "4022708395"
   },
   "tham_han_giang": {
-   "base": 53622.5,
+   "base": 53937.7,
    "fights": 80,
    "realm": 3,
    "sig": "2760891921"
@@ -9079,7 +9079,7 @@
    "sig": "3556686723"
   },
   "tiet_han_mai": {
-   "base": 35929.4,
+   "base": 36333.7,
    "fights": 80,
    "realm": 2,
    "sig": "2027745489"
@@ -9283,7 +9283,7 @@
    "sig": "3970705967"
   },
   "ton_han_thach": {
-   "base": 26325.0,
+   "base": 27212.3,
    "fights": 80,
    "realm": 2,
    "sig": "2607171986"

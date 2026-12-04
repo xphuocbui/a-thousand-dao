@@ -197,14 +197,37 @@ func _loc() -> Loc:
 	return loc if loc != null else HudReadouts.default_loc()
 
 
+static var _token_re: RegEx = null
+
+
 func _ui_text(key: String, params: Dictionary = {}) -> String:
 	var l: Loc = _loc()
-	if l != null and l.has_key(key):
+	if l != null:
 		return l.t(key, params)
-	var tpl: String = str(UI_STRINGS.get(key, key))
-	for pk in params.keys():
-		tpl = tpl.replace("{" + str(pk) + "}", str(params[pk]))
-	return tpl
+	if not UI_STRINGS.has(key):
+		return "[MISSING:%s]" % key
+	var tpl: String = str(UI_STRINGS[key])
+	if params.is_empty() or not tpl.contains("{"):
+		return tpl
+	if _token_re == null:
+		_token_re = RegEx.new()
+		_token_re.compile("\\{([A-Za-z0-9_]+)\\}")
+	var matches: Array[RegExMatch] = _token_re.search_all(tpl)
+	if matches.is_empty():
+		return tpl
+	var parts := PackedStringArray()
+	var cursor: int = 0
+	for m in matches:
+		var start_idx: int = m.get_start()
+		var end_idx: int = m.get_end()
+		if start_idx > cursor:
+			parts.append(tpl.substr(cursor, start_idx - cursor))
+		var tok_name: String = m.get_string(1)
+		parts.append(str(params[tok_name]) if params.has(tok_name) else m.get_string(0))
+		cursor = end_idx
+	if cursor < tpl.length():
+		parts.append(tpl.substr(cursor))
+	return "".join(parts)
 
 
 static func _normalize_record(record: Dictionary) -> Dictionary:
@@ -303,7 +326,19 @@ func _build_card(rec: Dictionary, seq: int) -> PanelContainer:
 	eyebrow.add_theme_color_override(&"font_color", Color("#E8C268"))
 	col.add_child(eyebrow)
 
-	var msg_text: String = _ui_text(key, params)
+	var resolved_params: Dictionary = params.duplicate(true)
+	var desc_text: String = str(resolved_params.get("desc", badge.get("desc", ""))).strip_edges()
+	var desc_id: String = str(resolved_params.get("name_id", resolved_params.get("id", badge.get("id", "")))).strip_edges()
+	var desc_dom: String = str(resolved_params.get("name_domain", "meta_achievements" if is_ach else "")).strip_edges()
+	if desc_id != "" and desc_dom != "" and _loc() != null:
+		var resolved_name: String = _loc().resolve_data(desc_dom, desc_id, "name", {"name": str(resolved_params.get("name", badge.get("name", "")))}, "en")
+		if not resolved_name.is_empty() and not resolved_name.begins_with("[MISSING:"):
+			resolved_params["name"] = resolved_name
+		var resolved_desc: String = _loc().resolve_data(desc_dom, desc_id, "desc", {"desc": desc_text}, "en")
+		if not resolved_desc.is_empty() and not resolved_desc.begins_with("[MISSING:"):
+			desc_text = resolved_desc
+			resolved_params["desc"] = resolved_desc
+	var msg_text: String = _ui_text(key, resolved_params)
 	var title_l := Label.new()
 	title_l.name = "ToastMessage"
 	title_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -315,13 +350,6 @@ func _build_card(rec: Dictionary, seq: int) -> PanelContainer:
 	title_l.accessibility_live = AccessibilityServer.LIVE_POLITE
 	col.add_child(title_l)
 
-	var desc_text: String = str(params.get("desc", badge.get("desc", ""))).strip_edges()
-	var desc_id: String = str(params.get("name_id", badge.get("id", ""))).strip_edges()
-	var desc_dom: String = str(params.get("name_domain", "meta_achievements" if not badge.is_empty() else "")).strip_edges()
-	if desc_id != "" and desc_dom != "" and _loc() != null:
-		var resolved_desc: String = _loc().resolve_data(desc_dom, desc_id, "desc", {"desc": desc_text}, "en")
-		if not resolved_desc.is_empty() and not resolved_desc.begins_with("[MISSING:"):
-			desc_text = resolved_desc
 	if desc_text != "":
 		var desc_l := Label.new()
 		desc_l.name = "ToastDesc"

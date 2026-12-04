@@ -6023,5 +6023,160 @@
       "nodes_pack": "0,0,S,,\tNgộ Y (First Glimpse of Medicine)\n-3.12,-2.81,R,0,0\n-6.67,-4.86,R,0,0\n-3.64,2.1,R,1,0\n-6.68,4.84,R,1,0\n0.87,4.11,R,2,0\n2.54,7.85,R,2,0\n4.18,0.44,R,3,0\n8.26,0.01,R,3,0\n1.71,-3.84,R,4,0\n2.56,-7.85,R,4,0\n-7.8,-5.51,s,0,1\n-7.94,-6.68,s,0,1\n-8.57,-5.96,s,0,1\n-8.88,-5.05,s,0,1\n-8.59,-7.71,s,0,1\n-9.21,-6.92,N,0,2\tTứ Chẩn (Four Diagnostics)\n-9.72,-6.03,s,0,1\n-10.1,-5.1,s,0,1\n-9.91,-7.87,s,0,1\n-10.9,-6.16,s,0,1\n-11.26,-7.51,N,0,\tVọng Khí Tầm Nguyên (Pulse-Reading Cleanse)\tPulse-Reading Cleanse\tM\n-12.21,-8.06,s,0,1\n-13.16,-8.61,s,0,1\n-13.44,-9.78,s,0,1\n-14,-9.09,s,0,1\n-14.32,-8.26,s,0,1\n-14.45,-10.25,s,0,1\n-15.23,-8.9,s,0,1\n-15.59,-10.01,N,0,\tĐịnh Mạch (Physician Steady Pulse)\tPhysician Steady Pulse\tm\n-2.62,-3.84,s,0,1\n-2.99,-4.67,s,0,1\n-2.93,-5.55,s,0,1\n-2.18,-6.14,s,0,1\n-1.26,-6.15,s,0,1\n-1,-5.2,N,0,3\tBắt Mạch (Read the Pulse)\n-1.73,-4.64,N,0,\tMinh Nhãn (Clear Eye)\tClear Eye\tm\n-7.5,-4.06,s,0,1\n-8.54,-4.05,s,0,1\n-7.55,-3.02,s,0,1\n-9.32,-3.53,s,0,1\n-8.1,-2.26,s,0,1\n-9.16,-2.46,N,0,4\tThấu Bệnh (See the Root)\n-7.65,5.71,s,1,5\n-8.35,6.34,s,1,5\n-9.57,6.24,s,1,5\n-8.38,7.57,s,1,5\n-10.69,6.49,s,1,5\n-9.68,7.54,N,1,6\tGiải Độc Tán (Antidote Powder)\n-8.74,8.65,s,1,5\n-11.27,7.39,s,1,5\n-9.69,9.13,s,1,5\n-10.93,8.67,N,1,\tNgân Châm Tẩy Độc (Silver-Needle Detox)\tSilver-Needle Detox\tM\n-11.75,9.4,s,1,5\n-12.57,10.14,s,1,5\n-13.77,10.05,s,1,5\n-12.6,11.35,s,1,5\n-14.55,10.75,s,1,5\n-13.38,12.05,s,1,5\n-14.59,11.96,N,1,\tCam Thảo (Licorice Root)\tLicorice Root\tm\n-4.46,1.3,s,1,5\n-4.42,0.26,s,1,5\n-5.51,1.38,s,1,5\n-5.5,0.3,s,1,5\n-5.4,-0.8,s,1,5\n-6.6,0.44,N,1,3\tThanh Huyết (Purify Blood)\n-6.5,-0.66,N,1,\tĐuổi Tà (Expel Miasma)\tExpel Miasma\tm\n-6.18,5.88,s,1,5\n-6.53,6.89,s,1,5\n-5.17,6.22,s,1,5\n-5.5,7.27,N,1,7\tHóa Giải (Neutralize)\n3.07,9.04,s,2,8\n2.58,10.13,s,2,8\n4.21,9.41,s,2,8\n2.74,11.19,s,2,8\n3.76,10.59,s,2,8\n4.89,10.24,s,2,8\n3.55,11.86,N,2,9\tKhô Mộc Phùng Xuân (Spring on Dry Wood)\n4.84,11.29,N,2,\tThanh Nang Hồi Xuân (Jade-Pouch Spring Pulse)\tJade-Pouch Spring Pulse\tM\n5.29,12.29,s,2,8\n5.74,13.3,s,2,8\n5.34,14.43,s,2,8\n6.85,13.76,s,2,8\n6.45,14.89,s,2,8\n6.86,15.82,N,2,\tDưỡng Nguyên (Nourish Origin)\tNourish Origin\tm\n-0.14,4.65,s,2,8\n-0.87,5.03,s,2,8\n-1.6,4.45,s,2,8\n-0.79,5.97,s,2,8\n-2.35,5.03,s,2,8\n-1.55,6.46,N,2,10\tSinh Cơ (Vital Sprout)\n-2.51,6.05,N,2,\tHơi Ấm (Physician Warm Pulse)\tPhysician Warm Pulse\tm\n3.68,7.69,s,2,8\n4.56,8.5,s,2,8\n4.3,6.67,s,2,8\n4.89,7.52,s,2,8\n5.76,7.4,N,2,11\tHòa Khí (Gentle Breath)\n9.55,-0.13,s,3,12\n10.37,0.97,s,3,12\n10.13,-1.37,s,3,12\n11.59,1.27,s,3,12\n11.42,-0.32,N,3,13\tThần Nông Dược (Shennong Herbcraft)\n11.25,-1.91,s,3,12\n12.71,0.72,s,3,12\n12.46,-1.61,s,3,12\n13.38,-0.53,N,3,\tDược Thạch Tương Sinh (Dual-Elixir Synergy)\tDual-Elixir Synergy\tM\n14.47,-0.64,s,3,12\n15.57,-0.76,s,3,12\n16.45,0.12,s,3,12\n16.25,-1.8,s,3,12\n17.53,0.28,s,3,12\n17.26,-0.94,s,3,12\n17.27,-2.19,s,3,12\n18.45,-1.06,N,3,\tTinh Dược (Refined Herb)\tRefined Herb\tm\n4.38,1.57,s,3,12\n3.79,2.26,s,3,12\n3.61,3.12,s,3,12\n4.16,3.9,s,3,12\n5.04,4.16,s,3,12\n5.56,3.32,N,3,14\tHỏa Hầu Chuẩn (Exact Flame)\n5.01,2.58,N,3,\tLọc Cặn (Filter Dregs)\tFilter Dregs\tm\n8.46,-1.12,s,3,12\n9.34,-1.56,s,3,12\n9.62,-2.41,s,3,12\n9.13,-3.26,s,3,12\n8.14,-2.97,s,3,12\n7.89,-2.03,N,3,15\tNgưng Đan (Condense Elixir)\n2.83,-9.12,s,4,16\n3.86,-9.67,s,4,16\n2.11,-10.04,s,4,16\n4.67,-10.55,s,4,16\n3.72,-10.8,N,4,17\tThông Kinh Lạc (Unblock Meridians)\n2.71,-11.02,s,4,16\n1.73,-11.18,s,4,16\n4.45,-11.75,s,4,16\n2.43,-12.18,s,4,16\n3.62,-12.84,N,4,\tNgải Cứu Hộ Mạch (Moxa Meridian Guard)\tMoxa Meridian Guard\tM\n3.85,-13.92,s,4,16\n4.08,-14.99,s,4,16\n5.06,-15.63,s,4,16\n3.44,-15.98,s,4,16\n5.54,-16.56,s,4,16\n3.38,-17.02,s,4,16\n4.64,-17.65,s,4,16\n4.84,-18.55,N,4,\tAn Thần (Physician Calm Spirit)\tPhysician Calm Spirit\tm\n2.85,-3.68,s,4,16\n3.43,-2.81,s,4,16\n3.65,-4.35,s,4,16\n4.27,-3.48,N,4,2\tCứu Đắc Kịp (Timely Moxa)\n4.89,-2.6,s,4,16\n5.11,-4.15,s,4,16\n5.73,-3.27,N,4,\tThuốc Đắng (Bitter Draught)\tBitter Draught\tm\n1.55,-8.39,s,4,16\n0.8,-8.78,s,4,16\n0.59,-9.89,s,4,16\n0.03,-9.2,s,4,16\n-0.24,-8.34,N,4,18\tÔn Dưỡng (Warm Mending)\n-15.81,13.06,K,1,\tBách Độc Bất Xâm (Immune to Ten Thousand Poisons)\tImmune to Ten Thousand Poisons\tK\t\tYour attack is reduced by 10%\tgiam_thach:157\n7.53,17.33,K,2,\tCửu Chuyển Hồi Xuân (Nine-Turn Spring Revival)\tNine-Turn Spring Revival\tK\t\tYou cannot gain body shield\t\n-17.02,-10.84,K,0,\tHạnh Lâm Tế Thế (Apricot Grove Pulse)\tApricot Grove Pulse\tK\t\tCrit damage is reduced by 18%\t",
       "edges_pack": "1,3,5,7,9;2,3,9,30;11,37;4,5,60;43,67;6,7,85;71,92;8,9,114;97,121;10,145;127,152;12,13,14;15;16,17;18;19;19,17;20;20;21;21;22;23;24,25,26;27;27,28;28;29;29;159;31,36;32;33;34;35;36;;38,39;40;41;42;42;;44;45,46;46,47,48;48,49;50;52;51;52;52;53;54;55,56;57;58;58,59;59;157;61,62;63,64;63,65;64,65;66;66;;68,69;69,70;70;;72,73;74,75;75,76;77;77,78;78;;79;80;81,82;83;83;84;158;86;87,88;89;90;91;91;;93,94,95;95,96;95,96;;;98,99;100,101;101,102;101,103;102,103,104;104;105;105;106;107;108,109;110,111;112,111;113;113;113;;115,120;116;117;118;119;120;;122,126;123;124;125;126;;128,129;130,131;132,133;134;132,134;135;135;136;136;137;138;139,140;141;142;143;143;144;;146,147;148;148;149,150;151;151;;153;154,155,156;;;;;;"
     }
+  ],
+  "prep_choices": [
+    {
+      "id": "hoang_tuyen_depth",
+      "way": "hoang_tuyen",
+      "requires_effect": "Descend",
+      "allowed_situations": ["foreseen", "ambush"],
+      "mode": "int_range",
+      "min": 0,
+      "max": 9,
+      "default": 0
+    },
+    {
+      "id": "hoang_tuyen_lantern",
+      "way": "hoang_tuyen",
+      "requires_effect": "Lantern of Souls",
+      "allowed_situations": ["foreseen", "ambush"],
+      "mode": "int_range",
+      "min": 0,
+      "max": 5,
+      "cap_raise_effect": "Ninefold Lantern",
+      "cap_raise_max": 9,
+      "default": 0
+    },
+    {
+      "id": "thien_vows",
+      "way": "thien",
+      "requires_effect": "Vows",
+      "allowed_situations": ["foreseen"],
+      "mode": "multi",
+      "max_picks": 3,
+      "cap_raise_effect": "The Mind Does Not Move",
+      "cap_raise_max": 4,
+      "options": ["no_fire", "no_healing", "max_two_arts", "no_escape", "no_talismans", "no_pills", "no_extra_artifacts", "no_curses"],
+      "default": []
+    },
+    {
+      "id": "thien_dao_rule",
+      "way": "thien_dao",
+      "requires_effect": "Heaven's Rule",
+      "allowed_situations": ["foreseen", "ambush"],
+      "mode": "multi",
+      "max_picks": 1,
+      "cap_raise_effect": "You Are the Law in This Fight",
+      "cap_raise_max": 2,
+      "options": ["no_mending", "measured_stacks", "measured_haste", "no_refusal"],
+      "default": ["no_mending"]
+    },
+    {
+      "id": "thien_dao_law",
+      "way": "thien_dao",
+      "requires_effect": "Rewrite a Law",
+      "allowed_situations": ["foreseen", "ambush"],
+      "mode": "single",
+      "max_picks": 1,
+      "options": ["cooldown_min", "soul_lockout", "trigger_depth", "cleanse_share", "stack_cap"],
+      "default": "cooldown_min"
+    },
+    {
+      "id": "kiep_trials",
+      "way": "kiep",
+      "requires_effect": "Court Disaster",
+      "allowed_situations": ["foreseen"],
+      "mode": "multi",
+      "max_picks": 3,
+      "cap_raise_effect": "Walk Into the Storm",
+      "cap_raise_max": 5,
+      "min_picks_effect": "Walk Into the Storm",
+      "min_picks_foreseen": 1,
+      "options": ["half_qi", "no_wards", "seventy_hp", "foe_buffs", "no_pills", "realm_up"],
+      "default": []
+    },
+    {
+      "id": "ti_webs",
+      "way": "ti",
+      "requires_effect": "Webs",
+      "allowed_situations": ["foreseen", "ambush"],
+      "blind_effect": "Quick Web",
+      "blind_max": 1,
+      "mode": "int_range",
+      "min": 0,
+      "max": 3,
+      "cap_raise_effect": "Every Thread Leads to You",
+      "cap_raise_max": 6,
+      "default": 3
+    },
+    {
+      "id": "vuc_rules",
+      "way": "vuc",
+      "requires_effect": "Domain Rules",
+      "allowed_situations": ["foreseen", "ambush", "blind"],
+      "mode": "multi",
+      "max_picks": 2,
+      "cap_raise_effects": ["Third Rule", "Within My Domain, I Decide"],
+      "cap_raise_max": 3,
+      "options": ["no_evade", "heavy_air", "lords_stacks", "silent_ground", "bright_ground"],
+      "default": ["bright_ground", "heavy_air"]
+    },
+    {
+      "id": "hoang_decree",
+      "way": "hoang",
+      "requires_effect": "Decree",
+      "allowed_situations": ["foreseen"],
+      "ambush_effect": "Quick Decree",
+      "mode": "multi",
+      "max_picks": 1,
+      "cap_raise_effect": "Son of Heaven",
+      "cap_raise_max": 2,
+      "options": ["no_haste", "no_mercy", "no_retreat", "kneel"],
+      "default": ["no_haste"]
+    },
+    {
+      "id": "ma_sacrifice",
+      "way": "ma",
+      "requires_effect": "Blood Sacrifice",
+      "allowed_situations": ["foreseen"],
+      "mode": "multi",
+      "max_picks": 1,
+      "cap_raise_effect": "The Price Is Paid Later",
+      "cap_raise_max": 2,
+      "options": ["hp_20", "hp_10_small", "life_3m", "creature"],
+      "default": []
+    },
+    {
+      "id": "luan_hoi_path",
+      "way": "luan_hoi",
+      "requires_effect": "The Wheel Turns",
+      "allowed_situations": ["foreseen", "ambush"],
+      "mode": "int_range",
+      "min": 0,
+      "max": 5,
+      "default": 0
+    },
+    {
+      "id": "ky_go_sacrifice",
+      "way": "ky_go",
+      "requires_effect": "Sacrifice",
+      "allowed_situations": ["foreseen", "ambush"],
+      "mode": "int_range",
+      "min": -1,
+      "max": 15,
+      "default": -1
+    },
+    {
+      "id": "hoa_paint_ground",
+      "way": "hoa_paint",
+      "requires_effect": "Unroll the Landscape",
+      "allowed_situations": ["foreseen", "ambush"],
+      "mode": "multi",
+      "max_picks": 1,
+      "cap_raise_effect": "The Painted World",
+      "cap_raise_to": 2,
+      "options": ["forest", "water_ground", "mountain", "mist_ground"],
+      "default": []
+    }
   ]
 }

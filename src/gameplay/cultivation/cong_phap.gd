@@ -19,7 +19,6 @@ extends RefCounted
 ## [/codeblock]
 
 
-## The tier record of a definition.
 static var _cfg_mutex: Mutex = Mutex.new()
 static var _cfg_cache: Dictionary = {}
 static var _last_gd_id: int = 0
@@ -36,16 +35,21 @@ static func _cfg(gd: GameData) -> Dictionary:
 			var fast_frz: Dictionary = _last_cfg
 			_cfg_mutex.unlock()
 			return fast_frz
-		if is_same(_last_cfg.reg, gd.registry) and is_same(_last_cfg.cp_file, gd.cong_phap_file()):
+		var reg_fast: DataRegistry = gd.registry
+		var cp_chk: Variant = gd.cong_phap_file() if (reg_fast != null and reg_fast.has_file("items_cong_phap")) else null
+		var el_chk: Variant = gd.elements_file() if (reg_fast != null and reg_fast.has_file("character_elements")) else null
+		if is_same(_last_cfg.reg, reg_fast) and is_same(_last_cfg.cp_file, cp_chk) and is_same(_last_cfg.get("el_file", null), el_chk):
 			_last_frozen = is_frz
 			var fast: Dictionary = _last_cfg
 			_cfg_mutex.unlock()
 			return fast
-	var cp_f: Dictionary = gd.cong_phap_file()
+	var reg: DataRegistry = gd.registry
+	var cp_v: Variant = gd.cong_phap_file() if (reg != null and reg.has_file("items_cong_phap")) else null
+	var el_v: Variant = gd.elements_file() if (reg != null and reg.has_file("character_elements")) else null
 	var hit: Variant = _cfg_cache.get(gid)
 	if hit is Dictionary and is_instance_id_valid(gid) and is_same(instance_from_id(gid), gd):
 		var hd: Dictionary = hit as Dictionary
-		if is_same(hd.reg, gd.registry) and is_same(hd.cp_file, cp_f):
+		if is_same(hd.reg, reg) and is_same(hd.cp_file, cp_v) and is_same(hd.get("el_file", null), el_v):
 			_last_gd_id = gid
 			_last_cfg = hd
 			_last_frozen = is_frz
@@ -53,7 +57,8 @@ static func _cfg(gd: GameData) -> Dictionary:
 			return hd
 	_cfg_mutex.unlock()
 
-	var el_f: Dictionary = gd.elements_file()
+	var cp_f: Dictionary = cp_v as Dictionary if cp_v is Dictionary else {}
+	var el_f: Dictionary = el_v as Dictionary if el_v is Dictionary else {}
 
 	var tiers_raw: Array = Array(cp_f.get("tiers", []))
 	var tier_power_mult := PackedFloat64Array()
@@ -88,8 +93,9 @@ static func _cfg(gd: GameData) -> Dictionary:
 				harmony_idx[vid] = arr
 
 	var out := {
-		"reg": gd.registry,
-		"cp_file": cp_f,
+		"reg": reg,
+		"cp_file": cp_v,
+		"el_file": el_v,
 		"strength_comp_mean": float(cp_f.get("strength_comp_mean", 50.0)),
 		"strength_comp_divisor": float(cp_f.get("strength_comp_divisor", 100.0)),
 		"strength_comp_body_share": float(cp_f.get("strength_comp_body_share", 0.5)),
@@ -122,6 +128,7 @@ static func _cfg(gd: GameData) -> Dictionary:
 	return out
 
 
+## The tier record of a definition.
 static func tier_of(gd: GameData, def: Dictionary) -> Dictionary:
 	return gd.cong_phap_tier(int(def.tier))
 
@@ -474,8 +481,7 @@ static func _harmony_fast(cfg: Dictionary, art_names: Array, main_names: Array) 
 
 
 static func _apply_entry_bonuses_numeric(e: Dictionary, lc: LinhCan, cfg: Dictionary, main_names: Array,
-		physique: float, art_strength: float, body_strength: float, sheet: StatSheet, gd: GameData,
-		fast_sum: bool, sums: Dictionary, ucache: Dictionary) -> void:
+		physique: float, art_strength: float, body_strength: float, sheet: StatSheet) -> void:
 	var def: Dictionary = e.def
 	var bonuses_v: Variant = def.get("bonuses")
 	if not (bonuses_v is Array) or (bonuses_v as Array).is_empty():
@@ -494,24 +500,10 @@ static func _apply_entry_bonuses_numeric(e: Dictionary, lc: LinhCan, cfg: Dictio
 			h = _harmony_fast(cfg, a_names_v as Array, main_names)
 		else:
 			h = float(cfg.harmony_neutral)
-	var strength: float = body_strength if is_body else art_strength
-	var bonuses: Array = bonuses_v as Array
-	if fast_sum:
-		for bonus in bonuses:
-			var bd: Dictionary = bonus as Dictionary
-			var st: String = bd.stat if bd.stat is String else str(bd.stat)
-			var val: float = float(bd.value) * b * f * h * strength
-			var u_v: Variant = ucache.get(st)
-			var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(st))
-			sums[st] = int(sums.get(st, 0)) + int(floorf(val * u + 1e-6))
-	elif sheet._numeric:
-		for bonus in bonuses:
-			var bd: Dictionary = bonus as Dictionary
-			sheet.add_mod_num(str(bd.stat), float(bd.value) * b * f * h * strength)
-	else:
-		for bonus in bonuses:
-			var bd: Dictionary = bonus as Dictionary
-			sheet.add_mod("", str(bd.stat), float(bd.value) * b * f * h * strength)
+	var scale_mult: float = b * f * h * (body_strength if is_body else art_strength)
+	for bonus in bonuses_v as Array:
+		var bd: Dictionary = bonus as Dictionary
+		sheet.add_numeric_mod(bd.stat if bd.stat is String else str(bd.stat), float(bd.value) * scale_mult)
 
 
 ## Fast numeric-only Công Pháp bonus application directly into [param sheet] (zero `"Công pháp: %s"` strings,
@@ -572,19 +564,16 @@ static func add_bonus_mods_numeric(c: Character, gd: GameData, physique: float, 
 	var cfg: Dictionary = _cfg(gd)
 	var art_strength: float = 1.0 + (comp - float(cfg.strength_comp_mean)) / float(cfg.strength_comp_divisor)
 	var body_strength: float = 1.0 + (art_strength - 1.0) * float(cfg.strength_comp_body_share)
-	var fast_sum: bool = sheet._numeric and sheet._building and not sheet._split_item_sums
-	var sums: Dictionary = sheet._num_sums
-	var ucache: Dictionary = sheet._units_cache
 
 	if main_has_bonuses:
-		_apply_entry_bonuses_numeric(main_e, lc, cfg, main_names, physique, art_strength, body_strength, sheet, gd, fast_sum, sums, ucache)
+		_apply_entry_bonuses_numeric(main_e, lc, cfg, main_names, physique, art_strength, body_strength, sheet)
 	if sec_key != "":
 		var sv: Variant = techs.get(sec_key)
 		if sv is Dictionary and not (sv as Dictionary).is_empty():
 			var sd: Dictionary = sv as Dictionary
 			var sb_v: Variant = sd.def.get("bonuses")
 			if sb_v is Array and not (sb_v as Array).is_empty() and usable(c, sd.def):
-				_apply_entry_bonuses_numeric(sd, lc, cfg, main_names, physique, art_strength, body_strength, sheet, gd, fast_sum, sums, ucache)
+				_apply_entry_bonuses_numeric(sd, lc, cfg, main_names, physique, art_strength, body_strength, sheet)
 
 	for raw_k in aux_arr:
 		var ak: String = raw_k if raw_k is String else str(raw_k)
@@ -595,7 +584,7 @@ static func add_bonus_mods_numeric(c: Character, gd: GameData, physique: float, 
 			var ad: Dictionary = av as Dictionary
 			var ab_v: Variant = ad.def.get("bonuses")
 			if ab_v is Array and not (ab_v as Array).is_empty() and usable(c, ad.def):
-				_apply_entry_bonuses_numeric(ad, lc, cfg, main_names, physique, art_strength, body_strength, sheet, gd, fast_sum, sums, ucache)
+				_apply_entry_bonuses_numeric(ad, lc, cfg, main_names, physique, art_strength, body_strength, sheet)
 
 
 ## Formulas B: the cost of mastering layer [param k] of a definition at the current realm.

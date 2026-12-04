@@ -100,11 +100,15 @@ static func co_duyen_limit(gd: GameData, realm_index: int) -> int:
 ## root is rolled: a blessing is a perk given at birth, birth effects included (linh-can.md
 ## rules 2 and 15).
 static func assign_npc_edges(c: Character, gd: GameData, rng: RandomNumberGenerator) -> void:
-	var cfg: Dictionary = config(gd).npc
-	if rng.randf() < float(cfg.rich_family.chance):
+	var cfg: Dictionary = config(gd).get("npc", {})
+	if RngUtils.chance(rng, float(cfg.get("rich_family", {}).get("chance", 0.0))):
 		c.background = "rich_family"
-	if rng.randf() < float(cfg.blessing.chance):
-		apply_birth(c, gd, str(RngUtils.pick(rng, perks(gd)).id))
+	if RngUtils.chance(rng, float(cfg.get("blessing", {}).get("chance", 0.0))):
+		var all_perks: Array = perks(gd)
+		if not all_perks.is_empty():
+			var picked: Variant = RngUtils.pick(rng, all_perks)
+			if picked is Dictionary and (picked as Dictionary).has("id"):
+				apply_birth(c, gd, str((picked as Dictionary).id))
 
 
 ## An NPC's edge score (0..) from its innate record, as a breakdown.
@@ -144,13 +148,16 @@ static func npc_edge_score(rec: Dictionary, gd: GameData) -> Breakdown:
 
 ## Chance (0..1) that an NPC is fated at its next gate, as a breakdown (canh-gioi.md Formulas C2).
 static func npc_step_chance(rec: Dictionary, gd: GameData, db: WorldDB = null) -> Breakdown:
-	var cfg: Dictionary = config(gd).npc
-	var steps: Array = cfg.gate_steps
+	var cfg: Dictionary = config(gd).get("npc", {})
+	var steps: Array = Array(cfg.get("gate_steps", []))
+	var b := Breakdown.new("Breakthrough chance (NPC)")
+	if steps.is_empty():
+		b.base("Baseline", 0.0)
+		return b
 	var gate: Dictionary = steps[clampi(int(rec.get("realm_index", 0)), 0, steps.size() - 1)]
 	var lo: float = float(gate.base)
 	var hi: float = float(gate.max)
 	var score: Breakdown = npc_edge_score(rec, gd)
-	var b := Breakdown.new("Breakthrough chance (NPC)")
 	b.base("Baseline", lo)
 	var e: float = minf(score.total, 1.0)
 	if e > 0.0:

@@ -13653,3 +13653,569 @@ msgstr "Yield: {base} base (Expected: {exp} with Bulk Craft)"
 
 msgid "ui.talisman.yield_fixed"
 msgstr "Yield: {base} (Fixed — no Bulk Craft bonus)"
+
+msgid "ui.fight.blind_prep_off"
+msgstr "Blind · Prep OFF"
+
+msgid "ui.fight.dtype.chaos"
+msgstr "Chaos"
+
+msgid "ui.fight.dtype.cold"
+msgstr "Cold"
+
+msgid "ui.fight.dtype.fire"
+msgstr "Fire"
+
+msgid "ui.fight.dtype.force"
+msgstr "Force"
+
+msgid "ui.fight.dtype.light"
+msgstr "Light"
+
+msgid "ui.fight.dtype.lightning"
+msgstr "Lightning"
+
+msgid "ui.fight.dtype.phys"
+msgstr "Physical"
+
+msgid "ui.fight.dtype.soul"
+msgstr "Soul"
+
+msgid "ui.fight.non_fire.blind_auto_arm_off"
+msgstr "Blind Auto-Arm OFF"
+
+msgid "ui.fight.non_fire.curse_blocked"
+msgstr "Blocked by Curse (Silence / Charmed / Sleep)"
+
+msgid "ui.fight.non_fire.guard_false"
+msgstr "Guard not met"
+
+msgid "ui.fight.non_fire.no_qi_or_hp"
+msgstr "Insufficient Spiritual Power / Health for Blood-Essence"
+
+msgid "ui.fight.non_fire.out_of_stock"
+msgstr "Stock exhausted"
+
+msgid "ui.fight.non_fire.pb_interrupted"
+msgstr "Interrupted during windup"
+
+msgid "ui.fight.non_fire.readiness_timer"
+msgstr "Readiness timer not elapsed"
+
+msgid "ui.fight.non_fire.safety_latch_safe"
+msgstr "Safety Latch SAFE"
+
+msgid "ui.fight.rule.acc_down"
+msgstr "-{pct} accuracy"
+
+msgid "ui.fight.rule.acc_up"
+msgstr "+{pct} accuracy"
+
+msgid "ui.fight.rule.art_speed_down"
+msgstr "-{pct} art speed{per}"
+
+msgid "ui.fight.rule.base_duration_pulses"
+msgstr "Base duration: {n} pulses"
+
+msgid "ui.fight.rule.blocks_arts"
+msgstr "Blocks arts"
+
+msgid "ui.fight.rule.cap_n"
+msgstr "Cap: {n}"
+
+msgid "ui.fight.rule.chaos_soul_taken_up"
+msgstr "+{pct} chaos & soul damage taken"
+
+msgid "ui.fight.rule.cost_up"
+msgstr "+{pct} art linh lực cost"
+
+msgid "ui.fight.rule.crit_down"
+msgstr "-{pct} crit chance{per}"
+
+msgid "ui.fight.rule.crit_taken_up"
+msgstr "+{pct} crit chance taken"
+
+msgid "ui.fight.rule.crit_up"
+msgstr "+{pct} crit chance"
+
+msgid "ui.fight.rule.critdmg_taken_up"
+msgstr "+{pct} crit damage taken"
+
+msgid "ui.fight.rule.current_total"
+msgstr "Current total (×{n}): {effects}"
+
+msgid "ui.fight.rule.dmg_phys_up"
+msgstr "+{pct} physical damage"
+
+msgid "ui.fight.rule.dmg_up"
+msgstr "+{pct} damage"
+
+msgid "ui.fight.rule.does_not_stack"
+msgstr "Does not stack"
+
+msgid "ui.fight.rule.drains_qi_pct"
+msgstr "Drains {pct} max linh lực each pulse{per}."
+
+msgid "ui.fight.rule.drains_qi_plain"
+msgstr "Drains linh lực each pulse."
+
+msgid "ui.fight.rule.drains_qi_tick"
+msgstr "Drains linh lực each pulse ({dtype} tick, {val}× U{per})."
+
+msgid "ui.fight.rule.ends_any_direct"
+msgstr "ends on any direct hit"
+
+msgid "ui.fight.rule.ends_caster_direct"
+msgstr "ends if hit directly by caster"
+
+msgid "ui.fight.rule.ends_own_hit"
+msgstr "ends on own hit"
+
+msgid "ui.fight.rule.evade_down"
+msgstr "-{pct} evade"
+
+msgid "ui.fight.rule.evade_up"
+msgstr "+{pct} evade"
+
+msgid "ui.fight.rule.evade_zero"
+msgstr "Evade counts as 0%"
+
+msgid "ui.fight.rule.foe_acc_down"
+msgstr "Foe -{pct} accuracy"
+
+msgid "ui.fight.rule.heal_taken"
+msgstr "{sign}{pct} healing received{per}"
+
+msgid "ui.fight.rule.heal_taken_down"
+msgstr "-{pct} healing received"
+
+msgid "ui.fight.rule.hesitate_every"
+msgstr "Hesitates every {n} arts (+{sec}s delay)"
+
+msgid "ui.fight.rule.holds_arts"
+msgstr "Holds arts"
+
+msgid "ui.fight.rule.hp_regen_up"
+msgstr "+{pct} max health regen/s"
+
+msgid "ui.fight.rule.ignore_block"
+msgstr "Incoming hits ignore block"
+
+msgid "ui.fight.rule.lasts_until_cleansed"
+msgstr "Lasts until cleansed"
+
+msgid "ui.fight.rule.lockout_pulses"
+msgstr "Lockout: {n} pulses"
+
+msgid "ui.fight.rule.max_hp_standing"
+msgstr "+{pct} max health standing"
+
+msgid "ui.fight.rule.per_stack"
+msgstr "per stack"
+
+msgid "ui.fight.rule.per_stack_sentence"
+msgstr "{effects} per stack."
+
+msgid "ui.fight.rule.phys_dampen"
+msgstr "-{pct} physical damage taken"
+
+msgid "ui.fight.rule.phys_taken_up"
+msgstr "+{pct} physical damage taken"
+
+msgid "ui.fight.rule.prevents_escape"
+msgstr "Prevents escape"
+
+msgid "ui.fight.rule.qi_max_up"
+msgstr "+{pct} max linh lực"
+
+msgid "ui.fight.rule.qi_regen_up"
+msgstr "+{pct} linh lực regen/s"
+
+msgid "ui.fight.rule.qi_spend_cap"
+msgstr "Caps linh lực spend at {pct} max per pulse"
+
+msgid "ui.fight.rule.regen_dampen"
+msgstr "Dampens linh lực regen (-{pct}{per})"
+
+msgid "ui.fight.rule.res_all"
+msgstr "{val} all resistances{per}"
+
+msgid "ui.fight.rule.res_pts"
+msgstr "{val} resistance{per}"
+
+msgid "ui.fight.rule.seals_meridians"
+msgstr "Seals meridians — blocks qi arts"
+
+msgid "ui.fight.rule.self_echo"
+msgstr "Echoes {pct} of own damage back onto self"
+
+msgid "ui.fight.rule.slash_stack"
+msgstr "/stack"
+
+msgid "ui.fight.rule.soul_res"
+msgstr "{val} soul resistance{per}"
+
+msgid "ui.fight.rule.speed_up"
+msgstr "+{pct} art speed"
+
+msgid "ui.fight.rule.status_acc_down"
+msgstr "-{pct} accuracy{per}"
+
+msgid "ui.fight.rule.status_cost_up"
+msgstr "+{pct} art linh lực cost{per}"
+
+msgid "ui.fight.rule.status_evade_down"
+msgstr "-{pct} evade{per}"
+
+msgid "ui.fight.rule.stops_clock"
+msgstr "Stops combat clock"
+
+msgid "ui.fight.rule.tick_dmg_pulse"
+msgstr "{dtype} tick damage each pulse."
+
+msgid "ui.fight.rule.tick_dmg_pulse_detail"
+msgstr "{dtype} tick damage each pulse ({detail})."
+
+msgid "ui.fight.rule.tick_dmg_pulse_u"
+msgstr "{dtype} tick damage each pulse ({pct} U)"
+
+msgid "ui.fight.rule.wakes_on_hit_cut"
+msgstr "any direct hit wakes (-{pct} wake-hit damage)"
+
+msgid "ui.fight.rule.ward_stop_down"
+msgstr "-{pct} ward shield absorption{per}"
+
+msgid "ui.fight.rule.ward_upkeep_up"
+msgstr "+{pct} ward linh lực upkeep{per}"
+
+msgid "ui.fight.rule.water_taken_at"
+msgstr "+{pct} water damage taken at {n}+ stacks"
+
+msgid "ui.fight.talisman_fired_row"
+msgstr "• {name}: fired ×{count}{keep}"
+
+msgid "ui.refining.natal_seasons"
+msgid_plural "ui.refining.natal_seasons.plural"
+msgstr[0] "{n} season"
+msgstr[1] "{n} seasons"
+
+msgid "ui.refining.natal_years"
+msgid_plural "ui.refining.natal_years.plural"
+msgstr[0] "{n} year"
+msgstr[1] "{n} years"
+
+msgid "ui.succession.free_badge"
+msgstr "Free"
+
+msgid "ui.succession.free_origin_a11y"
+msgstr "{name}, free origin. {desc}"
+
+msgid "ui.common.talisman"
+msgstr "Talisman"
+
+msgid "ui.element.neutral"
+msgstr "Neutral"
+
+msgid "ui.menu.mode_badge.continue"
+msgstr "Continue · Luân Hồi"
+
+msgid "ui.menu.mode_badge.one_life"
+msgstr "One Life · Nhất Sinh"
+
+msgid "ui.menu.mode_badge.ended"
+msgstr "[{mode} · Ended]"
+
+msgid "ui.menu.mode_badge.succession"
+msgstr "[{mode} · Succession]"
+
+msgid "ui.menu.mode_badge.active"
+msgstr "[{mode}]"
+
+msgid "ui.perk.purity_all_roots_at_birth"
+msgstr "+{n} purity to all owned Spiritual Roots (at birth)"
+
+msgid "ui.perk.note.dao_cot.0"
+msgstr "Applies +12 pp to pill breakthrough attempts only (never bare attempts)."
+
+msgid "ui.perk.note.dao_cot.1"
+msgstr "Sits outside the 10 pp extras ceiling (q_extras_ceiling_pp); scaled by gate_factor at Gates 2–3."
+
+msgid "ui.perk.note.bat_diet_dao_tam.0"
+msgstr "Rule-change Effect: failed breakthroughs lose 0 tu vi (cultivation base) and take ×0.5 heart demon."
+
+msgid "ui.perk.note.bat_diet_dao_tam.1"
+msgstr "+10 Dao Heart also improves pill odds and lowers qi deviation risk."
+
+msgid "ui.perk.note.to_truyen_linh_dien.0"
+msgstr "+1 uncapped spirit field plot stacks additively with Earth purity and Cave Abode works."
+
+msgid "ui.perk.note.to_truyen_linh_dien.1"
+msgstr "+40% herb growth feeds the StatSheet diminishing-returns curve (+16.1% alone)."
+
+msgid "ui.perk.note.co_ngoc_tan_hon.0"
+msgstr "+6 pp breakthrough chance sits outside the 10 pp extras ceiling (pill attempts only)."
+
+msgid "ui.perk.note.co_ngoc_tan_hon.1"
+msgstr "+8 Comprehension boosts cultivation speed, alchemy success, and pill comprehension bonus."
+
+msgid "ui.perk.note.thien_do_ky_duyen.0"
+msgstr "+100% Fortuitous Encounter Chance (Cơ duyên) activates all three Q1 channels:"
+
+msgid "ui.perk.note.thien_do_ky_duyen.1"
+msgstr "1) 2.0× bottleneck pulse bonus; 2) 2.0× weight on fortuitous pulse events; 3) 1.5× hidden secret & clue discovery."
+
+msgid "ui.perk.note.dan_tam.0"
+msgstr "+15 Alchemy Success reduces brew failure chance via dampened divider (D = 1.15)."
+
+msgid "ui.perk.note.dan_tam.1"
+msgstr "+25% Pill Effect boosts consumable pills (tu vi, cleanse, stat, lifespan); excludes breakthrough pills."
+
+msgid "ui.perk.note.tho_nguyen.0"
+msgstr "+20% exact-scale total lifespan multiplier across every realm."
+
+msgid "ui.perk.note.tho_nguyen.1"
+msgstr "Stacks within the exact-scale lifespan perk & keystone bound."
+
+msgid "ui.perk.note.linh_can_thuan_tinh.0"
+msgstr "One-time birth effect raises every owned base Spiritual Root element by +8 purity (capped at 100)."
+
+msgid "ui.perk.note.linh_can_thuan_tinh.1"
+msgstr "Deterministically recomputes derived variant root purities; +10% additive cultivation speed."
+
+msgid "ui.turn.yield_pct"
+msgstr "{pct}% yield"
+
+msgid "ui.turn.reminders"
+msgstr "Reminders ({n})"
+
+msgid "ui.turn.reminders_fact"
+msgstr "Non-blocking · does not stop End turn"
+
+msgid "ui.turn.reminders_summary"
+msgstr "Optional opportunities or tasks waiting this season:"
+
+msgid "ui.turn.season_resolving"
+msgstr "The season is resolving."
+
+msgid "ui.turn.multi_run_active"
+msgstr "A multi-season action is running."
+
+msgid "ui.turn.life_ended_sentence"
+msgstr "This life has ended."
+
+msgid "ui.turn.locked_blocking_decision"
+msgstr "Locked while a blocking decision is waiting."
+
+msgid "ui.turn.requires_50_pct_season"
+msgstr "Requires at least 50% of the season remaining (currently {pct}%)"
+
+msgid "ui.turn.the_world_turns"
+msgstr "The world turns…"
+
+msgid "ui.turn.life_ended"
+msgstr "Life ended"
+
+msgid "ui.turn.choose_destiny_perk"
+msgstr "Choose Destiny Perk"
+
+msgid "ui.turn.event_waiting"
+msgstr "Event waiting"
+
+msgid "ui.turn.mercy_waiting"
+msgstr "Mercy waiting"
+
+msgid "ui.turn.check_focus_reason"
+msgstr "Check focus: {reason}"
+
+msgid "ui.turn.checking_focus"
+msgstr "Checking focus…"
+
+msgid "ui.turn.end_turn_with_focus"
+msgstr "End turn: {focus}"
+
+msgid "ui.turn.focus_with_yield"
+msgstr "{focus} ({yield})"
+
+msgid "ui.turn.travel_to"
+msgstr "Travel to {place}"
+
+msgid "ui.turn.explore"
+msgstr "Explore"
+
+msgid "ui.turn.mission"
+msgstr "Mission"
+
+msgid "ui.turn.draw_talisman"
+msgstr "Draw {name}"
+
+msgid "ui.turn.closed_door_years"
+msgstr "Closed door ({years}y)"
+
+msgid "ui.turn.retreat_until_ripe_recipe"
+msgstr "Retreat until ripe ({recipe})"
+
+msgid "ui.turn.retreat_until_ripe"
+msgstr "Retreat until ripe"
+
+msgid "ui.turn.cultivate"
+msgstr "Cultivate"
+
+msgid "ui.turn.fight_in_progress"
+msgstr "A fight or tribulation is in progress."
+
+msgid "ui.turn.finish_summary_first"
+msgstr "Finish reviewing the turn summary first."
+
+msgid "ui.turn.too_soon_after_turn"
+msgstr "Too soon after the last turn."
+
+msgid "ui.turn.close_screen_first"
+msgstr "Close the open screen first."
+
+msgid "ui.turn.close_menu_first"
+msgstr "Close the game menu first."
+
+msgid "ui.turn.close_window_first"
+msgstr "Close the open window first."
+
+msgid "ui.turn.choose_perk_first"
+msgstr "Choose a Destiny Perk first."
+
+msgid "ui.turn.mercy_decision_waiting"
+msgstr "A mercy decision is waiting for your answer."
+
+msgid "ui.turn.event_waiting_answer"
+msgstr "An event is waiting for your answer."
+
+msgid "ui.turn.pick_destination"
+msgstr "Pick a destination on the map."
+
+msgid "ui.turn.pick_talisman_design"
+msgstr "Pick a talisman design first."
+
+msgid "ui.turn.fallback_could_not_do"
+msgstr "{focus}: could not be done. Focus back to Cultivate."
+
+msgid "ui.turn.fallback_travel_arrived"
+msgstr "Travel to {place}: you arrived. Focus back to Cultivate."
+
+msgid "ui.turn.fallback_travel_failed"
+msgstr "Travel to {place}: the journey could not start. Focus back to Cultivate."
+
+msgid "ui.wiki.realm_levels"
+msgstr "Levels {lo}–{hi}"
+
+msgid "ui.wiki.realm_lifespan"
+msgstr "Lifespan {years} years"
+
+msgid "ui.wiki.item_value"
+msgstr "Value: {value}"
+
+msgid "ui.wiki.item_element"
+msgstr "Element: {element}"
+
+msgid "ui.wiki.cat_item_artifact"
+msgstr "Artifact"
+
+msgid "ui.wiki.cat_item_pill"
+msgstr "Pill"
+
+msgid "ui.wiki.cat_item_herb"
+msgstr "Herb"
+
+msgid "ui.wiki.cat_item_material"
+msgstr "Material"
+
+msgid "ui.wiki.cat_item_talisman"
+msgstr "Talisman"
+
+msgid "ui.wiki.cat_item_treasure"
+msgstr "Treasure"
+
+msgid "ui.wiki.tie_fact"
+msgstr "A tie between two people (NPC Relationships): see your relationships page."
+
+msgid "ui.wiki.cat_formation"
+msgstr "Formation"
+
+msgid "ui.wiki.formation.one_level"
+msgstr "one level"
+
+msgid "ui.wiki.formation.levels_range"
+msgstr "levels 1-{max}"
+
+msgid "ui.wiki.formation.grade_nodes"
+msgstr "Grade {grade} · {nodes} nodes · {levels}"
+
+msgid "ui.wiki.formation.needs_reserves"
+msgstr "Needs {realm} and Trận Pháp {skill} · holds {pct} % of your linh lực"
+
+msgid "ui.wiki.formation.polarity_benefit"
+msgstr "benefit"
+
+msgid "ui.wiki.formation.polarity_drawback"
+msgstr "drawback"
+
+msgid "ui.wiki.formation.polarity_condition"
+msgstr "condition"
+
+msgid "ui.wiki.formation.opens_at_level"
+msgstr " · opens at level {level}"
+
+msgid "ui.wiki.formation.node_line"
+msgstr "Node {num} ({polarity}): {rule}{unlock}"
+
+msgid "ui.wiki.formation.feed_line"
+msgstr "Feed {from} → {to}: {seconds} s off the wait{unlock}"
+
+msgid "ui.wiki.formation.src_starter"
+msgstr "Known to everyone (the starter)."
+
+msgid "ui.wiki.formation.src_special"
+msgstr "Not obtainable yet: it comes with a special place or person."
+
+msgid "ui.wiki.formation.src_manual_only"
+msgstr "Found only as a manual."
+
+msgid "ui.wiki.formation.src_taught_at"
+msgstr "Taught at: {sects}. Also found, rarely, as a manual."
+
+msgid "ui.wiki.trait.boon"
+msgstr "Boon: {mod}"
+
+msgid "ui.wiki.trait.cost"
+msgstr "Cost: {mod}"
+
+msgid "ui.wiki.trait.price"
+msgstr "price: {price}"
+
+msgid "ui.wiki.trait.tier_num"
+msgstr "Tier {n}"
+
+msgid "ui.wiki.trait.tier_line"
+msgstr "Tier {n} — {label}: {effects}"
+
+msgid "ui.wiki.trait.leans_less"
+msgstr "; less {less}"
+
+msgid "ui.wiki.trait.leans"
+msgstr "Leans: {more}{less_part}"
+
+msgid "ui.wiki.trait.personality_set"
+msgstr "Personality set {n}"
+
+msgid "ui.wiki.trait.pair"
+msgstr "Pair: {pair}"
+
+msgid "ui.wiki.trait.world_price"
+msgstr "The world's price: {price}"
+
+msgid "ui.wiki.trait.gained_by"
+msgstr "Gained by: {trigger}"
+
+msgid "ui.wiki.trait.grade"
+msgstr "Grade: {grade}"
+
+msgid "ui.wiki.trait.opposed"
+msgstr "Opposed: {id}"
+

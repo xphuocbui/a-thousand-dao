@@ -341,9 +341,9 @@ func _start_next_track(pool_id: String, sect_key: String) -> bool:
 	if tr_dict.is_empty():
 		return false
 	var stream: AudioStream = _catalog.load_stream(str(tr_dict.get("file", "")))
-	_current_track = tr_dict
 	if stream == null:
 		return false
+	_current_track = tr_dict
 	_cancel_fade()
 	if _gap_timer != null:
 		_gap_timer.stop()

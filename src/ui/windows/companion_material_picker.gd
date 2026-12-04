@@ -19,7 +19,8 @@ func _loc() -> Loc:
 	return loc if loc != null else HudReadouts.default_loc()
 
 func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
-	return _loc().t(key, params, ctx)
+	var l: Loc = _loc()
+	return l.t(key, params, ctx) if l != null else key
 
 func _t_dyn(raw: String) -> String:
 	return HudReadouts.t_dyn(raw, _loc())
@@ -58,6 +59,7 @@ var _req_box := VBoxContainer.new()
 var _bar: ProgressBar = null
 var _bar_lbl := Label.new()
 var _search := LineEdit.new()
+var _search_lbl := Label.new()
 var _list_scroll := ScrollContainer.new()
 var _list_box := VBoxContainer.new()
 var _preview_box := VBoxContainer.new()
@@ -102,6 +104,20 @@ func open_picker(materials_data: Dictionary, ctx: Dictionary = {}, opener: Contr
 	_populate()
 	visible = true
 	_focus_later(_cancel_btn)
+
+
+## Refreshes localized chrome, rows, and outcome preview in place on [signal Loc.locale_changed] while preserving selection.
+func refresh_locale(fresh_data: Dictionary = {}) -> void:
+	if not fresh_data.is_empty():
+		_data = fresh_data.duplicate(true)
+	_search_lbl.text = _t("ui.mat_pick.eligible_inventory")
+	_search.placeholder_text = _t("ui.mat_pick.search_materials_ctrl_f")
+	_search.accessibility_name = _t("ui.mat_pick.search_eligible_materials")
+	_cancel_btn.text = _t("ui.dao_do.cancel")
+	_cancel_btn.accessibility_name = _t("ui.mat_pick.cancel_and_close_material_picker")
+	if not _data.is_empty():
+		_populate()
+		_apply_search_filter()
 
 
 ## Closes the picker without committing and restores focus to the launching control.
@@ -316,11 +332,10 @@ func _build_shell() -> void:
 	var search_row := HBoxContainer.new()
 	search_row.add_theme_constant_override(&"separation", 6)
 	root.add_child(search_row)
-	var slbl := Label.new()
-	slbl.text = _t("ui.mat_pick.eligible_inventory")
-	slbl.theme_type_variation = &"RowLabel"
-	slbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	search_row.add_child(slbl)
+	_search_lbl.text = _t("ui.mat_pick.eligible_inventory")
+	_search_lbl.theme_type_variation = &"RowLabel"
+	_search_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	search_row.add_child(_search_lbl)
 	_search.name = "MaterialSearch"
 	_search.placeholder_text = _t("ui.mat_pick.search_materials_ctrl_f")
 	_search.accessibility_name = _t("ui.mat_pick.search_eligible_materials")
@@ -494,7 +509,7 @@ func _add_item_row(it: Dictionary) -> void:
 	h.add_child(cb)
 
 	if elem != "":
-		var e_chip := RosewoodTheme.make_element_chip(elem, false, "", colourblind)
+		var e_chip := RosewoodTheme.make_element_chip(elem, false, "", colourblind, _loc())
 		e_chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(e_chip)
 
@@ -604,7 +619,7 @@ func _build_outcome_preview(is_beast: bool) -> void:
 	odds_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	odds_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	odds_row.add_child(odds_l)
-	var bd_lines: Array = _RefiningWindow.format_breakdown_steps(odds_bd)
+	var bd_lines: Array = _RefiningWindow.format_breakdown_steps(odds_bd, _loc())
 	TooltipLayer.set_tip(odds_row, {
 		"id": "picker_f2_odds",
 		"title": str(odds_bd.get("label", _t("ui.mat_pick.f2_success_odds_breakdown"))),

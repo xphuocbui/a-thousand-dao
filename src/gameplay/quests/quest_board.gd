@@ -240,7 +240,7 @@ func _board_quest_still_valid(q: Dictionary) -> bool:
 			return false
 		var tid: String = str(st.get("target_id", ""))
 		if tid != "" and _db.table_of(tid) == "people":
-			var p: Dictionary = _db.get_record("people", tid)
+			var p: Dictionary = _db.peek_record("people", tid)
 			if p.is_empty() or not bool(p.get("alive", false)):
 				return false
 	return true

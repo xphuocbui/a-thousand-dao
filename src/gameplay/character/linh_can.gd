@@ -35,8 +35,11 @@ var rolled: Array = []
 ## Variant ids a Self-made life left unpicked: they never roll, not even by Awakening.
 var declined: Array = []
 
-## Per-GameData lookup cache for [method province_land]: instance_id -> {by_prov, by_place, means}.
+const _MAX_LAND_CACHE: int = 64
+
+## Per-GameData lookup cache for [method province_land]: instance_id -> {src, by_prov, by_place, means}.
 static var _land_cache: Dictionary = {}
+static var _land_mutex: Mutex = Mutex.new()
 
 
 # --- Birthplace land (Formulas A2, D4) --------------------------------------------
@@ -136,12 +139,20 @@ static func variant_land_boost(gd: GameData, variant_id: String, land: Dictionar
 
 
 static func _province_land_cache(gd: GameData) -> Dictionary:
+	if gd == null:
+		return {"by_prov": {}, "by_place": {}, "means": {}}
 	var key: int = gd.get_instance_id()
-	if _land_cache.has(key):
-		return _land_cache[key]
-	var wp: Dictionary = {}
-	if gd.registry != null and gd.registry.has_file("world_provinces"):
-		wp = gd.file("world_provinces")
+	var wp_src: Variant = gd.file("world_provinces") if (gd.registry != null and gd.registry.has_file("world_provinces")) else null
+	_land_mutex.lock()
+	var existing: Variant = _land_cache.get(key, null)
+	if existing is Dictionary and is_instance_id_valid(key) and is_same(instance_from_id(key), gd):
+		var ed: Dictionary = existing as Dictionary
+		if is_same(ed.get("src", null), wp_src):
+			_land_mutex.unlock()
+			return ed
+	_land_mutex.unlock()
+
+	var wp: Dictionary = wp_src as Dictionary if wp_src is Dictionary else {}
 	var by_prov: Dictionary = {}
 	var by_place: Dictionary = {}
 	for p in wp.get("provinces", []):
@@ -155,11 +166,23 @@ static func _province_land_cache(gd: GameData) -> Dictionary:
 		if p.get("seat_place") != null:
 			by_place[int(p.seat_place)] = p
 	var entry: Dictionary = {
+		"src": wp_src,
 		"by_prov": by_prov,
 		"by_place": by_place,
 		"means": wp.get("land_element_means", {}),
 	}
+	_land_mutex.lock()
+	if _land_cache.size() >= _MAX_LAND_CACHE:
+		var dead_ids: Array = []
+		for cid in _land_cache:
+			if not is_instance_id_valid(int(cid)) or instance_from_id(int(cid)) == null:
+				dead_ids.append(cid)
+		for cid in dead_ids:
+			_land_cache.erase(cid)
+		if _land_cache.size() >= _MAX_LAND_CACHE:
+			_land_cache.clear()
 	_land_cache[key] = entry
+	_land_mutex.unlock()
 	return entry
 
 
@@ -182,7 +205,8 @@ static func roll(gd: GameData, rng: Variant, land: Dictionary = {}) -> LinhCan:
 	var pool: Array = cycle.duplicate()
 	if even_land:
 		for i in count:
-			var j: int = i + int(floorf(rng.randf() * float(pool.size() - i)))
+			var rem: int = pool.size() - i
+			var j: int = i + mini(int(floorf(rng.randf() * float(rem))), rem - 1)
 			var tmp: Variant = pool[i]
 			pool[i] = pool[j]
 			pool[j] = tmp
@@ -518,7 +542,7 @@ func strongest_in_cycle(gd: GameData) -> String:
 
 ## A purity for display: a whole number without decimals, else one decimal (30.5).
 static func fmt(p: float) -> String:
-	return str(int(p)) if is_equal_approx(p, roundf(p)) else "%.1f" % p
+	return str(int(roundf(p))) if is_equal_approx(p, roundf(p)) else "%.1f" % p
 
 
 ## Average purity of the given ids (0 if any is missing).
@@ -612,7 +636,8 @@ func _roll_innate(gd: GameData, def: Dictionary, cfg: Dictionary, rng: Variant, 
 		return
 	rolled.append(id)
 	var chance: float = minf(1.0, variant_chance(gd, id) * variant_land_boost(gd, id, land))
-	if rng.randf() < chance:
+	var hit: bool = RngUtils.chance(rng as RandomNumberGenerator, chance) if rng is RandomNumberGenerator else (not is_nan(chance) and chance > 0.0 and (chance >= 1.0 or rng.randf() < chance))
+	if hit:
 		variants[id] = purity_from_draw(cfg, rng.randfn(float(cfg.purity_mean), float(cfg.purity_sd)))
 
 

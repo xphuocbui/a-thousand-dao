@@ -142,7 +142,7 @@ static func from_build_file(d: Dictionary, gd: GameData, report: Array = [], err
 		return null
 	var k: CombatConstants = CombatConstants.from_game_data(gd)
 	var loader := FighterProfileLoader.new(k)
-	var p: FighterProfile = loader.from_sim_build(rec, str(d.name))
+	var p: FighterProfile = loader.from_sim_build(rec, str(d.get("name", "build")))
 	report.append_array(loader.warnings)
 	errors.append_array(loader.errors)
 	if p != null and d.has("diagram"):   # a rating panel's build carries the Set combat diagram (Diagrams.panel_payload)
@@ -174,6 +174,96 @@ static func _append_mod_line(lines: Array, key: String, value: float, scope: Arr
 	lines.append(line)
 
 
+static func _merge_held_effects_list(tree_held: Array, way_held: Array, mastery_held: Array) -> Array:
+	if way_held.is_empty() and mastery_held.is_empty():
+		return tree_held
+	var merged: Array = tree_held.duplicate()
+	var seen: Dictionary = {}
+	for ef in merged:
+		seen[str(ef).split(" (")[0]] = true
+	for ef_w in way_held:
+		var ws: String = str(ef_w)
+		var wshort: String = ws.split(" (")[0]
+		if not seen.has(wshort):
+			seen[wshort] = true
+			merged.append(ws)
+	for ef_m in mastery_held:
+		var ms: String = str(ef_m)
+		var mshort: String = ms.split(" (")[0]
+		if not seen.has(mshort):
+			seen[mshort] = true
+			merged.append(ms)
+	return merged
+
+
+static func _compile_controlled_items_into(db: WorldDB, lib: Dictionary, used_ids: Array, combat_keys_set: Dictionary,
+		slots: int, lines: Array, items: Array, arts: Array, art_seen: Dictionary, wards: Array,
+		report: Array = [], record_missing: bool = false) -> void:
+	for item_id in used_ids:
+		var rec: Dictionary = db.get_record("items", item_id)
+		var named: String = str(rec.get("named", ""))
+		if named != "":
+			if not lib.items.has(named):
+				if record_missing:
+					report.append("item %s: named %s has no combat record; not compiled" % [str(rec.get("name", item_id)), named])
+				continue
+			items.append(named)
+			for aid in lib.items[named].arts:
+				var aids: String = str(aid)
+				if arts.size() < slots and not art_seen.has(aids):
+					art_seen[aids] = true
+					arts.append({"lib": aids})
+			continue
+		for a in rec.get("affixes", []):
+			var st_a: String = str(a.stat)
+			if combat_keys_set.has(st_a):
+				var line := {"key": st_a, "value": float(a.value)}
+				var sc_a: Variant = a.get("scope", null)
+				if sc_a is Array and not (sc_a as Array).is_empty():
+					line["scope"] = (sc_a as Array).duplicate()
+				lines.append(line)
+		# Item Database rule 21: a rolled weapon gives its base's common attack art, a rolled armour or ward gear
+		# piece its base's common ward (an armour's ward sits in the armour's own ward slot, Combat D&H rule 5)
+		var b: Dictionary = lib.get("bases", {}).get(str(rec.get("base", "")), {})
+		var roles: Array = b.get("roles", [])
+		var common_art: String = str(b.get("common_art", ""))
+		if "weapon" in roles and common_art != "" and lib.arts.has(common_art) and arts.size() < slots \
+				and not art_seen.has(common_art):
+			art_seen[common_art] = true
+			arts.append({"lib": common_art})
+		if b.get("common_ward") != null and not roles.is_empty() and str(roles[0]) in ["body_gear", "ward_gear"]:
+			var w: Dictionary = (b.common_ward as Dictionary).duplicate(true)
+			w["source"] = "item %s" % str(rec.get("name", item_id))
+			w["own_slot"] = str(roles[0]) == "body_gear"
+			wards.append(w)
+
+
+static func _append_way_arts_into(way_arts: Array, lib_arts: Dictionary, slots: int, arts: Array, art_seen: Dictionary) -> void:
+	if arts.size() >= slots:
+		return
+	for waid_v in way_arts:
+		if arts.size() >= slots:
+			break
+		var waid: String = str(waid_v)
+		if lib_arts.has(waid) and not art_seen.has(waid):
+			art_seen[waid] = true
+			arts.append({"lib": waid})
+
+
+static func _compute_own_l2(lines: Array, items: Array, lib_items: Dictionary) -> float:
+	var own_l2: float = 0.0
+	for ln in lines:
+		if str(ln.key) == "damage_more":
+			var ln_sc: Variant = ln.get("scope", null)
+			if ln_sc == null or (ln_sc is Array and (ln_sc as Array).is_empty()):
+				own_l2 += float(ln.value)
+	for named in items:
+		for mline in lib_items[named].get("modifiers", []):
+			if str(mline.key) == "damage_more" and Array(mline.get("scope", [])).is_empty():
+				own_l2 += float(mline.value)
+	return own_l2
+
+
 ## The build file [method compile] resolves for [param c] (see the class description). [param report] gets the
 ## choices it made: a realm past the engine's, pieces with no combat record, the typical kit standing in for arts.
 static func character_build_file(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet, report: Array = [],
@@ -186,7 +276,7 @@ static func character_build_file(c: Character, gd: GameData, db: WorldDB, sheet:
 	var base: Dictionary = typical[r] as Dictionary
 	if c.is_beast:
 		return _beast_build_file(c, gd, db, base, r)
-	var control: Dictionary = sheet._cached_control as Dictionary \
+	var control: Dictionary = sheet.cached_control() as Dictionary \
 		if (sheet != null and sheet.has_valid_cached_control(c)) \
 		else CombatPower.controlled(c, gd, db, sheet)
 	var art_nums: Array = CombatPower.artifact_numbers(c, gd, db, sheet, control) \
@@ -218,7 +308,7 @@ static func character_build_file(c: Character, gd: GameData, db: WorldDB, sheet:
 		if v != 0.0:
 			_append_mod_line(lines, str(key), v)
 	# the sheet's scoped lines (the Đạo Đồ's, ADR-0004 decision 4) aggregated by (stat, scope) in deterministic order
-	if sheet._combat_mode:
+	if sheet.is_combat_mode():
 		for m in sheet.scoped_lines():
 			var st: String = str(m.stat)
 			if combat_keys_set.has(st):
@@ -233,7 +323,7 @@ static func character_build_file(c: Character, gd: GameData, db: WorldDB, sheet:
 				if combat_keys_set.has(st) and str(m.kind) != StatSheet.KIND_ITEM:
 					var sc: Array = Array(m.scope)
 					var sk: String = StatSheet.scope_key(st, sc)
-					var u: float = sheet._units(st)
+					var u: float = sheet.units_for(st)
 					var q: int = int(roundf(float(m.value) * u))
 					if s_sums.has(sk):
 						s_sums[sk] = int(s_sums[sk]) + q
@@ -249,7 +339,7 @@ static func character_build_file(c: Character, gd: GameData, db: WorldDB, sheet:
 						continue
 					var meta: Array = s_meta[sk]
 					var st_k: String = meta[0]
-					_append_mod_line(lines, st_k, float(q_tot) / sheet._units(st_k), meta[1] as Array)
+					_append_mod_line(lines, st_k, float(q_tot) / sheet.units_for(st_k), meta[1] as Array)
 	var items: Array = []
 	var arts: Array = []
 	var art_seen: Dictionary = {}
@@ -299,51 +389,10 @@ static func character_build_file(c: Character, gd: GameData, db: WorldDB, sheet:
 					"start": clampf(float(c.fight_meters.get("playing_past_the_break", 0.0)), 0.0, 1.0),
 					"p": clampf((th + kv) / 400.0, 0.0, 1.0),
 				}
-	for item_id in control.used:
-		var rec: Dictionary = db.get_record("items", item_id)
-		var named: String = str(rec.get("named", ""))
-		if named != "":
-			if not lib.items.has(named):
-				report.append("item %s: named %s has no combat record; not compiled" % [str(rec.get("name", item_id)), named])
-				continue
-			items.append(named)
-			for aid in lib.items[named].arts:
-				var aids: String = str(aid)
-				if arts.size() < slots and not art_seen.has(aids):
-					art_seen[aids] = true
-					arts.append({"lib": aids})
-			continue
-		for a in rec.get("affixes", []):
-			var st_a: String = str(a.stat)
-			if combat_keys_set.has(st_a):
-				var line := {"key": st_a, "value": float(a.value)}
-				var sc_a: Variant = a.get("scope", null)
-				if sc_a is Array and not (sc_a as Array).is_empty():
-					line["scope"] = (sc_a as Array).duplicate()
-				lines.append(line)
-		# Item Database rule 21: a rolled weapon gives its base's common attack art, a rolled armour or ward gear
-		# piece its base's common ward (an armour's ward sits in the armour's own ward slot, Combat D&H rule 5)
-		var b: Dictionary = lib.get("bases", {}).get(str(rec.get("base", "")), {})
-		var roles: Array = b.get("roles", [])
-		var common_art: String = str(b.get("common_art", ""))
-		if "weapon" in roles and common_art != "" and lib.arts.has(common_art) and arts.size() < slots \
-				and not art_seen.has(common_art):
-			art_seen[common_art] = true
-			arts.append({"lib": common_art})
-		if b.get("common_ward") != null and not roles.is_empty() and str(roles[0]) in ["body_gear", "ward_gear"]:
-			var w: Dictionary = (b.common_ward as Dictionary).duplicate(true)
-			w["source"] = "item %s" % str(rec.get("name", item_id))
-			w["own_slot"] = str(roles[0]) == "body_gear"
-			wards.append(w)
+	_compile_controlled_items_into(db, lib, control.used as Array, combat_keys_set, slots, lines, items, arts, art_seen, wards, report, true)
 	# Rare Way arts (`dao.md` Rule 3 & Edge Cases): fill open slots in deterministic sorted order, never forcing a slot.
 	if not c.way_nodes_open.is_empty() and arts.size() < slots:
-		for waid_v in DaoWay.held_arts(c, gd):
-			if arts.size() >= slots:
-				break
-			var waid: String = str(waid_v)
-			if lib.arts.has(waid) and not art_seen.has(waid):
-				art_seen[waid] = true
-				arts.append({"lib": waid})
+		_append_way_arts_into(DaoWay.held_arts(c, gd), lib.arts, slots, arts, art_seen)
 	d["items"] = items
 	d["modifiers"] = lines
 	if not tech_layers.is_empty():
@@ -355,17 +404,7 @@ static func character_build_file(c: Character, gd: GameData, db: WorldDB, sheet:
 	# L2 (art "more", Combat Formulas B): the typical +40 stands in for sources few Characters have yet (Way art
 	# nodes); the Character's own unscoped damage_more replaces that much of it, so L2 = max(typical, own) and nothing
 	# counts twice (2026-11-14, the L1 principle)
-	var own_l2 := 0.0
-	for ln in lines:
-		if str(ln.key) == "damage_more":
-			var ln_sc: Variant = ln.get("scope", null)
-			if ln_sc == null or (ln_sc is Array and (ln_sc as Array).is_empty()):
-				own_l2 += float(ln.value)
-	for named in items:
-		for mline in lib.items[named].get("modifiers", []):
-			if str(mline.key) == "damage_more" and Array(mline.get("scope", [])).is_empty():
-				own_l2 += float(mline.value)
-	d.layers[1] = maxf(0.0, float(d.layers[1]) - own_l2)
+	d.layers[1] = maxf(0.0, float(d.layers[1]) - _compute_own_l2(lines, items, lib.items))
 	if not wards.is_empty():
 		d["wards"] = wards
 	var had_own_arts: bool = not arts.is_empty()
@@ -381,27 +420,7 @@ static func character_build_file(c: Character, gd: GameData, db: WorldDB, sheet:
 	# the Đạo Đồ's, Cluster Masteries', and The Way's held Effects (ADR-0004 decision 3, ADR-0016 decision 5): their records
 	# run in the single C++17 fight core through d["tree_effects"], their plain lines are already on the sheet.
 	var tree: DaoDoTree = DaoDoTree.load_map(gd)
-	var held: Array = tree.held_effects(c)
-	var way_held: Array = DaoWay.held_effects(c, gd)
-	var mastery_held: Array = DaoDoMastery.held_effects(c, gd)
-	if not way_held.is_empty() or not mastery_held.is_empty():
-		var held_merged: Array = held.duplicate()
-		var held_seen: Dictionary = {}
-		for ef_h in held_merged:
-			held_seen[str(ef_h).split(" (")[0]] = true
-		for ef_w in way_held:
-			var ws: String = str(ef_w)
-			var wshort: String = ws.split(" (")[0]
-			if not held_seen.has(wshort):
-				held_seen[wshort] = true
-				held_merged.append(ws)
-		for ef_m in mastery_held:
-			var ms: String = str(ef_m)
-			var mshort: String = ms.split(" (")[0]
-			if not held_seen.has(mshort):
-				held_seen[mshort] = true
-				held_merged.append(ms)
-		held = held_merged
+	var held: Array = _merge_held_effects_list(tree.held_effects(c), DaoWay.held_effects(c, gd), DaoDoMastery.held_effects(c, gd))
 	if not held.is_empty():
 		d["tree_effects"] = held
 		d["tree_lines_on_sheet"] = true
@@ -644,23 +663,28 @@ static func _beast_build_file(c: Character, gd: GameData, db: WorldDB, base: Dic
 	if fid != "":
 		art_tags.append(fid)
 	var base_arts: Array = Array(base.get("arts", []))
-	var c_quick: float = float((base_arts[0] as Dictionary).get("c_art", 1.773)) if base_arts.size() > 0 else 1.773
-	var c_heavy: float = float((base_arts[1] as Dictionary).get("c_art", 2.655)) if base_arts.size() > 1 else 2.655
+	var bs_cfg: Dictionary = ce.get("BEAST_STANDALONE_STRIKES", {}) if ce.get("BEAST_STANDALONE_STRIKES") is Dictionary else {}
+	var bs_quick: Dictionary = bs_cfg.get("quick", {}) if bs_cfg.get("quick") is Dictionary else {}
+	var bs_heavy: Dictionary = bs_cfg.get("heavy", {}) if bs_cfg.get("heavy") is Dictionary else {}
+	var def_c_quick: float = float(bs_quick.get("c_art", 1.773))
+	var def_c_heavy: float = float(bs_heavy.get("c_art", 2.655))
+	var c_quick: float = float((base_arts[0] as Dictionary).get("c_art", def_c_quick)) if base_arts.size() > 0 else def_c_quick
+	var c_heavy: float = float((base_arts[1] as Dictionary).get("c_art", def_c_heavy)) if base_arts.size() > 1 else def_c_heavy
 	var arts: Array = [
 		{
-			"id": "beast_quick",
+			"id": str(bs_quick.get("id", "beast_quick")),
 			"c_art": c_quick,
-			"cost_share": 0.03,
-			"cooldown": 2.0,
+			"cost_share": float(bs_quick.get("cost_share", 0.03)),
+			"cooldown": float(bs_quick.get("cooldown", 2.0)),
 			"element": art_el,
 			"kind": art_kind,
 			"tags": art_tags.duplicate(),
 		},
 		{
-			"id": "beast_heavy",
+			"id": str(bs_heavy.get("id", "beast_heavy")),
 			"c_art": c_heavy,
-			"cost_share": 0.05,
-			"cooldown": 4.0,
+			"cost_share": float(bs_heavy.get("cost_share", 0.05)),
+			"cooldown": float(bs_heavy.get("cooldown", 4.0)),
 			"element": art_el,
 			"kind": art_kind,
 			"tags": art_tags.duplicate(),
@@ -719,9 +743,10 @@ static func build_swap_baseline(npc: Dictionary, gd: GameData, db: WorldDB, tree
 	var cm: Dictionary = gd.file("combat_engine").get("CHARACTER_MODS", {})
 
 	var has_sheet_from: bool = false
-	if not pre_sheet._held_effects.is_empty():
+	var pre_held: Array = pre_sheet.held_effects_list()
+	if not pre_held.is_empty():
 		var eff_lib: Dictionary = gd.file("combat_effects").get("effects", {})
-		for ename in pre_sheet._held_effects:
+		for ename in pre_held:
 			var ed: Dictionary = eff_lib.get(str(ename).split(" (")[0], {})
 			if not Array(ed.get("sheet_from", [])).is_empty():
 				has_sheet_from = true
@@ -783,27 +808,10 @@ static func build_swap_baseline(npc: Dictionary, gd: GameData, db: WorldDB, tree
 		if to_engine.has(str(el)) and c_base.linh_can.purity(str(el)) > 0.0:
 			purity[to_engine[str(el)]] = c_base.linh_can.purity(str(el))
 
-	var build_held: Array = DaoDoTree.load_map(gd).held_effects(c_base)
-	var way_held_b: Array = DaoWay.held_effects(c_base, gd)
-	var mastery_held_b: Array = DaoDoMastery.held_effects(c_base, gd)
-	if not way_held_b.is_empty() or not mastery_held_b.is_empty():
-		var bh_merged: Array = build_held.duplicate()
-		var bh_seen: Dictionary = {}
-		for ef_bh in bh_merged:
-			bh_seen[str(ef_bh).split(" (")[0]] = true
-		for ef_wb in way_held_b:
-			var wbs: String = str(ef_wb)
-			var wbshort: String = wbs.split(" (")[0]
-			if not bh_seen.has(wbshort):
-				bh_seen[wbshort] = true
-				bh_merged.append(wbs)
-		for ef_mb in mastery_held_b:
-			var mbs: String = str(ef_mb)
-			var mbshort: String = mbs.split(" (")[0]
-			if not bh_seen.has(mbshort):
-				bh_seen[mbshort] = true
-				bh_merged.append(mbs)
-		build_held = bh_merged
+	var build_held: Array = _merge_held_effects_list(
+		DaoDoTree.load_map(gd).held_effects(c_base),
+		DaoWay.held_effects(c_base, gd),
+		DaoDoMastery.held_effects(c_base, gd))
 	var way_art_ids_b: Array = DaoWay.held_arts(c_base, gd)
 	var npc_way_mult_b: float = DaoWay.npc_power_mult(c_base, gd)
 	var npc_way_sqrt_b: float = sqrt(maxf(0.01, npc_way_mult_b)) if npc_way_mult_b != 1.0 else 1.0
@@ -970,7 +978,7 @@ static func _compile_swap_variant(baseline: Dictionary, c_swap: Character, eff_o
 	var combat_keys_set: Dictionary = baseline.combat_keys_set as Dictionary
 
 	var sheet_swap: StatSheet = (baseline.pre_sheet as StatSheet).clone_and_apply_items(c_swap, gd, db)
-	var control: Dictionary = sheet_swap._cached_control as Dictionary \
+	var control: Dictionary = sheet_swap.cached_control() as Dictionary \
 		if sheet_swap.has_valid_cached_control(c_swap) \
 		else CombatPower.controlled(c_swap, gd, db, sheet_swap)
 	var art_nums: Array = CombatPower.artifact_numbers(c_swap, gd, db, sheet_swap, control) \
@@ -1022,49 +1030,10 @@ static func _compile_swap_variant(baseline: Dictionary, c_swap: Character, eff_o
 
 	var items: Array = []
 	var wards: Array = []
-	for item_id in control.used:
-		var rec: Dictionary = db.get_record("items", item_id)
-		var named: String = str(rec.get("named", ""))
-		if named != "":
-			if not lib.items.has(named):
-				continue
-			items.append(named)
-			for aid in lib.items[named].arts:
-				var aids: String = str(aid)
-				if arts.size() < slots and not art_seen.has(aids):
-					art_seen[aids] = true
-					arts.append({"lib": aids})
-			continue
-		for a in rec.get("affixes", []):
-			var st_a: String = str(a.stat)
-			if combat_keys_set.has(st_a):
-				var line := {"key": st_a, "value": float(a.value)}
-				var sc_a: Variant = a.get("scope", null)
-				if sc_a is Array and not (sc_a as Array).is_empty():
-					line["scope"] = (sc_a as Array).duplicate()
-				lines.append(line)
-		var b: Dictionary = lib.get("bases", {}).get(str(rec.get("base", "")), {})
-		var roles: Array = b.get("roles", [])
-		var common_art: String = str(b.get("common_art", ""))
-		if "weapon" in roles and common_art != "" and lib.arts.has(common_art) and arts.size() < slots \
-				and not art_seen.has(common_art):
-			art_seen[common_art] = true
-			arts.append({"lib": common_art})
-		if b.get("common_ward") != null and not roles.is_empty() and str(roles[0]) in ["body_gear", "ward_gear"]:
-			var w: Dictionary = (b.common_ward as Dictionary).duplicate(true)
-			w["source"] = "item %s" % str(rec.get("name", item_id))
-			w["own_slot"] = str(roles[0]) == "body_gear"
-			wards.append(w)
+	_compile_controlled_items_into(db, lib, control.used as Array, combat_keys_set, slots, lines, items, arts, art_seen, wards)
 
 	# Rare Way arts (`dao.md` Rule 3 & Edge Cases): fill open slots in deterministic sorted order, never forcing a slot.
-	if arts.size() < slots:
-		for waid_sv in baseline.get("way_art_ids", []) as Array:
-			if arts.size() >= slots:
-				break
-			var waid_s: String = str(waid_sv)
-			if lib.arts.has(waid_s) and not art_seen.has(waid_s):
-				art_seen[waid_s] = true
-				arts.append({"lib": waid_s})
+	_append_way_arts_into(baseline.get("way_art_ids", []) as Array, lib.arts, slots, arts, art_seen)
 	d["items"] = items
 	d["modifiers"] = lines
 	var tech_layers: Dictionary = baseline.tech_layers as Dictionary
@@ -1083,17 +1052,7 @@ static func _compile_swap_variant(baseline: Dictionary, c_swap: Character, eff_o
 			}
 		}
 
-	var own_l2 := 0.0
-	for ln in lines:
-		if str(ln.key) == "damage_more":
-			var ln_sc: Variant = ln.get("scope", null)
-			if ln_sc == null or (ln_sc is Array and (ln_sc as Array).is_empty()):
-				own_l2 += float(ln.value)
-	for named in items:
-		for mline in lib.items[named].get("modifiers", []):
-			if str(mline.key) == "damage_more" and Array(mline.get("scope", [])).is_empty():
-				own_l2 += float(mline.value)
-	d.layers[1] = maxf(0.0, float(d.layers[1]) - own_l2)
+	d.layers[1] = maxf(0.0, float(d.layers[1]) - _compute_own_l2(lines, items, lib.items))
 
 	if not wards.is_empty():
 		d["wards"] = wards
@@ -1339,9 +1298,11 @@ static func _compile_talismans_and_prep(c: Character, gd: GameData, db: WorldDB,
 		var w235_over_wref: float = ((1.0 + minf(150.0, maxf(0.0, y2)) / 100.0)
 				* (1.0 + minf(150.0, maxf(0.0, y3)) / 100.0)
 				* (1.0 + minf(150.0, maxf(0.0, y5)) / 100.0)) / w_ref
-		var r_idx: int = clampi(int(d.get("realm", c.realm_index)), 0, 4)
-		var typical_ws: Array = Array(lib_c.get("typical_ws", [0, 0, 0, 0, 0]))
-		var ws_base: float = float(w_info.get("ws_base", typical_ws[r_idx]))
+		var typical_ws: Array = Array(lib_c.get("typical_ws", []))
+		var max_tw_r: int = maxi(0, typical_ws.size() - 1)
+		var r_idx: int = clampi(int(d.get("realm", c.realm_index)), 0, max_tw_r)
+		var def_ws: float = float(typical_ws[r_idx]) if not typical_ws.is_empty() else 0.0
+		var ws_base: float = float(w_info.get("ws_base", def_ws))
 		var stage_m: float = float(d.get("stage_mult", 1.0))
 		var ordered_slotted: Array = []
 		for raw_s in c.slotted_talismans:
@@ -1515,7 +1476,7 @@ static func compile_companions(c: Character, gd: GameData, db: WorldDB, sheet: S
 	var u_ov: Array = Array(fight_prep.get("u_table", []))
 
 	var ce: Dictionary = gd.file("combat_engine")
-	var u_table: Array = u_ov if not u_ov.is_empty() else Array(ce.get("U", [6.31, 15.85, 39.81, 100.0, 1758.33]))
+	var u_table: Array = u_ov if not u_ov.is_empty() else Array(ce.get("U", []))
 	var basic_cd: float = float(ce.get("K", {}).get("basic_cooldown", 1.0))
 	var scope_el: Dictionary = ce.get("CHARACTER_MODS", {}).get("scope_element", {})
 	var cfg_b: Dictionary = gd.file("creatures_linh_thu")
@@ -1523,7 +1484,7 @@ static func compile_companions(c: Character, gd: GameData, db: WorldDB, sheet: S
 	var has_cap17: bool = c.has_capability(17)
 	var cap17_params: Dictionary = gd.capability(17).get("params", {}) if has_cap17 else {}
 	var r_o: int = clampi(c.realm_index, 0, maxi(0, u_table.size() - 1))
-	var u_owner: float = maxf(1e-9, float(u_table[r_o]))
+	var u_owner: float = maxf(1e-9, float(u_table[r_o])) if not u_table.is_empty() else 1.0
 	var stage_o: float = maxf(1e-9, Ladder.stage_mult(gd, c.stage))
 
 	# --- 1. Active loyal Spirit Beasts (sorted by beast_id asc; max 1 active +1 realm beast) ---

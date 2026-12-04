@@ -879,7 +879,23 @@
       ],
       "mode": "int_range",
       "min": 0,
-      "max": 9
+      "max": 9,
+      "life_val_key": "val",
+      "option_life_vals": {
+        "shallow": 1.0,
+        "deep": 2.0,
+        "abyss": 3.0
+      },
+      "option_mods": {
+        "deep": {
+          "L2": 10.0,
+          "heal_taken": -15.0
+        },
+        "abyss": {
+          "L2": 20.0,
+          "heal_taken": -30.0
+        }
+      }
     },
     "hoang_tuyen_lantern": {
       "way": "hoang_tuyen",
@@ -902,6 +918,10 @@
       "max_picks": 3,
       "cap_raise_effect": "The Mind Does Not Move",
       "cap_raise_to": 4,
+      "per_pick_mods": {
+        "L2": 6.0
+      },
+      "max_bonus_picks": 3,
       "options": [
         "no_fire",
         "no_healing",
@@ -924,6 +944,12 @@
       "max_picks": 1,
       "cap_raise_effect": "You Are the Law in This Fight",
       "cap_raise_to": 2,
+      "sets_life_value": "flag_nonzero",
+      "option_mods": {
+        "no_refusal": {
+          "foe_no_refusal": 1.0
+        }
+      },
       "options": [
         "no_mending",
         "measured_stacks",
@@ -958,6 +984,13 @@
       "max_picks": 3,
       "cap_raise_effect": "Walk Into the Storm",
       "cap_raise_to": 5,
+      "per_pick_mods": {
+        "L2": 8.0
+      },
+      "max_bonus_picks": 3,
+      "easy_trial_effect": "Easy Trial",
+      "easy_trial_max_picks": 2,
+      "sets_life_value": "clamped_count",
       "options": [
         "half_qi",
         "no_wards",
@@ -1057,7 +1090,8 @@
       ],
       "mode": "int_range",
       "min": -1,
-      "max": 15
+      "max": 15,
+      "clamp_int_range": true
     },
     "hoa_paint_ground": {
       "way": "hoa_paint",
@@ -1076,6 +1110,20 @@
         "mountain",
         "mist_ground"
       ]
+    }
+  },
+  "BEAST_STANDALONE_STRIKES": {
+    "quick": {
+      "id": "beast_quick",
+      "c_art": 1.773,
+      "cost_share": 0.03,
+      "cooldown": 2.0
+    },
+    "heavy": {
+      "id": "beast_heavy",
+      "c_art": 2.655,
+      "cost_share": 0.05,
+      "cooldown": 4.0
     }
   }
 }

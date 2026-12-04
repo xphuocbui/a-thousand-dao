@@ -22,7 +22,8 @@ func _loc() -> Loc:
 	return loc if loc != null else HudReadouts.default_loc()
 
 func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
-	return _loc().t(key, params, ctx)
+	var l: Loc = _loc()
+	return l.t(key, params, ctx) if l != null else key
 
 func _t_dyn(raw: String) -> String:
 	return HudReadouts.t_dyn(raw, _loc())
@@ -1363,19 +1364,27 @@ func _format_marginal_line(mg: Dictionary) -> String:
 	var above_cap: bool = bool(mg.get("above_cap", false))
 	if not is_curved and not above_cap:
 		return ""
-	var stat_k: String = str(mg.get("stat", "")).replace("_", " ").capitalize()
+	var l: Loc = _loc()
+	var raw_stat: String = str(mg.get("stat", ""))
+	var stat_k: String = raw_stat.replace("_", " ").capitalize()
+	if l != null and l.fmt != null and not raw_stat.is_empty():
+		var resolved: String = l.fmt.stat_name(raw_stat)
+		if not resolved.is_empty() and resolved != raw_stat:
+			stat_k = resolved
 	var raw_v: float = float(mg.get("raw", 0.0))
 	var marg_v: float = float(mg.get("marginal", 0.0))
+	var raw_s: String = l.fmt.format_decimal(raw_v, 1) if (l != null and l.fmt != null) else ("%.1f" % raw_v)
+	var marg_s: String = (l.fmt.format_decimal(marg_v, 1) if above_cap else l.fmt.format_decimal(marg_v, 2)) if (l != null and l.fmt != null) else (("%.1f" % marg_v) if above_cap else ("%.2f" % marg_v))
 	if above_cap:
 		return _t("ui.way.marginal_cap_warn", {
 			"stat": stat_k,
-			"marginal": "%.1f" % marg_v,
-			"raw": "%.1f" % raw_v,
+			"marginal": marg_s,
+			"raw": raw_s,
 		})
 	return _t("ui.way.marginal_curved", {
 		"stat": stat_k,
-		"marginal": "%.2f" % marg_v,
-		"raw": "%.1f" % raw_v,
+		"marginal": marg_s,
+		"raw": raw_s,
 	})
 
 
@@ -1414,7 +1423,7 @@ class _WayCanvas extends Control:
 		clip_contents = true
 		focus_mode = Control.FOCUS_ALL
 		mouse_filter = Control.MOUSE_FILTER_STOP
-		accessibility_name = HudReadouts.default_loc().t("ui.way.canvas_a11y")
+		accessibility_name = _owner_view._t("ui.way.canvas_a11y") if _owner_view != null else ""
 
 	func _ready() -> void:
 		set_process(false)

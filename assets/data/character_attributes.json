@@ -64,7 +64,9 @@
     "linh_luc_conversion": 0.20,
     "effective_talent_min": 1,
     "effective_talent_max": 150,
-    "heart_demon_strength": {"threshold": 50, "divisor": 2, "deviation_pct": 100}
+    "heart_demon_strength": {"threshold": 50, "divisor": 2, "deviation_pct": 100},
+    "blood_commands_spirit": {"vitality_threshold": 300, "attack_pct": -20.0},
+    "alchemists_heart_dan_doc_mult": 0.5
   },
   "bonus_ceilings": {},
   "bonus_curves": {"herb_growth_pct": 10, "lifespan_frac": 0.15},

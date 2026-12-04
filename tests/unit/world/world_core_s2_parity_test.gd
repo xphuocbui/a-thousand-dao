@@ -14,7 +14,7 @@ extends DaoTestSuite
 ##   7. Edge case (e): Gained trait expiry, unhardened vs hardened coping expiry, waning_years add/remove + Natal pause sync.
 
 const _WorldSimBackend := preload("res://src/gameplay/world/world_sim_backend.gd")
-const _Profiler := preload("res://src/core/perf/world_ticker_profiler.gd")
+const _Profiler := preload("res://tools/perf/world_ticker_profiler.gd")
 
 static var _suite_base_gd: GameData = null
 

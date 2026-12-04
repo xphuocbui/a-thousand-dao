@@ -624,6 +624,12 @@
     "Thu",
     "Đông"
   ],
+  "scar": {
+    "density_min": 0.3,
+    "density_max": 2.4,
+    "site_scar_max": 1.5,
+    "default_scar_c": 0.40
+  },
   "continent": {
     "_doc": "WorldBuilder (design/gdd/world-generation.md; Travel & Map rules 6 and 33, Formulas M; Sects F2 and F17): how the authored continent and history become the World Database. kinds: continent place kind -> the game's place type, and whether it has a market (rule 6: cities and markets trade) and bounties. sect_capacity: Sects F2 capacity = cap_base x (1 + i x Institutions), and fill the share of it a sect starts with (F17's target 0.9). npc_settled_share and settle_weight: Formulas M, where those outside sects live (the rest choose wild ground, npc_wild_pick_top of their region's wild places ranked by density x land match). rank_by_realm: a random member's rank by realm (Sects rule 7, rank by realm). master_share: the chance a random member has a master in the sect (World Generation rule 8; guess). legend_dead_rank: ranks of authored people that map onto the game's ladder. kinds also map the history's sites (secret_realm, abode, blessed_land: famous ones are places from the start, hidden ones are places once rolled, unseen until found). element_names: a blessed land's leaning (history.json English names) -> element ids (Poison has no root: it leans Darkness).",
     "kinds": {

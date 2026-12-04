@@ -8,7 +8,7 @@ const SB := FightProbeAdapter.SIDE_B
 
 
 static func _probe(a: Dictionary, b: Dictionary, fight_seed: int = 3) -> FightProbeAdapter:
-	var k := CombatConstants.load_file()
+	var k := CombatConstants.from_game_data(TestFixtures.game_data())
 	var loader := FighterProfileLoader.new(k)
 	var pa: FighterProfile = loader.from_sim_build(a, "a")
 	var pb: FighterProfile = loader.from_sim_build(b, "b")

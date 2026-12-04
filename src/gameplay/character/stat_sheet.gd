@@ -66,6 +66,10 @@ var _building: bool = false
 var _num_sums: Dictionary = {}
 var _num_sums_no_item: Dictionary = {}
 var _item_num_sums: Dictionary = {}
+var _curve_ceil_keys: Dictionary = {}
+var _meta_cc_loaded: bool = false
+var _num_pos: Dictionary = {}
+var _num_neg: Dictionary = {}
 var _t_min: float = 1.0
 var _t_max: float = 150.0
 var _has_t_bounds: bool = false
@@ -85,6 +89,9 @@ static var _last_gd_id: int = 0
 static var _last_meta: Dictionary = {}
 static var _last_frozen: bool = false
 const _MAX_UNITS_CACHE: int = 64
+const _MODE_FULL := 0
+const _MODE_NUMERIC := 1
+const _MODE_COMBAT_PRE_ITEM := 2
 
 
 static func _gd_meta_for(gd: GameData) -> Dictionary:
@@ -98,6 +105,7 @@ static func _gd_meta_for(gd: GameData) -> Dictionary:
 			"cycle": PackedStringArray(),
 			"hall_lut": {},
 			"combat_effects": {},
+			"curve_ceil_keys": {},
 		}
 	var gid: int = gd.get_instance_id()
 	var is_frz: bool = gd.is_frozen()
@@ -107,16 +115,35 @@ static func _gd_meta_for(gd: GameData) -> Dictionary:
 			var fast_frz: Dictionary = _last_meta
 			_units_mutex.unlock()
 			return fast_frz
-		if is_same(_last_meta.reg, gd.registry) and is_same(_last_meta.src, gd.file("character_stat_labels")):
+		var reg_fast: DataRegistry = gd.registry
+		var src_f: Variant = gd.file("character_stat_labels") if (reg_fast != null and reg_fast.has_file("character_stat_labels")) else null
+		var attr_f: Variant = gd.attributes() if (reg_fast != null and reg_fast.has_file("character_attributes")) else null
+		var pb_f: Variant = gd.file(ProvinceBuildings.FILE) if (reg_fast != null and reg_fast.has_file(ProvinceBuildings.FILE)) else null
+		var el_f: Variant = gd.elements_file() if (reg_fast != null and reg_fast.has_file("character_elements")) else null
+		var fx_f: Variant = gd.file("combat_effects") if (reg_fast != null and reg_fast.has_file("combat_effects")) else null
+		if is_same(_last_meta.reg, reg_fast) and is_same(_last_meta.src, src_f) \
+				and is_same(_last_meta.get("attr_src", null), attr_f) \
+				and is_same(_last_meta.get("pb_src", null), pb_f) \
+				and is_same(_last_meta.get("el_src", null), el_f) \
+				and is_same(_last_meta.get("fx_src", null), fx_f):
 			_last_frozen = is_frz
 			var fast_m: Dictionary = _last_meta
 			_units_mutex.unlock()
 			return fast_m
-	var src: Dictionary = gd.file("character_stat_labels")
+	var reg: DataRegistry = gd.registry
+	var src_v: Variant = gd.file("character_stat_labels") if (reg != null and reg.has_file("character_stat_labels")) else null
+	var attr_v: Variant = gd.attributes() if (reg != null and reg.has_file("character_attributes")) else null
+	var pb_v: Variant = gd.file(ProvinceBuildings.FILE) if (reg != null and reg.has_file(ProvinceBuildings.FILE)) else null
+	var el_v: Variant = gd.elements_file() if (reg != null and reg.has_file("character_elements")) else null
+	var fx_v: Variant = gd.file("combat_effects") if (reg != null and reg.has_file("combat_effects")) else null
 	var entry: Variant = _gd_units_cache.get(gid, null)
 	if entry is Dictionary and is_instance_id_valid(gid) and is_same(instance_from_id(gid), gd):
 		var ed: Dictionary = entry as Dictionary
-		if is_same(ed.get("reg", null), gd.registry) and is_same(ed.get("src", null), src):
+		if is_same(ed.get("reg", null), reg) and is_same(ed.get("src", null), src_v) \
+				and is_same(ed.get("attr_src", null), attr_v) \
+				and is_same(ed.get("pb_src", null), pb_v) \
+				and is_same(ed.get("el_src", null), el_v) \
+				and is_same(ed.get("fx_src", null), fx_v):
 			_last_gd_id = gid
 			_last_meta = ed
 			_last_frozen = is_frz
@@ -124,10 +151,11 @@ static func _gd_meta_for(gd: GameData) -> Dictionary:
 			return ed
 	_units_mutex.unlock()
 
-	var attr_src: Dictionary = gd.attributes()
-	var pb_src: Dictionary = gd.file(ProvinceBuildings.FILE)
-	var el_src: Dictionary = gd.elements_file()
-	var fx_src: Dictionary = gd.file("combat_effects")
+	var src: Dictionary = src_v as Dictionary if src_v is Dictionary else {}
+	var attr_src: Dictionary = attr_v as Dictionary if attr_v is Dictionary else {}
+	var pb_src: Dictionary = pb_v as Dictionary if pb_v is Dictionary else {}
+	var el_src: Dictionary = el_v as Dictionary if el_v is Dictionary else {}
+	var fx_src: Dictionary = fx_v as Dictionary if fx_v is Dictionary else {}
 
 	var units_dict: Dictionary = {}
 	var non_fight_labels: Dictionary = {}
@@ -183,9 +211,25 @@ static func _gd_meta_for(gd: GameData) -> Dictionary:
 			if not m_stats.is_empty() or not s_stats.is_empty():
 				hall_lut[str(hk)] = [m_stats, m_vals, s_stats, s_vals]
 
+	var cc_keys: Dictionary = {}
+	var curves_v: Variant = attr_src.get("bonus_curves", null)
+	if curves_v is Dictionary:
+		for ck in (curves_v as Dictionary):
+			if float((curves_v as Dictionary)[ck]) > 0.0:
+				cc_keys[str(ck)] = true
+	var ceils_v: Variant = attr_src.get("bonus_ceilings", null)
+	if ceils_v is Dictionary:
+		for ck in (ceils_v as Dictionary):
+			if float((ceils_v as Dictionary)[ck]) >= 0.0:
+				cc_keys[str(ck)] = true
+
 	var meta := {
-		"reg": gd.registry,
-		"src": src,
+		"reg": reg,
+		"src": src_v,
+		"attr_src": attr_v,
+		"pb_src": pb_v,
+		"el_src": el_v,
+		"fx_src": fx_v,
 		"units": units_dict,
 		"non_fight_labels": non_fight_labels,
 		"t_min": t_min,
@@ -194,6 +238,7 @@ static func _gd_meta_for(gd: GameData) -> Dictionary:
 		"cycle": cycle,
 		"hall_lut": hall_lut,
 		"combat_effects": fx_src.get("effects", {}),
+		"curve_ceil_keys": cc_keys,
 	}
 	_units_mutex.lock()
 	if _gd_units_cache.size() >= _MAX_UNITS_CACHE:
@@ -246,188 +291,392 @@ func _set_cached_control(c: Character, ctrl: Dictionary, used_arts: Array = []) 
 	_cached_control_natal = c.natal_item_id
 
 
-## Fast numeric-only StatSheet for CombatPower / BuildGenerator.power_of (exact integer-grid totals,
-## zero Breakdown/source dict allocations). Do not use when Breakdown/sources() or breakthrough_chance are needed.
-static func build_numeric(c: Character, gd: GameData, db: WorldDB, tree: DaoDoTree) -> StatSheet:
-	var sheet := StatSheet.new()
+## Returns true iff this sheet runs in numeric-only accumulator mode (`build_numeric` / `build_combat`).
+func is_numeric_mode() -> bool:
+	return _numeric
+
+
+## Returns true iff this sheet runs in fast combat mode (`build_combat` / `build_combat_pre_item`).
+func is_combat_mode() -> bool:
+	return _combat_mode
+
+
+## Returns true while a build pipeline is actively populating this sheet.
+func is_building() -> bool:
+	return _building
+
+
+## Returns true iff item sums are tracked separately from pre-item sums (`build_combat` / `clone_and_apply_items`).
+func splits_item_sums() -> bool:
+	return _split_item_sums
+
+
+## Returns the integer-grid quantization multiplier (`1 / precision`) for [param stat].
+func units_for(stat: String) -> float:
+	return _units(stat)
+
+
+## Returns the cached stat-to-unit dictionary for this sheet's [GameData].
+func units_table() -> Dictionary:
+	return _units_cache
+
+
+## Returns the cached [method CombatPower.controlled] dictionary if set, or null.
+func cached_control() -> Variant:
+	return _cached_control
+
+
+## Returns the cached controlled item record array paired with [method cached_control].
+func cached_control_arts() -> Array:
+	return _cached_control_arts
+
+
+## Returns the held effect names recorded during tree, mastery, and Way phases.
+func held_effects_list() -> Array:
+	return _held_effects
+
+
+## Public typed sink for adding a single plain modifier in either numeric or full Breakdown mode.
+func add_numeric_mod(stat: String, value: float) -> void:
+	if _numeric:
+		add_mod_num(stat, value)
+	else:
+		add_mod("", stat, value)
+
+
+## Public batch sink for adding parallel [param stats] and [param vals] arrays (optionally scaled by [param scale]).
+func add_numeric_packed(stats: PackedStringArray, vals: PackedFloat64Array, scale: float = 1.0) -> void:
+	add_numeric_slice(stats, vals, 0, stats.size(), scale)
+
+
+## Public batch sink for adding a contiguous slice `[lo, hi)` of parallel [param stats] and [param vals]
+## arrays (optionally scaled by [param scale]) with zero intermediate allocations.
+func add_numeric_slice(stats: PackedStringArray, vals: PackedFloat64Array, lo: int, hi: int, scale: float = 1.0) -> void:
+	if _numeric and _building and not _split_item_sums:
+		var sums: Dictionary = _num_sums
+		var ucache: Dictionary = _units_cache
+		var gd_ref: GameData = _gd
+		var check_cc: bool = not _meta_cc_loaded or not _curve_ceil_keys.is_empty()
+		for i in range(lo, hi):
+			var st: String = stats[i]
+			var u_v: Variant = ucache.get(st)
+			var u: float = float(u_v) if u_v != null else ((1.0 / gd_ref.stat_precision(st)) if gd_ref != null else 100.0)
+			var q: int = int(floorf(vals[i] * scale * u + 1e-6))
+			sums[st] = int(sums.get(st, 0)) + q
+			if check_cc:
+				_track_numeric_sign(st, q)
+	elif _numeric:
+		for i in range(lo, hi):
+			add_mod_num(stats[i], vals[i] * scale)
+	else:
+		for i in range(lo, hi):
+			add_mod("", stats[i], vals[i] * scale)
+
+
+## Public batch sink for pre-quantized integer sums indexed into [param stat_names].
+func add_quantized_plain_sums(stat_names: PackedStringArray, stat_idx_list: PackedInt32Array, q_sums: PackedInt64Array, units_arr: PackedFloat64Array = PackedFloat64Array()) -> void:
+	var sums: Dictionary = _num_sums
+	var ucache: Dictionary = _units_cache
+	var fill_units: bool = not units_arr.is_empty()
+	var split: bool = _split_item_sums
+	var no_item_sums: Dictionary = _num_sums_no_item
+	var check_cc: bool = not _meta_cc_loaded or not _curve_ceil_keys.is_empty()
+	for i in stat_idx_list.size():
+		var sidx: int = stat_idx_list[i]
+		var st: String = stat_names[sidx]
+		var q: int = q_sums[i]
+		sums[st] = int(sums.get(st, 0)) + q
+		if split:
+			no_item_sums[st] = int(no_item_sums.get(st, 0)) + q
+		if check_cc:
+			_track_numeric_sign(st, q)
+		if fill_units and not ucache.has(st):
+			ucache[st] = units_arr[sidx]
+
+
+## Public typed sink for adding a scoped modifier (routes to combat scoped sums in combat mode, or [method add_mod] in full mode).
+func add_scoped_combat_mod(stat: String, value: float, scope: Array) -> void:
+	if _combat_mode:
+		_add_scoped_combat(stat, value, scope)
+	elif not _numeric:
+		add_mod("", stat, value, "", scope)
+
+
+## Returns true iff [param stat] has a configured bonus curve or bonus ceiling in [GameData].
+func is_curved_or_capped(stat: String) -> bool:
+	if _curve_ceil_keys.has(stat):
+		return true
+	return not _meta_cc_loaded and _gd != null and (_curve(stat) > 0.0 or _ceiling(stat) >= 0.0)
+
+
+func _merge_held_effects(raw_fx: Array) -> Array:
+	if raw_fx.is_empty():
+		return []
+	var added: Array = []
+	if not _held_effects.is_empty():
+		_held_effects = _held_effects.duplicate()
+	for fname in raw_fx:
+		if not _held_effects.has(fname):
+			_held_effects.append(fname)
+			added.append(fname)
+	return added
+
+
+func _apply_effect_static_lines(fx_lib: Dictionary, fx_names: Array, src_fmt: String, kind: String, mode: int) -> void:
+	for ename in fx_names:
+		var e: Dictionary = fx_lib.get(str(ename).split(" (")[0], {})
+		if e.is_empty() or e.get("not_run"):
+			continue
+		for ln in e.get("lines", []):
+			var sc: Variant = ln.get("scope", null)
+			var st: String = str(ln.key)
+			var val: float = float(ln.value)
+			if mode == _MODE_FULL:
+				add_mod(src_fmt % ename, st, val, kind, Array(sc) if sc != null else [])
+			elif sc == null or (sc is Array and (sc as Array).is_empty()):
+				add_mod_num(st, val)
+			elif mode == _MODE_COMBAT_PRE_ITEM:
+				add_scoped_combat_mod(st, val, sc as Array)
+
+
+func _apply_effect_sheet_from(fx_lib: Dictionary, fx_names: Array, src_fmt: String, kind: String, mode: int) -> void:
+	for ename in fx_names:
+		var e: Dictionary = fx_lib.get(str(ename).split(" (")[0], {})
+		if e.is_empty() or e.get("not_run"):
+			continue
+		for f in e.get("sheet_from", []):
+			var val: float = total(str(f.from)) * float(f.factor)
+			if mode == _MODE_FULL:
+				add_mod(src_fmt % ename, str(f.key), val, kind)
+			else:
+				add_mod_num(str(f.key), val)
+
+
+static func _run_phases(sheet: StatSheet, c: Character, gd: GameData, db: WorldDB, tree: DaoDoTree, edge_override: Variant, mode: int) -> void:
 	sheet._gd = gd
-	sheet._numeric = true
 	sheet._building = true
+	sheet._numeric = (mode != _MODE_FULL)
+	sheet._combat_mode = (mode == _MODE_COMBAT_PRE_ITEM)
 	var meta: Dictionary = _gd_meta_for(gd)
 	if gd != null:
 		sheet._units_cache = meta.units as Dictionary
+		sheet._curve_ceil_keys = meta.curve_ceil_keys as Dictionary
+		sheet._meta_cc_loaded = true
 		sheet._t_min = float(meta.t_min)
 		sheet._t_max = float(meta.t_max)
 		sheet._has_t_bounds = true
-	var els: Dictionary = c.linh_can.elements
-	if els.size() >= 2:
-		var cycle: PackedStringArray = meta.cycle
-		var clen: int = cycle.size()
-		var pair_count: int = 0
-		for ci in clen:
-			if els.has(cycle[ci]) and els.has(cycle[(ci + 1) % clen]):
-				pair_count += 1
-		if pair_count > 0:
-			var u_cs: float = sheet._units("cultivation_speed_pct")
-			var q_pair: int = int(floorf(float(meta.pair_pct) * u_cs + 1e-6))
-			sheet._num_sums["cultivation_speed_pct"] = int(sheet._num_sums.get("cultivation_speed_pct", 0)) + pair_count * q_pair
+
+	# Phase 1: Roots (LinhCan), Đạo Đồ, Side-Trees, Cluster Mastery, The Way
+	if mode == _MODE_FULL:
+		var pair_pct: float = float(meta.pair_pct)
+		for pair in c.linh_can.generating_pairs(gd):
+			sheet.add_mod("Tương sinh: %s → %s" % [gd.element_name(pair.from), gd.element_name(pair.to)], "cultivation_speed_pct", pair_pct)
+	else:
+		var els: Dictionary = c.linh_can.elements
+		if els.size() >= 2:
+			var cycle: PackedStringArray = meta.cycle
+			var clen: int = cycle.size()
+			var pair_count: int = 0
+			for ci in clen:
+				if els.has(cycle[ci]) and els.has(cycle[(ci + 1) % clen]):
+					pair_count += 1
+			if pair_count > 0:
+				var u_cs: float = sheet._units("cultivation_speed_pct")
+				var q_pair: int = int(floorf(float(meta.pair_pct) * u_cs + 1e-6))
+				var pq: int = pair_count * q_pair
+				sheet._num_sums["cultivation_speed_pct"] = int(sheet._num_sums.get("cultivation_speed_pct", 0)) + pq
+				sheet._track_numeric_sign("cultivation_speed_pct", pq)
 	if not c.linh_can.variants.is_empty():
 		for def in gd.variant_defs():
 			if c.linh_can.variants.has(def.id):
 				for line in c.linh_can.variant_lines(gd, str(def.id)):
-					sheet.add_mod_num(str(line.stat), float(line.value))
-	var held_fx: Array = []
+					if mode == _MODE_FULL:
+						sheet.add_mod("Biến dị: %s" % def.name, str(line.stat), float(line.value))
+					else:
+						sheet.add_mod_num(str(line.stat), float(line.value))
+
 	var fx_lib: Dictionary = meta.combat_effects as Dictionary
+	var held_fx: Array = []
 	if tree != null:
-		tree.add_mods_numeric(c, gd, sheet)
+		if mode == _MODE_FULL:
+			tree.add_mods_to_sheet(c, gd, sheet)
+		elif mode == _MODE_NUMERIC:
+			tree.add_mods_numeric(c, gd, sheet)
+		else:
+			sheet._add_tree_mods_combat(c, gd, tree)
 		held_fx = tree.held_effects(c)
 		sheet._held_effects = held_fx
 		if not held_fx.is_empty():
-			for ename in held_fx:
-				var e: Dictionary = fx_lib.get(str(ename).split(" (")[0], {})
-				if e.is_empty() or e.get("not_run"):
-					continue
-				for ln in e.get("lines", []):
-					var sc: Variant = ln.get("scope", null)
-					if sc == null or (sc is Array and (sc as Array).is_empty()):
-						sheet.add_mod_num(str(ln.key), float(ln.value))
+			sheet._apply_effect_static_lines(fx_lib, held_fx, "Đạo Đồ: %s", KIND_TREE, mode)
 	if not c.side_tree_ranks.is_empty():
 		SideTree.add_mods_to_sheet(c, gd, db, sheet)
-	# Đạo Đồ Cluster Mastery: O(1) empty fast-exit before Phase 7 CombatPower.controlled()
-	# so Mastery than_thuc_pct, than_hon, and artifact_slots apply cleanly to artifact control.
+
 	var mastery_fx: Array = []
 	if not c.dao_do_masteries.is_empty() and tree != null:
-		DaoDoMastery.add_mods_numeric(c, gd, tree, sheet)
-		var raw_mfx: Array = DaoDoMastery.held_effects(c, gd)
-		if not raw_mfx.is_empty():
-			if not sheet._held_effects.is_empty():
-				sheet._held_effects = sheet._held_effects.duplicate()
-			for mname in raw_mfx:
-				if not sheet._held_effects.has(mname):
-					sheet._held_effects.append(mname)
-					mastery_fx.append(mname)
-			for ename in mastery_fx:
-				var em: Dictionary = fx_lib.get(str(ename).split(" (")[0], {})
-				if em.is_empty() or em.get("not_run"):
-					continue
-				for ln in em.get("lines", []):
-					var sc: Variant = ln.get("scope", null)
-					if sc == null or (sc is Array and (sc as Array).is_empty()):
-						sheet.add_mod_num(str(ln.key), float(ln.value))
-	# The Way (#39, ADR-0016 Decision 5): O(1) empty fast-exit. Plain Way stat lines (including
-	# than_thuc_pct on Kiếm/Hồn/Càn Khôn) & static Way Effect lines run before Phase 7 CombatPower.controlled()
-	# so artifact control stays 100% acyclic; Way Effect `sheet_from` post-pass runs in Phase 8 below.
+		if mode == _MODE_FULL:
+			DaoDoMastery.add_mods_to_sheet(c, gd, tree, sheet)
+		elif mode == _MODE_NUMERIC:
+			DaoDoMastery.add_mods_numeric(c, gd, tree, sheet)
+		else:
+			DaoDoMastery.add_mods_combat(c, gd, tree, sheet)
+		mastery_fx = sheet._merge_held_effects(DaoDoMastery.held_effects(c, gd))
+		if not mastery_fx.is_empty():
+			sheet._apply_effect_static_lines(fx_lib, mastery_fx, "Đạo Đồ Mastery: %s", KIND_TREE, mode)
+
 	var way_fx: Array = []
 	if not c.way_nodes_open.is_empty():
-		DaoWay.add_mods_numeric(c, gd, sheet)
-		way_fx = DaoWay.held_effects(c, gd)
+		if mode == _MODE_FULL:
+			DaoWay.add_mods_to_sheet(c, gd, sheet)
+		elif mode == _MODE_NUMERIC:
+			DaoWay.add_mods_numeric(c, gd, sheet)
+		else:
+			DaoWay.add_mods_combat(c, gd, sheet)
+		way_fx = sheet._merge_held_effects(DaoWay.held_effects(c, gd))
 		if not way_fx.is_empty():
-			if not sheet._held_effects.is_empty():
-				sheet._held_effects = sheet._held_effects.duplicate()
-			for wname in way_fx:
-				if not sheet._held_effects.has(wname):
-					sheet._held_effects.append(wname)
-			for ename in way_fx:
-				var ew: Dictionary = fx_lib.get(str(ename).split(" (")[0], {})
-				if ew.is_empty() or ew.get("not_run"):
-					continue
-				for ln in ew.get("lines", []):
-					var sc: Variant = ln.get("scope", null)
-					if sc == null or (sc is Array and (sc as Array).is_empty()):
-						sheet.add_mod_num(str(ln.key), float(ln.value))
+			sheet._apply_effect_static_lines(fx_lib, way_fx, "The Way: %s", KIND_WAY, mode)
+
+	# Phase 2: Progression Edges (Perks & Protagonist edge)
 	if not c.perks.is_empty():
 		ProgressionEdges.add_perk_mods(c, gd, sheet)
-	if c.has_edge:
+	var edge_on: bool = c.has_edge if edge_override == null else bool(edge_override)
+	if edge_on:
 		ProgressionEdges.add_protagonist_mods(c, gd, sheet)
+
+	# Phase 3: Abode / Formations
 	if not c.formations.is_empty():
 		Formations.add_mods(c, gd, sheet, db)
+
+	# Phase 4: Traits & Tribulation
 	if not c.npc_traits.is_empty() and gd.registry.has_file(NpcTraits.FILE):
-		NpcTraits.add_mods_numeric(gd, c.npc_traits, sheet)
+		if mode == _MODE_FULL:
+			sheet._add_trait_mods(c)
+		else:
+			NpcTraits.add_mods_numeric(gd, c.npc_traits, sheet, c.linh_can)
 	if not c.tribulation_buffs.is_empty():
 		sheet._add_tribulation_mods(c)
+
+	# Phase 5: Techniques (CongPhap)
 	if not c.techniques.is_empty() and (c.main_tech != "" or not c.aux_tech.is_empty()):
-		CongPhap.add_bonus_mods_numeric(c, gd, sheet.effective("can_cot", c), sheet.effective("ngo_tinh", c), sheet)
+		var eff_cc: float = sheet.effective("can_cot", c)
+		var eff_nt: float = sheet.effective("ngo_tinh", c)
+		if mode == _MODE_FULL:
+			for line in CongPhap.bonus_lines(c, gd, eff_cc, eff_nt):
+				sheet.add_mod(line.source, line.stat, line.value)
+		else:
+			CongPhap.add_bonus_mods_numeric(c, gd, eff_cc, eff_nt, sheet)
+
+	# Phase 6: Capabilities, Ties, Quests, Interactions, Sect Halls
 	if not c.capabilities.is_empty():
 		sheet._add_capability_mods(c)
 	if not c.tie_rows.is_empty():
-		for row in c.tie_rows:
-			sheet.add_mod_num(str(row.stat), float(row.value))
+		if mode == _MODE_FULL:
+			sheet._add_tie_mods(c)
+		else:
+			for row in c.tie_rows:
+				sheet.add_mod_num(str(row.stat), float(row.value))
 	if not c.quest_boons.is_empty():
 		sheet._add_quest_boon_mods(c)
 	if not c.interaction_buffs.is_empty():
 		sheet._add_interaction_buff_mods(c)
 	if db != null and c.sect_id != "":
-		sheet._add_hall_mods_numeric(c, db, meta.hall_lut as Dictionary)
+		if mode == _MODE_FULL:
+			sheet._add_hall_mods(c, db)
+		else:
+			sheet._add_hall_mods_numeric(c, db, meta.hall_lut as Dictionary)
+
+	# Combat pre-item mode stops before Phase 7 (worn artifacts), taking Mount & Sealing Exhaustion into no_item sums.
+	if mode == _MODE_COMBAT_PRE_ITEM:
+		if db != null and not c.beasts.is_empty():
+			sheet._add_mount_mod(c, db)
+		if c.sealing_exhaustion_seasons > 0:
+			sheet._add_sealing_exhaustion_mod(c)
+		sheet._num_sums_no_item = sheet._num_sums.duplicate()
+		sheet._split_item_sums = true
+		return
+
+	# Phase 7: Controlled Worn Artifacts & Sets
 	if db != null and not c.equipped.is_empty():
-		var non_fight: Dictionary = meta.non_fight_labels as Dictionary
-		var ctrl_pair: Array = CombatPower._controlled_with_arts(c, gd, db, sheet)
-		var ctrl: Dictionary = ctrl_pair[0] as Dictionary
-		var used_arts: Array = ctrl_pair[1] as Array
-		sheet._set_cached_control(c, ctrl, used_arts)
-		if not used_arts.is_empty():
-			var worn: Dictionary = {}
-			var sums: Dictionary = sheet._num_sums
-			var isums: Dictionary = sheet._item_num_sums
-			var ucache: Dictionary = sheet._units_cache
-			for raw_art in used_arts:
-				var art: Dictionary = raw_art as Dictionary
-				var named_v: Variant = art.get("named")
-				if named_v is String and (named_v as String) != "":
-					worn[named_v as String] = true
-				var aff_v: Variant = art.get("affixes")
-				if aff_v is Array and not (aff_v as Array).is_empty():
-					for a in aff_v as Array:
-						var ad: Dictionary = a as Dictionary
-						var sc: Variant = ad.get("scope")
-						if sc == null or (sc is Array and (sc as Array).is_empty()):
-							var lst: String = ad.stat if ad.stat is String else str(ad.stat)
-							if not _ARTIFACT_LOCAL_SET.has(lst) and non_fight.has(lst):
-								var u_v: Variant = ucache.get(lst)
-								var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(lst))
-								var q: int = int(floorf(float(ad.value) * u + 1e-6))
-								sums[lst] = int(sums.get(lst, 0)) + q
-								isums[lst] = int(isums.get(lst, 0)) + q
-				var mod_v: Variant = art.get("modifiers")
-				if mod_v is Array and not (mod_v as Array).is_empty():
-					for m in mod_v as Array:
-						var md: Dictionary = m as Dictionary
-						var sc: Variant = md.get("scope")
-						if sc == null or (sc is Array and (sc as Array).is_empty()):
-							var lst: String = md.key if md.key is String else str(md.key)
-							if not _ARTIFACT_LOCAL_SET.has(lst) and non_fight.has(lst):
-								var u_v: Variant = ucache.get(lst)
-								var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(lst))
-								var q: int = int(floorf(float(md.value) * u + 1e-6))
-								sums[lst] = int(sums.get(lst, 0)) + q
-								isums[lst] = int(isums.get(lst, 0)) + q
-			if not worn.is_empty():
-				sheet._add_set_lines_numeric(gd, worn, non_fight)
+		if mode == _MODE_NUMERIC:
+			var non_fight: Dictionary = meta.non_fight_labels as Dictionary
+			var ctrl_pair: Array = CombatPower.controlled_with_arts(c, gd, db, sheet)
+			var ctrl: Dictionary = ctrl_pair[0] as Dictionary
+			var used_arts: Array = ctrl_pair[1] as Array
+			sheet._set_cached_control(c, ctrl, used_arts)
+			if not used_arts.is_empty():
+				var worn: Dictionary = {}
+				var sums: Dictionary = sheet._num_sums
+				var isums: Dictionary = sheet._item_num_sums
+				var ucache: Dictionary = sheet._units_cache
+				var check_cc: bool = not sheet._curve_ceil_keys.is_empty()
+				for raw_art in used_arts:
+					var art: Dictionary = raw_art as Dictionary
+					var named_v: Variant = art.get("named")
+					if named_v is String and (named_v as String) != "":
+						worn[named_v as String] = true
+					var aff_v: Variant = art.get("affixes")
+					if aff_v is Array and not (aff_v as Array).is_empty():
+						for a in aff_v as Array:
+							var ad: Dictionary = a as Dictionary
+							var sc: Variant = ad.get("scope")
+							if sc == null or (sc is Array and (sc as Array).is_empty()):
+								var lst: String = ad.stat if ad.stat is String else str(ad.stat)
+								if not _ARTIFACT_LOCAL_SET.has(lst) and non_fight.has(lst):
+									var u_v: Variant = ucache.get(lst)
+									var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(lst))
+									var q: int = int(floorf(float(ad.value) * u + 1e-6))
+									sums[lst] = int(sums.get(lst, 0)) + q
+									isums[lst] = int(isums.get(lst, 0)) + q
+									if check_cc:
+										sheet._track_numeric_sign(lst, q)
+					var mod_v: Variant = art.get("modifiers")
+					if mod_v is Array and not (mod_v as Array).is_empty():
+						for m in mod_v as Array:
+							var md: Dictionary = m as Dictionary
+							var sc: Variant = md.get("scope")
+							if sc == null or (sc is Array and (sc as Array).is_empty()):
+								var lst: String = md.key if md.key is String else str(md.key)
+								if not _ARTIFACT_LOCAL_SET.has(lst) and non_fight.has(lst):
+									var u_v: Variant = ucache.get(lst)
+									var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(lst))
+									var q: int = int(floorf(float(md.value) * u + 1e-6))
+									sums[lst] = int(sums.get(lst, 0)) + q
+									isums[lst] = int(isums.get(lst, 0)) + q
+									if check_cc:
+										sheet._track_numeric_sign(lst, q)
+				if not worn.is_empty():
+					sheet._add_set_lines_numeric(gd, worn, non_fight)
+		else:
+			var labels: Dictionary = gd.file("character_stat_labels").get("labels", {})
+			var ctrl: Dictionary = CombatPower.controlled(c, gd, db, sheet)
+			sheet._set_cached_control(c, ctrl)
+			var used: Array = ctrl.used
+			if not used.is_empty():
+				sheet._add_set_lines(gd, db, used, labels)
+				for item_id in used:
+					var art: Dictionary = db.get_record("items", item_id)
+					for line in ItemStats.lines(art):
+						if not _ARTIFACT_LOCAL_SET.has(line.stat) and labels.has(line.stat) and not labels[line.stat].get("fight_only", false):
+							sheet.add_mod("Pháp bảo: %s" % art.get("name", "?"), line.stat, line.value, KIND_ITEM)
+
+	# Phase 8: Mount, Sealing Exhaustion, and post-item sheet_from Effects
 	if db != null and not c.beasts.is_empty():
 		sheet._add_mount_mod(c, db)
 	if c.sealing_exhaustion_seasons > 0:
 		sheet._add_sealing_exhaustion_mod(c)
 	if not held_fx.is_empty():
-		for ename in held_fx:
-			var e: Dictionary = fx_lib.get(str(ename).split(" (")[0], {})
-			if e.is_empty() or e.get("not_run"):
-				continue
-			for f in e.get("sheet_from", []):
-				sheet.add_mod_num(str(f.key), sheet.total(str(f.from)) * float(f.factor))
+		sheet._apply_effect_sheet_from(fx_lib, held_fx, "Đạo Đồ: %s", KIND_TREE, mode)
 	if not way_fx.is_empty():
-		for ename in way_fx:
-			var ew: Dictionary = fx_lib.get(str(ename).split(" (")[0], {})
-			if ew.is_empty() or ew.get("not_run"):
-				continue
-			for f in ew.get("sheet_from", []):
-				sheet.add_mod_num(str(f.key), sheet.total(str(f.from)) * float(f.factor))
+		sheet._apply_effect_sheet_from(fx_lib, way_fx, "The Way: %s", KIND_WAY, mode)
 	if not mastery_fx.is_empty():
-		for ename in mastery_fx:
-			var em2: Dictionary = fx_lib.get(str(ename).split(" (")[0], {})
-			if em2.is_empty() or em2.get("not_run"):
-				continue
-			for f in em2.get("sheet_from", []):
-				sheet.add_mod_num(str(f.key), sheet.total(str(f.from)) * float(f.factor))
+		sheet._apply_effect_sheet_from(fx_lib, mastery_fx, "Đạo Đồ Mastery: %s", KIND_TREE, mode)
 	sheet._building = false
+
+
+## Fast numeric-only StatSheet for CombatPower / BuildGenerator.power_of (exact integer-grid totals,
+## zero Breakdown/source dict allocations). Do not use when Breakdown/sources() or breakthrough_chance are needed.
+static func build_numeric(c: Character, gd: GameData, db: WorldDB, tree: DaoDoTree) -> StatSheet:
+	var sheet := StatSheet.new()
+	_run_phases(sheet, c, gd, db, tree, null, _MODE_NUMERIC)
 	return sheet
 
 
@@ -438,7 +687,7 @@ static func build_numeric(c: Character, gd: GameData, db: WorldDB, tree: DaoDoTr
 ## non-item [method scoped_lines] in deterministic sorted order.
 static func build_combat(c: Character, gd: GameData, db: WorldDB = null, tree: DaoDoTree = null, edge_override: Variant = null) -> StatSheet:
 	var sheet := StatSheet.new()
-	_build_combat_pre_item_into(sheet, c, gd, db, tree, edge_override)
+	_run_phases(sheet, c, gd, db, tree, edge_override, _MODE_COMBAT_PRE_ITEM)
 	sheet._apply_items_and_post_combat(c, gd, db)
 	sheet._building = false
 	return sheet
@@ -449,7 +698,7 @@ static func build_combat(c: Character, gd: GameData, db: WorldDB = null, tree: D
 ## Pair with [method clone_and_apply_items] to evaluate candidate item swaps in O(equipped) time.
 static func build_combat_pre_item(c: Character, gd: GameData, db: WorldDB = null, tree: DaoDoTree = null, edge_override: Variant = null) -> StatSheet:
 	var sheet := StatSheet.new()
-	_build_combat_pre_item_into(sheet, c, gd, db, tree, edge_override)
+	_run_phases(sheet, c, gd, db, tree, edge_override, _MODE_COMBAT_PRE_ITEM)
 	sheet.scoped_lines()   # materialize once so all clones share the immutable sorted array
 	sheet._building = false
 	return sheet
@@ -470,6 +719,10 @@ func clone_and_apply_items(c: Character, gd: GameData, db: WorldDB) -> StatSheet
 	copy._building = true
 	copy._num_sums = _num_sums.duplicate()
 	copy._num_sums_no_item = _num_sums_no_item.duplicate()
+	copy._curve_ceil_keys = _curve_ceil_keys
+	copy._meta_cc_loaded = _meta_cc_loaded
+	copy._num_pos = {} if _num_pos.is_empty() else _num_pos.duplicate()
+	copy._num_neg = {} if _num_neg.is_empty() else _num_neg.duplicate()
 	copy._held_effects = _held_effects
 	copy._scoped = _scoped
 	copy._scoped_sums = _scoped_sums
@@ -479,131 +732,6 @@ func clone_and_apply_items(c: Character, gd: GameData, db: WorldDB) -> StatSheet
 	copy._apply_items_and_post_combat(c, gd, db)
 	copy._building = false
 	return copy
-
-
-static func _build_combat_pre_item_into(sheet: StatSheet, c: Character, gd: GameData, db: WorldDB, tree: DaoDoTree, edge_override: Variant) -> void:
-	sheet._gd = gd
-	sheet._numeric = true
-	sheet._combat_mode = true
-	sheet._building = true
-	var meta: Dictionary = _gd_meta_for(gd)
-	if gd != null:
-		sheet._units_cache = meta.units as Dictionary
-		sheet._t_min = float(meta.t_min)
-		sheet._t_max = float(meta.t_max)
-		sheet._has_t_bounds = true
-	var els: Dictionary = c.linh_can.elements
-	if els.size() >= 2:
-		var cycle: PackedStringArray = meta.cycle
-		var clen: int = cycle.size()
-		var pair_count: int = 0
-		for ci in clen:
-			if els.has(cycle[ci]) and els.has(cycle[(ci + 1) % clen]):
-				pair_count += 1
-		if pair_count > 0:
-			var u_cs: float = sheet._units("cultivation_speed_pct")
-			var q_pair: int = int(floorf(float(meta.pair_pct) * u_cs + 1e-6))
-			sheet._num_sums["cultivation_speed_pct"] = int(sheet._num_sums.get("cultivation_speed_pct", 0)) + pair_count * q_pair
-	if not c.linh_can.variants.is_empty():
-		for def in gd.variant_defs():
-			if c.linh_can.variants.has(def.id):
-				for line in c.linh_can.variant_lines(gd, str(def.id)):
-					sheet.add_mod_num(str(line.stat), float(line.value))
-	var held_fx: Array = []
-	if tree != null:
-		sheet._add_tree_mods_combat(c, gd, tree)
-		held_fx = tree.held_effects(c)
-		sheet._held_effects = held_fx
-		if not held_fx.is_empty():
-			var lib: Dictionary = meta.combat_effects as Dictionary
-			for ename in held_fx:
-				var e: Dictionary = lib.get(str(ename).split(" (")[0], {})
-				if e.is_empty() or e.get("not_run"):
-					continue
-				for ln in e.get("lines", []):
-					var sc: Variant = ln.get("scope", null)
-					if sc == null or (sc is Array and (sc as Array).is_empty()):
-						sheet.add_mod_num(str(ln.key), float(ln.value))
-					else:
-						sheet._add_scoped_combat(str(ln.key), float(ln.value), sc as Array)
-	if not c.side_tree_ranks.is_empty():
-		SideTree.add_mods_to_sheet(c, gd, db, sheet, SideTree.KIND_TECHNIQUE)
-	# Đạo Đồ Cluster Mastery: O(1) empty fast-exit before Phase 7 CombatPower.controlled().
-	# Held mastery effects join _held_effects so Phase 8 `sheet_from` in _apply_items_and_post_combat runs acyclically.
-	if not c.dao_do_masteries.is_empty() and tree != null:
-		DaoDoMastery.add_mods_combat(c, gd, tree, sheet)
-		var mastery_fx_c: Array = DaoDoMastery.held_effects(c, gd)
-		if not mastery_fx_c.is_empty():
-			var added_mfx_c: Array = []
-			if not sheet._held_effects.is_empty():
-				sheet._held_effects = sheet._held_effects.duplicate()
-			for mname in mastery_fx_c:
-				if not sheet._held_effects.has(mname):
-					sheet._held_effects.append(mname)
-					added_mfx_c.append(mname)
-			var lib_mc: Dictionary = meta.combat_effects as Dictionary
-			for ename in added_mfx_c:
-				var emc: Dictionary = lib_mc.get(str(ename).split(" (")[0], {})
-				if emc.is_empty() or emc.get("not_run"):
-					continue
-				for ln in emc.get("lines", []):
-					var sc: Variant = ln.get("scope", null)
-					if sc == null or (sc is Array and (sc as Array).is_empty()):
-						sheet.add_mod_num(str(ln.key), float(ln.value))
-					else:
-						sheet._add_scoped_combat(str(ln.key), float(ln.value), sc as Array)
-	# The Way (#39, ADR-0016 Decision 5): O(1) empty fast-exit before Phase 7 CombatPower.controlled().
-	# Way held effects join _held_effects so Phase 8 `sheet_from` in _apply_items_and_post_combat runs acyclically.
-	if not c.way_nodes_open.is_empty():
-		DaoWay.add_mods_combat(c, gd, sheet)
-		var way_fx_c: Array = DaoWay.held_effects(c, gd)
-		if not way_fx_c.is_empty():
-			if not sheet._held_effects.is_empty():
-				sheet._held_effects = sheet._held_effects.duplicate()
-			for wname in way_fx_c:
-				if not sheet._held_effects.has(wname):
-					sheet._held_effects.append(wname)
-			var lib_wc: Dictionary = meta.combat_effects as Dictionary
-			for ename in way_fx_c:
-				var ewc: Dictionary = lib_wc.get(str(ename).split(" (")[0], {})
-				if ewc.is_empty() or ewc.get("not_run"):
-					continue
-				for ln in ewc.get("lines", []):
-					var sc: Variant = ln.get("scope", null)
-					if sc == null or (sc is Array and (sc as Array).is_empty()):
-						sheet.add_mod_num(str(ln.key), float(ln.value))
-					else:
-						sheet._add_scoped_combat(str(ln.key), float(ln.value), sc as Array)
-	if not c.perks.is_empty():
-		ProgressionEdges.add_perk_mods(c, gd, sheet)
-	var edge_on: bool = c.has_edge if edge_override == null else bool(edge_override)
-	if edge_on:
-		ProgressionEdges.add_protagonist_mods(c, gd, sheet)
-	if not c.formations.is_empty():
-		Formations.add_mods(c, gd, sheet, db)
-	if not c.npc_traits.is_empty() and gd.registry.has_file(NpcTraits.FILE):
-		NpcTraits.add_mods_numeric(gd, c.npc_traits, sheet, c.linh_can)
-	if not c.tribulation_buffs.is_empty():
-		sheet._add_tribulation_mods(c)
-	if not c.techniques.is_empty() and (c.main_tech != "" or not c.aux_tech.is_empty()):
-		CongPhap.add_bonus_mods_numeric(c, gd, sheet.effective("can_cot", c), sheet.effective("ngo_tinh", c), sheet)
-	if not c.capabilities.is_empty():
-		sheet._add_capability_mods(c)
-	if not c.tie_rows.is_empty():
-		for row in c.tie_rows:
-			sheet.add_mod_num(str(row.stat), float(row.value))
-	if not c.quest_boons.is_empty():
-		sheet._add_quest_boon_mods(c)
-	if not c.interaction_buffs.is_empty():
-		sheet._add_interaction_buff_mods(c)
-	if db != null and c.sect_id != "":
-		sheet._add_hall_mods_numeric(c, db, meta.hall_lut as Dictionary)
-	if db != null and not c.beasts.is_empty():
-		sheet._add_mount_mod(c, db)
-	if c.sealing_exhaustion_seasons > 0:
-		sheet._add_sealing_exhaustion_mod(c)
-	sheet._num_sums_no_item = sheet._num_sums.duplicate()
-	sheet._split_item_sums = true
 
 
 func _apply_items_and_post_combat(c: Character, gd: GameData, db: WorldDB) -> void:
@@ -620,16 +748,9 @@ func _apply_items_and_post_combat(c: Character, gd: GameData, db: WorldDB) -> vo
 					var lst: String = str(line.stat)
 					if not _ARTIFACT_LOCAL_SET.has(lst) and labels.has(lst) and not labels[lst].get("fight_only", false):
 						_add_item_mod_num(lst, float(line.value))
-	if not c.side_tree_ranks.is_empty():
-		SideTree.add_mods_to_sheet(c, gd, db, self, SideTree.KIND_ITEM)
 	if not _held_effects.is_empty():
 		var lib: Dictionary = gd.file("combat_effects").get("effects", {})
-		for ename in _held_effects:
-			var e: Dictionary = lib.get(str(ename).split(" (")[0], {})
-			if e.is_empty() or e.get("not_run"):
-				continue
-			for f in e.get("sheet_from", []):
-				add_mod_num(str(f.key), total(str(f.from)) * float(f.factor))
+		_apply_effect_sheet_from(lib, _held_effects, "", "", _MODE_COMBAT_PRE_ITEM)
 
 
 func _add_tree_mods_combat(c: Character, gd: GameData, tree: DaoDoTree) -> void:
@@ -662,7 +783,7 @@ func _add_tree_mods_combat(c: Character, gd: GameData, tree: DaoDoTree) -> void:
 			if int(nd.get("area_kind", DaoDoTree.AREA_EXACT)) == DaoDoTree.AREA_CHAOS and not gate_checked:
 				gate = tree.gate_open(lc, gd)
 				gate_checked = true
-			scale = tree._node_scale_cached(nd, lc, gd, fx, parents, gate)
+			scale = tree.node_scale_for(nd, lc, gd, fx, parents, gate)
 			scales[ak] = scale
 		for m in mods_arr:
 			var st: String = str(m.stat)
@@ -672,6 +793,7 @@ func _add_tree_mods_combat(c: Character, gd: GameData, tree: DaoDoTree) -> void:
 			var sc: Variant = m.get("scope", null)
 			if sc == null or (sc is Array and (sc as Array).is_empty()):
 				sums[st] = int(sums.get(st, 0)) + q
+				_track_numeric_sign(st, q)
 			elif q != 0:
 				var sc_arr: Array = sc as Array
 				var sk: String = scope_key(st, sc_arr)
@@ -701,9 +823,23 @@ func _add_scoped_combat(stat: String, value: float, scope: Array) -> void:
 	_scoped_built = false
 
 
+func _track_numeric_sign(stat: String, q: int) -> void:
+	if q == 0:
+		return
+	if not _curve_ceil_keys.has(stat):
+		if _meta_cc_loaded or _gd == null or (_curve(stat) <= 0.0 and _ceiling(stat) < 0.0):
+			return
+	if q > 0:
+		_num_pos[stat] = int(_num_pos.get(stat, 0)) + q
+	else:
+		_num_neg[stat] = int(_num_neg.get(stat, 0)) + q
+
+
 func _add_item_mod_num(stat: String, value: float) -> void:
 	var u: float = _units(stat)
-	_num_sums[stat] = int(_num_sums.get(stat, 0)) + int(floorf(value * u + 1e-6))
+	var q: int = int(floorf(value * u + 1e-6))
+	_num_sums[stat] = int(_num_sums.get(stat, 0)) + q
+	_track_numeric_sign(stat, q)
 
 
 func _add_item_mod_num_numeric(stat: String, value: float) -> void:
@@ -711,6 +847,7 @@ func _add_item_mod_num_numeric(stat: String, value: float) -> void:
 	var q: int = int(floorf(value * u + 1e-6))
 	_num_sums[stat] = int(_num_sums.get(stat, 0)) + q
 	_item_num_sums[stat] = int(_item_num_sums.get(stat, 0)) + q
+	_track_numeric_sign(stat, q)
 	if not _building and _CONTROL_STATS.has(stat):
 		_cached_control = null
 
@@ -781,6 +918,7 @@ func add_mod_num(stat: String, value: float) -> void:
 	_num_sums[stat] = int(_num_sums.get(stat, 0)) + q
 	if _split_item_sums:
 		_num_sums_no_item[stat] = int(_num_sums_no_item.get(stat, 0)) + q
+	_track_numeric_sign(stat, q)
 	if not _building and _CONTROL_STATS.has(stat):
 		_cached_control = null
 
@@ -789,103 +927,7 @@ func add_mod_num(stat: String, value: float) -> void:
 ## [param edge_override] optionally overrides [member Character.has_edge] when non-null (testing/preview).
 static func build(c: Character, gd: GameData, db: WorldDB, tree: DaoDoTree, edge_override: Variant = null) -> StatSheet:
 	var sheet := StatSheet.new()
-	sheet._gd = gd
-	sheet._building = true
-	if gd != null:
-		sheet._units_cache = _units_map_for(gd)
-	var pair_pct: float = float(gd.attributes().linh_can.pair_bonus_pct)
-	for pair in c.linh_can.generating_pairs(gd):
-		sheet.add_mod("Tương sinh: %s → %s" % [gd.element_name(pair.from), gd.element_name(pair.to)], "cultivation_speed_pct", pair_pct)
-	if not c.linh_can.variants.is_empty():
-		for def in gd.variant_defs():
-			if c.linh_can.variants.has(def.id):
-				for line in c.linh_can.variant_lines(gd, str(def.id)):
-					sheet.add_mod("Biến dị: %s" % def.name, str(line.stat), float(line.value))
-	var held_fx: Array = []
-	if tree != null:
-		tree.add_mods_to_sheet(c, gd, sheet)
-		held_fx = tree.held_effects(c)
-		sheet._held_effects = held_fx
-		if not held_fx.is_empty():
-			sheet._add_tree_effect_lines_list(held_fx)
-	if not c.side_tree_ranks.is_empty():
-		SideTree.add_mods_to_sheet(c, gd, db, sheet)
-	# Đạo Đồ Cluster Mastery: O(1) empty fast-exit before Phase 7 CombatPower.controlled()
-	# so Mastery than_thuc_pct, than_hon, and artifact_slots apply cleanly to artifact control.
-	var mastery_fx: Array = []
-	if not c.dao_do_masteries.is_empty() and tree != null:
-		DaoDoMastery.add_mods_to_sheet(c, gd, tree, sheet)
-		var raw_mfx_b: Array = DaoDoMastery.held_effects(c, gd)
-		if not raw_mfx_b.is_empty():
-			if not sheet._held_effects.is_empty():
-				sheet._held_effects = sheet._held_effects.duplicate()
-			for mname in raw_mfx_b:
-				if not sheet._held_effects.has(mname):
-					sheet._held_effects.append(mname)
-					mastery_fx.append(mname)
-			if not mastery_fx.is_empty():
-				sheet._add_mastery_effect_lines_list(mastery_fx)
-	# The Way (#39, ADR-0016 Decision 5): O(1) empty fast-exit. Plain Way stat lines (including
-	# than_thuc_pct on Kiếm/Hồn/Càn Khôn) & static Way Effect lines run before Phase 7 CombatPower.controlled()
-	# so artifact control stays 100% acyclic; Way Effect `sheet_from` post-pass runs in Phase 8 below.
-	var way_fx: Array = []
-	if not c.way_nodes_open.is_empty():
-		DaoWay.add_mods_to_sheet(c, gd, sheet)
-		way_fx = DaoWay.held_effects(c, gd)
-		if not way_fx.is_empty():
-			if not sheet._held_effects.is_empty():
-				sheet._held_effects = sheet._held_effects.duplicate()
-			for wname in way_fx:
-				if not sheet._held_effects.has(wname):
-					sheet._held_effects.append(wname)
-			sheet._add_way_effect_lines_list(way_fx)
-	ProgressionEdges.add_perk_mods(c, gd, sheet)
-	var edge_on: bool = c.has_edge if edge_override == null else bool(edge_override)
-	if edge_on:
-		ProgressionEdges.add_protagonist_mods(c, gd, sheet)
-	Formations.add_mods(c, gd, sheet, db)
-	sheet._add_trait_mods(c)
-	if not c.tribulation_buffs.is_empty():
-		sheet._add_tribulation_mods(c)
-	# Physique and comprehension may be raised by anything above (including talent tiers), so techniques come after them.
-	for line in CongPhap.bonus_lines(c, gd, sheet.effective("can_cot", c), sheet.effective("ngo_tinh", c)):
-		sheet.add_mod(line.source, line.stat, line.value)
-	if not c.capabilities.is_empty():
-		sheet._add_capability_mods(c)
-	if not c.tie_rows.is_empty():
-		sheet._add_tie_mods(c)
-	if not c.quest_boons.is_empty():
-		sheet._add_quest_boon_mods(c)
-	if not c.interaction_buffs.is_empty():
-		sheet._add_interaction_buff_mods(c)
-	if db != null and c.sect_id != "":
-		sheet._add_hall_mods(c, db)
-	# Last, because control is limited by thần thức, which everything above can raise. No affix
-	# touches thần thức, so reading it here is not circular (item-database.md rule 11).
-	if db != null and not c.equipped.is_empty():
-		# Named pieces may carry combat keys (art speed, crit) the game does not run yet; they stay on the record.
-		var labels: Dictionary = gd.file("character_stat_labels").get("labels", {})
-		var ctrl: Dictionary = CombatPower.controlled(c, gd, db, sheet)
-		sheet._set_cached_control(c, ctrl)
-		var used: Array = ctrl.used
-		if not used.is_empty():
-			sheet._add_set_lines(gd, db, used, labels)
-			for item_id in used:
-				var art: Dictionary = db.get_record("items", item_id)
-				for line in ItemStats.lines(art):
-					if not _ARTIFACT_LOCAL_SET.has(line.stat) and labels.has(line.stat) and not labels[line.stat].get("fight_only", false):
-						sheet.add_mod("Pháp bảo: %s" % art.get("name", "?"), line.stat, line.value, KIND_ITEM)
-	if db != null and not c.beasts.is_empty():
-		sheet._add_mount_mod(c, db)
-	if c.sealing_exhaustion_seasons > 0:
-		sheet._add_sealing_exhaustion_mod(c)
-	if not held_fx.is_empty():
-		sheet._add_tree_effect_from_list(held_fx)
-	if not way_fx.is_empty():
-		sheet._add_way_effect_from_list(way_fx)
-	if not mastery_fx.is_empty():
-		sheet._add_mastery_effect_from_list(mastery_fx)
-	sheet._building = false
+	_run_phases(sheet, c, gd, db, tree, edge_override, _MODE_FULL)
 	return sheet
 
 
@@ -953,7 +995,10 @@ func _add_hall_mods_numeric(c: Character, db: WorldDB, hall_lut: Dictionary) -> 
 				var st: String = m_stats[i]
 				var u_v: Variant = ucache.get(st)
 				var u: float = float(u_v) if u_v != null else (1.0 / _gd.stat_precision(st))
-				sums[st] = int(sums.get(st, 0)) + int(floorf(m_vals[i] * lv * u + 1e-6))
+				var q: int = int(floorf(m_vals[i] * lv * u + 1e-6))
+				sums[st] = int(sums.get(st, 0)) + q
+				if not _curve_ceil_keys.is_empty():
+					_track_numeric_sign(st, q)
 		else:
 			for i in m_stats.size():
 				add_mod_num(m_stats[i], m_vals[i] * lv)
@@ -965,7 +1010,10 @@ func _add_hall_mods_numeric(c: Character, db: WorldDB, hall_lut: Dictionary) -> 
 					var st: String = s_stats[i]
 					var u_v: Variant = ucache.get(st)
 					var u: float = float(u_v) if u_v != null else (1.0 / _gd.stat_precision(st))
-					sums[st] = int(sums.get(st, 0)) + int(floorf(s_vals[i] * lv * u + 1e-6))
+					var q: int = int(floorf(s_vals[i] * lv * u + 1e-6))
+					sums[st] = int(sums.get(st, 0)) + q
+					if not _curve_ceil_keys.is_empty():
+						_track_numeric_sign(st, q)
 			else:
 				for i in s_stats.size():
 					add_mod_num(s_stats[i], s_vals[i] * lv)
@@ -1061,87 +1109,26 @@ func _add_trait_mods(c: Character) -> void:
 		add_mod(str(row.source), str(row.stat), float(row.value), "", Array(row.get("scope", [])))
 
 
-## The plain lines of the Đạo Đồ Effects the character holds (their closings: maximum health -15 %, art speed -20 %;
-## combat_effects.json "lines"), under the source "Đạo Đồ: <Effect>". An Effect whose host is outside fights
-## (not_run) adds nothing. ADR-0004 decision 3.
-func _add_tree_effect_lines(c: Character, tree: DaoDoTree) -> void:
-	_add_tree_effect_lines_list(tree.held_effects(c))
-
-
-func _add_tree_effect_lines_list(held_fx: Array) -> void:
-	var lib: Dictionary = _gd.file("combat_effects").get("effects", {})
-	for name in held_fx:
-		var e: Dictionary = lib.get(str(name).split(" (")[0], {})
-		if e.is_empty() or e.get("not_run"):
-			continue
-		for ln in e.get("lines", []):
-			add_mod("Đạo Đồ: %s" % name, str(ln.key), float(ln.value), KIND_TREE, Array(ln.get("scope", [])))
-
-
-## Lines computed from another stat after every other source (Hundred Refinements: half your artifact power counts as
-## attack; combat_effects.json "sheet_from").
-func _add_tree_effect_from(c: Character, tree: DaoDoTree) -> void:
-	_add_tree_effect_from_list(tree.held_effects(c))
-
-
+## Phase 8 post-item `sheet_from` lines of held Đạo Đồ Effects (ADR-0004 decision 3).
 func _add_tree_effect_from_list(held_fx: Array) -> void:
 	var lib: Dictionary = _gd.file("combat_effects").get("effects", {})
-	for name in held_fx:
-		var e: Dictionary = lib.get(str(name).split(" (")[0], {})
-		for f in e.get("sheet_from", []):
-			add_mod("Đạo Đồ: %s" % name, str(f.key), total(str(f.from)) * float(f.factor), KIND_TREE)
-
-
-## Static "lines" of held Way Effects in combat_effects.json (ADR-0016 Decision 5, KIND_WAY).
-func _add_way_effect_lines_list(way_fx: Array) -> void:
-	var lib: Dictionary = _gd.file("combat_effects").get("effects", {})
-	for name in way_fx:
-		var e: Dictionary = lib.get(str(name).split(" (")[0], {})
-		if e.is_empty() or e.get("not_run"):
-			continue
-		for ln in e.get("lines", []):
-			add_mod("The Way: %s" % name, str(ln.key), float(ln.value), KIND_WAY, Array(ln.get("scope", [])))
-
-
-## Phase 8 post-item `sheet_from` lines of held Way Effects (ADR-0016 Decision 5, KIND_WAY).
-func _add_way_effect_from_list(way_fx: Array) -> void:
-	var lib: Dictionary = _gd.file("combat_effects").get("effects", {})
-	for name in way_fx:
-		var e: Dictionary = lib.get(str(name).split(" (")[0], {})
-		if e.is_empty() or e.get("not_run"):
-			continue
-		for f in e.get("sheet_from", []):
-			add_mod("The Way: %s" % name, str(f.key), total(str(f.from)) * float(f.factor), KIND_WAY)
-
-
-## Static "lines" of held Đạo Đồ Cluster Mastery Effects in combat_effects.json (KIND_TREE).
-func _add_mastery_effect_lines_list(mastery_fx: Array) -> void:
-	var lib: Dictionary = _gd.file("combat_effects").get("effects", {})
-	for name in mastery_fx:
-		var e: Dictionary = lib.get(str(name).split(" (")[0], {})
-		if e.is_empty() or e.get("not_run"):
-			continue
-		for ln in e.get("lines", []):
-			add_mod("Đạo Đồ Mastery: %s" % name, str(ln.key), float(ln.value), KIND_TREE, Array(ln.get("scope", [])))
-
-
-## Phase 8 post-item `sheet_from` lines of held Đạo Đồ Cluster Mastery Effects (KIND_TREE).
-func _add_mastery_effect_from_list(mastery_fx: Array) -> void:
-	var lib: Dictionary = _gd.file("combat_effects").get("effects", {})
-	for name in mastery_fx:
-		var e: Dictionary = lib.get(str(name).split(" (")[0], {})
-		if e.is_empty() or e.get("not_run"):
-			continue
-		for f in e.get("sheet_from", []):
-			add_mod("Đạo Đồ Mastery: %s" % name, str(f.key), total(str(f.from)) * float(f.factor), KIND_TREE)
+	_apply_effect_sheet_from(lib, held_fx, "Đạo Đồ: %s", KIND_TREE, _MODE_FULL)
 
 
 ## Capabilities hosted by this sheet: #2, #4, #13, #17, and #25 (rules 17-18; talismans.md Rule 7; spirit-beasts.md Rule 11).
 func _add_capability_mods(c: Character) -> void:
 	if c.has_capability(2):
 		add_mod("Thần Thức Phân Hóa", "than_thuc_pct", float(_gd.capability(2).params.than_thuc_pct))
-	if c.has_capability(4) and int(roundf(c.vitality * 1000.0)) < 300:
-		add_mod("Huyết Ngự Linh", "attack_pct", -20.0)
+	if c.has_capability(4):
+		var cap4_vit: int = 300
+		var cap4_atk: float = -20.0
+		if _gd != null and _gd.registry != null and _gd.registry.has_file("character_attributes"):
+			var bcs: Variant = (_gd.attributes().get("derived", {}) as Dictionary).get("blood_commands_spirit", null)
+			if bcs is Dictionary:
+				cap4_vit = int((bcs as Dictionary).get("vitality_threshold", 300))
+				cap4_atk = float((bcs as Dictionary).get("attack_pct", -20.0))
+		if int(roundf(c.vitality * 1000.0)) < cap4_vit:
+			add_mod("Huyết Ngự Linh", "attack_pct", cap4_atk)
 	if c.has_capability(13):
 		var cap13: Dictionary = _gd.capability(13)
 		var keep_pts: float = float(cap13.get("params", {}).get("talisman_keep_pct", 30.0))
@@ -1213,6 +1200,8 @@ func add_mod(source: String, stat: String, value: float, kind: String = "", scop
 
 
 ## Total of a stat, after any cap or ceiling that applies to it.
+## Note: in numeric/combat modes, `bonus_curves` / `bonus_ceilings` keys apply `curve(Σ⁺) + Σ⁻` while
+## `breakthrough_chance` returns the uncurved raw sum (preserving `dao_do_mastery_test.gd` parity).
 func total(stat: String) -> float:
 	if _numeric:
 		if stat == "stealth" and has_held_effect(DaoDoTree.EFFECT_SUN_NEVER_SETS):
@@ -1222,6 +1211,23 @@ func total(stat: String) -> float:
 			return 0.0
 		var u_v: Variant = _units_cache.get(stat)
 		var u: float = float(u_v) if u_v != null else (_units(stat))
+		if is_curved_or_capped(stat):
+			var total_q: int = int(nv)
+			var pos_q: int = int(_num_pos.get(stat, 0))
+			var neg_q: int = int(_num_neg.get(stat, 0))
+			var untracked: int = total_q - (pos_q + neg_q)
+			if untracked > 0:
+				pos_q += untracked
+			elif untracked < 0:
+				neg_q += untracked
+			var pos_val: float = float(pos_q) / u
+			var neg_val: float = float(neg_q) / u
+			var k: float = _curve(stat)
+			if k > 0.0:
+				return (k * log(1.0 + pos_val / k) if pos_val > 0.0 else 0.0) + neg_val
+			var ceiling: float = _ceiling(stat)
+			if ceiling >= 0.0:
+				return minf(pos_val, ceiling) + neg_val
 		return float(int(nv)) / u
 	if stat == "stealth" and has_held_effect(DaoDoTree.EFFECT_SUN_NEVER_SETS):
 		return 0.0
@@ -1471,16 +1477,6 @@ func _talent_min() -> float:
 
 func _talent_max() -> float:
 	return float(_gd.attributes().derived.effective_talent_max) if _gd != null else 150.0
-
-
-## Sums matching modifiers in integer grid units, so totals are exact.
-func _sum(stat: String, keep: Callable) -> float:
-	var units: float = _units(stat)
-	var t: int = 0
-	for m in _mods.get(stat, []):
-		if keep.call(m):
-			t += int(roundf(float(m.value) * units))
-	return float(t) / units
 
 
 func _quantize(stat: String, value: float) -> float:

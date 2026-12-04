@@ -85,7 +85,7 @@ func talk(npc: Dictionary, ctx: Dictionary, player_line: String, rng: RandomNumb
 	if _llm.use("talk"):
 		var r: Dictionary = _llm.json_call(_llm.prompt("talk_system"), record)
 		if r.ok:
-			var reply: String = EventValidator._text(r.data.get("reply", ""), int(_gd.budgets().max_text_chars))
+			var reply: String = EventValidator.clamp_text(r.data.get("reply", ""), int(_gd.budgets().max_text_chars))
 			var rumor: String = str(r.data.get("rumor_entity_id", ""))
 			if rumor != "" and _db.lookup(rumor).is_empty():
 				rumor = ""

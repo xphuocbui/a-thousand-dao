@@ -435,24 +435,16 @@ Dictionary side_end_to_dict(fc::Fight &f, fc::Side &s) {
 
 static Array side_talisman_usages(const fc::Side &s) {
 	Array arr;
-	const auto &arts = s.arts();
-	for (size_t i = 0; i < arts.size(); i++) {
-		const fc::ArtDef &art = arts[i];
-		if (!art.is_talisman) {
-			continue;
-		}
-		int fired_n = (i < s.fired.size() ? s.fired[i] : 0) + (i < s.tal_extra_fired.size() ? s.tal_extra_fired[i] : 0);
-		int stock_left = (i < s.art_stock.size()) ? s.art_stock[i] : art.talisman_stock;
+	for (const fc::Side::TalismanUsageRecord &rec : fc::collect_side_talisman_usages(s)) {
 		Dictionary item;
-		item["slot"] = static_cast<int>(i);
-		item["art_id"] = to_godot_utf8(art.id);
-		const std::string &tpl = art.talisman_template.empty() ? art.id : art.talisman_template;
-		item["template"] = to_godot_utf8(tpl);
-		item["tier"] = art.talisman_tier;
-		item["free_slot"] = art.talisman_free_slot;
-		item["fired"] = fired_n;
-		item["stock_start"] = art.talisman_stock;
-		item["stock_left"] = stock_left;
+		item["slot"] = rec.slot;
+		item["art_id"] = to_godot_utf8(rec.art_id);
+		item["template"] = to_godot_utf8(rec.tpl);
+		item["tier"] = rec.tier;
+		item["free_slot"] = rec.free_slot;
+		item["fired"] = rec.fired;
+		item["stock_start"] = rec.stock_start;
+		item["stock_left"] = rec.stock_left;
 		arr.push_back(item);
 	}
 	return arr;

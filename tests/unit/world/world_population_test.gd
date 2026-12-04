@@ -8,13 +8,12 @@ static var _world_200_snap: Dictionary = {}
 
 func _gd_with(people_overrides: Dictionary = {}, tick_overrides: Dictionary = {}) -> GameData:
 	var base := game_data()
-	var files: Dictionary = base.registry.files().duplicate()
-	var wg: Dictionary = base.file("world_generation").duplicate(true)
+	var files: Dictionary = base.registry.files().duplicate(true)
+	var wg: Dictionary = files["world_generation"]
 	for k in people_overrides:
 		wg["people"][k] = people_overrides[k]
 	for k in tick_overrides:
 		wg["tick"][k] = tick_overrides[k]
-	files["world_generation"] = wg
 	var gd := GameData.new()
 	gd.setup(DataRegistry.from_files(files))
 	return gd

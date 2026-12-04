@@ -6,7 +6,6 @@ extends DaoTestSuite
 ## - BUG-0019, BUG-0036, BUG-0037: NativeFightPack / FightBackend.compile_build_file C++ parity
 
 const M := preload("res://tests/unit/combat/fight_mechanisms_test.gd")
-const NativePack := preload("res://src/gameplay/combat/fight/native/native_pack.gd")
 const SA := FightProbeAdapter.SIDE_A
 const SB := FightProbeAdapter.SIDE_B
 
@@ -26,8 +25,8 @@ func _require_probe() -> bool:
 	return FightProbeAdapter.is_available()
 
 
-static func _probe(a: Dictionary, b: Dictionary, fight_seed: int = 3) -> FightProbeAdapter:
-	var k := CombatConstants.load_file()
+func _probe(a: Dictionary, b: Dictionary, fight_seed: int = 3) -> FightProbeAdapter:
+	var k := CombatConstants.from_game_data(game_data())
 	var loader := FighterProfileLoader.new(k)
 	var pa: FighterProfile = loader.from_sim_build(a, "a")
 	var pb: FighterProfile = loader.from_sim_build(b, "b")
@@ -186,6 +185,220 @@ func test_bug_0003_live_arts_shape_and_swap_loadout_slot_loop_safe() -> void:
 	assert_eq(fired2.size(), 2)
 	assert_eq(fired2[0], 0, "BUG-0003: new loadout slot 0 not fired")
 	assert_eq(fired2[1], 0, "BUG-0003: new loadout slot 1 not fired in same pulse after swap")
+
+
+func test_bug_0003_main_loadout_copy_foe_art_updates_cd_charges_fired_and_continues_slots() -> void:
+	if not _require_probe():
+		return
+	var foe_build := M._dummy({}, [
+		{"name": "foe_bolt", "c": 1.5, "cost": 0.01, "cd": 2.0, "element": "fire", "dtype": "elem"},
+	])
+
+	# (a1) Main-loadout copy_foe_art during shape() (EV_STEP_UNLOCKED): arts_ptr moves &p.arts -> &live_arts
+	# without a loadout swap. Slot 0 must still advance step, decrement charges, go on cooldown, increment fired,
+	# and slot 1 must still fire in the same act() call.
+	var step_art := {
+		"name": "main_step", "c": 1.0, "cost": 0.01, "cd": 2.0, "charges": 2,
+		"steps": [
+			{"unlock": [], "c_mult": 1.5},
+			{"unlock": [], "c_mult": 2.0},
+		],
+	}
+	var a_shape := M._dummy({
+		"max_art_slots": 4,
+		"effects": [
+			{"id": "copy_on_step", "on": "step_unlocked", "limit": {"per_fight": 1},
+				"do": [{"copy_foe_art": {"dmg_mult": 1.0}}]},
+		],
+	}, [
+		step_art,
+		{"name": "main_follow", "c": 1.0, "cost": 0.01, "cd": 2.0},
+	])
+	var p := _probe(a_shape, foe_build)
+	p.set_t(1000)
+	p.set_art_ready(SB, 0, 1000)
+	p.set_basic_ready(SB, 99999)
+	p.act(SB)
+
+	p.set_t(5000)
+	p.set_art_ready(SA, 0, 5000)
+	p.set_art_ready(SA, 1, 5000)
+	p.set_basic_ready(SA, 99999)
+	p.act(SA)
+
+	assert_false(bool(p.get_side_field(SA, "using_alt_loadout")), "SA remains on main loadout")
+	var ids: PackedStringArray = p.get_side_field(SA, "art_ids")
+	assert_eq(ids.size(), 3, "copy_foe_art appended foe_bolt onto main loadout live_arts")
+	assert_eq(ids[2], "foe_bolt")
+	var fired: PackedInt32Array = p.get_side_field(SA, "fired")
+	var charges: PackedInt32Array = p.get_side_field(SA, "charges")
+	var ready: PackedInt64Array = p.get_side_field(SA, "ready")
+	var step: PackedInt32Array = p.get_side_field(SA, "step")
+	assert_eq(fired[0], 1, "main-loadout copy_foe_art in shape() still increments slot 0 fired")
+	assert_eq(charges[0], 1, "main-loadout copy_foe_art in shape() still decrements slot 0 charges")
+	assert_true(ready[0] > 5000, "main-loadout copy_foe_art in shape() still puts slot 0 on cooldown")
+	assert_eq(step[0], 1, "main-loadout copy_foe_art in shape() still advances slot 0 step")
+	assert_eq(fired[1], 1, "main-loadout copy_foe_art in shape() does not abort remaining slot 1")
+	assert_true(ready[1] > 5000, "slot 1 went on cooldown after firing")
+	assert_eq(fired[2], 0, "newly copied slot 2 starts cooling and does not fire immediately")
+
+	# (a2) Main-loadout copy_foe_art during EV_ART_FIRED must not break remaining slot 1.
+	var a_fired := M._dummy({
+		"max_art_slots": 4,
+		"effects": [
+			{"id": "copy_on_fire", "on": "art_fired", "limit": {"per_fight": 1},
+				"do": [{"copy_foe_art": {"dmg_mult": 1.0}}]},
+		],
+	}, [
+		{"name": "main_0", "c": 1.0, "cost": 0.01, "cd": 2.0},
+		{"name": "main_1", "c": 1.0, "cost": 0.01, "cd": 2.0},
+	])
+	var p2 := _probe(a_fired, foe_build)
+	p2.set_t(1000)
+	p2.set_art_ready(SB, 0, 1000)
+	p2.set_basic_ready(SB, 99999)
+	p2.act(SB)
+
+	p2.set_t(5000)
+	p2.set_art_ready(SA, 0, 5000)
+	p2.set_art_ready(SA, 1, 5000)
+	p2.set_basic_ready(SA, 99999)
+	p2.act(SA)
+	var ids2: PackedStringArray = p2.get_side_field(SA, "art_ids")
+	var fired2: PackedInt32Array = p2.get_side_field(SA, "fired")
+	assert_eq(ids2.size(), 3, "copy_foe_art appended foe_bolt during EV_ART_FIRED")
+	assert_eq(ids2[2], "foe_bolt")
+	assert_eq(fired2[0], 1, "slot 0 fired")
+	assert_eq(fired2[1], 1, "main-loadout copy_foe_art during EV_ART_FIRED does not skip slot 1")
+	assert_eq(fired2[2], 0, "copied slot 2 not fired in same tick")
+
+
+func test_bug_0003_double_swap_loadout_aba_caught() -> void:
+	if not _require_probe():
+		return
+	# Double swap_loadout (main -> alt -> main) during shape() returns arts_ptr == &p.arts and
+	# using_alt_loadout == false (ABA). Generation counter must still detect the swap so the freshly-swapped
+	# loadout's charges/ready/fired are not clobbered and remaining slots are not fired.
+	var step_art := {
+		"name": "aba_step", "c": 1.0, "cost": 0.01, "cd": 2.0, "charges": 2,
+		"steps": [
+			{"unlock": [], "c_mult": 2.0},
+		],
+	}
+	var alt_pair: Array = M._dummy({}, [
+		{"name": "alt_0", "c": 1.0, "cost": 0.01, "cd": 2.0},
+		{"name": "alt_1", "c": 1.0, "cost": 0.01, "cd": 2.0},
+	]).arts
+	var a_aba := M._dummy({
+		"effects": [
+			{"id": "aba_swap", "on": "step_unlocked", "limit": {"per_fight": 1},
+				"do": [{"swap_loadout": {}}, {"swap_loadout": {}}]},
+		],
+		"alt_arts": alt_pair,
+	}, [
+		step_art,
+		{"name": "main_1", "c": 1.0, "cost": 0.01, "cd": 2.0},
+	])
+	var p := _probe(a_aba, M._dummy())
+	p.set_t(5000)
+	p.set_art_ready(SA, 0, 5000)
+	p.set_art_ready(SA, 1, 5000)
+	p.set_basic_ready(SA, 99999)
+	p.act(SA)
+
+	assert_false(bool(p.get_side_field(SA, "using_alt_loadout")), "double swap_loadout returned to main loadout (ABA)")
+	var fired: PackedInt32Array = p.get_side_field(SA, "fired")
+	var charges: PackedInt32Array = p.get_side_field(SA, "charges")
+	var ready: PackedInt64Array = p.get_side_field(SA, "ready")
+	assert_eq(fired[0], 0, "ABA swap caught: freshly swapped slot 0 fired not clobbered")
+	assert_eq(fired[1], 0, "ABA swap caught: slot loop broke before slot 1")
+	assert_eq(charges[0], 2, "ABA swap caught: freshly swapped slot 0 charges preserved at 2")
+	assert_true(ready[0] >= 6500, "ABA swap caught: slot 0 kept full post-swap cooldown instead of cooldown_min")
+
+
+func test_bug_0003_pay_foe_cost_extra_live_arts_mutation_no_uaf() -> void:
+	if not _require_probe():
+		return
+	var alt_step := {
+		"name": "alt_step", "c": 1.0, "cost": 0.05, "cd": 2.0,
+		"steps": [
+			{"unlock": [], "c_mult": 2.0},
+		],
+		"movements": [
+			{"n": 1, "do": [{"counter": {"id": "mov_cnt", "add": 1}}]},
+		],
+		"movement_counter": "mov_cnt",
+	}
+	var resolved_alt_0: Dictionary = M._dummy({}, [{"name": "alt_pad", "c": 1.0, "cost": 0.01, "cd": 2.0}]).arts[0]
+	var resolved_alt_step: Dictionary = M._dummy({}, [alt_step]).arts[0]
+
+	# (c1) SA is on live_arts (2-slot alt loadout), fires slot 1. pay() emits EV_FOE_COST_EXTRA ->
+	# SB free_hit -> SA EV_WAS_HIT -> swap_loadout back to 1-slot main loadout (clearing live_arts and
+	# shrinking slot count below slot_idx=1). base_art must remain valid (no UAF) and shape() must not OOB.
+	var a_swap := M._dummy({
+		"evade": 0.0,
+		"counters": [{"id": "mov_cnt"}],
+		"effects": [
+			{"id": "enter_alt", "on": "fight_start", "do": [{"swap_loadout": {}}]},
+			{"id": "swap_on_hit", "on": "was_hit", "limit": {"per_fight": 1}, "do": [{"swap_loadout": {}}]},
+		],
+		"alt_arts": [resolved_alt_0, resolved_alt_step],
+	}, [{"name": "main_only", "c": 1.0, "cost": 0.01, "cd": 2.0}])
+	var b_extra := M._dummy({
+		"effects": [
+			{"id": "extra_hit", "on": "foe_cost_extra", "limit": {"per_fight": 1},
+				"do": [{"free_hit": {"c": 0.5, "dtype": "phys"}}]},
+		],
+	}, [{"name": "foe_bolt", "c": 1.5, "cost": 0.01, "cd": 2.0, "element": "fire", "dtype": "elem"}])
+	var p1 := _probe(a_swap, b_extra)
+	p1.set_t(1000)
+	p1.fire_event(SA, "fight_start", {})
+	assert_true(bool(p1.get_side_field(SA, "using_alt_loadout")), "SA entered 2-slot alt loadout (live_arts)")
+	p1.add_stacks(SB, SA, "ice", 2.0, 20.0, false)
+	p1.set_side_field(SB, "direct_dmg", 1000.0)
+
+	p1.set_t(5000)
+	p1.set_art_ready(SA, 0, 99999)
+	p1.set_art_ready(SA, 1, 5000)
+	p1.set_basic_ready(SA, 99999)
+	p1.act(SA)
+	assert_false(bool(p1.get_side_field(SA, "using_alt_loadout")), "EV_FOE_COST_EXTRA triggered swap_loadout during pay()")
+	assert_near(p1.get_counter(SA, "mov_cnt"), 1.0, 1e-9, "movement executed cleanly from pre-pay base_art copy")
+	var fired1: PackedInt32Array = p1.get_side_field(SA, "fired")
+	assert_eq(fired1.size(), 1, "swapped back to 1-slot main loadout")
+	assert_eq(fired1[0], 0, "new main loadout slot 0 untouched after swap during pay()")
+
+	# (c2) SA is on live_arts (alt loadout), pay() -> EV_FOE_COST_EXTRA -> SB free_hit -> SA EV_WAS_HIT ->
+	# copy_foe_art (reallocating live_arts). base_art must remain valid with zero UAF.
+	var a_copy := M._dummy({
+		"evade": 0.0,
+		"max_art_slots": 4,
+		"counters": [{"id": "mov_cnt"}],
+		"effects": [
+			{"id": "enter_alt", "on": "fight_start", "do": [{"swap_loadout": {}}]},
+			{"id": "copy_on_hit", "on": "was_hit", "limit": {"per_fight": 1},
+				"do": [{"copy_foe_art": {"dmg_mult": 1.0}}]},
+		],
+		"alt_arts": [resolved_alt_step],
+	}, [{"name": "main_only", "c": 1.0, "cost": 0.01, "cd": 2.0}])
+	var p2 := _probe(a_copy, b_extra)
+	p2.set_t(1000)
+	p2.set_side_last_art(SB, 0)
+	p2.fire_event(SA, "fight_start", {})
+	assert_true(bool(p2.get_side_field(SA, "using_alt_loadout")), "SA entered alt loadout (live_arts)")
+	p2.add_stacks(SB, SA, "ice", 2.0, 20.0, false)
+	p2.set_side_field(SB, "direct_dmg", 1000.0)
+
+	p2.set_t(5000)
+	p2.set_art_ready(SA, 0, 5000)
+	p2.set_basic_ready(SA, 99999)
+	p2.act(SA)
+	var ids2: PackedStringArray = p2.get_side_field(SA, "art_ids")
+	assert_eq(ids2.size(), 2, "EV_FOE_COST_EXTRA -> copy_foe_art reallocated live_arts during pay()")
+	assert_eq(ids2[1], "foe_bolt")
+	assert_near(p2.get_counter(SA, "mov_cnt"), 1.0, 1e-9, "movement executed cleanly after live_arts reallocation in pay()")
+	var fired2: PackedInt32Array = p2.get_side_field(SA, "fired")
+	assert_eq(fired2[0], 1, "slot 0 fired count incremented after copy_foe_art during pay()")
 
 
 func test_bug_0011_move_own_debuffs_preserves_by_dtype_and_each_on_merge() -> void:

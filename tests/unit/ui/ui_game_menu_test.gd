@@ -177,6 +177,7 @@ func test_menu_darkens_modal_dim_scrim_to_60_percent_alpha() -> void:
 	var center := CenterContainer.new()
 	host.add_child(center)
 	var m := GameMenu.new()
+	m.menu_dim = dim
 	m.settings = PlayerSettings.new(DEFS, "")
 	center.add_child(m)
 	m.open_menu()

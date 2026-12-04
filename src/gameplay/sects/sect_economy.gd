@@ -297,7 +297,7 @@ static func season(gd: GameData, db: WorldDB, money: MoneyLedger) -> Dictionary:
 		s["spend"] = spend
 		var cash_due: float = up * cash_frac
 		var tr_bal: float = float(s.get("treasury", 0.0))
-		var paid: float = minf(maxf(0.0, cash_due), tr_bal)
+		var paid: float = minf(maxf(0.0, cash_due), maxf(0.0, tr_bal))
 		if paid > 0.0:
 			s["treasury"] = tr_bal - paid
 		s["kind_due"] = float(s.get("kind_due", 0.0)) + up * gf
@@ -368,16 +368,6 @@ static func mil_spend_mean(sect: Dictionary) -> float:
 	for v in hist:
 		t += float(v)
 	return t / float(hist.size() + 1)
-
-
-# Keeps the committed Military spending of the seasons before last (mil_window − 1 of them) before a season resets it.
-static func _note_mil(gd: GameData, s: Dictionary) -> void:
-	var n: int = int(gd.file(WorldEconomy.FILE).demand.get("mil_window", 1)) - 1
-	if n <= 0:
-		return
-	var hist: Array = s.get("mil_hist", [])
-	hist.push_front(float(s.get("spend", {}).get("military", 0.0)))
-	s["mil_hist"] = hist.slice(0, n)
 
 
 ## Adds a season's track investment (the treasury rule's track share) to the track F19 picks and refreshes its level.

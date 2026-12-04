@@ -17,6 +17,7 @@ struct MoneyNpcInputs {
 	int32_t n_sects = 0;
 	int32_t n_regs = 0;
 	int32_t n_markets = 0;
+	int32_t n_realms = 5;
 
 	const double *purses = nullptr;        // [n_npc]
 	const uint8_t *alive_mask = nullptr;   // [n_npc] or nullptr (all alive)
@@ -25,11 +26,13 @@ struct MoneyNpcInputs {
 	const int32_t *soa_s5 = nullptr;       // [n_npc]
 	const int32_t *soa_r5 = nullptr;       // [n_npc]
 
-	const double *sect_pay_1 = nullptr;     // [n_sects * 5 + 1]
-	const double *stip_cash = nullptr;      // [5]
+	const double *sect_pay_1 = nullptr;     // [n_sects * n_realms + 1]
+	const double *stip_cash = nullptr;      // [n_realms]
 	const double *insolvent_left = nullptr; // [n_sects] or nullptr
+	int32_t sect_pay_1_len = -1;            // explicit length when known (-1 => n_sects * n_realms + 1)
+	int32_t stip_cash_len = -1;             // explicit length of stip_cash (-1 => n_realms)
 
-	// Per-r5 tables [n_regs * 5].
+	// Per-r5 tables [n_regs * n_realms].
 	const int32_t *r5_mi = nullptr;
 	const int32_t *r5_fidx = nullptr;
 	const double *r5_cost = nullptr;
@@ -42,7 +45,7 @@ struct MoneyNpcInputs {
 	// Per-market tables [n_markets].
 	const double *m_comm_left_init = nullptr;
 	const double *m_comm_paid_init = nullptr; // precomputed when m_comm_abundant
-	const int64_t *m_fill_n_init = nullptr;   // [n_markets * 5] precomputed when m_comm_abundant
+	const int64_t *m_fill_n_init = nullptr;   // [n_markets * n_realms] precomputed when m_comm_abundant
 
 	double prov_max = 0.0;
 	double s_spend_global = 0.0;
@@ -59,8 +62,8 @@ struct MoneyNpcOutputs {
 
 	std::vector<double> m_turnover;  // [n_markets]
 	std::vector<double> m_burned;    // [n_markets]
-	std::vector<double> m_fill_sum;  // [n_markets * 5]
-	std::vector<int64_t> m_fill_n;   // [n_markets * 5]
+	std::vector<double> m_fill_sum;  // [n_markets * n_realms]
+	std::vector<int64_t> m_fill_n;   // [n_markets * n_realms]
 	std::vector<double> m_comm_left; // [n_markets]
 	std::vector<double> m_comm_paid; // [n_markets]
 
@@ -76,8 +79,55 @@ struct MoneyNpcOutputs {
 inline void solve_money_npcs(const MoneyNpcInputs &in, MoneyNpcOutputs &out) {
 	const int32_t n_npc = in.n_npc;
 	const int32_t n_sects = in.n_sects;
-	const int32_t n_r5 = in.n_regs * 5;
+	const int32_t n_regs = in.n_regs;
 	const int32_t n_markets = in.n_markets;
+	const int32_t n_realms = in.n_realms;
+	if (n_npc < 0 || n_sects < 0 || n_regs < 0 || n_markets < 0 || n_realms < 1) {
+		out.purses.clear();
+		out.soa_mult.clear();
+		out.soa_prov.clear();
+		out.soa_stone_boost.clear();
+		out.m_turnover.clear();
+		out.m_burned.clear();
+		out.m_fill_sum.clear();
+		out.m_fill_n.clear();
+		out.m_comm_left.clear();
+		out.m_comm_paid.clear();
+		out.insolvent_left.clear();
+		out.insolvent_paid.clear();
+		out.insolvent_npc_idx.clear();
+		out.tot_basket = 0.0;
+		out.tot_burned = 0.0;
+		out.tot_comm = 0.0;
+		return;
+	}
+	const int32_t n_r5 = n_regs * n_realms;
+	const int32_t n_m5 = n_markets * n_realms;
+	const int32_t sp1_len = (in.sect_pay_1_len >= 0) ? in.sect_pay_1_len : (n_sects * n_realms + 1);
+	const int32_t stip_len = (in.stip_cash_len >= 0) ? in.stip_cash_len : n_realms;
+	if ((n_npc > 0 && (in.purses == nullptr || in.soa_rl == nullptr || in.soa_sect == nullptr ||
+			in.soa_s5 == nullptr || in.soa_r5 == nullptr)) ||
+			(n_r5 > 0 && (in.r5_mi == nullptr || in.r5_fidx == nullptr || in.r5_cost == nullptr ||
+			in.r5_comm == nullptr || in.r5_res == nullptr || in.r5_cap == nullptr ||
+			in.r5_inv_spt == nullptr || in.r5_sspend == nullptr))) {
+		out.purses.clear();
+		out.soa_mult.clear();
+		out.soa_prov.clear();
+		out.soa_stone_boost.clear();
+		out.m_turnover.clear();
+		out.m_burned.clear();
+		out.m_fill_sum.clear();
+		out.m_fill_n.clear();
+		out.m_comm_left.clear();
+		out.m_comm_paid.clear();
+		out.insolvent_left.clear();
+		out.insolvent_paid.clear();
+		out.insolvent_npc_idx.clear();
+		out.tot_basket = 0.0;
+		out.tot_burned = 0.0;
+		out.tot_comm = 0.0;
+		return;
+	}
 
 	out.purses.resize(static_cast<size_t>(n_npc));
 	out.soa_mult.resize(static_cast<size_t>(n_npc));
@@ -91,8 +141,8 @@ inline void solve_money_npcs(const MoneyNpcInputs &in, MoneyNpcOutputs &out) {
 
 	out.m_turnover.assign(static_cast<size_t>(n_markets), 0.0);
 	out.m_burned.assign(static_cast<size_t>(n_markets), 0.0);
-	out.m_fill_sum.assign(static_cast<size_t>(n_markets) * 5u, 0.0);
-	out.m_fill_n.assign(static_cast<size_t>(n_markets) * 5u, 0);
+	out.m_fill_sum.assign(static_cast<size_t>(n_m5), 0.0);
+	out.m_fill_n.assign(static_cast<size_t>(n_m5), 0);
 	out.m_comm_left.assign(static_cast<size_t>(n_markets), 0.0);
 	out.m_comm_paid.assign(static_cast<size_t>(n_markets), 0.0);
 	for (int32_t mi = 0; mi < n_markets; ++mi) {
@@ -115,7 +165,7 @@ inline void solve_money_npcs(const MoneyNpcInputs &in, MoneyNpcOutputs &out) {
 
 	if (in.m_comm_abundant && in.safe_fast_math) {
 		if (in.m_fill_n_init != nullptr) {
-			for (int32_t k = 0; k < n_markets * 5; ++k) {
+			for (int32_t k = 0; k < n_m5; ++k) {
 				out.m_fill_n[static_cast<size_t>(k)] = in.m_fill_n_init[k];
 			}
 		}
@@ -135,7 +185,7 @@ inline void solve_money_npcs(const MoneyNpcInputs &in, MoneyNpcOutputs &out) {
 
 		const double inv_sspend = (in.s_spend_global > 0.0) ? (1.0 / in.s_spend_global) : 1e300;
 		for (int32_t idx5 = 0; idx5 < n_r5; ++idx5) {
-			if (in.r5_mi[idx5] < 0) {
+			if (in.r5_mi[idx5] < 0 || in.r5_mi[idx5] >= n_markets) {
 				continue;
 			}
 			double c_v = in.r5_cost[idx5];
@@ -164,23 +214,28 @@ inline void solve_money_npcs(const MoneyNpcInputs &in, MoneyNpcOutputs &out) {
 				continue;
 			}
 			double purse = in.purses[i];
-			double sp_v = in.sect_pay_1[in.soa_s5[i]];
+			int32_t s5 = in.soa_s5[i];
+			double sp_v = (in.sect_pay_1 != nullptr && s5 >= 0 && s5 < sp1_len) ? in.sect_pay_1[s5] : 0.0;
 			if (sp_v >= 0.0) {
 				purse += sp_v;
 			} else {
 				int32_t si = in.soa_sect[i];
-				out.insolvent_npc_idx.push_back(i);
-				double left_s = out.insolvent_left[static_cast<size_t>(si)];
-				double sa_i = std::min(in.stip_cash[in.soa_rl[i]], left_s);
-				if (sa_i > 0.0) {
-					purse += sa_i;
-					out.insolvent_left[static_cast<size_t>(si)] = left_s - sa_i;
-					out.insolvent_paid[static_cast<size_t>(si)] += sa_i;
+				int32_t rl = in.soa_rl[i];
+				if (si >= 0 && si < n_sects) {
+					out.insolvent_npc_idx.push_back(i);
+					double left_s = out.insolvent_left[static_cast<size_t>(si)];
+					double stip_v = (in.stip_cash != nullptr && rl >= 0 && rl < stip_len) ? in.stip_cash[rl] : 0.0;
+					double sa_i = std::min(stip_v, left_s);
+					if (sa_i > 0.0) {
+						purse += sa_i;
+						out.insolvent_left[static_cast<size_t>(si)] = left_s - sa_i;
+						out.insolvent_paid[static_cast<size_t>(si)] += sa_i;
+					}
 				}
 			}
 
 			int32_t r5 = in.soa_r5[i];
-			if (r5 >= 0 && r5 < n_r5 && in.r5_mi[r5] >= 0) {
+			if (r5 >= 0 && r5 < n_r5 && in.r5_mi[r5] >= 0 && in.r5_mi[r5] < n_markets) {
 				size_t ur5 = static_cast<size_t>(r5);
 				double fb_mc = full_bar_mc[ur5];
 				if (purse >= fb_mc) {
@@ -209,8 +264,14 @@ inline void solve_money_npcs(const MoneyNpcInputs &in, MoneyNpcOutputs &out) {
 						double paid = purse - r_mc;
 						double fill = paid * inv_cost[ur5];
 						purse = in.r5_res[r5];
-						out.m_turnover[static_cast<size_t>(in.r5_mi[r5])] += paid;
-						out.m_fill_sum[static_cast<size_t>(in.r5_fidx[r5])] += fill;
+						int32_t mi_r5 = in.r5_mi[r5];
+						if (mi_r5 >= 0 && mi_r5 < n_markets) {
+							out.m_turnover[static_cast<size_t>(mi_r5)] += paid;
+						}
+						int32_t fidx = in.r5_fidx[r5];
+						if (fidx >= 0 && fidx < n_m5) {
+							out.m_fill_sum[static_cast<size_t>(fidx)] += fill;
+						}
 						out.soa_mult[ui] = 1.0 + prov_max * fill;
 						if (in.compute_prov_sb) {
 							out.soa_prov[ui] = prov_max * fill;
@@ -238,11 +299,16 @@ inline void solve_money_npcs(const MoneyNpcInputs &in, MoneyNpcOutputs &out) {
 			int32_t tot_c = fc + cc;
 			if (tot_c > 0) {
 				int32_t mi_a = in.r5_mi[idx5];
-				out.m_turnover[static_cast<size_t>(mi_a)] += static_cast<double>(tot_c) * in.r5_cost[idx5];
-				out.m_fill_sum[static_cast<size_t>(in.r5_fidx[idx5])] += static_cast<double>(tot_c);
-				double rb = r5_burned[u] + static_cast<double>(cc) * in.r5_cap[idx5];
-				if (rb > 0.0) {
-					out.m_burned[static_cast<size_t>(mi_a)] += rb;
+				if (mi_a >= 0 && mi_a < n_markets) {
+					out.m_turnover[static_cast<size_t>(mi_a)] += static_cast<double>(tot_c) * in.r5_cost[idx5];
+					int32_t fidx = in.r5_fidx[idx5];
+					if (fidx >= 0 && fidx < n_m5) {
+						out.m_fill_sum[static_cast<size_t>(fidx)] += static_cast<double>(tot_c);
+					}
+					double rb = r5_burned[u] + static_cast<double>(cc) * in.r5_cap[idx5];
+					if (rb > 0.0) {
+						out.m_burned[static_cast<size_t>(mi_a)] += rb;
+					}
 				}
 			}
 		}
@@ -252,7 +318,7 @@ inline void solve_money_npcs(const MoneyNpcInputs &in, MoneyNpcOutputs &out) {
 	} else {
 		// Exact general fallback path (world_money.gd lines 838-888).
 		out.m_comm_paid.assign(static_cast<size_t>(n_markets), 0.0);
-		out.m_fill_n.assign(static_cast<size_t>(n_markets) * 5u, 0);
+		out.m_fill_n.assign(static_cast<size_t>(n_m5), 0);
 		for (int32_t i = 0; i < n_npc; ++i) {
 			size_t ui = static_cast<size_t>(i);
 			if (check_dead && in.alive_mask[i] == 0u) {
@@ -261,25 +327,29 @@ inline void solve_money_npcs(const MoneyNpcInputs &in, MoneyNpcOutputs &out) {
 				continue;
 			}
 			int32_t rl = in.soa_rl[i];
-			double sp_v = in.sect_pay_1[in.soa_s5[i]];
+			int32_t s5 = in.soa_s5[i];
+			double sp_v = (in.sect_pay_1 != nullptr && s5 >= 0 && s5 < sp1_len) ? in.sect_pay_1[s5] : 0.0;
 			double purse = in.purses[i];
 			if (sp_v >= 0.0) {
 				purse += sp_v;
 			} else {
 				int32_t si = in.soa_sect[i];
-				out.insolvent_npc_idx.push_back(i);
-				double left_s = out.insolvent_left[static_cast<size_t>(si)];
-				double sa_i = std::min(in.stip_cash[rl], left_s);
-				if (sa_i > 0.0) {
-					purse += sa_i;
-					out.insolvent_left[static_cast<size_t>(si)] = left_s - sa_i;
-					out.insolvent_paid[static_cast<size_t>(si)] += sa_i;
+				if (si >= 0 && si < n_sects) {
+					out.insolvent_npc_idx.push_back(i);
+					double left_s = out.insolvent_left[static_cast<size_t>(si)];
+					double stip_v = (in.stip_cash != nullptr && rl >= 0 && rl < stip_len) ? in.stip_cash[rl] : 0.0;
+					double sa_i = std::min(stip_v, left_s);
+					if (sa_i > 0.0) {
+						purse += sa_i;
+						out.insolvent_left[static_cast<size_t>(si)] = left_s - sa_i;
+						out.insolvent_paid[static_cast<size_t>(si)] += sa_i;
+					}
 				}
 			}
 			int32_t r5 = in.soa_r5[i];
 			if (r5 >= 0 && r5 < n_r5) {
 				int32_t mi = in.r5_mi[r5];
-				if (mi >= 0) {
+				if (mi >= 0 && mi < n_markets) {
 					double comm_a = std::min(in.r5_comm[r5], out.m_comm_left[static_cast<size_t>(mi)]);
 					if (comm_a > 0.0) {
 						purse += comm_a;
@@ -308,8 +378,10 @@ inline void solve_money_npcs(const MoneyNpcInputs &in, MoneyNpcOutputs &out) {
 						out.soa_stone_boost[ui] = nsb;
 					}
 					int32_t fidx = in.r5_fidx[r5];
-					out.m_fill_sum[static_cast<size_t>(fidx)] += fill;
-					out.m_fill_n[static_cast<size_t>(fidx)] += 1;
+					if (fidx >= 0 && fidx < n_m5) {
+						out.m_fill_sum[static_cast<size_t>(fidx)] += fill;
+						out.m_fill_n[static_cast<size_t>(fidx)] += 1;
+					}
 				} else {
 					out.soa_mult[ui] = -1.0;
 				}
@@ -351,6 +423,13 @@ inline void solve_mission_payouts_and_sum(
 		int32_t miss_pay_len,
 		const uint8_t *alive_mask,
 		MissionPayoutResult &out) {
+	if (n_npc <= 0 || purses == nullptr) {
+		out.purses.clear();
+		out.changed_indices.clear();
+		out.living_purse_sum = 0.0;
+		out.total_mission_paid = 0.0;
+		return;
+	}
 	out.purses.resize(static_cast<size_t>(n_npc));
 	out.changed_indices.clear();
 	out.living_purse_sum = 0.0;
@@ -387,6 +466,9 @@ inline double solve_sum_living_purses(
 		const double *purses,
 		int32_t n_npc,
 		const uint8_t *alive_mask) {
+	if (n_npc <= 0 || purses == nullptr) {
+		return 0.0;
+	}
 	double sum = 0.0;
 	if (alive_mask != nullptr) {
 		for (int32_t i = 0; i < n_npc; ++i) {

@@ -936,19 +936,21 @@ static func held_effects(c: Character, gd: GameData) -> Array:
 	return out
 
 
-## Collects all active Cluster Mastery modifier lines (including `cluster_amp_pct` amplified cluster
-## Dao mark lines) in deterministic order: Array of `{source, stat, value, scope, kind}`.
-static func collect_mods(c: Character, gd: GameData, tree: DaoDoTree) -> Array:
-	var out: Array = []
+static func _emit_mods(c: Character, gd: GameData, tree: DaoDoTree, mode: int, sheet: StatSheet, out: Array) -> void:
+	# mode: 0 = collect Array, 1 = full sheet.add_mod, 2 = numeric add_mod_num, 3 = combat (plain + scoped)
 	if c == null or gd == null or tree == null or c.dao_do_masteries.is_empty():
-		return out
+		return
+	if mode != 0 and sheet == null:
+		return
 	var cat: Dictionary = _catalog_for(gd)
 	var by_id: Dictionary = cat["options_by_id"] as Dictionary
 	if by_id.is_empty():
-		return out
+		return
 
+	var need_src: bool = mode <= 1
+	var allow_scoped: bool = mode != 2
 	var ckeys: Array = c.dao_do_masteries.keys()
-	if ckeys.size() > 1:
+	if need_src and ckeys.size() > 1:
 		ckeys.sort_custom(func(a: Variant, b: Variant) -> bool: return str(a) < str(b))
 
 	var amp_by_cluster: Dictionary = {}   # int cid -> [amp_factor: float, src: String]
@@ -961,325 +963,120 @@ static func collect_mods(c: Character, gd: GameData, tree: DaoDoTree) -> Array:
 		if not (opt_v is Dictionary):
 			continue
 		var opt: Dictionary = opt_v as Dictionary
-		var src: String = source_name(str(opt.get("name", mid)))
+		var src: String = source_name(str(opt.get("name", mid))) if need_src else ""
 		var mods_v: Variant = opt.get("mods", null)
 		if mods_v is Array:
 			for raw_m in mods_v as Array:
 				if not (raw_m is Dictionary):
 					continue
 				var m: Dictionary = raw_m as Dictionary
+				var sc_v: Variant = m.get("scope", null)
+				var has_sc: bool = sc_v is Array and not (sc_v as Array).is_empty()
+				if has_sc and not allow_scoped:
+					continue
 				var st: String = str(m.get("stat", ""))
 				var val: float = float(m.get("value", 0.0))
 				if st == "" or val == 0.0:
 					continue
-				var sc_v: Variant = m.get("scope", null)
-				var sc_arr: Array = (sc_v as Array).duplicate() if (sc_v is Array and not (sc_v as Array).is_empty()) else []
-				out.append({"source": src, "stat": st, "value": val, "scope": sc_arr, "kind": StatSheet.KIND_TREE})
+				if mode == 0:
+					var sc_arr: Array = (sc_v as Array).duplicate() if has_sc else []
+					out.append({"source": src, "stat": st, "value": val, "scope": sc_arr, "kind": StatSheet.KIND_TREE})
+				elif mode == 1:
+					if has_sc:
+						sheet.add_mod(src, st, val, StatSheet.KIND_TREE, sc_v as Array)
+					else:
+						sheet.add_mod(src, st, val, StatSheet.KIND_TREE)
+				elif has_sc:
+					sheet.add_scoped_combat_mod(st, val, sc_v as Array)
+				else:
+					sheet.add_mod_num(st, val)
 		var amp_pct: float = float(opt.get("cluster_amp_pct", 0.0))
 		if amp_pct != 0.0:
 			amp_by_cluster[cid] = [amp_pct / 100.0, src]
 
-	if not amp_by_cluster.is_empty() and not c.tree_nodes.is_empty():
-		var scales: Dictionary = {}
-		var lc: LinhCan = c.linh_can
-		var fx: Dictionary = gd.element_effects()
-		var parents: Dictionary = gd.attributes().linh_can.get("variant_parents", {})
-		var gate_checked: bool = false
-		var gate: bool = false
-		var nodes_map: Dictionary = tree.nodes
-		for a in c.tree_nodes:
-			var nd_v: Variant = nodes_map.get(int(a), null)
-			if not (nd_v is Dictionary):
+	if amp_by_cluster.is_empty() or c.tree_nodes.is_empty():
+		return
+
+	var scales: Dictionary = {}
+	var lc: LinhCan = c.linh_can
+	var fx: Dictionary = gd.element_effects()
+	var parents: Dictionary = gd.attributes().linh_can.get("variant_parents", {})
+	var gate_checked: bool = false
+	var gate: bool = false
+	var nodes_map: Dictionary = tree.nodes
+	for a in c.tree_nodes:
+		var nd_v: Variant = nodes_map.get(int(a), null)
+		if not (nd_v is Dictionary):
+			continue
+		var nd: Dictionary = nd_v as Dictionary
+		if not nd.has("cluster") or nd["cluster"] == null:
+			continue
+		var cid: int = int(nd["cluster"])
+		var amp_entry_v: Variant = amp_by_cluster.get(cid, null)
+		if amp_entry_v == null:
+			continue
+		var mods_v2: Variant = nd.get("mods", null)
+		if not (mods_v2 is Array) or (mods_v2 as Array).is_empty():
+			continue
+		var ak: String = str(nd.get("area", "exact"))
+		var scale: float
+		if scales.has(ak):
+			scale = float(scales[ak])
+		else:
+			if int(nd.get("area_kind", DaoDoTree.AREA_EXACT)) == DaoDoTree.AREA_CHAOS and not gate_checked:
+				gate = tree.gate_open(lc, gd)
+				gate_checked = true
+			scale = tree.node_scale_for(nd, lc, gd, fx, parents, gate)
+			scales[ak] = scale
+		var amp_entry: Array = amp_entry_v as Array
+		var amp_factor: float = float(amp_entry[0])
+		var amp_src: String = str(amp_entry[1])
+		for raw_m2 in mods_v2 as Array:
+			var m2: Dictionary = raw_m2 as Dictionary
+			var sc_v2: Variant = m2.get("scope", null)
+			var has_sc2: bool = sc_v2 is Array and not (sc_v2 as Array).is_empty()
+			if has_sc2 and not allow_scoped:
 				continue
-			var nd: Dictionary = nd_v as Dictionary
-			if not nd.has("cluster") or nd["cluster"] == null:
+			var st2: String = str(m2.get("stat", ""))
+			var val2: float = float(m2.get("value", 0.0)) * scale * amp_factor
+			if st2 == "" or val2 == 0.0:
 				continue
-			var cid: int = int(nd["cluster"])
-			var amp_entry_v: Variant = amp_by_cluster.get(cid, null)
-			if amp_entry_v == null:
-				continue
-			var mods_v2: Variant = nd.get("mods", null)
-			if not (mods_v2 is Array) or (mods_v2 as Array).is_empty():
-				continue
-			var ak: String = str(nd.get("area", "exact"))
-			var scale: float
-			if scales.has(ak):
-				scale = float(scales[ak])
-			else:
-				if int(nd.get("area_kind", DaoDoTree.AREA_EXACT)) == DaoDoTree.AREA_CHAOS and not gate_checked:
-					gate = tree.gate_open(lc, gd)
-					gate_checked = true
-				scale = tree._node_scale_cached(nd, lc, gd, fx, parents, gate)
-				scales[ak] = scale
-			var amp_entry: Array = amp_entry_v as Array
-			var amp_factor: float = float(amp_entry[0])
-			var amp_src: String = str(amp_entry[1])
-			for raw_m2 in mods_v2 as Array:
-				var m2: Dictionary = raw_m2 as Dictionary
-				var st2: String = str(m2.get("stat", ""))
-				var val2: float = float(m2.get("value", 0.0)) * scale * amp_factor
-				if st2 == "" or val2 == 0.0:
-					continue
-				var sc_v2: Variant = m2.get("scope", null)
-				var sc_arr2: Array = (sc_v2 as Array).duplicate() if (sc_v2 is Array and not (sc_v2 as Array).is_empty()) else []
+			if mode == 0:
+				var sc_arr2: Array = (sc_v2 as Array).duplicate() if has_sc2 else []
 				out.append({"source": amp_src, "stat": st2, "value": val2, "scope": sc_arr2, "kind": StatSheet.KIND_TREE})
+			elif mode == 1:
+				if has_sc2:
+					sheet.add_mod(amp_src, st2, val2, StatSheet.KIND_TREE, sc_v2 as Array)
+				else:
+					sheet.add_mod(amp_src, st2, val2, StatSheet.KIND_TREE)
+			elif has_sc2:
+				sheet.add_scoped_combat_mod(st2, val2, sc_v2 as Array)
+			else:
+				sheet.add_mod_num(st2, val2)
+
+
+## Collects all active Cluster Mastery modifier lines (including `cluster_amp_pct` amplified cluster
+## Dao mark lines) in deterministic order: Array of `{source, stat, value, scope, kind}`.
+static func collect_mods(c: Character, gd: GameData, tree: DaoDoTree) -> Array:
+	var out: Array = []
+	_emit_mods(c, gd, tree, 0, null, out)
 	return out
 
 
 ## Injects all Cluster Mastery modifiers (direct option mods + `cluster_amp_pct` cluster marks)
 ## into full Breakdown [param sheet] under [constant StatSheet.KIND_TREE]. O(1) empty fast-exit.
 static func add_mods_to_sheet(c: Character, gd: GameData, tree: DaoDoTree, sheet: StatSheet) -> void:
-	if c == null or gd == null or tree == null or sheet == null or c.dao_do_masteries.is_empty():
-		return
-	var cat: Dictionary = _catalog_for(gd)
-	var by_id: Dictionary = cat["options_by_id"] as Dictionary
-	if by_id.is_empty():
-		return
-
-	var ckeys: Array = c.dao_do_masteries.keys()
-	if ckeys.size() > 1:
-		ckeys.sort_custom(func(a: Variant, b: Variant) -> bool: return str(a) < str(b))
-
-	var amp_by_cluster: Dictionary = {}
-	for raw_ck in ckeys:
-		var cid: int = _parse_cluster_id(raw_ck)
-		if cid < 0:
-			continue
-		var mid: String = str(c.dao_do_masteries[raw_ck])
-		var opt_v: Variant = by_id.get(mid, null)
-		if not (opt_v is Dictionary):
-			continue
-		var opt: Dictionary = opt_v as Dictionary
-		var src: String = source_name(str(opt.get("name", mid)))
-		var mods_v: Variant = opt.get("mods", null)
-		if mods_v is Array:
-			for raw_m in mods_v as Array:
-				if not (raw_m is Dictionary):
-					continue
-				var m: Dictionary = raw_m as Dictionary
-				var st: String = str(m.get("stat", ""))
-				var val: float = float(m.get("value", 0.0))
-				if st == "" or val == 0.0:
-					continue
-				var sc_v: Variant = m.get("scope", null)
-				if sc_v is Array and not (sc_v as Array).is_empty():
-					sheet.add_mod(src, st, val, StatSheet.KIND_TREE, sc_v as Array)
-				else:
-					sheet.add_mod(src, st, val, StatSheet.KIND_TREE)
-		var amp_pct: float = float(opt.get("cluster_amp_pct", 0.0))
-		if amp_pct != 0.0:
-			amp_by_cluster[cid] = [amp_pct / 100.0, src]
-
-	if not amp_by_cluster.is_empty() and not c.tree_nodes.is_empty():
-		var scales: Dictionary = {}
-		var lc: LinhCan = c.linh_can
-		var fx: Dictionary = gd.element_effects()
-		var parents: Dictionary = gd.attributes().linh_can.get("variant_parents", {})
-		var gate_checked: bool = false
-		var gate: bool = false
-		var nodes_map: Dictionary = tree.nodes
-		for a in c.tree_nodes:
-			var nd_v: Variant = nodes_map.get(int(a), null)
-			if not (nd_v is Dictionary):
-				continue
-			var nd: Dictionary = nd_v as Dictionary
-			if not nd.has("cluster") or nd["cluster"] == null:
-				continue
-			var cid: int = int(nd["cluster"])
-			var amp_entry_v: Variant = amp_by_cluster.get(cid, null)
-			if amp_entry_v == null:
-				continue
-			var mods_v2: Variant = nd.get("mods", null)
-			if not (mods_v2 is Array) or (mods_v2 as Array).is_empty():
-				continue
-			var ak: String = str(nd.get("area", "exact"))
-			var scale: float
-			if scales.has(ak):
-				scale = float(scales[ak])
-			else:
-				if int(nd.get("area_kind", DaoDoTree.AREA_EXACT)) == DaoDoTree.AREA_CHAOS and not gate_checked:
-					gate = tree.gate_open(lc, gd)
-					gate_checked = true
-				scale = tree._node_scale_cached(nd, lc, gd, fx, parents, gate)
-				scales[ak] = scale
-			var amp_entry: Array = amp_entry_v as Array
-			var amp_factor: float = float(amp_entry[0])
-			var amp_src: String = str(amp_entry[1])
-			for raw_m2 in mods_v2 as Array:
-				var m2: Dictionary = raw_m2 as Dictionary
-				var st2: String = str(m2.get("stat", ""))
-				var val2: float = float(m2.get("value", 0.0)) * scale * amp_factor
-				if st2 == "" or val2 == 0.0:
-					continue
-				var sc_v2: Variant = m2.get("scope", null)
-				if sc_v2 is Array and not (sc_v2 as Array).is_empty():
-					sheet.add_mod(amp_src, st2, val2, StatSheet.KIND_TREE, sc_v2 as Array)
-				else:
-					sheet.add_mod(amp_src, st2, val2, StatSheet.KIND_TREE)
+	_emit_mods(c, gd, tree, 1, sheet, [])
 
 
 ## Fast numeric-only Cluster Mastery modifier injection for [method StatSheet.build_numeric]
 ## (zero source String allocations; bit-exact integer-grid parity with [method add_mods_to_sheet]).
 static func add_mods_numeric(c: Character, gd: GameData, tree: DaoDoTree, sheet: StatSheet) -> void:
-	if c == null or gd == null or tree == null or sheet == null or c.dao_do_masteries.is_empty():
-		return
-	var cat: Dictionary = _catalog_for(gd)
-	var by_id: Dictionary = cat["options_by_id"] as Dictionary
-	if by_id.is_empty():
-		return
-
-	var amp_by_cluster: Dictionary = {}   # int cid -> float amp_factor
-	for raw_ck in c.dao_do_masteries:
-		var cid: int = _parse_cluster_id(raw_ck)
-		if cid < 0:
-			continue
-		var mid: String = str(c.dao_do_masteries[raw_ck])
-		var opt_v: Variant = by_id.get(mid, null)
-		if not (opt_v is Dictionary):
-			continue
-		var opt: Dictionary = opt_v as Dictionary
-		var mods_v: Variant = opt.get("mods", null)
-		if mods_v is Array:
-			for raw_m in mods_v as Array:
-				if not (raw_m is Dictionary):
-					continue
-				var m: Dictionary = raw_m as Dictionary
-				var sc_v: Variant = m.get("scope", null)
-				if sc_v is Array and not (sc_v as Array).is_empty():
-					continue
-				var st: String = str(m.get("stat", ""))
-				var val: float = float(m.get("value", 0.0))
-				if st != "" and val != 0.0:
-					sheet.add_mod_num(st, val)
-		var amp_pct: float = float(opt.get("cluster_amp_pct", 0.0))
-		if amp_pct != 0.0:
-			amp_by_cluster[cid] = amp_pct / 100.0
-
-	if not amp_by_cluster.is_empty() and not c.tree_nodes.is_empty():
-		var scales: Dictionary = {}
-		var lc: LinhCan = c.linh_can
-		var fx: Dictionary = gd.element_effects()
-		var parents: Dictionary = gd.attributes().linh_can.get("variant_parents", {})
-		var gate_checked: bool = false
-		var gate: bool = false
-		var nodes_map: Dictionary = tree.nodes
-		for a in c.tree_nodes:
-			var nd_v: Variant = nodes_map.get(int(a), null)
-			if not (nd_v is Dictionary):
-				continue
-			var nd: Dictionary = nd_v as Dictionary
-			if not nd.has("cluster") or nd["cluster"] == null:
-				continue
-			var cid: int = int(nd["cluster"])
-			var amp_v: Variant = amp_by_cluster.get(cid, null)
-			if amp_v == null:
-				continue
-			var mods_v2: Variant = nd.get("mods", null)
-			if not (mods_v2 is Array) or (mods_v2 as Array).is_empty():
-				continue
-			var ak: String = str(nd.get("area", "exact"))
-			var scale: float
-			if scales.has(ak):
-				scale = float(scales[ak])
-			else:
-				if int(nd.get("area_kind", DaoDoTree.AREA_EXACT)) == DaoDoTree.AREA_CHAOS and not gate_checked:
-					gate = tree.gate_open(lc, gd)
-					gate_checked = true
-				scale = tree._node_scale_cached(nd, lc, gd, fx, parents, gate)
-				scales[ak] = scale
-			var amp_factor: float = float(amp_v)
-			for raw_m2 in mods_v2 as Array:
-				var m2: Dictionary = raw_m2 as Dictionary
-				var sc_v2: Variant = m2.get("scope", null)
-				if sc_v2 is Array and not (sc_v2 as Array).is_empty():
-					continue
-				var st2: String = str(m2.get("stat", ""))
-				var val2: float = float(m2.get("value", 0.0)) * scale * amp_factor
-				if st2 != "" and val2 != 0.0:
-					sheet.add_mod_num(st2, val2)
+	_emit_mods(c, gd, tree, 2, sheet, [])
 
 
-## Fast combat-mode Cluster Mastery modifier injection for [method StatSheet._build_combat_pre_item_into]
-## (zero source String allocations; routes plain lines to `add_mod_num` and scoped lines to `_add_scoped_combat`,
-## matching [method add_mods_to_sheet] and [method add_mods_numeric] to exact integer grid units).
+## Fast combat-mode Cluster Mastery modifier injection for [method StatSheet.build_combat] /
+## [method StatSheet.build_combat_pre_item] (zero source String allocations; routes plain lines to
+## `add_mod_num` and scoped lines to `add_scoped_combat_mod`).
 static func add_mods_combat(c: Character, gd: GameData, tree: DaoDoTree, sheet: StatSheet) -> void:
-	if c == null or gd == null or tree == null or sheet == null or c.dao_do_masteries.is_empty():
-		return
-	var cat: Dictionary = _catalog_for(gd)
-	var by_id: Dictionary = cat["options_by_id"] as Dictionary
-	if by_id.is_empty():
-		return
-
-	var amp_by_cluster: Dictionary = {}   # int cid -> float amp_factor
-	for raw_ck in c.dao_do_masteries:
-		var cid: int = _parse_cluster_id(raw_ck)
-		if cid < 0:
-			continue
-		var mid: String = str(c.dao_do_masteries[raw_ck])
-		var opt_v: Variant = by_id.get(mid, null)
-		if not (opt_v is Dictionary):
-			continue
-		var opt: Dictionary = opt_v as Dictionary
-		var mods_v: Variant = opt.get("mods", null)
-		if mods_v is Array:
-			for raw_m in mods_v as Array:
-				if not (raw_m is Dictionary):
-					continue
-				var m: Dictionary = raw_m as Dictionary
-				var st: String = str(m.get("stat", ""))
-				var val: float = float(m.get("value", 0.0))
-				if st == "" or val == 0.0:
-					continue
-				var sc_v: Variant = m.get("scope", null)
-				if sc_v is Array and not (sc_v as Array).is_empty():
-					sheet._add_scoped_combat(st, val, sc_v as Array)
-				else:
-					sheet.add_mod_num(st, val)
-		var amp_pct: float = float(opt.get("cluster_amp_pct", 0.0))
-		if amp_pct != 0.0:
-			amp_by_cluster[cid] = amp_pct / 100.0
-
-	if not amp_by_cluster.is_empty() and not c.tree_nodes.is_empty():
-		var scales: Dictionary = {}
-		var lc: LinhCan = c.linh_can
-		var fx: Dictionary = gd.element_effects()
-		var parents: Dictionary = gd.attributes().linh_can.get("variant_parents", {})
-		var gate_checked: bool = false
-		var gate: bool = false
-		var nodes_map: Dictionary = tree.nodes
-		for a in c.tree_nodes:
-			var nd_v: Variant = nodes_map.get(int(a), null)
-			if not (nd_v is Dictionary):
-				continue
-			var nd: Dictionary = nd_v as Dictionary
-			if not nd.has("cluster") or nd["cluster"] == null:
-				continue
-			var cid: int = int(nd["cluster"])
-			var amp_v: Variant = amp_by_cluster.get(cid, null)
-			if amp_v == null:
-				continue
-			var mods_v2: Variant = nd.get("mods", null)
-			if not (mods_v2 is Array) or (mods_v2 as Array).is_empty():
-				continue
-			var ak: String = str(nd.get("area", "exact"))
-			var scale: float
-			if scales.has(ak):
-				scale = float(scales[ak])
-			else:
-				if int(nd.get("area_kind", DaoDoTree.AREA_EXACT)) == DaoDoTree.AREA_CHAOS and not gate_checked:
-					gate = tree.gate_open(lc, gd)
-					gate_checked = true
-				scale = tree._node_scale_cached(nd, lc, gd, fx, parents, gate)
-				scales[ak] = scale
-			var amp_factor: float = float(amp_v)
-			for raw_m2 in mods_v2 as Array:
-				var m2: Dictionary = raw_m2 as Dictionary
-				var st2: String = str(m2.get("stat", ""))
-				var val2: float = float(m2.get("value", 0.0)) * scale * amp_factor
-				if st2 == "" or val2 == 0.0:
-					continue
-				var sc_v2: Variant = m2.get("scope", null)
-				if sc_v2 is Array and not (sc_v2 as Array).is_empty():
-					sheet._add_scoped_combat(st2, val2, sc_v2 as Array)
-				else:
-					sheet.add_mod_num(st2, val2)
+	_emit_mods(c, gd, tree, 3, sheet, [])

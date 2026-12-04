@@ -24,11 +24,19 @@ func test_an_unknown_reference_fighter_is_refused_by_name() -> void:
 
 
 func test_the_constants_come_through_game_data() -> void:
-	var k: CombatConstants = CombatConstants.from_game_data(game_data())
-	var direct: CombatConstants = CombatConstants.load_file()
+	var gd := game_data()
+	var k: CombatConstants = CombatConstants.from_game_data(gd)
+	var direct: CombatConstants = CombatConstants.from_dict(gd.file("combat_engine"))
 	assert_true(k.errors.is_empty(), "loads through GameData")
 	assert_eq(k.pulse_ms, direct.pulse_ms, "the same constants as the file read directly")
 	assert_eq(k.time_limit_ms, direct.time_limit_ms, "the same constants as the file read directly")
+	var cc_script: Script = CombatConstants
+	var has_load_file := false
+	for m in cc_script.get_script_method_list():
+		if str((m as Dictionary).get("name", "")) == "load_file":
+			has_load_file = true
+			break
+	assert_false(has_load_file, "retired load_file() static method is absent")
 
 
 func test_a_data_built_typical_mirror_fights_as_its_parity_fixture() -> void:

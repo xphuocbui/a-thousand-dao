@@ -114,7 +114,8 @@ func _loc() -> Loc:
 
 
 func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
-	return _loc().t(key, params, ctx)
+	var l: Loc = _loc()
+	return l.t(key, params, ctx) if l != null else key
 
 
 ## Re-renders the currently displayed Z1a alerts in the active locale on [signal Loc.locale_changed].
@@ -146,15 +147,34 @@ func _init() -> void:
 	add_child(_hbox)
 
 	# Off-layout AccessKit live announcement nodes (Godot 4.7.1 AccessibilityServer.AccessibilityLiveMode).
+	var live_host := Control.new()
+	live_host.name = "AlertLiveHost"
+	live_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	live_host.custom_minimum_size = Vector2.ZERO
+	live_host.clip_contents = true
+	add_child(live_host)
+
 	_live_assertive.name = "AlertLiveAssertive"
-	_live_assertive.visible = false
+	_live_assertive.visible = true
+	_live_assertive.modulate.a = 0.0
+	_live_assertive.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_live_assertive.focus_mode = Control.FOCUS_NONE
+	_live_assertive.custom_minimum_size = Vector2(1.0, 1.0)
+	_live_assertive.size = Vector2(1.0, 1.0)
+	_live_assertive.position = Vector2(-10000.0, -10000.0)
 	_live_assertive.accessibility_live = AccessibilityServer.LIVE_ASSERTIVE
-	add_child(_live_assertive)
+	live_host.add_child(_live_assertive)
 
 	_live_polite.name = "AlertLivePolite"
-	_live_polite.visible = false
+	_live_polite.visible = true
+	_live_polite.modulate.a = 0.0
+	_live_polite.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_live_polite.focus_mode = Control.FOCUS_NONE
+	_live_polite.custom_minimum_size = Vector2(1.0, 1.0)
+	_live_polite.size = Vector2(1.0, 1.0)
+	_live_polite.position = Vector2(-10000.0, -10000.0)
 	_live_polite.accessibility_live = AccessibilityServer.LIVE_POLITE
-	add_child(_live_polite)
+	live_host.add_child(_live_polite)
 
 
 ## Applies `ui_hud.json` alert row knobs.

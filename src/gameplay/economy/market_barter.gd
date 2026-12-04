@@ -123,7 +123,7 @@ static func appraise_barter(
 ) -> Dictionary:
 	if gd == null or db == null or player == null or npc_id == "":
 		return _invalid_appraisal("invalid_args", "Missing session or NPC for Barter appraisal.")
-	var npc: Dictionary = db.get_record("people", npc_id)
+	var npc: Dictionary = db.peek_record("people", npc_id)
 	if npc.is_empty() or not bool(npc.get("alive", false)) or bool(npc.get("is_player", false)) or bool(npc.get("is_beast", false)):
 		return _invalid_appraisal("invalid_npc", "No living cultivator %s available for Barter." % npc_id)
 	if str(npc.get("location_id", "")) != player.location_id:
@@ -499,7 +499,7 @@ static func commit_barter(
 			if disp_id != "" and sim_npc.equipped.has(disp_id):
 				sim_npc.equipped.erase(disp_id)
 				sim_npc.equip_slots.erase(disp_id)
-			var sim_tree: DaoDoTree = builds._tree if builds != null else null
+			var sim_tree: DaoDoTree = builds.dao_do_tree() if builds != null else null
 			var sim_sh: StatSheet = StatSheet.build_combat(sim_npc, gd, db, sim_tree)
 			var resolved_slot: String = ""
 			if planned_slot != "":

@@ -152,10 +152,10 @@ struct S2PeopleOutputs {
 	std::vector<int32_t> fam_eligible_slots;
 	std::vector<int32_t> fam_child_slots;
 	std::vector<int32_t> fam_parent_slots;
-	std::vector<int32_t> reg_heads_flat;     // [n_regs * 5]
-	std::vector<int32_t> reg_np_heads_flat;  // [n_regs * 5]
+	std::vector<int32_t> reg_heads_flat;     // [n_regs * n_realms]
+	std::vector<int32_t> reg_np_heads_flat;  // [n_regs * n_realms]
 	std::vector<int32_t> reg_pop_flat;       // [n_regs]
-	std::vector<int32_t> sect_heads_flat;    // [n_sects * 5]
+	std::vector<int32_t> sect_heads_flat;    // [n_sects * n_realms]
 
 	int32_t cultivators = 0;
 	uint64_t out_rng_state = 0;
@@ -193,16 +193,16 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 	out.fam_child_slots.clear();
 	out.fam_parent_slots.clear();
 
-	out.reg_heads_flat.assign(static_cast<size_t>(n_regs) * 5u, 0);
-	out.reg_np_heads_flat.assign(static_cast<size_t>(n_regs) * 5u, 0);
-	out.reg_pop_flat.assign(static_cast<size_t>(n_regs), 0);
-	out.sect_heads_flat.assign(static_cast<size_t>(n_sects) * 5u, 0);
-
 	out.cultivators = 0;
 	out.out_rng_state = in.rng_state;
 	out.resume_idx = -1;
 
-	if (n_slots <= 0) {
+	const int32_t stride_r = (in.n_realms > 0) ? in.n_realms : 5;
+	if (n_slots <= 0 || in.n_sects < 0 || in.n_regs < 0 || in.n_realms < 0) {
+		out.reg_heads_flat.clear();
+		out.reg_np_heads_flat.clear();
+		out.reg_pop_flat.clear();
+		out.sect_heads_flat.clear();
 		out.age.clear();
 		out.flags.clear();
 		out.realm.clear();
@@ -211,6 +211,11 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 		out.bt_fate_ok.clear();
 		return;
 	}
+
+	out.reg_heads_flat.assign(static_cast<size_t>(n_regs) * static_cast<size_t>(stride_r), 0);
+	out.reg_np_heads_flat.assign(static_cast<size_t>(n_regs) * static_cast<size_t>(stride_r), 0);
+	out.reg_pop_flat.assign(static_cast<size_t>(n_regs), 0);
+	out.sect_heads_flat.assign(static_cast<size_t>(n_sects) * static_cast<size_t>(stride_r), 0);
 
 	const size_t uslots = static_cast<size_t>(n_slots);
 	out.age.resize(uslots);
@@ -295,8 +300,8 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 			if (!is_beast && in.reg_idx != nullptr) {
 				const int32_t p_ridx = in.reg_idx[sl];
 				if (p_ridx >= 0 && p_ridx < n_regs) {
-					const int32_t p_rl = detail::ppl_clamp_i32(realm_w[sl], 0, 4);
-					out.reg_heads_flat[static_cast<size_t>(p_ridx * 5 + p_rl)] += 1;
+					const int32_t p_rl = detail::ppl_clamp_i32(realm_w[sl], 0, stride_r - 1);
+					out.reg_heads_flat[static_cast<size_t>(p_ridx) * static_cast<size_t>(stride_r) + static_cast<size_t>(p_rl)] += 1;
 					out.reg_pop_flat[static_cast<size_t>(p_ridx)] += 1;
 				}
 			}
@@ -503,19 +508,19 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 		if (is_beast) {
 			out.beast_slots.push_back(sl);
 		} else {
-			const int32_t final_rl = detail::ppl_clamp_i32(realm_index, 0, 4);
+			const int32_t final_rl = detail::ppl_clamp_i32(realm_index, 0, stride_r - 1);
 			const int32_t raw_r_idx = in.reg_idx != nullptr ? in.reg_idx[sl] : -1;
 			const int32_t r_idx = (raw_r_idx >= 0 && raw_r_idx < n_regs) ? raw_r_idx : -1;
 			int32_t r5_v = -1;
 			if (r_idx >= 0) {
-				r5_v = r_idx * 5 + final_rl;
+				r5_v = r_idx * stride_r + final_rl;
 				out.reg_heads_flat[static_cast<size_t>(r5_v)] += 1;
 				out.reg_np_heads_flat[static_cast<size_t>(r5_v)] += 1;
 				out.reg_pop_flat[static_cast<size_t>(r_idx)] += 1;
 			}
 			int32_t s5_v = 0;
 			if (s_idx >= 0) {
-				const int32_t sb_i = s_idx * 5 + final_rl;
+				const int32_t sb_i = s_idx * stride_r + final_rl;
 				out.sect_heads_flat[static_cast<size_t>(sb_i)] += 1;
 				s5_v = sb_i + 1;
 			} else {

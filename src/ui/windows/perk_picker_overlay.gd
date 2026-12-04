@@ -21,7 +21,8 @@ func _loc() -> Loc:
 	return loc if loc != null else HudReadouts.default_loc()
 
 func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
-	return _loc().t(key, params, ctx)
+	var l: Loc = _loc()
+	return l.t(key, params, ctx) if l != null else key
 
 func _t_dyn(raw: String) -> String:
 	return HudReadouts.t_dyn(raw, _loc())
@@ -155,8 +156,12 @@ static func build_offer_view(
 	context: String,
 	birth_mode: String,
 	resumed: bool = false,
-	player_info: Dictionary = {}
+	player_info: Dictionary = {},
+	loc_override: Loc = null
 ) -> Dictionary:
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	var cfg: Dictionary = gd.file("l10n_config") if (gd != null and gd.registry != null and gd.registry.has_file("l10n_config")) else {}
+	var fmt: LocaleFormat = l.fmt if (l != null and l.fmt != null) else LocaleFormat.new(cfg, l, gd)
 	var perks_out: Array = []
 	for raw_id in offer_ids:
 		var pid: String = str(raw_id)
@@ -172,17 +177,19 @@ static func build_offer_view(
 			var fx: Dictionary = raw_fx as Dictionary
 			var stat_k: String = str(fx.get("stat", ""))
 			var val_f: float = float(fx.get("value", 0.0))
-			if gd != null:
-				fx_lines.append(gd.format_mod(stat_k, val_f))
+			if gd != null or l != null:
+				fx_lines.append(fmt.format_mod(stat_k, val_f))
 			else:
 				fx_lines.append("%s %+g" % [stat_k, val_f])
 		var birth_d: Dictionary = Dictionary(pdef.get("birth", {}))
 		if birth_d.has("purity_all"):
-			fx_lines.append("+%d purity to all owned Spiritual Roots (at birth)" % int(birth_d.get("purity_all", 0)))
+			var pur_n: int = int(birth_d.get("purity_all", 0))
+			fx_lines.append(l.t("ui.perk.purity_all_roots_at_birth", {"n": pur_n}) if l != null else ("+%d purity to all owned Spiritual Roots (at birth)" % pur_n))
 		var notes_raw: Array = Array(PERK_MECHANIC_NOTES.get(pid, []))
 		var notes_copy: Array[String] = []
-		for n in notes_raw:
-			notes_copy.append(str(n))
+		for ni in notes_raw.size():
+			var nkey: String = "ui.perk.note.%s.%d" % [pid, ni]
+			notes_copy.append(l.t(nkey) if (l != null and l.has_key(nkey)) else str(notes_raw[ni]))
 		perks_out.append({
 			"id": pid,
 			"name": str(pdef.get("name", pid)),
@@ -214,7 +221,7 @@ static func build_offer_view(
 
 
 ## Deterministic sample view for standalone tests and visual fixtures (zero FileAccess).
-static func sample_view(variant: String = "birth_fated", gd: GameData = null) -> Dictionary:
+static func sample_view(variant: String = "birth_fated", gd: GameData = null, loc_override: Loc = null) -> Dictionary:
 	var ids: Array = []
 	var ctx: String = "birth"
 	var bm: String = "thien_dinh"
@@ -250,7 +257,7 @@ static func sample_view(variant: String = "birth_fated", gd: GameData = null) ->
 		_:
 			ids = ["dao_cot", "bat_diet_dao_tam", "thien_do_ky_duyen"]
 	if gd != null:
-		return build_offer_view(gd, ids, ctx, bm, resumed, info)
+		return build_offer_view(gd, ids, ctx, bm, resumed, info, loc_override)
 	var fallback_defs := {
 		"dao_cot": {
 			"name": "Đạo Cốt Thiên Sinh",
@@ -336,6 +343,30 @@ func open_picker(view_data: Dictionary, opener: Control = null) -> void:
 		var first_card: Control = _cards.get(_card_order[0]) as Control
 		if first_card != null:
 			_focus_now.bind(first_card).call_deferred()
+
+
+## Refreshes localized chrome and perk cards in place on [signal Loc.locale_changed] while preserving selection.
+func refresh_locale(fresh_view: Dictionary = {}) -> void:
+	if not fresh_view.is_empty():
+		_view = fresh_view.duplicate(true)
+	_menu_btn.text = _t("ui.perk.game_menu_esc")
+	_menu_btn.accessibility_name = _t("ui.perk.open_game_menu_to_save_load_or_adjust_settin")
+	TooltipLayer.set_tip(_menu_btn, {
+		"title": _t("ui.perk.game_menu"),
+		"summary": _t("ui.perk.save_load_or_adjust_settings_while_your_dest"),
+	})
+	if _view.is_empty():
+		_confirm_btn.text = _t("ui.perk.select_a_destiny_perk")
+		return
+	var keep_id: String = _selected_id
+	_rebuild()
+	if keep_id != "" and _cards.has(keep_id):
+		_selected_id = keep_id
+		_sync_card_styles()
+	_sync_controls()
+	if visible:
+		fit_viewport(layout_w, layout_h)
+		_refit_deferred.call_deferred()
 
 
 ## Closes the picker cleanly and restores focus to [member _opener] when still valid.

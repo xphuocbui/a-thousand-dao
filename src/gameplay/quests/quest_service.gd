@@ -2586,7 +2586,29 @@ func _kill_adversary_at_knockout(player: Character, adv_rec: Dictionary, quest: 
 	adv_rec["death_cause"] = "Bị %s hạ sát trong ủy thác '%s'" % [player.name, str(quest.get("name", ""))]
 	adv_rec["death_year"] = year
 	adv_rec["killed_by"] = player.id
-	if not is_beast_rec:
+	if is_beast_rec:
+		var owner_id: String = str(adv_rec.get("owner_id", ""))
+		if owner_id != "":
+			var owner_rec: Dictionary = _db.get_record("people", owner_id)
+			if not owner_rec.is_empty():
+				var ob: Array = Array(owner_rec.get("beasts", []))
+				var next_ob: Array = []
+				var removed: bool = false
+				for bid in ob:
+					if str(bid) == pid:
+						removed = true
+					else:
+						next_ob.append(bid)
+				if removed:
+					owner_rec["beasts"] = next_ob
+					_db.sync_purse(owner_id)
+					_db.put("people", owner_rec)
+			if player != null and owner_id == player.id and player.beasts.has(pid):
+				player.beasts.erase(pid)
+			adv_rec["owner_id"] = ""
+			adv_rec["is_natal"] = false
+			adv_rec["bond_years"] = 0.0
+	else:
 		_db.release_npc_beasts(adv_rec)
 		BuildGenerator.clear_natal_bond(adv_rec)
 	_db.put("people", adv_rec)

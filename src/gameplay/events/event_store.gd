@@ -136,7 +136,7 @@ static func has_flag(db: WorldDB, scope_id: String, flag_name: String, now_seaso
 		if typeof(val) == TYPE_BOOL:
 			return bool(val)
 		return val != null and str(val) != ""
-	var prec: Dictionary = db.get_record("people", sid)
+	var prec: Dictionary = db.peek_record("people", sid)
 	if not prec.is_empty():
 		for dict_key in ["flags", "interaction_flags"]:
 			var fdict: Variant = prec.get(dict_key, {})
@@ -154,7 +154,7 @@ static func get_flag(db: WorldDB, scope_id: String, flag_name: String, now_seaso
 	var rec: Dictionary = _get_rec(db, TABLE_FLAGS, _flag_id(sid, flag_name))
 	if not rec.is_empty():
 		return rec.get("value", true)
-	var prec: Dictionary = db.get_record("people", sid)
+	var prec: Dictionary = db.peek_record("people", sid)
 	for dict_key in ["flags", "interaction_flags"]:
 		var fdict: Variant = prec.get(dict_key, {})
 		if fdict is Dictionary and (fdict as Dictionary).has(flag_name):

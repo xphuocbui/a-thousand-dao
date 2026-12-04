@@ -36,8 +36,7 @@ const GONE := "gone"
 const MATCH_KEY := "rankm:%d:%d:%d:%d"
 ## The prefix of the Kết Đan round robin's slice order (rule 8): game seed, year, season.
 const KD_KEY := "rankkd:%d:%d:%d"
-## The realms of the every-season round robin and of the yearly one (rule 8).
-const TOP_REALMS := [3, 4]
+## The realm of the yearly Kết Đan round robin (rule 8); every-season realms come from [method top_realms].
 const KD_REALM := 2
 ## The worker-process settings (ADR-0003 decision 13).
 const WORKERS_FILE := "combat_rating_workers"
@@ -69,10 +68,15 @@ var _plan_sigs: Dictionary = {}    # person id -> build_sig while a plan runs (n
 var _planning := false
 var _spy: float = 4.0
 var _natal_sig_step: float = 0.5
+var _n_realms: int = 5
+var _top_realms: Array = []
 var _hash_core: Object = null
 var _active_ids: Dictionary = {}   # person id -> true for rating records not yet confirmed GONE
 var _active_synced: bool = false
 var _tracked_table_count: int = -1
+## Monotonically incremented whenever rating records mutate via [RatingService] so [GameQuery.rankings]
+## can validate its cache without scanning all rows in [constant TABLE] on every hit.
+var table_version: int = 0
 
 
 ## [param db] holds the ratings table; the ladder and knobs come from [param gd].
@@ -84,8 +88,40 @@ func _init(gd: GameData, db: WorldDB) -> void:
 	_k = CombatConstants.from_game_data(gd)
 	_spy = maxf(1.0, float(_gd.cultivation_rules().get("seasons_per_year", 4)))
 	_natal_sig_step = maxf(0.01, float(_gd.world_gen().get("npc_builds", {}).get("natal_sig_step", 0.5)))
+	var r_cnt: int = _gd.realms().size()
+	_n_realms = maxi(1, r_cnt if r_cnt > 0 else ladder.realm_count())
+	_top_realms = top_realms(_gd)
 	_hash_core = FightBackend.get_core()
 	sheet_fn = func(c: Character) -> StatSheet: return StatSheet.build_combat(c, _gd, _db, null)
+
+
+## Derives the every-season round-robin realms dynamically from [param gd] (realms >= 0 with
+## `match_fights[r] == 0` in the upper tier, or the top two realms of `cultivation_realms.json`).
+static func top_realms(gd: GameData = null) -> Array:
+	if gd == null:
+		return [3, 4]
+	var mf: Array = Array(gd.file(RatingLadder.DATA_FILE).get("match_fights", []))
+	var nr: int = gd.realms().size()
+	if nr <= 0:
+		nr = mf.size()
+	if nr <= 0:
+		return [3, 4]
+	if mf.size() == nr:
+		var out: Array = []
+		var floor_r: int = maxi(0, nr - 2)
+		for r in range(floor_r, nr):
+			if int(mf[r]) == 0:
+				out.append(r)
+		if not out.is_empty():
+			return out
+	var fallback: Array = []
+	for r in range(maxi(0, nr - 2), nr):
+		fallback.append(r)
+	return fallback
+
+
+func _max_realm() -> int:
+	return maxi(0, _n_realms - 1)
 
 
 ## The feature flag (combat_rankings.json "enabled").
@@ -108,11 +144,12 @@ func ensure(c: Character) -> Dictionary:
 func _ensure(id: String, realm: int, stage: int) -> Dictionary:
 	var rec: Dictionary = _db.get_record(TABLE, id)
 	if rec.is_empty():
-		var r: int = clampi(realm, 0, 4)
+		var r: int = clampi(realm, 0, _max_realm())
 		rec = {"id": id, "base": _snap(ladder.provisional(r, stage, _gd)), "offset": 0.0, "n": 0, "state": PROVISIONAL,
 			"realm": r, "version": str(_knobs.get("data_version", "")), "sig": "", "seeds": {"season": -1, "counts": {}}}
 		_db.put(TABLE, rec)
 		_active_ids[id] = true
+		table_version += 1
 		if _active_synced:
 			_tracked_table_count = _db.count(TABLE)
 	return rec
@@ -129,6 +166,7 @@ func normalise_loaded() -> void:
 			if rec.has("prev"):
 				rec["prev"] = _snap(float(rec.prev))
 			rec["n"] = int(rec.get("n", 0))
+	table_version += 1
 
 
 ## [param c]'s rating, base + offset (Core Rules rule 2).
@@ -153,6 +191,7 @@ func mark_stale(c: Character) -> void:
 	var rec: Dictionary = ensure(c)
 	if str(rec.state) == RATED:
 		rec["state"] = STALE
+		table_version += 1
 
 
 func _stable_hash(s: String) -> int:
@@ -322,7 +361,7 @@ func _companion_sig(person: Dictionary) -> Array:
 			raw_beasts[i] = str(src_b[i])
 		raw_beasts.sort()
 		for bid in raw_beasts:
-			var brec: Dictionary = _db.get_record("people", bid) if _db != null else {}
+			var brec: Dictionary = _db.peek_record("people", bid) if _db != null else {}
 			if brec.is_empty():
 				beasts_sig.append([bid, false])
 				continue
@@ -453,12 +492,12 @@ func refresh(season_key: int = -1) -> void:
 		var r_p: Dictionary = refresh_person(p)
 		if r_p.is_empty() or str(r_p.get("state", "")) == GONE:
 			_active_ids.erase(str(p.id))
-	var liv_dict: Dictionary = _db._living
+	var liv_dict: Dictionary = _db.living_table_view()
 	var dead_active: Array = []
 	for aid_v in _active_ids:
 		if not liv_dict.has(aid_v):
 			var aid: String = str(aid_v)
-			var p_d: Dictionary = _db.get_record("people", aid)
+			var p_d: Dictionary = _db.peek_record("people", aid)
 			if p_d.is_empty():
 				continue
 			if season_key >= 0 and int(p_d.get("joined_season", -1)) == season_key:
@@ -472,11 +511,11 @@ func refresh(season_key: int = -1) -> void:
 		var dead_comp: Array = []
 		for cid_v in _compiled:
 			if not liv_dict.has(cid_v):
-				var p_c: Dictionary = _db.get_record("people", str(cid_v))
+				var p_c: Dictionary = _db.peek_record("people", str(cid_v))
 				if not p_c.is_empty() and not (season_key >= 0 and int(p_c.get("joined_season", -1)) == season_key) and not bool(p_c.get("alive", true)):
 					dead_comp.append(cid_v)
 		for cid_v in dead_comp:
-			refresh_person(_db.get_record("people", str(cid_v)))
+			refresh_person(_db.peek_record("people", str(cid_v)))
 	_tracked_table_count = _db.count(TABLE)
 
 
@@ -486,10 +525,12 @@ func refresh_person(p: Dictionary) -> Dictionary:
 	if not bool(p.get("alive", true)):
 		var gone: Dictionary = _db.get_record(TABLE, id)
 		if not gone.is_empty():
-			gone["state"] = GONE
+			if str(gone.get("state", "")) != GONE:
+				gone["state"] = GONE
+				table_version += 1
 		_compiled.erase(id)
 		return gone
-	var realm: int = clampi(int(p.get("realm_index", 0)), 0, 4)
+	var realm: int = clampi(int(p.get("realm_index", 0)), 0, _max_realm())
 	var stage: int = int(p.get("stage", 0))
 	var rec: Dictionary = _ensure(id, realm, stage)
 	var state: String = str(rec.state)
@@ -499,10 +540,15 @@ func refresh_person(p: Dictionary) -> Dictionary:
 		rec["state"] = PROVISIONAL
 		rec["realm"] = realm
 		rec["base"] = _snap(ladder.provisional(realm, stage, _gd))
+		table_version += 1
 	elif state == PROVISIONAL:
-		rec["base"] = _snap(ladder.provisional(realm, stage, _gd))
+		var next_base: float = _snap(ladder.provisional(realm, stage, _gd))
+		if float(rec.get("base", 0.0)) != next_base:
+			rec["base"] = next_base
+			table_version += 1
 	elif state == RATED and (str(rec.get("version", "")) != str(_knobs.get("data_version", "")) or str(rec.get("sig", "")) != build_sig(p)):
 		rec["state"] = STALE
+		table_version += 1
 	return rec
 
 
@@ -511,7 +557,7 @@ func refresh_person(p: Dictionary) -> Dictionary:
 ## at its realm and stage.
 func peek_person(p: Dictionary) -> Dictionary:
 	var rec: Dictionary = _db.get_record(TABLE, str(p.id))
-	var realm: int = clampi(int(p.get("realm_index", 0)), 0, 4)
+	var realm: int = clampi(int(p.get("realm_index", 0)), 0, _max_realm())
 	var stage: int = int(p.get("stage", 0))
 	if rec.is_empty():
 		var state0: String = GONE if not bool(p.get("alive", true)) else PROVISIONAL
@@ -545,10 +591,10 @@ func run_panel(c: Character, sheet: StatSheet, game_seed: int, season: int, coar
 	if p == null:
 		return {"ok": false, "errors": errors}
 	var rec: Dictionary = ensure(c)
-	var r: int = clampi(c.realm_index, 0, 4)
+	var r: int = clampi(c.realm_index, 0, _max_realm())
 	_prebuild(null)
 	var res: Dictionary = panel(p, r, rec, game_seed, season, coarse)
-	_set_base(rec, float(res.base), r, coarse, build_sig(_db.get_record("people", c.id)))
+	_set_base(rec, float(res.base), r, coarse, build_sig(_db.peek_record("people", c.id)))
 	return {"ok": true, "base": rec.base, "fights": res.fights, "probes": res.probes}
 
 
@@ -568,7 +614,7 @@ func panel(p: RefCounted, r: int, rec: Dictionary, game_seed: int, season: int, 
 ## worker threads once the realm's rungs are prebuilt ([method RatingLadder.prebuild]).
 func panel_core(p: RefCounted, r: int, fid: String, warm: bool, start_k: int, coarse: bool, counts: Dictionary,
 		game_seed: int, season: int) -> Dictionary:
-	if FightBackend.is_native_available() and ladder.errors.is_empty() and not ladder._ladders.is_empty() and ladder._typical.size() >= ladder._ladders.size():
+	if FightBackend.is_native_available() and ladder.is_ready_for_native():
 		var out: Array = FightBackend.run_panels_batch(
 			[{
 				"profile": p,
@@ -662,6 +708,7 @@ func apply_fight(a: Dictionary, b: Dictionary, s_a: float) -> void:
 	b["offset"] = _snap(clampf(float(b.offset) + kb * ((1.0 - s_a) - (1.0 - e_a)), -cap, cap))
 	a["n"] = int(a.n) + 1
 	b["n"] = int(b.n) + 1
+	table_version += 1
 
 
 # --- The season batch ---------------------------------------------------------------------------------------------
@@ -704,14 +751,19 @@ func _plan(game_seed: int, season_key: int, year: int, season_in_year: int, play
 				player_build["diagram"] = player_pay
 			var pp: RefCounted = _compile_bf(player_build)
 			if pp != null:
-				var pq: SeasonBatch.PanelJob = _queue_panel(prec, pp, false, build_sig(_db.get_record("people", player.id)), season_key)
+				var pq: SeasonBatch.PanelJob = _queue_panel(prec, pp, false, build_sig(_db.peek_record("people", player.id)), season_key)
 				b.panels.append(pq)
 				min_panel_fights_sum += _panel_min_fights(pq)
-	var waiting_hi: Array = [[], [], [], [], []]   # player's region, by realm 0..4
-	var waiting_lo: Array = [[], [], [], [], []]   # other regions (or when region == ""), by realm 0..4
+	var nr: int = _n_realms
+	var waiting_hi: Array = []   # player's region, by realm 0..nr-1
+	var waiting_lo: Array = []   # other regions (or when region == ""), by realm 0..nr-1
+	var by_realm: Array = []
+	for _ri in nr:
+		waiting_hi.append([])
+		waiting_lo.append([])
+		by_realm.append([])
 	var waiting_total := 0
 	var by_id: Dictionary = {}
-	var by_realm: Array = [[], [], [], [], []]
 	var top: Array = []
 	var kd_fighters: Array = []
 	for x: Dictionary in _db.living_raw():
@@ -722,7 +774,7 @@ func _plan(game_seed: int, season_key: int, year: int, season_in_year: int, play
 		var rrec: Dictionary = _db.get_record(TABLE, id)
 		var st: String = str(rrec.get("state", ""))
 		if st == STALE or st == PROVISIONAL:
-			var r_bkt: int = clampi(ri, 0, 4)
+			var r_bkt: int = clampi(ri, 0, nr - 1)
 			var in_reg: bool = region != "" and str(_db.get_record("places", str(x.get("location_id", ""))).get("region_id", "")) == region
 			if in_reg:
 				(waiting_hi[r_bkt] as Array).append(x)
@@ -731,9 +783,9 @@ func _plan(game_seed: int, season_key: int, year: int, season_in_year: int, play
 			waiting_total += 1
 		if not bool(x.get("is_beast", false)):
 			by_id[id] = x
-			if ri >= 0 and ri < 5:
+			if ri >= 0 and ri < nr:
 				(by_realm[ri] as Array).append(x)
-			if TOP_REALMS.has(ri):
+			if _top_realms.has(ri):
 				top.append(id)
 			if ri == KD_REALM:
 				kd_fighters.append(x)
@@ -742,7 +794,7 @@ func _plan(game_seed: int, season_key: int, year: int, season_in_year: int, play
 	b.waiting = b.panels.size() + waiting_total
 	var by_id_less := func(x, y): return id_less(str(x.id), str(y.id))
 	var panels_full := false
-	for r_bkt in range(4, -1, -1):
+	for r_bkt in range(nr - 1, -1, -1):
 		if panels_full:
 			break
 		for bucket_v in [waiting_hi[r_bkt], waiting_lo[r_bkt]]:
@@ -755,7 +807,7 @@ func _plan(game_seed: int, season_key: int, year: int, season_in_year: int, play
 				bucket.sort_custom(by_id_less)
 			for x in bucket:
 				var xrec: Dictionary = _db.get_record(TABLE, str(x.id))
-				var xr: int = clampi(int(xrec.realm), 0, 4)
+				var xr: int = clampi(int(xrec.realm), 0, nr - 1)
 				var xwarm: bool = _is_warm(xrec, xr, false)
 				var xstart_k: int = ladder.nearest_rung(xr, float(xrec.base) + float(xrec.offset)) if xwarm else 0
 				var xbounds: Array = _panel_fight_bounds(xstart_k, xwarm, false)
@@ -777,7 +829,7 @@ func _plan(game_seed: int, season_key: int, year: int, season_in_year: int, play
 		for j in range(i + 1, top.size()):
 			if b.pairs.size() < b.budget:
 				_add_pair(b, top[i], top[j], "rr", met)
-	for r in 5:
+	for r in nr:
 		if b.pairs.size() < b.budget:
 			_matchmake(b, by_realm[r] as Array, r, met)
 	_kd_slice(b, kd_fighters, year, season_in_year, met)
@@ -845,6 +897,7 @@ func apply_batch(b: SeasonBatch) -> void:
 		apply_fight(_db.get_record(TABLE, f.a), _db.get_record(TABLE, f.b), f.score)
 	if not b.mirrors.is_empty():
 		_MarketAuctions.apply_batch_mirrors(_db, b)
+	table_version += 1
 
 
 ## The rankings' change column (design/ux/rankings.md, user 2026-11-24: "change since last season"): every record keeps
@@ -854,6 +907,7 @@ func snapshot_prev() -> void:
 	for rec in _db.all(TABLE):
 		rec["prev"] = _snap(float(rec.get("base", 0.0)) + float(rec.get("offset", 0.0)))
 		rec["prev_realm"] = int(rec.get("realm", 0))
+	table_version += 1
 
 
 ## Returns the ordered list of data file stems hashed into [method cast_asset_digest] for [param gd],
@@ -944,7 +998,7 @@ func _apply_precomputed_cast() -> int:
 		if not (e_v is Dictionary):
 			continue
 		var e: Dictionary = e_v as Dictionary
-		var realm: int = clampi(int(p.get("realm_index", 0)), 0, 4)
+		var realm: int = clampi(int(p.get("realm_index", 0)), 0, _max_realm())
 		if int(e.get("realm", -1)) != realm:
 			continue
 		var sig: String = build_sig(p)
@@ -964,6 +1018,8 @@ func _apply_precomputed_cast() -> int:
 		rec["seeds"] = {"season": -1, "counts": {}}
 		_active_ids[str(p.id)] = true
 		applied += 1
+	if applied > 0:
+		table_version += 1
 	return applied
 
 
@@ -1039,8 +1095,8 @@ func world_fight(a: Dictionary, b: Dictionary, rng: RandomNumberGenerator) -> Di
 	var duel: Dictionary = _gd.combat().duel
 	var floor_v: float = float(duel.injured_power_floor)
 	var he: float = float(_knobs.health_elo)
-	var ra: Dictionary = refresh_person(a)
-	var rb: Dictionary = refresh_person(b)
+	var ra: Dictionary = peek_person(a)
+	var rb: Dictionary = peek_person(b)
 	var roll_a: float = float(ra.base) + float(ra.offset) + he * log(maxf(float(a.get("vitality", 1.0)), floor_v)) / log(10.0)
 	var roll_b: float = float(rb.base) + float(rb.offset) + he * log(maxf(float(b.get("vitality", 1.0)), floor_v)) / log(10.0)
 	var kv_a: float = float(a.get("thien_phu", {}).get("khi_van", 50))
@@ -1053,7 +1109,7 @@ func world_fight(a: Dictionary, b: Dictionary, rng: RandomNumberGenerator) -> Di
 
 ## Rule 9: the ranking of realms [param realms]' living rated NPCs plus [param player_id] when given: Rated and Stale
 ## by rating (ties: more rated fights, older, id), then Provisional ones the same way. Beasts and the dead are not
-## listed. Each row: {id, rating, power, state, n}.
+## listed. Each row: {id, rating, power, state, n}. Pure-peek via [method peek_person] (never writes to WorldDB).
 func ranking(realms: Array, player_id: String = "") -> Array:
 	var rows: Array = []
 	for p: Dictionary in _db.living_raw():
@@ -1063,10 +1119,13 @@ func ranking(realms: Array, player_id: String = "") -> Array:
 			continue
 		if bool(p.get("is_player", false)) and str(p.id) != player_id:
 			continue
-		var rec: Dictionary = refresh_person(p)
+		var rec: Dictionary = peek_person(p)
+		if str(rec.state) == GONE:
+			continue
+		var stored: Dictionary = _db.get_record(TABLE, str(p.id))
 		var r: float = float(rec.base) + float(rec.offset)
 		rows.append({"id": str(p.id), "rating": r, "power": ladder.power_number(r), "state": str(rec.state),
-			"n": int(rec.n), "age": float(p.get("age", 0.0))})
+			"n": int(stored.get("n", 0)), "age": float(p.get("age", 0.0))})
 	# Rule 9 (user decision 2026-11-24, "Mix by estimate"): one order by rating; a Provisional fighter stands where its
 	# estimate puts it, marked, instead of after the Rated and Stale ones.
 	rows.sort_custom(func(x, y):
@@ -1119,7 +1178,7 @@ func _panel_min_fights(q: SeasonBatch.PanelJob) -> int:
 
 func _queue_panel(rec: Dictionary, p: RefCounted, coarse: bool, sig: String, season_key: int) -> SeasonBatch.PanelJob:
 	var q := SeasonBatch.PanelJob.new()
-	var r: int = clampi(int(rec.realm), 0, 4)
+	var r: int = clampi(int(rec.realm), 0, _max_realm())
 	q.id = str(rec.id)
 	q.realm = r
 	q.profile = p
@@ -1148,14 +1207,15 @@ func _set_base(rec: Dictionary, base: float, r: int, coarse: bool, sig: String) 
 	rec["version"] = str(_knobs.get("data_version", ""))
 	rec["sig"] = sig
 	rec["panels"] = int(rec.get("panels", 0)) + 1
+	table_version += 1
 
 
 func _combat_sheet(c: Character) -> StatSheet:
 	if sheet_fn.is_valid():
 		var obj: Object = sheet_fn.get_object()
 		if obj is BuildGenerator and sheet_fn.get_method() == &"sheet_of":
-			var bg: BuildGenerator = obj as BuildGenerator
-			return StatSheet.build_combat(c, bg._gd, bg._db, bg._tree)
+			var bg: Variant = obj
+			return StatSheet.build_combat(c, bg.game_data(), bg.world_db(), bg.dao_do_tree())
 		return sheet_fn.call(c)
 	return StatSheet.build_combat(c, _gd, _db, null)
 
@@ -1260,7 +1320,7 @@ func _hand_to_workers(b: SeasonBatch, player_build: Dictionary = {}, player_id: 
 func _prebuild(_b: SeasonBatch) -> void:
 	if _prebuilt:
 		return
-	if FightBackend.is_native_available() and ladder.errors.is_empty() and not ladder._ladders.is_empty() and ladder._typical.size() >= ladder._ladders.size():
+	if FightBackend.is_native_available() and ladder.is_ready_for_native():
 		var core: Object = FightBackend.get_core()
 		var nk: RefCounted = NativeFightPack.pack_constants_cached(core, _k) if core != null else null
 		if nk != null and NativeFightPack.pack_ladder_cached(core, nk, _k, ladder) != null:
@@ -1347,6 +1407,7 @@ static func _candidates_adj(order: Array[String], i: int, w: int, used: Dictiona
 	return out
 
 
+## Test-only candidate filter retained for `rating_season_batch_test.gd` parity assertions.
 func _candidates(order: Array, i: int, w: int, used: Dictionary, matched: Dictionary) -> Array:
 	var me: String = order[i]
 	var out: Array = []
@@ -1395,7 +1456,7 @@ func _kd_slice(b: SeasonBatch, fighters: Array, year: int, season_in_year: int, 
 
 
 func _alive(id: String) -> bool:
-	return bool(_db.get_record("people", id).get("alive", false))
+	return bool(_db.peek_record("people", id).get("alive", false))
 
 
 static func _snap(x: float) -> float:

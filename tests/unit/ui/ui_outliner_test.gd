@@ -3,8 +3,22 @@ extends DaoTestSuite
 ## line, places with "here" or the travel time, collapse, pins per world kept in memory or in the file, the pin limit.
 
 
+var _test_loc: Loc = null
+
+
+func before_test() -> void:
+	_test_loc = TestFixtures.test_loc("en")
+	HudReadouts.set_active_loc(_test_loc)
+
+
+func after_test() -> void:
+	HudReadouts.set_active_loc(null)
+	_test_loc = null
+
+
 func _panel(v: Dictionary) -> OutlinerPanel:
 	var o: OutlinerPanel = auto_free(OutlinerPanel.new())
+	o.loc = _test_loc
 	add_child(o)
 	o.show_view(v)
 	return o

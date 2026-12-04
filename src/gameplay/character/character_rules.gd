@@ -83,7 +83,9 @@ static func dan_doc_decay(c: Character, gd: GameData, sheet: StatSheet) -> Break
 	b.add("Thủy purity %s" % LinhCan.fmt(c.linh_can.purity("thuy")), c.linh_can.purity("thuy") * float(fx.dan_doc_decay_per_purity))
 	b.add("dan_doc_decay", sheet.total("dan_doc_decay"))
 	if DaoDoTree.has_effect(c, gd, DaoDoTree.EFFECT_ALCHEMISTS_HEART, sheet):
-		b.mul("Đạo Đồ: Alchemist's Heart (Đan Tâm)", 0.5)
+		var attr_d: Dictionary = gd.attributes().get("derived", {}) if (gd != null and gd.registry != null and gd.registry.has_file("character_attributes")) else {}
+		var alch_mult: float = float(attr_d.get("alchemists_heart_dan_doc_mult", 0.5))
+		b.mul("Đạo Đồ: Alchemist's Heart (Đan Tâm)", alch_mult)
 	b.clamp_to(0.0, INF)
 	return b
 
@@ -106,8 +108,10 @@ static func resist_factor(gd: GameData, resist_pct: float) -> float:
 
 ## Applies a đan độc change, reduced by dan_doc_resist_pct when positive.
 static func add_dan_doc(c: Character, gd: GameData, sheet: StatSheet, amount: float) -> float:
+	if c == null or gd == null:
+		return 0.0
 	var applied: float = amount
-	if amount > 0.0:
+	if amount > 0.0 and sheet != null:
 		applied *= resist_factor(gd, sheet.total("dan_doc_resist_pct"))
 	c.dan_doc = clampf(c.dan_doc + applied, 0.0, float(gd.attributes().derived.dan_doc_max))
 	return applied
@@ -115,8 +119,10 @@ static func add_dan_doc(c: Character, gd: GameData, sheet: StatSheet, amount: fl
 
 ## Applies a tâm ma change, reduced by tam_ma_resist_pct when positive.
 static func add_tam_ma(c: Character, gd: GameData, sheet: StatSheet, amount: float) -> float:
+	if c == null or gd == null:
+		return 0.0
 	var applied: float = amount
-	if amount > 0.0:
+	if amount > 0.0 and sheet != null:
 		applied *= resist_factor(gd, sheet.total("tam_ma_resist_pct"))
 	c.tam_ma = clampf(c.tam_ma + applied, 0.0, float(gd.attributes().derived.tam_ma_max))
 	return applied

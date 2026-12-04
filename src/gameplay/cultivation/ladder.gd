@@ -18,22 +18,35 @@ const GREAT_PERFECTION := 3
 
 ## First and last level of a realm, as [lo, hi].
 static func band(gd: GameData, realm_idx: int) -> Array:
-	var l: Array = gd.realm(realm_idx).levels
+	if gd == null:
+		return [1, 1]
+	var l_v: Variant = gd.realm(realm_idx).get("levels", null)
+	if not (l_v is Array) or (l_v as Array).size() < 2:
+		return [1, 1]
+	var l: Array = l_v as Array
 	return [int(l[0]), int(l[1])]
 
 
 ## Index of the realm a level belongs to; the level is clamped to 1..level_cap.
 static func realm_of_level(gd: GameData, level: int) -> int:
+	if gd == null:
+		return 0
+	var all_realms: Array = gd.realms()
+	if all_realms.is_empty():
+		return 0
 	var l: int = clamp_level(gd, level)
-	for i in gd.realms().size():
-		if l <= int(gd.realm(i).levels[1]):
+	for i in all_realms.size():
+		var lv_v: Variant = gd.realm(i).get("levels", null)
+		if lv_v is Array and (lv_v as Array).size() >= 2 and l <= int((lv_v as Array)[1]):
 			return i
-	return gd.realms().size() - 1
+	return all_realms.size() - 1
 
 
 ## A level clamped to 1..level_cap.
 static func clamp_level(gd: GameData, level: int) -> int:
-	return clampi(level, 1, int(gd.ladder().level_cap))
+	if gd == null:
+		return maxi(1, level)
+	return clampi(level, 1, maxi(1, int(gd.ladder().get("level_cap", 1))))
 
 
 ## First levels of the realm's middle stage, late stage and great perfection, as [t, h, hi].
@@ -62,7 +75,9 @@ static func stage_first_level(gd: GameData, realm_idx: int, stage: int) -> int:
 
 ## The stage multiplier for a stage: 1 + stage_power_step x stage.
 static func stage_mult(gd: GameData, stage: int) -> float:
-	return 1.0 + float(gd.ladder().stage_power_step) * float(clampi(stage, 0, GREAT_PERFECTION))
+	if gd == null:
+		return 1.0
+	return 1.0 + float(gd.ladder().get("stage_power_step", 0.0)) * float(clampi(stage, 0, GREAT_PERFECTION))
 
 
 ## Qi Refining layer of a level (a level is its layer, rule 2), or 0 outside Qi Refining.
@@ -72,12 +87,22 @@ static func layer_of_level(gd: GameData, level: int) -> int:
 
 ## Formulas A: cultivation base needed to go from [param level] to level + 1.
 static func level_cost(gd: GameData, level: int) -> float:
+	if gd == null:
+		return 0.0
 	var realm_idx: int = realm_of_level(gd, level)
 	var r: Dictionary = gd.realm(realm_idx)
 	var b: Array = band(gd, realm_idx)
 	var m: int = b[1] - b[0]
-	var ratio: float = pow(float(r.climb_growth), 1.0 / float(m - 1))
-	var c0: float = float(r.climb_total) * (ratio - 1.0) / (pow(ratio, float(m)) - 1.0)
+	var base_cost: float = float(r.get("climb_total", 0.0))
+	if m <= 1:
+		return base_cost
+	var growth: float = float(r.get("climb_growth", 1.0))
+	if growth <= 0.0 or is_equal_approx(growth, 1.0):
+		return base_cost / float(m)
+	var ratio: float = pow(growth, 1.0 / float(m - 1))
+	if is_equal_approx(ratio, 1.0):
+		return base_cost / float(m)
+	var c0: float = base_cost * (ratio - 1.0) / (pow(ratio, float(m)) - 1.0)
 	return c0 * pow(ratio, float(level - b[0]))
 
 
@@ -102,17 +127,20 @@ static func stage_total_cost(gd: GameData, realm_idx: int, stage: int) -> float:
 ## Đạo Đồ Formulas A: points earned by [param level], before event grants. Whole numbers
 ## from data: each realm's great bonus on entry, and its three small bonuses.
 static func points_total(gd: GameData, level: int) -> int:
+	if gd == null:
+		return 0
 	var cfg: Dictionary = gd.ladder()
-	var great: Array = cfg.great_breakthrough_bonus
-	var small: Array = cfg.small_breakthrough_bonus
-	var total: int = int(cfg.pts_birth) + level - 1
+	var great: Array = Array(cfg.get("great_breakthrough_bonus", []))
+	var small: Array = Array(cfg.get("small_breakthrough_bonus", []))
+	var total: int = int(cfg.get("pts_birth", 0)) + level - 1
 	for i in gd.realms().size():
-		if i > 0 and level >= band(gd, i)[0]:
+		if i > 0 and i - 1 < great.size() and level >= band(gd, i)[0]:
 			total += int(great[i - 1])
 		var starts: Array = stage_starts(gd, i)
+		var small_row: Array = Array(small[i]) if (i < small.size() and small[i] is Array) else []
 		for s in starts.size():
-			if level >= int(starts[s]):
-				total += int(small[i][s])
+			if s < small_row.size() and level >= int(starts[s]):
+				total += int(small_row[s])
 	return total
 
 

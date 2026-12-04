@@ -19,10 +19,12 @@ var _sessions: Array[GameSession] = []
 
 
 func before_test() -> void:
+	HudReadouts.set_active_loc(TestFixtures.test_loc("en"))
 	_sessions = []
 
 
 func after_test() -> void:
+	HudReadouts.set_active_loc(null)
 	for s in _sessions:
 		if s != null:
 			s.shutdown()

@@ -614,3 +614,186 @@ func test_json_float_roundtrip_preserves_capabilities_and_talisman_fields() -> v
 	assert_eq(int(migrated_it.get("rarity", -1)), 1, "Phu Bao rarity preserved across JSON float roundtrip")
 	assert_eq(int(migrated_it.get("value", -1)), 1800, "Phu Bao value preserved across JSON float roundtrip")
 	assert_eq(typeof(migrated_it.get("value")), TYPE_INT, "Phu Bao value coerced back to TYPE_INT")
+
+
+func test_cr2_new_game_wires_ticker_player_for_live_inheritance() -> void:
+	var gd: GameData = game_data()
+	var llm := LlmService.new(gd)
+	llm.enabled = false
+	var s := GameSession.new(gd, llm, TestFixtures.tree())
+	s.ratings_background = false
+	var init_res: Dictionary = s.new_game(2091, {
+		"mode": "roll", "name": "LiveHeir", "gender": "male",
+		"origin": "tan_tu", "playthrough_mode": "one_life", "tribulation_enabled": false,
+	})
+	assert_true(bool(init_res.get("ok", false)), "new_game ok")
+	assert_true(s.ticker != null, "ticker created")
+	assert_true(is_same(s.ticker.player, s.player), "new_game wires ticker.player to newly created player")
+
+	var lt_before: int = s.player.linh_thach
+	var disc_id: String = s.db.add("people", {
+		"name": "TestDisciple", "alive": true, "is_player": false, "is_beast": false,
+		"realm_index": 0, "stage": 0, "age": 20.0, "location_id": s.player.location_id,
+		"sect_id": "", "master_id": s.player.id, "linh_thach": 85.0,
+		"equipped": [], "equip_slots": {},
+	})
+	var disc: Dictionary = s.db.get_record("people", disc_id)
+	s.ticker.npc_death(disc, s.year, s.season, "old_age", "old_age", "", "tick_death", {"a": disc_id, "realm": "Luyện Khí", "realm_index": 0})
+	assert_eq(s.player.linh_thach, lt_before + 85, "live ticker.player receives inherited linh_thach without manual rewiring")
+	s.shutdown()
+
+
+func test_pf1_shutdown_evicts_all_db_caches() -> void:
+	var gd: GameData = game_data()
+	var llm := LlmService.new(gd)
+	llm.enabled = false
+	var s := GameSession.new(gd, llm, TestFixtures.tree())
+	s.ratings_background = false
+	var init_res: Dictionary = s.new_game(2092, {
+		"mode": "roll", "name": "EvictCheck", "gender": "male",
+		"origin": "tong_mon", "playthrough_mode": "one_life", "tribulation_enabled": false,
+	})
+	assert_true(bool(init_res.get("ok", false)), "new_game ok")
+	if not s.pending_perk_offer.is_empty():
+		s.choose_perk(0)
+	if s.has_pending_event():
+		s.choose(0)
+	s.cultivate(1)
+
+	var db_id: int = s.db.get_instance_id()
+	# Populate any caches not guaranteed to be touched in a 1-season turn so eviction covers all 14 owners.
+	GreatProjects._pending_shocks[db_id] = [{"kind": "test"}]
+	var any_place: Dictionary = s.db.all("places")[0] as Dictionary
+	var any_prov: Dictionary = s.db.peek_record("provinces", str(any_place.get("province_id", "")))
+	GreatProjects._eligible_kinds_cached(gd, s.db, any_place, any_prov)
+	MarketAuctions._ensure_place_cache(s.db)
+	MarketAuctions._ensure_active_auctions(s.db)
+	var sample_npc: Dictionary = {}
+	for p in s.db.living_raw():
+		if not bool(p.get("is_player", false)) and not bool(p.get("is_beast", false)):
+			sample_npc = p
+			break
+	if not sample_npc.is_empty():
+		MarketEval._npc_build_tags_cached(gd, s.db, sample_npc, null)
+		var sm: Dictionary = MarketEval._slot_meta_for(gd, s.tree)
+		MarketEval._get_fast_base_assign(gd, s.db, sample_npc, sm, {})
+
+	s.shutdown()
+
+	assert_false(WorldSimBackend._geo_cache.has(db_id), "WorldSimBackend._geo_cache evicted")
+	assert_false(BuildGenerator._power_cache_by_db.has(db_id), "BuildGenerator._power_cache_by_db evicted")
+	assert_false(WorldTicker._settled_cache.has(db_id), "WorldTicker._settled_cache evicted")
+	assert_false(Provinces._order.has(db_id), "Provinces._order evicted")
+	assert_false(Provinces._prov_meta.has(db_id), "Provinces._prov_meta evicted")
+	assert_false(Provinces._econ_cache.has(db_id), "Provinces._econ_cache evicted")
+	assert_false(Provinces._own_flat_cache.has(db_id), "Provinces._own_flat_cache evicted")
+	assert_false(ProvinceBuildings._proj_sig.has(db_id), "ProvinceBuildings._proj_sig evicted")
+	assert_false(ProvinceBuildings._provs_by_payer_cache.has(db_id), "ProvinceBuildings._provs_by_payer_cache evicted")
+	assert_false(WorldEconomy._markets_cache.has(db_id), "WorldEconomy._markets_cache evicted")
+	assert_false(WorldEconomy._place_region_cache.has(db_id), "WorldEconomy._place_region_cache evicted")
+	assert_false(SectWorks._payer_prod_cache.has(db_id), "SectWorks._payer_prod_cache evicted")
+	assert_false(TalentPlace._n_eff_cache.has(db_id), "TalentPlace._n_eff_cache evicted")
+	assert_false(TalentPlace._n_eff_slots_cache.has(db_id), "TalentPlace._n_eff_slots_cache evicted")
+	assert_false(TalentPlace._place_q_arr_world.has(db_id), "TalentPlace._place_q_arr_world evicted")
+	assert_false(WorldMoney._mine_places_cache.has(db_id), "WorldMoney._mine_places_cache evicted")
+	assert_false(WorldMoney._site_places_cache.has(db_id), "WorldMoney._site_places_cache evicted")
+	assert_false(InteractionService._dirty_interaction_seeded.has(db_id), "InteractionService._dirty_interaction_seeded evicted")
+	assert_false(MapProduction._prod_places_cache.has(db_id), "MapProduction._prod_places_cache evicted")
+	assert_false(GreatProjects._pending_shocks.has(db_id), "GreatProjects._pending_shocks evicted")
+	assert_false(GreatProjects._place_elig_cache.has(db_id), "GreatProjects._place_elig_cache evicted")
+	assert_false(MarketAuctions._place_cache_db_id == db_id, "MarketAuctions place cache evicted")
+	assert_false(MarketAuctions._active_auc_db_id == db_id, "MarketAuctions active-auction cache evicted")
+	assert_false(MarketEval._npc_tags_by_db.has(db_id), "MarketEval._npc_tags_by_db evicted")
+	assert_false(MarketEval._base_assign_by_db.has(db_id), "MarketEval._base_assign_by_db evicted")
+
+
+func test_pf1_market_eval_collector_or_heir_fit_no_soa_dirty() -> void:
+	var gd: GameData = game_data()
+	var db := _minimal_world_db(gd)
+	var builds := BuildGenerator.new(gd, TestFixtures.tree(), db)
+	var master := _make_char(gd, "npc_m", 2, false)
+	var disc := _make_char(gd, "npc_d", 1, false)
+	db.add("people", master.to_dict())
+	db.add("people", disc.to_dict())
+	db.add("ties", {
+		"id": "t_md", "a": master.id, "b": disc.id,
+		"pin": {"su_do": master.id},
+	})
+	var art: Dictionary = ItemFactory.new(gd).artifact(rng(101), 1, 2, "hoa")
+	art["owner_id"] = "pl_0"
+	db.add("items", art)
+
+	db.ensure_people_soa({"gd": gd})
+	var disc_sl: int = int(db._person_slot.get(disc.id, -1))
+	assert_true(disc_sl >= 0, "disciple has SoA slot")
+	assert_eq(db._s2_dirty[disc_sl], 0, "disciple starts clean in SoA")
+	assert_true(db._s2_dirty_queue.is_empty(), "SoA dirty queue starts empty")
+
+	var mrec: Dictionary = db.peek_record("people", master.id)
+	var fit: bool = MarketEval.is_collector_or_heir_fit(gd, db, mrec, art, null, null, null, builds)
+	assert_true(fit, "master qualifies via living disciple fit")
+	assert_eq(db._s2_dirty[disc_sl], 0, "is_collector_or_heir_fit does not dirty disciple SoA slot")
+	assert_true(db._s2_dirty_queue.is_empty(), "is_collector_or_heir_fit leaves SoA dirty queue empty")
+
+
+func test_cr2_settle_death_fractional_player_heir_remainder_split() -> void:
+	var gd: GameData = game_data()
+	var db := _minimal_world_db(gd)
+	var player := _make_char(gd, "p_heir", 1, true)
+	player.linh_thach = 50
+	db.add("people", player.to_dict())
+	var dead_id: String = db.add("people", {
+		"id": "npc_frac", "name": "FracNpc", "alive": true, "is_player": false, "is_beast": false,
+		"realm_index": 0, "stage": 0, "age": 20.0, "location_id": "pl_0", "sect_id": "",
+		"master_id": player.id, "linh_thach": 100.8, "equipped": [], "equip_slots": {},
+	})
+	var ledger := MoneyLedger.new(db, player)
+	ledger.open_season()
+	var dead: Dictionary = db.get_record("people", dead_id)
+
+	WorldMoney.settle_death(gd, db, ledger, dead, player.id)
+
+	var lost_frac: float = float(gd.file(WorldEconomy.FILE).money.lost_frac)
+	assert_eq(player.linh_thach, 150, "player receives exact whole 100 stones")
+	assert_near(float(dead.get("linh_thach", -1.0)), 0.0, 1e-6, "dead NPC purse fully drained")
+	var expected_stash: float = 0.8 * (1.0 - lost_frac)
+	assert_near(ledger.balance("stash:sec_0"), expected_stash, 1e-5, "stash receives (1 - lost_frac) of 0.8 fractional remainder, not 0")
+	var chk: Dictionary = ledger.season_check()
+	assert_near(float(chk.get("gap", 99.0)), 0.0, 1e-5, "Formula H conserved on fractional player-heir remainder")
+
+
+func test_cr2_world_db_normalizes_way_nodes_open_floats() -> void:
+	var db := WorldDB.new()
+	var pid: String = db.add("people", {
+		"name": "WayNpc", "alive": true, "is_player": false, "realm_index": 2,
+		"way_nodes_open": {"kiem": [1, 4, 9], "hoa": [2]},
+	})
+	var parsed: Dictionary = JSON.parse_string(JSON.stringify(db.to_dict())) as Dictionary
+	var db2 := WorldDB.from_dict(parsed, false)
+	var rec2: Dictionary = db2.get_record("people", pid)
+	var wno: Dictionary = rec2.get("way_nodes_open", {})
+	var kiem_arr: Array = wno.get("kiem", [])
+	assert_eq(kiem_arr.size(), 3, "way_nodes_open.kiem preserved")
+	assert_eq(typeof(kiem_arr[0]), TYPE_INT, "way_nodes_open.kiem[0] normalized to TYPE_INT")
+	assert_eq(typeof(kiem_arr[2]), TYPE_INT, "way_nodes_open.kiem[2] normalized to TYPE_INT")
+	assert_true(kiem_arr.has(4), "normalized way_nodes_open supports exact .has(4)")
+
+
+func test_pf1_s11_prunes_old_settled_auctions_respecting_claims() -> void:
+	var gd: GameData = game_data()
+	var db := _minimal_world_db(gd)
+	var ticker := WorldTicker.new(gd, db, BuildGenerator.new(gd, TestFixtures.tree(), db))
+	db.add("auctions", {"id": "c_old_settled", "place_id": "pl_0", "status": "settled", "fire_season": 10, "settled_season": 10, "lots": []})
+	db.add("auctions", {"id": "c_recent_settled", "place_id": "pl_0", "status": "settled", "fire_season": 15, "settled_season": 15, "lots": []})
+	db.add("auctions", {"id": "c_old_cancelled", "place_id": "pl_0", "status": "cancelled", "fire_season": 10, "lots": []})
+	db.add("auctions", {"id": "c_old_claimed", "place_id": "pl_1", "status": "settled", "fire_season": 10, "settled_season": 10, "lots": []})
+	db.add("auctions", {"id": "c_active_open", "place_id": "pl_0", "status": "open", "fire_season": 10, "lots": []})
+	db.add("items", {"id": "i_claim_hold", "kind": "artifact", "owner_id": MarketAuctions.claim_owner("pl_1", "p_test")})
+
+	var pruned: int = ticker._prune_old_auctions(20)
+	assert_eq(pruned, 2, "pruned exact 2 old unclaimed settled/cancelled auctions")
+	assert_false(db.has_record("auctions", "c_old_settled"), "old settled auction pruned")
+	assert_false(db.has_record("auctions", "c_old_cancelled"), "old cancelled auction pruned")
+	assert_true(db.has_record("auctions", "c_recent_settled"), "recent settled auction within 8-season window kept")
+	assert_true(db.has_record("auctions", "c_old_claimed"), "old auction at venue with pending Claim Box item kept")
+	assert_true(db.has_record("auctions", "c_active_open"), "active open auction kept")

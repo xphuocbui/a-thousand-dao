@@ -115,6 +115,7 @@ func refresh_chrome_locale() -> void:
 	TooltipLayer.set_tip(_sort_option, {"title": _t("ui.economy.sort.tip_title"), "summary": _t("ui.economy.sort.tip_summary")})
 
 
+## Refreshes localized column headers and rebuilds the economy ledger in place on locale change.
 func refresh_locale() -> void:
 	refresh_chrome_locale()
 	if not view.is_empty():
@@ -126,6 +127,7 @@ func refresh_locale() -> void:
 		super.refresh_locale()
 
 
+## Resets active tab, filters, sorting, and search query when switching sessions.
 func reset_session() -> void:
 	_tab = "goods"
 	_kind_filter = "all"
@@ -152,14 +154,17 @@ func _notification(what: int) -> void:
 				c.free()
 
 
+## Window kind identifier for WindowHost routing (`"economy"`).
 func kind() -> String:
 	return "economy"
 
 
+## Requests hiding the bottom action bar when empty.
 func hide_empty_bar() -> bool:
 	return true
 
 
+## Localized title for the World Economy ledger with active tab and current year.
 func window_title(v: Dictionary) -> String:
 	if bool(v.get("gone", false)):
 		return _t("ui.economy.title_ledger")
@@ -179,6 +184,7 @@ func desired_width_px(viewport_w: float) -> float:
 	return 880.0
 
 
+## Returns the initial focus control (goods search bar, primary widget, or base default).
 func first_focus() -> Control:
 	if _tab == "goods" and _search.is_inside_tree() and _search.visible:
 		return _search
@@ -334,7 +340,7 @@ func select_good(good_id: String) -> void:
 func cancel_inline() -> bool:
 	var owner_ctl: Control = get_viewport().gui_get_focus_owner() if get_viewport() != null else null
 	if owner_ctl == _search:
-		if DisplayServer.has_feature(DisplayServer.FEATURE_IME) and DisplayServer.ime_get_text() != "":
+		if InputGuards.is_ime_composing():
 			return true
 		if _search_text != "":
 			set_search_text("")
@@ -380,9 +386,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 static func _is_text_input_active(owner_ctl: Control) -> bool:
-	if DisplayServer.has_feature(DisplayServer.FEATURE_IME) and DisplayServer.ime_get_text() != "":
-		return true
-	return owner_ctl is LineEdit or owner_ctl is TextEdit
+	return InputGuards.is_control_text_input(owner_ctl)
 
 
 ## Loads a backgroundless trade-good icon texture with ResourceLoader + unimported-PNG fallback cache.
@@ -957,7 +961,7 @@ func _matches_search(g: Dictionary, q_folded: String) -> bool:
 	if cls_s != "":
 		if TextNorm.fold(cls_s).contains(q_folded):
 			return true
-		if TextNorm.fold(ProvinceWindow.good_name(cls_s)).contains(q_folded):
+		if TextNorm.fold(ProvinceWindow.good_name(cls_s, _loc())).contains(q_folded):
 			return true
 	return false
 
@@ -1133,7 +1137,7 @@ func _build_good_dossier(g: Dictionary, v: Dictionary) -> void:
 	var gid: String = str(g.get("id", ""))
 	var gname: String = str(g.get("name", gid))
 	var gcls: String = str(g.get("good_class", ""))
-	var cls_disp: String = ProvinceWindow.good_name(gcls) if gcls != "" else _kind_label(str(g.get("kind", "")))
+	var cls_disp: String = ProvinceWindow.good_name(gcls, _loc()) if gcls != "" else _kind_label(str(g.get("kind", "")))
 	var gel: String = str(g.get("element", ""))
 	var grarity: int = int(g.get("rarity", 1))
 	var uval: float = float(g.get("unit_value", 1.0))
@@ -1628,7 +1632,7 @@ func _make_good_chip_button(good_id: String, label_txt: String, icon_path: Strin
 
 
 func _make_class_price_pill(cid: String, mult: float) -> PanelContainer:
-	var cls_name: String = ProvinceWindow.good_name(cid)
+	var cls_name: String = ProvinceWindow.good_name(cid, _loc())
 	var p := PanelContainer.new()
 	p.name = "ClassPrice_" + cid
 	p.focus_mode = Control.FOCUS_ALL
@@ -1668,7 +1672,7 @@ func _make_class_price_pill(cid: String, mult: float) -> PanelContainer:
 func _build_good_tooltip(g: Dictionary) -> Dictionary:
 	var gname: String = str(g.get("name", g.get("id", "")))
 	var gcls: String = str(g.get("good_class", ""))
-	var cls_disp: String = ProvinceWindow.good_name(gcls) if gcls != "" else _kind_label(str(g.get("kind", "")))
+	var cls_disp: String = ProvinceWindow.good_name(gcls, _loc()) if gcls != "" else _kind_label(str(g.get("kind", "")))
 	var grarity: int = int(g.get("rarity", 1))
 	var loc_mult: float = float(g.get("local_price_mult", 1.0))
 	var loc_price: float = float(g.get("local_unit_price", g.get("unit_value", 1.0)))

@@ -11,9 +11,15 @@ var _seq: int = 0
 
 
 func before_test() -> void:
+	_WorldSimBackend.force_gdscript = false
 	_seq += 1
 	_tmp_dir = "user://core_bugfix_unit_tmp_%d_%d" % [OS.get_process_id(), _seq]
 	_remove_tree(ProjectSettings.globalize_path(_tmp_dir))
+
+
+func _require_native() -> bool:
+	assert_bool(_WorldSimBackend.is_native_available()).is_true()
+	return _WorldSimBackend.is_native_available()
 
 
 func after_test() -> void:
@@ -94,7 +100,10 @@ func _base_economy_params() -> Dictionary:
 
 
 func test_bug_0001_native_world_geo_bake_negative_and_csr_bounds() -> void:
+	if not _require_native():
+		return
 	var geo: RefCounted = _WorldSimBackend.new_geo()
+	assert_object(geo).is_not_null()
 	if geo == null:
 		return
 
@@ -139,12 +148,52 @@ func test_bug_0001_native_world_geo_bake_negative_and_csr_bounds() -> void:
 	bad_set_pidx["set_pidx"] = PackedInt32Array([99])
 	assert_false(bool(geo.call(&"bake", bad_set_pidx)), "bake rejects out-of-bounds set_pidx")
 
-	# Valid descriptor must still bake cleanly.
-	assert_true(bool(geo.call(&"bake", _base_geo_desc())), "valid minimal descriptor bakes")
+	# Valid descriptor must still bake cleanly, and subsequent failed bake() calls must preserve
+	# the previously baked topology and cached map production state.
+	var valid_desc: Dictionary = _base_geo_desc()
+	valid_desc["o_s_val"] = 1.0
+	valid_desc["loc_pidx"] = PackedInt32Array([0])
+	valid_desc["loc_ridx"] = PackedInt32Array([0])
+	valid_desc["loc_land_d"] = PackedFloat64Array([1.0])
+	valid_desc["loc_s_top"] = PackedFloat64Array([1000.0])
+	valid_desc["loc_wsum"] = PackedFloat64Array([1.0])
+	valid_desc["loc_ore_gi"] = PackedInt32Array([0])
+	valid_desc["loc_split_total"] = PackedInt64Array([0])
+	valid_desc["loc_split_offsets"] = PackedInt32Array([0, 0])
+	valid_desc["loc_split_weights"] = PackedInt64Array()
+	valid_desc["loc_split_gi"] = PackedInt32Array()
+	valid_desc["loc_split_ranks"] = PackedInt32Array()
+	assert_true(bool(geo.call(&"bake", valid_desc)), "valid descriptor bakes cleanly")
+
+	var mp: Dictionary = geo.call(&"step_map_production", {
+		"advance": false,
+		"reg_pi_herb": PackedFloat64Array([1.0]),
+		"reg_pi_ore": PackedFloat64Array([1.0]),
+		"reg_pi_beast": PackedFloat64Array([1.0]),
+		"reg_pi_spec": PackedFloat64Array([1.0]),
+		"loc_pop": PackedFloat64Array([1.0]),
+	})
+	assert_eq(mp.get("own_nz_gi", PackedInt32Array()), PackedInt32Array([0]), "cached own_nz_gi populated")
+
+	# Both early-fail (negative dim) and late-fail (set_pidx OOB) must leave prior topology + cache intact.
+	assert_false(bool(geo.call(&"bake", {"n_provs": -1})), "subsequent failed bake (negative dim) returns false")
+	assert_false(bool(geo.call(&"bake", bad_set_pidx)), "subsequent failed bake (bad set_pidx) returns false")
+	var preserved_out: Dictionary = geo.call(&"step_provinces", {
+		"set_pop": PackedFloat64Array([1.0]),
+		"set_inf_old": PackedFloat64Array([1.0]),
+		"b_standing": PackedInt32Array([0]),
+		"b_infra": PackedFloat64Array([0.0]),
+	})
+	var preserved_acc: PackedFloat64Array = preserved_out.get("reg_acc_goods", PackedFloat64Array())
+	assert_eq(preserved_acc.size(), 2, "failed bake() preserves previously baked topology")
+	assert_true(preserved_acc[0] > 0.0, "failed bake() preserves cached map production state")
 
 
 func test_bug_0012_step_provinces_ignores_stale_cached_own_nz_gi() -> void:
+	if not _require_native():
+		return
 	var geo: RefCounted = _WorldSimBackend.new_geo()
+	assert_object(geo).is_not_null()
 	if geo == null:
 		return
 
@@ -201,7 +250,10 @@ func test_bug_0012_step_provinces_ignores_stale_cached_own_nz_gi() -> void:
 
 
 func test_bug_0013_step_economy_markets_validation_and_crafted_csr() -> void:
+	if not _require_native():
+		return
 	var core: RefCounted = _WorldSimBackend.get_core()
+	assert_object(core).is_not_null()
 	if core == null:
 		return
 
@@ -274,7 +326,10 @@ func test_bug_0013_step_economy_markets_validation_and_crafted_csr() -> void:
 
 
 func test_bug_0044_step_s2_people_batch_validates_realm_lifespans() -> void:
+	if not _require_native():
+		return
 	var core: RefCounted = _WorldSimBackend.get_core()
+	assert_object(core).is_not_null()
 	if core == null:
 		return
 
@@ -306,6 +361,16 @@ func test_bug_0044_step_s2_people_batch_validates_realm_lifespans() -> void:
 		"beast_lifespans": PackedFloat64Array([100.0, 200.0]),
 		"realm_max_stages": PackedInt32Array([3, 3]),
 	}
+	var neg_sects: Dictionary = valid_s2.duplicate()
+	neg_sects["n_sects"] = -1
+	assert_true((core.call(&"step_s2_people_batch", neg_sects) as Dictionary).is_empty(),
+			"step_s2_people_batch rejects n_sects=-1")
+
+	var neg_regs: Dictionary = valid_s2.duplicate()
+	neg_regs["n_regs"] = -1
+	assert_true((core.call(&"step_s2_people_batch", neg_regs) as Dictionary).is_empty(),
+			"step_s2_people_batch rejects n_regs=-1")
+
 	var res: Dictionary = core.call(&"step_s2_people_batch", valid_s2)
 	assert_false(res.is_empty(), "valid step_s2_people_batch succeeds")
 
@@ -363,6 +428,11 @@ func test_bug_0033_llm_client_ipv6_parse_url_and_choices_validation() -> void:
 		"http://[]/v1",
 		"http://[::1]:/v1",
 		"http://[::1]:abc/v1",
+		"http://[::1]:+11434/v1",
+		"http://[::1]:0/v1",
+		"http://[::1]:65536/v1",
+		"http://127.0.0.1:+80/v1",
+		"http://127.0.0.1:-80/v1",
 		"http://::1/v1",
 		"ftp://[::1]/v1",
 	]:

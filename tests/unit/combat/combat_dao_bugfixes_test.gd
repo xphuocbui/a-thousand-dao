@@ -82,6 +82,106 @@ func test_bug_0019_prep_choices_array_and_ky_go_clamp() -> void:
 	assert_true(Array(res_leg.get("effects", [])).any(func(e): return e is Dictionary and str((e as Dictionary).get("id", "")) == "prep:thien_dao_rule:no_refusal"))
 
 
+func test_bug_0019_prep_choices_array_easy_trial_cap_and_cpp_parity() -> void:
+	var gd := game_data()
+	var bfc := BuildFileCompiler.new(gd)
+	var bf := {
+		"name": "bug_0019_parity",
+		"realm": 2,
+		"layers": [1.0, 0.0, 0.0, 0.0, 0.0],
+		"arts": [{"lib": "a-branch-in-spring"}],
+		"tree_effects": ["Easy Trial"],
+		"prep_choices": {
+			"_situation": "foreseen",
+			"kiep_trials": ["half_qi", "seventy_hp", "no_pill"],
+			"thien_dao_rule": ["no_refusal", "no_escape"],
+		},
+		"effects": [
+			{
+				"id": "parity_life_probe",
+				"on": "always",
+				"if": [
+					{"read": "own.life.prep.kiep_trials", "op": "==", "value": 2},
+					{"read": "own.life.prep.thien_dao_rule", "op": "==", "value": 1},
+				],
+				"do": [{"mod": {"L1": 25.0}}],
+			},
+		],
+	}
+	var res: Dictionary = bfc.compile(bf)
+	assert_true(bfc.errors.is_empty(), "Easy Trial + multi-item Array prep_choices compile cleanly: %s" % "; ".join(bfc.errors))
+	var life: Dictionary = Dictionary(res.get("life", {}))
+	assert_near(float(life.get("prep.kiep_trials", -1.0)), 2.0, 1e-9, "Easy Trial caps Array kiep_trials 3 -> 2")
+	assert_near(float(life.get("prep.kiep_trials.count", -1.0)), 3.0, 1e-9, "prep.kiep_trials.count preserves raw array length 3")
+	assert_near(float(life.get("prep.thien_dao_rule", -1.0)), 1.0, 1e-9, "Array thien_dao_rule with >=2 items sets prep.thien_dao_rule == 1.0")
+	assert_near(float(life.get("prep.thien_dao_rule.count", -1.0)), 2.0, 1e-9, "prep.thien_dao_rule.count preserves raw array length 2")
+	var eff_by_id: Dictionary = {}
+	for ef in Array(res.get("effects", [])):
+		if ef is Dictionary:
+			eff_by_id[str((ef as Dictionary).get("id", ""))] = ef
+	assert_true(eff_by_id.has("prep:kiep_trials"), "capped kiep_trials grants passive")
+	var kiep_mod: Dictionary = Dictionary(Dictionary(Array(Dictionary(eff_by_id["prep:kiep_trials"]).get("do", []))[0]).get("mod", {}))
+	assert_near(float(kiep_mod.get("L2", 0.0)), 16.0, 1e-9, "Easy Trial capped 2 trials grant +16 L2 (not +24)")
+	assert_true(eff_by_id.has("prep:thien_dao_rule:no_refusal"), "Array thien_dao_rule grants foe_no_refusal passive")
+
+	# Without Easy Trial, 4 kiep_trials caps at 3.
+	var bf_no_easy: Dictionary = bf.duplicate(true)
+	bf_no_easy["tree_effects"] = []
+	bf_no_easy["prep_choices"]["kiep_trials"] = ["half_qi", "seventy_hp", "no_pill", "fourth_trial"]
+	var res_no_easy: Dictionary = bfc.compile(bf_no_easy)
+	assert_true(bfc.errors.is_empty(), "4-item kiep_trials compiles cleanly")
+	assert_near(float(Dictionary(res_no_easy.get("life", {})).get("prep.kiep_trials", -1.0)), 3.0, 1e-9, "without Easy Trial, Array kiep_trials caps 4 -> 3")
+
+	# Direct C++ FightBackend parity check (when native FightCore is loaded).
+	if FightBackend.is_native_available():
+		var core: Object = FightBackend.get_core()
+		var k := CombatConstants.from_game_data(gd)
+		var nk: RefCounted = NativeFightPack.pack_constants_cached(core, k)
+		var opp_bf := {
+			"name": "bug_0019_opp",
+			"realm": 2,
+			"layers": [1.0, 0.0, 0.0, 0.0, 0.0],
+			"arts": [{"lib": "a-branch-in-spring"}],
+		}
+		var gd_errs: Array = []
+		var gd_report: Array = []
+		var prof_gd: FighterProfile = FighterCompiler.from_build_file(bf, gd, gd_report, gd_errs)
+		assert_true(prof_gd != null and gd_errs.is_empty(), "GDScript FighterCompiler.from_build_file ok: %s" % "; ".join(gd_errs))
+		var pk_gd: Dictionary = NativeFightPack.pack_profile_cached(core, nk, k, prof_gd)
+		assert_true(bool(pk_gd.get("ok", false)), "pack GDScript profile ok: %s" % str(pk_gd.get("reason", "")))
+		var nat_res: Dictionary = NativeFightPack.compile_build_file_strict(core, nk, gd, bf)
+		assert_true(bool(nat_res.get("ok", false)), "C++ compile_build_file ok: %s" % str(nat_res.get("reason", "")))
+		var opp_res: Dictionary = NativeFightPack.compile_build_file_strict(core, nk, gd, opp_bf)
+		assert_true(bool(opp_res.get("ok", false)), "C++ compile opponent ok: %s" % str(opp_res.get("reason", "")))
+		if bool(pk_gd.get("ok", false)) and bool(nat_res.get("ok", false)) and bool(opp_res.get("ok", false)):
+			var h_gd: RefCounted = pk_gd["handle"] as RefCounted
+			var h_nat: RefCounted = nat_res["handle"] as RefCounted
+			var h_opp: RefCounted = opp_res["handle"] as RefCounted
+			var raw_gd: Dictionary = FightBackend.run_native_handles(h_gd, h_opp, nk, 1901, Fight.Order.FIXED, {}, false)
+			var raw_nat: Dictionary = FightBackend.run_native_handles(h_nat, h_opp, nk, 1901, Fight.Order.FIXED, {}, false)
+			assert_eq(str(raw_nat.get("error", "")), "", "C++ fight error empty")
+			assert_eq(str(raw_gd.get("error", "")), "", "GDScript-packed fight error empty")
+			assert_eq(raw_nat.get("winner"), raw_gd.get("winner"), "C++ vs GDScript winner parity")
+			assert_eq(raw_nat.get("ending"), raw_gd.get("ending"), "C++ vs GDScript ending parity")
+			assert_eq(raw_nat.get("t_ms"), raw_gd.get("t_ms"), "C++ vs GDScript t_ms parity")
+			assert_eq(raw_nat.get("a_end"), raw_gd.get("a_end"), "C++ vs GDScript a_end parity")
+			assert_eq(raw_nat.get("b_end"), raw_gd.get("b_end"), "C++ vs GDScript b_end parity")
+			if FightProbeAdapter.is_available():
+				var p_gd: Object = ClassDB.instantiate(&"FightProbe")
+				var p_nat: Object = ClassDB.instantiate(&"FightProbe")
+				assert_true(bool(p_gd.call(&"create", h_gd, h_opp, nk, 1901, true, {}, false)), "FightProbe GDScript create ok")
+				assert_true(bool(p_nat.call(&"create", h_nat, h_opp, nk, 1901, true, {}, false)), "FightProbe C++ create ok")
+				var ec := EffectCompiler.new(k)
+				var r_kiep: Dictionary = NativeFightPack._pack_read(ec._read("own.life.prep.kiep_trials", "probe", {}))
+				var r_rule: Dictionary = NativeFightPack._pack_read(ec._read("own.life.prep.thien_dao_rule", "probe", {}))
+				assert_near(float(p_gd.call(&"eval_read", FightProbeAdapter.SIDE_A, r_kiep, {})), 2.0, 1e-9, "GDScript probe prep.kiep_trials == 2.0")
+				assert_near(float(p_nat.call(&"eval_read", FightProbeAdapter.SIDE_A, r_kiep, {})), 2.0, 1e-9, "C++ probe prep.kiep_trials == 2.0")
+				assert_near(float(p_gd.call(&"eval_read", FightProbeAdapter.SIDE_A, r_rule, {})), 1.0, 1e-9, "GDScript probe prep.thien_dao_rule == 1.0")
+				assert_near(float(p_nat.call(&"eval_read", FightProbeAdapter.SIDE_A, r_rule, {})), 1.0, 1e-9, "C++ probe prep.thien_dao_rule == 1.0")
+				assert_near(float(p_nat.call(&"m", FightProbeAdapter.SIDE_A, "L1", {})), float(p_gd.call(&"m", FightProbeAdapter.SIDE_A, "L1", {})), 1e-9, "C++ vs GDScript L1 parity (life probe active)")
+				assert_near(float(p_nat.call(&"m", FightProbeAdapter.SIDE_A, "L2", {})), float(p_gd.call(&"m", FightProbeAdapter.SIDE_A, "L2", {})), 1e-9, "C++ vs GDScript L2 parity")
+
+
 func test_bug_0020_daoway_prep_choice_catalog_fallback() -> void:
 	var reg := DataRegistry.new()
 	var min_gd := GameData.new()

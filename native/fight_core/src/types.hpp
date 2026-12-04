@@ -11,6 +11,7 @@
 #include <memory>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 namespace fc {
@@ -105,6 +106,23 @@ struct StatusDef {
 	double wake_cut = 0.0;
 };
 
+struct PrepChoiceSpec {
+	std::unordered_set<std::string> allowed_situations;
+	std::string life_val_key = "val";
+	std::unordered_map<std::string, double> option_life_vals;
+	std::unordered_map<std::string, std::vector<ModKV>> option_mods;
+	std::vector<ModKV> per_pick_mods;
+	int max_bonus_picks = 0;
+	std::string easy_trial_effect;
+	int easy_trial_max_picks = 0;
+	int min_val = 0;
+	int max_val = 0;
+	bool has_min = false;
+	bool has_max = false;
+	bool clamp_int_range = false;
+	std::string sets_life_value;
+};
+
 struct Constants {
 	double fatigue_start = 0.0;
 	double fatigue_units = 0.0;
@@ -191,8 +209,13 @@ struct Constants {
 	std::vector<double> realm_lifespan;
 	double layer_caps[MAX_LAYERS] = { 0.0, 0.0, 0.0, 0.0, 0.0 };
 	double l1_soft[2] = { 0.0, 0.0 };
-	double body_as_l3_pts[5] = { 35.0, 50.0, 70.0, 95.0, 125.0 };
+	std::vector<double> body_as_l3_pts = { 35.0, 50.0, 70.0, 95.0, 125.0 };
 	double carried_ground_shares[3] = { 1.0, 0.7, 0.5 };
+	std::unordered_map<std::string, PrepChoiceSpec> prep_choices;
+
+	int n_realms() const { return static_cast<int>(u.size()); }
+	int max_realm() const { return u.empty() ? -1 : static_cast<int>(u.size()) - 1; }
+	int max_supp_gap() const { return supp.empty() ? 0 : static_cast<int>(supp.size()) - 1; }
 
 	int ndt = 0;
 	int nel = 0;
@@ -850,6 +873,18 @@ struct Side {
 	// M1 Talismans (story-004): per-art remaining talisman stock (-1 = unlimited) and extra-fire tallies
 	std::vector<int> art_stock;
 	std::vector<int> tal_extra_fired;
+	struct TalismanUsageRecord {
+		int slot = 0;
+		std::string art_id;
+		uint64_t art_id_hash = 0;
+		std::string tpl;
+		int tier = -1;
+		bool free_slot = false;
+		int fired = 0;
+		int stock_start = -1;
+		int stock_left = -1;
+	};
+	std::vector<TalismanUsageRecord> pre_swap_talisman_usages;
 	std::vector<TalShieldState> tal_shields;
 	uint64_t next_tal_shield_uid = 1;
 	bool has_talisman_cleanse = false;
@@ -1023,6 +1058,49 @@ struct Side {
 		}
 	}
 };
+
+inline std::vector<Side::TalismanUsageRecord> collect_side_talisman_usages(const Side &s) {
+	std::vector<Side::TalismanUsageRecord> out;
+	if (s.p == nullptr) {
+		return out;
+	}
+	const auto &arts = s.arts();
+	for (size_t i = 0; i < arts.size(); i++) {
+		const ArtDef &art = arts[i];
+		if (!art.is_talisman) {
+			continue;
+		}
+		Side::TalismanUsageRecord rec;
+		rec.slot = static_cast<int>(i);
+		rec.art_id = art.id;
+		rec.art_id_hash = art.id_hash;
+		rec.tpl = art.talisman_template.empty() ? art.id : art.talisman_template;
+		rec.tier = art.talisman_tier;
+		rec.free_slot = art.talisman_free_slot;
+		rec.fired = (i < s.fired.size() ? s.fired[i] : 0) + (i < s.tal_extra_fired.size() ? s.tal_extra_fired[i] : 0);
+		rec.stock_start = art.talisman_stock;
+		rec.stock_left = (i < s.art_stock.size()) ? s.art_stock[i] : art.talisman_stock;
+		out.push_back(std::move(rec));
+	}
+	for (const Side::TalismanUsageRecord &pre : s.pre_swap_talisman_usages) {
+		bool merged = false;
+		for (Side::TalismanUsageRecord &cur : out) {
+			if (cur.slot == pre.slot && cur.art_id_hash == pre.art_id_hash && cur.tier == pre.tier
+					&& cur.free_slot == pre.free_slot) {
+				cur.fired += pre.fired;
+				if (cur.stock_start >= 0) {
+					cur.stock_left = std::max(0, cur.stock_start - cur.fired);
+				}
+				merged = true;
+				break;
+			}
+		}
+		if (!merged) {
+			out.push_back(pre);
+		}
+	}
+	return out;
+}
 
 struct LogRow {
 	int kind = LK_PULSE;

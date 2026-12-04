@@ -47,6 +47,11 @@ static var alloc_timeout_count: int = 0
 static var force_gdscript_allocator: bool = false
 ## Runtime-only per-WorldDB stage-invariant power profile cache: db_id -> {pid: Dictionary}
 static var _power_cache_by_db: Dictionary = {}
+
+
+## Evicts all cached per-WorldDB entries for [param db_id].
+static func evict_db_cache(db_id: int) -> void:
+	_power_cache_by_db.erase(db_id)
 ## Per-GameData cache of whether any static data source carries a negative `artifact_slots` modifier.
 static var _gd_neg_slots_cache: Dictionary = {}
 ## Per-DaoDoTree cache of `[node_count, neg_artifact_slots_node_ids, single_artifact_node_ids]`.
@@ -133,6 +138,63 @@ func _init(gd: GameData, tree: DaoDoTree, db: WorldDB) -> void:
 	_db = db
 	_items = ItemFactory.new(gd)
 	_pcache_ref = _db_power_cache(db)
+
+
+## Returns the [GameData] instance bound to this generator.
+func game_data() -> GameData:
+	return _gd
+
+
+## Returns the [WorldDB] instance bound to this generator.
+func world_db() -> WorldDB:
+	return _db
+
+
+## Returns the [DaoDoTree] instance bound to this generator.
+func dao_do_tree() -> DaoDoTree:
+	return _tree
+
+
+## Returns the fallback calling -> craft skill dictionary used when `npc_builds.calling_skills` is absent.
+static func default_calling_skills() -> Dictionary:
+	return _DEFAULT_CALLING_SKILLS
+
+
+## Evicts cached power profile entries for [param person_ids] in [param db_id].
+static func evict_people_from_power_cache(db_id: int, person_ids: Array) -> void:
+	var sub: Variant = _power_cache_by_db.get(db_id)
+	if not (sub is Dictionary):
+		return
+	var pcache: Dictionary = sub as Dictionary
+	if pcache.is_empty():
+		return
+	for pid_v in person_ids:
+		pcache.erase(str(pid_v))
+
+
+## Removes [param person_id]'s cached power profile entry for [param db].
+static func erase_db_power_cache(db: WorldDB, person_id: String) -> void:
+	if db == null or person_id == "":
+		return
+	var sub: Variant = _power_cache_by_db.get(db.get_instance_id())
+	if sub is Dictionary:
+		(sub as Dictionary).erase(person_id)
+
+
+## Returns true when [param art] fits base [param slot] according to [param slot_roles].
+static func art_fits_base_slot(gd: GameData, slot_roles: Dictionary, art: Dictionary, slot: String) -> bool:
+	return _art_fits_base_slot(gd, slot_roles, art, slot)
+
+
+## Returns cached `{has_neg, has_single}` flags indicating whether any static data source in [param gd]
+## contains negative `artifact_slots` or positive `single_artifact` modifiers.
+static func gd_slot_risks(gd: GameData) -> Dictionary:
+	return _gd_slot_risks(gd)
+
+
+## Returns cached `[node_count, neg_artifact_slots_node_ids, single_artifact_node_ids]` for [param tree].
+static func tree_slot_flags(tree: DaoDoTree) -> Array:
+	return _tree_slot_flags(tree)
 
 
 func _ensure_ladder_lut() -> void:
@@ -573,6 +635,7 @@ static func realm_climb_years(gd: GameData, realm_index: int) -> float:
 	return float(st_max) * seasons_per_stage / spy
 
 
+## Generates, equips, allocates Đạo Đồ, and registers a new character in `_db`, returning the person id.
 func create_person(rng: RandomNumberGenerator, opts: Dictionary = {}) -> String:
 	var wg: Dictionary = _gd.world_gen()
 	var people_cfg: Dictionary = wg.people
@@ -678,7 +741,7 @@ func create_person(rng: RandomNumberGenerator, opts: Dictionary = {}) -> String:
 	if not defer_tp and not c.is_beast and _gd.registry.has_file(NpcTraits.FILE):   # NPC Traits F4 & F4b, keyed on the world and the id
 		var lean: Array = []   # NPC Traits F5: a master known at creation leans the roll toward the master's personality
 		if c.master_id != "":
-			lean = _db.get_record("people", c.master_id).get("npc_traits", {}).get("personality", [])
+			lean = _db.peek_record("people", c.master_id).get("npc_traits", {}).get("personality", [])
 		var bp_kind: String = str(_db.get_record("places", birthplace).get("kind", "")) if birthplace != "" else ""
 		var roll_opts := {
 			"realm_index": c.realm_index,
@@ -733,13 +796,13 @@ func finalize_newcomer(rec: Dictionary, master_id: String = "") -> void:
 	if not bool(rec.get("is_beast", false)) and _gd.registry.has_file(NpcTraits.FILE) and not rec.has("cast_key"):
 		var lean: Array = []
 		if master_id != "":
-			lean = _db.get_record("people", master_id).get("npc_traits", {}).get("personality", [])
+			lean = _db.peek_record("people", master_id).get("npc_traits", {}).get("personality", [])
 		var bp_id: String = str(rec.get("birthplace", ""))
 		var bp_kind: String = str(_db.get_record("places", bp_id).get("kind", "")) if bp_id != "" else ""
 		var parents: Array = []
 		var par_id: String = str(rec.get("parent_id", ""))
 		if par_id != "":
-			var par: Dictionary = _db.get_record("people", par_id)
+			var par: Dictionary = _db.peek_record("people", par_id)
 			if not par.is_empty():
 				parents.append(par.get("npc_traits", {}))
 		var roll_opts := {
@@ -915,6 +978,11 @@ func _make_power_entry(rec: Dictionary, prof: Dictionary, cap_mult: float) -> Di
 		"prof": prof,
 		"cap_mult": cap_mult,
 	}
+
+
+## Computes [param c]'s combat power, updates the per-WorldDB power profile cache for [param rec], and returns total power.
+func power_and_cache(c: Character, rec: Dictionary, sheet_hint: StatSheet = null) -> float:
+	return _power_and_cache(c, rec, sheet_hint)
 
 
 func _power_and_cache(c: Character, rec: Dictionary, sheet_hint: StatSheet = null) -> float:
@@ -3363,7 +3431,7 @@ static func art_tags_of(
 		var control: Dictionary = control_hint
 		if control.is_empty():
 			if sheet != null and sheet.has_valid_cached_control(c):
-				control = sheet._cached_control as Dictionary
+				control = sheet.cached_control() as Dictionary
 			else:
 				control = CombatPower.controlled(c, gd, db, sheet)
 		for raw_iid in Array(control.get("used", [])):
@@ -3430,7 +3498,7 @@ static func estimate_reserved_share(
 	var control: Dictionary = control_hint
 	if control.is_empty() and db != null and not c.equipped.is_empty():
 		if sheet != null and sheet.has_valid_cached_control(c):
-			control = sheet._cached_control as Dictionary
+			control = sheet.cached_control() as Dictionary
 		else:
 			control = CombatPower.controlled(c, gd, db, sheet)
 
@@ -3732,7 +3800,7 @@ static func select_npc_diagram(
 	if not bool(Diagrams.cfg(gd).get("npc_use", false)):
 		return {}
 	var sh: StatSheet = sheet if sheet != null else StatSheet.build_combat(c, gd, db, tree)
-	var control: Dictionary = sh._cached_control as Dictionary \
+	var control: Dictionary = sh.cached_control() as Dictionary \
 		if sh.has_valid_cached_control(c) \
 		else (CombatPower.controlled(c, gd, db, sh) if (db != null and not c.equipped.is_empty()) else {})
 	var arts: Array = art_tags_of(c, gd, db, sh, control)
@@ -3772,7 +3840,7 @@ static func refresh_npc_diagram(
 	if not npc_use and c.diagram.is_empty():
 		return false
 	var sh: StatSheet = sheet if sheet != null else StatSheet.build_combat(c, gd, db, tree)
-	var control: Dictionary = sh._cached_control as Dictionary \
+	var control: Dictionary = sh.cached_control() as Dictionary \
 		if sh.has_valid_cached_control(c) \
 		else (CombatPower.controlled(c, gd, db, sh) if (db != null and not c.equipped.is_empty()) else {})
 	var arts: Array = art_tags_of(c, gd, db, sh, control)
@@ -4042,7 +4110,7 @@ func spawn_procedural_companions(game_seed: String, candidate_pids: Array = [], 
 	if not candidate_pids.is_empty():
 		pids = candidate_pids
 	else:
-		for p in _db.all("people"):
+		for p in _db.living():
 			if p is Dictionary and not bool((p as Dictionary).get("is_beast", false)):
 				pids.append(str((p as Dictionary).get("id", "")))
 		pids.sort()

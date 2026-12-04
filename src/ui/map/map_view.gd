@@ -20,7 +20,8 @@ func _loc() -> Loc:
 	return loc if loc != null else HudReadouts.default_loc()
 
 func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
-	return _loc().t(key, params, ctx)
+	var l: Loc = _loc()
+	return l.t(key, params, ctx) if l != null else key
 
 func _t_dyn(raw: String) -> String:
 	return HudReadouts.t_dyn(raw, _loc())
@@ -139,6 +140,8 @@ var _glide_from_c := Vector2.ZERO
 var _glide_to_c := Vector2.ZERO
 var _pan_vel := Vector2.ZERO          # a released drag's fling, screen px per second
 var _key_vel := Vector2.ZERO          # held arrow keys' pan, screen px per second
+var _joy_zoom_in: float = 0.0         # active right-trigger value (> 0.6 deadzone) for delta-scaled zoom
+var _joy_zoom_out: float = 0.0        # active left-trigger value (> 0.6 deadzone) for delta-scaled zoom
 var _drag_samples: Array = []         # recent [time, position] while dragging (the fling's speed)
 var _reduced_motion: bool = false
 var _colourblind: bool = false
@@ -174,6 +177,19 @@ var _all_names: bool = false   # the Names toggle: villages' names too (else onl
 var _rank_scale: Array = [1.0, 1.0, 1.0, 1.0]   # greybox.map_zoom.marker_rank_scale, by _label_rank
 var _rank_alpha: Array = [1.0, 1.0, 1.0, 1.0]   # greybox.map_zoom.marker_rank_alpha
 var _label_sizes: Dictionary = {}   # place name -> its label's text size (font size 13), measured once
+var _font_width_cache: Dictionary = {}   # "font_id|locale_ver|fs|text" -> float
+var _font_measure_calls: int = 0
+var _regions_data_ver: int = 0
+var _provinces_data_ver: int = 0
+var _locale_ver: int = 0
+var _realm_layout_cache_key: String = ""
+var _realm_layout_cache: Array = []
+var _name_layout_rebuilds: int = 0
+var _subregion_layout_cache_key: String = ""
+var _subregion_layout_cache: Array = []
+var _prov_name_layout_cache_key: String = ""
+var _prov_name_layout_cache: Array = []
+var _prov_name_layout_rebuilds: int = 0
 ## The last _draw's cost in microseconds (the pan benchmark, map_screen --pan-bench).
 var draw_usec: int = 0
 ## The last _draw's cost by part in microseconds (borders, province_names, places; the benchmark).
@@ -287,6 +303,7 @@ func set_state(places: Array, player_tile: Vector2i, player_place: String, desti
 	_destination_id = destination_id
 	_places_sorted = places.duplicate()   # by draw/label priority once, not every frame (the map's framerate, 2026-11-24)
 	_places_sorted.sort_custom(func(a, b): return _place_sort_rank(a) < _place_sort_rank(b))
+	_prov_name_layout_cache_key = ""
 	_relayout()
 
 
@@ -315,12 +332,16 @@ func set_bubbles(bubbles: Array) -> void:
 	for c in _layer.get_children():
 		if c.kind == "player" or c.kind == "abode":
 			_layer.move_child(c, -1)
+	_realm_layout_cache_key = ""
+	_prov_name_layout_cache_key = ""
 	_relayout()
 
 
 ## Rectangles (global coordinates) under the HUD zones: bubbles there are hidden and take no click.
 func set_blocked_rects(rects: Array) -> void:
 	_blocked = rects
+	_realm_layout_cache_key = ""
+	_prov_name_layout_cache_key = ""
 	_relayout()
 
 
@@ -343,6 +364,8 @@ func set_safe_margins(left: float, top: float, right: float, bottom: float) -> v
 			_px = new_fit
 			_px_target = new_fit
 		_clamp_center()
+	_realm_layout_cache_key = ""
+	_prov_name_layout_cache_key = ""
 	_relayout()
 
 
@@ -390,6 +413,7 @@ func set_accessibility(reduced_motion: bool, colourblind: bool) -> void:
 		_kill_gp_monument_tweens()
 	if _alive != null:
 		_alive.set_reduced_motion(eff_rm)
+		_sync_alive_smoke(near_weight(), tile_scale())
 	if colourblind != _colourblind:
 		_colourblind = colourblind
 		_politics_sig = ""
@@ -552,6 +576,12 @@ func _set_px(v: float) -> void:
 func _process(delta: float) -> void:
 	_stream_hi()
 	var busy: bool = false
+	var joy_dir: float = (1.0 if _joy_zoom_in > 0.6 else 0.0) - (1.0 if _joy_zoom_out > 0.6 else 0.0)
+	if joy_dir != 0.0:
+		var step: float = float(_zcfg.get("zoom_step", 1.25))
+		var trigger_rate: float = float(_zcfg.get("joy_trigger_zoom_rate", 4.0))
+		zoom_by(pow(step, joy_dir * trigger_rate * delta))
+		busy = true
 	if _glide_t >= 0.0:
 		_glide_t = minf(1.0, _glide_t + delta / maxf(0.01, float(_zcfg.get("glide_seconds", 0.45))))
 		var e: float = _glide_t * _glide_t * (3.0 - 2.0 * _glide_t)   # ease in, ease out
@@ -600,7 +630,7 @@ func _process(delta: float) -> void:
 	if _key_vel.length() < 2.0 and dir == Vector2.ZERO:
 		_key_vel = Vector2.ZERO
 	# idle: stop processing, unless streamed tiles are still loading (they are collected here)
-	if not busy and dir == Vector2.ZERO and _pan_vel == Vector2.ZERO and _key_vel == Vector2.ZERO and _hi_pending.is_empty():
+	if not busy and joy_dir == 0.0 and dir == Vector2.ZERO and _pan_vel == Vector2.ZERO and _key_vel == Vector2.ZERO and _hi_pending.is_empty():
 		set_process(false)
 
 
@@ -784,7 +814,65 @@ func _relayout() -> void:
 			if shown:
 				placed_bubble_rects.append(local_r)
 	_relayout_great_projects(w, sc)
+	_sync_pre_draw_layers(w, sc)
 	queue_redraw()
+
+
+## Synchronizes child terrain shader uniforms/painted layers and alive-layer chimney smoke sources ahead of `_draw()`
+## so `_draw()` stays strictly read-only on scene nodes with zero 1-frame lag.
+func _sync_pre_draw_layers(w: float, sc: float) -> void:
+	_sync_terrain_view(sc)
+	_sync_alive_smoke(w, sc)
+
+
+func _sync_terrain_view(sc: float) -> void:
+	if _terrain == null or not _terrain.is_ready():
+		return
+	var org: Vector2 = _origin()
+	_terrain.set_view(org, sc, Vector2(_grid_size))
+	if _terrain.is_painted():
+		var map_rect := Rect2(org, Vector2(_grid_size) * sc)
+		var layers: Array = []
+		if _near != null:
+			layers.append([_near, map_rect, null])
+		layers.append_array(_hi_layers())
+		_terrain.set_layers(layers)
+
+
+func _sync_alive_smoke(w: float, sc: float) -> void:
+	if _alive == null:
+		return
+	var smoky: bool = _alive.is_running() and sc >= _alive.smoke_from_px() and w >= 0.5
+	if not smoky:
+		if _alive.smoke_count() > 0:
+			_alive.set_smoke_sources([])
+		return
+	var smoke_kinds: Array = _alive.smoke_kinds()
+	var smoke: Array = []
+	var far_seat_px: float = float(_zcfg.get("far_seat_px", 32.0))
+	var view := Rect2(Vector2.ZERO, size)
+	for p in _places_sorted:
+		var kind: String = str(p.get("kind", ""))
+		if not (kind in smoke_kinds):
+			continue
+		var hover: bool = p.id == _hover_id
+		if not hover and _place_hidden_at(p, sc):
+			continue
+		var at: Vector2 = _marker_at(p)
+		if not view.has_point(at):
+			continue
+		var pid: String = str(p.id)
+		var gp: Dictionary = _gp_by_place.get(pid, {})
+		var gp_vis: Dictionary = near_gp_visual_for(pid, sc) if not gp.is_empty() else {}
+		if bool(gp_vis.get("active", false)) and gp_vis.get("tex", null) != null:
+			continue
+		var tex: Texture2D = _place_symbol(p)
+		var full_side: float = _place_symbol_side(p)
+		if tex == null or full_side <= 0.0:
+			continue
+		var side: float = lerpf(far_seat_px, full_side, w) if kind == "great_seat" else full_side
+		smoke.append([at + Vector2(side * 0.16, -side * 0.62), side, fposmod(float(hash(pid) % 1000) / 1000.0, 1.0)])
+	_alive.set_smoke_sources(smoke)
 
 
 func _draw() -> void:
@@ -798,19 +886,9 @@ func _draw_map() -> void:
 	var sc: float = tile_scale()
 	var map_rect := Rect2(_origin(), Vector2(_grid_size) * sc)
 	var terrain: bool = _terrain != null and _terrain.is_ready()
-	if terrain:   # the terrain shader draws behind this node; the paper map fades out over it
-		_terrain.set_view(_origin(), sc, Vector2(_grid_size))
-		if _terrain.is_painted():
-			# the painted land at every zoom (user 2026-11-23: "use what we have for the zoomed in, then use it for the
-			# zoomed out"): the overview cut from the streamed tiles, then the tiles in view, all under the game's water
-			var layers: Array = []
-			if _near != null:
-				layers.append([_near, map_rect, null])
-			layers.append_array(_hi_layers())
-			_terrain.set_layers(layers)
-		if not _terrain.is_painted():
-			draw_rect(Rect2(Vector2.ZERO, size), Color(_backdrop_far, 1.0 - w))
-	else:
+	if terrain and not _terrain.is_painted():   # terrain view is synced in _relayout(); _draw() stays read-only on children
+		draw_rect(Rect2(Vector2.ZERO, size), Color(_backdrop_far, 1.0 - w))
+	elif not terrain:
 		draw_rect(Rect2(Vector2.ZERO, size), _backdrop_far.lerp(_backdrop_near, w))
 	var far: Texture2D = _far if _far != null else (_near if _near != null else _texture)
 	var near: Texture2D = _near if _near != null else far
@@ -836,7 +914,7 @@ func _draw_map() -> void:
 		_draw_province_outline(_selected_province, [
 			[5.5, Color(0.098, 0.059, 0.031, 0.72)],
 			[2.8, Color(1.0, 0.847, 0.4, 0.96)],
-			[1.1, Color(1.0, 0.969, 0.82, 0.75)],
+			[1.8, Color(1.0, 0.969, 0.82, 0.75)],
 		])
 	draw_parts["borders"] = Time.get_ticks_usec() - t_b
 	if _province_mode == MODE_GOODS and not _prov_goods.is_empty():
@@ -865,9 +943,6 @@ func _draw_map() -> void:
 	var taken: Dictionary = {}   # silhouette, bubble & label boxes drawn, bucketed by LABEL_CELL px cells
 	var order: Array = _places_sorted
 	var view := Rect2(Vector2(-160, -80), size + Vector2(320, 160))   # places off screen are skipped (labels reach right)
-	var smoke: Array = []   # the alive layer's chimneys: settlements whose symbol shows, close enough in
-	var smoky: bool = _alive != null and _alive.is_running() and sc >= _alive.smoke_from_px()
-	var smoke_kinds: Array = _alive.smoke_kinds() if smoky else []
 	var far_seat_px: float = float(_zcfg.get("far_seat_px", 32.0))
 	var village_unlabeled_a: float = float(_zcfg.get("village_unlabeled_alpha", 0.62))
 	var label_queue: Array = []
@@ -918,8 +993,6 @@ func _draw_map() -> void:
 				var c := Color(1.0, 1.0, 1.0, seat_a) if not hover else Color(1.15, 1.05, 0.82, seat_a)
 				draw_texture_rect(tex, Rect2(at - Vector2(draw_side * 0.5, draw_side * 0.90), Vector2(draw_side, draw_side)), false, c)
 				_take_box(taken, Rect2(at - Vector2(draw_side * 0.46, draw_side * 0.88), Vector2(draw_side * 0.92, draw_side * 0.90)))
-				if smoky and w >= 0.5 and kind in smoke_kinds and Rect2(Vector2.ZERO, size).has_point(at):
-					smoke.append([at + Vector2(draw_side * 0.16, -draw_side * 0.62), draw_side, fposmod(float(hash(str(p.id)) % 1000) / 1000.0, 1.0)])
 				if p.id == _destination_id:
 					draw_arc(at - Vector2(0, draw_side * 0.42), draw_side * 0.56, 0.0, TAU, 32, Color(1.0, 0.85, 0.25, 0.95 * seat_a), 2.2, true)
 			else:
@@ -941,8 +1014,6 @@ func _draw_map() -> void:
 				draw_texture_rect(tex, Rect2(at - Vector2(full_side * 0.5, full_side * 0.92), Vector2(full_side, full_side)), false, c)
 				if w >= 0.35:
 					_take_box(taken, Rect2(at - Vector2(full_side * 0.44, full_side * 0.88), Vector2(full_side * 0.88, full_side * 0.90)))
-				if smoky and w >= 0.5 and kind in smoke_kinds and Rect2(Vector2.ZERO, size).has_point(at):
-					smoke.append([at + Vector2(full_side * 0.16, -full_side * 0.62), full_side, fposmod(float(hash(str(p.id)) % 1000) / 1000.0, 1.0)])
 				if p.id == _destination_id:
 					draw_arc(at - Vector2(0, full_side * 0.4), full_side * 0.55, 0.0, TAU, 32, Color(1, 0.85, 0.2, w), 2.0, true)
 			if w < 0.5:
@@ -1000,11 +1071,11 @@ func _draw_map() -> void:
 		var chosen: Rect2 = pl.box
 		if kind == "great_seat":
 			draw_rect(chosen, Color(0.13, 0.08, 0.05, 0.86 * w))
-			draw_rect(chosen, Color(0.79, 0.64, 0.35, 0.92 * w), false, 1.2)
+			draw_rect(chosen, Color(0.79, 0.64, 0.35, 0.92 * w), false, 2.0)
 			draw_string(font, chosen.position + Vector2(pad_x * 0.5, font.get_ascent(fs) + 1.5), name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.97, 0.90, 0.72, w))
 		elif kind in ["minor_seat", "city", "sect_hall", "town", "market"]:
 			draw_rect(chosen, Color(0.12, 0.07, 0.04, 0.76 * w))
-			draw_rect(chosen, Color(0.55, 0.43, 0.24, 0.68 * w), false, 1.0)
+			draw_rect(chosen, Color(0.55, 0.43, 0.24, 0.68 * w), false, 1.8)
 			draw_string(font, chosen.position + Vector2(pad_x * 0.5, font.get_ascent(fs) + 1.5), name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.95, 0.90, 0.80, w))
 		else:
 			draw_rect(chosen, Color(0.10, 0.06, 0.04, 0.64 * w))
@@ -1014,8 +1085,6 @@ func _draw_map() -> void:
 		var t_n: int = Time.get_ticks_usec()
 		_draw_province_names(taken)
 		draw_parts["province_names"] = Time.get_ticks_usec() - t_n
-	if _alive != null:
-		_alive.set_smoke_sources(smoke)
 
 
 ## Computes local-space HUD exclusion rectangles (Z1 top bar, Z2 right rail/outliner, Z3 portrait, Z4 bottom toolbar,
@@ -1192,7 +1261,7 @@ func place_label_layout(font: Font = null) -> Array:
 ## line between provinces of one region (both with the Borders toggle; provinces fade in as the map closes in).
 func _draw_borders(pol: float) -> void:
 	var sc: float = tile_scale()
-	var width: float = float(_zcfg.get("border_px", 1.4))
+	var width: float = maxf(2.0, float(_zcfg.get("border_px", 1.4)) + 0.6)
 	var ink := Color(0.15, 0.1, 0.07, float(_zcfg.get("border_alpha", 0.8)))
 	# the province and region lines are _border_mesh's (_sync_border_mesh); here only the double holder lines
 	var g: Dictionary = _border_geometry(sc)
@@ -1329,26 +1398,99 @@ static func _lines_max_width(font: Font, lines: PackedStringArray, fs: int) -> f
 	return mw
 
 
+func _measure_string_width(font: Font, text: String, fs: int) -> float:
+	var fid: int = font.get_instance_id() if font != null else 0
+	var key: String = "%d|%d|%d|%s" % [fid, _locale_ver, fs, text]
+	if _font_width_cache.has(key):
+		return float(_font_width_cache[key])
+	_font_measure_calls += 1
+	var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x if font != null else float(text.length()) * float(fs) * 0.58
+	_font_width_cache[key] = w
+	return w
+
+
+func _cached_lines_max_width(font: Font, lines: PackedStringArray, fs: int) -> float:
+	var mw: float = 0.0
+	for ln in lines:
+		var w: float = _measure_string_width(font, ln, fs)
+		if w > mw:
+			mw = w
+	return mw
+
+
+static func _rect_list_intersects(rects: Array, box: Rect2) -> bool:
+	for r in rects:
+		if (r as Rect2).intersects(box):
+			return true
+	return false
+
+
+func _fit_realm_font_size(font: Font, lines: PackedStringArray, room_w: float, room_h: float, max_fs: float) -> float:
+	var w20: float = maxf(1.0, _cached_lines_max_width(font, lines, 20))
+	var fw: float = 20.0 * (room_w * 0.96) / w20
+	var hf: float = 1.20 if lines.size() == 1 else 2.28
+	var fh: float = (room_h * 0.92) / hf
+	return minf(minf(fw, fh), max_fs)
+
+
+func _point_in_realm(pt_px: Vector2, orig: Vector2, sc: float, realm_key: String) -> bool:
+	if realm_key == "" or _region_holder.is_empty():
+		return true
+	var t: Vector2 = (pt_px - orig) / sc
+	var gid: int = tile_region_at(int(floor(t.x)), int(floor(t.y)))
+	return gid > 0 and str(_region_holder.get(gid, "")) == realm_key
+
+
+## Diagnostic counters for layout/measurement cache invariance tests.
+func name_layout_rebuild_count() -> int:
+	return _name_layout_rebuilds
+
+
+## Number of times the province-name label layout has been rebuilt (perf test telemetry).
+func province_name_layout_rebuild_count() -> int:
+	return _prov_name_layout_rebuilds
+
+
+## Number of font string-measurement calls performed during label placement (perf test telemetry).
+func font_measure_call_count() -> int:
+	return _font_measure_calls
+
+
 ## Plans Great Sect realm name placements for the current zoom and viewport (used by [method _draw_names] and tests).
 ## Lowers the minimum drawn font threshold to 11 px, supports clean 2-line centered wrapping when horizontal interior
 ## span is narrow, and clamps each label cleanly inside its landmass interior horizontal bounds.
 func realm_name_layout(font: Font = null) -> Array:
 	var use_font: Font = font if font != null else (_region_font if _region_font != null else get_theme_default_font())
 	var sc: float = tile_scale()
+	var orig: Vector2 = _origin()
+	var fid: int = use_font.get_instance_id() if use_font != null else 0
+	var loc_str: String = _loc().active_locale() if loc != null else TranslationServer.get_locale()
+	var medallion_rects: Array = []
+	var med_sig: String = ""
+	for b in _layer.get_children():
+		var mb: MapBubble = b as MapBubble
+		if mb != null and mb.visible and (mb.kind == "player" or mb.kind == "abode"):
+			var mr := Rect2(mb.position, mb.size).grow(4.0)
+			medallion_rects.append(mr)
+			med_sig += "|%d,%d,%d,%d" % [int(round(mr.position.x)), int(round(mr.position.y)), int(round(mr.size.x)), int(round(mr.size.y))]
+	var zoom_bucket: int = int(round(sc * 100.0))
+	var cache_key: String = "%d|%d|%s|%d|%d|%d,%d|%d,%d|%s|%s" % [
+		fid, zoom_bucket, loc_str, _locale_ver, _regions_data_ver,
+		int(round(size.x)), int(round(size.y)),
+		int(round(orig.x * 4.0)), int(round(orig.y * 4.0)),
+		str(_safe_margins), med_sig
+	]
+	if cache_key == _realm_layout_cache_key:
+		return _realm_layout_cache
+	_name_layout_rebuilds += 1
 	var rp: Array = _zcfg.get("realm_name_px", [18, 40])
 	var min_fs: float = minf(float(rp[0]), REALM_NAME_MIN_PX)
 	var max_fs: float = float(rp[1])
 	var safe: Rect2 = _safe_rect().grow(-4.0)
-	var orig: Vector2 = _origin()
-	var medallion_rects: Array = []
-	for b in _layer.get_children():
-		var mb: MapBubble = b as MapBubble
-		if mb != null and mb.visible and (mb.kind == "player" or mb.kind == "abode"):
-			medallion_rects.append(Rect2(mb.position, mb.size).grow(4.0))
 	var taken: Array = []
 	var out: Array = []
 	for realm in _realms:
-		var raw: String = str(realm.name).to_upper().strip_edges()
+		var raw: String = str(realm.get("raw_upper", str(realm.name).to_upper().strip_edges()))
 		if raw == "":
 			continue
 		var realm_key: String = str(realm.get("key", ""))
@@ -1377,26 +1519,19 @@ func realm_name_layout(font: Font = null) -> Array:
 		var room_w: float = maxf(16.0, bound_r - bound_l)
 		var room_h: float = maxf(14.0, bound_b - bound_t)
 
-		var single_spaced := PackedStringArray([_space_letters(raw)])
-		var two_raw: PackedStringArray = _split_realm_lines(raw)
+		var single_spaced: PackedStringArray = realm.get("single_spaced", PackedStringArray([_space_letters(raw)])) as PackedStringArray
+		var two_raw: PackedStringArray = realm.get("two_raw", _split_realm_lines(raw)) as PackedStringArray
 		var has_two: bool = two_raw.size() >= 2
-		var two_spaced := PackedStringArray()
-		if has_two:
+		var two_spaced: PackedStringArray = realm.get("two_spaced", PackedStringArray()) as PackedStringArray
+		if has_two and two_spaced.is_empty():
 			for ln in two_raw:
 				two_spaced.append(_space_letters(ln))
-		var single_plain := PackedStringArray([raw])
+		var single_plain: PackedStringArray = realm.get("single_plain", PackedStringArray([raw])) as PackedStringArray
 
-		var fit_for := func(lines: PackedStringArray) -> float:
-			var w20: float = maxf(1.0, _lines_max_width(use_font, lines, 20))
-			var fw: float = 20.0 * (room_w * 0.96) / w20
-			var hf: float = 1.20 if lines.size() == 1 else 2.28
-			var fh: float = (room_h * 0.92) / hf
-			return minf(minf(fw, fh), max_fs)
-
-		var fs_1s: float = fit_for.call(single_spaced)
-		var fs_2s: float = fit_for.call(two_spaced) if has_two else 0.0
-		var fs_2p: float = fit_for.call(two_raw) if has_two else 0.0
-		var fs_1p: float = fit_for.call(single_plain)
+		var fs_1s: float = _fit_realm_font_size(use_font, single_spaced, room_w, room_h, max_fs)
+		var fs_2s: float = _fit_realm_font_size(use_font, two_spaced, room_w, room_h, max_fs) if has_two else 0.0
+		var fs_2p: float = _fit_realm_font_size(use_font, two_raw, room_w, room_h, max_fs) if has_two else 0.0
+		var fs_1p: float = _fit_realm_font_size(use_font, single_plain, room_w, room_h, max_fs)
 
 		var chosen_lines: PackedStringArray = single_spaced
 		var fs: float = fs_1s
@@ -1439,16 +1574,10 @@ func realm_name_layout(font: Font = null) -> Array:
 		var best_fb_center := Vector2.ZERO
 		var best_fb_fs: float = fs
 		var best_fb_lines: PackedStringArray = chosen_lines
-		var point_in_realm := func(pt_px: Vector2) -> bool:
-			if realm_key == "" or _region_holder.is_empty():
-				return true
-			var t: Vector2 = (pt_px - orig) / sc
-			var gid: int = tile_region_at(int(floor(t.x)), int(floor(t.y)))
-			return gid > 0 and str(_region_holder.get(gid, "")) == realm_key
 		var cur_fs: float = fs
 		while true:
 			var fs_i: int = maxi(int(round(min_fs)), int(round(cur_fs)))
-			var bw: float = _lines_max_width(use_font, chosen_lines, fs_i)
+			var bw: float = _cached_lines_max_width(use_font, chosen_lines, fs_i)
 			var line_step: float = round(float(fs_i) * 1.18)
 			var bh: float = float(fs_i) * 1.12 + line_step * float(chosen_lines.size() - 1)
 			var min_cx: float = bound_l + bw * 0.5
@@ -1460,8 +1589,8 @@ func realm_name_layout(font: Font = null) -> Array:
 			var cy0: float = clampf(anchor_px.y, min_cy, max_cy) if max_cy >= min_cy else (bound_t + bound_b) * 0.5
 			cy0 = clampf(cy0, safe.position.y + bh * 0.5, safe.end.y - bh * 0.5)
 			var cand0 := Rect2(Vector2(cx0 - bw * 0.5, cy0 - bh * 0.5), Vector2(bw, bh)).grow(3.0)
-			var hits_taken0: bool = taken.any(func(t): return (t as Rect2).intersects(cand0))
-			var hits_med0: bool = medallion_rects.any(func(m): return (m as Rect2).intersects(cand0))
+			var hits_taken0: bool = _rect_list_intersects(taken, cand0)
+			var hits_med0: bool = _rect_list_intersects(medallion_rects, cand0)
 			if not hits_taken0 and not hits_med0:
 				placed_box = cand0
 				placed_center = Vector2(cx0, cy0)
@@ -1514,10 +1643,10 @@ func realm_name_layout(font: Font = null) -> Array:
 							cy = clampf(cy0 + dv.y, min_cy, max_cy)
 						else:
 							cy = clampf(cy0 + dv.y, safe.position.y + bh * 0.5, safe.end.y - bh * 0.5)
-					if not medallion_rects.is_empty() and not point_in_realm.call(Vector2(cx, cy)):
+					if not medallion_rects.is_empty() and not _point_in_realm(Vector2(cx, cy), orig, sc, realm_key):
 						continue
 					var cand_box := Rect2(Vector2(cx - bw * 0.5, cy - bh * 0.5), Vector2(bw, bh)).grow(3.0)
-					if taken.any(func(t): return (t as Rect2).intersects(cand_box)):
+					if _rect_list_intersects(taken, cand_box):
 						continue
 					var med_ov: float = 0.0
 					for mr in medallion_rects:
@@ -1571,16 +1700,26 @@ func realm_name_layout(font: Font = null) -> Array:
 		if not placed_ok:
 			continue
 		taken.append(placed_box)
+		var final_fs: int = maxi(int(round(min_fs)), int(round(fs)))
+		var line_widths := PackedFloat32Array()
+		line_widths.resize(chosen_lines.size())
+		for li in chosen_lines.size():
+			line_widths[li] = _measure_string_width(use_font, chosen_lines[li], final_fs)
+		var asc: float = use_font.get_ascent(final_fs) if use_font != null else float(final_fs) * 0.8
 		out.append({
 			"key": str(realm.get("key", "")),
 			"name": str(realm.name),
 			"lines": chosen_lines,
-			"font_size": maxi(int(round(min_fs)), int(round(fs))),
+			"line_widths": line_widths,
+			"ascent": asc,
+			"font_size": final_fs,
 			"box": placed_box,
 			"centre": placed_center,
 			"bounds_x": Vector2(bound_l, bound_r),
 		})
-	return out
+	_realm_layout_cache_key = cache_key
+	_realm_layout_cache = out
+	return _realm_layout_cache
 
 
 ## Returns the fill colour, outline halo colour, and outline thickness for Great Sect realm names; in Development mode
@@ -1603,27 +1742,26 @@ func _realm_name_style(alpha: float, fs_i: int) -> Dictionary:
 ## (art bible 7.14), ink with a paper halo; supports clean 2-line wrapping and interior clamping so all 7 sects render.
 func _draw_names(alpha: float) -> void:
 	var sc: float = tile_scale()
-	var taken: Array = []   # name boxes drawn: a region name that would overlap one is skipped
-	for plan in realm_name_layout(_region_font):
-		var box: Rect2 = plan.box
+	var plans: Array = realm_name_layout(_region_font)
+	for plan in plans:
 		var lines: PackedStringArray = plan.lines
+		var line_widths: PackedFloat32Array = plan.line_widths
 		var fs_i: int = int(plan.font_size)
 		var centre: Vector2 = plan.centre
 		var line_step: float = round(float(fs_i) * 1.18)
 		var bh: float = float(fs_i) * 1.12 + line_step * float(lines.size() - 1)
 		var block_top: float = centre.y - bh * 0.5
-		var asc: float = _region_font.get_ascent(fs_i)
+		var asc: float = float(plan.ascent)
 		var st: Dictionary = _realm_name_style(alpha, fs_i)
 		var outline_px: int = int(st.outline_px)
 		var halo_col: Color = st.halo
 		var col: Color = st.fill
 		for i in lines.size():
 			var ln: String = lines[i]
-			var lw: float = _region_font.get_string_size(ln, HORIZONTAL_ALIGNMENT_LEFT, -1, fs_i).x
+			var lw: float = line_widths[i]
 			var at := Vector2(centre.x - lw * 0.5, block_top + asc + float(i) * line_step)
 			draw_string_outline(_region_font, at, ln, HORIZONTAL_ALIGNMENT_LEFT, -1, fs_i, outline_px, halo_col)
 			draw_string(_region_font, at, ln, HORIZONTAL_ALIGNMENT_LEFT, -1, fs_i, col)
-		taken.append(box)
 	var sub_from: float = float(_zcfg.get("region_names_from_px", 5.0))
 	if sc < sub_from:
 		return
@@ -1632,21 +1770,31 @@ func _draw_names(alpha: float) -> void:
 	var sub_halo: Color = sub_st.halo
 	var sub_ink: Color = sub_st.fill
 	var sub_outline: int = 5 if _province_mode == MODE_DEV else 4
-	var rn: Array = _zcfg.get("region_name_px", [13, 20])
-	for r in _regions:
-		var label: String = _space_letters(str(r.name).to_upper())
+	var sub_key: String = "%s|%d" % [_realm_layout_cache_key, _regions_data_ver]
+	if sub_key != _subregion_layout_cache_key:
+		var taken: Array = []
+		for plan in plans:
+			taken.append(plan.box)
+		var rn: Array = _zcfg.get("region_name_px", [13, 20])
 		var fs: int = int(clampf(sc * 4.5, float(rn[0]), float(rn[1])))
-		var tw: float = _region_font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		var base: Vector2 = tile_to_local(Vector2i(r.centre)) - Vector2(tw * 0.5, -fs * 0.35)
-		for dy in [0.0, fs * 1.6, -fs * 1.6, fs * 3.2]:   # its centre first, then just below or above a sect's name
-			var at: Vector2 = base + Vector2(0, dy)
-			var box := Rect2(at + Vector2(0, -fs), Vector2(tw, fs * 1.25)).grow(2)
-			if taken.any(func(t): return (t as Rect2).intersects(box)):
-				continue
-			taken.append(box)
-			draw_string_outline(_region_font, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, sub_outline, sub_halo)
-			draw_string(_region_font, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, sub_ink)
-			break
+		var sub_out: Array = []
+		for r in _regions:
+			var label: String = str(r.get("spaced_upper", _space_letters(str(r.name).to_upper())))
+			var tw: float = _measure_string_width(_region_font, label, fs)
+			var base: Vector2 = tile_to_local(Vector2i(r.centre)) - Vector2(tw * 0.5, -fs * 0.35)
+			for dy in [0.0, fs * 1.6, -fs * 1.6, fs * 3.2]:   # its centre first, then just below or above a sect's name
+				var at: Vector2 = base + Vector2(0, dy)
+				var box := Rect2(at + Vector2(0, -fs), Vector2(tw, fs * 1.25)).grow(2)
+				if _rect_list_intersects(taken, box):
+					continue
+				taken.append(box)
+				sub_out.append({"at": at, "label": label, "fs": fs})
+				break
+		_subregion_layout_cache_key = sub_key
+		_subregion_layout_cache = sub_out
+	for item in _subregion_layout_cache:
+		draw_string_outline(_region_font, item.at, item.label, HORIZONTAL_ALIGNMENT_LEFT, -1, int(item.fs), sub_outline, sub_halo)
+		draw_string(_region_font, item.at, item.label, HORIZONTAL_ALIGNMENT_LEFT, -1, int(item.fs), sub_ink)
 
 
 ## The provinces' names (Paradox style: each province's name in small ink capitals across it, user 2026-11-23 night),
@@ -1666,23 +1814,40 @@ func _draw_province_names(place_taken: Dictionary = {}) -> void:
 	var wm_alpha: float = a * (0.78 if sc >= near_clear_px else 0.90)
 	var ink := Color(0.18, 0.11, 0.06, wm_alpha)
 	var halo := Color(0.93, 0.88, 0.74, 0.8 * wm_alpha)
-	var view := Rect2(Vector2.ZERO, size)
-	var taken: Array = []
-	for pr in _prov_names:
-		var c: Vector2 = _origin() + (pr.at as Vector2) * sc
-		if not view.has_point(c):
-			continue
-		var label: String = str(pr.name).to_upper()
-		var tw: float = _region_font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		var at := c - Vector2(tw * 0.5, -fs * 0.35)
-		var box := Rect2(at + Vector2(0, -fs), Vector2(tw, fs * 1.25)).grow(pad)
-		if not place_taken.is_empty() and _box_taken(place_taken, box):
-			continue
-		if taken.any(func(t): return (t as Rect2).intersects(box)):
-			continue
-		taken.append(box)
-		draw_string_outline(_region_font, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, halo)
-		draw_string(_region_font, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+	var fid: int = _region_font.get_instance_id() if _region_font != null else 0
+	var orig: Vector2 = _origin()
+	var loc_str: String = _loc().active_locale() if loc != null else TranslationServer.get_locale()
+	var zoom_bucket: int = int(round(sc * 100.0))
+	var cache_key: String = "%d|%d|%s|%d|%d|%d,%d|%d,%d|%d|%s|%s|%s|%s" % [
+		fid, zoom_bucket, loc_str, _locale_ver, _provinces_data_ver,
+		int(round(size.x)), int(round(size.y)),
+		int(round(orig.x * 4.0)), int(round(orig.y * 4.0)),
+		place_taken.size(), str(_all_names), _hover_id, _player_place, _destination_id
+	]
+	if cache_key != _prov_name_layout_cache_key:
+		_prov_name_layout_rebuilds += 1
+		var view := Rect2(Vector2.ZERO, size)
+		var taken: Array = []
+		var built: Array = []
+		for pr in _prov_names:
+			var c: Vector2 = orig + (pr.at as Vector2) * sc
+			if not view.has_point(c):
+				continue
+			var label: String = str(pr.get("upper", str(pr.name).to_upper()))
+			var tw: float = _measure_string_width(_region_font, label, fs)
+			var at := c - Vector2(tw * 0.5, -fs * 0.35)
+			var box := Rect2(at + Vector2(0, -fs), Vector2(tw, fs * 1.25)).grow(pad)
+			if not place_taken.is_empty() and _box_taken(place_taken, box):
+				continue
+			if _rect_list_intersects(taken, box):
+				continue
+			taken.append(box)
+			built.append({"at": at, "label": label})
+		_prov_name_layout_cache_key = cache_key
+		_prov_name_layout_cache = built
+	for item in _prov_name_layout_cache:
+		draw_string_outline(_region_font, item.at, item.label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, halo)
+		draw_string(_region_font, item.at, item.label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
 
 
 ## Where a place's diamond and name sit: on its tile, or, on the region side when the place has its own art, just below
@@ -1740,6 +1905,7 @@ func _draw_ellipse(at: Vector2, rx: float, ry: float, c: Color, segs: int = 20) 
 ## Element 13's Borders toggle: shows or hides the region and province lines (the bold holder lines stay with the tint).
 func set_borders(on: bool) -> void:
 	_borders_on = on
+	_prov_name_layout_cache_key = ""
 	_sync_border_mesh()
 	queue_redraw()
 
@@ -1775,6 +1941,8 @@ func _load_provinces(path: String) -> void:
 	_prov_name_by_id = {}
 	_prov_kind_by_id = {}
 	_prov_at = {}
+	_provinces_data_ver += 1
+	_prov_name_layout_cache_key = ""
 	for p in (parsed as Dictionary).get("provinces", []):
 		var pid_i: int = int(p.id)
 		_prov_region[pid_i] = int(p.region)
@@ -1784,7 +1952,8 @@ func _load_provinces(path: String) -> void:
 		if p.has("label_at"):
 			_prov_at[pid_i] = Vector2(float(p.label_at[0]), float(p.label_at[1])) + Vector2(0.5, 0.5)
 		if str(p.get("name", "")) != "" and p.has("label_at"):   # the province names drawn at mid zoom
-			_prov_names.append({"name": str(p.name), "at": Vector2(float(p.label_at[0]), float(p.label_at[1])) + Vector2(0.5, 0.5),
+			var pname_s: String = str(p.name)
+			_prov_names.append({"name": pname_s, "upper": pname_s.to_upper(), "at": Vector2(float(p.label_at[0]), float(p.label_at[1])) + Vector2(0.5, 0.5),
 				"kind": str(p.get("kind", ""))})
 	for ln in (parsed as Dictionary).get("lines", []):
 		var flat: Array = ln.points
@@ -1845,6 +2014,7 @@ func _stream_hi() -> void:
 		if st == ResourceLoader.THREAD_LOAD_LOADED:
 			_hi_tex[key] = {"tex": ResourceLoader.load_threaded_get(path), "used": Time.get_ticks_msec()}
 			_hi_pending.erase(key)
+			_sync_terrain_view(tile_scale())
 			queue_redraw()
 		elif st == ResourceLoader.THREAD_LOAD_FAILED or st == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 			_hi_pending.erase(key)
@@ -1945,7 +2115,7 @@ func _load_alive(cfg: Variant) -> void:
 	add_child(_alive)
 	move_child(_alive, _layer.get_index())   # under the bubbles
 	_alive.setup(_alive_cfg, _terrain if terrain_active() else null)
-	_alive.set_reduced_motion(_reduced_motion)
+	_alive.set_reduced_motion(is_reduced_motion_active())
 
 
 ## The season of the year now ([param season] 0 = Xuân .. 3 = Đông): moves the seasonal snow line by
@@ -2056,8 +2226,14 @@ static func _layer_texture(path: String) -> Texture2D:
 ## every refresh.
 func set_regions(regions: Array, font: Font) -> void:
 	_last_regions = regions
-	_regions = regions.map(func(r): return {"name": str(r.name), "centre": Vector2(float(r.centre[0]), float(r.centre[1])) + Vector2(0.5, 0.5)})
+	_regions = regions.map(func(r):
+		var rname: String = str(r.name)
+		return {"name": rname, "spaced_upper": _space_letters(rname.to_upper()), "centre": Vector2(float(r.centre[0]), float(r.centre[1])) + Vector2(0.5, 0.5)}
+	)
 	_region_font = font
+	_regions_data_ver += 1
+	_realm_layout_cache_key = ""
+	_subregion_layout_cache_key = ""
 	var sig: String = ("cb|" if _colourblind else "") + "|".join(regions.map(func(r): return "%s=%s" % [r.get("grid_id", 0), r.get("holder_key", "")]))
 	if sig != _politics_sig and _grid_size != Vector2i.ZERO:
 		_politics_sig = sig
@@ -2166,9 +2342,21 @@ func _bake_politics(regions: Array) -> void:
 		var anc: Dictionary = anchors.get(key, {})
 		var c_pos: Vector2 = anc.get("centre", fallback_c)
 		var span_w: float = float(anc.get("width_tiles", float(st.maxx - st.minx + 1)))
+		var rname: String = str(names.get(key, key))
+		var raw_up: String = rname.to_upper().strip_edges()
+		var two_raw: PackedStringArray = _split_realm_lines(raw_up)
+		var two_spaced := PackedStringArray()
+		if two_raw.size() >= 2:
+			for ln in two_raw:
+				two_spaced.append(_space_letters(ln))
 		_realms.append({
 			"key": key,
-			"name": str(names.get(key, key)),
+			"name": rname,
+			"raw_upper": raw_up,
+			"single_spaced": PackedStringArray([_space_letters(raw_up)]),
+			"two_raw": two_raw,
+			"two_spaced": two_spaced,
+			"single_plain": PackedStringArray([raw_up]),
 			"centre": c_pos,
 			"width_tiles": span_w,
 			"span_min_x": float(anc.get("span_min_x", float(st.minx))),
@@ -2176,6 +2364,9 @@ func _bake_politics(regions: Array) -> void:
 			"span_min_y": float(anc.get("span_min_y", c_pos.y - 24.0)),
 			"span_max_y": float(anc.get("span_max_y", c_pos.y + 24.0)),
 		})
+	_regions_data_ver += 1
+	_realm_layout_cache_key = ""
+	_subregion_layout_cache_key = ""
 
 
 ## Computes landmass-interior label anchors for every Great Sect realm using a 2-pass Manhattan distance-to-boundary
@@ -2805,12 +2996,12 @@ func goods_hover_tooltip(prov: int) -> Dictionary:
 	var cls_id: String = str(g.get("class_id", ""))
 	var g_name: String = str(g.get("name", ""))
 	if g_name == "":
-		g_name = ProvinceWindow.good_name(cls_id) if cls_id != "" else str(g.get("good_id", ""))
+		g_name = ProvinceWindow.good_name(cls_id, _loc()) if cls_id != "" else str(g.get("good_id", ""))
 	var is_spec: bool = bool(g.get("is_specialty", false))
 	var fact_str: String = g_name + ((" · " + _t("ui.economy.dossier.specialty_badge")) if is_spec else "")
 	var cls_lbl: String = str(g.get("class_label", ""))
 	if cls_lbl == "" and cls_id != "":
-		cls_lbl = ProvinceWindow.good_name(cls_id)
+		cls_lbl = ProvinceWindow.good_name(cls_id, _loc())
 	var reg_name: String = str(g.get("region_name", ""))
 	if reg_name == "" and _prov_region.has(prov):
 		var rg_id: int = int(_prov_region[prov])
@@ -2959,7 +3150,7 @@ func _draw_province_outline(prov_id: int, passes: Array) -> void:
 	var sc: float = tile_scale()
 	var xf := Transform2D(0.0, Vector2(sc, sc), 0.0, _origin())
 	for pass_spec in passes:
-		var w: float = float(pass_spec[0])
+		var w: float = maxf(1.8, float(pass_spec[0]))
 		var col: Color = pass_spec[1]
 		for pl in outlines:
 			draw_polyline(xf * (pl as PackedVector2Array), col, w, true)
@@ -3125,12 +3316,16 @@ func _gui_input(event: InputEvent) -> void:
 			accept_event()
 	elif event is InputEventJoypadMotion:   # the triggers zoom in and out (hud.md Gamepad)
 		var jm := event as InputEventJoypadMotion
-		if jm.axis_value > 0.6 and jm.axis == JOY_AXIS_TRIGGER_RIGHT:
-			zoom_by(step)
-			accept_event()
-		elif jm.axis_value > 0.6 and jm.axis == JOY_AXIS_TRIGGER_LEFT:
-			zoom_by(1.0 / step)
-			accept_event()
+		if jm.axis == JOY_AXIS_TRIGGER_RIGHT:
+			_joy_zoom_in = jm.axis_value if jm.axis_value > 0.6 else 0.0
+			if _joy_zoom_in > 0.0:
+				set_process(true)
+				accept_event()
+		elif jm.axis == JOY_AXIS_TRIGGER_LEFT:
+			_joy_zoom_out = jm.axis_value if jm.axis_value > 0.6 else 0.0
+			if _joy_zoom_out > 0.0:
+				set_process(true)
+				accept_event()
 	elif event is InputEventJoypadButton and event.pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_RIGHT_STICK:
 		zoom_fit()
 		accept_event()
@@ -3147,7 +3342,13 @@ func _gui_input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
 		_px = 0.0   # re-fit on a resize (the fit changes); the next layout clamps
+		_realm_layout_cache_key = ""
+		_subregion_layout_cache_key = ""
+		_prov_name_layout_cache_key = ""
 		_relayout()
+	elif what == NOTIFICATION_FOCUS_EXIT:
+		_joy_zoom_in = 0.0
+		_joy_zoom_out = 0.0
 
 
 # --- Great Projects (#49) Elements 36–37 Overlays ---------------------------------------------------------------------
@@ -3158,6 +3359,7 @@ func set_great_projects(items: Array) -> void:
 	if not _great_projects.is_empty() and items == _great_projects:
 		_relayout()
 		return
+	_prov_name_layout_cache_key = ""
 	var focused_pid: String = ""
 	for c in _gp_layer.get_children():
 		var ctl: Control = c as Control
@@ -3363,6 +3565,12 @@ func last_jump_was_instant() -> bool:
 
 ## Refreshes localized Great Project tooltips and accessibility names on live locale switches.
 func refresh_locale() -> void:
+	_locale_ver += 1
+	_label_sizes.clear()
+	_font_width_cache.clear()
+	_realm_layout_cache_key = ""
+	_subregion_layout_cache_key = ""
+	_prov_name_layout_cache_key = ""
 	for pid in _gp_emblem_nodes:
 		var ctl: Control = _gp_emblem_nodes[pid] as Control
 		if ctl != null and _gp_by_place.has(pid):

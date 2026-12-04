@@ -780,22 +780,33 @@ static func rarity_bar_color(idx: int, colourblind: bool = false) -> Color:
 
 
 ## Returns canonical Art Bible §7.5 metadata + resolved colour for element [param elem_id] (all 11 hues).
-static func element_meta(elem_id: String, colourblind: bool = false) -> Dictionary:
+static func element_meta(elem_id: String, colourblind: bool = false, loc_override: Loc = null) -> Dictionary:
 	var key: String = elem_id.strip_edges().to_lower()
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	var neutral_lbl: String = l.t("ui.element.neutral") if (l != null and l.has_key("ui.element.neutral")) else "Neutral"
 	var base: Dictionary = ELEMENT_HUES.get(key, {
-		"label": elem_id.capitalize() if elem_id != "" else "Neutral",
-		"en": "Neutral",
+		"label": elem_id.capitalize() if elem_id != "" else neutral_lbl,
+		"en": neutral_lbl,
 		"shape": "diamond",
 		"glyph": "◇",
 		"color": Color("#E8D9B5"),
 	})
+	var label_str: String = str(base.label)
+	var a11y_str: String = "%s (%s)" % [str(base.label), str(base.en)]
+	if l != null and l.fmt != null and ELEMENT_HUES.has(key):
+		label_str = l.fmt.element_display(key, "tight_hud")
+		a11y_str = l.fmt.element_display(key, "rich_header")
+	elif l != null and elem_id == "":
+		label_str = neutral_lbl
+		a11y_str = neutral_lbl
 	var col: Color = base.color as Color
 	if colourblind and ELEMENT_HUES_CB_RED_GREEN.has(key):
 		col = ELEMENT_HUES_CB_RED_GREEN[key] as Color
 	return {
 		"id": key,
-		"label": str(base.label),
+		"label": label_str,
 		"en": str(base.en),
+		"a11y_label": a11y_str,
 		"shape": str(base.shape),
 		"glyph": str(base.glyph),
 		"color": col,
@@ -806,9 +817,9 @@ static func element_meta(elem_id: String, colourblind: bool = false) -> Dictiona
 
 ## Builds an Art Bible §7.5 element chip strictly backed by near-black #0B0D10 with near-white emblem core,
 ## distinct geometric icon shape (ingot/leaf/drop/flame/mountain/crystal/bolt/curls/sun/crescent/spiral),
-## and #2B2118 iron-gall ink label. Honours [param colourblind] ("red_green") swap palette.
-static func make_element_chip(elem_id: String, show_word: bool = true, extra_text: String = "", colourblind: bool = false) -> HBoxContainer:
-	var meta: Dictionary = element_meta(elem_id, colourblind)
+## and #2B2118 iron-gall ink label. Honours [param colourblind] ("red_green") swap palette and [param loc_override].
+static func make_element_chip(elem_id: String, show_word: bool = true, extra_text: String = "", colourblind: bool = false, loc_override: Loc = null) -> HBoxContainer:
+	var meta: Dictionary = element_meta(elem_id, colourblind, loc_override)
 	var hue: Color = meta.color as Color
 	var row_box := HBoxContainer.new()
 	row_box.name = "ElementChip_" + (elem_id if elem_id != "" else "none")
@@ -844,7 +855,7 @@ static func make_element_chip(elem_id: String, show_word: bool = true, extra_tex
 	row_box.add_child(badge)
 
 	var word_txt: String = str(meta.label) + ((" " + extra_text) if extra_text != "" else "")
-	row_box.accessibility_name = "%s (%s)%s" % [str(meta.label), str(meta.en), (" " + extra_text) if extra_text != "" else ""]
+	row_box.accessibility_name = str(meta.get("a11y_label", str(meta.label))) + ((" " + extra_text) if extra_text != "" else "")
 
 	if show_word:
 		var lbl := Label.new()

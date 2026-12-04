@@ -38,7 +38,8 @@ func generate(rng: RandomNumberGenerator) -> WorldDB:
 	_items = ItemFactory.new(_gd)
 	var wg: Dictionary = _gd.world_gen()
 	current_year = int(wg.history.years)
-	Ties.set_now(_db, current_year * 4)   # NPC Relationships: the clock tie fades read
+	var spy: int = maxi(1, int(_gd.cultivation_rules().get("seasons_per_year", 4)))
+	Ties.set_now(_db, current_year * spy)   # NPC Relationships: the clock tie fades read
 	_make_geography(rng)
 	_make_sects(rng)
 	_make_loose_cultivators(rng)
@@ -245,7 +246,8 @@ func _history_event(rng: RandomNumberGenerator, year: int, type: String) -> void
 				return
 			var place2: Dictionary = RngUtils.pick(rng, _db.all("places"))
 			if rng.randf() < float(h.duel_kill_chance):
-				var r3: int = clampi(int(a.realm_index) - rng.randi_range(0, 1), 0, 4)
+				var max_realm: int = maxi(0, _gd.realms().size() - 1)
+				var r3: int = clampi(int(a.realm_index) - rng.randi_range(0, 1), 0, max_realm)
 				var victim: String = _db.add("people", _dead_person(_builds.person_name(rng, "male"), r3, "Bị %s chém giết" % a.name, year, ""))
 				_log(year, "duel_kill", {"a": a.id, "b": victim, "realm": _gd.realm(r3).name, "place": place2.id})
 			else:
@@ -289,7 +291,8 @@ func _history_event(rng: RandomNumberGenerator, year: int, type: String) -> void
 			var s: Dictionary = RngUtils.pick(rng, students)
 			if float(s.age) - years_ago < 16.0:
 				return
-			Ties.set_master(_gd, _db, str(s.id), str(m.id), year * 4)   # NPC Relationships rule 2: the one writer
+			var spy: int = maxi(1, int(_gd.cultivation_rules().get("seasons_per_year", 4)))
+			Ties.set_master(_gd, _db, str(s.id), str(m.id), year * spy)   # NPC Relationships rule 2: the one writer
 			_log(year, "disciple", {"a": m.id, "b": s.id})
 		"betrayal":
 			var members: Array = living.filter(func(p): return p.sect_id != "" and p.sect_rank != "tong_chu")
@@ -408,11 +411,10 @@ func _sort_events_by_time() -> void:
 	# ids and the event index read chronologically.
 	var events: Array = _db.all("events")
 	events.sort_custom(func(a, b): return int(a.year) < int(b.year))
-	var fresh := WorldDB.new()
 	var dump: Dictionary = _db.to_dict()
 	dump.tables["events"] = {}
 	dump.next_id["events"] = 1
-	fresh = WorldDB.from_dict(dump)
+	var fresh: WorldDB = WorldDB.from_dict(dump)
 	for e in events:
 		fresh.log_event(int(e.year), int(e.season), str(e.type), str(e.text), e.people, e.places, e.items, e.data)
 	_db = fresh

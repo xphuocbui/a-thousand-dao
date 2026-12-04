@@ -61,14 +61,17 @@ var _final_shown: bool = true
 var _primary_focus: Control = null
 
 
+## Window kind identifier for FullScreenHost routing (`"tribulation"`).
 func kind() -> String:
 	return "tribulation"
 
 
+## Preferred parchment column width (`900` compact, `1360` widescreen).
 func column_width() -> int:
 	return 900 if compact else 1360
 
 
+## Localized title reflecting confirm vs survived/ended Heavenly Tribulation state.
 func window_title(v: Dictionary) -> String:
 	if _detect_mode(v) == MODE_CONFIRM:
 		return _t("ui.trib.heavenly_tribulation_thien_kiep_attempt_conf")
@@ -79,6 +82,7 @@ func window_title(v: Dictionary) -> String:
 	return _t("ui.char.heavenly_tribulation_thien_kiep")
 
 
+## Returns the primary focus target on the tribulation screen.
 func first_focus() -> Control:
 	if _primary_focus != null and is_instance_valid(_primary_focus):
 		return _primary_focus
@@ -125,6 +129,16 @@ func reveal_all_waves() -> void:
 	scroll.set_deferred("scroll_vertical", y)
 
 
+## Clears cross-session tribulation wave-reveal progress and focus state on Load / New Game.
+func reset_session() -> void:
+	_last_tk_id = -1
+	_revealed_count = 0
+	_final_shown = true
+	_primary_focus = null
+	super.reset_session()
+
+
+## Renders the Heavenly Tribulation confirm or wave-result view from [param v].
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	var mode: String = _detect_mode(v)
 	if mode == MODE_RESULT:
@@ -148,6 +162,16 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 		_revealed_count = 0
 		_final_shown = true
 	super.show_view(v, section, is_locked)
+
+
+## Refreshes localized tribulation headers, wave cards, and rewards in place on [signal Loc.locale_changed].
+func refresh_locale() -> void:
+	if not view.is_empty():
+		var y: int = scroll.scroll_vertical
+		super.show_view(view, "", locked)
+		scroll.scroll_vertical = y
+	else:
+		super.refresh_locale()
 
 
 ## Formats a share (0..1) cleanly: whole percentages as "100%", fractional as "43.8%".

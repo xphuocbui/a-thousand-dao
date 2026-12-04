@@ -21,6 +21,7 @@ extends RefCounted
 const FILE := "crafting_diagrams"
 
 
+## Returns the parsed `crafting_diagrams.json` configuration dictionary.
 static func cfg(gd: GameData) -> Dictionary:
 	return gd.file(FILE)
 
@@ -53,6 +54,7 @@ static var _record_cache: Dictionary = {}   # gid -> {"cfg": Dictionary, "diag_c
 const _MAX_RECORD_CACHE: int = 64
 
 
+## Returns the parsed `sects_teaching.json` configuration dictionary.
 static func teaching(gd: GameData) -> Dictionary:
 	return gd.file(TEACH_FILE)
 
@@ -733,7 +735,7 @@ static func is_player_character(db: WorldDB, c: Character) -> bool:
 		return false
 	if c.is_player:
 		return true
-	return db != null and c.id != "" and bool(db.get_record("people", c.id).get("is_player", false))
+	return db != null and c.id != "" and bool(db.peek_record("people", c.id).get("is_player", false))
 
 
 ## True when [param preset] is still legally owned/known by [param c] (handles inline test `record` fixtures,
@@ -976,7 +978,7 @@ static func prepare(gd: GameData, db: WorldDB, c: Character, diagram: Dictionary
 	if diagram.is_empty():
 		return {"laid": false, "share": 1.0, "fuel": 0}
 	var need: int = fuel(gd, open_count(diagram, level), int(diagram.get("grade", 0)), level, c.realm_index)
-	var npc: bool = str(c.id) != "" and db.has_record("people", c.id) and not bool(db.get_record("people", c.id).get("is_player", false))
+	var npc: bool = str(c.id) != "" and db.has_record("people", c.id) and not bool(db.peek_record("people", c.id).get("is_player", false))
 	var purse: float = MoneyLedger.new(db).balance("npc:%s" % c.id) if npc else float(c.linh_thach)
 	var can_lay: bool = situation == FightRequest.Situation.FORESEEN or diagram_always
 	var laid: bool = lay and can_lay and purse >= float(need)
@@ -988,7 +990,7 @@ static func prepare(gd: GameData, db: WorldDB, c: Character, diagram: Dictionary
 ## Rule 9: burns [param fuel] linh thạch of lay fuel as burn_formation (Formula H): an NPC from its own purse (rule 12),
 ## the player from the Character's.
 static func pay_fuel(db: WorldDB, c: Character, fuel_lt: int) -> void:
-	var npc: bool = str(c.id) != "" and db.has_record("people", c.id) and not bool(db.get_record("people", c.id).get("is_player", false))
+	var npc: bool = str(c.id) != "" and db.has_record("people", c.id) and not bool(db.peek_record("people", c.id).get("is_player", false))
 	if npc:
 		MoneyLedger.new(db).burn("npc:%s" % c.id, fuel_lt, "formation")
 	else:

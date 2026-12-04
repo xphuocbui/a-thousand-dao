@@ -630,7 +630,7 @@ func test_session_apply_ended_guard_query_l10n_pure_peek_and_ratings() -> void:
 	assert_eq(_state_json(s), before_state, "GameQuery.dao_do & dao_do_cluster_mastery leave session state bit-identical")
 	assert_eq(s.rng.state, before_rng, "GameQuery pure-peek leaves session.rng bit-identical")
 
-	# VI & EN Tier-2 L10n overlay localization via injected Loc and via session language fallback.
+	# VI & EN Tier-2 L10n overlay localization via injected Loc; loc == null resolves strictly from base GameData.
 	var loc := Loc.new(gd.file("l10n_config"), TranslationDomain.new(), Loc.DEFAULT_CATALOG_DIR, Loc.DEFAULT_OVERLAY_ROOT, gd)
 	loc.set_locale("en")
 	var dto_en: Dictionary = GameQuery.dao_do_cluster_mastery(s, cid_fire, [], {}, loc)
@@ -650,13 +650,17 @@ func test_session_apply_ended_guard_query_l10n_pure_peek_and_ratings() -> void:
 		assert_true(str(ov.name) != str(oe.name), "VI option '%s' name differs from EN" % str(oe.id))
 		assert_true(str(ov.desc) != str(oe.desc), "VI option '%s' desc differs from EN" % str(oe.id))
 
-	# Verify session-language fallback (no Loc passed) also switches cleanly between VI and EN.
+	# When loc == null, GameQuery resolves strictly from base GameData without reading s.llm.language or touching disk.
+	var prev_lang: String = s.llm.language
 	s.llm.language = "vi"
-	var dto_vi_fb: Dictionary = GameQuery.dao_do_cluster_mastery(s, cid_fire)
-	assert_eq(str(dto_vi_fb.group_name), "Hỏa Đạo Tinh Thông", "session language='vi' resolves VI overlay")
+	var dto_base_vi: Dictionary = GameQuery.dao_do_cluster_mastery(s, cid_fire)
+	assert_eq(str(dto_base_vi.group_name), "Fire Mastery (Hỏa Đạo Tinh Thông)", "loc == null resolves base GameData even when s.llm.language='vi'")
+	assert_eq(Array(dto_base_vi.options).size(), 5, "loc == null base GameData lists 5 options")
+	assert_eq(str(((dto_base_vi.options as Array)[0] as Dictionary).name), "Blazing Confluence (Liệt Hỏa Hội Tụ)", "loc == null option 0 name from base GameData")
 	s.llm.language = "en"
-	var dto_en_fb: Dictionary = GameQuery.dao_do_cluster_mastery(s, cid_fire)
-	assert_eq(str(dto_en_fb.group_name), "Fire Mastery (Hỏa Đạo Tinh Thông)", "session language='en' resolves EN overlay")
+	var dto_base_en: Dictionary = GameQuery.dao_do_cluster_mastery(s, cid_fire)
+	assert_eq(str(dto_base_en.group_name), "Fire Mastery (Hỏa Đạo Tinh Thông)", "loc == null resolves base GameData when s.llm.language='en'")
+	s.llm.language = prev_lang
 
 	# End-to-end GameSession.tree_mastery_apply: commits, logs WorldDB event, bumps state_revision.
 	var rev_before: int = s.state_revision

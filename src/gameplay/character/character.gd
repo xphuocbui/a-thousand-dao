@@ -26,7 +26,11 @@ var alive: bool = true
 ## Free-text cause of death, empty while alive.
 var death_cause: String = ""
 ## True for the player character.
-var is_player: bool = false
+var is_player: bool = false:
+	set(v):
+		is_player = v
+		if v and not _diagram.is_empty() and diagram_preset_foreseen.is_empty():
+			diagram_preset_foreseen = _diagram.duplicate(true)
 ## "thien_dinh" (rolled, achievements on) or "tu_dinh" (chosen, casual).
 var birth_mode: String = "thien_dinh"
 ## Origin id from character_attributes.json ("tan_tu", "tong_mon", "gia_toc"), or "" for NPCs.
@@ -49,9 +53,9 @@ var diagram: Dictionary:
 	get:
 		return _diagram
 	set(v):
-		_diagram = v
+		_diagram = v.duplicate(true)
 		if is_player:
-			diagram_preset_foreseen = v
+			diagram_preset_foreseen = v.duplicate(true)
 ## Guidance Layer Q4b (formations.md Rule 9, OQ #8): player's default active combat formation diagram preset for
 ## FORESEEN fights ({id, level, placement, lay: bool}; {} is Plain Row). Additive under SAVE_VERSION = 3.
 var diagram_preset_foreseen: Dictionary = {}
@@ -82,7 +86,7 @@ var realm_index: int = 0
 ## Stage in the realm: 0 early, 1 middle, 2 late, 3 great perfection. Derived from level for
 ## the player; NPCs advance it directly and take the stage's first level (Realms rule 12).
 var stage: int = 0
-## Level 1..300.
+## Current cultivation level along the data-driven realm/stage ladder ([Ladder]).
 var level: int = 1
 ## Highest level ever reached: points follow it, so no level pays twice.
 var level_peak: int = 1
@@ -950,14 +954,18 @@ func _serialized_slotted_talismans() -> Array:
 
 
 ## Deep-copies and normalizes a slotted combat talisman entry (`ADR-0011`, `TR-save-001`).
-static func normalize_slotted_talisman(src: Dictionary) -> Dictionary:
+## When [param max_realm] >= 0, clamps `tier` to `0..max_realm`; on schema-free paths (`max_realm < 0`),
+## validates a non-negative integer.
+static func normalize_slotted_talisman(src: Dictionary, max_realm: int = -1) -> Dictionary:
 	var guards_clean: Array = []
 	for raw_g in _as_arr(src, "guard_spec"):
 		if raw_g is Dictionary:
 			guards_clean.append((raw_g as Dictionary).duplicate(true))
+	var raw_tier: int = _as_int(src, "tier", 0)
+	var norm_tier: int = clampi(raw_tier, 0, max_realm) if max_realm >= 0 else maxi(0, raw_tier)
 	return {
 		"template": _as_str(src, "template", _as_str(src, "template_id", "")),
-		"tier": clampi(_as_int(src, "tier", 0), 0, 4),
+		"tier": norm_tier,
 		"guard_spec": guards_clean,
 		"free_slot": _as_bool(src, "free_slot", false),
 	}
@@ -985,7 +993,8 @@ static func normalize_slotted_phu_bao(raw: Variant) -> Dictionary:
 
 ## Deep-copies and normalizes [member talisman_pouch] (NPC Builds Rule 9b, `ADR-0011`, `TR-save-001`),
 ## preserving canonical `String` item IDs (deduplicated) as well as any legacy/fixture Dictionary entries.
-static func normalize_talisman_pouch(raw: Variant) -> Array:
+## When [param max_realm] >= 0, clamps Dictionary `tier` to `0..max_realm`; otherwise validates non-negative `int`.
+static func normalize_talisman_pouch(raw: Variant, max_realm: int = -1) -> Array:
 	var out: Array = []
 	if not (raw is Array):
 		return out
@@ -999,7 +1008,8 @@ static func normalize_talisman_pouch(raw: Variant) -> Array:
 		elif entry is Dictionary:
 			var d: Dictionary = (entry as Dictionary).duplicate(true)
 			if d.has("tier"):
-				d["tier"] = clampi(_as_int(d, "tier", 0), 0, 4)
+				var raw_tier: int = _as_int(d, "tier", 0)
+				d["tier"] = clampi(raw_tier, 0, max_realm) if max_realm >= 0 else maxi(0, raw_tier)
 			if d.has("qty"):
 				d["qty"] = maxi(1, _as_int(d, "qty", 1))
 			if d.has("item_id"):
@@ -1021,15 +1031,16 @@ func _serialized_insect_colonies() -> Array:
 ## Deep-copies and normalizes a Spirit Insect colony dictionary (`ADR-0011`, `TR-save-001`),
 ## explicitly coercing all integer, float, boolean, and string fields so JSON float widening
 ## never leaks across save/load round-trips.
-static func normalize_insect_colony(col_src: Dictionary) -> Dictionary:
+static func normalize_insect_colony(col_src: Dictionary, max_realm: int = -1) -> Dictionary:
 	var col: Dictionary = col_src.duplicate(true)
 	var col_count: int = maxi(1, _as_int(col_src, "count", 1))
 	var col_mode: String = _as_str(col_src, "mode", "maintain")
 	if col_mode != "breed" and col_mode != "maintain" and col_mode != "dormant":
 		col_mode = "maintain"
+	var raw_tier: int = _as_int(col_src, "tier", 0)
 	col["id"] = _as_str(col_src, "id", "")
 	col["species_id"] = _as_str(col_src, "species_id", "")
-	col["tier"] = clampi(_as_int(col_src, "tier", 0), 0, 4)
+	col["tier"] = clampi(raw_tier, 0, max_realm) if max_realm >= 0 else maxi(0, raw_tier)
 	col["count"] = col_count
 	col["mode"] = col_mode
 	col["deploy_count"] = clampi(_as_int(col_src, "deploy_count", 0), 0, col_count)
@@ -1049,7 +1060,7 @@ static func normalize_insect_colony(col_src: Dictionary) -> Dictionary:
 ## Deep-copies and normalizes an 8-field Phù Bảo [member sealing_job] dictionary (`ADR-0011`,
 ## `TR-save-001`), returning `null` when idle and explicitly coercing integer, boolean, and
 ## string fields so JSON float widening never leaks across save/load round-trips.
-static func normalize_sealing_job(raw: Variant) -> Variant:
+static func normalize_sealing_job(raw: Variant, max_realm: int = -1) -> Variant:
 	if raw == null or not (raw is Dictionary):
 		return null
 	var src: Dictionary = raw as Dictionary
@@ -1060,8 +1071,10 @@ static func normalize_sealing_job(raw: Variant) -> Variant:
 		var s_id: String = str(raw_id)
 		if s_id != "":
 			items_clean.append(s_id)
+	var raw_tier: int = _as_int(src, "tier", 2)
+	var norm_tier: int = clampi(raw_tier, 2, maxi(2, max_realm)) if max_realm >= 0 else maxi(2, raw_tier)
 	return {
-		"tier": clampi(_as_int(src, "tier", 2), 2, 4),
+		"tier": norm_tier,
 		"sealed_art_id": _as_str(src, "sealed_art_id", ""),
 		"sealed_element": _as_str(src, "sealed_element", ""),
 		"pattern_id": _as_str(src, "pattern_id", ""),
@@ -1225,8 +1238,13 @@ static func _as_arr(d: Dictionary, key: String, fallback: Array = []) -> Array:
 
 static func _as_int(d: Dictionary, key: String, fallback: int = 0) -> int:
 	var v: Variant = d.get(key, null)
-	if v is int or v is float:
+	if v is int:
 		return int(v)
+	if v is float:
+		var f: float = float(v)
+		if is_nan(f) or is_inf(f):
+			return fallback
+		return int(f)
 	if v is String and (v as String).is_valid_int():
 		return (v as String).to_int()
 	return fallback
@@ -1245,7 +1263,23 @@ static func _as_float(d: Dictionary, key: String, fallback: float = 0.0) -> floa
 
 static func _as_bool(d: Dictionary, key: String, fallback: bool = false) -> bool:
 	var v: Variant = d.get(key, null)
-	return bool(v) if v != null else fallback
+	if v == null:
+		return fallback
+	if v is bool:
+		return bool(v)
+	if v is int or v is float:
+		var f: float = float(v)
+		if is_nan(f):
+			return fallback
+		return f != 0.0
+	if v is String:
+		var s: String = (v as String).strip_edges().to_lower()
+		if s in ["false", "0", ""]:
+			return false
+		if s in ["true", "1"]:
+			return true
+		return fallback
+	return bool(v)
 
 
 static func _as_str(d: Dictionary, key: String, fallback: String = "") -> String:
@@ -1335,6 +1369,14 @@ static func from_dict(d: Dictionary) -> Character:
 		if raw_techs[k] is Dictionary:
 			var td: Dictionary = (raw_techs[k] as Dictionary).duplicate(true)
 			td["layer"] = _as_int(td, "layer", 1)
+			if td.has("seal_seasons"):
+				td["seal_seasons"] = _as_int(td, "seal_seasons", 0)
+			if td.get("def", null) is Dictionary:
+				var tdef: Dictionary = td["def"] as Dictionary
+				if tdef.has("tier"):
+					tdef["tier"] = _as_int(tdef, "tier", 0)
+				if tdef.has("layers"):
+					tdef["layers"] = _as_int(tdef, "layers", 1)
 			c.techniques[str(k)] = td
 	c.main_tech = _as_str(d, "main_tech", "")
 	c.aux_tech = _as_arr(d, "aux_tech", ["", ""]).map(func(x): return str(x) if x != null else "")
@@ -1402,6 +1444,8 @@ static func from_dict(d: Dictionary) -> Character:
 	c.has_edge = _as_bool(d, "has_edge", false)
 	c.background = _as_str(d, "background", "")
 	c.bt_fate = _as_dict(d, "bt_fate").duplicate(true)
+	if c.bt_fate.has("realm"):
+		c.bt_fate["realm"] = _as_int(c.bt_fate, "realm", 0)
 	c.owner_id = _as_str(d, "owner_id", "")
 	c.loyalty = _as_int(d, "loyalty", 0)
 	c.formations = {}

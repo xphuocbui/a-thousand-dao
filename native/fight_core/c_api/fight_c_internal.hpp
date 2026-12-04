@@ -179,28 +179,17 @@ inline void write_side_meters_float(fc::json::JsonWriter &w, const fc::Side &s) 
 
 inline void write_side_talisman_usages(fc::json::JsonWriter &w, const fc::Side &s) {
 	w.begin_arr();
-	if (s.p != nullptr) {
-		const auto &arts = s.arts();
-		for (size_t i = 0; i < arts.size(); i++) {
-			const fc::ArtDef &art = arts[i];
-			if (!art.is_talisman) {
-				continue;
-			}
-			int fired_n = (i < s.fired.size() ? s.fired[i] : 0)
-					+ (i < s.tal_extra_fired.size() ? s.tal_extra_fired[i] : 0);
-			int stock_left = (i < s.art_stock.size()) ? s.art_stock[i] : art.talisman_stock;
-			const std::string &tpl = art.talisman_template.empty() ? art.id : art.talisman_template;
-			w.begin_obj();
-			w.kv_int("slot", static_cast<int64_t>(i));
-			w.kv_str("art_id", art.id);
-			w.kv_str("template", tpl);
-			w.kv_int("tier", art.talisman_tier);
-			w.kv_bool("free_slot", art.talisman_free_slot);
-			w.kv_int("fired", fired_n);
-			w.kv_int("stock_start", art.talisman_stock);
-			w.kv_int("stock_left", stock_left);
-			w.end_obj();
-		}
+	for (const fc::Side::TalismanUsageRecord &rec : fc::collect_side_talisman_usages(s)) {
+		w.begin_obj();
+		w.kv_int("slot", static_cast<int64_t>(rec.slot));
+		w.kv_str("art_id", rec.art_id);
+		w.kv_str("template", rec.tpl);
+		w.kv_int("tier", rec.tier);
+		w.kv_bool("free_slot", rec.free_slot);
+		w.kv_int("fired", rec.fired);
+		w.kv_int("stock_start", rec.stock_start);
+		w.kv_int("stock_left", rec.stock_left);
+		w.end_obj();
 	}
 	w.end_arr();
 }

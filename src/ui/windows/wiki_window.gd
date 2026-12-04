@@ -23,10 +23,12 @@ func _update_scroll_cue() -> void:
 	_more.visible = false
 
 
+## Window kind identifier for WindowHost routing (`"wiki"`).
 func kind() -> String:
 	return "wiki"
 
 
+## Localized title for the Wiki index or current entry page.
 func window_title(v: Dictionary) -> String:
 	if bool(v.get("index", false)) or bool(v.get("unknown", false)) or bool(v.get("gone", false)):
 		return _t("ui.map.wiki")
@@ -39,6 +41,25 @@ func _detach_keepers() -> void:
 			c.get_parent().remove_child(c)
 
 
+## Refreshes localized wiki search chrome, contents pane, and index/article in place on [signal Loc.locale_changed].
+func refresh_locale() -> void:
+	if is_instance_valid(_search):
+		_search.placeholder_text = _t("ui.wiki.search_the_wiki_ctrl_f")
+		_search.accessibility_name = _t("ui.wiki.search_the_wiki")
+	if not view.is_empty():
+		var y: int = scroll.scroll_vertical
+		var keep_q: String = _search.text if is_instance_valid(_search) else ""
+		_detach_keepers()
+		super.show_view(view, "", locked)
+		if is_instance_valid(_search) and bool(view.get("index", false)):
+			_search.text = keep_q
+			_on_search(keep_q)
+		scroll.scroll_vertical = y
+	else:
+		super.refresh_locale()
+
+
+## Clears cached wiki entries, category buttons, active category, and search query on session reset.
 func reset_session() -> void:
 	_entry_rows.clear()
 	_nav_buttons.clear()
@@ -49,10 +70,12 @@ func reset_session() -> void:
 	super.reset_session()
 
 
+## Returns the search bar on the Wiki index view, or falls back to the base focus target.
 func first_focus() -> Control:
 	return _search if bool(view.get("index", false)) else super.first_focus()
 
 
+## Renders the Wiki index or entry view from [param v] for category/section [param section].
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	_detach_keepers()
 	_active_cat = section

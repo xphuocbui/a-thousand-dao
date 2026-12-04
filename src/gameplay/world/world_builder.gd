@@ -87,7 +87,8 @@ func generate(rng: RandomNumberGenerator, game_seed: String = "") -> WorldDB:
 	if not errors.is_empty():
 		return _db
 	current_year = int(_hist.start_year)
-	Ties.set_now(_db, current_year * 4)   # NPC Relationships: the clock tie fades read
+	var spy: int = maxi(1, int(_gd.cultivation_rules().get("seasons_per_year", 4)))
+	Ties.set_now(_db, current_year * spy)   # NPC Relationships: the clock tie fades read
 	_step_base()
 	_step_sects()
 	_step_history()
@@ -111,7 +112,7 @@ func generate(rng: RandomNumberGenerator, game_seed: String = "") -> WorldDB:
 		ProvinceBuildings.project(_gd, _db, v)
 	ProvinceBuildings.tally_halls(_gd, _db)   # Stage 4: scripture_pavilion & halls live before random fill
 	_step_random_fill(rng)
-	Families.at_start(_gd, _db, _seed, current_year * 4)   # World Generation rule 8, Families (user, 2026-11-21)
+	Families.at_start(_gd, _db, _seed, current_year * spy)   # World Generation rule 8, Families (user, 2026-11-21)
 	_step_named_items(rng)
 	_step_money()
 	SectEconomy.seed_investment(_gd, _db)   # Sects F1: the authored levels as investment, and the stance dials
@@ -129,7 +130,7 @@ func generate(rng: RandomNumberGenerator, game_seed: String = "") -> WorldDB:
 	# and static economy/province/interaction caches so Season 0 avoids cold-start spikes (ADR-0014).
 	if _gd.registry != null and _gd.registry.has_file(InteractionRules.INTERACTIONS_FILE) \
 			and _db.get_record("world", InteractionService.LOANS_REC).is_empty():
-		InteractionService.tick_world_season(_gd, _db, current_year * 4, current_year, 0, "")
+		InteractionService.tick_world_season(_gd, _db, current_year * spy, current_year, 0, "")
 	WorldTicker.warm_world_caches(_gd, _db)
 	return _db
 
@@ -376,8 +377,9 @@ func _step_cast() -> void:
 		if p.has("wants") and str(p.wants).strip_edges() != "":
 			rec["wants"] = str(p.wants)
 		if authored.is_empty():
-			rec["npc_traits"] = NpcTraits.from_authored(_gd, p.get("traits", {}), current_year * 4)   # stand-in cast authored traits
-			NpcTraits.grant_authored(_gd, rec, Array(p.get("traits", {}).get("gained", [])), current_year * 4)   # world-depth
+			var spy_c: int = maxi(1, int(_gd.cultivation_rules().get("seasons_per_year", 4)))
+			rec["npc_traits"] = NpcTraits.from_authored(_gd, p.get("traits", {}), current_year * spy_c)   # stand-in cast authored traits
+			NpcTraits.grant_authored(_gd, rec, Array(p.get("traits", {}).get("gained", [])), current_year * spy_c)   # world-depth
 			_builds.refresh_power(pid)
 		rec["build_source"] = "authored" if not authored.is_empty() else "stand-in"
 		rec.erase("pending")
@@ -385,10 +387,11 @@ func _step_cast() -> void:
 			sect_rec.members.append(pid)
 			if str(p.get("rank", "")) == "tong_chu":
 				sect_rec.leader_id = pid
+	var spy_m: int = maxi(1, int(_gd.cultivation_rules().get("seasons_per_year", 4)))
 	for p in _hist.people:
 		var rec: Dictionary = _db.get_record("people", person_ids[str(p.key)])
 		if p.has("master"):   # NPC Relationships rule 2: the one writer of sư đồ
-			Ties.set_master(_gd, _db, str(rec.id), str(person_ids.get(str(p.master), "")), current_year * 4)
+			Ties.set_master(_gd, _db, str(rec.id), str(person_ids.get(str(p.master), "")), current_year * spy_m)
 	for s in _db.find("sects", func(x): return x.status == "active" and str(x.leader_id) == ""):
 		errors.append("sect %s has no living leader" % s.name)
 
@@ -479,7 +482,8 @@ func _step_beasts() -> void:
 ## The su_do pair is the person's `master` field (_step_cast); a tie naming someone absent is skipped. Pinned ties are
 ## inserted first and soft/debt ties in descending strength order so runtime caps never evict an earlier weaker tie.
 func _step_ties() -> void:
-	var season: int = current_year * 4
+	var spy: int = maxi(1, int(_gd.cultivation_rules().get("seasons_per_year", 4)))
+	var season: int = current_year * spy
 	var pinned: Array = []
 	var soft: Array = []
 	for t in _hist.get("ties", []):
@@ -523,6 +527,7 @@ func _step_ties() -> void:
 # --- 5. Seeded rolls --------------------------------------------------------------------------------------------------
 
 ## Formula C: the candidate index for [param slot_id] of [param kind] (slot, tile_secret or reserve) among [param n].
+## Frozen pre-ADR-0002 worldgen stream: preserves deterministic golden worldgen seeds (`world_builder_test.gd`).
 func slot_pick(kind: String, slot_id: String, n: int) -> int:
 	return RngUtils.stable_hash("%s:%s:%s" % [_seed, kind, slot_id]) % maxi(n, 1)
 
@@ -1146,10 +1151,13 @@ func _step_random_fill(rng: RandomNumberGenerator) -> void:
 
 
 ## Formula D: the join year of a random member, and maybe a master who was in the sect then, of a higher realm.
+## Note: the three `stable_hash % N` draws below are frozen pre-ADR-0002 worldgen streams to preserve golden worldgen seeds.
 func _join(rec: Dictionary, sect: Dictionary, realm: int, k: int, do_refresh_power: bool = true) -> void:
 	var lo: int = maxi(current_year - int(floor(float(rec.age))) + 16, int(sect.founded_year))
 	lo = mini(lo, current_year)
+	# Frozen pre-ADR-0002 worldgen stream (`join`).
 	rec["joined_year"] = lo + RngUtils.stable_hash("%s:join:%d:%d" % [_seed, realm, k]) % (current_year - lo + 1)
+	# Frozen pre-ADR-0002 worldgen stream (`master`).
 	var roll: float = float(RngUtils.stable_hash("%s:master:%s" % [_seed, rec.id]) % 10000) / 10000.0
 	if roll >= float(_cfg.master_share):
 		return
@@ -1161,8 +1169,10 @@ func _join(rec: Dictionary, sect: Dictionary, realm: int, k: int, do_refresh_pow
 		if int(m.get("joined_year", m.get("born_year", 0))) <= int(rec.joined_year):
 			masters.append(m)
 	if not masters.is_empty():
+		# Frozen pre-ADR-0002 worldgen stream (`master_pick`).
 		var pick: Dictionary = masters[RngUtils.stable_hash("%s:master_pick:%s" % [_seed, rec.id]) % masters.size()]
-		Ties.set_master(_gd, _db, str(rec.id), str(pick.id), current_year * 4)   # NPC Relationships rule 2
+		var spy: int = maxi(1, int(_gd.cultivation_rules().get("seasons_per_year", 4)))
+		Ties.set_master(_gd, _db, str(rec.id), str(pick.id), current_year * spy)   # NPC Relationships rule 2
 		# NPC Traits F5: a master known at creation: the disciple's roll leans toward the master's personality
 		if rec.has("npc_traits") and not rec.has("cast_key") and _gd.registry.has_file(NpcTraits.FILE):
 			var bp_id: String = str(rec.get("birthplace", ""))
@@ -1172,12 +1182,12 @@ func _join(rec: Dictionary, sect: Dictionary, realm: int, k: int, do_refresh_pow
 				"linh_can": rec.get("linh_can", {}),
 				"birthplace_kind": bp_kind,
 				"parents": [],
-				"now": current_year * 4,
+				"now": current_year * spy,
 			}
 			rec["npc_traits"] = NpcTraits.roll(_gd, _builds.trait_key(str(rec.id)), str(rec.get("archetype", "")), true,
 				pick.get("npc_traits", {}).get("personality", []), rec.get("thien_phu", {}), roll_opts)
 			var nb_cfg: Dictionary = _gd.world_gen().get("npc_builds", {})
-			var call_map: Dictionary = nb_cfg.get("calling_skills", BuildGenerator._DEFAULT_CALLING_SKILLS)
+			var call_map: Dictionary = nb_cfg.get("calling_skills", BuildGenerator.default_calling_skills())
 			var call_sk: String = str(call_map.get(str(rec.npc_traits.get("calling", "")), ""))
 			if call_sk != "":
 				var sks: Dictionary = rec.get("skills", {}) if rec.get("skills") is Dictionary else {}

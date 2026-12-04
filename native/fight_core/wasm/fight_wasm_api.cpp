@@ -291,6 +291,11 @@ inline bool normalize_raw_combat_engine_json(const fc::json::JsonVal &raw, fc::j
 	if (const JsonVal *cgs = K->find("carried_ground_shares")) {
 		out.obj_set("carried_ground_shares", *cgs);
 	}
+	if (const JsonVal *pc = raw.find("PREP_CHOICES")) {
+		out.obj_set("prep_choices", *pc);
+	} else if (const JsonVal *pc2 = raw.find("prep_choices")) {
+		out.obj_set("prep_choices", *pc2);
+	}
 
 	JsonVal dtypes_arr = JsonVal::make_array();
 	for (const char *dt : kDtypesList) {
@@ -400,6 +405,38 @@ inline double eval_stack_pct_map(const fc::json::JsonVal *tbl, const std::string
 	return read_pair(el, kind) + read_pair(el, "*") + read_pair("*", kind) + read_pair("*", "*");
 }
 
+inline fc::json::JsonVal normalize_resolved_art(const fc::json::JsonVal &a);
+
+inline fc::json::JsonVal normalize_step_or_empower_entry(const fc::json::JsonVal &sd, bool is_step) {
+	using fc::json::JsonVal;
+	if (sd.type != JsonVal::Type::OBJECT) {
+		return sd;
+	}
+	if (is_step) {
+		if (const JsonVal *art_v = sd.find("art"); art_v && art_v->type == JsonVal::Type::OBJECT) {
+			JsonVal out = sd;
+			out.obj_set("art", normalize_resolved_art(*art_v));
+			return out;
+		}
+	}
+	if (sd.find("override") != nullptr || sd.find("ov") != nullptr) {
+		return sd;
+	}
+	JsonVal out = JsonVal::make_object();
+	JsonVal ov = JsonVal::make_object();
+	for (const auto &kv : sd.obj) {
+		bool is_wrapper = (kv.first == "conds" || kv.first == "pay" || kv.first == "pay_effect_id")
+				|| (is_step ? (kv.first == "unlock" || kv.first == "hp_cost") : (kv.first == "if"));
+		if (is_wrapper) {
+			out.obj_set(kv.first, kv.second);
+		} else {
+			ov.obj_set(kv.first, kv.second);
+		}
+	}
+	out.obj_set("override", std::move(ov));
+	return out;
+}
+
 inline fc::json::JsonVal normalize_resolved_art(const fc::json::JsonVal &a) {
 	using fc::json::JsonVal;
 	JsonVal out = JsonVal::make_object();
@@ -436,19 +473,19 @@ inline fc::json::JsonVal normalize_resolved_art(const fc::json::JsonVal &a) {
 	}
 
 	double buff_n = jnum(a, "buff_n", 0.0);
-	double buff_dur = jnum(a, "buff_dur", 0.0);
+	double buff_dur = jnum(a, "buff_dur", -1.0);
 	if (const JsonVal *bv = a.find("buff"); bv && bv->type == JsonVal::Type::ARRAY && bv->arr.size() >= 2) {
-		buff_n = WasmJsonValAdapter::as_double(bv->arr[0]);
-		buff_dur = WasmJsonValAdapter::as_double(bv->arr[1]);
+		buff_n = (bv->arr[0].type == JsonVal::Type::NIL) ? 0.0 : WasmJsonValAdapter::as_double(bv->arr[0]);
+		buff_dur = (bv->arr[1].type == JsonVal::Type::NIL) ? -1.0 : WasmJsonValAdapter::as_double(bv->arr[1]);
 	}
 	out.obj_set("buff_n", JsonVal::make_double(buff_n));
 	out.obj_set("buff_dur", JsonVal::make_double(buff_dur));
 
 	double debuff_n = jnum(a, "debuff_n", 0.0);
-	double debuff_dur = jnum(a, "debuff_dur", 0.0);
+	double debuff_dur = jnum(a, "debuff_dur", -1.0);
 	if (const JsonVal *dv = a.find("debuff"); dv && dv->type == JsonVal::Type::ARRAY && dv->arr.size() >= 2) {
-		debuff_n = WasmJsonValAdapter::as_double(dv->arr[0]);
-		debuff_dur = WasmJsonValAdapter::as_double(dv->arr[1]);
+		debuff_n = (dv->arr[0].type == JsonVal::Type::NIL) ? 0.0 : WasmJsonValAdapter::as_double(dv->arr[0]);
+		debuff_dur = (dv->arr[1].type == JsonVal::Type::NIL) ? -1.0 : WasmJsonValAdapter::as_double(dv->arr[1]);
 	}
 	out.obj_set("debuff_n", JsonVal::make_double(debuff_n));
 	out.obj_set("debuff_dur", JsonVal::make_double(debuff_dur));
@@ -482,10 +519,32 @@ inline fc::json::JsonVal normalize_resolved_art(const fc::json::JsonVal &a) {
 	} else {
 		out.obj_set("statuses", JsonVal::make_array());
 	}
-	out.obj_set("guards", JsonVal::make_array());
-	out.obj_set("movements", JsonVal::make_array());
-	out.obj_set("steps", JsonVal::make_array());
-	out.obj_set("empower", JsonVal::make_array());
+	if (const JsonVal *gr = a.find("guards"); gr && gr->type == JsonVal::Type::ARRAY) {
+		out.obj_set("guards", *gr);
+	} else {
+		out.obj_set("guards", JsonVal::make_array());
+	}
+	if (const JsonVal *mv = a.find("movements"); mv && mv->type == JsonVal::Type::ARRAY) {
+		out.obj_set("movements", *mv);
+	} else {
+		out.obj_set("movements", JsonVal::make_array());
+	}
+	JsonVal steps_arr = JsonVal::make_array();
+	if (const JsonVal *st = a.find("steps"); st && st->type == JsonVal::Type::ARRAY) {
+		steps_arr.arr.reserve(st->arr.size());
+		for (const JsonVal &entry : st->arr) {
+			steps_arr.arr.push_back(normalize_step_or_empower_entry(entry, true));
+		}
+	}
+	out.obj_set("steps", std::move(steps_arr));
+	JsonVal emp_arr = JsonVal::make_array();
+	if (const JsonVal *em = a.find("empower"); em && em->type == JsonVal::Type::ARRAY) {
+		emp_arr.arr.reserve(em->arr.size());
+		for (const JsonVal &entry : em->arr) {
+			emp_arr.arr.push_back(normalize_step_or_empower_entry(entry, false));
+		}
+	}
+	out.obj_set("empower", std::move(emp_arr));
 	return out;
 }
 
@@ -727,8 +786,26 @@ inline bool normalize_resolved_build_json(const fc::Constants &k, const fc::json
 	if (const JsonVal *ss = d.find("state_start")) {
 		out.obj_set("state_start", *ss);
 	}
+	JsonVal cdef = JsonVal::make_object();
+	bool has_cdef = false;
 	if (const JsonVal *cd = d.find("counter_def"); cd && cd->type == JsonVal::Type::OBJECT) {
-		out.obj_set("counter_def", *cd);
+		cdef = *cd;
+		has_cdef = true;
+	}
+	if (const JsonVal *cs = d.find("counters"); cs && cs->type == JsonVal::Type::ARRAY && !cs->arr.empty()) {
+		for (const JsonVal &entry : cs->arr) {
+			if (entry.type != JsonVal::Type::OBJECT) {
+				continue;
+			}
+			std::string cid = jstr(entry, "id", "");
+			if (!cid.empty() && cdef.find(cid) == nullptr) {
+				cdef.obj_set(cid, entry);
+			}
+		}
+		has_cdef = true;
+	}
+	if (has_cdef) {
+		out.obj_set("counter_def", std::move(cdef));
 	}
 	if (const JsonVal *ef = d.find("effects"); ef && ef->type == JsonVal::Type::ARRAY && !ef->arr.empty()) {
 		out.obj_set("effects", *ef);
@@ -775,7 +852,7 @@ inline bool load_fighter_json(const char *json_str, bool is_profile, int32_t def
 		err = "library not initialized (pass combat_library + combat_effects + items_sets to fc_wasm_init)";
 		return false;
 	}
-	if (default_realm >= 0 && default_realm <= 4 && root.find("realm") == nullptr) {
+	if (default_realm >= 0 && default_realm <= g_state.k.max_realm() && root.find("realm") == nullptr) {
 		root.obj_set("realm", fc::json::JsonVal::make_int(default_realm));
 	}
 	return fc::build::compile_build_file<WasmJsonValAdapter>(g_state.k, g_state.lib, root, out, err);
@@ -988,7 +1065,7 @@ inline int64_t wasm_formula_e_power_number(double rating, const std::vector<doub
 		return 1;
 	}
 	int rs = 0;
-	int hi = std::min(n - 2, 3);
+	int hi = n - 2;
 	for (int r = hi; r >= 0; r--) {
 		if (anchors[static_cast<size_t>(r)] <= rating) {
 			rs = r;
@@ -1333,9 +1410,10 @@ FC_WASM_EXPORT char *fc_wasm_rate_build(
 	if (!load_fighter_json(build_file_json, false, realm, prof, fid, err)) {
 		return make_error_json("compile build failed: " + err);
 	}
-	const int use_realm = (realm >= 0 && realm <= 4) ? realm : prof.realm;
-	if (use_realm < 0 || use_realm > 4) {
-		return make_error_json("realm out of range (expected 0..4)");
+	const int max_r = g_state.k.max_realm();
+	const int use_realm = (realm >= 0 && realm <= max_r) ? realm : prof.realm;
+	if (use_realm < 0 || use_realm > max_r) {
+		return make_error_json("realm out of range");
 	}
 
 	fc::json::JsonVal lad_root;

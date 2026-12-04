@@ -62,8 +62,8 @@ func seed_catalog(realm_index: int = 0) -> Array:
 	return _gd.herbs().filter(func(h): return ItemFactory.is_basic_herb(h) or int(h.rarity) <= max_r)
 
 
-## W2 strict realm-rarity seed gate: returns true iff [param herb_id] exists and its rarity is
-## `<= seed_rarity_by_realm[realm_index]`. Read-only.
+## W2 strict realm-rarity seed gate: returns true iff [param herb_id] exists and is either one of the
+## five basic herbs or has rarity `<= seed_rarity_by_realm[realm_index]` (matching [method seed_catalog]). Read-only.
 func is_seed_allowed_at_realm(herb_id: String, realm_index: int) -> bool:
 	var t: Dictionary = _gd.herb(herb_id)
 	if t.is_empty():
@@ -71,6 +71,8 @@ func is_seed_allowed_at_realm(herb_id: String, realm_index: int) -> bool:
 	var arr: Array = Array(_gd.session().field.seed_rarity_by_realm)
 	if arr.is_empty():
 		return false
+	if ItemFactory.is_basic_herb(t):
+		return true
 	var max_r: int = int(arr[clampi(realm_index, 0, arr.size() - 1)])
 	return int(t.get("rarity", 99)) <= max_r
 
@@ -186,10 +188,11 @@ func grow(c: Character, sheet: StatSheet, seasons: int) -> float:
 	var has_sg: bool = seasons > 0 and mult > 0.0 and BeastKeeper.has_spirit_garden(c, _gd, sheet)
 	# `linh_dien` Century Terrace Microclimate multiplies Δage directly by 1 + A_cap (< 1.10), never via hgp.
 	var gp_age_mult: float = float(GreatProjects.private_field_age_mult(_gd, _db, c, c.home_id).mult)
-	for plot_idx in planted(c).keys():
+	var pl: Dictionary = planted(c)
+	for plot_idx in pl.keys():
 		if int(plot_idx) < 0 or int(plot_idx) >= max_plots:
 			continue   # Frozen plot (plot >= plot_count) does not age (Spirit Herbs Rule 6)
-		var item: Dictionary = planted(c)[plot_idx]
+		var item: Dictionary = pl[plot_idx]
 		# Travel & Map Formula G: growth at g_max x fit on the field's ground (x1 where the ground has no qi)
 		var fg: float = maxf(0.0, float(HerbFit.fit(_gd, _gd.herb(str(item.get("template", ""))), home, _db).growth))
 		var eff_years: float = years

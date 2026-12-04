@@ -26,7 +26,12 @@ static func _collect_unparented_nodes(obj: Object, visited: Dictionary, out: Arr
 				out.append(n)
 
 
+func before_test() -> void:
+	HudReadouts.set_active_loc(TestFixtures.test_loc("en"))
+
+
 func after_test() -> void:
+	HudReadouts.set_active_loc(null)
 	for ms in _map_screens:
 		if is_instance_valid(ms):
 			var visited: Dictionary = {}
@@ -366,7 +371,8 @@ func test_build_save_rows_allowlist_staleness_fail_closed_and_v2_refusal() -> vo
 		"save_mtime": st_stale.mtime, "save_size": st_stale.size + 123,
 	})
 
-	var rows: Array = _MapScreenScript.build_save_rows(dir, versions)
+	var raw_rows: Array = _MapScreenScript.build_save_rows(dir, versions)
+	var rows: Array = _MapScreenScript.localize_save_rows(raw_rows, TestFixtures.test_loc("en"))
 	var by_slot: Dictionary = {}
 	for r in rows:
 		by_slot[str(r.slot)] = r

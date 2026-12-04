@@ -28,10 +28,22 @@ var _active_tab: String = TAB_JOURNAL
 var _focus_id: String = ""
 
 
+## Window kind identifier for WindowHost routing (`"quests"`).
 func kind() -> String:
 	return "quests"
 
 
+## Refreshes localized quest tabs, journal cards, and offers in place on [signal Loc.locale_changed].
+func refresh_locale() -> void:
+	if not view.is_empty():
+		var y: int = scroll.scroll_vertical
+		super.show_view(view, "", locked)
+		scroll.scroll_vertical = y
+	else:
+		super.refresh_locale()
+
+
+## Localized title for the Quests window showing the active tab and active quest capacity.
 func window_title(v: Dictionary) -> String:
 	var tab_name: String = _tab_title(_active_tab)
 	var act_n: int = Array(v.get("active", [])).size()
@@ -61,6 +73,7 @@ func select_tab(tab_id: String) -> void:
 		show_view(view, "", locked)
 
 
+## Renders the quests journal/offers view from [param v], switching to [param section] when provided.
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	var req_tab: String = str(v.get("active_tab", ""))
 	var req_focus: String = str(v.get("focus_id", ""))
@@ -88,6 +101,7 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	super.show_view(v, "", is_locked)
 
 
+## Resets active quests tab and focused quest id when switching sessions.
 func reset_session() -> void:
 	_active_tab = TAB_JOURNAL
 	_focus_id = ""

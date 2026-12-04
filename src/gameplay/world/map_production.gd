@@ -54,6 +54,20 @@ static var _sw_ws := PackedFloat64Array()
 static var _sw_buckets: Dictionary = {}
 
 
+## Evicts all cached per-WorldDB entries for [param db_id].
+static func evict_db_cache(db_id: int) -> void:
+	_prod_places_cache.erase(db_id)
+	if _sw_db_id == db_id:
+		_sw_db_id = 0
+		_sw_gd_id = 0
+		_sw_n_places = -1
+		_sw_reach = -1
+		_sw_xs.clear()
+		_sw_ys.clear()
+		_sw_ws.clear()
+		_sw_buckets.clear()
+
+
 static func _split_packed(keys: PackedStringArray, weights: PackedInt64Array, total: int, value: int) -> Dictionary:
 	var out := {}
 	if total <= 0 or value <= 0:
@@ -724,32 +738,46 @@ static func _season_native(
 					s_res_out[i] = snappedf(clampf(srr_g, r_floor_gp * srm, srm), 0.01)
 
 	if lazy_pv:
+		var loc_herb_out: PackedFloat64Array = mp_res.local_last_herb
+		var rare_kinds: Array = Array(_cfg(gd).get("rare_ground", {}).get("kinds", []))
 		var prev_lo: PackedFloat64Array
+		var prev_lh: PackedFloat64Array
 		var prev_hs: PackedFloat64Array
 		var prev_so: PackedFloat64Array
-		if geo_bundle.has("mp_prev_loc_ore"):
+		if geo_bundle.has("mp_prev_loc_ore") and geo_bundle.has("mp_prev_loc_herb"):
 			prev_lo = geo_bundle.mp_prev_loc_ore
+			prev_lh = geo_bundle.mp_prev_loc_herb
 			prev_hs = geo_bundle.mp_prev_hs_out
 			prev_so = geo_bundle.mp_prev_s_out
 		else:
 			prev_lo = PackedFloat64Array(); prev_lo.resize(n_loc); prev_lo.fill(-1.0)
+			prev_lh = PackedFloat64Array(); prev_lh.resize(n_loc); prev_lh.fill(-1.0)
 			prev_hs = PackedFloat64Array(); prev_hs.resize(n_hs); prev_hs.fill(-1.0)
 			prev_so = PackedFloat64Array(); prev_so.resize(n_sites); prev_so.fill(-1.0)
 			geo_bundle["mp_prev_loc_ore"] = prev_lo
+			geo_bundle["mp_prev_loc_herb"] = prev_lh
 			geo_bundle["mp_prev_hs_out"] = prev_hs
 			geo_bundle["mp_prev_s_out"] = prev_so
 		for i in n_loc:
 			var lo_v: float = loc_ore_out[i]
-			if prev_lo[i] != lo_v:
-				(loc_dicts[i] as Dictionary)["last_ore"] = lo_v
-				prev_lo[i] = lo_v
+			var lh_v: float = loc_herb_out[i]
+			if prev_lo[i] != lo_v or prev_lh[i] != lh_v:
+				var loc: Dictionary = loc_dicts[i]
+				if prev_lo[i] != lo_v:
+					loc["last_ore"] = lo_v
+					prev_lo[i] = lo_v
+				if prev_lh[i] != lh_v:
+					loc["last_herbs"] = herb_split(gd, loc.get("herbs", []), int(lh_v), false)
+					prev_lh[i] = lh_v
 		for i in n_hs:
 			var ho_v: float = hs_out[i]
 			var res_chg: bool = advance and hs_res_out[i] != _mp_hs_reserve[i]
 			if prev_hs[i] != ho_v or res_chg:
 				var hsite: Dictionary = hs_dicts[i]
 				if prev_hs[i] != ho_v:
+					var p: Dictionary = hs_places[i]
 					hsite["last_output"] = ho_v
+					hsite["by_good"] = herb_split(gd, p.get("herb_grounds", []), int(ho_v), str(p.get("kind", "")) in rare_kinds)
 					prev_hs[i] = ho_v
 				if res_chg:
 					hsite["reserve"] = hs_res_out[i]
@@ -768,6 +796,7 @@ static func _season_native(
 					s["spoils"] = s_sp_out[i]
 	else:
 		geo_bundle.erase("mp_prev_loc_ore")
+		geo_bundle.erase("mp_prev_loc_herb")
 		var loc_herb_out: PackedFloat64Array = mp_res.local_last_herb
 		var rare_kinds: Array = Array(_cfg(gd).get("rare_ground", {}).get("kinds", []))
 		for i in n_loc:

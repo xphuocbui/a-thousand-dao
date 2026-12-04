@@ -360,7 +360,7 @@ static func rankings(s: GameSession, which: String) -> Array:
 	var title: String = "%s ranking" % s.gd.realm(int(realms[0])).name
 	var w_clean: String = which.strip_edges()
 	if w_clean == "top":
-		realms = RatingService.TOP_REALMS
+		realms = RatingService.top_realms(s.gd)
 		title = "Vấn Đỉnh Bảng (the Summit-Asking List)"
 	elif w_clean.is_valid_int():
 		var r_idx: int = int(w_clean)
@@ -380,7 +380,7 @@ static func rankings(s: GameSession, which: String) -> Array:
 			return ["Unknown realm '%s'. Usage: rankings [0-%d|realm name|top]" % [w_clean, max_realm]]
 	var rows: Array = []
 	var me: Dictionary = s.player.to_dict()
-	for p in s.db.all("people"):
+	for p in s.db.living():
 		if not bool(p.get("alive", true)) or bool(p.get("is_beast", false)):
 			continue
 		var is_me: bool = str(p.id) == s.player.id
@@ -419,7 +419,7 @@ static func rankings(s: GameSession, which: String) -> Array:
 		if i >= 20 and absi(i - mine) > 2:
 			continue
 		var row: Dictionary = rows[i]
-		var p: Dictionary = me if row.id == s.player.id else s.db.get_record("people", row.id)
+		var p: Dictionary = me if row.id == s.player.id else s.db.peek_record("people", row.id)
 		lines.append("  %4d. %-6s %-20s %-22s power %10s  rating %8.1f  %s%s" % [i + 1, row.id, str(p.get("name", "")),
 			s.gd.realm_label(int(p.realm_index), int(p.stage)), GameSession._thousands(int(row.power)), float(row.rating),
 			"" if row.state == RatingService.RATED else "[%s] " % row.state, "<- you" if row.id == s.player.id else ""])
@@ -636,7 +636,7 @@ static func beasts(s: GameSession, io: TerminalIO) -> Array:
 	var k: BeastKeeper = s.beasts
 	var sh: StatSheet = s.sheet()
 	var lines: Array = [io.paint("Linh thú", C_BOLD) + " · %d / %d kept (Thần hồn) · Ngự thú level %d · feeding %d LT/year" % [c.beasts.size(), k.capacity(c, sh), c.skill_level(str(k.config().skill)), k.feed_cost(c)]]
-	var owned: Array = k.owned(c)
+	var owned: Array = k.owned_peek(c)
 	if owned.is_empty():
 		lines.append(io.paint("  None yet. Beat a yêu thú in an event and you may tame it (%.0f%% now)." % (k.tame_chance(c, sh, "").total * 100.0), C_DIM))
 	var share: float = float(k.config().get("power_share", k.config().get("beast_base_share", 0.35)))
@@ -841,7 +841,8 @@ static func stat_block(s: GameSession, place: Dictionary) -> Array:
 		out.append("  Climate: %.1f C, %d mm a year" % [float(place.temp_c), int(place.rain_mm)])
 	for item in LandQi.active_layer3(qi):
 		out.append("  Layer 3: %s, density +%.2f%s" % [item.name, float(item.dD), (", pushes " + str(item.push)) if not item.push.is_empty() else ""])
-	var st: Dictionary = LandQi.stacked_density(s.gd, s.player, qi, float(place.density), s.sheet().total("density_bonus"), s.sheet().total("home_array_density"), s.sheet().total("formation_power_pct"))
+	var sh: StatSheet = s.sheet()
+	var st: Dictionary = LandQi.stacked_density(s.gd, s.player, qi, float(place.density), sh.total("density_bonus"), sh.total("home_array_density"), sh.total("formation_power_pct"))
 	out.append("  Density for you: %.2f (place %.2f%s); land match for you: x%.3f" % [float(st.total), float(place.density), (", " + ", ".join(PackedStringArray(st.lines))) if not st.lines.is_empty() else "", LandQi.land_match(s.player, s.gd, qi).total])
 	var site: Dictionary = place.get("site", {})
 	if not site.is_empty():
@@ -919,7 +920,7 @@ static func show(s: GameSession, id: String) -> Array:
 						why.append(str(st.label))
 				lines.append("  breakthrough odds %.0f%% (%s)" % [step.total * 100.0, ", ".join(why) if not why.is_empty() else "no edge"])
 			if c.master_id != "":
-				lines.append("  master: %s" % s.db.get_record("people", c.master_id).get("name", c.master_id))
+				lines.append("  master: %s" % s.db.peek_record("people", c.master_id).get("name", c.master_id))
 			for it in s.db.items_of(id):
 				lines.append("  owns %-6s %s%s" % [it.id, s.items.describe(it), " [equipped]" if c.equipped.has(it.id) else ""])
 			lines.append("  created by: %s" % rec.get("created_by", "?"))
@@ -930,7 +931,7 @@ static func show(s: GameSession, id: String) -> Array:
 		"sects":
 			lines.append("%s %s — %s, specialty %s, %s" % [id, rec.name, rec.alignment_name, s.gd.archetype(rec.specialty).get("name", ""), rec.status])
 			lines.append("  headquarters %s, founded năm %d" % [s.db.get_record("places", rec.hq_place_id).get("name", ""), int(rec.founded_year)])
-			var members: Array = rec.members.map(func(m): return s.db.get_record("people", m)).filter(func(m): return not m.is_empty() and m.alive)
+			var members: Array = rec.members.map(func(m): return s.db.peek_record("people", m)).filter(func(m): return not m.is_empty() and m.alive)
 			lines.append("  living members: %d" % members.size())
 			for m in members.slice(0, 12):
 				lines.append("    %s [%s]" % [person_line(s, m), m.get("sect_rank", "")])

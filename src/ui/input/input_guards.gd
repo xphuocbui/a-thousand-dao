@@ -63,20 +63,20 @@ static func is_ime_composing() -> bool:
 static func is_text_input_active(viewport: Viewport) -> bool:
 	if viewport != null:
 		var fo: Control = viewport.gui_get_focus_owner()
-		if fo is LineEdit or fo is TextEdit:
+		if fo is LineEdit or fo is TextEdit or fo is SpinBox:
 			return true
 	return is_ime_composing()
 
 
 ## Convenience overload checking an explicit [Control] focus owner plus [method is_ime_composing].
 static func is_control_text_input(owner_ctl: Control) -> bool:
-	if owner_ctl is LineEdit or owner_ctl is TextEdit:
+	if owner_ctl is LineEdit or owner_ctl is TextEdit or owner_ctl is SpinBox:
 		return true
 	return is_ime_composing()
 
 
 ## Handles first-Esc blur/cancel: clears active test/IME composition and/or releases focus from a
-## focused [LineEdit]/[TextEdit]. Returns true when an active text input or composition was cancelled.
+## focused [LineEdit]/[TextEdit]/[SpinBox]. Returns true when an active text input or composition was cancelled.
 static func cancel_text_input(viewport: Viewport) -> bool:
 	var cancelled: bool = false
 	if is_ime_composing():
@@ -89,7 +89,7 @@ static func cancel_text_input(viewport: Viewport) -> bool:
 		cancelled = true
 	if viewport != null:
 		var fo: Control = viewport.gui_get_focus_owner()
-		if fo is LineEdit or fo is TextEdit:
+		if fo is LineEdit or fo is TextEdit or fo is SpinBox:
 			fo.release_focus()
 			cancelled = true
 	return cancelled

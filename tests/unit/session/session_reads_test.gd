@@ -574,3 +574,253 @@ func test_event_and_quest_queries_are_read_only_deep_copies_and_hide_secret_chro
 	pev["title"] = "MUTATED"
 	assert_eq(str(s.pending_event.get("title", "")), "Thử nghiệm đọc", "pending_event returns a deep copy")
 	s.shutdown()
+
+
+func test_stale_player_power_and_resources_show_question_mark_without_mutation() -> void:
+	var s := _session()
+	var rec: Dictionary = s.db.get_record(RatingService.TABLE, s.player.id)
+	assert_false(rec.is_empty(), "precondition: player has rating record")
+	rec["state"] = RatingService.RATED
+	rec["sig"] = "stale_sig_for_test"
+	var before: String = _state(s)
+	var rng_before: int = s.rng.state
+
+	var pw: Dictionary = s.player_power()
+	var res: Dictionary = GameQuery.resources(s)
+	assert_true(bool(pw.get("stale", false)), "player_power flags stale=true")
+	assert_true(str(pw.get("text", "")).ends_with("?"), "player_power appends '?' on STALE")
+	assert_true(bool(res.get("stale", false)), "GameQuery.resources flags stale=true")
+	assert_true(str(res.get("power_text", "")).ends_with("?"), "GameQuery.resources exposes '?' text on STALE")
+	assert_eq(_state(s), before, "reading STALE power leaves WorldDB unchanged")
+	assert_eq(s.rng.state, rng_before, "reading STALE power leaves session.rng unchanged")
+	s.shutdown()
+
+
+func test_provinces_and_dao_ways_are_pure_deep_copies() -> void:
+	var s := _session()
+	var before: String = _state(s)
+	var rng_before: int = s.rng.state
+
+	var provs: Array = GameQuery.provinces(s)
+	assert_true(provs.size() > 0, "provinces returns records")
+	(provs[0] as Dictionary)["name"] = "MUTATED_PROV"
+	((provs[0] as Dictionary)["stats"] as Dictionary)["population"] = -12345
+	var provs2: Array = GameQuery.provinces(s)
+	assert_true(str((provs2[0] as Dictionary).get("name", "")) != "MUTATED_PROV")
+	assert_true(int(((provs2[0] as Dictionary)["stats"] as Dictionary).get("population", 0)) != -12345)
+
+	var dw: Dictionary = GameQuery.dao_ways(s)
+	if dw.has("ways") and dw["ways"] is Array and not (dw["ways"] as Array).is_empty():
+		((dw["ways"] as Array)[0] as Dictionary)["name"] = "MUTATED_WAY"
+		var dw2: Dictionary = GameQuery.dao_ways(s)
+		assert_true(str(((dw2["ways"] as Array)[0] as Dictionary).get("name", "")) != "MUTATED_WAY")
+
+	assert_eq(_state(s), before, "provinces() and dao_ways() leave WorldDB unchanged")
+	assert_eq(s.rng.state, rng_before, "provinces() and dao_ways() leave session.rng unchanged")
+	s.shutdown()
+
+
+func test_combat_engine_rules_and_default_combat_engine_rules_are_pure_deep_copies() -> void:
+	var gd := _gd_on()
+	var ce_rules: Dictionary = GameQuery.combat_engine_rules(gd)
+	var def_rules: Dictionary = GameQuery.default_combat_engine_rules()
+	for rules in [ce_rules, def_rules]:
+		for key in ["K", "BUFF", "DEBUFF", "STATUS", "TICK_TYPE"]:
+			assert_true(rules.has(key) and rules[key] is Dictionary, "combat engine rules expose %s" % key)
+	assert_true(GameQuery.combat_engine_rules(null).is_empty(), "null GameData returns empty rules")
+
+	# Deep-copy isolation: mutating returned dictionary does not affect GameData or subsequent calls.
+	var k_dict: Dictionary = ce_rules["K"] as Dictionary
+	k_dict["__mutated_probe__"] = 999
+	var ce_again: Dictionary = GameQuery.combat_engine_rules(gd)
+	assert_false((ce_again["K"] as Dictionary).has("__mutated_probe__"), "combat_engine_rules returns a deep copy")
+
+
+func test_practice_fight_foe_side_skip_consumables_isolation_and_read_purity() -> void:
+	var s := _session()
+	var npc: String = ""
+	for p in s.db.all("people"):
+		if not bool(p.get("is_player", false)) and bool(p.get("alive", true)) and not bool(p.get("is_beast", false)):
+			npc = str(p.id)
+			break
+	assert_true(npc != "", "world has a living human NPC")
+
+	# Find a slotted_combat talisman template in catalogue.
+	var combat_tpl: String = ""
+	for tdef in Array(s.gd.file(Talismans.CONFIG_FILE).get("talismans", [])):
+		if tdef is Dictionary and str((tdef as Dictionary).get("category", "")) == "slotted_combat":
+			combat_tpl = str((tdef as Dictionary).get("id", ""))
+			break
+	assert_true(combat_tpl != "", "catalogue has a slotted_combat talisman")
+
+	# Give both player and foe a slotted combat talisman and a slotted Phù Bảo.
+	var p_tal := s.items.talisman(combat_tpl, 2)
+	p_tal["owner_id"] = s.player.id
+	p_tal["tier"] = 1
+	s.db.add("items", p_tal)
+	s.player.slotted_talismans = [{"template": combat_tpl, "tier": 1, "guard_spec": [], "free_slot": false}]
+	var p_pb_id: String = s.db.add("items", {
+		"kind": "talisman", "template": "phu_bao_test_p", "name": "Player Phù Bảo",
+		"owner_id": s.player.id, "is_phu_bao": true, "tier": 2, "charges": 2, "max_charges": 2,
+		"sealed_art_id": "sword_slash", "sealed_element": "kim", "blind_auto_arm": true, "qty": 1,
+	})
+	s.player.slotted_phu_bao = {"item_id": p_pb_id, "guard_spec": [], "blind_auto_arm": true, "free_slot": false}
+	s.sync_player()
+
+	var f_tal := s.items.talisman(combat_tpl, 2)
+	f_tal["owner_id"] = npc
+	f_tal["tier"] = 1
+	s.db.add("items", f_tal)
+	var f_pb_id: String = s.db.add("items", {
+		"kind": "talisman", "template": "phu_bao_test_f", "name": "Foe Phù Bảo",
+		"owner_id": npc, "is_phu_bao": true, "tier": 2, "charges": 2, "max_charges": 2,
+		"sealed_art_id": "sword_slash", "sealed_element": "kim", "blind_auto_arm": true, "qty": 1,
+	})
+	var npc_rec: Dictionary = s.db.get_record("people", npc)
+	npc_rec["slotted_talismans"] = [{"template": combat_tpl, "tier": 1, "guard_spec": [], "free_slot": false}]
+	npc_rec["slotted_phu_bao"] = {"item_id": f_pb_id, "guard_spec": [], "blind_auto_arm": true, "free_slot": false}
+	s.db.put("people", npc_rec)
+
+	var before: String = _state(s)
+	var rng_before: int = s.rng.state
+
+	# With exclude_consumables / for_ranking on player fight_prep, player side skips consumables
+	# while foe side MUST keep its own slotted consumables (side_prep = {} for foe).
+	for prep in [{"exclude_consumables": true}, {"for_ranking": true}]:
+		var f: Dictionary = GameQuery.practice_fight(s, npc, prep)
+		assert_true(bool(f.get("ok", false)), "practice_fight succeeds with %s" % str(prep))
+		assert_true(Array(f.a.get("slotted_combat", [])).is_empty(), "player slotted_combat skipped for %s" % str(prep))
+		assert_true(Dictionary(f.a.get("slotted_phu_bao", {})).is_empty(), "player slotted_phu_bao skipped for %s" % str(prep))
+		assert_eq(Array(f.b.get("slotted_combat", [])).size(), 1, "foe slotted_combat isolated from player fight_prep (%s)" % str(prep))
+		assert_eq(str(Dictionary(f.b.get("slotted_phu_bao", {})).get("item_id", "")), f_pb_id,
+			"foe slotted_phu_bao isolated from player fight_prep (%s)" % str(prep))
+
+	assert_eq(_state(s), before, "practice_fight with side_skip_consumables leaves WorldDB unchanged")
+	assert_eq(s.rng.state, rng_before, "practice_fight with side_skip_consumables leaves rng.state unchanged")
+	s.shutdown()
+
+
+func test_pending_blocker_precedence_and_read_purity() -> void:
+	var s := _session()
+	var npc: String = ""
+	for p in s.db.all("people"):
+		if not bool(p.get("is_player", false)) and bool(p.get("alive", true)) and not bool(p.get("is_beast", false)):
+			npc = str(p.id)
+			break
+	assert_eq(str(s.pending_blocker().get("kind", "")), "none", "clean session reports none")
+
+	s.pending_mercy = {"target_id": npc, "title": "Mercy Test"}
+	assert_eq(str(s.pending_blocker().get("kind", "")), "mercy", "mercy beats none")
+
+	s.pending_event = {"id": "ev_blk", "title": "Event Test", "choices": []}
+	assert_eq(str(s.pending_blocker().get("kind", "")), "event", "event beats mercy")
+
+	var wids: PackedStringArray = DaoWay.way_ids(s.gd)
+	s.pending_way_glimpse = {"realm": 1, "offer": [str(wids[0])], "source_event": "Glimpse Test"}
+	assert_eq(str(s.pending_blocker().get("kind", "")), "way_glimpse", "way_glimpse beats event")
+
+	s.pending_perk_offer = ["dummy_perk"]
+	s.pending_perk_context = "Birth"
+	assert_eq(str(s.pending_blocker().get("kind", "")), "perk_pick", "perk_pick beats way_glimpse")
+
+	s.life_over = true
+	assert_eq(str(s.pending_blocker().get("kind", "")), "life_over", "life_over outranks all modals")
+
+	var before: String = _state(s)
+	var rng_before: int = s.rng.state
+	var _blk: Dictionary = s.pending_blocker()
+	assert_eq(_state(s), before, "pending_blocker leaves WorldDB unchanged")
+	assert_eq(s.rng.state, rng_before, "pending_blocker leaves rng.state unchanged")
+	s.shutdown()
+
+
+func test_multi_latch_stop_pauses_active_retreat_at_next_season_boundary() -> void:
+	var s := _session()
+	# Set up safe location, level 2 Alchemy, fuel, and ripening herbs for truc_co_dan (takes >= 4 seasons).
+	var safe_place: String = ""
+	for p in s.db.all("places"):
+		if str(p.get("kind", "")) in ["city", "town"]:
+			safe_place = str(p.id)
+			break
+	if safe_place != "":
+		s.player.location_id = safe_place
+	s.player.realm_index = 0
+	s.player.age = 20.0
+	s.player.linh_thach = 5000
+	s.player.skills[Alchemy.SKILL] = {"level": 2, "xp": 0.0}
+	for it in s.db.items_of(s.player.id):
+		if str(it.get("kind", "")) == "herb":
+			s.db.remove("items", str(it.id))
+	var h1 := s.items.herb("hoang_tinh_sam", 39.0)
+	h1["owner_id"] = s.player.id
+	h1["plot"] = 0
+	s.db.add("items", h1)
+	var h2 := s.items.herb("hoang_tinh_sam", 39.0)
+	h2["owner_id"] = s.player.id
+	h2["plot"] = 1
+	s.db.add("items", h2)
+	for _i in 2:
+		var h3 := s.items.herb("hoa_linh_chi", 5.0)
+		h3["owner_id"] = s.player.id
+		h3["plot"] = -1
+		s.db.add("items", h3)
+	s.sync_player()
+
+	var beg: Dictionary = s.multi_begin("retreat_until_ripe", {"recipe_id": "truc_co_dan"})
+	assert_true(bool(beg.get("ok", false)), "retreat_until_ripe begins cleanly")
+	assert_false(s._multi_stop_latched, "stop latch starts false")
+
+	s.multi_latch_stop()
+	assert_true(s._multi_stop_latched, "multi_latch_stop latches stop request")
+
+	var st: Dictionary = s.multi_step({"suppress_events": true})
+	assert_true(bool(st.get("ok", false)), "multi_step succeeds")
+	assert_true(bool(st.get("paused", false)), "multi_step pauses at boundary after multi_latch_stop")
+	assert_eq(str(st.get("stop_reason", "")), "player_stop", "stop_reason is player_stop")
+	assert_false(s._multi_stop_latched, "stop latch resets after boundary pause")
+	s.shutdown()
+
+
+func test_way_apply_and_dao_ways_enriched_snapshot() -> void:
+	var s := _session()
+	var wids: PackedStringArray = DaoWay.way_ids(s.gd)
+	assert_true(wids.size() >= 1, "catalogue has Dao Ways")
+	var wid: String = str(wids[0])
+
+	# Glimpse a Way and grant tree points.
+	s.player.realm_index = 2
+	s.player.tree_points = 10
+	s.player.ways_unlocked = [wid]
+	s.player.way_nodes_open[wid] = [0]
+	s.sync_player()
+
+	var nbs: Array = DaoWay.neighbors(s.gd, wid, 0)
+	assert_true(not nbs.is_empty(), "start node 0 has at least one neighbor")
+	var first_nid: int = int(nbs[0])
+
+	# Blocking modal guard on way_apply.
+	s.pending_event = {"id": "ev_blk_way", "title": "Block", "choices": []}
+	var blk_res: Dictionary = s.way_apply(wid, [first_nid])
+	assert_false(bool(blk_res.get("ok", true)), "way_apply blocked while pending_event active")
+	s.pending_event = {}
+
+	var rev_before: int = s.state_revision
+	var cost: int = DaoWay.node_cost(s.gd)
+	var apply_res: Dictionary = s.way_apply(wid, [first_nid])
+	assert_true(bool(apply_res.get("ok", false)), "way_apply succeeds on adjacent node")
+	assert_eq(int(apply_res.get("points_left", -1)), 10 - cost, "way_apply deducts dao_node_cost")
+	assert_true(s.state_revision > rev_before, "way_apply advances state_revision")
+
+	# Verify GameQuery.dao_ways() reflects opened node, points, and remains pure read-only.
+	var before: String = _state(s)
+	var rng_before: int = s.rng.state
+	var dw: Dictionary = GameQuery.dao_ways(s)
+	assert_eq(int(dw.get("points", -1)), 10 - cost, "dao_ways reports updated unspent points")
+	assert_eq(int(dw.get("way_points_spent", -1)), cost, "dao_ways reports way_points_spent")
+	assert_eq(Array(dw.get("ways", [])).size(), 1, "dao_ways lists the glimpsed Way")
+	var w0: Dictionary = Array(dw.get("ways", []))[0] as Dictionary
+	assert_eq(str(w0.get("id", "")), wid)
+	assert_true(Array(w0.get("open_nodes", [])).has(first_nid), "dao_ways reports newly opened node")
+	assert_eq(_state(s), before, "dao_ways leaves WorldDB unchanged")
+	assert_eq(s.rng.state, rng_before, "dao_ways leaves rng.state unchanged")
+	s.shutdown()

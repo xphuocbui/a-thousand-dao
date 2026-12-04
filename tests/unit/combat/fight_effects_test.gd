@@ -13,7 +13,7 @@ const SIDE_B := FightProbeAdapter.SIDE_B
 
 
 static func _k() -> CombatConstants:
-	return CombatConstants.load_file()
+	return CombatConstants.from_game_data(TestFixtures.game_data())
 
 
 static func _dummy(fields: Dictionary = {}, arts: Array = []) -> Dictionary:

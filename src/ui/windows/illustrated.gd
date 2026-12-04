@@ -83,7 +83,8 @@ static func inset(parent: Control, title: String, expand: bool = true) -> VBoxCo
 ## A framed painting [param tex] at [param min_size] (cropped to cover); when [param tex] is null an ink emblem with
 ## [param fallback] stands in. When [param top_crop] is true (or [param tex] is a tall portrait with explicit frame
 ## dimensions), crops from the top edge (y = 0) via an AtlasTexture so faces and heads are never sliced off.
-static func framed(tex: Texture2D, min_size: Vector2, fallback: String = "", top_crop: bool = false) -> PanelContainer:
+static func framed(tex: Texture2D, min_size: Vector2, fallback: String = "", top_crop: bool = false, loc_override: Loc = null) -> PanelContainer:
+	var loc: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 	var f := PanelContainer.new()
 	f.add_theme_stylebox_override("panel", box(Color("#1A110B"), BRASS, 2, 2.0, 2))
 	f.custom_minimum_size = min_size
@@ -100,14 +101,15 @@ static func framed(tex: Texture2D, min_size: Vector2, fallback: String = "", top
 		r.clip_contents = true
 		f.add_child(r)
 	else:   # missing art is shown as missing (.claude/rules/ui-code.md, user 2026-11-24)
-		var what: String = fallback if fallback not in ["", "?"] else HudReadouts.default_loc().t("ui.illus.no_painting_yet")
-		f.add_child(PlaceholderArt.make(inner, what))
+		var no_paint: String = loc.t("ui.illus.no_painting_yet") if loc != null else "No painting yet"
+		var what: String = fallback if fallback not in ["", "?"] else no_paint
+		f.add_child(PlaceholderArt.make(inner, what, loc))
 	return f
 
 
 ## A portrait frame: crops from the top (y = 0) so tall character portraits never have their heads or faces cut off.
-static func portrait_frame(tex: Texture2D, min_size: Vector2, fallback: String = "") -> PanelContainer:
-	return framed(tex, min_size, fallback, true)
+static func portrait_frame(tex: Texture2D, min_size: Vector2, fallback: String = "", loc_override: Loc = null) -> PanelContainer:
+	return framed(tex, min_size, fallback, true, loc_override)
 
 
 ## Returns the upper head-and-shoulders square of a tall portrait (anchored at y = 0) via an AtlasTexture.
@@ -139,7 +141,8 @@ static func _top_crop_texture(tex: Texture2D, target: Vector2) -> Texture2D:
 
 
 ## A round portrait medallion of [param tex] [param d] px across with a brass ring; a faded one for the dead.
-static func medallion(tex: Texture2D, d: float, faded: bool = false) -> Control:
+static func medallion(tex: Texture2D, d: float, faded: bool = false, loc_override: Loc = null) -> Control:
+	var loc: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 	var r := TextureRect.new()
 	r.custom_minimum_size = Vector2(d, d)
 	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -149,7 +152,9 @@ static func medallion(tex: Texture2D, d: float, faded: bool = false) -> Control:
 	if tex == null:   # missing portrait: the placeholder's stripes inside the ring (.claude/rules/ui-code.md)
 		r.texture = PlaceholderArt.texture()
 		r.stretch_mode = TextureRect.STRETCH_TILE
-		TooltipLayer.set_tip(r, HudReadouts.default_loc().t("ui.map.placeholder") + " · " + HudReadouts.default_loc().t("ui.map.no_portrait_yet"))
+		var ph: String = loc.t("ui.map.placeholder") if loc != null else "PLACEHOLDER"
+		var nop: String = loc.t("ui.map.no_portrait_yet") if loc != null else "No portrait yet"
+		TooltipLayer.set_tip(r, ph + " · " + nop)
 		r.set_meta("placeholder", true)
 	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if _round == null:

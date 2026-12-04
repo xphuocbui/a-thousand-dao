@@ -12,6 +12,7 @@
 #include "world_people_solver.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -19,6 +20,7 @@
 #include <cstring>
 #include <limits>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace {
@@ -1545,6 +1547,37 @@ void test_economy_solver() {
 				CHECK(pv == 0.0);
 			}
 		}
+
+		// Craft Stage 2 zero-demand parity check: d <= 1e-6 -> p_star == 1.0 (drifts toward 1.0 even when cover == 0.0).
+		std::vector<int32_t> z_heads(M * N_RL, 0);
+		std::vector<double> z_mil(M, 0.0);
+		std::vector<double> zd_p_old(M * CC, 1.0);
+		for (int32_t m = 0; m < M; ++m) {
+			for (int32_t cci = 0; cci < CC; ++cci) {
+				size_t idx = static_cast<size_t>(m * CC + cci);
+				zd_p_old[idx] = (cci % 3 == 0) ? 1.0 : ((cci % 3 == 1) ? 2.5 : 0.5);
+			}
+		}
+		zin.n_craft_classes = CC;
+		zin.m_heads = z_heads.data();
+		zin.m_mil_spend = z_mil.data();
+		zin.mcc_p_old = zd_p_old.data();
+		wc::EconomyMarketOutputs zd_out;
+		wc::solve_economy_markets(zin, zd_out);
+		for (int32_t m = 0; m < M; ++m) {
+			for (int32_t cci = 0; cci < CC; ++cci) {
+				size_t idx = static_cast<size_t>(m * CC + cci);
+				int32_t ck = cc_kind[static_cast<size_t>(cci)];
+				double p0 = zd_p_old[idx];
+				double dl_k = ck_delta[ck];
+				double expected_p = wc::snapped_d(
+						wc::clamp_d(p0 * std::pow(1.0 / p0, zin.p_alpha), p0 / dl_k, p0 * dl_k),
+						0.000001);
+				CHECK_NEAR(zd_out.mcc_d_new[idx], 0.0, 1e-12);
+				CHECK_NEAR(zd_out.mcc_cover_new[idx], 0.0, 1e-12);
+				CHECK_NEAR(zd_out.mcc_p_new[idx], expected_p, 1e-12);
+			}
+		}
 	}
 
 	std::printf("[PASS] economy solve_economy_markets (11M x 9C x 40G + 12 craft x 6 seasons, shares==1.0, zero-supply OK)\n");
@@ -2651,6 +2684,401 @@ void test_dao_do_tree_solver() {
 	}
 }
 
+// -----------------------------------------------------------------------------
+// 8. Adversarial bounds, null-buffer, and concurrent scratch isolation tests
+// -----------------------------------------------------------------------------
+void test_adversarial_bounds_and_concurrency() {
+	// --- 8A. Money solver indirect index & null-buffer guards ---
+	{
+		wc::MoneyNpcInputs bad_dim;
+		bad_dim.n_npc = -1;
+		wc::MoneyNpcOutputs out;
+		wc::solve_money_npcs(bad_dim, out);
+		CHECK(out.purses.empty() && out.tot_basket == 0.0);
+
+		wc::MoneyNpcInputs null_ptrs;
+		null_ptrs.n_npc = 3;
+		null_ptrs.n_sects = 1;
+		null_ptrs.n_regs = 1;
+		null_ptrs.n_markets = 1;
+		wc::solve_money_npcs(null_ptrs, out);
+		CHECK(out.purses.empty());
+
+		// Adversarial OOB indices (soa_s5, soa_sect=-1 on insolvent, soa_rl=99, r5_mi=n_markets, r5_fidx=OOB)
+		const double purses[2] = { 10.0, 20.0 };
+		const int32_t rl[2] = { 99, -1 };
+		const int32_t sect[2] = { -1, 5 }; // both OOB for n_sects=1
+		const int32_t s5[2] = { -1, 999 };
+		const int32_t r5[2] = { 0, 1 };
+		const double sp1[6] = { -1.0, -1.0, -1.0, -1.0, -1.0, -1.0 };
+		const double stip[5] = { 1.0, 2.0, 3.0, 4.0, 5.0 };
+		const double insolv[1] = { 50.0 };
+		const int32_t r5_mi[5] = { 1, 0, -1, 0, 0 }; // 1 == n_markets -> OOB!
+		const int32_t r5_fidx[5] = { 99, -1, 0, 0, 0 };
+		const double r5_z[5] = { 5.0, 5.0, 5.0, 5.0, 5.0 };
+		const double m_cl[1] = { 100.0 };
+
+		wc::MoneyNpcInputs adv;
+		adv.n_npc = 2;
+		adv.n_sects = 1;
+		adv.n_regs = 1;
+		adv.n_markets = 1;
+		adv.purses = purses;
+		adv.soa_rl = rl;
+		adv.soa_sect = sect;
+		adv.soa_s5 = s5;
+		adv.soa_r5 = r5;
+		adv.sect_pay_1 = sp1;
+		adv.sect_pay_1_len = 6;
+		adv.stip_cash = stip;
+		adv.stip_cash_len = 5;
+		adv.insolvent_left = insolv;
+		adv.r5_mi = r5_mi;
+		adv.r5_fidx = r5_fidx;
+		adv.r5_cost = r5_z;
+		adv.r5_comm = r5_z;
+		adv.r5_res = r5_z;
+		adv.r5_cap = r5_z;
+		adv.r5_inv_spt = r5_z;
+		adv.r5_sspend = r5_z;
+		adv.m_comm_left_init = m_cl;
+		for (bool abund : { true, false }) {
+			adv.m_comm_abundant = abund;
+			adv.safe_fast_math = abund;
+			wc::solve_money_npcs(adv, out);
+			CHECK(out.purses.size() == 2u);
+			CHECK(out.insolvent_npc_idx.empty());
+		}
+	}
+
+	// --- 8B. Sect attitudes g_n=0/g_n=-1/null borders_mat & great_gidx >= g_n guards ---
+	{
+		const int32_t ac[2] = { 0, 1 };
+		const int32_t gg[2] = { 0, 1 }; // OOB for g_n = 0 and g_n = 1
+		const double d2[2] = { 1.0, 1.0 };
+		const double att[4] = { 100.0, 0.0, 0.0, 100.0 };
+		const uint8_t rel[4] = { 0, 0, 0, 0 };
+
+		wc::SectAttitudesInputs sin;
+		sin.n = 2;
+		sin.g_n = 0;
+		sin.align_code = ac;
+		sin.great_gidx = gg;
+		sin.align_factors = d2;
+		sin.bias_all = d2;
+		sin.bias_rivals = d2;
+		sin.bias_opp = d2;
+		sin.bias_from_right = d2;
+		sin.spd_hostile = d2;
+		sin.spd_friendly = d2;
+		sin.bp_vals = d2;
+		sin.pact_lines = d2;
+		sin.borders_mat = nullptr;
+		sin.fr_mat = nullptr;
+		sin.att_mat = att;
+		sin.rel_mat = rel;
+		sin.k_a = 0.1;
+
+		wc::SectAttitudesOutputs sout;
+		wc::solve_sect_attitudes(sin, sout);
+		CHECK(sout.att_mat_out.size() == 4u);
+
+		sin.g_n = -1;
+		wc::solve_sect_attitudes(sin, sout);
+		CHECK(sout.att_mat_out.empty());
+	}
+
+	// --- 8C. Geo roll_province_events short prov_hash_prefix guard ---
+	{
+		wc::WorldGeoTopology short_topo;
+		short_topo.n_provs = 3;
+		short_topo.prov_hash_prefix = { 123u }; // shorter than n_provs
+		short_topo.prov_is_settled = { 1u };
+		const int32_t ev_off[2] = { 0, 2 };
+		const uint8_t ev_name[2] = { 'e', 'v' };
+		const double ev_ch[1] = { 1.0 };
+		const uint8_t ev_wild[1] = { 1u };
+		std::vector<int32_t> hits;
+		wc::solve_roll_province_events(short_topo, 1, nullptr, 0, ev_name, 2, ev_off, ev_ch, ev_wild, 1, hits);
+		CHECK(hits.size() == 6u);
+	}
+
+	// --- 8D. Concurrent scratch isolation (std::atomic_flag + local fallback) ---
+	{
+		wc::DaoDoTreeData t;
+		t.node_count = 6;
+		t.area_count = 3;
+		t.stat_count = 4;
+		t.idx_to_id = { 100, 200, 150, 300, 400, 500 };
+		t.adj_off = { 0, 3, 5, 7, 9, 13, 14 };
+		t.adj_dst = { 1, 2, 3, 0, 4, 0, 4, 0, 4, 1, 2, 3, 5, 4 };
+		t.node_flags = { 0u, 0u, 0u, 1u, 0u, 2u };
+		t.node_mod_w = { 0.0, 10.0, 10.0, 100.0, 5.0, 20.0 };
+		t.node_area_idx = { 0, 1, 1, 2, 0, 1 };
+		t.grant_off = { 0, 0, 1, 1, 1, 1, 1 };
+		t.grant_val = { 0.0 };
+		t.mod_off = { 0, 0, 2, 3, 4, 5, 6 };
+		t.mod_stat_idx = { 0, 1, 0, 2, 1, 3 };
+		t.mod_val = { 12.5, -3.0, 7.25, 50.0, 4.0, 9.9999995 };
+		t.rebuild_id_lookup();
+		t.clear_effect_bits();
+		t.set_node_effect(4);
+		t.set_node_effect(2);
+
+		const int32_t open_p[1] = { 100 };
+		const int32_t open_m[4] = { 400, 200, 150, 500 };
+		const double scales[3] = { 1.0, 1.25, 1.5 };
+		const double units[4] = { 10.0, 100.0, 1.0, 1.0 };
+
+		wc::DaoDoPathScratch gold_psc;
+		std::vector<int32_t> gold_path;
+		wc::solve_path_to(t, open_p, 1, 500, 1u, scales, 3, 1.0, 2.0, gold_psc, gold_path);
+
+		wc::DaoDoModScratch gold_msc;
+		wc::DaoDoModSumsOutput gold_mout;
+		wc::solve_sum_plain_mods(t, open_m, 4, scales, 3, units, 4, gold_msc, gold_mout);
+
+		std::atomic_flag path_busy = ATOMIC_FLAG_INIT;
+		std::atomic_flag mod_busy = ATOMIC_FLAG_INIT;
+		wc::DaoDoPathScratch shared_psc;
+		std::vector<int32_t> shared_path;
+		wc::DaoDoModScratch shared_msc;
+		wc::DaoDoModSumsOutput shared_mout;
+		std::atomic<int> err_count{ 0 };
+
+		std::vector<std::thread> workers;
+		for (int th = 0; th < 8; ++th) {
+			workers.emplace_back([&]() {
+				for (int rep = 0; rep < 500; ++rep) {
+					{
+						const bool acq = !path_busy.test_and_set(std::memory_order_acquire);
+						wc::DaoDoPathScratch local_psc;
+						std::vector<int32_t> local_path;
+						wc::DaoDoPathScratch &sc = acq ? shared_psc : local_psc;
+						std::vector<int32_t> &outp = acq ? shared_path : local_path;
+						wc::solve_path_to(t, open_p, 1, 500, 1u, scales, 3, 1.0, 2.0, sc, outp);
+						if (outp != gold_path) {
+							err_count.fetch_add(1, std::memory_order_relaxed);
+						}
+						if (acq) {
+							path_busy.clear(std::memory_order_release);
+						}
+					}
+					{
+						const bool acq = !mod_busy.test_and_set(std::memory_order_acquire);
+						wc::DaoDoModScratch local_msc;
+						wc::DaoDoModSumsOutput local_mout;
+						wc::DaoDoModScratch &sc = acq ? shared_msc : local_msc;
+						wc::DaoDoModSumsOutput &outm = acq ? shared_mout : local_mout;
+						wc::solve_sum_plain_mods(t, open_m, 4, scales, 3, units, 4, sc, outm);
+						if (outm.stat_idx_list != gold_mout.stat_idx_list ||
+								outm.q_sums != gold_mout.q_sums ||
+								outm.effect_node_ids != gold_mout.effect_node_ids) {
+							err_count.fetch_add(1, std::memory_order_relaxed);
+						}
+						if (acq) {
+							mod_busy.clear(std::memory_order_release);
+						}
+					}
+				}
+			});
+		}
+		for (auto &w : workers) {
+			w.join();
+		}
+		CHECK(err_count.load() == 0);
+	}
+
+	std::printf("[PASS] adversarial bounds, null-buffer, and 8-thread scratch isolation OK\n");
+}
+
+void test_synthetic_six_realms() {
+	// --- 9A. People solver with n_realms = 6 (realm index 5 preserved, stride = 6) ---
+	{
+		constexpr int32_t N_REALMS = 6;
+		constexpr int32_t N_SECTS = 2;
+		constexpr int32_t N_REGS = 2;
+		constexpr int32_t N_PLACES = 2;
+		constexpr int32_t N_SLOTS = 3; // 1 NPC at realm 5, 1 player at realm 5, 1 NPC at realm 0
+
+		const double realm_lifespans[N_REALMS] = { 120.0, 220.0, 500.0, 1200.0, 3000.0, 6000.0 };
+		const double beast_lifespans[N_REALMS] = { 150.0, 280.0, 600.0, 1500.0, 3500.0, 7000.0 };
+		const int32_t realm_max_stages[N_REALMS] = { 3, 3, 3, 3, 3, 3 };
+		const double pe_gate_lo[N_REALMS] = { 0.2, 0.2, 0.2, 0.2, 0.2, 0.2 };
+		const double pe_gate_hi[N_REALMS] = { 0.8, 0.8, 0.8, 0.8, 0.8, 0.8 };
+		const double pe_gate_pow[N_REALMS] = { 1.0, 1.0, 1.0, 1.0, 1.0, 1.0 };
+		const double curve_lut[N_REALMS * 4] = {
+			1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+			1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1
+		};
+		const double sect_seat_q[N_SECTS] = { 1.0, 1.0 };
+		const double sect_med_bonus[N_SECTS] = { 0.0, 0.0 };
+		const double place_q[N_PLACES] = { 1.0, 1.0 };
+
+		const int32_t living[N_SLOTS] = { 0, 1, 2 };
+		const double age[N_SLOTS] = { 100.0, 100.0, 20.0 };
+		const uint8_t flags[N_SLOTS] = {
+			wc::PPL_FLAG_ALIVE,
+			static_cast<uint8_t>(wc::PPL_FLAG_ALIVE | wc::PPL_FLAG_IS_PLAYER),
+			wc::PPL_FLAG_ALIVE
+		};
+		const int32_t realm[N_SLOTS] = { 5, 5, 0 };
+		const int32_t stage[N_SLOTS] = { 1, 2, 0 };
+		const int32_t n_eff[N_SLOTS] = { 0, 0, 0 };
+		const int32_t sect_idx[N_SLOTS] = { 1, -1, 0 };
+		const int32_t place_idx[N_SLOTS] = { 0, 1, 0 };
+		const int32_t reg_idx[N_SLOTS] = { 1, 0, 0 };
+		const int32_t owner_slot[N_SLOTS] = { wc::PPL_OWNER_NONE, wc::PPL_OWNER_NONE, wc::PPL_OWNER_NONE };
+		const int32_t parent_slot[N_SLOTS] = { -1, -1, -1 };
+		const double lifespan_bonus[N_SLOTS] = { 0.0, 0.0, 0.0 };
+		const double perk_life_mult[N_SLOTS] = { 1.0, 1.0, 1.0 };
+		const int32_t min_trait_expire[N_SLOTS] = { 0x7FFFFFFF, 0x7FFFFFFF, 0x7FFFFFFF };
+		const double tie_cult_pct[N_SLOTS] = { 0.0, 0.0, 0.0 };
+		const double prov_sb_mult[N_SLOTS] = { 1.0, 1.0, 1.0 };
+		const int32_t bt_fate_realm[N_SLOTS] = { -1, -1, -1 };
+		const uint8_t bt_fate_ok[N_SLOTS] = { 0u, 0u, 0u };
+		const int32_t authored_fate[N_SLOTS] = { 0, 0, 0 };
+		const double edge_score_base[N_SLOTS] = { 0.0, 0.0, 0.0 };
+		const double cap_p_step_add[N_SLOTS] = { 0.0, 0.0, 0.0 };
+		const double econ_mult_by_slot[N_SLOTS] = { 1.0, 1.0, 1.0 };
+
+		wc::S2PeopleInputs in;
+		in.n_slots = N_SLOTS;
+		in.n_living = N_SLOTS;
+		in.n_realms = N_REALMS;
+		in.n_sects = N_SECTS;
+		in.n_places = N_PLACES;
+		in.n_regs = N_REGS;
+		in.n_pe_gates = N_REALMS;
+		in.curve_lut_len = N_REALMS * 4;
+		in.living_slots = living;
+		in.age = age;
+		in.flags = flags;
+		in.realm = realm;
+		in.stage = stage;
+		in.n_eff = n_eff;
+		in.sect_idx = sect_idx;
+		in.place_idx = place_idx;
+		in.reg_idx = reg_idx;
+		in.owner_slot = owner_slot;
+		in.parent_slot = parent_slot;
+		in.lifespan_bonus = lifespan_bonus;
+		in.perk_life_mult = perk_life_mult;
+		in.min_trait_expire = min_trait_expire;
+		in.tie_cult_pct = tie_cult_pct;
+		in.prov_sb_mult = prov_sb_mult;
+		in.bt_fate_realm = bt_fate_realm;
+		in.bt_fate_ok = bt_fate_ok;
+		in.authored_fate = authored_fate;
+		in.edge_score_base = edge_score_base;
+		in.cap_p_step_add = cap_p_step_add;
+		in.econ_mult_by_slot = econ_mult_by_slot;
+		in.curve_lut = curve_lut;
+		in.sect_seat_q = sect_seat_q;
+		in.place_q = place_q;
+		in.sect_med_bonus = sect_med_bonus;
+		in.realm_lifespans = realm_lifespans;
+		in.beast_lifespans = beast_lifespans;
+		in.realm_max_stages = realm_max_stages;
+		in.pe_gate_lo = pe_gate_lo;
+		in.pe_gate_hi = pe_gate_hi;
+		in.pe_gate_pow = pe_gate_pow;
+		in.rng_state = 42ULL;
+		in.stage_chance = 0.0;
+		in.track_families = false;
+
+		wc::S2PeopleOutputs out;
+		wc::solve_s2_people_batch(in, out);
+		CHECK(out.reg_heads_flat.size() == static_cast<size_t>(N_REGS * N_REALMS));
+		CHECK(out.sect_heads_flat.size() == static_cast<size_t>(N_SECTS * N_REALMS));
+		// Player in reg 0, realm 5 -> index 0*6 + 5 == 5
+		CHECK(out.reg_heads_flat[5] == 1);
+		CHECK(out.reg_np_heads_flat[5] == 0);
+		// NPC 0 in reg 1, sect 1, realm 5 -> reg index 1*6 + 5 == 11, sect index 1*6 + 5 == 11
+		CHECK(out.reg_heads_flat[11] == 1);
+		CHECK(out.reg_np_heads_flat[11] == 1);
+		CHECK(out.sect_heads_flat[11] == 1);
+		CHECK(out.soa_rl.size() == 2u && out.soa_rl[0] == 5);
+		CHECK(out.soa_r5[0] == 11 && out.soa_s5[0] == 12);
+	}
+
+	// --- 9B. Money solver with n_realms = 6 (stride = 6, fast == general parity, and n_realms = 0 guard) ---
+	{
+		constexpr int32_t N_REALMS = 6;
+		constexpr int32_t N_NPC = 2;
+		constexpr int32_t N_SECTS = 1;
+		constexpr int32_t N_REGS = 1;
+		constexpr int32_t N_MKTS = 1;
+
+		const double purses[N_NPC] = { 100.0, 5.0 };
+		const int32_t soa_rl[N_NPC] = { 5, 5 };
+		const int32_t soa_sect[N_NPC] = { 0, 0 };
+		const int32_t soa_s5[N_NPC] = { 6, 6 }; // sect 0, realm 5 => 1 + 0*6 + 5 = 6
+		const int32_t soa_r5[N_NPC] = { 5, 5 }; // reg 0, realm 5 => 0*6 + 5 = 5
+		const double sect_pay_1[N_SECTS * N_REALMS + 1] = { 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, -1.0 };
+		const double stip_cash[N_REALMS] = { 1.0, 2.0, 3.0, 4.0, 5.0, 12.0 };
+		const double insolvent_left[N_SECTS] = { 20.0 };
+		int32_t r5_mi[N_REGS * N_REALMS] = { -1, -1, -1, -1, -1, 0 };
+		int32_t r5_fidx[N_REGS * N_REALMS] = { 0, 1, 2, 3, 4, 5 };
+		double r5_cost[N_REGS * N_REALMS] = { 10, 10, 10, 10, 10, 20.0 };
+		double r5_comm[N_REGS * N_REALMS] = { 0, 0, 0, 0, 0, 2.0 };
+		double r5_res[N_REGS * N_REALMS] = { 0, 0, 0, 0, 0, 10.0 };
+		double r5_cap[N_REGS * N_REALMS] = { 0, 0, 0, 0, 0, 50.0 };
+		double r5_inv_spt[N_REGS * N_REALMS] = { 0, 0, 0, 0, 0, 0.01 };
+		double r5_sspend[N_REGS * N_REALMS] = { 0, 0, 0, 0, 0, 0.25 };
+		const double m_comm_left[N_MKTS] = { 100.0 };
+
+		wc::MoneyNpcInputs in;
+		in.n_npc = N_NPC;
+		in.n_sects = N_SECTS;
+		in.n_regs = N_REGS;
+		in.n_markets = N_MKTS;
+		in.n_realms = N_REALMS;
+		in.purses = purses;
+		in.soa_rl = soa_rl;
+		in.soa_sect = soa_sect;
+		in.soa_s5 = soa_s5;
+		in.soa_r5 = soa_r5;
+		in.sect_pay_1 = sect_pay_1;
+		in.stip_cash = stip_cash;
+		in.insolvent_left = insolvent_left;
+		in.r5_mi = r5_mi;
+		in.r5_fidx = r5_fidx;
+		in.r5_cost = r5_cost;
+		in.r5_comm = r5_comm;
+		in.r5_res = r5_res;
+		in.r5_cap = r5_cap;
+		in.r5_inv_spt = r5_inv_spt;
+		in.r5_sspend = r5_sspend;
+		in.m_comm_left_init = m_comm_left;
+		in.prov_max = 0.5;
+		in.s_spend_global = 0.25;
+		in.compute_prov_sb = true;
+
+		wc::MoneyNpcOutputs out_fast, out_gen;
+		in.m_comm_abundant = true;
+		in.safe_fast_math = true;
+		wc::solve_money_npcs(in, out_fast);
+		in.m_comm_abundant = false;
+		in.safe_fast_math = false;
+		wc::solve_money_npcs(in, out_gen);
+
+		CHECK(out_fast.m_fill_sum.size() == static_cast<size_t>(N_MKTS * N_REALMS));
+		CHECK(out_fast.m_fill_n.size() == static_cast<size_t>(N_MKTS * N_REALMS));
+		CHECK_NEAR(out_fast.tot_basket, out_gen.tot_basket, 1e-9);
+		CHECK_NEAR(out_fast.tot_burned, out_gen.tot_burned, 1e-9);
+		CHECK_NEAR(out_fast.m_fill_sum[5], out_gen.m_fill_sum[5], 1e-9);
+		CHECK(out_fast.m_fill_sum[5] > 1.0); // both realm-5 NPCs filled at slot 5
+
+		// n_realms = 0 must fail cleanly
+		in.n_realms = 0;
+		wc::solve_money_npcs(in, out_fast);
+		CHECK(out_fast.purses.empty());
+	}
+
+	std::printf("[PASS] synthetic n_realms=6 people + money solvers OK\n");
+}
+
 } // namespace
 
 int main() {
@@ -2661,6 +3089,8 @@ int main() {
 	test_misc_solver();
 	test_people_and_talent_place_solver();
 	test_dao_do_tree_solver();
+	test_adversarial_bounds_and_concurrency();
+	test_synthetic_six_realms();
 	std::printf("ALL WORLD_CORE SMOKE CHECKS PASSED\n");
 	return 0;
 }

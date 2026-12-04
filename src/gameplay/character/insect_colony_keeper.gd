@@ -95,7 +95,7 @@ func colony_slots_breakdown(c: Character) -> Breakdown:
 	var per_lv: int = maxi(1, int(cfg.get("colony_slots_per_skill_levels", 3)))
 	var lv: int = c.skill_level(str(cfg.get("skill", "ngu_thu")))
 	var skill_bonus: int = int(floor(float(lv) / float(per_lv)))
-	var pen_bonus: int = BeastKeeper.colony_slots_pen_bonus(_gd, _db, c)
+	var pen_bonus: int = CompanionRules.colony_slots_pen_bonus(_gd, _db, c)
 	var cap16_bonus: int = int(_gd.capability(16).get("params", {}).get("extra_colony_slots", 1)) if c.has_capability(16) else 0
 
 	var b := Breakdown.new("Spirit Insect colony slots")
@@ -212,12 +212,12 @@ func has_pack_resonance(c: Character, col: Dictionary, active_beasts_override: V
 		beasts_list = active_beasts_override as Array
 	else:
 		for raw_id in c.beasts:
-			var rec: Dictionary = _db.get_record("people", str(raw_id))
+			var rec: Dictionary = _db.peek_record("people", str(raw_id))
 			if rec.is_empty() or not bool(rec.get("alive", false)) or str(rec.get("owner_id", "")) != c.id:
 				continue
 			if not bool(rec.get("active_in_combat", true)):
 				continue
-			var min_loy: int = BeastKeeper.loyalty_min_for(_gd, c.realm_index, rec)
+			var min_loy: int = CompanionRules.loyalty_min_for(_gd, c.realm_index, rec)
 			if int(rec.get("loyalty", 0)) < min_loy:
 				continue
 			beasts_list.append(rec)
@@ -227,7 +227,7 @@ func has_pack_resonance(c: Character, col: Dictionary, active_beasts_override: V
 		var b: Dictionary = raw_b as Dictionary
 		if int(b.get("realm_index", 0)) < min_beast_realm:
 			continue
-		var bel: String = BeastKeeper.beast_primary_element(_gd, b)
+		var bel: String = CompanionRules.beast_primary_element(_gd, b)
 		if elements_resonate(_gd, bel, sp_el):
 			return true
 	return false
@@ -413,8 +413,11 @@ func hatch_insect(c: Character, brood_item_id: String, ctx: Dictionary = {}) -> 
 	var brood: Dictionary = _db.get_record("items", brood_item_id)
 	if brood.is_empty() or str(brood.get("owner_id", "")) != c.id or str(brood.get("kind", "")) != "insect_brood":
 		return {"ok": false, "seasons_spent": 0, "reason": "invalid_brood", "message": "Invalid insect brood."}
-	if bool(brood.get("reserved", false)):
+	var unavail_r: String = CompanionRules.item_unavailable_reason(brood, true)
+	if unavail_r == "reserved_item":
 		return {"ok": false, "seasons_spent": 0, "reason": "reserved", "message": "That brood is currently reserved."}
+	if unavail_r != "":
+		return {"ok": false, "seasons_spent": 0, "reason": "unavailable", "message": "That brood is currently unavailable."}
 
 	var cfg: Dictionary = config()
 	var species_id: String = str(brood.get("species_id", ""))
@@ -449,8 +452,7 @@ func hatch_insect(c: Character, brood_item_id: String, ctx: Dictionary = {}) -> 
 		}
 
 	var start_count: int = maxi(1, int(brood.get("start_count", int(cfg.get("hatch_start_count", 20)))))
-	var bk := BeastKeeper.new(_gd, _db)
-	var already_active: bool = bk.has_any_active_companion(c)
+	var already_active: bool = CompanionRules.has_any_active_companion(_db, c)
 	var auto_benched: bool = c.has_capability(17) and already_active
 	var init_deploy: int = 0 if auto_benched else start_count
 
@@ -529,7 +531,7 @@ func g_breed(c: Character, sheet: StatSheet) -> float:
 	var base: float = float(cfg.get("g_breed_base", 0.16))
 	var lv: int = c.skill_level(str(cfg.get("skill", "ngu_thu")))
 	var moc: float = maxf(0.0, c.linh_can.purity("moc"))
-	var pen: int = BeastKeeper.pen_eff_here(_gd, _db, c)
+	var pen: int = CompanionRules.pen_eff_here(_gd, _db, c)
 	var vit: float = maxf(0.0, sheet.total("companion_health_pct")) if sheet != null else 0.0
 	var mult: float = 1.0
 	mult += float(lv) * float(cfg.get("breed_per_skill_level", 0.06))
@@ -548,7 +550,7 @@ func swarm_feed_season(c: Character, col: Dictionary) -> int:
 	var t: int = clampi(int(col.get("tier", 0)), 0, maxi(0, mini(fpr.size(), nref.size()) - 1))
 	var cnt: float = float(maxi(1, int(col.get("count", 1))))
 	var cross_mult: float = float(cfg.get("cross_realm_feed_mult", 2.0)) if t > c.realm_index else 1.0
-	var cut: float = BeastKeeper.character_feed_cut(_gd, _db, c)
+	var cut: float = CompanionRules.character_feed_cut(_gd, _db, c)
 	var raw: float = float(fpr[t]) * (cnt / maxf(1.0, float(nref[t]))) * cross_mult * (1.0 - cut)
 	return maxi(1, int(ceil(raw - 1e-9)))
 
@@ -562,7 +564,7 @@ func swarm_feed_breakdown(c: Character, col: Dictionary) -> Breakdown:
 	var cnt: int = maxi(1, int(col.get("count", 1)))
 	var cross: bool = t > c.realm_index
 	var cross_mult: float = float(cfg.get("cross_realm_feed_mult", 2.0)) if cross else 1.0
-	var cut: float = BeastKeeper.character_feed_cut(_gd, _db, c)
+	var cut: float = CompanionRules.character_feed_cut(_gd, _db, c)
 	var final_lt: int = swarm_feed_season(c, col)
 
 	var b := Breakdown.new("Seasonal swarm feed (LT)")
@@ -593,7 +595,7 @@ func v_diet_season(c: Character, col: Dictionary) -> int:
 	var t: int = clampi(int(col.get("tier", 0)), 0, maxi(0, mini(dpr.size(), nref.size()) - 1))
 	var cnt: float = float(maxi(1, int(col.get("count", 1))))
 	var cross_mult: float = float(cfg.get("cross_realm_feed_mult", 2.0)) if t > c.realm_index else 1.0
-	var cut: float = BeastKeeper.character_feed_cut(_gd, _db, c)
+	var cut: float = CompanionRules.character_feed_cut(_gd, _db, c)
 	var raw: float = float(dpr[t]) * (cnt / maxf(1.0, float(nref[t]))) * cross_mult * (1.0 - cut)
 	return maxi(1, int(ceil(raw - 1e-9)))
 
@@ -607,7 +609,7 @@ func v_diet_breakdown(c: Character, col: Dictionary) -> Breakdown:
 	var cnt: int = maxi(1, int(col.get("count", 1)))
 	var cross: bool = t > c.realm_index
 	var cross_mult: float = float(cfg.get("cross_realm_feed_mult", 2.0)) if cross else 1.0
-	var cut: float = BeastKeeper.character_feed_cut(_gd, _db, c)
+	var cut: float = CompanionRules.character_feed_cut(_gd, _db, c)
 	var final_v: int = v_diet_season(c, col)
 
 	var b := Breakdown.new("Seasonal diet value (V_diet)")
@@ -807,7 +809,7 @@ func plan_auto_feed(c: Character, col: Dictionary) -> Dictionary:
 			continue
 		var tpl: String = str(it.get("template", ""))
 		if kind == "material":
-			if tpl == BeastKeeper.FORBIDDEN_MATERIAL_ID or not diet_mats.has(tpl):
+			if tpl == CompanionRules.FORBIDDEN_MATERIAL_ID or not diet_mats.has(tpl):
 				continue
 		else:
 			if diet_herb_els.is_empty():
@@ -824,7 +826,7 @@ func plan_auto_feed(c: Character, col: Dictionary) -> Dictionary:
 				continue
 
 		var iid: String = str(it.get("id", ""))
-		if bool(it.get("bound", false)) or bool(it.get("reserved", false)):
+		if not CompanionRules.is_item_spendable(it):
 			skipped_protected.append(iid)
 			continue
 		if kind == "herb":
@@ -835,7 +837,7 @@ func plan_auto_feed(c: Character, col: Dictionary) -> Dictionary:
 		var held_value: int = items_f.value_of(it)
 		var unit_credit: int = 1
 		if kind == "herb":
-			unit_credit = BeastKeeper.herb_credit(_gd, it)
+			unit_credit = CompanionRules.herb_credit(_gd, it)
 		else:
 			var mdef: Dictionary = _gd.material(tpl)
 			unit_credit = maxi(1, int(mdef.get("base_value", it.get("value", 1))))
@@ -968,7 +970,7 @@ func tick_colony(c: Character, sheet: StatSheet, col: Dictionary) -> Dictionary:
 		var ds: int = int(col.get("dormant_seasons", 0)) + 1
 		col["dormant_seasons"] = ds
 		var grace: int = int(cfg.get("dormant_grace_seasons", 8))
-		var pen_prot: bool = BeastKeeper.dormancy_decay_protected(_gd, _db, c)
+		var pen_prot: bool = CompanionRules.dormancy_decay_protected(_gd, _db, c)
 		var decayed: bool = false
 		if ds > grace and not pen_prot:
 			var decay_frac: float = float(cfg.get("dormant_decay_frac", 0.05))
@@ -1158,7 +1160,7 @@ func evolve_fuel(c: Character, target_t: int) -> int:
 	var pr: Dictionary = eb.get("per_realm", {}).get(realm_id, {})
 	var lt_max: float = float(pr.get("linh_thach_max", 80))
 	var frac: float = float(cfg.get("evolve_fuel_frac", 0.40))
-	var cut: float = BeastKeeper.character_feed_cut(_gd, _db, c)
+	var cut: float = CompanionRules.character_feed_cut(_gd, _db, c)
 	return maxi(1, int(ceil(lt_max * frac * (1.0 - cut) - 1e-9)))
 
 
@@ -1170,14 +1172,14 @@ func evolve_raw_chance(c: Character, colony_id: String) -> float:
 	var target_t: int = clampi(int(col.get("tier", 0)) + 1, 0, maxi(0, ev_base.size() - 1))
 	var lv: int = c.skill_level(str(cfg.get("skill", "ngu_thu")))
 	var sp_el: String = str(species_def(str(col.get("species_id", ""))).get("element", ""))
-	var elem_match: float = BeastKeeper.elem_match_purity(_gd, c, sp_el)
+	var elem_match: float = CompanionRules.elem_match_purity(_gd, c, sp_el)
 	var insight_pp: float = maxf(0.0, float(col.get("evolve_insight_pp", 0.0)))
 
 	var raw: float = float(ev_base[target_t])
 	raw += float(lv) * float(cfg.get("evolve_per_skill_level", 0.04))
 	raw += elem_match * float(cfg.get("evolve_elem_match_per_purity", 0.0015))
 	raw += insight_pp / 100.0
-	if BeastKeeper.character_has_craft_beasts(_gd, c):
+	if CompanionRules.character_has_craft_beasts(_gd, c):
 		raw += float(cfg.get("evolve_craft_beasts_bonus", 0.05))
 	if target_t > c.realm_index:
 		raw -= float(cfg.get("evolve_cross_realm_penalty", 0.15))
@@ -1192,7 +1194,7 @@ func evolve_chance(c: Character, sheet: StatSheet, colony_id: String) -> Breakdo
 	var target_t: int = clampi(int(col.get("tier", 0)) + 1, 0, maxi(0, ev_base.size() - 1))
 	var lv: int = c.skill_level(str(cfg.get("skill", "ngu_thu")))
 	var sp_el: String = str(species_def(str(col.get("species_id", ""))).get("element", ""))
-	var elem_match: float = BeastKeeper.elem_match_purity(_gd, c, sp_el)
+	var elem_match: float = CompanionRules.elem_match_purity(_gd, c, sp_el)
 	var insight_pp: float = maxf(0.0, float(col.get("evolve_insight_pp", 0.0)))
 	var p_min: float = float(cfg.get("evolve_min", 0.10))
 	var p_max_pre: float = float(cfg.get("evolve_max_pre", 0.90))
@@ -1206,7 +1208,7 @@ func evolve_chance(c: Character, sheet: StatSheet, colony_id: String) -> Breakdo
 		b.add("Element match (%s %.1f)" % [sp_el, elem_match], elem_match * float(cfg.get("evolve_elem_match_per_purity", 0.0015)))
 	if insight_pp > 0.0:
 		b.add("Failure insight (+%.0f pp)" % insight_pp, insight_pp / 100.0)
-	if BeastKeeper.character_has_craft_beasts(_gd, c):
+	if CompanionRules.character_has_craft_beasts(_gd, c):
 		b.add("craft:beasts", float(cfg.get("evolve_craft_beasts_bonus", 0.05)))
 	if target_t > c.realm_index:
 		b.add("Cross-realm (+1) penalty", -float(cfg.get("evolve_cross_realm_penalty", 0.15)))
@@ -1215,7 +1217,7 @@ func evolve_chance(c: Character, sheet: StatSheet, colony_id: String) -> Breakdo
 	var p_raw: float = b.total
 	var eff_sheet: StatSheet = sheet if sheet != null else StatSheet.build(c, _gd, _db, null)
 	var s_tame: float = eff_sheet.total("taming_chance")
-	var pen: int = BeastKeeper.pen_eff_here(_gd, _db, c)
+	var pen: int = CompanionRules.pen_eff_here(_gd, _db, c)
 	var pen_pts: float = float(pen) * float(cfg.get("evolve_pen_taming_per_level", 4.0))
 	var pos_pts: float = maxf(0.0, s_tame) + pen_pts
 	if pos_pts > 0.0:
@@ -1286,10 +1288,13 @@ func validate_evolve_materials(c: Character, col: Dictionary, target_t: int, mat
 		var kind: String = str(it.get("kind", ""))
 		if kind != "material" and kind != "herb":
 			return {"ok": false, "reason": "invalid_kind", "message": "Only materials and herbs can be used for Devouring Evolution."}
-		if bool(it.get("bound", false)):
+		var unavail_r: String = CompanionRules.item_unavailable_reason(it)
+		if unavail_r == "bound_item":
 			return {"ok": false, "reason": "bound_item", "message": "Bound items cannot be consumed for Devouring Evolution."}
-		if bool(it.get("reserved", false)):
+		if unavail_r == "reserved_item":
 			return {"ok": false, "reason": "reserved_item", "message": "Reserved items cannot be consumed for Devouring Evolution."}
+		if unavail_r != "":
+			return {"ok": false, "reason": "unavailable_item", "message": "Consigned or destroyed items cannot be consumed for Devouring Evolution."}
 
 		var stack_qty: int = maxi(1, int(it.get("qty", 1)))
 		var accum: int = int(taken_by_id.get(iid, 0)) + take
@@ -1298,7 +1303,7 @@ func validate_evolve_materials(c: Character, col: Dictionary, target_t: int, mat
 		taken_by_id[iid] = accum
 
 		var tpl: String = str(it.get("template", ""))
-		if kind == "material" and tpl == BeastKeeper.FORBIDDEN_MATERIAL_ID:
+		if kind == "material" and tpl == CompanionRules.FORBIDDEN_MATERIAL_ID:
 			return {"ok": false, "reason": "forbidden_material", "message": "linh_thach_khoang cannot be used for Devouring Evolution."}
 		if kind == "herb":
 			if int(it.get("plot", -1)) >= 0:
@@ -1329,7 +1334,7 @@ func validate_evolve_materials(c: Character, col: Dictionary, target_t: int, mat
 					break
 			if not el_ok:
 				return {"ok": false, "reason": "diet_mismatch", "message": "Herb %s does not match this species' diet." % tpl}
-			var unit_v: int = BeastKeeper.herb_credit(_gd, it)
+			var unit_v: int = CompanionRules.herb_credit(_gd, it)
 			v_total += take * unit_v
 
 	if v_total < v_req:
@@ -1552,6 +1557,7 @@ static func compute_swarm_metrics(
 	var min_arr: Array = Array(cfg.get("n_deploy_min", [5, 12, 30, 75, 180]))
 	var c_base: float = float(cfg.get("c_swarm_base", 0.45))
 	var s_exp: float = float(cfg.get("s_n_exp", 0.35))
+	var cd_scale: float = float(cfg.get("swarm_cd_scale", 0.25))
 	var sov_pow: float = float(cfg.get("sovereign_power_mult", 1.15))
 	var pr_pay: float = float(cfg.get("pack_resonance_payload_mult", 1.10))
 	var cap17_mult: float = float(gd.capability(17).get("params", {}).get("share_mult", 2.0)) if has_cap17 else 1.0
@@ -1611,7 +1617,7 @@ static func compute_swarm_metrics(
 		var sov_m: float = sov_pow if bool(p.sovereign) else 1.0
 		var pr_m: float = pr_pay if bool(p.pack_resonance) else 1.0
 		var c_comp: float = maxf(0.0, c_base * cap17_mult * u_ratio * s_n * c_split * sov_m)
-		var cd_base: float = (sp_cd_mult * basic_cd) / (1.0 + 0.25 * log(1.0 + s_n))
+		var cd_base: float = (sp_cd_mult * basic_cd) / (1.0 + cd_scale * log(1.0 + s_n))
 		var pay_scale: float = 0.0 if not bool(p.payload_active) else s_n * p_split * u_ratio * sov_m * pr_m
 		var row := {
 			"id": cid,
@@ -1758,7 +1764,7 @@ static func create_procedural_colony(
 	if owner_has_cap17:
 		if db != null:
 			for raw_bid in Array(owner_rec.get("beasts", [])):
-				var brec_ex: Dictionary = db.get_record("people", str(raw_bid))
+				var brec_ex: Dictionary = db.peek_record("people", str(raw_bid))
 				if not brec_ex.is_empty() and bool(brec_ex.get("alive", false)) and bool(brec_ex.get("active_in_combat", true)):
 					already_active = true
 					break
@@ -1785,7 +1791,7 @@ static func create_procedural_colony(
 		"hatched_this_season": false,
 		"evolved_this_season": false,
 		"heirloom_locked": false,
-	})
+	}, maxi(0, gd.realms().size() - 1))
 	existing_cols.append(col)
 	owner_rec["insect_colonies"] = existing_cols
 	if db != null:

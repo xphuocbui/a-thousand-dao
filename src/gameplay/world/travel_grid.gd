@@ -81,7 +81,7 @@ static func of(gd: GameData) -> TravelGrid:
 	if _cache.has(key):
 		return _cache[key]
 	var tg := TravelGrid.new()
-	tg._build(gd)
+	tg.build(gd)
 	if _cache_order.size() >= _MAX_CACHE_ENTRIES:
 		var oldest: String = _cache_order.pop_front()
 		_cache.erase(oldest)
@@ -90,7 +90,13 @@ static func of(gd: GameData) -> TravelGrid:
 	return tg
 
 
-func _build(gd: GameData) -> void:
+## Returns the minimum ground seasons-per-tile unit used to normalize A* edge weights.
+func min_tile_unit() -> float:
+	return _unit
+
+
+## Populates this travel grid's terrain modes, tile costs, hazards, and A* graphs from [param gd].
+func build(gd: GameData) -> void:
 	_rules = gd.file(RULES_FILE).duplicate(true)
 	_grid = ContinentGrid.from_continent(gd)
 	if not _grid.errors.is_empty():
@@ -126,24 +132,26 @@ func _build(gd: GameData) -> void:
 	for p in cont_data.get("places", []):
 		place_tile_idx[int(p.tile[1]) * width + int(p.tile[0])] = true
 
-	var layers: Dictionary = _grid._layers
 	var has_qi: bool = _grid.has_qi()
-	var bio1_l: Dictionary = layers["BIO1"]
-	var bio2_l: Dictionary = layers["BIO2"]
-	var bio3_l: Dictionary = layers["BIO3"]
-	var shr1_l: Dictionary = layers["SHR1"]
-	var shr2_l: Dictionary = layers["SHR2"]
-	var shr3_l: Dictionary = layers["SHR3"]
-	var main_l: Dictionary = layers["MAIN"]
-	var road_l: Dictionary = layers["ROAD"]
-	var feat_l: Dictionary = layers["FEAT"]
-	var elev_l: Dictionary = layers["ELEV"]
-	var regn_l: Dictionary = layers["REGN"]
+	var bio1_l: Dictionary = _grid.layer_info("BIO1")
+	var bio2_l: Dictionary = _grid.layer_info("BIO2")
+	var bio3_l: Dictionary = _grid.layer_info("BIO3")
+	var shr1_l: Dictionary = _grid.layer_info("SHR1")
+	var shr2_l: Dictionary = _grid.layer_info("SHR2")
+	var shr3_l: Dictionary = _grid.layer_info("SHR3")
+	var main_l: Dictionary = _grid.layer_info("MAIN")
+	var road_l: Dictionary = _grid.layer_info("ROAD")
+	var feat_l: Dictionary = _grid.layer_info("FEAT")
+	var elev_l: Dictionary = _grid.layer_info("ELEV")
+	var regn_l: Dictionary = _grid.layer_info("REGN")
+	var dan1_l: Dictionary = _grid.layer_info("DAN1") if has_qi else {}
+	var dan2_l: Dictionary = _grid.layer_info("DAN2") if has_qi else {}
+	var dan3_l: Dictionary = _grid.layer_info("DAN3") if has_qi else {}
 	var fast_u8: bool = (
 		int(bio1_l.bytes) == 1 and int(bio2_l.bytes) == 1 and int(bio3_l.bytes) == 1
 		and int(shr1_l.bytes) == 1 and int(shr2_l.bytes) == 1 and int(shr3_l.bytes) == 1
 		and int(main_l.bytes) == 1 and int(road_l.bytes) == 1
-		and (not has_qi or (int(layers["DAN1"].bytes) == 1 and int(layers["DAN2"].bytes) == 1 and int(layers["DAN3"].bytes) == 1))
+		and (not has_qi or (int(dan1_l.bytes) == 1 and int(dan2_l.bytes) == 1 and int(dan3_l.bytes) == 1))
 	)
 
 	if fast_u8:
@@ -163,9 +171,9 @@ func _build(gd: GameData) -> void:
 		var regn_d: PackedByteArray = regn_l.data
 		var regn_u8: bool = int(regn_l.bytes) == 1
 		var regn_signed: bool = bool(regn_l.signed)
-		var dan1_d: PackedByteArray = layers["DAN1"].data if has_qi else PackedByteArray()
-		var dan2_d: PackedByteArray = layers["DAN2"].data if has_qi else PackedByteArray()
-		var dan3_d: PackedByteArray = layers["DAN3"].data if has_qi else PackedByteArray()
+		var dan1_d: PackedByteArray = dan1_l.data if has_qi else PackedByteArray()
+		var dan2_d: PackedByteArray = dan2_l.data if has_qi else PackedByteArray()
+		var dan3_d: PackedByteArray = dan3_l.data if has_qi else PackedByteArray()
 
 		var biome_cost_lut := PackedFloat64Array()
 		biome_cost_lut.resize(256)
@@ -533,6 +541,11 @@ static func _close(cur: Dictionary) -> Dictionary:
 ## The main biome id of a tile (for an encounter's setting).
 func biome_at(t: Vector2i) -> int:
 	return _grid.main_biome(t.x, t.y) if _in(t) else -1
+
+
+## Returns the continent region id of tile [param t], or `-1` when no grid is loaded.
+func region_at(t: Vector2i) -> int:
+	return _grid.region(t.x, t.y) if _grid != null else -1
 
 
 func _in(t: Vector2i) -> bool:

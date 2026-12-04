@@ -36,7 +36,8 @@ static func is_placeholder(tex: Texture2D) -> bool:
 
 ## A Control of at least [param min_size]: the stripes tiled, and PLACEHOLDER with [param what] (what is missing,
 ## e.g. "No painting yet") on a dark band, both as text and as the tooltip (TooltipLayer).
-static func make(min_size: Vector2, what: String = "") -> Control:
+static func make(min_size: Vector2, what: String = "", loc_override: Loc = null) -> Control:
+	var loc: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 	var root := PanelContainer.new()
 	root.custom_minimum_size = min_size
 	var sb := StyleBoxFlat.new()
@@ -59,7 +60,8 @@ static func make(min_size: Vector2, what: String = "") -> Control:
 	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var l := Label.new()
 	l.name = "PlaceholderLabel"
-	l.text = HudReadouts.default_loc().t("ui.map.placeholder") + ((" · " + what) if what != "" else "")
+	var ph_label: String = loc.t("ui.map.placeholder") if loc != null else "PLACEHOLDER"
+	l.text = ph_label + ((" · " + what) if what != "" else "")
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.add_theme_color_override("font_color", MAGENTA)
 	band.add_child(l)

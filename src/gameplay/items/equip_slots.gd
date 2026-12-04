@@ -38,16 +38,31 @@ static func _cfg(gd: GameData) -> Dictionary:
 			var fast_frz: Dictionary = _last_cfg
 			_cfg_mutex.unlock()
 			return fast_frz
-		if is_same(_last_cfg.reg, gd.registry) and is_same(_last_cfg.art_file, gd.artifacts_file()):
+		var reg_fast: DataRegistry = gd.registry
+		var art_chk: Variant = gd.artifacts_file() if (reg_fast != null and reg_fast.has_file("items_artifacts")) else null
+		var attr_chk: Variant = gd.attributes() if (reg_fast != null and reg_fast.has_file("character_attributes")) else null
+		var realms_chk: Variant = gd.file("cultivation_realms") if (reg_fast != null and reg_fast.has_file("cultivation_realms")) else null
+		var cap_chk: Variant = gd.file("dao_do_capabilities") if (reg_fast != null and reg_fast.has_file("dao_do_capabilities")) else null
+		if is_same(_last_cfg.reg, reg_fast) and is_same(_last_cfg.art_file, art_chk) \
+				and is_same(_last_cfg.get("attr_file", null), attr_chk) \
+				and is_same(_last_cfg.get("realms_file", null), realms_chk) \
+				and is_same(_last_cfg.get("cap_file", null), cap_chk):
 			_last_frozen = is_frz
 			var fast: Dictionary = _last_cfg
 			_cfg_mutex.unlock()
 			return fast
-	var art_f: Dictionary = gd.artifacts_file()
+	var reg: DataRegistry = gd.registry
+	var art_v: Variant = gd.artifacts_file() if (reg != null and reg.has_file("items_artifacts")) else null
+	var attr_v: Variant = gd.attributes() if (reg != null and reg.has_file("character_attributes")) else null
+	var realms_v: Variant = gd.file("cultivation_realms") if (reg != null and reg.has_file("cultivation_realms")) else null
+	var cap_v: Variant = gd.file("dao_do_capabilities") if (reg != null and reg.has_file("dao_do_capabilities")) else null
 	var hit: Variant = _cfg_cache.get(gid)
 	if hit is Dictionary and is_instance_id_valid(gid) and is_same(instance_from_id(gid), gd):
 		var hd: Dictionary = hit as Dictionary
-		if is_same(hd.reg, gd.registry) and is_same(hd.art_file, art_f):
+		if is_same(hd.reg, reg) and is_same(hd.art_file, art_v) \
+				and is_same(hd.get("attr_file", null), attr_v) \
+				and is_same(hd.get("realms_file", null), realms_v) \
+				and is_same(hd.get("cap_file", null), cap_v):
 			_last_gd_id = gid
 			_last_cfg = hd
 			_last_frozen = is_frz
@@ -55,9 +70,10 @@ static func _cfg(gd: GameData) -> Dictionary:
 			return hd
 	_cfg_mutex.unlock()
 
-	var attr_f: Dictionary = gd.attributes()
-	var realms_f: Dictionary = gd.file("cultivation_realms")
-	var cap_f: Dictionary = gd.file("dao_do_capabilities")
+	var art_f: Dictionary = art_v as Dictionary if art_v is Dictionary else {}
+	var attr_f: Dictionary = attr_v as Dictionary if attr_v is Dictionary else {}
+	var realms_f: Dictionary = realms_v as Dictionary if realms_v is Dictionary else {}
+	var cap_f: Dictionary = cap_v as Dictionary if cap_v is Dictionary else {}
 
 	var eq: Dictionary = art_f.get("equip", {})
 	var base_slots_d: Dictionary = eq.get("base_slots", {})
@@ -126,8 +142,11 @@ static func _cfg(gd: GameData) -> Dictionary:
 				cap3_slots = int(Dictionary(cd.get("params", {})).get("slots", 0))
 
 	var out := {
-		"reg": gd.registry,
-		"art_file": art_f,
+		"reg": reg,
+		"art_file": art_v,
+		"attr_file": attr_v,
+		"realms_file": realms_v,
+		"cap_file": cap_v,
 		"eq": eq,
 		"slot_names": slot_names,
 		"slot_caps": slot_caps,
@@ -353,6 +372,68 @@ static func assign_numeric(c: Character, gd: GameData, db: WorldDB, sheet: StatS
 	return assign_numeric_with_arts(c, gd, db, sheet, null)
 
 
+static func _pick_free_base_slot(art: Dictionary, free: PackedInt32Array, n_slots: int,
+		slot_role_sets: Array, base_fit_slots: Dictionary) -> int:
+	if art.has("roles"):
+		var r_arr: Array = art.roles as Array
+		for si in n_slots:
+			if free[si] > 0 and _custom_roles_fit(r_arr, slot_role_sets[si] as Dictionary):
+				free[si] -= 1
+				return si
+		return -1
+	var b_v: Variant = art.get("base")
+	if b_v != null:
+		var fits_v: Variant = base_fit_slots.get(b_v if b_v is String else str(b_v))
+		if fits_v != null:
+			for si in fits_v as PackedInt32Array:
+				if free[si] > 0:
+					free[si] -= 1
+					return si
+	return -1
+
+
+static func _base_slot_bonuses(art: Dictionary) -> Vector2:
+	var bonus_f: float = 0.0
+	var pct_f: float = 0.0
+	var aff_v: Variant = art.get("affixes")
+	if aff_v is Array and not (aff_v as Array).is_empty():
+		for a in aff_v as Array:
+			var ad: Dictionary = a as Dictionary
+			var sc: Variant = ad.get("scope")
+			if sc == null or (sc is Array and (sc as Array).is_empty()):
+				var st: String = ad.stat if ad.stat is String else str(ad.stat)
+				if st == "artifact_slots":
+					bonus_f += float(ad.value)
+				elif st == "than_thuc_pct":
+					pct_f += float(ad.value)
+	var mod_v: Variant = art.get("modifiers")
+	if mod_v is Array and not (mod_v as Array).is_empty():
+		for m in mod_v as Array:
+			var md: Dictionary = m as Dictionary
+			var sc: Variant = md.get("scope")
+			if sc == null or (sc is Array and (sc as Array).is_empty()):
+				var st: String = md.key if md.key is String else str(md.key)
+				if st == "artifact_slots":
+					bonus_f += float(md.value)
+				elif st == "than_thuc_pct":
+					pct_f += float(md.value)
+	return Vector2(bonus_f, pct_f)
+
+
+static func _finish_numeric_assign(c: Character, cfg: Dictionary, sheet: StatSheet,
+		slot_of: Dictionary, base: Array, extra_pool: Array, bonus: int, base_pct: float) -> Dictionary:
+	var limit: int = maxi(0, _extra_limit_numeric(c, cfg, sheet, base_pct) + bonus)
+	if extra_pool.size() <= limit:
+		return {"slot_of": slot_of, "base": base, "extra": extra_pool, "unslotted": [], "limit": limit}
+	return {
+		"slot_of": slot_of,
+		"base": base,
+		"extra": extra_pool.slice(0, limit),
+		"unslotted": extra_pool.slice(limit),
+		"limit": limit,
+	}
+
+
 ## Same as [method assign_numeric], optionally populating [param out_arts_by_id] (`item_id -> item Dictionary`)
 ## so callers (`CombatPower` / `StatSheet`) avoid redundant [method WorldDB.get_record] lookups.
 static func assign_numeric_with_arts(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet, out_arts_by_id: Variant) -> Dictionary:
@@ -385,63 +466,20 @@ static func assign_numeric_with_arts(c: Character, gd: GameData, db: WorldDB, sh
 				continue
 			if save_arts:
 				arts_out[item_id] = art
-			var picked: int = -1
-			if art.has("roles"):
-				var r_arr: Array = art.roles as Array
-				for si in n_slots:
-					if free[si] > 0 and _custom_roles_fit(r_arr, slot_role_sets[si] as Dictionary):
-						picked = si
-						free[si] -= 1
-						break
-			else:
-				var b_v: Variant = art.get("base")
-				if b_v != null:
-					var fits_v: Variant = base_fit_slots.get(b_v)
-					if fits_v != null:
-						for si in fits_v as PackedInt32Array:
-							if free[si] > 0:
-								picked = si
-								free[si] -= 1
-								break
+			var picked: int = _pick_free_base_slot(art, free, n_slots, slot_role_sets, base_fit_slots)
 			if picked >= 0:
 				slot_of[item_id] = slot_names[picked]
 				base.append(item_id)
-				var bonus_f: float = 0.0
-				var aff_v: Variant = art.get("affixes")
-				if aff_v is Array and not (aff_v as Array).is_empty():
-					for a in aff_v as Array:
-						var ad: Dictionary = a as Dictionary
-						var sc: Variant = ad.get("scope")
-						if sc == null or (sc is Array and (sc as Array).is_empty()):
-							var st: String = ad.stat if ad.stat is String else str(ad.stat)
-							if st == "artifact_slots":
-								bonus_f += float(ad.value)
-							elif st == "than_thuc_pct":
-								base_pct += float(ad.value)
-				var mod_v: Variant = art.get("modifiers")
-				if mod_v is Array and not (mod_v as Array).is_empty():
-					for m in mod_v as Array:
-						var md: Dictionary = m as Dictionary
-						var sc: Variant = md.get("scope")
-						if sc == null or (sc is Array and (sc as Array).is_empty()):
-							var st: String = md.key if md.key is String else str(md.key)
-							if st == "artifact_slots":
-								bonus_f += float(md.value)
-							elif st == "than_thuc_pct":
-								base_pct += float(md.value)
-				bonus += int(bonus_f)
+				var bp: Vector2 = _base_slot_bonuses(art)
+				bonus += int(bp.x)
+				base_pct += bp.y
 			else:
 				slot_of[item_id] = EXTRA
 				if natal_id != "" and str(item_id) == natal_id:
 					extra_pool.push_front(item_id)
 				else:
 					extra_pool.append(item_id)
-		var limit: int = maxi(0, _extra_limit_numeric(c, cfg, sheet, base_pct) + bonus)
-		if extra_pool.size() <= limit:
-			return {"slot_of": slot_of, "base": base, "extra": extra_pool, "unslotted": [], "limit": limit}
-		var extra: Array = extra_pool.slice(0, limit)
-		var unslotted: Array = extra_pool.slice(limit)
-		return {"slot_of": slot_of, "base": base, "extra": extra, "unslotted": unslotted, "limit": limit}
+		return _finish_numeric_assign(c, cfg, sheet, slot_of, base, extra_pool, bonus, base_pct)
 
 	var slot_index: Dictionary = cfg.slot_index
 	var base_slot_mask: Dictionary = cfg.base_slot_mask
@@ -497,26 +535,7 @@ static func assign_numeric_with_arts(c: Character, gd: GameData, db: WorldDB, sh
 		if want_v != null and str(want_v) == EXTRA:
 			assigned[i] = -1
 			continue
-		var art: Dictionary = valid_arts[i] as Dictionary
-		var picked: int = -1
-		if art.has("roles"):
-			var r_arr: Array = art.roles as Array
-			for si in n_slots:
-				if free[si] > 0 and _custom_roles_fit(r_arr, slot_role_sets[si] as Dictionary):
-					picked = si
-					free[si] -= 1
-					break
-		else:
-			var b_v: Variant = art.get("base")
-			if b_v != null:
-				var fits_v: Variant = base_fit_slots.get(b_v if b_v is String else str(b_v))
-				if fits_v != null:
-					for si in fits_v as PackedInt32Array:
-						if free[si] > 0:
-							picked = si
-							free[si] -= 1
-							break
-		assigned[i] = picked
+		assigned[i] = _pick_free_base_slot(valid_arts[i] as Dictionary, free, n_slots, slot_role_sets, base_fit_slots)
 
 	var slot_of := {}
 	var base: Array = []
@@ -529,31 +548,9 @@ static func assign_numeric_with_arts(c: Character, gd: GameData, db: WorldDB, sh
 		if si >= 0:
 			slot_of[item_id] = slot_names[si]
 			base.append(item_id)
-			var art: Dictionary = valid_arts[i] as Dictionary
-			var bonus_f: float = 0.0
-			var aff_v: Variant = art.get("affixes")
-			if aff_v is Array:
-				for a in aff_v as Array:
-					var ad: Dictionary = a as Dictionary
-					var sc: Variant = ad.get("scope")
-					if sc == null or (sc is Array and (sc as Array).is_empty()):
-						var st: String = str(ad.stat)
-						if st == "artifact_slots":
-							bonus_f += float(ad.value)
-						elif st == "than_thuc_pct":
-							base_pct += float(ad.value)
-			var mod_v: Variant = art.get("modifiers")
-			if mod_v is Array:
-				for m in mod_v as Array:
-					var md: Dictionary = m as Dictionary
-					var sc: Variant = md.get("scope")
-					if sc == null or (sc is Array and (sc as Array).is_empty()):
-						var st: String = str(md.key)
-						if st == "artifact_slots":
-							bonus_f += float(md.value)
-						elif st == "than_thuc_pct":
-							base_pct += float(md.value)
-			bonus += int(bonus_f)
+			var bp: Vector2 = _base_slot_bonuses(valid_arts[i] as Dictionary)
+			bonus += int(bp.x)
+			base_pct += bp.y
 		else:
 			slot_of[item_id] = EXTRA
 			if natal_id != "" and str(item_id) == natal_id:
@@ -561,12 +558,7 @@ static func assign_numeric_with_arts(c: Character, gd: GameData, db: WorldDB, sh
 			else:
 				extra_pool.append(item_id)
 
-	var limit: int = maxi(0, _extra_limit_numeric(c, cfg, sheet, base_pct) + bonus)
-	if extra_pool.size() <= limit:
-		return {"slot_of": slot_of, "base": base, "extra": extra_pool, "unslotted": [], "limit": limit}
-	var extra: Array = extra_pool.slice(0, limit)
-	var unslotted: Array = extra_pool.slice(limit)
-	return {"slot_of": slot_of, "base": base, "extra": extra, "unslotted": unslotted, "limit": limit}
+	return _finish_numeric_assign(c, cfg, sheet, slot_of, base, extra_pool, bonus, base_pct)
 
 
 ## The slot a new piece would take: [param wanted] if it fits and is free, else (when [param wanted] is empty) the

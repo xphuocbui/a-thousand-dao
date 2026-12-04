@@ -12,7 +12,8 @@ func _loc() -> Loc:
 	return loc if loc != null else HudReadouts.default_loc()
 
 func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
-	return _loc().t(key, params, ctx)
+	var l: Loc = _loc()
+	return l.t(key, params, ctx) if l != null else key
 
 func _t_dyn(raw: String) -> String:
 	return HudReadouts.t_dyn(raw, _loc())
@@ -100,6 +101,9 @@ var saves_cfg: Dictionary = {
 	"autosave_on_quit": true,
 }
 
+## Optional modal dim scrim injected by the parent screen (avoids ancestor-walking heuristic).
+var menu_dim: ColorRect = null
+
 var _page: String = "menu"
 var _title := Label.new()
 var _close := Button.new()
@@ -127,6 +131,7 @@ var _new_origin: String = "tan_tu"
 var _new_name: String = "Lâm Phong"
 var _new_seed: String = ""
 var _notif_open: bool = false
+var _connected_viewport: Viewport = null
 
 
 ## Injects the `menu` and `saves` config blocks from `GameData` (`ui_windows.json`, ADR-0012).
@@ -200,19 +205,23 @@ func _init() -> void:
 
 func _ready() -> void:
 	_apply_scrim()
-	if get_viewport() != null and not get_viewport().size_changed.is_connected(_on_viewport_resized):
-		get_viewport().size_changed.connect(_on_viewport_resized)
+	var vp: Viewport = get_viewport()
+	if vp != null and not vp.size_changed.is_connected(_on_viewport_resized):
+		vp.size_changed.connect(_on_viewport_resized)
+		_connected_viewport = vp
 
 
-## Darkens the modal dim scrim behind this menu to ~60% warm umber opacity so the modal reads cleanly above the map.
+func _exit_tree() -> void:
+	if _connected_viewport != null and is_instance_valid(_connected_viewport):
+		if _connected_viewport.size_changed.is_connected(_on_viewport_resized):
+			_connected_viewport.size_changed.disconnect(_on_viewport_resized)
+	_connected_viewport = null
+
+
+## Darkens the injected modal dim scrim behind this menu to ~60% warm umber opacity so the modal reads cleanly above the map.
 func _apply_scrim() -> void:
-	var p: Node = get_parent()
-	while p != null:
-		var dim: Node = p.get_node_or_null("MenuDim")
-		if dim is ColorRect:
-			(dim as ColorRect).color = SCRIM_COLOR
-			return
-		p = p.get_parent()
+	if menu_dim != null and is_instance_valid(menu_dim):
+		menu_dim.color = SCRIM_COLOR
 
 
 ## Keeps the menu inside a short layout area (1280x720: the menu touched the screen edges, round-2 review): on the main
@@ -331,6 +340,7 @@ func refresh_locale() -> void:
 		_build()
 
 
+## Hides the game menu unless a save/load job is busy, restores opener focus, and emits [signal closed].
 func close_menu() -> void:
 	if not visible or _busy:
 		return
@@ -384,17 +394,19 @@ func set_tribulation_enabled(on: bool) -> void:
 
 
 ## Formats the playthrough mode and lifecycle badge for a save row (empty string when absent on legacy rows).
-static func mode_badge(s: Dictionary) -> String:
+static func mode_badge(s: Dictionary, loc_override: Loc = null) -> String:
 	var mode: String = str(s.get("playthrough_mode", s.get("mode", "")))
 	if mode == "":
 		return ""
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 	var status: String = str(s.get("playthrough_status", s.get("status", "")))
-	var label: String = "Continue · Luân Hồi" if mode == KarmicRules.MODE_CONTINUE else "One Life · Nhất Sinh"
+	var label_key: String = "ui.menu.mode_badge.continue" if mode == KarmicRules.MODE_CONTINUE else "ui.menu.mode_badge.one_life"
+	var label: String = l.t(label_key) if l != null else ("Continue · Luân Hồi" if mode == KarmicRules.MODE_CONTINUE else "One Life · Nhất Sinh")
 	if status == KarmicRules.STATUS_ENDED:
-		return "[%s · Ended]" % label
+		return l.t("ui.menu.mode_badge.ended", {"mode": label}) if l != null else ("[%s · Ended]" % label)
 	if status == KarmicRules.STATUS_SUCCESSION:
-		return "[%s · Succession]" % label
-	return "[%s]" % label
+		return l.t("ui.menu.mode_badge.succession", {"mode": label}) if l != null else ("[%s · Succession]" % label)
+	return l.t("ui.menu.mode_badge.active", {"mode": label}) if l != null else ("[%s]" % label)
 
 
 func _build() -> void:
@@ -745,7 +757,7 @@ func _build_save() -> void:
 		col.add_theme_constant_override("separation", 2)
 		r.add_child(col)
 		var l := Label.new()
-		var reason: String = str(s.get("reason", "")).strip_edges()
+		var reason: String = _save_row_reason(s)
 		l.text = _row_text(s) + (("\n" + reason) if reason != "" else "")
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size = Vector2(220, 0)
@@ -851,7 +863,7 @@ func _build_load() -> void:
 		col.add_theme_constant_override("separation", 2)
 		r.add_child(col)
 		var l := Label.new()
-		var reason: String = str(s.get("reason", "")).strip_edges()
+		var reason: String = _save_row_reason(s)
 		l.text = _row_text(s) + (("\n" + reason) if reason != "" else "")
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size = Vector2(220, 0)
@@ -906,7 +918,7 @@ func _slot_card(card_name: String) -> HBoxContainer:
 
 
 func _add_mode_badge(parent: Control, s: Dictionary, slot_suffix: String) -> void:
-	var badge: String = mode_badge(s)
+	var badge: String = mode_badge(s, _loc())
 	if badge == "":
 		return
 	var mode: String = str(s.get("playthrough_mode", s.get("mode", "")))
@@ -965,7 +977,10 @@ func _row_text(s: Dictionary) -> String:
 func _locale_native_label(code: String) -> String:
 	if code == Loc.PSEUDO_LOCALE:
 		return "Pseudo (en_PSEUDO)"
-	var prof: Dictionary = _loc().fmt.current_profile(code)
+	var l: Loc = _loc()
+	if l == null or l.fmt == null:
+		return code
+	var prof: Dictionary = l.fmt.current_profile(code)
 	var native_s: String = str(prof.get("native_name", "")).strip_edges()
 	if not native_s.is_empty():
 		return native_s
@@ -973,7 +988,7 @@ func _locale_native_label(code: String) -> String:
 
 
 func _row_a11y_name(label_text: String, s: Dictionary) -> String:
-	var badge: String = mode_badge(s)
+	var badge: String = mode_badge(s, _loc())
 	var base: String = label_text.replace("\n", ", ")
 	return ("%s, %s" % [base, badge]) if badge != "" else base
 
@@ -1051,7 +1066,8 @@ func _build_settings() -> void:
 			var o := OptionButton.new()
 			o.name = "Option_" + key
 			o.get_popup().max_size = Vector2i(360, 320)
-			var opts: Array = Array(d.options) if d.has("options") else Array(_loc().enabled_locales(false))
+			var loc_inst: Loc = _loc()
+			var opts: Array = Array(d.options) if d.has("options") else (Array(loc_inst.enabled_locales(false)) if loc_inst != null else ["en", "vi"])
 			var matched_idx: int = -1
 			var best_idx: int = -1
 			var best_diff: float = INF
@@ -1079,7 +1095,13 @@ func _build_settings() -> void:
 				o.select(best_idx)
 			o.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			o.accessibility_name = l.text
-			o.item_selected.connect(func(i: int): settings.set_value(key, opts[i]))
+			o.item_selected.connect(func(i: int):
+				var requested: Variant = opts[i]
+				var res: Variant = settings.set_value(key, requested)
+				var actual: Variant = settings.value(key)
+				var rejected: bool = (typeof(res) == TYPE_BOOL and not bool(res) and typeof(requested) != TYPE_BOOL)
+				if rejected or not _setting_matches(actual, requested):
+					_select_option_for_value(o, opts, actual))
 			r.add_child(o)
 		else:
 			var is_pct: bool = _is_percent_slider(key, d)
@@ -1233,11 +1255,51 @@ func _disarm() -> void:
 
 
 func _on_toggle(on: bool, key: String, t: CheckButton, label: String) -> void:
-	settings.set_value(key, on)
-	t.text = _t("ui.fight.on_4") if on else _t("ui.menu.off")
+	var res: Variant = settings.set_value(key, on)
+	var actual_on: bool = bool(settings.value(key))
+	if typeof(res) == TYPE_BOOL and bool(res) != on:
+		actual_on = bool(res)
+	if actual_on != on:
+		t.set_pressed_no_signal(actual_on)
+	t.text = _t("ui.fight.on_4") if actual_on else _t("ui.menu.off")
 	t.accessibility_name = "%s, %s" % [label, t.text]
 	if key == "audio_mute":
 		TooltipLayer.set_tip(t, {"id": "setting_audio_mute", "title": label, "summary": "%s: %s" % [label, t.text]})
+
+
+func _save_row_reason(s: Dictionary) -> String:
+	var reason_key: String = str(s.get("reason_key", "")).strip_edges()
+	if reason_key != "":
+		return _t(reason_key, Dictionary(s.get("reason_params", {}))).strip_edges()
+	return str(s.get("reason", "")).strip_edges()
+
+
+static func _setting_matches(a: Variant, b: Variant) -> bool:
+	if (a is float or a is int) and (b is float or b is int):
+		return is_equal_approx(float(a), float(b))
+	return str(a) == str(b)
+
+
+static func _select_option_for_value(o: OptionButton, opts: Array, val: Variant) -> void:
+	var matched_idx: int = -1
+	var best_idx: int = -1
+	var best_diff: float = INF
+	for i in opts.size():
+		if (opts[i] is float or opts[i] is int) and (val is float or val is int):
+			var diff: float = absf(float(opts[i]) - float(val))
+			if is_equal_approx(float(opts[i]), float(val)):
+				matched_idx = i
+				break
+			elif diff < best_diff:
+				best_diff = diff
+				best_idx = i
+		elif str(opts[i]) == str(val):
+			matched_idx = i
+			break
+	if matched_idx >= 0:
+		o.select(matched_idx)
+	elif best_idx >= 0:
+		o.select(best_idx)
 
 
 static func _is_percent_slider(key: String, d: Dictionary) -> bool:

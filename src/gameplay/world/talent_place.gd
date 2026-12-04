@@ -23,12 +23,20 @@ const _MAX_CACHE_WORLDS: int = 64
 static var _n_eff_cache: Dictionary = {}   # db_id -> {pid: int}
 ## Per-world slot-indexed n_eff cache (PackedInt32Array, -1 = uncached) aligned to WorldDB._person_slot.
 static var _n_eff_slots_cache: Dictionary = {}   # db_id -> PackedInt32Array
-## Per-GameData flat curve LUT: gd_id -> PackedFloat64Array[ (n_cap+1) * realm_count * 4 ]
+## Per-GameData flat curve LUT: gd_id -> {"stride": int, "lut": PackedFloat64Array[(n_cap+1) * realm_count * stride]}
 static var _curve_lut_cache: Dictionary = {}
 ## Per-world place stacked-density cache: db_id -> {place_id: float}, invalidated when ProvinceBuildings.project runs.
 static var _place_q_world: Dictionary = {}
 ## Per-world packed place stacked-density cache for Kernel 5/6: db_id -> {gd_id, n_places, place_to_idx, arr, dirty_pids}.
 static var _place_q_arr_world: Dictionary = {}
+
+
+## Evicts all cached per-WorldDB entries for [param db_id].
+static func evict_db_cache(db_id: int) -> void:
+	_n_eff_cache.erase(db_id)
+	_n_eff_slots_cache.erase(db_id)
+	_place_q_world.erase(db_id)
+	_place_q_arr_world.erase(db_id)
 
 
 static func _prune_dead_worlds(cache: Dictionary) -> void:
@@ -52,6 +60,19 @@ static func commit_n_eff_slots(db: WorldDB, slots: PackedInt32Array) -> void:
 	_n_eff_slots_cache[db.get_instance_id()] = slots
 
 
+## Evicts cached `n_eff` entries for [param person_ids] in [param db_id].
+static func evict_people_from_n_eff_cache(db_id: int, person_ids: Array) -> void:
+	var sub: Variant = _n_eff_cache.get(db_id)
+	if not (sub is Dictionary):
+		return
+	var cache: Dictionary = sub as Dictionary
+	if cache.is_empty():
+		return
+	for pid_v in person_ids:
+		cache.erase(str(pid_v))
+
+
+## Invalidates cached stacked place density (`q`) entries for [param place_id] (or all places if empty) in [param db].
 static func invalidate_place_q(db: WorldDB, place_id: String = "") -> void:
 	var db_id: int = db.get_instance_id()
 	if place_id == "":
@@ -77,17 +98,17 @@ static func _compute_place_q_rec(gd: GameData, place: Dictionary) -> float:
 ## Returns a cached [PackedFloat64Array] of place stacked densities aligned to [member WorldDB._s2_ctx_place_to_idx],
 ## refreshing only entries invalidated via [method invalidate_place_q]. Caller must have called [method WorldDB.ensure_people_soa].
 static func place_q_packed(gd: GameData, db: WorldDB, q_cache: Dictionary) -> PackedFloat64Array:
-	var places_tbl: Dictionary = db._tables.places
+	var places_tbl: Dictionary = db.table_view("places")
 	var n_places: int = places_tbl.size()
 	if n_places == 0:
 		return PackedFloat64Array()
 	var db_id: int = db.get_instance_id()
 	var gd_id: int = gd.get_instance_id()
-	var place_to_idx: Dictionary = db._s2_ctx_place_to_idx
+	var place_to_idx: Dictionary = db.s2_place_to_idx_view()
 	var hit: Variant = _place_q_arr_world.get(db_id)
 	if hit is Dictionary:
 		var hd: Dictionary = hit as Dictionary
-		if int(hd.gd_id) == gd_id and int(hd.n_places) == n_places and is_same(hd.place_to_idx, place_to_idx):
+		if is_same(hd.get("gd"), gd) and int(hd.n_places) == n_places and is_same(hd.place_to_idx, place_to_idx) and is_same(hd.get("q_cache"), q_cache):
 			var arr: PackedFloat64Array = hd.arr as PackedFloat64Array
 			var dirty: Dictionary = hd.dirty_pids as Dictionary
 			if not dirty.is_empty():
@@ -124,7 +145,9 @@ static func place_q_packed(gd: GameData, db: WorldDB, q_cache: Dictionary) -> Pa
 		arr_new[pidx] = qf
 	_prune_dead_worlds(_place_q_arr_world)
 	_place_q_arr_world[db_id] = {
+		"gd": gd,
 		"gd_id": gd_id,
+		"q_cache": q_cache,
 		"n_places": n_places,
 		"place_to_idx": place_to_idx,
 		"arr": arr_new,
@@ -136,15 +159,15 @@ static func place_q_packed(gd: GameData, db: WorldDB, q_cache: Dictionary) -> Pa
 ## Builds a [PackedFloat64Array] of clamped sect-seat densities aligned to [member WorldDB._s2_ctx_sid_to_idx]
 ## ([code]-1.0[/code] when a sect has no [code]hq_place_id[/code], signaling fallback to [param place_q_arr]).
 static func sect_seat_q_packed(db: WorldDB, place_q_arr: PackedFloat64Array) -> PackedFloat64Array:
-	var sects_tbl: Dictionary = db._tables.sects
+	var sects_tbl: Dictionary = db.table_view("sects")
 	var n_sects: int = sects_tbl.size()
 	var out := PackedFloat64Array()
 	if n_sects == 0:
 		return out
 	out.resize(n_sects)
 	out.fill(-1.0)
-	var sid_to_idx: Dictionary = db._s2_ctx_sid_to_idx
-	var place_to_idx: Dictionary = db._s2_ctx_place_to_idx
+	var sid_to_idx: Dictionary = db.s2_sid_to_idx_view()
+	var place_to_idx: Dictionary = db.s2_place_to_idx_view()
 	var n_pl: int = place_q_arr.size()
 	for sk in sects_tbl:
 		var s_v: Variant = sects_tbl[sk]
@@ -220,33 +243,38 @@ static func s_of(gd: GameData, raw_i: float, mean_raw: float) -> float:
 
 ## Builds a season-scoped cache dictionary for [method mult_fast] and [method recompute], hoisting
 ## all static GameData lookups and sect-seat densities once instead of repeating them 5,000+ times.
-static func season_ctx(gd: GameData, db: WorldDB, q_cache: Dictionary) -> Dictionary:
+## When [param q_cache] is a non-null [Dictionary], reads from and populates it directly; otherwise uses the
+## persistent per-world cache (`_place_q_world[db_id]`).
+static func season_ctx(gd: GameData, db: WorldDB, q_cache: Variant = null) -> Dictionary:
 	var c: Dictionary = _cfg(gd)
 	var attr: Dictionary = gd.attributes()
 	var n_cap: int = int(attr.linh_can.n_cap)
 	var gid: int = gd.get_instance_id()
 	var lut_v: Variant = _curve_lut_cache.get(gid)
 	var curve_lut: PackedFloat64Array
-	var r_count: int = gd.realms().size()
+	var r_count: int = maxi(1, gd.realms().size())
+	var stage_stride: int = 4
+	for ri in r_count:
+		stage_stride = maxi(stage_stride, maxi(gd.stage_count(ri), gd.realm(ri).get("stage_curve_groups", []).size()))
 	var innate_vars: Dictionary = {}
 	for vdef in gd.variant_defs():
 		if str(vdef.get("origin", "")) == "innate":
 			innate_vars[str(vdef.id)] = true
-	if lut_v != null:
-		curve_lut = lut_v as PackedFloat64Array
+	if lut_v is Dictionary and int((lut_v as Dictionary).get("stride", 0)) == stage_stride:
+		curve_lut = (lut_v as Dictionary)["lut"] as PackedFloat64Array
 	else:
 		var elem_curve: Dictionary = attr.element_count_curve
 		curve_lut = PackedFloat64Array()
-		curve_lut.resize((n_cap + 1) * r_count * 4)
+		curve_lut.resize((n_cap + 1) * r_count * stage_stride)
 		for ni in n_cap + 1:
 			var cn: Dictionary = elem_curve.get(str(ni), {})
 			for ri in r_count:
-				var groups: Array = gd.realm(ri).stage_curve_groups
+				var groups: Array = Array(gd.realm(ri).get("stage_curve_groups", []))
 				var gmax: int = groups.size() - 1
-				for si in 4:
-					var grp: String = str(groups[mini(si, gmax)])
-					curve_lut[(ni * r_count + ri) * 4 + si] = float(cn.get(grp, 1.0))
-		_curve_lut_cache[gid] = curve_lut
+				for si in stage_stride:
+					var grp: String = str(groups[mini(si, gmax)]) if gmax >= 0 else ""
+					curve_lut[(ni * r_count + ri) * stage_stride + si] = float(cn.get(grp, 1.0)) if grp != "" else 1.0
+		_curve_lut_cache[gid] = {"stride": stage_stride, "lut": curve_lut}
 	var sect_seat: Dictionary = {}
 	for s in db.all("sects"):
 		var seat: String = str(s.get("hq_place_id", ""))
@@ -261,7 +289,7 @@ static func season_ctx(gd: GameData, db: WorldDB, q_cache: Dictionary) -> Dictio
 		_n_eff_cache[db_id] = ne_map
 	var ne_slots_v: Variant = _n_eff_slots_cache.get(db_id)
 	var ne_slots: PackedInt32Array = ne_slots_v as PackedInt32Array if ne_slots_v is PackedInt32Array else PackedInt32Array()
-	var need_slots: int = db._slot_recs.size()
+	var need_slots: int = db.slot_records_view().size()
 	if ne_slots.size() < need_slots:
 		var old_sz: int = ne_slots.size()
 		ne_slots.resize(need_slots)
@@ -269,11 +297,15 @@ static func season_ctx(gd: GameData, db: WorldDB, q_cache: Dictionary) -> Dictio
 			ne_slots[si] = -1
 		_prune_dead_worlds(_n_eff_slots_cache)
 		_n_eff_slots_cache[db_id] = ne_slots
-	var pq_map: Variant = _place_q_world.get(db_id)
-	if pq_map == null:
-		_prune_dead_worlds(_place_q_world)
-		pq_map = {}
-		_place_q_world[db_id] = pq_map
+	var pq_map: Variant
+	if q_cache is Dictionary:
+		pq_map = q_cache as Dictionary
+	else:
+		pq_map = _place_q_world.get(db_id)
+		if pq_map == null:
+			_prune_dead_worlds(_place_q_world)
+			pq_map = {}
+			_place_q_world[db_id] = pq_map
 	var means: Dictionary = db.get_record("world", RECORD)
 	var mean_raw: float = float(means.get("mean_raw", 1.0)) if not means.is_empty() else 1.0
 	var mean_s: float = float(means.get("mean_s", 1.0)) if not means.is_empty() else 1.0
@@ -284,11 +316,12 @@ static func season_ctx(gd: GameData, db: WorldDB, q_cache: Dictionary) -> Dictio
 		"q_cache": pq_map,
 		"n_cap": n_cap,
 		"r_count": r_count,
+		"stage_stride": stage_stride,
 		"curve_lut": curve_lut,
 		"innate_vars": innate_vars,
 		"n_eff_map": ne_map,
 		"n_eff_slots": ne_slots,
-		"pslot_map": db._person_slot,
+		"pslot_map": db.person_slots_view(),
 		"sect_seat": sect_seat,
 		"gamma": gamma,
 		"is_sqrt": absf(gamma - 0.5) < 1e-9,
@@ -327,9 +360,10 @@ static func _root_factor_ctx(ctx: Dictionary, p: Dictionary) -> float:
 		if n > n_cap:
 			n = n_cap
 		ne_map[pid] = n
-	var r_idx: int = int(p.get("realm_index", 0))
-	var st: int = clampi(int(p.get("stage", 0)), 0, 3)
-	return (ctx.curve_lut as PackedFloat64Array)[(n * int(ctx.r_count) + r_idx) * 4 + st]
+	var r_idx: int = clampi(int(p.get("realm_index", 0)), 0, maxi(0, int(ctx.r_count) - 1))
+	var stride: int = int(ctx.get("stage_stride", 4))
+	var st: int = clampi(int(p.get("stage", 0)), 0, stride - 1)
+	return (ctx.curve_lut as PackedFloat64Array)[(n * int(ctx.r_count) + r_idx) * stride + st]
 
 
 static func _place_q_ctx(ctx: Dictionary, p: Dictionary) -> float:
@@ -364,24 +398,13 @@ static func _place_q_ctx(ctx: Dictionary, p: Dictionary) -> float:
 static func recompute(gd: GameData, db: WorldDB, cache: Dictionary, living_list: Variant = null, ctx_opt: Dictionary = {}) -> Dictionary:
 	var ctx: Dictionary = ctx_opt if not ctx_opt.is_empty() else season_ctx(gd, db, cache)
 	if _WorldSimBackend.is_native_available() and (living_list == null or bool(ctx_opt.get("use_soa_living", false))):
-		if db._s2_soa_ready and db._s2_gd_id == gd.get_instance_id() \
-				and db._s2_age.size() == db._slot_recs.size() \
-				and db._s2_last_counts[0] == db._tables.places.size() \
-				and db._s2_last_counts[1] == db._tables.sects.size() \
-				and db._s2_last_counts[2] == db._tables.regions.size():
+		if db.is_people_soa_current(gd):
 			db.ensure_people_soa()
 		else:
 			db.ensure_people_soa({"gd": gd})
 		var place_q_arr: PackedFloat64Array = place_q_packed(gd, db, ctx.q_cache)
 		var sect_seat_q_arr: PackedFloat64Array = sect_seat_q_packed(db, place_q_arr)
-		var tp_res: Dictionary = _WorldSimBackend.recompute_talent_place({
-			"living_slots": db._living_slots,
-			"flags": db._s2_flags,
-			"n_eff": db._s2_n_eff,
-			"realm": db._s2_realm,
-			"stage": db._s2_stage,
-			"sect_idx": db._s2_sect_idx,
-			"place_idx": db._s2_place_idx,
+		var tp_params := {
 			"curve_lut": ctx.curve_lut,
 			"sect_seat_q": sect_seat_q_arr,
 			"place_q": place_q_arr,
@@ -389,7 +412,9 @@ static func recompute(gd: GameData, db: WorldDB, cache: Dictionary, living_list:
 			"gamma": float(ctx.gamma),
 			"m_lo": float(ctx.m_lo),
 			"m_hi": float(ctx.m_hi),
-		})
+		}
+		db.fill_talent_place_soa_params(tp_params)
+		var tp_res: Dictionary = _WorldSimBackend.recompute_talent_place(tp_params)
 		if not tp_res.is_empty():
 			var out_n := {
 				"id": RECORD,
@@ -416,6 +441,7 @@ static func recompute(gd: GameData, db: WorldDB, cache: Dictionary, living_list:
 
 	var curve_lut: PackedFloat64Array = ctx.curve_lut
 	var r_count: int = int(ctx.r_count)
+	var stage_stride: int = int(ctx.get("stage_stride", 4))
 	var n_cap: int = int(ctx.n_cap)
 	var innate: Dictionary = ctx.innate_vars
 	var ne_slots: PackedInt32Array = ctx.n_eff_slots
@@ -463,9 +489,9 @@ static func recompute(gd: GameData, db: WorldDB, cache: Dictionary, living_list:
 			if p_slot >= 0 and p_slot < ne_slots_sz:
 				ne_slots[p_slot] = n_eff
 				ne_dirty = true
-		var r_idx: int = int(p.get("realm_index", 0))
-		var st: int = clampi(int(p.get("stage", 0)), 0, 3)
-		var root_f: float = curve_lut[(n_eff * r_count + r_idx) * 4 + st]
+		var r_idx: int = clampi(int(p.get("realm_index", 0)), 0, maxi(0, r_count - 1))
+		var st: int = clampi(int(p.get("stage", 0)), 0, stage_stride - 1)
+		var root_f: float = curve_lut[(n_eff * r_count + r_idx) * stage_stride + st]
 		var sid: String = str(p.get("sect_id", ""))
 		var q_clamped: float
 		var ssq: Variant = sect_seat_q.get(sid) if sid != "" else null

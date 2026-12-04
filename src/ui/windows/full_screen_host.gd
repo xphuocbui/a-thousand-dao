@@ -13,7 +13,8 @@ func _loc() -> Loc:
 	return loc if loc != null else HudReadouts.default_loc()
 
 func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
-	return _loc().t(key, params, ctx)
+	var l: Loc = _loc()
+	return l.t(key, params, ctx) if l != null else key
 
 func _t_dyn(raw: String) -> String:
 	return HudReadouts.t_dyn(raw, _loc())
@@ -30,6 +31,10 @@ signal setting_changed(key: String, value: Variant)
 var reader: Callable = func(_k: String, _s: String) -> Dictionary: return {}
 ## Returns true while an event waits (look-only).
 var is_locked: Callable = func() -> bool: return false
+## Returns true while a background worker job owns the session (matches [WindowHost.is_busy]).
+var is_busy: Callable = func() -> bool: return false
+## Explicit container injected by [MapScreen] to host the opaque full-bleed backdrop behind Z1 (avoids anchor heuristics).
+var backdrop_parent: Control = null
 
 var _screens: Dictionary = {}
 var _current: GameWindow = null
@@ -131,14 +136,21 @@ func refresh_locale() -> void:
 		if w != null and w.has_method("refresh_chrome_locale"):
 			w.call("refresh_chrome_locale")
 	if visible and _current != null:
-		var fresh: Dictionary = reader.call(_current.kind(), _subject) if reader.is_valid() else {}
-		if not fresh.is_empty():
-			var y: int = _current.scroll.scroll_vertical
-			_show(_current.kind(), fresh, "")
-			_current.scroll.set_deferred("scroll_vertical", y)
-		else:
-			_current.refresh_locale()
+		var busy_now: bool = is_busy.is_valid() and bool(is_busy.call())
+		var y: int = _current.scroll.scroll_vertical if is_instance_valid(_current.scroll) else 0
+		if not busy_now and reader.is_valid():
+			var fresh: Dictionary = reader.call(_current.kind(), _subject)
+			if not fresh.is_empty():
+				_current.view = fresh
+				_current.locked = bool(is_locked.call()) if is_locked.is_valid() else false
+		_current.refresh_locale()
+		_restore_scroll.call_deferred(_current, y)
 		sync_title()
+
+
+func _restore_scroll(w: GameWindow, y: int) -> void:
+	if is_instance_valid(w) and is_instance_valid(w.scroll):
+		w.scroll.scroll_vertical = y
 
 
 func _refresh_chrome_locale() -> void:
@@ -206,10 +218,10 @@ func _sync_backdrop() -> void:
 		if _backdrop != null and is_instance_valid(_backdrop):
 			_backdrop.visible = false
 		return
-	var parent: Node = get_parent()
-	if parent == null:
+	var host_parent: Node = backdrop_parent if (backdrop_parent != null and is_instance_valid(backdrop_parent)) else get_parent()
+	if host_parent == null:
 		return
-	if not parent.is_node_ready():
+	if not host_parent.is_node_ready():
 		_sync_backdrop.call_deferred()
 		return
 	if _backdrop == null or not is_instance_valid(_backdrop):
@@ -218,31 +230,23 @@ func _sync_backdrop() -> void:
 		_backdrop.color = BACKDROP
 		_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 		_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		parent.add_child(_backdrop)
-	elif _backdrop.get_parent() != parent:
+		host_parent.add_child(_backdrop)
+	elif _backdrop.get_parent() != host_parent:
 		if _backdrop.get_parent() != null:
 			_backdrop.get_parent().remove_child(_backdrop)
-		parent.add_child(_backdrop)
+		host_parent.add_child(_backdrop)
 	_backdrop.color = BACKDROP
 	_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_backdrop.offset_left = 0.0
 	_backdrop.offset_right = 0.0
 	_backdrop.offset_top = 0.0
 	_backdrop.offset_bottom = 0.0
-	# Place behind the Z1 top bar (top-wide sibling) so Z1 draws on top and stays clickable while y = 0..16 and the
-	# side gutters around Z1 are completely covered by opaque dark rosewood.
-	var target_idx: int = get_index()
-	for child in parent.get_children():
-		if child == self or child == _backdrop or not (child is Control):
-			continue
-		var c := child as Control
-		if c.anchor_left == 0.0 and c.anchor_right == 1.0 and c.anchor_top == 0.0 and c.anchor_bottom == 0.0:
-			target_idx = c.get_index()
-			break
-	if _backdrop.get_index() > target_idx:
-		parent.move_child(_backdrop, target_idx)
-	elif _backdrop.get_index() < target_idx - 1:
-		parent.move_child(_backdrop, target_idx - 1)
+	if backdrop_parent == null or not is_instance_valid(backdrop_parent):
+		var target_idx: int = get_index()
+		if _backdrop.get_index() > target_idx:
+			host_parent.move_child(_backdrop, target_idx)
+		elif _backdrop.get_index() < target_idx - 1:
+			host_parent.move_child(_backdrop, target_idx - 1)
 	_backdrop.visible = true
 
 
@@ -279,7 +283,7 @@ func refresh() -> void:
 	if not v.is_empty():
 		var y: int = _current.scroll.scroll_vertical
 		_show(_current.kind(), v, "")
-		_current.scroll.set_deferred("scroll_vertical", y)
+		_restore_scroll.call_deferred(_current, y)
 
 
 ## The shown screen (null when closed).
@@ -317,6 +321,7 @@ func _on_leave_decided(go: bool) -> void:
 		back_requested.emit()
 
 
+## Hides the full-screen host immediately without firing back-navigation prompts.
 func close_screen() -> void:
 	visible = false
 
@@ -365,7 +370,7 @@ func sync_width(compact_width: float = 1500.0) -> void:
 		if visible and compact_flipped and not _current.view.is_empty():
 			var y: int = _current.scroll.scroll_vertical
 			_show(_current.kind(), _current.view, "")
-			_current.scroll.set_deferred("scroll_vertical", y)
+			_restore_scroll.call_deferred(_current, y)
 	if visible:
 		_apply_full_bleed()
 	_syncing_width = false

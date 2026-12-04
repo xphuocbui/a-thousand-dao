@@ -102,58 +102,88 @@ static func _cp_cfg(gd: GameData) -> Dictionary:
 
 ## Computes chiến lực. Returns {total, offense, defense, lines, used_artifacts, overflow}.
 static func compute(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet) -> Dictionary:
-	var cfg: Dictionary = gd.combat().power
+	var combat_d: Dictionary = gd.combat()
+	var cfg: Dictionary = combat_d.get("power", {}) if combat_d.get("power") is Dictionary else {}
 	var realm: Dictionary = gd.realm(c.realm_index)
-	var base: float = float(realm.power_base) * Ladder.stage_mult(gd, c.stage)
+	var base: float = float(realm.get("power_base", 0.0)) * Ladder.stage_mult(gd, c.stage)
 	var lines := PackedStringArray()
 	lines.append("Realm %s: base %.0f" % [gd.realm_label(c.realm_index, c.stage), base])
 
 	var offense := Breakdown.new("Offense")
-	offense.base("Realm share", base * float(cfg.base_offense_share))
+	offense.base("Realm share", base * float(cfg.get("base_offense_share", 0.0)))
 	var defense := Breakdown.new("Defense")
-	defense.base("Realm share", base * float(cfg.base_defense_share))
+	defense.base("Realm share", base * float(cfg.get("base_defense_share", 0.0)))
 
 	var main: Dictionary = CongPhap.main_entry(c)
 	if not main.is_empty():
-		offense.add("Công pháp %s" % main.def.name, base * float(cfg.cong_phap_share) * CongPhap.tech_power(c, gd, sheet.effective("ngo_tinh", c)))
+		var main_def: Dictionary = main.get("def", {}) if main.get("def") is Dictionary else {}
+		offense.add("Công pháp %s" % str(main_def.get("name", "")), base * float(cfg.get("cong_phap_share", 0.0)) * CongPhap.tech_power(c, gd, sheet.effective("ngo_tinh", c)))
 
 	# Artifacts, limited by the item slots (thần thức adds extra slots) and the single-artifact keystone.
 	var control: Dictionary = controlled(c, gd, db, sheet)
-	var overflow: Array = control.overflow
+	var overflow: Array = Array(control.get("overflow", []))
 	for n in artifact_numbers(c, gd, db, sheet, control):
-		if float(n.attack) > 0.0:
-			offense.add(str(n.name), float(n.attack))
-		if float(n.defense) > 0.0:
-			defense.add(str(n.name), float(n.defense))
+		if not (n is Dictionary):
+			continue
+		var nd: Dictionary = n as Dictionary
+		var n_atk: float = float(nd.get("attack", 0.0))
+		var n_def: float = float(nd.get("defense", 0.0))
+		if n_atk > 0.0:
+			offense.add(str(nd.get("name", "")), n_atk)
+		if n_def > 0.0:
+			defense.add(str(nd.get("name", "")), n_def)
 	for cs in _companion_offense_shares(c, gd, db, sheet, base, cfg):
-		offense.add(str(cs.label), float(cs.power))
+		if not (cs is Dictionary):
+			continue
+		var csd: Dictionary = cs as Dictionary
+		offense.add(str(csd.get("label", "")), float(csd.get("power", 0.0)))
 	offense.add_pct("attack_pct", sheet.total("attack_pct"))
 	defense.add_pct("defense_pct", sheet.total("defense_pct"))
 
 	var kh: float = CharacterRules.khi_huyet_max(c, gd, sheet).total
 	var ll: float = CharacterRules.linh_luc(c, gd, sheet).total
-	defense.add("Khí huyết %.0f x %s" % [kh, str(cfg.khi_huyet_weight)], kh * float(cfg.khi_huyet_weight))
-	offense.add("Linh lực %.0f x %s" % [ll, str(cfg.linh_luc_weight)], ll * float(cfg.linh_luc_weight))
+	var kh_w: float = float(cfg.get("khi_huyet_weight", 0.0))
+	var ll_w: float = float(cfg.get("linh_luc_weight", 0.0))
+	defense.add("Khí huyết %.0f x %s" % [kh, str(kh_w)], kh * kh_w)
+	offense.add("Linh lực %.0f x %s" % [ll, str(ll_w)], ll * ll_w)
 
 	var total := Breakdown.new("Chiến lực")
 	total.base("Offense", offense.total)
 	total.add("Defense", defense.total)
-	var floor_v: float = float(gd.combat().duel.injured_power_floor)
+	var duel_d: Dictionary = combat_d.get("duel", {}) if combat_d.get("duel") is Dictionary else {}
+	var floor_v: float = float(duel_d.get("injured_power_floor", 0.0))
 	if c.vitality < 1.0:
 		total.mul("Injured (khí huyết %d%%)" % int(c.vitality * 100.0), maxf(c.vitality, floor_v))
 	if c.is_beast:
-		total.mul("Yêu thú", float(gd.combat().beast.power_mult))
+		var beast_d: Dictionary = combat_d.get("beast", {}) if combat_d.get("beast") is Dictionary else {}
+		total.mul("Yêu thú", float(beast_d.get("power_mult", 1.0)))
 
 	lines.append_array(offense.lines())
 	lines.append_array(defense.lines())
 	lines.append_array(total.lines())
-	lines.append("Extra slots %d / %d, the next at thần thức %.0f%s" % [control.extra_used, control.limit, EquipSlots.next_slot_than_thuc(c, gd, sheet), ("  (past the count: %s)" % ", ".join(overflow)) if not overflow.is_empty() else ""])
-	return {"total": total.total, "offense": offense.total, "defense": defense.total, "lines": lines, "used_artifacts": control.used, "overflow": overflow, "extra_used": control.extra_used, "extra_limit": control.limit}
+	lines.append("Extra slots %d / %d, the next at thần thức %.0f%s" % [int(control.get("extra_used", 0)), int(control.get("limit", 0)), EquipSlots.next_slot_than_thuc(c, gd, sheet), ("  (past the count: %s)" % ", ".join(overflow)) if not overflow.is_empty() else ""])
+	return {"total": total.total, "offense": offense.total, "defense": defense.total, "lines": lines, "used_artifacts": control.get("used", []), "overflow": overflow, "extra_used": int(control.get("extra_used", 0)), "extra_limit": int(control.get("limit", 0))}
 
 
-## Computes both chiến lực and a stage/realm-invariant power profile for [BuildGenerator] fast stage-up refreshes.
-## Returns `{total, profile}` where `profile` is empty when the build has dynamic terms (overflow artifacts, beasts, cap 4/25).
-static func compute_total_with_profile(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet) -> Dictionary:
+static func _eval_final_power(offense: float, defense: float, tech_p: float, eff_cc: float,
+		kh_pct_mul: float, ll_pct_mul: float, has_cap4: bool, realm: Dictionary,
+		stage_mult: float, vitality: float, is_beast: bool, cfg: Dictionary, ccfg: Dictionary) -> float:
+	var d: Dictionary = ccfg.derived
+	var kh: float = maxf(1.0, eff_cc * float(d.khi_huyet_per_can_cot) * float(realm.khi_huyet_mult) * stage_mult * kh_pct_mul)
+	var ll: float = float(realm.linh_luc_base) * stage_mult * tech_p * ll_pct_mul
+	if has_cap4:
+		ll += float(d.linh_luc_conversion) * kh
+	var out_def: float = defense + kh * float(cfg.khi_huyet_weight)
+	var out_off: float = offense + ll * float(cfg.linh_luc_weight)
+	var total: float = out_off + out_def
+	if vitality < 1.0:
+		total *= maxf(vitality, float(ccfg.duel.injured_power_floor))
+	if is_beast:
+		total *= float(ccfg.beast.power_mult)
+	return total
+
+
+static func _compute_power_core(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet, build_profile: bool) -> Dictionary:
 	var ccfg: Dictionary = _cp_cfg(gd)
 	var cfg: Dictionary = ccfg.power
 	var realms_arr: Array = ccfg.realms
@@ -182,26 +212,24 @@ static func compute_total_with_profile(c: Character, gd: GameData, db: WorldDB, 
 
 	var has_caps: bool = not c.capabilities.is_empty()
 	var has_cap4: bool = has_caps and c.has_capability(4)
-	var want_prof: bool = c.beasts.is_empty() and c.insect_colonies.is_empty() and not has_cap4 and not (has_caps and c.has_capability(25)) and c.natal_item_id == ""
+	var want_prof: bool = build_profile and c.beasts.is_empty() and c.insect_colonies.is_empty() \
+		and not has_cap4 and not (has_caps and c.has_capability(25)) and c.natal_item_id == ""
 	var art_atks := PackedFloat64Array()
 	var art_defs := PackedFloat64Array()
-	var has_overflow: bool = false
 	if db != null and not c.equipped.is_empty():
 		var control: Dictionary
 		var cached_arts: Array = []
 		if sheet.has_valid_cached_control(c):
-			control = sheet._cached_control as Dictionary
-			cached_arts = sheet._cached_control_arts
+			control = sheet.cached_control() as Dictionary
+			cached_arts = sheet.cached_control_arts()
 		else:
-			var cp_pair: Array = _controlled_with_arts(c, gd, db, sheet)
+			var cp_pair: Array = controlled_with_arts(c, gd, db, sheet)
 			control = cp_pair[0] as Dictionary
 			cached_arts = cp_pair[1] as Array
-		has_overflow = not (control.overflow as Array).is_empty()
-		if has_overflow:
+		if want_prof and not (control.overflow as Array).is_empty():
 			want_prof = false
-		var used: Array = control.used
-		if not used.is_empty():
-			var art_res: Array = _sum_artifacts_numeric(c, gd, db, sheet, control, ccfg, want_prof, cached_arts)
+		if not (control.used as Array).is_empty():
+			var art_res: Array = _collect_artifact_numbers(c, gd, db, sheet, control, ccfg, cached_arts, false, want_prof)
 			offense += float(art_res[0])
 			defense += float(art_res[1])
 			if want_prof:
@@ -217,23 +245,14 @@ static func compute_total_with_profile(c: Character, gd: GameData, db: WorldDB, 
 	var def_mul: float = (1.0 + def_pct / 100.0) if not is_zero_approx(def_pct) else 1.0
 	defense *= def_mul
 
-	var d: Dictionary = ccfg.derived
 	var eff_cc: float = sheet.effective("can_cot", c)
 	var kh_pct_mul: float = sheet.mult("khi_huyet_pct")
 	var ll_pct_mul: float = sheet.mult("linh_luc_pct")
-	var kh: float = maxf(1.0, eff_cc * float(d.khi_huyet_per_can_cot) * float(realm.khi_huyet_mult) * stage_mult * kh_pct_mul)
-	var ll: float = float(realm.linh_luc_base) * stage_mult * tech_p * ll_pct_mul
-	if has_cap4:
-		ll += float(d.linh_luc_conversion) * kh
-	defense += kh * float(cfg.khi_huyet_weight)
-	offense += ll * float(cfg.linh_luc_weight)
+	var total: float = _eval_final_power(offense, defense, tech_p, eff_cc, kh_pct_mul, ll_pct_mul,
+		has_cap4, realm, stage_mult, c.vitality, c.is_beast, cfg, ccfg)
 
-	var total: float = offense + defense
-	if c.vitality < 1.0:
-		total *= maxf(c.vitality, float(ccfg.duel.injured_power_floor))
-	if c.is_beast:
-		total *= float(ccfg.beast.power_mult)
-
+	if not build_profile:
+		return {"total": total}
 	var prof: Dictionary = {}
 	if want_prof:
 		prof = {
@@ -248,6 +267,12 @@ static func compute_total_with_profile(c: Character, gd: GameData, db: WorldDB, 
 			"ll_pct_mul": ll_pct_mul,
 		}
 	return {"total": total, "profile": prof}
+
+
+## Computes both chiến lực and a stage/realm-invariant power profile for [BuildGenerator] fast stage-up refreshes.
+## Returns `{total, profile}` where `profile` is empty when the build has dynamic terms (overflow artifacts, beasts, cap 4/25).
+static func compute_total_with_profile(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet) -> Dictionary:
+	return _compute_power_core(c, gd, db, sheet, true)
 
 
 ## Exact arithmetic evaluation of a cached stage/realm-invariant power profile at [param realm_index], [param stage], [param vitality].
@@ -269,85 +294,14 @@ static func eval_profile(prof: Dictionary, realm_index: int, stage: int, vitalit
 		defense += d_v
 	offense *= float(prof.atk_mul)
 	defense *= float(prof.def_mul)
-	var d: Dictionary = ccfg.derived
-	var kh: float = maxf(1.0, float(prof.eff_cc) * float(d.khi_huyet_per_can_cot) * float(realm.khi_huyet_mult) * stage_mult * float(prof.kh_pct_mul))
-	var ll: float = float(realm.linh_luc_base) * stage_mult * tech_p * float(prof.ll_pct_mul)
-	defense += kh * float(cfg.khi_huyet_weight)
-	offense += ll * float(cfg.linh_luc_weight)
-	var total: float = offense + defense
-	if vitality < 1.0:
-		total *= maxf(vitality, float(ccfg.duel.injured_power_floor))
-	if is_beast:
-		total *= float(ccfg.beast.power_mult)
-	return total
+	return _eval_final_power(offense, defense, tech_p, float(prof.eff_cc),
+		float(prof.kh_pct_mul), float(prof.ll_pct_mul), false, realm, stage_mult, vitality, is_beast, cfg, ccfg)
 
 
 ## Fast numeric-only chiến lực computation with identical arithmetic to [method compute]
 ## (no Breakdown objects or formatted lines). Used by BuildGenerator.power_of during world ticks.
 static func compute_total(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet) -> float:
-	var ccfg: Dictionary = _cp_cfg(gd)
-	var cfg: Dictionary = ccfg.power
-	var realms_arr: Array = ccfg.realms
-	var realm: Dictionary = realms_arr[clampi(c.realm_index, 0, realms_arr.size() - 1)]
-	var stage_mult: float = 1.0 + float(ccfg.ladder.stage_power_step) * float(clampi(c.stage, 0, Ladder.GREAT_PERFECTION))
-	var base: float = float(realm.power_base) * stage_mult
-
-	var base_off_share: float = float(cfg.base_offense_share)
-	var offense: float = base * base_off_share
-	var defense: float = base * float(cfg.base_defense_share)
-
-	var main: Dictionary = CongPhap.main_entry(c)
-	var tech_p: float = float(ccfg.no_tech_power)
-	if not main.is_empty():
-		var ngo: float = sheet.effective("ngo_tinh", c)
-		var mdef: Dictionary = main.def
-		var t_mults: PackedFloat64Array = ccfg.tier_power_mult
-		var t_mult: float = t_mults[clampi(int(mdef.tier), 0, t_mults.size() - 1)] if not t_mults.is_empty() else 1.0
-		var p_floor: float = float(ccfg.power_layer_floor)
-		var layers_i: int = int(mdef.layers)
-		var depth: float = 1.0 if layers_i <= 1 else float(int(main.layer) - 1) / float(layers_i - 1)
-		var c_str: float = 1.0 + (ngo - float(ccfg.strength_comp_mean)) / float(ccfg.strength_comp_divisor)
-		tech_p = maxf(tech_p, t_mult * (p_floor + (1.0 - p_floor) * depth) * c_str)
-		offense += base * float(cfg.cong_phap_share) * tech_p
-
-	if db != null and not c.equipped.is_empty():
-		var control: Dictionary
-		var cached_arts: Array = []
-		if sheet.has_valid_cached_control(c):
-			control = sheet._cached_control as Dictionary
-			cached_arts = sheet._cached_control_arts
-		else:
-			var cp_pair: Array = _controlled_with_arts(c, gd, db, sheet)
-			control = cp_pair[0] as Dictionary
-			cached_arts = cp_pair[1] as Array
-		if not (control.used as Array).is_empty():
-			var art_res: Array = _sum_artifacts_numeric(c, gd, db, sheet, control, ccfg, false, cached_arts)
-			offense += float(art_res[0])
-			defense += float(art_res[1])
-	if db != null and (not c.beasts.is_empty() or not c.insect_colonies.is_empty()):
-		offense += _companion_offense_total(c, gd, db, sheet, base, base_off_share)
-
-	var atk_pct: float = sheet.total("attack_pct")
-	if not is_zero_approx(atk_pct):
-		offense *= 1.0 + atk_pct / 100.0
-	var def_pct: float = sheet.total("defense_pct")
-	if not is_zero_approx(def_pct):
-		defense *= 1.0 + def_pct / 100.0
-
-	var d: Dictionary = ccfg.derived
-	var kh: float = maxf(1.0, sheet.effective("can_cot", c) * float(d.khi_huyet_per_can_cot) * float(realm.khi_huyet_mult) * stage_mult * sheet.mult("khi_huyet_pct"))
-	var ll: float = float(realm.linh_luc_base) * stage_mult * tech_p * sheet.mult("linh_luc_pct")
-	if not c.capabilities.is_empty() and c.has_capability(4):
-		ll += float(d.linh_luc_conversion) * kh
-	defense += kh * float(cfg.khi_huyet_weight)
-	offense += ll * float(cfg.linh_luc_weight)
-
-	var total: float = offense + defense
-	if c.vitality < 1.0:
-		total *= maxf(c.vitality, float(ccfg.duel.injured_power_floor))
-	if c.is_beast:
-		total *= float(ccfg.beast.power_mult)
-	return total
+	return float(_compute_power_core(c, gd, db, sheet, false).total)
 
 
 ## Splits the equipped pieces into those that count and those that do not (item-database.md rule 11). No piece costs
@@ -382,9 +336,9 @@ static func controlled(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet
 		"extra_used": extra_used}
 
 
-## Internal fast path returning `[control_dict, used_arts_array]` so `StatSheet.build_numeric` and
+## Public fast path returning `[control_dict, used_arts_array]` so `StatSheet.build_numeric` and
 ## `CombatPower.compute_total` share the already-fetched item records with zero redundant DB lookups.
-static func _controlled_with_arts(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet) -> Array:
+static func controlled_with_arts(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet) -> Array:
 	var single: bool = sheet.has_flag("single_artifact")
 	var arts_by_id: Dictionary = {}
 	var slots: Dictionary = EquipSlots.assign_numeric_with_arts(c, gd, db, sheet, arts_by_id)
@@ -413,10 +367,8 @@ static func _controlled_with_arts(c: Character, gd: GameData, db: WorldDB, sheet
 		"extra_used": extra_used}, used_arts]
 
 
-## Numeric-only sum of controlled artifact attack and defense (avoids `{id, name, base}` dicts and `ItemStats.lines()`).
-## Returns `[sum_atk, sum_def]` when [param collect_arrays] is false, or `[sum_atk, sum_def, art_atks, art_defs]`.
-static func _sum_artifacts_numeric(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet, control: Dictionary,
-		ccfg: Dictionary, collect_arrays: bool, used_arts: Array = []) -> Array:
+static func _collect_artifact_numbers(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet, control: Dictionary,
+		ccfg: Dictionary, used_arts: Array, want_records: bool, collect_arrays: bool) -> Array:
 	var single: bool = sheet.has_flag("single_artifact")
 	var art_cfg: Dictionary = ccfg.art_f
 	var art_eq: Dictionary = ccfg.art_equip
@@ -428,7 +380,7 @@ static func _sum_artifacts_numeric(c: Character, gd: GameData, db: WorldDB, shee
 	var has_cap1: bool = not c.capabilities.is_empty() and c.has_capability(1)
 	var cap1_atk_pct: float = float(ccfg.cap1_attack_pct) if has_cap1 else 0.0
 	var base_counts: Dictionary = {}
-	if has_cap1:
+	if has_cap1 and db != null:
 		for eq_id in c.equipped:
 			var b_str: String = str(db.get_record("items", eq_id).get("base", ""))
 			if b_str != "":
@@ -442,6 +394,7 @@ static func _sum_artifacts_numeric(c: Character, gd: GameData, db: WorldDB, shee
 	var sum_def: float = 0.0
 	var art_atks := PackedFloat64Array()
 	var art_defs := PackedFloat64Array()
+	var records: Array = []
 	for idx in used_ids.size():
 		var item_id: Variant = used_ids[idx]
 		var art: Dictionary = used_arts[idx] as Dictionary if has_cached_arts else db.get_record("items", item_id)
@@ -455,46 +408,53 @@ static func _sum_artifacts_numeric(c: Character, gd: GameData, db: WorldDB, shee
 				var ad: Dictionary = a as Dictionary
 				var sc: Variant = ad.get("scope")
 				if sc == null or (sc is Array and (sc as Array).is_empty()):
-					var st: String = ad.stat if ad.stat is String else str(ad.stat)
+					var st_v: Variant = ad.get("stat", "")
+					var st: String = st_v if st_v is String else str(st_v)
 					if st == "artifact_attack_pct":
-						art_atk_pct += float(ad.value)
+						art_atk_pct += float(ad.get("value", 0.0))
 					elif st == "artifact_defense_pct":
-						art_def_pct += float(ad.value)
+						art_def_pct += float(ad.get("value", 0.0))
 					elif st == "element_affinity_pct":
-						el_aff += float(ad.value)
+						el_aff += float(ad.get("value", 0.0))
 		var mod_v: Variant = art.get("modifiers")
 		if mod_v is Array and not (mod_v as Array).is_empty():
 			for m in mod_v as Array:
 				var md: Dictionary = m as Dictionary
 				var sc: Variant = md.get("scope")
 				if sc == null or (sc is Array and (sc as Array).is_empty()):
-					var st: String = md.key if md.key is String else str(md.key)
+					var st_v: Variant = md.get("key", "")
+					var st: String = st_v if st_v is String else str(st_v)
 					if st == "artifact_attack_pct":
-						art_atk_pct += float(md.value)
+						art_atk_pct += float(md.get("value", 0.0))
 					elif st == "artifact_defense_pct":
-						art_def_pct += float(md.value)
+						art_def_pct += float(md.get("value", 0.0))
 					elif st == "element_affinity_pct":
-						el_aff += float(md.value)
+						el_aff += float(md.get("value", 0.0))
 		var mult: float = base_mult
-		var el: String = str(art.element)
+		var el: String = str(art.get("element", ""))
 		if el != "" and lc.has(el):
 			mult += (el_match_pct + el_aff) / 100.0
 		if single and str(slot_of.get(item_id, "")) == EquipSlots.EXTRA:
 			mult *= single_mult
-		if has_cap1:
-			var ab: String = str(art.get("base", ""))
-			if ab != "" and int(base_counts.get(ab, 0)) >= 2:
-				mult += cap1_atk_pct / 100.0
-		var atk: float = float(art.attack) * n_mult * (1.0 + art_atk_pct / 100.0) * mult
-		var dfn: float = float(art.defense) * n_mult * (1.0 + art_def_pct / 100.0) * mult
-		if atk > 0.0:
-			sum_atk += atk
-			if collect_arrays:
-				art_atks.append(atk)
-		if dfn > 0.0:
-			sum_def += dfn
-			if collect_arrays:
-				art_defs.append(dfn)
+		var art_base: String = str(art.get("base", ""))
+		if has_cap1 and art_base != "" and int(base_counts.get(art_base, 0)) >= 2:
+			mult += cap1_atk_pct / 100.0
+		var atk: float = float(art.get("attack", 0.0)) * n_mult * (1.0 + art_atk_pct / 100.0) * mult
+		var dfn: float = float(art.get("defense", 0.0)) * n_mult * (1.0 + art_def_pct / 100.0) * mult
+		if want_records:
+			records.append({"id": item_id, "name": str(art.get("name", "")), "base": art_base,
+				"attack": atk, "defense": dfn})
+		else:
+			if atk > 0.0:
+				sum_atk += atk
+				if collect_arrays:
+					art_atks.append(atk)
+			if dfn > 0.0:
+				sum_def += dfn
+				if collect_arrays:
+					art_defs.append(dfn)
+	if want_records:
+		return records
 	if collect_arrays:
 		return [sum_atk, sum_def, art_atks, art_defs]
 	return [sum_atk, sum_def]
@@ -508,71 +468,7 @@ static func _sum_artifacts_numeric(c: Character, gd: GameData, db: WorldDB, shee
 static func artifact_numbers(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet, control: Dictionary = {}) -> Array:
 	if control.is_empty():
 		control = controlled(c, gd, db, sheet)
-	var ccfg: Dictionary = _cp_cfg(gd)
-	var single: bool = sheet.has_flag("single_artifact")
-	var art_cfg: Dictionary = ccfg.art_f
-	var art_eq: Dictionary = ccfg.art_equip
-	var el_match_pct: float = float(art_cfg.element_match_bonus_pct)
-	var single_mult: float = float(art_eq.single_artifact_keystone_mult)
-	var base_mult: float = 1.0 + sheet.total("artifact_power_pct") / 100.0
-	var natal_id: String = c.natal_item_id if not c.natal_paused else ""
-	var active_natal_mult: float = BuildGenerator.natal_mult(gd, c, Ties.now(db) if db != null else 0) if natal_id != "" else 1.0
-	var has_cap1: bool = c.has_capability(1)
-	var cap1_atk_pct: float = float(ccfg.cap1_attack_pct) if has_cap1 else 0.0
-	var base_counts: Dictionary = {}
-	if has_cap1 and db != null:
-		for eq_id in c.equipped:
-			var b_str: String = str(db.get_record("items", eq_id).get("base", ""))
-			if b_str != "":
-				base_counts[b_str] = int(base_counts.get(b_str, 0)) + 1
-	var lc: LinhCan = c.linh_can
-	var slot_of: Dictionary = control.slot_of
-	var out: Array = []
-	for item_id in control.used:
-		var art: Dictionary = db.get_record("items", item_id)
-		var n_mult: float = active_natal_mult if (natal_id != "" and str(item_id) == natal_id) else 1.0
-		var el_aff: float = 0.0
-		var art_atk_pct: float = 0.0
-		var art_def_pct: float = 0.0
-		var aff_v: Variant = art.get("affixes")
-		if aff_v is Array:
-			for a in aff_v as Array:
-				var ad: Dictionary = a as Dictionary
-				var sc: Variant = ad.get("scope")
-				if sc == null or (sc is Array and (sc as Array).is_empty()):
-					var st: String = ad.stat if ad.stat is String else str(ad.stat)
-					if st == "artifact_attack_pct":
-						art_atk_pct += float(ad.value)
-					elif st == "artifact_defense_pct":
-						art_def_pct += float(ad.value)
-					elif st == "element_affinity_pct":
-						el_aff += float(ad.value)
-		var mod_v: Variant = art.get("modifiers")
-		if mod_v is Array:
-			for m in mod_v as Array:
-				var md: Dictionary = m as Dictionary
-				var sc: Variant = md.get("scope")
-				if sc == null or (sc is Array and (sc as Array).is_empty()):
-					var st: String = md.key if md.key is String else str(md.key)
-					if st == "artifact_attack_pct":
-						art_atk_pct += float(md.value)
-					elif st == "artifact_defense_pct":
-						art_def_pct += float(md.value)
-					elif st == "element_affinity_pct":
-						el_aff += float(md.value)
-		var mult: float = base_mult
-		var el: String = str(art.element)
-		if el != "" and lc.has(el):
-			mult += (el_match_pct + el_aff) / 100.0
-		if single and str(slot_of.get(item_id, "")) == EquipSlots.EXTRA:   # the one bonded treasure (rule 11)
-			mult *= single_mult
-		var art_base: String = str(art.get("base", ""))
-		if has_cap1 and art_base != "" and int(base_counts.get(art_base, 0)) >= 2:
-			mult += cap1_atk_pct / 100.0
-		out.append({"id": item_id, "name": str(art.name), "base": art_base,
-			"attack": float(art.attack) * n_mult * (1.0 + art_atk_pct / 100.0) * mult,
-			"defense": float(art.defense) * n_mult * (1.0 + art_def_pct / 100.0) * mult})
-	return out
+	return _collect_artifact_numbers(c, gd, db, sheet, control, _cp_cfg(gd), [], true, false)
 
 
 ## Resolves a duel. Win chance = A^k / (A^k + B^k) + (Khí vận A - Khí vận B) x k2, clamped.
@@ -623,19 +519,3 @@ static func _companion_offense_shares(c: Character, gd: GameData, db: WorldDB, s
 		var cname: String = str(comp.get("comp_name", comp.get("comp_id", "")))
 		out.append({"label": "%s %s" % [prefix, cname], "power": unit * c_eff})
 	return out
-
-
-## How many equipped treasures share a base (capability #1).
-static func _pair_count(c: Character, db: WorldDB, base: String) -> int:
-	if db == null or base == "":
-		return 0
-	var n: int = 0
-	for id in c.equipped:
-		if str(db.get_record("items", id).get("base", "")) == base:
-			n += 1
-	return n
-
-
-## A stat summed over a piece's affixes and unscoped named modifiers.
-static func _affix(art: Dictionary, stat: String) -> float:
-	return ItemStats.total(art, stat)

@@ -144,7 +144,37 @@ static func view(gd: GameData, key: String, loc_override: Loc = null) -> Diction
 	return built
 
 
+static func _wt(l: Loc, key: String, params: Dictionary = {}, fallback_tpl: String = "") -> String:
+	if l != null:
+		return l.t(key, params)
+	var tpl: String = fallback_tpl if fallback_tpl != "" else key
+	if params.is_empty() or not tpl.contains("{"):
+		return tpl
+	var out: String = tpl
+	for pk in params.keys():
+		out = out.replace("{" + str(pk) + "}", str(params[pk]))
+	return out
+
+
+static func _fmt_for(gd: GameData, l: Loc) -> LocaleFormat:
+	if l != null and l.fmt != null:
+		return l.fmt
+	var cfg: Dictionary = gd.file("l10n_config") if (gd != null and gd.registry != null and gd.registry.has_file("l10n_config")) else {}
+	return LocaleFormat.new(cfg, l, gd)
+
+
+static func _realm_text(gd: GameData, l: Loc, realm_idx: int) -> String:
+	var key: String = "realm.%d" % realm_idx
+	if l != null and l.has_key(key):
+		return l.t(key)
+	var realms: Array = gd.realms() if gd != null else []
+	if realm_idx >= 0 and realm_idx < realms.size() and realms[realm_idx] is Dictionary:
+		return str((realms[realm_idx] as Dictionary).get("name", ""))
+	return str(realm_idx)
+
+
 static func _build_view(gd: GameData, key: String, l: Loc) -> Dictionary:
+	var fmt: LocaleFormat = _fmt_for(gd, l)
 	var k: String = key if key.contains(":") else "term:" + key
 	var kind: String = k.get_slice(":", 0)
 	var id: String = k.substr(kind.length() + 1)
@@ -185,28 +215,32 @@ static func _build_view(gd: GameData, key: String, l: Loc) -> Dictionary:
 			for g in TRAIT_GROUPS:
 				for t in Array(gd.file("traits").get(str(g[0]), [])):
 					if str(t.get("id", "")) == id:
-						return _trait_entry(gd, k, str(g[1]), t)
+						return _trait_entry(gd, k, str(g[1]), t, l, fmt)
 		"realm":
 			var realms: Array = gd.realms()
 			var i: int = int(id)
 			if id.is_valid_int() and i >= 0 and i < realms.size():
 				var r: Dictionary = realms[i]
 				var band: Array = Ladder.band(gd, i)
-				var facts: Array = ["Levels %d–%d" % [int(band[0]), int(band[1])]]
+				var facts: Array = [_wt(l, "ui.wiki.realm_levels", {"lo": int(band[0]), "hi": int(band[1])}, "Levels {lo}–{hi}")]
 				if r.has("lifespan"):
-					facts.append("Lifespan %s years" % str(r.lifespan))
-				var r_title: String = l.t("realm.%d" % i) if l != null and l.has_key("realm.%d" % i) else str(r.get("name", ""))
+					facts.append(_wt(l, "ui.wiki.realm_lifespan", {"years": str(r.lifespan)}, "Lifespan {years} years"))
+				var r_title: String = _realm_text(gd, l, i)
+				var links: Array = []
+				if i > 0:
+					links.append({"key": "realm:%d" % (i - 1), "title": "← " + _realm_text(gd, l, i - 1)})
+				if i + 1 < realms.size():
+					links.append({"key": "realm:%d" % (i + 1), "title": _realm_text(gd, l, i + 1) + " →"})
 				return {"key": k, "category": HudReadouts.t_dyn("Realms", l), "title": r_title, "name_vi": str(r.get("name_han", "")),
-					"summary": str(r.get("desc", r.get("description", ""))), "body": [], "facts": facts,
-					"links": ([{"key": "realm:%d" % (i - 1), "title": "← " + str(realms[i - 1].name)}] if i > 0 else []) + ([{"key": "realm:%d" % (i + 1), "title": str(realms[i + 1].name) + " →"}] if i + 1 < realms.size() else [])}
+					"summary": str(r.get("desc", r.get("description", ""))), "body": [], "facts": facts, "links": links}
 		"formation":
 			var d: Dictionary = Diagrams.record_of(gd, id)
 			if not d.is_empty():
-				return _formation_entry(gd, k, d)
+				return _formation_entry(gd, k, d, l)
 		"element":
 			var e: Dictionary = gd.element(id)
 			if not e.is_empty():
-				var el_title: String = l.fmt.element_display(id, "rich_header") if l != null else gd.element_name(id)
+				var el_title: String = fmt.element_display(id, "rich_header")
 				return {"key": k, "category": HudReadouts.t_dyn("Elements", l), "title": el_title, "name_vi": "", "summary": str(e.get("role_desc", "")),
 					"body": [], "facts": [], "links": []}
 		"item":
@@ -218,17 +252,17 @@ static func _build_view(gd: GameData, key: String, l: Loc) -> Dictionary:
 					if str(t.get("id", "")) == tid:
 						var facts: Array = []
 						if t.has("base_value") or t.has("price"):
-							facts.append("Value: %s" % l.fmt.decompose_lt(float(t.get("base_value", t.get("price", 0))), "plain"))
+							facts.append(_wt(l, "ui.wiki.item_value", {"value": fmt.decompose_lt(float(t.get("base_value", t.get("price", 0))), "plain")}, "Value: {value}"))
 						if str(t.get("element", "")) != "":
-							facts.append("Element: " + l.fmt.element_display(str(t.element), "rich_header"))
-						return {"key": k, "category": str(g[3]).trim_suffix("s"), "title": str(t.get("name", tid)), "name_vi": "",
+							facts.append(_wt(l, "ui.wiki.item_element", {"element": fmt.element_display(str(t.element), "rich_header")}, "Element: {element}"))
+						return {"key": k, "category": _wt(l, "ui.wiki.cat_item_%s" % str(g[0]), {}, str(g[3]).trim_suffix("s")), "title": str(t.get("name", tid)), "name_vi": "",
 							"summary": str(t.get("desc", "")), "body": [], "facts": facts, "links": [], "icon": item_icon(str(g[0]), tid)}
 		"tie":
 			var tk: Array = Array(gd.file("ui_windows").get("tie_kinds", {}).get(id, []))
 			if not tk.is_empty():
 				var icon_p: String = str(tk[0]) if str(tk[0]).begins_with("res://") else ""
 				return {"key": k, "category": HudReadouts.t_dyn("Ties", l), "title": str(tk[1]), "name_vi": str(tk[2]), "summary": "", "body": [],
-					"facts": ["A tie between two people (NPC Relationships): see your relationships page."], "links": [], "icon": icon_p}
+					"facts": [_wt(l, "ui.wiki.tie_fact", {}, "A tie between two people (NPC Relationships): see your relationships page.")], "links": [], "icon": icon_p}
 	return {"unknown": true, "key": k}
 
 
@@ -258,9 +292,10 @@ static func categories(gd: GameData, loc_override: Loc = null) -> Array:
 		var r_title: String = l.t("realm.%d" % i) if l != null and l.has_key("realm.%d" % i) else str(rl[i].get("name", ""))
 		realms.append({"key": "realm:%d" % i, "title": r_title, "name_vi": "", "summary": ""})
 	out.append({"id": "realms", "title": HudReadouts.t_dyn("Realms", l), "entries": realms})
+	var fmt: LocaleFormat = _fmt_for(gd, l)
 	var els: Array = []
 	for e in gd.element_cycle():
-		var el_title: String = l.fmt.element_display(str(e), "rich_header") if l != null else gd.element_name(e)
+		var el_title: String = fmt.element_display(str(e), "rich_header")
 		els.append({"key": "element:" + str(e), "title": el_title, "name_vi": "", "summary": str(gd.element(e).get("role_desc", ""))})
 	out.append({"id": "elements", "title": HudReadouts.t_dyn("Elements", l), "entries": els})
 	var ties: Array = []
@@ -306,16 +341,34 @@ static func categories(gd: GameData, loc_override: Loc = null) -> Array:
 
 # A formation's page: its idea, each node's rule and the level it opens at, its links, its levels, the realm and Trận
 # Pháp it needs, its reservation, and where it is learned (the sects that teach it, a manual, or later).
-static func _formation_entry(gd: GameData, key: String, d: Dictionary) -> Dictionary:
-	var facts: Array = ["Grade %d · %d nodes · %s" % [int(d.grade), Array(d.nodes).size(), ("one level" if int(d.get("max_level", 5)) <= 1 else "levels 1-%d" % int(d.get("max_level", 5)))],
-		"Needs %s and Trận Pháp %d · holds %.0f %% of your linh lực" % [gd.realm_label(int(d.get("realm_min", 0)), 0), int(d.get("skill_min", 0)), float(d.get("reserve_share", 0.0)) * 100.0]]
+static func _formation_entry(gd: GameData, key: String, d: Dictionary, l: Loc) -> Dictionary:
+	var max_lvl: int = int(d.get("max_level", 5))
+	var levels_s: String = _wt(l, "ui.wiki.formation.one_level", {}, "one level") if max_lvl <= 1 else _wt(l, "ui.wiki.formation.levels_range", {"max": max_lvl}, "levels 1-{max}")
+	var realm_s: String = _realm_text(gd, l, int(d.get("realm_min", 0)))
+	var reserve_pct: int = int(roundf(float(d.get("reserve_share", 0.0)) * 100.0))
+	var facts: Array = [
+		_wt(l, "ui.wiki.formation.grade_nodes", {"grade": int(d.grade), "nodes": Array(d.nodes).size(), "levels": levels_s}, "Grade {grade} · {nodes} nodes · {levels}"),
+		_wt(l, "ui.wiki.formation.needs_reserves", {"realm": realm_s, "skill": int(d.get("skill_min", 0)), "pct": reserve_pct}, "Needs {realm} and Trận Pháp {skill} · holds {pct} % of your linh lực"),
+	]
 	for i in Array(d.nodes).size():
 		var nd: Dictionary = d.nodes[i]
-		facts.append("Node %d (%s): %s%s" % [i + 1, {"+": "benefit", "-": "drawback", "?": "condition"}.get(str(nd.polarity), ""), Diagrams.rule_words(nd.rule, str(nd.polarity)),
-			(" · opens at level %d" % int(nd.unlock)) if int(nd.get("unlock", 1)) > 1 else ""])
-	for l in Array(d.get("links", [])):
-		if str(l.kind) == "feed":
-			facts.append("Feed %d → %d: %.1f s off the wait%s" % [int(l.from), int(l.to), float(l.seconds), (" · opens at level %d" % int(l.unlock)) if int(l.get("unlock", 1)) > 1 else ""])
+		var pol: String = str(nd.polarity)
+		var pol_s: String = ""
+		match pol:
+			"+":
+				pol_s = _wt(l, "ui.wiki.formation.polarity_benefit", {}, "benefit")
+			"-":
+				pol_s = _wt(l, "ui.wiki.formation.polarity_drawback", {}, "drawback")
+			"?":
+				pol_s = _wt(l, "ui.wiki.formation.polarity_condition", {}, "condition")
+		var unl: int = int(nd.get("unlock", 1))
+		var unl_s: String = _wt(l, "ui.wiki.formation.opens_at_level", {"level": unl}, " · opens at level {level}") if unl > 1 else ""
+		facts.append(_wt(l, "ui.wiki.formation.node_line", {"num": i + 1, "polarity": pol_s, "rule": Diagrams.rule_words(nd.rule, pol), "unlock": unl_s}, "Node {num} ({polarity}): {rule}{unlock}"))
+	for lnk in Array(d.get("links", [])):
+		if str(lnk.kind) == "feed":
+			var lnk_unl: int = int(lnk.get("unlock", 1))
+			var lnk_unl_s: String = _wt(l, "ui.wiki.formation.opens_at_level", {"level": lnk_unl}, " · opens at level {level}") if lnk_unl > 1 else ""
+			facts.append(_wt(l, "ui.wiki.formation.feed_line", {"from": int(lnk.from), "to": int(lnk.to), "seconds": "%.1f" % float(lnk.seconds), "unlock": lnk_unl_s}, "Feed {from} → {to}: {seconds} s off the wait{unlock}"))
 	var t: Dictionary = Diagrams.teaching(gd)
 	var where: Array = []
 	var names := {}
@@ -325,16 +378,22 @@ static func _formation_entry(gd: GameData, key: String, d: Dictionary) -> Dictio
 		for r in Array(t.sects[sk]):
 			if str(r.id) == str(d.id):
 				where.append(str(names.get(sk, sk)))
-	var src: String = "Known to everyone (the starter)." if str(d.id) == str(Diagrams.cfg(gd).get("starter", "")) else (
-		"Not obtainable yet: it comes with a special place or person." if Array(t.get("special", [])).has(str(d.id)) else (
-		"Found only as a manual." if where.is_empty() else "Taught at: %s. Also found, rarely, as a manual." % ", ".join(where)))
+	var src: String = ""
+	if str(d.id) == str(Diagrams.cfg(gd).get("starter", "")):
+		src = _wt(l, "ui.wiki.formation.src_starter", {}, "Known to everyone (the starter).")
+	elif Array(t.get("special", [])).has(str(d.id)):
+		src = _wt(l, "ui.wiki.formation.src_special", {}, "Not obtainable yet: it comes with a special place or person.")
+	elif where.is_empty():
+		src = _wt(l, "ui.wiki.formation.src_manual_only", {}, "Found only as a manual.")
+	else:
+		src = _wt(l, "ui.wiki.formation.src_taught_at", {"sects": ", ".join(where)}, "Taught at: {sects}. Also found, rarely, as a manual.")
 	facts.append(src)
-	return {"key": key, "category": "Formation", "title": str(d.name), "name_vi": str(d.get("name_vi", "")), "summary": str(d.get("idea", "")),
+	return {"key": key, "category": _wt(l, "ui.wiki.cat_formation", {}, "Formation"), "title": str(d.name), "name_vi": str(d.get("name_vi", "")), "summary": str(d.get("idea", "")),
 		"body": [], "facts": facts, "links": []}
 
 
-static func _fmt_mod_row(gd: GameData, r: Dictionary) -> String:
-	var s: String = gd.format_mod(str(r.get("stat", "")), float(r.get("value", 0.0)))
+static func _fmt_mod_row(r: Dictionary, fmt: LocaleFormat) -> String:
+	var s: String = fmt.format_mod(str(r.get("stat", "")), float(r.get("value", 0.0)))
 	var scope: Array = Array(r.get("scope", []))
 	if not scope.is_empty():
 		var parts: Array = []
@@ -344,14 +403,14 @@ static func _fmt_mod_row(gd: GameData, r: Dictionary) -> String:
 	return s
 
 
-static func _trait_entry(gd: GameData, key: String, group: String, t: Dictionary) -> Dictionary:
+static func _trait_entry(gd: GameData, key: String, group: String, t: Dictionary, l: Loc, fmt: LocaleFormat) -> Dictionary:
 	var facts: Array = []
 	for b in Array(t.get("boon", [])):
-		facts.append("Boon: " + _fmt_mod_row(gd, b))
+		facts.append(_wt(l, "ui.wiki.trait.boon", {"mod": _fmt_mod_row(b, fmt)}, "Boon: {mod}"))
 	for c in Array(t.get("cost", [])):
-		facts.append("Cost: " + _fmt_mod_row(gd, c))
+		facts.append(_wt(l, "ui.wiki.trait.cost", {"mod": _fmt_mod_row(c, fmt)}, "Cost: {mod}"))
 	for r in Array(t.get("rows", [])):
-		facts.append(_fmt_mod_row(gd, r))
+		facts.append(_fmt_mod_row(r, fmt))
 	var tiers: Array = Array(t.get("tiers", []))
 	var tnames: Array = Array(t.get("tier_names", []))
 	var tnames_vi: Array = Array(t.get("tier_names_vi", []))
@@ -360,41 +419,42 @@ static func _trait_entry(gd: GameData, key: String, group: String, t: Dictionary
 		var parts: Array = []
 		var t_adds: Dictionary = td.get("talent", {})
 		for stat_k in t_adds:
-			parts.append(gd.format_mod(str(stat_k), float(t_adds[stat_k])))
+			parts.append(fmt.format_mod(str(stat_k), float(t_adds[stat_k])))
 		for r in Array(td.get("rows", [])):
-			parts.append(_fmt_mod_row(gd, r))
+			parts.append(_fmt_mod_row(r, fmt))
 		if str(td.get("world_price", "")) != "":
-			parts.append("price: " + str(td.world_price))
-		var tlabel: String = str(tnames[i]) if i < tnames.size() else "Tier %d" % (i + 1)
+			parts.append(_wt(l, "ui.wiki.trait.price", {"price": str(td.world_price)}, "price: {price}"))
+		var tlabel: String = str(tnames[i]) if i < tnames.size() else _wt(l, "ui.wiki.trait.tier_num", {"n": i + 1}, "Tier {n}")
 		if i < tnames_vi.size() and str(tnames_vi[i]) != "":
 			tlabel += " (%s)" % str(tnames_vi[i])
-		facts.append("Tier %d — %s: %s" % [i + 1, tlabel, ", ".join(parts)])
+		facts.append(_wt(l, "ui.wiki.trait.tier_line", {"n": i + 1, "label": tlabel, "effects": ", ".join(parts)}, "Tier {n} — {label}: {effects}"))
 	var tags: Dictionary = t.get("tags", {})
 	var more: Array = []
 	var less: Array = []
 	for tag in tags:
 		(more if float(tags[tag]) >= 1.0 else less).append(str(tag))
 	if not more.is_empty() or not less.is_empty():
-		facts.append("Leans: %s%s" % [", ".join(more), ("; less " + ", ".join(less)) if not less.is_empty() else ""])
+		var less_s: String = _wt(l, "ui.wiki.trait.leans_less", {"less": ", ".join(less)}, "; less {less}") if not less.is_empty() else ""
+		facts.append(_wt(l, "ui.wiki.trait.leans", {"more": ", ".join(more), "less_part": less_s}, "Leans: {more}{less_part}"))
 	if t.has("set"):
-		facts.append("Personality set %d" % int(t.set))
+		facts.append(_wt(l, "ui.wiki.trait.personality_set", {"n": int(t.set)}, "Personality set {n}"))
 	if str(t.get("pair", "")) != "":
-		facts.append("Pair: " + str(t.pair))
+		facts.append(_wt(l, "ui.wiki.trait.pair", {"pair": str(t.pair)}, "Pair: {pair}"))
 	if str(t.get("world_price", "")) != "":
-		facts.append("The world's price: " + str(t.world_price))
+		facts.append(_wt(l, "ui.wiki.trait.world_price", {"price": str(t.world_price)}, "The world's price: {price}"))
 	if str(t.get("trigger", "")) != "":
-		facts.append("Gained by: " + str(t.trigger).replace("_", " "))
+		facts.append(_wt(l, "ui.wiki.trait.gained_by", {"trigger": str(t.trigger).replace("_", " ")}, "Gained by: {trigger}"))
 	if str(t.get("grade", "")) != "":
-		facts.append("Grade: " + str(t.grade))
+		facts.append(_wt(l, "ui.wiki.trait.grade", {"grade": str(t.grade)}, "Grade: {grade}"))
 	var links: Array = []
 	var tid: String = str(t.get("id", ""))
 	if str(t.get("opposed", "")) != "":
-		links.append({"key": "trait:" + str(t.opposed), "title": "Opposed: " + str(t.opposed)})
+		links.append({"key": "trait:" + str(t.opposed), "title": _wt(l, "ui.wiki.trait.opposed", {"id": str(t.opposed)}, "Opposed: {id}")})
 	for pair in Array(gd.file("traits").get("opposed_v2", [])):
 		if pair is Array and (pair as Array).size() == 2:
 			if str(pair[0]) == tid:
-				links.append({"key": "trait:" + str(pair[1]), "title": "Opposed: " + str(pair[1])})
+				links.append({"key": "trait:" + str(pair[1]), "title": _wt(l, "ui.wiki.trait.opposed", {"id": str(pair[1])}, "Opposed: {id}")})
 			elif str(pair[1]) == tid:
-				links.append({"key": "trait:" + str(pair[0]), "title": "Opposed: " + str(pair[0])})
+				links.append({"key": "trait:" + str(pair[0]), "title": _wt(l, "ui.wiki.trait.opposed", {"id": str(pair[0])}, "Opposed: {id}")})
 	return {"key": key, "category": group.trim_suffix("s"), "title": str(t.get("name", tid)), "name_vi": str(t.get("name_vi", "")),
 		"summary": str(t.get("meaning", "")), "body": [], "facts": facts, "links": links, "icon": trait_icon(tid)}

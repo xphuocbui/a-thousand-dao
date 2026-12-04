@@ -99,15 +99,16 @@ static func ceil_pos(x: float) -> int:
 	return maxi(1, int(ceil(x - 1e-6)))
 
 
-## Resolves the effective tier (`0..4`) for template [param d] given requested [param tier].
+## Resolves the effective tier (`0..max_tier`) for template [param d] given requested [param tier].
 ## Fixed-tier templates always return their authored `fixed_tier`; scaled templates default to `0`
 ## when [param tier] < 0.
-static func resolve_tier(d: Dictionary, tier: int = -1) -> int:
+static func resolve_tier(d: Dictionary, tier: int = -1, max_tier: int = -1) -> int:
 	if str(d.get("tier_mode", "scaled")) == "fixed" and d.get("fixed_tier", null) != null:
-		return clampi(int(d.fixed_tier), 0, 4)
+		var ft: int = int(d.fixed_tier)
+		return clampi(ft, 0, max_tier) if max_tier >= 0 else maxi(0, ft)
 	if tier < 0:
 		return 0
-	return clampi(tier, 0, 4)
+	return clampi(tier, 0, max_tier) if max_tier >= 0 else maxi(0, tier)
 
 
 ## Unit base value of template [param d] at [param tier] (F2).
@@ -117,7 +118,8 @@ static func unit_value_of(gd: GameData, d: Dictionary, tier: int = -1) -> int:
 	var bv: float = float(d.get("base_value", 1))
 	if str(d.get("tier_mode", "scaled")) == "fixed":
 		return maxi(1, round_half_up(bv))
-	var eff_tier: int = resolve_tier(d, tier)
+	var max_r: int = maxi(0, gd.realms().size() - 1) if (gd != null and not gd.realms().is_empty()) else -1
+	var eff_tier: int = resolve_tier(d, tier, max_r)
 	var scales: Array = gd.file(CONFIG_FILE).get("talisman_value_scale", [1, 6, 35, 200, 1200])
 	var idx: int = clampi(eff_tier, 0, maxi(0, scales.size() - 1))
 	var sc: float = float(scales[idx]) if not scales.is_empty() else 1.0
@@ -128,13 +130,15 @@ static func unit_value_of(gd: GameData, d: Dictionary, tier: int = -1) -> int:
 static func effective_difficulty(gd: GameData, d: Dictionary, tier: int = -1, is_phu_bao: bool = false) -> float:
 	var cfg: Dictionary = gd.file(CONFIG_FILE)
 	var step: float = float(cfg.get("tier_diff_step", 10))
+	var max_r: int = maxi(0, gd.realms().size() - 1) if (gd != null and not gd.realms().is_empty()) else -1
 	if is_phu_bao:
 		var pb: Dictionary = cfg.get("phu_bao", {})
-		var eff_t: int = clampi(tier if tier >= 0 else int(pb.get("min_realm", 2)), 0, 4)
+		var raw_t: int = tier if tier >= 0 else int(pb.get("min_realm", 2))
+		var eff_t: int = clampi(raw_t, 0, max_r) if max_r >= 0 else maxi(0, raw_t)
 		return float(pb.get("base_difficulty", 55)) + step * float(eff_t) + float(pb.get("diff_offset", 15))
 	var base_d: float = float(d.get("difficulty", 50))
 	if str(d.get("tier_mode", "scaled")) == "scaled":
-		return base_d + step * float(resolve_tier(d, tier))
+		return base_d + step * float(resolve_tier(d, tier, max_r))
 	return base_d
 
 
@@ -180,7 +184,7 @@ static func altar_level_eff(gd: GameData, db: WorldDB, c: Character) -> int:
 ## Returns the seat `talisman_success` bonus already present on [param sheet] from a sect seat's
 ## `talisman_hall` (Rule 4 non-stacking).
 static func seat_hall_talisman_success(gd: GameData, db: WorldDB, c: Character, sheet: StatSheet) -> float:
-	if sheet != null and not sheet._numeric:
+	if sheet != null and not sheet.is_numeric_mode():
 		var from_sheet: float = 0.0
 		for src_rec in sheet.sources("talisman_success"):
 			if str(src_rec.get("source", "")).begins_with("Sect hall:"):
@@ -683,7 +687,8 @@ func validate_inputs(
 ) -> Dictionary:
 	var cfg: Dictionary = config()
 	var d: Dictionary = def(template_id)
-	var eff_tier: int = resolve_tier(d, tier)
+	var max_r_v: int = maxi(0, _gd.realms().size() - 1) if (_gd != null and not _gd.realms().is_empty()) else -1
+	var eff_tier: int = resolve_tier(d, tier, max_r_v)
 	var v_mats: Array = cfg.get("V_mat_talisman", [10, 55, 300, 1600, 9000])
 	var min_rs: Array = cfg.get("min_rarity", [1, 2, 3, 4, 4])
 	var v_req: int = int(opts["v_req"]) if opts.has("v_req") else int(v_mats[clampi(eff_tier, 0, v_mats.size() - 1)])
@@ -869,7 +874,8 @@ func smart_pick_inputs(
 ) -> Dictionary:
 	var cfg: Dictionary = config()
 	var d: Dictionary = def(template_id)
-	var eff_tier: int = resolve_tier(d, tier)
+	var max_r_v: int = maxi(0, _gd.realms().size() - 1) if (_gd != null and not _gd.realms().is_empty()) else -1
+	var eff_tier: int = resolve_tier(d, tier, max_r_v)
 	var v_mats: Array = cfg.get("V_mat_talisman", [10, 55, 300, 1600, 9000])
 	var min_rs: Array = cfg.get("min_rarity", [1, 2, 3, 4, 4])
 	var v_req: int = int(opts["v_req"]) if opts.has("v_req") else int(v_mats[clampi(eff_tier, 0, v_mats.size() - 1)])
@@ -1364,14 +1370,15 @@ func preview_draw(
 			"warnings": [],
 		}
 
+	var max_r_t: int = maxi(0, _gd.realms().size() - 1) if (_gd != null and not _gd.realms().is_empty()) else 4
 	var is_fixed: bool = str(d.get("tier_mode", "scaled")) == "fixed"
-	var eff_tier: int = resolve_tier(d, tier)
+	var eff_tier: int = resolve_tier(d, tier, max_r_t)
 	if refusal_code == "":
 		if not is_fixed:
 			var raw_tier: int = int(opts["tier"]) if opts.has("tier") else tier
-			if raw_tier < -1 or raw_tier > 4:
+			if raw_tier < -1 or raw_tier > max_r_t:
 				refusal_code = "invalid_tier"
-				refusal_reason = "tier %d is outside 0..4" % raw_tier
+				refusal_reason = "tier %d is outside 0..%d" % [raw_tier, max_r_t]
 			elif eff_tier > c.realm_index:
 				refusal_code = "realm_too_low"
 				refusal_reason = "%s T%d requires realm %d" % [str(d.get("name", template_id)), eff_tier, eff_tier]
@@ -1484,7 +1491,8 @@ func xp_for_draw(
 	if cur_level >= max_lv:
 		return 0
 	var xp_base_arr: Array = cfg.get("xp_base", [25, 50, 100, 180, 280])
-	var eff_t: int = resolve_tier(d, tier)
+	var max_r_xp: int = maxi(0, _gd.realms().size() - 1) if (_gd != null and not _gd.realms().is_empty()) else -1
+	var eff_t: int = resolve_tier(d, tier, max_r_xp)
 	var xp_src: float = (
 		float(d.xp_override)
 		if (not is_phu_bao and d.get("xp_override", null) != null)
@@ -2215,7 +2223,8 @@ func preview_seal_phu_bao(
 	elif opts.has("season_time_used") and InteractionRules.focus_yield_share(float(opts.season_time_used)) + 1e-6 < FOCUS_TIME_REQUIRED:
 		refusal_code = "focus_low"
 		refusal_reason = "requires at least 50%% season focus remaining"
-	elif c == null:
+	var max_pb_r: int = maxi(min_realm, _gd.realms().size() - 1) if (_gd != null and not _gd.realms().is_empty()) else 4
+	if c == null:
 		refusal_code = "no_character"
 		refusal_reason = "no character provided"
 	elif bool(opts.get("enforce_player_only", true)) and not c.is_player:
@@ -2230,14 +2239,14 @@ func preview_seal_phu_bao(
 	elif c.realm_index < min_realm:
 		refusal_code = "realm_too_low"
 		refusal_reason = "Phù Bảo sealing requires Core Formation (realm %d+)" % min_realm
-	elif tier < min_realm or tier > 4:
+	elif tier < min_realm or tier > max_pb_r:
 		refusal_code = "invalid_tier"
-		refusal_reason = "Phù Bảo tier %d is outside %d..4" % [tier, min_realm]
+		refusal_reason = "Phù Bảo tier %d is outside %d..%d" % [tier, min_realm, max_pb_r]
 	elif tier > c.realm_index:
 		refusal_code = "realm_too_low"
 		refusal_reason = "Tier %d Phù Bảo requires realm %d" % [tier, tier]
 
-	var eff_tier: int = clampi(tier, min_realm, 4)
+	var eff_tier: int = clampi(tier, min_realm, max_pb_r)
 	var tier_lv_req: int = int(min_lv_by_tier[clampi(eff_tier, 0, min_lv_by_tier.size() - 1)])
 	var req_lv: int = maxi(min_pb_lv, tier_lv_req)
 	if refusal_code == "" and c != null and c.skill_level(skill()) < req_lv:
@@ -2430,7 +2439,8 @@ func resolve_sealing(
 		}
 	var job: Dictionary = (c.sealing_job as Dictionary).duplicate(true)
 	var cfg: Dictionary = config()
-	var tier: int = clampi(int(job.get("tier", 2)), 2, 4)
+	var max_pb_r: int = maxi(2, _gd.realms().size() - 1) if (_gd != null and not _gd.realms().is_empty()) else 4
+	var tier: int = clampi(int(job.get("tier", 2)), 2, max_pb_r)
 	var art_id: String = str(job.get("sealed_art_id", ""))
 	var sealed_el: String = str(job.get("sealed_element", ""))
 	var pattern_id: String = str(job.get("pattern_id", ""))
@@ -2694,39 +2704,42 @@ static func sanitize_orphaned_sealing(db: WorldDB, rec: Dictionary, extra_stray_
 static func migrate_legacy_talisman_items(gd: GameData, db: WorldDB, items_factory: ItemFactory) -> int:
 	if gd == null or db == null:
 		return 0
+	const _INT_KEYS := [
+		"tier", "rarity", "max_charges", "charges", "sealed_l4_pts",
+		"qty", "quality", "v_q0", "value",
+	]
+	var max_t_mig: int = maxi(0, gd.realms().size() - 1) if (gd != null and not gd.realms().is_empty()) else 4
+	var max_pb_mig: int = maxi(2, max_t_mig)
 	var migrated: int = 0
 	for it in db.all("items"):
 		if str(it.get("kind", "")) != "talisman":
 			continue
+		for k in _INT_KEYS:
+			if it.has(k) and typeof(it[k]) == TYPE_FLOAT:
+				it[k] = int(it[k])
 		if bool(it.get("is_phu_bao", false)):
 			var changed_pb: bool = false
-			var t_pb: int = clampi(int(it.get("tier", 2)), 2, 4)
-			if not it.has("tier") or not (typeof(it["tier"]) in [TYPE_INT, TYPE_FLOAT]) or int(it["tier"]) != t_pb:
+			var t_pb: int = clampi(int(it.get("tier", 2)), 2, max_pb_mig)
+			if not it.has("tier") or typeof(it["tier"]) != TYPE_INT or int(it["tier"]) != t_pb:
 				it["tier"] = t_pb
 				changed_pb = true
-			elif typeof(it["tier"]) != TYPE_INT:
-				it["tier"] = t_pb
-			if not it.has("rarity") or not (typeof(it["rarity"]) in [TYPE_INT, TYPE_FLOAT]):
+			if not it.has("rarity") or typeof(it["rarity"]) != TYPE_INT:
 				it["rarity"] = t_pb + 2
 				changed_pb = true
-			elif typeof(it["rarity"]) != TYPE_INT:
-				it["rarity"] = int(it["rarity"])
-			if not it.has("max_charges") or not (typeof(it["max_charges"]) in [TYPE_INT, TYPE_FLOAT]):
+			if not it.has("max_charges") or typeof(it["max_charges"]) != TYPE_INT:
 				it["max_charges"] = maxi(1, int(it.get("max_charges", 3)))
 				changed_pb = true
-			elif typeof(it["max_charges"]) != TYPE_INT or int(it["max_charges"]) < 1:
-				it["max_charges"] = maxi(1, int(it["max_charges"]))
-			if not it.has("charges") or not (typeof(it["charges"]) in [TYPE_INT, TYPE_FLOAT]):
+			elif int(it["max_charges"]) < 1:
+				it["max_charges"] = 1
+			if not it.has("charges") or typeof(it["charges"]) != TYPE_INT:
 				it["charges"] = clampi(int(it.get("charges", int(it["max_charges"]))), 0, int(it["max_charges"]))
 				changed_pb = true
-			elif typeof(it["charges"]) != TYPE_INT:
+			else:
 				it["charges"] = clampi(int(it["charges"]), 0, int(it["max_charges"]))
-			if not it.has("sealed_l4_pts") or not (typeof(it["sealed_l4_pts"]) in [TYPE_INT, TYPE_FLOAT]):
+			if not it.has("sealed_l4_pts") or typeof(it["sealed_l4_pts"]) != TYPE_INT:
 				var def_l4: int = int(gd.file(CONFIG_FILE).get("phu_bao", {}).get("default_loot_l4_pts", 15))
 				it["sealed_l4_pts"] = int(it.get("sealed_l4_pts", def_l4))
 				changed_pb = true
-			elif typeof(it["sealed_l4_pts"]) != TYPE_INT:
-				it["sealed_l4_pts"] = int(it["sealed_l4_pts"])
 			if not it.has("blind_auto_arm"):
 				it["blind_auto_arm"] = true
 				changed_pb = true
@@ -2735,16 +2748,12 @@ static func migrate_legacy_talisman_items(gd: GameData, db: WorldDB, items_facto
 			if not it.has("default_guard"):
 				it["default_guard"] = "own_health_pct <= 50"
 				changed_pb = true
-			if not it.has("qty") or not (typeof(it["qty"]) in [TYPE_INT, TYPE_FLOAT]) or int(it["qty"]) != 1:
+			if not it.has("qty") or typeof(it["qty"]) != TYPE_INT or int(it["qty"]) != 1:
 				it["qty"] = 1
 				changed_pb = true
-			elif typeof(it["qty"]) != TYPE_INT:
-				it["qty"] = 1
-			if not it.has("quality") or not (typeof(it["quality"]) in [TYPE_INT, TYPE_FLOAT]):
+			if not it.has("quality") or typeof(it["quality"]) != TYPE_INT:
 				it["quality"] = 0
 				changed_pb = true
-			elif typeof(it["quality"]) != TYPE_INT:
-				it["quality"] = int(it["quality"])
 			if not it.has("bound"):
 				it["bound"] = false
 				changed_pb = true
@@ -2755,19 +2764,15 @@ static func migrate_legacy_talisman_items(gd: GameData, db: WorldDB, items_facto
 				it["origin_market"] = ""
 				changed_pb = true
 			if items_factory != null:
-				if not it.has("v_q0") or int(it.get("v_q0", 0)) <= 0:
+				if not it.has("v_q0") or typeof(it["v_q0"]) != TYPE_INT or int(it.get("v_q0", 0)) <= 0:
 					var pb_cfg: Dictionary = gd.file(CONFIG_FILE).get("phu_bao", {})
 					var scales: Array = gd.file(CONFIG_FILE).get("talisman_value_scale", [1, 6, 35, 200, 1200])
 					var sc: float = float(scales[clampi(t_pb, 0, scales.size() - 1)])
 					it["v_q0"] = round_half_up(float(pb_cfg.get("base_value", 60)) * sc) * int(it["max_charges"])
 					changed_pb = true
-				else:
-					it["v_q0"] = int(it["v_q0"])
-				if not it.has("value") or not (typeof(it["value"]) in [TYPE_INT, TYPE_FLOAT]) or int(it.get("value", 0)) <= 0:
+				if not it.has("value") or typeof(it["value"]) != TYPE_INT or int(it.get("value", 0)) <= 0:
 					it["value"] = items_factory.phu_bao_value(it)
 					changed_pb = true
-				elif typeof(it["value"]) != TYPE_INT:
-					it["value"] = int(it["value"])
 			if changed_pb:
 				migrated += 1
 			continue
@@ -2777,27 +2782,21 @@ static func migrate_legacy_talisman_items(gd: GameData, db: WorldDB, items_facto
 		var changed: bool = false
 		var want_tier: int = 0
 		if str(d.get("tier_mode", "scaled")) == "fixed" and d.get("fixed_tier", null) != null:
-			want_tier = clampi(int(d.fixed_tier), 0, 4)
+			want_tier = clampi(int(d.fixed_tier), 0, max_t_mig)
 		elif it.has("tier") and it.get("tier", null) != null:
-			want_tier = clampi(int(it["tier"]), 0, 4)
+			want_tier = clampi(int(it["tier"]), 0, max_t_mig)
 		else:
 			want_tier = 0
-		if not it.has("tier") or not (typeof(it["tier"]) in [TYPE_INT, TYPE_FLOAT]) or int(it["tier"]) != want_tier:
+		if not it.has("tier") or typeof(it["tier"]) != TYPE_INT or int(it["tier"]) != want_tier:
 			it["tier"] = want_tier
 			changed = true
-		elif typeof(it["tier"]) != TYPE_INT:
-			it["tier"] = want_tier
 		var qty_i: int = maxi(1, int(it.get("qty", 1)))
-		if not it.has("qty") or not (typeof(it["qty"]) in [TYPE_INT, TYPE_FLOAT]) or int(it["qty"]) != qty_i:
+		if not it.has("qty") or typeof(it["qty"]) != TYPE_INT or int(it["qty"]) != qty_i:
 			it["qty"] = qty_i
 			changed = true
-		elif typeof(it["qty"]) != TYPE_INT:
-			it["qty"] = qty_i
-		if not it.has("quality") or not (typeof(it["quality"]) in [TYPE_INT, TYPE_FLOAT]):
+		if not it.has("quality") or typeof(it["quality"]) != TYPE_INT:
 			it["quality"] = int(it.get("quality", 0))
 			changed = true
-		elif typeof(it["quality"]) != TYPE_INT:
-			it["quality"] = int(it["quality"])
 		if not it.has("bound"):
 			it["bound"] = false
 			changed = true
@@ -2808,11 +2807,9 @@ static func migrate_legacy_talisman_items(gd: GameData, db: WorldDB, items_facto
 			it["origin_market"] = ""
 			changed = true
 		if items_factory != null:
-			if not it.has("value") or not (typeof(it["value"]) in [TYPE_INT, TYPE_FLOAT]) or int(it.get("value", 0)) <= 0:
+			if not it.has("value") or typeof(it["value"]) != TYPE_INT or int(it.get("value", 0)) <= 0:
 				it["value"] = items_factory.talisman_value(it)
 				changed = true
-			elif typeof(it["value"]) != TYPE_INT:
-				it["value"] = int(it["value"])
 		if changed:
 			migrated += 1
 	return migrated
@@ -2899,9 +2896,10 @@ static func slot_combat_talisman(db: WorldDB, c: Character, gd: GameData, templa
 	if cat != "slotted_combat" and not bool(d.get("dual_use_combat", false)):
 		return {"ok": false, "reason": "template '%s' cannot be slotted in Combat Pouch" % template_id}
 	var is_fixed: bool = str(d.get("tier_mode", "scaled")) == "fixed"
+	var max_t_sl: int = maxi(0, gd.realms().size() - 1) if not gd.realms().is_empty() else 4
 	var eff_tier: int = int(d.get("fixed_tier", tier)) if is_fixed else tier
-	if eff_tier < 0 or eff_tier > 4:
-		return {"ok": false, "reason": "tier %d out of range 0..4" % eff_tier}
+	if eff_tier < 0 or eff_tier > max_t_sl:
+		return {"ok": false, "reason": "tier %d out of range 0..%d" % [eff_tier, max_t_sl]}
 	if not is_fixed and eff_tier > c.realm_index:
 		return {"ok": false, "reason": "scaled combat talisman tier %d exceeds wielder realm %d" % [eff_tier, c.realm_index]}
 	for raw_st in c.slotted_talismans:
@@ -3188,7 +3186,8 @@ static func compile_phu_bao_spec(item: Dictionary, wielder: Character, sheet: St
 		return {}
 	var cfg: Dictionary = gd.file(CONFIG_FILE)
 	var pb_cfg: Dictionary = cfg.get("phu_bao", {})
-	var pb_tier: int = clampi(int(item.get("tier", 2)), 2, 4)
+	var max_pb_t: int = maxi(2, gd.realms().size() - 1) if not gd.realms().is_empty() else 4
+	var pb_tier: int = clampi(int(item.get("tier", 2)), 2, max_pb_t)
 	var sealed_art_id: String = str(item.get("sealed_art_id", ""))
 	var sealed_art: Dictionary = opts.get("sealed_art_def", {}) as Dictionary if opts.get("sealed_art_def") is Dictionary else {}
 	if sealed_art.is_empty() and sealed_art_id != "" and gd.registry.has_file("combat_library"):

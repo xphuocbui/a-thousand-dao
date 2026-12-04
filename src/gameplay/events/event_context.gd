@@ -22,11 +22,23 @@ static func build(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet, yea
 	var place: Dictionary = db.get_record("places", c.location_id)
 	var region: Dictionary = db.get_record("regions", str(place.get("region_id", "")))
 	var sect: Dictionary = db.get_record("sects", c.sect_id)
-	var here: Array = db.find("people", func(p): return p.alive and not p.get("is_player", false) and str(p.location_id) == c.location_id)
-	here = here.slice(0, int(lim.npcs_here_max))
+	var here_max: int = int(lim.npcs_here_max)
+	var here: Array = []
+	if here_max > 0:
+		for p in db.living():
+			if bool(p.get("alive", true)) and not bool(p.get("is_player", false)) and str(p.get("location_id", "")) == c.location_id:
+				here.append(p)
+				if here.size() >= here_max:
+					break
+	var mates_max: int = int(lim.sect_mates_max)
 	var mates: Array = []
-	if not sect.is_empty():
-		mates = db.find("people", func(p): return p.alive and not p.get("is_player", false) and str(p.sect_id) == c.sect_id).slice(0, int(lim.sect_mates_max))
+	if not sect.is_empty() and mates_max > 0:
+		for mid_v in sect.get("members", []):
+			var mp: Dictionary = db.peek_record("people", str(mid_v))
+			if not mp.is_empty() and bool(mp.get("alive", true)) and not bool(mp.get("is_player", false)) and str(mp.get("sect_id", "")) == c.sect_id:
+				mates.append(mp)
+				if mates.size() >= mates_max:
+					break
 	var recent: Array = []
 	for e in db.events_of(c.location_id).filter(func(x): return not bool(x.get("data", {}).get("secret", false))).slice(-int(lim.recent_events_max)):
 		recent.append({"year": int(e.year), "text": e.text})
@@ -85,10 +97,15 @@ static func for_prompt(ctx: Dictionary) -> Dictionary:
 
 
 static func _person_summary(p: Dictionary, gd: GameData) -> Dictionary:
+	var arch_id: String = str(p.get("archetype", ""))
 	return {
-		"id": p.id, "name": p.name, "realm": gd.realm_label(int(p.realm_index), int(p.stage)),
-		"archetype": gd.archetype(str(p.archetype)).get("name", p.archetype), "sect_id": p.sect_id,
-		"traits": trait_names(NpcTraits.held(p), gd), "attitude_to_player": int(p.get("attitude", 0)),
+		"id": str(p.get("id", "")),
+		"name": str(p.get("name", "")),
+		"realm": gd.realm_label(int(p.get("realm_index", 0)), int(p.get("stage", 0))),
+		"archetype": gd.archetype(arch_id).get("name", arch_id) if arch_id != "" else "",
+		"sect_id": str(p.get("sect_id", "")),
+		"traits": trait_names(NpcTraits.held(p), gd),
+		"attitude_to_player": int(p.get("attitude", 0)),
 	}
 
 

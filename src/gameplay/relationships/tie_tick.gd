@@ -28,13 +28,13 @@ static func queued(db: WorldDB) -> Array:
 	return db.get_record("world", QUEUE).get("items", [])
 
 
-## S8b for [param season] (an absolute season). Returns the ids of the events logged.
 ## The last run's timings in microseconds (S8b whole, and its hook pass), for AC-NR-31's measurement.
 static var last_us: Array = [0, 0]
 ## The last hook pass's counts: [people marked, people recomputed] (observation for AC-NR-31).
 static var last_counts: Array = [0, 0, 0]
 
 
+## S8b for [param season] (an absolute season). Returns the ids of the events logged.
 static func run(gd: GameData, db: WorldDB, season: int) -> Array:
 	if not Ties.enabled(gd):
 		return []
@@ -178,15 +178,18 @@ static func _betray(gd: GameData, db: WorldDB, it: Dictionary, season: int, touc
 	touched[a] = true
 	touched[b] = true
 	if not rec.is_empty():
+		var updated: Dictionary = rec.duplicate(false)
+		var new_pin: Dictionary = (rec.get("pin", {}) as Dictionary).duplicate(false)
 		for k in ["ket_nghia", "dao_lu", "su_do"]:
-			if Dictionary(rec.pin).has(k):
+			if new_pin.has(k):
 				Ties.end_part(db, rec, k, "betrayed", season)
-			rec.pin.erase(k)
-		rec["favour"] = ""
-		db.put(Ties.TABLE, rec)
+			new_pin.erase(k)
+		updated["pin"] = new_pin
+		updated["favour"] = ""
+		db.put(Ties.TABLE, updated)
 	var d: int = int(it.get("delta", Ties.cfg(gd).delta.betrayal_enmity))
 	# in place, needing no room (rule 9 step 2): an existing record keeps its slot
-	Ties.write_soft(gd, db, a, b, "enmity", d, season, {"deed": true, "cause": it.get("cause", {"kind": "betrayal"}), "in_place": true})
+	Ties.write_soft(gd, db, a, b, "enmity", d, season, {"deed": true, "cause": it.get("cause", {"kind": "betrayal"})})
 
 
 # --- Rule 14: repaying a debt ---------------------------------------------------------------------------------------
@@ -216,12 +219,15 @@ static func _evict_to_limit(gd: GameData, db: WorldDB, pid: String, season: int)
 	var extra: int = mine.size() - Ties.soft_limit(gd, db, pid)
 	if extra <= 0:
 		return
-	mine.sort_custom(func(x, y):
-		var sx: int = Ties.evict_s(c, x, season)
-		var sy: int = Ties.evict_s(c, y, season)
-		return sx < sy or (sx == sy and Ties._set_of(x) < Ties._set_of(y)))
+	var cands: Array = []
+	cands.resize(mine.size())
+	for i in mine.size():
+		var r: Dictionary = mine[i]
+		cands[i] = [Ties.evict_s(c, r, season), Ties._set_of(r), Ties._other(r, pid), r]
+	cands.sort_custom(func(x, y):
+		return x[0] < y[0] or (x[0] == y[0] and (x[1] < y[1] or (x[1] == y[1] and str(x[2]) < str(y[2])))))
 	for i in extra:
-		Ties.end_record(gd, db, mine[i], "evicted", season)
+		Ties.end_record(gd, db, cands[i][3], "evicted", season)
 
 
 # --- Rule 11: hardening -------------------------------------------------------------------------------------------
@@ -749,9 +755,3 @@ static func rows_for(c: Dictionary, db: WorldDB, p: Dictionary) -> Array:
 				return sx < sy
 			return str(x.with) < str(y.with))
 	return rows
-
-
-static func _want(want: Dictionary, pid: String, row: Dictionary) -> void:
-	if not want.has(pid):
-		want[pid] = []
-	want[pid].append(row)

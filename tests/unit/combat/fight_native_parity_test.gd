@@ -17,7 +17,7 @@ func after_test() -> void:
 
 
 static func _constants() -> CombatConstants:
-	return CombatConstants.load_file()
+	return CombatConstants.from_game_data(TestFixtures.game_data())
 
 
 static func _expected_files() -> Array:
