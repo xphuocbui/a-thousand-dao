@@ -473,6 +473,9 @@ bool NativeWorldGeo::bake(const Dictionary &desc) {
 }
 
 void NativeWorldGeo::set_event_seed(const String &seed_s, const PackedStringArray &prov_ids) {
+	if (prov_ids.size() != topo.n_provs) {
+		return;
+	}
 	compute_event_seed_hashes(seed_s, prov_ids, topo.prov_hash_prefix);
 }
 

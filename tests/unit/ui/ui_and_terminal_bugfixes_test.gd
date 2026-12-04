@@ -1069,6 +1069,7 @@ func test_cr3_full_screen_host_refresh_locale_and_ui_hygiene() -> void:
 	add_child(host)
 
 	var reader_calls: Array[int] = [0]
+	var readers_busy: Array[bool] = [false]
 	var sample_view := {
 		"start": 1,
 		"open": [1],
@@ -1080,6 +1081,12 @@ func test_cr3_full_screen_host_refresh_locale_and_ui_hygiene() -> void:
 		"mastery_budget": 0,
 		"mastery_remaining": 0,
 	}
+	var sample_side := {"trees": [{"id": "side_test", "name": "Test Side", "nodes": []}], "side_tree_points_spent": 2}
+	var sample_ways := {"ways": [{"id": "way_test", "name": "Test Way"}], "way_points_spent": 1}
+	dds.side_trees_reader = func() -> Dictionary:
+		return {} if readers_busy[0] else sample_side.duplicate(true)
+	dds.ways_reader = func() -> Dictionary:
+		return {} if readers_busy[0] else sample_ways.duplicate(true)
 	host.reader = func(k: String, _s: String) -> Dictionary:
 		reader_calls[0] += 1
 		return sample_view.duplicate(true) if k == "dao_do" else {}
@@ -1087,6 +1094,8 @@ func test_cr3_full_screen_host_refresh_locale_and_ui_hygiene() -> void:
 	host.open("dao_do", "", "")
 	await get_tree().process_frame
 	assert_eq(reader_calls[0], 1, "open called reader once")
+	assert_eq(int(dds._side_view_data.get("side_tree_points_spent", 0)), 2, "DaoDoScreen loaded side_view_data")
+	assert_eq(int(dds._ways_view_data.get("way_points_spent", 0)), 1, "DaoDoScreen loaded ways_view_data")
 
 	# Customize DaoDoCanvas camera & search placeholder check
 	var custom_centre := Vector2(123.5, -456.25)
@@ -1094,7 +1103,8 @@ func test_cr3_full_screen_host_refresh_locale_and_ui_hygiene() -> void:
 	dds._canvas._scale = 14.5
 	var en_placeholder: String = dds._search.placeholder_text
 
-	# 1. Busy guard: is_busy == true must skip reader while still refreshing locale
+	# 1. Busy guard: is_busy == true must skip reader while still refreshing locale & preserving cached side/way views
+	readers_busy[0] = true
 	host.is_busy = func() -> bool: return true
 	loc_svc.set_locale("vi")
 	host.refresh_locale()
@@ -1102,8 +1112,11 @@ func test_cr3_full_screen_host_refresh_locale_and_ui_hygiene() -> void:
 	assert_true(dds._search.placeholder_text != en_placeholder, "DaoDoScreen search placeholder refreshes to VI even when busy")
 	assert_eq(dds._canvas._centre, custom_centre, "DaoDoScreen camera centre preserved on busy locale refresh")
 	assert_eq(dds._canvas._scale, 14.5, "DaoDoScreen camera scale preserved on busy locale refresh")
+	assert_eq(int(dds._side_view_data.get("side_tree_points_spent", 0)), 2, "DaoDoScreen preserves _side_view_data when side_trees_reader returns {} while busy")
+	assert_eq(int(dds._ways_view_data.get("way_points_spent", 0)), 1, "DaoDoScreen preserves _ways_view_data when ways_reader returns {} while busy")
 
 	# 2. Idle refresh_locale: calls reader AND DaoDoScreen.refresh_locale() without resetting camera
+	readers_busy[0] = false
 	host.is_busy = func() -> bool: return false
 	loc_svc.set_locale("en")
 	host.refresh_locale()
@@ -1123,6 +1136,48 @@ func test_cr3_full_screen_host_refresh_locale_and_ui_hygiene() -> void:
 	assert_true(EconomyWindow._is_text_input_active(null), "EconomyWindow delegates IME preedit check to InputGuards")
 	InputGuards.clear_test_ime_preedit()
 	assert_false(EconomyWindow._is_text_input_active(null), "EconomyWindow returns false after IME preedit cleared")
+
+	# 5. TalismanScreen & RefiningWindow preserve non-empty cached previews when preview readers return {} while busy
+	var ts := TalismanScreen.new()
+	ts.loc = loc_svc
+	ts.selected_template_id = "tpl_fire"
+	var ts_busy: Array[bool] = [false]
+	ts.preview_reader = func(_req: Dictionary) -> Dictionary:
+		return {} if ts_busy[0] else {"success_chance": 0.72, "ink_cost": 15}
+	ts.seal_preview_reader = func(_sreq: Dictionary) -> Dictionary:
+		return {} if ts_busy[0] else {"success_chance": 0.45, "whitelisted_arts": []}
+	ts._refresh_previews()
+	assert_eq(int(ts._preview.get("ink_cost", 0)), 15, "TalismanScreen loaded draw preview")
+	assert_true(is_equal_approx(float(ts._seal_preview.get("success_chance", 0.0)), 0.45), "TalismanScreen loaded seal preview")
+	ts_busy[0] = true
+	ts._refresh_previews()
+	assert_eq(int(ts._preview.get("ink_cost", 0)), 15, "TalismanScreen preserves _preview when preview_reader returns {}")
+	assert_true(is_equal_approx(float(ts._seal_preview.get("success_chance", 0.0)), 0.45), "TalismanScreen preserves _seal_preview when seal_preview_reader returns {}")
+	var ts_v := {}
+	var ts_unp: Array[Node] = []
+	_collect_unparented_nodes(ts, ts_v, ts_unp)
+	for n in ts_unp:
+		if is_instance_valid(n) and n != ts and n.get_parent() == null:
+			n.free()
+	ts.free()
+
+	var rw := RefiningWindow.new()
+	rw.loc = loc_svc
+	var rw_busy: Array[bool] = [false]
+	rw.preview_reader = func(_cfg: Dictionary) -> Dictionary:
+		return {} if rw_busy[0] else {"v_struct": 42, "v_req": 30}
+	rw._preview = rw._compute_preview()
+	assert_eq(int(rw._preview.get("v_struct", 0)), 42, "RefiningWindow loaded preview")
+	rw_busy[0] = true
+	rw._preview = rw._compute_preview()
+	assert_eq(int(rw._preview.get("v_struct", 0)), 42, "RefiningWindow preserves _preview when preview_reader returns {}")
+	var rw_v := {}
+	var rw_unp: Array[Node] = []
+	_collect_unparented_nodes(rw, rw_v, rw_unp)
+	for n in rw_unp:
+		if is_instance_valid(n) and n != rw and n.get_parent() == null:
+			n.free()
+	rw.free()
 
 	_tracked_nodes.erase(wh)
 	wh.free()

@@ -227,6 +227,10 @@ inline void solve_roll_province_events(
 	if (topo.n_provs <= 0 || n_ev <= 0) {
 		return;
 	}
+	if (topo.prov_hash_prefix.size() < static_cast<size_t>(topo.n_provs) ||
+			topo.prov_is_settled.size() < static_cast<size_t>(topo.n_provs)) {
+		return;
+	}
 	char abs_buf[32];
 	size_t abs_len = format_i64_ascii(abs_s, abs_buf);
 	abs_buf[abs_len++] = '|';

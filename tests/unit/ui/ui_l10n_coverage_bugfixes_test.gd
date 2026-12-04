@@ -273,6 +273,11 @@ func test_cr3_fight_screen_rules_non_fire_blind_badge_natal_tn_and_succession_en
 	assert_true(bd_en.contains("Base: 0.50"))
 	assert_true(bd_en.contains("Workshop: +0.15"))
 	assert_true(bd_en.contains("+20.0%"))
+	loc.set_locale("vi")
+	var bd_vi: String = _TalismanScreen.format_breakdown_steps(bd.to_dict(), "", loc)
+	assert_true(bd_vi.contains("Base: 0,50"))
+	assert_true(bd_vi.contains("Workshop: +0,15"))
+	assert_true(bd_vi.contains("+20,0%"))
 
 	# 4. SuccessionScreen free origin badge & accessibility_name EN vs VI
 	var succ: SuccessionScreen = auto_free(SuccessionScreen.new())

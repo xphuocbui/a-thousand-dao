@@ -197,7 +197,7 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 	out.out_rng_state = in.rng_state;
 	out.resume_idx = -1;
 
-	if (n_slots <= 0 || in.n_sects < 0 || in.n_regs < 0) {
+	if (in.n_sects < 0 || in.n_regs < 0) {
 		out.reg_heads_flat.clear();
 		out.reg_np_heads_flat.clear();
 		out.reg_pop_flat.clear();
@@ -215,6 +215,16 @@ inline void solve_s2_people_batch(const S2PeopleInputs &in, S2PeopleOutputs &out
 	out.reg_np_heads_flat.assign(static_cast<size_t>(n_regs) * 5u, 0);
 	out.reg_pop_flat.assign(static_cast<size_t>(n_regs), 0);
 	out.sect_heads_flat.assign(static_cast<size_t>(n_sects) * 5u, 0);
+
+	if (n_slots <= 0) {
+		out.age.clear();
+		out.flags.clear();
+		out.realm.clear();
+		out.stage.clear();
+		out.bt_fate_realm.clear();
+		out.bt_fate_ok.clear();
+		return;
+	}
 
 	const size_t uslots = static_cast<size_t>(n_slots);
 	out.age.resize(uslots);

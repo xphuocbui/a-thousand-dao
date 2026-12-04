@@ -763,7 +763,9 @@ func _refresh_previews() -> void:
 			req["materials"] = ml
 			if manual_catalyst_id != "":
 				req["catalyst_id"] = manual_catalyst_id
-		_preview = preview_reader.call(req)
+		var next_preview: Variant = preview_reader.call(req)
+		if next_preview is Dictionary and (not (next_preview as Dictionary).is_empty() or _preview.is_empty()):
+			_preview = next_preview as Dictionary
 	elif view.has("_fixture_preview") and view["_fixture_preview"] is Dictionary:
 		_preview = (view["_fixture_preview"] as Dictionary).duplicate(true)
 	else:
@@ -783,7 +785,9 @@ func _refresh_previews() -> void:
 			sreq["materials"] = sml
 			if manual_catalyst_id != "":
 				sreq["catalyst_id"] = manual_catalyst_id
-		_seal_preview = seal_preview_reader.call(sreq)
+		var next_seal: Variant = seal_preview_reader.call(sreq)
+		if next_seal is Dictionary and (not (next_seal as Dictionary).is_empty() or _seal_preview.is_empty()):
+			_seal_preview = next_seal as Dictionary
 	elif view.has("_fixture_seal_preview") and view["_fixture_seal_preview"] is Dictionary:
 		_seal_preview = (view["_fixture_seal_preview"] as Dictionary).duplicate(true)
 	else:

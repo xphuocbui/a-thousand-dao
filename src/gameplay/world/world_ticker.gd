@@ -2685,10 +2685,7 @@ func _compact_dead_strangers(year: int, player_id: String, retain_full_years: in
 	var pcache: Dictionary = pcache_v as Dictionary if pcache_v is Dictionary else {}
 	var neff_v: Variant = TalentPlace._n_eff_cache.get(db_id_c)
 	var neff_cache: Dictionary = neff_v as Dictionary if neff_v is Dictionary else {}
-	var mtags_v: Variant = MarketEval._npc_tags_by_db.get(db_id_c)
-	var mtags_cache: Dictionary = mtags_v as Dictionary if mtags_v is Dictionary else {}
-	var mbase_v: Variant = MarketEval._base_assign_by_db.get(db_id_c)
-	var mbase_cache: Dictionary = mbase_v as Dictionary if mbase_v is Dictionary else {}
+	var compacted_pids: Array = []
 	var compacted: int = 0
 	for p in candidates:
 		var pid: String = str(p.get("id", ""))
@@ -2711,11 +2708,10 @@ func _compact_dead_strangers(year: int, player_id: String, retain_full_years: in
 			pcache.erase(pid)
 		if not neff_cache.is_empty():
 			neff_cache.erase(pid)
-		if not mtags_cache.is_empty():
-			mtags_cache.erase(pid)
-		if not mbase_cache.is_empty():
-			mbase_cache.erase(pid)
+		compacted_pids.append(pid)
 		compacted += 1
+	if not compacted_pids.is_empty():
+		MarketEval.evict_npc_caches(db_id_c, compacted_pids)
 	return compacted
 
 

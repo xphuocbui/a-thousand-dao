@@ -79,6 +79,28 @@ static func evict_db_cache(db_id: int) -> void:
 		_baseline_mutex.unlock()
 
 
+## Evicts cached per-NPC build tags and base-slot assignments for [param pids] under [param db_id].
+static func evict_npc_caches(db_id: int, pids: Array) -> void:
+	if db_id == 0 or pids.is_empty():
+		return
+	if _baseline_mutex != null:
+		_baseline_mutex.lock()
+		var tags_v: Variant = _npc_tags_by_db.get(db_id)
+		var tags_sub: Dictionary = tags_v as Dictionary if tags_v is Dictionary else {}
+		var base_v: Variant = _base_assign_by_db.get(db_id)
+		var base_sub: Dictionary = base_v as Dictionary if base_v is Dictionary else {}
+		if not tags_sub.is_empty() or not base_sub.is_empty():
+			for raw_pid in pids:
+				var pid: String = str(raw_pid)
+				if pid == "":
+					continue
+				if not tags_sub.is_empty():
+					tags_sub.erase(pid)
+				if not base_sub.is_empty():
+					base_sub.erase(pid)
+		_baseline_mutex.unlock()
+
+
 static func _prune_dead_npc_db_cache(cache: Dictionary) -> void:
 	if cache.size() < _MAX_NPC_CACHE_DBS:
 		return

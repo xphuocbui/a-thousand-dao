@@ -38,6 +38,9 @@ const _InsectColonyKeeper := preload("res://src/gameplay/character/insect_colony
 const _Achievements := preload("res://src/gameplay/meta/achievements.gd")
 const _AchievementStore := preload("res://src/gameplay/meta/achievement_store.gd")
 
+static var _pending_evict_mutex: Mutex = Mutex.new()
+static var _pending_evict_ids: Array[int] = []
+
 var gd: GameData
 var tree: DaoDoTree
 ## Set by [method load_dict] when the loaded player's tree was migrated from the generated map (rule 19).
@@ -280,7 +283,7 @@ func new_game(seed_v: int, spec: Dictionary) -> Dictionary:
 	seed_value = seed_v
 	rng.seed = seed_v
 	if db != null:
-		WorldDB.evict_all_caches(db.get_instance_id())
+		_evict_db_caches(db.get_instance_id())
 	# World Generation & History: the authored continent and its history (WorldBuilder); the old random generator
 	# only when the authored data is missing
 	if gd.registry.has_file(WorldBuilder.HISTORY_FILE) and gd.registry.has_file(ContinentData.DATA_FILE):
@@ -9795,6 +9798,65 @@ func leave_sect(desert: bool) -> Dictionary:
 
 # --- Power Rankings ---------------------------------------------------------------
 
+## Evicts all static per-WorldDB caches keyed by [param db_id] across world, economy, and event modules.
+## Lives in the session layer rather than Foundation [WorldDB] to preserve ADR-0012 acyclic dependencies.
+static func evict_all_caches(db_id: int) -> void:
+	if db_id == 0:
+		return
+	WorldSimBackend.evict_db_cache(db_id)
+	BuildGenerator.evict_db_cache(db_id)
+	WorldTicker.evict_db_cache(db_id)
+	Provinces.evict_db_cache(db_id)
+	ProvinceBuildings.evict_db_cache(db_id)
+	WorldEconomy.evict_db_cache(db_id)
+	SectWorks.evict_db_cache(db_id)
+	TalentPlace.evict_db_cache(db_id)
+	WorldMoney.evict_db_cache(db_id)
+	InteractionService.evict_db_cache(db_id)
+	MapProduction.evict_db_cache(db_id)
+	GreatProjects.evict_db_cache(db_id)
+	MarketAuctions.evict_db_cache(db_id)
+	MarketEval.evict_db_cache(db_id)
+	SectPolitics.evict_db_cache(db_id)
+	MapChange.evict_db_cache(db_id)
+	EventConditions.evict_db_cache(db_id)
+
+
+## Thread-safely queues [param db_id] for deferred main-thread cache eviction when teardown runs off-thread.
+static func enqueue_cache_eviction(db_id: int) -> void:
+	if db_id == 0:
+		return
+	_pending_evict_mutex.lock()
+	if not _pending_evict_ids.has(db_id):
+		_pending_evict_ids.append(db_id)
+	_pending_evict_mutex.unlock()
+
+
+## Drains queued off-thread [WorldDB] cache evictions strictly on the main thread when quiescent.
+static func flush_pending_cache_evictions() -> void:
+	if OS.get_thread_caller_id() != OS.get_main_thread_id():
+		return
+	_pending_evict_mutex.lock()
+	if _pending_evict_ids.is_empty():
+		_pending_evict_mutex.unlock()
+		return
+	var pending: Array[int] = _pending_evict_ids.duplicate()
+	_pending_evict_ids.clear()
+	_pending_evict_mutex.unlock()
+	for id in pending:
+		evict_all_caches(id)
+
+
+static func _evict_db_caches(db_id: int) -> void:
+	if db_id == 0:
+		return
+	if OS.get_thread_caller_id() == OS.get_main_thread_id():
+		flush_pending_cache_evictions()
+		evict_all_caches(db_id)
+	else:
+		enqueue_cache_eviction(db_id)
+
+
 ## Call before the program exits or the session is dropped: releases transient bulk handles and waits for a
 ## season batch still running on its background thread (a process quitting under a running batch hangs) and drops it unapplied.
 ## Job. One at a time, off the main thread (ADR-0006, ADR-0011).
@@ -9802,7 +9864,7 @@ func shutdown() -> void:
 	multi_end()
 	_finish_ratings(false)
 	if db != null:
-		WorldDB.evict_all_caches(db.get_instance_id())
+		_evict_db_caches(db.get_instance_id())
 
 
 ## Safety net when a [GameSession] is dropped without calling [method shutdown]: cancels and joins any
@@ -10437,7 +10499,7 @@ func load_dict(d: Variant, owns_dict: bool = false) -> Dictionary:
 	var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4)))
 	season = clampi(next_season_raw, 0, spy - 1)
 	if db != null and db != loaded_db:
-		WorldDB.evict_all_caches(db.get_instance_id())
+		_evict_db_caches(db.get_instance_id())
 	db = loaded_db
 
 	Ties.migrate(gd, db, year * spy + season)   # NPC Relationships: masters kept only in master_id

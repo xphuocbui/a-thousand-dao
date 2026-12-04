@@ -43,6 +43,20 @@ static func clear_season_cast_cache() -> void:
 	_db_cast_season_map = {}
 
 
+## Evicts all per-WorldDB cast caches keyed by [param db_id] without touching GameData caches.
+static func evict_db_cache(db_id: int) -> void:
+	if db_id == 0:
+		return
+	if _db_cast_season_db_id == db_id:
+		_db_cast_season_db_id = 0
+		_db_cast_season_map = {}
+		_db_cast_season_active = false
+	if _db_cast_cache_id == db_id:
+		_db_cast_cache_id = 0
+		_db_cast_people_count = -1
+		_db_cast_pid_by_key = {}
+
+
 static func _person_by_cast_key(db: WorldDB, ck: String) -> Dictionary:
 	if db == null or ck == "":
 		return {}

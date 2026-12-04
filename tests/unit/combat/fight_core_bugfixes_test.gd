@@ -401,6 +401,70 @@ func test_bug_0003_pay_foe_cost_extra_live_arts_mutation_no_uaf() -> void:
 	assert_eq(fired2[0], 1, "slot 0 fired count incremented after copy_foe_art during pay()")
 
 
+func test_bug_0003_post_step_swap_loadout_preserves_reset_last_art() -> void:
+	if not _require_probe():
+		return
+	var alt_pair: Array = M._dummy({}, [
+		{"name": "alt_0", "c": 1.0, "cost": 0.01, "cd": 2.0},
+		{"name": "alt_1", "c": 1.0, "cost": 0.01, "cd": 2.0},
+	]).arts
+
+	# 1) Main-loadout art whose heal post-step fires EV_HEAL_RESTORED -> swap_loadout must not
+	#    overwrite s.last_art (reset to -1 by swap_loadout) with the old loadout slot index.
+	var a_heal := M._dummy({
+		"effects": [
+			{"id": "swap_on_heal", "on": "heal_restored", "limit": {"per_fight": 1},
+				"do": [{"swap_loadout": {}}]},
+		],
+		"alt_arts": alt_pair,
+	}, [
+		{"name": "heal_swap_art", "c": 0.0, "cost": 0.01, "cd": 2.0, "heal": 0.5},
+		{"name": "main_1", "c": 1.0, "cost": 0.01, "cd": 2.0},
+	])
+	var p1 := _probe(a_heal, M._dummy())
+	p1.set_hp(SA, p1.get_hp_max(SA) * 0.5)
+	p1.set_t(5000)
+	p1.set_art_ready(SA, 0, 5000)
+	p1.set_art_ready(SA, 1, 5000)
+	p1.set_basic_ready(SA, 99999)
+	p1.act(SA)
+	assert_true(bool(p1.get_side_field(SA, "using_alt_loadout")),
+			"BUG-0003: heal_restored triggered swap_loadout during art post-step")
+	assert_eq(int(p1.get_side_field(SA, "last_art")), -1,
+			"BUG-0003: last_art stays -1 after heal post-step swap_loadout")
+	var fired1: PackedInt32Array = p1.get_side_field(SA, "fired")
+	assert_eq(fired1.size(), 2)
+	assert_eq(fired1[0], 0, "new alt loadout slot 0 not fired")
+	assert_eq(fired1[1], 0, "new alt loadout slot 1 not fired in same pulse")
+
+	# 2) Main-loadout art whose add_stacks (buff) post-step fires EV_BUFF_GAINED -> swap_loadout
+	#    must likewise keep s.last_art == -1.
+	var a_buff := M._dummy({
+		"effects": [
+			{"id": "swap_on_buff", "on": "buff_gained", "limit": {"per_fight": 1},
+				"do": [{"swap_loadout": {}}]},
+		],
+		"alt_arts": alt_pair,
+	}, [
+		{"name": "buff_swap_art", "c": 0.0, "cost": 0.01, "cd": 2.0, "element": "fire", "buff": [1.0, 10.0]},
+		{"name": "main_1", "c": 1.0, "cost": 0.01, "cd": 2.0},
+	])
+	var p2 := _probe(a_buff, M._dummy())
+	p2.set_t(5000)
+	p2.set_art_ready(SA, 0, 5000)
+	p2.set_art_ready(SA, 1, 5000)
+	p2.set_basic_ready(SA, 99999)
+	p2.act(SA)
+	assert_true(bool(p2.get_side_field(SA, "using_alt_loadout")),
+			"BUG-0003: buff_gained triggered swap_loadout during art post-step")
+	assert_eq(int(p2.get_side_field(SA, "last_art")), -1,
+			"BUG-0003: last_art stays -1 after add_stacks post-step swap_loadout")
+	var fired2_alt: PackedInt32Array = p2.get_side_field(SA, "fired")
+	assert_eq(fired2_alt.size(), 2)
+	assert_eq(fired2_alt[0], 0, "new alt loadout slot 0 not fired")
+	assert_eq(fired2_alt[1], 0, "new alt loadout slot 1 not fired in same pulse")
+
+
 func test_bug_0011_move_own_debuffs_preserves_by_dtype_and_each_on_merge() -> void:
 	if not _require_probe():
 		return

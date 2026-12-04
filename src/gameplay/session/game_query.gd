@@ -10141,3 +10141,9 @@ static func _gp_holder_name(db: WorldDB, holder_id: String, hkind: String) -> St
 		var pid: String = holder_id.substr(7) if holder_id.begins_with("player:") else holder_id
 		return str(db.peek_record("people", pid).get("name", pid))
 	return str(db.peek_record("sects", holder_id).get("name", holder_id))
+
+
+## Drains queued off-thread [WorldDB] cache evictions on the main thread via [GameSession]
+## so `src/ui/` never imports [WorldDB] directly (ADR-0006, ADR-0012).
+static func flush_pending_cache_evictions() -> void:
+	GameSession.flush_pending_cache_evictions()

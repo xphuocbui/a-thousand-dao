@@ -375,6 +375,91 @@ func test_bug_0044_step_s2_people_batch_validates_realm_lifespans() -> void:
 	assert_false(res.is_empty(), "valid step_s2_people_batch succeeds")
 
 
+func test_cr3_step_s2_empty_population_allocates_zero_aggregates_and_event_seed_guard() -> void:
+	if not _require_native():
+		return
+	var core: RefCounted = _WorldSimBackend.get_core()
+	assert_object(core).is_not_null()
+	if core == null:
+		return
+
+	# Empty population (n_slots == 0) with valid non-zero n_regs / n_sects must still emit
+	# zero-filled region/sect aggregate arrays sized to n_regs / n_sects.
+	var empty_pop := {
+		"n_realms": 2,
+		"n_regs": 2,
+		"n_sects": 2,
+		"living_slots": PackedInt32Array(),
+		"age": PackedFloat64Array(),
+		"flags": PackedByteArray(),
+		"realm": PackedInt32Array(),
+		"stage": PackedInt32Array(),
+		"realm_lifespans": PackedFloat64Array([100.0, 200.0]),
+		"beast_lifespans": PackedFloat64Array([100.0, 200.0]),
+		"realm_max_stages": PackedInt32Array([3, 3]),
+	}
+	var s2_res: Dictionary = core.call(&"step_s2_people_batch", empty_pop)
+	assert_false(s2_res.is_empty(), "n_slots == 0 with valid n_regs/n_sects succeeds")
+	var reg_pop: PackedInt32Array = s2_res.get("reg_pop_flat", PackedInt32Array())
+	var reg_heads: PackedInt32Array = s2_res.get("reg_heads_flat", PackedInt32Array())
+	var reg_np_heads: PackedInt32Array = s2_res.get("reg_np_heads_flat", PackedInt32Array())
+	var sect_heads: PackedInt32Array = s2_res.get("sect_heads_flat", PackedInt32Array())
+	assert_eq(reg_pop.size(), 2, "CR3-1: reg_pop_flat sized to n_regs=2 when n_slots==0")
+	assert_eq(reg_heads.size(), 10, "CR3-1: reg_heads_flat sized to n_regs*5=10 when n_slots==0")
+	assert_eq(reg_np_heads.size(), 10, "CR3-1: reg_np_heads_flat sized to n_regs*5=10 when n_slots==0")
+	assert_eq(sect_heads.size(), 10, "CR3-1: sect_heads_flat sized to n_sects*5=10 when n_slots==0")
+	assert_eq(reg_pop[0], 0, "reg_pop_flat[0] is zero-filled")
+	assert_eq(reg_pop[1], 0, "reg_pop_flat[1] is zero-filled")
+	assert_eq((s2_res.get("age", PackedFloat64Array()) as PackedFloat64Array).size(), 0, "age remains empty")
+
+	# NativeWorldGeo.set_event_seed with mismatched prov_ids size must be ignored so
+	# roll_province_events stays safe without OOB reads and preserves prior seed hashes.
+	var geo: RefCounted = _WorldSimBackend.new_geo()
+	assert_object(geo).is_not_null()
+	if geo == null:
+		return
+	var geo_desc := {
+		"n_provs": 2,
+		"n_settled": 2,
+		"n_wild": 0,
+		"n_regs": 1,
+		"n_terrs": 0,
+		"n_goods": 2,
+		"n_cls": 2,
+		"n_res": 0,
+		"seed_s": "seed_ok",
+		"prov_ids": PackedStringArray(["p0", "p1"]),
+		"prov_is_settled": PackedByteArray([1, 1]),
+		"gi_to_ci": PackedInt32Array([0, 1]),
+		"cls_kind": PackedInt32Array([0, 0]),
+		"set_pidx": PackedInt32Array([0, 1]),
+		"set_ridx": PackedInt32Array([0, 0]),
+		"set_base_slots": PackedInt32Array([1, 1]),
+		"set_land_infra": PackedFloat64Array([1.0, 1.0]),
+	}
+	assert_true(bool(geo.call(&"bake", geo_desc)), "2-province geo bakes cleanly")
+
+	var ev_names: PackedByteArray = "ev0".to_utf8_buffer()
+	var ev_offsets := PackedInt32Array([0, ev_names.size()])
+	var ev_wild := PackedByteArray([1])
+	var active_flags := PackedByteArray([0, 0])
+	var hits_before: PackedInt32Array = geo.call(
+			&"roll_province_events", 42, active_flags, ev_names, ev_offsets, PackedFloat64Array([0.5]), ev_wild)
+
+	# Mismatched shorter, empty, and longer prov_ids must not shrink/corrupt prov_hash_prefix.
+	geo.call(&"set_event_seed", "bad_short", PackedStringArray(["p0"]))
+	geo.call(&"set_event_seed", "bad_empty", PackedStringArray())
+	geo.call(&"set_event_seed", "bad_long", PackedStringArray(["p0", "p1", "p2"]))
+
+	var hits_after: PackedInt32Array = geo.call(
+			&"roll_province_events", 42, active_flags, ev_names, ev_offsets, PackedFloat64Array([0.5]), ev_wild)
+	assert_eq(hits_after, hits_before, "CR3-4: mismatched set_event_seed preserves existing prov_hash_prefix safely")
+
+	var hits_all: PackedInt32Array = geo.call(
+			&"roll_province_events", 42, active_flags, ev_names, ev_offsets, PackedFloat64Array([1.0]), ev_wild)
+	assert_eq(hits_all, PackedInt32Array([0, 0, 1, 0]), "CR3-4: roll_province_events still rolls all 2 provinces safely")
+
+
 func test_bug_0032_save_store_delete_supports_non_ascii_slots() -> void:
 	var store := _SaveStore.new(_tmp_dir)
 	assert_eq(store.write("save", {"protected": true}), OK, "write save.json guard fixture")

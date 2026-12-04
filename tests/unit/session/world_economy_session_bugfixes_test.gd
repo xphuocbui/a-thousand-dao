@@ -661,7 +661,7 @@ func test_pf1_shutdown_evicts_all_db_caches() -> void:
 	s.cultivate(1)
 
 	var db_id: int = s.db.get_instance_id()
-	# Populate any caches not guaranteed to be touched in a 1-season turn so eviction covers all 14 owners.
+	# Populate any caches not guaranteed to be touched in a 1-season turn so eviction covers all 17 owners.
 	GreatProjects._pending_shocks[db_id] = [{"kind": "test"}]
 	var any_place: Dictionary = s.db.all("places")[0] as Dictionary
 	var any_prov: Dictionary = s.db.peek_record("provinces", str(any_place.get("province_id", "")))
@@ -677,6 +677,13 @@ func test_pf1_shutdown_evicts_all_db_caches() -> void:
 		MarketEval._npc_build_tags_cached(gd, s.db, sample_npc, null)
 		var sm: Dictionary = MarketEval._slot_meta_for(gd, s.tree)
 		MarketEval._get_fast_base_assign(gd, s.db, sample_npc, sm, {})
+	SectPolitics._for_db = db_id
+	SectPolitics._site_v_db = db_id
+	SectPolitics._mat_db_id = db_id
+	SectPolitics._in_season_db = db_id
+	MapChange.season(s.db, s.year, s.season, str(s.seed_value))
+	EventConditions.set_season_cast_cache(s.db, {"ck_evict_test": sample_npc})
+	EventConditions._rebuild_db_cast_index(s.db, db_id, s.db.count("people"))
 
 	s.shutdown()
 
@@ -705,6 +712,49 @@ func test_pf1_shutdown_evicts_all_db_caches() -> void:
 	assert_false(MarketAuctions._active_auc_db_id == db_id, "MarketAuctions active-auction cache evicted")
 	assert_false(MarketEval._npc_tags_by_db.has(db_id), "MarketEval._npc_tags_by_db evicted")
 	assert_false(MarketEval._base_assign_by_db.has(db_id), "MarketEval._base_assign_by_db evicted")
+	assert_false(SectPolitics._for_db == db_id, "SectPolitics._for_db evicted")
+	assert_false(SectPolitics._site_v_db == db_id, "SectPolitics._site_v_db evicted")
+	assert_false(SectPolitics._mat_db_id == db_id, "SectPolitics._mat_db_id evicted")
+	assert_false(SectPolitics._in_season_db == db_id, "SectPolitics._in_season_db evicted")
+	assert_false(MapChange._cycle_db_id == db_id, "MapChange._cycle_db_id evicted")
+	assert_false(EventConditions._db_cast_season_db_id == db_id, "EventConditions._db_cast_season_db_id evicted")
+	assert_false(EventConditions._db_cast_season_active, "EventConditions._db_cast_season_active cleared")
+	assert_false(EventConditions._db_cast_cache_id == db_id, "EventConditions._db_cast_cache_id evicted")
+
+
+func test_cr3_off_thread_cache_eviction_queue_and_main_thread_flush() -> void:
+	var fake_db_id: int = 987654321
+	GreatProjects._pending_shocks[fake_db_id] = [{"kind": "off_thread_test"}]
+	SectPolitics._for_db = fake_db_id
+	MapChange._cycle_db_id = fake_db_id
+	EventConditions._db_cast_season_db_id = fake_db_id
+	EventConditions._db_cast_season_map = {"ck": {"id": "p1"}}
+	EventConditions._db_cast_season_active = true
+	EventConditions._db_cast_cache_id = fake_db_id
+	EventConditions._db_cast_people_count = 1
+	EventConditions._db_cast_pid_by_key = {"ck": "p1"}
+
+	var worker := Thread.new()
+	worker.start(func() -> void:
+		GameSession._evict_db_caches(fake_db_id)
+		GameSession.enqueue_cache_eviction(fake_db_id)
+		GameSession.flush_pending_cache_evictions()
+	)
+	worker.wait_to_finish()
+
+	assert_true(GreatProjects._pending_shocks.has(fake_db_id), "off-thread eviction deferred until main-thread flush")
+	assert_eq(SectPolitics._for_db, fake_db_id, "SectPolitics cache untouched off-thread")
+	assert_eq(MapChange._cycle_db_id, fake_db_id, "MapChange cache untouched off-thread")
+	assert_eq(EventConditions._db_cast_cache_id, fake_db_id, "EventConditions cache untouched off-thread")
+
+	GameQuery.flush_pending_cache_evictions()
+
+	assert_false(GreatProjects._pending_shocks.has(fake_db_id), "GreatProjects cache evicted on main-thread flush")
+	assert_false(SectPolitics._for_db == fake_db_id, "SectPolitics cache evicted on main-thread flush")
+	assert_false(MapChange._cycle_db_id == fake_db_id, "MapChange cache evicted on main-thread flush")
+	assert_false(EventConditions._db_cast_season_db_id == fake_db_id, "EventConditions season cache evicted on main-thread flush")
+	assert_false(EventConditions._db_cast_season_active, "EventConditions season active cleared on main-thread flush")
+	assert_false(EventConditions._db_cast_cache_id == fake_db_id, "EventConditions cast index evicted on main-thread flush")
 
 
 func test_pf1_market_eval_collector_or_heir_fit_no_soa_dirty() -> void:

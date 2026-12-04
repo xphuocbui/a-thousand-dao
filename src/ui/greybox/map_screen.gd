@@ -287,7 +287,10 @@ func _ready() -> void:
 	_alert_row.configure(_cfg)
 	_setup_windows()
 	_tips.configure(_cfg.get("tooltips", {}))
-	_fight.configure(_cfg.get("fight_screen", {}))
+	var fight_cfg_v: Variant = _cfg.get("fight_screen", {})
+	var fight_cfg: Dictionary = (fight_cfg_v as Dictionary).duplicate() if fight_cfg_v is Dictionary else {}
+	fight_cfg["engine_rules"] = GameQuery.combat_engine_rules(gd)
+	_fight.configure(fight_cfg)
 	# the Rosewood theme (art bible 7.10-7.12): wood for the HUD, parchment for the windows, tooltips and the fight
 	var tcfg: Dictionary = _cfg.get("theme", {})
 	var paper: Dictionary = RosewoodTheme.build(tcfg, {}, "paper")
@@ -6311,6 +6314,8 @@ func _reap_shutdown_jobs(wait_all: bool = false) -> void:
 		elif j.is_running():
 			keep.append(j)
 	_shutdown_jobs = keep
+	if wait_all or (not _busy() and _shutdown_jobs.is_empty()):
+		GameQuery.flush_pending_cache_evictions()
 
 
 ## Consumes `newly_earned_achievements` from an ADR-0006 BackgroundCall action or lifecycle return,

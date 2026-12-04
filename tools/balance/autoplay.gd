@@ -1113,7 +1113,9 @@ class Runner extends RefCounted:
 			return false
 		var furnish_g1: float = float(mcfg.get("furnish_per_grade", 0.05))
 		var at: Dictionary = s.db.get_record("places", c.location_id)
-		var has_at_tile: bool = at.has("tile") and (at.tile is Array) and (at.tile as Array).size() >= 2
+		var at_tile_v: Variant = at.get("tile", null)
+		var has_at_tile: bool = (at_tile_v is Vector2i) or (at_tile_v is Array and (at_tile_v as Array).size() >= 2)
+		var at_tile: Vector2i = GameSession._vec2i_from_tile(at_tile_v) if has_at_tile else Vector2i.ZERO
 		var cand_ids: Array = s.knowledge.places.keys() if s.knowledge != null else s.db.all("places").map(func(x): return str(x.id))
 		var best_pid: String = ""
 		var best_plantable: int = -1
@@ -1148,8 +1150,11 @@ class Runner extends RefCounted:
 			if not improves:
 				continue
 			var dist: float = 0.0
-			if has_at_tile and p.has("tile") and (p.tile is Array) and (p.tile as Array).size() >= 2:
-				dist = float(maxi(absi(int(p.tile[0]) - int(at.tile[0])), absi(int(p.tile[1]) - int(at.tile[1]))))
+			if has_at_tile:
+				var p_tile_v: Variant = p.get("tile", null)
+				if (p_tile_v is Vector2i) or (p_tile_v is Array and (p_tile_v as Array).size() >= 2):
+					var p_tile: Vector2i = GameSession._vec2i_from_tile(p_tile_v)
+					dist = float(maxi(absi(p_tile.x - at_tile.x), absi(p_tile.y - at_tile.y)))
 			var meets_min: bool = m_fit >= HERB_FIT_RELOCATE_MIN
 			var avg_fit: float = float(ev.sum_fit) / maxf(1.0, float(want_herbs.size()))
 			var sc: float = m_fit + 0.30 * avg_fit - 0.004 * dist

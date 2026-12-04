@@ -154,6 +154,63 @@ func test_autoplay_relocate_guard_plot_reclaim_and_tech_blacklist() -> void:
 	var planted_atl: int = s.field.planted(c).values().filter(func(h): return str(h.template) == "anh_tam_lien").size()
 	assert_true(planted_atl >= 1, "at least one anh_tam_lien planted after reclaiming obsolete plots (got %d)" % planted_atl)
 
-	# 3. Blacklist guard: a failed buy() blacklists manual for 10 years and clears tech_price.
-	assert_true(st.has("tech_blacklist"), "make_state initializes tech_blacklist")
+	# 3. Blacklist guard: a failed buy() blacklists manual for 10 years, clears tech_price,
+	#    and subsequent maybe_technique() calls respect the tech_blacklist cooldown.
+	var mkt_pid: String = ""
+	for p in s.db.all("places"):
+		if bool(p.get("market", false)) and bool(s.market.market_access_check(str(p.id), c.sect_id).get("ok", false)):
+			mkt_pid = str(p.id)
+			break
+	assert_true(mkt_pid != "", "session has an accessible market place")
+	c.realm_index = 0
+	c.location_id = mkt_pid
+	c.techniques.clear()
+	c.main_tech = ""
+	c.linh_thach = 1000000
+	st["target"] = ""
+	s.pending_perk_offer.clear()
+	s.pending_way_glimpse = {}
+	s.pending_mercy = {}
+	for it in s.db.items_of(c.id).duplicate():
+		if not c.equipped.has(str(it.id)):
+			s.db.remove("items", str(it.id))
+	if s.knowledge != null:
+		s.knowledge.places = {mkt_pid: true}
+	else:
+		for p in s.db.all("places"):
+			if bool(p.get("market", false)) and str(p.id) != mkt_pid:
+				for it in s.market.stock(str(p.id)).duplicate():
+					if str(it.get("kind", "")) == "cong_phap":
+						s.db.remove("items", str(it.id))
+	for it in s.market.stock(mkt_pid).duplicate():
+		if str(it.get("kind", "")) == "cong_phap":
+			s.db.remove("items", str(it.id))
+	var want_tier: int = CongPhap.par_tier(gd, c.realm_index)
+	var strong_el: String = c.linh_can.strongest_element()
+	var rng_bl := RandomNumberGenerator.new()
+	rng_bl.seed = 9001
+	var manual: Dictionary = s.items.cong_phap(rng_bl, want_tier, [strong_el], "", {"kind": "main"})
+	manual["owner_id"] = Market.owner_of(mkt_pid)
+	var manual_id: String = s.db.add("items", manual)
+	var tech_id: String = str(manual.get("tech_id", ""))
+	var bl_key: String = "%s|%s" % [mkt_pid, tech_id]
+	# Block s.buy() deterministically via pending_event so maybe_technique hits the failed-buy branch.
+	s.pending_event = {"id": "test_block_buy", "title": "Block Buy"}
+	st["tech_price"] = 999
+	var y_before: int = s.year
+	assert_false(runner.maybe_technique(s, st), "failed buy in maybe_technique returns false")
+	assert_eq(int(st.get("tech_price", -1)), 0, "failed buy clears tech_price")
+	var bl: Dictionary = st.get("tech_blacklist", {})
+	assert_eq(int(bl.get(manual_id, -1)), y_before + 10, "failed buy blacklists manual id for 10 years")
+	assert_eq(int(bl.get(bl_key, -1)), y_before + 10, "failed buy blacklists place|tech_id key for 10 years")
+	# Once the block is cleared, maybe_technique must still skip the manual during the 10-year cooldown.
+	s.pending_event = {}
+	assert_false(runner.maybe_technique(s, st), "blacklisted manual is skipped during cooldown")
+	assert_eq(int(st.get("tech_price", -1)), 0, "blacklisted manual leaves tech_price at 0 during cooldown")
+	assert_eq(str(s.db.get_record("items", manual_id).get("owner_id", "")), Market.owner_of(mkt_pid), "blacklisted manual stays on shelf during cooldown")
+	# Once the cooldown expires, maybe_technique buys and learns the manual.
+	s.year = y_before + 10
+	assert_false(runner.maybe_technique(s, st), "post-cooldown purchase completes locally without setting travel target")
+	assert_eq(int(st.get("tech_price", -1)), 0, "successful purchase clears tech_price")
+	assert_true(c.techniques.has(tech_id), "post-cooldown maybe_technique buys and learns the manual")
 	s.shutdown()

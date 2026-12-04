@@ -1539,7 +1539,10 @@ func _rebuild_workbench() -> void:
 
 func _compute_preview() -> Dictionary:
 	if preview_reader.is_valid():
-		return preview_reader.call(current_cfg())
+		var next: Variant = preview_reader.call(current_cfg())
+		if next is Dictionary and (not (next as Dictionary).is_empty() or _preview.is_empty()):
+			return next as Dictionary
+		return _preview
 	return _fallback_preview()
 
 

@@ -1428,28 +1428,6 @@ func _init() -> void:
 		_next_id[t] = 1
 
 
-## Evicts all static per-WorldDB caches keyed by [param db_id] across world, economy, and session modules.
-static func evict_all_caches(db_id: int) -> void:
-	if db_id == 0:
-		return
-	WorldSimBackend.evict_db_cache(db_id)
-	BuildGenerator.evict_db_cache(db_id)
-	WorldTicker.evict_db_cache(db_id)
-	Provinces.evict_db_cache(db_id)
-	ProvinceBuildings.evict_db_cache(db_id)
-	WorldEconomy.evict_db_cache(db_id)
-	SectWorks.evict_db_cache(db_id)
-	TalentPlace.evict_db_cache(db_id)
-	WorldMoney.evict_db_cache(db_id)
-	InteractionService.evict_db_cache(db_id)
-	MapProduction.evict_db_cache(db_id)
-	GreatProjects.evict_db_cache(db_id)
-	MarketAuctions.evict_db_cache(db_id)
-	MarketEval.evict_db_cache(db_id)
-	SectPolitics.evict_db_cache(db_id)
-	MapChange.evict_db_cache(db_id)
-
-
 ## Reserves and returns the next canonical record id for [param table] without inserting a stub row.
 ## Used by [BuildGenerator.create_person] so a freshly built record is inserted in a single [method add] call.
 func reserve_id(table: String) -> String:
