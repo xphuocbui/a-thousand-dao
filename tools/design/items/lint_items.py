@@ -65,7 +65,7 @@ FAMILIES = {"blade", "body", "earth", "fire", "force-chaos", "ice", "metal", "so
             "wind", "wood", "general"}
 FIELDS = {"id", "name", "family", "kind", "base", "grade", "rarity", "modifiers", "effects", "arts", "wards",
           "reserve_arts", "exception", "sources", "lore", "build_use", "notes", "holder",
-          "set", "made_by", "made_year", "legendary_key", "where", "unique"}   # world-depth signature items (rule 20f)
+          "set", "made_by", "made_year", "legendary_key", "where", "unique", "npc"}   # world-depth signature items (rule 20f) & npc:false hosts
 # world-depth sect catalogues (catalogue-sect-<key>.json, ADR-0009) are unpriced (user rule: no W price until the game
 # is finished): the W sum is still noted, OVER_BUDGET and the spend note are skipped there.
 UNPRICED_PREFIX = "catalogue-sect-"

@@ -522,7 +522,10 @@ func test_all_17_base_verbs_execute_cleanly_with_money_conservation() -> void:
 	var other: Dictionary = _spawn_here(s, {"attitude": 20, "met_player": true, "name": "Triệu Tam"})
 	s.player.met_list.append(str(other.id))
 
-	var npc: Dictionary = _spawn_here(s, {"realm_index": 1, "attitude": 75, "met_player": true, "linh_thach": 2000, "sect_id": sect_id})
+	var npc: Dictionary = _spawn_here(s, {
+		"realm_index": 1, "attitude": 75, "met_player": true, "linh_thach": 2000, "sect_id": sect_id,
+		"npc_traits": {"personality": [], "calling": "", "fate": [], "gained": []},
+	})
 	# Give NPC a spare herb for trade and player a spare herb for trade sell.
 	var npc_h: Dictionary = s.items.herb("ngung_khi_thao", 5.0)
 	npc_h["owner_id"] = str(npc.id)

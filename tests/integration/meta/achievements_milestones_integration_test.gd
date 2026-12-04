@@ -267,7 +267,7 @@ func test_refining_natal_t4_and_phu_bao_sealing_milestones() -> void:
 	s.sync_player()
 
 	# 1. Natal attunement -> natal_attuned -> ban_menh_phap_bao
-	var art: Dictionary = s.items.artifact(s.rng, 3, 2, "hoa", "kiem")
+	var art: Dictionary = s.items.artifact(s.rng, 3, 2, "hoa", "phi_kiem")
 	art["owner_id"] = s.player.id
 	var art_id: String = s.db.add("items", art)
 	assert_bool(bool(s.equip(art_id).get("ok", false))).is_true()
@@ -290,14 +290,14 @@ func test_refining_natal_t4_and_phu_bao_sealing_milestones() -> void:
 		s.pending_event = {}
 		s.pending_mercy = {}
 		s.season_time_used = 0.0
-		var f_out: Dictionary = s.run(s.custom_forge.bind("kiem", 4))
+		var f_out: Dictionary = s.run(s.custom_forge.bind("phi_kiem", 4))
 		if bool(f_out.get("ok", false)) and bool(f_out.get("success", false)):
 			forged_ok = true
 			break
 		if not bool(f_out.get("ok", false)):
 			break
 	if not forged_ok:
-		var t3: Dictionary = s.items.artifact(s.rng, 3, 2, "hoa", "kiem")
+		var t3: Dictionary = s.items.artifact(s.rng, 3, 2, "hoa", "phi_kiem")
 		t3["tier"] = 3
 		t3["owner_id"] = s.player.id
 		var t3_id: String = s.db.add("items", t3)
@@ -316,7 +316,7 @@ func test_refining_natal_t4_and_phu_bao_sealing_milestones() -> void:
 	assert_bool(s.achievement_store.has("than_bao_xuat_lo")).is_true()
 
 	# 3. Phù Bảo sealing completion via _finish_sealing_step -> phu_bao_sealed -> phu_bao_phong_an
-	var seal_art: Dictionary = s.items.artifact(s.rng, 2, 2, "hoa", "kiem")
+	var seal_art: Dictionary = s.items.artifact(s.rng, 2, 2, "hoa", "phi_kiem")
 	seal_art["tier"] = 2
 	seal_art["owner_id"] = s.player.id
 	var seal_art_id: String = s.db.add("items", seal_art)
@@ -388,7 +388,7 @@ func test_auction_win_combat_cross_realm_vs_spar_and_tribulation_survival() -> v
 
 	# 1. Great Seat Auction lot win via live auction_bid -> auction_lot_won -> dau_gia_doat_bao
 	var auc_id: String = "auc_test_1"
-	var lot_item: Dictionary = s.items.artifact(s.rng, 1, 2, "hoa", "kiem")
+	var lot_item: Dictionary = s.items.artifact(s.rng, 1, 2, "hoa", "phi_kiem")
 	lot_item["owner_id"] = _MarketAuctions.auction_owner(auc_id)
 	var lot_item_id: String = s.db.add("items", lot_item)
 	var place_id: String = s.player.location_id
@@ -457,11 +457,15 @@ func test_auction_win_combat_cross_realm_vs_spar_and_tribulation_survival() -> v
 	weak_high_foe.vitality = 0.05
 	weak_high_foe.location_id = s.player.location_id
 	var weak_foe_id: String = s.db.add("people", weak_high_foe.to_dict())
-	# Give player a high-tier artifact so combat duel overwhelmingly wins.
-	var big_sword: Dictionary = s.items.artifact(s.rng, 4, 3, "hoa", "kiem")
+	# Give player high-tier weapon + armor so the realm-0 combat duel overwhelmingly wins cross-realm.
+	var big_sword: Dictionary = s.items.artifact(s.rng, 4, 3, "hoa", "phi_kiem")
 	big_sword["owner_id"] = s.player.id
 	var bs_id: String = s.db.add("items", big_sword)
 	s.equip(bs_id)
+	var big_armor: Dictionary = s.items.artifact(s.rng, 4, 3, "hoa", "giap")
+	big_armor["owner_id"] = s.player.id
+	var ba_id: String = s.db.add("items", big_armor)
+	s.equip(ba_id)
 	var won_combat: bool = false
 	for _k in 8:
 		s.pending_event = {

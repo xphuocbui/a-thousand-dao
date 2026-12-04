@@ -621,6 +621,7 @@
   "kind": "artifact",
   "base": "tien_tieu",
   "grade": 4,
+  "npc": false,
   "modifiers": [
    {
     "key": "attack_pct",

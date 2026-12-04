@@ -593,13 +593,13 @@ func test_ac4_five_thousand_cultivator_save_load_budget_and_item_sets_perf() -> 
 		})
 	assert_eq(sess.db.count("auctions"), 10, "10 populated auctions records")
 
-	# 3) Measure save (to_dict + SaveStore.write) and load (SaveStore.read + load_dict) off-thread
+	# 3) Measure save (zero-copy to_dict(false) + SaveStore.write) and load (SaveStore.read + owned load_dict(doc, true)) off-thread (ADR-0011 D4)
 	var store := SaveStore.new(_TMP_SAVE_ROOT)
 	var save_result: Dictionary = {}
 	var save_thread := Thread.new()
 	var t_save_0: int = Time.get_ticks_usec()
 	save_thread.start(func() -> void:
-		var doc: Dictionary = sess.to_dict()
+		var doc: Dictionary = sess.to_dict(false)
 		save_result["err"] = store.write("mk001_5k", doc)
 	)
 	save_thread.wait_to_finish()
@@ -623,7 +623,7 @@ func test_ac4_five_thousand_cultivator_save_load_budget_and_item_sets_perf() -> 
 	var t_load_0: int = Time.get_ticks_usec()
 	load_thread.start(func() -> void:
 		var doc: Variant = store.read("mk001_5k")
-		load_result["res"] = sess2.load_dict(doc)
+		load_result["res"] = sess2.load_dict(doc, true)
 	)
 	load_thread.wait_to_finish()
 	var load_s: float = float(Time.get_ticks_usec() - t_load_0) / 1_000_000.0

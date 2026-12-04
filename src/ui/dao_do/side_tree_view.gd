@@ -84,6 +84,8 @@ var _plan_tree_id: String = ""
 var _plan: Array = []
 
 var _switcher_panel := PanelContainer.new()
+var _switcher_title := Label.new()
+var _switcher_sub := Label.new()
 var _switcher_list := VBoxContainer.new()
 var _switcher_count := Label.new()
 var _header_title := Label.new()
@@ -130,23 +132,21 @@ func _build_layout() -> void:
 
 	var sw_top := HBoxContainer.new()
 	sw_col.add_child(sw_top)
-	var sw_hdr := Label.new()
-	sw_hdr.text = _t("ui.side_tree.side_trees")
-	sw_hdr.theme_type_variation = &"WoodHeading"
-	sw_hdr.add_theme_font_size_override("font_size", 16)
-	sw_hdr.add_theme_color_override("font_color", Illustrated.BONE)
-	sw_hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sw_top.add_child(sw_hdr)
+	_switcher_title.text = _t("ui.side_tree.side_trees")
+	_switcher_title.theme_type_variation = &"WoodHeading"
+	_switcher_title.add_theme_font_size_override("font_size", 16)
+	_switcher_title.add_theme_color_override("font_color", Illustrated.BONE)
+	_switcher_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sw_top.add_child(_switcher_title)
 	_switcher_count.add_theme_font_size_override("font_size", 15)
 	_switcher_count.add_theme_color_override("font_color", STAT_COLOUR)
 	sw_top.add_child(_switcher_count)
 
-	var sw_sub := Label.new()
-	sw_sub.text = _t("ui.side_tree.cultivation_techniques_tree_bearing_items")
-	sw_sub.add_theme_font_size_override("font_size", 14)
-	sw_sub.add_theme_color_override("font_color", NOTE_COLOUR)
-	sw_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	sw_col.add_child(sw_sub)
+	_switcher_sub.text = _t("ui.side_tree.cultivation_techniques_tree_bearing_items")
+	_switcher_sub.add_theme_font_size_override("font_size", 14)
+	_switcher_sub.add_theme_color_override("font_color", NOTE_COLOUR)
+	_switcher_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sw_col.add_child(_switcher_sub)
 
 	var sw_rule := ColorRect.new()
 	sw_rule.color = Color(Illustrated.BRASS_DIM, 0.55)
@@ -292,8 +292,30 @@ func _build_layout() -> void:
 	act_btns.add_child(_btn_sub_rank)
 
 
+## Refreshes static Side-Trees chrome labels and button tooltips in place for the active [Loc].
+func refresh_chrome_locale() -> void:
+	_switcher_title.text = _t("ui.side_tree.side_trees")
+	_switcher_sub.text = _t("ui.side_tree.cultivation_techniques_tree_bearing_items")
+	_empty_label.text = _t("ui.side_tree.no_side_trees_unlocked_yet_learn_a_cultivati")
+	_btn_add_rank.text = _t("ui.side_tree.n_1_rank")
+	TooltipLayer.set_tip(_btn_add_rank, {"title": _t("ui.side_tree.plan_1_rank"), "summary": _t("ui.side_tree.queues_one_rank_upgrade_on_the_selected_node")})
+	_btn_sub_rank.text = _t("ui.side_tree.n_1_planned")
+	TooltipLayer.set_tip(_btn_sub_rank, {"title": _t("ui.side_tree.remove_planned_rank"), "summary": _t("ui.side_tree.removes_the_latest_planned_rank_on_this_node")})
+
+
+## Refreshes static chrome, switcher, header, inspector, and graph canvas on [signal Loc.locale_changed].
+func refresh_locale() -> void:
+	refresh_chrome_locale()
+	if not _data.is_empty():
+		_rebuild_switcher()
+		_sync_header_and_inspector()
+		if _graph != null:
+			_graph.queue_redraw()
+
+
 ## Refreshes the view from [param side_data] (output of [method GameQuery.side_trees]).
 func set_view(side_data: Dictionary, is_locked: bool) -> void:
+	refresh_chrome_locale()
 	_data = side_data.duplicate(true)
 	locked = is_locked or bool(_data.get("event_waiting", false))
 	_trees = Array(_data.get("trees", []))

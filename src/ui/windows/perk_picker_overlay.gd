@@ -327,6 +327,7 @@ static func sample_view(variant: String = "birth_fated", gd: GameData = null, lo
 
 ## Opens the picker with [param view_data] (deep-copied) and remembers [param opener] for focus return.
 func open_picker(view_data: Dictionary, opener: Control = null) -> void:
+	_refresh_chrome_locale()
 	_view = view_data.duplicate(true)
 	_selected_id = ""
 	_opener = opener
@@ -345,16 +346,20 @@ func open_picker(view_data: Dictionary, opener: Control = null) -> void:
 			_focus_now.bind(first_card).call_deferred()
 
 
-## Refreshes localized chrome and perk cards in place on [signal Loc.locale_changed] while preserving selection.
-func refresh_locale(fresh_view: Dictionary = {}) -> void:
-	if not fresh_view.is_empty():
-		_view = fresh_view.duplicate(true)
+func _refresh_chrome_locale() -> void:
 	_menu_btn.text = _t("ui.perk.game_menu_esc")
 	_menu_btn.accessibility_name = _t("ui.perk.open_game_menu_to_save_load_or_adjust_settin")
 	TooltipLayer.set_tip(_menu_btn, {
 		"title": _t("ui.perk.game_menu"),
 		"summary": _t("ui.perk.save_load_or_adjust_settings_while_your_dest"),
 	})
+
+
+## Refreshes localized chrome and perk cards in place on [signal Loc.locale_changed] while preserving selection.
+func refresh_locale(fresh_view: Dictionary = {}) -> void:
+	if not fresh_view.is_empty():
+		_view = fresh_view.duplicate(true)
+	_refresh_chrome_locale()
 	if _view.is_empty():
 		_confirm_btn.text = _t("ui.perk.select_a_destiny_perk")
 		return

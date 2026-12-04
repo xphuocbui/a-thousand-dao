@@ -91,6 +91,8 @@ var _search_index: Dictionary = {}       # node_id -> folded searchable text for
 var _search_index_dirty: bool = false
 
 var _switcher_panel := PanelContainer.new()
+var _switcher_title := Label.new()
+var _switcher_sub := Label.new()
 var _switcher_list := VBoxContainer.new()
 var _switcher_count := Label.new()
 var _header_title := Label.new()
@@ -137,25 +139,23 @@ func _build_layout() -> void:
 
 	var sw_top := HBoxContainer.new()
 	sw_col.add_child(sw_top)
-	var sw_hdr := Label.new()
-	sw_hdr.name = "WaySwitcherTitle"
-	sw_hdr.text = _t("ui.way.switcher_title")
-	sw_hdr.theme_type_variation = &"WoodHeading"
-	sw_hdr.add_theme_font_size_override("font_size", 16)
-	sw_hdr.add_theme_color_override("font_color", Illustrated.BONE)
-	sw_hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sw_top.add_child(sw_hdr)
+	_switcher_title.name = "WaySwitcherTitle"
+	_switcher_title.text = _t("ui.way.switcher_title")
+	_switcher_title.theme_type_variation = &"WoodHeading"
+	_switcher_title.add_theme_font_size_override("font_size", 16)
+	_switcher_title.add_theme_color_override("font_color", Illustrated.BONE)
+	_switcher_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sw_top.add_child(_switcher_title)
 	_switcher_count.add_theme_font_size_override("font_size", 15)
 	_switcher_count.add_theme_color_override("font_color", STAT_COLOUR)
 	sw_top.add_child(_switcher_count)
 
-	var sw_sub := Label.new()
-	sw_sub.name = "WaySwitcherSub"
-	sw_sub.text = _t("ui.way.switcher_sub")
-	sw_sub.add_theme_font_size_override("font_size", 13)
-	sw_sub.add_theme_color_override("font_color", NOTE_COLOUR)
-	sw_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	sw_col.add_child(sw_sub)
+	_switcher_sub.name = "WaySwitcherSub"
+	_switcher_sub.text = _t("ui.way.switcher_sub")
+	_switcher_sub.add_theme_font_size_override("font_size", 13)
+	_switcher_sub.add_theme_color_override("font_color", NOTE_COLOUR)
+	_switcher_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sw_col.add_child(_switcher_sub)
 
 	var sw_rule := ColorRect.new()
 	sw_rule.color = Color(Illustrated.BRASS_DIM, 0.55)
@@ -322,8 +322,29 @@ func _build_layout() -> void:
 	_canvas_holder.add_child(_empty_panel)
 
 
+## Refreshes static Way view chrome labels in place for the active [Loc].
+func refresh_chrome_locale() -> void:
+	_switcher_title.text = _t("ui.way.switcher_title")
+	_switcher_sub.text = _t("ui.way.switcher_sub")
+	_btn_capstones.text = _t("ui.way.capstones_info")
+
+
+## Refreshes static chrome, switcher, header, and graph canvas in place on [signal Loc.locale_changed].
+func refresh_locale() -> void:
+	refresh_chrome_locale()
+	if not _data.is_empty():
+		_rebuild_switcher()
+		_sync_header_and_empty()
+		if _card_node_id >= 0 and _node_card.visible:
+			_card_node_id = -2
+			_hide_card()
+		if _canvas != null:
+			_canvas.queue_redraw()
+
+
 ## Refreshes the view from [param ways_data] (pure-peek output of [method GameQuery.dao_ways]).
 func set_view(ways_data: Dictionary, is_locked: bool) -> void:
+	refresh_chrome_locale()
 	_data = ways_data
 	locked = is_locked or bool(_data.get("event_waiting", false))
 	_node_cost = maxi(1, int(_data.get("node_cost", 2)))

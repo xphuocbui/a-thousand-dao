@@ -384,10 +384,7 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	locked = is_locked or bool(v.get("event_waiting", false))
 	if not _set_up:
 		_set_up_layout()
-	_canvas.loc = _loc()
-	_minimap.loc = _loc()
-	_side_tree_view.loc = _loc()
-	_way_graph_view.loc = _loc()
+	refresh_chrome_locale()
 	if section == TAB_SIDE_TREES:
 		_active_tab = TAB_SIDE_TREES
 	elif section == TAB_THE_WAY:
@@ -536,14 +533,23 @@ func _set_up_layout() -> void:
 	set_process(true)
 
 
-## Refreshes Đạo Đồ chrome, canvas/minimap tooltips, and active tab views on [signal Loc.locale_changed].
-func refresh_locale() -> void:
+## Refreshes static chrome labels and child tooltips in place for the active [Loc].
+func refresh_chrome_locale() -> void:
 	_canvas.loc = _loc()
 	_minimap.loc = _loc()
 	_side_tree_view.loc = _loc()
 	_way_graph_view.loc = _loc()
 	_canvas.refresh_locale()
 	_minimap.refresh_locale()
+	_side_tree_view.refresh_chrome_locale()
+	_way_graph_view.refresh_chrome_locale()
+
+
+## Refreshes Đạo Đồ chrome, canvas/minimap tooltips, and active tab views on [signal Loc.locale_changed].
+func refresh_locale() -> void:
+	refresh_chrome_locale()
+	_side_tree_view.refresh_locale()
+	_way_graph_view.refresh_locale()
 	if _set_up:
 		_search.placeholder_text = _t("ui.dao_do.search_ctrl_f")
 		_search.accessibility_name = _t("ui.dao_do.search_the_ao_o")

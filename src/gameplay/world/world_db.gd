@@ -3253,8 +3253,9 @@ func to_dict(copy_tables: bool = true) -> Dictionary:
 ## Restores from [method to_dict] output and rebuilds the event index.
 ## Defaults [param copy_tables] to true so caller mutations after restoration cannot alias live records;
 ## disk-load paths owning freshly parsed JSON may pass false to avoid peak RAM duplication (ADR-0011 D4).
-## Validates every table and record is a Dictionary before populating `_tables`.
-static func from_dict(d: Dictionary, copy_tables: bool = true) -> WorldDB:
+## Validates every table and record is a Dictionary before populating `_tables` unless [param skip_validation]
+## is true (used when [method SessionPersistence.validate_db_dict] already verified every table and record).
+static func from_dict(d: Dictionary, copy_tables: bool = true, skip_validation: bool = false) -> WorldDB:
 	var db := WorldDB.new()
 	var raw_tables_v: Variant = d.get("tables", null)
 	if raw_tables_v != null and not (raw_tables_v is Dictionary):
@@ -3273,10 +3274,11 @@ static func from_dict(d: Dictionary, copy_tables: bool = true) -> WorldDB:
 				continue
 			var raw_tbl: Dictionary = raw_tbl_v
 			var has_invalid_rec: bool = false
-			for k in raw_tbl:
-				if not (raw_tbl[k] is Dictionary):
-					push_error("WorldDB.from_dict: non-Dictionary record '%s' in table '%s'" % [str(k), t])
-					has_invalid_rec = true
+			if not skip_validation:
+				for k in raw_tbl:
+					if not (raw_tbl[k] is Dictionary):
+						push_error("WorldDB.from_dict: non-Dictionary record '%s' in table '%s'" % [str(k), t])
+						has_invalid_rec = true
 			if not has_invalid_rec:
 				validated[t] = raw_tbl.duplicate(true) if copy_tables else raw_tbl
 			else:

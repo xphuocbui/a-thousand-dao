@@ -271,6 +271,15 @@ func test_tab2_insect_colonies_controls_and_overload() -> void:
 	assert_object(w.find_child("OverloadBanner", true, false)).is_not_null()
 	assert_object(_find_label_containing(w, "OVERLOAD")).is_not_null()
 
+	# All 4 sample insect colonies render real species icons (zero PlaceholderArt fallback)
+	var colony_icons_checked: int = 0
+	for n in w.find_children("*", "TextureRect", true, false):
+		var tr_i := n as TextureRect
+		if tr_i != null and tr_i.texture != null:
+			assert_bool(PlaceholderArt.is_placeholder(tr_i.texture)).is_false()
+			colony_icons_checked += 1
+	assert_int(colony_icons_checked).is_greater_equal(5)
+
 	# Reorder buttons: col_1 at index 0 has Up disabled, Down enabled -> emits reorder_colony(+1)
 	assert_bool(_find_button(w, "ColonyUp_col_1").disabled).is_true()
 	var dn_btn: Button = _find_button(w, "ColonyDown_col_1")

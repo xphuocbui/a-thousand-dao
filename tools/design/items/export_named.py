@@ -62,6 +62,8 @@ def build():
                     rec["exception"] = it["exception"]
                 if it.get("unique"):   # a signature item is unique whatever its grade (rule 20f, 2026-11-26)
                     rec["unique"] = True
+                if it.get("npc") is False:   # host items carrying npc:false Effects stay blocked for NPCs (AC-NB-09)
+                    rec["npc"] = False
                 items.append(rec)
     items.sort(key=lambda r: r["id"])
     return {

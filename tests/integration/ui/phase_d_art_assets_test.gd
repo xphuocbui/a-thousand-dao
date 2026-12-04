@@ -83,9 +83,10 @@ func test_beasts_window_renders_authored_portraits_and_wild_placeholder() -> voi
 
 	var v: Dictionary = _BeastsWindow.sample_view()
 	var beasts_arr: Array = Array(v.get("beasts", []))
-	assert_int(beasts_arr.size()).is_greater_equal(3)
+	assert_int(beasts_arr.size()).is_greater_equal(4)
 
-	# Wire authored beasts thanh_dien and tieu_loan; keep wild wolf unpainted ("")
+	# Wire authored beasts thanh_dien and tieu_loan; keep wild wolf mapped to wolf_hound
+	# and leave b_hatch (turtle_drake) as an unmapped wild family fallback.
 	var b0: Dictionary = beasts_arr[0] as Dictionary
 	b0["id"] = "b_tieu_loan"
 	b0["key"] = "tieu_loan"
@@ -105,14 +106,21 @@ func test_beasts_window_renders_authored_portraits_and_wild_placeholder() -> voi
 	var b2: Dictionary = beasts_arr[2] as Dictionary
 	b2["id"] = "b_wild_wolf"
 	b2["key"] = ""
+	b2["family_id"] = "wolf_hound"
 	b2["is_authored"] = false
 	b2["portrait_path"] = GameQuery.beast_portrait_path({"id": "wild_1"})
+
+	var b3: Dictionary = beasts_arr[3] as Dictionary
+	assert_str(str(b3.get("id", ""))).is_equal("b_hatch")
+	assert_str(str(b3.get("family_id", ""))).is_equal("turtle_drake")
 
 	w.compact = false
 	w.layout_w = 1920.0
 	w.show_view(v, "beasts", false)
 
-	# Roster thumbnails for tieu_loan & thanh_dien: real top-cropped AtlasTexture, NOT PlaceholderArt
+	# 1. Authored beasts render authored cast portraits (top-cropped AtlasTexture, NOT PlaceholderArt)
+	assert_str(w.resolve_beast_portrait_path(b0)).is_equal("res://assets/portraits/cast/tieu_loan.webp")
+	assert_str(w.resolve_beast_portrait_path(b1)).is_equal("res://assets/portraits/cast/thanh_dien.webp")
 	for bid in ["b_tieu_loan", "b_thanh_dien"]:
 		var thumb_frame: Control = w.find_child("BeastThumb_" + bid, true, false) as Control
 		assert_object(thumb_frame).is_not_null()
@@ -146,17 +154,69 @@ func test_beasts_window_renders_authored_portraits_and_wild_placeholder() -> voi
 	assert_object(detail_td).is_not_null()
 	assert_bool(PlaceholderArt.is_placeholder(detail_td.texture)).is_false()
 
-	# Wild unpainted beast preserves PlaceholderArt in BOTH roster thumbnail and detail frame
+	# 2. Wild beast with a mapped family (b_wild_wolf -> wolf_hound) renders its Tier A2 family portrait
+	assert_str(w.resolve_beast_portrait_path(b2)).is_equal("res://assets/portraits/beasts/family_wolf_hound.webp")
 	var wild_thumb_tr: TextureRect = _find_texture_rect(w.find_child("BeastThumb_b_wild_wolf", true, false))
 	assert_object(wild_thumb_tr).is_not_null()
-	assert_bool(PlaceholderArt.is_placeholder(wild_thumb_tr.texture)).is_true()
-	assert_int(wild_thumb_tr.stretch_mode).is_equal(TextureRect.STRETCH_TILE)
+	assert_bool(PlaceholderArt.is_placeholder(wild_thumb_tr.texture)).is_false()
+	assert_int(wild_thumb_tr.stretch_mode).is_equal(TextureRect.STRETCH_KEEP_ASPECT_COVERED)
 
 	w.select_companion("beast", "b_wild_wolf")
 	var wild_detail_tr: TextureRect = _find_texture_rect(w.find_child("BeastDetailPortrait", true, false))
 	assert_object(wild_detail_tr).is_not_null()
-	assert_bool(PlaceholderArt.is_placeholder(wild_detail_tr.texture)).is_true()
-	assert_int(wild_detail_tr.stretch_mode).is_equal(TextureRect.STRETCH_TILE)
+	assert_bool(PlaceholderArt.is_placeholder(wild_detail_tr.texture)).is_false()
+	assert_int(wild_detail_tr.stretch_mode).is_equal(TextureRect.STRETCH_KEEP_ASPECT_COVERED)
+
+	# 3. Unmapped wild beast family (b_hatch / turtle_drake) still safely falls back to PlaceholderArt
+	assert_str(w.resolve_beast_portrait_path(b3)).is_equal("")
+	var unmapped_thumb_tr: TextureRect = _find_texture_rect(w.find_child("BeastThumb_b_hatch", true, false))
+	assert_object(unmapped_thumb_tr).is_not_null()
+	assert_bool(PlaceholderArt.is_placeholder(unmapped_thumb_tr.texture)).is_true()
+	assert_int(unmapped_thumb_tr.stretch_mode).is_equal(TextureRect.STRETCH_TILE)
+
+	w.select_companion("beast", "b_hatch")
+	var unmapped_detail_tr: TextureRect = _find_texture_rect(w.find_child("BeastDetailPortrait", true, false))
+	assert_object(unmapped_detail_tr).is_not_null()
+	assert_bool(PlaceholderArt.is_placeholder(unmapped_detail_tr.texture)).is_true()
+	assert_int(unmapped_detail_tr.stretch_mode).is_equal(TextureRect.STRETCH_TILE)
+
+	# 4. Spirit Insect colonies: all 8 canonical species resolve and render real icons (zero PlaceholderArt)
+	var all_insect_species: PackedStringArray = [
+		"thiet_khai",
+		"han_tam",
+		"huyet_sat",
+		"xich_diem",
+		"loi_cham",
+		"thon_linh",
+		"bich_doc",
+		"u_anh",
+	]
+	for sid in all_insect_species:
+		var expected_icon: String = "res://assets/icons/insects/%s.png" % sid
+		assert_str(w.resolve_insect_icon_path({"species_id": sid})).is_equal(expected_icon)
+		assert_str(w.resolve_insect_icon_path({"species": sid})).is_equal(expected_icon)
+		assert_bool(ResourceLoader.exists(expected_icon)).is_true()
+		var icon_tex: Texture2D = load(expected_icon) as Texture2D
+		assert_object(icon_tex).is_not_null()
+		assert_int(icon_tex.get_width()).is_equal(128)
+		assert_int(icon_tex.get_height()).is_equal(128)
+	assert_str(w.resolve_insect_icon_path({"species_id": "unknown_insect"})).is_equal("")
+
+	w.show_view(v, "insects", false)
+	for cid in ["col_1", "col_2", "col_3", "col_4"]:
+		var col_thumb_tr: TextureRect = _find_texture_rect(w.find_child("ColonyThumb_" + cid, true, false))
+		assert_object(col_thumb_tr).is_not_null()
+		assert_object(col_thumb_tr.texture).is_not_null()
+		assert_bool(PlaceholderArt.is_placeholder(col_thumb_tr.texture)).is_false()
+		assert_int(col_thumb_tr.stretch_mode).is_equal(TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+
+	for cid in ["col_1", "col_2"]:
+		w.select_companion("colony", cid)
+		var col_detail_tr: TextureRect = _find_texture_rect(w.find_child("ColonyDetailIcon", true, false))
+		assert_object(col_detail_tr).is_not_null()
+		assert_object(col_detail_tr.texture).is_not_null()
+		assert_bool(PlaceholderArt.is_placeholder(col_detail_tr.texture)).is_false()
+		assert_int(col_detail_tr.stretch_mode).is_equal(TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
 
 
 func test_game_query_beasts_snapshot_resolves_authored_and_wild_portraits() -> void:

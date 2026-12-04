@@ -4158,7 +4158,7 @@ msgid "ui.dao_do.matches"
 msgstr "matches"
 
 msgid "ui.dao_do.minimap"
-msgstr "Minimap"
+msgstr "Bản đồ thu nhỏ"
 
 msgid "ui.dao_do.my_marks"
 msgstr "My marks"
@@ -4285,7 +4285,7 @@ msgid "ui.dao_do.the_plan_costs_you_have_rule_3_nothing_is_sp"
 msgstr "the plan costs {p0}; you have {p1} (rule 3: nothing is spent partway)"
 
 msgid "ui.dao_do.the_whole_ao_o_gold_your_marks_blue_your_pla"
-msgstr "The whole Đạo Đồ: gold your marks, blue your plan, the frame what you see. Click or drag to move the view."
+msgstr "Toàn cảnh Đạo Đồ: vàng là đạo văn đã mở, xanh lam là lộ trình dự kiến, khung là vùng đang xem. Nhấp hoặc kéo để di chuyển."
 
 msgid "ui.dao_do.travel_effect_marks_queued"
 msgstr "Travel/Hiệu ứng marks queued"
@@ -6511,7 +6511,7 @@ msgid "ui.map.game_menu"
 msgstr "Trình đơn"
 
 msgid "ui.map.game_menu_esc_save_load_settings_quit"
-msgstr "Game menu (Esc): save, load, settings, quit"
+msgstr "Trình đơn (Esc): lưu, tải, cài đặt, thoát"
 
 msgid "ui.map.generating_the_world"
 msgstr "Generating the world…"
@@ -6787,7 +6787,7 @@ msgid "ui.map.search_this_place_for_a_season"
 msgstr "search this place for a mùa"
 
 msgid "ui.map.season_focus_opens_the_focus_comparison"
-msgstr "Mùa focus: opens the focus comparison"
+msgstr "Trọng tâm mùa: mở bảng so sánh trọng tâm"
 
 msgid "ui.map.season_s_away"
 msgstr "{p0} mùa(s) away"
@@ -6892,7 +6892,7 @@ msgid "ui.map.the_trade_window_is_not_in_the_greybox_yet"
 msgstr "The trade window is not in the greybox yet."
 
 msgid "ui.map.the_whole_continent_0"
-msgstr "The whole continent (0)"
+msgstr "Toàn bộ đại lục (0)"
 
 msgid "ui.map.this_life_has_ended"
 msgstr "This life has ended"
@@ -6979,7 +6979,7 @@ msgid "ui.map.wiki"
 msgstr "Bách khoa"
 
 msgid "ui.map.wiki_f1_terms_traits_realms_elements_ties"
-msgstr "Wiki (F1): terms, traits, realms, elements, ties"
+msgstr "Bách khoa (F1): thuật ngữ, đặc tính, cảnh giới, ngũ hành, nhân duyên"
 
 msgid "ui.map.world_seed_year"
 msgstr "Hạt giống {p0} · {p1}, năm {p2}"
@@ -6997,7 +6997,7 @@ msgid "ui.map.your_abode_at"
 msgstr "Your abode at"
 
 msgid "ui.map.your_character_click_to_open_the_sheet_c"
-msgstr "Your character: click to open the sheet (C)"
+msgstr "Nhân vật của bạn: nhấp để mở bảng nhân vật (C)"
 
 msgid "ui.map.your_power_number_from_rated_fights"
 msgstr "Your power number, from rated fights."
@@ -7006,13 +7006,13 @@ msgid "ui.map.your_power_number_provisional_until_your_fir"
 msgstr "Your power number: provisional (~) until your first rated fights."
 
 msgid "ui.map.zoom_in_around_you_to_see_what_you_can_do_ne"
-msgstr "Zoom in around you to see what you can do nearby (+ / −, or the mouse wheel)"
+msgstr "Phóng gần quanh vị trí của bạn để xem việc có thể làm gần đây (+ / −, hoặc con lăn chuột)"
 
 msgid "ui.map.zoom_in_or_the_wheel"
-msgstr "Zoom in (+, or the wheel)"
+msgstr "Phóng to (+, hoặc con lăn chuột)"
 
 msgid "ui.map.zoom_out_or_the_wheel"
-msgstr "Zoom out (−, or the wheel)"
+msgstr "Thu nhỏ (−, hoặc con lăn chuột)"
 
 msgid "ui.map_view.held_by"
 msgstr "held by {p0}"
@@ -8095,10 +8095,10 @@ msgid "ui.perk.fated_thien_inh"
 msgstr "Fated · Thiên Định"
 
 msgid "ui.perk.game_menu"
-msgstr "Game Menu"
+msgstr "Trình đơn"
 
 msgid "ui.perk.game_menu_esc"
-msgstr "Game Menu (Esc)"
+msgstr "Trình đơn (Esc)"
 
 msgid "ui.perk.label"
 msgstr "✓"
@@ -8119,7 +8119,7 @@ msgid "ui.perk.resumed_saved_destiny_perk_offer_your_origin"
 msgstr "Resumed saved Destiny Perk offer — your original rolled options were preserved without rerolling. Pick one to continue."
 
 msgid "ui.perk.save_load_or_adjust_settings_while_your_dest"
-msgstr "Save, load, or adjust settings while your Destiny Perk offer waits. Saving preserves these exact rolled cards."
+msgstr "Lưu, tải hoặc chỉnh cài đặt trong lúc Thiên Mệnh đang chờ chọn. Lưu trò chơi giữ nguyên đúng các thẻ đã rút này."
 
 msgid "ui.perk.select_a_destiny_perk"
 msgstr "Select a Destiny Perk"
@@ -9045,7 +9045,7 @@ msgid "ui.side_tree.cultivation_techniques_and_tree_bearing_item"
 msgstr "Tu luyện techniques and tree-bearing items appear here."
 
 msgid "ui.side_tree.cultivation_techniques_tree_bearing_items"
-msgstr "Tu luyện techniques & tree-bearing items"
+msgstr "Công pháp & vật phẩm mang nhánh phụ"
 
 msgid "ui.side_tree.locked_while_an_event_waits"
 msgstr "Đã khóa while an event waits."
@@ -9060,10 +9060,10 @@ msgid "ui.side_tree.minor"
 msgstr "Minor"
 
 msgid "ui.side_tree.n_1_planned"
-msgstr "−1 Planned"
+msgstr "−1 Dự kiến"
 
 msgid "ui.side_tree.n_1_rank"
-msgstr "+1 Hạng"
+msgstr "+1 Bậc"
 
 msgid "ui.side_tree.no_cultivated_techniques_or_tree_bearing_ite"
 msgstr "No cultivated techniques or tree-bearing items."
@@ -9072,22 +9072,22 @@ msgid "ui.side_tree.no_side_tree_selected"
 msgstr "No Side-Tree Selected"
 
 msgid "ui.side_tree.no_side_trees_unlocked_yet_learn_a_cultivati"
-msgstr "No side trees unlocked yet. Learn a tu luyện technique or hold a tree-bearing treasure."
+msgstr "Chưa mở khóa nhánh phụ nào. Hãy tu luyện công pháp hoặc sở hữu bảo vật mang nhánh phụ."
 
 msgid "ui.side_tree.per_rank"
 msgstr "Per rank:"
 
 msgid "ui.side_tree.plan_1_rank"
-msgstr "Plan +1 rank"
+msgstr "Dự kiến +1 bậc"
 
 msgid "ui.side_tree.queues_one_rank_upgrade_on_the_selected_node"
-msgstr "Queues one rank upgrade on the selected node using the shared Đạo Đồ point pool."
+msgstr "Xếp hàng tăng một bậc cho nút đang chọn bằng quỹ điểm Đạo Đồ chung."
 
 msgid "ui.side_tree.remove_planned_rank"
-msgstr "Remove planned rank"
+msgstr "Bỏ bậc dự kiến"
 
 msgid "ui.side_tree.removes_the_latest_planned_rank_on_this_node"
-msgstr "Removes the latest planned rank on this node (and any dependent children)."
+msgstr "Bỏ bậc dự kiến gần nhất trên nút này (và các nút con phụ thuộc)."
 
 msgid "ui.side_tree.requires_an_adjacent_parent_node_first"
 msgstr "Yêu cầu an adjacent parent node first."
@@ -9099,7 +9099,7 @@ msgid "ui.side_tree.side_tree_node_graph_arrow_keys_select_nodes"
 msgstr "Side-tree node graph: arrow keys select nodes, Enter plans +1 rank, Backspace removes a planned rank"
 
 msgid "ui.side_tree.side_trees"
-msgstr "SIDE-TREES"
+msgstr "NHÁNH PHỤ"
 
 msgid "ui.side_tree.unknown_node"
 msgstr "Chưa rõ node."

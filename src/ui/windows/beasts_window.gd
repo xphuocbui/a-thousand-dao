@@ -2263,17 +2263,23 @@ func resolve_beast_portrait_path(b: Dictionary) -> String:
 
 ## Resolves the painted species icon path for Spirit Insect colony row [param c]:
 ## explicit `icon_path` -> canonical `species[species_id].icon_path`
-## (`creatures_linh_trung.json`) -> `""` (triggering [PlaceholderArt]).
+## (`creatures_linh_trung.json`) -> direct `res://assets/icons/insects/<species_id>.png`
+## -> `""` (triggering [PlaceholderArt]).
 func resolve_insect_icon_path(c: Dictionary) -> String:
 	var explicit_p: String = str(c.get("icon_path", ""))
 	if explicit_p != "" and Illustrated.tex(explicit_p) != null:
 		return explicit_p
 	var sid: String = str(c.get("species_id", ""))
+	if sid == "":
+		sid = str(c.get("species", ""))
 	if sid != "":
 		_ensure_art_catalogues()
 		var sp_p: String = str(_insect_icon_paths.get(sid, ""))
 		if sp_p != "" and Illustrated.tex(sp_p) != null:
 			return sp_p
+		var direct_p: String = "res://assets/icons/insects/%s.png" % sid
+		if Illustrated.tex(direct_p) != null:
+			return direct_p
 	return ""
 
 
@@ -2515,7 +2521,7 @@ static func sample_view() -> Dictionary:
 			"budget": 459, "total_load": 520, "raw_total_load": 520, "post_trim_load": 459,
 			"overloaded": true,
 			"trims": [
-				{"colony_id": "col_2", "species_id": "frost_silk_worm", "name": "Hàn Ti Tàm (Frost-Silk Worm)", "n_deploy": 80, "n_eff": 0, "zeroed_stump": true, "load_before": 120, "load_after": 0},
+				{"colony_id": "col_2", "species_id": "han_tam", "name": "Hàn Tằm (Frost-Silk Worm)", "n_deploy": 80, "n_eff": 0, "zeroed_stump": true, "load_before": 120, "load_after": 0},
 			],
 		},
 		"mastery": {"skill_id": "ngu_thu", "level": 4, "xp": 65.0, "xp_req": 100.0, "max_level": 9},
@@ -2607,7 +2613,7 @@ static func sample_view() -> Dictionary:
 		],
 		"colonies": [
 			{
-				"id": "col_1", "species_id": "iron_shell_beetle", "codex_key": "insect:iron_shell_beetle",
+				"id": "col_1", "species_id": "thiet_khai", "codex_key": "insect:thiet_khai",
 				"priority_index": 0, "name": "Thiết Khải Giáp Trùng (Iron-Shell Beetle)", "name_en": "Iron-Shell Beetle",
 				"element": "kim", "dtype": "phys", "tier": 2, "tier_realm_name": "Kết Đan",
 				"count": 620, "mode": "breed", "deploy_count": 160, "n_eff": 160, "load": 400, "eff_unit_load": 2.5,
@@ -2631,9 +2637,9 @@ static func sample_view() -> Dictionary:
 				},
 			},
 			{
-				"id": "col_2", "species_id": "frost_silk_worm", "codex_key": "insect:frost_silk_worm",
-				"priority_index": 1, "name": "Hàn Ti Tàm (Frost-Silk Worm)", "name_en": "Frost-Silk Worm",
-				"element": "bang", "dtype": "cold", "tier": 1, "tier_realm_name": "Trúc Cơ",
+				"id": "col_2", "species_id": "han_tam", "codex_key": "insect:han_tam",
+				"priority_index": 1, "name": "Hàn Tằm (Frost-Silk Worm)", "name_en": "Frost-Silk Worm",
+				"element": "thuy", "dtype": "cold", "tier": 1, "tier_realm_name": "Trúc Cơ",
 				"count": 180, "mode": "maintain", "deploy_count": 80, "n_eff": 0, "load": 120, "eff_unit_load": 1.5,
 				"n_ref": 120, "n_deploy_min": 12, "payload_active": false, "colony_split_mult": 0.85, "payload_split_mult": 0.85,
 				"payload_scale": 0.0, "swarm_share_pct": 0.0,
@@ -2649,8 +2655,8 @@ static func sample_view() -> Dictionary:
 				"breakdowns": {"combat": {"total": 0.0, "steps": []}, "feed": {"total": 12.0, "steps": []}, "diet": {"total": 40.0, "steps": []}, "load": {"total": 120.0, "steps": []}, "evolve_odds": {"total": 0.55, "steps": []}},
 			},
 			{
-				"id": "col_3", "species_id": "ember_cicada", "codex_key": "insect:ember_cicada",
-				"priority_index": 2, "name": "Hỏa Diệm Thiền (Ember Cicada)", "name_en": "Ember Cicada",
+				"id": "col_3", "species_id": "xich_diem", "codex_key": "insect:xich_diem",
+				"priority_index": 2, "name": "Xích Diệm Nga (Ember-Wing Moth)", "name_en": "Ember-Wing Moth",
 				"element": "hoa", "dtype": "fire", "tier": 0, "tier_realm_name": "Luyện Khí",
 				"count": 40, "mode": "dormant", "deploy_count": 0, "n_eff": 0, "load": 0, "eff_unit_load": 1.0,
 				"n_ref": 50, "n_deploy_min": 5, "payload_active": false, "colony_split_mult": 1.0, "payload_split_mult": 1.0,
@@ -2667,14 +2673,14 @@ static func sample_view() -> Dictionary:
 				"breakdowns": {"combat": {"total": 0.0, "steps": []}, "feed": {"total": 0.0, "steps": []}, "diet": {"total": 20.0, "steps": []}, "load": {"total": 0.0, "steps": []}, "evolve_odds": {"total": 0.60, "steps": []}},
 			},
 			{
-				"id": "col_4", "species_id": "gold_devouring_beetle", "codex_key": "insect:gold_devouring_beetle",
-				"priority_index": 3, "name": "Phệ Kim Trùng (Gold-Devouring Beetle)", "name_en": "Gold-Devouring Beetle",
-				"element": "kim", "dtype": "phys", "tier": 3, "tier_realm_name": "Nguyên Anh",
+				"id": "col_4", "species_id": "loi_cham", "codex_key": "insect:loi_cham",
+				"priority_index": 3, "name": "Lôi Châm Phong (Thunder-Needle Hornet)", "name_en": "Thunder-Needle Hornet",
+				"element": "loi", "dtype": "lightning", "tier": 3, "tier_realm_name": "Nguyên Anh",
 				"count": 210, "mode": "dormant", "deploy_count": 0, "n_eff": 0, "load": 0, "eff_unit_load": 4.0,
 				"n_ref": 750, "n_deploy_min": 75, "payload_active": false, "colony_split_mult": 1.0, "payload_split_mult": 1.0,
 				"payload_scale": 0.0, "swarm_share_pct": 0.0,
-				"combat_preview": {"compiled": false, "c_comp": 0.0, "cd": 1.0, "dtype": "phys", "payload_scale": 0.0, "payload_active": false},
-				"effects_summary": ["shred"], "breed_target": 0, "diet_credit": 0.0, "diet_credit_cap": 400.0,
+				"combat_preview": {"compiled": false, "c_comp": 0.0, "cd": 1.0, "dtype": "lightning", "payload_scale": 0.0, "payload_active": false},
+				"effects_summary": ["thunder_debuff"], "breed_target": 0, "diet_credit": 0.0, "diet_credit_cap": 400.0,
 				"stone_substitute": false, "sovereign": true, "pack_resonance": false, "pack_resonance_with": [],
 				"evolve_insight_pp": 0.0, "dormant_seasons": 0, "dormant_grace_seasons": 8, "dormant_protected_by_pen": true,
 				"prepaid_feed_lt": 0, "hatched_this_season": false, "evolved_this_season": false,
@@ -2689,10 +2695,10 @@ static func sample_view() -> Dictionary:
 			"capacity": {"label": "Spirit Beast slots", "total": 4.0, "steps": [{"label": "Base", "op": "=", "value": 1.0, "after": 1.0}, {"label": "Thần Hồn", "op": "+", "value": 2.0, "after": 3.0}, {"label": "Đạo Đồ", "op": "+", "value": 1.0, "after": 4.0}]},
 			"colony_capacity": {"label": "Colony slots", "total": 4.0, "steps": [{"label": "Base", "op": "=", "value": 1.0, "after": 1.0}, {"label": "Ngự Thú Lv 4", "op": "+", "value": 1.0, "after": 2.0}, {"label": "Active Beast Pen", "op": "+", "value": 1.0, "after": 3.0}, {"label": "Đạo Đồ", "op": "+", "value": 1.0, "after": 4.0}]},
 			"swarm_budget": {"label": "Swarm budget (B_swarm)", "total": 459.0, "steps": [{"label": "Thần Thức base", "op": "=", "value": 310.0, "after": 310.0}, {"label": "Ngự Thú Lv 4 (+48%)", "op": "x", "value": 1.48, "after": 459.0, "pct": 48.0}]},
-			"swarm_load": {"label": "Deployed load", "total": 520.0, "steps": [{"label": "Thiết Khải Giáp Trùng (×160)", "op": "+", "value": 400.0, "after": 400.0}, {"label": "Hàn Ti Tàm (×80)", "op": "+", "value": 120.0, "after": 520.0}]},
+			"swarm_load": {"label": "Deployed load", "total": 520.0, "steps": [{"label": "Thiết Khải Giáp Trùng (×160)", "op": "+", "value": 400.0, "after": 400.0}, {"label": "Hàn Tằm (×80)", "op": "+", "value": 120.0, "after": 520.0}]},
 			"f2_odds": {"label": "Wild tame odds", "total": 0.42, "steps": [{"label": "Base", "op": "=", "value": 0.15, "after": 0.15}, {"label": "Ngự Thú Lv 4", "op": "+", "value": 0.20, "after": 0.35}, {"label": "Thần Hồn", "op": "+", "value": 0.07, "after": 0.42}]},
 			"combat": {"label": "Active companion combat", "total": 2.48, "steps": [{"label": "Hàn Vũ", "op": "+", "value": 1.09, "after": 1.09}, {"label": "Thanh Vân Hạc", "op": "+", "value": 0.42, "after": 1.51}, {"label": "Thiết Khải Giáp Trùng", "op": "+", "value": 0.97, "after": 2.48}]},
-			"feed": {"label": "Seasonal companion feed", "total": 214.0, "steps": [{"label": "Hàn Vũ (Natal)", "op": "+", "value": 116.0, "after": 116.0}, {"label": "Bất Phệ (Beast)", "op": "+", "value": 2.0, "after": 118.0}, {"label": "Thiết Khải Giáp Trùng (breed)", "op": "+", "value": 57.0, "after": 175.0}, {"label": "Hàn Ti Tàm (maintain)", "op": "+", "value": 12.0, "after": 187.0}]},
+			"feed": {"label": "Seasonal companion feed", "total": 214.0, "steps": [{"label": "Hàn Vũ (Natal)", "op": "+", "value": 116.0, "after": 116.0}, {"label": "Bất Phệ (Beast)", "op": "+", "value": 2.0, "after": 118.0}, {"label": "Thiết Khải Giáp Trùng (breed)", "op": "+", "value": 57.0, "after": 175.0}, {"label": "Hàn Tằm (maintain)", "op": "+", "value": 12.0, "after": 187.0}]},
 			"vitality": {"label": "Companion Vitality", "total": 20.0, "steps": [{"label": "companion_health_pct", "op": "=", "value": 20.0, "after": 20.0}, {"label": "V_mit", "op": "x", "value": 0.833, "after": 16.66}]},
 			"mount": {"label": "Mount bonus", "total": 35.0, "steps": [{"label": "Hàn Vũ (Kết Đan)", "op": "=", "value": 35.0, "after": 35.0}]},
 		},

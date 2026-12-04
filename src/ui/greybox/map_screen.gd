@@ -239,10 +239,13 @@ var _once_per_lifespan: bool = false     # ADR-0007 Phase C <=10% lifespan warni
 var _fatal_error_panel: Control = null   # unthemed startup data-error screen (ADR-0012)
 var _profile_notice_panel: PanelContainer = null # non-auto-dismissing quarantine alert (ADR-0011)
 var _profile_notices_shown: Array[String] = []   # notices drained from CodexStore / AchievementStore at startup
+var _wiki_button: Button = null
 var _menu_button: Button = null
 var _borders_button := Button.new()
 var _names_button := Button.new()
 var _mode_btn_raw: Dictionary = {}    # mode key -> canonical mode name for locale sync
+var _mode_btn_tips: Array[Array] = [] # [Button, tip_key] for Z4 map mode buttons (incl. unbuilt)
+var _zoom_ctrl_tips: Array[Array] = [] # [Button, tip_key] for Z4 zoom − / + / fit buttons
 var _outliner := OutlinerPanel.new()     # design/ux/outliner.md (Z2, under the window buttons)
 var _pins: OutlinerPins = null
 var _tips := TooltipLayer.new()
@@ -866,6 +869,7 @@ func _build_layout() -> void:
 			_menu_button = b
 		else:
 			b.pressed.connect(func(): _open_wiki(""))
+			_wiki_button = b
 		bar.add_child(b)
 		if t[1] == "wiki":
 			var gap := Control.new()
@@ -1010,15 +1014,8 @@ func _build_layout() -> void:
 			_mode_buttons[mode] = b
 			_mode_btn_raw[mode] = str(m[0])
 			b.pressed.connect(func(): _set_province_mode(mode))
-		var tip_text: String = _t("ui.map.not_in_greybox")
-		match m[0]:
-			"Terrain":
-				tip_text = _t("ui.map.mode_tip.terrain")
-			"Development":
-				tip_text = _t("ui.map.mode_tip.development")
-			"Goods":
-				tip_text = _t("ui.map.mode_tip.goods")
-		TooltipLayer.set_tip(b, tip_text)
+		TooltipLayer.set_tip(b, _mode_tip_text(str(m[0])))
+		_mode_btn_tips.append([b, str(m[0])])
 		_z4.add_child(b)
 	_zoom_button.text = _t("ui.map.region_view")
 	_style_z4_button(_zoom_button, false)
@@ -1026,9 +1023,9 @@ func _build_layout() -> void:
 	_zoom_button.pressed.connect(_toggle_zoom)
 	_z4.add_child(_zoom_button)
 	# the zoom buttons (hud.md Z4; Map zoom and the political map): +, − about the centre, and the fit
-	for zb in [["−", _t("ui.map.zoom_out_or_the_wheel"), func(): _map.zoom_by(1.0 / float(_greybox().get("map_zoom", {}).get("zoom_step", 1.25))), ""],
-			["+", _t("ui.map.zoom_in_or_the_wheel"), func(): _map.zoom_by(float(_greybox().get("map_zoom", {}).get("zoom_step", 1.25))), ""],
-			["", _t("ui.map.the_whole_continent_0"), func(): _map.zoom_fit(), "res://assets/icons/ui/zoom_fit.png"]]:
+	for zb in [["−", "out", func(): _map.zoom_by(1.0 / float(_greybox().get("map_zoom", {}).get("zoom_step", 1.25))), ""],
+			["+", "in", func(): _map.zoom_by(float(_greybox().get("map_zoom", {}).get("zoom_step", 1.25))), ""],
+			["", "fit", func(): _map.zoom_fit(), "res://assets/icons/ui/zoom_fit.png"]]:
 		var b := Button.new()
 		b.text = zb[0]
 		var icon_p: String = str(zb[3])
@@ -1039,9 +1036,12 @@ func _build_layout() -> void:
 			b.custom_minimum_size = Vector2(30, 30)
 		elif b.text == "":
 			b.text = "0"
-		b.accessibility_name = zb[1]
+		var z_kind: String = str(zb[1])
+		var z_tip: String = _zoom_ctrl_tip_text(z_kind)
+		b.accessibility_name = z_tip
 		_style_z4_button(b, false)
-		TooltipLayer.set_tip(b, zb[1])
+		TooltipLayer.set_tip(b, z_tip)
+		_zoom_ctrl_tips.append([b, z_kind])
 		b.pressed.connect(zb[2])
 		_z4.add_child(b)
 	# element 13's Borders toggle: region and province lines on the painted map, a player setting for all saves (it stays
@@ -3999,7 +3999,7 @@ func _init_loc_and_a11y() -> void:
 		_way_glimpse_modal.set("loc", loc)
 	if turn != null:
 		turn.loc = loc
-	for w_init in [_win, _full, _menu, _hint_banner, _places, _outliner, _comparison, _panel, _fight, _centre, _map]:
+	for w_init in [_win, _full, _menu, _hint_banner, _places, _outliner, _comparison, _panel, _fight, _centre, _map, _perk_picker, _way_glimpse_modal, _mat_picker]:
 		if w_init != null and w_init.has_method("refresh_locale"):
 			w_init.call("refresh_locale")
 	if _a11y_live_region == null:
@@ -4051,6 +4051,28 @@ func _refresh_greybox_note() -> void:
 	note.visible = zones_shown and note.text != ""
 
 
+func _mode_tip_text(mode_name: String) -> String:
+	match mode_name:
+		"Terrain":
+			return _t("ui.map.mode_tip.terrain")
+		"Development":
+			return _t("ui.map.mode_tip.development")
+		"Goods":
+			return _t("ui.map.mode_tip.goods")
+		_:
+			return _t("ui.map.not_in_greybox")
+
+
+func _zoom_ctrl_tip_text(kind: String) -> String:
+	match kind:
+		"out":
+			return _t("ui.map.zoom_out_or_the_wheel")
+		"in":
+			return _t("ui.map.zoom_in_or_the_wheel")
+		_:
+			return _t("ui.map.the_whole_continent_0")
+
+
 ## Updates Z1 resource box names, Z2 window buttons, Z4/Z5 labels for the active locale.
 func _sync_hud_chrome_locale() -> void:
 	_refresh_greybox_note()
@@ -4060,13 +4082,32 @@ func _sync_hud_chrome_locale() -> void:
 	_box_power.set_resource_name(_t("ui.hud.box.power"))
 	_box_renown.set_resource_name(_t("ui.hud.box.renown"))
 	_box_sect.set_resource_name(_t("ui.hud.box.sect"))
+	if _wiki_button != null and is_instance_valid(_wiki_button):
+		_wiki_button.accessibility_name = _t("ui.map.wiki")
+		TooltipLayer.set_tip(_wiki_button, _t("ui.map.wiki_f1_terms_traits_realms_elements_ties"))
+	if _menu_button != null and is_instance_valid(_menu_button):
+		_menu_button.accessibility_name = _t("ui.map.game_menu")
+		TooltipLayer.set_tip(_menu_button, _t("ui.map.game_menu_esc_save_load_settings_quit"))
+	TooltipLayer.set_tip(_portrait, _t("ui.map.your_character_click_to_open_the_sheet_c"))
+	TooltipLayer.set_tip(_focus, _t("ui.map.season_focus_opens_the_focus_comparison"))
 	_borders_button.text = _t("ui.map.borders")
 	var borders_on: bool = _borders_button.button_pressed
 	_borders_button.accessibility_name = _t("ui.map.borders_on") if borders_on else _t("ui.map.borders_off")
 	TooltipLayer.set_tip(_borders_button, _t("ui.map.region_and_province_borders_on_the_map_a_set"))
 	_names_button.text = _t("ui.map.names")
 	TooltipLayer.set_tip(_names_button, _t("ui.map.show_every_village_s_name_on_the_map_off_a_v"))
-	_zoom_button.text = _t("ui.map.region_view")
+	_zoom_button.text = _t("ui.map.continent_view") if _map.is_region_zoom() else _t("ui.map.region_view")
+	TooltipLayer.set_tip(_zoom_button, _t("ui.map.zoom_in_around_you_to_see_what_you_can_do_ne"))
+	for pair in _zoom_ctrl_tips:
+		var zb: Button = pair[0] as Button
+		var z_tip: String = _zoom_ctrl_tip_text(str(pair[1]))
+		if zb != null and is_instance_valid(zb):
+			zb.accessibility_name = z_tip
+			TooltipLayer.set_tip(zb, z_tip)
+	for pair in _mode_btn_tips:
+		var mb_tip: Button = pair[0] as Button
+		if mb_tip != null and is_instance_valid(mb_tip):
+			TooltipLayer.set_tip(mb_tip, _mode_tip_text(str(pair[1])))
 	for mk in _mode_buttons:
 		var mb: Button = _mode_buttons[mk] as Button
 		if mb != null and is_instance_valid(mb):

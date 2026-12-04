@@ -398,7 +398,8 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false) -> Diction
 
 	# Build WorldDB pre-mutation; copy_tables = true by default so input mutations cannot alias live state,
 	# while disk-load paths owning freshly JSON-parsed input pass owns_dict = true to avoid peak RAM duplication (ADR-0011 D4).
-	var loaded_db: WorldDB = WorldDB.from_dict(raw_db, not owns_dict)
+	# skip_validation = true avoids re-scanning all table records already validated by validate_db_dict() above.
+	var loaded_db: WorldDB = WorldDB.from_dict(raw_db, not owns_dict, true)
 	if not loaded_db.has_record("people", pid):
 		return {"ok": false, "lines": ["Save references missing player '%s'." % pid]}
 
@@ -433,6 +434,7 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false) -> Diction
 	var load_warnings: Array = []
 	var tree_baseline: String = DaoDoTree.BASELINE
 	var tree_nodes_map: Dictionary = s.tree.nodes
+	var any_tree_realloc: bool = false
 	for rec in s.db.all("people"):
 		var lc_v: Variant = rec.get("linh_can", null)
 		if lc_v is Dictionary:
@@ -453,6 +455,8 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false) -> Diction
 				rec["tree_baseline"] = ""
 			if str(rec.get("tree_baseline", "")) != tree_baseline:
 				migrate_tree_record(s, rec)
+			if bool(rec.get("_tree_realloc", false)):
+				any_tree_realloc = true
 			var raw_tn: Variant = rec.get("tree_nodes", null)
 			if raw_tn is Array and not (raw_tn as Array).is_empty():
 				for n in raw_tn as Array:
@@ -470,7 +474,8 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false) -> Diction
 		if nat_warn != "":
 			load_warnings.append(nat_warn)
 	s._wire()
-	reallocate_migrated(s)
+	if any_tree_realloc:
+		reallocate_migrated(s)
 	migrate_and_sanitize_talismans(s, data, pid, load_warnings)
 	s.player = Character.from_dict(s.db.get_record("people", pid))
 	if s.ticker != null:

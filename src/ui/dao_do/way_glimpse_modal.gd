@@ -231,6 +231,7 @@ static func sample_view(gd: GameData = null, offer_ids: Array = ["kiem", "hoa", 
 
 ## Opens the modal with [param view_data] (deep-copied) and remembers [param opener] for focus return.
 func open_modal(view_data: Dictionary, opener: Control = null) -> void:
+	_refresh_chrome_locale()
 	_view = view_data.duplicate(true)
 	_selected_id = ""
 	_armed_action = ""
@@ -430,8 +431,23 @@ func fit_viewport(w: float = 0.0, h: float = 0.0) -> void:
 	_scroll.custom_minimum_size = Vector2(target_w - 28.0, target_scroll_h)
 
 
+func _refresh_chrome_locale() -> void:
+	_confirm_cancel_btn.text = _t("ui.dao_do.cancel")
+	_menu_btn.text = _t("ui.perk.game_menu_esc")
+	TooltipLayer.set_tip(_menu_btn, {
+		"title": _t("ui.perk.game_menu"),
+		"summary": _t("ui.way.glimpse.menu_tip"),
+	})
+	_decline_btn.text = _t("ui.way.glimpse.decline_btn")
+	TooltipLayer.set_tip(_decline_btn, {
+		"title": _t("ui.way.glimpse.decline_btn"),
+		"summary": _t("ui.way.glimpse.decline_tip"),
+	})
+
+
 ## Refreshes localized chrome labels cleanly without mutating gameplay state.
 func refresh_locale() -> void:
+	_refresh_chrome_locale()
 	if visible and not _view.is_empty():
 		var sel: String = _selected_id
 		var arm: String = _armed_action
