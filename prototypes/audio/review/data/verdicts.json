@@ -1,0 +1,141 @@
+{
+ "flow-war-01": {
+  "verdict": "keep",
+  "stars": 4,
+  "notes": "Favourite so far; wants this sound for the main map too (without war).",
+  "updated": "2026-12-01T10:32:55.903Z"
+ },
+ "gem-main-01": {
+  "stars": 3,
+  "updated": "2026-12-01T10:13:52.650Z",
+  "verdict": "maybe"
+ },
+ "gem-main-02": {
+  "stars": 3,
+  "updated": "2026-12-01T10:14:45.420Z",
+  "verdict": "maybe"
+ },
+ "gem-main-03": {
+  "stars": 3.5,
+  "updated": "2026-12-01T10:38:23.388Z",
+  "verdict": "keep",
+  "score": 7
+ },
+ "gem-main-04": {
+  "stars": 3.5,
+  "updated": "2026-12-01T10:38:26.803Z",
+  "verdict": "keep",
+  "score": 7
+ },
+ "gem-main-05": {
+  "stars": 3,
+  "updated": "2026-12-01T10:17:10.439Z",
+  "verdict": "maybe"
+ },
+ "gem-main-06": {
+  "stars": 1.5,
+  "updated": "2026-12-01T10:38:41.389Z",
+  "verdict": "drop",
+  "score": 3
+ },
+ "gem-war-01": {
+  "stars": 2.5,
+  "updated": "2026-12-01T10:38:43.316Z",
+  "verdict": "drop",
+  "score": 5
+ },
+ "gem-calamity-01": {
+  "verdict": "keep",
+  "updated": "2026-12-01T10:19:33.922Z",
+  "stars": 3
+ },
+ "flow-main-01": {
+  "verdict": "maybe",
+  "updated": "2026-12-01T10:38:50.329Z",
+  "stars": 3,
+  "score": 6
+ },
+ "flow-calamity-01": {
+  "stars": 3,
+  "updated": "2026-12-01T10:32:44.355Z",
+  "verdict": "maybe"
+ },
+ "flow-council-01": {
+  "stars": 3.5,
+  "updated": "2026-12-01T10:38:59.165Z",
+  "verdict": "keep",
+  "score": 7
+ },
+ "flow-council-02": {
+  "score": 6,
+  "stars": 3,
+  "updated": "2026-12-01T10:40:07.711Z",
+  "verdict": "maybe"
+ },
+ "flow-council-03": {
+  "score": 6,
+  "stars": 3,
+  "updated": "2026-12-01T10:40:48.359Z",
+  "verdict": "maybe"
+ },
+ "flow-med-01": {
+  "score": 5,
+  "stars": 2.5,
+  "updated": "2026-12-01T10:44:05.971Z",
+  "verdict": "drop",
+  "tags": [
+   "muddy"
+  ]
+ },
+ "flow-med-02": {
+  "score": 3,
+  "stars": 1.5,
+  "updated": "2026-12-01T10:44:01.477Z",
+  "verdict": "drop",
+  "tags": [
+   "muddy"
+  ]
+ },
+ "flow-med-03": {
+  "score": 6,
+  "stars": 3,
+  "updated": "2026-12-01T10:43:52.393Z",
+  "verdict": "maybe",
+  "tags": [
+   "too generic"
+  ]
+ },
+ "flow-med-04": {
+  "verdict": "maybe",
+  "updated": "2026-12-01T10:46:09.167Z",
+  "score": 6,
+  "stars": 3,
+  "tags": [
+   "too generic"
+  ]
+ },
+ "flow-solo-guqin": {
+  "score": 5,
+  "stars": 2.5,
+  "updated": "2026-12-01T10:46:49.853Z",
+  "verdict": "drop"
+ },
+ "flow-solo-xiao": {
+  "score": 5,
+  "stars": 2.5,
+  "updated": "2026-12-01T10:47:17.562Z",
+  "verdict": "maybe"
+ },
+ "flow-solo-erhu": {
+  "score": 5,
+  "stars": 2.5,
+  "updated": "2026-12-01T10:49:53.664Z",
+  "verdict": "maybe"
+ },
+ "flow-solo-lute": {
+  "score": 7,
+  "stars": 3.5,
+  "updated": "2026-12-01T10:50:15.487Z",
+  "verdict": "keep"
+ }
+}
