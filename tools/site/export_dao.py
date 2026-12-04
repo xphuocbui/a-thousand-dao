@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exporter for the Đạo Catalogue (The Way — 93 Live Ways) compendium page.
+"""Exporter for the Đạo Catalogue (The Way — 301 Live Ways) compendium page.
 
 Reads:
   - assets/data/dao.json
@@ -676,14 +676,14 @@ def run_selftest(payload: dict[str, Any]) -> list[str]:
     arts = payload.get("arts", {})
     stats = payload.get("stats", {})
 
-    if len(ways) != 93:
-        errs.append(f"Expected 93 live Ways, got {len(ways)}")
-    if counts.get("open") != 78 or counts.get("secret") != 15:
-        errs.append(f"Expected 78 open / 15 secret Ways, got {counts.get('open')} / {counts.get('secret')}")
-    if counts.get("nodes") != 13817:
-        errs.append(f"Expected 13,817 total nodes, got {counts.get('nodes')}")
-    if counts.get("capstones") != 330:
-        errs.append(f"Expected 330 capstones, got {counts.get('capstones')}")
+    if len(ways) != 301:
+        errs.append(f"Expected 301 live Ways, got {len(ways)}")
+    if counts.get("open") != 270 or counts.get("secret") != 31:
+        errs.append(f"Expected 270 open / 31 secret Ways, got {counts.get('open')} / {counts.get('secret')}")
+    if counts.get("nodes") != 48104:
+        errs.append(f"Expected 48,104 total nodes, got {counts.get('nodes')}")
+    if counts.get("capstones") != 954:
+        errs.append(f"Expected 954 capstones, got {counts.get('capstones')}")
     if counts.get("practitioners") != 202:
         errs.append(f"Expected 202 canonical practitioners, got {counts.get('practitioners')}")
     if len(effects) == 0:

@@ -1903,7 +1903,7 @@
       addMod("Capability #17: Thú Hồn Hợp Thể", "bonus_slots", -1.0, "cap");
     }
 
-    // --- 4. Đạo Ways (93 Live Ways) ---
+    // --- 4. Đạo Ways (301 Live Ways) ---
     // dao.data.js node tuple: [x, y, kind("S"|"R"|"s"|"N"|"K"), facetIdx, modPaletteIdx, name?, effectIdx?, tierCode?, closing?, arts?]
     const daoEffects = (catalog.D && catalog.D.effects) || {};
     for (const wEntry of (build.daoWays || []).slice(0, 4)) {

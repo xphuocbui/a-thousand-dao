@@ -3297,7 +3297,7 @@
         <!-- Đạo Way Panel -->
         <div class="pob-card">
           <div class="pob-card-head">
-            <div class="pob-card-title">${esc(t("Đạo Ways (93 Live Ways)", "Đạo Lộ Tu Hành (93 Đạo)"))}</div>
+            <div class="pob-card-title">${esc(t(`Đạo Ways (${catalog.waysList.length} Live Ways)`, `Đạo Lộ Tu Hành (${catalog.waysList.length} Đạo)`))}</div>
             <span class="pob-card-sub">${b.daoWays.length} / 4 ${esc(t("active", "đang chọn"))}</span>
           </div>
 
@@ -3347,7 +3347,7 @@
             </div>
           ` : ""}
 
-          <input id="waySearchInput" class="pob-input" type="text" value="${esc(UI.waySearch)}" placeholder="${esc(t("Add another Đạo Way (search 93 ways)...", "Thêm Đạo Lộ (tìm trong 93 Đạo)..."))}" style="width:100%;margin-bottom:7px">
+          <input id="waySearchInput" class="pob-input" type="text" value="${esc(UI.waySearch)}" placeholder="${esc(t(`Add another Đạo Way (search ${catalog.waysList.length} ways)...`, `Thêm Đạo Lộ (tìm trong ${catalog.waysList.length} Đạo)...`))}" style="width:100%;margin-bottom:7px">
           <div class="picker-list" style="max-height:170px">
             ${waysFiltered.map((w) => {
               const has = b.daoWays.some((x) => x.id === w.id);

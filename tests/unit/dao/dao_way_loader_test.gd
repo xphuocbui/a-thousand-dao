@@ -2,38 +2,105 @@ extends DaoTestSuite
 ## Unit, negative-fixture linter, and 94-Way stress benchmark tests for System #39 The Way
 ## (Story m3-way-001; ADR-0016 Decision 1; AC-DAO-01..03, 21..23, 26..28).
 
-const EXPECTED_93_WAYS := [
-	"am", "am_duong", "an", "bang", "bi_ngan", "bo_de",
-	"cam", "can_khon", "chuong", "co", "cot", "dai",
-	"dan", "dao_arm", "diet", "dieu", "doc", "dong_tinh",
-	"han", "hiep", "hieu", "hoa", "hoa_change", "hoa_lac",
-	"hoa_paint", "hoang", "hoang_tuyen", "hon", "hon_don", "hong_tran",
-	"hu_thuc", "huyen", "huyet", "kiem", "kiep", "kim",
-	"ky_craft", "ky_go", "lien", "loi", "long", "luan_hoi",
-	"ma", "menh", "mi", "moc", "mong", "nghich",
-	"ngoc", "ngu_hanh", "nhan", "nhan_qua", "nho", "phan_than",
-	"phe", "phong", "phong_nguyet", "quang", "quy", "sat",
-	"si", "sinh_tu", "su", "tam", "thai_am", "thai_duong",
-	"than", "thau", "the", "the_oath", "thien", "thien_dao",
-	"tho", "thoi", "thu", "thu_keep", "thuong", "thuy",
-	"ti", "tieu_dao", "tinh", "tinh_cam", "tran_array", "tran_seal",
-	"tu_thoi", "tuu", "vo_cuc", "vo_tinh", "vo_vi", "vu",
-	"vu_dance", "vuc", "xa",
+const EXPECTED_301_WAYS := [
+	"am", "am_duong", "am_khi", "am_tinh", "an", "an_dat",
+	"an_oai", "an_tinh", "ap_che", "ba_hi", "bach_ho", "bang",
+	"bao_ho", "bat_dinh", "bat_quai", "bep_cook", "bi_ai", "bi_minh",
+	"bi_ngan", "bich_thuy", "bien_huyen", "binh_an", "bo_de", "cam",
+	"cam_che", "can_bang", "can_cu", "can_khon", "cau_sickle", "cau_vong",
+	"cham_needle", "chan_gia", "chan_nga", "chan_quake", "chap_niem", "chi_finger",
+	"chi_paper", "chiem_omen", "chiet_cat", "chinh", "chuong", "chuong_bell",
+	"chuong_khi", "chuy", "chuyen_hoa", "co", "con", "con_bang",
+	"cong_sinh", "cot", "cuc_canh", "cuoc_kick", "cuong_phong", "cuong_vong",
+	"cuu_tieu", "dai", "dai_dung", "dan", "dao_arm", "diet",
+	"dieu", "dieu_carve", "dinh_tripod", "do_the", "doan_tuyet", "doc",
+	"dong_tinh", "dung_nham", "duong_cam", "duong_sinh", "giac_ngo", "giam_thach",
+	"giao_long", "hac", "han", "hanh_lo", "hiep", "hieu",
+	"hieu_sinh", "hinh_phat", "ho_fox", "ho_phach", "hoa", "hoa_change",
+	"hoa_giai", "hoa_lac", "hoa_paint", "hoan_chuyen", "hoan_vu", "hoang",
+	"hoang_tuyen", "hon", "hon_don", "hon_giac", "hon_phach", "hong_thuy",
+	"hong_tran", "hu_thuc", "hu_vo", "huong", "huyen", "huyen_mon",
+	"huyen_thu", "huyet", "khai_khi", "khai_thien", "khat_seal", "khat_vong",
+	"khe_pact", "khiem", "kho_hanh", "kho_vinh", "khoi_loi", "khoi_nguyen",
+	"kich_halberd", "kiem", "kien_abode", "kien_nhan", "kiep", "kim",
+	"kim_o", "kinh_guong", "kinh_mach", "ky_craft", "ky_go", "ky_luat",
+	"lien", "lien_hoan", "linh_mach", "linh_vuu", "loi", "long",
+	"lu_ban", "lu_khach", "luan_hoi", "luan_ly", "luc", "luu_chuyen",
+	"luu_ly", "luu_sa", "luu_truyen", "luy", "luyen_nguc", "ma",
+	"mac_diet", "mac_ink", "menh", "mi", "moc", "mong",
+	"ngam_chant", "ngao", "nghi", "nghich", "nghich_chuyen", "ngoc",
+	"ngoc_tho", "ngoc_ty", "ngu_hanh", "ngu_tang", "ngu_van", "nguyen_vong",
+	"nhan", "nhan_qua", "nhan_tinh", "nhat_duong", "nhat_khi", "nhat_thuc",
+	"nho", "nhuoc_thuy", "no_crossbow", "nong", "pham_tam", "phan_than",
+	"phan_xa", "phe", "phien", "phien_thuyen", "phong", "phong_an",
+	"phong_nguyet", "phu_axe", "phu_du", "phung_hoa", "phuong", "phuong_vi",
+	"quang", "quy", "quy_an", "quy_shell", "quyen", "quyet_tam",
+	"ren", "sat", "sat_luc", "si", "sinh_tu", "son_ha",
+	"song_hanh", "song_kiem", "su", "su_chron", "suong", "ta_heterodox",
+	"tam", "tam_dang", "tan_parasol", "tang_an", "tang_thuong", "tao_hoa",
+	"thai_am", "thai_co", "thai_cuc", "thai_duong", "thai_hu", "thai_nhat",
+	"thai_so", "tham", "than", "than_moc", "than_niem", "than_thong",
+	"thanh_am", "thanh_tinh", "thau", "the", "the_oath", "thi_verse",
+	"thien", "thien_chuc", "thien_co", "thien_dao", "thien_luoi", "tho",
+	"thoat_tuc", "thoi", "thu", "thu_keep", "thuan_bash", "thuan_phac",
+	"thue_cost", "thuong", "thuy", "ti", "tich_luy", "tich_tinh",
+	"tien_whip", "tieu_dao", "tieu_dart", "tieu_ngao", "tin", "tinh",
+	"tinh_cam", "tinh_than", "tinh_tu", "tinh_van", "tra", "tran_array",
+	"tran_seal", "trao", "trieu", "trung_nghia", "trung_swarm", "truong_sinh",
+	"truong_staff", "tu_bao", "tu_do", "tu_magnet", "tu_thoi", "tu_tinh",
+	"tue_nguyet", "tuoc_doat", "tuong_khac", "tuong_niem", "tuong_sinh", "tuong_so",
+	"tuu", "tuy_nguyen", "tuy_tam", "tuyet_doi", "van_chu", "van_cloud",
+	"van_co", "van_hoi", "van_kiep", "van_phap", "van_tinh", "vinh_hang",
+	"vo_cuc", "vo_giap", "vo_nga", "vo_tinh", "vo_vi", "vong_delusion",
+	"vu", "vu_dance", "vuc", "xa", "xa_renounce", "xich_chain",
+	"y_med",
 ]
 const EXPECTED_OPEN_WAYS := [
-	"am", "am_duong", "an", "bi_ngan", "bo_de", "cam",
-	"can_khon", "chuong", "co", "cot", "dai", "dao_arm",
-	"diet", "dieu", "dong_tinh", "han", "hiep", "hieu",
-	"hoa_change", "hoa_lac", "hoa_paint", "hoang", "hoang_tuyen", "hon",
-	"hong_tran", "hu_thuc", "huyen", "huyet", "kiem", "kiep",
-	"ky_craft", "ky_go", "lien", "long", "luan_hoi", "ma",
-	"menh", "mi", "mong", "nghich", "nhan", "nhan_qua",
-	"nho", "phan_than", "phe", "phong_nguyet", "quang", "quy",
-	"sat", "si", "sinh_tu", "su", "tam", "thai_am",
-	"than", "thau", "the", "the_oath", "thien", "thien_dao",
-	"thoi", "thu", "thu_keep", "thuong", "ti", "tieu_dao",
-	"tinh", "tinh_cam", "tran_array", "tran_seal", "tu_thoi", "tuu",
-	"vo_cuc", "vo_tinh", "vo_vi", "vu_dance", "vuc", "xa",
+	"am", "am_duong", "am_khi", "am_tinh", "an", "an_dat",
+	"an_oai", "an_tinh", "ap_che", "ba_hi", "bach_ho", "bao_ho",
+	"bat_dinh", "bat_quai", "bep_cook", "bi_ai", "bi_minh", "bi_ngan",
+	"bich_thuy", "bien_huyen", "binh_an", "bo_de", "cam", "cam_che",
+	"can_bang", "can_cu", "can_khon", "cau_sickle", "cau_vong", "cham_needle",
+	"chan_gia", "chan_nga", "chap_niem", "chi_finger", "chi_paper", "chiem_omen",
+	"chiet_cat", "chinh", "chuong", "chuong_bell", "chuy", "chuyen_hoa",
+	"co", "con", "con_bang", "cong_sinh", "cot", "cuc_canh",
+	"cuoc_kick", "cuong_vong", "cuu_tieu", "dai", "dai_dung", "dao_arm",
+	"diet", "dieu", "dieu_carve", "dinh_tripod", "do_the", "doan_tuyet",
+	"dong_tinh", "duong_cam", "duong_sinh", "giac_ngo", "giao_long", "hac",
+	"han", "hanh_lo", "hiep", "hieu", "hieu_sinh", "hinh_phat",
+	"ho_fox", "ho_phach", "hoa_change", "hoa_giai", "hoa_lac", "hoa_paint",
+	"hoan_chuyen", "hoan_vu", "hoang", "hoang_tuyen", "hon", "hon_giac",
+	"hon_phach", "hong_tran", "hu_thuc", "hu_vo", "huong", "huyen",
+	"huyen_mon", "huyen_thu", "huyet", "khai_khi", "khai_thien", "khat_seal",
+	"khat_vong", "khe_pact", "khiem", "kho_hanh", "kho_vinh", "khoi_loi",
+	"khoi_nguyen", "kich_halberd", "kiem", "kien_abode", "kien_nhan", "kiep",
+	"kinh_guong", "kinh_mach", "ky_craft", "ky_go", "ky_luat", "lien",
+	"lien_hoan", "linh_mach", "linh_vuu", "long", "lu_ban", "lu_khach",
+	"luan_hoi", "luan_ly", "luc", "luu_chuyen", "luu_ly", "luu_truyen",
+	"luy", "ma", "mac_diet", "mac_ink", "menh", "mi",
+	"mong", "ngam_chant", "ngao", "nghi", "nghich", "nghich_chuyen",
+	"ngoc_tho", "ngoc_ty", "ngu_tang", "ngu_van", "nguyen_vong", "nhan",
+	"nhan_qua", "nhan_tinh", "nhat_khi", "nhat_thuc", "nho", "nhuoc_thuy",
+	"no_crossbow", "pham_tam", "phan_than", "phan_xa", "phe", "phien",
+	"phien_thuyen", "phong_an", "phong_nguyet", "phu_axe", "phu_du", "phung_hoa",
+	"phuong", "phuong_vi", "quang", "quy", "quy_an", "quy_shell",
+	"quyen", "quyet_tam", "ren", "sat", "sat_luc", "si",
+	"sinh_tu", "son_ha", "song_hanh", "song_kiem", "su", "su_chron",
+	"ta_heterodox", "tam", "tam_dang", "tan_parasol", "tang_an", "tang_thuong",
+	"tao_hoa", "thai_am", "thai_co", "thai_cuc", "thai_hu", "thai_nhat",
+	"thai_so", "tham", "than", "than_niem", "than_thong", "thanh_am",
+	"thanh_tinh", "thau", "the", "the_oath", "thi_verse", "thien",
+	"thien_chuc", "thien_co", "thien_dao", "thien_luoi", "thoat_tuc", "thoi",
+	"thu", "thu_keep", "thuan_bash", "thuan_phac", "thue_cost", "thuong",
+	"ti", "tich_luy", "tich_tinh", "tien_whip", "tieu_dao", "tieu_dart",
+	"tieu_ngao", "tin", "tinh", "tinh_cam", "tinh_than", "tinh_tu",
+	"tinh_van", "tra", "tran_array", "tran_seal", "trao", "trung_nghia",
+	"trung_swarm", "truong_sinh", "truong_staff", "tu_bao", "tu_do", "tu_thoi",
+	"tu_tinh", "tue_nguyet", "tuoc_doat", "tuong_khac", "tuong_niem", "tuong_sinh",
+	"tuong_so", "tuu", "tuy_nguyen", "tuy_tam", "tuyet_doi", "van_chu",
+	"van_co", "van_hoi", "van_kiep", "van_phap", "van_tinh", "vinh_hang",
+	"vo_cuc", "vo_giap", "vo_nga", "vo_tinh", "vo_vi", "vong_delusion",
+	"vu_dance", "vuc", "xa", "xa_renounce", "xich_chain", "y_med",
 ]
 
 var _tmp_dirs: Array[String] = []
@@ -114,9 +181,9 @@ func test_ac1_flagship_ways_registry_freeze_and_data_bin_roundtrip() -> void:
 	assert_true((kiem["theme_stats"] as Array).is_read_only(), "kiem.theme_stats read-only")
 	assert_true((kiem["req"] as Dictionary).is_read_only(), "kiem.req read-only")
 
-	# Canonical sorted 93 Ways + 78 open Ways (>= dao_open_min)
+	# Canonical sorted 301 Ways + 270 open Ways (>= dao_open_min)
 	var ids: PackedStringArray = DaoWay.way_ids(gd)
-	assert_eq(Array(ids), EXPECTED_93_WAYS, "93 Ways in canonical sorted id order")
+	assert_eq(Array(ids), EXPECTED_301_WAYS, "301 Ways in canonical sorted id order")
 	var consts: Dictionary = DaoWay.constants(gd)
 	assert_eq(int(consts["dao_node_cost"]), 2, "Locked Ruling A1 dao_node_cost == 2")
 	assert_near(float(consts["dao_premium"]), 1.0, 1e-6, "Locked Ruling A1 dao_premium == 1.0")
@@ -132,7 +199,7 @@ func test_ac1_flagship_ways_registry_freeze_and_data_bin_roundtrip() -> void:
 		assert_true(str(w["gloss"]).strip_edges() != "", "%s has English gloss" % wid)
 		if (w["req"] as Dictionary).is_empty():
 			open_ids.append(wid)
-	assert_eq(open_ids, EXPECTED_OPEN_WAYS, "exact 78 open Ways (>= dao_open_min)")
+	assert_eq(open_ids, EXPECTED_OPEN_WAYS, "exact 270 open Ways (>= dao_open_min)")
 
 	# Base element & Thunder variant min_purity == 30
 	for el_id in ["hoa", "kim", "moc", "tho", "thuy"]:
@@ -195,7 +262,7 @@ func test_ac1_flagship_ways_registry_freeze_and_data_bin_roundtrip() -> void:
 	var worker_gd := GameData.new()
 	worker_gd.setup(DataRegistry.from_files(loaded as Dictionary))
 	worker_gd.freeze()
-	assert_eq(Array(DaoWay.way_ids(worker_gd)), EXPECTED_93_WAYS, "worker GameData preserves all 93 Ways")
+	assert_eq(Array(DaoWay.way_ids(worker_gd)), EXPECTED_301_WAYS, "worker GameData preserves all 301 Ways")
 	assert_eq(DaoWay.capstone_depths(worker_gd, "kiem"), k_depths, "worker capstone depths match")
 
 
@@ -562,7 +629,7 @@ static func _build_synthetic_94_way_json_text(src_ways: Array, consts: Dictionar
 
 
 func test_ac3_shipped_24_way_and_synthetic_94_way_perf_and_ram_budget() -> void:
-	# 1. Measure shipped 24-Way file: parse + validate_json_value + freeze + DaoWay.catalog
+	# 1. Measure shipped 301-Way (48,104 nodes) file: parse + validate_json_value + freeze + DaoWay.catalog
 	var shipped_text: String = FileAccess.get_file_as_string("res://assets/data/dao.json")
 	assert_true(shipped_text.length() > 10000, "shipped dao.json readable for benchmark")
 
@@ -570,32 +637,37 @@ func test_ac3_shipped_24_way_and_synthetic_94_way_perf_and_ram_budget() -> void:
 	var _warmup: Variant = JSON.parse_string("{\"schema_version\":1}")
 	DaoWay.clear_cache()
 
-	var mem24_before: int = int(Performance.get_monitor(Performance.MEMORY_STATIC))
-	var t24_start: int = Time.get_ticks_usec()
+	var mem301_before: int = int(Performance.get_monitor(Performance.MEMORY_STATIC))
+	var t301_start: int = Time.get_ticks_usec()
 
-	var parsed24_v: Variant = JSON.parse_string(shipped_text)
-	assert_true(parsed24_v is Dictionary, "24-Way JSON parse OK")
-	var parsed24: Dictionary = parsed24_v as Dictionary
-	assert_eq(DataRegistry.validate_json_value(parsed24, "dao"), "", "24-Way validate_json_value OK")
-	var reg24 := DataRegistry.from_files({"dao": parsed24})
-	var gd24 := GameData.new()
-	gd24.setup(reg24)
-	gd24.freeze()
-	var cat24: Dictionary = DaoWay.catalog(gd24)
+	var parsed301_v: Variant = JSON.parse_string(shipped_text)
+	assert_true(parsed301_v is Dictionary, "301-Way JSON parse OK")
+	var parsed301: Dictionary = parsed301_v as Dictionary
+	assert_eq(DataRegistry.validate_json_value(parsed301, "dao"), "", "301-Way validate_json_value OK")
+	var reg301 := DataRegistry.from_files({"dao": parsed301})
+	var gd301 := GameData.new()
+	gd301.setup(reg301)
+	gd301.freeze()
 
-	var t24_ms: float = float(Time.get_ticks_usec() - t24_start) / 1000.0
-	var mem24_mb: float = float(maxi(0, int(Performance.get_monitor(Performance.MEMORY_STATIC)) - mem24_before)) / (1024.0 * 1024.0)
-	assert_eq((cat24["way_ids"] as PackedStringArray).size(), 93, "Shipped 93-Way benchmark indexed 93 Ways")
-	var total_nodes24: int = 0
-	for wid in (cat24["way_ids"] as PackedStringArray):
-		total_nodes24 += int((cat24["way_by_id"] as Dictionary)[wid]["node_count"])
+	var cat_mem_before: int = int(Performance.get_monitor(Performance.MEMORY_STATIC))
+	var cat_start: int = Time.get_ticks_usec()
+	var cat301: Dictionary = DaoWay.catalog(gd301)
+	var cat_ms: float = float(Time.get_ticks_usec() - cat_start) / 1000.0
+	var cat_mem_mb: float = float(maxi(0, int(Performance.get_monitor(Performance.MEMORY_STATIC)) - cat_mem_before)) / (1024.0 * 1024.0)
+
+	var t301_ms: float = float(Time.get_ticks_usec() - t301_start) / 1000.0
+	var mem301_mb: float = float(maxi(0, int(Performance.get_monitor(Performance.MEMORY_STATIC)) - mem301_before)) / (1024.0 * 1024.0)
+	assert_eq((cat301["way_ids"] as PackedStringArray).size(), 301, "Shipped 301-Way benchmark indexed 301 Ways")
+	var total_nodes301: int = 0
+	for wid in (cat301["way_ids"] as PackedStringArray):
+		total_nodes301 += int((cat301["way_by_id"] as Dictionary)[wid]["node_count"])
 
 	# 2. Synthesize 94-Way x 150-node (14,100-node) JSON string before timing/memory window
-	var text94: String = _build_synthetic_94_way_json_text(parsed24["ways"] as Array, parsed24["constants"] as Dictionary)
-	parsed24 = {}
-	cat24 = {}
-	reg24 = null
-	gd24 = null
+	var text94: String = _build_synthetic_94_way_json_text(parsed301["ways"] as Array, parsed301["constants"] as Dictionary)
+	parsed301 = {}
+	cat301 = {}
+	reg301 = null
+	gd301 = null
 	DaoWay.clear_cache()
 
 	var mem94_before: int = int(Performance.get_monitor(Performance.MEMORY_STATIC))
@@ -621,14 +693,16 @@ func test_ac3_shipped_24_way_and_synthetic_94_way_perf_and_ram_budget() -> void:
 	# Verify graph query works cleanly on the 94-Way catalog too
 	assert_true(DaoWay.neighbors(gd94, "way_093", 0).size() >= 1, "94-Way graph query succeeds")
 
-	print("BENCHMARK [m3-way-001]: 93-Way (%d nodes) = %.2f ms / %.3f MB | 94-Way (%d nodes) = %.2f ms / %.3f MB" % [
-		total_nodes24, t24_ms, mem24_mb, total_nodes94, t94_ms, mem94_mb
+	print("BENCHMARK [m3-way-001]: 301-Way (%d nodes) = %.2f ms / %.3f MB (catalog = %.2f ms / %.3f MB) | 94-Way (%d nodes) = %.2f ms / %.3f MB" % [
+		total_nodes301, t301_ms, mem301_mb, cat_ms, cat_mem_mb, total_nodes94, t94_ms, mem94_mb
 	])
 
 	assert_eq((cat94["way_ids"] as PackedStringArray).size(), 94, "94-Way benchmark indexed 94 Ways")
 	assert_eq(total_nodes94, 14100, "94-Way benchmark has 14,100 nodes")
-	assert_true(t24_ms < 15.0, "93-Way load+validate+freeze+index %.2f ms < 15.0 ms" % t24_ms)
-	assert_true(mem24_mb <= 4.0, "93-Way RAM delta %.3f MB <= 4.0 MB" % mem24_mb)
+	assert_true(t301_ms < 50.0, "301-Way load+validate+freeze+index %.2f ms < 50.0 ms" % t301_ms)
+	assert_true(mem301_mb <= 16.0, "301-Way RAM delta %.3f MB <= 16.0 MB" % mem301_mb)
+	assert_true(cat_ms < 2.0, "301-Way DaoWay.catalog %.2f ms < 2.0 ms" % cat_ms)
+	assert_true(cat_mem_mb <= 0.5, "301-Way DaoWay.catalog RAM delta %.3f MB <= 0.5 MB" % cat_mem_mb)
 	assert_true(t94_ms < 15.0, "94-Way load+validate+freeze+index %.2f ms < 15.0 ms" % t94_ms)
 	assert_true(mem94_mb <= 4.0, "94-Way RAM delta %.3f MB <= 4.0 MB" % mem94_mb)
 

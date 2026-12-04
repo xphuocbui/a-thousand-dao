@@ -37,7 +37,9 @@ if HERE not in sys.path:
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 OUT_PATH = os.path.join(ROOT, "assets", "data", "dao.json")
 WAVES_DIR = os.path.join(HERE, "waves")
+PATTERNS_DIR = os.path.join(HERE, "patterns")
 
+import pattern_shapes  # noqa: E402
 import silhouette_lib  # noqa: E402
 
 SCHEMA_VERSION = 1
@@ -395,6 +397,8 @@ SHAPES: dict[str, tuple[list[tuple[float, float]], str, list[tuple[int, int]], i
         4,
     ),
 }
+
+SHAPES.update(pattern_shapes.EXTRA_SHAPES)
 
 
 def _seg_cross(p1: tuple[float, float], p2: tuple[float, float], p3: tuple[float, float], p4: tuple[float, float]) -> bool:
@@ -3602,6 +3606,14 @@ def discover_wave_paths(waves_dir: str = WAVES_DIR) -> list[str]:
     return sorted(os.path.abspath(p) for p in glob.glob(pattern) if os.path.isfile(p))
 
 
+def discover_pattern_paths(patterns_dir: str = PATTERNS_DIR) -> list[str]:
+    """Return sorted absolute paths of all pattern modules (`p_*.py`) under `patterns_dir`."""
+    if not os.path.isdir(patterns_dir):
+        return []
+    pattern = os.path.join(patterns_dir, "p_*.py")
+    return sorted(os.path.abspath(p) for p in glob.glob(pattern) if os.path.isfile(p))
+
+
 def resolve_wave_module_path(module_arg: str, waves_dir: str = WAVES_DIR) -> str:
     """Resolve a module name (`wave3_elements`), filename (`wave3_elements.py`), or path."""
     if os.path.isfile(module_arg):
@@ -3764,6 +3776,15 @@ def _collect_wave_inputs(
         m_effs = getattr(mod, "EFFECTS", None) or {}
         if isinstance(m_effs, dict):
             mod_effects.update(m_effs)
+
+    for ppath in discover_pattern_paths():
+        plabel = os.path.basename(ppath)
+        pmod = load_wave_module(ppath)
+        p_sils = getattr(pmod, "SILHOUETTES", None) or {}
+        for sname, sfn in p_sils.items():
+            if not callable(sfn):
+                raise TypeError(f"{plabel}: SILHOUETTES[{sname!r}] must be callable")
+            silhouettes[sname] = sfn
 
     return {
         "extra_ways": extra_ways,

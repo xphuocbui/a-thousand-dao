@@ -22,7 +22,11 @@ def parse(path):
     s = io.open(path, encoding="utf-8").read()
     head = s.splitlines()[0]
     m = re.match(r"#\s*(\d+)\s*·\s*(.+?)\s*·\s*\*(.+?)\*\s*\((.+)\)", head)
-    w = {"file": os.path.basename(path), "num": int(os.path.basename(path)[:2]), "head": head,
+    basename = os.path.basename(path)
+    prefix = basename.split("-", 1)[0]
+    if not prefix.isdigit():
+        raise ValueError(f"Expected numeric prefix in filename: {basename}")
+    w = {"file": basename, "num": int(prefix), "head": head,
          "archived": "◇" in head.split("·")[1] if "·" in head else False}
     if m:
         w.update(name=m.group(2).strip("◇ ").strip(), title=m.group(3), gloss=m.group(4))
@@ -50,7 +54,11 @@ def parse(path):
 
 
 def main():
-    ways = [parse(p) for p in sorted(glob.glob(os.path.join(DIR, "[0-9][0-9]-*.md")))]
+    paths = [
+        p for p in glob.glob(os.path.join(DIR, "[0-9]*-*.md"))
+        if os.path.basename(p).split("-", 1)[0].isdigit()
+    ]
+    ways = sorted((parse(p) for p in paths), key=lambda w: (w["num"], w["file"]))
     obs = []
     rows = ["| # | Way | Title | Needs | Build directions | Capstones | Facets | Majors / minors |",
             "|---|---|---|---|---|---|---|---|"]

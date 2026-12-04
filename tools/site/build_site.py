@@ -477,7 +477,7 @@ def build_site_meta() -> dict[str, Any]:
             rec["rl"] = rl
         search_index.append(rec)
 
-    # 1. All 93 Dao Ways
+    # 1. All 301 Dao Ways
     for w in ways:
         wid = str(w["id"])
         g_en, g_vi = _bi_pair(w.get("gloss"))

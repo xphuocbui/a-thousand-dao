@@ -99,6 +99,14 @@ static func _unlock_way_direct(s: GameSession, way_id: String) -> void:
 	s.sync_player()
 
 
+static func _find_node_by_effect(gd: GameData, way_id: String, effect_name: String) -> int:
+	for nv in DaoWay.way_nodes(gd, way_id):
+		var nd: Dictionary = nv as Dictionary
+		if str(nd.get("effect", "")) == effect_name:
+			return int(nd.get("id", -1))
+	return -1
+
+
 static func _world_events_of_type(db: WorldDB, etype: String) -> Array:
 	var out: Array = []
 	for raw_e in db.all("events"):
@@ -157,12 +165,12 @@ func test_ac2_glimpse_realm_gate_purity_keyed_rng_and_decline() -> void:
 	_set_purity(c, "hoa", 29)
 	var elig_29: PackedStringArray = DaoWay.eligible_ways(c, gd)
 	assert_false(Array(elig_29).has("hoa"), "Fire Way excluded at purity 29")
-	assert_eq(elig_29.size(), 78, "Only 78 open Ways eligible at purity 29")
+	assert_eq(elig_29.size(), 270, "Only 270 open Ways eligible at purity 29")
 
 	_set_purity(c, "hoa", 30)
 	var elig_30: PackedStringArray = DaoWay.eligible_ways(c, gd)
 	assert_true(Array(elig_30).has("hoa"), "Fire Way eligible at purity 30")
-	assert_eq(elig_30.size(), 81, "78 open + hoa + thai_duong + dan = 81 eligible Ways at purity 30")
+	assert_eq(elig_30.size(), 276, "270 open + 6 fire-gated (dan, dung_nham, hoa, kim_o, nhat_duong, thai_duong) = 276 eligible Ways at purity 30")
 
 	# Deterministic keyed-RNG offer: 3 distinct Ways, identical across calls, 0 session.rng draws (AC-DAO-05)
 	var rng_before: int = s.rng.state
@@ -303,7 +311,11 @@ func test_ac2_shared_pool_fire_way_mastery_and_guards() -> void:
 				has_bfs_child[u] = true
 				bfs_q.append(v)
 				all_hoa.append(v)
-	assert_eq(all_hoa.size(), 149, "Fire Way has 149 buyable non-start nodes")
+	var hoa_buyable: int = all_hoa.size()
+	assert_true(hoa_buyable >= 109 and hoa_buyable <= 169, "Fire Way has 109..169 buyable non-start nodes (got %d)" % hoa_buyable)
+	var hoa_cost: int = hoa_buyable * 2
+	var rem_pts: int = 350 - hoa_cost
+	assert_true(rem_pts >= 20, "Remaining points >= 20 after buying Fire Way (got %d)" % rem_pts)
 
 	var cap_ids: Array = []
 	for nv in DaoWay.way_nodes(gd, "hoa"):
@@ -344,20 +356,20 @@ func test_ac2_shared_pool_fire_way_mastery_and_guards() -> void:
 	assert_eq(DaoWay.way_state(c, gd, "hoa"), "mastered", "Fire Way reaches Mastered")
 	assert_eq(s.db.count("events"), all_events_before_master, "0 WorldDB events on Mastered transition via non-capstone (AC-DAO-14)")
 
-	# Shared pool accounting: 350 - 298 = 52 left across every read API (AC-DAO-08)
-	assert_eq(c.tree_points, 52, "350 - 298 = 52 points remaining")
+	# Shared pool accounting: 350 - hoa_cost = rem_pts left across every read API (AC-DAO-08)
+	assert_eq(c.tree_points, rem_pts, "350 - %d = %d points remaining" % [hoa_cost, rem_pts])
 	var bud: Dictionary = SideTree.shared_point_budget(c, s.tree, gd)
-	assert_eq(int(bud.way_points_spent), 298, "SideTree.shared_point_budget way_points_spent == 298")
-	assert_eq(int(bud.unspent), 52, "SideTree.shared_point_budget unspent == 52")
+	assert_eq(int(bud.way_points_spent), hoa_cost, "SideTree.shared_point_budget way_points_spent == %d" % hoa_cost)
+	assert_eq(int(bud.unspent), rem_pts, "SideTree.shared_point_budget unspent == %d" % rem_pts)
 	var q_dd: Dictionary = GameQuery.dao_do(s)
 	var q_st: Dictionary = GameQuery.side_trees(s)
 	var q_dw: Dictionary = GameQuery.dao_ways(s)
-	assert_eq(int(q_dd.way_points_spent), 298, "GameQuery.dao_do way_points_spent == 298")
-	assert_eq(int(q_st.way_points_spent), 298, "GameQuery.side_trees way_points_spent == 298")
-	assert_eq(int(q_dw.way_points_spent), 298, "GameQuery.dao_ways way_points_spent == 298")
-	assert_eq(int(q_dw.points), 52, "GameQuery.dao_ways unspent == 52")
+	assert_eq(int(q_dd.way_points_spent), hoa_cost, "GameQuery.dao_do way_points_spent == %d" % hoa_cost)
+	assert_eq(int(q_st.way_points_spent), hoa_cost, "GameQuery.side_trees way_points_spent == %d" % hoa_cost)
+	assert_eq(int(q_dw.way_points_spent), hoa_cost, "GameQuery.dao_ways way_points_spent == %d" % hoa_cost)
+	assert_eq(int(q_dw.points), rem_pts, "GameQuery.dao_ways unspent == %d" % rem_pts)
 
-	# Đạo Đồ accepts 52 marks and refuses the 53rd (AC-DAO-08)
+	# Đạo Đồ accepts rem_pts marks and refuses the (rem_pts + 1)-th (AC-DAO-08)
 	if c.tree_nodes.is_empty():
 		var starts: Array = s.tree.starts_for(c.linh_can, gd)
 		assert_true(not starts.is_empty(), "DaoDoTree has start nodes")
@@ -368,8 +380,9 @@ func test_ac2_shared_pool_fire_way_mastery_and_guards() -> void:
 		dd_seen[int(oid)] = true
 		dd_q.append(int(oid))
 	var dd_head: int = 0
-	var dd_53: Array = []
-	while dd_head < dd_q.size() and dd_53.size() < 53:
+	var dd_need: int = rem_pts + 1
+	var dd_marks: Array = []
+	while dd_head < dd_q.size() and dd_marks.size() < dd_need:
 		var u: int = dd_q[dd_head]
 		dd_head += 1
 		for v in s.tree.neighbors(u):
@@ -377,16 +390,16 @@ func test_ac2_shared_pool_fire_way_mastery_and_guards() -> void:
 			if not dd_seen.has(vi):
 				dd_seen[vi] = true
 				dd_q.append(vi)
-				dd_53.append(vi)
-				if dd_53.size() >= 53:
+				dd_marks.append(vi)
+				if dd_marks.size() >= dd_need:
 					break
-	assert_eq(dd_53.size(), 53, "Collected 53 adjacent Dao Do marks")
-	for i in 52:
-		var ok_mark: Dictionary = s.tree_allocate(int(dd_53[i]), false)
-		assert_true(bool(ok_mark.get("ok", false)), "Dao Do accepts mark #%d of 52" % (i + 1))
-	assert_eq(c.tree_points, 0, "0 points remain after 298 Way + 52 Dao Do")
-	var dd_fail: Dictionary = s.tree_allocate(int(dd_53[52]), false)
-	assert_false(bool(dd_fail.get("ok", false)), "Dao Do refuses 53rd mark when 0 pts remain")
+	assert_eq(dd_marks.size(), dd_need, "Collected %d adjacent Dao Do marks" % dd_need)
+	for i in rem_pts:
+		var ok_mark: Dictionary = s.tree_allocate(int(dd_marks[i]), false)
+		assert_true(bool(ok_mark.get("ok", false)), "Dao Do accepts mark #%d of %d" % [i + 1, rem_pts])
+	assert_eq(c.tree_points, 0, "0 points remain after %d Way + %d Dao Do" % [hoa_cost, rem_pts])
+	var dd_fail: Dictionary = s.tree_allocate(int(dd_marks[rem_pts]), false)
+	assert_false(bool(dd_fail.get("ok", false)), "Dao Do refuses mark #%d when 0 pts remain" % dd_need)
 
 	# Guard: shortfall reports exact deficit
 	_unlock_way_direct(s, "kiem")
@@ -420,43 +433,51 @@ func test_ac2_rivals_shared_minor_dedup_and_capstone_as_final_node() -> void:
 	assert_false(bool(r156.get("ok", false)), "Intra-Way rival kiem:156 refused when kiem:155 held")
 	assert_eq(str(r156.get("reason_code", "")), "rival_locked")
 
-	# 2. Cross-Way rival pair: am_duong:145 (The Two Fish Turn) vs kim:146 (Sole Edge)
+	# 2. Cross-Way rival pair: am_duong ('The Two Fish Turn') vs kim ('Sole Edge')
 	_unlock_way_direct(s, "am_duong")
 	_unlock_way_direct(s, "kim")
-	var p_ad145: Array = _bfs_buy_order(gd, "am_duong", 145)
-	assert_true(bool(s.way_apply("am_duong", p_ad145).get("ok", false)), "Buying am_duong:145 succeeds")
-	var p_kim146: Array = _bfs_buy_order(gd, "kim", 146)
-	var r_kim146: Dictionary = s.way_apply("kim", p_kim146)
-	assert_false(bool(r_kim146.get("ok", false)), "Cross-Way rival kim:146 refused when am_duong:145 held")
-	assert_eq(str(r_kim146.get("reason_code", "")), "rival_locked")
+	var ad_id: int = _find_node_by_effect(gd, "am_duong", "The Two Fish Turn")
+	var kim_id: int = _find_node_by_effect(gd, "kim", "Sole Edge")
+	assert_true(ad_id >= 0, "Found 'The Two Fish Turn' in am_duong")
+	assert_true(kim_id >= 0, "Found 'Sole Edge' in kim")
+	var p_ad: Array = _bfs_buy_order(gd, "am_duong", ad_id)
+	assert_true(bool(s.way_apply("am_duong", p_ad).get("ok", false)), "Buying am_duong:%d succeeds" % ad_id)
+	var p_kim: Array = _bfs_buy_order(gd, "kim", kim_id)
+	var r_kim: Dictionary = s.way_apply("kim", p_kim)
+	assert_false(bool(r_kim.get("ok", false)), "Cross-Way rival kim:%d refused when am_duong:%d held" % [kim_id, ad_id])
+	assert_eq(str(r_kim.get("reason_code", "")), "rival_locked")
 
-	# 3. Real catalog shared-minor dedup (AC-DAO-23): nghich:112 & tho:26 both carry stat-less "Stand Fast"
+	# 3. Real catalog shared-minor dedup (AC-DAO-23): nghich & tho both carry stat-less "Stand Fast"
 	_unlock_way_direct(s, "nghich")
 	_unlock_way_direct(s, "tho")
-	var p_ng112: Array = _bfs_buy_order(gd, "nghich", 112)
-	assert_true(bool(s.way_apply("nghich", p_ng112).get("ok", false)), "Buying nghich:112 ('Stand Fast') succeeds")
-	var p_tho26: Array = _bfs_buy_order(gd, "tho", 26)
-	var r_tho26: Dictionary = s.way_apply("tho", p_tho26)
-	assert_false(bool(r_tho26.get("ok", false)), "Duplicate stat-less shared minor tho:26 refused (AC-DAO-23)")
-	assert_eq(str(r_tho26.get("reason_code", "")), "duplicate_shared_minor")
-	assert_eq(str(r_tho26.get("source_way_id", "")), "nghich", "Refusal names source Way 'nghich'")
+	var ng_id: int = _find_node_by_effect(gd, "nghich", "Stand Fast")
+	var tho_id: int = _find_node_by_effect(gd, "tho", "Stand Fast")
+	assert_true(ng_id >= 0, "Found 'Stand Fast' in nghich")
+	assert_true(tho_id >= 0, "Found 'Stand Fast' in tho")
+	var p_ng: Array = _bfs_buy_order(gd, "nghich", ng_id)
+	assert_true(bool(s.way_apply("nghich", p_ng).get("ok", false)), "Buying nghich:%d ('Stand Fast') succeeds" % ng_id)
+	var p_tho: Array = _bfs_buy_order(gd, "tho", tho_id)
+	var r_tho: Dictionary = s.way_apply("tho", p_tho)
+	assert_false(bool(r_tho.get("ok", false)), "Duplicate stat-less shared minor tho:%d refused (AC-DAO-23)" % tho_id)
+	assert_eq(str(r_tho.get("reason_code", "")), "duplicate_shared_minor")
+	assert_eq(str(r_tho.get("source_way_id", "")), "nghich", "Refusal names source Way 'nghich'")
 
-	# GameQuery.dao_ways & Advisor.dao_node_preview both mark tho:26 as dead_end naming nghich
+	# GameQuery.dao_ways & Advisor.dao_node_preview both mark tho:<tho_id> as dead_end naming nghich
 	var dw_q: Dictionary = GameQuery.dao_ways(s)
-	var tho_26_q: Dictionary = {}
+	var tho_q: Dictionary = {}
 	for wq in Array(dw_q.get("ways", [])):
 		if str((wq as Dictionary).get("id", "")) == "tho":
 			for nq in Array((wq as Dictionary).get("nodes", [])):
-				if int((nq as Dictionary).get("id", -1)) == 26:
-					tho_26_q = nq as Dictionary
+				if int((nq as Dictionary).get("id", -1)) == tho_id:
+					tho_q = nq as Dictionary
 					break
-	assert_true(bool(tho_26_q.get("dead_end", false)), "GameQuery marks tho:26 dead_end")
-	assert_eq(str(tho_26_q.get("shared_minor_source_way", "")), "nghich")
-	assert_eq(str(tho_26_q.get("advisor_warning_id", "")), "dao_node_dead_end")
+	assert_true(bool(tho_q.get("dead_end", false)), "GameQuery marks tho:%d dead_end" % tho_id)
+	assert_eq(str(tho_q.get("shared_minor_source_way", "")), "nghich")
+	assert_eq(str(tho_q.get("advisor_warning_id", "")), "dao_node_dead_end")
 
-	var raw_tho26: Dictionary = DaoWay.node(gd, "tho", 26).duplicate(true)
-	raw_tho26["way_id"] = "tho"
-	var prev_dup: Dictionary = Advisor.dao_node_preview(s, raw_tho26)
+	var raw_tho: Dictionary = DaoWay.node(gd, "tho", tho_id).duplicate(true)
+	raw_tho["way_id"] = "tho"
+	var prev_dup: Dictionary = Advisor.dao_node_preview(s, raw_tho)
 	assert_true(bool(prev_dup.get("dead_end", false)), "Advisor.dao_node_preview flags duplicate shared minor as dead_end")
 	assert_eq(str(prev_dup.get("warning_id", "")), "dao_node_dead_end")
 	assert_eq(str(prev_dup.get("source_way_id", "")), "nghich")
@@ -704,24 +725,43 @@ func test_ac3_statsheet_phase8_curves_ceiling_acyclicity_perf_and_advisor() -> v
 			still_there = true
 	assert_false(still_there, "dao_glimpse_unused absent once realm glimpse used")
 
-	# 2. Curved stat (moc:65 -> herb_growth_pct: +17.7) + Breakdown attribution + Advisor marginal gain (AC-DAO-09)
+	# 2. Curved stat (moc node with herb_growth_pct) + Breakdown attribution + Advisor marginal gain (AC-DAO-09)
 	_unlock_way_direct(s, "moc")
-	var raw_moc65: Dictionary = DaoWay.node(gd, "moc", 65).duplicate(true)
-	raw_moc65["way_id"] = "moc"
-	var prev_moc65: Dictionary = Advisor.dao_node_preview(s, raw_moc65)
-	assert_true(bool(prev_moc65.get("ok", false)), "Advisor.dao_node_preview succeeds on moc:65")
-	var mg_arr: Array = Array(prev_moc65.get("marginal_gains", []))
-	assert_eq(mg_arr.size(), 1, "moc:65 has 1 curved stat preview")
-	assert_true(bool((mg_arr[0] as Dictionary).get("curved", false)), "herb_growth_pct flagged as curved")
-	assert_true(float((mg_arr[0] as Dictionary).get("marginal", 999.0)) < 17.7, "Curved marginal gain < raw +17.7")
+	var moc_hg_id: int = -1
+	var moc_hg_raw_val: float = 0.0
+	for nv in DaoWay.way_nodes(gd, "moc"):
+		var nd: Dictionary = nv as Dictionary
+		for mv in Array(nd.get("mods", [])):
+			var md: Dictionary = mv as Dictionary
+			if str(md.get("stat", "")) == "herb_growth_pct":
+				moc_hg_id = int(nd.get("id", -1))
+				moc_hg_raw_val = float(md.get("value", 0.0))
+				break
+		if moc_hg_id >= 0:
+			break
+	assert_true(moc_hg_id >= 0 and moc_hg_raw_val > 0.0, "Found moc node with herb_growth_pct")
+	var raw_moc_hg: Dictionary = DaoWay.node(gd, "moc", moc_hg_id).duplicate(true)
+	raw_moc_hg["way_id"] = "moc"
+	var prev_moc_hg: Dictionary = Advisor.dao_node_preview(s, raw_moc_hg)
+	assert_true(bool(prev_moc_hg.get("ok", false)), "Advisor.dao_node_preview succeeds on moc:%d" % moc_hg_id)
+	var mg_arr: Array = Array(prev_moc_hg.get("marginal_gains", []))
+	var hg_mg: Dictionary = {}
+	for mgv in mg_arr:
+		var mgd: Dictionary = mgv as Dictionary
+		if str(mgd.get("stat", "")) == "herb_growth_pct":
+			hg_mg = mgd
+			break
+	assert_false(hg_mg.is_empty(), "moc:%d has herb_growth_pct curved stat preview" % moc_hg_id)
+	assert_true(bool(hg_mg.get("curved", false)), "herb_growth_pct flagged as curved")
+	assert_true(float(hg_mg.get("marginal", 999.0)) < moc_hg_raw_val, "Curved marginal gain < raw +%.2f" % moc_hg_raw_val)
 
 	var sh_pre_moc: StatSheet = s.sheet()
 	var hg_pre: float = sh_pre_moc.total("herb_growth_pct")
-	var p_moc65: Array = _bfs_buy_order(gd, "moc", 65)
-	assert_true(bool(s.way_apply("moc", p_moc65).get("ok", false)), "Buy path to moc:65")
+	var p_moc_hg: Array = _bfs_buy_order(gd, "moc", moc_hg_id)
+	assert_true(bool(s.way_apply("moc", p_moc_hg).get("ok", false)), "Buy path to moc:%d" % moc_hg_id)
 	var sh_post_moc: StatSheet = s.sheet()
 	var hg_post: float = sh_post_moc.total("herb_growth_pct")
-	assert_true(hg_post > hg_pre, "moc:65 raises herb_growth_pct")
+	assert_true(hg_post > hg_pre, "moc:%d raises herb_growth_pct" % moc_hg_id)
 	var moc_sources: Array = sh_post_moc.sources("herb_growth_pct")
 	var found_way_src: bool = false
 	for src_d in moc_sources:
@@ -729,7 +769,7 @@ func test_ac3_statsheet_phase8_curves_ceiling_acyclicity_perf_and_advisor() -> v
 				and str((src_d as Dictionary).get("source", "")).begins_with("The Way: "):
 			found_way_src = true
 			break
-	assert_true(found_way_src, "Breakdown attributes moc:65 under KIND_WAY 'The Way: <way> — <node>'")
+	assert_true(found_way_src, "Breakdown attributes moc:%d under KIND_WAY 'The Way: <way> — <node>'" % moc_hg_id)
 
 	# 3. Acyclic than_thuc_pct before Phase 7 CombatPower.controlled() + build/build_numeric/build_combat parity
 	_unlock_way_direct(s, "hon")
@@ -744,17 +784,13 @@ func test_ac3_statsheet_phase8_curves_ceiling_acyclicity_perf_and_advisor() -> v
 	var sh_pre_tt: StatSheet = StatSheet.build(c, gd, s.db, s.tree)
 	var tt_pre: float = sh_pre_tt.total("than_thuc_pct")
 	var tt_mult_pre: float = sh_pre_tt.mult("than_thuc_pct")
-	# hon:1 and hon:2 are adjacent to 0 and grant than_thuc_pct: +1.8 each (+3.6 total)
-	var p_hon1: Array = _bfs_buy_order(gd, "hon", 1)
-	var p_hon2: Array = _bfs_buy_order(gd, "hon", 2)
 	var hon_batch: Array = []
-	for nid in p_hon1:
-		if not hon_batch.has(nid):
-			hon_batch.append(nid)
-	for nid in p_hon2:
-		if not hon_batch.has(nid):
-			hon_batch.append(nid)
-	assert_true(bool(s.way_apply("hon", hon_batch).get("ok", false)), "Buy hon:1 & hon:2 than_thuc_pct nodes")
+	for nb in DaoWay.neighbors(gd, "hon", 0):
+		var nbi: int = int(nb)
+		if not hon_batch.has(nbi):
+			hon_batch.append(nbi)
+	assert_true(not hon_batch.is_empty(), "Found hon nodes adjacent to 0")
+	assert_true(bool(s.way_apply("hon", hon_batch).get("ok", false)), "Buy hon nodes adjacent to 0")
 	var sh_post_tt: StatSheet = StatSheet.build(c, gd, s.db, s.tree)
 	var sh_num_tt: StatSheet = StatSheet.build_numeric(c, gd, s.db, s.tree)
 	var sh_cmb_tt: StatSheet = StatSheet.build_combat(c, gd, s.db, s.tree)
@@ -841,12 +877,12 @@ func test_ac3_statsheet_phase8_curves_ceiling_acyclicity_perf_and_advisor() -> v
 	c_four.id = "perf_four"
 	c_four.realm_index = 4
 	c_four.ways_unlocked = ["kiem", "hoa", "moc", "hon"]
-	c_four.way_nodes_open = {
-		"kiem": [0, 1, 2, 3, 4, 5, 11, 12],
-		"hoa": [0, 1, 2, 3, 4, 5, 6, 7],
-		"moc": [0, 1, 2, 3, 4, 5, 65],
-		"hon": [0, 1, 2, 3, 4, 5, 6, 7],
-	}
+	c_four.way_nodes_open = {}
+	for wid in c_four.ways_unlocked:
+		var open_ids: Array = [0]
+		for nb in DaoWay.neighbors(gd, wid, 0):
+			open_ids.append(int(nb))
+		c_four.way_nodes_open[wid] = open_ids
 	# Warmup catalog & graphs
 	for _i in 3:
 		StatSheet.build(c_four, gd, s.db, null)

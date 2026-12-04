@@ -560,6 +560,1254 @@
       "title": "Xạ Nhật",
       "gloss": "Xạ — Xạ Nhật",
       "summary": "Mãn Cung giương cung tích lực, Tiễn Vũ bắn liên hoàn đa mũi, Ưng Nhãn chuyển chính xác dư thành bạo kích, Linh Tiễn tiêu hao thần thức và Truy Tung săn thú."
+    },
+    "am_khi": {
+      "name": "Ám Khí Đạo",
+      "title": "Cơ Quan Ẩn Sát",
+      "gloss": "Đạo của Ám Khí",
+      "summary": "Dùng hư chiêu che mắt để luồn đòn cơ quan ẩn dưới lớp phòng thủ của đối phương."
+    },
+    "am_tinh": {
+      "name": "U Minh Đạo",
+      "title": "Cửu Tuyền U Minh",
+      "gloss": "Đạo của U Minh",
+      "summary": "Hàn khí chín suối tĩnh mịch khuếch đại áp lực hồn phách lên những kẻ tấn công liều lĩnh."
+    },
+    "an_dat": {
+      "name": "Ẩn Dật Đạo",
+      "title": "Thâm Sơn Tĩnh Ngộ",
+      "gloss": "Đạo của Ẩn Dật",
+      "summary": "Ẩn cư tĩnh tu nơi núi sâu, mở đầu trận ẩn thân phục kích và tâm cảnh an tĩnh."
+    },
+    "an_oai": {
+      "name": "Ân Oán Đạo",
+      "title": "Hữu Ân Tất Báo",
+      "gloss": "Đạo của Ân Oán",
+      "summary": "Ghi sổ từng đòn phải nhận để hoàn trả gấp bội, đồng thời dưỡng thân qua những lần giao phong sòng phẳng."
+    },
+    "an_tinh": {
+      "name": "An Dật Đạo",
+      "title": "Thanh Phong Nhàn Vân",
+      "gloss": "Đạo của An Dật",
+      "summary": "Hồi phục nhẹ nhàng theo từng nhịp thở, dưỡng thần an ổn và hộ tráo thanh bình."
+    },
+    "ap_che": {
+      "name": "Áp Chế Đạo",
+      "title": "Thiên Uy Trấn Áp",
+      "gloss": "Đạo của Uy Áp Tối Thượng",
+      "summary": "Uy áp đạo tâm nặng nề làm tăng tiêu hao của địch, kìm hãm độ chuẩn xác và tốc độ đối phương."
+    },
+    "ba_hi": {
+      "name": "Bá Hí Đạo",
+      "title": "Bách Diện Hí Trường",
+      "gloss": "Đạo của Mặt Nạ Hí Kịch",
+      "summary": "Xoay chuyển mặt nạ theo từng chiêu, dùng thế thân giấy và màn sương đánh lạc hướng cùng nhịp nhại phản đòn."
+    },
+    "bach_ho": {
+      "name": "Bạch Hổ Đạo",
+      "title": "Bạch Hổ Sát Phạt",
+      "gloss": "Đạo của Bạch Hổ",
+      "summary": "Chúa sơn lâm hệ Kim, đánh hơi máu xé vết thương và uy lực linh thú áp đảo tuyệt đối."
+    },
+    "bao_ho": {
+      "name": "Bảo Hộ Đạo",
+      "title": "Thánh Vực Bất Xâm",
+      "gloss": "Đạo của Bảo Hộ",
+      "summary": "Kết giới hộ thuẫn bất hoại, giữ vững tầng chắn và chuyển hóa lượng trị liệu dư thành hộ tráo."
+    },
+    "bat_dinh": {
+      "name": "Bất Định Đạo",
+      "title": "Vô Thường Biến Ảo",
+      "gloss": "Đạo của Bất Định",
+      "summary": "Nhịp biến ảo vô thường xoay chuyển bạo kích, né tránh và tốc độ khiến kẻ địch cứng nhắc mất thăng bằng."
+    },
+    "bat_quai": {
+      "name": "Bát Quái Đạo",
+      "title": "Tiên Thiên Bát Quái",
+      "gloss": "Đạo của Bát Quái",
+      "summary": "Bánh xe bát quái xoay chuyển luân phiên giữa công kích, né tránh, hộ tráo và phản kích."
+    },
+    "bep_cook": {
+      "name": "Thực Đạo",
+      "title": "Linh Trù Dưỡng Chân",
+      "gloss": "Đạo của Linh Trù",
+      "summary": "Ngọn lửa văn hỏa âm ỉ kéo dài tầng tăng cường, nuôi dưỡng sinh lực và khuếch đại linh dược."
+    },
+    "bi_ai": {
+      "name": "Bi Ai Đạo",
+      "title": "Ai Sầu Tĩnh Thế",
+      "gloss": "Đạo của Bi Ai",
+      "summary": "Nỗi bi thương trầm nặng làm chậm bạo lực, chuyển hóa thương tổn chịu đựng thành phản chấn thần hồn."
+    },
+    "bi_minh": {
+      "name": "Minh Tâm Đạo",
+      "title": "Minh Tâm Chiếu Ảnh",
+      "gloss": "Đạo của Minh Tâm",
+      "summary": "Tâm như mặt kính lặng, đọc thấu đòn đánh lặp lại của địch để tăng chính xác và triệt tiêu lực bạo kích."
+    },
+    "bich_thuy": {
+      "name": "Bích Thủy Đạo",
+      "title": "Bích Thủy Minh Kính",
+      "gloss": "Đạo của Nước Kính Bích Ngọc",
+      "summary": "Chiêu đỡ nhu hòa làm cùn bạo kích đối phương và hất ngược linh lực về phía kẻ công kích."
+    },
+    "bien_huyen": {
+      "name": "Biến Huyễn Đạo",
+      "title": "Huyền Vụ Biến Hóa",
+      "gloss": "Đạo của Biến Hóa Huyền Ảo",
+      "summary": "Xoay chuyển kháng tính linh hoạt, phủ sương mù và ánh loáng khó lường khiến địch thủ mất phương hướng."
+    },
+    "binh_an": {
+      "name": "Bình Đạm Đạo",
+      "title": "Bình Đạm Thủ Nhất",
+      "gloss": "Đạo của Bình Đạm",
+      "summary": "Tâm cảnh bình thản tiết chế bạo kích cực đoan của cả hai phía, lấy sự ổn định và chuẩn xác làm gốc."
+    },
+    "cam_che": {
+      "name": "Cấm Chế Đạo",
+      "title": "Thập Cấm Trấn Pháp",
+      "gloss": "Đạo của Cấm Chế",
+      "summary": "Pháp tắc cấm ngôn, phong mạch và khắc ấn trói buộc khiến địch không thể thi triển trọn vẹn."
+    },
+    "can_bang": {
+      "name": "Cân Bằng Đạo",
+      "title": "Thiên Bình Quân Hành",
+      "gloss": "Đạo của Cân Bằng Động",
+      "summary": "San bằng chênh lệch khí huyết và linh lực, kiềm chế kẻ dẫn trước và biến sự quân bình thành pháp tắc bất di."
+    },
+    "can_cu": {
+      "name": "Cần Cù Đạo",
+      "title": "Cần Năng Bổ Chuyết",
+      "gloss": "Đạo của Sự Cần Cù",
+      "summary": "Tích lũy bền bỉ từ từng đòn đánh thường, thu nhập nhiệm vụ, sức bền ổn định và kỷ luật chân chất."
+    },
+    "cau_sickle": {
+      "name": "Câu Đạo",
+      "title": "Ngân Câu Đoạt Khí",
+      "gloss": "Đạo của Lưỡi Câu",
+      "summary": "Móc đoạt thế địch, tước bỏ tầng tăng cường, kéo kẻ né tránh vào tầm chém."
+    },
+    "cau_vong": {
+      "name": "Cầu Vồng Đạo",
+      "title": "Thất Sắc Chiết Quang",
+      "gloss": "Đạo của Cầu Vồng",
+      "summary": "Chiết quang thất sắc đa nguyên tố, cộng hưởng ngũ hành và chồng tầng tăng cường."
+    },
+    "cham_needle": {
+      "name": "Châm Đạo",
+      "title": "Linh Châm Xuyên Huyệt",
+      "gloss": "Đạo của Linh Châm",
+      "summary": "Đánh siêu nhanh từng mũi châm nhỏ, tích tầng điểm huyệt xuyên giáp và châm chỉ dẫn khí."
+    },
+    "chan_gia": {
+      "name": "Chân Giả Đạo",
+      "title": "Chân Giả Tương Hoán",
+      "gloss": "Đạo của Chân Giả",
+      "summary": "Phân thân huyễn ảnh vỡ vụn phản kích và biến đòn đánh hụt thành chân kích."
+    },
+    "chan_nga": {
+      "name": "Chân Ngã Đạo",
+      "title": "Bản Tâm Bất Động",
+      "gloss": "Đạo của Chân Ngã",
+      "summary": "Bản tâm kiên cố miễn nhiễm mê hoặc, đoạt xá và khiếp sợ, khuếch đại sức mạnh thuần túy từ chính mình."
+    },
+    "chan_quake": {
+      "name": "Chấn Đạo",
+      "title": "Địa Mạch Kinh Lôi",
+      "gloss": "Đạo của Địa Chấn",
+      "summary": "Xung chấn địa mạch làm lộ sơ hở và áp bách đối phương, đập tan thế đứng kiên cố."
+    },
+    "chap_niem": {
+      "name": "Chấp Niệm Đạo",
+      "title": "Nhất Niệm Bất Hưu",
+      "gloss": "Đạo của Chấp Niệm",
+      "summary": "Chuyên chú một niệm tích lũy qua từng đòn đánh và pháp quyết, không đạt mục đích quyết không ngừng."
+    },
+    "chi_finger": {
+      "name": "Chỉ Đạo",
+      "title": "Điểm Huyệt Thấu Mạch",
+      "gloss": "Đạo Của Điểm Huyệt Chỉ",
+      "summary": "Tụ lực một điểm xuyên thấu, điểm phong kinh mạch và kích nổ huyệt đạo yếu hại."
+    },
+    "chi_paper": {
+      "name": "Chỉ Giản Đạo",
+      "title": "Tiễn Chỉ Thành Binh",
+      "gloss": "Đạo của Hình Nhân Giấy",
+      "summary": "Hình nhân giấy gấp thế thân hứng đòn và bùng cháy quỷ hỏa thiêu đốt kẻ địch khi bị phá vỡ."
+    },
+    "chiem_omen": {
+      "name": "Chiêm Bốc Đạo",
+      "title": "Lục Hào Tiên Tri",
+      "gloss": "Đạo của Quẻ Bói",
+      "summary": "Xoay chuyển cát hung sáu hào, tích tầng tiên tri cho đòn bạo kích tất trúng và né tránh linh hoạt."
+    },
+    "chiet_cat": {
+      "name": "Chiết Đoạn Đạo",
+      "title": "Nhất Đao Đoạn Duyên",
+      "gloss": "Đạo của Cắt Đứt",
+      "summary": "Tước bỏ tầng tăng cường của địch, cắt ngang chiêu đang vận và đoạn tuyệt các hiệu ứng kéo dài."
+    },
+    "chinh": {
+      "name": "Chính Đạo",
+      "title": "Quang Minh Chính Đại",
+      "gloss": "Đạo của Chính Đạo",
+      "summary": "Áp lực quang minh xua tan ẩn nấp và tà thuật, đánh chuẩn xác và giữ khí thế đường hoàng."
+    },
+    "chuong_bell": {
+      "name": "Chung Đạo",
+      "title": "Kim Chung Chấn Nhạc",
+      "gloss": "Đạo của Kim Chung",
+      "summary": "Hộ tráo kim chung cộng hưởng, mỗi khi chịu đòn lại phát xung chấn phản thương dội ngược vào địch."
+    },
+    "chuong_khi": {
+      "name": "Chướng Khí Đạo",
+      "title": "U Minh Chướng Lệ",
+      "gloss": "Đạo của Chướng Khí",
+      "summary": "Màn sương độc mù mịt bóp nghẹt hồi phục và linh lực địch, lan truyền héo mòn."
+    },
+    "chuy": {
+      "name": "Chùy Đạo",
+      "title": "Chấn Nhạc Trọng Chùy",
+      "gloss": "Đạo Của Trọng Chùy",
+      "summary": "Sóng chấn động gây trầm trọng và tê liệt cùng ám kình xuyên thấu giáp trụ."
+    },
+    "chuyen_hoa": {
+      "name": "Chuyển Hóa Đạo",
+      "title": "Ngũ Khí Tương Sinh",
+      "gloss": "Đạo của Chuyển Hóa",
+      "summary": "Luân chuyển tầng tăng cường và bất lợi theo vòng tương sinh ngũ hành, biến nguyên khí địch thành lực của mình."
+    },
+    "con": {
+      "name": "Côn Đạo",
+      "title": "Linh Côn Hoành Tảo",
+      "gloss": "Đạo Của Trường Côn",
+      "summary": "Thế côn quét ngang tầm xa, đánh lệch trọng tâm phá thế thủ và nhịp liên kích không dứt."
+    },
+    "con_bang": {
+      "name": "Côn Bằng Đạo",
+      "title": "Bắc Minh Hóa Bằng",
+      "gloss": "Đạo của Côn Bằng",
+      "summary": "Thế Côn biển sâu bền bỉ chuyển hóa thành thế Bằng vút trời tốc chiến bùng nổ."
+    },
+    "cong_sinh": {
+      "name": "Cộng Sinh Đạo",
+      "title": "Đồng Tâm Cộng Mệnh",
+      "gloss": "Đạo của Cộng Sinh",
+      "summary": "Hồi phục và tăng cường luân chuyển giữa tu sĩ và linh thú, gắn kết sinh mệnh bền bỉ."
+    },
+    "cuc_canh": {
+      "name": "Cực Cảnh Đạo",
+      "title": "Cực Hạn Bộc Phát",
+      "gloss": "Đạo của Cực Cảnh",
+      "summary": "Vượt ngưỡng nhiệt huyết, đánh đổi phòng ngự mỏng manh lấy bạo kích và sát thương bùng nổ."
+    },
+    "cuoc_kick": {
+      "name": "Cước Đạo",
+      "title": "Vô Ảnh Liên Hoàn Cước",
+      "gloss": "Đạo của Vô Ảnh Cước",
+      "summary": "Liên hoàn cước pháp tích tụ đà xoay như toàn phong, đá văng thế đứng khiến địch thất thế."
+    },
+    "cuong_phong": {
+      "name": "Cuồng Phong Đạo",
+      "title": "Cửu Tiêu Cuồng Phong",
+      "gloss": "Đạo của Cuồng Phong",
+      "summary": "Phong nhận bạo kích cắt gió phá pháp quyết chậm chạp bằng tốc độ và né tránh."
+    },
+    "cuong_vong": {
+      "name": "Cuồng Vọng Đạo",
+      "title": "Điên Cuồng Nhập Thần",
+      "gloss": "Đạo của Cuồng Ý Thiêng Liêng",
+      "summary": "Đánh đổi phòng thủ và an toàn lấy những đòn bạo kích điên cuồng, tốc độ chóng mặt và ngọn lửa thiêu hồn."
+    },
+    "cuu_tieu": {
+      "name": "Cửu Tiêu Đạo",
+      "title": "Cửu Tiêu Lăng Phong",
+      "gloss": "Đạo của Cửu Tiêu",
+      "summary": "Bay cao tận chín tầng mây để tăng né tránh rồi giáng xuống những đòn lôi kích sấm sét."
+    },
+    "dai_dung": {
+      "name": "Đại Dũng Đạo",
+      "title": "Hùng Tâm Vô Úy",
+      "gloss": "Đạo của Đại Dũng",
+      "summary": "Khí phách tiên phong không lùi bước, càng gặp kẻ địch mạnh hay có hộ thuẫn càng tăng uy lực."
+    },
+    "dieu_carve": {
+      "name": "Điêu Khắc Đạo",
+      "title": "Nhất Đao Tạc Ngọc",
+      "gloss": "Đạo của Điêu Khắc",
+      "summary": "Đục gọt từng lớp giáp và hộ tráo của địch qua mỗi đòn, đồng thời giữ thân pháp vững chãi như ngọc đá."
+    },
+    "dinh_tripod": {
+      "name": "Đỉnh Đạo",
+      "title": "Cửu Đỉnh Trấn Nhạc",
+      "gloss": "Đạo Cửu Đỉnh",
+      "summary": "Sức nặng trấn áp của đỉnh đồng, áp chế đối thủ và tăng phẩm chất luyện khí."
+    },
+    "do_the": {
+      "name": "Độ Thế Đạo",
+      "title": "Phổ Độ Chúng Sinh",
+      "gloss": "Đạo của Độ Thế",
+      "summary": "Thanh tẩy trọc khí từng nhịp, giải trừ ác trạng và tỏa ánh từ quang hộ mệnh."
+    },
+    "doan_tuyet": {
+      "name": "Đoạn Tuyệt Đạo",
+      "title": "Tuyệt Cảnh Phản Sinh",
+      "gloss": "Đạo của Tuyệt Cảnh",
+      "summary": "Lật ngược thế cờ ở ngưỡng sinh lực nguy kịch, từ chối gục ngã và hóa giải tử địa thành sát lực bùng nổ."
+    },
+    "dung_nham": {
+      "name": "Dung Nham Đạo",
+      "title": "Địa Hỏa Dung Nham",
+      "gloss": "Đạo của Dung Nham",
+      "summary": "Lớp giáp đá núi lửa tỏa nhiệt nóng bức, phá giáp và phun trào dữ dội khi vỡ thuẫn."
+    },
+    "duong_cam": {
+      "name": "Cổ Sắt Đạo",
+      "title": "Nhị Thập Ngũ Huyền",
+      "gloss": "Đạo của Đàn Cổ Sắt",
+      "summary": "Hai mươi lăm dây đàn cộng hưởng điều chỉnh nhịp độ chiến đấu, thanh tẩy tạp âm và ổn định thần hồn."
+    },
+    "duong_sinh": {
+      "name": "Dưỡng Sinh Đạo",
+      "title": "Điều Tức Trường Sinh",
+      "gloss": "Đạo của Dưỡng Sinh",
+      "summary": "Hô hấp điều tức nhịp nhàng, điều hòa hồi phục khí huyết và linh lực bền bỉ theo từng nhịp giao chiến."
+    },
+    "giac_ngo": {
+      "name": "Giác Ngộ Đạo",
+      "title": "Đốn Ngộ Huyền Cơ",
+      "gloss": "Đạo của Đốn Ngộ",
+      "summary": "Tích lũy cơ duyên ngộ đạo qua né tránh, bạo kích và đỡ gạt để bùng nổ trạng thái đốn ngộ."
+    },
+    "giam_thach": {
+      "name": "Giám Thạch Đạo",
+      "title": "Điểm Thạch Thành Kim",
+      "gloss": "Đạo Giám Thạch",
+      "summary": "Soi thấu khe nứt khoáng thạch, phá giáp bạo kích chuẩn xác và tinh luyện thượng phẩm."
+    },
+    "giao_long": {
+      "name": "Giao Đạo",
+      "title": "Thủy Giao Nghịch Lân",
+      "gloss": "Đạo của Thủy Giao",
+      "summary": "Linh thú thủy giao vảy nước cuộn trào, càng thương tổn càng hung mãnh và dồn ép chìm đắm."
+    },
+    "hac": {
+      "name": "Hạc Đạo",
+      "title": "Tiên Hạc Vân Du",
+      "gloss": "Đạo của Tiên Hạc",
+      "summary": "Lướt mây né tránh nhẹ nhàng, mỏ hạc bổ nhào xuyên giáp và khí chất trường thọ thanh cao."
+    },
+    "hanh_lo": {
+      "name": "Hành Lộ Đạo",
+      "title": "Vạn Lý Hành Giả",
+      "gloss": "Đạo của Hành Lộ",
+      "summary": "Bước chân hành giả dẻo dai qua vạn dặm phong trần, tăng tốc viễn hành và càng đánh lâu càng bền bỉ, sắc bén."
+    },
+    "hieu_sinh": {
+      "name": "Hiếu Sinh Đạo",
+      "title": "Thượng Thiên Hiếu Sinh",
+      "gloss": "Đạo của Lòng Hiếu Sinh",
+      "summary": "Hồi phục tràn thành hộ thuẫn, xoa dịu thương tích, từ chối sát nghiệt và dưỡng sinh trường tồn."
+    },
+    "hinh_phat": {
+      "name": "Hình Phạt Đạo",
+      "title": "Thiên Luật Trừng Giới",
+      "gloss": "Đạo của Hình Phạt",
+      "summary": "Thiên luật phản chấn, trừng phạt kẻ địch hồi phục quá mức, bạo kích hoặc thi triển pháp quyết."
+    },
+    "ho_fox": {
+      "name": "Hồ Đạo",
+      "title": "Cửu Vĩ Huyễn Mị",
+      "gloss": "Đạo của Cửu Vĩ Hồ",
+      "summary": "Ảo ảnh mê hoặc phủ màn sương, chín đuôi thế thân né đòn và bạo kích hồ hỏa ma mị."
+    },
+    "ho_phach": {
+      "name": "Hổ Phách Đạo",
+      "title": "Hổ Phách Phong Tồn",
+      "gloss": "Đạo của Hổ Phách",
+      "summary": "Bọc nhựa phong tồn tầng tăng cường và thời hạn hộ tráo, ngưng trệ bảo hộ và dưỡng mạch."
+    },
+    "hoa_giai": {
+      "name": "Hóa Giải Đạo",
+      "title": "Hòa Khí Tiêu Dung",
+      "gloss": "Đạo của Hóa Giải",
+      "summary": "Thanh tẩy nhịp đếm của đối thủ và làm tiêu tan các tầng bất lợi trong tĩnh lặng."
+    },
+    "hoan_chuyen": {
+      "name": "Hoán Chuyển Đạo",
+      "title": "Cửu Chuyển Sinh Tức",
+      "gloss": "Đạo của Cửu Chuyển Tuần Hoàn",
+      "summary": "Chu kỳ tôi luyện chín bước giúp hồi phục sinh cơ và nâng tầm thể chất sau mỗi vòng tuần hoàn trọn vẹn."
+    },
+    "hoan_vu": {
+      "name": "Hoàn Vũ Đạo",
+      "title": "Thương Khung Bất Lậu",
+      "gloss": "Đạo của Hoàn Vũ",
+      "summary": "Vòm trời bao la kết hợp nhiều tầng hộ tráo bền bỉ với sức nặng áp chế dần dần lên kẻ địch."
+    },
+    "hon_giac": {
+      "name": "Mộng Tỉnh Đạo",
+      "title": "Thanh Tỉnh Phá Mộng",
+      "gloss": "Đạo của Mộng Tỉnh",
+      "summary": "Phá tan mê ngủ, mê hoặc và kinh hãi để hóa thành bạo kích thanh tỉnh sắc bén."
+    },
+    "hon_phach": {
+      "name": "Hồn Phách Đạo",
+      "title": "Tam Hồn Thất Phách",
+      "gloss": "Đạo của Hồn Phách",
+      "summary": "Nhịp luân chuyển giữa Tam Hồn và Thất Phách, vừa củng cố kháng thần hồn vừa khuếch đại đòn đánh hồn phách."
+    },
+    "hong_thuy": {
+      "name": "Hồng Thủy Đạo",
+      "title": "Hồng Thủy Thao Thiên",
+      "gloss": "Đạo của Hồng Thủy",
+      "summary": "Dòng lũ cuồn cuộn nhấn chìm tốc độ, gột rửa tầng tăng cường và dâng trào hộ thuẫn."
+    },
+    "hu_vo": {
+      "name": "Hư Vô Đạo",
+      "title": "Vạn Pháp Quy Không",
+      "gloss": "Đạo của Hư Vô và Tịch Diệt",
+      "summary": "Dập tắt thế công tích lũy khi trúng đòn của địch và rút cạn cường độ giao tranh về không."
+    },
+    "huong": {
+      "name": "Hương Đạo",
+      "title": "Thanh Hương Định Thần",
+      "gloss": "Đạo của Trầm Hương",
+      "summary": "Làn khói trầm làm mờ mắt địch, nuôi dưỡng hồi phục và hộ hồn ổn định cùng tâm trí thanh minh."
+    },
+    "huyen_mon": {
+      "name": "Huyền Môn Đạo",
+      "title": "Huyền Môn Độn Ảnh",
+      "gloss": "Đạo của Huyền Môn",
+      "summary": "Cánh cổng huyền bí ban tốc độ khai cuộc chớp nhoáng, bước ảnh ẩn thân và hộ tráo giữ cửa."
+    },
+    "huyen_thu": {
+      "name": "Huyền Thú Đạo",
+      "title": "Thái Cổ Thú Hồn",
+      "gloss": "Đạo của Huyền Thú",
+      "summary": "Thức tỉnh huyết mạch thái cổ, thể phách cương cường và bí thuật thuần phục bách thú."
+    },
+    "khai_khi": {
+      "name": "Khai Khí Đạo",
+      "title": "Khí Hải Sinh Sinh",
+      "gloss": "Đạo của Khai Khí",
+      "summary": "Mở rộng biển linh lực vô biên, hít thở thu hồi khí tức sau mỗi đợt bộc phát."
+    },
+    "khai_thien": {
+      "name": "Khai Thiên Đạo",
+      "title": "Nhất Phủ Khai Hồng Mông",
+      "gloss": "Đạo của Khai Thiên",
+      "summary": "Tích tụ thế chém nặng nề qua từng nhịp để tung nhát bổ khai thiên bỏ qua đỡ gạt và né tránh."
+    },
+    "khat_seal": {
+      "name": "Khắc Ấn Đạo",
+      "title": "Linh Ấn Khắc Hồn",
+      "gloss": "Đạo của Khắc Ấn",
+      "summary": "Khắc từng tầng linh ấn lên mục tiêu qua mỗi chiêu thức, đủ ngưỡng sẽ kích nổ gây sát thương bùng phát và trói buộc."
+    },
+    "khat_vong": {
+      "name": "Khát Vọng Đạo",
+      "title": "Nghịch Cảnh Bùng Cháy",
+      "gloss": "Đạo của Khát Vọng",
+      "summary": "Chí hướng tu hành mãnh liệt bùng phát thành tốc độ, sát thương và sức bật sinh tồn khi máu xuống dưới một nửa."
+    },
+    "khe_pact": {
+      "name": "Khế Ước Đạo",
+      "title": "Song Phương Thiết Khế",
+      "gloss": "Đạo của Khế Ước",
+      "summary": "Lập khế ước đối xứng đánh thuế cả hai bên, thu lợi bền bỉ từ sự chuẩn xác và giữ đúng quy tắc."
+    },
+    "khiem": {
+      "name": "Khiêm Đạo",
+      "title": "Thượng Thiện Nhược Thủy",
+      "gloss": "Đạo của Khiêm Hòa",
+      "summary": "Hóa giải đòn nặng, tiết kiệm linh lực từng chiêu và hậu phát chế nhân trước kẻ ham công."
+    },
+    "kho_hanh": {
+      "name": "Khổ Hạnh Đạo",
+      "title": "Thiên Chùy Bách Khổ",
+      "gloss": "Đạo của Khổ Hạnh",
+      "summary": "Không nương nhờ đan dược, lấy vết sẹo làm giáp và chuyển hóa đòn chịu thành ý chí."
+    },
+    "kho_vinh": {
+      "name": "Khô Vinh Đạo",
+      "title": "Khô Vinh Luân Chuyển",
+      "gloss": "Đạo của Khô Vinh",
+      "summary": "Luân chuyển giữa Khô rút cạn sinh cơ địch theo nhịp và Vinh hồi phục sinh mệnh bản thân."
+    },
+    "khoi_loi": {
+      "name": "Khôi Lỗi Đạo",
+      "title": "Cơ Quan Bách Biến",
+      "gloss": "Đạo Khôi Lỗi",
+      "summary": "Vỏ thế thân cơ quan, loạt tiễn đồng bộ từ pháp bảo và tự động tu bổ."
+    },
+    "khoi_nguyen": {
+      "name": "Bản Nguyên Đạo",
+      "title": "Thái Sơ Bản Nguyên",
+      "gloss": "Đạo của Căn Nguyên Sơ Khai",
+      "summary": "Khuếch đại tốc độ khởi đầu giao tranh và làm sắc bén nền tảng chiêu thức căn bản."
+    },
+    "kich_halberd": {
+      "name": "Kích Đạo",
+      "title": "Phương Thiên Hoành Kích",
+      "gloss": "Đạo của Nguyệt Kích",
+      "summary": "Luân phiên quét ngang và đâm thẳng, dùng lưỡi câu móc giáp tước thế kết hợp mũi kích xuyên sâu."
+    },
+    "kien_abode": {
+      "name": "Kiến Đạo",
+      "title": "Định Trụ Lập Cương",
+      "gloss": "Đạo Kiến Trúc",
+      "summary": "Trụ đá định cương, tăng cường trận pháp động phủ và hộ tráo thánh điện kiên cố."
+    },
+    "kien_nhan": {
+      "name": "Kiên Nhẫn Đạo",
+      "title": "Thủy Tích Thạch Xuyên",
+      "gloss": "Đạo của Kiên Nhẫn",
+      "summary": "Sức bền âm ỉ tích lũy phòng ngự và định lực vững vàng qua từng nhịp giao chiến kéo dài."
+    },
+    "kim_o": {
+      "name": "Kim Ô Đạo",
+      "title": "Tam Túc Nhật Luân",
+      "gloss": "Đạo của Kim Ô",
+      "summary": "Thần điểu ba chân rực cháy dương quang, thiêu đốt tầng hỏa và làm tan chảy âm hàn bất lợi."
+    },
+    "kinh_guong": {
+      "name": "Kính Đạo",
+      "title": "Linh Kính Phản Chiếu",
+      "gloss": "Đạo của Linh Kính",
+      "summary": "Tích tầng phản đòn đầu tiên, dội ngược bạo kích và nguyền chú về kẻ thi triển cùng ảo ảnh gương soi."
+    },
+    "kinh_mach": {
+      "name": "Kinh Mạch Đạo",
+      "title": "Bát Mạch Thông Thiên",
+      "gloss": "Đạo của Kinh Mạch",
+      "summary": "Kinh lạc thông suốt không thể phong bế, giúp luân chuyển chiêu thức mượt mà liên tục."
+    },
+    "ky_luat": {
+      "name": "Kỷ Luật Đạo",
+      "title": "Thiết Luật Bất Di",
+      "gloss": "Đạo của Thiết Luật",
+      "summary": "Khóa chặt tiết tấu trong thế đứng vững chãi để tích lũy độ chính xác và khả năng chống đỡ."
+    },
+    "lien_hoan": {
+      "name": "Liên Hoàn Đạo",
+      "title": "Liên Chiêu Bất Tuyệt",
+      "gloss": "Đạo của Liên Chiêu",
+      "summary": "Tung pháp quyết liên hoàn không ngắt quãng, tích đà tăng tốc nhịp đánh và luân chuyển linh lực mượt mà."
+    },
+    "linh_mach": {
+      "name": "Linh Mạch Đạo",
+      "title": "Địa Mạch Trường Lưu",
+      "gloss": "Đạo của Địa Mạch",
+      "summary": "Khơi thông linh mạch ngầm dưới lòng đất, trữ bể linh lực dồi dào và hồi phục bền bỉ."
+    },
+    "linh_vuu": {
+      "name": "Linh Viên Đạo",
+      "title": "Vân Viên Tiếp Kích",
+      "gloss": "Đạo của Linh Viên",
+      "summary": "Linh viên khéo léo tựa mây, né tránh lanh lẹ rồi tung liên hoàn tiếp kích nặng tựa đá vỡ."
+    },
+    "lu_ban": {
+      "name": "Cơ Quan Đạo",
+      "title": "Thiên Cơ Xuân Tỏa",
+      "gloss": "Đạo của Cơ Quan",
+      "summary": "Bánh răng và lẫy lò xo tinh xảo bật ngược phản đòn mỗi khi địch thi triển pháp quyết hay hao phí linh lực."
+    },
+    "lu_khach": {
+      "name": "Lữ Khách Đạo",
+      "title": "Vạn Lý Độc Hành",
+      "gloss": "Đạo của Lữ Khách",
+      "summary": "Bộ pháp đường dài linh hoạt, thoát thân gọn gàng và tốc độ khai trận lanh lẹ."
+    },
+    "luan_ly": {
+      "name": "Luân Lý Đạo",
+      "title": "Quy Củ Phương Viên",
+      "gloss": "Đạo của Trật Tự và Tiết Độ",
+      "summary": "Tôn vinh nhịp đánh xen kẽ chuẩn mực giữa chiêu thường và pháp thuật, trừng phạt sự hỗn loạn."
+    },
+    "luc": {
+      "name": "Lực Đạo",
+      "title": "Nhất Lực Phá Vạn Pháp",
+      "gloss": "Đạo của Lực Đạo",
+      "summary": "Sức mạnh thuần túy và chấn kình áp đảo, nghiền nát đỡ gạt cùng hộ thuẫn xảo thuật không cần hoa mỹ."
+    },
+    "luu_chuyen": {
+      "name": "Lưu Chuyển Đạo",
+      "title": "Chu Lưu Bất Tức",
+      "gloss": "Đạo của Lưu Chuyển Vĩnh Hằng",
+      "summary": "Chuyển hóa năng lượng hộ tráo hấp thu được thành hồi phục linh lực và tốc độ thi triển."
+    },
+    "luu_ly": {
+      "name": "Lưu Ly Đạo",
+      "title": "Lưu Ly Tịnh Thân",
+      "gloss": "Đạo của Lưu Ly",
+      "summary": "Giáp lưu ly trong suốt chiết quang, thanh tẩy bất lợi và kháng thần hồn, nguyền rủa."
+    },
+    "luu_sa": {
+      "name": "Lưu Sa Đạo",
+      "title": "Hoàng Sa Trầm Luân",
+      "gloss": "Đạo của Lưu Sa",
+      "summary": "Cát lún trì trệ kéo nặng thân pháp, bão cát che mắt và vùi lấp hộ thuẫn địch thủ."
+    },
+    "luu_truyen": {
+      "name": "Lưu Truyền Đạo",
+      "title": "Vạn Cổ Lưu Phương",
+      "gloss": "Đạo của Truyền Thừa",
+      "summary": "Ấn ký trường tồn qua muôn kiếp và thiên kiếp, giữ vững tầng tăng cường và khí mạch bất hủ."
+    },
+    "luy": {
+      "name": "Lũy Đạo",
+      "title": "Thiên Lũy Bất Di",
+      "gloss": "Đạo của Thành Lũy",
+      "summary": "Trùng lũy hộ thành nhiều lớp, cứng cáp hơn sau khi chịu đòn nặng, thế đứng bất di bất dịch."
+    },
+    "luyen_nguc": {
+      "name": "Minh Hỏa Đạo",
+      "title": "U Minh Quỷ Hỏa",
+      "gloss": "Đạo của Minh Hỏa",
+      "summary": "Ngọn lửa quỷ u minh thiêu đốt linh lực và bào mòn kháng thần hồn của đối thủ."
+    },
+    "mac_diet": {
+      "name": "Mặc Diệt Đạo",
+      "title": "Vô Thanh Tịch Diệt",
+      "gloss": "Đạo của Mặc Diệt",
+      "summary": "Bản nguyên tịch diệt lặng lẽ xóa sổ hộ tráo, nhịp thời gian và tầng tăng cường của địch về hư vô."
+    },
+    "mac_ink": {
+      "name": "Mặc Đạo",
+      "title": "Lạc Bút Sinh Linh",
+      "gloss": "Đạo Thư Mặc",
+      "summary": "Nét bút linh động, trận mực trói bước, cộng hưởng phù mực và thảo thư liên hoàn."
+    },
+    "ngam_chant": {
+      "name": "Ngâm Vịnh Đạo",
+      "title": "Phạn Âm Tịnh Khí",
+      "gloss": "Đạo của Ngâm Vịnh",
+      "summary": "Ngâm tụng nhịp nhàng giúp giảm tiêu hao pháp quyết, điều hòa linh lực và làm chậm nhịp thi triển của địch."
+    },
+    "ngao": {
+      "name": "Ngạo Đạo",
+      "title": "Ninh Chiết Bất Khuất",
+      "gloss": "Đạo của Ngạo Cốt",
+      "summary": "Thà gãy chứ không cúi, từ chối gục ngã và đánh mạnh hơn trước kẻ địch đầy máu hay có hộ thuẫn."
+    },
+    "nghi": {
+      "name": "Nghi Đạo",
+      "title": "Nghi Hoặc Phá Vọng",
+      "gloss": "Đạo của Hoài Nghi",
+      "summary": "Thẩm vấn soi thấu huyễn ảnh, trừng phạt địch lặp chiêu dễ đoán và làm suy yếu đòn bạo kích."
+    },
+    "nghich_chuyen": {
+      "name": "Nghịch Chuyển Đạo",
+      "title": "Đảo Nghịch Càn Khôn",
+      "gloss": "Đạo của Nghịch Chuyển",
+      "summary": "Đẩy trả bất lợi về phía kẻ thi triển và chuyển hóa sát thương theo nhịp thành sinh lực."
+    },
+    "ngoc_tho": {
+      "name": "Ngọc Thố Đạo",
+      "title": "Quảng Hàn Đảo Dược",
+      "gloss": "Đạo của Ngọc Thố",
+      "summary": "Thỏ ngọc giã thuốc dưới trăng, thoắt ẩn thoắt hiện, liên tục nhỏ giọt hồi sinh và dưỡng linh lực."
+    },
+    "ngoc_ty": {
+      "name": "Ấn Tỷ Đạo",
+      "title": "Ngọc Tỷ Trấn Sơn",
+      "gloss": "Đạo của Ngọc Tỷ",
+      "summary": "Sức nặng pháp bảo ấn tỷ đè nặng, áp đặt Trấn Áp và neo đất bất di bất dịch."
+    },
+    "ngu_tang": {
+      "name": "Ngũ Tạng Đạo",
+      "title": "Ngũ Phủ Kim Chung",
+      "gloss": "Đạo của Ngũ Tạng",
+      "summary": "Điều hòa năm tạng nội thân như điện thờ kiên cố, tăng cường sinh lực và kháng nội thương."
+    },
+    "ngu_van": {
+      "name": "Ngũ Vận Đạo",
+      "title": "Ngũ Vận Lục Khí",
+      "gloss": "Đạo của Ngũ Vận",
+      "summary": "Khí vận bốn mùa chuyển hóa không ngừng, càng đánh lâu nguyên tố thân hòa càng tăng mạnh."
+    },
+    "nguyen_vong": {
+      "name": "Nguyện Vọng Đạo",
+      "title": "Đại Nguyện Thành Chân",
+      "gloss": "Đạo của Lời Nguyện và Khấn Cầu",
+      "summary": "Tích tụ tầng nguyện lực qua sự bền bỉ lặng thầm để bùng nở kỳ tích vào cuối trận."
+    },
+    "nhan_tinh": {
+      "name": "Nhân Tình Đạo",
+      "title": "Hồng Trần Tụ Ấm",
+      "gloss": "Đạo của Tình Người",
+      "summary": "Gom nhặt sự điềm tĩnh, sức kháng tâm ma và sinh tồn bền bỉ từ nhân duyên hồng trần."
+    },
+    "nhat_duong": {
+      "name": "Dương Viêm Đạo",
+      "title": "Thái Dương Viêm Quang",
+      "gloss": "Đạo của Nhật Viêm",
+      "summary": "Quang hoàn chói lòa gây chói mắt và nóng bức, xuyên thủng ẩn thân và bóng tối."
+    },
+    "nhat_khi": {
+      "name": "Nhất Khí Đạo",
+      "title": "Nhất Khí Hóa Tam Thanh",
+      "gloss": "Đạo của Nhất Khí",
+      "summary": "Tách một luồng nguyên khí thuần nhất thành ba dư ảnh liên hoàn và phân thân hộ chủ."
+    },
+    "nhat_thuc": {
+      "name": "Nhật Thực Đạo",
+      "title": "Nhật Thực Thiên Quang",
+      "gloss": "Đạo của Nhật Thực",
+      "summary": "Luân phiên giữa màn nhật thực che mắt kẻ địch để tăng né tránh và đợt bộc phát nhật miện bạo kích rực cháy."
+    },
+    "nhuoc_thuy": {
+      "name": "Nhược Thủy Đạo",
+      "title": "Chí Nhu Dưỡng Sinh",
+      "gloss": "Đạo của Nước Mềm",
+      "summary": "Lấy nhu hóa cương, làm dịu sát thương dồn dập thành dòng hồi phục sinh lực và linh lực êm ái."
+    },
+    "no_crossbow": {
+      "name": "Nỏ Đạo",
+      "title": "Liên Nỏ Phá Giáp",
+      "gloss": "Đạo của Liên Nỏ",
+      "summary": "Nạp đạn vào hộp liên nỏ rồi xả loạt tiễn xuyên giáp dồn dập."
+    },
+    "nong": {
+      "name": "Nông Đạo",
+      "title": "Tứ Thời Canh Tác",
+      "gloss": "Đạo Linh Nông",
+      "summary": "Gieo trồng thu hái theo bốn mùa, tăng trưởng linh thảo và hồi phục bền bỉ."
+    },
+    "pham_tam": {
+      "name": "Phàm Tâm Đạo",
+      "title": "Phàm Tâm Bất Diệt",
+      "gloss": "Đạo của Phàm Tâm",
+      "summary": "Giữ vững cội nguồn nhân tâm để trấn định đạo tâm, kháng tâm ma và xuyên phá tầng tăng cường hoa mỹ của địch."
+    },
+    "phan_xa": {
+      "name": "Phản Xạ Đạo",
+      "title": "Minh Kính Phản Chiếu",
+      "gloss": "Đạo của Minh Kính Chân Thực",
+      "summary": "Tấm gương sáng trong phản hồi đòn đánh, sát thương đỡ được và cả nguyền chú trở lại chính kẻ tấn công."
+    },
+    "phien": {
+      "name": "Phiến Đạo",
+      "title": "Thiết Cốt Thanh Phong",
+      "gloss": "Đạo Của Thiết Phiến",
+      "summary": "Lưỡi gió thanh nhã, ám châm giấu trong nan quạt cùng thân pháp công thủ vẹn toàn."
+    },
+    "phien_thuyen": {
+      "name": "Châu Phiệt Đạo",
+      "title": "Ngự Phong Độ Hải",
+      "gloss": "Đạo của Linh Thuyền",
+      "summary": "Bàn lái vững chãi, tốc độ du hành vượt sóng và buồm gió hộ tráo giữa biển trời biến động."
+    },
+    "phong_an": {
+      "name": "Phong Ấn Đạo",
+      "title": "Vạn Pháp Giai Phong",
+      "gloss": "Đạo của Phong Ấn",
+      "summary": "Chồng tầng phong ấn để khóa linh lực, bế kinh mạch và trấn áp pháp quyết đối phương."
+    },
+    "phu_axe": {
+      "name": "Phủ Đạo",
+      "title": "Khai Sơn Đại Phủ",
+      "gloss": "Đạo Của Đại Phủ",
+      "summary": "Tích thế chém nặng, bổ vỡ hộ thuẫn lẫn đỡ gạt và khắc ấn phá giáp sâu sắc."
+    },
+    "phu_du": {
+      "name": "Phù Du Đạo",
+      "title": "Triêu Sinh Mộ Tử",
+      "gloss": "Đạo của Phù Du",
+      "summary": "Bùng nổ rực rỡ trong những giây khai chiến đầu tiên, chạy đua cùng thời gian trước khi tàn phai."
+    },
+    "phung_hoa": {
+      "name": "Pháo Hỏa Đạo",
+      "title": "Tinh Hỏa Loạn Tráo",
+      "gloss": "Đạo của Pháo Hỏa",
+      "summary": "Tia lửa lễ hội chói lòa và ngòi nổ hẹn giờ bùng phát thành những đợt bạo kích rực sáng."
+    },
+    "phuong": {
+      "name": "Phượng Đạo",
+      "title": "Niết Bàn Tái Sinh",
+      "gloss": "Đạo của Chu Tước Phượng Hoàng",
+      "summary": "Hồi sinh từ tro tàn một lần mỗi trận, lông vũ rực cháy và ngọn lửa tịnh hóa mọi tà khí."
+    },
+    "phuong_vi": {
+      "name": "Phương Vị Đạo",
+      "title": "Bát Phương Di Hình",
+      "gloss": "Đạo của Phương Vị",
+      "summary": "Xoay chuyển góc né tránh, định chuẩn phương hướng và thuấn bộ phản kích."
+    },
+    "quy_an": {
+      "name": "Quy Ẩn Đạo",
+      "title": "Quy Ẩn Sơn Lâm",
+      "gloss": "Đạo của Quy Ẩn",
+      "summary": "Ẩn mình nơi rừng núi, thoái lui khéo léo và trừng phạt sắc bén những kẻ đuổi đánh liều lĩnh."
+    },
+    "quy_shell": {
+      "name": "Quy Đạo",
+      "title": "Huyền Quy Trường Thọ",
+      "gloss": "Đạo của Huyền Quy",
+      "summary": "Sức bền trường thọ trầm tĩnh, phản thương khi có hộ thuẫn và hồi phục bền bỉ."
+    },
+    "quyen": {
+      "name": "Quyền Đạo",
+      "title": "Thiết Quyền Chấn Nhạc",
+      "gloss": "Đạo của Thiết Quyền",
+      "summary": "Liên hoàn quyền cước tích thế theo từng đòn trúng, chấn kình phá hộ thuẫn và thế đứng bất động."
+    },
+    "quyet_tam": {
+      "name": "Quyết Tâm Đạo",
+      "title": "Thiết Chí Phần Hồn",
+      "gloss": "Đạo của Quyết Tâm",
+      "summary": "Chủ động thiêu đốt khí huyết dư thừa vào thời khắc then chốt để tung đòn thần hồn bất khả đỡ gạt."
+    },
+    "ren": {
+      "name": "Chú Kiếm Đạo",
+      "title": "Bách Luyện Thành Cương",
+      "gloss": "Đạo của Bách Luyện Chú Khí",
+      "summary": "Nhịp búa tôi luyện tích lũy đồng thời công kích lẫn đỡ gạt, nâng tầm tinh luyện pháp bảo."
+    },
+    "sat_luc": {
+      "name": "Sát Lục Đạo",
+      "title": "Sát Ý Thành Luật",
+      "gloss": "Đạo của Sát Lục",
+      "summary": "Sát khí dâng trào theo từng nhịp xuất huyết, đòn thương tích và thế chém kết liễu."
+    },
+    "son_ha": {
+      "name": "Sơn Hà Đạo",
+      "title": "Sơn Hà Tương Tế",
+      "gloss": "Đạo của Sơn Hà",
+      "summary": "Kết hợp sự vững chãi bất di của trùng sơn với dòng chảy linh lực cuồn cuộn không ngừng của trường hà."
+    },
+    "song_hanh": {
+      "name": "Song Hành Đạo",
+      "title": "Song Ảnh Đồng Hành",
+      "gloss": "Đạo của Song Hành",
+      "summary": "Tu sĩ và linh thú phối hợp nhịp nhàng, luân phiên hô ứng và che chở lẫn nhau giữa trận tiền."
+    },
+    "song_kiem": {
+      "name": "Song Nhận Đạo",
+      "title": "Tả Hữu Song Nhận",
+      "gloss": "Đạo của Song Nhận",
+      "summary": "Âm dương song nhận luân phiên: lưỡi trái phá giáp, lưỡi phải đoạt mạng bạo kích."
+    },
+    "su_chron": {
+      "name": "Sử Đạo",
+      "title": "Sử Bút Ghi Công Tội",
+      "gloss": "Đạo của Sử Ký",
+      "summary": "Ghi chép mọi đòn đánh và đòn chịu vào thẻ sử để tụ thế phán quyết nặng nề cùng ý chí bất khuất."
+    },
+    "suong": {
+      "name": "Sương Đạo",
+      "title": "Ngân Sương Ngưng Cốt",
+      "gloss": "Đạo của Sương Giá",
+      "summary": "Hàn sương làm chậm đòn đánh nhanh, phá tan thế sơ hở giòn vỡ và ngưng kết giáp băng."
+    },
+    "ta_heterodox": {
+      "name": "Tà Đạo",
+      "title": "Huyết Tế Tà Công",
+      "gloss": "Đạo của Tà Đạo",
+      "summary": "Hiến tế khí huyết đổi lấy uy lực cấm kỵ, khuếch đại nguyền chú và kết liễu kẻ địch suy yếu."
+    },
+    "tam_dang": {
+      "name": "Tâm Đăng Đạo",
+      "title": "Tâm Đăng Trường Minh",
+      "gloss": "Đạo của Tâm Đăng",
+      "summary": "Ngọn đèn tâm bất diệt soi sáng trong nghịch cảnh, bật hộ tráo cứu nguy khi thấp máu và tịnh hóa tâm ma."
+    },
+    "tan_parasol": {
+      "name": "Tán Đạo",
+      "title": "Linh Tán Khai Hợp",
+      "gloss": "Đạo của Linh Tán",
+      "summary": "Xoay tán đỡ gạt, luân phiên thế Khai Tán hộ thân và Hợp Tán công sát."
+    },
+    "tang_an": {
+      "name": "Tàng Ẩn Đạo",
+      "title": "Ẩn Ảnh Vô Tung",
+      "gloss": "Đạo của Ẩn Tích Sâu Kín",
+      "summary": "Khai trận ẩn mình trong bóng tối, né tránh để hồi phục và tung đòn ám kích chí mạng từ hư vô."
+    },
+    "tang_thuong": {
+      "name": "Tang Thương Đạo",
+      "title": "Thương Hải Tang Điền",
+      "gloss": "Đạo của Tang Thương",
+      "summary": "Sức bền dạn dày phong sương càng đánh lâu càng vững, vết thương cũ hóa thành uy thế lão luyện."
+    },
+    "tao_hoa": {
+      "name": "Tạo Hóa Đạo",
+      "title": "Tạo Hóa Sinh Sinh",
+      "gloss": "Đạo của Tạo Hóa",
+      "summary": "Khởi nguồn sinh cơ và cơ duyên thiên địa: hồi phục dồi dào, hoàn trả linh lực và thúc đẩy linh đan diệu dược."
+    },
+    "thai_co": {
+      "name": "Thái Cổ Đạo",
+      "title": "Thái Cổ Bất Hủ",
+      "gloss": "Đạo của Thái Cổ",
+      "summary": "Thế đứng bàn thạch viễn cổ vững chãi, phòng ngự và kháng tính vượt trội, bất động trước sự bào mòn của thời gian."
+    },
+    "thai_cuc": {
+      "name": "Thái Cực Đạo",
+      "title": "Thái Cực Viên Chuyển",
+      "gloss": "Đạo của Thái Cực",
+      "summary": "Vận kình cương nhu viên chuyển, hóa giải đòn nặng của địch thành thế phản kích."
+    },
+    "thai_hu": {
+      "name": "Thái Hư Đạo",
+      "title": "Thái Hư Vô Ngại",
+      "gloss": "Đạo của Thái Hư",
+      "summary": "Hóa thân vào hư không vô tướng, né tránh siêu việt và thi triển pháp quyết gần như không hao tổn linh lực."
+    },
+    "thai_nhat": {
+      "name": "Thái Nhất Đạo",
+      "title": "Thái Nhất Hợp Đạo",
+      "gloss": "Đạo của Thái Nhất",
+      "summary": "Đại đạo dung hợp toàn diện, thưởng cho sự tu tập cân bằng giữa công, thủ, hộ tráo và dưỡng khí."
+    },
+    "thai_so": {
+      "name": "Thái Sơ Đạo",
+      "title": "Thái Sơ Khai Nguyên",
+      "gloss": "Đạo của Thái Sơ",
+      "summary": "Khởi đầu bình minh thái sơ nơi vòng chiêu thức đầu tiên vận hành thần tốc và tiết kiệm linh lực."
+    },
+    "tham": {
+      "name": "Tham Đạo",
+      "title": "Thôn Thiên Đoạt Bảo",
+      "gloss": "Đạo của Tham Đạo",
+      "summary": "Hút cạn linh lực đối phương, tước bỏ hộ tráo cùng tầng tăng cường để thu vào túi riêng."
+    },
+    "than_moc": {
+      "name": "Thần Mộc Đạo",
+      "title": "Thần Mộc Bất Lão",
+      "gloss": "Đạo của Vỏ Thần Mộc",
+      "summary": "Lớp hộ thuẫn vỏ sắt liên tục tái sinh qua từng nhịp hồi phục và sinh khí mộc mạch."
+    },
+    "than_niem": {
+      "name": "Thần Niệm Đạo",
+      "title": "Thần Niệm Vô Tướng",
+      "gloss": "Đạo của Thần Niệm",
+      "summary": "Thần thức sắc bén như điện chớp, xuyên phá ẩn thân và tăng tốc đòn thần hồn mở màn."
+    },
+    "than_thong": {
+      "name": "Thần Thông Đạo",
+      "title": "Thần Thông Quảng Đại",
+      "gloss": "Đạo của Thần Thông",
+      "summary": "Gia cường những tuyệt kỹ tiêu hao lớn với dư chấn hủy diệt sau mỗi lần thi triển."
+    },
+    "thanh_am": {
+      "name": "Thanh Âm Đạo",
+      "title": "Dư Âm Nhiễu Lương",
+      "gloss": "Đạo của Thanh Âm",
+      "summary": "Sóng âm xuyên thấu đỡ gạt, dư âm vọng kích liên hoàn và tiếng chuông làm chậm thời gian."
+    },
+    "thanh_tinh": {
+      "name": "Thanh Tịnh Đạo",
+      "title": "Thanh Tịnh Bất Nhiễm",
+      "gloss": "Đạo của Thanh Tịnh",
+      "summary": "Thanh tẩy mê hoặc, sợ hãi và tà niệm, giữ tâm thần thanh sáng trước tâm ma và nguyền rủa."
+    },
+    "thi_verse": {
+      "name": "Thi Đạo",
+      "title": "Thi Vận Nhập Hồn",
+      "gloss": "Đạo của Thi Ca",
+      "summary": "Nhịp điệu tứ cú dồn sức cho chiêu thứ tư bùng nổ uy lực, hồi linh lực và bạo kích sắc bén."
+    },
+    "thien_chuc": {
+      "name": "Thiên Chức Đạo",
+      "title": "Kinh Vĩ Chức Thiên",
+      "gloss": "Đạo của Thiên Chức",
+      "summary": "Dệt liền mạch sợi trận pháp và phù chú, mỗi lần thi triển lại siết chặt khung cửi và tăng uy lực."
+    },
+    "thien_co": {
+      "name": "Thiên Cơ Đạo",
+      "title": "Thiên Cơ Tinh Toán",
+      "gloss": "Đạo của Thiên Cơ",
+      "summary": "Tiên đoán thời điểm địch thi triển, thao túng nhịp thời gian và tung đòn chuẩn xác tựa tinh bàn."
+    },
+    "thien_luoi": {
+      "name": "Thiên La Đạo",
+      "title": "Thiên La Địa Võng",
+      "gloss": "Đạo của Lưới Trời",
+      "summary": "Hộ tráo tơ lụa đan xen trói buộc và làm chậm kẻ địch mỗi khi chúng đánh vào màn chắn."
+    },
+    "thoat_tuc": {
+      "name": "Thoát Tục Đạo",
+      "title": "Bất Nhiễm Hồng Trần",
+      "gloss": "Đạo của Thoát Tục",
+      "summary": "Thân pháp thanh thoát rũ bỏ bụi trần, kháng các bất lợi trói chân và trì trệ để xuất chiêu linh hoạt."
+    },
+    "thuan_bash": {
+      "name": "Thuẫn Kích Đạo",
+      "title": "Bất Động Thiết Thuẫn",
+      "gloss": "Đạo Của Thuẫn Kích",
+      "summary": "Chuyển hóa khả năng đỡ gạt và hộ thể thành đòn phản xung nặng nề cùng sát thương phản chấn."
+    },
+    "thuan_phac": {
+      "name": "Thuần Phác Đạo",
+      "title": "Đại Phác Bất Điêu",
+      "gloss": "Đạo của Sự Thuần Phác",
+      "summary": "Cường hóa đòn đánh thường và nội lực bản thân, buông bỏ phù hoa nhiều tầng tăng cường."
+    },
+    "thue_cost": {
+      "name": "Chế Hành Đạo",
+      "title": "Dĩ Chế Ngự Động",
+      "gloss": "Đạo của Chế Hành",
+      "summary": "Đánh thuế linh lực lên mỗi chiêu thức của địch, rút cạn nguồn khí và phản chấn khi kiệt lực."
+    },
+    "tich_luy": {
+      "name": "Tích Lũy Đạo",
+      "title": "Hậu Tích Bạc Phát",
+      "gloss": "Đạo của Tích Trữ",
+      "summary": "Tích trữ hồi phục dư thừa và uy lực qua từng nhịp để tung ra đòn quyết định đầy uy thế."
+    },
+    "tich_tinh": {
+      "name": "Tịch Tĩnh Đạo",
+      "title": "Vạn Lại Câu Tịch",
+      "gloss": "Đạo của Sự Tịch Tĩnh",
+      "summary": "Bản nguyên tĩnh lặng làm chậm nhịp pháp quyết của địch, hạ hỏa cuồng bạo và giữ nhịp tâm tĩnh."
+    },
+    "tien_whip": {
+      "name": "Tiên Đạo",
+      "title": "Linh Xà Trường Tiên",
+      "gloss": "Đạo Của Trường Tiên",
+      "summary": "Đường roi dài câu thúc, trói buộc từ xa và trừng phạt kẻ địch né tránh."
+    },
+    "tieu_dart": {
+      "name": "Tiêu Đạo",
+      "title": "Phi Tiêu Đoạt Mệnh",
+      "gloss": "Đạo của Phi Tiêu",
+      "summary": "Tiên phát phủ đầu, phi tiêu ngạnh ngược gây xuất huyết và thân pháp du kích né tránh linh hoạt."
+    },
+    "tieu_ngao": {
+      "name": "Tiếu Ngạo Đạo",
+      "title": "Nhất Tiếu Phong Vân",
+      "gloss": "Đạo của Tiếu Ngạo",
+      "summary": "Cười nhạo tâm ma và sợ hãi, phóng khoáng bạo kích và bước đi tự tại không ràng buộc."
+    },
+    "tin": {
+      "name": "Tín Đạo",
+      "title": "Thệ Nguyện Bất Hồi",
+      "gloss": "Đạo của Tín Niệm",
+      "summary": "Ý chí rèn từ lời thề không lay chuyển, càng lâm nguy và cạn sinh lực càng bùng phát mãnh liệt."
+    },
+    "tinh_than": {
+      "name": "Tinh Thần Đạo",
+      "title": "Tinh Thần Bất Diệt",
+      "gloss": "Đạo của Tinh Thần",
+      "summary": "Phóng chiếu tinh thần chịu đựng công kích thần hồn và hồi phục linh lực bền bỉ."
+    },
+    "tinh_tu": {
+      "name": "Tinh Tú Đạo",
+      "title": "Chu Thiên Tinh Tú",
+      "gloss": "Đạo của Tinh Tú",
+      "summary": "Tích tụ tầng tinh quang xoay quanh thân, định kỳ giáng xuống những tia tinh lôi uy lực."
+    },
+    "tinh_van": {
+      "name": "Tinh Vân Đạo",
+      "title": "Ngân Hà Tinh Vân",
+      "gloss": "Đạo của Tinh Vân",
+      "summary": "Ánh sao lấp lánh tán xạ đòn phụ, hồi phục tĩnh tại và giữ đạo tâm thanh minh."
+    },
+    "tra": {
+      "name": "Trà Đạo",
+      "title": "Tam Phẩm Thanh Trà",
+      "gloss": "Đạo của Trà Lễ",
+      "summary": "Ba tuần trà tuần tự: tuần đầu đắng tỉnh thần, tuần hai thuần hậu vững thế, tuần ba hồi phục an tâm."
+    },
+    "trao": {
+      "name": "Trảo Đạo",
+      "title": "Huyết Ưng Liệt Trảo",
+      "gloss": "Đạo Của Thiết Trảo",
+      "summary": "Móng vuốt gây chảy máu, xé rách hộ tráo và gia tăng uy lực trước con mồi bị thương."
+    },
+    "trieu": {
+      "name": "Triều Đạo",
+      "title": "Hải Triều Tức Dũng",
+      "gloss": "Đạo của Thủy Triều",
+      "summary": "Thủy triều lên xuống tuần hoàn, hồi phục linh lực theo nhịp rồi phóng thích sóng dữ công phá."
+    },
+    "trung_nghia": {
+      "name": "Trung Nghĩa Đạo",
+      "title": "Đan Tâm Chiếu Hãn Thanh",
+      "gloss": "Đạo của Trung Nghĩa",
+      "summary": "Hộ vệ đồng hành vững vàng, phản kích chính nghĩa khi chịu đòn và giữ trọn lời thề trung liệt."
+    },
+    "trung_swarm": {
+      "name": "Trùng Đạo",
+      "title": "Vạn Trùng Thực Cốt",
+      "gloss": "Đạo của Linh Trùng",
+      "summary": "Bầy linh trùng rỉa giáp liên miên, gây mòn giáp và áp đảo đối thủ bằng tốc độ linh thú."
+    },
+    "truong_sinh": {
+      "name": "Trường Sinh Đạo",
+      "title": "Vạn Cổ Trường Thanh",
+      "gloss": "Đạo của Trường Sinh",
+      "summary": "Giữ gìn thọ nguyên thâm hậu và mạch hồi phục liên tục để thắng những trận chiến tiêu hao dài lâu."
+    },
+    "truong_staff": {
+      "name": "Trượng Đạo",
+      "title": "Thiền Trượng Trấn Địa",
+      "gloss": "Đạo của Thiền Trượng",
+      "summary": "Cắm trượng chấn địa phát vòng âm thanh tẩy bất lợi và giữ vững thế thủ như bàn thạch."
+    },
+    "tu_bao": {
+      "name": "Tụ Bảo Đạo",
+      "title": "Nạp Bách Bảo Khí",
+      "gloss": "Đạo Tụ Bảo",
+      "summary": "Cộng hưởng linh bảo, tăng lợi tức thương lộ và bùng nổ hộ thuẫn kim ngân."
+    },
+    "tu_do": {
+      "name": "Tự Do Đạo",
+      "title": "Tiêu Dao Vô Câu",
+      "gloss": "Đạo của Tự Do",
+      "summary": "Rũ bỏ mọi trói buộc và làm chậm bằng thanh tẩy dứt khoát, thân pháp linh hoạt và khả năng thoát thân."
+    },
+    "tu_magnet": {
+      "name": "Từ Đạo",
+      "title": "Cực Từ Nhiếp Khí",
+      "gloss": "Đạo của Từ Lực",
+      "summary": "Âm dương lưỡng cực hút đẩy, nhiễu loạn pháp bảo đối phương, trói chân và xuyên phá hộ tráo."
+    },
+    "tu_tinh": {
+      "name": "Tự Tỉnh Đạo",
+      "title": "Phản Cầu Chư Kỷ",
+      "gloss": "Đạo của Tự Tỉnh",
+      "summary": "Chuyển hóa ngay đòn đánh hụt hoặc bị đỡ thành độ chính xác sắc bén và sát thương chí mạng."
+    },
+    "tue_nguyet": {
+      "name": "Tuế Nguyệt Đạo",
+      "title": "Tuế Nguyệt Trường Lưu",
+      "gloss": "Đạo của Tuế Nguyệt",
+      "summary": "Ý cảnh năm tháng trôi qua: làm đối thủ suy tàn, ngưng trệ theo thời gian trong khi bồi đắp nội lực bản thân qua từng nhịp."
+    },
+    "tuoc_doat": {
+      "name": "Tước Đoạt Đạo",
+      "title": "Đoạt Khí Phá Tráo",
+      "gloss": "Đạo của Tước Đoạt",
+      "summary": "Xé bỏ hộ tráo, tước tầng tăng cường, hút cạn linh lực và bóp nghẹt nguồn hồi phục của địch."
+    },
+    "tuong_khac": {
+      "name": "Tương Khắc Đạo",
+      "title": "Ngũ Hành Tương Khắc",
+      "gloss": "Đạo của Tương Khắc",
+      "summary": "Khai thác nhược điểm ngũ hành và xuyên kháng để phá vỡ hộ pháp đối nghịch."
+    },
+    "tuong_niem": {
+      "name": "Tưởng Niệm Đạo",
+      "title": "Cố Nhân Dư Ý",
+      "gloss": "Đạo của Tưởng Niệm",
+      "summary": "Hồi ức ngân vang chuyển hóa từng đòn đã chịu và chiêu đã tung thành ánh sáng thần hồn rực rỡ cuối trận."
+    },
+    "tuong_sinh": {
+      "name": "Tương Sinh Đạo",
+      "title": "Ngũ Hành Tương Sinh",
+      "gloss": "Đạo của Tương Sinh",
+      "summary": "Nối tiếp các chiêu thức ngũ hành tương sinh để chiêu trước nuôi dưỡng chiêu sau."
+    },
+    "tuong_so": {
+      "name": "Tượng Số Đạo",
+      "title": "Hà Lạc Diễn Số",
+      "gloss": "Đạo của Tượng Số",
+      "summary": "Nhịp xuất chiêu theo quẻ số cát tường giúp hoàn trả linh lực và chuẩn xác tuyệt đối."
+    },
+    "tuy_nguyen": {
+      "name": "Tùy Duyên Đạo",
+      "title": "Tùy Duyên Tự Tại",
+      "gloss": "Đạo của Tùy Duyên",
+      "summary": "Nương theo cơ duyên và dòng chảy chiến cuộc, biến đổi trạng thái thành linh lực hoàn trả và cơ hội phản kích."
+    },
+    "tuy_tam": {
+      "name": "Tùy Tâm Đạo",
+      "title": "Vô Niệm Tùy Tâm",
+      "gloss": "Đạo của Tùy Tâm",
+      "summary": "Bản năng không do dự giúp giảm tiêu hao linh lực pháp quyết và chuyển thế công thủ mượt mà."
+    },
+    "tuyet_doi": {
+      "name": "Tuyệt Đối Đạo",
+      "title": "Nhất Ngôn Thành Pháp",
+      "gloss": "Đạo của Tuyệt Đối",
+      "summary": "Khoảnh khắc sắc lệnh bất di: chắc chắn bạo kích, xuyên qua đỡ gạt và không thể né tránh."
+    },
+    "van_chu": {
+      "name": "Văn Đạo",
+      "title": "Hạo Nhiên Văn Khí",
+      "gloss": "Đạo của Văn Chương",
+      "summary": "Văn khí chính trực sáng tỏ, xua tan tâm ma, lột bỏ ngụy trang và làm nghẽn mạch kẻ gian trá."
+    },
+    "van_cloud": {
+      "name": "Vân Đạo",
+      "title": "Bạch Vân Vô Tích",
+      "gloss": "Đạo của Bạch Vân",
+      "summary": "Thân pháp vân bộ vô hình né tránh, màn sương che khuất và tiêu dao du hành không mỏi."
+    },
+    "van_co": {
+      "name": "Vạn Cổ Đạo",
+      "title": "Trường Thanh Bất Lão",
+      "gloss": "Đạo của Vạn Cổ",
+      "summary": "Sinh khí trường thanh vượt qua mọi hao mòn, hồi phục bền bỉ và nhân dần sức bền theo thời gian giao đấu."
+    },
+    "van_hoi": {
+      "name": "Vấn Hỏi Đạo",
+      "title": "Thiên Vấn Cầu Chân",
+      "gloss": "Đạo của Vấn Hỏi",
+      "summary": "Mỗi chiêu thức địch thi triển đều được quan sát và phân tích, tăng né tránh, độ chính xác và xuyên thủng."
+    },
+    "van_kiep": {
+      "name": "Vạn Kiếp Đạo",
+      "title": "Vạn Kiếp Bất Diệt",
+      "gloss": "Đạo của Vạn Kiếp",
+      "summary": "Tôi luyện thân xác trong thiên lôi và tự kiếp để vươn lên bất khuất trước sinh tử."
+    },
+    "van_phap": {
+      "name": "Vạn Pháp Đạo",
+      "title": "Vạn Pháp Quy Nhất",
+      "gloss": "Đạo của Vạn Pháp",
+      "summary": "Tôn vinh việc luân chuyển đa dạng chiêu thức ngũ hành và võ kỹ để tích lũy tinh thông."
+    },
+    "van_tinh": {
+      "name": "Vẫn Tinh Đạo",
+      "title": "Tinh Vẫn Thiên Giáng",
+      "gloss": "Đạo của Vẫn Tinh",
+      "summary": "Gọi sao sa rơi xuống theo nhịp đếm ngược, chấn nứt mặt đất và thiêu đốt bằng thiên thiết."
+    },
+    "vinh_hang": {
+      "name": "Vĩnh Hằng Đạo",
+      "title": "Thiên Địa Đồng Thọ",
+      "gloss": "Đạo của Vĩnh Hằng",
+      "summary": "Pháp tắc bất hủ kháng lại thời gian và suy tàn, càng giao chiến lâu dài càng bất khả xâm phạm."
+    },
+    "vo_giap": {
+      "name": "Huyền Giáp Đạo",
+      "title": "Huyền Quy Trấn Giáp",
+      "gloss": "Đạo của Trọng Giáp Huyền Quy",
+      "summary": "Khôi giáp khớp nối nặng nề làm dịu đòn bộc phát và phản kích kẻ địch bằng gai thép hộ thân."
+    },
+    "vo_nga": {
+      "name": "Vô Ngã Đạo",
+      "title": "Vô Ngã Tùy Phong",
+      "gloss": "Đạo của Vô Ngã",
+      "summary": "Buông bỏ chấp niệm để đòn đánh lướt qua hư không, né tránh tự nhiên rồi thuận thế phản kích."
+    },
+    "vong_delusion": {
+      "name": "Vọng Đạo",
+      "title": "Huyễn Mộng Điên Đảo",
+      "gloss": "Đạo của Ảo Vọng",
+      "summary": "Gương ảnh hư huyễn, thế thân đánh lạc hướng và sương mù mộng cảnh khiến địch lộ sơ hở."
+    },
+    "xa_renounce": {
+      "name": "Xả Đạo",
+      "title": "Đại Xả Quy Chân",
+      "gloss": "Đạo của Xả Đạo",
+      "summary": "Buông bỏ hộ thuẫn và tầng tích trữ dư thừa để bùng phát sát thương cực đại và thanh tẩy tâm trí."
+    },
+    "xich_chain": {
+      "name": "Tỏa Liêm Đạo",
+      "title": "Huyền Xích Tỏa Hồn",
+      "gloss": "Đạo của Huyền Xích",
+      "summary": "Xiềng xích linh khí khóa chặt kẻ thoắt ẩn thoắt hiện bằng trói buộc, móc câu và cầm chân."
+    },
+    "y_med": {
+      "name": "Y Đạo",
+      "title": "Hạnh Lâm Diệu Thủ",
+      "gloss": "Đạo Y Dược",
+      "summary": "Bắt mạch tẩy độc, kháng đan độc thương tổn và nối nhịp hồi phục nhu hòa."
     }
   }
 }

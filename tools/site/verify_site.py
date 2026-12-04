@@ -24,7 +24,7 @@ Checks:
      - Existence, < 1.2 MB ceiling, 0 `SharedArrayBuffer` refs, Node.js WASM smoke check (init + 1-fight benchmark)
   9. Progression & Mastery data verification:
      - `DAO_DO_DATA.masteries` (19 groups, 95 options, 863 clusters)
-     - `CODEX_DATA` (`dao_slip`, 19 masteries, 10 lineage stories, 93 trials, 80 clean glossary terms with 0 `dev_`)
+     - `CODEX_DATA` (`dao_slip`, 19 masteries, 10 lineage stories, 301 trials, 80 clean glossary terms with 0 `dev_`)
  10. `build_site.py --dist <tmp> --dry-run`, `--dist <tmp> --web-optimize --dry-run`, and
      sample zero-blur sharpness unit check on `optimize_media_file()`
 """
@@ -889,8 +889,8 @@ def check_progression_and_mastery_data(v: Verifier) -> None:
         codex_errs.append(f"masteries={len(cx_masteries)}/{cx_mastery_opts} (want 19/95)")
     if len(stories) != 10:
         codex_errs.append(f"lineage_stories={len(stories)} (want 10)")
-    if len(trials) != 93:
-        codex_errs.append(f"dao_trials={len(trials)} (want 93)")
+    if len(trials) != 301:
+        codex_errs.append(f"dao_trials={len(trials)} (want 301)")
     if len(glossary_terms) != 80:
         codex_errs.append(f"glossary_terms={len(glossary_terms)} (want 80)")
     if dev_terms:

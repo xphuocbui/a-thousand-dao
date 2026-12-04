@@ -917,6 +917,1046 @@
       "title": "A Bronze Arrowhead Sunk in a Distant Pillar",
       "text": "At battle's end at {place}, your gaze catches a verdigris bronze arrowhead buried three inches deep in a high stone pillar leagues across the windy plain. Though crosswinds still howl, the ancient flight path hangs etched in empty air like a taut thread — the mark of Sun-Shooting Archery (Xạ Đạo) locked beyond the horizon.",
       "log": "{root} spotted an ancient wind-piercing arrow preserving the intent of Archery at {place}."
+    },
+    "ev_dao_trial_am_khi": {
+      "title": "Hundred-Mechanism Brass Box in a Hidden Vault",
+      "text": "Exploring a sealed chamber at {place}, you uncover an intricate brass box resting on a stone table. Hair-trigger springs and concealed latches line its seams, poised to loose silent short bolts at a careless touch.",
+      "log": "{root} uncovered a concealed mechanism box of the Way of Hidden Mechanisms at {place}."
+    },
+    "ev_dao_trial_am_tinh": {
+      "title": "Hushed Spring Beneath the Earth",
+      "text": "Deep below a silent gorge at {place} lies a dark subterranean spring without a single ripple. Even footsteps are swallowed by the cold hush, leaving only a chilling pressure upon the soul.",
+      "log": "{root} found the hushed spring of the Way of the Nine Springs Abyss at {place}."
+    },
+    "ev_dao_trial_an_dat": {
+      "title": "Bamboo Hermitage in the Pine Mist",
+      "text": "Deep behind thick mountain mist at {place}, you find an abandoned bamboo hermitage. A cold bronze censer rests on the table, yet a thin thread of incense smoke still hangs motionless in the air as though its owner stepped away a thousand years ago without leaving a footprint.",
+      "log": "{root} discovered a secluded bamboo hermitage of the Way of Seclusion at {place}."
+    },
+    "ev_dao_trial_an_oai": {
+      "title": "A Brass Ledger and Balanced Scales at the Crossroads",
+      "text": "At {place}, beside an old crossroads tavern, you spot a wooden plaque reading 'Every Debt Repaid' above a pair of brass scales resting in exact equilibrium.",
+      "log": "{root} contemplated the balanced ledger of the Way of Debt & Grudge at {place}."
+    },
+    "ev_dao_trial_an_tinh": {
+      "title": "Cloud-Woven Hammock Under an Ancient Pine",
+      "text": "In a tranquil corner of the Secret Domain at {place}, a hammock woven of soft white mist hangs beneath an ancient pine. The breeze sighs through the needles like a gentle lullaby, melting fatigue from every meridian.",
+      "log": "{root} discovered a peaceful pine-shade resting place of the Way of Peaceful Ease at {place}."
+    },
+    "ev_dao_trial_ap_che": {
+      "title": "Sovereign Suppression Stele",
+      "text": "Before an ancient hall at {place}, a towering black stone stele radiates mountain-heavy pressure. All ambient qi slows and strains within its domain.",
+      "log": "{root} stood before the suppression stele of Áp Chế Đạo at {place}."
+    },
+    "ev_dao_trial_ba_hi": {
+      "title": "Lacquer Mask Chest Backstage",
+      "text": "Inside an abandoned playhouse at {place}, you open a wooden chest holding two painted masks—one beaming crimson, one cold pale—beside finely folded paper decoys.",
+      "log": "{root} found an ancient mask chest of the Way of the Painted Mask at {place}."
+    },
+    "ev_dao_trial_bach_ho": {
+      "title": "Geng-Metal Claw Marks on the Western Cliff",
+      "text": "Right after battle at {place}, the scent of iron blood leads you to a cliffside scarred by five deep gouges as if cleft by Geng-Metal blades. Beasts for miles around shun its lingering killing aura.",
+      "log": "{root} discovered the Geng-Metal claw marks of the Way of the White Tiger at {place}."
+    },
+    "ev_dao_trial_bao_ho": {
+      "title": "Quiet Golden Bell After the Tribulation",
+      "text": "As tribulation clouds clear at {place}, you notice a small pavilion standing untouched amidst scorched stone. Beneath its eaves hangs a pale golden bell radiating a calm, sheltering glow.",
+      "log": "{root} contemplated the sheltering bell of the Way of Sacred Sanctuary at {place}."
+    },
+    "ev_dao_trial_bat_dinh": {
+      "title": "Spinning Bronze Die in Battle Dust",
+      "text": "As battle dust settles at {place}, a six-sided ancient bronze die etched with shifting trigrams emerges from the rubble. With no wind to stir it, the die spins on its own, changing its aura each time it pauses.",
+      "log": "{root} found an erratic bronze die of the Way of Infinite Uncertainty at {place}."
+    },
+    "ev_dao_trial_bat_quai": {
+      "title": "Turning Eight-Trigram Stone Dial",
+      "text": "In the courtyard of a ruined temple at {place}, a stone dial carved with the eight primordial trigrams turns silently without spirit stones. Each time Heaven and Earth trade places, the wind shifts direction between fierce and yielding.",
+      "log": "{root} discovered the turning stone dial of the Way of the Eight Trigrams at {place}."
+    },
+    "ev_dao_trial_bep_cook": {
+      "title": "Simmering Herb Broth in a Quiet Inn",
+      "text": "In the quiet kitchen corner of an inn at {place}, an earthen pot simmers gently over a low ember hearth. The clean fragrance of five spirit herbs mingles in the steam, warming your blood with a single breath.",
+      "log": "{root} encountered a nourishing broth of the Way of Spiritual Cuisine at {place}."
+    },
+    "ev_dao_trial_bi_ai": {
+      "title": "Stone Lantern by Nameless Graves",
+      "text": "At the edge of {place}, an old stone lantern burns low before a row of unmarked graves. Its pale blue flame carries a solemn grief that stills every trace of bloodlust nearby.",
+      "log": "{root} paused by the mourning lantern of the Way of Sorrowful Mercy at {place}."
+    },
+    "ev_dao_trial_bi_minh": {
+      "title": "Three-Legged Bronze Mirror Reflecting the Soul",
+      "text": "Inside an old hall at {place}, a three-legged bronze mirror rests on a stone altar. Its surface reflects neither flesh nor robe, showing only every subtle tremor of the soul.",
+      "log": "{root} gazed into a soul-reflecting bronze mirror of the Way of the Mirror Mind at {place}."
+    },
+    "ev_dao_trial_bich_thuy": {
+      "title": "The Jade Mirror Pool",
+      "text": "After a clash at {place}, you pause beside a pool of jade-green water as flat as a polished mirror. A drop of dew strikes the surface without shattering its reflection, sending out a gentle ripple before returning to utter stillness.",
+      "log": "{root} contemplated the stillness of the Way of Jade Mirror Water at {place}."
+    },
+    "ev_dao_trial_bien_huyen": {
+      "title": "Shifting Five-Hued Mist Gorge",
+      "text": "At {place}, you chance upon a gorge filled with shimmering five-hued mist. Each gust of wind reshapes the scenery within—now a bamboo grove, now a still lake—never holding one form for long.",
+      "log": "{root} encountered the shifting mist gorge of Biến Huyễn Đạo at {place}."
+    },
+    "ev_dao_trial_binh_an": {
+      "title": "Mirror-Still Lake After Battle",
+      "text": "As the echoes of battle settle at {place}, you pass a small lake flat as a polished mirror. Wind brushes the willows along its bank, yet the water does not raise a single ripple.",
+      "log": "{root} stilled the mind beside a calm lake of the Way of Plain Serenity at {place}."
+    },
+    "ev_dao_trial_cam_che": {
+      "title": "Stone Arch of Ancient Prohibition Seals",
+      "text": "Upon arriving at {place}, you face a stone archway covered in ancient restriction glyphs. Whenever the wind passes through, the seals flare and all ambient qi around the arch falls dead silent.",
+      "log": "{root} paused before the Stone Arch of Forbidden Restrictions at {place}."
+    },
+    "ev_dao_trial_can_bang": {
+      "title": "Ancient Bronze Scales in the Ruins",
+      "text": "In an ancient stone corridor at {place}, you come upon a bronze balance scale swaying gently between a brimming spirit stone and an empty cup. As you approach, the beam dips slightly, waiting for an offering of measure.",
+      "log": "{root} encountered the ancient scales of Cân Bằng Đạo at {place}."
+    },
+    "ev_dao_trial_can_cu": {
+      "title": "The Dripping Stone Before the Steps",
+      "text": "Under mossy eaves at {place}, you spot a green flagstone worn clean through by steady raindrops. Beside it rests an iron hammer with a polished head and a handle smoothed by decades of grip.",
+      "log": "{root} paused beside the water-pierced stone of the Way of Relentless Diligence at {place}."
+    },
+    "ev_dao_trial_cau_sickle": {
+      "title": "Hook-Blade Wedged in Ancient Stone",
+      "text": "As the dust settles after a skirmish at {place}, a curved silver hook-blade stands wedged in a moss-covered boulder, trailing broken iron links that carry a lingering disarming intent.",
+      "log": "{root} encountered an ancient hook-blade of the Way of the Hook-Blade at {place}."
+    },
+    "ev_dao_trial_cau_vong": {
+      "title": "Sevenfold Crystal Prism Beneath a Misty Falls",
+      "text": "At the foot of a waterfall in {place}, sunlight pierces the mist onto a natural seven-faceted crystal, splitting white radiance into seven vivid bands that shimmer and interlace without end.",
+      "log": "{root} beheld the sevenfold prism of the Way of the Sevenfold Prism at {place}."
+    },
+    "ev_dao_trial_cham_needle": {
+      "title": "Silver Needle Case Beside a Bronze Acupoint Figure",
+      "text": "In a quiet chamber at {place}, you discover an ancient bronze figure etched with meridian lines and a case of spider-fine silver needles. Despite the dust of ages, the needles hum faintly with ambient qi.",
+      "log": "{root} discovered a meridian figure of the Way of the Spirit Needle at {place}."
+    },
+    "ev_dao_trial_chan_gia": {
+      "title": "Mirror Pool Under Pale Moonlight",
+      "text": "At {place}, a still pool reflects not only your own silhouette, but two other phantom figures executing completely different techniques beside you.",
+      "log": "{root} gazed into the Mirror Pool of Chân Giả Đạo at {place}."
+    },
+    "ev_dao_trial_chan_nga": {
+      "title": "Bronze Mirror of the Original Mind",
+      "text": "After the tremors at {place}, an unblemished bronze mirror emerges from the earth—reflecting no scenery at all, only your own silhouette standing utterly unmoved.",
+      "log": "{root} faced the mirror of the Way of the True Self at {place}."
+    },
+    "ev_dao_trial_chan_quake": {
+      "title": "Trembling Fault-Line After a Clash",
+      "text": "In the aftermath of a battle at {place}, the earth beneath your feet splits into a straight fissure dozens of zhang long. From deep underground, rhythmic seismic pulses continue to thrum upward.",
+      "log": "{root} felt the seismic fault-line of the Way of Tectonic Shock at {place}."
+    },
+    "ev_dao_trial_chap_niem": {
+      "title": "Single Pierced Hollow Through a Cliff Face",
+      "text": "After a clash at {place}, you notice a narrow round hole bored clean through a sheer stone cliff to the far side of the mountain. No other blade marks surround it—only a single point struck ten thousand times across the ages.",
+      "log": "{root} discovered a single-point cliff hollow of the Way of Relentless Obsession at {place}."
+    },
+    "ev_dao_trial_chi_finger": {
+      "title": "The Acupoint Bronze Figure After Breakthrough",
+      "text": "As your qi settles following a breakthrough at {place}, you notice an antique bronze figure engraved with three hundred sixty acupoints. Nine vital points bear deep, needle-round indentations—imprints of the Way of the Acupoint Finger, sealing meridians at a single point.",
+      "log": "{root} found an acupoint bronze figure of the Way of the Acupoint Finger at {place}."
+    },
+    "ev_dao_trial_chi_paper": {
+      "title": "Unburnt Yellow Paper and the Folded Decoy",
+      "text": "After a tribulation at {place}, ash blankets the ground, yet atop a nearby stone sits an intact folded paper figure beside a stack of yellow talisman sheets with wet crimson ink.",
+      "log": "{root} found a folded paper decoy of the Way of Paper Figures at {place}."
+    },
+    "ev_dao_trial_chiem_omen": {
+      "title": "Six-Line Tortoise Shell After the Lightning",
+      "text": "As the thunder-tribulation fades at {place}, an ancient tortoise plastron etched with six hexagram lines cracks into a fresh omen at your feet, glowing pale blue.",
+      "log": "{root} encountered a six-line tortoise shell of the Way of Hexagrams & Omens at {place}."
+    },
+    "ev_dao_trial_chiet_cat": {
+      "title": "Silver Shears Amid Strangling Vines",
+      "text": "At {place}, amidst tangled vines choking an ancient spirit tree, a pair of cold silver shears rests on a stone slab, untouched by any creeping tendril.",
+      "log": "{root} found silver shears of the Way of Clean Severance at {place}."
+    },
+    "ev_dao_trial_chinh": {
+      "title": "Sunlit Stele in the White-Stone Plaza",
+      "text": "In the white-stone plaza of {place}, a tall stele stands squarely under the noon sun with no shadow touching its base. Four upright characters — 'Broad-Daylight Rectitude' — are carved deep into its face.",
+      "log": "{root} stood before the Sunlit Stele of Righteous Orthodoxy at {place}."
+    },
+    "ev_dao_trial_chuong_bell": {
+      "title": "Ancient Bronze Bell in a Ruined Belfry",
+      "text": "As tribulation echoes fade at {place}, lingering thunder awakens a great gilded bronze bell hanging in a ruined stone belfry. A warm protective chime radiates from its rim, jarring every stray gust that approaches.",
+      "log": "{root} felt the resonant ward of the Way of the Golden Bell at {place}."
+    },
+    "ev_dao_trial_chuong_khi": {
+      "title": "Birdless Miasma Marsh",
+      "text": "Deep within {place}, a murky bog exhales a thick gray-green mist. Every reed along the bank has withered to ash, yet dark violet spirit mushrooms thrive at the marsh's heart.",
+      "log": "{root} explored a choking bog of the Way of Miasma & Blight at {place}."
+    },
+    "ev_dao_trial_chuy": {
+      "title": "The Deep-Ringing Bronze Bell Amidst Aftershocks",
+      "text": "After battle tremors subside at {place}, the earth parts to reveal a black-bronze bell pedestal carved with twin war maces. Struck lightly, its vibration refuses to scatter outward and instead drives straight into the stone's core—the bone-bypassing resonance of the Way of the War Mace.",
+      "log": "{root} uncovered a war-mace resonance bell of the Way of the War Mace at {place}."
+    },
+    "ev_dao_trial_chuyen_hoa": {
+      "title": "Altar of Five-Phase Rotation",
+      "text": "Deep inside the Secret Domain at {place}, a stone altar bearing five pillars of Metal, Wood, Water, Fire, and Earth turns of its own accord. Essence flows from one pillar to the next in an endless generating cycle.",
+      "log": "{root} uncovered the Five-Phase Altar of the Way of Elemental Transmutation at {place}."
+    },
+    "ev_dao_trial_con": {
+      "title": "Stone Staff-Yard Beside the Bamboo Cliff",
+      "text": "In an ancient courtyard at {place}, concentric arcs worn half an inch deep into blue flagstones mark where a master once swept a long staff. A spirit-wood staff leans beside a stele etched with continuous footwork—remnants of the Way of the Staff, ruling battle by an inch of reach.",
+      "log": "{root} discovered an ancient courtyard of the Way of the Staff at {place}."
+    },
+    "ev_dao_trial_con_bang": {
+      "title": "Northern Abyss Stele Between Sea and Sky",
+      "text": "Where ocean meets horizon at {place}, an ancient stele depicts a colossal Kun leviathan beneath the waves on its lower half and sky-shadowing Peng wings on its upper crest.",
+      "log": "{root} beheld the Kun-Peng stele at {place}."
+    },
+    "ev_dao_trial_cong_sinh": {
+      "title": "Twin Spirit-Trees Intertwined by a Spring",
+      "text": "As your breakthrough aura settles at {place}, you notice two different spirit-trees beside a clear spring, their roots braided together. Whenever one withers, the other channels fresh sap into its veins.",
+      "log": "{root} witnessed twin symbiotic trees beside a spirit spring at {place}."
+    },
+    "ev_dao_trial_cuc_canh": {
+      "title": "The Cracked Limit-Break Stele",
+      "text": "Right after a fierce clash at {place}, while your blood still runs hot, you come across a scorched stone stele bearing the mark of Cực Cảnh Đạo. Its old blade scars still radiate an oppressive heat.",
+      "log": "{root} encountered the Limit-Break Stele of Cực Cảnh Đạo at {place}."
+    },
+    "ev_dao_trial_cuoc_kick": {
+      "title": "Whirlwind Footprints on a Stone Courtyard",
+      "text": "On a flat stone courtyard at {place}, nine deep footprints spiral into a closed ring. At its center, fallen leaves still spin in a faint lingering eddy, refusing to settle.",
+      "log": "{root} discovered the whirlwind footprints of the Way of Shadowless Kick at {place}."
+    },
+    "ev_dao_trial_cuong_phong": {
+      "title": "Howling Gorge of Wind-Sheared Stone",
+      "text": "As tribulation clouds part over {place}, a fierce gale shrieks through a narrow canyon. Towering boulders have been shaved keen as blades by the wind, drowning out every slow cadence.",
+      "log": "{root} heard the shearing gales of the Way of the Tempest at {place}."
+    },
+    "ev_dao_trial_cuong_vong": {
+      "title": "Lingering Frenzy on the Battlefield",
+      "text": "After the clash at {place}, residual battle-intent stirs a cracked stele nearby, echoing with a hoarse, gale-like laugh. The lingering madness burns bright as fire, scorning every restraint.",
+      "log": "{root} sensed the lingering frenzy of Cuồng Vọng Đạo at {place}."
+    },
+    "ev_dao_trial_cuu_tieu": {
+      "title": "Thunder-Calling Cloud Peak",
+      "text": "Atop a cloud-piercing peak at {place}, fierce updrafts swirl around an ancient iron lightning pillar. With every flash across the sky, rising winds lift the body while thunderous weight presses down from above.",
+      "log": "{root} reached the Thunder-Calling Peak of the Way of the Nine Empyreans at {place}."
+    },
+    "ev_dao_trial_dai_dung": {
+      "title": "A Scarred Stone Stele Standing Firm on an Ancient Field",
+      "text": "After a clash at {place}, you notice a nameless stone stele still standing upright amid scorched earth. Though scored by deep blade marks, it does not lean an inch against the desert wind.",
+      "log": "{root} sensed the unyielding spirit of the Way of Great Valor from the scarred stele at {place}."
+    },
+    "ev_dao_trial_dieu_carve": {
+      "title": "Unfinished White-Jade Statue",
+      "text": "In a stone chamber within the Secret Domain at {place}, a tall block of white jade stands half-carved into a living form, with iron-crystal chisels resting at its base.",
+      "log": "{root} discovered an unfinished jade statue of the Way of Living Sculpture at {place}."
+    },
+    "ev_dao_trial_dinh_tripod": {
+      "title": "Three-Legged Bronze Tripod in the Ruined Court",
+      "text": "In the cracked stone courtyard of {place}, a bronze tripod taller than a person stands without a tremor, its flanks cast with mountain reliefs and ancient furnace ash.",
+      "log": "{root} beheld an ancient vessel of the Way of the Nine Tripods at {place}."
+    },
+    "ev_dao_trial_do_the": {
+      "title": "The Purifying Lotus Pedestal",
+      "text": "Amidst the gloom of {place}, a white stone lotus pedestal glows softly, turning every wisp of drifting miasma into cool, clear mist.",
+      "log": "{root} found the purifying lotus of the Way of World-Deliverance at {place}."
+    },
+    "ev_dao_trial_doan_tuyet": {
+      "title": "Split Stele at the Abyss Edge",
+      "text": "Just as your breathing settles after battle at {place}, you spot a split stone stele perched on the cliff edge, deeply carved with four characters: 'Life and Death on One Thread.' Ancient sword-marks around it still hum with desperate resolve.",
+      "log": "{root} encountered the stele of the Way of Desperate Extremity after battle at {place}."
+    },
+    "ev_dao_trial_dung_nham": {
+      "title": "Molten Magma Fissure Beneath Obsidian Crust",
+      "text": "After battle at {place}, the earth splits open to reveal slow-churning magma beneath a cooled black crust. Wherever the basalt fractures, subterranean heat erupts with crushing force.",
+      "log": "{root} witnessed a molten fissure of the Way of Molten Magma at {place}."
+    },
+    "ev_dao_trial_duong_cam": {
+      "title": "Twenty-Five-String Se in the Stone Pavilion",
+      "text": "As tribulation thunder fades over {place}, a warm chord drifts from a stone pavilion. Upon the altar rests a twenty-five-string se zither, its jade-silk strings still humming in steady rhythm.",
+      "log": "{root} heard the resonant chords of the Way of the Twenty-Five-String Se at {place}."
+    },
+    "ev_dao_trial_duong_sinh": {
+      "title": "Warm Breathing Spring Beneath Ancient Pines",
+      "text": "After circulating your qi at {place}, you come upon a warm mineral spring misting softly beneath a thousand-year pine. Its waters rise and ebb at measured intervals like the breath of longevity.",
+      "log": "{root} found a vitality spring of the Way of Nurturing Vitality at {place}."
+    },
+    "ev_dao_trial_giac_ngo": {
+      "title": "Bronze Bell Ringing After the Skirmish",
+      "text": "Just as combat ends at {place}, a warm bronze bell tolls from a moss-grown pavilion nearby. Its lingering resonance illuminates every evade, parry, and strike in sudden clarity.",
+      "log": "{root} heard a temple bell sparking insight into the Way of Sudden Enlightenment at {place}."
+    },
+    "ev_dao_trial_giam_thach": {
+      "title": "Jade-Veined Raw Stone in the Cliffside",
+      "text": "After the clash at {place}, stray force shears open a rough boulder in the cliff; though plain outside, faint cleavage lines hint at a razor-sharp jade core within.",
+      "log": "{root} inspected a jade-veined raw stone of the Way of Ore-Appraisal at {place}."
+    },
+    "ev_dao_trial_giao_long": {
+      "title": "Flood-Dragon Scale Beneath the Deep Pool",
+      "text": "In the murky shallows of {place}, you discover a shield-sized dark-cerulean scale, its chipped edge rimmed with crystallized water. Whenever ripples cross the pool, the scale hums with a low, surging resonance.",
+      "log": "{root} encountered a reverse scale of the Way of the Flood Dragon at {place}."
+    },
+    "ev_dao_trial_hac": {
+      "title": "Crane Cry Amidst Pines and White Clouds",
+      "text": "Arriving at {place}, you spot a pair of white cranes perched on an ancient pine above a sea of clouds. Their clarion calls echo across the peaks as their wings stir without disturbing the wind.",
+      "log": "{root} heard the immortal cranes amidst the pines at {place}."
+    },
+    "ev_dao_trial_hanh_lo": {
+      "title": "Ten-Thousand-Mile Footprints",
+      "text": "Along the worn trail into {place}, deep footprints pressed into blue stone stretch endlessly toward the distant horizon.",
+      "log": "{root} discovered an ancient pilgrim trail of the Way of the Long Pilgrimage at {place}."
+    },
+    "ev_dao_trial_hieu_sinh": {
+      "title": "A Green Sprout Amidst Ash",
+      "text": "As the clash at {place} subsides, you notice a single tender sprout pushing up through scorched grass to catch a drop of morning dew.",
+      "log": "{root} beheld the living sprout of the Way of Reverence for Life at {place}."
+    },
+    "ev_dao_trial_hinh_phat": {
+      "title": "Bronze Tripod of Judgment in a Ruined Hall",
+      "text": "Amidst the ruins of an ancient hall at {place}, a three-legged bronze tripod engraved with old decrees stands unmoved. Whenever wind crosses its rim, a heavy chime rings out like a verdict.",
+      "log": "{root} discovered the bronze tripod of the Way of Heavenly Punishment at {place}."
+    },
+    "ev_dao_trial_ho_fox": {
+      "title": "Nine-Tailed Mist in the Secret Domain",
+      "text": "Within the thin mist at {place}, nine white fox-tail shadows weave around an antique bronze mirror. Each time you blink, the reflection shifts into another guise.",
+      "log": "{root} stepped into the nine-tailed mist of the Way of the Nine-Tailed Fox at {place}."
+    },
+    "ev_dao_trial_ho_phach": {
+      "title": "Millennium Amber Encasing a Spirit Moth",
+      "text": "In the quiet after a breakthrough at {place}, your aura illuminates a petrified pine root, revealing golden amber that preserves a spirit moth mid-wingbeat as though time itself had paused.",
+      "log": "{root} discovered time-sealed amber of the Way of Amber Preservation at {place}."
+    },
+    "ev_dao_trial_hoa_giai": {
+      "title": "Still Lake of Dissolution",
+      "text": "Inside the secret domain at {place}, you find a mirror-still lake. Every gust of miasma or hostile wind that crosses its surface dissolves into harmless mist and vanishes.",
+      "log": "{root} contemplated the calm dissolution of Hóa Giải Đạo at {place}."
+    },
+    "ev_dao_trial_hoan_chuyen": {
+      "title": "Nine-Bend Stream of Renewal",
+      "text": "Right after your breakthrough at {place}, you find a stream winding in nine bends around an ancient tree whose leaves fall and sprout anew within a single watch. Rising vapor carries an unbroken pulse of vitality.",
+      "log": "{root} glimpsed the nine-turn cycle of Hoán Chuyển Đạo at {place}."
+    },
+    "ev_dao_trial_hoan_vu": {
+      "title": "Seamless Stone-Dome Observatory",
+      "text": "Arriving at {place}, you find an ancient observatory beneath an inverted bluestone dome etched with the constellations of four horizons. Storm winds howl outside, yet the air beneath the vault remains utterly still.",
+      "log": "{root} entered a seamless dome observatory of the Way of the All-Encompassing Firmament at {place}."
+    },
+    "ev_dao_trial_hon_giac": {
+      "title": "Lucid Jade Bell Beneath Old Eaves",
+      "text": "Inside a silent meditation chamber at {place}, a small jade bell hangs before a folding screen, ringing with a startlingly crisp chime at the slightest breeze.",
+      "log": "{root} heard the lucid jade bell of the Way of Lucid Awakening at {place}."
+    },
+    "ev_dao_trial_hon_phach": {
+      "title": "Three-Hun Seven-Po Lamps in a Quiet Cavern",
+      "text": "Within a still stone chamber at {place}, ten oil lamps form a circle: three upper flames burn serene azure, while seven lower flames glow steady crimson in an unbroken breathing cycle.",
+      "log": "{root} discovered the ten-lamp array of the Way of the Three Hun & Seven Po at {place}."
+    },
+    "ev_dao_trial_hong_thuy": {
+      "title": "Breached Ancient Dam in Flood Season",
+      "text": "Arriving at {place}, you watch muddy floodwaters surge over a breached stone dam. Silt and boulders alike are swept clean away, leaving no obstacle standing before the deluge.",
+      "log": "{root} witnessed the sweeping waters of the Way of the Deluge at {place}."
+    },
+    "ev_dao_trial_hu_vo": {
+      "title": "Rift of Silent Extinction",
+      "text": "At {place}, you encounter a silent fissure in midair: every sound, gleam of light, and stray current of qi that enters it is quietly quenched back to zero.",
+      "log": "{root} observed the nullifying rift of Hư Vô Đạo at {place}."
+    },
+    "ev_dao_trial_huong": {
+      "title": "Azure-Smoke Censer in the Quiet Chamber",
+      "text": "Just after your qi settles at {place}, an ancient bronze censer sends up a thread of azure agarwood smoke, quieting every stray thought.",
+      "log": "{root} sensed the sacred incense of the Way of Sacred Incense at {place}."
+    },
+    "ev_dao_trial_huyen_mon": {
+      "title": "Illusory Stone Gate in the Mist",
+      "text": "Through thick mist at {place}, a solitary stone doorframe stands with neither wall nor roof. Beyond its threshold, the landscape shifts with every breath—now a step away, now at the horizon's edge.",
+      "log": "{root} encountered the threshold gate of the Way of the Arcane Gate at {place}."
+    },
+    "ev_dao_trial_huyen_thu": {
+      "title": "Primordial Altar of Ten-Thousand Beasts",
+      "text": "Deep in the wilds at {place}, a black-stone altar carved with primordial beasts still radiates heavy blood-aura. Standing near it, even your own pulse answers the ancient call.",
+      "log": "{root} uncovered the Primordial Beast altar at {place}."
+    },
+    "ev_dao_trial_khai_khi": {
+      "title": "The Breathing Spirit Spring",
+      "text": "Upon arriving at {place}, you find a spirit spring rising and falling like a steady chest drawing breath. With every ebb, mist gathers into a clear swirling vortex of qi.",
+      "log": "{root} discovered the Breathing Spirit Spring of Khai Khí Đạo at {place}."
+    },
+    "ev_dao_trial_khai_thien": {
+      "title": "World-Cleaving Chasm in Primordial Stone",
+      "text": "At {place}, between two sheer cliffs split cleanly apart as if from the dawn of chaos, a rusted great-axe rests half-buried in black ironstone. Every gust through the cleft rings with a heavy hum poised to split heaven and earth.",
+      "log": "{root} discovered a world-cleaving cleft of the Way of World-Cleaving at {place}."
+    },
+    "ev_dao_trial_khat_seal": {
+      "title": "Ancient Stele of Five Seals",
+      "text": "In a weathered stone corridor at {place}, a black jade stele carved with five tiers of rune seals still leaks a faint metallic glow, each chisel mark holding the cadence of an elder's qi.",
+      "log": "{root} discovered the five-seal stele of the Way of Engraved Seals at {place}."
+    },
+    "ev_dao_trial_khat_vong": {
+      "title": "A Scorched Trunk Sprouting Flame-Red",
+      "text": "On a lightning-blackened ridge at {place}, a shattered tree trunk sends out a vivid red shoot like a living ember. Amid cold ash, fierce vitality refuses to yield.",
+      "log": "{root} witnessed an unyielding shoot of the Way of Burning Aspiration at {place}."
+    },
+    "ev_dao_trial_khe_pact": {
+      "title": "Twin-Pan Bronze Scale in the Old Pavilion",
+      "text": "Inside a stone pavilion at {place} sits an antique bronze balance whose twin pans hold absolute equilibrium. Engraved along its base: 'What is covenanted is kept; both sides bear the measure.'",
+      "log": "{root} examined the Twin-Pan Bronze Scale of Binding Pacts at {place}."
+    },
+    "ev_dao_trial_khiem": {
+      "title": "The Low Valley Pool That Contends With None",
+      "text": "At the lowest hollow of {place}, a hundred mountain streams pour down into a small pool that remains mirror-still. Four simple words are etched into a waterside boulder: 'Dwell low, contend not.'",
+      "log": "{root} contemplated the quiet valley pool of the Way of Deep Humility at {place}."
+    },
+    "ev_dao_trial_kho_hanh": {
+      "title": "Stone Meditation Mat Beneath the Cold Falls",
+      "text": "After your breakthrough at {place}, you spot a green stone mat beneath a roaring waterfall, worn into two knee-hollows by centuries of falling water. Not a single pill vial lies nearby—only the lingering aura of iron-forged sinew.",
+      "log": "{root} found a waterfall stone mat of the Way of Ascetic Endurance at {place}."
+    },
+    "ev_dao_trial_kho_vinh": {
+      "title": "Ancient Wither-and-Bloom Tree by the Brook",
+      "text": "At {place}, you come upon an extraordinary ancient tree: its left trunk is withered to gray bark, while its right boughs burst with emerald shoots. Each falling dry leaf feeds a fresh bud below.",
+      "log": "{root} contemplated the half-withered, half-blooming tree of the Way of Wither & Bloom at {place}."
+    },
+    "ev_dao_trial_khoi_loi": {
+      "title": "Dormant Automaton Workshop",
+      "text": "Inside a stone chamber at {place}, dozens of bronze gears surround a cypress-wood puppet seated on a plinth, its chest plate ajar to reveal a halted spirit core.",
+      "log": "{root} uncovered a dormant workshop of the Way of the Automaton at {place}."
+    },
+    "ev_dao_trial_khoi_nguyen": {
+      "title": "Tripod of the First Dawn",
+      "text": "Upon arriving at {place}, you find an unadorned three-legged bronze tripod; from its mouth rises a breath of pure primordial qi, clear as the very first dawn.",
+      "log": "{root} breathed the primordial clarity of Bản Nguyên Đạo at {place}."
+    },
+    "ev_dao_trial_kich_halberd": {
+      "title": "Crescent Halberd Planted on an Old Battlefield",
+      "text": "Amidst the barren wastes of {place}, a dark-iron crescent halberd stands upright atop a stone mound, its curved side-blade still bearing ancient armor-hooking notches. Through centuries of wind and grit, its spearpoint gleams with a keen chill.",
+      "log": "{root} discovered an ancient crescent halberd of the Way of the Crescent Halberd at {place}."
+    },
+    "ev_dao_trial_kien_abode": {
+      "title": "Unblemished Nine-Pillar Stone Pavilion",
+      "text": "After the tremors of breakthrough at {place}, the surrounding slabs lie cracked, yet a nine-pillar bluestone pavilion stands whole through exact mortise-and-tenon geometry.",
+      "log": "{root} studied the cornerstone geometry of the Way of Sacred Architecture at {place}."
+    },
+    "ev_dao_trial_kien_nhan": {
+      "title": "Single Water Drops Hollowing Ancient Stone",
+      "text": "Right after a breakthrough at {place}, in a quiet cavern, you hear water dripping at an unhurried cadence. On the stone floor below, centuries of single drops have carved a smooth, deep hollow.",
+      "log": "{root} grasped the slow-boil truth of the Way of Unyielding Patience at {place}."
+    },
+    "ev_dao_trial_kim_o": {
+      "title": "Three-Pronged Golden Plume on the Sun Altar",
+      "text": "At {place}, atop a scorched stone altar rests a three-pronged golden feather. Though chill yin mist swirls around the ruins, a dry, noon-warm circle surrounds the plume.",
+      "log": "{root} discovered a solar plume of the Way of the Three-Legged Crow at {place}."
+    },
+    "ev_dao_trial_kinh_guong": {
+      "title": "White-Mirror Pedestal in the Ruined Hall",
+      "text": "Inside a crumbling hall at {place}, you come across a tall white-silver mirror on a stone plinth. Untouched by dust, its surface reflects every ambient thread of linh lực.",
+      "log": "{root} discovered a spirit mirror pedestal of the Way of the Spirit Mirror at {place}."
+    },
+    "ev_dao_trial_kinh_mach": {
+      "title": "Jade Chart of the Eight Vessels",
+      "text": "Just as your cultivation shifts at {place}, a jade relief etched with meridian channels glows softly on the cliffside. Twelve main conduits and eight extraordinary vessels flow like an unbroken river.",
+      "log": "{root} resonated with the Jade Meridian Chart of Kinh Mạch Đạo at {place}."
+    },
+    "ev_dao_trial_ky_luat": {
+      "title": "Iron Stele Amid the Tribulation",
+      "text": "As the thunder tribulation subsides at {place}, a black iron stele stands unbowed in the scorched earth, not tilted by a hair's breadth. Four characters—Iron Law Unmoved—radiate steady poise.",
+      "log": "{root} beheld the unshaken iron stele of Kỷ Luật Đạo at {place}."
+    },
+    "ev_dao_trial_lien_hoan": {
+      "title": "Nine Interlocking Jade Rings",
+      "text": "In an ancient corridor at {place}, nine jade rings hover in a closed loop, turning without pause. Each time one ring kisses the next, a clear chime rings out in an unbroken cadence.",
+      "log": "{root} discovered the Nine-Ring Array of the Way of Unbroken Chains at {place}."
+    },
+    "ev_dao_trial_linh_mach": {
+      "title": "Subterranean Leyline Surge",
+      "text": "At the moment of your breakthrough at {place}, the ground trembles beneath your feet as deep-green spirit qi wells upward from a subterranean leyline.",
+      "log": "{root} sensed the earthly leyline of the Way of Earthly Leylines at {place}."
+    },
+    "ev_dao_trial_linh_vuu": {
+      "title": "Twin Palm-Prints on the Clouded Crag",
+      "text": "On a mist-wrapped ridge at {place}, a granite slab bears two paired palm impressions: the first light as drifting cloud, the second sunk half a foot deep with radiating fractures.",
+      "log": "{root} studied the echoing palm-prints of the Way of the Cloud Ape at {place}."
+    },
+    "ev_dao_trial_lu_ban": {
+      "title": "Three-Tiered Spring-Trigger Coffer",
+      "text": "After a clash at {place}, tremors uncover a bronze coffer packed with interlocking gears and coiled springs. One misaligned touch sends steel pins snapping outward.",
+      "log": "{root} examined a clockwork coffer of the Way of Celestial Clockwork at {place}."
+    },
+    "ev_dao_trial_lu_khach": {
+      "title": "Worn Straw Sandals Beside a Ten-Thousand-Mile Marker",
+      "text": "Upon arriving at {place}, you notice an old stone milestone carved with the words 'Ten Thousand Miles.' At its base sits a pair of frayed straw sandals whose soles still hum with a feather-light breeze of qi.",
+      "log": "{root} encountered a milestone of the Way of the Wandering Traveler at {place}."
+    },
+    "ev_dao_trial_luan_ly": {
+      "title": "Jade Square and Compass",
+      "text": "In the stillness after your breakthrough at {place}, a jade ruler and compass hover in midair. Each measured tap marks one advance and one withdrawal, neither hurried nor slack.",
+      "log": "{root} attuned to the measured cadence of Luân Lý Đạo at {place}."
+    },
+    "ev_dao_trial_luc": {
+      "title": "Thousand-Catty Iron Monolith on the Thunder Peak",
+      "text": "After the tribulation at {place}, amid scorched rock stands a dense dark-iron monolith unmarked by lightning, bearing a single deep-cut character: 'Force'.",
+      "log": "{root} came upon the Iron Monolith of Absolute Force at {place}."
+    },
+    "ev_dao_trial_luu_chuyen": {
+      "title": "Eddying Ward Aftermath",
+      "text": "After the clash at {place}, residual ward energy refuses to scatter; instead it coils into a smooth whirlpool, drawing ambient qi inward and returning it in an endless current.",
+      "log": "{root} glimpsed the ward-return principle of Lưu Chuyển Đạo at {place}."
+    },
+    "ev_dao_trial_luu_ly": {
+      "title": "Spotless Glazed-Crystal Pagoda",
+      "text": "As tribulation clouds part at {place}, sunlight strikes a small translucent crystal pagoda. Surrounded by ash and scorched earth, its glazed facets remain utterly spotless, refracting light into seven pure hues.",
+      "log": "{root} contemplated a spotless pagoda of the Way of Glazed Crystal at {place}."
+    },
+    "ev_dao_trial_luu_sa": {
+      "title": "Ancient Hourglass Half-Burying a Temple",
+      "text": "Deep within {place}, a two-zhang yellow-stone hourglass pours an endless stream of fine sand into a swirling pit below, burying broken stone pillars layer by layer without ever filling.",
+      "log": "{root} encountered the ancient hourglass of the Way of Shifting Sands at {place}."
+    },
+    "ev_dao_trial_luu_truyen": {
+      "title": "Still-Warm Heirloom Jade Seal",
+      "text": "At the moment your realm breaks through at {place}, an ancient jade seal resting in a nearby stone niche begins to glow with gentle warmth, its millennia-old inscription still sharp and clear.",
+      "log": "{root} resonated with the heirloom seal of the Way of Eternal Transmission during breakthrough at {place}."
+    },
+    "ev_dao_trial_luy": {
+      "title": "Triple Ancient Ramparts in the Wilds",
+      "text": "Amidst the wastes of {place}, three concentric stone walls stand intact after a thousand years of wind and sand. Their outer faces are scarred by blades, yet not a single blow ever breached the inner keep.",
+      "log": "{root} discovered the unfallen triple ramparts of the Way of the Citadel Rampart at {place}."
+    },
+    "ev_dao_trial_luyen_nguc": {
+      "title": "Blue-Flame Stone Lantern in an Ancient Tomb",
+      "text": "Along a dim corridor in {place}, a carved stone lantern burns with a cold blue-green flame. It casts no warmth onto the stone, yet a single glance sets the spirit trembling.",
+      "log": "{root} discovered a spectral blue-flame lantern of the Way of Ghostfire at {place}."
+    },
+    "ev_dao_trial_mac_diet": {
+      "title": "Waveless Black Mirror Lake at the Ruins",
+      "text": "Amid the desolate ruins of {place} lies a black lake as still as polished ink. Fallen leaves raise no ripple upon its surface, and even the wind loses its sound above the water.",
+      "log": "{root} stood beside the Waveless Lake of Quiet Obliteration at {place}."
+    },
+    "ev_dao_trial_mac_ink": {
+      "title": "Dry Pine-Soot Inkstone and Unfinished Cursive Scroll",
+      "text": "On a stone desk at {place} rests a dried pine-soot inkstone beside an unfinished cursive scroll whose bold strokes still hum with binding intent.",
+      "log": "{root} found an unfinished calligraphy scroll of the Way of Ink & Script at {place}."
+    },
+    "ev_dao_trial_ngam_chant": {
+      "title": "Resonant Bell of the Quiet Hall",
+      "text": "Upon arriving at {place}, you hear a bronze bell ringing from an ancient eaves-beam in harmony with deep chanted mantras, steadying the ambient qi around you.",
+      "log": "{root} listened to the sacred mantra echoes of the Way of Sacred Mantras at {place}."
+    },
+    "ev_dao_trial_ngao": {
+      "title": "Broken Sword Standing Upright in Tribulation Ash",
+      "text": "As thunderclouds clear over {place}, a snapped sword stands upright in the blackened crater, refusing to lean even a hair's breadth. Its jagged blade radiates a cold defiance: better to shatter than to bend.",
+      "log": "{root} witnessed an unbowed broken blade of the Way of Unbowed Pride at {place}."
+    },
+    "ev_dao_trial_nghi": {
+      "title": "Two Contradicting Waystones",
+      "text": "At a fog-bound fork in {place}, two stone markers each insist the other path leads out, yet both bear subtle flaws in their freshly altered inscriptions.",
+      "log": "{root} scrutinized the paradoxical waystones of the Way of Creative Doubt at {place}."
+    },
+    "ev_dao_trial_nghich_chuyen": {
+      "title": "Upward-Flowing Spring Along the Cliff",
+      "text": "In a secluded gorge at {place}, you find a clear spring flowing upward from the abyss to the cliff rim. Its surface reflects the sky with day and night inverted.",
+      "log": "{root} discovered the upward-flowing spring of the Way of Reversal at {place}."
+    },
+    "ev_dao_trial_ngoc_tho": {
+      "title": "Moonlit Jade Mortar Beside Spirit Herbs",
+      "text": "In the quiet after a breakthrough at {place}, pale moonlight illuminates a small white jade mortar beside a tuft of spirit herbs, holding a few drops of cool silver dew.",
+      "log": "{root} found a moonlit mortar of the Way of the Moon Hare at {place}."
+    },
+    "ev_dao_trial_ngoc_ty": {
+      "title": "Deep Imperial Seal Imprint on Bluestone",
+      "text": "Upon arriving at {place}, you spot a cracked square bluestone slab stamped with the deep impression of an ancient imperial seal, heavy with mountain-like pressure.",
+      "log": "{root} encountered an ancient seal imprint of the Way of the Imperial Seal at {place}."
+    },
+    "ev_dao_trial_ngu_tang": {
+      "title": "Five-Element Cauldron Hall",
+      "text": "Inside an abandoned apothecary hall at {place}, five small bronze cauldrons arranged in the five directions still emit a calm herbal fragrance, each inscribed with one of the five viscera.",
+      "log": "{root} found the Five-Element Cauldrons of Ngũ Tạng Đạo at {place}."
+    },
+    "ev_dao_trial_ngu_van": {
+      "title": "Five-Motion Pavilion of Four Seasons",
+      "text": "On a mountainside at {place} stands an ancient five-pillared stone pavilion where spiritual qi cycles through Wood, Fire, Earth, Metal, and Water. Sitting beneath its eaves lets all four seasons brush through your meridians.",
+      "log": "{root} paused at the Five-Motion Pavilion at {place}."
+    },
+    "ev_dao_trial_nguyen_vong": {
+      "title": "Ancient Vow Lamp Before a Ruined Shrine",
+      "text": "Upon arriving at {place}, you find an ancient oil lamp burning steadily before a moss-covered stone statue, its wick refusing to die across the centuries. Beneath the lamp are small carvings speaking of nine breaths of devotion.",
+      "log": "{root} discovered the ancient vow lamp of Nguyện Vọng Đạo at {place}."
+    },
+    "ev_dao_trial_nhan_tinh": {
+      "title": "A Warm Hearth Lantern in a Rainy Market Night",
+      "text": "Taking shelter at {place} during a cold downpour, you find a small lit awning where an elderly innkeeper quietly ladles hot porridge for passing travelers without asking their names.",
+      "log": "{root} felt the quiet warmth of mortal ties at {place}."
+    },
+    "ev_dao_trial_nhat_duong": {
+      "title": "Bronze Sundial Terrace Under Blazing Noon",
+      "text": "At high noon in {place}, you find an ancient stone terrace crowned with a golden-bronze sundial. Sunlight pours straight down without a sliver of shadow, warping the air with shimmering heat.",
+      "log": "{root} contemplated the high-noon sundial of the Way of Solar Corona at {place}."
+    },
+    "ev_dao_trial_nhat_khi": {
+      "title": "Three-Legged Cauldron Splitting One Breath",
+      "text": "As your breakthrough aura settles at {place}, you notice an old three-legged bronze cauldron beside the cave wall. A thin wisp of white vapor rises from its mouth and splits cleanly into three intertwining strands.",
+      "log": "{root} observed a primordial cauldron of the Way of the One Primordial Breath at {place}."
+    },
+    "ev_dao_trial_nhat_thuc": {
+      "title": "The Eclipsed Sundial",
+      "text": "Atop an ancient ruin at {place}, a black-bronze sundial casts a sudden noon shadow, leaving only a blazing golden corona ring along its rim.",
+      "log": "{root} encountered an eclipse sundial omen of the Way of the Eclipse at {place}."
+    },
+    "ev_dao_trial_nhuoc_thuy": {
+      "title": "A Roaring Waterfall Meeting a Still Deep Pool",
+      "text": "At {place}, a thunderous waterfall plunges into a jade-green basin, yet the surface only answers with gentle concentric ripples that swallow every ounce of violence.",
+      "log": "{root} watched the still pool dissolve the cascade's fury, touching the Way of Soft Water at {place}."
+    },
+    "ev_dao_trial_no_crossbow": {
+      "title": "Repeating Arbalest Rack on a Watchtower",
+      "text": "Atop a weathered watchtower at {place}, you find an ironwood repeating arbalest with its five-bolt magazine intact and a quiver of four-sided steel bodkin quarrels.",
+      "log": "{root} discovered an ancient repeating arbalest of the Way of the Repeating Arbalest at {place}."
+    },
+    "ev_dao_trial_nong": {
+      "title": "Four-Season Terraced Spirit Field",
+      "text": "Along a mountainside at {place}, an untended spirit terrace divides naturally into four plots: tender sprouts, lush summer leaves, golden grain, and frost-banked roots.",
+      "log": "{root} discovered a four-season terrace of the Way of Spirit Husbandry at {place}."
+    },
+    "ev_dao_trial_pham_tam": {
+      "title": "Hearth Fire Under an Old Eave",
+      "text": "At dusk in {place}, beneath the eaves of a roadside teahouse, a linen-clad elder tends a clay stove simmering plain porridge. Straw smoke carries the scent of ordinary life, yet the flame burns remarkably steady against the chill wind.",
+      "log": "{root} paused by a mortal hearth of the Way of the Mortal Heart at {place}."
+    },
+    "ev_dao_trial_phan_xa": {
+      "title": "Mirror Lake After the Tribulation",
+      "text": "After the heavenly tribulation at {place}, a vast lake lies flat as polished silver, reflecting the final lightning bolts straight back into the clouds without a single ripple.",
+      "log": "{root} witnessed the mirror lake of Phản Xạ Đạo at {place}."
+    },
+    "ev_dao_trial_phien": {
+      "title": "An Iron-Ribbed Fan on an Abandoned Desk",
+      "text": "In a weathered wind-pavilion at {place}, a twelve-ribbed cold-iron folding fan rests upon a stone desk. A flick of its ribs slices drifting petals with razor gusts while concealed needle grooves glint within—the poised craft of the Way of the Iron Fan.",
+      "log": "{root} found an iron-ribbed fan of the Way of the Iron Fan at {place}."
+    },
+    "ev_dao_trial_phien_thuyen": {
+      "title": "The Unmanned Spirit Vessel in the Whirlpool",
+      "text": "Amid churning currents at {place}, a small rune-carved spirit vessel holds steady against crashing waves. Its silk sail turns of its own accord to catch every gust, keeping the hull balanced and unshaken.",
+      "log": "{root} came upon a wind-sailing vessel of the Way of Spirit Vessels at {place}."
+    },
+    "ev_dao_trial_phong_an": {
+      "title": "Nine-Seal Jade Gate in the Secret Domain",
+      "text": "Deep within {place}, a white jade gate is locked shut by nine concentric seal sigils. Even after ten thousand years, not a wisp of qi leaks from within.",
+      "log": "{root} encountered the nine-seal jade gate of the Way of Absolute Sealing at {place}."
+    },
+    "ev_dao_trial_phu_axe": {
+      "title": "A Cleaved Boulder of Profound Iron",
+      "text": "Exploring a mountain cleft at {place}, you find a thousand-catty block of profound iron split cleanly from top to bottom. The flat cut still hums with the crushing momentum of a single great-axe stroke—legacy of the Way of the Great Axe, shattering shields and armor alike.",
+      "log": "{root} discovered a great-axe cleft of the Way of the Great Axe at {place}."
+    },
+    "ev_dao_trial_phu_du": {
+      "title": "Mayflies Lit by First Dawn",
+      "text": "As the first ray of sunrise strikes {place}, thousands of gossamer-winged mayflies rise together in a brief, dazzling flare before vanishing into the morning mist.",
+      "log": "{root} witnessed the fleeting brilliance of the Way of the Mayfly at {place}."
+    },
+    "ev_dao_trial_phung_hoa": {
+      "title": "Lantern-Maker's Powder Shed",
+      "text": "At {place}, you pass an old workshop holding crimson paper tubes and glinting starfire powder. When a stray spark catches a fuse, the shed blooms briefly like falling stars.",
+      "log": "{root} witnessed starfire sparks of the Way of Starfire Pyrotechnics at {place}."
+    },
+    "ev_dao_trial_phuong": {
+      "title": "Warm Ashes and a Vermilion Feather",
+      "text": "After the tribulation clears at {place}, a single crimson feather gleams unburned amidst the smoldering ashes. Whenever the wind passes, its embers flare as if awaiting rebirth.",
+      "log": "{root} found a Vermilion Phoenix feather amidst the ashes at {place}."
+    },
+    "ev_dao_trial_phuong_vi": {
+      "title": "Floating Eight-Bearing Compass in the Void",
+      "text": "In a quiet corner of the secret domain at {place}, a bronze compass hovers without support, its eight needles shifting across spatial bearings.",
+      "log": "{root} encountered a spatial compass of the Way of Spatial Bearings at {place}."
+    },
+    "ev_dao_trial_quy_an": {
+      "title": "Thatched Hermitage in Misty Pines",
+      "text": "Following a needle-strewn path at {place}, you glimpse a weathered thatched hut veiled in thick mountain mist. On the porch sit only a cold teapot and a cloak woven of green moss.",
+      "log": "{root} found a mist-veiled hermitage of the Way of Returning to the Vale at {place}."
+    },
+    "ev_dao_trial_quy_shell": {
+      "title": "Millennium Tortoise Carapace by the Still Pool",
+      "text": "At the edge of a deep pool in {place}, a colossal tortoise shell lies half-submerged, its moss-grown scutes naturally etched with eight-trigram lines. The very air around the water breathes slow and still.",
+      "log": "{root} found an ancient tortoise carapace of the Way of the Spirit Tortoise at {place}."
+    },
+    "ev_dao_trial_quyen": {
+      "title": "Nine Fist-Prints Sunk into an Iron-Stone Stele",
+      "text": "Arriving at {place}, you find a black stone stele bearing nine overlapping fist impressions, each deeper than the last as though struck in an unbroken chain of surging force.",
+      "log": "{root} studied the nine-fist stele of the Way of the Iron Fist at {place}."
+    },
+    "ev_dao_trial_quyet_tam": {
+      "title": "Broken Blade Driven Into Blood-Iron Rock",
+      "text": "Atop a black crag in {place}, a snapped sword stands upright against howling wind. Dried blood-seals ring its hilt, radiating an unbending resolve that would rather shatter than yield.",
+      "log": "{root} faced the unyielding intent of a broken blade of the Way of Iron Resolve at {place}."
+    },
+    "ev_dao_trial_ren": {
+      "title": "Smoldering Forge and the Hundred-Hammer Anvil",
+      "text": "In an abandoned smithy at {place}, banked coals still glow faintly within the hearth. Upon an anvil scarred by countless blows rests an unfinished blade blank, waiting for one patient enough to strike the hundredth hammer.",
+      "log": "{root} discovered an ancient forge of the Way of Hundredfold Forging at {place}."
+    },
+    "ev_dao_trial_sat_luc": {
+      "title": "Blood-Stained Blade Stele on an Ancient Battlefield",
+      "text": "As the dust of battle settles at {place}, you find a chipped stone stele stained an unfading crimson. Deep blade scars across its face still pulse with ancient killing momentum.",
+      "log": "{root} encountered a blood-stained blade stele of the Way of Slaughter at {place}."
+    },
+    "ev_dao_trial_son_ha": {
+      "title": "Living Ink of Mountains & Rivers",
+      "text": "On a sheer cliff at {place}, a natural ink-wash landscape shifts subtly: peaks stand immovable while painted rivers surge across the stone.",
+      "log": "{root} beheld a living mountain-river cliff of the Way of Mountains & Rivers at {place}."
+    },
+    "ev_dao_trial_song_hanh": {
+      "title": "Twin Footprints by the Stream",
+      "text": "Along a quiet stream at {place}, two parallel trails of footprints are pressed into mossy stone—one belonging to a cultivator, one to a spirit beast—matching each other's stride as though sharing a single breath.",
+      "log": "{root} came across traces of the Way of the Twin Path beside a stream at {place}."
+    },
+    "ev_dao_trial_song_kiem": {
+      "title": "Crossed Twin Blades on a Blue Flagstone",
+      "text": "As combat settles at {place}, late sunlight glints off a pair of short blades crossed in a blue flagstone. The left blade is thick-spined for sundering plate; the right is slender and keen for lethal follow-through.",
+      "log": "{root} encountered crossed twin blades of the Way of Twin Blades at {place}."
+    },
+    "ev_dao_trial_su_chron": {
+      "title": "Bamboo-Slip Annals of an Ancient Clash",
+      "text": "After the bout at {place}, you recover a bronze-bound bundle of bamboo slips recording every strike and parry of a forgotten duel.",
+      "log": "{root} uncovered ancient chronicle slips of the Way of the Living Chronicle at {place}."
+    },
+    "ev_dao_trial_suong": {
+      "title": "Silent Hoarfrost Bamboo Grove on a Frozen Peak",
+      "text": "Amidst the freezing heights of {place}, you step into a grove of bamboo coated in crystalline hoarfrost. Every stalk rings like glass at the faintest touch before fracturing into a thousand fine shards.",
+      "log": "{root} encountered a brittle hoarfrost grove of the Way of Hoarfrost at {place}."
+    },
+    "ev_dao_trial_ta_heterodox": {
+      "title": "Blood-Altar Beneath the Dark Gorge",
+      "text": "After a clash at {place}, the scent of blood awakens a black stone altar tucked behind a dark gorge. Twisting hex-scripts across its slab hum faintly as if thirsting for vitality.",
+      "log": "{root} encountered the Blood-Altar of Heterodox Guile at {place}."
+    },
+    "ev_dao_trial_tam_dang": {
+      "title": "The Unquenchable Soul-Lamp",
+      "text": "Within a dim shrine at {place}, a bronze oil lamp burns steadily without a wick, its warm glow driving away every stray distraction.",
+      "log": "{root} found an undying lantern of the Way of the Soul-Lamp at {place}."
+    },
+    "ev_dao_trial_tan_parasol": {
+      "title": "Oiled-Paper Spirit Parasol Under the Eaves",
+      "text": "Through fine rain at {place}, an oiled-paper parasol with silver-inlaid bamboo ribs hangs beneath old eaves. Without a gust of wind, its canopy turns slowly, flinging raindrops outward in an unbroken ring.",
+      "log": "{root} encountered a turning spirit parasol of the Way of the Spirit Parasol at {place}."
+    },
+    "ev_dao_trial_tang_an": {
+      "title": "Ownerless Shadow Beneath the Cliff",
+      "text": "In the deep recesses of {place}, you spot a still silhouette standing against the cliffside though no one is there. The moment your gaze meets it, the shadow melts into thin mist, leaving only faint footprints.",
+      "log": "{root} crossed paths with the veiled trace of Tàng Ẩn Đạo at {place}."
+    },
+    "ev_dao_trial_tang_thuong": {
+      "title": "The Lightning-Scarred Pine",
+      "text": "After the tribulation at {place}, you notice an ancient pine clinging to the cliff—its bark split and blackened by old lightning, yet its needles remain deep green in the bitter wind.",
+      "log": "{root} contemplated the weathered pine of the Way of Worldly Vicissitudes at {place}."
+    },
+    "ev_dao_trial_tao_hoa": {
+      "title": "The Dew-Condensing Creation Cauldron",
+      "text": "Beside a warm spirit vein at {place}, an ancient bronze cauldron condenses morning mist into sweet dew, coaxing nearby herbs into bloom.",
+      "log": "{root} found a genesis cauldron of the Way of Genesis & Providence at {place}."
+    },
+    "ev_dao_trial_thai_co": {
+      "title": "Ageless Primordial Stele",
+      "text": "Standing in {place} is an uncarved primordial monolith; despite countless ages, not a speck of moss clings to its stone.",
+      "log": "{root} sensed an imperishable monolith of the Way of Primordial Antiquity at {place}."
+    },
+    "ev_dao_trial_thai_cuc": {
+      "title": "Twin-Vortex Taiji Pool",
+      "text": "After a clash at {place}, you pass a crystal pool fed by one warm spring and one cold spring, forming twin interlocking vortices. Fallen leaves are drawn gently to the rim and spun back outward without breaking.",
+      "log": "{root} paused beside the Taiji Pool after fighting at {place}."
+    },
+    "ev_dao_trial_thai_hu": {
+      "title": "Weightless Vacuum Rift",
+      "text": "In a quiet corner of {place}, space thins into a soundless, colorless void where passing spirit qi meets zero resistance.",
+      "log": "{root} stepped near a serene void rift of the Way of the Great Vacuum at {place}."
+    },
+    "ev_dao_trial_thai_nhat": {
+      "title": "Five-Phase Pentagonal Stone Table",
+      "text": "As tribulation clouds part at {place}, sunlight falls upon a perfectly balanced pentagonal stone table. Five carved channels converge into a single small basin at the center, holding rainwater as still as a mirror.",
+      "log": "{root} contemplated a harmonizing stone table of the Way of the Supreme One at {place}."
+    },
+    "ev_dao_trial_thai_so": {
+      "title": "First Dawn Ray After Tribulation",
+      "text": "As tribulation clouds part above {place}, a single pale-gold ray of primordial dawn strikes the peak, returning the surrounding qi to its purest first moment.",
+      "log": "{root} witnessed the First Dawn Ray of Thái Sơ Đạo at {place}."
+    },
+    "ev_dao_trial_tham": {
+      "title": "Bottomless Bronze Cauldron in the Vault",
+      "text": "Inside a sealed chamber at {place}, a wide-mouthed bronze cauldron continuously draws in surrounding ambient qi, yet peering inside reveals only an endless, bottomless dark.",
+      "log": "{root} discovered the Bottomless Bronze Cauldron of Bottomless Avarice at {place}."
+    },
+    "ev_dao_trial_than_moc": {
+      "title": "Iron-Bark Sprouting After Breakthrough",
+      "text": "At the moment of your breakthrough at {place}, surging qi awakens a millennial ancient tree with bark as thick as cold iron. From cracks in its weathered trunk, emerald sap wells up and hardens at once into fresh living armor.",
+      "log": "{root} resonated with the living bark of the Way of the World-Tree Bark at {place}."
+    },
+    "ev_dao_trial_than_niem": {
+      "title": "Thought-Seal on a Blank Stone Stele",
+      "text": "Entering {place}, you stand before a blank white stele bearing not a single carved character. Yet the moment your divine sense brushes it, a hundred invisible thought-blades flash toward your mind-sea.",
+      "log": "{root} encountered a blank stele echoing the Way of Divine Thought at {place}."
+    },
+    "ev_dao_trial_than_thong": {
+      "title": "Heavenly Palm Imprint on Black Iron",
+      "text": "Deep within the Secret Domain at {place}, a colossal palm imprint is pressed into dark-iron stone, its lingering spiritual shockwaves still humming faintly in the air.",
+      "log": "{root} beheld the Miraculous Palm Imprint of Thần Thông Đạo at {place}."
+    },
+    "ev_dao_trial_thanh_am": {
+      "title": "Three-Legged Bronze Bell in a Deserted Pavilion",
+      "text": "In a ruined stone pavilion at {place}, an ancient bronze bell without a clapper hums softly whenever the wind passes. Its chime echoes three times off the cliffside, each echo clearer and deeper than the last.",
+      "log": "{root} listened to the echoing bronze bell of the Way of Resonance & Echo at {place}."
+    },
+    "ev_dao_trial_thanh_tinh": {
+      "title": "White Lotus Blooming After Tribulation",
+      "text": "As tribulation clouds part over {place}, a spotless white lotus blooms in a rain-pool upon scorched stone, untouched by ash. Its faint fragrance stills every ripple in your mind-sea.",
+      "log": "{root} beheld a spotless white lotus of the Way of Immaculate Purity at {place}."
+    },
+    "ev_dao_trial_thi_verse": {
+      "title": "Moss-Grown Quatrain Stele",
+      "text": "Beneath a crumbling eaves at {place}, you find a stone stele carved with a four-line verse whose fourth line is left blank, yet ambient qi still hums along its metered cadence.",
+      "log": "{root} discovered a quatrain stele of the Way of Inscribed Verse at {place}."
+    },
+    "ev_dao_trial_thien_chuc": {
+      "title": "White-Jade Loom Weaving Formation Threads",
+      "text": "Amidst drifting clouds in the secret domain at {place}, a white-jade loom throws its shuttle back and forth without a weaver. Each luminous thread interlaces into a complete corner of an array and talisman.",
+      "log": "{root} discovered a self-weaving jade loom of the Way of Celestial Weaving at {place}."
+    },
+    "ev_dao_trial_thien_co": {
+      "title": "Bronze Astrolabe After the Tribulation",
+      "text": "As tribulation clouds part above {place}, cold starlight falls upon a bronze astrolabe half-buried in ash. Its geared rings turn in exact lockstep with the fading echoes of heavenly thunder.",
+      "log": "{root} discovered the astrolabe of the Way of Celestial Mechanisms after tribulation at {place}."
+    },
+    "ev_dao_trial_thien_luoi": {
+      "title": "The Spirit-Silk Web in the Misty Gorge",
+      "text": "Across a quiet gorge at {place}, gossamer white threads weave layer upon layer into an invisible sky-net. A falling dry leaf barely brushes one strand before dozens of knots draw tight around it without a sound.",
+      "log": "{root} encountered a spirit-silk snare of the Way of the Sky Net at {place}."
+    },
+    "ev_dao_trial_thoat_tuc": {
+      "title": "White Lotus Above Dark Mire",
+      "text": "Amid a thick, stagnant marsh at {place}, a single white lotus rises unstained by a speck of mud. Even as gusts sweep across the mire, its petals scarcely stir half an inch.",
+      "log": "{root} beheld an unstained lotus of the Way of Transcending the Dust at {place}."
+    },
+    "ev_dao_trial_thuan_bash": {
+      "title": "An Unbroken Iron Shield Amidst Tribulation Ash",
+      "text": "As tribulation smoke clears at {place}, an ancient iron shield stands uncracked at the center of a lightning crater. Its face leans slightly forward as if poised to ram back every blow—the immovable defense-into-offense of the Way of the Shield Bash.",
+      "log": "{root} found an unbroken bastion shield of the Way of the Shield Bash at {place}."
+    },
+    "ev_dao_trial_thuan_phac": {
+      "title": "The Uncarved Timber Block",
+      "text": "In a quiet stone courtyard at {place}, you come upon an ancient log untouched by chisel or lacquer—its grain straight and plain, yet radiating a heavy, unadorned presence.",
+      "log": "{root} discovered the uncarved timber of the Way of Uncarved Simplicity at {place}."
+    },
+    "ev_dao_trial_thue_cost": {
+      "title": "Ancient Qi-Scale Beside a Stone Gate",
+      "text": "Arriving at {place}, you spot a black-iron balance scale beside an old stone gate. Whenever passersby stir their qi, one pan dips slightly as if weighing every ounce of expenditure.",
+      "log": "{root} studied the ancient qi-scale of the Way of Restraint & Checks at {place}."
+    },
+    "ev_dao_trial_tich_luy": {
+      "title": "Bronze Cauldron of Thousand-Year Dew",
+      "text": "Upon arriving at {place}, you find a three-legged bronze cauldron resting beneath an ancient pine. Night dew drips steadily into its basin, gathering into a crystal-clear pool that never spills over.",
+      "log": "{root} found the dew-gathering cauldron of the Way of Patient Accumulation at {place}."
+    },
+    "ev_dao_trial_tich_tinh": {
+      "title": "The Mirror-Still Lake",
+      "text": "Moments after your breakthrough at {place}, the world falls utterly silent. The water before you lies flat as polished glass, and even the wind through the reeds seems to hold its breath.",
+      "log": "{root} attuned to the hushed waters of the Way of Deep Quietude at {place}."
+    },
+    "ev_dao_trial_tien_whip": {
+      "title": "Serpent Vines Coiling a Secret-Realm Pillar",
+      "text": "Deep inside the Secret Domain at {place}, violet vines lash out like living serpents, curling around every drifting leaf to snare and yank it back in a blink. That supple yet inescapable arc embodies the Way of the Spirit Whip.",
+      "log": "{root} encountered serpent-like vines of the Way of the Spirit Whip in {place}."
+    },
+    "ev_dao_trial_tieu_dart": {
+      "title": "Barbed Dart Satchel Under an Old Pine",
+      "text": "Upon arriving at {place}, you spot three barbed throwing darts pinned in a tight triangle into an old pine trunk, with a weathered leather satchel of dark-iron darts hanging just below.",
+      "log": "{root} encountered throwing-dart marks of the Way of Throwing Darts at {place}."
+    },
+    "ev_dao_trial_tieu_ngao": {
+      "title": "Broken Wine Gourd and Laughing Carving",
+      "text": "As the battle at {place} ends, you notice a cracked wine gourd on a nearby crag beside bold lines carved with a bare finger: 'When tribulation falls, drink; when heart demons rise, laugh.'",
+      "log": "{root} found a carefree carving of the Way of Carefree Mirth at {place}."
+    },
+    "ev_dao_trial_tin": {
+      "title": "Broken Blade on the Crag",
+      "text": "Amid the biting wind at {place}, a shattered sword stands driven deep into a split boulder, a frayed cloth still tied to its hilt bearing an ancestor's vow of no retreat.",
+      "log": "{root} stood before the vowed broken blade of the Way of Unbroken Conviction at {place}."
+    },
+    "ev_dao_trial_tinh_than": {
+      "title": "Ancient Star-Chart Illuminating a Breakthrough Night",
+      "text": "At the crest of your breakthrough in {place}, starlight pours onto an ancient jade star-chart whose luminous points link into an undying astral silhouette breathing in rhythm with the qi sea.",
+      "log": "{root} resonated with an ancient star-chart of the Way of Astral Spirit at {place}."
+    },
+    "ev_dao_trial_tinh_tu": {
+      "title": "Starlight-Bathed Observatory",
+      "text": "As night falls over {place}, twenty-eight lunar mansions shine down upon an ancient stone terrace. Ribbons of starlight gather and orbit the altar, humming with crisp celestial thunder.",
+      "log": "{root} witnessed starlight descend upon the Way of the Constellations altar at {place}."
+    },
+    "ev_dao_trial_tinh_van": {
+      "title": "Luminous Nebula Across a Still Night Sky",
+      "text": "Right after a breakthrough at {place}, the clear night sky parts to reveal a silver-violet nebula. Fine motes of starlight drift like luminous mist, serene yet scattering into countless glints.",
+      "log": "{root} beheld a serene nebula of the Way of Stardust at {place}."
+    },
+    "ev_dao_trial_tra": {
+      "title": "Three-Steeping Tea Stove by the Stream",
+      "text": "Beside a clear mountain stream at {place}, a clay teapot still radiates gentle warmth next to three cups: bitter green, mellow amber, and sweet clear dew.",
+      "log": "{root} encountered a three-steeping tea stove of the Way of the Tea Ceremony at {place}."
+    },
+    "ev_dao_trial_trao": {
+      "title": "Five Talon Gashes Across Quartz Stone",
+      "text": "Inside a cavern at {place}, five parallel gashes nearly a foot deep tear straight through solid quartz beside a pair of rusted iron talons. It is the mark of the Way of the Talon—shredding wards and hunting wounded prey by scent of blood.",
+      "log": "{root} discovered five talon gashes of the Way of the Talon at {place}."
+    },
+    "ev_dao_trial_trieu": {
+      "title": "Tide-Gauge Stele by an Ancient Stone Pier",
+      "text": "Arriving at {place}, you find a half-submerged stone pillar etched with tide marks. With every lapping wave, ambient qi around the pillar rises and recedes in the steady rhythm of the sea.",
+      "log": "{root} contemplated the tide-gauge stele of the Way of Tides at {place}."
+    },
+    "ev_dao_trial_trung_nghia": {
+      "title": "The Twin-Sword Oath Stele",
+      "text": "At {place} stands a chipped stone stele carved with two crossed blades above a nameless vow of shared life and death.",
+      "log": "{root} paid respects at the oath stele of the Way of Loyalty & Honor at {place}."
+    },
+    "ev_dao_trial_trung_swarm": {
+      "title": "Ancient Insect Hive Beneath a Rotting Root",
+      "text": "At {place}, you uncover an ancient hive woven from jade silk beneath a hollow root. Thousands of sesame-sized spirit insects gnaw steadily at a block of refined iron, humming in a single rhythmic chorus.",
+      "log": "{root} discovered a spirit-insect hive of the Way of Spirit Insects at {place}."
+    },
+    "ev_dao_trial_truong_sinh": {
+      "title": "An Evergreen Pine Thriving on a Snowy Ridge",
+      "text": "At {place}, on a bitterly cold ridge, a broad-crowned ancient pine stretches out lush green boughs. Warm sap wells from cracks in its aged bark, nourishing fresh shoots despite the frost.",
+      "log": "{root} felt the enduring vitality of the Way of Longevity beside the ancient pine at {place}."
+    },
+    "ev_dao_trial_truong_staff": {
+      "title": "Nine-Ring Zen Scepter Before an Old Hermitage",
+      "text": "As your breakthrough aura settles at {place}, a black-iron zen scepter stands planted in the earth before a stone hermitage, its nine bronze rings chiming softly with a purifying calm.",
+      "log": "{root} heard the purifying rings of the Way of the Zen Scepter at {place}."
+    },
+    "ev_dao_trial_tu_bao": {
+      "title": "Brass Balance Scales and Silk Ledger",
+      "text": "In an old merchant hall at {place}, a gleaming two-pan brass balance sits on an ironwood counter beside a yellow-silk ledger recording the circulation of spirit stones and relics.",
+      "log": "{root} examined an old balance and ledger of the Way of Commerce & Hoards at {place}."
+    },
+    "ev_dao_trial_tu_do": {
+      "title": "Sea Gulls Soaring Past Torn Nets on the Cliff",
+      "text": "Atop a windswept cliff at {place}, you watch an old hunter's net rip apart in the sea gale as white gulls wheel freely across the open sky without a single tether.",
+      "log": "{root} witnessed the gale tear an old snare and glimpsed the Way of Unfettered Liberty at {place}."
+    },
+    "ev_dao_trial_tu_magnet": {
+      "title": "Floating Lodestone Balance in a Stone Cavern",
+      "text": "Deep within a crevice at {place}, two massive lodestone blocks hover opposite one another while myriad iron filings orbit along unseen curves between them. The artifacts at your belt hum in resonance.",
+      "log": "{root} discovered a hovering lodestone pair of the Way of Magnetism at {place}."
+    },
+    "ev_dao_trial_tu_tinh": {
+      "title": "A Bronze Mirror Reflecting Old Flaws",
+      "text": "At {place}, inside a dust-covered quiet chamber, an ancient bronze mirror remains as clear as still water. Standing before it, every flaw in your stance and breathing becomes unmistakably plain.",
+      "log": "{root} stood before the bronze mirror in quiet inquiry, touching the Way of Self-Reflection at {place}."
+    },
+    "ev_dao_trial_tue_nguyet": {
+      "title": "The Four-Season Ancient Tree",
+      "text": "At {place}, an ancient tree sprouts fresh buds on its eastern boughs while shedding autumn leaves to the west, its annual rings faintly glowing.",
+      "log": "{root} witnessed the four-season tree of the Way of Passing Years at {place}."
+    },
+    "ev_dao_trial_tuoc_doat": {
+      "title": "Drained Spirit Array Beneath Broken Stone",
+      "text": "After a clash at {place}, cracked earth reveals an ancient array that has stripped every nearby relic of its qi, leaving only bare, lifeless iron.",
+      "log": "{root} uncovered the qi-draining array of the Way of Deprivation at {place}."
+    },
+    "ev_dao_trial_tuong_khac": {
+      "title": "Five-Restraint Stone Table",
+      "text": "At {place}, you uncover an ancient stone table carved with the five elements linked by five crossing blades in a star of mutual restraint. Whenever spirit qi touches it, the opposing emblem rings with a cold, sharp chime.",
+      "log": "{root} studied the five-element restraint table of Tương Khắc Đạo at {place}."
+    },
+    "ev_dao_trial_tuong_niem": {
+      "title": "Undying Soul-Lamp Before a Mossy Stele",
+      "text": "In a quiet recess at {place}, a small glazed lamp burns steadily before a nameless moss-grown stele. Its gentle glow casts faint, lingering echoes of generations of cultivators who once paused here.",
+      "log": "{root} contemplated an ancestral memory lamp of the Way of Ancestral Remembrance at {place}."
+    },
+    "ev_dao_trial_tuong_sinh": {
+      "title": "Spring of Five Generations",
+      "text": "Arriving at {place}, you see a cool spring feeding ancient roots; dry boughs kindle into ash that enriches the loam, ore condenses morning dew, and the stream returns to the roots in an unbroken circle.",
+      "log": "{root} witnessed the living cycle of Tương Sinh Đạo at {place}."
+    },
+    "ev_dao_trial_tuong_so": {
+      "title": "Nine-Palace Jade Abacus",
+      "text": "Inside a quiet chamber at {place}, a nine-row jade abacus floats in midair, its beads clacking on their own in crisp cadences of three, four, and nine—each chime sounding like a calculation of heaven's loom.",
+      "log": "{root} encountered the jade abacus of the Way of Cosmic Numerology at {place}."
+    },
+    "ev_dao_trial_tuy_nguyen": {
+      "title": "An Unmanned Skiff Adrift",
+      "text": "At a quiet landing near {place}, a small bamboo skiff turns gently along a calm eddy. A weathered tally rests on its bow beside a few fallen petals barely touching the water.",
+      "log": "{root} encountered a drifting skiff of the Way of Following Affinity at {place}."
+    },
+    "ev_dao_trial_tuy_tam": {
+      "title": "Stream Winding Around Smooth Stones",
+      "text": "Pausing beside a clear stream at {place}, you watch the current slip past a hundred boulders without hesitation, shifting course effortlessly through every gap.",
+      "log": "{root} drew inspiration from the effortless stream of the Way of Spontaneous Intent at {place}."
+    },
+    "ev_dao_trial_tuyet_doi": {
+      "title": "Sword-Cut Stone of the One Word",
+      "text": "In the quiet after a breakthrough at {place}, sunlight strikes a black boulder sliced cleanly in two like a mirror. Beside the cut stands a single ancient character meaning 'Decreed'.",
+      "log": "{root} contemplated the clean-cut boulder of the Way of Unconditional Decree at {place}."
+    },
+    "ev_dao_trial_van_chu": {
+      "title": "Unfaded Scroll on the Scholar's Desk",
+      "text": "In a dust-veiled study at {place}, a yellow silk scroll lies open with crisp, unfaded ink. A gentle radiance rises from the brushwork, clearing stray thoughts from the room.",
+      "log": "{root} read an unstained scroll of the Way of Living Literature at {place}."
+    },
+    "ev_dao_trial_van_cloud": {
+      "title": "Parting Sea of White Clouds on a High Peak",
+      "text": "As tribulation clouds disperse at {place}, a ribbon of pure white cloud drifts across the summit, wrapping lightly around you before dissolving without a trace, leaving your body weightless.",
+      "log": "{root} glimpsed the carefree drift of the Way of Drifting Clouds at {place}."
+    },
+    "ev_dao_trial_van_co": {
+      "title": "Ten-Thousand-Year Tree Still Budding",
+      "text": "Deep within {place}, a colossal ancient tree scarred by countless lightning strikes stands tall, fresh green buds sprouting from its weathered boughs. Each growth ring radiates a calm, enduring vitality.",
+      "log": "{root} beheld an evergreen ancient tree of the Way of Ten Thousand Ages at {place}."
+    },
+    "ev_dao_trial_van_hoi": {
+      "title": "Stele of a Hundred Unanswered Questions",
+      "text": "Inside an abandoned archive at {place}, a black stone stele stands in the courtyard, crowded with carved questions on forms, meridians, and truth. Beside each question lies only a cold, blank space.",
+      "log": "{root} discovered an inquiry stele of the Way of Relentless Inquiry at {place}."
+    },
+    "ev_dao_trial_van_kiep": {
+      "title": "Lingering Lightning on Scorched Stone",
+      "text": "As the tribulation clouds part over {place}, a scorched stone altar still crackles with golden sparks, testing the resolve of whoever survived the storm.",
+      "log": "{root} faced the lingering lightning of the Way of Ten Thousand Tribulations at {place}."
+    },
+    "ev_dao_trial_van_phap": {
+      "title": "Rotating Five-Phase Stele",
+      "text": "In an old scripture pavilion at {place}, five jade rings representing the five phases turn slowly around a bronze axis, projecting shifting forms whenever their alignments cross.",
+      "log": "{root} studied the Rotating Five-Phase Stele of Vạn Pháp Đạo at {place}."
+    },
+    "ev_dao_trial_van_tinh": {
+      "title": "Smoldering Meteorite Crater",
+      "text": "Just as your breakthrough aura settles at {place}, a violet streak tears across the sky and strikes an old stone hollow nearby. The astral iron inside still radiates fierce heat, ringed by radial fractures.",
+      "log": "{root} witnessed fallen astral iron of the Way of Fallen Stars at {place}."
+    },
+    "ev_dao_trial_vinh_hang": {
+      "title": "Ten-Thousand-Year Unchanging Tree",
+      "text": "As tribulation ash settles at {place}, a bronze-barked ancient tree stands untouched at the center of the scorched ground, its leaves as fresh as spring and bearing no mark of lightning or time.",
+      "log": "{root} beheld the timeless tree of the Way of Eternity at {place}."
+    },
+    "ev_dao_trial_vo_giap": {
+      "title": "The Xuanwu Plate Armor Before the Stone Chamber",
+      "text": "Before an ancient stone chamber at {place}, you find a suit of dark articulated plate forged from hundreds of interlocking scales, its pauldrons bristling with cold iron thorns. Even after ages of dust, its mountain-heavy presence stills the surrounding air.",
+      "log": "{root} discovered ancient armor of the Way of Xuanwu Plate at {place}."
+    },
+    "ev_dao_trial_vo_nga": {
+      "title": "Falling Leaf in a Whirlwind",
+      "text": "In the quiet after battle at {place}, a single dry leaf drifts down through a spiralling gust without touching a single wind-edge, settling soundlessly onto the ground.",
+      "log": "{root} observed the wind-yielding leaf of the Way of Selflessness at {place}."
+    },
+    "ev_dao_trial_vong_delusion": {
+      "title": "Firefly-Mirrored Pool",
+      "text": "Shrouded in violet mist at {place}, a still pool reflects hundreds of fireflies rising from the depths toward the sky, inverting truth and dream in a waking haze.",
+      "log": "{root} paused beside the mirage pool of the Way of Waking Dream & Delusion at {place}."
+    },
+    "ev_dao_trial_xa_renounce": {
+      "title": "Split Jade Bowl on the Wind-Swept Ridge",
+      "text": "Having just crossed a cultivation threshold at {place}, you spot a jade bowl resting on a cliff ledge — split cleanly in two, yet radiating an unexpectedly weightless clarity.",
+      "log": "{root} chanced upon the Split Jade Bowl of Great Renunciation at {place}."
+    },
+    "ev_dao_trial_xich_chain": {
+      "title": "Dark-Iron Chain Bound Around a Pillar",
+      "text": "After the clash at {place}, you notice a dark-iron linked chain coiled around a chipped stone pillar, its links still humming with binding intent.",
+      "log": "{root} found a binding chain of the Way of Spirit Chains at {place}."
+    },
+    "ev_dao_trial_y_med": {
+      "title": "The Blue-Cloth Herb Satchel by the Spring",
+      "text": "In a mist-draped hollow at {place}, you come upon a worn blue-cloth satchel beside silver needles and a stone mortar still carrying the clean scent of licorice root.",
+      "log": "{root} discovered a Blue-Satchel relic of the Way of Medicine at {place}."
     }
   }
 }

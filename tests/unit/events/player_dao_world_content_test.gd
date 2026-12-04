@@ -5,7 +5,7 @@ extends DaoTestSuite
 ## 2. Structural & coverage checks for:
 ##    - `ev_dao_glimpse_natural_pulse` in `assets/data/events_templates.json`,
 ##    - all 10 `story_dao_lineage_<cat>` + 20 `st_dao_lineage_<cat>_{1,2}` in `assets/data/events_stories.json`,
-##    - all 93 `ev_dao_trial_<way_id>` in `assets/data/events_hooks.json` covering every Way in `assets/data/dao.json`.
+##    - all 301 `ev_dao_trial_<way_id>` in `assets/data/events_hooks.json` covering every Way in `assets/data/dao.json`.
 ## 3. Unit tests for `player_has_way` (`way_id`, `category`, `min_count`, `state`, and always `false` in NPC mode)
 ##    and `player_can_glimpse_way` (open Way, purity-gated Way met vs unmet, spent realm glimpse,
 ##    R15b `"avatar"` 5th-Dao slot, and always `false` in NPC mode).
@@ -228,9 +228,9 @@ func test_authored_pulse_10_lineage_stories_20_events_and_93_way_trials_exist() 
 					found_cat_glimpse = true
 		assert_true(found_cat_glimpse, "%s must offer dao_glimpse with preferred_category='%s'" % [eid2, cat])
 
-	# 3. All 93 ev_dao_trial_<way_id> in events_hooks.json covering every Way ID in assets/data/dao.json
+	# 3. All 301 ev_dao_trial_<way_id> in events_hooks.json covering every Way ID in assets/data/dao.json
 	var all_way_ids: PackedStringArray = DaoWay.way_ids(gd)
-	assert_eq(all_way_ids.size(), 93, "assets/data/dao.json must contain 93 Ways")
+	assert_eq(all_way_ids.size(), 301, "assets/data/dao.json must contain 301 Ways")
 
 	var hooks_doc: Dictionary = gd.file("events_hooks")
 	var trial_by_id: Dictionary = {}
@@ -239,7 +239,7 @@ func test_authored_pulse_10_lineage_stories_20_events_and_93_way_trials_exist() 
 			var hid: String = str((raw_h as Dictionary).get("id", ""))
 			if hid.begins_with("ev_dao_trial_"):
 				trial_by_id[hid] = raw_h as Dictionary
-	assert_eq(trial_by_id.size(), 93, "events_hooks.json must contain exactly 93 ev_dao_trial_<way_id> events")
+	assert_eq(trial_by_id.size(), 301, "events_hooks.json must contain exactly 301 ev_dao_trial_<way_id> events")
 
 	for wid in all_way_ids:
 		var tid: String = "ev_dao_trial_" + wid

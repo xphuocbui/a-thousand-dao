@@ -307,6 +307,7 @@ print(json.dumps(out))
     anchors: rankings.anchors,
     ladders: rankings.ladders,
     k_max: rankings.k_max,
+    k_min: rankings.k_min ?? -rankings.k_max,
     rung_div: rankings.rung_div,
     cold_step: rankings.cold_step,
     prior_games: rankings.prior_games,

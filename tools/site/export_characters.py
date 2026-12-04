@@ -626,7 +626,7 @@ def build_dataset(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
             trait_cat_by_name[(cat, tid.lower())] = item
     traits_lookup = {k: traits_lookup[k] for k in sorted(traits_lookup.keys())}
 
-    # Dao Ways lookup (only referenced or all 93 — 93 entries is very compact and enables full cross-links)
+    # Dao Ways lookup (only referenced or all 301 — 301 entries is very compact and enables full cross-links)
     dao_by_id: dict[str, dict[str, Any]] = {}
     for w in dao_data.get("ways", []):
         wid = str(w["id"])

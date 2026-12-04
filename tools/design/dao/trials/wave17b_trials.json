@@ -1,0 +1,1733 @@
+{
+  "templates": [
+    {
+      "id": "ev_dao_trial_pham_tam",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "weight": 3,
+      "place_kinds": [
+        "village",
+        "town"
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "scope": "root",
+        "value": 1
+      },
+      "weight_mods": [
+        {
+          "factor": 2.5,
+          "conditions": {
+            "type": "player_can_glimpse_way",
+            "way_id": "pham_tam"
+          }
+        },
+        {
+          "factor": 2.0,
+          "conditions": {
+            "type": "player_has_way",
+            "way_id": "pham_tam"
+          }
+        }
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Bếp lửa bên hiên quán cũ",
+      "text": "Chiều muộn tại {place}, dưới mái hiên một quán trà ven đường, một ông lão áo vải đang nhóm bếp đất nấu cháo. Khói bếp thoảng mùi rơm rạ đời thường, nhưng ngọn lửa lại cháy đều đến lạ giữa cơn gió lạnh.",
+      "log": "{root} dừng chân bên bếp lửa phàm trần của Phàm Tâm Đạo tại {place}.",
+      "choices": [
+        {
+          "label": "Ngồi xuống cùng quạt lửa, giữ tâm bình dị giữa mùi khói bếp (Đạo tâm)",
+          "tags": [
+            "humble",
+            "diligent"
+          ],
+          "show_conditions": {
+            "type": "player_can_glimpse_way",
+            "way_id": "pham_tam"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Ánh lửa bập bùng phản chiếu trong mắt ngươi. Một ý niệm ấm áp mà kiên định của Phàm Tâm Đạo lắng xuống tận đáy lòng.",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "pham_tam"
+                ]
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Ngọn gió tạt khói làm cay mắt khiến tâm thần xao nhãng, nhưng hơi ấm bên bếp vẫn giúp ngươi tĩnh lại đôi phần.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.1
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lấy bát trà nhạt kính lão, luận chuyện nhân tình thế thái (Ngộ tính)",
+          "tags": [
+            "diligent"
+          ],
+          "show_conditions": {
+            "type": "player_has_way",
+            "way_id": "pham_tam"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Lời trò chuyện mộc mạc hóa giải những nút thắt kiêu ngạo trong tâm cảnh, khiến Phàm Tâm Đạo của ngươi thêm vững chãi.",
+            "effects": [
+              {
+                "type": "tree_point",
+                "amount": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.18,
+                  0.28
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Vài câu chuyện đời thường thoáng qua chưa kịp ngẫm hết, nhưng hương trà ấm vẫn làm đạo tâm thêm dịu.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Xin phép chép lại mấy lời răn giản dị khắc trên vách bếp vào Đạo Giản (Ngộ tính)",
+          "tags": [
+            "pragmatic",
+            "cautious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Từng nét chữ chân phương thấm đẫm hơi người được ngươi thu trọn vào ngọc giản.",
+            "effects": [
+              {
+                "type": "treasure",
+                "treasure": "dao_slip",
+                "way_id": "pham_tam"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Mực khói phủ mờ nhiều nét khắc, khiến ngươi tốn không ít công sức đối chiếu.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.08
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Cúi chào ông lão rồi lặng lẽ bước tiếp đường trần",
+          "tags": [
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi mang theo chút hơi ấm bếp lửa rời khỏi mái hiên, lòng nhẹ nhàng thanh thản.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.08
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_dao_trial_van_hoi",
+      "kind": "hook",
+      "hook": "on_discover",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "weight": 3,
+      "place_kinds": [
+        "ruin",
+        "sect_hall"
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "scope": "root",
+        "value": 1
+      },
+      "weight_mods": [
+        {
+          "factor": 2.5,
+          "conditions": {
+            "type": "player_can_glimpse_way",
+            "way_id": "van_hoi"
+          }
+        },
+        {
+          "factor": 2.0,
+          "conditions": {
+            "type": "player_has_way",
+            "way_id": "van_hoi"
+          }
+        }
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Bia đá trăm câu hỏi không lời đáp",
+      "text": "Trong tàng kinh các bỏ hoang tại {place}, một tấm bia đá đen sừng sững giữa sân, trên mặt khắc dày đặc những câu hỏi về thế chiêu, khí mạch và chân lý. Bên cạnh mỗi câu hỏi chỉ chừa lại một khoảng trống lạnh lẽo.",
+      "log": "{root} bắt gặp bia đá Vấn Đạo của Vấn Hỏi Đạo tại {place}.",
+      "choices": [
+        {
+          "label": "Đọc từng câu hỏi và tự đối chiếu bằng thần thức (Thần thức)",
+          "tags": [
+            "bold",
+            "diligent"
+          ],
+          "show_conditions": {
+            "type": "player_can_glimpse_way",
+            "way_id": "van_hoi"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Mỗi câu hỏi mở ra một góc nhìn sắc bén về sơ hở của vạn pháp. Ý niệm của Vấn Hỏi Đạo liền kết tinh trong tâm trí ngươi.",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "van_hoi"
+                ]
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Những câu hỏi chồng chéo khiến thần thức rối loạn đôi chút trước khi ngươi kịp thu hồi tâm trí.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.1
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 3
+              }
+            ]
+          }
+        },
+        {
+          "label": "Khắc thêm một câu phản biện mới vào khoảng trống trên bia (Ngộ tính)",
+          "tags": [
+            "diligent"
+          ],
+          "show_conditions": {
+            "type": "player_has_way",
+            "way_id": "van_hoi"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Nét khắc vừa dứt, cả tấm bia ngân lên một tiếng vang thanh thúy. Mạch suy luận của Vấn Hỏi Đạo trong ngươi càng thêm sắc sảo.",
+            "effects": [
+              {
+                "type": "tree_point",
+                "amount": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.18,
+                  0.28
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Câu phản biện còn đôi chỗ gượng ép, nhưng quá trình suy xét cũng giúp ngươi sáng ra nhiều điều.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Sao chép hệ thống câu hỏi trên bia vào Đạo Giản (Ngộ tính)",
+          "tags": [
+            "pragmatic",
+            "cautious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi ghi chép trọn vẹn lối đặt vấn đề tầng tầng lớp lớp vào ngọc giản để nghiền ngẫm dần.",
+            "effects": [
+              {
+                "type": "treasure",
+                "treasure": "dao_slip",
+                "way_id": "van_hoi"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Nhiều đoạn chữ cổ đã sứt mẻ, khiến việc chép lại tiêu tốn khá nhiều tâm lực.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.08
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 3
+              }
+            ]
+          }
+        },
+        {
+          "label": "Khép sách lại và rời khỏi tàng kinh các",
+          "tags": [
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi ghi nhớ một vài câu hỏi hay nhất trong lòng rồi lặng lẽ rời bước.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.08
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_dao_trial_tuy_nguyen",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "weight": 3,
+      "place_kinds": [
+        "market",
+        "gorge"
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "scope": "root",
+        "value": 1
+      },
+      "weight_mods": [
+        {
+          "factor": 2.5,
+          "conditions": {
+            "type": "player_can_glimpse_way",
+            "way_id": "tuy_nguyen"
+          }
+        },
+        {
+          "factor": 2.0,
+          "conditions": {
+            "type": "player_has_way",
+            "way_id": "tuy_nguyen"
+          }
+        }
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Chiếc thuyền nan trôi không người lái",
+      "text": "Tại bến nước gần {place}, một chiếc thuyền nan nhỏ tự do xoay nhẹ theo dòng xoáy êm đềm. Trên mũi thuyền đặt một thẻ tre khắc chữ mờ, bên cạnh là vài cánh hoa rơi vừa chạm mặt nước.",
+      "log": "{root} gặp thuyền nan thuận nước của Tùy Duyên Đạo tại {place}.",
+      "choices": [
+        {
+          "label": "Thả lỏng linh lực, cảm nhận nhịp trôi tự nhiên của dòng nước (Khí vận)",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "show_conditions": {
+            "type": "player_can_glimpse_way",
+            "way_id": "tuy_nguyen"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "khi_van",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Khi thôi cưỡng cầu, mọi biến chuyển quanh bến nước bỗng trở nên thuận mắt lạ thường. Ý niệm Tùy Duyên Đạo nhẹ nhàng thấm vào tâm.",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "tuy_nguyen"
+                ]
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Ngươi vẫn vô thức gồng mình trước làn nước xoáy, bỏ lỡ khoảnh khắc giao hòa.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.1
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Thuận tay thả một chiếc lá xuống dòng, quan sát cơ duyên chuyển biến (Ngộ tính)",
+          "tags": [
+            "diligent"
+          ],
+          "show_conditions": {
+            "type": "player_has_way",
+            "way_id": "tuy_nguyen"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Chiếc lá lướt qua xoáy nước mà không chìm, dẫn linh khí quanh ngươi xoay chuyển theo. Đạo Tùy Duyên càng thêm thông suốt.",
+            "effects": [
+              {
+                "type": "tree_point",
+                "amount": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.18,
+                  0.28
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Làn gió ngang thổi lệch chiếc lá, nhưng cảm giác tự tại vẫn đọng lại nơi đầu ngón tay.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Ghi lại bài kệ trên thẻ tre vào Đạo Giản (Ngộ tính)",
+          "tags": [
+            "pragmatic",
+            "cautious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Những câu kệ thanh thoát được ngươi lưu trọn vào ngọc giản để chờ ngày hữu duyên.",
+            "effects": [
+              {
+                "type": "treasure",
+                "treasure": "dao_slip",
+                "way_id": "tuy_nguyen"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Sóng nước dập dềnh khiến ngươi khó đọc hết mặt chữ trên thẻ tre.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.08
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Mỉm cười nhìn thuyền trôi rồi quay gót đi tiếp",
+          "tags": [
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Không cưỡng cầu, không vướng bận, ngươi tiếp tục hành trình với bước chân nhẹ nhõm.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.08
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_dao_trial_duong_sinh",
+      "kind": "hook",
+      "hook": "on_breakthrough",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "weight": 3,
+      "place_kinds": [
+        "blessed_land",
+        "peak",
+        "sect_hall"
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "scope": "root",
+        "value": 1
+      },
+      "weight_mods": [
+        {
+          "factor": 2.5,
+          "conditions": {
+            "type": "player_can_glimpse_way",
+            "way_id": "duong_sinh"
+          }
+        },
+        {
+          "factor": 2.0,
+          "conditions": {
+            "type": "player_has_way",
+            "way_id": "duong_sinh"
+          }
+        }
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Suối ấm điều tức dưới gốc tùng cổ",
+      "text": "Sau cơn vận chuyển linh khí tại {place}, ngươi bắt gặp một mạch suối ấm bốc hơi nhẹ dưới gốc tùng ngàn năm. Nhịp nước dâng hạ theo từng khắc như hơi thở trường sinh của đất trời.",
+      "log": "{root} tìm thấy mạch suối điều tức của Dưỡng Sinh Đạo tại {place}.",
+      "choices": [
+        {
+          "label": "Ngồi xếp bằng bên suối, điều chỉnh hơi thở theo nhịp nước (Khí huyết)",
+          "tags": [
+            "diligent",
+            "cautious"
+          ],
+          "show_conditions": {
+            "type": "player_can_glimpse_way",
+            "way_id": "duong_sinh"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Khí huyết và linh lực hòa làm một vòng tuần hoàn êm ả. Ý cảnh Dưỡng Sinh Đạo bừng sáng trong cơ thể ngươi.",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "duong_sinh"
+                ]
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Hơi thở còn hơi gấp gáp sau lúc vận công, nhưng làn hơi ấm vẫn xoa dịu phần nào mệt mỏi.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.1
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Vận hành chu thiên thổ nạp hòa cùng linh khí mạch suối (Ngộ tính)",
+          "tags": [
+            "diligent"
+          ],
+          "show_conditions": {
+            "type": "player_has_way",
+            "way_id": "duong_sinh"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Từng nhịp thở dài nối tiếp không dứt, dẫn sinh cơ thấm sâu vào kinh mạch. Dưỡng Sinh Đạo của ngươi tiến thêm một tầng.",
+            "effects": [
+              {
+                "type": "tree_point",
+                "amount": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.18,
+                  0.28
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Nhịp thở có lúc hơi lệch với mạch nước, nhưng sinh lực vẫn hồi phục đáng kể.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Ghi chép đồ hình thổ nạp khắc trên đá bên suối vào Đạo Giản (Ngộ tính)",
+          "tags": [
+            "pragmatic",
+            "cautious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi chép trọn pháp môn điều tức dưỡng nguyên vào ngọc giản để hằng ngày tu tập.",
+            "effects": [
+              {
+                "type": "treasure",
+                "treasure": "dao_slip",
+                "way_id": "duong_sinh"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Rêu xanh phủ dày trên mặt đá khiến việc sao chép khá vất vả.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.08
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Uống một ngụm nước suối trong rồi đứng dậy lên đường",
+          "tags": [
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Dòng nước mát lành làm sảng khoái tinh thần, giúp ngươi vững bước tiếp theo.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.08
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_dao_trial_thoat_tuc",
+      "kind": "hook",
+      "hook": "on_secret_realm",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "weight": 3,
+      "place_kinds": [
+        "peak",
+        "sect_hall",
+        "gorge"
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "scope": "root",
+        "value": 1
+      },
+      "weight_mods": [
+        {
+          "factor": 2.5,
+          "conditions": {
+            "type": "player_can_glimpse_way",
+            "way_id": "thoat_tuc"
+          }
+        },
+        {
+          "factor": 2.0,
+          "conditions": {
+            "type": "player_has_way",
+            "way_id": "thoat_tuc"
+          }
+        }
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Đóa sen trắng nở giữa đầm lầy đen",
+      "text": "Giữa vùng đầm lầy sình lầy đặc quánh tại {place}, một đóa sen trắng tinh khôi vươn cao không dính một hạt bùn. Mỗi làn gió thoảng qua đều không làm cánh sen lay động quá nửa tấc.",
+      "log": "{root} chiêm ngưỡng đóa sen bất nhiễm của Thoát Tục Đạo tại {place}.",
+      "choices": [
+        {
+          "label": "Đạp nhẹ lên mặt bùn theo thế khinh thân hướng về đóa sen (Thân pháp)",
+          "tags": [
+            "bold",
+            "diligent"
+          ],
+          "show_conditions": {
+            "type": "player_can_glimpse_way",
+            "way_id": "thoat_tuc"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Gót chân chạm mặt nước như chuồn chuồn lướt sóng, không hề lấm bụi. Ý cảnh Thoát Tục Đạo liền hiện rõ trong tâm trí.",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "thoat_tuc"
+                ]
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Một bước chân hơi nặng khiến bùn bắn lên gấu áo, buộc ngươi phải lùi lại.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.1
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 3
+              }
+            ]
+          }
+        },
+        {
+          "label": "Phất tay áo rũ sạch trọc khí quanh người để hòa cùng sen trắng (Ngộ tính)",
+          "tags": [
+            "diligent"
+          ],
+          "show_conditions": {
+            "type": "player_has_way",
+            "way_id": "thoat_tuc"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Chướng khí tan biến theo một cái phất tay, thân pháp Thoát Tục Đạo của ngươi càng thêm nhẹ nhàng thanh thoát.",
+            "effects": [
+              {
+                "type": "tree_point",
+                "amount": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.18,
+                  0.28
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Trọc khí chỉ tan đi một phần, nhưng tâm cảnh vẫn thêm phần thanh lọc.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Thu lại hương sen và đạo vận xung quanh vào Đạo Giản (Ngộ tính)",
+          "tags": [
+            "pragmatic",
+            "cautious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi phong tồn tinh hoa thanh khiết của đóa sen vào ngọc giản làm chỗ tham ngộ.",
+            "effects": [
+              {
+                "type": "treasure",
+                "treasure": "dao_slip",
+                "way_id": "thoat_tuc"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Làn sương đục làm đạo vận tản mát bớt trước khi kịp thu vào giản.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.08
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 3
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chắp tay ngắm sen từ xa rồi lặng lẽ rời đi",
+          "tags": [
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Không khuấy động mặt đầm, ngươi nhẹ bước rời khỏi vùng sình lầy.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.08
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_dao_trial_binh_an",
+      "kind": "hook",
+      "hook": "on_fight_end",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "weight": 3,
+      "place_kinds": [
+        "sect_hall",
+        "town"
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "scope": "root",
+        "value": 1
+      },
+      "weight_mods": [
+        {
+          "factor": 2.5,
+          "conditions": {
+            "type": "player_can_glimpse_way",
+            "way_id": "binh_an"
+          }
+        },
+        {
+          "factor": 2.0,
+          "conditions": {
+            "type": "player_has_way",
+            "way_id": "binh_an"
+          }
+        }
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Mặt hồ phẳng lặng sau trận giao phong",
+      "text": "Khi dư ba trận chiến vừa lắng xuống tại {place}, ngươi đi ngang qua một hồ nước nhỏ phẳng lặng như gương. Gió thổi qua hàng liễu mà mặt nước chẳng gợn lấy một nếp nhăn.",
+      "log": "{root} soi tâm trước mặt hồ phẳng lặng của Bình Đạm Đạo tại {place}.",
+      "choices": [
+        {
+          "label": "Thu liễm sát khí, giữ tâm cảnh phẳng lặng như mặt hồ (Đạo tâm)",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "show_conditions": {
+            "type": "player_can_glimpse_way",
+            "way_id": "binh_an"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Mọi kích động sau giao chiến tan biến hoàn toàn. Đạo ý bình thản của Bình Đạm Đạo lặng lẽ thấm vào tâm.",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "binh_an"
+                ]
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Hơi thở vẫn còn đôi chút dồn dập, khiến mặt hồ trong tâm chưa thể hoàn toàn tĩnh lặng.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.1
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Rút ra những động tác thừa trong trận vừa rồi để quy về giản dị (Ngộ tính)",
+          "tags": [
+            "diligent"
+          ],
+          "show_conditions": {
+            "type": "player_has_way",
+            "way_id": "binh_an"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Bỏ đi hoa chiêu phù phiếm, từng thế thủ và thế công trong Bình Đạm Đạo của ngươi trở nên vững chắc hơn bội phần.",
+            "effects": [
+              {
+                "type": "tree_point",
+                "amount": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.18,
+                  0.28
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Ngươi mới chỉ nhìn ra vài chỗ còn vội vàng, nhưng tâm thế đã điềm tĩnh hơn nhiều.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Khắc lại tâm đắc giản phác vào Đạo Giản bên bờ hồ (Ngộ tính)",
+          "tags": [
+            "pragmatic",
+            "cautious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Những ghi chép thẳng thắn, không hoa mỹ được lưu gọn vào ngọc giản.",
+            "effects": [
+              {
+                "type": "treasure",
+                "treasure": "dao_slip",
+                "way_id": "binh_an"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Mặt hồ bỗng nổi gió nhẹ khiến dòng suy tư bị ngắt quãng đôi chút.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.08
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Thả bước chậm rãi men theo bờ hồ rồi rời đi",
+          "tags": [
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Nhịp bước đều đặn giúp khí tức hoàn toàn bình ổn trở lại.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.08
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_dao_trial_khat_vong",
+      "kind": "hook",
+      "hook": "on_tribulation_end",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "weight": 3,
+      "place_kinds": [
+        "peak",
+        "ruin",
+        "gorge"
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "scope": "root",
+        "value": 1
+      },
+      "weight_mods": [
+        {
+          "factor": 2.5,
+          "conditions": {
+            "type": "player_can_glimpse_way",
+            "way_id": "khat_vong"
+          }
+        },
+        {
+          "factor": 2.0,
+          "conditions": {
+            "type": "player_has_way",
+            "way_id": "khat_vong"
+          }
+        }
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Ngọn cây cháy sém vẫn vươn chồi xanh",
+      "text": "Trên sườn núi đá cháy đen tại {place}, một thân cây gãy ngang bởi thiên lôi vẫn đâm ra một chồi non đỏ rực như ngọn lửa. Giữa tro tàn, sinh khí phản kháng vẫn bùng lên mãnh liệt.",
+      "log": "{root} chứng kiến chồi lửa bất khuất của Khát Vọng Đạo tại {place}.",
+      "choices": [
+        {
+          "label": "Đặt tay lên thân cây cháy sém, thổi bùng chí hướng bất khuất (Đạo tâm)",
+          "tags": [
+            "bold",
+            "diligent"
+          ],
+          "show_conditions": {
+            "type": "player_can_glimpse_way",
+            "way_id": "khat_vong"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Ngọn lửa khát vọng trong lồng ngực hòa nhịp cùng chồi non giữa tro tàn. Khát Vọng Đạo rực sáng trong tâm trí ngươi.",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "khat_vong"
+                ]
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Sức nóng tàn dư của thiên lôi khiến ngươi phải rụt tay lại, nhưng ngọn lửa ý chí vẫn còn âm ỉ.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.1
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 3
+              }
+            ]
+          }
+        },
+        {
+          "label": "Rút kình lực từ vết thương thiên kiếp để tôi luyện sức bật (Ngộ tính)",
+          "tags": [
+            "bold",
+            "diligent"
+          ],
+          "show_conditions": {
+            "type": "player_has_way",
+            "way_id": "khat_vong"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Đau đớn hóa thành nhiên liệu, giúp Khát Vọng Đạo của ngươi bùng cháy mạnh mẽ hơn mỗi khi lâm nguy.",
+            "effects": [
+              {
+                "type": "tree_point",
+                "amount": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.18,
+                  0.28
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Linh lực cuộn trào chưa kịp kiểm soát hết, nhưng chí khí vẫn được trui rèn thêm sắc bén.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Khắc lại đạo ý vượt nghịch cảnh vào Đạo Giản (Ngộ tính)",
+          "tags": [
+            "pragmatic",
+            "bold"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi lưu giữ ngọn lửa bất khuất ấy vào ngọc giản để tự nhắc mình trong những giờ phút sinh tử.",
+            "effects": [
+              {
+                "type": "treasure",
+                "treasure": "dao_slip",
+                "way_id": "khat_vong"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Gió núi thổi tung tro bụi làm nhòe đi phần nào dấu vết linh khí trên thân cây.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.08
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 3
+              }
+            ]
+          }
+        },
+        {
+          "label": "Nhìn chồi non thêm một lần rồi sải bước tiến lên",
+          "tags": [
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi mang theo chút lửa ấm trong lòng tiếp tục con đường phía trước.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.08
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_dao_trial_quy_an",
+      "kind": "hook",
+      "hook": "on_discover",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "weight": 3,
+      "place_kinds": [
+        "peak",
+        "blessed_land",
+        "gorge"
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "scope": "root",
+        "value": 1
+      },
+      "weight_mods": [
+        {
+          "factor": 2.5,
+          "conditions": {
+            "type": "player_can_glimpse_way",
+            "way_id": "quy_an"
+          }
+        },
+        {
+          "factor": 2.0,
+          "conditions": {
+            "type": "player_has_way",
+            "way_id": "quy_an"
+          }
+        }
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Lều tranh khuất bóng giữa rừng thông mù sương",
+      "text": "Men theo lối mòn phủ đầy lá thông rụng tại {place}, ngươi thoáng thấy một túp lều tranh cũ ẩn sau màn sương dày. Trước hiên chỉ còn ấm trà nguội và một tấm áo tơi đan bằng rêu xanh.",
+      "log": "{root} tìm thấy am tranh ẩn tích của Quy Ẩn Đạo tại {place}.",
+      "choices": [
+        {
+          "label": "Thu liễm khí tức hòa vào màn sương thông, không để lại dấu vết (Thân pháp)",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "show_conditions": {
+            "type": "player_can_glimpse_way",
+            "way_id": "quy_an"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Thân ảnh ngươi như tan vào rừng thông sâu thẳm. Đạo ý ẩn tàng mà sắc bén của Quy Ẩn Đạo khẽ mở ra trước mắt.",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "quy_an"
+                ]
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Một cành thông khô gãy dưới chân khiến màn sương động nhẹ, làm ngươi mất đi sự hòa nhập.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.1
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Ngồi dưới hiên ngắm sương tan, ngộ ra thế dĩ thoái vi tiến (Ngộ tính)",
+          "tags": [
+            "diligent"
+          ],
+          "show_conditions": {
+            "type": "player_has_way",
+            "way_id": "quy_an"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Lùi một bước để nhìn rõ toàn cục, từng đòn phục kích trong Quy Ẩn Đạo của ngươi trở nên kín kẽ khôn lường.",
+            "effects": [
+              {
+                "type": "tree_point",
+                "amount": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.18,
+                  0.28
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Màn sương quá dày che khuất tầm nhìn, nhưng sự tĩnh lặng của núi rừng vẫn giúp tâm thần sáng rõ.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chép lại bức vẽ đường núi và bài thơ ẩn cư trên vách lều vào Đạo Giản (Ngộ tính)",
+          "tags": [
+            "pragmatic",
+            "cautious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi ghi trọn dấu tích đường tắt núi rừng và tâm pháp ẩn thân vào ngọc giản.",
+            "effects": [
+              {
+                "type": "treasure",
+                "treasure": "dao_slip",
+                "way_id": "quy_an"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Nét mực trên vách tre đã phai mờ vì sương muối, khiến ngươi mất nhiều thời gian lần đọc.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.08
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Không làm xáo động chốn thanh tịnh, lặng lẽ quay xuống núi",
+          "tags": [
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi khép nhẹ cánh cửa rào tre và bước xuống dốc núi trong màn sương sớm.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.08
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "l10n_vi": {
+    "ev_dao_trial_pham_tam": {
+      "title": "Bếp lửa bên hiên quán cũ",
+      "text": "Chiều muộn tại {place}, dưới mái hiên một quán trà ven đường, một ông lão áo vải đang nhóm bếp đất nấu cháo. Khói bếp thoảng mùi rơm rạ đời thường, nhưng ngọn lửa lại cháy đều đến lạ giữa cơn gió lạnh.",
+      "log": "{root} dừng chân bên bếp lửa phàm trần của Phàm Tâm Đạo tại {place}."
+    },
+    "ev_dao_trial_van_hoi": {
+      "title": "Bia đá trăm câu hỏi không lời đáp",
+      "text": "Trong tàng kinh các bỏ hoang tại {place}, một tấm bia đá đen sừng sững giữa sân, trên mặt khắc dày đặc những câu hỏi về thế chiêu, khí mạch và chân lý. Bên cạnh mỗi câu hỏi chỉ chừa lại một khoảng trống lạnh lẽo.",
+      "log": "{root} bắt gặp bia đá Vấn Đạo của Vấn Hỏi Đạo tại {place}."
+    },
+    "ev_dao_trial_tuy_nguyen": {
+      "title": "Chiếc thuyền nan trôi không người lái",
+      "text": "Tại bến nước gần {place}, một chiếc thuyền nan nhỏ tự do xoay nhẹ theo dòng xoáy êm đềm. Trên mũi thuyền đặt một thẻ tre khắc chữ mờ, bên cạnh là vài cánh hoa rơi vừa chạm mặt nước.",
+      "log": "{root} gặp thuyền nan thuận nước của Tùy Duyên Đạo tại {place}."
+    },
+    "ev_dao_trial_duong_sinh": {
+      "title": "Suối ấm điều tức dưới gốc tùng cổ",
+      "text": "Sau cơn vận chuyển linh khí tại {place}, ngươi bắt gặp một mạch suối ấm bốc hơi nhẹ dưới gốc tùng ngàn năm. Nhịp nước dâng hạ theo từng khắc như hơi thở trường sinh của đất trời.",
+      "log": "{root} tìm thấy mạch suối điều tức của Dưỡng Sinh Đạo tại {place}."
+    },
+    "ev_dao_trial_thoat_tuc": {
+      "title": "Đóa sen trắng nở giữa đầm lầy đen",
+      "text": "Giữa vùng đầm lầy sình lầy đặc quánh tại {place}, một đóa sen trắng tinh khôi vươn cao không dính một hạt bùn. Mỗi làn gió thoảng qua đều không làm cánh sen lay động quá nửa tấc.",
+      "log": "{root} chiêm ngưỡng đóa sen bất nhiễm của Thoát Tục Đạo tại {place}."
+    },
+    "ev_dao_trial_binh_an": {
+      "title": "Mặt hồ phẳng lặng sau trận giao phong",
+      "text": "Khi dư ba trận chiến vừa lắng xuống tại {place}, ngươi đi ngang qua một hồ nước nhỏ phẳng lặng như gương. Gió thổi qua hàng liễu mà mặt nước chẳng gợn lấy một nếp nhăn.",
+      "log": "{root} soi tâm trước mặt hồ phẳng lặng của Bình Đạm Đạo tại {place}."
+    },
+    "ev_dao_trial_khat_vong": {
+      "title": "Ngọn cây cháy sém vẫn vươn chồi xanh",
+      "text": "Trên sườn núi đá cháy đen tại {place}, một thân cây gãy ngang bởi thiên lôi vẫn đâm ra một chồi non đỏ rực như ngọn lửa. Giữa tro tàn, sinh khí phản kháng vẫn bùng lên mãnh liệt.",
+      "log": "{root} chứng kiến chồi lửa bất khuất của Khát Vọng Đạo tại {place}."
+    },
+    "ev_dao_trial_quy_an": {
+      "title": "Lều tranh khuất bóng giữa rừng thông mù sương",
+      "text": "Men theo lối mòn phủ đầy lá thông rụng tại {place}, ngươi thoáng thấy một túp lều tranh cũ ẩn sau màn sương dày. Trước hiên chỉ còn ấm trà nguội và một tấm áo tơi đan bằng rêu xanh.",
+      "log": "{root} tìm thấy am tranh ẩn tích của Quy Ẩn Đạo tại {place}."
+    }
+  },
+  "l10n_en": {
+    "ev_dao_trial_pham_tam": {
+      "title": "Hearth Fire Under an Old Eave",
+      "text": "At dusk in {place}, beneath the eaves of a roadside teahouse, a linen-clad elder tends a clay stove simmering plain porridge. Straw smoke carries the scent of ordinary life, yet the flame burns remarkably steady against the chill wind.",
+      "log": "{root} paused by a mortal hearth of the Way of the Mortal Heart at {place}."
+    },
+    "ev_dao_trial_van_hoi": {
+      "title": "Stele of a Hundred Unanswered Questions",
+      "text": "Inside an abandoned archive at {place}, a black stone stele stands in the courtyard, crowded with carved questions on forms, meridians, and truth. Beside each question lies only a cold, blank space.",
+      "log": "{root} discovered an inquiry stele of the Way of Relentless Inquiry at {place}."
+    },
+    "ev_dao_trial_tuy_nguyen": {
+      "title": "An Unmanned Skiff Adrift",
+      "text": "At a quiet landing near {place}, a small bamboo skiff turns gently along a calm eddy. A weathered tally rests on its bow beside a few fallen petals barely touching the water.",
+      "log": "{root} encountered a drifting skiff of the Way of Following Affinity at {place}."
+    },
+    "ev_dao_trial_duong_sinh": {
+      "title": "Warm Breathing Spring Beneath Ancient Pines",
+      "text": "After circulating your qi at {place}, you come upon a warm mineral spring misting softly beneath a thousand-year pine. Its waters rise and ebb at measured intervals like the breath of longevity.",
+      "log": "{root} found a vitality spring of the Way of Nurturing Vitality at {place}."
+    },
+    "ev_dao_trial_thoat_tuc": {
+      "title": "White Lotus Above Dark Mire",
+      "text": "Amid a thick, stagnant marsh at {place}, a single white lotus rises unstained by a speck of mud. Even as gusts sweep across the mire, its petals scarcely stir half an inch.",
+      "log": "{root} beheld an unstained lotus of the Way of Transcending the Dust at {place}."
+    },
+    "ev_dao_trial_binh_an": {
+      "title": "Mirror-Still Lake After Battle",
+      "text": "As the echoes of battle settle at {place}, you pass a small lake flat as a polished mirror. Wind brushes the willows along its bank, yet the water does not raise a single ripple.",
+      "log": "{root} stilled the mind beside a calm lake of the Way of Plain Serenity at {place}."
+    },
+    "ev_dao_trial_khat_vong": {
+      "title": "A Scorched Trunk Sprouting Flame-Red",
+      "text": "On a lightning-blackened ridge at {place}, a shattered tree trunk sends out a vivid red shoot like a living ember. Amid cold ash, fierce vitality refuses to yield.",
+      "log": "{root} witnessed an unyielding shoot of the Way of Burning Aspiration at {place}."
+    },
+    "ev_dao_trial_quy_an": {
+      "title": "Thatched Hermitage in Misty Pines",
+      "text": "Following a needle-strewn path at {place}, you glimpse a weathered thatched hut veiled in thick mountain mist. On the porch sit only a cold teapot and a cloak woven of green moss.",
+      "log": "{root} found a mist-veiled hermitage of the Way of Returning to the Vale at {place}."
+    }
+  }
+}

@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="../assets/theme.css">
 <style>
 /* ==========================================================================
- * Đạo Catalogue (The Way — 93 Live Ways) — Page Styles
+ * Đạo Catalogue (The Way — 301 Live Ways) — Page Styles
  * Extends ../assets/theme.css (Carved Hardwood & Burnished Brass / Parchment)
  * ========================================================================== */
 
@@ -1165,16 +1165,16 @@
     <div class="dao-hero-inner">
       <div class="dao-hero-seal">
         <span class="han">道錄</span>
-        <span data-i18n-en="THE WAY · NINETY-THREE PATHS" data-i18n-vi="ĐẠO LỤC · CHÍN MƯƠI BA ĐẠO LỘ">THE WAY · NINETY-THREE PATHS</span>
+        <span data-i18n-en="THE WAY · 301 PATHS" data-i18n-vi="ĐẠO LỤC · 301 ĐẠO LỘ">THE WAY · 301 PATHS</span>
       </div>
       <h1>
         <span class="accent" data-i18n-en="Đạo Catalogue" data-i18n-vi="Đạo Lục">Đạo Catalogue</span>
-        <span data-i18n-en="— Constellations of the Way" data-i18n-vi="— Tinh Đồ Cửu Thập Tam Đạo">— Constellations of the Way</span>
+        <span data-i18n-en="— Constellations of the Way" data-i18n-vi="— Tinh Đồ 301 Đạo Lộ">— Constellations of the Way</span>
       </h1>
       <p class="dao-hero-sub"
-         data-i18n-en="Every cultivator who glimpses Heaven and Earth chooses a personal Way: a ~150-node constellation of five poetic facets, stat lattices, combat rules, and build-defining capstones. Explore all 93 live Ways, inspect every node interactively, and trace their living masters."
-         data-i18n-vi="Mỗi tu sĩ ngộ thiên địa đều chọn một Đạo Lộ riêng: tinh đồ ~150 tiết điểm gồm năm phân nhánh, hệ thống chỉ số, quy tắc chiến đấu và Đạo Ấn định hình lối đánh. Khám phá trọn vẹn 93 Đạo Lộ, soi từng tiết điểm và các cao nhân đương thời.">
-        Every cultivator who glimpses Heaven and Earth chooses a personal Way: a ~150-node constellation of five poetic facets, stat lattices, combat rules, and build-defining capstones. Explore all 93 live Ways, inspect every node interactively, and trace their living masters.
+         data-i18n-en="Every cultivator who glimpses Heaven and Earth chooses a personal Way: a ~150-node constellation of five poetic facets, stat lattices, combat rules, and build-defining capstones. Explore all 301 live Ways, inspect every node interactively, and trace their living masters."
+         data-i18n-vi="Mỗi tu sĩ ngộ thiên địa đều chọn một Đạo Lộ riêng: tinh đồ ~150 tiết điểm gồm năm phân nhánh, hệ thống chỉ số, quy tắc chiến đấu và Đạo Ấn định hình lối đánh. Khám phá trọn vẹn 301 Đạo Lộ, soi từng tiết điểm và các cao nhân đương thời.">
+        Every cultivator who glimpses Heaven and Earth chooses a personal Way: a ~150-node constellation of five poetic facets, stat lattices, combat rules, and build-defining capstones. Explore all 301 live Ways, inspect every node interactively, and trace their living masters.
       </p>
       <div class="dao-kpi-strip" id="daoKpiStrip"></div>
     </div>
@@ -1192,8 +1192,8 @@
 
       <div class="segmented" id="accessSeg" role="group" aria-label="Access">
         <button type="button" data-access="all" class="active" data-i18n-en="All" data-i18n-vi="Tất cả">All</button>
-        <button type="button" data-access="open" data-i18n-en="Open (78)" data-i18n-vi="Mở (78)">Open (78)</button>
-        <button type="button" data-access="secret" data-i18n-en="Secret (15)" data-i18n-vi="Bí Truyền (15)">Secret (15)</button>
+        <button type="button" data-access="open" data-i18n-en="Open (270)" data-i18n-vi="Mở (270)">Open (270)</button>
+        <button type="button" data-access="secret" data-i18n-en="Secret (31)" data-i18n-vi="Bí Truyền (31)">Secret (31)</button>
       </div>
 
       <select id="catSelect" class="filter-select" aria-label="Dao Family"></select>
@@ -1296,7 +1296,7 @@
 
 <footer class="site-footer">
   <div class="site-footer-inner">
-    <span data-i18n-en="Cultivation World Compendium · Đạo Catalogue (The Way)" data-i18n-vi="Tu Tiên Chí · Đạo Lục (93 Đạo Lộ)">Cultivation World Compendium · Đạo Catalogue (The Way)</span>
+    <span data-i18n-en="Cultivation World Compendium · Đạo Catalogue (The Way)" data-i18n-vi="Tu Tiên Chí · Đạo Lục (301 Đạo Lộ)">Cultivation World Compendium · Đạo Catalogue (The Way)</span>
     <span id="footerMeta"></span>
   </div>
 </footer>
@@ -1323,10 +1323,11 @@
     return (ET && typeof ET.attrs === "function") ? ET.attrs(type, id, extra) : "";
   }
 
+  const wayCount = (DATA.counts && DATA.counts.ways) || (DATA.ways || []).length || 301;
   S.init({
     pageId: "dao",
-    titleEn: "Đạo Catalogue — The 93 Ways",
-    titleVi: "Đạo Lục — 93 Đạo Lộ"
+    titleEn: "Đạo Catalogue — The " + wayCount + " Ways",
+    titleVi: "Đạo Lục — " + wayCount + " Đạo Lộ"
   });
 
   const ELEMENT_ORDER = [
@@ -1650,7 +1651,7 @@
     const catCounts = Object.create(null);
     for (const w of WAYS) catCounts[w.category] = (catCounts[w.category] || 0) + 1;
     const catSel = document.getElementById("catSelect");
-    const opts = [`<option value="all">${S.esc(S.t("All Families (93)", "Mọi Phân Nhóm (93)"))}</option>`];
+    const opts = [`<option value="all">${S.esc(S.t("All Families (" + WAYS.length + ")", "Mọi Phân Nhóm (" + WAYS.length + ")"))}</option>`];
     for (const c of DATA.categories) {
       const cnt = catCounts[c.id] || 0;
       opts.push(`<option value="${S.esc(c.id)}"${state.category === c.id ? " selected" : ""}>${S.esc(S.t(c.en, c.vi))} (${cnt})</option>`);
@@ -1710,9 +1711,24 @@
     );
     document.getElementById("elementPills").innerHTML = pills.join("");
 
-    // Access segmented active state
+    // Access segmented active state & counts
+    const openCount = (DATA.counts && DATA.counts.open != null) ? DATA.counts.open : WAYS.filter(w => w.open).length;
+    const secretCount = (DATA.counts && DATA.counts.secret != null) ? DATA.counts.secret : WAYS.filter(w => !w.open).length;
     for (const btn of document.querySelectorAll("#accessSeg button")) {
       btn.classList.toggle("active", btn.dataset.access === state.access);
+      if (btn.dataset.access === "open") {
+        const en = `Open (${openCount})`;
+        const vi = `Mở (${openCount})`;
+        btn.setAttribute("data-i18n-en", en);
+        btn.setAttribute("data-i18n-vi", vi);
+        btn.textContent = S.t(en, vi);
+      } else if (btn.dataset.access === "secret") {
+        const en = `Secret (${secretCount})`;
+        const vi = `Bí Truyền (${secretCount})`;
+        btn.setAttribute("data-i18n-en", en);
+        btn.setAttribute("data-i18n-vi", vi);
+        btn.textContent = S.t(en, vi);
+      }
     }
     document.getElementById("toggleArt").classList.toggle("active", state.hasArt);
     document.getElementById("togglePract").classList.toggle("active", state.hasPract);
@@ -2475,8 +2491,8 @@
           way.name + " Không Mở Đạo Chiêu Riêng"
         ))}</h3>
         <p style="margin:0 0 14px;line-height:1.55">${S.esc(S.t(
-          "Way Arts are intentionally rare across the 93 Ways. " + way.name + " expresses its mastery through its 5 facets, stat lattices, combat rules, and " + way.counts.capstones + " build-defining capstones rather than gating a dedicated active art.",
-          "Đạo Chiêu vốn cực hiếm trong 93 Đạo Lộ. " + way.name + " thể hiện uy lực qua 5 phân nhánh, mạng lưới chỉ số, quy tắc chiến đấu và " + way.counts.capstones + " Đỉnh Đạo định hình lối đánh thay vì mở một chiêu thức riêng."
+          "Way Arts are intentionally rare across the " + WAYS.length + " Ways. " + way.name + " expresses its mastery through its 5 facets, stat lattices, combat rules, and " + way.counts.capstones + " build-defining capstones rather than gating a dedicated active art.",
+          "Đạo Chiêu vốn cực hiếm trong " + WAYS.length + " Đạo Lộ. " + way.name + " thể hiện uy lực qua 5 phân nhánh, mạng lưới chỉ số, quy tắc chiến đấu và " + way.counts.capstones + " Đỉnh Đạo định hình lối đánh thay vì mở một chiêu thức riêng."
         ))}</p>
         <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap">
           <button type="button" class="btn btn-brass btn-sm" id="artsJumpNodesBtn">${S.esc(S.t("Browse Capstones & Notables", "Xem Đỉnh Đạo & Tiết Điểm Lớn"))}</button>

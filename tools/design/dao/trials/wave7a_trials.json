@@ -1,0 +1,1728 @@
+{
+  "templates": [
+    {
+      "id": "ev_dao_trial_con",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "weight": 3,
+      "place_kinds": [
+        "ruin",
+        "peak",
+        "sect_hall"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "realm_min",
+            "scope": "root",
+            "value": 1
+          }
+        ]
+      },
+      "weight_mods": [
+        {
+          "factor": 2.5,
+          "conditions": {
+            "type": "player_can_glimpse_way",
+            "way_id": "con"
+          }
+        },
+        {
+          "factor": 2.0,
+          "conditions": {
+            "type": "player_has_way",
+            "way_id": "con"
+          }
+        }
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Sân đá luyện côn bên vách trúc",
+      "text": "Giữa sân đá cổ tại {place}, những vòng tròn đồng tâm bị đầu côn quét mòn sâu nửa tấc vẫn còn hằn rõ trên nền xanh. Một cây trường côn bằng linh mộc dựa bên bia đá khắc nhịp bộ pháp liên hoàn — dấu tích của bậc tu Côn Đạo từng dùng một tấc dài hơn mà định cục thế.",
+      "log": "{root} bắt gặp sân đá luyện côn cổ của Côn Đạo tại {place}.",
+      "choices": [
+        {
+          "label": "Nắm lấy trường côn, đi trọn một vòng quét tám hướng (Thân pháp)",
+          "tags": [
+            "bold",
+            "diligent"
+          ],
+          "show_conditions": {
+            "type": "player_can_glimpse_way",
+            "way_id": "con"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Đầu côn xoay tròn kéo theo gió trúc rít vang; ngươi chợt ngộ ra cách dùng tầm xa phá thế thủ đối phương và chạm vào mạch Côn Đạo.",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "con"
+                ]
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Nhịp chuyển cổ tay còn gượng gạo khiến vòng côn lệch mất nửa nhịp, nhưng gân cốt vẫn được tôi rèn thêm đôi phần.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Hòa nhịp liên hoàn vào bảy dấu côn trên bia đá (Đạo tâm)",
+          "tags": [
+            "diligent",
+            "cautious"
+          ],
+          "show_conditions": {
+            "type": "player_has_way",
+            "way_id": "con"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 55
+          },
+          "always": [],
+          "success": {
+            "text": "Bảy tiếng côn chạm bia ngân vang như một nhịp trống duy nhất; Côn Đạo trong ngươi càng thêm vững vàng thông suốt.",
+            "effects": [
+              {
+                "type": "tree_point",
+                "amount": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.2,
+                  0.3
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Nhịp cuối hơi vội khiến dư âm bị đứt đoạn, song cảm ngộ về cự ly vẫn sâu thêm một bậc.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.15
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chép lại bộ pháp quét côn vào Đạo Giản (Ngộ tính)",
+          "tags": [
+            "pragmatic",
+            "cautious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi đo đạc từng khoảng bước chân và độ vung của đầu côn trên nền đá, ghi trọn vào ngọc giản.",
+            "effects": [
+              {
+                "type": "treasure",
+                "treasure": "dao_slip",
+                "way_id": "con"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Rêu xanh che mất hai dấu bước chuyển hướng khiến bản chép chưa thật trọn vẹn.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.08
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chắp tay hành lễ trước bia đá rồi tiếp tục lên đường",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi lặng lẽ thu lại thần thức, giữ tâm thế bình ổn trước khi rời khỏi sân trúc.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.08
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_dao_trial_phu_axe",
+      "kind": "hook",
+      "hook": "on_discover",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "weight": 3,
+      "place_kinds": [
+        "peak",
+        "ruin",
+        "mine"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "realm_min",
+            "scope": "root",
+            "value": 1
+          }
+        ]
+      },
+      "weight_mods": [
+        {
+          "factor": 2.5,
+          "conditions": {
+            "type": "player_can_glimpse_way",
+            "way_id": "phu_axe"
+          }
+        },
+        {
+          "factor": 2.0,
+          "conditions": {
+            "type": "player_has_way",
+            "way_id": "phu_axe"
+          }
+        }
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Vết búa xẻ đôi tảng đá huyền thiết",
+      "text": "Khi thăm dò khe núi tại {place}, ngươi thấy một khối huyền thiết nặng ngàn cân bị chém ngọt làm đôi từ trên xuống dưới. Trên mặt cắt phẳng lì còn lưu lại kình lực nặng nề của một nhát đại phủ — nơi truyền thừa của Phủ Đạo lấy thế nặng phá giáp, bổ nát mọi hộ thuẫn.",
+      "log": "{root} phát hiện vết chém đại phủ xẻ đôi huyền thiết của Phủ Đạo tại {place}.",
+      "choices": [
+        {
+          "label": "Mô phỏng thế vung búa từ eo, tụ lực vào một nhát chém (Thể phách)",
+          "tags": [
+            "bold",
+            "aggressive"
+          ],
+          "show_conditions": {
+            "type": "player_can_glimpse_way",
+            "way_id": "phu_axe"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 55
+          },
+          "always": [],
+          "success": {
+            "text": "Lực đạo từ sống lưng dồn xuống cánh tay nặng như núi đổ; ngươi thoáng thấy ý cảnh Khai Sơn của Phủ Đạo.",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "phu_axe"
+                ]
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Thế vung quá nặng làm khí huyết chấn động nhẹ, buộc ngươi phải điều tức hồi lâu.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Giáng kình lực lên mặt cắt huyền thiết để ứng chứng (Đạo tâm)",
+          "tags": [
+            "bold",
+            "diligent"
+          ],
+          "show_conditions": {
+            "type": "player_has_way",
+            "way_id": "phu_axe"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 56
+          },
+          "always": [],
+          "success": {
+            "text": "Một tiếng vang trầm đục dội khắp khe núi, mặt đá nứt thêm một đường sắc gọn; Phủ Đạo càng thêm bén nặng.",
+            "effects": [
+              {
+                "type": "tree_point",
+                "amount": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.2,
+                  0.3
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Huyền thiết quá cứng làm phản chấn dội ngược, nhưng nhịp tụ lực đã vững hơn trước.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.15
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Ghi chép đồ hình tích thế và góc chém vào Đạo Giản (Ngộ tính)",
+          "tags": [
+            "pragmatic",
+            "cautious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 49
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi lần theo độ nghiêng của mặt cắt, khắc trọn yếu quyết phá thuẫn đoạt giáp vào ngọc giản.",
+            "effects": [
+              {
+                "type": "treasure",
+                "treasure": "dao_slip",
+                "way_id": "phu_axe"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Gió núi mang cát bụi làm nhòa một phần nét khắc dở dang trên ngọc giản.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.08
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Thu hồi ánh nhìn, không cưỡng cầu kình lực tiền nhân",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi gật đầu kính trọng trước vết chém xưa rồi quay bước rời khỏi khe núi.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.08
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_dao_trial_chuy",
+      "kind": "hook",
+      "hook": "on_fight_end",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "weight": 3,
+      "place_kinds": [
+        "ruin",
+        "peak",
+        "beast_lair"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "realm_min",
+            "scope": "root",
+            "value": 1
+          }
+        ]
+      },
+      "weight_mods": [
+        {
+          "factor": 2.5,
+          "conditions": {
+            "type": "player_can_glimpse_way",
+            "way_id": "chuy"
+          }
+        },
+        {
+          "factor": 2.0,
+          "conditions": {
+            "type": "player_has_way",
+            "way_id": "chuy"
+          }
+        }
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Chuông đá trầm âm giữa dư chấn chiến trường",
+      "text": "Sau trận giao phong tại {place}, dư chấn dưới chân ngươi làm lộ ra một bệ chuông bằng đồng đen khắc hình song chùy. Mỗi khi gõ nhẹ lên thành đồng, âm vang không lan ra ngoài mà dội thẳng vào bên trong tảng đá — phép truyền âm thấu cốt của Chùy Đạo.",
+      "log": "{root} phát hiện bệ chuông đồng đen mang dư chấn Chùy Đạo tại {place}.",
+      "choices": [
+        {
+          "label": "Gõ ba nhịp lên thành đồng, lắng nghe sóng chấn động (Thần hồn)",
+          "tags": [
+            "cautious",
+            "diligent"
+          ],
+          "show_conditions": {
+            "type": "player_can_glimpse_way",
+            "way_id": "chuy"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Ba đợt âm trầm nối nhau xuyên qua lớp vỏ cứng khiến bụi đá bên trong rụng xuống; ngươi lĩnh hội được mạch Chùy Đạo.",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "chuy"
+                ]
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Sóng trầm dội ngược khiến tai ù đặc một lúc, nhưng tâm thần dần quen với nhịp chấn nặng.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đưa ám kình vào lòng chuông để cộng hưởng tam điệp (Đạo tâm)",
+          "tags": [
+            "bold",
+            "diligent"
+          ],
+          "show_conditions": {
+            "type": "player_has_way",
+            "way_id": "chuy"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 55
+          },
+          "always": [],
+          "success": {
+            "text": "Lòng chuông rung lên ba tầng dư âm nối tiếp không dứt; Chùy Đạo của ngươi càng thêm trầm nặng thấu xương.",
+            "effects": [
+              {
+                "type": "tree_point",
+                "amount": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.2,
+                  0.3
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Nhịp cộng hưởng thứ ba hơi tản mác, song lực xuyên thấu vẫn tinh tiến đôi phần.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.15
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Khắc lại tiết tấu sóng chấn vào Đạo Giản (Ngộ tính)",
+          "tags": [
+            "pragmatic",
+            "cautious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi ghi lại khoảng cách giữa ba nhịp rung và cách dồn lực xuyên giáp vào ngọc giản.",
+            "effects": [
+              {
+                "type": "treasure",
+                "treasure": "dao_slip",
+                "way_id": "chuy"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Tiếng gió át mất nhịp vang cuối cùng, khiến bản ghi còn thiếu vài nét nhỏ.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.08
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Phủ lại lớp đất đá lên bệ chuông rồi rời đi",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi giữ nguyên trạng cổ vật, lặng lẽ điều tức rồi tiếp tục hành trình.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.08
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_dao_trial_tien_whip",
+      "kind": "hook",
+      "hook": "on_secret_realm",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "weight": 3,
+      "place_kinds": [
+        "blessed_land",
+        "forest",
+        "ruin"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "realm_min",
+            "scope": "root",
+            "value": 1
+          }
+        ]
+      },
+      "weight_mods": [
+        {
+          "factor": 2.5,
+          "conditions": {
+            "type": "player_can_glimpse_way",
+            "way_id": "tien_whip"
+          }
+        },
+        {
+          "factor": 2.0,
+          "conditions": {
+            "type": "player_has_way",
+            "way_id": "tien_whip"
+          }
+        }
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Dây leo linh xà quấn trụ đá trong bí cảnh",
+      "text": "Sâu trong bí cảnh tại {place}, những sợi dây leo ánh tím vươn ra như linh xà, hễ chiếc lá nào bay ngang liền bị đầu dây uốn cong câu gọn lại chỉ trong nháy mắt. Nhịp uốn lượn vừa mềm mại vừa khóa chặt đường thoái lui ấy chính là ý cảnh của Tiên Đạo.",
+      "log": "{root} bắt gặp dây leo linh xà mang ý cảnh Tiên Đạo trong bí cảnh tại {place}.",
+      "choices": [
+        {
+          "label": "Quan sát đường uốn của đầu dây leo khi bắt bóng lá rơi (Thần hồn)",
+          "tags": [
+            "cautious",
+            "diligent"
+          ],
+          "show_conditions": {
+            "type": "player_can_glimpse_way",
+            "way_id": "tien_whip"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi nhận ra điểm xoay chuyển ở đốt thứ bảy nơi đường roi đổi hướng giữa không trung, chạm vào mạch Tiên Đạo.",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "tien_whip"
+                ]
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Dây leo quất nhanh làm mắt hoa lên, nhưng cảm giác về tầm roi vẫn rõ rệt thêm đôi chút.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Tung linh lực thành chín vòng khóa chặt đầu dây leo (Đạo tâm)",
+          "tags": [
+            "bold",
+            "diligent"
+          ],
+          "show_conditions": {
+            "type": "player_has_way",
+            "way_id": "tien_whip"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 55
+          },
+          "always": [],
+          "success": {
+            "text": "Chín vòng linh lực siết khít khiến dây leo ngoan ngoãn rũ xuống; Tiên Đạo trong ngươi càng thêm linh hoạt khó lường.",
+            "effects": [
+              {
+                "type": "tree_point",
+                "amount": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.2,
+                  0.3
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Đầu dây leo thoát khỏi vòng cuối cùng, song kỹ xảo câu thúc đã thuần thục hơn.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.15
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Vẽ lại quỹ đạo quất roi và móc câu vào Đạo Giản (Ngộ tính)",
+          "tags": [
+            "pragmatic",
+            "cautious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi phác họa trọn vẹn đường cong chuyển hướng của đầu roi vào ngọc giản.",
+            "effects": [
+              {
+                "type": "treasure",
+                "treasure": "dao_slip",
+                "way_id": "tien_whip"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Sương mù bí cảnh bất chợt dày lên làm nét vẽ hai vòng cuối hơi nhòe.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.08
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lách qua tán dây leo, không quấy động linh thực",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi nhẹ bước vòng qua trụ đá, giữ thần thức tỉnh táo tiến sâu vào bí cảnh.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.08
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_dao_trial_phien",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "weight": 3,
+      "place_kinds": [
+        "sect_hall",
+        "market",
+        "ruin"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "realm_min",
+            "scope": "root",
+            "value": 1
+          }
+        ]
+      },
+      "weight_mods": [
+        {
+          "factor": 2.5,
+          "conditions": {
+            "type": "player_can_glimpse_way",
+            "way_id": "phien"
+          }
+        },
+        {
+          "factor": 2.0,
+          "conditions": {
+            "type": "player_has_way",
+            "way_id": "phien"
+          }
+        }
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Cây quạt thiết cốt trên án thư cổ",
+      "text": "Tại một đình hóng gió bỏ hoang ở {place}, trên án đá đặt một cây quạt xếp mười hai nan bằng hàn thiết. Chỉ cần khẽ phất nhẹ, gió lạnh cắt thành lưỡi mỏng chém đứt cả cánh hoa rơi, mà bên trong rãnh nan lại giấu sẵn ám châm sắc bén — di phong của Phiến Đạo.",
+      "log": "{root} bắt gặp cây quạt thiết cốt của Phiến Đạo trên án đá tại {place}.",
+      "choices": [
+        {
+          "label": "Khép mở cây quạt theo nhịp gió, cảm nhận phong nhận và ám châm (Ngộ tính)",
+          "tags": [
+            "cautious",
+            "diligent"
+          ],
+          "show_conditions": {
+            "type": "player_can_glimpse_way",
+            "way_id": "phien"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Quạt mở thành thuẫn gió, quạt khép hóa lưỡi bén; ngươi lĩnh hội được sự dung hòa công thủ của Phiến Đạo.",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "phien"
+                ]
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Lực cổ tay hơi cứng khiến luồng gió bị đứt đoạn giữa chừng, song mắt nhìn ám khí đã tinh tế hơn.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đi một khúc phiến vũ giữa làn gió xoay của đình cổ (Đạo tâm)",
+          "tags": [
+            "diligent",
+            "cautious"
+          ],
+          "show_conditions": {
+            "type": "player_has_way",
+            "way_id": "phien"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 55
+          },
+          "always": [],
+          "success": {
+            "text": "Thân hình lướt nhẹ như chim én, mười hai nan sắt cuốn theo cơn lốc thanh nhã; Phiến Đạo càng thêm viên mãn.",
+            "effects": [
+              {
+                "type": "tree_point",
+                "amount": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.2,
+                  0.3
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Một bước xoay gót còn hơi nặng, nhưng nhịp tụ phong đã nhuần nhuyễn thêm nhiều.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.15
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Ghi lại kết cấu nan quạt và đường ám châm vào Đạo Giản (Ngộ tính)",
+          "tags": [
+            "pragmatic",
+            "cautious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi tỉ mỉ sao chép góc mở của từng nan quạt và cơ quan phóng châm vào ngọc giản.",
+            "effects": [
+              {
+                "type": "treasure",
+                "treasure": "dao_slip",
+                "way_id": "phien"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Rãnh nan quá mảnh khiến việc ghi chép mất nhiều tâm sức, chỉ kịp lưu lại đại ý.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.08
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đặt cây quạt lại ngay ngắn trên án đá rồi rời đình",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi khẽ gập cây quạt đặt lại chỗ cũ, giữ lòng thanh thản bước xuống bậc đá.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.08
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_dao_trial_chi_finger",
+      "kind": "hook",
+      "hook": "on_breakthrough",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "weight": 3,
+      "place_kinds": [
+        "sect_hall",
+        "ruin",
+        "peak"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "realm_min",
+            "scope": "root",
+            "value": 1
+          }
+        ]
+      },
+      "weight_mods": [
+        {
+          "factor": 2.5,
+          "conditions": {
+            "type": "player_can_glimpse_way",
+            "way_id": "chi_finger"
+          }
+        },
+        {
+          "factor": 2.0,
+          "conditions": {
+            "type": "player_has_way",
+            "way_id": "chi_finger"
+          }
+        }
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Bức tượng đồng điểm huyệt sau cơn đột phá",
+      "text": "Khi khí tức vừa chuyển mạnh sau lần đột phá tại {place}, ngươi chợt chú ý tới một pho tượng đồng cổ khắc đủ ba trăm sáu mươi đại huyệt. Tại chín điểm yếu hại nhất có những vết lõm tròn sâu hoắm — dấu ấn của Chỉ Đạo tụ toàn thân linh lực vào một đầu ngón tay để điểm phong kinh mạch.",
+      "log": "{root} phát hiện tượng đồng điểm huyệt của Chỉ Đạo tại {place}.",
+      "choices": [
+        {
+          "label": "Dồn linh lực vào đầu ngón trỏ, điểm thử vào huyệt vị trên tượng đồng (Ngộ tính)",
+          "tags": [
+            "cautious",
+            "diligent"
+          ],
+          "show_conditions": {
+            "type": "player_can_glimpse_way",
+            "way_id": "chi_finger"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 55
+          },
+          "always": [],
+          "success": {
+            "text": "Một tia chỉ kình mảnh như sợi tơ xuyên thẳng vào lòng tượng khiến luồng khí bên trong khựng hẳn lại; ngươi chạm vào mạch Chỉ Đạo.",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "chi_finger"
+                ]
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Chỉ kình bị tản ra ở đầu ngón tay, nhưng sự nhạy cảm với kinh mạch đã tăng thêm rõ rệt.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Liên tiếp điểm chín huyệt yếu hại trong một hơi thở (Đạo tâm)",
+          "tags": [
+            "bold",
+            "diligent"
+          ],
+          "show_conditions": {
+            "type": "player_has_way",
+            "way_id": "chi_finger"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 56
+          },
+          "always": [],
+          "success": {
+            "text": "Chín tiếng khẽ vang nối thành một chuỗi, tượng đồng ngân lên rồi lặng im; Chỉ Đạo của ngươi càng thêm sắc bén chuẩn xác.",
+            "effects": [
+              {
+                "type": "tree_point",
+                "amount": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.2,
+                  0.3
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Huyệt thứ tám lệch mất nửa phân, song nhịp ngưng chỉ tụ khí vẫn vững hơn trước.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.15
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Sao chép đồ hình chín đại huyệt vào Đạo Giản (Ngộ tính)",
+          "tags": [
+            "pragmatic",
+            "cautious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 49
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi ghi rõ vị trí từng huyệt vị và thứ tự phong mạch vào ngọc giản.",
+            "effects": [
+              {
+                "type": "treasure",
+                "treasure": "dao_slip",
+                "way_id": "chi_finger"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Ánh sáng mờ tối làm lệch mất ký hiệu của hai huyệt phụ.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.08
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Khép mắt điều tức, giữ vững cảnh giới vừa đạt được",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi không phân tâm thêm, lặng lẽ củng cố căn cơ sau lần đột phá.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.08
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_dao_trial_trao",
+      "kind": "hook",
+      "hook": "on_discover",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "weight": 3,
+      "place_kinds": [
+        "beast_lair",
+        "forest",
+        "ruin"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "realm_min",
+            "scope": "root",
+            "value": 1
+          }
+        ]
+      },
+      "weight_mods": [
+        {
+          "factor": 2.5,
+          "conditions": {
+            "type": "player_can_glimpse_way",
+            "way_id": "trao"
+          }
+        },
+        {
+          "factor": 2.0,
+          "conditions": {
+            "type": "player_has_way",
+            "way_id": "trao"
+          }
+        }
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Năm vết cào xé rách vách đá thạch anh",
+      "text": "Trong hang đá tại {place}, năm đường rãnh song song sâu gần một thước xé toạc vách thạch anh cứng rắn, kèm theo một bộ trảo sắt gỉ sét cắm dưới nền. Đấy là dấu tích của bậc tu Trảo Đạo — xé rách hộ tráo và truy đuổi con mồi qua từng giọt máu.",
+      "log": "{root} phát hiện năm vết trảo xé đá của Trảo Đạo tại {place}.",
+      "choices": [
+        {
+          "label": "Đặt năm ngón tay vào vết cào, cảm nhận thế vồ xé rách (Thần hồn)",
+          "tags": [
+            "bold",
+            "aggressive"
+          ],
+          "show_conditions": {
+            "type": "player_can_glimpse_way",
+            "way_id": "trao"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Sát khí sắc lạnh từ năm đường rãnh dội thẳng vào tâm trí; ngươi thấu hiểu cách dồn lực vào đầu ngón tay của Trảo Đạo.",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "trao"
+                ]
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Sát khí quá bén khiến lòng bàn tay rát buốt, buộc ngươi phải thu tay lại.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Vung trảo xé nát luồng gió tụ trước vách đá (Đạo tâm)",
+          "tags": [
+            "bold",
+            "diligent"
+          ],
+          "show_conditions": {
+            "type": "player_has_way",
+            "way_id": "trao"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 55
+          },
+          "always": [],
+          "success": {
+            "text": "Năm luồng trảo phong chém rách không khí với tiếng rít lạnh người; Trảo Đạo của ngươi càng thêm hung mãnh sắc bén.",
+            "effects": [
+              {
+                "type": "tree_point",
+                "amount": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.2,
+                  0.3
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Lực đầu ngón hơi phân tán ở nhịp thu tay, song tốc độ ra đòn đã nhanh hơn trước.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.15
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "In lại góc độ năm vết cào vào Đạo Giản (Ngộ tính)",
+          "tags": [
+            "pragmatic",
+            "cautious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi đo khoảng cách giữa năm rãnh đá và phép phát lực xé hộ tráo, khắc vào ngọc giản.",
+            "effects": [
+              {
+                "type": "treasure",
+                "treasure": "dao_slip",
+                "way_id": "trao"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Đá vụn rơi lấp mất phần cuối của hai vết cào.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.08
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Giữ khoảng cách với hang đá và lặng lẽ rút lui",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi thu liễm khí tức, cẩn trọng bước ra khỏi hang đá âm u.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.08
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_dao_trial_thuan_bash",
+      "kind": "hook",
+      "hook": "on_tribulation_end",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "weight": 3,
+      "place_kinds": [
+        "peak",
+        "ruin",
+        "sect_hall"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "realm_min",
+            "scope": "root",
+            "value": 1
+          }
+        ]
+      },
+      "weight_mods": [
+        {
+          "factor": 2.5,
+          "conditions": {
+            "type": "player_can_glimpse_way",
+            "way_id": "thuan_bash"
+          }
+        },
+        {
+          "factor": 2.0,
+          "conditions": {
+            "type": "player_has_way",
+            "way_id": "thuan_bash"
+          }
+        }
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Tấm thiết thuẫn bất động giữa dấu tích thiên kiếp",
+      "text": "Khi khói kiếp vừa tan tại {place}, ngươi thấy một tấm thiết thuẫn cổ cắm sừng sững giữa hố sét mà mặt ngoài không hề rạn nứt. Mặt thuẫn hơi ngả về trước như đang chực chờ húc bật mọi đòn giáng xuống — di ý của Thuẫn Kích Đạo lấy thủ làm công.",
+      "log": "{root} phát hiện tấm thiết thuẫn bất động của Thuẫn Kích Đạo tại {place}.",
+      "choices": [
+        {
+          "label": "Đứng sau mặt thuẫn, học cách chuyển lực đỡ thành đòn phản xung (Đạo tâm)",
+          "tags": [
+            "cautious",
+            "diligent"
+          ],
+          "show_conditions": {
+            "type": "player_can_glimpse_way",
+            "way_id": "thuan_bash"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi cảm nhận được nhịp nhún của đôi chân khi tiếp nhận xung lực rồi đẩy ngược ra trước, chạm vào mạch Thuẫn Kích Đạo.",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "thuan_bash"
+                ]
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Thế đứng còn hơi cứng khiến lực phản hồi chưa thông suốt, nhưng căn cơ phòng ngự vẫn vững thêm đôi chút.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Hạ trọng tâm, húc mạnh mặt thuẫn vào luồng dư chấn còn sót lại (Đạo tâm)",
+          "tags": [
+            "bold",
+            "diligent"
+          ],
+          "show_conditions": {
+            "type": "player_has_way",
+            "way_id": "thuan_bash"
+          },
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 55
+          },
+          "always": [],
+          "success": {
+            "text": "Tiếng kim thiết vang rền đánh tan tàn dư kiếp khí; Thuẫn Kích Đạo trong ngươi càng thêm kiên cố nặng nề.",
+            "effects": [
+              {
+                "type": "tree_point",
+                "amount": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.2,
+                  0.3
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Bước tiến hơi chậm nửa nhịp, nhưng độ bền hộ thể đã tăng thêm một tầng.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.15
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Vẽ lại tư thế dựng thuẫn và góc húc phản đòn vào Đạo Giản (Ngộ tính)",
+          "tags": [
+            "pragmatic",
+            "cautious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi ghi lại cách phân bổ trọng tâm và biến hộ thuẫn thành vũ khí vào ngọc giản.",
+            "effects": [
+              {
+                "type": "treasure",
+                "treasure": "dao_slip",
+                "way_id": "thuan_bash"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Kiếp khí còn sót làm mờ hai dòng chú giải cuối trên ngọc giản.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.08
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Thu hồi tâm thần, tĩnh dưỡng sau cơn thiên kiếp",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi chậm rãi điều hòa hơi thở, bước qua hố sét với tâm thế bình tĩnh.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.08
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "l10n_vi": {
+    "ev_dao_trial_con": {
+      "title": "Sân đá luyện côn bên vách trúc",
+      "text": "Giữa sân đá cổ tại {place}, những vòng tròn đồng tâm bị đầu côn quét mòn sâu nửa tấc vẫn còn hằn rõ trên nền xanh. Một cây trường côn bằng linh mộc dựa bên bia đá khắc nhịp bộ pháp liên hoàn — dấu tích của bậc tu Côn Đạo từng dùng một tấc dài hơn mà định cục thế.",
+      "log": "{root} bắt gặp sân đá luyện côn cổ của Côn Đạo tại {place}."
+    },
+    "ev_dao_trial_phu_axe": {
+      "title": "Vết búa xẻ đôi tảng đá huyền thiết",
+      "text": "Khi thăm dò khe núi tại {place}, ngươi thấy một khối huyền thiết nặng ngàn cân bị chém ngọt làm đôi từ trên xuống dưới. Trên mặt cắt phẳng lì còn lưu lại kình lực nặng nề của một nhát đại phủ — nơi truyền thừa của Phủ Đạo lấy thế nặng phá giáp, bổ nát mọi hộ thuẫn.",
+      "log": "{root} phát hiện vết chém đại phủ xẻ đôi huyền thiết của Phủ Đạo tại {place}."
+    },
+    "ev_dao_trial_chuy": {
+      "title": "Chuông đá trầm âm giữa dư chấn chiến trường",
+      "text": "Sau trận giao phong tại {place}, dư chấn dưới chân ngươi làm lộ ra một bệ chuông bằng đồng đen khắc hình song chùy. Mỗi khi gõ nhẹ lên thành đồng, âm vang không lan ra ngoài mà dội thẳng vào bên trong tảng đá — phép truyền âm thấu cốt của Chùy Đạo.",
+      "log": "{root} phát hiện bệ chuông đồng đen mang dư chấn Chùy Đạo tại {place}."
+    },
+    "ev_dao_trial_tien_whip": {
+      "title": "Dây leo linh xà quấn trụ đá trong bí cảnh",
+      "text": "Sâu trong bí cảnh tại {place}, những sợi dây leo ánh tím vươn ra như linh xà, hễ chiếc lá nào bay ngang liền bị đầu dây uốn cong câu gọn lại chỉ trong nháy mắt. Nhịp uốn lượn vừa mềm mại vừa khóa chặt đường thoái lui ấy chính là ý cảnh của Tiên Đạo.",
+      "log": "{root} bắt gặp dây leo linh xà mang ý cảnh Tiên Đạo trong bí cảnh tại {place}."
+    },
+    "ev_dao_trial_phien": {
+      "title": "Cây quạt thiết cốt trên án thư cổ",
+      "text": "Tại một đình hóng gió bỏ hoang ở {place}, trên án đá đặt một cây quạt xếp mười hai nan bằng hàn thiết. Chỉ cần khẽ phất nhẹ, gió lạnh cắt thành lưỡi mỏng chém đứt cả cánh hoa rơi, mà bên trong rãnh nan lại giấu sẵn ám châm sắc bén — di phong của Phiến Đạo.",
+      "log": "{root} bắt gặp cây quạt thiết cốt của Phiến Đạo trên án đá tại {place}."
+    },
+    "ev_dao_trial_chi_finger": {
+      "title": "Bức tượng đồng điểm huyệt sau cơn đột phá",
+      "text": "Khi khí tức vừa chuyển mạnh sau lần đột phá tại {place}, ngươi chợt chú ý tới một pho tượng đồng cổ khắc đủ ba trăm sáu mươi đại huyệt. Tại chín điểm yếu hại nhất có những vết lõm tròn sâu hoắm — dấu ấn của Chỉ Đạo tụ toàn thân linh lực vào một đầu ngón tay để điểm phong kinh mạch.",
+      "log": "{root} phát hiện tượng đồng điểm huyệt của Chỉ Đạo tại {place}."
+    },
+    "ev_dao_trial_trao": {
+      "title": "Năm vết cào xé rách vách đá thạch anh",
+      "text": "Trong hang đá tại {place}, năm đường rãnh song song sâu gần một thước xé toạc vách thạch anh cứng rắn, kèm theo một bộ trảo sắt gỉ sét cắm dưới nền. Đấy là dấu tích của bậc tu Trảo Đạo — xé rách hộ tráo và truy đuổi con mồi qua từng giọt máu.",
+      "log": "{root} phát hiện năm vết trảo xé đá của Trảo Đạo tại {place}."
+    },
+    "ev_dao_trial_thuan_bash": {
+      "title": "Tấm thiết thuẫn bất động giữa dấu tích thiên kiếp",
+      "text": "Khi khói kiếp vừa tan tại {place}, ngươi thấy một tấm thiết thuẫn cổ cắm sừng sững giữa hố sét mà mặt ngoài không hề rạn nứt. Mặt thuẫn hơi ngả về trước như đang chực chờ húc bật mọi đòn giáng xuống — di ý của Thuẫn Kích Đạo lấy thủ làm công.",
+      "log": "{root} phát hiện tấm thiết thuẫn bất động của Thuẫn Kích Đạo tại {place}."
+    }
+  },
+  "l10n_en": {
+    "ev_dao_trial_con": {
+      "title": "Stone Staff-Yard Beside the Bamboo Cliff",
+      "text": "In an ancient courtyard at {place}, concentric arcs worn half an inch deep into blue flagstones mark where a master once swept a long staff. A spirit-wood staff leans beside a stele etched with continuous footwork—remnants of the Way of the Staff, ruling battle by an inch of reach.",
+      "log": "{root} discovered an ancient courtyard of the Way of the Staff at {place}."
+    },
+    "ev_dao_trial_phu_axe": {
+      "title": "A Cleaved Boulder of Profound Iron",
+      "text": "Exploring a mountain cleft at {place}, you find a thousand-catty block of profound iron split cleanly from top to bottom. The flat cut still hums with the crushing momentum of a single great-axe stroke—legacy of the Way of the Great Axe, shattering shields and armor alike.",
+      "log": "{root} discovered a great-axe cleft of the Way of the Great Axe at {place}."
+    },
+    "ev_dao_trial_chuy": {
+      "title": "The Deep-Ringing Bronze Bell Amidst Aftershocks",
+      "text": "After battle tremors subside at {place}, the earth parts to reveal a black-bronze bell pedestal carved with twin war maces. Struck lightly, its vibration refuses to scatter outward and instead drives straight into the stone's core—the bone-bypassing resonance of the Way of the War Mace.",
+      "log": "{root} uncovered a war-mace resonance bell of the Way of the War Mace at {place}."
+    },
+    "ev_dao_trial_tien_whip": {
+      "title": "Serpent Vines Coiling a Secret-Realm Pillar",
+      "text": "Deep inside the Secret Domain at {place}, violet vines lash out like living serpents, curling around every drifting leaf to snare and yank it back in a blink. That supple yet inescapable arc embodies the Way of the Spirit Whip.",
+      "log": "{root} encountered serpent-like vines of the Way of the Spirit Whip in {place}."
+    },
+    "ev_dao_trial_phien": {
+      "title": "An Iron-Ribbed Fan on an Abandoned Desk",
+      "text": "In a weathered wind-pavilion at {place}, a twelve-ribbed cold-iron folding fan rests upon a stone desk. A flick of its ribs slices drifting petals with razor gusts while concealed needle grooves glint within—the poised craft of the Way of the Iron Fan.",
+      "log": "{root} found an iron-ribbed fan of the Way of the Iron Fan at {place}."
+    },
+    "ev_dao_trial_chi_finger": {
+      "title": "The Acupoint Bronze Figure After Breakthrough",
+      "text": "As your qi settles following a breakthrough at {place}, you notice an antique bronze figure engraved with three hundred sixty acupoints. Nine vital points bear deep, needle-round indentations—imprints of the Way of the Acupoint Finger, sealing meridians at a single point.",
+      "log": "{root} found an acupoint bronze figure of the Way of the Acupoint Finger at {place}."
+    },
+    "ev_dao_trial_trao": {
+      "title": "Five Talon Gashes Across Quartz Stone",
+      "text": "Inside a cavern at {place}, five parallel gashes nearly a foot deep tear straight through solid quartz beside a pair of rusted iron talons. It is the mark of the Way of the Talon—shredding wards and hunting wounded prey by scent of blood.",
+      "log": "{root} discovered five talon gashes of the Way of the Talon at {place}."
+    },
+    "ev_dao_trial_thuan_bash": {
+      "title": "An Unbroken Iron Shield Amidst Tribulation Ash",
+      "text": "As tribulation smoke clears at {place}, an ancient iron shield stands uncracked at the center of a lightning crater. Its face leans slightly forward as if poised to ram back every blow—the immovable defense-into-offense of the Way of the Shield Bash.",
+      "log": "{root} found an unbroken bastion shield of the Way of the Shield Bash at {place}."
+    }
+  }
+}

@@ -1629,6 +1629,70 @@ static func nearest_open_node(gd: GameData, way_id: String, open_set: Dictionary
 	return -1
 
 
+## Computes the nearest open node ID in [param open_set] for every reachable node in [param way_id]
+## in a single O(V + E) multi-source BFS. Returns `node_id -> nearest_open_id`.
+static func nearest_open_nodes(gd: GameData, way_id: String, open_set: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	if open_set.is_empty():
+		return out
+	var g: Dictionary = _graph_for(gd, way_id)
+	if g.is_empty():
+		return out
+	var open_ids: Array[int] = []
+	for raw_id in open_set:
+		open_ids.append(int(raw_id))
+	open_ids.sort()
+	if bool(g["dense"]):
+		var offsets: PackedInt32Array = g["adj_offsets"] as PackedInt32Array
+		var targets: PackedInt32Array = g["adj_targets"] as PackedInt32Array
+		var n_count: int = offsets.size() - 1
+		if n_count <= 0:
+			return out
+		var nearest := PackedInt32Array()
+		nearest.resize(n_count)
+		nearest.fill(-1)
+		var queue := PackedInt32Array()
+		queue.resize(n_count)
+		var q_tail: int = 0
+		for oid in open_ids:
+			if oid >= 0 and oid < n_count and nearest[oid] == -1:
+				nearest[oid] = oid
+				queue[q_tail] = oid
+				q_tail += 1
+		var q_head: int = 0
+		while q_head < q_tail:
+			var u: int = queue[q_head]
+			q_head += 1
+			var nu: int = nearest[u]
+			var s_idx: int = offsets[u]
+			var e_idx: int = offsets[u + 1]
+			for idx in range(s_idx, e_idx):
+				var v: int = targets[idx]
+				if nearest[v] == -1:
+					nearest[v] = nu
+					queue[q_tail] = v
+					q_tail += 1
+		for nid in n_count:
+			if nearest[nid] != -1:
+				out[nid] = nearest[nid]
+		return out
+	var queue_sp: Array[int] = []
+	for oid in open_ids:
+		if not out.has(oid):
+			out[oid] = oid
+			queue_sp.append(oid)
+	var head_sp: int = 0
+	while head_sp < queue_sp.size():
+		var u_sp: int = queue_sp[head_sp]
+		head_sp += 1
+		var nu_sp: int = int(out[u_sp])
+		for v_sp in neighbors(gd, way_id, u_sp):
+			if not out.has(v_sp):
+				out[v_sp] = nu_sp
+				queue_sp.append(v_sp)
+	return out
+
+
 ## Validates an ordered batch of Way node IDs all-or-nothing against unlock status, node existence,
 ## adjacency from opened nodes, intra-/cross-Way capstone rivals, shared-minor deduplication, and
 ## flat `dao_node_cost` (2 pts/node) shortfall (ADR-0016 Decision 2, AC-DAO-07, 08, 23). Pure read-only.
@@ -2574,7 +2638,7 @@ static func prep_choice_catalog(gd: GameData = null) -> Array:
 			"default": ["no_mending"],
 		},
 		{
-			"id": "thien_dao_rewrite",
+			"id": "thien_dao_law",
 			"way": "thien_dao",
 			"requires_effect": "Rewrite a Law",
 			"allowed_situations": ["foreseen", "ambush"],
@@ -2653,20 +2717,32 @@ static func prep_choice_catalog(gd: GameData = null) -> Array:
 			"way": "luan_hoi",
 			"requires_effect": "The Wheel Turns",
 			"allowed_situations": ["foreseen", "ambush"],
-			"mode": "single",
-			"max_picks": 1,
-			"options": ["0", "1", "2", "3", "4", "5"],
-			"default": "0",
+			"mode": "int_range",
+			"min": 0,
+			"max": 5,
+			"default": 0,
 		},
 		{
 			"id": "ky_go_sacrifice",
 			"way": "ky_go",
 			"requires_effect": "Sacrifice",
 			"allowed_situations": ["foreseen", "ambush"],
-			"mode": "single",
+			"mode": "int_range",
+			"min": -1,
+			"max": 15,
+			"default": -1,
+		},
+		{
+			"id": "hoa_paint_ground",
+			"way": "hoa_paint",
+			"requires_effect": "Unroll the Landscape",
+			"allowed_situations": ["foreseen", "ambush"],
+			"mode": "multi",
 			"max_picks": 1,
-			"options": ["auto", "slot_0", "slot_1", "slot_2", "slot_3"],
-			"default": "auto",
+			"cap_raise_effect": "The Painted World",
+			"cap_raise_to": 2,
+			"options": ["forest", "water_ground", "mountain", "mist_ground"],
+			"default": [],
 		},
 	]
 

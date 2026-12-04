@@ -87,6 +87,7 @@ var _search_query: String = ""
 var _node_map_cache: Dictionary = {}     # node_id -> node Dictionary for active Way
 var _adj_cache: Dictionary = {}          # node_id -> PackedInt32Array for active Way
 var _search_index: Dictionary = {}       # node_id -> folded searchable text for active Way
+var _search_index_dirty: bool = false
 
 var _switcher_panel := PanelContainer.new()
 var _switcher_list := VBoxContainer.new()
@@ -322,7 +323,7 @@ func _build_layout() -> void:
 
 ## Refreshes the view from [param ways_data] (pure-peek output of [method GameQuery.dao_ways]).
 func set_view(ways_data: Dictionary, is_locked: bool) -> void:
-	_data = ways_data.duplicate(true)
+	_data = ways_data
 	locked = is_locked or bool(_data.get("event_waiting", false))
 	_node_cost = maxi(1, int(_data.get("node_cost", 2)))
 	_ways = Array(_data.get("ways", []))
@@ -531,6 +532,7 @@ func apply_search(text: String) -> int:
 	var q: String = TextNorm.fold(text.strip_edges())
 	_matches.clear()
 	if q.length() >= 2:
+		_ensure_search_index()
 		for raw_id in _search_index:
 			if str(_search_index[raw_id]).contains(q):
 				_matches.append(int(raw_id))
@@ -834,13 +836,9 @@ func _rebuild_active_caches(w: Dictionary) -> void:
 	_node_map_cache.clear()
 	_adj_cache.clear()
 	_search_index.clear()
+	_search_index_dirty = true
 	if w.is_empty():
 		return
-	var facet_names: Dictionary = {}
-	for raw_f in Array(w.get("facets", [])):
-		if raw_f is Dictionary:
-			var fd: Dictionary = raw_f as Dictionary
-			facet_names[str(fd.get("id", ""))] = "%s %s" % [str(fd.get("name", "")), str(fd.get("gloss", ""))]
 	for raw_n in Array(w.get("nodes", [])):
 		if not (raw_n is Dictionary):
 			continue
@@ -848,20 +846,6 @@ func _rebuild_active_caches(w: Dictionary) -> void:
 		var nid: int = int(nd.get("id", -1))
 		_node_map_cache[nid] = nd
 		_adj_cache[nid] = PackedInt32Array()
-		var words := PackedStringArray([
-			str(nd.get("name", "")),
-			str(nd.get("kind", "")),
-			str(facet_names.get(str(nd.get("facet", "")), "")),
-			str(nd.get("effect", "")),
-			str(nd.get("closes", "")),
-			str(effect_rules.get(str(nd.get("effect", "")), "")),
-		])
-		for ml in Array(nd.get("mod_lines", [])):
-			words.append(str(ml))
-		for raw_m in Array(nd.get("mods", [])):
-			if raw_m is Dictionary:
-				words.append(str((raw_m as Dictionary).get("stat", "")).replace("_", " "))
-		_search_index[nid] = TextNorm.fold(" ".join(words))
 	for raw_e in Array(w.get("edges", [])):
 		if not (raw_e is Array) or (raw_e as Array).size() != 2:
 			continue
@@ -877,6 +861,40 @@ func _rebuild_active_caches(w: Dictionary) -> void:
 			if not av.has(u):
 				av.append(u)
 				_adj_cache[v] = av
+
+
+func _ensure_search_index() -> void:
+	if not _search_index_dirty:
+		return
+	_search_index_dirty = false
+	_search_index.clear()
+	var w: Dictionary = active_way()
+	if w.is_empty():
+		return
+	var facet_names: Dictionary = {}
+	for raw_f in Array(w.get("facets", [])):
+		if raw_f is Dictionary:
+			var fd: Dictionary = raw_f as Dictionary
+			facet_names[str(fd.get("id", ""))] = "%s %s" % [str(fd.get("name", "")), str(fd.get("gloss", ""))]
+	for raw_n in Array(w.get("nodes", [])):
+		if not (raw_n is Dictionary):
+			continue
+		var nd: Dictionary = raw_n as Dictionary
+		var nid: int = int(nd.get("id", -1))
+		var words := PackedStringArray([
+			str(nd.get("name", "")),
+			str(nd.get("kind", "")),
+			str(facet_names.get(str(nd.get("facet", "")), "")),
+			str(nd.get("effect", "")),
+			str(nd.get("closes", "")),
+			str(effect_rules.get(str(nd.get("effect", "")), "")),
+		])
+		for ml in Array(nd.get("mod_lines", [])):
+			words.append(str(ml))
+		for raw_m in Array(nd.get("mods", [])):
+			if raw_m is Dictionary:
+				words.append(str((raw_m as Dictionary).get("stat", "")).replace("_", " "))
+		_search_index[nid] = TextNorm.fold(" ".join(words))
 
 
 func _revalidate_plan() -> void:

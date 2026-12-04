@@ -392,8 +392,8 @@ def build_treasure_mechanics(tid: str, eff: dict[str, Any]) -> tuple[dict[str, s
             "Ngộ Đạo Định Hướng hoặc Đạo Vận Cộng Minh: nếu chưa nắm giữ Đại Đạo khắc trên giản, mở lần Ngộ Đạo của cảnh giới này với Đại Đạo đó cố định ở Thẻ #1; nếu đã nắm giữ, ban +1 điểm Đạo Đồ (một lần mỗi Đại Đạo; các giản lặp lại nhận +15% Tu Vi tầng hiện tại và giảm 5 Tâm Ma).",
         )
         src = bilingual(
-            "10 Dao Category Lineage Heritage Stories & 93 Way Comprehension Trials",
-            "10 Chuỗi Truyền Thừa Đại Đạo & 93 Khảo Nghiệm Ngộ Đạo",
+            "10 Dao Category Lineage Heritage Stories & 301 Way Comprehension Trials",
+            "10 Chuỗi Truyền Thừa Đại Đạo & 301 Khảo Nghiệm Ngộ Đạo",
         )
         return mech, src
     return bilingual("", ""), bilingual("", "")
@@ -1604,7 +1604,7 @@ def build_codex_data() -> dict[str, Any]:
         "total_choices": mastery_choices_count,
     }
 
-    # Dao Category Lineage Heritage Stories (10) & Way Comprehension Trials (93)
+    # Dao Category Lineage Heritage Stories (10) & Way Comprehension Trials (301)
     dao_ways_by_id: dict[str, dict[str, Any]] = {}
     dao_ways_by_cat: dict[str, list[dict[str, Any]]] = {}
     for w in dao_raw.get("ways", []):
@@ -1957,7 +1957,7 @@ def run_selftest(payload: dict[str, Any]) -> int:
         "masteries": 19,
         "mastery_choices": 95,
         "lineage_stories": 10,
-        "dao_trials": 93,
+        "dao_trials": 301,
         "glossary": 80,
     }
     for k, min_v in expected_mins.items():
@@ -2066,14 +2066,14 @@ def run_selftest(payload: dict[str, Any]) -> int:
                     if "_" in str(s_val or ""):
                         errors.append(f"Raw snake_case in mastery option {opt.get('id')}.{fld}: {s_val!r}")
 
-    # Verify Dao Lineage Stories (10) & Way Comprehension Trials (93)
+    # Verify Dao Lineage Stories (10) & Way Comprehension Trials (301)
     dao_lin = tabs["progression"].get("dao_lineage") or {}
     lin_stories = dao_lin.get("stories") or []
     lin_trials = dao_lin.get("trials") or []
     if len(lin_stories) != 10:
         errors.append(f"Expected 10 Dao Category Lineage Heritage Stories, got {len(lin_stories)}")
-    if len(lin_trials) != 93:
-        errors.append(f"Expected 93 Way Comprehension Trials, got {len(lin_trials)}")
+    if len(lin_trials) != 301:
+        errors.append(f"Expected 301 Way Comprehension Trials, got {len(lin_trials)}")
     dao_valid_ways = {str(w["id"]) for w in load_data("dao.json").get("ways", [])}
     for tr_ev in lin_trials:
         if tr_ev.get("way_id") not in dao_valid_ways:

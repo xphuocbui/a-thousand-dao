@@ -2805,15 +2805,16 @@
         ? `${fmtNum(stories.length)} / ${storiesAll.length} Chuỗi Truyền Thừa · ${fmtNum(trials.length)} / ${trialsAll.length} Khảo Nghiệm Ngộ Đạo`
         : `${fmtNum(stories.length)} of ${storiesAll.length} Lineage Stories · ${fmtNum(trials.length)} of ${trialsAll.length} Comprehension Trials`);
 
+      const trialCountStr = fmtNum(trialsAll.length);
       const bannerHtml = `
         <div class="info-banner" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
           <div>
-            <strong>${esc(t("10 Dao Category Lineage Heritage Stories & 93 Way Comprehension Trials", "10 Chuỗi Truyền Thừa Đại Đạo & 93 Khảo Nghiệm Ngộ Đạo"))}:</strong>
+            <strong>${esc(t(`10 Dao Category Lineage Heritage Stories & ${trialCountStr} Way Comprehension Trials`, `10 Chuỗi Truyền Thừa Đại Đạo & ${trialCountStr} Khảo Nghiệm Ngộ Đạo`))}:</strong>
             ${esc(bText(summary.rewards) || t("Every live Great Way has a bespoke world trial, paired with 10 two-stage Category Lineage Heritage Stories awarding focused Dao Glimpses, +1 Đạo Đồ resonance points, or Dao Slips.", "Mỗi Đại Đạo đều sở hữu một Khảo Nghiệm riêng, song hành cùng 10 Chuỗi Truyền Thừa hai hồi ban thưởng Ngộ Đạo định hướng, +1 điểm Đạo Đồ hoặc Đạo Giản."))}
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:6px">
             <button type="button" class="btn btn-sm" data-jump-tab="items" data-jump-sub="treasures" data-jump-id="dao_slip" ${etAttrs("treasure", "dao_slip", { link: true })}>${esc(t("Inspect Dao Slips", "Xem Đạo Giản"))} &nearr;</button>
-            <a class="btn btn-sm btn-brass" href="${esc(S.pageUrl("dao/index.html"))}">${esc(t("Đạo Catalogue (93)", "Đạo Lục (93)"))} &nearr;</a>
+            <a class="btn btn-sm btn-brass" href="${esc(S.pageUrl("dao/index.html"))}">${esc(t(`Đạo Catalogue (${trialCountStr})`, `Đạo Lục (${trialCountStr})`))} &nearr;</a>
           </div>
         </div>`;
 
@@ -2866,7 +2867,7 @@
 
       const trialsHtml = `
         <div class="section-divider-head">
-          <h3 class="section-divider-title">${esc(t("Way Comprehension Trials", "Khảo Nghiệm Ngộ Đạo Cửu Thập Tam Đại Đạo"))} (${trials.length}/${trialsAll.length})</h3>
+          <h3 class="section-divider-title">${esc(t("Way Comprehension Trials", "Khảo Nghiệm Ngộ Đạo"))} (${trials.length}/${trialsAll.length})</h3>
           <span style="font-size:12px;color:var(--text-muted)">${esc(t("1 bespoke trial per Great Way · Links directly to Đạo Catalogue", "Mỗi Đại Đạo một khảo nghiệm riêng · Liên kết thẳng tới Đạo Lục"))}</span>
         </div>
         ${hookSummaryHtml}
@@ -3692,6 +3693,7 @@
       const mechText = bText(tr.mechanics) || formatPillEffect(tr.effect);
       const isSlip = tr.id === "dao_slip";
       const isSeal = tr.id === "dao_an";
+      const trialCount = (DAO_LINEAGE.trials || []).length || 301;
       host.innerHTML = `
         <div class="dossier-head">
           ${iconBoxHtml(tr.icon, treasureGlyph(tr.id), "lg frame-4")}
@@ -3715,8 +3717,8 @@
         <div class="section-card">
           <h4 class="section-title">${esc(t("Related Compendium Pages", "Liên Kết Liên Quan"))}</h4>
           <div style="display:flex;flex-wrap:wrap;gap:6px">
-            ${isSlip ? `<button type="button" class="jump-link" data-jump-tab="progression" data-jump-sub="dao_lineage">${esc(t("10 Lineage Stories & 93 Trials", "10 Truyền Thừa & 93 Khảo Nghiệm"))} &nearr;</button>
-              <a class="cross-link" href="${esc(S.pageUrl("dao/index.html"))}">${esc(t("Đạo Catalogue (93 Ways)", "Đạo Lục (93 Đại Đạo)"))} &nearr;</a>
+            ${isSlip ? `<button type="button" class="jump-link" data-jump-tab="progression" data-jump-sub="dao_lineage">${esc(t(`10 Lineage Stories & ${trialCount} Trials`, `10 Truyền Thừa & ${trialCount} Khảo Nghiệm`))} &nearr;</button>
+              <a class="cross-link" href="${esc(S.pageUrl("dao/index.html"))}">${esc(t(`Đạo Catalogue (${trialCount} Ways)`, `Đạo Lục (${trialCount} Đại Đạo)`))} &nearr;</a>
               <a class="cross-link" href="${esc(S.daoDoUrl())}">${esc(t("Đạo Đồ Skill Tree", "Bản Đồ Đạo Đồ"))} &nearr;</a>` : ""}
             ${isSeal ? `<a class="cross-link" href="${esc(S.daoDoUrl())}">${esc(t("Explore Hidden Clusters on Đạo Đồ", "Xem Cụm Đạo Ấn Trên Đạo Đồ"))} &nearr;</a>` : ""}
             ${!isSlip && !isSeal ? `<button type="button" class="jump-link" data-jump-tab="traits" data-jump-sub="roots">${esc(t("Spiritual Roots Reference", "Hệ Thống Linh Căn"))} &nearr;</button>` : ""}

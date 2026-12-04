@@ -110,7 +110,7 @@ func test_ac1_every_flagship_way_effect_validates_in_godot_and_native_fight_core
 	assert_true(FightBackend.is_native_available(), "Native FightCore GDExtension is loaded")
 
 	var way_ids: PackedStringArray = DaoWay.way_ids(gd)
-	assert_eq(way_ids.size(), 93, "Shipped The Way catalog declares 93 Ways")
+	assert_eq(way_ids.size(), 301, "Shipped The Way catalog declares 301 Ways")
 
 	var unique_way_effects: Dictionary = {}
 	for wid in way_ids:
@@ -120,7 +120,7 @@ func test_ac1_every_flagship_way_effect_validates_in_godot_and_native_fight_core
 				if eff != "":
 					unique_way_effects[eff] = wid
 
-	assert_eq(unique_way_effects.size(), 1722, "93 shipped Ways declare 1722 unique Effects")
+	assert_eq(unique_way_effects.size(), 5448, "301 shipped Ways declare 5448 unique Effects")
 
 	var missing: Array = []
 	var ec_errors: Array = []
@@ -168,9 +168,9 @@ func test_ac1_every_flagship_way_effect_validates_in_godot_and_native_fight_core
 			ec_errors.append("%s: %s" % [short, "; ".join(ec.errors)])
 
 	assert_true(missing.is_empty(), "0 missing Way Effects in combat_effects.json (missing: %s)" % str(missing))
-	assert_true(ec_errors.is_empty(), "0 EffectCompiler errors across all 93 Ways' active Effects: %s" % str(ec_errors))
-	assert_true(state_errors.is_empty(), "0 state declaration/reference errors across all 93 Ways' Effects: %s" % str(state_errors))
-	assert_true(active_count >= 1400, "At least 1400 active combat Way Effects validated across 93 Ways (got %d)" % active_count)
+	assert_true(ec_errors.is_empty(), "0 EffectCompiler errors across all 301 Ways' active Effects: %s" % str(ec_errors))
+	assert_true(state_errors.is_empty(), "0 state declaration/reference errors across all 301 Ways' Effects: %s" % str(state_errors))
+	assert_true(active_count >= 1400, "At least 1400 active combat Way Effects validated across 301 Ways (got %d)" % active_count)
 	assert_true(not_run_count >= 10, "Out-of-fight Way Effects explicitly flagged not_run: true (got %d)" % not_run_count)
 
 	# Verify out-of-fight domain hosts (herb ageing, breakthrough, travel) are marked not_run: true

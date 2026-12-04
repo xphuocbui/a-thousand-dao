@@ -560,6 +560,1254 @@
       "title": "Xạ Nhật",
       "gloss": "Archery — Shooting the Suns",
       "summary": "Guard-held Full Draw slow arrows, multi-hit Rain of Arrows volleys, spare-accuracy Hawk's Eye crits, thần thức-paid Spirit Arrows, and creature Tracking."
+    },
+    "am_khi": {
+      "name": "Ám Khí Đạo",
+      "title": "Cơ Quan Ẩn Sát",
+      "gloss": "Way of Hidden Mechanisms",
+      "summary": "Feinted strikes that slip concealed secondary mechanism hits beneath the foe's guard."
+    },
+    "am_tinh": {
+      "name": "U Minh Đạo",
+      "title": "Cửu Tuyền U Minh",
+      "gloss": "Way of the Nine Springs Abyss",
+      "summary": "Cold subterranean hush amplifying dark/soul pressure against reckless attackers."
+    },
+    "an_dat": {
+      "name": "Ẩn Dật Đạo",
+      "title": "Thâm Sơn Tĩnh Ngộ",
+      "gloss": "Way of Seclusion",
+      "summary": "Quiet hermitage cultivation, opening stealth and ambush haste, and serene mountain calm."
+    },
+    "an_oai": {
+      "name": "Ân Oán Đạo",
+      "title": "Hữu Ân Tất Báo",
+      "gloss": "Way of Debt & Grudge",
+      "summary": "Tracking received hits as grudge stacks to repay amplified retribution, while restoring vitality from fair clashes."
+    },
+    "an_tinh": {
+      "name": "An Dật Đạo",
+      "title": "Thanh Phong Nhàn Vân",
+      "gloss": "Way of Peaceful Ease",
+      "summary": "Effortless recovery between pulses, serene regeneration, and gentle protective ward calm."
+    },
+    "ap_che": {
+      "name": "Áp Chế Đạo",
+      "title": "Thiên Uy Trấn Áp",
+      "gloss": "Way of Sovereign Suppression",
+      "summary": "Heavy Dao-heart aura that taxes enemy arts, dampens foe accuracy and speed, and enforces sovereign law."
+    },
+    "ba_hi": {
+      "name": "Way of the Painted Mask",
+      "title": "Hundred-Faced Grand Stage",
+      "gloss": "Way of the Painted Mask",
+      "summary": "Theatrical mask-stance shifts, paper-decoy and veiled misdirection, and mimicry counter-rhythms."
+    },
+    "bach_ho": {
+      "name": "Bạch Hổ Đạo",
+      "title": "Bạch Hổ Sát Phạt",
+      "gloss": "Way of the White Tiger",
+      "summary": "Metal apex predator, wound-scenting bleed frenzy, and ferocious companion power."
+    },
+    "bao_ho": {
+      "name": "Bảo Hộ Đạo",
+      "title": "Thánh Vực Bất Xâm",
+      "gloss": "Way of Sacred Sanctuary",
+      "summary": "Unbreakable shield-hold fortification and heal-overflow ward barriers."
+    },
+    "bat_dinh": {
+      "name": "Bất Định Đạo",
+      "title": "Vô Thường Biến Ảo",
+      "gloss": "Way of Infinite Uncertainty",
+      "summary": "Cyclic pulse unpredictability swinging crit, evade, and haste while throwing rigid foes off balance."
+    },
+    "bat_quai": {
+      "name": "Bát Quái Đạo",
+      "title": "Tiên Thiên Bát Quái",
+      "gloss": "Way of the Eight Trigrams",
+      "summary": "Cyclical trigram wheel shifting between offense, evade, ward, and counter blessings."
+    },
+    "bep_cook": {
+      "name": "Thực Đạo",
+      "title": "Linh Trù Dưỡng Chân",
+      "gloss": "Way of Spiritual Cuisine",
+      "summary": "Simmering cauldron warmth that sustains vitality, stretches buff durations, and enriches pill nourishment."
+    },
+    "bi_ai": {
+      "name": "Bi Ai Đạo",
+      "title": "Ai Sầu Tĩnh Thế",
+      "gloss": "Way of Sorrowful Mercy",
+      "summary": "Solemn mourning weight that slows reckless violence, turning suffered wounds into quiet soul retribution."
+    },
+    "bi_minh": {
+      "name": "Minh Tâm Đạo",
+      "title": "Minh Tâm Chiếu Ảnh",
+      "gloss": "Way of the Mirror Mind",
+      "summary": "A still mirror-mind that reads repeated enemy attacks to sharpen accuracy and dampen incoming critical force."
+    },
+    "bich_thuy": {
+      "name": "Bích Thủy Đạo",
+      "title": "Bích Thủy Minh Kính",
+      "gloss": "Way of Jade Mirror Water",
+      "summary": "Soft flowing parry that blunts enemy critical strikes and splashes linh lực back at the attacker."
+    },
+    "bien_huyen": {
+      "name": "Biến Huyễn Đạo",
+      "title": "Huyền Vụ Biến Hóa",
+      "gloss": "Way of Profound Mystery",
+      "summary": "Shifting resistances, mist and glint unpredictability, and ever-changing elemental shrouds."
+    },
+    "binh_an": {
+      "name": "Bình Đạm Đạo",
+      "title": "Bình Đạm Thủ Nhất",
+      "gloss": "Way of Plain Serenity",
+      "summary": "Calm, even-tempered mastery that dampens volatile crit extremes on both sides in favor of steady consistency."
+    },
+    "cam_che": {
+      "name": "Cấm Chế Đạo",
+      "title": "Thập Cấm Trấn Pháp",
+      "gloss": "Way of Forbidden Restrictions",
+      "summary": "Xianxia law-seals silencing enemy casts, locking meridians, and stacking restriction glyphs."
+    },
+    "can_bang": {
+      "name": "Cân Bằng Đạo",
+      "title": "Thiên Bình Quân Hành",
+      "gloss": "Way of Dynamic Equilibrium",
+      "summary": "Equalizing health and qi gaps, curbing runaway leads, and turning balance into unyielding law."
+    },
+    "can_cu": {
+      "name": "Cần Cù Đạo",
+      "title": "Cần Năng Bổ Chuyết",
+      "gloss": "Way of Relentless Diligence",
+      "summary": "Steady accumulation from basic hits, tireless stamina, mission income, and honest discipline."
+    },
+    "cau_sickle": {
+      "name": "Câu Đạo",
+      "title": "Ngân Câu Đoạt Khí",
+      "gloss": "Way of the Hook-Blade",
+      "summary": "Hooked disarms, stripping enemy buffs, dragging evasive foes off-guard, and bleed-laced sickle sweeps."
+    },
+    "cau_vong": {
+      "name": "Cầu Vồng Đạo",
+      "title": "Thất Sắc Chiết Quang",
+      "gloss": "Way of the Sevenfold Prism",
+      "summary": "Refracting multi-element streaks, element affinity scaling, and prismatic buff stacking."
+    },
+    "cham_needle": {
+      "name": "Châm Đạo",
+      "title": "Linh Châm Xuyên Huyệt",
+      "gloss": "Way of the Spirit Needle",
+      "summary": "Ultra-fast micro hits, acupoint needle-thread stacks, and ward-piercing precision."
+    },
+    "chan_gia": {
+      "name": "Chân Giả Đạo",
+      "title": "Truth & Falsehood Swapped",
+      "gloss": "Way of Truth & Falsehood",
+      "summary": "Spawning shattering decoys and turning missed or evaded hits real."
+    },
+    "chan_nga": {
+      "name": "Chân Ngã Đạo",
+      "title": "Bản Tâm Bất Động",
+      "gloss": "Way of the True Self",
+      "summary": "Unshakeable sovereign identity immune to charm, possession, and fear, amplifying pure self-born power."
+    },
+    "chan_quake": {
+      "name": "Chấn Đạo",
+      "title": "Địa Mạch Kinh Lôi",
+      "gloss": "Way of Tectonic Shock",
+      "summary": "Seismic pulses inflicting off-guard and pressed, shattering enemy ground stances."
+    },
+    "chap_niem": {
+      "name": "Chấp Niệm Đạo",
+      "title": "Nhất Niệm Bất Hưu",
+      "gloss": "Way of Relentless Obsession",
+      "summary": "Single-minded focus ramping on repeated strikes and casts, refusing to yield until the target breaks."
+    },
+    "chi_finger": {
+      "name": "Acupoint Finger Dao",
+      "title": "Meridian-Piercing Finger",
+      "gloss": "Way of the Acupoint Finger",
+      "summary": "Single-point piercing strikes that seal meridians and detonate vital acupoints."
+    },
+    "chi_paper": {
+      "name": "Chỉ Giản Đạo",
+      "title": "Tiễn Chỉ Thành Binh",
+      "gloss": "Way of Paper Figures",
+      "summary": "Folded paper decoys that absorb incoming strikes and ignite attackers when torn or broken."
+    },
+    "chiem_omen": {
+      "name": "Way of Hexagrams & Omens",
+      "title": "Six-Line Foresight",
+      "gloss": "Way of Hexagrams & Omens",
+      "summary": "Auspicious and inauspicious hexagram shifts, counted-meter foresight, guaranteed omen crits, and fortune-turning evasion."
+    },
+    "chiet_cat": {
+      "name": "Way of Clean Severance",
+      "title": "One Cut Severs All Ties",
+      "gloss": "Way of Clean Severance",
+      "summary": "Surgically strip enemy buffs, break channeling arts with silence, and sever ongoing timers and lingering curses."
+    },
+    "chinh": {
+      "name": "Chính Đạo",
+      "title": "Quang Minh Chính Đại",
+      "gloss": "Way of Righteous Orthodoxy",
+      "summary": "Broad-daylight pressure stripping enemy veil and guile, steadfast accuracy, and upright power."
+    },
+    "chuong_bell": {
+      "name": "Chung Đạo",
+      "title": "Kim Chung Chấn Nhạc",
+      "gloss": "Way of the Golden Bell",
+      "summary": "Resonant golden bell barriers that ring with concussion damage whenever struck."
+    },
+    "chuong_khi": {
+      "name": "Chướng Khí Đạo",
+      "title": "U Minh Chướng Lệ",
+      "gloss": "Way of Miasma & Blight",
+      "summary": "Toxic fogged mist choking enemy healing and stamina while spreading withering rot."
+    },
+    "chuy": {
+      "name": "War Mace Dao",
+      "title": "Earth-Shaking Mace",
+      "gloss": "Way of the War Mace",
+      "summary": "Concussive weighed and paralytic shockwaves with armor-bypassing blunt tremors."
+    },
+    "chuyen_hoa": {
+      "name": "Chuyển Hóa Đạo",
+      "title": "Ngũ Khí Tương Sinh",
+      "gloss": "Way of Elemental Transmutation",
+      "summary": "Converting elemental buff and debuff stacks across generating cycles, turning enemy elements into your own fuel."
+    },
+    "con": {
+      "name": "Staff Dao",
+      "title": "Sweeping Spirit Staff",
+      "gloss": "Way of the Staff",
+      "summary": "Sweeping martial arcs, stagger and guard-break reach, and relentless multi-hit staff cadence."
+    },
+    "con_bang": {
+      "name": "Côn Bằng Đạo",
+      "title": "Bắc Minh Hóa Bằng",
+      "gloss": "Way of the Kun-Peng",
+      "summary": "Abyssal leviathan endurance that flips into sky-cleaving burst speed."
+    },
+    "cong_sinh": {
+      "name": "Cộng Sinh Đạo",
+      "title": "Đồng Tâm Cộng Mệnh",
+      "gloss": "Way of Symbiosis",
+      "summary": "Shared healing and buff circulation between cultivator and companion, building bonded endurance."
+    },
+    "cuc_canh": {
+      "name": "Cực Cảnh Đạo",
+      "title": "Extreme Limit Overdrive",
+      "gloss": "Way of the Extreme Limit",
+      "summary": "High-heat overdrive trading thin defensive margin for explosive crit and damage windows."
+    },
+    "cuoc_kick": {
+      "name": "Cước Đạo",
+      "title": "Vô Ảnh Liên Hoàn Cước",
+      "gloss": "Way of Shadowless Kick",
+      "summary": "Whirlwind chaining kick momentum that knocks foes off-guard."
+    },
+    "cuong_phong": {
+      "name": "Cuồng Phong Đạo",
+      "title": "Cửu Tiêu Cuồng Phong",
+      "gloss": "Way of the Tempest",
+      "summary": "Howling wind-shear crits disrupting slow heavy casts with blinding speed and gale evasion."
+    },
+    "cuong_vong": {
+      "name": "Cuồng Vọng Đạo",
+      "title": "Điên Cuồng Nhập Thần",
+      "gloss": "Way of Sacred Madness",
+      "summary": "Berserk delirium trading defense and safety for terrifying unstable crits, speed, and soul frenzy."
+    },
+    "cuu_tieu": {
+      "name": "Cửu Tiêu Đạo",
+      "title": "Cửu Tiêu Lăng Phong",
+      "gloss": "Way of the Nine Empyreans",
+      "summary": "Soaring sky height elevating evade and thunderous plunging impacts."
+    },
+    "dai_dung": {
+      "name": "Đại Dũng Đạo",
+      "title": "Hùng Tâm Vô Úy",
+      "gloss": "Way of Great Valor",
+      "summary": "Fearless frontline grit that gains bonus power against higher-health or shielded foes and stands firm under pressure."
+    },
+    "dieu_carve": {
+      "name": "Way of Living Sculpture",
+      "title": "One Chisel Carves the Jade",
+      "gloss": "Way of Living Sculpture",
+      "summary": "Chisel away enemy armor and ward with every blow while cultivating unmoved jade-and-stone poise."
+    },
+    "dinh_tripod": {
+      "name": "Đỉnh Đạo",
+      "title": "Cửu Đỉnh Trấn Nhạc",
+      "gloss": "Way of the Nine Tripods",
+      "summary": "Crushing cauldron mass, suppressive weighed and pressed auras, furnace refining mastery, and unyielding stance."
+    },
+    "do_the": {
+      "name": "Độ Thế Đạo",
+      "title": "Phổ Độ Chúng Sinh",
+      "gloss": "Way of World-Deliverance",
+      "summary": "Purifies corrupted ticks, cleanses ailments, and radiates protective benevolence."
+    },
+    "doan_tuyet": {
+      "name": "Đoạn Tuyệt Đạo",
+      "title": "Tuyệt Cảnh Phản Sinh",
+      "gloss": "Way of Desperate Extremity",
+      "summary": "Last-stand clutch reversals at critical health thresholds, refusing defeat and turning near-death into overwhelming power."
+    },
+    "dung_nham": {
+      "name": "Dung Nham Đạo",
+      "title": "Địa Hỏa Dung Nham",
+      "gloss": "Way of Molten Magma",
+      "summary": "Crusted volcanic armor radiating heat haze, molten sunder, and heavy caldera eruptions."
+    },
+    "duong_cam": {
+      "name": "Cổ Sắt Đạo",
+      "title": "Nhị Thập Ngũ Huyền",
+      "gloss": "Way of the Twenty-Five-String Se",
+      "summary": "Resonant twenty-five-string chords tuning combat tempo while cleansing discordant curses and soul strain."
+    },
+    "duong_sinh": {
+      "name": "Dưỡng Sinh Đạo",
+      "title": "Điều Tức Trường Sinh",
+      "gloss": "Way of Nurturing Vitality",
+      "summary": "Rhythmic breathing and meridian circulation that harmonize steady health and linh lực regeneration."
+    },
+    "giac_ngo": {
+      "name": "Giác Ngộ Đạo",
+      "title": "Đốn Ngộ Huyền Cơ",
+      "gloss": "Way of Sudden Enlightenment",
+      "summary": "An epiphany counter charged by evades, crits, and blocks that erupts into a decisive burst state."
+    },
+    "giam_thach": {
+      "name": "Giám Thạch Đạo",
+      "title": "Điểm Thạch Thành Kim",
+      "gloss": "Way of Ore-Appraisal",
+      "summary": "Expose structural seams in stone and armor, sundered and critical precision, and refine-grade sharpness."
+    },
+    "giao_long": {
+      "name": "Giao Đạo",
+      "title": "Thủy Giao Nghịch Lân",
+      "gloss": "Way of the Flood Dragon",
+      "summary": "Water-scaled companion coils that surge in ferocity and drowned pressure as health drops."
+    },
+    "hac": {
+      "name": "Hạc Đạo",
+      "title": "Tiên Hạc Vân Du",
+      "gloss": "Way of the Immortal Crane",
+      "summary": "Cloud-soaring evasion, swooping beak pierce, and serene immortal lifespan grace."
+    },
+    "hanh_lo": {
+      "name": "Hành Lộ Đạo",
+      "title": "Vạn Lý Hành Giả",
+      "gloss": "Way of the Long Pilgrimage",
+      "summary": "Travel-hardened stride that accelerates world journeys and builds unstoppable late-fight stamina and momentum."
+    },
+    "hieu_sinh": {
+      "name": "Hiếu Sinh Đạo",
+      "title": "Thượng Thiên Hiếu Sinh",
+      "gloss": "Way of Reverence for Life",
+      "summary": "Overflow heal shields, gentle wound soothing, refusal of lethal execution, and enduring vitality."
+    },
+    "hinh_phat": {
+      "name": "Hình Phạt Đạo",
+      "title": "Thiên Luật Trừng Giới",
+      "gloss": "Way of Heavenly Punishment",
+      "summary": "Judicial backlash that punishes excessive foe healing, crits, and art surges."
+    },
+    "ho_fox": {
+      "name": "Hồ Đạo",
+      "title": "Cửu Vĩ Huyễn Mị",
+      "gloss": "Way of the Nine-Tailed Fox",
+      "summary": "Charmed and veiled illusions, nine-tail decoy saves, and enchanting critical strikes."
+    },
+    "ho_phach": {
+      "name": "Hổ Phách Đạo",
+      "title": "Hổ Phách Phong Tồn",
+      "gloss": "Way of Amber Preservation",
+      "summary": "Encasing and preserving buffs and timers, resin stasis wards, and steady amber regeneration."
+    },
+    "hoa_giai": {
+      "name": "Hóa Giải Đạo",
+      "title": "Hòa Khí Tiêu Dung",
+      "gloss": "Way of Dissolution",
+      "summary": "Peacefully cleanse enemy countdown timers and erode hostile debuff stacks to stillness."
+    },
+    "hoan_chuyen": {
+      "name": "Hoán Chuyển Đạo",
+      "title": "Cửu Chuyển Sinh Tức",
+      "gloss": "Way of Nine Revolutions",
+      "summary": "Nine-step cyclical tempering that restores health and elevates vitality with each completed turn."
+    },
+    "hoan_vu": {
+      "name": "Hoàn Vũ Đạo",
+      "title": "Thương Khung Bất Lậu",
+      "gloss": "Way of the All-Encompassing Firmament",
+      "summary": "Vast cosmic dome combining durable multi-layered wards with slow, inescapable firmament pressure."
+    },
+    "hon_giac": {
+      "name": "Mộng Tỉnh Đạo",
+      "title": "Thanh Tỉnh Phá Mộng",
+      "gloss": "Way of Lucid Awakening",
+      "summary": "Shattering sleep, charm, and fear into razor-sharp lucid clarity and guaranteed critical strikes."
+    },
+    "hon_phach": {
+      "name": "Hồn Phách Đạo",
+      "title": "Tam Hồn Thất Phách",
+      "gloss": "Way of the Three Hun & Seven Po",
+      "summary": "Cyclic spiritual Hun and physical Po pulses that alternate between fortifying soul defense and amplifying soul strikes."
+    },
+    "hong_thuy": {
+      "name": "Hồng Thủy Đạo",
+      "title": "Hồng Thủy Thao Thiên",
+      "gloss": "Way of the Deluge",
+      "summary": "Sweeping floodwater drowning enemy haste, washing off buffs, and surging with relentless tides."
+    },
+    "hu_vo": {
+      "name": "Hư Vô Đạo",
+      "title": "Vạn Pháp Quy Không",
+      "gloss": "Way of Void & Annihilation",
+      "summary": "Quench enemy on-hit momentum and drain combat intensity toward absolute zero."
+    },
+    "huong": {
+      "name": "Way of Sacred Incense",
+      "title": "Pure Incense Anchoring the Spirit",
+      "gloss": "Way of Sacred Incense",
+      "summary": "Lingering aromatic mist that fogs foes, builds slow steady soul and regeneration buffers, and sharpens mental clarity."
+    },
+    "huyen_mon": {
+      "name": "Huyền Môn Đạo",
+      "title": "Huyền Môn Độn Ảnh",
+      "gloss": "Way of the Arcane Gate",
+      "summary": "Threshold portals granting blink-speed openings, untargetable veil steps, and impenetrable gatekeeper wards."
+    },
+    "huyen_thu": {
+      "name": "Huyền Thú Đạo",
+      "title": "Thái Cổ Thú Hồn",
+      "gloss": "Way of Primordial Beasts",
+      "summary": "Ancestral bloodline awakening, raw physique surge, and supreme spirit-beast taming mastery."
+    },
+    "khai_khi": {
+      "name": "Khai Khí Đạo",
+      "title": "Boundless Qi Sea",
+      "gloss": "Way of Primal Breath",
+      "summary": "Boundless linh lực reserves, breathing back spent qi after every burst."
+    },
+    "khai_thien": {
+      "name": "Khai Thiên Đạo",
+      "title": "Nhất Phủ Khai Hồng Mông",
+      "gloss": "Way of World-Cleaving",
+      "summary": "Monumental slow-charging cleave that winds power across pulses to ignore block and evade once fully wound."
+    },
+    "khat_seal": {
+      "name": "Khắc Ấn Đạo",
+      "title": "Linh Ấn Khắc Hồn",
+      "gloss": "Way of Engraved Seals",
+      "summary": "Carve cumulative rune seals onto foes with every art and strike, then detonate them into binding burst damage."
+    },
+    "khat_vong": {
+      "name": "Khát Vọng Đạo",
+      "title": "Nghịch Cảnh Bùng Cháy",
+      "gloss": "Way of Burning Aspiration",
+      "summary": "Fierce cultivation drive that erupts into clutch surges of speed, power, and survival when battered below half health."
+    },
+    "khe_pact": {
+      "name": "Khế Ước Đạo",
+      "title": "Song Phương Thiết Khế",
+      "gloss": "Way of Binding Pacts",
+      "summary": "Symmetric law covenants taxing both sides evenly while profiting from strict compliance."
+    },
+    "khiem": {
+      "name": "Khiêm Đạo",
+      "title": "Thượng Thiện Nhược Thủy",
+      "gloss": "Way of Deep Humility",
+      "summary": "Dampening incoming spikes, frugal low-cost steady arts, and measured counter-strikes against overextended foes."
+    },
+    "kho_hanh": {
+      "name": "Khổ Hạnh Đạo",
+      "title": "Thiên Chùy Bách Khổ",
+      "gloss": "Way of Ascetic Endurance",
+      "summary": "Thriving without pills, scarred fortitude, and converting endured blows into unyielding grit."
+    },
+    "kho_vinh": {
+      "name": "Khô Vinh Đạo",
+      "title": "Khô Vinh Luân Chuyển",
+      "gloss": "Way of Wither & Bloom",
+      "summary": "Alternating desiccation ticks that drain enemy vitality and rejuvenating blooms that restore your own."
+    },
+    "khoi_loi": {
+      "name": "Khôi Lỗi Đạo",
+      "title": "Cơ Quan Bách Biến",
+      "gloss": "Way of the Automaton",
+      "summary": "Clockwork decoy shells, synchronized artifact volleys, mechanical self-repair, and precision puppeteering."
+    },
+    "khoi_nguyen": {
+      "name": "Bản Nguyên Đạo",
+      "title": "Thái Sơ Bản Nguyên",
+      "gloss": "Way of Genesis Root",
+      "summary": "Amplify opening-cycle speed and sharpen foundational basic and art clarity."
+    },
+    "kich_halberd": {
+      "name": "Kích Đạo",
+      "title": "Phương Thiên Hoành Kích",
+      "gloss": "Way of the Crescent Halberd",
+      "summary": "Sweep-and-lunge halberd alternation combining armor-hooking disarms with deep piercing thrusts."
+    },
+    "kien_abode": {
+      "name": "Kiến Đạo",
+      "title": "Định Trụ Lập Cương",
+      "gloss": "Way of Sacred Architecture",
+      "summary": "Anchor pillars, formation upkeep and power scaling, sanctuary ward fortification, and unshakeable geometry."
+    },
+    "kien_nhan": {
+      "name": "Kiên Nhẫn Đạo",
+      "title": "Thủy Tích Thạch Xuyên",
+      "gloss": "Way of Unyielding Patience",
+      "summary": "Slow-boil endurance that stacks permanent resilience and steady composure across elapsed combat pulses."
+    },
+    "kim_o": {
+      "name": "Kim Ô Đạo",
+      "title": "Tam Túc Nhật Luân",
+      "gloss": "Way of the Three-Legged Crow",
+      "summary": "Solar companion scorching enemies with stacked fire while melting away dark and cold ailments."
+    },
+    "kinh_guong": {
+      "name": "Kính Đạo",
+      "title": "Linh Kính Phản Chiếu",
+      "gloss": "Way of the Spirit Mirror",
+      "summary": "First-hit reflection charges, rebounding enemy crits and curses, and crystal mirror decoys."
+    },
+    "kinh_mach": {
+      "name": "Kinh Mạch Đạo",
+      "title": "Eight Vessels Unsealed",
+      "gloss": "Way of Meridian Architecture",
+      "summary": "Unstoppable qi conduits immune to sealed meridians, driving smooth art cycling."
+    },
+    "ky_luat": {
+      "name": "Kỷ Luật Đạo",
+      "title": "Thiết Luật Bất Di",
+      "gloss": "Way of Iron Discipline",
+      "summary": "Lock your tempo in rigid iron poise to build compounding accuracy and unwavering block."
+    },
+    "lien_hoan": {
+      "name": "Liên Hoàn Đạo",
+      "title": "Liên Chiêu Bất Tuyệt",
+      "gloss": "Way of Unbroken Chains",
+      "summary": "Chaining back-to-back arts without pause, escalating combo cadence, and seamless linh lực flow between casts."
+    },
+    "linh_mach": {
+      "name": "Linh Mạch Đạo",
+      "title": "Địa Mạch Trường Lưu",
+      "gloss": "Way of Earthly Leylines",
+      "summary": "Tapping subterranean spirit veins for deep linh lực reservoirs, steady regen, and overflow wards."
+    },
+    "linh_vuu": {
+      "name": "Linh Viên Đạo",
+      "title": "Vân Viên Tiếp Kích",
+      "gloss": "Way of the Cloud Ape",
+      "summary": "Agile cloud-ape companion echoing basic strikes with heavy, stone-splitting follow-ups."
+    },
+    "lu_ban": {
+      "name": "Cơ Quan Đạo",
+      "title": "Thiên Cơ Xuân Tỏa",
+      "gloss": "Way of Celestial Clockwork",
+      "summary": "Precision spring-traps and interlocking gears snapping back whenever foes fire arts or overspend linh lực."
+    },
+    "lu_khach": {
+      "name": "Lữ Khách Đạo",
+      "title": "Vạn Lý Độc Hành",
+      "gloss": "Way of the Wandering Traveler",
+      "summary": "Brisk travel speed, unshakeable escape poise, and agile opening momentum on the open road."
+    },
+    "luan_ly": {
+      "name": "Luân Lý Đạo",
+      "title": "Quy Củ Phương Viên",
+      "gloss": "Way of Order & Measure",
+      "summary": "Reward strict basic-art-basic cadence with rising precision and punish chaotic bursts."
+    },
+    "luc": {
+      "name": "Lực Đạo",
+      "title": "Nhất Lực Phá Vạn Pháp",
+      "gloss": "Way of Absolute Force",
+      "summary": "Raw overwhelming physical shockwaves that crush finesse shields and blocks without tricks."
+    },
+    "luu_chuyen": {
+      "name": "Lưu Chuyển Đạo",
+      "title": "Chu Lưu Bất Tức",
+      "gloss": "Way of Eternal Flux",
+      "summary": "Cycle absorbed ward energy directly into linh lực recovery and surging art speed."
+    },
+    "luu_ly": {
+      "name": "Lưu Ly Đạo",
+      "title": "Lưu Ly Tịnh Thân",
+      "gloss": "Way of Glazed Crystal",
+      "summary": "Translucent crystal armor, light refraction, active debuff cleansing, and high curse and soul-hit resistance."
+    },
+    "luu_sa": {
+      "name": "Lưu Sa Đạo",
+      "title": "Hoàng Sa Trầm Luân",
+      "gloss": "Way of Shifting Sands",
+      "summary": "Sinking quicksand attrition with weighed and snared stacks, blinding grit, and burial shield-drain."
+    },
+    "luu_truyen": {
+      "name": "Lưu Truyền Đạo",
+      "title": "Vạn Cổ Lưu Phương",
+      "gloss": "Way of Eternal Transmission",
+      "summary": "Enduring seals and legacy bonuses preserved across bouts and tribulations, refusing erasure and carrying power forward."
+    },
+    "luy": {
+      "name": "Lũy Đạo",
+      "title": "Thiên Lũy Bất Di",
+      "gloss": "Way of the Citadel Rampart",
+      "summary": "Layered bastion fortifications, hardening armor after surviving bursts, and immovable citadel anchor."
+    },
+    "luyen_nguc": {
+      "name": "Minh Hỏa Đạo",
+      "title": "U Minh Quỷ Hỏa",
+      "gloss": "Way of Ghostfire",
+      "summary": "Spectral ghostfire flames searing enemy linh lực and eroding soul resistance."
+    },
+    "mac_diet": {
+      "name": "Mặc Diệt Đạo",
+      "title": "Vô Thanh Tịch Diệt",
+      "gloss": "Way of Quiet Obliteration",
+      "summary": "Xianxia primordial erasure silently dissolving enemy wards, timers, and buffs into nothingness."
+    },
+    "mac_ink": {
+      "name": "Mặc Đạo",
+      "title": "Lạc Bút Sinh Linh",
+      "gloss": "Way of Ink & Script",
+      "summary": "Living calligraphy strokes, rune-bound ink slows and binds, talisman ink synergy, and sweeping brush arcs."
+    },
+    "ngam_chant": {
+      "name": "Ngâm Vịnh Đạo",
+      "title": "Phạn Âm Tịnh Khí",
+      "gloss": "Way of Sacred Mantras",
+      "summary": "Rhythmic sacred chanting that lowers art costs, steadies qi circulation, and quiets enemy casting tempo."
+    },
+    "ngao": {
+      "name": "Ngạo Đạo",
+      "title": "Ninh Chiết Bất Khuất",
+      "gloss": "Way of Unbowed Pride",
+      "summary": "Defiant refusal to fall, surging power against higher-health or shielded foes, and unbowed spine."
+    },
+    "nghi": {
+      "name": "Nghi Đạo",
+      "title": "Nghi Hoặc Phá Vọng",
+      "gloss": "Way of Creative Doubt",
+      "summary": "Skeptical scrutiny that probes illusions, punishes predictable enemy art repeats, and blunts enemy crits."
+    },
+    "nghich_chuyen": {
+      "name": "Nghịch Chuyển Đạo",
+      "title": "Đảo Nghịch Càn Khôn",
+      "gloss": "Way of Reversal",
+      "summary": "Turning enemy debuffs back onto the caster and inverting healing or damage surges."
+    },
+    "ngoc_tho": {
+      "name": "Ngọc Thố Đạo",
+      "title": "Quảng Hàn Đảo Dược",
+      "gloss": "Way of the Moon Hare",
+      "summary": "Elusive medicinal companion brewing periodic heals, linh lực drops, and moonlight decoys."
+    },
+    "ngoc_ty": {
+      "name": "Ấn Tỷ Đạo",
+      "title": "Ngọc Tỷ Trấn Sơn",
+      "gloss": "Way of the Imperial Seal",
+      "summary": "Crushing artifact seal weights inflicting pressed and ground anchors with unmovable defense."
+    },
+    "ngu_tang": {
+      "name": "Ngũ Tạng Đạo",
+      "title": "Five-Temple Golden Bell",
+      "gloss": "Way of the Five Viscera",
+      "summary": "Internal five-organ temple harmony hardening vitality and internal injury resilience."
+    },
+    "ngu_van": {
+      "name": "Ngũ Vận Đạo",
+      "title": "Ngũ Vận Lục Khí",
+      "gloss": "Way of the Five Heavenly Motions",
+      "summary": "Seasonal cosmic flux escalating elemental affinity across prolonged fights."
+    },
+    "nguyen_vong": {
+      "name": "Nguyện Vọng Đạo",
+      "title": "Đại Nguyện Thành Chân",
+      "gloss": "Way of Vows & Prayers",
+      "summary": "Stacking quiet devotion charges through endurance toward a transcendent late-fight miracle."
+    },
+    "nhan_tinh": {
+      "name": "Nhân Tình Đạo",
+      "title": "Hồng Trần Tụ Ấm",
+      "gloss": "Way of Mortal Warmth",
+      "summary": "Drawing quiet composure, heart-demon resistance, and steady survival from mortal ties and shared warmth."
+    },
+    "nhat_duong": {
+      "name": "Dương Viêm Đạo",
+      "title": "Thái Dương Viêm Quang",
+      "gloss": "Way of Solar Corona",
+      "summary": "Blinding solar corona bursts, heat haze pressure, and radiant flares that pierce shadow and stealth."
+    },
+    "nhat_khi": {
+      "name": "Nhất Khí Đạo",
+      "title": "Nhất Khí Hóa Tam Thanh",
+      "gloss": "Way of the One Primordial Breath",
+      "summary": "Splitting one primordial core qi into cascading triple micro-echoes and protective qi decoys."
+    },
+    "nhat_thuc": {
+      "name": "Nhật Thực Đạo",
+      "title": "Nhật Thực Thiên Quang",
+      "gloss": "Way of the Eclipse",
+      "summary": "Alternates between a darkening eclipse veil that blinds foes and boosts evade, and a blazing corona eruption of critical strikes."
+    },
+    "nhuoc_thuy": {
+      "name": "Nhược Thủy Đạo",
+      "title": "Chí Nhu Dưỡng Sinh",
+      "gloss": "Way of Soft Water",
+      "summary": "Non-resisting yielding that softens incoming heavy bursts into gentle vitality restoration and flowing linh lực."
+    },
+    "no_crossbow": {
+      "name": "Nỏ Đạo",
+      "title": "Liên Nỏ Phá Giáp",
+      "gloss": "Way of the Repeating Arbalest",
+      "summary": "Loads a bolt magazine counter to unleash rapid armor-piercing salvo bursts."
+    },
+    "nong": {
+      "name": "Nông Đạo",
+      "title": "Tứ Thời Canh Tác",
+      "gloss": "Way of Spirit Husbandry",
+      "summary": "Seasonal sowing and reaping stacked growth, herb_growth and regeneration, and deep root nourishment."
+    },
+    "pham_tam": {
+      "name": "Phàm Tâm Đạo",
+      "title": "Phàm Tâm Bất Diệt",
+      "gloss": "Way of the Mortal Heart",
+      "summary": "Grounded humanity that anchors dao heart, resists mental corruption, and pierces ornate enemy buffs."
+    },
+    "phan_xa": {
+      "name": "Phản Xạ Đạo",
+      "title": "Minh Kính Phản Chiếu",
+      "gloss": "Way of the True Mirror",
+      "summary": "A spotless mirror guard that rebounds incoming strikes, blocked force, and curses back at attackers."
+    },
+    "phien": {
+      "name": "Iron Fan Dao",
+      "title": "Iron-Ribbed Gale Fan",
+      "gloss": "Way of the Iron Fan",
+      "summary": "Wind and feather-blade gusts, concealed needle bursts, and unfolding block-and-evade grace."
+    },
+    "phien_thuyen": {
+      "name": "Châu Phiệt Đạo",
+      "title": "Ngự Phong Độ Hải",
+      "gloss": "Way of Spirit Vessels",
+      "summary": "Steady helm balance, swift world transit, and wind-sail ward protection across turbulent skies."
+    },
+    "phong_an": {
+      "name": "Phong Ấn Đạo",
+      "title": "Vạn Pháp Giai Phong",
+      "gloss": "Way of Absolute Sealing",
+      "summary": "Cumulative seal stacks that lock qi, meridians, and silence enemy arts."
+    },
+    "phu_axe": {
+      "name": "Great Axe Dao",
+      "title": "Mountain-Splitting Axe",
+      "gloss": "Way of the Great Axe",
+      "summary": "Heavy cleave buildup, shield and block shattering, and sundered physical impact."
+    },
+    "phu_du": {
+      "name": "Phù Du Đạo",
+      "title": "Triêu Sinh Mộ Tử",
+      "gloss": "Way of the Mayfly",
+      "summary": "Dazzling explosive opening-seconds brilliance that races against the clock before fading."
+    },
+    "phung_hoa": {
+      "name": "Pháo Hỏa Đạo",
+      "title": "Tinh Hỏa Loạn Tráo",
+      "gloss": "Way of Starfire Pyrotechnics",
+      "summary": "Blinding festival sparks and timed fuse shells that detonate into dazzling critical bursts."
+    },
+    "phuong": {
+      "name": "Phượng Đạo",
+      "title": "Niết Bàn Tái Sinh",
+      "gloss": "Way of the Vermilion Phoenix",
+      "summary": "Ash-rebirth survival once per fight, radiant fire plumage, and purifying phoenix flame."
+    },
+    "phuong_vi": {
+      "name": "Phương Vị Đạo",
+      "title": "Bát Phương Di Hình",
+      "gloss": "Way of Spatial Bearings",
+      "summary": "Manipulation of evade angles, directional accuracy, and spatial blink counters."
+    },
+    "quy_an": {
+      "name": "Quy Ẩn Đạo",
+      "title": "Quy Ẩn Sơn Lâm",
+      "gloss": "Way of Returning to the Vale",
+      "summary": "Graceful disengagement, veiled mountain calm, and sharp counter-punishes against reckless pursuers."
+    },
+    "quy_shell": {
+      "name": "Quy Đạo",
+      "title": "Huyền Quy Trường Thọ",
+      "gloss": "Way of the Spirit Tortoise",
+      "summary": "Glacial endurance, thorny carapace return damage when shielded, and deep longevity recovery."
+    },
+    "quyen": {
+      "name": "Quyền Đạo",
+      "title": "Thiết Quyền Chấn Nhạc",
+      "gloss": "Way of the Iron Fist",
+      "summary": "Bare-knuckle combo momentum ramping per consecutive hit, shock-tremor bursts, and unbreakable stance."
+    },
+    "quyet_tam": {
+      "name": "Quyết Tâm Đạo",
+      "title": "Thiết Chí Phần Hồn",
+      "gloss": "Way of Iron Resolve",
+      "summary": "Voluntarily burns spare vitality at critical moments to unleash massive unblockable soul bursts."
+    },
+    "ren": {
+      "name": "Chú Kiếm Đạo",
+      "title": "Bách Luyện Thành Cương",
+      "gloss": "Way of Hundredfold Forging",
+      "summary": "Cumulative hammering that tempers both attack and block while elevating artifact forging mastery."
+    },
+    "sat_luc": {
+      "name": "Sát Lục Đạo",
+      "title": "Sát Ý Thành Luật",
+      "gloss": "Way of Slaughter",
+      "summary": "Escalating crimson carnage fed by bleed ticks, wounded blows, and kill momentum."
+    },
+    "son_ha": {
+      "name": "Sơn Hà Đạo",
+      "title": "Sơn Hà Tương Tế",
+      "gloss": "Way of Mountains & Rivers",
+      "summary": "Fuses immovable mountain defense and heavy body shields with fluid river linh lực regeneration and art flow."
+    },
+    "song_hanh": {
+      "name": "Song Hành Đạo",
+      "title": "Song Ảnh Đồng Hành",
+      "gloss": "Way of the Twin Path",
+      "summary": "Dual-actor choreography where cultivator and spirit companion alternate triggers, echo each other's strikes, and share shelter."
+    },
+    "song_kiem": {
+      "name": "Song Nhận Đạo",
+      "title": "Tả Hữu Song Nhận",
+      "gloss": "Way of Twin Blades",
+      "summary": "Odd/even strike polarity: left blade sunders armor, right blade delivers lethal crits."
+    },
+    "su_chron": {
+      "name": "Way of the Living Chronicle",
+      "title": "Annals Recording Merit and Fault",
+      "gloss": "Way of the Living Chronicle",
+      "summary": "Records hits dealt and taken into chronicle annal counters that empower weighted judgment arts and iron-willed resilience."
+    },
+    "suong": {
+      "name": "Sương Đạo",
+      "title": "Ngân Sương Ngưng Cốt",
+      "gloss": "Way of Hoarfrost",
+      "summary": "Brittle hoarfrost chill slowing fast strikes, shattering exposed guards, and freezing incoming blows."
+    },
+    "ta_heterodox": {
+      "name": "Tà Đạo",
+      "title": "Huyết Tế Tà Công",
+      "gloss": "Way of Heterodox Guile",
+      "summary": "Forbidden blood-life sacrifices, amplified curses, and ruthless low-HP execution."
+    },
+    "tam_dang": {
+      "name": "Tâm Đăng Đạo",
+      "title": "Tâm Đăng Trường Minh",
+      "gloss": "Way of the Soul-Lamp",
+      "summary": "Unquenchable inner lantern offering clutch low-HP wards, heart-demon resistance, and soul clarity."
+    },
+    "tan_parasol": {
+      "name": "Tán Đạo",
+      "title": "Linh Tán Khai Hợp",
+      "gloss": "Way of the Spirit Parasol",
+      "summary": "Rotating canopy parry, alternating Open-Ward and Closed-Storm stances, and deflecting whirlwind arcs."
+    },
+    "tang_an": {
+      "name": "Tàng Ẩn Đạo",
+      "title": "Ẩn Ảnh Vô Tung",
+      "gloss": "Way of Deep Concealment",
+      "summary": "Veiled openings, stealth evade recovery, and lethal ambushes loosed from unbroken shadow."
+    },
+    "tang_thuong": {
+      "name": "Tang Thương Đạo",
+      "title": "Thương Hải Tang Điền",
+      "gloss": "Way of Worldly Vicissitudes",
+      "summary": "Weathered elder resilience that grows stronger as rounds wear on and scars deepen."
+    },
+    "tao_hoa": {
+      "name": "Tạo Hóa Đạo",
+      "title": "Tạo Hóa Sinh Sinh",
+      "gloss": "Way of Genesis & Providence",
+      "summary": "Creative healing catalysts, linh lực refunds, pill mastery, and celestial providence."
+    },
+    "thai_co": {
+      "name": "Thái Cổ Đạo",
+      "title": "Thái Cổ Bất Hủ",
+      "gloss": "Way of Primordial Antiquity",
+      "summary": "Ancient monolith poise with high base defense, elemental & status suppression, and strong timer resistance."
+    },
+    "thai_cuc": {
+      "name": "Thái Cực Đạo",
+      "title": "Thái Cực Viên Chuyển",
+      "gloss": "Way of the Supreme Ultimate",
+      "summary": "Circular soft-hard parrying redirecting enemy heavy hits into counter power."
+    },
+    "thai_hu": {
+      "name": "Thái Hư Đạo",
+      "title": "Thái Hư Vô Ngại",
+      "gloss": "Way of the Great Vacuum",
+      "summary": "Ethereal empty-space phasing with high evade, tick dodging, and near-weightless linh lực casting cost."
+    },
+    "thai_nhat": {
+      "name": "Thái Nhất Đạo",
+      "title": "Thái Nhất Hợp Đạo",
+      "gloss": "Way of the Supreme One",
+      "summary": "Grand harmonizing synthesis rewarding broad mastery across distinct facets with balanced offence, defence, and sustain."
+    },
+    "thai_so": {
+      "name": "Thái Sơ Đạo",
+      "title": "Nascent Dawn Opening",
+      "gloss": "Way of the First Origin",
+      "summary": "Nascent dawn opening where the first art cycle runs accelerated and cost-reduced."
+    },
+    "tham": {
+      "name": "Tham Đạo",
+      "title": "Thôn Thiên Đoạt Bảo",
+      "gloss": "Way of Bottomless Avarice",
+      "summary": "Siphoning enemy linh lực and stripping wards and buffs into your own coffers."
+    },
+    "than_moc": {
+      "name": "Thần Mộc Đạo",
+      "title": "Thần Mộc Bất Lão",
+      "gloss": "Way of the World-Tree Bark",
+      "summary": "Iron-bark shields regenerated continuously by active healing ticks and living wood vitality."
+    },
+    "than_niem": {
+      "name": "Thần Niệm Đạo",
+      "title": "Thần Niệm Vô Tướng",
+      "gloss": "Way of Divine Thought",
+      "summary": "Lightning-fast divine sense probes that pierce stealth, expose openings, and accelerate opening soul strikes."
+    },
+    "than_thong": {
+      "name": "Thần Thông Đạo",
+      "title": "Grand Miraculous Arts",
+      "gloss": "Way of Miraculous Arts",
+      "summary": "Supercharging expensive signature arts with devastating secondary discharges."
+    },
+    "thanh_am": {
+      "name": "Thanh Âm Đạo",
+      "title": "Dư Âm Nhiễu Lương",
+      "gloss": "Way of Resonance & Echo",
+      "summary": "Sonic waves that bypass block, delayed echoing secondary hits, and time-slowing chimes."
+    },
+    "thanh_tinh": {
+      "name": "Thanh Tịnh Đạo",
+      "title": "Thanh Tịnh Bất Nhiễm",
+      "gloss": "Way of Immaculate Purity",
+      "summary": "Cleanses charm, fear, and possession while guarding spiritual serenity against heart demons and curses."
+    },
+    "thi_verse": {
+      "name": "Way of Inscribed Verse",
+      "title": "Poetic Cadence Entering the Soul",
+      "gloss": "Way of Inscribed Verse",
+      "summary": "Metered four-line art cadence crowning the fourth art with poetic burst, linh lực restoration, and crisp critical strikes."
+    },
+    "thien_chuc": {
+      "name": "Thiên Chức Đạo",
+      "title": "Kinh Vĩ Chức Thiên",
+      "gloss": "Way of Celestial Weaving",
+      "summary": "Seamless formation and talisman thread stacks that tighten and empower every subsequent cast."
+    },
+    "thien_co": {
+      "name": "Thiên Cơ Đạo",
+      "title": "Thiên Cơ Tinh Toán",
+      "gloss": "Way of Celestial Mechanisms",
+      "summary": "Foreseeing enemy cast timings, manipulating timers and clocks, and striking with astronomical precision."
+    },
+    "thien_luoi": {
+      "name": "Thiên La Đạo",
+      "title": "Thiên La Địa Võng",
+      "gloss": "Way of the Sky Net",
+      "summary": "Interlocking silk wards that snare and slow attackers each time they strike your barrier."
+    },
+    "thoat_tuc": {
+      "name": "Thoát Tục Đạo",
+      "title": "Bất Nhiễm Hồng Trần",
+      "gloss": "Way of Transcending the Dust",
+      "summary": "Detached lightness that shakes off weighed and snared grime, turning clean movement into swift grace."
+    },
+    "thuan_bash": {
+      "name": "Shield Bash Dao",
+      "title": "Immovable Iron Bastion",
+      "gloss": "Way of the Shield Bash",
+      "summary": "Converts block rating and body-shield resilience into blunt counter-rams and return damage."
+    },
+    "thuan_phac": {
+      "name": "Thuần Phác Đạo",
+      "title": "Đại Phác Bất Điêu",
+      "gloss": "Way of Uncarved Simplicity",
+      "summary": "Supercharges raw basic attacks and unadorned endurance while trading away flashy multi-buff reliance."
+    },
+    "thue_cost": {
+      "name": "Chế Hành Đạo",
+      "title": "Dĩ Chế Ngự Động",
+      "gloss": "Way of Restraint & Checks",
+      "summary": "Taxing every enemy cast with extra linh lực drain, cost penalties, and qi backlash."
+    },
+    "tich_luy": {
+      "name": "Tích Lũy Đạo",
+      "title": "Hậu Tích Bạc Phát",
+      "gloss": "Way of Patient Accumulation",
+      "summary": "Banking unused regeneration, overhealing, and pulse energy across time for a decisive, overwhelming release."
+    },
+    "tich_tinh": {
+      "name": "Tịch Tĩnh Đạo",
+      "title": "Vạn Lại Câu Tịch",
+      "gloss": "Way of Deep Quietude",
+      "summary": "Xianxia Bản Nguyên of hushed stillness that slows enemy art cadence, cools overheating fury, and calms the pulse."
+    },
+    "tien_whip": {
+      "name": "Spirit Whip Dao",
+      "title": "Coiling Serpent Whip",
+      "gloss": "Way of the Spirit Whip",
+      "summary": "Long-lash snared, hooked, and bound control that punishes evading foes from afar."
+    },
+    "tieu_dart": {
+      "name": "Tiêu Đạo",
+      "title": "Phi Tiêu Đoạt Mệnh",
+      "gloss": "Way of Throwing Darts",
+      "summary": "Ambush opening salvos, barbed bleed darts, and agile kiting evasion."
+    },
+    "tieu_ngao": {
+      "name": "Tiếu Ngạo Đạo",
+      "title": "Nhất Tiếu Phong Vân",
+      "gloss": "Way of Carefree Mirth",
+      "summary": "Laughing off heart demons and dread, audacious critical flair, and untethered swagger."
+    },
+    "tin": {
+      "name": "Tín Đạo",
+      "title": "Thệ Nguyện Bất Hồi",
+      "gloss": "Way of Unbroken Conviction",
+      "summary": "Vow-forged resolve that refuses defeat and escalates fiercely under adversity and low health."
+    },
+    "tinh_than": {
+      "name": "Tinh Thần Đạo",
+      "title": "Tinh Thần Bất Diệt",
+      "gloss": "Way of Astral Spirit",
+      "summary": "Astral spirit projection that endures soul assaults, anchors decoys, and steadily replenishes spirit qi."
+    },
+    "tinh_tu": {
+      "name": "Tinh Tú Đạo",
+      "title": "Chu Thiên Tinh Tú",
+      "gloss": "Way of the Constellations",
+      "summary": "Orbiting starlight stacks releasing periodic celestial bolt strikes."
+    },
+    "tinh_van": {
+      "name": "Tinh Vân Đạo",
+      "title": "Ngân Hà Tinh Vân",
+      "gloss": "Way of Stardust",
+      "summary": "Luminous astral shimmer scattering micro-hits, serene regeneration, and starlight poise."
+    },
+    "tra": {
+      "name": "Way of the Tea Ceremony",
+      "title": "Three Steepings of Pure Tea",
+      "gloss": "Way of the Tea Ceremony",
+      "summary": "Three steepings progression: bitter early awakening, mellow mid-fight steadiness, and calm late-fight restoration."
+    },
+    "trao": {
+      "name": "Talon Dao",
+      "title": "Crimson Hawk Talon",
+      "gloss": "Way of the Talon",
+      "summary": "Bleed lacerations, ward-tearing claws, and wounded predator scaling."
+    },
+    "trieu": {
+      "name": "Triều Đạo",
+      "title": "Hải Triều Tức Dũng",
+      "gloss": "Way of Tides",
+      "summary": "Cyclical ebb-and-flow surges, rhythmic qi recovery, and crushing wave releases."
+    },
+    "trung_nghia": {
+      "name": "Trung Nghĩa Đạo",
+      "title": "Đan Tâm Chiếu Hãn Thanh",
+      "gloss": "Way of Loyalty & Honor",
+      "summary": "Steadfast companion guard, righteous counter-strikes when struck, and an unyielding oath of honor."
+    },
+    "trung_swarm": {
+      "name": "Trùng Đạo",
+      "title": "Vạn Trùng Thực Cốt",
+      "gloss": "Way of Spirit Insects",
+      "summary": "Relentless swarm ticks, corrosive chitin attrition, and high-tempo companion pressure."
+    },
+    "truong_sinh": {
+      "name": "Trường Sinh Đạo",
+      "title": "Vạn Cổ Trường Thanh",
+      "gloss": "Way of Longevity",
+      "summary": "Deep lifespan preservation, steady vitality regeneration, and calm endurance that outlasts frantic duels."
+    },
+    "truong_staff": {
+      "name": "Trượng Đạo",
+      "title": "Thiền Trượng Trấn Địa",
+      "gloss": "Way of the Zen Scepter",
+      "summary": "Earth-planting shock rings that pacify debuffs and anchor steady defense."
+    },
+    "tu_bao": {
+      "name": "Tụ Bảo Đạo",
+      "title": "Nạp Bách Bảo Khí",
+      "gloss": "Way of Commerce & Hoards",
+      "summary": "Artifact-power treasure scaling, mission income and bargain leverage, and opulent shield-bank bursts."
+    },
+    "tu_do": {
+      "name": "Tự Do Đạo",
+      "title": "Tiêu Dao Vô Câu",
+      "gloss": "Way of Unfettered Liberty",
+      "summary": "Shrugging off bind, snared, and slowed restraints with crisp cleanse bursts, escape mastery, and flowing agility."
+    },
+    "tu_magnet": {
+      "name": "Từ Đạo",
+      "title": "Cực Từ Nhiếp Khí",
+      "gloss": "Way of Magnetism",
+      "summary": "Polarized pull and repel charges, artifact interference, and magnetic ward bypass."
+    },
+    "tu_tinh": {
+      "name": "Tự Tỉnh Đạo",
+      "title": "Phản Cầu Chư Kỷ",
+      "gloss": "Way of Self-Reflection",
+      "summary": "Converting own misses, evaded strikes, or blocked blows immediately into sharp next-hit accuracy, insight, and poise."
+    },
+    "tue_nguyet": {
+      "name": "Tuế Nguyệt Đạo",
+      "title": "Tuế Nguyệt Trường Lưu",
+      "gloss": "Way of Passing Years",
+      "summary": "Xianxia passage of time: weathers foes with Stagnation and Withering while ripening your own power across pulses."
+    },
+    "tuoc_doat": {
+      "name": "Tước Đoạt Đạo",
+      "title": "Đoạt Khí Phá Tráo",
+      "gloss": "Way of Deprivation",
+      "summary": "Stripping enemy wards and buffs, draining qi on hit, and starving recovery."
+    },
+    "tuong_khac": {
+      "name": "Tương Khắc Đạo",
+      "title": "Ngũ Hành Tương Khắc",
+      "gloss": "Way of Mutual Restraint",
+      "summary": "Exploit elemental weaknesses and resist penetration to shatter opposing buffs."
+    },
+    "tuong_niem": {
+      "name": "Tưởng Niệm Đạo",
+      "title": "Cố Nhân Dư Ý",
+      "gloss": "Way of Ancestral Remembrance",
+      "summary": "Echoing memories convert past blows and fallen instants into radiant late-fight soul strikes."
+    },
+    "tuong_sinh": {
+      "name": "Tương Sinh Đạo",
+      "title": "Ngũ Hành Tương Sinh",
+      "gloss": "Way of Mutual Generation",
+      "summary": "Chain elemental arts in living succession so each strike feeds the next element."
+    },
+    "tuong_so": {
+      "name": "Tượng Số Đạo",
+      "title": "Hà Lạc Diễn Số",
+      "gloss": "Way of Cosmic Numerology",
+      "summary": "Auspicious numbered cast cadences granting cost refunds and guaranteed precision."
+    },
+    "tuy_nguyen": {
+      "name": "Tùy Duyên Đạo",
+      "title": "Tùy Duyên Tự Tại",
+      "gloss": "Way of Following Affinity",
+      "summary": "Fortune-guided adaptability that turns shifting combat states into opportunistic linh lực refunds and lucky strikes."
+    },
+    "tuy_tam": {
+      "name": "Tùy Tâm Đạo",
+      "title": "Vô Niệm Tùy Tâm",
+      "gloss": "Way of Spontaneous Intent",
+      "summary": "Zero-hesitation instincts cutting art cast cost and shifting smoothly between attack and guard."
+    },
+    "tuyet_doi": {
+      "name": "Tuyệt Đối Đạo",
+      "title": "Nhất Ngôn Thành Pháp",
+      "gloss": "Way of Unconditional Decree",
+      "summary": "Unconditional precision windows granting sure crits, block-ignore, and no-evade decrees."
+    },
+    "van_chu": {
+      "name": "Văn Đạo",
+      "title": "Hạo Nhiên Văn Khí",
+      "gloss": "Way of Living Literature",
+      "summary": "Luminous scholar prose that purges tâm ma, strips false buffs, and silences deceitful foes."
+    },
+    "van_cloud": {
+      "name": "Vân Đạo",
+      "title": "Bạch Vân Vô Tích",
+      "gloss": "Way of Drifting Clouds",
+      "summary": "Intangible cloudstep evasion, veiled and fogged shrouds, and effortless travel."
+    },
+    "van_co": {
+      "name": "Vạn Cổ Đạo",
+      "title": "Trường Thanh Bất Lão",
+      "gloss": "Way of Ten Thousand Ages",
+      "summary": "Evergreen vitality that out-heals attrition and steadily multiplies combat stamina across long fights."
+    },
+    "van_hoi": {
+      "name": "Vấn Hỏi Đạo",
+      "title": "Thiên Vấn Cầu Chân",
+      "gloss": "Way of Relentless Inquiry",
+      "summary": "Every enemy art observed sharpens evade, accuracy, and penetration as you dissect their patterns."
+    },
+    "van_kiep": {
+      "name": "Vạn Kiếp Đạo",
+      "title": "Vạn Kiếp Bất Diệt",
+      "gloss": "Way of Ten Thousand Tribulations",
+      "summary": "Tempering the body in tribulation lightning and self-inflicted trials to emerge unyielding."
+    },
+    "van_phap": {
+      "name": "Vạn Pháp Đạo",
+      "title": "Myriad Methods as One",
+      "gloss": "Way of Myriad Methods",
+      "summary": "Rewarding varied elemental and physical art alternation with rising multi-layer mastery."
+    },
+    "van_tinh": {
+      "name": "Vẫn Tinh Đạo",
+      "title": "Tinh Vẫn Thiên Giáng",
+      "gloss": "Way of Fallen Stars",
+      "summary": "Delayed countdown meteor impacts, crater shockwaves, and burning astral iron."
+    },
+    "vinh_hang": {
+      "name": "Vĩnh Hằng Đạo",
+      "title": "Thiên Địa Đồng Thọ",
+      "gloss": "Way of Eternity",
+      "summary": "Xianxia Pháp Tắc: timeless durability resisting timers/decay and thriving in ultra-long fights."
+    },
+    "vo_giap": {
+      "name": "Huyền Giáp Đạo",
+      "title": "Huyền Quy Trấn Giáp",
+      "gloss": "Way of Xuanwu Plate",
+      "summary": "Articulated heavy plate that dampens alpha bursts and punishes attackers with thorny guard counters."
+    },
+    "vo_nga": {
+      "name": "Vô Ngã Đạo",
+      "title": "Vô Ngã Tùy Phong",
+      "gloss": "Way of Selflessness",
+      "summary": "Shedding the ego so incoming strikes glance harmlessly off emptiness, flowing into effortless evasion counters."
+    },
+    "vong_delusion": {
+      "name": "Vọng Đạo",
+      "title": "Huyễn Mộng Điên Đảo",
+      "gloss": "Way of Waking Dream & Delusion",
+      "summary": "Phantom mirrors, decoy feints, and dream-fog that leave enemies striking shadows and exposing off-guard stances."
+    },
+    "xa_renounce": {
+      "name": "Xả Đạo",
+      "title": "Đại Xả Quy Chân",
+      "gloss": "Way of Great Renunciation",
+      "summary": "Consuming excess wards and attachments to unleash devastating burst damage and clarity."
+    },
+    "xich_chain": {
+      "name": "Tỏa Liêm Đạo",
+      "title": "Huyền Xích Tỏa Hồn",
+      "gloss": "Way of Spirit Chains",
+      "summary": "Binding iron shackles applying bound, snared, and hooked against elusive targets."
+    },
+    "y_med": {
+      "name": "Y Đạo",
+      "title": "Hạnh Lâm Diệu Thủ",
+      "gloss": "Way of Medicine",
+      "summary": "Diagnostic cleanse, pill-toxin and injury resistance, and soothing restorative pulse chains."
     }
   }
 }

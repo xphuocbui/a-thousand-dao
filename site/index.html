@@ -1000,7 +1000,7 @@
         <span class="portal-section-han" aria-hidden="true">大道</span>
         <h2 id="secDaoTitle">Flagship Đạo Ways</h2>
       </div>
-      <a class="cross-link-subtle" id="secDaoLink" href="./dao/index.html">Inspect all 93 Đạo Ways &rarr;</a>
+      <a class="cross-link-subtle" id="secDaoLink" href="./dao/index.html">Inspect all 301 Đạo Ways &rarr;</a>
     </div>
     <div class="dao-strip" id="daoGrid"></div>
   </section>
@@ -1051,7 +1051,7 @@
   const HERO_QUICK_PILLS = [
     { han: "籌", en: "Build Planner", vi: "Trình Phối Đồ", href: "./planner/index.html" },
     { han: "榜", en: "Top Cultivators", vi: "Thiên Bảng Cao Thủ", href: "./characters/index.html" },
-    { han: "道", en: "93 Đạo Ways", vi: "93 Đạo Lộ", href: "./dao/index.html" },
+    { han: "道", en: `${fmtNum((META.counts || {}).dao_ways || 301)} Đạo Ways`, vi: `${fmtNum((META.counts || {}).dao_ways || 301)} Đạo Lộ`, href: "./dao/index.html" },
     { han: "圖", en: "Continent Map", vi: "Bản Đồ Đại Lục", href: "./places/index.html#view=map" },
     { han: "築", en: "Great Projects", vi: "Đại Công Trình", href: "./places/index.html#view=projects" },
     { han: "史", en: "61 Sects & Annals", vi: "61 Tông Môn & Sử Ký", href: "./history/index.html#tab=sects" },
@@ -1183,11 +1183,11 @@
       accent: "#a981d2",
       en: "Đạo Catalogue",
       vi: "Đạo Lục",
-      descEn: "Inspect all 93 authored Đạo Ways — from Sword, Alchemy, and Ice to Music, Karma, and Primordial Chaos — with interactive facet constellations, capstones, and practitioners.",
-      descVi: "Nghiên cứu toàn bộ 93 Đạo Lộ — từ Kiếm Đạo, Đan Đạo, Băng Đạo đến Cầm Đạo, Nhân Quả và Hỗn Độn — kèm tinh đồ đạo tượng, đỉnh điểm và cao thủ đại diện.",
-      tagsEn: ["93 Đạo Ways", "13,817 Nodes", "Constellation View", "Practitioners"],
-      tagsVi: ["93 Đạo Lộ", "13.817 Điểm Nút", "Tinh Đồ Đạo Tượng", "Cao Thủ"],
-      stat: (c) => `${fmtNum(c.dao_ways || 93)} ${t("Đạo Ways", "Đạo Lộ")} · ${fmtNum(c.dao_nodes || 13817)} ${t("nodes", "nút")}`,
+      descEn: `Inspect all ${fmtNum((META.counts || {}).dao_ways || 301)} authored Đạo Ways — from Sword, Alchemy, and Ice to Music, Karma, and Primordial Chaos — with interactive facet constellations, capstones, and practitioners.`,
+      descVi: `Nghiên cứu toàn bộ ${fmtNum((META.counts || {}).dao_ways || 301)} Đạo Lộ — từ Kiếm Đạo, Đan Đạo, Băng Đạo đến Cầm Đạo, Nhân Quả và Hỗn Độn — kèm tinh đồ đạo tượng, đỉnh điểm và cao thủ đại diện.`,
+      tagsEn: [`${fmtNum((META.counts || {}).dao_ways || 301)} Đạo Ways`, `${fmtNum((META.counts || {}).dao_nodes || 48104)} Nodes`, "Constellation View", "Practitioners"],
+      tagsVi: [`${fmtNum((META.counts || {}).dao_ways || 301)} Đạo Lộ`, `${fmtNum((META.counts || {}).dao_nodes || 48104)} Điểm Nút`, "Tinh Đồ Đạo Tượng", "Cao Thủ"],
+      stat: (c) => `${fmtNum(c.dao_ways || 301)} ${t("Đạo Ways", "Đạo Lộ")} · ${fmtNum(c.dao_nodes || 48104)} ${t("nodes", "nút")}`,
       renderMedia: () => `<div class="dest-motif dest-motif-dao">${DAO_MOTIF_SVG}</div>`
     },
     {
@@ -1303,7 +1303,7 @@
       { val: fmtNum(c.characters_total || 1930), en: "Cast & Spirit Beasts", vi: "Nhân Vật & Linh Thú", href: "./characters/index.html" },
       { val: fmtNum(c.places_illustrated || 254), en: "Painted Places", vi: "Địa Danh Vẽ Tay", href: "./places/index.html" },
       { val: fmtNum((c.sects || 50) + (c.fallen_sects || 11)), en: "Active & Fallen Sects", vi: "Tông Môn (Hiện & Cổ)", href: "./history/index.html#tab=sects" },
-      { val: fmtNum(c.dao_ways || 93), en: "Authored Đạo Ways", vi: "Đạo Lộ Tu Hành", href: "./dao/index.html" },
+      { val: fmtNum(c.dao_ways || 301), en: "Authored Đạo Ways", vi: "Đạo Lộ Tu Hành", href: "./dao/index.html" },
       { val: fmtNum(c.dao_do_nodes || 8051), en: "Đạo Đồ Nodes", vi: "Điểm Nút Đạo Đồ", href: "./dao-do/index.html" },
       { val: fmtNum((c.arts || 619) + (c.named_items || 661)), en: "Combat Arts & Relics", vi: "Chiêu Thức & Pháp Bảo", href: "./codex/index.html" }
     ];
@@ -1343,8 +1343,8 @@
         eyebrowVi: "Bước 2 · Căn Cơ",
         titleEn: "Realms, Đạo & Codex",
         titleVi: "Cảnh Giới, Đạo Lộ & Bách Khoa",
-        descEn: `${fmtNum(c.dao_ways || 93)} romantic Đạo Ways, ${fmtNum(c.arts || 619)} Arts, ${fmtNum(c.named_items || 661)} Named Relics, ${fmtNum(c.sets || 166)} Sets & ${fmtNum(c.glossary || 82)} Hán-Việt terms.`,
-        descVi: `${fmtNum(c.dao_ways || 93)} Đạo Lộ lãng mạn, ${fmtNum(c.arts || 619)} Chiêu Thức, ${fmtNum(c.named_items || 661)} Pháp Bảo, ${fmtNum(c.sets || 166)} Bộ Trang Bị & ${fmtNum(c.glossary || 82)} thuật ngữ Hán-Việt.`,
+        descEn: `${fmtNum(c.dao_ways || 301)} romantic Đạo Ways, ${fmtNum(c.arts || 619)} Arts, ${fmtNum(c.named_items || 661)} Named Relics, ${fmtNum(c.sets || 166)} Sets & ${fmtNum(c.glossary || 82)} Hán-Việt terms.`,
+        descVi: `${fmtNum(c.dao_ways || 301)} Đạo Lộ lãng mạn, ${fmtNum(c.arts || 619)} Chiêu Thức, ${fmtNum(c.named_items || 661)} Pháp Bảo, ${fmtNum(c.sets || 166)} Bộ Trang Bị & ${fmtNum(c.glossary || 82)} thuật ngữ Hán-Việt.`,
         links: [
           { href: "./dao/index.html", en: "Đạo Catalogue →", vi: "Đạo Lục →" },
           { href: "./codex/index.html", en: "Game Codex →", vi: "Bách Khoa →" }
@@ -1488,7 +1488,7 @@
     if (daos.length) {
       daoSec.style.display = "";
       document.getElementById("secDaoTitle").textContent = t("Flagship Đạo Ways", "Đạo Lộ Tiêu Biểu");
-      document.getElementById("secDaoLink").innerHTML = `${esc(t("Inspect all", "Khám phá đủ"))} ${fmtNum(c.dao_ways || 93)} ${esc(t("Đạo Ways", "Đạo Lộ"))} &rarr;`;
+      document.getElementById("secDaoLink").innerHTML = `${esc(t("Inspect all", "Khám phá đủ"))} ${fmtNum(c.dao_ways || 301)} ${esc(t("Đạo Ways", "Đạo Lộ"))} &rarr;`;
       document.getElementById("daoGrid").innerHTML = daos.map(w => {
         const elPills = (w.elements || []).slice(0, 2).map(eid => {
           const em = S.ELEMENT_META[eid];

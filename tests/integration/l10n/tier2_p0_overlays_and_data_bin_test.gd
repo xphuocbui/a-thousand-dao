@@ -113,7 +113,7 @@ func test_meta_achievements_40_badges_and_6_categories_resolve_in_vi_and_en() ->
 func test_combat_effects_2188_keys_traits_151_tooltip_and_swap_speed() -> void:
 	var gd := game_data()
 	var ce: Dictionary = gd.file("combat_effects").get("effects", {})
-	assert_eq(ce.size(), 2188, "all 2188 canonical combat_effects.json keys intact (474 base + 1,714 #39 Way across all 93 Ways)")
+	assert_eq(ce.size(), 5933, "all 5933 canonical combat_effects.json keys intact (474 base + 5,459 Way/scripted effects across all 301 Ways)")
 
 	var effect_icons: Dictionary = gd.file("ui_hud").get("fight_screen", {}).get("effect_icons", {})
 	var icon_count: int = 0
@@ -125,7 +125,7 @@ func test_combat_effects_2188_keys_traits_151_tooltip_and_swap_speed() -> void:
 	var loc := _make_loc("en")
 	loc.set_strict_missing_markers(true)
 
-	# Verify every single one of the 2,188 combat_effects keys resolves in both en & vi
+	# Verify every single one of the 5,933 combat_effects keys resolves in both en & vi
 	for loc_code in ["en", "vi"]:
 		loc.set_locale(loc_code)
 		for ek in ce.keys():
