@@ -420,33 +420,56 @@ most 30 % of the tile, and every badge value is also in the tooltip.
 - **F4** The debuff red is close to Fire: never a fire glow on a debuff chip.
 - **F6** The parametric pipeline looks more templated than hand-painting; quality lives in the subject library.
 - **F7** Glyphs for physical, force, chaos and soul conditions: undecided.
-- **F8 To be changed (user 2026-11-20):** the 57 painted fight icons made in the old Metal gold or Earth ochre must be
-  regenerated in the 7.5 hues of 2026-11-20: 39 arts, 10 statuses, 5 techniques, 3 wards (about $6 at medium).
-  Find them by the old hex in `assets/icons/PROVENANCE.json` prompts (#E3B341, #B9772E). **Palette v2 (same day,
-  `design/research/poe-node-icons.md` §4b) also moves Fire to flame orange #FF7A1A, Wood to qīng #22B07A, Water to
-  #2A50E0 and Earth to #B47A40**: every fight icon painted in the old Fire, Wood, Water or Earth hue joins this list,
-  and the fight screen's element colours (7.5) follow the v2 table.
+- **F8 Completed (2026-12-04; originally flagged 2026-11-20):** all **143** painted fight icons in the old v1 element
+  hues (`97` arts, `26` statuses, `13` techniques, `7` wards) have been regenerated on `gpt-image-2` at `low` quality
+  in the 7.5 / `design/research/poe-node-icons.md` §4b **Palette v2** hues — Metal silver-white `#FFFFFF` (`30`), Earth
+  ochre-brown `#B47A40` (`27`), Fire flame-orange `#FF7A1A` (`29`), Wood qīng `#22B07A` (`28`), Water sapphire
+  `#2A50E0` (`28`), plus F4 bone `#BFB39A` on `status/status_sundered` (`1`, zero fire glow) — `144` API calls incl.
+  `1` repaint (`status/counter_temper`). `assets/icons/PROVENANCE.json` is fully merged (`381` entries, `0` old v1
+  hexes remaining). QA evidence: `production/qa/evidence/art-tierB2-f8-contact-1.png`,
+  `production/qa/evidence/art-tierB2-f8-contact-2.png`, `production/qa/evidence/art-tierB2-f8-old-vs-new-compare.png`.
 - Not adopted (user, 2026-11-12): a flash cap at 4× speed.
 
-### 7.9 Đạo Đồ node art (draft, 2026-11-20)
+### 7.9 Đạo Đồ node art (draft, 2026-11-20; updated 2026-12-04)
 
-**Current state, in short (end of 2026-11-20; the bullets below are the day's record and some are superseded):**
+**Current state, in short (updated 2026-12-04; the bullets below are the 2026-11-20 record with 2026-12-04 completions noted):**
 - Stat icons: one per stat **and scope** (145), colour = group (palette v2, 7.5 and `design/research/poe-node-icons.md`
-  §4b), painted in **style 2** (dark, layered; NOT SETTLED, may go brighter or darker).
-- Notables: **one icon per distinct name** (1,414), coloured by main line, shown with a darkening tone (NOT SETTLED).
-  Big-picture idea icons are a fallback only.
-- Keystones, capabilities, Effect notables, starts: their own icon each (low quality, palette v2).
+  §4b), painted in **style 2** (dark, layered; brightness lifted on 2026-12-04 via B1 `polish_dao_do.py`).
+- Notables: **one icon per distinct name** (1,414), coloured by main line, shown with a calibrated darkening tone
+  (2026-12-04 B1 `polish_dao_do.py`). Big-picture idea icons are a fallback only.
+- Keystones, capabilities, Effect notables, starts: their own icon each (low quality, palette v2; 23 weakest specials
+  redone on 2026-12-04 in B3).
 - Frames: small, road, capability, start in bronze B1; **notables a gilded ruyi-cloud ring**, **keystones an engraved
   dragon disc with an octagonal window**.
 - Roads: the qi pearl, colour-mapped per element, candidates mixed per node.
-- Files: `assets/icons/dao_do/` as WebP; `INDEX.json` maps every node id to its icon and frame; `CATALOGUE.json` holds
-  each icon's subject, real prompt and quality (everything after palette v2 is **low**, marked `"low": true`).
+- Files: `assets/icons/dao_do/` as WebP; `INDEX.json` maps every node id (`8,051/8,051`) to its icon and frame;
+  `CATALOGUE.json` holds each icon's subject, real prompt and quality (everything after palette v2 is **low**, marked
+  `"low": true`); `assets/icons/dao_do/game/` holds the packed sprite sheets (`di-sheet-0..3.webp`, `icons.json`)
+  built by `game_icons_dao_do.py` and loaded directly by `DaoDoCanvas.load_icons()` (`src/ui/dao_do/dao_do_canvas.gd`,
+  wired 2026-11-24 and rebuilt 2026-12-04).
 - Display: icons at 85 % of the sizes below; the map's layout was spread on 2026-11-20 so no icons overlap
   (`design/dao-do/layout/`).
-- **Deferred to release** (user 2026-11-20: "mark that to do for the future when we release"): the brightness of
-  style 2 and of the notable tone; crafts reading close to fortune gold; the F8 fight-icon repaint; a per-icon pass
-  (redo the weak ones, medium quality where it shows); wiring `INDEX.json` into the Đạo Đồ screen once a graphical one
-  exists (the game has only the debug terminal today).
+- **2026-12-04 Polish & Placeholder Completion** (closing the 2026-11-20 release-backlog items):
+  - **B1 local PIL polish (`$0`, idempotent `tools/asset-pipeline/icons/polish_dao_do.py`):** calibrated style-2 stat
+    brightness (`145` `dd_statc`, shadow-preserving midtone lift), notable darkening tone (`1,414` `dd_note`, balanced
+    middle tier between recessed small nodes and bright keystones), outer-corner dark matting, and **Crafts hue
+    separation** (`140` `craft` icons OKLCH-rotated `+88°` from brass to oxidized-bronze kiln celadon-teal `#2D9A9E`,
+    cleanly distinct from Fortune gold). Evidence: `production/qa/evidence/art-tierB1-daodo-tone-compare.png`.
+  - **B3 per-icon redo pass (`95` weakest `low` icons redone on `gpt-image-2` `low` via `redo_dao_do_b3.py`):** `2`
+    starts (`kim`, `quang`), `12` keystones, `6` capabilities (fixing `cap_19` literal `"2"` text artifact and `cap_20`),
+    `3` effect notables, `16` collapsed-dark high-reuse `dd_statc`, `12` severe chromatic/style notables (`autumn_maple`,
+    `fire_sprite`, etc.), and `44` washed-out metal notables, followed by `game_icons_dao_do.py` atlas rebuild
+    (`di-sheet-0..3.webp`). Evidence: `production/qa/evidence/art-tierB3-daodo-redos-contact.png`.
+  - **F8 fight-icon repaint:** completed (`143` icons repainted to Palette v2; see §7.8 F8 above).
+  - **Đạo Đồ graphical screen wiring:** already wired (`DaoDoCanvas.load_icons()` loads `assets/icons/dao_do/game/icons.json`
+    + `di-sheet-0..3.webp` generated from `INDEX.json`, `8,051/8,051` resolved).
+  - **Tier A1 & A2 missing-placeholder completion (`51` new `low` assets, `0` missing across registries):** `9`
+    talismans, `2` Eclipse named artifacts, `5` techniques, `19` combat arts (`production/qa/evidence/art-tierA1-icons-contact.png`),
+    plus `8` Spirit Insect species icons (`assets/icons/insects/`) and `8` Wild Spirit Beast family portraits
+    (`assets/portraits/beasts/`; `production/qa/evidence/art-tierA2-companions-contact.png`). Executive before/after
+    summary: `production/qa/evidence/art-all-bundles-old-vs-new-highlights.png`.
+  - **Still deferred to release:** optional `medium`-quality hero upgrades on the highest-visibility icons where `low`
+    softness shows after user review.
 
 **Decided by the user (2026-11-20):** the recommended set now, the full set later; **round** nodes, as on a PoE passive
 tree. The test batch (12 icons, 6 frames) is the look check before the full run.

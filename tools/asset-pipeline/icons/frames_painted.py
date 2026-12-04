@@ -40,8 +40,15 @@ def measure(path):
     return r_in / c, r_core / c, r_max / c
 
 
+_FRAME_CACHE = {}
+
+
 def frame(path, kind, px, tint=None):
     """(RGBA frame at px, hole radius in px) for a painted candidate."""
+    ck = (path, kind, px, tuple(tint) if tint is not None else None)
+    if ck in _FRAME_CACHE:
+        im_c, h_c = _FRAME_CACHE[ck]
+        return im_c.copy(), h_c
     r_in, r_core, r_max = measure(path)
     S = px * FS.SS
     c = S / 2
@@ -84,7 +91,9 @@ def frame(path, kind, px, tint=None):
     hm = (r < hole).astype(np.uint8) * 255
     out.putalpha(Image.fromarray(np.minimum(np.asarray(out.getchannel("A")), 255 - hm).astype(np.uint8)))
     out.alpha_composite(img)
-    return out.resize((px, px), Image.LANCZOS), hole / FS.SS
+    res = (out.resize((px, px), Image.LANCZOS), hole / FS.SS)
+    _FRAME_CACHE[ck] = res
+    return res[0].copy(), res[1]
 
 
 def node(painting, frame_path, kind, px, tint, zoom=1.0):

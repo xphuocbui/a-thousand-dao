@@ -286,7 +286,7 @@ func test_ac2_ac3_ac4_talisman_screen_tabs_warnings_modal_esc_accessibility_and_
 	screen.select_tab(_TalismanScreen.TAB_SEAL)
 	assert_that(screen.find_child("LockedSealChecklistCard", true, false)).is_not_null()
 
-	# 2. Tab 1: TextNorm.fold search ("hoa cau" -> Hỏa Cầu Phù), PlaceholderArt, manual picker, 8 hints, focus_selected zero mutation
+	# 2. Tab 1: TextNorm.fold search ("hoa cau" -> Hỏa Cầu Phù), loaded talisman icon TextureRect, manual picker, 8 hints, focus_selected zero mutation
 	s.player.realm_index = 2
 	s.sync_player()
 	screen.show_view(GameQuery.talismans(s), "tab:0|return:abode", false)
@@ -299,10 +299,21 @@ func test_ac2_ac3_ac4_talisman_screen_tabs_warnings_modal_esc_accessibility_and_
 	search_box.text = ""
 	search_box.text_changed.emit("")
 
-	# Verify PlaceholderArt used for missing talisman icon
+	# Verify real loaded TextureRect icon on TemplateCard_hoa_cau (no PlaceholderLabel) + fallback for missing icon
 	var tpl_card: Node = screen.find_child("TemplateCard_hoa_cau", true, false)
 	assert_that(tpl_card).is_not_null()
-	assert_that(tpl_card.find_child("PlaceholderLabel", true, false)).is_not_null()
+	assert_that(tpl_card.find_child("PlaceholderLabel", true, false)).is_null()
+	var icon_rects: Array[Node] = tpl_card.find_children("*", "TextureRect", true, false)
+	var loaded_icon_rect: TextureRect = null
+	for n in icon_rects:
+		var tr: TextureRect = n as TextureRect
+		if tr != null and tr.texture != null and tr.texture != PlaceholderArt.texture():
+			loaded_icon_rect = tr
+			break
+	assert_that(loaded_icon_rect).is_not_null()
+	var fallback_tile: Control = screen._build_item_tile("", "Missing Talisman", 1)
+	assert_that(fallback_tile.find_child("PlaceholderLabel", true, false)).is_not_null()
+	fallback_tile.free()
 
 	# Toggle [Pick Manually…] & Sourcing Hints drawer (8 R2-R4 materials)
 	screen.toggle_manual_picker(true)

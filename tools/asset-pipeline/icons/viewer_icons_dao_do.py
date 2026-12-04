@@ -15,6 +15,7 @@ ROOT, OUT = sys.argv[1], sys.argv[2]
 ICONS = os.path.join(ROOT, "tools", "asset-pipeline", "icons")
 sys.path.insert(0, ICONS)
 import frames_painted as P  # noqa: E402
+import polish_dao_do as POL  # noqa: E402
 import subjects_dao_do as D  # noqa: E402
 
 AI = os.path.join(ICONS, "ai", "openai")
@@ -98,8 +99,9 @@ for n in m["nodes"]:
     if kind in ("dd_stat", "dd_statc") and k == "notable":
         fk = "notable"
     name = "%s_%s_%s" % (kind[3:], iid, fk)
-    if name not in made and kind == "dd_note" and NOTE_TONE:
-        f = tone(f, NOTE_TONE)
+    if name not in made:
+        hue = cat[(kind, iid)]["hue"]
+        f = POL.polish_image(f, kind, hue, px=256)
     framed(f, fk, name)
     out[nid] = [name, fk, t]
 import picks_dao_do as PK

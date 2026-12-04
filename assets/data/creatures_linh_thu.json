@@ -241,6 +241,7 @@
     "crane_raptor": {
       "name": "Crane & Raptor",
       "name_vi": "Hạc Ưng",
+      "portrait_path": "res://assets/portraits/beasts/family_crane_raptor.webp",
       "tags": [
         "crane",
         "bird"
@@ -291,6 +292,7 @@
     "spirit_bird": {
       "name": "Spirit Bird",
       "name_vi": "Linh Điểu",
+      "portrait_path": "res://assets/portraits/beasts/family_spirit_bird.webp",
       "tags": [
         "bird"
       ],
@@ -375,6 +377,7 @@
     "wolf_hound": {
       "name": "Wolf & Hound",
       "name_vi": "Lang Khuyển",
+      "portrait_path": "res://assets/portraits/beasts/family_wolf_hound.webp",
       "tags": [
         "wolf"
       ],
@@ -473,6 +476,7 @@
     "spirit_steed": {
       "name": "Spirit Steed",
       "name_vi": "Linh Mã",
+      "portrait_path": "res://assets/portraits/beasts/family_spirit_steed.webp",
       "tags": [
         "horse",
         "mount"
@@ -548,6 +552,7 @@
     "sable_marten": {
       "name": "Sable & Marten",
       "name_vi": "Điêu Thử",
+      "portrait_path": "res://assets/portraits/beasts/family_sable_marten.webp",
       "tags": [
         "sable"
       ],
@@ -636,6 +641,7 @@
     "lynx_tiger": {
       "name": "Lynx & Tiger",
       "name_vi": "Báo Hổ",
+      "portrait_path": "res://assets/portraits/beasts/family_lynx_tiger.webp",
       "tags": [
         "lynx"
       ],
@@ -715,6 +721,7 @@
     "cattle_turtle": {
       "name": "Earth Ox & Tortoise",
       "name_vi": "Linh Ngưu / Huyền Quy",
+      "portrait_path": "res://assets/portraits/beasts/family_cattle_turtle.webp",
       "tags": [
         "cattle"
       ],
@@ -770,6 +777,7 @@
     "seal_aquatic": {
       "name": "Aquatic Spirit",
       "name_vi": "Thủy Thú",
+      "portrait_path": "res://assets/portraits/beasts/family_seal_aquatic.webp",
       "tags": [
         "seal",
         "aquatic"

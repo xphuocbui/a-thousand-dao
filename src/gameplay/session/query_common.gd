@@ -172,6 +172,18 @@ static func item_icon(it: Dictionary, icon_cache: Dictionary = {}) -> String:
 			key = "cong_phap_" + str({"metal": "kim", "wood": "moc", "water": "thuy", "fire": "hoa", "earth": "tho"}.get(e, e))
 		"diagram_manual":   # one painted icon for every formation manual (a rolled scroll with a glowing array)
 			key = "diagram_manual"
+		"talisman":
+			var tpl: String = str(it.get("template", ""))
+			if bool(it.get("is_phu_bao", false)) or tpl == "phu_bao":
+				key = "talisman_phu_bao"
+			else:
+				key = "talisman_" + tpl
+		"talisman_pattern":
+			var ptpl: String = str(it.get("template", it.get("template_id", "")))
+			if bool(it.get("is_phu_bao_pattern", false)) or ptpl.begins_with("phu_bao") or ptpl.begins_with("pb_"):
+				key = "talisman_phu_bao"
+			else:
+				key = "talisman_" + ptpl
 		_:
 			key = "%s_%s" % [k, str(it.get("template", ""))]
 	var path: String = "res://assets/icons/items/%s.png" % key

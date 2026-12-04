@@ -142,6 +142,7 @@
     "thiet_khai": {
       "name": "Iron-Shell Beetle",
       "name_vi": "Thiết Khải Giáp Trùng",
+      "icon_path": "res://assets/icons/insects/thiet_khai.png",
       "element": "kim",
       "dtype": "phys",
       "species_cd_mult": 1.0,
@@ -194,6 +195,7 @@
     "han_tam": {
       "name": "Frost-Silk Worm",
       "name_vi": "Hàn Tằm",
+      "icon_path": "res://assets/icons/insects/han_tam.png",
       "element": "thuy",
       "dtype": "cold",
       "species_cd_mult": 1.0,
@@ -233,6 +235,7 @@
     "huyet_sat": {
       "name": "Crimson-Leech Gnat",
       "name_vi": "Huyết Sát Duệ",
+      "icon_path": "res://assets/icons/insects/huyet_sat.png",
       "element": "moc",
       "dtype": "phys",
       "species_cd_mult": 1.0,
@@ -288,6 +291,7 @@
     "xich_diem": {
       "name": "Ember-Wing Moth",
       "name_vi": "Xích Diệm Nga",
+      "icon_path": "res://assets/icons/insects/xich_diem.png",
       "element": "hoa",
       "dtype": "fire",
       "species_cd_mult": 0.9,
@@ -325,6 +329,7 @@
     "loi_cham": {
       "name": "Thunder-Needle Hornet",
       "name_vi": "Lôi Châm Phong",
+      "icon_path": "res://assets/icons/insects/loi_cham.png",
       "element": "loi",
       "dtype": "lightning",
       "species_cd_mult": 0.8,
@@ -365,6 +370,7 @@
     "thon_linh": {
       "name": "Spirit-Siphon Cicada",
       "name_vi": "Thôn Linh Thiền",
+      "icon_path": "res://assets/icons/insects/thon_linh.png",
       "element": "moc",
       "dtype": "force",
       "species_cd_mult": 1.0,
@@ -411,6 +417,7 @@
     "bich_doc": {
       "name": "Venom-Jade Scarab",
       "name_vi": "Bích Độc Trùng",
+      "icon_path": "res://assets/icons/insects/bich_doc.png",
       "element": "tho",
       "dtype": "chaos",
       "species_cd_mult": 1.0,
@@ -460,6 +467,7 @@
     "u_anh": {
       "name": "Shadow-Veil Moth",
       "name_vi": "U Ảnh Điệp",
+      "icon_path": "res://assets/icons/insects/u_anh.png",
       "element": "am",
       "dtype": "chaos",
       "species_cd_mult": 1.0,

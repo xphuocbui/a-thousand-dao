@@ -228,6 +228,7 @@ static func _talisman_material_rows(s: Object) -> Array:
 	var c: Character = s.player
 	var gd: GameData = s.gd
 	var db: WorldDB = s.db
+	var icon_cache: Dictionary = _QCommon.icon_cache(s)
 	var items_f := ItemFactory.new(gd)
 	var rows: Array = []
 	for raw_it in db.items_of(c.id):
@@ -284,7 +285,7 @@ static func _talisman_material_rows(s: Object) -> Array:
 			"resource_kind": rk,
 			"is_forbidden": is_forbidden,
 			"ineligible_reason": "forbidden_material" if is_forbidden else "",
-			"icon_path": "",
+			"icon_path": _QCommon.item_icon(it, icon_cache),
 		})
 	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if bool(a.is_forbidden) != bool(b.is_forbidden):
@@ -412,6 +413,7 @@ static func talismans(s: Object) -> Dictionary:
 	var sh: StatSheet = s.sheet()
 	var cfg: Dictionary = gd.file(Talismans.CONFIG_FILE)
 	var pb_cfg: Dictionary = Dictionary(cfg.get("phu_bao", {}))
+	var icon_cache: Dictionary = _QCommon.icon_cache(s)
 	var skill_id: String = str(cfg.get("skill", "phu_luc"))
 	var cur_lv: int = c.skill_level(skill_id)
 	var max_lv: int = int(cfg.get("max_level", 9))
@@ -510,7 +512,7 @@ static func talismans(s: Object) -> Dictionary:
 			"max_tier": max_t,
 			"unlocked": lock_reason == "",
 			"lock_reason": lock_reason,
-			"icon_path": "",
+			"icon_path": _QCommon.item_icon({"kind": "talisman", "template": tid}, icon_cache),
 			"art_spec": Dictionary(d.get("art_spec", {})).duplicate(true),
 			"fight_payload": Dictionary(d.get("fight_payload", {})).duplicate(true),
 			"utility_spec": Dictionary(d.get("utility_spec", {})).duplicate(true),
@@ -1019,6 +1021,7 @@ static func talisman_pouch(s: Object, prep_choices_fn: Callable = Callable()) ->
 	var db: WorldDB = s.db
 	var c: Character = s.player
 	var sh: StatSheet = s.sheet()
+	var icon_cache: Dictionary = _QCommon.icon_cache(s)
 	var stock_cap: int = Talismans.fight_stock_cap(sh, gd)
 	var slot_cap: int = int(sh.total("talisman_slots"))
 	if slot_cap <= 0:
@@ -1037,6 +1040,7 @@ static func talisman_pouch(s: Object, prep_choices_fn: Callable = Callable()) ->
 		st["uses_per_fight"] = mini(qty, stock_cap)
 		st["category"] = str(tdef.get("category", "slotted_combat"))
 		st["element"] = str(tdef.get("element", ""))
+		st["icon_path"] = _QCommon.item_icon({"kind": "talisman", "template": tpl}, icon_cache)
 		slotted_combat.append(st)
 
 	var pb_out: Dictionary = {}
@@ -1066,6 +1070,7 @@ static func talisman_pouch(s: Object, prep_choices_fn: Callable = Callable()) ->
 				"blind_auto_arm": bool(pb_rec.get("blind_auto_arm", true)),
 				"safety_latch_armed": bool(s._fight_prep_talismans.get("phu_bao_armed", false)),
 				"guard_spec": Array(c.slotted_phu_bao.get("guard_spec", [])).duplicate(true),
+				"icon_path": _QCommon.item_icon(pb_rec, icon_cache),
 			}
 
 	var held_prep: Array = []

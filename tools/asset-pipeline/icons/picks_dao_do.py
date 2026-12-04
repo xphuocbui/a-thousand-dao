@@ -14,7 +14,7 @@ import os
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 AI = os.path.join(HERE, "ai", "openai")
-ORDER = ("l2", "lo", "dd")   # stat style 2 (dark, layered) at low, then palette v2 at low, then the first set; was                    # palette v2 at low quality, then the first set at medium
+ORDER = ("b3r", "b3", "l2", "lo", "dd")   # B3 targeted redo/repaint at low, then stat style 2, then palette v2 at low, then first set
 _picks = None
 _log = None
 
@@ -32,11 +32,13 @@ def log():
     global _log
     if _log is None:
         _log = {}
-        p = os.path.join(HERE, "ai", "log.jsonl")
-        for line in open(p, encoding="utf-8"):
-            if line.strip():
-                r = json.loads(line)
-                _log[(r.get("kind"), r.get("id"), r.get("tag", ""))] = r
+        for p in (os.path.join(HERE, "ai", "log.jsonl"), os.path.join(AI, "dd_b3_log.jsonl")):
+            if not os.path.exists(p):
+                continue
+            for line in open(p, encoding="utf-8"):
+                if line.strip():
+                    r = json.loads(line)
+                    _log[(r.get("kind"), r.get("id"), r.get("tag", ""))] = r
     return _log
 
 

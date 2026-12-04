@@ -1199,7 +1199,12 @@ func _build_template_row(td: Dictionary) -> Control:
 	# 56x56 item tile on #1B120C ground with LinkStyle wood rarity frame + PlaceholderArt on missing icon
 	var tier_hint: int = int(td.get("fixed_tier", 0)) if str(td.get("tier_mode", "scaled")) == "fixed" else clampi(selected_tier, 0, _max_tier())
 	var tile_rarity: int = clampi(tier_hint + 1, 1, 5)
-	hb.add_child(_build_item_tile(str(td.get("icon_path", "")), str(td.get("name", tid)), tile_rarity))
+	var tpl_icon: String = str(td.get("icon_path", ""))
+	if tpl_icon == "" and tid != "":
+		var canonical_icon: String = "res://assets/icons/items/talisman_%s.png" % tid
+		if ResourceLoader.exists(canonical_icon):
+			tpl_icon = canonical_icon
+	hb.add_child(_build_item_tile(tpl_icon, str(td.get("name", tid)), tile_rarity))
 
 	var info := VBoxContainer.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2638,7 +2643,7 @@ static func sample_view(variant: String = "default") -> Dictionary:
 			"category": "slotted_combat", "use": "combat_art", "element": "hoa", "element_name": "Hỏa",
 			"tier_mode": "scaled", "fixed_tier": -1, "min_level": 0, "requires_pattern": false,
 			"pattern_known": true, "owned_total": 12, "default_tier": 1, "max_tier": 2,
-			"unlocked": true, "lock_reason": "", "icon_path": "",
+			"unlocked": true, "lock_reason": "", "icon_path": "res://assets/icons/items/talisman_hoa_cau.png",
 			"desc": "Slotted Fireball Talisman: launches a 0-spiritual-power Fire hit scaled on tier anchor.",
 		},
 		{
@@ -2646,7 +2651,7 @@ static func sample_view(variant: String = "default") -> Dictionary:
 			"category": "slotted_combat", "use": "combat_art", "element": "", "element_name": "Elementless",
 			"tier_mode": "scaled", "fixed_tier": -1, "min_level": 0, "requires_pattern": false,
 			"pattern_known": true, "owned_total": 6, "default_tier": 1, "max_tier": 2,
-			"unlocked": true, "lock_reason": "", "icon_path": "",
+			"unlocked": true, "lock_reason": "", "icon_path": "res://assets/icons/items/talisman_kim_cuong.png",
 			"desc": "Slotted Diamond-Body Talisman: casts a 0-spiritual-power tier-anchored shield ward.",
 		},
 		{
@@ -2654,7 +2659,7 @@ static func sample_view(variant: String = "default") -> Dictionary:
 			"category": "fight_prep", "use": "prep_offense", "element": "hoa", "element_name": "Hỏa",
 			"tier_mode": "scaled", "fixed_tier": -1, "min_level": 0, "requires_pattern": false,
 			"pattern_known": true, "owned_total": 3, "default_tier": 1, "max_tier": 2,
-			"unlocked": true, "lock_reason": "", "icon_path": "",
+			"unlocked": true, "lock_reason": "", "icon_path": "res://assets/icons/items/talisman_liet_hoa_phu.png",
 			"desc": "Opt-in Fight-Start Offense Prep: grants L4 damage bonus to Fire attacks.",
 		},
 		{
@@ -2662,7 +2667,7 @@ static func sample_view(variant: String = "default") -> Dictionary:
 			"category": "world_utility", "use": "evade", "element": "", "element_name": "Elementless",
 			"tier_mode": "fixed", "fixed_tier": 1, "min_level": 1, "requires_pattern": false,
 			"pattern_known": true, "owned_total": 4, "default_tier": 1, "max_tier": 1,
-			"unlocked": true, "lock_reason": "", "icon_path": "",
+			"unlocked": true, "lock_reason": "", "icon_path": "res://assets/icons/items/talisman_than_hanh.png",
 			"desc": "Dual-use Swift-Step Talisman: +20 Flee on event checks or slotted 0-Qi combat escape.",
 		},
 		{
@@ -2670,7 +2675,7 @@ static func sample_view(variant: String = "default") -> Dictionary:
 			"category": "breakthrough", "use": "breakthrough", "element": "", "element_name": "Elementless",
 			"tier_mode": "fixed", "fixed_tier": 2, "min_level": 4, "requires_pattern": false,
 			"pattern_known": true, "owned_total": 1, "default_tier": 2, "max_tier": 2,
-			"unlocked": true, "lock_reason": "", "icon_path": "",
+			"unlocked": true, "lock_reason": "", "icon_path": "res://assets/icons/items/talisman_pha_canh.png",
 			"desc": "Realm-Breaking Talisman: +5 pp on a pill breakthrough attempt (1 per realm step).",
 		},
 	]

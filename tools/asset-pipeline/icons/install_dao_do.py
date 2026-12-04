@@ -21,6 +21,7 @@ sys.path.insert(0, HERE)
 import catalogue_dao_do as C  # noqa: E402
 import frames_painted as P  # noqa: E402
 import frames_sculpt as FS  # noqa: E402
+import polish_dao_do as POL  # noqa: E402
 
 AI = os.path.join(HERE, "ai", "openai")
 DEST = os.path.join(ROOT, "assets", "icons", "dao_do")
@@ -48,9 +49,9 @@ def main():
         if not src or not os.path.exists(src):
             missing.append("%s/%s" % (k, iid))
             continue
-        im = Image.open(src).convert("RGB").resize((PX, PX), Image.LANCZOS)
         if k == "dd_stat":
             continue                                      # the bronze first set is superseded by dd_statc
+        im = POL.polish_image(src, k, e["hue"], px=PX)    # B1 deterministic polish from raw master (idempotent)
         nm = {"dd_statc": "stat_%s", "dd_idea": "idea_%s", "dd_note": "note_%s"}.get(k, "")
         nm = (nm % iid if nm else "%s_%s" % (k[3:], iid)) + ".webp"
         im.save(os.path.join(DEST, nm), "WEBP", quality=86, method=6)
@@ -81,9 +82,10 @@ def main():
                 index[str(n["id"])] = {"icon": "road_%s_%d.webp" % (rk.replace("+", "_"), P.road_candidate(n["id"])),
                                        "frame": "road", "kind": "road"}
     json.dump({"_doc": "Đạo Đồ node art (art bible 7.9): node id -> icon file in this folder, frame kind, icon kind. "
-                       "Frames are frame_<kind>.webp; FRAMES.json gives each frame's hole and the road zoom. Notable "
-                       "paintings are drawn with a darkening tone in the viewer (NOT SETTLED, art bible 7.9): gamma 1.4, "
-                       "rim 0.35, saturation 0.9. Written by install_dao_do.py.", "nodes": index},
+                       "Frames are frame_<kind>.webp; FRAMES.json gives each frame's hole and the road zoom. B1 PIL "
+                       "polish applied idempotently from raw masters by polish_dao_do.py (statc lift gamma=0.80/gain=1.08, "
+                       "notable tone gamma=1.22/edge=0.48/sat=0.92, crafts OKLCH +88 deg -> #2D9A9E). Written by install_dao_do.py.",
+               "nodes": index},
               open(os.path.join(DEST, "INDEX.json"), "w", encoding="utf-8"), separators=(",", ":"))
     print("installed\t%d icons, %d road images, %d frames -> %s" % (done, 2 * len(P.ROAD_KINDS), len(holes), os.path.relpath(DEST, ROOT)))
     print("missing\t%d %s" % (len(missing), " ".join(missing[:40])))

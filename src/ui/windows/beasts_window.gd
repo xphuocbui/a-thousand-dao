@@ -77,6 +77,9 @@ var _local_modal_spec: Dictionary = {}
 var _local_modal_opener: Control = null
 var _first_focus_ctl: Control = null
 var _last_build_usec: int = 0
+var _family_portrait_paths: Dictionary = {}
+var _insect_icon_paths: Dictionary = {}
+var _art_catalogues_loaded: bool = false
 
 
 func _init() -> void:
@@ -267,6 +270,9 @@ func reset_session() -> void:
 	_refusal_until_ms = 0
 	_refusal_banner = null
 	_first_focus_ctl = null
+	_family_portrait_paths.clear()
+	_insect_icon_paths.clear()
+	_art_catalogues_loaded = false
 	super.reset_session()
 
 
@@ -840,7 +846,7 @@ func _add_beast_card(b: Dictionary, parent: Control, look_only: bool) -> void:
 	top.add_theme_constant_override(&"separation", 8)
 	vbox.add_child(top)
 
-	var thumb: Control = _make_companion_art(str(b.get("portrait_path", "")), Vector2(48, 48), _t("ui.map.no_portrait_yet"))
+	var thumb: Control = _make_companion_art(resolve_beast_portrait_path(b), Vector2(48, 48), _t("ui.map.no_portrait_yet"))
 	thumb.name = "BeastThumb_" + bid
 	top.add_child(thumb)
 
@@ -953,7 +959,7 @@ func _build_beast_detail(v: Dictionary, b: Dictionary, parent: VBoxContainer, is
 	id_sec.add_child(top)
 
 	var psize := Vector2(88, 110) if is_comp else Vector2(112, 140)
-	var portrait: Control = _make_companion_art(str(b.get("portrait_path", "")), psize, _t("ui.map.no_portrait_yet"))
+	var portrait: Control = _make_companion_art(resolve_beast_portrait_path(b), psize, _t("ui.map.no_portrait_yet"))
 	portrait.name = "BeastDetailPortrait"
 	top.add_child(portrait)
 
@@ -1398,7 +1404,7 @@ func _add_colony_row(c: Dictionary, idx: int, total: int, parent: Control, look_
 	top.add_theme_constant_override(&"separation", 6)
 	vbox.add_child(top)
 
-	var thumb: Control = _make_companion_art(str(c.get("icon_path", "")), Vector2(40, 40), _t("ui.beasts.no_illustration_yet"))
+	var thumb: Control = _make_companion_art(resolve_insect_icon_path(c), Vector2(40, 40), _t("ui.beasts.no_illustration_yet"))
 	thumb.name = "ColonyThumb_" + cid
 	top.add_child(thumb)
 
@@ -1504,7 +1510,7 @@ func _build_colony_detail(v: Dictionary, c: Dictionary, parent: VBoxContainer, l
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override(&"separation", 10)
 	id_sec.add_child(top)
-	var icon_ctl: Control = _make_companion_art(str(c.get("icon_path", "")), Vector2(48, 48), _t("ui.beasts.no_illustration_yet"))
+	var icon_ctl: Control = _make_companion_art(resolve_insect_icon_path(c), Vector2(48, 48), _t("ui.beasts.no_illustration_yet"))
 	icon_ctl.name = "ColonyDetailIcon"
 	top.add_child(icon_ctl)
 
@@ -2196,6 +2202,79 @@ static func make_state_pill(text: String, tone: String = "wood", glyph: String =
 	lbl.add_theme_color_override(&"font_color", Illustrated.BONE)
 	pill.add_child(lbl)
 	return pill
+
+
+func _ensure_art_catalogues() -> void:
+	if _art_catalogues_loaded:
+		return
+	_art_catalogues_loaded = true
+	var fb: FileAccess = FileAccess.open("res://assets/data/creatures_linh_thu.json", FileAccess.READ)
+	if fb != null:
+		var parsed_b: Variant = JSON.parse_string(fb.get_as_text())
+		if parsed_b is Dictionary:
+			var fams: Variant = (parsed_b as Dictionary).get("beast_families", {})
+			if fams is Dictionary:
+				for fid in (fams as Dictionary):
+					var fdef: Variant = (fams as Dictionary)[fid]
+					if fdef is Dictionary:
+						var fp: String = str((fdef as Dictionary).get("portrait_path", ""))
+						if fp != "":
+							_family_portrait_paths[str(fid)] = fp
+	var fi: FileAccess = FileAccess.open("res://assets/data/creatures_linh_trung.json", FileAccess.READ)
+	if fi != null:
+		var parsed_i: Variant = JSON.parse_string(fi.get_as_text())
+		if parsed_i is Dictionary:
+			var sps: Variant = (parsed_i as Dictionary).get("species", {})
+			if sps is Dictionary:
+				for sid in (sps as Dictionary):
+					var sdef: Variant = (sps as Dictionary)[sid]
+					if sdef is Dictionary:
+						var ip: String = str((sdef as Dictionary).get("icon_path", ""))
+						if ip != "":
+							_insect_icon_paths[str(sid)] = ip
+
+
+## Resolves the best painted portrait path for Spirit Beast row [param b]:
+## explicit `portrait_path` -> authored cast portrait (`res://assets/portraits/cast/<key>.webp`) ->
+## explicit `family_portrait_path` -> canonical `beast_families[family_id].portrait_path`
+## (`creatures_linh_thu.json`) -> `""` (triggering [PlaceholderArt]).
+func resolve_beast_portrait_path(b: Dictionary) -> String:
+	var explicit_p: String = str(b.get("portrait_path", ""))
+	if explicit_p != "" and Illustrated.tex(explicit_p) != null:
+		return explicit_p
+	var ck: String = str(b.get("cast_key", ""))
+	if ck == "":
+		ck = str(b.get("key", ""))
+	if ck != "":
+		var cast_p: String = "res://assets/portraits/cast/%s.webp" % ck
+		if Illustrated.tex(cast_p) != null:
+			return cast_p
+	var fam_explicit: String = str(b.get("family_portrait_path", ""))
+	if fam_explicit != "" and Illustrated.tex(fam_explicit) != null:
+		return fam_explicit
+	var fid: String = str(b.get("family_id", ""))
+	if fid != "":
+		_ensure_art_catalogues()
+		var fam_p: String = str(_family_portrait_paths.get(fid, ""))
+		if fam_p != "" and Illustrated.tex(fam_p) != null:
+			return fam_p
+	return ""
+
+
+## Resolves the painted species icon path for Spirit Insect colony row [param c]:
+## explicit `icon_path` -> canonical `species[species_id].icon_path`
+## (`creatures_linh_trung.json`) -> `""` (triggering [PlaceholderArt]).
+func resolve_insect_icon_path(c: Dictionary) -> String:
+	var explicit_p: String = str(c.get("icon_path", ""))
+	if explicit_p != "" and Illustrated.tex(explicit_p) != null:
+		return explicit_p
+	var sid: String = str(c.get("species_id", ""))
+	if sid != "":
+		_ensure_art_catalogues()
+		var sp_p: String = str(_insect_icon_paths.get(sid, ""))
+		if sp_p != "" and Illustrated.tex(sp_p) != null:
+			return sp_p
+	return ""
 
 
 ## Renders a dark #1E2227 tile (1 px warm-ink shadow, NO outer glow) with strictly locked
