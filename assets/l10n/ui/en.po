@@ -2927,6 +2927,18 @@ msgstr "Đối thủ: {p0}"
 msgid "ui.centre.oi_thu_2"
 msgstr "Đối thủ"
 
+msgid "ui.centre.special_branch_badge"
+msgstr "✦ Special Branch"
+
+msgid "ui.centre.special_branch_locked_badge"
+msgstr "Locked"
+
+msgid "ui.centre.special_branch_locked_reason"
+msgstr "Special Branch · {p0}"
+
+msgid "ui.centre.special_branch_unlocked_reason"
+msgstr "✦ Special Branch · {p0}"
+
 msgid "ui.centre.tha_mang_spare"
 msgstr "Tha mạng (Spare)"
 

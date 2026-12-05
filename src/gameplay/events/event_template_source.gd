@@ -1273,10 +1273,12 @@ func fill_template(
 	var ch_list: Array = Array(t.get("choices", []))
 	for ci in ch_list.size():
 		var c: Dictionary = ch_list[ci]
-		if c.has("show_conditions"):
-			var sc_v: Variant = c["show_conditions"]
-			if sc_v is Dictionary and not (sc_v as Dictionary).is_empty():
-				if not _EventConditions.evaluate(sc_v as Dictionary, env, _gd, _db):
+		var sc_v: Variant = c.get("show_conditions", null)
+		var has_sc: bool = sc_v is Dictionary and not (sc_v as Dictionary).is_empty()
+		var keep_when_locked: bool = (not npc_mode) and bool(c.get("visible_when_locked", false))
+		if has_sc:
+			if not _EventConditions.evaluate(sc_v as Dictionary, env, _gd, _db):
+				if not keep_when_locked:
 					continue
 		var suc_src: Dictionary = Dictionary(c.get("success", {}))
 		var fail_src: Dictionary = Dictionary(c.get("failure", suc_src))
@@ -1347,6 +1349,18 @@ func fill_template(
 					"effects": fail_fx,
 				},
 			}
+			if has_sc:
+				ch_out["show_conditions"] = (sc_v as Dictionary).duplicate(true)
+			if bool(c.get("visible_when_locked", false)):
+				ch_out["visible_when_locked"] = true
+			if c.has("lock_hint_vi"):
+				ch_out["lock_hint_vi"] = _EventConditions.render_text(
+					c.get("lock_hint_vi", ""), subs, "ev_text:%s:%s:%d:ch%d_lhvi" % [tid, root_id, abs_s, ci]
+				)
+			if c.has("lock_hint_en"):
+				ch_out["lock_hint_en"] = _EventConditions.render_text(
+					c.get("lock_hint_en", ""), subs, "ev_text:%s:%s:%d:ch%d_lhen" % [tid, root_id, abs_s, ci]
+				)
 		raw_choices.append(ch_out)
 	if raw_choices.size() < _min_choices_cached:
 		return {}

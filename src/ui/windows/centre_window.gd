@@ -364,25 +364,36 @@ func _add_badge(text: String, bg: Color, fg: Color) -> void:
 
 
 func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
+	var is_special: bool = bool(ch.get("special_branch", o.get("special_branch", false)))
+	var is_locked: bool = bool(ch.get("locked", o.get("locked", false)))
 	var affordable: bool = bool(ch.get("affordable", o.get("ok", true)))
 	var disable_reason: String = str(ch.get("disable_reason", o.get("reason", "")))
-	if not bool(o.get("ok", true)):
+	if is_locked or not bool(o.get("ok", true)):
 		affordable = false
 		if disable_reason == "":
 			disable_reason = str(o.get("reason", ""))
+	var lock_reason: String = ""
+	var unlock_reason: String = ""
+	if is_locked:
+		lock_reason = _localized_choice_field(ch, o, "lock_reason", "reason", disable_reason)
+	elif is_special:
+		unlock_reason = _localized_choice_field(ch, o, "lock_reason", "unlock_reason", "")
+	var card_bg: Color = Illustrated.PAPER_TILE if affordable else Color("#CFC3A8")
+	var card_border: Color = Illustrated.BRASS if affordable else Illustrated.BRASS_DIM
+	var card_bw: int = 1
+	if is_special and affordable:
+		card_bg = Color("#F5EBD0")
+		card_border = Illustrated.GILT
+		card_bw = 2
+	elif is_special and is_locked:
+		card_border = Illustrated.GILT
 	var card := _UI.panel(
 		null,
-		Illustrated.box(
-			Illustrated.PAPER_TILE if affordable else Color("#CFC3A8"),
-			Illustrated.BRASS if affordable else Illustrated.BRASS_DIM,
-			1,
-			8.0,
-			3
-		),
+		Illustrated.box(card_bg, card_border, card_bw, 8.0, 3),
 		"ChoiceCard_%d" % index
 	)
 	if not affordable:
-		card.modulate = Color(1.0, 1.0, 1.0, 0.84)
+		card.modulate = Color(1.0, 1.0, 1.0, 0.86 if is_locked else 0.84)
 	var col := _UI.vbox(card, 4)
 	var top := _UI.hbox(col, 8)
 	var trait_badge: String = str(ch.get("trait_badge", ""))
@@ -396,12 +407,21 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
+	if is_special and not is_locked:
+		var badge_txt: String = _t("ui.centre.special_branch_badge")
+		var badge_tip: String = (
+			_t("ui.centre.special_branch_unlocked_reason", {"p0": unlock_reason})
+			if unlock_reason != ""
+			else badge_txt
+		)
+		top.add_child(_special_branch_pill(index, badge_txt, true, label_txt, badge_tip))
+
 	# Check / Fight odds pill with Breakdown tooltip (ADR-0005: TooltipLayer.set_tip only).
 	var check_bd: Dictionary = Dictionary(ch.get("check_breakdown", {}))
 	var fight_odds: Dictionary = Dictionary(ch.get("fight_odds", {}))
 	var situation: String = str(ch.get("situation", Dictionary(ch.get("check", {})).get("situation", "")))
 	var tip_payload: Variant = str(o.get("text", ""))
-	if not fight_odds.is_empty() or str(Dictionary(ch.get("check", {})).get("type", "")) == "combat":
+	if not is_locked and (not fight_odds.is_empty() or str(Dictionary(ch.get("check", {})).get("type", "")) == "combat"):
 		var f_chance: float = float(fight_odds.get("chance", o.get("chance", 0.5)))
 		var sit_key: String = str(fight_odds.get("situation", situation))
 		if sit_key == "":
@@ -434,7 +454,7 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 		)
 		pill.name = "OddsBadge_%d" % index
 		top.add_child(pill)
-	elif not check_bd.is_empty() or float(o.get("chance", -1.0)) >= 0.0:
+	elif not is_locked and (not check_bd.is_empty() or float(o.get("chance", -1.0)) >= 0.0):
 		var s_chance: float = float(check_bd.get("chance", o.get("chance", 0.0)))
 		var cstat: String = str(check_bd.get("stat", Dictionary(ch.get("check", {})).get("stat", "")))
 		var stat_lbl: String = _stat_label(cstat)
@@ -461,6 +481,16 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 				&"RowLabel",
 				"CheckBreakdown_%d" % index
 			)
+
+	if is_special and not is_locked and unlock_reason != "":
+		_UI.wlbl(
+			col,
+			_t("ui.centre.special_branch_unlocked_reason", {"p0": unlock_reason}),
+			0,
+			Illustrated.GILT,
+			&"RowLabel",
+			"SpecialBranchUnlock_%d" % index
+		)
 
 	# Always costs line (AC-EV-42).
 	var always_costs: Array = Array(ch.get("always_costs", ch.get("always", [])))
@@ -493,8 +523,28 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 	elif out_summary != "":
 		_UI.wlbl(col, out_summary, 0, Color(Illustrated.INK, 0.88), &"RowLabel", "OutcomeSummary_%d" % index)
 
-	# Disabled unaffordable state + explicit reason (AC-EV-42).
-	if not affordable:
+	# Disabled locked special-branch or unaffordable state + explicit reason (AC-EV-42).
+	if is_locked:
+		b.disabled = true
+		var why_lock: String = lock_reason if lock_reason != "" else _t("ui.centre.khong_u_ieu_kien")
+		var formatted_why: String = (
+			_t("ui.centre.special_branch_locked_reason", {"p0": why_lock})
+			if is_special
+			else _t("ui.centre.khong_the_chon", {"p0": why_lock})
+		)
+		TooltipLayer.set_tip(b, {"title": label_txt, "summary": formatted_why})
+		top.add_child(
+			_special_branch_pill(index, _t("ui.centre.special_branch_locked_badge"), false, label_txt, formatted_why)
+		)
+		_UI.wlbl(
+			col,
+			formatted_why,
+			0,
+			Illustrated.CINNABAR,
+			&"RowLabel",
+			"DisableReason_%d" % index
+		)
+	elif not affordable:
 		b.disabled = true
 		var why: String = disable_reason if disable_reason != "" else _t("ui.centre.khong_u_ieu_kien")
 		TooltipLayer.set_tip(b, {"title": label_txt, "summary": why})
@@ -508,10 +558,68 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 			"DisableReason_%d" % index
 		)
 	else:
+		if is_special and unlock_reason != "" and (tip_payload is String and str(tip_payload).strip_edges() == ""):
+			tip_payload = {
+				"title": label_txt,
+				"summary": _t("ui.centre.special_branch_unlocked_reason", {"p0": unlock_reason}),
+			}
 		TooltipLayer.set_tip(b, tip_payload)
 		b.pressed.connect(func(): option_chosen.emit(index))
 	_buttons.add_child(card)
 	return b
+
+
+func _localized_choice_field(
+	ch: Dictionary, o: Dictionary, ch_prefix: String, o_prefix: String, fallback: String = ""
+) -> String:
+	var l: Loc = _loc()
+	var lang: String = "en"
+	if l != null:
+		var code: String = l.active_locale().strip_edges().to_lower()
+		lang = code.get_slice("_", 0)
+		if lang == "":
+			lang = "en"
+	var o_key: String = "%s_%s" % [o_prefix, lang]
+	var ch_key: String = "%s_%s" % [ch_prefix, lang]
+	var val: String = str(o.get(o_key, "")).strip_edges()
+	if val == "":
+		val = str(ch.get(ch_key, "")).strip_edges()
+	if val == "":
+		val = str(o.get("%s_en" % o_prefix, ch.get("%s_en" % ch_prefix, ""))).strip_edges()
+	if val == "":
+		val = str(o.get("%s_vi" % o_prefix, ch.get("%s_vi" % ch_prefix, ""))).strip_edges()
+	if val == "":
+		val = fallback.strip_edges()
+	return val
+
+
+func _special_branch_pill(
+	index: int, text: String, unlocked: bool, choice_label: String, tip_summary: String
+) -> PanelContainer:
+	var pill := _UI.panel(null, null, "SpecialBranchBadge_%d" % index)
+	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var sb := StyleBoxFlat.new()
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(3)
+	sb.content_margin_left = 8.0
+	sb.content_margin_right = 8.0
+	sb.content_margin_top = 4.0
+	sb.content_margin_bottom = 4.0
+	var lbl := _UI.lbl(null, text, 13, null, false, &"RowLabel", "SpecialBranchLabel")
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if unlocked:
+		sb.bg_color = Color("#3A2814")
+		sb.border_color = Illustrated.GILT
+		lbl.add_theme_color_override(&"font_color", Color("#F4D78B"))
+	else:
+		sb.bg_color = RosewoodTheme.DISABLED_PAPER_BG
+		sb.border_color = Illustrated.GILT
+		lbl.add_theme_color_override(&"font_color", RosewoodTheme.DISABLED_PAPER_INK)
+	pill.add_theme_stylebox_override(&"panel", sb)
+	pill.add_child(lbl)
+	if tip_summary != "":
+		TooltipLayer.set_tip(pill, {"title": choice_label, "summary": tip_summary})
+	return pill
 
 
 func _odds_pill(text: String, fg: Color, tip: Variant) -> PanelContainer:

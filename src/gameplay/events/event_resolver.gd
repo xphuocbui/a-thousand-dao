@@ -52,14 +52,94 @@ func _init(gd: GameData, db: WorldDB, builds: BuildGenerator, items: ItemFactory
 	_alchemy = Alchemy.new(gd, db, items)
 
 
-## True if the player can afford the choice's "always" costs. Returns {ok, reason}.
+## True if the player can choose option [param index] (not locked and can afford its "always" costs).
+## Returns [code]{ok, reason, ...}[/code] plus special-branch metadata when present.
 func can_choose(c: Character, event: Dictionary, index: int) -> Dictionary:
-	if index < 0 or index >= event.choices.size():
-		return {"ok": false, "reason": "choose 1..%d" % event.choices.size()}
-	for fx in event.choices[index].always:
+	var choices: Array = Array(event.get("choices", []))
+	if index < 0 or index >= choices.size():
+		return {"ok": false, "reason": "choose 1..%d" % choices.size()}
+	var ch: Dictionary = choices[index] as Dictionary if choices[index] is Dictionary else {}
+	var is_special: bool = bool(ch.get("special_branch", false))
+	var r_vi: String = str(ch.get("lock_reason_vi", ""))
+	var r_en: String = str(ch.get("lock_reason_en", ""))
+	if bool(ch.get("locked", false)):
+		return {
+			"ok": false,
+			"locked": true,
+			"special_branch": true,
+			"reason": r_vi if r_vi != "" else r_en,
+			"reason_vi": r_vi,
+			"reason_en": r_en,
+		}
+	for fx in Array(ch.get("always", [])):
 		if fx.type == "linh_thach" and float(fx.amount) < 0.0 and c.linh_thach < int(-float(fx.amount)):
-			return {"ok": false, "reason": "needs %d linh thạch (you have %d)" % [int(-float(fx.amount)), c.linh_thach]}
+			var res_cost := {
+				"ok": false,
+				"reason": "needs %d linh thạch (you have %d)" % [int(-float(fx.amount)), c.linh_thach],
+			}
+			if is_special:
+				res_cost["special_branch"] = true
+				res_cost["locked"] = false
+				res_cost["unlock_reason_vi"] = r_vi
+				res_cost["unlock_reason_en"] = r_en
+			return res_cost
+	if is_special:
+		return {
+			"ok": true,
+			"reason": "",
+			"locked": false,
+			"special_branch": true,
+			"unlock_reason_vi": r_vi,
+			"unlock_reason_en": r_en,
+		}
 	return {"ok": true, "reason": ""}
+
+
+## Pure read-only preview of all choices on [param event], returning an array of
+## [code]{ok, pct, chance, reason, ...}[/code] dicts suitable for UI display.
+func preview_choices(c: Character, sheet: StatSheet, event: Dictionary) -> Array:
+	var choices: Array = Array(event.get("choices", []))
+	var out: Array = []
+	for i in choices.size():
+		var ch: Dictionary = choices[i] as Dictionary if choices[i] is Dictionary else {}
+		var allowed: Dictionary = can_choose(c, event, i)
+		var is_locked: bool = bool(allowed.get("locked", ch.get("locked", false)))
+		var is_special: bool = bool(allowed.get("special_branch", ch.get("special_branch", false)))
+		var entry := {
+			"ok": bool(allowed.get("ok", true)),
+			"pct": -1,
+			"chance": -1.0,
+			"reason": str(allowed.get("reason", "")),
+			"text": "",
+		}
+		if is_locked:
+			var r_vi: String = str(allowed.get("reason_vi", ch.get("lock_reason_vi", "")))
+			var r_en: String = str(allowed.get("reason_en", ch.get("lock_reason_en", "")))
+			entry["ok"] = false
+			entry["locked"] = true
+			entry["special_branch"] = true
+			entry["reason"] = r_vi if r_vi != "" else r_en
+			entry["reason_vi"] = r_vi
+			entry["reason_en"] = r_en
+			out.append(entry)
+			continue
+		if is_special:
+			entry["special_branch"] = true
+			entry["locked"] = false
+			entry["unlock_reason_vi"] = str(allowed.get("unlock_reason_vi", ch.get("lock_reason_vi", "")))
+			entry["unlock_reason_en"] = str(allowed.get("unlock_reason_en", ch.get("lock_reason_en", "")))
+		var chk: Dictionary = Dictionary(ch.get("check", {}))
+		var ctype: String = str(chk.get("type", "none"))
+		if ctype == "stat" and c != null:
+			var lbl: String = str(ch.get("label", ""))
+			var ev_kind: String = evade_check_kind(chk, lbl)
+			var is_ev: bool = bool(chk.get("evade", false)) or ev_kind != ""
+			var bd: Breakdown = stat_check_chance(c, sheet, str(chk.get("stat", "")), float(chk.get("difficulty", 50.0)), is_ev, ev_kind)
+			entry["chance"] = bd.total
+			entry["pct"] = roundi(bd.total * 100.0)
+			entry["text"] = "%s %d vs %d" % [str(chk.get("stat", "")), int(sheet.effective(str(chk.get("stat", "")), c) if sheet != null else c.base_stat(str(chk.get("stat", "")))), int(float(chk.get("difficulty", 50.0)))]
+		out.append(entry)
+	return out
 
 
 ## Classifies a stat check into `"flee"`, `"hide"`, `"evade"` (generic evade), or `""` (non-evade).
@@ -177,7 +257,72 @@ static func has_active_alarm_array(c: Character, db: WorldDB, place_id: String) 
 func resolve(
 	c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: Dictionary, index: int, opts: Dictionary = {}
 ) -> Dictionary:
-	var choice: Dictionary = event.choices[index]
+	var ev_choices: Array = Array(event.get("choices", []))
+	if index < 0 or index >= ev_choices.size() or not (ev_choices[index] is Dictionary):
+		return {
+			"ok": false,
+			"success": false,
+			"locked": false,
+			"error": "invalid_choice_index",
+			"reason": "choose 1..%d" % ev_choices.size(),
+			"lines": [],
+			"items": [],
+			"died": false,
+			"check_line": "",
+			"outcome_text": "",
+			"mercy_npc_id": "",
+			"mercy_pending": false,
+			"mercy_target_id": "",
+			"tame_offer": {},
+			"tame_pending": false,
+			"tame_result": {},
+			"warnings": ["refused invalid choice index %d" % index],
+			"paid": 0,
+			"budget_empty": false,
+			"co_duyen_granted": false,
+			"scheduled_followups": [],
+			"story_actions": [],
+			"uncovered_chronicles": [],
+			"dao_glimpse": {},
+			"events": [],
+			"talisman_used": [],
+			"talisman_unslotted": [],
+		}
+	var choice: Dictionary = ev_choices[index] as Dictionary
+	if bool(choice.get("locked", false)):
+		var r_vi: String = str(choice.get("lock_reason_vi", ""))
+		var r_en: String = str(choice.get("lock_reason_en", ""))
+		return {
+			"ok": false,
+			"success": false,
+			"locked": true,
+			"error": "locked_special_branch",
+			"reason": r_vi if r_vi != "" else r_en,
+			"reason_vi": r_vi,
+			"reason_en": r_en,
+			"lines": [],
+			"items": [],
+			"died": false,
+			"check_line": "",
+			"outcome_text": "",
+			"mercy_npc_id": "",
+			"mercy_pending": false,
+			"mercy_target_id": "",
+			"tame_offer": {},
+			"tame_pending": false,
+			"tame_result": {},
+			"warnings": ["refused locked special branch choice %d" % index],
+			"paid": 0,
+			"budget_empty": false,
+			"co_duyen_granted": false,
+			"scheduled_followups": [],
+			"story_actions": [],
+			"uncovered_chronicles": [],
+			"dao_glimpse": {},
+			"events": [],
+			"talisman_used": [],
+			"talisman_unslotted": [],
+		}
 	var lines: Array = []
 	var items: Array = []
 	var warnings: Array = []
@@ -354,6 +499,7 @@ func resolve(
 			c.death_cause = "Tử nạn: %s" % event.title
 			died = true
 	return {
+		"ok": true,
 		"success": success,
 		"lines": lines.filter(func(l): return l != ""),
 		"items": items,
@@ -962,6 +1108,8 @@ func resolve_npc(
 	var n_ch: int = choices.size()
 	for i in n_ch:
 		var ch: Dictionary = choices[i] as Dictionary
+		if bool(ch.get("locked", false)):
+			continue
 		var can_pay: bool = true
 		var alw_v: Variant = ch.get("always")
 		if alw_v is Array and not (alw_v as Array).is_empty():
@@ -976,9 +1124,16 @@ func resolve_npc(
 			pick_list.append({"base": float(ch.get("base", 1.0)), "tags": t_v as Array if t_v is Array else []})
 			index_map.append(i)
 	if pick_list.is_empty():
-		var t0_v: Variant = (choices[0] as Dictionary).get("tags")
-		pick_list.append({"base": 1.0, "tags": t0_v as Array if t0_v is Array else []})
-		index_map.append(0)
+		for i in n_ch:
+			var ch_fb: Dictionary = choices[i] as Dictionary
+			if bool(ch_fb.get("locked", false)):
+				continue
+			var t0_v: Variant = ch_fb.get("tags")
+			pick_list.append({"base": 1.0, "tags": t0_v as Array if t0_v is Array else []})
+			index_map.append(i)
+			break
+	if pick_list.is_empty():
+		return {"ok": false, "choice_index": -1, "event_log_id": ""}
 	var picked_local: int = NpcTraits.pick_choice(_gd, npc_rec, pick_list, eid, abs_season, game_seed)
 	var choice_idx: int = index_map[clampi(picked_local, 0, index_map.size() - 1)]
 	var choice: Dictionary = choices[choice_idx] as Dictionary

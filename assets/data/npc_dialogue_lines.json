@@ -5132,6 +5132,400 @@
       "region_ids": [],
       "tones": [],
       "text": "{vocative_lead}đêm Hoa Đăng Bách Niên năm 1346 thật khiến lòng người lắng lại—hàng triệu ngọn đèn bay qua trời Cửu Châu như lời nhắc rằng dù môn phái đổi dời, đạo tâm vẫn hướng về một phương bình yên."
+    },
+    {
+      "id": "wfl_121_dl_to_cam_loan",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ov_dl_to_cam_loan_eternal"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "phuong_minh",
+        "lac_ha",
+        "phan_vu"
+      ],
+      "region_ids": [
+        16,
+        17,
+        20
+      ],
+      "tones": [],
+      "text": "{vocative_lead}gần đây từ Chu Tước Các tới tận các bến rượu nam phương đâu đâu cũng nhắc tiếng chuông Ngô Đồng ngân đôi đêm ấy—người ta bảo đạo lữ của Tô Cẩm Loan không chỉ sánh nổi ba nhịp Phượng Phiến mà còn khiến lửa Phượng Minh Cung ấm mà chẳng thiêu rụi lòng người."
+    },
+    {
+      "id": "wfl_122_dl_ve_tinh_han",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ov_dl_ve_tinh_han_eternal"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "thien_xu",
+        "bang_tam",
+        "cung_tinh"
+      ],
+      "region_ids": [
+        14,
+        15
+      ],
+      "tones": [],
+      "text": "{vocative_lead}đêm nay lên bậc đá Bắc Thần Điện thấy ngọn đèn canh khuya của Vệ Tinh Hàn trưởng lão sáng ấm hơn trước nhiều—đệ tử trong tông đều kháo nhau từ ngày kết đạo lữ cùng {you}, thanh kiếm tinh quang lạnh lẽo ba trăm năm của nàng cuối cùng cũng có người chia nửa trời sao."
+    },
+    {
+      "id": "wfl_123_dl_tan_tuyet_cam",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ov_dl_tan_tuyet_cam_eternal"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "bang_tam",
+        "phuong_minh",
+        "le_hoa"
+      ],
+      "region_ids": [
+        7,
+        8
+      ],
+      "tones": [],
+      "text": "{vocative_lead}đêm bão tuyết trên Ngọc Hồ Sơn giờ chẳng còn lạnh lẽo như xưa nữa—đệ tử đi ngang hàn đình vẫn nghe tiếng thất huyền cầm của Tần Tuyết Cầm hòa cùng một hơi thở ấm, bảo rằng từ khi có đạo lữ, băng tâm không hóa đá mà lại càng trong."
+    },
+    {
+      "id": "wfl_124_dl_hua_thanh_dao",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ov_dl_hua_thanh_dao_eternal"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "tung_dao",
+        "bang_tam",
+        "van_hac"
+      ],
+      "region_ids": [
+        3,
+        4,
+        5
+      ],
+      "tones": [],
+      "text": "{vocative_lead}người qua đường phía bắc Tùng Đào Cung ai cũng trầm trồ rễ linh mạch cháy xém ba trăm năm trước nay đã nở đầy hoa đào—đệ tử trong cung bảo từ ngày Thái thượng Hứa Thanh Đào có đạo lữ cùng chia gánh nặng, nụ cười của nàng chẳng còn giấu nét mệt mỏi nữa."
+    },
+    {
+      "id": "wfl_125_dl_tieu_lac_anh",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ov_dl_tieu_lac_anh_eternal"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "lac_ha",
+        "phuong_minh",
+        "thien_bao"
+      ],
+      "region_ids": [
+        11,
+        12,
+        13
+      ],
+      "tones": [],
+      "text": "{vocative_lead}đệ tử tuần sơn Lạc Hà Tông nay kể mãi trận Lạc Hà Song Ảnh Kiếm chiều hôm ấy—xưa nay Tiêu Lạc Anh chẳng bao giờ để ai đứng sát vai trái mình trong trận, vậy mà nay có {you} kề vai giữ nửa góc trời ráng đỏ, kiếm khí chỉ càng sắc bén gấp bội."
+    },
+    {
+      "id": "wfl_126_dl_tham_tich_vu",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ov_dl_tham_tich_vu_eternal"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "thinh_vu",
+        "thien_xu",
+        "xuyen_lam"
+      ],
+      "region_ids": [
+        15,
+        18,
+        19
+      ],
+      "tones": [],
+      "text": "{vocative_lead}trà quán phương nam mấy mùa nay truyền tai nhau chuyện chiếc chuông đồng nhỏ không quả lắc trên tán dù trúc đốm của Thẩm Tịch Vũ nay có thêm một chiếc treo đôi—người Thính Vũ Lâu khẽ bảo từ ngày có {you} đi chung một tán dù, lưới mật báo chẳng còn lạnh lẽo vô tình như trước."
+    },
+    {
+      "id": "wfl_127_dl_bach_ngung_lo",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ov_dl_bach_ngung_lo_eternal"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "bang_tam",
+        "hong_lo",
+        "da_quang"
+      ],
+      "region_ids": [
+        7,
+        8
+      ],
+      "tones": [],
+      "text": "{vocative_lead}đêm nào ngang qua hồ băng Hàn Giao Chử cũng thấy vòng băng ánh đèn ấm không tan gọi là Ngưng Lộ Hàm Ôn Trận—đệ tử Băng Tâm Các trầm trồ rằng từ khi Bạch Ngưng Lộ sánh vai cùng {you}, bàn tay trái từng run lạnh vì khắc trận của nàng giờ vững như đá ngọc."
+    },
+    {
+      "id": "wfl_128_dl_tham_chieu_anh",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ov_dl_tham_chieu_anh_eternal"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "thien_xu",
+        "cung_tinh",
+        "hoa_tinh"
+      ],
+      "region_ids": [
+        14,
+        15
+      ],
+      "tones": [],
+      "text": "{vocative_lead}học sĩ ở Bắc Thần Điện gần đây hay nhắc Chiếu Ảnh Song Hoàn Trận—họ bảo Thẩm Chiếu Ảnh không còn khép lòng lạnh lẽo như thuở mới bước lên đài nhật thực nữa, bởi bên cạnh nàng có {you} nhìn thẳng cả ánh sáng lẫn bóng tối mà chẳng hề né tránh."
+    },
+    {
+      "id": "wfl_129_dl_do_thanh_tieu",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ov_dl_do_thanh_tieu_eternal"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "tung_dao",
+        "thai_chi",
+        "van_hac"
+      ],
+      "region_ids": [
+        3,
+        4,
+        5
+      ],
+      "tones": [],
+      "text": "{vocative_lead}đệ tử Đan Phòng Tùng Đào Cung giờ ai cũng chuộng Tùng Tiêu Hòa Đỉnh Phổ—họ bảo từ khi Đỗ Thanh Tiêu kết đạo lữ cùng {you}, tiếng sáo trúc điều hỏa của nàng chẳng còn phải lén thổi sau nhà kho nhựa thông nữa mà thành thanh âm êm lòng cả ngọn núi."
+    },
+    {
+      "id": "wfl_130_dl_trieu_xich_ha",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ov_dl_trieu_xich_ha_eternal"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "lac_ha",
+        "phuong_minh",
+        "nam_pho"
+      ],
+      "region_ids": [
+        11,
+        12,
+        13
+      ],
+      "tones": [],
+      "text": "{vocative_lead}từ bữa Thất Thức Xích Hà Kiếm vang danh trên võ đài Lạc Hà Tông, mấy nhà buôn ưa mặc cả chỗ cầu đá cũng phải nể mặt—ai cũng bảo Triệu Xích Hà cùng đạo lữ {you} đã giữ lại trọn vẹn xương sống kiếm khách của bản tông."
+    },
+    {
+      "id": "wfl_131_dl_vuong_kim_tri",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ov_dl_vuong_kim_tri_eternal"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "thien_bao",
+        "lac_ha",
+        "minh_loan"
+      ],
+      "region_ids": [
+        12,
+        13
+      ],
+      "tones": [],
+      "text": "{vocative_lead}dạo này mua bán ở Vật Hoa Thị ai nhìn thấy dấu Kim Tri Song Giám Ấn cũng yên tâm mở túi—khách thương bảo Vương Kim Tri vốn mắt tinh đọc thấu cốt tủy dưới lớp sơn son, nay có đạo lữ {you} đồng tâm giữ sổ thì chẳng phường gian thương nào lọt nổi qua mắt hai người."
+    },
+    {
+      "id": "wfl_132_dl_ninh_da_dang",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ov_dl_ninh_da_dang_eternal"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}lái đò đêm qua khúc sông Thủy Khẩu giờ chẳng còn lo lạc bến—họ bảo hai ngọn Song Đăng Bình Độ gió mưa không tắt kia là do Ninh Dạ Đăng cùng đạo lữ {you} tự tay treo lên, để người tha hương nào cũng nhớ trên đời vẫn có một bếp lửa chờ mình."
+    },
+    {
+      "id": "wfl_133_dl_to_ngan_tuyet",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ov_dl_to_ngan_tuyet_eternal"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "bang_tam",
+        "le_hoa",
+        "ham_nguyet"
+      ],
+      "region_ids": [
+        7,
+        8
+      ],
+      "tones": [],
+      "text": "{vocative_lead}từ sau kỳ Sương Hoa Song Mạch Kiếm Đồ trên đỉnh Hồi Lộ Phong, đệ tử Băng Tâm Các xuống núi đo mạch tuyết ai cũng nhắc đôi trâm bạc của Tô Ngân Tuyết—họ bảo có đạo lữ {you} cùng dò từng đường băng nứt, kiếm ý sương hoa của nàng càng trong mà chẳng hề cô lạnh."
+    },
+    {
+      "id": "wfl_134_dl_chu_hoa_linh",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ov_dl_chu_hoa_linh_eternal"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "phuong_minh",
+        "chuc_ha",
+        "phan_vu"
+      ],
+      "region_ids": [
+        16,
+        17,
+        20
+      ],
+      "tones": [],
+      "text": "{vocative_lead}thuyền tu sĩ đi biển nam đêm mưa giờ cứ thấy đốm lửa vàng trong veo trên bờ đá Dục Nhật Đảo là yên lòng—người Phượng Minh Cung bảo ngọn Minh Vũ Tịnh Hỏa Đăng ấy do Chu Hòa Linh cùng đạo lữ {you} nhóm lên, lửa phượng không thiêu người mà chỉ che chở kẻ hoạn nạn."
+    },
+    {
+      "id": "wfl_135_dl_diep_hoang_ha",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ov_dl_diep_hoang_ha_eternal"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "lac_ha",
+        "thien_bao",
+        "binh_thuy"
+      ],
+      "region_ids": [
+        11,
+        12,
+        13
+      ],
+      "tones": [],
+      "text": "{vocative_lead}mỗi độ hoàng hôn nhuộm vàng bến Ngư Ca Xuyên, kiếm khách qua đường đều nhắc Vãn Hà Song Kiếm Hội—họ bảo Diệp Hoàng Hà vốn phóng khoáng không giấu nụ cười, nay có đạo lữ {you} cùng chạm chén giao kiếm thì cả bến sông rộn vang hào khí."
+    },
+    {
+      "id": "wfl_136_dl_nguyet_thanh_tra",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ov_dl_nguyet_thanh_tra_eternal"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}khách giang hồ đi ngang Lãnh Nguyệt Lâm gần Quy Điểu Trấn hay rỉ tai nhau về ngọn đèn trúc trước am Nguyệt Trà—họ bảo Nguyệt Thanh Trà cùng đạo lữ {you} pha một ấm trà sương trăng đủ làm dịu lòng cả những kiếm khách nóng nảy nhất giữa thời cuộc đổi dời."
     }
   ],
   "bond_lines": [

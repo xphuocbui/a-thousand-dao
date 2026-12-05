@@ -81,24 +81,42 @@ func normalize(
 	var rarity_bonus: int = maxi(0, int(opts.get("rarity_bonus", rd.get("rarity_bonus", 0))))
 	var npc_mode: bool = bool(opts.get("npc_mode", false))
 	var filtered_raw: Array = []
+	var filtered_meta: Array = []
 	var has_env: bool = not env.is_empty()
 	for rc in raw_choices as Array:
 		if typeof(rc) != TYPE_DICTIONARY:
 			warnings.append("dropped a non-object choice")
 			continue
 		var rcd: Dictionary = rc as Dictionary
-		if has_env:
-			var sc_v: Variant = rcd.get("show_conditions")
-			if sc_v is Dictionary and not (sc_v as Dictionary).is_empty():
-				if not _EventConditions.evaluate(sc_v as Dictionary, env, _gd, _db):
-					continue
+		var sc_v: Variant = rcd.get("show_conditions")
+		var has_sc: bool = sc_v is Dictionary and not (sc_v as Dictionary).is_empty()
+		var vwl: bool = bool(rcd.get("visible_when_locked", false))
+		var is_locked: bool = false
+		var is_special: bool = false
+		if has_sc:
+			if has_env:
+				var met: bool = _EventConditions.evaluate(sc_v as Dictionary, env, _gd, _db)
+				if not met:
+					if vwl and not npc_mode:
+						is_locked = true
+						is_special = true
+					else:
+						continue
+				elif vwl and not npc_mode:
+					is_locked = false
+					is_special = true
+			elif vwl and not npc_mode:
+				is_locked = false
+				is_special = true
 		filtered_raw.append(rcd)
+		filtered_meta.append({"locked": is_locked, "special": is_special})
 	if filtered_raw.size() < min_choices:
 		return {"ok": false, "error": "too few valid choices", "warnings": warnings}
 	var max_choices: int = int(cfg.max_choices)
 	if filtered_raw.size() > max_choices:
 		warnings.append("choices truncated to %d" % max_choices)
 		filtered_raw = filtered_raw.slice(0, max_choices)
+		filtered_meta = filtered_meta.slice(0, max_choices)
 	var npc_id: String = _resolve_npc(rd.get("npc"), ctx, rng, warnings, cfg)
 	var choices: Array = []
 	var fx_opts := {
@@ -109,12 +127,16 @@ func normalize(
 		"npc_mode": npc_mode
 	}
 	var free_exists: bool = false
-	for rcd in filtered_raw:
+	for fi in filtered_raw.size():
+		var rcd: Dictionary = filtered_raw[fi] as Dictionary
+		var fmeta: Dictionary = filtered_meta[fi] as Dictionary
+		var is_locked: bool = bool(fmeta.get("locked", false))
+		var is_special: bool = bool(fmeta.get("special", false))
 		var check: Dictionary = _check(rcd.get("check"), npc_id, rd, warnings, cfg)
 		var suc_raw: Variant = rcd.get("success")
 		var fail_raw: Variant = rcd.get("failure", suc_raw)
 		var always_fx: Array = _effects(rcd.get("always"), ctx, warnings, "always", fx_opts, cfg)
-		if not free_exists:
+		if not is_locked and not free_exists:
 			var has_cost: bool = false
 			for afx in always_fx:
 				if (afx as Dictionary).type == "linh_thach" and float((afx as Dictionary).amount) < 0.0:
@@ -136,6 +158,14 @@ func normalize(
 			ch_out["show_conditions"] = (
 				{} if (sc_v2 as Dictionary).is_empty() else (sc_v2 as Dictionary).duplicate(true)
 			)
+		if is_special:
+			var sc_dict: Dictionary = sc_v2 as Dictionary if sc_v2 is Dictionary else {}
+			var desc: Dictionary = _describe_condition_requirement(sc_dict, rcd, _gd, _db)
+			ch_out["special_branch"] = true
+			ch_out["visible_when_locked"] = true
+			ch_out["locked"] = is_locked
+			ch_out["lock_reason_vi"] = str(desc.get("vi", ""))
+			ch_out["lock_reason_en"] = str(desc.get("en", ""))
 		choices.append(ch_out)
 	if choices.size() < min_choices:
 		return {"ok": false, "error": "too few valid choices", "warnings": warnings}
@@ -726,3 +756,281 @@ static func _text(v: Variant, max_chars: int) -> String:
 		return trimmed.substr(0, max_chars) if trimmed.length() > max_chars else trimmed
 	var s: String = str(v).strip_edges()
 	return s.substr(0, max_chars) if s.length() > max_chars else s
+
+
+## Derives localized VI & EN trigger requirement descriptions for a Special-Branch choice
+## from explicit [code]lock_hint_vi[/code]/[code]lock_hint_en[/code] overrides or [param sc_dict].
+static func describe_condition_requirement(
+	sc_dict: Dictionary, rcd: Dictionary, gd: GameData, db: WorldDB
+) -> Dictionary:
+	return _describe_condition_requirement(sc_dict, rcd, gd, db)
+
+
+static func _describe_condition_requirement(
+	sc_dict: Dictionary, rcd: Dictionary, gd: GameData, db: WorldDB
+) -> Dictionary:
+	var hint_vi: String = str(rcd.get("lock_hint_vi", "")).strip_edges()
+	var hint_en: String = str(rcd.get("lock_hint_en", "")).strip_edges()
+	if hint_vi != "" and hint_en != "":
+		return {"vi": hint_vi, "en": hint_en}
+	var derived: Dictionary = _describe_cond_parts(sc_dict, gd, db)
+	var out_vi: String = hint_vi if hint_vi != "" else str(derived.get("vi", ""))
+	var out_en: String = hint_en if hint_en != "" else str(derived.get("en", ""))
+	if out_vi == "":
+		out_vi = "Cần điều kiện đặc biệt"
+	if out_en == "":
+		out_en = "Requires special condition"
+	return {"vi": out_vi, "en": out_en}
+
+
+static func _describe_cond_parts(cond: Dictionary, gd: GameData, db: WorldDB) -> Dictionary:
+	if cond.is_empty():
+		return {"vi": "", "en": ""}
+	var ctype: String = str(cond.get("type", "")).strip_edges()
+	match ctype:
+		"all":
+			var vi_parts: PackedStringArray = PackedStringArray()
+			var en_parts: PackedStringArray = PackedStringArray()
+			for sub in Array(cond.get("items", [])):
+				if sub is Dictionary:
+					var d: Dictionary = _describe_cond_parts(sub as Dictionary, gd, db)
+					var sv: String = str(d.get("vi", "")).strip_edges()
+					var se: String = str(d.get("en", "")).strip_edges()
+					if sv != "":
+						vi_parts.append(sv)
+					if se != "":
+						en_parts.append(se)
+			return {"vi": " + ".join(vi_parts), "en": " + ".join(en_parts)}
+		"any":
+			var vi_parts: PackedStringArray = PackedStringArray()
+			var en_parts: PackedStringArray = PackedStringArray()
+			for sub in Array(cond.get("items", [])):
+				if sub is Dictionary:
+					var d: Dictionary = _describe_cond_parts(sub as Dictionary, gd, db)
+					var sv: String = str(d.get("vi", "")).strip_edges()
+					var se: String = str(d.get("en", "")).strip_edges()
+					if sv != "":
+						vi_parts.append(sv)
+					if se != "":
+						en_parts.append(se)
+			return {"vi": " hoặc ".join(vi_parts), "en": " or ".join(en_parts)}
+		"not":
+			var sub_v: Variant = cond.get("item", cond.get("cond", null))
+			if sub_v is Dictionary and str((sub_v as Dictionary).get("type", "")) == "sect_at_war":
+				return {"vi": "Cần: Tông môn không chiến tranh", "en": "Requires: Sect at peace"}
+			return {"vi": "Cần điều kiện đặc biệt", "en": "Requires special condition"}
+		"player_has_way":
+			var wid: String = str(cond.get("way_id", "")).strip_edges()
+			if wid == "" and cond.get("value", null) is String:
+				wid = (cond["value"] as String).strip_edges()
+			if wid != "":
+				var wn: Dictionary = _way_names(gd, wid)
+				return {
+					"vi": "Cần Đạo: %s" % str(wn.vi),
+					"en": "Requires Way: %s" % str(wn.en),
+				}
+			var cat: String = str(cond.get("category", "")).strip_edges()
+			if cat != "":
+				var cn: Dictionary = _way_category_names(cat)
+				return {
+					"vi": "Cần Đạo (%s)" % str(cn.vi),
+					"en": "Requires Way (%s)" % str(cn.en),
+				}
+			return {"vi": "Cần lĩnh ngộ Đạo", "en": "Requires an awakened Way"}
+		"tie_kind":
+			var tk: String = str(cond.get("value", "")).strip_edges()
+			match tk:
+				"dao_lu":
+					return {"vi": "Cần: Đạo Lữ", "en": "Requires: Dao Companion"}
+				"ket_nghia":
+					return {"vi": "Cần: Kết Nghĩa", "en": "Requires: Sworn Sibling"}
+				"friend":
+					return {"vi": "Cần: Bằng Hữu", "en": "Requires: Friend"}
+				"rival":
+					return {"vi": "Cần: Đối Thủ", "en": "Requires: Rival"}
+				"master":
+					return {"vi": "Cần: Sư Phụ", "en": "Requires: Master"}
+				"disciple":
+					return {"vi": "Cần: Đệ Tử", "en": "Requires: Disciple"}
+				"enmity", "enemy":
+					return {"vi": "Cần: Cừu Địch", "en": "Requires: Enemy"}
+				_:
+					return {"vi": "Cần quan hệ: %s" % tk, "en": "Requires bond: %s" % tk}
+		"sect_at_war":
+			if bool(cond.get("value", true)):
+				return {"vi": "Cần: Tông môn đang chiến tranh", "en": "Requires: Sect at war"}
+			return {"vi": "Cần: Tông môn không chiến tranh", "en": "Requires: Sect at peace"}
+		"sect_id":
+			var want_s: String = str(cond.get("value", "")).strip_edges()
+			var sn: Dictionary = _sect_names(gd, db, want_s)
+			return {
+				"vi": "Cần tông môn: %s" % str(sn.vi),
+				"en": "Requires sect: %s" % str(sn.en),
+			}
+		"sect_rank_min", "sect_rank":
+			var rk: String = str(cond.get("value", "")).strip_edges()
+			var rn: Dictionary = _rank_names(rk)
+			var plus: String = "+" if ctype == "sect_rank_min" else ""
+			return {
+				"vi": "Cần chức vị: %s%s" % [str(rn.vi), plus],
+				"en": "Requires rank: %s%s" % [str(rn.en), plus],
+			}
+		"realm_min":
+			var r_idx: int = _EventConditions._realm_idx(gd, cond.get("value", 0))
+			var rl: Dictionary = _realm_names(gd, r_idx, str(cond.get("value", "")))
+			return {
+				"vi": "Cần cảnh giới: %s+" % str(rl.vi),
+				"en": "Requires realm: %s+" % str(rl.en),
+			}
+		"attitude_min":
+			var att: int = int(cond.get("value", 0))
+			return {
+				"vi": "Cần hảo cảm ≥ %d" % att,
+				"en": "Requires attitude ≥ %d" % att,
+			}
+		"has_trait":
+			var tid: String = str(cond.get("trait", cond.get("value", ""))).strip_edges()
+			var tn: Dictionary = _trait_names(gd, tid)
+			return {
+				"vi": "Cần đặc tính: %s" % str(tn.vi),
+				"en": "Requires trait: %s" % str(tn.en),
+			}
+		"has_flag":
+			return {
+				"vi": "Cần biến cố thế giới tương ứng",
+				"en": "Requires active world event",
+			}
+	return {"vi": "Cần điều kiện đặc biệt", "en": "Requires special condition"}
+
+
+static func _way_names(gd: GameData, way_id: String) -> Dictionary:
+	var w: Dictionary = DaoWay.way(gd, way_id) if gd != null else {}
+	var vi_name: String = str(w.get("name", way_id)).strip_edges()
+	if vi_name == "":
+		vi_name = way_id
+	var en_name: String = str(w.get("name_en", "")).strip_edges()
+	if en_name == "":
+		var gloss: String = str(w.get("gloss", "")).strip_edges()
+		if gloss != "":
+			var head: String = gloss
+			if head.contains(" — "):
+				head = head.get_slice(" — ", 0).strip_edges()
+			elif head.contains(" - "):
+				head = head.get_slice(" - ", 0).strip_edges()
+			if head.begins_with("The ") and head.length() > 4:
+				head = head.substr(4).strip_edges()
+			if head != "":
+				var low_head: String = head.to_lower()
+				if low_head.ends_with(" dao") or low_head.ends_with(" way"):
+					en_name = head
+				else:
+					en_name = "%s Dao" % head
+	if en_name == "":
+		en_name = vi_name
+	return {"vi": vi_name, "en": en_name}
+
+
+static func _way_category_names(cat: String) -> Dictionary:
+	match cat:
+		"arms":
+			return {"vi": "Binh Khí", "en": "Arms"}
+		"arts":
+			return {"vi": "Chiến Pháp", "en": "Arts"}
+		"companion":
+			return {"vi": "Đồng Hành", "en": "Companion"}
+		"craft":
+			return {"vi": "Chế Tác", "en": "Craft"}
+		"defense":
+			return {"vi": "Hộ Thân", "en": "Defense"}
+		"element":
+			return {"vi": "Ngũ Hành", "en": "Element"}
+		"heaven":
+			return {"vi": "Thiên Đạo", "en": "Heaven"}
+		"life":
+			return {"vi": "Sinh Mệnh", "en": "Life"}
+		"rules":
+			return {"vi": "Quy Tắc", "en": "Rules"}
+		"soul":
+			return {"vi": "Thần Hồn", "en": "Soul"}
+	return {"vi": cat, "en": cat}
+
+
+static func _sect_names(gd: GameData, db: WorldDB, sect_key_or_id: String) -> Dictionary:
+	if sect_key_or_id == "":
+		return {"vi": "", "en": ""}
+	var srec: Dictionary = {}
+	if db != null:
+		srec = db.get_record("sects", sect_key_or_id)
+		if srec.is_empty():
+			for s in db.all("sects"):
+				if s is Dictionary and str((s as Dictionary).get("key", "")) == sect_key_or_id:
+					srec = s as Dictionary
+					break
+	if srec.is_empty() and gd != null:
+		for s in Array(gd.file("world_history").get("sects", [])):
+			if s is Dictionary:
+				var sd: Dictionary = s as Dictionary
+				if str(sd.get("key", "")) == sect_key_or_id or str(sd.get("id", "")) == sect_key_or_id:
+					srec = sd
+					break
+	var vi_name: String = str(srec.get("name", sect_key_or_id)).strip_edges()
+	if vi_name == "":
+		vi_name = sect_key_or_id
+	var en_name: String = str(srec.get("name_en", vi_name)).strip_edges()
+	if en_name == "":
+		en_name = vi_name
+	return {"vi": vi_name, "en": en_name}
+
+
+static func _rank_names(rank_id: String) -> Dictionary:
+	match rank_id:
+		"ngoai_mon":
+			return {"vi": "Ngoại Môn", "en": "Outer Disciple"}
+		"noi_mon":
+			return {"vi": "Nội Môn", "en": "Inner Disciple"}
+		"truong_lao":
+			return {"vi": "Trưởng Lão", "en": "Elder"}
+		"tong_chu":
+			return {"vi": "Tông Chủ", "en": "Sect Master"}
+	return {"vi": rank_id, "en": rank_id}
+
+
+static func _realm_names(gd: GameData, realm_idx: int, raw_fallback: String) -> Dictionary:
+	var r: Dictionary = gd.realm(realm_idx) if gd != null else {}
+	var rid: String = str(r.get("id", raw_fallback)).strip_edges()
+	var vi_name: String = str(r.get("name", raw_fallback)).strip_edges()
+	if vi_name == "":
+		vi_name = raw_fallback
+	var en_name: String = str(r.get("name_en", "")).strip_edges()
+	if en_name == "":
+		match rid:
+			"luyen_khi":
+				en_name = "Qi Refining"
+			"truc_co":
+				en_name = "Foundation Establishment"
+			"ket_dan":
+				en_name = "Core Formation"
+			"nguyen_anh":
+				en_name = "Nascent Soul"
+			"hoa_than":
+				en_name = "Deity Transformation"
+			_:
+				en_name = vi_name
+	return {"vi": vi_name, "en": en_name}
+
+
+static func _trait_names(gd: GameData, trait_id: String) -> Dictionary:
+	if trait_id == "":
+		return {"vi": "", "en": ""}
+	if gd != null and gd.registry != null and gd.registry.has_file(NpcTraits.FILE):
+		var f: Dictionary = NpcTraits.catalogue(gd).file
+		for kind in NpcTraits.ALL_KINDS:
+			for entry in Array(f.get(kind, [])):
+				if not (entry is Dictionary):
+					continue
+				var ed: Dictionary = entry as Dictionary
+				if str(ed.get("id", "")) == trait_id:
+					var vi_n: String = str(ed.get("name_vi", ed.get("name", trait_id))).strip_edges()
+					var en_n: String = str(ed.get("name", vi_n)).strip_edges()
+					return {"vi": vi_n if vi_n != "" else trait_id, "en": en_n if en_n != "" else trait_id}
+	return {"vi": trait_id, "en": trait_id}

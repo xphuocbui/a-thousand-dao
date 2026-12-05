@@ -407,6 +407,14 @@ func resolve_event(
 	season: int,
 	opts: Dictionary = {}
 ) -> Dictionary:
+	var ev_choices: Array = Array(event.get("choices", []))
+	if (
+		choice_index < 0
+		or choice_index >= ev_choices.size()
+		or not (ev_choices[choice_index] is Dictionary)
+		or bool((ev_choices[choice_index] as Dictionary).get("locked", false))
+	):
+		return _resolver.resolve(c, sheet, rng, event, choice_index, opts)
 	busy = true
 	var merged_opts: Dictionary = opts.duplicate()
 	merged_opts["year"] = year

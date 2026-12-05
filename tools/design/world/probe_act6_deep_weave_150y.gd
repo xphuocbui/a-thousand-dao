@@ -872,9 +872,9 @@ func _init() -> void:
 		and int(dv.bond_lines.total) == 66
 		and int(dv.bond_lines.vi_ok) == 66
 		and int(dv.bond_lines.en_ok) == 66
-		and int(dv.world_flag_lines.total) == 120
-		and int(dv.world_flag_lines.vi_ok) == 120
-		and int(dv.world_flag_lines.en_ok) == 120
+		and int(dv.world_flag_lines.total) == 136
+		and int(dv.world_flag_lines.vi_ok) == 136
+		and int(dv.world_flag_lines.en_ok) == 136
 		and int(dv.regional_rumours.total) == 80
 		and bool(dv.regional_rumours.all_20_regions_have_4)
 		and int(dv.regional_rumours.vi_ok) == 80

@@ -274,6 +274,15 @@ static func validate_event_record(
 				errors.append("%s [%s] choice %d: unknown choice tag '%s'" % [file_name, eid, i, str(tag)])
 		if ch.has("show_conditions") and ch.show_conditions is Dictionary:
 			_validate_cond(ch.show_conditions as Dictionary, file_name, eid, allowed_conds, gd, errors)
+		if ch.has("visible_when_locked") and typeof(ch["visible_when_locked"]) != TYPE_BOOL:
+			errors.append("%s [%s] choice %d: visible_when_locked must be a boolean" % [file_name, eid, i])
+		for hint_key in ["lock_hint_vi", "lock_hint_en"]:
+			if ch.has(hint_key):
+				var hv: Variant = ch[hint_key]
+				if not (hv is String) or (hv as String).strip_edges().is_empty():
+					errors.append("%s [%s] choice %d: %s must be a non-empty string" % [file_name, eid, i, hint_key])
+				elif (hv as String).strip_edges().length() > 200:
+					errors.append("%s [%s] choice %d: %s exceeds 200 characters" % [file_name, eid, i, hint_key])
 		var chk: Dictionary = Dictionary(ch.get("check", {"type": "none"}))
 		var chk_type: String = str(chk.get("type", "none"))
 		if not (chk_type in ["none", "stat", "combat"]):

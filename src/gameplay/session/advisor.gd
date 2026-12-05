@@ -2075,8 +2075,10 @@ static func event_choice_preview(
 	var allowed: Dictionary = (
 		s.resolver.can_choose(s.player, ev, index) if s.resolver != null else {"ok": true, "reason": ""}
 	)
+	var is_locked_branch: bool = bool(allowed.get("locked", ch.get("locked", false)))
+	var is_special_branch: bool = bool(allowed.get("special_branch", ch.get("special_branch", false)))
 	var out := {
-		"ok": bool(allowed.get("ok", true)),
+		"ok": bool(allowed.get("ok", true)) and not is_locked_branch,
 		"reason": str(allowed.get("reason", "")),
 		"chance": -1.0,
 		"mode": "none",
@@ -2086,6 +2088,18 @@ static func event_choice_preview(
 		"fight_odds": {},
 		"preset_hash": preset_hash,
 	}
+	if is_special_branch:
+		out["special_branch"] = true
+		out["locked"] = is_locked_branch
+		if is_locked_branch:
+			var r_vi: String = str(allowed.get("reason_vi", ch.get("lock_reason_vi", "")))
+			var r_en: String = str(allowed.get("reason_en", ch.get("lock_reason_en", "")))
+			out["reason"] = r_vi if r_vi != "" else r_en
+			out["reason_vi"] = r_vi
+			out["reason_en"] = r_en
+		else:
+			out["unlock_reason_vi"] = str(allowed.get("unlock_reason_vi", ch.get("lock_reason_vi", "")))
+			out["unlock_reason_en"] = str(allowed.get("unlock_reason_en", ch.get("lock_reason_en", "")))
 	match ctype:
 		"stat":
 			if s.resolver != null:
@@ -2124,7 +2138,8 @@ static func event_choice_preview(
 			if enemy_id == "" or enemy_rec.is_empty() or not bool(enemy_rec.get("alive", true)):
 				out["ok"] = false
 				out["mode"] = "unavailable"
-				out["reason"] = "Opponent unavailable"
+				if not is_locked_branch:
+					out["reason"] = "Opponent unavailable"
 				out["chance"] = -1.0
 				out["text"] = "Opponent unavailable"
 				out["fight_odds"] = {
